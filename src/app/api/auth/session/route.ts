@@ -1,45 +1,88 @@
-import { cookies } from "next/headers";
+import { cookies, headers } from "next/headers";
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { ACTING_SHOP_COOKIE_NAME, SESSION_COOKIE_NAME } from "@/lib/auth/constants";
 import { homePathFor, parseManagerEmails, roleForEmail, safeNextPath } from "@/lib/auth/roles";
 import { createSessionFromIdToken, revokeSession, sessionCookieOptions } from "@/lib/auth/session";
 import { getShopByOwnerUid } from "@/lib/db/shops";
-import { createUserIfMissing } from "@/lib/db/users";
-import { getManagerEmailsRaw } from "@/lib/env";
-import { assertSameOrigin, handleRouteError, readJson } from "@/lib/http";
+import { createUserIfMissing, getUser, updateUser } from "@/lib/db/users";
+import { getManagerEmailsRaw, isUsingEmulators } from "@/lib/env";
+import { HttpError, assertSameOrigin, handleRouteError, readJson } from "@/lib/http";
+import { clientIpFrom } from "@/lib/security/clientIp";
+import { hasRequiredConsents } from "@/lib/security/consentStore";
+import { assertRateLimit } from "@/lib/security/rateLimit";
+import { cleanSingleLine } from "@/lib/security/text";
+import type { AppUser } from "@/lib/types";
 
 /**
- * POST /api/auth/session — 로그인(또는 가입 직후): ID 토큰 → 세션 쿠키
+ * POST /api/auth/session — 로그인: ID 토큰 → 세션 쿠키
  *   body: { idToken, profile?: { name, phone }, next? }
- *   - users/{uid} 문서가 없으면 만든다.
- *     역할: MANAGER_EMAILS 에 있고 이메일 인증이 끝난 주소면 manager, 아니면 owner. (roleForEmail)
- *     한 번 만든 역할은 로그인할 때 다시 바꾸지 않는다. 매니저 지정은 scripts/grant-manager.ts 로도 한다.
+ *   - IP 당 속도 제한 (무차별 시도 방지)
+ *   - 방금(5분 안) 로그인한 토큰만 받는다 (createSessionFromIdToken 의 auth_time 확인)
+ *   - users/{uid} 문서가 없을 때:
+ *       · MANAGER_EMAILS 에 있고 이메일 인증이 끝난 주소 → 매니저로 만든다
+ *       · 가입 동의 기록이 있으면 → 원장님으로 만든다
+ *       · 둘 다 아니면 → 403 (우리 가입 화면을 거치지 않고 Firebase 에 직접 만든 계정은 받지 않는다. 에뮬레이터는 requireSignupConsent 참고)
+ *   - 원장님 계정이 MANAGER_EMAILS 에 있고, 이메일 인증을 마쳤고, 가게가 없으면 매니저로 바꾼다
+ *     (가입은 언제나 원장님으로 시작하므로, 인증 뒤 첫 로그인 때 매니저가 된다. grant-manager 와 같은 조건)
  *   - 응답: { ok: true, role, redirectTo }
- *   - 다른 사이트에서 몰래 보낸 요청(로그인 CSRF)은 readJson 이 막는다:
- *     Content-Type 이 application/json 이 아니면 415, Origin·Sec-Fetch-Site 가 우리 사이트가 아니면 403.
+ *   - 다른 사이트에서 몰래 보낸 요청(로그인 CSRF)은 readJson 이 막는다 (415 / 403).
  *
  * DELETE /api/auth/session — 로그아웃: 서버에서 세션을 취소하고(revokeSession) 쿠키를 지운다
  */
 
 const bodySchema = z.object({
-  idToken: z.string().min(1),
+  idToken: z.string().min(1).max(4096),
   profile: z.object({ name: z.string().max(50), phone: z.string().max(30) }).optional(),
   next: z.string().max(300).optional(),
 });
 
+/**
+ * 가입 동의 기록이 없는 계정을 막을지.
+ * 배포 환경에서는 언제나 막는다. 에뮬레이터에서는 다른 모듈의 화면 테스트가 Firebase 에 직접 계정을 만들어 쓰므로
+ * REQUIRE_SIGNUP_CONSENT=true 일 때만 막는다. (운영에서는 Firebase 콘솔에서 "사용자 직접 가입"도 꺼 둔다 — docs/SECURITY.md)
+ */
+function requireSignupConsent(): boolean {
+  return !isUsingEmulators() || process.env.REQUIRE_SIGNUP_CONSENT === "true";
+}
+
+async function findOrCreateUser(input: {
+  uid: string;
+  email: string | null;
+  emailVerified: boolean;
+  profile?: { name: string; phone: string };
+}): Promise<AppUser> {
+  const managerEmails = parseManagerEmails(getManagerEmailsRaw());
+  const wantsManager = roleForEmail(input.email, managerEmails, input.emailVerified) === "manager";
+  const existing = await getUser(input.uid);
+
+  if (existing) {
+    if (existing.role === "owner" && wantsManager && !(await getShopByOwnerUid(input.uid))) {
+      await updateUser(input.uid, { role: "manager" });
+      return { ...existing, role: "manager" };
+    }
+    return existing;
+  }
+
+  if (!wantsManager && requireSignupConsent() && !(await hasRequiredConsents(input.uid))) {
+    throw new HttpError(403, "forbidden", "가입 절차를 마치지 않은 계정이에요. 회원가입 화면에서 다시 가입해 주세요.");
+  }
+  return createUserIfMissing({
+    uid: input.uid,
+    role: wantsManager ? "manager" : "owner",
+    email: input.email ?? "",
+    name: cleanSingleLine(input.profile?.name ?? ""),
+    phone: cleanSingleLine(input.profile?.phone ?? ""),
+  });
+}
+
 export async function POST(request: Request) {
   try {
     const body = await readJson(request, bodySchema);
+    await assertRateLimit("sessionPerIp", clientIpFrom(await headers()));
     const { sessionCookie, uid, email, emailVerified } = await createSessionFromIdToken(body.idToken);
 
-    const user = await createUserIfMissing({
-      uid,
-      role: roleForEmail(email, parseManagerEmails(getManagerEmailsRaw()), emailVerified),
-      email: email ?? "",
-      name: body.profile?.name ?? "",
-      phone: body.profile?.phone ?? "",
-    });
+    const user = await findOrCreateUser({ uid, email, emailVerified, profile: body.profile });
 
     const hasShop = user.role === "owner" ? Boolean(await getShopByOwnerUid(uid)) : false;
     const redirectTo = safeNextPath(body.next) ?? homePathFor(user.role, hasShop);

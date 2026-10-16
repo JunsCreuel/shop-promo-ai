@@ -63,6 +63,14 @@ export async function revokeSession(sessionCookie: string | undefined): Promise<
   }
 }
 
+/**
+ * 모든 기기에서 로그아웃: 이 계정의 모든 세션·새로 고침 토큰을 취소한다.
+ * (비밀번호를 바꿨거나, 기기를 잃어버렸을 때)
+ */
+export async function revokeAllSessions(uid: string): Promise<void> {
+  await auth.revokeRefreshTokens(uid);
+}
+
 /** 세션 쿠키 설정값. 자바스크립트에서 읽을 수 없는(httpOnly) 쿠키다. */
 export function sessionCookieOptions(maxAge: number = SESSION_MAX_AGE_SECONDS) {
   return {

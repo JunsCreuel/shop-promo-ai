@@ -1,4 +1,5 @@
 import type { NextConfig } from "next";
+import { API_CSP, staticSecurityHeaders } from "./src/lib/security/csp";
 
 // 에뮬레이터(내 컴퓨터)에서 돌릴 때만 true. 사진 주소가 127.0.0.1 이라서 이미지 최적화가 막히지 않게 한다.
 const useEmulators = process.env.NEXT_PUBLIC_USE_EMULATORS === "true";
@@ -27,6 +28,15 @@ const nextConfig: NextConfig = {
       "./node_modules/pretendard/dist/public/static/Pretendard-Regular.otf",
     ],
   },
+  // 보안 헤더 (모든 응답). 화면의 Content-Security-Policy 는 src/proxy.ts 가 요청마다 붙인다.
+  async headers() {
+    return [
+      { source: "/:path*", headers: staticSecurityHeaders(process.env.NODE_ENV === "production") },
+      { source: "/api/:path*", headers: [{ key: "Content-Security-Policy", value: API_CSP }] },
+    ];
+  },
+  // 응답에 "X-Powered-By: Next.js" 를 붙이지 않는다 (쓰는 기술을 굳이 알리지 않기)
+  poweredByHeader: false,
   turbopack: {
     rules: {
       "*.css": {

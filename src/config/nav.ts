@@ -37,6 +37,7 @@ export const DASHBOARD_NAV: NavItem[] = [
     ],
   },
   { href: "/dashboard/billing", label: "요금제·결제", icon: "card" },
+  { href: "/dashboard/account", label: "내 계정", icon: "users" },
 ];
 
 /** 매니저(관리자) 메뉴 */
@@ -67,6 +68,10 @@ export const ROUTES = {
   contentEvents: "/dashboard/content/events",
   contentReviews: "/dashboard/content/reviews",
   billing: "/dashboard/billing",
+  account: "/dashboard/account",
+  resetPassword: "/reset-password",
+  privacy: "/privacy",
+  terms: "/terms",
   admin: "/admin",
   adminShop: (shopId: string) => `/admin/shops/${shopId}`,
   adminShopVisits: (shopId: string) => `/admin/shops/${shopId}/visits`,

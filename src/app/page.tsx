@@ -175,6 +175,14 @@ export default function HomePage() {
             {SITE.name} ({SITE.nameNote})
           </p>
           <p className="mt-1">사업자 정보와 이용약관·개인정보처리방침은 출시 때 이곳에 안내해 드려요.</p>
+          <p className="mt-3 flex gap-4">
+            <Link href="/terms" className="underline underline-offset-2 hover:text-ink">
+              이용약관
+            </Link>
+            <Link href="/privacy" className="font-semibold underline underline-offset-2 hover:text-ink">
+              개인정보처리방침
+            </Link>
+          </p>
         </div>
       </footer>
     </div>

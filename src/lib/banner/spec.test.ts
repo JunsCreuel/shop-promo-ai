@@ -41,3 +41,41 @@ describe("배너 글 칸 (engine-prompts.md 표 그대로)", () => {
     expect(bannerImagePath("s1", "event", "square", "e1")).toBe("/api/banner/s1/event/square?target=e1");
   });
 });
+
+describe("모듈 D 가 더한 도우미", async () => {
+  const spec = await import("./spec");
+
+  it("주소 값 검사: 종류·크기가 아니면 false", () => {
+    expect(spec.isBannerType("event")).toBe(true);
+    expect(spec.isBannerType("poster")).toBe(false);
+    expect(spec.isBannerType(undefined)).toBe(false);
+    expect(spec.isBannerSize("story")).toBe(true);
+    expect(spec.isBannerSize("huge")).toBe(false);
+  });
+
+  it("종류별로 저장할 수 있는 칸 (notice 는 ctaLine 포함)", () => {
+    expect(spec.allowedSlotIds("event")).toEqual(["title", "subtitle", "ctaLine"]);
+    expect(spec.allowedSlotIds("notice")).toEqual(["title", "subtitle", "ctaLine"]);
+    expect(spec.allowedSlotIds("menuBoard")).toEqual(["header", "tagline"]);
+    expect(spec.bannerSlotDef("title")?.label).toBe("제목");
+    expect(spec.bannerSlotDef("nope")).toBeNull();
+  });
+
+  it("조건 줄이 긴지 (크기별 글자 수 초과)", () => {
+    expect(spec.conditionsTooLong(28, "square")).toBe(false);
+    expect(spec.conditionsTooLong(29, "square")).toBe(true);
+    expect(spec.conditionsTooLong(40, "story")).toBe(false);
+  });
+
+  it("이미지 주소: menuBoard 는 target 을 붙이지 않고, 주소 글자는 인코딩", () => {
+    expect(spec.bannerImageUrl("s 1", "menuBoard", "square", { targetId: "x", version: "v1", download: true })).toBe(
+      "/api/banner/s%201/menuBoard/square?v=v1&download=1",
+    );
+    expect(spec.bannerImageUrl("s1", "event", "story", { targetId: "e1" })).toBe("/api/banner/s1/event/story?target=e1");
+  });
+
+  it("파일 이름: 파일에 못 쓰는 글자·공백을 빼고 크기를 붙인다", () => {
+    expect(spec.bannerFileName("예시 피부/관리실:\n", "event", "square")).toBe("예시피부관리실_이벤트배너_1080x1080.png");
+    expect(spec.bannerFileName("", "menuBoard", "story")).toBe("배너_메뉴가격표_1080x1920.png");
+  });
+});

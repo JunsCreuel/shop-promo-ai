@@ -72,6 +72,11 @@ export function LoginForm({ next }: { next?: string | null }) {
       <Button type="submit" block size="lg" loading={pending}>
         로그인
       </Button>
+      <p className="text-center text-sm">
+        <Link href="/reset-password" className="text-muted underline underline-offset-2 hover:text-ink">
+          비밀번호를 잊으셨나요?
+        </Link>
+      </p>
       <p className="text-center text-sm text-muted">
         아직 회원이 아니신가요?{" "}
         <Link href="/signup" className="font-semibold text-brand-700 underline-offset-2 hover:underline">
