@@ -1,0 +1,34 @@
+import Link from "next/link";
+import type { ReactNode } from "react";
+import { ADMIN_NAV } from "@/config/nav";
+import { SITE } from "@/config/site";
+import type { SessionUser } from "@/lib/types";
+import { LogoutButton } from "@/components/auth/LogoutButton";
+import { Badge } from "@/components/ui/Badge";
+import { SideNav } from "./NavLinks";
+
+/** 매니저(관리자) 화면 틀 (app/(admin)/layout.tsx 가 씀) */
+export function AdminShell({ user, children }: { user: SessionUser; children: ReactNode }) {
+  return (
+    <div className="min-h-screen">
+      <header className="sticky top-0 z-30 border-b border-line bg-surface/95 backdrop-blur">
+        <div className="mx-auto flex max-w-6xl items-center justify-between gap-3 px-4 py-3">
+          <Link href="/admin" className="flex items-center gap-2">
+            <span className="text-[17px] font-bold text-ink">매니저 화면</span>
+            <Badge tone="brand">{SITE.name}</Badge>
+          </Link>
+          <div className="flex items-center gap-2">
+            <span className="hidden text-sm text-muted sm:inline">{user.name || user.email}</span>
+            <LogoutButton />
+          </div>
+        </div>
+      </header>
+      <div className="mx-auto flex max-w-6xl gap-8 px-4">
+        <aside className="sticky top-20 hidden h-fit w-52 shrink-0 py-6 md:block">
+          <SideNav items={ADMIN_NAV} exactHrefs={["/admin"]} />
+        </aside>
+        <main className="min-w-0 flex-1 py-6 pb-12">{children}</main>
+      </div>
+    </div>
+  );
+}

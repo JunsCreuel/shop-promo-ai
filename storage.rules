@@ -1,0 +1,20 @@
+rules_version = '2';
+// 파일 올리기·지우기는 서버(Admin SDK)만 한다. 브라우저에서 직접 쓰는 것은 모두 막는다.
+// 손님에게 보여 줄 가게 사진(shops/{shopId}/photos/...)과 공개 이미지(public/...)만 누구나 "파일 하나 읽기(get)"를 할 수 있다.
+// 목록 보기(list)는 막는다 — 남의 가게 사진 파일 이름을 훑어볼 수 없게.
+// (Admin SDK 는 이 규칙을 거치지 않는다. 테스트: tests/security/rules.spec.ts)
+service firebase.storage {
+  match /b/{bucket}/o {
+    match /shops/{shopId}/photos/{fileName} {
+      allow get: if true;
+      allow list, write: if false;
+    }
+    match /public/{allPaths=**} {
+      allow get: if true;
+      allow list, write: if false;
+    }
+    match /{allPaths=**} {
+      allow read, write: if false;
+    }
+  }
+}
