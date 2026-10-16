@@ -2,12 +2,14 @@ import { describe, expect, it } from "vitest";
 import { PLAN_IDS } from "@/lib/types";
 import {
   DAILY_UNCOUNTED_RETRY_CAP,
+  FEATURES,
   FEATURE_MATRIX,
   MANAGER_MONTHLY_QUOTAS,
   OWNER_MONTHLY_QUOTAS,
   PLANS,
   QUOTA_FEATURE_IDS,
   QUOTAS_ARE_PLACEHOLDERS,
+  canManagerEditPlan,
   canUseFeature,
 } from "./plans";
 
@@ -43,5 +45,24 @@ describe("요금제 설정", () => {
     expect(canUseFeature("premium", "P8", "manager")).toBe(true);
     expect(FEATURE_MATRIX.standard.P7.modes).toEqual(["suggest"]);
     expect(FEATURE_MATRIX.lite.P4.proposal).toBe(true);
+  });
+
+  it("매니저 '대신 수정하기'는 프리미엄만 (mvp-spec 요금제 표)", () => {
+    expect(canManagerEditPlan("lite")).toBe(false);
+    expect(canManagerEditPlan("standard")).toBe(false);
+    expect(canManagerEditPlan("premium")).toBe(true);
+  });
+
+  it("대신 수정이 안 되는 요금제는 매니저가 쓸 수 있는 AI 기능도 없다 (막다른 길 방지)", () => {
+    for (const plan of PLAN_IDS) {
+      if (canManagerEditPlan(plan)) continue;
+      for (const access of Object.values(FEATURE_MATRIX[plan])) expect(access.manager).toBe(false);
+    }
+  });
+
+  it("횟수 셈 단위는 문서 표 그대로 (P7·P8 은 월)", () => {
+    expect(FEATURES.P7.unit).toBe("월");
+    expect(FEATURES.P8.unit).toBe("월");
+    expect(FEATURES.P3.unit).toBe("배너 1세트");
   });
 });

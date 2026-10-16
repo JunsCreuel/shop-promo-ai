@@ -27,6 +27,7 @@ test("원장님 로그인 → 대시보드에 가게 이름이 보인다", async
   await login(page, "owner@example.com");
   await expect(page).toHaveURL(/\/dashboard$/);
   await expect(page.getByTestId("shell-shop-name")).toHaveText("예시 피부관리실");
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("박지은 원장님, 안녕하세요");
   await expect(page.getByText("다음 할 일")).toBeVisible();
 });
 

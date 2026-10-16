@@ -1,3 +1,4 @@
+import { canManagerEditPlan } from "@/config/plans";
 import type { Shop, SessionUser, UserRole } from "@/lib/types";
 
 /**
@@ -12,15 +13,38 @@ export function parseManagerEmails(raw: string): string[] {
     .filter((e) => e.length > 0);
 }
 
-/** 가입할 때 정하는 역할: MANAGER_EMAILS 에 있으면 manager, 아니면 owner */
-export function roleForEmail(email: string | null | undefined, managerEmails: string[]): UserRole {
-  if (!email) return "owner";
+/**
+ * 처음 로그인할 때(users 문서를 만들 때) 정하는 역할.
+ * MANAGER_EMAILS 에 있고 **이메일 인증이 끝난(emailVerified) 주소**일 때만 manager, 아니면 owner.
+ *
+ * 왜 인증까지 보나: 이메일·비밀번호 가입은 주소의 주인인지 확인하지 않는다.
+ * 인증을 안 보면, 진짜 매니저보다 먼저 그 주소로 가입한 사람이 매니저 권한(모든 가게)을 갖게 된다.
+ */
+export function roleForEmail(
+  email: string | null | undefined,
+  managerEmails: string[],
+  emailVerified: boolean,
+): UserRole {
+  if (!email || emailVerified !== true) return "owner";
   return managerEmails.includes(email.trim().toLowerCase()) ? "manager" : "owner";
 }
 
-/** 이 사람이 이 가게를 다룰 수 있는지: 가게 주인이거나, 매니저면 어느 가게든 */
+/** 이 사람이 이 가게를 다룰 수 있는지: 가게 주인이거나, 매니저면 어느 가게든 (보기·관리자 기능) */
 export function canAccessShop(user: Pick<SessionUser, "uid" | "role">, shop: Pick<Shop, "ownerUid">): boolean {
   if (user.role === "manager") return true;
+  return shop.ownerUid === user.uid;
+}
+
+/**
+ * 대시보드 편집 화면에서 이 가게를 고칠 수 있는지.
+ * - 원장님: 자기 가게
+ * - 매니저: "대신 수정하기"가 되는 요금제(프리미엄)의 가게만 (mvp-spec 요금제 표 "매니저가 대신 수정")
+ */
+export function canEditShop(
+  user: Pick<SessionUser, "uid" | "role">,
+  shop: Pick<Shop, "ownerUid" | "plan">,
+): boolean {
+  if (user.role === "manager") return canManagerEditPlan(shop.plan);
   return shop.ownerUid === user.uid;
 }
 

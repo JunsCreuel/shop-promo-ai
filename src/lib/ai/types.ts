@@ -405,7 +405,8 @@ export type AiFailureReason =
   | "invalid_json"
   | "schema_mismatch" // 칸 id·크기·개수가 요청과 다름
   | "checks_failed" // 서버 검사에서 후보가 모두 탈락
-  | "not_implemented";
+  | "not_implemented" // 아직 만들지 않은 기능 (501)
+  | "internal_error"; // 예상하지 못한 서버 오류 (500)
 
 /** 남은 생성 횟수 (한 기능, 한 사람 종류 기준) */
 export interface QuotaRemaining {

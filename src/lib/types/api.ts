@@ -4,7 +4,10 @@
  * - 화면(모듈 B~G)은 이 타입으로 fetch 요청을 만들고 응답을 읽는다.
  * - 서버(모듈 A)는 아래 zod 스키마로 요청을 검사한다 (readJson(request, landingRequestSchema)).
  * - 모든 요청에 shopId 가 들어간다. 원장님은 자기 가게만, 매니저는 어느 가게든 (triggeredBy 는 서버가 정함).
- * - 모든 응답은 AiResult<T> 모양이다 (ok: true/false). HTTP 상태 코드:
+ * - 모든 응답은 AiResult<T> 모양이다 (ok: true/false). 실패는 { ok: false, reason, message, remaining } —
+ *   로그인·권한 오류(401/403)와 준비 중(501)도 같은 모양이다.
+ *   서버는 src/lib/http.ts 의 handleAiRouteError(err) / aiErrorResponse() 로 만든다 (handleRouteError 를 쓰지 않음).
+ *   HTTP 상태 코드:
  *     200 성공 · 400 입력 오류 · 401 로그인 필요 · 403 권한·요금제 · 404 없음
  *     429 횟수 초과 · 502 AI 호출 실패 · 501 준비 중
  */

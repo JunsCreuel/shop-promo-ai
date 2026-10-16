@@ -49,14 +49,14 @@ npm run dev
 
 `.env.development` 에 에뮬레이터 주소가 들어 있어서 따로 설정할 것이 없습니다. AI 키가 없으므로 AI 는 자동으로 mock(가짜 결과) 모드입니다.
 
-예시 계정 (비밀번호는 모두 `password123`)
+예시 계정 (비밀번호는 모두 `password123`, 이메일 인증 끝난 상태)
 
 | 이메일 | 역할 | 가게 |
 | --- | --- | --- |
-| manager@example.com | 매니저 | (모든 가게) |
-| owner@example.com | 원장님 | "예시 피부관리실" — 라이트, 구독 `manual`(수동 활성화), 공개 중, 주소 `/s/example-skin`, 랜딩 문구 예시 있음 |
-| owner2@example.com | 원장님 | 비어 있는 가게(이름도 없음), 구독 없음(결제 전) — 정보가 없을 때 화면 시험용 |
-| owner3@example.com | 원장님 | "예시 프리미엄 에스테틱" — 프리미엄, 담당 매니저, 방문 기록 1건, 이벤트 없음, 주소 `/s/premium-skin` |
+| manager@example.com (김하늘) | 매니저 | (모든 가게 보기, 대신 수정은 프리미엄 가게만) |
+| owner@example.com (박지은) | 원장님 | "예시 피부관리실" — 라이트, 구독 `manual`(수동 활성화), 공개 중, 주소 `/s/example-skin`, 랜딩 문구 예시 있음 |
+| owner2@example.com (이수민) | 원장님 | 비어 있는 가게(이름도 없음), 구독 없음(결제 전) — 정보가 없을 때 화면 시험용 |
+| owner3@example.com (최유진) | 원장님 | "예시 프리미엄 에스테틱" — 프리미엄, 담당 매니저, 방문 기록 1건, 이벤트 없음, 주소 `/s/premium-skin` |
 
 검사 명령
 
@@ -67,6 +67,7 @@ npm run dev
 | `npm test` | vitest 단위 테스트 (에뮬레이터 필요 없음) |
 | `npm run build` | 배포용 빌드 |
 | `npm run test:e2e` | 에뮬레이터 켜기 → seed → Playwright(개발 서버 포트 3100). **실행 전에 `npm run emulators`·`npm run dev` 는 꺼 주세요** (포트·Next 잠금 파일 충돌). |
+| `npm run grant-manager -- 이메일` | 가입한 계정을 매니저로 지정 (5장 "매니저 지정"). 기본은 에뮬레이터(`.env.development`) |
 
 Playwright 브라우저: `/opt/pw-browsers` 에 미리 설치된 Chromium 을 씁니다(`playwright.config.ts` 의 `findChromium()`). `playwright install` 은 하지 않습니다.
 
@@ -79,8 +80,9 @@ docs/
   design/               기획 문서 (기준)
   ARCHITECTURE.md       이 문서
 scripts/seed.ts         에뮬레이터 예시 데이터
+scripts/grant-manager.ts 가입한 계정을 매니저로 지정 (운영자가 실행)
 tests/
-  e2e/                  Playwright 화면 테스트 (smoke.spec.ts + 모듈별 <모듈>.spec.ts)
+  e2e/                  Playwright 화면 테스트 (smoke.spec.ts·auth.spec.ts + 모듈별 <모듈>.spec.ts)
   unit/                 테스트 도우미 (server-only 대체 파일)
 src/
   proxy.ts              로그인 쿠키가 없으면 /login 으로 (Next 16 의 middleware 새 이름)
@@ -113,7 +115,7 @@ src/
     banner/spec.ts      배너 크기·글 칸 계약 (모듈 D)
     quota/summary.ts    남은 횟수 계약 (모듈 A)
     dashboard/          대시보드 홈 "다음 할 일"
-    utils/              cn, 날짜(한국 시간), 가격 표시, 짧은 id
+    utils/              cn, 날짜(한국 시간), 가격 표시, 짧은 id, 원장님 호칭(name.ts)
 ```
 
 ---
@@ -150,17 +152,26 @@ src/
      ▼
 POST /api/auth/session  { idToken, profile?: {name, phone}, next? }
      │  서버: verifyIdToken (5분 안에 로그인한 토큰만) → users/{uid} 없으면 만듦
-     │        역할 = MANAGER_EMAILS 에 있으면 manager, 아니면 owner
+     │        역할 = MANAGER_EMAILS 에 있고 이메일 인증이 끝난(email_verified) 주소면 manager, 아니면 owner
+     │               (한 번 정한 역할은 로그인 때 다시 바꾸지 않음)
      │        createSessionCookie → httpOnly 쿠키 "__session" (5일)
      ▼
 응답 { ok, role, redirectTo }  → 매니저 /admin, 가게 없는 원장님 /dashboard/shop, 나머지 /dashboard
 [브라우저] Firebase 로그인 상태는 남기지 않음(inMemoryPersistence + signOut). 이후로는 쿠키만 씀.
 
-DELETE /api/auth/session → 로그아웃 (쿠키 삭제)
+DELETE /api/auth/session → 로그아웃: 서버에서 세션 취소(revokeRefreshTokens) + 쿠키 삭제
 ```
+
+- 로그아웃은 쿠키만 지우지 않고 서버에서도 세션을 끊습니다(`revokeSession()`). 복사해 둔 쿠키도 바로 못 씁니다. Firebase 는 세션 하나만 끊을 수 없어서 **그 계정의 다른 기기 로그인도 같이 끝납니다.**
 
 - `src/proxy.ts`: `/dashboard/**`, `/admin/**` 에서 쿠키가 **있는지만** 보고 없으면 `/login?next=...` 로 보냅니다. 진짜 확인은 서버에서 합니다.
 - 쿠키 이름이 `__session` 인 이유: Firebase Hosting/App Hosting 은 이 이름의 쿠키만 서버로 넘겨 줍니다.
+
+### 매니저 지정
+
+- 이메일·비밀번호 가입은 주소의 주인인지 확인하지 않습니다(인증 메일 없음 → `email_verified=false`). 그래서 `MANAGER_EMAILS` 만 보고 역할을 주면, 진짜 매니저보다 먼저 그 주소로 가입한 사람이 모든 가게 권한을 갖게 됩니다. → **인증이 끝난 주소만** 자동으로 매니저가 됩니다 (`roleForEmail(email, list, emailVerified)`). 에뮬레이터도 예외 없음.
+- 실제 매니저 계정 만들기: `/signup` 으로 가입(이때는 원장님으로 만들어짐, 가게는 만들지 않음) → 서버 열쇠가 있는 컴퓨터에서 `npm run grant-manager -- 이메일 --env .env.production.local --yes` → 다시 로그인하면 `/admin`. 가게가 있는 계정은 바꾸지 않습니다.
+- 예시 데이터(seed)는 `users.role` 을 직접 넣습니다.
 
 ### 권한 도우미 (`src/lib/auth/`)
 
@@ -169,24 +180,29 @@ DELETE /api/auth/session → 로그아웃 (쿠키 삭제)
 | `getSessionUser()` | 서버 어디서나 | 쿠키 확인(취소된 세션도 거름) + `users` 문서. 없으면 `null`. 요청당 한 번만 실행(React cache) |
 | `requireUser()` / `requireOwner()` / `requireManager()` | 화면(page, layout) | 실패하면 다른 화면으로 redirect |
 | `requireApiUser(role?)` | API | 실패하면 `HttpError(401/403)` |
-| `assertCanAccessShop(user, shopId)` | API | 가게 주인 또는 매니저면 가게 문서를 돌려줌, 아니면 `HttpError(403/404)` |
+| `assertCanAccessShop(user, shopId)` | API (보기, 관리자 화면 API, AI API) | 가게 주인 또는 매니저면 가게 문서를 돌려줌, 아니면 `HttpError(403/404)` |
+| `assertCanEditShop(user, shopId)` | API (대시보드 편집: 가게 정보·문구·배너·글 저장) | 가게 주인, 또는 **프리미엄 가게의** 매니저. 매니저가 다른 요금제 가게를 고치려 하면 `HttpError(403, "plan_not_allowed")` |
 | `getOwnerShop(user)` | 서버 | 원장님의 가게 (한 명에 하나) |
 | `getDashboardContext()` / `requireDashboardContext()` / `requireDashboardShop()` | 대시보드 화면 | `{ user, shop, subscription(결제 키 제외), actingAs }`. 가게가 꼭 필요한 화면은 `requireDashboardShop()` (없으면 `/dashboard/shop` 으로) |
-| `canAccessShop`, `roleForEmail`, `homePathFor`, `safeNextPath`, `triggeredByOf` | 어디서나 (순수) | 규칙 함수 |
+| `canAccessShop`, `canEditShop`, `roleForEmail(email, list, emailVerified)`, `homePathFor`, `safeNextPath`, `triggeredByOf` | 어디서나 (순수) | 규칙 함수 |
 
 ### 매니저의 "대신 수정하기"
 
 - 관리자 화면에서 `<ActAsShopButton shopId={...} />` (`src/components/layout/ActingShop.tsx`) 를 누르면 `POST /api/auth/acting-shop` 이 `acting_shop` 쿠키를 만들고 `/dashboard` 로 갑니다.
 - 대시보드는 매니저일 때 이 쿠키의 가게를 "지금 다루는 가게"로 씁니다. 위쪽에 "매니저 모드" 띠가 보이고, "관리자 화면으로" 버튼으로 끝냅니다.
-- 그래서 **대시보드 화면·API 는 가게를 "원장님 본인 것"으로 가정하지 말고** 항상 `shop.id` 를 받아 `assertCanAccessShop` 으로 확인합니다.
+- **프리미엄 가게만** 됩니다 (mvp-spec 요금제 표 "매니저가 대신 수정": 라이트 —, 스탠다드 —, 프리미엄 ○ → `PLANS[plan].managerCanEdit`). 라이트·스탠다드 가게는 `POST /api/auth/acting-shop` 이 `403 plan_not_allowed` 를 돌려주고, 쿠키를 직접 넣어도 대시보드가 무시하고 `/admin` 으로 보냅니다. 이런 가게는 관리자 화면에서 **보기만** 합니다(구독 수동 활성화 같은 관리자 기능은 G 의 `/api/admin/*` 에서 `assertCanAccessShop` 으로).
+- 그래서 **대시보드 화면·API 는 가게를 "원장님 본인 것"으로 가정하지 말고** 항상 `shop.id` 를 받아 확인합니다 (저장은 `assertCanEditShop`).
 
 ### 화면 ↔ API 약속 (모든 모듈 공통)
 
 1. 화면(서버 컴포넌트)에서 `const { shop, user, actingAs } = await requireDashboardShop()`.
 2. 클라이언트 컴포넌트에 `shop.id` 와 필요한 값만 props 로 넘깁니다. (결제 키·메모 같은 비밀은 넘기지 않음)
 3. 클라이언트가 `fetch("/api/...", { method: "POST", body: JSON.stringify({ shopId, ... }) })`.
-4. API 는 `requireApiUser()` → `assertCanAccessShop(user, shopId)` → (기능이면) 요금제 확인 `canUseFeature(shop.plan, "P4", user.role)` → 일 → `handleRouteError` 로 오류 응답.
-5. 오류 응답 모양은 `{ ok: false, code, message }` (`src/lib/http.ts`), AI API 는 `AiResult` 모양 (`src/lib/types/api.ts`).
+4. API 는 `requireApiUser()` → 가게 확인 → (기능이면) 요금제 확인 `canUseFeature(shop.plan, "P4", user.role)` → 일 → 오류 응답.
+   - 가게 확인: 대시보드에서 **저장하는** API(B·C·D·E)는 `assertCanEditShop(user, shopId)`, 관리자 API(G)·AI API(A)는 `assertCanAccessShop(user, shopId)` (AI 는 `canUseFeature(..., "manager")` 가 요금제를 막음).
+5. 오류 응답 모양
+   - 일반 API: `{ ok: false, code, message }` — catch 에서 `handleRouteError(err)` (`src/lib/http.ts`).
+   - **AI API(`/api/ai/*`)**: `AiResult` 실패 모양 `{ ok: false, reason, message, remaining }` — catch 에서 `handleAiRouteError(err)`, 직접 만들 때 `aiErrorResponse(status, reason, message, { remaining, missingInfo })`, 준비 중은 `aiNotImplemented()`. `requireApiUser`·`assertCanAccessShop` 이 던진 `HttpError` 도 `code` → `reason` 으로 바뀝니다(`aiReasonFor`, `conflict` → `invalid_request`). 화면은 `reason` 으로 분기합니다.
 6. 저장 뒤 손님 페이지에 영향이 있으면 `revalidateShopPages(shop)` (`src/lib/revalidate.ts`).
 
 ---
@@ -226,6 +242,7 @@ DELETE /api/auth/session → 로그아웃 (쿠키 삭제)
 - 읽을 때 zod 로 검사하며 빠진 필드는 기본값으로 채웁니다 → 필드를 추가해도 예전 문서가 깨지지 않습니다.
 - **수정은 "지금 문서 + 바꿀 값"을 합친 뒤 전체 스키마로 검사**합니다 (`updateShop`, `updatePost`, `upsertMonthly`...). zod v4 에서는 `schema.partial()` 로 검사하면 빠진 필드에 기본값이 채워져 다른 값을 덮어쓰므로 쓰지 않습니다.
 - `updateShop()` 은 이벤트 조건(`conditions`)이 바뀌면 그 이벤트의 `conditionsShort` 를 자동으로 지웁니다 (P3-1 규칙).
+- `updateShop()` 은 `plan`, `ownerUid`, `slug`, `id`, `createdAt`, `updatedAt` 을 넘겨도 **무시**합니다(`SHOP_PROTECTED_KEYS`, 경고 로그). 타입(`ShopUpdate`)에 없는 값을 `as` 로 넘겨도 원장님이 요금제·주인을 바꿀 수 없게 실행 때 한 번 더 막습니다. 그래도 요청 본문은 꼭 zod 스키마로 필요한 필드만 골라 넘기세요.
 - 요금제는 `upsertSubscription()` 으로만 바꿉니다 (구독과 `shops.plan` 을 한 트랜잭션으로 같이 바꿈). 권한 판단은 `shops.plan`, 이용 가능 여부는 `isSubscriptionUsable(subscription)`.
 - 결제 키(`billingKeyRef`, `customerKey`)는 화면에 보내지 않습니다. 화면에는 `toPublicSubscription()` 결과만.
 - `slotId` 에 점(`.`)이 있습니다(`hero.headline`). Firestore `update("slots.hero.headline")` 처럼 점 경로로 쓰면 깨지므로 `setLandingSlot()` 등 저장소 함수만 씁니다.
@@ -248,17 +265,18 @@ DELETE /api/auth/session → 로그아웃 (쿠키 삭제)
 | --- | --- | --- |
 | `src/lib/types/*.ts` | Foundation | 모든 문서의 zod 스키마·타입 |
 | `src/lib/types/api.ts` | Foundation (A 가 구현) | AI API 요청 zod 스키마·응답 타입 (`LandingRequest`, `SlotRequest`, `BannerAiRequest`, ... , `QuotaSummary`) |
-| `src/lib/ai/types.ts` | A | `PromptId`, 문구용 가게 데이터 `PromptShopData`(+`PromptShopDataFull`), 작업별 params·출력 타입(P1~P10, 문서 스키마와 동일), `AiResult<T>`(ok/reason/remaining), `QuotaRemaining`, `ServerCheckFinding`, `AI_MODEL` |
+| `src/lib/ai/types.ts` | A | `PromptId`, 문구용 가게 데이터 `PromptShopData`(+`PromptShopDataFull`), 작업별 params·출력 타입(P1~P10, 문서 스키마와 동일), `AiResult<T>`(ok/reason/remaining), `AiFailureReason`(… `not_implemented`, `internal_error`), `QuotaRemaining`, `ServerCheckFinding`, `AI_MODEL` |
+| `src/lib/http.ts` | Foundation | `HttpError`, `handleRouteError`, `readJson`, `notImplemented` (일반 API) / `handleAiRouteError`, `aiErrorResponse`, `aiNotImplemented`, `aiReasonFor`, `AiErrorBody` (AI API) |
 | `src/lib/templates/slots.ts` | C | 랜딩 글 칸(문서 표 그대로: id·이름·글자 수·후보 수·group·offerAllowed), `menuIntroSlot`, `eventIntroSlot`, `LANDING_TEMPLATES`(기본형 `basic`), `buildLandingSlots(template, shop, today)` |
 | `src/lib/banner/spec.ts` | D | 배너 종류·크기(1080×1080/1350/1920)·글 칸과 크기별 글자 수, `CONDITION_LINE_MAX_CHARS`, `bannerSlotsFor(type, size)`, `bannerImagePath()` |
 | `src/lib/quota/summary.ts` | A | `getQuotaSummary(shop)` — 대시보드 위쪽 "남은 횟수" 자리가 이 함수를 부름. 지금은 `null`(준비 중) |
-| `src/config/plans.ts` | Foundation | 요금제 이름, 가격 `null`, 기능 표 `FEATURE_MATRIX`(문서 표 그대로, "(제안)"은 `proposal: true`), 횟수 임시값, `DAILY_UNCOUNTED_RETRY_CAP = 20` |
+| `src/config/plans.ts` | Foundation | 요금제 이름, 가격 `null`, `managerCanEdit`(대신 수정, 프리미엄만)·`canManagerEditPlan()`, 기능 표 `FEATURE_MATRIX`(문서 표 그대로, "(제안)"은 `proposal: true`), 횟수 임시값, `DAILY_UNCOUNTED_RETRY_CAP = 20` |
 | `src/config/nav.ts` | Foundation | 메뉴·경로 (`ROUTES`) |
 | `src/components/layout/ActingShop.tsx` | Foundation | 매니저 "대신 수정하기" 버튼 (G 가 씀) |
 
 ### AI API (모듈 A, 지금은 501)
 
-모든 요청에 `shopId` 가 들어가고, 원장님은 자기 가게만, 매니저는 어느 가게든 부를 수 있습니다(`triggeredBy` 는 서버가 사용자 역할로 정함). 응답은 모두 `AiResult<T>`.
+모든 요청에 `shopId` 가 들어가고, 원장님은 자기 가게만, 매니저는 어느 가게든 부를 수 있습니다(`triggeredBy` 는 서버가 사용자 역할로 정함. 매니저가 쓸 수 있는지는 `canUseFeature(plan, feature, "manager")` — 프리미엄만). 응답은 성공·실패 모두 `AiResult<T>` 입니다. 실패는 `{ ok: false, reason, message, remaining }` 이고 401·403·501 도 같은 모양입니다(위 5장 "화면 ↔ API 약속" 5번).
 
 | 경로 | 작업 | 요청 타입 | 응답 데이터 |
 | --- | --- | --- | --- |
@@ -284,6 +302,8 @@ AI 모드: `getAiMode()` (`src/lib/env.ts`) — `ANTHROPIC_API_KEY` 가 없으�
 
 - 가격: 세 요금제 모두 `monthlyPrice: null`, `setupFee: null` → 화면에는 "요금 준비 중". **숫자를 넣지 마세요(두 분이 정할 값).**
 - 기능 표: engine-prompts.md "프롬프트 목록" 그대로. 라이트·스탠다드는 원장님만(`manager: false`), 프리미엄은 매니저가 P1~P6·P10 대행, P7·P8 은 매니저만. 스탠다드 P7 은 `modes: ["suggest"]`.
+- 매니저 "대신 수정하기": `PLANS[plan].managerCanEdit` — 프리미엄만 `true` (mvp-spec 요금제 표). 기능 표의 `manager` 와 어긋나지 않게 테스트로 확인합니다.
+- 셈 단위(`FEATURES[id].unit`): 문서 표 그대로 (P1 버튼 1번, P2 요청 1번, P3 배너 1세트, P4 게시물 1편, P5 글 1편, P6 제안 1번(3안), P7·P8 월, P10 리뷰 1건).
 - 생성 횟수: `OWNER_MONTHLY_QUOTAS`, `MANAGER_MONTHLY_QUOTAS` 는 **임시값 — 두 분이 정해서 바꾸세요.** `QUOTAS_ARE_PLACEHOLDERS = true` 인 동안 화면은 "임시 한도"로 표시합니다. 쓸 수 없는 기능은 0 (테스트로 확인).
 - 셈 규칙(문서): P3-1·P9·자동 재생성·실패는 횟수에 넣지 않고, 이런 호출은 가게당 하루 20회까지. 매니저 호출은 원장님 횟수와 따로. 횟수는 `aiUsage` 의 `countedToQuota=true` 를 한국 시간 월 단위로 셉니다 (`countAiUsage` + `kstMonthRange`).
 
@@ -305,7 +325,7 @@ AI 모드: `getAiMode()` (`src/lib/env.ts`) — `ANTHROPIC_API_KEY` 가 없으�
 | `TOSS_CLIENT_KEY`, `TOSS_SECRET_KEY` | 서버 (시크릿 키는 비밀) | 토스페이먼츠. 클라이언트 키는 결제창용으로 서버가 화면에 넘겨 줌 |
 | `APP_URL` | 서버 | 서비스 주소 (가게 주소 복사, 결제 성공/실패 주소) |
 | `CRON_SECRET` | 서버 (비밀) | `/api/cron/billing` 호출 확인 |
-| `MANAGER_EMAILS` | 서버 | 쉼표로 구분한 매니저 이메일. 이 이메일로 가입하면 manager |
+| `MANAGER_EMAILS` | 서버 | 쉼표로 구분한 매니저 이메일. **이메일 인증이 끝난** 주소로 처음 로그인하면 manager (인증 전이면 owner → `npm run grant-manager`) |
 | `METADATA_SERVER_DETECTION=none` | 서버 (에뮬레이터만) | 구글 클라우드 메타데이터 서버 찾기 끄기 (경고 방지) |
 
 **`NEXT_PUBLIC_` 이 붙은 값은 브라우저로 그대로 나갑니다. 비밀값에는 절대 붙이지 않습니다.** 서버 전용 파일은 맨 위에 `import "server-only"` 가 있어서 클라이언트 컴포넌트가 import 하면 빌드가 실패합니다.
@@ -345,12 +365,14 @@ AI 모드: `getAiMode()` (`src/lib/env.ts`) — `ANTHROPIC_API_KEY` 가 없으�
 - 알림: 클라이언트 컴포넌트에서 `const toast = useToast(); toast.show("저장했어요", "success")`. 고정 안내는 `<Notice>`.
 - AI 문구는 언제나 글자로 그립니다 (`dangerouslySetInnerHTML` 금지).
 - 날짜·가격 표시: `formatKoreanDate`, `formatWon`, `formatDuration` (`src/lib/utils`).
+- 원장님 부르기: `ownerTitle(user.name)` (`src/lib/utils/name.ts`) — "박지은" → "박지은 원장님", 이름이 이미 "원장"으로 끝나면 겹치지 않게, 이름이 없으면 "원장님".
 
 ### 배너 글꼴 (next/og ImageResponse)
 
 ImageResponse 는 `ttf`·`otf`·`woff` 만 됩니다(`woff2` 안 됨). `pretendard` 패키지에 들어 있는 파일:
 
-- **권장(OTF, 전체 글자)**: `node_modules/pretendard/dist/public/static/Pretendard-Bold.otf`, `.../Pretendard-Regular.otf` (각 약 1.6MB). `next.config.ts` 의 `outputFileTracingIncludes` 로 `/api/banner/**` 배포물에 포함되게 해 두었습니다.
+- **권장(OTF, 전체 글자)**: `node_modules/pretendard/dist/public/static/Pretendard-Bold.otf`, `.../Pretendard-Regular.otf` (각 약 1.6MB). `next.config.ts` 의 `outputFileTracingIncludes` 로 **이 두 파일만** `/api/banner/**` 배포물에 포함되게 해 두었습니다. 다른 굵기를 쓰려면 거기에 파일을 더해 주세요(Foundation 에 요청).
+- `pretendard` 는 실행할 때 글꼴 파일을 읽으므로 `dependencies` 에 있습니다 (`npm ci --omit=dev` 로 설치해도 남음).
 - 더 작은 대안(WOFF, 자주 쓰는 한글 2,350자만): `node_modules/pretendard/dist/web/static/woff-subset/Pretendard-Bold.subset.woff` (약 350KB)
 - TTF 도 있음: `node_modules/pretendard/dist/public/static/alternative/Pretendard-*.ttf`
 - 글꼴은 요청마다 읽지 말고 모듈 맨 위에서 한 번 읽습니다: `fs.readFile(path.join(process.cwd(), "node_modules/pretendard/dist/public/static/Pretendard-Bold.otf"))`.
@@ -364,6 +386,9 @@ ImageResponse 는 `ttf`·`otf`·`woff` 만 됩니다(`woff2` 안 됨). `pretenda
 - 단위(vitest): 순수 함수는 그대로, 서버 전용 함수는 `vi.mock` 으로 저장소를 가짜로 바꿔 테스트합니다 → 본보기: `src/lib/auth/guards.test.ts`. 다른 본보기: `src/lib/db/slugs.test.ts`, `src/config/plans.test.ts`, `src/lib/templates/slots.test.ts`.
 - `server-only` 는 테스트에서 빈 파일로 바뀝니다 (`vitest.config.mts`).
 - 화면(Playwright): `tests/e2e/smoke.spec.ts` 가 본보기입니다. 휴대폰 화면(Pixel 7)으로 돌고, seed 계정으로 로그인합니다. 대시보드 위쪽 가게 이름은 `data-testid="shell-shop-name"`.
+- `tests/e2e/auth.spec.ts`: 이메일 인증 전/후 매니저 역할, 로그아웃 뒤 쿠키 재사용 막힘, 대신 수정하기(프리미엄만), AI API 실패 모양. API 만 부를 때는 `page.request`(브라우저 쿠키 같이 씀)나 `request` 를 씁니다.
+- 테스트는 한 번에 하나씩(workers 1) 돕니다. **로그아웃은 그 계정의 모든 세션을 끊으므로**, 로그아웃을 시험할 때는 그 뒤에 같은 계정으로 다시 로그인해서 쓰세요(쿠키를 테스트끼리 나눠 쓰지 않기).
+- 시험용 매니저 이메일은 `playwright.config.ts` 의 `webServer.env.MANAGER_EMAILS` 에 있습니다 (`.env.development` 보다 우선).
 - 스크립트(seed 등)는 `tsx --conditions=react-server` 로 실행합니다. 그래야 `server-only` 가 붙은 저장소 함수를 Next.js 밖에서도 쓸 수 있습니다.
 
 ---

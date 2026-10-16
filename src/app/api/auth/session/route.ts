@@ -3,7 +3,7 @@ import { NextResponse } from "next/server";
 import { z } from "zod";
 import { ACTING_SHOP_COOKIE_NAME, SESSION_COOKIE_NAME } from "@/lib/auth/constants";
 import { homePathFor, parseManagerEmails, roleForEmail, safeNextPath } from "@/lib/auth/roles";
-import { createSessionFromIdToken, sessionCookieOptions } from "@/lib/auth/session";
+import { createSessionFromIdToken, revokeSession, sessionCookieOptions } from "@/lib/auth/session";
 import { getShopByOwnerUid } from "@/lib/db/shops";
 import { createUserIfMissing } from "@/lib/db/users";
 import { getManagerEmailsRaw } from "@/lib/env";
@@ -12,10 +12,12 @@ import { handleRouteError, readJson } from "@/lib/http";
 /**
  * POST /api/auth/session — 로그인(또는 가입 직후): ID 토큰 → 세션 쿠키
  *   body: { idToken, profile?: { name, phone }, next? }
- *   - users/{uid} 문서가 없으면 만든다. 역할은 MANAGER_EMAILS 에 있으면 manager, 아니면 owner.
+ *   - users/{uid} 문서가 없으면 만든다.
+ *     역할: MANAGER_EMAILS 에 있고 이메일 인증이 끝난 주소면 manager, 아니면 owner. (roleForEmail)
+ *     한 번 만든 역할은 로그인할 때 다시 바꾸지 않는다. 매니저 지정은 scripts/grant-manager.ts 로도 한다.
  *   - 응답: { ok: true, role, redirectTo }
  *
- * DELETE /api/auth/session — 로그아웃: 쿠키 삭제
+ * DELETE /api/auth/session — 로그아웃: 서버에서 세션을 취소하고(revokeSession) 쿠키를 지운다
  */
 
 const bodySchema = z.object({
@@ -27,11 +29,11 @@ const bodySchema = z.object({
 export async function POST(request: Request) {
   try {
     const body = await readJson(request, bodySchema);
-    const { sessionCookie, uid, email } = await createSessionFromIdToken(body.idToken);
+    const { sessionCookie, uid, email, emailVerified } = await createSessionFromIdToken(body.idToken);
 
     const user = await createUserIfMissing({
       uid,
-      role: roleForEmail(email, parseManagerEmails(getManagerEmailsRaw())),
+      role: roleForEmail(email, parseManagerEmails(getManagerEmailsRaw()), emailVerified),
       email: email ?? "",
       name: body.profile?.name ?? "",
       phone: body.profile?.phone ?? "",
@@ -52,6 +54,7 @@ export async function POST(request: Request) {
 
 export async function DELETE() {
   const cookieStore = await cookies();
+  await revokeSession(cookieStore.get(SESSION_COOKIE_NAME)?.value);
   cookieStore.delete(SESSION_COOKIE_NAME);
   cookieStore.delete(ACTING_SHOP_COOKIE_NAME);
   return NextResponse.json({ ok: true });

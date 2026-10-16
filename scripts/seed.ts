@@ -54,8 +54,12 @@ async function clearEmulators(projectId: string) {
   });
 }
 
+/**
+ * 예시 계정을 만든다. 역할(role)은 users 문서에 직접 넣는다 (scripts/grant-manager.ts 와 같은 방식).
+ * emailVerified: 예시 계정은 이메일 인증이 끝난 것으로 둔다.
+ */
 async function createAccount(uid: string, email: string, name: string, role: "owner" | "manager", phone = "") {
-  await auth.createUser({ uid, email, password: PASSWORD, displayName: name });
+  await auth.createUser({ uid, email, password: PASSWORD, displayName: name, emailVerified: true });
   await setUser({ uid, email, name, phone, role, createdAt: nowIso() });
 }
 
@@ -263,10 +267,11 @@ async function main() {
   console.log(`[seed] 에뮬레이터(${projectId}) 데이터를 지우고 예시 데이터를 넣어요...`);
   await clearEmulators(projectId);
 
-  await createAccount("seed-manager", "manager@example.com", "김매니저", "manager", "010-0000-0000");
-  await createAccount("seed-owner", "owner@example.com", "박원장", "owner", "010-0000-0001");
-  await createAccount("seed-owner2", "owner2@example.com", "이원장", "owner", "010-0000-0002");
-  await createAccount("seed-owner3", "owner3@example.com", "최원장", "owner", "010-0000-0003");
+  // 이름은 실제 이름처럼 (화면이 "박지은 원장님"처럼 뒤에 원장님을 붙인다)
+  await createAccount("seed-manager", "manager@example.com", "김하늘", "manager", "010-0000-0000");
+  await createAccount("seed-owner", "owner@example.com", "박지은", "owner", "010-0000-0001");
+  await createAccount("seed-owner2", "owner2@example.com", "이수민", "owner", "010-0000-0002");
+  await createAccount("seed-owner3", "owner3@example.com", "최유진", "owner", "010-0000-0003");
 
   await seedExampleShop(today);
   await seedEmptyShop();

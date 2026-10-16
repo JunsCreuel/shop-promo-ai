@@ -7,6 +7,7 @@ import { getLandingContent } from "@/lib/db/content";
 import { getAppUrl } from "@/lib/env";
 import { getQuotaSummary } from "@/lib/quota/summary";
 import { SUBSCRIPTION_STATUS_LABELS } from "@/lib/types";
+import { ownerTitle } from "@/lib/utils/name";
 import { formatKoreanDate } from "@/lib/utils/time";
 import { cn } from "@/lib/utils/cn";
 import { Badge } from "@/components/ui/Badge";
@@ -26,7 +27,7 @@ export default async function DashboardHomePage() {
   if (!shop) {
     return (
       <div>
-        <PageHeader title={`${user.name || ""} 원장님, 반가워요`} description="가게 정보부터 입력하면 페이지와 배너를 만들 수 있어요." />
+        <PageHeader title={`${ownerTitle(user.name)}, 반가워요`} description="가게 정보부터 입력하면 페이지와 배너를 만들 수 있어요." />
         <EmptyState
           icon="store"
           title="아직 가게 정보가 없어요"
@@ -46,7 +47,7 @@ export default async function DashboardHomePage() {
   return (
     <div className="space-y-5">
       <PageHeader
-        title={actingAs === "manager" ? `${shop.name} 관리` : `${user.name || ""} 원장님, 안녕하세요`}
+        title={actingAs === "manager" ? `${shop.name} 관리` : `${ownerTitle(user.name)}, 안녕하세요`}
         description="오늘 할 일을 확인해 보세요."
       />
 

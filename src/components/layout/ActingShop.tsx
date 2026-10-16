@@ -7,6 +7,7 @@ import { Button, type ButtonVariant } from "@/components/ui/Button";
 /**
  * 매니저가 가게를 "대신 수정하기"로 들어가는 버튼 (관리자 화면에서 씀).
  * 누르면 acting_shop 쿠키를 만들고 그 가게의 대시보드(/dashboard)로 간다.
+ * 대신 수정은 프리미엄 가게만 된다 (서버가 확인). 다른 요금제면 서버의 안내 문장을 보여 준다.
  */
 export function ActAsShopButton({
   shopId,
@@ -35,7 +36,8 @@ export function ActAsShopButton({
       router.refresh();
     } else {
       setPending(false);
-      alert("가게로 들어가지 못했어요. 다시 시도해 주세요.");
+      const body = (await res.json().catch(() => null)) as { message?: string } | null;
+      alert(body?.message ?? "가게로 들어가지 못했어요. 다시 시도해 주세요.");
     }
   }
 

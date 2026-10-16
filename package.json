@@ -12,6 +12,7 @@
     "test:watch": "vitest",
     "emulators": "firebase emulators:start --project demo-shop-promo --only auth,firestore,storage",
     "seed": "tsx --conditions=react-server --env-file=.env.development scripts/seed.ts",
+    "grant-manager": "tsx --conditions=react-server scripts/grant-manager.ts",
     "test:e2e": "firebase emulators:exec --project demo-shop-promo --only auth,firestore,storage \"npm run seed && playwright test\""
   },
   "dependencies": {
@@ -19,6 +20,7 @@
     "firebase": "13.0.0",
     "firebase-admin": "14.5.0",
     "next": "16.4.2",
+    "pretendard": "1.3.9",
     "react": "19.3.0",
     "react-dom": "19.3.0",
     "server-only": "0.0.1",
@@ -33,7 +35,6 @@
     "eslint": "9.39.5",
     "eslint-config-next": "16.4.2",
     "firebase-tools": "15.34.0",
-    "pretendard": "1.3.9",
     "tailwindcss": "4.3.3",
     "tsx": "4.23.15",
     "typescript": "5.9.3",

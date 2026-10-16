@@ -51,5 +51,10 @@ export default defineConfig({
     timeout: 180_000,
     stdout: "pipe",
     stderr: "pipe",
+    env: {
+      // 시험용 매니저 이메일 2개를 더한다 (tests/e2e/auth.spec.ts: 이메일 인증 전/후 역할 확인).
+      // seed 에는 없는 주소라서 테스트가 직접 가입한다.
+      MANAGER_EMAILS: "manager@example.com,e2e-unverified-manager@example.com,e2e-verified-manager@example.com",
+    },
   },
 });

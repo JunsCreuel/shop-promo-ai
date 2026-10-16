@@ -4,7 +4,7 @@ import { db } from "@/lib/firebase/admin";
 import { nowIso } from "@/lib/utils/time";
 import { shopDoc, shopsCol, slugsCol } from "./collections";
 import { omitKeys, parseWith, withoutUndefined } from "./parse";
-import { clearStaleConditionsShort } from "./shopRules";
+import { clearStaleConditionsShort, stripProtectedShopKeys } from "./shopRules";
 import { validateSlug } from "./slugs";
 
 /** shops/{shopId} 저장소 */
@@ -53,14 +53,19 @@ export async function createShop(input: NewShopInput, options: { id?: string } =
 /**
  * 가게 정보 수정. 지금 문서와 바꿀 값을 합친 뒤 전체를 검사해서 저장한다(트랜잭션).
  * - 이벤트 조건이 바뀌면 그 이벤트의 conditionsShort 를 자동으로 지운다.
+ * - plan, ownerUid, slug, id, createdAt, updatedAt 은 넘겨도 무시한다 (stripProtectedShopKeys).
  */
 export async function updateShop(shopId: string, patch: ShopUpdate): Promise<Shop> {
+  const { safePatch, dropped } = stripProtectedShopKeys(patch);
+  if (dropped.length > 0) {
+    console.warn(`[db] updateShop 은 ${dropped.join(", ")} 을(를) 바꾸지 않아요. (plan 은 upsertSubscription, slug 는 setShopSlug)`);
+  }
   const ref = shopDoc(shopId);
   return db.runTransaction(async (tx) => {
     const snap = await tx.get(ref);
     if (!snap.exists) throw new Error(`[db] 가게를 찾을 수 없어요: ${shopId}`);
     const current = toShop(snap.id, snap.data());
-    const merged = toShop(shopId, { ...current, ...withoutUndefined(patch), id: shopId, updatedAt: nowIso() });
+    const merged = toShop(shopId, { ...current, ...withoutUndefined(safePatch), id: shopId, updatedAt: nowIso() });
     merged.events = clearStaleConditionsShort(current.events, merged.events);
     tx.set(ref, omitKeys(merged, ["id"]));
     return merged;

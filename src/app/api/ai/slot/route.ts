@@ -1,9 +1,10 @@
-import { notImplemented } from "@/lib/http";
+import { aiNotImplemented } from "@/lib/http";
 
 /**
  * POST /api/ai/slot — P2
  * [모듈 A 가 구현] 요청·응답 모양: src/lib/types/api.ts
+ * 오류도 AiResult 모양으로: catch 에서 handleAiRouteError(err), 직접 만들 때 aiErrorResponse() (src/lib/http.ts)
  */
 export async function POST() {
-  return notImplemented("모듈 A · P2");
+  return aiNotImplemented("모듈 A · P2");
 }

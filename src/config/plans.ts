@@ -24,6 +24,12 @@ export interface PlanInfo {
   highlights: string[];
   /** 매니저 방문 포함 여부 */
   includesManagerVisit: boolean;
+  /**
+   * 매니저가 "대신 수정하기"로 이 가게의 대시보드에 들어가 고칠 수 있는지.
+   * mvp-spec 요금제 표 "매니저가 대신 수정": 라이트 —, 스탠다드 —, 프리미엄 ○
+   * (false 인 요금제의 가게도 매니저가 관리자 화면에서 보는 것은 된다)
+   */
+  managerCanEdit: boolean;
 }
 
 export const PLANS: Record<PlanId, PlanInfo> = {
@@ -40,6 +46,7 @@ export const PLANS: Record<PlanId, PlanInfo> = {
       "네이버 플레이스 소개글·소식 글",
     ],
     includesManagerVisit: false,
+    managerCanEdit: false,
   },
   standard: {
     id: "standard",
@@ -54,6 +61,7 @@ export const PLANS: Record<PlanId, PlanInfo> = {
       "이벤트 아이디어 제안, 리뷰 답글 초안",
     ],
     includesManagerVisit: false,
+    managerCanEdit: false,
   },
   premium: {
     id: "premium",
@@ -68,10 +76,16 @@ export const PLANS: Record<PlanId, PlanInfo> = {
       "월말 리포트",
     ],
     includesManagerVisit: true,
+    managerCanEdit: true,
   },
 };
 
 export const PLAN_ORDER: PlanId[] = ["lite", "standard", "premium"];
+
+/** 매니저가 이 요금제의 가게를 "대신 수정하기" 할 수 있는지 (프리미엄만) */
+export function canManagerEditPlan(plan: PlanId): boolean {
+  return PLANS[plan].managerCanEdit;
+}
 
 /** 가격 표시: 정하지 않았으면 "요금 준비 중" */
 export function formatPlanPrice(plan: PlanInfo): string {
@@ -113,8 +127,8 @@ export const FEATURES: Record<FeatureId, FeatureInfo> = {
   P4: { id: "P4", name: "인스타그램 게시물", counted: true, unit: "게시물 1편" },
   P5: { id: "P5", name: "플레이스 글", counted: true, unit: "글 1편" },
   P6: { id: "P6", name: "이벤트 제안", counted: true, unit: "제안 1번(3안)" },
-  P7: { id: "P7", name: "월간 계획", counted: true, unit: "1번" },
-  P8: { id: "P8", name: "월간 리포트", counted: true, unit: "1번" },
+  P7: { id: "P7", name: "월간 계획", counted: true, unit: "월" },
+  P8: { id: "P8", name: "월간 리포트", counted: true, unit: "월" },
   P9: { id: "P9", name: "공개 전 검사", counted: false, unit: "-" },
   P10: { id: "P10", name: "리뷰 답글", counted: true, unit: "리뷰 1건" },
 };

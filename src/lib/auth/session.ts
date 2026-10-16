@@ -17,10 +17,16 @@ import { SESSION_COOKIE_NAME, SESSION_MAX_AGE_SECONDS } from "./constants";
  * 4. 그 뒤 모든 서버 화면·API 는 getSessionUser() 로 쿠키를 확인한다.
  */
 
+export interface CreatedSession {
+  sessionCookie: string;
+  uid: string;
+  email: string | null;
+  /** Firebase 가 이메일 주인임을 확인했는지 (이메일·비밀번호 가입 직후에는 false) */
+  emailVerified: boolean;
+}
+
 /** ID 토큰을 확인하고 세션 쿠키 값을 만든다. */
-export async function createSessionFromIdToken(
-  idToken: string,
-): Promise<{ sessionCookie: string; uid: string; email: string | null }> {
+export async function createSessionFromIdToken(idToken: string): Promise<CreatedSession> {
   let decoded;
   try {
     decoded = await auth.verifyIdToken(idToken);
@@ -33,7 +39,28 @@ export async function createSessionFromIdToken(
     throw new HttpError(401, "unauthorized", "다시 로그인해 주세요.");
   }
   const sessionCookie = await auth.createSessionCookie(idToken, { expiresIn: SESSION_MAX_AGE_SECONDS * 1000 });
-  return { sessionCookie, uid: decoded.uid, email: decoded.email ?? null };
+  return {
+    sessionCookie,
+    uid: decoded.uid,
+    email: decoded.email ?? null,
+    emailVerified: decoded.email_verified === true,
+  };
+}
+
+/**
+ * 로그아웃: 이 세션 쿠키의 주인의 모든 세션을 취소한다.
+ * 쿠키만 지우면, 복사해 둔 쿠키가 만료(5일)까지 계속 쓰일 수 있어서 서버에서도 끊는다.
+ * (Firebase 는 세션 하나만 끊을 수 없어서, 그 계정의 다른 기기 로그인도 같이 끝난다.)
+ * 쿠키가 이미 만료됐거나 틀렸으면 할 일이 없으므로 조용히 넘어간다.
+ */
+export async function revokeSession(sessionCookie: string | undefined): Promise<void> {
+  if (!sessionCookie) return;
+  try {
+    const decoded = await auth.verifySessionCookie(sessionCookie);
+    await auth.revokeRefreshTokens(decoded.sub);
+  } catch {
+    // 이미 쓸 수 없는 쿠키 → 쿠키만 지우면 된다.
+  }
 }
 
 /** 세션 쿠키 설정값. 자바스크립트에서 읽을 수 없는(httpOnly) 쿠키다. */

@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { shopEventSchema } from "@/lib/types";
 import { bannerKey, p9IssueKey } from "./contentKeys";
-import { clearStaleConditionsShort, sortByOrder } from "./shopRules";
+import { clearStaleConditionsShort, sortByOrder, stripProtectedShopKeys } from "./shopRules";
 
 const event = (id: string, conditions: string) =>
   shopEventSchema.parse({ id, title: "이벤트", conditions, conditionsShort: { square: "줄인 조건" } });
@@ -38,5 +38,24 @@ describe("bannerKey / p9IssueKey", () => {
   });
   it("이슈 키", () => {
     expect(p9IssueKey("hero.headline", "최고")).toBe("hero.headline::최고");
+  });
+});
+
+describe("stripProtectedShopKeys", () => {
+  it("요금제·주인·주소·시각은 빼고 나머지는 그대로 둔다", () => {
+    const { safePatch, dropped } = stripProtectedShopKeys({
+      name: "새 이름",
+      plan: "premium",
+      ownerUid: "someone-else",
+      slug: "x",
+      id: "other",
+      createdAt: "2020-01-01T00:00:00.000Z",
+      updatedAt: "2020-01-01T00:00:00.000Z",
+    });
+    expect(safePatch).toEqual({ name: "새 이름" });
+    expect(dropped.sort()).toEqual(["createdAt", "id", "ownerUid", "plan", "slug", "updatedAt"]);
+  });
+  it("뺄 것이 없으면 그대로", () => {
+    expect(stripProtectedShopKeys({ status: "published" })).toEqual({ safePatch: { status: "published" }, dropped: [] });
   });
 });

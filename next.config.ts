@@ -17,8 +17,13 @@ const nextConfig: NextConfig = {
     dangerouslyAllowLocalIP: useEmulators,
   },
   // 배너(next/og)용 한글 글꼴 파일을 서버 배포물에 꼭 포함시킨다.
+  // 쓰는 굵기(Bold, Regular) 두 개만 넣는다 (전체 9개를 넣으면 약 14MB).
+  // pretendard 는 실행할 때 읽으므로 package.json 의 dependencies 에 있어야 한다 (devDependencies 아님).
   outputFileTracingIncludes: {
-    "/api/banner/**": ["./node_modules/pretendard/dist/public/static/Pretendard-*.otf"],
+    "/api/banner/**": [
+      "./node_modules/pretendard/dist/public/static/Pretendard-Bold.otf",
+      "./node_modules/pretendard/dist/public/static/Pretendard-Regular.otf",
+    ],
   },
   turbopack: {
     rules: {

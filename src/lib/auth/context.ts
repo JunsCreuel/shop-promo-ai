@@ -6,6 +6,7 @@ import { getShop, getShopByOwnerUid } from "@/lib/db/shops";
 import { getSubscription } from "@/lib/db/subscriptions";
 import { toPublicSubscription, type PublicSubscription, type SessionUser, type Shop } from "@/lib/types";
 import { ACTING_SHOP_COOKIE_NAME, LOGIN_PATH } from "./constants";
+import { canEditShop } from "./roles";
 import { getSessionUser } from "./session";
 
 /**
@@ -13,6 +14,7 @@ import { getSessionUser } from "./session";
  *
  * - 원장님: 자기 가게
  * - 매니저: 관리자 화면에서 "대신 수정하기"를 눌러 고른 가게 (acting_shop 쿠키)
+ *   단, 대신 수정이 되는 요금제(프리미엄)일 때만. 그 사이 요금제가 바뀌었으면 가게 없음 → 관리자 화면으로.
  *   → 사장님과 매니저가 같은 편집 화면을 쓰고, 권한만 다르다 (mvp-spec 핵심 원칙)
  */
 export interface DashboardContext {
@@ -32,7 +34,8 @@ export const getDashboardContext = cache(async (): Promise<DashboardContext | nu
   let shop: Shop | null = null;
   if (user.role === "manager") {
     const actingShopId = (await cookies()).get(ACTING_SHOP_COOKIE_NAME)?.value;
-    shop = actingShopId ? await getShop(actingShopId) : null;
+    const actingShop = actingShopId ? await getShop(actingShopId) : null;
+    shop = actingShop && canEditShop(user, actingShop) ? actingShop : null;
   } else {
     shop = await getShopByOwnerUid(user.uid);
   }
