@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import type { z } from "zod";
 import type { AiFailureReason, AiResult, QuotaRemaining } from "@/lib/ai/types";
+import { getAppUrl } from "@/lib/env";
 
 /**
  * API(Route Handler)에서 쓰는 오류·응답 도우미.
@@ -16,6 +17,9 @@ import type { AiFailureReason, AiResult, QuotaRemaining } from "@/lib/ai/types";
  *       return handleRouteError(err);
  *     }
  *   }
+ *
+ * readJson 은 "우리 사이트 화면에서 보낸 JSON 요청"만 받는다 (assertSameOrigin + Content-Type 확인).
+ * 본문이 없는 요청(DELETE 등)이나 JSON 이 아닌 요청(사진 올리기 등)은 assertSameOrigin(request) 를 직접 부른다.
  *
  * AI API(/api/ai/*)는 응답 모양이 다르다 (AiResult: ok/reason/message/remaining).
  * 그래서 AI API 의 catch 에서는 handleRouteError 대신 handleAiRouteError 를 쓴다.
@@ -66,8 +70,60 @@ export function handleRouteError(err: unknown) {
   return jsonError(500, "internal_error", "잠시 후 다시 시도해 주세요.");
 }
 
-/** 요청 본문(JSON)을 읽고 zod 스키마로 검사한다. 틀리면 400. */
+/** 요청을 받은 우리 서버 주소들 (APP_URL, 그리고 요청이 들어온 Host) */
+function ownHosts(request: Request): string[] {
+  const hosts: string[] = [];
+  try {
+    hosts.push(new URL(getAppUrl()).host.toLowerCase());
+  } catch {
+    // APP_URL 이 잘못 적혀 있으면 Host 만 본다
+  }
+  for (const name of ["host", "x-forwarded-host"]) {
+    const value = request.headers.get(name);
+    if (value) hosts.push(value.split(",")[0].trim().toLowerCase());
+  }
+  return hosts;
+}
+
+/**
+ * 다른 사이트가 원장님 브라우저로 몰래 보낸 요청인지 확인한다 (CSRF 방지). 아니면 403.
+ * - Sec-Fetch-Site(브라우저가 붙임)가 "same-origin"/"none" 이 아니면 거절
+ * - Origin 이 있으면 우리 주소(APP_URL 이나 요청을 받은 Host)여야 한다
+ * 서버끼리 부르는 요청(예약 작업)이나 테스트 도구는 두 헤더가 없어서 그대로 통과한다.
+ */
+export function assertSameOrigin(request: Request): void {
+  const fetchSite = request.headers.get("sec-fetch-site");
+  if (fetchSite && fetchSite !== "same-origin" && fetchSite !== "none") {
+    throw new HttpError(403, "forbidden", "다른 사이트에서 보낸 요청은 받을 수 없어요.");
+  }
+  const origin = request.headers.get("origin");
+  if (origin === null) return;
+  let originHost: string | null = null;
+  try {
+    originHost = new URL(origin).host.toLowerCase();
+  } catch {
+    originHost = null; // "null" 같은 값
+  }
+  if (!originHost || !ownHosts(request).includes(originHost)) {
+    throw new HttpError(403, "forbidden", "다른 사이트에서 보낸 요청은 받을 수 없어요.");
+  }
+}
+
+/** Content-Type 이 application/json 인지 (다른 사이트의 일반 form 은 JSON 으로 보낼 수 없다) */
+function isJsonContentType(request: Request): boolean {
+  const type = request.headers.get("content-type") ?? "";
+  return type.split(";")[0].trim().toLowerCase() === "application/json";
+}
+
+/**
+ * 요청 본문(JSON)을 읽고 zod 스키마로 검사한다.
+ * 다른 사이트에서 온 요청이면 403, JSON 이 아니면 415, 값이 틀리면 400.
+ */
 export async function readJson<S extends z.ZodType>(request: Request, schema: S): Promise<z.infer<S>> {
+  assertSameOrigin(request);
+  if (!isJsonContentType(request)) {
+    throw new HttpError(415, "invalid_request", "요청 형식이 올바르지 않아요.");
+  }
   let raw: unknown;
   try {
     raw = await request.json();

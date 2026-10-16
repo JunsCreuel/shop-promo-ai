@@ -11,6 +11,7 @@ import {
   QUOTAS_ARE_PLACEHOLDERS,
   canManagerEditPlan,
   canUseFeature,
+  modesFor,
 } from "./plans";
 
 describe("요금제 설정", () => {
@@ -45,6 +46,20 @@ describe("요금제 설정", () => {
     expect(canUseFeature("premium", "P8", "manager")).toBe(true);
     expect(FEATURE_MATRIX.standard.P7.modes).toEqual(["suggest"]);
     expect(FEATURE_MATRIX.lite.P4.proposal).toBe(true);
+  });
+
+  it("P7: 스탠다드 원장님은 주제 추천만, 프리미엄은 매니저 월간 계획 + 원장님 주제 추천(스탠다드 포함, 정하기)", () => {
+    expect(modesFor("lite", "P7", "owner")).toEqual([]);
+    expect(modesFor("standard", "P7", "owner")).toEqual(["suggest"]);
+    expect(modesFor("premium", "P7", "owner")).toEqual(["suggest"]);
+    expect(modesFor("premium", "P7", "manager")).toEqual(["plan", "suggest"]);
+    expect(modesFor("premium", "P1", "owner")).toBeNull();
+  });
+
+  it("프리미엄 원장님은 스탠다드 원장님이 쓰는 기능을 모두 쓸 수 있다 (프리미엄 = 스탠다드 + …)", () => {
+    for (const feature of Object.keys(FEATURE_MATRIX.standard) as (keyof typeof FEATURE_MATRIX.standard)[]) {
+      if (canUseFeature("standard", feature, "owner")) expect(canUseFeature("premium", feature, "owner")).toBe(true);
+    }
   });
 
   it("매니저 '대신 수정하기'는 프리미엄만 (mvp-spec 요금제 표)", () => {

@@ -4,7 +4,7 @@ import { z } from "zod";
 import { ACTING_SHOP_COOKIE_NAME } from "@/lib/auth/constants";
 import { assertCanEditShop, requireApiUser } from "@/lib/auth/guards";
 import { sessionCookieOptions } from "@/lib/auth/session";
-import { handleRouteError, readJson } from "@/lib/http";
+import { assertSameOrigin, handleRouteError, readJson } from "@/lib/http";
 
 /**
  * 매니저의 "대신 수정하기".
@@ -30,8 +30,13 @@ export async function POST(request: Request) {
   }
 }
 
-export async function DELETE() {
-  const cookieStore = await cookies();
-  cookieStore.delete(ACTING_SHOP_COOKIE_NAME);
-  return NextResponse.json({ ok: true });
+export async function DELETE(request: Request) {
+  try {
+    assertSameOrigin(request);
+    const cookieStore = await cookies();
+    cookieStore.delete(ACTING_SHOP_COOKIE_NAME);
+    return NextResponse.json({ ok: true });
+  } catch (err) {
+    return handleRouteError(err);
+  }
 }

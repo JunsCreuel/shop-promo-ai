@@ -165,6 +165,8 @@ DELETE /api/auth/session → 로그아웃: 서버에서 세션 취소(revokeRefr
 - 로그아웃은 쿠키만 지우지 않고 서버에서도 세션을 끊습니다(`revokeSession()`). 복사해 둔 쿠키도 바로 못 씁니다. Firebase 는 세션 하나만 끊을 수 없어서 **그 계정의 다른 기기 로그인도 같이 끝납니다.**
 
 - `src/proxy.ts`: `/dashboard/**`, `/admin/**` 에서 쿠키가 **있는지만** 보고 없으면 `/login?next=...` 로 보냅니다. 진짜 확인은 서버에서 합니다.
+- 로그인 뒤 돌아갈 곳(`?next=`)은 **`safeNextPath()` 를 통과한 값만** 씁니다 (`/login` 화면의 서버 redirect, `POST /api/auth/session` 의 `redirectTo`, 브라우저의 `router.replace` 직전 세 곳 모두). 탭·줄바꿈 같은 제어 문자·공백·역슬래시가 있으면 거절하고(브라우저는 이 글자를 지우거나 `/` 로 읽어서 `/\t/evil.com` 이 `//evil.com` 이 됨), `new URL()` 로 풀어 본 뒤 우리 사이트 안이고 `//` 로 시작하지 않는 경로만 받습니다. `/login`·`/signup`·`/api` 는 풀어 본 경로로 막습니다.
+- **다른 사이트에서 몰래 보낸 요청 막기(CSRF)**: `readJson()` 이 먼저 `assertSameOrigin()` 으로 `Sec-Fetch-Site`(cross-site·same-site 거절)와 `Origin`(APP_URL 이나 요청을 받은 Host 여야 함)을 보고, `Content-Type: application/json` 이 아니면 415 로 거절합니다(다른 사이트의 form 은 JSON 으로 보낼 수 없음). 그래서 JSON 본문을 받는 API 는 따로 할 일이 없고, **본문이 없거나(DELETE) JSON 이 아닌(사진 올리기 등) 상태 변경 API 는 맨 앞에서 `assertSameOrigin(request)` 를 직접 부릅니다.** 두 헤더가 없는 요청(서버끼리 부르는 예약 작업, 테스트 도구)은 통과하므로 예약 작업은 `CRON_SECRET` 으로 따로 확인합니다.
 - 쿠키 이름이 `__session` 인 이유: Firebase Hosting/App Hosting 은 이 이름의 쿠키만 서버로 넘겨 줍니다.
 
 ### 매니저 지정
@@ -184,7 +186,7 @@ DELETE /api/auth/session → 로그아웃: 서버에서 세션 취소(revokeRefr
 | `assertCanEditShop(user, shopId)` | API (대시보드 편집: 가게 정보·문구·배너·글 저장) | 가게 주인, 또는 **프리미엄 가게의** 매니저. 매니저가 다른 요금제 가게를 고치려 하면 `HttpError(403, "plan_not_allowed")` |
 | `getOwnerShop(user)` | 서버 | 원장님의 가게 (한 명에 하나) |
 | `getDashboardContext()` / `requireDashboardContext()` / `requireDashboardShop()` | 대시보드 화면 | `{ user, shop, subscription(결제 키 제외), actingAs }`. 가게가 꼭 필요한 화면은 `requireDashboardShop()` (없으면 `/dashboard/shop` 으로) |
-| `canAccessShop`, `canEditShop`, `roleForEmail(email, list, emailVerified)`, `homePathFor`, `safeNextPath`, `triggeredByOf` | 어디서나 (순수) | 규칙 함수 |
+| `canAccessShop`, `canEditShop`, `roleForEmail(email, list, emailVerified)`, `homePathFor`, `safeNextPath`, `triggeredByOf` | 어디서나 (순수, 브라우저에서도 import 가능) | 규칙 함수. `safeNextPath` 는 위 "세션 쿠키 흐름" 참고 |
 
 ### 매니저의 "대신 수정하기"
 
@@ -197,7 +199,7 @@ DELETE /api/auth/session → 로그아웃: 서버에서 세션 취소(revokeRefr
 
 1. 화면(서버 컴포넌트)에서 `const { shop, user, actingAs } = await requireDashboardShop()`.
 2. 클라이언트 컴포넌트에 `shop.id` 와 필요한 값만 props 로 넘깁니다. (결제 키·메모 같은 비밀은 넘기지 않음)
-3. 클라이언트가 `fetch("/api/...", { method: "POST", body: JSON.stringify({ shopId, ... }) })`.
+3. 클라이언트가 `fetch("/api/...", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ shopId, ... }) })`. (**`Content-Type` 을 빼면 415** — `readJson` 의 CSRF 방지)
 4. API 는 `requireApiUser()` → 가게 확인 → (기능이면) 요금제 확인 `canUseFeature(shop.plan, "P4", user.role)` → 일 → 오류 응답.
    - 가게 확인: 대시보드에서 **저장하는** API(B·C·D·E)는 `assertCanEditShop(user, shopId)`, 관리자 API(G)·AI API(A)는 `assertCanAccessShop(user, shopId)` (AI 는 `canUseFeature(..., "manager")` 가 요금제를 막음).
 5. 오류 응답 모양
@@ -266,7 +268,7 @@ DELETE /api/auth/session → 로그아웃: 서버에서 세션 취소(revokeRefr
 | `src/lib/types/*.ts` | Foundation | 모든 문서의 zod 스키마·타입 |
 | `src/lib/types/api.ts` | Foundation (A 가 구현) | AI API 요청 zod 스키마·응답 타입 (`LandingRequest`, `SlotRequest`, `BannerAiRequest`, ... , `QuotaSummary`) |
 | `src/lib/ai/types.ts` | A | `PromptId`, 문구용 가게 데이터 `PromptShopData`(+`PromptShopDataFull`), 작업별 params·출력 타입(P1~P10, 문서 스키마와 동일), `AiResult<T>`(ok/reason/remaining), `AiFailureReason`(… `not_implemented`, `internal_error`), `QuotaRemaining`, `ServerCheckFinding`, `AI_MODEL` |
-| `src/lib/http.ts` | Foundation | `HttpError`, `handleRouteError`, `readJson`, `notImplemented` (일반 API) / `handleAiRouteError`, `aiErrorResponse`, `aiNotImplemented`, `aiReasonFor`, `AiErrorBody` (AI API) |
+| `src/lib/http.ts` | Foundation | `HttpError`, `handleRouteError`, `readJson`(같은 사이트 + JSON 만, 아니면 403/415), `assertSameOrigin`, `notImplemented` (일반 API) / `handleAiRouteError`, `aiErrorResponse`, `aiNotImplemented`, `aiReasonFor`, `AiErrorBody` (AI API) |
 | `src/lib/templates/slots.ts` | C | 랜딩 글 칸(문서 표 그대로: id·이름·글자 수·후보 수·group·offerAllowed), `menuIntroSlot`, `eventIntroSlot`, `LANDING_TEMPLATES`(기본형 `basic`), `buildLandingSlots(template, shop, today)` |
 | `src/lib/banner/spec.ts` | D | 배너 종류·크기(1080×1080/1350/1920)·글 칸과 크기별 글자 수, `CONDITION_LINE_MAX_CHARS`, `bannerSlotsFor(type, size)`, `bannerImagePath()` |
 | `src/lib/quota/summary.ts` | A | `getQuotaSummary(shop)` — 대시보드 위쪽 "남은 횟수" 자리가 이 함수를 부름. 지금은 `null`(준비 중) |
@@ -290,9 +292,9 @@ DELETE /api/auth/session → 로그아웃: 서버에서 세션 취소(revokeRefr
 | `POST /api/ai/monthly-plan` | P7 | `MonthlyPlanRequest` | `P7Output` |
 | `POST /api/ai/monthly-report` | P8 | `MonthlyReportRequest` | `P8Output` |
 | `POST /api/ai/check` | P9 공개 전 검사 | `CheckRequest` | `CheckData` |
-| `GET /api/ai/quota?shopId=` | 남은 횟수 | - | `QuotaSummary` |
+| `GET /api/ai/quota?shopId=` | 남은 횟수 | - | `QuotaSummary` (응답 타입 `QuotaResponse` — 실패 쪽도 `AiResult` 실패 모양) |
 
-HTTP 상태: 200 성공, 400 입력 오류, 401 로그인, 403 권한·요금제, 404 없음, 429 횟수 초과, 502 AI 호출 실패, 501 준비 중.
+HTTP 상태: 200 성공, 400 입력 오류, 401 로그인, 403 권한·요금제(·다른 사이트에서 온 요청), 404 없음, 415 JSON 이 아닌 요청, 429 횟수 초과, 502 AI 호출 실패, 501 준비 중.
 
 AI 모드: `getAiMode()` (`src/lib/env.ts`) — `ANTHROPIC_API_KEY` 가 없으면 언제나 `mock`. mock 모드는 스키마에 맞는 고정된 가짜 결과를 돌려주고, 횟수 세기가 되도록 aiUsage 도 남깁니다(model `"mock"`, 비용 0). 구현은 모듈 A.
 
@@ -301,7 +303,8 @@ AI 모드: `getAiMode()` (`src/lib/env.ts`) — `ANTHROPIC_API_KEY` 가 없으�
 ## 8. 요금제·생성 횟수 (`src/config/plans.ts`)
 
 - 가격: 세 요금제 모두 `monthlyPrice: null`, `setupFee: null` → 화면에는 "요금 준비 중". **숫자를 넣지 마세요(두 분이 정할 값).**
-- 기능 표: engine-prompts.md "프롬프트 목록" 그대로. 라이트·스탠다드는 원장님만(`manager: false`), 프리미엄은 매니저가 P1~P6·P10 대행, P7·P8 은 매니저만. 스탠다드 P7 은 `modes: ["suggest"]`.
+- 기능 표: engine-prompts.md "프롬프트 목록" 그대로. 라이트·스탠다드는 원장님만(`manager: false`), 프리미엄은 매니저가 P1~P6·P10 대행, P7(월간 계획)·P8 은 매니저가 씁니다. 스탠다드 P7 은 `modes: ["suggest"]`. 방식은 `modesFor(plan, feature, actor)` 로 확인합니다(원장님 몫이 좁으면 `ownerModes`).
+- **프리미엄 원장님의 P7 주제 추천(정하기)**: 문서 표의 프리미엄 칸은 "사용(매니저)" 뿐이지만 같은 문서에 "프리미엄 = 스탠다드 + …" 라고 되어 있어서, 프리미엄 원장님도 스탠다드처럼 `suggest` 만 쓰게 해 두었습니다(`ownerModes: ["suggest"]`, `proposal: true`, 원장님 임시 한도 1). 매니저는 `plan`·`suggest`. 두 분이 "프리미엄 원장님은 P7 을 못 쓴다"로 정하면 `premium.P7.owner` 를 `false`, `OWNER_MONTHLY_QUOTAS.premium.P7` 을 0 으로 바꾸세요.
 - 매니저 "대신 수정하기": `PLANS[plan].managerCanEdit` — 프리미엄만 `true` (mvp-spec 요금제 표). 기능 표의 `manager` 와 어긋나지 않게 테스트로 확인합니다.
 - 셈 단위(`FEATURES[id].unit`): 문서 표 그대로 (P1 버튼 1번, P2 요청 1번, P3 배너 1세트, P4 게시물 1편, P5 글 1편, P6 제안 1번(3안), P7·P8 월, P10 리뷰 1건).
 - 생성 횟수: `OWNER_MONTHLY_QUOTAS`, `MANAGER_MONTHLY_QUOTAS` 는 **임시값 — 두 분이 정해서 바꾸세요.** `QUOTAS_ARE_PLACEHOLDERS = true` 인 동안 화면은 "임시 한도"로 표시합니다. 쓸 수 없는 기능은 0 (테스트로 확인).
@@ -386,7 +389,7 @@ ImageResponse 는 `ttf`·`otf`·`woff` 만 됩니다(`woff2` 안 됨). `pretenda
 - 단위(vitest): 순수 함수는 그대로, 서버 전용 함수는 `vi.mock` 으로 저장소를 가짜로 바꿔 테스트합니다 → 본보기: `src/lib/auth/guards.test.ts`. 다른 본보기: `src/lib/db/slugs.test.ts`, `src/config/plans.test.ts`, `src/lib/templates/slots.test.ts`.
 - `server-only` 는 테스트에서 빈 파일로 바뀝니다 (`vitest.config.mts`).
 - 화면(Playwright): `tests/e2e/smoke.spec.ts` 가 본보기입니다. 휴대폰 화면(Pixel 7)으로 돌고, seed 계정으로 로그인합니다. 대시보드 위쪽 가게 이름은 `data-testid="shell-shop-name"`.
-- `tests/e2e/auth.spec.ts`: 이메일 인증 전/후 매니저 역할, 로그아웃 뒤 쿠키 재사용 막힘, 대신 수정하기(프리미엄만), AI API 실패 모양. API 만 부를 때는 `page.request`(브라우저 쿠키 같이 씀)나 `request` 를 씁니다.
+- `tests/e2e/auth.spec.ts`: 이메일 인증 전/후 매니저 역할, 로그아웃 뒤 쿠키 재사용 막힘, 대신 수정하기(프리미엄만), AI API 실패 모양, 로그인 뒤 다른 사이트로 보내는 `?next=` 막힘, 로그인 CSRF(415/403). API 만 부를 때는 `page.request`(브라우저 쿠키 같이 씀)나 `request` 를 씁니다.
 - 테스트는 한 번에 하나씩(workers 1) 돕니다. **로그아웃은 그 계정의 모든 세션을 끊으므로**, 로그아웃을 시험할 때는 그 뒤에 같은 계정으로 다시 로그인해서 쓰세요(쿠키를 테스트끼리 나눠 쓰지 않기).
 - 시험용 매니저 이메일은 `playwright.config.ts` 의 `webServer.env.MANAGER_EMAILS` 에 있습니다 (`.env.development` 보다 우선).
 - 스크립트(seed 등)는 `tsx --conditions=react-server` 로 실행합니다. 그래야 `server-only` 가 붙은 저장소 함수를 Next.js 밖에서도 쓸 수 있습니다.
@@ -406,5 +409,6 @@ ImageResponse 는 `ttf`·`otf`·`woff` 만 됩니다(`woff2` 안 됨). `pretenda
 
 - 서비스 이름(지금은 `src/config/site.ts` 의 가칭), 도메인
 - 요금제 가격·초기 세팅비, 생성 횟수, 프리미엄 월 방문 횟수 (`src/config/plans.ts`)
+- 프리미엄 원장님도 P7 주제 추천을 쓰는지 (지금은 "쓴다"로 해 둠 — 8장)
 - PG(토스페이먼츠/포트원), 호스팅(Vercel/Firebase App Hosting)
 - 이용약관·개인정보처리방침·사업자 정보 (소개 화면 아래에 넣을 자리만 있음)

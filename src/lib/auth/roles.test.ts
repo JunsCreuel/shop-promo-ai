@@ -66,4 +66,40 @@ describe("safeNextPath", () => {
     expect(safeNextPath("/login")).toBeNull();
     expect(safeNextPath(undefined)).toBeNull();
   });
+
+  it("검색어·위치(#)는 그대로 둔다", () => {
+    expect(safeNextPath("/dashboard/content?tab=place#news")).toBe("/dashboard/content?tab=place#news");
+  });
+
+  it("탭·줄바꿈·역슬래시로 다른 사이트로 새는 주소는 거절한다 (브라우저는 이 글자들을 지우거나 / 로 읽음)", () => {
+    expect(safeNextPath("/\t/evil.com")).toBeNull();
+    expect(safeNextPath("/\n/evil.com")).toBeNull();
+    expect(safeNextPath("/\r/evil.com")).toBeNull();
+    expect(safeNextPath("/\t\\evil.com")).toBeNull();
+    expect(safeNextPath("/\\evil.com")).toBeNull();
+    expect(safeNextPath("\\/evil.com")).toBeNull();
+    expect(safeNextPath(" /dashboard")).toBeNull();
+    expect(safeNextPath("/dash board")).toBeNull();
+    expect(safeNextPath("/\u0000/evil.com")).toBeNull();
+  });
+
+  it("풀고 나면 // 로 시작하는 주소도 거절한다", () => {
+    expect(safeNextPath("/.//evil.com")).toBeNull();
+    expect(safeNextPath("/x/..//evil.com")).toBeNull();
+    expect(safeNextPath("///evil.com")).toBeNull();
+  });
+
+  it("%09 처럼 인코딩된 글자는 우리 사이트 안의 경로로만 남는다", () => {
+    const result = safeNextPath("/%09/evil.com");
+    expect(result).toBe("/%09/evil.com");
+    // 브라우저가 읽어도 우리 사이트 안이다
+    expect(new URL(result!, "https://shop.example").origin).toBe("https://shop.example");
+  });
+
+  it("로그인·가입·API 경로는 풀어 본 경로로 막는다", () => {
+    expect(safeNextPath("/signup?x=1")).toBeNull();
+    expect(safeNextPath("/api/auth/session")).toBeNull();
+    expect(safeNextPath("/dashboard/../login")).toBeNull();
+    expect(safeNextPath("/./api/ai/landing")).toBeNull();
+  });
 });

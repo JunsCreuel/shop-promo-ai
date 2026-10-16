@@ -108,6 +108,8 @@ export interface FeatureAccess {
   note: string;
   /** 쓸 수 있는 방식이 정해진 경우. 예: 스탠다드 P7 은 suggest(주제 추천)만 */
   modes?: string[];
+  /** 원장님이 쓸 수 있는 방식이 modes 보다 좁을 때만 적는다. 예: 프리미엄 P7 은 매니저 plan·suggest, 원장님 suggest */
+  ownerModes?: string[];
 }
 
 export interface FeatureInfo {
@@ -151,7 +153,13 @@ const off = (note: string, extra: Partial<FeatureAccess> = {}): FeatureAccess =>
 /**
  * 요금제별 기능 표. engine-prompts.md "프롬프트 목록" 의 라이트·스탠다드·프리미엄 칸.
  * - 라이트·스탠다드: 원장님이 직접 쓴다 (manager: false — mvp-spec "매니저가 대신 수정"은 프리미엄만)
- * - 프리미엄: 매니저가 관리자 화면에서 P1~P6, P10 을 대신 돌리고, P7·P8 은 매니저만 쓴다.
+ * - 프리미엄: 매니저가 관리자 화면에서 P1~P6, P10 을 대신 돌리고, P7(월간 계획)·P8 은 매니저가 쓴다.
+ *
+ * ⚠️ 정하기 — 프리미엄 원장님의 P7 "주제 추천 모드":
+ *   문서 표의 프리미엄 칸은 "사용(매니저)" 뿐이지만, 같은 문서에 "프리미엄 = 스탠다드 + …" 라고 되어 있다.
+ *   더 비싼 요금제에서 스탠다드 기능이 빠지면 이상하므로, 원장님도 스탠다드처럼 suggest 모드만 쓰게 해 두었다.
+ *   (월간 계획(plan 모드)은 매니저만.) 두 분이 "프리미엄 원장님은 P7 을 못 쓴다"로 정하면
+ *   premium.P7 의 owner 를 false 로, OWNER_MONTHLY_QUOTAS.premium.P7 을 0 으로 바꾸세요.
  */
 export const FEATURE_MATRIX: Record<PlanId, Record<FeatureId, FeatureAccess>> = {
   lite: {
@@ -188,7 +196,14 @@ export const FEATURE_MATRIX: Record<PlanId, Record<FeatureId, FeatureAccess>> = 
     P4: on("사용", { manager: true }),
     P5: on("사용", { manager: true }),
     P6: on("사용", { manager: true }),
-    P7: { owner: false, manager: true, proposal: false, note: "사용(매니저)", modes: ["plan", "suggest"] },
+    P7: {
+      owner: true, // 정하기 — 위 설명 참고 (스탠다드 기능 포함으로 해석)
+      manager: true,
+      proposal: true, // 원장님 suggest 모드가 스탠다드의 "(제안)" 칸에서 온 것이라 아직 확정 아님
+      note: "사용(매니저) + 원장님 주제 추천 모드(스탠다드 포함, 정하기)",
+      modes: ["plan", "suggest"],
+      ownerModes: ["suggest"],
+    },
     P8: { owner: false, manager: true, proposal: false, note: "사용(매니저)" },
     P9: on("자동 + 매니저 검토", { manager: true }),
     P10: on("사용(매니저 대행 가능)", { manager: true }),
@@ -198,6 +213,17 @@ export const FEATURE_MATRIX: Record<PlanId, Record<FeatureId, FeatureAccess>> = 
 /** 이 요금제에서 이 사람(원장님/매니저)이 이 기능을 쓸 수 있는지 */
 export function canUseFeature(plan: PlanId, feature: FeatureId, actor: "owner" | "manager"): boolean {
   return FEATURE_MATRIX[plan][feature][actor];
+}
+
+/**
+ * 이 사람이 쓸 수 있는 방식 목록. 방식 구분이 없는 기능이면 null (모든 방식 가능).
+ * 쓸 수 없는 기능이면 빈 배열. 예: modesFor("premium", "P7", "owner") → ["suggest"]
+ */
+export function modesFor(plan: PlanId, feature: FeatureId, actor: "owner" | "manager"): string[] | null {
+  const access = FEATURE_MATRIX[plan][feature];
+  if (!access[actor]) return [];
+  if (actor === "owner" && access.ownerModes) return access.ownerModes;
+  return access.modes ?? null;
 }
 
 // ─────────────────────────────────────────────────────────────
@@ -223,7 +249,7 @@ export type QuotaTable = Record<QuotaFeatureId, number>;
 export const OWNER_MONTHLY_QUOTAS: Record<PlanId, QuotaTable> = {
   lite: { P1: 3, P2: 30, P3: 10, P4: 0, P5: 4, P6: 0, P7: 0, P8: 0, P10: 0 },
   standard: { P1: 5, P2: 60, P3: 20, P4: 12, P5: 8, P6: 3, P7: 1, P8: 0, P10: 20 },
-  premium: { P1: 5, P2: 60, P3: 20, P4: 12, P5: 8, P6: 3, P7: 0, P8: 0, P10: 20 },
+  premium: { P1: 5, P2: 60, P3: 20, P4: 12, P5: 8, P6: 3, P7: 1, P8: 0, P10: 20 }, // P7: 원장님 주제 추천 (정하기, 위 기능 표 설명)
 };
 
 /** 프리미엄 매니저 제공량 (월, 원장님 횟수와 따로 셈). — 임시값 — 두 분이 정해서 바꾸세요 */

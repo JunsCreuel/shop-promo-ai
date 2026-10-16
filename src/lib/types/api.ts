@@ -227,7 +227,8 @@ export interface QuotaSummary {
   /** 횟수에 넣지 않는 실패·자동 재생성의 오늘 사용량 (하루 한도 20) */
   dailyRetry: { used: number; cap: number };
 }
-export type QuotaResponse = { ok: true; data: QuotaSummary } | { ok: false; reason: string; message: string };
+/** 실패 쪽은 다른 AI API 와 같은 AiResult 실패 모양 ({ ok: false, reason, message, remaining }) */
+export type QuotaResponse = { ok: true; data: QuotaSummary } | Extract<AiResult<QuotaSummary>, { ok: false }>;
 
 /** 기능 번호로 QuotaItem 찾기 (화면 도우미) */
 export function findQuotaItem(summary: QuotaSummary, feature: FeatureId, actor: "owner" | "manager" = "owner") {

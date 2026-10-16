@@ -105,3 +105,54 @@ test("AI API 는 준비 중일 때도 AiResult 모양으로 답한다", async ({
   expect(typeof body.message).toBe("string");
   expect(body).not.toHaveProperty("code");
 });
+
+test.describe("로그인 뒤 다른 사이트로 보내는 링크(?next=)는 막는다", () => {
+  // 브라우저는 주소 안의 탭(%09)을 지운다. 막지 않으면 "/\t/evil.example" 은 "//evil.example"(다른 사이트)이 된다.
+  const evilNext = "/login?next=%2F%09%2Fevil.example";
+
+  test("로그인 화면에서 로그인해도 우리 사이트에 남는다", async ({ page, baseURL }) => {
+    await page.goto(evilNext);
+    await page.getByLabel("이메일").fill("owner2@example.com");
+    await page.getByLabel("비밀번호").fill(PASSWORD);
+    await page.getByRole("button", { name: "로그인" }).click();
+    await expect(page).toHaveURL(`${baseURL}/dashboard`);
+  });
+
+  test("이미 로그인한 상태로 그 링크를 열어도 우리 사이트에 남는다", async ({ page, baseURL }) => {
+    await login(page, "owner2@example.com");
+    await expect(page).toHaveURL(/\/dashboard$/);
+    await page.goto(evilNext);
+    await expect(page).toHaveURL(`${baseURL}/dashboard`);
+  });
+
+  test("API 도 위험한 next 는 버리고 원래 갈 곳을 알려 준다", async ({ request }) => {
+    const { idToken } = await emulatorIdToken(request, "e2e-next-check@example.com");
+    for (const next of ["/\t/evil.example", "/\n/evil.example", "/\t\\evil.example", "/.//evil.example", "//evil.example"]) {
+      const res = await request.post("/api/auth/session", { data: { idToken, next } });
+      expect(res.ok()).toBe(true);
+      expect((await res.json()).redirectTo).toBe("/dashboard/shop");
+    }
+    const ok = await request.post("/api/auth/session", { data: { idToken, next: "/dashboard/billing" } });
+    expect((await ok.json()).redirectTo).toBe("/dashboard/billing");
+  });
+});
+
+test("다른 사이트에서 몰래 보낸 로그인 요청(로그인 CSRF)은 받지 않는다", async ({ request }) => {
+  const { idToken } = await emulatorIdToken(request, "e2e-csrf-check@example.com");
+
+  // 다른 사이트의 form 전송은 JSON 으로 보낼 수 없어서 text/plain 으로 온다 → 415
+  const asText = await request.post("/api/auth/session", {
+    headers: { "Content-Type": "text/plain" },
+    data: JSON.stringify({ idToken }),
+  });
+  expect(asText.status()).toBe(415);
+  expect(asText.headers()["set-cookie"] ?? "").not.toContain("__session");
+
+  // 다른 사이트의 Origin → 403
+  const crossSite = await request.post("/api/auth/session", {
+    headers: { Origin: "https://evil.example", "Sec-Fetch-Site": "cross-site" },
+    data: { idToken },
+  });
+  expect(crossSite.status()).toBe(403);
+  expect(await crossSite.json()).toMatchObject({ ok: false, code: "forbidden" });
+});

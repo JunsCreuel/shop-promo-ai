@@ -1,3 +1,5 @@
+import { safeNextPath } from "@/lib/auth/roles";
+
 /**
  * 로그인 화면에서 쓰는 도우미 (브라우저 전용).
  * Firebase Auth 로 받은 ID 토큰을 서버로 보내 세션 쿠키를 만든다.
@@ -20,5 +22,6 @@ export async function startServerSession(
   });
   const data = (await res.json().catch(() => ({}))) as SessionResponse;
   if (!res.ok) return { ok: false, message: data.message ?? "로그인하지 못했어요. 다시 시도해 주세요." };
-  return { ok: true, redirectTo: data.redirectTo ?? "/dashboard" };
+  // 서버가 이미 검사했지만, 이동하기 직전에 한 번 더 우리 사이트 안의 경로인지 확인한다.
+  return { ok: true, redirectTo: safeNextPath(data.redirectTo) ?? "/dashboard" };
 }
