@@ -1,0 +1,30 @@
+import type { Metadata, Viewport } from "next";
+// Pretendard 글꼴 (npm 패키지에서 직접 제공, 필요한 글자 묶음만 내려받는 방식)
+import "pretendard/dist/web/variable/pretendardvariable-dynamic-subset.css";
+import "./globals.css";
+import { ToastProvider } from "@/components/ui/Toast";
+import { SITE } from "@/config/site";
+
+export const metadata: Metadata = {
+  title: {
+    default: SITE.name,
+    template: `%s | ${SITE.name}`,
+  },
+  description: SITE.description,
+};
+
+export const viewport: Viewport = {
+  width: "device-width",
+  initialScale: 1,
+  themeColor: "#f7f5f1",
+};
+
+export default function RootLayout({ children }: LayoutProps<"/">) {
+  return (
+    <html lang="ko" className="h-full">
+      <body className="min-h-full antialiased">
+        <ToastProvider>{children}</ToastProvider>
+      </body>
+    </html>
+  );
+}

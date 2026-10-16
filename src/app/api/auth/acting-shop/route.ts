@@ -1,0 +1,35 @@
+import { cookies } from "next/headers";
+import { NextResponse } from "next/server";
+import { z } from "zod";
+import { ACTING_SHOP_COOKIE_NAME } from "@/lib/auth/constants";
+import { assertCanAccessShop, requireApiUser } from "@/lib/auth/guards";
+import { sessionCookieOptions } from "@/lib/auth/session";
+import { handleRouteError, readJson } from "@/lib/http";
+
+/**
+ * 매니저의 "대신 수정하기".
+ * POST   /api/auth/acting-shop { shopId } → acting_shop 쿠키를 만든다 (매니저만)
+ * DELETE /api/auth/acting-shop             → 쿠키를 지운다
+ * 대시보드는 이 쿠키로 "지금 다루는 가게"를 정한다 (lib/auth/context.ts).
+ */
+
+const bodySchema = z.object({ shopId: z.string().min(1) });
+
+export async function POST(request: Request) {
+  try {
+    const user = await requireApiUser("manager");
+    const { shopId } = await readJson(request, bodySchema);
+    const shop = await assertCanAccessShop(user, shopId);
+    const cookieStore = await cookies();
+    cookieStore.set(ACTING_SHOP_COOKIE_NAME, shop.id, sessionCookieOptions());
+    return NextResponse.json({ ok: true, shopId: shop.id });
+  } catch (err) {
+    return handleRouteError(err);
+  }
+}
+
+export async function DELETE() {
+  const cookieStore = await cookies();
+  cookieStore.delete(ACTING_SHOP_COOKIE_NAME);
+  return NextResponse.json({ ok: true });
+}

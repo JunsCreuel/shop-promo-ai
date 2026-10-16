@@ -1,0 +1,49 @@
+@import "tailwindcss";
+
+/*
+ * 디자인 토큰 (색·글꼴). Tailwind 클래스로 쓴다.
+ * 예: bg-brand-700, text-ink, text-muted, border-line, bg-canvas, bg-surface
+ * 차분하고 믿음이 가는 느낌: 따뜻한 미색 배경 + 깊은 초록 계열 포인트.
+ */
+@theme {
+  --font-sans: "Pretendard Variable", Pretendard, -apple-system, BlinkMacSystemFont, system-ui, "Apple SD Gothic Neo",
+    "Noto Sans KR", "Malgun Gothic", sans-serif;
+
+  --color-brand-50: #f1f6f4;
+  --color-brand-100: #dfebe6;
+  --color-brand-200: #c0d8ce;
+  --color-brand-300: #95bcac;
+  --color-brand-400: #689b88;
+  --color-brand-500: #4a7f6c;
+  --color-brand-600: #3a6757;
+  --color-brand-700: #305447;
+  --color-brand-800: #29453b;
+  --color-brand-900: #233a32;
+
+  --color-canvas: #f7f5f1; /* 페이지 배경 */
+  --color-surface: #ffffff; /* 카드 배경 */
+  --color-ink: #1f2522; /* 기본 글자 */
+  --color-muted: #6a716d; /* 보조 글자 */
+  --color-line: #e4e1da; /* 테두리 */
+  --color-subtle: #f0eee9; /* 옅은 배경 */
+}
+
+html {
+  -webkit-text-size-adjust: 100%;
+}
+
+body {
+  background: var(--color-canvas);
+  color: var(--color-ink);
+  font-family: var(--font-sans);
+  /* 한국어 줄바꿈을 단어 단위로 */
+  word-break: keep-all;
+  overflow-wrap: anywhere;
+  -webkit-font-smoothing: antialiased;
+}
+
+/* 키보드로 이동할 때 보이는 테두리 */
+:focus-visible {
+  outline: 2px solid var(--color-brand-500);
+  outline-offset: 2px;
+}

@@ -1,0 +1,24 @@
+/**
+ * 로그인 화면에서 쓰는 도우미 (브라우저 전용).
+ * Firebase Auth 로 받은 ID 토큰을 서버로 보내 세션 쿠키를 만든다.
+ */
+export interface SessionResponse {
+  ok: boolean;
+  /** 로그인 뒤 갈 곳 */
+  redirectTo?: string;
+  message?: string;
+}
+
+export async function startServerSession(
+  idToken: string,
+  options: { profile?: { name: string; phone: string }; next?: string | null } = {},
+): Promise<SessionResponse> {
+  const res = await fetch("/api/auth/session", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ idToken, profile: options.profile, next: options.next ?? undefined }),
+  });
+  const data = (await res.json().catch(() => ({}))) as SessionResponse;
+  if (!res.ok) return { ok: false, message: data.message ?? "로그인하지 못했어요. 다시 시도해 주세요." };
+  return { ok: true, redirectTo: data.redirectTo ?? "/dashboard" };
+}

@@ -1,0 +1,47 @@
+import { describe, expect, it } from "vitest";
+import { PLAN_IDS } from "@/lib/types";
+import {
+  DAILY_UNCOUNTED_RETRY_CAP,
+  FEATURE_MATRIX,
+  MANAGER_MONTHLY_QUOTAS,
+  OWNER_MONTHLY_QUOTAS,
+  PLANS,
+  QUOTA_FEATURE_IDS,
+  QUOTAS_ARE_PLACEHOLDERS,
+  canUseFeature,
+} from "./plans";
+
+describe("요금제 설정", () => {
+  it("가격은 아직 정하지 않았다 (null)", () => {
+    for (const id of PLAN_IDS) {
+      expect(PLANS[id].monthlyPrice).toBeNull();
+      expect(PLANS[id].setupFee).toBeNull();
+    }
+  });
+
+  it("생성 횟수는 임시값으로 표시되어 있다", () => {
+    expect(QUOTAS_ARE_PLACEHOLDERS).toBe(true);
+    expect(DAILY_UNCOUNTED_RETRY_CAP).toBe(20);
+  });
+
+  it("쓸 수 없는 기능의 한도는 0 이다 (기능 표와 한도가 어긋나지 않게)", () => {
+    for (const plan of PLAN_IDS) {
+      for (const feature of QUOTA_FEATURE_IDS) {
+        if (!FEATURE_MATRIX[plan][feature].owner) expect(OWNER_MONTHLY_QUOTAS[plan][feature]).toBe(0);
+        if (!FEATURE_MATRIX[plan][feature].manager) expect(MANAGER_MONTHLY_QUOTAS[plan][feature]).toBe(0);
+      }
+    }
+  });
+
+  it("문서 표 그대로: 라이트는 인스타·이벤트 제안·리뷰 답글 없음, 월간 리포트는 프리미엄 매니저만", () => {
+    expect(canUseFeature("lite", "P4", "owner")).toBe(false);
+    expect(canUseFeature("lite", "P6", "owner")).toBe(false);
+    expect(canUseFeature("lite", "P10", "owner")).toBe(false);
+    expect(canUseFeature("lite", "P5", "owner")).toBe(true);
+    expect(canUseFeature("standard", "P8", "owner")).toBe(false);
+    expect(canUseFeature("premium", "P8", "owner")).toBe(false);
+    expect(canUseFeature("premium", "P8", "manager")).toBe(true);
+    expect(FEATURE_MATRIX.standard.P7.modes).toEqual(["suggest"]);
+    expect(FEATURE_MATRIX.lite.P4.proposal).toBe(true);
+  });
+});

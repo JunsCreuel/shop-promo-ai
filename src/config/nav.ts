@@ -1,0 +1,75 @@
+/**
+ * 화면 이동 메뉴. 경로를 바꾸면 여기 한 곳만 고친다.
+ * icon 이름은 src/components/ui/Icon.tsx 의 IconName.
+ */
+import type { IconName } from "@/components/ui/Icon";
+
+export interface NavItem {
+  href: string;
+  label: string;
+  icon: IconName;
+  /** 휴대폰 아래쪽 메뉴에 보일지 (최대 5개) */
+  mobile?: boolean;
+  /** 휴대폰 아래쪽 메뉴에서 쓸 짧은 이름 (없으면 label) */
+  shortLabel?: string;
+  /** 하위 메뉴 */
+  children?: Array<{ href: string; label: string }>;
+}
+
+/** 원장님 대시보드 메뉴 */
+export const DASHBOARD_NAV: NavItem[] = [
+  { href: "/dashboard", label: "홈", icon: "home", mobile: true },
+  { href: "/dashboard/shop", label: "가게 정보", icon: "store", mobile: true },
+  { href: "/dashboard/design", label: "페이지 문구", icon: "layout", mobile: true },
+  { href: "/dashboard/publish", label: "미리보기·공개", icon: "eye" },
+  { href: "/dashboard/banners", label: "배너", icon: "image", mobile: true },
+  {
+    href: "/dashboard/content",
+    label: "SNS·플레이스 글",
+    shortLabel: "SNS 글",
+    icon: "message",
+    mobile: true,
+    children: [
+      { href: "/dashboard/content/instagram", label: "인스타그램" },
+      { href: "/dashboard/content/place", label: "네이버 플레이스" },
+      { href: "/dashboard/content/events", label: "이벤트 제안" },
+      { href: "/dashboard/content/reviews", label: "리뷰 답글" },
+    ],
+  },
+  { href: "/dashboard/billing", label: "요금제·결제", icon: "card" },
+];
+
+/** 매니저(관리자) 메뉴 */
+export const ADMIN_NAV: NavItem[] = [{ href: "/admin", label: "가게 목록", icon: "users", mobile: true }];
+
+/** 매니저의 가게 상세 안 메뉴 */
+export function adminShopNav(shopId: string): Array<{ href: string; label: string }> {
+  return [
+    { href: `/admin/shops/${shopId}`, label: "가게 상세" },
+    { href: `/admin/shops/${shopId}/visits`, label: "방문 기록" },
+    { href: `/admin/shops/${shopId}/monthly`, label: "월간 계획·리포트" },
+  ];
+}
+
+/** 모든 경로 (문서·테스트용). 각 경로를 맡은 모듈은 docs/ARCHITECTURE.md 표 참고 */
+export const ROUTES = {
+  home: "/",
+  login: "/login",
+  signup: "/signup",
+  dashboard: "/dashboard",
+  shop: "/dashboard/shop",
+  design: "/dashboard/design",
+  publish: "/dashboard/publish",
+  banners: "/dashboard/banners",
+  content: "/dashboard/content",
+  contentInstagram: "/dashboard/content/instagram",
+  contentPlace: "/dashboard/content/place",
+  contentEvents: "/dashboard/content/events",
+  contentReviews: "/dashboard/content/reviews",
+  billing: "/dashboard/billing",
+  admin: "/admin",
+  adminShop: (shopId: string) => `/admin/shops/${shopId}`,
+  adminShopVisits: (shopId: string) => `/admin/shops/${shopId}/visits`,
+  adminShopMonthly: (shopId: string) => `/admin/shops/${shopId}/monthly`,
+  publicShop: (slug: string) => `/s/${slug}`,
+} as const;

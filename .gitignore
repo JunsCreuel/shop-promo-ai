@@ -1,0 +1,45 @@
+# 의존성
+/node_modules
+/.pnp
+.pnp.*
+
+# 테스트 결과
+/coverage
+/test-results/
+/playwright-report/
+/blob-report/
+/playwright/.cache/
+
+# next.js
+/.next/
+/out/
+/build
+next-env.d.ts
+*.tsbuildinfo
+
+# 기타
+.DS_Store
+*.pem
+.vercel
+
+# 로그
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+.pnpm-debug.log*
+
+# 환경 변수: 비밀값은 .env.local 에만. (.env.example, .env.development 는 비밀이 없어서 커밋함)
+.env*
+!.env.example
+!.env.development
+
+# Firebase 에뮬레이터 데이터·로그
+/emulator-data/
+/.firebase/
+firebase-debug.log*
+firebase-debug.*.log*
+firestore-debug.log*
+database-debug.log*
+pubsub-debug.log*
+ui-debug.log*
+storage-debug.log*
