@@ -11,17 +11,31 @@ export function isUsingEmulators(): boolean {
   return Boolean(process.env.FIRESTORE_EMULATOR_HOST);
 }
 
+/** Firebase App Hosting 이 실행할 때 자동으로 넣어 주는 설정 (FIREBASE_CONFIG). 없으면 빈 객체. */
+function hostingFirebaseConfig(): { projectId?: string; storageBucket?: string } {
+  try {
+    return process.env.FIREBASE_CONFIG ? JSON.parse(process.env.FIREBASE_CONFIG) : {};
+  } catch {
+    return {};
+  }
+}
+
 export function getProjectId(): string {
   return (
-    process.env.FIREBASE_PROJECT_ID ??
-    process.env.NEXT_PUBLIC_FIREBASE_PROJECT_ID ??
-    process.env.GCLOUD_PROJECT ??
+    process.env.FIREBASE_PROJECT_ID ||
+    process.env.NEXT_PUBLIC_FIREBASE_PROJECT_ID ||
+    hostingFirebaseConfig().projectId ||
+    process.env.GCLOUD_PROJECT ||
     "demo-shop-promo"
   );
 }
 
 export function getStorageBucketName(): string {
-  return process.env.FIREBASE_STORAGE_BUCKET || `${getProjectId()}.appspot.com`;
+  return (
+    process.env.FIREBASE_STORAGE_BUCKET ||
+    hostingFirebaseConfig().storageBucket ||
+    `${getProjectId()}.appspot.com`
+  );
 }
 
 export type AiMode = "mock" | "live";
