@@ -7,6 +7,8 @@ const nextConfig: NextConfig = {
   // Cache Components 는 끈다. 이 서비스는 로그인한 화면이 대부분이라
   // "요청마다 서버에서 그리는" 기본 방식이 이해하기 쉽다. (docs/ARCHITECTURE.md 참고)
   cacheComponents: false,
+  // 개발 중 왼쪽 아래 Next.js 표시가 휴대폰 화면의 아래 메뉴를 가려서 끈다.
+  devIndicators: false,
   images: {
     remotePatterns: [
       { protocol: "https", hostname: "firebasestorage.googleapis.com" },

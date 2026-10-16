@@ -308,7 +308,7 @@ AI 모드: `getAiMode()` (`src/lib/env.ts`) — `ANTHROPIC_API_KEY` 가 없으�
 - 매니저 "대신 수정하기": `PLANS[plan].managerCanEdit` — 프리미엄만 `true` (mvp-spec 요금제 표). 기능 표의 `manager` 와 어긋나지 않게 테스트로 확인합니다.
 - 셈 단위(`FEATURES[id].unit`): 문서 표 그대로 (P1 버튼 1번, P2 요청 1번, P3 배너 1세트, P4 게시물 1편, P5 글 1편, P6 제안 1번(3안), P7·P8 월, P10 리뷰 1건).
 - 생성 횟수: `OWNER_MONTHLY_QUOTAS`, `MANAGER_MONTHLY_QUOTAS` 는 **임시값 — 두 분이 정해서 바꾸세요.** `QUOTAS_ARE_PLACEHOLDERS = true` 인 동안 화면은 "임시 한도"로 표시합니다. 쓸 수 없는 기능은 0 (테스트로 확인).
-- 셈 규칙(문서): P3-1·P9·자동 재생성·실패는 횟수에 넣지 않고, 이런 호출은 가게당 하루 20회까지. 매니저 호출은 원장님 횟수와 따로. 횟수는 `aiUsage` 의 `countedToQuota=true` 를 한국 시간 월 단위로 셉니다 (`countAiUsage` + `kstMonthRange`).
+- 셈 규칙(문서): P3-1·P9·자동 재생성·실패는 횟수에 넣지 않습니다. 이 중 **실패와 자동 재생성만** 가게당 하루 20회까지입니다 (P9 공개 전 검사와 P3-1 은 이 20회에 들어가지 않음). 매니저 호출은 원장님 횟수와 따로. 횟수는 `aiUsage` 의 `countedToQuota=true` 를 한국 시간 월 단위로 셉니다 (`countAiUsage` + `kstMonthRange`).
 
 ---
 

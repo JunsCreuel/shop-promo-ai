@@ -59,6 +59,8 @@ export const slotRequestSchema = z.object({
   size: bannerSizeSchema.optional(),
   /** 배너 대상 (event 면 이벤트 id) */
   targetId: z.string().optional(),
+  /** notice 배너면 공지 입력 (P2 의 <notice_input>) */
+  notice: noticeInputSchema.optional(),
   /** 지금 그 칸의 문구 */
   currentText: z.string().default(""),
   ownerRequest: ownerRequestField,
