@@ -134,6 +134,33 @@ export const LANDING_TEMPLATES: LandingTemplateDef[] = [
     includeMenuIntro: true,
     includeEventIntro: true,
   },
+  // ── 모듈 C 가 더한 템플릿 3종 (디자인만 다르고 글 칸은 기본형과 같다) ──
+  // 글 칸이 같아서 템플릿을 바꿔도 원장님이 고른 문구가 그대로 남는다.
+  // 화면 모양은 src/components/templates/ 의 같은 이름 컴포넌트, 색은 src/lib/templates/registry.ts.
+  {
+    id: "calm",
+    name: "차분한 스파",
+    description: "큰 사진과 넉넉한 여백으로 조용하고 편안한 느낌을 주는 템플릿",
+    slots: BASE_LANDING_SLOTS,
+    includeMenuIntro: true,
+    includeEventIntro: true,
+  },
+  {
+    id: "warm",
+    name: "따뜻한",
+    description: "둥근 카드와 부드러운 색으로 다정하고 편한 느낌을 주는 템플릿",
+    slots: BASE_LANDING_SLOTS,
+    includeMenuIntro: true,
+    includeEventIntro: true,
+  },
+  {
+    id: "minimal",
+    name: "깔끔한 미니멀",
+    description: "선과 글자 중심으로 메뉴와 가격이 한눈에 들어오는 템플릿",
+    slots: BASE_LANDING_SLOTS,
+    includeMenuIntro: true,
+    includeEventIntro: true,
+  },
 ];
 
 export const DEFAULT_TEMPLATE_ID = "basic";

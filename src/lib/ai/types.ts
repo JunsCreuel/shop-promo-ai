@@ -397,6 +397,8 @@ export type AiFailureReason =
   | "subscription_inactive" // 구독이 끝났거나 결제 전
   | "quota_exceeded" // 이번 달 생성 횟수를 다 씀
   | "daily_retry_cap" // 횟수에 안 들어가는 실패·재생성이 하루 한도(20회)를 넘음
+  | "rate_limited" // 너무 자주 눌렀음 (사용자별 분당·시간당 한도) — 모듈 A 추가
+  | "busy" // 같은 가게·같은 기능을 이미 만드는 중 (동시에 두 번 눌러 횟수가 새지 않게) — 모듈 A 추가
   | "missing_data" // 근거 데이터가 없어 부를 수 없음 (missingInfo 참고)
   | "api_error" // Claude API 오류·시간 초과
   | "max_tokens" // 끝까지 나오지 않음
@@ -491,6 +493,16 @@ export interface ServerCheckFinding {
   text: string;
   /** 원장님께 보여 줄 수 있는 이유 */
   reason: string;
+}
+
+/**
+ * POST /api/ai/check 응답 data 에 모듈 A 가 더한 필드 (계약의 CheckData 에 덧붙음).
+ * serverFindings: P9 전에 서버 코드 검사가 찾은 것 (글자 수·형식처럼 P9 issue 로 못 바꾸는 것 포함)
+ */
+export interface CheckDataExtras {
+  serverFindings: ServerCheckFinding[];
+  /** 검증에서 버린 P9 issue 수 (path 가 없거나 quote 가 글에 없음) */
+  droppedIssues: number;
 }
 
 /** 배너·공지 입력 (API 요청에서 재사용) */

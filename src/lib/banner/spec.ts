@@ -144,3 +144,84 @@ export function bannerImagePath(shopId: string, bannerType: BannerType, size: Ba
   const base = `/api/banner/${encodeURIComponent(shopId)}/${bannerType}/${size}`;
   return targetId ? `${base}?target=${encodeURIComponent(targetId)}` : base;
 }
+
+// ─────────────────────────────────────────────────────────────
+// 아래는 모듈 D 가 추가한 것 (위의 id·뜻은 그대로 두고 더하기만 함)
+// ─────────────────────────────────────────────────────────────
+
+/** 주소·요청에서 받은 값이 배너 종류인지 */
+export function isBannerType(value: unknown): value is BannerType {
+  return typeof value === "string" && (BANNER_TYPES as readonly string[]).includes(value);
+}
+
+/** 주소·요청에서 받은 값이 배너 크기인지 */
+export function isBannerSize(value: unknown): value is BannerSize {
+  return typeof value === "string" && (BANNER_SIZES as readonly string[]).includes(value);
+}
+
+/** 칸 설정 하나 (없으면 null) */
+export function bannerSlotDef(slotId: string): BannerSlotDef | null {
+  return BANNER_SLOT_DEFS.find((def) => def.slotId === slotId) ?? null;
+}
+
+/** 이 배너 종류에 저장할 수 있는 칸 id (필요할 때만 쓰는 칸 포함) */
+export function allowedSlotIds(bannerType: BannerType): BannerSlotId[] {
+  return BANNER_SLOT_DEFS.filter((def) => def.types.includes(bannerType)).map((def) => def.slotId);
+}
+
+/** 메뉴판 배너의 targetId (가게에 메뉴판은 하나) */
+export const MENU_BOARD_TARGET_ID = "menuBoard";
+
+/** 공지 종류 (mvp-spec: 휴무·영업시간 변경) */
+export const NOTICE_KINDS = ["휴무", "영업시간 변경", "기타"] as const;
+export type NoticeKind = (typeof NOTICE_KINDS)[number];
+
+/** 공지 내용 원문 최대 글자 수 (배너에 그대로 그려지므로 짧게) */
+export const NOTICE_TEXT_MAX_CHARS = 80;
+
+/** 이 크기의 조건 줄에 조건 원문이 다 들어가지 않는지 (그래핌 글자 수 기준) */
+export function conditionsTooLong(conditionsLength: number, size: BannerSize): boolean {
+  return conditionsLength > CONDITION_LINE_MAX_CHARS[size];
+}
+
+/** 메뉴판 한 장에 넣는 메뉴 수 (사진이 있으면 사진 자리만큼 줄어든다) */
+export const MENU_BOARD_CAPACITY: Record<BannerSize, { withPhoto: number; withoutPhoto: number }> = {
+  square: { withPhoto: 4, withoutPhoto: 6 },
+  portrait: { withPhoto: 6, withoutPhoto: 8 },
+  story: { withPhoto: 7, withoutPhoto: 10 },
+};
+
+/**
+ * 배너 이미지 주소 + 선택 값.
+ * - version: 저장 시각 등 (바뀌면 브라우저가 새로 받음)
+ * - download: true 면 내려받기(파일 이름 붙임)
+ */
+export function bannerImageUrl(
+  shopId: string,
+  bannerType: BannerType,
+  size: BannerSize,
+  options: { targetId?: string; version?: string; download?: boolean } = {},
+): string {
+  const params = new URLSearchParams();
+  if (options.targetId && bannerType !== "menuBoard") params.set("target", options.targetId);
+  if (options.version) params.set("v", options.version);
+  if (options.download) params.set("download", "1");
+  const query = params.toString();
+  const base = `/api/banner/${encodeURIComponent(shopId)}/${bannerType}/${size}`;
+  return query ? `${base}?${query}` : base;
+}
+
+/** 내려받는 파일 이름. 예: "예시피부관리실_이벤트배너_1080x1080.png" (파일 이름에 못 쓰는 글자는 뺌) */
+export function bannerFileName(shopName: string, bannerType: BannerType, size: BannerSize): string {
+  const safeName = shopName.replace(/[\p{Cc}\\/:*?"<>|\s.]+/gu, "").slice(0, 30) || "배너";
+  const typeName = BANNER_TYPE_SPECS[bannerType].label.replace(/[\s·]+/g, "");
+  const { width, height } = BANNER_SIZE_SPECS[size];
+  return `${safeName}_${typeName}_${width}x${height}.png`;
+}
+
+/** 크기의 짧은 이름 (화면 안내·오류 문장용) */
+export const BANNER_SIZE_SHORT_LABELS: Record<BannerSize, string> = {
+  square: "정사각",
+  portrait: "세로",
+  story: "스토리",
+};
