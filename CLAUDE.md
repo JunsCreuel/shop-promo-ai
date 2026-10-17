@@ -12,6 +12,7 @@
 
 - 모든 화면은 저장소 루트의 `DESIGN.md` 규칙(주황 주색, G마켓 산스, 글자 크기·여백·모서리·그림자 단계)을 따른다. 토큰은 `src/app/globals.css` 의 `@theme`.
 - 규칙에 없는 값이 필요하면 DESIGN.md 를 먼저 고친다.
+- 디자인 스킬 적용: design-reference·taste·polish·motion 완료 (2026-10-17). **design-qa 는 기능이 다 완성된 뒤에 한다** (사용자 결정).
 
 # 현재 상황 (2026-10-16 기준)
 
