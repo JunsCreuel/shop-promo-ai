@@ -1,7 +1,10 @@
 /**
- * 배너 편집기 템플릿.
- * 좌표·크기는 1080 기준 "디자인 픽셀"이다. 화면에서는 줄여서 보여 주고, 내려받을 때 원래 크기로 뽑는다.
+ * 배너 편집기 템플릿·크기.
+ * - 템플릿은 세로형(1080×1527, A 용지 비율)과 가로형(3600×1080, 현수막 3000×900 비율) 두 가지 배치를 가진다.
+ * - 고른 크기에 맞게 layoutFor() 가 위치·크기를 맞춘다.
  */
+
+// ───────────────────────── 크기 ─────────────────────────
 
 /**
  * 배너 크기.
@@ -49,120 +52,368 @@ export function exportPixels(size: BannerSize): { w: number; h: number; dpi: num
   return { w: px(size.mm.w, dpi), h: px(size.mm.h, dpi), dpi };
 }
 
-export type TextLayer = {
+// ───────────────────────── 레이어 ─────────────────────────
+
+/** 단색 또는 그라데이션 */
+export type Fill = string | { from: string; to: string; dir: "vertical" | "horizontal" | "diagonal" };
+
+type Base = {
   id: string;
-  kind: "text";
-  text: string;
   x: number;
   y: number;
+  rotation?: number;
+  opacity?: number;
+  /** 배경처럼 끌어서 옮기지 않는 요소 (색은 바꿀 수 있음) */
+  locked?: boolean;
+  /** 크기에 맞춰 가로·세로를 늘리는 요소 (배경 판 등) */
+  stretch?: boolean;
+};
+
+export type TextLayer = Base & {
+  kind: "text";
+  text: string;
   width: number;
   fontSize: number;
   fontWeight: "300" | "500" | "700";
   fill: string;
   align: "left" | "center" | "right";
   lineHeight?: number;
+  letterSpacing?: number;
 };
 
-export type ShapeLayer = {
-  id: string;
-  kind: "rect";
-  x: number;
-  y: number;
+export type ShapeLayer = Base & {
+  kind: "rect" | "ellipse";
+  width: number;
+  height: number;
+  fill: Fill;
+  /** 네 모서리 둥글기 [왼위, 오른위, 오른아래, 왼아래] 또는 하나 */
+  cornerRadius?: number | number[];
+  stroke?: string;
+  strokeWidth?: number;
+};
+
+export const SHAPES = {
+  leaf: "M50 0 C82 18 98 58 50 100 C2 58 18 18 50 0 Z",
+  sparkle: "M50 0 C54 36 64 46 100 50 C64 54 54 64 50 100 C46 64 36 54 0 50 C36 46 46 36 50 0 Z",
+  heart: "M50 92 C20 70 0 52 0 30 C0 12 14 0 30 0 C40 0 47 6 50 14 C53 6 60 0 70 0 C86 0 100 12 100 30 C100 52 80 70 50 92 Z",
+  wave: "M0 60 C17 40 33 40 50 60 C67 80 83 80 100 60 L100 100 L0 100 Z",
+  blob: "M52 2 C76 0 98 18 98 46 C98 74 82 98 52 98 C22 98 2 80 2 52 C2 22 26 4 52 2 Z",
+} as const;
+
+/** 장식 무늬 (100×100 상자 기준 SVG 경로) */
+export type PathLayer = Base & {
+  kind: "path";
+  shape: keyof typeof SHAPES;
   width: number;
   height: number;
   fill: string;
-  cornerRadius?: number;
 };
 
-export type ImageLayer = {
-  id: string;
+/** 사진 (src 가 없으면 "사진 넣기" 자리) */
+export type ImageLayer = Base & {
   kind: "image";
-  src: string;
-  x: number;
-  y: number;
+  src: string | null;
   width: number;
   height: number;
+  cornerRadius?: number | number[];
+  stroke?: string;
+  strokeWidth?: number;
 };
 
-export type Layer = TextLayer | ShapeLayer | ImageLayer;
+export type Layer = TextLayer | ShapeLayer | PathLayer | ImageLayer;
+
+export type Layout = { w: number; h: number; layers: Layer[] };
 
 export type BannerTemplate = {
   id: string;
   name: string;
   background: string;
-  /** 정사각형 기준 레이어. 다른 크기는 세로 위치를 비율에 맞게 늘린다. */
-  layers: Layer[];
+  portrait: Layout;
+  landscape: Layout;
 };
+
+// 짧게 쓰기 위한 도우미
+const T = (id: string, text: string, x: number, y: number, width: number, fontSize: number, fontWeight: TextLayer["fontWeight"], fill: string, align: TextLayer["align"] = "center", extra: Partial<TextLayer> = {}): TextLayer => ({ id, kind: "text", text, x, y, width, fontSize, fontWeight, fill, align, ...extra });
+const R = (id: string, x: number, y: number, width: number, height: number, fill: Fill, extra: Partial<ShapeLayer> = {}): ShapeLayer => ({ id, kind: "rect", x, y, width, height, fill, ...extra });
+const E = (id: string, x: number, y: number, width: number, height: number, fill: Fill, extra: Partial<ShapeLayer> = {}): ShapeLayer => ({ id, kind: "ellipse", x, y, width, height, fill, ...extra });
+const P = (id: string, shape: PathLayer["shape"], x: number, y: number, size: number, fill: string, extra: Partial<PathLayer> = {}): PathLayer => ({ id, kind: "path", shape, x, y, width: size, height: size, fill, ...extra });
+const I = (id: string, x: number, y: number, width: number, height: number, extra: Partial<ImageLayer> = {}): ImageLayer => ({ id, kind: "image", src: null, x, y, width, height, ...extra });
+const BG = (w: number, h: number, fill: Fill): ShapeLayer => R("bg", 0, 0, w, h, fill, { locked: true, stretch: true });
+
+const PW = 1080, PH = 1527; // 세로형 기준
+const LW = 3600, LH = 1080; // 가로형 기준
+
+// ───────────────────────── 템플릿 ─────────────────────────
 
 export const BANNER_TEMPLATES: BannerTemplate[] = [
   {
-    id: "event",
-    name: "이벤트",
-    background: "#f3efe8",
-    layers: [
-      { id: "shop", kind: "text", text: "우리 가게 이름", x: 90, y: 90, width: 900, fontSize: 40, fontWeight: "500", fill: "#2f5d50", align: "center" },
-      { id: "badge", kind: "rect", x: 430, y: 200, width: 220, height: 70, fill: "#2f5d50", cornerRadius: 35 },
-      { id: "badgeText", kind: "text", text: "EVENT", x: 430, y: 218, width: 220, fontSize: 34, fontWeight: "700", fill: "#ffffff", align: "center" },
-      { id: "title", kind: "text", text: "가을 첫 방문\n특별 이벤트", x: 90, y: 330, width: 900, fontSize: 100, fontWeight: "700", fill: "#191f28", align: "center", lineHeight: 1.25 },
-      { id: "box", kind: "rect", x: 140, y: 640, width: 800, height: 170, fill: "#2f5d50", cornerRadius: 28 },
-      { id: "benefit", kind: "text", text: "첫 방문 관리 20% 할인", x: 140, y: 698, width: 800, fontSize: 56, fontWeight: "700", fill: "#ffffff", align: "center" },
-      { id: "period", kind: "text", text: "10월 1일 ~ 10월 31일", x: 90, y: 870, width: 900, fontSize: 40, fontWeight: "500", fill: "#4e5968", align: "center" },
-      { id: "contact", kind: "text", text: "네이버 예약 · 010-0000-0000", x: 90, y: 960, width: 900, fontSize: 34, fontWeight: "300", fill: "#4e5968", align: "center" },
-    ],
-  },
-  {
-    id: "menu",
-    name: "가격표",
-    background: "#ffffff",
-    layers: [
-      { id: "shop", kind: "text", text: "우리 가게 이름", x: 90, y: 90, width: 600, fontSize: 38, fontWeight: "500", fill: "#2f5d50", align: "left" },
-      { id: "title", kind: "text", text: "관리 메뉴 안내", x: 90, y: 180, width: 900, fontSize: 88, fontWeight: "700", fill: "#191f28", align: "left" },
-      { id: "line", kind: "rect", x: 90, y: 320, width: 900, height: 4, fill: "#2f5d50" },
-      { id: "m1", kind: "text", text: "수분 진정 관리", x: 90, y: 370, width: 600, fontSize: 46, fontWeight: "500", fill: "#191f28", align: "left" },
-      { id: "p1", kind: "text", text: "70,000원", x: 590, y: 370, width: 400, fontSize: 46, fontWeight: "700", fill: "#2f5d50", align: "right" },
-      { id: "m2", kind: "text", text: "각질 정돈 관리", x: 90, y: 480, width: 600, fontSize: 46, fontWeight: "500", fill: "#191f28", align: "left" },
-      { id: "p2", kind: "text", text: "60,000원", x: 590, y: 480, width: 400, fontSize: 46, fontWeight: "700", fill: "#2f5d50", align: "right" },
-      { id: "m3", kind: "text", text: "데콜테·어깨 관리", x: 90, y: 590, width: 600, fontSize: 46, fontWeight: "500", fill: "#191f28", align: "left" },
-      { id: "p3", kind: "text", text: "55,000원", x: 590, y: 590, width: 400, fontSize: 46, fontWeight: "700", fill: "#2f5d50", align: "right" },
-      { id: "m4", kind: "text", text: "원데이 클래식 관리", x: 90, y: 700, width: 600, fontSize: 46, fontWeight: "500", fill: "#191f28", align: "left" },
-      { id: "p4", kind: "text", text: "50,000원", x: 590, y: 700, width: 400, fontSize: 46, fontWeight: "700", fill: "#2f5d50", align: "right" },
-      { id: "hours", kind: "text", text: "평일 10:00 ~ 21:00 · 일요일 휴무", x: 90, y: 940, width: 900, fontSize: 34, fontWeight: "300", fill: "#4e5968", align: "left" },
-    ],
-  },
-  {
-    id: "notice",
-    name: "공지",
-    background: "#2f5d50",
-    layers: [
-      { id: "label", kind: "text", text: "NOTICE", x: 90, y: 180, width: 900, fontSize: 40, fontWeight: "500", fill: "#c9e0d6", align: "center" },
-      { id: "title", kind: "text", text: "추석 연휴\n휴무 안내", x: 90, y: 280, width: 900, fontSize: 110, fontWeight: "700", fill: "#ffffff", align: "center", lineHeight: 1.25 },
-      { id: "body", kind: "text", text: "10월 5일(일) ~ 10월 8일(수)\n쉬어 갑니다", x: 90, y: 620, width: 900, fontSize: 48, fontWeight: "500", fill: "#ffffff", align: "center", lineHeight: 1.5 },
-      { id: "shop", kind: "text", text: "우리 가게 이름", x: 90, y: 930, width: 900, fontSize: 36, fontWeight: "300", fill: "#c9e0d6", align: "center" },
-    ],
+    id: "autumn",
+    name: "시즌 이벤트",
+    background: "#f6efe6",
+    portrait: {
+      w: PW, h: PH,
+      layers: [
+        BG(PW, PH, { from: "#f8f1e7", to: "#ead6bf", dir: "vertical" }),
+        E("circle", 640, -200, 640, 640, "#e2c6a2", { opacity: 0.45 }),
+        E("circle2", -160, 1180, 420, 420, "#d9b893", { opacity: 0.35 }),
+        I("photo", 150, 150, 780, 640, { cornerRadius: [390, 390, 28, 28] }),
+        P("leaf1", "leaf", 90, 660, 150, "#b07d52", { rotation: -35 }),
+        P("leaf2", "leaf", 200, 700, 110, "#c99a6c", { rotation: -10 }),
+        P("leaf3", "leaf", 860, 120, 120, "#b07d52", { rotation: 30 }),
+        T("label", "AUTUMN EVENT", 90, 850, 900, 30, "500", "#8a5a35", "center", { letterSpacing: 10 }),
+        T("title", "가을 맞이\n보습 집중 관리", 90, 905, 900, 84, "700", "#3d2a1d", "center", { lineHeight: 1.25 }),
+        R("pill", 240, 1145, 600, 110, "#8a5a35", { cornerRadius: 55 }),
+        T("benefit", "첫 방문 20% 할인", 240, 1175, 600, 48, "700", "#ffffff"),
+        T("period", "10.1 — 10.31", 90, 1295, 900, 38, "500", "#6b5443"),
+        T("shop", "우리 가게 이름", 90, 1410, 900, 30, "500", "#8a5a35", "center", { letterSpacing: 4 }),
+      ],
+    },
+    landscape: {
+      w: LW, h: LH,
+      layers: [
+        BG(LW, LH, { from: "#f8f1e7", to: "#ead6bf", dir: "horizontal" }),
+        E("circle", 2900, -360, 1100, 1100, "#e2c6a2", { opacity: 0.45 }),
+        I("photo", 180, 110, 900, 860, { cornerRadius: [450, 450, 28, 28] }),
+        P("leaf1", "leaf", 90, 820, 180, "#b07d52", { rotation: -35 }),
+        P("leaf2", "leaf", 1000, 90, 140, "#c99a6c", { rotation: 25 }),
+        T("label", "AUTUMN EVENT", 1300, 190, 1500, 40, "500", "#8a5a35", "left", { letterSpacing: 12 }),
+        T("title", "가을 맞이 보습 집중 관리", 1300, 270, 2100, 140, "700", "#3d2a1d", "left"),
+        R("pill", 1300, 560, 1000, 160, "#8a5a35", { cornerRadius: 80 }),
+        T("benefit", "첫 방문 20% 할인", 1300, 605, 1000, 72, "700", "#ffffff"),
+        T("period", "10.1 — 10.31", 2400, 610, 900, 64, "500", "#6b5443", "left"),
+        T("shop", "우리 가게 이름 · 네이버 예약", 1300, 850, 2000, 48, "500", "#8a5a35", "left", { letterSpacing: 4 }),
+      ],
+    },
   },
   {
     id: "open",
-    name: "오픈",
-    background: "#191f28",
-    layers: [
-      { id: "accent", kind: "rect", x: 90, y: 150, width: 120, height: 8, fill: "#c9a77c" },
-      { id: "label", kind: "text", text: "GRAND OPEN", x: 90, y: 190, width: 900, fontSize: 44, fontWeight: "500", fill: "#c9a77c", align: "left" },
-      { id: "title", kind: "text", text: "새로운 관리실이\n문을 열었어요", x: 90, y: 280, width: 900, fontSize: 96, fontWeight: "700", fill: "#ffffff", align: "left", lineHeight: 1.25 },
-      { id: "body", kind: "text", text: "오픈 기념 첫 방문 혜택을 준비했어요", x: 90, y: 560, width: 900, fontSize: 44, fontWeight: "300", fill: "#e5e8eb", align: "left" },
-      { id: "shop", kind: "text", text: "우리 가게 이름", x: 90, y: 900, width: 900, fontSize: 48, fontWeight: "700", fill: "#ffffff", align: "left" },
-      { id: "contact", kind: "text", text: "동네 이름 · 네이버 예약", x: 90, y: 970, width: 900, fontSize: 34, fontWeight: "300", fill: "#c9a77c", align: "left" },
-    ],
+    name: "그랜드 오픈",
+    background: "#1f3a32",
+    portrait: {
+      w: PW, h: PH,
+      layers: [
+        BG(PW, PH, { from: "#244539", to: "#16291f", dir: "vertical" }),
+        R("frame", 40, 40, 1000, 1447, "rgba(0,0,0,0)", { stroke: "#c9a77c", strokeWidth: 3, locked: true, stretch: true }),
+        P("sp1", "sparkle", 130, 150, 70, "#e3c99c"),
+        P("sp2", "sparkle", 880, 260, 46, "#e3c99c"),
+        P("sp3", "sparkle", 900, 1100, 80, "#c9a77c"),
+        P("sp4", "sparkle", 150, 1180, 40, "#e3c99c"),
+        T("label", "GRAND OPEN", 90, 210, 900, 40, "500", "#c9a77c", "center", { letterSpacing: 16 }),
+        T("title", "새로운 관리실이\n문을 열었어요", 90, 290, 900, 86, "700", "#ffffff", "center", { lineHeight: 1.3 }),
+        R("divider", 440, 560, 200, 3, "#c9a77c"),
+        E("ring", 270, 620, 540, 540, "rgba(0,0,0,0)", { stroke: "#c9a77c", strokeWidth: 3 }),
+        I("photo", 300, 650, 480, 480, { cornerRadius: 240 }),
+        T("benefit", "오픈 기념 첫 방문 혜택을 준비했어요", 90, 1215, 900, 38, "300", "#e9dcc6"),
+        T("shop", "우리 가게 이름", 90, 1290, 900, 52, "700", "#e3c99c"),
+        T("contact", "동네 이름 · 네이버 예약", 90, 1375, 900, 30, "300", "#c9d6cf"),
+      ],
+    },
+    landscape: {
+      w: LW, h: LH,
+      layers: [
+        BG(LW, LH, { from: "#244539", to: "#16291f", dir: "horizontal" }),
+        R("frame", 40, 40, 3520, 1000, "rgba(0,0,0,0)", { stroke: "#c9a77c", strokeWidth: 4, locked: true, stretch: true }),
+        E("ring", 250, 110, 860, 860, "rgba(0,0,0,0)", { stroke: "#c9a77c", strokeWidth: 4 }),
+        I("photo", 290, 150, 780, 780, { cornerRadius: 390 }),
+        P("sp1", "sparkle", 1250, 160, 90, "#e3c99c"),
+        P("sp2", "sparkle", 3300, 760, 110, "#c9a77c"),
+        P("sp3", "sparkle", 3150, 180, 60, "#e3c99c"),
+        T("label", "GRAND OPEN", 1400, 200, 1800, 56, "500", "#c9a77c", "left", { letterSpacing: 20 }),
+        T("title", "새로운 관리실이 문을 열었어요", 1400, 300, 2100, 130, "700", "#ffffff", "left"),
+        R("divider", 1400, 520, 260, 4, "#c9a77c"),
+        T("benefit", "오픈 기념 첫 방문 혜택을 준비했어요", 1400, 580, 2000, 60, "300", "#e9dcc6", "left"),
+        T("shop", "우리 가게 이름", 1400, 760, 2000, 84, "700", "#e3c99c", "left"),
+        T("contact", "동네 이름 · 네이버 예약", 1400, 880, 2000, 48, "300", "#c9d6cf", "left"),
+      ],
+    },
+  },
+  {
+    id: "price",
+    name: "가격표",
+    background: "#fbf8f4",
+    portrait: {
+      w: PW, h: PH,
+      layers: [
+        BG(PW, PH, "#fbf8f4"),
+        I("photo", 0, 0, 1080, 460, { stretch: true }),
+        R("card", 70, 380, 940, 1080, "#ffffff", { cornerRadius: 32 }),
+        T("label", "PRICE LIST", 70, 450, 940, 30, "500", "#a0876b", "center", { letterSpacing: 12 }),
+        T("title", "관리 메뉴 안내", 70, 500, 940, 70, "700", "#2b2520"),
+        P("sp", "sparkle", 520, 610, 40, "#c9a77c"),
+        ...[
+          ["수분 진정 관리", "70,000원"],
+          ["각질 정돈 관리", "60,000원"],
+          ["데콜테·어깨 관리", "55,000원"],
+          ["원데이 클래식 관리", "50,000원"],
+          ["리프팅 집중 관리", "90,000원"],
+        ].flatMap(([name, price], i) => [
+          T(`m${i}`, name, 150, 700 + i * 120, 520, 42, "500", "#2b2520", "left"),
+          T(`p${i}`, price, 610, 700 + i * 120, 320, 42, "700", "#8a6a48", "right"),
+          R(`l${i}`, 150, 770 + i * 120, 780, 2, "#eee5da"),
+        ]),
+        T("note", "우리 가게 이름 · 네이버 예약", 70, 1380, 940, 30, "300", "#7a6a5c"),
+      ],
+    },
+    landscape: {
+      w: LW, h: LH,
+      layers: [
+        BG(LW, LH, "#fbf8f4"),
+        I("photo", 0, 0, 1300, 1080, { stretch: true }),
+        T("label", "PRICE LIST", 1450, 120, 1000, 44, "500", "#a0876b", "left", { letterSpacing: 14 }),
+        T("title", "관리 메뉴 안내", 1450, 190, 2000, 110, "700", "#2b2520", "left"),
+        ...[
+          ["수분 진정 관리", "70,000원"],
+          ["각질 정돈 관리", "60,000원"],
+          ["데콜테·어깨 관리", "55,000원"],
+          ["원데이 클래식 관리", "50,000원"],
+        ].flatMap(([name, price], i) => {
+          const col = i % 2, row = Math.floor(i / 2);
+          const x = 1450 + col * 1050;
+          const y = 420 + row * 200;
+          return [
+            T(`m${i}`, name, x, y, 650, 60, "500", "#2b2520", "left"),
+            T(`p${i}`, price, x + 500, y, 450, 60, "700", "#8a6a48", "right"),
+            R(`l${i}`, x, y + 100, 950, 3, "#eee5da"),
+          ];
+        }),
+        T("note", "우리 가게 이름 · 네이버 예약", 1450, 900, 2000, 48, "300", "#7a6a5c", "left"),
+      ],
+    },
+  },
+  {
+    id: "holiday",
+    name: "휴무 공지",
+    background: "#ffffff",
+    portrait: {
+      w: PW, h: PH,
+      layers: [
+        BG(PW, PH, "#ffffff"),
+        E("moon", 620, -180, 620, 620, "#eaf1ee"),
+        R("card", 90, 360, 900, 820, "#f3f7f5", { cornerRadius: 40 }),
+        P("sp1", "sparkle", 150, 180, 60, "#2f5d50"),
+        P("sp2", "sparkle", 880, 1240, 70, "#9cc3b4"),
+        T("label", "NOTICE", 90, 200, 900, 34, "500", "#2f5d50", "center", { letterSpacing: 14 }),
+        T("title", "추석 연휴 휴무 안내", 90, 250, 900, 64, "700", "#191f28"),
+        T("date", "10.5\n— 10.8", 90, 470, 900, 150, "700", "#2f5d50", "center", { lineHeight: 1.1 }),
+        T("body", "연휴 동안 쉬어 갑니다\n10월 9일부터 정상 영업해요", 90, 900, 900, 40, "500", "#4e5968", "center", { lineHeight: 1.6 }),
+        T("shop", "우리 가게 이름", 90, 1340, 900, 36, "500", "#2f5d50"),
+      ],
+    },
+    landscape: {
+      w: LW, h: LH,
+      layers: [
+        BG(LW, LH, "#ffffff"),
+        E("moon", 3000, -300, 900, 900, "#eaf1ee"),
+        R("card", 120, 120, 1300, 840, "#f3f7f5", { cornerRadius: 48 }),
+        T("date", "10.5 — 10.8", 120, 400, 1300, 170, "700", "#2f5d50"),
+        P("sp1", "sparkle", 220, 200, 80, "#2f5d50"),
+        T("label", "NOTICE", 1600, 200, 1600, 50, "500", "#2f5d50", "left", { letterSpacing: 18 }),
+        T("title", "추석 연휴 휴무 안내", 1600, 290, 1900, 130, "700", "#191f28", "left"),
+        T("body", "연휴 동안 쉬어 갑니다 · 10월 9일부터 정상 영업해요", 1600, 520, 1900, 60, "500", "#4e5968", "left"),
+        T("shop", "우리 가게 이름", 1600, 820, 1900, 56, "500", "#2f5d50", "left"),
+      ],
+    },
+  },
+  {
+    id: "welcome",
+    name: "신규 고객",
+    background: "#fde8ec",
+    portrait: {
+      w: PW, h: PH,
+      layers: [
+        BG(PW, PH, { from: "#fdeef1", to: "#f7d2db", dir: "diagonal" }),
+        P("blob1", "blob", -140, -120, 560, "#ffffff", { opacity: 0.5 }),
+        P("blob2", "blob", 700, 1120, 520, "#ffffff", { opacity: 0.45 }),
+        I("photo", 130, 150, 820, 660, { cornerRadius: 40, stroke: "#ffffff", strokeWidth: 16 }),
+        E("sticker", 760, 690, 230, 230, "#e85d75"),
+        T("stickerText", "NEW\n20%", 760, 745, 230, 46, "700", "#ffffff", "center", { lineHeight: 1.15 }),
+        P("heart", "heart", 120, 760, 90, "#e85d75", { rotation: -12 }),
+        T("title", "처음 오신 분께\n드리는 선물", 90, 900, 900, 80, "700", "#5a2233", "center", { lineHeight: 1.28 }),
+        T("body", "첫 방문 관리 20% 할인", 90, 1130, 900, 44, "500", "#8b3a50"),
+        R("pill", 300, 1230, 480, 96, "#5a2233", { cornerRadius: 48 }),
+        T("cta", "네이버에서 예약하기", 300, 1257, 480, 38, "500", "#ffffff"),
+        T("shop", "우리 가게 이름", 90, 1400, 900, 32, "500", "#8b3a50"),
+      ],
+    },
+    landscape: {
+      w: LW, h: LH,
+      layers: [
+        BG(LW, LH, { from: "#fdeef1", to: "#f7d2db", dir: "horizontal" }),
+        P("blob1", "blob", 3000, -200, 800, "#ffffff", { opacity: 0.5 }),
+        I("photo", 140, 110, 1100, 860, { cornerRadius: 48, stroke: "#ffffff", strokeWidth: 18 }),
+        E("sticker", 1080, 700, 300, 300, "#e85d75"),
+        T("stickerText", "NEW\n20%", 1080, 770, 300, 60, "700", "#ffffff", "center", { lineHeight: 1.15 }),
+        T("title", "처음 오신 분께 드리는 선물", 1550, 230, 1900, 130, "700", "#5a2233", "left"),
+        T("body", "첫 방문 관리 20% 할인", 1550, 450, 1800, 72, "500", "#8b3a50", "left"),
+        R("pill", 1550, 640, 820, 150, "#5a2233", { cornerRadius: 75 }),
+        T("cta", "네이버에서 예약하기", 1550, 683, 820, 60, "500", "#ffffff"),
+        T("shop", "우리 가게 이름", 2500, 683, 900, 60, "500", "#8b3a50", "left"),
+      ],
+    },
+  },
+  {
+    id: "membership",
+    name: "회원권",
+    background: "#14161a",
+    portrait: {
+      w: PW, h: PH,
+      layers: [
+        BG(PW, PH, { from: "#1d2026", to: "#0f1013", dir: "vertical" }),
+        I("photo", 0, 0, 1080, 560, { stretch: true, opacity: 0.85 }),
+        R("shade", 0, 380, 1080, 180, { from: "rgba(20,22,26,0)", to: "#16181d", dir: "vertical" }, { stretch: true }),
+        R("bar", 90, 640, 120, 6, { from: "#e7cf9f", to: "#b08a4f", dir: "horizontal" }),
+        T("label", "MEMBERSHIP", 90, 680, 900, 34, "500", "#d9bd86", "left", { letterSpacing: 12 }),
+        T("title", "관리 회원권\n특별 혜택", 90, 740, 900, 88, "700", "#ffffff", "left", { lineHeight: 1.25 }),
+        ...["10회권 구매 시 1회 추가", "회원 전용 시즌 관리", "예약 우선 배정"].flatMap((t, i) => [
+          P(`b${i}`, "sparkle", 95, 1010 + i * 90, 36, "#d9bd86"),
+          T(`t${i}`, t, 150, 1012 + i * 90, 840, 40, "300", "#e5e8eb", "left"),
+        ]),
+        R("line", 90, 1330, 900, 1, "#3a3f47"),
+        T("shop", "우리 가게 이름", 90, 1370, 600, 40, "700", "#d9bd86", "left"),
+        T("contact", "네이버 예약", 590, 1375, 400, 32, "300", "#9aa1ab", "right"),
+      ],
+    },
+    landscape: {
+      w: LW, h: LH,
+      layers: [
+        BG(LW, LH, { from: "#1d2026", to: "#0f1013", dir: "horizontal" }),
+        I("photo", 2300, 0, 1300, 1080, { stretch: true, opacity: 0.85 }),
+        R("shade", 2100, 0, 400, 1080, { from: "#16181d", to: "rgba(20,22,26,0)", dir: "horizontal" }, { stretch: true }),
+        R("bar", 160, 160, 160, 8, { from: "#e7cf9f", to: "#b08a4f", dir: "horizontal" }),
+        T("label", "MEMBERSHIP", 160, 200, 1500, 48, "500", "#d9bd86", "left", { letterSpacing: 16 }),
+        T("title", "관리 회원권 특별 혜택", 160, 280, 2100, 130, "700", "#ffffff", "left"),
+        ...["10회권 구매 시 1회 추가", "회원 전용 시즌 관리", "예약 우선 배정"].flatMap((t, i) => [
+          P(`b${i}`, "sparkle", 165, 520 + i * 110, 50, "#d9bd86"),
+          T(`t${i}`, t, 250, 522 + i * 110, 1700, 56, "300", "#e5e8eb", "left"),
+        ]),
+        T("shop", "우리 가게 이름 · 네이버 예약", 160, 920, 2000, 56, "700", "#d9bd86", "left"),
+      ],
+    },
   },
 ];
 
 /**
- * 정사각형(1080) 템플릿을 다른 크기에 맞춘다.
- * - 세로로 긴 크기: 세로 위치를 비율대로 늘림
- * - 가로로 긴 크기(현수막): 가운데에 놓음
- * (크기별 전용 템플릿은 템플릿 개편 때 따로 만든다)
+ * 템플릿을 고른 크기에 맞춘다.
+ * - 가로로 많이 긴 크기(현수막)는 가로형, 나머지는 세로형 배치를 쓴다.
+ * - 위치는 크기 비율대로 옮기되, 글자·도형 크기는 모양이 찌그러지지 않게 같은 비율(k)로 맞춘다.
+ *   (stretch 요소만 가로·세로를 각각 늘림)
  */
 export function layoutFor(template: BannerTemplate, size: BannerSize): Layer[] {
-  const ratioY = size.height / 1080;
-  const offsetX = (size.width - 1080) / 2;
-  return template.layers.map((l) => ({ ...l, x: Math.round(l.x + offsetX), y: Math.round(l.y * ratioY) }));
+  const layout = size.width / size.height > 1.6 ? template.landscape : template.portrait;
+  const sx = size.width / layout.w;
+  const sy = size.height / layout.h;
+  const k = Math.min(sx, sy);
+  return layout.layers.map((l) => {
+    if (l.stretch) {
+      return { ...l, x: Math.round(l.x * sx), y: Math.round(l.y * sy), width: Math.round(l.width * sx), height: Math.round((l as { height: number }).height * sy) } as Layer;
+    }
+    // 가로는 가운데 기준으로 옮겨서 가운데 정렬이 유지되게
+    const w = Math.round(l.width * k);
+    const cx = (l.x + l.width / 2) * sx;
+    const moved = { ...l, x: Math.round(cx - w / 2), y: Math.round(l.y * sy), width: w };
+    if (l.kind === "text") return { ...moved, fontSize: Math.round(l.fontSize * k), letterSpacing: l.letterSpacing ? l.letterSpacing * k : undefined } as Layer;
+    const scaleR = (r: number | number[] | undefined) => (Array.isArray(r) ? r.map((v) => v * k) : r === undefined ? r : r * k);
+    if (l.kind === "path") return { ...moved, height: Math.round(l.height * k) } as Layer;
+    return { ...moved, height: Math.round(l.height * k), cornerRadius: scaleR(l.cornerRadius), strokeWidth: l.strokeWidth ? l.strokeWidth * k : undefined } as Layer;
+  });
 }
