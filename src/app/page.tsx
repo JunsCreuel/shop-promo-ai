@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { SITE } from "@/config/site";
+import { MobileMenu } from "@/components/landing/MobileMenu";
 
 /**
  * 서비스 소개 화면 ( / ). 누구나 볼 수 있다.
@@ -81,8 +82,8 @@ const FAQS = [
   },
 ];
 
-const BTN_PRIMARY = "inline-flex h-12 items-center justify-center rounded-btn bg-brand-500 px-6 text-base font-medium text-white transition-colors hover:bg-brand-600";
-const BTN_SECONDARY = "inline-flex h-12 items-center justify-center rounded-btn border border-line bg-white px-6 text-base font-medium text-ink transition-colors hover:bg-subtle";
+const BTN_PRIMARY = "inline-flex h-12 items-center justify-center rounded-btn bg-brand-700 px-6 text-base font-medium text-white transition-colors hover:bg-brand-800 active:bg-brand-900";
+const BTN_SECONDARY = "inline-flex h-12 items-center justify-center rounded-btn border border-line bg-white px-6 text-base font-medium text-ink transition-colors hover:bg-subtle active:bg-line-soft";
 const LABEL = "text-sm font-medium text-brand-700";
 const H2 = "mt-3 text-xl font-bold leading-snug md:text-2xl";
 
@@ -92,7 +93,7 @@ export default function Home() {
       {/* 상단 메뉴 */}
       <header className="sticky top-0 z-30 border-b border-line-soft bg-white/90 backdrop-blur">
         <div className="mx-auto flex h-16 max-w-[1120px] items-center justify-between px-5">
-          <Link href="/" className="text-lg font-bold">
+          <Link href="/" className="whitespace-nowrap text-lg font-bold">
             {SITE.name}
           </Link>
           <nav className="hidden items-center gap-8 text-base text-body md:flex">
@@ -102,13 +103,14 @@ export default function Home() {
             <a href="#plans" className="hover:text-ink">요금제</a>
             <a href="#faq" className="hover:text-ink">자주 묻는 질문</a>
           </nav>
-          <div className="flex items-center gap-2">
-            <Link href="/login" className="inline-flex h-10 items-center rounded-btn px-3 text-sm text-body hover:bg-subtle">
+          <div className="flex items-center gap-1">
+            <Link href="/login" className="hidden h-11 items-center whitespace-nowrap rounded-btn px-3 text-sm text-body sm:inline-flex md:inline-flex hover:bg-subtle active:bg-line-soft">
               로그인
             </Link>
-            <Link href="/signup" className="inline-flex h-10 items-center rounded-btn bg-brand-500 px-4 text-sm font-medium text-white hover:bg-brand-600">
+            <Link href="/signup" className="inline-flex h-11 items-center whitespace-nowrap rounded-btn bg-brand-700 px-4 text-sm font-medium text-white hover:bg-brand-800 active:bg-brand-900">
               시작하기
             </Link>
+            <MobileMenu />
           </div>
         </div>
       </header>
@@ -146,7 +148,7 @@ export default function Home() {
           {/* 가게 페이지(휴대폰) + X배너 모형 */}
           <div className="relative mx-auto w-full max-w-[400px] md:col-span-5">
             <div className="rounded-[32px] border-4 border-ink bg-white p-4 shadow-float">
-              <div className="rounded-card bg-brand-500 p-6 text-white">
+              <div className="rounded-card bg-brand-700 p-6 text-white">
                 <p className="text-xs opacity-80">해운대 · 피부관리실</p>
                 <p className="mt-2 text-lg font-bold">골목 안 조용한 관리실</p>
                 <div className="mt-4 flex gap-2">
@@ -162,16 +164,16 @@ export default function Home() {
                 ].map(([name, price]) => (
                   <div key={name} className="flex justify-between px-2 py-3 text-sm">
                     <span>{name}</span>
-                    <span className="font-bold">{price}</span>
+                    <span className="font-bold tabular-nums">{price}</span>
                   </div>
                 ))}
               </div>
             </div>
             {/* X배너 비율 (1:3) */}
-            <div className="absolute -bottom-8 -left-12 hidden h-[192px] w-[64px] flex-col justify-between rounded-btn bg-ink p-2 text-white shadow-float md:flex">
-              <p className="text-xs font-bold leading-tight">가을
-                <br />첫 방문</p>
-              <p className="text-xs text-brand-300">20%</p>
+            <div className="absolute -bottom-8 -left-16 hidden h-[240px] w-[80px] flex-col items-center justify-between rounded-btn bg-ink px-2 py-4 text-white shadow-float md:flex">
+              <p className="text-sm font-bold">가을 이벤트</p>
+              <p className="text-lg font-bold text-brand-300">20%</p>
+              <p className="text-xs text-white/70">X배너</p>
             </div>
           </div>
         </section>
@@ -210,13 +212,26 @@ export default function Home() {
                     인스타 프로필 링크, 카톡 상담, 광고 연결에 쓰는 페이지예요. 예약·전화 버튼이 바로 연결돼요.
                   </p>
                 </div>
-                <div className="grid grid-cols-3 gap-3">
-                  {["대표 관리", "메뉴·가격", "찾아오는 길"].map((t, i) => (
-                    <div key={t} className="rounded-card border border-line-soft p-4">
-                      <div className={`h-16 rounded-btn ${i === 0 ? "bg-brand-100" : "bg-subtle"}`} />
-                      <p className="mt-3 text-sm font-medium">{t}</p>
-                    </div>
-                  ))}
+                <div className="grid gap-3 sm:grid-cols-3">
+                  <div className="rounded-card border border-line-soft p-4">
+                    <p className="text-xs text-muted">대표 관리</p>
+                    <p className="mt-2 text-sm font-medium">수분 진정 관리</p>
+                    <p className="mt-1 text-sm font-bold tabular-nums">70,000원</p>
+                    <span className="mt-3 inline-flex rounded-full bg-brand-700 px-3 py-1 text-xs font-medium text-white">예약하기</span>
+                  </div>
+                  <div className="rounded-card border border-line-soft p-4">
+                    <p className="text-xs text-muted">메뉴·가격</p>
+                    <ul className="mt-2 space-y-1 text-sm">
+                      <li className="flex justify-between gap-2"><span>각질 정돈</span><span className="tabular-nums">60,000</span></li>
+                      <li className="flex justify-between gap-2"><span>데콜테</span><span className="tabular-nums">55,000</span></li>
+                      <li className="flex justify-between gap-2"><span>리프팅</span><span className="tabular-nums">90,000</span></li>
+                    </ul>
+                  </div>
+                  <div className="rounded-card border border-line-soft p-4">
+                    <p className="text-xs text-muted">찾아오는 길</p>
+                    <p className="mt-2 text-sm">해운대역 3번 출구에서 걸어서 5분</p>
+                    <p className="mt-3 text-sm font-medium text-brand-700">길 찾기 →</p>
+                  </div>
                 </div>
               </div>
 
@@ -232,7 +247,7 @@ export default function Home() {
                   <li className="flex justify-between border-b border-brand-100 pb-2"><span>포스터</span><span>A3 · A2</span></li>
                   <li className="flex justify-between"><span>테이블 POP·안내문</span><span>A5 · A4</span></li>
                 </ul>
-                <Link href="/banner" className="text-sm font-medium text-brand-700 underline-offset-4 hover:underline">
+                <Link href="/banner" className="inline-flex min-h-11 items-center text-sm font-medium text-brand-700 underline-offset-4 hover:underline">
                   지금 무료로 만들어 보기 →
                 </Link>
               </div>
@@ -248,7 +263,7 @@ export default function Home() {
               <div className="rounded-panel bg-ink p-8 text-white md:col-span-3">
                 <p className="text-sm font-medium text-brand-300">가격 한 번에 바꾸기</p>
                 <p className="mt-2 text-lg font-bold">
-                  70,000원 <span className="text-white/50">→</span> 65,000원
+                  <span className="tabular-nums">70,000원</span> <span className="text-white/50">→</span> <span className="tabular-nums">65,000원</span>
                 </p>
                 <p className="mt-3 text-base text-white/70">가게 페이지, 배너, 가격표에 전부 같이 반영돼요. 옛날 가격이 남지 않아요.</p>
               </div>
@@ -324,7 +339,7 @@ export default function Home() {
               <p className={LABEL}>요금제</p>
               <h2 className={H2}>우리 가게에 맞게 고르세요</h2>
             </div>
-            <p className="text-sm text-faint">모든 가격은 부가세 별도입니다.</p>
+            <p className="text-sm text-muted">모든 가격은 부가세 별도입니다.</p>
           </div>
           <div className="mt-12 grid gap-4 md:grid-cols-3">
             {PLANS.map((p) => (
@@ -334,14 +349,14 @@ export default function Home() {
               >
                 <div className="flex items-center gap-2">
                   <p className="text-xl font-bold">{p.name}</p>
-                  {p.highlight && <span className="rounded-full bg-brand-100 px-2 py-1 text-xs font-medium text-brand-700">추천</span>}
+                  {p.highlight && <span className="rounded-full bg-brand-100 px-3 py-1 text-sm font-medium text-brand-700">추천</span>}
                 </div>
                 <p className="mt-1 text-sm text-muted">{p.desc}</p>
                 <p className="mt-6">
                   <span className="text-sm text-muted">월 </span>
-                  <span className="text-2xl font-bold">{p.price.toLocaleString("ko-KR")}</span>
-                  <span className="text-base font-medium">원</span>
-                  <span className="ml-1 text-xs text-faint">(VAT 별도)</span>
+                  <span className="text-2xl font-bold tabular-nums">{p.price.toLocaleString("ko-KR")}</span>
+                  <span className="text-sm font-medium">원</span>
+                  <span className="ml-1 text-sm text-muted">(VAT 별도)</span>
                 </p>
                 {p.note && <p className="mt-2 text-sm font-medium text-brand-700">{p.note}</p>}
                 <ul className="mt-6 flex-1 space-y-3 border-t border-line-soft pt-6">
@@ -392,7 +407,7 @@ export default function Home() {
               <br />
               관리에만 집중하세요
             </h2>
-            <Link href="/signup" className="inline-flex h-12 shrink-0 items-center rounded-btn bg-white px-6 text-base font-medium text-brand-700 hover:bg-brand-50">
+            <Link href="/signup" className="inline-flex h-12 shrink-0 items-center rounded-btn bg-white px-6 text-base font-medium text-brand-700 hover:bg-brand-50 active:bg-brand-100">
               우리 가게 페이지 만들기
             </Link>
           </div>
@@ -400,13 +415,13 @@ export default function Home() {
       </main>
 
       <footer className="border-t border-line-soft py-12">
-        <div className="mx-auto flex max-w-[1120px] flex-col gap-3 px-5 text-sm text-faint md:flex-row md:justify-between">
+        <div className="mx-auto flex max-w-[1120px] flex-col gap-3 px-5 text-sm text-muted md:flex-row md:justify-between">
           <p>
             {SITE.name} ({SITE.nameNote}) · 사업자 정보 준비 중
           </p>
           <div className="flex gap-4">
-            <Link href="/terms" className="hover:text-body">이용약관</Link>
-            <Link href="/privacy" className="font-medium hover:text-body">개인정보처리방침</Link>
+            <Link href="/terms" className="inline-flex min-h-11 items-center hover:text-ink">이용약관</Link>
+            <Link href="/privacy" className="inline-flex min-h-11 items-center font-medium hover:text-ink">개인정보처리방침</Link>
           </div>
         </div>
       </footer>
