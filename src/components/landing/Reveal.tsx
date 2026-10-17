@@ -17,7 +17,6 @@ export function Reveal({ children, delay = 0, className = "" }: { children: Reac
     if (!el || typeof IntersectionObserver === "undefined") return;
     // 이미 화면 안에 있으면 움직이지 않는다
     if (el.getBoundingClientRect().top < window.innerHeight) return;
-    // eslint-disable-next-line react-hooks/set-state-in-effect -- 화면 밖 요소만 숨기는 처음 한 번
     setState("hidden");
     const io = new IntersectionObserver(
       ([entry]) => {

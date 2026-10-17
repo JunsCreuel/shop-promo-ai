@@ -355,7 +355,7 @@ export default function BannerEditor() {
               <button
                 key={t.id}
                 onClick={() => applyTemplate(t, size)}
-                className={`rounded-btn border p-2 text-sm ${t.id === template.id ? "border-brand-500 ring-2 ring-brand-500/20" : "border-line-soft"}`}
+                className={`press rounded-btn border p-2 text-sm ${t.id === template.id ? "border-brand-500 ring-2 ring-brand-500/20" : "border-line-soft"}`}
               >
                 <TemplateThumb template={t} size={size} fontFamily={fontFamily} />
                 {t.name}
@@ -373,7 +373,7 @@ export default function BannerEditor() {
                   <button
                     key={s.id}
                     onClick={() => applyTemplate(template, s)}
-                    className={`rounded-btn border px-3 py-2 text-left text-sm ${s.id === size.id ? "border-brand-500 bg-brand-50 font-bold" : "border-line-soft"}`}
+                    className={`press rounded-btn border px-3 py-2 text-left text-sm ${s.id === size.id ? "border-brand-500 bg-brand-50 font-bold" : "border-line-soft"}`}
                   >
                     {s.label}
                   </button>
@@ -387,10 +387,10 @@ export default function BannerEditor() {
       {/* 가운데: 캔버스 */}
       <section>
         <div className="mb-3 flex flex-wrap gap-2">
-          <button onClick={undo} disabled={!canUndo.undo} className="rounded-btn border border-line px-3 py-2 text-sm disabled:opacity-40" title="되돌리기 (Ctrl+Z)">
+          <button onClick={undo} disabled={!canUndo.undo} className="press rounded-btn border border-line px-3 py-2 text-sm disabled:opacity-40" title="되돌리기 (Ctrl+Z)">
             ↶ 되돌리기
           </button>
-          <button onClick={redo} disabled={!canUndo.redo} className="rounded-btn border border-line px-3 py-2 text-sm disabled:opacity-40" title="다시하기 (Ctrl+Shift+Z)">
+          <button onClick={redo} disabled={!canUndo.redo} className="press rounded-btn border border-line px-3 py-2 text-sm disabled:opacity-40" title="다시하기 (Ctrl+Shift+Z)">
             ↷ 다시하기
           </button>
           <span className="ml-auto self-center text-xs text-muted">
@@ -440,14 +440,14 @@ export default function BannerEditor() {
           </div>
         </div>
         <div className="mt-4 flex flex-wrap gap-2">
-          <button onClick={addText} className="rounded-btn border border-line px-4 py-3 text-sm">+ 글자</button>
-          <button onClick={() => fileRef.current?.click()} className="rounded-btn border border-line px-4 py-3 text-sm">+ 사진</button>
+          <button onClick={addText} className="press rounded-btn border border-line px-4 py-3 text-sm">+ 글자</button>
+          <button onClick={() => fileRef.current?.click()} className="press rounded-btn border border-line px-4 py-3 text-sm">+ 사진</button>
           <input ref={fileRef} type="file" accept="image/*" hidden onChange={(e) => e.target.files?.[0] && addPhoto(e.target.files[0])} />
           <div className="ml-auto flex gap-2">
-            <button onClick={() => download("png")} disabled={saving} className="rounded-btn border border-line px-4 py-3 text-sm disabled:opacity-50">
+            <button onClick={() => download("png")} disabled={saving} className="press rounded-btn border border-line px-4 py-3 text-sm disabled:opacity-50">
               PNG
             </button>
-            <button onClick={() => download("jpg")} disabled={saving} className="rounded-btn bg-brand-700 hover:bg-brand-800 active:bg-brand-900 px-5 py-3 text-sm font-medium text-white disabled:opacity-50">
+            <button onClick={() => download("jpg")} disabled={saving} className="press rounded-btn bg-brand-700 hover:bg-brand-800 active:bg-brand-900 px-5 py-3 text-sm font-medium text-white disabled:opacity-50">
               {saving ? "만드는 중…" : size.mm ? "인쇄용 JPG 내려받기" : "JPG 내려받기"}
             </button>
           </div>
@@ -476,15 +476,15 @@ export default function BannerEditor() {
         {selected?.kind === "image" && (
           <div className="space-y-4">
             <p className="text-sm font-bold">사진</p>
-            <button onClick={() => fileRef.current?.click()} className="w-full rounded-btn bg-brand-700 hover:bg-brand-800 active:bg-brand-900 py-3 text-sm font-medium text-white">
+            <button onClick={() => fileRef.current?.click()} className="press w-full rounded-btn bg-brand-700 hover:bg-brand-800 active:bg-brand-900 py-3 text-sm font-medium text-white">
               {selected.src ? "사진 바꾸기" : "사진 넣기"}
             </button>
             {selected.savedFrame ? (
-              <button onClick={() => restoreFrame(selected)} className="w-full rounded-btn border border-line py-3 text-sm">
+              <button onClick={() => restoreFrame(selected)} className="press w-full rounded-btn border border-line py-3 text-sm">
                 원래 틀로 되돌리기
               </button>
             ) : (
-              <button onClick={() => fillBackground(selected)} className="w-full rounded-btn border border-line py-3 text-sm">
+              <button onClick={() => fillBackground(selected)} className="press w-full rounded-btn border border-line py-3 text-sm">
                 배경 전체로 채우기
               </button>
             )}
@@ -493,7 +493,7 @@ export default function BannerEditor() {
                 <p className="mb-1.5 text-sm text-muted">틀 모양</p>
                 <div className="grid grid-cols-4 gap-1.5">
                   {FRAME_SHAPES.map((f) => (
-                    <button key={f.id} onClick={() => setFrameShape(selected, f.id)} className="rounded-btn bg-subtle py-2 text-xs hover:bg-line-soft">
+                    <button key={f.id} onClick={() => setFrameShape(selected, f.id)} className="press rounded-btn bg-subtle py-2 text-xs hover:bg-line-soft">
                       {f.label}
                     </button>
                   ))}
@@ -524,7 +524,7 @@ function ColorRow({ value, onChange }: { value: string; onChange: (v: string) =>
           key={c}
           onClick={() => onChange(c)}
           aria-label={`색 ${c}`}
-          className={`h-8 w-8 rounded-full border ${value === c ? "ring-2 ring-brand-500 ring-offset-2" : "border-line"}`}
+          className={`press h-8 w-8 rounded-full border ${value === c ? "ring-2 ring-brand-500 ring-offset-2" : "border-line"}`}
           style={{ background: c }}
         />
       ))}
@@ -549,14 +549,14 @@ function TextPanel({ layer, onChange }: { layer: TextLayer; onChange: (p: Partia
       </div>
       <div className="flex gap-2">
         {(["300", "500", "700"] as const).map((w) => (
-          <button key={w} onClick={() => onChange({ fontWeight: w })} className={`flex-1 rounded-btn py-2 text-sm ${layer.fontWeight === w ? "bg-brand-700 hover:bg-brand-800 active:bg-brand-900 text-white" : "bg-subtle"}`}>
+          <button key={w} onClick={() => onChange({ fontWeight: w })} className={`press flex-1 rounded-btn py-2 text-sm ${layer.fontWeight === w ? "bg-brand-700 hover:bg-brand-800 active:bg-brand-900 text-white" : "bg-subtle"}`}>
             {w === "300" ? "얇게" : w === "500" ? "보통" : "굵게"}
           </button>
         ))}
       </div>
       <div className="flex gap-2">
         {(["left", "center", "right"] as const).map((a) => (
-          <button key={a} onClick={() => onChange({ align: a })} className={`flex-1 rounded-btn py-2 text-sm ${layer.align === a ? "bg-brand-700 hover:bg-brand-800 active:bg-brand-900 text-white" : "bg-subtle"}`}>
+          <button key={a} onClick={() => onChange({ align: a })} className={`press flex-1 rounded-btn py-2 text-sm ${layer.align === a ? "bg-brand-700 hover:bg-brand-800 active:bg-brand-900 text-white" : "bg-subtle"}`}>
             {a === "left" ? "왼쪽" : a === "center" ? "가운데" : "오른쪽"}
           </button>
         ))}
@@ -575,7 +575,7 @@ function ToolButton({ label, onClick, danger, children }: { label: string; onCli
       onClick={onClick}
       title={label}
       aria-label={label}
-      className={`flex h-8 w-8 items-center justify-center rounded-btn text-base hover:bg-subtle ${danger ? "text-danger" : "text-ink"}`}
+      className={`press flex h-8 w-8 items-center justify-center rounded-btn text-base hover:bg-subtle ${danger ? "text-danger" : "text-ink"}`}
     >
       {children}
     </button>

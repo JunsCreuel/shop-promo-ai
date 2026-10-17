@@ -22,26 +22,31 @@ export function MobileMenu() {
         onClick={() => setOpen((v) => !v)}
         aria-expanded={open}
         aria-label={open ? "메뉴 닫기" : "메뉴 열기"}
-        className="inline-flex h-11 w-11 items-center justify-center rounded-btn text-ink hover:bg-subtle active:bg-line-soft"
+        className="press inline-flex h-11 w-11 items-center justify-center rounded-btn text-ink hover:bg-subtle active:bg-line-soft"
       >
         <svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" aria-hidden>
           {open ? <path d="M5 5l10 10M15 5L5 15" /> : <path d="M3 6h14M3 10h14M3 14h14" />}
         </svg>
       </button>
-      {open && (
-        <nav className="absolute inset-x-0 top-16 border-b border-line-soft bg-white px-5 pb-4 shadow-float">
-          {LINKS.map((l) => (
-            <Link
-              key={l.href}
-              href={l.href}
-              onClick={() => setOpen(false)}
-              className="flex h-12 items-center border-b border-line-soft text-base text-ink last:border-b-0"
-            >
-              {l.label}
-            </Link>
-          ))}
-        </nav>
-      )}
+      {/* 열릴 때 위에서 4px 내려오며 200ms, 닫힐 때 150ms */}
+      <nav
+        aria-hidden={!open}
+        inert={!open}
+        className={`absolute inset-x-0 top-16 origin-top border-b border-line-soft bg-white px-5 pb-4 shadow-float transition-[opacity,transform,visibility] ease-out ${
+          open ? "visible translate-y-0 opacity-100 duration-200" : "invisible -translate-y-1 opacity-0 duration-150"
+        }`}
+      >
+        {LINKS.map((l) => (
+          <Link
+            key={l.href}
+            href={l.href}
+            onClick={() => setOpen(false)}
+            className="flex h-12 items-center border-b border-line-soft text-base text-ink last:border-b-0"
+          >
+            {l.label}
+          </Link>
+        ))}
+      </nav>
     </div>
   );
 }
