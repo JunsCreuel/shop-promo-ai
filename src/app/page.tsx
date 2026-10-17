@@ -54,7 +54,7 @@ const PLANS = [
     name: "프리미엄",
     desc: "매니저가 직접 찾아가 만들어 드려요",
     price: 400000,
-    note: "월 1회 방문 제작 · 출장비 별도",
+    note: "월 1회 방문 제작 · 부산 출장비 무료",
     items: ["매장 방문 점검·사진 촬영", "가게 페이지·배너 직접 제작", "월간 콘텐츠 제공", "월간 리포트"],
   },
 ];
@@ -73,8 +73,8 @@ const FAQS = [
     a: "가게 정보에 없는 가격·후기·효과는 쓰지 않도록 만들었어요. 가격과 날짜는 AI가 아니라 입력하신 정보 그대로 표시됩니다.",
   },
   {
-    q: "매니저 방문은 어디까지 오나요?",
-    a: "프리미엄 요금제에서 매니저가 매달 한 번 매장에 직접 방문해 점검·촬영·제작을 해 드려요. 출장비는 지역에 따라 따로 안내드리고, 방문 가능 지역은 준비 중입니다.",
+    q: "매니저 방문은 어디까지 오나요? 출장비가 있나요?",
+    a: "프리미엄 요금제에서 매니저가 매달 한 번 매장에 직접 방문해 점검·촬영·제작을 해 드려요. 부산은 출장비가 없고, 그 밖의 지역은 부산에서의 거리에 따라 방문 1회당 100km 이내 10만 원, 200km 이내 15만 원, 300km 이내 20만 원, 400km 이내 25만 원이에요(부가세 별도). 400km를 넘으면 따로 상담해 드려요.",
   },
 ];
 
@@ -251,6 +251,7 @@ export default function Home() {
         <section id="plans" className="mx-auto max-w-6xl scroll-mt-20 px-5 py-20">
           <p className="text-center text-[15px] font-medium text-[#2f5d50]">요금제</p>
           <h2 className="mt-3 text-center text-[26px] font-bold md:text-[34px]">우리 가게에 맞게 고르세요</h2>
+          <p className="mt-3 text-center text-[15px] text-[#8b95a1]">모든 가격은 부가세 별도입니다.</p>
           <div className="mt-12 grid gap-4 md:grid-cols-3">
             {PLANS.map((p) => (
               <div
@@ -263,6 +264,7 @@ export default function Home() {
                   <span className="text-[15px] text-[#4e5968]">월 </span>
                   <span className="text-[30px] font-bold">{p.price.toLocaleString("ko-KR")}</span>
                   <span className="text-[17px] font-medium">원</span>
+                  <span className="ml-1 text-[13px] text-[#8b95a1]">(VAT 별도)</span>
                 </p>
                 {p.note && <p className="mt-1 text-[14px] font-medium text-[#2f5d50]">{p.note}</p>}
                 <ul className="mt-5 flex-1 space-y-2.5">
