@@ -85,6 +85,7 @@ export default function Home() {
           </Link>
           <nav className="hidden items-center gap-8 text-[15px] text-[#4e5968] md:flex">
             <a href="#features" className="hover:text-[#191f28]">서비스</a>
+            <Link href="/banner" className="hover:text-[#191f28]">배너 만들기</Link>
             <a href="#manager" className="hover:text-[#191f28]">매니저 관리</a>
             <a href="#plans" className="hover:text-[#191f28]">요금제</a>
             <a href="#faq" className="hover:text-[#191f28]">자주 묻는 질문</a>
@@ -121,9 +122,9 @@ export default function Home() {
                 <Link href="/signup" className="rounded-xl bg-[#2f5d50] px-6 py-4 text-[16px] font-medium text-white hover:bg-[#264c41]">
                   우리 가게 페이지 만들기
                 </Link>
-                <a href="#plans" className="rounded-xl border border-[#d1d6db] bg-white px-6 py-4 text-[16px] font-medium hover:bg-[#f9fafb]">
-                  요금제 보기
-                </a>
+                <Link href="/banner" className="rounded-xl border border-[#d1d6db] bg-white px-6 py-4 text-[16px] font-medium hover:bg-[#f9fafb]">
+                  배너 만들어 보기
+                </Link>
               </div>
             </div>
 
