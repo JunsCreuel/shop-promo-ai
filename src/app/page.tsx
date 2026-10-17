@@ -3,7 +3,17 @@ import { SITE } from "@/config/site";
 
 /**
  * 서비스 소개 화면 ( / ). 누구나 볼 수 있다.
- * 내용 기준: docs/design/business.md (사업 틀). 가격은 아직 정하지 않아 표시하지 않는다.
+ * 내용 기준: docs/design/business.md (사업 틀). 디자인 규칙: DESIGN.md
+ *
+ * 섹션 구성 (같은 배치를 연달아 쓰지 않는다)
+ * 1. 첫 화면 — 7:5 비대칭 스플릿, 왼쪽 정렬 큰 제목 + 휴대폰 가게 페이지와 X배너 모형
+ * 2. 고민 — 큰 글씨 한 문장 + 구분선으로 나눈 3줄 목록
+ * 3. 서비스 — 크기가 다른 칸 4개(벤토): 가게 페이지 / 인쇄 배너 / 글 / 가격 일괄 변경
+ * 4. 사용 방법 — 번호가 큰 가로 순서도
+ * 5. 매니저 — 5:7 반대 방향 스플릿, 월간 방문 리포트 모형
+ * 6. 요금제 — 요금 카드 3개
+ * 7. 자주 묻는 질문 — 왼쪽 제목 고정, 오른쪽 접는 목록
+ * 8. 마지막 안내 — 주황 띠, 왼쪽 정렬
  */
 
 const PAINS = [
@@ -15,25 +25,7 @@ const PAINS = [
 const STEPS = [
   { no: "01", title: "가게 정보 한 번 입력", body: "메뉴·가격, 이벤트, 사진, 가게 분위기를 한 번만 넣어 주세요." },
   { no: "02", title: "AI가 문구를 제안", body: "가게 정보로 페이지·배너 문구를 만들고, 마음에 드는 것만 골라요." },
-  { no: "03", title: "공개하고 바로 사용", body: "우리 가게 주소가 생기고, 배너는 인스타 크기로 바로 내려받아요." },
-];
-
-const FEATURES = [
-  {
-    tag: "가게 페이지",
-    title: "우리 가게만의 한 장짜리 홈페이지",
-    body: "인스타 프로필 링크, 카톡 상담, 광고 연결에 쓰는 페이지. 예약·전화 버튼이 바로 연결돼요.",
-  },
-  {
-    tag: "배너",
-    title: "이벤트·가격표·공지 배너를 클릭 몇 번에",
-    body: "인스타 피드·세로·스토리 크기로 한 번에. 가격과 날짜는 가게 정보에서 그대로 가져와요.",
-  },
-  {
-    tag: "SNS·플레이스 글",
-    title: "올릴 글 초안까지 준비",
-    body: "네이버 플레이스 소개·소식 글, 인스타 게시물 글, 이벤트 아이디어를 제안해요.",
-  },
+  { no: "03", title: "공개하고 바로 사용", body: "우리 가게 주소가 생기고, 배너는 인쇄 크기 그대로 내려받아요." },
 ];
 
 const PLANS = [
@@ -89,27 +81,32 @@ const FAQS = [
   },
 ];
 
+const BTN_PRIMARY = "inline-flex h-12 items-center justify-center rounded-btn bg-brand-500 px-6 text-base font-medium text-white transition-colors hover:bg-brand-600";
+const BTN_SECONDARY = "inline-flex h-12 items-center justify-center rounded-btn border border-line bg-white px-6 text-base font-medium text-ink transition-colors hover:bg-subtle";
+const LABEL = "text-sm font-medium text-brand-700";
+const H2 = "mt-3 text-xl font-bold leading-snug md:text-2xl";
+
 export default function Home() {
   return (
-    <div className="bg-white text-[#191f28]">
+    <div className="bg-white text-ink">
       {/* 상단 메뉴 */}
-      <header className="sticky top-0 z-30 border-b border-black/5 bg-white/90 backdrop-blur">
-        <div className="mx-auto flex h-16 max-w-6xl items-center justify-between px-5">
-          <Link href="/" className="text-[18px] font-bold tracking-tight">
+      <header className="sticky top-0 z-30 border-b border-line-soft bg-white/90 backdrop-blur">
+        <div className="mx-auto flex h-16 max-w-[1120px] items-center justify-between px-5">
+          <Link href="/" className="text-lg font-bold">
             {SITE.name}
           </Link>
-          <nav className="hidden items-center gap-8 text-[15px] text-[#4e5968] md:flex">
-            <a href="#features" className="hover:text-[#191f28]">서비스</a>
-            <Link href="/banner" className="hover:text-[#191f28]">배너 만들기</Link>
-            <a href="#manager" className="hover:text-[#191f28]">매니저 관리</a>
-            <a href="#plans" className="hover:text-[#191f28]">요금제</a>
-            <a href="#faq" className="hover:text-[#191f28]">자주 묻는 질문</a>
+          <nav className="hidden items-center gap-8 text-base text-body md:flex">
+            <a href="#features" className="hover:text-ink">서비스</a>
+            <Link href="/banner" className="hover:text-ink">배너 만들기</Link>
+            <a href="#manager" className="hover:text-ink">매니저 관리</a>
+            <a href="#plans" className="hover:text-ink">요금제</a>
+            <a href="#faq" className="hover:text-ink">자주 묻는 질문</a>
           </nav>
           <div className="flex items-center gap-2">
-            <Link href="/login" className="rounded-lg px-3 py-2 text-[15px] text-[#4e5968] hover:bg-[#f2f4f6]">
+            <Link href="/login" className="inline-flex h-10 items-center rounded-btn px-3 text-sm text-body hover:bg-subtle">
               로그인
             </Link>
-            <Link href="/signup" className="rounded-lg bg-[#f37021] px-4 py-2 text-[15px] font-medium text-white hover:bg-[#d95f14]">
+            <Link href="/signup" className="inline-flex h-10 items-center rounded-btn bg-brand-500 px-4 text-sm font-medium text-white hover:bg-brand-600">
               시작하기
             </Link>
           </div>
@@ -117,179 +114,245 @@ export default function Home() {
       </header>
 
       <main>
-        {/* 첫 화면 */}
-        <section className="bg-gradient-to-b from-[#fdf5ef] to-white">
-          <div className="mx-auto grid max-w-6xl items-center gap-12 px-5 py-16 md:grid-cols-2 md:py-24">
-            <div>
-              <span className="inline-block rounded-full bg-[#fde6d6] px-3 py-1.5 text-[13px] font-medium text-[#c4501a]">
-                에스테틱·피부관리샵 전용 홍보 서비스
-              </span>
-              <h1 className="mt-5 text-[34px] font-bold leading-[1.3] tracking-tight md:text-[48px]">
-                가게 정보 한 번이면,
-                <br />
-                <span className="text-[#c4501a]">홍보물이 알아서</span> 따라와요
-              </h1>
-              <p className="mt-5 text-[17px] leading-relaxed text-[#4e5968]">
-                가게 페이지, 이벤트 배너, SNS 글까지.
-                <br className="hidden md:block" /> 가격을 한 번 바꾸면 전부 같이 바뀝니다.
-              </p>
-              <div className="mt-8 flex flex-wrap gap-3">
-                <Link href="/signup" className="rounded-xl bg-[#f37021] px-6 py-4 text-[16px] font-medium text-white hover:bg-[#d95f14]">
-                  우리 가게 페이지 만들기
-                </Link>
-                <Link href="/banner" className="rounded-xl border border-[#d1d6db] bg-white px-6 py-4 text-[16px] font-medium hover:bg-[#f9fafb]">
-                  배너 만들어 보기
-                </Link>
+        {/* 1. 첫 화면: 7:5 스플릿 */}
+        <section className="mx-auto grid max-w-[1120px] items-center gap-12 px-5 py-16 md:grid-cols-12 md:py-24">
+          <div className="md:col-span-7">
+            <span className="inline-block rounded-full bg-brand-100 px-3 py-1 text-sm font-medium text-brand-700">
+              에스테틱·피부관리샵 전용 홍보 서비스
+            </span>
+            <h1 className="mt-6 text-2xl font-bold leading-tight md:text-3xl">
+              가게 정보 한 번이면,
+              <br />
+              <span className="text-brand-500">홍보물이 알아서</span> 따라와요
+            </h1>
+            <p className="mt-6 max-w-[480px] text-base text-muted md:text-lg md:leading-relaxed">
+              가게 페이지, X배너·현수막, 인스타 글까지. 관리 가격을 70,000원에서 65,000원으로 바꾸면 전부 같이 바뀝니다.
+            </p>
+            <div className="mt-8 flex flex-wrap gap-3">
+              <Link href="/signup" className={BTN_PRIMARY}>
+                우리 가게 페이지 만들기
+              </Link>
+              <Link href="/banner" className={BTN_SECONDARY}>
+                배너 무료로 만들어 보기
+              </Link>
+            </div>
+            <ul className="mt-8 flex flex-wrap gap-x-6 gap-y-2 text-sm text-muted">
+              <li>· 실제 인쇄 크기로 저장</li>
+              <li>· 부산·울산·경남 방문 매니저</li>
+              <li>· 디자인 몰라도 템플릿으로</li>
+            </ul>
+          </div>
+
+          {/* 가게 페이지(휴대폰) + X배너 모형 */}
+          <div className="relative mx-auto w-full max-w-[400px] md:col-span-5">
+            <div className="rounded-[32px] border-4 border-ink bg-white p-4 shadow-float">
+              <div className="rounded-card bg-brand-500 p-6 text-white">
+                <p className="text-xs opacity-80">해운대 · 피부관리실</p>
+                <p className="mt-2 text-lg font-bold">골목 안 조용한 관리실</p>
+                <div className="mt-4 flex gap-2">
+                  <span className="rounded-full bg-white px-3 py-1 text-xs font-medium text-brand-700">예약하기</span>
+                  <span className="rounded-full border border-white/60 px-3 py-1 text-xs">전화하기</span>
+                </div>
+              </div>
+              <div className="mt-3 divide-y divide-line-soft">
+                {[
+                  ["수분 진정 관리", "70,000원"],
+                  ["각질 정돈 관리", "60,000원"],
+                  ["데콜테·어깨 관리", "55,000원"],
+                ].map(([name, price]) => (
+                  <div key={name} className="flex justify-between px-2 py-3 text-sm">
+                    <span>{name}</span>
+                    <span className="font-bold">{price}</span>
+                  </div>
+                ))}
               </div>
             </div>
+            {/* X배너 비율 (1:3) */}
+            <div className="absolute -bottom-8 -left-12 hidden h-[192px] w-[64px] flex-col justify-between rounded-btn bg-ink p-2 text-white shadow-float md:flex">
+              <p className="text-xs font-bold leading-tight">가을
+                <br />첫 방문</p>
+              <p className="text-xs text-brand-300">20%</p>
+            </div>
+          </div>
+        </section>
 
-            {/* 미리보기 그림 (휴대폰 + 배너) */}
-            <div className="relative mx-auto w-full max-w-[420px]">
-              <div className="rounded-[32px] border-[6px] border-[#191f28] bg-white p-4 shadow-2xl">
-                <div className="rounded-2xl bg-[#f37021] p-5 text-white">
-                  <p className="text-[12px] opacity-80">성수동 · 피부관리실</p>
-                  <p className="mt-2 text-[20px] font-bold leading-snug">골목 안 조용한 관리실</p>
-                  <div className="mt-4 flex gap-2">
-                    <span className="rounded-full bg-white px-3 py-1.5 text-[12px] font-medium text-[#c4501a]">예약하기</span>
-                    <span className="rounded-full border border-white/60 px-3 py-1.5 text-[12px]">전화하기</span>
-                  </div>
+        {/* 2. 고민: 큰 글씨 + 구분선 목록 */}
+        <section className="border-t border-line-soft">
+          <div className="mx-auto max-w-[1120px] px-5 py-16 md:py-24">
+            <p className={LABEL}>원장님, 이런 적 있으시죠?</p>
+            <h2 className="mt-3 max-w-[800px] text-xl font-bold leading-snug md:text-2xl">
+              가격 하나 바꾸려고 플레이스, 인스타, 전단지를 따로따로 고치고 계신가요?
+            </h2>
+            <dl className="mt-12 border-t border-line">
+              {PAINS.map((p) => (
+                <div key={p.title} className="grid gap-2 border-b border-line py-6 md:grid-cols-12 md:gap-8">
+                  <dt className="text-lg font-bold md:col-span-5">{p.title}</dt>
+                  <dd className="text-base text-muted md:col-span-7">{p.body}</dd>
                 </div>
-                <div className="mt-3 space-y-2">
-                  {[
-                    ["수분 진정 관리", "70,000원"],
-                    ["각질 정돈 관리", "60,000원"],
-                    ["데콜테·어깨 관리", "55,000원"],
-                  ].map(([name, price]) => (
-                    <div key={name} className="flex justify-between rounded-xl bg-[#f9fafb] px-4 py-3 text-[13px]">
-                      <span>{name}</span>
-                      <span className="font-bold text-[#c4501a]">{price}</span>
+              ))}
+            </dl>
+          </div>
+        </section>
+
+        {/* 3. 서비스: 벤토 */}
+        <section id="features" className="scroll-mt-16 bg-subtle">
+          <div className="mx-auto max-w-[1120px] px-5 py-16 md:py-24">
+            <p className={LABEL}>서비스</p>
+            <h2 className={H2}>가게 정보 하나에서 전부 만들어져요</h2>
+
+            <div className="mt-12 grid gap-4 md:grid-cols-6">
+              {/* 가게 페이지 (큰 칸) */}
+              <div className="flex flex-col justify-between gap-8 rounded-panel bg-white p-8 md:col-span-4 md:row-span-2">
+                <div>
+                  <p className="text-sm font-medium text-brand-700">가게 페이지</p>
+                  <p className="mt-2 text-xl font-bold leading-snug">우리 가게만의 한 장짜리 홈페이지</p>
+                  <p className="mt-3 max-w-[440px] text-base text-muted">
+                    인스타 프로필 링크, 카톡 상담, 광고 연결에 쓰는 페이지예요. 예약·전화 버튼이 바로 연결돼요.
+                  </p>
+                </div>
+                <div className="grid grid-cols-3 gap-3">
+                  {["대표 관리", "메뉴·가격", "찾아오는 길"].map((t, i) => (
+                    <div key={t} className="rounded-card border border-line-soft p-4">
+                      <div className={`h-16 rounded-btn ${i === 0 ? "bg-brand-100" : "bg-subtle"}`} />
+                      <p className="mt-3 text-sm font-medium">{t}</p>
                     </div>
                   ))}
                 </div>
               </div>
-              <div className="absolute -bottom-6 -left-4 w-[150px] rotate-[-6deg] rounded-2xl bg-[#c9a77c] p-4 text-white shadow-xl md:-left-12">
-                <p className="text-[11px] opacity-90">이벤트 배너</p>
-                <p className="mt-1 text-[16px] font-bold leading-tight">가을 첫 방문 이벤트</p>
-              </div>
-            </div>
-          </div>
-        </section>
 
-        {/* 고민 */}
-        <section className="mx-auto max-w-6xl px-5 py-20">
-          <p className="text-center text-[15px] font-medium text-[#c4501a]">원장님, 이런 고민 있으셨죠?</p>
-          <h2 className="mt-3 text-center text-[26px] font-bold md:text-[34px]">관리하기도 바쁜데, 홍보까지</h2>
-          <div className="mt-12 grid gap-4 md:grid-cols-3">
-            {PAINS.map((p) => (
-              <div key={p.title} className="rounded-2xl bg-[#f9fafb] p-7">
-                <p className="text-[18px] font-bold">{p.title}</p>
-                <p className="mt-3 text-[15px] leading-relaxed text-[#4e5968]">{p.body}</p>
-              </div>
-            ))}
-          </div>
-        </section>
-
-        {/* 사용 방법 */}
-        <section className="bg-[#fdf5ef] py-20">
-          <div className="mx-auto max-w-6xl px-5">
-            <p className="text-center text-[15px] font-medium text-[#c4501a]">사용 방법</p>
-            <h2 className="mt-3 text-center text-[26px] font-bold md:text-[34px]">딱 세 단계면 끝나요</h2>
-            <div className="mt-12 grid gap-4 md:grid-cols-3">
-              {STEPS.map((s) => (
-                <div key={s.no} className="rounded-2xl bg-white p-7 shadow-sm">
-                  <span className="text-[28px] font-bold text-[#f6c7a6]">{s.no}</span>
-                  <p className="mt-3 text-[19px] font-bold">{s.title}</p>
-                  <p className="mt-2 text-[15px] leading-relaxed text-[#4e5968]">{s.body}</p>
+              {/* 인쇄 배너 (세로 칸) */}
+              <div className="flex flex-col justify-between gap-6 rounded-panel bg-brand-50 p-8 md:col-span-2 md:row-span-2">
+                <div>
+                  <p className="text-sm font-medium text-brand-700">인쇄 배너</p>
+                  <p className="mt-2 text-xl font-bold leading-snug">실제로 뽑는 크기 그대로</p>
                 </div>
-              ))}
-            </div>
-          </div>
-        </section>
-
-        {/* 기능 */}
-        <section id="features" className="mx-auto max-w-6xl scroll-mt-20 px-5 py-20">
-          <p className="text-center text-[15px] font-medium text-[#c4501a]">서비스</p>
-          <h2 className="mt-3 text-center text-[26px] font-bold md:text-[34px]">
-            가게 정보 하나에서
-            <br className="md:hidden" /> 전부 만들어져요
-          </h2>
-          <div className="mt-12 grid gap-4 md:grid-cols-3">
-            {FEATURES.map((f) => (
-              <div key={f.tag} className="rounded-2xl border border-[#e5e8eb] p-7">
-                <span className="rounded-md bg-[#fde6d6] px-2.5 py-1 text-[13px] font-medium text-[#c4501a]">{f.tag}</span>
-                <p className="mt-4 text-[19px] font-bold leading-snug">{f.title}</p>
-                <p className="mt-3 text-[15px] leading-relaxed text-[#4e5968]">{f.body}</p>
+                <ul className="space-y-2 text-sm text-body">
+                  <li className="flex justify-between border-b border-brand-100 pb-2"><span>X배너</span><span>600×1800mm</span></li>
+                  <li className="flex justify-between border-b border-brand-100 pb-2"><span>현수막</span><span>3m · 5m</span></li>
+                  <li className="flex justify-between border-b border-brand-100 pb-2"><span>포스터</span><span>A3 · A2</span></li>
+                  <li className="flex justify-between"><span>테이블 POP·안내문</span><span>A5 · A4</span></li>
+                </ul>
+                <Link href="/banner" className="text-sm font-medium text-brand-700 underline-offset-4 hover:underline">
+                  지금 무료로 만들어 보기 →
+                </Link>
               </div>
-            ))}
-          </div>
-          <div className="mt-6 flex flex-col items-start gap-3 rounded-2xl bg-[#191f28] p-8 text-white md:flex-row md:items-center md:justify-between">
-            <div>
-              <p className="text-[20px] font-bold">가격을 한 번 바꾸면, 페이지와 배너가 전부 같이 바뀌어요</p>
-              <p className="mt-2 text-[15px] text-white/70">여기저기 따로 고치다 옛날 가격이 남는 일이 없어요.</p>
+
+              {/* 글 */}
+              <div className="rounded-panel bg-white p-8 md:col-span-3">
+                <p className="text-sm font-medium text-brand-700">SNS·플레이스 글</p>
+                <p className="mt-2 text-lg font-bold">올릴 글 초안까지 준비</p>
+                <p className="mt-3 text-base text-muted">네이버 플레이스 소개·소식 글, 인스타 게시물 글, 이벤트 아이디어를 제안해요.</p>
+              </div>
+
+              {/* 가격 일괄 변경 */}
+              <div className="rounded-panel bg-ink p-8 text-white md:col-span-3">
+                <p className="text-sm font-medium text-brand-300">가격 한 번에 바꾸기</p>
+                <p className="mt-2 text-lg font-bold">
+                  70,000원 <span className="text-white/50">→</span> 65,000원
+                </p>
+                <p className="mt-3 text-base text-white/70">가게 페이지, 배너, 가격표에 전부 같이 반영돼요. 옛날 가격이 남지 않아요.</p>
+              </div>
             </div>
-            <Link href="/signup" className="shrink-0 rounded-xl bg-white px-5 py-3 text-[15px] font-medium text-[#191f28]">
-              시작하기
-            </Link>
           </div>
         </section>
 
-        {/* 매니저 */}
-        <section id="manager" className="scroll-mt-20 bg-[#fdf5ef] py-20">
-          <div className="mx-auto grid max-w-6xl items-center gap-10 px-5 md:grid-cols-2">
-            <div>
-              <p className="text-[15px] font-medium text-[#c4501a]">프리미엄 매니저 관리</p>
-              <h2 className="mt-3 text-[26px] font-bold leading-snug md:text-[34px]">
+        {/* 4. 사용 방법: 가로 순서도 */}
+        <section className="mx-auto max-w-[1120px] px-5 py-16 md:py-24">
+          <p className={LABEL}>사용 방법</p>
+          <h2 className={H2}>세 단계면 끝나요</h2>
+          <ol className="mt-12 grid gap-8 md:grid-cols-3 md:gap-8">
+            {STEPS.map((s) => (
+              <li key={s.no} className="border-t-2 border-ink pt-6">
+                <span className="text-2xl font-bold text-brand-500">{s.no}</span>
+                <p className="mt-4 text-lg font-bold">{s.title}</p>
+                <p className="mt-2 text-base text-muted">{s.body}</p>
+              </li>
+            ))}
+          </ol>
+        </section>
+
+        {/* 5. 매니저: 5:7 반대 방향 스플릿 */}
+        <section id="manager" className="scroll-mt-16 bg-brand-50">
+          <div className="mx-auto grid max-w-[1120px] items-center gap-12 px-5 py-16 md:grid-cols-12 md:py-24">
+            {/* 월간 방문 리포트 모형 (실사진이 생기면 매장 방문 사진으로 바꿔도 좋다) */}
+            <div className="order-2 rounded-panel bg-white p-8 md:order-1 md:col-span-5">
+              <div className="flex items-center justify-between">
+                <p className="text-sm font-medium text-muted">10월 방문 리포트</p>
+                <span className="rounded-full bg-brand-100 px-3 py-1 text-xs font-medium text-brand-700">방문 완료</span>
+              </div>
+              <dl className="mt-6 grid grid-cols-2 gap-4">
+                {[
+                  ["매장 촬영", "24장"],
+                  ["홍보물 제작", "4개"],
+                  ["인스타 게시물", "8편"],
+                  ["플레이스 소식", "4편"],
+                ].map(([k, v]) => (
+                  <div key={k} className="rounded-card bg-subtle p-4">
+                    <dt className="text-sm text-muted">{k}</dt>
+                    <dd className="mt-1 text-xl font-bold">{v}</dd>
+                  </div>
+                ))}
+              </dl>
+              <p className="mt-6 border-t border-line-soft pt-4 text-sm text-muted">다음 방문: 11월 둘째 주 · 겨울 보습 이벤트 촬영</p>
+            </div>
+            <div className="order-1 md:order-2 md:col-span-7 md:pl-8">
+              <p className={LABEL}>프리미엄 매니저 관리</p>
+              <h2 className={H2}>
                 사람이 직접
                 <br />
                 매장으로 찾아갑니다
               </h2>
-              <p className="mt-5 text-[16px] leading-relaxed text-[#4e5968]">
-                에스테틱을 직접 운영해 온 매니저가 가게 분위기와 시그니처 관리를 파악하고, 첫 세팅부터 매달 올릴 콘텐츠까지 함께 챙겨요.
+              <p className="mt-6 max-w-[520px] text-base text-muted">
+                에스테틱을 직접 운영해 온 매니저가 한 달에 한 번 매장에 들러 가게 분위기와 시그니처 관리를 보고, 그달 올릴 홍보물을 만들어 드려요.
               </p>
+              <ul className="mt-8 space-y-3 text-base">
+                {["첫 달: 매장 촬영, 가게 페이지 제작", "매달: 방문 점검과 홍보물 4개, 인스타 8편", "월말: 무엇을 했고 다음 달엔 뭘 할지 리포트"].map((t) => (
+                  <li key={t} className="flex gap-3">
+                    <span className="text-brand-700">✓</span>
+                    {t}
+                  </li>
+                ))}
+              </ul>
             </div>
-            <ul className="space-y-3">
-              {["첫 방문: 매장 점검, 사진 촬영, 정보 입력", "정기 방문: 플레이스 정비와 운영 조언", "매달: 콘텐츠 계획과 제작, 월간 리포트"].map((t) => (
-                <li key={t} className="flex items-center gap-3 rounded-2xl bg-white p-5 text-[16px] shadow-sm">
-                  <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-[#f37021] text-[13px] text-white">✓</span>
-                  {t}
-                </li>
-              ))}
-            </ul>
           </div>
         </section>
 
-        {/* 요금제 */}
-        <section id="plans" className="mx-auto max-w-6xl scroll-mt-20 px-5 py-20">
-          <p className="text-center text-[15px] font-medium text-[#c4501a]">요금제</p>
-          <h2 className="mt-3 text-center text-[26px] font-bold md:text-[34px]">우리 가게에 맞게 고르세요</h2>
-          <p className="mt-3 text-center text-[15px] text-[#8b95a1]">모든 가격은 부가세 별도입니다.</p>
+        {/* 6. 요금제 */}
+        <section id="plans" className="mx-auto max-w-[1120px] scroll-mt-16 px-5 py-16 md:py-24">
+          <div className="flex flex-col gap-2 md:flex-row md:items-end md:justify-between">
+            <div>
+              <p className={LABEL}>요금제</p>
+              <h2 className={H2}>우리 가게에 맞게 고르세요</h2>
+            </div>
+            <p className="text-sm text-faint">모든 가격은 부가세 별도입니다.</p>
+          </div>
           <div className="mt-12 grid gap-4 md:grid-cols-3">
             {PLANS.map((p) => (
               <div
                 key={p.name}
-                className={`flex flex-col rounded-2xl p-7 ${p.highlight ? "border-2 border-[#f37021] shadow-lg" : "border border-[#e5e8eb]"}`}
+                className={`flex flex-col rounded-card p-8 ${p.highlight ? "border-2 border-brand-500" : "border border-line"}`}
               >
-                <p className="text-[22px] font-bold">{p.name}</p>
-                <p className="mt-1 text-[15px] text-[#4e5968]">{p.desc}</p>
-                <p className="mt-5">
-                  <span className="text-[15px] text-[#4e5968]">월 </span>
-                  <span className="text-[30px] font-bold">{p.price.toLocaleString("ko-KR")}</span>
-                  <span className="text-[17px] font-medium">원</span>
-                  <span className="ml-1 text-[13px] text-[#8b95a1]">(VAT 별도)</span>
+                <div className="flex items-center gap-2">
+                  <p className="text-xl font-bold">{p.name}</p>
+                  {p.highlight && <span className="rounded-full bg-brand-100 px-2 py-1 text-xs font-medium text-brand-700">추천</span>}
+                </div>
+                <p className="mt-1 text-sm text-muted">{p.desc}</p>
+                <p className="mt-6">
+                  <span className="text-sm text-muted">월 </span>
+                  <span className="text-2xl font-bold">{p.price.toLocaleString("ko-KR")}</span>
+                  <span className="text-base font-medium">원</span>
+                  <span className="ml-1 text-xs text-faint">(VAT 별도)</span>
                 </p>
-                {p.note && <p className="mt-1 text-[14px] font-medium text-[#c4501a]">{p.note}</p>}
-                <ul className="mt-5 flex-1 space-y-2.5">
+                {p.note && <p className="mt-2 text-sm font-medium text-brand-700">{p.note}</p>}
+                <ul className="mt-6 flex-1 space-y-3 border-t border-line-soft pt-6">
                   {p.items.map((i) => (
-                    <li key={i} className="flex gap-2 text-[15px]">
-                      <span className="text-[#c4501a]">✓</span>
+                    <li key={i} className="flex gap-2 text-sm text-body">
+                      <span className="text-brand-700">✓</span>
                       {i}
                     </li>
                   ))}
                 </ul>
-                <Link
-                  href="/signup"
-                  className={`mt-7 rounded-xl py-3.5 text-center text-[15px] font-medium ${p.highlight ? "bg-[#f37021] text-white" : "bg-[#f2f4f6]"}`}
-                >
+                <Link href="/signup" className={`mt-8 w-full ${p.highlight ? BTN_PRIMARY : BTN_SECONDARY}`}>
                   {p.name}로 시작하기
                 </Link>
               </div>
@@ -297,46 +360,53 @@ export default function Home() {
           </div>
         </section>
 
-        {/* 자주 묻는 질문 */}
-        <section id="faq" className="scroll-mt-20 bg-[#f9fafb] py-20">
-          <div className="mx-auto max-w-3xl px-5">
-            <h2 className="text-center text-[26px] font-bold md:text-[34px]">자주 묻는 질문</h2>
-            <div className="mt-10 space-y-3">
+        {/* 7. 자주 묻는 질문: 왼쪽 제목 고정 */}
+        <section id="faq" className="scroll-mt-16 bg-subtle">
+          <div className="mx-auto grid max-w-[1120px] gap-8 px-5 py-16 md:grid-cols-12 md:py-24">
+            <div className="md:col-span-4">
+              <div className="md:sticky md:top-24">
+                <p className={LABEL}>자주 묻는 질문</p>
+                <h2 className={H2}>궁금한 점을
+                  <br className="hidden md:block" /> 모았어요</h2>
+              </div>
+            </div>
+            <div className="divide-y divide-line border-y border-line md:col-span-8">
               {FAQS.map((f) => (
-                <details key={f.q} className="group rounded-2xl bg-white p-6">
-                  <summary className="flex cursor-pointer list-none items-center justify-between gap-4 text-[17px] font-medium">
+                <details key={f.q} className="group py-6">
+                  <summary className="flex cursor-pointer list-none items-center justify-between gap-4 text-lg font-medium">
                     {f.q}
-                    <span className="text-[#8b95a1] transition group-open:rotate-45">+</span>
+                    <span className="text-faint transition-transform group-open:rotate-45">+</span>
                   </summary>
-                  <p className="mt-4 text-[15px] leading-relaxed text-[#4e5968]">{f.a}</p>
+                  <p className="mt-4 text-base text-muted">{f.a}</p>
                 </details>
               ))}
             </div>
           </div>
         </section>
 
-        {/* 마지막 안내 */}
-        <section className="mx-auto max-w-6xl px-5 py-20">
-          <div className="rounded-3xl bg-[#f37021] px-6 py-14 text-center text-white">
-            <h2 className="text-[26px] font-bold leading-snug md:text-[34px]">
+        {/* 8. 마지막 안내 */}
+        <section className="mx-auto max-w-[1120px] px-5 py-16 md:py-24">
+          <div className="flex flex-col items-start gap-8 rounded-panel bg-brand-500 p-8 text-white md:flex-row md:items-center md:justify-between md:p-12">
+            <h2 className="text-xl font-bold leading-snug md:text-2xl">
               홍보는 맡기고,
-              <br className="md:hidden" /> 관리에만 집중하세요
+              <br />
+              관리에만 집중하세요
             </h2>
-            <Link href="/signup" className="mt-8 inline-block rounded-xl bg-white px-7 py-4 text-[16px] font-medium text-[#c4501a]">
+            <Link href="/signup" className="inline-flex h-12 shrink-0 items-center rounded-btn bg-white px-6 text-base font-medium text-brand-700 hover:bg-brand-50">
               우리 가게 페이지 만들기
             </Link>
           </div>
         </section>
       </main>
 
-      <footer className="border-t border-[#e5e8eb] py-10">
-        <div className="mx-auto flex max-w-6xl flex-col gap-3 px-5 text-[13px] text-[#8b95a1] md:flex-row md:justify-between">
+      <footer className="border-t border-line-soft py-12">
+        <div className="mx-auto flex max-w-[1120px] flex-col gap-3 px-5 text-sm text-faint md:flex-row md:justify-between">
           <p>
             {SITE.name} ({SITE.nameNote}) · 사업자 정보 준비 중
           </p>
           <div className="flex gap-4">
-            <Link href="/terms" className="hover:text-[#4e5968]">이용약관</Link>
-            <Link href="/privacy" className="font-medium hover:text-[#4e5968]">개인정보처리방침</Link>
+            <Link href="/terms" className="hover:text-body">이용약관</Link>
+            <Link href="/privacy" className="font-medium hover:text-body">개인정보처리방침</Link>
           </div>
         </div>
       </footer>
