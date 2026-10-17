@@ -99,7 +99,7 @@ export default function Home() {
           </Link>
           <nav className="hidden items-center gap-8 text-base text-body md:flex">
             <a href="#features" className="hover:text-ink">서비스</a>
-            <Link href="/banner" className="hover:text-ink">배너 만들기</Link>
+            <Link href="/create" className="hover:text-ink">배너 만들기</Link>
             <a href="#manager" className="hover:text-ink">매니저 관리</a>
             <a href="#plans" className="hover:text-ink">요금제</a>
             <a href="#faq" className="hover:text-ink">자주 묻는 질문</a>
@@ -131,12 +131,26 @@ export default function Home() {
             <p className="mt-6 max-w-[480px] text-base text-muted md:text-lg md:leading-relaxed">
               가게 페이지, X배너·현수막, 인스타 글까지. 관리 가격을 70,000원에서 65,000원으로 바꾸면 전부 같이 바뀝니다.
             </p>
-            <div className="mt-8 flex flex-wrap gap-3">
-              <Link href="/signup" className={BTN_PRIMARY}>
-                우리 가게 페이지 만들기
+            {/* 가게 이름만 넣고 바로 자동 제작으로 */}
+            <form action="/create" className="mt-8 flex max-w-[520px] flex-col gap-3 sm:flex-row">
+              <label htmlFor="hero-shop-name" className="sr-only">가게 이름</label>
+              <input
+                id="hero-shop-name"
+                name="name"
+                maxLength={40}
+                placeholder="가게 이름을 넣어 보세요"
+                className="h-12 min-w-0 flex-1 rounded-btn border border-line bg-white px-4 text-base outline-none focus:border-2 focus:border-ink"
+              />
+              <button type="submit" className={BTN_PRIMARY}>
+                배너 자동으로 만들기
+              </button>
+            </form>
+            <div className="mt-4 flex flex-wrap gap-x-6 text-sm font-medium">
+              <Link href="/banner" className="inline-flex min-h-11 items-center text-body underline-offset-4 hover:underline">
+                직접 만들기 →
               </Link>
-              <Link href="/banner" className={BTN_SECONDARY}>
-                배너 무료로 만들어 보기
+              <Link href="/signup" className="inline-flex min-h-11 items-center text-body underline-offset-4 hover:underline">
+                우리 가게 페이지 만들기 →
               </Link>
             </div>
             <ul className="mt-8 flex flex-wrap gap-x-6 gap-y-2 text-sm text-muted">

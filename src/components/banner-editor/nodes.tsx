@@ -3,7 +3,8 @@
 import { useEffect, useState } from "react";
 import { Ellipse, Group, Image as KImage, Path, Rect, Text } from "react-konva";
 import type Konva from "konva";
-import { SHAPES, type Fill, type ImageLayer, type Layer } from "./templates";
+import { SHAPES, type Fill, type ImageLayer, type Layer, type TextLayer } from "./templates";
+import { fontFamilyOf, loadFontFor } from "./fonts";
 
 /** 단색/그라데이션을 Konva 속성으로 바꾼다 */
 export function fillProps(fill: Fill, w: number, h: number) {
@@ -122,24 +123,7 @@ export function LayerNode({ layer: l, fontFamily, interactive = true, onSelect, 
     },
   };
 
-  if (l.kind === "text") {
-    return (
-      <Text
-        {...common}
-        x={l.x}
-        y={l.y}
-        width={l.width}
-        text={l.text}
-        fontSize={l.fontSize}
-        fontFamily={fontFamily}
-        fontStyle={l.fontWeight}
-        fill={l.fill}
-        align={l.align}
-        lineHeight={l.lineHeight ?? 1.2}
-        letterSpacing={l.letterSpacing ?? 0}
-      />
-    );
-  }
+  if (l.kind === "text") return <TextNode layer={l} fontFamily={fontFamily} common={common} />;
   if (l.kind === "rect") {
     return (
       <Rect
@@ -189,5 +173,34 @@ export function LayerNode({ layer: l, fontFamily, interactive = true, onSelect, 
     <Group {...common} x={l.x} y={l.y}>
       <Photo layer={l} fontFamily={fontFamily} />
     </Group>
+  );
+}
+
+/** 글자. 명조·둥근 글꼴은 글자 묶음을 받아 온 뒤 다시 재서 그린다 */
+function TextNode({ layer: l, fontFamily, common }: { layer: TextLayer; fontFamily: string; common: Record<string, unknown> }) {
+  const [ver, setVer] = useState(0);
+  useEffect(() => {
+    let alive = true;
+    if (l.font && l.font !== "sans") loadFontFor(l.font, l.fontWeight, l.text).then(() => alive && setVer((v) => v + 1));
+    return () => {
+      alive = false;
+    };
+  }, [l.font, l.fontWeight, l.text]);
+  return (
+    <Text
+      key={ver}
+      {...common}
+      x={l.x}
+      y={l.y}
+      width={l.width}
+      text={l.text}
+      fontSize={l.fontSize}
+      fontFamily={fontFamilyOf(l.font, fontFamily)}
+      fontStyle={l.font === "round" ? "normal" : l.fontWeight}
+      fill={l.fill}
+      align={l.align}
+      lineHeight={l.lineHeight ?? 1.2}
+      letterSpacing={l.letterSpacing ?? 0}
+    />
   );
 }
