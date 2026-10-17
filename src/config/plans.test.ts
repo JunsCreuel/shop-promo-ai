@@ -15,11 +15,11 @@ import {
 } from "./plans";
 
 describe("요금제 설정", () => {
-  it("가격은 아직 정하지 않았다 (null)", () => {
-    for (const id of PLAN_IDS) {
-      expect(PLANS[id].monthlyPrice).toBeNull();
-      expect(PLANS[id].setupFee).toBeNull();
-    }
+  it("월 가격: 라이트 59,000 / 스탠다드 79,000 / 프리미엄 400,000", () => {
+    expect(PLANS.lite.monthlyPrice).toBe(59000);
+    expect(PLANS.standard.monthlyPrice).toBe(79000);
+    expect(PLANS.premium.monthlyPrice).toBe(400000);
+    for (const id of PLAN_IDS) expect(PLANS[id].setupFee).toBeNull();
   });
 
   it("생성 횟수는 임시값으로 표시되어 있다", () => {

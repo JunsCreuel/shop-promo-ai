@@ -3,7 +3,8 @@ import type { FeatureId, PlanId } from "@/lib/types";
 /**
  * 요금제 설정 (라이트 / 스탠다드 / 프리미엄).
  *
- * ⚠️ 가격은 아직 정하지 않았다 ("정하기"). 여기서 지어내지 않고 null 로 둔다.
+ * 가격: 라이트 59,000 / 스탠다드 79,000 / 프리미엄 400,000 (월, 2026-10-17 사용자 결정).
+ * 프리미엄은 월 1회 매니저 방문 제작, 출장비 별도. 라이트·스탠다드는 AI 제작이라 저렴하게.
  * ⚠️ 생성 횟수도 아직 정하지 않았다. 아래 QUOTAS 는 개발용 임시값이다.
  *
  * 기능 표는 docs/design/engine-prompts.md "프롬프트 목록" 표 그대로다.
@@ -36,8 +37,8 @@ export const PLANS: Record<PlanId, PlanInfo> = {
   lite: {
     id: "lite",
     name: "라이트",
-    summary: "원장님이 직접 가게 페이지와 배너를 만들어요.",
-    monthlyPrice: null, // 정하기
+    summary: "원장님이 AI로 직접 가게 페이지와 배너를 만들어요.",
+    monthlyPrice: 59000,
     setupFee: null,
     highlights: [
       "가게 페이지(자체 주소) 1개, 템플릿 선택",
@@ -52,7 +53,7 @@ export const PLANS: Record<PlanId, PlanInfo> = {
     id: "standard",
     name: "스탠다드",
     summary: "라이트에 인스타그램 글, 이벤트 제안, 리뷰 답글까지.",
-    monthlyPrice: null, // 정하기
+    monthlyPrice: 79000,
     setupFee: null,
     highlights: [
       "라이트의 모든 기능",
@@ -66,12 +67,13 @@ export const PLANS: Record<PlanId, PlanInfo> = {
   premium: {
     id: "premium",
     name: "프리미엄",
-    summary: "매니저가 매장에 방문해 점검하고, 매달 홍보 콘텐츠를 챙겨 드려요.",
-    monthlyPrice: null, // 정하기
-    setupFee: null, // 정하기 (초기 세팅비를 따로 받는 것을 권장 — business.md)
+    summary: "매니저가 매달 한 번 매장에 방문해 직접 만들어 드려요. 출장비는 별도예요.",
+    monthlyPrice: 400000,
+    setupFee: null, // 초기 세팅비 없음. 출장비는 별도 (금액은 정하기)
     highlights: [
       "스탠다드의 모든 기능",
-      "매니저 매장 방문 점검·사진 촬영",
+      "월 1회 매니저 방문 제작 (출장비 별도)",
+      "매장 점검·사진 촬영",
       "월간 콘텐츠 계획과 대신 작성",
       "월말 리포트",
     ],

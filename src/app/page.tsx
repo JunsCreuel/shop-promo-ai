@@ -39,19 +39,23 @@ const FEATURES = [
 const PLANS = [
   {
     name: "라이트",
-    desc: "직접 운영하는 1인 샵",
+    desc: "AI로 직접 만드는 1인 샵",
+    price: 59000,
     items: ["가게 페이지(자체 주소)", "배너 만들기", "가격 한 번에 바꾸기", "AI 생성 횟수 제한"],
   },
   {
     name: "스탠다드",
-    desc: "SNS까지 꾸준히 하고 싶은 샵",
+    desc: "SNS까지 AI로 꾸준히 하고 싶은 샵",
+    price: 79000,
     items: ["라이트의 모든 기능", "인스타·플레이스 글 초안", "이벤트 아이디어 제안", "더 넉넉한 생성 횟수"],
     highlight: true,
   },
   {
     name: "프리미엄",
-    desc: "홍보를 통째로 맡기고 싶은 샵",
-    items: ["스탠다드의 모든 기능", "매니저 첫 방문 세팅(점검·사진·입력)", "정기 방문과 월간 콘텐츠 제공", "월간 리포트"],
+    desc: "매니저가 직접 찾아가 만들어 드려요",
+    price: 400000,
+    note: "월 1회 방문 제작 · 출장비 별도",
+    items: ["매장 방문 점검·사진 촬영", "가게 페이지·배너 직접 제작", "월간 콘텐츠 제공", "월간 리포트"],
   },
 ];
 
@@ -70,7 +74,7 @@ const FAQS = [
   },
   {
     q: "매니저 방문은 어디까지 오나요?",
-    a: "프리미엄 요금제에서 매니저가 직접 매장을 방문해 점검·사진·정보 입력을 하고, 이후 정기적으로 콘텐츠를 챙겨 드려요. 방문 가능 지역은 준비 중입니다.",
+    a: "프리미엄 요금제에서 매니저가 매달 한 번 매장에 직접 방문해 점검·촬영·제작을 해 드려요. 출장비는 지역에 따라 따로 안내드리고, 방문 가능 지역은 준비 중입니다.",
   },
 ];
 
@@ -255,7 +259,12 @@ export default function Home() {
               >
                 <p className="text-[22px] font-bold">{p.name}</p>
                 <p className="mt-1 text-[15px] text-[#4e5968]">{p.desc}</p>
-                <p className="mt-5 text-[17px] font-medium text-[#8b95a1]">요금 준비 중</p>
+                <p className="mt-5">
+                  <span className="text-[15px] text-[#4e5968]">월 </span>
+                  <span className="text-[30px] font-bold">{p.price.toLocaleString("ko-KR")}</span>
+                  <span className="text-[17px] font-medium">원</span>
+                </p>
+                {p.note && <p className="mt-1 text-[14px] font-medium text-[#2f5d50]">{p.note}</p>}
                 <ul className="mt-5 flex-1 space-y-2.5">
                   {p.items.map((i) => (
                     <li key={i} className="flex gap-2 text-[15px]">
