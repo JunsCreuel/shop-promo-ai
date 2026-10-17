@@ -1,31 +1,62 @@
 @import "tailwindcss";
 
 /*
- * 디자인 토큰 (색·글꼴). Tailwind 클래스로 쓴다.
- * 예: bg-brand-700, text-ink, text-muted, border-line, bg-canvas, bg-surface
- * 차분하고 믿음이 가는 느낌: 따뜻한 미색 배경 + 깊은 초록 계열 포인트.
+ * 디자인 토큰. 규칙은 저장소 루트의 DESIGN.md 를 따른다 (값을 바꿀 때는 DESIGN.md 도 같이).
+ * 예: bg-brand-500, text-brand-700, text-ink, text-muted, border-line, bg-subtle, rounded-card, shadow-float
+ * 흰 바탕 + 진한 글자 + 주황(에르메스 느낌) 한 가지.
  */
 @theme {
   --font-sans: var(--font-gmarket), "Pretendard Variable", Pretendard, -apple-system, BlinkMacSystemFont, system-ui, "Apple SD Gothic Neo",
     "Noto Sans KR", "Malgun Gothic", sans-serif;
 
-  --color-brand-50: #f1f6f4;
-  --color-brand-100: #dfebe6;
-  --color-brand-200: #c0d8ce;
-  --color-brand-300: #95bcac;
-  --color-brand-400: #689b88;
-  --color-brand-500: #4a7f6c;
-  --color-brand-600: #3a6757;
-  --color-brand-700: #305447;
-  --color-brand-800: #29453b;
-  --color-brand-900: #233a32;
+  /* 주색: 주황 */
+  --color-brand-50: #fff6f0;
+  --color-brand-100: #fde6d6;
+  --color-brand-200: #fbcbaa;
+  --color-brand-300: #f8a774;
+  --color-brand-400: #f58a48;
+  --color-brand-500: #f37021; /* 주 버튼·선택 표시 */
+  --color-brand-600: #d95f14; /* 누름·호버 */
+  --color-brand-700: #c4501a; /* 흰 바탕 위 작은 주황 글씨 */
+  --color-brand-800: #9c3f15;
+  --color-brand-900: #7a3212;
 
-  --color-canvas: #f7f5f1; /* 페이지 배경 */
+  /* 무채색 */
+  --color-canvas: #ffffff; /* 페이지 배경 */
   --color-surface: #ffffff; /* 카드 배경 */
-  --color-ink: #1f2522; /* 기본 글자 */
-  --color-muted: #6a716d; /* 보조 글자 */
-  --color-line: #e4e1da; /* 테두리 */
-  --color-subtle: #f0eee9; /* 옅은 배경 */
+  --color-ink: #222222; /* 제목·기본 글자 */
+  --color-body: #3f3f3f; /* 긴 본문 */
+  --color-muted: #6a6a6a; /* 보조 글자 */
+  --color-faint: #929292; /* 아주 약한 안내 */
+  --color-line: #dddddd; /* 테두리 */
+  --color-line-soft: #ebebeb; /* 카드 테두리 */
+  --color-subtle: #f7f7f7; /* 옅은 배경 */
+
+  /* 글자 크기 단계 (이 밖의 크기는 쓰지 않는다) */
+  --text-xs: 12px;
+  --text-xs--line-height: 1.5;
+  --text-sm: 14px;
+  --text-sm--line-height: 1.6;
+  --text-base: 16px;
+  --text-base--line-height: 1.6;
+  --text-lg: 20px;
+  --text-lg--line-height: 1.4;
+  --text-xl: 24px;
+  --text-xl--line-height: 1.35;
+  --text-2xl: 32px;
+  --text-2xl--line-height: 1.3;
+  --text-3xl: 48px;
+  --text-3xl--line-height: 1.25;
+  --text-4xl: 64px;
+  --text-4xl--line-height: 1.1;
+
+  /* 모서리 */
+  --radius-btn: 8px; /* 버튼·입력칸 */
+  --radius-card: 14px; /* 카드·사진 */
+  --radius-panel: 20px; /* 큰 묶음 구역 */
+
+  /* 그림자는 한 단계만 */
+  --shadow-float: 0 0 0 1px rgb(0 0 0 / 0.02), 0 2px 6px rgb(0 0 0 / 0.04), 0 4px 8px rgb(0 0 0 / 0.1);
 }
 
 html {
@@ -37,6 +68,7 @@ body {
   color: var(--color-ink);
   font-family: var(--font-sans);
   /* 한국어 줄바꿈을 단어 단위로 */
+  line-height: 1.6;
   word-break: keep-all;
   overflow-wrap: anywhere;
   -webkit-font-smoothing: antialiased;
