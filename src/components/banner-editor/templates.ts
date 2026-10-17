@@ -118,6 +118,13 @@ export type ImageLayer = Base & {
   cornerRadius?: number | number[];
   stroke?: string;
   strokeWidth?: number;
+  /** 틀 안에서 사진 확대 (1 = 꽉 차게) */
+  zoom?: number;
+  /** 틀 안에서 보여 줄 위치 (0~1, 0.5 = 가운데) */
+  focusX?: number;
+  focusY?: number;
+  /** "배경 전체로" 바꾸기 전의 틀 (되돌리기용) */
+  savedFrame?: { x: number; y: number; width: number; height: number; cornerRadius?: number | number[]; rotation?: number; stroke?: string; strokeWidth?: number };
 };
 
 export type Layer = TextLayer | ShapeLayer | PathLayer | ImageLayer;

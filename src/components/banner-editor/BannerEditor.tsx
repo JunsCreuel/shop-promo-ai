@@ -10,6 +10,7 @@ import {
   layoutFor,
   type BannerSize,
   type BannerTemplate,
+  type ImageLayer,
   type Layer,
   type TextLayer,
 } from "./templates";
@@ -22,6 +23,13 @@ import { LayerNode, solidOf } from "./nodes";
  */
 
 const COLORS = ["#191f28", "#ffffff", "#2f5d50", "#c9a77c", "#e85d75", "#3182f6", "#f3efe8", "#4e5968"];
+
+const FRAME_SHAPES = [
+  { id: "rect", label: "사각" },
+  { id: "round", label: "둥근" },
+  { id: "circle", label: "원" },
+  { id: "arch", label: "아치" },
+] as const;
 
 const DEFAULT_SIZE = BANNER_SIZES.find((s) => s.id === "a3") ?? BANNER_SIZES[0];
 /** 화면에서 캔버스가 차지할 최대 높이 (X배너처럼 긴 크기도 한눈에 보이게) */
@@ -297,6 +305,34 @@ export default function BannerEditor() {
     });
   }
 
+  /** 사진을 배경 전체로: 지금 틀을 기억해 두고, 캔버스 전체 크기로 키워 배경 바로 위로 보낸다 */
+  function fillBackground(l: ImageLayer) {
+    flushHistory();
+    const savedFrame = { x: l.x, y: l.y, width: l.width, height: l.height, cornerRadius: l.cornerRadius, rotation: l.rotation, stroke: l.stroke, strokeWidth: l.strokeWidth };
+    setLayers((prev) => {
+      const rest = prev.filter((x) => x.id !== l.id);
+      const full = { ...l, savedFrame, x: 0, y: 0, width: size.width, height: size.height, cornerRadius: 0, rotation: 0, stroke: undefined, strokeWidth: undefined } as Layer;
+      const bgIndex = rest.findIndex((x) => x.id === "bg");
+      rest.splice(bgIndex + 1, 0, full);
+      return rest;
+    });
+  }
+
+  function restoreFrame(l: ImageLayer) {
+    if (!l.savedFrame) return;
+    flushHistory();
+    update(l.id, { ...l.savedFrame, savedFrame: undefined } as Partial<Layer>);
+  }
+
+  function setFrameShape(l: ImageLayer, shape: (typeof FRAME_SHAPES)[number]["id"]) {
+    flushHistory();
+    const m = Math.min(l.width, l.height);
+    if (shape === "rect") update(l.id, { cornerRadius: 0 } as Partial<Layer>);
+    if (shape === "round") update(l.id, { cornerRadius: m * 0.08 } as Partial<Layer>);
+    if (shape === "circle") update(l.id, { width: m, height: m, cornerRadius: m / 2 } as Partial<Layer>);
+    if (shape === "arch") update(l.id, { cornerRadius: [l.width / 2, l.width / 2, m * 0.04, m * 0.04] } as Partial<Layer>);
+  }
+
   /** 배경색: 템플릿의 배경 판(bg)이 있으면 그 색을 바꾼다 */
   const bgLayer = layers.find((l) => l.id === "bg");
   function setBg(color: string) {
@@ -443,8 +479,36 @@ export default function BannerEditor() {
             <button onClick={() => fileRef.current?.click()} className="w-full rounded-xl bg-[#2f5d50] py-3 text-[14px] font-medium text-white">
               {selected.src ? "사진 바꾸기" : "사진 넣기"}
             </button>
-            <p className="text-[12px] text-[#8b95a1]">사진은 틀에 맞게 자동으로 잘려 들어가요. 올린 사진은 이 브라우저 안에서만 쓰여요.</p>
+            {selected.savedFrame ? (
+              <button onClick={() => restoreFrame(selected)} className="w-full rounded-xl border border-[#d1d6db] py-3 text-[14px]">
+                원래 틀로 되돌리기
+              </button>
+            ) : (
+              <button onClick={() => fillBackground(selected)} className="w-full rounded-xl border border-[#d1d6db] py-3 text-[14px]">
+                배경 전체로 채우기
+              </button>
+            )}
+            {!selected.savedFrame && (
+              <div>
+                <p className="mb-1.5 text-[13px] text-[#4e5968]">틀 모양</p>
+                <div className="grid grid-cols-4 gap-1.5">
+                  {FRAME_SHAPES.map((f) => (
+                    <button key={f.id} onClick={() => setFrameShape(selected, f.id)} className="rounded-lg bg-[#f2f4f6] py-2 text-[12px] hover:bg-[#e5e8eb]">
+                      {f.label}
+                    </button>
+                  ))}
+                </div>
+              </div>
+            )}
+            {selected.src && (
+              <div className="space-y-3">
+                <RangeRow label="확대" min={100} max={300} value={Math.round((selected.zoom ?? 1) * 100)} unit="%" onChange={(v) => update(selected.id, { zoom: v / 100 } as Partial<Layer>)} />
+                <RangeRow label="가로 위치" min={0} max={100} value={Math.round((selected.focusX ?? 0.5) * 100)} onChange={(v) => update(selected.id, { focusX: v / 100 } as Partial<Layer>)} />
+                <RangeRow label="세로 위치" min={0} max={100} value={Math.round((selected.focusY ?? 0.5) * 100)} onChange={(v) => update(selected.id, { focusY: v / 100 } as Partial<Layer>)} />
+              </div>
+            )}
             <OpacitySlider value={selected.opacity ?? 1} onChange={(opacity) => update(selected.id, { opacity })} />
+            <p className="text-[12px] text-[#8b95a1]">올린 사진은 이 브라우저 안에서만 쓰여요.</p>
           </div>
         )}
       </aside>
@@ -543,5 +607,16 @@ function TemplateThumb({ template, size, fontFamily }: { template: BannerTemplat
         </KLayer>
       </Stage>
     </span>
+  );
+}
+
+function RangeRow({ label, min, max, value, unit = "", onChange }: { label: string; min: number; max: number; value: number; unit?: string; onChange: (v: number) => void }) {
+  return (
+    <div>
+      <p className="mb-1 text-[13px] text-[#4e5968]">
+        {label} {unit ? `${value}${unit}` : ""}
+      </p>
+      <input type="range" min={min} max={max} value={value} onChange={(e) => onChange(Number(e.target.value))} className="w-full" />
+    </div>
   );
 }
