@@ -1,0 +1,339 @@
+"use client";
+
+import { useEffect, useMemo, useRef, useState } from "react";
+import { Image as KImage, Layer as KLayer, Rect, Stage, Text, Transformer } from "react-konva";
+import type Konva from "konva";
+import {
+  BANNER_SIZES,
+  BANNER_TEMPLATES,
+  layoutFor,
+  type BannerSize,
+  type BannerTemplate,
+  type ImageLayer,
+  type Layer,
+  type TextLayer,
+} from "./templates";
+
+/**
+ * 배너 편집기 (캔바처럼 직접 고치기).
+ * - 템플릿·크기 고르기 → 글자/도형/사진을 눌러 고치기 → 끌어서 옮기기, 모서리로 크기 바꾸기 → PNG 내려받기
+ * - 모든 작업은 브라우저 안에서만 한다 (서버에 아무것도 보내지 않음).
+ */
+
+const COLORS = ["#191f28", "#ffffff", "#2f5d50", "#c9a77c", "#e85d75", "#3182f6", "#f3efe8", "#4e5968"];
+
+function useLoadedImage(src: string | null) {
+  const [img, setImg] = useState<HTMLImageElement | null>(null);
+  useEffect(() => {
+    if (!src) return;
+    const i = new window.Image();
+    i.onload = () => setImg(i);
+    i.src = src;
+  }, [src]);
+  return img;
+}
+
+function PhotoNode({ layer, ...rest }: { layer: ImageLayer } & Record<string, unknown>) {
+  const img = useLoadedImage(layer.src);
+  return <KImage image={img ?? undefined} x={layer.x} y={layer.y} width={layer.width} height={layer.height} {...rest} />;
+}
+
+export default function BannerEditor() {
+  const [template, setTemplate] = useState<BannerTemplate>(BANNER_TEMPLATES[0]);
+  const [size, setSize] = useState<BannerSize>(BANNER_SIZES[0]);
+  const [background, setBackground] = useState(template.background);
+  const [layers, setLayers] = useState<Layer[]>(() => layoutFor(BANNER_TEMPLATES[0], BANNER_SIZES[0]));
+  const [selectedId, setSelectedId] = useState<string | null>(null);
+  // 사이트 글꼴(G마켓 산스)을 캔버스에서도 쓰기 (이 컴포넌트는 브라우저에서만 그려짐)
+  const [fontFamily] = useState(() => getComputedStyle(document.body).fontFamily);
+  const [boxWidth, setBoxWidth] = useState(360);
+
+  const stageRef = useRef<Konva.Stage>(null);
+  const trRef = useRef<Konva.Transformer>(null);
+  const wrapRef = useRef<HTMLDivElement>(null);
+  const fileRef = useRef<HTMLInputElement>(null);
+
+  const scale = boxWidth / size.width;
+  const selected = layers.find((l) => l.id === selectedId) ?? null;
+
+  // 글꼴이 다 내려받아지면 다시 그리기
+  useEffect(() => {
+    document.fonts.ready.then(() => stageRef.current?.batchDraw());
+  }, []);
+
+  // 화면 폭에 맞춰 캔버스 크기 조정
+  useEffect(() => {
+    const el = wrapRef.current;
+    if (!el) return;
+    const ro = new ResizeObserver(() => setBoxWidth(Math.min(el.clientWidth, 520)));
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, []);
+
+  // 선택한 요소에 크기 조절 상자 붙이기
+  useEffect(() => {
+    const tr = trRef.current;
+    const stage = stageRef.current;
+    if (!tr || !stage) return;
+    const node = selectedId ? stage.findOne(`#${selectedId}`) : null;
+    tr.nodes(node ? [node] : []);
+    tr.getLayer()?.batchDraw();
+  }, [selectedId, layers]);
+
+  function applyTemplate(t: BannerTemplate, s: BannerSize) {
+    setTemplate(t);
+    setSize(s);
+    setBackground(t.background);
+    setLayers(layoutFor(t, s));
+    setSelectedId(null);
+  }
+
+  function update(id: string, patch: Partial<Layer>) {
+    setLayers((prev) => prev.map((l) => (l.id === id ? ({ ...l, ...patch } as Layer) : l)));
+  }
+
+  function addText() {
+    const id = `text-${Date.now()}`;
+    setLayers((prev) => [
+      ...prev,
+      { id, kind: "text", text: "새 글자", x: 140, y: size.height / 2 - 40, width: 800, fontSize: 64, fontWeight: "700", fill: "#191f28", align: "center" },
+    ]);
+    setSelectedId(id);
+  }
+
+  function addPhoto(file: File) {
+    if (!file.type.startsWith("image/")) return;
+    const reader = new FileReader();
+    reader.onload = () => {
+      const id = `photo-${Date.now()}`;
+      setLayers((prev) => [...prev, { id, kind: "image", src: String(reader.result), x: 240, y: 240, width: 600, height: 600 }]);
+      setSelectedId(id);
+    };
+    reader.readAsDataURL(file);
+  }
+
+  function removeSelected() {
+    if (!selectedId) return;
+    setLayers((prev) => prev.filter((l) => l.id !== selectedId));
+    setSelectedId(null);
+  }
+
+  function moveSelected(dir: 1 | -1) {
+    if (!selectedId) return;
+    setLayers((prev) => {
+      const i = prev.findIndex((l) => l.id === selectedId);
+      const j = i + dir;
+      if (i < 0 || j < 0 || j >= prev.length) return prev;
+      const next = [...prev];
+      [next[i], next[j]] = [next[j], next[i]];
+      return next;
+    });
+  }
+
+  function download() {
+    setSelectedId(null);
+    // 선택 상자가 사라진 뒤 원래 크기(1080 기준)로 저장
+    requestAnimationFrame(() => {
+      const url = stageRef.current?.toDataURL({ pixelRatio: 1 / scale, mimeType: "image/png" });
+      if (!url) return;
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = `banner-${template.id}-${size.width}x${size.height}.png`;
+      a.click();
+    });
+  }
+
+  const common = (l: Layer) => ({
+    id: l.id,
+    draggable: true,
+    onClick: () => setSelectedId(l.id),
+    onTap: () => setSelectedId(l.id),
+    onDragEnd: (e: Konva.KonvaEventObject<DragEvent>) => update(l.id, { x: Math.round(e.target.x()), y: Math.round(e.target.y()) }),
+    onTransformEnd: (e: Konva.KonvaEventObject<Event>) => {
+      const n = e.target;
+      const sx = n.scaleX();
+      const sy = n.scaleY();
+      n.scaleX(1);
+      n.scaleY(1);
+      if (l.kind === "text") {
+        update(l.id, { x: Math.round(n.x()), y: Math.round(n.y()), width: Math.round(l.width * sx), fontSize: Math.round(l.fontSize * sy) });
+      } else {
+        update(l.id, { x: Math.round(n.x()), y: Math.round(n.y()), width: Math.round(l.width * sx), height: Math.round(l.height * sy) });
+      }
+    },
+  });
+
+  const canvas = useMemo(
+    () =>
+      layers.map((l) => {
+        if (l.kind === "rect") return <Rect key={l.id} x={l.x} y={l.y} width={l.width} height={l.height} fill={l.fill} cornerRadius={l.cornerRadius} {...common(l)} />;
+        if (l.kind === "image") return <PhotoNode key={l.id} layer={l} {...common(l)} />;
+        return (
+          <Text
+            key={l.id}
+            x={l.x}
+            y={l.y}
+            width={l.width}
+            text={l.text}
+            fontSize={l.fontSize}
+            fontFamily={fontFamily}
+            fontStyle={l.fontWeight}
+            fill={l.fill}
+            align={l.align}
+            lineHeight={l.lineHeight ?? 1.2}
+            {...common(l)}
+          />
+        );
+      }),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [layers, fontFamily],
+  );
+
+  return (
+    <div className="mx-auto grid max-w-6xl gap-6 px-5 py-8 lg:grid-cols-[240px_1fr_300px]">
+      {/* 왼쪽: 템플릿·크기 */}
+      <aside className="space-y-6">
+        <div>
+          <p className="mb-2 text-[14px] font-bold">템플릿</p>
+          <div className="grid grid-cols-4 gap-2 lg:grid-cols-2">
+            {BANNER_TEMPLATES.map((t) => (
+              <button
+                key={t.id}
+                onClick={() => applyTemplate(t, size)}
+                className={`rounded-xl border p-2 text-[13px] ${t.id === template.id ? "border-[#2f5d50] ring-2 ring-[#2f5d50]/20" : "border-[#e5e8eb]"}`}
+              >
+                <span className="mb-1.5 block aspect-square rounded-lg" style={{ background: t.background, border: "1px solid #e5e8eb" }} />
+                {t.name}
+              </button>
+            ))}
+          </div>
+        </div>
+        <div>
+          <p className="mb-2 text-[14px] font-bold">크기</p>
+          <div className="flex gap-2 lg:flex-col">
+            {BANNER_SIZES.map((s) => (
+              <button
+                key={s.id}
+                onClick={() => applyTemplate(template, s)}
+                className={`flex-1 rounded-xl border px-3 py-2.5 text-[13px] ${s.id === size.id ? "border-[#2f5d50] bg-[#f3f7f5] font-bold" : "border-[#e5e8eb]"}`}
+              >
+                {s.label}
+              </button>
+            ))}
+          </div>
+          <p className="mt-2 text-[12px] text-[#8b95a1]">크기를 바꾸면 템플릿이 처음 상태로 돌아가요.</p>
+        </div>
+      </aside>
+
+      {/* 가운데: 캔버스 */}
+      <section>
+        <div ref={wrapRef} className="flex justify-center rounded-2xl bg-[#f2f4f6] p-4">
+          <div className="shadow-lg">
+            <Stage
+              ref={stageRef}
+              width={size.width * scale}
+              height={size.height * scale}
+              scaleX={scale}
+              scaleY={scale}
+              onMouseDown={(e) => e.target === e.target.getStage() && setSelectedId(null)}
+              onTouchStart={(e) => e.target === e.target.getStage() && setSelectedId(null)}
+            >
+              <KLayer>
+                <Rect x={0} y={0} width={size.width} height={size.height} fill={background} onClick={() => setSelectedId(null)} onTap={() => setSelectedId(null)} />
+                {canvas}
+                <Transformer ref={trRef} rotateEnabled={false} keepRatio={selected?.kind !== "rect"} />
+              </KLayer>
+            </Stage>
+          </div>
+        </div>
+        <div className="mt-4 flex flex-wrap gap-2">
+          <button onClick={addText} className="rounded-xl border border-[#d1d6db] px-4 py-2.5 text-[14px]">+ 글자</button>
+          <button onClick={() => fileRef.current?.click()} className="rounded-xl border border-[#d1d6db] px-4 py-2.5 text-[14px]">+ 사진</button>
+          <input ref={fileRef} type="file" accept="image/*" hidden onChange={(e) => e.target.files?.[0] && addPhoto(e.target.files[0])} />
+          <button onClick={download} className="ml-auto rounded-xl bg-[#2f5d50] px-5 py-2.5 text-[14px] font-medium text-white">PNG 내려받기</button>
+        </div>
+      </section>
+
+      {/* 오른쪽: 선택한 요소 고치기 */}
+      <aside className="rounded-2xl border border-[#e5e8eb] p-5">
+        {!selected && (
+          <div className="space-y-4">
+            <p className="text-[14px] font-bold">배경색</p>
+            <ColorRow value={background} onChange={setBackground} />
+            <p className="text-[13px] leading-relaxed text-[#8b95a1]">글자·도형·사진을 누르면 여기서 고칠 수 있어요. 끌어서 옮기고, 모서리를 당겨 크기를 바꿔요.</p>
+          </div>
+        )}
+        {selected?.kind === "text" && (
+          <TextPanel layer={selected} onChange={(p) => update(selected.id, p)} />
+        )}
+        {selected?.kind === "rect" && (
+          <div className="space-y-4">
+            <p className="text-[14px] font-bold">도형 색</p>
+            <ColorRow value={selected.fill} onChange={(fill) => update(selected.id, { fill })} />
+          </div>
+        )}
+        {selected?.kind === "image" && <p className="text-[14px] font-bold">사진</p>}
+        {selected && (
+          <div className="mt-6 flex gap-2 border-t border-[#e5e8eb] pt-4">
+            <button onClick={() => moveSelected(1)} className="flex-1 rounded-lg bg-[#f2f4f6] py-2 text-[13px]">앞으로</button>
+            <button onClick={() => moveSelected(-1)} className="flex-1 rounded-lg bg-[#f2f4f6] py-2 text-[13px]">뒤로</button>
+            <button onClick={removeSelected} className="flex-1 rounded-lg bg-[#fdecef] py-2 text-[13px] text-[#d22d4a]">삭제</button>
+          </div>
+        )}
+      </aside>
+    </div>
+  );
+}
+
+function ColorRow({ value, onChange }: { value: string; onChange: (v: string) => void }) {
+  return (
+    <div className="flex flex-wrap items-center gap-2">
+      {COLORS.map((c) => (
+        <button
+          key={c}
+          onClick={() => onChange(c)}
+          aria-label={`색 ${c}`}
+          className={`h-8 w-8 rounded-full border ${value === c ? "ring-2 ring-[#2f5d50] ring-offset-2" : "border-[#d1d6db]"}`}
+          style={{ background: c }}
+        />
+      ))}
+      <input type="color" value={value} onChange={(e) => onChange(e.target.value)} className="h-8 w-8 cursor-pointer rounded" aria-label="직접 고르기" />
+    </div>
+  );
+}
+
+function TextPanel({ layer, onChange }: { layer: TextLayer; onChange: (p: Partial<TextLayer>) => void }) {
+  return (
+    <div className="space-y-4">
+      <p className="text-[14px] font-bold">글자</p>
+      <textarea
+        value={layer.text}
+        onChange={(e) => onChange({ text: e.target.value })}
+        rows={3}
+        className="w-full rounded-xl border border-[#d1d6db] p-3 text-[16px]"
+      />
+      <div>
+        <p className="mb-1.5 text-[13px] text-[#4e5968]">크기 {layer.fontSize}</p>
+        <input type="range" min={20} max={180} value={layer.fontSize} onChange={(e) => onChange({ fontSize: Number(e.target.value) })} className="w-full" />
+      </div>
+      <div className="flex gap-2">
+        {(["300", "500", "700"] as const).map((w) => (
+          <button key={w} onClick={() => onChange({ fontWeight: w })} className={`flex-1 rounded-lg py-2 text-[13px] ${layer.fontWeight === w ? "bg-[#2f5d50] text-white" : "bg-[#f2f4f6]"}`}>
+            {w === "300" ? "얇게" : w === "500" ? "보통" : "굵게"}
+          </button>
+        ))}
+      </div>
+      <div className="flex gap-2">
+        {(["left", "center", "right"] as const).map((a) => (
+          <button key={a} onClick={() => onChange({ align: a })} className={`flex-1 rounded-lg py-2 text-[13px] ${layer.align === a ? "bg-[#2f5d50] text-white" : "bg-[#f2f4f6]"}`}>
+            {a === "left" ? "왼쪽" : a === "center" ? "가운데" : "오른쪽"}
+          </button>
+        ))}
+      </div>
+      <div>
+        <p className="mb-1.5 text-[13px] text-[#4e5968]">글자색</p>
+        <ColorRow value={layer.fill} onChange={(fill) => onChange({ fill })} />
+      </div>
+    </div>
+  );
+}
