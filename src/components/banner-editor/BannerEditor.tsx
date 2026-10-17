@@ -6,6 +6,7 @@ import type Konva from "konva";
 import {
   BANNER_SIZES,
   BANNER_TEMPLATES,
+  exportPixels,
   layoutFor,
   type BannerSize,
   type BannerTemplate,
@@ -38,11 +39,16 @@ function PhotoNode({ layer, ...rest }: { layer: ImageLayer } & Record<string, un
   return <KImage image={img ?? undefined} x={layer.x} y={layer.y} width={layer.width} height={layer.height} {...rest} />;
 }
 
+const DEFAULT_SIZE = BANNER_SIZES.find((s) => s.id === "a3") ?? BANNER_SIZES[0];
+/** 화면에서 캔버스가 차지할 최대 높이 (X배너처럼 긴 크기도 한눈에 보이게) */
+const MAX_VIEW_HEIGHT = 620;
+
 export default function BannerEditor() {
   const [template, setTemplate] = useState<BannerTemplate>(BANNER_TEMPLATES[0]);
-  const [size, setSize] = useState<BannerSize>(BANNER_SIZES[0]);
+  const [size, setSize] = useState<BannerSize>(DEFAULT_SIZE);
   const [background, setBackground] = useState(template.background);
-  const [layers, setLayers] = useState<Layer[]>(() => layoutFor(BANNER_TEMPLATES[0], BANNER_SIZES[0]));
+  const [layers, setLayers] = useState<Layer[]>(() => layoutFor(BANNER_TEMPLATES[0], DEFAULT_SIZE));
+  const [saving, setSaving] = useState(false);
   const [selectedId, setSelectedId] = useState<string | null>(null);
   // 사이트 글꼴(G마켓 산스)을 캔버스에서도 쓰기 (이 컴포넌트는 브라우저에서만 그려짐)
   const [fontFamily] = useState(() => getComputedStyle(document.body).fontFamily);
@@ -65,7 +71,8 @@ export default function BannerEditor() {
   const wrapRef = useRef<HTMLDivElement>(null);
   const fileRef = useRef<HTMLInputElement>(null);
 
-  const scale = boxWidth / size.width;
+  const scale = Math.min(boxWidth / size.width, MAX_VIEW_HEIGHT / size.height);
+  const out = exportPixels(size);
   const selected = layers.find((l) => l.id === selectedId) ?? null;
 
   // 글꼴이 다 내려받아지면 다시 그리기
@@ -77,7 +84,7 @@ export default function BannerEditor() {
   useEffect(() => {
     const el = wrapRef.current;
     if (!el) return;
-    const ro = new ResizeObserver(() => setBoxWidth(Math.min(el.clientWidth, 520)));
+    const ro = new ResizeObserver(() => setBoxWidth(Math.min(el.clientWidth - 32, 560)));
     ro.observe(el);
     return () => ro.disconnect();
   }, []);
@@ -258,29 +265,45 @@ export default function BannerEditor() {
     setSelectedId(null);
   }
 
-  function moveSelected(dir: 1 | -1) {
+  /** 레이어 순서 바꾸기: front=맨 앞, forward=한 칸 앞, backward=한 칸 뒤, back=맨 뒤 */
+  function arrange(to: "front" | "forward" | "backward" | "back") {
     flushHistory(); // 이 동작은 따로 한 단계로 되돌릴 수 있게
     if (!selectedId) return;
     setLayers((prev) => {
       const i = prev.findIndex((l) => l.id === selectedId);
-      const j = i + dir;
-      if (i < 0 || j < 0 || j >= prev.length) return prev;
+      if (i < 0) return prev;
       const next = [...prev];
-      [next[i], next[j]] = [next[j], next[i]];
+      const [item] = next.splice(i, 1);
+      const j = to === "front" ? next.length : to === "back" ? 0 : to === "forward" ? Math.min(i + 1, next.length) : Math.max(i - 1, 0);
+      next.splice(j, 0, item);
       return next;
     });
   }
 
-  function download() {
+  /** 실제 인쇄 크기(dpi 반영)로 내려받기. 인쇄소에는 JPG, 투명 배경이 필요하면 PNG */
+  function download(format: "jpg" | "png") {
     setSelectedId(null);
-    // 선택 상자가 사라진 뒤 원래 크기(1080 기준)로 저장
-    requestAnimationFrame(() => {
-      const url = stageRef.current?.toDataURL({ pixelRatio: 1 / scale, mimeType: "image/png" });
-      if (!url) return;
-      const a = document.createElement("a");
-      a.href = url;
-      a.download = `banner-${template.id}-${size.width}x${size.height}.png`;
-      a.click();
+    setSaving(true);
+    // 선택 상자가 사라진 다음 그린다
+    requestAnimationFrame(async () => {
+      try {
+        const stage = stageRef.current;
+        if (!stage) return;
+        const blob = (await stage.toBlob({
+          pixelRatio: out.w / (size.width * scale),
+          mimeType: format === "jpg" ? "image/jpeg" : "image/png",
+          quality: 0.95,
+        })) as Blob | null;
+        if (!blob) return;
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement("a");
+        a.href = url;
+        a.download = `banner-${size.id}-${out.w}x${out.h}.${format}`;
+        a.click();
+        setTimeout(() => URL.revokeObjectURL(url), 10_000);
+      } finally {
+        setSaving(false);
+      }
     });
   }
 
@@ -351,36 +374,57 @@ export default function BannerEditor() {
         </div>
         <div>
           <p className="mb-2 text-[14px] font-bold">크기</p>
-          <div className="flex gap-2 lg:flex-col">
-            {BANNER_SIZES.map((s) => (
-              <button
-                key={s.id}
-                onClick={() => applyTemplate(template, s)}
-                className={`flex-1 rounded-xl border px-3 py-2.5 text-[13px] ${s.id === size.id ? "border-[#2f5d50] bg-[#f3f7f5] font-bold" : "border-[#e5e8eb]"}`}
-              >
-                {s.label}
-              </button>
-            ))}
-          </div>
-          <p className="mt-2 text-[12px] text-[#8b95a1]">크기를 바꾸면 템플릿이 처음 상태로 돌아가요.</p>
+          {(["print", "online"] as const).map((g) => (
+            <div key={g} className="mb-3">
+              <p className="mb-1.5 text-[12px] text-[#8b95a1]">{g === "print" ? "인쇄용" : "온라인용"}</p>
+              <div className="grid grid-cols-2 gap-1.5 lg:grid-cols-1">
+                {BANNER_SIZES.filter((s) => s.group === g).map((s) => (
+                  <button
+                    key={s.id}
+                    onClick={() => applyTemplate(template, s)}
+                    className={`rounded-lg border px-3 py-2 text-left text-[13px] ${s.id === size.id ? "border-[#2f5d50] bg-[#f3f7f5] font-bold" : "border-[#e5e8eb]"}`}
+                  >
+                    {s.label}
+                  </button>
+                ))}
+              </div>
+            </div>
+          ))}
         </div>
       </aside>
 
       {/* 가운데: 캔버스 */}
       <section>
         <div className="mb-3 flex flex-wrap gap-2">
-          <button onClick={undo} disabled={!canUndo.undo} className="rounded-lg border border-[#d1d6db] px-3 py-2 text-[13px] disabled:opacity-40" title="Ctrl+Z">
+          <button onClick={undo} disabled={!canUndo.undo} className="rounded-lg border border-[#d1d6db] px-3 py-2 text-[13px] disabled:opacity-40" title="되돌리기 (Ctrl+Z)">
             ↶ 되돌리기
           </button>
-          <button onClick={redo} disabled={!canUndo.redo} className="rounded-lg border border-[#d1d6db] px-3 py-2 text-[13px] disabled:opacity-40" title="Ctrl+Shift+Z">
+          <button onClick={redo} disabled={!canUndo.redo} className="rounded-lg border border-[#d1d6db] px-3 py-2 text-[13px] disabled:opacity-40" title="다시하기 (Ctrl+Shift+Z)">
             ↷ 다시하기
           </button>
-          <button onClick={duplicate} disabled={!selectedId} className="rounded-lg border border-[#d1d6db] px-3 py-2 text-[13px] disabled:opacity-40" title="Ctrl+D">
-            복제
-          </button>
+          <span className="ml-auto self-center text-[12px] text-[#8b95a1]">
+            {size.mm ? `${size.mm.w}×${size.mm.h}mm · 내려받기 ${out.w}×${out.h}px (${out.dpi}dpi)` : `${out.w}×${out.h}px`}
+          </span>
         </div>
         <div ref={wrapRef} className="flex justify-center rounded-2xl bg-[#f2f4f6] p-4">
-          <div className="shadow-lg">
+          <div className="relative shadow-lg">
+            {selected && (
+              <div
+                className="absolute z-10 flex -translate-x-1/2 items-center gap-0.5 rounded-xl border border-[#e5e8eb] bg-white p-1 shadow-lg"
+                style={{
+                  left: Math.min(Math.max((selected.x + selected.width / 2) * scale, 150), size.width * scale - 150),
+                  top: Math.max(selected.y * scale - 48, 4),
+                }}
+              >
+                <ToolButton label="맨 앞으로" onClick={() => arrange("front")}>⤒</ToolButton>
+                <ToolButton label="앞으로" onClick={() => arrange("forward")}>↑</ToolButton>
+                <ToolButton label="뒤로" onClick={() => arrange("backward")}>↓</ToolButton>
+                <ToolButton label="맨 뒤로" onClick={() => arrange("back")}>⤓</ToolButton>
+                <span className="mx-1 h-5 w-px bg-[#e5e8eb]" />
+                <ToolButton label="복제 (Ctrl+D)" onClick={duplicate}>⧉</ToolButton>
+                <ToolButton label="삭제 (Delete)" onClick={removeSelected} danger>🗑</ToolButton>
+              </div>
+            )}
             <Stage
               ref={stageRef}
               width={size.width * scale}
@@ -402,7 +446,14 @@ export default function BannerEditor() {
           <button onClick={addText} className="rounded-xl border border-[#d1d6db] px-4 py-2.5 text-[14px]">+ 글자</button>
           <button onClick={() => fileRef.current?.click()} className="rounded-xl border border-[#d1d6db] px-4 py-2.5 text-[14px]">+ 사진</button>
           <input ref={fileRef} type="file" accept="image/*" hidden onChange={(e) => e.target.files?.[0] && addPhoto(e.target.files[0])} />
-          <button onClick={download} className="ml-auto rounded-xl bg-[#2f5d50] px-5 py-2.5 text-[14px] font-medium text-white">PNG 내려받기</button>
+          <div className="ml-auto flex gap-2">
+            <button onClick={() => download("png")} disabled={saving} className="rounded-xl border border-[#d1d6db] px-4 py-2.5 text-[14px] disabled:opacity-50">
+              PNG
+            </button>
+            <button onClick={() => download("jpg")} disabled={saving} className="rounded-xl bg-[#2f5d50] px-5 py-2.5 text-[14px] font-medium text-white disabled:opacity-50">
+              {saving ? "만드는 중…" : size.mm ? "인쇄용 JPG 내려받기" : "JPG 내려받기"}
+            </button>
+          </div>
         </div>
       </section>
 
@@ -413,13 +464,6 @@ export default function BannerEditor() {
             <p className="text-[14px] font-bold">배경색</p>
             <ColorRow value={background} onChange={setBackground} />
             <p className="text-[13px] leading-relaxed text-[#8b95a1]">글자·도형·사진을 누르면 여기서 고칠 수 있어요. 끌어서 옮기고, 모서리를 당겨 크기를 바꿔요.</p>
-            <div className="rounded-xl bg-[#f9fafb] p-3 text-[12px] leading-6 text-[#4e5968]">
-              <p className="mb-1 font-bold">단축키</p>
-              <p>되돌리기 Ctrl+Z · 다시하기 Ctrl+Shift+Z</p>
-              <p>복사 Ctrl+C · 붙여넣기 Ctrl+V · 복제 Ctrl+D</p>
-              <p>옮기기 방향키 (Shift 누르면 10칸) · 지우기 Delete</p>
-              <p className="text-[#8b95a1]">맥은 Ctrl 대신 ⌘</p>
-            </div>
           </div>
         )}
         {selected?.kind === "text" && (
@@ -432,13 +476,6 @@ export default function BannerEditor() {
           </div>
         )}
         {selected?.kind === "image" && <p className="text-[14px] font-bold">사진</p>}
-        {selected && (
-          <div className="mt-6 flex gap-2 border-t border-[#e5e8eb] pt-4">
-            <button onClick={() => moveSelected(1)} className="flex-1 rounded-lg bg-[#f2f4f6] py-2 text-[13px]">앞으로</button>
-            <button onClick={() => moveSelected(-1)} className="flex-1 rounded-lg bg-[#f2f4f6] py-2 text-[13px]">뒤로</button>
-            <button onClick={removeSelected} className="flex-1 rounded-lg bg-[#fdecef] py-2 text-[13px] text-[#d22d4a]">삭제</button>
-          </div>
-        )}
       </aside>
     </div>
   );
@@ -494,5 +531,18 @@ function TextPanel({ layer, onChange }: { layer: TextLayer; onChange: (p: Partia
         <ColorRow value={layer.fill} onChange={(fill) => onChange({ fill })} />
       </div>
     </div>
+  );
+}
+
+function ToolButton({ label, onClick, danger, children }: { label: string; onClick: () => void; danger?: boolean; children: React.ReactNode }) {
+  return (
+    <button
+      onClick={onClick}
+      title={label}
+      aria-label={label}
+      className={`flex h-8 w-8 items-center justify-center rounded-lg text-[15px] hover:bg-[#f2f4f6] ${danger ? "text-[#d22d4a]" : "text-[#333d4b]"}`}
+    >
+      {children}
+    </button>
   );
 }
