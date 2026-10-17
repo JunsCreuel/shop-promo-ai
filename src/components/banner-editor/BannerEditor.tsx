@@ -345,17 +345,17 @@ export default function BannerEditor() {
   ));
 
   return (
-    <div className="mx-auto grid max-w-6xl gap-6 px-5 py-8 lg:grid-cols-[240px_1fr_300px]">
+    <div className="mx-auto grid max-w-[1120px] gap-6 px-5 py-8 lg:grid-cols-[240px_1fr_300px]">
       {/* 왼쪽: 템플릿·크기 */}
       <aside className="space-y-6">
         <div>
-          <p className="mb-2 text-[14px] font-bold">템플릿</p>
+          <p className="mb-2 text-sm font-bold">템플릿</p>
           <div className="grid grid-cols-4 gap-2 lg:grid-cols-2">
             {BANNER_TEMPLATES.map((t) => (
               <button
                 key={t.id}
                 onClick={() => applyTemplate(t, size)}
-                className={`rounded-xl border p-2 text-[13px] ${t.id === template.id ? "border-[#f37021] ring-2 ring-[#f37021]/20" : "border-[#e5e8eb]"}`}
+                className={`rounded-btn border p-2 text-sm ${t.id === template.id ? "border-brand-500 ring-2 ring-brand-500/20" : "border-line-soft"}`}
               >
                 <TemplateThumb template={t} size={size} fontFamily={fontFamily} />
                 {t.name}
@@ -364,16 +364,16 @@ export default function BannerEditor() {
           </div>
         </div>
         <div>
-          <p className="mb-2 text-[14px] font-bold">크기</p>
+          <p className="mb-2 text-sm font-bold">크기</p>
           {(["print", "online"] as const).map((g) => (
             <div key={g} className="mb-3">
-              <p className="mb-1.5 text-[12px] text-[#8b95a1]">{g === "print" ? "인쇄용" : "온라인용"}</p>
+              <p className="mb-1.5 text-xs text-muted">{g === "print" ? "인쇄용" : "온라인용"}</p>
               <div className="grid grid-cols-2 gap-1.5 lg:grid-cols-1">
                 {BANNER_SIZES.filter((s) => s.group === g).map((s) => (
                   <button
                     key={s.id}
                     onClick={() => applyTemplate(template, s)}
-                    className={`rounded-lg border px-3 py-2 text-left text-[13px] ${s.id === size.id ? "border-[#f37021] bg-[#fdf5ef] font-bold" : "border-[#e5e8eb]"}`}
+                    className={`rounded-btn border px-3 py-2 text-left text-sm ${s.id === size.id ? "border-brand-500 bg-brand-50 font-bold" : "border-line-soft"}`}
                   >
                     {s.label}
                   </button>
@@ -387,21 +387,21 @@ export default function BannerEditor() {
       {/* 가운데: 캔버스 */}
       <section>
         <div className="mb-3 flex flex-wrap gap-2">
-          <button onClick={undo} disabled={!canUndo.undo} className="rounded-lg border border-[#d1d6db] px-3 py-2 text-[13px] disabled:opacity-40" title="되돌리기 (Ctrl+Z)">
+          <button onClick={undo} disabled={!canUndo.undo} className="rounded-btn border border-line px-3 py-2 text-sm disabled:opacity-40" title="되돌리기 (Ctrl+Z)">
             ↶ 되돌리기
           </button>
-          <button onClick={redo} disabled={!canUndo.redo} className="rounded-lg border border-[#d1d6db] px-3 py-2 text-[13px] disabled:opacity-40" title="다시하기 (Ctrl+Shift+Z)">
+          <button onClick={redo} disabled={!canUndo.redo} className="rounded-btn border border-line px-3 py-2 text-sm disabled:opacity-40" title="다시하기 (Ctrl+Shift+Z)">
             ↷ 다시하기
           </button>
-          <span className="ml-auto self-center text-[12px] text-[#8b95a1]">
+          <span className="ml-auto self-center text-xs text-muted">
             {size.mm ? `${size.mm.w}×${size.mm.h}mm · 내려받기 ${out.w}×${out.h}px (${out.dpi}dpi)` : `${out.w}×${out.h}px`}
           </span>
         </div>
-        <div ref={wrapRef} className="flex justify-center rounded-2xl bg-[#f2f4f6] p-4">
+        <div ref={wrapRef} className="flex justify-center rounded-card bg-subtle p-4">
           <div className="relative shadow-lg">
             {selected && (
               <div
-                className="absolute z-10 flex -translate-x-1/2 items-center gap-0.5 rounded-xl border border-[#e5e8eb] bg-white p-1 shadow-lg"
+                className="absolute z-10 flex -translate-x-1/2 items-center gap-0.5 rounded-btn border border-line-soft bg-white p-1 shadow-lg"
                 style={{
                   left: Math.min(Math.max((selected.x + selected.width / 2) * scale, 150), size.width * scale - 150),
                   top: Math.max(selected.y * scale - 48, 4),
@@ -411,7 +411,7 @@ export default function BannerEditor() {
                 <ToolButton label="앞으로" onClick={() => arrange("forward")}>↑</ToolButton>
                 <ToolButton label="뒤로" onClick={() => arrange("backward")}>↓</ToolButton>
                 <ToolButton label="맨 뒤로" onClick={() => arrange("back")}>⤓</ToolButton>
-                <span className="mx-1 h-5 w-px bg-[#e5e8eb]" />
+                <span className="mx-1 h-5 w-px bg-line-soft" />
                 <ToolButton label="복제 (Ctrl+D)" onClick={duplicate}>⧉</ToolButton>
                 <ToolButton label="삭제 (Delete)" onClick={removeSelected} danger>🗑</ToolButton>
               </div>
@@ -440,14 +440,14 @@ export default function BannerEditor() {
           </div>
         </div>
         <div className="mt-4 flex flex-wrap gap-2">
-          <button onClick={addText} className="rounded-xl border border-[#d1d6db] px-4 py-2.5 text-[14px]">+ 글자</button>
-          <button onClick={() => fileRef.current?.click()} className="rounded-xl border border-[#d1d6db] px-4 py-2.5 text-[14px]">+ 사진</button>
+          <button onClick={addText} className="rounded-btn border border-line px-4 py-3 text-sm">+ 글자</button>
+          <button onClick={() => fileRef.current?.click()} className="rounded-btn border border-line px-4 py-3 text-sm">+ 사진</button>
           <input ref={fileRef} type="file" accept="image/*" hidden onChange={(e) => e.target.files?.[0] && addPhoto(e.target.files[0])} />
           <div className="ml-auto flex gap-2">
-            <button onClick={() => download("png")} disabled={saving} className="rounded-xl border border-[#d1d6db] px-4 py-2.5 text-[14px] disabled:opacity-50">
+            <button onClick={() => download("png")} disabled={saving} className="rounded-btn border border-line px-4 py-3 text-sm disabled:opacity-50">
               PNG
             </button>
-            <button onClick={() => download("jpg")} disabled={saving} className="rounded-xl bg-[#f37021] px-5 py-2.5 text-[14px] font-medium text-white disabled:opacity-50">
+            <button onClick={() => download("jpg")} disabled={saving} className="rounded-btn bg-brand-700 hover:bg-brand-800 active:bg-brand-900 px-5 py-3 text-sm font-medium text-white disabled:opacity-50">
               {saving ? "만드는 중…" : size.mm ? "인쇄용 JPG 내려받기" : "JPG 내려받기"}
             </button>
           </div>
@@ -455,12 +455,12 @@ export default function BannerEditor() {
       </section>
 
       {/* 오른쪽: 선택한 요소 고치기 */}
-      <aside className="rounded-2xl border border-[#e5e8eb] p-5">
+      <aside className="rounded-card border border-line-soft p-5">
         {!selected && (
           <div className="space-y-4">
-            <p className="text-[14px] font-bold">배경색</p>
+            <p className="text-sm font-bold">배경색</p>
             <ColorRow value={bgLayer && "fill" in bgLayer ? solidOf(bgLayer.fill as never) : background} onChange={setBg} />
-            <p className="text-[13px] leading-relaxed text-[#8b95a1]">글자·도형·사진을 누르면 여기서 고칠 수 있어요. 끌어서 옮기고, 모서리를 당겨 크기를 바꿔요.</p>
+            <p className="text-sm leading-relaxed text-muted">글자·도형·사진을 누르면 여기서 고칠 수 있어요. 끌어서 옮기고, 모서리를 당겨 크기를 바꿔요.</p>
           </div>
         )}
         {selected?.kind === "text" && (
@@ -468,32 +468,32 @@ export default function BannerEditor() {
         )}
         {(selected?.kind === "rect" || selected?.kind === "ellipse" || selected?.kind === "path") && (
           <div className="space-y-4">
-            <p className="text-[14px] font-bold">{selected.id === "bg" ? "배경" : selected.kind === "path" ? "장식" : "도형"} 색</p>
+            <p className="text-sm font-bold">{selected.id === "bg" ? "배경" : selected.kind === "path" ? "장식" : "도형"} 색</p>
             <ColorRow value={solidOf(selected.fill)} onChange={(fill) => update(selected.id, { fill } as Partial<Layer>)} />
             <OpacitySlider value={selected.opacity ?? 1} onChange={(opacity) => update(selected.id, { opacity })} />
           </div>
         )}
         {selected?.kind === "image" && (
           <div className="space-y-4">
-            <p className="text-[14px] font-bold">사진</p>
-            <button onClick={() => fileRef.current?.click()} className="w-full rounded-xl bg-[#f37021] py-3 text-[14px] font-medium text-white">
+            <p className="text-sm font-bold">사진</p>
+            <button onClick={() => fileRef.current?.click()} className="w-full rounded-btn bg-brand-700 hover:bg-brand-800 active:bg-brand-900 py-3 text-sm font-medium text-white">
               {selected.src ? "사진 바꾸기" : "사진 넣기"}
             </button>
             {selected.savedFrame ? (
-              <button onClick={() => restoreFrame(selected)} className="w-full rounded-xl border border-[#d1d6db] py-3 text-[14px]">
+              <button onClick={() => restoreFrame(selected)} className="w-full rounded-btn border border-line py-3 text-sm">
                 원래 틀로 되돌리기
               </button>
             ) : (
-              <button onClick={() => fillBackground(selected)} className="w-full rounded-xl border border-[#d1d6db] py-3 text-[14px]">
+              <button onClick={() => fillBackground(selected)} className="w-full rounded-btn border border-line py-3 text-sm">
                 배경 전체로 채우기
               </button>
             )}
             {!selected.savedFrame && (
               <div>
-                <p className="mb-1.5 text-[13px] text-[#4e5968]">틀 모양</p>
+                <p className="mb-1.5 text-sm text-muted">틀 모양</p>
                 <div className="grid grid-cols-4 gap-1.5">
                   {FRAME_SHAPES.map((f) => (
-                    <button key={f.id} onClick={() => setFrameShape(selected, f.id)} className="rounded-lg bg-[#f2f4f6] py-2 text-[12px] hover:bg-[#e5e8eb]">
+                    <button key={f.id} onClick={() => setFrameShape(selected, f.id)} className="rounded-btn bg-subtle py-2 text-xs hover:bg-line-soft">
                       {f.label}
                     </button>
                   ))}
@@ -508,7 +508,7 @@ export default function BannerEditor() {
               </div>
             )}
             <OpacitySlider value={selected.opacity ?? 1} onChange={(opacity) => update(selected.id, { opacity })} />
-            <p className="text-[12px] text-[#8b95a1]">올린 사진은 이 브라우저 안에서만 쓰여요.</p>
+            <p className="text-xs text-muted">올린 사진은 이 브라우저 안에서만 쓰여요.</p>
           </div>
         )}
       </aside>
@@ -524,7 +524,7 @@ function ColorRow({ value, onChange }: { value: string; onChange: (v: string) =>
           key={c}
           onClick={() => onChange(c)}
           aria-label={`색 ${c}`}
-          className={`h-8 w-8 rounded-full border ${value === c ? "ring-2 ring-[#f37021] ring-offset-2" : "border-[#d1d6db]"}`}
+          className={`h-8 w-8 rounded-full border ${value === c ? "ring-2 ring-brand-500 ring-offset-2" : "border-line"}`}
           style={{ background: c }}
         />
       ))}
@@ -536,33 +536,33 @@ function ColorRow({ value, onChange }: { value: string; onChange: (v: string) =>
 function TextPanel({ layer, onChange }: { layer: TextLayer; onChange: (p: Partial<TextLayer>) => void }) {
   return (
     <div className="space-y-4">
-      <p className="text-[14px] font-bold">글자</p>
+      <p className="text-sm font-bold">글자</p>
       <textarea
         value={layer.text}
         onChange={(e) => onChange({ text: e.target.value })}
         rows={3}
-        className="w-full rounded-xl border border-[#d1d6db] p-3 text-[16px]"
+        className="w-full rounded-btn border border-line p-3 text-base"
       />
       <div>
-        <p className="mb-1.5 text-[13px] text-[#4e5968]">크기 {layer.fontSize}</p>
+        <p className="mb-1.5 text-sm text-muted">크기 {layer.fontSize}</p>
         <input type="range" min={20} max={180} value={layer.fontSize} onChange={(e) => onChange({ fontSize: Number(e.target.value) })} className="w-full" />
       </div>
       <div className="flex gap-2">
         {(["300", "500", "700"] as const).map((w) => (
-          <button key={w} onClick={() => onChange({ fontWeight: w })} className={`flex-1 rounded-lg py-2 text-[13px] ${layer.fontWeight === w ? "bg-[#f37021] text-white" : "bg-[#f2f4f6]"}`}>
+          <button key={w} onClick={() => onChange({ fontWeight: w })} className={`flex-1 rounded-btn py-2 text-sm ${layer.fontWeight === w ? "bg-brand-700 hover:bg-brand-800 active:bg-brand-900 text-white" : "bg-subtle"}`}>
             {w === "300" ? "얇게" : w === "500" ? "보통" : "굵게"}
           </button>
         ))}
       </div>
       <div className="flex gap-2">
         {(["left", "center", "right"] as const).map((a) => (
-          <button key={a} onClick={() => onChange({ align: a })} className={`flex-1 rounded-lg py-2 text-[13px] ${layer.align === a ? "bg-[#f37021] text-white" : "bg-[#f2f4f6]"}`}>
+          <button key={a} onClick={() => onChange({ align: a })} className={`flex-1 rounded-btn py-2 text-sm ${layer.align === a ? "bg-brand-700 hover:bg-brand-800 active:bg-brand-900 text-white" : "bg-subtle"}`}>
             {a === "left" ? "왼쪽" : a === "center" ? "가운데" : "오른쪽"}
           </button>
         ))}
       </div>
       <div>
-        <p className="mb-1.5 text-[13px] text-[#4e5968]">글자색</p>
+        <p className="mb-1.5 text-sm text-muted">글자색</p>
         <ColorRow value={layer.fill} onChange={(fill) => onChange({ fill })} />
       </div>
     </div>
@@ -575,7 +575,7 @@ function ToolButton({ label, onClick, danger, children }: { label: string; onCli
       onClick={onClick}
       title={label}
       aria-label={label}
-      className={`flex h-8 w-8 items-center justify-center rounded-lg text-[15px] hover:bg-[#f2f4f6] ${danger ? "text-[#d22d4a]" : "text-[#333d4b]"}`}
+      className={`flex h-8 w-8 items-center justify-center rounded-btn text-base hover:bg-subtle ${danger ? "text-danger" : "text-ink"}`}
     >
       {children}
     </button>
@@ -585,7 +585,7 @@ function ToolButton({ label, onClick, danger, children }: { label: string; onCli
 function OpacitySlider({ value, onChange }: { value: number; onChange: (v: number) => void }) {
   return (
     <div>
-      <p className="mb-1.5 text-[13px] text-[#4e5968]">투명도 {Math.round(value * 100)}%</p>
+      <p className="mb-1.5 text-sm text-muted">투명도 {Math.round(value * 100)}%</p>
       <input type="range" min={10} max={100} value={Math.round(value * 100)} onChange={(e) => onChange(Number(e.target.value) / 100)} className="w-full" />
     </div>
   );
@@ -597,7 +597,7 @@ function TemplateThumb({ template, size, fontFamily }: { template: BannerTemplat
   const k = Math.min(box / size.width, box / size.height);
   const layers = layoutFor(template, size);
   return (
-    <span className="mb-1.5 flex h-[96px] items-center justify-center overflow-hidden rounded-lg bg-[#f2f4f6]">
+    <span className="mb-1.5 flex h-[96px] items-center justify-center overflow-hidden rounded-btn bg-subtle">
       <Stage width={size.width * k} height={size.height * k} scaleX={k} scaleY={k} listening={false}>
         <KLayer listening={false}>
           <Rect width={size.width} height={size.height} fill={template.background} />
@@ -613,7 +613,7 @@ function TemplateThumb({ template, size, fontFamily }: { template: BannerTemplat
 function RangeRow({ label, min, max, value, unit = "", onChange }: { label: string; min: number; max: number; value: number; unit?: string; onChange: (v: number) => void }) {
   return (
     <div>
-      <p className="mb-1 text-[13px] text-[#4e5968]">
+      <p className="mb-1 text-sm text-muted">
         {label} {unit ? `${value}${unit}` : ""}
       </p>
       <input type="range" min={min} max={max} value={value} onChange={(e) => onChange(Number(e.target.value))} className="w-full" />
