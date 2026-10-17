@@ -58,9 +58,53 @@
 
   /* 그림자는 한 단계만 */
   --shadow-float: 0 0 0 1px rgb(0 0 0 / 0.02), 0 2px 6px rgb(0 0 0 / 0.04), 0 4px 8px rgb(0 0 0 / 0.1);
+
+  /* 움직임 (DESIGN.md 8장). 들어오고 나갈 때 ease-out, 화면 안 이동은 in-out */
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+  --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
+}
+
+/* 버튼 눌림 피드백: 배경색 150ms + 누르는 동안 살짝 작아짐 */
+@utility press {
+  transition-property: background-color, border-color, color, transform;
+  transition-duration: 150ms;
+  transition-timing-function: var(--ease-out);
+  &:active:not(:disabled) {
+    transform: scale(0.97);
+  }
+}
+
+/* 스크롤 등장 (components/landing/Reveal.tsx). 화면 아래에 있던 것만 한 번 */
+.reveal-hidden {
+  opacity: 0;
+  transform: translateY(12px);
+}
+.reveal-shown {
+  opacity: 1;
+  transform: none;
+  transition:
+    opacity 400ms var(--ease-out),
+    transform 400ms var(--ease-out);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  /* 줄이기 설정이면 이동·크기 변화는 끄고 투명도만 남긴다 */
+  .press:active:not(:disabled) {
+    transform: none;
+  }
+  .reveal-hidden,
+  .reveal-shown {
+    transform: none;
+  }
+  *,
+  *::before,
+  *::after {
+    scroll-behavior: auto !important;
+  }
 }
 
 html {
+  scroll-behavior: smooth;
   -webkit-text-size-adjust: 100%;
 }
 
