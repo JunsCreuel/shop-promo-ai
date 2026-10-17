@@ -13,22 +13,3 @@ env:
   - variable: AI_MODE
     value: mock
     availability: [RUNTIME]
-  # 브라우저 로그인용 Firebase 웹 설정 (공개돼도 되는 값. App Hosting 자동 값이 없을 때를 대비)
-  - variable: NEXT_PUBLIC_FIREBASE_API_KEY
-    value: AIzaSyDKtnRmOpA2M2zm_U6nHtAjBSZVLP4lzo0
-    availability: [BUILD, RUNTIME]
-  - variable: NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN
-    value: promo-511816.firebaseapp.com
-    availability: [BUILD, RUNTIME]
-  - variable: NEXT_PUBLIC_FIREBASE_PROJECT_ID
-    value: promo-511816
-    availability: [BUILD, RUNTIME]
-  - variable: NEXT_PUBLIC_FIREBASE_APP_ID
-    value: "1:766448970138:web:70026f637c26469a6c3223"
-    availability: [BUILD, RUNTIME]
-  - variable: FIREBASE_PROJECT_ID
-    value: promo-511816
-    availability: [RUNTIME]
-  - variable: FIREBASE_STORAGE_BUCKET
-    value: promo-511816.firebasestorage.app
-    availability: [RUNTIME]
