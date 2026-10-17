@@ -1,7 +1,7 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState } from "react";
-import { Image as KImage, Layer as KLayer, Rect, Stage, Text, Transformer } from "react-konva";
+import { useEffect, useRef, useState } from "react";
+import { Layer as KLayer, Rect, Stage, Transformer } from "react-konva";
 import type Konva from "konva";
 import {
   BANNER_SIZES,
@@ -10,10 +10,10 @@ import {
   layoutFor,
   type BannerSize,
   type BannerTemplate,
-  type ImageLayer,
   type Layer,
   type TextLayer,
 } from "./templates";
+import { LayerNode, solidOf } from "./nodes";
 
 /**
  * 배너 편집기 (캔바처럼 직접 고치기).
@@ -22,22 +22,6 @@ import {
  */
 
 const COLORS = ["#191f28", "#ffffff", "#2f5d50", "#c9a77c", "#e85d75", "#3182f6", "#f3efe8", "#4e5968"];
-
-function useLoadedImage(src: string | null) {
-  const [img, setImg] = useState<HTMLImageElement | null>(null);
-  useEffect(() => {
-    if (!src) return;
-    const i = new window.Image();
-    i.onload = () => setImg(i);
-    i.src = src;
-  }, [src]);
-  return img;
-}
-
-function PhotoNode({ layer, ...rest }: { layer: ImageLayer } & Record<string, unknown>) {
-  const img = useLoadedImage(layer.src);
-  return <KImage image={img ?? undefined} x={layer.x} y={layer.y} width={layer.width} height={layer.height} {...rest} />;
-}
 
 const DEFAULT_SIZE = BANNER_SIZES.find((s) => s.id === "a3") ?? BANNER_SIZES[0];
 /** 화면에서 캔버스가 차지할 최대 높이 (X배너처럼 긴 크기도 한눈에 보이게) */
@@ -251,6 +235,12 @@ export default function BannerEditor() {
     if (!file.type.startsWith("image/")) return;
     const reader = new FileReader();
     reader.onload = () => {
+      // 사진 자리(또는 사진)를 고른 상태면 그 자리에 넣는다
+      const target = layers.find((l) => l.id === selectedId && l.kind === "image");
+      if (target) {
+        update(target.id, { src: String(reader.result) } as Partial<Layer>);
+        return;
+      }
       const id = `photo-${Date.now()}`;
       setLayers((prev) => [...prev, { id, kind: "image", src: String(reader.result), x: 240, y: 240, width: 600, height: 600 }]);
       setSelectedId(id);
@@ -307,51 +297,16 @@ export default function BannerEditor() {
     });
   }
 
-  const common = (l: Layer) => ({
-    id: l.id,
-    draggable: true,
-    onClick: () => setSelectedId(l.id),
-    onTap: () => setSelectedId(l.id),
-    onDragEnd: (e: Konva.KonvaEventObject<DragEvent>) => update(l.id, { x: Math.round(e.target.x()), y: Math.round(e.target.y()) }),
-    onTransformEnd: (e: Konva.KonvaEventObject<Event>) => {
-      const n = e.target;
-      const sx = n.scaleX();
-      const sy = n.scaleY();
-      n.scaleX(1);
-      n.scaleY(1);
-      if (l.kind === "text") {
-        update(l.id, { x: Math.round(n.x()), y: Math.round(n.y()), width: Math.round(l.width * sx), fontSize: Math.round(l.fontSize * sy) });
-      } else {
-        update(l.id, { x: Math.round(n.x()), y: Math.round(n.y()), width: Math.round(l.width * sx), height: Math.round(l.height * sy) });
-      }
-    },
-  });
+  /** 배경색: 템플릿의 배경 판(bg)이 있으면 그 색을 바꾼다 */
+  const bgLayer = layers.find((l) => l.id === "bg");
+  function setBg(color: string) {
+    if (bgLayer) update("bg", { fill: color } as Partial<Layer>);
+    else setBackground(color);
+  }
 
-  const canvas = useMemo(
-    () =>
-      layers.map((l) => {
-        if (l.kind === "rect") return <Rect key={l.id} x={l.x} y={l.y} width={l.width} height={l.height} fill={l.fill} cornerRadius={l.cornerRadius} {...common(l)} />;
-        if (l.kind === "image") return <PhotoNode key={l.id} layer={l} {...common(l)} />;
-        return (
-          <Text
-            key={l.id}
-            x={l.x}
-            y={l.y}
-            width={l.width}
-            text={l.text}
-            fontSize={l.fontSize}
-            fontFamily={fontFamily}
-            fontStyle={l.fontWeight}
-            fill={l.fill}
-            align={l.align}
-            lineHeight={l.lineHeight ?? 1.2}
-            {...common(l)}
-          />
-        );
-      }),
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-    [layers, fontFamily],
-  );
+  const canvas = layers.map((l) => (
+    <LayerNode key={l.id} layer={l} fontFamily={fontFamily} onSelect={() => setSelectedId(l.id)} onChange={(patch) => update(l.id, patch)} />
+  ));
 
   return (
     <div className="mx-auto grid max-w-6xl gap-6 px-5 py-8 lg:grid-cols-[240px_1fr_300px]">
@@ -366,7 +321,7 @@ export default function BannerEditor() {
                 onClick={() => applyTemplate(t, size)}
                 className={`rounded-xl border p-2 text-[13px] ${t.id === template.id ? "border-[#2f5d50] ring-2 ring-[#2f5d50]/20" : "border-[#e5e8eb]"}`}
               >
-                <span className="mb-1.5 block aspect-square rounded-lg" style={{ background: t.background, border: "1px solid #e5e8eb" }} />
+                <TemplateThumb template={t} size={size} fontFamily={fontFamily} />
                 {t.name}
               </button>
             ))}
@@ -437,7 +392,13 @@ export default function BannerEditor() {
               <KLayer>
                 <Rect x={0} y={0} width={size.width} height={size.height} fill={background} onClick={() => setSelectedId(null)} onTap={() => setSelectedId(null)} />
                 {canvas}
-                <Transformer ref={trRef} rotateEnabled={false} keepRatio={selected?.kind !== "rect"} />
+                <Transformer
+                  ref={trRef}
+                  rotateEnabled={!selected?.locked}
+                  resizeEnabled={!selected?.locked}
+                  keepRatio={selected?.kind === "text" || selected?.kind === "path" || selected?.kind === "ellipse"}
+                  rotationSnaps={[0, 90, 180, 270]}
+                />
               </KLayer>
             </Stage>
           </div>
@@ -462,20 +423,30 @@ export default function BannerEditor() {
         {!selected && (
           <div className="space-y-4">
             <p className="text-[14px] font-bold">배경색</p>
-            <ColorRow value={background} onChange={setBackground} />
+            <ColorRow value={bgLayer && "fill" in bgLayer ? solidOf(bgLayer.fill as never) : background} onChange={setBg} />
             <p className="text-[13px] leading-relaxed text-[#8b95a1]">글자·도형·사진을 누르면 여기서 고칠 수 있어요. 끌어서 옮기고, 모서리를 당겨 크기를 바꿔요.</p>
           </div>
         )}
         {selected?.kind === "text" && (
           <TextPanel layer={selected} onChange={(p) => update(selected.id, p)} />
         )}
-        {selected?.kind === "rect" && (
+        {(selected?.kind === "rect" || selected?.kind === "ellipse" || selected?.kind === "path") && (
           <div className="space-y-4">
-            <p className="text-[14px] font-bold">도형 색</p>
-            <ColorRow value={selected.fill} onChange={(fill) => update(selected.id, { fill })} />
+            <p className="text-[14px] font-bold">{selected.id === "bg" ? "배경" : selected.kind === "path" ? "장식" : "도형"} 색</p>
+            <ColorRow value={solidOf(selected.fill)} onChange={(fill) => update(selected.id, { fill } as Partial<Layer>)} />
+            <OpacitySlider value={selected.opacity ?? 1} onChange={(opacity) => update(selected.id, { opacity })} />
           </div>
         )}
-        {selected?.kind === "image" && <p className="text-[14px] font-bold">사진</p>}
+        {selected?.kind === "image" && (
+          <div className="space-y-4">
+            <p className="text-[14px] font-bold">사진</p>
+            <button onClick={() => fileRef.current?.click()} className="w-full rounded-xl bg-[#2f5d50] py-3 text-[14px] font-medium text-white">
+              {selected.src ? "사진 바꾸기" : "사진 넣기"}
+            </button>
+            <p className="text-[12px] text-[#8b95a1]">사진은 틀에 맞게 자동으로 잘려 들어가요. 올린 사진은 이 브라우저 안에서만 쓰여요.</p>
+            <OpacitySlider value={selected.opacity ?? 1} onChange={(opacity) => update(selected.id, { opacity })} />
+          </div>
+        )}
       </aside>
     </div>
   );
@@ -544,5 +515,33 @@ function ToolButton({ label, onClick, danger, children }: { label: string; onCli
     >
       {children}
     </button>
+  );
+}
+
+function OpacitySlider({ value, onChange }: { value: number; onChange: (v: number) => void }) {
+  return (
+    <div>
+      <p className="mb-1.5 text-[13px] text-[#4e5968]">투명도 {Math.round(value * 100)}%</p>
+      <input type="range" min={10} max={100} value={Math.round(value * 100)} onChange={(e) => onChange(Number(e.target.value) / 100)} className="w-full" />
+    </div>
+  );
+}
+
+/** 템플릿 미리보기 (실제 디자인을 작게 그림) */
+function TemplateThumb({ template, size, fontFamily }: { template: BannerTemplate; size: BannerSize; fontFamily: string }) {
+  const box = 96;
+  const k = Math.min(box / size.width, box / size.height);
+  const layers = layoutFor(template, size);
+  return (
+    <span className="mb-1.5 flex h-[96px] items-center justify-center overflow-hidden rounded-lg bg-[#f2f4f6]">
+      <Stage width={size.width * k} height={size.height * k} scaleX={k} scaleY={k} listening={false}>
+        <KLayer listening={false}>
+          <Rect width={size.width} height={size.height} fill={template.background} />
+          {layers.map((l) => (
+            <LayerNode key={l.id} layer={l} fontFamily={fontFamily} interactive={false} />
+          ))}
+        </KLayer>
+      </Stage>
+    </span>
   );
 }
