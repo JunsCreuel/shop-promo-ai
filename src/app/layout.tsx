@@ -1,9 +1,21 @@
 import type { Metadata, Viewport } from "next";
 // Pretendard 글꼴 (npm 패키지에서 직접 제공, 필요한 글자 묶음만 내려받는 방식)
 import "pretendard/dist/web/variable/pretendardvariable-dynamic-subset.css";
+import localFont from "next/font/local";
 import "./globals.css";
 import { ToastProvider } from "@/components/ui/Toast";
 import { SITE } from "@/config/site";
+
+// G마켓 산스 (G마켓 무료 글꼴, 파일은 src/app/fonts 에 직접 넣어 둠)
+const gmarketSans = localFont({
+  src: [
+    { path: "./fonts/GmarketSansLight.woff", weight: "300" },
+    { path: "./fonts/GmarketSansMedium.woff", weight: "500" },
+    { path: "./fonts/GmarketSansBold.woff", weight: "700" },
+  ],
+  variable: "--font-gmarket",
+  display: "swap",
+});
 
 export const metadata: Metadata = {
   title: {
@@ -21,7 +33,7 @@ export const viewport: Viewport = {
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
-    <html lang="ko" className="h-full">
+    <html lang="ko" className={`h-full ${gmarketSans.variable}`}>
       <body className="min-h-full antialiased">
         <ToastProvider>{children}</ToastProvider>
       </body>
