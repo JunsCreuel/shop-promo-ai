@@ -36,7 +36,7 @@ const PAYMENT_STATUS: Record<PaymentStatus, { label: string; tone: Tone }> = {
 const METHOD_LABELS: Record<Payment["method"], string> = { card: "카드", transfer: "계좌이체", manual: "수동 기록" };
 
 export function priceLabel(price: number | null): string {
-  return price === null ? "가격 준비 중" : `월 ${formatWon(price)}`;
+  return price === null ? "가격 준비 중" : `월 ${formatWon(price)} (부가세 별도)`;
 }
 
 export function toCurrentView(sub: Subscription, account: BillingAccount | null, now: Date): BillingCurrentView {
