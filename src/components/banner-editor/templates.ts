@@ -3,13 +3,51 @@
  * 좌표·크기는 1080 기준 "디자인 픽셀"이다. 화면에서는 줄여서 보여 주고, 내려받을 때 원래 크기로 뽑는다.
  */
 
-export type BannerSize = { id: "square" | "portrait" | "story"; label: string; width: number; height: number };
+/**
+ * 배너 크기.
+ * - 화면 작업 단위(width/height)는 "짧은 쪽 = 1080" 으로 맞춘 디자인 픽셀이다.
+ * - 인쇄용은 실제 mm 크기와 목표 해상도(dpi)를 가진다. 내려받을 때 이 크기로 뽑는다.
+ */
+export type BannerSize = {
+  id: string;
+  group: "print" | "online";
+  label: string;
+  /** 실제 크기 (mm). 온라인용은 null */
+  mm: { w: number; h: number } | null;
+  /** 목표 해상도. 브라우저 한계를 넘으면 자동으로 낮춘다 */
+  dpi: number;
+  width: number;
+  height: number;
+};
+
+function printSize(id: string, label: string, w: number, h: number, dpi: number): BannerSize {
+  const short = Math.min(w, h);
+  return { id, group: "print", label, mm: { w, h }, dpi, width: Math.round((1080 * w) / short), height: Math.round((1080 * h) / short) };
+}
 
 export const BANNER_SIZES: BannerSize[] = [
-  { id: "square", label: "피드 1:1", width: 1080, height: 1080 },
-  { id: "portrait", label: "피드 4:5", width: 1080, height: 1350 },
-  { id: "story", label: "스토리 9:16", width: 1080, height: 1920 },
+  printSize("xbanner", "X배너 600×1800mm", 600, 1800, 150),
+  printSize("banner3000", "현수막 3000×900mm", 3000, 900, 100),
+  printSize("banner5000", "현수막 5000×900mm", 5000, 900, 100),
+  printSize("a2", "포스터 A2 420×594mm", 420, 594, 300),
+  printSize("a3", "포스터 A3 297×420mm", 297, 420, 300),
+  printSize("a4", "A4 안내문 210×297mm", 210, 297, 300),
+  printSize("pop", "테이블 POP A5 148×210mm", 148, 210, 300),
+  { id: "sns", group: "online", label: "SNS 피드 1:1", mm: null, dpi: 0, width: 1080, height: 1080 },
 ];
+
+/** 브라우저가 한 번에 만들 수 있는 이미지 크기 한계 (약 1,600만 화소, 휴대폰 사파리 기준) */
+const MAX_PIXELS = 16_000_000;
+
+/** 내려받을 실제 픽셀 크기와 그때의 dpi */
+export function exportPixels(size: BannerSize): { w: number; h: number; dpi: number } {
+  if (!size.mm) return { w: size.width, h: size.height, dpi: 0 };
+  const px = (mm: number, dpi: number) => Math.round((mm / 25.4) * dpi);
+  let dpi = size.dpi;
+  const area = px(size.mm.w, dpi) * px(size.mm.h, dpi);
+  if (area > MAX_PIXELS) dpi = Math.floor(dpi * Math.sqrt(MAX_PIXELS / area));
+  return { w: px(size.mm.w, dpi), h: px(size.mm.h, dpi), dpi };
+}
 
 export type TextLayer = {
   id: string;
@@ -117,8 +155,14 @@ export const BANNER_TEMPLATES: BannerTemplate[] = [
   },
 ];
 
-/** 정사각형 템플릿을 다른 크기에 맞춘다 (세로 위치만 비율로 늘림). */
+/**
+ * 정사각형(1080) 템플릿을 다른 크기에 맞춘다.
+ * - 세로로 긴 크기: 세로 위치를 비율대로 늘림
+ * - 가로로 긴 크기(현수막): 가운데에 놓음
+ * (크기별 전용 템플릿은 템플릿 개편 때 따로 만든다)
+ */
 export function layoutFor(template: BannerTemplate, size: BannerSize): Layer[] {
-  const ratio = size.height / 1080;
-  return template.layers.map((l) => ({ ...l, y: Math.round(l.y * ratio) }));
+  const ratioY = size.height / 1080;
+  const offsetX = (size.width - 1080) / 2;
+  return template.layers.map((l) => ({ ...l, x: Math.round(l.x + offsetX), y: Math.round(l.y * ratioY) }));
 }
