@@ -22,7 +22,7 @@ import { LayerNode, solidOf } from "./nodes";
  * - 모든 작업은 브라우저 안에서만 한다 (서버에 아무것도 보내지 않음).
  */
 
-const COLORS = ["#191f28", "#ffffff", "#2f5d50", "#c9a77c", "#e85d75", "#3182f6", "#f3efe8", "#4e5968"];
+const COLORS = ["#191f28", "#ffffff", "#f37021", "#2f5d50", "#c9a77c", "#e85d75", "#3182f6", "#f3efe8", "#4e5968"];
 
 const FRAME_SHAPES = [
   { id: "rect", label: "사각" },
@@ -355,7 +355,7 @@ export default function BannerEditor() {
               <button
                 key={t.id}
                 onClick={() => applyTemplate(t, size)}
-                className={`rounded-xl border p-2 text-[13px] ${t.id === template.id ? "border-[#2f5d50] ring-2 ring-[#2f5d50]/20" : "border-[#e5e8eb]"}`}
+                className={`rounded-xl border p-2 text-[13px] ${t.id === template.id ? "border-[#f37021] ring-2 ring-[#f37021]/20" : "border-[#e5e8eb]"}`}
               >
                 <TemplateThumb template={t} size={size} fontFamily={fontFamily} />
                 {t.name}
@@ -373,7 +373,7 @@ export default function BannerEditor() {
                   <button
                     key={s.id}
                     onClick={() => applyTemplate(template, s)}
-                    className={`rounded-lg border px-3 py-2 text-left text-[13px] ${s.id === size.id ? "border-[#2f5d50] bg-[#f3f7f5] font-bold" : "border-[#e5e8eb]"}`}
+                    className={`rounded-lg border px-3 py-2 text-left text-[13px] ${s.id === size.id ? "border-[#f37021] bg-[#fdf5ef] font-bold" : "border-[#e5e8eb]"}`}
                   >
                     {s.label}
                   </button>
@@ -447,7 +447,7 @@ export default function BannerEditor() {
             <button onClick={() => download("png")} disabled={saving} className="rounded-xl border border-[#d1d6db] px-4 py-2.5 text-[14px] disabled:opacity-50">
               PNG
             </button>
-            <button onClick={() => download("jpg")} disabled={saving} className="rounded-xl bg-[#2f5d50] px-5 py-2.5 text-[14px] font-medium text-white disabled:opacity-50">
+            <button onClick={() => download("jpg")} disabled={saving} className="rounded-xl bg-[#f37021] px-5 py-2.5 text-[14px] font-medium text-white disabled:opacity-50">
               {saving ? "만드는 중…" : size.mm ? "인쇄용 JPG 내려받기" : "JPG 내려받기"}
             </button>
           </div>
@@ -476,7 +476,7 @@ export default function BannerEditor() {
         {selected?.kind === "image" && (
           <div className="space-y-4">
             <p className="text-[14px] font-bold">사진</p>
-            <button onClick={() => fileRef.current?.click()} className="w-full rounded-xl bg-[#2f5d50] py-3 text-[14px] font-medium text-white">
+            <button onClick={() => fileRef.current?.click()} className="w-full rounded-xl bg-[#f37021] py-3 text-[14px] font-medium text-white">
               {selected.src ? "사진 바꾸기" : "사진 넣기"}
             </button>
             {selected.savedFrame ? (
@@ -524,7 +524,7 @@ function ColorRow({ value, onChange }: { value: string; onChange: (v: string) =>
           key={c}
           onClick={() => onChange(c)}
           aria-label={`색 ${c}`}
-          className={`h-8 w-8 rounded-full border ${value === c ? "ring-2 ring-[#2f5d50] ring-offset-2" : "border-[#d1d6db]"}`}
+          className={`h-8 w-8 rounded-full border ${value === c ? "ring-2 ring-[#f37021] ring-offset-2" : "border-[#d1d6db]"}`}
           style={{ background: c }}
         />
       ))}
@@ -549,14 +549,14 @@ function TextPanel({ layer, onChange }: { layer: TextLayer; onChange: (p: Partia
       </div>
       <div className="flex gap-2">
         {(["300", "500", "700"] as const).map((w) => (
-          <button key={w} onClick={() => onChange({ fontWeight: w })} className={`flex-1 rounded-lg py-2 text-[13px] ${layer.fontWeight === w ? "bg-[#2f5d50] text-white" : "bg-[#f2f4f6]"}`}>
+          <button key={w} onClick={() => onChange({ fontWeight: w })} className={`flex-1 rounded-lg py-2 text-[13px] ${layer.fontWeight === w ? "bg-[#f37021] text-white" : "bg-[#f2f4f6]"}`}>
             {w === "300" ? "얇게" : w === "500" ? "보통" : "굵게"}
           </button>
         ))}
       </div>
       <div className="flex gap-2">
         {(["left", "center", "right"] as const).map((a) => (
-          <button key={a} onClick={() => onChange({ align: a })} className={`flex-1 rounded-lg py-2 text-[13px] ${layer.align === a ? "bg-[#2f5d50] text-white" : "bg-[#f2f4f6]"}`}>
+          <button key={a} onClick={() => onChange({ align: a })} className={`flex-1 rounded-lg py-2 text-[13px] ${layer.align === a ? "bg-[#f37021] text-white" : "bg-[#f2f4f6]"}`}>
             {a === "left" ? "왼쪽" : a === "center" ? "가운데" : "오른쪽"}
           </button>
         ))}

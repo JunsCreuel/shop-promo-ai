@@ -109,7 +109,7 @@ export default function Home() {
             <Link href="/login" className="rounded-lg px-3 py-2 text-[15px] text-[#4e5968] hover:bg-[#f2f4f6]">
               로그인
             </Link>
-            <Link href="/signup" className="rounded-lg bg-[#2f5d50] px-4 py-2 text-[15px] font-medium text-white hover:bg-[#264c41]">
+            <Link href="/signup" className="rounded-lg bg-[#f37021] px-4 py-2 text-[15px] font-medium text-white hover:bg-[#d95f14]">
               시작하기
             </Link>
           </div>
@@ -118,23 +118,23 @@ export default function Home() {
 
       <main>
         {/* 첫 화면 */}
-        <section className="bg-gradient-to-b from-[#f3f7f5] to-white">
+        <section className="bg-gradient-to-b from-[#fdf5ef] to-white">
           <div className="mx-auto grid max-w-6xl items-center gap-12 px-5 py-16 md:grid-cols-2 md:py-24">
             <div>
-              <span className="inline-block rounded-full bg-[#e3eee9] px-3 py-1.5 text-[13px] font-medium text-[#2f5d50]">
+              <span className="inline-block rounded-full bg-[#fde6d6] px-3 py-1.5 text-[13px] font-medium text-[#c4501a]">
                 에스테틱·피부관리샵 전용 홍보 서비스
               </span>
               <h1 className="mt-5 text-[34px] font-bold leading-[1.3] tracking-tight md:text-[48px]">
                 가게 정보 한 번이면,
                 <br />
-                <span className="text-[#2f5d50]">홍보물이 알아서</span> 따라와요
+                <span className="text-[#c4501a]">홍보물이 알아서</span> 따라와요
               </h1>
               <p className="mt-5 text-[17px] leading-relaxed text-[#4e5968]">
                 가게 페이지, 이벤트 배너, SNS 글까지.
                 <br className="hidden md:block" /> 가격을 한 번 바꾸면 전부 같이 바뀝니다.
               </p>
               <div className="mt-8 flex flex-wrap gap-3">
-                <Link href="/signup" className="rounded-xl bg-[#2f5d50] px-6 py-4 text-[16px] font-medium text-white hover:bg-[#264c41]">
+                <Link href="/signup" className="rounded-xl bg-[#f37021] px-6 py-4 text-[16px] font-medium text-white hover:bg-[#d95f14]">
                   우리 가게 페이지 만들기
                 </Link>
                 <Link href="/banner" className="rounded-xl border border-[#d1d6db] bg-white px-6 py-4 text-[16px] font-medium hover:bg-[#f9fafb]">
@@ -146,11 +146,11 @@ export default function Home() {
             {/* 미리보기 그림 (휴대폰 + 배너) */}
             <div className="relative mx-auto w-full max-w-[420px]">
               <div className="rounded-[32px] border-[6px] border-[#191f28] bg-white p-4 shadow-2xl">
-                <div className="rounded-2xl bg-[#2f5d50] p-5 text-white">
+                <div className="rounded-2xl bg-[#f37021] p-5 text-white">
                   <p className="text-[12px] opacity-80">성수동 · 피부관리실</p>
                   <p className="mt-2 text-[20px] font-bold leading-snug">골목 안 조용한 관리실</p>
                   <div className="mt-4 flex gap-2">
-                    <span className="rounded-full bg-white px-3 py-1.5 text-[12px] font-medium text-[#2f5d50]">예약하기</span>
+                    <span className="rounded-full bg-white px-3 py-1.5 text-[12px] font-medium text-[#c4501a]">예약하기</span>
                     <span className="rounded-full border border-white/60 px-3 py-1.5 text-[12px]">전화하기</span>
                   </div>
                 </div>
@@ -162,7 +162,7 @@ export default function Home() {
                   ].map(([name, price]) => (
                     <div key={name} className="flex justify-between rounded-xl bg-[#f9fafb] px-4 py-3 text-[13px]">
                       <span>{name}</span>
-                      <span className="font-bold text-[#2f5d50]">{price}</span>
+                      <span className="font-bold text-[#c4501a]">{price}</span>
                     </div>
                   ))}
                 </div>
@@ -177,7 +177,7 @@ export default function Home() {
 
         {/* 고민 */}
         <section className="mx-auto max-w-6xl px-5 py-20">
-          <p className="text-center text-[15px] font-medium text-[#2f5d50]">원장님, 이런 고민 있으셨죠?</p>
+          <p className="text-center text-[15px] font-medium text-[#c4501a]">원장님, 이런 고민 있으셨죠?</p>
           <h2 className="mt-3 text-center text-[26px] font-bold md:text-[34px]">관리하기도 바쁜데, 홍보까지</h2>
           <div className="mt-12 grid gap-4 md:grid-cols-3">
             {PAINS.map((p) => (
@@ -190,14 +190,14 @@ export default function Home() {
         </section>
 
         {/* 사용 방법 */}
-        <section className="bg-[#f3f7f5] py-20">
+        <section className="bg-[#fdf5ef] py-20">
           <div className="mx-auto max-w-6xl px-5">
-            <p className="text-center text-[15px] font-medium text-[#2f5d50]">사용 방법</p>
+            <p className="text-center text-[15px] font-medium text-[#c4501a]">사용 방법</p>
             <h2 className="mt-3 text-center text-[26px] font-bold md:text-[34px]">딱 세 단계면 끝나요</h2>
             <div className="mt-12 grid gap-4 md:grid-cols-3">
               {STEPS.map((s) => (
                 <div key={s.no} className="rounded-2xl bg-white p-7 shadow-sm">
-                  <span className="text-[28px] font-bold text-[#c9d9d2]">{s.no}</span>
+                  <span className="text-[28px] font-bold text-[#f6c7a6]">{s.no}</span>
                   <p className="mt-3 text-[19px] font-bold">{s.title}</p>
                   <p className="mt-2 text-[15px] leading-relaxed text-[#4e5968]">{s.body}</p>
                 </div>
@@ -208,7 +208,7 @@ export default function Home() {
 
         {/* 기능 */}
         <section id="features" className="mx-auto max-w-6xl scroll-mt-20 px-5 py-20">
-          <p className="text-center text-[15px] font-medium text-[#2f5d50]">서비스</p>
+          <p className="text-center text-[15px] font-medium text-[#c4501a]">서비스</p>
           <h2 className="mt-3 text-center text-[26px] font-bold md:text-[34px]">
             가게 정보 하나에서
             <br className="md:hidden" /> 전부 만들어져요
@@ -216,7 +216,7 @@ export default function Home() {
           <div className="mt-12 grid gap-4 md:grid-cols-3">
             {FEATURES.map((f) => (
               <div key={f.tag} className="rounded-2xl border border-[#e5e8eb] p-7">
-                <span className="rounded-md bg-[#e3eee9] px-2.5 py-1 text-[13px] font-medium text-[#2f5d50]">{f.tag}</span>
+                <span className="rounded-md bg-[#fde6d6] px-2.5 py-1 text-[13px] font-medium text-[#c4501a]">{f.tag}</span>
                 <p className="mt-4 text-[19px] font-bold leading-snug">{f.title}</p>
                 <p className="mt-3 text-[15px] leading-relaxed text-[#4e5968]">{f.body}</p>
               </div>
@@ -234,10 +234,10 @@ export default function Home() {
         </section>
 
         {/* 매니저 */}
-        <section id="manager" className="scroll-mt-20 bg-[#f3f7f5] py-20">
+        <section id="manager" className="scroll-mt-20 bg-[#fdf5ef] py-20">
           <div className="mx-auto grid max-w-6xl items-center gap-10 px-5 md:grid-cols-2">
             <div>
-              <p className="text-[15px] font-medium text-[#2f5d50]">프리미엄 매니저 관리</p>
+              <p className="text-[15px] font-medium text-[#c4501a]">프리미엄 매니저 관리</p>
               <h2 className="mt-3 text-[26px] font-bold leading-snug md:text-[34px]">
                 사람이 직접
                 <br />
@@ -250,7 +250,7 @@ export default function Home() {
             <ul className="space-y-3">
               {["첫 방문: 매장 점검, 사진 촬영, 정보 입력", "정기 방문: 플레이스 정비와 운영 조언", "매달: 콘텐츠 계획과 제작, 월간 리포트"].map((t) => (
                 <li key={t} className="flex items-center gap-3 rounded-2xl bg-white p-5 text-[16px] shadow-sm">
-                  <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-[#2f5d50] text-[13px] text-white">✓</span>
+                  <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-[#f37021] text-[13px] text-white">✓</span>
                   {t}
                 </li>
               ))}
@@ -260,14 +260,14 @@ export default function Home() {
 
         {/* 요금제 */}
         <section id="plans" className="mx-auto max-w-6xl scroll-mt-20 px-5 py-20">
-          <p className="text-center text-[15px] font-medium text-[#2f5d50]">요금제</p>
+          <p className="text-center text-[15px] font-medium text-[#c4501a]">요금제</p>
           <h2 className="mt-3 text-center text-[26px] font-bold md:text-[34px]">우리 가게에 맞게 고르세요</h2>
           <p className="mt-3 text-center text-[15px] text-[#8b95a1]">모든 가격은 부가세 별도입니다.</p>
           <div className="mt-12 grid gap-4 md:grid-cols-3">
             {PLANS.map((p) => (
               <div
                 key={p.name}
-                className={`flex flex-col rounded-2xl p-7 ${p.highlight ? "border-2 border-[#2f5d50] shadow-lg" : "border border-[#e5e8eb]"}`}
+                className={`flex flex-col rounded-2xl p-7 ${p.highlight ? "border-2 border-[#f37021] shadow-lg" : "border border-[#e5e8eb]"}`}
               >
                 <p className="text-[22px] font-bold">{p.name}</p>
                 <p className="mt-1 text-[15px] text-[#4e5968]">{p.desc}</p>
@@ -277,18 +277,18 @@ export default function Home() {
                   <span className="text-[17px] font-medium">원</span>
                   <span className="ml-1 text-[13px] text-[#8b95a1]">(VAT 별도)</span>
                 </p>
-                {p.note && <p className="mt-1 text-[14px] font-medium text-[#2f5d50]">{p.note}</p>}
+                {p.note && <p className="mt-1 text-[14px] font-medium text-[#c4501a]">{p.note}</p>}
                 <ul className="mt-5 flex-1 space-y-2.5">
                   {p.items.map((i) => (
                     <li key={i} className="flex gap-2 text-[15px]">
-                      <span className="text-[#2f5d50]">✓</span>
+                      <span className="text-[#c4501a]">✓</span>
                       {i}
                     </li>
                   ))}
                 </ul>
                 <Link
                   href="/signup"
-                  className={`mt-7 rounded-xl py-3.5 text-center text-[15px] font-medium ${p.highlight ? "bg-[#2f5d50] text-white" : "bg-[#f2f4f6]"}`}
+                  className={`mt-7 rounded-xl py-3.5 text-center text-[15px] font-medium ${p.highlight ? "bg-[#f37021] text-white" : "bg-[#f2f4f6]"}`}
                 >
                   {p.name}로 시작하기
                 </Link>
@@ -317,12 +317,12 @@ export default function Home() {
 
         {/* 마지막 안내 */}
         <section className="mx-auto max-w-6xl px-5 py-20">
-          <div className="rounded-3xl bg-[#2f5d50] px-6 py-14 text-center text-white">
+          <div className="rounded-3xl bg-[#f37021] px-6 py-14 text-center text-white">
             <h2 className="text-[26px] font-bold leading-snug md:text-[34px]">
               홍보는 맡기고,
               <br className="md:hidden" /> 관리에만 집중하세요
             </h2>
-            <Link href="/signup" className="mt-8 inline-block rounded-xl bg-white px-7 py-4 text-[16px] font-medium text-[#2f5d50]">
+            <Link href="/signup" className="mt-8 inline-block rounded-xl bg-white px-7 py-4 text-[16px] font-medium text-[#c4501a]">
               우리 가게 페이지 만들기
             </Link>
           </div>
