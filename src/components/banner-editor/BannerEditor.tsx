@@ -47,6 +47,18 @@ export default function BannerEditor() {
   // 사이트 글꼴(G마켓 산스)을 캔버스에서도 쓰기 (이 컴포넌트는 브라우저에서만 그려짐)
   const [fontFamily] = useState(() => getComputedStyle(document.body).fontFamily);
   const [boxWidth, setBoxWidth] = useState(360);
+  const [canUndo, setCanUndo] = useState({ undo: false, redo: false });
+
+  // 되돌리기 기록: 바뀐 뒤 0.4초 동안 더 바뀌지 않으면 한 단계로 묶어 저장한다 (글자 입력·끌기가 한 번에 한 단계)
+  type Snap = { layers: Layer[]; background: string };
+  const hist = useRef<{ past: Snap[]; future: Snap[]; base: Snap | null; pending: Snap | null; timer?: number; skip: boolean }>({
+    past: [],
+    future: [],
+    base: null,
+    pending: null,
+    skip: true,
+  });
+  const clipboard = useRef<Layer | null>(null);
 
   const stageRef = useRef<Konva.Stage>(null);
   const trRef = useRef<Konva.Transformer>(null);
@@ -80,7 +92,132 @@ export default function BannerEditor() {
     tr.getLayer()?.batchDraw();
   }, [selectedId, layers]);
 
+  useEffect(() => {
+    const h = hist.current;
+    const cur = { layers, background };
+    if (h.base && h.base.layers === layers && h.base.background === background) return; // 실제로 바뀐 게 없음
+    if (h.skip) {
+      h.skip = false;
+      h.base = cur;
+      return;
+    }
+    if (h.timer) window.clearTimeout(h.timer);
+    else h.pending = h.base;
+    h.timer = window.setTimeout(() => {
+      if (h.pending) h.past.push(h.pending);
+      if (h.past.length > 50) h.past.shift();
+      h.future = [];
+      h.base = cur;
+      h.pending = null;
+      h.timer = undefined;
+      setCanUndo({ undo: h.past.length > 0, redo: false });
+    }, 400);
+  }, [layers, background]);
+
+  /** 아직 묶이지 않은 변경을 지금 기록으로 넘긴다 */
+  function flushHistory() {
+    const h = hist.current;
+    if (!h.timer) return;
+    window.clearTimeout(h.timer);
+    h.timer = undefined;
+    if (h.pending) h.past.push(h.pending);
+    h.pending = null;
+    h.future = [];
+    h.base = { layers, background };
+  }
+
+  function restore(snap: Snap) {
+    hist.current.skip = true;
+    hist.current.base = snap;
+    setLayers(snap.layers);
+    setBackground(snap.background);
+    setSelectedId((id) => (snap.layers.some((l) => l.id === id) ? id : null));
+  }
+
+  function undo() {
+    flushHistory();
+    const h = hist.current;
+    const prev = h.past.pop();
+    if (!prev) return;
+    h.future.push({ layers, background });
+    restore(prev);
+    setCanUndo({ undo: h.past.length > 0, redo: true });
+  }
+
+  function redo() {
+    const h = hist.current;
+    const next = h.future.pop();
+    if (!next) return;
+    h.past.push({ layers, background });
+    restore(next);
+    setCanUndo({ undo: true, redo: h.future.length > 0 });
+  }
+
+  function copySelected() {
+    const l = layers.find((x) => x.id === selectedId);
+    if (l) clipboard.current = l;
+  }
+
+  function paste() {
+    flushHistory(); // 이 동작은 따로 한 단계로 되돌릴 수 있게
+    const l = clipboard.current;
+    if (!l) return;
+    const id = `${l.kind}-${Date.now()}`;
+    const copy = { ...l, id, x: l.x + 30, y: l.y + 30 } as Layer;
+    clipboard.current = copy; // 여러 번 붙이면 계속 조금씩 비켜서 놓이게
+    setLayers((prev) => [...prev, copy]);
+    setSelectedId(id);
+  }
+
+  function duplicate() {
+    copySelected();
+    paste();
+  }
+
+  // 키보드: 되돌리기/다시하기, 복사/붙여넣기/복제, 지우기, 화살표로 옮기기
+  useEffect(() => {
+    function onKey(e: KeyboardEvent) {
+      const t = e.target as HTMLElement;
+      if (t.tagName === "INPUT" || t.tagName === "TEXTAREA" || t.isContentEditable) return;
+      const mod = e.ctrlKey || e.metaKey;
+      const k = e.key.toLowerCase();
+      if (mod && k === "z") {
+        e.preventDefault();
+        if (e.shiftKey) redo();
+        else undo();
+      } else if (mod && k === "y") {
+        e.preventDefault();
+        redo();
+      } else if (mod && k === "c") copySelected();
+      else if (mod && k === "v") {
+        e.preventDefault();
+        paste();
+      } else if (mod && k === "d") {
+        e.preventDefault();
+        duplicate();
+      } else if ((e.key === "Delete" || e.key === "Backspace") && selectedId) {
+        e.preventDefault();
+        removeSelected();
+      } else if (e.key === "Escape") setSelectedId(null);
+      else if (selectedId && e.key.startsWith("Arrow")) {
+        e.preventDefault();
+        const step = e.shiftKey ? 10 : 1;
+        const l = layers.find((x) => x.id === selectedId);
+        if (!l) return;
+        const dx = e.key === "ArrowLeft" ? -step : e.key === "ArrowRight" ? step : 0;
+        const dy = e.key === "ArrowUp" ? -step : e.key === "ArrowDown" ? step : 0;
+        update(l.id, { x: l.x + dx, y: l.y + dy });
+      }
+    }
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  });
+
   function applyTemplate(t: BannerTemplate, s: BannerSize) {
+    const h = hist.current;
+    if (h.timer) window.clearTimeout(h.timer);
+    Object.assign(h, { past: [], future: [], pending: null, timer: undefined, skip: true });
+    setCanUndo({ undo: false, redo: false });
     setTemplate(t);
     setSize(s);
     setBackground(t.background);
@@ -93,6 +230,7 @@ export default function BannerEditor() {
   }
 
   function addText() {
+    flushHistory(); // 이 동작은 따로 한 단계로 되돌릴 수 있게
     const id = `text-${Date.now()}`;
     setLayers((prev) => [
       ...prev,
@@ -102,6 +240,7 @@ export default function BannerEditor() {
   }
 
   function addPhoto(file: File) {
+    flushHistory(); // 이 동작은 따로 한 단계로 되돌릴 수 있게
     if (!file.type.startsWith("image/")) return;
     const reader = new FileReader();
     reader.onload = () => {
@@ -113,12 +252,14 @@ export default function BannerEditor() {
   }
 
   function removeSelected() {
+    flushHistory(); // 이 동작은 따로 한 단계로 되돌릴 수 있게
     if (!selectedId) return;
     setLayers((prev) => prev.filter((l) => l.id !== selectedId));
     setSelectedId(null);
   }
 
   function moveSelected(dir: 1 | -1) {
+    flushHistory(); // 이 동작은 따로 한 단계로 되돌릴 수 있게
     if (!selectedId) return;
     setLayers((prev) => {
       const i = prev.findIndex((l) => l.id === selectedId);
@@ -227,6 +368,17 @@ export default function BannerEditor() {
 
       {/* 가운데: 캔버스 */}
       <section>
+        <div className="mb-3 flex flex-wrap gap-2">
+          <button onClick={undo} disabled={!canUndo.undo} className="rounded-lg border border-[#d1d6db] px-3 py-2 text-[13px] disabled:opacity-40" title="Ctrl+Z">
+            ↶ 되돌리기
+          </button>
+          <button onClick={redo} disabled={!canUndo.redo} className="rounded-lg border border-[#d1d6db] px-3 py-2 text-[13px] disabled:opacity-40" title="Ctrl+Shift+Z">
+            ↷ 다시하기
+          </button>
+          <button onClick={duplicate} disabled={!selectedId} className="rounded-lg border border-[#d1d6db] px-3 py-2 text-[13px] disabled:opacity-40" title="Ctrl+D">
+            복제
+          </button>
+        </div>
         <div ref={wrapRef} className="flex justify-center rounded-2xl bg-[#f2f4f6] p-4">
           <div className="shadow-lg">
             <Stage
@@ -261,6 +413,13 @@ export default function BannerEditor() {
             <p className="text-[14px] font-bold">배경색</p>
             <ColorRow value={background} onChange={setBackground} />
             <p className="text-[13px] leading-relaxed text-[#8b95a1]">글자·도형·사진을 누르면 여기서 고칠 수 있어요. 끌어서 옮기고, 모서리를 당겨 크기를 바꿔요.</p>
+            <div className="rounded-xl bg-[#f9fafb] p-3 text-[12px] leading-6 text-[#4e5968]">
+              <p className="mb-1 font-bold">단축키</p>
+              <p>되돌리기 Ctrl+Z · 다시하기 Ctrl+Shift+Z</p>
+              <p>복사 Ctrl+C · 붙여넣기 Ctrl+V · 복제 Ctrl+D</p>
+              <p>옮기기 방향키 (Shift 누르면 10칸) · 지우기 Delete</p>
+              <p className="text-[#8b95a1]">맥은 Ctrl 대신 ⌘</p>
+            </div>
           </div>
         )}
         {selected?.kind === "text" && (
