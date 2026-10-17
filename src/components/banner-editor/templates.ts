@@ -69,9 +69,14 @@ type Base = {
   stretch?: boolean;
 };
 
+/** 배너 글꼴: sans = G마켓 산스, serif = 본명조(Noto Serif KR), round = 고운돋움 */
+export type FontKey = "sans" | "serif" | "round";
+
 export type TextLayer = Base & {
   kind: "text";
   text: string;
+  /** 없으면 sans */
+  font?: FontKey;
   width: number;
   fontSize: number;
   fontWeight: "300" | "500" | "700";
@@ -406,7 +411,11 @@ export const BANNER_TEMPLATES: BannerTemplate[] = [
  *   (stretch 요소만 가로·세로를 각각 늘림)
  */
 export function layoutFor(template: BannerTemplate, size: BannerSize): Layer[] {
-  const layout = size.width / size.height > 1.6 ? template.landscape : template.portrait;
+  return fitLayers(size.width / size.height > 1.6 ? template.landscape : template.portrait, size);
+}
+
+/** 한 배치를 다른 크기에 맞춘다 (가운데 기준 유지, 글자·모서리는 짧은 쪽 비율로) */
+export function fitLayers(layout: Layout, size: BannerSize): Layer[] {
   const sx = size.width / layout.w;
   const sy = size.height / layout.h;
   const k = Math.min(sx, sy);

@@ -7,6 +7,7 @@ import {
   BANNER_SIZES,
   BANNER_TEMPLATES,
   exportPixels,
+  fitLayers,
   layoutFor,
   type BannerSize,
   type BannerTemplate,
@@ -15,6 +16,8 @@ import {
   type TextLayer,
 } from "./templates";
 import { LayerNode, solidOf } from "./nodes";
+import { clearDraft, peekDraft } from "./draft";
+import { FONT_LABELS } from "./fonts";
 
 /**
  * 배너 편집기 (캔바처럼 직접 고치기).
@@ -36,10 +39,12 @@ const DEFAULT_SIZE = BANNER_SIZES.find((s) => s.id === "a3") ?? BANNER_SIZES[0];
 const MAX_VIEW_HEIGHT = 620;
 
 export default function BannerEditor() {
-  const [template, setTemplate] = useState<BannerTemplate>(BANNER_TEMPLATES[0]);
-  const [size, setSize] = useState<BannerSize>(DEFAULT_SIZE);
-  const [background, setBackground] = useState(template.background);
-  const [layers, setLayers] = useState<Layer[]>(() => layoutFor(BANNER_TEMPLATES[0], DEFAULT_SIZE));
+  // 자동 제작에서 고른 시안이 있으면 그걸로 시작한다
+  const [draft] = useState(() => peekDraft());
+  const [template, setTemplate] = useState<BannerTemplate | null>(draft ? null : BANNER_TEMPLATES[0]);
+  const [size, setSize] = useState<BannerSize>(draft?.size ?? DEFAULT_SIZE);
+  const [background, setBackground] = useState(draft?.background ?? BANNER_TEMPLATES[0].background);
+  const [layers, setLayers] = useState<Layer[]>(() => draft?.layers ?? layoutFor(BANNER_TEMPLATES[0], DEFAULT_SIZE));
   const [saving, setSaving] = useState(false);
   const [selectedId, setSelectedId] = useState<string | null>(null);
   // 사이트 글꼴(G마켓 산스)을 캔버스에서도 쓰기 (이 컴포넌트는 브라우저에서만 그려짐)
@@ -66,6 +71,10 @@ export default function BannerEditor() {
   const scale = Math.min(boxWidth / size.width, MAX_VIEW_HEIGHT / size.height);
   const out = exportPixels(size);
   const selected = layers.find((l) => l.id === selectedId) ?? null;
+
+  useEffect(() => {
+    if (draft) clearDraft();
+  }, [draft]);
 
   // 글꼴이 다 내려받아지면 다시 그리기
   useEffect(() => {
@@ -224,6 +233,14 @@ export default function BannerEditor() {
     setSelectedId(null);
   }
 
+  /** 자동 제작 시안은 템플릿이 없으므로 지금 배치를 새 크기에 맞춰 늘이고 줄인다 */
+  function resizeDraft(s: BannerSize) {
+    flushHistory();
+    setLayers((prev) => fitLayers({ w: size.width, h: size.height, layers: prev }, s));
+    setSize(s);
+    setSelectedId(null);
+  }
+
   function update(id: string, patch: Partial<Layer>) {
     setLayers((prev) => prev.map((l) => (l.id === id ? ({ ...l, ...patch } as Layer) : l)));
   }
@@ -355,7 +372,7 @@ export default function BannerEditor() {
               <button
                 key={t.id}
                 onClick={() => applyTemplate(t, size)}
-                className={`press rounded-btn border p-2 text-sm ${t.id === template.id ? "border-brand-500 ring-2 ring-brand-500/20" : "border-line-soft"}`}
+                className={`press rounded-btn border p-2 text-sm ${t.id === template?.id ? "border-brand-500 ring-2 ring-brand-500/20" : "border-line-soft"}`}
               >
                 <TemplateThumb template={t} size={size} fontFamily={fontFamily} />
                 {t.name}
@@ -372,7 +389,7 @@ export default function BannerEditor() {
                 {BANNER_SIZES.filter((s) => s.group === g).map((s) => (
                   <button
                     key={s.id}
-                    onClick={() => applyTemplate(template, s)}
+                    onClick={() => (template ? applyTemplate(template, s) : resizeDraft(s))}
                     className={`press rounded-btn border px-3 py-2 text-left text-sm ${s.id === size.id ? "border-brand-500 bg-brand-50 font-bold" : "border-line-soft"}`}
                   >
                     {s.label}
@@ -546,6 +563,13 @@ function TextPanel({ layer, onChange }: { layer: TextLayer; onChange: (p: Partia
       <div>
         <p className="mb-1.5 text-sm text-muted">크기 {layer.fontSize}</p>
         <input type="range" min={20} max={180} value={layer.fontSize} onChange={(e) => onChange({ fontSize: Number(e.target.value) })} className="w-full" />
+      </div>
+      <div className="flex gap-2">
+        {(["sans", "serif", "round"] as const).map((f) => (
+          <button key={f} onClick={() => onChange({ font: f })} className={`press flex-1 rounded-btn py-2 text-sm ${(layer.font ?? "sans") === f ? "bg-brand-700 hover:bg-brand-800 active:bg-brand-900 text-white" : "bg-subtle"}`}>
+            {FONT_LABELS[f]}
+          </button>
+        ))}
       </div>
       <div className="flex gap-2">
         {(["300", "500", "700"] as const).map((w) => (
