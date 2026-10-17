@@ -33,15 +33,17 @@ function useLoadedImage(src: string | null) {
 }
 
 /** 사진을 틀에 꽉 차게(잘라서) 넣기 위한 잘라낼 영역 */
-function coverCrop(img: HTMLImageElement, w: number, h: number) {
+/** 사진을 틀에 꽉 차게(잘라서) 넣기 위한 잘라낼 영역. zoom 으로 확대, focus 로 보여 줄 위치를 정한다 */
+function coverCrop(img: HTMLImageElement, w: number, h: number, zoom = 1, fx = 0.5, fy = 0.5) {
   const r = w / h;
-  const ir = img.naturalWidth / img.naturalHeight;
-  if (ir > r) {
-    const cw = img.naturalHeight * r;
-    return { x: (img.naturalWidth - cw) / 2, y: 0, width: cw, height: img.naturalHeight };
-  }
-  const ch = img.naturalWidth / r;
-  return { x: 0, y: (img.naturalHeight - ch) / 2, width: img.naturalWidth, height: ch };
+  const iw = img.naturalWidth;
+  const ih = img.naturalHeight;
+  // 꽉 차는 가장 큰 영역
+  let cw = iw / ih > r ? ih * r : iw;
+  let ch = iw / ih > r ? ih : iw / r;
+  cw /= zoom;
+  ch /= zoom;
+  return { x: (iw - cw) * fx, y: (ih - ch) * fy, width: cw, height: ch };
 }
 
 function Photo({ layer, fontFamily }: { layer: ImageLayer; fontFamily: string }) {
@@ -50,7 +52,7 @@ function Photo({ layer, fontFamily }: { layer: ImageLayer; fontFamily: string })
   return (
     <>
       {img ? (
-        <KImage image={img} width={w} height={h} crop={coverCrop(img, w, h)} cornerRadius={cornerRadius} />
+        <KImage image={img} width={w} height={h} crop={coverCrop(img, w, h, layer.zoom, layer.focusX, layer.focusY)} cornerRadius={cornerRadius} />
       ) : (
         <>
           <Rect width={w} height={h} cornerRadius={cornerRadius} {...fillProps({ from: "#e9e3db", to: "#d8cfc4", dir: "diagonal" }, w, h)} />
