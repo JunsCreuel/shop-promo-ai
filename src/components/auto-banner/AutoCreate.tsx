@@ -6,232 +6,203 @@ import { Layer as KLayer, Stage } from "react-konva";
 import { BANNER_SIZES, type BannerSize } from "../banner-editor/templates";
 import { LayerNode } from "../banner-editor/nodes";
 import { setDraft } from "../banner-editor/draft";
-import { loadFontFor } from "../banner-editor/fonts";
-import { AUDIENCES, AUTO_SIZE_IDS, MOODS, PURPOSES, TONES, type AutoOptions, type MenuItem, type ShopInput } from "./options";
-import { PALETTES } from "./palettes";
-import { LAYOUT_LABELS, makeVariants, type Variant } from "./compose";
+import { canvasSansFamily, loadCanvasSans, loadFontFor } from "../banner-editor/fonts";
+import { DEFAULT_OPTIONS, EMPTY_SHOP, SIZE_SHORT, type AutoOptions, type MenuItem, type ShopInput } from "./options";
+import { LAYOUT_LABELS, makeSets, type DesignSet, type SetItem } from "./compose";
+import { EXAMPLES, moodFrom, parsePrompt, type Parsed } from "./parse";
+import { clearPrompt, peekPrompt } from "./promptStore";
+import { PromptBox } from "./PromptBox";
+import { OptionsPanel } from "./OptionsPanel";
 
 /**
- * 자동 제작 (1단계, AI 없이).
- * 가게 정보 + 옵션을 고르면 배치 틀 × 색 묶음 × 글을 조합한 시안 4장을 바로 보여 준다.
- * 시안을 고르면 편집기(/banner)로 넘어가 그대로 고칠 수 있다. 모든 것은 브라우저 안에서만 한다.
+ * 자동 제작 화면 (/create). Suno 처럼 입력창 하나 + 조건 설정.
+ * 1단계: 문장은 규칙으로 읽고(parse.ts), 배치 틀 × 색 × 글을 조합해 크기별 한 세트로 만든다.
+ * 다음 단계에서 Claude 가 문장·가게 주소·메뉴판 사진을 읽는다.
  */
-
-const SIZES = AUTO_SIZE_IDS.map((id) => BANNER_SIZES.find((s) => s.id === id)).filter((s): s is BannerSize => Boolean(s));
-const SHORT_LABEL: Record<string, string> = { xbanner: "X배너", banner3000: "현수막 3m", a2: "포스터 A2", a3: "포스터 A3", a4: "A4 안내문", sns: "SNS 1:1" };
 
 const INPUT = "h-12 w-full rounded-btn border border-line bg-white px-4 text-base outline-none focus:border-2 focus:border-ink";
 
+/** 사용자가 적은 값은 두고, 문장에서 새로 알아낸 값만 덮어쓴다 */
+function mergeShop(prev: ShopInput, p: Parsed): ShopInput {
+  const next = { ...prev };
+  for (const [k, v] of Object.entries(p.shop)) if (v !== undefined && v !== "") (next as Record<string, unknown>)[k] = v;
+  return next;
+}
+
 export default function AutoCreate({ initialName = "" }: { initialName?: string }) {
   const router = useRouter();
-  const [shop, setShop] = useState<ShopInput>({
-    name: initialName,
-    intro: "",
-    phone: "",
-    benefit: "",
-    period: "",
-    menus: [{ name: "", price: "" }],
-    photo: null,
-  });
-  const [opt, setOpt] = useState<AutoOptions>({ purpose: "event", mood: "warm", color: null, audience: "all", tone: "polite", sizeId: "a3", wish: "" });
+  // 첫 화면에서 넘어온 입력 (새로고침하면 없음)
+  const [handoff] = useState(() => peekPrompt());
+  const [first] = useState(() => (handoff?.go ? parsePrompt(handoff.text) : null));
+  const [text, setText] = useState(handoff?.text ?? initialName);
+  const [photos, setPhotos] = useState<string[]>(handoff?.photos ?? []);
+  const [opt, setOpt] = useState<AutoOptions>(() => ({ ...(handoff?.opt ?? DEFAULT_OPTIONS), ...(first?.opt ?? {}) }));
+  const [shop, setShop] = useState<ShopInput>(() => (first ? mergeShop(EMPTY_SHOP, first) : EMPTY_SHOP));
+  const [parsed, setParsed] = useState<Parsed | null>(first);
+  const [optionsOpen, setOptionsOpen] = useState(false);
   const [seed, setSeed] = useState(0);
-  const [fontFamily] = useState(() => getComputedStyle(document.body).fontFamily);
+  const [fontFamily] = useState(() => canvasSansFamily());
   const [fontsTick, setFontsTick] = useState(0);
-  const fileRef = useRef<HTMLInputElement>(null);
 
-  const size = SIZES.find((s) => s.id === opt.sizeId) ?? SIZES[0];
-  const variants = useMemo(() => makeVariants(shop, opt, size, seed), [shop, opt, size, seed]);
+  useEffect(() => {
+    if (handoff) clearPrompt();
+  }, [handoff]);
 
-  // 명조·둥근 글꼴은 쓰는 글자만 받아 오므로 미리 불러 둔 뒤 시안을 다시 그린다
+  function make() {
+    const p = parsePrompt(text);
+    setParsed(p);
+    setShop((s) => mergeShop(s, p));
+    setOpt((o) => ({ ...o, ...p.opt }));
+    setSeed(0);
+  }
+
+  const eff: AutoOptions = useMemo(() => ({ ...opt, mood: moodFrom(opt.style) ?? moodFrom(text) ?? opt.mood, wish: opt.style }), [opt, text]);
+  const sizes = useMemo(() => eff.sizes.map((id) => BANNER_SIZES.find((s) => s.id === id)).filter((s): s is BannerSize => Boolean(s)), [eff.sizes]);
+  const sets = useMemo(() => (parsed ? makeSets({ ...shop, photo: photos[0] ?? null }, eff, sizes, seed) : []), [parsed, shop, photos, eff, sizes, seed]);
+
+  // 캔버스 글꼴을 미리 받아 둔 뒤 다시 그린다
   useEffect(() => {
     let alive = true;
-    const jobs = variants.flatMap((v) => v.layers.flatMap((l) => (l.kind === "text" && l.font && l.font !== "sans" ? [loadFontFor(l.font, l.fontWeight, l.text)] : [])));
+    const jobs: Promise<unknown>[] = [loadCanvasSans(fontFamily)];
+    for (const s of sets) for (const it of s.items) for (const l of it.layers) if (l.kind === "text" && l.font && l.font !== "sans") jobs.push(loadFontFor(l.font, l.fontWeight, l.text));
     Promise.all(jobs).then(() => alive && setFontsTick((t) => t + 1));
     return () => {
       alive = false;
     };
-  }, [variants]);
+  }, [sets, fontFamily]);
 
-  const set = <K extends keyof ShopInput>(k: K, v: ShopInput[K]) => setShop((s) => ({ ...s, [k]: v }));
-  const setO = <K extends keyof AutoOptions>(k: K, v: AutoOptions[K]) => setOpt((o) => ({ ...o, [k]: v }));
-  const setMenu = (i: number, patch: Partial<MenuItem>) => set("menus", shop.menus.map((m, j) => (j === i ? { ...m, ...patch } : m)));
+  const setS = <K extends keyof ShopInput>(k: K, v: ShopInput[K]) => setShop((s) => ({ ...s, [k]: v }));
+  const setMenu = (i: number, patch: Partial<MenuItem>) => setS("menus", shop.menus.map((m, j) => (j === i ? { ...m, ...patch } : m)));
 
-  function pickPhoto(file: File | undefined) {
-    if (!file) return;
-    if (shop.photo) URL.revokeObjectURL(shop.photo);
-    set("photo", URL.createObjectURL(file));
-  }
-
-  function openInEditor(v: Variant) {
-    setDraft({ size, background: v.background, layers: v.layers });
+  function openInEditor(it: SetItem) {
+    setDraft({ size: it.size, background: it.background, layers: it.layers });
     router.push("/banner");
   }
 
-  const needsMenus = opt.purpose === "price" || opt.purpose === "membership";
-  const needsBenefit = opt.purpose !== "holiday";
-
   return (
-    <div className="mx-auto grid max-w-[1120px] gap-8 px-5 py-8 lg:grid-cols-12">
-      {/* 입력 */}
-      <div className="space-y-8 lg:col-span-5">
-        <section className="space-y-4">
-          <h2 className="text-lg font-bold">1. 가게 정보</h2>
-          <Field label="가게 이름">
-            <input className={INPUT} value={shop.name} onChange={(e) => set("name", e.target.value)} placeholder="예: 해운대 피부관리실" />
-          </Field>
-          <Field label="한 줄 소개 (선택)">
-            <input className={INPUT} value={shop.intro} onChange={(e) => set("intro", e.target.value)} placeholder="예: 골목 안 조용한 1인 관리실" />
-          </Field>
-          <Field label="전화번호 (선택)">
-            <input className={INPUT} value={shop.phone} onChange={(e) => set("phone", e.target.value)} placeholder="예: 051-123-4567" inputMode="tel" />
-          </Field>
-          {needsBenefit && (
-            <Field label={opt.purpose === "price" || opt.purpose === "membership" ? "강조할 혜택 (선택)" : "혜택"}>
-              <input className={INPUT} value={shop.benefit} onChange={(e) => set("benefit", e.target.value)} placeholder="예: 첫 방문 20% 할인" />
-            </Field>
-          )}
-          <Field label={opt.purpose === "holiday" ? "휴무 기간" : "기간 (선택)"}>
-            <input className={INPUT} value={shop.period} onChange={(e) => set("period", e.target.value)} placeholder={opt.purpose === "holiday" ? "예: 10.3 — 10.5" : "예: 10.1 — 10.31"} />
-          </Field>
-          {needsMenus && (
-            <Field label={opt.purpose === "membership" ? "회원권 종류와 가격" : "메뉴와 가격"}>
-              <div className="space-y-2">
-                {shop.menus.map((m, i) => (
-                  <div key={i} className="flex gap-2">
-                    <input className={INPUT} value={m.name} onChange={(e) => setMenu(i, { name: e.target.value })} placeholder={opt.purpose === "membership" ? "예: 10회권" : "예: 수분 진정 관리"} />
-                    <input className={`${INPUT} w-36 shrink-0`} value={m.price} onChange={(e) => setMenu(i, { price: e.target.value })} placeholder="70000" inputMode="numeric" />
-                    {shop.menus.length > 1 && (
-                      <button type="button" onClick={() => set("menus", shop.menus.filter((_, j) => j !== i))} className="press h-12 w-12 shrink-0 rounded-btn border border-line text-muted hover:bg-subtle" aria-label="이 줄 지우기">
-                        ×
-                      </button>
-                    )}
-                  </div>
-                ))}
-                {shop.menus.length < 8 && (
-                  <button type="button" onClick={() => set("menus", [...shop.menus, { name: "", price: "" }])} className="press h-11 rounded-btn px-3 text-sm font-medium text-brand-700 hover:bg-brand-50">
-                    + 한 줄 더
-                  </button>
-                )}
-              </div>
-            </Field>
-          )}
-          <Field label="대표 사진 (선택)">
-            <div className="flex items-center gap-3">
-              <button type="button" onClick={() => fileRef.current?.click()} className="press h-12 rounded-btn border border-line bg-white px-4 text-base font-medium hover:bg-subtle">
-                {shop.photo ? "사진 바꾸기" : "사진 고르기"}
-              </button>
-              {shop.photo && (
-                <button type="button" onClick={() => set("photo", null)} className="press h-11 rounded-btn px-3 text-sm text-muted hover:bg-subtle">
-                  빼기
-                </button>
-              )}
-              <input ref={fileRef} type="file" accept="image/*" className="hidden" onChange={(e) => pickPhoto(e.target.files?.[0])} />
-            </div>
-            <p className="mt-2 text-sm text-muted">사진은 이 브라우저 안에서만 쓰고 서버로 보내지 않아요.</p>
-          </Field>
-        </section>
+    <div className="mx-auto max-w-[1120px] px-5 pb-24">
+      <div className="mx-auto max-w-[800px] space-y-4">
+        <PromptBox
+          text={text}
+          onText={setText}
+          photos={photos}
+          onPhotos={setPhotos}
+          optionsOpen={optionsOpen}
+          onToggleOptions={() => setOptionsOpen((v) => !v)}
+          onSubmit={make}
+        />
+        {optionsOpen && <OptionsPanel opt={opt} onChange={(patch) => setOpt((o) => ({ ...o, ...patch }))} />}
 
-        <section className="space-y-5">
-          <h2 className="text-lg font-bold">2. 원하는 디자인</h2>
-          <Chips label="용도" items={PURPOSES} value={opt.purpose} onChange={(v) => setO("purpose", v)} />
-          <div>
-            <p className="mb-2 text-sm font-medium text-body">분위기</p>
-            <div className="grid grid-cols-3 gap-2">
-              {MOODS.map((m) => (
-                <button
-                  key={m.id}
-                  type="button"
-                  onClick={() => setO("mood", m.id)}
-                  aria-pressed={opt.mood === m.id}
-                  className={`press flex flex-col items-start gap-2 rounded-btn border p-3 text-left text-sm ${opt.mood === m.id ? "border-2 border-brand-500 font-bold" : "border-line hover:bg-subtle"}`}
-                >
-                  <span className="flex gap-1">
-                    {PALETTES[m.id].map((p) => (
-                      <span key={p.id} className="h-4 w-4 rounded-full border border-black/10" style={{ background: p.accent }} />
-                    ))}
-                  </span>
-                  {m.label}
-                </button>
+        {!parsed && (
+          <div className="pt-4">
+            <p className="text-sm text-muted">이렇게 적어 보세요</p>
+            <ul className="mt-3 space-y-2">
+              {EXAMPLES.slice(0, 3).map((e) => (
+                <li key={e}>
+                  <button type="button" onClick={() => setText(e)} className="press w-full rounded-card border border-line-soft bg-subtle px-4 py-3 text-left text-base text-body hover:border-line">
+                    {e}
+                  </button>
+                </li>
               ))}
-            </div>
+            </ul>
           </div>
-          <div>
-            <p className="mb-2 text-sm font-medium text-body">주 색</p>
-            <div className="flex items-center gap-2">
-              <button type="button" onClick={() => setO("color", null)} aria-pressed={!opt.color} className={`press h-11 rounded-btn border px-4 text-sm ${!opt.color ? "border-2 border-brand-500 font-bold" : "border-line hover:bg-subtle"}`}>
-                분위기에 맞춰 자동
-              </button>
-              <label className={`press flex h-11 cursor-pointer items-center gap-2 rounded-btn border px-4 text-sm ${opt.color ? "border-2 border-brand-500 font-bold" : "border-line hover:bg-subtle"}`}>
-                <input type="color" value={opt.color ?? "#c4501a"} onChange={(e) => setO("color", e.target.value)} className="h-6 w-6 cursor-pointer" />
-                가게 대표색 고르기
-              </label>
-            </div>
+        )}
+
+        {parsed && (
+          <div className="space-y-3">
+            {parsed.url && (
+              <p className="rounded-card bg-brand-50 px-4 py-3 text-sm text-body">
+                <b className="font-medium text-brand-700">{parsed.url.kind === "naver" ? "네이버 플레이스" : "가게 홈페이지"} 주소를 받았어요.</b> 주소에서 가게 정보를 읽어 오는 기능은 다음 단계(AI 담당자 연결)에서 켜져요. 지금은 아래에서 가게 정보를 확인해 주세요.
+              </p>
+            )}
+            {parsed.found.length > 0 && (
+              <div className="flex flex-wrap items-center gap-2">
+                <span className="text-sm text-muted">알아낸 정보</span>
+                {parsed.found.map((f) => (
+                  <span key={f} className="rounded-full bg-subtle px-3 py-1 text-sm text-body">
+                    {f}
+                  </span>
+                ))}
+              </div>
+            )}
+            <details className="group rounded-card border border-line-soft bg-white" open={!shop.name}>
+              <summary className="flex min-h-12 cursor-pointer list-none items-center justify-between px-4 text-base font-medium">
+                가게 정보 확인·고치기
+                <span className="text-faint transition-transform duration-200 ease-out group-open:rotate-45">+</span>
+              </summary>
+              <div className="grid gap-3 px-4 pb-4 md:grid-cols-2">
+                <input className={INPUT} value={shop.name} onChange={(e) => setS("name", e.target.value)} placeholder="가게 이름" aria-label="가게 이름" />
+                <input className={INPUT} value={shop.phone} onChange={(e) => setS("phone", e.target.value)} placeholder="전화번호" aria-label="전화번호" inputMode="tel" />
+                <input className={INPUT} value={shop.benefit} onChange={(e) => setS("benefit", e.target.value)} placeholder="혜택 (예: 첫 방문 20% 할인)" aria-label="혜택" />
+                <input className={INPUT} value={shop.period} onChange={(e) => setS("period", e.target.value)} placeholder="기간 (예: 10.1 — 10.31)" aria-label="기간" />
+                <input className={`${INPUT} md:col-span-2`} value={shop.intro} onChange={(e) => setS("intro", e.target.value)} placeholder="한 줄 소개 (선택)" aria-label="한 줄 소개" />
+                <div className="space-y-2 md:col-span-2">
+                  <p className="text-sm text-muted">메뉴·가격 (가격표·회원권에 쓰여요)</p>
+                  {shop.menus.map((m, i) => (
+                    <div key={i} className="flex gap-2">
+                      <input className={INPUT} value={m.name} onChange={(e) => setMenu(i, { name: e.target.value })} placeholder="메뉴 이름" aria-label={`메뉴 ${i + 1} 이름`} />
+                      <input className={`${INPUT} w-36 shrink-0`} value={m.price} onChange={(e) => setMenu(i, { price: e.target.value })} placeholder="70000" inputMode="numeric" aria-label={`메뉴 ${i + 1} 가격`} />
+                      {shop.menus.length > 1 && (
+                        <button type="button" onClick={() => setS("menus", shop.menus.filter((_, j) => j !== i))} className="press h-12 w-12 shrink-0 rounded-btn border border-line text-muted hover:bg-subtle" aria-label="이 줄 지우기">
+                          ×
+                        </button>
+                      )}
+                    </div>
+                  ))}
+                  {shop.menus.length < 8 && (
+                    <button type="button" onClick={() => setS("menus", [...shop.menus, { name: "", price: "" }])} className="press h-11 rounded-btn px-3 text-sm font-medium text-brand-700 hover:bg-brand-50">
+                      + 한 줄 더
+                    </button>
+                  )}
+                </div>
+              </div>
+            </details>
           </div>
-          <Chips label="손님층" items={AUDIENCES} value={opt.audience} onChange={(v) => setO("audience", v)} />
-          <Chips label="문구 말투" items={TONES} value={opt.tone} onChange={(v) => setO("tone", v)} />
-          <Chips label="크기" items={SIZES.map((s) => ({ id: s.id, label: SHORT_LABEL[s.id] ?? s.label }))} value={opt.sizeId} onChange={(v) => setO("sizeId", v)} />
-          <Field label="원하는 느낌 (선택)">
-            <textarea value={opt.wish} onChange={(e) => setO("wish", e.target.value)} rows={2} placeholder="예: 호텔 스파 같은 느낌으로" className="w-full rounded-btn border border-line bg-white p-4 text-base outline-none focus:border-2 focus:border-ink" />
-            <p className="mt-2 text-sm text-muted">다음 단계에서 AI 담당자가 이 내용까지 읽고 반영해요.</p>
-          </Field>
-        </section>
+        )}
       </div>
 
-      {/* 시안 */}
-      <div className="lg:col-span-7">
-        <div className="lg:sticky lg:top-24">
-          <div className="flex items-center justify-between">
-            <h2 className="text-lg font-bold">3. 시안 고르기</h2>
-            <button type="button" onClick={() => setSeed((s) => s + 1)} className="press h-11 rounded-btn border border-line bg-white px-4 text-sm font-medium hover:bg-subtle">
+      {sets.length > 0 && (
+        <section className="mt-12">
+          <div className="flex items-end justify-between gap-4">
+            <div>
+              <h2 className="text-xl font-bold">시안</h2>
+              <p className="mt-1 text-sm text-muted">같은 디자인으로 {eff.sizes.map((id) => SIZE_SHORT[id]).join(" · ")}를 한 세트로 만들었어요. 눌러서 편집기에서 마저 고치세요.</p>
+            </div>
+            <button type="button" onClick={() => setSeed((s) => s + 1)} className="press inline-flex h-11 shrink-0 items-center rounded-full border border-line bg-white px-4 text-sm font-medium hover:bg-subtle">
               다른 시안 보기
             </button>
           </div>
-          <p className="mt-1 text-sm text-muted">고친 내용이 바로 반영돼요. 마음에 드는 시안을 눌러 편집기에서 마저 고치세요.</p>
-          <div className="mt-4 grid grid-cols-2 gap-4">
-            {variants.map((v) => (
-              <Preview key={`${v.key}-${fontsTick}`} variant={v} size={size} fontFamily={fontFamily} onPick={() => openInEditor(v)} />
+          <div className="mt-6 space-y-8">
+            {sets.map((set, i) => (
+              <SetRow key={`${set.key}-${fontsTick}`} index={i} set={set} fontFamily={fontFamily} onPick={openInEditor} />
             ))}
           </div>
-        </div>
+        </section>
+      )}
+    </div>
+  );
+}
+
+/** 한 세트 (같은 디자인, 여러 크기) */
+function SetRow({ index, set, fontFamily, onPick }: { index: number; set: DesignSet; fontFamily: string; onPick: (it: SetItem) => void }) {
+  return (
+    <div className="rounded-panel bg-subtle p-4 md:p-6">
+      <p className="text-base font-bold">
+        {String.fromCharCode(65 + index)}안 <span className="ml-2 text-sm font-medium text-muted">{LAYOUT_LABELS[set.layout]}</span>
+      </p>
+      <div className="mt-4 grid grid-cols-2 items-end gap-4 md:grid-cols-4">
+        {[...set.items].sort((a, b) => Number(b.size.width / b.size.height > 1.6) - Number(a.size.width / a.size.height > 1.6)).map((it) => {
+          const wide = it.size.width / it.size.height > 1.6;
+          return <Preview key={it.size.id} item={it} fontFamily={fontFamily} wide={wide} onPick={() => onPick(it)} />;
+        })}
       </div>
     </div>
   );
 }
 
-function Field({ label, children }: { label: string; children: React.ReactNode }) {
-  return (
-    <label className="block">
-      <span className="mb-2 block text-sm font-medium text-body">{label}</span>
-      {children}
-    </label>
-  );
-}
-
-function Chips<T extends string>({ label, items, value, onChange }: { label: string; items: { id: T; label: string }[]; value: T; onChange: (v: T) => void }) {
-  return (
-    <div>
-      <p className="mb-2 text-sm font-medium text-body">{label}</p>
-      <div className="flex flex-wrap gap-2">
-        {items.map((it) => (
-          <button
-            key={it.id}
-            type="button"
-            onClick={() => onChange(it.id)}
-            aria-pressed={value === it.id}
-            className={`press h-11 rounded-full border px-4 text-sm ${value === it.id ? "border-brand-700 bg-brand-700 font-medium text-white" : "border-line bg-white hover:bg-subtle"}`}
-          >
-            {it.label}
-          </button>
-        ))}
-      </div>
-    </div>
-  );
-}
-
-/** 시안 미리보기 한 장 */
-function Preview({ variant, size, fontFamily, onPick }: { variant: Variant; size: BannerSize; fontFamily: string; onPick: () => void }) {
+function Preview({ item, fontFamily, wide, onPick }: { item: SetItem; fontFamily: string; wide: boolean; onPick: () => void }) {
   const boxRef = useRef<HTMLButtonElement>(null);
-  const [w, setW] = useState(240);
+  const [w, setW] = useState(200);
   useEffect(() => {
     const el = boxRef.current;
     if (!el) return;
@@ -239,21 +210,24 @@ function Preview({ variant, size, fontFamily, onPick }: { variant: Variant; size
     ro.observe(el);
     return () => ro.disconnect();
   }, []);
-  const k = Math.min(w / size.width, 380 / size.height);
+  const k = Math.min(w / item.size.width, (wide ? 240 : 300) / item.size.height);
   return (
-    <button ref={boxRef} type="button" onClick={onPick} className="press group flex flex-col items-center gap-3 rounded-card border border-line-soft bg-subtle p-2 hover:border-brand-500">
-      <div className="flex h-full min-h-[120px] w-full items-center justify-center">
-        <Stage width={Math.round(size.width * k)} height={Math.round(size.height * k)} scaleX={k} scaleY={k} listening={false}>
-          <KLayer>
-            {variant.layers.map((l) => (
-              <LayerNode key={l.id} layer={l} fontFamily={fontFamily} interactive={false} />
-            ))}
-          </KLayer>
-        </Stage>
-      </div>
-      <span className="flex w-full items-center justify-between px-1 pb-1 text-sm">
-        <span className="text-muted">{LAYOUT_LABELS[variant.layout]}</span>
-        <span className="font-medium text-brand-700">이걸로 편집하기 →</span>
+    <button
+      ref={boxRef}
+      type="button"
+      onClick={onPick}
+      className={`press flex flex-col items-center gap-2 rounded-card border border-transparent bg-white p-2 hover:border-brand-500 ${wide ? "col-span-2 md:col-span-4" : ""}`}
+    >
+      <Stage width={Math.max(1, Math.round(item.size.width * k))} height={Math.max(1, Math.round(item.size.height * k))} scaleX={k} scaleY={k} listening={false}>
+        <KLayer>
+          {item.layers.map((l) => (
+            <LayerNode key={l.id} layer={l} fontFamily={fontFamily} interactive={false} />
+          ))}
+        </KLayer>
+      </Stage>
+      <span className="flex w-full items-center justify-between px-1 text-sm">
+        <span className="text-muted">{SIZE_SHORT[item.size.id] ?? item.size.label}</span>
+        <span className="font-medium text-brand-700">편집하기 →</span>
       </span>
     </button>
   );

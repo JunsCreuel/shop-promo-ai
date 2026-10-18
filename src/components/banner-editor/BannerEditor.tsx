@@ -17,7 +17,7 @@ import {
 } from "./templates";
 import { LayerNode, solidOf } from "./nodes";
 import { clearDraft, peekDraft } from "./draft";
-import { FONT_LABELS } from "./fonts";
+import { FONT_LABELS, canvasSansFamily, loadCanvasSans } from "./fonts";
 
 /**
  * 배너 편집기 (캔바처럼 직접 고치기).
@@ -48,7 +48,8 @@ export default function BannerEditor() {
   const [saving, setSaving] = useState(false);
   const [selectedId, setSelectedId] = useState<string | null>(null);
   // 사이트 글꼴(G마켓 산스)을 캔버스에서도 쓰기 (이 컴포넌트는 브라우저에서만 그려짐)
-  const [fontFamily] = useState(() => getComputedStyle(document.body).fontFamily);
+  const [fontFamily] = useState(() => canvasSansFamily());
+  const [fontTick, setFontTick] = useState(0);
   const [boxWidth, setBoxWidth] = useState(360);
   const [canUndo, setCanUndo] = useState({ undo: false, redo: false });
 
@@ -78,8 +79,11 @@ export default function BannerEditor() {
 
   // 글꼴이 다 내려받아지면 다시 그리기
   useEffect(() => {
-    document.fonts.ready.then(() => stageRef.current?.batchDraw());
-  }, []);
+    // 글자 폭을 새 글꼴로 다시 재도록 캔버스 글자를 한 번 새로 만든다
+    loadCanvasSans(fontFamily)
+      .then(() => document.fonts.ready)
+      .then(() => setFontTick((t) => t + 1));
+  }, [fontFamily]);
 
   // 화면 폭에 맞춰 캔버스 크기 조정
   useEffect(() => {
@@ -374,7 +378,7 @@ export default function BannerEditor() {
                 onClick={() => applyTemplate(t, size)}
                 className={`press rounded-btn border p-2 text-sm ${t.id === template?.id ? "border-brand-500 ring-2 ring-brand-500/20" : "border-line-soft"}`}
               >
-                <TemplateThumb template={t} size={size} fontFamily={fontFamily} />
+                <TemplateThumb key={fontTick} template={t} size={size} fontFamily={fontFamily} />
                 {t.name}
               </button>
             ))}
@@ -442,7 +446,7 @@ export default function BannerEditor() {
               onMouseDown={(e) => e.target === e.target.getStage() && setSelectedId(null)}
               onTouchStart={(e) => e.target === e.target.getStage() && setSelectedId(null)}
             >
-              <KLayer>
+              <KLayer key={fontTick}>
                 <Rect x={0} y={0} width={size.width} height={size.height} fill={background} onClick={() => setSelectedId(null)} onTap={() => setSelectedId(null)} />
                 {canvas}
                 <Transformer

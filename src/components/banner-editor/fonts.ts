@@ -15,3 +15,14 @@ export function loadFontFor(key: FontKey | undefined, weight: string, text: stri
   const w = key === "round" ? "400" : weight === "700" ? "700" : "500";
   return document.fonts.load(`${w} 40px ${fontFamilyOf(key, "")}`, text || "가").catch(() => undefined);
 }
+
+/** 캔버스 기본 글꼴(G마켓 산스) 이름. 사이트 본문은 Pretendard 라서 CSS 변수에서 직접 읽는다 */
+export function canvasSansFamily(): string {
+  const v = getComputedStyle(document.documentElement).getPropertyValue("--font-gmarket").trim();
+  return v || getComputedStyle(document.body).fontFamily;
+}
+
+/** G마켓 산스 세 굵기를 미리 받아 둔다 (제목에만 쓰여서 아직 안 받았을 수 있음) */
+export function loadCanvasSans(family: string): Promise<unknown> {
+  return Promise.all(["300", "500", "700"].map((w) => document.fonts.load(`${w} 40px ${family}`, "가A1").catch(() => undefined)));
+}
