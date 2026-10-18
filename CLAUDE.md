@@ -20,4 +20,5 @@
 - 다음 계획: 기능을 처음부터 하나씩 다시 만든다. ① 회원가입·로그인 → ② 가게 정보 입력 → ③ 랜딩 템플릿 표시 → ④ Claude API 랜딩 문구 생성 → …
 - 기준 문서: docs/design/ (mvp-spec.md, engine-prompts.md, business.md)
 - **배너 자동 제작 스타일 기준: docs/design/design_prompt_guide_2026.pdf** (사용자 작성. 스타일 프리셋 10종, 이미지 생성 프롬프트, 품질 규칙. 초기 6종: directors_cut, neo_vernacular_kr, reality_warp, giant_object, notes_app_chic, opt_out_editorial)
+- 서비스 범위 결정 (2026-10-18): 배너 자동 제작 다음으로 **인스타 카드뉴스 자동 제작**, **블로그 글 자동 작성**을 붙인다. **메타 광고 자동화는 이 서비스에 넣지 않는다** (사용자 개인 프로젝트로 따로).
 - Firebase 프로젝트: promo-511816 (App Hosting, 브랜치 main)
