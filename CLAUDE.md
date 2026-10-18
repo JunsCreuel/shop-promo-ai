@@ -19,4 +19,5 @@
 - 기존 코드(mvp 브랜치)는 실제 사이트에서 회원가입부터 실패("잠시 후 다시 시도해주세요"). 실제 환경에서 완성된 기능은 없음.
 - 다음 계획: 기능을 처음부터 하나씩 다시 만든다. ① 회원가입·로그인 → ② 가게 정보 입력 → ③ 랜딩 템플릿 표시 → ④ Claude API 랜딩 문구 생성 → …
 - 기준 문서: docs/design/ (mvp-spec.md, engine-prompts.md, business.md)
+- **배너 자동 제작 스타일 기준: docs/design/design_prompt_guide_2026.pdf** (사용자 작성. 스타일 프리셋 10종, 이미지 생성 프롬프트, 품질 규칙. 초기 6종: directors_cut, neo_vernacular_kr, reality_warp, giant_object, notes_app_chic, opt_out_editorial)
 - Firebase 프로젝트: promo-511816 (App Hosting, 브랜치 main)
