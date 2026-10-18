@@ -1,5 +1,5 @@
 import { SHAPES, type BannerSize, type Fill, type FontKey, type ImageLayer, type Layer, type PathLayer, type TextLayer } from "../banner-editor/templates";
-import type { Content } from "./copy";
+import type { AiCopy, Content } from "./copy";
 import type { Audience, AutoOptions, Purpose, ShopInput } from "./options";
 import { PALETTES, withAccent, type Palette } from "./palettes";
 import { buildContent } from "./copy";
@@ -57,14 +57,14 @@ export type DesignSet = { key: string; layout: LayoutId; palette: Palette; items
  * 같은 디자인(배치 틀·색·문구)으로 여러 크기를 한 세트로 만든다. 세트 count 개.
  * seed 를 바꾸면 다른 조합이 나온다.
  */
-export function makeSets(shop: ShopInput, opt: AutoOptions, sizes: BannerSize[], seed: number, count = 2): DesignSet[] {
+export function makeSets(shop: ShopInput, opt: AutoOptions, sizes: BannerSize[], seed: number, count = 2, ai: AiCopy | null = null): DesignSet[] {
   const pref = PREFER[opt.purpose][shop.photo ? "photo" : "none"];
   const pals = PALETTES[opt.mood];
   return Array.from({ length: count }, (_, i) => {
     const n = seed * count + i;
     const layout = pref[n % pref.length];
     const palette = withAccent(pals[n % pals.length], opt.color);
-    const content = buildContent(shop, opt, n);
+    const content = buildContent(shop, opt, n, new Date(), ai);
     const items = sizes.map((size) => ({ size, ...compose(layout, content, palette, size, shop.photo, opt.audience, { textScale: opt.textScale, decor: opt.decor }) }));
     return { key: `${n}-${layout}-${palette.id}`, layout, palette, items };
   });

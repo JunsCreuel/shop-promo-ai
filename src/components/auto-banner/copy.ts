@@ -80,16 +80,21 @@ export function formatPrice(raw: string): string {
   return t;
 }
 
-export function buildContent(shop: ShopInput, opt: AutoOptions, variant: number, now = new Date()): Content {
+/** AI 담당자가 쓴 문구 (있으면 규칙 문구 대신 쓴다) */
+export type AiCopy = { label: string; titles: string[]; subs: string[] };
+
+export function buildContent(shop: ShopInput, opt: AutoOptions, variant: number, now = new Date(), ai: AiCopy | null = null): Content {
   const name = shop.name.trim() || "우리 가게";
-  const titles = TITLES[opt.purpose][opt.tone];
-  const title = titles[variant % titles.length].replaceAll("{name}", name).replaceAll("{season}", season(now.getMonth() + 1));
+  const aiTitles = ai?.titles.map((t) => t.trim()).filter(Boolean) ?? [];
+  const titles = aiTitles.length ? aiTitles : TITLES[opt.purpose][opt.tone];
+  const title = titles[variant % titles.length].replace(/\\n/g, "\n").replaceAll("{name}", name).replaceAll("{season}", season(now.getMonth() + 1));
   const menus = shop.menus.filter((m) => m.name.trim()).map((m) => ({ name: m.name.trim(), price: formatPrice(m.price) }));
   const footer = [name, shop.phone.trim()].filter(Boolean).join("  ·  ");
   const intro = shop.intro.trim();
-  const sub = intro || SUBS[opt.purpose]?.[opt.tone];
+  const aiSubs = ai?.subs.map((t) => t.trim()).filter(Boolean) ?? [];
+  const sub = intro || (aiSubs.length ? aiSubs[variant % aiSubs.length] : SUBS[opt.purpose]?.[opt.tone]);
 
-  const c: Content = { label: LABELS[opt.purpose], title, footer };
+  const c: Content = { label: ai?.label.trim() || LABELS[opt.purpose], title, footer };
   switch (opt.purpose) {
     case "price":
     case "membership":

@@ -1,0 +1,56 @@
+import type { AiCopy } from "./copy";
+import type { Audience, Mood, Purpose, Tone } from "./options";
+
+/** /api/auto/analyze 응답 (서버 lib/auto/analyze.ts 의 결과 모양) */
+export type AiResult = {
+  shop: { name: string; category: string; intro: string; phone: string; address: string; benefit: string; period: string; menus: { name: string; price: string }[] };
+  design: { purpose: Purpose; mood: Mood; tone: Tone; audience: Audience; sizes: string[]; reason: string };
+  copy: AiCopy;
+  notes: string;
+};
+export type AiSource = { kind: "naver" | "site"; ok: boolean; reason?: string } | null;
+
+export type AiResponse =
+  | { kind: "ok"; result: AiResult; source: AiSource }
+  | { kind: "off" } // 키가 아직 없음
+  | { kind: "error"; message: string };
+
+export async function callAnalyze(text: string, chosen: string, images: string[]): Promise<AiResponse> {
+  try {
+    const res = await fetch("/api/auto/analyze", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ text, chosen, images }) });
+    const data = (await res.json().catch(() => null)) as { ok?: boolean; result?: AiResult; source?: AiSource; message?: string } | null;
+    if (res.status === 503) return { kind: "off" };
+    if (!res.ok || !data?.ok || !data.result) return { kind: "error", message: data?.message ?? "AI 담당자가 잠시 답하지 못했어요." };
+    return { kind: "ok", result: data.result, source: data.source ?? null };
+  } catch {
+    return { kind: "error", message: "인터넷 연결을 확인해 주세요." };
+  }
+}
+
+/** 메뉴판 사진을 AI 로 보내기 전에 줄인다 (긴 쪽 1600px, JPEG) */
+export async function shrinkForAi(file: File): Promise<string> {
+  const bmp = await createImageBitmap(file);
+  const k = Math.min(1, 1600 / Math.max(bmp.width, bmp.height));
+  const c = document.createElement("canvas");
+  c.width = Math.round(bmp.width * k);
+  c.height = Math.round(bmp.height * k);
+  c.getContext("2d")!.drawImage(bmp, 0, 0, c.width, c.height);
+  bmp.close();
+  return c.toDataURL("image/jpeg", 0.85);
+}
+
+const SOURCE_REASON: Record<string, string> = {
+  naver: "네이버 플레이스는 다음 단계(네이버 공식 검색 연결)에서 읽어요.",
+  invalid: "주소 모양이 올바르지 않아 읽지 못했어요.",
+  blocked: "보안상 열 수 없는 주소예요.",
+  timeout: "홈페이지가 너무 늦게 응답해서 읽지 못했어요.",
+  too_large: "홈페이지가 너무 커서 읽지 못했어요.",
+  not_html: "홈페이지 글을 찾지 못했어요.",
+  http_error: "홈페이지가 열리지 않았어요.",
+  network: "홈페이지에 연결하지 못했어요.",
+};
+export function sourceMessage(s: AiSource): string | null {
+  if (!s) return null;
+  if (s.ok) return "가게 홈페이지를 읽었어요.";
+  return SOURCE_REASON[s.reason ?? ""] ?? "주소를 읽지 못했어요.";
+}

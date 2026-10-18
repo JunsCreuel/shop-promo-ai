@@ -71,6 +71,16 @@ Authentication → 설정 → **승인된 도메인**에 2-5 주소의 도메인
 | 로그인 창에서 `auth/unauthorized-domain` | 4단계 승인된 도메인 추가 |
 | 화면은 뜨는데 저장할 때 오류 | 1-4·1-5 데이터베이스·Storage 를 만들었는지, 5단계 규칙을 올렸는지 확인 |
 
+## 배너 자동 제작 AI 담당자 켜기 (ANTHROPIC_API_KEY)
+
+`/create` 의 AI 담당자(문장·가게 홈페이지·메뉴판 사진 읽기, 문구 작성)는 Claude API 키가 있어야 켜진다. 키가 없으면 규칙으로만 읽는 "간단 읽기"로 동작한다.
+
+1. https://console.anthropic.com → 결제(크레딧) 등록 → **Limits 에서 월 사용 한도**를 낮게 걸어 둔다 (비용 안전장치)
+2. API Keys → 새 키 만들기 → 값을 복사 (채팅·저장소·문서에 붙여 넣지 않는다)
+3. Firebase 콘솔 → App Hosting → 백엔드 → 설정 → 환경 → 변수 추가 → 이름 `ANTHROPIC_API_KEY`, 종류 **보안 비밀(Secret)** 로 값 붙여넣기 → 저장
+4. 새 출시 만들기(Create rollout) → `main`
+- 사용 제한: 같은 IP 하루 20번, 사이트 전체 하루 300번 (`src/app/api/auto/analyze/route.ts`)
+
 ## 나중에 (구체화 단계에서)
 
 비밀값은 터미널에서 `npx firebase-tools apphosting:secrets:set 이름 --project 프로젝트ID` 로 등록하고 `apphosting.yaml` 에 연결합니다.
