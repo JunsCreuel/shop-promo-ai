@@ -1,0 +1,74 @@
+import { NextResponse } from "next/server";
+import { z } from "zod";
+import { HttpError, handleRouteError, jsonError, readJson } from "@/lib/http";
+import { clientIpFrom } from "@/lib/security/clientIp";
+import { rateLimit } from "@/lib/security/rateLimit";
+import { ImageGenError, generateBackground, isImageConfigured } from "@/lib/auto/imageGen";
+import { STYLE_IDS } from "@/components/auto-banner/presets";
+
+/**
+ * POST /api/auto/image — 스타일 프리셋으로 배경 그림 1장 만들기 (fal.ai).
+ * 화면에서는 스타일·비율·소재(짧은 영문)·색(HEX)만 받고, 프롬프트는 서버가 만든다.
+ *
+ * 비용·악용 막기: 같은 IP 하루 12장, 사이트 전체 하루 120장 (Firestore + 서버 메모리).
+ * 그림 한 장 비용은 fal 요금표 기준 (약 수십 원, 확인 필요). 콘솔에서 월 사용 한도를 꼭 걸어 둔다.
+ */
+
+const bodySchema = z.object({
+  style: z.enum(STYLE_IDS as [string, ...string[]]),
+  orientation: z.enum(["portrait", "landscape"]),
+  // 소재는 영문·숫자·기본 문장부호만 (프롬프트에 다른 지시를 끼워 넣지 못하게)
+  subject: z.string().max(120).regex(/^[A-Za-z0-9 ,.'()-]*$/).default(""),
+  palette: z.array(z.string().regex(/^#[0-9a-fA-F]{6}$/)).max(4).default([]),
+  mood: z.enum(["luxury", "warm", "clean", "bright", "chic", "natural"]).default("warm"),
+});
+
+const MOOD_TEXT: Record<string, string> = {
+  luxury: "quiet luxury, refined and premium",
+  warm: "warm, cozy and welcoming",
+  clean: "clean, fresh and modern",
+  bright: "bright, soft and lovely",
+  chic: "chic, bold and sophisticated",
+  natural: "natural, organic and calm",
+};
+const DEFAULT_SUBJECT = "skincare serum bottles, folded white towels and smooth spa stones";
+
+const PER_IP_PER_DAY = 12;
+const GLOBAL_PER_DAY = 120;
+const DAY = 24 * 60 * 60;
+const memory = new Map<string, { day: string; n: number }>();
+function memoryHit(key: string, limit: number): boolean {
+  const day = new Date().toISOString().slice(0, 10);
+  const cur = memory.get(key);
+  const n = cur && cur.day === day ? cur.n + 1 : 1;
+  memory.set(key, { day, n });
+  if (memory.size > 5000) memory.clear();
+  return n <= limit;
+}
+
+export const maxDuration = 120;
+
+export async function POST(request: Request) {
+  try {
+    const body = await readJson(request, bodySchema);
+    if (!isImageConfigured()) return jsonError(503, "not_implemented", "AI 그림 기능이 아직 연결되지 않았어요.");
+
+    const ip = clientIpFrom(request.headers);
+    const okMem = memoryHit(`ip:${ip}`, PER_IP_PER_DAY) && memoryHit("global", GLOBAL_PER_DAY);
+    const [perIp, global] = await Promise.all([rateLimit(`autoimg:ip:${ip}`, PER_IP_PER_DAY, DAY), rateLimit("autoimg:global", GLOBAL_PER_DAY, DAY)]);
+    if (!okMem || !perIp.ok || !global.ok) throw new HttpError(429, "quota_exceeded", "오늘 만들 수 있는 AI 그림 수를 다 썼어요. 내일 다시 써 주세요.");
+
+    const img = await generateBackground(body.style as (typeof STYLE_IDS)[number], body.orientation, {
+      subject: body.subject.trim() || DEFAULT_SUBJECT,
+      palette: body.palette.length ? body.palette : ["warm beige", "soft brown"],
+      mood: MOOD_TEXT[body.mood],
+    });
+    return NextResponse.json({ ok: true, image: img.dataUrl, width: img.width, height: img.height });
+  } catch (err) {
+    if (err instanceof ImageGenError) {
+      const msg = err.kind === "blocked" ? "이 내용으로는 그림을 만들 수 없어요. 다른 스타일로 시도해 주세요." : "AI 그림을 만들지 못했어요. 잠시 후 다시 시도해 주세요.";
+      return jsonError(502, "internal_error", msg);
+    }
+    return handleRouteError(err);
+  }
+}

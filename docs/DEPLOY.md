@@ -81,6 +81,16 @@ Authentication → 설정 → **승인된 도메인**에 2-5 주소의 도메인
 4. 새 출시 만들기(Create rollout) → `main`
 - 사용 제한: 같은 IP 하루 20번, 사이트 전체 하루 300번 (`src/app/api/auto/analyze/route.ts`)
 
+## 배너 자동 제작 AI 배경 그림 켜기 (FAL_KEY)
+
+`/create` 의 "AI 스타일 시안"은 fal.ai 그림 모델(현재 FLUX1.1 [pro] ultra)로 배경을 그린다. 키가 없으면 색 바탕 미리보기만 나온다.
+
+1. https://fal.ai 가입 → 결제 수단 등록 → **사용 한도(예산) 설정** → API 키 만들기 (값은 채팅·저장소·문서에 붙여 넣지 않는다)
+2. Firebase 콘솔 → App Hosting → 백엔드 → 설정 → 환경 → 변수 추가 → 이름 `FAL_KEY`, 종류 **보안 비밀(Secret)** → 저장
+3. 새 출시 만들기(Create rollout) → `main`
+- 사용 제한: 같은 IP 하루 12장, 사이트 전체 하루 120장 (`src/app/api/auto/image/route.ts`)
+- 원장님 사진은 fal 로 보내지 않는다 (글로 된 지시문만 보냄)
+
 ## 나중에 (구체화 단계에서)
 
 비밀값은 터미널에서 `npx firebase-tools apphosting:secrets:set 이름 --project 프로젝트ID` 로 등록하고 `apphosting.yaml` 에 연결합니다.

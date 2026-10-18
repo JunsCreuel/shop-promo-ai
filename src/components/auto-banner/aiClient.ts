@@ -1,10 +1,11 @@
 import type { AiCopy } from "./copy";
 import type { Audience, Mood, Purpose, Tone } from "./options";
+import type { Orientation, StyleId } from "./presets";
 
 /** /api/auto/analyze 응답 (서버 lib/auto/analyze.ts 의 결과 모양) */
 export type AiResult = {
   shop: { name: string; category: string; intro: string; phone: string; address: string; benefit: string; period: string; menus: { name: string; price: string }[] };
-  design: { purpose: Purpose; mood: Mood; tone: Tone; audience: Audience; sizes: string[]; reason: string };
+  design: { purpose: Purpose; mood: Mood; tone: Tone; audience: Audience; sizes: string[]; styles: StyleId[]; subject: string; reason: string };
   copy: AiCopy;
   notes: string;
 };
@@ -53,4 +54,20 @@ export function sourceMessage(s: AiSource): string | null {
   if (!s) return null;
   if (s.ok) return "가게 홈페이지를 읽었어요.";
   return SOURCE_REASON[s.reason ?? ""] ?? "주소를 읽지 못했어요.";
+}
+
+export type ImageResponse = { kind: "ok"; image: string } | { kind: "off" } | { kind: "error"; message: string };
+
+/** 스타일 배경 그림 1장 (서버가 fal.ai 로 만든다) */
+export async function callImage(style: StyleId, orientation: Orientation, subject: string, palette: string[], mood: Mood): Promise<ImageResponse> {
+  try {
+    const clean = subject.replace(/[^A-Za-z0-9 ,.'()-]/g, " ").replace(/\s+/g, " ").trim().slice(0, 120);
+    const res = await fetch("/api/auto/image", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ style, orientation, subject: clean, palette, mood }) });
+    const data = (await res.json().catch(() => null)) as { ok?: boolean; image?: string; message?: string } | null;
+    if (res.status === 503) return { kind: "off" };
+    if (!res.ok || !data?.ok || !data.image) return { kind: "error", message: data?.message ?? "AI 그림을 만들지 못했어요." };
+    return { kind: "ok", image: data.image };
+  } catch {
+    return { kind: "error", message: "인터넷 연결을 확인해 주세요." };
+  }
 }

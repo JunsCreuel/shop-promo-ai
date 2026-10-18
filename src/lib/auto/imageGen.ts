@@ -1,0 +1,99 @@
+import "server-only";
+import { createFalClient } from "@fal-ai/client";
+import { STYLE_PRESETS, type Orientation, type StyleId } from "@/components/auto-banner/presets";
+
+/**
+ * 스타일 프리셋으로 배경 그림을 만든다 (fal.ai).
+ * - 키는 환경 변수 FAL_KEY. 키·프롬프트 원문은 로그에 남기지 않는다.
+ * - 프롬프트는 서버에서만 완성한다. 화면에서 받는 값(소재·색)은 짧은 영문·HEX 로 걸러서 끼운다.
+ * - 그림은 fal 이 준 주소에서 받아 data URL 로 돌려준다 (편집기에서 내려받을 때 다른 사이트 그림이라 막히는 일 방지).
+ * - 모델은 IMAGE_MODEL 한 곳만 바꾸면 교체된다.
+ */
+
+/** 지금 쓰는 그림 모델: FLUX1.1 [pro] ultra (약 400만 화소, 9:21·21:9 비율 지원) */
+export const IMAGE_MODEL = "fal-ai/flux-pro/v1.1-ultra" as const;
+
+const RATIO: Record<Orientation, "9:16" | "21:9"> = { portrait: "9:16", landscape: "21:9" };
+const AREA_TEXT: Record<string, string> = {
+  top: "the upper third of the frame",
+  bottom: "the lower third of the frame",
+  left: "the left third of the frame",
+  right: "the right third of the frame",
+};
+
+/** 가이드 3장 공통 프롬프트의 끝부분 + 공통 네거티브 */
+const COMMON_TAIL =
+  "Create a strong visual hierarchy with one dominant focal point. The composition must remain readable from a distance and suitable for professional advertising and large-format printing. Do not generate letters, words, Korean or English text, logos, prices, dates, phone numbers, watermarks, signage, mockup frames or illegible pseudo-text.";
+const COMMON_AVOID = "Avoid: illegible text, random letters, fake logo, watermark, excessive details, cluttered composition, weak contrast, multiple focal points, stock photo look, distorted product, malformed hands, low resolution, busy text area";
+
+export function isImageConfigured(): boolean {
+  return Boolean(process.env.FAL_KEY);
+}
+
+export type ImageVars = { subject: string; palette: string[]; mood: string };
+
+export function buildPrompt(style: StyleId, orientation: Orientation, v: ImageVars): string {
+  const p = STYLE_PRESETS[style];
+  const area = AREA_TEXT[p.textArea[orientation]];
+  const format = orientation === "landscape" ? "a wide horizontal storefront banner" : "a vertical standing banner poster";
+  const body = p.prompt
+    .replaceAll("{subject}", v.subject)
+    .replaceAll("{industry}", "Korean skincare and esthetic salon")
+    .replaceAll("{palette}", v.palette.join(", "))
+    .replaceAll("{text_area}", area);
+  return `${body} Format: ${format}. Visual mood: ${v.mood}. ${COMMON_TAIL} ${COMMON_AVOID}, ${p.avoid}.`;
+}
+
+let client: ReturnType<typeof createFalClient> | null = null;
+function fal() {
+  if (!client) client = createFalClient({ credentials: process.env.FAL_KEY });
+  return client;
+}
+
+export class ImageGenError extends Error {
+  constructor(public kind: "api" | "blocked" | "download") {
+    super(kind);
+  }
+}
+
+const MAX_IMAGE_BYTES = 15_000_000;
+
+/** 생성 → 내려받기 → data URL */
+export async function generateBackground(style: StyleId, orientation: Orientation, v: ImageVars): Promise<{ dataUrl: string; width: number; height: number }> {
+  let url: string;
+  let width = 0;
+  let height = 0;
+  try {
+    const res = await fal().subscribe(IMAGE_MODEL, {
+      input: { prompt: buildPrompt(style, orientation, v), aspect_ratio: RATIO[orientation], num_images: 1, output_format: "jpeg", safety_tolerance: "2" },
+    });
+    const img = (res.data as { images?: { url: string; width?: number; height?: number }[]; has_nsfw_concepts?: boolean[] }).images?.[0];
+    if (!img?.url) throw new ImageGenError("blocked");
+    if ((res.data as { has_nsfw_concepts?: boolean[] }).has_nsfw_concepts?.[0]) throw new ImageGenError("blocked");
+    url = img.url;
+    width = img.width ?? 0;
+    height = img.height ?? 0;
+  } catch (e) {
+    if (e instanceof ImageGenError) throw e;
+    console.warn("[auto/image] 생성 실패", (e as { status?: number })?.status ?? "network");
+    throw new ImageGenError("api");
+  }
+
+  // fal 이 돌려준 주소만 받는다
+  let host = "";
+  try {
+    const u = new URL(url);
+    host = u.hostname;
+    if (u.protocol !== "https:" || !(host === "fal.media" || host.endsWith(".fal.media") || host.endsWith(".fal.run") || host.endsWith(".fal.ai"))) throw new Error("host");
+  } catch {
+    console.warn("[auto/image] 예상 밖 그림 주소", host);
+    throw new ImageGenError("download");
+  }
+  const r = await fetch(url, { signal: AbortSignal.timeout(20_000) }).catch(() => null);
+  if (!r?.ok) throw new ImageGenError("download");
+  const type = r.headers.get("content-type") ?? "image/jpeg";
+  if (!/^image\/(jpeg|png|webp)/.test(type)) throw new ImageGenError("download");
+  const buf = Buffer.from(await r.arrayBuffer());
+  if (buf.length > MAX_IMAGE_BYTES) throw new ImageGenError("download");
+  return { dataUrl: `data:${type.split(";")[0]};base64,${buf.toString("base64")}`, width, height };
+}
