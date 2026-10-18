@@ -13,14 +13,29 @@ import { EXAMPLES, moodFrom, parsePrompt, type Parsed } from "./parse";
 import { clearPrompt, peekPrompt } from "./promptStore";
 import { PromptBox } from "./PromptBox";
 import { OptionsPanel } from "./OptionsPanel";
+import { callAnalyze, shrinkForAi, sourceMessage, type AiResult, type AiSource } from "./aiClient";
 
 /**
  * 자동 제작 화면 (/create). Suno 처럼 입력창 하나 + 조건 설정.
- * 1단계: 문장은 규칙으로 읽고(parse.ts), 배치 틀 × 색 × 글을 조합해 크기별 한 세트로 만든다.
- * 다음 단계에서 Claude 가 문장·가게 주소·메뉴판 사진을 읽는다.
+ * - 만들기를 누르면 먼저 규칙(parse.ts)으로 바로 시안을 보여 주고,
+ *   AI 담당자(Claude, /api/auto/analyze)가 문장·가게 홈페이지·메뉴판 사진을 읽은 결과가 오면 시안을 바꾼다.
+ * - 원장님이 조건 설정에서 직접 바꾼 값은 AI 가 덮어쓰지 않는다.
  */
 
 const INPUT = "h-12 w-full rounded-btn border border-line bg-white px-4 text-base outline-none focus:border-2 focus:border-ink";
+
+type AiState = { status: "idle" | "loading" | "done" | "off" | "error"; message?: string; result?: AiResult; source?: AiSource };
+
+/** AI 가 찾은 값으로 채운다 (빈 값은 건드리지 않음) */
+function mergeAi(prev: ShopInput, r: AiResult["shop"]): ShopInput {
+  const next = { ...prev };
+  for (const k of ["name", "intro", "phone", "benefit", "period"] as const) if (r[k].trim()) next[k] = r[k].trim();
+  const menus = r.menus.filter((m) => m.name.trim()).map((m) => ({ name: m.name.trim(), price: m.price.trim() }));
+  if (menus.length) next.menus = menus.slice(0, 8);
+  return next;
+}
+
+const CHOSEN_LABEL: Partial<Record<keyof AutoOptions, string>> = { purpose: "용도", tone: "문구 말투", audience: "손님층", sizes: "크기", color: "주 색" };
 
 /** 사용자가 적은 값은 두고, 문장에서 새로 알아낸 값만 덮어쓴다 */
 function mergeShop(prev: ShopInput, p: Parsed): ShopInput {
@@ -43,22 +58,76 @@ export default function AutoCreate({ initialName = "" }: { initialName?: string 
   const [seed, setSeed] = useState(0);
   const [fontFamily] = useState(() => canvasSansFamily());
   const [fontsTick, setFontsTick] = useState(0);
+  const [ai, setAi] = useState<AiState>({ status: handoff?.go ? "loading" : "idle" });
+  const [menuImages, setMenuImages] = useState<string[]>([]);
+  // 원장님이 조건 설정에서 직접 바꾼 항목 (AI 가 덮어쓰지 않음)
+  const touched = useRef(new Set<keyof AutoOptions>());
+  const req = useRef(0);
+  const menuRef = useRef<HTMLInputElement>(null);
 
+  /** 원장님이 직접 고른 조건을 AI 에게 알려 줄 글 */
+  function chosenText(o: AutoOptions): string {
+    const lines = [...touched.current].flatMap((k) => (CHOSEN_LABEL[k] ? [`${CHOSEN_LABEL[k]}: ${JSON.stringify(o[k])}`] : []));
+    if (o.style.trim()) lines.unshift(`스타일: ${o.style.trim()}`);
+    return lines.join("\n");
+  }
+
+  async function runAi(t: string, o: AutoOptions, images: string[], ruleSizes: boolean) {
+    const id = ++req.current;
+    const r = await callAnalyze(t, chosenText(o), images);
+    if (id !== req.current) return; // 더 새 요청이 있음
+    if (r.kind === "off") return setAi({ status: "off" });
+    if (r.kind === "error") return setAi({ status: "error", message: r.message });
+    const { result } = r;
+    setShop((s) => mergeAi(s, result.shop));
+    setOpt((cur) => {
+      const keep = (k: keyof AutoOptions) => touched.current.has(k);
+      const sizes = result.design.sizes.filter((x) => BANNER_SIZES.some((b) => b.id === x));
+      return {
+        ...cur,
+        purpose: keep("purpose") ? cur.purpose : result.design.purpose,
+        tone: keep("tone") ? cur.tone : result.design.tone,
+        audience: keep("audience") ? cur.audience : result.design.audience,
+        mood: result.design.mood,
+        sizes: keep("sizes") || ruleSizes || !sizes.length ? cur.sizes : sizes,
+      };
+    });
+    setParsed((p) => p ?? { shop: {}, opt: {}, url: null, found: [] });
+    setAi({ status: "done", result, source: r.source });
+    setSeed(0);
+  }
+
+  // 첫 화면에서 만들기를 누르고 넘어왔으면 바로 AI 담당자에게 맡긴다
   useEffect(() => {
     if (handoff) clearPrompt();
-  }, [handoff]);
+    // runAi 는 서버 응답을 기다린 뒤에만 state 를 바꾼다 (처음 한 번만 부름)
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    if (handoff?.go) void runAi(handoff.text, opt, [], Boolean(first?.opt.sizes));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
-  function make() {
+  function make(images = menuImages) {
     const p = parsePrompt(text);
+    const nextOpt = { ...opt, ...p.opt };
     setParsed(p);
     setShop((s) => mergeShop(s, p));
-    setOpt((o) => ({ ...o, ...p.opt }));
+    setOpt(nextOpt);
     setSeed(0);
+    setAi({ status: "loading" });
+    void runAi(text, nextOpt, images, Boolean(p.opt.sizes));
+  }
+
+  async function pickMenuPhotos(files: FileList | null) {
+    if (!files?.length) return;
+    const imgs = await Promise.all(Array.from(files).filter((f) => f.type.startsWith("image/")).slice(0, 3).map(shrinkForAi));
+    setMenuImages(imgs);
+    make(imgs);
   }
 
   const eff: AutoOptions = useMemo(() => ({ ...opt, mood: moodFrom(opt.style) ?? moodFrom(text) ?? opt.mood, wish: opt.style }), [opt, text]);
   const sizes = useMemo(() => eff.sizes.map((id) => BANNER_SIZES.find((s) => s.id === id)).filter((s): s is BannerSize => Boolean(s)), [eff.sizes]);
-  const sets = useMemo(() => (parsed ? makeSets({ ...shop, photo: photos[0] ?? null }, eff, sizes, seed) : []), [parsed, shop, photos, eff, sizes, seed]);
+  const aiCopy = ai.status === "done" ? (ai.result?.copy ?? null) : null;
+  const sets = useMemo(() => (parsed ? makeSets({ ...shop, photo: photos[0] ?? null }, eff, sizes, seed, 2, aiCopy) : []), [parsed, shop, photos, eff, sizes, seed, aiCopy]);
 
   // 캔버스 글꼴을 미리 받아 둔 뒤 다시 그린다
   useEffect(() => {
@@ -89,9 +158,24 @@ export default function AutoCreate({ initialName = "" }: { initialName?: string 
           onPhotos={setPhotos}
           optionsOpen={optionsOpen}
           onToggleOptions={() => setOptionsOpen((v) => !v)}
-          onSubmit={make}
+          onSubmit={() => make()}
         />
-        {optionsOpen && <OptionsPanel opt={opt} onChange={(patch) => setOpt((o) => ({ ...o, ...patch }))} />}
+        <div className="flex flex-wrap items-center gap-x-4 gap-y-1 px-1">
+          <button type="button" onClick={() => menuRef.current?.click()} className="press inline-flex min-h-11 items-center gap-2 text-sm font-medium text-brand-700 underline-offset-4 hover:underline">
+            메뉴판·가격표 사진으로 메뉴 채우기{menuImages.length ? ` (${menuImages.length}장)` : ""}
+          </button>
+          <input ref={menuRef} type="file" accept="image/*" multiple className="hidden" onChange={(e) => void pickMenuPhotos(e.target.files)} />
+          <p className="text-xs text-muted">＋로 올린 가게 사진은 이 브라우저 안에서만 써요. 메뉴판 사진은 글자를 읽으려고 AI(Anthropic)에 보내고, 저장하지 않아요.</p>
+        </div>
+        {optionsOpen && (
+          <OptionsPanel
+            opt={opt}
+            onChange={(patch) => {
+              for (const k of Object.keys(patch) as (keyof AutoOptions)[]) touched.current.add(k);
+              setOpt((o) => ({ ...o, ...patch }));
+            }}
+          />
+        )}
 
         {!parsed && (
           <div className="pt-4">
@@ -110,12 +194,8 @@ export default function AutoCreate({ initialName = "" }: { initialName?: string 
 
         {parsed && (
           <div className="space-y-3">
-            {parsed.url && (
-              <p className="rounded-card bg-brand-50 px-4 py-3 text-sm text-body">
-                <b className="font-medium text-brand-700">{parsed.url.kind === "naver" ? "네이버 플레이스" : "가게 홈페이지"} 주소를 받았어요.</b> 주소에서 가게 정보를 읽어 오는 기능은 다음 단계(AI 담당자 연결)에서 켜져요. 지금은 아래에서 가게 정보를 확인해 주세요.
-              </p>
-            )}
-            {parsed.found.length > 0 && (
+            <AiStatus ai={ai} onRetry={() => make()} />
+            {ai.status !== "done" && parsed.found.length > 0 && (
               <div className="flex flex-wrap items-center gap-2">
                 <span className="text-sm text-muted">알아낸 정보</span>
                 {parsed.found.map((f) => (
@@ -179,6 +259,49 @@ export default function AutoCreate({ initialName = "" }: { initialName?: string 
           </div>
         </section>
       )}
+    </div>
+  );
+}
+
+/** AI 담당자 상태 줄 */
+function AiStatus({ ai, onRetry }: { ai: AiState; onRetry: () => void }) {
+  if (ai.status === "idle") return null;
+  if (ai.status === "loading")
+    return (
+      <p className="flex items-center gap-2 rounded-card bg-brand-50 px-4 py-3 text-sm text-body" role="status">
+        <span className="inline-block h-4 w-4 animate-spin rounded-full border-2 border-brand-300 border-t-brand-700" aria-hidden />
+        AI 담당자가 가게를 읽고 문구를 쓰고 있어요… 그동안 간단히 읽은 내용으로 먼저 보여 드려요.
+      </p>
+    );
+  if (ai.status === "off") return <p className="rounded-card bg-subtle px-4 py-3 text-sm text-muted">AI 담당자가 아직 연결되지 않아 간단 읽기로 만들었어요.</p>;
+  if (ai.status === "error")
+    return (
+      <div className="flex flex-wrap items-center justify-between gap-2 rounded-card bg-subtle px-4 py-3 text-sm text-body">
+        <span>{ai.message} 지금은 간단 읽기로 만든 시안이에요.</span>
+        <button type="button" onClick={onRetry} className="press inline-flex h-11 items-center rounded-full border border-line bg-white px-4 font-medium hover:bg-subtle">
+          다시 시도
+        </button>
+      </div>
+    );
+  const r = ai.result!;
+  const src = sourceMessage(ai.source ?? null);
+  const found = [r.shop.name && `가게 ${r.shop.name}`, r.shop.category && r.shop.category, r.shop.phone && `전화 ${r.shop.phone}`, r.shop.benefit && `혜택 ${r.shop.benefit}`, r.shop.period && `기간 ${r.shop.period}`, r.shop.menus.length ? `메뉴 ${r.shop.menus.length}개` : ""].filter(Boolean) as string[];
+  return (
+    <div className="space-y-2 rounded-card bg-brand-50 px-4 py-3 text-sm text-body">
+      <p>
+        <b className="font-medium text-brand-700">AI 담당자</b> {r.design.reason}
+      </p>
+      {src && <p className="text-muted">{src}</p>}
+      {found.length > 0 && (
+        <div className="flex flex-wrap gap-2">
+          {found.map((f) => (
+            <span key={f} className="rounded-full bg-white px-3 py-1">
+              {f}
+            </span>
+          ))}
+        </div>
+      )}
+      {r.notes && <p className="text-muted">확인해 주세요: {r.notes}</p>}
     </div>
   );
 }
