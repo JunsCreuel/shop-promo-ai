@@ -2,13 +2,14 @@ import Link from "next/link";
 import { SITE } from "@/config/site";
 import { MobileMenu } from "@/components/landing/MobileMenu";
 import { Reveal } from "@/components/landing/Reveal";
+import { HeroPrompt } from "@/components/landing/HeroPrompt";
 
 /**
  * 서비스 소개 화면 ( / ). 누구나 볼 수 있다.
  * 내용 기준: docs/design/business.md (사업 틀). 디자인 규칙: DESIGN.md
  *
  * 섹션 구성 (같은 배치를 연달아 쓰지 않는다)
- * 1. 첫 화면 — 7:5 비대칭 스플릿, 왼쪽 정렬 큰 제목 + 휴대폰 가게 페이지와 X배너 모형
+ * 1. 첫 화면 — Suno 처럼 가운데 타이핑 제목 + 입력창 하나 (+ 조건 설정)
  * 2. 고민 — 큰 글씨 한 문장 + 구분선으로 나눈 3줄 목록
  * 3. 서비스 — 크기가 다른 칸 4개(벤토): 가게 페이지 / 인쇄 배너 / 글 / 가격 일괄 변경
  * 4. 사용 방법 — 번호가 큰 가로 순서도
@@ -94,7 +95,7 @@ export default function Home() {
       {/* 상단 메뉴 */}
       <header className="sticky top-0 z-30 border-b border-line-soft bg-white/90 backdrop-blur">
         <div className="mx-auto flex h-16 max-w-[1120px] items-center justify-between px-5">
-          <Link href="/" className="whitespace-nowrap text-lg font-bold">
+          <Link href="/" className="whitespace-nowrap font-display text-lg font-bold">
             {SITE.name}
           </Link>
           <nav className="hidden items-center gap-8 text-base text-body md:flex">
@@ -117,79 +118,16 @@ export default function Home() {
       </header>
 
       <main>
-        {/* 1. 첫 화면: 7:5 스플릿 */}
-        <section className="mx-auto grid max-w-[1120px] items-center gap-12 px-5 py-16 md:grid-cols-12 md:py-24">
-          <div className="md:col-span-7">
-            <span className="inline-block rounded-full bg-brand-100 px-3 py-1 text-sm font-medium text-brand-700">
-              에스테틱·피부관리샵 전용 홍보 서비스
-            </span>
-            <h1 className="mt-6 text-2xl font-bold leading-tight md:text-3xl">
-              가게 정보 한 번이면,
-              <br />
-              <span className="text-brand-500">홍보물이 알아서</span> 따라와요
-            </h1>
-            <p className="mt-6 max-w-[480px] text-base text-muted md:text-lg md:leading-relaxed">
-              가게 페이지, X배너·현수막, 인스타 글까지. 관리 가격을 70,000원에서 65,000원으로 바꾸면 전부 같이 바뀝니다.
-            </p>
-            {/* 가게 이름만 넣고 바로 자동 제작으로 */}
-            <form action="/create" className="mt-8 flex max-w-[520px] flex-col gap-3 sm:flex-row">
-              <label htmlFor="hero-shop-name" className="sr-only">가게 이름</label>
-              <input
-                id="hero-shop-name"
-                name="name"
-                maxLength={40}
-                placeholder="가게 이름을 넣어 보세요"
-                className="h-12 min-w-0 flex-1 rounded-btn border border-line bg-white px-4 text-base outline-none focus:border-2 focus:border-ink"
-              />
-              <button type="submit" className={BTN_PRIMARY}>
-                배너 자동으로 만들기
-              </button>
-            </form>
-            <div className="mt-4 flex flex-wrap gap-x-6 text-sm font-medium">
-              <Link href="/banner" className="inline-flex min-h-11 items-center text-body underline-offset-4 hover:underline">
-                직접 만들기 →
-              </Link>
-              <Link href="/signup" className="inline-flex min-h-11 items-center text-body underline-offset-4 hover:underline">
-                우리 가게 페이지 만들기 →
-              </Link>
-            </div>
-            <ul className="mt-8 flex flex-wrap gap-x-6 gap-y-2 text-sm text-muted">
-              <li>· 실제 인쇄 크기로 저장</li>
-              <li>· 부산·울산·경남 방문 매니저</li>
-              <li>· 디자인 몰라도 템플릿으로</li>
-            </ul>
-          </div>
-
-          {/* 가게 페이지(휴대폰) + X배너 모형 */}
-          <div className="relative mx-auto w-full max-w-[400px] md:col-span-5">
-            <div className="rounded-[32px] border-4 border-ink bg-white p-4 shadow-float">
-              <div className="rounded-card bg-brand-700 p-6 text-white">
-                <p className="text-xs opacity-80">해운대 · 피부관리실</p>
-                <p className="mt-2 text-lg font-bold">골목 안 조용한 관리실</p>
-                <div className="mt-4 flex gap-2">
-                  <span className="rounded-full bg-white px-3 py-1 text-xs font-medium text-brand-700">예약하기</span>
-                  <span className="rounded-full border border-white/60 px-3 py-1 text-xs">전화하기</span>
-                </div>
-              </div>
-              <div className="mt-3 divide-y divide-line-soft">
-                {[
-                  ["수분 진정 관리", "70,000원"],
-                  ["각질 정돈 관리", "60,000원"],
-                  ["데콜테·어깨 관리", "55,000원"],
-                ].map(([name, price]) => (
-                  <div key={name} className="flex justify-between px-2 py-3 text-sm">
-                    <span>{name}</span>
-                    <span className="font-bold tabular-nums">{price}</span>
-                  </div>
-                ))}
-              </div>
-            </div>
-            {/* X배너 비율 (1:3) */}
-            <div className="absolute -bottom-8 -left-16 hidden h-[240px] w-[80px] flex-col items-center justify-between rounded-btn bg-ink px-2 py-4 text-white shadow-float md:flex">
-              <p className="text-sm font-bold">가을 이벤트</p>
-              <p className="text-lg font-bold text-brand-300">20%</p>
-              <p className="text-xs text-white/70">X배너</p>
-            </div>
+        {/* 1. 첫 화면: Suno 처럼 타이핑 제목 + 입력창 하나 */}
+        <section className="px-5 pb-16 pt-16 md:pb-24 md:pt-24">
+          <HeroPrompt />
+          <div className="mt-6 flex flex-wrap justify-center gap-x-6 text-sm font-medium">
+            <Link href="/banner" className="inline-flex min-h-11 items-center text-body underline-offset-4 hover:underline">
+              템플릿으로 직접 만들기 →
+            </Link>
+            <Link href="/signup" className="inline-flex min-h-11 items-center text-body underline-offset-4 hover:underline">
+              우리 가게 페이지 만들기 →
+            </Link>
           </div>
         </section>
 

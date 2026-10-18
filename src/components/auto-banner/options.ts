@@ -40,6 +40,11 @@ export const TONES: { id: Tone; label: string }[] = [
 
 /** 자동 제작에서 고를 수 있는 크기 (templates.ts BANNER_SIZES 의 id) */
 export const AUTO_SIZE_IDS = ["xbanner", "banner3000", "a2", "a3", "a4", "sns"] as const;
+export const SIZE_SHORT: Record<string, string> = { xbanner: "X배너", banner3000: "현수막", a2: "포스터 A2", a3: "포스터 A3", a4: "A4 안내문", sns: "SNS 1:1" };
+export const DEFAULT_SIZES = ["xbanner", "banner3000", "a3"];
+
+export const DEFAULT_OPTIONS: AutoOptions = { purpose: "event", mood: "warm", color: null, audience: "all", tone: "polite", sizes: DEFAULT_SIZES, wish: "", style: "", textScale: 1, decor: 1 };
+export const EMPTY_SHOP: ShopInput = { name: "", intro: "", phone: "", benefit: "", period: "", menus: [{ name: "", price: "" }], photo: null };
 
 export type MenuItem = { name: string; price: string };
 
@@ -63,7 +68,17 @@ export type AutoOptions = {
   color: string | null;
   audience: Audience;
   tone: Tone;
-  sizeId: string;
+  /** 한 번에 만들 크기들 (기본: X배너 + 현수막 + A3 포스터 한 세트) */
+  sizes: string[];
   /** 원하는 느낌 (2단계에서 AI 가 반영) */
   wish: string;
+  /** 스타일 태그 글 (Suno 의 Styles 칸처럼 눌러서 넣는 낱말들) */
+  style: string;
+  /** 글자 크기 배율 (0.8 ~ 1.3) */
+  textScale: number;
+  /** 장식 정도 0 없음 · 1 보통 · 2 많이 */
+  decor: number;
 };
+
+/** 스타일 칸에 눌러 넣는 태그 (분위기 낱말은 parse.ts 가 분위기로 읽는다) */
+export const STYLE_TAGS = ["고급스러운", "따뜻한", "깔끔한", "화사한", "시크한", "자연주의", "호텔 스파", "미니멀", "골드 포인트", "파스텔", "식물", "손글씨 느낌", "레트로", "큼직한 숫자"];

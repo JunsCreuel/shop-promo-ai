@@ -44,11 +44,34 @@ export function makeVariants(shop: ShopInput, opt: AutoOptions, size: BannerSize
     const layout = pref[(seed + i) % pref.length];
     const palette = withAccent(pals[(seed + i) % pals.length], opt.color);
     const content = buildContent(shop, opt, seed + i);
-    const { background, layers } = compose(layout, content, palette, size, shop.photo, opt.audience);
+    const { background, layers } = compose(layout, content, palette, size, shop.photo, opt.audience, { textScale: opt.textScale, decor: opt.decor });
     out.push({ key: `${seed}-${i}-${layout}-${palette.id}`, layout, palette, background, layers });
   }
   return out;
 }
+
+export type SetItem = { size: BannerSize; background: string; layers: Layer[] };
+export type DesignSet = { key: string; layout: LayoutId; palette: Palette; items: SetItem[] };
+
+/**
+ * 같은 디자인(배치 틀·색·문구)으로 여러 크기를 한 세트로 만든다. 세트 count 개.
+ * seed 를 바꾸면 다른 조합이 나온다.
+ */
+export function makeSets(shop: ShopInput, opt: AutoOptions, sizes: BannerSize[], seed: number, count = 2): DesignSet[] {
+  const pref = PREFER[opt.purpose][shop.photo ? "photo" : "none"];
+  const pals = PALETTES[opt.mood];
+  return Array.from({ length: count }, (_, i) => {
+    const n = seed * count + i;
+    const layout = pref[n % pref.length];
+    const palette = withAccent(pals[n % pals.length], opt.color);
+    const content = buildContent(shop, opt, n);
+    const items = sizes.map((size) => ({ size, ...compose(layout, content, palette, size, shop.photo, opt.audience, { textScale: opt.textScale, decor: opt.decor }) }));
+    return { key: `${n}-${layout}-${palette.id}`, layout, palette, items };
+  });
+}
+
+/** 지금 그리는 시안의 글자 배율·장식 정도 (compose 가 시작할 때 정한다) */
+let LOOK: Look = { textScale: 1, decor: 1 };
 
 // ───────────────────────── 글 쌓기 ─────────────────────────
 
@@ -108,11 +131,14 @@ function stack(blocks: Block[], box: Box, align: Align, valign: "top" | "center"
     } else if (b.kind === "menu") {
       const fs = b.size * s;
       const row = fs * 2;
+      // 넓은 칸(현수막)에서 이름과 가격이 너무 멀어지지 않게 표 폭을 제한한다
+      const mw = Math.min(box.w, fs * 22);
+      const mx = align === "left" ? box.x : align === "right" ? box.x + box.w - mw : box.x + (box.w - mw) / 2;
       b.items.forEach((m, j) => {
         const ry = y + j * row;
-        layers.push({ id: `${b.id}-n${j}`, kind: "text", text: m.name, x: r(box.x), y: r(ry + (row - fs * 1.2) / 2), width: r(box.w * 0.64), fontSize: r(fs), fontWeight: "500", font: b.font, fill: b.color, align: "left", lineHeight: 1.2 });
-        layers.push({ id: `${b.id}-p${j}`, kind: "text", text: m.price, x: r(box.x + box.w * 0.4), y: r(ry + (row - fs * 1.2) / 2), width: r(box.w * 0.6), fontSize: r(fs), fontWeight: "700", font: b.font, fill: b.priceColor, align: "right", lineHeight: 1.2 });
-        if (j < b.items.length - 1) layers.push({ id: `${b.id}-l${j}`, kind: "rect", x: r(box.x), y: r(ry + row - 1), width: r(box.w), height: Math.max(2, r(fs * 0.05)), fill: b.line });
+        layers.push({ id: `${b.id}-n${j}`, kind: "text", text: m.name, x: r(mx), y: r(ry + (row - fs * 1.2) / 2), width: r(mw * 0.64), fontSize: r(fs), fontWeight: "500", font: b.font, fill: b.color, align: "left", lineHeight: 1.2 });
+        layers.push({ id: `${b.id}-p${j}`, kind: "text", text: m.price, x: r(mx + mw * 0.4), y: r(ry + (row - fs * 1.2) / 2), width: r(mw * 0.6), fontSize: r(fs), fontWeight: "700", font: b.font, fill: b.priceColor, align: "right", lineHeight: 1.2 });
+        if (j < b.items.length - 1) layers.push({ id: `${b.id}-l${j}`, kind: "rect", x: r(mx), y: r(ry + row - 1), width: r(mw), height: Math.max(2, r(fs * 0.05)), fill: b.line });
       });
     } else {
       const rw = b.width * s;
@@ -126,7 +152,7 @@ function stack(blocks: Block[], box: Box, align: Align, valign: "top" | "center"
 
 /** 글 내용 → 블록. u 는 크기 단위(짧은 쪽 1080 기준), big 은 제목 키우기 */
 function blocksFor(c: Content, pal: Palette, u: number, audience: Audience, colors: { ink: string; sub: string; accent: string; onAccent: string; line: string }, big = 1): Block[] {
-  const a = audience === "middle" ? 1.12 : 1;
+  const a = (audience === "middle" ? 1.12 : 1) * LOOK.textScale;
   const ls = audience === "young" ? 12 : 8;
   const out: Block[] = [];
   out.push({ kind: "text", id: "label", text: c.label, size: 30 * u * a, weight: "500", font: "sans", color: colors.accent, ls: ls * u, gap: 0 });
@@ -146,6 +172,11 @@ function blocksFor(c: Content, pal: Palette, u: number, audience: Audience, colo
 // ───────────────────────── 장식 ─────────────────────────
 
 function decorAt(pal: Palette, id: string, x: number, y: number, size: number, rot = 0, alt = false): Layer[] {
+  if (LOOK.decor <= 0) return [];
+  if (LOOK.decor >= 2 && !id.endsWith("+")) {
+    // 많이: 같은 장식을 조금 크게 하고 옆에 하나 더
+    return [...decorAt(pal, `${id}+`, x, y, size * 1.25, rot, alt), ...decorAt(pal, `${id}b+`, x + size * 1.1, y + size * 0.9, size * 0.6, rot + 25, !alt)];
+  }
   const color = alt ? pal.soft : pal.accent;
   const P = (shape: keyof typeof SHAPES, xx: number, yy: number, sz: number, fill: string, rotation = 0, opacity = 1): PathLayer => ({ id: `${id}-${shape}-${Math.round(xx)}`, kind: "path", shape, x: Math.round(xx), y: Math.round(yy), width: Math.round(sz), height: Math.round(sz), fill, rotation, opacity });
   switch (pal.decor) {
@@ -171,7 +202,10 @@ function bgLayer(W: number, H: number, fill: Fill): Layer {
   return { id: "bg", kind: "rect", x: 0, y: 0, width: W, height: H, fill, locked: true, stretch: true };
 }
 
-export function compose(layout: LayoutId, c: Content, pal: Palette, size: BannerSize, photo: string | null, audience: Audience): { background: string; layers: Layer[] } {
+export type Look = { textScale: number; decor: number };
+
+export function compose(layout: LayoutId, c: Content, pal: Palette, size: BannerSize, photo: string | null, audience: Audience, look: Look = { textScale: 1, decor: 1 }): { background: string; layers: Layer[] } {
+  LOOK = look;
   const W = size.width;
   const H = size.height;
   const u = Math.min(W, H) / 1080;
