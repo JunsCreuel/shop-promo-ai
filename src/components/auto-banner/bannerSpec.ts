@@ -68,7 +68,7 @@ export type BannerSpec = z.infer<typeof specSchema>;
 /** 가게 정보 (설계도와 따로, 그대로 넣는 값) */
 export type Facts = { phone: string; address: string; contactLabel: string; cta: string; qr: string | null };
 
-/** Claude 구조화 출력용 JSON 스키마 (위 zod 와 같은 모양) */
+/** Claude 에게 보여 주는 설계도 형식 (위 zod 와 같은 모양). 구조화 출력으로 쓰면 문법이 너무 커서 거절되므로 지시문에 넣는다 */
 const str = { type: "string" } as const;
 const strs = (n: number) => ({ type: "array", items: str, description: `정확히 ${n}개` }) as const;
 export const SPEC_JSON_SCHEMA = {
