@@ -53,7 +53,11 @@ function fal() {
 }
 
 export class ImageGenError extends Error {
-  constructor(public kind: "api" | "blocked" | "download") {
+  /** 화면에 같이 보여 줄 원인 코드 (예: 401, 422, dl-403). 키·프롬프트는 담지 않는다 */
+  constructor(
+    public kind: "api" | "blocked" | "download",
+    public code = "",
+  ) {
     super(kind);
   }
 }
@@ -105,7 +109,7 @@ async function generate(prompt: string, aspect: string): Promise<{ dataUrl: stri
     const fe = e as { status?: number; message?: string; body?: { detail?: unknown } };
     const detail = typeof fe.body?.detail === "string" ? fe.body.detail : Array.isArray(fe.body?.detail) ? (fe.body.detail as { type?: string; loc?: unknown[] }[]).map((d) => `${d.type}@${(d.loc ?? []).join(".")}`).join(",") : "";
     console.warn("[auto/image] 생성 실패", fe.status ?? "network", (detail || fe.message || "").slice(0, 200));
-    throw new ImageGenError("api");
+    throw new ImageGenError("api", String(fe.status ?? "net"));
   }
 
   // fal 이 돌려준 주소만 받는다
@@ -116,22 +120,22 @@ async function generate(prompt: string, aspect: string): Promise<{ dataUrl: stri
     if (u.protocol !== "https:" || !(host === "fal.media" || host.endsWith(".fal.media") || host.endsWith(".fal.run") || host.endsWith(".fal.ai"))) throw new Error("host");
   } catch {
     console.warn("[auto/image] 예상 밖 그림 주소", host);
-    throw new ImageGenError("download");
+    throw new ImageGenError("download", `host-${host.slice(0, 40)}`);
   }
   const r = await fetch(url, { signal: AbortSignal.timeout(20_000) }).catch(() => null);
   if (!r?.ok) {
     console.warn("[auto/image] 그림 받기 실패", r?.status ?? "network", host);
-    throw new ImageGenError("download");
+    throw new ImageGenError("download", `dl-${r?.status ?? "net"}`);
   }
   const type = r.headers.get("content-type") ?? "image/jpeg";
   if (!/^image\/(jpeg|png|webp)/.test(type)) {
     console.warn("[auto/image] 그림 형식 이상", type.slice(0, 40));
-    throw new ImageGenError("download");
+    throw new ImageGenError("download", "type");
   }
   const buf = Buffer.from(await r.arrayBuffer());
   if (buf.length > MAX_IMAGE_BYTES) {
     console.warn("[auto/image] 그림이 너무 큼", buf.length);
-    throw new ImageGenError("download");
+    throw new ImageGenError("download", "size");
   }
   return { dataUrl: `data:${type.split(";")[0]};base64,${buf.toString("base64")}`, width, height };
 }
