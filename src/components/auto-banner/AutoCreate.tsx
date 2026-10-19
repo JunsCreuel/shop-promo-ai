@@ -92,6 +92,11 @@ export default function AutoCreate({ initialName = "" }: { initialName?: string 
   const [designs, setDesigns] = useState<DesignState[]>([]);
   const designReq = useRef(0);
   const [designFontTick, setDesignFontTick] = useState(0);
+  // 비동기 설계 응답 안에서 지금 올린 사진이 있는지 보려고
+  const photosRef = useRef<string[]>(photos);
+  useEffect(() => {
+    photosRef.current = photos;
+  }, [photos]);
 
   /** 원장님이 직접 고른 조건을 AI 에게 알려 줄 글 */
   function chosenText(o: AutoOptions): string {
@@ -150,14 +155,16 @@ export default function AutoCreate({ initialName = "" }: { initialName?: string 
         setDesigns((arr) =>
           arr.map((x, j) => (j !== i ? x : res.kind === "ok" ? { status: "done", spec: res.spec, hero: res.hero, photoStatus: "idle" } : res.kind === "off" ? { status: "off" } : { status: "error", message: res.message })),
         );
+        // 설계가 끝나면 사진까지 바로 만든다 (원장님이 올린 사진이 있으면 그 사진을 쓴다)
+        if (res.kind === "ok" && !photosRef.current.length) await makeDesignPhoto(i, res.hero, id);
       }),
     );
   }
 
-  async function makeDesignPhoto(i: number) {
-    const hero = designs[i]?.hero;
+  async function makeDesignPhoto(i: number, given?: DesignHero, reqId?: number) {
+    const hero = given ?? designs[i]?.hero;
     if (!hero) return;
-    const id = designReq.current;
+    const id = reqId ?? designReq.current;
     setDesigns((arr) => arr.map((x, j) => (j === i ? { ...x, photoStatus: "loading" } : x)));
     const r = await callHero(hero);
     if (id !== designReq.current) return;
@@ -378,7 +385,7 @@ export default function AutoCreate({ initialName = "" }: { initialName?: string 
           <div className="flex items-end justify-between gap-4">
             <div>
               <h2 className="text-xl font-bold">AI 디자이너 시안 · X배너</h2>
-              <p className="mt-1 text-sm text-muted">요청한 느낌에 맞춰 AI 아트디렉터가 배너를 처음부터 설계했어요. 사진은 올린 사진을 쓰거나 AI 로 새로 만들 수 있어요.</p>
+              <p className="mt-1 text-sm text-muted">요청한 느낌에 맞춰 AI 아트디렉터가 배너를 처음부터 설계하고, 그 설계에 맞는 사진까지 새로 만들어요. 사진을 올리셨다면 올린 사진을 써요.</p>
             </div>
             {ai.status === "done" && ai.result && designs.every((d) => d.status !== "loading") && (
               <button type="button" onClick={() => void runDesigns(text, opt, ai.result!, shop)} className="press inline-flex h-11 shrink-0 items-center rounded-full border border-line bg-white px-4 text-sm font-medium hover:bg-subtle">
@@ -486,7 +493,15 @@ function DesignCard({ state, item, fontFamily, onPhoto, onPick }: { state: Desig
     return <div className="rounded-card bg-subtle p-6 text-sm text-muted">{state.status === "off" ? "AI 아트디렉터가 아직 연결되지 않았어요." : state.message}</div>;
   return (
     <div className="space-y-3">
-      <Preview item={item} fontFamily={fontFamily} wide={false} maxH={640} onPick={() => onPick(item)} />
+      <div className="relative">
+        <Preview item={item} fontFamily={fontFamily} wide={false} maxH={640} onPick={() => onPick(item)} />
+        {state.photoStatus === "loading" && !state.photo && (
+          <div className="pointer-events-none absolute inset-2 flex flex-col items-center justify-center gap-3 rounded-card bg-white/70 text-sm font-medium text-body backdrop-blur-sm" role="status">
+            <span className="inline-block h-6 w-6 animate-spin rounded-full border-2 border-brand-300 border-t-brand-700" aria-hidden />
+            AI가 사진을 찍고 있어요… (20~40초)
+          </div>
+        )}
+      </div>
       <p className="text-base font-bold">{state.spec?.name}</p>
       <div className="flex flex-wrap gap-2">
         {state.photoStatus === "loading" ? (
