@@ -1,7 +1,8 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { Layer as KLayer, Rect, Stage, Transformer } from "react-konva";
+import { Rect, Stage, Transformer } from "react-konva";
+import { SharpLayer } from "./SharpLayer";
 import type Konva from "konva";
 import {
   BANNER_SIZES,
@@ -446,7 +447,7 @@ export default function BannerEditor() {
               onMouseDown={(e) => e.target === e.target.getStage() && setSelectedId(null)}
               onTouchStart={(e) => e.target === e.target.getStage() && setSelectedId(null)}
             >
-              <KLayer key={fontTick}>
+              <SharpLayer key={fontTick}>
                 <Rect x={0} y={0} width={size.width} height={size.height} fill={background} onClick={() => setSelectedId(null)} onTap={() => setSelectedId(null)} />
                 {canvas}
                 <Transformer
@@ -456,7 +457,7 @@ export default function BannerEditor() {
                   keepRatio={selected?.kind === "text" || selected?.kind === "path" || selected?.kind === "ellipse"}
                   rotationSnaps={[0, 90, 180, 270]}
                 />
-              </KLayer>
+              </SharpLayer>
             </Stage>
           </div>
         </div>
@@ -627,12 +628,12 @@ function TemplateThumb({ template, size, fontFamily }: { template: BannerTemplat
   return (
     <span className="mb-1.5 flex h-[96px] items-center justify-center overflow-hidden rounded-btn bg-subtle">
       <Stage width={size.width * k} height={size.height * k} scaleX={k} scaleY={k} listening={false}>
-        <KLayer listening={false}>
+        <SharpLayer listening={false}>
           <Rect width={size.width} height={size.height} fill={template.background} />
           {layers.map((l) => (
             <LayerNode key={l.id} layer={l} fontFamily={fontFamily} interactive={false} />
           ))}
-        </KLayer>
+        </SharpLayer>
       </Stage>
     </span>
   );

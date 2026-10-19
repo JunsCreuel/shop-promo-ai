@@ -2,7 +2,8 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
-import { Layer as KLayer, Stage } from "react-konva";
+import { Stage } from "react-konva";
+import { SharpLayer } from "@/components/banner-editor/SharpLayer";
 import QRCode from "qrcode";
 import { BANNER_SIZES } from "../banner-editor/templates";
 import { LayerNode } from "../banner-editor/nodes";
@@ -92,11 +93,11 @@ function Card({ name, desc, layers, fontFamily, onPick }: { name: string; desc: 
     <div className="space-y-3">
       <div ref={ref} className="overflow-hidden rounded-card border border-line-soft bg-subtle">
         <Stage width={Math.round(XBANNER.width * k)} height={Math.round(XBANNER.height * k)} scaleX={k} scaleY={k} listening={false}>
-          <KLayer>
+          <SharpLayer>
             {layers.map((l) => (
               <LayerNode key={l.id} layer={l} fontFamily={fontFamily} interactive={false} />
             ))}
-          </KLayer>
+          </SharpLayer>
         </Stage>
       </div>
       <p className="text-base font-bold">{name}</p>

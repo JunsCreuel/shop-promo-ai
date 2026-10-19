@@ -2,7 +2,8 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
-import { Layer as KLayer, Stage } from "react-konva";
+import { Stage } from "react-konva";
+import { SharpLayer } from "@/components/banner-editor/SharpLayer";
 import { BANNER_SIZES, type BannerSize } from "../banner-editor/templates";
 import { LayerNode } from "../banner-editor/nodes";
 import { setDraft } from "../banner-editor/draft";
@@ -596,11 +597,11 @@ function Preview({ item, fontFamily, wide, onPick, maxH }: { item: SetItem; font
       className={`press flex flex-col items-center gap-2 rounded-card border border-transparent bg-white p-2 hover:border-brand-500 ${wide ? "col-span-2 md:col-span-4" : ""}`}
     >
       <Stage width={Math.max(1, Math.round(item.size.width * k))} height={Math.max(1, Math.round(item.size.height * k))} scaleX={k} scaleY={k} listening={false}>
-        <KLayer>
+        <SharpLayer>
           {item.layers.map((l) => (
             <LayerNode key={l.id} layer={l} fontFamily={fontFamily} interactive={false} />
           ))}
-        </KLayer>
+        </SharpLayer>
       </Stage>
       <span className="flex w-full items-center justify-between px-1 text-sm">
         <span className="text-muted">{SIZE_SHORT[item.size.id] ?? item.size.label}</span>
