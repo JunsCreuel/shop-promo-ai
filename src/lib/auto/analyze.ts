@@ -128,7 +128,7 @@ const SYSTEM = `당신은 에스테틱·피부관리샵 원장님의 홍보물(X
 
 let client: Anthropic | null = null;
 function getClient(): Anthropic {
-  if (!client) client = new Anthropic({ maxRetries: 2, timeout: 60_000 });
+  if (!client) client = new Anthropic({ apiKey: process.env.ANTHROPIC_API_KEY?.trim(), maxRetries: 2, timeout: 60_000 });
   return client;
 }
 

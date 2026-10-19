@@ -47,7 +47,8 @@ export function buildPrompt(style: StyleId, orientation: Orientation, v: ImageVa
 
 let client: ReturnType<typeof createFalClient> | null = null;
 function fal() {
-  if (!client) client = createFalClient({ credentials: process.env.FAL_KEY });
+  // 콘솔에 붙여넣다 딸려 들어간 줄바꿈·공백 제거
+  if (!client) client = createFalClient({ credentials: process.env.FAL_KEY?.trim() });
   return client;
 }
 
@@ -100,7 +101,10 @@ async function generate(prompt: string, aspect: string): Promise<{ dataUrl: stri
     height = img.height ?? 0;
   } catch (e) {
     if (e instanceof ImageGenError) throw e;
-    console.warn("[auto/image] 생성 실패", (e as { status?: number })?.status ?? "network");
+    // 원인 파악용: 상태 코드와 fal 의 오류 종류만 남긴다 (키·프롬프트는 남기지 않음)
+    const fe = e as { status?: number; message?: string; body?: { detail?: unknown } };
+    const detail = typeof fe.body?.detail === "string" ? fe.body.detail : Array.isArray(fe.body?.detail) ? (fe.body.detail as { type?: string; loc?: unknown[] }[]).map((d) => `${d.type}@${(d.loc ?? []).join(".")}`).join(",") : "";
+    console.warn("[auto/image] 생성 실패", fe.status ?? "network", (detail || fe.message || "").slice(0, 200));
     throw new ImageGenError("api");
   }
 
@@ -115,10 +119,19 @@ async function generate(prompt: string, aspect: string): Promise<{ dataUrl: stri
     throw new ImageGenError("download");
   }
   const r = await fetch(url, { signal: AbortSignal.timeout(20_000) }).catch(() => null);
-  if (!r?.ok) throw new ImageGenError("download");
+  if (!r?.ok) {
+    console.warn("[auto/image] 그림 받기 실패", r?.status ?? "network", host);
+    throw new ImageGenError("download");
+  }
   const type = r.headers.get("content-type") ?? "image/jpeg";
-  if (!/^image\/(jpeg|png|webp)/.test(type)) throw new ImageGenError("download");
+  if (!/^image\/(jpeg|png|webp)/.test(type)) {
+    console.warn("[auto/image] 그림 형식 이상", type.slice(0, 40));
+    throw new ImageGenError("download");
+  }
   const buf = Buffer.from(await r.arrayBuffer());
-  if (buf.length > MAX_IMAGE_BYTES) throw new ImageGenError("download");
+  if (buf.length > MAX_IMAGE_BYTES) {
+    console.warn("[auto/image] 그림이 너무 큼", buf.length);
+    throw new ImageGenError("download");
+  }
   return { dataUrl: `data:${type.split(";")[0]};base64,${buf.toString("base64")}`, width, height };
 }
