@@ -568,9 +568,9 @@ function TextPanel({ layer, onChange }: { layer: TextLayer; onChange: (p: Partia
         <p className="mb-1.5 text-sm text-muted">크기 {layer.fontSize}</p>
         <input type="range" min={20} max={180} value={layer.fontSize} onChange={(e) => onChange({ fontSize: Number(e.target.value) })} className="w-full" />
       </div>
-      <div className="flex gap-2">
-        {(["sans", "serif", "round"] as const).map((f) => (
-          <button key={f} onClick={() => onChange({ font: f })} className={`press flex-1 rounded-btn py-2 text-sm ${(layer.font ?? "sans") === f ? "bg-brand-700 hover:bg-brand-800 active:bg-brand-900 text-white" : "bg-subtle"}`}>
+      <div className="grid grid-cols-3 gap-2">
+        {(["sans", "gothic", "serif", "round", "latin"] as const).map((f) => (
+          <button key={f} onClick={() => onChange({ font: f })} className={`press rounded-btn py-2 text-sm ${(layer.font ?? "sans") === f ? "bg-brand-700 hover:bg-brand-800 active:bg-brand-900 text-white" : "bg-subtle"}`}>
             {FONT_LABELS[f]}
           </button>
         ))}
