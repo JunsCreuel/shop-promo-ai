@@ -25,7 +25,7 @@ export default async function CreatePage({ searchParams }: PageProps<"/create">)
       </header>
       <div className="mx-auto max-w-[800px] px-5 pb-6 pt-12 text-center">
         <h1 className="text-xl font-bold md:text-2xl">배너 자동 제작</h1>
-        <p className="mt-2 text-base text-muted">가게 주소를 붙여 넣거나 한 줄로 적으면, 같은 디자인으로 여러 크기를 한 번에 만들어 드려요.</p>
+        <p className="mt-2 text-base text-muted">가게 주소를 붙여 넣거나 한 줄로 적으면, 고른 크기와 스타일로 AI가 디자인해 드려요.</p>
       </div>
       <AutoLoader initialName={typeof name === "string" ? name.slice(0, 40) : ""} />
     </div>

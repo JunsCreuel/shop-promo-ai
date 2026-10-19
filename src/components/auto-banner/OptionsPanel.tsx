@@ -1,44 +1,53 @@
 "use client";
 
-import { AUDIENCES, AUTO_SIZE_IDS, PURPOSES, SIZE_SHORT, STYLE_TAGS, TONES, type AutoOptions } from "./options";
+import { AUDIENCES, AUTO_SIZE_IDS, PURPOSES, SIZE_SHORT, TONES, type AutoOptions, type PresetChoice } from "./options";
+import { STYLE_IDS, STYLE_PRESETS } from "./presets";
 
 /**
- * 조건 설정 (Suno 만들기 화면의 Styles·More Options 처럼).
- * 스타일 칸에 태그를 눌러 넣고, 용도·크기·색·손님층·말투·글자 크기·장식을 고른다.
+ * 조건 설정. 디자인 스타일(예시 그림 카드)·크기는 하나씩만 고르고, 용도·색·손님층·말투·글자 크기·장식을 고른다.
  */
+/** 스타일 카드 (예시 그림: public/styles/, 실제 AI 그림으로 만든 것) */
+const STYLE_CARDS: { id: PresetChoice; name: string; desc: string; img: string | null }[] = [
+  { id: "auto", name: "AI 추천", desc: "요청에 맞춰 AI가 골라요", img: null },
+  ...STYLE_IDS.map((id) => ({ id, name: STYLE_PRESETS[id].name, desc: STYLE_PRESETS[id].desc, img: `/styles/${id}.jpg` })),
+  { id: "shop", name: "매장 배너형", desc: "정보가 꽉 찬 매장 X배너", img: "/styles/shop.jpg" },
+];
+
 const SWATCHES = ["#c4501a", "#8a5a35", "#8b3a50", "#e0506b", "#8565c4", "#23395d", "#2f7d6d", "#5f7a50", "#111111"];
 
 export function OptionsPanel({ opt, onChange }: { opt: AutoOptions; onChange: (patch: Partial<AutoOptions>) => void }) {
-  const tags = opt.style.split(",").map((t) => t.trim()).filter(Boolean);
-  const toggleTag = (t: string) => onChange({ style: (tags.includes(t) ? tags.filter((x) => x !== t) : [...tags, t]).join(", ") });
-  const toggleSize = (id: string) => {
-    const next = opt.sizes.includes(id) ? opt.sizes.filter((s) => s !== id) : [...opt.sizes, id];
-    if (next.length) onChange({ sizes: AUTO_SIZE_IDS.filter((s) => next.includes(s)) });
-  };
+  const size = opt.sizes[0] ?? "xbanner";
+  const pickSize = (id: string) => onChange(opt.preset === "shop" && id !== "xbanner" ? { sizes: [id], preset: "auto" } : { sizes: [id] });
 
   return (
     <div className="space-y-6 rounded-panel border border-line bg-white p-5 text-left md:p-6">
-      <Section title="스타일" hint="눌러서 넣거나 직접 적어 주세요">
-        <textarea
-          value={opt.style}
-          onChange={(e) => onChange({ style: e.target.value })}
-          rows={2}
-          maxLength={200}
-          placeholder="예: 고급스러운, 호텔 스파, 골드 포인트"
-          className="w-full resize-none rounded-btn border border-line bg-subtle px-4 py-3 text-base outline-none focus:border-ink focus:bg-white"
-        />
-        <div className="mt-3 flex flex-wrap gap-2">
-          {STYLE_TAGS.map((t) => {
-            const on = tags.includes(t);
+      <Section title="디자인 스타일" hint="하나만 골라 주세요">
+        <div className="grid grid-cols-3 gap-3 md:grid-cols-6">
+          {STYLE_CARDS.map((c) => {
+            const on = opt.preset === c.id;
+            const off = c.id === "shop" && size !== "xbanner";
             return (
               <button
-                key={t}
+                key={c.id}
                 type="button"
-                onClick={() => toggleTag(t)}
+                onClick={() => onChange({ preset: c.id })}
+                disabled={off}
                 aria-pressed={on}
-                className={`press inline-flex h-11 items-center gap-1 rounded-full border px-3 text-sm ${on ? "border-brand-700 bg-brand-50 font-medium text-brand-700" : "border-line bg-white text-body hover:bg-subtle"}`}
+                className={`press group flex flex-col overflow-hidden rounded-card border bg-white text-left disabled:cursor-not-allowed disabled:opacity-40 ${on ? "border-brand-700 ring-2 ring-brand-700" : "border-line hover:border-ink"}`}
               >
-                {on ? "✓" : "+"} {t}
+                <span className="relative block aspect-[9/14] w-full overflow-hidden bg-subtle">
+                  {c.img ? (
+                    // eslint-disable-next-line @next/next/no-img-element
+                    <img src={c.img} alt="" className="h-full w-full object-cover object-top" loading="lazy" />
+                  ) : (
+                    <span className="flex h-full w-full items-center justify-center bg-brand-50 text-2xl font-bold text-brand-700">AI</span>
+                  )}
+                  {on && <span className="absolute right-2 top-2 flex h-6 w-6 items-center justify-center rounded-full bg-brand-700 text-xs text-white">✓</span>}
+                </span>
+                <span className="block px-2 py-2">
+                  <span className="block text-sm font-bold text-ink">{c.name}</span>
+                  <span className="mt-0.5 block text-xs leading-snug text-muted">{off ? "X배너에서만 써요" : c.desc}</span>
+                </span>
               </button>
             );
           })}
@@ -49,23 +58,8 @@ export function OptionsPanel({ opt, onChange }: { opt: AutoOptions; onChange: (p
         <Section title="용도">
           <Segmented items={PURPOSES} value={opt.purpose} onChange={(v) => onChange({ purpose: v })} />
         </Section>
-        <Section title="크기" hint="여러 개 고르면 한 세트로 만들어요">
-          <div className="flex flex-wrap gap-2">
-            {AUTO_SIZE_IDS.map((id) => {
-              const on = opt.sizes.includes(id);
-              return (
-                <button
-                  key={id}
-                  type="button"
-                  onClick={() => toggleSize(id)}
-                  aria-pressed={on}
-                  className={`press inline-flex h-11 items-center gap-1 rounded-full border px-3 text-sm ${on ? "border-ink bg-ink font-medium text-white" : "border-line bg-white text-body hover:bg-subtle"}`}
-                >
-                  {on && "✓"} {SIZE_SHORT[id]}
-                </button>
-              );
-            })}
-          </div>
+        <Section title="크기" hint="하나만 골라 주세요">
+          <Segmented items={AUTO_SIZE_IDS.map((id) => ({ id, label: SIZE_SHORT[id] }))} value={size} onChange={pickSize} />
         </Section>
       </div>
 

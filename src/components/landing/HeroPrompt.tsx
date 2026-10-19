@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { PromptBox } from "@/components/auto-banner/PromptBox";
 import { OptionsPanel } from "@/components/auto-banner/OptionsPanel";
@@ -15,9 +15,10 @@ export function HeroPrompt() {
   const [photos, setPhotos] = useState<string[]>([]);
   const [opt, setOpt] = useState<AutoOptions>(DEFAULT_OPTIONS);
   const [open, setOpen] = useState(false);
+  const touched = useRef(new Set<keyof AutoOptions>());
 
   function submit() {
-    setPrompt({ text, photos, opt, go: Boolean(text.trim() || photos.length) });
+    setPrompt({ text, photos, opt, touched: [...touched.current], go: Boolean(text.trim() || photos.length) });
     router.push("/create");
   }
 
@@ -28,11 +29,19 @@ export function HeroPrompt() {
         <TypingHeadline />
       </div>
       <p className="mx-auto mt-4 max-w-[560px] text-base text-muted md:text-lg">
-        가게 주소를 붙여 넣거나 한 줄로 적어 주세요. X배너·현수막·포스터를 같은 디자인으로 한 번에 만들어 드려요.
+        가게 주소를 붙여 넣거나 한 줄로 적어 주세요. X배너·현수막·포스터 중 원하는 크기로 AI가 디자인해 드려요.
       </p>
       <div className="mt-8 space-y-4">
         <PromptBox text={text} onText={setText} photos={photos} onPhotos={setPhotos} optionsOpen={open} onToggleOptions={() => setOpen((v) => !v)} onSubmit={submit} />
-        {open && <OptionsPanel opt={opt} onChange={(patch) => setOpt((o) => ({ ...o, ...patch }))} />}
+        {open && (
+          <OptionsPanel
+            opt={opt}
+            onChange={(patch) => {
+              for (const k of Object.keys(patch) as (keyof AutoOptions)[]) touched.current.add(k);
+              setOpt((o) => ({ ...o, ...patch }));
+            }}
+          />
+        )}
       </div>
     </div>
   );

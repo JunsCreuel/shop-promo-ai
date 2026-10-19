@@ -1,3 +1,5 @@
+import type { StyleId } from "./presets";
+
 /**
  * 자동 제작 옵션 (Suno 처럼 골라서 맞춤 디자인).
  * 1단계는 AI 없이 규칙으로 조합한다. "원하는 느낌"(wish)은 2단계에서 Claude 가 읽는다.
@@ -41,9 +43,15 @@ export const TONES: { id: Tone; label: string }[] = [
 /** 자동 제작에서 고를 수 있는 크기 (templates.ts BANNER_SIZES 의 id) */
 export const AUTO_SIZE_IDS = ["xbanner", "banner3000", "a2", "a3", "a4", "sns"] as const;
 export const SIZE_SHORT: Record<string, string> = { xbanner: "X배너", banner3000: "현수막", a2: "포스터 A2", a3: "포스터 A3", a4: "A4 안내문", sns: "SNS 1:1" };
-export const DEFAULT_SIZES = ["xbanner", "banner3000", "a3"];
+export const DEFAULT_SIZES = ["xbanner"];
 
-export const DEFAULT_OPTIONS: AutoOptions = { purpose: "event", mood: "warm", color: null, audience: "all", tone: "polite", sizes: DEFAULT_SIZES, wish: "", style: "", textScale: 1, decor: 1 };
+/**
+ * 디자인 스타일 (한 번에 하나). auto = AI 가 가이드 스타일 중 골라 줌, shop = 매장 배너를 본뜬 블록형 (X배너 전용).
+ * 나머지는 docs/design/design_prompt_guide_2026.pdf 스타일 프리셋 (presets.ts).
+ */
+export type PresetChoice = "auto" | "shop" | StyleId;
+
+export const DEFAULT_OPTIONS: AutoOptions = { purpose: "event", mood: "warm", color: null, audience: "all", tone: "polite", sizes: DEFAULT_SIZES, preset: "auto", wish: "", style: "", textScale: 1, decor: 1 };
 export const EMPTY_SHOP: ShopInput = { name: "", intro: "", phone: "", benefit: "", period: "", menus: [{ name: "", price: "" }], photo: null };
 
 export type MenuItem = { name: string; price: string };
@@ -68,8 +76,10 @@ export type AutoOptions = {
   color: string | null;
   audience: Audience;
   tone: Tone;
-  /** 한 번에 만들 크기들 (기본: X배너 + 현수막 + A3 포스터 한 세트) */
+  /** 만들 크기 (한 번에 하나만. 배열 첫 칸) */
   sizes: string[];
+  /** 디자인 스타일 (한 번에 하나) */
+  preset: PresetChoice;
   /** 원하는 느낌 (2단계에서 AI 가 반영) */
   wish: string;
   /** 스타일 태그 글 (Suno 의 Styles 칸처럼 눌러서 넣는 낱말들) */
@@ -80,5 +90,3 @@ export type AutoOptions = {
   decor: number;
 };
 
-/** 스타일 칸에 눌러 넣는 태그 (분위기 낱말은 parse.ts 가 분위기로 읽는다) */
-export const STYLE_TAGS = ["고급스러운", "따뜻한", "깔끔한", "화사한", "시크한", "자연주의", "호텔 스파", "미니멀", "골드 포인트", "파스텔", "식물", "손글씨 느낌", "레트로", "큼직한 숫자"];
