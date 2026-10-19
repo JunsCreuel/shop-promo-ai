@@ -82,7 +82,11 @@ export type DesignFacts = {
 };
 
 export class DesignError extends Error {
-  constructor(public kind: "refusal" | "invalid_output" | "api") {
+  /** code: 화면에 같이 보여 줄 원인 코드 (예: 429, max_tokens). 키·프롬프트는 담지 않는다 */
+  constructor(
+    public kind: "refusal" | "invalid_output" | "api",
+    public code = "",
+  ) {
     super(kind);
   }
 }
@@ -134,8 +138,9 @@ export async function designSpec(input: { text: string; chosen: string; facts: D
       output_config: { effort: "low", format: { type: "json_schema", schema: SPEC_JSON_SCHEMA as unknown as Record<string, unknown> } },
     });
   } catch (e) {
-    console.warn("[auto/design] API 오류", e instanceof Anthropic.APIError ? e.status : "network");
-    throw new DesignError("api");
+    const status = e instanceof Anthropic.APIError ? String(e.status ?? "net") : "net";
+    console.warn("[auto/design] API 오류", status, e instanceof Error ? e.message.slice(0, 200) : "");
+    throw new DesignError("api", status);
   }
   if (res.stop_reason === "refusal") throw new DesignError("refusal");
   const text = res.content.flatMap((b) => (b.type === "text" ? [b.text] : [])).join("");
@@ -143,10 +148,14 @@ export async function designSpec(input: { text: string; chosen: string; facts: D
   try {
     json = JSON.parse(text);
   } catch {
-    throw new DesignError("invalid_output");
+    console.warn("[auto/design] JSON 아님", res.stop_reason);
+    throw new DesignError("invalid_output", String(res.stop_reason));
   }
   const parsed = specSchema.safeParse(json);
-  if (!parsed.success) throw new DesignError("invalid_output");
+  if (!parsed.success) {
+    console.warn("[auto/design] 설계도 형식 불일치", parsed.error.issues.slice(0, 3).map((i) => i.path.join(".")).join(","));
+    throw new DesignError("invalid_output", "schema");
+  }
   const spec = guardNumbers(parsed.data, `${input.text}\n${factsText}`);
   const aspect = heroAspect(spec.hero.kind);
   const prompt = spec.hero.imagePrompt.replace(/[^\x20-\x7E]/g, " ").replace(/\s+/g, " ").trim().slice(0, 700);
