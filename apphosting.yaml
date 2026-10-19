@@ -13,3 +13,7 @@ env:
   - variable: AI_MODE
     value: mock
     availability: [RUNTIME]
+  # 사진 생성 키 — 값은 Secret Manager 의 FAL_KEY. 서버가 실행 중에 읽으므로 RUNTIME 에 꼭 넣는다.
+  - variable: FAL_KEY
+    secret: FAL_KEY
+    availability: [RUNTIME]
