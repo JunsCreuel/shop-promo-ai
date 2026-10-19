@@ -1,4 +1,5 @@
 import "server-only";
+import { createHmac, timingSafeEqual } from "node:crypto";
 import { createFalClient } from "@fal-ai/client";
 import { STYLE_PRESETS, type Orientation, type StyleId } from "@/components/auto-banner/presets";
 
@@ -58,14 +59,38 @@ export class ImageGenError extends Error {
 
 const MAX_IMAGE_BYTES = 15_000_000;
 
-/** 생성 → 내려받기 → data URL */
+/** 스타일 프리셋으로 배경 그림 만들기 */
 export async function generateBackground(style: StyleId, orientation: Orientation, v: ImageVars): Promise<{ dataUrl: string; width: number; height: number }> {
+  return generate(buildPrompt(style, orientation, v), RATIO[orientation]);
+}
+
+/** AI 아트디렉터가 쓴 사진 프롬프트로 만들기 (가이드 3장 공통 꼬리말을 서버가 붙인다) */
+export type HeroAspect = "9:16" | "1:1" | "2:3" | "4:3";
+export async function generateHero(prompt: string, aspect: HeroAspect): Promise<{ dataUrl: string; width: number; height: number }> {
+  return generate(`${prompt} ${COMMON_TAIL} ${COMMON_AVOID}.`, aspect);
+}
+
+/**
+ * 사진 프롬프트 서명. 아트디렉터 응답에 붙여 내보내고, 그림 만들 때 확인한다.
+ * → 우리 서버가 만든 프롬프트만 그림으로 바뀐다 (남이 아무 프롬프트나 넣어 공짜 그림 생성기로 쓰는 것을 막음).
+ */
+export function signHero(prompt: string, aspect: string): string {
+  return createHmac("sha256", `hero:${process.env.FAL_KEY ?? ""}`).update(`${aspect}|${prompt}`).digest("base64url");
+}
+export function verifyHero(prompt: string, aspect: string, sig: string): boolean {
+  const a = Buffer.from(signHero(prompt, aspect));
+  const b = Buffer.from(sig);
+  return a.length === b.length && timingSafeEqual(a, b);
+}
+
+/** 생성 → 내려받기 → data URL */
+async function generate(prompt: string, aspect: string): Promise<{ dataUrl: string; width: number; height: number }> {
   let url: string;
   let width = 0;
   let height = 0;
   try {
     const res = await fal().subscribe(IMAGE_MODEL, {
-      input: { prompt: buildPrompt(style, orientation, v), aspect_ratio: RATIO[orientation], num_images: 1, output_format: "jpeg", safety_tolerance: "2" },
+      input: { prompt, aspect_ratio: aspect, num_images: 1, output_format: "jpeg", safety_tolerance: "2" },
     });
     const img = (res.data as { images?: { url: string; width?: number; height?: number }[]; has_nsfw_concepts?: boolean[] }).images?.[0];
     if (!img?.url) throw new ImageGenError("blocked");

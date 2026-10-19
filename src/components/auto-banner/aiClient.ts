@@ -71,3 +71,33 @@ export async function callImage(style: StyleId, orientation: Orientation, subjec
     return { kind: "error", message: "인터넷 연결을 확인해 주세요." };
   }
 }
+
+export type DesignHero = { prompt: string; aspect: string; sig: string };
+export type DesignResponse = { kind: "ok"; spec: import("./bannerSpec").BannerSpec; hero: DesignHero } | { kind: "off" } | { kind: "error"; message: string };
+export type DesignFactsInput = { name: string; category: string; intro: string; phone: string; benefit: string; period: string; menus: { name: string; price: string }[] };
+
+/** AI 아트디렉터에게 설계도 1장 받기 (방향: photo / event / proof) */
+export async function callDesign(text: string, chosen: string, facts: DesignFactsInput, direction: "photo" | "event" | "proof"): Promise<DesignResponse> {
+  try {
+    const res = await fetch("/api/auto/design", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ text, chosen, facts, direction }) });
+    const data = (await res.json().catch(() => null)) as { ok?: boolean; spec?: import("./bannerSpec").BannerSpec; hero?: DesignHero; message?: string } | null;
+    if (res.status === 503) return { kind: "off" };
+    if (!res.ok || !data?.ok || !data.spec || !data.hero) return { kind: "error", message: data?.message ?? "AI 아트디렉터가 잠시 답하지 못했어요." };
+    return { kind: "ok", spec: data.spec, hero: data.hero };
+  } catch {
+    return { kind: "error", message: "인터넷 연결을 확인해 주세요." };
+  }
+}
+
+/** 설계도의 사진 프롬프트(서명 포함)로 메인 사진 만들기 */
+export async function callHero(hero: DesignHero): Promise<ImageResponse> {
+  try {
+    const res = await fetch("/api/auto/image", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ hero }) });
+    const data = (await res.json().catch(() => null)) as { ok?: boolean; image?: string; message?: string } | null;
+    if (res.status === 503) return { kind: "off" };
+    if (!res.ok || !data?.ok || !data.image) return { kind: "error", message: data?.message ?? "AI 사진을 만들지 못했어요." };
+    return { kind: "ok", image: data.image };
+  } catch {
+    return { kind: "error", message: "인터넷 연결을 확인해 주세요." };
+  }
+}

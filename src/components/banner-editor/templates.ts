@@ -69,8 +69,11 @@ type Base = {
   stretch?: boolean;
 };
 
-/** 배너 글꼴: sans = G마켓 산스, serif = 본명조(Noto Serif KR), round = 고운돋움 */
-export type FontKey = "sans" | "serif" | "round";
+/**
+ * 배너 글꼴: sans = G마켓 산스, serif = 본명조(Noto Serif KR), round = 고운돋움,
+ * gothic = Pretendard (정보형 배너 본문·숫자), latin = Cormorant Garamond (영문 머리글·이탤릭)
+ */
+export type FontKey = "sans" | "serif" | "round" | "gothic" | "latin";
 
 export type TextLayer = Base & {
   kind: "text";
@@ -79,11 +82,18 @@ export type TextLayer = Base & {
   font?: FontKey;
   width: number;
   fontSize: number;
-  fontWeight: "300" | "500" | "700";
+  fontWeight: "300" | "400" | "500" | "600" | "700" | "800";
   fill: string;
   align: "left" | "center" | "right";
   lineHeight?: number;
   letterSpacing?: number;
+  italic?: boolean;
+  /** 취소선·밑줄 */
+  decoration?: "line-through" | "underline";
+  /** 글자 테두리 (hollow 면 속을 비운 테두리 글씨) */
+  stroke?: string;
+  strokeWidth?: number;
+  hollow?: boolean;
 };
 
 export type ShapeLayer = Base & {
@@ -95,6 +105,8 @@ export type ShapeLayer = Base & {
   cornerRadius?: number | number[];
   stroke?: string;
   strokeWidth?: number;
+  /** 점선 테두리 [선, 빈칸] */
+  dash?: number[];
 };
 
 export const SHAPES = {

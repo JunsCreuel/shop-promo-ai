@@ -135,6 +135,7 @@ export function LayerNode({ layer: l, fontFamily, interactive = true, onSelect, 
         cornerRadius={l.cornerRadius}
         stroke={l.stroke}
         strokeWidth={l.strokeWidth}
+        dash={l.dash}
         {...fillProps(l.fill, l.width, l.height)}
       />
     );
@@ -181,11 +182,12 @@ function TextNode({ layer: l, fontFamily, common }: { layer: TextLayer; fontFami
   const [ver, setVer] = useState(0);
   useEffect(() => {
     let alive = true;
-    if (l.font && l.font !== "sans") loadFontFor(l.font, l.fontWeight, l.text).then(() => alive && setVer((v) => v + 1));
+    if (l.font && l.font !== "sans") loadFontFor(l.font, l.fontWeight, l.text, l.italic).then(() => alive && setVer((v) => v + 1));
     return () => {
       alive = false;
     };
-  }, [l.font, l.fontWeight, l.text]);
+  }, [l.font, l.fontWeight, l.text, l.italic]);
+  const weight = l.font === "round" ? "normal" : l.font === "latin" ? (l.italic ? "500" : "600") : l.fontWeight;
   return (
     <Text
       key={ver}
@@ -196,8 +198,12 @@ function TextNode({ layer: l, fontFamily, common }: { layer: TextLayer; fontFami
       text={l.text}
       fontSize={l.fontSize}
       fontFamily={fontFamilyOf(l.font, fontFamily)}
-      fontStyle={l.font === "round" ? "normal" : l.fontWeight}
+      fontStyle={`${l.italic ? "italic " : ""}${weight}`}
       fill={l.fill}
+      fillEnabled={!l.hollow}
+      stroke={l.stroke}
+      strokeWidth={l.strokeWidth}
+      textDecoration={l.decoration ?? ""}
       align={l.align}
       lineHeight={l.lineHeight ?? 1.2}
       letterSpacing={l.letterSpacing ?? 0}
