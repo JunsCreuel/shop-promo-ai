@@ -75,7 +75,7 @@ export async function POST(request: Request) {
     return NextResponse.json({ ok: true, image: img.dataUrl, width: img.width, height: img.height });
   } catch (err) {
     if (err instanceof ImageGenError) {
-      const msg = err.kind === "blocked" ? "이 내용으로는 그림을 만들 수 없어요. 다른 스타일로 시도해 주세요." : "AI 그림을 만들지 못했어요. 잠시 후 다시 시도해 주세요.";
+      const msg = err.kind === "blocked" ? "이 내용으로는 그림을 만들 수 없어요. 다른 스타일로 시도해 주세요." : `AI 그림을 만들지 못했어요. 잠시 후 다시 시도해 주세요.${err.code ? ` (원인 코드 ${err.code})` : ""}`;
       return jsonError(502, "internal_error", msg);
     }
     return handleRouteError(err);

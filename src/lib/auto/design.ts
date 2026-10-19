@@ -67,7 +67,7 @@ ${EXAMPLE_SPECS.map((s) => JSON.stringify(s)).join("\n")}`;
 
 let client: Anthropic | null = null;
 function getClient(): Anthropic {
-  if (!client) client = new Anthropic({ maxRetries: 2, timeout: 90_000 });
+  if (!client) client = new Anthropic({ apiKey: process.env.ANTHROPIC_API_KEY?.trim(), maxRetries: 2, timeout: 90_000 });
   return client;
 }
 
