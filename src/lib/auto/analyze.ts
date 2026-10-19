@@ -19,6 +19,7 @@ const MOODS = ["luxury", "warm", "clean", "bright", "chic", "natural"] as const;
 const TONES = ["polite", "friendly", "bold"] as const;
 const AUDIENCES = ["young", "middle", "all"] as const;
 const SIZES = ["xbanner", "banner3000", "a2", "a3", "a4", "sns"] as const;
+const STYLES = ["directors_cut", "giant_object", "reality_warp", "opt_out_editorial"] as const;
 
 const str = { type: "string" } as const;
 const SCHEMA = {
@@ -52,13 +53,15 @@ const SCHEMA = {
     design: {
       type: "object",
       additionalProperties: false,
-      required: ["purpose", "mood", "tone", "audience", "sizes", "reason"],
+      required: ["purpose", "mood", "tone", "audience", "sizes", "styles", "subject", "reason"],
       properties: {
         purpose: { type: "string", enum: PURPOSES },
         mood: { type: "string", enum: MOODS },
         tone: { type: "string", enum: TONES },
         audience: { type: "string", enum: AUDIENCES },
         sizes: { type: "array", items: { type: "string", enum: SIZES } },
+        styles: { type: "array", items: { type: "string", enum: STYLES }, description: "어울리는 순서로 스타일 3개 (서로 다르게)" },
+        subject: { type: "string", description: "배경 그림의 주인공을 짧은 영어 명사구로 (80자 이내, 영문·숫자·쉼표만). 사람 얼굴 대신 제품·공간·소품. 예: glass serum bottle with water droplets on linen" },
         reason: { type: "string", description: "이렇게 고른 이유 한 문장 (원장님께 보여 줌)" },
       },
     },
@@ -93,6 +96,8 @@ const resultSchema = z.object({
     tone: z.enum(TONES),
     audience: z.enum(AUDIENCES),
     sizes: z.array(z.enum(SIZES)).max(6),
+    styles: z.array(z.enum(STYLES)).max(4),
+    subject: z.string().max(160),
     reason: z.string().max(200),
   }),
   copy: z.object({ label: z.string().max(30), titles: z.array(z.string().max(40)).max(5), subs: z.array(z.string().max(60)).max(5) }),
@@ -110,6 +115,10 @@ const SYSTEM = `당신은 에스테틱·피부관리샵 원장님의 홍보물(X
 2. 디자인 조건: 용도, 분위기, 말투, 손님층, 크기.
    - 원장님이 직접 고른 조건이 있으면 그대로 따릅니다. 없으면 가게 업종·이름·소개에서 어울리는 분위기를 고릅니다.
    - 크기를 말하지 않았으면 xbanner, banner3000, a3 한 세트로 합니다.
+   - 스타일은 아래 4개 중 이 가게와 용도에 어울리는 순서로 3개를 고릅니다.
+     directors_cut(영화 속 한 장면: 빛과 그림자가 있는 장면, 감성·분위기형 가게), giant_object(한눈에 꽂히는 제품: 대표 제품·관리 하나를 크게, 신메뉴·할인),
+     reality_warp(꿈같은 현실: 현실 속 낯선 변형 하나, 새 관리·이벤트로 눈길 끌기), opt_out_editorial(조용한 고급스러움: 여백과 사진 한 장, 고급 관리실·회원권).
+   - 배경 그림 소재(subject)는 영어 명사구로 씁니다. 사람 얼굴·손은 피하고 제품, 수건, 돌, 꽃, 물, 유리, 공간 같은 것으로 정합니다.
 3. 배너 문구: 머리글 1개, 제목 후보 3개, 부제 후보 3개.
    - 인쇄물이라 짧게 씁니다. 제목은 2줄 이내, 한 줄 10자 이내.
    - 피부 효과를 단정하거나 과장하는 표현(예: 주름 제거, 피부 재생, 100% 효과)은 쓰지 않습니다.

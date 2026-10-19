@@ -3,6 +3,7 @@ import type { AiCopy, Content } from "./copy";
 import type { Audience, AutoOptions, Purpose, ShopInput } from "./options";
 import { PALETTES, withAccent, type Palette } from "./palettes";
 import { buildContent } from "./copy";
+import type { StylePreset } from "./presets";
 
 /**
  * 자동 제작: 배치 틀 × 색 묶음 × 글을 조합해 편집기에서 그대로 고칠 수 있는 레이어를 만든다.
@@ -346,5 +347,50 @@ export function compose(layout: LayoutId, c: Content, pal: Palette, size: Banner
       break;
     }
   }
+  return { background: bgSolid, layers: L };
+}
+
+// ───────────────────────── 스타일 프리셋 (AI 배경 그림) ─────────────────────────
+
+/**
+ * 스타일 프리셋 시안: 맨 아래 AI 배경 그림(꽉 차게), 글 쪽에 대비용 그라데이션, 그 위에 고칠 수 있는 글씨.
+ * image 가 아직 없으면 색 묶음 바탕으로 미리 보여 준다.
+ * 가이드 8장: 배경과 글의 대비가 부족할 수 있으니 글 쪽에는 항상 반투명 그라데이션을 깐다.
+ */
+export function composeStyled(style: StylePreset, c: Content, pal: Palette, size: BannerSize, image: string | null, audience: Audience, look: Look = { textScale: 1, decor: 1 }): { background: string; layers: Layer[] } {
+  LOOK = { ...look, decor: 0 };
+  const W = size.width;
+  const H = size.height;
+  const u = Math.min(W, H) / 1080;
+  const land = W / H > 1.6;
+  const area = style.textArea[land ? "landscape" : "portrait"];
+  const bgSolid = typeof pal.bg === "string" ? pal.bg : pal.bg.from;
+  const light = style.tone === "light";
+  const L: Layer[] = [bgLayer(W, H, image ? bgSolid : { from: pal.soft, to: bgSolid, dir: "diagonal" })];
+  if (image) L.push(photoLayer(image, 0, 0, W, H));
+
+  const solid = light ? "rgba(0,0,0,0.66)" : "rgba(255,255,255,0.82)";
+  const clear = light ? "rgba(0,0,0,0)" : "rgba(255,255,255,0)";
+  const r = Math.round;
+  if (area === "top") L.push({ id: "scrim", kind: "rect", x: 0, y: 0, width: W, height: r(H * 0.6), fill: { from: solid, to: clear, dir: "vertical" } });
+  if (area === "bottom") L.push({ id: "scrim", kind: "rect", x: 0, y: r(H * 0.4), width: W, height: r(H * 0.6), fill: { from: clear, to: solid, dir: "vertical" } });
+  if (area === "left") L.push({ id: "scrim", kind: "rect", x: 0, y: 0, width: r(W * 0.62), height: H, fill: { from: solid, to: clear, dir: "horizontal" } });
+  if (area === "right") L.push({ id: "scrim", kind: "rect", x: r(W * 0.38), y: 0, width: r(W * 0.62), height: H, fill: { from: clear, to: solid, dir: "horizontal" } });
+
+  const colors = light
+    ? { ink: "#ffffff", sub: "rgba(255,255,255,0.88)", accent: pal.accent, onAccent: pal.onAccent, line: "rgba(255,255,255,0.35)" }
+    : { ink: "#1a1a1a", sub: "#4a4a4a", accent: pal.accent, onAccent: pal.onAccent, line: "rgba(0,0,0,0.15)" };
+  const typed: Palette = { ...pal, titleFont: style.titleFont, bodyFont: style.bodyFont };
+  const uu = land ? u * 1.15 : u;
+  const blocks = blocksFor(c, typed, uu, audience, colors, 1.15).map((b) => (b.id === "label" && b.kind === "text" ? { ...b, color: light ? "#ffffff" : pal.accent } : b));
+  const box =
+    area === "top"
+      ? { x: W * 0.08, y: H * 0.06, w: W * 0.84, h: H * 0.42 }
+      : area === "bottom"
+        ? { x: W * 0.08, y: H * 0.52, w: W * 0.84, h: H * 0.42 }
+        : area === "left"
+          ? { x: H * 0.16, y: H * 0.12, w: W * 0.42, h: H * 0.76 }
+          : { x: W * 0.56, y: H * 0.12, w: W * 0.44 - H * 0.16, h: H * 0.76 };
+  L.push(...stack(blocks, box, "left", area === "bottom" ? "bottom" : area === "top" ? "top" : "center", land ? 2 : 1.5));
   return { background: bgSolid, layers: L };
 }

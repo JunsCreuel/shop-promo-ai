@@ -8,12 +8,15 @@ import { LayerNode } from "../banner-editor/nodes";
 import { setDraft } from "../banner-editor/draft";
 import { canvasSansFamily, loadCanvasSans, loadFontFor } from "../banner-editor/fonts";
 import { DEFAULT_OPTIONS, EMPTY_SHOP, SIZE_SHORT, type AutoOptions, type MenuItem, type ShopInput } from "./options";
-import { LAYOUT_LABELS, makeSets, type DesignSet, type SetItem } from "./compose";
+import { LAYOUT_LABELS, composeStyled, makeSets, type DesignSet, type SetItem } from "./compose";
+import { buildContent } from "./copy";
+import { PALETTES, withAccent } from "./palettes";
+import { STYLE_PRESETS, orientationOf, type Orientation, type StyleId } from "./presets";
 import { EXAMPLES, moodFrom, parsePrompt, type Parsed } from "./parse";
 import { clearPrompt, peekPrompt } from "./promptStore";
 import { PromptBox } from "./PromptBox";
 import { OptionsPanel } from "./OptionsPanel";
-import { callAnalyze, shrinkForAi, sourceMessage, type AiResult, type AiSource } from "./aiClient";
+import { callAnalyze, callImage, shrinkForAi, sourceMessage, type AiResult, type AiSource } from "./aiClient";
 
 /**
  * 자동 제작 화면 (/create). Suno 처럼 입력창 하나 + 조건 설정.
@@ -34,6 +37,12 @@ function mergeAi(prev: ShopInput, r: AiResult["shop"]): ShopInput {
   if (menus.length) next.menus = menus.slice(0, 8);
   return next;
 }
+
+/** AI 담당자가 아직 고르지 않았을 때 보여 줄 스타일 */
+const DEFAULT_STYLES: StyleId[] = ["directors_cut", "opt_out_editorial", "giant_object"];
+
+type StyleImages = { status: "idle" | "loading" | "done" | "off" | "error"; message?: string; images: Partial<Record<Orientation, string>> };
+export type StyledSet = { style: StyleId; items: SetItem[] };
 
 const CHOSEN_LABEL: Partial<Record<keyof AutoOptions, string>> = { purpose: "용도", tone: "문구 말투", audience: "손님층", sizes: "크기", color: "주 색" };
 
@@ -64,6 +73,7 @@ export default function AutoCreate({ initialName = "" }: { initialName?: string 
   const touched = useRef(new Set<keyof AutoOptions>());
   const req = useRef(0);
   const menuRef = useRef<HTMLInputElement>(null);
+  const [styleImgs, setStyleImgs] = useState<Partial<Record<StyleId, StyleImages>>>({});
 
   /** 원장님이 직접 고른 조건을 AI 에게 알려 줄 글 */
   function chosenText(o: AutoOptions): string {
@@ -113,6 +123,7 @@ export default function AutoCreate({ initialName = "" }: { initialName?: string 
     setShop((s) => mergeShop(s, p));
     setOpt(nextOpt);
     setSeed(0);
+    setStyleImgs({});
     setAi({ status: "loading" });
     void runAi(text, nextOpt, images, Boolean(p.opt.sizes));
   }
@@ -129,16 +140,52 @@ export default function AutoCreate({ initialName = "" }: { initialName?: string 
   const aiCopy = ai.status === "done" ? (ai.result?.copy ?? null) : null;
   const sets = useMemo(() => (parsed ? makeSets({ ...shop, photo: photos[0] ?? null }, eff, sizes, seed, 2, aiCopy) : []), [parsed, shop, photos, eff, sizes, seed, aiCopy]);
 
+  // 스타일 프리셋 시안 (AI 배경 그림 + 글씨)
+  const styleIds = useMemo(() => {
+    const picked = ai.status === "done" ? (ai.result?.design.styles ?? []) : [];
+    return [...new Set([...picked, ...DEFAULT_STYLES])].filter((id): id is StyleId => id in STYLE_PRESETS).slice(0, 3);
+  }, [ai]);
+  const stylePal = useMemo(() => withAccent(PALETTES[eff.mood][0], eff.color), [eff.mood, eff.color]);
+  const styled: StyledSet[] = useMemo(
+    () =>
+      parsed
+        ? styleIds.map((id, i) => {
+            const content = buildContent({ ...shop, photo: null }, eff, i, new Date(), aiCopy);
+            const imgs = styleImgs[id]?.images ?? {};
+            return { style: id, items: sizes.map((size) => ({ size, ...composeStyled(STYLE_PRESETS[id], content, stylePal, size, imgs[orientationOf(size.width, size.height)] ?? null, eff.audience, { textScale: eff.textScale, decor: eff.decor }) })) };
+          })
+        : [],
+    [parsed, styleIds, shop, eff, aiCopy, styleImgs, sizes, stylePal],
+  );
+
+  async function makeStyleImages(id: StyleId) {
+    const need = [...new Set(sizes.map((s) => orientationOf(s.width, s.height)))];
+    setStyleImgs((m) => ({ ...m, [id]: { status: "loading", images: m[id]?.images ?? {} } }));
+    const bg = typeof stylePal.bg === "string" ? stylePal.bg : stylePal.bg.from;
+    const subject = ai.status === "done" ? (ai.result?.design.subject ?? "") : "";
+    const results = await Promise.all(need.map((o) => callImage(id, o, subject, [stylePal.accent, bg], eff.mood)));
+    const off = results.find((r) => r.kind === "off");
+    const err = results.find((r) => r.kind === "error");
+    const images: Partial<Record<Orientation, string>> = {};
+    results.forEach((r, i) => {
+      if (r.kind === "ok") images[need[i]] = r.image;
+    });
+    setStyleImgs((m) => ({
+      ...m,
+      [id]: off ? { status: "off", images } : err && err.kind === "error" ? { status: "error", message: err.message, images } : { status: "done", images },
+    }));
+  }
+
   // 캔버스 글꼴을 미리 받아 둔 뒤 다시 그린다
   useEffect(() => {
     let alive = true;
     const jobs: Promise<unknown>[] = [loadCanvasSans(fontFamily)];
-    for (const s of sets) for (const it of s.items) for (const l of it.layers) if (l.kind === "text" && l.font && l.font !== "sans") jobs.push(loadFontFor(l.font, l.fontWeight, l.text));
+    for (const s of [...sets, ...styled]) for (const it of s.items) for (const l of it.layers) if (l.kind === "text" && l.font && l.font !== "sans") jobs.push(loadFontFor(l.font, l.fontWeight, l.text));
     Promise.all(jobs).then(() => alive && setFontsTick((t) => t + 1));
     return () => {
       alive = false;
     };
-  }, [sets, fontFamily]);
+  }, [sets, styled, fontFamily]);
 
   const setS = <K extends keyof ShopInput>(k: K, v: ShopInput[K]) => setShop((s) => ({ ...s, [k]: v }));
   const setMenu = (i: number, patch: Partial<MenuItem>) => setS("menus", shop.menus.map((m, j) => (j === i ? { ...m, ...patch } : m)));
@@ -241,11 +288,25 @@ export default function AutoCreate({ initialName = "" }: { initialName?: string 
         )}
       </div>
 
+      {styled.length > 0 && (
+        <section className="mt-12">
+          <div>
+            <h2 className="text-xl font-bold">AI 스타일 시안</h2>
+            <p className="mt-1 text-sm text-muted">스타일을 고르고 ‘AI 그림으로 완성하기’를 누르면 배경 그림을 새로 그려 실제 걸 수 있는 시안으로 만들어요. 글씨·가격은 그림 위에 따로 얹어서 편집기에서 그대로 고칠 수 있어요.</p>
+          </div>
+          <div className="mt-6 space-y-8">
+            {styled.map((st) => (
+              <StyleRow key={`${st.style}-${fontsTick}`} set={st} state={styleImgs[st.style]} fontFamily={fontFamily} onMake={() => void makeStyleImages(st.style)} onPick={openInEditor} />
+            ))}
+          </div>
+        </section>
+      )}
+
       {sets.length > 0 && (
         <section className="mt-12">
           <div className="flex items-end justify-between gap-4">
             <div>
-              <h2 className="text-xl font-bold">시안</h2>
+              <h2 className="text-xl font-bold">기본 시안</h2>
               <p className="mt-1 text-sm text-muted">같은 디자인으로 {eff.sizes.map((id) => SIZE_SHORT[id]).join(" · ")}를 한 세트로 만들었어요. 눌러서 편집기에서 마저 고치세요.</p>
             </div>
             <button type="button" onClick={() => setSeed((s) => s + 1)} className="press inline-flex h-11 shrink-0 items-center rounded-full border border-line bg-white px-4 text-sm font-medium hover:bg-subtle">
@@ -302,6 +363,42 @@ function AiStatus({ ai, onRetry }: { ai: AiState; onRetry: () => void }) {
         </div>
       )}
       {r.notes && <p className="text-muted">확인해 주세요: {r.notes}</p>}
+    </div>
+  );
+}
+
+/** 스타일 프리셋 한 줄: 이름·설명·AI 그림 만들기 버튼 + 크기별 미리보기 */
+function StyleRow({ set, state, fontFamily, onMake, onPick }: { set: StyledSet; state?: StyleImages; fontFamily: string; onMake: () => void; onPick: (it: SetItem) => void }) {
+  const p = STYLE_PRESETS[set.style];
+  const status = state?.status ?? "idle";
+  const count = new Set(set.items.map((it) => orientationOf(it.size.width, it.size.height))).size;
+  return (
+    <div className="rounded-panel bg-subtle p-4 md:p-6">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <p className="text-base font-bold">{p.name}</p>
+          <p className="text-sm text-muted">{p.desc}</p>
+        </div>
+        {status === "loading" ? (
+          <p className="flex items-center gap-2 text-sm text-body" role="status">
+            <span className="inline-block h-4 w-4 animate-spin rounded-full border-2 border-brand-300 border-t-brand-700" aria-hidden />
+            그림을 그리고 있어요… (20~40초)
+          </p>
+        ) : (
+          <button type="button" onClick={onMake} className="press inline-flex h-11 items-center rounded-full bg-brand-700 px-5 text-sm font-medium text-white hover:bg-brand-800 active:bg-brand-900">
+            {status === "done" ? "그림 다시 그리기" : `AI 그림으로 완성하기 (그림 ${count}장)`}
+          </button>
+        )}
+      </div>
+      {status === "off" && <p className="mt-3 text-sm text-muted">AI 그림 기능이 아직 연결되지 않았어요. 지금은 색 바탕으로만 미리 보여 드려요.</p>}
+      {status === "error" && <p className="mt-3 text-sm text-danger">{state?.message}</p>}
+      <div className="mt-4 grid grid-cols-2 items-end gap-4 md:grid-cols-4">
+        {[...set.items]
+          .sort((a, b) => Number(b.size.width / b.size.height > 1.6) - Number(a.size.width / a.size.height > 1.6))
+          .map((it) => (
+            <Preview key={it.size.id} item={it} fontFamily={fontFamily} wide={it.size.width / it.size.height > 1.6} onPick={() => onPick(it)} />
+          ))}
+      </div>
     </div>
   );
 }
