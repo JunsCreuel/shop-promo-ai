@@ -16,7 +16,9 @@ import { EXAMPLES, moodFrom, parsePrompt, type Parsed } from "./parse";
 import { clearPrompt, peekPrompt } from "./promptStore";
 import { PromptBox } from "./PromptBox";
 import { OptionsPanel } from "./OptionsPanel";
-import { callAnalyze, callImage, shrinkForAi, sourceMessage, type AiResult, type AiSource } from "./aiClient";
+import { callAnalyze, callDesign, callHero, callImage, shrinkForAi, sourceMessage, type AiResult, type AiSource, type DesignHero } from "./aiClient";
+import type { BannerSpec } from "./bannerSpec";
+import { composeSpec } from "./specRender";
 
 /**
  * 자동 제작 화면 (/create). Suno 처럼 입력창 하나 + 조건 설정.
@@ -40,6 +42,19 @@ function mergeAi(prev: ShopInput, r: AiResult["shop"]): ShopInput {
 
 /** AI 담당자가 아직 고르지 않았을 때 보여 줄 스타일 */
 const DEFAULT_STYLES: StyleId[] = ["directors_cut", "opt_out_editorial", "giant_object"];
+
+/** AI 아트디렉터 시안 하나 (방향별) */
+type DesignState = {
+  status: "loading" | "done" | "error" | "off";
+  message?: string;
+  spec?: BannerSpec;
+  hero?: DesignHero;
+  photo?: string;
+  photoStatus?: "idle" | "loading" | "error" | "off";
+  photoMsg?: string;
+};
+const DIRS = ["photo", "event", "proof"] as const;
+const XBANNER = BANNER_SIZES.find((b) => b.id === "xbanner")!;
 
 type StyleImages = { status: "idle" | "loading" | "done" | "off" | "error"; message?: string; images: Partial<Record<Orientation, string>> };
 export type StyledSet = { style: StyleId; items: SetItem[] };
@@ -74,6 +89,9 @@ export default function AutoCreate({ initialName = "" }: { initialName?: string 
   const req = useRef(0);
   const menuRef = useRef<HTMLInputElement>(null);
   const [styleImgs, setStyleImgs] = useState<Partial<Record<StyleId, StyleImages>>>({});
+  const [designs, setDesigns] = useState<DesignState[]>([]);
+  const designReq = useRef(0);
+  const [designFontTick, setDesignFontTick] = useState(0);
 
   /** 원장님이 직접 고른 조건을 AI 에게 알려 줄 글 */
   function chosenText(o: AutoOptions): string {
@@ -82,13 +100,16 @@ export default function AutoCreate({ initialName = "" }: { initialName?: string 
     return lines.join("\n");
   }
 
-  async function runAi(t: string, o: AutoOptions, images: string[], ruleSizes: boolean) {
+  async function runAi(t: string, o: AutoOptions, images: string[], ruleSizes: boolean, rule: Partial<ShopInput> = {}) {
     const id = ++req.current;
+    designReq.current++;
+    setDesigns([]);
     const r = await callAnalyze(t, chosenText(o), images);
     if (id !== req.current) return; // 더 새 요청이 있음
     if (r.kind === "off") return setAi({ status: "off" });
     if (r.kind === "error") return setAi({ status: "error", message: r.message });
     const { result } = r;
+    void runDesigns(t, o, result, rule);
     setShop((s) => mergeAi(s, result.shop));
     setOpt((cur) => {
       const keep = (k: keyof AutoOptions) => touched.current.has(k);
@@ -107,12 +128,50 @@ export default function AutoCreate({ initialName = "" }: { initialName?: string 
     setSeed(0);
   }
 
+  /** AI 아트디렉터 3안 (방향별로 동시에) */
+  async function runDesigns(t: string, o: AutoOptions, r: AiResult, rule: Partial<ShopInput>) {
+    const id = ++designReq.current;
+    setDesigns(DIRS.map(() => ({ status: "loading" })));
+    const pick = (a: string | undefined, b: string | undefined) => (a?.trim() ? a.trim() : (b ?? "").trim());
+    const ruleMenus = (rule.menus ?? []).filter((m) => m.name.trim());
+    const facts = {
+      name: pick(r.shop.name, rule.name),
+      category: r.shop.category,
+      intro: pick(r.shop.intro, rule.intro),
+      phone: pick(r.shop.phone, rule.phone),
+      benefit: pick(r.shop.benefit, rule.benefit),
+      period: pick(r.shop.period, rule.period),
+      menus: r.shop.menus.length ? r.shop.menus : ruleMenus,
+    };
+    await Promise.all(
+      DIRS.map(async (d, i) => {
+        const res = await callDesign(t, chosenText(o), facts, d);
+        if (id !== designReq.current) return;
+        setDesigns((arr) =>
+          arr.map((x, j) => (j !== i ? x : res.kind === "ok" ? { status: "done", spec: res.spec, hero: res.hero, photoStatus: "idle" } : res.kind === "off" ? { status: "off" } : { status: "error", message: res.message })),
+        );
+      }),
+    );
+  }
+
+  async function makeDesignPhoto(i: number) {
+    const hero = designs[i]?.hero;
+    if (!hero) return;
+    const id = designReq.current;
+    setDesigns((arr) => arr.map((x, j) => (j === i ? { ...x, photoStatus: "loading" } : x)));
+    const r = await callHero(hero);
+    if (id !== designReq.current) return;
+    setDesigns((arr) =>
+      arr.map((x, j) => (j !== i ? x : r.kind === "ok" ? { ...x, photo: r.image, photoStatus: "idle" } : r.kind === "off" ? { ...x, photoStatus: "off" } : { ...x, photoStatus: "error", photoMsg: r.message })),
+    );
+  }
+
   // 첫 화면에서 만들기를 누르고 넘어왔으면 바로 AI 담당자에게 맡긴다
   useEffect(() => {
     if (handoff) clearPrompt();
     // runAi 는 서버 응답을 기다린 뒤에만 state 를 바꾼다 (처음 한 번만 부름)
     // eslint-disable-next-line react-hooks/set-state-in-effect
-    if (handoff?.go) void runAi(handoff.text, opt, [], Boolean(first?.opt.sizes));
+    if (handoff?.go) void runAi(handoff.text, opt, [], Boolean(first?.opt.sizes), first?.shop ?? {});
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
@@ -125,7 +184,7 @@ export default function AutoCreate({ initialName = "" }: { initialName?: string 
     setSeed(0);
     setStyleImgs({});
     setAi({ status: "loading" });
-    void runAi(text, nextOpt, images, Boolean(p.opt.sizes));
+    void runAi(text, nextOpt, images, Boolean(p.opt.sizes), p.shop);
   }
 
   async function pickMenuPhotos(files: FileList | null) {
@@ -139,6 +198,32 @@ export default function AutoCreate({ initialName = "" }: { initialName?: string 
   const sizes = useMemo(() => eff.sizes.map((id) => BANNER_SIZES.find((s) => s.id === id)).filter((s): s is BannerSize => Boolean(s)), [eff.sizes]);
   const aiCopy = ai.status === "done" ? (ai.result?.copy ?? null) : null;
   const sets = useMemo(() => (parsed ? makeSets({ ...shop, photo: photos[0] ?? null }, eff, sizes, seed, 2, aiCopy) : []), [parsed, shop, photos, eff, sizes, seed, aiCopy]);
+
+  // AI 아트디렉터 시안 그리기 (글꼴을 받은 뒤 글 폭을 다시 재도록 designFontTick 을 넣는다)
+  const footerFacts = useMemo(
+    () => ({ phone: shop.phone, address: ai.status === "done" ? (ai.result?.shop.address ?? "") : "", contactLabel: "예약 및 문의", cta: "지금 예약하기", qr: null }),
+    [shop.phone, ai],
+  );
+  const designItems = useMemo(
+    () => designs.map((d) => (d.spec ? { size: XBANNER, ...composeSpec(d.spec, footerFacts, d.photo ?? photos[0] ?? null, XBANNER) } : null)),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [designs, footerFacts, photos, designFontTick],
+  );
+  const specKey = designs.map((d) => d.spec?.name ?? d.status).join("|");
+  useEffect(() => {
+    const specs = designs.flatMap((d) => (d.spec ? [d.spec] : []));
+    if (!specs.length) return;
+    let alive = true;
+    const all = JSON.stringify(specs);
+    Promise.all([...["400", "500", "600", "700"].map((w) => loadFontFor("gothic", w, all)), loadFontFor("serif", "500", all), loadFontFor("latin", "600", all), loadFontFor("latin", "500", all, true)]).then(
+      () => alive && setDesignFontTick((t) => t + 1),
+    );
+    return () => {
+      alive = false;
+    };
+    // 설계도가 바뀔 때만
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [specKey]);
 
   // 스타일 프리셋 시안 (AI 배경 그림 + 글씨)
   const styleIds = useMemo(() => {
@@ -288,6 +373,27 @@ export default function AutoCreate({ initialName = "" }: { initialName?: string 
         )}
       </div>
 
+      {designs.length > 0 && (
+        <section className="mt-12">
+          <div className="flex items-end justify-between gap-4">
+            <div>
+              <h2 className="text-xl font-bold">AI 디자이너 시안 · X배너</h2>
+              <p className="mt-1 text-sm text-muted">요청한 느낌에 맞춰 AI 아트디렉터가 배너를 처음부터 설계했어요. 사진은 올린 사진을 쓰거나 AI 로 새로 만들 수 있어요.</p>
+            </div>
+            {ai.status === "done" && ai.result && designs.every((d) => d.status !== "loading") && (
+              <button type="button" onClick={() => void runDesigns(text, opt, ai.result!, shop)} className="press inline-flex h-11 shrink-0 items-center rounded-full border border-line bg-white px-4 text-sm font-medium hover:bg-subtle">
+                다른 디자인 3안
+              </button>
+            )}
+          </div>
+          <div className="mt-6 grid gap-6 md:grid-cols-3">
+            {designs.map((d, i) => (
+              <DesignCard key={`${i}-${d.spec?.name ?? d.status}-${designFontTick}`} state={d} item={designItems[i]} fontFamily={fontFamily} onPhoto={() => void makeDesignPhoto(i)} onPick={openInEditor} />
+            ))}
+          </div>
+        </section>
+      )}
+
       {styled.length > 0 && (
         <section className="mt-12">
           <div>
@@ -367,6 +473,42 @@ function AiStatus({ ai, onRetry }: { ai: AiState; onRetry: () => void }) {
   );
 }
 
+/** AI 아트디렉터 시안 카드 */
+function DesignCard({ state, item, fontFamily, onPhoto, onPick }: { state: DesignState; item: SetItem | null; fontFamily: string; onPhoto: () => void; onPick: (it: SetItem) => void }) {
+  if (state.status === "loading")
+    return (
+      <div className="flex aspect-[1/3] max-h-[560px] flex-col items-center justify-center gap-3 rounded-card bg-subtle text-sm text-muted" role="status">
+        <span className="inline-block h-6 w-6 animate-spin rounded-full border-2 border-brand-300 border-t-brand-700" aria-hidden />
+        설계하고 있어요…
+      </div>
+    );
+  if (state.status !== "done" || !item)
+    return <div className="rounded-card bg-subtle p-6 text-sm text-muted">{state.status === "off" ? "AI 아트디렉터가 아직 연결되지 않았어요." : state.message}</div>;
+  return (
+    <div className="space-y-3">
+      <Preview item={item} fontFamily={fontFamily} wide={false} maxH={640} onPick={() => onPick(item)} />
+      <p className="text-base font-bold">{state.spec?.name}</p>
+      <div className="flex flex-wrap gap-2">
+        {state.photoStatus === "loading" ? (
+          <p className="flex items-center gap-2 text-sm text-body" role="status">
+            <span className="inline-block h-4 w-4 animate-spin rounded-full border-2 border-brand-300 border-t-brand-700" aria-hidden />
+            사진을 만들고 있어요… (20~40초)
+          </p>
+        ) : (
+          <button type="button" onClick={onPhoto} className="press inline-flex h-11 items-center rounded-full bg-brand-700 px-4 text-sm font-medium text-white hover:bg-brand-800 active:bg-brand-900">
+            {state.photo ? "AI 사진 다시 만들기" : "AI 사진 만들기"}
+          </button>
+        )}
+        <button type="button" onClick={() => onPick(item)} className="press inline-flex h-11 items-center rounded-full border border-line bg-white px-4 text-sm font-medium hover:bg-subtle">
+          편집하기
+        </button>
+      </div>
+      {state.photoStatus === "off" && <p className="text-sm text-muted">AI 사진 기능이 아직 연결되지 않았어요.</p>}
+      {state.photoStatus === "error" && <p className="text-sm text-danger">{state.photoMsg}</p>}
+    </div>
+  );
+}
+
 /** 스타일 프리셋 한 줄: 이름·설명·AI 그림 만들기 버튼 + 크기별 미리보기 */
 function StyleRow({ set, state, fontFamily, onMake, onPick }: { set: StyledSet; state?: StyleImages; fontFamily: string; onMake: () => void; onPick: (it: SetItem) => void }) {
   const p = STYLE_PRESETS[set.style];
@@ -420,7 +562,7 @@ function SetRow({ index, set, fontFamily, onPick }: { index: number; set: Design
   );
 }
 
-function Preview({ item, fontFamily, wide, onPick }: { item: SetItem; fontFamily: string; wide: boolean; onPick: () => void }) {
+function Preview({ item, fontFamily, wide, onPick, maxH }: { item: SetItem; fontFamily: string; wide: boolean; onPick: () => void; maxH?: number }) {
   const boxRef = useRef<HTMLButtonElement>(null);
   const [w, setW] = useState(200);
   useEffect(() => {
@@ -430,7 +572,7 @@ function Preview({ item, fontFamily, wide, onPick }: { item: SetItem; fontFamily
     ro.observe(el);
     return () => ro.disconnect();
   }, []);
-  const k = Math.min(w / item.size.width, (wide ? 240 : 300) / item.size.height);
+  const k = Math.min(w / item.size.width, (maxH ?? (wide ? 240 : 300)) / item.size.height);
   return (
     <button
       ref={boxRef}

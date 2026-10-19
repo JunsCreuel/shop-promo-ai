@@ -3,7 +3,7 @@ import { z } from "zod";
 import { HttpError, handleRouteError, jsonError, readJson } from "@/lib/http";
 import { clientIpFrom } from "@/lib/security/clientIp";
 import { rateLimit } from "@/lib/security/rateLimit";
-import { ImageGenError, generateBackground, isImageConfigured } from "@/lib/auto/imageGen";
+import { ImageGenError, generateBackground, generateHero, isImageConfigured, verifyHero } from "@/lib/auto/imageGen";
 import { STYLE_IDS } from "@/components/auto-banner/presets";
 
 /**
@@ -13,6 +13,11 @@ import { STYLE_IDS } from "@/components/auto-banner/presets";
  * 비용·악용 막기: 같은 IP 하루 12장, 사이트 전체 하루 120장 (Firestore + 서버 메모리).
  * 그림 한 장 비용은 fal 요금표 기준 (약 수십 원, 확인 필요). 콘솔에서 월 사용 한도를 꼭 걸어 둔다.
  */
+
+/** AI 아트디렉터가 만든 사진 프롬프트 (서명 확인) */
+const heroSchema = z.object({
+  hero: z.object({ prompt: z.string().min(1).max(700), aspect: z.enum(["9:16", "1:1", "2:3", "4:3"]), sig: z.string().max(100) }),
+});
 
 const bodySchema = z.object({
   style: z.enum(STYLE_IDS as [string, ...string[]]),
@@ -50,19 +55,23 @@ export const maxDuration = 120;
 
 export async function POST(request: Request) {
   try {
-    const body = await readJson(request, bodySchema);
+    const body = await readJson(request, z.union([heroSchema, bodySchema]));
     if (!isImageConfigured()) return jsonError(503, "not_implemented", "AI 그림 기능이 아직 연결되지 않았어요.");
+    if ("hero" in body && !verifyHero(body.hero.prompt, body.hero.aspect, body.hero.sig)) throw new HttpError(403, "forbidden", "확인되지 않은 그림 요청이에요.");
 
     const ip = clientIpFrom(request.headers);
     const okMem = memoryHit(`ip:${ip}`, PER_IP_PER_DAY) && memoryHit("global", GLOBAL_PER_DAY);
     const [perIp, global] = await Promise.all([rateLimit(`autoimg:ip:${ip}`, PER_IP_PER_DAY, DAY), rateLimit("autoimg:global", GLOBAL_PER_DAY, DAY)]);
     if (!okMem || !perIp.ok || !global.ok) throw new HttpError(429, "quota_exceeded", "오늘 만들 수 있는 AI 그림 수를 다 썼어요. 내일 다시 써 주세요.");
 
-    const img = await generateBackground(body.style as (typeof STYLE_IDS)[number], body.orientation, {
-      subject: body.subject.trim() || DEFAULT_SUBJECT,
-      palette: body.palette.length ? body.palette : ["warm beige", "soft brown"],
-      mood: MOOD_TEXT[body.mood],
-    });
+    const img =
+      "hero" in body
+        ? await generateHero(body.hero.prompt, body.hero.aspect)
+        : await generateBackground(body.style as (typeof STYLE_IDS)[number], body.orientation, {
+            subject: body.subject.trim() || DEFAULT_SUBJECT,
+            palette: body.palette.length ? body.palette : ["warm beige", "soft brown"],
+            mood: MOOD_TEXT[body.mood],
+          });
     return NextResponse.json({ ok: true, image: img.dataUrl, width: img.width, height: img.height });
   } catch (err) {
     if (err instanceof ImageGenError) {
