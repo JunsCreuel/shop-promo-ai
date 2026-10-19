@@ -55,7 +55,7 @@ export async function POST(request: Request) {
     return NextResponse.json({ ok: true, ...out });
   } catch (err) {
     if (err instanceof DesignError) {
-      return jsonError(502, "internal_error", err.kind === "refusal" ? "이 내용으로는 디자인할 수 없어요. 문장을 바꿔 주세요." : "AI 아트디렉터가 잠시 답하지 못했어요. 다시 시도해 주세요.");
+      return jsonError(502, "internal_error", err.kind === "refusal" ? "이 내용으로는 디자인할 수 없어요. 문장을 바꿔 주세요." : `AI 아트디렉터가 잠시 답하지 못했어요. 다시 시도해 주세요.${err.code ? ` (원인 코드 ${err.code})` : ""}`);
     }
     return handleRouteError(err);
   }

@@ -90,6 +90,11 @@ export function verifyHero(prompt: string, aspect: string, sig: string): boolean
 
 /** 생성 → 내려받기 → data URL */
 async function generate(prompt: string, aspect: string): Promise<{ dataUrl: string; width: number; height: number }> {
+  // 키에 한글·말줄임표(…) 같은 글자가 섞이면 요청 자체가 안 나간다 (화면에 보이는 축약된 키를 복사한 경우 등)
+  if (/[^\x21-\x7E]/.test(process.env.FAL_KEY?.trim() ?? "")) {
+    console.warn("[auto/image] FAL_KEY 에 영문·숫자 외 글자가 있음");
+    throw new ImageGenError("api", "key-format");
+  }
   let url: string;
   let width = 0;
   let height = 0;

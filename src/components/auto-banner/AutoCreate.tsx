@@ -149,17 +149,21 @@ export default function AutoCreate({ initialName = "" }: { initialName?: string 
       period: pick(r.shop.period, rule.period),
       menus: r.shop.menus.length ? r.shop.menus : ruleMenus,
     };
-    await Promise.all(
-      DIRS.map(async (d, i) => {
-        const res = await callDesign(t, chosenText(o), facts, d);
-        if (id !== designReq.current) return;
-        setDesigns((arr) =>
-          arr.map((x, j) => (j !== i ? x : res.kind === "ok" ? { status: "done", spec: res.spec, hero: res.hero, photoStatus: "idle" } : res.kind === "off" ? { status: "off" } : { status: "error", message: res.message })),
-        );
-        // 설계가 끝나면 사진까지 바로 만든다 (원장님이 올린 사진이 있으면 그 사진을 쓴다)
-        if (res.kind === "ok" && !photosRef.current.length) await makeDesignPhoto(i, res.hero, id);
-      }),
-    );
+    // 설계가 끝나면 사진까지 바로 만든다 (원장님이 올린 사진이 있으면 그 사진을 쓴다)
+    const photos: Promise<void>[] = [];
+    const one = async (d: (typeof DIRS)[number], i: number) => {
+      const res = await callDesign(t, chosenText(o), facts, d);
+      if (id !== designReq.current) return;
+      setDesigns((arr) =>
+        arr.map((x, j) => (j !== i ? x : res.kind === "ok" ? { status: "done", spec: res.spec, hero: res.hero, photoStatus: "idle" } : res.kind === "off" ? { status: "off" } : { status: "error", message: res.message })),
+      );
+      if (res.kind === "ok" && !photosRef.current.length) photos.push(makeDesignPhoto(i, res.hero, id));
+    };
+    // 첫 안이 긴 지시문을 캐시에 올려 두면 나머지 두 안은 캐시를 읽어서 빠르고 싸다
+    // (한꺼번에 보내면 분당 사용 한도에 걸리기 쉬움)
+    await one(DIRS[0], 0);
+    await Promise.all(DIRS.slice(1).map((d, j) => one(d, j + 1)));
+    await Promise.all(photos);
   }
 
   async function makeDesignPhoto(i: number, given?: DesignHero, reqId?: number) {
