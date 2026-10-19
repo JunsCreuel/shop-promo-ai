@@ -256,7 +256,7 @@ function offer(c: Ctx, sp: BannerSpec, th: Th, y: number): number {
     R(c, 50, y, 525, 155, th.accent);
     if (o.eyebrow) T(c, o.eyebrow, 76, y + 22, 23, "rgba(255,255,255,0.85)", { font: "latin", italic: true });
     T(c, o.title, 76, y + 60, fit(o.title, 27, 250, "gothic", "700"), "#ffffff", { fontWeight: "700" });
-    if (o.note) T(c, o.note, 76, y + 106, 14.5, "rgba(255,255,255,0.85)");
+    if (o.note && !o.note.includes("{original}")) T(c, o.note, 76, y + 106, 14.5, "rgba(255,255,255,0.85)");
     if (o.price) {
       const ps = fit(o.price, 66, 210, "gothic", "700");
       const pw = measure(o.price, ps, "gothic", "700");
@@ -296,7 +296,8 @@ function offer(c: Ctx, sp: BannerSpec, th: Th, y: number): number {
     const [a, b] = o.note.split("{original}");
     spans(c, [{ text: a ?? "", fill: th.muted, size: 20 }, { text: o.original, fill: th.muted, size: 20, deco: "line-through" }, { text: b ?? "", fill: th.muted, size: 20 }], 312.5, yy, "center");
     yy += 32;
-  } else if (o.note) {
+  } else if (o.note && !o.note.includes("{original}")) {
+    // 원래 가격이 자료에 없어 지워졌으면 "{original} → 특별가" 줄은 통째로 뺀다
     TC(c, o.note, 312.5, yy, fit(o.note, 20, 525), th.muted);
     yy += 32;
   }
