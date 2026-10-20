@@ -22,6 +22,7 @@
 - 기준 문서: docs/design/ (mvp-spec.md, engine-prompts.md, business.md)
 - **배너 자동 제작 스타일 기준: docs/design/design_prompt_guide_2026.pdf** (사용자 작성. 스타일 프리셋 10종, 이미지 생성 프롬프트, 품질 규칙. 초기 6종: directors_cut, neo_vernacular_kr, reality_warp, giant_object, notes_app_chic, opt_out_editorial)
 - 서비스 범위 결정 (2026-10-18): 배너 자동 제작 다음으로 **인스타 카드뉴스 자동 제작**, **블로그 글 자동 작성**을 붙인다. **메타 광고 자동화는 이 서비스에 넣지 않는다** (사용자 개인 프로젝트로 따로).
+- 브랜드 이름: **PROMO.AI** (프로모, 2026-10-20). src/config/site.ts 한 곳에서 바꾼다.
 - Firebase 프로젝트: promo-511816 (App Hosting, 브랜치 main)
 - 요금제 결정 (2026-10-20): **월 자동결제 셀프 사이트만** 운영. 프리미엄·방문 매니저 내용은 모두 뺀다 (마케팅 대행은 나중에 별도 법인으로).
   - 확정 표 (2026-10-20, 부가세 별도): 무료 체험 2크레딧(가입 시 1회) / 라이트 29,000원 40크레딧 / 스탠다드 49,000원 80크레딧 / 프로 99,000원 220크레딧

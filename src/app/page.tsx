@@ -250,7 +250,7 @@ export default function Home() {
       <footer className="border-t border-line-soft py-12">
         <div className="mx-auto flex max-w-[1120px] flex-col gap-3 px-5 text-sm text-muted md:flex-row md:justify-between">
           <p>
-            {SITE.name} ({SITE.nameNote}) · 사업자 정보 준비 중
+            {SITE.name} · 사업자 정보 준비 중
           </p>
           <div className="flex gap-4">
             <Link href="/terms" className="inline-flex min-h-11 items-center hover:text-ink">이용약관</Link>
