@@ -52,9 +52,8 @@ describe("canEditShop", () => {
 
 describe("homePathFor", () => {
   it("매니저는 /admin, 가게 없는 원장님은 가게 만들기로", () => {
-    expect(homePathFor("manager", false)).toBe("/admin");
-    expect(homePathFor("owner", false)).toBe("/dashboard/shop");
-    expect(homePathFor("owner", true)).toBe("/dashboard");
+    expect(homePathFor("manager")).toBe("/admin");
+    expect(homePathFor("owner")).toBe("/create");
   });
 });
 

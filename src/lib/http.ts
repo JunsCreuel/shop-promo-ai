@@ -29,6 +29,7 @@ import { getAppUrl } from "@/lib/env";
 export type ApiErrorCode =
   | "unauthorized" // 로그인 필요
   | "forbidden" // 권한 없음
+  | "consent_required" // 처음 가입: 약관 동의 필요 (구글 로그인)
   | "not_found"
   | "invalid_request" // 입력값 오류
   | "conflict" // 이미 있음 (예: 가게 주소 중복)
@@ -154,6 +155,8 @@ export function aiReasonFor(code: ApiErrorCode): AiFailureReason {
   switch (code) {
     case "conflict":
       return "invalid_request";
+    case "consent_required":
+      return "forbidden";
     default:
       return code;
   }

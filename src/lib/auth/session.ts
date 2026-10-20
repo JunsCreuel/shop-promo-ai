@@ -23,6 +23,8 @@ export interface CreatedSession {
   email: string | null;
   /** Firebase 가 이메일 주인임을 확인했는지 (이메일·비밀번호 가입 직후에는 false) */
   emailVerified: boolean;
+  /** 로그인 방법 (예: "google.com", "password") */
+  provider: string;
 }
 
 /** ID 토큰을 확인하고 세션 쿠키 값을 만든다. */
@@ -44,6 +46,7 @@ export async function createSessionFromIdToken(idToken: string): Promise<Created
     uid: decoded.uid,
     email: decoded.email ?? null,
     emailVerified: decoded.email_verified === true,
+    provider: decoded.firebase?.sign_in_provider ?? "",
   };
 }
 

@@ -2,10 +2,11 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { SITE } from "@/config/site";
 import AutoLoader from "@/components/auto-banner/AutoLoader";
+import { LogoutButton } from "@/components/auth/LogoutButton";
 
 export const metadata: Metadata = { title: "배너 자동 제작" };
 
-/** 배너 자동 제작 ( /create ). Suno 처럼 입력창 하나 + 조건 설정. 로그인 없이, 1단계는 AI 없이 */
+/** 배너 자동 제작 ( /create ). 입력창 하나 + 조건 설정. 로그인해야 들어온다 (proxy.ts) */
 export default async function CreatePage({ searchParams }: PageProps<"/create">) {
   const { name } = await searchParams;
   return (
@@ -20,6 +21,7 @@ export default async function CreatePage({ searchParams }: PageProps<"/create">)
             <Link href="/banner" className="inline-flex h-11 items-center rounded-btn px-3 text-sm text-body hover:bg-subtle">
               직접 만들기
             </Link>
+            <LogoutButton className="h-11 px-3" />
           </div>
         </div>
       </header>

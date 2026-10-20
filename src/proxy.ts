@@ -9,7 +9,7 @@ import { isAllowedApiRequest } from "@/lib/security/origin";
  * 1. /api/* : 다른 사이트에서 몰래 보낸 요청(CSRF)을 막는다.
  *    GET·HEAD·OPTIONS 가 아니면 Origin(없으면 Referer)이 우리 주소여야 한다.
  *    예외: /api/cron/* (CRON_SECRET 로 확인), 결제사가 서버에서 부르는 주소 (lib/security/origin.ts)
- * 2. /dashboard/**, /admin/** : 세션 쿠키가 "있는지"만 보고, 없으면 로그인 화면으로 보낸다 (빠른 1차 확인).
+ * 2. /dashboard/**, /admin/**, /create/**, /banner/** : 세션 쿠키가 "있는지"만 보고, 없으면 로그인 화면으로 보낸다 (빠른 1차 확인).
  *    쿠키가 진짜인지, 권한이 있는지는 서버 화면·API 에서 다시 확인한다 (lib/auth/guards.ts).
  * 3. 화면 : Content-Security-Policy 를 붙인다. 요청마다 그리는 화면은 nonce 방식 (lib/security/csp.ts).
  *    나머지 보안 헤더(HSTS, nosniff 등)는 next.config.ts 의 headers() 가 모든 응답에 붙인다.
@@ -17,7 +17,7 @@ import { isAllowedApiRequest } from "@/lib/security/origin";
  * 여기서는 Firestore 등 무거운 것을 부르지 않는다 (모든 요청이 지나가므로 가볍게).
  */
 
-const PROTECTED_PREFIXES = ["/dashboard", "/admin"];
+const PROTECTED_PREFIXES = ["/dashboard", "/admin", "/create", "/banner"];
 
 function requestHosts(request: NextRequest): string[] {
   return ["host", "x-forwarded-host"]

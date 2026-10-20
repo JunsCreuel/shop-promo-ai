@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { requireApiUser } from "@/lib/auth/guards";
 import { z } from "zod";
 import { HttpError, handleRouteError, jsonError, readJson } from "@/lib/http";
 import { clientIpFrom } from "@/lib/security/clientIp";
@@ -42,6 +43,8 @@ const URL_RE = /https?:\/\/[^\s,]+|(?:naver\.me|m?\.?place\.naver\.com|map\.nave
 
 export async function POST(request: Request) {
   try {
+    // 로그인한 원장님만 (AI 비용이 드는 기능)
+    await requireApiUser();
     const body = await readJson(request, bodySchema);
     if (!isAiConfigured()) return jsonError(503, "not_implemented", "AI 담당자가 아직 연결되지 않았어요.");
 

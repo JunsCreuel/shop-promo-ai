@@ -49,9 +49,9 @@ export function canEditShop(
 }
 
 /** 로그인 뒤 처음 갈 곳 */
-export function homePathFor(role: UserRole, hasShop: boolean): string {
-  if (role === "manager") return "/admin";
-  return hasShop ? "/dashboard" : "/dashboard/shop";
+export function homePathFor(role: UserRole): string {
+  // 원장님은 배너 자동 제작부터 (가게 페이지 대시보드는 지금 쓰지 않음)
+  return role === "manager" ? "/admin" : "/create";
 }
 
 /** safeNextPath 가 주소를 풀어 볼 때 쓰는 가짜 기준 주소 (실제로 접속하지 않음) */

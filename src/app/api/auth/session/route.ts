@@ -9,20 +9,22 @@ import { createUserIfMissing, getUser, updateUser } from "@/lib/db/users";
 import { getManagerEmailsRaw, isUsingEmulators } from "@/lib/env";
 import { HttpError, assertSameOrigin, handleRouteError, readJson } from "@/lib/http";
 import { clientIpFrom } from "@/lib/security/clientIp";
-import { hasRequiredConsents } from "@/lib/security/consentStore";
+import { buildConsents, hasRequiredConsents, saveConsents } from "@/lib/security/consentStore";
 import { assertRateLimit } from "@/lib/security/rateLimit";
 import { cleanSingleLine } from "@/lib/security/text";
 import type { AppUser } from "@/lib/types";
 
 /**
  * POST /api/auth/session — 로그인: ID 토큰 → 세션 쿠키
- *   body: { idToken, profile?: { name, phone }, next? }
+ *   body: { idToken, profile?: { name, phone }, next?, consents? }
  *   - IP 당 속도 제한 (무차별 시도 방지)
  *   - 방금(5분 안) 로그인한 토큰만 받는다 (createSessionFromIdToken 의 auth_time 확인)
  *   - users/{uid} 문서가 없을 때:
  *       · MANAGER_EMAILS 에 있고 이메일 인증이 끝난 주소 → 매니저로 만든다
  *       · 가입 동의 기록이 있으면 → 원장님으로 만든다
- *       · 둘 다 아니면 → 403 (우리 가입 화면을 거치지 않고 Firebase 에 직접 만든 계정은 받지 않는다. 에뮬레이터는 requireSignupConsent 참고)
+ *       · 구글 로그인으로 처음 왔고 body.consents(필수 약관 동의)가 있으면 → 동의를 남기고 원장님으로 만든다
+ *       · 동의가 없으면 → 403 consent_required (화면이 약관 동의를 받고 같은 토큰으로 다시 보낸다)
+ *       · 그 밖 → 403 (우리 가입 화면을 거치지 않고 Firebase 에 직접 만든 계정은 받지 않는다. 에뮬레이터는 requireSignupConsent 참고)
  *   - 원장님 계정이 MANAGER_EMAILS 에 있고, 이메일 인증을 마쳤고, 가게가 없으면 매니저로 바꾼다
  *     (가입은 언제나 원장님으로 시작하므로, 인증 뒤 첫 로그인 때 매니저가 된다. grant-manager 와 같은 조건)
  *   - 응답: { ok: true, role, redirectTo }
@@ -35,6 +37,7 @@ const bodySchema = z.object({
   idToken: z.string().min(1).max(4096),
   profile: z.object({ name: z.string().max(50), phone: z.string().max(30) }).optional(),
   next: z.string().max(300).optional(),
+  consents: z.object({ terms: z.literal(true), privacy: z.literal(true), marketing: z.boolean().default(false) }).optional(),
 });
 
 /**
@@ -51,6 +54,9 @@ async function findOrCreateUser(input: {
   email: string | null;
   emailVerified: boolean;
   profile?: { name: string; phone: string };
+  consents?: { terms: true; privacy: true; marketing: boolean };
+  /** 구글로 로그인한 계정인지 (구글은 우리 가입 화면 없이 처음 오므로 여기서 동의를 받는다) */
+  google: boolean;
 }): Promise<AppUser> {
   const managerEmails = parseManagerEmails(getManagerEmailsRaw());
   const wantsManager = roleForEmail(input.email, managerEmails, input.emailVerified) === "manager";
@@ -64,7 +70,10 @@ async function findOrCreateUser(input: {
     return existing;
   }
 
-  if (!wantsManager && requireSignupConsent() && !(await hasRequiredConsents(input.uid))) {
+  if (!wantsManager && input.google && input.consents) {
+    await saveConsents(input.uid, buildConsents(input.consents));
+  } else if (!wantsManager && requireSignupConsent() && !(await hasRequiredConsents(input.uid))) {
+    if (input.google) throw new HttpError(403, "consent_required", "처음 오셨네요. 약관에 동의하면 바로 시작할 수 있어요.");
     throw new HttpError(403, "forbidden", "가입 절차를 마치지 않은 계정이에요. 회원가입 화면에서 다시 가입해 주세요.");
   }
   return createUserIfMissing({
@@ -80,12 +89,11 @@ export async function POST(request: Request) {
   try {
     const body = await readJson(request, bodySchema);
     await assertRateLimit("sessionPerIp", clientIpFrom(await headers()));
-    const { sessionCookie, uid, email, emailVerified } = await createSessionFromIdToken(body.idToken);
+    const { sessionCookie, uid, email, emailVerified, provider } = await createSessionFromIdToken(body.idToken);
 
-    const user = await findOrCreateUser({ uid, email, emailVerified, profile: body.profile });
+    const user = await findOrCreateUser({ uid, email, emailVerified, profile: body.profile, consents: body.consents, google: provider === "google.com" });
 
-    const hasShop = user.role === "owner" ? Boolean(await getShopByOwnerUid(uid)) : false;
-    const redirectTo = safeNextPath(body.next) ?? homePathFor(user.role, hasShop);
+    const redirectTo = safeNextPath(body.next) ?? homePathFor(user.role);
 
     const cookieStore = await cookies();
     cookieStore.set(SESSION_COOKIE_NAME, sessionCookie, sessionCookieOptions());

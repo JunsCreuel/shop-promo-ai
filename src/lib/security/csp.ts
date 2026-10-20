@@ -26,6 +26,8 @@ const FIREBASE_AUTH_ORIGINS = [
   "https://securetoken.googleapis.com",
   "https://*.firebaseapp.com",
 ];
+/** 구글 로그인 창(signInWithPopup)이 불러오는 스크립트·창 주소 */
+const GOOGLE_SIGNIN_ORIGINS = ["https://apis.google.com"];
 /** 가게 사진 주소 */
 const IMAGE_ORIGINS = ["https://firebasestorage.googleapis.com", "https://storage.googleapis.com"];
 /** 로컬 에뮬레이터 주소 (개발 때만) */
@@ -34,8 +36,8 @@ const EMULATOR_ORIGINS = ["http://127.0.0.1:9099", "http://localhost:9099", "htt
 export function buildCsp({ nonce, isDev, useEmulators }: CspOptions): string {
   const emulator = useEmulators ? EMULATOR_ORIGINS : [];
   const scriptSrc = nonce
-    ? ["'self'", `'nonce-${nonce}'`, "'strict-dynamic'", ...TOSS_ORIGINS]
-    : ["'self'", "'unsafe-inline'", ...TOSS_ORIGINS];
+    ? ["'self'", `'nonce-${nonce}'`, "'strict-dynamic'", ...TOSS_ORIGINS, ...GOOGLE_SIGNIN_ORIGINS]
+    : ["'self'", "'unsafe-inline'", ...TOSS_ORIGINS, ...GOOGLE_SIGNIN_ORIGINS];
   if (isDev) scriptSrc.push("'unsafe-eval'");
 
   const directives: Record<string, string[]> = {
@@ -46,7 +48,7 @@ export function buildCsp({ nonce, isDev, useEmulators }: CspOptions): string {
     "img-src": ["'self'", "data:", "blob:", ...IMAGE_ORIGINS, ...TOSS_STATIC_ORIGINS, ...emulator],
     "font-src": ["'self'", "data:", ...TOSS_STATIC_ORIGINS],
     "connect-src": ["'self'", ...FIREBASE_AUTH_ORIGINS, ...TOSS_ORIGINS, ...emulator, ...(isDev ? ["ws:", "wss:"] : [])],
-    "frame-src": ["'self'", ...TOSS_ORIGINS, "https://*.firebaseapp.com"],
+    "frame-src": ["'self'", ...TOSS_ORIGINS, "https://*.firebaseapp.com", ...GOOGLE_SIGNIN_ORIGINS],
     "object-src": ["'none'"],
     "base-uri": ["'self'"],
     "form-action": ["'self'", ...TOSS_ORIGINS],
