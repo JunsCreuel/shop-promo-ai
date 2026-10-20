@@ -14,7 +14,7 @@ import { EXAMPLES, moodFrom, parsePrompt, type Parsed } from "./parse";
 import { clearPrompt, peekPrompt } from "./promptStore";
 import { PromptBox } from "./PromptBox";
 import { OptionsPanel } from "./OptionsPanel";
-import { callAnalyze, callDesign, callHero, callImage, shrinkForAi, sourceMessage, type AiResult, type AiSource, type DesignHero } from "./aiClient";
+import { callAnalyze, callDesign, callHero, callImage, callResearch, researchBlock, shrinkForAi, sourceMessage, wantsResearch, type AiResult, type AiSource, type DesignHero, type MarketResearch } from "./aiClient";
 import type { BannerSpec } from "./bannerSpec";
 import { composeSpec } from "./specRender";
 import { applyEdit, callEdit, withPhoto } from "./aiEdit";
@@ -22,7 +22,7 @@ import { LiveCanvas } from "./LiveCanvas";
 import { loadDesign, saveDesign } from "./designsClient";
 import type { Layer } from "../banner-editor/templates";
 import { onCredits } from "./aiClient";
-import { sizeAllowed, styleAllowed, type CreditStatus } from "@/lib/credits/plans";
+import { researchAllowed, sizeAllowed, styleAllowed, type CreditStatus } from "@/lib/credits/plans";
 
 /**
  * 자동 제작 화면 (/create). 입력창 하나 + 조건 설정 → 고른 크기·스타일로 디자인 1장.
@@ -37,6 +37,7 @@ const INPUT = "h-12 w-full rounded-btn border border-line bg-white px-4 text-bas
 
 
 type AiState = { status: "idle" | "loading" | "done" | "off" | "error"; message?: string; result?: AiResult; source?: AiSource };
+type ResearchState = { status: "loading" | "done" | "locked" | "error"; message?: string; research?: MarketResearch } | null;
 
 /** AI 가 찾은 값으로 채운다 (빈 값은 건드리지 않음) */
 function mergeAi(prev: ShopInput, r: AiResult["shop"]): ShopInput {
@@ -129,6 +130,9 @@ export default function AutoCreate({ initialName = "", initialCredits, initialDe
   useEffect(() => onCredits((e) => setCredits("out" in e ? (c) => ({ ...c, out: true }) : { balance: e.balance, out: false })), []);
   // 비동기 응답 안에서 지금 올린 사진이 있는지 보려고
   const photosRef = useRef<string[]>(photos);
+  // 시장 조사 (요청 문장에 "평균 가격·주변 시세·다른 가게 참고"가 있을 때만, 스탠다드부터 2크레딧)
+  const [research, setResearch] = useState<ResearchState>(null);
+  const researchRef = useRef("");
   useEffect(() => {
     photosRef.current = photos;
   }, [photos]);
@@ -167,7 +171,23 @@ export default function AutoCreate({ initialName = "", initialCredits, initialDe
     designIdRef.current = null;
     setSavedId(null);
     setResult(null);
-    const r = await callAnalyze(t, chosenText(o), images);
+    setResearch(null);
+    researchRef.current = "";
+    if (wantsResearch(t)) {
+      const plan = initialCredits && !initialCredits.unlimited ? initialCredits.plan : null;
+      if (plan && !researchAllowed(plan)) setResearch({ status: "locked" });
+      else {
+        setResearch({ status: "loading" });
+        const rr = await callResearch(t, { name: (rule.name ?? shop.name).trim(), category: "", address: "" });
+        if (id !== req.current) return;
+        if (rr.kind === "ok") {
+          setResearch({ status: "done", research: rr.research });
+          researchRef.current = researchBlock(rr.research);
+        } else setResearch({ status: "error", message: rr.kind === "off" ? "시장 조사 기능이 아직 연결되지 않았어요." : rr.message });
+      }
+    }
+    const material = researchRef.current ? `${t}\n\n${researchRef.current}` : t;
+    const r = await callAnalyze(material, chosenText(o), images);
     if (id !== req.current) return; // 더 새 요청이 있음
     if (r.kind !== "ok") {
       setAi(r.kind === "off" ? { status: "off" } : { status: "error", message: r.message });
@@ -201,7 +221,7 @@ export default function AutoCreate({ initialName = "", initialCredits, initialDe
       period: pick(r.shop.period, rule.period ?? shop.period),
       menus: r.shop.menus.length ? r.shop.menus : ruleMenus,
     };
-    const res = await callDesign(text, chosenText(o), facts, DIRECTION[o.purpose], base.ticket);
+    const res = await callDesign(researchRef.current ? `${text}\n\n${researchRef.current}` : text, chosenText(o), facts, DIRECTION[o.purpose], base.ticket);
     if (id !== req.current) return;
     if (res.kind !== "ok") return setResult({ ...base, status: res.kind === "off" ? "off" : "error", message: res.kind === "error" ? res.message : undefined });
     const done: Result = { ...base, status: "done", spec: res.spec, hero: res.hero };
@@ -474,6 +494,7 @@ export default function AutoCreate({ initialName = "", initialCredits, initialDe
 
         {parsed && (
           <div className="space-y-3">
+            <ResearchStatus state={research} />
             <AiStatus ai={ai} onRetry={() => make()} />
             {ai.status !== "done" && parsed.found.length > 0 && (
               <div className="flex flex-wrap items-center gap-2">
@@ -565,10 +586,10 @@ function AiStatus({ ai, onRetry }: { ai: AiState; onRetry: () => void }) {
     return (
       <p className="flex items-center gap-2 rounded-card bg-brand-50 px-4 py-3 text-sm text-body" role="status">
         <span className="inline-block h-4 w-4 animate-spin rounded-full border-2 border-brand-300 border-t-brand-700" aria-hidden />
-        AI 담당자가 가게를 읽고 문구를 쓰고 있어요… 그동안 간단히 읽은 내용으로 먼저 보여 드려요.
+        PROMO가 제작 중…
       </p>
     );
-  if (ai.status === "off") return <p className="rounded-card bg-subtle px-4 py-3 text-sm text-muted">AI 담당자가 아직 연결되지 않아 간단 읽기로 만들었어요.</p>;
+  if (ai.status === "off") return <p className="rounded-card bg-subtle px-4 py-3 text-sm text-muted">AI가 아직 연결되지 않아 간단 읽기로 만들었어요.</p>;
   if (ai.status === "error")
     return (
       <div className="flex flex-wrap items-center justify-between gap-2 rounded-card bg-subtle px-4 py-3 text-sm text-body">
@@ -584,7 +605,7 @@ function AiStatus({ ai, onRetry }: { ai: AiState; onRetry: () => void }) {
   return (
     <div className="space-y-2 rounded-card bg-brand-50 px-4 py-3 text-sm text-body">
       <p>
-        <b className="font-medium text-brand-700">AI 담당자</b> {r.design.reason}
+        <b className="font-medium text-brand-700">PROMO</b> {r.design.reason}
       </p>
       {src && <p className="text-muted">{src}</p>}
       {found.length > 0 && (
@@ -601,6 +622,69 @@ function AiStatus({ ai, onRetry }: { ai: AiState; onRetry: () => void }) {
   );
 }
 
+
+/** 시장 조사 상태·결과 (찾은 시세·짜임새·출처) */
+function ResearchStatus({ state }: { state: ResearchState }) {
+  if (!state) return null;
+  if (state.status === "loading")
+    return (
+      <p className="flex items-center gap-2 rounded-card bg-brand-50 px-4 py-3 text-sm text-body" role="status">
+        <span className="inline-block h-4 w-4 animate-spin rounded-full border-2 border-brand-300 border-t-brand-700" aria-hidden />
+        PROMO가 시장 조사 중… (30초~1분)
+      </p>
+    );
+  if (state.status === "locked")
+    return (
+      <div className="flex flex-wrap items-center justify-between gap-2 rounded-card bg-subtle px-4 py-3 text-sm text-body">
+        <span>시장 조사는 스탠다드부터 쓸 수 있어요.</span>
+        <a href="/pricing" className="font-medium text-brand-700 underline-offset-4 hover:underline">
+          요금제
+        </a>
+      </div>
+    );
+  if (state.status === "error") return <p className="rounded-card bg-subtle px-4 py-3 text-sm text-body">{state.message}</p>;
+  const r = state.research!;
+  const won = (n: number) => `${n.toLocaleString("ko-KR")}원`;
+  return (
+    <div className="space-y-2 rounded-card border border-line-soft bg-white px-4 py-3 text-sm text-body">
+      <p>
+        <b className="font-medium text-brand-700">시장 조사</b> {r.summary}
+      </p>
+      {r.prices.length > 0 && (
+        <ul className="space-y-1">
+          {r.prices.map((p) => (
+            <li key={p.item} className="flex flex-wrap gap-x-2 tabular-nums">
+              <span className="font-medium text-ink">{p.item}</span>
+              <span>보통 {won(p.typical || p.low || p.high)}</span>
+              <span className="text-muted">
+                {won(p.low || p.typical)}~{won(p.high || p.typical)} · {p.count}곳
+              </span>
+            </li>
+          ))}
+        </ul>
+      )}
+      {r.programs.length > 0 && (
+        <ul className="space-y-1">
+          {r.programs.map((p) => (
+            <li key={p.name + p.outline}>
+              <span className="font-medium text-ink">{p.name}</span> <span className="text-muted">{p.outline}</span>
+            </li>
+          ))}
+        </ul>
+      )}
+      {r.notes && <p className="text-muted">{r.notes}</p>}
+      {r.sources.length > 0 && (
+        <p className="flex flex-wrap gap-x-3 gap-y-1 text-xs text-muted">
+          {r.sources.map((s, i) => (
+            <a key={s.url} href={s.url} target="_blank" rel="noopener noreferrer nofollow" className="underline-offset-4 hover:underline">
+              출처 {i + 1}
+            </a>
+          ))}
+        </p>
+      )}
+    </div>
+  );
+}
 
 function Waiting({ text }: { text: string }) {
   return (
@@ -634,7 +718,7 @@ function ResultCard({
   snapshotRef: React.MutableRefObject<(() => string | null) | null>;
 }) {
   const [ask, setAsk] = useState("");
-  if (state.status === "loading") return <Waiting text="AI 아트디렉터가 설계하고 있어요…" />;
+  if (state.status === "loading") return <Waiting text="PROMO가 제작 중…" />;
   if (state.status !== "done" || !item)
     return <div className="rounded-card bg-subtle p-6 text-sm text-muted">{state.status === "off" ? "AI 아트디렉터가 아직 연결되지 않았어요." : state.message}</div>;
   const versions = state.versions ?? [];
@@ -648,7 +732,7 @@ function ResultCard({
         {busy && (
           <div className="pointer-events-none absolute inset-2 flex flex-col items-center justify-center gap-3 rounded-card bg-white/70 text-sm font-medium text-body backdrop-blur-sm" role="status">
             <span className="inline-block h-6 w-6 animate-spin rounded-full border-2 border-brand-300 border-t-brand-700" aria-hidden />
-            AI가 사진을 만들고 있어요… (20~40초)
+            PROMO가 사진 제작 중… (20~40초)
           </div>
         )}
       </div>

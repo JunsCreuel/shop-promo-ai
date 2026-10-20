@@ -21,7 +21,7 @@ import { fetchPageText, isNaverPlace } from "@/lib/auto/fetchPage";
 
 const IMAGE_RE = /^data:(image\/(?:jpeg|png|webp));base64,([A-Za-z0-9+/=]+)$/;
 const bodySchema = z.object({
-  text: z.string().max(1000),
+  text: z.string().max(1600),
   chosen: z.string().max(500).default(""),
   images: z.array(z.string().max(2_500_000).regex(IMAGE_RE)).max(3).default([]),
 });

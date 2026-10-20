@@ -6,7 +6,7 @@
 export type CreditPlan = "free" | "lite" | "standard" | "pro";
 
 /** 작업별 크레딧. 새 디자인 2 = 분석 1 + (그 디자인의 첫 설계·첫 사진은 무료 쿠폰) */
-export const CREDIT_COST = { analyze: 2, design: 1, image: 1, edit: 1, upscale: 1 } as const;
+export const CREDIT_COST = { analyze: 2, design: 1, image: 1, edit: 1, upscale: 1, research: 2 } as const;
 export type CreditAction = keyof typeof CREDIT_COST;
 
 export type PlanCard = {
@@ -49,6 +49,7 @@ export const CREDIT_USES: { label: string; credits: number }[] = [
   { label: "말로 고치기 (글·색·위치)", credits: 1 },
   { label: "말로 고치기 + 새 사진", credits: 2 },
   { label: "인쇄용 고화질 (사진 1장 처음 한 번, 스탠다드부터)", credits: 1 },
+  { label: "시장 조사 (요청에 평균 가격·시장 조사·다른 가게 참고, 스탠다드부터)", credits: 2 },
   { label: "편집기에서 직접 고치기 · 이미지 저장", credits: 0 },
 ];
 
@@ -73,5 +74,10 @@ export function unlockLabel(kind: "style" | "size", value: string): string {
 
 /** 인쇄용 고화질(사진 2배 키우기)을 쓸 수 있는 요금제 */
 export function printHqAllowed(plan: CreditPlan): boolean {
+  return plan === "standard" || plan === "pro";
+}
+
+/** 시장 조사(웹 검색으로 평균 가격·다른 가게 짜임새)를 쓸 수 있는 요금제 */
+export function researchAllowed(plan: CreditPlan): boolean {
   return plan === "standard" || plan === "pro";
 }

@@ -121,3 +121,40 @@ export async function callHero(hero: DesignHero, ticket?: string | null): Promis
     return { kind: "error", message: "인터넷 연결을 확인해 주세요." };
   }
 }
+
+/** 시장 조사 결과 (서버 lib/auto/research.ts 의 Research 모양) */
+export type MarketResearch = {
+  summary: string;
+  prices: { item: string; low: number; high: number; typical: number; count: number }[];
+  programs: { name: string; outline: string }[];
+  sources: { title: string; url: string }[];
+  notes: string;
+};
+export type ResearchResponse = { kind: "ok"; research: MarketResearch } | { kind: "off" } | { kind: "error"; message: string };
+
+/** 요청 문장에 시장 조사 부탁이 있는지 ("평균 가격", "주변 시세에 맞춰", "다른 데 참고해서" 등) */
+const RESEARCH_RE = /시장\s*조사|평균\s*(가격|단가|시세|요금)|시세|주변\s*(가격|가게|매장|샵|업체)|근처\s*(가격|가게|매장|샵)|다른\s*(데|곳|가게|샵|업체|매장|집)[^.\n]{0,15}(참고|보고|처럼|어떻게|비슷)|경쟁\s*(업체|가게|매장)/;
+export function wantsResearch(text: string): boolean {
+  return RESEARCH_RE.test(text);
+}
+
+export async function callResearch(question: string, shop: { name: string; category: string; address: string }): Promise<ResearchResponse> {
+  try {
+    const res = await fetch("/api/auto/research", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ question, shop }) });
+    const data = (await res.json().catch(() => null)) as { ok?: boolean; research?: MarketResearch; message?: string; credits?: number | null } | null;
+    reportCredits(res, data);
+    if (res.status === 503) return { kind: "off" };
+    if (!res.ok || !data?.ok || !data.research) return { kind: "error", message: data?.message ?? "시장 조사를 마치지 못했어요." };
+    return { kind: "ok", research: data.research };
+  } catch {
+    return { kind: "error", message: "인터넷 연결을 확인해 주세요." };
+  }
+}
+
+const wonText = (n: number) => `${n.toLocaleString("ko-KR")}원`;
+/** AI 담당자·아트디렉터에게 함께 보낼 조사 결과 글 (짧게) */
+export function researchBlock(r: MarketResearch): string {
+  const lines = r.prices.map((p) => `- ${p.item}: 보통 ${wonText(p.typical || p.low || p.high)} (${wonText(p.low || p.typical)}~${wonText(p.high || p.typical)}, ${p.count}곳)`);
+  const progs = r.programs.map((p) => `- ${p.name}: ${p.outline}`);
+  return `<market_research>\n${[r.summary, ...lines, ...progs].join("\n")}\n</market_research>`.slice(0, 900);
+}

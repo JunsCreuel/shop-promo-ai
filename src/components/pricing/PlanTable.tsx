@@ -18,6 +18,7 @@ const ROWS: { label: string; value: (p: PlanCard) => string }[] = [
   { label: "만든 디자인 보관", value: (p) => p.keep },
   { label: "남은 크레딧 이월", value: (p) => p.rollover },
   { label: "추가 20크레딧", value: (p) => (p.topUp ? `${won(p.topUp)}원` : "—") },
+  { label: "시장 조사 (평균 가격·다른 가게 참고)", value: (p) => (p.id === "standard" || p.id === "pro" ? "가능" : "—") },
   { label: "카드뉴스 · 블로그", value: (p) => p.extra },
 ];
 

@@ -16,7 +16,7 @@ import { DIRECTIONS, DesignError, designSpec } from "@/lib/auto/design";
 
 const str = (n: number) => z.string().max(n).default("");
 const bodySchema = z.object({
-  text: z.string().max(1000),
+  text: z.string().max(1600),
   chosen: str(500),
   ticket: z.string().max(60).optional(),
   direction: z.enum(DIRECTIONS.map((d) => d.id) as [string, ...string[]]),
