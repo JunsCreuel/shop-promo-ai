@@ -2,10 +2,7 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
-import { Stage } from "react-konva";
-import { SharpLayer } from "@/components/banner-editor/SharpLayer";
 import { BANNER_SIZES } from "../banner-editor/templates";
-import { LayerNode } from "../banner-editor/nodes";
 import { setDraft } from "../banner-editor/draft";
 import { canvasSansFamily, loadCanvasSans, loadFontFor } from "../banner-editor/fonts";
 import { DEFAULT_OPTIONS, EMPTY_SHOP, SIZE_SHORT, type AutoOptions, type MenuItem, type Purpose, type ShopInput } from "./options";
@@ -21,6 +18,8 @@ import { callAnalyze, callDesign, callHero, callImage, shrinkForAi, sourceMessag
 import type { BannerSpec } from "./bannerSpec";
 import { composeSpec } from "./specRender";
 import { applyEdit, callEdit, withPhoto } from "./aiEdit";
+import { LiveCanvas } from "./LiveCanvas";
+import type { Layer } from "../banner-editor/templates";
 import { onCredits } from "./aiClient";
 import { sizeAllowed, styleAllowed, type CreditStatus } from "@/lib/credits/plans";
 
@@ -64,7 +63,7 @@ type Result = {
   /** 새 디자인 쿠폰 (첫 설계·첫 사진은 크레딧을 더 쓰지 않음) */
   ticket?: string | null;
   /** 말로 고친 버전들 (원본은 위 값으로 그린다) */
-  versions?: { item: SetItem; summary: string }[];
+  versions?: { item: SetItem; summary: string; manual?: boolean }[];
   /** 보고 있는 버전 (-1 이면 원본) */
   view?: number;
   editing?: boolean;
@@ -214,7 +213,14 @@ export default function AutoCreate({ initialName = "", initialCredits }: { initi
     }
     if (id !== req.current) return;
     setResult((x) =>
-      !x ? x : res.kind === "ok" ? { ...x, photo: res.image, photoStatus: "idle" } : res.kind === "off" ? { ...x, photoStatus: "off" } : { ...x, photoStatus: "error", photoMsg: res.message },
+      !x
+        ? x
+        : res.kind === "ok"
+          ? // 사진이 오기 전에 고친 버전에도 사진을 채운다
+            { ...x, photo: res.image, photoStatus: "idle", versions: x.versions?.map((v) => (v.item.layers.some((l) => l.kind === "image" && l.src) ? v : { ...v, item: withPhoto(v.item, res.image) })) }
+          : res.kind === "off"
+            ? { ...x, photoStatus: "off" }
+            : { ...x, photoStatus: "error", photoMsg: res.message },
     );
   }
 
@@ -271,6 +277,23 @@ export default function AutoCreate({ initialName = "", initialCredits }: { initi
 
   // 말로 고친 버전을 보고 있으면 그 버전을 보여 준다
   const shown: SetItem | null = result && result.view !== undefined && result.view >= 0 ? (result.versions?.[result.view]?.item ?? item) : item;
+
+  /** 결과 화면에서 바로 고친 것: "직접 수정" 버전에 담는다 (보고 있는 게 직접 수정 버전이면 그 자리에서 바꿈) */
+  function manualEdit(layers: Layer[]) {
+    setResult((x) => {
+      if (!x) return x;
+      const versions = [...(x.versions ?? [])];
+      const v = x.view ?? -1;
+      const base = v >= 0 ? versions[v]?.item : item;
+      if (!base) return x;
+      if (v >= 0 && versions[v].manual) {
+        versions[v] = { ...versions[v], item: { ...base, layers } };
+        return { ...x, versions };
+      }
+      versions.push({ item: { ...base, layers }, summary: "직접 수정", manual: true });
+      return { ...x, versions, view: versions.length - 1 };
+    });
+  }
 
   /** 말로 고치기: 보고 있는 버전을 고쳐 새 버전을 만든다 (사진을 바꾸라면 새 사진까지) */
   async function editWith(instruction: string) {
@@ -445,13 +468,14 @@ export default function AutoCreate({ initialName = "", initialCredits }: { initi
           <div className="mt-6">
             {result ? (
               <ResultCard
-                key={`${result.sizeId}-${result.style}-${result.regen}-${result.view ?? -1}-${fontsTick}`}
+                key={`${result.sizeId}-${result.style}-${result.regen}-${fontsTick}`}
                 state={result}
                 item={shown}
                 fontFamily={fontFamily}
                 onRegen={regenerate}
                 onPick={openInEditor}
                 onEdit={(t) => void editWith(t)}
+                onManual={manualEdit}
                 onView={(v) => setResult((x) => (x ? { ...x, view: v } : x))}
               />
             ) : (
@@ -526,6 +550,7 @@ function ResultCard({
   onPick,
   onEdit,
   onView,
+  onManual,
 }: {
   state: Result;
   item: SetItem | null;
@@ -534,6 +559,7 @@ function ResultCard({
   onPick: (it: SetItem) => void;
   onEdit: (instruction: string) => void;
   onView: (v: number) => void;
+  onManual: (layers: Layer[]) => void;
 }) {
   const [ask, setAsk] = useState("");
   if (state.status === "loading") return <Waiting text="AI 아트디렉터가 설계하고 있어요…" />;
@@ -546,7 +572,7 @@ function ResultCard({
   return (
     <div className="space-y-4">
       <div className="relative grid">
-        <Preview item={item} fontFamily={fontFamily} wide={wide} maxH={720} onPick={() => onPick(item)} />
+        <LiveCanvas item={item} fontFamily={fontFamily} maxH={wide ? 420 : 720} onChange={onManual} />
         {busy && (
           <div className="pointer-events-none absolute inset-2 flex flex-col items-center justify-center gap-3 rounded-card bg-white/70 text-sm font-medium text-body backdrop-blur-sm" role="status">
             <span className="inline-block h-6 w-6 animate-spin rounded-full border-2 border-brand-300 border-t-brand-700" aria-hidden />
@@ -578,7 +604,7 @@ function ResultCard({
           className="press inline-flex h-10 shrink-0 items-center gap-2 rounded-full bg-ink px-5 text-sm font-medium text-white disabled:opacity-40"
         >
           {state.editing && <span className="inline-block h-4 w-4 animate-spin rounded-full border-2 border-white/40 border-t-white" aria-hidden />}
-          AI로 고치기 <span className="text-white/60">1크레딧</span>
+          AI로 고치기<span className="ml-1.5 text-white/60">1크레딧</span>
         </button>
       </form>
       {state.spec?.name && <p className="text-base font-bold">{state.spec.name}</p>}
@@ -592,7 +618,7 @@ function ResultCard({
           disabled={busy}
           className="press inline-flex h-11 items-center rounded-full border border-line bg-white px-4 text-sm font-medium hover:bg-subtle disabled:cursor-not-allowed disabled:opacity-50"
         >
-          {state.mode === "shop" ? "다른 디자인으로 다시 만들기" : "AI 사진 다시 만들기"} <span className="text-muted">{state.mode === "shop" ? 2 : 1}크레딧</span>
+          {state.mode === "shop" ? "다른 디자인으로 다시 만들기" : "AI 사진 다시 만들기"} <span className="ml-1.5 text-muted">{state.mode === "shop" ? 2 : 1}크레딧</span>
         </button>
       </div>
       {state.photoStatus === "off" && <p className="text-sm text-muted">AI 사진 기능이 아직 연결되지 않았어요.</p>}
@@ -610,46 +636,13 @@ function ResultCard({
                 aria-pressed={view === v}
                 className={`press inline-flex h-9 items-center rounded-full border px-3 text-sm ${view === v ? "border-ink bg-ink font-medium text-white" : "border-line bg-white text-body hover:bg-subtle"}`}
               >
-                {v < 0 ? "원본" : `수정 ${v + 1}`}
+                {v < 0 ? "원본" : versions[v].manual ? `직접 수정 ${v + 1}` : `AI 수정 ${v + 1}`}
               </button>
             ))}
           </div>
-          {view >= 0 && <p className="text-sm text-body">{versions[view]?.summary}</p>}
+          {view >= 0 && !versions[view]?.manual && <p className="text-sm text-body">{versions[view]?.summary}</p>}
         </div>
       )}
     </div>
-  );
-}
-
-function Preview({ item, fontFamily, wide, onPick, maxH }: { item: SetItem; fontFamily: string; wide: boolean; onPick: () => void; maxH?: number }) {
-  const boxRef = useRef<HTMLButtonElement>(null);
-  const [w, setW] = useState(200);
-  useEffect(() => {
-    const el = boxRef.current;
-    if (!el) return;
-    const ro = new ResizeObserver(() => setW(el.clientWidth - 16));
-    ro.observe(el);
-    return () => ro.disconnect();
-  }, []);
-  const k = Math.min(w / item.size.width, (maxH ?? (wide ? 240 : 300)) / item.size.height);
-  return (
-    <button
-      ref={boxRef}
-      type="button"
-      onClick={onPick}
-      className={`press flex flex-col items-center gap-2 rounded-card border border-transparent bg-white p-2 hover:border-brand-500 ${wide ? "col-span-2 md:col-span-4" : ""}`}
-    >
-      <Stage width={Math.max(1, Math.round(item.size.width * k))} height={Math.max(1, Math.round(item.size.height * k))} scaleX={k} scaleY={k} listening={false}>
-        <SharpLayer>
-          {item.layers.map((l) => (
-            <LayerNode key={l.id} layer={l} fontFamily={fontFamily} interactive={false} />
-          ))}
-        </SharpLayer>
-      </Stage>
-      <span className="flex w-full items-center justify-between px-1 text-sm">
-        <span className="text-muted">{SIZE_SHORT[item.size.id] ?? item.size.label}</span>
-        <span className="font-medium text-brand-700">편집하기 →</span>
-      </span>
-    </button>
   );
 }
