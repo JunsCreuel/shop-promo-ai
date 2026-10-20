@@ -55,7 +55,8 @@ export default function BannerEditor() {
   const [canUndo, setCanUndo] = useState({ undo: false, redo: false });
 
   // 되돌리기 기록: 바뀐 뒤 0.4초 동안 더 바뀌지 않으면 한 단계로 묶어 저장한다 (글자 입력·끌기가 한 번에 한 단계)
-  type Snap = { layers: Layer[]; background: string };
+  // 템플릿·크기를 바꾼 것도 되돌릴 수 있게 size·template 을 같이 남긴다 (글·끌기만 바꾼 단계에는 없음)
+  type Snap = { layers: Layer[]; background: string; size?: BannerSize; template?: BannerTemplate | null };
   const hist = useRef<{ past: Snap[]; future: Snap[]; base: Snap | null; pending: Snap | null; timer?: number; skip: boolean }>({
     past: [],
     future: [],
@@ -144,6 +145,8 @@ export default function BannerEditor() {
     hist.current.base = snap;
     setLayers(snap.layers);
     setBackground(snap.background);
+    if (snap.size) setSize(snap.size);
+    if (snap.template !== undefined) setTemplate(snap.template);
     setSelectedId((id) => (snap.layers.some((l) => l.id === id) ? id : null));
   }
 
@@ -152,7 +155,7 @@ export default function BannerEditor() {
     const h = hist.current;
     const prev = h.past.pop();
     if (!prev) return;
-    h.future.push({ layers, background });
+    h.future.push({ layers, background, size, template });
     restore(prev);
     setCanUndo({ undo: h.past.length > 0, redo: true });
   }
@@ -161,7 +164,7 @@ export default function BannerEditor() {
     const h = hist.current;
     const next = h.future.pop();
     if (!next) return;
-    h.past.push({ layers, background });
+    h.past.push({ layers, background, size, template });
     restore(next);
     setCanUndo({ undo: true, redo: h.future.length > 0 });
   }
@@ -227,14 +230,21 @@ export default function BannerEditor() {
   });
 
   function applyTemplate(t: BannerTemplate, s: BannerSize) {
+    // 템플릿을 바꿔도 되돌리기로 돌아올 수 있게 지금 모습을 기록에 넣는다
+    flushHistory();
     const h = hist.current;
-    if (h.timer) window.clearTimeout(h.timer);
-    Object.assign(h, { past: [], future: [], pending: null, timer: undefined, skip: true });
-    setCanUndo({ undo: false, redo: false });
+    h.past.push({ layers, background, size, template });
+    if (h.past.length > 50) h.past.shift();
+    h.future = [];
+    h.skip = true;
+    setCanUndo({ undo: true, redo: false });
+    // 지금 쓰던 사진(AI 사진·올린 사진)은 새 템플릿의 빈 사진 칸으로 옮긴다
+    const photo = layers.filter((l): l is ImageLayer => l.kind === "image" && Boolean(l.src)).sort((a, b) => b.width * b.height - a.width * a.height)[0]?.src ?? null;
+    const next = layoutFor(t, s).map((l) => (photo && l.kind === "image" && !l.src ? { ...l, src: photo } : l));
     setTemplate(t);
     setSize(s);
     setBackground(t.background);
-    setLayers(layoutFor(t, s));
+    setLayers(next);
     setSelectedId(null);
   }
 
