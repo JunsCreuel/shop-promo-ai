@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { SITE } from "@/config/site";
+import { Logo } from "@/components/ui/Logo";
 import InfoTemplatesLoader from "@/components/auto-banner/InfoTemplatesLoader";
 
 export const metadata: Metadata = { title: "정보형 X배너 템플릿" };
@@ -11,7 +11,7 @@ export default function InfoTemplatesPage() {
     <div className="min-h-screen bg-white text-ink">
       <header className="border-b border-line-soft">
         <div className="mx-auto flex h-16 max-w-[1120px] items-center justify-between px-5">
-          <Link href="/" className="whitespace-nowrap font-display text-lg font-bold">{SITE.name}</Link>
+          <Link href="/" className="whitespace-nowrap font-display text-lg font-bold"><Logo /></Link>
           <Link href="/create" className="inline-flex h-11 items-center rounded-btn px-3 text-sm text-body hover:bg-subtle">자동 제작으로</Link>
         </div>
       </header>

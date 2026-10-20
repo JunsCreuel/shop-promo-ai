@@ -1,6 +1,6 @@
 import Link from "next/link";
+import { Logo } from "@/components/ui/Logo";
 import type { ReactNode } from "react";
-import { SITE } from "@/config/site";
 
 /** 이용약관·개인정보처리방침 화면 틀 (누구나 볼 수 있음, 미리 그려 둠) */
 export default function LegalLayout({ children }: { children: ReactNode }) {
@@ -9,7 +9,7 @@ export default function LegalLayout({ children }: { children: ReactNode }) {
       <header className="border-b border-line bg-surface">
         <div className="mx-auto flex h-14 max-w-3xl items-center justify-between px-4">
           <Link href="/" className="text-[17px] font-bold text-ink">
-            {SITE.name}
+            <Logo />
           </Link>
           <nav className="flex gap-4 text-sm text-muted">
             <Link href="/terms" className="hover:text-ink">

@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { Logo } from "@/components/ui/Logo";
 import { redirect } from "next/navigation";
-import { SITE } from "@/config/site";
 import { getSessionUser } from "@/lib/auth/session";
 import { listDesigns } from "@/lib/designs/designs";
 import { SIZE_SHORT } from "@/components/auto-banner/options";
@@ -22,7 +22,7 @@ export default async function DesignsPage() {
       <header className="border-b border-line-soft">
         <div className="mx-auto flex h-16 max-w-[1120px] items-center justify-between px-5">
           <Link href="/" className="whitespace-nowrap font-display text-lg font-bold">
-            {SITE.name}
+            <Logo />
           </Link>
           <div className="flex items-center gap-1">
             <Link href="/create" className="inline-flex h-11 items-center rounded-btn px-3 text-sm text-body hover:bg-subtle">

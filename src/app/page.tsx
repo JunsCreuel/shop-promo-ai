@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { Logo } from "@/components/ui/Logo";
 import { SITE } from "@/config/site";
 import { MobileMenu } from "@/components/landing/MobileMenu";
 import { Reveal } from "@/components/landing/Reveal";
@@ -64,7 +65,7 @@ export default function Home() {
       <header className="sticky top-0 z-30 border-b border-line-soft bg-white/90 backdrop-blur">
         <div className="mx-auto flex h-16 max-w-[1120px] items-center justify-between px-5">
           <Link href="/" className="whitespace-nowrap font-display text-lg font-bold">
-            {SITE.name}
+            <Logo />
           </Link>
           <nav className="hidden items-center gap-8 text-base text-body md:flex">
             <a href="#features" className="hover:text-ink">서비스</a>
