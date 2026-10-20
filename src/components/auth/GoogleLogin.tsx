@@ -71,7 +71,6 @@ export function GoogleLogin({ next }: { next?: string | null }) {
     return (
       <div className="space-y-4">
         {error && <Notice tone="danger">{error}</Notice>}
-        <p className="text-[15px] text-body">처음 오셨네요. 약관에 동의하면 바로 시작할 수 있어요.</p>
         <fieldset className="rounded-xl border border-line p-3">
           <legend className="sr-only">약관 동의</legend>
           <Checkbox
@@ -108,7 +107,6 @@ export function GoogleLogin({ next }: { next?: string | null }) {
           <Checkbox
             id="consent-marketing"
             label="[선택] 마케팅 정보 수신 동의"
-            description="새 기능·이벤트 소식을 이메일로 받아요. 동의하지 않아도 가입할 수 있어요."
             checked={marketing}
             onChange={(e) => setMarketing(e.target.checked)}
           />
@@ -131,7 +129,6 @@ export function GoogleLogin({ next }: { next?: string | null }) {
         <GoogleMark />
         {pending ? "로그인하는 중…" : "Google 계정으로 계속하기"}
       </button>
-      <p className="text-center text-sm text-muted">처음이시면 이 버튼으로 바로 가입돼요.</p>
     </div>
   );
 }

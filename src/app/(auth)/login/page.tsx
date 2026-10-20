@@ -20,8 +20,7 @@ export default async function LoginPage({ searchParams }: PageProps<"/login">) {
 
   return (
     <>
-      <h1 className="text-[22px] font-bold text-ink">로그인 · 회원가입</h1>
-      <p className="mt-1.5 mb-6 text-[15px] text-muted">구글 계정 하나로 바로 시작해요.</p>
+      <h1 className="mb-6 text-[22px] font-bold text-ink">로그인</h1>
       {justDeleted && (
         <Notice tone="success" className="mb-4">
           탈퇴가 끝났어요. 그동안 이용해 주셔서 감사합니다.

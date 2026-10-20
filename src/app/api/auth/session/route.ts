@@ -73,7 +73,7 @@ async function findOrCreateUser(input: {
   if (!wantsManager && input.google && input.consents) {
     await saveConsents(input.uid, buildConsents(input.consents));
   } else if (!wantsManager && requireSignupConsent() && !(await hasRequiredConsents(input.uid))) {
-    if (input.google) throw new HttpError(403, "consent_required", "처음 오셨네요. 약관에 동의하면 바로 시작할 수 있어요.");
+    if (input.google) throw new HttpError(403, "consent_required", "약관 동의가 필요해요.");
     throw new HttpError(403, "forbidden", "가입 절차를 마치지 않은 계정이에요. 회원가입 화면에서 다시 가입해 주세요.");
   }
   return createUserIfMissing({
