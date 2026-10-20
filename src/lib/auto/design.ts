@@ -160,8 +160,9 @@ export async function designSpec(input: { text: string; chosen: string; facts: D
     throw new DesignError("invalid_output", String(res.stop_reason));
   }
   const parsed = specSchema.safeParse(json);
-  if (!parsed.success) {
-    console.warn("[auto/design] 설계도 형식 불일치", parsed.error.issues.slice(0, 3).map((i) => i.path.join(".")).join(","));
+  // 칸이 어긋난 것은 기본값으로 고쳐 받지만, 제목까지 비면 그릴 게 없으니 실패로 본다
+  if (!parsed.success || (!parsed.data.headline.line1 && !parsed.data.headline.line2)) {
+    console.warn("[auto/design] 설계도 형식 불일치", parsed.success ? "headline" : parsed.error.issues.slice(0, 3).map((i) => i.path.join(".")).join(","));
     throw new DesignError("invalid_output", "schema");
   }
   const spec = guardNumbers(parsed.data, `${input.text}\n${factsText}`);

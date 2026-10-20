@@ -10,14 +10,24 @@ import { z } from "zod";
 
 const HEX = /^#[0-9a-fA-F]{6}$/;
 // AI 출력 하나가 조금 어긋나도 설계도 전체를 버리지 않게 너그럽게 고쳐 받는다
-const s = (max: number) => z.string().transform((v) => v.slice(0, max));
-const hex = (fallback: string) => z.string().transform((v) => (HEX.test(v) ? v : fallback));
-const pair = (max: number) => z.array(z.string()).transform((a): [string, string] => [(a[0] ?? "").slice(0, max), (a[1] ?? "").slice(0, max)]);
-const triple = (max: number) => z.array(z.string()).transform((a): [string, string, string] => [(a[0] ?? "").slice(0, max), (a[1] ?? "").slice(0, max), (a[2] ?? "").slice(0, max)]);
+// (칸이 빠졌거나 null·숫자·다른 값이 와도 기본값으로 채운다. 업종이 늘며 응답이 다양해져 형식 오류로 실패하던 것 방지)
+const text = (v: unknown) => (typeof v === "string" ? v : typeof v === "number" ? String(v) : "");
+const list = (v: unknown): unknown[] => (Array.isArray(v) ? v : typeof v === "string" && v ? [v] : []);
+const s = (max: number) => z.unknown().optional().transform((v) => text(v).slice(0, max));
+const hex = (fallback: string) => z.unknown().optional().transform((v) => (typeof v === "string" && HEX.test(v) ? v : fallback));
+const pick = <const T extends string>(vals: readonly [T, ...T[]]) => z.unknown().optional().transform((v): T => (vals.includes(v as T) ? (v as T) : vals[0]));
+const num = z.unknown().optional().transform((v) => {
+  const n = typeof v === "number" ? v : Number(text(v).replace(/[^\d.]/g, ""));
+  return Number.isFinite(n) ? Math.min(1000, Math.max(0, n)) : 0;
+});
+const obj = <T extends z.ZodRawShape>(shape: T) => z.preprocess((v) => (v && typeof v === "object" && !Array.isArray(v) ? v : {}), z.object(shape));
+const arr = <T extends z.ZodType>(item: T, max: number) => z.unknown().optional().transform((v) => list(v).slice(0, max)).pipe(z.array(item));
+const pair = (max: number) => z.unknown().optional().transform((v): [string, string] => { const a = list(v); return [text(a[0]).slice(0, max), text(a[1]).slice(0, max)]; });
+const triple = (max: number) => z.unknown().optional().transform((v): [string, string, string] => { const a = list(v); return [text(a[0]).slice(0, max), text(a[1]).slice(0, max), text(a[2]).slice(0, max)]; });
 
-export const specSchema = z.object({
+export const specSchema = obj({
   name: s(30),
-  theme: z.object({
+  theme: obj({
     bg: hex("#f5f1ea"),
     ink: hex("#1d1d1d"),
     muted: hex("#5b5b5b"),
@@ -25,31 +35,31 @@ export const specSchema = z.object({
     accent2: hex("#86d0f0"),
     accent3: hex("#ffffff"),
     soft: hex("#ffffff"),
-    titleFont: z.enum(["gothic", "serif"]),
+    titleFont: pick(["gothic", "serif"]),
   }),
-  header: z.object({ align: z.enum(["center", "left"]), ko: s(20), en: s(30), sub: s(30) }),
-  hero: z.object({
-    kind: z.enum(["full", "band", "arch", "circle"]),
+  header: obj({ align: pick(["center", "left"]), ko: s(20), en: s(30), sub: s(30) }),
+  hero: obj({
+    kind: pick(["full", "band", "arch", "circle"]),
     word: s(16),
     bubble: pair(24),
     stamp: pair(10),
     imagePrompt: s(700),
   }),
-  ribbon: z.object({ title: s(24), sub: s(36) }),
-  badge: z.object({ text: s(26), tag: s(8) }),
-  headline: z.object({ line1: s(18), line2: s(18), emphasis: z.enum(["color", "marker"]), align: z.enum(["left", "center"]) }),
+  ribbon: obj({ title: s(24), sub: s(36) }),
+  badge: obj({ text: s(26), tag: s(8) }),
+  headline: obj({ line1: s(18), line2: s(18), emphasis: pick(["color", "marker"]), align: pick(["left", "center"]) }),
   sub: s(70),
-  callout: z.object({ a: triple(24), b: triple(24) }),
-  info: z.object({
-    kind: z.enum(["steps", "chips", "checklist", "compare", "none"]),
+  callout: obj({ a: triple(24), b: triple(24) }),
+  info: obj({
+    kind: pick(["none", "steps", "chips", "checklist", "compare"]),
     eyebrow: s(30),
     title: s(26),
-    items: z.array(z.object({ label: s(12), title: s(10), desc: s(36) })).transform((a) => a.slice(0, 3)),
-    chips: z.array(s(16)).transform((a) => a.slice(0, 6)),
-    compare: z.object({ label: s(10), a: z.object({ name: s(8), value: z.number().transform((v) => Math.min(1000, Math.max(0, v))), unit: s(6) }), b: z.object({ name: s(8), value: z.number().transform((v) => Math.min(1000, Math.max(0, v))), unit: s(6) }) }),
+    items: arr(obj({ label: s(12), title: s(10), desc: s(36) }), 3),
+    chips: arr(s(16), 6),
+    compare: obj({ label: s(10), a: obj({ name: s(8), value: num, unit: s(6) }), b: obj({ name: s(8), value: num, unit: s(6) }) }),
   }),
-  offer: z.object({
-    kind: z.enum(["band", "coupon", "bigprice"]),
+  offer: obj({
+    kind: pick(["band", "coupon", "bigprice"]),
     eyebrow: s(24),
     title: s(26),
     note: s(50),
