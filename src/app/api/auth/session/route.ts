@@ -93,7 +93,7 @@ export async function POST(request: Request) {
 
     const user = await findOrCreateUser({ uid, email, emailVerified, profile: body.profile, consents: body.consents, google: provider === "google.com" });
 
-    const redirectTo = safeNextPath(body.next) ?? homePathFor(user.role);
+    const redirectTo = safeNextPath(body.next) ?? homePathFor();
 
     const cookieStore = await cookies();
     cookieStore.set(SESSION_COOKIE_NAME, sessionCookie, sessionCookieOptions());
