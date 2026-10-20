@@ -6,6 +6,7 @@ import { PromptBox } from "@/components/auto-banner/PromptBox";
 import { OptionsPanel } from "@/components/auto-banner/OptionsPanel";
 import { DEFAULT_OPTIONS, type AutoOptions } from "@/components/auto-banner/options";
 import { setPrompt } from "@/components/auto-banner/promptStore";
+import { TypingHeadline } from "./TypingHeadline";
 
 /** 첫 화면: Suno 처럼 타이핑 제목 + 입력창 하나. 만들기를 누르면 자동 제작 화면으로 넘어간다 */
 export function HeroPrompt() {
@@ -23,7 +24,7 @@ export function HeroPrompt() {
 
   return (
     <div className="mx-auto max-w-[920px] text-center">
-      <h1 className="text-2xl font-bold leading-tight text-white md:text-3xl">어떤 홍보물을 만들어 볼까요?</h1>
+      <TypingHeadline />
       <p className="mt-3 text-base text-white/55 md:text-lg">문장 한 줄로 배너·포스터·현수막까지</p>
       <div className="mt-10 space-y-4">
         <PromptBox
