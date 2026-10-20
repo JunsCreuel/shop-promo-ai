@@ -5,7 +5,7 @@ import type { Orientation, StyleId } from "./presets";
 /** /api/auto/analyze 응답 (서버 lib/auto/analyze.ts 의 결과 모양) */
 export type AiResult = {
   shop: { name: string; category: string; intro: string; phone: string; address: string; benefit: string; period: string; menus: { name: string; price: string }[] };
-  design: { purpose: Purpose; mood: Mood; tone: Tone; audience: Audience; sizes: string[]; styles: StyleId[]; subject: string; reason: string };
+  design: { purpose: Purpose; mood: Mood; tone: Tone; audience: Audience; sizes: string[]; styles: StyleId[]; industry?: string; subject: string; reason: string };
   copy: AiCopy;
   notes: string;
 };
@@ -75,10 +75,11 @@ export function sourceMessage(s: AiSource): string | null {
 export type ImageResponse = { kind: "ok"; image: string } | { kind: "off" } | { kind: "error"; message: string };
 
 /** 스타일 배경 그림 1장 (서버가 fal.ai 로 만든다) */
-export async function callImage(style: StyleId, orientation: Orientation, subject: string, palette: string[], mood: Mood, ticket?: string | null): Promise<ImageResponse> {
+export async function callImage(style: StyleId, orientation: Orientation, subject: string, palette: string[], mood: Mood, ticket?: string | null, industry = ""): Promise<ImageResponse> {
   try {
-    const clean = subject.replace(/[^A-Za-z0-9 ,.'()-]/g, " ").replace(/\s+/g, " ").trim().slice(0, 120);
-    const res = await fetch("/api/auto/image", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ style, orientation, subject: clean, palette, mood, ticket: ticket ?? undefined }) });
+    const safe = (v: string, n: number) => v.replace(/[^A-Za-z0-9 ,.'()-]/g, " ").replace(/\s+/g, " ").trim().slice(0, n);
+    const clean = safe(subject, 120);
+    const res = await fetch("/api/auto/image", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ style, orientation, subject: clean, industry: safe(industry, 60), palette, mood, ticket: ticket ?? undefined }) });
     const data = (await res.json().catch(() => null)) as { ok?: boolean; image?: string; message?: string; credits?: number | null } | null;
     reportCredits(res, data);
     if (res.status === 503) return { kind: "off" };

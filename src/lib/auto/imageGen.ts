@@ -31,7 +31,7 @@ export function isImageConfigured(): boolean {
   return Boolean(process.env.FAL_KEY);
 }
 
-export type ImageVars = { subject: string; palette: string[]; mood: string };
+export type ImageVars = { subject: string; palette: string[]; mood: string; industry?: string };
 
 export function buildPrompt(style: StyleId, orientation: Orientation, v: ImageVars): string {
   const p = STYLE_PRESETS[style];
@@ -39,7 +39,7 @@ export function buildPrompt(style: StyleId, orientation: Orientation, v: ImageVa
   const format = orientation === "landscape" ? "a wide horizontal storefront banner" : "a vertical standing banner poster";
   const body = p.prompt
     .replaceAll("{subject}", v.subject)
-    .replaceAll("{industry}", "Korean skincare and esthetic salon")
+    .replaceAll("{industry}", v.industry || "Korean skincare and esthetic salon")
     .replaceAll("{palette}", v.palette.join(", "))
     .replaceAll("{text_area}", area);
   return `${body} Format: ${format}. Visual mood: ${v.mood}. ${COMMON_TAIL} ${COMMON_AVOID}, ${p.avoid}.`;

@@ -220,7 +220,7 @@ export default function AutoCreate({ initialName = "", initialCredits, initialDe
       const size = BANNER_SIZES.find((b) => b.id === cur.sizeId) ?? BANNER_SIZES[0];
       const pal = withAccent(PALETTES[o.mood][0], o.color);
       const bg = typeof pal.bg === "string" ? pal.bg : pal.bg.from;
-      res = await callImage(cur.style, orientationOf(size.width, size.height), r?.design.subject ?? "", [pal.accent, bg], o.mood, cur.ticket);
+      res = await callImage(cur.style, orientationOf(size.width, size.height), r?.design.subject ?? "", [pal.accent, bg], o.mood, cur.ticket, r?.design.industry ?? "");
     }
     if (id !== req.current) return;
     setResult((x) =>

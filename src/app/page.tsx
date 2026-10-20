@@ -39,7 +39,7 @@ const FAQS = [
   },
   {
     q: "AI가 없는 내용을 지어내지 않나요?",
-    a: "가격·할인율·전화번호는 원장님이 적은 내용만 써요. 자료에 없는 숫자는 서버가 한 번 더 확인해서 지우고, 피부 효과를 과장하는 문구도 쓰지 않아요.",
+    a: "가격·할인율·전화번호는 사장님이 적은 내용만 써요. 자료에 없는 숫자는 서버가 한 번 더 확인해서 지우고, 효과를 과장하는 문구도 쓰지 않아요.",
   },
   {
     q: "인쇄소에 바로 맡길 수 있나요?",
@@ -102,7 +102,7 @@ export default function Home() {
         {/* 2. 고민: 큰 글씨 + 구분선 목록 */}
         <section className="border-t border-line-soft">
           <div className="mx-auto max-w-[1120px] px-5 py-16 md:py-24">
-            <p className={LABEL}>원장님, 이런 적 있으시죠?</p>
+            <p className={LABEL}>사장님, 이런 적 있으시죠?</p>
             <h2 className="mt-3 max-w-[800px] text-xl font-bold leading-snug md:text-2xl">
               이벤트 배너 하나 만들려고 반나절을 쓰고 계신가요?
             </h2>
@@ -239,7 +239,7 @@ export default function Home() {
             <h2 className="text-xl font-bold leading-snug md:text-2xl">
               홍보물은 AI에게,
               <br />
-              원장님은 관리에만
+              사장님은 가게에만
             </h2>
             <Link href="/create" className="press inline-flex h-12 shrink-0 items-center rounded-btn bg-white px-6 text-base font-medium text-brand-700 hover:bg-brand-50 active:bg-brand-100">
               무료로 1장 만들어 보기

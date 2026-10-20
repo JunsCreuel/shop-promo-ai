@@ -28,6 +28,7 @@ const bodySchema = z.object({
   orientation: z.enum(["portrait", "landscape"]),
   // 소재는 영문·숫자·기본 문장부호만 (프롬프트에 다른 지시를 끼워 넣지 못하게)
   subject: z.string().max(120).regex(/^[A-Za-z0-9 ,.'()-]*$/).default(""),
+  industry: z.string().max(60).regex(/^[A-Za-z0-9 ,.'()-]*$/).default(""),
   palette: z.array(z.string().regex(/^#[0-9a-fA-F]{6}$/)).max(4).default([]),
   mood: z.enum(["luxury", "warm", "clean", "bright", "chic", "natural"]).default("warm"),
   ticket: z.string().max(60).optional(),
@@ -81,6 +82,7 @@ export async function POST(request: Request) {
             subject: body.subject.trim() || DEFAULT_SUBJECT,
             palette: body.palette.length ? body.palette : ["warm beige", "soft brown"],
             mood: MOOD_TEXT[body.mood],
+            industry: body.industry.trim(),
           });
     return NextResponse.json({ ok: true, image: img.dataUrl, width: img.width, height: img.height, ...creditsForResponse(charge) });
   } catch (err) {
