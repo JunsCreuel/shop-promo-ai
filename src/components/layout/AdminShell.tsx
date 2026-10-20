@@ -18,6 +18,9 @@ export function AdminShell({ user, children }: { user: SessionUser; children: Re
             <Badge tone="brand">{SITE.name}</Badge>
           </Link>
           <div className="flex items-center gap-2">
+            <Link href="/create" className="rounded-lg px-2 py-1.5 text-sm text-muted hover:bg-subtle hover:text-ink">
+              배너 만들기
+            </Link>
             <span className="hidden text-sm text-muted sm:inline">{user.name || user.email}</span>
             <LogoutButton />
           </div>

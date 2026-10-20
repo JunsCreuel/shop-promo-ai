@@ -3,12 +3,15 @@ import Link from "next/link";
 import { SITE } from "@/config/site";
 import AutoLoader from "@/components/auto-banner/AutoLoader";
 import { LogoutButton } from "@/components/auth/LogoutButton";
+import { getSessionUser } from "@/lib/auth/session";
 
 export const metadata: Metadata = { title: "배너 자동 제작" };
 
 /** 배너 자동 제작 ( /create ). 입력창 하나 + 조건 설정. 로그인해야 들어온다 (proxy.ts) */
 export default async function CreatePage({ searchParams }: PageProps<"/create">) {
   const { name } = await searchParams;
+  // 관리자(매니저) 계정에만 관리 탭을 보여 준다. 실제 권한은 /admin 쪽에서 다시 확인한다
+  const isAdmin = (await getSessionUser())?.role === "manager";
   return (
     <div className="min-h-screen bg-white text-ink">
       <header className="border-b border-line-soft">
@@ -21,6 +24,11 @@ export default async function CreatePage({ searchParams }: PageProps<"/create">)
             <Link href="/banner" className="inline-flex h-11 items-center rounded-btn px-3 text-sm text-body hover:bg-subtle">
               직접 만들기
             </Link>
+            {isAdmin && (
+              <Link href="/admin" className="inline-flex h-11 items-center rounded-btn px-3 text-sm font-medium text-brand-700 hover:bg-brand-50">
+                관리
+              </Link>
+            )}
             <LogoutButton className="h-11 px-3" />
           </div>
         </div>
