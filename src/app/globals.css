@@ -133,3 +133,54 @@ h3 {
   outline: 2px solid var(--color-brand-500);
   outline-offset: 2px;
 }
+
+/*
+ * 만들기 입력창 테두리를 따라 빛이 도는 효과 (기차가 도는 것처럼, 사용자 요청 2026-10-20).
+ * 테두리 선(::before)과 그 아래 은은한 번짐(::after)이 같은 각도로 4.5초에 한 바퀴. 입력 중에는 조금 빨라진다.
+ * 움직임 줄이기 설정이면 멈춘 채 은은한 테두리만 남긴다.
+ */
+@property --glow-angle {
+  syntax: "<angle>";
+  initial-value: 0deg;
+  inherits: true;
+}
+@keyframes glow-spin {
+  to {
+    --glow-angle: 360deg;
+  }
+}
+/* 입력창(form)을 감싸는 div 에 붙인다: 번짐(::after)이 입력창 뒤로, 빛 선(::before)이 입력창 위로 간다 */
+.glow-border {
+  position: relative;
+  --glow-angle: 0deg;
+  animation: glow-spin 4.5s linear infinite;
+}
+.glow-border:focus-within {
+  animation-duration: 2.6s;
+}
+.glow-border::before,
+.glow-border::after {
+  content: "";
+  position: absolute;
+  inset: -1.5px;
+  border-radius: inherit;
+  pointer-events: none;
+  background: conic-gradient(from var(--glow-angle), transparent 0deg 250deg, rgba(243, 112, 33, 0.25) 290deg, var(--color-brand-400) 330deg, #fff4ea 348deg, transparent 360deg);
+}
+.glow-border::before {
+  padding: 1.5px;
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask-composite: exclude;
+  z-index: 1;
+}
+.glow-border::after {
+  z-index: -1;
+  filter: blur(18px);
+  opacity: 0.45;
+}
+@media (prefers-reduced-motion: reduce) {
+  .glow-border {
+    animation: none;
+  }
+}

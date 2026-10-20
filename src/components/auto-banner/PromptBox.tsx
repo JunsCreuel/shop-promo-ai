@@ -53,6 +53,7 @@ export function PromptBox({ text, onText, photos, onPhotos, optionsOpen, onToggl
   }
 
   return (
+    <div className="glow-border rounded-[28px]">
     <form
       onSubmit={(e) => {
         e.preventDefault();
@@ -158,5 +159,6 @@ export function PromptBox({ text, onText, photos, onPhotos, optionsOpen, onToggl
         </div>
       </div>
     </form>
+    </div>
   );
 }
