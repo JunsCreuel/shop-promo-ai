@@ -3,7 +3,7 @@ import Anthropic from "@anthropic-ai/sdk";
 import { z } from "zod";
 import { AUTO_MODEL } from "./analyze";
 import { signHero } from "./imageGen";
-import { REFERENCE_PRINCIPLES } from "./references";
+import { REFERENCE_GROUPS, REFERENCE_PRINCIPLES } from "./references";
 
 /**
  * 말로 고치기: 원장님이 "제목 더 크게, 색 따뜻하게"처럼 적으면 지금 디자인(편집기 레이어)을 고친다.
@@ -75,6 +75,8 @@ const SYSTEM = `당신은 에스테틱·피부관리샵 홍보물(X배너·현�
 
 ## 고칠 때 기준이 되는 원칙 (전단지 레퍼런스에서 뽑음)
 ${REFERENCE_PRINCIPLES.map((p) => `- ${p}`).join("\n")}
+"더 깔끔하게·차분하게·고급스럽게" 류 요청은 아래 ${REFERENCE_GROUPS[1].name} 원칙을, "더 눈에 띄게·화사하게" 류는 ${REFERENCE_GROUPS[0].name} 원칙을 따릅니다.
+${REFERENCE_GROUPS.map((g) => `${g.name}:\n${g.principles.map((p) => `- ${p}`).join("\n")}`).join("\n")}
 
 ## 답하는 형식
 JSON 객체 하나만 답합니다. 코드 블록이나 설명 문장 없이 { 로 시작해 } 로 끝나게 씁니다.
