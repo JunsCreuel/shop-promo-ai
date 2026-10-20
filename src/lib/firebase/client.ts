@@ -1,5 +1,5 @@
 import { getApp, getApps, initializeApp, type FirebaseApp } from "firebase/app";
-import { connectAuthEmulator, initializeAuth, inMemoryPersistence, type Auth } from "firebase/auth";
+import { browserPopupRedirectResolver, connectAuthEmulator, initializeAuth, inMemoryPersistence, type Auth } from "firebase/auth";
 
 /**
  * 브라우저용 Firebase. 이 서비스에서는 "로그인(Firebase Auth)"에만 쓴다.
@@ -26,7 +26,8 @@ function getClientApp(): FirebaseApp {
 /** 브라우저에서만 부른다 (버튼 클릭 같은 이벤트 안에서). */
 export function getClientAuth(): Auth {
   if (cachedAuth) return cachedAuth;
-  const auth = initializeAuth(getClientApp(), { persistence: inMemoryPersistence });
+  // initializeAuth 는 getAuth 와 달리 구글 로그인 창(signInWithPopup)용 도구를 직접 넣어 줘야 한다
+  const auth = initializeAuth(getClientApp(), { persistence: inMemoryPersistence, popupRedirectResolver: browserPopupRedirectResolver });
   if (process.env.NEXT_PUBLIC_USE_EMULATORS === "true") {
     const url = process.env.NEXT_PUBLIC_FIREBASE_AUTH_EMULATOR_URL ?? "http://127.0.0.1:9099";
     connectAuthEmulator(auth, url, { disableWarnings: true });

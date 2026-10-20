@@ -52,6 +52,7 @@ export function GoogleLogin({ next }: { next?: string | null }) {
       await send(idToken);
     } catch (err) {
       const code = authErrorCode(err);
+      console.warn("[login] 구글 로그인 실패", code);
       // 원장님이 구글 창을 닫은 것은 오류로 보이지 않는다
       if (code !== "auth/popup-closed-by-user" && code !== "auth/cancelled-popup-request") setError(authErrorMessage(code));
       setPending(false);
