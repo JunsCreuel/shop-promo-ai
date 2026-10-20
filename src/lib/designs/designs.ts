@@ -32,7 +32,7 @@ export const designBodySchema = z.object({
 });
 export type DesignBody = z.infer<typeof designBodySchema>;
 
-export type DesignSummary = { id: string; title: string; sizeId: string; thumb: string | null; updatedAt: string };
+export type DesignSummary = { id: string; title: string; sizeId: string; mode: string; thumb: string | null; updatedAt: string };
 type DesignDoc = DesignBody & { uid: string; createdAt: string; updatedAt: string };
 
 function assetUrl(id: string, name: string) {
@@ -100,11 +100,11 @@ export async function deleteDesign(user: SessionUser, id: string): Promise<void>
 /** 내 디자인 목록 (최근 고친 순). 요금제 보관 기간이 지난 것은 지운다 */
 export async function listDesigns(user: SessionUser): Promise<DesignSummary[]> {
   await trimForPlan(user);
-  const snap = await db.collection(COL).where("uid", "==", user.uid).select("title", "sizeId", "thumb", "updatedAt").limit(500).get();
+  const snap = await db.collection(COL).where("uid", "==", user.uid).select("title", "sizeId", "mode", "thumb", "updatedAt").limit(500).get();
   return snap.docs
     .map((d) => {
       const v = d.data() as Partial<DesignDoc>;
-      return { id: d.id, title: v.title ?? "", sizeId: v.sizeId ?? "", thumb: v.thumb ?? null, updatedAt: v.updatedAt ?? "" };
+      return { id: d.id, title: v.title ?? "", sizeId: v.sizeId ?? "", mode: v.mode ?? "", thumb: v.thumb ?? null, updatedAt: v.updatedAt ?? "" };
     })
     .sort((a, b) => b.updatedAt.localeCompare(a.updatedAt));
 }

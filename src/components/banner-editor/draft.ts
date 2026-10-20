@@ -5,7 +5,8 @@ import type { BannerSize, Layer } from "./templates";
  * 같은 탭 안에서 페이지만 바뀌므로(새로고침 없음) 메모리에 두면 충분하다.
  * 사진은 브라우저 안 주소(blob:)라 서버로 나가지 않는다. 새로고침하면 사라진다.
  */
-export type BannerDraft = { size: BannerSize; background: string; layers: Layer[] };
+/** designId·title 이 있으면 편집기가 그 내 디자인에 이어서 저장한다 */
+export type BannerDraft = { size: BannerSize; background: string; layers: Layer[]; designId?: string | null; title?: string };
 
 let pending: BannerDraft | null = null;
 

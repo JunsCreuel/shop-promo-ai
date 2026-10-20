@@ -5,9 +5,9 @@ import dynamic from "next/dynamic";
 // 캔버스는 브라우저에서만 그릴 수 있어서 서버에서는 불러오지 않는다.
 const BannerEditor = dynamic(() => import("./BannerEditor"), {
   ssr: false,
-  loading: () => <p className="py-20 text-center text-muted">편집기를 불러오는 중이에요…</p>,
+  loading: () => <p className="py-20 text-center text-muted">불러오는 중…</p>,
 });
 
-export default function EditorLoader() {
-  return <BannerEditor />;
+export default function EditorLoader({ designId }: { designId?: string | null }) {
+  return <BannerEditor designId={designId} />;
 }

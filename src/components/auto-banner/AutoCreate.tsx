@@ -399,7 +399,7 @@ export default function AutoCreate({ initialName = "", initialCredits, initialDe
   const setMenu = (i: number, patch: Partial<MenuItem>) => setS("menus", shop.menus.map((m, j) => (j === i ? { ...m, ...patch } : m)));
 
   function openInEditor(it: SetItem) {
-    setDraft({ size: it.size, background: it.background, layers: it.layers });
+    setDraft({ size: it.size, background: it.background, layers: it.layers, designId: designIdRef.current, title: `${shop.name.trim() || "디자인"} · ${SIZE_SHORT[it.size.id] ?? it.size.label}` });
     router.push("/banner");
   }
 

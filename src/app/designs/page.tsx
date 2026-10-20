@@ -47,7 +47,7 @@ export default async function DesignsPage() {
           <ul className="mt-8 grid grid-cols-2 gap-5 sm:grid-cols-3 lg:grid-cols-5">
             {designs.map((d) => (
               <li key={d.id} className="group relative">
-                <Link href={`/create?d=${d.id}`} className="press block overflow-hidden rounded-card border border-line bg-subtle hover:border-brand-500">
+                <Link href={d.mode === "editor" ? `/banner?d=${d.id}` : `/create?d=${d.id}`} className="press block overflow-hidden rounded-card border border-line bg-subtle hover:border-brand-500">
                   <span className="flex aspect-[3/4] items-center justify-center overflow-hidden bg-subtle">
                     {d.thumb ? (
                       // eslint-disable-next-line @next/next/no-img-element

@@ -18,12 +18,15 @@ import {
 } from "./templates";
 import { LayerNode, solidOf } from "./nodes";
 import { clearDraft, peekDraft } from "./draft";
-import { FONT_LABELS, canvasSansFamily, loadCanvasSans } from "./fonts";
+import { FONT_LABELS, canvasSansFamily, loadCanvasSans, loadFontFor } from "./fonts";
+import Link from "next/link";
+import { loadDesign, saveDesign } from "../auto-banner/designsClient";
 
 /**
- * 배너 편집기 (캔바처럼 직접 고치기).
- * - 템플릿·크기 고르기 → 글자/도형/사진을 눌러 고치기 → 끌어서 옮기기, 모서리로 크기 바꾸기 → PNG 내려받기
- * - 모든 작업은 브라우저 안에서만 한다 (서버에 아무것도 보내지 않음).
+ * 배너 편집기 (캔바처럼). 화면 전체를 쓴다.
+ * - 위: 제목·되돌리기·크기·저장 상태·내려받기 / 왼쪽: 아이콘 메뉴(템플릿·글자·사진·배경·크기)와 펼침 패널
+ * - 가운데: 캔버스(화면에 맞춤·확대) / 선택하면 위쪽 도구 줄에 그 요소의 글꼴·크기·색·정렬·순서·복제·지우기
+ * - 고친 것은 내 디자인에 자동 저장한다 (사진은 서버 Storage, /api/designs).
  */
 
 const COLORS = ["#191f28", "#ffffff", "#f37021", "#2f5d50", "#c9a77c", "#e85d75", "#3182f6", "#f3efe8", "#4e5968"];
@@ -36,12 +39,30 @@ const FRAME_SHAPES = [
 ] as const;
 
 const DEFAULT_SIZE = BANNER_SIZES.find((s) => s.id === "a3") ?? BANNER_SIZES[0];
-/** 화면에서 캔버스가 차지할 최대 높이 (X배너처럼 긴 크기도 한눈에 보이게) */
-const MAX_VIEW_HEIGHT = 620;
+type Panel = "template" | "text" | "photo" | "background" | "size";
+const PANELS: { id: Panel; label: string; icon: React.ReactNode }[] = [
+  { id: "template", label: "템플릿", icon: <svg viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth={1.7} strokeLinecap="round" strokeLinejoin="round" aria-hidden><rect x="3" y="3" width="7" height="9" rx="1.5" /><rect x="14" y="3" width="7" height="5" rx="1.5" /><rect x="14" y="12" width="7" height="9" rx="1.5" /><rect x="3" y="16" width="7" height="5" rx="1.5" /></svg> },
+  { id: "text", label: "글자", icon: <svg viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth={1.7} strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d="M5 6V4h14v2M12 4v16M9 20h6" /></svg> },
+  { id: "photo", label: "사진", icon: <svg viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth={1.7} strokeLinecap="round" strokeLinejoin="round" aria-hidden><rect x="3" y="4" width="18" height="16" rx="2" /><circle cx="9" cy="10" r="2" /><path d="m21 16-5-5-9 9" /></svg> },
+  { id: "background", label: "배경", icon: <svg viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth={1.7} strokeLinecap="round" strokeLinejoin="round" aria-hidden><circle cx="12" cy="12" r="8.5" /><path d="M12 3.5v17A8.5 8.5 0 0 0 12 3.5Z" fill="currentColor" /></svg> },
+  { id: "size", label: "크기", icon: <svg viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth={1.7} strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d="M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7" /></svg> },
+];
+const TEXT_PRESETS: { label: string; layer: Partial<TextLayer> }[] = [
+  { label: "제목 추가", layer: { text: "제목을 입력하세요", fontSize: 96, fontWeight: "800" } },
+  { label: "부제 추가", layer: { text: "부제를 입력하세요", fontSize: 56, fontWeight: "500" } },
+  { label: "본문 추가", layer: { text: "본문을 입력하세요", fontSize: 36, fontWeight: "400" } },
+];
 
-export default function BannerEditor() {
+export default function BannerEditor({ designId: initialDesignId = null }: { designId?: string | null }) {
   // 자동 제작에서 고른 시안이 있으면 그걸로 시작한다
   const [draft] = useState(() => peekDraft());
+  const [panel, setPanel] = useState<Panel | null>(draft ? null : "template");
+  const [title, setTitle] = useState(draft?.title ?? "새 디자인");
+  const [zoom, setZoom] = useState<number | null>(null); // null 이면 화면에 맞춤
+  const designIdRef = useRef<string | null>(draft?.designId ?? initialDesignId);
+  const uploaded = useRef(new Map<string, string>());
+  const lastSaved = useRef("");
+  const [saveState, setSaveState] = useState<"idle" | "saving" | "saved" | "error">(draft?.designId ? "saved" : "idle");
   const [template, setTemplate] = useState<BannerTemplate | null>(draft ? null : BANNER_TEMPLATES[0]);
   const [size, setSize] = useState<BannerSize>(draft?.size ?? DEFAULT_SIZE);
   const [background, setBackground] = useState(draft?.background ?? BANNER_TEMPLATES[0].background);
@@ -51,7 +72,7 @@ export default function BannerEditor() {
   // 사이트 글꼴(G마켓 산스)을 캔버스에서도 쓰기 (이 컴포넌트는 브라우저에서만 그려짐)
   const [fontFamily] = useState(() => canvasSansFamily());
   const [fontTick, setFontTick] = useState(0);
-  const [boxWidth, setBoxWidth] = useState(360);
+  const [box, setBox] = useState({ w: 600, h: 600 });
   const [canUndo, setCanUndo] = useState({ undo: false, redo: false });
 
   // 되돌리기 기록: 바뀐 뒤 0.4초 동안 더 바뀌지 않으면 한 단계로 묶어 저장한다 (글자 입력·끌기가 한 번에 한 단계)
@@ -71,7 +92,8 @@ export default function BannerEditor() {
   const wrapRef = useRef<HTMLDivElement>(null);
   const fileRef = useRef<HTMLInputElement>(null);
 
-  const scale = Math.min(boxWidth / size.width, MAX_VIEW_HEIGHT / size.height);
+  const fit = Math.min(box.w / size.width, box.h / size.height);
+  const scale = zoom ?? fit;
   const out = exportPixels(size);
   const selected = layers.find((l) => l.id === selectedId) ?? null;
 
@@ -91,7 +113,7 @@ export default function BannerEditor() {
   useEffect(() => {
     const el = wrapRef.current;
     if (!el) return;
-    const ro = new ResizeObserver(() => setBoxWidth(Math.min(el.clientWidth - 32, 560)));
+    const ro = new ResizeObserver(() => setBox({ w: Math.max(200, el.clientWidth - 64), h: Math.max(200, el.clientHeight - 64) }));
     ro.observe(el);
     return () => ro.disconnect();
   }, []);
@@ -104,7 +126,7 @@ export default function BannerEditor() {
     const node = selectedId ? stage.findOne(`#${selectedId}`) : null;
     tr.nodes(node ? [node] : []);
     tr.getLayer()?.batchDraw();
-  }, [selectedId, layers]);
+  }, [selectedId, layers, fontTick]);
 
   useEffect(() => {
     const h = hist.current;
@@ -260,16 +282,6 @@ export default function BannerEditor() {
     setLayers((prev) => prev.map((l) => (l.id === id ? ({ ...l, ...patch } as Layer) : l)));
   }
 
-  function addText() {
-    flushHistory(); // 이 동작은 따로 한 단계로 되돌릴 수 있게
-    const id = `text-${Date.now()}`;
-    setLayers((prev) => [
-      ...prev,
-      { id, kind: "text", text: "새 글자", x: 140, y: size.height / 2 - 40, width: 800, fontSize: 64, fontWeight: "700", fill: "#191f28", align: "center" },
-    ]);
-    setSelectedId(id);
-  }
-
   function addPhoto(file: File) {
     flushHistory(); // 이 동작은 따로 한 단계로 되돌릴 수 있게
     if (!file.type.startsWith("image/")) return;
@@ -376,174 +388,451 @@ export default function BannerEditor() {
     <LayerNode key={l.id} layer={l} fontFamily={fontFamily} onSelect={() => setSelectedId(l.id)} onChange={(patch) => update(l.id, patch)} />
   ));
 
+  function addTextPreset(p: Partial<TextLayer>) {
+    flushHistory();
+    const id = `text-${Date.now()}`;
+    const fs = Math.round((p.fontSize ?? 64) * (Math.min(size.width, size.height) / 1080));
+    setLayers((prev) => [
+      ...prev,
+      { id, kind: "text", text: "", x: Math.round(size.width * 0.1), y: Math.round(size.height / 2 - fs), width: Math.round(size.width * 0.8), fontSize: fs, fontWeight: "700", fill: "#191f28", align: "center", ...p } as TextLayer,
+    ]);
+    setSelectedId(id);
+  }
+
+  // 내 디자인에서 열기 (/banner?d=…)
+  useEffect(() => {
+    if (draft || !initialDesignId) return;
+    let alive = true;
+    void loadDesign(initialDesignId).then((d) => {
+      if (!alive || !d) return;
+      const s = BANNER_SIZES.find((b) => b.id === d.sizeId) ?? DEFAULT_SIZE;
+      hist.current.skip = true;
+      lastSaved.current = JSON.stringify([s.id, d.background, d.layers]);
+      setTemplate(null);
+      setSize(s);
+      setBackground(d.background);
+      setLayers(d.layers);
+      setTitle(d.title || "디자인");
+      setPanel(null);
+      setSaveState("saved");
+    });
+    return () => {
+      alive = false;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  // 내 디자인 자동 저장: 처음 고친 뒤부터, 2초 동안 더 고치지 않으면 저장
+  useEffect(() => {
+    if (!designIdRef.current && !canUndo.undo) return; // 아직 아무것도 안 고친 새 템플릿은 저장하지 않는다
+    const t = window.setTimeout(async () => {
+      const ls = layers.map((l) => (l.kind === "image" && l.src && uploaded.current.has(l.src) ? ({ ...l, src: uploaded.current.get(l.src)! } as Layer) : l));
+      const sig = JSON.stringify([size.id, background, ls, title]);
+      if (sig === lastSaved.current) return;
+      setSaveState("saving");
+      const stage = stageRef.current;
+      const tr = trRef.current;
+      const keep = tr?.nodes() ?? [];
+      tr?.nodes([]);
+      let thumb: string | undefined;
+      try {
+        thumb = stage?.toDataURL({ mimeType: "image/jpeg", quality: 0.8, pixelRatio: Math.min(2, 360 / Math.max(1, stage.width())) });
+      } catch {
+        thumb = undefined;
+      } finally {
+        tr?.nodes(keep);
+      }
+      const r = await saveDesign(designIdRef.current, { title: title.slice(0, 60), sizeId: size.id, style: "", mode: "editor", background, layers: ls, thumb });
+      if (!r) return setSaveState("error");
+      designIdRef.current = r.id;
+      r.layers.forEach((l, i) => {
+        const before = ls[i];
+        if (before?.kind === "image" && before.src?.startsWith("data:") && l.kind === "image" && l.src) uploaded.current.set(before.src, l.src);
+      });
+      lastSaved.current = JSON.stringify([size.id, background, r.layers, title]);
+      setSaveState("saved");
+    }, 2000);
+    return () => window.clearTimeout(t);
+  }, [layers, background, size, title, canUndo.undo]);
+
+  // 글자에 쓴 글꼴(명조·둥근 등)을 미리 받아 둔다
+  const textKey = layers.map((l) => (l.kind === "text" ? `${l.font}${l.fontWeight}${l.text}` : "")).join("");
+  useEffect(() => {
+    let alive = true;
+    Promise.all(layers.flatMap((l) => (l.kind === "text" && l.font && l.font !== "sans" ? [loadFontFor(l.font, l.fontWeight, l.text, Boolean(l.italic))] : []))).then(() => alive && setFontTick((t) => t + 1));
+    return () => {
+      alive = false;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [textKey]);
+
+  const bgColor = bgLayer && "fill" in bgLayer ? solidOf(bgLayer.fill as never) : background;
+  const saveText = saveState === "saving" ? "저장 중…" : saveState === "saved" ? "내 디자인에 저장됨" : saveState === "error" ? "저장하지 못했어요" : "";
+
   return (
-    <div className="mx-auto grid max-w-[1120px] gap-6 px-5 py-8 lg:grid-cols-[240px_1fr_300px]">
-      {/* 왼쪽: 템플릿·크기 */}
-      <aside className="space-y-6">
-        <div>
-          <p className="mb-2 text-sm font-bold">템플릿</p>
-          <div className="grid grid-cols-4 gap-2 lg:grid-cols-2">
-            {BANNER_TEMPLATES.map((t) => (
-              <button
-                key={t.id}
-                onClick={() => applyTemplate(t, size)}
-                className={`press rounded-btn border p-2 text-sm ${t.id === template?.id ? "border-brand-500 ring-2 ring-brand-500/20" : "border-line-soft"}`}
-              >
-                <TemplateThumb key={fontTick} template={t} size={size} fontFamily={fontFamily} />
-                {t.name}
-              </button>
-            ))}
-          </div>
+    <div className="flex h-dvh flex-col bg-white text-ink">
+      {/* 위쪽 바 */}
+      <header className="flex h-14 shrink-0 items-center gap-2 border-b border-line-soft px-3">
+        <Link href="/create" className="press inline-flex h-10 items-center rounded-btn px-3 text-sm text-body hover:bg-subtle" title="배너 만들기">
+          ←
+        </Link>
+        <input
+          value={title}
+          onChange={(e) => setTitle(e.target.value.slice(0, 60))}
+          aria-label="디자인 이름"
+          className="h-10 w-40 min-w-0 rounded-btn border border-transparent bg-transparent px-2 text-sm font-medium outline-none hover:border-line focus:border-ink sm:w-60"
+        />
+        <span className={`hidden text-xs sm:inline ${saveState === "error" ? "text-danger" : "text-muted"}`}>{saveText}</span>
+        <div className="ml-2 flex items-center">
+          <IconButton label="되돌리기 (Ctrl+Z)" onClick={undo} disabled={!canUndo.undo}>
+            ↶
+          </IconButton>
+          <IconButton label="다시하기 (Ctrl+Shift+Z)" onClick={redo} disabled={!canUndo.redo}>
+            ↷
+          </IconButton>
         </div>
-        <div>
-          <p className="mb-2 text-sm font-bold">크기</p>
-          {(["print", "online"] as const).map((g) => (
-            <div key={g} className="mb-3">
-              <p className="mb-1.5 text-xs text-muted">{g === "print" ? "인쇄용" : "온라인용"}</p>
-              <div className="grid grid-cols-2 gap-1.5 lg:grid-cols-1">
-                {BANNER_SIZES.filter((s) => s.group === g).map((s) => (
+        <div className="ml-auto flex items-center gap-2">
+          <Link href="/designs" className="hidden h-10 items-center rounded-btn px-3 text-sm text-body hover:bg-subtle sm:inline-flex">
+            내 디자인
+          </Link>
+          <DownloadMenu saving={saving} print={Boolean(size.mm)} info={size.mm ? `${size.mm.w}×${size.mm.h}mm · ${out.w}×${out.h}px (${out.dpi}dpi)` : `${out.w}×${out.h}px`} onPick={download} />
+        </div>
+      </header>
+
+      <div className="flex min-h-0 flex-1">
+        {/* 왼쪽 아이콘 메뉴 */}
+        <nav className="flex w-16 shrink-0 flex-col items-center gap-1 border-r border-line-soft py-3" aria-label="편집 메뉴">
+          {PANELS.map((pn) => (
+            <button
+              key={pn.id}
+              type="button"
+              onClick={() => setPanel((cur) => (cur === pn.id ? null : pn.id))}
+              aria-pressed={panel === pn.id}
+              className={`press flex h-14 w-14 flex-col items-center justify-center gap-0.5 rounded-btn text-[11px] ${panel === pn.id ? "bg-brand-50 font-medium text-brand-700" : "text-body hover:bg-subtle"}`}
+            >
+              {pn.icon}
+              {pn.label}
+            </button>
+          ))}
+        </nav>
+
+        {/* 펼침 패널 */}
+        {panel && (
+          <aside className="w-72 shrink-0 overflow-y-auto border-r border-line-soft p-4">
+            {panel === "template" && (
+              <div className="grid grid-cols-2 gap-2">
+                {BANNER_TEMPLATES.map((t) => (
                   <button
-                    key={s.id}
-                    onClick={() => (template ? applyTemplate(template, s) : resizeDraft(s))}
-                    className={`press rounded-btn border px-3 py-2 text-left text-sm ${s.id === size.id ? "border-brand-500 bg-brand-50 font-bold" : "border-line-soft"}`}
+                    key={t.id}
+                    onClick={() => applyTemplate(t, size)}
+                    className={`press rounded-btn border p-2 text-sm ${t.id === template?.id ? "border-brand-500 ring-2 ring-brand-500/20" : "border-line-soft hover:border-line"}`}
                   >
-                    {s.label}
+                    <TemplateThumb key={fontTick} template={t} size={size} fontFamily={fontFamily} />
+                    {t.name}
                   </button>
                 ))}
               </div>
-            </div>
-          ))}
-        </div>
-      </aside>
-
-      {/* 가운데: 캔버스 */}
-      <section>
-        <div className="mb-3 flex flex-wrap gap-2">
-          <button onClick={undo} disabled={!canUndo.undo} className="press rounded-btn border border-line px-3 py-2 text-sm disabled:opacity-40" title="되돌리기 (Ctrl+Z)">
-            ↶ 되돌리기
-          </button>
-          <button onClick={redo} disabled={!canUndo.redo} className="press rounded-btn border border-line px-3 py-2 text-sm disabled:opacity-40" title="다시하기 (Ctrl+Shift+Z)">
-            ↷ 다시하기
-          </button>
-          <span className="ml-auto self-center text-xs text-muted">
-            {size.mm ? `${size.mm.w}×${size.mm.h}mm · 내려받기 ${out.w}×${out.h}px (${out.dpi}dpi)` : `${out.w}×${out.h}px`}
-          </span>
-        </div>
-        <div ref={wrapRef} className="flex justify-center rounded-card bg-subtle p-4">
-          <div className="relative shadow-lg">
-            {selected && (
-              <div
-                className="absolute z-10 flex -translate-x-1/2 items-center gap-0.5 rounded-btn border border-line-soft bg-white p-1 shadow-lg"
-                style={{
-                  left: Math.min(Math.max((selected.x + selected.width / 2) * scale, 150), size.width * scale - 150),
-                  top: Math.max(selected.y * scale - 48, 4),
-                }}
-              >
-                <ToolButton label="맨 앞으로" onClick={() => arrange("front")}>⤒</ToolButton>
-                <ToolButton label="앞으로" onClick={() => arrange("forward")}>↑</ToolButton>
-                <ToolButton label="뒤로" onClick={() => arrange("backward")}>↓</ToolButton>
-                <ToolButton label="맨 뒤로" onClick={() => arrange("back")}>⤓</ToolButton>
-                <span className="mx-1 h-5 w-px bg-line-soft" />
-                <ToolButton label="복제 (Ctrl+D)" onClick={duplicate}>⧉</ToolButton>
-                <ToolButton label="삭제 (Delete)" onClick={removeSelected} danger>🗑</ToolButton>
+            )}
+            {panel === "text" && (
+              <div className="space-y-2">
+                {TEXT_PRESETS.map((tp, i) => (
+                  <button
+                    key={tp.label}
+                    onClick={() => addTextPreset(tp.layer)}
+                    className={`press w-full rounded-btn border border-line-soft px-4 py-3 text-left hover:border-line ${i === 0 ? "text-xl font-bold" : i === 1 ? "text-base font-medium" : "text-sm"}`}
+                  >
+                    {tp.label}
+                  </button>
+                ))}
               </div>
             )}
-            <Stage
-              ref={stageRef}
-              width={size.width * scale}
-              height={size.height * scale}
-              scaleX={scale}
-              scaleY={scale}
-              onMouseDown={(e) => e.target === e.target.getStage() && setSelectedId(null)}
-              onTouchStart={(e) => e.target === e.target.getStage() && setSelectedId(null)}
-            >
-              <SharpLayer key={fontTick}>
-                <Rect x={0} y={0} width={size.width} height={size.height} fill={background} onClick={() => setSelectedId(null)} onTap={() => setSelectedId(null)} />
-                {canvas}
-                <Transformer
-                  ref={trRef}
-                  rotateEnabled={!selected?.locked}
-                  resizeEnabled={!selected?.locked}
-                  keepRatio={selected?.kind === "text" || selected?.kind === "path" || selected?.kind === "ellipse"}
-                  rotationSnaps={[0, 90, 180, 270]}
-                />
-              </SharpLayer>
-            </Stage>
-          </div>
-        </div>
-        <div className="mt-4 flex flex-wrap gap-2">
-          <button onClick={addText} className="press rounded-btn border border-line px-4 py-3 text-sm">+ 글자</button>
-          <button onClick={() => fileRef.current?.click()} className="press rounded-btn border border-line px-4 py-3 text-sm">+ 사진</button>
-          <input ref={fileRef} type="file" accept="image/*" hidden onChange={(e) => e.target.files?.[0] && addPhoto(e.target.files[0])} />
-          <div className="ml-auto flex gap-2">
-            <button onClick={() => download("png")} disabled={saving} className="press rounded-btn border border-line px-4 py-3 text-sm disabled:opacity-50">
-              PNG
-            </button>
-            <button onClick={() => download("jpg")} disabled={saving} className="press rounded-btn bg-brand-700 hover:bg-brand-800 active:bg-brand-900 px-5 py-3 text-sm font-medium text-white disabled:opacity-50">
-              {saving ? "만드는 중…" : size.mm ? "인쇄용 JPG 내려받기" : "JPG 내려받기"}
-            </button>
-          </div>
-        </div>
-      </section>
-
-      {/* 오른쪽: 선택한 요소 고치기 */}
-      <aside className="rounded-card border border-line-soft p-5">
-        {!selected && (
-          <div className="space-y-4">
-            <p className="text-sm font-bold">배경색</p>
-            <ColorRow value={bgLayer && "fill" in bgLayer ? solidOf(bgLayer.fill as never) : background} onChange={setBg} />
-            <p className="text-sm leading-relaxed text-muted">글자·도형·사진을 누르면 여기서 고칠 수 있어요. 끌어서 옮기고, 모서리를 당겨 크기를 바꿔요.</p>
-          </div>
-        )}
-        {selected?.kind === "text" && (
-          <TextPanel layer={selected} onChange={(p) => update(selected.id, p)} />
-        )}
-        {(selected?.kind === "rect" || selected?.kind === "ellipse" || selected?.kind === "path") && (
-          <div className="space-y-4">
-            <p className="text-sm font-bold">{selected.id === "bg" ? "배경" : selected.kind === "path" ? "장식" : "도형"} 색</p>
-            <ColorRow value={solidOf(selected.fill)} onChange={(fill) => update(selected.id, { fill } as Partial<Layer>)} />
-            <OpacitySlider value={selected.opacity ?? 1} onChange={(opacity) => update(selected.id, { opacity })} />
-          </div>
-        )}
-        {selected?.kind === "image" && (
-          <div className="space-y-4">
-            <p className="text-sm font-bold">사진</p>
-            <button onClick={() => fileRef.current?.click()} className="press w-full rounded-btn bg-brand-700 hover:bg-brand-800 active:bg-brand-900 py-3 text-sm font-medium text-white">
-              {selected.src ? "사진 바꾸기" : "사진 넣기"}
-            </button>
-            {selected.savedFrame ? (
-              <button onClick={() => restoreFrame(selected)} className="press w-full rounded-btn border border-line py-3 text-sm">
-                원래 틀로 되돌리기
-              </button>
-            ) : (
-              <button onClick={() => fillBackground(selected)} className="press w-full rounded-btn border border-line py-3 text-sm">
-                배경 전체로 채우기
-              </button>
-            )}
-            {!selected.savedFrame && (
-              <div>
-                <p className="mb-1.5 text-sm text-muted">틀 모양</p>
-                <div className="grid grid-cols-4 gap-1.5">
-                  {FRAME_SHAPES.map((f) => (
-                    <button key={f.id} onClick={() => setFrameShape(selected, f.id)} className="press rounded-btn bg-subtle py-2 text-xs hover:bg-line-soft">
-                      {f.label}
+            {panel === "photo" && (
+              <div className="space-y-3">
+                <button onClick={() => fileRef.current?.click()} className="press w-full rounded-btn bg-brand-700 py-3 text-sm font-medium text-white hover:bg-brand-800">
+                  사진 올리기
+                </button>
+                <div className="grid grid-cols-2 gap-2">
+                  {[...new Set(layers.flatMap((l) => (l.kind === "image" && l.src ? [l.src] : [])))].map((src) => (
+                    <button
+                      key={src.slice(-40)}
+                      onClick={() => {
+                        const target = layers.find((l) => l.id === selectedId && l.kind === "image");
+                        if (target) update(target.id, { src } as Partial<Layer>);
+                        else {
+                          flushHistory();
+                          const id = `photo-${Date.now()}`;
+                          setLayers((prev) => [...prev, { id, kind: "image", src, x: Math.round(size.width * 0.2), y: Math.round(size.height * 0.2), width: Math.round(size.width * 0.6), height: Math.round(size.width * 0.6) }]);
+                          setSelectedId(id);
+                        }
+                      }}
+                      className="press aspect-square overflow-hidden rounded-btn border border-line-soft hover:border-line"
+                    >
+                      {/* eslint-disable-next-line @next/next/no-img-element */}
+                      <img src={src} alt="" className="h-full w-full object-cover" />
                     </button>
                   ))}
                 </div>
               </div>
             )}
-            {selected.src && (
+            {panel === "background" && (
               <div className="space-y-3">
-                <RangeRow label="확대" min={100} max={300} value={Math.round((selected.zoom ?? 1) * 100)} unit="%" onChange={(v) => update(selected.id, { zoom: v / 100 } as Partial<Layer>)} />
-                <RangeRow label="가로 위치" min={0} max={100} value={Math.round((selected.focusX ?? 0.5) * 100)} onChange={(v) => update(selected.id, { focusX: v / 100 } as Partial<Layer>)} />
-                <RangeRow label="세로 위치" min={0} max={100} value={Math.round((selected.focusY ?? 0.5) * 100)} onChange={(v) => update(selected.id, { focusY: v / 100 } as Partial<Layer>)} />
+                <ColorRow value={bgColor} onChange={setBg} />
               </div>
             )}
-            <OpacitySlider value={selected.opacity ?? 1} onChange={(opacity) => update(selected.id, { opacity })} />
-            <p className="text-xs text-muted">올린 사진은 이 브라우저 안에서만 쓰여요.</p>
-          </div>
+            {panel === "size" && (
+              <div className="space-y-4">
+                {(["print", "online"] as const).map((g) => (
+                  <div key={g}>
+                    <p className="mb-1.5 text-xs text-muted">{g === "print" ? "인쇄용" : "온라인용"}</p>
+                    <div className="space-y-1.5">
+                      {BANNER_SIZES.filter((sz) => sz.group === g).map((sz) => (
+                        <button
+                          key={sz.id}
+                          onClick={() => (template ? applyTemplate(template, sz) : resizeDraft(sz))}
+                          className={`press w-full rounded-btn border px-3 py-2 text-left text-sm ${sz.id === size.id ? "border-brand-500 bg-brand-50 font-bold" : "border-line-soft hover:border-line"}`}
+                        >
+                          {sz.label}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )}
+          </aside>
         )}
-      </aside>
+
+        {/* 가운데: 선택 도구 줄 + 캔버스 */}
+        <main className="flex min-w-0 flex-1 flex-col">
+          <div className="flex h-12 shrink-0 items-center gap-1 overflow-x-auto border-b border-line-soft px-3">
+            {selected?.kind === "text" && (
+              <>
+                <select
+                  value={selected.font ?? "sans"}
+                  onChange={(e) => update(selected.id, { font: e.target.value as TextLayer["font"] } as Partial<Layer>)}
+                  aria-label="글꼴"
+                  className="h-9 rounded-btn border border-line bg-white px-2 text-sm"
+                >
+                  {(["sans", "gothic", "serif", "round", "latin"] as const).map((f) => (
+                    <option key={f} value={f}>
+                      {FONT_LABELS[f]}
+                    </option>
+                  ))}
+                </select>
+                <div className="flex items-center rounded-btn border border-line">
+                  <IconButton label="글자 작게" onClick={() => update(selected.id, { fontSize: Math.max(8, Math.round(selected.fontSize * 0.9)) } as Partial<Layer>)}>
+                    −
+                  </IconButton>
+                  <input
+                    value={Math.round(selected.fontSize)}
+                    onChange={(e) => Number(e.target.value) > 0 && update(selected.id, { fontSize: Math.min(2000, Number(e.target.value)) } as Partial<Layer>)}
+                    inputMode="numeric"
+                    aria-label="글자 크기"
+                    className="h-9 w-12 bg-transparent text-center text-sm tabular-nums outline-none"
+                  />
+                  <IconButton label="글자 크게" onClick={() => update(selected.id, { fontSize: Math.round(selected.fontSize * 1.1) } as Partial<Layer>)}>
+                    +
+                  </IconButton>
+                </div>
+                <IconButton label="굵게" active={Number(selected.fontWeight) >= 700} onClick={() => update(selected.id, { fontWeight: Number(selected.fontWeight) >= 700 ? "400" : "700" } as Partial<Layer>)}>
+                  <b>B</b>
+                </IconButton>
+                <ColorDot value={selected.fill} onChange={(fill) => update(selected.id, { fill } as Partial<Layer>)} label="글자색" />
+                <Sep />
+                {(["left", "center", "right"] as const).map((a) => (
+                  <IconButton key={a} label={a === "left" ? "왼쪽 정렬" : a === "center" ? "가운데 정렬" : "오른쪽 정렬"} active={selected.align === a} onClick={() => update(selected.id, { align: a } as Partial<Layer>)}>
+                    {a === "left" ? "⇤" : a === "center" ? "≡" : "⇥"}
+                  </IconButton>
+                ))}
+              </>
+            )}
+            {(selected?.kind === "rect" || selected?.kind === "ellipse" || selected?.kind === "path") && (
+              <>
+                <ColorDot value={solidOf(selected.fill)} onChange={(fill) => update(selected.id, { fill } as Partial<Layer>)} label="색" />
+                <OpacityInline value={selected.opacity ?? 1} onChange={(opacity) => update(selected.id, { opacity })} />
+              </>
+            )}
+            {selected?.kind === "image" && (
+              <>
+                <button onClick={() => fileRef.current?.click()} className="press h-9 rounded-btn border border-line px-3 text-sm hover:bg-subtle">
+                  {selected.src ? "사진 바꾸기" : "사진 넣기"}
+                </button>
+                {selected.savedFrame ? (
+                  <button onClick={() => restoreFrame(selected)} className="press h-9 rounded-btn border border-line px-3 text-sm hover:bg-subtle">
+                    원래 틀로
+                  </button>
+                ) : (
+                  <>
+                    <button onClick={() => fillBackground(selected)} className="press h-9 rounded-btn border border-line px-3 text-sm hover:bg-subtle">
+                      배경으로
+                    </button>
+                    {FRAME_SHAPES.map((f) => (
+                      <button key={f.id} onClick={() => setFrameShape(selected, f.id)} className="press h-9 rounded-btn px-2.5 text-sm hover:bg-subtle">
+                        {f.label}
+                      </button>
+                    ))}
+                  </>
+                )}
+                {selected.src && <ZoomInline value={selected.zoom ?? 1} onChange={(z) => update(selected.id, { zoom: z } as Partial<Layer>)} />}
+              </>
+            )}
+            {selected && (
+              <div className="ml-auto flex items-center">
+                <IconButton label="맨 앞으로" onClick={() => arrange("front")}>
+                  ⤒
+                </IconButton>
+                <IconButton label="맨 뒤로" onClick={() => arrange("back")}>
+                  ⤓
+                </IconButton>
+                <IconButton label="복제 (Ctrl+D)" onClick={duplicate}>
+                  ⧉
+                </IconButton>
+                <IconButton label="지우기 (Delete)" onClick={removeSelected}>
+                  ✕
+                </IconButton>
+              </div>
+            )}
+          </div>
+
+          <div
+            ref={wrapRef}
+            className="relative flex min-h-0 flex-1 items-center justify-center overflow-auto bg-[#eef0f3] p-8"
+            onMouseDown={(e) => e.target === e.currentTarget && setSelectedId(null)}
+          >
+            <div className="shadow-xl">
+              <Stage
+                ref={stageRef}
+                width={size.width * scale}
+                height={size.height * scale}
+                scaleX={scale}
+                scaleY={scale}
+                onMouseDown={(e) => e.target === e.target.getStage() && setSelectedId(null)}
+                onTouchStart={(e) => e.target === e.target.getStage() && setSelectedId(null)}
+              >
+                <SharpLayer key={fontTick}>
+                  <Rect x={0} y={0} width={size.width} height={size.height} fill={background} onClick={() => setSelectedId(null)} onTap={() => setSelectedId(null)} />
+                  {canvas}
+                  <Transformer
+                    ref={trRef}
+                    rotateEnabled={!selected?.locked}
+                    resizeEnabled={!selected?.locked}
+                    keepRatio={selected?.kind === "text" || selected?.kind === "path" || selected?.kind === "ellipse"}
+                    rotationSnaps={[0, 90, 180, 270]}
+                    borderStroke="#c4501a"
+                    anchorStroke="#c4501a"
+                    anchorCornerRadius={4}
+                  />
+                </SharpLayer>
+              </Stage>
+            </div>
+            {/* 확대·축소 */}
+            <div className="absolute bottom-4 right-4 flex items-center gap-1 rounded-full border border-line bg-white px-2 py-1 text-sm shadow-sm">
+              <IconButton label="축소" onClick={() => setZoom(Math.max(0.05, scale * 0.8))}>
+                −
+              </IconButton>
+              <button type="button" onClick={() => setZoom(null)} className="press h-8 min-w-14 rounded-full px-2 tabular-nums hover:bg-subtle" title="화면에 맞추기">
+                {Math.round((scale / fit) * 100)}%
+              </button>
+              <IconButton label="확대" onClick={() => setZoom(Math.min(fit * 4, scale * 1.25))}>
+                +
+              </IconButton>
+            </div>
+          </div>
+        </main>
+      </div>
+      <input ref={fileRef} type="file" accept="image/*" hidden onChange={(e) => e.target.files?.[0] && addPhoto(e.target.files[0])} />
+    </div>
+  );
+}
+
+function IconButton({ label, onClick, disabled, active, children }: { label: string; onClick: () => void; disabled?: boolean; active?: boolean; children: React.ReactNode }) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      disabled={disabled}
+      title={label}
+      aria-label={label}
+      aria-pressed={active}
+      className={`press inline-flex h-9 min-w-9 items-center justify-center rounded-btn px-2 text-base disabled:opacity-30 ${active ? "bg-ink text-white" : "text-ink hover:bg-subtle"}`}
+    >
+      {children}
+    </button>
+  );
+}
+
+function Sep() {
+  return <span className="mx-1 h-6 w-px shrink-0 bg-line-soft" />;
+}
+
+/** 색 동그라미 하나: 누르면 자주 쓰는 색 + 직접 고르기가 펼쳐진다 */
+function ColorDot({ value, onChange, label }: { value: string; onChange: (v: string) => void; label: string }) {
+  const [open, setOpen] = useState(false);
+  return (
+    <div className="relative">
+      <button type="button" onClick={() => setOpen((v) => !v)} aria-label={label} title={label} className="press flex h-9 w-9 items-center justify-center rounded-btn hover:bg-subtle">
+        <span className="h-6 w-6 rounded-full border border-black/15" style={{ background: value }} />
+      </button>
+      {open && (
+        <div className="absolute left-0 top-11 z-30 w-60 rounded-card border border-line bg-white p-3 shadow-xl" onMouseLeave={() => setOpen(false)}>
+          <ColorRow
+            value={value}
+            onChange={(v) => {
+              onChange(v);
+              setOpen(false);
+            }}
+          />
+        </div>
+      )}
+    </div>
+  );
+}
+
+function OpacityInline({ value, onChange }: { value: number; onChange: (v: number) => void }) {
+  return (
+    <label className="ml-2 flex items-center gap-2 text-sm text-muted">
+      투명도
+      <input type="range" min={10} max={100} value={Math.round(value * 100)} onChange={(e) => onChange(Number(e.target.value) / 100)} className="w-28" />
+    </label>
+  );
+}
+
+function ZoomInline({ value, onChange }: { value: number; onChange: (v: number) => void }) {
+  return (
+    <label className="ml-2 flex items-center gap-2 text-sm text-muted">
+      확대
+      <input type="range" min={100} max={300} value={Math.round(value * 100)} onChange={(e) => onChange(Number(e.target.value) / 100)} className="w-28" />
+    </label>
+  );
+}
+
+/** 내려받기 (인쇄용 JPG · 투명 PNG) */
+function DownloadMenu({ saving, print, info, onPick }: { saving: boolean; print: boolean; info: string; onPick: (f: "jpg" | "png") => void }) {
+  const [open, setOpen] = useState(false);
+  return (
+    <div className="relative">
+      <button type="button" onClick={() => setOpen((v) => !v)} disabled={saving} className="press inline-flex h-10 items-center rounded-btn bg-brand-700 px-4 text-sm font-medium text-white hover:bg-brand-800 disabled:opacity-60">
+        {saving ? "만드는 중…" : "내려받기"}
+      </button>
+      {open && (
+        <div className="absolute right-0 top-12 z-30 w-64 rounded-card border border-line bg-white p-2 shadow-xl" onMouseLeave={() => setOpen(false)}>
+          <p className="px-2 py-1.5 text-xs text-muted">{info}</p>
+          {(["jpg", "png"] as const).map((f) => (
+            <button
+              key={f}
+              type="button"
+              onClick={() => {
+                setOpen(false);
+                onPick(f);
+              }}
+              className="press flex w-full items-center justify-between rounded-btn px-2 py-2.5 text-left text-sm hover:bg-subtle"
+            >
+              {f === "jpg" ? (print ? "인쇄용 JPG" : "JPG") : "PNG"}
+              <span className="text-xs text-muted">{f === "jpg" ? "인쇄소용" : "투명 배경"}</span>
+            </button>
+          ))}
+        </div>
+      )}
     </div>
   );
 }
@@ -565,71 +854,6 @@ function ColorRow({ value, onChange }: { value: string; onChange: (v: string) =>
   );
 }
 
-function TextPanel({ layer, onChange }: { layer: TextLayer; onChange: (p: Partial<TextLayer>) => void }) {
-  return (
-    <div className="space-y-4">
-      <p className="text-sm font-bold">글자</p>
-      <textarea
-        value={layer.text}
-        onChange={(e) => onChange({ text: e.target.value })}
-        rows={3}
-        className="w-full rounded-btn border border-line p-3 text-base"
-      />
-      <div>
-        <p className="mb-1.5 text-sm text-muted">크기 {layer.fontSize}</p>
-        <input type="range" min={20} max={180} value={layer.fontSize} onChange={(e) => onChange({ fontSize: Number(e.target.value) })} className="w-full" />
-      </div>
-      <div className="grid grid-cols-3 gap-2">
-        {(["sans", "gothic", "serif", "round", "latin"] as const).map((f) => (
-          <button key={f} onClick={() => onChange({ font: f })} className={`press rounded-btn py-2 text-sm ${(layer.font ?? "sans") === f ? "bg-brand-700 hover:bg-brand-800 active:bg-brand-900 text-white" : "bg-subtle"}`}>
-            {FONT_LABELS[f]}
-          </button>
-        ))}
-      </div>
-      <div className="flex gap-2">
-        {(["300", "500", "700"] as const).map((w) => (
-          <button key={w} onClick={() => onChange({ fontWeight: w })} className={`press flex-1 rounded-btn py-2 text-sm ${layer.fontWeight === w ? "bg-brand-700 hover:bg-brand-800 active:bg-brand-900 text-white" : "bg-subtle"}`}>
-            {w === "300" ? "얇게" : w === "500" ? "보통" : "굵게"}
-          </button>
-        ))}
-      </div>
-      <div className="flex gap-2">
-        {(["left", "center", "right"] as const).map((a) => (
-          <button key={a} onClick={() => onChange({ align: a })} className={`press flex-1 rounded-btn py-2 text-sm ${layer.align === a ? "bg-brand-700 hover:bg-brand-800 active:bg-brand-900 text-white" : "bg-subtle"}`}>
-            {a === "left" ? "왼쪽" : a === "center" ? "가운데" : "오른쪽"}
-          </button>
-        ))}
-      </div>
-      <div>
-        <p className="mb-1.5 text-sm text-muted">글자색</p>
-        <ColorRow value={layer.fill} onChange={(fill) => onChange({ fill })} />
-      </div>
-    </div>
-  );
-}
-
-function ToolButton({ label, onClick, danger, children }: { label: string; onClick: () => void; danger?: boolean; children: React.ReactNode }) {
-  return (
-    <button
-      onClick={onClick}
-      title={label}
-      aria-label={label}
-      className={`press flex h-8 w-8 items-center justify-center rounded-btn text-base hover:bg-subtle ${danger ? "text-danger" : "text-ink"}`}
-    >
-      {children}
-    </button>
-  );
-}
-
-function OpacitySlider({ value, onChange }: { value: number; onChange: (v: number) => void }) {
-  return (
-    <div>
-      <p className="mb-1.5 text-sm text-muted">투명도 {Math.round(value * 100)}%</p>
-      <input type="range" min={10} max={100} value={Math.round(value * 100)} onChange={(e) => onChange(Number(e.target.value) / 100)} className="w-full" />
-    </div>
-  );
-}
-
 /** 템플릿 미리보기 (실제 디자인을 작게 그림) */
 function TemplateThumb({ template, size, fontFamily }: { template: BannerTemplate; size: BannerSize; fontFamily: string }) {
   const box = 96;
@@ -646,16 +870,5 @@ function TemplateThumb({ template, size, fontFamily }: { template: BannerTemplat
         </SharpLayer>
       </Stage>
     </span>
-  );
-}
-
-function RangeRow({ label, min, max, value, unit = "", onChange }: { label: string; min: number; max: number; value: number; unit?: string; onChange: (v: number) => void }) {
-  return (
-    <div>
-      <p className="mb-1 text-sm text-muted">
-        {label} {unit ? `${value}${unit}` : ""}
-      </p>
-      <input type="range" min={min} max={max} value={value} onChange={(e) => onChange(Number(e.target.value))} className="w-full" />
-    </div>
   );
 }
