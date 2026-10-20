@@ -127,3 +127,26 @@ async function trimForPlan(user: SessionUser): Promise<void> {
     }),
   );
 }
+
+/**
+ * 인쇄용 고화질: 이 디자인의 사진(name)을 2배로 키운 파일을 만들어 주소를 돌려준다.
+ * 한 번 만든 것은 Storage 에 두고 다시 쓴다 (크레딧은 처음 한 번만). 크레딧·요금제 확인은 API 가 한다.
+ */
+export function hqName(name: string): string {
+  return name.replace(/\.(jpg|png|webp)$/, ".hq.jpg");
+}
+export async function hqExists(user: SessionUser, id: string, name: string): Promise<boolean> {
+  const [ok] = await bucket.file(assetPath(user.uid, id, hqName(name))).exists();
+  return ok;
+}
+export async function readAsset(user: SessionUser, id: string, name: string): Promise<{ buf: Buffer; type: string } | null> {
+  const file = bucket.file(assetPath(user.uid, id, name));
+  const [buf] = await file.download().catch(() => [null] as const);
+  if (!buf) return null;
+  return { buf, type: name.endsWith(".png") ? "image/png" : name.endsWith(".webp") ? "image/webp" : "image/jpeg" };
+}
+export async function saveHq(user: SessionUser, id: string, name: string, buf: Buffer): Promise<string> {
+  const hq = hqName(name);
+  await bucket.file(assetPath(user.uid, id, hq)).save(buf, { contentType: "image/jpeg", resumable: false, metadata: { cacheControl: "private, max-age=31536000" } });
+  return `/api/designs/${id}/asset/${hq}`;
+}

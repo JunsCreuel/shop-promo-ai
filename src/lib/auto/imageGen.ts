@@ -117,7 +117,12 @@ async function generate(prompt: string, aspect: string): Promise<{ dataUrl: stri
     throw new ImageGenError("api", String(fe.status ?? "net"));
   }
 
-  // fal 이 돌려준 주소만 받는다
+  const { buf, type } = await downloadFal(url, MAX_IMAGE_BYTES);
+  return { dataUrl: `data:${type};base64,${buf.toString("base64")}`, width, height };
+}
+
+/** fal 이 돌려준 주소의 그림을 받아 온다 (fal 주소만, 형식·크기 확인) */
+async function downloadFal(url: string, maxBytes: number): Promise<{ buf: Buffer; type: string }> {
   let host = "";
   try {
     const u = new URL(url);
@@ -138,9 +143,31 @@ async function generate(prompt: string, aspect: string): Promise<{ dataUrl: stri
     throw new ImageGenError("download", "type");
   }
   const buf = Buffer.from(await r.arrayBuffer());
-  if (buf.length > MAX_IMAGE_BYTES) {
+  if (buf.length > maxBytes) {
     console.warn("[auto/image] 그림이 너무 큼", buf.length);
     throw new ImageGenError("download", "size");
   }
-  return { dataUrl: `data:${type.split(";")[0]};base64,${buf.toString("base64")}`, width, height };
+  return { buf, type: type.split(";")[0] };
+}
+
+/**
+ * 인쇄용 고화질: 사진을 2배로 키운다 (fal SeedVR2, 메가픽셀당 $0.0025 → 1536×2752 사진이면 약 $0.04).
+ * 결과는 JPEG. 사진 원본은 data URI 로 넘긴다 (fal 이 받아서 처리).
+ */
+const UPSCALE_MODEL = "fal-ai/seedvr/upscale/image/seamless";
+export async function upscaleImage(buf: Buffer, type: string): Promise<{ buf: Buffer; type: string }> {
+  let url = "";
+  try {
+    const res = await fal().subscribe(UPSCALE_MODEL, {
+      input: { image_url: `data:${type};base64,${buf.toString("base64")}`, upscale_mode: "factor", upscale_factor: 2, output_format: "jpeg" },
+    });
+    url = (res.data as { image?: { url?: string } }).image?.url ?? "";
+    if (!url) throw new ImageGenError("blocked");
+  } catch (e) {
+    if (e instanceof ImageGenError) throw e;
+    const fe = e as { status?: number; message?: string };
+    console.warn("[auto/upscale] 실패", fe.status ?? "network", (fe.message ?? "").slice(0, 200));
+    throw new ImageGenError("api", String(fe.status ?? "net"));
+  }
+  return downloadFal(url, 60_000_000);
 }

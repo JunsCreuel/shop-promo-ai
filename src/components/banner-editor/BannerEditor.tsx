@@ -53,7 +53,8 @@ const TEXT_PRESETS: { label: string; layer: Partial<TextLayer> }[] = [
   { label: "본문 추가", layer: { text: "본문을 입력하세요", fontSize: 36, fontWeight: "400" } },
 ];
 
-export default function BannerEditor({ designId: initialDesignId = null }: { designId?: string | null }) {
+/** hq: 인쇄용 고화질을 쓸 수 있는지 (스탠다드·프로·관리자). 못 쓰면 메뉴에 "스탠다드부터" */
+export default function BannerEditor({ designId: initialDesignId = null, hq = false }: { designId?: string | null; hq?: boolean }) {
   // 자동 제작에서 고른 시안이 있으면 그걸로 시작한다
   const [draft] = useState(() => peekDraft());
   const [panel, setPanel] = useState<Panel | null>(draft ? null : "template");
@@ -63,6 +64,7 @@ export default function BannerEditor({ designId: initialDesignId = null }: { des
   const uploaded = useRef(new Map<string, string>());
   const lastSaved = useRef("");
   const [saveState, setSaveState] = useState<"idle" | "saving" | "saved" | "error">(draft?.designId ? "saved" : "idle");
+  const [dlMsg, setDlMsg] = useState<string | null>(null);
   const [template, setTemplate] = useState<BannerTemplate | null>(draft ? null : BANNER_TEMPLATES[0]);
   const [size, setSize] = useState<BannerSize>(draft?.size ?? DEFAULT_SIZE);
   const [background, setBackground] = useState(draft?.background ?? BANNER_TEMPLATES[0].background);
@@ -322,31 +324,54 @@ export default function BannerEditor({ designId: initialDesignId = null }: { des
     });
   }
 
-  /** 실제 인쇄 크기(dpi 반영)로 내려받기. 인쇄소에는 JPG, 투명 배경이 필요하면 PNG */
-  function download(format: "jpg" | "png") {
+  /** 실제 인쇄 크기(dpi 반영)로 그려 파일로 내려받는다 (선택 상자가 사라진 다음 그림) */
+  async function exportImage(format: "jpg" | "png", tag = "") {
     setSelectedId(null);
+    await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
+    const stage = stageRef.current;
+    if (!stage) return;
+    const blob = (await stage.toBlob({ pixelRatio: out.w / (size.width * scale), mimeType: format === "jpg" ? "image/jpeg" : "image/png", quality: 0.95 })) as Blob | null;
+    if (!blob) return;
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = `banner-${size.id}-${out.w}x${out.h}${tag}.${format}`;
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(url), 10_000);
+  }
+
+  /** 인쇄소에는 JPG, 투명 배경이 필요하면 PNG, 사진까지 선명하게는 인쇄용 고화질 */
+  async function download(kind: "jpg" | "png" | "hq") {
     setSaving(true);
-    // 선택 상자가 사라진 다음 그린다
-    requestAnimationFrame(async () => {
-      try {
-        const stage = stageRef.current;
-        if (!stage) return;
-        const blob = (await stage.toBlob({
-          pixelRatio: out.w / (size.width * scale),
-          mimeType: format === "jpg" ? "image/jpeg" : "image/png",
-          quality: 0.95,
-        })) as Blob | null;
-        if (!blob) return;
-        const url = URL.createObjectURL(blob);
-        const a = document.createElement("a");
-        a.href = url;
-        a.download = `banner-${size.id}-${out.w}x${out.h}.${format}`;
-        a.click();
-        setTimeout(() => URL.revokeObjectURL(url), 10_000);
-      } finally {
-        setSaving(false);
+    setDlMsg(null);
+    try {
+      if (kind !== "hq") return await exportImage(kind);
+      // 1) 지금 모습을 저장해 사진 주소를 받고 2) 사진마다 2배로 키운 파일을 받아 3) 잠깐 바꿔 끼워 그린 뒤 되돌린다
+      const saved = await saveNow();
+      if (!saved) throw new Error("저장하지 못했어요. 잠시 후 다시 시도해 주세요.");
+      const map = new Map<string, string>();
+      for (const l of saved.layers) {
+        if (l.kind !== "image" || !l.src) continue;
+        const m = l.src.match(/^\/api\/designs\/([^/]+)\/asset\/([a-f0-9]{16}\.(?:jpg|png|webp))$/);
+        if (!m || map.has(l.src)) continue;
+        const res = await fetch(`/api/designs/${m[1]}/upscale`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ name: m[2] }) });
+        const data = (await res.json().catch(() => null)) as { ok?: boolean; url?: string; message?: string } | null;
+        if (!res.ok || !data?.url) throw new Error(data?.message ?? "고화질로 만들지 못했어요.");
+        map.set(l.src, data.url);
       }
-    });
+      await Promise.all([...map.values()].map((u) => new Promise((r) => { const i = new window.Image(); i.onload = i.onerror = r; i.src = u; })));
+      const before = layers;
+      hist.current.skip = true;
+      setLayers(saved.layers.map((l) => (l.kind === "image" && l.src && map.has(l.src) ? ({ ...l, src: map.get(l.src)! } as Layer) : l)));
+      await new Promise((r) => setTimeout(r, 700));
+      await exportImage("jpg", "-hq");
+      hist.current.skip = true;
+      setLayers(before);
+    } catch (e) {
+      setDlMsg(e instanceof Error ? e.message : "내려받지 못했어요.");
+    } finally {
+      setSaving(false);
+    }
   }
 
   /** 사진을 배경 전체로: 지금 틀을 기억해 두고, 캔버스 전체 크기로 키워 배경 바로 위로 보낸다 */
@@ -422,13 +447,12 @@ export default function BannerEditor({ designId: initialDesignId = null }: { des
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  // 내 디자인 자동 저장: 처음 고친 뒤부터, 2초 동안 더 고치지 않으면 저장
-  useEffect(() => {
-    if (!designIdRef.current && !canUndo.undo) return; // 아직 아무것도 안 고친 새 템플릿은 저장하지 않는다
-    const t = window.setTimeout(async () => {
+  /** 지금 모습을 내 디자인에 저장한다 (사진은 서버 주소로 바뀐 레이어를 돌려줌). 바뀐 게 없으면 저장 없이 돌려준다 */
+  async function saveNow(): Promise<{ id: string; layers: Layer[] } | null> {
+    {
       const ls = layers.map((l) => (l.kind === "image" && l.src && uploaded.current.has(l.src) ? ({ ...l, src: uploaded.current.get(l.src)! } as Layer) : l));
       const sig = JSON.stringify([size.id, background, ls, title]);
-      if (sig === lastSaved.current) return;
+      if (sig === lastSaved.current && designIdRef.current) return { id: designIdRef.current, layers: ls };
       setSaveState("saving");
       const stage = stageRef.current;
       const tr = trRef.current;
@@ -443,7 +467,10 @@ export default function BannerEditor({ designId: initialDesignId = null }: { des
         tr?.nodes(keep);
       }
       const r = await saveDesign(designIdRef.current, { title: title.slice(0, 60), sizeId: size.id, style: "", mode: "editor", background, layers: ls, thumb });
-      if (!r) return setSaveState("error");
+      if (!r) {
+        setSaveState("error");
+        return null;
+      }
       designIdRef.current = r.id;
       r.layers.forEach((l, i) => {
         const before = ls[i];
@@ -451,9 +478,18 @@ export default function BannerEditor({ designId: initialDesignId = null }: { des
       });
       lastSaved.current = JSON.stringify([size.id, background, r.layers, title]);
       setSaveState("saved");
-    }, 2000);
+      return { id: r.id, layers: r.layers };
+    }
+  }
+
+  // 내 디자인 자동 저장: 처음 고친 뒤부터, 2초 동안 더 고치지 않으면 저장
+  useEffect(() => {
+    if (!designIdRef.current && !canUndo.undo) return; // 아직 아무것도 안 고친 새 템플릿은 저장하지 않는다
+    if (saving) return; // 고화질 내려받는 동안 잠깐 바꿔 끼운 사진은 저장하지 않는다
+    const t = window.setTimeout(() => void saveNow(), 2000);
     return () => window.clearTimeout(t);
-  }, [layers, background, size, title, canUndo.undo]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [layers, background, size, title, canUndo.undo, saving]);
 
   // 글자에 쓴 글꼴(명조·둥근 등)을 미리 받아 둔다
   const textKey = layers.map((l) => (l.kind === "text" ? `${l.font}${l.fontWeight}${l.text}` : "")).join("");
@@ -495,7 +531,8 @@ export default function BannerEditor({ designId: initialDesignId = null }: { des
           <Link href="/designs" className="hidden h-10 items-center rounded-btn px-3 text-sm text-body hover:bg-subtle sm:inline-flex">
             내 디자인
           </Link>
-          <DownloadMenu saving={saving} print={Boolean(size.mm)} info={size.mm ? `${size.mm.w}×${size.mm.h}mm · ${out.w}×${out.h}px (${out.dpi}dpi)` : `${out.w}×${out.h}px`} onPick={download} />
+          {dlMsg && <span className="hidden text-xs text-danger md:inline">{dlMsg}</span>}
+          <DownloadMenu saving={saving} print={Boolean(size.mm)} hq={hq} info={size.mm ? `${size.mm.w}×${size.mm.h}mm · ${out.w}×${out.h}px (${out.dpi}dpi)` : `${out.w}×${out.h}px`} onPick={(k) => void download(k)} />
         </div>
       </header>
 
@@ -807,7 +844,7 @@ function ZoomInline({ value, onChange }: { value: number; onChange: (v: number) 
 }
 
 /** 내려받기 (인쇄용 JPG · 투명 PNG) */
-function DownloadMenu({ saving, print, info, onPick }: { saving: boolean; print: boolean; info: string; onPick: (f: "jpg" | "png") => void }) {
+function DownloadMenu({ saving, print, hq, info, onPick }: { saving: boolean; print: boolean; hq: boolean; info: string; onPick: (f: "jpg" | "png" | "hq") => void }) {
   const [open, setOpen] = useState(false);
   return (
     <div className="relative">
@@ -831,6 +868,20 @@ function DownloadMenu({ saving, print, info, onPick }: { saving: boolean; print:
               <span className="text-xs text-muted">{f === "jpg" ? "인쇄소용" : "투명 배경"}</span>
             </button>
           ))}
+          {print && (
+            <button
+              type="button"
+              disabled={!hq}
+              onClick={() => {
+                setOpen(false);
+                onPick("hq");
+              }}
+              className="press flex w-full items-center justify-between rounded-btn px-2 py-2.5 text-left text-sm hover:bg-subtle disabled:cursor-not-allowed disabled:opacity-50"
+            >
+              인쇄용 고화질 JPG
+              <span className="text-xs text-muted">{hq ? "사진 2배 · 처음 1크레딧" : "스탠다드부터"}</span>
+            </button>
+          )}
         </div>
       )}
     </div>

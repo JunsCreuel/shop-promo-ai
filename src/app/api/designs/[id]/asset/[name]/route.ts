@@ -9,7 +9,7 @@ export async function GET(_request: Request, ctx: { params: Promise<{ id: string
     const user = await requireApiUser();
     const { id, name } = await ctx.params;
     await getDesign(user, id);
-    if (!/^[a-f0-9]{16}\.(jpg|png|webp)$/.test(name)) return new Response("not found", { status: 404 });
+    if (!/^[a-f0-9]{16}(\.hq)?\.(jpg|png|webp)$/.test(name)) return new Response("not found", { status: 404 });
     const file = bucket.file(assetPath(user.uid, id, name));
     const [buf] = await file.download().catch(() => [null] as const);
     if (!buf) return new Response("not found", { status: 404 });
