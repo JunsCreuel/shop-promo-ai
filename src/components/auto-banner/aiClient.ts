@@ -11,18 +11,34 @@ export type AiResult = {
 };
 export type AiSource = { kind: "naver" | "site"; ok: boolean; reason?: string } | null;
 
+/**
+ * 남은 크레딧 알림: 모든 AI 응답에 실려 오는 credits(관리자는 null)·크레딧 부족(402)을 화면에 알린다.
+ * AutoCreate 가 구독해서 위쪽 숫자와 "크레딧이 부족해요" 안내를 바꾼다.
+ */
+type CreditEvent = { balance: number | null } | { out: true };
+const creditListeners = new Set<(e: CreditEvent) => void>();
+export function onCredits(fn: (e: CreditEvent) => void): () => void {
+  creditListeners.add(fn);
+  return () => creditListeners.delete(fn);
+}
+export function reportCredits(res: Response, data: { credits?: number | null } | null) {
+  if (res.status === 402) creditListeners.forEach((f) => f({ out: true }));
+  else if (data && "credits" in data && data.credits !== undefined) creditListeners.forEach((f) => f({ balance: data.credits ?? null }));
+}
+
 export type AiResponse =
-  | { kind: "ok"; result: AiResult; source: AiSource }
+  | { kind: "ok"; result: AiResult; source: AiSource; ticket: string | null }
   | { kind: "off" } // 키가 아직 없음
   | { kind: "error"; message: string };
 
 export async function callAnalyze(text: string, chosen: string, images: string[]): Promise<AiResponse> {
   try {
     const res = await fetch("/api/auto/analyze", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ text, chosen, images }) });
-    const data = (await res.json().catch(() => null)) as { ok?: boolean; result?: AiResult; source?: AiSource; message?: string } | null;
+    const data = (await res.json().catch(() => null)) as { ok?: boolean; result?: AiResult; source?: AiSource; message?: string; ticket?: string | null; credits?: number | null } | null;
+    reportCredits(res, data);
     if (res.status === 503) return { kind: "off" };
     if (!res.ok || !data?.ok || !data.result) return { kind: "error", message: data?.message ?? "AI 담당자가 잠시 답하지 못했어요." };
-    return { kind: "ok", result: data.result, source: data.source ?? null };
+    return { kind: "ok", result: data.result, source: data.source ?? null, ticket: data.ticket ?? null };
   } catch {
     return { kind: "error", message: "인터넷 연결을 확인해 주세요." };
   }
@@ -59,11 +75,12 @@ export function sourceMessage(s: AiSource): string | null {
 export type ImageResponse = { kind: "ok"; image: string } | { kind: "off" } | { kind: "error"; message: string };
 
 /** 스타일 배경 그림 1장 (서버가 fal.ai 로 만든다) */
-export async function callImage(style: StyleId, orientation: Orientation, subject: string, palette: string[], mood: Mood): Promise<ImageResponse> {
+export async function callImage(style: StyleId, orientation: Orientation, subject: string, palette: string[], mood: Mood, ticket?: string | null): Promise<ImageResponse> {
   try {
     const clean = subject.replace(/[^A-Za-z0-9 ,.'()-]/g, " ").replace(/\s+/g, " ").trim().slice(0, 120);
-    const res = await fetch("/api/auto/image", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ style, orientation, subject: clean, palette, mood }) });
-    const data = (await res.json().catch(() => null)) as { ok?: boolean; image?: string; message?: string } | null;
+    const res = await fetch("/api/auto/image", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ style, orientation, subject: clean, palette, mood, ticket: ticket ?? undefined }) });
+    const data = (await res.json().catch(() => null)) as { ok?: boolean; image?: string; message?: string; credits?: number | null } | null;
+    reportCredits(res, data);
     if (res.status === 503) return { kind: "off" };
     if (!res.ok || !data?.ok || !data.image) return { kind: "error", message: data?.message ?? "AI 그림을 만들지 못했어요." };
     return { kind: "ok", image: data.image };
@@ -77,10 +94,11 @@ export type DesignResponse = { kind: "ok"; spec: import("./bannerSpec").BannerSp
 export type DesignFactsInput = { name: string; category: string; intro: string; phone: string; benefit: string; period: string; menus: { name: string; price: string }[] };
 
 /** AI 아트디렉터에게 설계도 1장 받기 (방향: photo / event / proof) */
-export async function callDesign(text: string, chosen: string, facts: DesignFactsInput, direction: "photo" | "event" | "proof"): Promise<DesignResponse> {
+export async function callDesign(text: string, chosen: string, facts: DesignFactsInput, direction: "photo" | "event" | "proof", ticket?: string | null): Promise<DesignResponse> {
   try {
-    const res = await fetch("/api/auto/design", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ text, chosen, facts, direction }) });
-    const data = (await res.json().catch(() => null)) as { ok?: boolean; spec?: import("./bannerSpec").BannerSpec; hero?: DesignHero; message?: string } | null;
+    const res = await fetch("/api/auto/design", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ text, chosen, facts, direction, ticket: ticket ?? undefined }) });
+    const data = (await res.json().catch(() => null)) as { ok?: boolean; spec?: import("./bannerSpec").BannerSpec; hero?: DesignHero; message?: string; credits?: number | null } | null;
+    reportCredits(res, data);
     if (res.status === 503) return { kind: "off" };
     if (!res.ok || !data?.ok || !data.spec || !data.hero) return { kind: "error", message: data?.message ?? "AI 아트디렉터가 잠시 답하지 못했어요." };
     return { kind: "ok", spec: data.spec, hero: data.hero };
@@ -90,10 +108,11 @@ export async function callDesign(text: string, chosen: string, facts: DesignFact
 }
 
 /** 설계도의 사진 프롬프트(서명 포함)로 메인 사진 만들기 */
-export async function callHero(hero: DesignHero): Promise<ImageResponse> {
+export async function callHero(hero: DesignHero, ticket?: string | null): Promise<ImageResponse> {
   try {
-    const res = await fetch("/api/auto/image", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ hero }) });
-    const data = (await res.json().catch(() => null)) as { ok?: boolean; image?: string; message?: string } | null;
+    const res = await fetch("/api/auto/image", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ hero, ticket: ticket ?? undefined }) });
+    const data = (await res.json().catch(() => null)) as { ok?: boolean; image?: string; message?: string; credits?: number | null } | null;
+    reportCredits(res, data);
     if (res.status === 503) return { kind: "off" };
     if (!res.ok || !data?.ok || !data.image) return { kind: "error", message: data?.message ?? "AI 사진을 만들지 못했어요." };
     return { kind: "ok", image: data.image };

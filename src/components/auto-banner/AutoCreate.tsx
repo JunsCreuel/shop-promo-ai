@@ -21,6 +21,8 @@ import { callAnalyze, callDesign, callHero, callImage, shrinkForAi, sourceMessag
 import type { BannerSpec } from "./bannerSpec";
 import { composeSpec } from "./specRender";
 import { applyEdit, callEdit, withPhoto } from "./aiEdit";
+import { onCredits } from "./aiClient";
+import { sizeAllowed, styleAllowed, type CreditStatus } from "@/lib/credits/plans";
 
 /**
  * 자동 제작 화면 (/create). 입력창 하나 + 조건 설정 → 고른 크기·스타일로 디자인 1장.
@@ -28,12 +30,11 @@ import { applyEdit, callEdit, withPhoto } from "./aiEdit";
  * - 가이드 스타일(presets.ts): AI 그림(fal.ai)을 바탕에 깔고 글씨를 얹는다 (모든 크기).
  * - 매장 배너형: AI 아트디렉터(/api/auto/design)가 블록 설계도를 만든다 (X배너 전용).
  * - 원장님이 조건 설정에서 직접 바꾼 값은 AI 가 덮어쓰지 않는다.
- * - 다시 만들기는 한 디자인당 REGEN_LIMIT 번까지 (요금제별 횟수는 로그인 붙인 뒤 서버에서 센다).
+ * - 크레딧은 서버가 센다 (lib/credits). 새 디자인은 분석 때 2크레딧 + 첫 설계·첫 사진 쿠폰(ticket), 다시 만들기·말로 고치기는 따로.
  */
 
 const INPUT = "h-12 w-full rounded-btn border border-line bg-white px-4 text-base outline-none focus:border-2 focus:border-ink";
-const REGEN_LIMIT = 3;
-const EDIT_LIMIT = 5;
+
 
 type AiState = { status: "idle" | "loading" | "done" | "off" | "error"; message?: string; result?: AiResult; source?: AiSource };
 
@@ -60,6 +61,8 @@ type Result = {
   photoMsg?: string;
   /** 다시 만든 횟수 */
   regen: number;
+  /** 새 디자인 쿠폰 (첫 설계·첫 사진은 크레딧을 더 쓰지 않음) */
+  ticket?: string | null;
   /** 말로 고친 버전들 (원본은 위 값으로 그린다) */
   versions?: { item: SetItem; summary: string }[];
   /** 보고 있는 버전 (-1 이면 원본) */
@@ -81,7 +84,7 @@ function mergeShop(prev: ShopInput, p: Parsed): ShopInput {
 /** 크기는 하나만: 문장·AI 가 여러 개를 말해도 첫 번째만 쓴다 */
 const one = (sizes: string[] | undefined) => (sizes?.length ? sizes.slice(0, 1) : undefined);
 
-export default function AutoCreate({ initialName = "" }: { initialName?: string }) {
+export default function AutoCreate({ initialName = "", initialCredits }: { initialName?: string; initialCredits?: CreditStatus | null }) {
   const router = useRouter();
   // 첫 화면에서 넘어온 입력 (새로고침하면 없음)
   const [handoff] = useState(() => peekPrompt());
@@ -93,7 +96,14 @@ export default function AutoCreate({ initialName = "" }: { initialName?: string 
     // 첫 화면에서 직접 고른 값이 문장보다 먼저
     const fromText = Object.fromEntries(Object.entries(first?.opt ?? {}).filter(([k]) => !handoff?.touched.includes(k as keyof AutoOptions)));
     const merged = { ...base, ...fromText };
-    return { ...merged, sizes: one(merged.sizes) ?? DEFAULT_OPTIONS.sizes };
+    const sizes = one(merged.sizes) ?? DEFAULT_OPTIONS.sizes;
+    // 요금제에서 못 쓰는 스타일·크기를 골라 왔으면 쓸 수 있는 것으로 바꾼다
+    const plan = initialCredits && !initialCredits.unlimited ? initialCredits.plan : null;
+    return {
+      ...merged,
+      sizes: plan && !sizeAllowed(plan, sizes[0]) ? ["xbanner"] : sizes,
+      preset: plan && !styleAllowed(plan, merged.preset) ? "auto" : merged.preset,
+    };
   });
   const [shop, setShop] = useState<ShopInput>(() => (first ? mergeShop(EMPTY_SHOP, first) : EMPTY_SHOP));
   const [parsed, setParsed] = useState<Parsed | null>(first);
@@ -107,6 +117,8 @@ export default function AutoCreate({ initialName = "" }: { initialName?: string 
   const req = useRef(0);
   const menuRef = useRef<HTMLInputElement>(null);
   const [result, setResult] = useState<Result | null>(null);
+  const [credits, setCredits] = useState<{ balance: number | null; out: boolean }>({ balance: initialCredits && !initialCredits.unlimited ? initialCredits.balance : null, out: false });
+  useEffect(() => onCredits((e) => setCredits("out" in e ? (c) => ({ ...c, out: true }) : { balance: e.balance, out: false })), []);
   // 비동기 응답 안에서 지금 올린 사진이 있는지 보려고
   const photosRef = useRef<string[]>(photos);
   useEffect(() => {
@@ -160,7 +172,7 @@ export default function AutoCreate({ initialName = "" }: { initialName?: string 
     setParsed((p) => p ?? { shop: {}, opt: {}, url: null, found: [] });
     setAi({ status: "done", result: r.result, source: r.source });
     const plan = planOf(next, r.result);
-    void start(id, { ...plan, status: plan.mode === "shop" ? "loading" : "done", photoStatus: "idle", regen: 0 }, next, r.result, rule);
+    void start(id, { ...plan, status: plan.mode === "shop" ? "loading" : "done", photoStatus: "idle", regen: 0, ticket: r.ticket }, next, r.result, rule);
   }
 
   /** 결과 한 장 만들기: 매장 배너형은 설계도 → 사진, 가이드 스타일은 그림 */
@@ -179,7 +191,7 @@ export default function AutoCreate({ initialName = "" }: { initialName?: string 
       period: pick(r.shop.period, rule.period ?? shop.period),
       menus: r.shop.menus.length ? r.shop.menus : ruleMenus,
     };
-    const res = await callDesign(text, chosenText(o), facts, DIRECTION[o.purpose]);
+    const res = await callDesign(text, chosenText(o), facts, DIRECTION[o.purpose], base.ticket);
     if (id !== req.current) return;
     if (res.kind !== "ok") return setResult({ ...base, status: res.kind === "off" ? "off" : "error", message: res.kind === "error" ? res.message : undefined });
     const done: Result = { ...base, status: "done", spec: res.spec, hero: res.hero };
@@ -193,12 +205,12 @@ export default function AutoCreate({ initialName = "" }: { initialName?: string 
     let res;
     if (cur.mode === "shop") {
       if (!cur.hero) return;
-      res = await callHero(cur.hero);
+      res = await callHero(cur.hero, cur.ticket);
     } else {
       const size = BANNER_SIZES.find((b) => b.id === cur.sizeId) ?? BANNER_SIZES[0];
       const pal = withAccent(PALETTES[o.mood][0], o.color);
       const bg = typeof pal.bg === "string" ? pal.bg : pal.bg.from;
-      res = await callImage(cur.style, orientationOf(size.width, size.height), r?.design.subject ?? "", [pal.accent, bg], o.mood);
+      res = await callImage(cur.style, orientationOf(size.width, size.height), r?.design.subject ?? "", [pal.accent, bg], o.mood, cur.ticket);
     }
     if (id !== req.current) return;
     setResult((x) =>
@@ -206,12 +218,12 @@ export default function AutoCreate({ initialName = "" }: { initialName?: string 
     );
   }
 
-  /** 다시 만들기 (횟수 제한). 매장 배너형은 설계부터, 가이드 스타일은 그림만 */
+  /** 다시 만들기 (크레딧). 매장 배너형은 설계부터(2), 가이드 스타일은 그림만(1) */
   function regenerate() {
-    if (!result || result.regen >= REGEN_LIMIT) return;
+    if (!result) return;
     const id = ++req.current;
     const r = ai.status === "done" ? (ai.result ?? null) : null;
-    const base: Result = { ...result, versions: undefined, view: -1, editMsg: undefined, regen: result.regen + 1, photo: undefined, photoStatus: "idle", spec: result.mode === "shop" ? undefined : result.spec, status: result.mode === "shop" ? "loading" : "done" };
+    const base: Result = { ...result, ticket: null, versions: undefined, view: -1, editMsg: undefined, regen: result.regen + 1, photo: undefined, photoStatus: "idle", spec: result.mode === "shop" ? undefined : result.spec, status: result.mode === "shop" ? "loading" : "done" };
     void start(id, base, opt, r ?? undefined, shop);
   }
 
@@ -262,7 +274,7 @@ export default function AutoCreate({ initialName = "" }: { initialName?: string 
 
   /** 말로 고치기: 보고 있는 버전을 고쳐 새 버전을 만든다 (사진을 바꾸라면 새 사진까지) */
   async function editWith(instruction: string) {
-    if (!result || !shown || result.editing || (result.versions?.length ?? 0) >= EDIT_LIMIT) return;
+    if (!result || !shown || result.editing) return;
     const id = req.current;
     const base = shown;
     setResult((x) => (x ? { ...x, editing: true, editMsg: undefined } : x));
@@ -315,6 +327,24 @@ export default function AutoCreate({ initialName = "" }: { initialName?: string 
   return (
     <div className="mx-auto max-w-[1120px] px-5 pb-24">
       <div className="mx-auto max-w-[800px] space-y-4">
+        {credits.balance !== null && (
+          <div className="flex items-center justify-end gap-3 text-sm">
+            <span className="tabular-nums text-body">
+              크레딧 <b className="font-bold text-ink">{credits.balance}</b>
+            </span>
+            <a href="/pricing" className="font-medium text-brand-700 underline-offset-4 hover:underline">
+              요금제
+            </a>
+          </div>
+        )}
+        {credits.out && (
+          <div className="flex flex-wrap items-center justify-between gap-2 rounded-card bg-brand-50 px-4 py-3 text-sm text-body" role="alert">
+            <span>크레딧이 부족해요.</span>
+            <a href="/pricing" className="press inline-flex h-10 items-center rounded-full bg-brand-700 px-4 font-medium text-white hover:bg-brand-800">
+              요금제 보기
+            </a>
+          </div>
+        )}
         <PromptBox
           text={text}
           onText={setText}
@@ -334,6 +364,7 @@ export default function AutoCreate({ initialName = "" }: { initialName?: string 
         {optionsOpen && (
           <OptionsPanel
             opt={opt}
+            plan={initialCredits && !initialCredits.unlimited ? initialCredits.plan : null}
             onChange={(patch) => {
               for (const k of Object.keys(patch) as (keyof AutoOptions)[]) touched.current.add(k);
               setOpt((o) => ({ ...o, ...patch }));
@@ -508,10 +539,8 @@ function ResultCard({
   if (state.status === "loading") return <Waiting text="AI 아트디렉터가 설계하고 있어요…" />;
   if (state.status !== "done" || !item)
     return <div className="rounded-card bg-subtle p-6 text-sm text-muted">{state.status === "off" ? "AI 아트디렉터가 아직 연결되지 않았어요." : state.message}</div>;
-  const left = REGEN_LIMIT - state.regen;
   const versions = state.versions ?? [];
   const view = state.view ?? -1;
-  const editsLeft = EDIT_LIMIT - versions.length;
   const busy = state.photoStatus === "loading";
   const wide = item.size.width / item.size.height > 1.6;
   return (
@@ -528,7 +557,7 @@ function ResultCard({
       <form
         onSubmit={(e) => {
           e.preventDefault();
-          if (!ask.trim() || state.editing || editsLeft <= 0) return;
+          if (!ask.trim() || state.editing) return;
           onEdit(ask.trim());
           setAsk("");
         }}
@@ -538,18 +567,18 @@ function ResultCard({
           value={ask}
           onChange={(e) => setAsk(e.target.value)}
           maxLength={300}
-          disabled={state.editing || editsLeft <= 0}
+          disabled={state.editing}
           placeholder="예: 제목 더 크게, 색은 따뜻하게, 사진은 더 밝게"
           aria-label="AI에게 고칠 내용"
           className="h-10 min-w-0 flex-1 bg-transparent text-base outline-none disabled:opacity-50"
         />
         <button
           type="submit"
-          disabled={!ask.trim() || state.editing || editsLeft <= 0}
+          disabled={!ask.trim() || state.editing}
           className="press inline-flex h-10 shrink-0 items-center gap-2 rounded-full bg-ink px-5 text-sm font-medium text-white disabled:opacity-40"
         >
           {state.editing && <span className="inline-block h-4 w-4 animate-spin rounded-full border-2 border-white/40 border-t-white" aria-hidden />}
-          AI로 고치기
+          AI로 고치기 <span className="text-white/60">1크레딧</span>
         </button>
       </form>
       {state.spec?.name && <p className="text-base font-bold">{state.spec.name}</p>}
@@ -560,12 +589,11 @@ function ResultCard({
         <button
           type="button"
           onClick={onRegen}
-          disabled={busy || left <= 0}
+          disabled={busy}
           className="press inline-flex h-11 items-center rounded-full border border-line bg-white px-4 text-sm font-medium hover:bg-subtle disabled:cursor-not-allowed disabled:opacity-50"
         >
-          {state.mode === "shop" ? "다른 디자인으로 다시 만들기" : "AI 사진 다시 만들기"}
+          {state.mode === "shop" ? "다른 디자인으로 다시 만들기" : "AI 사진 다시 만들기"} <span className="text-muted">{state.mode === "shop" ? 2 : 1}크레딧</span>
         </button>
-        <span className="text-sm text-muted">{left > 0 ? `다시 만들기 ${left}번 남았어요` : "다시 만들기를 다 썼어요"}</span>
       </div>
       {state.photoStatus === "off" && <p className="text-sm text-muted">AI 사진 기능이 아직 연결되지 않았어요.</p>}
       {state.photoStatus === "error" && <p className="text-sm text-danger">{state.photoMsg}</p>}
@@ -585,7 +613,6 @@ function ResultCard({
                 {v < 0 ? "원본" : `수정 ${v + 1}`}
               </button>
             ))}
-            <span className="text-sm text-muted">{editsLeft > 0 ? `AI 수정 ${editsLeft}번 남았어요` : "AI 수정을 다 썼어요"}</span>
           </div>
           {view >= 0 && <p className="text-sm text-body">{versions[view]?.summary}</p>}
         </div>

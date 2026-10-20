@@ -2,6 +2,7 @@
 
 import { AUDIENCES, AUTO_SIZE_IDS, PURPOSES, SIZE_SHORT, TONES, type AutoOptions, type PresetChoice } from "./options";
 import { STYLE_IDS, STYLE_PRESETS } from "./presets";
+import { sizeAllowed, styleAllowed, unlockLabel, type CreditPlan } from "@/lib/credits/plans";
 
 /**
  * 조건 설정. 디자인 스타일(예시 그림 카드)·크기는 하나씩만 고르고, 용도·색·손님층·말투·글자 크기·장식을 고른다.
@@ -15,8 +16,11 @@ const STYLE_CARDS: { id: PresetChoice; name: string; desc: string; img: string |
 
 const SWATCHES = ["#c4501a", "#8a5a35", "#8b3a50", "#e0506b", "#8565c4", "#23395d", "#2f7d6d", "#5f7a50", "#111111"];
 
-export function OptionsPanel({ opt, onChange }: { opt: AutoOptions; onChange: (patch: Partial<AutoOptions>) => void }) {
+/** plan 이 없으면(첫 화면·관리자) 모두 고를 수 있다 */
+export function OptionsPanel({ opt, onChange, plan }: { opt: AutoOptions; onChange: (patch: Partial<AutoOptions>) => void; plan?: CreditPlan | null }) {
   const size = opt.sizes[0] ?? "xbanner";
+  const styleOk = (id: string) => !plan || styleAllowed(plan, id);
+  const sizeOk = (id: string) => !plan || sizeAllowed(plan, id);
   const pickSize = (id: string) => onChange(opt.preset === "shop" && id !== "xbanner" ? { sizes: [id], preset: "auto" } : { sizes: [id] });
 
   return (
@@ -25,7 +29,8 @@ export function OptionsPanel({ opt, onChange }: { opt: AutoOptions; onChange: (p
         <div className="grid grid-cols-3 gap-3 md:grid-cols-6">
           {STYLE_CARDS.map((c) => {
             const on = opt.preset === c.id;
-            const off = c.id === "shop" && size !== "xbanner";
+            const locked = !styleOk(c.id);
+            const off = locked || (c.id === "shop" && size !== "xbanner");
             return (
               <button
                 key={c.id}
@@ -46,7 +51,7 @@ export function OptionsPanel({ opt, onChange }: { opt: AutoOptions; onChange: (p
                 </span>
                 <span className="block px-2 py-2">
                   <span className="block text-sm font-bold text-ink">{c.name}</span>
-                  <span className="mt-0.5 block text-xs leading-snug text-muted">{off ? "X배너에서만 써요" : c.desc}</span>
+                  <span className="mt-0.5 block text-xs leading-snug text-muted">{locked ? unlockLabel("style", c.id) : off ? "X배너에서만 써요" : c.desc}</span>
                 </span>
               </button>
             );
@@ -59,7 +64,7 @@ export function OptionsPanel({ opt, onChange }: { opt: AutoOptions; onChange: (p
           <Segmented items={PURPOSES} value={opt.purpose} onChange={(v) => onChange({ purpose: v })} />
         </Section>
         <Section title="크기" hint="하나만 골라 주세요">
-          <Segmented items={AUTO_SIZE_IDS.map((id) => ({ id, label: SIZE_SHORT[id] }))} value={size} onChange={pickSize} />
+          <Segmented items={AUTO_SIZE_IDS.map((id) => ({ id, label: sizeOk(id) ? SIZE_SHORT[id] : `${SIZE_SHORT[id]} · ${unlockLabel("size", id)}`, disabled: !sizeOk(id) }))} value={size} onChange={pickSize} />
         </Section>
       </div>
 
@@ -120,7 +125,7 @@ function Section({ title, hint, children }: { title: string; hint?: string; chil
   );
 }
 
-function Segmented<T extends string>({ items, value, onChange }: { items: { id: T; label: string }[]; value: T; onChange: (v: T) => void }) {
+function Segmented<T extends string>({ items, value, onChange }: { items: { id: T; label: string; disabled?: boolean }[]; value: T; onChange: (v: T) => void }) {
   return (
     <div className="flex flex-wrap gap-2">
       {items.map((it) => (
@@ -128,8 +133,9 @@ function Segmented<T extends string>({ items, value, onChange }: { items: { id: 
           key={it.id}
           type="button"
           onClick={() => onChange(it.id)}
+          disabled={it.disabled}
           aria-pressed={value === it.id}
-          className={`press inline-flex h-11 items-center rounded-full border px-3 text-sm ${value === it.id ? "border-ink bg-ink font-medium text-white" : "border-line bg-white text-body hover:bg-subtle"}`}
+          className={`press inline-flex h-11 items-center rounded-full border px-3 text-sm ${value === it.id ? "border-ink bg-ink font-medium text-white" : "border-line bg-white text-body hover:bg-subtle"} disabled:cursor-not-allowed disabled:opacity-40`}
         >
           {it.label}
         </button>

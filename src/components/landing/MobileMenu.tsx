@@ -6,7 +6,6 @@ import { useState } from "react";
 const LINKS = [
   { href: "#features", label: "서비스" },
   { href: "/create", label: "배너 만들기" },
-  { href: "#manager", label: "매니저 관리" },
   { href: "#plans", label: "요금제" },
   { href: "#faq", label: "자주 묻는 질문" },
   { href: "/login", label: "로그인" },

@@ -4,6 +4,7 @@ import { SITE } from "@/config/site";
 import AutoLoader from "@/components/auto-banner/AutoLoader";
 import { LogoutButton } from "@/components/auth/LogoutButton";
 import { getSessionUser } from "@/lib/auth/session";
+import { getCreditStatus } from "@/lib/credits/credits";
 
 export const metadata: Metadata = { title: "배너 자동 제작" };
 
@@ -11,7 +12,10 @@ export const metadata: Metadata = { title: "배너 자동 제작" };
 export default async function CreatePage({ searchParams }: PageProps<"/create">) {
   const { name } = await searchParams;
   // 관리자(매니저) 계정에만 관리 탭을 보여 준다. 실제 권한은 /admin 쪽에서 다시 확인한다
-  const isAdmin = (await getSessionUser())?.role === "manager";
+  const user = await getSessionUser();
+  const isAdmin = user?.role === "manager";
+  // 남은 크레딧 (처음이면 무료 체험 크레딧으로 만든다). Firestore 가 안 되면 숫자만 빼고 화면은 연다
+  const credits = user ? await getCreditStatus(user).catch(() => null) : null;
   return (
     <div className="min-h-screen bg-white text-ink">
       <header className="border-b border-line-soft">
@@ -37,7 +41,7 @@ export default async function CreatePage({ searchParams }: PageProps<"/create">)
         <h1 className="text-xl font-bold md:text-2xl">배너 자동 제작</h1>
         <p className="mt-2 text-base text-muted">가게 주소를 붙여 넣거나 한 줄로 적으면, 고른 크기와 스타일로 AI가 디자인해 드려요.</p>
       </div>
-      <AutoLoader initialName={typeof name === "string" ? name.slice(0, 40) : ""} />
+      <AutoLoader initialName={typeof name === "string" ? name.slice(0, 40) : ""} initialCredits={credits} />
     </div>
   );
 }

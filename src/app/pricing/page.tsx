@@ -1,0 +1,30 @@
+import type { Metadata } from "next";
+import Link from "next/link";
+import { SITE } from "@/config/site";
+import { PlanTable } from "@/components/pricing/PlanTable";
+
+export const metadata: Metadata = { title: "요금제" };
+
+/** 요금제 ( /pricing ). 누구나 볼 수 있다. 결제는 아직 붙이지 않음 */
+export default function PricingPage() {
+  return (
+    <div className="min-h-screen bg-white text-ink">
+      <header className="border-b border-line-soft">
+        <div className="mx-auto flex h-16 max-w-[1120px] items-center justify-between px-5">
+          <Link href="/" className="whitespace-nowrap font-display text-lg font-bold">
+            {SITE.name}
+          </Link>
+          <Link href="/create" className="inline-flex h-11 items-center rounded-btn px-3 text-sm text-body hover:bg-subtle">
+            배너 만들기
+          </Link>
+        </div>
+      </header>
+      <main className="mx-auto max-w-[1120px] px-5 py-12 md:py-16">
+        <h1 className="text-2xl font-bold md:text-3xl">요금제</h1>
+        <div className="mt-10">
+          <PlanTable />
+        </div>
+      </main>
+    </div>
+  );
+}

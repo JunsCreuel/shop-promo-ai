@@ -3,6 +3,7 @@ import { SITE } from "@/config/site";
 import { MobileMenu } from "@/components/landing/MobileMenu";
 import { Reveal } from "@/components/landing/Reveal";
 import { HeroPrompt } from "@/components/landing/HeroPrompt";
+import { PlanTable } from "@/components/pricing/PlanTable";
 
 /**
  * 서비스 소개 화면 ( / ). 누구나 볼 수 있다.
@@ -13,8 +14,7 @@ import { HeroPrompt } from "@/components/landing/HeroPrompt";
  * 2. 고민 — 큰 글씨 한 문장 + 구분선으로 나눈 3줄 목록
  * 3. 서비스 — 크기가 다른 칸 4개(벤토): 가게 페이지 / 인쇄 배너 / 글 / 가격 일괄 변경
  * 4. 사용 방법 — 번호가 큰 가로 순서도
- * 5. 매니저 — 5:7 반대 방향 스플릿, 월간 방문 리포트 모형
- * 6. 요금제 — 요금 카드 3개
+ * 6. 요금제 — 크레딧 요금제 (components/pricing/PlanTable, /pricing 과 같음)
  * 7. 자주 묻는 질문 — 왼쪽 제목 고정, 오른쪽 접는 목록
  * 8. 마지막 안내 — 주황 띠, 왼쪽 정렬
  */
@@ -31,36 +31,6 @@ const STEPS = [
   { no: "03", title: "공개하고 바로 사용", body: "우리 가게 주소가 생기고, 배너는 인쇄 크기 그대로 내려받아요." },
 ];
 
-const PLANS = [
-  {
-    name: "라이트",
-    desc: "AI로 직접 만드는 1인 샵",
-    price: 59000,
-    items: ["가게 페이지(자체 주소)", "배너 만들기", "가격 한 번에 바꾸기", "AI 제작 월 40회 · AI 사진 월 10장"],
-  },
-  {
-    name: "스탠다드",
-    desc: "SNS까지 AI로 꾸준히 하고 싶은 샵",
-    price: 79000,
-    items: ["라이트의 모든 기능", "인스타·플레이스 글 초안", "이벤트 아이디어 제안", "AI 제작 월 80회 · AI 사진 월 12장"],
-    highlight: true,
-  },
-  {
-    name: "프리미엄",
-    desc: "매니저가 직접 찾아가 만들어 드려요",
-    price: 400000,
-    note: "6개월 이용 기준 (총 240만 원) · 한 달만 체험 59만 원",
-    items: [
-      "첫 달 가게 페이지 제작 (촬영·입력 포함)",
-      "월 1회 방문 점검·촬영",
-      "홍보물 디자인 월 4개 (1개당 수정 2회)",
-      "인스타 월 8편 · 플레이스 소식 월 4편",
-      "월말 리포트",
-      "가격·영업시간 변경 무제한",
-    ],
-  },
-];
-
 const FAQS = [
   {
     q: "네이버 플레이스가 있는데 따로 페이지가 필요할까요?",
@@ -74,18 +44,8 @@ const FAQS = [
     q: "AI가 없는 내용을 지어내지 않나요?",
     a: "가게 정보에 없는 가격·후기·효과는 쓰지 않도록 만들었어요. 가격과 날짜는 AI가 아니라 입력하신 정보 그대로 표시됩니다.",
   },
-  {
-    q: "프리미엄은 어떻게 이용하나요?",
-    a: "6개월 이용이 기본이고 월 40만 원(총 240만 원, 부가세 별도)이에요. 한 번만 받아 보고 싶으시면 한 달 체험을 59만 원에 이용하실 수 있어요. 첫 달에 매장을 방문해 촬영하고 가게 페이지를 만들어 드리고, 매달 방문 점검과 홍보물 디자인 4개, 인스타 게시물 8편, 플레이스 소식 4편, 월말 리포트를 드려요. 디자인은 1개당 2번까지 무료로 고쳐 드리고, 그 뒤로는 1번에 1만 원이에요(문구·색·사진 교체는 수정, 디자인을 통째로 바꾸면 새로 1개 제작으로 셈해요). 가격·영업시간 변경은 횟수 제한 없이 무료예요. 쓰지 않은 제작 개수는 다음 달로 넘어가지 않고, 인쇄비는 따로예요. 요청하시면 영업일 2~3일 안에 첫 시안을 보내 드려요.",
-  },
-  {
-    q: "매니저 방문은 어디까지 오나요? 출장비가 있나요?",
-    a: "지금은 부산·울산·경남 매장을 방문해요. 부산은 출장비가 없고, 울산·경남은 방문 1회당 10만 원이에요(부가세 별도). 다른 지역은 따로 상담해 드려요.",
-  },
 ];
 
-const BTN_PRIMARY = "inline-flex h-12 items-center justify-center press rounded-btn bg-brand-700 px-6 text-base font-medium text-white hover:bg-brand-800 active:bg-brand-900";
-const BTN_SECONDARY = "inline-flex h-12 items-center justify-center rounded-btn border border-line bg-white press px-6 text-base font-medium text-ink hover:bg-subtle active:bg-line-soft";
 const LABEL = "text-sm font-medium text-brand-700";
 const H2 = "mt-3 text-xl font-bold leading-snug md:text-2xl";
 
@@ -101,7 +61,6 @@ export default function Home() {
           <nav className="hidden items-center gap-8 text-base text-body md:flex">
             <a href="#features" className="hover:text-ink">서비스</a>
             <Link href="/create" className="hover:text-ink">배너 만들기</Link>
-            <a href="#manager" className="hover:text-ink">매니저 관리</a>
             <a href="#plans" className="hover:text-ink">요금제</a>
             <a href="#faq" className="hover:text-ink">자주 묻는 질문</a>
           </nav>
@@ -241,93 +200,12 @@ export default function Home() {
           </ol>
         </section>
 
-        {/* 5. 매니저: 5:7 반대 방향 스플릿 */}
-        <section id="manager" className="scroll-mt-16 bg-brand-50">
-          <div className="mx-auto grid max-w-[1120px] items-center gap-12 px-5 py-16 md:grid-cols-12 md:py-24">
-            {/* 월간 방문 리포트 모형 (실사진이 생기면 매장 방문 사진으로 바꿔도 좋다) */}
-            <Reveal className="order-2 rounded-panel bg-white p-8 md:order-1 md:col-span-5">
-              <div className="flex items-center justify-between">
-                <p className="text-sm font-medium text-muted">10월 방문 리포트</p>
-                <span className="rounded-full bg-brand-100 px-3 py-1 text-xs font-medium text-brand-700">방문 완료</span>
-              </div>
-              <dl className="mt-6 grid grid-cols-2 gap-4">
-                {[
-                  ["매장 촬영", "24장"],
-                  ["홍보물 제작", "4개"],
-                  ["인스타 게시물", "8편"],
-                  ["플레이스 소식", "4편"],
-                ].map(([k, v]) => (
-                  <div key={k} className="rounded-card bg-subtle p-4">
-                    <dt className="text-sm text-muted">{k}</dt>
-                    <dd className="mt-1 text-xl font-bold">{v}</dd>
-                  </div>
-                ))}
-              </dl>
-              <p className="mt-6 border-t border-line-soft pt-4 text-sm text-muted">다음 방문: 11월 둘째 주 · 겨울 보습 이벤트 촬영</p>
-            </Reveal>
-            <div className="order-1 md:order-2 md:col-span-7 md:pl-8">
-              <p className={LABEL}>프리미엄 매니저 관리</p>
-              <h2 className={H2}>
-                사람이 직접
-                <br />
-                매장으로 찾아갑니다
-              </h2>
-              <p className="mt-6 max-w-[520px] text-base text-muted">
-                에스테틱을 직접 운영해 온 매니저가 한 달에 한 번 매장에 들러 가게 분위기와 시그니처 관리를 보고, 그달 올릴 홍보물을 만들어 드려요.
-              </p>
-              <ul className="mt-8 space-y-3 text-base">
-                {["첫 달: 매장 촬영, 가게 페이지 제작", "매달: 방문 점검과 홍보물 4개, 인스타 8편", "월말: 무엇을 했고 다음 달엔 뭘 할지 리포트"].map((t) => (
-                  <li key={t} className="flex gap-3">
-                    <span className="text-brand-700">✓</span>
-                    {t}
-                  </li>
-                ))}
-              </ul>
-            </div>
-          </div>
-        </section>
-
         {/* 6. 요금제 */}
         <section id="plans" className="mx-auto max-w-[1120px] scroll-mt-16 px-5 py-16 md:py-24">
-          <div className="flex flex-col gap-2 md:flex-row md:items-end md:justify-between">
-            <div>
-              <p className={LABEL}>요금제</p>
-              <h2 className={H2}>우리 가게에 맞게 고르세요</h2>
-            </div>
-            <p className="text-sm text-muted">모든 가격은 부가세 별도입니다.</p>
-          </div>
-          <div className="mt-12 grid gap-4 md:grid-cols-3">
-            {PLANS.map((p, i) => (
-              <Reveal key={p.name} delay={i * 50} className="h-full">
-              <div
-                className={`flex h-full flex-col rounded-card p-8 ${p.highlight ? "border-2 border-brand-500" : "border border-line"}`}
-              >
-                <div className="flex items-center gap-2">
-                  <p className="text-xl font-bold">{p.name}</p>
-                  {p.highlight && <span className="rounded-full bg-brand-100 px-3 py-1 text-sm font-medium text-brand-700">추천</span>}
-                </div>
-                <p className="mt-1 text-sm text-muted">{p.desc}</p>
-                <p className="mt-6">
-                  <span className="text-sm text-muted">월 </span>
-                  <span className="text-2xl font-bold tabular-nums">{p.price.toLocaleString("ko-KR")}</span>
-                  <span className="text-sm font-medium">원</span>
-                  <span className="ml-1 text-sm text-muted">(VAT 별도)</span>
-                </p>
-                {p.note && <p className="mt-2 text-sm font-medium text-brand-700">{p.note}</p>}
-                <ul className="mt-6 flex-1 space-y-3 border-t border-line-soft pt-6">
-                  {p.items.map((i) => (
-                    <li key={i} className="flex gap-2 text-sm text-body">
-                      <span className="text-brand-700">✓</span>
-                      {i}
-                    </li>
-                  ))}
-                </ul>
-                <Link href="/signup" className={`mt-8 w-full ${p.highlight ? BTN_PRIMARY : BTN_SECONDARY}`}>
-                  {p.name}로 시작하기
-                </Link>
-              </div>
-              </Reveal>
-            ))}
+          <p className={LABEL}>요금제</p>
+          <h2 className={H2}>크레딧으로 만들고, 매달 자동 결제</h2>
+          <div className="mt-12">
+            <PlanTable />
           </div>
         </section>
 

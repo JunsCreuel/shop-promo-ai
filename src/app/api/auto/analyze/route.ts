@@ -1,5 +1,7 @@
 import { NextResponse } from "next/server";
 import { requireApiUser } from "@/lib/auth/guards";
+import { chargeCredits, creditsForResponse, refundCredits, type Charge } from "@/lib/credits/credits";
+import type { SessionUser } from "@/lib/types";
 import { z } from "zod";
 import { HttpError, handleRouteError, jsonError, readJson } from "@/lib/http";
 import { clientIpFrom } from "@/lib/security/clientIp";
@@ -8,11 +10,11 @@ import { AnalyzeError, analyzeShop, isAiConfigured } from "@/lib/auto/analyze";
 import { fetchPageText, isNaverPlace } from "@/lib/auto/fetchPage";
 
 /**
- * POST /api/auto/analyze — 자동 제작 "AI 담당자" (로그인 없이 쓰는 체험 기능).
+ * POST /api/auto/analyze — 자동 제작 "AI 담당자" (로그인한 원장님만, 새 디자인 2크레딧 + 첫 설계·사진 쿠폰).
  * 원장님 글 + (가게 홈페이지 주소가 있으면 그 글) + 메뉴판 사진을 Claude 가 읽고 가게 정보·디자인 조건·문구를 돌려준다.
  *
  * 비용·악용 막기:
- * - 같은 IP 하루 20번, 사이트 전체 하루 300번 (Firestore). Firestore 가 안 되면 서버 메모리로라도 센다.
+ * - 비용은 크레딧이 막고, 악용만 막는다: 같은 IP 하루 60번, 사이트 전체 하루 2000번 (Firestore). Firestore 가 안 되면 서버 메모리로라도 센다.
  * - 메뉴판 사진은 3장, 한 장 2.5MB(base64) 까지. 사진은 읽기만 하고 저장하지 않는다.
  * - 다른 사이트에서 몰래 보낸 요청은 readJson 이 막는다.
  */
@@ -24,8 +26,8 @@ const bodySchema = z.object({
   images: z.array(z.string().max(2_500_000).regex(IMAGE_RE)).max(3).default([]),
 });
 
-const PER_IP_PER_DAY = 20;
-const GLOBAL_PER_DAY = 300;
+const PER_IP_PER_DAY = 60;
+const GLOBAL_PER_DAY = 2000;
 const DAY = 24 * 60 * 60;
 
 // Firestore 가 안 될 때를 대비한 서버 메모리 계수 (서버 한 대 기준)
@@ -42,9 +44,10 @@ function memoryHit(key: string, limit: number): boolean {
 const URL_RE = /https?:\/\/[^\s,]+|(?:naver\.me|m?\.?place\.naver\.com|map\.naver\.com)\/[^\s,]+/i;
 
 export async function POST(request: Request) {
+  let user: SessionUser | null = null;
+  let charge: Charge | null = null;
   try {
-    // 로그인한 원장님만 (AI 비용이 드는 기능)
-    await requireApiUser();
+    user = await requireApiUser();
     const body = await readJson(request, bodySchema);
     if (!isAiConfigured()) return jsonError(503, "not_implemented", "AI 담당자가 아직 연결되지 않았어요.");
 
@@ -76,9 +79,12 @@ export async function POST(request: Request) {
       return { mediaType: mediaType as "image/jpeg" | "image/png" | "image/webp", data };
     });
 
+    charge = await chargeCredits(user, "analyze");
     const result = await analyzeShop({ text: href ? body.text.replace(m![0], " ").trim() : body.text, chosen: body.chosen, page, images });
-    return NextResponse.json({ ok: true, result, source });
+    return NextResponse.json({ ok: true, result, source, ticket: charge.newTicket ?? null, ...creditsForResponse(charge) });
   } catch (err) {
+    // AI 가 실패하면 뺀 크레딧을 돌려준다
+    if (user && charge) await refundCredits(user, charge);
     if (err instanceof AnalyzeError) {
       return jsonError(502, "internal_error", err.kind === "refusal" ? "이 내용으로는 만들 수 없어요. 문장을 바꿔 다시 시도해 주세요." : "AI 담당자가 잠시 답하지 못했어요. 다시 시도해 주세요.");
     }

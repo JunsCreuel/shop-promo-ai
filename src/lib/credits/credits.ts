@@ -1,0 +1,105 @@
+import "server-only";
+import { randomBytes } from "node:crypto";
+import { FieldValue } from "firebase-admin/firestore";
+import { db } from "@/lib/firebase/admin";
+import { HttpError } from "@/lib/http";
+import type { SessionUser } from "@/lib/types";
+import { CREDIT_COST, planCard, type CreditAction, type CreditPlan, type CreditStatus } from "./plans";
+
+/**
+ * 크레딧 (서버 전용). 브라우저는 이 문서를 읽거나 쓸 수 없다 (firestore.rules 전부 거부).
+ *
+ * credits/{uid}       = { plan, balance, createdAt, updatedAt }  — 처음 쓸 때 무료 체험 크레딧으로 만든다
+ * creditTickets/{id}  = { uid, design, image, expiresAt }       — 새 디자인 쿠폰: 분석(2크레딧) 뒤 첫 설계·첫 사진은 무료
+ *
+ * - 관리자(role manager, MANAGER_EMAILS)는 세지 않는다.
+ * - AI 호출이 실패하면 refund 로 돌려준다.
+ */
+
+const CREDITS = "credits";
+const TICKETS = "creditTickets";
+const TICKET_MS = 30 * 60 * 1000;
+
+type CreditDoc = { plan: CreditPlan; balance: number };
+
+function isUnlimited(user: SessionUser): boolean {
+  return user.role === "manager";
+}
+
+function fresh(): CreditDoc & { createdAt: string; updatedAt: string } {
+  const now = new Date().toISOString();
+  return { plan: "free", balance: planCard("free").credits, createdAt: now, updatedAt: now };
+}
+
+export async function getCreditStatus(user: SessionUser): Promise<CreditStatus> {
+  if (isUnlimited(user)) return { plan: "pro", balance: 0, unlimited: true };
+  const ref = db.collection(CREDITS).doc(user.uid);
+  const doc = await db.runTransaction(async (tx) => {
+    const snap = await tx.get(ref);
+    if (snap.exists) return snap.data() as CreditDoc;
+    const d = fresh();
+    tx.create(ref, d);
+    return d;
+  });
+  return { plan: doc.plan, balance: doc.balance, unlimited: false };
+}
+
+/** 이번 요청에서 뺀 것 (실패하면 refund 에 그대로 넘긴다) */
+export type Charge = { credits: number; ticket?: { id: string; kind: "design" | "image" }; status: CreditStatus; newTicket?: string };
+
+/**
+ * 크레딧을 뺀다. 모자라면 402.
+ * design·image 는 쿠폰(ticket)이 있으면 무료. analyze 는 새 디자인 쿠폰을 만들어 돌려준다.
+ */
+export async function chargeCredits(user: SessionUser, action: CreditAction, ticketId?: string): Promise<Charge> {
+  if (isUnlimited(user)) return { credits: 0, status: { plan: "pro", balance: 0, unlimited: true } };
+
+  if ((action === "design" || action === "image") && ticketId && /^[A-Za-z0-9_-]{10,40}$/.test(ticketId)) {
+    const kind = action;
+    const tref = db.collection(TICKETS).doc(ticketId);
+    const used = await db.runTransaction(async (tx) => {
+      const snap = await tx.get(tref);
+      const t = snap.data() as { uid?: string; design?: boolean; image?: boolean; expiresAt?: number } | undefined;
+      if (!t || t.uid !== user.uid || !t[kind] || (t.expiresAt ?? 0) < Date.now()) return false;
+      tx.update(tref, { [kind]: false });
+      return true;
+    });
+    if (used) return { credits: 0, ticket: { id: ticketId, kind }, status: await getCreditStatus(user) };
+  }
+
+  const cost = CREDIT_COST[action];
+  const ref = db.collection(CREDITS).doc(user.uid);
+  const status = await db.runTransaction(async (tx) => {
+    const snap = await tx.get(ref);
+    const cur = snap.exists ? (snap.data() as CreditDoc) : fresh();
+    if (cur.balance < cost) throw new HttpError(402, "quota_exceeded", "크레딧이 부족해요.");
+    const balance = cur.balance - cost;
+    if (snap.exists) tx.update(ref, { balance, updatedAt: new Date().toISOString() });
+    else tx.create(ref, { ...fresh(), balance });
+    return { plan: cur.plan, balance, unlimited: false };
+  });
+
+  let newTicket: string | undefined;
+  if (action === "analyze") {
+    newTicket = randomBytes(18).toString("base64url");
+    await db.collection(TICKETS).doc(newTicket).set({ uid: user.uid, design: true, image: true, expiresAt: Date.now() + TICKET_MS });
+  }
+  return { credits: cost, status, newTicket };
+}
+
+/** AI 호출이 실패했을 때 돌려준다 (뺀 크레딧·쓴 쿠폰) */
+export async function refundCredits(user: SessionUser, charge: Charge): Promise<void> {
+  try {
+    if (charge.credits > 0) {
+      await db.collection(CREDITS).doc(user.uid).update({ balance: FieldValue.increment(charge.credits), updatedAt: new Date().toISOString() });
+    }
+    if (charge.ticket) await db.collection(TICKETS).doc(charge.ticket.id).update({ [charge.ticket.kind]: true });
+  } catch (err) {
+    console.error("[credits] 돌려주기 실패", user.uid, charge.credits, err instanceof Error ? err.message : "");
+  }
+}
+
+/** 응답에 실을 남은 크레딧 (화면 위 숫자를 바꾸려고) */
+export function creditsForResponse(c: Charge): { credits: number | null } {
+  return { credits: c.status.unlimited ? null : c.status.balance };
+}

@@ -1,6 +1,6 @@
 import type { Layer } from "../banner-editor/templates";
 import type { SetItem } from "./compose";
-import type { DesignHero } from "./aiClient";
+import { reportCredits, type DesignHero } from "./aiClient";
 
 /**
  * 말로 고치기 (화면 쪽): 지금 디자인을 서버(/api/auto/edit)에 보낼 요약으로 바꾸고, 돌아온 수정을 적용한다.
@@ -37,7 +37,8 @@ export async function callEdit(instruction: string, item: SetItem): Promise<Edit
   try {
     const body = { instruction, size: { w: item.size.width, h: item.size.height }, background: item.background, layers: item.layers.map(summarize) };
     const res = await fetch("/api/auto/edit", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body) });
-    const data = (await res.json().catch(() => null)) as ({ ok?: boolean; message?: string } & Partial<EditResult>) | null;
+    const data = (await res.json().catch(() => null)) as ({ ok?: boolean; message?: string; credits?: number | null } & Partial<EditResult>) | null;
+    reportCredits(res, data);
     if (res.status === 503) return { kind: "off" };
     if (!res.ok || !data?.ok || !data.summary) return { kind: "error", message: data?.message ?? "AI가 잠시 답하지 못했어요." };
     return { kind: "ok", result: { summary: data.summary, patches: data.patches ?? [], background: data.background, hero: data.hero } };

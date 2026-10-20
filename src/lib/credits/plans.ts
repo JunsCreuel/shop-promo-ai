@@ -1,0 +1,71 @@
+/**
+ * 크레딧 요금제 (2026-10-20 확정, CLAUDE.md "요금제 결정"). 화면·서버가 같이 쓴다.
+ * 요금은 모두 부가세 별도. 결제는 아직 붙이지 않았다 (요금제 화면은 "준비 중").
+ */
+
+export type CreditPlan = "free" | "lite" | "standard" | "pro";
+
+/** 작업별 크레딧. 새 디자인 2 = 분석 1 + (그 디자인의 첫 설계·첫 사진은 무료 쿠폰) */
+export const CREDIT_COST = { analyze: 2, design: 1, image: 1, edit: 1 } as const;
+export type CreditAction = keyof typeof CREDIT_COST;
+
+export type PlanCard = {
+  id: CreditPlan;
+  name: string;
+  /** 월 요금(원). 체험은 0 */
+  price: number;
+  /** 한 달에 받는 크레딧 (체험은 가입 때 한 번) */
+  credits: number;
+  /** 이 정도 만들 수 있어요 */
+  example: string;
+  /** 고를 수 있는 디자인 스타일: auto = AI 추천만, guide = 가이드 4종, all = 전체 + 매장 배너형 */
+  styles: "auto" | "guide" | "all";
+  /** 고를 수 있는 크기: xbanner = X배너만 */
+  sizes: "xbanner" | "all";
+  quality: string;
+  keep: string;
+  rollover: string;
+  /** 추가 20크레딧 가격 (없으면 null) */
+  topUp: number | null;
+  extra: string;
+};
+
+export const PLAN_CARDS: PlanCard[] = [
+  { id: "free", name: "무료 체험", price: 0, credits: 2, example: "디자인 1장", styles: "auto", sizes: "xbanner", quality: "미리보기 (워터마크)", keep: "7일", rollover: "—", topUp: null, extra: "—" },
+  { id: "lite", name: "라이트", price: 29000, credits: 40, example: "디자인 15장 + 수정 10번", styles: "guide", sizes: "all", quality: "화면용 PNG", keep: "최근 30개", rollover: "—", topUp: 9900, extra: "—" },
+  { id: "standard", name: "스탠다드", price: 49000, credits: 80, example: "디자인 30장 + 수정 20번", styles: "all", sizes: "all", quality: "인쇄용 고화질", keep: "무제한", rollover: "다음 달까지", topUp: 8900, extra: "카드뉴스 (예정)" },
+  { id: "pro", name: "프로", price: 99000, credits: 220, example: "디자인 100장 + 수정 20번", styles: "all", sizes: "all", quality: "인쇄용 고화질", keep: "무제한", rollover: "다음 달까지", topUp: 7900, extra: "카드뉴스 + 블로그 (예정)" },
+];
+
+export function planCard(id: CreditPlan): PlanCard {
+  return PLAN_CARDS.find((p) => p.id === id) ?? PLAN_CARDS[0];
+}
+
+/** 크레딧 쓰는 곳 (요금제 화면 표) */
+export const CREDIT_USES: { label: string; credits: number }[] = [
+  { label: "새 디자인 만들기 (분석 + 디자인 + AI 사진)", credits: 2 },
+  { label: "AI 사진 다시 만들기", credits: 1 },
+  { label: "매장 배너형 다시 설계 (설계 + 사진)", credits: 2 },
+  { label: "말로 고치기 (글·색·위치)", credits: 1 },
+  { label: "말로 고치기 + 새 사진", credits: 2 },
+  { label: "편집기에서 직접 고치기 · 이미지 저장", credits: 0 },
+];
+
+/** 화면에 보내는 내 크레딧 상태 */
+export type CreditStatus = { plan: CreditPlan; balance: number; unlimited: boolean };
+
+/** 요금제에서 고를 수 있는 디자인 스타일인지 (auto = AI 추천, shop = 매장 배너형, 나머지 = 가이드 스타일) */
+export function styleAllowed(plan: CreditPlan, preset: string): boolean {
+  const c = planCard(plan).styles;
+  if (c === "all") return true;
+  if (c === "guide") return preset !== "shop";
+  return preset === "auto";
+}
+export function sizeAllowed(plan: CreditPlan, sizeId: string): boolean {
+  return planCard(plan).sizes === "all" || sizeId === "xbanner";
+}
+/** 잠긴 항목에 붙일 "○○부터" */
+export function unlockLabel(kind: "style" | "size", value: string): string {
+  const first = PLAN_CARDS.find((p) => (kind === "style" ? styleAllowed(p.id, value) : sizeAllowed(p.id, value)));
+  return first ? `${first.name}부터` : "";
+}
