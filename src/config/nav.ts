@@ -41,7 +41,10 @@ export const DASHBOARD_NAV: NavItem[] = [
 ];
 
 /** 매니저(관리자) 메뉴 */
-export const ADMIN_NAV: NavItem[] = [{ href: "/admin", label: "가게 목록", icon: "users", mobile: true }];
+export const ADMIN_NAV: NavItem[] = [
+  { href: "/admin", label: "가게 목록", icon: "users", mobile: true },
+  { href: "/admin/content", label: "화면·AI 데이터", icon: "edit", mobile: true },
+];
 
 /** 매니저의 가게 상세 안 메뉴 */
 export function adminShopNav(shopId: string): Array<{ href: string; label: string }> {

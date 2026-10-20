@@ -2,6 +2,7 @@
 
 import { useRef } from "react";
 import { EXAMPLES } from "./parse";
+import { useSiteList } from "@/components/content/SiteText";
 
 /**
  * 만들기 입력창 (트리포 스튜디오 느낌의 큰 유리 상자, DESIGN.md 6장).
@@ -35,6 +36,7 @@ const QUICK_SIZES = [
 
 export function PromptBox({ text, onText, photos, onPhotos, optionsOpen, onToggleOptions, onSubmit, submitLabel = "만들기", tone = "light", size, onSize, sizeLocked }: Props) {
   const fileRef = useRef<HTMLInputElement>(null);
+  const examples = useSiteList("examples", EXAMPLES);
   const dark = tone === "dark";
   const iconBtn = `press inline-flex h-10 w-10 items-center justify-center rounded-full border ${dark ? "border-white/15 bg-white/5 text-white/80 hover:bg-white/10 hover:text-white" : "border-line bg-white text-ink hover:bg-subtle"}`;
 
@@ -48,7 +50,7 @@ export function PromptBox({ text, onText, photos, onPhotos, optionsOpen, onToggl
   }
 
   function dice() {
-    const others = EXAMPLES.filter((e) => e !== text);
+    const others = examples.filter((e) => e !== text);
     onText(others[Math.floor(Math.random() * others.length)]);
   }
 

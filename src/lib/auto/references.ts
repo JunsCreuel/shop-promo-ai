@@ -290,16 +290,50 @@ export const REFERENCE_TECHNIQUES = [
   "누끼 앞세우기: 배경을 지운 주인공(음식·제품·인물)을 맨 앞에 두고, 틀 선·색 판·큰 글자 일부를 살짝 덮게 해 글자가 뒤에 있는 듯한 깊이를 만든다. 가리는 것은 장식·큰 제목의 끝 정도로, 가격·전화·가게 이름은 가리지 않는다",
 ];
 
+/** 광고 멘트 (요즘 말투 예시). 관리자 화면에서 넣는다. 그대로 쓰지 않고 말투·말장난 방식만 빌린다 */
+export type AdCopy = { text: string; tag: string };
+
+/** AI 가 참고하는 데이터 전체. 관리자 화면에서 고친 값이 있으면 그것(lib/content/store), 없으면 아래 기본값 */
+export type AiData = {
+  principles: string[];
+  techniques: string[];
+  groups: ReferenceGroup[];
+  patterns: ReferencePattern[];
+  copies: AdCopy[];
+};
+export const DEFAULT_AI_DATA: AiData = {
+  principles: REFERENCE_PRINCIPLES,
+  techniques: REFERENCE_TECHNIQUES,
+  groups: REFERENCE_GROUPS,
+  patterns: REFERENCE_PATTERNS,
+  copies: [],
+};
+
+const bullets = (a: string[]) => a.map((p) => `- ${p}`).join("\n");
+
 /** AI 지시문에 넣을 요약 (그대로 베끼지 말라는 말과 함께) */
-export function referenceGuide(): string {
-  const pr = REFERENCE_PRINCIPLES.map((p) => `- ${p}`).join("\n");
-  const groups = REFERENCE_GROUPS.map((g) => {
-    const gp = g.principles.map((p) => `- ${p}`).join("\n");
-    const pats = REFERENCE_PATTERNS.filter((p) => p.group === g.id)
-      .map((p) => `- ${p.name}: ${p.fits}. 흐름: ${p.flow}. 색: ${p.color}. 글자: ${p.type}. 장치: ${p.devices}`)
-      .join("\n");
-    return `### [${g.industry}] ${g.name}\n고를 때: ${g.when}\n원칙:\n${gp}\n패턴:\n${pats}`;
-  }).join("\n\n");
-  const tech = REFERENCE_TECHNIQUES.map((t) => `- ${t}`).join("\n");
-  return `## 잘 읽히는 전단지에서 뽑은 원칙 (참고만, 그대로 베끼지 않음)\n${pr}\n\n## 요즘 자주 쓰는 연출 기법\n${tech}\n\n## 분위기 묶음과 레퍼런스 패턴\n먼저 가게 업종에 맞는 묶음들 중에서, 요청·가게 분위기에 맞는 묶음 하나를 고르고 그 묶음의 원칙을 지킵니다. 분위기를 말하지 않았으면 관리샵 기본은 메디컬·클리닉형(할인·오픈 이벤트가 중심이면 이벤트·활기형), 음식점은 고급·전통이면 정갈·고급형, 분식·매운 음식·배달·세트면 강한 인상형입니다. 패턴은 가장 맞는 하나의 '원리'만 빌려 와 우리 블록으로 다시 짭니다. 다른 업종의 문구·색을 옮기지 않습니다.\n\n${groups}`;
+export function referenceGuide(d: AiData = DEFAULT_AI_DATA): string {
+  const groups = d.groups
+    .map((g) => {
+      const pats = d.patterns
+        .filter((p) => p.group === g.id)
+        .map((p) => `- ${p.name}: ${p.fits}. 흐름: ${p.flow}. 색: ${p.color}. 글자: ${p.type}. 장치: ${p.devices}`)
+        .join("\n");
+      return `### [${g.industry}] ${g.name}\n고를 때: ${g.when}\n원칙:\n${bullets(g.principles)}\n패턴:\n${pats}`;
+    })
+    .join("\n\n");
+  return `## 잘 읽히는 전단지에서 뽑은 원칙 (참고만, 그대로 베끼지 않음)\n${bullets(d.principles)}\n\n## 요즘 자주 쓰는 연출 기법\n${bullets(d.techniques)}\n\n## 분위기 묶음과 레퍼런스 패턴\n먼저 가게 업종에 맞는 묶음들 중에서, 요청·가게 분위기에 맞는 묶음 하나를 고르고 그 묶음의 원칙을 지킵니다. 분위기를 말하지 않았으면 관리샵 기본은 메디컬·클리닉형(할인·오픈 이벤트가 중심이면 이벤트·활기형), 음식점은 고급·전통이면 정갈·고급형, 분식·매운 음식·배달·세트면 강한 인상형입니다. 패턴은 가장 맞는 하나의 '원리'만 빌려 와 우리 블록으로 다시 짭니다. 다른 업종의 문구·색을 옮기지 않습니다.\n\n${groups}${copyGuide(d)}`;
+}
+
+/** 광고 멘트 예시 (없으면 빈 글) */
+export function copyGuide(d: AiData = DEFAULT_AI_DATA): string {
+  if (!d.copies.length) return "";
+  const lines = d.copies.map((c) => `- ${c.text}${c.tag ? ` (${c.tag})` : ""}`).join("\n");
+  return `\n\n## 요즘 광고 말투 예시 (그대로 쓰지 않고 말투·말장난 방식만 빌려 이 가게에 맞게 새로 씁니다. 업종이 맞는 것 위주로)\n${lines}`;
+}
+
+/** 말로 고치기에 넣을 원칙 (공통 원칙 + 기법 + 묶음별 원칙) */
+export function editGuide(d: AiData = DEFAULT_AI_DATA): string {
+  const groups = d.groups.map((g) => `[${g.industry} · tone ${g.tone}] ${g.name}:\n${bullets(g.principles)}`).join("\n");
+  return `${bullets(d.principles)}\n${bullets(d.techniques)}\n가게 업종의 묶음 중 "더 깔끔하게·차분하게·고급스럽게" 류 요청은 tone calm 묶음 원칙을, "더 눈에 띄게·화사하게·강하게" 류는 tone bold 묶음 원칙을 따릅니다.\n${groups}${copyGuide(d)}`;
 }

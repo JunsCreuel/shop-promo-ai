@@ -5,6 +5,9 @@ import { MobileMenu } from "@/components/landing/MobileMenu";
 import { Reveal } from "@/components/landing/Reveal";
 import { HeroPrompt } from "@/components/landing/HeroPrompt";
 import { PlanTable } from "@/components/pricing/PlanTable";
+import { Editable as E, SiteTextProvider } from "@/components/content/SiteText";
+import { getSessionUser } from "@/lib/auth/session";
+import { getSiteContent } from "@/lib/content/store";
 
 /**
  * 서비스 소개 화면 ( / ). 누구나 볼 수 있다.
@@ -18,6 +21,8 @@ import { PlanTable } from "@/components/pricing/PlanTable";
  * 6. 요금제 — 크레딧 요금제 (components/pricing/PlanTable, /pricing 과 같음)
  * 7. 자주 묻는 질문 — 왼쪽 제목 고정, 오른쪽 접는 목록
  * 8. 마지막 안내 — 주황 띠, 왼쪽 정렬
+ *
+ * 글자는 <E k="…" def="…"> 로 감싼다: 관리자가 "수정"을 켜면 그 자리에서 고치고 바로 저장 (lib/content/store)
  */
 
 const PAINS = [
@@ -58,8 +63,10 @@ const FAQS = [
 const LABEL = "text-sm font-medium text-brand-700";
 const H2 = "mt-3 text-xl font-bold leading-snug md:text-2xl";
 
-export default function Home() {
+export default async function Home() {
+  const [content, user] = await Promise.all([getSiteContent(), getSessionUser()]);
   return (
+    <SiteTextProvider texts={content.texts} lists={content.lists} admin={user?.role === "manager"}>
     <div className="bg-white text-ink">
       {/* 상단 메뉴 */}
       <header className="sticky top-0 z-30 border-b border-line-soft bg-white/90 backdrop-blur">
@@ -102,15 +109,15 @@ export default function Home() {
         {/* 2. 고민: 큰 글씨 + 구분선 목록 */}
         <section className="border-t border-line-soft">
           <div className="mx-auto max-w-[1120px] px-5 py-16 md:py-24">
-            <p className={LABEL}>사장님, 이런 적 있으시죠?</p>
+            <p className={LABEL}><E k="pains.label" def="사장님, 이런 적 있으시죠?" /></p>
             <h2 className="mt-3 max-w-[800px] text-xl font-bold leading-snug md:text-2xl">
-              이벤트 배너 하나 만들려고 반나절을 쓰고 계신가요?
+              <E k="pains.title" def="이벤트 배너 하나 만들려고 반나절을 쓰고 계신가요?" />
             </h2>
             <dl className="mt-12 border-t border-line">
-              {PAINS.map((p) => (
+              {PAINS.map((p, i) => (
                 <div key={p.title} className="grid gap-2 border-b border-line py-6 md:grid-cols-12 md:gap-8">
-                  <dt className="text-lg font-bold md:col-span-5">{p.title}</dt>
-                  <dd className="text-base text-muted md:col-span-7">{p.body}</dd>
+                  <dt className="text-lg font-bold md:col-span-5"><E k={`pains.${i}.title`} def={p.title} /></dt>
+                  <dd className="text-base text-muted md:col-span-7"><E k={`pains.${i}.body`} def={p.body} /></dd>
                 </div>
               ))}
             </dl>
@@ -120,17 +127,17 @@ export default function Home() {
         {/* 3. 서비스: 벤토 */}
         <section id="features" className="scroll-mt-16 bg-subtle">
           <div className="mx-auto max-w-[1120px] px-5 py-16 md:py-24">
-            <p className={LABEL}>서비스</p>
-            <h2 className={H2}>문장 한 줄이 걸 수 있는 홍보물이 돼요</h2>
+            <p className={LABEL}><E k="features.label" def="서비스" /></p>
+            <h2 className={H2}><E k="features.title" def="문장 한 줄이 걸 수 있는 홍보물이 돼요" /></h2>
 
             <div className="mt-12 grid gap-4 md:grid-cols-6">
               {/* AI 디자인 (큰 칸) */}
               <Reveal className="flex flex-col justify-between gap-8 rounded-panel bg-white p-8 md:col-span-4 md:row-span-2">
                 <div>
-                  <p className="text-sm font-medium text-brand-700">AI 디자인</p>
-                  <p className="mt-2 text-xl font-bold leading-snug">원하는 느낌만 적으면 스타일·문구·사진까지</p>
+                  <p className="text-sm font-medium text-brand-700"><E k="bento.ai.label" def="AI 디자인" /></p>
+                  <p className="mt-2 text-xl font-bold leading-snug"><E k="bento.ai.title" def="원하는 느낌만 적으면 스타일·문구·사진까지" /></p>
                   <p className="mt-4 inline-flex max-w-full items-center gap-2 truncate rounded-full border border-line-soft bg-subtle px-4 py-2 text-sm text-body">
-                    해운대 피부관리실, 가을 이벤트 첫 방문 20% · 고급스럽게
+                    <E k="bento.ai.example" def="해운대 피부관리실, 가을 이벤트 첫 방문 20% · 고급스럽게" />
                   </p>
                 </div>
                 <div className="grid grid-cols-3 gap-3">
@@ -151,8 +158,8 @@ export default function Home() {
               {/* 인쇄 크기 (세로 칸) */}
               <Reveal delay={50} className="flex flex-col justify-between gap-6 rounded-panel bg-brand-50 p-8 md:col-span-2 md:row-span-2">
                 <div>
-                  <p className="text-sm font-medium text-brand-700">인쇄 크기</p>
-                  <p className="mt-2 text-xl font-bold leading-snug">실제로 뽑는 크기 그대로</p>
+                  <p className="text-sm font-medium text-brand-700"><E k="bento.size.label" def="인쇄 크기" /></p>
+                  <p className="mt-2 text-xl font-bold leading-snug"><E k="bento.size.title" def="실제로 뽑는 크기 그대로" /></p>
                 </div>
                 <ul className="space-y-2 text-sm text-body">
                   <li className="flex justify-between border-b border-brand-100 pb-2"><span>X배너</span><span>600×1800mm</span></li>
@@ -162,22 +169,22 @@ export default function Home() {
                   <li className="flex justify-between"><span>인스타 피드</span><span>1:1</span></li>
                 </ul>
                 <Link href="/create" className="inline-flex min-h-11 items-center text-sm font-medium text-brand-700 underline-offset-4 hover:underline">
-                  무료로 1장 만들어 보기 →
+                  <E k="bento.size.cta" def="무료로 1장 만들어 보기 →" />
                 </Link>
               </Reveal>
 
               {/* 말로 고치기 */}
               <Reveal delay={100} className="rounded-panel bg-white p-8 md:col-span-3">
-                <p className="text-sm font-medium text-brand-700">말로 고치기</p>
-                <p className="mt-2 text-lg font-bold">“제목 더 크게, 색은 따뜻하게”</p>
-                <p className="mt-3 text-base text-muted">적은 대로 AI가 고쳐 새 버전을 만들어요. 원본은 그대로 남아요.</p>
+                <p className="text-sm font-medium text-brand-700"><E k="bento.edit.label" def="말로 고치기" /></p>
+                <p className="mt-2 text-lg font-bold"><E k="bento.edit.title" def="“제목 더 크게, 색은 따뜻하게”" /></p>
+                <p className="mt-3 text-base text-muted"><E k="bento.edit.body" def="적은 대로 AI가 고쳐 새 버전을 만들어요. 원본은 그대로 남아요." /></p>
               </Reveal>
 
               {/* 바로 고치기·저장 */}
               <Reveal delay={150} className="rounded-panel bg-ink p-8 text-white md:col-span-3">
-                <p className="text-sm font-medium text-brand-300">바로 고치기 · 자동 저장</p>
-                <p className="mt-2 text-lg font-bold">글자를 눌러 그 자리에서</p>
-                <p className="mt-3 text-base text-white/70">크기·색·위치를 바로 바꾸고, 만든 디자인은 내 디자인에 자동으로 저장돼요.</p>
+                <p className="text-sm font-medium text-brand-300"><E k="bento.live.label" def="바로 고치기 · 자동 저장" /></p>
+                <p className="mt-2 text-lg font-bold"><E k="bento.live.title" def="글자를 눌러 그 자리에서" /></p>
+                <p className="mt-3 text-base text-white/70"><E k="bento.live.body" def="크기·색·위치를 바로 바꾸고, 만든 디자인은 내 디자인에 자동으로 저장돼요." /></p>
               </Reveal>
             </div>
           </div>
@@ -185,15 +192,15 @@ export default function Home() {
 
         {/* 4. 사용 방법: 가로 순서도 */}
         <section className="mx-auto max-w-[1120px] px-5 py-16 md:py-24">
-          <p className={LABEL}>사용 방법</p>
-          <h2 className={H2}>세 단계면 끝나요</h2>
+          <p className={LABEL}><E k="steps.label" def="사용 방법" /></p>
+          <h2 className={H2}><E k="steps.title" def="세 단계면 끝나요" /></h2>
           <ol className="mt-12 grid gap-8 md:grid-cols-3 md:gap-8">
             {STEPS.map((s, i) => (
               <li key={s.no}>
                 <Reveal delay={i * 50} className="border-t-2 border-ink pt-6">
                 <span className="text-2xl font-bold text-brand-500">{s.no}</span>
-                <p className="mt-4 text-lg font-bold">{s.title}</p>
-                <p className="mt-2 text-base text-muted">{s.body}</p>
+                <p className="mt-4 text-lg font-bold"><E k={`steps.${i}.title`} def={s.title} /></p>
+                <p className="mt-2 text-base text-muted"><E k={`steps.${i}.body`} def={s.body} /></p>
                 </Reveal>
               </li>
             ))}
@@ -202,8 +209,8 @@ export default function Home() {
 
         {/* 6. 요금제 */}
         <section id="plans" className="mx-auto max-w-[1120px] scroll-mt-16 px-5 py-16 md:py-24">
-          <p className={LABEL}>요금제</p>
-          <h2 className={H2}>크레딧으로 만들고, 매달 자동 결제</h2>
+          <p className={LABEL}><E k="plans.label" def="요금제" /></p>
+          <h2 className={H2}><E k="plans.title" def="크레딧으로 만들고, 매달 자동 결제" /></h2>
           <div className="mt-12">
             <PlanTable />
           </div>
@@ -214,19 +221,18 @@ export default function Home() {
           <div className="mx-auto grid max-w-[1120px] gap-8 px-5 py-16 md:grid-cols-12 md:py-24">
             <div className="md:col-span-4">
               <div className="md:sticky md:top-24">
-                <p className={LABEL}>자주 묻는 질문</p>
-                <h2 className={H2}>궁금한 점을
-                  <br className="hidden md:block" /> 모았어요</h2>
+                <p className={LABEL}><E k="faq.label" def="자주 묻는 질문" /></p>
+                <h2 className={H2}><E k="faq.title" def={"궁금한 점을\n모았어요"} /></h2>
               </div>
             </div>
             <div className="divide-y divide-line border-y border-line md:col-span-8">
-              {FAQS.map((f) => (
+              {FAQS.map((f, i) => (
                 <details key={f.q} className="group py-6">
                   <summary className="flex cursor-pointer list-none items-center justify-between gap-4 text-lg font-medium">
-                    {f.q}
+                    <E k={`faq.${i}.q`} def={f.q} />
                     <span className="text-faint transition-transform duration-200 ease-out group-open:rotate-45">+</span>
                   </summary>
-                  <p className="mt-4 text-base text-muted">{f.a}</p>
+                  <p className="mt-4 text-base text-muted"><E k={`faq.${i}.a`} def={f.a} /></p>
                 </details>
               ))}
             </div>
@@ -237,12 +243,10 @@ export default function Home() {
         <section className="mx-auto max-w-[1120px] px-5 py-16 md:py-24">
           <div className="flex flex-col items-start gap-8 rounded-panel bg-brand-500 p-8 text-white md:flex-row md:items-center md:justify-between md:p-12">
             <h2 className="text-xl font-bold leading-snug md:text-2xl">
-              홍보물은 PROMO에게,
-              <br />
-              사장님은 간편하게
+              <E k="cta.title" def={"홍보물은 PROMO에게,\n사장님은 간편하게"} />
             </h2>
             <Link href="/create" className="press inline-flex h-12 shrink-0 items-center rounded-btn bg-white px-6 text-base font-medium text-brand-700 hover:bg-brand-50 active:bg-brand-100">
-              무료로 1장 만들어 보기
+              <E k="cta.button" def="무료로 1장 만들어 보기" />
             </Link>
           </div>
         </section>
@@ -260,5 +264,6 @@ export default function Home() {
         </div>
       </footer>
     </div>
+    </SiteTextProvider>
   );
 }

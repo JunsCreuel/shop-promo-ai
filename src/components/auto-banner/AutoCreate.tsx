@@ -11,6 +11,7 @@ import { buildContent } from "./copy";
 import { PALETTES, withAccent } from "./palettes";
 import { STYLE_PRESETS, orientationOf, type StyleId } from "./presets";
 import { EXAMPLES, moodFrom, parsePrompt, type Parsed } from "./parse";
+import { useSiteList } from "@/components/content/SiteText";
 import { clearPrompt, peekPrompt } from "./promptStore";
 import { PromptBox } from "./PromptBox";
 import { OptionsPanel } from "./OptionsPanel";
@@ -130,6 +131,7 @@ export default function AutoCreate({ initialName = "", initialCredits, initialDe
   useEffect(() => onCredits((e) => setCredits("out" in e ? (c) => ({ ...c, out: true }) : { balance: e.balance, out: false })), []);
   // 비동기 응답 안에서 지금 올린 사진이 있는지 보려고
   const photosRef = useRef<string[]>(photos);
+  const examples = useSiteList("examples", EXAMPLES);
   // 시장 조사 (요청 문장에 "평균 가격·주변 시세·다른 가게 참고"가 있을 때만, 스탠다드부터 2크레딧)
   const [research, setResearch] = useState<ResearchState>(null);
   const researchRef = useRef("");
@@ -481,7 +483,7 @@ export default function AutoCreate({ initialName = "", initialCredits, initialDe
           <div className="pt-4">
             <p className="text-sm text-muted">이렇게 적어 보세요</p>
             <ul className="mt-3 space-y-2">
-              {EXAMPLES.slice(0, 3).map((e) => (
+              {examples.slice(0, 3).map((e) => (
                 <li key={e}>
                   <button type="button" onClick={() => setText(e)} className="press w-full rounded-card border border-line-soft bg-subtle px-4 py-3 text-left text-base text-body hover:border-line">
                     {e}

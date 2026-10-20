@@ -1,6 +1,8 @@
 import "server-only";
 import Anthropic from "@anthropic-ai/sdk";
 import { z } from "zod";
+import { copyGuide } from "./references";
+import { getSiteContent } from "@/lib/content/store";
 
 /**
  * 자동 제작 "AI 담당자": 사장님 글 + 가게 홈페이지 글 + 메뉴판 사진을 읽고
@@ -170,7 +172,8 @@ export async function analyzeShop(input: AnalyzeInput): Promise<AnalyzeResult> {
     res = await getClient().messages.create({
       model: AUTO_MODEL,
       max_tokens: 4000,
-      system: SYSTEM,
+      // 관리자 화면에서 넣은 광고 멘트(요즘 말투)가 있으면 문구를 쓸 때 참고한다
+      system: SYSTEM + copyGuide((await getSiteContent()).ai),
       messages: [{ role: "user", content: parts }],
       output_config: { effort: "low", format: { type: "json_schema", schema: SCHEMA as unknown as Record<string, unknown> } },
     });
