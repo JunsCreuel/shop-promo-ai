@@ -1,0 +1,129 @@
+import "server-only";
+import { randomBytes } from "node:crypto";
+import { z } from "zod";
+import { db, bucket } from "@/lib/firebase/admin";
+import { HttpError } from "@/lib/http";
+import type { SessionUser } from "@/lib/types";
+import { getCreditStatus } from "@/lib/credits/credits";
+
+/**
+ * 내 디자인 (서버 전용). 만든 디자인을 계정마다 남겨서 다음에 와서도 보고 고친다.
+ *
+ * designs/{id} = { uid, title, sizeId, style, mode, background, layers, thumb, createdAt, updatedAt }
+ *   - layers 안의 사진은 data URL 대신 /api/designs/{id}/asset/{이름} 주소로 바꿔 저장한다.
+ *   - 사진 파일은 Storage designs/{uid}/{id}/{이름} (브라우저에서 직접 못 읽음, 위 API 가 주인 확인 뒤 내려 준다).
+ *   - thumb 은 목록용 작은 JPEG(data URL, 120KB 까지).
+ * 보관: 무료 체험 7일 · 라이트 최근 30개 · 스탠다드·프로 무제한 (CLAUDE.md 요금제 결정).
+ */
+
+const COL = "designs";
+const DATA_URL = /^data:(image\/(?:jpeg|png|webp));base64,([A-Za-z0-9+/=]+)$/;
+const MAX_ASSET_BYTES = 8 * 1024 * 1024;
+
+export const designBodySchema = z.object({
+  title: z.string().max(60).default(""),
+  sizeId: z.string().max(30),
+  style: z.string().max(40).default(""),
+  mode: z.string().max(20).default(""),
+  background: z.string().max(40).default("#ffffff"),
+  // 레이어 모양은 편집기(templates.ts)가 정한다. 여기서는 크기만 막고 그대로 저장한다
+  layers: z.array(z.record(z.string(), z.unknown())).max(200),
+  thumb: z.string().max(160_000).regex(/^data:image\/(?:jpeg|png|webp);base64,/).optional(),
+});
+export type DesignBody = z.infer<typeof designBodySchema>;
+
+export type DesignSummary = { id: string; title: string; sizeId: string; thumb: string | null; updatedAt: string };
+type DesignDoc = DesignBody & { uid: string; createdAt: string; updatedAt: string };
+
+function assetUrl(id: string, name: string) {
+  return `/api/designs/${id}/asset/${name}`;
+}
+export function assetPath(uid: string, id: string, name: string) {
+  return `designs/${uid}/${id}/${name}`;
+}
+
+/** 레이어 속 data URL 사진을 Storage 에 올리고 주소로 바꾼다 */
+async function storeAssets(uid: string, id: string, layers: DesignBody["layers"]): Promise<DesignBody["layers"]> {
+  return Promise.all(
+    layers.map(async (l) => {
+      const src = typeof l.src === "string" ? l.src : null;
+      const m = src?.match(DATA_URL);
+      if (!m) {
+        // 남의 디자인 사진 주소를 끼워 넣지 못하게, 이 디자인 주소가 아닌 사진은 비운다
+        if (src && !src.startsWith(`/api/designs/${id}/asset/`)) return { ...l, src: null };
+        return l;
+      }
+      const buf = Buffer.from(m[2], "base64");
+      if (buf.length > MAX_ASSET_BYTES) throw new HttpError(413, "invalid_request", "사진이 너무 커요.");
+      const ext = m[1] === "image/png" ? "png" : m[1] === "image/webp" ? "webp" : "jpg";
+      const name = `${randomBytes(8).toString("hex")}.${ext}`;
+      await bucket.file(assetPath(uid, id, name)).save(buf, { contentType: m[1], resumable: false, metadata: { cacheControl: "private, max-age=31536000" } });
+      return { ...l, src: assetUrl(id, name) };
+    }),
+  );
+}
+
+async function ownDoc(user: SessionUser, id: string): Promise<DesignDoc> {
+  if (!/^[A-Za-z0-9_-]{6,40}$/.test(id)) throw new HttpError(404, "not_found", "디자인을 찾을 수 없어요.");
+  const snap = await db.collection(COL).doc(id).get();
+  const d = snap.data() as DesignDoc | undefined;
+  if (!d || d.uid !== user.uid) throw new HttpError(404, "not_found", "디자인을 찾을 수 없어요.");
+  return d;
+}
+
+export async function createDesign(user: SessionUser, body: DesignBody): Promise<{ id: string; layers: DesignBody["layers"] }> {
+  const ref = db.collection(COL).doc();
+  const layers = await storeAssets(user.uid, ref.id, body.layers);
+  const now = new Date().toISOString();
+  await ref.set({ ...body, layers, uid: user.uid, createdAt: now, updatedAt: now });
+  await trimForPlan(user);
+  return { id: ref.id, layers };
+}
+
+export async function updateDesign(user: SessionUser, id: string, body: DesignBody): Promise<{ layers: DesignBody["layers"] }> {
+  await ownDoc(user, id);
+  const layers = await storeAssets(user.uid, id, body.layers);
+  await db.collection(COL).doc(id).update({ ...body, layers, updatedAt: new Date().toISOString() });
+  return { layers };
+}
+
+export async function getDesign(user: SessionUser, id: string): Promise<DesignDoc & { id: string }> {
+  return { ...(await ownDoc(user, id)), id };
+}
+
+export async function deleteDesign(user: SessionUser, id: string): Promise<void> {
+  await ownDoc(user, id);
+  await db.collection(COL).doc(id).delete();
+  await bucket.deleteFiles({ prefix: `designs/${user.uid}/${id}/` }).catch(() => null);
+}
+
+/** 내 디자인 목록 (최근 고친 순). 요금제 보관 기간이 지난 것은 지운다 */
+export async function listDesigns(user: SessionUser): Promise<DesignSummary[]> {
+  await trimForPlan(user);
+  const snap = await db.collection(COL).where("uid", "==", user.uid).select("title", "sizeId", "thumb", "updatedAt").limit(500).get();
+  return snap.docs
+    .map((d) => {
+      const v = d.data() as Partial<DesignDoc>;
+      return { id: d.id, title: v.title ?? "", sizeId: v.sizeId ?? "", thumb: v.thumb ?? null, updatedAt: v.updatedAt ?? "" };
+    })
+    .sort((a, b) => b.updatedAt.localeCompare(a.updatedAt));
+}
+
+/** 무료 체험 7일, 라이트 최근 30개만 남긴다 (관리자·스탠다드·프로는 그대로) */
+async function trimForPlan(user: SessionUser): Promise<void> {
+  const status = await getCreditStatus(user).catch(() => null);
+  if (!status || status.unlimited || status.plan === "standard" || status.plan === "pro") return;
+  const snap = await db.collection(COL).where("uid", "==", user.uid).select("createdAt", "updatedAt").limit(500).get();
+  const docs = snap.docs.map((d) => ({ id: d.id, createdAt: String(d.get("createdAt") ?? ""), updatedAt: String(d.get("updatedAt") ?? "") }));
+  const weekAgo = new Date(Date.now() - 7 * 24 * 60 * 60 * 1000).toISOString();
+  const drop =
+    status.plan === "free"
+      ? docs.filter((d) => d.createdAt < weekAgo)
+      : docs.sort((a, b) => b.updatedAt.localeCompare(a.updatedAt)).slice(30);
+  await Promise.all(
+    drop.map(async (d) => {
+      await db.collection(COL).doc(d.id).delete();
+      await bucket.deleteFiles({ prefix: `designs/${user.uid}/${d.id}/` }).catch(() => null);
+    }),
+  );
+}

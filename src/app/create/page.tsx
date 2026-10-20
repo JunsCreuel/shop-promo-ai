@@ -10,7 +10,7 @@ export const metadata: Metadata = { title: "배너 자동 제작" };
 
 /** 배너 자동 제작 ( /create ). 입력창 하나 + 조건 설정. 로그인해야 들어온다 (proxy.ts) */
 export default async function CreatePage({ searchParams }: PageProps<"/create">) {
-  const { name } = await searchParams;
+  const { name, d } = await searchParams;
   // 관리자(매니저) 계정에만 관리 탭을 보여 준다. 실제 권한은 /admin 쪽에서 다시 확인한다
   const user = await getSessionUser();
   const isAdmin = user?.role === "manager";
@@ -24,6 +24,9 @@ export default async function CreatePage({ searchParams }: PageProps<"/create">)
           <div className="flex items-center gap-1">
             <Link href="/create/templates" className="inline-flex h-11 items-center rounded-btn px-3 text-sm text-body hover:bg-subtle">
               정보형 X배너
+            </Link>
+            <Link href="/designs" className="inline-flex h-11 items-center rounded-btn px-3 text-sm text-body hover:bg-subtle">
+              내 디자인
             </Link>
             <Link href="/banner" className="inline-flex h-11 items-center rounded-btn px-3 text-sm text-body hover:bg-subtle">
               직접 만들기
@@ -39,9 +42,8 @@ export default async function CreatePage({ searchParams }: PageProps<"/create">)
       </header>
       <div className="mx-auto max-w-[800px] px-5 pb-6 pt-12 text-center">
         <h1 className="text-xl font-bold md:text-2xl">배너 자동 제작</h1>
-        <p className="mt-2 text-base text-muted">가게 주소를 붙여 넣거나 한 줄로 적으면, 고른 크기와 스타일로 AI가 디자인해 드려요.</p>
       </div>
-      <AutoLoader initialName={typeof name === "string" ? name.slice(0, 40) : ""} initialCredits={credits} />
+      <AutoLoader initialName={typeof name === "string" ? name.slice(0, 40) : ""} initialCredits={credits} initialDesignId={typeof d === "string" ? d.slice(0, 40) : null} />
     </div>
   );
 }

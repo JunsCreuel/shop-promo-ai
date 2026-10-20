@@ -9,6 +9,6 @@ const AutoCreate = dynamic(() => import("./AutoCreate"), {
   loading: () => <p className="py-20 text-center text-muted">자동 제작 화면을 불러오는 중이에요…</p>,
 });
 
-export default function AutoLoader({ initialName, initialCredits }: { initialName?: string; initialCredits?: CreditStatus | null }) {
-  return <AutoCreate initialName={initialName} initialCredits={initialCredits} />;
+export default function AutoLoader({ initialName, initialCredits, initialDesignId }: { initialName?: string; initialCredits?: CreditStatus | null; initialDesignId?: string | null }) {
+  return <AutoCreate initialName={initialName} initialCredits={initialCredits} initialDesignId={initialDesignId} />;
 }

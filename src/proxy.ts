@@ -17,7 +17,7 @@ import { isAllowedApiRequest } from "@/lib/security/origin";
  * 여기서는 Firestore 등 무거운 것을 부르지 않는다 (모든 요청이 지나가므로 가볍게).
  */
 
-const PROTECTED_PREFIXES = ["/dashboard", "/admin", "/create", "/banner"];
+const PROTECTED_PREFIXES = ["/dashboard", "/admin", "/create", "/banner", "/designs"];
 
 function requestHosts(request: NextRequest): string[] {
   return ["host", "x-forwarded-host"]

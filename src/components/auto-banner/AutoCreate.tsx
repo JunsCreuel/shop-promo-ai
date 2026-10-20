@@ -19,6 +19,7 @@ import type { BannerSpec } from "./bannerSpec";
 import { composeSpec } from "./specRender";
 import { applyEdit, callEdit, withPhoto } from "./aiEdit";
 import { LiveCanvas } from "./LiveCanvas";
+import { loadDesign, saveDesign } from "./designsClient";
 import type { Layer } from "../banner-editor/templates";
 import { onCredits } from "./aiClient";
 import { sizeAllowed, styleAllowed, type CreditStatus } from "@/lib/credits/plans";
@@ -68,6 +69,8 @@ type Result = {
   view?: number;
   editing?: boolean;
   editMsg?: string;
+  /** 내 디자인에서 불러온 것 (원본·다시 만들기 없음) */
+  loaded?: boolean;
 };
 
 const CHOSEN_LABEL: Partial<Record<keyof AutoOptions, string>> = { purpose: "용도", tone: "문구 말투", audience: "손님층", sizes: "크기", color: "주 색", preset: "디자인 스타일" };
@@ -83,7 +86,7 @@ function mergeShop(prev: ShopInput, p: Parsed): ShopInput {
 /** 크기는 하나만: 문장·AI 가 여러 개를 말해도 첫 번째만 쓴다 */
 const one = (sizes: string[] | undefined) => (sizes?.length ? sizes.slice(0, 1) : undefined);
 
-export default function AutoCreate({ initialName = "", initialCredits }: { initialName?: string; initialCredits?: CreditStatus | null }) {
+export default function AutoCreate({ initialName = "", initialCredits, initialDesignId }: { initialName?: string; initialCredits?: CreditStatus | null; initialDesignId?: string | null }) {
   const router = useRouter();
   // 첫 화면에서 넘어온 입력 (새로고침하면 없음)
   const [handoff] = useState(() => peekPrompt());
@@ -116,6 +119,12 @@ export default function AutoCreate({ initialName = "", initialCredits }: { initi
   const req = useRef(0);
   const menuRef = useRef<HTMLInputElement>(null);
   const [result, setResult] = useState<Result | null>(null);
+  // 내 디자인 자동 저장: 지금 디자인의 문서 id, 이미 올린 사진(data URL → 주소), 마지막으로 저장한 내용
+  const designIdRef = useRef<string | null>(initialDesignId ?? null);
+  const uploaded = useRef(new Map<string, string>());
+  const lastSaved = useRef("");
+  const snapshotRef = useRef<(() => string | null) | null>(null);
+  const [savedId, setSavedId] = useState<string | null>(null);
   const [credits, setCredits] = useState<{ balance: number | null; out: boolean }>({ balance: initialCredits && !initialCredits.unlimited ? initialCredits.balance : null, out: false });
   useEffect(() => onCredits((e) => setCredits("out" in e ? (c) => ({ ...c, out: true }) : { balance: e.balance, out: false })), []);
   // 비동기 응답 안에서 지금 올린 사진이 있는지 보려고
@@ -155,6 +164,8 @@ export default function AutoCreate({ initialName = "", initialCredits }: { initi
 
   async function runAi(t: string, o: AutoOptions, images: string[], ruleSizes: boolean, rule: Partial<ShopInput> = {}) {
     const id = ++req.current;
+    designIdRef.current = null;
+    setSavedId(null);
     setResult(null);
     const r = await callAnalyze(t, chosenText(o), images);
     if (id !== req.current) return; // 더 새 요청이 있음
@@ -228,6 +239,9 @@ export default function AutoCreate({ initialName = "", initialCredits }: { initi
   function regenerate() {
     if (!result) return;
     const id = ++req.current;
+    // 다시 만든 것은 새 디자인으로 저장한다 (먼저 만든 것도 목록에 남음)
+    designIdRef.current = null;
+    setSavedId(null);
     const r = ai.status === "done" ? (ai.result ?? null) : null;
     const base: Result = { ...result, ticket: null, versions: undefined, view: -1, editMsg: undefined, regen: result.regen + 1, photo: undefined, photoStatus: "idle", spec: result.mode === "shop" ? undefined : result.spec, status: result.mode === "shop" ? "loading" : "done" };
     void start(id, base, opt, r ?? undefined, shop);
@@ -323,6 +337,48 @@ export default function AutoCreate({ initialName = "", initialCredits }: { initi
       return { ...x, versions, photoStatus: "idle" };
     });
   }
+
+  // 내 디자인 자동 저장: 디자인이 다 그려지고(사진 포함) 1.5초 동안 더 바뀌지 않으면 저장한다
+  useEffect(() => {
+    if (!result || result.status !== "done" || !shown || result.photoStatus === "loading" || result.editing) return;
+    const id = req.current;
+    const t = window.setTimeout(async () => {
+      const layers = shown.layers.map((l) => (l.kind === "image" && l.src && uploaded.current.has(l.src) ? { ...l, src: uploaded.current.get(l.src)! } : l));
+      const sig = JSON.stringify([shown.size.id, shown.background, layers]);
+      if (sig === lastSaved.current) return;
+      const title = `${shop.name.trim() || "디자인"} · ${result.spec?.name || (result.mode === "shop" ? "매장 배너형" : STYLE_PRESETS[result.style].name)}`.slice(0, 60);
+      const r = await saveDesign(designIdRef.current, { title, sizeId: shown.size.id, style: result.style, mode: result.mode, background: shown.background, layers, thumb: snapshotRef.current?.() ?? undefined });
+      if (!r || id !== req.current) return;
+      designIdRef.current = r.id;
+      r.layers.forEach((l, i) => {
+        const before = layers[i];
+        if (before?.kind === "image" && before.src?.startsWith("data:") && l.kind === "image" && l.src) uploaded.current.set(before.src, l.src);
+      });
+      lastSaved.current = JSON.stringify([shown.size.id, shown.background, r.layers]);
+      setSavedId(r.id);
+    }, 1500);
+    return () => window.clearTimeout(t);
+    // 보이는 디자인이 바뀔 때만
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [shown, result?.status, result?.photoStatus, result?.editing]);
+
+  // 내 디자인에서 열기 (/create?d=…)
+  useEffect(() => {
+    if (!initialDesignId) return;
+    let alive = true;
+    void loadDesign(initialDesignId).then((d) => {
+      if (!alive || !d) return;
+      const size = BANNER_SIZES.find((b) => b.id === d.sizeId) ?? BANNER_SIZES[0];
+      const it: SetItem = { size, background: d.background, layers: d.layers };
+      lastSaved.current = JSON.stringify([size.id, d.background, d.layers]);
+      setSavedId(d.id);
+      const style = (d.style in STYLE_PRESETS ? d.style : "directors_cut") as StyleId;
+      setResult({ mode: d.mode === "shop" ? "shop" : "style", style, sizeId: size.id, status: "done", photoStatus: "idle", regen: 0, versions: [{ item: it, summary: "", manual: true }], view: 0, loaded: true });
+    });
+    return () => {
+      alive = false;
+    };
+  }, [initialDesignId]);
 
   // 캔버스 글꼴을 미리 받아 둔 뒤 다시 그린다
   const fontKey = shown ? shown.layers.map((l) => (l.kind === "text" ? `${l.font}${l.fontWeight}${l.text}` : "")).join("") : "";
@@ -461,10 +517,17 @@ export default function AutoCreate({ initialName = "", initialCredits }: { initi
 
       {(result || ai.status === "loading") && (
         <section className="mx-auto mt-12 max-w-[800px]">
-          <h2 className="text-xl font-bold">
-            AI 디자인 · {SIZE_SHORT[result?.sizeId ?? opt.sizes[0]] ?? ""}
-            {result && <span className="ml-2 text-sm font-medium text-muted">{result.mode === "shop" ? "매장 배너형" : STYLE_PRESETS[result.style].name}</span>}
-          </h2>
+          <div className="flex flex-wrap items-baseline justify-between gap-2">
+            <h2 className="text-xl font-bold">
+              AI 디자인 · {SIZE_SHORT[result?.sizeId ?? opt.sizes[0]] ?? ""}
+              {result && !result.loaded && <span className="ml-2 text-sm font-medium text-muted">{result.mode === "shop" ? "매장 배너형" : STYLE_PRESETS[result.style].name}</span>}
+            </h2>
+            {savedId && (
+              <a href="/designs" className="text-sm text-muted underline-offset-4 hover:text-ink hover:underline">
+                내 디자인에 저장됨
+              </a>
+            )}
+          </div>
           <div className="mt-6">
             {result ? (
               <ResultCard
@@ -476,6 +539,7 @@ export default function AutoCreate({ initialName = "", initialCredits }: { initi
                 onPick={openInEditor}
                 onEdit={(t) => void editWith(t)}
                 onManual={manualEdit}
+                snapshotRef={snapshotRef}
                 onView={(v) => setResult((x) => (x ? { ...x, view: v } : x))}
               />
             ) : (
@@ -551,6 +615,7 @@ function ResultCard({
   onEdit,
   onView,
   onManual,
+  snapshotRef,
 }: {
   state: Result;
   item: SetItem | null;
@@ -560,6 +625,7 @@ function ResultCard({
   onEdit: (instruction: string) => void;
   onView: (v: number) => void;
   onManual: (layers: Layer[]) => void;
+  snapshotRef: React.MutableRefObject<(() => string | null) | null>;
 }) {
   const [ask, setAsk] = useState("");
   if (state.status === "loading") return <Waiting text="AI 아트디렉터가 설계하고 있어요…" />;
@@ -572,7 +638,7 @@ function ResultCard({
   return (
     <div className="space-y-4">
       <div className="relative grid">
-        <LiveCanvas item={item} fontFamily={fontFamily} maxH={wide ? 420 : 720} onChange={onManual} />
+        <LiveCanvas item={item} fontFamily={fontFamily} maxH={wide ? 420 : 720} onChange={onManual} snapshotRef={snapshotRef} />
         {busy && (
           <div className="pointer-events-none absolute inset-2 flex flex-col items-center justify-center gap-3 rounded-card bg-white/70 text-sm font-medium text-body backdrop-blur-sm" role="status">
             <span className="inline-block h-6 w-6 animate-spin rounded-full border-2 border-brand-300 border-t-brand-700" aria-hidden />
@@ -612,23 +678,25 @@ function ResultCard({
         <button type="button" onClick={() => onPick(item)} className="press inline-flex h-11 items-center rounded-full bg-brand-700 px-5 text-sm font-medium text-white hover:bg-brand-800 active:bg-brand-900">
           편집하기
         </button>
-        <button
+        {!state.loaded && (
+          <button
           type="button"
           onClick={onRegen}
           disabled={busy}
           className="press inline-flex h-11 items-center rounded-full border border-line bg-white px-4 text-sm font-medium hover:bg-subtle disabled:cursor-not-allowed disabled:opacity-50"
         >
           {state.mode === "shop" ? "다른 디자인으로 다시 만들기" : "AI 사진 다시 만들기"} <span className="ml-1.5 text-muted">{state.mode === "shop" ? 2 : 1}크레딧</span>
-        </button>
+          </button>
+        )}
       </div>
       {state.photoStatus === "off" && <p className="text-sm text-muted">AI 사진 기능이 아직 연결되지 않았어요.</p>}
       {state.photoStatus === "error" && <p className="text-sm text-danger">{state.photoMsg}</p>}
 
       {state.editMsg && <p className="text-sm text-danger">{state.editMsg}</p>}
-      {versions.length > 0 && (
+      {versions.length > (state.loaded ? 1 : 0) && (
         <div className="space-y-2">
           <div className="flex flex-wrap items-center gap-2">
-            {[-1, ...versions.map((_, i) => i)].map((v) => (
+            {[...(state.loaded ? [] : [-1]), ...versions.map((_, i) => i)].map((v) => (
               <button
                 key={v}
                 type="button"

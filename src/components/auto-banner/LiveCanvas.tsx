@@ -1,7 +1,7 @@
 "use client";
 
 import type Konva from "konva";
-import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, type MutableRefObject } from "react";
 import { Stage, Transformer } from "react-konva";
 import { SharpLayer } from "@/components/banner-editor/SharpLayer";
 import { LayerNode } from "../banner-editor/nodes";
@@ -20,7 +20,20 @@ import type { SetItem } from "./compose";
 
 const WEIGHTS: TextLayer["fontWeight"][] = ["400", "700", "800"];
 
-export function LiveCanvas({ item, fontFamily, maxH, onChange }: { item: SetItem; fontFamily: string; maxH: number; onChange: (layers: Layer[]) => void }) {
+export function LiveCanvas({
+  item,
+  fontFamily,
+  maxH,
+  onChange,
+  snapshotRef,
+}: {
+  item: SetItem;
+  fontFamily: string;
+  maxH: number;
+  onChange: (layers: Layer[]) => void;
+  /** 내 디자인 목록용 작은 그림을 뽑는 함수를 여기에 넣어 준다 (선택 상자는 빼고 찍음) */
+  snapshotRef?: MutableRefObject<(() => string | null) | null>;
+}) {
   const boxRef = useRef<HTMLDivElement>(null);
   const stageRef = useRef<Konva.Stage>(null);
   const trRef = useRef<Konva.Transformer>(null);
@@ -39,6 +52,28 @@ export function LiveCanvas({ item, fontFamily, maxH, onChange }: { item: SetItem
   }, []);
 
   const k = Math.min(w / item.size.width, maxH / item.size.height);
+
+  useEffect(() => {
+    if (!snapshotRef) return;
+    snapshotRef.current = () => {
+      const stage = stageRef.current;
+      const tr = trRef.current;
+      if (!stage) return null;
+      const keep = tr?.nodes() ?? [];
+      tr?.nodes([]);
+      try {
+        const ratio = Math.min(2, 360 / Math.max(1, stage.width()));
+        return stage.toDataURL({ mimeType: "image/jpeg", quality: 0.8, pixelRatio: ratio });
+      } catch {
+        return null; // 다른 주소 사진이 섞이면 못 찍는다 (목록에는 그림 없이)
+      } finally {
+        tr?.nodes(keep);
+      }
+    };
+    return () => {
+      snapshotRef.current = null;
+    };
+  }, [snapshotRef]);
   const layers = item.layers;
   const selected = layers.find((l) => l.id === selectedId) ?? null;
   const pickable = (l: Layer) => l.kind === "text" || l.kind === "image" || l.kind === "path";

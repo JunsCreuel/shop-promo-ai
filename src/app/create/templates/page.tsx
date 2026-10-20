@@ -17,7 +17,6 @@ export default function InfoTemplatesPage() {
       </header>
       <div className="mx-auto max-w-[800px] px-5 pb-8 pt-12 text-center">
         <h1 className="text-xl font-bold md:text-2xl">정보형 X배너 템플릿</h1>
-        <p className="mt-2 text-base text-muted">실제 매장 배너를 기준으로 만든 배치예요. 사진을 넣고 글을 고쳐서 바로 인쇄용으로 내려받을 수 있어요.</p>
       </div>
       <InfoTemplatesLoader />
     </div>
