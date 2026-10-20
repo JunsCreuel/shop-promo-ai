@@ -24,8 +24,7 @@ export function HeroPrompt() {
 
   return (
     <div className="mx-auto max-w-[800px] text-center">
-      <span className="inline-block rounded-full bg-brand-100 px-3 py-1 text-sm font-medium text-brand-700">에스테틱·피부관리샵 전용 홍보 서비스</span>
-      <div className="mt-6 flex min-h-[2.8em] items-center justify-center text-2xl md:text-3xl">
+      <div className="flex min-h-[2.8em] items-center justify-center text-2xl md:text-3xl">
         <TypingHeadline />
       </div>
       <p className="mx-auto mt-4 max-w-[560px] text-base text-muted md:text-lg">
