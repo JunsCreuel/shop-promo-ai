@@ -7,7 +7,7 @@ import { createSessionFromIdToken, revokeSession, sessionCookieOptions } from "@
 import { getShopByOwnerUid } from "@/lib/db/shops";
 import { createUserIfMissing, getUser, updateUser } from "@/lib/db/users";
 import { getManagerEmailsRaw, isUsingEmulators } from "@/lib/env";
-import { HttpError, assertSameOrigin, handleRouteError, readJson } from "@/lib/http";
+import { HttpError, assertSameOrigin, handleRouteError, jsonError, readJson } from "@/lib/http";
 import { clientIpFrom } from "@/lib/security/clientIp";
 import { buildConsents, hasRequiredConsents, saveConsents } from "@/lib/security/consentStore";
 import { assertRateLimit } from "@/lib/security/rateLimit";
@@ -101,7 +101,11 @@ export async function POST(request: Request) {
 
     return NextResponse.json({ ok: true, role: user.role, redirectTo });
   } catch (err) {
-    return handleRouteError(err);
+    if (err instanceof HttpError) return handleRouteError(err);
+    // 예상 못 한 오류는 원인 코드(예: auth/insufficient-permission, 7=PERMISSION_DENIED)를 화면에 같이 보여 준다. 토큰·이메일은 담지 않는다
+    const code = String((err as { code?: unknown }).code ?? "unknown").slice(0, 60);
+    console.error("[auth/session] 로그인 실패", code, err instanceof Error ? err.message.slice(0, 300) : "");
+    return jsonError(500, "internal_error", `로그인을 마치지 못했어요. 잠시 후 다시 시도해 주세요. (원인 코드 ${code})`);
   }
 }
 
