@@ -6,7 +6,6 @@ import { PromptBox } from "@/components/auto-banner/PromptBox";
 import { OptionsPanel } from "@/components/auto-banner/OptionsPanel";
 import { DEFAULT_OPTIONS, type AutoOptions } from "@/components/auto-banner/options";
 import { setPrompt } from "@/components/auto-banner/promptStore";
-import { TypingHeadline } from "./TypingHeadline";
 
 /** 첫 화면: Suno 처럼 타이핑 제목 + 입력창 하나. 만들기를 누르면 자동 제작 화면으로 넘어간다 */
 export function HeroPrompt() {
@@ -23,15 +22,25 @@ export function HeroPrompt() {
   }
 
   return (
-    <div className="mx-auto max-w-[800px] text-center">
-      <div className="flex min-h-[2.8em] items-center justify-center text-2xl md:text-3xl">
-        <TypingHeadline />
-      </div>
-      <p className="mx-auto mt-4 max-w-[560px] text-base text-muted md:text-lg">
-        가게 주소를 붙여 넣거나 한 줄로 적어 주세요. X배너·현수막·포스터 중 원하는 크기로 AI가 디자인해 드려요.
-      </p>
-      <div className="mt-8 space-y-4">
-        <PromptBox text={text} onText={setText} photos={photos} onPhotos={setPhotos} optionsOpen={open} onToggleOptions={() => setOpen((v) => !v)} onSubmit={submit} />
+    <div className="mx-auto max-w-[920px] text-center">
+      <h1 className="text-2xl font-bold leading-tight text-white md:text-3xl">어떤 홍보물을 만들어 볼까요?</h1>
+      <p className="mt-3 text-base text-white/55 md:text-lg">문장 한 줄로 배너·포스터·현수막까지</p>
+      <div className="mt-10 space-y-4">
+        <PromptBox
+          tone="dark"
+          text={text}
+          onText={setText}
+          photos={photos}
+          onPhotos={setPhotos}
+          optionsOpen={open}
+          onToggleOptions={() => setOpen((v) => !v)}
+          onSubmit={submit}
+          size={opt.sizes[0]}
+          onSize={(id) => {
+            touched.current.add("sizes");
+            setOpt((o) => ({ ...o, sizes: [id], preset: o.preset === "shop" && id !== "xbanner" ? "auto" : o.preset }));
+          }}
+        />
         {open && (
           <OptionsPanel
             opt={opt}

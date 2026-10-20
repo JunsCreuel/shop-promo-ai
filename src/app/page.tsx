@@ -10,7 +10,7 @@ import { PlanTable } from "@/components/pricing/PlanTable";
  * 내용 기준: docs/design/business.md (사업 틀). 디자인 규칙: DESIGN.md
  *
  * 섹션 구성 (같은 배치를 연달아 쓰지 않는다)
- * 1. 첫 화면 — Suno 처럼 가운데 타이핑 제목 + 입력창 하나 (+ 조건 설정)
+ * 1. 첫 화면 — 어두운 사진 배경 + 질문형 제목 + 유리 입력창 (+ 조건 설정)
  * 2. 고민 — 큰 글씨 한 문장 + 구분선으로 나눈 3줄 목록
  * 3. 서비스 — 크기가 다른 칸 4개(벤토): 가게 페이지 / 인쇄 배너 / 글 / 가격 일괄 변경
  * 4. 사용 방법 — 번호가 큰 가로 순서도
@@ -77,15 +77,15 @@ export default function Home() {
       </header>
 
       <main>
-        {/* 1. 첫 화면: Suno 처럼 타이핑 제목 + 입력창 하나 */}
-        <section className="px-5 pb-16 pt-16 md:pb-24 md:pt-24">
+        {/* 1. 첫 화면: 어두운 사진 배경 + 질문형 제목 + 유리 입력창 (트리포 스튜디오 느낌, DESIGN.md 6장) */}
+        <section className="relative isolate overflow-hidden bg-[#140d09] px-5 pb-20 pt-20 md:pb-28 md:pt-28">
+          {/* eslint-disable-next-line @next/next/no-img-element -- 배경 장식 사진 */}
+          <img src="/styles/directors_cut.jpg" alt="" aria-hidden className="absolute inset-0 -z-10 h-full w-full scale-110 object-cover opacity-70 blur-2xl" />
+          <div aria-hidden className="absolute inset-0 -z-10 bg-[radial-gradient(ellipse_at_center,rgba(20,13,9,0.2),rgba(20,13,9,0.85)_75%)]" />
           <HeroPrompt />
           <div className="mt-6 flex flex-wrap justify-center gap-x-6 text-sm font-medium">
-            <Link href="/banner" className="inline-flex min-h-11 items-center text-body underline-offset-4 hover:underline">
+            <Link href="/banner" className="inline-flex min-h-11 items-center text-white/60 underline-offset-4 hover:text-white hover:underline">
               템플릿으로 직접 만들기 →
-            </Link>
-            <Link href="/signup" className="inline-flex min-h-11 items-center text-body underline-offset-4 hover:underline">
-              우리 가게 페이지 만들기 →
             </Link>
           </div>
         </section>

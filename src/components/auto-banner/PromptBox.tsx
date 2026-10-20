@@ -4,8 +4,9 @@ import { useRef } from "react";
 import { EXAMPLES } from "./parse";
 
 /**
- * Suno 처럼 한 칸짜리 입력창.
- * ＋ 사진 올리기 · 조건 설정 열기 · 예시 넣기 · 만들기
+ * 만들기 입력창 (트리포 스튜디오 느낌의 큰 유리 상자, DESIGN.md 6장).
+ * 글 칸 · 아래 줄 왼쪽 크기 알약 · 오른쪽 사진 올리기·조건 설정·예시 넣기·만들기
+ * tone: dark = 첫 화면(어두운 사진 배경 위), light = /create
  * 사진은 브라우저 안 주소(blob:)로만 쓰고 서버로 보내지 않는다.
  */
 type Props = {
@@ -17,12 +18,25 @@ type Props = {
   onToggleOptions: () => void;
   onSubmit: () => void;
   submitLabel?: string;
+  tone?: "dark" | "light";
+  /** 지금 고른 크기와 바꾸기 (없으면 알약을 안 보여 줌) */
+  size?: string;
+  onSize?: (id: string) => void;
+  /** 고를 수 없는 크기 (요금제) */
+  sizeLocked?: (id: string) => boolean;
 };
 
-const ICON_BTN = "press inline-flex h-11 w-11 items-center justify-center rounded-full border border-line bg-white text-ink hover:bg-subtle";
+const QUICK_SIZES = [
+  { id: "xbanner", label: "X배너" },
+  { id: "a2", label: "포스터" },
+  { id: "banner3000", label: "현수막" },
+  { id: "sns", label: "SNS" },
+];
 
-export function PromptBox({ text, onText, photos, onPhotos, optionsOpen, onToggleOptions, onSubmit, submitLabel = "만들기" }: Props) {
+export function PromptBox({ text, onText, photos, onPhotos, optionsOpen, onToggleOptions, onSubmit, submitLabel = "만들기", tone = "light", size, onSize, sizeLocked }: Props) {
   const fileRef = useRef<HTMLInputElement>(null);
+  const dark = tone === "dark";
+  const iconBtn = `press inline-flex h-10 w-10 items-center justify-center rounded-full border ${dark ? "border-white/15 bg-white/5 text-white/80 hover:bg-white/10 hover:text-white" : "border-line bg-white text-ink hover:bg-subtle"}`;
 
   function addFiles(files: FileList | null) {
     if (!files) return;
@@ -44,10 +58,12 @@ export function PromptBox({ text, onText, photos, onPhotos, optionsOpen, onToggl
         e.preventDefault();
         onSubmit();
       }}
-      className="rounded-panel border border-line bg-white p-4 text-left shadow-float md:p-5"
+      className={`rounded-[28px] p-5 text-left md:p-6 ${
+        dark ? "border border-white/15 bg-white/[0.06] shadow-[0_24px_80px_rgba(0,0,0,0.45)] backdrop-blur-xl" : "border border-line bg-white shadow-float"
+      }`}
     >
       <label htmlFor="prompt" className="sr-only">
-        만들고 싶은 배너 설명
+        만들고 싶은 홍보물
       </label>
       <textarea
         id="prompt"
@@ -59,10 +75,10 @@ export function PromptBox({ text, onText, photos, onPhotos, optionsOpen, onToggl
             onSubmit();
           }
         }}
-        rows={2}
+        rows={3}
         maxLength={500}
-        placeholder="가게 홈페이지·네이버 플레이스 주소를 붙여 넣거나, 만들고 싶은 걸 적어 주세요"
-        className="w-full resize-none bg-transparent px-1 text-base leading-relaxed text-ink outline-none placeholder:text-muted md:text-lg"
+        placeholder="가게 이름, 이벤트, 원하는 분위기를 적어 주세요"
+        className={`w-full resize-none bg-transparent px-1 text-base leading-relaxed outline-none md:text-lg ${dark ? "text-white placeholder:text-white/40" : "text-ink placeholder:text-muted"}`}
       />
 
       {photos.length > 0 && (
@@ -88,42 +104,56 @@ export function PromptBox({ text, onText, photos, onPhotos, optionsOpen, onToggl
         </ul>
       )}
 
-      <div className="mt-3 flex items-center gap-2">
-        <button type="button" onClick={() => fileRef.current?.click()} className={ICON_BTN} aria-label="사진 올리기 (가게 사진·메뉴판)" title="사진 올리기">
-          <svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" aria-hidden>
-            <path d="M10 4v12M4 10h12" />
-          </svg>
-        </button>
-        <input ref={fileRef} type="file" accept="image/*" multiple className="hidden" onChange={(e) => addFiles(e.target.files)} />
-        <button
-          type="button"
-          onClick={onToggleOptions}
-          aria-expanded={optionsOpen}
-          className={`press inline-flex h-11 items-center gap-2 rounded-full border px-4 text-sm font-medium ${optionsOpen ? "border-ink bg-ink text-white" : "border-line bg-white text-ink hover:bg-subtle"}`}
-        >
-          <svg width="18" height="18" viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" aria-hidden>
-            <path d="M4 5h12M4 10h12M4 15h12" />
-            <circle cx="8" cy="5" r="1.8" fill="currentColor" />
-            <circle cx="13" cy="10" r="1.8" fill="currentColor" />
-            <circle cx="7" cy="15" r="1.8" fill="currentColor" />
-          </svg>
-          조건 설정
-        </button>
+      <div className="mt-4 flex flex-wrap items-center gap-2">
+        {size && onSize && (
+          <div className={`flex items-center gap-1 rounded-full border p-1 ${dark ? "border-white/15 bg-black/20" : "border-line bg-subtle"}`} role="group" aria-label="크기">
+            {QUICK_SIZES.map((q) => {
+              const on = size === q.id;
+              const locked = sizeLocked?.(q.id) ?? false;
+              return (
+                <button
+                  key={q.id}
+                  type="button"
+                  onClick={() => onSize(q.id)}
+                  disabled={locked}
+                  aria-pressed={on}
+                  className={`press h-8 rounded-full px-3.5 text-sm transition-colors disabled:opacity-35 ${
+                    on ? (dark ? "bg-white/15 font-medium text-brand-300" : "bg-white font-medium text-brand-700 shadow-sm") : dark ? "text-white/75 hover:text-white" : "text-body hover:text-ink"
+                  }`}
+                >
+                  {q.label}
+                </button>
+              );
+            })}
+          </div>
+        )}
         <div className="ml-auto flex items-center gap-2">
-          <button type="button" onClick={dice} className={ICON_BTN} aria-label="예시 문장 넣기" title="예시 넣기">
-            <svg width="20" height="20" viewBox="0 0 20 20" fill="none" aria-hidden>
-              <rect x="3" y="3" width="14" height="14" rx="3.5" stroke="currentColor" strokeWidth="1.8" />
-              <circle cx="7.5" cy="7.5" r="1.3" fill="currentColor" />
-              <circle cx="12.5" cy="12.5" r="1.3" fill="currentColor" />
-              <circle cx="12.5" cy="7.5" r="1.3" fill="currentColor" />
-              <circle cx="7.5" cy="12.5" r="1.3" fill="currentColor" />
+          <button type="button" onClick={() => fileRef.current?.click()} className={iconBtn} aria-label="사진 올리기 (가게 사진·메뉴판)" title="사진 올리기">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+              <rect x="3" y="5" width="15" height="14" rx="2" />
+              <circle cx="8.5" cy="10" r="1.5" />
+              <path d="m18 15-4-4-8 8M19 2v6M16 5h6" />
             </svg>
           </button>
-          <button type="submit" className="press inline-flex h-11 items-center gap-2 rounded-full bg-brand-700 px-6 text-base font-medium text-white hover:bg-brand-800 active:bg-brand-900">
-            <svg width="16" height="16" viewBox="0 0 100 100" aria-hidden>
-              <path fill="currentColor" d="M50 0 C54 36 64 46 100 50 C64 54 54 64 50 100 C46 64 36 54 0 50 C36 46 46 36 50 0 Z" />
+          <input ref={fileRef} type="file" accept="image/*" multiple className="hidden" onChange={(e) => addFiles(e.target.files)} />
+          <button type="button" onClick={onToggleOptions} aria-expanded={optionsOpen} className={`${iconBtn} ${optionsOpen ? (dark ? "!bg-white/20 !text-white" : "!bg-ink !text-white") : ""}`} aria-label="조건 설정" title="조건 설정">
+            <svg width="18" height="18" viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" aria-hidden>
+              <path d="M4 5h12M4 10h12M4 15h12" />
+              <circle cx="8" cy="5" r="1.8" fill="currentColor" />
+              <circle cx="13" cy="10" r="1.8" fill="currentColor" />
+              <circle cx="7" cy="15" r="1.8" fill="currentColor" />
             </svg>
+          </button>
+          <button type="button" onClick={dice} className={iconBtn} aria-label="예시 문장 넣기" title="예시 넣기">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+              <path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-3.5 10.9c.6.4 1 1.1 1 1.8V16h5v-.3c0-.7.4-1.4 1-1.8A6 6 0 0 0 12 3Z" />
+            </svg>
+          </button>
+          <button type="submit" className="press inline-flex h-10 items-center gap-2 rounded-full bg-brand-700 px-6 text-base font-bold text-white hover:bg-brand-800 active:bg-brand-900">
             {submitLabel}
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+              <path d="M5 5v7a3 3 0 0 0 3 3h11M15 11l4 4-4 4" />
+            </svg>
           </button>
         </div>
       </div>

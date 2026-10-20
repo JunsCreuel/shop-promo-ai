@@ -432,6 +432,12 @@ export default function AutoCreate({ initialName = "", initialCredits, initialDe
           optionsOpen={optionsOpen}
           onToggleOptions={() => setOptionsOpen((v) => !v)}
           onSubmit={() => make()}
+          size={opt.sizes[0]}
+          onSize={(id) => {
+            touched.current.add("sizes");
+            setOpt((o) => ({ ...o, sizes: [id], preset: o.preset === "shop" && id !== "xbanner" ? "auto" : o.preset }));
+          }}
+          sizeLocked={(id) => Boolean(initialCredits && !initialCredits.unlimited && !sizeAllowed(initialCredits.plan, id))}
         />
         <div className="flex flex-wrap items-center gap-x-4 gap-y-1 px-1">
           <button type="button" onClick={() => menuRef.current?.click()} className="press inline-flex min-h-11 items-center gap-2 text-sm font-medium text-brand-700 underline-offset-4 hover:underline">
