@@ -20,6 +20,7 @@ import { OptionsPanel } from "./OptionsPanel";
 import { callAnalyze, callDesign, callHero, callImage, shrinkForAi, sourceMessage, type AiResult, type AiSource, type DesignHero } from "./aiClient";
 import type { BannerSpec } from "./bannerSpec";
 import { composeSpec } from "./specRender";
+import { applyEdit, callEdit, withPhoto } from "./aiEdit";
 
 /**
  * 자동 제작 화면 (/create). 입력창 하나 + 조건 설정 → 고른 크기·스타일로 디자인 1장.
@@ -32,6 +33,7 @@ import { composeSpec } from "./specRender";
 
 const INPUT = "h-12 w-full rounded-btn border border-line bg-white px-4 text-base outline-none focus:border-2 focus:border-ink";
 const REGEN_LIMIT = 3;
+const EDIT_LIMIT = 5;
 
 type AiState = { status: "idle" | "loading" | "done" | "off" | "error"; message?: string; result?: AiResult; source?: AiSource };
 
@@ -58,6 +60,12 @@ type Result = {
   photoMsg?: string;
   /** 다시 만든 횟수 */
   regen: number;
+  /** 말로 고친 버전들 (원본은 위 값으로 그린다) */
+  versions?: { item: SetItem; summary: string }[];
+  /** 보고 있는 버전 (-1 이면 원본) */
+  view?: number;
+  editing?: boolean;
+  editMsg?: string;
 };
 
 const CHOSEN_LABEL: Partial<Record<keyof AutoOptions, string>> = { purpose: "용도", tone: "문구 말투", audience: "손님층", sizes: "크기", color: "주 색", preset: "디자인 스타일" };
@@ -203,7 +211,7 @@ export default function AutoCreate({ initialName = "" }: { initialName?: string 
     if (!result || result.regen >= REGEN_LIMIT) return;
     const id = ++req.current;
     const r = ai.status === "done" ? (ai.result ?? null) : null;
-    const base: Result = { ...result, regen: result.regen + 1, photo: undefined, photoStatus: "idle", spec: result.mode === "shop" ? undefined : result.spec, status: result.mode === "shop" ? "loading" : "done" };
+    const base: Result = { ...result, versions: undefined, view: -1, editMsg: undefined, regen: result.regen + 1, photo: undefined, photoStatus: "idle", spec: result.mode === "shop" ? undefined : result.spec, status: result.mode === "shop" ? "loading" : "done" };
     void start(id, base, opt, r ?? undefined, shop);
   }
 
@@ -249,13 +257,45 @@ export default function AutoCreate({ initialName = "" }: { initialName?: string 
     return { size, ...composeStyled(STYLE_PRESETS[result.style], content, pal, size, result.photo ?? null, eff.audience, { textScale: eff.textScale, decor: eff.decor }) };
   }, [result, photos, footerFacts, eff, shop, aiCopy]);
 
+  // 말로 고친 버전을 보고 있으면 그 버전을 보여 준다
+  const shown: SetItem | null = result && result.view !== undefined && result.view >= 0 ? (result.versions?.[result.view]?.item ?? item) : item;
+
+  /** 말로 고치기: 보고 있는 버전을 고쳐 새 버전을 만든다 (사진을 바꾸라면 새 사진까지) */
+  async function editWith(instruction: string) {
+    if (!result || !shown || result.editing || (result.versions?.length ?? 0) >= EDIT_LIMIT) return;
+    const id = req.current;
+    const base = shown;
+    setResult((x) => (x ? { ...x, editing: true, editMsg: undefined } : x));
+    const res = await callEdit(instruction, base);
+    if (id !== req.current) return;
+    if (res.kind !== "ok") return setResult((x) => (x ? { ...x, editing: false, editMsg: res.kind === "off" ? "AI 수정 기능이 아직 연결되지 않았어요." : res.message } : x));
+    const next = applyEdit(base, res.result);
+    let at = -1;
+    setResult((x) => {
+      if (!x) return x;
+      const versions = [...(x.versions ?? []), { item: next, summary: res.result.summary }];
+      at = versions.length - 1;
+      return { ...x, versions, view: at, editing: false };
+    });
+    if (!res.result.hero) return;
+    setResult((x) => (x ? { ...x, photoStatus: "loading" } : x));
+    const ph = await callHero(res.result.hero);
+    if (id !== req.current) return;
+    setResult((x) => {
+      if (!x) return x;
+      if (ph.kind !== "ok") return { ...x, photoStatus: ph.kind === "off" ? "off" : "error", photoMsg: ph.kind === "error" ? ph.message : undefined };
+      const versions = (x.versions ?? []).map((v, i) => (i === at ? { ...v, item: withPhoto(v.item, ph.image) } : v));
+      return { ...x, versions, photoStatus: "idle" };
+    });
+  }
+
   // 캔버스 글꼴을 미리 받아 둔 뒤 다시 그린다
-  const fontKey = item ? item.layers.map((l) => (l.kind === "text" ? `${l.font}${l.fontWeight}${l.text}` : "")).join("") : "";
+  const fontKey = shown ? shown.layers.map((l) => (l.kind === "text" ? `${l.font}${l.fontWeight}${l.text}` : "")).join("") : "";
   useEffect(() => {
-    if (!item) return;
+    if (!shown) return;
     let alive = true;
     const jobs: Promise<unknown>[] = [loadCanvasSans(fontFamily)];
-    for (const l of item.layers) if (l.kind === "text" && l.font && l.font !== "sans") jobs.push(loadFontFor(l.font, l.fontWeight, l.text, Boolean(l.italic)));
+    for (const l of shown.layers) if (l.kind === "text" && l.font && l.font !== "sans") jobs.push(loadFontFor(l.font, l.fontWeight, l.text, Boolean(l.italic)));
     Promise.all(jobs).then(() => alive && setFontsTick((t) => t + 1));
     return () => {
       alive = false;
@@ -373,7 +413,16 @@ export default function AutoCreate({ initialName = "" }: { initialName?: string 
           </h2>
           <div className="mt-6">
             {result ? (
-              <ResultCard key={`${result.sizeId}-${result.style}-${result.regen}-${fontsTick}`} state={result} item={item} fontFamily={fontFamily} onRegen={regenerate} onPick={openInEditor} />
+              <ResultCard
+                key={`${result.sizeId}-${result.style}-${result.regen}-${result.view ?? -1}-${fontsTick}`}
+                state={result}
+                item={shown}
+                fontFamily={fontFamily}
+                onRegen={regenerate}
+                onPick={openInEditor}
+                onEdit={(t) => void editWith(t)}
+                onView={(v) => setResult((x) => (x ? { ...x, view: v } : x))}
+              />
             ) : (
               <Waiting text="AI 담당자가 가게를 읽고 디자인을 정하고 있어요…" />
             )}
@@ -438,11 +487,31 @@ function Waiting({ text }: { text: string }) {
 }
 
 /** 결과 한 장 + 다시 만들기(횟수 제한)·편집하기 */
-function ResultCard({ state, item, fontFamily, onRegen, onPick }: { state: Result; item: SetItem | null; fontFamily: string; onRegen: () => void; onPick: (it: SetItem) => void }) {
+function ResultCard({
+  state,
+  item,
+  fontFamily,
+  onRegen,
+  onPick,
+  onEdit,
+  onView,
+}: {
+  state: Result;
+  item: SetItem | null;
+  fontFamily: string;
+  onRegen: () => void;
+  onPick: (it: SetItem) => void;
+  onEdit: (instruction: string) => void;
+  onView: (v: number) => void;
+}) {
+  const [ask, setAsk] = useState("");
   if (state.status === "loading") return <Waiting text="AI 아트디렉터가 설계하고 있어요…" />;
   if (state.status !== "done" || !item)
     return <div className="rounded-card bg-subtle p-6 text-sm text-muted">{state.status === "off" ? "AI 아트디렉터가 아직 연결되지 않았어요." : state.message}</div>;
   const left = REGEN_LIMIT - state.regen;
+  const versions = state.versions ?? [];
+  const view = state.view ?? -1;
+  const editsLeft = EDIT_LIMIT - versions.length;
   const busy = state.photoStatus === "loading";
   const wide = item.size.width / item.size.height > 1.6;
   return (
@@ -456,6 +525,33 @@ function ResultCard({ state, item, fontFamily, onRegen, onPick }: { state: Resul
           </div>
         )}
       </div>
+      <form
+        onSubmit={(e) => {
+          e.preventDefault();
+          if (!ask.trim() || state.editing || editsLeft <= 0) return;
+          onEdit(ask.trim());
+          setAsk("");
+        }}
+        className="flex items-center gap-2 rounded-full border border-line bg-white p-1.5 pl-5 shadow-sm focus-within:border-ink"
+      >
+        <input
+          value={ask}
+          onChange={(e) => setAsk(e.target.value)}
+          maxLength={300}
+          disabled={state.editing || editsLeft <= 0}
+          placeholder="예: 제목 더 크게, 색은 따뜻하게, 사진은 더 밝게"
+          aria-label="AI에게 고칠 내용"
+          className="h-10 min-w-0 flex-1 bg-transparent text-base outline-none disabled:opacity-50"
+        />
+        <button
+          type="submit"
+          disabled={!ask.trim() || state.editing || editsLeft <= 0}
+          className="press inline-flex h-10 shrink-0 items-center gap-2 rounded-full bg-ink px-5 text-sm font-medium text-white disabled:opacity-40"
+        >
+          {state.editing && <span className="inline-block h-4 w-4 animate-spin rounded-full border-2 border-white/40 border-t-white" aria-hidden />}
+          AI로 고치기
+        </button>
+      </form>
       {state.spec?.name && <p className="text-base font-bold">{state.spec.name}</p>}
       <div className="flex flex-wrap items-center gap-2">
         <button type="button" onClick={() => onPick(item)} className="press inline-flex h-11 items-center rounded-full bg-brand-700 px-5 text-sm font-medium text-white hover:bg-brand-800 active:bg-brand-900">
@@ -473,6 +569,27 @@ function ResultCard({ state, item, fontFamily, onRegen, onPick }: { state: Resul
       </div>
       {state.photoStatus === "off" && <p className="text-sm text-muted">AI 사진 기능이 아직 연결되지 않았어요.</p>}
       {state.photoStatus === "error" && <p className="text-sm text-danger">{state.photoMsg}</p>}
+
+      {state.editMsg && <p className="text-sm text-danger">{state.editMsg}</p>}
+      {versions.length > 0 && (
+        <div className="space-y-2">
+          <div className="flex flex-wrap items-center gap-2">
+            {[-1, ...versions.map((_, i) => i)].map((v) => (
+              <button
+                key={v}
+                type="button"
+                onClick={() => onView(v)}
+                aria-pressed={view === v}
+                className={`press inline-flex h-9 items-center rounded-full border px-3 text-sm ${view === v ? "border-ink bg-ink font-medium text-white" : "border-line bg-white text-body hover:bg-subtle"}`}
+              >
+                {v < 0 ? "원본" : `수정 ${v + 1}`}
+              </button>
+            ))}
+            <span className="text-sm text-muted">{editsLeft > 0 ? `AI 수정 ${editsLeft}번 남았어요` : "AI 수정을 다 썼어요"}</span>
+          </div>
+          {view >= 0 && <p className="text-sm text-body">{versions[view]?.summary}</p>}
+        </div>
+      )}
     </div>
   );
 }
