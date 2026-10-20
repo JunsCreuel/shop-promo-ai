@@ -237,9 +237,9 @@ export default function Home() {
         <section className="mx-auto max-w-[1120px] px-5 py-16 md:py-24">
           <div className="flex flex-col items-start gap-8 rounded-panel bg-brand-500 p-8 text-white md:flex-row md:items-center md:justify-between md:p-12">
             <h2 className="text-xl font-bold leading-snug md:text-2xl">
-              홍보물은 AI에게,
+              홍보물은 PROMO에게,
               <br />
-              사장님은 가게에만
+              사장님은 간편하게
             </h2>
             <Link href="/create" className="press inline-flex h-12 shrink-0 items-center rounded-btn bg-white px-6 text-base font-medium text-brand-700 hover:bg-brand-50 active:bg-brand-100">
               무료로 1장 만들어 보기
