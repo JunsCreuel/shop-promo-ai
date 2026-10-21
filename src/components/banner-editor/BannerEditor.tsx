@@ -21,6 +21,7 @@ import { clearDraft, peekDraft } from "./draft";
 import { FONT_LABELS, canvasSansFamily, loadCanvasSans, loadFontFor } from "./fonts";
 import Link from "next/link";
 import { loadDesign, saveDesign } from "../auto-banner/designsClient";
+import { WATERMARK_BG, addWatermark } from "./watermark";
 
 /**
  * 배너 편집기 (캔바처럼). 화면 전체를 쓴다.
@@ -54,7 +55,7 @@ const TEXT_PRESETS: { label: string; layer: Partial<TextLayer> }[] = [
 ];
 
 /** hq: 인쇄용 고화질을 쓸 수 있는지 (스탠다드·프로·관리자). 못 쓰면 메뉴에 "스탠다드부터" */
-export default function BannerEditor({ designId: initialDesignId = null, hq = false }: { designId?: string | null; hq?: boolean }) {
+export default function BannerEditor({ designId: initialDesignId = null, hq = false, watermark = false }: { designId?: string | null; hq?: boolean; watermark?: boolean }) {
   // 자동 제작에서 고른 시안이 있으면 그걸로 시작한다
   const [draft] = useState(() => peekDraft());
   const [panel, setPanel] = useState<Panel | null>(draft ? null : "template");
@@ -330,8 +331,14 @@ export default function BannerEditor({ designId: initialDesignId = null, hq = fa
     await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
     const stage = stageRef.current;
     if (!stage) return;
-    const blob = (await stage.toBlob({ pixelRatio: out.w / (size.width * scale), mimeType: format === "jpg" ? "image/jpeg" : "image/png", quality: 0.95 })) as Blob | null;
+    const mime = format === "jpg" ? "image/jpeg" : "image/png";
+    let blob = (await stage.toBlob({ pixelRatio: out.w / (size.width * scale), mimeType: mime, quality: 0.95 })) as Blob | null;
     if (!blob) return;
+    // 무료 체험: 워터마크 + 미리보기 화질
+    if (watermark) {
+      blob = await addWatermark(blob, mime);
+      tag += "-preview";
+    }
     const url = URL.createObjectURL(blob);
     const a = document.createElement("a");
     a.href = url;
@@ -736,7 +743,7 @@ export default function BannerEditor({ designId: initialDesignId = null, hq = fa
             className="relative flex min-h-0 flex-1 items-center justify-center overflow-auto bg-[#eef0f3] p-8"
             onMouseDown={(e) => e.target === e.currentTarget && setSelectedId(null)}
           >
-            <div className="shadow-xl">
+            <div className="relative shadow-xl">
               <Stage
                 ref={stageRef}
                 width={size.width * scale}
@@ -761,6 +768,7 @@ export default function BannerEditor({ designId: initialDesignId = null, hq = fa
                   />
                 </SharpLayer>
               </Stage>
+              {watermark && <div aria-hidden className="pointer-events-none absolute inset-0" style={{ backgroundImage: WATERMARK_BG }} />}
             </div>
             {/* 확대·축소 */}
             <div className="absolute bottom-4 right-4 flex items-center gap-1 rounded-full border border-line bg-white px-2 py-1 text-sm shadow-sm">

@@ -23,7 +23,7 @@ import { LiveCanvas } from "./LiveCanvas";
 import { loadDesign, saveDesign } from "./designsClient";
 import type { Layer } from "../banner-editor/templates";
 import { onCredits } from "./aiClient";
-import { researchAllowed, sizeAllowed, styleAllowed, type CreditStatus } from "@/lib/credits/plans";
+import { researchAllowed, sizeAllowed, styleAllowed, watermarkOn, type CreditStatus } from "@/lib/credits/plans";
 
 /**
  * 자동 제작 화면 (/create). 입력창 하나 + 조건 설정 → 고른 크기·스타일로 디자인 1장.
@@ -570,6 +570,7 @@ export default function AutoCreate({ initialName = "", initialCredits, initialDe
                 onManual={manualEdit}
                 snapshotRef={snapshotRef}
                 onView={(v) => setResult((x) => (x ? { ...x, view: v } : x))}
+                watermark={Boolean(initialCredits && !initialCredits.unlimited && watermarkOn(initialCredits.plan))}
               />
             ) : (
               <Waiting text="AI 담당자가 가게를 읽고 디자인을 정하고 있어요…" />
@@ -708,6 +709,7 @@ function ResultCard({
   onView,
   onManual,
   snapshotRef,
+  watermark,
 }: {
   state: Result;
   item: SetItem | null;
@@ -718,6 +720,8 @@ function ResultCard({
   onView: (v: number) => void;
   onManual: (layers: Layer[]) => void;
   snapshotRef: React.MutableRefObject<(() => string | null) | null>;
+  /** 무료 체험: 미리보기에 워터마크 */
+  watermark: boolean;
 }) {
   const [ask, setAsk] = useState("");
   if (state.status === "loading") return <Waiting text="PROMO가 제작 중…" />;
@@ -730,7 +734,7 @@ function ResultCard({
   return (
     <div className="space-y-4">
       <div className="relative grid">
-        <LiveCanvas item={item} fontFamily={fontFamily} maxH={wide ? 420 : 720} onChange={onManual} snapshotRef={snapshotRef} />
+        <LiveCanvas item={item} fontFamily={fontFamily} maxH={wide ? 420 : 720} onChange={onManual} snapshotRef={snapshotRef} watermark={watermark} />
         {busy && (
           <div className="pointer-events-none absolute inset-2 flex flex-col items-center justify-center gap-3 rounded-card bg-white/70 text-sm font-medium text-body backdrop-blur-sm" role="status">
             <span className="inline-block h-6 w-6 animate-spin rounded-full border-2 border-brand-300 border-t-brand-700" aria-hidden />

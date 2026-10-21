@@ -77,6 +77,11 @@ export function printHqAllowed(plan: CreditPlan): boolean {
   return plan === "standard" || plan === "pro";
 }
 
+/** 무료 체험은 미리보기에 워터마크 (화면·내려받기) */
+export function watermarkOn(plan: CreditPlan): boolean {
+  return plan === "free";
+}
+
 /** 시장 조사(웹 검색으로 평균 가격·다른 가게 짜임새)를 쓸 수 있는 요금제 */
 export function researchAllowed(plan: CreditPlan): boolean {
   return plan === "standard" || plan === "pro";

@@ -8,6 +8,7 @@ import { LayerNode } from "../banner-editor/nodes";
 import { fontFamilyOf } from "../banner-editor/fonts";
 import type { Layer, TextLayer } from "../banner-editor/templates";
 import type { SetItem } from "./compose";
+import { WATERMARK_BG } from "../banner-editor/watermark";
 
 /**
  * 결과 화면에서 바로 고치기.
@@ -26,6 +27,7 @@ export function LiveCanvas({
   maxH,
   onChange,
   snapshotRef,
+  watermark = false,
 }: {
   item: SetItem;
   fontFamily: string;
@@ -33,6 +35,8 @@ export function LiveCanvas({
   onChange: (layers: Layer[]) => void;
   /** 내 디자인 목록용 작은 그림을 뽑는 함수를 여기에 넣어 준다 (선택 상자는 빼고 찍음) */
   snapshotRef?: MutableRefObject<(() => string | null) | null>;
+  /** 무료 체험: 캔버스 위에 워터마크 */
+  watermark?: boolean;
 }) {
   const boxRef = useRef<HTMLDivElement>(null);
   const stageRef = useRef<Konva.Stage>(null);
@@ -188,6 +192,7 @@ export function LiveCanvas({
             />
           </SharpLayer>
         </Stage>
+        {watermark && <div aria-hidden className="pointer-events-none absolute inset-0" style={{ backgroundImage: WATERMARK_BG }} />}
 
         {/* 선택한 글 위에 떠 있는 도구 막대 */}
         {text && box && !editing && (
