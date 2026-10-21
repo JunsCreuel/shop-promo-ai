@@ -1,6 +1,6 @@
 "use client";
 
-import { createContext, useContext, useState, type ReactNode } from "react";
+import { createContext, useContext, useEffect, useState, type ReactNode } from "react";
 
 /**
  * 관리자 바로 수정 (첫 화면).
@@ -26,6 +26,31 @@ export function SiteTextProvider({ texts: initial, lists, admin, children }: { t
   const [texts, setTexts] = useState(initial);
   const [editing, setEditing] = useState(false);
   const [status, setStatus] = useState("");
+  // 서버가 내려 준 admin 만 믿지 않고, 지금 쿠키로 관리자인지 서버에 한 번 더 묻는다
+  // (로그아웃 뒤 뒤로 가기·브라우저 캐시로 예전 화면이 보여도 수정 버튼이 뜨지 않게)
+  const [verified, setVerified] = useState(false);
+  useEffect(() => {
+    if (!admin) return;
+    let alive = true;
+    const check = () =>
+      fetch("/api/admin/content", { cache: "no-store" })
+        .then((r) => alive && setVerified(r.ok))
+        .catch(() => alive && setVerified(false));
+    void check();
+    const onShow = (e: PageTransitionEvent) => {
+      if (e.persisted) {
+        setVerified(false);
+        setEditing(false);
+        void check();
+      }
+    };
+    window.addEventListener("pageshow", onShow);
+    return () => {
+      alive = false;
+      window.removeEventListener("pageshow", onShow);
+    };
+  }, [admin]);
+  const isAdmin = admin && verified;
 
   async function save(key: string, value: string) {
     setStatus("저장 중…");
@@ -46,9 +71,9 @@ export function SiteTextProvider({ texts: initial, lists, admin, children }: { t
   }
 
   return (
-    <SiteTextContext.Provider value={{ texts, lists, admin, editing, setEditing, save, status }}>
+    <SiteTextContext.Provider value={{ texts, lists, admin: isAdmin, editing: isAdmin && editing, setEditing, save, status }}>
       {children}
-      {admin && <EditToggle />}
+      {isAdmin && <EditToggle />}
     </SiteTextContext.Provider>
   );
 }

@@ -7,6 +7,7 @@ import { HeroPrompt } from "@/components/landing/HeroPrompt";
 import { PlanTable } from "@/components/pricing/PlanTable";
 import { Editable as E, SiteTextProvider } from "@/components/content/SiteText";
 import { getSessionUser } from "@/lib/auth/session";
+import { LogoutButton } from "@/components/auth/LogoutButton";
 import { getSiteContent } from "@/lib/content/store";
 
 /**
@@ -81,12 +82,24 @@ export default async function Home() {
             <a href="#faq" className="hover:text-ink">자주 묻는 질문</a>
           </nav>
           <div className="flex items-center gap-1">
-            <Link href="/login" className="press hidden h-11 items-center whitespace-nowrap rounded-btn px-3 text-sm text-body sm:inline-flex md:inline-flex hover:bg-subtle active:bg-line-soft">
-              로그인
-            </Link>
-            <Link href="/signup" className="press inline-flex h-11 items-center whitespace-nowrap rounded-btn bg-brand-700 px-4 text-sm font-medium text-white hover:bg-brand-800 active:bg-brand-900">
-              시작하기
-            </Link>
+            {/* 로그인한 상태면 로그아웃·만들기 (관리자 세션이 남아 있는지 바로 보이게) */}
+            {user ? (
+              <>
+                <LogoutButton className="hidden h-11 px-3 sm:inline-flex" />
+                <Link href="/create" className="press inline-flex h-11 items-center whitespace-nowrap rounded-btn bg-brand-700 px-4 text-sm font-medium text-white hover:bg-brand-800 active:bg-brand-900">
+                  만들기
+                </Link>
+              </>
+            ) : (
+              <>
+                <Link href="/login" className="press hidden h-11 items-center whitespace-nowrap rounded-btn px-3 text-sm text-body sm:inline-flex md:inline-flex hover:bg-subtle active:bg-line-soft">
+                  로그인
+                </Link>
+                <Link href="/signup" className="press inline-flex h-11 items-center whitespace-nowrap rounded-btn bg-brand-700 px-4 text-sm font-medium text-white hover:bg-brand-800 active:bg-brand-900">
+                  시작하기
+                </Link>
+              </>
+            )}
             <MobileMenu />
           </div>
         </div>

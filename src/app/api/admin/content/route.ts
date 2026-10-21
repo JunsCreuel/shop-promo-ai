@@ -13,6 +13,16 @@ const bodySchema = z.object({
   value: z.string().max(500),
 });
 
+/** GET: 지금 로그인한 사람이 관리자인지 (화면의 수정 버튼이 뜨기 전에 확인) */
+export async function GET() {
+  try {
+    await requireApiUser("manager");
+    return NextResponse.json({ ok: true }, { headers: { "cache-control": "no-store" } });
+  } catch (err) {
+    return handleRouteError(err);
+  }
+}
+
 export async function POST(request: Request) {
   try {
     const user = await requireApiUser("manager");
