@@ -8,6 +8,6 @@ const BannerEditor = dynamic(() => import("./BannerEditor"), {
   loading: () => <p className="py-20 text-center text-muted">불러오는 중…</p>,
 });
 
-export default function EditorLoader({ designId, hq, watermark }: { designId?: string | null; hq?: boolean; watermark?: boolean }) {
-  return <BannerEditor designId={designId} hq={hq} watermark={watermark} />;
+export default function EditorLoader({ designId, hq, watermark, screenOnly }: { designId?: string | null; hq?: boolean; watermark?: boolean; screenOnly?: boolean }) {
+  return <BannerEditor designId={designId} hq={hq} watermark={watermark} screenOnly={screenOnly} />;
 }

@@ -52,6 +52,13 @@ export function exportPixels(size: BannerSize): { w: number; h: number; dpi: num
   return { w: px(size.mm.w, dpi), h: px(size.mm.h, dpi), dpi };
 }
 
+/** 화면용 크기: 긴 변 2000px 까지 (라이트 요금제 저장 화질, 인쇄 dpi 아님) */
+export const SCREEN_MAX = 2000;
+export function screenPixels(size: BannerSize): { w: number; h: number; dpi: number } {
+  const k = Math.min(1, SCREEN_MAX / Math.max(size.width, size.height));
+  return { w: Math.round(size.width * k), h: Math.round(size.height * k), dpi: 0 };
+}
+
 // ───────────────────────── 레이어 ─────────────────────────
 
 /** 단색 또는 그라데이션 */

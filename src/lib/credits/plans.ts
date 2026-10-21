@@ -77,6 +77,11 @@ export function printHqAllowed(plan: CreditPlan): boolean {
   return plan === "standard" || plan === "pro";
 }
 
+/** 라이트는 화면용 PNG 만 (인쇄 크기 JPG·고화질은 스탠다드부터) */
+export function screenOnly(plan: CreditPlan): boolean {
+  return plan === "lite";
+}
+
 /** 무료 체험은 미리보기에 워터마크 (화면·내려받기) */
 export function watermarkOn(plan: CreditPlan): boolean {
   return plan === "free";

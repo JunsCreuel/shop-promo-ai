@@ -8,6 +8,7 @@ import {
   BANNER_SIZES,
   BANNER_TEMPLATES,
   exportPixels,
+  screenPixels,
   fitLayers,
   layoutFor,
   type BannerSize,
@@ -55,7 +56,18 @@ const TEXT_PRESETS: { label: string; layer: Partial<TextLayer> }[] = [
 ];
 
 /** hq: 인쇄용 고화질을 쓸 수 있는지 (스탠다드·프로·관리자). 못 쓰면 메뉴에 "스탠다드부터" */
-export default function BannerEditor({ designId: initialDesignId = null, hq = false, watermark = false }: { designId?: string | null; hq?: boolean; watermark?: boolean }) {
+export default function BannerEditor({
+  designId: initialDesignId = null,
+  hq = false,
+  watermark = false,
+  screenOnly = false,
+}: {
+  designId?: string | null;
+  hq?: boolean;
+  watermark?: boolean;
+  /** 라이트: 화면용 PNG 만 (긴 변 2000px) */
+  screenOnly?: boolean;
+}) {
   // 자동 제작에서 고른 시안이 있으면 그걸로 시작한다
   const [draft] = useState(() => peekDraft());
   const [panel, setPanel] = useState<Panel | null>(draft ? null : "template");
@@ -97,7 +109,7 @@ export default function BannerEditor({ designId: initialDesignId = null, hq = fa
 
   const fit = Math.min(box.w / size.width, box.h / size.height);
   const scale = zoom ?? fit;
-  const out = exportPixels(size);
+  const out = screenOnly ? screenPixels(size) : exportPixels(size);
   const selected = layers.find((l) => l.id === selectedId) ?? null;
 
   useEffect(() => {
@@ -349,6 +361,7 @@ export default function BannerEditor({ designId: initialDesignId = null, hq = fa
 
   /** 인쇄소에는 JPG, 투명 배경이 필요하면 PNG, 사진까지 선명하게는 인쇄용 고화질 */
   async function download(kind: "jpg" | "png" | "hq") {
+    if (screenOnly && kind !== "png") return; // 라이트는 화면용 PNG 만
     setSaving(true);
     setDlMsg(null);
     try {
@@ -539,7 +552,14 @@ export default function BannerEditor({ designId: initialDesignId = null, hq = fa
             내 디자인
           </Link>
           {dlMsg && <span className="hidden text-xs text-danger md:inline">{dlMsg}</span>}
-          <DownloadMenu saving={saving} print={Boolean(size.mm)} hq={hq} info={size.mm ? `${size.mm.w}×${size.mm.h}mm · ${out.w}×${out.h}px (${out.dpi}dpi)` : `${out.w}×${out.h}px`} onPick={(k) => void download(k)} />
+          <DownloadMenu
+            saving={saving}
+            print={Boolean(size.mm)}
+            hq={hq}
+            screenOnly={screenOnly}
+            info={screenOnly ? `화면용 · ${out.w}×${out.h}px` : size.mm ? `${size.mm.w}×${size.mm.h}mm · ${out.w}×${out.h}px (${out.dpi}dpi)` : `${out.w}×${out.h}px`}
+            onPick={(k) => void download(k)}
+          />
         </div>
       </header>
 
@@ -852,7 +872,21 @@ function ZoomInline({ value, onChange }: { value: number; onChange: (v: number) 
 }
 
 /** 내려받기 (인쇄용 JPG · 투명 PNG) */
-function DownloadMenu({ saving, print, hq, info, onPick }: { saving: boolean; print: boolean; hq: boolean; info: string; onPick: (f: "jpg" | "png" | "hq") => void }) {
+function DownloadMenu({
+  saving,
+  print,
+  hq,
+  screenOnly,
+  info,
+  onPick,
+}: {
+  saving: boolean;
+  print: boolean;
+  hq: boolean;
+  screenOnly: boolean;
+  info: string;
+  onPick: (f: "jpg" | "png" | "hq") => void;
+}) {
   const [open, setOpen] = useState(false);
   return (
     <div className="relative">
@@ -866,14 +900,15 @@ function DownloadMenu({ saving, print, hq, info, onPick }: { saving: boolean; pr
             <button
               key={f}
               type="button"
+              disabled={screenOnly && f === "jpg"}
               onClick={() => {
                 setOpen(false);
                 onPick(f);
               }}
-              className="press flex w-full items-center justify-between rounded-btn px-2 py-2.5 text-left text-sm hover:bg-subtle"
+              className="press flex w-full items-center justify-between rounded-btn px-2 py-2.5 text-left text-sm hover:bg-subtle disabled:cursor-not-allowed disabled:opacity-50"
             >
-              {f === "jpg" ? (print ? "인쇄용 JPG" : "JPG") : "PNG"}
-              <span className="text-xs text-muted">{f === "jpg" ? "인쇄소용" : "투명 배경"}</span>
+              {f === "jpg" ? (print ? "인쇄용 JPG" : "JPG") : screenOnly ? "화면용 PNG" : "PNG"}
+              <span className="text-xs text-muted">{f === "jpg" ? (screenOnly ? "스탠다드부터" : "인쇄소용") : "투명 배경"}</span>
             </button>
           ))}
           {print && (
