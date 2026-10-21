@@ -290,6 +290,22 @@ export const REFERENCE_TECHNIQUES = [
   "누끼 앞세우기: 배경을 지운 주인공(음식·제품·인물)을 맨 앞에 두고, 틀 선·색 판·큰 글자 일부를 살짝 덮게 해 글자가 뒤에 있는 듯한 깊이를 만든다. 가리는 것은 장식·큰 제목의 끝 정도로, 가격·전화·가게 이름은 가리지 않는다",
 ];
 
+/**
+ * 2026 디자인 트렌드 (2026-10-21 수집: Canva 2026 Design Trends Report, Adobe 2026 Creative Trends, 2026 컬러 트렌드, 산돌 2026 타이포 트렌드).
+ * 출처의 그림은 저장하지 않고, 우리 인쇄 배너에 쓸 수 있는 원리로만 옮겼다. 사람이 읽는 설명: docs/design/design-trends-2026.md
+ */
+export const DESIGN_TRENDS_2026 = [
+  "손맛·불완전함 (AI 같은 매끈함 대신 사람 손의 온기): 제목 옆 손글씨 한 줄, 종이·잉크 질감 바탕, 필름 그레인 사진. 정보 글자는 그대로 또렷하게",
+  "글자가 곧 그래픽: 핵심 낱말 하나를 화면 폭 가득 아주 크게(좁고 굵은 글자), 나머지는 작게 해 크기 대비로 위계를 만든다. 장식 서체는 짧은 제목에만",
+  "따뜻한 흙빛 + 강한 포인트 한 색: 초콜릿 브라운·포레스트 그린·카키·웜 오프화이트·스톤 바탕에, 가격·혜택에만 골드·버건디·틸 중 하나. 믿음을 줄 때는 차분한 글레이셔 블루. 멀리서 보는 현수막은 진한 바탕 + 밝은 글자",
+  "레트로·로컬 감성: 옛 활자 느낌의 명조(민부리), 바랜 색, 동네 정서가 담긴 말투. 국밥·분식·노포·동네 카페처럼 정겨운 가게에",
+  "콜라주·겹침 (통제된 혼돈): 사진·스티커·도장·손그림 낙서를 겹쳐 한 장의 이야기로. 단 가격·전화·가게 이름 칸은 깨끗하게 두고, 클리닉·고급형에는 쓰지 않는다",
+  "말랑한 촉감: 둥글고 통통한 글자·도형, 부드러운 중성색 배경. 디저트·카페·뷰티·키즈에",
+  "꿈같은 현실: 실제 사진 속에 낯선 변형 하나(크기·떠 있는 물건·흐르는 천). 나머지 80%는 현실 그대로",
+  "깔끔한 단순함: 여백을 넉넉히, 정보 덩어리는 3개 이하, 색 2개. 클리닉·고급 관리실·고급 식당에",
+  "진짜 같은 사진: 연출된 스톡 사진 대신 실제 공간·손·재료가 보이는 자연광 사진, 가까이 찍은 질감",
+];
+
 /** 광고 멘트 (요즘 말투 예시). 관리자 화면에서 넣는다. 그대로 쓰지 않고 말투·말장난 방식만 빌린다 */
 export type AdCopy = { text: string; tag: string };
 
@@ -300,6 +316,7 @@ export type AiData = {
   groups: ReferenceGroup[];
   patterns: ReferencePattern[];
   copies: AdCopy[];
+  trends: string[];
 };
 export const DEFAULT_AI_DATA: AiData = {
   principles: REFERENCE_PRINCIPLES,
@@ -307,6 +324,7 @@ export const DEFAULT_AI_DATA: AiData = {
   groups: REFERENCE_GROUPS,
   patterns: REFERENCE_PATTERNS,
   copies: [],
+  trends: DESIGN_TRENDS_2026,
 };
 
 const bullets = (a: string[]) => a.map((p) => `- ${p}`).join("\n");
@@ -322,7 +340,13 @@ export function referenceGuide(d: AiData = DEFAULT_AI_DATA): string {
       return `### [${g.industry}] ${g.name}\n고를 때: ${g.when}\n원칙:\n${bullets(g.principles)}\n패턴:\n${pats}`;
     })
     .join("\n\n");
-  return `## 잘 읽히는 전단지에서 뽑은 원칙 (참고만, 그대로 베끼지 않음)\n${bullets(d.principles)}\n\n## 요즘 자주 쓰는 연출 기법\n${bullets(d.techniques)}\n\n## 분위기 묶음과 레퍼런스 패턴\n먼저 가게 업종에 맞는 묶음들 중에서, 요청·가게 분위기에 맞는 묶음 하나를 고르고 그 묶음의 원칙을 지킵니다. 분위기를 말하지 않았으면 관리샵 기본은 메디컬·클리닉형(할인·오픈 이벤트가 중심이면 이벤트·활기형), 음식점은 고급·전통이면 정갈·고급형, 분식·매운 음식·배달·세트면 강한 인상형입니다. 패턴은 가장 맞는 하나의 '원리'만 빌려 와 우리 블록으로 다시 짭니다. 다른 업종의 문구·색을 옮기지 않습니다.\n\n${groups}${copyGuide(d)}`;
+  return `## 잘 읽히는 전단지에서 뽑은 원칙 (참고만, 그대로 베끼지 않음)\n${bullets(d.principles)}\n\n## 요즘 자주 쓰는 연출 기법\n${bullets(d.techniques)}${trendGuide(d)}\n\n## 분위기 묶음과 레퍼런스 패턴\n먼저 가게 업종에 맞는 묶음들 중에서, 요청·가게 분위기에 맞는 묶음 하나를 고르고 그 묶음의 원칙을 지킵니다. 분위기를 말하지 않았으면 관리샵 기본은 메디컬·클리닉형(할인·오픈 이벤트가 중심이면 이벤트·활기형), 음식점은 고급·전통이면 정갈·고급형, 분식·매운 음식·배달·세트면 강한 인상형입니다. 패턴은 가장 맞는 하나의 '원리'만 빌려 와 우리 블록으로 다시 짭니다. 다른 업종의 문구·색을 옮기지 않습니다.\n\n${groups}${copyGuide(d)}`;
+}
+
+/** 2026 트렌드 (가게 분위기에 맞는 것 하나만 골라 섞는다) */
+export function trendGuide(d: AiData = DEFAULT_AI_DATA): string {
+  if (!d.trends.length) return "";
+  return `\n\n## 2026 디자인 트렌드 (가게 업종·분위기에 맞는 것 하나만 골라 묶음 원칙 위에 얹습니다. 억지로 넣지 않습니다)\n${bullets(d.trends)}`;
 }
 
 /** 광고 멘트 예시 (없으면 빈 글) */
@@ -335,5 +359,5 @@ export function copyGuide(d: AiData = DEFAULT_AI_DATA): string {
 /** 말로 고치기에 넣을 원칙 (공통 원칙 + 기법 + 묶음별 원칙) */
 export function editGuide(d: AiData = DEFAULT_AI_DATA): string {
   const groups = d.groups.map((g) => `[${g.industry} · tone ${g.tone}] ${g.name}:\n${bullets(g.principles)}`).join("\n");
-  return `${bullets(d.principles)}\n${bullets(d.techniques)}\n가게 업종의 묶음 중 "더 깔끔하게·차분하게·고급스럽게" 류 요청은 tone calm 묶음 원칙을, "더 눈에 띄게·화사하게·강하게" 류는 tone bold 묶음 원칙을 따릅니다.\n${groups}${copyGuide(d)}`;
+  return `${bullets(d.principles)}\n${bullets(d.techniques)}${trendGuide(d)}\n가게 업종의 묶음 중 "더 깔끔하게·차분하게·고급스럽게" 류 요청은 tone calm 묶음 원칙을, "더 눈에 띄게·화사하게·강하게" 류는 tone bold 묶음 원칙을 따릅니다.\n${groups}${copyGuide(d)}`;
 }

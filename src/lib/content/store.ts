@@ -59,6 +59,7 @@ export const aiDataSchema = z.object({
     )
     .max(40),
   copies: z.array(z.object({ text: line(80), tag: field(30) })).max(300),
+  trends: z.array(line(400)).max(20),
 });
 
 export type SiteContent = { texts: Record<string, string>; lists: Partial<SiteLists>; ai: AiData };

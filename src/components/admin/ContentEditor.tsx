@@ -98,6 +98,9 @@ export function ContentEditor({ lists, defaults, ai: initialAi, aiDefault }: { l
           <Field label="공통 원칙">
             <Textarea rows={7} value={fromLines(ai.principles)} onChange={(e) => setAi((a) => ({ ...a, principles: toLines(e.target.value) }))} />
           </Field>
+          <Field label="2026 트렌드">
+            <Textarea rows={9} value={fromLines(ai.trends)} onChange={(e) => setAi((a) => ({ ...a, trends: toLines(e.target.value) }))} />
+          </Field>
           <Field label="연출 기법">
             <Textarea rows={3} value={fromLines(ai.techniques)} onChange={(e) => setAi((a) => ({ ...a, techniques: toLines(e.target.value) }))} />
           </Field>

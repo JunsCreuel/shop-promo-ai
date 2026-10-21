@@ -22,6 +22,7 @@
 - 기준 문서: docs/design/ (mvp-spec.md, engine-prompts.md, business.md)
 - **배너 자동 제작 스타일 기준: docs/design/design_prompt_guide_2026.pdf** (사용자 작성. 스타일 프리셋 10종, 이미지 생성 프롬프트, 품질 규칙. 초기 6종: directors_cut, neo_vernacular_kr, reality_warp, giant_object, notes_app_chic, opt_out_editorial)
 - **전단지 레퍼런스 패턴: docs/design/flyer-references.md** (사용자가 모은 전단지를 원리·패턴으로만 정리, 업종별 분위기 묶음: 관리샵 이벤트·활기형 / 메디컬·클리닉형(깔끔·정적), 음식점 정갈·고급형(흰·먹색) / 강한 인상형(노랑·빨강). 기법: 누끼 앞세우기, 그림은 저장 안 함. AI 디자인 지시문에 참고로 들어감, 그대로 베끼지 않음)
+- **2026 디자인 트렌드: docs/design/design-trends-2026.md** (웹 자료를 원리로만 정리, references.ts DESIGN_TRENDS_2026, 관리자 화면에서 수정 가능. 배너 품질 점검 규칙은 design.ts 에 고정)
 - 서비스 범위 결정 (2026-10-18): 배너 자동 제작 다음으로 **인스타 카드뉴스 자동 제작**, **블로그 글 자동 작성**을 붙인다. **메타 광고 자동화는 이 서비스에 넣지 않는다** (사용자 개인 프로젝트로 따로).
 - 브랜드 이름: **PROMO.AI** (프로모, 2026-10-20). src/config/site.ts 한 곳에서 바꾼다.
 - 업종 범위 (2026-10-20): 대상은 **자영업자 전체**. 레퍼런스는 지금 에스테틱·피부관리샵 + 음식점부터. AI 지시문(analyze·design·edit)은 "동네 가게"로 쓰고 호칭은 사장님. 분석이 업종 영문(industry)을 정해 사진 프롬프트에 넣는다.
