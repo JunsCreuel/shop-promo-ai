@@ -639,7 +639,7 @@ function ResearchStatus({ state }: { state: ResearchState }) {
   if (state.status === "locked")
     return (
       <div className="flex flex-wrap items-center justify-between gap-2 rounded-card bg-subtle px-4 py-3 text-sm text-body">
-        <span>시장 조사는 스탠다드부터 쓸 수 있어요.</span>
+        <span>시장 조사는 스탠다드·프로 전용이에요.</span>
         <a href="/pricing" className="font-medium text-brand-700 underline-offset-4 hover:underline">
           요금제
         </a>

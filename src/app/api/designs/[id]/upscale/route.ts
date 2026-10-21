@@ -26,7 +26,7 @@ export async function POST(request: Request, ctx: { params: Promise<{ id: string
     const { name } = await readJson(request, bodySchema);
     await getDesign(user, id);
     const status = await getCreditStatus(user);
-    if (!status.unlimited && !printHqAllowed(status.plan)) throw new HttpError(403, "plan_not_allowed", "인쇄용 고화질은 스탠다드부터 쓸 수 있어요.");
+    if (!status.unlimited && !printHqAllowed(status.plan)) throw new HttpError(403, "plan_not_allowed", "인쇄용 고화질은 스탠다드·프로 전용이에요.");
     if (await hqExists(user, id, name)) return NextResponse.json({ ok: true, url: `/api/designs/${id}/asset/${hqName(name)}`, credits: status.unlimited ? null : status.balance });
     if (!isImageConfigured()) return jsonError(503, "not_implemented", "고화질 기능이 아직 연결되지 않았어요.");
     const src = await readAsset(user, id, name);

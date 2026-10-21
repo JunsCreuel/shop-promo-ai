@@ -35,7 +35,7 @@ export async function POST(request: Request) {
     const body = await readJson(request, bodySchema);
     if (!isAiConfigured()) return jsonError(503, "not_implemented", "시장 조사 기능이 아직 연결되지 않았어요.");
     const status = await getCreditStatus(user);
-    if (!status.unlimited && !researchAllowed(status.plan)) throw new HttpError(403, "forbidden", "시장 조사는 스탠다드부터 쓸 수 있어요.");
+    if (!status.unlimited && !researchAllowed(status.plan)) throw new HttpError(403, "forbidden", "시장 조사는 스탠다드·프로 전용이에요.");
     const ip = clientIpFrom(request.headers);
     const [perIp, global] = await Promise.all([rateLimit(`autoresearch:ip:${ip}`, PER_IP_PER_DAY, DAY), rateLimit("autoresearch:global", GLOBAL_PER_DAY, DAY)]);
     if (!perIp.ok || !global.ok) throw new HttpError(429, "quota_exceeded", "오늘 쓸 수 있는 시장 조사 횟수를 다 썼어요. 내일 다시 써 주세요.");

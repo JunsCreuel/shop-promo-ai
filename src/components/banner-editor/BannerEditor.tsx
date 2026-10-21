@@ -55,7 +55,7 @@ const TEXT_PRESETS: { label: string; layer: Partial<TextLayer> }[] = [
   { label: "본문 추가", layer: { text: "본문을 입력하세요", fontSize: 36, fontWeight: "400" } },
 ];
 
-/** hq: 인쇄용 고화질을 쓸 수 있는지 (스탠다드·프로·관리자). 못 쓰면 메뉴에 "스탠다드부터" */
+/** hq: 인쇄용 고화질을 쓸 수 있는지 (스탠다드·프로·관리자). 못 쓰면 메뉴에 "스탠다드·프로 전용" */
 export default function BannerEditor({
   designId: initialDesignId = null,
   hq = false,
@@ -908,7 +908,7 @@ function DownloadMenu({
               className="press flex w-full items-center justify-between rounded-btn px-2 py-2.5 text-left text-sm hover:bg-subtle disabled:cursor-not-allowed disabled:opacity-50"
             >
               {f === "jpg" ? (print ? "인쇄용 JPG" : "JPG") : screenOnly ? "화면용 PNG" : "PNG"}
-              <span className="text-xs text-muted">{f === "jpg" ? (screenOnly ? "스탠다드부터" : "인쇄소용") : "투명 배경"}</span>
+              <span className="text-xs text-muted">{f === "jpg" ? (screenOnly ? "스탠다드·프로 전용" : "인쇄소용") : "투명 배경"}</span>
             </button>
           ))}
           {print && (
@@ -922,7 +922,7 @@ function DownloadMenu({
               className="press flex w-full items-center justify-between rounded-btn px-2 py-2.5 text-left text-sm hover:bg-subtle disabled:cursor-not-allowed disabled:opacity-50"
             >
               인쇄용 고화질 JPG
-              <span className="text-xs text-muted">{hq ? "사진 2배 · 처음 1크레딧" : "스탠다드부터"}</span>
+              <span className="text-xs text-muted">{hq ? "사진 2배 · 처음 1크레딧" : "스탠다드·프로 전용"}</span>
             </button>
           )}
         </div>

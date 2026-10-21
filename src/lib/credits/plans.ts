@@ -48,8 +48,8 @@ export const CREDIT_USES: { label: string; credits: number }[] = [
   { label: "매장 배너형 다시 설계 (설계 + 사진)", credits: 2 },
   { label: "말로 고치기 (글·색·위치)", credits: 1 },
   { label: "말로 고치기 + 새 사진", credits: 2 },
-  { label: "인쇄용 고화질 (사진 1장 처음 한 번, 스탠다드부터)", credits: 1 },
-  { label: "시장 조사 (요청에 평균 가격·시장 조사·다른 가게 참고, 스탠다드부터)", credits: 2 },
+  { label: "인쇄용 고화질 (사진 1장 처음 한 번, 스탠다드·프로 전용)", credits: 1 },
+  { label: "시장 조사 (요청에 평균 가격·시장 조사·다른 가게 참고, 스탠다드·프로 전용)", credits: 2 },
   { label: "편집기에서 직접 고치기 · 이미지 저장", credits: 0 },
 ];
 
@@ -66,10 +66,11 @@ export function styleAllowed(plan: CreditPlan, preset: string): boolean {
 export function sizeAllowed(plan: CreditPlan, sizeId: string): boolean {
   return planCard(plan).sizes === "all" || sizeId === "xbanner";
 }
-/** 잠긴 항목에 붙일 "○○부터" */
+/** 잠긴 항목에 붙일 "○○ 전용" (유료 요금제 전부면 "유료 전용", 아니면 쓸 수 있는 요금제 이름) */
 export function unlockLabel(kind: "style" | "size", value: string): string {
-  const first = PLAN_CARDS.find((p) => (kind === "style" ? styleAllowed(p.id, value) : sizeAllowed(p.id, value)));
-  return first ? `${first.name}부터` : "";
+  const ok = PLAN_CARDS.filter((p) => p.id !== "free" && (kind === "style" ? styleAllowed(p.id, value) : sizeAllowed(p.id, value)));
+  if (!ok.length) return "";
+  return ok.length === PLAN_CARDS.length - 1 ? "유료 전용" : `${ok.map((p) => p.name).join("·")} 전용`;
 }
 
 /** 인쇄용 고화질(사진 2배 키우기)을 쓸 수 있는 요금제 */
