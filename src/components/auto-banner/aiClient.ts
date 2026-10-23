@@ -176,3 +176,32 @@ export function researchBlock(r: MarketResearch): string {
   const progs = r.programs.map((p) => `- ${p.name}: ${p.outline}`);
   return `<market_research>\n${[r.summary, ...lines, ...progs].join("\n")}\n</market_research>`.slice(0, 900);
 }
+
+/** /api/auto/cards 응답 (서버 lib/auto/cards.ts 의 결과 모양) */
+export type CardsAi = {
+  shop: { name: string; category: string; phone: string; address: string; benefit: string; period: string; menus: { name: string; price: string }[] };
+  style: StyleId;
+  mood: Mood;
+  industry: string;
+  subject: string;
+  label: string;
+  slides: { kind: "cover" | "content" | "cta"; title: string; body: string; points: string[] }[];
+  caption: string;
+  hashtags: string[];
+  notes: string;
+};
+export type CardsResponse = { kind: "ok"; result: CardsAi; ticket: string | null } | { kind: "off" } | { kind: "error"; message: string };
+
+/** 카드뉴스 글 한 세트 (스탠다드·프로 전용, 200크레딧) */
+export async function callCards(text: string, style: string, count: number): Promise<CardsResponse> {
+  try {
+    const res = await fetch("/api/auto/cards", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ text, style, count }) });
+    const data = (await res.json().catch(() => null)) as { ok?: boolean; result?: CardsAi; ticket?: string | null; message?: string; credits?: number | null } | null;
+    reportCredits(res, data);
+    if (res.status === 503) return { kind: "off" };
+    if (!res.ok || !data?.ok || !data.result) return { kind: "error", message: data?.message ?? "카드뉴스 글을 만들지 못했어요." };
+    return { kind: "ok", result: data.result, ticket: data.ticket ?? null };
+  } catch {
+    return { kind: "error", message: "인터넷 연결을 확인해 주세요." };
+  }
+}

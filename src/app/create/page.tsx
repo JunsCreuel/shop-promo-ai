@@ -26,6 +26,9 @@ export default async function CreatePage({ searchParams }: PageProps<"/create">)
         <div className="mx-auto flex h-16 max-w-[1120px] items-center justify-between px-5">
           <Link href="/" className="whitespace-nowrap font-display text-lg font-bold"><Logo /></Link>
           <div className="flex items-center gap-1">
+            <Link href="/create/cards" className="inline-flex h-11 items-center rounded-btn px-3 text-sm text-body hover:bg-subtle">
+              카드뉴스
+            </Link>
             <Link href="/create/templates" className="inline-flex h-11 items-center rounded-btn px-3 text-sm text-body hover:bg-subtle">
               정보형 X배너
             </Link>

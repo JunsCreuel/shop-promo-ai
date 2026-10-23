@@ -92,7 +92,8 @@ export async function chargeCredits(user: SessionUser, action: CreditAction, tic
   });
 
   let newTicket: string | undefined;
-  if (action === "analyze") {
+  // 새 디자인·카드뉴스는 첫 사진 쿠폰을 같이 준다
+  if (action === "analyze" || action === "cards") {
     newTicket = randomBytes(18).toString("base64url");
     await db.collection(TICKETS).doc(newTicket).set({ uid: user.uid, design: true, image: true, expiresAt: Date.now() + TICKET_MS });
   }

@@ -85,12 +85,12 @@ type Block =
   | { kind: "rule"; id: string; width: number; thick: number; color: string; gap: number };
 
 /** 한 줄 폭 어림 (한글 1em, 영문·숫자 0.6em, 공백 0.3em) */
-function textWidth(t: string, size: number, ls = 0): number {
+export function textWidth(t: string, size: number, ls = 0): number {
   let w = 0;
   for (const ch of t) w += (/[가-힣ㄱ-ㅎㅏ-ㅣ一-龥]/.test(ch) ? 1 : ch === " " ? 0.3 : 0.62) * size + ls;
   return w;
 }
-function textHeight(t: string, size: number, width: number, lh: number, ls = 0): number {
+export function textHeight(t: string, size: number, width: number, lh: number, ls = 0): number {
   const lines = t.split("\n").reduce((n, line) => n + Math.max(1, Math.ceil(textWidth(line, size, ls) / width)), 0);
   return lines * size * lh;
 }
@@ -204,10 +204,10 @@ function decorAt(pal: Palette, id: string, x: number, y: number, size: number, r
 
 // ───────────────────────── 배치 틀 ─────────────────────────
 
-function photoLayer(src: string | null, x: number, y: number, w: number, h: number, extra: Partial<ImageLayer> = {}): ImageLayer {
+export function photoLayer(src: string | null, x: number, y: number, w: number, h: number, extra: Partial<ImageLayer> = {}): ImageLayer {
   return { id: "photo", kind: "image", src, x: Math.round(x), y: Math.round(y), width: Math.round(w), height: Math.round(h), ...extra };
 }
-function bgLayer(W: number, H: number, fill: Fill): Layer {
+export function bgLayer(W: number, H: number, fill: Fill): Layer {
   return { id: "bg", kind: "rect", x: 0, y: 0, width: W, height: H, fill, locked: true, stretch: true };
 }
 
@@ -422,7 +422,7 @@ export function shortWon(price: string): string {
 }
 
 /** 가장 긴 줄이 폭 w 를 꽉 채우는 글자 크기 (max 를 넘지 않게) */
-function fitFont(text: string, w: number, max: number): number {
+export function fitFont(text: string, w: number, max: number): number {
   const widest = Math.max(...text.split("\n").map((l) => textWidth(l, 1)), 1);
   return Math.min(max, (w * 0.98) / widest);
 }

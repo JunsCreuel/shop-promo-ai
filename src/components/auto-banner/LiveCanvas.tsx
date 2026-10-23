@@ -27,6 +27,7 @@ export function LiveCanvas({
   maxH,
   onChange,
   snapshotRef,
+  exportRef,
   watermark = false,
 }: {
   item: SetItem;
@@ -35,6 +36,8 @@ export function LiveCanvas({
   onChange: (layers: Layer[]) => void;
   /** 내 디자인 목록용 작은 그림을 뽑는 함수를 여기에 넣어 준다 (선택 상자는 빼고 찍음) */
   snapshotRef?: MutableRefObject<(() => string | null) | null>;
+  /** 실제 크기(item.size) PNG 로 뽑는 함수를 여기에 넣어 준다 (카드뉴스 내려받기) */
+  exportRef?: MutableRefObject<(() => Promise<Blob | null>) | null>;
   /** 무료 체험: 캔버스 위에 워터마크 */
   watermark?: boolean;
 }) {
@@ -78,6 +81,26 @@ export function LiveCanvas({
       snapshotRef.current = null;
     };
   }, [snapshotRef]);
+  useEffect(() => {
+    if (!exportRef) return;
+    exportRef.current = async () => {
+      const stage = stageRef.current;
+      const tr = trRef.current;
+      if (!stage) return null;
+      const keep = tr?.nodes() ?? [];
+      tr?.nodes([]);
+      try {
+        return (await stage.toBlob({ mimeType: "image/png", pixelRatio: item.size.width / Math.max(1, stage.width()) })) as Blob | null;
+      } catch {
+        return null;
+      } finally {
+        tr?.nodes(keep);
+      }
+    };
+    return () => {
+      exportRef.current = null;
+    };
+  }, [exportRef, item.size.width]);
   const layers = item.layers;
   const selected = layers.find((l) => l.id === selectedId) ?? null;
   const pickable = (l: Layer) => l.kind === "text" || l.kind === "image" || l.kind === "path";

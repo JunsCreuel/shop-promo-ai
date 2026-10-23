@@ -9,7 +9,7 @@ export type CreditPlan = "free" | "lite" | "standard" | "pro";
  * 작업별 크레딧 (2026-10-23 사용자 지시로 100 단위: 예전 1크레딧 = 지금 100크레딧).
  * 새 디자인 200 = 분석 + (그 디자인의 첫 설계·첫 사진은 무료 쿠폰)
  */
-export const CREDIT_COST = { analyze: 200, design: 100, image: 100, edit: 100, upscale: 100, research: 200 } as const;
+export const CREDIT_COST = { analyze: 200, design: 100, image: 100, edit: 100, upscale: 100, research: 200, cards: 200 } as const;
 /** 크레딧 숫자 표시 (4000 → 4,000) */
 export function fmtCredits(n: number): string {
   return n.toLocaleString("ko-KR");
@@ -40,7 +40,7 @@ export type PlanCard = {
 export const PLAN_CARDS: PlanCard[] = [
   { id: "free", name: "무료 체험", price: 0, credits: 200, example: "디자인 1장", styles: "auto", sizes: "xbanner", quality: "미리보기 (워터마크)", keep: "7일", rollover: "—", topUp: null, extra: "—" },
   { id: "lite", name: "라이트", price: 29000, credits: 4000, example: "디자인 15장 + 수정 10번", styles: "guide", sizes: "all", quality: "화면용 PNG", keep: "최근 30개", rollover: "—", topUp: 9900, extra: "—" },
-  { id: "standard", name: "스탠다드", price: 49000, credits: 8000, example: "디자인 30장 + 수정 20번", styles: "all", sizes: "all", quality: "인쇄용 고화질", keep: "무제한", rollover: "다음 달까지", topUp: 8900, extra: "카드뉴스 (예정)" },
+  { id: "standard", name: "스탠다드", price: 49000, credits: 8000, example: "디자인 30장 + 수정 20번", styles: "all", sizes: "all", quality: "인쇄용 고화질", keep: "무제한", rollover: "다음 달까지", topUp: 8900, extra: "카드뉴스" },
   { id: "pro", name: "프로", price: 99000, credits: 22000, example: "디자인 100장 + 수정 20번", styles: "all", sizes: "all", quality: "인쇄용 고화질", keep: "무제한", rollover: "다음 달까지", topUp: 7900, extra: "카드뉴스 + 블로그 (예정)" },
 ];
 
@@ -57,6 +57,7 @@ export const CREDIT_USES: { label: string; credits: number }[] = [
   { label: "말로 고치기 + 새 사진", credits: 200 },
   { label: "인쇄용 고화질 (사진 1장 처음 한 번, 스탠다드·프로 전용)", credits: 100 },
   { label: "시장 조사 (요청에 평균 가격·시장 조사·다른 가게 참고, 스탠다드·프로 전용)", credits: 200 },
+  { label: "인스타 카드뉴스 한 세트 (글 + 표지 AI 사진, 스탠다드·프로 전용)", credits: 200 },
   { label: "편집기에서 직접 고치기 · 이미지 저장", credits: 0 },
 ];
 
@@ -93,6 +94,11 @@ export function screenOnly(plan: CreditPlan): boolean {
 /** 무료 체험은 미리보기에 워터마크 (화면·내려받기) */
 export function watermarkOn(plan: CreditPlan): boolean {
   return plan === "free";
+}
+
+/** 인스타 카드뉴스를 만들 수 있는 요금제 */
+export function cardsAllowed(plan: CreditPlan): boolean {
+  return plan === "standard" || plan === "pro";
 }
 
 /** 시장 조사(웹 검색으로 평균 가격·다른 가게 짜임새)를 쓸 수 있는 요금제 */
