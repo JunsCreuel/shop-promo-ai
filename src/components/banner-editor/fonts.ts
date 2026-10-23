@@ -19,7 +19,7 @@ export const FONT_LABELS: Record<FontKey, string> = { sans: "G마켓", gothic: "
 /** 명조·둥근 글꼴은 쓰는 글자 묶음만 받아 오므로, 캔버스에 그리기 전에 그 글자를 미리 불러 둔다 */
 export function loadFontFor(key: FontKey | undefined, weight: string, text: string, italic = false): Promise<unknown> {
   if (!key || key === "sans" || typeof document === "undefined") return Promise.resolve();
-  const w = key === "round" || key === "heavy" || key === "bubble" || key === "display" ? "400" : key === "gothic" || key === "suit" || key === "wanted" ? weight : key === "latin" ? (italic ? "500" : "600") : weight === "700" ? "700" : "500";
+  const w = key === "round" || key === "heavy" || key === "bubble" || key === "display" ? "400" : key === "gothic" || key === "suit" || key === "wanted" ? weight : key === "latin" ? (italic ? "500" : "600") : weight === "800" ? "800" : weight === "700" ? "700" : "500";
   return document.fonts.load(`${italic ? "italic " : ""}${w} 40px ${fontFamilyOf(key, "")}`, text || "가").catch(() => undefined);
 }
 

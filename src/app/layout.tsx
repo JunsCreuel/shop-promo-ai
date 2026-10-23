@@ -4,6 +4,7 @@ import "pretendard/dist/web/variable/pretendardvariable-dynamic-subset.css";
 // 배너용 글꼴 (OFL). 글자 묶음별로 나뉘어 있어 쓰는 글자만 내려받는다
 import "@fontsource/noto-serif-kr/500.css";
 import "@fontsource/noto-serif-kr/700.css";
+import "@fontsource/noto-serif-kr/800.css";
 import "@fontsource/gowun-dodum/400.css";
 import "@fontsource/cormorant-garamond/600.css";
 import "@fontsource/cormorant-garamond/500-italic.css";

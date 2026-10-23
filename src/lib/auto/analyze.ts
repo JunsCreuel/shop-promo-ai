@@ -21,7 +21,7 @@ const MOODS = ["luxury", "warm", "clean", "bright", "chic", "natural"] as const;
 const TONES = ["polite", "friendly", "bold"] as const;
 const AUDIENCES = ["young", "middle", "all"] as const;
 const SIZES = ["xbanner", "banner3000", "a2", "a3", "a4", "sns"] as const;
-const STYLES = ["directors_cut", "giant_object", "reality_warp", "opt_out_editorial", "trend_pop", "trend_sport", "trend_clean"] as const;
+const STYLES = ["directors_cut", "giant_object", "reality_warp", "opt_out_editorial", "trend_pop", "trend_sport", "trend_clean", "trend_retro"] as const;
 
 const str = { type: "string" } as const;
 const SCHEMA = {
@@ -123,11 +123,11 @@ const SYSTEM = `당신은 동네 가게(에스테틱·피부관리샵, 음식점
    - 스타일은 아래 7개 중 이 가게와 용도에 어울리는 순서로 3개를 고릅니다. 할인·오픈·이벤트·가격 안내처럼 정보를 크게 알려야 하면 trend_ 3종을 앞에 둡니다.
      directors_cut(영화 속 한 장면: 빛과 그림자가 있는 장면, 감성·분위기형 가게), giant_object(한눈에 꽂히는 제품: 대표 제품·관리·음식 하나를 크게, 신메뉴·할인),
      reality_warp(꿈같은 현실: 현실 속 낯선 변형 하나, 새 관리·메뉴·이벤트로 눈길 끌기), opt_out_editorial(조용한 고급스러움: 여백과 사진 한 장, 고급 관리실·고급 식당·회원권),
-     trend_pop(임팩트 팝: 검정 단색 바탕 + 초대형 글자 + 별 터짐 스티커, 할인·오픈·젊은 손님), trend_sport(에너지 컬러: 위 사진 + 파란 바탕 + 말랑한 큰 글자, 헬스·운동·키즈·활기찬 가게), trend_clean(모던 클린: 밝은 바탕 + 블랙 굵은 카피 + 가격 타일, 카페·디저트·음식·제품).
+     trend_pop(임팩트 팝: 검정 단색 바탕 + 초대형 글자 + 별 터짐 스티커, 할인·오픈·젊은 손님), trend_sport(에너지 컬러: 위 사진 + 파란 바탕 + 말랑한 큰 글자, 헬스·운동·키즈·활기찬 가게), trend_clean(모던 클린: 밝은 바탕 + 블랙 굵은 카피 + 가격 타일, 카페·디저트·음식·제품), trend_retro(레트로 노포: 바랜 종이 + 굵은 명조 + 빨간 도장 + 차림표, 국밥·분식·노포·오래된 동네 가게·전통 있는 식당).
    - 사진 소재(subject)는 영어 명사구로, 손님이 사진만 보고도 "무슨 가게인지" 바로 알 수 있게 그 업종의 공간·도구·상품·서비스 장면 중 하나로 정합니다. 다른 업종 분위기의 사진이 나오면 안 됩니다.
      예) 헬스장: 헬스장 내부·덤벨·운동기구·운동하는 사람 / 필라테스·요가: 기구가 있는 밝은 스튜디오·동작 / 관리샵: 관리 받는 장면·관리실·대표 제품 / 미용실: 머리 손질 장면·미용 의자 / 네일: 손톱 디자인 클로즈업 / 음식점: 대표 메뉴(김·윤기·불맛) / 카페: 대표 음료·디저트 / 학원: 공부하는 장면·교실 / 안경점: 안경 진열·안경 쓴 사람 / 꽃집: 꽃다발.
      꽃·천·돌처럼 업종과 상관없는 분위기용 소품만 있는 그림은 피합니다.
-   - 첫 번째 스타일에 맞게 장면을 고릅니다 (trend_sport 는 활기찬 동작이나 공간, trend_clean 은 상품 하나를 가까이, trend_pop 은 상품이나 사람 하나를 단독으로).
+   - 첫 번째 스타일에 맞게 장면을 고릅니다 (trend_sport 는 활기찬 동작이나 공간, trend_clean 은 상품 하나를 가까이, trend_pop 은 상품이나 사람 하나를 단독으로, trend_retro 는 가게 대표 음식·상품을 정겹고 가까이).
 3. 배너 문구: 머리글 1개, 제목 후보 3개, 부제 후보 3개, 장점·안내 3~4개.
    - 사장님이 적은 정보(메뉴·가격·혜택·기간·장점·운영 방식)는 빠짐없이 배너에 들어가도록 가게 정보와 장점 칸에 옮깁니다. 배너는 정보가 꽉 차 보여야 합니다.
    - 인쇄물이라 짧게 씁니다. 제목은 2줄 이내, 한 줄 10자 이내.

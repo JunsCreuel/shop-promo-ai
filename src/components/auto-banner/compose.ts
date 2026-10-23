@@ -1,4 +1,4 @@
-import { SHAPES, type BannerSize, type Fill, type FontKey, type ImageLayer, type Layer, type PathLayer, type TextLayer } from "../banner-editor/templates";
+import { SHAPES, type BannerSize, type Fill, type FontKey, type ImageLayer, type Layer, type PathLayer, type ShapeLayer, type TextLayer } from "../banner-editor/templates";
 import type { AiCopy, Content } from "./copy";
 import type { Audience, AutoOptions, Purpose, ShopInput } from "./options";
 import { PALETTES, withAccent, type Palette } from "./palettes";
@@ -433,6 +433,7 @@ function fitFont(text: string, w: number, max: number): number {
  */
 export function composeTrend(style: StylePreset, c: Content, size: BannerSize, image: string | null, accentOverride: string | null = null, cutout: string | null = null): { background: string; layers: Layer[] } {
   const kind = style.layout!;
+  if (kind === "retro") return composeRetro(style, c, size, image, accentOverride, cutout);
   const sc = { ...style.scheme!, ...(accentOverride ? { accent: accentOverride } : {}) };
   const W = size.width;
   const H = size.height;
@@ -715,5 +716,243 @@ export function composeTrend(style: StylePreset, c: Content, size: BannerSize, i
   infoVisual(infoBox, infoBox.w === cw && kind !== "clean" ? "center" : "left");
 
   footer({ x: pad, y: H - footerH - H * 0.02, w: cw, h: footerH }, kind === "clean" ? "left" : "center");
+  return { background: sc.bg, layers: L };
+}
+
+// ───────────────────────── 레트로·로컬 ─────────────────────────
+
+/** 바랜 종이 아래쪽 색 (위는 scheme.bg) */
+const PAPER_LOW = "#e6d3ac";
+
+/**
+ * 레트로·로컬 (국밥·분식·노포·동네 카페): 바랜 종이색 바탕 + 두 줄 테두리 + 굵은 명조 제목
+ * + 빨간 도장(혜택) + 옛 차림표(이름 ··· 가격) + 사진은 흰 테두리 인화지처럼.
+ */
+function composeRetro(style: StylePreset, c: Content, size: BannerSize, image: string | null, accentOverride: string | null, cutout: string | null): { background: string; layers: Layer[] } {
+  const sc = { ...style.scheme!, ...(accentOverride ? { accent: accentOverride } : {}) };
+  const W = size.width;
+  const H = size.height;
+  const u = Math.min(W, H) / 1080;
+  const land = W / H > 1.6;
+  const tall = H / W >= 2;
+  const r = Math.round;
+  const clear = "rgba(0,0,0,0)";
+  const L: Layer[] = [bgLayer(W, H, { from: sc.bg, to: PAPER_LOW, dir: "vertical" })];
+  const titleFont = style.titleFont;
+  const bodyFont = style.bodyFont;
+  const lines = c.title.split("\n").filter(Boolean);
+  const text = (id: string, t: string, x: number, y: number, w: number, fs: number, fill: string, align: Align = "center", weight: TextLayer["fontWeight"] = "700", font: FontKey = bodyFont, extra: Partial<TextLayer> = {}): TextLayer => ({
+    id, kind: "text", text: t, x: r(x), y: r(y), width: r(w), fontSize: r(fs), fontWeight: weight, font, fill, align, lineHeight: 1.2, ...extra,
+  });
+  const rule = (id: string, x: number, y: number, w: number, t: number) => L.push({ id, kind: "rect", x: r(x), y: r(y), width: r(w), height: Math.max(1, r(t)), fill: sc.ink });
+
+  // 두 줄 테두리 (옛 포스터)
+  const m = Math.min(W, H) * 0.03;
+  L.push({ id: "frame-out", kind: "rect", x: r(m), y: r(m), width: r(W - m * 2), height: r(H - m * 2), fill: clear, stroke: sc.ink, strokeWidth: Math.max(3, r(7 * u)), locked: true });
+  const m2 = m + 16 * u;
+  L.push({ id: "frame-in", kind: "rect", x: r(m2), y: r(m2), width: r(W - m2 * 2), height: r(H - m2 * 2), fill: clear, stroke: sc.ink, strokeWidth: Math.max(1, r(2.5 * u)), locked: true });
+
+  /** ── 가게 이름 ── */
+  const header = (cx: number, y: number, w: number, fs: number) => {
+    const name = c.name || c.label;
+    if (!name) return 0;
+    const tw = Math.min(w * 0.7, textWidth(name, fs, fs * 0.12) + fs * 0.6);
+    L.push(text("brand", name, cx - tw / 2, y, tw, fs, sc.ink, "center", "700", bodyFont, { letterSpacing: r(fs * 0.12) }));
+    const side = (w - tw) / 2 - fs * 0.4;
+    if (side > fs) {
+      rule("brand-l", cx - w / 2, y + fs * 0.62, side, 2.5 * u);
+      rule("brand-r", cx + tw / 2 + fs * 0.4, y + fs * 0.62, side, 2.5 * u);
+    }
+    return fs * 1.2;
+  };
+  /** 굵은 명조 제목 (둘째 줄은 빨강) */
+  const headline = (box: Box, align: Align) => {
+    const lh = 1.12;
+    const fs = Math.min(fitFont(lines.join("\n"), box.w, 260 * u), box.h / (lines.length * lh));
+    lines.forEach((ln, i) => {
+      const f = Math.min(fs, fitFont(ln, box.w, 400 * u));
+      L.push(text(`title-${i}`, ln, box.x, box.y + i * fs * lh, box.w, f, lines.length > 1 && i === 1 ? sc.accent : sc.ink, align, "800", titleFont, { lineHeight: lh }));
+    });
+    return lines.length * fs * lh;
+  };
+  /** 빨간 도장: 꽉 찬 원 + 안쪽 가는 테 + 혜택 글 */
+  const stamp = (cx: number, cy: number, d: number) => {
+    if (!c.offer) return;
+    L.push({ id: "stamp", kind: "ellipse", x: r(cx - d / 2), y: r(cy - d / 2), width: r(d), height: r(d), fill: sc.accent, rotation: -10 });
+    const di = d * 0.86;
+    L.push({ id: "stamp-ring", kind: "ellipse", x: r(cx - di / 2), y: r(cy - di / 2), width: r(di), height: r(di), fill: clear, stroke: sc.onAccent, strokeWidth: Math.max(2, r(d * 0.012)) });
+    const t = c.offer.length > 5 ? c.offer.replace(/^(.{2,8}?)\s/, "$1\n") : c.offer;
+    const fs = fitFont(t, d * 0.6, d * 0.22);
+    const n = t.split("\n").length;
+    L.push(text("offer", t, cx - d * 0.36, cy - (n * fs * 1.1) / 2, d * 0.72, fs, sc.onAccent, "center", "800", titleFont, { lineHeight: 1.1 }));
+  };
+  /** 인화지 사진: 밝은 테두리 + 먹색 선, 살짝 기울임 없이 반듯하게 (누끼면 테두리 없이 주인공만) */
+  const photo = (x: number, y: number, w: number, h: number) => {
+    if (cutout) {
+      const CUT = 9 / 16;
+      const ch = Math.min(h * 1.08, (w * 1.1) / CUT);
+      const cw = ch * CUT;
+      L.push({ id: "photo", kind: "image", src: cutout, x: r(x + (w - cw) / 2), y: r(y + h - ch), width: r(cw), height: r(ch) });
+      return;
+    }
+    const b = 14 * u;
+    L.push({ id: "photo-mat", kind: "rect", x: r(x), y: r(y), width: r(w), height: r(h), fill: "#fbf6ea", stroke: sc.ink, strokeWidth: Math.max(2, r(4 * u)) });
+    L.push(photoLayer(image, x + b, y + b, w - b * 2, h - b * 2));
+  };
+  /**
+   * 정보 칸: 부제 · 장점(먹색 네모 글자) · 차림표(이름 ··· 가격) · 기간 띠.
+   * 칸 높이에 맞춰 전체 크기를 키우거나 줄인다.
+   */
+  const board = (box: Box, align: Align) => {
+    let withSub = Boolean(c.sub);
+    const chips = (c.points ?? []).slice(0, 4);
+    const menus = (c.menus ?? []).slice(0, 6);
+    const at = (k: number) => {
+      const out: Layer[] = [];
+      let yy = 0;
+      const gap = 30 * u * k;
+      const T = (id: string, t: string, x: number, y: number, w: number, fs: number, fill: string, al: Align, weight: TextLayer["fontWeight"], font: FontKey = bodyFont, extra: Partial<TextLayer> = {}) => out.push(text(id, t, x, y, w, fs, fill, al, weight, font, extra));
+      const R = (id: string, x: number, y: number, w: number, h: number, extra: Partial<ShapeLayer> = {}) => out.push({ id, kind: "rect", x: r(x), y: r(y), width: r(w), height: Math.max(1, r(h)), fill: sc.ink, ...extra } as Layer);
+      if (c.sub && withSub) {
+        const fs = 38 * u * k;
+        T("sub", c.sub, box.x, box.y, box.w, fs, sc.sub, align, "500", bodyFont, { lineHeight: 1.3 });
+        yy += textHeight(c.sub, fs, box.w, 1.3) + gap;
+      }
+      if (chips.length) {
+        const fs = 32 * u * k;
+        const ph = fs * 1.9;
+        const gx = fs * 0.45;
+        const rows: { t: string; w: number }[][] = [[]];
+        let rowW = 0;
+        for (const t of chips) {
+          const w = textWidth(t, fs) + fs * 1.4;
+          if (rowW && rowW + gx + w > box.w) {
+            rows.push([]);
+            rowW = 0;
+          }
+          rows[rows.length - 1].push({ t, w });
+          rowW += (rowW ? gx : 0) + w;
+        }
+        rows.forEach((row, ri) => {
+          const total = row.reduce((n, it, i) => n + it.w + (i ? gx : 0), 0);
+          let x = align === "center" ? box.x + (box.w - total) / 2 : box.x;
+          for (const [i, it] of row.entries()) {
+            R(`chip-${ri}-${i}-bg`, x, box.y + yy, it.w, ph, { cornerRadius: r(4 * u) });
+            T(`chip-${ri}-${i}`, it.t, x, box.y + yy + (ph - fs * 1.2) / 2, it.w, fs, sc.bg, "center", "700");
+            x += it.w + gx;
+          }
+          yy += ph + (ri < rows.length - 1 ? fs * 0.4 : 0);
+        });
+        yy += gap;
+      }
+      if (menus.length) {
+        // 차림표: 위아래 두 줄 선 + 가운데 제목 + 이름 ··· 가격
+        const fsN = 40 * u * k;
+        const fsP = 46 * u * k;
+        const rowH = fsP * 1.75;
+        const hf = 30 * u * k;
+        R("menu-top", box.x, box.y + yy, box.w, 5 * u * k);
+        R("menu-top2", box.x, box.y + yy + 10 * u * k, box.w, 1.5 * u * k);
+        yy += 24 * u * k;
+        T("menu-head", "차 림 표", box.x, box.y + yy, box.w, hf, sc.ink, "center", "700");
+        yy += hf * 1.5;
+        menus.forEach((mn, i) => {
+          const y = box.y + yy + i * rowH;
+          const nw = Math.min(box.w * 0.6, textWidth(mn.name, fsN) + fsN * 0.2);
+          const pw = Math.min(box.w * 0.45, textWidth(mn.price, fsP) + fsP * 0.2);
+          const nfs = Math.min(fsN, fitFont(mn.name, box.w * 0.58, fsN));
+          T(`menu-${i}-n`, mn.name, box.x, y + (fsP - nfs) * 0.6, box.w * 0.6, nfs, sc.ink, "left", "700");
+          T(`menu-${i}-p`, mn.price, box.x + box.w - box.w * 0.45, y, box.w * 0.45, Math.min(fsP, fitFont(mn.price, box.w * 0.43, fsP)), sc.accent, "right", "800", titleFont);
+          const lx = box.x + nw + fsN * 0.3;
+          const lw = box.w - nw - pw - fsN * 0.6;
+          if (lw > fsN) R(`menu-${i}-dot`, lx, y + fsP * 0.75, lw, 0, { fill: clear, stroke: sc.sub, strokeWidth: Math.max(2, r(3 * u * k)), dash: [r(3 * u * k), r(9 * u * k)] });
+        });
+        yy += menus.length * rowH;
+        R("menu-bot", box.x, box.y + yy, box.w, 1.5 * u * k);
+        R("menu-bot2", box.x, box.y + yy + 6.5 * u * k, box.w, 5 * u * k);
+        yy += 11.5 * u * k + gap;
+      }
+      if (c.period) {
+        const fs = 36 * u * k;
+        const ph = fs * 2;
+        const pw = Math.min(box.w, textWidth(c.period, fs) + fs * 3);
+        const x = align === "center" ? box.x + (box.w - pw) / 2 : box.x;
+        R("period-bg", x, box.y + yy, pw, ph, { fill: sc.accent });
+        T("period", c.period, x, box.y + yy + (ph - fs * 1.2) / 2, pw, fs, sc.onAccent, "center", "700");
+        yy += ph;
+      } else yy -= gap;
+      return { out, h: Math.max(0, yy) };
+    };
+    let base = at(1);
+    if (!base.out.length || box.h <= 0) return;
+    if (withSub && box.h / base.h < 0.8) {
+      withSub = false;
+      base = at(1);
+    }
+    const k = Math.max(0.45, Math.min(1.9, (box.h * 0.94) / Math.max(1, base.h)));
+    const fin = at(k);
+    const shift = Math.max(0, (box.h - fin.h) / 2);
+    for (const l of fin.out) L.push({ ...l, y: Math.round(l.y + shift) } as Layer);
+  };
+  /** 아래: 가는 선 + 전화(크게) + 주소 */
+  const footer = (box: Box, align: Align) => {
+    const phone = c.phone ?? "";
+    rule("foot-rule", box.x, box.y, box.w, 2.5 * u);
+    const fsA = c.address ? 32 * u : 0;
+    const fsP = phone ? Math.max(20 * u, Math.min(fitFont(`☎ ${phone}`, box.w * 0.9, 110 * u), (box.h - 24 * u - fsA * 1.3) / 1.15)) : 0;
+    let y = box.y + (box.h - fsP * 1.15 - fsA * 1.3) / 2 + 6 * u;
+    if (phone) {
+      L.push(text("phone", `☎ ${phone}`, box.x, y, box.w, fsP, sc.ink, align, "800", titleFont));
+      y += fsP * 1.15;
+    }
+    if (c.address) L.push(text("address", c.address, box.x, y + 4 * u, box.w, fsA, sc.sub, align, "500"));
+  };
+
+  const pad = m2 + 40 * u;
+  if (land) {
+    // 가로(현수막): 왼쪽 이름·제목·전화 | 가운데 차림표 | 오른쪽 사진 + 도장
+    const leftW = W * 0.4 - pad;
+    let y = pad * 0.9;
+    y += header(pad + leftW / 2, y, leftW, 36 * u) + 20 * u;
+    const th = headline({ x: pad, y, w: leftW, h: H * 0.5 }, "left");
+    const fy = y + th + 30 * u;
+    footer({ x: pad, y: fy, w: leftW, h: H - pad * 0.9 - fy }, "left");
+    const bx = W * 0.42;
+    const bw = W * 0.28;
+    board({ x: bx, y: pad * 0.9, w: bw, h: H - pad * 1.8 }, "left");
+    const px = bx + bw + W * 0.03;
+    const pw = W - pad - px;
+    photo(px, pad * 0.9, pw, H - pad * 1.8);
+    const sd = Math.min(H * 0.4, pw * 0.45);
+    stamp(px + pw - sd * 0.42, H - pad * 0.9 - sd * 0.42, sd);
+    return { background: sc.bg, layers: L };
+  }
+
+  const cw = W - pad * 2;
+  let y = pad;
+  y += header(W / 2, y, cw, 40 * u) + 30 * u;
+  const square = H / W < 1.2;
+  const titleH = H * (tall ? 0.19 : square ? 0.16 : 0.2);
+  y += headline({ x: pad, y, w: cw, h: titleH }, "center") + 36 * u;
+  const footerH = H * (tall ? 0.075 : square ? 0.1 : 0.12);
+  const footY = H - pad - footerH;
+  const rest = footY - y - 30 * u;
+  if (tall) {
+    // 세로(X배너): 사진 → 차림표 → 전화
+    const ph = Math.min(rest * 0.42, cw * 0.86);
+    photo(pad, y, cw, ph);
+    stamp(pad + cw - W * 0.12, y + ph - W * 0.15, W * 0.34);
+    y += ph + 40 * u;
+    board({ x: pad, y, w: cw, h: footY - y - 30 * u }, "center");
+  } else {
+    // 짧은 크기(포스터·SNS): 왼쪽 정보 | 오른쪽 사진
+    const pw = cw * (square ? 0.38 : 0.44);
+    const px = pad + cw - pw;
+    photo(px, y, pw, rest);
+    const sd = Math.min(W * 0.24, pw * 0.56);
+    stamp(px + pw - sd * 0.3, y + sd * 0.3, sd);
+    board({ x: pad, y, w: cw - pw - cw * 0.05, h: rest }, "left");
+  }
+  footer({ x: pad, y: footY, w: cw, h: footerH }, "center");
   return { background: sc.bg, layers: L };
 }

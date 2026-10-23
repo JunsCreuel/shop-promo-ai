@@ -6,8 +6,8 @@ import type { FontKey } from "../banner-editor/templates";
  * 이미지 프롬프트는 서버(lib/auto/imageGen.ts)에서만 완성한다. 여기에는 화면·배치 규칙과 프롬프트 뼈대만 둔다.
  */
 
-export type StyleId = "directors_cut" | "giant_object" | "reality_warp" | "opt_out_editorial" | "trend_pop" | "trend_sport" | "trend_clean";
-export const STYLE_IDS: StyleId[] = ["directors_cut", "giant_object", "reality_warp", "opt_out_editorial", "trend_pop", "trend_sport", "trend_clean"];
+export type StyleId = "directors_cut" | "giant_object" | "reality_warp" | "opt_out_editorial" | "trend_pop" | "trend_sport" | "trend_clean" | "trend_retro";
+export const STYLE_IDS: StyleId[] = ["directors_cut", "giant_object", "reality_warp", "opt_out_editorial", "trend_pop", "trend_sport", "trend_clean", "trend_retro"];
 
 /**
  * 트렌디 배치 (2026-10-23, 사용자가 보낸 요즘 배너 4장의 짜임새): 사진을 배경으로 깔지 않고 단색·그라데이션 판 위에
@@ -15,8 +15,9 @@ export const STYLE_IDS: StyleId[] = ["directors_cut", "giant_object", "reality_w
  *   pop   = 단색 바탕 + 초대형 블랙 글자 + 별 터짐 스티커 (안경점·현수막형)
  *   sport = 위 사진 + 물결 경계 + 말랑한 큰 글자 할인 (헬스장형)
  *   clean = 밝은 바탕 + 블랙 굵은 카피 + 가격 알약 + 상품 사진 (카페형)
+ *   retro = 바랜 종이 + 두 줄 테두리 + 굵은 명조 + 빨간 도장 + 차림표 (국밥·분식·노포·동네 카페, 2026-10-23)
  */
-export type TrendLayout = "pop" | "sport" | "clean";
+export type TrendLayout = "pop" | "sport" | "clean" | "retro";
 /** 트렌디 배치 기본 색 (조건 설정에서 색을 고르면 accent 만 바뀐다) */
 export type TrendScheme = { bg: string; ink: string; sub: string; accent: string; onAccent: string };
 
@@ -133,6 +134,20 @@ export const STYLE_PRESETS: Record<StyleId, StylePreset> = {
     prompt:
       "A minimal modern product photograph for a {industry} featuring {subject}, clearly showing what this business offers (its signature product, menu item or service result). Centered on a seamless plain {palette} background, natural soft daylight, crisp texture detail, a small fresh splash or garnish for energy, clean empty space around the subject.",
     avoid: "props clutter, dark background, harsh shadows",
+  },
+  trend_retro: {
+    id: "trend_retro",
+    name: "레트로 노포",
+    desc: "바랜 종이에 굵은 명조, 빨간 도장과 차림표",
+    textArea: { portrait: "top", landscape: "left" },
+    tone: "dark",
+    titleFont: "serif",
+    bodyFont: "serif",
+    layout: "retro",
+    scheme: { bg: "#f4ead3", ink: "#2b1d14", sub: "#6b5443", accent: "#c0392b", onAccent: "#fbf3e2" },
+    prompt:
+      "A nostalgic Korean film photograph for a long-running local {industry} featuring {subject}, clearly showing what this business really serves or does. Shot on 35mm film in the 1990s style: warm faded colors with a gentle {palette} cast, soft natural light, fine film grain, honest real textures (steam, worn wood, metal bowls, handwritten-feel surroundings), close and appetizing, the main subject whole and in clear focus.",
+    avoid: "modern glossy look, neon, text or signage in the image, sepia-only monochrome, cluttered unrelated props",
   },
 };
 
