@@ -7,7 +7,7 @@ import { setDraft } from "../banner-editor/draft";
 import { canvasSansFamily, loadCanvasSans, loadFontFor } from "../banner-editor/fonts";
 import { DEFAULT_OPTIONS, EMPTY_SHOP, SIZE_SHORT, type AutoOptions, type MenuItem, type Purpose, type ShopInput } from "./options";
 import { composeStyled, type SetItem } from "./compose";
-import { buildContent } from "./copy";
+import { buildContent, type AiCopy } from "./copy";
 import { PALETTES, withAccent } from "./palettes";
 import { STYLE_PRESETS, orientationOf, type StyleId } from "./presets";
 import { EXAMPLES, moodFrom, parsePrompt, type Parsed } from "./parse";
@@ -300,6 +300,9 @@ export default function AutoCreate({ initialName = "", initialCredits, initialDe
 
   const eff: AutoOptions = useMemo(() => ({ ...opt, mood: moodFrom(opt.style) ?? moodFrom(text) ?? opt.mood, wish: opt.style }), [opt, text]);
   const aiCopy = ai.status === "done" ? (ai.result?.copy ?? null) : null;
+  // 결과 화면에서 고른 제목·부제 후보 (AI 문구가 새로 오면 처음 후보로)
+  const [pickState, setPick] = useState<{ copy: AiCopy | null; title: number; sub: number }>({ copy: null, title: 0, sub: 0 });
+  const pick = pickState.copy === aiCopy ? pickState : { title: 0, sub: 0 };
   const footerFacts = useMemo(
     () => ({ phone: shop.phone, address: ai.status === "done" ? (ai.result?.shop.address ?? "") : "", contactLabel: "예약 및 문의", cta: "지금 예약하기", qr: null }),
     [shop.phone, ai],
@@ -312,9 +315,23 @@ export default function AutoCreate({ initialName = "", initialCredits, initialDe
     const photo = result.photo ?? photos[0] ?? null;
     if (result.mode === "shop") return result.spec ? { size, ...composeSpec(result.spec, footerFacts, photo, size) } : null;
     const pal = withAccent(PALETTES[eff.mood][0], eff.color);
-    const content = buildContent({ ...shop, photo: null }, eff, 0, new Date(), aiCopy, ai.status === "done" ? (ai.result?.shop.address ?? "") : "");
+    const content = buildContent({ ...shop, photo: null }, eff, pick.title, new Date(), aiCopy, ai.status === "done" ? (ai.result?.shop.address ?? "") : "", pick.sub);
     return { size, ...composeStyled(STYLE_PRESETS[result.style], content, pal, size, result.photo ?? null, eff.audience, { textScale: eff.textScale, decor: eff.decor }, eff.color, result.cutout ?? null) };
-  }, [result, photos, footerFacts, eff, shop, aiCopy, ai]);
+  }, [result, photos, footerFacts, eff, shop, aiCopy, ai, pick.title, pick.sub]);
+
+  /** 제목·부제 후보 (AI 가 만든 3개씩). 사진 배너(가이드·트렌디 스타일) 원본에서만 고른다 */
+  const clean = (t: string) => t.replace(/\\n/g, "\n").trim();
+  const copyChoice: CopyChoice | null =
+    result && result.mode === "style" && !result.loaded && aiCopy && aiCopy.titles.filter((t) => t.trim()).length > 1
+      ? {
+          titles: aiCopy.titles.map(clean).filter(Boolean),
+          // 가게 소개가 있으면 부제 자리에 소개가 들어가고, 가격 안내는 부제를 쓰지 않는다
+          subs: shop.intro.trim() || eff.purpose === "price" ? [] : aiCopy.subs.map(clean).filter(Boolean),
+          title: pick.title,
+          sub: pick.sub,
+          onPick: (kind, i) => setPick({ copy: aiCopy, title: kind === "title" ? i : pick.title, sub: kind === "sub" ? i : pick.sub }),
+        }
+      : null;
 
   // 말로 고친 버전을 보고 있으면 그 버전을 보여 준다
   const shown: SetItem | null = result && result.view !== undefined && result.view >= 0 ? (result.versions?.[result.view]?.item ?? item) : item;
@@ -575,6 +592,7 @@ export default function AutoCreate({ initialName = "", initialCredits, initialDe
                 onManual={manualEdit}
                 snapshotRef={snapshotRef}
                 onView={(v) => setResult((x) => (x ? { ...x, view: v } : x))}
+                copy={copyChoice}
                 watermark={Boolean(initialCredits && !initialCredits.unlimited && watermarkOn(initialCredits.plan))}
               />
             ) : (
@@ -715,6 +733,7 @@ function ResultCard({
   onManual,
   snapshotRef,
   watermark,
+  copy,
 }: {
   state: Result;
   item: SetItem | null;
@@ -725,6 +744,7 @@ function ResultCard({
   onView: (v: number) => void;
   onManual: (layers: Layer[]) => void;
   snapshotRef: React.MutableRefObject<(() => string | null) | null>;
+  copy: CopyChoice | null;
   /** 무료 체험: 미리보기에 워터마크 */
   watermark: boolean;
 }) {
@@ -775,6 +795,12 @@ function ResultCard({
         </button>
       </form>
       {state.spec?.name && <p className="text-base font-bold">{state.spec.name}</p>}
+      {copy && view < 0 && (
+        <div className="space-y-3 rounded-card border border-line p-4">
+          <ChoiceRow label="제목" items={copy.titles} value={copy.title} onPick={(i) => copy.onPick("title", i)} />
+          {copy.subs.length > 1 && <ChoiceRow label="부제" items={copy.subs} value={copy.sub} onPick={(i) => copy.onPick("sub", i)} />}
+        </div>
+      )}
       <div className="flex flex-wrap items-center gap-2">
         <button type="button" onClick={() => onPick(item)} className="press inline-flex h-11 items-center rounded-full bg-brand-700 px-5 text-sm font-medium text-white hover:bg-brand-800 active:bg-brand-900">
           편집하기
@@ -812,6 +838,32 @@ function ResultCard({
           {view >= 0 && !versions[view]?.manual && <p className="text-sm text-body">{versions[view]?.summary}</p>}
         </div>
       )}
+    </div>
+  );
+}
+
+/** 결과 화면 제목·부제 후보 고르기 */
+type CopyChoice = { titles: string[]; subs: string[]; title: number; sub: number; onPick: (kind: "title" | "sub", i: number) => void };
+
+function ChoiceRow({ label, items, value, onPick }: { label: string; items: string[]; value: number; onPick: (i: number) => void }) {
+  const cur = value % items.length;
+  return (
+    <div className="space-y-1.5">
+      <p className="text-sm font-medium text-ink">{label}</p>
+      <div className="flex flex-wrap gap-2" role="radiogroup" aria-label={label}>
+        {items.map((t, i) => (
+          <button
+            key={i}
+            type="button"
+            role="radio"
+            aria-checked={cur === i}
+            onClick={() => onPick(i)}
+            className={`press whitespace-pre-line rounded-xl border px-3 py-2 text-left text-sm leading-snug ${cur === i ? "border-brand-700 bg-brand-50 font-medium text-ink" : "border-line bg-white text-body hover:bg-subtle"}`}
+          >
+            {t}
+          </button>
+        ))}
+      </div>
     </div>
   );
 }

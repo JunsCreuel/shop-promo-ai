@@ -90,7 +90,8 @@ export function formatPrice(raw: string): string {
 /** AI 담당자가 쓴 문구 (있으면 규칙 문구 대신 쓴다) */
 export type AiCopy = { label: string; titles: string[]; subs: string[]; points?: string[] };
 
-export function buildContent(shop: ShopInput, opt: AutoOptions, variant: number, now = new Date(), ai: AiCopy | null = null, address = ""): Content {
+/** variant = 제목 후보 번호, subVariant = 부제 후보 번호 (결과 화면에서 사장님이 따로 고른다) */
+export function buildContent(shop: ShopInput, opt: AutoOptions, variant: number, now = new Date(), ai: AiCopy | null = null, address = "", subVariant = variant): Content {
   const name = shop.name.trim() || "우리 가게";
   const aiTitles = ai?.titles.map((t) => t.trim()).filter(Boolean) ?? [];
   const titles = aiTitles.length ? aiTitles : TITLES[opt.purpose][opt.tone];
@@ -99,7 +100,7 @@ export function buildContent(shop: ShopInput, opt: AutoOptions, variant: number,
   const footer = [name, shop.phone.trim()].filter(Boolean).join("  ·  ");
   const intro = shop.intro.trim();
   const aiSubs = ai?.subs.map((t) => t.trim()).filter(Boolean) ?? [];
-  const sub = intro || (aiSubs.length ? aiSubs[variant % aiSubs.length] : SUBS[opt.purpose]?.[opt.tone]);
+  const sub = intro || (aiSubs.length ? aiSubs[subVariant % aiSubs.length] : SUBS[opt.purpose]?.[opt.tone]);
 
   const c: Content = { label: ai?.label.trim() || LABELS[opt.purpose], title, footer, name, phone: shop.phone.trim() || undefined };
   // 사장님이 적은 정보는 용도와 상관없이 다 넣는다 (두세 줄만 남는 배너 방지)
