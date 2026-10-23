@@ -88,13 +88,34 @@ export class ImageGenError extends Error {
 const MAX_IMAGE_BYTES = 15_000_000;
 
 /** 스타일 프리셋으로 배경 그림 만들기 */
-export async function generateBackground(style: StyleId, orientation: Orientation, v: ImageVars): Promise<{ dataUrl: string; width: number; height: number }> {
+export async function generateBackground(style: StyleId, orientation: Orientation, v: ImageVars): Promise<{ dataUrl: string; width: number; height: number; falUrl: string }> {
   return generate(buildPrompt(style, orientation, v), RATIO[orientation]);
+}
+
+/**
+ * 누끼(배경 지우기): 트렌디 배치에서 사진 속 주인공만 오려 글자·스티커와 겹쳐 놓는다.
+ * fal Bria 배경 지우기 ($0.018/장, 상업 사용 가능한 데이터로만 학습). 결과는 투명 배경 PNG.
+ * 실패하면 null (원래 사진으로 그대로 만든다).
+ */
+const CUTOUT_MODEL = "fal-ai/bria/background/remove";
+export async function removeBackground(falUrl: string): Promise<string | null> {
+  try {
+    const res = await fal().subscribe(CUTOUT_MODEL, { input: { image_url: falUrl } });
+    const url = (res.data as { image?: { url?: string } }).image?.url ?? "";
+    if (!url) return null;
+    const { buf, type } = await downloadFal(url, MAX_IMAGE_BYTES);
+    if (type !== "image/png" && type !== "image/webp") return null;
+    return `data:${type};base64,${buf.toString("base64")}`;
+  } catch (e) {
+    const fe = e as { status?: number; message?: string };
+    console.warn("[auto/cutout] 실패", fe.status ?? "network", (fe.message ?? "").slice(0, 120));
+    return null;
+  }
 }
 
 /** AI 아트디렉터가 쓴 사진 프롬프트로 만들기 (가이드 3장 공통 꼬리말을 서버가 붙인다) */
 export type HeroAspect = "9:16" | "1:1" | "2:3" | "4:3";
-export async function generateHero(prompt: string, aspect: HeroAspect): Promise<{ dataUrl: string; width: number; height: number }> {
+export async function generateHero(prompt: string, aspect: HeroAspect): Promise<{ dataUrl: string; width: number; height: number; falUrl: string }> {
   return generate(`${prompt} ${COMMON_TAIL} ${COMMON_AVOID}.`, aspect);
 }
 
@@ -112,7 +133,7 @@ export function verifyHero(prompt: string, aspect: string, sig: string): boolean
 }
 
 /** 생성 → 내려받기 → data URL */
-async function generate(prompt: string, aspect: string): Promise<{ dataUrl: string; width: number; height: number }> {
+async function generate(prompt: string, aspect: string): Promise<{ dataUrl: string; width: number; height: number; falUrl: string }> {
   // 키에 한글·말줄임표(…) 같은 글자가 섞이면 요청 자체가 안 나간다 (화면에 보이는 축약된 키를 복사한 경우 등)
   if (/[^\x21-\x7E]/.test(process.env.FAL_KEY?.trim() ?? "")) {
     console.warn("[auto/image] FAL_KEY 에 영문·숫자 외 글자가 있음");
@@ -141,7 +162,7 @@ async function generate(prompt: string, aspect: string): Promise<{ dataUrl: stri
   }
 
   const { buf, type } = await downloadFal(url, MAX_IMAGE_BYTES);
-  return { dataUrl: `data:${type};base64,${buf.toString("base64")}`, width, height };
+  return { dataUrl: `data:${type};base64,${buf.toString("base64")}`, width, height, falUrl: url };
 }
 
 /** fal 이 돌려준 주소의 그림을 받아 온다 (fal 주소만, 형식·크기 확인) */

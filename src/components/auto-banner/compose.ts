@@ -365,9 +365,9 @@ export function compose(layout: LayoutId, c: Content, pal: Palette, size: Banner
  * image 가 아직 없으면 색 묶음 바탕으로 미리 보여 준다.
  * 가이드 8장: 배경과 글의 대비가 부족할 수 있으니 글 쪽에는 항상 반투명 그라데이션을 깐다.
  */
-export function composeStyled(style: StylePreset, c: Content, pal: Palette, size: BannerSize, image: string | null, audience: Audience, look: Look = { textScale: 1, decor: 1 }, accentOverride: string | null = null): { background: string; layers: Layer[] } {
+export function composeStyled(style: StylePreset, c: Content, pal: Palette, size: BannerSize, image: string | null, audience: Audience, look: Look = { textScale: 1, decor: 1 }, accentOverride: string | null = null, cutout: string | null = null): { background: string; layers: Layer[] } {
   LOOK = { ...look, decor: 0 };
-  if (style.layout) return composeTrend(style, c, size, image, accentOverride);
+  if (style.layout) return composeTrend(style, c, size, image, accentOverride, cutout);
   const W = size.width;
   const H = size.height;
   const u = Math.min(W, H) / 1080;
@@ -431,7 +431,7 @@ function fitFont(text: string, w: number, max: number): number {
  * 요즘 배너처럼: 사진을 배경으로 깔지 않고 단색·그라데이션 판 위에 초대형 글자 + 스티커 + 사진을 따로 놓는다.
  * 글은 모두 고칠 수 있는 레이어. 가격·전화·혜택은 Content(사장님 정보) 그대로.
  */
-export function composeTrend(style: StylePreset, c: Content, size: BannerSize, image: string | null, accentOverride: string | null = null): { background: string; layers: Layer[] } {
+export function composeTrend(style: StylePreset, c: Content, size: BannerSize, image: string | null, accentOverride: string | null = null, cutout: string | null = null): { background: string; layers: Layer[] } {
   const kind = style.layout!;
   const sc = { ...style.scheme!, ...(accentOverride ? { accent: accentOverride } : {}) };
   const W = size.width;
@@ -583,6 +583,22 @@ export function composeTrend(style: StylePreset, c: Content, size: BannerSize, i
     L.push(text("offer", t, cx - d * 0.36, cy - d * 0.2, d * 0.72, fitFont(t, d * 0.62, d * 0.2), "heavy", sc.onAccent, "center", "700", { lineHeight: 1.1, rotation: 0 }));
   };
   const photoAt = (x: number, y: number, w: number, h: number, extra: Partial<ImageLayer> = {}) => L.push(photoLayer(image, x, y, w, h, extra));
+  /**
+   * 누끼(배경 지운 주인공): 사진이 9:16 이라 틀도 9:16 으로 (틀에 맞춰 잘리지 않게).
+   * 뒤에 둥근 판을 깔아 떠 보이게 하고, 글자·스티커와 겹치게 앞에 놓는다.
+   */
+  const CUT = 9 / 16;
+  const cutAt = (cx: number, top: number, h: number, behind: string | null, maxW = W) => {
+    const w = Math.min(h * CUT, maxW);
+    const hh = w / CUT;
+    if (behind) {
+      const d = Math.min(w * 1.15, hh * 0.72);
+      L.push({ id: "cut-halo", kind: "ellipse", x: r(cx - d / 2), y: r(top + hh * 0.3), width: r(d), height: r(d), fill: behind });
+    }
+    L.push({ id: "photo", kind: "image", src: cutout, x: r(cx - w / 2), y: r(top), width: r(w), height: r(hh) });
+    return hh;
+  };
+  const useCut = Boolean(cutout) && !land;
 
   if (land) {
     // 가로(현수막): 왼쪽 큰 제목 · 가운데 사진 · 오른쪽 혜택·연락처
@@ -610,7 +626,16 @@ export function composeTrend(style: StylePreset, c: Content, size: BannerSize, i
   const cw = W - pad * 2;
   let y = H * 0.035;
 
-  if (kind === "sport") {
+  if (kind === "sport" && useCut) {
+    // 누끼: 단색 바탕에 주인공이 크게, 뒤에 밝은 원과 불꽃 (헬스장 레퍼런스처럼)
+    const ph = H * (tall ? 0.44 : 0.34);
+    L.push({ id: "brand-band", kind: "rect", x: 0, y: 0, width: W, height: r(84 * u), fill: sc.bg });
+    if (c.name) L.push(text("brand", c.name, 0, 20 * u, W, 42 * u, titleFont, sc.ink, "center"));
+    L.push(path("flame-l", "flame", pad * 0.4, ph * 0.45, 150 * u, sc.accent, -14));
+    L.push(path("flame-r", "flame", W - pad * 0.4 - 130 * u, ph * 0.25, 130 * u, sc.accent, 12));
+    cutAt(W / 2, 90 * u, ph + 60 * u, "rgba(255,255,255,0.16)");
+    y = ph + 120 * u;
+  } else if (kind === "sport") {
     // 위 사진 + 아래로 물결 경계 + 불꽃 스티커
     const ph = H * (tall ? 0.42 : 0.3);
     photoAt(0, 0, W, ph, { locked: false });
@@ -649,7 +674,14 @@ export function composeTrend(style: StylePreset, c: Content, size: BannerSize, i
   if (kind !== "sport" && tall) {
     // 사진이 남는 높이의 절반 넘게 차지해 빈 곳이 생기지 않게
     const vh = Math.min(rest * 0.58, W * 0.86);
-    if (kind === "pop") {
+    if (useCut) {
+      // 누끼: 주인공을 크게, 위로 제목에 살짝 걸치게 (글자 앞으로 튀어나온 느낌)
+      const h = Math.min(rest * 0.66, W * 1.3);
+      const top = y - h * 0.08;
+      cutAt(W / 2, top, h, kind === "pop" ? "rgba(255,255,255,0.08)" : "rgba(0,0,0,0.05)");
+      offerSticker(W - pad - W * 0.15, top + h * 0.72, W * 0.34);
+      y = top + h + 30 * u;
+    } else if (kind === "pop") {
       const d = Math.min(vh, W * 0.74);
       photoAt(W / 2 - d / 2 - W * 0.06, y, d, d, { cornerRadius: r(d / 2), stroke: sc.ink, strokeWidth: r(10 * u) });
       offerSticker(W - pad - W * 0.17, y + d * 0.78, W * 0.36);
@@ -664,7 +696,12 @@ export function composeTrend(style: StylePreset, c: Content, size: BannerSize, i
     // 짧은 크기: 오른쪽 사진 칸 + 왼쪽 정보 칸
     const pw = cw * 0.44;
     const px = pad + cw - pw;
-    if (kind === "pop") {
+    if (useCut) {
+      // 누끼: 오른쪽 칸 높이 가득, 위로 조금 걸치게
+      const h = Math.min(rest * 1.08, (pw * 1.15) / CUT);
+      cutAt(px + pw / 2, y + rest - h, h, kind === "pop" ? "rgba(255,255,255,0.08)" : "rgba(0,0,0,0.05)", pw * 1.2);
+      offerSticker(px + pw * 0.1, y + rest * 0.12, Math.min(W * 0.22, pw * 0.5));
+    } else if (kind === "pop") {
       // 원은 칸 아래쪽에 붙이고, 위 빈 곳에 별 터짐이 걸치게 (제목과 겹치지 않게)
       const d = Math.min(pw, rest * 0.88);
       const top = y + rest - d;

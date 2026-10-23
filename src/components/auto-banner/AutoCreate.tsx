@@ -59,6 +59,8 @@ type Result = {
   spec?: BannerSpec;
   hero?: DesignHero;
   photo?: string;
+  /** 트렌디 배치용 누끼(배경 지운 주인공) 사진 */
+  cutout?: string | null;
   photoStatus: "idle" | "loading" | "error" | "off";
   photoMsg?: string;
   /** 다시 만든 횟수 */
@@ -253,7 +255,7 @@ export default function AutoCreate({ initialName = "", initialCredits, initialDe
         ? x
         : res.kind === "ok"
           ? // 사진이 오기 전에 고친 버전에도 사진을 채운다
-            { ...x, photo: res.image, photoStatus: "idle", versions: x.versions?.map((v) => (v.item.layers.some((l) => l.kind === "image" && l.src) ? v : { ...v, item: withPhoto(v.item, res.image) })) }
+            { ...x, photo: res.image, cutout: "cutout" in res ? res.cutout : null, photoStatus: "idle", versions: x.versions?.map((v) => (v.item.layers.some((l) => l.kind === "image" && l.src) ? v : { ...v, item: withPhoto(v.item, res.image) })) }
           : res.kind === "off"
             ? { ...x, photoStatus: "off" }
             : { ...x, photoStatus: "error", photoMsg: res.message },
@@ -311,7 +313,7 @@ export default function AutoCreate({ initialName = "", initialCredits, initialDe
     if (result.mode === "shop") return result.spec ? { size, ...composeSpec(result.spec, footerFacts, photo, size) } : null;
     const pal = withAccent(PALETTES[eff.mood][0], eff.color);
     const content = buildContent({ ...shop, photo: null }, eff, 0, new Date(), aiCopy, ai.status === "done" ? (ai.result?.shop.address ?? "") : "");
-    return { size, ...composeStyled(STYLE_PRESETS[result.style], content, pal, size, result.photo ?? null, eff.audience, { textScale: eff.textScale, decor: eff.decor }, eff.color) };
+    return { size, ...composeStyled(STYLE_PRESETS[result.style], content, pal, size, result.photo ?? null, eff.audience, { textScale: eff.textScale, decor: eff.decor }, eff.color, result.cutout ?? null) };
   }, [result, photos, footerFacts, eff, shop, aiCopy, ai]);
 
   // 말로 고친 버전을 보고 있으면 그 버전을 보여 준다

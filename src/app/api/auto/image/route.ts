@@ -6,8 +6,8 @@ import { z } from "zod";
 import { HttpError, handleRouteError, jsonError, readJson } from "@/lib/http";
 import { clientIpFrom } from "@/lib/security/clientIp";
 import { rateLimit } from "@/lib/security/rateLimit";
-import { ImageGenError, generateBackground, generateHero, isImageConfigured, verifyHero } from "@/lib/auto/imageGen";
-import { STYLE_IDS } from "@/components/auto-banner/presets";
+import { ImageGenError, generateBackground, generateHero, isImageConfigured, removeBackground, verifyHero } from "@/lib/auto/imageGen";
+import { STYLE_IDS, STYLE_PRESETS } from "@/components/auto-banner/presets";
 
 /**
  * POST /api/auto/image — 스타일 프리셋으로 배경 그림 1장 만들기 (fal.ai).
@@ -84,7 +84,10 @@ export async function POST(request: Request) {
             mood: MOOD_TEXT[body.mood],
             industry: body.industry.trim(),
           });
-    return NextResponse.json({ ok: true, image: img.dataUrl, width: img.width, height: img.height, ...creditsForResponse(charge) });
+    // 트렌디 배치는 주인공만 오린 누끼 사진도 같이 (같은 크레딧 안에서, 실패하면 원래 사진만)
+    const trend = !("hero" in body) && Boolean(STYLE_PRESETS[body.style as (typeof STYLE_IDS)[number]].layout);
+    const cutout = trend ? await removeBackground(img.falUrl) : null;
+    return NextResponse.json({ ok: true, image: img.dataUrl, cutout, width: img.width, height: img.height, ...creditsForResponse(charge) });
   } catch (err) {
     // AI 가 실패하면 뺀 크레딧을 돌려준다
     if (user && charge) await refundCredits(user, charge);

@@ -117,7 +117,7 @@ export const STYLE_PRESETS: Record<StyleId, StylePreset> = {
     layout: "sport",
     scheme: { bg: "#2447e6", ink: "#ffffff", sub: "rgba(255,255,255,0.82)", accent: "#bfe4ff", onAccent: "#10215e" },
     prompt:
-      "An energetic high-key promotional photo for a {industry} featuring {subject}, clearly showing what this business offers (its main service, product or activity in action). The scene is the real place or tools of this business (for a gym: a modern gym floor, weights and machines). Vivid saturated color, bright clean lighting, dynamic pose or angle, subject in the upper two thirds, fresh trendy Korean campaign mood.",
+      "An energetic high-key promotional photo for a {industry} featuring {subject}, clearly showing what this business offers (its main service, product or activity in action). The main subject is a person or object of this business in action with its real tools (for a gym: a person lifting dumbbells), whole upper body or whole object visible and not cropped, in clear focus in front of a simple uncluttered backdrop so it can be cut out cleanly. Vivid saturated color, bright clean lighting, dynamic pose or angle, fresh trendy Korean campaign mood.",
     avoid: "decorative props unrelated to the business, dark mood, cluttered background, motion blur on faces",
   },
   trend_clean: {

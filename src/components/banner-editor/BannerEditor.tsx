@@ -372,7 +372,8 @@ export default function BannerEditor({
       const map = new Map<string, string>();
       for (const l of saved.layers) {
         if (l.kind !== "image" || !l.src) continue;
-        const m = l.src.match(/^\/api\/designs\/([^/]+)\/asset\/([a-f0-9]{16}\.(?:jpg|png|webp))$/);
+        // 누끼(투명 PNG)는 키우면 JPEG 이 돼 배경이 생기므로 그대로 둔다
+        const m = l.src.match(/^\/api\/designs\/([^/]+)\/asset\/([a-f0-9]{16}\.(?:jpg|webp))$/);
         if (!m || map.has(l.src)) continue;
         const res = await fetch(`/api/designs/${m[1]}/upscale`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ name: m[2] }) });
         const data = (await res.json().catch(() => null)) as { ok?: boolean; url?: string; message?: string } | null;
