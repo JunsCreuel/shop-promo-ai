@@ -585,16 +585,12 @@ export function composeTrend(style: StylePreset, c: Content, size: BannerSize, i
   const photoAt = (x: number, y: number, w: number, h: number, extra: Partial<ImageLayer> = {}) => L.push(photoLayer(image, x, y, w, h, extra));
   /**
    * 누끼(배경 지운 주인공): 사진이 9:16 이라 틀도 9:16 으로 (틀에 맞춰 잘리지 않게).
-   * 뒤에 둥근 판을 깔아 떠 보이게 하고, 글자·스티커와 겹치게 앞에 놓는다.
+   * 뒤에 원·타원 판은 깔지 않는다 (사용자 지시: 주인공만). 글자·스티커와 겹치게 앞에 놓는다.
    */
   const CUT = 9 / 16;
-  const cutAt = (cx: number, top: number, h: number, behind: string | null, maxW = W) => {
+  const cutAt = (cx: number, top: number, h: number, maxW = W) => {
     const w = Math.min(h * CUT, maxW);
     const hh = w / CUT;
-    if (behind) {
-      const d = Math.min(w * 1.15, hh * 0.72);
-      L.push({ id: "cut-halo", kind: "ellipse", x: r(cx - d / 2), y: r(top + hh * 0.3), width: r(d), height: r(d), fill: behind });
-    }
     L.push({ id: "photo", kind: "image", src: cutout, x: r(cx - w / 2), y: r(top), width: r(w), height: r(hh) });
     return hh;
   };
@@ -633,7 +629,7 @@ export function composeTrend(style: StylePreset, c: Content, size: BannerSize, i
     if (c.name) L.push(text("brand", c.name, 0, 20 * u, W, 42 * u, titleFont, sc.ink, "center"));
     L.push(path("flame-l", "flame", pad * 0.4, ph * 0.45, 150 * u, sc.accent, -14));
     L.push(path("flame-r", "flame", W - pad * 0.4 - 130 * u, ph * 0.25, 130 * u, sc.accent, 12));
-    cutAt(W / 2, 90 * u, ph + 60 * u, "rgba(255,255,255,0.16)");
+    cutAt(W / 2, 90 * u, ph + 60 * u);
     y = ph + 120 * u;
   } else if (kind === "sport") {
     // 위 사진 + 아래로 물결 경계 + 불꽃 스티커
@@ -678,7 +674,7 @@ export function composeTrend(style: StylePreset, c: Content, size: BannerSize, i
       // 누끼: 주인공을 크게, 위로 제목에 살짝 걸치게 (글자 앞으로 튀어나온 느낌)
       const h = Math.min(rest * 0.66, W * 1.3);
       const top = y - h * 0.08;
-      cutAt(W / 2, top, h, kind === "pop" ? "rgba(255,255,255,0.08)" : "rgba(0,0,0,0.05)");
+      cutAt(W / 2, top, h);
       offerSticker(W - pad - W * 0.15, top + h * 0.72, W * 0.34);
       y = top + h + 30 * u;
     } else if (kind === "pop") {
@@ -699,7 +695,7 @@ export function composeTrend(style: StylePreset, c: Content, size: BannerSize, i
     if (useCut) {
       // 누끼: 오른쪽 칸 높이 가득, 위로 조금 걸치게
       const h = Math.min(rest * 1.08, (pw * 1.15) / CUT);
-      cutAt(px + pw / 2, y + rest - h, h, kind === "pop" ? "rgba(255,255,255,0.08)" : "rgba(0,0,0,0.05)", pw * 1.2);
+      cutAt(px + pw / 2, y + rest - h, h, pw * 1.2);
       offerSticker(px + pw * 0.1, y + rest * 0.12, Math.min(W * 0.22, pw * 0.5));
     } else if (kind === "pop") {
       // 원은 칸 아래쪽에 붙이고, 위 빈 곳에 별 터짐이 걸치게 (제목과 겹치지 않게)
