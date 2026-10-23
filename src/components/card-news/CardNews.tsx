@@ -153,8 +153,12 @@ export default function CardNews({ initialCredits, initialDesignId, initialText 
     }
   }
 
+  // 결과 칸 (만들기를 누르면 그쪽으로 화면을 내린다)
+  const resultRef = useRef<HTMLDivElement>(null);
+
   async function make() {
     if (!text.trim() || run.status === "loading") return;
+    window.setTimeout(() => resultRef.current?.scrollIntoView({ behavior: "smooth", block: "start" }), 80);
     setRun({ status: "loading" });
     setEdited({});
     setPhotos({});
@@ -371,7 +375,7 @@ export default function CardNews({ initialCredits, initialDesignId, initialText 
         </div>
       </div>
 
-      <div className="mt-10">
+      <div ref={resultRef} className="mt-10 scroll-mt-6">
         {run.status === "loading" && (
           <div className="flex min-h-[320px] flex-col items-center justify-center gap-3 rounded-card bg-subtle text-sm text-muted" role="status">
             <span className="inline-block h-6 w-6 animate-spin rounded-full border-2 border-brand-300 border-t-brand-700" aria-hidden />

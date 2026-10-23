@@ -304,7 +304,14 @@ export default function AutoCreate({ initialName = "", initialCredits, initialDe
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
+  // 만드는 중 (보내기 버튼 잠금 + 결과 칸으로 화면 이동)
+  const generating = ai.status === "loading" || research?.status === "loading" || result?.status === "loading" || result?.photoStatus === "loading";
+  const resultRef = useRef<HTMLElement>(null);
+
   function make(images = menuImages) {
+    if (generating) return;
+    // 결과 칸이 그려지면 그쪽으로 내려가서 만드는 중인 게 바로 보이게
+    window.setTimeout(() => resultRef.current?.scrollIntoView({ behavior: "smooth", block: "start" }), 80);
     const p = parsePrompt(text);
     const nextOpt = { ...opt, ...p.opt, sizes: touched.current.has("sizes") ? opt.sizes : (one(p.opt.sizes) ?? opt.sizes) };
     setParsed(p);
@@ -557,6 +564,7 @@ export default function AutoCreate({ initialName = "", initialCredits, initialDe
           optionsOpen={optionsOpen}
           onToggleOptions={() => setOptionsOpen((v) => !v)}
           onSubmit={() => make()}
+          busy={generating}
           size={opt.sizes[0]}
           onSize={(id) => {
             // 카드뉴스는 따로 만드는 화면으로 (적던 글은 가져간다)
@@ -571,7 +579,6 @@ export default function AutoCreate({ initialName = "", initialCredits, initialDe
             메뉴판·가격표 사진으로 메뉴 채우기{menuImages.length ? ` (${menuImages.length}장)` : ""}
           </button>
           <input ref={menuRef} type="file" accept="image/*" multiple className="hidden" onChange={(e) => void pickMenuPhotos(e.target.files)} />
-          <p className="text-xs text-muted">＋로 올린 가게 사진은 이 브라우저 안에서만 써요. 메뉴판 사진은 글자를 읽으려고 AI(Anthropic)에 보내고, 저장하지 않아요.</p>
         </div>
         {optionsOpen && (
           <OptionsPanel
@@ -650,7 +657,7 @@ export default function AutoCreate({ initialName = "", initialCredits, initialDe
       </div>
 
       {(result || ai.status === "loading") && (
-        <section className="mx-auto mt-12 max-w-[800px]">
+        <section ref={resultRef} className="mx-auto mt-12 max-w-[800px] scroll-mt-6">
           <div className="flex flex-wrap items-baseline justify-between gap-2">
             <h2 className="text-xl font-bold">
               AI 디자인 · {SIZE_SHORT[result?.sizeId ?? opt.sizes[0]] ?? ""}

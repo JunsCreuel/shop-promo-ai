@@ -18,6 +18,8 @@ type Props = {
   optionsOpen: boolean;
   onToggleOptions: () => void;
   onSubmit: () => void;
+  /** 만드는 중이면 보내기 버튼을 잠근다 (여러 번 눌리지 않게) */
+  busy?: boolean;
   submitLabel?: string;
   tone?: "dark" | "light";
   /** 지금 고른 크기와 바꾸기 (없으면 알약을 안 보여 줌) */
@@ -35,7 +37,7 @@ const QUICK_SIZES = [
   { id: "cards", label: "카드뉴스" },
 ];
 
-export function PromptBox({ text, onText, photos, onPhotos, optionsOpen, onToggleOptions, onSubmit, submitLabel = "만들기", tone = "light", size, onSize, sizeLocked }: Props) {
+export function PromptBox({ text, onText, photos, onPhotos, optionsOpen, onToggleOptions, onSubmit, submitLabel = "만들기", tone = "light", size, onSize, sizeLocked, busy = false }: Props) {
   const fileRef = useRef<HTMLInputElement>(null);
   const examples = useSiteList("examples", EXAMPLES);
   const dark = tone === "dark";
@@ -60,7 +62,7 @@ export function PromptBox({ text, onText, photos, onPhotos, optionsOpen, onToggl
     <form
       onSubmit={(e) => {
         e.preventDefault();
-        onSubmit();
+        if (!busy) onSubmit();
       }}
       className={`rounded-[28px] p-5 text-left md:p-6 ${
         dark ? "border border-white/15 bg-white/[0.06] shadow-[0_24px_80px_rgba(0,0,0,0.45)] backdrop-blur-xl" : "border border-line bg-white shadow-float"
@@ -76,7 +78,7 @@ export function PromptBox({ text, onText, photos, onPhotos, optionsOpen, onToggl
         onKeyDown={(e) => {
           if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) {
             e.preventDefault();
-            onSubmit();
+            if (!busy) onSubmit();
           }
         }}
         rows={3}
@@ -153,11 +155,25 @@ export function PromptBox({ text, onText, photos, onPhotos, optionsOpen, onToggl
               <path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-3.5 10.9c.6.4 1 1.1 1 1.8V16h5v-.3c0-.7.4-1.4 1-1.8A6 6 0 0 0 12 3Z" />
             </svg>
           </button>
-          <button type="submit" className="press inline-flex h-10 items-center gap-2 rounded-full bg-brand-700 px-6 text-base font-bold text-white hover:bg-brand-800 active:bg-brand-900">
-            {submitLabel}
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
-              <path d="M5 5v7a3 3 0 0 0 3 3h11M15 11l4 4-4 4" />
-            </svg>
+          <button
+            type="submit"
+            disabled={busy}
+            aria-busy={busy}
+            className="press inline-flex h-10 items-center gap-2 rounded-full bg-brand-700 px-6 text-base font-bold text-white hover:bg-brand-800 active:bg-brand-900 disabled:cursor-not-allowed disabled:bg-brand-300"
+          >
+            {busy ? (
+              <>
+                <span className="inline-block h-4 w-4 animate-spin rounded-full border-2 border-white/40 border-t-white" aria-hidden />
+                제작 중
+              </>
+            ) : (
+              <>
+                {submitLabel}
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+                  <path d="M5 5v7a3 3 0 0 0 3 3h11M15 11l4 4-4 4" />
+                </svg>
+              </>
+            )}
           </button>
         </div>
       </div>
