@@ -33,6 +33,29 @@ export function isImageConfigured(): boolean {
 
 export type ImageVars = { subject: string; palette: string[]; mood: string; industry?: string };
 
+/** 그림 모델은 #2447e6 같은 색 코드를 잘 못 알아듣는다 → 가까운 색 이름으로 바꿔 넘긴다 */
+const COLOR_NAMES: [string, number, number, number][] = [
+  ["near black", 18, 18, 18], ["charcoal gray", 60, 60, 64], ["warm off-white", 246, 244, 239], ["pure white", 255, 255, 255],
+  ["cobalt blue", 36, 71, 230], ["pale sky blue", 191, 228, 255], ["navy blue", 30, 45, 90], ["teal", 30, 140, 140],
+  ["vivid orange", 255, 106, 31], ["burnt orange", 217, 83, 30], ["golden yellow", 245, 190, 40], ["mustard", 210, 160, 40],
+  ["tomato red", 220, 50, 40], ["burgundy", 128, 30, 50], ["blush pink", 240, 190, 200], ["hot pink", 230, 80, 140],
+  ["lavender", 180, 160, 220], ["deep purple", 90, 50, 140], ["sage green", 150, 175, 140], ["forest green", 35, 90, 60],
+  ["mint green", 170, 230, 200], ["warm beige", 230, 215, 190], ["caramel brown", 160, 110, 70], ["chocolate brown", 80, 50, 35],
+];
+export function colorName(c: string): string {
+  const m = /^#([0-9a-f]{6})$/i.exec(c.trim());
+  if (!m) return c;
+  const n = parseInt(m[1], 16);
+  const [r, g, b] = [(n >> 16) & 255, (n >> 8) & 255, n & 255];
+  let best = COLOR_NAMES[0];
+  let d = Infinity;
+  for (const e of COLOR_NAMES) {
+    const dd = (e[1] - r) ** 2 + (e[2] - g) ** 2 + (e[3] - b) ** 2;
+    if (dd < d) [best, d] = [e, dd];
+  }
+  return best[0];
+}
+
 export function buildPrompt(style: StyleId, orientation: Orientation, v: ImageVars): string {
   const p = STYLE_PRESETS[style];
   const area = AREA_TEXT[p.textArea[orientation]];
@@ -40,7 +63,7 @@ export function buildPrompt(style: StyleId, orientation: Orientation, v: ImageVa
   const body = p.prompt
     .replaceAll("{subject}", v.subject)
     .replaceAll("{industry}", v.industry || "Korean skincare and esthetic salon")
-    .replaceAll("{palette}", v.palette.join(", "))
+    .replaceAll("{palette}", v.palette.map(colorName).join(" and "))
     .replaceAll("{text_area}", area);
   return `${body} Format: ${format}. Visual mood: ${v.mood}. ${COMMON_TAIL} ${COMMON_AVOID}, ${p.avoid}.`;
 }

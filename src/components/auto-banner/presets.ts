@@ -103,7 +103,7 @@ export const STYLE_PRESETS: Record<StyleId, StylePreset> = {
     layout: "pop",
     scheme: { bg: "#121212", ink: "#ffffff", sub: "rgba(255,255,255,0.78)", accent: "#ff6a1f", onAccent: "#ffffff" },
     prompt:
-      "A bold pop advertising product shot of {subject} for a {industry}, centered and isolated on a seamless flat solid background in {palette} tones, crisp edges, punchy studio light, high contrast, playful and confident, lots of empty space around the subject.",
+      "A bold pop advertising shot for a {industry} featuring {subject}, clearly showing what this business offers. Centered and isolated on a seamless flat solid background in {palette}, crisp edges, punchy studio light, high contrast, playful and confident, lots of empty space around the subject. Color grading matches the {palette} banner.",
     avoid: "busy background, multiple objects, gradients behind the subject",
   },
   trend_sport: {
@@ -117,8 +117,8 @@ export const STYLE_PRESETS: Record<StyleId, StylePreset> = {
     layout: "sport",
     scheme: { bg: "#2447e6", ink: "#ffffff", sub: "rgba(255,255,255,0.82)", accent: "#bfe4ff", onAccent: "#10215e" },
     prompt:
-      "An energetic high-key promotional photo of {subject} for a {industry}, vivid saturated color, bright clean studio lighting, seamless plain light backdrop in {palette} tones, dynamic pose or angle, subject in the upper two thirds and slightly toward the camera, fresh trendy Korean youth campaign mood.",
-    avoid: "dark mood, cluttered gym or store background, motion blur on faces",
+      "An energetic high-key promotional photo for a {industry} featuring {subject}, clearly showing what this business offers (its main service, product or activity in action). Seamless plain studio backdrop in {palette}, cool clean color grading that matches a solid {palette} banner, vivid but cool tones, bright clean lighting, dynamic pose or angle, subject in the upper two thirds, fresh trendy Korean campaign mood.",
+    avoid: "warm beige, pink, brown or golden color cast, flowers and soft decorative props, dark mood, cluttered background, motion blur on faces",
   },
   trend_clean: {
     id: "trend_clean",
@@ -131,7 +131,7 @@ export const STYLE_PRESETS: Record<StyleId, StylePreset> = {
     layout: "clean",
     scheme: { bg: "#f6f4ef", ink: "#111111", sub: "#555555", accent: "#d9531e", onAccent: "#ffffff" },
     prompt:
-      "A minimal modern product photograph of {subject} for a {industry}, centered on a seamless plain off-white background, natural soft daylight, crisp texture detail, a small fresh splash or garnish for energy, clean empty space around the subject.",
+      "A minimal modern product photograph for a {industry} featuring {subject}, clearly showing what this business offers (its signature product, menu item or service result). Centered on a seamless plain {palette} background, natural soft daylight, crisp texture detail, a small fresh splash or garnish for energy, clean empty space around the subject.",
     avoid: "props clutter, dark background, harsh shadows",
   },
 };
