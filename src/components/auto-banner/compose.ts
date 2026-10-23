@@ -204,6 +204,17 @@ function decorAt(pal: Palette, id: string, x: number, y: number, size: number, r
 
 // ───────────────────────── 배치 틀 ─────────────────────────
 
+/**
+ * 캔버스는 왼쪽 위 모서리를 축으로 돌린다. 돌린 뒤에도 가운데가 (cx, cy) 에 오도록 왼쪽 위 자리를 구한다
+ * (별 터짐 스티커를 돌려도 위에 얹은 글이 가운데에 맞게).
+ */
+export function rotatedTopLeft(cx: number, cy: number, w: number, h: number, deg: number): { x: number; y: number } {
+  const t = (deg * Math.PI) / 180;
+  const ox = (w / 2) * Math.cos(t) - (h / 2) * Math.sin(t);
+  const oy = (w / 2) * Math.sin(t) + (h / 2) * Math.cos(t);
+  return { x: cx - ox, y: cy - oy };
+}
+
 export function photoLayer(src: string | null, x: number, y: number, w: number, h: number, extra: Partial<ImageLayer> = {}): ImageLayer {
   return { id: "photo", kind: "image", src, x: Math.round(x), y: Math.round(y), width: Math.round(w), height: Math.round(h), ...extra };
 }
@@ -580,7 +591,8 @@ export function composeTrend(style: StylePreset, c: Content, size: BannerSize, i
   /** 혜택 스티커: pop·clean 은 별 터짐, sport 는 큰 글자 */
   const offerSticker = (cx: number, cy: number, d: number) => {
     if (!c.offer) return;
-    L.push(path("burst", "burst", cx - d / 2, cy - d / 2, d, sc.accent, -8));
+    const at = rotatedTopLeft(cx, cy, d, d, -8);
+    L.push(path("burst", "burst", at.x, at.y, d, sc.accent, -8));
     const t = c.offer.length > 7 ? c.offer.replace(/^(.{2,8}?)\s/, "$1\n") : c.offer;
     L.push(text("offer", t, cx - d * 0.36, cy - d * 0.2, d * 0.72, fitFont(t, d * 0.62, d * 0.2), "heavy", sc.onAccent, "center", "700", { lineHeight: 1.1, rotation: 0 }));
   };

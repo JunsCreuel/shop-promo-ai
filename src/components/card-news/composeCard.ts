@@ -1,5 +1,5 @@
 import type { BannerSize, FontKey, Layer, ShapeLayer, TextLayer } from "../banner-editor/templates";
-import { bgLayer, fitFont, photoLayer, shortWon, textWidth } from "../auto-banner/compose";
+import { bgLayer, fitFont, photoLayer, rotatedTopLeft, shortWon, textWidth } from "../auto-banner/compose";
 import { measure } from "../auto-banner/draw";
 import type { StylePreset } from "../auto-banner/presets";
 
@@ -135,7 +135,8 @@ export function composeCard(
       const di = d * 0.86;
       L.push({ id: "stamp-ring", kind: "ellipse", x: r(cx - di / 2), y: r(cy - di / 2), width: r(di), height: r(di), fill: clear, stroke: sc.onAccent, strokeWidth: Math.max(2, r(d * 0.012)) });
     } else {
-      L.push({ id: "burst", kind: "path", shape: "burst", x: r(cx - d / 2), y: r(cy - d / 2), width: r(d), height: r(d), fill: sc.accent, rotation: -8 });
+      const at = rotatedTopLeft(cx, cy, d, d, -8);
+      L.push({ id: "burst", kind: "path", shape: "burst", x: r(at.x), y: r(at.y), width: r(d), height: r(d), fill: sc.accent, rotation: -8 });
     }
     text("offer", two, cx - d * 0.36, cy - (n * fs * 1.1) / 2, d * 0.72, fs, sc.onAccent, "center", titleWeight, titleFont, { lineHeight: 1.1 });
   };
