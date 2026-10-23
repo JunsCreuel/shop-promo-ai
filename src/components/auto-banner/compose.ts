@@ -434,6 +434,7 @@ function fitFont(text: string, w: number, max: number): number {
 export function composeTrend(style: StylePreset, c: Content, size: BannerSize, image: string | null, accentOverride: string | null = null, cutout: string | null = null): { background: string; layers: Layer[] } {
   const kind = style.layout!;
   if (kind === "retro") return composeRetro(style, c, size, image, accentOverride, cutout);
+  if (kind === "premium") return composePremium(style, c, size, image, accentOverride, cutout);
   const sc = { ...style.scheme!, ...(accentOverride ? { accent: accentOverride } : {}) };
   const W = size.width;
   const H = size.height;
@@ -952,6 +953,219 @@ function composeRetro(style: StylePreset, c: Content, size: BannerSize, image: s
     const sd = Math.min(W * 0.24, pw * 0.56);
     stamp(px + pw - sd * 0.3, y + sd * 0.3, sd);
     board({ x: pad, y, w: cw - pw - cw * 0.05, h: rest }, "left");
+  }
+  footer({ x: pad, y: footY, w: cw, h: footerH }, "center");
+  return { background: sc.bg, layers: L };
+}
+
+// ───────────────────────── 프리미엄 다크 ─────────────────────────
+
+/**
+ * 프리미엄 다크 (오마카세·와인바·고급 식당·고급 관리샵): 먹색 바탕 + 금색 하나 + 단정한 명조 제목
+ * + 아치 사진 틀(가는 금색 선을 살짝 어긋나게) + 가는 선으로 나눈 가격 + 넓은 여백. 스티커·굵은 글자는 쓰지 않는다.
+ */
+function composePremium(style: StylePreset, c: Content, size: BannerSize, image: string | null, accentOverride: string | null, cutout: string | null): { background: string; layers: Layer[] } {
+  const sc = { ...style.scheme!, ...(accentOverride ? { accent: accentOverride } : {}) };
+  const W = size.width;
+  const H = size.height;
+  const u = Math.min(W, H) / 1080;
+  const land = W / H > 1.6;
+  const tall = H / W >= 2;
+  const square = H / W < 1.2;
+  const r = Math.round;
+  const clear = "rgba(0,0,0,0)";
+  const L: Layer[] = [bgLayer(W, H, { from: "#1b1916", to: sc.bg, dir: "vertical" })];
+  const titleFont = style.titleFont;
+  const bodyFont = style.bodyFont;
+  const lines = c.title.split("\n").filter(Boolean);
+  const text = (id: string, t: string, x: number, y: number, w: number, fs: number, fill: string, align: Align = "center", weight: TextLayer["fontWeight"] = "400", font: FontKey = bodyFont, extra: Partial<TextLayer> = {}): TextLayer => ({
+    id, kind: "text", text: t, x: r(x), y: r(y), width: r(w), fontSize: r(fs), fontWeight: weight, font, fill, align, lineHeight: 1.25, ...extra,
+  });
+  const hair = (id: string, x: number, y: number, w: number, color = sc.accent, t = 2) => L.push({ id, kind: "rect", x: r(x), y: r(y), width: r(w), height: Math.max(1, r(t * u)), fill: color });
+
+  /** 맨 위: 금색 영문 머리글(자간 넓게) + 가게 이름 */
+  const header = (x: number, y: number, w: number, align: Align, fs: number) => {
+    let h = 0;
+    const label = (c.label || "").toUpperCase();
+    if (label) {
+      L.push(text("label", label, x, y, w, fs * 0.62, sc.accent, align, "500", "latin", { letterSpacing: r(fs * 0.3) }));
+      h += fs * 0.62 * 1.25 + fs * 0.35;
+    }
+    if (c.name) {
+      L.push(text("brand", c.name, x, y + h, w, fs, sc.ink, align, "500", titleFont, { letterSpacing: r(fs * 0.18) }));
+      h += fs * 1.25;
+    }
+    return h;
+  };
+  /** 명조 제목 (둘째 줄은 금색), 굵기는 단정하게 */
+  const headline = (box: Box, align: Align) => {
+    const lh = 1.18;
+    const fs = Math.min(fitFont(lines.join("\n"), box.w, 200 * u), box.h / (lines.length * lh));
+    lines.forEach((ln, i) => {
+      const f = Math.min(fs, fitFont(ln, box.w, 400 * u));
+      L.push(text(`title-${i}`, ln, box.x, box.y + i * fs * lh, box.w, f, lines.length > 1 && i === 1 ? sc.accent : sc.ink, align, "700", titleFont, { lineHeight: lh }));
+    });
+    return lines.length * fs * lh;
+  };
+  /** 아치 사진 + 살짝 어긋난 가는 금색 아치 선 (누끼면 틀 없이 주인공만) */
+  const arch = (x: number, y: number, w: number, h: number) => {
+    if (cutout) {
+      const CUT = 9 / 16;
+      const ch = Math.min(h * 1.05, (w * 1.15) / CUT);
+      const cw = ch * CUT;
+      L.push({ id: "photo", kind: "image", src: cutout, x: r(x + (w - cw) / 2), y: r(y + h - ch), width: r(cw), height: r(ch) });
+      return;
+    }
+    const rad = w / 2;
+    const off = 18 * u;
+    L.push({ id: "arch-line", kind: "rect", x: r(x + off), y: r(y - off), width: r(w), height: r(h), fill: clear, stroke: sc.accent, strokeWidth: Math.max(1, r(2 * u)), cornerRadius: [r(rad), r(rad), 0, 0], locked: true });
+    L.push(photoLayer(image, x, y, w, h, { cornerRadius: [r(rad), r(rad), 0, 0] }));
+  };
+  /**
+   * 정보: 부제 · 장점(가는 금색 세로선으로 구분) · 메뉴(이름 왼쪽 / 금색 가격 오른쪽, 가는 선으로 나눔)
+   * · 혜택(가는 금색 테두리 상자) · 기간(양옆 가는 선). 칸 높이에 맞춰 키우거나 줄인다.
+   */
+  const info = (box: Box, align: Align) => {
+    let withSub = Boolean(c.sub);
+    const chips = (c.points ?? []).slice(0, 4);
+    const menus = (c.menus ?? []).slice(0, 6);
+    const at = (k: number) => {
+      const out: Layer[] = [];
+      let yy = 0;
+      const gap = 40 * u * k;
+      const T = (id: string, t: string, x: number, y: number, w: number, fs: number, fill: string, al: Align, weight: TextLayer["fontWeight"], font: FontKey = bodyFont, extra: Partial<TextLayer> = {}) => out.push(text(id, t, x, y, w, fs, fill, al, weight, font, extra));
+      const R = (id: string, x: number, y: number, w: number, h: number, extra: Partial<ShapeLayer> = {}) => out.push({ id, kind: "rect", x: r(x), y: r(y), width: r(w), height: Math.max(1, r(h)), fill: sc.accent, ...extra } as Layer);
+      if (c.sub && withSub) {
+        const fs = 36 * u * k;
+        T("sub", c.sub, box.x, box.y, box.w, fs, sc.sub, align, "300", bodyFont, { lineHeight: 1.4 });
+        yy += textHeight(c.sub, fs, box.w, 1.4) + gap;
+      }
+      if (chips.length) {
+        // 장점: "1인 룸 | 예약제 | 주차" 한 줄씩, 넘치면 줄바꿈
+        const fs = 32 * u * k;
+        const gx = fs * 1.4;
+        const rows: { t: string; w: number }[][] = [[]];
+        let rowW = 0;
+        for (const t of chips) {
+          const w = textWidth(t, fs, fs * 0.04);
+          if (rowW && rowW + gx + w > box.w) {
+            rows.push([]);
+            rowW = 0;
+          }
+          rows[rows.length - 1].push({ t, w });
+          rowW += (rowW ? gx : 0) + w;
+        }
+        rows.forEach((row, ri) => {
+          const total = row.reduce((n, it, i) => n + it.w + (i ? gx : 0), 0);
+          let x = align === "center" ? box.x + (box.w - total) / 2 : box.x;
+          for (const [i, it] of row.entries()) {
+            if (i) R(`chip-${ri}-${i}-bar`, x - gx / 2, box.y + yy + fs * 0.15, 0, fs * 0.95, { width: Math.max(1, r(2 * u)) });
+            T(`chip-${ri}-${i}`, it.t, x, box.y + yy, it.w + fs * 0.2, fs, sc.ink, "left", "500", bodyFont, { letterSpacing: r(fs * 0.04) });
+            x += it.w + gx;
+          }
+          yy += fs * 1.25 + (ri < rows.length - 1 ? fs * 0.6 : 0);
+        });
+        yy += gap;
+      }
+      if (menus.length) {
+        const fsN = 36 * u * k;
+        const fsP = 40 * u * k;
+        const rowH = fsP * 2.1;
+        R("menu-top", box.x, box.y + yy, box.w, 1.5 * u * k, { fill: "rgba(255,255,255,0.22)" });
+        menus.forEach((mn, i) => {
+          const y = box.y + yy + i * rowH + (rowH - fsP * 1.25) / 2;
+          const nfs = Math.min(fsN, fitFont(mn.name, box.w * 0.56, fsN));
+          T(`menu-${i}-n`, mn.name, box.x, y + (fsP - nfs) * 0.5, box.w * 0.58, nfs, sc.ink, "left", "500");
+          T(`menu-${i}-p`, mn.price, box.x + box.w * 0.55, y, box.w * 0.45, Math.min(fsP, fitFont(mn.price, box.w * 0.43, fsP)), sc.accent, "right", "500", titleFont);
+          R(`menu-${i}-line`, box.x, box.y + yy + (i + 1) * rowH, box.w, 1.5 * u * k, { fill: "rgba(255,255,255,0.22)" });
+        });
+        yy += menus.length * rowH + gap;
+      }
+      if (c.offer) {
+        const fs = 40 * u * k;
+        const pw = Math.min(box.w, textWidth(c.offer, fs, fs * 0.06) + fs * 2.4);
+        const ph = fs * 2.2;
+        const x = align === "center" ? box.x + (box.w - pw) / 2 : box.x;
+        R("offer-box", x, box.y + yy, pw, ph, { fill: clear, stroke: sc.accent, strokeWidth: Math.max(1, r(2 * u * k)) });
+        T("offer", c.offer, x, box.y + yy + (ph - fs * 1.25) / 2, pw, fs, sc.accent, "center", "700", titleFont, { letterSpacing: r(fs * 0.06) });
+        yy += ph + gap;
+      }
+      if (c.period) {
+        const fs = 30 * u * k;
+        const tw = textWidth(c.period, fs, fs * 0.15) + fs;
+        const x = align === "center" ? box.x + (box.w - tw) / 2 : box.x + fs * 2.2;
+        T("period", c.period, x, box.y + yy, tw, fs, sc.sub, "center", "400", bodyFont, { letterSpacing: r(fs * 0.15) });
+        const lw = fs * 1.6;
+        R("period-l", x - lw - fs * 0.4, box.y + yy + fs * 0.62, lw, 1.5 * u * k);
+        if (align === "center") R("period-r", x + tw + fs * 0.4, box.y + yy + fs * 0.62, lw, 1.5 * u * k);
+        yy += fs * 1.25;
+      } else yy -= gap;
+      return { out, h: Math.max(0, yy) };
+    };
+    let base = at(1);
+    if (!base.out.length || box.h <= 0) return;
+    if (withSub && box.h / base.h < 0.8) {
+      withSub = false;
+      base = at(1);
+    }
+    const k = Math.max(0.45, Math.min(1.7, (box.h * 0.92) / Math.max(1, base.h)));
+    const fin = at(k);
+    const shift = Math.max(0, (box.h - fin.h) / 2);
+    for (const l of fin.out) L.push({ ...l, y: Math.round(l.y + shift) } as Layer);
+  };
+  /** 맨 아래: 가는 금색 선 + 전화 + 주소 */
+  const footer = (box: Box, align: Align) => {
+    const phone = c.phone ?? "";
+    const lw = Math.min(box.w, 160 * u);
+    hair("foot-rule", align === "center" ? box.x + (box.w - lw) / 2 : box.x, box.y, lw);
+    const fsA = c.address ? 30 * u : 0;
+    const fsP = phone ? Math.max(20 * u, Math.min(fitFont(phone, box.w * 0.8, 84 * u), (box.h - 30 * u - fsA * 1.3) / 1.25)) : 0;
+    let y = box.y + 30 * u + Math.max(0, (box.h - 30 * u - fsP * 1.25 - fsA * 1.3) / 2);
+    if (phone) {
+      L.push(text("phone", phone, box.x, y, box.w, fsP, sc.ink, align, "500", titleFont, { letterSpacing: r(fsP * 0.06) }));
+      y += fsP * 1.25;
+    }
+    if (c.address) L.push(text("address", c.address, box.x, y + 4 * u, box.w, fsA, sc.sub, align, "300"));
+  };
+
+  const pad = Math.min(W, H) * 0.09;
+  if (land) {
+    // 가로(현수막): 왼쪽 머리글·제목·전화 | 가운데 정보 | 오른쪽 아치 사진
+    const leftW = W * 0.38 - pad;
+    let y = H * 0.12;
+    y += header(pad, y, leftW, "left", 40 * u) + 30 * u;
+    const th = headline({ x: pad, y, w: leftW, h: H * 0.42 }, "left");
+    const fy = Math.max(y + th + 40 * u, H * 0.66);
+    footer({ x: pad, y: fy, w: leftW, h: H * 0.9 - fy }, "left");
+    const bx = W * 0.42;
+    const bw = W * 0.3;
+    info({ x: bx, y: H * 0.12, w: bw, h: H * 0.76 }, "left");
+    const aw = Math.min(W - pad - (bx + bw + W * 0.04), H * 0.6);
+    arch(W - pad - aw - 18 * u, H * 0.14, aw, H * 0.86 - H * 0.14 + 1);
+    return { background: sc.bg, layers: L };
+  }
+
+  const cw = W - pad * 2;
+  let y = pad * 0.9;
+  y += header(pad, y, cw, "center", 46 * u) + 36 * u;
+  const titleH = H * (tall ? 0.15 : square ? 0.15 : 0.18);
+  y += headline({ x: pad, y, w: cw, h: titleH }, "center") + 50 * u;
+  const footerH = H * (tall ? 0.08 : square ? 0.12 : 0.12);
+  const footY = H - pad * 0.8 - footerH;
+  const rest = footY - y - 40 * u;
+  if (tall) {
+    // 세로(X배너): 아치 사진 → 정보 → 전화
+    const aw = Math.min(cw * 0.78, rest * 0.42 * 0.72);
+    const ah = aw / 0.72;
+    arch((W - aw) / 2 - 9 * u, y + 18 * u, aw, ah);
+    y += ah + 70 * u;
+    info({ x: pad, y, w: cw, h: footY - y - 40 * u }, "center");
+  } else {
+    // 짧은 크기(포스터·SNS): 왼쪽 정보 | 오른쪽 아치 사진
+    const aw = cw * (square ? 0.36 : 0.42);
+    const ah = Math.min(rest - 18 * u, aw / 0.62);
+    arch(pad + cw - aw - 18 * u, y + 18 * u + (rest - 18 * u - ah) / 2, aw, ah);
+    info({ x: pad, y, w: cw - aw - cw * 0.08, h: rest }, "left");
   }
   footer({ x: pad, y: footY, w: cw, h: footerH }, "center");
   return { background: sc.bg, layers: L };

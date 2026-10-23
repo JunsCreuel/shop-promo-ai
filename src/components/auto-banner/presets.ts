@@ -6,8 +6,8 @@ import type { FontKey } from "../banner-editor/templates";
  * 이미지 프롬프트는 서버(lib/auto/imageGen.ts)에서만 완성한다. 여기에는 화면·배치 규칙과 프롬프트 뼈대만 둔다.
  */
 
-export type StyleId = "directors_cut" | "giant_object" | "reality_warp" | "opt_out_editorial" | "trend_pop" | "trend_sport" | "trend_clean" | "trend_retro";
-export const STYLE_IDS: StyleId[] = ["directors_cut", "giant_object", "reality_warp", "opt_out_editorial", "trend_pop", "trend_sport", "trend_clean", "trend_retro"];
+export type StyleId = "directors_cut" | "giant_object" | "reality_warp" | "opt_out_editorial" | "trend_pop" | "trend_sport" | "trend_clean" | "trend_retro" | "trend_premium";
+export const STYLE_IDS: StyleId[] = ["directors_cut", "giant_object", "reality_warp", "opt_out_editorial", "trend_pop", "trend_sport", "trend_clean", "trend_retro", "trend_premium"];
 
 /**
  * 트렌디 배치 (2026-10-23, 사용자가 보낸 요즘 배너 4장의 짜임새): 사진을 배경으로 깔지 않고 단색·그라데이션 판 위에
@@ -16,8 +16,9 @@ export const STYLE_IDS: StyleId[] = ["directors_cut", "giant_object", "reality_w
  *   sport = 위 사진 + 물결 경계 + 말랑한 큰 글자 할인 (헬스장형)
  *   clean = 밝은 바탕 + 블랙 굵은 카피 + 가격 알약 + 상품 사진 (카페형)
  *   retro = 바랜 종이 + 두 줄 테두리 + 굵은 명조 + 빨간 도장 + 차림표 (국밥·분식·노포·동네 카페, 2026-10-23)
+ *   premium = 먹색 바탕 + 금색 하나 + 명조 제목 + 아치 사진 + 가는 선 가격 (오마카세·바·고급 식당·고급 관리샵, 2026-10-23)
  */
-export type TrendLayout = "pop" | "sport" | "clean" | "retro";
+export type TrendLayout = "pop" | "sport" | "clean" | "retro" | "premium";
 /** 트렌디 배치 기본 색 (조건 설정에서 색을 고르면 accent 만 바뀐다) */
 export type TrendScheme = { bg: string; ink: string; sub: string; accent: string; onAccent: string };
 
@@ -148,6 +149,20 @@ export const STYLE_PRESETS: Record<StyleId, StylePreset> = {
     prompt:
       "A nostalgic Korean film photograph for a long-running local {industry} featuring {subject}, clearly showing what this business really serves or does. Shot on 35mm film in the 1990s style: warm faded colors with a gentle {palette} cast, soft natural light, fine film grain, honest real textures (steam, worn wood, metal bowls, handwritten-feel surroundings), close and appetizing, the main subject whole and in clear focus.",
     avoid: "modern glossy look, neon, text or signage in the image, sepia-only monochrome, cluttered unrelated props",
+  },
+  trend_premium: {
+    id: "trend_premium",
+    name: "프리미엄 다크",
+    desc: "먹색 바탕에 금색 선, 아치 사진과 넓은 여백",
+    textArea: { portrait: "top", landscape: "left" },
+    tone: "light",
+    titleFont: "serif",
+    bodyFont: "gothic",
+    layout: "premium",
+    scheme: { bg: "#0e0d0c", ink: "#f3ede2", sub: "rgba(243,237,226,0.66)", accent: "#c9a45c", onAccent: "#0e0d0c" },
+    prompt:
+      "A dark, moody premium photograph for a high-end {industry} featuring {subject}, clearly showing what this business really offers (its signature dish, drink, product or service moment). Low-key lighting with one warm directional spotlight, deep black background, rich real textures, subtle {palette} highlights, elegant magazine still life or interior, calm and luxurious, the main subject whole and in sharp focus with generous dark negative space.",
+    avoid: "bright flat lighting, cluttered props, cheap or busy background, text or logos in the image, neon",
   },
 };
 
