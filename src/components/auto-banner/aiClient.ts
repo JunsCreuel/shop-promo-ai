@@ -273,3 +273,17 @@ export async function callRewrite(slide: CardsAi["slides"][number], mode: "short
     return { kind: "error", message: "인터넷 연결을 확인해 주세요." };
   }
 }
+
+export type ClarifyQuestion = { id: string; question: string; options: string[]; multi: boolean };
+
+/** 만들기 전에 빠진 것만 묻기 (크레딧 없음). 실패하면 묻지 않고 바로 만든다 */
+export async function callClarify(text: string, chosen: string, hasPhoto: boolean, hasMenuPhoto: boolean): Promise<{ ready: boolean; questions: ClarifyQuestion[] }> {
+  try {
+    const res = await fetch("/api/auto/clarify", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ text: text.slice(0, 1600), chosen, hasPhoto, hasMenuPhoto }) });
+    const data = (await res.json().catch(() => null)) as { ok?: boolean; ready?: boolean; questions?: ClarifyQuestion[] } | null;
+    if (!res.ok || !data?.ok) return { ready: true, questions: [] };
+    return { ready: Boolean(data.ready), questions: data.questions ?? [] };
+  } catch {
+    return { ready: true, questions: [] };
+  }
+}

@@ -16,11 +16,13 @@ import { useSiteList } from "@/components/content/SiteText";
 import { clearPrompt, peekPrompt } from "./promptStore";
 import { PromptBox } from "./PromptBox";
 import { OptionsPanel } from "./OptionsPanel";
-import { callAnalyze, callCutout, callDesign, callHero, callImage, callResearch, photoData, researchBlock, shrinkForAi, sourceMessage, wantsResearch, type AiResult, type AiSource, type DesignHero, type MarketResearch } from "./aiClient";
+import { callAnalyze, callClarify, callCutout, callDesign, callHero, callImage, callResearch, photoData, researchBlock, shrinkForAi, sourceMessage, wantsResearch, type AiResult, type AiSource, type DesignHero, type MarketResearch } from "./aiClient";
 import type { BannerSpec } from "./bannerSpec";
 import { composeSpec } from "./specRender";
 import { applyEdit, callEdit, withPhoto } from "./aiEdit";
 import { LiveCanvas } from "./LiveCanvas";
+import { Questions, outputSize, withAnswers, type Answer } from "./Questions";
+import type { ClarifyQuestion } from "./aiClient";
 import { loadDesign, saveDesign } from "./designsClient";
 import type { Layer } from "../banner-editor/templates";
 import { onCredits } from "./aiClient";
@@ -117,7 +119,9 @@ export default function AutoCreate({ initialName = "", initialCredits, initialDe
   const [optionsOpen, setOptionsOpen] = useState(false);
   const [fontFamily] = useState(() => canvasSansFamily());
   const [fontsTick, setFontsTick] = useState(0);
-  const [ai, setAi] = useState<AiState>({ status: handoff?.go ? "loading" : "idle" });
+  const [ai, setAi] = useState<AiState>({ status: "idle" });
+  // 만들기 전 비서 질문 (빠진 것만 묻기)
+  const [clarifyState, setClarify] = useState<{ status: "loading" } | { status: "ask"; questions: ClarifyQuestion[]; images: string[]; text: string } | null>(handoff?.go ? { status: "loading" } : null);
   const [menuImages, setMenuImages] = useState<string[]>([]);
   // 원장님이 조건 설정에서 직접 바꾼 항목 (AI 가 덮어쓰지 않음)
   const touched = useRef(new Set<keyof AutoOptions>(handoff?.touched ?? []));
@@ -298,28 +302,52 @@ export default function AutoCreate({ initialName = "", initialCredits, initialDe
   }
 
   // 첫 화면에서 만들기를 누르고 넘어왔으면 바로 AI 담당자에게 맡긴다
-  useEffect(() => {
-    if (handoff) clearPrompt();
-    if (handoff?.go) void runAi(handoff.text, opt, [], Boolean(first?.opt.sizes) || touched.current.has("sizes"), first?.shop ?? {});
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
-
   // 만드는 중 (보내기 버튼 잠금 + 결과 칸으로 화면 이동)
-  const generating = ai.status === "loading" || research?.status === "loading" || result?.status === "loading" || result?.photoStatus === "loading";
+  const generating = clarifyState?.status === "loading" || ai.status === "loading" || research?.status === "loading" || result?.status === "loading" || result?.photoStatus === "loading";
   const resultRef = useRef<HTMLElement>(null);
 
-  function make(images = menuImages) {
-    if (generating) return;
+  /** 만들기: 먼저 비서가 빠진 것만 묻고(없으면 바로), 답을 붙여 만든다 */
+  async function make(images = menuImages, force = false) {
+    if (generating && !force) return;
     // 결과 칸이 그려지면 그쪽으로 내려가서 만드는 중인 게 바로 보이게
     window.setTimeout(() => resultRef.current?.scrollIntoView({ behavior: "smooth", block: "start" }), 80);
-    const p = parsePrompt(text);
-    const nextOpt = { ...opt, ...p.opt, sizes: touched.current.has("sizes") ? opt.sizes : (one(p.opt.sizes) ?? opt.sizes) };
+    const t = text;
+    setClarify({ status: "loading" });
+    const q = await callClarify(t, chosenText(opt), photosRef.current.length > 0, images.length > 0);
+    if (!q.ready && q.questions.length) return setClarify({ status: "ask", questions: q.questions, images, text: t });
+    setClarify(null);
+    build(t, images);
+  }
+
+  /** 질문에 답했으면: 카드뉴스를 골랐으면 카드뉴스 화면으로, 아니면 답을 붙여 만든다 */
+  function answered(answers: Answer[]) {
+    if (clarifyState?.status !== "ask") return;
+    const { images, text: t } = clarifyState;
+    const full = withAnswers(t, answers);
+    const size = outputSize(answers);
+    if (size === "cards") return router.push(`/create/cards?go=1&q=${encodeURIComponent(full.slice(0, 1600))}`);
+    setClarify(null);
+    build(full, images, size);
+  }
+
+  function build(t: string, images: string[], size: string | null = null) {
+    const p = parsePrompt(t);
+    if (size) touched.current.add("sizes");
+    const sizes = size ? [size] : touched.current.has("sizes") ? opt.sizes : (one(p.opt.sizes) ?? opt.sizes);
+    const nextOpt = { ...opt, ...p.opt, sizes };
     setParsed(p);
     setShop((s) => mergeShop(s, p));
     setOpt(nextOpt);
     setAi({ status: "loading" });
-    void runAi(text, nextOpt, images, Boolean(p.opt.sizes) || touched.current.has("sizes"), p.shop);
+    void runAi(t, nextOpt, images, Boolean(p.opt.sizes) || touched.current.has("sizes"), p.shop);
   }
+
+  // 첫 화면에서 만들기를 누르고 넘어왔으면 바로 시작 (먼저 빠진 것만 묻는다)
+  useEffect(() => {
+    if (handoff) clearPrompt();
+    if (handoff?.go) window.setTimeout(() => void make([], true), 0);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   async function pickMenuPhotos(files: FileList | null) {
     if (!files?.length) return;
@@ -656,7 +684,7 @@ export default function AutoCreate({ initialName = "", initialCredits, initialDe
         )}
       </div>
 
-      {(result || ai.status === "loading") && (
+      {(result || ai.status === "loading" || clarifyState) && (
         <section ref={resultRef} className="mx-auto mt-12 max-w-[800px] scroll-mt-6">
           <div className="flex flex-wrap items-baseline justify-between gap-2">
             <h2 className="text-xl font-bold">
@@ -683,7 +711,20 @@ export default function AutoCreate({ initialName = "", initialCredits, initialDe
             </div>
           </div>
           <div className="mt-6">
-            {result ? (
+            {clarifyState?.status === "ask" ? (
+              <Questions
+                key={clarifyState.text}
+                questions={clarifyState.questions}
+                onDone={answered}
+                onSkip={() => {
+                  const { images, text: t } = clarifyState;
+                  setClarify(null);
+                  build(t, images);
+                }}
+              />
+            ) : clarifyState?.status === "loading" ? (
+              <Waiting text="PROMO가 내용을 확인하는 중…" />
+            ) : result ? (
               <ResultCard
                 key={`${result.sizeId}-${result.style}-${result.regen}-${fontsTick}`}
                 state={result}
