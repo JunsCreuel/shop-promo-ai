@@ -100,6 +100,7 @@ export async function generateBackground(style: StyleId | CardImageId, orientati
  * 실패하면 null (원래 사진으로 그대로 만든다).
  */
 const CUTOUT_MODEL = "fal-ai/bria/background/remove";
+/** falUrl 은 fal 이 준 사진 주소 또는 사장님이 올린 사진의 data URI */
 export async function removeBackground(falUrl: string): Promise<string | null> {
   try {
     const res = await fal().subscribe(CUTOUT_MODEL, { input: { image_url: falUrl } });

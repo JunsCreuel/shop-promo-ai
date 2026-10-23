@@ -22,7 +22,7 @@ export function SignOutAllButton() {
       toast.show(result.message, "error");
       return;
     }
-    router.replace("/login");
+    router.replace("/");
     router.refresh();
   }
 

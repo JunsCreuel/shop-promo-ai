@@ -258,7 +258,8 @@ export function compose(layout: LayoutId, c: Content, pal: Palette, size: Banner
       break;
     }
     case "overlay": {
-      L.push(photoLayer(photo, 0, 0, W, H));
+      // 배경 사진은 잠근다 (결과 화면에서 글을 고르다 사진이 밀려 가장자리에 흰 줄이 생기지 않게)
+      L.push(photoLayer(photo, 0, 0, W, H, { locked: true }));
       const white = { ink: "#ffffff", sub: "rgba(255,255,255,0.85)", accent: pal.accent === "#ffffff" ? "#ffffff" : pal.accent, onAccent: pal.onAccent, line: "rgba(255,255,255,0.35)" };
       const labelSafe = { ...white, accent: "#ffffff" };
       if (land) {
@@ -387,7 +388,8 @@ export function composeStyled(style: StylePreset, c: Content, pal: Palette, size
   const bgSolid = typeof pal.bg === "string" ? pal.bg : pal.bg.from;
   const light = style.tone === "light";
   const L: Layer[] = [bgLayer(W, H, image ? bgSolid : { from: pal.soft, to: bgSolid, dir: "diagonal" })];
-  if (image) L.push(photoLayer(image, 0, 0, W, H));
+  // 배경 사진은 잠근다 (결과 화면에서 글을 고르다 사진이 밀려 가장자리에 흰 줄이 생기지 않게)
+  if (image) L.push(photoLayer(image, 0, 0, W, H, { locked: true }));
 
   // 정보가 많으면(메뉴·장점) 글 칸을 키우고 바탕을 더 짙게 깐다 (사진은 조금 덜 보여도 정보가 다 들어가게)
   const rich = Boolean(c.menus?.length || c.points?.length);

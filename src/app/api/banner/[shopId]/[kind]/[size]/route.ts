@@ -44,7 +44,7 @@ export async function GET(request: Request, ctx: RouteContext<"/api/banner/[shop
     // 테넌트 확인: 원장님은 자기 가게만, 매니저는 어느 가게든 (보기)
     const shop = await assertCanAccessShop(user, shopId);
     if (user.role !== "manager" && !isSubscriptionUsable(await getSubscription(shop.id))) {
-      throw new HttpError(403, "plan_not_allowed", "요금제 결제 후 배너를 만들고 내려받을 수 있어요.");
+      throw new HttpError(403, "plan_not_allowed", "요금제 결제 후 배너를 만들고 다운로드할 수 있어요.");
     }
 
     const targetId = kind === "menuBoard" ? MENU_BOARD_TARGET_ID : target;

@@ -58,10 +58,10 @@ export default async function AccountPage() {
       </Card>
 
       {isOwner && (
-        <Card title="내 데이터 내려받기" description="가게 정보, 만든 문구·글, 결제 기록 등 원장님의 데이터를 파일(JSON)로 받아요.">
+        <Card title="내 데이터 다운로드" description="가게 정보, 만든 문구·글, 결제 기록 등 원장님의 데이터를 파일(JSON)로 받아요.">
           {/* 일반 링크로 받는다 (서버가 파일로 내려 줌) */}
           <a href="/api/auth/account/export" download className={buttonClasses({ variant: "secondary" })}>
-            내 데이터 내려받기
+            내 데이터 다운로드
           </a>
         </Card>
       )}

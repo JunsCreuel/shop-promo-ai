@@ -33,9 +33,10 @@ function summarize(l: Layer) {
   return { ...base, width: r(l.width), height: r(l.height), fill };
 }
 
-export async function callEdit(instruction: string, item: SetItem): Promise<EditResponse> {
+/** photo = 사장님이 넣은 사진 (작게 줄인 data URL). 있으면 AI 가 그 사진에 어울리게 고치고 새 사진은 만들지 않는다 */
+export async function callEdit(instruction: string, item: SetItem, photo: string | null = null): Promise<EditResponse> {
   try {
-    const body = { instruction, size: { w: item.size.width, h: item.size.height }, background: item.background, layers: item.layers.map(summarize) };
+    const body = { instruction, size: { w: item.size.width, h: item.size.height }, background: item.background, layers: item.layers.map(summarize), ...(photo ? { photo } : {}) };
     const res = await fetch("/api/auto/edit", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body) });
     const data = (await res.json().catch(() => null)) as ({ ok?: boolean; message?: string; credits?: number | null } & Partial<EditResult>) | null;
     reportCredits(res, data);

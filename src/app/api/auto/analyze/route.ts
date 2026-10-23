@@ -24,6 +24,8 @@ const bodySchema = z.object({
   text: z.string().max(1600),
   chosen: z.string().max(500).default(""),
   images: z.array(z.string().max(2_500_000).regex(IMAGE_RE)).max(3).default([]),
+  /** 사장님이 넣은 가게·상품 사진 (작게 줄인 것). 배너에 그대로 들어가므로 AI 가 색감·분위기를 맞춘다 */
+  photos: z.array(z.string().max(1_500_000).regex(IMAGE_RE)).max(1).default([]),
 });
 
 const PER_IP_PER_DAY = 60;
@@ -74,13 +76,15 @@ export async function POST(request: Request) {
       }
     }
 
-    const images = body.images.map((d) => {
+    const toImg = (d: string) => {
       const [, mediaType, data] = d.match(IMAGE_RE)!;
       return { mediaType: mediaType as "image/jpeg" | "image/png" | "image/webp", data };
-    });
+    };
+    const images = body.images.map(toImg);
+    const photos = body.photos.map(toImg);
 
     charge = await chargeCredits(user, "analyze");
-    const result = await analyzeShop({ text: href ? body.text.replace(m![0], " ").trim() : body.text, chosen: body.chosen, page, images });
+    const result = await analyzeShop({ text: href ? body.text.replace(m![0], " ").trim() : body.text, chosen: body.chosen, page, images, photos });
     return NextResponse.json({ ok: true, result, source, ticket: charge.newTicket ?? null, ...creditsForResponse(charge) });
   } catch (err) {
     // AI 가 실패하면 뺀 크레딧을 돌려준다

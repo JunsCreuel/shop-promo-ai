@@ -56,7 +56,7 @@ export function BannerPreview({
         ))}
       </div>
       <Button onClick={downloadAll} loading={downloading} variant="secondary" block>
-        <Icon name="download" className="h-5 w-5" />세 장 모두 내려받기
+        <Icon name="download" className="h-5 w-5" />세 장 모두 다운로드
       </Button>
       <p className="text-sm leading-relaxed text-muted">휴대폰에서는 미리보기 이미지를 길게 눌러 사진첩에 바로 저장할 수도 있어요.</p>
     </div>
@@ -119,7 +119,7 @@ function PreviewCard({
           className="inline-flex h-11 items-center justify-center gap-1.5 rounded-xl border border-line bg-surface px-3 text-sm font-semibold text-ink hover:bg-subtle"
         >
           <Icon name="download" className="h-4 w-4" />
-          내려받기
+          다운로드
         </a>
       </figcaption>
     </figure>

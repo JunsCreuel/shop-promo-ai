@@ -196,7 +196,8 @@ function TextNode({ layer: l, fontFamily, common }: { layer: TextLayer; fontFami
       x={l.x}
       y={l.y}
       width={l.width}
-      text={l.text}
+      // 글을 다 지워도 한 줄 높이의 칸이 남아 다시 눌러 고칠 수 있게 (빈 글은 높이가 0 이라 안 눌린다)
+      text={l.text || " "}
       fontSize={l.fontSize}
       fontFamily={fontFamilyOf(l.font, fontFamily)}
       fontStyle={`${l.italic ? "italic " : ""}${weight}`}

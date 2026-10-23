@@ -14,8 +14,12 @@ import { EditError, editDesign, editLayerSchema } from "@/lib/auto/edit";
  * 로그인한 원장님만, 100크레딧. 악용 막기: 같은 IP 하루 60번, 사이트 전체 하루 1200번.
  */
 
+const IMAGE_RE = /^data:(image\/(?:jpeg|png|webp));base64,([A-Za-z0-9+/=]+)$/;
 const bodySchema = z.object({
-  instruction: z.string().trim().min(1).max(300),
+  // 사진만 넣고 글은 비워도 된다 (넣은 사진과 어울리게 다듬기)
+  instruction: z.string().trim().max(300),
+  /** 사장님이 넣은 사진 (작게 줄인 것) */
+  photo: z.string().max(1_500_000).regex(IMAGE_RE).optional(),
   size: z.object({ w: z.number().positive().max(20000), h: z.number().positive().max(20000) }),
   background: z.string().max(30).default(""),
   layers: z.array(editLayerSchema).max(120),
@@ -38,8 +42,11 @@ export async function POST(request: Request) {
     const [perIp, global] = await Promise.all([rateLimit(`autoedit:ip:${ip}`, PER_IP_PER_DAY, DAY), rateLimit("autoedit:global", GLOBAL_PER_DAY, DAY)]);
     if (!perIp.ok || !global.ok) throw new HttpError(429, "quota_exceeded", "오늘 쓸 수 있는 AI 수정 횟수를 다 썼어요. 내일 다시 써 주세요.");
 
+    if (!body.instruction && !body.photo) throw new HttpError(400, "invalid_request", "고칠 내용을 적어 주세요.");
+    const m = body.photo?.match(IMAGE_RE);
+    const photo = m ? { mediaType: m[1] as "image/jpeg" | "image/png" | "image/webp", data: m[2] } : null;
     charge = await chargeCredits(user, "edit");
-    const out = await editDesign(body);
+    const out = await editDesign({ ...body, photo });
     return NextResponse.json({ ok: true, ...out, ...creditsForResponse(charge) });
   } catch (err) {
     // AI 가 실패하면 뺀 크레딧을 돌려준다

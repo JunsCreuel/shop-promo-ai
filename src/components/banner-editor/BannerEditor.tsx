@@ -19,10 +19,11 @@ import {
 } from "./templates";
 import { LayerNode, solidOf } from "./nodes";
 import { clearDraft, peekDraft } from "./draft";
-import { FONT_LABELS, canvasSansFamily, loadCanvasSans, loadFontFor } from "./fonts";
+import { FONT_LABELS, canvasSansFamily, fontFamilyOf, loadCanvasSans, loadFontFor } from "./fonts";
 import Link from "next/link";
 import { loadDesign, saveDesign } from "../auto-banner/designsClient";
 import { WATERMARK_BG, addWatermark } from "./watermark";
+import { InlineText } from "../auto-banner/LiveCanvas";
 import { CREDIT_COST, fmtCredits } from "@/lib/credits/plans";
 
 /**
@@ -85,6 +86,8 @@ export default function BannerEditor({
   const [layers, setLayers] = useState<Layer[]>(() => draft?.layers ?? layoutFor(BANNER_TEMPLATES[0], DEFAULT_SIZE));
   const [saving, setSaving] = useState(false);
   const [selectedId, setSelectedId] = useState<string | null>(null);
+  // 그 자리에서 고치는 중인 글
+  const [editing, setEditing] = useState<string | null>(null);
   // 사이트 글꼴(G마켓 산스)을 캔버스에서도 쓰기 (이 컴포넌트는 브라우저에서만 그려짐)
   const [fontFamily] = useState(() => canvasSansFamily());
   const [fontTick, setFontTick] = useState(0);
@@ -390,7 +393,7 @@ export default function BannerEditor({
       hist.current.skip = true;
       setLayers(before);
     } catch (e) {
-      setDlMsg(e instanceof Error ? e.message : "내려받지 못했어요.");
+      setDlMsg(e instanceof Error ? e.message : "다운로드하지 못했어요.");
     } finally {
       setSaving(false);
     }
@@ -432,8 +435,9 @@ export default function BannerEditor({
   }
 
   const canvas = layers.map((l) => (
-    <LayerNode key={l.id} layer={l} fontFamily={fontFamily} onSelect={() => setSelectedId(l.id)} onChange={(patch) => update(l.id, patch)} />
+    <LayerNode key={l.id} layer={editing === l.id ? { ...l, opacity: 0 } : l} fontFamily={fontFamily} onSelect={() => setSelectedId(l.id)} onChange={(patch) => update(l.id, patch)} />
   ));
+  const editLayer = layers.find((l) => l.id === editing && l.kind === "text") as TextLayer | undefined;
 
   function addTextPreset(p: Partial<TextLayer>) {
     flushHistory();
@@ -444,6 +448,8 @@ export default function BannerEditor({
       { id, kind: "text", text: "", x: Math.round(size.width * 0.1), y: Math.round(size.height / 2 - fs), width: Math.round(size.width * 0.8), fontSize: fs, fontWeight: "700", fill: "#191f28", align: "center", ...p } as TextLayer,
     ]);
     setSelectedId(id);
+    // 넣자마자 바로 글을 쓸 수 있게
+    setEditing(id);
   }
 
   // 내 디자인에서 열기 (/banner?d=…)
@@ -673,6 +679,9 @@ export default function BannerEditor({
           <div className="flex h-12 shrink-0 items-center gap-1 overflow-x-auto border-b border-line-soft px-3">
             {selected?.kind === "text" && (
               <>
+                <button onClick={() => setEditing(selected.id)} className="press h-9 rounded-btn border border-line px-3 text-sm hover:bg-subtle">
+                  글 고치기
+                </button>
                 <select
                   value={selected.font ?? "sans"}
                   onChange={(e) => update(selected.id, { font: e.target.value as TextLayer["font"] } as Partial<Layer>)}
@@ -774,6 +783,14 @@ export default function BannerEditor({
                 scaleY={scale}
                 onMouseDown={(e) => e.target === e.target.getStage() && setSelectedId(null)}
                 onTouchStart={(e) => e.target === e.target.getStage() && setSelectedId(null)}
+                onDblClick={(e) => {
+                  const l = layers.find((x) => x.id === e.target.id());
+                  if (l?.kind === "text") setEditing(l.id);
+                }}
+                onDblTap={(e) => {
+                  const l = layers.find((x) => x.id === e.target.id());
+                  if (l?.kind === "text") setEditing(l.id);
+                }}
               >
                 <SharpLayer key={fontTick}>
                   <Rect x={0} y={0} width={size.width} height={size.height} fill={background} onClick={() => setSelectedId(null)} onTap={() => setSelectedId(null)} />
@@ -791,6 +808,18 @@ export default function BannerEditor({
                 </SharpLayer>
               </Stage>
               {watermark && <div aria-hidden className="pointer-events-none absolute inset-0" style={{ backgroundImage: WATERMARK_BG }} />}
+              {editLayer && (
+                <InlineText
+                  key={editLayer.id}
+                  layer={editLayer}
+                  k={scale}
+                  fontFamily={fontFamilyOf(editLayer.font, fontFamily)}
+                  onDone={(value) => {
+                    setEditing(null);
+                    if (value !== null && value !== editLayer.text) update(editLayer.id, { text: value } as Partial<Layer>);
+                  }}
+                />
+              )}
             </div>
             {/* 확대·축소 */}
             <div className="absolute bottom-4 right-4 flex items-center gap-1 rounded-full border border-line bg-white px-2 py-1 text-sm shadow-sm">
@@ -893,7 +922,7 @@ function DownloadMenu({
   return (
     <div className="relative">
       <button type="button" onClick={() => setOpen((v) => !v)} disabled={saving} className="press inline-flex h-10 items-center rounded-btn bg-brand-700 px-4 text-sm font-medium text-white hover:bg-brand-800 disabled:opacity-60">
-        {saving ? "만드는 중…" : "내려받기"}
+        {saving ? "만드는 중…" : "다운로드"}
       </button>
       {open && (
         <div className="absolute right-0 top-12 z-30 w-64 rounded-card border border-line bg-white p-2 shadow-xl" onMouseLeave={() => setOpen(false)}>

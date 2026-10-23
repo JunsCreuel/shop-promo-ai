@@ -5,7 +5,7 @@ import { useState } from "react";
 import { cn } from "@/lib/utils/cn";
 import { Icon } from "@/components/ui/Icon";
 
-/** 로그아웃: 서버 세션 쿠키를 지우고 로그인 화면으로 */
+/** 로그아웃: 서버 세션 쿠키를 지우고 첫 화면(검색창 메인)으로 */
 export function LogoutButton({ className }: { className?: string }) {
   const router = useRouter();
   const [pending, setPending] = useState(false);
@@ -13,7 +13,7 @@ export function LogoutButton({ className }: { className?: string }) {
   async function logout() {
     setPending(true);
     await fetch("/api/auth/session", { method: "DELETE" }).catch(() => null);
-    router.replace("/login");
+    router.replace("/");
     router.refresh();
   }
 

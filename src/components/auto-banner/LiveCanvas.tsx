@@ -36,8 +36,8 @@ export function LiveCanvas({
   onChange: (layers: Layer[]) => void;
   /** 내 디자인 목록용 작은 그림을 뽑는 함수를 여기에 넣어 준다 (선택 상자는 빼고 찍음) */
   snapshotRef?: MutableRefObject<(() => string | null) | null>;
-  /** 실제 크기(item.size) PNG 로 뽑는 함수를 여기에 넣어 준다 (카드뉴스 내려받기) */
-  exportRef?: MutableRefObject<(() => Promise<Blob | null>) | null>;
+  /** 파일로 뽑는 함수를 여기에 넣어 준다 (다운로드). 폭을 안 주면 item.size 그대로, 형식을 안 주면 PNG */
+  exportRef?: MutableRefObject<((opts?: { width?: number; mime?: "image/png" | "image/jpeg" }) => Promise<Blob | null>) | null>;
   /** 무료 체험: 캔버스 위에 워터마크 */
   watermark?: boolean;
 }) {
@@ -83,14 +83,14 @@ export function LiveCanvas({
   }, [snapshotRef]);
   useEffect(() => {
     if (!exportRef) return;
-    exportRef.current = async () => {
+    exportRef.current = async (opts) => {
       const stage = stageRef.current;
       const tr = trRef.current;
       if (!stage) return null;
       const keep = tr?.nodes() ?? [];
       tr?.nodes([]);
       try {
-        return (await stage.toBlob({ mimeType: "image/png", pixelRatio: item.size.width / Math.max(1, stage.width()) })) as Blob | null;
+        return (await stage.toBlob({ mimeType: opts?.mime ?? "image/png", quality: 0.95, pixelRatio: (opts?.width ?? item.size.width) / Math.max(1, stage.width()) })) as Blob | null;
       } catch {
         return null;
       } finally {
@@ -309,7 +309,7 @@ function isLight(hex: string): boolean {
   return 0.299 * ((n >> 16) & 255) + 0.587 * ((n >> 8) & 255) + 0.114 * (n & 255) > 170;
 }
 
-function InlineText({ layer, k, fontFamily, onDone }: { layer: TextLayer; k: number; fontFamily: string; onDone: (v: string | null) => void }) {
+export function InlineText({ layer, k, fontFamily, onDone }: { layer: TextLayer; k: number; fontFamily: string; onDone: (v: string | null) => void }) {
   const [value, setValue] = useState(layer.text);
   const ref = useRef<HTMLTextAreaElement>(null);
   useEffect(() => {

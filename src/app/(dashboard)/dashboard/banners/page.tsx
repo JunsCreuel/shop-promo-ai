@@ -25,7 +25,7 @@ export default async function BannersPage() {
   if (!shop.name.trim()) {
     return (
       <div>
-        <PageHeader title="배너" description="이벤트·메뉴판·공지 배너를 만들고 내려받아요." />
+        <PageHeader title="배너" description="이벤트·메뉴판·공지 배너를 만들고 다운로드해요." />
         <EmptyState
           icon="store"
           title="가게 이름부터 넣어 주세요"
@@ -44,10 +44,10 @@ export default async function BannersPage() {
 
   return (
     <div className="space-y-5">
-      <PageHeader title="배너" description="인스타그램에 올릴 이벤트·메뉴판·공지 배너를 만들고 내려받아요." />
+      <PageHeader title="배너" description="인스타그램에 올릴 이벤트·메뉴판·공지 배너를 만들고 다운로드해요." />
       {!usable && (
         <Notice tone="warning" title="요금제 결제 후 배너를 만들 수 있어요">
-          결제하면 바로 배너를 만들고 내려받을 수 있어요.{" "}
+          결제하면 바로 배너를 만들고 다운로드할 수 있어요.{" "}
           <Link href="/dashboard/billing" className="font-semibold underline">
             요금제 보기
           </Link>

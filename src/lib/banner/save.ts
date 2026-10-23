@@ -24,7 +24,7 @@ import { cleanLine, graphemeLength } from "./text";
 export async function assertBannerPlanActive(user: SessionUser, shop: Shop): Promise<void> {
   if (user.role === "manager") return;
   if (!isSubscriptionUsable(await getSubscription(shop.id))) {
-    throw new HttpError(403, "plan_not_allowed", "요금제 결제 후 배너를 만들고 내려받을 수 있어요.");
+    throw new HttpError(403, "plan_not_allowed", "요금제 결제 후 배너를 만들고 다운로드할 수 있어요.");
   }
 }
 

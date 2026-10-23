@@ -48,7 +48,7 @@ export function DeleteAccountSection() {
         <li>가게 정보·페이지·배너 문구·글·사진이 모두 지워지고, 가게 주소도 더는 열리지 않아요.</li>
         <li>결제 기록은 법(전자상거래법)에 따라 정해진 기간 동안 보관한 뒤 지워요.</li>
         <li>정기결제를 쓰고 계셨다면 먼저 요금제 화면에서 해지해 주세요.</li>
-        <li>필요하면 먼저 &quot;내 데이터 내려받기&quot;로 받아 두세요.</li>
+        <li>필요하면 먼저 &quot;내 데이터 다운로드&quot;로 받아 두세요.</li>
       </ul>
       <Button variant="danger" onClick={() => setOpen(true)}>
         회원 탈퇴

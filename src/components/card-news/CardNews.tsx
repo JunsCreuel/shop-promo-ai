@@ -378,7 +378,7 @@ export default function CardNews({ initialCredits, initialDesignId }: { initialC
                 {saveText && <span className={cn("ml-2", save === "error" && "text-red-700")}>· {saveText}</span>}
               </p>
               <Button variant="secondary" onClick={() => void downloadAll()}>
-                모두 내려받기
+                모두 다운로드
               </Button>
             </div>
             <div className="-mx-5 flex snap-x gap-4 overflow-x-auto px-5 pb-3">
@@ -405,7 +405,7 @@ export default function CardNews({ initialCredits, initialDesignId }: { initialC
                         편집기
                       </Button>
                       <Button variant="ghost" size="sm" onClick={() => void download(i)}>
-                        내려받기
+                        다운로드
                       </Button>
                     </div>
                     {ph?.status === "error" && <p className="text-xs text-red-700">사진을 만들지 못했어요.</p>}

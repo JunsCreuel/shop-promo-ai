@@ -155,6 +155,8 @@ export type AnalyzeInput = {
   page: { url: string; title: string; text: string } | null;
   /** 메뉴판 사진 (base64, 최대 3장) */
   images: { mediaType: "image/jpeg" | "image/png" | "image/webp"; data: string }[];
+  /** 사장님이 넣은 가게·상품 사진 (배너에 그대로 들어감, 최대 1장) */
+  photos?: { mediaType: "image/jpeg" | "image/png" | "image/webp"; data: string }[];
 };
 
 export class AnalyzeError extends Error {
@@ -166,10 +168,16 @@ export class AnalyzeError extends Error {
 export async function analyzeShop(input: AnalyzeInput): Promise<AnalyzeResult> {
   const parts: Anthropic.ContentBlockParam[] = [];
   for (const img of input.images) parts.push({ type: "image", source: { type: "base64", media_type: img.mediaType, data: img.data } });
+  const photos = input.photos ?? [];
+  for (const img of photos) parts.push({ type: "image", source: { type: "base64", media_type: img.mediaType, data: img.data } });
   const lines = [`<owner_text>\n${input.text || "(없음)"}\n</owner_text>`];
   if (input.chosen) lines.push(`<owner_choices>\n${input.chosen}\n</owner_choices>`);
   if (input.page) lines.push(`<homepage url="${input.page.url}">\n제목: ${input.page.title}\n${input.page.text}\n</homepage>`);
-  if (input.images.length) lines.push(`위 사진 ${input.images.length}장은 사장님이 올린 메뉴판·가격표입니다.`);
+  if (input.images.length) lines.push(`앞의 사진 ${input.images.length}장은 사장님이 올린 메뉴판·가격표입니다.`);
+  if (photos.length)
+    lines.push(
+      `<owner_photo>\n마지막 사진 ${photos.length}장은 사장님이 직접 넣은 가게·상품 사진이고, AI 사진 대신 배너에 그대로 들어갑니다. 이 사진의 색감·밝기·분위기와 어울리는 mood·styles 를 고르고, subject 는 이 사진에 실제로 보이는 것을 영어로 적습니다. 사진에 없는 장면을 새로 만들자고 하지 않습니다.\n</owner_photo>`,
+    );
   lines.push("자료를 읽고 가게 정보, 디자인 조건, 배너 문구를 정해 주세요.");
   parts.push({ type: "text", text: lines.join("\n\n") });
 

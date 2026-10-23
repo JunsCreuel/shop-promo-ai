@@ -1,8 +1,9 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
-import { BANNER_SIZES } from "../banner-editor/templates";
+import { BANNER_SIZES, exportPixels, screenPixels } from "../banner-editor/templates";
+import { addWatermark } from "../banner-editor/watermark";
 import { setDraft } from "../banner-editor/draft";
 import { canvasSansFamily, loadCanvasSans, loadFontFor } from "../banner-editor/fonts";
 import { DEFAULT_OPTIONS, EMPTY_SHOP, SIZE_SHORT, type AutoOptions, type MenuItem, type Purpose, type ShopInput } from "./options";
@@ -15,7 +16,7 @@ import { useSiteList } from "@/components/content/SiteText";
 import { clearPrompt, peekPrompt } from "./promptStore";
 import { PromptBox } from "./PromptBox";
 import { OptionsPanel } from "./OptionsPanel";
-import { callAnalyze, callDesign, callHero, callImage, callResearch, researchBlock, shrinkForAi, sourceMessage, wantsResearch, type AiResult, type AiSource, type DesignHero, type MarketResearch } from "./aiClient";
+import { callAnalyze, callCutout, callDesign, callHero, callImage, callResearch, photoData, researchBlock, shrinkForAi, sourceMessage, wantsResearch, type AiResult, type AiSource, type DesignHero, type MarketResearch } from "./aiClient";
 import type { BannerSpec } from "./bannerSpec";
 import { composeSpec } from "./specRender";
 import { applyEdit, callEdit, withPhoto } from "./aiEdit";
@@ -23,7 +24,7 @@ import { LiveCanvas } from "./LiveCanvas";
 import { loadDesign, saveDesign } from "./designsClient";
 import type { Layer } from "../banner-editor/templates";
 import { onCredits } from "./aiClient";
-import { CREDIT_COST, fmtCredits, researchAllowed, sizeAllowed, styleAllowed, watermarkOn, type CreditStatus } from "@/lib/credits/plans";
+import { CREDIT_COST, fmtCredits, researchAllowed, screenOnly, sizeAllowed, styleAllowed, watermarkOn, type CreditStatus } from "@/lib/credits/plans";
 
 /**
  * 자동 제작 화면 (/create). 입력창 하나 + 조건 설정 → 고른 크기·스타일로 디자인 1장.
@@ -128,6 +129,9 @@ export default function AutoCreate({ initialName = "", initialCredits, initialDe
   const uploaded = useRef(new Map<string, string>());
   const lastSaved = useRef("");
   const snapshotRef = useRef<(() => string | null) | null>(null);
+  // 결과 그림을 파일로 뽑는 함수 (다운로드 버튼)
+  const exportRef = useRef<((opts?: { width?: number; mime?: "image/png" | "image/jpeg" }) => Promise<Blob | null>) | null>(null);
+  const [downloading, setDownloading] = useState(false);
   const [savedId, setSavedId] = useState<string | null>(null);
   const [credits, setCredits] = useState<{ balance: number | null; out: boolean }>({ balance: initialCredits && !initialCredits.unlimited ? initialCredits.balance : null, out: false });
   useEffect(() => onCredits((e) => setCredits("out" in e ? (c) => ({ ...c, out: true }) : { balance: e.balance, out: false })), []);
@@ -191,7 +195,10 @@ export default function AutoCreate({ initialName = "", initialCredits, initialDe
       }
     }
     const material = researchRef.current ? `${t}\n\n${researchRef.current}` : t;
-    const r = await callAnalyze(material, chosenText(o), images);
+    // 사장님이 넣은 사진이 있으면 AI 가 그 사진 색감·분위기에 맞춰 고르게 같이 보낸다
+    const own = photosRef.current[0] ? await photoData(photosRef.current[0], 1024, 0.8).catch(() => null) : null;
+    if (id !== req.current) return;
+    const r = await callAnalyze(material, chosenText(o), images, own ? [own] : []);
     if (id !== req.current) return; // 더 새 요청이 있음
     if (r.kind !== "ok") {
       setAi(r.kind === "off" ? { status: "off" } : { status: "error", message: r.message });
@@ -212,7 +219,7 @@ export default function AutoCreate({ initialName = "", initialCredits, initialDe
   /** 결과 한 장 만들기: 매장 배너형은 설계도 → 사진, 가이드 스타일은 그림 */
   async function start(id: number, base: Result, o: AutoOptions, r?: AiResult, rule: Partial<ShopInput> = {}) {
     setResult(base);
-    if (base.mode === "style") return makePhoto(id, base, o, r);
+    if (base.mode === "style") return photosRef.current.length ? applyOwnPhoto(id, base, photosRef.current[0]) : makePhoto(id, base, o, r);
     if (!r) return;
     const pick = (a: string | undefined, b: string | undefined) => (a?.trim() ? a.trim() : (b ?? "").trim());
     const ruleMenus = (rule.menus ?? []).filter((m) => m.name.trim());
@@ -230,8 +237,24 @@ export default function AutoCreate({ initialName = "", initialCredits, initialDe
     if (res.kind !== "ok") return setResult({ ...base, status: res.kind === "off" ? "off" : "error", message: res.kind === "error" ? res.message : undefined });
     const done: Result = { ...base, status: "done", spec: res.spec, hero: res.hero };
     setResult(done);
-    // 원장님이 올린 사진이 있으면 그 사진을 쓴다
-    if (!photosRef.current.length) void makePhoto(id, done, o, r);
+    // 사장님이 올린 사진이 있으면 그 사진을 쓴다 (AI 사진을 새로 만들지 않음)
+    if (photosRef.current.length) void applyOwnPhoto(id, done, photosRef.current[0]);
+    else void makePhoto(id, done, o, r);
+  }
+
+  /**
+   * 사장님 사진을 배너 사진으로 넣는다. 저장해도 남게 data URL 로 바꾸고,
+   * 트렌디 배치면 누끼도 만든다 (실패하면 원래 사진). 크레딧은 쓰지 않는다.
+   */
+  async function applyOwnPhoto(id: number, cur: Result, src: string) {
+    const trend = cur.mode === "style" && Boolean(STYLE_PRESETS[cur.style].layout);
+    setResult((x) => (x ? { ...x, photoStatus: "loading" } : x));
+    const data = await photoData(src).catch(() => null);
+    if (id !== req.current) return;
+    if (!data) return setResult((x) => (x ? { ...x, photoStatus: "error", photoMsg: "넣은 사진을 읽지 못했어요." } : x));
+    const cut = trend ? await callCutout(data) : null;
+    if (id !== req.current) return;
+    setResult((x) => (x ? { ...x, photo: data, cutout: cut, photoStatus: "idle" } : x));
   }
 
   async function makePhoto(id: number, cur: Result, o: AutoOptions, r?: AiResult | null) {
@@ -308,16 +331,20 @@ export default function AutoCreate({ initialName = "", initialCredits, initialDe
     [shop.phone, ai],
   );
 
-  // 결과 한 장 그리기
-  const item: SetItem | null = useMemo(() => {
-    if (!result || result.status !== "done") return null;
-    const size = BANNER_SIZES.find((b) => b.id === result.sizeId) ?? BANNER_SIZES[0];
-    const photo = result.photo ?? photos[0] ?? null;
-    if (result.mode === "shop") return result.spec ? { size, ...composeSpec(result.spec, footerFacts, photo, size) } : null;
-    const pal = withAccent(PALETTES[eff.mood][0], eff.color);
-    const content = buildContent({ ...shop, photo: null }, eff, pick.title, new Date(), aiCopy, ai.status === "done" ? (ai.result?.shop.address ?? "") : "", pick.sub);
-    return { size, ...composeStyled(STYLE_PRESETS[result.style], content, pal, size, result.photo ?? null, eff.audience, { textScale: eff.textScale, decor: eff.decor }, eff.color, result.cutout ?? null) };
-  }, [result, photos, footerFacts, eff, shop, aiCopy, ai, pick.title, pick.sub]);
+  // 결과 한 장 그리기 (사진을 바꿔 바로 다시 그릴 때도 쓴다)
+  const buildItem = useCallback(
+    (res: Result | null): SetItem | null => {
+      if (!res || res.status !== "done") return null;
+      const size = BANNER_SIZES.find((b) => b.id === res.sizeId) ?? BANNER_SIZES[0];
+      const photo = res.photo ?? photos[0] ?? null;
+      if (res.mode === "shop") return res.spec ? { size, ...composeSpec(res.spec, footerFacts, photo, size) } : null;
+      const pal = withAccent(PALETTES[eff.mood][0], eff.color);
+      const content = buildContent({ ...shop, photo: null }, eff, pick.title, new Date(), aiCopy, ai.status === "done" ? (ai.result?.shop.address ?? "") : "", pick.sub);
+      return { size, ...composeStyled(STYLE_PRESETS[res.style], content, pal, size, res.photo ?? null, eff.audience, { textScale: eff.textScale, decor: eff.decor }, eff.color, res.cutout ?? null) };
+    },
+    [photos, footerFacts, eff, shop, aiCopy, ai, pick.title, pick.sub],
+  );
+  const item: SetItem | null = useMemo(() => buildItem(result), [buildItem, result]);
 
   /** 제목·부제 후보 (AI 가 만든 3개씩). 사진 배너(가이드·트렌디 스타일) 원본에서만 고른다 */
   const clean = (t: string) => t.replace(/\\n/g, "\n").trim();
@@ -354,12 +381,38 @@ export default function AutoCreate({ initialName = "", initialCredits, initialDe
   }
 
   /** 말로 고치기: 보고 있는 버전을 고쳐 새 버전을 만든다 (사진을 바꾸라면 새 사진까지) */
-  async function editWith(instruction: string) {
+  /**
+   * 말로 고치기. 사장님이 사진을 같이 넣으면: 그 사진을 원본 디자인의 메인 사진으로 넣어 다시 그린 뒤(트렌디면 누끼도),
+   * AI 가 그 사진과 어울리게 글자색·바탕·위치를 다듬는다. 새 AI 사진은 만들지 않는다.
+   */
+  async function editWith(instruction: string, ownPhoto: string | null = null) {
     if (!result || !shown || result.editing) return;
     const id = req.current;
-    const base = shown;
+    let base = shown;
+    let small: string | null = null;
     setResult((x) => (x ? { ...x, editing: true, editMsg: undefined } : x));
-    const res = await callEdit(instruction, base);
+    if (ownPhoto) {
+      const [data, preview] = await Promise.all([photoData(ownPhoto).catch(() => null), photoData(ownPhoto, 1024, 0.8).catch(() => null)]);
+      if (id !== req.current) return;
+      if (!data) return setResult((x) => (x ? { ...x, editing: false, editMsg: "넣은 사진을 읽지 못했어요." } : x));
+      small = preview;
+      if (result.loaded) {
+        // 내 디자인에서 연 것: 다시 그릴 재료가 없으니 지금 모습의 메인 사진 칸만 바꾼다
+        base = withPhoto(shown, data);
+        const swapped = base;
+        setResult((x) => (x ? { ...x, versions: [...(x.versions ?? []), { item: swapped, summary: "사진을 바꿨어요", manual: true }], view: (x.versions ?? []).length } : x));
+      } else {
+        const trend = result.mode === "style" && Boolean(STYLE_PRESETS[result.style].layout);
+        const cut = trend ? await callCutout(data) : null;
+        if (id !== req.current) return;
+        const next: Result = { ...result, photo: data, cutout: cut, view: -1, editing: true, editMsg: undefined, photoStatus: "idle" };
+        const drawn = buildItem(next);
+        setResult(next);
+        if (!drawn) return setResult((x) => (x ? { ...x, editing: false } : x));
+        base = drawn;
+      }
+    }
+    const res = await callEdit(instruction, base, small);
     if (id !== req.current) return;
     if (res.kind !== "ok") return setResult((x) => (x ? { ...x, editing: false, editMsg: res.kind === "off" ? "AI 수정 기능이 아직 연결되지 않았어요." : res.message } : x));
     const next = applyEdit(base, res.result);
@@ -441,6 +494,34 @@ export default function AutoCreate({ initialName = "", initialCredits, initialDe
 
   const setS = <K extends keyof ShopInput>(k: K, v: ShopInput[K]) => setShop((s) => ({ ...s, [k]: v }));
   const setMenu = (i: number, patch: Partial<MenuItem>) => setS("menus", shop.menus.map((m, j) => (j === i ? { ...m, ...patch } : m)));
+
+  /**
+   * 결과 화면에서 바로 다운로드 (편집기와 같은 요금제 규칙):
+   * 스탠다드·프로·관리자 = 인쇄 크기 JPG, 라이트 = 화면용 PNG(긴 변 2000px), 무료 체험 = 워터마크 + 긴 변 1600px
+   */
+  async function downloadResult() {
+    const it = shown;
+    if (!it || !exportRef.current) return;
+    const plan = initialCredits && !initialCredits.unlimited ? initialCredits.plan : null;
+    const screen = plan ? screenOnly(plan) : false;
+    const mark = plan ? watermarkOn(plan) : false;
+    const out = screen || mark ? screenPixels(it.size) : exportPixels(it.size);
+    const mime = screen ? "image/png" : "image/jpeg";
+    setDownloading(true);
+    try {
+      let blob = await exportRef.current({ width: out.w, mime });
+      if (!blob) return;
+      if (mark) blob = await addWatermark(blob, mime);
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = `banner-${it.size.id}-${out.w}x${out.h}${mark ? "-preview" : ""}.${mime === "image/png" ? "png" : "jpg"}`;
+      a.click();
+      setTimeout(() => URL.revokeObjectURL(url), 10_000);
+    } finally {
+      setDownloading(false);
+    }
+  }
 
   function openInEditor(it: SetItem) {
     setDraft({ size: it.size, background: it.background, layers: it.layers, designId: designIdRef.current, title: `${shop.name.trim() || "디자인"} · ${SIZE_SHORT[it.size.id] ?? it.size.label}` });
@@ -573,11 +654,24 @@ export default function AutoCreate({ initialName = "", initialCredits, initialDe
               AI 디자인 · {SIZE_SHORT[result?.sizeId ?? opt.sizes[0]] ?? ""}
               {result && !result.loaded && <span className="ml-2 text-sm font-medium text-muted">{result.mode === "shop" ? "매장 배너형" : STYLE_PRESETS[result.style].name}</span>}
             </h2>
-            {savedId && (
-              <a href="/designs" className="text-sm text-muted underline-offset-4 hover:text-ink hover:underline">
-                내 디자인에 저장됨
-              </a>
-            )}
+            <div className="flex items-center gap-3">
+              {savedId && (
+                <a href="/designs" className="text-sm text-muted underline-offset-4 hover:text-ink hover:underline">
+                  내 디자인에 저장됨
+                </a>
+              )}
+              {result?.status === "done" && shown && (
+                <button
+                  type="button"
+                  onClick={() => void downloadResult()}
+                  disabled={downloading}
+                  className="press inline-flex h-9 items-center gap-1.5 rounded-full bg-ink px-4 text-sm font-medium text-white disabled:opacity-50"
+                >
+                  {downloading && <span className="inline-block h-3.5 w-3.5 animate-spin rounded-full border-2 border-white/40 border-t-white" aria-hidden />}
+                  다운로드
+                </button>
+              )}
+            </div>
           </div>
           <div className="mt-6">
             {result ? (
@@ -588,9 +682,10 @@ export default function AutoCreate({ initialName = "", initialCredits, initialDe
                 fontFamily={fontFamily}
                 onRegen={regenerate}
                 onPick={openInEditor}
-                onEdit={(t) => void editWith(t)}
+                onEdit={(t, p) => void editWith(t, p)}
                 onManual={manualEdit}
                 snapshotRef={snapshotRef}
+                exportRef={exportRef}
                 onView={(v) => setResult((x) => (x ? { ...x, view: v } : x))}
                 copy={copyChoice}
                 watermark={Boolean(initialCredits && !initialCredits.unlimited && watermarkOn(initialCredits.plan))}
@@ -732,6 +827,7 @@ function ResultCard({
   onView,
   onManual,
   snapshotRef,
+  exportRef,
   watermark,
   copy,
 }: {
@@ -740,15 +836,19 @@ function ResultCard({
   fontFamily: string;
   onRegen: () => void;
   onPick: (it: SetItem) => void;
-  onEdit: (instruction: string) => void;
+  onEdit: (instruction: string, photo: string | null) => void;
   onView: (v: number) => void;
   onManual: (layers: Layer[]) => void;
   snapshotRef: React.MutableRefObject<(() => string | null) | null>;
+  exportRef: React.MutableRefObject<((opts?: { width?: number; mime?: "image/png" | "image/jpeg" }) => Promise<Blob | null>) | null>;
   copy: CopyChoice | null;
   /** 무료 체험: 미리보기에 워터마크 */
   watermark: boolean;
 }) {
   const [ask, setAsk] = useState("");
+  // AI 로 고칠 때 같이 넣는 사장님 사진 (넣으면 그 사진으로 바꾸고 어울리게 다듬는다)
+  const [askPhoto, setAskPhoto] = useState<string | null>(null);
+  const askFile = useRef<HTMLInputElement>(null);
   if (state.status === "loading") return <Waiting text="PROMO가 제작 중…" />;
   if (state.status !== "done" || !item)
     return <div className="rounded-card bg-subtle p-6 text-sm text-muted">{state.status === "off" ? "AI 아트디렉터가 아직 연결되지 않았어요." : state.message}</div>;
@@ -759,7 +859,7 @@ function ResultCard({
   return (
     <div className="space-y-4">
       <div className="relative grid">
-        <LiveCanvas item={item} fontFamily={fontFamily} maxH={wide ? 420 : 720} onChange={onManual} snapshotRef={snapshotRef} watermark={watermark} />
+        <LiveCanvas item={item} fontFamily={fontFamily} maxH={wide ? 420 : 720} onChange={onManual} snapshotRef={snapshotRef} exportRef={exportRef} watermark={watermark} />
         {busy && (
           <div className="pointer-events-none absolute inset-2 flex flex-col items-center justify-center gap-3 rounded-card bg-white/70 text-sm font-medium text-body backdrop-blur-sm" role="status">
             <span className="inline-block h-6 w-6 animate-spin rounded-full border-2 border-brand-300 border-t-brand-700" aria-hidden />
@@ -770,12 +870,53 @@ function ResultCard({
       <form
         onSubmit={(e) => {
           e.preventDefault();
-          if (!ask.trim() || state.editing) return;
-          onEdit(ask.trim());
+          if ((!ask.trim() && !askPhoto) || state.editing) return;
+          onEdit(ask.trim(), askPhoto);
           setAsk("");
+          setAskPhoto(null);
         }}
-        className="flex items-center gap-2 rounded-full border border-line bg-white p-1.5 pl-5 shadow-sm focus-within:border-ink"
+        className="flex items-center gap-2 rounded-full border border-line bg-white p-1.5 pl-2 shadow-sm focus-within:border-ink"
       >
+        <input
+          ref={askFile}
+          type="file"
+          accept="image/*"
+          className="hidden"
+          onChange={(e) => {
+            const f = e.target.files?.[0];
+            if (f && f.type.startsWith("image/")) setAskPhoto(URL.createObjectURL(f));
+            e.target.value = "";
+          }}
+        />
+        {askPhoto ? (
+          <span className="relative h-10 w-10 shrink-0">
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src={askPhoto} alt="넣을 사진" className="h-10 w-10 rounded-full object-cover ring-1 ring-line" />
+            <button
+              type="button"
+              onClick={() => setAskPhoto(null)}
+              aria-label="넣을 사진 빼기"
+              className="absolute -right-1 -top-1 flex h-5 w-5 items-center justify-center rounded-full bg-ink text-xs text-white"
+            >
+              ×
+            </button>
+          </span>
+        ) : (
+          <button
+            type="button"
+            onClick={() => askFile.current?.click()}
+            disabled={state.editing}
+            aria-label="사진 넣기"
+            title="사진 넣기"
+            className="press inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-line text-ink hover:bg-subtle disabled:opacity-40"
+          >
+            <svg viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth={1.7} strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+              <rect x="3" y="5" width="18" height="14" rx="2" />
+              <circle cx="9" cy="10" r="1.6" />
+              <path d="M21 16l-5-5-8 8" />
+            </svg>
+          </button>
+        )}
         <input
           value={ask}
           onChange={(e) => setAsk(e.target.value)}
@@ -787,7 +928,7 @@ function ResultCard({
         />
         <button
           type="submit"
-          disabled={!ask.trim() || state.editing}
+          disabled={(!ask.trim() && !askPhoto) || state.editing}
           className="press inline-flex h-10 shrink-0 items-center gap-2 rounded-full bg-ink px-5 text-sm font-medium text-white disabled:opacity-40"
         >
           {state.editing && <span className="inline-block h-4 w-4 animate-spin rounded-full border-2 border-white/40 border-t-white" aria-hidden />}

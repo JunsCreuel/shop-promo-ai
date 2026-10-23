@@ -20,7 +20,7 @@ function firstEventId(events: ClientEvent[]): string | null {
 
 /**
  * 배너 만들기 화면 전체 (/dashboard/banners).
- * 1 종류 고르기 → 2 내용(이벤트·메뉴·공지) → 3 문구 만들기·고르기·저장 → 4 미리보기·내려받기
+ * 1 종류 고르기 → 2 내용(이벤트·메뉴·공지) → 3 문구 만들기·고르기·저장 → 4 미리보기·다운로드
  *
  * 가게 데이터는 서버(page.tsx)가 필요한 필드만 골라 넘긴다. 저장은 모두 서버 API 가 다시 검사한다.
  */
@@ -141,7 +141,7 @@ export function BannerWorkspace({
       )}
 
       {ready && canEdit && (
-        <Card title="4. 미리보기·내려받기" description="인스타그램 피드(정사각·세로)와 스토리 크기로 만들어져요.">
+        <Card title="4. 미리보기·다운로드" description="인스타그램 피드(정사각·세로)와 스토리 크기로 만들어져요.">
           <BannerPreview
             shopId={data.shopId}
             shopName={data.shopName}

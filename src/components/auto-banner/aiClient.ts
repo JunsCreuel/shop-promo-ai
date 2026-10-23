@@ -31,9 +31,10 @@ export type AiResponse =
   | { kind: "off" } // 키가 아직 없음
   | { kind: "error"; message: string };
 
-export async function callAnalyze(text: string, chosen: string, images: string[]): Promise<AiResponse> {
+/** photos = 사장님이 넣은 가게·상품 사진 (작게 줄인 data URL, 배너에 그대로 들어가니 AI 가 색감을 맞춘다) */
+export async function callAnalyze(text: string, chosen: string, images: string[], photos: string[] = []): Promise<AiResponse> {
   try {
-    const res = await fetch("/api/auto/analyze", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ text, chosen, images }) });
+    const res = await fetch("/api/auto/analyze", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ text, chosen, images, photos }) });
     const data = (await res.json().catch(() => null)) as { ok?: boolean; result?: AiResult; source?: AiSource; message?: string; ticket?: string | null; credits?: number | null } | null;
     reportCredits(res, data);
     if (res.status === 503) return { kind: "off" };
@@ -92,6 +93,51 @@ async function shrinkCutout(dataUrl: string): Promise<string> {
   return webp.startsWith("data:image/webp") ? webp : c.toDataURL("image/png");
 }
 
+/**
+ * AI 사진 가장자리 다듬기: 그림 모델이 가끔 한쪽 끝에 흰 테두리 줄을 남겨서, 네 변을 1.2%씩 잘라 낸다.
+ * (사진은 틀에 맞춰 가운데를 잘라 쓰므로 조금 잘라도 구도는 그대로)
+ */
+async function trimEdges(dataUrl: string, frac = 0.012): Promise<string> {
+  const img = new Image();
+  img.src = dataUrl;
+  await img.decode();
+  const dx = Math.round(img.naturalWidth * frac);
+  const dy = Math.round(img.naturalHeight * frac);
+  const c = document.createElement("canvas");
+  c.width = img.naturalWidth - dx * 2;
+  c.height = img.naturalHeight - dy * 2;
+  c.getContext("2d")!.drawImage(img, dx, dy, c.width, c.height, 0, 0, c.width, c.height);
+  return c.toDataURL("image/jpeg", 0.95);
+}
+
+/**
+ * 사장님이 넣은 사진(blob:·data: 주소)을 JPEG data URL 로 바꾼다 (긴 변 max px).
+ * blob: 주소는 저장하면 사라지므로 배너에 넣을 때도 이걸로 바꿔 둔다.
+ */
+export async function photoData(src: string, max = 2048, quality = 0.9): Promise<string> {
+  const img = new Image();
+  img.src = src;
+  await img.decode();
+  const k = Math.min(1, max / Math.max(img.naturalWidth, img.naturalHeight));
+  const c = document.createElement("canvas");
+  c.width = Math.round(img.naturalWidth * k);
+  c.height = Math.round(img.naturalHeight * k);
+  c.getContext("2d")!.drawImage(img, 0, 0, c.width, c.height);
+  return c.toDataURL("image/jpeg", quality);
+}
+
+/** 사장님 사진에서 주인공만 오린 누끼 (트렌디 배치용, 크레딧 없음). 실패하면 null */
+export async function callCutout(dataUrl: string): Promise<string | null> {
+  try {
+    const res = await fetch("/api/auto/cutout", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ image: dataUrl }) });
+    const data = (await res.json().catch(() => null)) as { ok?: boolean; cutout?: string | null } | null;
+    if (!res.ok || !data?.cutout) return null;
+    return await shrinkCutout(data.cutout).catch(() => data.cutout ?? null);
+  } catch {
+    return null;
+  }
+}
+
 /** 스타일 배경 그림 1장 (서버가 fal.ai 로 만든다) */
 export async function callImage(style: StyleId | CardImageId, orientation: Orientation, subject: string, palette: string[], mood: Mood, ticket?: string | null, industry = "", cutout = true): Promise<ImageResponse> {
   try {
@@ -102,7 +148,7 @@ export async function callImage(style: StyleId | CardImageId, orientation: Orien
     reportCredits(res, data);
     if (res.status === 503) return { kind: "off" };
     if (!res.ok || !data?.ok || !data.image) return { kind: "error", message: data?.message ?? "AI 그림을 만들지 못했어요." };
-    return { kind: "ok", image: data.image, cutout: data.cutout ? await shrinkCutout(data.cutout).catch(() => data.cutout ?? null) : null };
+    return { kind: "ok", image: await trimEdges(data.image).catch(() => data.image!), cutout: data.cutout ? await shrinkCutout(data.cutout).catch(() => data.cutout ?? null) : null };
   } catch {
     return { kind: "error", message: "인터넷 연결을 확인해 주세요." };
   }
@@ -134,7 +180,7 @@ export async function callHero(hero: DesignHero, ticket?: string | null): Promis
     reportCredits(res, data);
     if (res.status === 503) return { kind: "off" };
     if (!res.ok || !data?.ok || !data.image) return { kind: "error", message: data?.message ?? "AI 사진을 만들지 못했어요." };
-    return { kind: "ok", image: data.image };
+    return { kind: "ok", image: await trimEdges(data.image).catch(() => data.image!) };
   } catch {
     return { kind: "error", message: "인터넷 연결을 확인해 주세요." };
   }
