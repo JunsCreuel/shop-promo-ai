@@ -79,8 +79,9 @@ type Base = {
 /**
  * 배너 글꼴: sans = G마켓 산스, serif = 본명조(Noto Serif KR), round = 고운돋움,
  * gothic = Pretendard (정보형 배너 본문·숫자), latin = Cormorant Garamond (영문 머리글·이탤릭)
+ * 트렌디 배너용 임팩트 글꼴: heavy = 블랙한산스, bubble = 주아(말랑한), display = 도현(각진 큰 숫자)
  */
-export type FontKey = "sans" | "serif" | "round" | "gothic" | "latin";
+export type FontKey = "sans" | "serif" | "round" | "gothic" | "latin" | "heavy" | "bubble" | "display";
 
 export type TextLayer = Base & {
   kind: "text";
@@ -122,6 +123,11 @@ export const SHAPES = {
   heart: "M50 92 C20 70 0 52 0 30 C0 12 14 0 30 0 C40 0 47 6 50 14 C53 6 60 0 70 0 C86 0 100 12 100 30 C100 52 80 70 50 92 Z",
   wave: "M0 60 C17 40 33 40 50 60 C67 80 83 80 100 60 L100 100 L0 100 Z",
   blob: "M52 2 C76 0 98 18 98 46 C98 74 82 98 52 98 C22 98 2 80 2 52 C2 22 26 4 52 2 Z",
+  // 트렌디 배너 스티커
+  burst: "M50.0 0.0 L58.0 14.9 L71.7 5.0 L72.4 21.9 L89.1 18.8 L82.4 34.4 L98.7 38.9 L86.0 50.0 L98.7 61.1 L82.4 65.6 L89.1 81.2 L72.4 78.1 L71.7 95.0 L58.0 85.1 L50.0 100.0 L42.0 85.1 L28.3 95.0 L27.6 78.1 L10.9 81.2 L17.6 65.6 L1.3 61.1 L14.0 50.0 L1.3 38.9 L17.6 34.4 L10.9 18.8 L27.6 21.9 L28.3 5.0 L42.0 14.9 Z",
+  asterisk: "M50.0 0.0 L57.0 37.9 L93.3 25.0 L64.0 50.0 L93.3 75.0 L57.0 62.1 L50.0 100.0 L43.0 62.1 L6.7 75.0 L36.0 50.0 L6.7 25.0 L43.0 37.9 Z",
+  flame: "M52 0 C58 18 76 26 80 48 C84 70 70 92 50 100 C30 92 16 72 22 50 C26 36 36 30 38 18 C44 28 46 34 46 40 C52 30 54 16 52 0 Z",
+  scallop: "M0 40 C8 10 17 10 25 40 C33 10 42 10 50 40 C58 10 67 10 75 40 C83 10 92 10 100 40 L100 100 L0 100 Z",
 } as const;
 
 /** 장식 무늬 (100×100 상자 기준 SVG 경로) */

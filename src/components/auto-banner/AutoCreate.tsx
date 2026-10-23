@@ -242,7 +242,10 @@ export default function AutoCreate({ initialName = "", initialCredits, initialDe
       const size = BANNER_SIZES.find((b) => b.id === cur.sizeId) ?? BANNER_SIZES[0];
       const pal = withAccent(PALETTES[o.mood][0], o.color);
       const bg = typeof pal.bg === "string" ? pal.bg : pal.bg.from;
-      res = await callImage(cur.style, orientationOf(size.width, size.height), r?.design.subject ?? "", [pal.accent, bg], o.mood, cur.ticket, r?.design.industry ?? "");
+      // 트렌디 배치는 자기 바탕색에 맞춘 사진을 받는다 (사진 가장자리가 바탕과 어울리게)
+      const sc = STYLE_PRESETS[cur.style].scheme;
+      const colors = sc ? [sc.bg, o.color ?? sc.accent] : [pal.accent, bg];
+      res = await callImage(cur.style, orientationOf(size.width, size.height), r?.design.subject ?? "", colors, o.mood, cur.ticket, r?.design.industry ?? "");
     }
     if (id !== req.current) return;
     setResult((x) =>
@@ -308,7 +311,7 @@ export default function AutoCreate({ initialName = "", initialCredits, initialDe
     if (result.mode === "shop") return result.spec ? { size, ...composeSpec(result.spec, footerFacts, photo, size) } : null;
     const pal = withAccent(PALETTES[eff.mood][0], eff.color);
     const content = buildContent({ ...shop, photo: null }, eff, 0, new Date(), aiCopy, ai.status === "done" ? (ai.result?.shop.address ?? "") : "");
-    return { size, ...composeStyled(STYLE_PRESETS[result.style], content, pal, size, result.photo ?? null, eff.audience, { textScale: eff.textScale, decor: eff.decor }) };
+    return { size, ...composeStyled(STYLE_PRESETS[result.style], content, pal, size, result.photo ?? null, eff.audience, { textScale: eff.textScale, decor: eff.decor }, eff.color) };
   }, [result, photos, footerFacts, eff, shop, aiCopy, ai]);
 
   // 말로 고친 버전을 보고 있으면 그 버전을 보여 준다

@@ -15,6 +15,9 @@ export type Content = {
   points?: string[];
   /** 주소 (맨 아래 작은 줄) */
   address?: string;
+  /** 가게 이름·전화 (트렌디 배치는 따로 크게 쓴다) */
+  name?: string;
+  phone?: string;
   footer: string;
 };
 
@@ -98,7 +101,7 @@ export function buildContent(shop: ShopInput, opt: AutoOptions, variant: number,
   const aiSubs = ai?.subs.map((t) => t.trim()).filter(Boolean) ?? [];
   const sub = intro || (aiSubs.length ? aiSubs[variant % aiSubs.length] : SUBS[opt.purpose]?.[opt.tone]);
 
-  const c: Content = { label: ai?.label.trim() || LABELS[opt.purpose], title, footer };
+  const c: Content = { label: ai?.label.trim() || LABELS[opt.purpose], title, footer, name, phone: shop.phone.trim() || undefined };
   // 사장님이 적은 정보는 용도와 상관없이 다 넣는다 (두세 줄만 남는 배너 방지)
   const points = (ai?.points ?? []).map((p) => p.trim()).filter(Boolean).slice(0, 4);
   if (points.length) c.points = points;

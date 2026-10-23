@@ -6,8 +6,20 @@ import type { FontKey } from "../banner-editor/templates";
  * 이미지 프롬프트는 서버(lib/auto/imageGen.ts)에서만 완성한다. 여기에는 화면·배치 규칙과 프롬프트 뼈대만 둔다.
  */
 
-export type StyleId = "directors_cut" | "giant_object" | "reality_warp" | "opt_out_editorial";
-export const STYLE_IDS: StyleId[] = ["directors_cut", "giant_object", "reality_warp", "opt_out_editorial"];
+export type StyleId = "directors_cut" | "giant_object" | "reality_warp" | "opt_out_editorial" | "trend_pop" | "trend_sport" | "trend_glow" | "trend_clean";
+export const STYLE_IDS: StyleId[] = ["directors_cut", "giant_object", "reality_warp", "opt_out_editorial", "trend_pop", "trend_sport", "trend_glow", "trend_clean"];
+
+/**
+ * 트렌디 배치 (2026-10-23, 사용자가 보낸 요즘 배너 4장의 짜임새): 사진을 배경으로 깔지 않고 단색·그라데이션 판 위에
+ * 초대형 글자 + 스티커 + 사진을 따로 놓는다 (compose.ts composeTrend).
+ *   pop   = 단색 바탕 + 초대형 블랙 글자 + 별 터짐 스티커 (안경점·현수막형)
+ *   sport = 위 사진 + 물결 경계 + 말랑한 큰 글자 할인 (헬스장형)
+ *   glow  = 어두운 그라데이션 + 빛나는 큰 숫자·제목 + 유리 카드 (학원형)
+ *   clean = 밝은 바탕 + 블랙 굵은 카피 + 가격 알약 + 상품 사진 (카페형)
+ */
+export type TrendLayout = "pop" | "sport" | "glow" | "clean";
+/** 트렌디 배치 기본 색 (조건 설정에서 색을 고르면 accent 만 바뀐다). bg2 가 있으면 위→아래 그라데이션 */
+export type TrendScheme = { bg: string; bg2?: string; ink: string; sub: string; accent: string; onAccent: string };
 
 export type TextArea = "top" | "bottom" | "left" | "right";
 
@@ -27,6 +39,9 @@ export type StylePreset = {
   prompt: string;
   /** 실패 방지 (가이드 4장 각 항목) */
   avoid: string;
+  /** 트렌디 배치 (없으면 사진을 배경 전체로 까는 기본 배치) */
+  layout?: TrendLayout;
+  scheme?: TrendScheme;
 };
 
 export const STYLE_PRESETS: Record<StyleId, StylePreset> = {
@@ -77,6 +92,62 @@ export const STYLE_PRESETS: Record<StyleId, StylePreset> = {
     prompt:
       "A quiet luxury editorial campaign image for a {industry} featuring {subject}. Minimal composition, muted {palette} colors, generous negative space, subtle film grain, natural directional light and refined magazine art direction. Use one carefully cropped scene with understated geometric alignment. Calm, intelligent and timeless rather than corporate or sterile. Keep {text_area} softly lit and empty for typography.",
     avoid: "decorative clutter, flat low-contrast washed out look",
+  },
+  trend_pop: {
+    id: "trend_pop",
+    name: "임팩트 팝",
+    desc: "단색 바탕에 초대형 글자와 스티커",
+    textArea: { portrait: "top", landscape: "left" },
+    tone: "light",
+    titleFont: "heavy",
+    bodyFont: "sans",
+    layout: "pop",
+    scheme: { bg: "#121212", ink: "#ffffff", sub: "rgba(255,255,255,0.78)", accent: "#ff6a1f", onAccent: "#ffffff" },
+    prompt:
+      "A bold pop advertising product shot of {subject} for a {industry}, centered and isolated on a seamless flat solid background in {palette} tones, crisp edges, punchy studio light, high contrast, playful and confident, lots of empty space around the subject.",
+    avoid: "busy background, multiple objects, gradients behind the subject",
+  },
+  trend_sport: {
+    id: "trend_sport",
+    name: "에너지 컬러",
+    desc: "위 사진 + 물결 경계 + 말랑한 큰 글자",
+    textArea: { portrait: "bottom", landscape: "right" },
+    tone: "light",
+    titleFont: "bubble",
+    bodyFont: "sans",
+    layout: "sport",
+    scheme: { bg: "#2447e6", ink: "#ffffff", sub: "rgba(255,255,255,0.82)", accent: "#bfe4ff", onAccent: "#10215e" },
+    prompt:
+      "An energetic high-key promotional photo of {subject} for a {industry}, vivid saturated color, bright clean studio lighting, seamless plain light backdrop in {palette} tones, dynamic pose or angle, subject in the upper two thirds and slightly toward the camera, fresh trendy Korean youth campaign mood.",
+    avoid: "dark mood, cluttered gym or store background, motion blur on faces",
+  },
+  trend_glow: {
+    id: "trend_glow",
+    name: "네온 글로우",
+    desc: "어두운 바탕에 빛나는 큰 글자와 유리 카드",
+    textArea: { portrait: "top", landscape: "left" },
+    tone: "light",
+    titleFont: "display",
+    bodyFont: "sans",
+    layout: "glow",
+    scheme: { bg: "#0c1411", bg2: "#06281b", ink: "#ffffff", sub: "rgba(255,255,255,0.72)", accent: "#3ef09a", onAccent: "#04140c" },
+    prompt:
+      "A glossy 3D render of one symbolic object representing {subject} for a {industry}, floating in the center against a deep dark background in {palette} tones, soft rim light and subtle neon glow, cinematic product render, clean dark empty space above and below.",
+    avoid: "text, logos, multiple objects, bright background",
+  },
+  trend_clean: {
+    id: "trend_clean",
+    name: "모던 클린",
+    desc: "밝은 바탕에 굵은 블랙 카피와 가격 알약",
+    textArea: { portrait: "top", landscape: "left" },
+    tone: "dark",
+    titleFont: "heavy",
+    bodyFont: "sans",
+    layout: "clean",
+    scheme: { bg: "#f6f4ef", ink: "#111111", sub: "#555555", accent: "#d9531e", onAccent: "#ffffff" },
+    prompt:
+      "A minimal modern product photograph of {subject} for a {industry}, centered on a seamless plain off-white background, natural soft daylight, crisp texture detail, a small fresh splash or garnish for energy, clean empty space around the subject.",
+    avoid: "props clutter, dark background, harsh shadows",
   },
 };
 

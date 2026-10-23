@@ -7,6 +7,10 @@ import "@fontsource/noto-serif-kr/700.css";
 import "@fontsource/gowun-dodum/400.css";
 import "@fontsource/cormorant-garamond/600.css";
 import "@fontsource/cormorant-garamond/500-italic.css";
+// 트렌디 배너용 임팩트 글꼴 (모두 OFL, 상업 사용 가능)
+import "@fontsource/black-han-sans/400.css";
+import "@fontsource/jua/400.css";
+import "@fontsource/do-hyeon/400.css";
 import localFont from "next/font/local";
 import "./globals.css";
 import { ToastProvider } from "@/components/ui/Toast";

@@ -113,6 +113,12 @@ function stack(blocks: Block[], box: Box, align: Align, valign: "top" | "center"
   const total = (s: number) => blocks.reduce((h, b, i) => h + blockHeight(b, s, box.w) + (i ? b.gap * s : 0), 0);
   // 칸이 남으면 키우고(최대 grow 배), 넘치면 줄인다
   let s = Math.min(grow, Math.max(1, (box.h * 0.86) / total(1)));
+  // 메뉴 줄은 이름과 가격이 한 줄에 겹치지 않을 만큼만 키운다
+  for (const b of blocks) {
+    if (b.kind !== "menu") continue;
+    const need = Math.max(...b.items.map((m) => textWidth(m.name, b.size) + textWidth(m.price, b.size))) + b.size * 1.5;
+    s = Math.min(s, Math.max(0.5, Math.min(box.w, b.size * 22 * s) / need));
+  }
   for (let k = 0; k < 6 && total(s) > box.h; k++) s *= (box.h / total(s)) * 0.98;
   const H = total(s);
   let y = box.y + (valign === "top" ? 0 : valign === "bottom" ? box.h - H : (box.h - H) / 2);
@@ -359,8 +365,9 @@ export function compose(layout: LayoutId, c: Content, pal: Palette, size: Banner
  * image 가 아직 없으면 색 묶음 바탕으로 미리 보여 준다.
  * 가이드 8장: 배경과 글의 대비가 부족할 수 있으니 글 쪽에는 항상 반투명 그라데이션을 깐다.
  */
-export function composeStyled(style: StylePreset, c: Content, pal: Palette, size: BannerSize, image: string | null, audience: Audience, look: Look = { textScale: 1, decor: 1 }): { background: string; layers: Layer[] } {
+export function composeStyled(style: StylePreset, c: Content, pal: Palette, size: BannerSize, image: string | null, audience: Audience, look: Look = { textScale: 1, decor: 1 }, accentOverride: string | null = null): { background: string; layers: Layer[] } {
   LOOK = { ...look, decor: 0 };
+  if (style.layout) return composeTrend(style, c, size, image, accentOverride);
   const W = size.width;
   const H = size.height;
   const u = Math.min(W, H) / 1080;
@@ -400,4 +407,305 @@ export function composeStyled(style: StylePreset, c: Content, pal: Palette, size
   // 정보가 많으면 글 칸을 다 채울 만큼 키운다 (작은 글자가 한쪽에만 몰리지 않게)
   L.push(...stack(blocks, box, "left", area === "bottom" ? "bottom" : area === "top" ? "top" : "center", land ? 2 : rich ? 2.4 : 1.5));
   return { background: bgSolid, layers: L };
+}
+
+// ───────────────────────── 트렌디 배치 (pop · sport · glow · clean) ─────────────────────────
+
+/** 광고에서 읽기 쉬운 가격: 70,000원 → 7만원, 15,000원 → 1.5만원 (딱 떨어지지 않으면 그대로) */
+export function shortWon(price: string): string {
+  const n = Number(price.replace(/[^\d]/g, ""));
+  if (!n || !/원$/.test(price.trim()) || n < 10000) return price;
+  const man = n / 10000;
+  if (Number.isInteger(man)) return `${man.toLocaleString("ko-KR")}만원`;
+  if (Number.isInteger(man * 10)) return `${man.toFixed(1)}만원`;
+  return price;
+}
+
+/** 가장 긴 줄이 폭 w 를 꽉 채우는 글자 크기 (max 를 넘지 않게) */
+function fitFont(text: string, w: number, max: number): number {
+  const widest = Math.max(...text.split("\n").map((l) => textWidth(l, 1)), 1);
+  return Math.min(max, (w * 0.98) / widest);
+}
+
+/**
+ * 요즘 배너처럼: 사진을 배경으로 깔지 않고 단색·그라데이션 판 위에 초대형 글자 + 스티커 + 사진을 따로 놓는다.
+ * 글은 모두 고칠 수 있는 레이어. 가격·전화·혜택은 Content(사장님 정보) 그대로.
+ */
+export function composeTrend(style: StylePreset, c: Content, size: BannerSize, image: string | null, accentOverride: string | null = null): { background: string; layers: Layer[] } {
+  const kind = style.layout!;
+  const sc = { ...style.scheme!, ...(accentOverride ? { accent: accentOverride } : {}) };
+  const W = size.width;
+  const H = size.height;
+  const u = Math.min(W, H) / 1080;
+  const land = W / H > 1.6;
+  const r = Math.round;
+  const L: Layer[] = [bgLayer(W, H, sc.bg2 ? { from: sc.bg, to: sc.bg2, dir: "vertical" } : sc.bg)];
+  const titleFont = style.titleFont;
+  const bodyFont: FontKey = "sans";
+  const lines = c.title.split("\n").filter(Boolean);
+  const text = (id: string, t: string, x: number, y: number, w: number, fs: number, font: FontKey, fill: string, align: Align = "left", weight: TextLayer["fontWeight"] = "400", extra: Partial<TextLayer> = {}): TextLayer => ({
+    id, kind: "text", text: t, x: r(x), y: r(y), width: r(w), fontSize: r(fs), fontWeight: font === "sans" || font === "gothic" ? weight : "400", font, fill, align, lineHeight: 1.15, ...extra,
+  });
+  const path = (id: string, shape: PathLayer["shape"], x: number, y: number, s: number, fill: string, rotation = 0, h = s): PathLayer => ({ id, kind: "path", shape, x: r(x), y: r(y), width: r(s), height: r(h), fill, rotation });
+  const pillBox = (id: string, t: string, cx: number, y: number, fs: number, fill: string, stroke: string | null, color: string, font: FontKey = bodyFont, alignLeftX: number | null = null): number => {
+    const pw = textWidth(t, fs) + fs * 2.2;
+    const ph = fs * 2;
+    const x = alignLeftX ?? cx - pw / 2;
+    L.push({ id: `${id}-bg`, kind: "rect", x: r(x), y: r(y), width: r(pw), height: r(ph), fill, cornerRadius: r(ph / 2), ...(stroke ? { stroke, strokeWidth: Math.max(2, r(fs * 0.08)) } : {}) });
+    L.push(text(id, t, x, y + (ph - fs * 1.15) / 2, pw, fs, font, color, "center", "700"));
+    return ph;
+  };
+  /** 제목: 줄마다 따로 (pop·clean 은 둘째 줄, glow 는 첫 줄을 강조색) */
+  const headline = (box: Box, align: Align) => {
+    const lh = 1.08;
+    const fs = Math.min(fitFont(lines.join("\n"), box.w, 260 * u), box.h / (lines.length * lh));
+    const hl = kind === "glow" ? 0 : 1;
+    lines.forEach((ln, i) => {
+      const big = kind === "glow" && i === lines.length - 1 ? 1.12 : 1;
+      const f = Math.min(fs * big, fitFont(ln, box.w, 400 * u));
+      L.push(text(`title-${i}`, ln, box.x, box.y + i * fs * lh, box.w, f, titleFont, lines.length > 1 && i === hl ? sc.accent : sc.ink, align, "700", { lineHeight: lh }));
+    });
+    return lines.length * fs * lh;
+  };
+  /**
+   * 정보 칸 (문서 같은 목록·표 대신): 장점은 알약 태그, 메뉴는 가격 타일(작은 이름 + 큰 가격), 기간은 강조 배지.
+   * 칸 높이에 맞춰 전체 크기를 키우거나 줄인다.
+   */
+  const infoVisual = (box: Box, align: Align) => {
+    const dark = kind !== "clean";
+    let withSub = Boolean(c.sub);
+    const chips = (c.points ?? []).slice(0, 4);
+    const tiles = (c.menus ?? []).slice(0, 4).map((m) => ({ name: m.name, price: shortWon(m.price) }));
+    const cols = tiles.length === 4 ? 2 : Math.max(1, tiles.length);
+    const layoutAt = (k: number) => {
+      const out: Layer[] = [];
+      let yy = 0;
+      const gapY = 30 * u * k;
+      // 부제: 한 줄짜리 짧은 말 (자리가 모자라면 뺀다)
+      if (c.sub && withSub) {
+        const fs = 38 * u * k;
+        const h = textHeight(c.sub, fs, box.w, 1.3);
+        out.push(text("sub", c.sub, box.x, box.y + yy, box.w, fs, bodyFont, sc.sub, align, "500", { lineHeight: 1.3 }));
+        yy += h + gapY;
+      }
+      // 장점 알약 태그 (줄바꿈해서 흐르게)
+      if (chips.length) {
+        const fs = 34 * u * k;
+        const ph = fs * 2.1;
+        const gx = fs * 0.5;
+        const rows: { t: string; w: number }[][] = [[]];
+        let rowW = 0;
+        for (const t of chips) {
+          const w = textWidth(t, fs) + fs * 1.8;
+          if (rowW && rowW + gx + w > box.w) {
+            rows.push([]);
+            rowW = 0;
+          }
+          rows[rows.length - 1].push({ t, w });
+          rowW += (rowW ? gx : 0) + w;
+        }
+        rows.forEach((row, ri) => {
+          const total = row.reduce((n, it, i) => n + it.w + (i ? gx : 0), 0);
+          let x = align === "center" ? box.x + (box.w - total) / 2 : box.x;
+          for (const [i, it] of row.entries()) {
+            const id = `chip-${ri}-${i}`;
+            const filled = kind === "sport";
+            out.push({ id: `${id}-bg`, kind: "rect", x: r(x), y: r(box.y + yy), width: r(it.w), height: r(ph), cornerRadius: r(ph / 2), fill: filled ? sc.accent : dark ? "rgba(255,255,255,0.08)" : "#ffffff", stroke: filled ? undefined : dark ? "rgba(255,255,255,0.45)" : sc.ink, strokeWidth: filled ? undefined : Math.max(2, r(2.5 * u * k)) });
+            out.push(text(id, it.t, x, box.y + yy + (ph - fs * 1.15) / 2, it.w, fs, bodyFont, filled ? sc.onAccent : sc.ink, "center", "700"));
+            x += it.w + gx;
+          }
+          yy += ph + (ri < rows.length - 1 ? fs * 0.45 : 0);
+        });
+        yy += gapY;
+      }
+      // 가격 타일
+      if (tiles.length) {
+        const gx = 20 * u * k;
+        // 타일이 가로로 너무 길어지지 않게 (현수막)
+        const tw = Math.min((box.w - gx * (cols - 1)) / cols, 300 * u * k);
+        const fsN = 32 * u * k;
+        const fsP = Math.min(76 * u * k, ...tiles.map((t) => fitFont(t.price, tw * 0.84, 200 * u)));
+        const th = fsN * 1.3 + fsP * 1.2 + 44 * u * k;
+        const rowsN = Math.ceil(tiles.length / cols);
+        tiles.forEach((t, i) => {
+          const rowW = cols * tw + (cols - 1) * gx;
+          const tx = (align === "center" ? box.x + (box.w - rowW) / 2 : box.x) + (i % cols) * (tw + gx);
+          const ty = box.y + yy + Math.floor(i / cols) * (th + gx);
+          out.push({ id: `tile-${i}-bg`, kind: "rect", x: r(tx), y: r(ty), width: r(tw), height: r(th), cornerRadius: r(26 * u * k), fill: dark ? "rgba(255,255,255,0.10)" : "#ffffff", stroke: dark ? undefined : "rgba(0,0,0,0.12)", strokeWidth: dark ? undefined : Math.max(2, r(2 * u)) });
+          out.push(text(`tile-${i}-n`, t.name, tx, ty + 22 * u * k, tw, fsN, bodyFont, sc.sub, "center", "700"));
+          out.push(text(`tile-${i}-p`, t.price, tx, ty + 22 * u * k + fsN * 1.3, tw, fsP, kind === "sport" ? "bubble" : "heavy", sc.accent, "center"));
+        });
+        yy += rowsN * th + (rowsN - 1) * gx + gapY;
+      }
+      // 기간 배지
+      if (c.period) {
+        const fs = 36 * u * k;
+        const pw = textWidth(c.period, fs) + fs * 2;
+        const ph = fs * 2.1;
+        const x = align === "center" ? box.x + (box.w - pw) / 2 : box.x;
+        out.push({ id: "period-bg", kind: "rect", x: r(x), y: r(box.y + yy), width: r(pw), height: r(ph), cornerRadius: r(ph / 2), fill: sc.accent });
+        out.push(text("period", c.period, x, box.y + yy + (ph - fs * 1.15) / 2, pw, fs, bodyFont, sc.onAccent, "center", "700"));
+        yy += ph;
+      } else yy -= gapY;
+      return { out, h: Math.max(0, yy) };
+    };
+    let base = layoutAt(1);
+    if (!base.out.length || box.h <= 0) return;
+    if (withSub && box.h / base.h < 0.8) {
+      withSub = false;
+      base = layoutAt(1);
+    }
+    // 칸 높이에 맞춰 크기 조정 (최대 1.7배), 위아래 가운데
+    const k = Math.max(0.45, Math.min(1.7, (box.h * 0.94) / Math.max(1, base.h)));
+    const fin = layoutAt(k);
+    const shift = Math.max(0, (box.h - fin.h) / 2);
+    for (const l of fin.out) L.push({ ...l, y: Math.round(l.y + shift) } as Layer);
+  };
+  const footer = (box: Box, align: Align) => {
+    const phone = c.phone ?? "";
+    // 가게 이름·주소가 들어갈 자리를 빼고 남는 만큼만 전화번호를 키운다 (위 정보와 겹치지 않게)
+    const fsP = phone ? Math.max(20 * u, Math.min(fitFont(phone, box.w * 0.9, 120 * u), (box.h - (c.name ? 60 * u : 0) - (c.address ? 36 * u : 0)) / 1.15)) : 0;
+    let y = box.y + box.h - (phone ? fsP * 1.15 : 0) - (c.address ? 34 * u : 0);
+    if (c.name) {
+      L.push(text("name", c.name, box.x, y - 56 * u, box.w, 44 * u, kind === "sport" || kind === "glow" ? titleFont : "heavy", sc.ink, align));
+    }
+    if (phone) {
+      L.push(text("phone", phone, box.x, y, box.w, fsP, kind === "sport" ? "bubble" : "heavy", kind === "glow" ? sc.accent : sc.ink, align));
+      y += fsP * 1.15;
+    }
+    if (c.address) L.push(text("address", c.address, box.x, y + 4 * u, box.w, 28 * u, bodyFont, sc.sub, align, "500"));
+  };
+  /** 혜택 스티커: pop·clean 은 별 터짐, sport·glow 는 큰 글자 */
+  const offerSticker = (cx: number, cy: number, d: number) => {
+    if (!c.offer) return;
+    L.push(path("burst", "burst", cx - d / 2, cy - d / 2, d, sc.accent, -8));
+    const t = c.offer.length > 7 ? c.offer.replace(/^(.{2,8}?)\s/, "$1\n") : c.offer;
+    L.push(text("offer", t, cx - d * 0.36, cy - d * 0.2, d * 0.72, fitFont(t, d * 0.62, d * 0.2), "heavy", sc.onAccent, "center", "700", { lineHeight: 1.1, rotation: 0 }));
+  };
+  const photoAt = (x: number, y: number, w: number, h: number, extra: Partial<ImageLayer> = {}) => L.push(photoLayer(image, x, y, w, h, extra));
+
+  if (land) {
+    // 가로(현수막): 왼쪽 큰 제목 · 가운데 사진 · 오른쪽 혜택·연락처
+    const pad = H * 0.08;
+    const leftW = W * 0.5;
+    if (c.name) pillBox("brand", c.name, 0, pad, 34 * u, kind === "clean" ? "rgba(0,0,0,0)" : "rgba(255,255,255,0.0)", kind === "clean" ? sc.ink : sc.ink, sc.ink, bodyFont, pad);
+    const th = headline({ x: pad, y: H * 0.2, w: leftW - pad, h: H * 0.36 }, "left");
+    infoVisual({ x: pad, y: H * 0.2 + th + 24 * u, w: leftW - pad, h: H * 0.95 - (H * 0.2 + th + 24 * u) }, "left");
+    const ph = H * 0.84;
+    const pw = Math.min(W * 0.24, ph * (kind === "sport" ? 0.8 : 1));
+    const px = leftW + W * 0.02;
+    if (kind === "pop") photoAt(px, (H - ph) / 2, pw, ph, { cornerRadius: r(Math.min(pw, ph) / 2) });
+    else photoAt(px, (H - ph) / 2, pw, ph, { cornerRadius: r(40 * u) });
+    const rx = px + pw + W * 0.03;
+    const rw = W - rx - pad;
+    offerSticker(rx + rw * 0.5, H * 0.32, Math.min(rw * 0.75, H * 0.52));
+    footer({ x: rx, y: H * 0.6, w: rw, h: H * 0.34 }, "center");
+    return { background: sc.bg, layers: L };
+  }
+
+  // 세로·정사각: 위에서 아래로 (sport 는 사진이 맨 위). 짧은 크기(포스터·SNS)는 제목 아래를 "정보 | 사진" 두 칸으로
+  const square = H / W < 1.2;
+  const tall = H / W >= 2;
+  const pad = W * 0.07;
+  const cw = W - pad * 2;
+  let y = H * 0.035;
+
+  if (kind === "sport") {
+    // 위 사진 + 아래로 물결 경계 + 불꽃 스티커
+    const ph = H * (tall ? 0.42 : 0.3);
+    photoAt(0, 0, W, ph, { locked: false });
+    L.push(path("wave", "scallop", -W * 0.02, ph - 90 * u, W * 1.04, sc.bg, 0, 140 * u));
+    L.push({ id: "brand-band", kind: "rect", x: 0, y: 0, width: W, height: r(84 * u), fill: sc.bg });
+    if (c.name) L.push(text("brand", c.name, 0, 20 * u, W, 42 * u, titleFont, sc.ink, "center"));
+    L.push(path("flame-l", "flame", pad * 0.3, ph * 0.35, 120 * u, sc.bg, -14));
+    L.push(path("flame-r", "flame", W - pad * 0.3 - 110 * u, ph * 0.55, 110 * u, sc.bg, 12));
+    y = ph + 40 * u;
+  } else {
+    // 맨 위 가게 이름 알약 (clean 은 테두리만, glow 는 기간·머리글)
+    const top = kind === "glow" ? c.period || c.label : c.name || c.label;
+    if (top) y += pillBox("brand", top, W / 2, y, 40 * u, kind === "pop" ? "rgba(255,255,255,0)" : "rgba(255,255,255,0)", kind === "glow" ? "rgba(255,255,255,0.4)" : sc.ink, sc.ink, bodyFont, kind === "clean" ? pad : null) + 40 * u;
+  }
+
+  // 큰 제목
+  const titleH = H * (kind === "sport" ? (tall ? 0.2 : 0.14) : square ? 0.24 : 0.22);
+  const align: Align = kind === "clean" ? "left" : "center";
+  const usedT = headline({ x: pad, y, w: cw, h: titleH }, align);
+  if (kind === "clean") L.push(path("asterisk", "asterisk", W - pad - 90 * u, y - 10 * u, 90 * u, sc.accent));
+  if (kind === "pop") L.push(path("spark", "sparkle", pad * 0.4, y - 20 * u, 70 * u, sc.accent));
+  y += usedT + 36 * u;
+
+  // sport: 혜택을 말랑한 글자로 크게
+  if (kind === "sport" && c.offer) {
+    const fs = Math.min(fitFont(c.offer, cw, 150 * u), H * (tall ? 0.06 : 0.055));
+    L.push(text("offer", c.offer, pad, y, cw, fs, "bubble", sc.accent, "center"));
+    L.push(path("spark-l", "sparkle", pad * 0.3, y - 30 * u, 60 * u, sc.accent));
+    y += fs * 1.2 + 24 * u;
+  }
+
+  // 사진 (sport 는 이미 위에 있음)
+  const footerH = H * (square ? 0.16 : 0.11);
+  const rest = H - y - footerH - H * 0.03;
+  let infoBox: Box = { x: pad, y, w: cw, h: rest };
+  if (kind !== "sport" && tall) {
+    // 사진이 남는 높이의 절반 넘게 차지해 빈 곳이 생기지 않게
+    const vh = Math.min(rest * 0.58, W * (kind === "glow" ? 1 : 0.86));
+    if (kind === "pop") {
+      const d = Math.min(vh, W * 0.74);
+      photoAt(W / 2 - d / 2 - W * 0.06, y, d, d, { cornerRadius: r(d / 2), stroke: sc.ink, strokeWidth: r(10 * u) });
+      offerSticker(W - pad - W * 0.17, y + d * 0.78, W * 0.36);
+      y += d + 40 * u;
+    } else if (kind === "glow") {
+      photoAt(0, y, W, vh);
+      L.push({ id: "fade-t", kind: "rect", x: 0, y: r(y), width: W, height: r(vh * 0.35), fill: { from: sc.bg, to: "rgba(0,0,0,0)", dir: "vertical" } });
+      L.push({ id: "fade-b", kind: "rect", x: 0, y: r(y + vh * 0.65), width: W, height: r(vh * 0.35 + 2), fill: { from: "rgba(0,0,0,0)", to: sc.bg2 ?? sc.bg, dir: "vertical" } });
+      y += vh + 20 * u;
+    } else {
+      photoAt(pad, y, cw, vh, { cornerRadius: r(36 * u) });
+      offerSticker(pad + cw - W * 0.12, y + vh * 0.12, W * 0.3);
+      y += vh + 40 * u;
+    }
+    infoBox = { x: pad, y, w: cw, h: H - y - footerH - H * 0.02 };
+  } else if (kind !== "sport") {
+    // 짧은 크기: 오른쪽 사진 칸 + 왼쪽 정보 칸
+    const pw = cw * 0.44;
+    const px = pad + cw - pw;
+    if (kind === "pop") {
+      // 원은 칸 아래쪽에 붙이고, 위 빈 곳에 별 터짐이 걸치게 (제목과 겹치지 않게)
+      const d = Math.min(pw, rest * 0.88);
+      const top = y + rest - d;
+      photoAt(px + (pw - d) / 2, top, d, d, { cornerRadius: r(d / 2), stroke: sc.ink, strokeWidth: r(8 * u) });
+      offerSticker(px + pw * 0.16, top + d * 0.1, Math.min(W * 0.24, d * 0.56));
+    } else {
+      photoAt(px, y, pw, rest, { cornerRadius: r(30 * u) });
+      if (kind === "clean") offerSticker(px + pw * 0.72, y + rest * 0.1, Math.min(W * 0.22, pw * 0.5));
+    }
+    infoBox = { x: pad, y, w: cw - pw - cw * 0.04, h: rest };
+  } else {
+    infoBox = { x: pad, y, w: cw, h: H - y - footerH - H * 0.02 };
+  }
+
+  // 정보 (glow 는 유리 카드)
+  if (kind === "glow") {
+    const items = [...(c.points ?? []), ...(c.menus ?? []).map((m) => `${m.name}  ${shortWon(m.price)}`)].slice(0, 4);
+    if (c.offer) items.unshift(c.offer);
+    const n = Math.max(1, items.length);
+    const gap = Math.min(22 * u, infoBox.h * 0.03);
+    const ch = Math.min(190 * u, (infoBox.h - gap * (n - 1)) / n);
+    const top = infoBox.y + Math.max(0, (infoBox.h - (ch * n + gap * (n - 1))) / 2);
+    const icon = Math.min(52 * u, ch * 0.5);
+    items.forEach((t, i) => {
+      const cy = top + i * (ch + gap);
+      L.push({ id: `card-${i}`, kind: "rect", x: r(infoBox.x), y: r(cy), width: r(infoBox.w), height: r(ch), fill: "rgba(255,255,255,0.06)", stroke: "rgba(255,255,255,0.18)", strokeWidth: Math.max(2, r(2 * u)), cornerRadius: r(Math.min(24 * u, ch / 3)) });
+      L.push(path(`card-icon-${i}`, "sparkle", infoBox.x + ch * 0.25, cy + ch / 2 - icon / 2, icon, sc.accent));
+      const fs = Math.min(ch * 0.38, fitFont(t, infoBox.w - ch * 0.25 - icon - 50 * u, 50 * u));
+      L.push(text(`card-${i}-t`, t, infoBox.x + ch * 0.25 + icon + 24 * u, cy + (ch - fs * 1.15) / 2, infoBox.w - ch * 0.25 - icon - 40 * u, fs, "sans", sc.ink, "left", "700"));
+    });
+    // 아래 띠: 강조색 그라데이션
+    L.push({ id: "footband", kind: "rect", x: 0, y: r(H - footerH - H * 0.01), width: W, height: r(footerH + H * 0.01), fill: { from: "rgba(0,0,0,0)", to: sc.accent, dir: "vertical" }, opacity: 0.55 });
+  } else {
+    infoVisual(infoBox, infoBox.w === cw && kind !== "clean" ? "center" : "left");
+  }
+
+  footer({ x: pad, y: H - footerH - H * 0.02, w: cw, h: footerH }, kind === "clean" ? "left" : "center");
+  return { background: sc.bg, layers: L };
 }
