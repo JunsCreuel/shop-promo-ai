@@ -74,6 +74,24 @@ export function sourceMessage(s: AiSource): string | null {
 
 export type ImageResponse = { kind: "ok"; image: string; cutout?: string | null } | { kind: "off" } | { kind: "error"; message: string };
 
+/**
+ * 누끼 PNG 는 크다 (내 디자인 저장 한도 8MB). 긴 변 2048px 로 줄이고 투명을 지키는 WebP 로 바꾼다
+ * (WebP 로 못 바꾸는 브라우저는 줄인 PNG).
+ */
+async function shrinkCutout(dataUrl: string): Promise<string> {
+  // data: 주소는 보안 정책(CSP)상 fetch 로 못 읽으니 그림으로 연다
+  const img = new Image();
+  img.src = dataUrl;
+  await img.decode();
+  const k = Math.min(1, 2048 / Math.max(img.naturalWidth, img.naturalHeight));
+  const c = document.createElement("canvas");
+  c.width = Math.round(img.naturalWidth * k);
+  c.height = Math.round(img.naturalHeight * k);
+  c.getContext("2d")!.drawImage(img, 0, 0, c.width, c.height);
+  const webp = c.toDataURL("image/webp", 0.9);
+  return webp.startsWith("data:image/webp") ? webp : c.toDataURL("image/png");
+}
+
 /** 스타일 배경 그림 1장 (서버가 fal.ai 로 만든다) */
 export async function callImage(style: StyleId, orientation: Orientation, subject: string, palette: string[], mood: Mood, ticket?: string | null, industry = ""): Promise<ImageResponse> {
   try {
@@ -84,7 +102,7 @@ export async function callImage(style: StyleId, orientation: Orientation, subjec
     reportCredits(res, data);
     if (res.status === 503) return { kind: "off" };
     if (!res.ok || !data?.ok || !data.image) return { kind: "error", message: data?.message ?? "AI 그림을 만들지 못했어요." };
-    return { kind: "ok", image: data.image, cutout: data.cutout ?? null };
+    return { kind: "ok", image: data.image, cutout: data.cutout ? await shrinkCutout(data.cutout).catch(() => data.cutout ?? null) : null };
   } catch {
     return { kind: "error", message: "인터넷 연결을 확인해 주세요." };
   }
