@@ -18,7 +18,7 @@ const str = { type: "string" } as const;
 const SCHEMA = {
   type: "object",
   additionalProperties: false,
-  required: ["shop", "style", "mood", "industry", "subject", "label", "slides", "caption", "hashtags", "notes"],
+  required: ["shop", "style", "mood", "industry", "subject", "label", "hooks", "slides", "caption", "hashtags", "notes"],
   properties: {
     shop: {
       type: "object",
@@ -42,6 +42,20 @@ const SCHEMA = {
     industry: { type: "string", description: "업종을 짧은 영어 명사구로 (영문만, 40자 이내)" },
     subject: { type: "string", description: "표지 사진의 주인공을 짧은 영어 명사구로 (영문·숫자·쉼표만, 80자 이내). 가게가 실제로 파는 것" },
     label: { type: "string", description: "표지 위 작은 영문 머리글 (대문자, 16자 이내)" },
+    hooks: {
+      type: "array",
+      description: "표지 제목 후보 3개: question(질문형) · number(숫자형) · reversal(반전형) 한 개씩, 가장 센 것을 맨 앞에",
+      items: {
+        type: "object",
+        additionalProperties: false,
+        required: ["type", "title", "body"],
+        properties: {
+          type: { type: "string", enum: ["question", "number", "reversal"] },
+          title: { type: "string", description: "표지 제목. 2줄 이내, 한 줄 11자 이내, 줄바꿈은 \\n" },
+          body: { type: "string", description: "표지 부제 한 줄 (24자 이내)" },
+        },
+      },
+    },
     slides: {
       type: "array",
       description: "카드 5~8장. 첫 장 cover, 마지막 장 cta, 그 사이는 content",
@@ -79,6 +93,7 @@ const resultSchema = z.object({
   industry: z.string().max(80).default(""),
   subject: z.string().max(160),
   label: z.string().max(30),
+  hooks: z.array(z.object({ type: z.enum(["question", "number", "reversal"]), title: z.string().max(40), body: z.string().max(80) })).max(5).default([]),
   slides: z
     .array(z.object({ kind: z.enum(["cover", "content", "cta"]), title: z.string().max(40), body: z.string().max(140), points: z.array(z.string().max(40)).max(6), subject: z.string().max(160).default("") }))
     .min(3)
@@ -92,8 +107,15 @@ export type CardsResult = z.infer<typeof resultSchema>;
 const SYSTEM = `당신은 동네 가게(에스테틱·피부관리샵, 음식점, 카페, 헬스장 등) 사장님의 인스타그램 카드뉴스(여러 장 넘겨 보는 피드)를 맡은 에디터 겸 카피라이터입니다.
 사장님 글을 읽고 카드 5~8장의 흐름, 인스타 본문, 해시태그, 표지 사진 소재를 정합니다.
 
+표지 훅 (hooks, 가장 중요): 피드에서 손가락을 멈추게 하는 표지 제목 후보 3개를 서로 다른 방식으로 씁니다.
+- question(질문형): 손님이 매일 겪는 고민·상황을 콕 집어 묻는다. 예) "세안 후 당김,\\n계속 참으세요?" / "점심 메뉴\\n또 고민 중이세요?"
+- number(숫자형): 구체적인 숫자로 내용을 약속한다. 숫자는 사장님 글에 있는 가격·기간·개수이거나, 이 카드에 실제로 담긴 개수(3가지, 4단계)만. 예) "7만원으로 끝내는\\n가을 수분 관리" / "단골이 꼽은\\n메뉴 3가지"
+- reversal(반전형): 흔한 생각을 뒤집어 궁금하게 만든다. 예) "비싼 크림보다\\n먼저 바꿀 것" / "국밥 맛은\\n국물이 아니라 ○○"
+- 셋 다 2줄 이내, 한 줄 11자 이내. 효과를 단정하거나 과장하지 않고("무조건", "100%", "기적" 금지), 낚시성 거짓말을 하지 않습니다. 반전의 답은 실제로 카드 안에 있어야 합니다.
+- 가장 센 후보를 맨 앞에 둡니다. 첫 장 cover 의 title·body 는 hooks[0] 과 같게 씁니다.
+
 카드 흐름:
-- 1장 cover: 손님이 넘겨 보고 싶게 만드는 제목 하나 (질문·숫자·반전 중 하나). body 는 짧은 부제.
+- 1장 cover: hooks[0] 제목과 부제.
 - 가운데 content 3~6장: 한 장에 한 가지 이야기만. 예) 이런 분께 추천 → 관리·메뉴 구성 → 가격·혜택 → 진행 순서 → 가게 장점. 장마다 제목은 짧게, body 는 1~2문장, points 는 꼭 필요한 것만.
 - 마지막 cta: 가게 이름을 제목에 넣고, 예약·방문을 부르는 한 문장. 연락처·주소·기간은 화면이 가게 정보에서 따로 넣으므로 body 에 다시 쓰지 않는다.
 - 사장님이 적은 메뉴·가격·혜택·기간·장점은 빠짐없이 어느 카드엔가 들어가게 합니다. 메뉴·가격은 points 에 '이름 | 70,000원' 모양으로.
@@ -144,6 +166,8 @@ export async function writeCards(input: { text: string; style: string; count: nu
   const r = parsed.data;
   // 첫 장은 표지, 마지막 장은 마무리로 맞춘다
   r.slides[0].kind = "cover";
+  // 표지는 첫 번째 훅으로 맞춘다
+  if (r.hooks[0]) r.slides[0] = { ...r.slides[0], title: r.hooks[0].title, body: r.hooks[0].body };
   r.slides[r.slides.length - 1].kind = "cta";
   for (let i = 1; i < r.slides.length - 1; i++) r.slides[i].kind = "content";
   return r;

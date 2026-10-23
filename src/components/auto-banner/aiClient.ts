@@ -185,6 +185,8 @@ export type CardsAi = {
   industry: string;
   subject: string;
   label: string;
+  /** 표지 제목 후보 (질문형·숫자형·반전형) */
+  hooks?: { type: "question" | "number" | "reversal"; title: string; body: string }[];
   slides: { kind: "cover" | "content" | "cta"; title: string; body: string; points: string[]; subject?: string }[];
   caption: string;
   hashtags: string[];

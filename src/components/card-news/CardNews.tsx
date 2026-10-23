@@ -26,6 +26,7 @@ import { CREDIT_COST, cardsAllowed, fmtCredits, type CreditStatus } from "@/lib/
 
 const CARD_STYLE_IDS: StyleId[] = ["trend_clean", "trend_pop", "trend_sport", "trend_retro", "trend_premium"];
 const COUNTS = [5, 6, 7, 8];
+const HOOK_LABEL = { question: "질문형", number: "숫자형", reversal: "반전형" } as const;
 const MAX_PAGES = 10;
 
 type Shape = "portrait" | "square";
@@ -168,6 +169,16 @@ export default function CardNews({ initialCredits, initialDesignId }: { initialC
     setSave("idle");
   }
 
+  /** 표지 제목을 다른 훅(질문형·숫자형·반전형)으로 바꾼다. 표지는 새로 그린다 */
+  function pickHook(h: { title: string; body: string }) {
+    if (run.status !== "done") return;
+    const [cover, ...rest] = run.ai.slides;
+    setRun({ ...run, ai: { ...run.ai, slides: [{ ...cover, title: h.title, body: h.body }, ...rest] } });
+    setEdited((e) => Object.fromEntries(Object.entries(e).filter(([k]) => k !== "0")));
+    ver.current++;
+    setSave("idle");
+  }
+
   function openEditor(i: number) {
     const it = items[i];
     if (!it || run.status !== "done") return;
@@ -295,6 +306,26 @@ export default function CardNews({ initialCredits, initialDesignId }: { initialC
                       </Button>
                     </div>
                     {ph?.status === "error" && <p className="text-xs text-red-700">사진을 만들지 못했어요.</p>}
+                    {kind === "cover" && (run.ai.hooks?.length ?? 0) > 1 && (
+                      <div className="space-y-1.5" role="radiogroup" aria-label="표지 제목">
+                        {run.ai.hooks!.map((h) => {
+                          const on = run.ai.slides[0]?.title === h.title;
+                          return (
+                            <button
+                              key={h.type + h.title}
+                              type="button"
+                              role="radio"
+                              aria-checked={on}
+                              onClick={() => pickHook(h)}
+                              className={cn("flex w-full items-start gap-2 rounded-xl border px-3 py-2 text-left text-sm transition-colors", on ? "border-brand-700 bg-brand-50 text-ink" : "border-line bg-surface text-body hover:bg-subtle")}
+                            >
+                              <span className={cn("shrink-0 rounded-full px-2 py-0.5 text-xs font-medium", on ? "bg-brand-700 text-white" : "bg-subtle text-muted")}>{HOOK_LABEL[h.type]}</span>
+                              <span className="whitespace-pre-line leading-snug">{h.title}</span>
+                            </button>
+                          );
+                        })}
+                      </div>
+                    )}
                   </div>
                 );
               })}
