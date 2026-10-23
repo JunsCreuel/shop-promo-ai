@@ -103,7 +103,7 @@ export const STYLE_PRESETS: Record<StyleId, StylePreset> = {
     layout: "pop",
     scheme: { bg: "#121212", ink: "#ffffff", sub: "rgba(255,255,255,0.78)", accent: "#ff6a1f", onAccent: "#ffffff" },
     prompt:
-      "A bold pop advertising shot for a {industry} featuring {subject}, clearly showing what this business offers. Centered and isolated on a seamless flat solid background in {palette}, crisp edges, punchy studio light, high contrast, playful and confident, lots of empty space around the subject. Color grading matches the {palette} banner.",
+      "A bold pop advertising shot for a {industry} featuring {subject}, clearly showing what this business offers. Centered and isolated on a seamless flat solid background in {palette}, crisp edges, punchy studio light, high contrast, playful and confident, lots of empty space around the subject.",
     avoid: "busy background, multiple objects, gradients behind the subject",
   },
   trend_sport: {
@@ -117,8 +117,8 @@ export const STYLE_PRESETS: Record<StyleId, StylePreset> = {
     layout: "sport",
     scheme: { bg: "#2447e6", ink: "#ffffff", sub: "rgba(255,255,255,0.82)", accent: "#bfe4ff", onAccent: "#10215e" },
     prompt:
-      "An energetic high-key promotional photo for a {industry} featuring {subject}, clearly showing what this business offers (its main service, product or activity in action). Seamless plain studio backdrop in {palette}, cool clean color grading that matches a solid {palette} banner, vivid but cool tones, bright clean lighting, dynamic pose or angle, subject in the upper two thirds, fresh trendy Korean campaign mood.",
-    avoid: "warm beige, pink, brown or golden color cast, flowers and soft decorative props, dark mood, cluttered background, motion blur on faces",
+      "An energetic high-key promotional photo for a {industry} featuring {subject}, clearly showing what this business offers (its main service, product or activity in action). The scene is the real place or tools of this business (for a gym: a modern gym floor, weights and machines). Vivid saturated color, bright clean lighting, dynamic pose or angle, subject in the upper two thirds, fresh trendy Korean campaign mood.",
+    avoid: "decorative props unrelated to the business, dark mood, cluttered background, motion blur on faces",
   },
   trend_clean: {
     id: "trend_clean",

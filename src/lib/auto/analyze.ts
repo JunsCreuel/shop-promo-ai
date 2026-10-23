@@ -64,7 +64,7 @@ const SCHEMA = {
         sizes: { type: "array", items: { type: "string", enum: SIZES } },
         styles: { type: "array", items: { type: "string", enum: STYLES }, description: "어울리는 순서로 스타일 3개 (서로 다르게)" },
         industry: { type: "string", description: "업종을 짧은 영어 명사구로 (40자 이내, 영문만). 예: Korean skincare and esthetic salon, Korean barbecue restaurant, Korean street food tteokbokki shop" },
-        subject: { type: "string", description: "사진의 주인공을 짧은 영어 명사구로 (80자 이내, 영문·숫자·쉼표만). 가게가 실제로 파는 것이 바로 보이게. 예: relaxed Korean woman receiving a facial treatment / young Korean woman lifting dumbbells / sizzling pork belly on a charcoal grill / iced americano with coffee beans" },
+        subject: { type: "string", description: "사진의 주인공을 짧은 영어 명사구로 (80자 이내, 영문·숫자·쉼표만). 가게가 실제로 파는 것이 바로 보이게. 예: modern gym floor with dumbbells and machines / young Korean woman lifting dumbbells in a gym / relaxed Korean woman receiving a facial treatment / sizzling pork belly on a charcoal grill / iced americano with coffee beans" },
         reason: { type: "string", description: "이렇게 고른 이유 한 문장 (사장님께 보여 줌)" },
       },
     },
@@ -124,8 +124,10 @@ const SYSTEM = `당신은 동네 가게(에스테틱·피부관리샵, 음식점
      directors_cut(영화 속 한 장면: 빛과 그림자가 있는 장면, 감성·분위기형 가게), giant_object(한눈에 꽂히는 제품: 대표 제품·관리·음식 하나를 크게, 신메뉴·할인),
      reality_warp(꿈같은 현실: 현실 속 낯선 변형 하나, 새 관리·메뉴·이벤트로 눈길 끌기), opt_out_editorial(조용한 고급스러움: 여백과 사진 한 장, 고급 관리실·고급 식당·회원권),
      trend_pop(임팩트 팝: 검정 단색 바탕 + 초대형 글자 + 별 터짐 스티커, 할인·오픈·젊은 손님), trend_sport(에너지 컬러: 위 사진 + 파란 바탕 + 말랑한 큰 글자, 헬스·운동·키즈·활기찬 가게), trend_clean(모던 클린: 밝은 바탕 + 블랙 굵은 카피 + 가격 타일, 카페·디저트·음식·제품).
-   - 사진 소재(subject)는 영어 명사구로, 손님이 보자마자 "무엇을 하는 가게인지" 알 수 있게 그 가게가 실제로 파는 것을 주인공으로 정합니다. 관리샵은 관리 받는 장면(편안한 표정의 한국인 손님, 얼굴·손 자연스럽게)이나 대표 제품, 헬스장은 운동하는 사람, 음식점은 대표 메뉴(김·윤기·불맛), 카페는 대표 음료, 학원은 공부하는 장면. 꽃·천·돌처럼 분위기용 소품만 있는 그림은 피합니다.
-   - 첫 번째 스타일의 색감에 맞는 소재로 고릅니다 (예: trend_sport 는 활기찬 동작, trend_clean 은 제품 하나를 가까이).
+   - 사진 소재(subject)는 영어 명사구로, 손님이 사진만 보고도 "무슨 가게인지" 바로 알 수 있게 그 업종의 공간·도구·상품·서비스 장면 중 하나로 정합니다. 다른 업종 분위기의 사진이 나오면 안 됩니다.
+     예) 헬스장: 헬스장 내부·덤벨·운동기구·운동하는 사람 / 필라테스·요가: 기구가 있는 밝은 스튜디오·동작 / 관리샵: 관리 받는 장면·관리실·대표 제품 / 미용실: 머리 손질 장면·미용 의자 / 네일: 손톱 디자인 클로즈업 / 음식점: 대표 메뉴(김·윤기·불맛) / 카페: 대표 음료·디저트 / 학원: 공부하는 장면·교실 / 안경점: 안경 진열·안경 쓴 사람 / 꽃집: 꽃다발.
+     꽃·천·돌처럼 업종과 상관없는 분위기용 소품만 있는 그림은 피합니다.
+   - 첫 번째 스타일에 맞게 장면을 고릅니다 (trend_sport 는 활기찬 동작이나 공간, trend_clean 은 상품 하나를 가까이, trend_pop 은 상품이나 사람 하나를 단독으로).
 3. 배너 문구: 머리글 1개, 제목 후보 3개, 부제 후보 3개, 장점·안내 3~4개.
    - 사장님이 적은 정보(메뉴·가격·혜택·기간·장점·운영 방식)는 빠짐없이 배너에 들어가도록 가게 정보와 장점 칸에 옮깁니다. 배너는 정보가 꽉 차 보여야 합니다.
    - 인쇄물이라 짧게 씁니다. 제목은 2줄 이내, 한 줄 10자 이내.
