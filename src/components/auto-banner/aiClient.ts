@@ -1,6 +1,6 @@
 import type { AiCopy } from "./copy";
 import type { Audience, Mood, Purpose, Tone } from "./options";
-import type { Orientation, StyleId } from "./presets";
+import type { CardImageId, Orientation, StyleId } from "./presets";
 
 /** /api/auto/analyze 응답 (서버 lib/auto/analyze.ts 의 결과 모양) */
 export type AiResult = {
@@ -93,7 +93,7 @@ async function shrinkCutout(dataUrl: string): Promise<string> {
 }
 
 /** 스타일 배경 그림 1장 (서버가 fal.ai 로 만든다) */
-export async function callImage(style: StyleId, orientation: Orientation, subject: string, palette: string[], mood: Mood, ticket?: string | null, industry = "", cutout = true): Promise<ImageResponse> {
+export async function callImage(style: StyleId | CardImageId, orientation: Orientation, subject: string, palette: string[], mood: Mood, ticket?: string | null, industry = "", cutout = true): Promise<ImageResponse> {
   try {
     const safe = (v: string, n: number) => v.replace(/[^A-Za-z0-9 ,.'()-]/g, " ").replace(/\s+/g, " ").trim().slice(0, n);
     const clean = safe(subject, 120);
@@ -180,7 +180,8 @@ export function researchBlock(r: MarketResearch): string {
 /** /api/auto/cards 응답 (서버 lib/auto/cards.ts 의 결과 모양) */
 export type CardsAi = {
   shop: { name: string; category: string; phone: string; address: string; benefit: string; period: string; menus: { name: string; price: string }[] };
-  style: StyleId;
+  /** 카드뉴스 테마 (card_note 등). 예전 세트는 trend_* */
+  style: string;
   mood: Mood;
   industry: string;
   subject: string;
@@ -189,7 +190,7 @@ export type CardsAi = {
   tone?: string;
   /** 표지 제목 후보 (질문형·숫자형·반전형) */
   hooks?: { type: "question" | "number" | "reversal"; title: string; body: string }[];
-  slides: { kind: "cover" | "content" | "cta"; title: string; body: string; points: string[]; subject?: string }[];
+  slides: { kind: "cover" | "content" | "cta"; title: string; body: string; points: string[]; tag?: string; checklist?: boolean; subject?: string }[];
   caption: string;
   hashtags: string[];
   notes: string;

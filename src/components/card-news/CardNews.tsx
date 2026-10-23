@@ -12,6 +12,7 @@ import { setDraft } from "../banner-editor/draft";
 import type { ImageLayer, Layer } from "../banner-editor/templates";
 import { LiveCanvas } from "../auto-banner/LiveCanvas";
 import { STYLE_PRESETS, type StyleId } from "../auto-banner/presets";
+import { CARD_THEMES, CARD_THEME_IDS, THEME_IMAGE, THEME_PALETTE, isCardTheme, type CardThemeId } from "./themes";
 import { callCards, callImage, callRewrite, onCredits, type CardsAi } from "../auto-banner/aiClient";
 import { loadDesign, saveDesign } from "../auto-banner/designsClient";
 import { CARD_SIZES, composeCard } from "./composeCard";
@@ -24,7 +25,6 @@ import { CREDIT_COST, cardsAllowed, fmtCredits, type CreditStatus } from "@/lib/
  * 한 세트는 내 디자인 한 칸(mode "cards", pages = 장마다 레이어, meta = 글·비율)으로 저장하고 ?d= 로 다시 연다.
  */
 
-const CARD_STYLE_IDS: StyleId[] = ["trend_clean", "trend_pop", "trend_sport", "trend_retro", "trend_premium"];
 const COUNTS = [5, 6, 7, 8];
 const TONES = [
   { id: "", label: "AI 추천" },
@@ -55,11 +55,20 @@ function photoOf(layers: Layer[] | undefined): Photo | undefined {
   if (!img?.src && !cut?.src) return undefined;
   return { image: img?.src ?? null, cutout: cut?.src ?? null, status: "ok" };
 }
+/** 저장한 세트 전체에서 세트 공통 사진(배경 "set-bg"·누끼 "cutout")을 찾는다 */
+function setImagesOf(pages: Record<number, Layer[]>): Photo | undefined {
+  const all = Object.values(pages).flat();
+  const bg = all.find((l): l is ImageLayer => l.kind === "image" && l.id === "set-bg" && Boolean(l.src));
+  const cut = all.find((l): l is ImageLayer => l.kind === "image" && l.id === "cutout" && Boolean(l.src));
+  if (!bg && !cut) return undefined;
+  return { image: bg?.src ?? null, cutout: cut?.src ?? null, status: "ok" };
+}
+const styleName = (id: string) => (isCardTheme(id) ? CARD_THEMES[id].name : (STYLE_PRESETS[id as StyleId]?.name ?? ""));
 
 export default function CardNews({ initialCredits, initialDesignId }: { initialCredits: CreditStatus | null; initialDesignId: string | null }) {
   const router = useRouter();
   const [text, setText] = useState("");
-  const [style, setStyle] = useState<StyleId | "">("");
+  const [style, setStyle] = useState<CardThemeId | "">("");
   const [count, setCount] = useState(6);
   const [tone, setTone] = useState<ToneId>("");
   // 문구 다시 쓰는 중인 장 (장 번호 → 방향), 실패 문구
@@ -113,9 +122,15 @@ export default function CardNews({ initialCredits, initialDesignId }: { initialC
 
   async function photoFor(ai: CardsAi, i: number, ticket: string | null) {
     setPhotos((p) => ({ ...p, [i]: { image: p[i]?.image ?? null, cutout: null, status: "loading" } }));
-    const sc = STYLE_PRESETS[ai.style].scheme;
     const subject = (i === 0 ? ai.subject : ai.slides[i]?.subject) || ai.subject;
-    const img = await callImage(ai.style, "portrait", subject, sc ? [sc.bg, sc.accent] : [], ai.mood, ticket, ai.industry, i === 0);
+    let img;
+    if (isCardTheme(ai.style)) {
+      // 0번 = 세트 사진 (메모장·엽서는 배경, 파스텔은 누끼 주인공), 나머지 = 그 장 사진
+      img = await callImage(i === 0 ? ai.style : "card_photo", "portrait", subject, THEME_PALETTE[ai.style], ai.mood, ticket, ai.industry, i === 0 && THEME_IMAGE[ai.style] === "cutout");
+    } else {
+      const sc = STYLE_PRESETS[ai.style as StyleId]?.scheme;
+      img = await callImage(ai.style as StyleId, "portrait", subject, sc ? [sc.bg, sc.accent] : [], ai.mood, ticket, ai.industry, i === 0);
+    }
     // 사진을 넣으면 그 장은 새로 그린다 (직접 고친 것은 사라짐)
     if (img.kind === "ok") setEdited((e) => Object.fromEntries(Object.entries(e).filter(([k]) => Number(k) !== i)));
     setPhotos((p) => ({ ...p, [i]: img.kind === "ok" ? { image: img.image, cutout: i === 0 ? (img.cutout ?? null) : null, status: "ok" } : { image: p[i]?.image ?? null, cutout: p[i]?.cutout ?? null, status: "error" } }));
@@ -146,8 +161,14 @@ export default function CardNews({ initialCredits, initialDesignId }: { initialC
     const size = CARD_SIZES[run.shape];
     const { ai } = run;
     const shop = { name: ai.shop.name, phone: ai.shop.phone, address: ai.shop.address, benefit: ai.shop.benefit, period: ai.shop.period };
+    const theme = isCardTheme(ai.style) ? CARD_THEMES[ai.style] : null;
+    const set = photos[0];
+    // 파스텔은 누끼가 없으면(실패) 원래 사진을 배경 자리로 넘겨 흰 카드 안에 보여 준다
+    const bg = theme && set ? (THEME_IMAGE[ai.style as CardThemeId] === "bg" || !set.cutout ? set.image : null) : null;
     return ai.slides.slice(0, MAX_PAGES).map((s, i) => {
-      const base = { size, ...composeCard(STYLE_PRESETS[ai.style], s, i, ai.slides.length, shop, ai.label, size, photos[i]?.image ?? null, photos[i]?.cutout ?? null) };
+      const base = theme
+        ? { size, ...theme.compose({ slide: s, index: i, total: ai.slides.length, shop, label: ai.label, size, bg, photo: i > 0 ? (photos[i]?.image ?? null) : null, cutout: set?.cutout ?? null }) }
+        : { size, ...composeCard(STYLE_PRESETS[ai.style as StyleId], s, i, ai.slides.length, shop, ai.label, size, photos[i]?.image ?? null, photos[i]?.cutout ?? null) };
       return edited[i] ? { ...base, layers: edited[i] } : base;
     });
   }, [run, photos, edited]);
@@ -198,8 +219,16 @@ export default function CardNews({ initialCredits, initialDesignId }: { initialC
   /** i 번째 장의 글을 바꾸고 그 장만 새로 그린다 (사진은 그대로, 그 장에서 직접 고친 것은 사라짐) */
   function redraw(i: number, patch: Partial<CardsAi["slides"][number]>) {
     setRun((cur) => (cur.status === "done" ? { ...cur, ai: { ...cur.ai, slides: cur.ai.slides.map((s, j) => (j === i ? { ...s, ...patch } : s)) } } : cur));
-    const keep = photoOf(edited[i]);
-    setPhotos((p) => (p[i] || !keep ? p : { ...p, [i]: keep }));
+    const theme = run.status === "done" && isCardTheme(run.ai.style);
+    // 테마 세트: 0번 = 세트 공통 사진 (저장한 장들에서 찾는다), 그 밖의 장은 그 장 사진
+    const keep = theme && i === 0 ? undefined : photoOf(edited[i]);
+    const set = theme ? setImagesOf(edited) : undefined;
+    setPhotos((p) => {
+      let next = p;
+      if (!next[i] && keep) next = { ...next, [i]: keep };
+      if (set && !next[0]) next = { ...next, 0: set };
+      return next;
+    });
     setEdited((e) => Object.fromEntries(Object.entries(e).filter(([k]) => Number(k) !== i)));
     ver.current++;
     setSave("idle");
@@ -271,9 +300,9 @@ export default function CardNews({ initialCredits, initialDesignId }: { initialC
           <Chip on={style === ""} onClick={() => setStyle("")}>
             AI 추천
           </Chip>
-          {CARD_STYLE_IDS.map((id) => (
+          {CARD_THEME_IDS.map((id) => (
             <Chip key={id} on={style === id} onClick={() => setStyle(id)}>
-              {STYLE_PRESETS[id].name}
+              {CARD_THEMES[id].name}
             </Chip>
           ))}
         </div>
@@ -325,7 +354,7 @@ export default function CardNews({ initialCredits, initialDesignId }: { initialC
           <div className="space-y-6">
             <div className="flex flex-wrap items-center justify-between gap-3">
               <p className="text-sm text-muted">
-                {STYLE_PRESETS[run.ai.style].name} · {items.length}장{busy ? " · 사진 만드는 중…" : ""}
+                {styleName(run.ai.style)} · {items.length}장{busy ? " · 사진 만드는 중…" : ""}
                 {saveText && <span className={cn("ml-2", save === "error" && "text-red-700")}>· {saveText}</span>}
               </p>
               <Button variant="secondary" onClick={() => void downloadAll()}>

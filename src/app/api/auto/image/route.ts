@@ -7,7 +7,7 @@ import { HttpError, handleRouteError, jsonError, readJson } from "@/lib/http";
 import { clientIpFrom } from "@/lib/security/clientIp";
 import { rateLimit } from "@/lib/security/rateLimit";
 import { ImageGenError, generateBackground, generateHero, isImageConfigured, removeBackground, verifyHero } from "@/lib/auto/imageGen";
-import { STYLE_IDS, STYLE_PRESETS } from "@/components/auto-banner/presets";
+import { CARD_IMAGE_IDS, CARD_IMAGE_PRESETS, STYLE_IDS, STYLE_PRESETS, type CardImageId, type StyleId } from "@/components/auto-banner/presets";
 
 /**
  * POST /api/auto/image — 스타일 프리셋으로 배경 그림 1장 만들기 (fal.ai).
@@ -24,7 +24,7 @@ const heroSchema = z.object({
 });
 
 const bodySchema = z.object({
-  style: z.enum(STYLE_IDS as [string, ...string[]]),
+  style: z.enum([...STYLE_IDS, ...CARD_IMAGE_IDS] as [string, ...string[]]),
   orientation: z.enum(["portrait", "landscape"]),
   // 소재는 영문·숫자·기본 문장부호만 (프롬프트에 다른 지시를 끼워 넣지 못하게)
   subject: z.string().max(120).regex(/^[A-Za-z0-9 ,.'()-]*$/).default(""),
@@ -80,14 +80,15 @@ export async function POST(request: Request) {
     const img =
       "hero" in body
         ? await generateHero(body.hero.prompt, body.hero.aspect)
-        : await generateBackground(body.style as (typeof STYLE_IDS)[number], body.orientation, {
+        : await generateBackground(body.style as StyleId | CardImageId, body.orientation, {
             subject: body.subject.trim() || DEFAULT_SUBJECT,
             palette: body.palette.length ? body.palette : ["warm beige", "soft brown"],
             mood: MOOD_TEXT[body.mood],
             industry: body.industry.trim(),
           });
     // 트렌디 배치는 주인공만 오린 누끼 사진도 같이 (같은 크레딧 안에서, 실패하면 원래 사진만)
-    const trend = !("hero" in body) && body.cutout && Boolean(STYLE_PRESETS[body.style as (typeof STYLE_IDS)[number]].layout);
+    const preset = "hero" in body ? null : (CARD_IMAGE_PRESETS[body.style as CardImageId] ?? STYLE_PRESETS[body.style as StyleId]);
+    const trend = Boolean(preset) && !("hero" in body) && body.cutout && Boolean(preset?.layout || preset?.cutout);
     const cutout = trend ? await removeBackground(img.falUrl) : null;
     return NextResponse.json({ ok: true, image: img.dataUrl, cutout, width: img.width, height: img.height, ...creditsForResponse(charge) });
   } catch (err) {

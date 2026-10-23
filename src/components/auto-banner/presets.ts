@@ -43,6 +43,8 @@ export type StylePreset = {
   /** 트렌디 배치 (없으면 사진을 배경 전체로 까는 기본 배치) */
   layout?: TrendLayout;
   scheme?: TrendScheme;
+  /** 사진에서 주인공만 오린 누끼를 같이 만든다 (트렌디 배치는 layout 으로 이미 만든다) */
+  cutout?: boolean;
 };
 
 export const STYLE_PRESETS: Record<StyleId, StylePreset> = {
@@ -163,6 +165,54 @@ export const STYLE_PRESETS: Record<StyleId, StylePreset> = {
     prompt:
       "A dark, moody premium photograph for a high-end {industry} featuring {subject}, clearly showing what this business really offers (its signature dish, drink, product or service moment). Low-key lighting with one warm directional spotlight, deep black background, rich real textures, subtle {palette} highlights, elegant magazine still life or interior, calm and luxurious, the main subject whole and in sharp focus with generous dark negative space.",
     avoid: "bright flat lighting, cluttered props, cheap or busy background, text or logos in the image, neon",
+  },
+};
+
+/**
+ * 인스타 카드뉴스 사진 (2026-10-23 사용자 레퍼런스: 같은 배경·같은 틀이 반복되는 시리즈).
+ * 테마마다 세트에 한 장: 메모장·포토 엽서 = 모든 장에 까는 배경, 파스텔 프레임 = 누끼로 오릴 주인공.
+ * card_photo = 내용 장에 따로 넣는 사진. 그리기는 card-news/themes/*.ts, 3:4 로 만든다.
+ */
+export type CardImageId = "card_note" | "card_pastel" | "card_scene" | "card_photo";
+export const CARD_IMAGE_IDS: CardImageId[] = ["card_note", "card_pastel", "card_scene", "card_photo"];
+const CARD_BASE = { textArea: { portrait: "top", landscape: "left" }, tone: "dark", titleFont: "bubble", bodyFont: "gothic" } as const;
+export const CARD_IMAGE_PRESETS: Record<CardImageId, StylePreset> = {
+  card_note: {
+    ...CARD_BASE,
+    id: "card_note" as StyleId,
+    name: "꿀팁 메모장",
+    desc: "부드러운 사진 배경 위 메모지",
+    prompt:
+      "A soft, airy lifestyle background photograph for a {industry} Instagram card news series, showing {subject} and a few real items of this business arranged only along the edges and corners of the frame, with a large calm empty area of plain warm wall or table in the middle for a text panel. Gentle natural window light with soft shadows, muted {palette} tones, cozy and clean, slightly out-of-focus edges.",
+    avoid: "objects in the center, clutter, dark mood, text, people's faces in the center",
+  },
+  card_pastel: {
+    ...CARD_BASE,
+    id: "card_pastel" as StyleId,
+    name: "파스텔 프레임",
+    desc: "파스텔 단색에 주인공 누끼",
+    cutout: true,
+    prompt:
+      "A cheerful, clean studio photograph of {subject} for a {industry} Instagram card news, the main subject alone and whole (not cropped), facing the camera, sharply in focus, standing in front of a plain seamless light {palette} background so it can be cut out cleanly. Bright soft light, friendly and cute mood.",
+    avoid: "busy background, multiple separate subjects, cropped subject, motion blur, shadows on the background",
+  },
+  card_scene: {
+    ...CARD_BASE,
+    id: "card_scene" as StyleId,
+    name: "포토 엽서",
+    desc: "밝은 풍경 사진 배경에 체크리스트 카드",
+    prompt:
+      "A bright, sunny and cheerful scene photograph for a {industry} Instagram card news series, showing {subject} in a real place this business is about, with a wide open clean area (sky, wall or table) in the upper and middle part of the frame for a text card. Vivid fresh colors with {palette} accents, crisp daylight, happy holiday postcard mood.",
+    avoid: "dark or gloomy light, clutter in the center, text, signage",
+  },
+  card_photo: {
+    ...CARD_BASE,
+    id: "card_photo" as StyleId,
+    name: "카드 사진",
+    desc: "내용 장 사진",
+    prompt:
+      "A natural, appetizing and honest photograph for a {industry} Instagram card news slide, clearly showing {subject}, the main subject centered and whole, soft daylight, clean simple background, gentle {palette} tones, real textures.",
+    avoid: "clutter, dark mood, text, extreme close-up that cuts the subject",
   },
 };
 

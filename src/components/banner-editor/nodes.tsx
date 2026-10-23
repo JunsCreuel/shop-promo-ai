@@ -92,6 +92,7 @@ export function LayerNode({ layer: l, fontFamily, interactive = true, onSelect, 
     opacity: l.opacity ?? 1,
     listening: interactive,
     draggable: interactive && !l.locked,
+    ...(l.shadow ? { shadowColor: l.shadow.color, shadowBlur: l.shadow.blur, shadowOffsetX: l.shadow.x ?? 0, shadowOffsetY: l.shadow.y ?? 0 } : {}),
     onMouseDown: onSelect,
     onTap: onSelect,
     onDragEnd: (e: Konva.KonvaEventObject<DragEvent>) => {
@@ -203,6 +204,8 @@ function TextNode({ layer: l, fontFamily, common }: { layer: TextLayer; fontFami
       fillEnabled={!l.hollow}
       stroke={l.stroke}
       strokeWidth={l.strokeWidth}
+      // 테두리 글자: 테두리를 먼저 그리고 글자 색을 위에 (굵은 테두리가 글자를 먹지 않게)
+      fillAfterStrokeEnabled={Boolean(l.stroke) && !l.hollow}
       textDecoration={l.decoration ?? ""}
       align={l.align}
       lineHeight={l.lineHeight ?? 1.2}

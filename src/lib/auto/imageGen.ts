@@ -1,7 +1,7 @@
 import "server-only";
 import { createHmac, timingSafeEqual } from "node:crypto";
 import { createFalClient } from "@fal-ai/client";
-import { STYLE_PRESETS, type Orientation, type StyleId } from "@/components/auto-banner/presets";
+import { CARD_IMAGE_PRESETS, STYLE_PRESETS, type CardImageId, type Orientation, type StyleId } from "@/components/auto-banner/presets";
 
 /**
  * 스타일 프리셋으로 배경 그림을 만든다 (fal.ai).
@@ -56,10 +56,11 @@ export function colorName(c: string): string {
   return best[0];
 }
 
-export function buildPrompt(style: StyleId, orientation: Orientation, v: ImageVars): string {
-  const p = STYLE_PRESETS[style];
+export function buildPrompt(style: StyleId | CardImageId, orientation: Orientation, v: ImageVars): string {
+  const card = style in CARD_IMAGE_PRESETS;
+  const p = card ? CARD_IMAGE_PRESETS[style as CardImageId] : STYLE_PRESETS[style as StyleId];
   const area = AREA_TEXT[p.textArea[orientation]];
-  const format = orientation === "landscape" ? "a wide horizontal storefront banner" : "a vertical standing banner poster";
+  const format = card ? "a 3:4 vertical Instagram card news image" : orientation === "landscape" ? "a wide horizontal storefront banner" : "a vertical standing banner poster";
   const body = p.prompt
     .replaceAll("{subject}", v.subject)
     .replaceAll("{industry}", v.industry || "Korean skincare and esthetic salon")
@@ -88,8 +89,9 @@ export class ImageGenError extends Error {
 const MAX_IMAGE_BYTES = 15_000_000;
 
 /** 스타일 프리셋으로 배경 그림 만들기 */
-export async function generateBackground(style: StyleId, orientation: Orientation, v: ImageVars): Promise<{ dataUrl: string; width: number; height: number; falUrl: string }> {
-  return generate(buildPrompt(style, orientation, v), RATIO[orientation]);
+export async function generateBackground(style: StyleId | CardImageId, orientation: Orientation, v: ImageVars): Promise<{ dataUrl: string; width: number; height: number; falUrl: string }> {
+  // 카드뉴스는 4:5·1:1 에 맞게 3:4 로 만든다
+  return generate(buildPrompt(style, orientation, v), style in CARD_IMAGE_PRESETS ? "3:4" : RATIO[orientation]);
 }
 
 /**
