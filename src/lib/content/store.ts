@@ -37,7 +37,7 @@ export const aiDataSchema = z.object({
       z.object({
         id: z.enum(GROUP_IDS),
         name: line(40),
-        industry: z.enum(["관리샵", "음식점"]),
+        industry: z.enum(["관리샵", "음식점", "행사"]),
         tone: z.enum(["calm", "bold"]),
         when: field(300),
         principles: z.array(line(300)).max(12),
@@ -73,7 +73,15 @@ function clean(raw: Record<string, unknown> | undefined): SiteContent {
   const lists = listsSchema.partial().safeParse(raw?.lists ?? {});
   const ai = aiDataSchema.partial().safeParse(raw?.ai ?? {});
   // 저장된 AI 데이터가 어긋났으면 칸마다 기본값으로 (사이트가 멈추지 않게)
-  return { texts, lists: lists.success ? lists.data : {}, ai: { ...DEFAULT_AI_DATA, ...(ai.success ? ai.data : {}) } };
+  return { texts, lists: lists.success ? lists.data : {}, ai: withNewGroups({ ...DEFAULT_AI_DATA, ...(ai.success ? ai.data : {}) }) };
+}
+
+/** 저장해 둔 데이터보다 나중에 코드에 생긴 묶음(예: 행사·설명회형)은 그 패턴과 함께 붙인다 */
+function withNewGroups(d: AiData): AiData {
+  const missing = DEFAULT_AI_DATA.groups.filter((g) => !d.groups.some((x) => x.id === g.id));
+  if (!missing.length) return d;
+  const ids = new Set(missing.map((g) => g.id));
+  return { ...d, groups: [...d.groups, ...missing], patterns: [...d.patterns, ...DEFAULT_AI_DATA.patterns.filter((p) => ids.has(p.group))] };
 }
 
 export async function getSiteContent(): Promise<SiteContent> {
