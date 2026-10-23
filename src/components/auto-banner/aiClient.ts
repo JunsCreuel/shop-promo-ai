@@ -185,6 +185,8 @@ export type CardsAi = {
   industry: string;
   subject: string;
   label: string;
+  /** 사장님이 고른 말투 (화면이 붙여 둔다, 문구 다시 쓰기에 같이 보냄) */
+  tone?: string;
   /** 표지 제목 후보 (질문형·숫자형·반전형) */
   hooks?: { type: "question" | "number" | "reversal"; title: string; body: string }[];
   slides: { kind: "cover" | "content" | "cta"; title: string; body: string; points: string[]; subject?: string }[];
@@ -203,6 +205,21 @@ export async function callCards(text: string, style: string, count: number, tone
     if (res.status === 503) return { kind: "off" };
     if (!res.ok || !data?.ok || !data.result) return { kind: "error", message: data?.message ?? "카드뉴스 글을 만들지 못했어요." };
     return { kind: "ok", result: data.result, ticket: data.ticket ?? null };
+  } catch {
+    return { kind: "error", message: "인터넷 연결을 확인해 주세요." };
+  }
+}
+
+export type SlideTextRes = { kind: "ok"; slide: { title: string; body: string; points: string[] } } | { kind: "error"; message: string };
+
+/** 카드뉴스 한 장 문구 다시 쓰기 (100크레딧) */
+export async function callRewrite(slide: CardsAi["slides"][number], mode: "shorter" | "longer" | "fun", tone: string, facts: string): Promise<SlideTextRes> {
+  try {
+    const res = await fetch("/api/auto/cards/rewrite", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ slide: { kind: slide.kind, title: slide.title.slice(0, 40), body: slide.body.slice(0, 160), points: slide.points.slice(0, 6) }, mode, tone, facts: facts.slice(0, 600) }) });
+    const data = (await res.json().catch(() => null)) as { ok?: boolean; slide?: { title: string; body: string; points: string[] }; message?: string; credits?: number | null } | null;
+    reportCredits(res, data);
+    if (!res.ok || !data?.ok || !data.slide) return { kind: "error", message: data?.message ?? "문구를 다시 쓰지 못했어요." };
+    return { kind: "ok", slide: data.slide };
   } catch {
     return { kind: "error", message: "인터넷 연결을 확인해 주세요." };
   }

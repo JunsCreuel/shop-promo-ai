@@ -9,10 +9,10 @@ import { Textarea } from "@/components/ui/Textarea";
 import { cn } from "@/lib/utils/cn";
 import { canvasSansFamily } from "../banner-editor/fonts";
 import { setDraft } from "../banner-editor/draft";
-import type { Layer } from "../banner-editor/templates";
+import type { ImageLayer, Layer } from "../banner-editor/templates";
 import { LiveCanvas } from "../auto-banner/LiveCanvas";
 import { STYLE_PRESETS, type StyleId } from "../auto-banner/presets";
-import { callCards, callImage, onCredits, type CardsAi } from "../auto-banner/aiClient";
+import { callCards, callImage, callRewrite, onCredits, type CardsAi } from "../auto-banner/aiClient";
 import { loadDesign, saveDesign } from "../auto-banner/designsClient";
 import { CARD_SIZES, composeCard } from "./composeCard";
 import { CREDIT_COST, cardsAllowed, fmtCredits, type CreditStatus } from "@/lib/credits/plans";
@@ -41,6 +41,20 @@ type Shape = "portrait" | "square";
 type Photo = { image: string | null; cutout: string | null; status: "loading" | "ok" | "error" };
 type Run = { status: "idle" } | { status: "loading" } | { status: "error"; message: string } | { status: "done"; ai: CardsAi; shape: Shape };
 type Save = "idle" | "saving" | "saved" | "error";
+type Mode = "shorter" | "longer" | "fun";
+const MODES: { id: Mode; label: string }[] = [
+  { id: "shorter", label: "더 짧게" },
+  { id: "longer", label: "더 자세히" },
+  { id: "fun", label: "더 재밌게" },
+];
+
+/** 저장한 장에서 사진·누끼 주소를 찾는다 (그 장을 새로 그릴 때 사진을 잃지 않게) */
+function photoOf(layers: Layer[] | undefined): Photo | undefined {
+  const img = layers?.find((l): l is ImageLayer => l.kind === "image" && l.id === "photo");
+  const cut = layers?.find((l): l is ImageLayer => l.kind === "image" && l.id === "cutout");
+  if (!img?.src && !cut?.src) return undefined;
+  return { image: img?.src ?? null, cutout: cut?.src ?? null, status: "ok" };
+}
 
 export default function CardNews({ initialCredits, initialDesignId }: { initialCredits: CreditStatus | null; initialDesignId: string | null }) {
   const router = useRouter();
@@ -48,6 +62,9 @@ export default function CardNews({ initialCredits, initialDesignId }: { initialC
   const [style, setStyle] = useState<StyleId | "">("");
   const [count, setCount] = useState(6);
   const [tone, setTone] = useState<ToneId>("");
+  // 문구 다시 쓰는 중인 장 (장 번호 → 방향), 실패 문구
+  const [rewriting, setRewriting] = useState<Record<number, Mode>>({});
+  const [rewriteErr, setRewriteErr] = useState<Record<number, string>>({});
   const [shape, setShape] = useState<Shape>("portrait");
   const [run, setRun] = useState<Run>(initialDesignId ? { status: "loading" } : { status: "idle" });
   const [credits, setCredits] = useState(initialCredits);
@@ -120,7 +137,7 @@ export default function CardNews({ initialCredits, initialDesignId }: { initialC
     const r = await callCards(text.trim(), style, count, tone);
     if (r.kind === "off") return setRun({ status: "error", message: "카드뉴스 기능이 아직 연결되지 않았어요." });
     if (r.kind === "error") return setRun({ status: "error", message: r.message });
-    setRun({ status: "done", ai: r.result, shape });
+    setRun({ status: "done", ai: { ...r.result, tone }, shape });
     await photoFor(r.result, 0, r.ticket);
   }
 
@@ -178,14 +195,35 @@ export default function CardNews({ initialCredits, initialDesignId }: { initialC
     setSave("idle");
   }
 
-  /** 표지 제목을 다른 훅(질문형·숫자형·반전형)으로 바꾼다. 표지는 새로 그린다 */
-  function pickHook(h: { title: string; body: string }) {
-    if (run.status !== "done") return;
-    const [cover, ...rest] = run.ai.slides;
-    setRun({ ...run, ai: { ...run.ai, slides: [{ ...cover, title: h.title, body: h.body }, ...rest] } });
-    setEdited((e) => Object.fromEntries(Object.entries(e).filter(([k]) => k !== "0")));
+  /** i 번째 장의 글을 바꾸고 그 장만 새로 그린다 (사진은 그대로, 그 장에서 직접 고친 것은 사라짐) */
+  function redraw(i: number, patch: Partial<CardsAi["slides"][number]>) {
+    setRun((cur) => (cur.status === "done" ? { ...cur, ai: { ...cur.ai, slides: cur.ai.slides.map((s, j) => (j === i ? { ...s, ...patch } : s)) } } : cur));
+    const keep = photoOf(edited[i]);
+    setPhotos((p) => (p[i] || !keep ? p : { ...p, [i]: keep }));
+    setEdited((e) => Object.fromEntries(Object.entries(e).filter(([k]) => Number(k) !== i)));
     ver.current++;
     setSave("idle");
+  }
+
+  /** 표지 제목을 다른 훅(질문형·숫자형·반전형)으로 바꾼다 */
+  function pickHook(h: { title: string; body: string }) {
+    redraw(0, { title: h.title, body: h.body });
+  }
+
+  /** 한 장 문구 다시 쓰기 (더 짧게·자세히·재밌게, 100크레딧) */
+  async function rewrite(i: number, mode: Mode) {
+    if (run.status !== "done" || rewriting[i]) return;
+    const { ai } = run;
+    const slide = ai.slides[i];
+    if (!slide) return;
+    setRewriting((r) => ({ ...r, [i]: mode }));
+    setRewriteErr((e) => ({ ...e, [i]: "" }));
+    const s = ai.shop;
+    const facts = [s.name, s.phone, s.address, s.benefit, s.period, ...s.menus.map((m) => `${m.name} ${m.price}`)].filter(Boolean).join("\n");
+    const r = await callRewrite(slide, mode, ai.tone ?? "", facts);
+    setRewriting((x) => Object.fromEntries(Object.entries(x).filter(([k]) => Number(k) !== i)));
+    if (r.kind === "error") return setRewriteErr((e) => ({ ...e, [i]: r.message }));
+    redraw(i, r.slide);
   }
 
   function openEditor(i: number) {
@@ -322,6 +360,15 @@ export default function CardNews({ initialCredits, initialDesignId }: { initialC
                       </Button>
                     </div>
                     {ph?.status === "error" && <p className="text-xs text-red-700">사진을 만들지 못했어요.</p>}
+                    <div className="flex items-center gap-1">
+                      <span className="mr-1 text-xs text-muted">문구 {fmtCredits(CREDIT_COST.rewrite)}</span>
+                      {MODES.map((m) => (
+                        <Button key={m.id} variant="secondary" size="sm" className="h-8 px-2.5 text-xs" loading={rewriting[i] === m.id} disabled={Boolean(rewriting[i])} onClick={() => void rewrite(i, m.id)}>
+                          {m.label}
+                        </Button>
+                      ))}
+                    </div>
+                    {rewriteErr[i] && <p className="text-xs text-red-700">{rewriteErr[i]}</p>}
                     {kind === "cover" && (run.ai.hooks?.length ?? 0) > 1 && (
                       <div className="space-y-1.5" role="radiogroup" aria-label="표지 제목">
                         {run.ai.hooks!.map((h) => {

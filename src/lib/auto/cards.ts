@@ -183,3 +183,78 @@ export async function writeCards(input: { text: string; style: string; count: nu
   for (let i = 1; i < r.slides.length - 1; i++) r.slides[i].kind = "content";
   return r;
 }
+
+// ───────────────────────── 한 장 문구 다시 쓰기 ─────────────────────────
+
+export const REWRITE_MODES = ["shorter", "longer", "fun"] as const;
+export type RewriteMode = (typeof REWRITE_MODES)[number];
+const MODE_TEXT: Record<RewriteMode, string> = {
+  shorter: "더 짧게: 제목은 한 줄로 줄일 수 있으면 줄이고, body 는 한 문장 40자 이내로. 핵심만 남긴다.",
+  longer: "더 자세히: body 를 2~3문장 100자 이내로 늘려 손님이 궁금해할 점(누구에게, 어떻게, 왜 좋은지)을 채운다. 제목은 그대로 두거나 조금만 다듬는다.",
+  fun: "더 재밌게: 말장난·질문·의외의 비유로 웃기거나 궁금하게. 정보 문장은 또렷하게 둔다. 비속어·비하·과장 금지.",
+};
+
+const SLIDE_SCHEMA = {
+  type: "object",
+  additionalProperties: false,
+  required: ["title", "body", "points"],
+  properties: {
+    title: { type: "string", description: "카드 제목. 2줄 이내, 한 줄 11자 이내, 줄바꿈은 \\n" },
+    body: { type: "string", description: "설명" },
+    points: { type: "array", items: str, description: "짧은 항목 0~4개, 각 16자 이내. '이름 | 가격' 모양 항목은 그대로 둔다" },
+  },
+} as const;
+const slideOut = z.object({ title: z.string().max(40), body: z.string().max(160), points: z.array(z.string().max(40)).max(6) });
+export type SlideText = z.infer<typeof slideOut>;
+
+/** 글 속 숫자 묶음 (가격·전화·날짜를 지어내지 않았는지 보려고) */
+const numbers = (t: string) => new Set((t.match(/\d[\d,.]*/g) ?? []).map((n) => n.replace(/[,.]/g, "")));
+
+/**
+ * 카드 한 장의 문구만 다시 쓴다 (더 짧게 / 더 자세히 / 더 재밌게).
+ * 메뉴·가격 항목('이름 | 가격')은 원래 것을 그대로 두고, 원래 글·가게 정보에 없는 숫자가 들어간 칸은 원래 글로 되돌린다.
+ */
+export async function rewriteSlide(input: { slide: SlideText & { kind: "cover" | "content" | "cta" }; mode: RewriteMode; tone: CardTone | ""; facts: string }): Promise<SlideText> {
+  const { slide } = input;
+  const lines = [
+    `<card kind="${slide.kind}">\n제목: ${slide.title}\n설명: ${slide.body}\n항목: ${slide.points.join(" / ") || "(없음)"}\n</card>`,
+    `<shop_facts>\n${input.facts || "(없음)"}\n</shop_facts>`,
+    `고칠 방향: ${MODE_TEXT[input.mode]}`,
+  ];
+  if (input.tone) lines.push(`말투: ${TONE_TEXT[input.tone]}`);
+  lines.push("이 카드 한 장의 제목·설명·항목만 다시 써 주세요. 가격·할인율·기간·전화번호는 위 자료에 있는 것만 씁니다.");
+  let res: Anthropic.Message;
+  try {
+    res = await getClient().messages.create({
+      model: AUTO_MODEL,
+      max_tokens: 1200,
+      system: SYSTEM + copyGuide((await getSiteContent()).ai),
+      messages: [{ role: "user", content: lines.join("\n\n") }],
+      output_config: { effort: "low", format: { type: "json_schema", schema: SLIDE_SCHEMA as unknown as Record<string, unknown> } },
+    });
+  } catch (e) {
+    console.warn("[auto/cards/rewrite] API 오류", e instanceof Anthropic.APIError ? e.status : "network");
+    throw new CardsError("api");
+  }
+  if (res.stop_reason === "refusal") throw new CardsError("refusal");
+  const text = res.content.flatMap((b) => (b.type === "text" ? [b.text] : [])).join("");
+  let json: unknown;
+  try {
+    json = JSON.parse(text);
+  } catch {
+    throw new CardsError("invalid_output");
+  }
+  const parsed = slideOut.safeParse(json);
+  if (!parsed.success) throw new CardsError("invalid_output");
+  const out = parsed.data;
+  const known = numbers(`${slide.title} ${slide.body} ${slide.points.join(" ")} ${input.facts}`);
+  const safe = (t: string) => [...numbers(t)].every((n) => known.has(n));
+  // 메뉴·가격 항목은 원래 그대로, 그 밖의 항목만 새 글로
+  const menus = slide.points.filter((p) => p.includes("|"));
+  const others = out.points.filter((p) => !p.includes("|") && safe(p));
+  return {
+    title: safe(out.title) ? out.title : slide.title,
+    body: safe(out.body) ? out.body : slide.body,
+    points: [...menus, ...others].slice(0, 6),
+  };
+}

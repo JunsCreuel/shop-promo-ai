@@ -98,7 +98,7 @@ export function composeCard(
       const CUT = 9 / 16;
       const ch = Math.min(h * 1.06, (w * 1.1) / CUT);
       const cwid = ch * CUT;
-      L.push({ id: "photo", kind: "image", src: cutout, x: r(x + (w - cwid) / 2), y: r(y + h - ch), width: r(cwid), height: r(ch) });
+      L.push({ id: "cutout", kind: "image", src: cutout, x: r(x + (w - cwid) / 2), y: r(y + h - ch), width: r(cwid), height: r(ch) });
       return;
     }
     if (kind === "retro") {
