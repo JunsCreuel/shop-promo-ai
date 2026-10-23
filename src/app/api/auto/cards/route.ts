@@ -8,7 +8,7 @@ import { HttpError, handleRouteError, jsonError, readJson } from "@/lib/http";
 import { clientIpFrom } from "@/lib/security/clientIp";
 import { rateLimit } from "@/lib/security/rateLimit";
 import { isAiConfigured } from "@/lib/auto/analyze";
-import { CARD_STYLES, CARD_TONES, CardsError, writeCards } from "@/lib/auto/cards";
+import { CARD_PURPOSES, CARD_STYLES, CARD_TONES, CardsError, writeCards } from "@/lib/auto/cards";
 
 /**
  * POST /api/auto/cards — 인스타 카드뉴스 한 세트의 글(5~8장 + 본문·해시태그)과 표지 사진 소재.
@@ -20,6 +20,7 @@ const bodySchema = z.object({
   style: z.enum(["", ...CARD_STYLES]).default(""),
   count: z.number().int().min(5).max(8).default(6),
   tone: z.enum(["", ...CARD_TONES]).default(""),
+  purpose: z.enum(["", ...CARD_PURPOSES]).default(""),
 });
 
 const PER_IP_PER_DAY = 40;

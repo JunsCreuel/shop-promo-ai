@@ -180,6 +180,8 @@ export function researchBlock(r: MarketResearch): string {
 /** /api/auto/cards 응답 (서버 lib/auto/cards.ts 의 결과 모양) */
 export type CardsAi = {
   shop: { name: string; category: string; phone: string; address: string; benefit: string; period: string; menus: { name: string; price: string }[] };
+  /** 카드뉴스 용도 (tips·checklist·event·product·guide·notice·compare) */
+  purpose?: string;
   /** 카드뉴스 테마 (card_note 등). 예전 세트는 trend_* */
   style: string;
   mood: Mood;
@@ -198,9 +200,9 @@ export type CardsAi = {
 export type CardsResponse = { kind: "ok"; result: CardsAi; ticket: string | null } | { kind: "off" } | { kind: "error"; message: string };
 
 /** 카드뉴스 글 한 세트 (스탠다드·프로 전용, 200크레딧) */
-export async function callCards(text: string, style: string, count: number, tone = ""): Promise<CardsResponse> {
+export async function callCards(text: string, style: string, count: number, tone = "", purpose = ""): Promise<CardsResponse> {
   try {
-    const res = await fetch("/api/auto/cards", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ text, style, count, tone }) });
+    const res = await fetch("/api/auto/cards", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ text, style, count, tone, purpose }) });
     const data = (await res.json().catch(() => null)) as { ok?: boolean; result?: CardsAi; ticket?: string | null; message?: string; credits?: number | null } | null;
     reportCredits(res, data);
     if (res.status === 503) return { kind: "off" };

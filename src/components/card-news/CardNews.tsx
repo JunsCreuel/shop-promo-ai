@@ -26,6 +26,18 @@ import { CREDIT_COST, cardsAllowed, fmtCredits, type CreditStatus } from "@/lib/
  */
 
 const COUNTS = [5, 6, 7, 8];
+/** 카드뉴스 용도 (용도마다 AI 가 장 흐름을 다르게 짠다, lib/auto/cards.ts PURPOSE_TEXT) */
+const PURPOSES = [
+  { id: "", label: "AI 추천" },
+  { id: "tips", label: "꿀팁·정보" },
+  { id: "checklist", label: "체크리스트" },
+  { id: "event", label: "이벤트·할인" },
+  { id: "product", label: "신메뉴·상품" },
+  { id: "guide", label: "이용 안내" },
+  { id: "notice", label: "공지" },
+  { id: "compare", label: "비교·추천" },
+] as const;
+type PurposeId = (typeof PURPOSES)[number]["id"];
 const TONES = [
   { id: "", label: "AI 추천" },
   { id: "polite", label: "정중하게" },
@@ -71,6 +83,7 @@ export default function CardNews({ initialCredits, initialDesignId }: { initialC
   const [style, setStyle] = useState<CardThemeId | "">("");
   const [count, setCount] = useState(6);
   const [tone, setTone] = useState<ToneId>("");
+  const [purpose, setPurpose] = useState<PurposeId>("");
   // 문구 다시 쓰는 중인 장 (장 번호 → 방향), 실패 문구
   const [rewriting, setRewriting] = useState<Record<number, Mode>>({});
   const [rewriteErr, setRewriteErr] = useState<Record<number, string>>({});
@@ -149,7 +162,7 @@ export default function CardNews({ initialCredits, initialDesignId }: { initialC
     setSave("idle");
     // 주소만 바꾼다 (화면을 다시 불러오지 않게)
     window.history.replaceState(null, "", "/create/cards");
-    const r = await callCards(text.trim(), style, count, tone);
+    const r = await callCards(text.trim(), style, count, tone, purpose);
     if (r.kind === "off") return setRun({ status: "error", message: "카드뉴스 기능이 아직 연결되지 않았어요." });
     if (r.kind === "error") return setRun({ status: "error", message: r.message });
     setRun({ status: "done", ai: { ...r.result, tone }, shape });
@@ -167,7 +180,7 @@ export default function CardNews({ initialCredits, initialDesignId }: { initialC
     const bg = theme && set ? (THEME_IMAGE[ai.style as CardThemeId] === "bg" || !set.cutout ? set.image : null) : null;
     return ai.slides.slice(0, MAX_PAGES).map((s, i) => {
       const base = theme
-        ? { size, ...theme.compose({ slide: s, index: i, total: ai.slides.length, shop, label: ai.label, size, bg, photo: i > 0 ? (photos[i]?.image ?? null) : null, cutout: set?.cutout ?? null }) }
+        ? { size, ...theme.compose({ slide: s, index: i, total: ai.slides.length, shop, label: ai.label, series: ai.slides[0]?.title.replace(/\n/g, " ") ?? "", size, bg, photo: i > 0 ? (photos[i]?.image ?? null) : null, cutout: set?.cutout ?? null }) }
         : { size, ...composeCard(STYLE_PRESETS[ai.style as StyleId], s, i, ai.slides.length, shop, ai.label, size, photos[i]?.image ?? null, photos[i]?.cutout ?? null) };
       return edited[i] ? { ...base, layers: edited[i] } : base;
     });
@@ -296,6 +309,13 @@ export default function CardNews({ initialCredits, initialDesignId }: { initialC
     <div className="mx-auto max-w-[1120px] px-5 pb-20">
       <div className="mx-auto max-w-[760px] space-y-4">
         <Textarea rows={4} value={text} onChange={(e) => setText(e.target.value)} placeholder="예) 가을 수분 관리 이벤트 카드뉴스, 첫 방문 20% 할인, 수분 관리 7만원 리프팅 9만원, 02-123-4567" maxLength={1600} aria-label="카드뉴스 내용" />
+        <div className="flex flex-wrap items-center gap-2" role="radiogroup" aria-label="용도">
+          {PURPOSES.map((p) => (
+            <Chip key={p.id} on={purpose === p.id} onClick={() => setPurpose(p.id)}>
+              {p.label}
+            </Chip>
+          ))}
+        </div>
         <div className="flex flex-wrap items-center gap-2" role="radiogroup" aria-label="스타일">
           <Chip on={style === ""} onClick={() => setStyle("")}>
             AI 추천

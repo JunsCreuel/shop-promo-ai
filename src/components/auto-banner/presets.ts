@@ -173,8 +173,8 @@ export const STYLE_PRESETS: Record<StyleId, StylePreset> = {
  * 테마마다 세트에 한 장: 메모장·포토 엽서 = 모든 장에 까는 배경, 파스텔 프레임 = 누끼로 오릴 주인공.
  * card_photo = 내용 장에 따로 넣는 사진. 그리기는 card-news/themes/*.ts, 3:4 로 만든다.
  */
-export type CardImageId = "card_note" | "card_pastel" | "card_scene" | "card_photo";
-export const CARD_IMAGE_IDS: CardImageId[] = ["card_note", "card_pastel", "card_scene", "card_photo"];
+export type CardImageId = "card_note" | "card_pastel" | "card_scene" | "card_window" | "card_photo";
+export const CARD_IMAGE_IDS: CardImageId[] = ["card_note", "card_pastel", "card_scene", "card_window", "card_photo"];
 const CARD_BASE = { textArea: { portrait: "top", landscape: "left" }, tone: "dark", titleFont: "bubble", bodyFont: "gothic" } as const;
 export const CARD_IMAGE_PRESETS: Record<CardImageId, StylePreset> = {
   card_note: {
@@ -204,6 +204,16 @@ export const CARD_IMAGE_PRESETS: Record<CardImageId, StylePreset> = {
     prompt:
       "A bright, sunny and cheerful scene photograph for a {industry} Instagram card news series, showing {subject} in a real place this business is about, with a wide open clean area (sky, wall or table) in the upper and middle part of the frame for a text card. Vivid fresh colors with {palette} accents, crisp daylight, happy holiday postcard mood.",
     avoid: "dark or gloomy light, clutter in the center, text, signage",
+  },
+  card_window: {
+    ...CARD_BASE,
+    id: "card_window" as StyleId,
+    name: "브라우저 창",
+    desc: "표지 주인공 누끼",
+    cutout: true,
+    prompt:
+      "A clean, friendly studio photograph of {subject} for a {industry} Instagram guide card news, the main subject alone and whole (not cropped), sharply in focus, on a plain seamless white background so it can be cut out cleanly. Bright even light, crisp and modern, subtle {palette} accents.",
+    avoid: "busy background, multiple separate subjects, cropped subject, dark mood, text",
   },
   card_photo: {
     ...CARD_BASE,

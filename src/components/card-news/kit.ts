@@ -29,6 +29,8 @@ export type ThemeInput = {
   shop: CardShop;
   /** 영문 머리글 (표지 위 작은 글) */
   label: string;
+  /** 시리즈 이름 (표지 제목 한 줄, 내용 장 머리줄에 반복해서 쓸 수 있음) */
+  series?: string;
   size: BannerSize;
   /** 세트 공통 배경 사진(AI). 모든 장에 같은 배경을 깔아 시리즈로 보이게 */
   bg: string | null;
@@ -65,9 +67,29 @@ export function makeKit(size: BannerSize) {
 
   /** 실제 글꼴로 잰 한 줄 폭 */
   const widthOf = (t: string, fs: number, font: FontKey = "gothic", weight = "500", ls = 0) => measure(t, fs, font, weight, false, ls);
+  /** 폭 w 안에서 몇 줄로 나뉘는지 (캔버스처럼 낱말 단위로 줄을 바꾼다) */
+  const linesOf = (t: string, fs: number, w: number, font: FontKey = "gothic", weight = "500") => {
+    const space = widthOf(" ", fs, font, weight);
+    return t.split("\n").reduce((acc, ln) => {
+      let rows = 1;
+      let cur = 0;
+      for (const word of ln.split(" ")) {
+        const ww = widthOf(word, fs, font, weight);
+        if (cur > 0 && cur + space + ww > w) {
+          rows++;
+          cur = 0;
+        }
+        // 낱말 하나가 폭보다 길면 글자 단위로 넘어간다
+        if (ww > w) {
+          rows += Math.ceil(ww / w) - 1;
+          cur = ww % w;
+        } else cur += (cur > 0 ? space : 0) + ww;
+      }
+      return acc + rows;
+    }, 0);
+  };
   /** 폭 w 안에서 줄바꿈된 여러 줄 글 높이 */
-  const heightOf = (t: string, fs: number, w: number, lh = 1.3, font: FontKey = "gothic", weight = "500") =>
-    t.split("\n").reduce((acc, ln) => acc + Math.max(1, Math.ceil((widthOf(ln, fs, font, weight) * 1.04) / Math.max(1, w))), 0) * fs * lh;
+  const heightOf = (t: string, fs: number, w: number, lh = 1.3, font: FontKey = "gothic", weight = "500") => linesOf(t, fs, w * 0.98, font, weight) * fs * lh;
   /** 가장 긴 줄이 폭 w 를 넘지 않는 글자 크기 (max 이하) */
   const fit = (t: string, w: number, max: number, font: FontKey = "gothic", weight = "700") => {
     const widest = Math.max(1, ...t.split("\n").map((ln) => widthOf(ln, 100, font, weight) / 100));
@@ -105,7 +127,7 @@ export function makeKit(size: BannerSize) {
   /** 맨 뒤 배경 판 (편집기에서 끌리지 않게 잠금) */
   const background = (fill: Fill) => rect("bg", 0, 0, W, H, fill, { locked: true, stretch: true });
 
-  return { W, H, u, r, L, text, rect, ellipse, icon, image, background, widthOf, heightOf, fit };
+  return { W, H, u, r, L, text, rect, ellipse, icon, image, background, widthOf, linesOf, heightOf, fit };
 }
 export type Kit = ReturnType<typeof makeKit>;
 
