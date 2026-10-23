@@ -9,6 +9,6 @@ const CardNews = dynamic(() => import("./CardNews"), {
   loading: () => <p className="py-20 text-center text-muted">불러오는 중…</p>,
 });
 
-export default function CardNewsLoader({ initialCredits, initialDesignId }: { initialCredits: CreditStatus | null; initialDesignId: string | null }) {
-  return <CardNews initialCredits={initialCredits} initialDesignId={initialDesignId} />;
+export default function CardNewsLoader(props: { initialCredits: CreditStatus | null; initialDesignId: string | null; initialText?: string; autoGo?: boolean }) {
+  return <CardNews {...props} />;
 }

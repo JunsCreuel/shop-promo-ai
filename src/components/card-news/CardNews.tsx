@@ -77,9 +77,9 @@ function setImagesOf(pages: Record<number, Layer[]>): Photo | undefined {
 }
 const styleName = (id: string) => (isCardTheme(id) ? CARD_THEMES[id].name : (STYLE_PRESETS[id as StyleId]?.name ?? ""));
 
-export default function CardNews({ initialCredits, initialDesignId }: { initialCredits: CreditStatus | null; initialDesignId: string | null }) {
+export default function CardNews({ initialCredits, initialDesignId, initialText = "", autoGo = false }: { initialCredits: CreditStatus | null; initialDesignId: string | null; initialText?: string; autoGo?: boolean }) {
   const router = useRouter();
-  const [text, setText] = useState("");
+  const [text, setText] = useState(initialText);
   const [style, setStyle] = useState<CardThemeId | "">("");
   const [count, setCount] = useState(6);
   const [tone, setTone] = useState<ToneId>("");
@@ -168,6 +168,15 @@ export default function CardNews({ initialCredits, initialDesignId }: { initialC
     setRun({ status: "done", ai: { ...r.result, tone }, shape });
     await photoFor(r.result, 0, r.ticket);
   }
+
+  // 첫 화면에서 카드뉴스를 골라 만들기를 눌렀으면 바로 만든다 (한 번만)
+  const autoStarted = useRef(false);
+  useEffect(() => {
+    if (!autoGo || autoStarted.current || !initialText.trim() || !allowed || initialDesignId) return;
+    autoStarted.current = true;
+    void make();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   const items = useMemo(() => {
     if (run.status !== "done") return [];

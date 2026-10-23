@@ -24,7 +24,7 @@ import { LiveCanvas } from "./LiveCanvas";
 import { loadDesign, saveDesign } from "./designsClient";
 import type { Layer } from "../banner-editor/templates";
 import { onCredits } from "./aiClient";
-import { CREDIT_COST, fmtCredits, researchAllowed, screenOnly, sizeAllowed, styleAllowed, watermarkOn, type CreditStatus } from "@/lib/credits/plans";
+import { CREDIT_COST, cardsAllowed, fmtCredits, researchAllowed, screenOnly, sizeAllowed, styleAllowed, watermarkOn, type CreditStatus } from "@/lib/credits/plans";
 
 /**
  * 자동 제작 화면 (/create). 입력창 하나 + 조건 설정 → 고른 크기·스타일로 디자인 1장.
@@ -559,10 +559,12 @@ export default function AutoCreate({ initialName = "", initialCredits, initialDe
           onSubmit={() => make()}
           size={opt.sizes[0]}
           onSize={(id) => {
+            // 카드뉴스는 따로 만드는 화면으로 (적던 글은 가져간다)
+            if (id === "cards") return router.push(`/create/cards?q=${encodeURIComponent(text.trim().slice(0, 1600))}`);
             touched.current.add("sizes");
             setOpt((o) => ({ ...o, sizes: [id], preset: o.preset === "shop" && id !== "xbanner" ? "auto" : o.preset }));
           }}
-          sizeLocked={(id) => Boolean(initialCredits && !initialCredits.unlimited && !sizeAllowed(initialCredits.plan, id))}
+          sizeLocked={(id) => Boolean(initialCredits && !initialCredits.unlimited && !(id === "cards" ? cardsAllowed(initialCredits.plan) : sizeAllowed(initialCredits.plan, id)))}
         />
         <div className="flex flex-wrap items-center gap-x-4 gap-y-1 px-1">
           <button type="button" onClick={() => menuRef.current?.click()} className="press inline-flex min-h-11 items-center gap-2 text-sm font-medium text-brand-700 underline-offset-4 hover:underline">

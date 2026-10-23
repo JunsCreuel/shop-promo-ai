@@ -31,7 +31,8 @@ const QUICK_SIZES = [
   { id: "xbanner", label: "X배너" },
   { id: "a2", label: "포스터" },
   { id: "banner3000", label: "현수막" },
-  { id: "sns", label: "SNS" },
+  // 카드뉴스는 따로 만드는 화면(/create/cards)으로 넘어간다
+  { id: "cards", label: "카드뉴스" },
 ];
 
 export function PromptBox({ text, onText, photos, onPhotos, optionsOpen, onToggleOptions, onSubmit, submitLabel = "만들기", tone = "light", size, onSize, sizeLocked }: Props) {
