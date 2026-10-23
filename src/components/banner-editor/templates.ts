@@ -80,8 +80,9 @@ type Base = {
  * 배너 글꼴: sans = G마켓 산스, serif = 본명조(Noto Serif KR), round = 고운돋움,
  * gothic = Pretendard (정보형 배너 본문·숫자), latin = Cormorant Garamond (영문 머리글·이탤릭)
  * 트렌디 배너용 임팩트 글꼴: heavy = 블랙한산스, bubble = 주아(말랑한), display = 도현(각진 큰 숫자)
+ * 트렌디 배너 본문: suit = SUIT, wanted = 원티드 산스 (gothic = Pretendard 와 함께 요즘 많이 쓰는 고딕, 모두 OFL)
  */
-export type FontKey = "sans" | "serif" | "round" | "gothic" | "latin" | "heavy" | "bubble" | "display";
+export type FontKey = "sans" | "serif" | "round" | "gothic" | "latin" | "heavy" | "bubble" | "display" | "suit" | "wanted";
 
 export type TextLayer = Base & {
   kind: "text";

@@ -441,10 +441,11 @@ export function composeTrend(style: StylePreset, c: Content, size: BannerSize, i
   const r = Math.round;
   const L: Layer[] = [bgLayer(W, H, sc.bg2 ? { from: sc.bg, to: sc.bg2, dir: "vertical" } : sc.bg)];
   const titleFont = style.titleFont;
-  const bodyFont: FontKey = "sans";
+  // 본문은 요즘 많이 쓰는 고딕 (Pretendard·SUIT·원티드 산스, 스타일마다 다름)
+  const bodyFont: FontKey = style.bodyFont;
   const lines = c.title.split("\n").filter(Boolean);
   const text = (id: string, t: string, x: number, y: number, w: number, fs: number, font: FontKey, fill: string, align: Align = "left", weight: TextLayer["fontWeight"] = "400", extra: Partial<TextLayer> = {}): TextLayer => ({
-    id, kind: "text", text: t, x: r(x), y: r(y), width: r(w), fontSize: r(fs), fontWeight: font === "sans" || font === "gothic" ? weight : "400", font, fill, align, lineHeight: 1.15, ...extra,
+    id, kind: "text", text: t, x: r(x), y: r(y), width: r(w), fontSize: r(fs), fontWeight: font === "sans" || font === "gothic" || font === "suit" || font === "wanted" ? weight : "400", font, fill, align, lineHeight: 1.15, ...extra,
   });
   const path = (id: string, shape: PathLayer["shape"], x: number, y: number, s: number, fill: string, rotation = 0, h = s): PathLayer => ({ id, kind: "path", shape, x: r(x), y: r(y), width: r(s), height: r(h), fill, rotation });
   const pillBox = (id: string, t: string, cx: number, y: number, fs: number, fill: string, stroke: string | null, color: string, font: FontKey = bodyFont, alignLeftX: number | null = null): number => {

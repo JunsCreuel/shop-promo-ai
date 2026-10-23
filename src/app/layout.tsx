@@ -11,6 +11,9 @@ import "@fontsource/cormorant-garamond/500-italic.css";
 import "@fontsource/black-han-sans/400.css";
 import "@fontsource/jua/400.css";
 import "@fontsource/do-hyeon/400.css";
+// 배너 본문용 (요즘 광고·앱에서 많이 쓰는 고딕, 모두 OFL): SUIT, 원티드 산스. Pretendard 는 위에서 이미 불러옴
+import "@sun-typeface/suit/fonts/variable/woff2/SUIT-Variable.css";
+import "wanted-sans/fonts/webfonts/variable/split/WantedSansVariable.css";
 import localFont from "next/font/local";
 import "./globals.css";
 import { ToastProvider } from "@/components/ui/Toast";

@@ -100,7 +100,7 @@ export const STYLE_PRESETS: Record<StyleId, StylePreset> = {
     textArea: { portrait: "top", landscape: "left" },
     tone: "light",
     titleFont: "heavy",
-    bodyFont: "sans",
+    bodyFont: "gothic",
     layout: "pop",
     scheme: { bg: "#121212", ink: "#ffffff", sub: "rgba(255,255,255,0.78)", accent: "#ff6a1f", onAccent: "#ffffff" },
     prompt:
@@ -114,7 +114,7 @@ export const STYLE_PRESETS: Record<StyleId, StylePreset> = {
     textArea: { portrait: "bottom", landscape: "right" },
     tone: "light",
     titleFont: "bubble",
-    bodyFont: "sans",
+    bodyFont: "suit",
     layout: "sport",
     scheme: { bg: "#2447e6", ink: "#ffffff", sub: "rgba(255,255,255,0.82)", accent: "#bfe4ff", onAccent: "#10215e" },
     prompt:
@@ -128,7 +128,7 @@ export const STYLE_PRESETS: Record<StyleId, StylePreset> = {
     textArea: { portrait: "top", landscape: "left" },
     tone: "light",
     titleFont: "display",
-    bodyFont: "sans",
+    bodyFont: "wanted",
     layout: "glow",
     scheme: { bg: "#0c1411", bg2: "#06281b", ink: "#ffffff", sub: "rgba(255,255,255,0.72)", accent: "#3ef09a", onAccent: "#04140c" },
     prompt:
@@ -142,7 +142,7 @@ export const STYLE_PRESETS: Record<StyleId, StylePreset> = {
     textArea: { portrait: "top", landscape: "left" },
     tone: "dark",
     titleFont: "heavy",
-    bodyFont: "sans",
+    bodyFont: "suit",
     layout: "clean",
     scheme: { bg: "#f6f4ef", ink: "#111111", sub: "#555555", accent: "#d9531e", onAccent: "#ffffff" },
     prompt:
