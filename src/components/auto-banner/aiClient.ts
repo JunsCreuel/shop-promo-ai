@@ -195,9 +195,9 @@ export type CardsAi = {
 export type CardsResponse = { kind: "ok"; result: CardsAi; ticket: string | null } | { kind: "off" } | { kind: "error"; message: string };
 
 /** 카드뉴스 글 한 세트 (스탠다드·프로 전용, 200크레딧) */
-export async function callCards(text: string, style: string, count: number): Promise<CardsResponse> {
+export async function callCards(text: string, style: string, count: number, tone = ""): Promise<CardsResponse> {
   try {
-    const res = await fetch("/api/auto/cards", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ text, style, count }) });
+    const res = await fetch("/api/auto/cards", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ text, style, count, tone }) });
     const data = (await res.json().catch(() => null)) as { ok?: boolean; result?: CardsAi; ticket?: string | null; message?: string; credits?: number | null } | null;
     reportCredits(res, data);
     if (res.status === 503) return { kind: "off" };

@@ -26,6 +26,14 @@ import { CREDIT_COST, cardsAllowed, fmtCredits, type CreditStatus } from "@/lib/
 
 const CARD_STYLE_IDS: StyleId[] = ["trend_clean", "trend_pop", "trend_sport", "trend_retro", "trend_premium"];
 const COUNTS = [5, 6, 7, 8];
+const TONES = [
+  { id: "", label: "AI 추천" },
+  { id: "polite", label: "정중하게" },
+  { id: "friendly", label: "친근하게" },
+  { id: "bold", label: "짧고 강하게" },
+  { id: "trendy", label: "요즘 말투" },
+] as const;
+type ToneId = (typeof TONES)[number]["id"];
 const HOOK_LABEL = { question: "질문형", number: "숫자형", reversal: "반전형" } as const;
 const MAX_PAGES = 10;
 
@@ -39,6 +47,7 @@ export default function CardNews({ initialCredits, initialDesignId }: { initialC
   const [text, setText] = useState("");
   const [style, setStyle] = useState<StyleId | "">("");
   const [count, setCount] = useState(6);
+  const [tone, setTone] = useState<ToneId>("");
   const [shape, setShape] = useState<Shape>("portrait");
   const [run, setRun] = useState<Run>(initialDesignId ? { status: "loading" } : { status: "idle" });
   const [credits, setCredits] = useState(initialCredits);
@@ -108,7 +117,7 @@ export default function CardNews({ initialCredits, initialDesignId }: { initialC
     setSave("idle");
     // 주소만 바꾼다 (화면을 다시 불러오지 않게)
     window.history.replaceState(null, "", "/create/cards");
-    const r = await callCards(text.trim(), style, count);
+    const r = await callCards(text.trim(), style, count, tone);
     if (r.kind === "off") return setRun({ status: "error", message: "카드뉴스 기능이 아직 연결되지 않았어요." });
     if (r.kind === "error") return setRun({ status: "error", message: r.message });
     setRun({ status: "done", ai: r.result, shape });
@@ -228,6 +237,13 @@ export default function CardNews({ initialCredits, initialDesignId }: { initialC
             <Chip key={id} on={style === id} onClick={() => setStyle(id)}>
               {STYLE_PRESETS[id].name}
             </Chip>
+          ))}
+        </div>
+        <div className="flex flex-wrap gap-1 rounded-btn bg-subtle p-1 sm:inline-flex" role="radiogroup" aria-label="말투">
+          {TONES.map((t) => (
+            <Seg key={t.id} on={tone === t.id} onClick={() => setTone(t.id)}>
+              {t.label}
+            </Seg>
           ))}
         </div>
         <div className="flex flex-wrap items-center gap-2">
