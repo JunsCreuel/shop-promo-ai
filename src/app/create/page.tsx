@@ -1,8 +1,6 @@
 import type { Metadata } from "next";
-import Link from "next/link";
-import { Logo } from "@/components/ui/Logo";
+import { AppHeader } from "@/components/layout/AppHeader";
 import AutoLoader from "@/components/auto-banner/AutoLoader";
-import { LogoutButton } from "@/components/auth/LogoutButton";
 import { getSessionUser } from "@/lib/auth/session";
 import { getCreditStatus } from "@/lib/credits/credits";
 import { getSiteContent } from "@/lib/content/store";
@@ -22,31 +20,15 @@ export default async function CreatePage({ searchParams }: PageProps<"/create">)
   const content = await getSiteContent();
   return (
     <div className="min-h-screen bg-white text-ink">
-      <header className="border-b border-line-soft">
-        <div className="mx-auto flex h-16 max-w-[1120px] items-center justify-between px-5">
-          <Link href="/" className="whitespace-nowrap font-display text-lg font-bold"><Logo /></Link>
-          <div className="flex items-center gap-1">
-            <Link href="/create/cards" className="inline-flex h-11 items-center rounded-btn px-3 text-sm text-body hover:bg-subtle">
-              카드뉴스
-            </Link>
-            <Link href="/create/templates" className="inline-flex h-11 items-center rounded-btn px-3 text-sm text-body hover:bg-subtle">
-              정보형 X배너
-            </Link>
-            <Link href="/designs" className="inline-flex h-11 items-center rounded-btn px-3 text-sm text-body hover:bg-subtle">
-              내 디자인
-            </Link>
-            <Link href="/banner" className="inline-flex h-11 items-center rounded-btn px-3 text-sm text-body hover:bg-subtle">
-              직접 만들기
-            </Link>
-            {isAdmin && (
-              <Link href="/admin" className="inline-flex h-11 items-center rounded-btn px-3 text-sm font-medium text-brand-700 hover:bg-brand-50">
-                관리
-              </Link>
-            )}
-            <LogoutButton className="h-11 px-3" />
-          </div>
-        </div>
-      </header>
+      <AppHeader
+        links={[
+          { href: "/create/cards", label: "카드뉴스" },
+          { href: "/create/templates", label: "정보형 X배너" },
+          { href: "/designs", label: "내 디자인" },
+          { href: "/banner", label: "직접 만들기" },
+          ...(isAdmin ? [{ href: "/admin", label: "관리", accent: true }] : []),
+        ]}
+      />
       <div className="mx-auto max-w-[800px] px-5 pb-6 pt-12 text-center">
         <h1 className="text-xl font-bold md:text-2xl">배너 자동 제작</h1>
       </div>

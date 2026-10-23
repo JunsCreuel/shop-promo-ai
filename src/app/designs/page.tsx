@@ -1,12 +1,11 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { Logo } from "@/components/ui/Logo";
+import { AppHeader } from "@/components/layout/AppHeader";
 import { redirect } from "next/navigation";
 import { getSessionUser } from "@/lib/auth/session";
 import { listDesigns } from "@/lib/designs/designs";
 import { SIZE_SHORT } from "@/components/auto-banner/options";
 import { DeleteDesignButton } from "@/components/auto-banner/DeleteDesignButton";
-import { LogoutButton } from "@/components/auth/LogoutButton";
 
 export const metadata: Metadata = { title: "내 디자인" };
 
@@ -19,19 +18,12 @@ export default async function DesignsPage() {
 
   return (
     <div className="min-h-screen bg-white text-ink">
-      <header className="border-b border-line-soft">
-        <div className="mx-auto flex h-16 max-w-[1120px] items-center justify-between px-5">
-          <Link href="/" className="whitespace-nowrap font-display text-lg font-bold">
-            <Logo />
-          </Link>
-          <div className="flex items-center gap-1">
-            <Link href="/create" className="inline-flex h-11 items-center rounded-btn px-3 text-sm text-body hover:bg-subtle">
-              배너 만들기
-            </Link>
-            <LogoutButton className="h-11 px-3" />
-          </div>
-        </div>
-      </header>
+      <AppHeader
+        links={[
+          { href: "/create", label: "배너 만들기" },
+          { href: "/create/cards", label: "카드뉴스" },
+        ]}
+      />
       <main className="mx-auto max-w-[1120px] px-5 py-12">
         <div className="flex items-end justify-between gap-4">
           <h1 className="text-2xl font-bold">내 디자인</h1>
