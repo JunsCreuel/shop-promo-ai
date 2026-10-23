@@ -193,20 +193,11 @@ export function composeCard(
 
   if (slide.kind === "content") {
     let y = pad * 0.85;
-    // 큰 번호
     const sq = H < W * 1.1;
-    const nfs = (sq ? 90 : 130) * u;
-    text("num", String(index).padStart(2, "0"), pad, y, cw * 0.5, nfs, sc.accent, "left", titleWeight, titleFont, { lineHeight: 1 });
-    y += nfs * 1.05 + 20 * u;
-    const th = headline(slide.title, pad, y, cw, (sq ? 96 : 120) * u, "left", H * (sq ? 0.17 : 0.2));
-    y += th + 30 * u;
-    rect("title-bar", pad, y, 90 * u, 8 * u);
-    y += 50 * u;
-    const avail = footY - 60 * u - y;
     const menus = slide.points.filter((p) => p.includes("|")).slice(0, 6);
     const chips = slide.points.filter((p) => !p.includes("|")).slice(0, 4);
     // 칸 높이에 맞춰 설명·항목 크기를 함께 조정
-    const lay = (k: number, dry: boolean) => {
+    const lay = (y: number, k: number, dry: boolean) => {
       let yy = y;
       if (slide.body) {
         const fs = 46 * u * k;
@@ -243,9 +234,29 @@ export function composeCard(
       }
       return yy - y;
     };
-    const need = lay(1, true);
+    const need = lay(0, 1, true);
+    // 이 장의 사진이 있으면 맨 위에. 글이 덜 줄어들게 사진 높이를 글 양에 맞춘다 (번호·제목도 조금 작게)
+    const withPhoto = Boolean(image);
+    const nfs = (withPhoto ? (sq ? 64 : 80) : sq ? 90 : 130) * u;
+    const tMax = (withPhoto ? (sq ? 76 : 96) : sq ? 96 : 120) * u;
+    if (withPhoto) {
+      const titleEst = nfs * 1.05 + 20 * u + slide.title.split("\n").length * tMax * 1.1 + 80 * u;
+      const ph = Math.max(H * (sq ? 0.2 : 0.24), Math.min(H * (sq ? 0.3 : 0.36), footY - 60 * u - y - 36 * u - titleEst - need * 0.9));
+      const pw = kind === "pop" ? Math.min(cw, ph) : kind === "premium" ? Math.min(cw * 0.8, ph * 1.8) : cw;
+      photo(pad + (cw - pw) / 2 - (kind === "premium" ? 8 * u : 0), y + (kind === "premium" ? 16 * u : 0), pw, ph - (kind === "premium" ? 16 * u : 0));
+      y += ph + 36 * u;
+    }
+    // 큰 번호
+    text("num", String(index).padStart(2, "0"), pad, y, cw * 0.5, nfs, sc.accent, "left", titleWeight, titleFont, { lineHeight: 1 });
+    y += nfs * 1.05 + 20 * u;
+    const th = headline(slide.title, pad, y, cw, tMax, "left", H * (withPhoto ? 0.13 : sq ? 0.17 : 0.2));
+    y += th + 30 * u;
+    rect("title-bar", pad, y, 90 * u, 8 * u);
+    y += 50 * u;
+    const avail = footY - 60 * u - y;
+    // 칸 높이에 맞춰 설명·항목 크기를 함께 조정
     const k = Math.max(0.5, Math.min(menus.length ? 1.7 : 1.3, (avail * 0.94) / Math.max(1, need)));
-    lay(k, false);
+    lay(y, k, false);
     footer();
     return { background: sc.bg, layers: L };
   }

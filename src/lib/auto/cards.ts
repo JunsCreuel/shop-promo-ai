@@ -48,12 +48,13 @@ const SCHEMA = {
       items: {
         type: "object",
         additionalProperties: false,
-        required: ["kind", "title", "body", "points"],
+        required: ["kind", "title", "body", "points", "subject"],
         properties: {
           kind: { type: "string", enum: ["cover", "content", "cta"] },
           title: { type: "string", description: "카드 제목. 2줄 이내, 한 줄 11자 이내, 줄바꿈은 \\n" },
           body: { type: "string", description: "설명 1~2문장, 70자 이내. cover 는 한 줄 부제(24자 이내)" },
           points: { type: "array", items: str, description: "짧은 항목 0~4개, 각 16자 이내 (예: 1인 프라이빗 룸). 메뉴·가격을 보여 줄 때는 '이름 | 가격' 모양" },
+          subject: { type: "string", description: "이 장에 사진을 넣는다면 보여 줄 장면을 짧은 영어 명사구로 (영문·숫자·쉼표만, 80자 이내). 이 장 내용과 가게 업종에 딱 맞는 실제 장면. cta 는 빈 문자열" },
         },
       },
     },
@@ -79,7 +80,7 @@ const resultSchema = z.object({
   subject: z.string().max(160),
   label: z.string().max(30),
   slides: z
-    .array(z.object({ kind: z.enum(["cover", "content", "cta"]), title: z.string().max(40), body: z.string().max(140), points: z.array(z.string().max(40)).max(6) }))
+    .array(z.object({ kind: z.enum(["cover", "content", "cta"]), title: z.string().max(40), body: z.string().max(140), points: z.array(z.string().max(40)).max(6), subject: z.string().max(160).default("") }))
     .min(3)
     .max(10),
   caption: z.string().max(1200),

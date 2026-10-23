@@ -32,6 +32,8 @@ const bodySchema = z.object({
   palette: z.array(z.string().regex(/^#[0-9a-fA-F]{6}$/)).max(4).default([]),
   mood: z.enum(["luxury", "warm", "clean", "bright", "chic", "natural"]).default("warm"),
   ticket: z.string().max(60).optional(),
+  // 누끼가 필요 없는 자리(카드뉴스 내용 장)면 false
+  cutout: z.boolean().default(true),
 });
 
 const MOOD_TEXT: Record<string, string> = {
@@ -85,7 +87,7 @@ export async function POST(request: Request) {
             industry: body.industry.trim(),
           });
     // 트렌디 배치는 주인공만 오린 누끼 사진도 같이 (같은 크레딧 안에서, 실패하면 원래 사진만)
-    const trend = !("hero" in body) && Boolean(STYLE_PRESETS[body.style as (typeof STYLE_IDS)[number]].layout);
+    const trend = !("hero" in body) && body.cutout && Boolean(STYLE_PRESETS[body.style as (typeof STYLE_IDS)[number]].layout);
     const cutout = trend ? await removeBackground(img.falUrl) : null;
     return NextResponse.json({ ok: true, image: img.dataUrl, cutout, width: img.width, height: img.height, ...creditsForResponse(charge) });
   } catch (err) {

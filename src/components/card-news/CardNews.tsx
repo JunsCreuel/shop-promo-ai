@@ -1,80 +1,179 @@
 "use client";
 
-import { useEffect, useMemo, useState, type MutableRefObject } from "react";
+import { useEffect, useMemo, useRef, useState, type MutableRefObject } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { Button, buttonClasses } from "@/components/ui/Button";
 import { CopyButton } from "@/components/ui/CopyButton";
 import { Textarea } from "@/components/ui/Textarea";
 import { cn } from "@/lib/utils/cn";
 import { canvasSansFamily } from "../banner-editor/fonts";
+import { setDraft } from "../banner-editor/draft";
 import type { Layer } from "../banner-editor/templates";
 import { LiveCanvas } from "../auto-banner/LiveCanvas";
 import { STYLE_PRESETS, type StyleId } from "../auto-banner/presets";
 import { callCards, callImage, onCredits, type CardsAi } from "../auto-banner/aiClient";
+import { loadDesign, saveDesign } from "../auto-banner/designsClient";
 import { CARD_SIZES, composeCard } from "./composeCard";
 import { CREDIT_COST, cardsAllowed, fmtCredits, type CreditStatus } from "@/lib/credits/plans";
 
 /**
  * 인스타 카드뉴스 (/create/cards, 스탠다드·프로 전용).
  * 문장 한 줄 → AI 가 5~8장 글·인스타 본문·해시태그를 짠다(/api/auto/cards) → 표지 사진 1장(쿠폰으로 무료)
- * → 트렌디 스타일로 장마다 그린다. 장마다 바로 고치고(LiveCanvas) 실제 크기 PNG 로 내려받는다.
+ * → 트렌디 스타일로 장마다 그린다. 장마다 바로 고치기, 사진 넣기(100크레딧), 편집기로 열기, 실제 크기 PNG 내려받기.
+ * 한 세트는 내 디자인 한 칸(mode "cards", pages = 장마다 레이어, meta = 글·비율)으로 저장하고 ?d= 로 다시 연다.
  */
 
 const CARD_STYLE_IDS: StyleId[] = ["trend_clean", "trend_pop", "trend_sport", "trend_retro", "trend_premium"];
 const COUNTS = [5, 6, 7, 8];
+const MAX_PAGES = 10;
 
 type Shape = "portrait" | "square";
-type Run =
-  | { status: "idle" }
-  | { status: "loading" }
-  | { status: "error"; message: string }
-  | { status: "done"; ai: CardsAi; image: string | null; cutout: string | null; photo: "loading" | "ok" | "error" };
+type Photo = { image: string | null; cutout: string | null; status: "loading" | "ok" | "error" };
+type Run = { status: "idle" } | { status: "loading" } | { status: "error"; message: string } | { status: "done"; ai: CardsAi; shape: Shape };
+type Save = "idle" | "saving" | "saved" | "error";
 
-export default function CardNews({ initialCredits }: { initialCredits: CreditStatus | null }) {
+export default function CardNews({ initialCredits, initialDesignId }: { initialCredits: CreditStatus | null; initialDesignId: string | null }) {
+  const router = useRouter();
   const [text, setText] = useState("");
   const [style, setStyle] = useState<StyleId | "">("");
   const [count, setCount] = useState(6);
   const [shape, setShape] = useState<Shape>("portrait");
-  const [run, setRun] = useState<Run>({ status: "idle" });
+  const [run, setRun] = useState<Run>(initialDesignId ? { status: "loading" } : { status: "idle" });
   const [credits, setCredits] = useState(initialCredits);
-  // 결과 화면에서 직접 고친 장 (장 번호 → 레이어)
+  // 장마다 사진 (0번 = 표지, 누끼 포함)
+  const [photos, setPhotos] = useState<Record<number, Photo>>({});
+  // 결과 화면에서 직접 고친 장 (장 번호 → 레이어). 저장한 세트를 열면 모든 장이 여기로 들어온다
   const [edited, setEdited] = useState<Record<number, Layer[]>>({});
-  // 장마다 실제 크기 PNG 를 뽑는 함수 자리 (최대 10장)
-  const [exportRefs] = useState<MutableRefObject<(() => Promise<Blob | null>) | null>[]>(() => Array.from({ length: 10 }, () => ({ current: null })));
+  const [save, setSave] = useState<Save>(initialDesignId ? "saved" : "idle");
+  const designId = useRef<string | null>(initialDesignId);
+  // 고칠 때마다 올라가는 번호 (저장하는 동안 또 고쳤으면 서버 응답으로 덮어쓰지 않으려고)
+  const ver = useRef(0);
+  const [exportRefs] = useState<MutableRefObject<(() => Promise<Blob | null>) | null>[]>(() => Array.from({ length: MAX_PAGES }, () => ({ current: null })));
+  const [coverSnap] = useState<MutableRefObject<(() => string | null) | null>>(() => ({ current: null }));
   const fontFamily = useMemo(() => (typeof document === "undefined" ? "sans-serif" : canvasSansFamily()), []);
 
   useEffect(
     () =>
       onCredits((e) => {
-        if ("out" in e) setRun({ status: "error", message: "크레딧이 부족해요." });
+        if ("out" in e) setRun((r) => (r.status === "done" ? r : { status: "error", message: "크레딧이 부족해요." }));
         else if (e.balance !== null) setCredits((c) => (c ? { ...c, balance: e.balance as number } : c));
       }),
     [],
   );
 
+  // 저장한 세트 다시 열기
+  useEffect(() => {
+    if (!initialDesignId) return;
+    let alive = true;
+    void loadDesign(initialDesignId).then((d) => {
+      if (!alive) return;
+      const meta = d?.meta as { ai?: CardsAi; shape?: Shape } | null | undefined;
+      if (!d || d.mode !== "cards" || !meta?.ai || !d.pages?.length) {
+        designId.current = null;
+        setSave("idle");
+        return setRun({ status: "error", message: "카드뉴스를 불러오지 못했어요." });
+      }
+      setEdited(Object.fromEntries(d.pages.map((p, i) => [i, p.layers])));
+      setRun({ status: "done", ai: meta.ai, shape: meta.shape === "square" ? "square" : "portrait" });
+    });
+    return () => {
+      alive = false;
+    };
+  }, [initialDesignId]);
+
   const allowed = !credits || credits.unlimited || cardsAllowed(credits.plan);
+
+  async function photoFor(ai: CardsAi, i: number, ticket: string | null) {
+    setPhotos((p) => ({ ...p, [i]: { image: p[i]?.image ?? null, cutout: null, status: "loading" } }));
+    const sc = STYLE_PRESETS[ai.style].scheme;
+    const subject = (i === 0 ? ai.subject : ai.slides[i]?.subject) || ai.subject;
+    const img = await callImage(ai.style, "portrait", subject, sc ? [sc.bg, sc.accent] : [], ai.mood, ticket, ai.industry, i === 0);
+    // 사진을 넣으면 그 장은 새로 그린다 (직접 고친 것은 사라짐)
+    if (img.kind === "ok") setEdited((e) => Object.fromEntries(Object.entries(e).filter(([k]) => Number(k) !== i)));
+    setPhotos((p) => ({ ...p, [i]: img.kind === "ok" ? { image: img.image, cutout: i === 0 ? (img.cutout ?? null) : null, status: "ok" } : { image: p[i]?.image ?? null, cutout: p[i]?.cutout ?? null, status: "error" } }));
+    if (img.kind === "ok") {
+      ver.current++;
+      setSave("idle");
+    }
+  }
 
   async function make() {
     if (!text.trim() || run.status === "loading") return;
     setRun({ status: "loading" });
     setEdited({});
+    setPhotos({});
+    designId.current = null;
+    setSave("idle");
+    // 주소만 바꾼다 (화면을 다시 불러오지 않게)
+    window.history.replaceState(null, "", "/create/cards");
     const r = await callCards(text.trim(), style, count);
     if (r.kind === "off") return setRun({ status: "error", message: "카드뉴스 기능이 아직 연결되지 않았어요." });
     if (r.kind === "error") return setRun({ status: "error", message: r.message });
-    const ai = r.result;
-    setRun({ status: "done", ai, image: null, cutout: null, photo: "loading" });
-    const sc = STYLE_PRESETS[ai.style].scheme;
-    const img = await callImage(ai.style, "portrait", ai.subject, sc ? [sc.bg, sc.accent] : [], ai.mood, r.ticket, ai.industry);
-    setRun((cur) => (cur.status === "done" && cur.ai === ai ? { ...cur, image: img.kind === "ok" ? img.image : null, cutout: img.kind === "ok" ? (img.cutout ?? null) : null, photo: img.kind === "ok" ? "ok" : "error" } : cur));
+    setRun({ status: "done", ai: r.result, shape });
+    await photoFor(r.result, 0, r.ticket);
   }
 
   const items = useMemo(() => {
     if (run.status !== "done") return [];
-    const size = CARD_SIZES[shape];
+    const size = CARD_SIZES[run.shape];
     const { ai } = run;
     const shop = { name: ai.shop.name, phone: ai.shop.phone, address: ai.shop.address, benefit: ai.shop.benefit, period: ai.shop.period };
-    return ai.slides.map((s, i) => ({ size, ...composeCard(STYLE_PRESETS[ai.style], s, i, ai.slides.length, shop, ai.label, size, run.image, i === 0 ? run.cutout : null) }));
-  }, [run, shape]);
+    return ai.slides.slice(0, MAX_PAGES).map((s, i) => {
+      const base = { size, ...composeCard(STYLE_PRESETS[ai.style], s, i, ai.slides.length, shop, ai.label, size, photos[i]?.image ?? null, photos[i]?.cutout ?? null) };
+      return edited[i] ? { ...base, layers: edited[i] } : base;
+    });
+  }, [run, photos, edited]);
+
+  const busy = Object.values(photos).some((p) => p.status === "loading");
+
+  // 저장: 사진이 다 나온 뒤, 고친 뒤 2초 쉬면 자동으로
+  useEffect(() => {
+    if (run.status !== "done" || busy || save !== "idle" || !items.length) return;
+    const { ai, shape: runShape } = run;
+    const t = setTimeout(async () => {
+      const v = ver.current;
+      setSave("saving");
+      const pages = items.map((it) => ({ background: it.background, layers: it.layers }));
+      const r = await saveDesign(designId.current, {
+        title: `${ai.shop.name || "카드뉴스"} · 카드뉴스 ${pages.length}장`.slice(0, 60),
+        sizeId: CARD_SIZES[runShape].id,
+        style: ai.style,
+        mode: "cards",
+        background: pages[0].background,
+        layers: pages[0].layers,
+        pages,
+        meta: { ai, shape: runShape },
+        thumb: coverSnap.current?.() ?? undefined,
+      });
+      if (!r) return setSave("error");
+      const first = !designId.current;
+      designId.current = r.id;
+      if (v !== ver.current) {
+        // 저장하는 동안 또 고쳤으면 한 번 더 저장한다
+        setSave("idle");
+      } else {
+        // 서버가 사진을 주소로 바꿔 돌려준 레이어로 맞춘다 (다음 저장 때 사진을 다시 올리지 않게)
+        if (r.pages) setEdited(Object.fromEntries(r.pages.map((p, i) => [i, p.layers])));
+        setSave("saved");
+      }
+      if (first) window.history.replaceState(null, "", `/create/cards?d=${r.id}`);
+    }, 2000);
+    return () => clearTimeout(t);
+  }, [run, busy, save, items, coverSnap]);
+
+  function onEdit(i: number, layers: Layer[]) {
+    setEdited((e) => ({ ...e, [i]: layers }));
+    ver.current++;
+    setSave("idle");
+  }
+
+  function openEditor(i: number) {
+    const it = items[i];
+    if (!it || run.status !== "done") return;
+    setDraft({ size: it.size, background: it.background, layers: it.layers, title: `${run.ai.shop.name || "카드뉴스"} · ${String(i + 1).padStart(2, "0")}` });
+    router.push("/banner");
+  }
 
   async function download(i: number) {
     const blob = await exportRefs[i]?.current?.();
@@ -104,6 +203,7 @@ export default function CardNews({ initialCredits }: { initialCredits: CreditSta
   }
 
   const caption = run.status === "done" ? `${run.ai.caption.trim()}\n\n${run.ai.hashtags.map((h) => `#${h.replace(/^#/, "").replace(/\s+/g, "")}`).join(" ")}` : "";
+  const saveText = save === "saving" ? "저장 중…" : save === "saved" ? "내 디자인에 저장됨" : save === "error" ? "저장하지 못했어요" : "";
 
   return (
     <div className="mx-auto max-w-[1120px] px-5 pb-20">
@@ -160,30 +260,44 @@ export default function CardNews({ initialCredits }: { initialCredits: CreditSta
           <div className="space-y-6">
             <div className="flex flex-wrap items-center justify-between gap-3">
               <p className="text-sm text-muted">
-                {STYLE_PRESETS[run.ai.style].name} · {items.length}장{run.photo === "loading" ? " · 사진 만드는 중…" : run.photo === "error" ? " · 사진을 만들지 못했어요" : ""}
+                {STYLE_PRESETS[run.ai.style].name} · {items.length}장{busy ? " · 사진 만드는 중…" : ""}
+                {saveText && <span className={cn("ml-2", save === "error" && "text-red-700")}>· {saveText}</span>}
               </p>
               <Button variant="secondary" onClick={() => void downloadAll()}>
                 모두 내려받기
               </Button>
             </div>
             <div className="-mx-5 flex snap-x gap-4 overflow-x-auto px-5 pb-3">
-              {items.map((it, i) => (
-                <div key={`${i}-${shape}`} className="w-[300px] shrink-0 snap-start space-y-2">
-                  <LiveCanvas
-                    item={{ ...it, layers: edited[i] ?? it.layers }}
-                    fontFamily={fontFamily}
-                    maxH={shape === "portrait" ? 375 : 300}
-                    onChange={(layers) => setEdited((e) => ({ ...e, [i]: layers }))}
-                    exportRef={exportRefs[i]}
-                  />
-                  <div className="flex items-center justify-between">
-                    <span className="text-xs text-muted">{String(i + 1).padStart(2, "0")}</span>
-                    <Button variant="ghost" size="sm" onClick={() => void download(i)}>
-                      내려받기
-                    </Button>
+              {items.map((it, i) => {
+                const ph = photos[i];
+                const kind = run.ai.slides[i]?.kind;
+                return (
+                  <div key={`${i}-${run.shape}`} className="w-[300px] shrink-0 snap-start space-y-2">
+                    <LiveCanvas item={it} fontFamily={fontFamily} maxH={run.shape === "portrait" ? 375 : 300} onChange={(layers) => onEdit(i, layers)} exportRef={exportRefs[i]} snapshotRef={i === 0 ? coverSnap : undefined} />
+                    <div className="flex flex-wrap items-center gap-1">
+                      <span className="mr-auto text-xs text-muted">{String(i + 1).padStart(2, "0")}</span>
+                      {kind === "content" && (
+                        <Button variant="ghost" size="sm" loading={ph?.status === "loading"} onClick={() => void photoFor(run.ai, i, null)}>
+                          {ph?.status === "ok" || it.layers.some((l) => l.kind === "image") ? "사진 다시" : "사진 넣기"}
+                          <span className="ml-1 text-muted">{fmtCredits(CREDIT_COST.image)}</span>
+                        </Button>
+                      )}
+                      {kind === "cover" && ph?.status === "error" && (
+                        <Button variant="ghost" size="sm" onClick={() => void photoFor(run.ai, 0, null)}>
+                          사진 다시<span className="ml-1 text-muted">{fmtCredits(CREDIT_COST.image)}</span>
+                        </Button>
+                      )}
+                      <Button variant="ghost" size="sm" onClick={() => openEditor(i)}>
+                        편집기
+                      </Button>
+                      <Button variant="ghost" size="sm" onClick={() => void download(i)}>
+                        내려받기
+                      </Button>
+                    </div>
+                    {ph?.status === "error" && <p className="text-xs text-red-700">사진을 만들지 못했어요.</p>}
                   </div>
-                </div>
-              ))}
+                );
+              })}
             </div>
             <div className="mx-auto max-w-[760px] space-y-2">
               <div className="flex items-center justify-between">

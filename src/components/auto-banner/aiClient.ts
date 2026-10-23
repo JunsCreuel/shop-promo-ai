@@ -93,11 +93,11 @@ async function shrinkCutout(dataUrl: string): Promise<string> {
 }
 
 /** 스타일 배경 그림 1장 (서버가 fal.ai 로 만든다) */
-export async function callImage(style: StyleId, orientation: Orientation, subject: string, palette: string[], mood: Mood, ticket?: string | null, industry = ""): Promise<ImageResponse> {
+export async function callImage(style: StyleId, orientation: Orientation, subject: string, palette: string[], mood: Mood, ticket?: string | null, industry = "", cutout = true): Promise<ImageResponse> {
   try {
     const safe = (v: string, n: number) => v.replace(/[^A-Za-z0-9 ,.'()-]/g, " ").replace(/\s+/g, " ").trim().slice(0, n);
     const clean = safe(subject, 120);
-    const res = await fetch("/api/auto/image", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ style, orientation, subject: clean, industry: safe(industry, 60), palette, mood, ticket: ticket ?? undefined }) });
+    const res = await fetch("/api/auto/image", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ style, orientation, subject: clean, industry: safe(industry, 60), palette, mood, ticket: ticket ?? undefined, cutout }) });
     const data = (await res.json().catch(() => null)) as { ok?: boolean; image?: string; cutout?: string | null; message?: string; credits?: number | null } | null;
     reportCredits(res, data);
     if (res.status === 503) return { kind: "off" };
@@ -185,7 +185,7 @@ export type CardsAi = {
   industry: string;
   subject: string;
   label: string;
-  slides: { kind: "cover" | "content" | "cta"; title: string; body: string; points: string[] }[];
+  slides: { kind: "cover" | "content" | "cta"; title: string; body: string; points: string[]; subject?: string }[];
   caption: string;
   hashtags: string[];
   notes: string;

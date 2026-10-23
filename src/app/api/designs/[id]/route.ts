@@ -10,7 +10,7 @@ export async function GET(_request: Request, ctx: { params: Promise<{ id: string
     const user = await requireApiUser();
     const { id } = await ctx.params;
     const d = await getDesign(user, id);
-    return NextResponse.json({ ok: true, design: { id: d.id, title: d.title, sizeId: d.sizeId, style: d.style, mode: d.mode, background: d.background, layers: d.layers } });
+    return NextResponse.json({ ok: true, design: { id: d.id, title: d.title, sizeId: d.sizeId, style: d.style, mode: d.mode, background: d.background, layers: d.layers, pages: d.pages ?? null, meta: d.meta ?? null } });
   } catch (err) {
     return handleRouteError(err);
   }

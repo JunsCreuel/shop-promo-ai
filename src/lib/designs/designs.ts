@@ -29,6 +29,13 @@ export const designBodySchema = z.object({
   // 레이어 모양은 편집기(templates.ts)가 정한다. 여기서는 크기만 막고 그대로 저장한다
   layers: z.array(z.record(z.string(), z.unknown())).max(200),
   thumb: z.string().max(160_000).regex(/^data:image\/(?:jpeg|png|webp);base64,/).optional(),
+  // 여러 장 디자인(인스타 카드뉴스): 장마다 바탕·레이어. 있으면 layers 는 첫 장과 같게 둔다
+  pages: z.array(z.object({ background: z.string().max(40), layers: z.array(z.record(z.string(), z.unknown())).max(200) })).max(10).optional(),
+  // 다시 그리기용 부가 정보 (카드뉴스 글·스타일 등). 크기만 막는다
+  meta: z
+    .record(z.string(), z.unknown())
+    .refine((m) => JSON.stringify(m).length <= 60_000)
+    .optional(),
 });
 export type DesignBody = z.infer<typeof designBodySchema>;
 
@@ -71,20 +78,32 @@ async function ownDoc(user: SessionUser, id: string): Promise<DesignDoc> {
   return d;
 }
 
-export async function createDesign(user: SessionUser, body: DesignBody): Promise<{ id: string; layers: DesignBody["layers"] }> {
-  const ref = db.collection(COL).doc();
-  const layers = await storeAssets(user.uid, ref.id, body.layers);
-  const now = new Date().toISOString();
-  await ref.set({ ...body, layers, uid: user.uid, createdAt: now, updatedAt: now });
-  await trimForPlan(user);
-  return { id: ref.id, layers };
+/** 여러 장이면 장마다 사진을 올리고, layers 는 첫 장으로 맞춘다 */
+async function storeBody(uid: string, id: string, body: DesignBody): Promise<{ layers: DesignBody["layers"]; pages?: DesignBody["pages"] }> {
+  if (!body.pages?.length) return { layers: await storeAssets(uid, id, body.layers) };
+  const pages = await Promise.all(body.pages.map(async (p) => ({ background: p.background, layers: await storeAssets(uid, id, p.layers) })));
+  return { layers: pages[0].layers, pages };
 }
 
-export async function updateDesign(user: SessionUser, id: string, body: DesignBody): Promise<{ layers: DesignBody["layers"] }> {
+export async function createDesign(user: SessionUser, body: DesignBody): Promise<{ id: string; layers: DesignBody["layers"]; pages?: DesignBody["pages"] }> {
+  const ref = db.collection(COL).doc();
+  const stored = await storeBody(user.uid, ref.id, body);
+  const now = new Date().toISOString();
+  await ref.set(stripUndefined({ ...body, ...stored, uid: user.uid, createdAt: now, updatedAt: now }));
+  await trimForPlan(user);
+  return { id: ref.id, ...stored };
+}
+
+export async function updateDesign(user: SessionUser, id: string, body: DesignBody): Promise<{ layers: DesignBody["layers"]; pages?: DesignBody["pages"] }> {
   await ownDoc(user, id);
-  const layers = await storeAssets(user.uid, id, body.layers);
-  await db.collection(COL).doc(id).update({ ...body, layers, updatedAt: new Date().toISOString() });
-  return { layers };
+  const stored = await storeBody(user.uid, id, body);
+  await db.collection(COL).doc(id).update(stripUndefined({ ...body, ...stored, updatedAt: new Date().toISOString() }));
+  return stored;
+}
+
+/** Firestore 는 undefined 값을 받지 않는다 */
+function stripUndefined<T extends Record<string, unknown>>(o: T): T {
+  return Object.fromEntries(Object.entries(o).filter(([, v]) => v !== undefined)) as T;
 }
 
 export async function getDesign(user: SessionUser, id: string): Promise<DesignDoc & { id: string }> {
