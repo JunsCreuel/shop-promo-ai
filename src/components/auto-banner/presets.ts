@@ -6,20 +6,19 @@ import type { FontKey } from "../banner-editor/templates";
  * 이미지 프롬프트는 서버(lib/auto/imageGen.ts)에서만 완성한다. 여기에는 화면·배치 규칙과 프롬프트 뼈대만 둔다.
  */
 
-export type StyleId = "directors_cut" | "giant_object" | "reality_warp" | "opt_out_editorial" | "trend_pop" | "trend_sport" | "trend_glow" | "trend_clean";
-export const STYLE_IDS: StyleId[] = ["directors_cut", "giant_object", "reality_warp", "opt_out_editorial", "trend_pop", "trend_sport", "trend_glow", "trend_clean"];
+export type StyleId = "directors_cut" | "giant_object" | "reality_warp" | "opt_out_editorial" | "trend_pop" | "trend_sport" | "trend_clean";
+export const STYLE_IDS: StyleId[] = ["directors_cut", "giant_object", "reality_warp", "opt_out_editorial", "trend_pop", "trend_sport", "trend_clean"];
 
 /**
  * 트렌디 배치 (2026-10-23, 사용자가 보낸 요즘 배너 4장의 짜임새): 사진을 배경으로 깔지 않고 단색·그라데이션 판 위에
  * 초대형 글자 + 스티커 + 사진을 따로 놓는다 (compose.ts composeTrend).
  *   pop   = 단색 바탕 + 초대형 블랙 글자 + 별 터짐 스티커 (안경점·현수막형)
  *   sport = 위 사진 + 물결 경계 + 말랑한 큰 글자 할인 (헬스장형)
- *   glow  = 어두운 그라데이션 + 빛나는 큰 숫자·제목 + 유리 카드 (학원형)
  *   clean = 밝은 바탕 + 블랙 굵은 카피 + 가격 알약 + 상품 사진 (카페형)
  */
-export type TrendLayout = "pop" | "sport" | "glow" | "clean";
-/** 트렌디 배치 기본 색 (조건 설정에서 색을 고르면 accent 만 바뀐다). bg2 가 있으면 위→아래 그라데이션 */
-export type TrendScheme = { bg: string; bg2?: string; ink: string; sub: string; accent: string; onAccent: string };
+export type TrendLayout = "pop" | "sport" | "clean";
+/** 트렌디 배치 기본 색 (조건 설정에서 색을 고르면 accent 만 바뀐다) */
+export type TrendScheme = { bg: string; ink: string; sub: string; accent: string; onAccent: string };
 
 export type TextArea = "top" | "bottom" | "left" | "right";
 
@@ -120,20 +119,6 @@ export const STYLE_PRESETS: Record<StyleId, StylePreset> = {
     prompt:
       "An energetic high-key promotional photo of {subject} for a {industry}, vivid saturated color, bright clean studio lighting, seamless plain light backdrop in {palette} tones, dynamic pose or angle, subject in the upper two thirds and slightly toward the camera, fresh trendy Korean youth campaign mood.",
     avoid: "dark mood, cluttered gym or store background, motion blur on faces",
-  },
-  trend_glow: {
-    id: "trend_glow",
-    name: "네온 글로우",
-    desc: "어두운 바탕에 빛나는 큰 글자와 유리 카드",
-    textArea: { portrait: "top", landscape: "left" },
-    tone: "light",
-    titleFont: "display",
-    bodyFont: "wanted",
-    layout: "glow",
-    scheme: { bg: "#0c1411", bg2: "#06281b", ink: "#ffffff", sub: "rgba(255,255,255,0.72)", accent: "#3ef09a", onAccent: "#04140c" },
-    prompt:
-      "A glossy 3D render of one symbolic object representing {subject} for a {industry}, floating in the center against a deep dark background in {palette} tones, soft rim light and subtle neon glow, cinematic product render, clean dark empty space above and below.",
-    avoid: "text, logos, multiple objects, bright background",
   },
   trend_clean: {
     id: "trend_clean",

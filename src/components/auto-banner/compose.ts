@@ -409,7 +409,7 @@ export function composeStyled(style: StylePreset, c: Content, pal: Palette, size
   return { background: bgSolid, layers: L };
 }
 
-// ───────────────────────── 트렌디 배치 (pop · sport · glow · clean) ─────────────────────────
+// ───────────────────────── 트렌디 배치 (pop · sport · clean) ─────────────────────────
 
 /** 광고에서 읽기 쉬운 가격: 70,000원 → 7만원, 15,000원 → 1.5만원 (딱 떨어지지 않으면 그대로) */
 export function shortWon(price: string): string {
@@ -439,7 +439,7 @@ export function composeTrend(style: StylePreset, c: Content, size: BannerSize, i
   const u = Math.min(W, H) / 1080;
   const land = W / H > 1.6;
   const r = Math.round;
-  const L: Layer[] = [bgLayer(W, H, sc.bg2 ? { from: sc.bg, to: sc.bg2, dir: "vertical" } : sc.bg)];
+  const L: Layer[] = [bgLayer(W, H, sc.bg)];
   const titleFont = style.titleFont;
   // 본문은 요즘 많이 쓰는 고딕 (Pretendard·SUIT·원티드 산스, 스타일마다 다름)
   const bodyFont: FontKey = style.bodyFont;
@@ -456,14 +456,13 @@ export function composeTrend(style: StylePreset, c: Content, size: BannerSize, i
     L.push(text(id, t, x, y + (ph - fs * 1.15) / 2, pw, fs, font, color, "center", "700"));
     return ph;
   };
-  /** 제목: 줄마다 따로 (pop·clean 은 둘째 줄, glow 는 첫 줄을 강조색) */
+  /** 제목: 줄마다 따로 (둘째 줄을 강조색) */
   const headline = (box: Box, align: Align) => {
     const lh = 1.08;
     const fs = Math.min(fitFont(lines.join("\n"), box.w, 260 * u), box.h / (lines.length * lh));
-    const hl = kind === "glow" ? 0 : 1;
+    const hl = 1;
     lines.forEach((ln, i) => {
-      const big = kind === "glow" && i === lines.length - 1 ? 1.12 : 1;
-      const f = Math.min(fs * big, fitFont(ln, box.w, 400 * u));
+      const f = Math.min(fs, fitFont(ln, box.w, 400 * u));
       L.push(text(`title-${i}`, ln, box.x, box.y + i * fs * lh, box.w, f, titleFont, lines.length > 1 && i === hl ? sc.accent : sc.ink, align, "700", { lineHeight: lh }));
     });
     return lines.length * fs * lh;
@@ -568,15 +567,15 @@ export function composeTrend(style: StylePreset, c: Content, size: BannerSize, i
     const fsP = phone ? Math.max(20 * u, Math.min(fitFont(phone, box.w * 0.9, 120 * u), (box.h - (c.name ? 60 * u : 0) - (c.address ? 36 * u : 0)) / 1.15)) : 0;
     let y = box.y + box.h - (phone ? fsP * 1.15 : 0) - (c.address ? 34 * u : 0);
     if (c.name) {
-      L.push(text("name", c.name, box.x, y - 56 * u, box.w, 44 * u, kind === "sport" || kind === "glow" ? titleFont : "heavy", sc.ink, align));
+      L.push(text("name", c.name, box.x, y - 56 * u, box.w, 44 * u, kind === "sport" ? titleFont : "heavy", sc.ink, align));
     }
     if (phone) {
-      L.push(text("phone", phone, box.x, y, box.w, fsP, kind === "sport" ? "bubble" : "heavy", kind === "glow" ? sc.accent : sc.ink, align));
+      L.push(text("phone", phone, box.x, y, box.w, fsP, kind === "sport" ? "bubble" : "heavy", sc.ink, align));
       y += fsP * 1.15;
     }
     if (c.address) L.push(text("address", c.address, box.x, y + 4 * u, box.w, 28 * u, bodyFont, sc.sub, align, "500"));
   };
-  /** 혜택 스티커: pop·clean 은 별 터짐, sport·glow 는 큰 글자 */
+  /** 혜택 스티커: pop·clean 은 별 터짐, sport 는 큰 글자 */
   const offerSticker = (cx: number, cy: number, d: number) => {
     if (!c.offer) return;
     L.push(path("burst", "burst", cx - d / 2, cy - d / 2, d, sc.accent, -8));
@@ -622,9 +621,9 @@ export function composeTrend(style: StylePreset, c: Content, size: BannerSize, i
     L.push(path("flame-r", "flame", W - pad * 0.3 - 110 * u, ph * 0.55, 110 * u, sc.bg, 12));
     y = ph + 40 * u;
   } else {
-    // 맨 위 가게 이름 알약 (clean 은 테두리만, glow 는 기간·머리글)
-    const top = kind === "glow" ? c.period || c.label : c.name || c.label;
-    if (top) y += pillBox("brand", top, W / 2, y, 40 * u, kind === "pop" ? "rgba(255,255,255,0)" : "rgba(255,255,255,0)", kind === "glow" ? "rgba(255,255,255,0.4)" : sc.ink, sc.ink, bodyFont, kind === "clean" ? pad : null) + 40 * u;
+    // 맨 위 가게 이름 알약 (테두리만)
+    const top = c.name || c.label;
+    if (top) y += pillBox("brand", top, W / 2, y, 40 * u, "rgba(255,255,255,0)", sc.ink, sc.ink, bodyFont, kind === "clean" ? pad : null) + 40 * u;
   }
 
   // 큰 제목
@@ -649,17 +648,12 @@ export function composeTrend(style: StylePreset, c: Content, size: BannerSize, i
   let infoBox: Box = { x: pad, y, w: cw, h: rest };
   if (kind !== "sport" && tall) {
     // 사진이 남는 높이의 절반 넘게 차지해 빈 곳이 생기지 않게
-    const vh = Math.min(rest * 0.58, W * (kind === "glow" ? 1 : 0.86));
+    const vh = Math.min(rest * 0.58, W * 0.86);
     if (kind === "pop") {
       const d = Math.min(vh, W * 0.74);
       photoAt(W / 2 - d / 2 - W * 0.06, y, d, d, { cornerRadius: r(d / 2), stroke: sc.ink, strokeWidth: r(10 * u) });
       offerSticker(W - pad - W * 0.17, y + d * 0.78, W * 0.36);
       y += d + 40 * u;
-    } else if (kind === "glow") {
-      photoAt(0, y, W, vh);
-      L.push({ id: "fade-t", kind: "rect", x: 0, y: r(y), width: W, height: r(vh * 0.35), fill: { from: sc.bg, to: "rgba(0,0,0,0)", dir: "vertical" } });
-      L.push({ id: "fade-b", kind: "rect", x: 0, y: r(y + vh * 0.65), width: W, height: r(vh * 0.35 + 2), fill: { from: "rgba(0,0,0,0)", to: sc.bg2 ?? sc.bg, dir: "vertical" } });
-      y += vh + 20 * u;
     } else {
       photoAt(pad, y, cw, vh, { cornerRadius: r(36 * u) });
       offerSticker(pad + cw - W * 0.12, y + vh * 0.12, W * 0.3);
@@ -685,27 +679,7 @@ export function composeTrend(style: StylePreset, c: Content, size: BannerSize, i
     infoBox = { x: pad, y, w: cw, h: H - y - footerH - H * 0.02 };
   }
 
-  // 정보 (glow 는 유리 카드)
-  if (kind === "glow") {
-    const items = [...(c.points ?? []), ...(c.menus ?? []).map((m) => `${m.name}  ${shortWon(m.price)}`)].slice(0, 4);
-    if (c.offer) items.unshift(c.offer);
-    const n = Math.max(1, items.length);
-    const gap = Math.min(22 * u, infoBox.h * 0.03);
-    const ch = Math.min(190 * u, (infoBox.h - gap * (n - 1)) / n);
-    const top = infoBox.y + Math.max(0, (infoBox.h - (ch * n + gap * (n - 1))) / 2);
-    const icon = Math.min(52 * u, ch * 0.5);
-    items.forEach((t, i) => {
-      const cy = top + i * (ch + gap);
-      L.push({ id: `card-${i}`, kind: "rect", x: r(infoBox.x), y: r(cy), width: r(infoBox.w), height: r(ch), fill: "rgba(255,255,255,0.06)", stroke: "rgba(255,255,255,0.18)", strokeWidth: Math.max(2, r(2 * u)), cornerRadius: r(Math.min(24 * u, ch / 3)) });
-      L.push(path(`card-icon-${i}`, "sparkle", infoBox.x + ch * 0.25, cy + ch / 2 - icon / 2, icon, sc.accent));
-      const fs = Math.min(ch * 0.38, fitFont(t, infoBox.w - ch * 0.25 - icon - 50 * u, 50 * u));
-      L.push(text(`card-${i}-t`, t, infoBox.x + ch * 0.25 + icon + 24 * u, cy + (ch - fs * 1.15) / 2, infoBox.w - ch * 0.25 - icon - 40 * u, fs, "sans", sc.ink, "left", "700"));
-    });
-    // 아래 띠: 강조색 그라데이션
-    L.push({ id: "footband", kind: "rect", x: 0, y: r(H - footerH - H * 0.01), width: W, height: r(footerH + H * 0.01), fill: { from: "rgba(0,0,0,0)", to: sc.accent, dir: "vertical" }, opacity: 0.55 });
-  } else {
-    infoVisual(infoBox, infoBox.w === cw && kind !== "clean" ? "center" : "left");
-  }
+  infoVisual(infoBox, infoBox.w === cw && kind !== "clean" ? "center" : "left");
 
   footer({ x: pad, y: H - footerH - H * 0.02, w: cw, h: footerH }, kind === "clean" ? "left" : "center");
   return { background: sc.bg, layers: L };

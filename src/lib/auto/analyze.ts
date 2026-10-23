@@ -21,7 +21,7 @@ const MOODS = ["luxury", "warm", "clean", "bright", "chic", "natural"] as const;
 const TONES = ["polite", "friendly", "bold"] as const;
 const AUDIENCES = ["young", "middle", "all"] as const;
 const SIZES = ["xbanner", "banner3000", "a2", "a3", "a4", "sns"] as const;
-const STYLES = ["directors_cut", "giant_object", "reality_warp", "opt_out_editorial"] as const;
+const STYLES = ["directors_cut", "giant_object", "reality_warp", "opt_out_editorial", "trend_pop", "trend_sport", "trend_clean"] as const;
 
 const str = { type: "string" } as const;
 const SCHEMA = {
@@ -120,9 +120,10 @@ const SYSTEM = `당신은 동네 가게(에스테틱·피부관리샵, 음식점
 2. 디자인 조건: 용도, 분위기, 말투, 손님층, 크기.
    - 사장님이 직접 고른 조건이 있으면 그대로 따릅니다. 없으면 가게 업종·이름·소개에서 어울리는 분위기를 고릅니다.
    - 크기를 말하지 않았으면 xbanner, banner3000, a3 한 세트로 합니다.
-   - 스타일은 아래 4개 중 이 가게와 용도에 어울리는 순서로 3개를 고릅니다.
+   - 스타일은 아래 7개 중 이 가게와 용도에 어울리는 순서로 3개를 고릅니다. 할인·오픈·이벤트·가격 안내처럼 정보를 크게 알려야 하면 trend_ 3종을 앞에 둡니다.
      directors_cut(영화 속 한 장면: 빛과 그림자가 있는 장면, 감성·분위기형 가게), giant_object(한눈에 꽂히는 제품: 대표 제품·관리·음식 하나를 크게, 신메뉴·할인),
-     reality_warp(꿈같은 현실: 현실 속 낯선 변형 하나, 새 관리·메뉴·이벤트로 눈길 끌기), opt_out_editorial(조용한 고급스러움: 여백과 사진 한 장, 고급 관리실·고급 식당·회원권).
+     reality_warp(꿈같은 현실: 현실 속 낯선 변형 하나, 새 관리·메뉴·이벤트로 눈길 끌기), opt_out_editorial(조용한 고급스러움: 여백과 사진 한 장, 고급 관리실·고급 식당·회원권),
+     trend_pop(임팩트 팝: 검정 단색 바탕 + 초대형 글자 + 별 터짐 스티커, 할인·오픈·젊은 손님), trend_sport(에너지 컬러: 위 사진 + 파란 바탕 + 말랑한 큰 글자, 헬스·운동·키즈·활기찬 가게), trend_clean(모던 클린: 밝은 바탕 + 블랙 굵은 카피 + 가격 타일, 카페·디저트·음식·제품).
    - 배경 그림 소재(subject)는 영어 명사구로 씁니다. 관리샵은 사람 얼굴·손은 피하고 제품, 수건, 돌, 꽃, 물, 유리, 공간 같은 것으로, 음식점은 대표 메뉴 음식을 맛있어 보이게(김, 윤기, 불맛) 정합니다.
 3. 배너 문구: 머리글 1개, 제목 후보 3개, 부제 후보 3개, 장점·안내 3~4개.
    - 사장님이 적은 정보(메뉴·가격·혜택·기간·장점·운영 방식)는 빠짐없이 배너에 들어가도록 가게 정보와 장점 칸에 옮깁니다. 배너는 정보가 꽉 차 보여야 합니다.

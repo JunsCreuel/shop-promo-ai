@@ -18,7 +18,7 @@ export type PlanCard = {
   credits: number;
   /** 이 정도 만들 수 있어요 */
   example: string;
-  /** 고를 수 있는 디자인 스타일: auto = AI 추천만, guide = 가이드 4종, all = 전체 + 매장 배너형 */
+  /** 고를 수 있는 디자인 스타일: auto = AI 추천만, guide = 가이드·트렌디 스타일, all = 전체 + 매장 배너형 */
   styles: "auto" | "guide" | "all";
   /** 고를 수 있는 크기: xbanner = X배너만 */
   sizes: "xbanner" | "all";
