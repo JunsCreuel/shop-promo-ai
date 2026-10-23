@@ -11,7 +11,7 @@ import { EditError, editDesign, editLayerSchema } from "@/lib/auto/edit";
 
 /**
  * POST /api/auto/edit — 말로 고치기: 원장님 요청대로 지금 디자인의 레이어를 고친다 (바꿀 칸만 돌려줌).
- * 로그인한 원장님만, 1크레딧. 악용 막기: 같은 IP 하루 60번, 사이트 전체 하루 1200번.
+ * 로그인한 원장님만, 100크레딧. 악용 막기: 같은 IP 하루 60번, 사이트 전체 하루 1200번.
  */
 
 const bodySchema = z.object({

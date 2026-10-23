@@ -9,8 +9,9 @@ import { CREDIT_COST, planCard, type CreditAction, type CreditPlan, type CreditS
 /**
  * 크레딧 (서버 전용). 브라우저는 이 문서를 읽거나 쓸 수 없다 (firestore.rules 전부 거부).
  *
- * credits/{uid}       = { plan, balance, createdAt, updatedAt }  — 처음 쓸 때 무료 체험 크레딧으로 만든다
- * creditTickets/{id}  = { uid, design, image, expiresAt }       — 새 디자인 쿠폰: 분석(2크레딧) 뒤 첫 설계·첫 사진은 무료
+ * credits/{uid}       = { plan, balance, unit, createdAt, updatedAt }  — 처음 쓸 때 무료 체험 크레딧으로 만든다
+ *   unit = 100: 크레딧 100 단위로 바꾼 뒤(2026-10-23)의 문서. 없으면 예전 문서라 읽을 때 balance ×100 으로 한 번 바꾼다
+ * creditTickets/{id}  = { uid, design, image, expiresAt }       — 새 디자인 쿠폰: 분석(200크레딧) 뒤 첫 설계·첫 사진은 무료
  *
  * - 관리자(role manager, MANAGER_EMAILS)는 세지 않는다.
  * - AI 호출이 실패하면 refund 로 돌려준다.
@@ -20,7 +21,16 @@ const CREDITS = "credits";
 const TICKETS = "creditTickets";
 const TICKET_MS = 30 * 60 * 1000;
 
-type CreditDoc = { plan: CreditPlan; balance: number };
+type CreditDoc = { plan: CreditPlan; balance: number; unit?: number };
+const UNIT = 100;
+
+/** 예전(1 단위) 문서면 100 단위로 바꿔 쓴다 (거래 안에서) */
+function migrate(tx: FirebaseFirestore.Transaction, ref: FirebaseFirestore.DocumentReference, d: CreditDoc): CreditDoc {
+  if (d.unit === UNIT) return d;
+  const next = { ...d, balance: Math.round(d.balance * UNIT), unit: UNIT };
+  tx.update(ref, { balance: next.balance, unit: UNIT, updatedAt: new Date().toISOString() });
+  return next;
+}
 
 function isUnlimited(user: SessionUser): boolean {
   return user.role === "manager";
@@ -28,7 +38,7 @@ function isUnlimited(user: SessionUser): boolean {
 
 function fresh(): CreditDoc & { createdAt: string; updatedAt: string } {
   const now = new Date().toISOString();
-  return { plan: "free", balance: planCard("free").credits, createdAt: now, updatedAt: now };
+  return { plan: "free", balance: planCard("free").credits, unit: UNIT, createdAt: now, updatedAt: now };
 }
 
 export async function getCreditStatus(user: SessionUser): Promise<CreditStatus> {
@@ -36,7 +46,7 @@ export async function getCreditStatus(user: SessionUser): Promise<CreditStatus> 
   const ref = db.collection(CREDITS).doc(user.uid);
   const doc = await db.runTransaction(async (tx) => {
     const snap = await tx.get(ref);
-    if (snap.exists) return snap.data() as CreditDoc;
+    if (snap.exists) return migrate(tx, ref, snap.data() as CreditDoc);
     const d = fresh();
     tx.create(ref, d);
     return d;
@@ -71,10 +81,12 @@ export async function chargeCredits(user: SessionUser, action: CreditAction, tic
   const ref = db.collection(CREDITS).doc(user.uid);
   const status = await db.runTransaction(async (tx) => {
     const snap = await tx.get(ref);
-    const cur = snap.exists ? (snap.data() as CreditDoc) : fresh();
+    const raw = snap.data() as CreditDoc | undefined;
+    // 예전(1 단위) 문서면 100 단위로 바꿔서 계산하고 같이 저장한다
+    const cur = raw ? { ...raw, balance: raw.unit === UNIT ? raw.balance : Math.round(raw.balance * UNIT) } : fresh();
     if (cur.balance < cost) throw new HttpError(402, "quota_exceeded", "크레딧이 부족해요.");
     const balance = cur.balance - cost;
-    if (snap.exists) tx.update(ref, { balance, updatedAt: new Date().toISOString() });
+    if (snap.exists) tx.update(ref, { balance, unit: UNIT, updatedAt: new Date().toISOString() });
     else tx.create(ref, { ...fresh(), balance });
     return { plan: cur.plan, balance, unlimited: false };
   });

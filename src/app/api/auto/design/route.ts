@@ -11,7 +11,7 @@ import { DIRECTIONS, DesignError, designSpec } from "@/lib/auto/design";
 
 /**
  * POST /api/auto/design — AI 아트디렉터가 배너 설계도 1장을 만든다 (화면이 방향을 바꿔 3번 부름).
- * 비용: 1크레딧 (새 디자인 쿠폰이 있으면 무료). 악용 막기: 같은 IP 하루 80번, 사이트 전체 하루 2000번. 다른 사이트에서 보낸 요청은 막는다.
+ * 비용: 100크레딧 (새 디자인 쿠폰이 있으면 무료). 악용 막기: 같은 IP 하루 80번, 사이트 전체 하루 2000번. 다른 사이트에서 보낸 요청은 막는다.
  */
 
 const str = (n: number) => z.string().max(n).default("");

@@ -12,7 +12,7 @@ import { ResearchError, researchMarket } from "@/lib/auto/research";
 
 /**
  * POST /api/auto/research — 시장 조사: 요청 문장에 "평균 가격·주변 시세·다른 가게 참고"가 있으면 화면이 먼저 부른다.
- * 스탠다드·프로·관리자만, 2크레딧. 악용 막기: 같은 IP 하루 30번, 사이트 전체 하루 600번.
+ * 스탠다드·프로·관리자만, 200크레딧. 악용 막기: 같은 IP 하루 30번, 사이트 전체 하루 600번.
  */
 
 const str = (max: number) => z.string().max(max).default("");

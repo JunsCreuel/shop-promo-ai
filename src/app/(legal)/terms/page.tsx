@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { SITE } from "@/config/site";
 import { CONSENT_VERSIONS } from "@/lib/security/consents";
-import { CREDIT_USES, PLAN_CARDS } from "@/lib/credits/plans";
+import { CREDIT_USES, PLAN_CARDS, fmtCredits } from "@/lib/credits/plans";
 import { LegalTitle, List, Section, Table, Todo } from "../_components/Legal";
 
 export const metadata: Metadata = { title: "이용약관" };
@@ -72,9 +72,9 @@ export default function TermsPage() {
         />
         <Table
           head={["요금제", "월 요금 (부가세 별도)", "월 크레딧"]}
-          rows={paid.map((p) => [p.name, won(p.price), `${p.credits}`])}
+          rows={paid.map((p) => [p.name, won(p.price), fmtCredits(p.credits)])}
         />
-        <Table head={["쓰는 곳", "크레딧"]} rows={CREDIT_USES.map((u) => [u.label, u.credits ? `${u.credits}` : "무료"])} />
+        <Table head={["쓰는 곳", "크레딧"]} rows={CREDIT_USES.map((u) => [u.label, u.credits ? fmtCredits(u.credits) : "무료"])} />
       </Section>
 
       <Section title="제6조 (해지와 환불)">

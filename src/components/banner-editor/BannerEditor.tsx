@@ -23,6 +23,7 @@ import { FONT_LABELS, canvasSansFamily, loadCanvasSans, loadFontFor } from "./fo
 import Link from "next/link";
 import { loadDesign, saveDesign } from "../auto-banner/designsClient";
 import { WATERMARK_BG, addWatermark } from "./watermark";
+import { CREDIT_COST, fmtCredits } from "@/lib/credits/plans";
 
 /**
  * 배너 편집기 (캔바처럼). 화면 전체를 쓴다.
@@ -923,7 +924,7 @@ function DownloadMenu({
               className="press flex w-full items-center justify-between rounded-btn px-2 py-2.5 text-left text-sm hover:bg-subtle disabled:cursor-not-allowed disabled:opacity-50"
             >
               인쇄용 고화질 JPG
-              <span className="text-xs text-muted">{hq ? "사진 2배 · 처음 1크레딧" : "스탠다드·프로 전용"}</span>
+              <span className="text-xs text-muted">{hq ? `사진 2배 · 처음 ${fmtCredits(CREDIT_COST.upscale)}크레딧` : "스탠다드·프로 전용"}</span>
             </button>
           )}
         </div>

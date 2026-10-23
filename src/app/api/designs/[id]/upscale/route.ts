@@ -10,7 +10,7 @@ import type { SessionUser } from "@/lib/types";
 
 /**
  * POST /api/designs/{id}/upscale — 인쇄용 고화질: 이 디자인의 사진 한 장을 2배로 키운다.
- * body: { name } (사진 파일 이름). 스탠다드·프로·관리자만. 처음 한 번 1크레딧, 이미 만든 건 그대로 돌려준다.
+ * body: { name } (사진 파일 이름). 스탠다드·프로·관리자만. 처음 한 번 100크레딧, 이미 만든 건 그대로 돌려준다.
  */
 
 const bodySchema = z.object({ name: z.string().regex(/^[a-f0-9]{16}\.(jpg|png|webp)$/) });

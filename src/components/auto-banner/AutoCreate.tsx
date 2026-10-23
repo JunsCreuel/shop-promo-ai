@@ -23,7 +23,7 @@ import { LiveCanvas } from "./LiveCanvas";
 import { loadDesign, saveDesign } from "./designsClient";
 import type { Layer } from "../banner-editor/templates";
 import { onCredits } from "./aiClient";
-import { researchAllowed, sizeAllowed, styleAllowed, watermarkOn, type CreditStatus } from "@/lib/credits/plans";
+import { CREDIT_COST, fmtCredits, researchAllowed, sizeAllowed, styleAllowed, watermarkOn, type CreditStatus } from "@/lib/credits/plans";
 
 /**
  * 자동 제작 화면 (/create). 입력창 하나 + 조건 설정 → 고른 크기·스타일로 디자인 1장.
@@ -31,7 +31,7 @@ import { researchAllowed, sizeAllowed, styleAllowed, watermarkOn, type CreditSta
  * - 가이드 스타일(presets.ts): AI 그림(fal.ai)을 바탕에 깔고 글씨를 얹는다 (모든 크기).
  * - 매장 배너형: AI 아트디렉터(/api/auto/design)가 블록 설계도를 만든다 (X배너 전용).
  * - 원장님이 조건 설정에서 직접 바꾼 값은 AI 가 덮어쓰지 않는다.
- * - 크레딧은 서버가 센다 (lib/credits). 새 디자인은 분석 때 2크레딧 + 첫 설계·첫 사진 쿠폰(ticket), 다시 만들기·말로 고치기는 따로.
+ * - 크레딧은 서버가 센다 (lib/credits). 새 디자인은 분석 때 200크레딧 + 첫 설계·첫 사진 쿠폰(ticket), 다시 만들기·말로 고치기는 따로.
  */
 
 const INPUT = "h-12 w-full rounded-btn border border-line bg-white px-4 text-base outline-none focus:border-2 focus:border-ink";
@@ -134,7 +134,7 @@ export default function AutoCreate({ initialName = "", initialCredits, initialDe
   // 비동기 응답 안에서 지금 올린 사진이 있는지 보려고
   const photosRef = useRef<string[]>(photos);
   const examples = useSiteList("examples", EXAMPLES);
-  // 시장 조사 (요청 문장에 "평균 가격·주변 시세·다른 가게 참고"가 있을 때만, 스탠다드부터 2크레딧)
+  // 시장 조사 (요청 문장에 "평균 가격·주변 시세·다른 가게 참고"가 있을 때만, 스탠다드부터 200크레딧)
   const [research, setResearch] = useState<ResearchState>(null);
   const researchRef = useRef("");
   useEffect(() => {
@@ -436,7 +436,7 @@ export default function AutoCreate({ initialName = "", initialCredits, initialDe
         {credits.balance !== null && (
           <div className="flex items-center justify-end gap-3 text-sm">
             <span className="tabular-nums text-body">
-              크레딧 <b className="font-bold text-ink">{credits.balance}</b>
+              크레딧 <b className="font-bold text-ink">{fmtCredits(credits.balance)}</b>
             </span>
             <a href="/pricing" className="font-medium text-brand-700 underline-offset-4 hover:underline">
               요금제
@@ -771,7 +771,7 @@ function ResultCard({
           className="press inline-flex h-10 shrink-0 items-center gap-2 rounded-full bg-ink px-5 text-sm font-medium text-white disabled:opacity-40"
         >
           {state.editing && <span className="inline-block h-4 w-4 animate-spin rounded-full border-2 border-white/40 border-t-white" aria-hidden />}
-          AI로 고치기<span className="ml-1.5 text-white/60">1크레딧</span>
+          AI로 고치기<span className="ml-1.5 text-white/60">{fmtCredits(CREDIT_COST.edit)}크레딧</span>
         </button>
       </form>
       {state.spec?.name && <p className="text-base font-bold">{state.spec.name}</p>}
@@ -786,7 +786,7 @@ function ResultCard({
           disabled={busy}
           className="press inline-flex h-11 items-center rounded-full border border-line bg-white px-4 text-sm font-medium hover:bg-subtle disabled:cursor-not-allowed disabled:opacity-50"
         >
-          {state.mode === "shop" ? "다른 디자인으로 다시 만들기" : "AI 사진 다시 만들기"} <span className="ml-1.5 text-muted">{state.mode === "shop" ? 2 : 1}크레딧</span>
+          {state.mode === "shop" ? "다른 디자인으로 다시 만들기" : "AI 사진 다시 만들기"} <span className="ml-1.5 text-muted">{fmtCredits(state.mode === "shop" ? CREDIT_COST.design + CREDIT_COST.image : CREDIT_COST.image)}크레딧</span>
           </button>
         )}
       </div>

@@ -10,7 +10,7 @@ import { AnalyzeError, analyzeShop, isAiConfigured } from "@/lib/auto/analyze";
 import { fetchPageText, isNaverPlace } from "@/lib/auto/fetchPage";
 
 /**
- * POST /api/auto/analyze — 자동 제작 "AI 담당자" (로그인한 원장님만, 새 디자인 2크레딧 + 첫 설계·사진 쿠폰).
+ * POST /api/auto/analyze — 자동 제작 "AI 담당자" (로그인한 원장님만, 새 디자인 200크레딧 + 첫 설계·사진 쿠폰).
  * 원장님 글 + (가게 홈페이지 주소가 있으면 그 글) + 메뉴판 사진을 Claude 가 읽고 가게 정보·디자인 조건·문구를 돌려준다.
  *
  * 비용·악용 막기:
