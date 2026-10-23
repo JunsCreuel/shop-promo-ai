@@ -419,7 +419,8 @@ function compose(input: ThemeInput): ThemeOutput {
         const px = cx - pw / 2;
         const b = 14 * u;
         k.rect("photo-card", px, cutTop, pw, ph, C.white, { cornerRadius: k.r(40 * u), shadow: { color: "rgba(60,50,160,0.25)", blur: k.r(24 * u), y: k.r(8 * u) } });
-        k.image("photo", src, px + b, cutTop + b, pw - b * 2, ph - b * 2, { cornerRadius: k.r(30 * u) });
+        // 세트 사진(누끼 실패 때 원래 사진)은 "set-bg" 로 둬야 다시 그릴 때 찾는다
+        k.image(photo ? "photo" : "set-bg", src, px + b, cutTop + b, pw - b * 2, ph - b * 2, { cornerRadius: k.r(30 * u) });
         k.icon("sticker-star", "star", px + pw - 84 * u, cutTop - 44 * u, 120 * u, C.star, 12);
         k.icon("sticker-heart", "heart", px - 36 * u, cutTop + ph - 90 * u, 96 * u, C.pink, -12);
       } else {
