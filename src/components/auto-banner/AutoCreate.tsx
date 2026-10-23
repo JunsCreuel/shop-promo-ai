@@ -307,9 +307,9 @@ export default function AutoCreate({ initialName = "", initialCredits, initialDe
     const photo = result.photo ?? photos[0] ?? null;
     if (result.mode === "shop") return result.spec ? { size, ...composeSpec(result.spec, footerFacts, photo, size) } : null;
     const pal = withAccent(PALETTES[eff.mood][0], eff.color);
-    const content = buildContent({ ...shop, photo: null }, eff, 0, new Date(), aiCopy);
+    const content = buildContent({ ...shop, photo: null }, eff, 0, new Date(), aiCopy, ai.status === "done" ? (ai.result?.shop.address ?? "") : "");
     return { size, ...composeStyled(STYLE_PRESETS[result.style], content, pal, size, result.photo ?? null, eff.audience, { textScale: eff.textScale, decor: eff.decor }) };
-  }, [result, photos, footerFacts, eff, shop, aiCopy]);
+  }, [result, photos, footerFacts, eff, shop, aiCopy, ai]);
 
   // 말로 고친 버전을 보고 있으면 그 버전을 보여 준다
   const shown: SetItem | null = result && result.view !== undefined && result.view >= 0 ? (result.versions?.[result.view]?.item ?? item) : item;

@@ -71,9 +71,10 @@ const SCHEMA = {
     copy: {
       type: "object",
       additionalProperties: false,
-      required: ["label", "titles", "subs"],
+      required: ["label", "titles", "subs", "points"],
       properties: {
         label: { type: "string", description: "제목 위 작은 영문 머리글 (대문자, 16자 이내)" },
+        points: { type: "array", items: str, description: "배너에 넣을 가게 장점·안내 3~4개, 각 16자 이내 (예: 1인 프라이빗 관리실, 주차 가능, 100% 예약제). 사장님 글·자료에 있는 것만. 없으면 빈 배열" },
         titles: { type: "array", items: str, description: "제목 후보 3개. 각 2줄 이내, 한 줄 10자 이내, 줄바꿈은 \\n" },
         subs: { type: "array", items: str, description: "부제 후보 3개. 각 24자 이내" },
       },
@@ -104,7 +105,7 @@ const resultSchema = z.object({
     subject: z.string().max(160),
     reason: z.string().max(200),
   }),
-  copy: z.object({ label: z.string().max(30), titles: z.array(z.string().max(40)).max(5), subs: z.array(z.string().max(60)).max(5) }),
+  copy: z.object({ label: z.string().max(30), titles: z.array(z.string().max(40)).max(5), subs: z.array(z.string().max(60)).max(5), points: z.array(z.string().max(30)).max(6).default([]) }),
   notes: z.string().max(300),
 });
 
@@ -123,7 +124,8 @@ const SYSTEM = `당신은 동네 가게(에스테틱·피부관리샵, 음식점
      directors_cut(영화 속 한 장면: 빛과 그림자가 있는 장면, 감성·분위기형 가게), giant_object(한눈에 꽂히는 제품: 대표 제품·관리·음식 하나를 크게, 신메뉴·할인),
      reality_warp(꿈같은 현실: 현실 속 낯선 변형 하나, 새 관리·메뉴·이벤트로 눈길 끌기), opt_out_editorial(조용한 고급스러움: 여백과 사진 한 장, 고급 관리실·고급 식당·회원권).
    - 배경 그림 소재(subject)는 영어 명사구로 씁니다. 관리샵은 사람 얼굴·손은 피하고 제품, 수건, 돌, 꽃, 물, 유리, 공간 같은 것으로, 음식점은 대표 메뉴 음식을 맛있어 보이게(김, 윤기, 불맛) 정합니다.
-3. 배너 문구: 머리글 1개, 제목 후보 3개, 부제 후보 3개.
+3. 배너 문구: 머리글 1개, 제목 후보 3개, 부제 후보 3개, 장점·안내 3~4개.
+   - 사장님이 적은 정보(메뉴·가격·혜택·기간·장점·운영 방식)는 빠짐없이 배너에 들어가도록 가게 정보와 장점 칸에 옮깁니다. 배너는 정보가 꽉 차 보여야 합니다.
    - 인쇄물이라 짧게 씁니다. 제목은 2줄 이내, 한 줄 10자 이내.
    - 효과·효능을 단정하거나 과장하는 표현(예: 주름 제거, 피부 재생, 100% 효과, 살 안 찌는, 병이 낫는)은 쓰지 않습니다.
    - 자료에 없는 혜택·가격·후기를 지어내지 않습니다.

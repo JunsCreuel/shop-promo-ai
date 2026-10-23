@@ -160,6 +160,7 @@ function blocksFor(c: Content, pal: Palette, u: number, audience: Audience, colo
   const titleSize = (c.title.length <= 8 ? 120 : c.title.length <= 16 ? 92 : 76) * u * big * a;
   out.push({ kind: "text", id: "title", text: c.title, size: titleSize, weight: "700", font: pal.titleFont, color: colors.ink, lh: 1.2, gap: 28 * u });
   if (c.sub) out.push({ kind: "text", id: "sub", text: c.sub, size: 38 * u * a, weight: "500", font: pal.bodyFont, color: colors.sub, lh: 1.4, gap: 24 * u });
+  if (c.points?.length) out.push({ kind: "text", id: "points", text: c.points.map((p) => `✓ ${p}`).join("\n"), size: 36 * u * a, weight: "500", font: "sans", color: colors.ink, lh: 1.55, gap: 32 * u });
   if (c.menus) {
     out.push({ kind: "rule", id: "rule", width: 120 * u, thick: 4 * u, color: colors.accent, gap: 40 * u });
     out.push({ kind: "menu", id: "menu", items: c.menus.slice(0, 8), size: 38 * u * a, font: pal.bodyFont, color: colors.ink, priceColor: colors.accent, line: colors.line, gap: 32 * u });
@@ -167,6 +168,7 @@ function blocksFor(c: Content, pal: Palette, u: number, audience: Audience, colo
   if (c.offer) out.push({ kind: "pill", id: "offer", text: c.offer, size: 44 * u * a, font: "sans", bg: colors.accent, color: colors.onAccent, gap: 44 * u });
   if (c.period) out.push({ kind: "text", id: "period", text: c.period, size: 40 * u * a, weight: "500", font: "sans", color: colors.sub, gap: 24 * u });
   out.push({ kind: "text", id: "footer", text: c.footer, size: 30 * u * a, weight: "500", font: "sans", color: colors.sub, ls: 2 * u, gap: 48 * u });
+  if (c.address) out.push({ kind: "text", id: "address", text: c.address, size: 26 * u * a, weight: "500", font: "sans", color: colors.sub, gap: 10 * u });
   return out;
 }
 
@@ -369,11 +371,15 @@ export function composeStyled(style: StylePreset, c: Content, pal: Palette, size
   const L: Layer[] = [bgLayer(W, H, image ? bgSolid : { from: pal.soft, to: bgSolid, dir: "diagonal" })];
   if (image) L.push(photoLayer(image, 0, 0, W, H));
 
-  const solid = light ? "rgba(0,0,0,0.66)" : "rgba(255,255,255,0.82)";
+  // 정보가 많으면(메뉴·장점) 글 칸을 키우고 바탕을 더 짙게 깐다 (사진은 조금 덜 보여도 정보가 다 들어가게)
+  const rich = Boolean(c.menus?.length || c.points?.length);
+  const frac = rich ? 0.58 : 0.42;
+  const solid = light ? (rich ? "rgba(0,0,0,0.78)" : "rgba(0,0,0,0.66)") : rich ? "rgba(255,255,255,0.9)" : "rgba(255,255,255,0.82)";
   const clear = light ? "rgba(0,0,0,0)" : "rgba(255,255,255,0)";
   const r = Math.round;
-  if (area === "top") L.push({ id: "scrim", kind: "rect", x: 0, y: 0, width: W, height: r(H * 0.6), fill: { from: solid, to: clear, dir: "vertical" } });
-  if (area === "bottom") L.push({ id: "scrim", kind: "rect", x: 0, y: r(H * 0.4), width: W, height: r(H * 0.6), fill: { from: clear, to: solid, dir: "vertical" } });
+  const scrimH = Math.min(1, frac + 0.18);
+  if (area === "top") L.push({ id: "scrim", kind: "rect", x: 0, y: 0, width: W, height: r(H * scrimH), fill: { from: solid, to: clear, dir: "vertical" } });
+  if (area === "bottom") L.push({ id: "scrim", kind: "rect", x: 0, y: r(H * (1 - scrimH)), width: W, height: r(H * scrimH), fill: { from: clear, to: solid, dir: "vertical" } });
   if (area === "left") L.push({ id: "scrim", kind: "rect", x: 0, y: 0, width: r(W * 0.62), height: H, fill: { from: solid, to: clear, dir: "horizontal" } });
   if (area === "right") L.push({ id: "scrim", kind: "rect", x: r(W * 0.38), y: 0, width: r(W * 0.62), height: H, fill: { from: clear, to: solid, dir: "horizontal" } });
 
@@ -385,12 +391,13 @@ export function composeStyled(style: StylePreset, c: Content, pal: Palette, size
   const blocks = blocksFor(c, typed, uu, audience, colors, 1.15).map((b) => (b.id === "label" && b.kind === "text" ? { ...b, color: light ? "#ffffff" : pal.accent } : b));
   const box =
     area === "top"
-      ? { x: W * 0.08, y: H * 0.06, w: W * 0.84, h: H * 0.42 }
+      ? { x: W * 0.08, y: H * 0.06, w: W * 0.84, h: H * frac }
       : area === "bottom"
-        ? { x: W * 0.08, y: H * 0.52, w: W * 0.84, h: H * 0.42 }
+        ? { x: W * 0.08, y: H * (0.94 - frac), w: W * 0.84, h: H * frac }
         : area === "left"
           ? { x: H * 0.16, y: H * 0.12, w: W * 0.42, h: H * 0.76 }
           : { x: W * 0.56, y: H * 0.12, w: W * 0.44 - H * 0.16, h: H * 0.76 };
-  L.push(...stack(blocks, box, "left", area === "bottom" ? "bottom" : area === "top" ? "top" : "center", land ? 2 : 1.5));
+  // 정보가 많으면 글 칸을 다 채울 만큼 키운다 (작은 글자가 한쪽에만 몰리지 않게)
+  L.push(...stack(blocks, box, "left", area === "bottom" ? "bottom" : area === "top" ? "top" : "center", land ? 2 : rich ? 2.4 : 1.5));
   return { background: bgSolid, layers: L };
 }

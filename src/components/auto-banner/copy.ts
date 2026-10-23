@@ -11,6 +11,10 @@ export type Content = {
   offer?: string;
   menus?: MenuItem[];
   period?: string;
+  /** 가게 장점·안내 (AI 가 사장님 글에서 뽑음) */
+  points?: string[];
+  /** 주소 (맨 아래 작은 줄) */
+  address?: string;
   footer: string;
 };
 
@@ -81,9 +85,9 @@ export function formatPrice(raw: string): string {
 }
 
 /** AI 담당자가 쓴 문구 (있으면 규칙 문구 대신 쓴다) */
-export type AiCopy = { label: string; titles: string[]; subs: string[] };
+export type AiCopy = { label: string; titles: string[]; subs: string[]; points?: string[] };
 
-export function buildContent(shop: ShopInput, opt: AutoOptions, variant: number, now = new Date(), ai: AiCopy | null = null): Content {
+export function buildContent(shop: ShopInput, opt: AutoOptions, variant: number, now = new Date(), ai: AiCopy | null = null, address = ""): Content {
   const name = shop.name.trim() || "우리 가게";
   const aiTitles = ai?.titles.map((t) => t.trim()).filter(Boolean) ?? [];
   const titles = aiTitles.length ? aiTitles : TITLES[opt.purpose][opt.tone];
@@ -95,6 +99,10 @@ export function buildContent(shop: ShopInput, opt: AutoOptions, variant: number,
   const sub = intro || (aiSubs.length ? aiSubs[variant % aiSubs.length] : SUBS[opt.purpose]?.[opt.tone]);
 
   const c: Content = { label: ai?.label.trim() || LABELS[opt.purpose], title, footer };
+  // 사장님이 적은 정보는 용도와 상관없이 다 넣는다 (두세 줄만 남는 배너 방지)
+  const points = (ai?.points ?? []).map((p) => p.trim()).filter(Boolean).slice(0, 4);
+  if (points.length) c.points = points;
+  if (address.trim()) c.address = address.trim();
   switch (opt.purpose) {
     case "price":
     case "membership":
@@ -110,6 +118,7 @@ export function buildContent(shop: ShopInput, opt: AutoOptions, variant: number,
       c.sub = sub;
       c.offer = shop.benefit.trim() || (opt.purpose === "open" ? "오픈 기념 혜택" : "혜택을 적어 주세요");
       if (shop.period.trim()) c.period = shop.period.trim();
+      if (menus.length) c.menus = menus.slice(0, 6);
   }
   return c;
 }
