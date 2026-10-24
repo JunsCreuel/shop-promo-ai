@@ -106,7 +106,7 @@ export default async function Home() {
       </header>
 
       <main>
-        {/* 1. 첫 화면: 어두운 사진 배경 + 질문형 제목 + 유리 입력창 (트리포 스튜디오 느낌, DESIGN.md 6장) */}
+        {/* 1. 첫 화면: 어두운 사진 배경 + 타이핑 제목 + "만들기 시작" 버튼 (수노처럼 작업 화면으로) */}
         <section className="relative isolate overflow-hidden bg-[#140d09] px-5 pb-20 pt-20 md:pb-28 md:pt-28">
           {/* eslint-disable-next-line @next/next/no-img-element -- 배경 장식 사진 */}
           <img src="/styles/directors_cut.jpg" alt="" aria-hidden className="absolute inset-0 -z-10 h-full w-full scale-110 object-cover opacity-70 blur-2xl" />
