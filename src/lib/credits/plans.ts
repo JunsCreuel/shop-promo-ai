@@ -1,5 +1,6 @@
 /**
- * 크레딧 요금제 (2026-10-20 확정, CLAUDE.md "요금제 결정"). 화면·서버가 같이 쓴다.
+ * 크레딧 요금제 (2026-10-24 개편, CLAUDE.md "요금제 결정"). 화면·서버가 같이 쓴다.
+ * 라이트는 맛보기, 스탠다드가 주력 (요금 2배에 크레딧 5배, 라이트는 추가 구매 없음).
  * 요금은 모두 부가세 별도. 결제는 아직 붙이지 않았다 (요금제 화면은 "준비 중").
  */
 
@@ -15,6 +16,15 @@ export function fmtCredits(n: number): string {
   return n.toLocaleString("ko-KR");
 }
 export type CreditAction = keyof typeof CREDIT_COST;
+
+/** 카드뉴스 한 세트: 글 + 표지 사진 200, 내용 장(표지·마무리 뺀 장)마다 AI 사진 100 */
+export function cardsCost(count: number): number {
+  return CREDIT_COST.cards + CREDIT_COST.image * Math.max(0, count - 2);
+}
+/** 새 디자인(배너) 한 장 값 (요금표 "배너 1장당") */
+export function perDesignWon(p: { price: number; credits: number }): number {
+  return p.price ? Math.round(p.price / (p.credits / CREDIT_COST.analyze) / 10) * 10 : 0;
+}
 
 export type PlanCard = {
   id: CreditPlan;
@@ -39,9 +49,9 @@ export type PlanCard = {
 
 export const PLAN_CARDS: PlanCard[] = [
   { id: "free", name: "무료 체험", price: 0, credits: 200, example: "디자인 1장", styles: "auto", sizes: "xbanner", quality: "미리보기 (워터마크)", keep: "7일", rollover: "—", topUp: null, extra: "—" },
-  { id: "lite", name: "라이트", price: 29000, credits: 4000, example: "디자인 15장 + 수정 10번", styles: "guide", sizes: "all", quality: "화면용 PNG", keep: "최근 30개", rollover: "—", topUp: 9900, extra: "—" },
-  { id: "standard", name: "스탠다드", price: 49000, credits: 8000, example: "디자인 30장 + 수정 20번", styles: "all", sizes: "all", quality: "인쇄용 고화질", keep: "무제한", rollover: "다음 달까지", topUp: 8900, extra: "카드뉴스" },
-  { id: "pro", name: "프로", price: 99000, credits: 22000, example: "디자인 100장 + 수정 20번", styles: "all", sizes: "all", quality: "인쇄용 고화질", keep: "무제한", rollover: "다음 달까지", topUp: 7900, extra: "카드뉴스 + 블로그 (예정)" },
+  { id: "lite", name: "라이트", price: 19000, credits: 1000, example: "배너 4장 + 수정 2번", styles: "guide", sizes: "all", quality: "화면용 PNG", keep: "최근 30개", rollover: "—", topUp: null, extra: "—" },
+  { id: "standard", name: "스탠다드", price: 39000, credits: 5000, example: "배너 8장 + 카드뉴스 4세트 + 수정 10번", styles: "all", sizes: "all", quality: "인쇄용 고화질", keep: "무제한", rollover: "다음 달까지", topUp: 8900, extra: "카드뉴스" },
+  { id: "pro", name: "프로", price: 79000, credits: 12000, example: "배너 20장 + 카드뉴스 10세트 + 수정 20번", styles: "all", sizes: "all", quality: "인쇄용 고화질", keep: "무제한", rollover: "다음 달까지", topUp: 7900, extra: "카드뉴스 + 블로그 (예정)" },
 ];
 
 export function planCard(id: CreditPlan): PlanCard {
@@ -57,7 +67,7 @@ export const CREDIT_USES: { label: string; credits: number }[] = [
   { label: "말로 고치기 + 새 사진", credits: 200 },
   { label: "인쇄용 고화질 (사진 1장 처음 한 번, 스탠다드·프로 전용)", credits: 100 },
   { label: "시장 조사 (요청에 평균 가격·시장 조사·다른 가게 참고, 스탠다드·프로 전용)", credits: 200 },
-  { label: "인스타 카드뉴스 한 세트 (글 + 표지 AI 사진, 스탠다드·프로 전용)", credits: 200 },
+  { label: "인스타 카드뉴스 한 세트 (글 + 표지 사진 200, 내용 장마다 AI 사진 100 · 6장 600, 스탠다드·프로 전용)", credits: 600 },
   { label: "카드뉴스 한 장 문구 다시 쓰기 (더 짧게·자세히·재밌게)", credits: 100 },
   { label: "편집기에서 직접 고치기 · 이미지 저장", credits: 0 },
 ];

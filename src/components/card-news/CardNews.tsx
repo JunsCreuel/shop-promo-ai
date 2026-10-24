@@ -16,12 +16,12 @@ import { CARD_THEMES, CARD_THEME_IDS, THEME_IMAGE, THEME_PALETTE, isCardTheme, t
 import { callCards, callImage, callRewrite, onCredits, type CardsAi } from "../auto-banner/aiClient";
 import { loadDesign, saveDesign } from "../auto-banner/designsClient";
 import { CARD_SIZES, composeCard } from "./composeCard";
-import { CREDIT_COST, cardsAllowed, fmtCredits, type CreditStatus } from "@/lib/credits/plans";
+import { CREDIT_COST, cardsAllowed, cardsCost, fmtCredits, type CreditStatus } from "@/lib/credits/plans";
 
 /**
  * 인스타 카드뉴스 (/create/cards, 스탠다드·프로 전용).
- * 문장 한 줄 → AI 가 5~8장 글·인스타 본문·해시태그를 짠다(/api/auto/cards) → 표지 사진 1장(쿠폰으로 무료)
- * → 트렌디 스타일로 장마다 그린다. 장마다 바로 고치기, 사진 넣기(100크레딧), 편집기로 열기, 실제 크기 PNG 내려받기.
+ * 문장 한 줄 → AI 가 5~8장 글·인스타 본문·해시태그를 짠다(/api/auto/cards, 200) → 표지 사진(쿠폰으로 무료)과
+ * 내용 장마다 AI 사진(장당 100)을 한꺼번에 만든다 → 장마다 그린다. 장마다 글 고치기·바로 고치기, 사진 다시, 편집기, 실제 크기 PNG.
  * 한 세트는 내 디자인 한 칸(mode "cards", pages = 장마다 레이어, meta = 글·비율)으로 저장하고 ?d= 로 다시 연다.
  */
 
@@ -132,6 +132,11 @@ export default function CardNews({ initialCredits, initialDesignId, initialText 
   }, [initialDesignId]);
 
   const allowed = !credits || credits.unlimited || cardsAllowed(credits.plan);
+  const busy = Object.values(photos).some((p) => p.status === "loading");
+  const cost = cardsCost(count);
+  const short = Boolean(credits && !credits.unlimited && credits.balance < cost);
+  // 글 고치기 칸이 열린 장
+  const [textOpen, setTextOpen] = useState<number | null>(null);
 
   async function photoFor(ai: CardsAi, i: number, ticket: string | null) {
     setPhotos((p) => ({ ...p, [i]: { image: p[i]?.image ?? null, cutout: null, status: "loading" } }));
@@ -157,7 +162,7 @@ export default function CardNews({ initialCredits, initialDesignId, initialText 
   const resultRef = useRef<HTMLDivElement>(null);
 
   async function make() {
-    if (!text.trim() || run.status === "loading") return;
+    if (!text.trim() || run.status === "loading" || busy || short) return;
     window.setTimeout(() => resultRef.current?.scrollIntoView({ behavior: "smooth", block: "start" }), 80);
     setRun({ status: "loading" });
     setEdited({});
@@ -170,7 +175,9 @@ export default function CardNews({ initialCredits, initialDesignId, initialText 
     if (r.kind === "off") return setRun({ status: "error", message: "카드뉴스 기능이 아직 연결되지 않았어요." });
     if (r.kind === "error") return setRun({ status: "error", message: r.message });
     setRun({ status: "done", ai: { ...r.result, tone }, shape });
-    await photoFor(r.result, 0, r.ticket);
+    // 표지 + 내용 장 사진을 한꺼번에 (마무리 장은 글만)
+    const jobs = r.result.slides.slice(0, MAX_PAGES).flatMap((sl, i) => (i === 0 ? [photoFor(r.result, 0, r.ticket)] : sl.kind === "content" ? [photoFor(r.result, i, null)] : []));
+    await Promise.all(jobs);
   }
 
   // 첫 화면에서 카드뉴스를 골라 만들기를 눌렀으면 바로 만든다 (한 번만)
@@ -198,8 +205,6 @@ export default function CardNews({ initialCredits, initialDesignId, initialText 
       return edited[i] ? { ...base, layers: edited[i] } : base;
     });
   }, [run, photos, edited]);
-
-  const busy = Object.values(photos).some((p) => p.status === "loading");
 
   // 저장: 사진이 다 나온 뒤, 고친 뒤 2초 쉬면 자동으로
   useEffect(() => {
@@ -368,8 +373,11 @@ export default function CardNews({ initialCredits, initialDesignId, initialText 
                 크레딧 <b className="font-bold text-ink">{fmtCredits(credits.balance)}</b>
               </span>
             )}
-            <Button onClick={() => void make()} loading={run.status === "loading"} disabled={!text.trim()}>
-              카드뉴스 만들기<span className="ml-1.5 text-white/70">{fmtCredits(CREDIT_COST.cards)}크레딧</span>
+            <Button onClick={() => void make()} loading={run.status === "loading" || busy} disabled={!text.trim() || short}>
+              {short ? "크레딧 부족" : "카드뉴스 만들기"}
+              <span className="ml-1.5 text-white/70">
+                {count}장 · {fmtCredits(cost)}크레딧
+              </span>
             </Button>
           </div>
         </div>
@@ -431,6 +439,14 @@ export default function CardNews({ initialCredits, initialDesignId, initialText 
                       ))}
                     </div>
                     {rewriteErr[i] && <p className="text-xs text-red-700">{rewriteErr[i]}</p>}
+                    {run.ai.slides[i] && (
+                      <>
+                        <Button variant="secondary" size="sm" className="h-8 w-full text-xs" aria-expanded={textOpen === i} onClick={() => setTextOpen(textOpen === i ? null : i)}>
+                          {textOpen === i ? "글 고치기 닫기" : "글 고치기"}
+                        </Button>
+                        {textOpen === i && <SlideText key={`${i}-${run.ai.slides[i].title}`} slide={run.ai.slides[i]} onApply={(patch) => redraw(i, patch)} />}
+                      </>
+                    )}
                     {kind === "cover" && (run.ai.hooks?.length ?? 0) > 1 && (
                       <div className="space-y-1.5" role="radiogroup" aria-label="표지 제목">
                         {run.ai.hooks!.map((h) => {
@@ -467,6 +483,39 @@ export default function CardNews({ initialCredits, initialDesignId, initialText 
         )}
       </div>
     </div>
+  );
+}
+
+/** 한 장 글 고치기 (제목·설명·항목 한 줄에 하나). 적용하면 그 장만 새로 그린다 (사진은 그대로) */
+function SlideText({ slide, onApply }: { slide: CardsAi["slides"][number]; onApply: (patch: Partial<CardsAi["slides"][number]>) => void }) {
+  const [title, setTitle] = useState(slide.title);
+  const [body, setBody] = useState(slide.body);
+  const [points, setPoints] = useState(slide.points.join("\n"));
+  const field = "w-full rounded-btn border border-line bg-white px-3 py-2 text-sm outline-none focus:border-ink";
+  return (
+    <form
+      className="space-y-2 rounded-xl border border-line bg-surface p-3"
+      onSubmit={(e) => {
+        e.preventDefault();
+        onApply({ title: title.trim(), body: body.trim(), points: points.split("\n").map((p) => p.trim()).filter(Boolean).slice(0, 8) });
+      }}
+    >
+      <label className="block text-xs font-medium text-muted">
+        제목
+        <textarea rows={2} value={title} onChange={(e) => setTitle(e.target.value)} maxLength={80} className={cn(field, "mt-1 resize-none")} />
+      </label>
+      <label className="block text-xs font-medium text-muted">
+        설명
+        <textarea rows={3} value={body} onChange={(e) => setBody(e.target.value)} maxLength={300} className={cn(field, "mt-1 resize-none")} />
+      </label>
+      <label className="block text-xs font-medium text-muted">
+        항목 (한 줄에 하나, 가격은 이름 | 가격)
+        <textarea rows={4} value={points} onChange={(e) => setPoints(e.target.value)} maxLength={600} className={cn(field, "mt-1 resize-none")} />
+      </label>
+      <Button type="submit" size="sm" className="w-full">
+        적용
+      </Button>
+    </form>
   );
 }
 
