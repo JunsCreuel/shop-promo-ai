@@ -21,19 +21,27 @@ const NAV: NavItem[] = [
 
 /**
  * 만들기 화면 틀 (수노 작업 화면처럼, 2026-10-24 사용자 지시).
- * PC(lg 이상) = 왼쪽 메뉴 막대 + 오른쪽 작업 칸(화면 높이에 고정, 칸마다 따로 스크롤).
+ * 태블릿·PC(md 이상) = 왼쪽 메뉴 막대 + 오른쪽 작업 칸(화면 높이에 고정, 칸마다 따로 스크롤).
  * 휴대폰·태블릿 = 위 머리줄(메뉴 버튼) + 아래로 이어지는 한 줄.
  */
 export function StudioShell({ admin = false, children }: { admin?: boolean; children: ReactNode }) {
   const path = usePathname();
-  const items: NavItem[] = [...NAV, ...(admin ? [{ href: "/admin", label: "관리", icon: "chart" as IconName, accent: true }] : [])];
+  const items: NavItem[] = [
+    ...NAV,
+    ...(admin
+      ? [
+          { href: "/admin", label: "관리", icon: "chart" as IconName, accent: true },
+          { href: "/?home=1", label: "첫 화면 수정", icon: "home" as IconName, accent: true },
+        ]
+      : []),
+  ];
   return (
-    <div className="min-h-screen bg-white text-ink lg:flex lg:h-screen lg:overflow-hidden">
-      <div className="lg:hidden">
+    <div className="min-h-screen bg-white text-ink md:flex md:h-screen md:overflow-hidden">
+      <div className="md:hidden">
         <AppHeader links={items.filter((l) => l.href !== path)} />
       </div>
-      <aside className="hidden w-56 shrink-0 flex-col border-r border-line-soft bg-white px-3 py-5 lg:flex">
-        <Link href="/" className="px-3 font-display text-lg font-bold">
+      <aside className="hidden w-56 shrink-0 flex-col border-r border-line-soft bg-white px-3 py-5 md:flex">
+        <Link href="/create" className="px-3 font-display text-lg font-bold">
           <Logo />
         </Link>
         <nav className="mt-8 flex flex-col gap-0.5">
@@ -60,7 +68,7 @@ export function StudioShell({ admin = false, children }: { admin?: boolean; chil
           <LogoutButton className="h-11 justify-start gap-3 px-3" />
         </div>
       </aside>
-      <main className="min-w-0 flex-1 lg:overflow-hidden">{children}</main>
+      <main className="min-w-0 flex-1 md:overflow-y-auto lg:overflow-hidden">{children}</main>
     </div>
   );
 }

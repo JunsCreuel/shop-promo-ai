@@ -7,6 +7,7 @@ import { HeroPrompt } from "@/components/landing/HeroPrompt";
 import { PlanTable } from "@/components/pricing/PlanTable";
 import { Editable as E, SiteTextProvider } from "@/components/content/SiteText";
 import { getSessionUser } from "@/lib/auth/session";
+import { redirect } from "next/navigation";
 import { LogoutButton } from "@/components/auth/LogoutButton";
 import { getSiteContent } from "@/lib/content/store";
 
@@ -64,8 +65,10 @@ const FAQS = [
 const LABEL = "text-sm font-medium text-brand-700";
 const H2 = "mt-3 text-xl font-bold leading-snug md:text-2xl";
 
-export default async function Home() {
-  const [content, user] = await Promise.all([getSiteContent(), getSessionUser()]);
+export default async function Home({ searchParams }: PageProps<"/">) {
+  const [content, user, { home }] = await Promise.all([getSiteContent(), getSessionUser(), searchParams]);
+  // 로그인했으면 첫 화면 대신 작업 화면으로 (관리자는 ?home=1 로 첫 화면 글자를 고치러 들어온다)
+  if (user && home !== "1") redirect("/create");
   return (
     <SiteTextProvider texts={content.texts} lists={content.lists} admin={user?.role === "manager"}>
     <div className="bg-white text-ink">
