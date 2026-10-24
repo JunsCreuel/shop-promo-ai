@@ -18,6 +18,7 @@ import { loadDesign, saveDesign } from "../auto-banner/designsClient";
 import { CARD_SIZES, composeCard } from "./composeCard";
 import { Icon } from "@/components/ui/Icon";
 import { RecentWorks } from "@/components/layout/RecentWorks";
+import { PHOTO_LOOKS, lookFromText, type PhotoLook } from "../auto-banner/looks";
 import { CREDIT_COST, cardsAllowed, cardsCost, fmtCredits, type CreditStatus } from "@/lib/credits/plans";
 
 /**
@@ -86,6 +87,7 @@ export default function CardNews({ initialCredits, initialDesignId, initialText 
   const [count, setCount] = useState(6);
   const [tone, setTone] = useState<ToneId>("");
   const [purpose, setPurpose] = useState<PurposeId>("");
+  const [look, setLook] = useState<PhotoLook>("auto");
   // 문구 다시 쓰는 중인 장 (장 번호 → 방향), 실패 문구
   const [rewriting, setRewriting] = useState<Record<number, Mode>>({});
   const [rewriteErr, setRewriteErr] = useState<Record<number, string>>({});
@@ -149,10 +151,10 @@ export default function CardNews({ initialCredits, initialDesignId, initialText 
     let img;
     if (isCardTheme(ai.style)) {
       // 0번 = 세트 사진 (메모장·엽서는 배경, 파스텔은 누끼 주인공), 나머지 = 그 장 사진
-      img = await callImage(i === 0 ? ai.style : "card_photo", "portrait", subject, THEME_PALETTE[ai.style], ai.mood, ticket, ai.industry, i === 0 && THEME_IMAGE[ai.style] === "cutout");
+      img = await callImage(i === 0 ? ai.style : "card_photo", "portrait", subject, THEME_PALETTE[ai.style], ai.mood, ticket, ai.industry, i === 0 && THEME_IMAGE[ai.style] === "cutout", ai.look ?? "auto");
     } else {
       const sc = STYLE_PRESETS[ai.style as StyleId]?.scheme;
-      img = await callImage(ai.style as StyleId, "portrait", subject, sc ? [sc.bg, sc.accent] : [], ai.mood, ticket, ai.industry, i === 0);
+      img = await callImage(ai.style as StyleId, "portrait", subject, sc ? [sc.bg, sc.accent] : [], ai.mood, ticket, ai.industry, i === 0, ai.look ?? "auto");
     }
     // 사진을 넣으면 그 장은 새로 그린다 (직접 고친 것은 사라짐)
     if (img.kind === "ok") setEdited((e) => Object.fromEntries(Object.entries(e).filter(([k]) => Number(k) !== i)));
@@ -180,9 +182,10 @@ export default function CardNews({ initialCredits, initialDesignId, initialText 
     const r = await callCards(text.trim(), style, count, tone, purpose);
     if (r.kind === "off") return setRun({ status: "error", message: "카드뉴스 기능이 아직 연결되지 않았어요." });
     if (r.kind === "error") return setRun({ status: "error", message: r.message });
-    setRun({ status: "done", ai: { ...r.result, tone }, shape });
+    const full: CardsAi = { ...r.result, tone, look: look !== "auto" ? look : (lookFromText(text) ?? "auto") };
+    setRun({ status: "done", ai: full, shape });
     // 표지 + 내용 장 사진을 한꺼번에 (마무리 장은 글만)
-    const jobs = r.result.slides.slice(0, MAX_PAGES).flatMap((sl, i) => (i === 0 ? [photoFor(r.result, 0, r.ticket)] : sl.kind === "content" ? [photoFor(r.result, i, null)] : []));
+    const jobs = full.slides.slice(0, MAX_PAGES).flatMap((sl, i) => (i === 0 ? [photoFor(full, 0, r.ticket)] : sl.kind === "content" ? [photoFor(full, i, null)] : []));
     await Promise.all(jobs);
   }
 
@@ -360,6 +363,13 @@ export default function CardNews({ initialCredits, initialDesignId, initialText 
             <Chip key={id} on={style === id} onClick={() => setStyle(id)}>
               {CARD_THEMES[id].name}
             </Chip>
+          ))}
+        </div>
+        <div className="flex flex-wrap gap-1 rounded-btn bg-subtle p-1 sm:inline-flex" role="radiogroup" aria-label="사진 느낌">
+          {PHOTO_LOOKS.map((l) => (
+            <Seg key={l.id} on={look === l.id} onClick={() => setLook(l.id)}>
+              {l.label}
+            </Seg>
           ))}
         </div>
         <div className="flex flex-wrap gap-1 rounded-btn bg-subtle p-1 sm:inline-flex" role="radiogroup" aria-label="말투">

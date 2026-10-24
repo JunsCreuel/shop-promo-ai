@@ -1,4 +1,5 @@
 import type { StyleId } from "./presets";
+import type { PhotoLook } from "./looks";
 
 /**
  * 자동 제작 옵션 (Suno 처럼 골라서 맞춤 디자인).
@@ -51,7 +52,7 @@ export const DEFAULT_SIZES = ["xbanner"];
  */
 export type PresetChoice = "auto" | "shop" | StyleId;
 
-export const DEFAULT_OPTIONS: AutoOptions = { purpose: "event", mood: "warm", color: null, audience: "all", tone: "polite", sizes: DEFAULT_SIZES, preset: "auto", wish: "", style: "", textScale: 1, decor: 1 };
+export const DEFAULT_OPTIONS: AutoOptions = { purpose: "event", mood: "warm", color: null, audience: "all", tone: "polite", sizes: DEFAULT_SIZES, preset: "auto", wish: "", style: "", textScale: 1, decor: 1, look: "auto" };
 export const EMPTY_SHOP: ShopInput = { name: "", intro: "", phone: "", benefit: "", period: "", menus: [{ name: "", price: "" }], photo: null };
 
 export type MenuItem = { name: string; price: string };
@@ -88,5 +89,7 @@ export type AutoOptions = {
   textScale: number;
   /** 장식 정도 0 없음 · 1 보통 · 2 많이 */
   decor: number;
+  /** AI 사진 느낌 (실사·일러스트·애니·3D·수채화, auto = 스타일 그대로) */
+  look: PhotoLook;
 };
 

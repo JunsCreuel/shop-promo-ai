@@ -2,6 +2,7 @@
 
 import { AUDIENCES, AUTO_SIZE_IDS, PURPOSES, SIZE_SHORT, TONES, type AutoOptions, type PresetChoice } from "./options";
 import { STYLE_IDS, STYLE_PRESETS } from "./presets";
+import { PHOTO_LOOKS } from "./looks";
 import { sizeAllowed, styleAllowed, unlockLabel, type CreditPlan } from "@/lib/credits/plans";
 
 /**
@@ -67,6 +68,10 @@ export function OptionsPanel({ opt, onChange, plan }: { opt: AutoOptions; onChan
           <Segmented items={AUTO_SIZE_IDS.map((id) => ({ id, label: sizeOk(id) ? SIZE_SHORT[id] : `${SIZE_SHORT[id]} · ${unlockLabel("size", id)}`, disabled: !sizeOk(id) }))} value={size} onChange={pickSize} />
         </Section>
       </div>
+
+      <Section title="사진 느낌">
+        <Segmented items={[...PHOTO_LOOKS]} value={opt.look} onChange={(v) => onChange({ look: v })} />
+      </Section>
 
       <Section title="주 색">
         <div className="flex flex-wrap items-center gap-2">

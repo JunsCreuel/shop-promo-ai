@@ -28,6 +28,7 @@ import type { Layer } from "../banner-editor/templates";
 import { onCredits } from "./aiClient";
 import { Icon } from "@/components/ui/Icon";
 import { RecentWorks } from "@/components/layout/RecentWorks";
+import { lookFromText, type PhotoLook } from "./looks";
 import { CREDIT_COST, cardsAllowed, fmtCredits, researchAllowed, screenOnly, sizeAllowed, styleAllowed, watermarkOn, type CreditStatus } from "@/lib/credits/plans";
 
 /**
@@ -82,7 +83,7 @@ type Result = {
   loaded?: boolean;
 };
 
-const CHOSEN_LABEL: Partial<Record<keyof AutoOptions, string>> = { purpose: "용도", tone: "문구 말투", audience: "손님층", sizes: "크기", color: "주 색", preset: "디자인 스타일" };
+const CHOSEN_LABEL: Partial<Record<keyof AutoOptions, string>> = { purpose: "용도", tone: "문구 말투", audience: "손님층", sizes: "크기", color: "주 색", preset: "디자인 스타일", look: "사진 느낌" };
 const DIRECTION: Record<Purpose, "photo" | "event" | "proof"> = { open: "photo", event: "event", welcome: "proof", price: "proof", holiday: "photo", membership: "proof" };
 
 /** 사용자가 적은 값은 두고, 문장에서 새로 알아낸 값만 덮어쓴다 */
@@ -268,7 +269,7 @@ export default function AutoCreate({ initialName = "", initialCredits, initialDe
     let res;
     if (cur.mode === "shop") {
       if (!cur.hero) return;
-      res = await callHero(cur.hero, cur.ticket);
+      res = await callHero(cur.hero, cur.ticket, o.look);
     } else {
       const size = BANNER_SIZES.find((b) => b.id === cur.sizeId) ?? BANNER_SIZES[0];
       const pal = withAccent(PALETTES[o.mood][0], o.color);
@@ -276,7 +277,7 @@ export default function AutoCreate({ initialName = "", initialCredits, initialDe
       // 트렌디 배치는 자기 바탕색에 맞춘 사진을 받는다 (사진 가장자리가 바탕과 어울리게)
       const sc = STYLE_PRESETS[cur.style].scheme;
       const colors = sc ? [sc.bg, o.color ?? sc.accent] : [pal.accent, bg];
-      res = await callImage(cur.style, orientationOf(size.width, size.height), r?.design.subject ?? "", colors, o.mood, cur.ticket, r?.design.industry ?? "");
+      res = await callImage(cur.style, orientationOf(size.width, size.height), r?.design.subject ?? "", colors, o.mood, cur.ticket, r?.design.industry ?? "", true, o.look);
     }
     if (id !== req.current) return;
     setResult((x) =>
@@ -329,14 +330,17 @@ export default function AutoCreate({ initialName = "", initialCredits, initialDe
     const size = outputSize(answers);
     if (size === "cards") return router.push(`/create/cards?go=1&q=${encodeURIComponent(full.slice(0, 1600))}`);
     setClarify(null);
-    build(full, images, size);
+    build(full, images, size, lookFromText(answers.find((a) => a.id === "look")?.value ?? ""));
   }
 
-  function build(t: string, images: string[], size: string | null = null) {
+  function build(t: string, images: string[], size: string | null = null, look: PhotoLook | null = null) {
     const p = parsePrompt(t);
     if (size) touched.current.add("sizes");
+    if (look) touched.current.add("look");
     const sizes = size ? [size] : touched.current.has("sizes") ? opt.sizes : (one(p.opt.sizes) ?? opt.sizes);
-    const nextOpt = { ...opt, ...p.opt, sizes };
+    // 사진 느낌: 비서 질문 답 > 조건 설정에서 고른 것 > 글에 적힌 말 ("애니 느낌으로")
+    const lk = look ?? (touched.current.has("look") ? opt.look : (lookFromText(t) ?? opt.look));
+    const nextOpt = { ...opt, ...p.opt, sizes, look: lk };
     setParsed(p);
     setShop((s) => mergeShop(s, p));
     setOpt(nextOpt);
@@ -462,7 +466,7 @@ export default function AutoCreate({ initialName = "", initialCredits, initialDe
     });
     if (!res.result.hero) return;
     setResult((x) => (x ? { ...x, photoStatus: "loading" } : x));
-    const ph = await callHero(res.result.hero);
+    const ph = await callHero(res.result.hero, undefined, opt.look);
     if (id !== req.current) return;
     setResult((x) => {
       if (!x) return x;

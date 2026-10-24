@@ -1,4 +1,5 @@
 import type { AiCopy } from "./copy";
+import type { PhotoLook } from "./looks";
 import type { Audience, Mood, Purpose, Tone } from "./options";
 import type { CardImageId, Orientation, StyleId } from "./presets";
 
@@ -139,11 +140,11 @@ export async function callCutout(dataUrl: string): Promise<string | null> {
 }
 
 /** 스타일 배경 그림 1장 (서버가 fal.ai 로 만든다) */
-export async function callImage(style: StyleId | CardImageId, orientation: Orientation, subject: string, palette: string[], mood: Mood, ticket?: string | null, industry = "", cutout = true): Promise<ImageResponse> {
+export async function callImage(style: StyleId | CardImageId, orientation: Orientation, subject: string, palette: string[], mood: Mood, ticket?: string | null, industry = "", cutout = true, look: PhotoLook = "auto"): Promise<ImageResponse> {
   try {
     const safe = (v: string, n: number) => v.replace(/[^A-Za-z0-9 ,.'()-]/g, " ").replace(/\s+/g, " ").trim().slice(0, n);
     const clean = safe(subject, 120);
-    const res = await fetch("/api/auto/image", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ style, orientation, subject: clean, industry: safe(industry, 60), palette, mood, ticket: ticket ?? undefined, cutout }) });
+    const res = await fetch("/api/auto/image", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ style, orientation, subject: clean, industry: safe(industry, 60), palette, mood, ticket: ticket ?? undefined, cutout, look }) });
     const data = (await res.json().catch(() => null)) as { ok?: boolean; image?: string; cutout?: string | null; message?: string; credits?: number | null } | null;
     reportCredits(res, data);
     if (res.status === 503) return { kind: "off" };
@@ -173,9 +174,9 @@ export async function callDesign(text: string, chosen: string, facts: DesignFact
 }
 
 /** 설계도의 사진 프롬프트(서명 포함)로 메인 사진 만들기 */
-export async function callHero(hero: DesignHero, ticket?: string | null): Promise<ImageResponse> {
+export async function callHero(hero: DesignHero, ticket?: string | null, look: PhotoLook = "auto"): Promise<ImageResponse> {
   try {
-    const res = await fetch("/api/auto/image", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ hero, ticket: ticket ?? undefined }) });
+    const res = await fetch("/api/auto/image", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ hero, ticket: ticket ?? undefined, look }) });
     const data = (await res.json().catch(() => null)) as { ok?: boolean; image?: string; message?: string; credits?: number | null } | null;
     reportCredits(res, data);
     if (res.status === 503) return { kind: "off" };
@@ -225,6 +226,8 @@ export function researchBlock(r: MarketResearch): string {
 
 /** /api/auto/cards 응답 (서버 lib/auto/cards.ts 의 결과 모양) */
 export type CardsAi = {
+  /** 사진 느낌 (화면에서 고른 값, 사진 다시 만들 때도 같은 느낌) */
+  look?: PhotoLook;
   shop: { name: string; category: string; phone: string; address: string; benefit: string; period: string; menus: { name: string; price: string }[] };
   /** 카드뉴스 용도 (tips·checklist·event·product·guide·notice·compare) */
   purpose?: string;

@@ -7,6 +7,7 @@ import { HttpError, handleRouteError, jsonError, readJson } from "@/lib/http";
 import { clientIpFrom } from "@/lib/security/clientIp";
 import { rateLimit } from "@/lib/security/rateLimit";
 import { ImageGenError, generateBackground, generateHero, isImageConfigured, removeBackground, verifyHero } from "@/lib/auto/imageGen";
+import { PHOTO_LOOK_IDS } from "@/components/auto-banner/looks";
 import { CARD_IMAGE_IDS, CARD_IMAGE_PRESETS, STYLE_IDS, STYLE_PRESETS, type CardImageId, type StyleId } from "@/components/auto-banner/presets";
 
 /**
@@ -21,6 +22,7 @@ import { CARD_IMAGE_IDS, CARD_IMAGE_PRESETS, STYLE_IDS, STYLE_PRESETS, type Card
 const heroSchema = z.object({
   hero: z.object({ prompt: z.string().min(1).max(700), aspect: z.enum(["9:16", "1:1", "2:3", "4:3"]), sig: z.string().max(100) }),
   ticket: z.string().max(60).optional(),
+  look: z.enum(PHOTO_LOOK_IDS).default("auto"),
 });
 
 const bodySchema = z.object({
@@ -34,6 +36,8 @@ const bodySchema = z.object({
   ticket: z.string().max(60).optional(),
   // 누끼가 필요 없는 자리(카드뉴스 내용 장)면 false
   cutout: z.boolean().default(true),
+  // 사진 느낌 (실사·일러스트·애니·3D·수채화)
+  look: z.enum(PHOTO_LOOK_IDS).default("auto"),
 });
 
 const MOOD_TEXT: Record<string, string> = {
@@ -79,12 +83,13 @@ export async function POST(request: Request) {
     charge = await chargeCredits(user, "image", body.ticket);
     const img =
       "hero" in body
-        ? await generateHero(body.hero.prompt, body.hero.aspect)
+        ? await generateHero(body.hero.prompt, body.hero.aspect, body.look)
         : await generateBackground(body.style as StyleId | CardImageId, body.orientation, {
             subject: body.subject.trim() || DEFAULT_SUBJECT,
             palette: body.palette.length ? body.palette : ["warm beige", "soft brown"],
             mood: MOOD_TEXT[body.mood],
             industry: body.industry.trim(),
+            look: body.look,
           });
     // 트렌디 배치는 주인공만 오린 누끼 사진도 같이 (같은 크레딧 안에서, 실패하면 원래 사진만)
     const preset = "hero" in body ? null : (CARD_IMAGE_PRESETS[body.style as CardImageId] ?? STYLE_PRESETS[body.style as StyleId]);

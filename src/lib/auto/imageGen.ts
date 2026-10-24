@@ -1,6 +1,7 @@
 import "server-only";
 import { createHmac, timingSafeEqual } from "node:crypto";
 import { createFalClient } from "@fal-ai/client";
+import { LOOK_PROMPT, type PhotoLook } from "@/components/auto-banner/looks";
 import { CARD_IMAGE_PRESETS, STYLE_PRESETS, type CardImageId, type Orientation, type StyleId } from "@/components/auto-banner/presets";
 
 /**
@@ -31,7 +32,10 @@ export function isImageConfigured(): boolean {
   return Boolean(process.env.FAL_KEY);
 }
 
-export type ImageVars = { subject: string; palette: string[]; mood: string; industry?: string };
+export type ImageVars = { subject: string; palette: string[]; mood: string; industry?: string; look?: PhotoLook };
+
+/** 사진 느낌을 맨 앞에 (실사가 아니면 공통 금지어의 "stock photo look" 도 뺄 필요 없음) */
+const withLook = (look: PhotoLook | undefined, prompt: string) => (look && LOOK_PROMPT[look] ? `${LOOK_PROMPT[look]} ${prompt}` : prompt);
 
 /** 그림 모델은 #2447e6 같은 색 코드를 잘 못 알아듣는다 → 가까운 색 이름으로 바꿔 넘긴다 */
 const COLOR_NAMES: [string, number, number, number][] = [
@@ -66,7 +70,7 @@ export function buildPrompt(style: StyleId | CardImageId, orientation: Orientati
     .replaceAll("{industry}", v.industry || "Korean skincare and esthetic salon")
     .replaceAll("{palette}", v.palette.map(colorName).join(" and "))
     .replaceAll("{text_area}", area);
-  return `${body} Format: ${format}. Visual mood: ${v.mood}. ${COMMON_TAIL} ${COMMON_AVOID}, ${p.avoid}.`;
+  return withLook(v.look, `${body} Format: ${format}. Visual mood: ${v.mood}. ${COMMON_TAIL} ${COMMON_AVOID}, ${p.avoid}.`);
 }
 
 let client: ReturnType<typeof createFalClient> | null = null;
@@ -118,8 +122,8 @@ export async function removeBackground(falUrl: string): Promise<string | null> {
 
 /** AI 아트디렉터가 쓴 사진 프롬프트로 만들기 (가이드 3장 공통 꼬리말을 서버가 붙인다) */
 export type HeroAspect = "9:16" | "1:1" | "2:3" | "4:3";
-export async function generateHero(prompt: string, aspect: HeroAspect): Promise<{ dataUrl: string; width: number; height: number; falUrl: string }> {
-  return generate(`${prompt} ${COMMON_TAIL} ${COMMON_AVOID}.`, aspect);
+export async function generateHero(prompt: string, aspect: HeroAspect, look?: PhotoLook): Promise<{ dataUrl: string; width: number; height: number; falUrl: string }> {
+  return generate(withLook(look, `${prompt} ${COMMON_TAIL} ${COMMON_AVOID}.`), aspect);
 }
 
 /**
