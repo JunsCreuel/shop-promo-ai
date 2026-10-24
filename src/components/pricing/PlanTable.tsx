@@ -7,7 +7,7 @@ import { CREDIT_USES, PLAN_CARDS, fmtCredits, perDesignWon, type PlanCard } from
  */
 
 const won = (n: number) => n.toLocaleString("ko-KR");
-const STYLE_TEXT: Record<PlanCard["styles"], string> = { auto: "AI 추천만", guide: "가이드·트렌디 스타일 9종", all: "전체 + 매장 배너형" };
+const STYLE_TEXT: Record<PlanCard["styles"], string> = { auto: "AI 추천만", guide: "가이드·트렌디 스타일 11종", all: "전체 + 매장 배너형" };
 
 const ROWS: { label: string; value: (p: PlanCard) => string }[] = [
   { label: "월 크레딧", value: (p) => (p.id === "free" ? `${fmtCredits(p.credits)} (가입 시 1회)` : fmtCredits(p.credits)) },

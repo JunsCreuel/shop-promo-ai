@@ -4,6 +4,7 @@ import type { Audience, AutoOptions, Purpose, ShopInput } from "./options";
 import { PALETTES, withAccent, type Palette } from "./palettes";
 import { buildContent } from "./copy";
 import type { StylePreset } from "./presets";
+import { composeClinic, composeSoft } from "./composeMore";
 
 /**
  * 자동 제작: 배치 틀 × 색 묶음 × 글을 조합해 편집기에서 그대로 고칠 수 있는 레이어를 만든다.
@@ -448,6 +449,8 @@ export function composeTrend(style: StylePreset, c: Content, size: BannerSize, i
   const kind = style.layout!;
   if (kind === "retro") return composeRetro(style, c, size, image, accentOverride, cutout);
   if (kind === "premium") return composePremium(style, c, size, image, accentOverride, cutout);
+  if (kind === "soft") return composeSoft(style, c, size, image, accentOverride, cutout);
+  if (kind === "clinic") return composeClinic(style, c, size, image, accentOverride, cutout);
   const sc = { ...style.scheme!, ...(accentOverride ? { accent: accentOverride } : {}) };
   const W = size.width;
   const H = size.height;

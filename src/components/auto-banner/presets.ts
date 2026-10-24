@@ -6,8 +6,8 @@ import type { FontKey } from "../banner-editor/templates";
  * 이미지 프롬프트는 서버(lib/auto/imageGen.ts)에서만 완성한다. 여기에는 화면·배치 규칙과 프롬프트 뼈대만 둔다.
  */
 
-export type StyleId = "directors_cut" | "giant_object" | "reality_warp" | "opt_out_editorial" | "trend_pop" | "trend_sport" | "trend_clean" | "trend_retro" | "trend_premium";
-export const STYLE_IDS: StyleId[] = ["directors_cut", "giant_object", "reality_warp", "opt_out_editorial", "trend_pop", "trend_sport", "trend_clean", "trend_retro", "trend_premium"];
+export type StyleId = "directors_cut" | "giant_object" | "reality_warp" | "opt_out_editorial" | "trend_pop" | "trend_sport" | "trend_clean" | "trend_retro" | "trend_premium" | "trend_soft" | "trend_clinic";
+export const STYLE_IDS: StyleId[] = ["directors_cut", "giant_object", "reality_warp", "opt_out_editorial", "trend_pop", "trend_sport", "trend_clean", "trend_retro", "trend_premium", "trend_soft", "trend_clinic"];
 
 /**
  * 트렌디 배치 (2026-10-23, 사용자가 보낸 요즘 배너 4장의 짜임새): 사진을 배경으로 깔지 않고 단색·그라데이션 판 위에
@@ -18,7 +18,7 @@ export const STYLE_IDS: StyleId[] = ["directors_cut", "giant_object", "reality_w
  *   retro = 바랜 종이 + 두 줄 테두리 + 굵은 명조 + 빨간 도장 + 차림표 (국밥·분식·노포·동네 카페, 2026-10-23)
  *   premium = 먹색 바탕 + 금색 하나 + 명조 제목 + 아치 사진 + 가는 선 가격 (오마카세·바·고급 식당·고급 관리샵, 2026-10-23)
  */
-export type TrendLayout = "pop" | "sport" | "clean" | "retro" | "premium";
+export type TrendLayout = "pop" | "sport" | "clean" | "retro" | "premium" | "soft" | "clinic";
 /** 트렌디 배치 기본 색 (조건 설정에서 색을 고르면 accent 만 바뀐다) */
 export type TrendScheme = { bg: string; ink: string; sub: string; accent: string; onAccent: string };
 
@@ -165,6 +165,34 @@ export const STYLE_PRESETS: Record<StyleId, StylePreset> = {
     prompt:
       "A dark, moody premium photograph for a high-end {industry} featuring {subject}, clearly showing what this business really offers (its signature dish, drink, product or service moment). Low-key lighting with one warm directional spotlight, deep black background, rich real textures, subtle {palette} highlights, elegant magazine still life or interior, calm and luxurious, the main subject whole and in sharp focus with generous dark negative space.",
     avoid: "bright flat lighting, cluttered props, cheap or busy background, text or logos in the image, neon",
+  },
+  trend_soft: {
+    id: "trend_soft",
+    name: "말랑 파스텔",
+    desc: "복숭아·라벤더 바탕에 둥근 글씨, 하트 스티커",
+    textArea: { portrait: "top", landscape: "left" },
+    tone: "dark",
+    titleFont: "bubble",
+    bodyFont: "suit",
+    layout: "soft",
+    scheme: { bg: "#ffe3ec", ink: "#3d2c4e", sub: "#7a6a8a", accent: "#ff5c8a", onAccent: "#ffffff" },
+    prompt:
+      "A soft, lovely pastel photograph for a cute {industry} featuring {subject}, clearly showing what this business really sells or does (its signature dessert, drink, product, pet service or treatment). Bright airy high-key light, dreamy creamy {palette} pastel tones, gentle soft shadows, rounded friendly shapes, clean simple pastel background, the main subject whole, centered and in crisp focus.",
+    avoid: "dark or moody lighting, harsh contrast, cluttered props, neon, text or signage in the image",
+  },
+  trend_clinic: {
+    id: "trend_clinic",
+    name: "클리닉 클린",
+    desc: "흰 바탕에 남색 고딕, 체크 목록과 가격표",
+    textArea: { portrait: "top", landscape: "left" },
+    tone: "dark",
+    titleFont: "gothic",
+    bodyFont: "gothic",
+    layout: "clinic",
+    scheme: { bg: "#eef4f8", ink: "#13294b", sub: "#5a6b82", accent: "#14a3a0", onAccent: "#ffffff" },
+    prompt:
+      "A clean, trustworthy professional photograph for a modern {industry} featuring {subject}, clearly showing the real service, space or result this business provides. Bright even daylight, white and light {palette} tones, spotless minimal interior or close-up of the professional care moment, calm and precise, high clarity, the main subject in sharp focus with tidy empty space.",
+    avoid: "dramatic or moody lighting, clutter, warm vintage tones, medical gore, syringes or needles, text or signage in the image",
   },
 };
 
