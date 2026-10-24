@@ -10,7 +10,7 @@ export type CreditPlan = "free" | "lite" | "standard" | "pro";
  * 작업별 크레딧 (2026-10-23 사용자 지시로 100 단위: 예전 1크레딧 = 지금 100크레딧).
  * 새 디자인 200 = 분석 + (그 디자인의 첫 설계·첫 사진은 무료 쿠폰)
  */
-export const CREDIT_COST = { analyze: 200, design: 100, image: 100, edit: 100, upscale: 100, research: 200, cards: 200, rewrite: 100 } as const;
+export const CREDIT_COST = { analyze: 200, design: 100, image: 100, edit: 100, upscale: 100, research: 200, cards: 200, rewrite: 100, blog: 200 } as const;
 /** 크레딧 숫자 표시 (4000 → 4,000) */
 export function fmtCredits(n: number): string {
   return n.toLocaleString("ko-KR");
@@ -51,7 +51,7 @@ export const PLAN_CARDS: PlanCard[] = [
   { id: "free", name: "무료 체험", price: 0, credits: 200, example: "디자인 1장", styles: "auto", sizes: "xbanner", quality: "미리보기 (워터마크)", keep: "7일", rollover: "—", topUp: null, extra: "—" },
   { id: "lite", name: "라이트", price: 19000, credits: 1000, example: "배너 4장 + 수정 2번", styles: "guide", sizes: "all", quality: "화면용 PNG", keep: "최근 30개", rollover: "—", topUp: null, extra: "—" },
   { id: "standard", name: "스탠다드", price: 39000, credits: 5000, example: "배너 8장 + 카드뉴스 4세트 + 수정 10번", styles: "all", sizes: "all", quality: "인쇄용 고화질", keep: "무제한", rollover: "다음 달까지", topUp: 8900, extra: "카드뉴스" },
-  { id: "pro", name: "프로", price: 79000, credits: 12000, example: "배너 20장 + 카드뉴스 10세트 + 수정 20번", styles: "all", sizes: "all", quality: "인쇄용 고화질", keep: "무제한", rollover: "다음 달까지", topUp: 7900, extra: "카드뉴스 + 블로그 (예정)" },
+  { id: "pro", name: "프로", price: 79000, credits: 12000, example: "배너 20장 + 카드뉴스 10세트 + 수정 20번", styles: "all", sizes: "all", quality: "인쇄용 고화질", keep: "무제한", rollover: "다음 달까지", topUp: 7900, extra: "카드뉴스 + 블로그" },
 ];
 
 export function planCard(id: CreditPlan): PlanCard {
@@ -69,6 +69,7 @@ export const CREDIT_USES: { label: string; credits: number }[] = [
   { label: "시장 조사 (요청에 평균 가격·시장 조사·다른 가게 참고, 스탠다드·프로 전용)", credits: 200 },
   { label: "인스타 카드뉴스 한 세트 (글 + 표지 사진 200, 내용 장마다 AI 사진 100 · 6장 600, 스탠다드·프로 전용)", credits: 600 },
   { label: "카드뉴스 한 장 문구 다시 쓰기 (더 짧게·자세히·재밌게)", credits: 100 },
+  { label: "블로그 글 한 편 (제목 후보·소제목·사진 자리·해시태그, 프로 전용)", credits: 200 },
   { label: "편집기에서 직접 고치기 · 이미지 저장", credits: 0 },
 ];
 
@@ -110,6 +111,11 @@ export function watermarkOn(plan: CreditPlan): boolean {
 /** 인스타 카드뉴스를 만들 수 있는 요금제 */
 export function cardsAllowed(plan: CreditPlan): boolean {
   return plan === "standard" || plan === "pro";
+}
+
+/** 블로그 글 자동 작성을 쓸 수 있는 요금제 */
+export function blogAllowed(plan: CreditPlan): boolean {
+  return plan === "pro";
 }
 
 /** 시장 조사(웹 검색으로 평균 가격·다른 가게 짜임새)를 쓸 수 있는 요금제 */

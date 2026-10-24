@@ -14,6 +14,7 @@ type NavItem = { href: string; label: string; icon: IconName; accent?: boolean }
 const NAV: NavItem[] = [
   { href: "/create", label: "배너 만들기", icon: "sparkle" },
   { href: "/create/cards", label: "카드뉴스", icon: "card" },
+  { href: "/create/blog", label: "블로그 글", icon: "message" },
   { href: "/create/templates", label: "정보형 X배너", icon: "layout" },
   { href: "/designs", label: "내 디자인", icon: "image" },
   { href: "/banner", label: "직접 만들기", icon: "edit" },

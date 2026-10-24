@@ -43,7 +43,7 @@ export const TONES: { id: Tone; label: string }[] = [
 
 /** 자동 제작에서 고를 수 있는 크기 (templates.ts BANNER_SIZES 의 id) */
 export const AUTO_SIZE_IDS = ["xbanner", "banner3000", "a2", "a3", "a4", "sns"] as const;
-export const SIZE_SHORT: Record<string, string> = { xbanner: "X배너", banner3000: "현수막", a2: "포스터 A2", a3: "포스터 A3", a4: "A4 안내문", sns: "SNS 1:1" };
+export const SIZE_SHORT: Record<string, string> = { xbanner: "X배너", banner3000: "현수막", a2: "포스터 A2", a3: "포스터 A3", a4: "A4 안내문", sns: "SNS 1:1", blog: "블로그 글" };
 export const DEFAULT_SIZES = ["xbanner"];
 
 /**

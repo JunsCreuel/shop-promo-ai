@@ -6,13 +6,14 @@ import { SIZE_SHORT } from "@/components/auto-banner/options";
 
 type Summary = { id: string; title: string; sizeId: string; mode: string; thumb: string | null; updatedAt: string };
 
-const hrefOf = (d: Summary) => (d.mode === "editor" ? `/banner?d=${d.id}` : d.mode === "cards" ? `/create/cards?d=${d.id}` : `/create?d=${d.id}`);
+export const designHref = (d: { id: string; mode: string }) =>
+  d.mode === "editor" ? `/banner?d=${d.id}` : d.mode === "cards" ? `/create/cards?d=${d.id}` : d.mode === "blog" ? `/create/blog?d=${d.id}` : `/create?d=${d.id}`;
 
 /**
  * 작업 칸 아래 "최근 작업" (수노 작업 목록처럼). 저장될 때마다(refresh 가 바뀔 때) 다시 불러온다.
- * kind 를 주면 그 종류만 (cards = 카드뉴스, banner = 나머지).
+ * kind 를 주면 그 종류만 (cards = 카드뉴스, blog = 블로그 글, banner = 나머지).
  */
-export function RecentWorks({ refresh, current, kind }: { refresh?: string | null; current?: string | null; kind?: "cards" | "banner" }) {
+export function RecentWorks({ refresh, current, kind }: { refresh?: string | null; current?: string | null; kind?: "cards" | "blog" | "banner" }) {
   const [list, setList] = useState<Summary[] | null>(null);
 
   useEffect(() => {
@@ -28,7 +29,7 @@ export function RecentWorks({ refresh, current, kind }: { refresh?: string | nul
     };
   }, [refresh]);
 
-  const shown = (list ?? []).filter((d) => !kind || (kind === "cards" ? d.mode === "cards" : d.mode !== "cards")).slice(0, 12);
+  const shown = (list ?? []).filter((d) => !kind || (kind === "banner" ? d.mode !== "cards" && d.mode !== "blog" : d.mode === kind)).slice(0, 12);
   if (list && !shown.length) return null;
 
   return (
@@ -50,7 +51,7 @@ export function RecentWorks({ refresh, current, kind }: { refresh?: string | nul
           {shown.map((d) => (
             <li key={d.id}>
               <Link
-                href={hrefOf(d)}
+                href={designHref(d)}
                 aria-current={d.id === current ? "true" : undefined}
                 className={`press block overflow-hidden rounded-xl border bg-white transition-colors ${d.id === current ? "border-brand-500 ring-2 ring-brand-100" : "border-line-soft hover:border-line"}`}
               >

@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { StudioShell } from "@/components/layout/StudioShell";
+import { designHref } from "@/components/layout/RecentWorks";
 import { redirect } from "next/navigation";
 import { getSessionUser } from "@/lib/auth/session";
 import { listDesigns } from "@/lib/designs/designs";
@@ -34,7 +35,7 @@ export default async function DesignsPage() {
           <ul className="mt-8 grid grid-cols-2 gap-5 sm:grid-cols-3 lg:grid-cols-5">
             {designs.map((d) => (
               <li key={d.id} className="group relative">
-                <Link href={d.mode === "editor" ? `/banner?d=${d.id}` : d.mode === "cards" ? `/create/cards?d=${d.id}` : `/create?d=${d.id}`} className="press block overflow-hidden rounded-card border border-line bg-subtle hover:border-brand-500">
+                <Link href={designHref(d)} className="press block overflow-hidden rounded-card border border-line bg-subtle hover:border-brand-500">
                   <span className="flex aspect-[3/4] items-center justify-center overflow-hidden bg-subtle">
                     {d.thumb ? (
                       // eslint-disable-next-line @next/next/no-img-element
