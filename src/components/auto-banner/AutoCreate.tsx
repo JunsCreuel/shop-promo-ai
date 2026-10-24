@@ -26,6 +26,8 @@ import type { ClarifyQuestion } from "./aiClient";
 import { loadDesign, saveDesign } from "./designsClient";
 import type { Layer } from "../banner-editor/templates";
 import { onCredits } from "./aiClient";
+import { Icon } from "@/components/ui/Icon";
+import { RecentWorks } from "@/components/layout/RecentWorks";
 import { CREDIT_COST, cardsAllowed, fmtCredits, researchAllowed, screenOnly, sizeAllowed, styleAllowed, watermarkOn, type CreditStatus } from "@/lib/credits/plans";
 
 /**
@@ -564,10 +566,13 @@ export default function AutoCreate({ initialName = "", initialCredits, initialDe
   }
 
   return (
-    <div className="mx-auto max-w-[1120px] px-5 pb-24">
-      <div className="mx-auto max-w-[800px] space-y-4">
-        {credits.balance !== null && (
-          <div className="flex items-center justify-end gap-3 text-sm">
+    <div className="lg:grid lg:h-full lg:grid-cols-[minmax(380px,460px)_1fr]">
+      {/* 왼쪽: 만들기 칸 (수노 작업 화면처럼 따로 스크롤) */}
+      <div className="space-y-4 px-5 pb-10 pt-8 lg:overflow-y-auto lg:border-r lg:border-line-soft">
+        <div className="flex items-center justify-between gap-3">
+          <h1 className="text-xl font-bold">배너 만들기</h1>
+          {credits.balance !== null && (
+          <div className="flex items-center gap-3 text-sm">
             <span className="tabular-nums text-body">
               크레딧 <b className="font-bold text-ink">{fmtCredits(credits.balance)}</b>
             </span>
@@ -575,7 +580,8 @@ export default function AutoCreate({ initialName = "", initialCredits, initialDe
               요금제
             </a>
           </div>
-        )}
+          )}
+        </div>
         {credits.out && (
           <div className="flex flex-wrap items-center justify-between gap-2 rounded-card bg-brand-50 px-4 py-3 text-sm text-body" role="alert">
             <span>크레딧이 부족해요.</span>
@@ -684,8 +690,10 @@ export default function AutoCreate({ initialName = "", initialCredits, initialDe
         )}
       </div>
 
-      {(result || ai.status === "loading" || clarifyState) && (
-        <section ref={resultRef} className="mx-auto mt-12 max-w-[800px] scroll-mt-6">
+      {/* 오른쪽: 결과 + 최근 작업 */}
+      <div className="space-y-12 border-t border-line-soft px-5 pb-24 pt-8 lg:overflow-y-auto lg:border-t-0 lg:px-8">
+      {result || ai.status === "loading" || clarifyState ? (
+        <section ref={resultRef} className="mx-auto max-w-[800px] scroll-mt-6">
           <div className="flex flex-wrap items-baseline justify-between gap-2">
             <h2 className="text-xl font-bold">
               AI 디자인 · {SIZE_SHORT[result?.sizeId ?? opt.sizes[0]] ?? ""}
@@ -741,11 +749,19 @@ export default function AutoCreate({ initialName = "", initialCredits, initialDe
                 watermark={Boolean(initialCredits && !initialCredits.unlimited && watermarkOn(initialCredits.plan))}
               />
             ) : (
-              <Waiting text="AI 담당자가 가게를 읽고 디자인을 정하고 있어요…" />
+              <Waiting text="PROMO가 제작 중…" />
             )}
           </div>
         </section>
+      ) : (
+        <div className="hidden min-h-[360px] items-center justify-center rounded-card border border-dashed border-line lg:flex" aria-hidden>
+          <Icon name="sparkle" className="h-8 w-8 text-faint" />
+        </div>
       )}
+        <div className="mx-auto max-w-[800px]">
+          <RecentWorks refresh={savedId} current={savedId ?? initialDesignId} kind="banner" />
+        </div>
+      </div>
     </div>
   );
 }

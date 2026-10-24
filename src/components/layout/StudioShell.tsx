@@ -1,0 +1,66 @@
+"use client";
+
+import Link from "next/link";
+import { usePathname } from "next/navigation";
+import type { ComponentProps, ReactNode } from "react";
+import { Logo } from "@/components/ui/Logo";
+import { Icon } from "@/components/ui/Icon";
+import { LogoutButton } from "@/components/auth/LogoutButton";
+import { AppHeader } from "./AppHeader";
+
+type IconName = ComponentProps<typeof Icon>["name"];
+type NavItem = { href: string; label: string; icon: IconName; accent?: boolean };
+
+const NAV: NavItem[] = [
+  { href: "/create", label: "배너 만들기", icon: "sparkle" },
+  { href: "/create/cards", label: "카드뉴스", icon: "card" },
+  { href: "/create/templates", label: "정보형 X배너", icon: "layout" },
+  { href: "/designs", label: "내 디자인", icon: "image" },
+  { href: "/banner", label: "직접 만들기", icon: "edit" },
+];
+
+/**
+ * 만들기 화면 틀 (수노 작업 화면처럼, 2026-10-24 사용자 지시).
+ * PC(lg 이상) = 왼쪽 메뉴 막대 + 오른쪽 작업 칸(화면 높이에 고정, 칸마다 따로 스크롤).
+ * 휴대폰·태블릿 = 위 머리줄(메뉴 버튼) + 아래로 이어지는 한 줄.
+ */
+export function StudioShell({ admin = false, children }: { admin?: boolean; children: ReactNode }) {
+  const path = usePathname();
+  const items: NavItem[] = [...NAV, ...(admin ? [{ href: "/admin", label: "관리", icon: "chart" as IconName, accent: true }] : [])];
+  return (
+    <div className="min-h-screen bg-white text-ink lg:flex lg:h-screen lg:overflow-hidden">
+      <div className="lg:hidden">
+        <AppHeader links={items.filter((l) => l.href !== path)} />
+      </div>
+      <aside className="hidden w-56 shrink-0 flex-col border-r border-line-soft bg-white px-3 py-5 lg:flex">
+        <Link href="/" className="px-3 font-display text-lg font-bold">
+          <Logo />
+        </Link>
+        <nav className="mt-8 flex flex-col gap-0.5">
+          {items.map((l) => {
+            const on = l.href === path;
+            return (
+              <Link
+                key={l.href}
+                href={l.href}
+                aria-current={on ? "page" : undefined}
+                className={`flex h-11 items-center gap-3 rounded-btn px-3 text-sm transition-colors ${on ? "bg-brand-50 font-medium text-brand-800" : l.accent ? "font-medium text-brand-700 hover:bg-brand-50" : "text-body hover:bg-subtle hover:text-ink"}`}
+              >
+                <Icon name={l.icon} className="h-[18px] w-[18px]" />
+                {l.label}
+              </Link>
+            );
+          })}
+        </nav>
+        <div className="mt-auto flex flex-col gap-0.5 border-t border-line-soft pt-3">
+          <Link href="/pricing" className="flex h-11 items-center gap-3 rounded-btn px-3 text-sm text-body hover:bg-subtle hover:text-ink">
+            <Icon name="store" className="h-[18px] w-[18px]" />
+            요금제
+          </Link>
+          <LogoutButton className="h-11 justify-start gap-3 px-3" />
+        </div>
+      </aside>
+      <main className="min-w-0 flex-1 lg:overflow-hidden">{children}</main>
+    </div>
+  );
+}

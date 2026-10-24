@@ -16,6 +16,8 @@ import { CARD_THEMES, CARD_THEME_IDS, THEME_IMAGE, THEME_PALETTE, isCardTheme, t
 import { callCards, callImage, callRewrite, onCredits, type CardsAi } from "../auto-banner/aiClient";
 import { loadDesign, saveDesign } from "../auto-banner/designsClient";
 import { CARD_SIZES, composeCard } from "./composeCard";
+import { Icon } from "@/components/ui/Icon";
+import { RecentWorks } from "@/components/layout/RecentWorks";
 import { CREDIT_COST, cardsAllowed, cardsCost, fmtCredits, type CreditStatus } from "@/lib/credits/plans";
 
 /**
@@ -96,6 +98,9 @@ export default function CardNews({ initialCredits, initialDesignId, initialText 
   const [edited, setEdited] = useState<Record<number, Layer[]>>({});
   const [save, setSave] = useState<Save>(initialDesignId ? "saved" : "idle");
   const designId = useRef<string | null>(initialDesignId);
+  // 최근 작업 목록을 새로 부르는 신호 (저장될 때마다) · 지금 열린 세트
+  const [savedAt, setSavedAt] = useState<string | null>(null);
+  const [currentId, setCurrentId] = useState<string | null>(initialDesignId);
   // 고칠 때마다 올라가는 번호 (저장하는 동안 또 고쳤으면 서버 응답으로 덮어쓰지 않으려고)
   const ver = useRef(0);
   const [exportRefs] = useState<MutableRefObject<(() => Promise<Blob | null>) | null>[]>(() => Array.from({ length: MAX_PAGES }, () => ({ current: null })));
@@ -168,6 +173,7 @@ export default function CardNews({ initialCredits, initialDesignId, initialText 
     setEdited({});
     setPhotos({});
     designId.current = null;
+    setCurrentId(null);
     setSave("idle");
     // 주소만 바꾼다 (화면을 다시 불러오지 않게)
     window.history.replaceState(null, "", "/create/cards");
@@ -237,6 +243,8 @@ export default function CardNews({ initialCredits, initialDesignId, initialText 
         setSave("saved");
       }
       if (first) window.history.replaceState(null, "", `/create/cards?d=${r.id}`);
+      setCurrentId(r.id);
+      if (first) setSavedAt(r.id);
     }, 2000);
     return () => clearTimeout(t);
   }, [run, busy, save, items, coverSnap]);
@@ -311,7 +319,8 @@ export default function CardNews({ initialCredits, initialDesignId, initialText 
 
   if (!allowed) {
     return (
-      <div className="mx-auto max-w-[640px] px-5 pb-16 text-center">
+      <div className="mx-auto max-w-[640px] px-5 pb-16 pt-12 text-center">
+        <h1 className="mb-6 text-xl font-bold">인스타 카드뉴스</h1>
         <p className="rounded-card bg-subtle px-5 py-8 text-body">카드뉴스는 스탠다드·프로 전용이에요.</p>
         <Link href="/pricing" className={cn(buttonClasses({ size: "md" }), "mt-5")}>
           요금제 보기
@@ -324,8 +333,17 @@ export default function CardNews({ initialCredits, initialDesignId, initialText 
   const saveText = save === "saving" ? "저장 중…" : save === "saved" ? "내 디자인에 저장됨" : save === "error" ? "저장하지 못했어요" : "";
 
   return (
-    <div className="mx-auto max-w-[1120px] px-5 pb-20">
-      <div className="mx-auto max-w-[760px] space-y-4">
+    <div className="lg:grid lg:h-full lg:grid-cols-[minmax(380px,460px)_1fr]">
+      {/* 왼쪽: 만들기 칸 */}
+      <div className="space-y-4 px-5 pb-10 pt-8 lg:overflow-y-auto lg:border-r lg:border-line-soft">
+        <div className="flex items-center justify-between gap-3">
+          <h1 className="text-xl font-bold">인스타 카드뉴스</h1>
+          {credits && !credits.unlimited && (
+            <span className="text-sm tabular-nums text-body">
+              크레딧 <b className="font-bold text-ink">{fmtCredits(credits.balance)}</b>
+            </span>
+          )}
+        </div>
         <Textarea rows={4} value={text} onChange={(e) => setText(e.target.value)} placeholder="예) 가을 수분 관리 이벤트 카드뉴스, 첫 방문 20% 할인, 수분 관리 7만원 리프팅 9만원, 02-123-4567" maxLength={1600} aria-label="카드뉴스 내용" />
         <div className="flex flex-wrap items-center gap-2" role="radiogroup" aria-label="용도">
           {PURPOSES.map((p) => (
@@ -367,23 +385,23 @@ export default function CardNews({ initialCredits, initialDesignId, initialText 
               1:1
             </Seg>
           </div>
-          <div className="ml-auto flex items-center gap-3">
-            {credits && !credits.unlimited && (
-              <span className="text-sm text-muted">
-                크레딧 <b className="font-bold text-ink">{fmtCredits(credits.balance)}</b>
-              </span>
-            )}
-            <Button onClick={() => void make()} loading={run.status === "loading" || busy} disabled={!text.trim() || short}>
-              {short ? "크레딧 부족" : "카드뉴스 만들기"}
-              <span className="ml-1.5 text-white/70">
-                {count}장 · {fmtCredits(cost)}크레딧
-              </span>
-            </Button>
-          </div>
         </div>
+        <Button className="w-full" onClick={() => void make()} loading={run.status === "loading" || busy} disabled={!text.trim() || short}>
+              {short ? "크레딧 부족" : "카드뉴스 만들기"}
+          <span className="ml-1.5 text-white/70">
+            {count}장 · {fmtCredits(cost)}크레딧
+          </span>
+        </Button>
       </div>
 
-      <div ref={resultRef} className="mt-10 scroll-mt-6">
+      {/* 오른쪽: 결과 + 최근 작업 */}
+      <div className="space-y-12 border-t border-line-soft px-5 pb-24 pt-8 lg:overflow-y-auto lg:border-t-0 lg:px-8">
+      <div ref={resultRef} className="scroll-mt-6">
+        {run.status === "idle" && (
+          <div className="hidden min-h-[360px] items-center justify-center rounded-card border border-dashed border-line lg:flex" aria-hidden>
+            <Icon name="card" className="h-8 w-8 text-faint" />
+          </div>
+        )}
         {run.status === "loading" && (
           <div className="flex min-h-[320px] flex-col items-center justify-center gap-3 rounded-card bg-subtle text-sm text-muted" role="status">
             <span className="inline-block h-6 w-6 animate-spin rounded-full border-2 border-brand-300 border-t-brand-700" aria-hidden />
@@ -402,7 +420,7 @@ export default function CardNews({ initialCredits, initialDesignId, initialText 
                 모두 다운로드
               </Button>
             </div>
-            <div className="-mx-5 flex snap-x gap-4 overflow-x-auto px-5 pb-3">
+            <div className="-mx-5 flex snap-x gap-4 overflow-x-auto px-5 pb-3 lg:-mx-8 lg:px-8">
               {items.map((it, i) => {
                 const ph = photos[i];
                 const kind = run.ai.slides[i]?.kind;
@@ -481,6 +499,8 @@ export default function CardNews({ initialCredits, initialDesignId, initialText 
             </div>
           </div>
         )}
+      </div>
+        <RecentWorks refresh={savedAt} current={currentId} kind="cards" />
       </div>
     </div>
   );

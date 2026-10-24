@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { AppHeader } from "@/components/layout/AppHeader";
+import { StudioShell } from "@/components/layout/StudioShell";
 import { redirect } from "next/navigation";
 import { getSessionUser } from "@/lib/auth/session";
 import { listDesigns } from "@/lib/designs/designs";
@@ -17,14 +17,9 @@ export default async function DesignsPage() {
   const date = (iso: string) => (iso ? new Date(iso).toLocaleDateString("ko-KR", { month: "long", day: "numeric", hour: "2-digit", minute: "2-digit" }) : "");
 
   return (
-    <div className="min-h-screen bg-white text-ink">
-      <AppHeader
-        links={[
-          { href: "/create", label: "배너 만들기" },
-          { href: "/create/cards", label: "카드뉴스" },
-        ]}
-      />
-      <main className="mx-auto max-w-[1120px] px-5 py-12">
+    <StudioShell admin={user.role === "manager"}>
+      <div className="lg:h-full lg:overflow-y-auto">
+      <div className="mx-auto max-w-[1120px] px-5 py-12">
         <div className="flex items-end justify-between gap-4">
           <h1 className="text-2xl font-bold">내 디자인</h1>
           <Link href="/create" className="press inline-flex h-11 items-center rounded-full bg-brand-700 px-5 text-sm font-medium text-white hover:bg-brand-800">
@@ -62,7 +57,8 @@ export default async function DesignsPage() {
             ))}
           </ul>
         )}
-      </main>
-    </div>
+      </div>
+      </div>
+    </StudioShell>
   );
 }
