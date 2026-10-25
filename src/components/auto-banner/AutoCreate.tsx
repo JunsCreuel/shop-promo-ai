@@ -28,6 +28,7 @@ import type { Layer } from "../banner-editor/templates";
 import { onCredits } from "./aiClient";
 import { Icon } from "@/components/ui/Icon";
 import { RecentWorks } from "@/components/layout/RecentWorks";
+import { useSaveFiles } from "@/components/ui/saveFiles";
 import { lookFromText, type PhotoLook } from "./looks";
 import { CREDIT_COST, cardsAllowed, fmtCredits, researchAllowed, screenOnly, sizeAllowed, styleAllowed, watermarkOn, type CreditStatus } from "@/lib/credits/plans";
 
@@ -139,6 +140,7 @@ export default function AutoCreate({ initialName = "", initialCredits, initialDe
   // 결과 그림을 파일로 뽑는 함수 (다운로드 버튼)
   const exportRef = useRef<((opts?: { width?: number; mime?: "image/png" | "image/jpeg" }) => Promise<Blob | null>) | null>(null);
   const [downloading, setDownloading] = useState(false);
+  const { save: saveImages, retry: saveRetry } = useSaveFiles();
   const [savedId, setSavedId] = useState<string | null>(null);
   const [credits, setCredits] = useState<{ balance: number | null; out: boolean }>({ balance: initialCredits && !initialCredits.unlimited ? initialCredits.balance : null, out: false });
   useEffect(() => onCredits((e) => setCredits("out" in e ? (c) => ({ ...c, out: true }) : { balance: e.balance, out: false })), []);
@@ -553,12 +555,8 @@ export default function AutoCreate({ initialName = "", initialCredits, initialDe
       let blob = await exportRef.current({ width: out.w, mime });
       if (!blob) return;
       if (mark) blob = await addWatermark(blob, mime);
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement("a");
-      a.href = url;
-      a.download = `banner-${it.size.id}-${out.w}x${out.h}${mark ? "-preview" : ""}.${mime === "image/png" ? "png" : "jpg"}`;
-      a.click();
-      setTimeout(() => URL.revokeObjectURL(url), 10_000);
+      // 휴대폰은 공유 창(사진 저장·인스타·카톡), PC 는 파일 다운로드
+      await saveImages([{ blob, name: `banner-${it.size.id}-${out.w}x${out.h}${mark ? "-preview" : ""}.${mime === "image/png" ? "png" : "jpg"}` }]);
     } finally {
       setDownloading(false);
     }
@@ -720,6 +718,7 @@ export default function AutoCreate({ initialName = "", initialCredits, initialDe
                   다운로드
                 </button>
               )}
+              {saveRetry}
             </div>
           </div>
           <div className="mt-6">

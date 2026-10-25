@@ -37,6 +37,8 @@ export const metadata: Metadata = {
     template: `%s | ${SITE.name}`,
   },
   description: SITE.description,
+  // 아이폰 "홈 화면에 추가": 주소창 없이 앱처럼 열기 (아이콘은 src/app/apple-icon.png)
+  appleWebApp: { capable: true, title: "PROMO", statusBarStyle: "default" },
 };
 
 export const viewport: Viewport = {

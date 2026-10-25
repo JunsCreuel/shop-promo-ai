@@ -18,6 +18,7 @@ import { loadDesign, saveDesign } from "../auto-banner/designsClient";
 import { CARD_SIZES, composeCard } from "./composeCard";
 import { Icon } from "@/components/ui/Icon";
 import { RecentWorks } from "@/components/layout/RecentWorks";
+import { useSaveFiles, type SaveFile } from "@/components/ui/saveFiles";
 import { PHOTO_LOOKS, lookFromText, type PhotoLook } from "../auto-banner/looks";
 import { CREDIT_COST, cardsAllowed, cardsCost, fmtCredits, type CreditStatus } from "@/lib/credits/plans";
 
@@ -102,6 +103,7 @@ export default function CardNews({ initialCredits, initialDesignId, initialText 
   const designId = useRef<string | null>(initialDesignId);
   // 최근 작업 목록을 새로 부르는 신호 (저장될 때마다) · 지금 열린 세트
   const [savedAt, setSavedAt] = useState<string | null>(null);
+  const { save: saveImages, retry: saveRetry } = useSaveFiles();
   const [currentId, setCurrentId] = useState<string | null>(initialDesignId);
   // 고칠 때마다 올라가는 번호 (저장하는 동안 또 고쳤으면 서버 응답으로 덮어쓰지 않으려고)
   const ver = useRef(0);
@@ -304,20 +306,23 @@ export default function CardNews({ initialCredits, initialDesignId, initialText 
     router.push("/banner");
   }
 
-  async function download(i: number) {
+  /** i 번째 장 그림 파일 */
+  async function fileOf(i: number): Promise<SaveFile | null> {
     const blob = await exportRefs[i]?.current?.();
-    if (!blob) return;
-    const a = document.createElement("a");
-    a.href = URL.createObjectURL(blob);
-    a.download = `카드뉴스-${String(i + 1).padStart(2, "0")}.png`;
-    a.click();
-    setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+    return blob ? { blob, name: `카드뉴스-${String(i + 1).padStart(2, "0")}.png` } : null;
+  }
+  // 휴대폰은 공유 창(사진 저장·인스타로 여러 장 한 번에), PC 는 파일 다운로드
+  async function download(i: number) {
+    const f = await fileOf(i);
+    if (f) await saveImages([f]);
   }
   async function downloadAll() {
+    const files: SaveFile[] = [];
     for (let i = 0; i < items.length; i++) {
-      await download(i);
-      await new Promise((ok) => setTimeout(ok, 400));
+      const f = await fileOf(i);
+      if (f) files.push(f);
     }
+    await saveImages(files);
   }
 
   if (!allowed) {
@@ -426,9 +431,12 @@ export default function CardNews({ initialCredits, initialDesignId, initialText 
                 {styleName(run.ai.style)} · {items.length}장{busy ? " · 사진 만드는 중…" : ""}
                 {saveText && <span className={cn("ml-2", save === "error" && "text-red-700")}>· {saveText}</span>}
               </p>
-              <Button variant="secondary" onClick={() => void downloadAll()}>
-                모두 다운로드
-              </Button>
+              <div className="flex items-center gap-2">
+                {saveRetry}
+                <Button variant="secondary" onClick={() => void downloadAll()}>
+                  모두 다운로드
+                </Button>
+              </div>
             </div>
             <div className="-mx-5 flex snap-x gap-4 overflow-x-auto px-5 pb-3 lg:-mx-8 lg:px-8">
               {items.map((it, i) => {

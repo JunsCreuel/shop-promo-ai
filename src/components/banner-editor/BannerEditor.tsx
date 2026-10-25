@@ -25,6 +25,7 @@ import { loadDesign, saveDesign } from "../auto-banner/designsClient";
 import { WATERMARK_BG, addWatermark } from "./watermark";
 import { InlineText } from "../auto-banner/LiveCanvas";
 import { CREDIT_COST, fmtCredits } from "@/lib/credits/plans";
+import { useSaveFiles } from "@/components/ui/saveFiles";
 
 /**
  * 배너 편집기 (캔바처럼). 화면 전체를 쓴다.
@@ -80,6 +81,7 @@ export default function BannerEditor({
   const lastSaved = useRef("");
   const [saveState, setSaveState] = useState<"idle" | "saving" | "saved" | "error">(draft?.designId ? "saved" : "idle");
   const [dlMsg, setDlMsg] = useState<string | null>(null);
+  const { save: saveImages, retry: saveRetry } = useSaveFiles();
   const [template, setTemplate] = useState<BannerTemplate | null>(draft ? null : BANNER_TEMPLATES[0]);
   const [size, setSize] = useState<BannerSize>(draft?.size ?? DEFAULT_SIZE);
   const [background, setBackground] = useState(draft?.background ?? BANNER_TEMPLATES[0].background);
@@ -355,12 +357,8 @@ export default function BannerEditor({
       blob = await addWatermark(blob, mime);
       tag += "-preview";
     }
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement("a");
-    a.href = url;
-    a.download = `banner-${size.id}-${out.w}x${out.h}${tag}.${format}`;
-    a.click();
-    setTimeout(() => URL.revokeObjectURL(url), 10_000);
+    // 휴대폰은 공유 창(사진 저장·인스타·카톡), PC 는 파일 다운로드
+    await saveImages([{ blob, name: `banner-${size.id}-${out.w}x${out.h}${tag}.${format}` }]);
   }
 
   /** 인쇄소에는 JPG, 투명 배경이 필요하면 PNG, 사진까지 선명하게는 인쇄용 고화질 */
@@ -560,6 +558,7 @@ export default function BannerEditor({
             내 디자인
           </Link>
           {dlMsg && <span className="hidden text-xs text-danger md:inline">{dlMsg}</span>}
+          {saveRetry}
           <DownloadMenu
             saving={saving}
             print={Boolean(size.mm)}
