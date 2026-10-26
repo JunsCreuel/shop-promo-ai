@@ -1,4 +1,5 @@
 import "server-only";
+import { recordRefund, recordUsage } from "@/lib/admin/usage";
 import { randomBytes } from "node:crypto";
 import { FieldValue } from "firebase-admin/firestore";
 import { db } from "@/lib/firebase/admin";
@@ -55,14 +56,17 @@ export async function getCreditStatus(user: SessionUser): Promise<CreditStatus> 
 }
 
 /** 이번 요청에서 뺀 것 (실패하면 refund 에 그대로 넘긴다) */
-export type Charge = { credits: number; ticket?: { id: string; kind: "design" | "image" }; status: CreditStatus; newTicket?: string };
+export type Charge = { action?: CreditAction; credits: number; ticket?: { id: string; kind: "design" | "image" }; status: CreditStatus; newTicket?: string };
 
 /**
  * 크레딧을 뺀다. 모자라면 402.
  * design·image 는 쿠폰(ticket)이 있으면 무료. analyze 는 새 디자인 쿠폰을 만들어 돌려준다.
  */
 export async function chargeCredits(user: SessionUser, action: CreditAction, ticketId?: string): Promise<Charge> {
-  if (isUnlimited(user)) return { credits: 0, status: { plan: "pro", balance: 0, unlimited: true } };
+  if (isUnlimited(user)) {
+    await recordUsage(user, action);
+    return { action, credits: 0, status: { plan: "pro", balance: 0, unlimited: true } };
+  }
 
   if ((action === "design" || action === "image") && ticketId && /^[A-Za-z0-9_-]{10,40}$/.test(ticketId)) {
     const kind = action;
@@ -74,7 +78,10 @@ export async function chargeCredits(user: SessionUser, action: CreditAction, tic
       tx.update(tref, { [kind]: false });
       return true;
     });
-    if (used) return { credits: 0, ticket: { id: ticketId, kind }, status: await getCreditStatus(user) };
+    if (used) {
+      await recordUsage(user, action);
+      return { action, credits: 0, ticket: { id: ticketId, kind }, status: await getCreditStatus(user) };
+    }
   }
 
   const cost = CREDIT_COST[action];
@@ -97,11 +104,13 @@ export async function chargeCredits(user: SessionUser, action: CreditAction, tic
     newTicket = randomBytes(18).toString("base64url");
     await db.collection(TICKETS).doc(newTicket).set({ uid: user.uid, design: true, image: true, expiresAt: Date.now() + TICKET_MS });
   }
-  return { credits: cost, status, newTicket };
+  await recordUsage(user, action, cost);
+  return { action, credits: cost, status, newTicket };
 }
 
 /** AI 호출이 실패했을 때 돌려준다 (뺀 크레딧·쓴 쿠폰) */
 export async function refundCredits(user: SessionUser, charge: Charge): Promise<void> {
+  if (charge.action) await recordRefund(user, charge.action, charge.credits);
   try {
     if (charge.credits > 0) {
       await db.collection(CREDITS).doc(user.uid).update({ balance: FieldValue.increment(charge.credits), updatedAt: new Date().toISOString() });

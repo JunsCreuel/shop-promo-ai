@@ -1,0 +1,74 @@
+import "server-only";
+import { FieldValue } from "firebase-admin/firestore";
+import { db } from "@/lib/firebase/admin";
+import { kstDate } from "@/lib/utils/time";
+import type { SessionUser } from "@/lib/types";
+
+/**
+ * 관리자 통계용 사용 기록 (2026-10-26). 하루 한 문서 usage/{YYYY-MM-DD, 한국 시간}:
+ *   actions.{작업} 손님이 쓴 횟수 · staff.{작업} 관리자가 쓴 횟수 · refunds.{작업} 실패해서 돌려준 횟수
+ *   credits 손님이 쓴 크레딧 · active.{uid} 그날 무언가를 한 손님 · industries.{업종} 분석한 가게 업종
+ * 기록이 실패해도 본 작업은 그대로 진행한다 (await 하지 않아도 되게 오류를 삼킨다).
+ */
+
+const USAGE = "usage";
+
+function dayRef(date = new Date()) {
+  return db.collection(USAGE).doc(kstDate(date));
+}
+
+/** 작업 1번 기록 (크레딧을 뺀 직후·쿠폰으로 무료일 때도) */
+export async function recordUsage(user: SessionUser, action: string, credits = 0): Promise<void> {
+  try {
+    const staff = user.role === "manager";
+    await dayRef().set(
+      staff
+        ? { staff: { [action]: FieldValue.increment(1) } }
+        : { actions: { [action]: FieldValue.increment(1) }, credits: FieldValue.increment(credits), active: { [user.uid]: true } },
+      { merge: true },
+    );
+  } catch (err) {
+    console.warn("[usage] 기록 실패", action, err instanceof Error ? err.message : "");
+  }
+}
+
+/** AI 가 실패해서 크레딧을 돌려줬을 때 */
+export async function recordRefund(user: SessionUser, action: string, credits = 0): Promise<void> {
+  if (user.role === "manager") return;
+  try {
+    await dayRef().set({ refunds: { [action]: FieldValue.increment(1) }, credits: FieldValue.increment(-credits) }, { merge: true });
+  } catch {
+    // 통계용이라 무시
+  }
+}
+
+/** 분석한 가게 업종 (AI 가 정한 짧은 영문) */
+export async function recordIndustry(user: SessionUser, industry: string): Promise<void> {
+  const key = industry.toLowerCase().replace(/[^a-z0-9 &-]/g, "").replace(/\s+/g, " ").trim().slice(0, 40);
+  if (!key || user.role === "manager") return;
+  try {
+    await dayRef().set({ industries: { [key]: FieldValue.increment(1) } }, { merge: true });
+  } catch {
+    // 통계용이라 무시
+  }
+}
+
+export type DayUsage = {
+  day: string;
+  actions: Record<string, number>;
+  staff: Record<string, number>;
+  refunds: Record<string, number>;
+  credits: number;
+  active: number;
+  industries: Record<string, number>;
+};
+
+/** 최근 days 일 (오늘 포함, 오래된 날부터) */
+export async function loadUsage(days: number): Promise<DayUsage[]> {
+  const ids = Array.from({ length: days }, (_, i) => kstDate(new Date(Date.now() - (days - 1 - i) * 86_400_000)));
+  const snaps = await db.getAll(...ids.map((id) => db.collection(USAGE).doc(id)));
+  return snaps.map((s, i) => {
+    const d = (s.data() ?? {}) as Partial<{ actions: Record<string, number>; staff: Record<string, number>; refunds: Record<string, number>; credits: number; active: Record<string, boolean>; industries: Record<string, number> }>;
+    return { day: ids[i], actions: d.actions ?? {}, staff: d.staff ?? {}, refunds: d.refunds ?? {}, credits: d.credits ?? 0, active: Object.keys(d.active ?? {}).length, industries: d.industries ?? {} };
+  });
+}

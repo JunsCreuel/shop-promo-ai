@@ -1,0 +1,212 @@
+import type { Metadata } from "next";
+import { requireManager } from "@/lib/auth/guards";
+import { db } from "@/lib/firebase/admin";
+import { loadUsage, type DayUsage } from "@/lib/admin/usage";
+import { PLAN_CARDS } from "@/lib/credits/plans";
+import { PageHeader } from "@/components/ui/PageHeader";
+
+export const metadata: Metadata = { title: "통계" };
+export const dynamic = "force-dynamic";
+
+/**
+ * 관리자 통계 (2026-10-26): 가입자·요금제·만든 것·기능별 사용(오늘/7일/30일, 실패율)·날마다 사용·업종·예상 AI 원가.
+ * 사용 기록은 lib/admin/usage.ts (2026-10-26 부터 쌓임). 관리자 계정이 쓴 것은 손님 숫자에 넣지 않는다.
+ */
+
+const ACTION_LABEL: Record<string, string> = {
+  clarify: "비서 질문",
+  analyze: "새 디자인",
+  design: "매장 배너형 설계",
+  image: "AI 사진",
+  edit: "말로 고치기",
+  upscale: "인쇄용 고화질",
+  research: "시장 조사",
+  cards: "카드뉴스 세트",
+  rewrite: "카드뉴스 문구 다시 쓰기",
+  blog: "블로그 글",
+};
+/** 한 번 쓸 때 AI 원가 (원, 대략. CLAUDE.md 요금제 결정의 계산 기준) */
+const COST_WON: Record<string, number> = { clarify: 10, analyze: 35, design: 30, image: 100, edit: 30, upscale: 59, research: 150, cards: 70, rewrite: 15, blog: 110 };
+
+const won = (n: number) => `${Math.round(n).toLocaleString("ko-KR")}원`;
+const num = (n: number) => n.toLocaleString("ko-KR");
+const sumOf = (days: DayUsage[], key: "actions" | "refunds" | "staff", action: string) => days.reduce((n, d) => n + (d[key][action] ?? 0), 0);
+const total = (r: Record<string, number>) => Object.values(r).reduce((a, b) => a + b, 0);
+
+async function count(q: FirebaseFirestore.Query): Promise<number> {
+  try {
+    return (await q.count().get()).data().count;
+  } catch {
+    return 0;
+  }
+}
+
+/** 가입자·요금제·만든 것 개수와 30일 사용 기록 */
+async function loadStats() {
+  const now = Date.now();
+  const iso = (days: number) => new Date(now - days * 86_400_000).toISOString();
+  const users = db.collection("users");
+  const credits = db.collection("credits");
+  const designs = db.collection("designs");
+  const [usage, usersAll, users7, users30, planCounts, designAll, designCards, designBlog, designEditor] = await Promise.all([
+    loadUsage(30),
+    count(users),
+    count(users.where("createdAt", ">=", iso(7))),
+    count(users.where("createdAt", ">=", iso(30))),
+    Promise.all(PLAN_CARDS.map((p) => count(credits.where("plan", "==", p.id)))),
+    count(designs),
+    count(designs.where("mode", "==", "cards")),
+    count(designs.where("mode", "==", "blog")),
+    count(designs.where("mode", "==", "editor")),
+  ]);
+  return { usage, usersAll, users7, users30, planCounts, designAll, designCards, designBlog, designEditor };
+}
+
+export default async function StatsPage() {
+  await requireManager();
+  const { usage, usersAll, users7, users30, planCounts, designAll, designCards, designBlog, designEditor } = await loadStats();
+
+  const today = usage.slice(-1);
+  const week = usage.slice(-7);
+  const actions = Object.keys(ACTION_LABEL);
+  const daily = usage.map((d) => ({ day: d.day.slice(5).replace("-", "."), n: total(d.actions), active: d.active }));
+  const maxDaily = Math.max(1, ...daily.map((d) => d.n));
+  const industries = Object.entries(usage.reduce<Record<string, number>>((acc, d) => {
+    for (const [k, v] of Object.entries(d.industries)) acc[k] = (acc[k] ?? 0) + v;
+    return acc;
+  }, {}))
+    .sort((a, b) => b[1] - a[1])
+    .slice(0, 10);
+  const maxInd = Math.max(1, ...industries.map(([, n]) => n));
+  const credits30 = usage.reduce((n, d) => n + d.credits, 0);
+  const cost30 = actions.reduce((n, a) => n + (sumOf(usage, "actions", a) - sumOf(usage, "refunds", a)) * (COST_WON[a] ?? 0), 0);
+  const active7 = week.reduce((n, d) => n + d.active, 0);
+
+  const tiles = [
+    { label: "전체 가입자", value: num(usersAll), sub: `7일 +${num(users7)} · 30일 +${num(users30)}` },
+    { label: "오늘 사용", value: num(total(today[0]?.actions ?? {})), sub: `손님 ${num(today[0]?.active ?? 0)}명` },
+    { label: "30일 쓴 크레딧", value: num(credits30), sub: "관리자 제외" },
+    { label: "30일 예상 AI 원가", value: won(cost30), sub: `7일 이용 손님 ${num(active7)}명·일` },
+  ];
+
+  return (
+    <div className="space-y-10">
+      <PageHeader title="통계" />
+
+      <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+        {tiles.map((t) => (
+          <div key={t.label} className="rounded-card border border-line bg-white p-4">
+            <p className="text-sm text-muted">{t.label}</p>
+            <p className="mt-1 text-2xl font-bold tabular-nums">{t.value}</p>
+            <p className="mt-1 text-xs text-muted tabular-nums">{t.sub}</p>
+          </div>
+        ))}
+      </div>
+
+      <section>
+        <h2 className="text-lg font-bold">기능별 사용</h2>
+        <div className="mt-3 overflow-x-auto rounded-card border border-line">
+          <table className="w-full min-w-[560px] text-left text-sm">
+            <thead className="bg-subtle text-muted">
+              <tr>
+                <th className="px-4 py-2.5 font-medium">기능</th>
+                <th className="px-4 py-2.5 text-right font-medium">오늘</th>
+                <th className="px-4 py-2.5 text-right font-medium">7일</th>
+                <th className="px-4 py-2.5 text-right font-medium">30일</th>
+                <th className="px-4 py-2.5 text-right font-medium">실패율</th>
+                <th className="px-4 py-2.5 text-right font-medium">관리자 30일</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-line-soft tabular-nums">
+              {actions.map((a) => {
+                const n30 = sumOf(usage, "actions", a);
+                const fail = sumOf(usage, "refunds", a);
+                return (
+                  <tr key={a}>
+                    <th className="px-4 py-2.5 font-medium text-body">{ACTION_LABEL[a]}</th>
+                    <td className="px-4 py-2.5 text-right">{num(sumOf(today, "actions", a))}</td>
+                    <td className="px-4 py-2.5 text-right">{num(sumOf(week, "actions", a))}</td>
+                    <td className="px-4 py-2.5 text-right font-bold">{num(n30)}</td>
+                    <td className={`px-4 py-2.5 text-right ${n30 && fail / n30 > 0.1 ? "font-bold text-danger" : "text-muted"}`}>{n30 ? `${Math.round((fail / n30) * 100)}%` : "—"}</td>
+                    <td className="px-4 py-2.5 text-right text-muted">{num(sumOf(usage, "staff", a))}</td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <section>
+        <h2 className="text-lg font-bold">날마다 사용 (30일)</h2>
+        <div className="mt-3 rounded-card border border-line p-4">
+          <div className="flex h-40 items-end gap-1" role="img" aria-label="최근 30일 날마다 사용 횟수">
+            {daily.map((d) => (
+              <div key={d.day} className="group relative flex h-full flex-1 flex-col justify-end">
+                <div className="rounded-t bg-brand-500" style={{ height: `${(d.n / maxDaily) * 100}%`, minHeight: d.n ? 2 : 0 }} />
+                <span className="pointer-events-none absolute -top-6 left-1/2 hidden -translate-x-1/2 whitespace-nowrap rounded bg-ink px-1.5 py-0.5 text-xs text-white group-hover:block">
+                  {d.day} · {d.n}번 · {d.active}명
+                </span>
+              </div>
+            ))}
+          </div>
+          <div className="mt-2 flex justify-between text-xs text-muted tabular-nums">
+            <span>{daily[0]?.day}</span>
+            <span>최대 {num(maxDaily)}번</span>
+            <span>{daily[daily.length - 1]?.day}</span>
+          </div>
+        </div>
+      </section>
+
+      <div className="grid gap-8 lg:grid-cols-3">
+        <section>
+          <h2 className="text-lg font-bold">요금제별 손님</h2>
+          <ul className="mt-3 divide-y divide-line-soft rounded-card border border-line text-sm">
+            {PLAN_CARDS.map((p, i) => (
+              <li key={p.id} className="flex justify-between px-4 py-2.5">
+                <span className="text-body">{p.name}</span>
+                <span className="font-bold tabular-nums">{num(planCounts[i])}명</span>
+              </li>
+            ))}
+          </ul>
+        </section>
+        <section>
+          <h2 className="text-lg font-bold">만든 것 (전체)</h2>
+          <ul className="mt-3 divide-y divide-line-soft rounded-card border border-line text-sm">
+            {[
+              ["배너·포스터·현수막", designAll - designCards - designBlog - designEditor],
+              ["카드뉴스 세트", designCards],
+              ["블로그 글", designBlog],
+              ["직접 만들기", designEditor],
+            ].map(([label, n]) => (
+              <li key={label} className="flex justify-between px-4 py-2.5">
+                <span className="text-body">{label}</span>
+                <span className="font-bold tabular-nums">{num(Number(n))}</span>
+              </li>
+            ))}
+          </ul>
+        </section>
+        <section>
+          <h2 className="text-lg font-bold">업종 (30일, 새 디자인 기준)</h2>
+          {industries.length ? (
+            <ul className="mt-3 space-y-2 text-sm">
+              {industries.map(([k, n]) => (
+                <li key={k}>
+                  <div className="flex justify-between">
+                    <span className="truncate text-body">{k}</span>
+                    <span className="tabular-nums text-muted">{num(n)}</span>
+                  </div>
+                  <div className="mt-1 h-1.5 rounded-full bg-subtle">
+                    <div className="h-1.5 rounded-full bg-brand-500" style={{ width: `${(n / maxInd) * 100}%` }} />
+                  </div>
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <p className="mt-3 text-sm text-muted">아직 기록이 없어요.</p>
+          )}
+        </section>
+      </div>
+    </div>
+  );
+}

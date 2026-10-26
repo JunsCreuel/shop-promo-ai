@@ -31,7 +31,7 @@ export function StudioShell({ admin = false, children }: { admin?: boolean; chil
     ...NAV,
     ...(admin
       ? [
-          { href: "/admin", label: "관리", icon: "chart" as IconName, accent: true },
+          { href: "/admin/stats", label: "관리", icon: "chart" as IconName, accent: true },
           { href: "/?home=1", label: "첫 화면 수정", icon: "home" as IconName, accent: true },
         ]
       : []),

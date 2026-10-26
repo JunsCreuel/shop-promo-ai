@@ -6,6 +6,7 @@ import { clientIpFrom } from "@/lib/security/clientIp";
 import { rateLimit } from "@/lib/security/rateLimit";
 import { isAiConfigured } from "@/lib/auto/analyze";
 import { ClarifyError, clarify } from "@/lib/auto/clarify";
+import { recordUsage } from "@/lib/admin/usage";
 
 /**
  * POST /api/auto/clarify — 만들기 전에 빠진 것만 묻기 (크레딧 없음).
@@ -27,13 +28,14 @@ export const maxDuration = 30;
 
 export async function POST(request: Request) {
   try {
-    await requireApiUser();
+    const user = await requireApiUser();
     const body = await readJson(request, bodySchema);
     if (!isAiConfigured()) return NextResponse.json({ ok: true, ready: true, questions: [] });
     const ip = clientIpFrom(request.headers);
     const [perIp, global] = await Promise.all([rateLimit(`autoclarify:ip:${ip}`, PER_IP_PER_DAY, DAY), rateLimit("autoclarify:global", GLOBAL_PER_DAY, DAY)]);
     if (!perIp.ok || !global.ok) return NextResponse.json({ ok: true, ready: true, questions: [] });
     const out = await clarify(body);
+    await recordUsage(user, "clarify");
     return NextResponse.json({ ok: true, ...out });
   } catch (err) {
     // 묻기가 실패해도 만들기는 막지 않는다
