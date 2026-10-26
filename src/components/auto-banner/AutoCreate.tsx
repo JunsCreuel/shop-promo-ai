@@ -16,7 +16,7 @@ import { useSiteList } from "@/components/content/SiteText";
 import { clearPrompt, peekPrompt } from "./promptStore";
 import { PromptBox } from "./PromptBox";
 import { OptionsPanel } from "./OptionsPanel";
-import { callAnalyze, callClarify, callCutout, callDesign, callHero, callImage, callResearch, photoData, researchBlock, shrinkForAi, sourceMessage, wantsResearch, type AiResult, type AiSource, type DesignHero, type MarketResearch } from "./aiClient";
+import { callAnalyze, callClarify, callCutout, callDesign, callHero, callImage, callResearch, photoData, researchBlock, shrinkForAi, sourceMessage, wantsResearch, type AiResult, type AiSource, type DesignHero, type ImageResponse, type MarketResearch } from "./aiClient";
 import type { BannerSpec } from "./bannerSpec";
 import { composeSpec } from "./specRender";
 import { applyEdit, callEdit, callReview, withPhoto, type EditResult } from "./aiEdit";
@@ -71,6 +71,10 @@ type Result = {
   /** AI 사진 시안 여러 장 (한 번에 4장, 고르면 photo 가 바뀜) · 고른 번호 · 시안별 누끼 */
   photos?: string[];
   pickPhoto?: number;
+  /** 시안마다 스타일 (추천 스타일이면 시안 4장이 서로 다른 스타일) */
+  draftStyles?: StyleId[];
+  /** 시안 4장 중 하나를 골랐는지 (고르기 전에는 4장을 나란히 보여 준다) */
+  picked?: boolean;
   cutouts?: Record<number, string | null>;
   photoStatus: "idle" | "loading" | "error" | "off";
   photoMsg?: string;
@@ -92,6 +96,8 @@ type Result = {
 };
 
 const CHOSEN_LABEL: Partial<Record<keyof AutoOptions, string>> = { purpose: "용도", tone: "문구 말투", audience: "손님층", sizes: "크기", color: "주 색", preset: "디자인 스타일", look: "사진 느낌" };
+/** 추천 스타일이 4개가 안 될 때 채우는 스타일 (사진형·트렌디형을 섞어 시안이 서로 달라 보이게) */
+const DRAFT_FILL: StyleId[] = ["trend_clean", "directors_cut", "trend_pop", "opt_out_editorial", "trend_premium", "trend_soft"];
 const DIRECTION: Record<Purpose, "photo" | "event" | "proof"> = { open: "photo", event: "event", welcome: "proof", price: "proof", holiday: "photo", membership: "proof" };
 
 /** 사용자가 적은 값은 두고, 문장에서 새로 알아낸 값만 덮어쓴다 */
@@ -273,33 +279,82 @@ export default function AutoCreate({ initialName = "", initialCredits, initialDe
     setResult((x) => (x ? { ...x, photo: data, cutout: cut, photos: undefined, cutouts: undefined, photoStatus: "idle" } : x));
   }
 
+  /**
+   * 사진 만들기. 새 디자인 첫 사진은 시안 4장: 추천 스타일이면 서로 다른 스타일 4개(스타일마다 사진 1장),
+   * 직접 고른 스타일·매장 배너형이면 같은 디자인에 사진 4장 (새 디자인 쿠폰으로 4번까지 무료).
+   * "사진 다시 만들기"는 고른 스타일로 한 번에 4장 (100크레딧).
+   */
   async function makePhoto(id: number, cur: Result, o: AutoOptions, r?: AiResult | null) {
     setResult((x) => (x ? { ...x, photoStatus: "loading" } : x));
-    let res;
-    if (cur.mode === "shop") {
+    const first = Boolean(cur.ticket) && cur.regen === 0;
+    const size = BANNER_SIZES.find((b) => b.id === cur.sizeId) ?? BANNER_SIZES[0];
+    const pal = withAccent(PALETTES[o.mood][0], o.color);
+    const bg = typeof pal.bg === "string" ? pal.bg : pal.bg.from;
+    // 트렌디 배치는 자기 바탕색에 맞춘 사진을 받는다 (사진 가장자리가 바탕과 어울리게)
+    const colorsOf = (st: StyleId) => {
+      const sc = STYLE_PRESETS[st].scheme;
+      return sc ? [sc.bg, o.color ?? sc.accent] : [pal.accent, bg];
+    };
+    const shot = (st: StyleId, n: number) => callImage(st, orientationOf(size.width, size.height), r?.design.subject ?? "", colorsOf(st), o.mood, cur.ticket, r?.design.industry ?? "", true, o.look, n);
+    let res: ImageResponse;
+    let styles: StyleId[] | undefined;
+    let cutouts: Record<number, string | null> | undefined;
+    if (first) {
+      const plan: StyleId[] =
+        cur.mode === "style" && o.preset === "auto"
+          ? [...new Set([cur.style, ...(r?.design.styles ?? []), ...DRAFT_FILL])].filter((st): st is StyleId => st in STYLE_PRESETS).slice(0, 4)
+          : [cur.style, cur.style, cur.style, cur.style];
+      const all = await Promise.all(plan.map((st) => (cur.mode === "shop" ? (cur.hero ? callHero(cur.hero, cur.ticket, o.look, 1) : Promise.resolve<ImageResponse>({ kind: "error", message: "" })) : shot(st, 1))));
+      const ok = all.flatMap((x, i) => (x.kind === "ok" ? [{ image: x.image, cutout: x.cutout ?? null, style: plan[i] }] : []));
+      res = ok.length ? { kind: "ok", image: ok[0].image, cutout: ok[0].cutout, images: ok.length > 1 ? ok.map((x) => x.image) : undefined } : all[0];
+      if (ok.length > 1 && cur.mode === "style" && o.preset === "auto") styles = ok.map((x) => x.style);
+      cutouts = Object.fromEntries(ok.map((x, i) => [i, x.cutout]));
+    } else if (cur.mode === "shop") {
       if (!cur.hero) return;
       res = await callHero(cur.hero, cur.ticket, o.look, 4);
-    } else {
-      const size = BANNER_SIZES.find((b) => b.id === cur.sizeId) ?? BANNER_SIZES[0];
-      const pal = withAccent(PALETTES[o.mood][0], o.color);
-      const bg = typeof pal.bg === "string" ? pal.bg : pal.bg.from;
-      // 트렌디 배치는 자기 바탕색에 맞춘 사진을 받는다 (사진 가장자리가 바탕과 어울리게)
-      const sc = STYLE_PRESETS[cur.style].scheme;
-      const colors = sc ? [sc.bg, o.color ?? sc.accent] : [pal.accent, bg];
-      res = await callImage(cur.style, orientationOf(size.width, size.height), r?.design.subject ?? "", colors, o.mood, cur.ticket, r?.design.industry ?? "", true, o.look, 4);
-    }
+    } else res = await shot(cur.style, 4);
     if (id !== req.current) return;
     setResult((x) =>
       !x
         ? x
         : res.kind === "ok"
           ? // 사진이 오기 전에 고친 버전에도 사진을 채운다
-            { ...x, photo: res.image, cutout: "cutout" in res ? res.cutout : null, photos: res.images, pickPhoto: 0, cutouts: { 0: ("cutout" in res ? res.cutout : null) ?? null }, photoStatus: "idle", versions: x.versions?.map((v) => (v.item.layers.some((l) => l.kind === "image" && l.src) ? v : { ...v, item: withPhoto(v.item, res.image) })) }
+            {
+              ...x,
+              style: styles?.[0] ?? x.style,
+              draftStyles: styles,
+              photo: res.image,
+              cutout: "cutout" in res ? (res.cutout ?? null) : null,
+              photos: res.images,
+              pickPhoto: 0,
+              picked: !(res.images && res.images.length > 1),
+              cutouts: cutouts ?? { 0: ("cutout" in res ? res.cutout : null) ?? null },
+              photoStatus: "idle",
+              versions: x.versions?.map((v) => (v.item.layers.some((l) => l.kind === "image" && l.src) ? v : { ...v, item: withPhoto(v.item, res.image) })),
+            }
           : res.kind === "off"
             ? { ...x, photoStatus: "off" }
             : { ...x, photoStatus: "error", photoMsg: res.message },
     );
   }
+
+  // 트렌디 배치는 시안 4장을 나란히 보여 줄 때도 누끼로 보이게, 나머지 시안의 누끼를 미리 만든다 (크레딧 없음)
+  const cutoutsFor = useRef<string | null>(null);
+  useEffect(() => {
+    const ph = result?.photos;
+    if (!result || !ph || ph.length < 2 || result.draftStyles || result.mode !== "style" || !STYLE_PRESETS[result.style].layout) return;
+    const key = ph[0].slice(-64);
+    if (cutoutsFor.current === key) return;
+    cutoutsFor.current = key;
+    const id = req.current;
+    ph.forEach((src, i) => {
+      if (i === 0 || result.cutouts?.[i] !== undefined) return;
+      void callCutout(src).then((cut) => {
+        if (id !== req.current) return;
+        setResult((x) => (x && x.photos?.[i] === src ? { ...x, cutouts: { ...(x.cutouts ?? {}), [i]: cut } } : x));
+      });
+    });
+  }, [result]);
 
   /** 다시 만들기 (크레딧). 매장 배너형은 설계부터(2), 가이드 스타일은 그림만(1) */
   function regenerate() {
@@ -309,7 +364,7 @@ export default function AutoCreate({ initialName = "", initialCredits, initialDe
     designIdRef.current = null;
     setSavedId(null);
     const r = ai.status === "done" ? (ai.result ?? null) : null;
-    const base: Result = { ...result, ticket: null, versions: undefined, view: -1, editMsg: undefined, regen: result.regen + 1, photo: undefined, photos: undefined, pickPhoto: 0, cutouts: undefined, review: undefined, reviewMsg: undefined, photoStatus: "idle", spec: result.mode === "shop" ? undefined : result.spec, status: result.mode === "shop" ? "loading" : "done" };
+    const base: Result = { ...result, ticket: null, versions: undefined, view: -1, editMsg: undefined, regen: result.regen + 1, photo: undefined, photos: undefined, draftStyles: undefined, pickPhoto: 0, cutouts: undefined, review: undefined, reviewMsg: undefined, photoStatus: "idle", spec: result.mode === "shop" ? undefined : result.spec, status: result.mode === "shop" ? "loading" : "done" };
     void start(id, base, opt, r ?? undefined, shop);
   }
 
@@ -412,6 +467,14 @@ export default function AutoCreate({ initialName = "", initialCredits, initialDe
 
   // 말로 고친 버전을 보고 있으면 그 버전을 보여 준다
   const shown: SetItem | null = result && result.view !== undefined && result.view >= 0 ? (result.versions?.[result.view]?.item ?? item) : item;
+  // 처음에는 시안 4장을 완성된 배너로 나란히 보여 주고 고르게 한다 (2026-10-26 사용자 지시)
+  const drafts: SetItem[] | null = useMemo(
+    () =>
+      result && result.photos && result.photos.length > 1 && !result.picked
+        ? result.photos.map((p, i) => buildItem({ ...result, style: result.draftStyles?.[i] ?? result.style, photo: p, cutout: result.cutouts?.[i] ?? null, view: -1 })).filter((d): d is SetItem => Boolean(d))
+        : null,
+    [result, buildItem],
+  );
 
   /** 결과 화면에서 바로 고친 것: "직접 수정" 버전에 담는다 (보고 있는 게 직접 수정 버전이면 그 자리에서 바꿈) */
   function manualEdit(layers: Layer[]) {
@@ -490,10 +553,12 @@ export default function AutoCreate({ initialName = "", initialCredits, initialDe
    * 트렌디 배치는 그 사진의 누끼를 만들어 쓰고(한 번 만든 것은 다시 씀), AI 검수 버전은 같은 수정을 새 사진 위에 다시 적용한다.
    */
   async function pickVariant(i: number) {
-    if (!result?.photos?.[i] || result.pickPhoto === i || result.photoStatus === "loading") return;
+    if (!result?.photos?.[i] || result.photoStatus === "loading") return;
+    if (result.pickPhoto === i) return setResult((x) => (x ? { ...x, picked: true } : x));
     const id = req.current;
     const src = result.photos[i];
-    const trend = result.mode === "style" && Boolean(STYLE_PRESETS[result.style].layout);
+    const style = result.draftStyles?.[i] ?? result.style;
+    const trend = result.mode === "style" && Boolean(STYLE_PRESETS[style].layout);
     let cut = result.cutouts?.[i];
     if (trend && cut === undefined) {
       setResult((x) => (x ? { ...x, photoStatus: "loading" } : x));
@@ -502,7 +567,7 @@ export default function AutoCreate({ initialName = "", initialCredits, initialDe
     }
     setResult((x) => {
       if (!x) return x;
-      const next: Result = { ...x, photo: src, cutout: trend ? (cut ?? null) : null, pickPhoto: i, cutouts: { ...(x.cutouts ?? {}), [i]: cut ?? null }, photoStatus: "idle" };
+      const next: Result = { ...x, style, photo: src, cutout: trend ? (cut ?? null) : null, pickPhoto: i, picked: true, cutouts: { ...(x.cutouts ?? {}), [i]: cut ?? null }, photoStatus: "idle" };
       const base = buildItem({ ...next, view: -1 });
       const versions = base ? (x.versions ?? []).map((v) => (v.patch ? { ...v, item: applyEdit(base, v.patch) } : v)) : x.versions;
       return { ...next, versions };
@@ -551,6 +616,8 @@ export default function AutoCreate({ initialName = "", initialCredits, initialDe
   const autoReviewed = useRef<string | null>(null);
   useEffect(() => {
     if (!result || result.loaded || result.status !== "done" || result.photoStatus === "loading" || !result.ticket || result.review || result.editing || (result.versions?.length ?? 0) > 0) return;
+    // 시안 4장 중 하나를 고른 뒤에 검수한다
+    if ((result.photos?.length ?? 0) > 1 && !result.picked) return;
     if (autoReviewed.current === result.ticket) return;
     autoReviewed.current = result.ticket;
     const t = window.setTimeout(() => void runReview(), 800);
@@ -561,6 +628,7 @@ export default function AutoCreate({ initialName = "", initialCredits, initialDe
   // 내 디자인 자동 저장: 디자인이 다 그려지고(사진 포함) 1.5초 동안 더 바뀌지 않으면 저장한다
   useEffect(() => {
     if (!result || result.status !== "done" || !shown || result.photoStatus === "loading" || result.editing) return;
+    if ((result.photos?.length ?? 0) > 1 && !result.picked) return;
     const id = req.current;
     const t = window.setTimeout(async () => {
       const layers = shown.layers.map((l) => (l.kind === "image" && l.src && uploaded.current.has(l.src) ? { ...l, src: uploaded.current.get(l.src)! } : l));
@@ -779,7 +847,7 @@ export default function AutoCreate({ initialName = "", initialCredits, initialDe
           <div className="flex flex-wrap items-baseline justify-between gap-2">
             <h2 className="text-xl font-bold">
               {SIZE_SHORT[result?.sizeId ?? opt.sizes[0]] ?? ""}
-              {result && !result.loaded && <span className="ml-2 text-sm font-medium text-muted">{result.mode === "shop" ? "매장 배너형" : STYLE_PRESETS[result.style].name}</span>}
+              {result && !result.loaded && !drafts && <span className="ml-2 text-sm font-medium text-muted">{result.mode === "shop" ? "매장 배너형" : STYLE_PRESETS[result.style].name}</span>}
             </h2>
             <div className="flex items-center gap-3">
               {savedId && (
@@ -787,7 +855,7 @@ export default function AutoCreate({ initialName = "", initialCredits, initialDe
                   내 디자인에 저장됨
                 </a>
               )}
-              {result?.status === "done" && shown && (
+              {result?.status === "done" && shown && !drafts && (
                 <button
                   type="button"
                   onClick={() => void downloadResult()}
@@ -816,6 +884,9 @@ export default function AutoCreate({ initialName = "", initialCredits, initialDe
             ) : clarifyState?.status === "loading" ? (
               <Waiting text="PROMO가 내용을 확인하는 중…" />
             ) : result ? (
+              drafts ? (
+                <Drafts key={`d-${result.regen}-${fontsTick}`} items={drafts} fontFamily={fontFamily} onPick={(i) => void pickVariant(i)} busy={result.photoStatus === "loading"} watermark={Boolean(initialCredits && !initialCredits.unlimited && watermarkOn(initialCredits.plan))} />
+              ) : (
               <ResultCard
                 key={`${result.sizeId}-${result.style}-${result.regen}-${fontsTick}`}
                 state={result}
@@ -829,10 +900,11 @@ export default function AutoCreate({ initialName = "", initialCredits, initialDe
                 exportRef={exportRef}
                 onView={(v) => setResult((x) => (x ? { ...x, view: v } : x))}
                 onReview={() => void runReview()}
-                onPickPhoto={(i) => void pickVariant(i)}
+                onDrafts={() => setResult((x) => (x ? { ...x, picked: false } : x))}
                 copy={copyChoice}
                 watermark={Boolean(initialCredits && !initialCredits.unlimited && watermarkOn(initialCredits.plan))}
               />
+              )
             ) : (
               <Waiting text="PROMO가 제작 중…" />
             )}
@@ -977,7 +1049,7 @@ function ResultCard({
   onEdit,
   onView,
   onReview,
-  onPickPhoto,
+  onDrafts,
   onManual,
   snapshotRef,
   exportRef,
@@ -992,7 +1064,7 @@ function ResultCard({
   onEdit: (instruction: string, photo: string | null) => void;
   onView: (v: number) => void;
   onReview: () => void;
-  onPickPhoto: (i: number) => void;
+  onDrafts: () => void;
   onManual: (layers: Layer[]) => void;
   snapshotRef: React.MutableRefObject<(() => string | null) | null>;
   exportRef: React.MutableRefObject<((opts?: { width?: number; mime?: "image/png" | "image/jpeg" }) => Promise<Blob | null>) | null>;
@@ -1116,27 +1188,9 @@ function ResultCard({
       {state.photoStatus === "error" && <p className="text-sm text-danger">{state.photoMsg}</p>}
 
       {(state.photos?.length ?? 0) > 1 && (
-        <div className="flex items-center gap-2" role="radiogroup" aria-label="사진 시안">
-          {state.photos!.map((src, i) => {
-            const on = (state.pickPhoto ?? 0) === i;
-            return (
-              <button
-                key={i}
-                type="button"
-                role="radio"
-                aria-checked={on}
-                aria-label={`시안 ${i + 1}`}
-                onClick={() => onPickPhoto(i)}
-                disabled={busy}
-                className={`press relative h-16 w-16 shrink-0 overflow-hidden rounded-xl border-2 disabled:opacity-60 ${on ? "border-brand-700" : "border-transparent hover:border-line"}`}
-              >
-                {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img src={src} alt="" className="h-full w-full object-cover" />
-                <span className={`absolute bottom-0.5 right-0.5 rounded px-1 text-[11px] font-bold ${on ? "bg-brand-700 text-white" : "bg-white/85 text-ink"}`}>{i + 1}</span>
-              </button>
-            );
-          })}
-        </div>
+        <button type="button" onClick={onDrafts} disabled={busy || state.editing} className="press inline-flex h-9 items-center rounded-full border border-line bg-white px-4 text-sm font-medium hover:bg-subtle disabled:opacity-50">
+          시안 다시 고르기
+        </button>
       )}
       {state.editMsg && <p className="text-sm text-danger">{state.editMsg}</p>}
       <div className="flex flex-wrap items-center gap-2">
@@ -1177,6 +1231,34 @@ function ResultCard({
           )}
         </div>
       )}
+    </div>
+  );
+}
+
+/** 시안 4장: 완성된 배너를 나란히 보여 주고 하나를 고르게 한다 (고르면 크게 보며 고치기) */
+function Drafts({ items, fontFamily, onPick, busy, watermark }: { items: SetItem[]; fontFamily: string; onPick: (i: number) => void; busy: boolean; watermark: boolean }) {
+  const tall = items[0] && items[0].size.height / items[0].size.width >= 2;
+  const wide = items[0] && items[0].size.width / items[0].size.height > 1.6;
+  return (
+    <div className={`grid gap-4 ${wide ? "grid-cols-1" : tall ? "grid-cols-2 xl:grid-cols-4" : "grid-cols-2"}`} role="radiogroup" aria-label="시안">
+      {items.map((it, i) => (
+        <button
+          key={i}
+          type="button"
+          role="radio"
+          aria-checked={false}
+          aria-label={`시안 ${i + 1}`}
+          onClick={() => onPick(i)}
+          disabled={busy}
+          className="press group relative overflow-hidden rounded-card border border-line-soft bg-subtle p-2 text-left transition-colors hover:border-brand-500 disabled:opacity-60"
+        >
+          <span className="pointer-events-none block">
+            <LiveCanvas item={it} fontFamily={fontFamily} maxH={wide ? 260 : tall ? 520 : 380} onChange={() => {}} watermark={watermark} />
+          </span>
+          <span className="absolute left-3 top-3 rounded-full bg-ink/85 px-2.5 py-0.5 text-xs font-bold text-white">시안 {i + 1}</span>
+          <span className="absolute inset-x-2 bottom-2 hidden items-center justify-center rounded-btn bg-brand-700 py-2 text-sm font-medium text-white group-hover:flex">이 시안으로</span>
+        </button>
+      ))}
     </div>
   );
 }

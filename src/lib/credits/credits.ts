@@ -21,6 +21,8 @@ import { CREDIT_COST, planCard, type CreditAction, type CreditPlan, type CreditS
 const CREDITS = "credits";
 const TICKETS = "creditTickets";
 const TICKET_MS = 30 * 60 * 1000;
+/** 새 디자인 쿠폰 하나로 무료인 사진 요청 수 (시안 4장을 스타일마다 따로 만든다) */
+const TICKET_IMAGES = 4;
 
 type CreditDoc = { plan: CreditPlan; balance: number; unit?: number };
 const UNIT = 100;
@@ -73,8 +75,15 @@ export async function chargeCredits(user: SessionUser, action: CreditAction, tic
     const tref = db.collection(TICKETS).doc(ticketId);
     const used = await db.runTransaction(async (tx) => {
       const snap = await tx.get(tref);
-      const t = snap.data() as { uid?: string; design?: boolean; image?: boolean; review?: boolean; expiresAt?: number } | undefined;
-      if (!t || t.uid !== user.uid || !t[kind] || (t.expiresAt ?? 0) < Date.now()) return false;
+      const t = snap.data() as { uid?: string; design?: boolean; image?: boolean; review?: boolean; imagesLeft?: number; expiresAt?: number } | undefined;
+      if (!t || t.uid !== user.uid || (t.expiresAt ?? 0) < Date.now()) return false;
+      // 새 디자인 쿠폰은 사진 요청 4번(서로 다른 스타일 시안 4장)까지 무료 (예전 쿠폰은 image 한 번)
+      if (kind === "image" && typeof t.imagesLeft === "number") {
+        if (t.imagesLeft <= 0) return false;
+        tx.update(tref, { imagesLeft: t.imagesLeft - 1, image: t.imagesLeft - 1 > 0 });
+        return true;
+      }
+      if (!t[kind]) return false;
       tx.update(tref, { [kind]: false });
       return true;
     });
@@ -102,7 +111,7 @@ export async function chargeCredits(user: SessionUser, action: CreditAction, tic
   // 새 디자인·카드뉴스는 첫 사진 쿠폰을 같이 준다
   if (action === "analyze" || action === "cards") {
     newTicket = randomBytes(18).toString("base64url");
-    await db.collection(TICKETS).doc(newTicket).set({ uid: user.uid, design: true, image: true, review: true, expiresAt: Date.now() + TICKET_MS });
+    await db.collection(TICKETS).doc(newTicket).set({ uid: user.uid, design: true, image: true, imagesLeft: TICKET_IMAGES, review: true, expiresAt: Date.now() + TICKET_MS });
   }
   await recordUsage(user, action, cost);
   return { action, credits: cost, status, newTicket };
@@ -115,7 +124,8 @@ export async function refundCredits(user: SessionUser, charge: Charge): Promise<
     if (charge.credits > 0) {
       await db.collection(CREDITS).doc(user.uid).update({ balance: FieldValue.increment(charge.credits), updatedAt: new Date().toISOString() });
     }
-    if (charge.ticket) await db.collection(TICKETS).doc(charge.ticket.id).update({ [charge.ticket.kind]: true });
+    if (charge.ticket?.kind === "image") await db.collection(TICKETS).doc(charge.ticket.id).update({ image: true, imagesLeft: FieldValue.increment(1) });
+    else if (charge.ticket) await db.collection(TICKETS).doc(charge.ticket.id).update({ [charge.ticket.kind]: true });
   } catch (err) {
     console.error("[credits] 돌려주기 실패", user.uid, charge.credits, err instanceof Error ? err.message : "");
   }

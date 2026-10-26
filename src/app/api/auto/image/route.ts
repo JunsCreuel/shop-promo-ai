@@ -84,16 +84,18 @@ export async function POST(request: Request) {
     if (!okMem || !perIp.ok || !global.ok) throw new HttpError(429, "quota_exceeded", "오늘 만들 수 있는 사진 수를 다 썼어요. 내일 다시 써 주세요.");
 
     charge = await chargeCredits(user, "image", body.ticket);
+    // 새 디자인 쿠폰으로 무료인 요청은 1장씩 (화면이 시안 4장을 스타일마다 따로 부른다)
+    const count = charge.ticket ? 1 : body.count;
     const imgs =
       "hero" in body
-        ? await generateHero(body.hero.prompt, body.hero.aspect, body.look, body.count)
+        ? await generateHero(body.hero.prompt, body.hero.aspect, body.look, count)
         : await generateBackground(body.style as StyleId | CardImageId, body.orientation, {
             subject: body.subject.trim() || DEFAULT_SUBJECT,
             palette: body.palette.length ? body.palette : ["warm beige", "soft brown"],
             mood: MOOD_TEXT[body.mood],
             industry: body.industry.trim(),
             look: body.look,
-          }, body.count);
+          }, count);
     const img = imgs[0];
     // 트렌디 배치는 주인공만 오린 누끼 사진도 같이 (같은 크레딧 안에서, 실패하면 원래 사진만)
     const preset = "hero" in body ? null : (CARD_IMAGE_PRESETS[body.style as CardImageId] ?? STYLE_PRESETS[body.style as StyleId]);

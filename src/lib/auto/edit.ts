@@ -34,7 +34,8 @@ export const editLayerSchema = z.object({
 });
 export type EditLayer = z.infer<typeof editLayerSchema>;
 
-const weight = z.enum(["300", "400", "500", "600", "700", "800"]);
+const WEIGHTS = ["300", "400", "500", "600", "700", "800"] as const;
+const weight = z.enum(WEIGHTS);
 const patchSchema = z.object({
   id: z.string().max(40),
   text: z.string().max(300).optional(),
@@ -50,12 +51,61 @@ const patchSchema = z.object({
 });
 export type EditPatch = z.infer<typeof patchSchema>;
 
-const outSchema = z.object({
-  summary: z.string().max(120),
-  patches: z.array(patchSchema).max(60).default([]),
-  background: z.string().regex(HEX).optional(),
-  photoPrompt: z.string().max(700).optional(),
-});
+/**
+ * AI 답을 너그럽게 읽는다 (2026-10-26: 요약이 조금 길거나 "#fff"·"700"(숫자)·"900" 처럼 살짝 다른 값 하나 때문에
+ * 수정 전체가 "원인 코드 schema" 로 실패하던 문제). 칸마다 고칠 수 있으면 고치고, 못 쓰는 칸만 버린다.
+ */
+const num = (v: unknown): number | undefined => {
+  const n = typeof v === "string" ? Number(v.replace(/px$/, "")) : v;
+  return typeof n === "number" && Number.isFinite(n) ? n : undefined;
+};
+function hex(v: unknown): string | undefined {
+  if (typeof v !== "string") return undefined;
+  const t = v.trim();
+  if (HEX.test(t)) return t;
+  const m = /^#([0-9a-fA-F])([0-9a-fA-F])([0-9a-fA-F])$/.exec(t);
+  return m ? `#${m[1]}${m[1]}${m[2]}${m[2]}${m[3]}${m[3]}` : undefined;
+}
+function toWeight(v: unknown): EditPatch["fontWeight"] {
+  const n = num(v) ?? (v === "bold" ? 700 : v === "normal" ? 400 : undefined);
+  if (n === undefined) return undefined;
+  const c = Math.min(800, Math.max(300, Math.round(n / 100) * 100));
+  return String(c) as EditPatch["fontWeight"];
+}
+function cleanPatch(raw: unknown): EditPatch | null {
+  if (!raw || typeof raw !== "object") return null;
+  const r = raw as Record<string, unknown>;
+  if (typeof r.id !== "string") return null;
+  const out: Record<string, unknown> = { id: r.id.slice(0, 40) };
+  if (typeof r.text === "string") out.text = r.text.slice(0, 300);
+  for (const k of ["x", "y"] as const) if (num(r[k]) !== undefined) out[k] = num(r[k]);
+  for (const k of ["width", "height"] as const) if ((num(r[k]) ?? 0) > 0) out[k] = num(r[k]);
+  const fs = num(r.fontSize);
+  if (fs !== undefined) out.fontSize = Math.min(2000, Math.max(6, fs));
+  const fw = toWeight(r.fontWeight);
+  if (fw) out.fontWeight = fw;
+  const fill = hex(r.fill);
+  if (fill) out.fill = fill;
+  const op = num(r.opacity);
+  if (op !== undefined) out.opacity = Math.min(1, Math.max(0, op));
+  if (r.remove === true) out.remove = true;
+  const ok = patchSchema.safeParse(out);
+  return ok.success ? ok.data : null;
+}
+function parseOut(json: unknown): { summary: string; patches: EditPatch[]; background?: string; photoPrompt?: string; issues: string[] } | null {
+  if (!json || typeof json !== "object") return null;
+  const j = json as Record<string, unknown>;
+  const patches = (Array.isArray(j.patches) ? j.patches : []).map(cleanPatch).filter((p): p is EditPatch => Boolean(p)).slice(0, 60);
+  const summary = typeof j.summary === "string" ? j.summary.trim().slice(0, 160) : "";
+  if (!summary && !patches.length) return null;
+  return {
+    summary: summary || "디자인을 다듬었어요",
+    patches,
+    background: hex(j.background),
+    photoPrompt: typeof j.photoPrompt === "string" ? j.photoPrompt.slice(0, 700) : undefined,
+    issues: (Array.isArray(j.issues) ? j.issues : []).filter((t): t is string => typeof t === "string").map((t) => t.slice(0, 80)).slice(0, 6),
+  };
+}
 
 /** 지시문 (원칙은 관리자 화면에서 고친 값이 있으면 그것) */
 function systemText(ai: AiData): string {
@@ -156,13 +206,13 @@ export async function editDesign(input: {
     console.warn("[auto/edit] JSON 아님", res.stop_reason);
     throw new EditError("invalid_output", String(res.stop_reason));
   }
-  const parsed = outSchema.safeParse(json);
-  if (!parsed.success) {
-    console.warn("[auto/edit] 형식 불일치", parsed.error.issues.slice(0, 3).map((i) => i.path.join(".")).join(","));
+  const parsed = parseOut(json);
+  if (!parsed) {
+    console.warn("[auto/edit] 형식 불일치", Object.keys((json as object) ?? {}).join(","));
     throw new EditError("invalid_output", "schema");
   }
   const known = new Set(input.layers.map((l) => l.id));
-  const out = parsed.data;
+  const out = parsed;
   // 사장님 사진이 있으면 새 사진은 만들지 않는다 (지시를 어겨도 서버에서 막음)
   const prompt = input.photo ? "" : out.photoPrompt?.replace(/[^\x20-\x7E]/g, " ").replace(/\s+/g, " ").trim().slice(0, 700);
   const aspect = photoAspect(input.size.w, input.size.h);
@@ -256,8 +306,9 @@ export async function reviewDesign(input: {
   } catch {
     throw new EditError("invalid_output", String(res.stop_reason));
   }
-  const parsed = outSchema.extend({ issues: z.array(z.string().max(80)).max(6).default([]) }).safeParse(json);
-  if (!parsed.success) throw new EditError("invalid_output", "schema");
+  const parsedOut = parseOut(json);
+  if (!parsedOut) throw new EditError("invalid_output", "schema");
+  const parsed = { data: parsedOut };
   const known = new Set(input.layers.map((l) => l.id));
   // 글 내용은 맞춤법만: 숫자가 달라지면 원래 글로 둔다
   const byId = new Map(input.layers.map((l) => [l.id, l]));
