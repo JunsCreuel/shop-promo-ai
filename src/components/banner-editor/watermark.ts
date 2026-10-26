@@ -1,14 +1,14 @@
 /**
  * 무료 체험 워터마크 (CLAUDE.md 요금제: 체험 저장 화질 = 미리보기(워터마크)).
  * - 화면: WATERMARK_BG 를 결과·편집기 캔버스 위에 겹친다 (누르는 데 방해 안 되게 pointer-events 없음)
- * - 내려받기: addWatermark 로 파일에 비스듬한 PROMO.AI 로고(점만 주황)를 띄엄띄엄 넣고, 긴 변을 1600px 로 줄인다
+ * - 내려받기: addWatermark 로 파일에 비스듬한 PROMO 로고(끝 점만 주황)를 띄엄띄엄 넣고, 긴 변을 1600px 로 줄인다
  * 그리기가 브라우저에서 일어나서 완벽한 복제 방지는 아니다. 유료 요금제로 넘어가게 하는 표시가 목적.
  */
 
 const DOT = "#f37021";
 const PREVIEW_MAX = 1600;
 
-const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="300" height="220"><text x="70" y="125" transform="rotate(-24 150 110)" font-family="sans-serif" font-size="26" font-weight="800" fill="rgba(255,255,255,0.5)" stroke="rgba(0,0,0,0.22)" stroke-width="0.8">PROMO<tspan fill="${DOT}" fill-opacity="0.75">.</tspan>AI</text></svg>`;
+const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="300" height="220"><text x="70" y="125" transform="rotate(-24 150 110)" font-family="sans-serif" font-size="26" font-weight="800" fill="rgba(255,255,255,0.5)" stroke="rgba(0,0,0,0.22)" stroke-width="0.8">PROMO<tspan fill="${DOT}" fill-opacity="0.75">.</tspan></text></svg>`;
 export const WATERMARK_BG = `url("data:image/svg+xml,${encodeURIComponent(svg)}")`;
 
 export async function addWatermark(blob: Blob, mime: "image/jpeg" | "image/png"): Promise<Blob> {
@@ -32,7 +32,6 @@ export async function addWatermark(blob: Blob, mime: "image/jpeg" | "image/png")
   const parts = [
     ["PROMO", "rgba(255,255,255,0.5)"],
     [".", "rgba(243,112,33,0.75)"],
-    ["AI", "rgba(255,255,255,0.5)"],
   ] as const;
   const logoW = parts.reduce((n, [t]) => n + g.measureText(t).width, 0);
   const w = logoW + fs * 4;
