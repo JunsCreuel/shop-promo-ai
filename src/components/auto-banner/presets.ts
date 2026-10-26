@@ -6,8 +6,8 @@ import type { FontKey } from "../banner-editor/templates";
  * 이미지 프롬프트는 서버(lib/auto/imageGen.ts)에서만 완성한다. 여기에는 화면·배치 규칙과 프롬프트 뼈대만 둔다.
  */
 
-export type StyleId = "directors_cut" | "giant_object" | "reality_warp" | "opt_out_editorial" | "trend_pop" | "trend_sport" | "trend_clean" | "trend_retro" | "trend_premium" | "trend_soft" | "trend_clinic";
-export const STYLE_IDS: StyleId[] = ["directors_cut", "giant_object", "reality_warp", "opt_out_editorial", "trend_pop", "trend_sport", "trend_clean", "trend_retro", "trend_premium", "trend_soft", "trend_clinic"];
+export type StyleId = "directors_cut" | "giant_object" | "reality_warp" | "opt_out_editorial" | "trend_pop" | "trend_sport" | "trend_clean" | "trend_retro" | "trend_premium" | "trend_soft" | "trend_clinic" | "trend_event";
+export const STYLE_IDS: StyleId[] = ["directors_cut", "giant_object", "reality_warp", "opt_out_editorial", "trend_pop", "trend_sport", "trend_clean", "trend_retro", "trend_premium", "trend_soft", "trend_clinic", "trend_event"];
 
 /**
  * 트렌디 배치 (2026-10-23, 사용자가 보낸 요즘 배너 4장의 짜임새): 사진을 배경으로 깔지 않고 단색·그라데이션 판 위에
@@ -17,8 +17,9 @@ export const STYLE_IDS: StyleId[] = ["directors_cut", "giant_object", "reality_w
  *   clean = 밝은 바탕 + 블랙 굵은 카피 + 가격 알약 + 상품 사진 (카페형)
  *   retro = 바랜 종이 + 두 줄 테두리 + 굵은 명조 + 빨간 도장 + 차림표 (국밥·분식·노포·동네 카페, 2026-10-23)
  *   premium = 먹색 바탕 + 금색 하나 + 명조 제목 + 아치 사진 + 가는 선 가격 (오마카세·바·고급 식당·고급 관리샵, 2026-10-23)
+ *   event = 짙은 바탕 + 기울인 띠 + 그라데이션·흰 테두리 큰 제목 + 누끼 + 흰 알약 체크 + 원형 배지 + 큰 전화 띠 (composeEvent.ts, 2026-10-26)
  */
-export type TrendLayout = "pop" | "sport" | "clean" | "retro" | "premium" | "soft" | "clinic";
+export type TrendLayout = "pop" | "sport" | "clean" | "retro" | "premium" | "soft" | "clinic" | "event";
 /** 트렌디 배치 기본 색 (조건 설정에서 색을 고르면 accent 만 바뀐다) */
 export type TrendScheme = { bg: string; ink: string; sub: string; accent: string; onAccent: string };
 
@@ -193,6 +194,20 @@ export const STYLE_PRESETS: Record<StyleId, StylePreset> = {
     prompt:
       "A clean, trustworthy professional photograph for a modern {industry} featuring {subject}, clearly showing the real service, space or result this business provides. Bright even daylight, white and light {palette} tones, spotless minimal interior or close-up of the professional care moment, calm and precise, high clarity, the main subject in sharp focus with tidy empty space.",
     avoid: "dramatic or moody lighting, clutter, warm vintage tones, medical gore, syringes or needles, text or signage in the image",
+  },
+  trend_event: {
+    id: "trend_event",
+    name: "프리미엄 이벤트",
+    desc: "큰 그라데이션 제목, 체크 목록, 혜택 배지와 큰 전화 띠",
+    textArea: { portrait: "top", landscape: "left" },
+    tone: "light",
+    titleFont: "heavy",
+    bodyFont: "suit",
+    layout: "event",
+    scheme: { bg: "#16204a", ink: "#ffffff", sub: "rgba(255,255,255,0.8)", accent: "#ff7a1a", onAccent: "#ffffff" },
+    prompt:
+      "A polished commercial key visual for a {industry} promotion featuring {subject}, clearly showing what this business really offers (a person enjoying the service, the signature product or dish). The main subject alone, whole and in crisp focus, confident and vivid, lit with bright studio light and a subtle {palette} rim light, on a plain seamless background so it can be cut out cleanly. High-end advertising photography, rich color, clean edges.",
+    avoid: "busy background, multiple separate subjects, cropped subject, text or logos in the image, dull flat lighting",
   },
 };
 

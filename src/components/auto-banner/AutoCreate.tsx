@@ -97,7 +97,7 @@ type Result = {
 
 const CHOSEN_LABEL: Partial<Record<keyof AutoOptions, string>> = { purpose: "용도", tone: "문구 말투", audience: "손님층", sizes: "크기", color: "주 색", preset: "디자인 스타일", look: "사진 느낌" };
 /** 추천 스타일이 4개가 안 될 때 채우는 스타일 (사진형·트렌디형을 섞어 시안이 서로 달라 보이게) */
-const DRAFT_FILL: StyleId[] = ["trend_clean", "directors_cut", "trend_pop", "opt_out_editorial", "trend_premium", "trend_soft"];
+const DRAFT_FILL: StyleId[] = ["trend_event", "trend_clean", "directors_cut", "trend_pop", "opt_out_editorial", "trend_premium", "trend_soft"];
 const DIRECTION: Record<Purpose, "photo" | "event" | "proof"> = { open: "photo", event: "event", welcome: "proof", price: "proof", holiday: "photo", membership: "proof" };
 
 /** 사용자가 적은 값은 두고, 문장에서 새로 알아낸 값만 덮어쓴다 */
