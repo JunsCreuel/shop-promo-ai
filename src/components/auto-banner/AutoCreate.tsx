@@ -19,7 +19,7 @@ import { OptionsPanel } from "./OptionsPanel";
 import { callAnalyze, callClarify, callCutout, callDesign, callHero, callImage, callResearch, photoData, researchBlock, shrinkForAi, sourceMessage, wantsResearch, type AiResult, type AiSource, type DesignHero, type MarketResearch } from "./aiClient";
 import type { BannerSpec } from "./bannerSpec";
 import { composeSpec } from "./specRender";
-import { applyEdit, callEdit, withPhoto } from "./aiEdit";
+import { applyEdit, callEdit, callReview, withPhoto } from "./aiEdit";
 import { LiveCanvas } from "./LiveCanvas";
 import { Questions, outputSize, withAnswers, type Answer } from "./Questions";
 import type { ClarifyQuestion } from "./aiClient";
@@ -75,7 +75,10 @@ type Result = {
   /** 새 디자인 쿠폰 (첫 설계·첫 사진은 크레딧을 더 쓰지 않음) */
   ticket?: string | null;
   /** 말로 고친 버전들 (원본은 위 값으로 그린다) */
-  versions?: { item: SetItem; summary: string; manual?: boolean }[];
+  versions?: { item: SetItem; summary: string; manual?: boolean; review?: boolean; issues?: string[] }[];
+  /** AI 검수 상태 (새 디자인마다 한 번 자동, 그 뒤엔 버튼으로) */
+  review?: "loading" | "done" | "error";
+  reviewMsg?: string;
   /** 보고 있는 버전 (-1 이면 원본) */
   view?: number;
   editing?: boolean;
@@ -478,6 +481,55 @@ export default function AutoCreate({ initialName = "", initialCredits, initialDe
     });
   }
 
+  /**
+   * AI 검수: 지금 보이는 디자인을 그림으로 찍어 상용 배너 레퍼런스와 비교해 고친 새 버전을 만든다.
+   * 새 디자인은 다 그려지면 한 번 자동(쿠폰으로 무료), 그 뒤 "AI 검수" 버튼은 100크레딧.
+   */
+  async function runReview() {
+    if (!result || !shown || !exportRef.current || result.review === "loading" || result.editing) return;
+    const id = req.current;
+    const base = shown;
+    const ticket = result.ticket;
+    setResult((x) => (x ? { ...x, review: "loading", reviewMsg: undefined, ticket: null } : x));
+    // 사진·글꼴이 캔버스에 다 그려지도록 잠깐 기다린 뒤 찍는다 (긴 변 1400px)
+    await new Promise((ok) => setTimeout(ok, 600));
+    const long = 1400;
+    const w = base.size.width >= base.size.height ? long : Math.round((long * base.size.width) / base.size.height);
+    const blob = await exportRef.current?.({ width: w, mime: "image/jpeg" }).catch(() => null);
+    const draft = blob
+      ? await new Promise<string | null>((ok) => {
+          const fr = new FileReader();
+          fr.onload = () => ok(typeof fr.result === "string" ? fr.result : null);
+          fr.onerror = () => ok(null);
+          fr.readAsDataURL(blob);
+        })
+      : null;
+    if (id !== req.current) return;
+    if (!draft) return setResult((x) => (x ? { ...x, review: "error", reviewMsg: "디자인을 그림으로 찍지 못했어요." } : x));
+    const facts = [shop.name, shop.phone, shop.benefit, shop.period, ...shop.menus.filter((mn) => mn.name.trim()).map((mn) => `${mn.name} ${mn.price}`)].filter((v) => v.trim()).join("\n");
+    const r = await callReview(base, draft, facts, ai.status === "done" ? (ai.result?.design.industry ?? "") : "", ticket);
+    if (id !== req.current) return;
+    if (r.kind !== "ok") return setResult((x) => (x ? { ...x, review: "error", reviewMsg: r.kind === "off" ? "AI 검수 기능이 아직 연결되지 않았어요." : r.message } : x));
+    if (!r.result.patches.length && !r.result.background) return setResult((x) => (x ? { ...x, review: "done", reviewMsg: r.result.summary } : x));
+    const next = applyEdit(base, r.result);
+    setResult((x) => {
+      if (!x) return x;
+      const versions = [...(x.versions ?? []), { item: next, summary: r.result.summary, review: true, issues: r.result.issues }];
+      return { ...x, versions, view: versions.length - 1, review: "done" };
+    });
+  }
+
+  // 새 디자인이 다 그려지면(사진까지) AI 검수를 한 번 자동으로
+  const autoReviewed = useRef<string | null>(null);
+  useEffect(() => {
+    if (!result || result.loaded || result.status !== "done" || result.photoStatus === "loading" || !result.ticket || result.review || result.editing || (result.versions?.length ?? 0) > 0) return;
+    if (autoReviewed.current === result.ticket) return;
+    autoReviewed.current = result.ticket;
+    const t = window.setTimeout(() => void runReview(), 800);
+    return () => window.clearTimeout(t);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [result]);
+
   // 내 디자인 자동 저장: 디자인이 다 그려지고(사진 포함) 1.5초 동안 더 바뀌지 않으면 저장한다
   useEffect(() => {
     if (!result || result.status !== "done" || !shown || result.photoStatus === "loading" || result.editing) return;
@@ -748,6 +800,7 @@ export default function AutoCreate({ initialName = "", initialCredits, initialDe
                 snapshotRef={snapshotRef}
                 exportRef={exportRef}
                 onView={(v) => setResult((x) => (x ? { ...x, view: v } : x))}
+                onReview={() => void runReview()}
                 copy={copyChoice}
                 watermark={Boolean(initialCredits && !initialCredits.unlimited && watermarkOn(initialCredits.plan))}
               />
@@ -894,6 +947,7 @@ function ResultCard({
   onPick,
   onEdit,
   onView,
+  onReview,
   onManual,
   snapshotRef,
   exportRef,
@@ -907,6 +961,7 @@ function ResultCard({
   onPick: (it: SetItem) => void;
   onEdit: (instruction: string, photo: string | null) => void;
   onView: (v: number) => void;
+  onReview: () => void;
   onManual: (layers: Layer[]) => void;
   snapshotRef: React.MutableRefObject<(() => string | null) | null>;
   exportRef: React.MutableRefObject<((opts?: { width?: number; mime?: "image/png" | "image/jpeg" }) => Promise<Blob | null>) | null>;
@@ -1030,6 +1085,19 @@ function ResultCard({
       {state.photoStatus === "error" && <p className="text-sm text-danger">{state.photoMsg}</p>}
 
       {state.editMsg && <p className="text-sm text-danger">{state.editMsg}</p>}
+      <div className="flex flex-wrap items-center gap-2">
+        {state.review === "loading" ? (
+          <p className="flex items-center gap-2 text-sm text-body" role="status">
+            <span className="inline-block h-4 w-4 animate-spin rounded-full border-2 border-brand-300 border-t-brand-700" aria-hidden />
+            PROMO가 검수 중…
+          </p>
+        ) : (
+          <button type="button" onClick={onReview} disabled={busy || state.editing} className="press inline-flex h-9 items-center rounded-full border border-line bg-white px-4 text-sm font-medium hover:bg-subtle disabled:opacity-50">
+            AI 검수<span className="ml-1.5 text-muted">{fmtCredits(CREDIT_COST.review)}크레딧</span>
+          </button>
+        )}
+        {state.review !== "loading" && state.reviewMsg && <span className={`text-sm ${state.review === "error" ? "text-danger" : "text-muted"}`}>{state.reviewMsg}</span>}
+      </div>
       {versions.length > (state.loaded ? 1 : 0) && (
         <div className="space-y-2">
           <div className="flex flex-wrap items-center gap-2">
@@ -1041,11 +1109,18 @@ function ResultCard({
                 aria-pressed={view === v}
                 className={`press inline-flex h-9 items-center rounded-full border px-3 text-sm ${view === v ? "border-ink bg-ink font-medium text-white" : "border-line bg-white text-body hover:bg-subtle"}`}
               >
-                {v < 0 ? "원본" : versions[v].manual ? `직접 수정 ${v + 1}` : `AI 수정 ${v + 1}`}
+                {v < 0 ? "원본" : versions[v].manual ? `직접 수정 ${v + 1}` : versions[v].review ? "AI 검수" : `AI 수정 ${v + 1}`}
               </button>
             ))}
           </div>
           {view >= 0 && !versions[view]?.manual && <p className="text-sm text-body">{versions[view]?.summary}</p>}
+          {view >= 0 && (versions[view]?.issues?.length ?? 0) > 0 && (
+            <ul className="space-y-1 text-sm text-muted">
+              {versions[view].issues!.map((t) => (
+                <li key={t}>· {t}</li>
+              ))}
+            </ul>
+          )}
         </div>
       )}
     </div>

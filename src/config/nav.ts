@@ -45,6 +45,7 @@ export const ADMIN_NAV: NavItem[] = [
   { href: "/admin/stats", label: "통계", icon: "chart", mobile: true },
   { href: "/admin", label: "가게 목록", icon: "users", mobile: true },
   { href: "/admin/content", label: "화면·AI 데이터", icon: "edit", mobile: true },
+  { href: "/admin/references", label: "배너 레퍼런스", icon: "image", mobile: true },
 ];
 
 /** 매니저의 가게 상세 안 메뉴 */

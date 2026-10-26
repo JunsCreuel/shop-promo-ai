@@ -10,7 +10,7 @@ export type CreditPlan = "free" | "lite" | "standard" | "pro";
  * 작업별 크레딧 (2026-10-23 사용자 지시로 100 단위: 예전 1크레딧 = 지금 100크레딧).
  * 새 디자인 200 = 분석 + (그 디자인의 첫 설계·첫 사진은 무료 쿠폰)
  */
-export const CREDIT_COST = { analyze: 200, design: 100, image: 100, edit: 100, upscale: 100, research: 200, cards: 200, rewrite: 100, blog: 200 } as const;
+export const CREDIT_COST = { analyze: 200, design: 100, image: 100, edit: 100, upscale: 100, research: 200, cards: 200, rewrite: 100, blog: 200, review: 100 } as const;
 /** 크레딧 숫자 표시 (4000 → 4,000) */
 export function fmtCredits(n: number): string {
   return n.toLocaleString("ko-KR");
@@ -64,6 +64,7 @@ export const CREDIT_USES: { label: string; credits: number }[] = [
   { label: "AI 사진 다시 만들기", credits: 100 },
   { label: "매장 배너형 다시 설계 (설계 + 사진)", credits: 200 },
   { label: "말로 고치기 (글·색·위치)", credits: 100 },
+  { label: "AI 검수 (새 디자인마다 한 번은 무료, 다시 검수할 때)", credits: 100 },
   { label: "말로 고치기 + 새 사진", credits: 200 },
   { label: "인쇄용 고화질 (사진 1장 처음 한 번, 스탠다드·프로 전용)", credits: 100 },
   { label: "시장 조사 (요청에 평균 가격·시장 조사·다른 가게 참고, 스탠다드·프로 전용)", credits: 200 },

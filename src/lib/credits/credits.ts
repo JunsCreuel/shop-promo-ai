@@ -56,11 +56,11 @@ export async function getCreditStatus(user: SessionUser): Promise<CreditStatus> 
 }
 
 /** 이번 요청에서 뺀 것 (실패하면 refund 에 그대로 넘긴다) */
-export type Charge = { action?: CreditAction; credits: number; ticket?: { id: string; kind: "design" | "image" }; status: CreditStatus; newTicket?: string };
+export type Charge = { action?: CreditAction; credits: number; ticket?: { id: string; kind: "design" | "image" | "review" }; status: CreditStatus; newTicket?: string };
 
 /**
  * 크레딧을 뺀다. 모자라면 402.
- * design·image 는 쿠폰(ticket)이 있으면 무료. analyze 는 새 디자인 쿠폰을 만들어 돌려준다.
+ * design·image·review(AI 검수) 는 쿠폰(ticket)이 있으면 무료. analyze 는 새 디자인 쿠폰을 만들어 돌려준다.
  */
 export async function chargeCredits(user: SessionUser, action: CreditAction, ticketId?: string): Promise<Charge> {
   if (isUnlimited(user)) {
@@ -68,12 +68,12 @@ export async function chargeCredits(user: SessionUser, action: CreditAction, tic
     return { action, credits: 0, status: { plan: "pro", balance: 0, unlimited: true } };
   }
 
-  if ((action === "design" || action === "image") && ticketId && /^[A-Za-z0-9_-]{10,40}$/.test(ticketId)) {
+  if ((action === "design" || action === "image" || action === "review") && ticketId && /^[A-Za-z0-9_-]{10,40}$/.test(ticketId)) {
     const kind = action;
     const tref = db.collection(TICKETS).doc(ticketId);
     const used = await db.runTransaction(async (tx) => {
       const snap = await tx.get(tref);
-      const t = snap.data() as { uid?: string; design?: boolean; image?: boolean; expiresAt?: number } | undefined;
+      const t = snap.data() as { uid?: string; design?: boolean; image?: boolean; review?: boolean; expiresAt?: number } | undefined;
       if (!t || t.uid !== user.uid || !t[kind] || (t.expiresAt ?? 0) < Date.now()) return false;
       tx.update(tref, { [kind]: false });
       return true;
@@ -102,7 +102,7 @@ export async function chargeCredits(user: SessionUser, action: CreditAction, tic
   // 새 디자인·카드뉴스는 첫 사진 쿠폰을 같이 준다
   if (action === "analyze" || action === "cards") {
     newTicket = randomBytes(18).toString("base64url");
-    await db.collection(TICKETS).doc(newTicket).set({ uid: user.uid, design: true, image: true, expiresAt: Date.now() + TICKET_MS });
+    await db.collection(TICKETS).doc(newTicket).set({ uid: user.uid, design: true, image: true, review: true, expiresAt: Date.now() + TICKET_MS });
   }
   await recordUsage(user, action, cost);
   return { action, credits: cost, status, newTicket };

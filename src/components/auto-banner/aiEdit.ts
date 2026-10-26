@@ -78,3 +78,23 @@ export function withPhoto(item: SetItem, src: string): SetItem {
   if (!main) return item;
   return { ...item, layers: item.layers.map((l) => (l.id === main.id && l.kind === "image" ? { ...l, src } : l)) };
 }
+
+export type ReviewResponse = { kind: "ok"; result: EditResult & { issues: string[] } } | { kind: "off" } | { kind: "error"; message: string };
+
+/**
+ * AI 검수: 지금 디자인을 작게 찍은 그림(draft)과 레이어를 보내면, 상용 배너 레퍼런스와 비교해 고칠 칸을 돌려준다.
+ * 새 디자인 쿠폰(ticket)이 있으면 무료 한 번, 없으면 100크레딧.
+ */
+export async function callReview(item: SetItem, draft: string, facts: string, industry: string, ticket?: string | null): Promise<ReviewResponse> {
+  try {
+    const body = { draft, size: { w: item.size.width, h: item.size.height }, background: item.background, layers: item.layers.map(summarize), facts: facts.slice(0, 800), industry: industry.slice(0, 60), ticket: ticket ?? undefined };
+    const res = await fetch("/api/auto/review", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body) });
+    const data = (await res.json().catch(() => null)) as ({ ok?: boolean; message?: string; credits?: number | null; issues?: string[] } & Partial<EditResult>) | null;
+    reportCredits(res, data);
+    if (res.status === 503) return { kind: "off" };
+    if (!res.ok || !data?.ok || !data.summary) return { kind: "error", message: data?.message ?? "AI 검수가 잠시 답하지 못했어요." };
+    return { kind: "ok", result: { summary: data.summary, patches: data.patches ?? [], background: data.background, issues: data.issues ?? [] } };
+  } catch {
+    return { kind: "error", message: "인터넷 연결을 확인해 주세요." };
+  }
+}
