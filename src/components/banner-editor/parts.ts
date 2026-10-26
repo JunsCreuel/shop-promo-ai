@@ -2,9 +2,10 @@ import type { BannerSize, FontKey, Layer, PathLayer, ShapeLayer, TextLayer } fro
 import { measure } from "../auto-banner/draw";
 
 /**
- * 정보 부품 (2026-10-26 사용자 레퍼런스: 장당 4~10만원짜리 프리미엄 X배너들).
- * 프리미엄 배너는 정보를 "꾸민 부품"으로 담는다: 그라데이션·테두리 큰 제목, 기울인 띠, 알약 체크 목록,
- * 원형 배지, 구역 띠, 한 글자 네모 칸, 큰 전화 띠, 시간표, 아이콘 격자, 검색창 모양, 세로 라벨 가격.
+ * 정보 부품: 배너 자동 구성(AI)이 쓰는 일반적인 정보 장치들 (그라데이션·테두리 큰 제목, 기울인 띠, 알약 체크 목록,
+ * 원형 배지, 구역 띠, 한 글자 네모 칸, 큰 전화 띠, 시간표, 아이콘 격자, 검색창 모양, 세로 라벨 가격).
+ * 레퍼런스 배너를 따라 그리는 것이 아니라 업계에서 흔히 쓰는 장치만 모은 것이고, 글·숫자는 언제나 사장님 정보로 채운다.
+ * (2026-10-26 사용자 지시: 레퍼런스 내용을 그대로 옮긴 편집기 "그래픽" 칸은 모방이라 뺌)
  * 모든 부품은 편집기에서 고칠 수 있는 레이어로 만들고 같은 group 을 달아 함께 움직이게 한다.
  * 좌표는 실제 픽셀, u = 짧은 변 1080 기준 배율. 각 부품은 { layers, height } 를 돌려준다.
  */
@@ -89,7 +90,7 @@ export function gradientTitle(size: BannerSize, at: At, title: string, c: PartCo
   return { layers: k.L, height: y - at.y };
 }
 
-/** 기울인 띠 머리글 (예: 리뉴얼 BIG EVENT) */
+/** 기울인 띠 머리글 (행사 이름 한 줄) */
 export function diagonalBand(size: BannerSize, at: At, label: string, c: PartColors): Part {
   const k = kit(size, gid("band"));
   const h = 110 * k.u;
@@ -117,7 +118,7 @@ export function pillChecklist(size: BannerSize, at: At, items: string[], c: Part
   return { layers: k.L, height: list.length ? list.length * (ph + gap) - gap : 0 };
 }
 
-/** 원형 배지 (예: 1만대 완판 · 첫 방문 20%). 테두리 톱니 + 금색 그라데이션 */
+/** 원형 배지 (혜택·숫자 하나를 떼어 강조). 금색 또는 주색 그라데이션 */
 export function badge(size: BannerSize, at: At, big: string, small: string, c: PartColors, o: { gold?: boolean } = {}): Part {
   const k = kit(size, gid("badge"));
   const d = Math.min(at.w, 300 * k.u);
@@ -133,7 +134,7 @@ export function badge(size: BannerSize, at: At, big: string, small: string, c: P
   return { layers: k.L, height: d };
 }
 
-/** 구역 띠 (예: 국수류 NOODLE menu). 검정 띠 + 흰 글자, 왼쪽 정렬 */
+/** 구역 띠 (메뉴 묶음 이름 등). 진한 띠 + 흰 글자, 왼쪽 정렬 */
 export function sectionBar(size: BannerSize, at: At, label: string, c: PartColors): Part {
   const k = kit(size, gid("section"));
   const h = 84 * k.u;
@@ -143,7 +144,7 @@ export function sectionBar(size: BannerSize, at: At, label: string, c: PartColor
   return { layers: k.L, height: h };
 }
 
-/** 한 글자씩 네모 칸 (예: 검·진·센·터) */
+/** 한 글자씩 네모 칸 (짧은 핵심 낱말 강조) */
 export function charBoxes(size: BannerSize, at: At, word: string, c: PartColors): Part {
   const k = kit(size, gid("chars"));
   const chars = [...word.replace(/\s+/g, "")].slice(0, 8);
@@ -246,23 +247,3 @@ export function priceRows(size: BannerSize, at: At, rows: { label: string; price
   }
   return { layers: k.L, height: y - at.y };
 }
-
-// ───────────────────────── 편집기 "부품" 목록 ─────────────────────────
-
-export type PartPreset = { id: string; label: string; build: (size: BannerSize, at: At, c: PartColors) => Part };
-
-/** 편집기 왼쪽 "부품" 칸에서 누르면 캔버스 가운데에 넣는다 (글은 넣은 뒤 고친다) */
-export const PART_PRESETS: PartPreset[] = [
-  { id: "gradientTitle", label: "그라데이션 큰 제목", build: (s, at, c) => gradientTitle(s, at, "스크린골프는\n골프존", c, { to: "#e2312b" }) },
-  { id: "glowTitle", label: "빛나는 영문 제목", build: (s, at, c) => gradientTitle(s, at, "MAKE YOUR\nBODY", { ...c, accent: "#c6ff3d", main: "#7ddc1f" }, { glow: true }) },
-  { id: "diagonalBand", label: "기울인 띠", build: (s, at, c) => diagonalBand(s, at, "리뉴얼 BIG EVENT", c) },
-  { id: "pillChecklist", label: "알약 체크 목록", build: (s, at, c) => pillChecklist(s, at, ["최고급 시설 완비", "전체 개인룸 완비", "장비 전면 교체 완료"], c) },
-  { id: "badge", label: "금색 원형 배지", build: (s, at, c) => badge(s, { ...at, w: at.w * 0.4, x: at.x + at.w * 0.3 }, "1만대", "누적 판매", c, { gold: true }) },
-  { id: "sectionBar", label: "구역 띠", build: (s, at, c) => sectionBar(s, at, "국수류 NOODLE menu", { ...c, main: "#111111", onMain: "#ffffff" }) },
-  { id: "charBoxes", label: "한 글자 네모 칸", build: (s, at, c) => charBoxes(s, at, "검진센터", c) },
-  { id: "priceRows", label: "큰 가격 (세로 라벨)", build: (s, at, c) => priceRows(s, at, [{ label: "그룹", price: "250,000원" }, { label: "개인", price: "600,000원" }], c) },
-  { id: "timeTable", label: "영업 시간표", build: (s, at, c) => timeTable(s, at, "영업 시간", [{ label: "평 일", value: "10:00 ~ 20:00" }, { label: "토요일", value: "10:00 ~ 17:00" }, { label: "점심시간", value: "13:00 ~ 14:00" }], c) },
-  { id: "iconGrid", label: "아이콘 격자", build: (s, at, c) => iconGrid(s, at, [{ icon: "star", label: "1:1 맞춤" }, { icon: "heart", label: "친절 상담" }, { icon: "check", label: "정품 사용" }, { icon: "pin", label: "주차 가능" }], c) },
-  { id: "searchBar", label: "검색창 모양", build: (s, at, c) => searchBar(s, at, "우리 가게 이름", c) },
-  { id: "phoneBand", label: "아래 전화 띠", build: (s, _at, c) => phoneBand(s, s.height - Math.min(s.height * 0.16, (330 * Math.min(s.width, s.height)) / 1080), "상담 문의", "010-1234-5678", "우리 가게", c) },
-];

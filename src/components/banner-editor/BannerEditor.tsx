@@ -26,10 +26,9 @@ import { WATERMARK_BG, addWatermark } from "./watermark";
 import { InlineText } from "../auto-banner/LiveCanvas";
 import { CREDIT_COST, fmtCredits } from "@/lib/credits/plans";
 import { useSaveFiles } from "@/components/ui/saveFiles";
-import { PART_PRESETS, type PartColors, type PartPreset } from "./parts";
 
-/** 그래픽 기본 색 (넣은 뒤 칸마다 색을 바꿀 수 있다) */
-const PART_COLORS: PartColors = { main: "#1f4d3a", onMain: "#ffffff", ink: "#191f28", accent: "#f37021" };
+/** 그라데이션 글자를 처음 켤 때 끝 색 (브랜드 주황, 칸에서 바로 바꿀 수 있다) */
+const GRADIENT_TO = "#f37021";
 /** 어두운 색인지 (테두리 색을 반대로 고르려고) */
 function isDark(hex: string): boolean {
   const m = /^#([0-9a-f]{6})$/i.exec(hex);
@@ -55,11 +54,10 @@ const FRAME_SHAPES = [
 ] as const;
 
 const DEFAULT_SIZE = BANNER_SIZES.find((s) => s.id === "a3") ?? BANNER_SIZES[0];
-type Panel = "template" | "text" | "parts" | "photo" | "background" | "size";
+type Panel = "template" | "text" | "photo" | "background" | "size";
 const PANELS: { id: Panel; label: string; icon: React.ReactNode }[] = [
   { id: "template", label: "템플릿", icon: <svg viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth={1.7} strokeLinecap="round" strokeLinejoin="round" aria-hidden><rect x="3" y="3" width="7" height="9" rx="1.5" /><rect x="14" y="3" width="7" height="5" rx="1.5" /><rect x="14" y="12" width="7" height="9" rx="1.5" /><rect x="3" y="16" width="7" height="5" rx="1.5" /></svg> },
   { id: "text", label: "글자", icon: <svg viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth={1.7} strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d="M5 6V4h14v2M12 4v16M9 20h6" /></svg> },
-  { id: "parts", label: "그래픽", icon: <svg viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth={1.7} strokeLinecap="round" strokeLinejoin="round" aria-hidden><rect x="3" y="4" width="18" height="5" rx="2.5" /><path d="m6 6.5 1 1 2-2" /><rect x="3" y="12" width="8" height="8" rx="1.5" /><circle cx="17" cy="16" r="4" /></svg> },
   { id: "photo", label: "사진", icon: <svg viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth={1.7} strokeLinecap="round" strokeLinejoin="round" aria-hidden><rect x="3" y="4" width="18" height="16" rx="2" /><circle cx="9" cy="10" r="2" /><path d="m21 16-5-5-9 9" /></svg> },
   { id: "background", label: "배경", icon: <svg viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth={1.7} strokeLinecap="round" strokeLinejoin="round" aria-hidden><circle cx="12" cy="12" r="8.5" /><path d="M12 3.5v17A8.5 8.5 0 0 0 12 3.5Z" fill="currentColor" /></svg> },
   { id: "size", label: "크기", icon: <svg viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth={1.7} strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d="M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7" /></svg> },
@@ -325,15 +323,6 @@ export default function BannerEditor({
     });
   }
 
-  /** 그래픽(정보 부품) 넣기: 캔버스 가운데쯤에 넣고 마지막 레이어를 고른다 */
-  function addPart(p: PartPreset) {
-    flushHistory();
-    const at = { x: size.width * 0.08, y: size.height * 0.36, w: size.width * 0.84 };
-    const part = p.build(size, at, PART_COLORS);
-    if (!part.layers.length) return;
-    setLayers((prev) => [...prev, ...part.layers]);
-    setSelectedId(part.layers[part.layers.length - 1].id);
-  }
 
   function addPhoto(file: File) {
     flushHistory(); // 이 동작은 따로 한 단계로 되돌릴 수 있게
@@ -649,15 +638,6 @@ export default function BannerEditor({
                 ))}
               </div>
             )}
-            {panel === "parts" && (
-              <div className="grid grid-cols-2 gap-2">
-                {PART_PRESETS.map((pp) => (
-                  <button key={pp.id} onClick={() => addPart(pp)} className="press rounded-btn border border-line-soft px-3 py-3 text-left text-sm hover:border-line">
-                    {pp.label}
-                  </button>
-                ))}
-              </div>
-            )}
             {panel === "photo" && (
               <div className="space-y-3">
                 <button onClick={() => fileRef.current?.click()} className="press w-full rounded-btn bg-brand-700 py-3 text-sm font-medium text-white hover:bg-brand-800">
@@ -758,7 +738,7 @@ export default function BannerEditor({
                 <IconButton label="테두리" active={Boolean(selected.stroke)} onClick={() => update(selected.id, (selected.stroke ? { stroke: undefined, strokeWidth: undefined } : { stroke: isDark(selected.fill) ? "#ffffff" : "#111111", strokeWidth: Math.max(2, Math.round(selected.fontSize * 0.06)) }) as Partial<Layer>)}>
                   <span className="text-sm font-bold [-webkit-text-stroke:1px_currentColor] [color:transparent]">A</span>
                 </IconButton>
-                <IconButton label="그라데이션" active={Boolean(selected.gradient)} onClick={() => update(selected.id, { gradient: selected.gradient ? undefined : { from: selected.fill, to: PART_COLORS.accent } } as Partial<Layer>)}>
+                <IconButton label="그라데이션" active={Boolean(selected.gradient)} onClick={() => update(selected.id, { gradient: selected.gradient ? undefined : { from: selected.fill, to: GRADIENT_TO } } as Partial<Layer>)}>
                   <span className="bg-gradient-to-b from-ink to-brand-500 bg-clip-text text-sm font-bold text-transparent">A</span>
                 </IconButton>
                 {selected.gradient && <ColorDot value={selected.gradient.to} onChange={(to) => update(selected.id, { gradient: { ...selected.gradient!, to } } as Partial<Layer>)} label="그라데이션 끝 색" />}
