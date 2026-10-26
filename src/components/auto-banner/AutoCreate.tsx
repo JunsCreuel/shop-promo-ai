@@ -464,7 +464,7 @@ export default function AutoCreate({ initialName = "", initialCredits, initialDe
     }
     const res = await callEdit(instruction, base, small);
     if (id !== req.current) return;
-    if (res.kind !== "ok") return setResult((x) => (x ? { ...x, editing: false, editMsg: res.kind === "off" ? "AI 수정 기능이 아직 연결되지 않았어요." : res.message } : x));
+    if (res.kind !== "ok") return setResult((x) => (x ? { ...x, editing: false, editMsg: res.kind === "off" ? "수정 기능이 아직 연결되지 않았어요." : res.message } : x));
     const next = applyEdit(base, res.result);
     let at = -1;
     setResult((x) => {
@@ -537,7 +537,7 @@ export default function AutoCreate({ initialName = "", initialCredits, initialDe
     const facts = [shop.name, shop.phone, shop.benefit, shop.period, ...shop.menus.filter((mn) => mn.name.trim()).map((mn) => `${mn.name} ${mn.price}`)].filter((v) => v.trim()).join("\n");
     const r = await callReview(base, draft, facts, ai.status === "done" ? (ai.result?.design.industry ?? "") : "", ticket);
     if (id !== req.current) return;
-    if (r.kind !== "ok") return setResult((x) => (x ? { ...x, review: "error", reviewMsg: r.kind === "off" ? "AI 검수 기능이 아직 연결되지 않았어요." : r.message } : x));
+    if (r.kind !== "ok") return setResult((x) => (x ? { ...x, review: "error", reviewMsg: r.kind === "off" ? "검수 기능이 아직 연결되지 않았어요." : r.message } : x));
     if (!r.result.patches.length && !r.result.background) return setResult((x) => (x ? { ...x, review: "done", reviewMsg: r.result.summary } : x));
     const next = applyEdit(base, r.result);
     setResult((x) => {
@@ -778,7 +778,7 @@ export default function AutoCreate({ initialName = "", initialCredits, initialDe
         <section ref={resultRef} className="mx-auto max-w-[800px] scroll-mt-6">
           <div className="flex flex-wrap items-baseline justify-between gap-2">
             <h2 className="text-xl font-bold">
-              AI 디자인 · {SIZE_SHORT[result?.sizeId ?? opt.sizes[0]] ?? ""}
+              {SIZE_SHORT[result?.sizeId ?? opt.sizes[0]] ?? ""}
               {result && !result.loaded && <span className="ml-2 text-sm font-medium text-muted">{result.mode === "shop" ? "매장 배너형" : STYLE_PRESETS[result.style].name}</span>}
             </h2>
             <div className="flex items-center gap-3">
@@ -1006,7 +1006,7 @@ function ResultCard({
   const askFile = useRef<HTMLInputElement>(null);
   if (state.status === "loading") return <Waiting text="PROMO가 제작 중…" />;
   if (state.status !== "done" || !item)
-    return <div className="rounded-card bg-subtle p-6 text-sm text-muted">{state.status === "off" ? "AI 아트디렉터가 아직 연결되지 않았어요." : state.message}</div>;
+    return <div className="rounded-card bg-subtle p-6 text-sm text-muted">{state.status === "off" ? "디자인 기능이 아직 연결되지 않았어요." : state.message}</div>;
   const versions = state.versions ?? [];
   const view = state.view ?? -1;
   const busy = state.photoStatus === "loading";
@@ -1078,7 +1078,7 @@ function ResultCard({
           maxLength={300}
           disabled={state.editing}
           placeholder="예: 제목 더 크게, 색은 따뜻하게, 사진은 더 밝게"
-          aria-label="AI에게 고칠 내용"
+          aria-label="고칠 내용"
           className="h-10 min-w-0 flex-1 bg-transparent text-base outline-none disabled:opacity-50"
         />
         <button
@@ -1087,7 +1087,7 @@ function ResultCard({
           className="press inline-flex h-10 shrink-0 items-center gap-2 rounded-full bg-ink px-5 text-sm font-medium text-white disabled:opacity-40"
         >
           {state.editing && <span className="inline-block h-4 w-4 animate-spin rounded-full border-2 border-white/40 border-t-white" aria-hidden />}
-          AI로 고치기<span className="ml-1.5 text-white/60">{fmtCredits(CREDIT_COST.edit)}크레딧</span>
+          수정 요청<span className="ml-1.5 text-white/60">{fmtCredits(CREDIT_COST.edit)}크레딧</span>
         </button>
       </form>
       {state.spec?.name && <p className="text-base font-bold">{state.spec.name}</p>}
@@ -1108,11 +1108,11 @@ function ResultCard({
           disabled={busy}
           className="press inline-flex h-11 items-center rounded-full border border-line bg-white px-4 text-sm font-medium hover:bg-subtle disabled:cursor-not-allowed disabled:opacity-50"
         >
-          {state.mode === "shop" ? "다른 디자인으로 다시 만들기" : "AI 사진 다시 만들기"} <span className="ml-1.5 text-muted">{fmtCredits(state.mode === "shop" ? CREDIT_COST.design + CREDIT_COST.image : CREDIT_COST.image)}크레딧</span>
+          {state.mode === "shop" ? "다른 디자인으로 다시 만들기" : "사진 다시 만들기"} <span className="ml-1.5 text-muted">{fmtCredits(state.mode === "shop" ? CREDIT_COST.design + CREDIT_COST.image : CREDIT_COST.image)}크레딧</span>
           </button>
         )}
       </div>
-      {state.photoStatus === "off" && <p className="text-sm text-muted">AI 사진 기능이 아직 연결되지 않았어요.</p>}
+      {state.photoStatus === "off" && <p className="text-sm text-muted">사진 기능이 아직 연결되지 않았어요.</p>}
       {state.photoStatus === "error" && <p className="text-sm text-danger">{state.photoMsg}</p>}
 
       {(state.photos?.length ?? 0) > 1 && (
@@ -1147,7 +1147,7 @@ function ResultCard({
           </p>
         ) : (
           <button type="button" onClick={onReview} disabled={busy || state.editing} className="press inline-flex h-9 items-center rounded-full border border-line bg-white px-4 text-sm font-medium hover:bg-subtle disabled:opacity-50">
-            AI 검수<span className="ml-1.5 text-muted">{fmtCredits(CREDIT_COST.review)}크레딧</span>
+            디자인 검수<span className="ml-1.5 text-muted">{fmtCredits(CREDIT_COST.review)}크레딧</span>
           </button>
         )}
         {state.review !== "loading" && state.reviewMsg && <span className={`text-sm ${state.review === "error" ? "text-danger" : "text-muted"}`}>{state.reviewMsg}</span>}
@@ -1163,7 +1163,7 @@ function ResultCard({
                 aria-pressed={view === v}
                 className={`press inline-flex h-9 items-center rounded-full border px-3 text-sm ${view === v ? "border-ink bg-ink font-medium text-white" : "border-line bg-white text-body hover:bg-subtle"}`}
               >
-                {v < 0 ? "원본" : versions[v].manual ? `직접 수정 ${v + 1}` : versions[v].review ? "AI 검수" : `AI 수정 ${v + 1}`}
+                {v < 0 ? "원본" : versions[v].manual ? `직접 수정 ${v + 1}` : versions[v].review ? "디자인 검수" : `수정 ${v + 1}`}
               </button>
             ))}
           </div>

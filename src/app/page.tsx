@@ -35,17 +35,17 @@ const PAINS = [
 
 const STEPS = [
   { no: "01", title: "한 줄로 적기", body: "가게 이름, 이벤트, 원하는 분위기를 적거나 홈페이지 주소를 붙여 넣어요." },
-  { no: "02", title: "AI가 디자인과 사진까지", body: "스타일과 문구를 정하고, 어울리는 사진을 새로 찍어 한 장으로 완성해요." },
+  { no: "02", title: "디자인과 사진까지 한 번에", body: "스타일과 문구를 정하고, 어울리는 사진을 새로 찍어 한 장으로 완성해요." },
   { no: "03", title: "고치고 다운로드", body: "말로 고치거나 눌러서 바로 고친 뒤, 인쇄 크기 그대로 다운로드해요." },
 ];
 
 const FAQS = [
   {
     q: "디자인을 몰라도 쓸 수 있나요?",
-    a: "네. 한 줄만 적으면 AI가 배치·글꼴·색·사진까지 정해요. 마음에 안 드는 부분은 말로 적거나 눌러서 바로 고치면 돼요.",
+    a: "네. 한 줄만 적으면 배치·글꼴·색·사진까지 정해 드려요. 마음에 안 드는 부분은 말로 적거나 눌러서 바로 고치면 돼요.",
   },
   {
-    q: "AI가 없는 내용을 지어내지 않나요?",
+    q: "없는 내용을 지어내지 않나요?",
     a: "가격·할인율·전화번호는 사장님이 적은 내용만 써요. 자료에 없는 숫자는 서버가 한 번 더 확인해서 지우고, 효과를 과장하는 문구도 쓰지 않아요.",
   },
   {
@@ -193,7 +193,7 @@ export default async function Home({ searchParams }: PageProps<"/">) {
               <Reveal delay={100} className="rounded-panel bg-white p-8 md:col-span-3">
                 <p className="text-sm font-medium text-brand-700"><E k="bento.edit.label" def="말로 고치기" /></p>
                 <p className="mt-2 text-lg font-bold"><E k="bento.edit.title" def="“제목 더 크게, 색은 따뜻하게”" /></p>
-                <p className="mt-3 text-base text-muted"><E k="bento.edit.body" def="적은 대로 AI가 고쳐 새 버전을 만들어요. 원본은 그대로 남아요." /></p>
+                <p className="mt-3 text-base text-muted"><E k="bento.edit.body" def="적은 대로 고친 새 버전을 만들어요. 원본은 그대로 남아요." /></p>
               </Reveal>
 
               {/* 바로 고치기·저장 */}

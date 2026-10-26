@@ -75,13 +75,13 @@ export async function POST(request: Request) {
   try {
     user = await requireApiUser();
     const body = await readJson(request, z.union([heroSchema, bodySchema]));
-    if (!isImageConfigured()) return jsonError(503, "not_implemented", "AI 그림 기능이 아직 연결되지 않았어요.");
+    if (!isImageConfigured()) return jsonError(503, "not_implemented", "사진 기능이 아직 연결되지 않았어요.");
     if ("hero" in body && !verifyHero(body.hero.prompt, body.hero.aspect, body.hero.sig)) throw new HttpError(403, "forbidden", "확인되지 않은 그림 요청이에요.");
 
     const ip = clientIpFrom(request.headers);
     const okMem = memoryHit(`ip:${ip}`, PER_IP_PER_DAY) && memoryHit("global", GLOBAL_PER_DAY);
     const [perIp, global] = await Promise.all([rateLimit(`autoimg:ip:${ip}`, PER_IP_PER_DAY, DAY), rateLimit("autoimg:global", GLOBAL_PER_DAY, DAY)]);
-    if (!okMem || !perIp.ok || !global.ok) throw new HttpError(429, "quota_exceeded", "오늘 만들 수 있는 AI 그림 수를 다 썼어요. 내일 다시 써 주세요.");
+    if (!okMem || !perIp.ok || !global.ok) throw new HttpError(429, "quota_exceeded", "오늘 만들 수 있는 사진 수를 다 썼어요. 내일 다시 써 주세요.");
 
     charge = await chargeCredits(user, "image", body.ticket);
     const imgs =
@@ -104,7 +104,7 @@ export async function POST(request: Request) {
     // AI 가 실패하면 뺀 크레딧을 돌려준다
     if (user && charge) await refundCredits(user, charge);
     if (err instanceof ImageGenError) {
-      const msg = err.kind === "blocked" ? "이 내용으로는 그림을 만들 수 없어요. 다른 스타일로 시도해 주세요." : `AI 그림을 만들지 못했어요. 잠시 후 다시 시도해 주세요.${err.code ? ` (원인 코드 ${err.code})` : ""}`;
+      const msg = err.kind === "blocked" ? "이 내용으로는 그림을 만들 수 없어요. 다른 스타일로 시도해 주세요." : `사진을 만들지 못했어요. 잠시 후 다시 시도해 주세요.${err.code ? ` (원인 코드 ${err.code})` : ""}`;
       return jsonError(502, "internal_error", msg);
     }
     return handleRouteError(err);

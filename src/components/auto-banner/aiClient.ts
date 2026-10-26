@@ -39,7 +39,7 @@ export async function callAnalyze(text: string, chosen: string, images: string[]
     const data = (await res.json().catch(() => null)) as { ok?: boolean; result?: AiResult; source?: AiSource; message?: string; ticket?: string | null; credits?: number | null } | null;
     reportCredits(res, data);
     if (res.status === 503) return { kind: "off" };
-    if (!res.ok || !data?.ok || !data.result) return { kind: "error", message: data?.message ?? "AI 담당자가 잠시 답하지 못했어요." };
+    if (!res.ok || !data?.ok || !data.result) return { kind: "error", message: data?.message ?? "잠시 답하지 못했어요. 다시 시도해 주세요." };
     return { kind: "ok", result: data.result, source: data.source ?? null, ticket: data.ticket ?? null };
   } catch {
     return { kind: "error", message: "인터넷 연결을 확인해 주세요." };
@@ -154,7 +154,7 @@ export async function callImage(style: StyleId | CardImageId, orientation: Orien
     const data = (await res.json().catch(() => null)) as { ok?: boolean; image?: string; images?: string[]; cutout?: string | null; message?: string; credits?: number | null } | null;
     reportCredits(res, data);
     if (res.status === 503) return { kind: "off" };
-    if (!res.ok || !data?.ok || !data.image) return { kind: "error", message: data?.message ?? "AI 그림을 만들지 못했어요." };
+    if (!res.ok || !data?.ok || !data.image) return { kind: "error", message: data?.message ?? "사진을 만들지 못했어요." };
     const image = await trimEdges(data.image).catch(() => data.image!);
     return { kind: "ok", image, images: await trimAll(image, data.images), cutout: data.cutout ? await shrinkCutout(data.cutout).catch(() => data.cutout ?? null) : null };
   } catch {
@@ -173,7 +173,7 @@ export async function callDesign(text: string, chosen: string, facts: DesignFact
     const data = (await res.json().catch(() => null)) as { ok?: boolean; spec?: import("./bannerSpec").BannerSpec; hero?: DesignHero; message?: string; credits?: number | null } | null;
     reportCredits(res, data);
     if (res.status === 503) return { kind: "off" };
-    if (!res.ok || !data?.ok || !data.spec || !data.hero) return { kind: "error", message: data?.message ?? "AI 아트디렉터가 잠시 답하지 못했어요." };
+    if (!res.ok || !data?.ok || !data.spec || !data.hero) return { kind: "error", message: data?.message ?? "디자인을 만들지 못했어요. 다시 시도해 주세요." };
     return { kind: "ok", spec: data.spec, hero: data.hero };
   } catch {
     return { kind: "error", message: "인터넷 연결을 확인해 주세요." };
@@ -187,7 +187,7 @@ export async function callHero(hero: DesignHero, ticket?: string | null, look: P
     const data = (await res.json().catch(() => null)) as { ok?: boolean; image?: string; images?: string[]; message?: string; credits?: number | null } | null;
     reportCredits(res, data);
     if (res.status === 503) return { kind: "off" };
-    if (!res.ok || !data?.ok || !data.image) return { kind: "error", message: data?.message ?? "AI 사진을 만들지 못했어요." };
+    if (!res.ok || !data?.ok || !data.image) return { kind: "error", message: data?.message ?? "사진을 만들지 못했어요." };
     const image = await trimEdges(data.image).catch(() => data.image!);
     return { kind: "ok", image, images: await trimAll(image, data.images) };
   } catch {

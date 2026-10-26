@@ -52,13 +52,13 @@ export async function POST(request: Request) {
   try {
     user = await requireApiUser();
     const body = await readJson(request, bodySchema);
-    if (!isAiConfigured()) return jsonError(503, "not_implemented", "AI 담당자가 아직 연결되지 않았어요.");
+    if (!isAiConfigured()) return jsonError(503, "not_implemented", "아직 연결되지 않았어요.");
 
     const ip = clientIpFrom(request.headers);
     const okMem = memoryHit(`ip:${ip}`, PER_IP_PER_DAY) && memoryHit("global", GLOBAL_PER_DAY);
     const [perIp, global] = await Promise.all([rateLimit(`auto:ip:${ip}`, PER_IP_PER_DAY, DAY), rateLimit("auto:global", GLOBAL_PER_DAY, DAY)]);
     if (!okMem || !perIp.ok || !global.ok) {
-      throw new HttpError(429, "quota_exceeded", "오늘 쓸 수 있는 AI 횟수를 다 썼어요. 내일 다시 써 주세요.");
+      throw new HttpError(429, "quota_exceeded", "오늘 쓸 수 있는 횟수를 다 썼어요. 내일 다시 써 주세요.");
     }
 
     // 가게 홈페이지 주소가 있으면 글을 읽어 온다
@@ -92,7 +92,7 @@ export async function POST(request: Request) {
     // AI 가 실패하면 뺀 크레딧을 돌려준다
     if (user && charge) await refundCredits(user, charge);
     if (err instanceof AnalyzeError) {
-      return jsonError(502, "internal_error", err.kind === "refusal" ? "이 내용으로는 만들 수 없어요. 문장을 바꿔 다시 시도해 주세요." : "AI 담당자가 잠시 답하지 못했어요. 다시 시도해 주세요.");
+      return jsonError(502, "internal_error", err.kind === "refusal" ? "이 내용으로는 만들 수 없어요. 문장을 바꿔 다시 시도해 주세요." : "잠시 답하지 못했어요. 다시 시도해 주세요.");
     }
     return handleRouteError(err);
   }

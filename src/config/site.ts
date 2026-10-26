@@ -4,5 +4,5 @@
  */
 export const SITE = {
   name: "PROMO.AI",
-  description: "문장 한 줄로 X배너·포스터·현수막을 만드는 AI 홍보물 제작 서비스.",
+  description: "문장 한 줄로 X배너·포스터·현수막·카드뉴스를 완성하는 프리미엄 홍보물 디자인 서비스.",
 } as const;

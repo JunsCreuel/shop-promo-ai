@@ -10,7 +10,7 @@ import { sizeAllowed, styleAllowed, unlockLabel, type CreditPlan } from "@/lib/c
  */
 /** 스타일 카드 (예시 그림: public/styles/, 실제 AI 그림으로 만든 것) */
 const STYLE_CARDS: { id: PresetChoice; name: string; desc: string; img: string | null }[] = [
-  { id: "auto", name: "AI 추천", desc: "요청에 맞춰 AI가 골라요", img: null },
+  { id: "auto", name: "추천", desc: "요청에 맞춰 골라 드려요", img: null },
   ...STYLE_IDS.map((id) => ({ id, name: STYLE_PRESETS[id].name, desc: STYLE_PRESETS[id].desc, img: `/styles/${id}.jpg` })),
   { id: "shop", name: "매장 배너형", desc: "정보가 꽉 찬 매장 X배너", img: "/styles/shop.jpg" },
 ];
@@ -46,7 +46,7 @@ export function OptionsPanel({ opt, onChange, plan }: { opt: AutoOptions; onChan
                     // eslint-disable-next-line @next/next/no-img-element
                     <img src={c.img} alt="" className="h-full w-full object-cover object-top" loading="lazy" />
                   ) : (
-                    <span className="flex h-full w-full items-center justify-center bg-brand-50 text-2xl font-bold text-brand-700">AI</span>
+                    <span className="flex h-full w-full items-center justify-center bg-brand-50 text-xl font-bold text-brand-700">PROMO</span>
                   )}
                   {on && <span className="absolute right-2 top-2 flex h-6 w-6 items-center justify-center rounded-full bg-brand-700 text-xs text-white">✓</span>}
                 </span>

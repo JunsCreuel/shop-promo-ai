@@ -32,7 +32,7 @@ import { CREDIT_COST, cardsAllowed, cardsCost, fmtCredits, type CreditStatus } f
 const COUNTS = [5, 6, 7, 8];
 /** 카드뉴스 용도 (용도마다 AI 가 장 흐름을 다르게 짠다, lib/auto/cards.ts PURPOSE_TEXT) */
 const PURPOSES = [
-  { id: "", label: "AI 추천" },
+  { id: "", label: "추천" },
   { id: "tips", label: "꿀팁·정보" },
   { id: "checklist", label: "체크리스트" },
   { id: "event", label: "이벤트·할인" },
@@ -43,7 +43,7 @@ const PURPOSES = [
 ] as const;
 type PurposeId = (typeof PURPOSES)[number]["id"];
 const TONES = [
-  { id: "", label: "AI 추천" },
+  { id: "", label: "추천" },
   { id: "polite", label: "정중하게" },
   { id: "friendly", label: "친근하게" },
   { id: "bold", label: "짧고 강하게" },
@@ -362,7 +362,7 @@ export default function CardNews({ initialCredits, initialDesignId, initialText 
         </div>
         <div className="flex flex-wrap items-center gap-2" role="radiogroup" aria-label="스타일">
           <Chip on={style === ""} onClick={() => setStyle("")}>
-            AI 추천
+            추천
           </Chip>
           {CARD_THEME_IDS.map((id) => (
             <Chip key={id} on={style === id} onClick={() => setStyle(id)}>

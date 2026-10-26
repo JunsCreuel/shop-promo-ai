@@ -5,7 +5,7 @@
  */
 
 export const PHOTO_LOOKS = [
-  { id: "auto", label: "AI 추천" },
+  { id: "auto", label: "추천" },
   { id: "photo", label: "실사" },
   { id: "illust", label: "일러스트" },
   { id: "anime", label: "애니" },

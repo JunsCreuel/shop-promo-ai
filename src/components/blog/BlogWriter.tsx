@@ -36,7 +36,7 @@ type Run = { status: "idle" } | { status: "loading" } | { status: "error"; messa
 type Save = "idle" | "saving" | "saved" | "error";
 
 const KINDS = [
-  { id: "", label: "AI 추천" },
+  { id: "", label: "추천" },
   { id: "intro", label: "가게 소개" },
   { id: "event", label: "이벤트" },
   { id: "product", label: "신메뉴·상품" },

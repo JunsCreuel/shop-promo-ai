@@ -28,7 +28,7 @@ import { CREDIT_COST, fmtCredits } from "@/lib/credits/plans";
 import { useSaveFiles } from "@/components/ui/saveFiles";
 import { PART_PRESETS, type PartColors, type PartPreset } from "./parts";
 
-/** 부품 기본 색 (넣은 뒤 칸마다 색을 바꿀 수 있다) */
+/** 그래픽 기본 색 (넣은 뒤 칸마다 색을 바꿀 수 있다) */
 const PART_COLORS: PartColors = { main: "#1f4d3a", onMain: "#ffffff", ink: "#191f28", accent: "#f37021" };
 /** 어두운 색인지 (테두리 색을 반대로 고르려고) */
 function isDark(hex: string): boolean {
@@ -59,7 +59,7 @@ type Panel = "template" | "text" | "parts" | "photo" | "background" | "size";
 const PANELS: { id: Panel; label: string; icon: React.ReactNode }[] = [
   { id: "template", label: "템플릿", icon: <svg viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth={1.7} strokeLinecap="round" strokeLinejoin="round" aria-hidden><rect x="3" y="3" width="7" height="9" rx="1.5" /><rect x="14" y="3" width="7" height="5" rx="1.5" /><rect x="14" y="12" width="7" height="9" rx="1.5" /><rect x="3" y="16" width="7" height="5" rx="1.5" /></svg> },
   { id: "text", label: "글자", icon: <svg viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth={1.7} strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d="M5 6V4h14v2M12 4v16M9 20h6" /></svg> },
-  { id: "parts", label: "부품", icon: <svg viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth={1.7} strokeLinecap="round" strokeLinejoin="round" aria-hidden><rect x="3" y="4" width="18" height="5" rx="2.5" /><path d="m6 6.5 1 1 2-2" /><rect x="3" y="12" width="8" height="8" rx="1.5" /><circle cx="17" cy="16" r="4" /></svg> },
+  { id: "parts", label: "그래픽", icon: <svg viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth={1.7} strokeLinecap="round" strokeLinejoin="round" aria-hidden><rect x="3" y="4" width="18" height="5" rx="2.5" /><path d="m6 6.5 1 1 2-2" /><rect x="3" y="12" width="8" height="8" rx="1.5" /><circle cx="17" cy="16" r="4" /></svg> },
   { id: "photo", label: "사진", icon: <svg viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth={1.7} strokeLinecap="round" strokeLinejoin="round" aria-hidden><rect x="3" y="4" width="18" height="16" rx="2" /><circle cx="9" cy="10" r="2" /><path d="m21 16-5-5-9 9" /></svg> },
   { id: "background", label: "배경", icon: <svg viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth={1.7} strokeLinecap="round" strokeLinejoin="round" aria-hidden><circle cx="12" cy="12" r="8.5" /><path d="M12 3.5v17A8.5 8.5 0 0 0 12 3.5Z" fill="currentColor" /></svg> },
   { id: "size", label: "크기", icon: <svg viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth={1.7} strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d="M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7" /></svg> },
@@ -325,7 +325,7 @@ export default function BannerEditor({
     });
   }
 
-  /** 정보 부품 넣기: 캔버스 가운데쯤에 넣고 첫 레이어를 고른다 */
+  /** 그래픽(정보 부품) 넣기: 캔버스 가운데쯤에 넣고 마지막 레이어를 고른다 */
   function addPart(p: PartPreset) {
     flushHistory();
     const at = { x: size.width * 0.08, y: size.height * 0.36, w: size.width * 0.84 };

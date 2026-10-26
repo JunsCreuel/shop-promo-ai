@@ -41,7 +41,7 @@ export async function callEdit(instruction: string, item: SetItem, photo: string
     const data = (await res.json().catch(() => null)) as ({ ok?: boolean; message?: string; credits?: number | null } & Partial<EditResult>) | null;
     reportCredits(res, data);
     if (res.status === 503) return { kind: "off" };
-    if (!res.ok || !data?.ok || !data.summary) return { kind: "error", message: data?.message ?? "AI가 잠시 답하지 못했어요." };
+    if (!res.ok || !data?.ok || !data.summary) return { kind: "error", message: data?.message ?? "잠시 답하지 못했어요. 다시 시도해 주세요." };
     return { kind: "ok", result: { summary: data.summary, patches: data.patches ?? [], background: data.background, hero: data.hero } };
   } catch {
     return { kind: "error", message: "인터넷 연결을 확인해 주세요." };
@@ -92,7 +92,7 @@ export async function callReview(item: SetItem, draft: string, facts: string, in
     const data = (await res.json().catch(() => null)) as ({ ok?: boolean; message?: string; credits?: number | null; issues?: string[] } & Partial<EditResult>) | null;
     reportCredits(res, data);
     if (res.status === 503) return { kind: "off" };
-    if (!res.ok || !data?.ok || !data.summary) return { kind: "error", message: data?.message ?? "AI 검수가 잠시 답하지 못했어요." };
+    if (!res.ok || !data?.ok || !data.summary) return { kind: "error", message: data?.message ?? "검수가 잠시 답하지 못했어요." };
     return { kind: "ok", result: { summary: data.summary, patches: data.patches ?? [], background: data.background, issues: data.issues ?? [] } };
   } catch {
     return { kind: "error", message: "인터넷 연결을 확인해 주세요." };

@@ -49,8 +49,8 @@ export type PlanCard = {
 };
 
 export const PLAN_CARDS: PlanCard[] = [
-  { id: "free", name: "무료 체험", price: 0, credits: 200, example: "배너 1장 (AI 시안 4장)", styles: "auto", sizes: "xbanner", quality: "미리보기 (워터마크)", keep: "7일", rollover: "—", topUp: null, extra: "—" },
-  { id: "lite", name: "라이트", price: 19000, credits: 2000, example: "배너 10장 (AI 시안 40장)", styles: "guide", sizes: "all", quality: "화면용 PNG", keep: "최근 30개", rollover: "—", topUp: null, extra: "—" },
+  { id: "free", name: "무료 체험", price: 0, credits: 200, example: "배너 1장 (시안 4장)", styles: "auto", sizes: "xbanner", quality: "미리보기 (워터마크)", keep: "7일", rollover: "—", topUp: null, extra: "—" },
+  { id: "lite", name: "라이트", price: 19000, credits: 2000, example: "배너 10장 (시안 40장)", styles: "guide", sizes: "all", quality: "화면용 PNG", keep: "최근 30개", rollover: "—", topUp: null, extra: "—" },
   { id: "standard", name: "스탠다드", price: 39000, credits: 10000, example: "배너 20장 + 카드뉴스 6세트 + 수정 20번", styles: "all", sizes: "all", quality: "인쇄용 고화질", keep: "무제한", rollover: "다음 달까지", topUp: 8900, extra: "카드뉴스" },
   { id: "pro", name: "프로", price: 79000, credits: 30000, example: "배너 60장 + 카드뉴스 20세트 + 블로그 20편", styles: "all", sizes: "all", quality: "인쇄용 고화질", keep: "무제한", rollover: "다음 달까지", topUp: 8500, extra: "카드뉴스 + 블로그" },
 ];
@@ -61,15 +61,15 @@ export function planCard(id: CreditPlan): PlanCard {
 
 /** 크레딧 쓰는 곳 (요금제 화면 표) */
 export const CREDIT_USES: { label: string; credits: number }[] = [
-  { label: "새 디자인 만들기 (분석 + 디자인 + AI 사진 시안 4장 + AI 검수)", credits: 200 },
-  { label: "AI 사진 다시 만들기 (시안 4장)", credits: 100 },
+  { label: "새 디자인 만들기 (디자인 + 사진 시안 4장 + 디자인 검수)", credits: 200 },
+  { label: "사진 다시 만들기 (시안 4장)", credits: 100 },
   { label: "매장 배너형 다시 설계 (설계 + 사진)", credits: 200 },
   { label: "말로 고치기 (글·색·위치)", credits: 100 },
-  { label: "AI 검수 (새 디자인마다 한 번은 무료, 다시 검수할 때)", credits: 100 },
+  { label: "디자인 검수 (새 디자인마다 한 번은 무료, 다시 검수할 때)", credits: 100 },
   { label: "말로 고치기 + 새 사진", credits: 200 },
   { label: "인쇄용 고화질 (사진 1장 처음 한 번, 스탠다드·프로 전용)", credits: 100 },
   { label: "시장 조사 (요청에 평균 가격·시장 조사·다른 가게 참고, 스탠다드·프로 전용)", credits: 200 },
-  { label: "인스타 카드뉴스 한 세트 (글 + 표지 사진 200, 내용 장마다 AI 사진 100 · 6장 600, 스탠다드·프로 전용)", credits: 600 },
+  { label: "인스타 카드뉴스 한 세트 (글 + 표지 사진 200, 내용 장마다 사진 100 · 6장 600, 스탠다드·프로 전용)", credits: 600 },
   { label: "카드뉴스 한 장 문구 다시 쓰기 (더 짧게·자세히·재밌게)", credits: 100 },
   { label: "블로그 글 한 편 (제목 후보·소제목·사진 자리·해시태그, 프로 전용)", credits: 200 },
   { label: "편집기에서 직접 고치기 · 이미지 저장", credits: 0 },
