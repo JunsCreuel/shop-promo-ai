@@ -70,8 +70,8 @@ export async function chargeCredits(user: SessionUser, action: CreditAction, tic
     return { action, credits: 0, status: { plan: "pro", balance: 0, unlimited: true } };
   }
 
-  if ((action === "design" || action === "image" || action === "review") && ticketId && /^[A-Za-z0-9_-]{10,40}$/.test(ticketId)) {
-    const kind = action;
+  if ((action === "design" || action === "image" || action === "imageSet" || action === "review") && ticketId && /^[A-Za-z0-9_-]{10,40}$/.test(ticketId)) {
+    const kind = action === "imageSet" ? "image" : action;
     const tref = db.collection(TICKETS).doc(ticketId);
     const used = await db.runTransaction(async (tx) => {
       const snap = await tx.get(tref);

@@ -18,6 +18,7 @@ const ACTION_LABEL: Record<string, string> = {
   analyze: "새 디자인",
   design: "매장 배너형 설계",
   image: "AI 사진",
+  imageSet: "사진 다시 만들기 (4장)",
   edit: "말로 고치기",
   upscale: "인쇄용 고화질",
   research: "시장 조사",
@@ -26,7 +27,7 @@ const ACTION_LABEL: Record<string, string> = {
   blog: "블로그 글",
 };
 /** 한 번 쓸 때 AI 원가 (원, 대략. CLAUDE.md 요금제 결정의 계산 기준) */
-const COST_WON: Record<string, number> = { clarify: 10, analyze: 35, design: 30, image: 100, edit: 30, upscale: 59, research: 150, cards: 70, rewrite: 15, blog: 110 };
+const COST_WON: Record<string, number> = { clarify: 10, analyze: 35, design: 30, image: 100, imageSet: 250, edit: 30, upscale: 59, research: 150, cards: 70, rewrite: 15, blog: 110 };
 
 const won = (n: number) => `${Math.round(n).toLocaleString("ko-KR")}원`;
 const num = (n: number) => n.toLocaleString("ko-KR");

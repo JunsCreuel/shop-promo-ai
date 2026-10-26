@@ -282,7 +282,7 @@ export default function AutoCreate({ initialName = "", initialCredits, initialDe
   /**
    * 사진 만들기. 새 디자인 첫 사진은 시안 4장: 추천 스타일이면 서로 다른 스타일 4개(스타일마다 사진 1장),
    * 직접 고른 스타일·매장 배너형이면 같은 디자인에 사진 4장 (새 디자인 쿠폰으로 4번까지 무료).
-   * "사진 다시 만들기"는 고른 스타일로 한 번에 4장 (100크레딧).
+   * "사진 다시 만들기"는 고른 스타일로 한 번에 4장 (150크레딧).
    */
   async function makePhoto(id: number, cur: Result, o: AutoOptions, r?: AiResult | null) {
     setResult((x) => (x ? { ...x, photoStatus: "loading" } : x));
@@ -1180,7 +1180,7 @@ function ResultCard({
           disabled={busy}
           className="press inline-flex h-11 items-center rounded-full border border-line bg-white px-4 text-sm font-medium hover:bg-subtle disabled:cursor-not-allowed disabled:opacity-50"
         >
-          {state.mode === "shop" ? "다른 디자인으로 다시 만들기" : "사진 다시 만들기"} <span className="ml-1.5 text-muted">{fmtCredits(state.mode === "shop" ? CREDIT_COST.design + CREDIT_COST.image : CREDIT_COST.image)}크레딧</span>
+          {state.mode === "shop" ? "다른 디자인으로 다시 만들기" : "사진 다시 만들기"} <span className="ml-1.5 text-muted">{fmtCredits(state.mode === "shop" ? CREDIT_COST.design + CREDIT_COST.imageSet : CREDIT_COST.imageSet)}크레딧</span>
           </button>
         )}
       </div>
