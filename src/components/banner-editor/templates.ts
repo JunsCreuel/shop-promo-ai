@@ -74,8 +74,10 @@ type Base = {
   locked?: boolean;
   /** 크기에 맞춰 가로·세로를 늘리는 요소 (배경 판 등) */
   stretch?: boolean;
-  /** 그림자 (카드뉴스 종이 판·테두리 글자 등) */
+  /** 그림자 (카드뉴스 종이 판·테두리 글자 등). 진한 색 + 큰 blur·x/y 0 이면 빛 번짐(글로우) */
   shadow?: { color: string; blur: number; x?: number; y?: number };
+  /** 정보 부품(parts.ts) 묶음 이름. 같은 묶음은 편집기에서 함께 움직인다 */
+  group?: string;
 };
 
 /**
@@ -105,6 +107,8 @@ export type TextLayer = Base & {
   stroke?: string;
   strokeWidth?: number;
   hollow?: boolean;
+  /** 그라데이션 글자 (위→아래 또는 왼→오른). 있으면 fill 대신 쓴다 */
+  gradient?: { from: string; to: string; dir?: "vertical" | "horizontal" };
 };
 
 export type ShapeLayer = Base & {

@@ -189,6 +189,17 @@ function TextNode({ layer: l, fontFamily, common }: { layer: TextLayer; fontFami
     };
   }, [l.font, l.fontWeight, l.text, l.italic]);
   const weight = l.font === "round" ? "normal" : l.font === "latin" ? (l.italic ? "500" : "600") : l.fontWeight;
+  // 그라데이션 글자: 글 상자(폭 × 줄 수 높이)를 기준으로 색을 바꾼다
+  const g = l.gradient;
+  const textH = (l.text || " ").split("\n").length * l.fontSize * (l.lineHeight ?? 1.2);
+  const grad = g
+    ? {
+        fillPriority: "linear-gradient",
+        fillLinearGradientStartPoint: { x: 0, y: 0 },
+        fillLinearGradientEndPoint: g.dir === "horizontal" ? { x: l.width, y: 0 } : { x: 0, y: textH },
+        fillLinearGradientColorStops: [0, g.from, 1, g.to],
+      }
+    : {};
   return (
     <Text
       key={ver}
@@ -207,6 +218,7 @@ function TextNode({ layer: l, fontFamily, common }: { layer: TextLayer; fontFami
       strokeWidth={l.strokeWidth}
       // 테두리 글자: 테두리를 먼저 그리고 글자 색을 위에 (굵은 테두리가 글자를 먹지 않게)
       fillAfterStrokeEnabled={Boolean(l.stroke) && !l.hollow}
+      {...grad}
       textDecoration={l.decoration ?? ""}
       align={l.align}
       lineHeight={l.lineHeight ?? 1.2}
