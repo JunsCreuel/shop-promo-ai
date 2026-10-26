@@ -1,6 +1,7 @@
 import "server-only";
 import { createHmac, timingSafeEqual } from "node:crypto";
 import { createFalClient } from "@fal-ai/client";
+import sharp from "sharp";
 import { LOOK_PROMPT, type PhotoLook } from "@/components/auto-banner/looks";
 import { CARD_IMAGE_PRESETS, STYLE_PRESETS, type CardImageId, type Orientation, type StyleId } from "@/components/auto-banner/presets";
 
@@ -9,11 +10,24 @@ import { CARD_IMAGE_PRESETS, STYLE_PRESETS, type CardImageId, type Orientation, 
  * - 키는 환경 변수 FAL_KEY. 키·프롬프트 원문은 로그에 남기지 않는다.
  * - 프롬프트는 서버에서만 완성한다. 화면에서 받는 값(소재·색)은 짧은 영문·HEX 로 걸러서 끼운다.
  * - 그림은 fal 이 준 주소에서 받아 data URL 로 돌려준다 (편집기에서 내려받을 때 다른 사이트 그림이라 막히는 일 방지).
- * - 모델은 IMAGE_MODEL 한 곳만 바꾸면 교체된다.
+ * - 2026-10-26: 주 모델을 Seedream 4.5 로 바꿈 (장당 $0.04, 한 번에 여러 장 = 시안 4장). 실패하면 FLUX ultra 1장으로.
  */
 
-/** 지금 쓰는 그림 모델: FLUX1.1 [pro] ultra (약 400만 화소, 9:21·21:9 비율 지원) */
+/** 주 그림 모델: Seedream 4.5 (ByteDance, 장당 $0.04, 한 번에 최대 6장) */
+export const SEEDREAM_MODEL = "fal-ai/bytedance/seedream/v4.5/text-to-image" as const;
+/** 예비 그림 모델: FLUX1.1 [pro] ultra (장당 $0.06) */
 export const IMAGE_MODEL = "fal-ai/flux-pro/v1.1-ultra" as const;
+/** Seedream 은 가로·세로 1920 이상 또는 총 화소 2560×1440 이상만 받는다 → 비율마다 크기를 정해 둔다 */
+const SEEDREAM_SIZE: Record<string, { width: number; height: number }> = {
+  "9:16": { width: 1440, height: 2560 },
+  "21:9": { width: 3360, height: 1440 },
+  "3:4": { width: 1728, height: 2304 },
+  "1:1": { width: 2048, height: 2048 },
+  "2:3": { width: 1664, height: 2496 },
+  "4:3": { width: 2304, height: 1728 },
+};
+/** 화면에 보내기 전에 긴 변을 이 크기로 줄여 JPEG 로 (시안 4장을 한 번에 보내도 무겁지 않게) */
+const SEND_LONG = 2560;
 
 const RATIO: Record<Orientation, "9:16" | "21:9"> = { portrait: "9:16", landscape: "21:9" };
 const AREA_TEXT: Record<string, string> = {
@@ -27,6 +41,9 @@ const AREA_TEXT: Record<string, string> = {
 const COMMON_TAIL =
   "Create a strong visual hierarchy with one dominant focal point. The composition must remain readable from a distance and suitable for professional advertising and large-format printing. Do not generate letters, words, Korean or English text, logos, prices, dates, phone numbers, watermarks, signage, mockup frames or illegible pseudo-text.";
 const COMMON_AVOID = "Avoid: illegible text, random letters, fake logo, watermark, excessive details, cluttered composition, weak contrast, multiple focal points, stock photo look, distorted product, malformed hands, low resolution, busy text area";
+
+const POSTER_ART =
+  "Art-direct it as a finished premium advertising key visual by a top agency, not a plain stock photo: deliberate layered composition with foreground, subject and background depth, rich directional lighting, tactile textures, a few tasteful graphic or prop elements that echo the business, polished color grading, and one clear empty zone reserved for typography.";
 
 export function isImageConfigured(): boolean {
   return Boolean(process.env.FAL_KEY);
@@ -70,7 +87,9 @@ export function buildPrompt(style: StyleId | CardImageId, orientation: Orientati
     .replaceAll("{industry}", v.industry || "Korean skincare and esthetic salon")
     .replaceAll("{palette}", v.palette.map(colorName).join(" and "))
     .replaceAll("{text_area}", area);
-  return withLook(v.look, `${body} Format: ${format}. Visual mood: ${v.mood}. ${COMMON_TAIL} ${COMMON_AVOID}, ${p.avoid}.`);
+  // 가이드 스타일(사진을 배경 전체로 까는 것)은 사진 한 장이 아니라 "완성된 광고 키 비주얼"로 연출하게 한다
+  const art = !card && !(p as { layout?: string }).layout ? ` ${POSTER_ART}` : "";
+  return withLook(v.look, `${body}${art} Format: ${format}. Visual mood: ${v.mood}. ${COMMON_TAIL} ${COMMON_AVOID}, ${p.avoid}.`);
 }
 
 let client: ReturnType<typeof createFalClient> | null = null;
@@ -93,9 +112,9 @@ export class ImageGenError extends Error {
 const MAX_IMAGE_BYTES = 15_000_000;
 
 /** 스타일 프리셋으로 배경 그림 만들기 */
-export async function generateBackground(style: StyleId | CardImageId, orientation: Orientation, v: ImageVars): Promise<{ dataUrl: string; width: number; height: number; falUrl: string }> {
+export async function generateBackground(style: StyleId | CardImageId, orientation: Orientation, v: ImageVars, count = 1): Promise<Generated[]> {
   // 카드뉴스는 4:5·1:1 에 맞게 3:4 로 만든다
-  return generate(buildPrompt(style, orientation, v), style in CARD_IMAGE_PRESETS ? "3:4" : RATIO[orientation]);
+  return generateMany(buildPrompt(style, orientation, v), style in CARD_IMAGE_PRESETS ? "3:4" : RATIO[orientation], count);
 }
 
 /**
@@ -122,8 +141,8 @@ export async function removeBackground(falUrl: string): Promise<string | null> {
 
 /** AI 아트디렉터가 쓴 사진 프롬프트로 만들기 (가이드 3장 공통 꼬리말을 서버가 붙인다) */
 export type HeroAspect = "9:16" | "1:1" | "2:3" | "4:3";
-export async function generateHero(prompt: string, aspect: HeroAspect, look?: PhotoLook): Promise<{ dataUrl: string; width: number; height: number; falUrl: string }> {
-  return generate(withLook(look, `${prompt} ${COMMON_TAIL} ${COMMON_AVOID}.`), aspect);
+export async function generateHero(prompt: string, aspect: HeroAspect, look?: PhotoLook, count = 1): Promise<Generated[]> {
+  return generateMany(withLook(look, `${prompt} ${COMMON_TAIL} ${COMMON_AVOID}.`), aspect, count);
 }
 
 /**
@@ -139,7 +158,56 @@ export function verifyHero(prompt: string, aspect: string, sig: string): boolean
   return a.length === b.length && timingSafeEqual(a, b);
 }
 
-/** 생성 → 내려받기 → data URL */
+export type Generated = { dataUrl: string; width: number; height: number; falUrl: string };
+
+/** 받은 그림을 긴 변 SEND_LONG 이하 JPEG 로 (실패하면 원본 그대로) */
+async function toJpeg(buf: Buffer, type: string): Promise<{ buf: Buffer; type: string; width: number; height: number }> {
+  try {
+    const img = sharp(buf).rotate();
+    const meta = await img.metadata();
+    const long = Math.max(meta.width ?? 0, meta.height ?? 0);
+    const out = await (long > SEND_LONG ? img.resize({ width: meta.width! >= meta.height! ? SEND_LONG : undefined, height: meta.height! > meta.width! ? SEND_LONG : undefined }) : img).jpeg({ quality: 88, mozjpeg: true }).toBuffer({ resolveWithObject: true });
+    return { buf: out.data, type: "image/jpeg", width: out.info.width, height: out.info.height };
+  } catch {
+    return { buf, type, width: 0, height: 0 };
+  }
+}
+
+/** Seedream 4.5 로 count 장 (실패하면 FLUX ultra 1장) */
+async function generateMany(prompt: string, aspect: string, count: number): Promise<Generated[]> {
+  const n = Math.max(1, Math.min(4, Math.round(count)));
+  if (/[^\x21-\x7E]/.test(process.env.FAL_KEY?.trim() ?? "")) {
+    console.warn("[auto/image] FAL_KEY 에 영문·숫자 외 글자가 있음");
+    throw new ImageGenError("api", "key-format");
+  }
+  let urls: string[] = [];
+  try {
+    const res = await fal().subscribe(SEEDREAM_MODEL, {
+      input: { prompt, image_size: SEEDREAM_SIZE[aspect] ?? SEEDREAM_SIZE["9:16"], num_images: n, max_images: 1, enable_safety_checker: true },
+    });
+    urls = ((res.data as { images?: { url?: string }[] }).images ?? []).map((i) => i.url ?? "").filter(Boolean);
+  } catch (e) {
+    const fe = e as { status?: number; message?: string };
+    console.warn("[auto/image] Seedream 실패 → FLUX 로", fe.status ?? "network", (fe.message ?? "").slice(0, 160));
+  }
+  if (!urls.length) return [await generate(prompt, aspect)];
+  const got = await Promise.all(
+    urls.map(async (url) => {
+      try {
+        const raw = await downloadFal(url, 40_000_000);
+        const j = await toJpeg(raw.buf, raw.type);
+        return { dataUrl: `data:${j.type};base64,${j.buf.toString("base64")}`, width: j.width, height: j.height, falUrl: url };
+      } catch {
+        return null;
+      }
+    }),
+  );
+  const ok = got.filter((g): g is Generated => Boolean(g));
+  if (!ok.length) throw new ImageGenError("download", "all");
+  return ok;
+}
+
+/** 생성 → 내려받기 → data URL (예비 모델 FLUX ultra, 1장) */
 async function generate(prompt: string, aspect: string): Promise<{ dataUrl: string; width: number; height: number; falUrl: string }> {
   // 키에 한글·말줄임표(…) 같은 글자가 섞이면 요청 자체가 안 나간다 (화면에 보이는 축약된 키를 복사한 경우 등)
   if (/[^\x21-\x7E]/.test(process.env.FAL_KEY?.trim() ?? "")) {

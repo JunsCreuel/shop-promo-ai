@@ -74,7 +74,7 @@ export function sourceMessage(s: AiSource): string | null {
   return SOURCE_REASON[s.reason ?? ""] ?? "주소를 읽지 못했어요.";
 }
 
-export type ImageResponse = { kind: "ok"; image: string; cutout?: string | null } | { kind: "off" } | { kind: "error"; message: string };
+export type ImageResponse = { kind: "ok"; image: string; cutout?: string | null; /** 시안 여러 장 (첫 장 = image) */ images?: string[] } | { kind: "off" } | { kind: "error"; message: string };
 
 /**
  * 누끼 PNG 는 크다 (내 디자인 저장 한도 8MB). 긴 변 2048px 로 줄이고 투명을 지키는 WebP 로 바꾼다
@@ -139,17 +139,24 @@ export async function callCutout(dataUrl: string): Promise<string | null> {
   }
 }
 
-/** 스타일 배경 그림 1장 (서버가 fal.ai 로 만든다) */
-export async function callImage(style: StyleId | CardImageId, orientation: Orientation, subject: string, palette: string[], mood: Mood, ticket?: string | null, industry = "", cutout = true, look: PhotoLook = "auto"): Promise<ImageResponse> {
+/** 여러 장 시안의 가장자리를 다듬는다 (첫 장은 이미 다듬은 것) */
+async function trimAll(first: string, all: string[] | undefined): Promise<string[] | undefined> {
+  if (!all || all.length < 2) return undefined;
+  return [first, ...(await Promise.all(all.slice(1).map((d) => trimEdges(d).catch(() => d))))];
+}
+
+/** 스타일 배경 그림 (서버가 fal.ai 로 만든다). count = 시안 장수 (같은 크레딧 안에서 최대 4장) */
+export async function callImage(style: StyleId | CardImageId, orientation: Orientation, subject: string, palette: string[], mood: Mood, ticket?: string | null, industry = "", cutout = true, look: PhotoLook = "auto", count = 1): Promise<ImageResponse> {
   try {
     const safe = (v: string, n: number) => v.replace(/[^A-Za-z0-9 ,.'()-]/g, " ").replace(/\s+/g, " ").trim().slice(0, n);
     const clean = safe(subject, 120);
-    const res = await fetch("/api/auto/image", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ style, orientation, subject: clean, industry: safe(industry, 60), palette, mood, ticket: ticket ?? undefined, cutout, look }) });
-    const data = (await res.json().catch(() => null)) as { ok?: boolean; image?: string; cutout?: string | null; message?: string; credits?: number | null } | null;
+    const res = await fetch("/api/auto/image", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ style, orientation, subject: clean, industry: safe(industry, 60), palette, mood, ticket: ticket ?? undefined, cutout, look, count }) });
+    const data = (await res.json().catch(() => null)) as { ok?: boolean; image?: string; images?: string[]; cutout?: string | null; message?: string; credits?: number | null } | null;
     reportCredits(res, data);
     if (res.status === 503) return { kind: "off" };
     if (!res.ok || !data?.ok || !data.image) return { kind: "error", message: data?.message ?? "AI 그림을 만들지 못했어요." };
-    return { kind: "ok", image: await trimEdges(data.image).catch(() => data.image!), cutout: data.cutout ? await shrinkCutout(data.cutout).catch(() => data.cutout ?? null) : null };
+    const image = await trimEdges(data.image).catch(() => data.image!);
+    return { kind: "ok", image, images: await trimAll(image, data.images), cutout: data.cutout ? await shrinkCutout(data.cutout).catch(() => data.cutout ?? null) : null };
   } catch {
     return { kind: "error", message: "인터넷 연결을 확인해 주세요." };
   }
@@ -174,14 +181,15 @@ export async function callDesign(text: string, chosen: string, facts: DesignFact
 }
 
 /** 설계도의 사진 프롬프트(서명 포함)로 메인 사진 만들기 */
-export async function callHero(hero: DesignHero, ticket?: string | null, look: PhotoLook = "auto"): Promise<ImageResponse> {
+export async function callHero(hero: DesignHero, ticket?: string | null, look: PhotoLook = "auto", count = 1): Promise<ImageResponse> {
   try {
-    const res = await fetch("/api/auto/image", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ hero, ticket: ticket ?? undefined, look }) });
-    const data = (await res.json().catch(() => null)) as { ok?: boolean; image?: string; message?: string; credits?: number | null } | null;
+    const res = await fetch("/api/auto/image", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ hero, ticket: ticket ?? undefined, look, count }) });
+    const data = (await res.json().catch(() => null)) as { ok?: boolean; image?: string; images?: string[]; message?: string; credits?: number | null } | null;
     reportCredits(res, data);
     if (res.status === 503) return { kind: "off" };
     if (!res.ok || !data?.ok || !data.image) return { kind: "error", message: data?.message ?? "AI 사진을 만들지 못했어요." };
-    return { kind: "ok", image: await trimEdges(data.image).catch(() => data.image!) };
+    const image = await trimEdges(data.image).catch(() => data.image!);
+    return { kind: "ok", image, images: await trimAll(image, data.images) };
   } catch {
     return { kind: "error", message: "인터넷 연결을 확인해 주세요." };
   }

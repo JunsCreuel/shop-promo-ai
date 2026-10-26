@@ -14,7 +14,7 @@ import { CARD_IMAGE_IDS, CARD_IMAGE_PRESETS, STYLE_IDS, STYLE_PRESETS, type Card
  * POST /api/auto/image — 스타일 프리셋으로 배경 그림 1장 만들기 (fal.ai).
  * 화면에서는 스타일·비율·소재(짧은 영문)·색(HEX)만 받고, 프롬프트는 서버가 만든다.
  *
- * 비용: 장당 100크레딧 (새 디자인 쿠폰이 있으면 무료). 악용 막기: 같은 IP 하루 80장, 사이트 전체 하루 2000장.
+ * 비용: 한 번에 100크레딧 (시안 최대 4장 포함, 새 디자인 쿠폰이 있으면 무료). Seedream 4.5 장당 $0.04. 악용 막기: 같은 IP 하루 80장, 사이트 전체 하루 2000장.
  * 그림 한 장 비용은 fal 요금표 기준 (약 수십 원, 확인 필요). 콘솔에서 월 사용 한도를 꼭 걸어 둔다.
  */
 
@@ -23,6 +23,7 @@ const heroSchema = z.object({
   hero: z.object({ prompt: z.string().min(1).max(700), aspect: z.enum(["9:16", "1:1", "2:3", "4:3"]), sig: z.string().max(100) }),
   ticket: z.string().max(60).optional(),
   look: z.enum(PHOTO_LOOK_IDS).default("auto"),
+  count: z.number().int().min(1).max(4).default(1),
 });
 
 const bodySchema = z.object({
@@ -38,6 +39,8 @@ const bodySchema = z.object({
   cutout: z.boolean().default(true),
   // 사진 느낌 (실사·일러스트·애니·3D·수채화)
   look: z.enum(PHOTO_LOOK_IDS).default("auto"),
+  // 시안 몇 장 (같은 크레딧 안에서 최대 4장)
+  count: z.number().int().min(1).max(4).default(1),
 });
 
 const MOOD_TEXT: Record<string, string> = {
@@ -81,21 +84,22 @@ export async function POST(request: Request) {
     if (!okMem || !perIp.ok || !global.ok) throw new HttpError(429, "quota_exceeded", "오늘 만들 수 있는 AI 그림 수를 다 썼어요. 내일 다시 써 주세요.");
 
     charge = await chargeCredits(user, "image", body.ticket);
-    const img =
+    const imgs =
       "hero" in body
-        ? await generateHero(body.hero.prompt, body.hero.aspect, body.look)
+        ? await generateHero(body.hero.prompt, body.hero.aspect, body.look, body.count)
         : await generateBackground(body.style as StyleId | CardImageId, body.orientation, {
             subject: body.subject.trim() || DEFAULT_SUBJECT,
             palette: body.palette.length ? body.palette : ["warm beige", "soft brown"],
             mood: MOOD_TEXT[body.mood],
             industry: body.industry.trim(),
             look: body.look,
-          });
+          }, body.count);
+    const img = imgs[0];
     // 트렌디 배치는 주인공만 오린 누끼 사진도 같이 (같은 크레딧 안에서, 실패하면 원래 사진만)
     const preset = "hero" in body ? null : (CARD_IMAGE_PRESETS[body.style as CardImageId] ?? STYLE_PRESETS[body.style as StyleId]);
     const trend = Boolean(preset) && !("hero" in body) && body.cutout && Boolean(preset?.layout || preset?.cutout);
     const cutout = trend ? await removeBackground(img.falUrl) : null;
-    return NextResponse.json({ ok: true, image: img.dataUrl, cutout, width: img.width, height: img.height, ...creditsForResponse(charge) });
+    return NextResponse.json({ ok: true, image: img.dataUrl, images: imgs.length > 1 ? imgs.map((g) => g.dataUrl) : undefined, cutout, width: img.width, height: img.height, ...creditsForResponse(charge) });
   } catch (err) {
     // AI 가 실패하면 뺀 크레딧을 돌려준다
     if (user && charge) await refundCredits(user, charge);

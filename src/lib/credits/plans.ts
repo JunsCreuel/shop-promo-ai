@@ -1,6 +1,7 @@
 /**
- * 크레딧 요금제 (2026-10-24 개편, CLAUDE.md "요금제 결정"). 화면·서버가 같이 쓴다.
+ * 크레딧 요금제 (2026-10-26 재조정, CLAUDE.md "요금제 결정"). 화면·서버가 같이 쓴다.
  * 라이트는 맛보기, 스탠다드가 주력 (요금 2배에 크레딧 5배, 라이트는 추가 구매 없음).
+ * 새 디자인 = AI 시안 4장(Seedream 4.5) + AI 검수. AI 이미지 1장 값이 힉스필드 같은 급 요금제보다 비싸지 않게 맞춤.
  * 요금은 모두 부가세 별도. 결제는 아직 붙이지 않았다 (요금제 화면은 "준비 중").
  */
 
@@ -48,10 +49,10 @@ export type PlanCard = {
 };
 
 export const PLAN_CARDS: PlanCard[] = [
-  { id: "free", name: "무료 체험", price: 0, credits: 200, example: "디자인 1장", styles: "auto", sizes: "xbanner", quality: "미리보기 (워터마크)", keep: "7일", rollover: "—", topUp: null, extra: "—" },
-  { id: "lite", name: "라이트", price: 19000, credits: 1000, example: "배너 4장 + 수정 2번", styles: "guide", sizes: "all", quality: "화면용 PNG", keep: "최근 30개", rollover: "—", topUp: null, extra: "—" },
-  { id: "standard", name: "스탠다드", price: 39000, credits: 5000, example: "배너 8장 + 카드뉴스 4세트 + 수정 10번", styles: "all", sizes: "all", quality: "인쇄용 고화질", keep: "무제한", rollover: "다음 달까지", topUp: 8900, extra: "카드뉴스" },
-  { id: "pro", name: "프로", price: 79000, credits: 12000, example: "배너 20장 + 카드뉴스 10세트 + 수정 20번", styles: "all", sizes: "all", quality: "인쇄용 고화질", keep: "무제한", rollover: "다음 달까지", topUp: 7900, extra: "카드뉴스 + 블로그" },
+  { id: "free", name: "무료 체험", price: 0, credits: 200, example: "배너 1장 (AI 시안 4장)", styles: "auto", sizes: "xbanner", quality: "미리보기 (워터마크)", keep: "7일", rollover: "—", topUp: null, extra: "—" },
+  { id: "lite", name: "라이트", price: 19000, credits: 2000, example: "배너 10장 (AI 시안 40장)", styles: "guide", sizes: "all", quality: "화면용 PNG", keep: "최근 30개", rollover: "—", topUp: null, extra: "—" },
+  { id: "standard", name: "스탠다드", price: 39000, credits: 10000, example: "배너 20장 + 카드뉴스 6세트 + 수정 20번", styles: "all", sizes: "all", quality: "인쇄용 고화질", keep: "무제한", rollover: "다음 달까지", topUp: 8900, extra: "카드뉴스" },
+  { id: "pro", name: "프로", price: 79000, credits: 30000, example: "배너 60장 + 카드뉴스 20세트 + 블로그 20편", styles: "all", sizes: "all", quality: "인쇄용 고화질", keep: "무제한", rollover: "다음 달까지", topUp: 8500, extra: "카드뉴스 + 블로그" },
 ];
 
 export function planCard(id: CreditPlan): PlanCard {
@@ -60,8 +61,8 @@ export function planCard(id: CreditPlan): PlanCard {
 
 /** 크레딧 쓰는 곳 (요금제 화면 표) */
 export const CREDIT_USES: { label: string; credits: number }[] = [
-  { label: "새 디자인 만들기 (분석 + 디자인 + AI 사진)", credits: 200 },
-  { label: "AI 사진 다시 만들기", credits: 100 },
+  { label: "새 디자인 만들기 (분석 + 디자인 + AI 사진 시안 4장 + AI 검수)", credits: 200 },
+  { label: "AI 사진 다시 만들기 (시안 4장)", credits: 100 },
   { label: "매장 배너형 다시 설계 (설계 + 사진)", credits: 200 },
   { label: "말로 고치기 (글·색·위치)", credits: 100 },
   { label: "AI 검수 (새 디자인마다 한 번은 무료, 다시 검수할 때)", credits: 100 },

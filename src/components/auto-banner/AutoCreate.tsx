@@ -19,7 +19,7 @@ import { OptionsPanel } from "./OptionsPanel";
 import { callAnalyze, callClarify, callCutout, callDesign, callHero, callImage, callResearch, photoData, researchBlock, shrinkForAi, sourceMessage, wantsResearch, type AiResult, type AiSource, type DesignHero, type MarketResearch } from "./aiClient";
 import type { BannerSpec } from "./bannerSpec";
 import { composeSpec } from "./specRender";
-import { applyEdit, callEdit, callReview, withPhoto } from "./aiEdit";
+import { applyEdit, callEdit, callReview, withPhoto, type EditResult } from "./aiEdit";
 import { LiveCanvas } from "./LiveCanvas";
 import { Questions, outputSize, withAnswers, type Answer } from "./Questions";
 import type { ClarifyQuestion } from "./aiClient";
@@ -68,6 +68,10 @@ type Result = {
   photo?: string;
   /** 트렌디 배치용 누끼(배경 지운 주인공) 사진 */
   cutout?: string | null;
+  /** AI 사진 시안 여러 장 (한 번에 4장, 고르면 photo 가 바뀜) · 고른 번호 · 시안별 누끼 */
+  photos?: string[];
+  pickPhoto?: number;
+  cutouts?: Record<number, string | null>;
   photoStatus: "idle" | "loading" | "error" | "off";
   photoMsg?: string;
   /** 다시 만든 횟수 */
@@ -75,7 +79,7 @@ type Result = {
   /** 새 디자인 쿠폰 (첫 설계·첫 사진은 크레딧을 더 쓰지 않음) */
   ticket?: string | null;
   /** 말로 고친 버전들 (원본은 위 값으로 그린다) */
-  versions?: { item: SetItem; summary: string; manual?: boolean; review?: boolean; issues?: string[] }[];
+  versions?: { item: SetItem; summary: string; manual?: boolean; review?: boolean; issues?: string[]; patch?: EditResult }[];
   /** AI 검수 상태 (새 디자인마다 한 번 자동, 그 뒤엔 버튼으로) */
   review?: "loading" | "done" | "error";
   reviewMsg?: string;
@@ -266,7 +270,7 @@ export default function AutoCreate({ initialName = "", initialCredits, initialDe
     if (!data) return setResult((x) => (x ? { ...x, photoStatus: "error", photoMsg: "넣은 사진을 읽지 못했어요." } : x));
     const cut = trend ? await callCutout(data) : null;
     if (id !== req.current) return;
-    setResult((x) => (x ? { ...x, photo: data, cutout: cut, photoStatus: "idle" } : x));
+    setResult((x) => (x ? { ...x, photo: data, cutout: cut, photos: undefined, cutouts: undefined, photoStatus: "idle" } : x));
   }
 
   async function makePhoto(id: number, cur: Result, o: AutoOptions, r?: AiResult | null) {
@@ -274,7 +278,7 @@ export default function AutoCreate({ initialName = "", initialCredits, initialDe
     let res;
     if (cur.mode === "shop") {
       if (!cur.hero) return;
-      res = await callHero(cur.hero, cur.ticket, o.look);
+      res = await callHero(cur.hero, cur.ticket, o.look, 4);
     } else {
       const size = BANNER_SIZES.find((b) => b.id === cur.sizeId) ?? BANNER_SIZES[0];
       const pal = withAccent(PALETTES[o.mood][0], o.color);
@@ -282,7 +286,7 @@ export default function AutoCreate({ initialName = "", initialCredits, initialDe
       // 트렌디 배치는 자기 바탕색에 맞춘 사진을 받는다 (사진 가장자리가 바탕과 어울리게)
       const sc = STYLE_PRESETS[cur.style].scheme;
       const colors = sc ? [sc.bg, o.color ?? sc.accent] : [pal.accent, bg];
-      res = await callImage(cur.style, orientationOf(size.width, size.height), r?.design.subject ?? "", colors, o.mood, cur.ticket, r?.design.industry ?? "", true, o.look);
+      res = await callImage(cur.style, orientationOf(size.width, size.height), r?.design.subject ?? "", colors, o.mood, cur.ticket, r?.design.industry ?? "", true, o.look, 4);
     }
     if (id !== req.current) return;
     setResult((x) =>
@@ -290,7 +294,7 @@ export default function AutoCreate({ initialName = "", initialCredits, initialDe
         ? x
         : res.kind === "ok"
           ? // 사진이 오기 전에 고친 버전에도 사진을 채운다
-            { ...x, photo: res.image, cutout: "cutout" in res ? res.cutout : null, photoStatus: "idle", versions: x.versions?.map((v) => (v.item.layers.some((l) => l.kind === "image" && l.src) ? v : { ...v, item: withPhoto(v.item, res.image) })) }
+            { ...x, photo: res.image, cutout: "cutout" in res ? res.cutout : null, photos: res.images, pickPhoto: 0, cutouts: { 0: ("cutout" in res ? res.cutout : null) ?? null }, photoStatus: "idle", versions: x.versions?.map((v) => (v.item.layers.some((l) => l.kind === "image" && l.src) ? v : { ...v, item: withPhoto(v.item, res.image) })) }
           : res.kind === "off"
             ? { ...x, photoStatus: "off" }
             : { ...x, photoStatus: "error", photoMsg: res.message },
@@ -305,7 +309,7 @@ export default function AutoCreate({ initialName = "", initialCredits, initialDe
     designIdRef.current = null;
     setSavedId(null);
     const r = ai.status === "done" ? (ai.result ?? null) : null;
-    const base: Result = { ...result, ticket: null, versions: undefined, view: -1, editMsg: undefined, regen: result.regen + 1, photo: undefined, photoStatus: "idle", spec: result.mode === "shop" ? undefined : result.spec, status: result.mode === "shop" ? "loading" : "done" };
+    const base: Result = { ...result, ticket: null, versions: undefined, view: -1, editMsg: undefined, regen: result.regen + 1, photo: undefined, photos: undefined, pickPhoto: 0, cutouts: undefined, review: undefined, reviewMsg: undefined, photoStatus: "idle", spec: result.mode === "shop" ? undefined : result.spec, status: result.mode === "shop" ? "loading" : "done" };
     void start(id, base, opt, r ?? undefined, shop);
   }
 
@@ -451,7 +455,7 @@ export default function AutoCreate({ initialName = "", initialCredits, initialDe
         const trend = result.mode === "style" && Boolean(STYLE_PRESETS[result.style].layout);
         const cut = trend ? await callCutout(data) : null;
         if (id !== req.current) return;
-        const next: Result = { ...result, photo: data, cutout: cut, view: -1, editing: true, editMsg: undefined, photoStatus: "idle" };
+        const next: Result = { ...result, photo: data, cutout: cut, photos: undefined, cutouts: undefined, view: -1, editing: true, editMsg: undefined, photoStatus: "idle" };
         const drawn = buildItem(next);
         setResult(next);
         if (!drawn) return setResult((x) => (x ? { ...x, editing: false } : x));
@@ -478,6 +482,30 @@ export default function AutoCreate({ initialName = "", initialCredits, initialDe
       if (ph.kind !== "ok") return { ...x, photoStatus: ph.kind === "off" ? "off" : "error", photoMsg: ph.kind === "error" ? ph.message : undefined };
       const versions = (x.versions ?? []).map((v, i) => (i === at ? { ...v, item: withPhoto(v.item, ph.image) } : v));
       return { ...x, versions, photoStatus: "idle" };
+    });
+  }
+
+  /**
+   * 시안 고르기: 한 번에 만든 AI 사진 4장 중 하나로 바꾼다 (크레딧 없음).
+   * 트렌디 배치는 그 사진의 누끼를 만들어 쓰고(한 번 만든 것은 다시 씀), AI 검수 버전은 같은 수정을 새 사진 위에 다시 적용한다.
+   */
+  async function pickVariant(i: number) {
+    if (!result?.photos?.[i] || result.pickPhoto === i || result.photoStatus === "loading") return;
+    const id = req.current;
+    const src = result.photos[i];
+    const trend = result.mode === "style" && Boolean(STYLE_PRESETS[result.style].layout);
+    let cut = result.cutouts?.[i];
+    if (trend && cut === undefined) {
+      setResult((x) => (x ? { ...x, photoStatus: "loading" } : x));
+      cut = await callCutout(src);
+      if (id !== req.current) return;
+    }
+    setResult((x) => {
+      if (!x) return x;
+      const next: Result = { ...x, photo: src, cutout: trend ? (cut ?? null) : null, pickPhoto: i, cutouts: { ...(x.cutouts ?? {}), [i]: cut ?? null }, photoStatus: "idle" };
+      const base = buildItem({ ...next, view: -1 });
+      const versions = base ? (x.versions ?? []).map((v) => (v.patch ? { ...v, item: applyEdit(base, v.patch) } : v)) : x.versions;
+      return { ...next, versions };
     });
   }
 
@@ -514,7 +542,7 @@ export default function AutoCreate({ initialName = "", initialCredits, initialDe
     const next = applyEdit(base, r.result);
     setResult((x) => {
       if (!x) return x;
-      const versions = [...(x.versions ?? []), { item: next, summary: r.result.summary, review: true, issues: r.result.issues }];
+      const versions = [...(x.versions ?? []), { item: next, summary: r.result.summary, review: true, issues: r.result.issues, patch: r.result }];
       return { ...x, versions, view: versions.length - 1, review: "done" };
     });
   }
@@ -801,6 +829,7 @@ export default function AutoCreate({ initialName = "", initialCredits, initialDe
                 exportRef={exportRef}
                 onView={(v) => setResult((x) => (x ? { ...x, view: v } : x))}
                 onReview={() => void runReview()}
+                onPickPhoto={(i) => void pickVariant(i)}
                 copy={copyChoice}
                 watermark={Boolean(initialCredits && !initialCredits.unlimited && watermarkOn(initialCredits.plan))}
               />
@@ -948,6 +977,7 @@ function ResultCard({
   onEdit,
   onView,
   onReview,
+  onPickPhoto,
   onManual,
   snapshotRef,
   exportRef,
@@ -962,6 +992,7 @@ function ResultCard({
   onEdit: (instruction: string, photo: string | null) => void;
   onView: (v: number) => void;
   onReview: () => void;
+  onPickPhoto: (i: number) => void;
   onManual: (layers: Layer[]) => void;
   snapshotRef: React.MutableRefObject<(() => string | null) | null>;
   exportRef: React.MutableRefObject<((opts?: { width?: number; mime?: "image/png" | "image/jpeg" }) => Promise<Blob | null>) | null>;
@@ -987,7 +1018,7 @@ function ResultCard({
         {busy && (
           <div className="pointer-events-none absolute inset-2 flex flex-col items-center justify-center gap-3 rounded-card bg-white/70 text-sm font-medium text-body backdrop-blur-sm" role="status">
             <span className="inline-block h-6 w-6 animate-spin rounded-full border-2 border-brand-300 border-t-brand-700" aria-hidden />
-            PROMO가 사진 제작 중… (20~40초)
+            PROMO가 사진 시안 제작 중… (20~40초)
           </div>
         )}
       </div>
@@ -1084,6 +1115,29 @@ function ResultCard({
       {state.photoStatus === "off" && <p className="text-sm text-muted">AI 사진 기능이 아직 연결되지 않았어요.</p>}
       {state.photoStatus === "error" && <p className="text-sm text-danger">{state.photoMsg}</p>}
 
+      {(state.photos?.length ?? 0) > 1 && (
+        <div className="flex items-center gap-2" role="radiogroup" aria-label="사진 시안">
+          {state.photos!.map((src, i) => {
+            const on = (state.pickPhoto ?? 0) === i;
+            return (
+              <button
+                key={i}
+                type="button"
+                role="radio"
+                aria-checked={on}
+                aria-label={`시안 ${i + 1}`}
+                onClick={() => onPickPhoto(i)}
+                disabled={busy}
+                className={`press relative h-16 w-16 shrink-0 overflow-hidden rounded-xl border-2 disabled:opacity-60 ${on ? "border-brand-700" : "border-transparent hover:border-line"}`}
+              >
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img src={src} alt="" className="h-full w-full object-cover" />
+                <span className={`absolute bottom-0.5 right-0.5 rounded px-1 text-[11px] font-bold ${on ? "bg-brand-700 text-white" : "bg-white/85 text-ink"}`}>{i + 1}</span>
+              </button>
+            );
+          })}
+        </div>
+      )}
       {state.editMsg && <p className="text-sm text-danger">{state.editMsg}</p>}
       <div className="flex flex-wrap items-center gap-2">
         {state.review === "loading" ? (
