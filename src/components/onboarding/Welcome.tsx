@@ -105,7 +105,7 @@ export function Welcome() {
               <h1 className="mt-2 text-3xl font-bold leading-snug">{plan.name}</h1>
               <div className="mt-6 overflow-hidden rounded-panel border border-ink bg-white shadow-float">
                 <div className="flex items-baseline justify-between gap-3 bg-ink px-6 py-5 text-white">
-                  <span className="text-lg font-bold">{plan.name}</span>
+                  <span className="text-base font-medium text-white/80">매달 {fmtCredits(plan.credits)}크레딧</span>
                   <span className="tabular-nums">
                     <b className="text-2xl font-bold">{plan.price.toLocaleString("ko-KR")}</b>
                     <span className="ml-1 text-sm text-white/70">원 / 월</span>
@@ -113,7 +113,6 @@ export function Welcome() {
                 </div>
                 <dl className="divide-y divide-line-soft px-6">
                   {[
-                    ["매달", `${fmtCredits(plan.credits)}크레딧`],
                     ["만들 수 있는 양", plan.example],
                     ["저장 화질", plan.quality],
                     ["더 쓰는 기능", plan.extra],

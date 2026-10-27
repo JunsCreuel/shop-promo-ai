@@ -4,6 +4,8 @@ import { db } from "@/lib/firebase/admin";
 import { loadUsage, type DayUsage } from "@/lib/admin/usage";
 import { PLAN_CARDS } from "@/lib/credits/plans";
 import { PageHeader } from "@/components/ui/PageHeader";
+import { countOnboarding } from "@/lib/onboarding/store";
+import { SOURCES, SOURCE_IDS, VOLUMES, VOLUME_IDS } from "@/components/onboarding/questions";
 
 export const metadata: Metadata = { title: "통계" };
 export const dynamic = "force-dynamic";
@@ -50,7 +52,7 @@ async function loadStats() {
   const users = db.collection("users");
   const credits = db.collection("credits");
   const designs = db.collection("designs");
-  const [usage, usersAll, users7, users30, planCounts, designAll, designCards, designBlog, designEditor] = await Promise.all([
+  const [usage, usersAll, users7, users30, planCounts, designAll, designCards, designBlog, designEditor, sources, volumes] = await Promise.all([
     loadUsage(30),
     count(users),
     count(users.where("createdAt", ">=", iso(7))),
@@ -60,13 +62,15 @@ async function loadStats() {
     count(designs.where("mode", "==", "cards")),
     count(designs.where("mode", "==", "blog")),
     count(designs.where("mode", "==", "editor")),
+    countOnboarding("source", SOURCE_IDS),
+    countOnboarding("volume", VOLUME_IDS),
   ]);
-  return { usage, usersAll, users7, users30, planCounts, designAll, designCards, designBlog, designEditor };
+  return { usage, usersAll, users7, users30, planCounts, designAll, designCards, designBlog, designEditor, sources, volumes };
 }
 
 export default async function StatsPage() {
   await requireManager();
-  const { usage, usersAll, users7, users30, planCounts, designAll, designCards, designBlog, designEditor } = await loadStats();
+  const { usage, usersAll, users7, users30, planCounts, designAll, designCards, designBlog, designEditor, sources, volumes } = await loadStats();
 
   const today = usage.slice(-1);
   const week = usage.slice(-7);
@@ -208,6 +212,26 @@ export default async function StatsPage() {
             <p className="mt-3 text-sm text-muted">아직 기록이 없어요.</p>
           )}
         </section>
+      </div>
+
+      {/* 가입 후 질문 답 (건너뛴 사람은 빠짐) */}
+      <div className="grid gap-8 lg:grid-cols-3">
+        {[
+          { title: "알게 된 곳 (가입 설문)", items: SOURCES as readonly { id: string; label: string }[], counts: sources },
+          { title: "한 달에 필요한 양 (가입 설문)", items: VOLUMES as readonly { id: string; label: string }[], counts: volumes },
+        ].map((g) => (
+          <section key={g.title}>
+            <h2 className="text-lg font-bold">{g.title}</h2>
+            <ul className="mt-3 divide-y divide-line-soft rounded-card border border-line text-sm">
+              {g.items.map((it) => (
+                <li key={it.id} className="flex justify-between px-4 py-2.5">
+                  <span className="text-body">{it.label}</span>
+                  <span className="font-bold tabular-nums">{num(g.counts[it.id] ?? 0)}명</span>
+                </li>
+              ))}
+            </ul>
+          </section>
+        ))}
       </div>
     </div>
   );
