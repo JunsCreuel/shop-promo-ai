@@ -2,6 +2,7 @@ import "server-only";
 import Anthropic from "@anthropic-ai/sdk";
 import { z } from "zod";
 import { copyGuide } from "./references";
+import { PLAN_GUIDE, planJsonSchema } from "@/components/auto-banner/layoutPlan";
 import { getSiteContent } from "@/lib/content/store";
 
 /**
@@ -27,7 +28,7 @@ const str = { type: "string" } as const;
 const SCHEMA = {
   type: "object",
   additionalProperties: false,
-  required: ["shop", "design", "copy", "notes"],
+  required: ["shop", "design", "copy", "layouts", "notes"],
   properties: {
     shop: {
       type: "object",
@@ -79,6 +80,7 @@ const SCHEMA = {
         subs: { type: "array", items: str, description: "부제 후보 3개. 각 24자 이내" },
       },
     },
+    layouts: { type: "array", items: planJsonSchema(STYLES), description: "시안 4장의 배치 설계도 4개 (direction 이 서로 다르게)" },
     notes: { type: "string", description: "자료에서 찾지 못해 사장님이 확인해야 할 것 (짧게). 없으면 빈 문자열" },
   },
 } as const;
@@ -106,13 +108,15 @@ const resultSchema = z.object({
     reason: z.string().max(200),
   }),
   copy: z.object({ label: z.string().max(30), titles: z.array(z.string().max(40)).max(5), subs: z.array(z.string().max(60)).max(5), points: z.array(z.string().max(30)).max(6).default([]) }),
+  // 설계도는 화면이 하나씩 너그럽게 고쳐 받는다 (layoutPlan.ts normalizePlan). 틀려도 분석 전체를 버리지 않게
+  layouts: z.array(z.unknown()).max(6).catch([]).default([]),
   notes: z.string().max(300),
 });
 
 export type AnalyzeResult = z.infer<typeof resultSchema>;
 
 const SYSTEM = `당신은 동네 가게(에스테틱·피부관리샵, 음식점 등) 사장님의 홍보물(X배너, 현수막, 포스터)을 맡은 디자이너 겸 카피라이터입니다.
-사장님이 준 자료(사장님 글, 가게 홈페이지에서 뽑은 글, 메뉴판·가격표 사진)를 읽고 세 가지를 정합니다.
+사장님이 준 자료(사장님 글, 가게 홈페이지에서 뽑은 글, 메뉴판·가격표 사진)를 읽고 네 가지를 정합니다.
 
 1. 가게 정보: 가게 이름, 업종(피부관리실·고깃집·분식집처럼 구체적으로), 한 줄 소개, 전화, 주소, 혜택, 기간, 메뉴와 가격.
    - 자료에 실제로 있는 값만 씁니다. 없으면 빈 문자열로 둡니다. 가격·할인율·기간·전화번호는 절대 추측하지 않습니다.
@@ -133,6 +137,8 @@ const SYSTEM = `당신은 동네 가게(에스테틱·피부관리샵, 음식점
    - 인쇄물이라 짧게 씁니다. 제목은 2줄 이내, 한 줄 10자 이내.
    - 효과·효능을 단정하거나 과장하는 표현(예: 주름 제거, 피부 재생, 100% 효과, 살 안 찌는, 병이 낫는)은 쓰지 않습니다.
    - 자료에 없는 혜택·가격·후기를 지어내지 않습니다.
+
+${PLAN_GUIDE}
 
 <market_research> 는 사장님이 요청해서 웹으로 조사한 주변 시세·다른 가게 짜임새입니다. 사장님이 "평균 가격 넣어줘", "주변 시세에 맞춰줘"처럼 조사한 가격을 쓰라고 했을 때만 그 흔한 값(보통)을 메뉴 가격으로 쓰고, 아니면 참고만 합니다. 짜임새는 문구를 옮기지 말고 구성만 빌립니다.
 
@@ -185,7 +191,7 @@ export async function analyzeShop(input: AnalyzeInput): Promise<AnalyzeResult> {
   try {
     res = await getClient().messages.create({
       model: AUTO_MODEL,
-      max_tokens: 4000,
+      max_tokens: 7000,
       // 관리자 화면에서 넣은 광고 멘트(요즘 말투)가 있으면 문구를 쓸 때 참고한다
       system: SYSTEM + copyGuide((await getSiteContent()).ai),
       messages: [{ role: "user", content: parts }],

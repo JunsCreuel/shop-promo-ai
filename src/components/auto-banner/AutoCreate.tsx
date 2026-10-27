@@ -8,9 +8,11 @@ import { setDraft } from "../banner-editor/draft";
 import { canvasSansFamily, loadCanvasSans, loadFontFor } from "../banner-editor/fonts";
 import { DEFAULT_OPTIONS, EMPTY_SHOP, SIZE_SHORT, type AutoOptions, type MenuItem, type Purpose, type ShopInput } from "./options";
 import { composeStyled, type SetItem } from "./compose";
+import { composeFree } from "./composeFree";
+import { normalizePlan, type LayoutPlan } from "./layoutPlan";
 import { buildContent, type AiCopy } from "./copy";
 import { PALETTES, withAccent } from "./palettes";
-import { STYLE_PRESETS, orientationOf, type StyleId } from "./presets";
+import { STYLE_IDS, STYLE_PRESETS, orientationOf, type StyleId } from "./presets";
 import { moodFrom, parsePrompt, type Parsed } from "./parse";
 import { clearPrompt, peekPrompt } from "./promptStore";
 import { BriefForm } from "./BriefForm";
@@ -71,6 +73,9 @@ type Result = {
   pickPhoto?: number;
   /** 시안마다 스타일 (추천 스타일이면 시안 4장이 서로 다른 스타일) */
   draftStyles?: StyleId[];
+  /** AI 배치 설계도 (2026-10-27 B): 고른 시안의 설계도 · 시안 4장의 설계도 */
+  plan?: LayoutPlan;
+  draftPlans?: LayoutPlan[];
   /** 시안 4장 중 하나를 골랐는지 (고르기 전에는 4장을 나란히 보여 준다) */
   picked?: boolean;
   cutouts?: Record<number, string | null>;
@@ -96,6 +101,11 @@ type Result = {
 const CHOSEN_LABEL: Partial<Record<keyof AutoOptions, string>> = { purpose: "용도", tone: "문구 말투", audience: "손님층", sizes: "크기", color: "주 색", preset: "디자인 스타일", look: "사진 느낌" };
 /** 추천 스타일이 4개가 안 될 때 채우는 스타일 (사진형·트렌디형을 섞어 시안이 서로 달라 보이게) */
 const DRAFT_FILL: StyleId[] = ["trend_event", "trend_clean", "directors_cut", "trend_pop", "opt_out_editorial", "trend_premium", "trend_soft"];
+const TREND_IDS = STYLE_IDS.filter((st) => Boolean(STYLE_PRESETS[st].layout));
+/** 이 결과에 누끼 사진이 필요한지 (설계도면 누끼 자리일 때만, 아니면 트렌디 배치) */
+const needsCut = (res: Pick<Result, "mode" | "style" | "plan">) => res.mode === "style" && (res.plan ? res.plan.photo === "cutout" : Boolean(STYLE_PRESETS[res.style].layout));
+/** 분석 결과의 설계도 (2개 이상이면 시안을 설계도로 만든다) */
+const plansOf = (r?: AiResult | null): LayoutPlan[] => (r?.layouts ?? []).map((x) => normalizePlan(x, STYLE_IDS, TREND_IDS)).filter((x): x is LayoutPlan => Boolean(x)).slice(0, 4);
 const DIRECTION: Record<Purpose, "photo" | "event" | "proof"> = { open: "photo", event: "event", welcome: "proof", price: "proof", holiday: "photo", membership: "proof" };
 
 /** 사용자가 적은 값은 두고, 문장에서 새로 알아낸 값만 덮어쓴다 */
@@ -242,7 +252,8 @@ export default function AutoCreate({ initialName = "", initialIndustry = "", ini
   /** 결과 한 장 만들기: 매장 배너형은 설계도 → 사진, 가이드 스타일은 그림 */
   async function start(id: number, base: Result, o: AutoOptions, r?: AiResult, rule: Partial<ShopInput> = {}) {
     setResult(base);
-    if (base.mode === "style") return photosRef.current.length ? applyOwnPhoto(id, base, photosRef.current[0]) : makePhoto(id, base, o, r);
+    const plans = base.mode === "style" && o.preset === "auto" && base.regen === 0 ? plansOf(r) : [];
+    if (base.mode === "style") return photosRef.current.length ? applyOwnPhoto(id, base, photosRef.current[0], plans.length > 1 ? plans : []) : makePhoto(id, base, o, r);
     if (!r) return;
     const pick = (a: string | undefined, b: string | undefined) => (a?.trim() ? a.trim() : (b ?? "").trim());
     const ruleMenus = (rule.menus ?? []).filter((m) => m.name.trim());
@@ -269,14 +280,17 @@ export default function AutoCreate({ initialName = "", initialIndustry = "", ini
    * 사장님 사진을 배너 사진으로 넣는다. 저장해도 남게 data URL 로 바꾸고,
    * 트렌디 배치면 누끼도 만든다 (실패하면 원래 사진). 크레딧은 쓰지 않는다.
    */
-  async function applyOwnPhoto(id: number, cur: Result, src: string) {
-    const trend = cur.mode === "style" && Boolean(STYLE_PRESETS[cur.style].layout);
+  async function applyOwnPhoto(id: number, cur: Result, src: string, plans: LayoutPlan[] = []) {
+    const trend = plans.length > 1 ? plans.some((pl) => pl.photo === "cutout") : needsCut(cur);
     setResult((x) => (x ? { ...x, photoStatus: "loading" } : x));
     const data = await photoData(src).catch(() => null);
     if (id !== req.current) return;
     if (!data) return setResult((x) => (x ? { ...x, photoStatus: "error", photoMsg: "넣은 사진을 읽지 못했어요." } : x));
     const cut = trend ? await callCutout(data) : null;
     if (id !== req.current) return;
+    // 설계도가 있으면 사장님 사진 한 장으로 설계도 4개의 시안을 보여 준다
+    if (plans.length > 1)
+      return setResult((x) => (x ? { ...x, style: plans[0].photoStyle, plan: plans[0], draftPlans: plans, photo: data, cutout: cut, photos: plans.map(() => data), cutouts: Object.fromEntries(plans.map((_, i) => [i, cut])), pickPhoto: 0, picked: false, photoStatus: "idle" } : x));
     setResult((x) => (x ? { ...x, photo: data, cutout: cut, photos: undefined, cutouts: undefined, photoStatus: "idle" } : x));
   }
 
@@ -299,8 +313,23 @@ export default function AutoCreate({ initialName = "", initialIndustry = "", ini
     const shot = (st: StyleId, n: number) => callImage(st, orientationOf(size.width, size.height), r?.design.subject ?? "", colorsOf(st), o.mood, cur.ticket, r?.design.industry ?? "", true, o.look, n);
     let res: ImageResponse;
     let styles: StyleId[] | undefined;
+    let draftPlans: LayoutPlan[] | undefined;
     let cutouts: Record<number, string | null> | undefined;
-    if (first) {
+    // AI 배치 설계도가 있으면 시안 4장 = 설계도 4개 (설계도마다 사진 1장, 글자만인 설계도는 사진 없이)
+    const plans = first && cur.mode === "style" && o.preset === "auto" ? plansOf(r) : [];
+    if (plans.length > 1) {
+      const all = await Promise.all(
+        plans.map((pl) =>
+          pl.photo === "none"
+            ? Promise.resolve<ImageResponse>({ kind: "ok", image: "", cutout: null })
+            : callImage(pl.photoStyle, orientationOf(size.width, size.height), r?.design.subject ?? "", [pl.bg, o.color ?? pl.accent], o.mood, cur.ticket, r?.design.industry ?? "", true, o.look, 1),
+        ),
+      );
+      const ok = all.flatMap((x, i) => (x.kind === "ok" ? [{ image: x.image, cutout: x.cutout ?? null, plan: plans[i] }] : []));
+      res = ok.length ? { kind: "ok", image: ok[0].image, cutout: ok[0].cutout, images: ok.length > 1 ? ok.map((x) => x.image) : undefined } : all[0];
+      if (ok.length) draftPlans = ok.map((x) => x.plan);
+      cutouts = Object.fromEntries(ok.map((x, i) => [i, x.cutout]));
+    } else if (first) {
       const plan: StyleId[] =
         cur.mode === "style" && o.preset === "auto"
           ? [...new Set([cur.style, ...(r?.design.styles ?? []), ...DRAFT_FILL])].filter((st): st is StyleId => st in STYLE_PRESETS).slice(0, 4)
@@ -322,8 +351,10 @@ export default function AutoCreate({ initialName = "", initialIndustry = "", ini
           ? // 사진이 오기 전에 고친 버전에도 사진을 채운다
             {
               ...x,
-              style: styles?.[0] ?? x.style,
+              style: draftPlans?.[0].photoStyle ?? styles?.[0] ?? x.style,
               draftStyles: styles,
+              plan: draftPlans?.[0] ?? x.plan,
+              draftPlans,
               photo: res.image,
               cutout: "cutout" in res ? (res.cutout ?? null) : null,
               photos: res.images,
@@ -343,7 +374,7 @@ export default function AutoCreate({ initialName = "", initialIndustry = "", ini
   const cutoutsFor = useRef<string | null>(null);
   useEffect(() => {
     const ph = result?.photos;
-    if (!result || !ph || ph.length < 2 || result.draftStyles || result.mode !== "style" || !STYLE_PRESETS[result.style].layout) return;
+    if (!result || !ph || ph.length < 2 || result.draftStyles || result.draftPlans || !needsCut(result)) return;
     const key = ph[0].slice(-64);
     if (cutoutsFor.current === key) return;
     cutoutsFor.current = key;
@@ -365,7 +396,7 @@ export default function AutoCreate({ initialName = "", initialIndustry = "", ini
     designIdRef.current = null;
     setSavedId(null);
     const r = ai.status === "done" ? (ai.result ?? null) : null;
-    const base: Result = { ...result, ticket: null, versions: undefined, view: -1, editMsg: undefined, regen: result.regen + 1, photo: undefined, photos: undefined, draftStyles: undefined, pickPhoto: 0, cutouts: undefined, review: undefined, reviewMsg: undefined, photoStatus: "idle", spec: result.mode === "shop" ? undefined : result.spec, status: result.mode === "shop" ? "loading" : "done" };
+    const base: Result = { ...result, ticket: null, versions: undefined, view: -1, editMsg: undefined, regen: result.regen + 1, photo: undefined, photos: undefined, draftStyles: undefined, draftPlans: undefined, pickPhoto: 0, cutouts: undefined, review: undefined, reviewMsg: undefined, photoStatus: "idle", spec: result.mode === "shop" ? undefined : result.spec, status: result.mode === "shop" ? "loading" : "done" };
     void start(id, base, opt, r ?? undefined, shop);
   }
 
@@ -459,6 +490,7 @@ export default function AutoCreate({ initialName = "", initialIndustry = "", ini
       if (res.mode === "shop") return res.spec ? { size, ...composeSpec(res.spec, footerFacts, photo, size) } : null;
       const pal = withAccent(PALETTES[eff.mood][0], eff.color);
       const content = buildContent({ ...shop, photo: null }, eff, pick.title, new Date(), aiCopy, brief.address.trim() || (ai.status === "done" ? (ai.result?.shop.address ?? "") : ""), pick.sub);
+      if (res.plan) return { size, ...composeFree(res.plan, content, size, res.photo || null, res.cutout ?? null, eff.color) };
       return { size, ...composeStyled(STYLE_PRESETS[res.style], content, pal, size, res.photo ?? null, eff.audience, { textScale: eff.textScale, decor: eff.decor }, eff.color, res.cutout ?? null) };
     },
     [photos, footerFacts, eff, shop, aiCopy, ai, pick.title, pick.sub, brief.address],
@@ -485,7 +517,7 @@ export default function AutoCreate({ initialName = "", initialIndustry = "", ini
   const drafts: SetItem[] | null = useMemo(
     () =>
       result && result.photos && result.photos.length > 1 && !result.picked
-        ? result.photos.map((p, i) => buildItem({ ...result, style: result.draftStyles?.[i] ?? result.style, photo: p, cutout: result.cutouts?.[i] ?? null, view: -1 })).filter((d): d is SetItem => Boolean(d))
+        ? result.photos.map((p, i) => buildItem({ ...result, style: result.draftPlans?.[i]?.photoStyle ?? result.draftStyles?.[i] ?? result.style, plan: result.draftPlans?.[i] ?? result.plan, photo: p, cutout: result.cutouts?.[i] ?? null, view: -1 })).filter((d): d is SetItem => Boolean(d))
         : null,
     [result, buildItem],
   );
@@ -529,8 +561,7 @@ export default function AutoCreate({ initialName = "", initialIndustry = "", ini
         const swapped = base;
         setResult((x) => (x ? { ...x, versions: [...(x.versions ?? []), { item: swapped, summary: "사진을 바꿨어요", manual: true }], view: (x.versions ?? []).length } : x));
       } else {
-        const trend = result.mode === "style" && Boolean(STYLE_PRESETS[result.style].layout);
-        const cut = trend ? await callCutout(data) : null;
+        const cut = needsCut(result) ? await callCutout(data) : null;
         if (id !== req.current) return;
         const next: Result = { ...result, photo: data, cutout: cut, photos: undefined, cutouts: undefined, view: -1, editing: true, editMsg: undefined, photoStatus: "idle" };
         const drawn = buildItem(next);
@@ -567,12 +598,14 @@ export default function AutoCreate({ initialName = "", initialIndustry = "", ini
    * 트렌디 배치는 그 사진의 누끼를 만들어 쓰고(한 번 만든 것은 다시 씀), AI 검수 버전은 같은 수정을 새 사진 위에 다시 적용한다.
    */
   async function pickVariant(i: number) {
-    if (!result?.photos?.[i] || result.photoStatus === "loading") return;
+    // 글자만인 설계도는 사진이 빈 문자열이라 undefined 로만 확인한다
+    if (!result || result.photos?.[i] === undefined || result.photoStatus === "loading") return;
     if (result.pickPhoto === i) return setResult((x) => (x ? { ...x, picked: true } : x));
     const id = req.current;
-    const src = result.photos[i];
-    const style = result.draftStyles?.[i] ?? result.style;
-    const trend = result.mode === "style" && Boolean(STYLE_PRESETS[style].layout);
+    const src = result.photos![i];
+    const plan = result.draftPlans?.[i] ?? result.plan;
+    const style = result.draftPlans?.[i]?.photoStyle ?? result.draftStyles?.[i] ?? result.style;
+    const trend = Boolean(src) && needsCut({ mode: result.mode, style, plan });
     let cut = result.cutouts?.[i];
     if (trend && cut === undefined) {
       setResult((x) => (x ? { ...x, photoStatus: "loading" } : x));
@@ -581,7 +614,7 @@ export default function AutoCreate({ initialName = "", initialIndustry = "", ini
     }
     setResult((x) => {
       if (!x) return x;
-      const next: Result = { ...x, style, photo: src, cutout: trend ? (cut ?? null) : null, pickPhoto: i, picked: true, cutouts: { ...(x.cutouts ?? {}), [i]: cut ?? null }, photoStatus: "idle" };
+      const next: Result = { ...x, style, plan, photo: src, cutout: trend ? (cut ?? null) : null, pickPhoto: i, picked: true, cutouts: { ...(x.cutouts ?? {}), [i]: cut ?? null }, photoStatus: "idle" };
       const base = buildItem({ ...next, view: -1 });
       const versions = base ? (x.versions ?? []).map((v) => (v.patch ? { ...v, item: applyEdit(base, v.patch) } : v)) : x.versions;
       return { ...next, versions };
@@ -648,7 +681,7 @@ export default function AutoCreate({ initialName = "", initialIndustry = "", ini
       const layers = shown.layers.map((l) => (l.kind === "image" && l.src && uploaded.current.has(l.src) ? { ...l, src: uploaded.current.get(l.src)! } : l));
       const sig = JSON.stringify([shown.size.id, shown.background, layers]);
       if (sig === lastSaved.current) return;
-      const title = `${shop.name.trim() || "디자인"} · ${result.spec?.name || (result.mode === "shop" ? "매장 배너형" : STYLE_PRESETS[result.style].name)}`.slice(0, 60);
+      const title = `${shop.name.trim() || "디자인"} · ${result.spec?.name || (result.mode === "shop" ? "매장 배너형" : result.plan ? "맞춤 디자인" : STYLE_PRESETS[result.style].name)}`.slice(0, 60);
       const r = await saveDesign(designIdRef.current, { title, sizeId: shown.size.id, style: result.style, mode: result.mode, background: shown.background, layers, thumb: snapshotRef.current?.() ?? undefined });
       if (!r || id !== req.current) return;
       designIdRef.current = r.id;
@@ -814,7 +847,7 @@ export default function AutoCreate({ initialName = "", initialIndustry = "", ini
           <div className="flex flex-wrap items-baseline justify-between gap-2">
             <h2 className="text-xl font-bold">
               {SIZE_SHORT[result?.sizeId ?? opt.sizes[0]] ?? ""}
-              {result && !result.loaded && !drafts && <span className="ml-2 text-sm font-medium text-muted">{result.mode === "shop" ? "매장 배너형" : STYLE_PRESETS[result.style].name}</span>}
+              {result && !result.loaded && !drafts && <span className="ml-2 text-sm font-medium text-muted">{result.mode === "shop" ? "매장 배너형" : result.plan ? "맞춤 디자인" : STYLE_PRESETS[result.style].name}</span>}
             </h2>
             <div className="flex items-center gap-3">
               {savedId && (

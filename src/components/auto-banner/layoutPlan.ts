@@ -1,0 +1,102 @@
+import type { StyleId } from "./presets";
+
+/**
+ * 배치 설계도 (2026-10-27 사용자 지시 B: "계속 같은 형식으로만 나온다" → 그림 없이 원리만 주고 AI 가 매번 배치를 새로 짠다).
+ * 분석 AI(lib/auto/analyze.ts)가 시안 4장마다 다른 방향으로 하나씩 짜고, composeFree.ts 가 그린다.
+ * 레퍼런스 그림은 보여 주지 않는다 (보여 주면 모방으로 흐름, 사용자 확인). 글·숫자는 언제나 사장님 정보에서.
+ */
+
+export const DIRECTIONS = ["photo_hero", "big_type", "info_rich", "quiet_luxe"] as const;
+export const PHOTO_PLACES = ["full_bg", "top", "bottom", "left", "right", "cutout", "inset_round", "inset_arch", "none"] as const;
+export const TITLE_FONTS = ["heavy", "serif", "bubble", "display", "gothic"] as const;
+export const TITLE_STYLES = ["plain", "accent_line2", "gradient_line2", "box_line2", "outline"] as const;
+export const BLOCKS = ["label", "sub", "checklist", "chips", "prices", "price_tiles", "offer_badge", "offer_band", "period", "contact_line", "contact_band", "rule"] as const;
+export const DECORS = ["none", "rays", "frame", "dots", "corner_marks"] as const;
+
+export type LayoutPlan = {
+  direction: (typeof DIRECTIONS)[number];
+  /** 사진 연출에 쓸 스타일 (사진 프롬프트·누끼 여부를 이 스타일에서 가져온다) */
+  photoStyle: StyleId;
+  photo: (typeof PHOTO_PLACES)[number];
+  /** 사진이 차지하는 비율 (%) */
+  photoShare: number;
+  bg: string;
+  bg2: string;
+  ink: string;
+  accent: string;
+  onAccent: string;
+  titleFont: (typeof TITLE_FONTS)[number];
+  titleSize: "xl" | "l" | "m";
+  titleAlign: "left" | "center";
+  titleStyle: (typeof TITLE_STYLES)[number];
+  blocks: (typeof BLOCKS)[number][];
+  decor: (typeof DECORS)[number];
+};
+
+const HEX = /^#[0-9a-fA-F]{6}$/;
+const oneOf = <T extends string>(v: unknown, list: readonly T[], d: T): T => (list.includes(v as T) ? (v as T) : d);
+const hex = (v: unknown, d: string) => (typeof v === "string" && HEX.test(v) ? v : d);
+
+/** AI 답을 너그럽게 받아 빈 칸·틀린 값은 기본값으로 (설계도 하나가 틀려도 나머지는 쓴다) */
+export function normalizePlan(raw: unknown, styles: readonly StyleId[], trendStyles: readonly StyleId[]): LayoutPlan | null {
+  if (!raw || typeof raw !== "object") return null;
+  const r = raw as Record<string, unknown>;
+  const photo = oneOf(r.photo, PHOTO_PLACES, "top");
+  let photoStyle = oneOf(r.photoStyle as StyleId, styles, "directors_cut");
+  // 누끼 자리면 누끼를 만드는 스타일(트렌디)로
+  if (photo === "cutout" && !trendStyles.includes(photoStyle)) photoStyle = "trend_event";
+  const blocks = (Array.isArray(r.blocks) ? r.blocks : []).filter((b): b is LayoutPlan["blocks"][number] => BLOCKS.includes(b as never));
+  const bg = hex(r.bg, "#f6f2ec");
+  return {
+    direction: oneOf(r.direction, DIRECTIONS, "photo_hero"),
+    photoStyle,
+    photo,
+    photoShare: Math.min(65, Math.max(20, Number(r.photoShare) || 40)),
+    bg,
+    bg2: hex(r.bg2, bg),
+    ink: hex(r.ink, "#1b1b1b"),
+    accent: hex(r.accent, "#e8590c"),
+    onAccent: hex(r.onAccent, "#ffffff"),
+    titleFont: oneOf(r.titleFont, TITLE_FONTS, "heavy"),
+    titleSize: oneOf(r.titleSize, ["xl", "l", "m"] as const, "l"),
+    titleAlign: oneOf(r.titleAlign, ["left", "center"] as const, "center"),
+    titleStyle: oneOf(r.titleStyle, TITLE_STYLES, "accent_line2"),
+    blocks: [...new Set(blocks)].slice(0, 9),
+    decor: oneOf(r.decor, DECORS, "none"),
+  };
+}
+
+/** 분석 AI 답 형식 (json_schema) 의 설계도 한 장 */
+export function planJsonSchema(styleIds: readonly string[]) {
+  const e = (v: readonly string[]) => ({ type: "string", enum: v });
+  const color = { type: "string", description: "#rrggbb" };
+  return {
+    type: "object",
+    additionalProperties: false,
+    required: ["direction", "photoStyle", "photo", "photoShare", "bg", "bg2", "ink", "accent", "onAccent", "titleFont", "titleSize", "titleAlign", "titleStyle", "blocks", "decor"],
+    properties: {
+      direction: e(DIRECTIONS),
+      photoStyle: { ...e(styleIds), description: "사진 연출 스타일. photo 가 cutout 이면 trend_ 스타일" },
+      photo: { ...e(PHOTO_PLACES), description: "사진 자리" },
+      photoShare: { type: "integer", description: "사진이 차지하는 비율 20~65 (%)" },
+      bg: color,
+      bg2: { ...color, description: "바탕 그라데이션 끝 색 (단색이면 bg 와 같게)" },
+      ink: { ...color, description: "글자 색 (바탕과 대비가 충분하게)" },
+      accent: { ...color, description: "강조 색 하나" },
+      onAccent: { ...color, description: "강조 색 위 글자 색" },
+      titleFont: e(TITLE_FONTS),
+      titleSize: e(["xl", "l", "m"]),
+      titleAlign: e(["left", "center"]),
+      titleStyle: e(TITLE_STYLES),
+      blocks: { type: "array", items: e(BLOCKS), description: "제목 아래 정보 칸을 보여 줄 순서대로 (제목은 따로 그림)" },
+      decor: e(DECORS),
+    },
+  } as const;
+}
+
+export const PLAN_GUIDE = `4. 배치 설계도(layouts) 4개: 시안 4장이 서로 전혀 다른 짜임새가 되도록, direction 을 photo_hero(사진이 주인공) · big_type(초대형 글자가 주인공) · info_rich(정보 꽉 찬 안내형) · quiet_luxe(여백 많은 고급형) 하나씩 씁니다.
+   - 레퍼런스를 흉내 내지 말고 디자인 원리로 새로 짭니다: 한눈에 들어오는 위계(제목 > 혜택·가격 > 장점 > 연락처), 강조색은 하나, 글자와 바탕 대비 충분히, 정보는 묶어서 정렬, 여백 리듬.
+   - photo: full_bg(사진 전체 배경, 글자는 밝게) · top/bottom/left/right(사진 판을 한쪽에, photoShare 로 크기) · cutout(주인공만 오려 글과 겹침) · inset_round/inset_arch(정보 사이 둥근·아치 사진) · none(글자만). 네 장이 서로 다른 자리를 씁니다.
+   - 색: 업종·분위기에 맞게 bg/bg2/ink/accent/onAccent 를 직접 고릅니다. 네 장의 바탕색 분위기가 서로 겹치지 않게 (예: 밝은 크림 / 짙은 남색 / 강한 원색 / 먹색).
+   - blocks: 사장님 정보에 메뉴·가격이 있으면 prices 또는 price_tiles, 혜택이 있으면 offer_badge(숫자가 있는 혜택) 또는 offer_band, 장점이 있으면 checklist 또는 chips, 기간이 있으면 period, 연락처는 contact_line 또는 contact_band(맨 아래 띠) 를 꼭 넣습니다. label 은 영문 머리글, sub 는 부제, rule 은 가는 구분선.
+   - titleStyle: accent_line2(둘째 줄 강조색) · gradient_line2(둘째 줄 그라데이션) · box_line2(둘째 줄 색 상자) · outline(테두리 글자) · plain.`;

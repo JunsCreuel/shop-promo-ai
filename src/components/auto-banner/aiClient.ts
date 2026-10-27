@@ -8,6 +8,8 @@ export type AiResult = {
   shop: { name: string; category: string; intro: string; phone: string; address: string; benefit: string; period: string; menus: { name: string; price: string }[] };
   design: { purpose: Purpose; mood: Mood; tone: Tone; audience: Audience; sizes: string[]; styles: StyleId[]; industry?: string; subject: string; reason: string };
   copy: AiCopy;
+  /** 시안 4장의 배치 설계도 (layoutPlan.ts normalizePlan 으로 받는다) */
+  layouts?: unknown[];
   notes: string;
 };
 export type AiSource = { kind: "naver" | "site"; ok: boolean; reason?: string } | null;
