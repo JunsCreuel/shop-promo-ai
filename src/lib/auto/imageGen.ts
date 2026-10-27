@@ -99,6 +99,11 @@ function fal() {
   return client;
 }
 
+/** 다른 서버 기능(관리자 포스터 시험 등)이 같은 fal 연결을 쓰도록 */
+export function falClient() {
+  return fal();
+}
+
 export class ImageGenError extends Error {
   /** 화면에 같이 보여 줄 원인 코드 (예: 401, 422, dl-403). 키·프롬프트는 담지 않는다 */
   constructor(
