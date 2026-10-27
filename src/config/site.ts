@@ -6,3 +6,6 @@ export const SITE = {
   name: "PROMO",
   description: "문장 한 줄로 X배너·포스터·현수막·카드뉴스를 완성하는 프리미엄 홍보물 디자인 서비스.",
 } as const;
+
+/** 로고를 누르면 가는 첫 화면. 로그인한 사람은 "/" 가 작업 화면으로 넘어가므로 home=1 로 첫 화면을 그대로 보여 준다 (2026-10-27 사용자 지시) */
+export const HOME_HREF = "/?home=1";

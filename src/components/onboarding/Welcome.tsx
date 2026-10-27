@@ -3,6 +3,8 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { Logo } from "@/components/ui/Logo";
+import Link from "next/link";
+import { HOME_HREF } from "@/config/site";
 import { INDUSTRIES } from "@/components/auto-banner/brief";
 import { fmtCredits, planCard } from "@/lib/credits/plans";
 import { SOURCES, VOLUMES, recommendPlan, type Onboarding } from "./questions";
@@ -53,7 +55,9 @@ export function Welcome() {
 
       <div className="relative mx-auto flex min-h-screen max-w-[560px] flex-col px-5 pb-10 pt-8">
         <div className="flex items-center justify-between">
-          <Logo className="text-2xl" />
+          <Link href={HOME_HREF} aria-label="PROMO 첫 화면">
+            <Logo className="text-2xl" />
+          </Link>
           {!done && (
             <button type="button" onClick={() => void skip()} disabled={saving} className="press min-h-11 px-2 text-sm text-muted hover:text-ink">
               건너뛰기

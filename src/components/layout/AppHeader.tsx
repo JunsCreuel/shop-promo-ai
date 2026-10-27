@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useState } from "react";
 import { Logo } from "@/components/ui/Logo";
+import { HOME_HREF } from "@/config/site";
 import { LogoutButton } from "@/components/auth/LogoutButton";
 
 export type AppLink = { href: string; label: string; accent?: boolean };
@@ -16,7 +17,7 @@ export function AppHeader({ links, logout = true }: { links: AppLink[]; logout?:
   return (
     <header className="relative z-30 border-b border-line-soft bg-white">
       <div className="mx-auto flex h-16 max-w-[1120px] items-center justify-between gap-3 px-5">
-        <Link href="/" className="shrink-0 whitespace-nowrap font-display text-lg font-bold">
+        <Link href={HOME_HREF} className="shrink-0 whitespace-nowrap font-display text-lg font-bold" aria-label="PROMO 첫 화면">
           <Logo />
         </Link>
         <nav className="hidden items-center gap-1 md:flex">

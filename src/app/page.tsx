@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { Logo } from "@/components/ui/Logo";
-import { SITE } from "@/config/site";
+import { HOME_HREF, SITE } from "@/config/site";
 import { MobileMenu } from "@/components/landing/MobileMenu";
 import { Reveal } from "@/components/landing/Reveal";
 import { HeroPrompt } from "@/components/landing/HeroPrompt";
@@ -75,7 +75,7 @@ export default async function Home({ searchParams }: PageProps<"/">) {
       {/* 상단 메뉴 */}
       <header className="sticky top-0 z-30 border-b border-line-soft bg-white/90 backdrop-blur">
         <div className="mx-auto flex h-16 max-w-[1120px] items-center justify-between px-5">
-          <Link href="/" className="whitespace-nowrap font-display text-lg font-bold">
+          <Link href={HOME_HREF} className="whitespace-nowrap font-display text-lg font-bold" aria-label="PROMO 첫 화면">
             <Logo />
           </Link>
           <nav className="hidden items-center gap-8 text-base text-body md:flex">

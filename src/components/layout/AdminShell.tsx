@@ -1,7 +1,8 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { ADMIN_NAV } from "@/config/nav";
-import { SITE } from "@/config/site";
+import { HOME_HREF } from "@/config/site";
+import { Logo } from "@/components/ui/Logo";
 import type { SessionUser } from "@/lib/types";
 import { LogoutButton } from "@/components/auth/LogoutButton";
 import { Badge } from "@/components/ui/Badge";
@@ -13,10 +14,14 @@ export function AdminShell({ user, children }: { user: SessionUser; children: Re
     <div className="min-h-screen">
       <header className="sticky top-0 z-30 border-b border-line bg-surface/95 backdrop-blur">
         <div className="mx-auto flex max-w-6xl items-center justify-between gap-3 px-4 py-3">
-          <Link href="/admin" className="flex items-center gap-2">
-            <span className="text-[17px] font-bold text-ink">매니저 화면</span>
-            <Badge tone="brand">{SITE.name}</Badge>
-          </Link>
+          <div className="flex items-center gap-3">
+            <Link href={HOME_HREF} className="font-display text-lg font-bold" aria-label="PROMO 첫 화면">
+              <Logo />
+            </Link>
+            <Link href="/admin">
+              <Badge tone="brand">관리자</Badge>
+            </Link>
+          </div>
           <div className="flex items-center gap-2">
             <Link href="/create" className="rounded-lg px-2 py-1.5 text-sm text-muted hover:bg-subtle hover:text-ink">
               배너 만들기

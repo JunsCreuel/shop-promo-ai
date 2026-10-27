@@ -4,6 +4,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import type { ComponentProps, ReactNode } from "react";
 import { Logo } from "@/components/ui/Logo";
+import { HOME_HREF } from "@/config/site";
 import { Icon } from "@/components/ui/Icon";
 import { LogoutButton } from "@/components/auth/LogoutButton";
 import { AppHeader } from "./AppHeader";
@@ -42,7 +43,7 @@ export function StudioShell({ admin = false, children }: { admin?: boolean; chil
         <AppHeader links={items.filter((l) => l.href !== path)} />
       </div>
       <aside className="hidden w-56 shrink-0 flex-col border-r border-line-soft bg-white px-3 py-5 md:flex">
-        <Link href="/create" className="px-3 font-display text-lg font-bold">
+        <Link href={HOME_HREF} className="px-3 font-display text-lg font-bold" aria-label="PROMO 첫 화면">
           <Logo />
         </Link>
         <nav className="mt-8 flex flex-col gap-0.5">

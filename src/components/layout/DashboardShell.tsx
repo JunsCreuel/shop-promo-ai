@@ -2,7 +2,8 @@ import Link from "next/link";
 import type { ReactNode } from "react";
 import { DASHBOARD_NAV } from "@/config/nav";
 import { PLANS } from "@/config/plans";
-import { SITE } from "@/config/site";
+import { HOME_HREF, SITE } from "@/config/site";
+import { Logo } from "@/components/ui/Logo";
 import type { DashboardContext } from "@/lib/auth/context";
 import { SUBSCRIPTION_STATUS_LABELS } from "@/lib/types";
 import type { QuotaSummary } from "@/lib/types/api";
@@ -43,7 +44,10 @@ export function DashboardShell({
 
       <header className="sticky top-0 z-30 border-b border-line bg-canvas/95 backdrop-blur">
         <div className="mx-auto flex max-w-6xl items-center justify-between gap-3 px-4 py-3">
-          <div className="min-w-0">
+          <Link href={HOME_HREF} className="shrink-0 font-display text-lg font-bold" aria-label="PROMO 첫 화면">
+            <Logo />
+          </Link>
+          <div className="mr-auto min-w-0">
             <Link href="/dashboard" className="block truncate text-[17px] font-bold text-ink" data-testid="shell-shop-name">
               {shop?.name || "가게 정보를 입력해 주세요"}
             </Link>

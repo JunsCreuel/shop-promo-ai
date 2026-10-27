@@ -21,6 +21,8 @@ import { LayerNode, solidOf } from "./nodes";
 import { clearDraft, peekDraft } from "./draft";
 import { FONT_LABELS, canvasSansFamily, fontFamilyOf, loadCanvasSans, loadFontFor } from "./fonts";
 import Link from "next/link";
+import { HOME_HREF } from "@/config/site";
+import { Logo } from "@/components/ui/Logo";
 import { loadDesign, saveDesign } from "../auto-banner/designsClient";
 import { WATERMARK_BG, addWatermark } from "./watermark";
 import { InlineText } from "../auto-banner/LiveCanvas";
@@ -556,6 +558,9 @@ export default function BannerEditor({
     <div className="flex h-dvh flex-col bg-white text-ink">
       {/* 위쪽 바 */}
       <header className="flex h-14 shrink-0 items-center gap-2 border-b border-line-soft px-3">
+        <Link href={HOME_HREF} className="press inline-flex h-10 items-center rounded-btn px-2 font-display text-base font-bold" aria-label="PROMO 첫 화면">
+          <Logo />
+        </Link>
         <Link href="/create" className="press inline-flex h-10 items-center rounded-btn px-3 text-sm text-body hover:bg-subtle" title="배너 만들기">
           ←
         </Link>
