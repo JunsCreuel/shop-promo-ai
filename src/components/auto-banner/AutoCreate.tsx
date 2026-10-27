@@ -126,7 +126,8 @@ export default function AutoCreate({ initialName = "", initialIndustry = "", ini
     return {
       ...merged,
       sizes: plan && !sizeAllowed(plan, sizes[0]) ? ["xbanner"] : sizes,
-      preset: plan && !styleAllowed(plan, merged.preset) ? "auto" : merged.preset,
+      // 스타일은 고르지 않는다: 시안 4장이 서로 다른 스타일로 나온다 (2026-10-27 사용자 지시)
+      preset: "auto",
     };
   });
   // 가게 이름은 가입 후 질문 답으로 미리 채운다

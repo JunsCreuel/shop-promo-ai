@@ -26,6 +26,8 @@ export function OptionsPanel({ opt, onChange, plan, inForm = false }: { opt: Aut
 
   return (
     <div className="space-y-6 rounded-panel border border-line bg-white p-5 text-left md:p-6">
+      {/* 작업 화면(입력 양식)에서는 스타일 고르기를 뺀다 (2026-10-27 사용자 지시): 시안 4장이 서로 다른 스타일로 나온다 */}
+      {!inForm && (
       <Section title="디자인 스타일" hint="하나만 골라 주세요">
         <div className="grid grid-cols-3 gap-3 md:grid-cols-6">
           {STYLE_CARDS.map((c) => {
@@ -59,6 +61,7 @@ export function OptionsPanel({ opt, onChange, plan, inForm = false }: { opt: Aut
           })}
         </div>
       </Section>
+      )}
 
       {/* 입력 양식 안에서는 용도·크기를 양식이 따로 받는다 */}
       {!inForm && (
