@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { StudioShell } from "@/components/layout/StudioShell";
-import { designHref } from "@/components/layout/RecentWorks";
+import { designHref } from "@/components/layout/designHref";
 import { redirect } from "next/navigation";
 import { getSessionUser } from "@/lib/auth/session";
 import { listDesigns } from "@/lib/designs/designs";

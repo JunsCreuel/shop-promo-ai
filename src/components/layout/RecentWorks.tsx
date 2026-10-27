@@ -3,11 +3,10 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { SIZE_SHORT } from "@/components/auto-banner/options";
+import { designHref } from "./designHref";
 
 type Summary = { id: string; title: string; sizeId: string; mode: string; thumb: string | null; updatedAt: string };
 
-export const designHref = (d: { id: string; mode: string }) =>
-  d.mode === "editor" ? `/banner?d=${d.id}` : d.mode === "cards" ? `/create/cards?d=${d.id}` : d.mode === "blog" ? `/create/blog?d=${d.id}` : `/create?d=${d.id}`;
 
 /**
  * 작업 칸 아래 "최근 작업" (수노 작업 목록처럼). 저장될 때마다(refresh 가 바뀔 때) 다시 불러온다.
