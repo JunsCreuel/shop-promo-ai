@@ -18,7 +18,7 @@ const STYLE_CARDS: { id: PresetChoice; name: string; desc: string; img: string |
 const SWATCHES = ["#c4501a", "#8a5a35", "#8b3a50", "#e0506b", "#8565c4", "#23395d", "#2f7d6d", "#5f7a50", "#111111"];
 
 /** plan 이 없으면(첫 화면·관리자) 모두 고를 수 있다 */
-export function OptionsPanel({ opt, onChange, plan }: { opt: AutoOptions; onChange: (patch: Partial<AutoOptions>) => void; plan?: CreditPlan | null }) {
+export function OptionsPanel({ opt, onChange, plan, inForm = false }: { opt: AutoOptions; onChange: (patch: Partial<AutoOptions>) => void; plan?: CreditPlan | null; inForm?: boolean }) {
   const size = opt.sizes[0] ?? "xbanner";
   const styleOk = (id: string) => !plan || styleAllowed(plan, id);
   const sizeOk = (id: string) => !plan || sizeAllowed(plan, id);
@@ -60,6 +60,8 @@ export function OptionsPanel({ opt, onChange, plan }: { opt: AutoOptions; onChan
         </div>
       </Section>
 
+      {/* 입력 양식 안에서는 용도·크기를 양식이 따로 받는다 */}
+      {!inForm && (
       <div className="grid gap-6 md:grid-cols-2">
         <Section title="용도">
           <Segmented items={PURPOSES} value={opt.purpose} onChange={(v) => onChange({ purpose: v })} />
@@ -68,6 +70,7 @@ export function OptionsPanel({ opt, onChange, plan }: { opt: AutoOptions; onChan
           <Segmented items={AUTO_SIZE_IDS.map((id) => ({ id, label: sizeOk(id) ? SIZE_SHORT[id] : `${SIZE_SHORT[id]} · ${unlockLabel("size", id)}`, disabled: !sizeOk(id) }))} value={size} onChange={pickSize} />
         </Section>
       </div>
+      )}
 
       <Section title="사진 느낌">
         <Segmented items={[...PHOTO_LOOKS]} value={opt.look} onChange={(v) => onChange({ look: v })} />

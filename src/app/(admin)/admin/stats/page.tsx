@@ -15,6 +15,7 @@ export const dynamic = "force-dynamic";
 
 const ACTION_LABEL: Record<string, string> = {
   clarify: "비서 질문",
+  fill: "사진으로 내용 채우기",
   analyze: "새 디자인",
   design: "매장 배너형 설계",
   image: "AI 사진",
@@ -27,7 +28,7 @@ const ACTION_LABEL: Record<string, string> = {
   blog: "블로그 글",
 };
 /** 한 번 쓸 때 AI 원가 (원, 대략. CLAUDE.md 요금제 결정의 계산 기준) */
-const COST_WON: Record<string, number> = { clarify: 10, analyze: 35, design: 30, image: 100, imageSet: 250, edit: 30, upscale: 59, research: 150, cards: 70, rewrite: 15, blog: 110 };
+const COST_WON: Record<string, number> = { clarify: 10, fill: 20, analyze: 35, design: 30, image: 100, imageSet: 250, edit: 30, upscale: 59, research: 150, cards: 70, rewrite: 15, blog: 110 };
 
 const won = (n: number) => `${Math.round(n).toLocaleString("ko-KR")}원`;
 const num = (n: number) => n.toLocaleString("ko-KR");

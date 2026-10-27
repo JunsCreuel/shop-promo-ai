@@ -11,18 +11,16 @@ import { composeStyled, type SetItem } from "./compose";
 import { buildContent, type AiCopy } from "./copy";
 import { PALETTES, withAccent } from "./palettes";
 import { STYLE_PRESETS, orientationOf, type StyleId } from "./presets";
-import { EXAMPLES, moodFrom, parsePrompt, type Parsed } from "./parse";
-import { useSiteList } from "@/components/content/SiteText";
+import { moodFrom, parsePrompt, type Parsed } from "./parse";
 import { clearPrompt, peekPrompt } from "./promptStore";
-import { PromptBox } from "./PromptBox";
+import { BriefForm } from "./BriefForm";
+import { EMPTY_BRIEF, briefText, missingOf, type Brief } from "./brief";
 import { OptionsPanel } from "./OptionsPanel";
-import { callAnalyze, callClarify, callCutout, callDesign, callHero, callImage, callResearch, photoData, researchBlock, shrinkForAi, sourceMessage, wantsResearch, type AiResult, type AiSource, type DesignHero, type ImageResponse, type MarketResearch } from "./aiClient";
+import { callAnalyze, callCutout, callFill, callDesign, callHero, callImage, callResearch, photoData, researchBlock, shrinkForAi, sourceMessage, wantsResearch, type AiResult, type AiSource, type DesignHero, type ImageResponse, type MarketResearch } from "./aiClient";
 import type { BannerSpec } from "./bannerSpec";
 import { composeSpec } from "./specRender";
 import { applyEdit, callEdit, callReview, withPhoto, type EditResult } from "./aiEdit";
 import { LiveCanvas } from "./LiveCanvas";
-import { Questions, outputSize, withAnswers, type Answer } from "./Questions";
-import type { ClarifyQuestion } from "./aiClient";
 import { loadDesign, saveDesign } from "./designsClient";
 import type { Layer } from "../banner-editor/templates";
 import { onCredits } from "./aiClient";
@@ -47,12 +45,12 @@ const INPUT = "h-12 w-full rounded-btn border border-line bg-white px-4 text-bas
 type AiState = { status: "idle" | "loading" | "done" | "off" | "error"; message?: string; result?: AiResult; source?: AiSource };
 type ResearchState = { status: "loading" | "done" | "locked" | "error"; message?: string; research?: MarketResearch } | null;
 
-/** AI 가 찾은 값으로 채운다 (빈 값은 건드리지 않음) */
+/** AI 가 찾은 값으로 빈 칸만 채운다 (사장님이 양식에 적은 값이 먼저) */
 function mergeAi(prev: ShopInput, r: AiResult["shop"]): ShopInput {
   const next = { ...prev };
-  for (const k of ["name", "intro", "phone", "benefit", "period"] as const) if (r[k].trim()) next[k] = r[k].trim();
+  for (const k of ["name", "intro", "phone", "benefit", "period"] as const) if (!prev[k].trim() && r[k].trim()) next[k] = r[k].trim();
   const menus = r.menus.filter((m) => m.name.trim()).map((m) => ({ name: m.name.trim(), price: m.price.trim() }));
-  if (menus.length) next.menus = menus.slice(0, 8);
+  if (menus.length && !prev.menus.some((m) => m.name.trim())) next.menus = menus.slice(0, 8);
   return next;
 }
 
@@ -137,13 +135,15 @@ export default function AutoCreate({ initialName = "", initialCredits, initialDe
   const [fontFamily] = useState(() => canvasSansFamily());
   const [fontsTick, setFontsTick] = useState(0);
   const [ai, setAi] = useState<AiState>({ status: "idle" });
-  // 만들기 전 비서 질문 (빠진 것만 묻기)
-  const [clarifyState, setClarify] = useState<{ status: "loading" } | { status: "ask"; questions: ClarifyQuestion[]; images: string[]; text: string } | null>(handoff?.go ? { status: "loading" } : null);
+  // 입력 양식 (가게 이름·메뉴·혜택 등은 shop, 업종·알릴 내용·주소·등장 인물은 brief)
+  const [brief, setBrief] = useState<Brief>(() => ({ ...EMPTY_BRIEF, content: handoff?.text ?? "" }));
+  const [missing, setMissing] = useState<string[]>([]);
+  const [fill, setFill] = useState<{ busy: boolean; msg: string | null }>({ busy: false, msg: null });
+  // 메뉴판·가격표·전단 사진 (AI 가 읽음, 배너에는 안 들어감)
   const [menuImages, setMenuImages] = useState<string[]>([]);
   // 원장님이 조건 설정에서 직접 바꾼 항목 (AI 가 덮어쓰지 않음)
   const touched = useRef(new Set<keyof AutoOptions>(handoff?.touched ?? []));
   const req = useRef(0);
-  const menuRef = useRef<HTMLInputElement>(null);
   const [result, setResult] = useState<Result | null>(null);
   // 내 디자인 자동 저장: 지금 디자인의 문서 id, 이미 올린 사진(data URL → 주소), 마지막으로 저장한 내용
   const designIdRef = useRef<string | null>(initialDesignId ?? null);
@@ -159,7 +159,6 @@ export default function AutoCreate({ initialName = "", initialCredits, initialDe
   useEffect(() => onCredits((e) => setCredits("out" in e ? (c) => ({ ...c, out: true }) : { balance: e.balance, out: false })), []);
   // 비동기 응답 안에서 지금 올린 사진이 있는지 보려고
   const photosRef = useRef<string[]>(photos);
-  const examples = useSiteList("examples", EXAMPLES);
   // 시장 조사 (요청 문장에 "평균 가격·주변 시세·다른 가게 참고"가 있을 때만, 스탠다드부터 200크레딧)
   const [research, setResearch] = useState<ResearchState>(null);
   const researchRef = useRef("");
@@ -370,60 +369,73 @@ export default function AutoCreate({ initialName = "", initialCredits, initialDe
 
   // 첫 화면에서 만들기를 누르고 넘어왔으면 바로 AI 담당자에게 맡긴다
   // 만드는 중 (보내기 버튼 잠금 + 결과 칸으로 화면 이동)
-  const generating = clarifyState?.status === "loading" || ai.status === "loading" || research?.status === "loading" || result?.status === "loading" || result?.photoStatus === "loading";
+  const generating = ai.status === "loading" || research?.status === "loading" || result?.status === "loading" || result?.photoStatus === "loading";
   const resultRef = useRef<HTMLElement>(null);
 
-  /** 만들기: 먼저 비서가 빠진 것만 묻고(없으면 바로), 답을 붙여 만든다 */
-  async function make(images = menuImages, force = false) {
-    if (generating && !force) return;
+  /** 만들기: 양식을 정리한 글로 분석 → 디자인 (빠진 필수 칸이 있으면 그 칸을 알려 준다) */
+  function submit() {
+    if (generating) return;
+    const miss = missingOf(shop, brief);
+    setMissing(miss);
+    if (miss.length) return;
     // 결과 칸이 그려지면 그쪽으로 내려가서 만드는 중인 게 바로 보이게
     window.setTimeout(() => resultRef.current?.scrollIntoView({ behavior: "smooth", block: "start" }), 80);
-    const t = text;
-    setClarify({ status: "loading" });
-    const q = await callClarify(t, chosenText(opt), photosRef.current.length > 0, images.length > 0);
-    if (!q.ready && q.questions.length) return setClarify({ status: "ask", questions: q.questions, images, text: t });
-    setClarify(null);
-    build(t, images);
+    const sizeId = opt.sizes[0] ?? "xbanner";
+    const t = briefText(shop, brief, opt.purpose, sizeId);
+    touched.current.add("purpose");
+    touched.current.add("sizes");
+    setText(t);
+    build(t, menuImages);
   }
 
-  /** 질문에 답했으면: 카드뉴스를 골랐으면 카드뉴스 화면으로, 아니면 답을 붙여 만든다 */
-  function answered(answers: Answer[]) {
-    if (clarifyState?.status !== "ask") return;
-    const { images, text: t } = clarifyState;
-    const full = withAnswers(t, answers);
-    const size = outputSize(answers);
-    if (size === "cards") return router.push(`/create/cards?go=1&q=${encodeURIComponent(full.slice(0, 1600))}`);
-    setClarify(null);
-    build(full, images, size, lookFromText(answers.find((a) => a.id === "look")?.value ?? ""));
-  }
-
-  function build(t: string, images: string[], size: string | null = null, look: PhotoLook | null = null) {
+  function build(t: string, images: string[]) {
     const p = parsePrompt(t);
-    if (size) touched.current.add("sizes");
-    if (look) touched.current.add("look");
-    const sizes = size ? [size] : touched.current.has("sizes") ? opt.sizes : (one(p.opt.sizes) ?? opt.sizes);
-    // 사진 느낌: 비서 질문 답 > 조건 설정에서 고른 것 > 글에 적힌 말 ("애니 느낌으로")
-    const lk = look ?? (touched.current.has("look") ? opt.look : (lookFromText(t) ?? opt.look));
-    const nextOpt = { ...opt, ...p.opt, sizes, look: lk };
+    // 사진 느낌: 세부 설정에서 고른 것 > 글에 적힌 말 ("애니 느낌으로")
+    const lk = touched.current.has("look") ? opt.look : (lookFromText(t) ?? opt.look);
+    const nextOpt = { ...opt, look: lk };
     setParsed(p);
-    setShop((s) => mergeShop(s, p));
     setOpt(nextOpt);
     setAi({ status: "loading" });
-    void runAi(t, nextOpt, images, Boolean(p.opt.sizes) || touched.current.has("sizes"), p.shop);
+    void runAi(t, nextOpt, images, true, shop);
   }
 
-  // 첫 화면에서 만들기를 누르고 넘어왔으면 바로 시작 (먼저 빠진 것만 묻는다)
+  // 첫 화면에서 넘어온 글은 "알릴 내용"에 넣어 둔다 (바로 만들지는 않음: 양식을 먼저 채운다)
   useEffect(() => {
     if (handoff) clearPrompt();
-    if (handoff?.go) window.setTimeout(() => void make([], true), 0);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  async function pickMenuPhotos(files: FileList | null) {
+  async function addDocs(files: FileList | null) {
     if (!files?.length) return;
-    const imgs = await Promise.all(Array.from(files).filter((f) => f.type.startsWith("image/")).slice(0, 3).map(shrinkForAi));
-    setMenuImages(imgs);
-    make(imgs);
+    const imgs = await Promise.all(Array.from(files).filter((f) => f.type.startsWith("image/")).slice(0, 3 - menuImages.length).map(shrinkForAi));
+    setMenuImages((m) => [...m, ...imgs].slice(0, 3));
+  }
+
+  /** 사진으로 내용 채우기 (크레딧 없음): 빈 칸만 채운다 */
+  async function fillFromPhotos() {
+    if (fill.busy) return;
+    setFill({ busy: true, msg: null });
+    const own = await Promise.all(photos.slice(0, 2).map((src) => photoData(src, 1600, 0.85).catch(() => null)));
+    const images = [...own.filter((x): x is string => Boolean(x)), ...menuImages].slice(0, 4);
+    if (!images.length) return setFill({ busy: false, msg: "사진을 읽지 못했어요." });
+    const r = await callFill(briefText(shop, brief, opt.purpose, opt.sizes[0] ?? "xbanner"), images);
+    if (r.kind !== "ok") return setFill({ busy: false, msg: r.message });
+    const f = r.result;
+    setShop((s) => ({
+      ...s,
+      name: s.name.trim() ? s.name : f.name,
+      phone: s.phone.trim() ? s.phone : f.phone,
+      benefit: s.benefit.trim() ? s.benefit : f.benefit,
+      period: s.period.trim() ? s.period : f.period,
+      menus: s.menus.some((m) => m.name.trim()) || !f.menus.length ? s.menus : f.menus,
+    }));
+    setBrief((b) => ({
+      ...b,
+      industry: b.industry || (f.industry as Brief["industry"]),
+      content: b.content.trim() ? b.content : f.content,
+      address: b.address.trim() ? b.address : f.address,
+    }));
+    setFill({ busy: false, msg: null });
   }
 
   const eff: AutoOptions = useMemo(() => ({ ...opt, mood: moodFrom(opt.style) ?? moodFrom(text) ?? opt.mood, wish: opt.style }), [opt, text]);
@@ -432,8 +444,8 @@ export default function AutoCreate({ initialName = "", initialCredits, initialDe
   const [pickState, setPick] = useState<{ copy: AiCopy | null; title: number; sub: number }>({ copy: null, title: 0, sub: 0 });
   const pick = pickState.copy === aiCopy ? pickState : { title: 0, sub: 0 };
   const footerFacts = useMemo(
-    () => ({ phone: shop.phone, address: ai.status === "done" ? (ai.result?.shop.address ?? "") : "", contactLabel: "예약 및 문의", cta: "지금 예약하기", qr: null }),
-    [shop.phone, ai],
+    () => ({ phone: shop.phone, address: brief.address.trim() || (ai.status === "done" ? (ai.result?.shop.address ?? "") : ""), contactLabel: "예약 및 문의", cta: "지금 예약하기", qr: null }),
+    [shop.phone, ai, brief.address],
   );
 
   // 결과 한 장 그리기 (사진을 바꿔 바로 다시 그릴 때도 쓴다)
@@ -444,10 +456,10 @@ export default function AutoCreate({ initialName = "", initialCredits, initialDe
       const photo = res.photo ?? photos[0] ?? null;
       if (res.mode === "shop") return res.spec ? { size, ...composeSpec(res.spec, footerFacts, photo, size) } : null;
       const pal = withAccent(PALETTES[eff.mood][0], eff.color);
-      const content = buildContent({ ...shop, photo: null }, eff, pick.title, new Date(), aiCopy, ai.status === "done" ? (ai.result?.shop.address ?? "") : "", pick.sub);
+      const content = buildContent({ ...shop, photo: null }, eff, pick.title, new Date(), aiCopy, brief.address.trim() || (ai.status === "done" ? (ai.result?.shop.address ?? "") : ""), pick.sub);
       return { size, ...composeStyled(STYLE_PRESETS[res.style], content, pal, size, res.photo ?? null, eff.audience, { textScale: eff.textScale, decor: eff.decor }, eff.color, res.cutout ?? null) };
     },
-    [photos, footerFacts, eff, shop, aiCopy, ai, pick.title, pick.sub],
+    [photos, footerFacts, eff, shop, aiCopy, ai, pick.title, pick.sub, brief.address],
   );
   const item: SetItem | null = useMemo(() => buildItem(result), [buildItem, result]);
 
@@ -740,109 +752,62 @@ export default function AutoCreate({ initialName = "", initialCredits, initialDe
             </a>
           </div>
         )}
-        <PromptBox
-          text={text}
-          onText={setText}
-          photos={photos}
-          onPhotos={setPhotos}
-          optionsOpen={optionsOpen}
-          onToggleOptions={() => setOptionsOpen((v) => !v)}
-          onSubmit={() => make()}
-          busy={generating}
-          size={opt.sizes[0]}
+        <BriefForm
+          shop={shop}
+          onShop={(patch) => setShop((x) => ({ ...x, ...patch }))}
+          brief={brief}
+          onBrief={(patch) => setBrief((x) => ({ ...x, ...patch }))}
+          purpose={opt.purpose}
+          onPurpose={(v) => {
+            touched.current.add("purpose");
+            setOpt((o) => ({ ...o, purpose: v }));
+          }}
+          size={opt.sizes[0] ?? "xbanner"}
           onSize={(id) => {
-            // 카드뉴스는 따로 만드는 화면으로 (적던 글은 가져간다)
-            if (id === "cards") return router.push(`/create/cards?q=${encodeURIComponent(text.trim().slice(0, 1600))}`);
+            // 카드뉴스는 따로 만드는 화면으로 (적은 내용은 가져간다)
+            if (id === "cards") return router.push(`/create/cards?q=${encodeURIComponent(briefText(shop, brief, opt.purpose, "sns").slice(0, 1600))}`);
             touched.current.add("sizes");
             setOpt((o) => ({ ...o, sizes: [id], preset: o.preset === "shop" && id !== "xbanner" ? "auto" : o.preset }));
           }}
           sizeLocked={(id) => Boolean(initialCredits && !initialCredits.unlimited && !(id === "cards" ? cardsAllowed(initialCredits.plan) : sizeAllowed(initialCredits.plan, id)))}
+          photos={photos}
+          onPhotos={setPhotos}
+          docs={menuImages}
+          onDocs={(f) => void addDocs(f)}
+          onRemoveDoc={(i) => setMenuImages((m) => m.filter((_, j) => j !== i))}
+          onFill={() => void fillFromPhotos()}
+          filling={fill.busy}
+          fillMsg={fill.msg}
+          optionsOpen={optionsOpen}
+          onToggleOptions={() => setOptionsOpen((v) => !v)}
+          options={
+            <OptionsPanel
+              opt={opt}
+              inForm
+              plan={initialCredits && !initialCredits.unlimited ? initialCredits.plan : null}
+              onChange={(patch) => {
+                for (const k of Object.keys(patch) as (keyof AutoOptions)[]) touched.current.add(k);
+                setOpt((o) => ({ ...o, ...patch }));
+              }}
+            />
+          }
+          onSubmit={submit}
+          busy={generating}
+          missing={missing}
+          cost={`${fmtCredits(CREDIT_COST.analyze)}크레딧`}
         />
-        <div className="flex flex-wrap items-center gap-x-4 gap-y-1 px-1">
-          <button type="button" onClick={() => menuRef.current?.click()} className="press inline-flex min-h-11 items-center gap-2 text-sm font-medium text-brand-700 underline-offset-4 hover:underline">
-            메뉴판·가격표 사진으로 메뉴 채우기{menuImages.length ? ` (${menuImages.length}장)` : ""}
-          </button>
-          <input ref={menuRef} type="file" accept="image/*" multiple className="hidden" onChange={(e) => void pickMenuPhotos(e.target.files)} />
-        </div>
-        {optionsOpen && (
-          <OptionsPanel
-            opt={opt}
-            plan={initialCredits && !initialCredits.unlimited ? initialCredits.plan : null}
-            onChange={(patch) => {
-              for (const k of Object.keys(patch) as (keyof AutoOptions)[]) touched.current.add(k);
-              setOpt((o) => ({ ...o, ...patch }));
-            }}
-          />
-        )}
-
-        {!parsed && (
-          <div className="pt-4">
-            <p className="text-sm text-muted">이렇게 적어 보세요</p>
-            <ul className="mt-3 space-y-2">
-              {examples.slice(0, 3).map((e) => (
-                <li key={e}>
-                  <button type="button" onClick={() => setText(e)} className="press w-full rounded-card border border-line-soft bg-subtle px-4 py-3 text-left text-base text-body hover:border-line">
-                    {e}
-                  </button>
-                </li>
-              ))}
-            </ul>
-          </div>
-        )}
 
         {parsed && (
           <div className="space-y-3">
             <ResearchStatus state={research} />
-            <AiStatus ai={ai} onRetry={() => make()} />
-            {ai.status !== "done" && parsed.found.length > 0 && (
-              <div className="flex flex-wrap items-center gap-2">
-                <span className="text-sm text-muted">알아낸 정보</span>
-                {parsed.found.map((f) => (
-                  <span key={f} className="rounded-full bg-subtle px-3 py-1 text-sm text-body">
-                    {f}
-                  </span>
-                ))}
-              </div>
-            )}
-            <details className="group rounded-card border border-line-soft bg-white" open={!shop.name}>
-              <summary className="flex min-h-12 cursor-pointer list-none items-center justify-between px-4 text-base font-medium">
-                가게 정보 확인·고치기
-                <span className="text-faint transition-transform duration-200 ease-out group-open:rotate-45">+</span>
-              </summary>
-              <div className="grid gap-3 px-4 pb-4 md:grid-cols-2">
-                <input className={INPUT} value={shop.name} onChange={(e) => setS("name", e.target.value)} placeholder="가게 이름" aria-label="가게 이름" />
-                <input className={INPUT} value={shop.phone} onChange={(e) => setS("phone", e.target.value)} placeholder="전화번호" aria-label="전화번호" inputMode="tel" />
-                <input className={INPUT} value={shop.benefit} onChange={(e) => setS("benefit", e.target.value)} placeholder="혜택 (예: 첫 방문 20% 할인)" aria-label="혜택" />
-                <input className={INPUT} value={shop.period} onChange={(e) => setS("period", e.target.value)} placeholder="기간 (예: 10.1 — 10.31)" aria-label="기간" />
-                <input className={`${INPUT} md:col-span-2`} value={shop.intro} onChange={(e) => setS("intro", e.target.value)} placeholder="한 줄 소개 (선택)" aria-label="한 줄 소개" />
-                <div className="space-y-2 md:col-span-2">
-                  <p className="text-sm text-muted">메뉴·가격 (가격표·회원권에 쓰여요)</p>
-                  {shop.menus.map((m, i) => (
-                    <div key={i} className="flex gap-2">
-                      <input className={INPUT} value={m.name} onChange={(e) => setMenu(i, { name: e.target.value })} placeholder="메뉴 이름" aria-label={`메뉴 ${i + 1} 이름`} />
-                      <input className={`${INPUT} w-36 shrink-0`} value={m.price} onChange={(e) => setMenu(i, { price: e.target.value })} placeholder="70000" inputMode="numeric" aria-label={`메뉴 ${i + 1} 가격`} />
-                      {shop.menus.length > 1 && (
-                        <button type="button" onClick={() => setS("menus", shop.menus.filter((_, j) => j !== i))} className="press h-12 w-12 shrink-0 rounded-btn border border-line text-muted hover:bg-subtle" aria-label="이 줄 지우기">
-                          ×
-                        </button>
-                      )}
-                    </div>
-                  ))}
-                  {shop.menus.length < 8 && (
-                    <button type="button" onClick={() => setS("menus", [...shop.menus, { name: "", price: "" }])} className="press h-11 rounded-btn px-3 text-sm font-medium text-brand-700 hover:bg-brand-50">
-                      + 한 줄 더
-                    </button>
-                  )}
-                </div>
-              </div>
-            </details>
+            <AiStatus ai={ai} onRetry={submit} />
           </div>
         )}
       </div>
 
       {/* 오른쪽: 결과 + 최근 작업 */}
       <div className="space-y-12 border-t border-line-soft px-5 pb-24 pt-8 lg:overflow-y-auto lg:border-t-0 lg:px-8">
-      {result || ai.status === "loading" || clarifyState ? (
+      {result || ai.status === "loading" ? (
         <section ref={resultRef} className="mx-auto max-w-[800px] scroll-mt-6">
           <div className="flex flex-wrap items-baseline justify-between gap-2">
             <h2 className="text-xl font-bold">
@@ -870,20 +835,7 @@ export default function AutoCreate({ initialName = "", initialCredits, initialDe
             </div>
           </div>
           <div className="mt-6">
-            {clarifyState?.status === "ask" ? (
-              <Questions
-                key={clarifyState.text}
-                questions={clarifyState.questions}
-                onDone={answered}
-                onSkip={() => {
-                  const { images, text: t } = clarifyState;
-                  setClarify(null);
-                  build(t, images);
-                }}
-              />
-            ) : clarifyState?.status === "loading" ? (
-              <Waiting text="PROMO가 내용을 확인하는 중…" />
-            ) : result ? (
+            {result ? (
               drafts ? (
                 <Drafts key={`d-${result.regen}-${fontsTick}`} items={drafts} fontFamily={fontFamily} onPick={(i) => void pickVariant(i)} busy={result.photoStatus === "loading"} watermark={Boolean(initialCredits && !initialCredits.unlimited && watermarkOn(initialCredits.plan))} />
               ) : (

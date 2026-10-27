@@ -298,3 +298,16 @@ export async function callClarify(text: string, chosen: string, hasPhoto: boolea
     return { ready: true, questions: [] };
   }
 }
+
+/** 사진으로 입력 양식 채우기 (크레딧 없음). 실패하면 message */
+export type FillResult = { name: string; industry: string; content: string; menus: { name: string; price: string }[]; benefit: string; period: string; phone: string; address: string };
+export async function callFill(text: string, images: string[]): Promise<{ kind: "ok"; result: FillResult } | { kind: "error"; message: string }> {
+  try {
+    const res = await fetch("/api/auto/fill", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ text: text.slice(0, 1600), images: images.slice(0, 4) }) });
+    const data = (await res.json().catch(() => null)) as { ok?: boolean; result?: FillResult; message?: string } | null;
+    if (!res.ok || !data?.ok || !data.result) return { kind: "error", message: data?.message ?? "사진을 읽지 못했어요. 다시 시도해 주세요." };
+    return { kind: "ok", result: data.result };
+  } catch {
+    return { kind: "error", message: "연결이 끊겼어요. 다시 시도해 주세요." };
+  }
+}
