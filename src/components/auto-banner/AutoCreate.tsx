@@ -14,7 +14,7 @@ import { STYLE_PRESETS, orientationOf, type StyleId } from "./presets";
 import { moodFrom, parsePrompt, type Parsed } from "./parse";
 import { clearPrompt, peekPrompt } from "./promptStore";
 import { BriefForm } from "./BriefForm";
-import { EMPTY_BRIEF, briefText, missingOf, type Brief } from "./brief";
+import { EMPTY_BRIEF, INDUSTRIES, briefText, missingOf, type Brief } from "./brief";
 import { OptionsPanel } from "./OptionsPanel";
 import { callAnalyze, callCutout, callFill, callDesign, callHero, callImage, callResearch, photoData, researchBlock, shrinkForAi, sourceMessage, wantsResearch, type AiResult, type AiSource, type DesignHero, type ImageResponse, type MarketResearch } from "./aiClient";
 import type { BannerSpec } from "./bannerSpec";
@@ -108,12 +108,12 @@ function mergeShop(prev: ShopInput, p: Parsed): ShopInput {
 /** 크기는 하나만: 문장·AI 가 여러 개를 말해도 첫 번째만 쓴다 */
 const one = (sizes: string[] | undefined) => (sizes?.length ? sizes.slice(0, 1) : undefined);
 
-export default function AutoCreate({ initialName = "", initialCredits, initialDesignId }: { initialName?: string; initialCredits?: CreditStatus | null; initialDesignId?: string | null }) {
+export default function AutoCreate({ initialName = "", initialIndustry = "", initialCredits, initialDesignId }: { initialName?: string; initialIndustry?: string; initialCredits?: CreditStatus | null; initialDesignId?: string | null }) {
   const router = useRouter();
   // 첫 화면에서 넘어온 입력 (새로고침하면 없음)
   const [handoff] = useState(() => peekPrompt());
   const [first] = useState(() => (handoff?.go ? parsePrompt(handoff.text) : null));
-  const [text, setText] = useState(handoff?.text ?? initialName);
+  const [text, setText] = useState(handoff?.text ?? "");
   const [photos, setPhotos] = useState<string[]>(handoff?.photos ?? []);
   const [opt, setOpt] = useState<AutoOptions>(() => {
     const base = { ...DEFAULT_OPTIONS, ...(handoff?.opt ?? {}) };
@@ -129,14 +129,15 @@ export default function AutoCreate({ initialName = "", initialCredits, initialDe
       preset: plan && !styleAllowed(plan, merged.preset) ? "auto" : merged.preset,
     };
   });
-  const [shop, setShop] = useState<ShopInput>(() => (first ? mergeShop(EMPTY_SHOP, first) : EMPTY_SHOP));
+  // 가게 이름은 가입 후 질문 답으로 미리 채운다
+  const [shop, setShop] = useState<ShopInput>(() => ({ ...(first ? mergeShop(EMPTY_SHOP, first) : EMPTY_SHOP), ...(initialName && !first?.shop.name ? { name: initialName } : {}) }));
   const [parsed, setParsed] = useState<Parsed | null>(first);
   const [optionsOpen, setOptionsOpen] = useState(false);
   const [fontFamily] = useState(() => canvasSansFamily());
   const [fontsTick, setFontsTick] = useState(0);
   const [ai, setAi] = useState<AiState>({ status: "idle" });
   // 입력 양식 (가게 이름·메뉴·혜택 등은 shop, 업종·알릴 내용·주소·등장 인물은 brief)
-  const [brief, setBrief] = useState<Brief>(() => ({ ...EMPTY_BRIEF, content: handoff?.text ?? "" }));
+  const [brief, setBrief] = useState<Brief>(() => ({ ...EMPTY_BRIEF, content: handoff?.text ?? "", industry: INDUSTRIES.some((i) => i.id === initialIndustry) ? (initialIndustry as Brief["industry"]) : "" }));
   const [missing, setMissing] = useState<string[]>([]);
   const [fill, setFill] = useState<{ busy: boolean; msg: string | null }>({ busy: false, msg: null });
   // 메뉴판·가격표·전단 사진 (AI 가 읽음, 배너에는 안 들어감)

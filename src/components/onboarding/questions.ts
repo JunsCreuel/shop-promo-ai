@@ -1,0 +1,39 @@
+import { INDUSTRIES } from "@/components/auto-banner/brief";
+import type { CreditPlan } from "@/lib/credits/plans";
+
+/**
+ * 가입 후 질문 (2026-10-27 사용자 지시: 후커블 가입 설문을 참고해 PROMO 식으로).
+ * 업종 · 가게 이름 · 한 달에 필요한 양 · 알게 된 곳. 답은 onboarding/{uid} 에 두고
+ * 만들기 양식에 업종·가게 이름을 미리 채우고, 필요한 양으로 요금제를 추천하고, 알게 된 곳은 관리자 통계에 쌓는다.
+ */
+
+export const VOLUMES = [
+  { id: "1", label: "1개 이하" },
+  { id: "2-4", label: "2~4개" },
+  { id: "5-10", label: "5~10개" },
+  { id: "10+", label: "10개 이상" },
+] as const;
+export type VolumeId = (typeof VOLUMES)[number]["id"];
+
+export const SOURCES = [
+  { id: "naver", label: "네이버 검색" },
+  { id: "google", label: "구글 검색" },
+  { id: "instagram", label: "인스타그램" },
+  { id: "youtube", label: "유튜브" },
+  { id: "blog", label: "블로그·카페" },
+  { id: "ai", label: "AI 챗봇", sub: "GPT · Claude 등" },
+  { id: "friend", label: "지인 추천" },
+  { id: "etc", label: "기타" },
+] as const;
+export type SourceId = (typeof SOURCES)[number]["id"];
+
+export type Onboarding = { industry: string; shopName: string; volume: string; source: string; skipped: boolean };
+
+export const INDUSTRY_IDS = INDUSTRIES.map((i) => i.id) as string[];
+export const VOLUME_IDS = VOLUMES.map((v) => v.id) as string[];
+export const SOURCE_IDS = SOURCES.map((s) => s.id) as string[];
+
+/** 추천 요금제: 스탠다드가 주력 (사용자 지시 "스탠다드로 유도"), 한 달 10개 이상이면 프로 */
+export function recommendPlan(volume: string): Exclude<CreditPlan, "free" | "lite"> {
+  return volume === "10+" ? "pro" : "standard";
+}
