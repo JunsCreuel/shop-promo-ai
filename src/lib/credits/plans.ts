@@ -1,7 +1,7 @@
 /**
- * 크레딧 요금제 (2026-10-26 재조정, CLAUDE.md "요금제 결정"). 화면·서버가 같이 쓴다.
- * 라이트는 맛보기, 스탠다드가 주력 (요금 2배에 크레딧 5배, 라이트는 추가 구매 없음).
- * 새 디자인 = AI 시안 4장(Seedream 4.5) + AI 검수. AI 이미지 1장 값이 힉스필드 같은 급 요금제보다 비싸지 않게 맞춤.
+ * 크레딧 요금제 (2026-10-28 꾸러미형으로 재조정, CLAUDE.md "요금제 결정"). 화면·서버가 같이 쓴다.
+ * 사장님은 배너를 한 달 1~2장만 만든다 (사용자 판단) → "배너 몇 장"이 아니라 한 달 홍보 꾸러미(배너 + 카드뉴스 + 블로그 + 수정)로 나눈다.
+ * 크레딧은 속으로 한 통으로 세고(어느 것에 써도 됨), 화면에는 꾸러미 개수로 보여 준다. 한 장만 필요하면 건당 구매(SINGLE_PURCHASES).
  * 요금은 모두 부가세 별도. 결제는 아직 붙이지 않았다 (요금제 화면은 "준비 중").
  */
 
@@ -23,9 +23,13 @@ export type CreditAction = keyof typeof CREDIT_COST;
 export function cardsCost(count: number): number {
   return CREDIT_COST.cards + CREDIT_COST.image * Math.max(0, count - 2);
 }
-/** 새 디자인(배너) 한 장 값 (요금표 "배너 1장당") */
-export function perDesignWon(p: { price: number; credits: number }): number {
-  return p.price ? Math.round(p.price / (p.credits / CREDIT_COST.analyze) / 10) * 10 : 0;
+/** 한 달 꾸러미 (크레딧을 이만큼 쓰면 나오는 양. 크레딧은 한 통이라 다른 것에 써도 된다) */
+export type Bundle = { banners: number; cards: number; blogs: number; edits: number };
+export function bundleCredits(b: Bundle): number {
+  return b.banners * CREDIT_COST.analyze + b.cards * cardsCost(6) + b.blogs * CREDIT_COST.blog + b.edits * CREDIT_COST.edit;
+}
+export function bundleLines(b: Bundle): string[] {
+  return [b.banners && `배너·포스터 ${b.banners}장`, b.cards && `인스타 카드뉴스 ${b.cards}세트`, b.blogs && `블로그 글 ${b.blogs}편`, b.edits && `수정·다시 만들기 ${b.edits}번`].filter((x): x is string => Boolean(x));
 }
 
 export type PlanCard = {
@@ -35,8 +39,10 @@ export type PlanCard = {
   price: number;
   /** 한 달에 받는 크레딧 (체험은 가입 때 한 번) */
   credits: number;
-  /** 이 정도 만들 수 있어요 */
+  /** 이 정도 만들 수 있어요 (한 줄) */
   example: string;
+  /** 한 달 꾸러미 */
+  bundle: Bundle;
   /** 고를 수 있는 디자인 스타일: auto = AI 추천만, guide = 가이드·트렌디 스타일, all = 전체 + 매장 배너형 */
   styles: "auto" | "guide" | "all";
   /** 고를 수 있는 크기: xbanner = X배너만 */
@@ -44,17 +50,26 @@ export type PlanCard = {
   quality: string;
   keep: string;
   rollover: string;
-  /** 추가 2,000크레딧 가격 (없으면 null) */
+  /** 추가 1,000크레딧 가격 (없으면 null) */
   topUp: number | null;
   extra: string;
 };
 
 export const PLAN_CARDS: PlanCard[] = [
-  { id: "free", name: "무료 체험", price: 0, credits: 200, example: "배너 1장 (시안 4장)", styles: "auto", sizes: "xbanner", quality: "미리보기 (워터마크)", keep: "7일", rollover: "—", topUp: null, extra: "—" },
-  { id: "lite", name: "라이트", price: 19000, credits: 2000, example: "배너 10장 (시안 40장)", styles: "guide", sizes: "all", quality: "화면용 PNG", keep: "최근 30개", rollover: "—", topUp: null, extra: "—" },
-  { id: "standard", name: "스탠다드", price: 39000, credits: 10000, example: "배너 20장 + 카드뉴스 6세트 + 수정 20번", styles: "all", sizes: "all", quality: "인쇄용 고화질", keep: "무제한", rollover: "다음 달까지", topUp: 8900, extra: "카드뉴스" },
-  { id: "pro", name: "프로", price: 79000, credits: 30000, example: "배너 60장 + 카드뉴스 20세트 + 블로그 20편", styles: "all", sizes: "all", quality: "인쇄용 고화질", keep: "무제한", rollover: "다음 달까지", topUp: 8500, extra: "카드뉴스 + 블로그" },
+  { id: "free", name: "무료 체험", price: 0, credits: 200, example: "배너 1장 (시안 4장)", bundle: { banners: 1, cards: 0, blogs: 0, edits: 0 }, styles: "auto", sizes: "xbanner", quality: "미리보기 (워터마크)", keep: "7일", rollover: "—", topUp: null, extra: "—" },
+  { id: "lite", name: "라이트", price: 9900, credits: 1000, example: "배너 2장 + 수정 6번", bundle: { banners: 2, cards: 0, blogs: 0, edits: 6 }, styles: "guide", sizes: "all", quality: "화면용 PNG", keep: "최근 30개", rollover: "—", topUp: null, extra: "—" },
+  { id: "standard", name: "스탠다드", price: 29000, credits: 4000, example: "배너 3장 + 카드뉴스 2세트 + 블로그 2편", bundle: { banners: 3, cards: 2, blogs: 2, edits: 18 }, styles: "all", sizes: "all", quality: "인쇄용 고화질", keep: "무제한", rollover: "다음 달까지", topUp: 5900, extra: "카드뉴스 + 블로그 + 시장 조사" },
+  { id: "pro", name: "프로", price: 59000, credits: 9000, example: "배너 6장 + 카드뉴스 4세트 + 블로그 4편", bundle: { banners: 6, cards: 4, blogs: 4, edits: 46 }, styles: "all", sizes: "all", quality: "인쇄용 고화질", keep: "무제한", rollover: "다음 달까지", topUp: 4900, extra: "카드뉴스 + 블로그 + 시장 조사" },
 ];
+
+/**
+ * 건당 구매 (2026-10-28 사용자 결정 "건당 구매도 두자", 화면용·인쇄용 두 가지). 배너 1장 = 시안 4장 + 수정 몇 번.
+ * 결제는 아직 없음. 사면 그 크레딧을 받는다 (카드뉴스·블로그는 구독 전용).
+ */
+export const SINGLE_PURCHASES = [
+  { id: "single_screen", name: "배너 1장 · 화면용", price: 4900, credits: 500, lines: ["시안 4장", "수정 3번", "화면용 PNG"] },
+  { id: "single_print", name: "배너 1장 · 인쇄용", price: 9900, credits: 800, lines: ["시안 4장", "수정 5번", "인쇄용 고화질"] },
+] as const;
 
 export function planCard(id: CreditPlan): PlanCard {
   return PLAN_CARDS.find((p) => p.id === id) ?? PLAN_CARDS[0];
@@ -72,7 +87,7 @@ export const CREDIT_USES: { label: string; credits: number }[] = [
   { label: "시장 조사 (요청에 평균 가격·시장 조사·다른 가게 참고, 스탠다드·프로 전용)", credits: 200 },
   { label: "인스타 카드뉴스 한 세트 (글 + 표지 사진 200, 내용 장마다 사진 100 · 6장 600, 스탠다드·프로 전용)", credits: 600 },
   { label: "카드뉴스 한 장 문구 다시 쓰기 (더 짧게·자세히·재밌게)", credits: 100 },
-  { label: "블로그 글 한 편 (제목 후보·소제목·사진 자리·해시태그, 프로 전용)", credits: 200 },
+  { label: "블로그 글 한 편 (제목 후보·소제목·사진 자리·해시태그, 스탠다드·프로 전용)", credits: 200 },
   { label: "편집기에서 직접 고치기 · 이미지 저장", credits: 0 },
 ];
 
@@ -118,7 +133,7 @@ export function cardsAllowed(plan: CreditPlan): boolean {
 
 /** 블로그 글 자동 작성을 쓸 수 있는 요금제 */
 export function blogAllowed(plan: CreditPlan): boolean {
-  return plan === "pro";
+  return plan === "standard" || plan === "pro";
 }
 
 /** 시장 조사(웹 검색으로 평균 가격·다른 가게 짜임새)를 쓸 수 있는 요금제 */
