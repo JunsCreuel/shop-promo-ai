@@ -1,0 +1,42 @@
+# 회귀 테스트 2: 배포된 사이트 점검 (2026-10-30 사용자 요청)
+# main 에 올라가면 App Hosting 빌드가 끝날 때까지 기다렸다가, 실제 사이트의 화면·API 가 서버 오류 없이 도는지 본다.
+# 매일 아침 9시(한국)에도 한 번, Actions 화면에서 손으로도 돌릴 수 있다. AI 는 부르지 않는다 (비용 없음).
+# 필요한 GitHub 설정 (Settings → Secrets and variables → Actions):
+#   SMOKE_URL       = 배포 사이트 주소 (Secrets)
+#   SMOKE_TEST_KEY  = 시험 로그인 키 (Secrets, Firebase 콘솔의 SMOKE_TEST_KEY 와 같은 값. 출시 전 삭제)
+name: Smoke
+
+on:
+  push:
+    branches: [main]
+  schedule:
+    - cron: "0 0 * * *"
+  workflow_dispatch:
+
+concurrency:
+  group: smoke
+  cancel-in-progress: true
+
+jobs:
+  smoke:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      SMOKE_URL: ${{ secrets.SMOKE_URL }}
+      SMOKE_TEST_KEY: ${{ secrets.SMOKE_TEST_KEY }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: 사이트 주소 확인
+        run: |
+          if [ -z "$SMOKE_URL" ]; then echo "GitHub Secrets 에 SMOKE_URL 이 없어요"; exit 1; fi
+      - name: 배포 빌드 기다리기 (main 에 올렸을 때만)
+        if: github.event_name == 'push'
+        run: sleep 660
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      - name: 사이트 점검
+        run: npx playwright test -c tests/smoke/playwright.config.ts

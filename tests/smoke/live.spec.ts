@@ -1,0 +1,115 @@
+import { expect, test, type Page } from "@playwright/test";
+
+/**
+ * 배포 후 사이트 점검 (회귀 테스트). 기능을 추가할 때마다 예전 화면이 깨지지 않았는지 자동으로 본다.
+ * - 로그인 없이: 공개 화면이 열리는지, 로그인 화면으로 보내는지, API 가 "로그인 필요"로 막는지 (서버 오류 500 이 아니라)
+ * - 시험 계정으로(SMOKE_TEST_KEY 가 있을 때만): 작업 화면·내 디자인·카드뉴스·블로그·요금제가 오류 없이 열리는지
+ * AI 는 부르지 않는다. 새 화면을 만들면 아래 목록에 한 줄씩 더한다.
+ */
+
+const KEY = process.env.SMOKE_TEST_KEY ?? "";
+const ERROR_TEXT = /This page couldn.t load|Application error|Internal Server Error|server-side exception/i;
+
+async function open(page: Page, path: string) {
+  const res = await page.goto(path, { waitUntil: "domcontentloaded" });
+  expect(res, `${path} 응답 없음`).not.toBeNull();
+  expect(res!.status(), `${path} 상태 코드`).toBeLessThan(500);
+  await page.waitForLoadState("load");
+  await expect(page.locator("body")).not.toHaveText(ERROR_TEXT);
+  return res!;
+}
+
+test.describe("로그인 없이", () => {
+  for (const path of ["/", "/pricing", "/login", "/terms", "/privacy"]) {
+    test(`공개 화면 ${path}`, async ({ page }) => {
+      await open(page, path);
+    });
+  }
+
+  for (const path of ["/create", "/designs", "/create/cards", "/create/blog", "/banner", "/admin/stats"]) {
+    test(`로그인 필요 화면 ${path} → 로그인으로`, async ({ page }) => {
+      await open(page, path);
+      await expect(page).toHaveURL(/\/login/);
+    });
+  }
+
+  const apis: [string, string][] = [
+    ["GET", "/api/designs"],
+    ["POST", "/api/auto/analyze"],
+    ["POST", "/api/auto/image"],
+    ["POST", "/api/auto/edit"],
+    ["POST", "/api/auto/fill"],
+    ["POST", "/api/auto/cards"],
+    ["POST", "/api/auto/blog"],
+    ["POST", "/api/onboarding"],
+    ["POST", "/api/admin/members/someone123"],
+    ["POST", "/api/admin/lab"],
+  ];
+  for (const [method, path] of apis) {
+    test(`API ${method} ${path} → 로그인 필요로 막힘`, async ({ request }) => {
+      const res = await request.fetch(path, { method, data: method === "POST" ? {} : undefined });
+      expect(res.status(), `${path} 가 서버 오류 없이 막혀야 함`).toBeGreaterThanOrEqual(400);
+      expect(res.status(), `${path} 가 서버 오류 없이 막혀야 함`).toBeLessThan(500);
+    });
+  }
+
+  test("시험 로그인은 키가 틀리면 404", async ({ request }) => {
+    const res = await request.post("/api/test/login", { headers: { "x-smoke-key": "wrong-key-wrong-key-wrong-key" } });
+    expect(res.status()).toBe(404);
+  });
+});
+
+test.describe("시험 계정으로", () => {
+  test.skip(!KEY, "SMOKE_TEST_KEY 가 없어서 로그인 점검은 건너뜀");
+
+  test.beforeEach(async ({ page }) => {
+    const res = await page.request.post("/api/test/login", { headers: { "x-smoke-key": KEY } });
+    const body = await res.json().catch(() => ({}));
+    expect(res.status(), `시험 로그인 실패: ${JSON.stringify(body)}`).toBe(200);
+  });
+
+  test("배너 만들기 화면 (입력 양식)", async ({ page }) => {
+    await open(page, "/create");
+    await expect(page).toHaveURL(/\/create(\?|$)/);
+    await expect(page.getByLabel("가게 이름")).toBeVisible();
+    await expect(page.getByRole("button", { name: /^만들기/ })).toBeVisible();
+  });
+
+  test("내 디자인", async ({ page }) => {
+    await open(page, "/designs");
+    await expect(page.getByRole("heading", { name: "내 디자인" })).toBeVisible();
+  });
+
+  test("카드뉴스", async ({ page }) => {
+    await open(page, "/create/cards");
+  });
+
+  test("블로그 글", async ({ page }) => {
+    await open(page, "/create/blog");
+    await expect(page.locator("body")).not.toContainText("전용이에요");
+  });
+
+  test("요금제·첫 화면(로고)", async ({ page }) => {
+    await open(page, "/pricing");
+    await open(page, "/?home=1");
+  });
+
+  test("편집기", async ({ page }) => {
+    await open(page, "/banner");
+  });
+
+  test("가입 후 질문은 이미 답한 계정이면 작업 화면으로", async ({ page }) => {
+    await open(page, "/create/welcome");
+    await expect(page).toHaveURL(/\/create(\?|$)/);
+  });
+
+  test("내 디자인 목록 API", async ({ page }) => {
+    const res = await page.request.get("/api/designs");
+    expect(res.status()).toBe(200);
+  });
+
+  test("관리자 화면은 원장님 계정에 막힘", async ({ page }) => {
+    const res = await page.request.post("/api/admin/members/someone123", { data: { plan: "pro" } });
+    expect(res.status()).toBe(403);
+  });
+});

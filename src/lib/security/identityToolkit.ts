@@ -102,3 +102,18 @@ export async function sendPasswordResetEmail(email: string): Promise<void> {
   });
   if (!result.ok && result.code !== "EMAIL_NOT_FOUND") console.warn("[auth] 재설정 메일 보내기 실패", result.code);
 }
+
+/**
+ * 서버가 만든 커스텀 토큰으로 로그인해 ID 토큰을 받는다 (시험용 로그인 전용, lib/auth/smokeLogin.ts).
+ * 실패하면 Firebase 오류 코드.
+ */
+export async function signInWithCustomToken(token: string): Promise<{ ok: true; idToken: string } | { ok: false; code: string }> {
+  const r = await call<{ idToken: string }>("accounts:signInWithCustomToken", { token, returnSecureToken: true });
+  return r.ok ? { ok: true, idToken: r.data.idToken } : { ok: false, code: r.code };
+}
+
+/** 이메일·비밀번호로 로그인해 ID 토큰을 받는다 (실패하면 Firebase 오류 코드, 시험용 로그인 전용) */
+export async function signInWithPasswordCode(email: string, password: string): Promise<{ ok: true; idToken: string } | { ok: false; code: string }> {
+  const r = await call<{ idToken: string }>("accounts:signInWithPassword", { email, password, returnSecureToken: true });
+  return r.ok ? { ok: true, idToken: r.data.idToken } : { ok: false, code: r.code };
+}

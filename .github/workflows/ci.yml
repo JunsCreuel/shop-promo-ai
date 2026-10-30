@@ -1,0 +1,31 @@
+# 회귀 테스트 1: 코드를 올릴 때마다 자동 검사 (2026-10-30 사용자 요청)
+# 타입 검사 · 코드 검사 · 단위 테스트(서버/브라우저 경계 검사 포함). 깨지면 GitHub 에 ✗ 가 뜬다.
+name: CI
+
+on:
+  push:
+    branches: [mvp, main]
+  pull_request:
+  workflow_dispatch:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: 타입 검사
+        run: npx tsc --noEmit -p .
+      - name: 코드 검사
+        run: npx eslint src --quiet
+      - name: 단위 테스트
+        run: npm test
