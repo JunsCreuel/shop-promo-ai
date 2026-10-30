@@ -14,7 +14,7 @@ concurrency:
 
 jobs:
   check:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
@@ -23,6 +23,9 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci
+      # PageProps 같은 Next.js 화면 타입은 개발·빌드 때 만들어지므로 먼저 만든다
+      - name: Next.js 타입 만들기
+        run: npx next typegen
       - name: 타입 검사
         run: npx tsc --noEmit -p .
       - name: 코드 검사
