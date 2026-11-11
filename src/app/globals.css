@@ -6,10 +6,12 @@
  * 흰 바탕 + 진한 글자 + 주황(에르메스 느낌) 한 가지.
  */
 @theme {
-  /* 본문·버튼·입력칸: Pretendard / 제목·로고: G마켓 산스 (font-display) */
+  /* 본문·버튼·입력칸·제목: Pretendard (제목은 굵게·자간 좁게, font-display) / 로고만 G마켓 산스 (font-logo)
+     2026-11-11 사용자 선택: 제목의 G마켓 산스가 "도형을 텍스트화한 느낌" → 프리텐다드 */
   --font-sans: "Pretendard Variable", Pretendard, -apple-system, BlinkMacSystemFont, system-ui, "Apple SD Gothic Neo", "Noto Sans KR",
     "Malgun Gothic", sans-serif;
-  --font-display: var(--font-gmarket), "Pretendard Variable", Pretendard, -apple-system, system-ui, sans-serif;
+  --font-display: "Pretendard Variable", Pretendard, -apple-system, BlinkMacSystemFont, system-ui, "Apple SD Gothic Neo", sans-serif;
+  --font-logo: var(--font-gmarket), "Pretendard Variable", Pretendard, sans-serif;
 
   /* 주색: 주황 */
   --color-brand-50: #fff6f0;
@@ -121,11 +123,15 @@ body {
   -webkit-font-smoothing: antialiased;
 }
 
-/* 제목은 G마켓 산스 */
+/* 제목은 프리텐다드 굵게, 자간을 조금 좁게 */
 h1,
 h2,
 h3 {
   font-family: var(--font-display);
+  letter-spacing: -0.025em;
+}
+.font-display {
+  letter-spacing: -0.025em;
 }
 
 /* 키보드로 이동할 때 보이는 테두리 */

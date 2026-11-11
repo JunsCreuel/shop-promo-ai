@@ -316,7 +316,7 @@ function Row({ title, required, optional, error, count, children }: { title: str
   return (
     <section className="grid gap-4 border-t border-line-soft py-7 first:border-t-0 first:pt-0 xl:grid-cols-[140px_1fr] xl:gap-8 xl:py-8 xl:first:pt-0">
       <div className="flex items-baseline justify-between gap-2 xl:block">
-        <h2 className={`text-base font-semibold ${error ? "text-danger" : "text-ink"}`}>
+        <h2 className={`text-base font-bold ${error ? "text-danger" : "text-ink"}`}>
           {title}
           {required && <span className="ml-0.5 text-muted">*</span>}
           {optional && <span className="ml-1.5 text-xs font-normal text-muted">선택</span>}
