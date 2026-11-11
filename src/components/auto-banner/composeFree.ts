@@ -44,7 +44,8 @@ function offerNumber(offer: string): { big: string; small: string } | null {
   return { big, small: offer.replace(m[0], " ").replace(/\s+/g, " ").trim().slice(0, 12) };
 }
 
-export function composeFree(plan: LayoutPlan, c: Content, size: BannerSize, image: string | null, cutout: string | null, accentOverride: string | null = null): Out {
+/** reserve = 사진이 아직 오는 중: 사진 자리를 비워 둔 채 그린다 (사진이 와도 배치가 바뀌지 않게) */
+export function composeFree(plan: LayoutPlan, c: Content, size: BannerSize, image: string | null, cutout: string | null, accentOverride: string | null = null, reserve = false): Out {
   const W = size.width;
   const H = size.height;
   const u = Math.min(W, H) / 1080;
@@ -56,8 +57,8 @@ export function composeFree(plan: LayoutPlan, c: Content, size: BannerSize, imag
 
   // ── 사진 자리 정하기 (사진이 없으면 글자만) ──
   let place = plan.photo;
-  if (!image && !cutout) place = "none";
-  if (place === "cutout" && !cutout) place = land ? "right" : "top";
+  if (!image && !cutout && !reserve) place = "none";
+  if (place === "cutout" && !cutout && !reserve) place = land ? "right" : "top";
   if (land && (place === "top" || place === "bottom" || place === "inset_round" || place === "inset_arch")) place = "right";
   if (tall && (place === "left" || place === "right")) place = "top";
   const fullBg = place === "full_bg";
@@ -70,6 +71,11 @@ export function composeFree(plan: LayoutPlan, c: Content, size: BannerSize, imag
   const col: PartColors = { main: accent, onMain: onAccent, ink, accent };
   const pillCol: PartColors = dark ? { main: "#ffffff", onMain: "#161616", ink, accent } : { main: ink, onMain: lum(ink) < 0.4 ? "#ffffff" : "#161616", ink, accent };
 
+  /** 사진 칸. 사진이 아직 없고 자리만 잡아 둘 때는 옅은 판을 둔다 ("사진 넣기" 글자 대신) */
+  const pic = (x: number, y: number, w: number, h: number, extra: Parameters<typeof photoLayer>[5] = {}): Layer =>
+    image || !reserve
+      ? photoLayer(image, x, y, w, h, extra)
+      : ({ id: "photo", kind: "rect", x: r(x), y: r(y), width: r(w), height: r(h), fill: { from: rgba(accent, 0.22), to: rgba(plan.ink.length === 7 ? plan.ink : "#161616", 0.12), dir: "diagonal" }, cornerRadius: extra.cornerRadius, locked: true } as ShapeLayer);
   const pad = Math.min(W, H) * (plan.direction === "quiet_luxe" ? 0.1 : 0.07);
   const hasContact = Boolean(c.phone || c.name);
   const bandOn = plan.blocks.includes("contact_band") && hasContact;
@@ -80,17 +86,17 @@ export function composeFree(plan: LayoutPlan, c: Content, size: BannerSize, imag
   let photoBox: Box | null = null;
 
   if (place === "full_bg") {
-    L.push(photoLayer(image, 0, 0, W, H, { locked: true }));
+    L.push(pic(0, 0, W, H, { locked: true }));
     L.push({ id: "fr-shade", kind: "rect", x: 0, y: 0, width: W, height: H, fill: { from: "rgba(0,0,0,0.25)", to: "rgba(0,0,0,0.78)", dir: "vertical" }, locked: true, stretch: true });
   } else if (place === "top" || place === "bottom") {
     const ph = bottom * share;
     photoBox = { x: 0, y: place === "top" ? 0 : bottom - ph, w: W, h: ph };
-    L.push(photoLayer(image, photoBox.x, photoBox.y, photoBox.w, photoBox.h, { locked: true }));
+    L.push(pic(photoBox.x, photoBox.y, photoBox.w, photoBox.h, { locked: true }));
     text = { x: pad, y: place === "top" ? ph + pad * 0.8 : pad, w: W - pad * 2, h: bottom - ph - pad * 1.8 };
   } else if (place === "left" || place === "right") {
     const pw = W * share;
     photoBox = { x: place === "left" ? 0 : W - pw, y: 0, w: pw, h: bottom };
-    L.push(photoLayer(image, photoBox.x, photoBox.y, photoBox.w, photoBox.h, { locked: true }));
+    L.push(pic(photoBox.x, photoBox.y, photoBox.w, photoBox.h, { locked: true }));
     text = { x: place === "left" ? pw + pad : pad, y: pad, w: W - pw - pad * 2, h: bottom - pad * 2 };
   } else if (place === "cutout") {
     // 주인공 누끼는 아래쪽(가로·정사각은 오른쪽)에 크게, 글 칸과 살짝 겹쳐 앞에 놓는다 (뒤에 판을 깔지 않음)
@@ -229,7 +235,7 @@ export function composeFree(plan: LayoutPlan, c: Content, size: BannerSize, imag
       const ph = Math.min(w * 0.75, text.h * share * (tall ? 1 : 0.6));
       const pw = Math.min(w, ph * 1.25);
       const px = align === "center" ? x + (w - pw) / 2 : x;
-      out.push(photoLayer(image, px, y, pw, ph, { cornerRadius: place === "inset_arch" ? [pw / 2, pw / 2, r(12 * u), r(12 * u)] : r(28 * u) }));
+      out.push(pic(px, y, pw, ph, { cornerRadius: place === "inset_arch" ? [pw / 2, pw / 2, r(12 * u), r(12 * u)] : r(28 * u) }));
       return { layers: out, h: ph };
     }
     if (b === "checklist") {

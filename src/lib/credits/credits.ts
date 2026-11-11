@@ -47,6 +47,9 @@ function fresh(): CreditDoc & { createdAt: string; updatedAt: string } {
 export async function getCreditStatus(user: SessionUser): Promise<CreditStatus> {
   if (isUnlimited(user)) return { plan: "pro", balance: 0, unlimited: true };
   const ref = db.collection(CREDITS).doc(user.uid);
+  // 보통은 읽기 한 번이면 된다 (화면을 열 때마다 불리므로 빠르게). 문서가 없거나(처음) 예전 단위일 때만 거래로 만든다·바꾼다
+  const cur = (await ref.get()).data() as CreditDoc | undefined;
+  if (cur && cur.unit === UNIT) return { plan: cur.plan, balance: cur.balance, unlimited: false };
   const doc = await db.runTransaction(async (tx) => {
     const snap = await tx.get(ref);
     if (snap.exists) return migrate(tx, ref, snap.data() as CreditDoc);

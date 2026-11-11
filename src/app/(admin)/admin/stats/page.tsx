@@ -36,6 +36,11 @@ const won = (n: number) => `${Math.round(n).toLocaleString("ko-KR")}원`;
 const num = (n: number) => n.toLocaleString("ko-KR");
 const sumOf = (days: DayUsage[], key: "actions" | "refunds" | "staff", action: string) => days.reduce((n, d) => n + (d[key][action] ?? 0), 0);
 const total = (r: Record<string, number>) => Object.values(r).reduce((a, b) => a + b, 0);
+/** 최근 30일 한 번에 걸린 평균 시간 (초). 잰 기록이 없으면 — */
+const avgSec = (days: DayUsage[], action: string) => {
+  const n = days.reduce((s, d) => s + (d.msN[action] ?? 0), 0);
+  return n ? `${(days.reduce((s, d) => s + (d.ms[action] ?? 0), 0) / n / 1000).toFixed(1)}초` : "—";
+};
 
 async function count(q: FirebaseFirestore.Query): Promise<number> {
   try {
@@ -120,6 +125,7 @@ export default async function StatsPage() {
                 <th className="px-4 py-2.5 text-right font-medium">7일</th>
                 <th className="px-4 py-2.5 text-right font-medium">30일</th>
                 <th className="px-4 py-2.5 text-right font-medium">실패율</th>
+                <th className="px-4 py-2.5 text-right font-medium">평균 시간</th>
                 <th className="px-4 py-2.5 text-right font-medium">관리자 30일</th>
               </tr>
             </thead>
@@ -134,10 +140,17 @@ export default async function StatsPage() {
                     <td className="px-4 py-2.5 text-right">{num(sumOf(week, "actions", a))}</td>
                     <td className="px-4 py-2.5 text-right font-bold">{num(n30)}</td>
                     <td className={`px-4 py-2.5 text-right ${n30 && fail / n30 > 0.1 ? "font-bold text-danger" : "text-muted"}`}>{n30 ? `${Math.round((fail / n30) * 100)}%` : "—"}</td>
+                    <td className="px-4 py-2.5 text-right text-muted">{avgSec(usage, a)}</td>
                     <td className="px-4 py-2.5 text-right text-muted">{num(sumOf(usage, "staff", a))}</td>
                   </tr>
                 );
               })}
+              <tr>
+                <th className="px-4 py-2.5 font-medium text-body">누끼 (사진에 포함)</th>
+                <td colSpan={4} />
+                <td className="px-4 py-2.5 text-right text-muted">{avgSec(usage, "cutout")}</td>
+                <td />
+              </tr>
             </tbody>
           </table>
         </div>

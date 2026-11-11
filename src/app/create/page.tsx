@@ -18,11 +18,13 @@ export default async function CreatePage({ searchParams }: PageProps<"/create">)
   const isAdmin = user?.role === "manager";
   // 남은 크레딧 (처음이면 무료 체험 크레딧으로 만든다). Firestore 가 안 되면 숫자만 빼고 화면은 연다
   // 처음 온 원장님은 가입 후 질문부터 (답이나 건너뛰기 기록이 있으면 넘어감). Firestore 가 안 되면 질문 없이 연다
-  const profile = user && !isAdmin ? await getOnboarding(user.uid).catch(() => undefined) : undefined;
+  // 가입 후 질문 답 · 남은 크레딧 · 관리자가 고친 문장을 동시에 읽는다 (차례로 읽으면 그만큼 화면이 늦게 뜬다)
+  const [profile, credits, content] = await Promise.all([
+    user && !isAdmin ? getOnboarding(user.uid).catch(() => undefined) : undefined,
+    user ? getCreditStatus(user).catch(() => null) : null,
+    getSiteContent(),
+  ]);
   if (user && !isAdmin && profile === null && !d) redirect("/create/welcome");
-  const credits = user ? await getCreditStatus(user).catch(() => null) : null;
-  // 관리자 화면에서 고친 예시 문장
-  const content = await getSiteContent();
   return (
     <StudioShell admin={isAdmin}>
       <SiteTextProvider texts={{}} lists={content.lists} admin={false}>

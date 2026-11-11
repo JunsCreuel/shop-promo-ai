@@ -6,6 +6,7 @@ import { z } from "zod";
 import { HttpError, handleRouteError, jsonError, readJson } from "@/lib/http";
 import { clientIpFrom } from "@/lib/security/clientIp";
 import { rateLimit } from "@/lib/security/rateLimit";
+import { recordTime } from "@/lib/admin/usage";
 import { ImageGenError, generateBackground, generateHero, isImageConfigured, removeBackground, verifyHero } from "@/lib/auto/imageGen";
 import { PHOTO_LOOK_IDS } from "@/components/auto-banner/looks";
 import { CARD_IMAGE_IDS, CARD_IMAGE_PRESETS, STYLE_IDS, STYLE_PRESETS, type CardImageId, type StyleId } from "@/components/auto-banner/presets";
@@ -86,6 +87,7 @@ export async function POST(request: Request) {
     charge = await chargeCredits(user, body.count > 1 ? "imageSet" : "image", body.ticket);
     // 새 디자인 쿠폰으로 무료인 요청은 1장씩 (화면이 시안 4장을 스타일마다 따로 부른다)
     const count = charge.ticket ? 1 : body.count;
+    const t0 = Date.now();
     const imgs =
       "hero" in body
         ? await generateHero(body.hero.prompt, body.hero.aspect, body.look, count)
@@ -100,7 +102,9 @@ export async function POST(request: Request) {
     // 트렌디 배치는 주인공만 오린 누끼 사진도 같이 (같은 크레딧 안에서, 실패하면 원래 사진만)
     const preset = "hero" in body ? null : (CARD_IMAGE_PRESETS[body.style as CardImageId] ?? STYLE_PRESETS[body.style as StyleId]);
     const trend = Boolean(preset) && !("hero" in body) && body.cutout && Boolean(preset?.layout || preset?.cutout);
+    const t1 = Date.now();
     const cutout = trend ? await removeBackground(img.falUrl) : null;
+    await Promise.all([recordTime(count > 1 ? "imageSet" : "image", t1 - t0), trend ? recordTime("cutout", Date.now() - t1) : null]);
     return NextResponse.json({ ok: true, image: img.dataUrl, images: imgs.length > 1 ? imgs.map((g) => g.dataUrl) : undefined, cutout, width: img.width, height: img.height, ...creditsForResponse(charge) });
   } catch (err) {
     // AI 가 실패하면 뺀 크레딧을 돌려준다

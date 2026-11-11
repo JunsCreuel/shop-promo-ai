@@ -76,6 +76,10 @@ type Result = {
   /** AI 배치 설계도 (2026-10-27 B): 고른 시안의 설계도 · 시안 4장의 설계도 */
   plan?: LayoutPlan;
   draftPlans?: LayoutPlan[];
+  /** 시안마다 사진을 아직 그리는 중인지 (글자 배치는 먼저 보여 주고 사진은 오는 대로 채운다, 2026-11-10 속도) */
+  pending?: boolean[];
+  /** 그릴 때만 쓰는 표시: 사진 자리를 비워 둔 채 그린다 */
+  wait?: boolean;
   /** 시안 4장 중 하나를 골랐는지 (고르기 전에는 4장을 나란히 보여 준다) */
   picked?: boolean;
   cutouts?: Record<number, string | null>;
@@ -310,25 +314,57 @@ export default function AutoCreate({ initialName = "", initialIndustry = "", ini
       const sc = STYLE_PRESETS[st].scheme;
       return sc ? [sc.bg, o.color ?? sc.accent] : [pal.accent, bg];
     };
-    const shot = (st: StyleId, n: number) => callImage(st, orientationOf(size.width, size.height), r?.design.subject ?? "", colorsOf(st), o.mood, cur.ticket, r?.design.industry ?? "", true, o.look, n);
+    // 고른 설계도가 있으면 그 설계도의 바탕색·강조색에 맞춘 사진을 받는다
+    const shot = (st: StyleId, n: number) => callImage(st, orientationOf(size.width, size.height), r?.design.subject ?? "", cur.plan ? [cur.plan.bg, o.color ?? cur.plan.accent] : colorsOf(st), o.mood, cur.ticket, r?.design.industry ?? "", true, o.look, n);
     let res: ImageResponse;
     let styles: StyleId[] | undefined;
-    let draftPlans: LayoutPlan[] | undefined;
     let cutouts: Record<number, string | null> | undefined;
     // AI 배치 설계도가 있으면 시안 4장 = 설계도 4개 (설계도마다 사진 1장, 글자만인 설계도는 사진 없이)
     const plans = first && cur.mode === "style" && o.preset === "auto" ? plansOf(r) : [];
     if (plans.length > 1) {
-      const all = await Promise.all(
-        plans.map((pl) =>
-          pl.photo === "none"
-            ? Promise.resolve<ImageResponse>({ kind: "ok", image: "", cutout: null })
-            : callImage(pl.photoStyle, orientationOf(size.width, size.height), r?.design.subject ?? "", [pl.bg, o.color ?? pl.accent], o.mood, cur.ticket, r?.design.industry ?? "", true, o.look, 1),
-        ),
+      // 글자 배치(설계도 4개)를 바로 보여 주고, 사진은 한 장씩 오는 대로 채운다 (다 올 때까지 빈 화면으로 기다리지 않게)
+      setResult((x) =>
+        x ? { ...x, style: plans[0].photoStyle, plan: plans[0], draftPlans: plans, photos: plans.map(() => ""), cutouts: {}, pending: plans.map((pl) => pl.photo !== "none"), pickPhoto: 0, picked: false, photoStatus: "loading" } : x,
       );
-      const ok = all.flatMap((x, i) => (x.kind === "ok" ? [{ image: x.image, cutout: x.cutout ?? null, plan: plans[i] }] : []));
-      res = ok.length ? { kind: "ok", image: ok[0].image, cutout: ok[0].cutout, images: ok.length > 1 ? ok.map((x) => x.image) : undefined } : all[0];
-      if (ok.length) draftPlans = ok.map((x) => x.plan);
-      cutouts = Object.fromEntries(ok.map((x, i) => [i, x.cutout]));
+      let okCount = 0;
+      let fail: ImageResponse | null = null;
+      await Promise.all(
+        plans.map(async (pl, i) => {
+          if (pl.photo === "none") {
+            okCount++;
+            return;
+          }
+          const got = await callImage(pl.photoStyle, orientationOf(size.width, size.height), r?.design.subject ?? "", [pl.bg, o.color ?? pl.accent], o.mood, cur.ticket, r?.design.industry ?? "", true, o.look, 1);
+          if (id !== req.current) return;
+          if (got.kind === "ok") okCount++;
+          else fail = got;
+          const image = got.kind === "ok" ? got.image : "";
+          const cut = got.kind === "ok" ? (got.cutout ?? null) : null;
+          setResult((x) => {
+            if (!x?.photos || !x.pending) return x;
+            const photos = x.photos.map((p, j) => (j === i ? image : p));
+            const pending = x.pending.map((p, j) => (j === i ? false : p));
+            // 지금 고른(기본은 첫) 시안의 사진이면 결과 사진으로도 둔다
+            const mine = i === (x.pickPhoto ?? 0) ? { photo: image || undefined, cutout: cut } : {};
+            return { ...x, photos, pending, cutouts: { ...(x.cutouts ?? {}), [i]: cut }, ...mine };
+          });
+        }),
+      );
+      if (id !== req.current) return;
+      const failed = fail as ImageResponse | null;
+      setResult((x) =>
+        x
+          ? {
+              ...x,
+              pending: undefined,
+              // 사진이 한 장도 안 됐으면 글자만 있는 시안으로 두고 이유를 알린다
+              // 이미 시안을 골라 다른 작업(수정·검수)을 하는 중이면 그 상태를 건드리지 않는다
+              photoStatus: x.picked ? x.photoStatus : okCount ? "idle" : failed?.kind === "off" ? "off" : "error",
+              photoMsg: x.picked ? x.photoMsg : !okCount && failed?.kind === "error" ? failed.message : undefined,
+            }
+          : x,
+      );
+      return;
     } else if (first) {
       const plan: StyleId[] =
         cur.mode === "style" && o.preset === "auto"
@@ -351,10 +387,9 @@ export default function AutoCreate({ initialName = "", initialIndustry = "", ini
           ? // 사진이 오기 전에 고친 버전에도 사진을 채운다
             {
               ...x,
-              style: draftPlans?.[0].photoStyle ?? styles?.[0] ?? x.style,
+              style: styles?.[0] ?? x.style,
               draftStyles: styles,
-              plan: draftPlans?.[0] ?? x.plan,
-              draftPlans,
+              draftPlans: undefined,
               photo: res.image,
               cutout: "cutout" in res ? (res.cutout ?? null) : null,
               photos: res.images,
@@ -490,7 +525,7 @@ export default function AutoCreate({ initialName = "", initialIndustry = "", ini
       if (res.mode === "shop") return res.spec ? { size, ...composeSpec(res.spec, footerFacts, photo, size) } : null;
       const pal = withAccent(PALETTES[eff.mood][0], eff.color);
       const content = buildContent({ ...shop, photo: null }, eff, pick.title, new Date(), aiCopy, brief.address.trim() || (ai.status === "done" ? (ai.result?.shop.address ?? "") : ""), pick.sub);
-      if (res.plan) return { size, ...composeFree(res.plan, content, size, res.photo || null, res.cutout ?? null, eff.color) };
+      if (res.plan) return { size, ...composeFree(res.plan, content, size, res.photo || null, res.cutout ?? null, eff.color, Boolean(res.wait)) };
       return { size, ...composeStyled(STYLE_PRESETS[res.style], content, pal, size, res.photo ?? null, eff.audience, { textScale: eff.textScale, decor: eff.decor }, eff.color, res.cutout ?? null) };
     },
     [photos, footerFacts, eff, shop, aiCopy, ai, pick.title, pick.sub, brief.address],
@@ -517,7 +552,7 @@ export default function AutoCreate({ initialName = "", initialIndustry = "", ini
   const drafts: SetItem[] | null = useMemo(
     () =>
       result && result.photos && result.photos.length > 1 && !result.picked
-        ? result.photos.map((p, i) => buildItem({ ...result, style: result.draftPlans?.[i]?.photoStyle ?? result.draftStyles?.[i] ?? result.style, plan: result.draftPlans?.[i] ?? result.plan, photo: p, cutout: result.cutouts?.[i] ?? null, view: -1 })).filter((d): d is SetItem => Boolean(d))
+        ? result.photos.map((p, i) => buildItem({ ...result, style: result.draftPlans?.[i]?.photoStyle ?? result.draftStyles?.[i] ?? result.style, plan: result.draftPlans?.[i] ?? result.plan, photo: p, cutout: result.cutouts?.[i] ?? null, wait: result.pending?.[i], view: -1 })).filter((d): d is SetItem => Boolean(d))
         : null,
     [result, buildItem],
   );
@@ -599,8 +634,9 @@ export default function AutoCreate({ initialName = "", initialIndustry = "", ini
    */
   async function pickVariant(i: number) {
     // 글자만인 설계도는 사진이 빈 문자열이라 undefined 로만 확인한다
-    if (!result || result.photos?.[i] === undefined || result.photoStatus === "loading") return;
-    if (result.pickPhoto === i) return setResult((x) => (x ? { ...x, picked: true } : x));
+    // 다른 시안의 사진이 아직 오는 중이어도, 다 그려진 시안은 바로 고를 수 있다
+    if (!result || result.photos?.[i] === undefined || result.pending?.[i] || (result.photoStatus === "loading" && !result.pending)) return;
+    if (result.pickPhoto === i) return setResult((x) => (x ? { ...x, picked: true, photoStatus: x.pending ? "idle" : x.photoStatus } : x));
     const id = req.current;
     const src = result.photos![i];
     const plan = result.draftPlans?.[i] ?? result.plan;
@@ -872,7 +908,7 @@ export default function AutoCreate({ initialName = "", initialIndustry = "", ini
           <div className="mt-6">
             {result ? (
               drafts ? (
-                <Drafts key={`d-${result.regen}-${fontsTick}`} items={drafts} fontFamily={fontFamily} onPick={(i) => void pickVariant(i)} busy={result.photoStatus === "loading"} watermark={Boolean(initialCredits && !initialCredits.unlimited && watermarkOn(initialCredits.plan))} />
+                <Drafts key={`d-${result.regen}-${fontsTick}`} items={drafts} fontFamily={fontFamily} onPick={(i) => void pickVariant(i)} busy={result.photoStatus === "loading" && !result.pending} pending={result.pending} note={result.photoStatus === "off" ? "사진 기능이 아직 연결되지 않았어요." : result.photoStatus === "error" ? (result.photoMsg ?? "") : ""} watermark={Boolean(initialCredits && !initialCredits.unlimited && watermarkOn(initialCredits.plan))} />
               ) : (
               <ResultCard
                 key={`${result.sizeId}-${result.style}-${result.regen}-${fontsTick}`}
@@ -1223,10 +1259,11 @@ function ResultCard({
 }
 
 /** 시안 4장: 완성된 배너를 나란히 보여 주고 하나를 고르게 한다 (고르면 크게 보며 고치기) */
-function Drafts({ items, fontFamily, onPick, busy, watermark }: { items: SetItem[]; fontFamily: string; onPick: (i: number) => void; busy: boolean; watermark: boolean }) {
+function Drafts({ items, fontFamily, onPick, busy, pending, note, watermark }: { items: SetItem[]; fontFamily: string; onPick: (i: number) => void; busy: boolean; pending?: boolean[]; note?: string; watermark: boolean }) {
   const tall = items[0] && items[0].size.height / items[0].size.width >= 2;
   const wide = items[0] && items[0].size.width / items[0].size.height > 1.6;
   return (
+    <>
     <div className={`grid gap-4 ${wide ? "grid-cols-1" : tall ? "grid-cols-2 xl:grid-cols-4" : "grid-cols-2"}`} role="radiogroup" aria-label="시안">
       {items.map((it, i) => (
         <button
@@ -1236,17 +1273,27 @@ function Drafts({ items, fontFamily, onPick, busy, watermark }: { items: SetItem
           aria-checked={false}
           aria-label={`시안 ${i + 1}`}
           onClick={() => onPick(i)}
-          disabled={busy}
-          className="press group relative overflow-hidden rounded-card border border-line-soft bg-subtle p-2 text-left transition-colors hover:border-brand-500 disabled:opacity-60"
+          disabled={busy || pending?.[i]}
+          aria-busy={pending?.[i] || undefined}
+          className={`press group relative overflow-hidden rounded-card border border-line-soft bg-subtle p-2 text-left transition-colors hover:border-brand-500 ${busy ? "disabled:opacity-60" : ""}`}
         >
           <span className="pointer-events-none block">
             <LiveCanvas item={it} fontFamily={fontFamily} maxH={wide ? 260 : tall ? 520 : 380} onChange={() => {}} watermark={watermark} />
           </span>
           <span className="absolute left-3 top-3 rounded-full bg-ink/85 px-2.5 py-0.5 text-xs font-bold text-white">시안 {i + 1}</span>
-          <span className="absolute inset-x-2 bottom-2 hidden items-center justify-center rounded-btn bg-brand-700 py-2 text-sm font-medium text-white group-hover:flex">이 시안으로</span>
+          {pending?.[i] ? (
+            <span className="absolute right-3 top-3 inline-flex items-center gap-1.5 rounded-full bg-white/90 px-2.5 py-1 text-xs font-medium text-ink shadow-sm" role="status">
+              <span className="inline-block h-3 w-3 animate-spin rounded-full border-2 border-brand-300 border-t-brand-700" aria-hidden />
+              사진
+            </span>
+          ) : (
+            <span className="absolute inset-x-2 bottom-2 hidden items-center justify-center rounded-btn bg-brand-700 py-2 text-sm font-medium text-white group-hover:flex">이 시안으로</span>
+          )}
         </button>
       ))}
     </div>
+    {note && <p className="mt-3 text-sm text-danger" role="alert">{note}</p>}
+    </>
   );
 }
 

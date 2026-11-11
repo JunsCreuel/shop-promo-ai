@@ -171,7 +171,7 @@ async function toJpeg(buf: Buffer, type: string): Promise<{ buf: Buffer; type: s
     const img = sharp(buf).rotate();
     const meta = await img.metadata();
     const long = Math.max(meta.width ?? 0, meta.height ?? 0);
-    const out = await (long > SEND_LONG ? img.resize({ width: meta.width! >= meta.height! ? SEND_LONG : undefined, height: meta.height! > meta.width! ? SEND_LONG : undefined }) : img).jpeg({ quality: 88, mozjpeg: true }).toBuffer({ resolveWithObject: true });
+    const out = await (long > SEND_LONG ? img.resize({ width: meta.width! >= meta.height! ? SEND_LONG : undefined, height: meta.height! > meta.width! ? SEND_LONG : undefined }) : img).jpeg({ quality: 88 }).toBuffer({ resolveWithObject: true });
     return { buf: out.data, type: "image/jpeg", width: out.info.width, height: out.info.height };
   } catch {
     return { buf, type, width: 0, height: 0 };

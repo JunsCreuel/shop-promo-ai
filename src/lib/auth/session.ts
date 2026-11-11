@@ -97,9 +97,14 @@ export const getSessionUser = cache(async (): Promise<SessionUser | null> => {
   const sessionCookie = cookieStore.get(SESSION_COOKIE_NAME)?.value;
   if (!sessionCookie) return null;
   try {
-    // true = 로그아웃·계정 정지로 취소된 세션도 걸러 낸다.
-    const decoded = await auth.verifySessionCookie(sessionCookie, true);
-    return await getUser(decoded.uid);
+    // 서명·만료는 서버 안에서 바로 확인한다 (구글 공개 키는 캐시됨, 네트워크 없음).
+    const decoded = await auth.verifySessionCookie(sessionCookie);
+    // 취소된 세션·정지된 계정 확인(구글에 물어봄)과 회원 문서 읽기를 동시에 한다 (2026-11-10 속도: 차례로 하던 것을 한 번에).
+    // 확인 내용은 verifySessionCookie(cookie, true) 가 안에서 하는 것과 같다: 정지된 계정이 아니고, 로그아웃(토큰 취소) 뒤에도 살아 있는 옛 세션이 아닐 것.
+    const [record, user] = await Promise.all([auth.getUser(decoded.uid), getUser(decoded.uid)]);
+    if (record.disabled) return null;
+    if (record.tokensValidAfterTime && decoded.auth_time * 1000 < new Date(record.tokensValidAfterTime).getTime()) return null;
+    return user;
   } catch {
     return null;
   }

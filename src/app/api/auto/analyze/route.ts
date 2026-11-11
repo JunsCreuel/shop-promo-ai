@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { requireApiUser } from "@/lib/auth/guards";
-import { recordIndustry } from "@/lib/admin/usage";
+import { recordIndustry, recordTime } from "@/lib/admin/usage";
 import { chargeCredits, creditsForResponse, refundCredits, type Charge } from "@/lib/credits/credits";
 import type { SessionUser } from "@/lib/types";
 import { z } from "zod";
@@ -85,8 +85,9 @@ export async function POST(request: Request) {
     const photos = body.photos.map(toImg);
 
     charge = await chargeCredits(user, "analyze");
+    const t0 = Date.now();
     const result = await analyzeShop({ text: href ? body.text.replace(m![0], " ").trim() : body.text, chosen: body.chosen, page, images, photos });
-    if (result.design.industry) await recordIndustry(user, result.design.industry);
+    await Promise.all([recordTime("analyze", Date.now() - t0), result.design.industry ? recordIndustry(user, result.design.industry) : null]);
     return NextResponse.json({ ok: true, result, source, ticket: charge.newTicket ?? null, ...creditsForResponse(charge) });
   } catch (err) {
     // AI 가 실패하면 뺀 크레딧을 돌려준다
