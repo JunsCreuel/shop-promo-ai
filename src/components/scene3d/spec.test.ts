@@ -11,6 +11,17 @@ const plan: LayoutPlan = { direction: "info_rich", photoStyle: "trend_event", ph
 const content: Content = { label: "AUTUMN EVENT", title: "가을 피부\n수분 충전", sub: "1:1 맞춤 관리", offer: "첫 방문 20% 할인", menus: [{ name: "수분 관리", price: "70000" }, { name: "리프팅 케어", price: "90000" }], period: "11.1 — 11.30", points: ["1인 프라이빗 룸", "100% 예약제"], address: "부산 해운대구", name: "라온 에스테틱", phone: "051-123-4567", footer: "" };
 
 describe("3D 장면 설계", () => {
+  it("제목·혜택 숫자는 기본 글꼴(동글동글)로, 고른 글꼴이 있으면 그 글꼴로, 입체 두께는 얇게", () => {
+    const size = BANNER_SIZES.find((s) => s.id === "xbanner")!;
+    for (const variant of [0, 1]) {
+      const texts = buildScene(plan, content, size, { industry: "skin", variant }).items.flatMap((i) => (i.kind === "text" ? [i] : []));
+      expect(texts.map((t) => t.font)).toEqual(texts.map(() => "bagel"));
+      for (const t of texts) expect(t.depth).toBeLessThan(0.25);
+    }
+    const picked = buildScene(plan, content, size, { industry: "skin", variant: 0, font: "heavy" }).items.flatMap((i) => (i.kind === "text" ? [i.font] : []));
+    expect(new Set(picked)).toEqual(new Set(["heavy"]));
+  });
+
   it("혜택에서 크게 세울 숫자를 뽑는다", () => {
     expect(offerNumber("첫 방문 20% 할인")?.big).toBe("20%");
     expect(offerNumber("커피 1+1")?.big).toBe("1+1");

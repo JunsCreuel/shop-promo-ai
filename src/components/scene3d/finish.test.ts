@@ -22,6 +22,7 @@ describe("마무리 렌더로 보내는 부분", () => {
   }
 
   it("말랑한 글꼴은 풍선, 굵고 각진 글꼴은 매끈한 플라스틱", () => {
+    expect(styleForFont("bagel")).toBe("balloon");
     expect(styleForFont("bubble")).toBe("balloon");
     expect(styleForFont("heavy")).toBe("glossy");
     expect(styleForFont("display")).toBe("glossy");

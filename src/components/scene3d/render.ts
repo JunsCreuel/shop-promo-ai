@@ -66,7 +66,8 @@ function material(THREE: T, color: string, kind: Mat): THREE_NS.Material {
  */
 function text3d(L: Lib, fonts: OtFont[], o: TextItem): THREE_NS.Object3D {
   const { THREE } = L;
-  const bevel = o.font === "bubble" ? 0.018 : 0.03;
+  // 둥근 글꼴(bagel·bubble)은 모서리 둥글림을 더 작게 (두께가 얇아져 둥글림이 크면 글자가 뭉개진다)
+  const bevel = o.font === "bubble" || o.font === "bagel" ? 0.016 : 0.024;
   const thin = o.font === "heavy" ? 0.012 : o.font === "display" ? 0.005 : 0;
   const track = 0.08;
   const face = material(THREE, o.color, o.mat);

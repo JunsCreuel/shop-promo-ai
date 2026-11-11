@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import { BANNER_SIZES, exportPixels, screenPixels } from "../banner-editor/templates";
 import { addWatermark } from "../banner-editor/watermark";
 import { setDraft } from "../banner-editor/draft";
-import { FONT_LABELS, canvasSansFamily, loadCanvasSans, loadFontFor } from "../banner-editor/fonts";
+import { canvasSansFamily, loadCanvasSans, loadFontFor } from "../banner-editor/fonts";
 import { DEFAULT_OPTIONS, EMPTY_SHOP, SIZE_SHORT, type AutoOptions, type MenuItem, type Purpose, type ShopInput } from "./options";
 import { composeStyled, type SetItem } from "./compose";
 import { composeFree } from "./composeFree";
@@ -29,7 +29,7 @@ import { onCredits } from "./aiClient";
 import { RecentWorks } from "@/components/layout/RecentWorks";
 import { useSaveFiles } from "@/components/ui/saveFiles";
 import { lookFromText, type PhotoLook } from "./looks";
-import { SCENE_FONTS, buildScene, type SceneFont, type SceneSpec } from "../scene3d/spec";
+import { SCENE_FONTS, SCENE_FONT_LABELS, buildScene, type SceneFont, type SceneSpec } from "../scene3d/spec";
 import { canRender3d, renderScene } from "../scene3d/render";
 import { finishRegion, keyVisual, mergeFinish, styleForFont } from "../scene3d/finish";
 import { CREDIT_COST, cardsAllowed, cardsCost, fmtCredits, unlockLabel, researchAllowed, screenOnly, sizeAllowed, styleAllowed, watermarkOn, type CreditStatus } from "@/lib/credits/plans";
@@ -1260,8 +1260,8 @@ function ResultCard({
   const busy = state.photoStatus === "loading" || state.finishStatus === "loading";
   // 3D 디자인 배너 원본을 보고 있을 때만 제목 글꼴을 고른다
   const sceneOn = Boolean(state.scene && state.plan && !state.photo && !state.loaded);
-  const planFont = state.plan?.titleFont as SceneFont | undefined;
-  const sceneFont: SceneFont = state.sceneFont ?? (planFont && SCENE_FONTS.includes(planFont) ? planFont : SCENE_FONTS[(state.pickPhoto ?? 0) % 3]);
+  // 3D 제목 글꼴: 고르지 않았으면 기본(동글동글). spec.ts buildScene 과 같은 규칙
+  const sceneFont: SceneFont = state.sceneFont ?? "bagel";
   const wide = item.size.width / item.size.height > 1.6;
   return (
     <div className="space-y-4">
@@ -1347,7 +1347,7 @@ function ResultCard({
         <div className="space-y-3 rounded-card border border-line p-4">
           {copy && <ChoiceRow label="제목" items={copy.titles} value={copy.title} onPick={(i) => copy.onPick("title", i)} />}
           {copy && copy.subs.length > 1 && <ChoiceRow label="부제" items={copy.subs} value={copy.sub} onPick={(i) => copy.onPick("sub", i)} />}
-          {sceneOn && <ChoiceRow label="제목 글꼴" items={SCENE_FONTS.map((f) => FONT_LABELS[f])} value={SCENE_FONTS.indexOf(sceneFont)} onPick={(i) => onSceneFont(SCENE_FONTS[i])} />}
+          {sceneOn && <ChoiceRow label="제목 글꼴" items={SCENE_FONTS.map((f) => SCENE_FONT_LABELS[f])} value={SCENE_FONTS.indexOf(sceneFont)} onPick={(i) => onSceneFont(SCENE_FONTS[i])} />}
         </div>
       )}
       <div className="flex flex-wrap items-center gap-2">

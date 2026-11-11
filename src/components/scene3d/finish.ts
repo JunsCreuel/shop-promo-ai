@@ -24,7 +24,7 @@ export function finishRegion(size: BannerSize): FinishRegion | null {
 }
 
 /** 제목 글꼴에 어울리는 마무리 재질: 말랑한 글꼴은 풍선, 굵고 각진 글꼴은 매끈한 플라스틱 (획이 많은 글자가 뭉개지지 않게) */
-export const styleForFont = (font: SceneFont): FinishStyle => (font === "bubble" ? "balloon" : "glossy");
+export const styleForFont = (font: SceneFont): FinishStyle => (font === "bubble" || font === "bagel" ? "balloon" : "glossy");
 
 const rgb = (hex: string): [number, number, number] => {
   const n = parseInt(/^#[0-9a-f]{6}$/i.test(hex) ? hex.slice(1) : "ffffff", 16);

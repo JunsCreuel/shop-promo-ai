@@ -9,7 +9,7 @@ import type { SetItem } from "../auto-banner/compose";
 import type { Content } from "../auto-banner/copy";
 import type { LayoutPlan } from "../auto-banner/layoutPlan";
 import { INDUSTRIES } from "../auto-banner/brief";
-import { buildScene, type SceneFont } from "../scene3d/spec";
+import { SCENE_FONTS, SCENE_FONT_LABELS, buildScene, type SceneFont } from "../scene3d/spec";
 import { renderScene } from "../scene3d/render";
 import { finishRegion, keyVisual, mergeFinish } from "../scene3d/finish";
 
@@ -31,11 +31,7 @@ const STYLES = [
   { id: "glossy", label: "매끈한 플라스틱" },
   { id: "clay", label: "부드러운 무광" },
 ] as const;
-const FONTS: { id: SceneFont; label: string }[] = [
-  { id: "bubble", label: "말랑한" },
-  { id: "heavy", label: "블랙 굵은" },
-  { id: "display", label: "각진" },
-];
+const FONTS: { id: SceneFont; label: string }[] = SCENE_FONTS.map((id) => ({ id, label: SCENE_FONT_LABELS[id] }));
 const BASE = { direction: "info_rich", photoStyle: "trend_event", photo: "none", photoShare: 40, titleSize: "l", titleAlign: "center", titleStyle: "accent_line2", blocks: ["label", "checklist", "prices", "period", "contact_band"], decor: "none" } as const;
 const PALETTES: { label: string; plan: Pick<LayoutPlan, "bg" | "bg2" | "ink" | "accent" | "onAccent"> }[] = [
   { label: "크림 · 코랄", plan: { bg: "#fff5ec", bg2: "#ffd3bf", ink: "#3a1c14", accent: "#ff6547", onAccent: "#ffffff" } },
@@ -61,7 +57,7 @@ export function FinishLab() {
   });
   const [industry, setIndustry] = useState<string>("skin");
   const [pal, setPal] = useState(0);
-  const [font, setFont] = useState<SceneFont>("bubble");
+  const [font, setFont] = useState<SceneFont>("bagel");
   const [variant, setVariant] = useState(0);
   const [style, setStyle] = useState<(typeof STYLES)[number]["id"]>("balloon");
   // 2026-11-12 사용자 결정: 실제 만들기는 Nano Banana Pro 로 고정 (Seedream 은 비교용으로만 켠다)
@@ -75,7 +71,8 @@ export function FinishLab() {
   const [fontFamily] = useState(() => canvasSansFamily());
   const [tick, setTick] = useState(0);
 
-  const plan: LayoutPlan = useMemo(() => ({ ...BASE, ...PALETTES[pal].plan, titleFont: font, blocks: [...BASE.blocks] }), [pal, font]);
+  // 3D 제목 글꼴은 buildScene 의 font 로 넘긴다 (설계도 titleFont 는 평면 배치용)
+  const plan: LayoutPlan = useMemo(() => ({ ...BASE, ...PALETTES[pal].plan, titleFont: font === "bagel" ? "bubble" : font, blocks: [...BASE.blocks] }), [pal, font]);
   const content: Content = useMemo(
     () => ({
       label: b.label,
