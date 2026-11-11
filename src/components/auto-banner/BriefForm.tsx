@@ -2,6 +2,7 @@
 
 import { useRef, type ReactNode } from "react";
 import { PURPOSES, type MenuItem, type Purpose, type ShopInput } from "./options";
+import { exampleFor } from "./examples";
 import { CONTENT_MAX, INDUSTRIES, MODEL_MAX, type Brief } from "./brief";
 
 /**
@@ -51,6 +52,8 @@ export function BriefForm(p: Props) {
   const photoRef = useRef<HTMLInputElement>(null);
   const docRef = useRef<HTMLInputElement>(null);
   const bad = (label: string) => p.missing.includes(label);
+  // 회색 예시글은 고른 업종·알릴 것에 맞춰 바뀐다
+  const ex = exampleFor(p.brief.industry, p.purpose);
   const setMenu = (i: number, patch: Partial<MenuItem>) => p.onShop({ menus: p.shop.menus.map((m, j) => (j === i ? { ...m, ...patch } : m)) });
 
   function addPhotos(files: FileList | null) {
@@ -93,7 +96,7 @@ export function BriefForm(p: Props) {
       </Field>
 
       <Field label="가게 이름" required count={`${p.shop.name.length}/40`} error={bad("가게 이름")}>
-        <input className={INPUT} value={p.shop.name} maxLength={40} onChange={(e) => p.onShop({ name: e.target.value })} placeholder="예) 라온 에스테틱" aria-label="가게 이름" aria-invalid={bad("가게 이름")} />
+        <input className={INPUT} value={p.shop.name} maxLength={40} onChange={(e) => p.onShop({ name: e.target.value })} placeholder={`예) ${ex.name}`} aria-label="가게 이름" aria-invalid={bad("가게 이름")} />
       </Field>
 
       <Field label="업종" required error={bad("업종")}>
@@ -159,7 +162,7 @@ export function BriefForm(p: Props) {
           maxLength={CONTENT_MAX}
           onChange={(e) => p.onBrief({ content: e.target.value })}
           rows={4}
-          placeholder={"1. 가을 맞이 수분 관리 이벤트\n2. 1:1 프라이빗 룸, 100% 예약제"}
+          placeholder={ex.content}
           aria-label="알릴 내용"
           aria-invalid={bad("알릴 내용")}
           className="w-full resize-y rounded-btn border border-line bg-white px-4 py-3 text-base leading-relaxed outline-none placeholder:text-faint focus:border-2 focus:border-ink"
@@ -170,8 +173,8 @@ export function BriefForm(p: Props) {
         <div className="space-y-2">
           {p.shop.menus.map((m, i) => (
             <div key={i} className="flex gap-2">
-              <input className={`${INPUT} min-w-0 flex-1`} value={m.name} onChange={(e) => setMenu(i, { name: e.target.value })} placeholder="예) 수분 관리" aria-label={`메뉴 ${i + 1} 이름`} />
-              <input className={`${INPUT} !w-32 shrink-0`} value={m.price} onChange={(e) => setMenu(i, { price: e.target.value })} placeholder="70000" inputMode="numeric" aria-label={`메뉴 ${i + 1} 가격`} />
+              <input className={`${INPUT} min-w-0 flex-1`} value={m.name} onChange={(e) => setMenu(i, { name: e.target.value })} placeholder={`예) ${ex.menuName}`} aria-label={`메뉴 ${i + 1} 이름`} />
+              <input className={`${INPUT} !w-32 shrink-0`} value={m.price} onChange={(e) => setMenu(i, { price: e.target.value })} placeholder={ex.menuPrice} inputMode="numeric" aria-label={`메뉴 ${i + 1} 가격`} />
               {p.shop.menus.length > 1 && (
                 <button type="button" onClick={() => p.onShop({ menus: p.shop.menus.filter((_, j) => j !== i) })} className="press h-12 w-12 shrink-0 rounded-btn border border-line text-muted hover:bg-subtle" aria-label="이 줄 지우기">
                   ×
@@ -189,10 +192,10 @@ export function BriefForm(p: Props) {
 
       <div className="grid gap-6 sm:grid-cols-2">
         <Field label="혜택">
-          <input className={INPUT} value={p.shop.benefit} maxLength={60} onChange={(e) => p.onShop({ benefit: e.target.value })} placeholder="예) 첫 방문 20% 할인" aria-label="혜택" />
+          <input className={INPUT} value={p.shop.benefit} maxLength={60} onChange={(e) => p.onShop({ benefit: e.target.value })} placeholder={ex.benefit ? `예) ${ex.benefit}` : undefined} aria-label="혜택" />
         </Field>
         <Field label="기간">
-          <input className={INPUT} value={p.shop.period} maxLength={40} onChange={(e) => p.onShop({ period: e.target.value })} placeholder="예) 11.1 — 11.30" aria-label="기간" />
+          <input className={INPUT} value={p.shop.period} maxLength={40} onChange={(e) => p.onShop({ period: e.target.value })} placeholder={`예) ${ex.period}`} aria-label="기간" />
         </Field>
         <Field label="전화">
           <input className={INPUT} value={p.shop.phone} maxLength={30} onChange={(e) => p.onShop({ phone: e.target.value })} placeholder="예) 02-123-4567" inputMode="tel" aria-label="전화" />
@@ -203,7 +206,7 @@ export function BriefForm(p: Props) {
       </div>
 
       <Field label="등장 인물" optional count={`${p.brief.model.length}/${MODEL_MAX}`}>
-        <input className={INPUT} value={p.brief.model} maxLength={MODEL_MAX} onChange={(e) => p.onBrief({ model: e.target.value })} placeholder="예) 30대 여성이 편안하게 관리받는 모습" aria-label="등장 인물" />
+        <input className={INPUT} value={p.brief.model} maxLength={MODEL_MAX} onChange={(e) => p.onBrief({ model: e.target.value })} placeholder={`예) ${ex.model}`} aria-label="등장 인물" />
       </Field>
 
       <div>
