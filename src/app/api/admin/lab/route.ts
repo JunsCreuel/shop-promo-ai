@@ -4,9 +4,13 @@ import { requireApiUser } from "@/lib/auth/guards";
 import { HttpError, handleRouteError, jsonError, readJson } from "@/lib/http";
 import { rateLimit } from "@/lib/security/rateLimit";
 import { isImageConfigured } from "@/lib/auto/imageGen";
-import { LAB_MODELS, labPrompt, runLab, type LabModel } from "@/lib/auto/posterLab";
+import { FINISH_MODELS, FINISH_STYLES, LAB_MODELS, finishPrompt, labPrompt, runFinish, runLab, type FinishModel, type FinishStyle, type LabModel } from "@/lib/auto/posterLab";
 
-/** POST /api/admin/lab — 포스터 통째로 그리기 시험 (관리자만, 크레딧 없음, 하루 30번) */
+/**
+ * POST /api/admin/lab — 포스터 시험 (관리자만, 크레딧 없음, 하루 30번)
+ *   기본: 글씨까지 이미지 AI 가 통째로 그리기
+ *   mode "finish": 브라우저가 그린 3D 밑그림을 이미지 AI 가 고급 3D 렌더로 마무리
+ */
 const s = (n: number) => z.string().trim().max(n).default("");
 const bodySchema = z.object({
   brief: z.object({
@@ -26,15 +30,40 @@ const bodySchema = z.object({
   count: z.number().int().min(1).max(2).default(2),
 });
 
+const finishSchema = z.object({
+  mode: z.literal("finish"),
+  /** 3D 밑그림 (X배너 윗부분 9:16, 브라우저가 그린 것) */
+  image: z.string().max(7_000_000).regex(/^data:image\/(?:jpeg|png);base64,[A-Za-z0-9+/=]+$/),
+  /** 밑그림에 입체 글자로 들어 있는 글 (그대로 지키라고 알려 준다) */
+  texts: z.array(z.string().trim().min(1).max(30)).min(1).max(5),
+  style: z.enum(Object.keys(FINISH_STYLES) as [FinishStyle, ...FinishStyle[]]),
+  industry: s(60),
+  models: z.array(z.enum(Object.keys(FINISH_MODELS) as [FinishModel, ...FinishModel[]])).min(1).max(2),
+});
+
 export const maxDuration = 180;
 
 export async function POST(request: Request) {
   try {
     const user = await requireApiUser("manager");
-    const body = await readJson(request, bodySchema);
+    const body = await readJson(request, z.union([finishSchema, bodySchema]));
     if (!isImageConfigured()) return jsonError(503, "not_implemented", "사진 기능이 아직 연결되지 않았어요.");
     const limit = await rateLimit(`adminlab:${user.uid}`, 30, 24 * 60 * 60);
     if (!limit.ok) throw new HttpError(429, "quota_exceeded", "오늘 시험 횟수를 다 썼어요.");
+    if ("mode" in body) {
+      const prompt = finishPrompt(body.texts, body.style, body.industry || "shop");
+      const results = await Promise.all(
+        body.models.map(async (m) => {
+          try {
+            return { model: m, label: FINISH_MODELS[m].label, images: await runFinish(m, prompt, body.image) };
+          } catch (e) {
+            const code = String((e as { status?: unknown }).status ?? "api");
+            return { model: m, label: FINISH_MODELS[m].label, images: [] as string[], error: `만들지 못했어요 (원인 코드 ${code})` };
+          }
+        }),
+      );
+      return NextResponse.json({ ok: true, prompt, results });
+    }
     const b = { ...body.brief, points: body.brief.points.filter(Boolean), menus: body.brief.menus.filter(Boolean), industry: body.brief.industry || "local" };
     const prompt = labPrompt(b, body.aspect);
     const results = await Promise.all(
