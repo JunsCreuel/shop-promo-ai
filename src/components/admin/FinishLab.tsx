@@ -11,6 +11,7 @@ import type { LayoutPlan } from "../auto-banner/layoutPlan";
 import { INDUSTRIES } from "../auto-banner/brief";
 import { buildScene, type SceneFont } from "../scene3d/spec";
 import { renderScene } from "../scene3d/render";
+import { finishRegion, keyVisual, mergeFinish } from "../scene3d/finish";
 
 /**
  * 3D 마무리 렌더 시험 (관리자만, 2026-11-12). 브라우저가 그린 3D 밑그림(X배너 윗부분)을 이미지 AI 가 고급 3D 렌더로 다시 그리고,
@@ -21,8 +22,6 @@ import { renderScene } from "../scene3d/render";
 type Result = { model: string; label: string; images: string[]; error?: string };
 const INPUT = "h-11 w-full rounded-btn border border-line bg-white px-3 text-sm outline-none focus:border-2 focus:border-ink";
 const SIZE = BANNER_SIZES[0];
-/** AI 에 보내는 윗부분 (9:16) */
-const KV_H = Math.round((SIZE.width * 16) / 9);
 const MODELS = [
   { id: "seedream", label: "Seedream 4.5", won: 56 },
   { id: "nanoPro", label: "Nano Banana Pro", won: 210 },
@@ -46,52 +45,8 @@ const PALETTES: { label: string; plan: Pick<LayoutPlan, "bg" | "bg2" | "ink" | "
 ];
 
 const lines = (t: string) => t.split("\n").map((x) => x.trim()).filter(Boolean);
-const image = (src: string) =>
-  new Promise<HTMLImageElement>((ok, no) => {
-    const im = new Image();
-    im.onload = () => ok(im);
-    im.onerror = () => no(new Error("image"));
-    im.src = src;
-  });
-function backdrop(g: CanvasRenderingContext2D, plan: LayoutPlan, h: number) {
-  const grad = g.createLinearGradient(0, 0, 0, SIZE.height);
-  grad.addColorStop(0, plan.bg);
-  grad.addColorStop(1, plan.bg2);
-  g.fillStyle = grad;
-  g.fillRect(0, 0, SIZE.width, h);
-}
-/** 배경 + 3D 장면의 윗부분만 잘라 AI 에 보낼 그림으로 */
-async function keyVisual(scene: string, plan: LayoutPlan): Promise<string> {
-  const c = document.createElement("canvas");
-  c.width = SIZE.width;
-  c.height = KV_H;
-  const g = c.getContext("2d")!;
-  backdrop(g, plan, KV_H);
-  g.drawImage(await image(scene), 0, 0);
-  return c.toDataURL("image/jpeg", 0.92);
-}
-/** AI 가 그린 윗부분을 배너 전체 바탕에 얹는다 (아래쪽은 서서히 사라지게 해서 정보 칸 배경과 이어지게) */
-async function merge(ai: string, plan: LayoutPlan): Promise<string> {
-  const top = document.createElement("canvas");
-  top.width = SIZE.width;
-  top.height = KV_H;
-  const t = top.getContext("2d")!;
-  t.drawImage(await image(ai), 0, 0, SIZE.width, KV_H);
-  t.globalCompositeOperation = "destination-in";
-  const fade = t.createLinearGradient(0, 0, 0, KV_H);
-  fade.addColorStop(0, "rgba(0,0,0,1)");
-  fade.addColorStop(0.92, "rgba(0,0,0,1)");
-  fade.addColorStop(1, "rgba(0,0,0,0)");
-  t.fillStyle = fade;
-  t.fillRect(0, 0, SIZE.width, KV_H);
-  const c = document.createElement("canvas");
-  c.width = SIZE.width;
-  c.height = SIZE.height;
-  const g = c.getContext("2d")!;
-  backdrop(g, plan, SIZE.height);
-  g.drawImage(top, 0, 0);
-  return c.toDataURL("image/jpeg", 0.92);
-}
+/** 만들기 흐름과 같은 자르기·얹기 (scene3d/finish.ts) */
+const REGION = finishRegion(SIZE)!;
 
 export function FinishLab() {
   const [b, setB] = useState({
@@ -109,7 +64,8 @@ export function FinishLab() {
   const [font, setFont] = useState<SceneFont>("bubble");
   const [variant, setVariant] = useState(0);
   const [style, setStyle] = useState<(typeof STYLES)[number]["id"]>("balloon");
-  const [models, setModels] = useState<string[]>(["seedream", "nanoPro"]);
+  // 2026-11-12 사용자 결정: 실제 만들기는 Nano Banana Pro 로 고정 (Seedream 은 비교용으로만 켠다)
+  const [models, setModels] = useState<string[]>(["nanoPro"]);
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState<string | null>(null);
   const [scene, setScene] = useState<{ key: string; src: string } | null>(null);
@@ -172,11 +128,11 @@ export function FinishLab() {
       const res = await fetch("/api/admin/lab", {
         method: "POST",
         headers: { "content-type": "application/json" },
-        body: JSON.stringify({ mode: "finish", image: await keyVisual(scene.src, plan), texts, style, industry: INDUSTRIES.find((i) => i.id === industry)?.label ?? "", models }),
+        body: JSON.stringify({ mode: "finish", image: await keyVisual(scene.src, plan, SIZE, REGION), texts, style, industry: INDUSTRIES.find((i) => i.id === industry)?.label ?? "", models }),
       });
       const data = (await res.json().catch(() => null)) as { ok?: boolean; results?: Result[]; prompt?: string; message?: string } | null;
       if (!res.ok || !data?.ok) return setMsg(data?.message ?? "만들지 못했어요.");
-      setResults(await Promise.all((data.results ?? []).map(async (r) => ({ ...r, merged: await Promise.all(r.images.map((im) => merge(im, plan))) }))));
+      setResults(await Promise.all((data.results ?? []).map(async (r) => ({ ...r, merged: await Promise.all(r.images.map((im) => mergeFinish(im, plan, SIZE, REGION))) }))));
       setPrompt(data.prompt ?? "");
     } catch {
       setMsg("연결이 끊겼어요.");

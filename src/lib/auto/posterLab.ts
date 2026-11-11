@@ -75,25 +75,8 @@ export const FINISH_MODELS = {
 } as const;
 export type FinishModel = keyof typeof FINISH_MODELS;
 
-export const FINISH_STYLES = {
-  balloon: "soft inflated balloon-like lettering: thick, puffy, rounded volume as if filled with air, glossy foil / vinyl balloon material with crisp specular highlights",
-  glossy: "thick chunky lettering molded from glossy plastic with rounded beveled edges, clearcoat reflections and soft studio highlights",
-  clay: "thick lettering sculpted from soft matte silicone or clay with gently rounded edges, velvety shading and a subtle subsurface glow",
-} as const;
-export type FinishStyle = keyof typeof FINISH_STYLES;
-
-export function finishPrompt(texts: string[], style: FinishStyle, industry: string): string {
-  const q = (t: string) => `"${t.replace(/"/g, "'")}"`;
-  return [
-    "This image is a rough 3D blockout of the top part of a Korean shop promotional banner. Re-render it as a finished, premium 3D advertising key visual, as if modeled and rendered by a professional 3D artist in Cinema 4D with Octane: global illumination, soft area lights, realistic materials, soft contact shadows, gentle depth.",
-    "Keep the composition exactly: the same camera, the same position, size, tilt and color of every element, and the same background color.",
-    `The image contains these texts as 3D letters: ${texts.map(q).join(", ")}. Keep every Korean letter and every number EXACTLY as drawn in the input: identical glyph shapes, strokes, order and spacing. Do not redraw them as different characters, do not translate them, do not add or remove any character.`,
-    `Lettering look: ${FINISH_STYLES[style]}.`,
-    `Upgrade the simple objects (the ${industry} prop, the round badge plate, the ring and the small floating shapes) into detailed, beautifully modeled stylized 3D objects with rich realistic materials. Keep each object in its place, at its size and in its color.`,
-    "Keep the lowest part of the image as clean, empty background (information text is placed there afterwards).",
-    "Do not add any other text, logos, watermarks, people or frames.",
-  ].join("\n");
-}
+// 재질 말·지시문은 실제 만들기 흐름(finish.ts)과 같은 것을 쓴다
+export { FINISH_STYLES, finishPrompt, type FinishStyle } from "./finish";
 
 /** 밑그림(JPEG data URL, 9:16) → 마무리 렌더 1장 (JPEG data URL, 긴 변 2560px 이하) */
 export async function runFinish(model: FinishModel, prompt: string, image: string): Promise<string[]> {

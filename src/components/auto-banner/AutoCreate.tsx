@@ -18,7 +18,7 @@ import { clearPrompt, peekPrompt } from "./promptStore";
 import { BriefForm } from "./BriefForm";
 import { EMPTY_BRIEF, INDUSTRIES, briefText, missingOf, type Brief } from "./brief";
 import { OptionsPanel } from "./OptionsPanel";
-import { callAnalyze, callCutout, callFill, callDesign, callHero, callImage, callResearch, photoData, researchBlock, shrinkForAi, sourceMessage, wantsResearch, type AiResult, type AiSource, type DesignHero, type ImageResponse, type MarketResearch } from "./aiClient";
+import { callAnalyze, callCutout, callFill, callDesign, callFinish, callHero, callImage, callResearch, photoData, researchBlock, shrinkForAi, sourceMessage, wantsResearch, type AiResult, type AiSource, type DesignHero, type ImageResponse, type MarketResearch } from "./aiClient";
 import type { BannerSpec } from "./bannerSpec";
 import { composeSpec } from "./specRender";
 import { applyEdit, callEdit, callReview, withPhoto, type EditResult } from "./aiEdit";
@@ -32,6 +32,7 @@ import { useSaveFiles } from "@/components/ui/saveFiles";
 import { lookFromText, type PhotoLook } from "./looks";
 import { SCENE_FONTS, buildScene, type SceneFont, type SceneSpec } from "../scene3d/spec";
 import { canRender3d, renderScene } from "../scene3d/render";
+import { finishRegion, keyVisual, mergeFinish, styleForFont } from "../scene3d/finish";
 import { CREDIT_COST, cardsAllowed, fmtCredits, researchAllowed, screenOnly, sizeAllowed, styleAllowed, watermarkOn, type CreditStatus } from "@/lib/credits/plans";
 
 /**
@@ -88,6 +89,10 @@ type Result = {
   sceneFont?: SceneFont;
   /** 그릴 때만 쓰는 표시: 몇 번째 시안인지 (장면 구성이 시안마다 다르다) */
   variant?: number;
+  /** 3D 마무리 렌더 (2026-11-12): 밑그림을 고급 3D 렌더로 다시 그린 그림. key = 그때의 장면 설계 (제목·글꼴·시안을 바꾸면 밑그림으로 돌아간다) */
+  finish?: { key: string; src: string };
+  finishStatus?: "loading" | "error";
+  finishMsg?: string;
   /** 시안 4장 중 하나를 골랐는지 (고르기 전에는 4장을 나란히 보여 준다) */
   picked?: boolean;
   cutouts?: Record<number, string | null>;
@@ -534,6 +539,18 @@ export default function AutoCreate({ initialName = "", initialIndustry = "", ini
   const wanted = useRef(new Map<string, SceneSpec>());
   const [sceneTick, setSceneTick] = useState(0);
 
+  /** 3D 디자인 배너면 지금의 장면 설계 (제목·글꼴·시안·색이 같으면 key 가 같다) */
+  const sceneOf = useCallback(
+    (res: Result) => {
+      if (res.mode !== "style" || !res.plan || !res.scene || res.photo) return null;
+      const size = BANNER_SIZES.find((b) => b.id === res.sizeId) ?? BANNER_SIZES[0];
+      const content = buildContent({ ...shop, photo: null }, eff, pick.title, new Date(), aiCopy, brief.address.trim() || (ai.status === "done" ? (ai.result?.shop.address ?? "") : ""), pick.sub);
+      const spec = buildScene(res.plan, content, size, { industry: brief.industry || "etc", variant: res.variant ?? res.pickPhoto ?? 0, accent: eff.color, font: res.sceneFont });
+      return { size, content, spec, key: JSON.stringify(spec), plan: res.plan };
+    },
+    [eff, shop, aiCopy, ai, pick.title, pick.sub, brief.address, brief.industry],
+  );
+
   // 결과 한 장 그리기 (사진을 바꿔 바로 다시 그릴 때도 쓴다)
   const buildItem = useCallback(
     (res: Result | null): SetItem | null => {
@@ -543,20 +560,21 @@ export default function AutoCreate({ initialName = "", initialIndustry = "", ini
       if (res.mode === "shop") return res.spec ? { size, ...composeSpec(res.spec, footerFacts, photo, size) } : null;
       const pal = withAccent(PALETTES[eff.mood][0], eff.color);
       const content = buildContent({ ...shop, photo: null }, eff, pick.title, new Date(), aiCopy, brief.address.trim() || (ai.status === "done" ? (ai.result?.shop.address ?? "") : ""), pick.sub);
-      if (res.plan && res.scene && !res.photo) {
-        // 3D 장면: 그려 둔 그림이 있으면 쓰고, 없으면 평면 정보만 먼저 그린 뒤 그려지는 대로 채운다 (그리지 못한 기기는 평면 배치로)
-        const spec = buildScene(res.plan, content, size, { industry: brief.industry || "etc", variant: res.variant ?? res.pickPhoto ?? 0, accent: eff.color, font: res.sceneFont });
-        const key = JSON.stringify(spec);
-        const src = scenes.current.get(key);
-        if (src === undefined) wanted.current.set(key, spec);
-        if (src !== null) return { size, ...composeFree(res.plan, content, size, null, null, eff.color, false, { src: src ?? null }) };
-        return { size, ...composeFree(res.plan, content, size, null, null, eff.color) };
+      const sc = sceneOf(res);
+      if (sc) {
+        // 마무리 렌더가 이 장면 설계로 된 것이면 그 그림을 쓴다
+        if (res.finish?.key === sc.key) return { size, ...composeFree(sc.plan, content, size, null, null, eff.color, false, { src: res.finish.src }) };
+        // 3D 밑그림: 그려 둔 그림이 있으면 쓰고, 없으면 평면 정보만 먼저 그린 뒤 그려지는 대로 채운다 (그리지 못한 기기는 평면 배치로)
+        const src = scenes.current.get(sc.key);
+        if (src === undefined) wanted.current.set(sc.key, sc.spec);
+        if (src !== null) return { size, ...composeFree(sc.plan, content, size, null, null, eff.color, false, { src: src ?? null }) };
+        return { size, ...composeFree(sc.plan, content, size, null, null, eff.color) };
       }
       if (res.plan) return { size, ...composeFree(res.plan, content, size, res.photo || null, res.cutout ?? null, eff.color, Boolean(res.wait)) };
       return { size, ...composeStyled(STYLE_PRESETS[res.style], content, pal, size, res.photo ?? null, eff.audience, { textScale: eff.textScale, decor: eff.decor }, eff.color, res.cutout ?? null) };
     },
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [photos, footerFacts, eff, shop, aiCopy, ai, pick.title, pick.sub, brief.address, brief.industry, sceneTick],
+    [photos, footerFacts, eff, shop, aiCopy, ai, pick.title, pick.sub, brief.address, sceneOf, sceneTick],
   );
   const item: SetItem | null = useMemo(() => buildItem(result), [buildItem, result]);
 
@@ -605,6 +623,52 @@ export default function AutoCreate({ initialName = "", initialIndustry = "", ini
       alive = false;
     };
   }, [item, drafts]);
+
+  /** 지금 보고 있는 3D 배너의 장면 설계 · 마무리 렌더를 할 수 있는 크기인지 · 이미 마무리된 모습인지 */
+  const sceneNow = useMemo(() => (result && !result.loaded && result.status === "done" ? sceneOf(result) : null), [result, sceneOf]);
+  const canFinish = Boolean(sceneNow && finishRegion(sceneNow.size));
+  const finished = Boolean(sceneNow && result?.finish?.key === sceneNow.key);
+
+  /**
+   * 3D 마무리 렌더: 밑그림을 고급 3D 렌더로 다시 그려 장면 그림을 바꾼다.
+   * auto = 시안을 고른 직후 한 번 알아서 (새 디자인에 포함, 크레딧 없음). 그 뒤에는 버튼으로 (100크레딧).
+   */
+  async function runFinish(auto: boolean) {
+    if (!result || !sceneNow || result.finishStatus === "loading") return;
+    const region = finishRegion(sceneNow.size);
+    const sketch = scenes.current.get(sceneNow.key);
+    if (!region || typeof sketch !== "string") return;
+    const { key, plan, size, spec } = sceneNow;
+    const id = req.current;
+    setResult((x) => (x ? { ...x, finishStatus: "loading", finishMsg: undefined } : x));
+    const texts = spec.items.flatMap((i) => (i.kind === "text" ? [i.text] : []));
+    const first = spec.items.find((i) => i.kind === "text");
+    const image = await keyVisual(sketch, plan, size, region).catch(() => null);
+    const res = image
+      ? await callFinish({ image, texts, aspect: region.aspect, style: styleForFont(first?.kind === "text" ? first.font : "heavy"), industry: brief.industry || "etc", ticket: result.ticket, auto })
+      : ({ kind: "error", message: "완성하지 못했어요. 다시 시도해 주세요." } as const);
+    if (id !== req.current) return;
+    if (res.kind === "ok") {
+      const src = await mergeFinish(res.image, plan, size, region).catch(() => null);
+      if (id !== req.current) return;
+      if (src) return setResult((x) => (x ? { ...x, finish: { key, src }, finishStatus: undefined, finishMsg: undefined } : x));
+    }
+    // 알아서 시작한 것이 무료가 아니면(쿠폰 시간이 지남 등) 조용히 밑그림 그대로 두고 버튼으로 남긴다
+    if (res.kind === "skip") return setResult((x) => (x ? { ...x, finishStatus: undefined } : x));
+    setResult((x) => (x ? { ...x, finishStatus: "error", finishMsg: res.kind === "error" ? res.message : res.kind === "off" ? "사진 기능이 아직 연결되지 않았어요." : "완성하지 못했어요. 다시 시도해 주세요." } : x));
+  }
+
+  // 시안을 고르면(밑그림이 다 그려진 뒤) 한 번 알아서 마무리 렌더를 한다 (새 디자인마다 한 번)
+  const autoFinished = useRef(-1);
+  useEffect(() => {
+    if (!result || !sceneNow || !canFinish || finished || result.finishStatus || result.editing) return;
+    if (!result.ticket && !initialCredits?.unlimited) return;
+    if ((result.photos?.length ?? 0) > 1 && !result.picked) return;
+    if (autoFinished.current === req.current || typeof scenes.current.get(sceneNow.key) !== "string") return;
+    autoFinished.current = req.current;
+    void runFinish(true);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [result, sceneNow, sceneTick]);
 
   /** 결과 화면에서 바로 고친 것: "직접 수정" 버전에 담는다 (보고 있는 게 직접 수정 버전이면 그 자리에서 바꿈) */
   function manualEdit(layers: Layer[]) {
@@ -759,7 +823,7 @@ export default function AutoCreate({ initialName = "", initialIndustry = "", ini
 
   // 내 디자인 자동 저장: 디자인이 다 그려지고(사진 포함) 1.5초 동안 더 바뀌지 않으면 저장한다
   useEffect(() => {
-    if (!result || result.status !== "done" || !shown || result.photoStatus === "loading" || result.editing) return;
+    if (!result || result.status !== "done" || !shown || result.photoStatus === "loading" || result.finishStatus === "loading" || result.editing) return;
     if ((result.photos?.length ?? 0) > 1 && !result.picked) return;
     const id = req.current;
     const t = window.setTimeout(async () => {
@@ -780,7 +844,7 @@ export default function AutoCreate({ initialName = "", initialIndustry = "", ini
     return () => window.clearTimeout(t);
     // 보이는 디자인이 바뀔 때만
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [shown, result?.status, result?.photoStatus, result?.editing]);
+  }, [shown, result?.status, result?.photoStatus, result?.finishStatus, result?.editing]);
 
   // 내 디자인에서 열기 (/create?d=…)
   useEffect(() => {
@@ -974,6 +1038,8 @@ export default function AutoCreate({ initialName = "", initialIndustry = "", ini
                 onReview={() => void runReview()}
                 onDrafts={() => setResult((x) => (x ? { ...x, picked: false } : x))}
                 onSceneFont={(f) => setResult((x) => (x ? { ...x, sceneFont: f } : x))}
+                onFinish={() => void runFinish(false)}
+                finish={canFinish ? (finished ? "done" : "ready") : "none"}
                 copy={copyChoice}
                 watermark={Boolean(initialCredits && !initialCredits.unlimited && watermarkOn(initialCredits.plan))}
               />
@@ -1124,6 +1190,8 @@ function ResultCard({
   onReview,
   onDrafts,
   onSceneFont,
+  onFinish,
+  finish,
   onManual,
   snapshotRef,
   exportRef,
@@ -1140,6 +1208,9 @@ function ResultCard({
   onReview: () => void;
   onDrafts: () => void;
   onSceneFont: (f: SceneFont) => void;
+  onFinish: () => void;
+  /** 3D 마무리: none = 해당 없음 · ready = 밑그림 상태(마무리할 수 있음) · done = 마무리된 모습 */
+  finish: "none" | "ready" | "done";
   onManual: (layers: Layer[]) => void;
   snapshotRef: React.MutableRefObject<(() => string | null) | null>;
   exportRef: React.MutableRefObject<((opts?: { width?: number; mime?: "image/png" | "image/jpeg" }) => Promise<Blob | null>) | null>;
@@ -1156,7 +1227,7 @@ function ResultCard({
     return <div className="rounded-card bg-subtle p-6 text-sm text-muted">{state.status === "off" ? "디자인 기능이 아직 연결되지 않았어요." : state.message}</div>;
   const versions = state.versions ?? [];
   const view = state.view ?? -1;
-  const busy = state.photoStatus === "loading";
+  const busy = state.photoStatus === "loading" || state.finishStatus === "loading";
   // 3D 디자인 배너 원본을 보고 있을 때만 제목 글꼴을 고른다
   const sceneOn = Boolean(state.scene && state.plan && !state.photo && !state.loaded);
   const planFont = state.plan?.titleFont as SceneFont | undefined;
@@ -1273,6 +1344,21 @@ function ResultCard({
         </button>
       )}
       {state.editMsg && <p className="text-sm text-danger">{state.editMsg}</p>}
+      {sceneOn && view < 0 && finish !== "none" && (state.finishStatus === "loading" || finish === "ready") && (
+        <div className="flex flex-wrap items-center gap-2">
+          {state.finishStatus === "loading" ? (
+            <p className="flex items-center gap-2 text-sm text-body" role="status">
+              <span className="inline-block h-4 w-4 animate-spin rounded-full border-2 border-brand-300 border-t-brand-700" aria-hidden />
+              PROMO가 마무리 중…
+            </p>
+          ) : (
+            <button type="button" onClick={onFinish} disabled={busy || state.editing} className="press inline-flex h-9 items-center rounded-full border border-line bg-white px-4 text-sm font-medium hover:bg-subtle disabled:opacity-50">
+              3D 마무리<span className="ml-1.5 text-muted">{fmtCredits(CREDIT_COST.finish)}크레딧</span>
+            </button>
+          )}
+          {state.finishStatus === "error" && state.finishMsg && <span className="text-sm text-danger">{state.finishMsg}</span>}
+        </div>
+      )}
       <div className="flex flex-wrap items-center gap-2">
         {state.review === "loading" ? (
           <p className="flex items-center gap-2 text-sm text-body" role="status">

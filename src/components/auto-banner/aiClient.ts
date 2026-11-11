@@ -164,6 +164,25 @@ export async function callImage(style: StyleId | CardImageId, orientation: Orien
   }
 }
 
+/**
+ * 3D 마무리 렌더: 브라우저가 그린 3D 밑그림을 고급 3D 렌더로 다시 그린다 (/api/auto/finish).
+ * auto = 시안을 고르자마자 알아서 부르는 요청 (새 디자인 쿠폰으로 무료일 때만 서버가 진행한다. 아니면 "skip").
+ */
+export type FinishResponse = { kind: "ok"; image: string } | { kind: "skip" } | { kind: "off" } | { kind: "error"; message: string };
+export async function callFinish(input: { image: string; texts: string[]; aspect: string; style: string; industry: string; ticket?: string | null; auto?: boolean }): Promise<FinishResponse> {
+  try {
+    const res = await fetch("/api/auto/finish", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ ...input, ticket: input.ticket ?? undefined, auto: Boolean(input.auto) }) });
+    const data = (await res.json().catch(() => null)) as { ok?: boolean; image?: string; message?: string; credits?: number | null } | null;
+    reportCredits(res, data);
+    if (res.status === 503) return { kind: "off" };
+    if (res.status === 409 && input.auto) return { kind: "skip" };
+    if (!res.ok || !data?.ok || !data.image) return { kind: "error", message: data?.message ?? "완성하지 못했어요. 다시 시도해 주세요." };
+    return { kind: "ok", image: data.image };
+  } catch {
+    return { kind: "error", message: "인터넷 연결을 확인해 주세요." };
+  }
+}
+
 export type DesignHero = { prompt: string; aspect: string; sig: string };
 export type DesignResponse = { kind: "ok"; spec: import("./bannerSpec").BannerSpec; hero: DesignHero } | { kind: "off" } | { kind: "error"; message: string };
 export type DesignFactsInput = { name: string; category: string; intro: string; phone: string; benefit: string; period: string; menus: { name: string; price: string }[] };

@@ -61,24 +61,25 @@ export async function getCreditStatus(user: SessionUser): Promise<CreditStatus> 
 }
 
 /** 이번 요청에서 뺀 것 (실패하면 refund 에 그대로 넘긴다) */
-export type Charge = { action?: CreditAction; credits: number; ticket?: { id: string; kind: "design" | "image" | "review" }; status: CreditStatus; newTicket?: string };
+export type Charge = { action?: CreditAction; credits: number; ticket?: { id: string; kind: "design" | "image" | "review" | "finish" }; status: CreditStatus; newTicket?: string };
 
 /**
  * 크레딧을 뺀다. 모자라면 402.
- * design·image·review(AI 검수) 는 쿠폰(ticket)이 있으면 무료. analyze 는 새 디자인 쿠폰을 만들어 돌려준다.
+ * design·image·review(AI 검수)·finish(3D 마무리 렌더 1번) 는 쿠폰(ticket)이 있으면 무료. analyze 는 새 디자인 쿠폰을 만들어 돌려준다.
+ * ticketOnly = 쿠폰으로 무료일 때만 진행 (자동으로 시작하는 작업이 손님 모르게 크레딧을 쓰지 않게). 쿠폰을 못 쓰면 409.
  */
-export async function chargeCredits(user: SessionUser, action: CreditAction, ticketId?: string): Promise<Charge> {
+export async function chargeCredits(user: SessionUser, action: CreditAction, ticketId?: string, opts: { ticketOnly?: boolean } = {}): Promise<Charge> {
   if (isUnlimited(user)) {
     await recordUsage(user, action);
     return { action, credits: 0, status: { plan: "pro", balance: 0, unlimited: true } };
   }
 
-  if ((action === "design" || action === "image" || action === "imageSet" || action === "review") && ticketId && /^[A-Za-z0-9_-]{10,40}$/.test(ticketId)) {
+  if ((action === "design" || action === "image" || action === "imageSet" || action === "review" || action === "finish") && ticketId && /^[A-Za-z0-9_-]{10,40}$/.test(ticketId)) {
     const kind = action === "imageSet" ? "image" : action;
     const tref = db.collection(TICKETS).doc(ticketId);
     const used = await db.runTransaction(async (tx) => {
       const snap = await tx.get(tref);
-      const t = snap.data() as { uid?: string; design?: boolean; image?: boolean; review?: boolean; imagesLeft?: number; expiresAt?: number } | undefined;
+      const t = snap.data() as { uid?: string; design?: boolean; image?: boolean; review?: boolean; finish?: boolean; imagesLeft?: number; expiresAt?: number } | undefined;
       if (!t || t.uid !== user.uid || (t.expiresAt ?? 0) < Date.now()) return false;
       // 새 디자인 쿠폰은 사진 요청 4번(서로 다른 스타일 시안 4장)까지 무료 (예전 쿠폰은 image 한 번)
       if (kind === "image" && typeof t.imagesLeft === "number") {
@@ -96,6 +97,7 @@ export async function chargeCredits(user: SessionUser, action: CreditAction, tic
     }
   }
 
+  if (opts.ticketOnly) throw new HttpError(409, "invalid_request", "무료로 쓸 수 있는 횟수를 이미 썼어요.");
   const cost = CREDIT_COST[action];
   const ref = db.collection(CREDITS).doc(user.uid);
   const status = await db.runTransaction(async (tx) => {
@@ -114,7 +116,7 @@ export async function chargeCredits(user: SessionUser, action: CreditAction, tic
   // 새 디자인·카드뉴스는 첫 사진 쿠폰을 같이 준다
   if (action === "analyze" || action === "cards") {
     newTicket = randomBytes(18).toString("base64url");
-    await db.collection(TICKETS).doc(newTicket).set({ uid: user.uid, design: true, image: true, imagesLeft: TICKET_IMAGES, review: true, expiresAt: Date.now() + TICKET_MS });
+    await db.collection(TICKETS).doc(newTicket).set({ uid: user.uid, design: true, image: true, imagesLeft: TICKET_IMAGES, review: true, finish: true, expiresAt: Date.now() + TICKET_MS });
   }
   await recordUsage(user, action, cost);
   return { action, credits: cost, status, newTicket };
