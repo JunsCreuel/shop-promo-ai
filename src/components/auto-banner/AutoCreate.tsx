@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import { BANNER_SIZES, exportPixels, screenPixels } from "../banner-editor/templates";
 import { addWatermark } from "../banner-editor/watermark";
 import { setDraft } from "../banner-editor/draft";
-import { canvasSansFamily, loadCanvasSans, loadFontFor } from "../banner-editor/fonts";
+import { FONT_LABELS, canvasSansFamily, loadCanvasSans, loadFontFor } from "../banner-editor/fonts";
 import { DEFAULT_OPTIONS, EMPTY_SHOP, SIZE_SHORT, type AutoOptions, type MenuItem, type Purpose, type ShopInput } from "./options";
 import { composeStyled, type SetItem } from "./compose";
 import { composeFree } from "./composeFree";
@@ -30,6 +30,8 @@ import { Icon } from "@/components/ui/Icon";
 import { RecentWorks } from "@/components/layout/RecentWorks";
 import { useSaveFiles } from "@/components/ui/saveFiles";
 import { lookFromText, type PhotoLook } from "./looks";
+import { SCENE_FONTS, buildScene, type SceneFont, type SceneSpec } from "../scene3d/spec";
+import { canRender3d, renderScene } from "../scene3d/render";
 import { CREDIT_COST, cardsAllowed, fmtCredits, researchAllowed, screenOnly, sizeAllowed, styleAllowed, watermarkOn, type CreditStatus } from "@/lib/credits/plans";
 
 /**
@@ -80,6 +82,12 @@ type Result = {
   pending?: boolean[];
   /** 그릴 때만 쓰는 표시: 사진 자리를 비워 둔 채 그린다 */
   wait?: boolean;
+  /** 3D 디자인 배너 (2026-11-11): 사진 대신 입체 장면을 브라우저가 그린다. 사진을 따로 넣으면(photo) 평면 배치로 돌아간다 */
+  scene?: boolean;
+  /** 3D 제목 글꼴을 손님이 바꾼 것 (없으면 설계도 글꼴) */
+  sceneFont?: SceneFont;
+  /** 그릴 때만 쓰는 표시: 몇 번째 시안인지 (장면 구성이 시안마다 다르다) */
+  variant?: number;
   /** 시안 4장 중 하나를 골랐는지 (고르기 전에는 4장을 나란히 보여 준다) */
   picked?: boolean;
   cutouts?: Record<number, string | null>;
@@ -321,6 +329,11 @@ export default function AutoCreate({ initialName = "", initialIndustry = "", ini
     let cutouts: Record<number, string | null> | undefined;
     // AI 배치 설계도가 있으면 시안 4장 = 설계도 4개 (설계도마다 사진 1장, 글자만인 설계도는 사진 없이)
     const plans = first && cur.mode === "style" && o.preset === "auto" ? plansOf(r) : [];
+    // 3D 디자인 배너가 기본 (사진 느낌을 실사·일러스트 등으로 직접 고르면 예전처럼 사진을 만든다, WebGL 이 안 되는 기기도)
+    if (plans.length > 1 && (o.look === "auto" || o.look === "3d") && canRender3d()) {
+      setResult((x) => (x ? { ...x, scene: true, style: plans[0].photoStyle, plan: plans[0], draftPlans: plans, photo: undefined, cutout: null, photos: plans.map(() => ""), cutouts: {}, pending: undefined, pickPhoto: 0, picked: false, photoStatus: "idle" } : x));
+      return;
+    }
     if (plans.length > 1) {
       // 글자 배치(설계도 4개)를 바로 보여 주고, 사진은 한 장씩 오는 대로 채운다 (다 올 때까지 빈 화면으로 기다리지 않게)
       setResult((x) =>
@@ -516,6 +529,11 @@ export default function AutoCreate({ initialName = "", initialIndustry = "", ini
     [shop.phone, ai, brief.address],
   );
 
+  // 3D 장면 그림: 장면 설계(글자·색·소품)가 같으면 한 번 그린 것을 다시 쓴다. null = 이 기기에서 그리지 못함
+  const scenes = useRef(new Map<string, string | null>());
+  const wanted = useRef(new Map<string, SceneSpec>());
+  const [sceneTick, setSceneTick] = useState(0);
+
   // 결과 한 장 그리기 (사진을 바꿔 바로 다시 그릴 때도 쓴다)
   const buildItem = useCallback(
     (res: Result | null): SetItem | null => {
@@ -525,10 +543,20 @@ export default function AutoCreate({ initialName = "", initialIndustry = "", ini
       if (res.mode === "shop") return res.spec ? { size, ...composeSpec(res.spec, footerFacts, photo, size) } : null;
       const pal = withAccent(PALETTES[eff.mood][0], eff.color);
       const content = buildContent({ ...shop, photo: null }, eff, pick.title, new Date(), aiCopy, brief.address.trim() || (ai.status === "done" ? (ai.result?.shop.address ?? "") : ""), pick.sub);
+      if (res.plan && res.scene && !res.photo) {
+        // 3D 장면: 그려 둔 그림이 있으면 쓰고, 없으면 평면 정보만 먼저 그린 뒤 그려지는 대로 채운다 (그리지 못한 기기는 평면 배치로)
+        const spec = buildScene(res.plan, content, size, { industry: brief.industry || "etc", variant: res.variant ?? res.pickPhoto ?? 0, accent: eff.color, font: res.sceneFont });
+        const key = JSON.stringify(spec);
+        const src = scenes.current.get(key);
+        if (src === undefined) wanted.current.set(key, spec);
+        if (src !== null) return { size, ...composeFree(res.plan, content, size, null, null, eff.color, false, { src: src ?? null }) };
+        return { size, ...composeFree(res.plan, content, size, null, null, eff.color) };
+      }
       if (res.plan) return { size, ...composeFree(res.plan, content, size, res.photo || null, res.cutout ?? null, eff.color, Boolean(res.wait)) };
       return { size, ...composeStyled(STYLE_PRESETS[res.style], content, pal, size, res.photo ?? null, eff.audience, { textScale: eff.textScale, decor: eff.decor }, eff.color, res.cutout ?? null) };
     },
-    [photos, footerFacts, eff, shop, aiCopy, ai, pick.title, pick.sub, brief.address],
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [photos, footerFacts, eff, shop, aiCopy, ai, pick.title, pick.sub, brief.address, brief.industry, sceneTick],
   );
   const item: SetItem | null = useMemo(() => buildItem(result), [buildItem, result]);
 
@@ -552,10 +580,31 @@ export default function AutoCreate({ initialName = "", initialIndustry = "", ini
   const drafts: SetItem[] | null = useMemo(
     () =>
       result && result.photos && result.photos.length > 1 && !result.picked
-        ? result.photos.map((p, i) => buildItem({ ...result, style: result.draftPlans?.[i]?.photoStyle ?? result.draftStyles?.[i] ?? result.style, plan: result.draftPlans?.[i] ?? result.plan, photo: p, cutout: result.cutouts?.[i] ?? null, wait: result.pending?.[i], view: -1 })).filter((d): d is SetItem => Boolean(d))
+        ? result.photos.map((p, i) => buildItem({ ...result, style: result.draftPlans?.[i]?.photoStyle ?? result.draftStyles?.[i] ?? result.style, plan: result.draftPlans?.[i] ?? result.plan, photo: p, cutout: result.cutouts?.[i] ?? null, wait: result.pending?.[i], variant: i, view: -1 })).filter((d): d is SetItem => Boolean(d))
         : null,
     [result, buildItem],
   );
+
+  // 아직 그리지 않은 3D 장면을 차례로 그린다 (그려지면 화면을 다시 짠다)
+  useEffect(() => {
+    if (!wanted.current.size) return;
+    const jobs = [...wanted.current.entries()];
+    wanted.current.clear();
+    let alive = true;
+    for (const [key, spec] of jobs) {
+      if (scenes.current.has(key)) continue;
+      void renderScene(spec)
+        .then((url) => scenes.current.set(key, url))
+        .catch((e) => {
+          console.warn("[scene3d] 그리지 못함", e instanceof Error ? e.message : "");
+          scenes.current.set(key, null);
+        })
+        .finally(() => alive && setSceneTick((t) => t + 1));
+    }
+    return () => {
+      alive = false;
+    };
+  }, [item, drafts]);
 
   /** 결과 화면에서 바로 고친 것: "직접 수정" 버전에 담는다 (보고 있는 게 직접 수정 버전이면 그 자리에서 바꿈) */
   function manualEdit(layers: Layer[]) {
@@ -698,7 +747,7 @@ export default function AutoCreate({ initialName = "", initialIndustry = "", ini
   // 새 디자인이 다 그려지면(사진까지) AI 검수를 한 번 자동으로
   const autoReviewed = useRef<string | null>(null);
   useEffect(() => {
-    if (!result || result.loaded || result.status !== "done" || result.photoStatus === "loading" || !result.ticket || result.review || result.editing || (result.versions?.length ?? 0) > 0) return;
+    if (!result || result.loaded || result.scene || result.status !== "done" || result.photoStatus === "loading" || !result.ticket || result.review || result.editing || (result.versions?.length ?? 0) > 0) return;
     // 시안 4장 중 하나를 고른 뒤에 검수한다
     if ((result.photos?.length ?? 0) > 1 && !result.picked) return;
     if (autoReviewed.current === result.ticket) return;
@@ -924,6 +973,7 @@ export default function AutoCreate({ initialName = "", initialIndustry = "", ini
                 onView={(v) => setResult((x) => (x ? { ...x, view: v } : x))}
                 onReview={() => void runReview()}
                 onDrafts={() => setResult((x) => (x ? { ...x, picked: false } : x))}
+                onSceneFont={(f) => setResult((x) => (x ? { ...x, sceneFont: f } : x))}
                 copy={copyChoice}
                 watermark={Boolean(initialCredits && !initialCredits.unlimited && watermarkOn(initialCredits.plan))}
               />
@@ -1073,6 +1123,7 @@ function ResultCard({
   onView,
   onReview,
   onDrafts,
+  onSceneFont,
   onManual,
   snapshotRef,
   exportRef,
@@ -1088,6 +1139,7 @@ function ResultCard({
   onView: (v: number) => void;
   onReview: () => void;
   onDrafts: () => void;
+  onSceneFont: (f: SceneFont) => void;
   onManual: (layers: Layer[]) => void;
   snapshotRef: React.MutableRefObject<(() => string | null) | null>;
   exportRef: React.MutableRefObject<((opts?: { width?: number; mime?: "image/png" | "image/jpeg" }) => Promise<Blob | null>) | null>;
@@ -1105,6 +1157,10 @@ function ResultCard({
   const versions = state.versions ?? [];
   const view = state.view ?? -1;
   const busy = state.photoStatus === "loading";
+  // 3D 디자인 배너 원본을 보고 있을 때만 제목 글꼴을 고른다
+  const sceneOn = Boolean(state.scene && state.plan && !state.photo && !state.loaded);
+  const planFont = state.plan?.titleFont as SceneFont | undefined;
+  const sceneFont: SceneFont = state.sceneFont ?? (planFont && SCENE_FONTS.includes(planFont) ? planFont : SCENE_FONTS[(state.pickPhoto ?? 0) % 3]);
   const wide = item.size.width / item.size.height > 1.6;
   return (
     <div className="space-y-4">
@@ -1186,17 +1242,18 @@ function ResultCard({
         </button>
       </form>
       {state.spec?.name && <p className="text-base font-bold">{state.spec.name}</p>}
-      {copy && view < 0 && (
+      {(copy || sceneOn) && view < 0 && (
         <div className="space-y-3 rounded-card border border-line p-4">
-          <ChoiceRow label="제목" items={copy.titles} value={copy.title} onPick={(i) => copy.onPick("title", i)} />
-          {copy.subs.length > 1 && <ChoiceRow label="부제" items={copy.subs} value={copy.sub} onPick={(i) => copy.onPick("sub", i)} />}
+          {copy && <ChoiceRow label="제목" items={copy.titles} value={copy.title} onPick={(i) => copy.onPick("title", i)} />}
+          {copy && copy.subs.length > 1 && <ChoiceRow label="부제" items={copy.subs} value={copy.sub} onPick={(i) => copy.onPick("sub", i)} />}
+          {sceneOn && <ChoiceRow label="제목 글꼴" items={SCENE_FONTS.map((f) => FONT_LABELS[f])} value={SCENE_FONTS.indexOf(sceneFont)} onPick={(i) => onSceneFont(SCENE_FONTS[i])} />}
         </div>
       )}
       <div className="flex flex-wrap items-center gap-2">
         <button type="button" onClick={() => onPick(item)} className="press inline-flex h-11 items-center rounded-full bg-brand-700 px-5 text-sm font-medium text-white hover:bg-brand-800 active:bg-brand-900">
           편집하기
         </button>
-        {!state.loaded && (
+        {!state.loaded && !(state.scene && !state.photo) && (
           <button
           type="button"
           onClick={onRegen}

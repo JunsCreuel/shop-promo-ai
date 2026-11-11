@@ -3,6 +3,7 @@ import { badge, deepen, gradientTitle, phoneBand, pillChecklist, type PartColors
 import type { Content } from "./copy";
 import type { LayoutPlan } from "./layoutPlan";
 import { bgLayer, fitFont, photoLayer, shortWon, textHeight, textWidth } from "./compose";
+import { bandHeight, offerNumber, sceneZones } from "../scene3d/spec";
 
 /**
  * AI 배치 설계도(layoutPlan.ts)대로 배너를 그린다 (2026-10-27 사용자 지시 B).
@@ -35,17 +36,12 @@ const rgba = (hex: string, a: number) => {
   const n = parseInt(hex.slice(1), 16);
   return `rgba(${(n >> 16) & 255},${(n >> 8) & 255},${n & 255},${a})`;
 };
-/** 혜택에서 크게 쓸 숫자 덩어리 (20%, 1+1 …) */
-function offerNumber(offer: string): { big: string; small: string } | null {
-  const m = /\d+\s*\+\s*\d+|\d[\d,.]*\s*(%|만원|원|천원|회|개월)?/.exec(offer);
-  if (!m) return null;
-  const big = m[0].replace(/\s+/g, "");
-  if (big.length > 6) return null;
-  return { big, small: offer.replace(m[0], " ").replace(/\s+/g, " ").trim().slice(0, 12) };
-}
-
-/** reserve = 사진이 아직 오는 중: 사진 자리를 비워 둔 채 그린다 (사진이 와도 배치가 바뀌지 않게) */
-export function composeFree(plan: LayoutPlan, c: Content, size: BannerSize, image: string | null, cutout: string | null, accentOverride: string | null = null, reserve = false): Out {
+/**
+ * reserve = 사진이 아직 오는 중: 사진 자리를 비워 둔 채 그린다 (사진이 와도 배치가 바뀌지 않게).
+ * scene = 3D 디자인 배너 (2026-11-11): 제목·혜택 숫자·소품은 3D 장면 그림(scene.src, 화면 전체 투명 PNG)이 맡고,
+ *   여기서는 머리글·알약 한 줄·정보 칸·전화 띠만 평면으로 그린다 (자리 = scene3d/spec sceneZones). src 가 아직 없으면 평면만 먼저.
+ */
+export function composeFree(plan: LayoutPlan, c: Content, size: BannerSize, image: string | null, cutout: string | null, accentOverride: string | null = null, reserve = false, scene: { src: string | null } | null = null): Out {
   const W = size.width;
   const H = size.height;
   const u = Math.min(W, H) / 1080;
@@ -57,7 +53,7 @@ export function composeFree(plan: LayoutPlan, c: Content, size: BannerSize, imag
 
   // ── 사진 자리 정하기 (사진이 없으면 글자만) ──
   let place = plan.photo;
-  if (!image && !cutout && !reserve) place = "none";
+  if ((!image && !cutout && !reserve) || scene) place = "none";
   if (place === "cutout" && !cutout && !reserve) place = land ? "right" : "top";
   if (land && (place === "top" || place === "bottom" || place === "inset_round" || place === "inset_arch")) place = "right";
   if (tall && (place === "left" || place === "right")) place = "top";
@@ -78,12 +74,16 @@ export function composeFree(plan: LayoutPlan, c: Content, size: BannerSize, imag
       : ({ id: "photo", kind: "rect", x: r(x), y: r(y), width: r(w), height: r(h), fill: { from: rgba(accent, 0.22), to: rgba(plan.ink.length === 7 ? plan.ink : "#161616", 0.12), dir: "diagonal" }, cornerRadius: extra.cornerRadius, locked: true } as ShapeLayer);
   const pad = Math.min(W, H) * (plan.direction === "quiet_luxe" ? 0.1 : 0.07);
   const hasContact = Boolean(c.phone || c.name);
-  const bandOn = plan.blocks.includes("contact_band") && hasContact;
+  const bandOn = (scene ? true : plan.blocks.includes("contact_band")) && hasContact;
   const bandH = bandOn ? Math.min(H * (land ? 0.2 : 0.12), 300 * u) : 0;
   const bottom = H - bandH;
   const share = plan.photoShare / 100;
   let text: Box = { x: pad, y: pad, w: W - pad * 2, h: bottom - pad * 2 };
   let photoBox: Box | null = null;
+  const zones = scene ? sceneZones(size, bandHeight(size)) : null;
+  /** 3D 배너에서 글을 가운데로 모으는 세로 배치인지 (정사각·가로 현수막은 왼쪽 정렬) */
+  const sceneCenter = !land && !square;
+  if (zones) text = bandOn ? zones.info : { ...zones.info, h: zones.info.h + bandHeight(size) };
 
   if (place === "full_bg") {
     L.push(pic(0, 0, W, H, { locked: true }));
@@ -130,7 +130,8 @@ export function composeFree(plan: LayoutPlan, c: Content, size: BannerSize, imag
       decor.push({ id: `fr-cm-${i}v`, kind: "rect", x: r(sx > 0 ? x : x - t), y: r(sy > 0 ? y : y - len), width: t, height: r(len), fill: accent, locked: true });
     }
   }
-  L.push(...decor);
+  if (!scene) L.push(...decor);
+  if (scene?.src) L.push({ id: "fr-scene", kind: "image", src: scene.src, x: 0, y: 0, width: W, height: H, locked: true });
 
   // ── 정보 칸 순서 (사장님 정보가 있는데 설계도에 빠진 칸은 채우고, 정보가 없는 칸은 뺀다) ──
   const menus = (c.menus ?? []).filter((m) => m.name.trim() && /\d/.test(m.price)).slice(0, 6);
@@ -167,14 +168,17 @@ export function composeFree(plan: LayoutPlan, c: Content, size: BannerSize, imag
     seen.add(g);
     return true;
   });
+  // 3D 배너: 혜택 문장(없으면 부제)은 제목과 주인공 사이 알약 한 줄로 가고, 숫자는 3D 주인공이 맡는다
+  const chipText = scene ? (c.offer || c.sub || "").trim() : "";
+  if (scene) order = order.filter((b) => b !== "rule" && !(c.offer ? b === "offer_badge" || b === "offer_band" : b === "sub"));
   // 혜택 배지는 사진이 있으면 사진 모서리에 띄운다
   const floatBadge = order.includes("offer_badge") && Boolean(photoBox) && place !== "cutout";
   if (floatBadge) order = order.filter((b) => b !== "offer_badge");
   const inset = place === "inset_round" || place === "inset_arch";
-  const flow: Block[] = [...(plan.blocks.includes("label") && c.label ? (["label"] as Block[]) : []), "title", ...order];
+  const flow: Block[] = scene ? order : [...(plan.blocks.includes("label") && c.label ? (["label"] as Block[]) : []), "title", ...order];
   if (inset) flow.splice(Math.min(flow.length, flow.indexOf("title") + (flow.includes("sub") ? 2 : 1)), 0, "photo");
 
-  const align = plan.titleAlign;
+  const align: "left" | "center" = scene ? (sceneCenter ? "center" : "left") : plan.titleAlign;
   const small = (k: number): BannerSize => ({ ...size, width: W * k, height: H * k });
   const T = (id: string, t: string, x: number, y: number, w: number, fs: number, fill: string, o: Partial<TextLayer> = {}): TextLayer => ({
     id, kind: "text", text: t, x: r(x), y: r(y), width: r(w), fontSize: r(fs), fontWeight: "600", font: "gothic", fill, align, lineHeight: 1.3, ...o,
@@ -239,7 +243,10 @@ export function composeFree(plan: LayoutPlan, c: Content, size: BannerSize, imag
       return { layers: out, h: ph };
     }
     if (b === "checklist") {
-      const p = pillChecklist(small(k), { x, y, w }, points, pillCol);
+      // 3D 배너: 칸이 좁은데 배율만 커지면 알약만 커지고 글자는 작아 보이므로, 가장 긴 줄이 알약에 차는 크기까지만 키운다
+      const longest = Math.max(1, ...points.map((t) => textWidth(t, 1)));
+      const kk = scene ? Math.min(k, w / (0.38 * longest + 1.5) / (120 * u)) : k;
+      const p = pillChecklist(small(kk), { x, y, w }, points, pillCol);
       return { layers: p.layers, h: p.height };
     }
     if (b === "chips") {
@@ -273,14 +280,26 @@ export function composeFree(plan: LayoutPlan, c: Content, size: BannerSize, imag
       const fsN = 38 * u * k;
       const fsP = 62 * u * k;
       const rowH = fsP * 1.45;
+      // 3D 배너는 가격 줄을 둥근 카드에 담는다 (입체 장면과 어울리게 살짝 떠 보이는 판)
+      const cp = scene ? 40 * u * k : 0;
+      const cv = scene ? 14 * u * k : 0;
+      if (scene)
+        out.push({
+          id: "fr-menu-card", kind: "rect", x: r(x), y: r(y), width: r(w), height: r(menus.length * rowH + cv * 2), cornerRadius: r(40 * u * k),
+          fill: dark ? "rgba(255,255,255,0.09)" : "rgba(255,255,255,0.74)",
+          ...(dark ? { stroke: "rgba(255,255,255,0.18)", strokeWidth: Math.max(1, r(2 * u)) } : {}),
+          shadow: { color: dark ? "rgba(0,0,0,0.35)" : rgba(deepen(accent, 0.5), 0.18), blur: r(44 * u), y: r(18 * u) },
+        } as ShapeLayer);
+      const ix = x + cp;
+      const iw = w - cp * 2;
       menus.forEach((m, i) => {
-        const yy = y + i * rowH;
+        const yy = y + cv + i * rowH;
         const price = shortWon(m.price);
-        out.push(T(`fr-menu-${i}-n`, m.name, x, yy + (rowH - fsN * 1.3) / 2, w * 0.55, Math.min(fsN, fitFont(m.name, w * 0.52, fsN)), ink, { align: "left", fontWeight: "600" }));
-        out.push(T(`fr-menu-${i}-p`, price, x + w * 0.4, yy + (rowH - fsP * 1.15) / 2, w * 0.6, Math.min(fsP, fitFont(price, w * 0.56, fsP)), accent, { align: "right", font: "display", fontWeight: "400", lineHeight: 1.15 }));
-        if (i < menus.length - 1) out.push({ id: `fr-menu-${i}-l`, kind: "rect", x: r(x), y: r(yy + rowH), width: r(w), height: Math.max(1, r(2 * u)), fill: rgba(ink, 0.16) } as ShapeLayer);
+        out.push(T(`fr-menu-${i}-n`, m.name, ix, yy + (rowH - fsN * 1.3) / 2, iw * 0.55, Math.min(fsN, fitFont(m.name, iw * 0.52, fsN)), ink, { align: "left", fontWeight: "600" }));
+        out.push(T(`fr-menu-${i}-p`, price, ix + iw * 0.4, yy + (rowH - fsP * 1.15) / 2, iw * 0.6, Math.min(fsP, fitFont(price, iw * 0.56, fsP)), contrast(accent, dark ? plan.bg : "#ffffff") >= 2.2 ? accent : ink, { align: "right", font: "display", fontWeight: "400", lineHeight: 1.15 }));
+        if (i < menus.length - 1) out.push({ id: `fr-menu-${i}-l`, kind: "rect", x: r(ix), y: r(yy + rowH), width: r(iw), height: Math.max(1, r(2 * u)), fill: rgba(ink, 0.16) } as ShapeLayer);
       });
-      return { layers: out, h: menus.length * rowH };
+      return { layers: out, h: menus.length * rowH + cv * 2 };
     }
     if (b === "price_tiles") {
       const cols = menus.length === 1 ? 1 : 2;
@@ -336,8 +355,10 @@ export function composeFree(plan: LayoutPlan, c: Content, size: BannerSize, imag
   const measure = (items: Block[], w: number, k: number) => items.reduce((n, b) => n + piece(b, 0, 0, w, k).h, 0) + GAP * k * (items.length - 1);
   function fitK(items: Block[], box: Box) {
     const m = (k: number) => measure(items, box.w, k);
-    let k = Math.max(0.45, Math.min(1.5, box.h / Math.max(1, m(1))));
-    k = Math.max(0.45, Math.min(1.5, k * Math.min(1.15, box.h / Math.max(1, m(k)))));
+    // 3D 배너는 정보가 적을 때 글자를 더 키워 아래 칸을 채운다
+    const top = scene ? 1.9 : 1.5;
+    let k = Math.max(0.45, Math.min(top, box.h / Math.max(1, m(1))));
+    k = Math.max(0.45, Math.min(top, k * Math.min(1.15, box.h / Math.max(1, m(k)))));
     if (m(k) > box.h) k = Math.max(0.45, k * (box.h / m(k)));
     return k;
   }
@@ -362,7 +383,46 @@ export function composeFree(plan: LayoutPlan, c: Content, size: BannerSize, imag
   const rest = flow.filter((b) => !HEAD.includes(b));
   // 넓은 칸이거나, 한 단으로는 글자가 너무 작아지는 포스터·정사각이면 두 단
   const twoCols = rest.length > 0 && (text.w / text.h > 1.25 || (!tall && text.w / text.h > 0.7 && fitK(flow, text) < 0.62));
-  if (twoCols) {
+  if (scene && zones) {
+    // 머리글 · 알약 한 줄 (제목과 주인공 사이)
+    if (c.label) {
+      const t = c.label.toUpperCase();
+      const f = Math.min(zones.label.h, (zones.label.w * 0.92) / Math.max(1, textWidth(t, 1) + 0.4 * t.length));
+      L.push(T("fr-label", t, zones.label.x, zones.label.y, zones.label.w, f, contrast(accent, plan.bg) >= 2 ? accent : ink, { fontWeight: "700", letterSpacing: r(f * 0.4) }));
+    }
+    if (chipText) {
+      const zc = zones.chip;
+      const fs = Math.min(zc.h * 0.46, fitFont(chipText, zc.w * 0.82, zc.h * 0.46));
+      const pw = Math.min(zc.w, textWidth(chipText, fs) + zc.h * 1.2);
+      const px = sceneCenter ? zc.x + (zc.w - pw) / 2 : zc.x;
+      const chipInk = dark ? accent : lum(ink) < 0.4 ? "#ffffff" : "#161616";
+      L.push({
+        id: "fr-chip-bg", kind: "rect", x: r(px), y: r(zc.y), width: r(pw), height: r(zc.h), cornerRadius: r(zc.h / 2), fill: dark ? rgba(plan.bg, 0.6) : ink,
+        ...(dark ? { stroke: accent, strokeWidth: Math.max(2, r(3 * u)) } : { shadow: { color: rgba(deepen(accent, 0.5), 0.26), blur: r(26 * u), y: r(10 * u) } }),
+      } as ShapeLayer);
+      L.push(T("fr-chip", chipText, px, zc.y + (zc.h - fs * 1.3) / 2, pw, fs, contrast(chipInk, dark ? plan.bg : ink) >= 2.5 ? chipInk : "#ffffff", { align: "center", fontWeight: "700" }));
+    }
+    // 정보 칸: 한 단으로 글자가 너무 작아지면 높이가 비슷하게 두 단으로 나눈다
+    const wide = flow.length > 1 && (text.w / text.h > 1.25 || (!tall && text.w / text.h > 0.7 && fitK(flow, text) < 0.62));
+    if (wide) {
+      const g = pad * 0.8;
+      const cw = (text.w - g) / 2;
+      const hs = flow.map((b) => piece(b, 0, 0, cw, 1).h + GAP);
+      const all = hs.reduce((a, b) => a + b, 0);
+      let cut = 1;
+      let best = Infinity;
+      for (let i = 1, left = 0; i < flow.length; i++) {
+        left += hs[i - 1];
+        const d = Math.abs(all - left * 2);
+        if (d < best) {
+          best = d;
+          cut = i;
+        }
+      }
+      place1(flow.slice(0, cut), { x: text.x, y: text.y, w: cw, h: text.h });
+      place1(flow.slice(cut), { x: text.x + cw + g, y: text.y, w: cw, h: text.h });
+    } else place1(flow, text);
+  } else if (twoCols) {
     const g = pad * 0.8;
     const aw = (text.w - g) * 0.46;
     place1(head, { x: text.x, y: text.y, w: aw, h: text.h });
