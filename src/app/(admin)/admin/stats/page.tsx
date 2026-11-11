@@ -33,6 +33,16 @@ const ACTION_LABEL: Record<string, string> = {
 /** 한 번 쓸 때 AI 원가 (원, 대략. CLAUDE.md 요금제 결정의 계산 기준) */
 const COST_WON: Record<string, number> = { clarify: 10, fill: 20, analyze: 35, design: 30, image: 100, imageSet: 250, edit: 30, upscale: 59, research: 150, cards: 70, rewrite: 15, blog: 110, finish: 220 };
 
+/** 검수가 찾은 문제 종류 (lib/auto/edit.ts REVIEW_FLAWS) */
+const FLAW_LABEL: [string, string][] = [
+  ["overlap", "겹침·잘림"],
+  ["contrast", "안 읽힘 (대비·크기)"],
+  ["hierarchy", "순서가 안 보임"],
+  ["spacing", "치우침·여백"],
+  ["letters", "입체 글자가 틀림"],
+  ["other", "그 밖"],
+];
+
 const won = (n: number) => `${Math.round(n).toLocaleString("ko-KR")}원`;
 const num = (n: number) => n.toLocaleString("ko-KR");
 const sumOf = (days: DayUsage[], key: "actions" | "refunds" | "staff", action: string) => days.reduce((n, d) => n + (d[key][action] ?? 0), 0);
@@ -79,6 +89,9 @@ export default async function StatsPage() {
   const { usage, usersAll, users7, users30, planCounts, designAll, designCards, designBlog, designEditor, sources, volumes } = await loadStats();
 
   const today = usage.slice(-1);
+  const sumKey = (key: "review" | "flaws", k: string) => usage.reduce((n, d) => n + (d[key][k] ?? 0), 0);
+  const review = { ready: sumKey("review", "ready"), fix: sumKey("review", "fix"), unknown: sumKey("review", "unknown") };
+  const flaws = Object.fromEntries(FLAW_LABEL.map(([id]) => [id, sumKey("flaws", id)]));
   const week = usage.slice(-7);
   const actions = Object.keys(ACTION_LABEL);
   const daily = usage.map((d) => ({ day: d.day.slice(5).replace("-", "."), n: total(d.actions), active: d.active }));
@@ -227,6 +240,39 @@ export default async function StatsPage() {
           )}
         </section>
       </div>
+
+      {/* 디자인 검수 판정: 받은 그림 그대로 상용 가능했는지, 무엇이 자주 틀리는지 (자동화 루프의 통과 기준을 정하는 자료) */}
+      <section>
+        <h2 className="text-lg font-bold">디자인 검수 판정 (30일)</h2>
+        <div className="mt-3 grid gap-8 lg:grid-cols-2">
+          <ul className="divide-y divide-line-soft rounded-card border border-line text-sm">
+            {(
+              [
+                ["그대로 써도 됨", review.ready],
+                ["손볼 곳 있음", review.fix],
+                ["판정 없음", review.unknown],
+              ] as [string, number][]
+            ).map(([label, n]) => (
+              <li key={label} className="flex justify-between px-4 py-2.5">
+                <span className="text-body">{label}</span>
+                <span className="font-bold tabular-nums">{num(n)}번</span>
+              </li>
+            ))}
+            <li className="flex justify-between px-4 py-2.5">
+              <span className="text-body">그대로 써도 되는 비율</span>
+              <span className="font-bold tabular-nums">{review.ready + review.fix ? `${Math.round((review.ready / (review.ready + review.fix)) * 100)}%` : "—"}</span>
+            </li>
+          </ul>
+          <ul className="divide-y divide-line-soft rounded-card border border-line text-sm">
+            {FLAW_LABEL.map(([id, label]) => (
+              <li key={id} className="flex justify-between px-4 py-2.5">
+                <span className="text-body">{label}</span>
+                <span className="font-bold tabular-nums">{num(flaws[id] ?? 0)}번</span>
+              </li>
+            ))}
+          </ul>
+        </div>
+      </section>
 
       {/* 가입 후 질문 답 (건너뛴 사람은 빠짐) */}
       <div className="grid gap-8 lg:grid-cols-3">

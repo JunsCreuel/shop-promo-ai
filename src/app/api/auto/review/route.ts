@@ -9,6 +9,7 @@ import { rateLimit } from "@/lib/security/rateLimit";
 import { isAiConfigured } from "@/lib/auto/analyze";
 import { EditError, editLayerSchema, reviewDesign } from "@/lib/auto/edit";
 import { groupOf, pickRefs, shapeOf } from "@/lib/auto/refs";
+import { recordReview } from "@/lib/admin/usage";
 
 /**
  * POST /api/auto/review — AI 검수: 다 그린 배너(작게 찍은 그림) + 레이어를 받아, 상용 배너 레퍼런스와 비교해 고칠 칸만 돌려준다.
@@ -54,6 +55,7 @@ export async function POST(request: Request) {
       layers: body.layers,
       facts: body.facts,
     });
+    await recordReview(out.ready, out.flaws);
     return NextResponse.json({ ok: true, ...out, refs: refs.length, ...creditsForResponse(charge) });
   } catch (err) {
     if (user && charge) await refundCredits(user, charge);

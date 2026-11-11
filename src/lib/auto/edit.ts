@@ -230,6 +230,19 @@ export async function editDesign(input: {
  * AI 검수 (2026-10-26 사용자 지시): 다 그린 배너를 그림으로 보고, 실제 상용 배너 레퍼런스(관리자가 모은 것, lib/auto/refs.ts)와
  * 비교해 읽힘·위계·겹침·여백·대비 문제를 찾아 레이어를 고친다. 글 내용·숫자는 바꾸지 않고, 새 사진도 만들지 않는다.
  */
+/**
+ * 검수 판정 기록 (2026-11-12, docs/design/automation-loop.md 5-1): 받은 그림이 그대로 상용 가능한지와 문제 종류를 남겨
+ * 관리자 통계에 쌓는다. 무엇이 자주 틀리는지 숫자로 알아야 자동화 루프의 통과 기준을 정할 수 있다.
+ */
+export const REVIEW_FLAWS = ["overlap", "contrast", "hierarchy", "spacing", "letters", "other"] as const;
+export type ReviewFlaw = (typeof REVIEW_FLAWS)[number];
+/** AI 답에서 판정만 너그럽게 읽는다 (없거나 틀린 값은 버림) */
+export function verdictOf(json: unknown): { ready: boolean | null; flaws: ReviewFlaw[] } {
+  const j = (json && typeof json === "object" ? json : {}) as Record<string, unknown>;
+  const flaws = (Array.isArray(j.flaws) ? j.flaws : []).filter((f): f is ReviewFlaw => REVIEW_FLAWS.includes(f as ReviewFlaw));
+  return { ready: typeof j.ready === "boolean" ? j.ready : null, flaws: [...new Set(flaws)] };
+}
+
 const REVIEW_SYSTEM = `당신은 동네 가게 홍보물(X배너·현수막·포스터)을 인쇄 전에 검수하는 시니어 디자이너입니다.
 <draft> 그림은 우리가 만든 시안이고, <reference> 그림들은 실제로 쓰이는 상용 배너입니다(업종·모양이 비슷한 것).
 레퍼런스는 따라 그리지 않습니다. 레퍼런스가 잘하는 원리(제목과 정보의 크기 차이, 한눈에 들어오는 순서, 넉넉한 여백, 강한 대비, 정보 묶음)만 비교 기준으로 씁니다.
@@ -258,7 +271,9 @@ const REVIEW_SYSTEM = `당신은 동네 가게 홍보물(X배너·현수막·포
 
 ## 답하는 형식
 JSON 객체 하나만 답합니다. 코드 블록이나 설명 문장 없이 { 로 시작해 } 로 끝나게 씁니다.
-{"summary": "무엇을 고쳤는지 한 줄 (예: 제목을 키우고 사진에 가려진 가격을 옮겼어요)", "issues": ["찾은 문제 짧게, 최대 4개"], "patches": [{"id": "...", "바꿀 칸": 값}], "background": "#HEX (바탕색을 바꿀 때만)"}
+{"ready": true 또는 false, "flaws": ["문제 종류"], "summary": "무엇을 고쳤는지 한 줄 (예: 제목을 키우고 사진에 가려진 가격을 옮겼어요)", "issues": ["찾은 문제 짧게, 최대 4개"], "patches": [{"id": "...", "바꿀 칸": 값}], "background": "#HEX (바탕색을 바꿀 때만)"}
+ready: 고치기 전, 받은 <draft> 그림 그대로 사장님이 돈을 내고 바로 써도 되면 true. 손볼 곳이 하나라도 있으면 false.
+flaws: 찾은 문제의 종류만 골라 적습니다 (없으면 빈 배열). overlap(글자끼리·글자와 소품이나 사진 주인공이 겹침, 잘림) · contrast(글자가 바탕에 묻혀 안 읽힘, 너무 작음) · hierarchy(제목·혜택·가격의 순서가 안 보임, 산만함) · spacing(한쪽으로 치우침, 휑함, 빽빽함, 줄이 안 맞음) · letters(바탕 그림 속 입체 글자가 틀리거나 뭉개짐) · other(그 밖)
 patches 칸: x, y, width, height, fontSize, fontWeight("300"~"800"), fill(#HEX), opacity(0~1), text(맞춤법만)`;
 
 type Img = { mediaType: "image/jpeg" | "image/png" | "image/webp"; data: string };
@@ -270,7 +285,7 @@ export async function reviewDesign(input: {
   background: string;
   layers: EditLayer[];
   facts: string;
-}): Promise<{ summary: string; issues: string[]; patches: EditPatch[]; background?: string }> {
+}): Promise<{ summary: string; issues: string[]; patches: EditPatch[]; background?: string; ready: boolean | null; flaws: ReviewFlaw[] }> {
   const content: Anthropic.ContentBlockParam[] = [
     { type: "text", text: "<draft>" },
     { type: "image", source: { type: "base64", media_type: input.draft.mediaType, data: input.draft.data } },
@@ -323,5 +338,5 @@ export async function reviewDesign(input: {
     .filter((p) => known.has(p.id) && !p.remove)
     .map((p) => (p.text !== undefined && digits(p.text) !== digits(byId.get(p.id)?.text) ? { ...p, text: undefined } : p))
     .slice(0, 12);
-  return { summary: parsed.data.summary, issues: parsed.data.issues.slice(0, 4), patches, background: parsed.data.background };
+  return { summary: parsed.data.summary, issues: parsed.data.issues.slice(0, 4), patches, background: parsed.data.background, ...verdictOf(json) };
 }
