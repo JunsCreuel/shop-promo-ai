@@ -26,14 +26,13 @@ import { LiveCanvas } from "./LiveCanvas";
 import { loadDesign, saveDesign } from "./designsClient";
 import type { Layer } from "../banner-editor/templates";
 import { onCredits } from "./aiClient";
-import { Icon } from "@/components/ui/Icon";
 import { RecentWorks } from "@/components/layout/RecentWorks";
 import { useSaveFiles } from "@/components/ui/saveFiles";
 import { lookFromText, type PhotoLook } from "./looks";
 import { SCENE_FONTS, buildScene, type SceneFont, type SceneSpec } from "../scene3d/spec";
 import { canRender3d, renderScene } from "../scene3d/render";
 import { finishRegion, keyVisual, mergeFinish, styleForFont } from "../scene3d/finish";
-import { CREDIT_COST, cardsAllowed, fmtCredits, researchAllowed, screenOnly, sizeAllowed, styleAllowed, watermarkOn, type CreditStatus } from "@/lib/credits/plans";
+import { CREDIT_COST, cardsAllowed, cardsCost, fmtCredits, unlockLabel, researchAllowed, screenOnly, sizeAllowed, styleAllowed, watermarkOn, type CreditStatus } from "@/lib/credits/plans";
 
 /**
  * 자동 제작 화면 (/create). 입력창 하나 + 조건 설정 → 고른 크기·스타일로 디자인 1장.
@@ -167,6 +166,8 @@ export default function AutoCreate({ initialName = "", initialIndustry = "", ini
   // 입력 양식 (가게 이름·메뉴·혜택 등은 shop, 업종·알릴 내용·주소·등장 인물은 brief)
   const [brief, setBrief] = useState<Brief>(() => ({ ...EMPTY_BRIEF, content: handoff?.text ?? "", industry: INDUSTRIES.some((i) => i.id === initialIndustry) ? (initialIndustry as Brief["industry"]) : "" }));
   const [missing, setMissing] = useState<string[]>([]);
+  // 고르는 화면(넓은 주문서) → 만들기를 누르면 결과 화면. 내 디자인에서 열면 바로 결과 화면
+  const [step, setStep] = useState<"form" | "result">(initialDesignId ? "result" : "form");
   const [fill, setFill] = useState<{ busy: boolean; msg: string | null }>({ busy: false, msg: null });
   // 메뉴판·가격표·전단 사진 (AI 가 읽음, 배너에는 안 들어감)
   const [menuImages, setMenuImages] = useState<string[]>([]);
@@ -457,6 +458,7 @@ export default function AutoCreate({ initialName = "", initialIndustry = "", ini
   // 만드는 중 (보내기 버튼 잠금 + 결과 칸으로 화면 이동)
   const generating = ai.status === "loading" || research?.status === "loading" || result?.status === "loading" || result?.photoStatus === "loading";
   const resultRef = useRef<HTMLElement>(null);
+  const topRef = useRef<HTMLDivElement>(null);
 
   /** 만들기: 양식을 정리한 글로 분석 → 디자인 (빠진 필수 칸이 있으면 그 칸을 알려 준다) */
   function submit() {
@@ -464,8 +466,8 @@ export default function AutoCreate({ initialName = "", initialIndustry = "", ini
     const miss = missingOf(shop, brief);
     setMissing(miss);
     if (miss.length) return;
-    // 결과 칸이 그려지면 그쪽으로 내려가서 만드는 중인 게 바로 보이게
-    window.setTimeout(() => resultRef.current?.scrollIntoView({ behavior: "smooth", block: "start" }), 80);
+    // 고르는 화면 → 결과 화면
+    setStep("result");
     const sizeId = opt.sizes[0] ?? "xbanner";
     const t = briefText(shop, brief, opt.purpose, sizeId);
     touched.current.add("purpose");
@@ -913,150 +915,184 @@ export default function AutoCreate({ initialName = "", initialIndustry = "", ini
     router.push("/banner");
   }
 
-  return (
-    <div className="lg:grid lg:h-full lg:grid-cols-[minmax(380px,460px)_1fr]">
-      {/* 왼쪽: 만들기 칸 (수노 작업 화면처럼 따로 스크롤) */}
-      <div className="space-y-4 px-5 pb-10 pt-8 lg:overflow-y-auto lg:border-r lg:border-line-soft">
-        <div className="flex items-center justify-between gap-3">
-          <h1 className="text-xl font-bold">배너 만들기</h1>
-          {credits.balance !== null && (
-          <div className="flex items-center gap-3 text-sm">
-            <span className="tabular-nums text-body">
-              크레딧 <b className="font-bold text-ink">{fmtCredits(credits.balance)}</b>
-            </span>
-            <a href="/pricing" className="font-medium text-brand-700 underline-offset-4 hover:underline">
-              요금제
-            </a>
-          </div>
-          )}
-        </div>
-        {credits.out && (
-          <div className="flex flex-wrap items-center justify-between gap-2 rounded-card bg-brand-50 px-4 py-3 text-sm text-body" role="alert">
-            <span>크레딧이 부족해요.</span>
-            <a href="/pricing" className="press inline-flex h-10 items-center rounded-full bg-brand-700 px-4 font-medium text-white hover:bg-brand-800">
-              요금제 보기
-            </a>
-          </div>
-        )}
-        <BriefForm
-          shop={shop}
-          onShop={(patch) => setShop((x) => ({ ...x, ...patch }))}
-          brief={brief}
-          onBrief={(patch) => setBrief((x) => ({ ...x, ...patch }))}
-          purpose={opt.purpose}
-          onPurpose={(v) => {
-            touched.current.add("purpose");
-            setOpt((o) => ({ ...o, purpose: v }));
-          }}
-          size={opt.sizes[0] ?? "xbanner"}
-          onSize={(id) => {
-            // 카드뉴스는 따로 만드는 화면으로 (적은 내용은 가져간다)
-            if (id === "cards") return router.push(`/create/cards?q=${encodeURIComponent(briefText(shop, brief, opt.purpose, "sns").slice(0, 1600))}`);
-            touched.current.add("sizes");
-            setOpt((o) => ({ ...o, sizes: [id], preset: o.preset === "shop" && id !== "xbanner" ? "auto" : o.preset }));
-          }}
-          sizeLocked={(id) => Boolean(initialCredits && !initialCredits.unlimited && !(id === "cards" ? cardsAllowed(initialCredits.plan) : sizeAllowed(initialCredits.plan, id)))}
-          photos={photos}
-          onPhotos={setPhotos}
-          docs={menuImages}
-          onDocs={(f) => void addDocs(f)}
-          onRemoveDoc={(i) => setMenuImages((m) => m.filter((_, j) => j !== i))}
-          onFill={() => void fillFromPhotos()}
-          filling={fill.busy}
-          fillMsg={fill.msg}
-          optionsOpen={optionsOpen}
-          onToggleOptions={() => setOptionsOpen((v) => !v)}
-          options={
-            <OptionsPanel
-              opt={opt}
-              inForm
-              plan={initialCredits && !initialCredits.unlimited ? initialCredits.plan : null}
-              onChange={(patch) => {
-                for (const k of Object.keys(patch) as (keyof AutoOptions)[]) touched.current.add(k);
-                setOpt((o) => ({ ...o, ...patch }));
-              }}
-            />
-          }
-          onSubmit={submit}
-          busy={generating}
-          missing={missing}
-          cost={`${fmtCredits(CREDIT_COST.analyze)}크레딧`}
-        />
+  // 고르는 화면 ↔ 결과 화면 (결과 화면인데 보여 줄 것이 없으면 고르는 화면)
+  const onResult = step === "result" && Boolean(result || ai.status !== "idle" || research);
+  // 화면이 바뀌면 맨 위부터 (휴대폰은 창 전체가, 태블릿은 오른쪽 칸이 스크롤된다)
+  useEffect(() => {
+    topRef.current?.scrollIntoView({ block: "start" });
+  }, [onResult]);
+  const credit =
+    credits.balance !== null ? (
+      <div className="flex items-center gap-3 text-sm">
+        <span className="tabular-nums text-body">
+          크레딧 <b className="font-bold text-ink">{fmtCredits(credits.balance)}</b>
+        </span>
+        <a href="/pricing" className="text-body underline underline-offset-4 hover:text-ink">
+          요금제
+        </a>
+      </div>
+    ) : null;
+  const outOfCredits = credits.out ? (
+    <div className="flex flex-wrap items-center justify-between gap-2 rounded-card bg-subtle px-4 py-3 text-sm text-body" role="alert">
+      <span>크레딧이 부족해요.</span>
+      <a href="/pricing" className="press inline-flex h-10 items-center rounded-btn bg-brand-700 px-4 font-medium text-white hover:bg-brand-800">
+        요금제 보기
+      </a>
+    </div>
+  ) : null;
 
-        {parsed && (
+  if (!onResult) {
+    return (
+      <div key="form" ref={topRef} className="lg:h-full lg:overflow-y-auto">
+        <div className="mx-auto max-w-[1200px] px-5 pt-8 xl:px-10 xl:pt-10">
+          <div className="mb-8 flex flex-wrap items-end justify-between gap-3">
+            <h1 className="font-display text-xl font-bold xl:text-2xl">배너 만들기</h1>
+            <div className="flex items-center gap-4">
+              {result && (
+                <button type="button" onClick={() => setStep("result")} className="text-sm font-medium text-ink underline underline-offset-4">
+                  만든 결과 보기
+                </button>
+              )}
+              {credit}
+            </div>
+          </div>
+          {outOfCredits && <div className="mb-6">{outOfCredits}</div>}
+          <BriefForm
+            shop={shop}
+            onShop={(patch) => setShop((x) => ({ ...x, ...patch }))}
+            brief={brief}
+            onBrief={(patch) => setBrief((x) => ({ ...x, ...patch }))}
+            purpose={opt.purpose}
+            onPurpose={(v) => {
+              touched.current.add("purpose");
+              setOpt((o) => ({ ...o, purpose: v }));
+            }}
+            size={opt.sizes[0] ?? "xbanner"}
+            onSize={(id) => {
+              // 카드뉴스는 따로 만드는 화면으로 (적은 내용은 가져간다)
+              if (id === "cards") return router.push(`/create/cards?q=${encodeURIComponent(briefText(shop, brief, opt.purpose, "sns").slice(0, 1600))}`);
+              touched.current.add("sizes");
+              setOpt((o) => ({ ...o, sizes: [id], preset: o.preset === "shop" && id !== "xbanner" ? "auto" : o.preset }));
+            }}
+            sizeLock={(id) => {
+              if (!initialCredits || initialCredits.unlimited) return null;
+              if (id === "cards") return cardsAllowed(initialCredits.plan) ? null : "스탠다드·프로 전용";
+              return sizeAllowed(initialCredits.plan, id) ? null : unlockLabel("size", id) || "유료 전용";
+            }}
+            photos={photos}
+            onPhotos={setPhotos}
+            docs={menuImages}
+            onDocs={(f) => void addDocs(f)}
+            onRemoveDoc={(i) => setMenuImages((m) => m.filter((_, j) => j !== i))}
+            onFill={() => void fillFromPhotos()}
+            filling={fill.busy}
+            fillMsg={fill.msg}
+            optionsOpen={optionsOpen}
+            onToggleOptions={() => setOptionsOpen((v) => !v)}
+            options={
+              <OptionsPanel
+                opt={opt}
+                inForm
+                plan={initialCredits && !initialCredits.unlimited ? initialCredits.plan : null}
+                onChange={(patch) => {
+                  for (const k of Object.keys(patch) as (keyof AutoOptions)[]) touched.current.add(k);
+                  setOpt((o) => ({ ...o, ...patch }));
+                }}
+              />
+            }
+            onSubmit={submit}
+            busy={generating}
+            missing={missing}
+            cost={CREDIT_COST.analyze}
+            cardsCost={cardsCost(5)}
+          />
+          <div className="pb-24 pt-14">
+            <RecentWorks refresh={savedId} current={savedId ?? initialDesignId} kind="banner" />
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <div key="result" ref={topRef} className="lg:h-full lg:overflow-y-auto">
+      <div className="mx-auto max-w-[880px] space-y-8 px-5 pb-24 pt-6 xl:pt-8">
+        <div className="flex items-center justify-between gap-3">
+          <button type="button" onClick={() => setStep("form")} className="press -ml-2 inline-flex h-10 items-center gap-1 rounded-btn pl-1 pr-3 text-sm font-medium text-body hover:bg-subtle hover:text-ink">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+              <path d="m15 18-6-6 6-6" />
+            </svg>
+            조건 고치기
+          </button>
+          {credit}
+        </div>
+        {outOfCredits}
+        {parsed && (research || ai.status !== "idle") && (
           <div className="space-y-3">
             <ResearchStatus state={research} />
             <AiStatus ai={ai} onRetry={submit} />
           </div>
         )}
-      </div>
-
-      {/* 오른쪽: 결과 + 최근 작업 */}
-      <div className="space-y-12 border-t border-line-soft px-5 pb-24 pt-8 lg:overflow-y-auto lg:border-t-0 lg:px-8">
-      {result || ai.status === "loading" ? (
-        <section ref={resultRef} className="mx-auto max-w-[800px] scroll-mt-6">
-          <div className="flex flex-wrap items-baseline justify-between gap-2">
-            <h2 className="text-xl font-bold">
-              {SIZE_SHORT[result?.sizeId ?? opt.sizes[0]] ?? ""}
-              {result && !result.loaded && !drafts && <span className="ml-2 text-sm font-medium text-muted">{result.mode === "shop" ? "매장 배너형" : result.plan ? "맞춤 디자인" : STYLE_PRESETS[result.style].name}</span>}
-            </h2>
-            <div className="flex items-center gap-3">
-              {savedId && (
-                <a href="/designs" className="text-sm text-muted underline-offset-4 hover:text-ink hover:underline">
-                  내 디자인에 저장됨
-                </a>
-              )}
-              {result?.status === "done" && shown && !drafts && (
-                <button
-                  type="button"
-                  onClick={() => void downloadResult()}
-                  disabled={downloading}
-                  className="press inline-flex h-9 items-center gap-1.5 rounded-full bg-ink px-4 text-sm font-medium text-white disabled:opacity-50"
-                >
-                  {downloading && <span className="inline-block h-3.5 w-3.5 animate-spin rounded-full border-2 border-white/40 border-t-white" aria-hidden />}
-                  다운로드
-                </button>
-              )}
-              {saveRetry}
+        {(result || ai.status === "loading") && (
+          <section ref={resultRef} className="scroll-mt-6">
+            <div className="flex flex-wrap items-baseline justify-between gap-2">
+              <h2 className="text-xl font-bold">
+                {SIZE_SHORT[result?.sizeId ?? opt.sizes[0]] ?? ""}
+                {result && !result.loaded && !drafts && <span className="ml-2 text-sm font-medium text-muted">{result.mode === "shop" ? "매장 배너형" : result.plan ? "맞춤 디자인" : STYLE_PRESETS[result.style].name}</span>}
+              </h2>
+              <div className="flex items-center gap-3">
+                {savedId && (
+                  <a href="/designs" className="text-sm text-muted underline-offset-4 hover:text-ink hover:underline">
+                    내 디자인에 저장됨
+                  </a>
+                )}
+                {result?.status === "done" && shown && !drafts && (
+                  <button
+                    type="button"
+                    onClick={() => void downloadResult()}
+                    disabled={downloading}
+                    className="press inline-flex h-9 items-center gap-1.5 rounded-btn bg-ink px-4 text-sm font-medium text-white disabled:opacity-50"
+                  >
+                    {downloading && <span className="inline-block h-3.5 w-3.5 animate-spin rounded-full border-2 border-white/40 border-t-white" aria-hidden />}
+                    다운로드
+                  </button>
+                )}
+                {saveRetry}
+              </div>
             </div>
-          </div>
-          <div className="mt-6">
-            {result ? (
-              drafts ? (
-                <Drafts key={`d-${result.regen}-${fontsTick}`} items={drafts} fontFamily={fontFamily} onPick={(i) => void pickVariant(i)} busy={result.photoStatus === "loading" && !result.pending} pending={result.pending} note={result.photoStatus === "off" ? "사진 기능이 아직 연결되지 않았어요." : result.photoStatus === "error" ? (result.photoMsg ?? "") : ""} watermark={Boolean(initialCredits && !initialCredits.unlimited && watermarkOn(initialCredits.plan))} />
+            <div className="mt-6">
+              {result ? (
+                drafts ? (
+                  <Drafts key={`d-${result.regen}-${fontsTick}`} items={drafts} fontFamily={fontFamily} onPick={(i) => void pickVariant(i)} busy={result.photoStatus === "loading" && !result.pending} pending={result.pending} note={result.photoStatus === "off" ? "사진 기능이 아직 연결되지 않았어요." : result.photoStatus === "error" ? (result.photoMsg ?? "") : ""} watermark={Boolean(initialCredits && !initialCredits.unlimited && watermarkOn(initialCredits.plan))} />
+                ) : (
+                  <ResultCard
+                    key={`${result.sizeId}-${result.style}-${result.regen}-${fontsTick}`}
+                    state={result}
+                    item={shown}
+                    fontFamily={fontFamily}
+                    onRegen={regenerate}
+                    onPick={openInEditor}
+                    onEdit={(t, p) => void editWith(t, p)}
+                    onManual={manualEdit}
+                    snapshotRef={snapshotRef}
+                    exportRef={exportRef}
+                    onView={(v) => setResult((x) => (x ? { ...x, view: v } : x))}
+                    onReview={() => void runReview()}
+                    onDrafts={() => setResult((x) => (x ? { ...x, picked: false } : x))}
+                    onSceneFont={(f) => setResult((x) => (x ? { ...x, sceneFont: f } : x))}
+                    onFinish={() => void runFinish(false)}
+                    finish={canFinish ? (finished ? "done" : "ready") : "none"}
+                    copy={copyChoice}
+                    watermark={Boolean(initialCredits && !initialCredits.unlimited && watermarkOn(initialCredits.plan))}
+                  />
+                )
               ) : (
-              <ResultCard
-                key={`${result.sizeId}-${result.style}-${result.regen}-${fontsTick}`}
-                state={result}
-                item={shown}
-                fontFamily={fontFamily}
-                onRegen={regenerate}
-                onPick={openInEditor}
-                onEdit={(t, p) => void editWith(t, p)}
-                onManual={manualEdit}
-                snapshotRef={snapshotRef}
-                exportRef={exportRef}
-                onView={(v) => setResult((x) => (x ? { ...x, view: v } : x))}
-                onReview={() => void runReview()}
-                onDrafts={() => setResult((x) => (x ? { ...x, picked: false } : x))}
-                onSceneFont={(f) => setResult((x) => (x ? { ...x, sceneFont: f } : x))}
-                onFinish={() => void runFinish(false)}
-                finish={canFinish ? (finished ? "done" : "ready") : "none"}
-                copy={copyChoice}
-                watermark={Boolean(initialCredits && !initialCredits.unlimited && watermarkOn(initialCredits.plan))}
-              />
-              )
-            ) : (
-              <Waiting text="PROMO가 제작 중…" />
-            )}
-          </div>
-        </section>
-      ) : (
-        <div className="hidden min-h-[360px] items-center justify-center rounded-card border border-dashed border-line lg:flex" aria-hidden>
-          <Icon name="sparkle" className="h-8 w-8 text-faint" />
-        </div>
-      )}
-        <div className="mx-auto max-w-[800px]">
+                <Waiting text="PROMO가 제작 중…" />
+              )}
+            </div>
+          </section>
+        )}
+        <div className="pt-6">
           <RecentWorks refresh={savedId} current={savedId ?? initialDesignId} kind="banner" />
         </div>
       </div>
@@ -1069,8 +1105,8 @@ function AiStatus({ ai, onRetry }: { ai: AiState; onRetry: () => void }) {
   if (ai.status === "idle") return null;
   if (ai.status === "loading")
     return (
-      <p className="flex items-center gap-2 rounded-card bg-brand-50 px-4 py-3 text-sm text-body" role="status">
-        <span className="inline-block h-4 w-4 animate-spin rounded-full border-2 border-brand-300 border-t-brand-700" aria-hidden />
+      <p className="flex items-center gap-2 rounded-card bg-subtle px-4 py-3 text-sm text-body" role="status">
+        <span className="inline-block h-4 w-4 animate-spin rounded-full border-2 border-line border-t-ink" aria-hidden />
         PROMO가 제작 중…
       </p>
     );
@@ -1087,21 +1123,13 @@ function AiStatus({ ai, onRetry }: { ai: AiState; onRetry: () => void }) {
   const r = ai.result!;
   const src = sourceMessage(ai.source ?? null);
   const found = [r.shop.name && `가게 ${r.shop.name}`, r.shop.category && r.shop.category, r.shop.phone && `전화 ${r.shop.phone}`, r.shop.benefit && `혜택 ${r.shop.benefit}`, r.shop.period && `기간 ${r.shop.period}`, r.shop.menus.length ? `메뉴 ${r.shop.menus.length}개` : ""].filter(Boolean) as string[];
+  // 양식에 적은 것을 다시 늘어놓지 않고 한 줄로 (고르는 화면과 같은 회색 톤)
+  if (!r.design.reason && !src && !found.length && !r.notes) return null;
   return (
-    <div className="space-y-2 rounded-card bg-brand-50 px-4 py-3 text-sm text-body">
-      <p>
-        <b className="font-medium text-brand-700">PROMO</b> {r.design.reason}
-      </p>
+    <div className="space-y-1 rounded-card bg-subtle px-4 py-3 text-sm text-body">
+      {r.design.reason && <p>{r.design.reason}</p>}
       {src && <p className="text-muted">{src}</p>}
-      {found.length > 0 && (
-        <div className="flex flex-wrap gap-2">
-          {found.map((f) => (
-            <span key={f} className="rounded-full bg-white px-3 py-1">
-              {f}
-            </span>
-          ))}
-        </div>
-      )}
+      {found.length > 0 && <p className="text-muted">{found.join(" · ")}</p>}
       {r.notes && <p className="text-muted">확인해 주세요: {r.notes}</p>}
     </div>
   );

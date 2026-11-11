@@ -13,7 +13,7 @@ type IconName = ComponentProps<typeof Icon>["name"];
 type NavItem = { href: string; label: string; icon: IconName; accent?: boolean };
 
 const NAV: NavItem[] = [
-  { href: "/create", label: "배너 만들기", icon: "sparkle" },
+  { href: "/create", label: "배너 만들기", icon: "plus" },
   { href: "/create/cards", label: "카드뉴스", icon: "card" },
   { href: "/create/blog", label: "블로그 글", icon: "message" },
   { href: "/create/templates", label: "정보형 X배너", icon: "layout" },
@@ -54,7 +54,7 @@ export function StudioShell({ admin = false, children }: { admin?: boolean; chil
                 key={l.href}
                 href={l.href}
                 aria-current={on ? "page" : undefined}
-                className={`flex h-11 items-center gap-3 rounded-btn px-3 text-sm transition-colors ${on ? "bg-brand-50 font-medium text-brand-800" : l.accent ? "font-medium text-brand-700 hover:bg-brand-50" : "text-body hover:bg-subtle hover:text-ink"}`}
+                className={`flex h-11 items-center gap-3 rounded-btn px-3 text-sm transition-colors ${on ? "bg-subtle font-semibold text-ink" : l.accent ? "font-medium text-brand-700 hover:bg-brand-50" : "text-body hover:bg-subtle hover:text-ink"}`}
               >
                 <Icon name={l.icon} className="h-[18px] w-[18px]" />
                 {l.label}
