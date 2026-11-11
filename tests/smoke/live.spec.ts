@@ -26,7 +26,7 @@ test.describe("로그인 없이", () => {
     });
   }
 
-  for (const path of ["/create", "/designs", "/create/cards", "/create/blog", "/banner", "/admin/stats"]) {
+  for (const path of ["/create", "/designs", "/create/cards", "/create/blog", "/banner", "/admin/stats", "/admin/rate"]) {
     test(`로그인 필요 화면 ${path} → 로그인으로`, async ({ page }) => {
       await open(page, path);
       await expect(page).toHaveURL(/\/login/);
@@ -45,6 +45,8 @@ test.describe("로그인 없이", () => {
     ["POST", "/api/onboarding"],
     ["POST", "/api/admin/members/someone123"],
     ["POST", "/api/admin/lab"],
+    ["GET", "/api/admin/ratings"],
+    ["POST", "/api/admin/ratings"],
   ];
   for (const [method, path] of apis) {
     test(`API ${method} ${path} → 로그인 필요로 막힘`, async ({ request }) => {
