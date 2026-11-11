@@ -51,6 +51,22 @@ describe("3D 장면 설계", () => {
     });
   }
 
+  it("AI 가 설계도에서 고른 주인공 소품·구도를 따른다 (없으면 업종·시안 번호로)", () => {
+    const size = BANNER_SIZES[0];
+    const kinds = (p: LayoutPlan, variant = 0) => buildScene(p, content, size, { industry: "skin", variant }).items.map((i) => i.kind);
+    // 고른 소품이 업종 기본(크림 통) 대신 들어간다
+    expect(kinds({ ...plan, hero: "cup" })).toContain("cup");
+    expect(kinds({ ...plan, hero: "cup" })).not.toContain("jar");
+    // badge = 둥근 판 + 숫자, float = 판 없이 숫자, stage = 숫자 없이 소품
+    expect(kinds({ ...plan, compose: "badge" }, 1)).toContain("disc");
+    expect(kinds({ ...plan, compose: "float" }, 0)).not.toContain("disc");
+    const stage = buildScene({ ...plan, compose: "stage" }, content, size, { industry: "skin", variant: 0 });
+    expect(stage.items.filter((i) => i.kind === "text").map((i) => (i.kind === "text" ? i.text : ""))).not.toContain("20%");
+    // 안 골랐으면 예전처럼 짝수 시안 = 판, 홀수 시안 = 떠 있는 숫자
+    expect(kinds(plan, 0)).toContain("disc");
+    expect(kinds(plan, 1)).not.toContain("disc");
+  });
+
   it("숫자가 없는 혜택이면 숫자 대신 업종 소품이 주인공이 된다", () => {
     const spec = buildScene(plan, { ...content, offer: "회원 전용 혜택" }, BANNER_SIZES[0], { industry: "cafe", variant: 0 });
     expect(spec.items.some((i) => i.kind === "cup")).toBe(true);

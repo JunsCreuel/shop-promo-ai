@@ -645,7 +645,7 @@ export default function AutoCreate({ initialName = "", initialIndustry = "", ini
     const first = spec.items.find((i) => i.kind === "text");
     const image = await keyVisual(sketch, plan, size, region).catch(() => null);
     const res = image
-      ? await callFinish({ image, texts, aspect: region.aspect, style: styleForFont(first?.kind === "text" ? first.font : "heavy"), industry: brief.industry || "etc", ticket: result.ticket, auto })
+      ? await callFinish({ image, texts, aspect: region.aspect, style: plan.finish ?? styleForFont(first?.kind === "text" ? first.font : "heavy"), industry: brief.industry || "etc", ticket: result.ticket, auto })
       : ({ kind: "error", message: "완성하지 못했어요. 다시 시도해 주세요." } as const);
     if (id !== req.current) return;
     if (res.kind === "ok") {
@@ -811,7 +811,9 @@ export default function AutoCreate({ initialName = "", initialIndustry = "", ini
   // 새 디자인이 다 그려지면(사진까지) AI 검수를 한 번 자동으로
   const autoReviewed = useRef<string | null>(null);
   useEffect(() => {
-    if (!result || result.loaded || result.scene || result.status !== "done" || result.photoStatus === "loading" || !result.ticket || result.review || result.editing || (result.versions?.length ?? 0) > 0) return;
+    if (!result || result.loaded || result.status !== "done" || result.photoStatus === "loading" || !result.ticket || result.review || result.editing || (result.versions?.length ?? 0) > 0) return;
+    // 3D 배너는 마무리 렌더가 끝난 완성 그림을 검수한다 (2차 확인). 마무리가 안 된 밑그림은 검수하지 않는다
+    if (result.scene && !result.photo && !(finished && !result.finishStatus)) return;
     // 시안 4장 중 하나를 고른 뒤에 검수한다
     if ((result.photos?.length ?? 0) > 1 && !result.picked) return;
     if (autoReviewed.current === result.ticket) return;
@@ -819,7 +821,7 @@ export default function AutoCreate({ initialName = "", initialIndustry = "", ini
     const t = window.setTimeout(() => void runReview(), 800);
     return () => window.clearTimeout(t);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [result]);
+  }, [result, finished]);
 
   // 내 디자인 자동 저장: 디자인이 다 그려지고(사진 포함) 1.5초 동안 더 바뀌지 않으면 저장한다
   useEffect(() => {

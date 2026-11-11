@@ -170,14 +170,16 @@ export function buildScene(plan: LayoutPlan, c: Content, size: BannerSize, o: Sc
   const hy = wy(z.hero.y + z.hero.h / 2);
   const hw = ws(z.hero.w);
   const hh = ws(z.hero.h);
-  const prop = HERO_PROP[o.industry] ?? "gift";
-  if (num && o.variant % 2 === 0) {
+  // 주인공 소품·구도는 AI 가 설계도에서 골랐으면 그것을, 아니면 업종·시안 번호로
+  const prop: PropKind = plan.hero ?? HERO_PROP[o.industry] ?? "gift";
+  const mode = !num || plan.compose === "stage" ? "stage" : (plan.compose ?? (o.variant % 2 === 0 ? "badge" : "float"));
+  if (num && mode === "badge") {
     const r = Math.min(hh * 0.5, hw * 0.36);
     items.push({ kind: "disc", x: hx, y: hy, z: 0.15 * r, s: r * 2, t: 0.256 * r, color: accent, mat: "clay", rot: [Math.PI / 2 - 0.08, 0, 0] });
     items.push({ kind: "text", text: num.big, font: "heavy", x: hx + 0.01, y: hy + 0.03 * r, z: 0.28 * r + 0.03, w: 1.5 * r, h: 0.8 * r, color: onAccent, side: onAccent === "#ffffff" ? shade(accent, 0.62) : shade(accent, 0.42), mat: onAccent === "#ffffff" ? "clay" : "ink", depth: 0.55, rot: [-0.1, -0.16, 0.04] });
     items.push({ kind: prop, x: hx + 0.92 * r, y: hy - 0.82 * r, z: 0.28 * r + 0.8, s: r * 0.92, color: dark ? "#ffffff" : ink, color2: pop, mat: "gloss" });
     items.push({ kind: "torus", x: hx + 0.94 * r, y: hy + 0.88 * r, z: 1.0, s: 0.66 * r, t: 0.047 * r, color: metal, mat: "metal", rot: [0.9, 0.5, 0.2] });
-  } else if (num) {
+  } else if (num && mode === "float") {
     items.push({ kind: "text", text: num.big, font: "heavy", x: hx - 0.08 * hw, y: hy + 0.2 * hh, z: 2.0, w: 0.62 * hw, h: 0.42 * hh, color: ink, side: side1, mat: "clay", depth: 0.6, rot: [-0.1, -0.2, 0.05] });
     items.push({ kind: prop, x: hx + 0.12 * hw, y: hy - 0.16 * hh, z: 1.0, s: Math.min(hh * 0.72, hw * 0.62), color: c2, color2: dark ? "#ffffff" : pop, mat: "gloss" });
     items.push({ kind: "torus", x: hx - 0.36 * hw, y: hy - 0.3 * hh, z: 1.2, s: hh * 0.3, t: hh * 0.03, color: c2, mat: "gloss", rot: [0.8, 0.5, 0.2] });
