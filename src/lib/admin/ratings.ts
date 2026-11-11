@@ -4,7 +4,7 @@ import { db } from "@/lib/firebase/admin";
 import type { LayoutPlan } from "@/components/auto-banner/layoutPlan";
 import type { Purpose } from "@/components/auto-banner/options";
 import type { SceneFont } from "@/components/scene3d/spec";
-import { summarize, type RateReason, type RateSize, type RatingRow, type RatingSummary } from "./ratingKinds";
+import { summarize, tasteGuide, type RateReason, type RateSize, type RatingRow, type RatingSummary, type TasteRow } from "./ratingKinds";
 
 /**
  * 디자인 평가 저장 (관리자만). Firestore designRatings/{id} =
@@ -36,7 +36,30 @@ export async function saveRating(input: RatingInput, uid: string): Promise<strin
     .collection(COL)
     .doc(id)
     .set({ ...rest, reasons: rest.good ? [] : rest.reasons, by: uid, updatedAt: now, ...(given ? {} : { createdAt: now }) }, { merge: true });
+  tasteCache.delete(input.industry);
   return id;
+}
+
+/**
+ * 분석 AI 에게 줄 그 업종의 취향 안내 (ratingKinds.tasteGuide). 업종마다 300개를 읽어 5분 동안 서버에 둔다
+ * (한 업종에 300개가 넘으면 최근 순이 아니라 아무 300개 — 넘어가면 업종+updatedAt 색인을 만들고 orderBy 로 바꿀 것)
+ * (평가를 저장하면 그 업종은 바로 다시 읽음). 읽기가 안 되면 빈 글로 — 만들기는 막지 않는다.
+ */
+const tasteCache = new Map<string, { at: number; rows: TasteRow[] }>();
+const TASTE_TTL = 5 * 60_000;
+export async function tasteFor(industry: string, want: { sizeId?: string; purpose?: string } = {}, fresh = false): Promise<string> {
+  try {
+    let hit = tasteCache.get(industry);
+    if (fresh || !hit || Date.now() - hit.at > TASTE_TTL) {
+      const snap = await db.collection(COL).where("industry", "==", industry).limit(300).get();
+      hit = { at: Date.now(), rows: snap.docs.map((d) => d.data() as TasteRow) };
+      tasteCache.set(industry, hit);
+      if (tasteCache.size > 50) tasteCache.clear();
+    }
+    return tasteGuide(hit.rows, want);
+  } catch {
+    return "";
+  }
 }
 
 /** 최근 평가 2,000개로 업종별 집계 */

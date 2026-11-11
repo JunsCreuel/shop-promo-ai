@@ -7,7 +7,7 @@ import { summarize } from "@/lib/admin/ratingKinds";
  */
 
 vi.mock("@/lib/auth/session", () => ({ getSessionUser: vi.fn() }));
-vi.mock("@/lib/admin/ratings", () => ({ saveRating: vi.fn(async () => "a".repeat(20)), ratingSummary: vi.fn(async () => summarize([])) }));
+vi.mock("@/lib/admin/ratings", () => ({ saveRating: vi.fn(async () => "a".repeat(20)), ratingSummary: vi.fn(async () => summarize([])), tasteFor: vi.fn(async () => "<taste_guide>…</taste_guide>") }));
 
 const session = await import("@/lib/auth/session");
 const store = await import("@/lib/admin/ratings");
@@ -63,5 +63,18 @@ describe("평가 집계", () => {
     expect(s.good).toBe(2);
     expect(s.reasons).toEqual({ color: 2, busy: 1 });
     expect(s.byIndustry[0]).toEqual({ industry: "skin", total: 3, good: 2, reasons: { color: 1, busy: 1 } });
+  });
+});
+
+describe("평가 반영 미리보기", () => {
+  it("업종을 주면 그 업종 취향 안내도 돌려주고, 모르는 업종이면 읽지 않는다", async () => {
+    vi.mocked(session.getSessionUser).mockResolvedValue(manager);
+    const ok = await route.GET(new Request("http://localhost:3000/api/admin/ratings?industry=skin&size=xbanner&purpose=event"));
+    expect((await ok.json()).guide).toContain("taste_guide");
+    expect(store.tasteFor).toHaveBeenCalledWith("skin", { sizeId: "xbanner", purpose: "event" }, true);
+    vi.mocked(store.tasteFor).mockClear();
+    const none = await route.GET(new Request("http://localhost:3000/api/admin/ratings?industry=casino"));
+    expect((await none.json()).guide).toBe("");
+    expect(store.tasteFor).not.toHaveBeenCalled();
   });
 });

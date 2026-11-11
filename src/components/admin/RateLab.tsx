@@ -55,13 +55,20 @@ export function RateLab() {
     void Promise.all([loadCanvasSans(fontFamily), loadFontFor("gothic", "700", "가A1"), loadFontFor("gothic", "800", "가A1"), loadFontFor("display", "400", "가A1")]).then(() => setTick((n) => n + 1));
   }, [fontFamily]);
 
+  // 집계 + 지금 고른 업종·크기·알릴 것으로 분석 AI 에게 들어가는 취향 안내
+  const [guide, setGuide] = useState("");
   const loadSummary = useCallback(() => {
-    void fetch("/api/admin/ratings", { cache: "no-store" })
-      .then((res) => res.json() as Promise<{ ok?: boolean; summary?: RatingSummary }>)
-      .then((data) => data.ok && data.summary && setSummary(data.summary))
+    const q = new URLSearchParams({ industry, size: sizeId, purpose });
+    void fetch(`/api/admin/ratings?${q}`, { cache: "no-store" })
+      .then((res) => res.json() as Promise<{ ok?: boolean; summary?: RatingSummary; guide?: string }>)
+      .then((data) => {
+        if (!data.ok || !data.summary) return;
+        setSummary(data.summary);
+        setGuide(data.guide ?? "");
+      })
       .catch(() => undefined);
-  }, []);
-  // 처음 열 때 집계 (응답이 오면 채운다)
+  }, [industry, sizeId, purpose]);
+  // 처음 열 때·고른 조건이 바뀔 때 (응답이 오면 채운다)
   useEffect(loadSummary, [loadSummary]);
   const refreshSummary = () => {
     if (summaryTimer.current) window.clearTimeout(summaryTimer.current);
@@ -79,7 +86,7 @@ export function RateLab() {
     const ex = exampleFor(ind, pur);
     const shop: ShopInput = { ...EMPTY_SHOP, name: ex.name, phone: "02-123-4567", benefit: ex.benefit, period: ex.period, menus: ex.menuName ? [{ name: ex.menuName, price: ex.menuPrice }] : EMPTY_SHOP.menus };
     const text = briefText(shop, { ...EMPTY_BRIEF, industry: ind, content: ex.content }, pur, sz);
-    const r = await callAnalyze(text, `용도: ${JSON.stringify(pur)}\n크기: ${JSON.stringify([sz])}`, []);
+    const r = await callAnalyze(text, `용도: ${JSON.stringify(pur)}\n크기: ${JSON.stringify([sz])}`, [], [], { industry: ind, size: sz, purpose: pur });
     if (r.kind !== "ok") return patch(key, (b) => ({ ...b, status: "error", message: r.kind === "off" ? "AI 가 연결되지 않았어요." : r.message }));
     const plans = (r.result.layouts ?? []).map((x) => normalizePlan(x, STYLE_IDS, TREND_IDS)).filter((x): x is LayoutPlan => Boolean(x)).slice(0, 4);
     if (plans.length < 2) return patch(key, (b) => ({ ...b, status: "error", message: "설계가 오지 않았어요. 다시 뽑아 주세요." }));
@@ -150,6 +157,13 @@ export function RateLab() {
       </section>
 
       {summary && <Summary s={summary} />}
+
+      <details className="rounded-card border border-line-soft px-4 py-3">
+        <summary className="cursor-pointer text-sm font-bold text-ink">
+          만들기에 반영되는 내용 · {label(INDUSTRIES, industry)} · {label(RATE_SIZES, sizeId)} · {label(PURPOSES, purpose)}
+        </summary>
+        <pre className="mt-3 whitespace-pre-wrap break-keep font-sans text-sm leading-relaxed text-body">{guide || "아직 반영되는 내용이 없어요. 이 업종 평가가 3개 이상 쌓이면 여기에 보여요."}</pre>
+      </details>
 
       {batches.map((b) => (
         <section key={b.key} className="space-y-4 border-t border-line-soft pt-8">

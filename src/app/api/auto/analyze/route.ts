@@ -9,6 +9,9 @@ import { clientIpFrom } from "@/lib/security/clientIp";
 import { rateLimit } from "@/lib/security/rateLimit";
 import { AnalyzeError, analyzeShop, isAiConfigured } from "@/lib/auto/analyze";
 import { fetchPageText, isNaverPlace } from "@/lib/auto/fetchPage";
+import { tasteFor } from "@/lib/admin/ratings";
+import { INDUSTRIES } from "@/components/auto-banner/brief";
+import { PURPOSES } from "@/components/auto-banner/options";
 
 /**
  * POST /api/auto/analyze — 자동 제작 "AI 담당자" (로그인한 원장님만, 새 디자인 200크레딧 + 첫 설계·사진 쿠폰).
@@ -27,6 +30,10 @@ const bodySchema = z.object({
   images: z.array(z.string().max(2_500_000).regex(IMAGE_RE)).max(3).default([]),
   /** 사장님이 넣은 가게·상품 사진 (작게 줄인 것). 배너에 그대로 들어가므로 AI 가 색감·분위기를 맞춘다 */
   photos: z.array(z.string().max(1_500_000).regex(IMAGE_RE)).max(1).default([]),
+  /** 만들기 양식에서 고른 업종·크기·알릴 것 (운영자 평가로 만든 취향 안내를 고르는 데만 씀) */
+  industry: z.enum(INDUSTRIES.map((i) => i.id) as [string, ...string[]]).optional(),
+  size: z.string().max(20).optional(),
+  purpose: z.enum(PURPOSES.map((p) => p.id) as [string, ...string[]]).optional(),
 });
 
 const PER_IP_PER_DAY = 60;
@@ -86,7 +93,9 @@ export async function POST(request: Request) {
 
     charge = await chargeCredits(user, "analyze");
     const t0 = Date.now();
-    const result = await analyzeShop({ text: href ? body.text.replace(m![0], " ").trim() : body.text, chosen: body.chosen, page, images, photos });
+    // 운영자가 평가한 그 업종의 좋았던 설계·피할 것 (평가가 적으면 빈 글)
+    const taste = body.industry ? await tasteFor(body.industry, { sizeId: body.size, purpose: body.purpose }) : "";
+    const result = await analyzeShop({ text: href ? body.text.replace(m![0], " ").trim() : body.text, chosen: body.chosen, page, images, photos, taste });
     await Promise.all([recordTime("analyze", Date.now() - t0), result.design.industry ? recordIndustry(user, result.design.industry) : null]);
     return NextResponse.json({ ok: true, result, source, ticket: charge.newTicket ?? null, ...creditsForResponse(charge) });
   } catch (err) {

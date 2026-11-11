@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import { z } from "zod";
 import { requireApiUser } from "@/lib/auth/guards";
 import { HttpError, handleRouteError, readJson } from "@/lib/http";
-import { ratingSummary, saveRating } from "@/lib/admin/ratings";
+import { ratingSummary, saveRating, tasteFor } from "@/lib/admin/ratings";
 import { RATE_REASON_IDS, RATE_SIZE_IDS } from "@/lib/admin/ratingKinds";
 import { INDUSTRIES } from "@/components/auto-banner/brief";
 import { PURPOSES } from "@/components/auto-banner/options";
@@ -11,7 +11,7 @@ import { STYLE_IDS, STYLE_PRESETS } from "@/components/auto-banner/presets";
 import { SCENE_FONTS } from "@/components/scene3d/spec";
 
 /**
- * GET  /api/admin/ratings — 디자인 평가 집계 (관리자만)
+ * GET  /api/admin/ratings — 디자인 평가 집계 (관리자만). ?industry=&size=&purpose= 를 주면 그 조건으로 분석 AI 에게 들어가는 취향 안내도
  * POST /api/admin/ratings — 시안 한 장 평가 저장 (id 를 주면 그 평가를 고침)
  */
 
@@ -33,10 +33,14 @@ const bodySchema = z.object({
   title: z.string().trim().max(80).default(""),
 });
 
-export async function GET() {
+export async function GET(request?: Request) {
   try {
     await requireApiUser("manager");
-    return NextResponse.json({ ok: true, summary: await ratingSummary() }, { headers: { "cache-control": "no-store" } });
+    const q = request ? new URL(request.url).searchParams : null;
+    const industry = q?.get("industry") ?? "";
+    const known = INDUSTRIES.some((i) => i.id === industry);
+    const [summary, guide] = await Promise.all([ratingSummary(), known ? tasteFor(industry, { sizeId: q?.get("size") ?? undefined, purpose: q?.get("purpose") ?? undefined }, true) : Promise.resolve("")]);
+    return NextResponse.json({ ok: true, summary, guide }, { headers: { "cache-control": "no-store" } });
   } catch (err) {
     return handleRouteError(err);
   }

@@ -249,7 +249,7 @@ export default function AutoCreate({ initialName = "", initialIndustry = "", ini
     // 사장님이 넣은 사진이 있으면 AI 가 그 사진 색감·분위기에 맞춰 고르게 같이 보낸다
     const own = photosRef.current[0] ? await photoData(photosRef.current[0], 1024, 0.8).catch(() => null) : null;
     if (id !== req.current) return;
-    const r = await callAnalyze(material, chosenText(o), images, own ? [own] : []);
+    const r = await callAnalyze(material, chosenText(o), images, own ? [own] : [], { industry: brief.industry || undefined, size: o.sizes[0], purpose: o.purpose });
     if (id !== req.current) return; // 더 새 요청이 있음
     if (r.kind !== "ok") {
       setAi(r.kind === "off" ? { status: "off" } : { status: "error", message: r.message });

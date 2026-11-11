@@ -49,3 +49,83 @@ export function summarize(rows: RatingRow[]): RatingSummary {
   }
   return { ...all, byIndustry: [...by.entries()].map(([industry, c]) => ({ industry, ...c })).sort((a, b) => b.total - a.total) };
 }
+
+/** 지시문에 넣을 평가 한 줄 (설계 중 취향에 쓰는 칸만) */
+export type TastePlan = { direction?: string; bg?: string; bg2?: string; ink?: string; accent?: string; titleStyle?: string; blocks?: string[]; hero?: string; compose?: string; finish?: string };
+export type TasteRow = { good: boolean; reasons?: string[]; memo?: string; plan?: TastePlan; sizeId?: string; purpose?: string; updatedAt?: string };
+
+/** 평가가 이만큼은 쌓여야 지시문에 넣는다 */
+export const TASTE_MIN = 3;
+
+const planLine = (p: TastePlan) =>
+  [
+    p.direction,
+    p.bg && `바탕 ${p.bg}${p.bg2 ? `→${p.bg2}` : ""}`,
+    p.ink && `글자 ${p.ink}`,
+    p.accent && `강조 ${p.accent}`,
+    p.titleStyle && `제목 연출 ${p.titleStyle}`,
+    p.blocks?.length && `정보 칸 ${p.blocks.join(">")}`,
+    p.hero && `소품 ${p.hero}`,
+    p.compose && `구도 ${p.compose}`,
+    p.finish && `재질 ${p.finish}`,
+  ]
+    .filter(Boolean)
+    .join(" · ");
+
+/**
+ * 운영자 평가로 분석 AI 에게 줄 취향 안내 (2026-11-11 사용자 지시 "평가 반영 시작해줘").
+ * - 좋았던 설계: 같은 크기 → 같은 알릴 것 → 최근 순으로 최대 3개, 방향(direction)이 겹치지 않게
+ * - 피할 것: 소품이 안 어울린다는 평가가 좋음보다 많은 소품, 별로가 좋음의 두 배 이상인 구도, 색이 촌스럽다는 색 조합, 비어 보임/복잡함 쏠림
+ * - 운영자 메모: 최근 3개
+ * 평가가 TASTE_MIN 개보다 적으면 빈 글. 그대로 베끼지 말고 네 장 중 최대 2장만 비슷하게, 나머지는 새로운 시도.
+ */
+export function tasteGuide(rows: TasteRow[], want: { sizeId?: string; purpose?: string } = {}): string {
+  if (rows.length < TASTE_MIN) return "";
+  const recent = [...rows].sort((a, b) => (b.updatedAt ?? "").localeCompare(a.updatedAt ?? ""));
+  const score = (r: TasteRow) => (r.sizeId === want.sizeId ? 2 : 0) + (r.purpose === want.purpose ? 1 : 0);
+  const likes: TastePlan[] = [];
+  const seen = new Set<string>();
+  for (const r of recent.filter((x) => x.good && x.plan).sort((a, b) => score(b) - score(a))) {
+    const key = r.plan!.direction ?? "";
+    if (seen.has(key)) continue;
+    seen.add(key);
+    likes.push(r.plan!);
+    if (likes.length === 3) break;
+  }
+
+  const bad = recent.filter((r) => !r.good);
+  const good = recent.filter((r) => r.good);
+  const avoid: string[] = [];
+  const count = (list: TasteRow[], f: (r: TasteRow) => boolean) => list.filter(f).length;
+  for (const hero of new Set(recent.map((r) => r.plan?.hero).filter(Boolean) as string[])) {
+    const p = count(bad, (r) => r.plan?.hero === hero && Boolean(r.reasons?.includes("prop")));
+    if (p >= 2 && p > count(good, (r) => r.plan?.hero === hero)) avoid.push(`소품 ${hero} (안 어울린다는 평가 ${p}번)`);
+  }
+  for (const compose of new Set(recent.map((r) => r.plan?.compose).filter(Boolean) as string[])) {
+    const b = count(bad, (r) => r.plan?.compose === compose);
+    const g = count(good, (r) => r.plan?.compose === compose);
+    if (b >= 3 && b >= 2 * g) avoid.push(`구도 ${compose} (별로 ${b} · 좋음 ${g})`);
+  }
+  const colors = bad.filter((r) => r.reasons?.includes("color") && r.plan?.bg).slice(0, 3);
+  if (colors.length) avoid.push(`촌스럽다는 색 조합: ${colors.map((r) => `바탕 ${r.plan!.bg} + 강조 ${r.plan!.accent ?? "?"}`).join(", ")}`);
+  const empty = count(bad, (r) => Boolean(r.reasons?.includes("empty")));
+  const busy = count(bad, (r) => Boolean(r.reasons?.includes("busy")));
+  if (empty >= 2 && empty > busy) avoid.push(`비어 보인다는 평가 ${empty}번: 정보 칸을 더 채우고 주인공을 크게`);
+  if (busy >= 2 && busy > empty) avoid.push(`복잡하다는 평가 ${busy}번: 정보 칸·장식을 줄이고 여백을 넉넉히`);
+  const overlap = count(bad, (r) => Boolean(r.reasons?.includes("overlap")));
+  if (overlap >= 2) avoid.push(`글자·소품이 겹쳐 보인다는 평가 ${overlap}번: 혜택 숫자는 짧게, 제목은 두 줄 안으로`);
+  const memos = recent
+    .map((r) => r.memo?.trim())
+    .filter(Boolean)
+    .slice(0, 3)
+    .map((m) => m!.slice(0, 60));
+
+  if (!likes.length && !avoid.length && !memos.length) return "";
+  const out = [
+    `<taste_guide>\n이 업종 배너를 운영자가 직접 평가한 결과입니다 (평가 ${rows.length}개, 좋음 ${good.length}). 좋았던 설계는 방향 참고용이며 그대로 베끼지 않습니다. 시안 네 장 중 아래 예시와 비슷한 것은 최대 2장, 나머지는 새로운 조합으로 시도합니다.`,
+  ];
+  if (likes.length) out.push(`좋았던 설계:\n${likes.map((p) => `- ${planLine(p)}`).join("\n")}`);
+  if (avoid.length) out.push(`피할 것:\n${avoid.map((a) => `- ${a}`).join("\n")}`);
+  if (memos.length) out.push(`운영자 메모:\n${memos.map((m) => `- ${m}`).join("\n")}`);
+  return `${out.join("\n")}\n</taste_guide>`;
+}

@@ -163,6 +163,8 @@ export type AnalyzeInput = {
   images: { mediaType: "image/jpeg" | "image/png" | "image/webp"; data: string }[];
   /** 사장님이 넣은 가게·상품 사진 (배너에 그대로 들어감, 최대 1장) */
   photos?: { mediaType: "image/jpeg" | "image/png" | "image/webp"; data: string }[];
+  /** 운영자 디자인 평가로 만든 그 업종의 취향 안내 (lib/admin/ratings tasteFor, 없으면 빈 글) */
+  taste?: string;
 };
 
 export class AnalyzeError extends Error {
@@ -184,6 +186,7 @@ export async function analyzeShop(input: AnalyzeInput): Promise<AnalyzeResult> {
     lines.push(
       `<owner_photo>\n마지막 사진 ${photos.length}장은 사장님이 직접 넣은 가게·상품 사진이고, AI 사진 대신 배너에 그대로 들어갑니다. 이 사진의 색감·밝기·분위기와 어울리는 mood·styles 를 고르고, subject 는 이 사진에 실제로 보이는 것을 영어로 적습니다. 사진에 없는 장면을 새로 만들자고 하지 않습니다.\n</owner_photo>`,
     );
+  if (input.taste) lines.push(input.taste);
   lines.push("자료를 읽고 가게 정보, 디자인 조건, 배너 문구를 정해 주세요.");
   parts.push({ type: "text", text: lines.join("\n\n") });
 
