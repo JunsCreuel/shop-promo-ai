@@ -1460,7 +1460,7 @@ function Drafts({ items, fontFamily, onPick, busy, pending, note, watermark }: {
               사진
             </span>
           ) : (
-            <span className="absolute inset-x-2 bottom-2 hidden items-center justify-center rounded-btn bg-brand-700 py-2 text-sm font-medium text-white group-hover:flex">이 시안으로</span>
+            <span className="absolute inset-x-2 bottom-2 hidden items-center justify-center rounded-btn bg-brand-700 py-2 text-sm font-medium text-white group-hover:flex">선택</span>
           )}
         </button>
       ))}
