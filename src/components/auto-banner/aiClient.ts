@@ -6,7 +6,7 @@ import type { CardImageId, Orientation, StyleId } from "./presets";
 /** /api/auto/analyze 응답 (서버 lib/auto/analyze.ts 의 결과 모양) */
 export type AiResult = {
   shop: { name: string; category: string; intro: string; phone: string; address: string; benefit: string; period: string; menus: { name: string; price: string }[] };
-  design: { purpose: Purpose; mood: Mood; tone: Tone; audience: Audience; sizes: string[]; styles: StyleId[]; industry?: string; subject: string; reason: string };
+  design: { purpose: Purpose; mood: Mood; tone: Tone; audience: Audience; sizes: string[]; styles: StyleId[]; industry?: string; subject: string; /** 사장님이 배너에 넣고 싶다고 한 것 (영어, 없으면 빈 글) */ feature?: string; reason: string };
   copy: AiCopy;
   /** 시안 4장의 배치 설계도 (layoutPlan.ts normalizePlan 으로 받는다) */
   layouts?: unknown[];
@@ -170,7 +170,7 @@ export async function callImage(style: StyleId | CardImageId, orientation: Orien
  * auto = 시안을 고르자마자 알아서 부르는 요청 (새 디자인 쿠폰으로 무료일 때만 서버가 진행한다. 아니면 "skip").
  */
 export type FinishResponse = { kind: "ok"; image: string } | { kind: "skip" } | { kind: "off" } | { kind: "error"; message: string };
-export async function callFinish(input: { image: string; texts: string[]; aspect: string; style: string; industry: string; ticket?: string | null; auto?: boolean }): Promise<FinishResponse> {
+export async function callFinish(input: { image: string; texts: string[]; aspect: string; style: string; industry: string; feature?: string; ticket?: string | null; auto?: boolean }): Promise<FinishResponse> {
   try {
     const res = await fetch("/api/auto/finish", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ ...input, ticket: input.ticket ?? undefined, auto: Boolean(input.auto) }) });
     const data = (await res.json().catch(() => null)) as { ok?: boolean; image?: string; message?: string; credits?: number | null } | null;

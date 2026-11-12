@@ -263,8 +263,8 @@ export function BriefForm(p: Props) {
         </div>
       </Row>
 
-      <Row title="등장 인물" optional count={`${p.brief.model.length}/${MODEL_MAX}`}>
-        <input className={INPUT} value={p.brief.model} maxLength={MODEL_MAX} onChange={(e) => p.onBrief({ model: e.target.value })} placeholder={`예) ${ex.model}`} aria-label="등장 인물" />
+      <Row title="넣고 싶은 것" optional count={`${p.brief.model.length}/${MODEL_MAX}`}>
+        <input className={INPUT} value={p.brief.model} maxLength={MODEL_MAX} onChange={(e) => p.onBrief({ model: e.target.value })} placeholder={`예) ${ex.model}`} aria-label="넣고 싶은 것" />
       </Row>
 
       <Row title="세부 설정" optional>

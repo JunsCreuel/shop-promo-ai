@@ -28,6 +28,8 @@ const bodySchema = z.object({
   aspect: z.enum(FINISH_ASPECTS),
   style: z.enum(Object.keys(FINISH_STYLES) as [FinishStyle, ...FinishStyle[]]),
   industry: z.string().max(20).default("etc"),
+  /** 사장님이 배너에 넣고 싶다고 한 것 (분석의 design.feature, 영어). 있으면 소품 자리에 그려 넣는다 */
+  feature: z.string().trim().max(200).default(""),
   ticket: z.string().max(40).optional(),
   auto: z.boolean().default(false),
 });
@@ -51,7 +53,7 @@ export async function POST(request: Request) {
 
     charge = await chargeCredits(user, "finish", body.ticket, { ticketOnly: body.auto });
     const t0 = Date.now();
-    const out = await finishRender({ image: body.image, texts: body.texts, aspect: body.aspect, style: body.style, industry: INDUSTRY[body.industry] ?? INDUSTRY.etc });
+    const out = await finishRender({ image: body.image, texts: body.texts, aspect: body.aspect, style: body.style, industry: INDUSTRY[body.industry] ?? INDUSTRY.etc, feature: body.feature });
     await recordTime("finish", Date.now() - t0);
     return NextResponse.json({ ok: true, image: out.image, ...creditsForResponse(charge) });
   } catch (err) {

@@ -36,10 +36,10 @@ describe("마무리 렌더 등장 인물", () => {
 
   it("인물이 있으면 소품 자리에 그 인물을 그리고, 글자를 가리지 않게, 다른 사람은 넣지 않게", () => {
     const p = finishPrompt(["오픈 기념", "30%"], "glossy", "fitness", "9:16", '덤벨 운동을 하는 "20대" 남성\n', "3d");
-    expect(p).toContain("Replace the fitness prop with one person");
+    expect(p).toContain("Replace the fitness prop with this as the hero");
     expect(p).toContain("덤벨 운동을 하는 '20대' 남성".replace(/'/g, " ").replace(/\s+/g, " ").trim());
     expect(p).toContain("must not cover or touch any letter");
-    expect(p).toContain("no other people");
+    expect(p).toContain("no other people or main objects");
     expect(p).toContain("3D animated film");
     expect(p).not.toContain("the fitness prop, the round badge");
     expect(finishPrompt(["오픈"], "glossy", "fitness", "9:16", "20대 남성", "real")).toContain("photorealistically");

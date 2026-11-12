@@ -647,7 +647,7 @@ export default function AutoCreate({ initialName = "", initialIndustry = "", ini
     const first = spec.items.find((i) => i.kind === "text");
     const image = await keyVisual(sketch, plan, size, region).catch(() => null);
     const res = image
-      ? await callFinish({ image, texts, aspect: region.aspect, style: plan.finish ?? styleForFont(first?.kind === "text" ? first.font : "heavy"), industry: brief.industry || "etc", ticket: result.ticket, auto })
+      ? await callFinish({ image, texts, aspect: region.aspect, style: plan.finish ?? styleForFont(first?.kind === "text" ? first.font : "heavy"), industry: brief.industry || "etc", feature: ai.status === "done" ? (ai.result?.design.feature ?? "") : "", ticket: result.ticket, auto })
       : ({ kind: "error", message: "완성하지 못했어요. 다시 시도해 주세요." } as const);
     if (id !== req.current) return;
     if (res.kind === "ok") {

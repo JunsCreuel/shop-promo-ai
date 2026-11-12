@@ -24,7 +24,7 @@ export type Brief = {
   /** 알릴 내용 (이벤트·장점·대표 메뉴 등 자유롭게) */
   content: string;
   address: string;
-  /** 사진에 나올 인물 (선택) */
+  /** 배너에 넣고 싶은 것: 사람·동물·물건 등 (선택, 마무리 렌더가 소품 자리에 그려 넣음) */
   model: string;
 };
 export const EMPTY_BRIEF: Brief = { industry: "", content: "", address: "", model: "" };
@@ -48,7 +48,7 @@ export function briefText(shop: ShopInput, b: Brief, purpose: Purpose, sizeId: s
   add("기간", shop.period);
   add("전화", shop.phone);
   add("주소", b.address);
-  add("사진에 나올 인물", b.model.slice(0, MODEL_MAX));
+  add("배너에 넣고 싶은 것", b.model.slice(0, MODEL_MAX));
   return lines.join("\n").slice(0, 1600);
 }
 

@@ -27,14 +27,14 @@ const FORMAT: Record<FinishAspect, string> = { "9:16": "the top part of a tall K
 /** 등장 인물을 그리는 느낌: 3D 캐릭터(장면과 같은 그림체) / 실사 */
 export type PersonLook = "3d" | "real";
 const PERSON_LOOK: Record<PersonLook, string> = {
-  "3d": "in the same premium stylized 3D look as the rest of the image, like a character from a high-end 3D animated film",
+  "3d": "in the same premium stylized 3D look as the rest of the image, like a character or object from a high-end 3D animated film",
   real: "photorealistically, like a real model photographed in soft studio light, blended naturally into the 3D scene",
 };
-/** 사장님이 적은 등장 인물 글을 지시문에 넣을 수 있게 다듬는다 (따옴표·줄바꿈 빼고 120자까지) */
+/** 사장님이 넣고 싶다고 한 것(사람·물건 등)을 지시문에 넣을 수 있게 다듬는다 (따옴표·줄바꿈 빼고 120자까지) */
 export const cleanPerson = (t: string) => t.replace(/["\n\r]+/g, " ").replace(/\s+/g, " ").trim().slice(0, 120);
 
 /**
- * 마무리 렌더 지시문. person 을 주면 업종 소품 자리에 그 인물을 그려 넣는다 (2026-11-12 사용자 선택:
+ * 마무리 렌더 지시문. person 을 주면 업종 소품 자리에 그것(사람·동물·물건 등, 2026-11-12 "등장 인물만이 아니라 넣고 싶은 오브제")을 그려 넣는다 (2026-11-12 사용자 선택:
  * "등장 인물" 칸이 3D 배너에서 무시되던 것 → 3D 마무리에서 사람 그리기). 글자·숫자는 가리지 않게.
  */
 export function finishPrompt(texts: string[], style: FinishStyle, industry: string, aspect: FinishAspect = "9:16", person = "", personLook: PersonLook = "3d"): string {
@@ -47,11 +47,11 @@ export function finishPrompt(texts: string[], style: FinishStyle, industry: stri
     `The image contains these texts as 3D letters: ${texts.map(q).join(", ")}. Keep every Korean letter and every number EXACTLY as drawn in the input: identical glyph shapes, strokes, order and spacing. Do not redraw them as different characters, do not translate them, do not add or remove any character.`,
     `Lettering look: ${FINISH_STYLES[style]}.`,
     who
-      ? `Replace the ${industry} prop with one person as the hero of the visual: ${who}. (This is a description of the person, not text to draw.) Render the person ${PERSON_LOOK[personLook]}, full of life, filling the space around where the prop was. Place the person beside or behind the round badge and the 3D number so that every letter and number stays fully visible; the person must not cover or touch any letter.`
+      ? `Replace the ${industry} prop with this as the hero of the visual: ${who}. (This is a description of what to draw, not text to draw.) Render it ${PERSON_LOOK[personLook]}, full of life, filling the space around where the prop was. Place it beside or behind the round badge and the 3D number so that every letter and number stays fully visible; it must not cover or touch any letter.`
       : "",
     `Upgrade the simple objects (${who ? "" : `the ${industry} prop, `}the round badge plate, the ring and the small floating shapes) into detailed, beautifully modeled stylized 3D objects with rich realistic materials. Keep each object in its place, at its size and in its color.`,
     "Keep every empty area of the image as clean, empty background (information text is placed there afterwards).",
-    who ? "Do not add any other text, logos, watermarks or frames, and no other people." : "Do not add any other text, logos, watermarks, people or frames.",
+    who ? "Do not add any other text, logos, watermarks or frames, and no other people or main objects." : "Do not add any other text, logos, watermarks, people or frames.",
   ]
     .filter(Boolean)
     .join("\n");
@@ -113,7 +113,8 @@ async function readTexts(jpg: Buffer): Promise<string[] | null> {
   }
 }
 
-export type FinishInput = { image: string; texts: string[]; aspect: FinishAspect; style: FinishStyle; industry: string };
+/** feature = 사장님이 넣고 싶다고 한 것 (분석의 design.feature, 영어). 있으면 소품 자리에 3D 그림체로 */
+export type FinishInput = { image: string; texts: string[]; aspect: FinishAspect; style: FinishStyle; industry: string; feature?: string };
 
 /** 밑그림(data URL) → 마무리 렌더 (JPEG data URL). 글자가 두 번 다 틀리면 FinishError("text") */
 export async function finishRender(input: FinishInput): Promise<{ image: string; tries: number; checked: boolean }> {
@@ -121,7 +122,7 @@ export async function finishRender(input: FinishInput): Promise<{ image: string;
   if (!m) throw new FinishError("empty");
   // 큰 그림은 fal 저장소에 올려 주소로 넘긴다 (안 되면 data URI 그대로)
   const src = await falClient().storage.upload(new Blob([Buffer.from(m[2], "base64")], { type: m[1] })).catch(() => input.image);
-  const prompt = finishPrompt(input.texts, input.style, input.industry, input.aspect);
+  const prompt = finishPrompt(input.texts, input.style, input.industry, input.aspect, input.feature ?? "", "3d");
   const canCheck = isAiConfigured();
   for (let tries = 1; tries <= 2; tries++) {
     const jpg = await render(prompt, src, input.aspect);
