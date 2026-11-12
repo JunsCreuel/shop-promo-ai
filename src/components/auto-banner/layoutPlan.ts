@@ -114,7 +114,7 @@ export function planJsonSchema(styleIds: readonly string[]) {
 
 export const PLAN_GUIDE = `4. 배치 설계도(layouts) 4개: 시안 4장이 서로 전혀 다른 짜임새가 되도록, direction 을 photo_hero(사진이 주인공) · big_type(초대형 글자가 주인공) · info_rich(정보 꽉 찬 안내형) · quiet_luxe(여백 많은 고급형) 하나씩 씁니다.
    - 레퍼런스를 흉내 내지 말고 디자인 원리로 새로 짭니다: 한눈에 들어오는 위계(제목 > 혜택·가격 > 장점 > 연락처), 강조색은 하나, 글자와 바탕 대비 충분히, 정보는 묶어서 정렬, 여백 리듬.
-   - photo: full_bg(사진 전체 배경, 글자는 밝게) · top/bottom/left/right(사진 판을 한쪽에, photoShare 로 크기) · cutout(주인공만 오려 글과 겹침) · inset_round/inset_arch(정보 사이 둥근·아치 사진) · none(글자만). 네 장이 서로 다른 자리를 씁니다.
+   - photo: full_bg(사진 전체 배경, 글자는 밝게) · top/bottom/left/right(사진 판을 한쪽에, photoShare 로 크기) · cutout(주인공만 오려 글과 겹침) · inset_round/inset_arch(제목 아래 가로를 꽉 채운 사진 띠, 그 아래 정보) · none(글자만). 네 장이 서로 다른 자리를 씁니다.
    - 색: 업종·분위기에 맞게 bg/bg2/ink/accent/onAccent 를 직접 고릅니다. 네 장의 바탕색 분위기가 서로 겹치지 않게 (예: 밝은 크림 / 짙은 남색 / 강한 원색 / 먹색).
    - blocks: 사장님 정보에 메뉴·가격이 있으면 prices 또는 price_tiles, 혜택이 있으면 offer_badge(숫자가 있는 혜택) 또는 offer_band, 장점이 있으면 checklist 또는 chips, 기간이 있으면 period, 연락처는 contact_line 또는 contact_band(맨 아래 띠) 를 꼭 넣습니다. label 은 영문 머리글, sub 는 부제, rule 은 가는 구분선.
    - titleStyle: accent_line2(둘째 줄 강조색) · gradient_line2(둘째 줄 그라데이션) · box_line2(둘째 줄 색 상자) · outline(테두리 글자) · plain.

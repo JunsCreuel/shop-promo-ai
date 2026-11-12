@@ -57,6 +57,9 @@ export function composeFree(plan: LayoutPlan, c: Content, size: BannerSize, imag
   if (place === "cutout" && !cutout && !reserve) place = land ? "right" : "top";
   if (land && (place === "top" || place === "bottom" || place === "inset_round" || place === "inset_arch")) place = "right";
   if (tall && (place === "left" || place === "right")) place = "top";
+  // 둥근·아치 작은 사진은 배너 가운데 둥 떠 보여서 쓰지 않는다 (2026-11-12 사용자 지시):
+  // 제목 아래 가로를 꽉 채운 사진 띠(middle)로. 가로 현수막은 위에서 이미 오른쪽 판으로 바뀜
+  const middle = place === "inset_round" || place === "inset_arch";
   const fullBg = place === "full_bg";
   const dark = fullBg || lum(plan.bg) < 0.4;
   let ink = plan.ink;
@@ -175,9 +178,7 @@ export function composeFree(plan: LayoutPlan, c: Content, size: BannerSize, imag
   // 혜택 배지는 사진이 있으면 사진 모서리에 띄운다
   const floatBadge = order.includes("offer_badge") && Boolean(photoBox) && place !== "cutout";
   if (floatBadge) order = order.filter((b) => b !== "offer_badge");
-  const inset = place === "inset_round" || place === "inset_arch";
   const flow: Block[] = scene ? order : [...(plan.blocks.includes("label") && c.label ? (["label"] as Block[]) : []), "title", ...order];
-  if (inset) flow.splice(Math.min(flow.length, flow.indexOf("title") + (flow.includes("sub") ? 2 : 1)), 0, "photo");
 
   const align: "left" | "center" = scene ? (sceneCenter ? "center" : "left") : plan.titleAlign;
   const small = (k: number): BannerSize => ({ ...size, width: W * k, height: H * k });
@@ -423,6 +424,37 @@ export function composeFree(plan: LayoutPlan, c: Content, size: BannerSize, imag
       place1(flow.slice(0, cut), { x: text.x, y: text.y, w: cw, h: text.h });
       place1(flow.slice(cut), { x: text.x + cw + g, y: text.y, w: cw, h: text.h });
     } else place1(flow, text);
+  } else if (middle) {
+    // 머리(머리글·제목·부제) → 가로 꽉 찬 사진 띠 → 정보 (사진 높이 = 글 칸의 photoShare, 30~46%)
+    const top: Block[] = flow.filter((b) => b === "label" || b === "title" || b === "sub");
+    const below = flow.filter((b) => !top.includes(b));
+    const avail = text.h;
+    const ph = avail * (tall ? Math.min(0.46, Math.max(0.3, share)) : 0.3);
+    const left = avail - ph - pad * 1.6;
+    const want = (items: Block[]) => Math.max(1, measure(items, text.w, 1));
+    const hh = below.length ? Math.max(left * 0.3, Math.min(left * 0.5, (left * want(top)) / (want(top) + want(below)))) : left;
+    place1(top, { x: text.x, y: text.y, w: text.w, h: hh });
+    const py = text.y + hh + pad * 0.8;
+    photoBox = { x: 0, y: py, w: W, h: ph };
+    L.push(pic(0, py, W, ph, { locked: true }));
+    const lower = { x: text.x, y: py + ph + pad * 0.8, w: text.w, h: Math.max(1, text.y + text.h - (py + ph + pad * 0.8)) };
+    // 포스터·정사각은 사진 아래 칸이 넓고 낮아 한 단이면 글자가 작아지므로 두 단으로
+    if (below.length > 1 && lower.w / lower.h > 1.25) {
+      const g = pad * 0.8;
+      const cw = (lower.w - g) / 2;
+      const hs = below.map((b) => piece(b, 0, 0, cw, 1).h + GAP);
+      const all = hs.reduce((a, b) => a + b, 0);
+      let cut = 1;
+      for (let i = 1, acc = 0, best = Infinity; i < below.length; i++) {
+        acc += hs[i - 1];
+        if (Math.abs(all - acc * 2) < best) {
+          best = Math.abs(all - acc * 2);
+          cut = i;
+        }
+      }
+      place1(below.slice(0, cut), { ...lower, w: cw });
+      place1(below.slice(cut), { ...lower, x: lower.x + cw + g, w: cw });
+    } else place1(below, lower);
   } else if (twoCols) {
     const g = pad * 0.8;
     const aw = (text.w - g) * 0.46;
