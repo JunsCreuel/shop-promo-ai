@@ -39,11 +39,11 @@ const AREA_TEXT: Record<string, string> = {
 
 /** 가이드 3장 공통 프롬프트의 끝부분 + 공통 네거티브 */
 const COMMON_TAIL =
-  "Create a strong visual hierarchy with one dominant focal point. The composition must remain readable from a distance and suitable for professional advertising and large-format printing. Do not generate letters, words, Korean or English text, logos, prices, dates, phone numbers, watermarks, signage, mockup frames or illegible pseudo-text.";
-const COMMON_AVOID = "Avoid: illegible text, random letters, fake logo, watermark, excessive details, cluttered composition, weak contrast, multiple focal points, stock photo look, distorted product, malformed hands, low resolution, busy text area";
+  "Create a strong visual hierarchy with one dominant focal point. The composition must remain readable from a distance and suitable for professional advertising and large-format printing. Do not generate letters, words, Korean or English text, logos, prices, dates, phone numbers, watermarks, signage, mockup frames or illegible pseudo-text. This image is only the picture that will later be placed inside a design, so fill the whole frame edge to edge and never depict a banner, poster, sign or display stand as an object.";
+const COMMON_AVOID = "Avoid: roll-up banner stand, X-banner stand, display stand, pedestal, podium base, poster mockup, product mockup, picture frame, printed sign held or standing in the scene, image within an image, illegible text, random letters, fake logo, watermark, excessive details, cluttered composition, weak contrast, multiple focal points, stock photo look, distorted product, malformed hands, low resolution, busy text area";
 
 const POSTER_ART =
-  "Art-direct it as a finished premium advertising key visual by a top agency, not a plain stock photo: deliberate layered composition with foreground, subject and background depth, rich directional lighting, tactile textures, a few tasteful graphic or prop elements that echo the business, polished color grading, and one clear empty zone reserved for typography.";
+  "Art-direct it as a premium advertising key visual image by a top agency, not a plain stock photo: deliberate layered composition with foreground, subject and background depth, rich directional lighting, tactile textures, a few tasteful props that the business actually uses, polished color grading, and one clear empty zone reserved for typography.";
 
 export function isImageConfigured(): boolean {
   return Boolean(process.env.FAL_KEY);
@@ -81,7 +81,8 @@ export function buildPrompt(style: StyleId | CardImageId, orientation: Orientati
   const card = style in CARD_IMAGE_PRESETS;
   const p = card ? CARD_IMAGE_PRESETS[style as CardImageId] : STYLE_PRESETS[style as StyleId];
   const area = AREA_TEXT[p.textArea[orientation]];
-  const format = card ? "a 3:4 vertical Instagram card news image" : orientation === "landscape" ? "a wide horizontal storefront banner" : "a vertical standing banner poster";
+  // 형식은 비율만 말한다. "standing banner poster" 라고 쓰면 모델이 배너 거치대·받침대라는 물건을 그렸다 (2026-11-12)
+  const format = card ? "a 3:4 vertical full-frame image" : orientation === "landscape" ? "a wide horizontal full-frame image" : "a tall vertical full-frame image";
   const body = p.prompt
     .replaceAll("{subject}", v.subject)
     .replaceAll("{industry}", v.industry || "Korean skincare and esthetic salon")
