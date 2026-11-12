@@ -26,9 +26,16 @@ export const RATE_SIZES = [
 export type RateSize = (typeof RATE_SIZES)[number]["id"];
 export const RATE_SIZE_IDS = RATE_SIZES.map((s) => s.id) as [RateSize, ...RateSize[]];
 
-export type RatingRow = { industry: string; good: boolean; reasons?: string[] };
+/** 재는 코드(scene3d/measure.ts)가 그 시안에서 찾은 문제 수 */
+export type MeasureCounts = { overlap: number; edge: number; contrast: number };
+export type RatingRow = { industry: string; good: boolean; reasons?: string[]; measure?: MeasureCounts };
 export type RatingCount = { total: number; good: number; reasons: Record<string, number> };
-export type RatingSummary = RatingCount & { byIndustry: (RatingCount & { industry: string })[] };
+/**
+ * 재는 코드와 사람 평가가 얼마나 맞는지 (잰 결과가 있는 평가만):
+ * 통과한 시안 중 좋음, 문제가 잡힌 시안 중 별로, 겹침이 잡힌 시안 중 "겹침" 이유를 단 것
+ */
+export type MeasureAgree = { pass: number; passGood: number; fail: number; failBad: number; overlap: number; overlapAgree: number };
+export type RatingSummary = RatingCount & { byIndustry: (RatingCount & { industry: string })[]; agree: MeasureAgree };
 
 const empty = (): RatingCount => ({ total: 0, good: 0, reasons: {} });
 function add(c: RatingCount, r: RatingRow) {
@@ -41,13 +48,28 @@ function add(c: RatingCount, r: RatingRow) {
 export function summarize(rows: RatingRow[]): RatingSummary {
   const all = empty();
   const by = new Map<string, RatingCount>();
+  const agree: MeasureAgree = { pass: 0, passGood: 0, fail: 0, failBad: 0, overlap: 0, overlapAgree: 0 };
   for (const r of rows) {
     add(all, r);
+    if (r.measure) {
+      const n = r.measure.overlap + r.measure.edge + r.measure.contrast;
+      if (n === 0) {
+        agree.pass += 1;
+        if (r.good) agree.passGood += 1;
+      } else {
+        agree.fail += 1;
+        if (!r.good) agree.failBad += 1;
+      }
+      if (r.measure.overlap > 0) {
+        agree.overlap += 1;
+        if (!r.good && r.reasons?.includes("overlap")) agree.overlapAgree += 1;
+      }
+    }
     const c = by.get(r.industry) ?? empty();
     add(c, r);
     by.set(r.industry, c);
   }
-  return { ...all, byIndustry: [...by.entries()].map(([industry, c]) => ({ industry, ...c })).sort((a, b) => b.total - a.total) };
+  return { ...all, byIndustry: [...by.entries()].map(([industry, c]) => ({ industry, ...c })).sort((a, b) => b.total - a.total), agree };
 }
 
 /** 지시문에 넣을 평가 한 줄 (설계 중 취향에 쓰는 칸만) */

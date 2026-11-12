@@ -31,6 +31,7 @@ const bodySchema = z.object({
   plan: z.record(z.string(), z.unknown()),
   font: z.enum(SCENE_FONTS as [(typeof SCENE_FONTS)[number], ...(typeof SCENE_FONTS)[number][]]).default("bagel"),
   title: z.string().trim().max(80).default(""),
+  measure: z.object({ overlap: z.number().int().min(0).max(200), edge: z.number().int().min(0).max(200), contrast: z.number().int().min(0).max(200) }).optional(),
 });
 
 export async function GET(request?: Request) {

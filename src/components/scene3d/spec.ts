@@ -26,8 +26,10 @@ export const SCENE_FONT_LABELS: Record<SceneFont, string> = { bagel: "동글동�
 const DEPTH = 0.36;
 export type PropKind = "sphere" | "torus" | "capsule" | "spark" | "drop" | "heart" | "star" | "disc" | "pill" | "cross" | "jar" | "polish" | "comb" | "bowl" | "cup" | "pencil" | "gift" | "dumbbell";
 type Rot = [number, number, number];
-export type TextItem = { kind: "text"; text: string; font: SceneFont; x: number; y: number; z: number; w: number; h: number; color: string; side: string; mat: Mat; depth: number; rot: Rot };
-export type PropItem = { kind: PropKind; x: number; y: number; z: number; s: number; t?: number; color: string; color2?: string; mat: Mat; rot?: Rot };
+/** 장면에서 맡은 일 (재는 코드 measure.ts 가 겹침을 따질 때 씀): 입체 제목 · 주인공(숫자·소품·원판) · 둘레 장식 */
+export type SceneRole = "title" | "hero" | "decor";
+export type TextItem = { kind: "text"; text: string; font: SceneFont; x: number; y: number; z: number; w: number; h: number; color: string; side: string; mat: Mat; depth: number; rot: Rot; role?: SceneRole };
+export type PropItem = { kind: PropKind; x: number; y: number; z: number; s: number; t?: number; color: string; color2?: string; mat: Mat; rot?: Rot; role?: SceneRole };
 export type SceneItem = TextItem | PropItem;
 export type SceneSpec = { w: number; h: number; dark: boolean; shadow: string; shadowOpacity: number; rim: string | null; items: SceneItem[] };
 
@@ -165,7 +167,7 @@ export function buildScene(plan: LayoutPlan, c: Content, size: BannerSize, o: Sc
   lines.forEach((t, i) => {
     const last = i === n - 1;
     items.push({
-      kind: "text", text: t, font,
+      kind: "text", text: t, font, role: "title",
       x: wx(z.title.x + z.title.w / 2) + (i % 2 ? 0.05 : -0.05), y: wy(z.title.y + rowH * (i + 0.5)), z: last ? 0.5 : 0.4,
       w: ws(z.title.w) * (last && n > 1 ? 1 : 0.88), h: ws(rowH) * (n === 1 ? 0.6 : 0.8),
       color: last ? c2 : ink, side: last ? shade(c2, 0.68) : side1, mat: last ? "gloss" : "clay", depth: (last ? 0.38 : 0.34) * DEPTH, rot: [-0.14, 0.2, i % 2 ? -0.02 : 0.03],
@@ -183,19 +185,19 @@ export function buildScene(plan: LayoutPlan, c: Content, size: BannerSize, o: Sc
   const mode = !num || plan.compose === "stage" ? "stage" : (plan.compose ?? (o.variant % 2 === 0 ? "badge" : "float"));
   if (num && mode === "badge") {
     const r = Math.min(hh * 0.5, hw * 0.36);
-    items.push({ kind: "disc", x: hx, y: hy, z: 0.15 * r, s: r * 2, t: 0.256 * r, color: accent, mat: "clay", rot: [Math.PI / 2 - 0.08, 0, 0] });
-    items.push({ kind: "text", text: num.big, font, x: hx + 0.01, y: hy + 0.03 * r, z: 0.28 * r + 0.03, w: 1.5 * r, h: 0.8 * r, color: onAccent, side: onAccent === "#ffffff" ? shade(accent, 0.62) : shade(accent, 0.42), mat: onAccent === "#ffffff" ? "clay" : "ink", depth: 0.55 * DEPTH, rot: [-0.1, -0.16, 0.04] });
-    items.push({ kind: prop, x: hx + 0.92 * r, y: hy - 0.82 * r, z: 0.28 * r + 0.8, s: r * 0.92, color: dark ? "#ffffff" : ink, color2: pop, mat: "gloss" });
-    items.push({ kind: "torus", x: hx + 0.94 * r, y: hy + 0.88 * r, z: 1.0, s: 0.66 * r, t: 0.047 * r, color: metal, mat: "metal", rot: [0.9, 0.5, 0.2] });
+    items.push({ role: "hero", kind: "disc", x: hx, y: hy, z: 0.15 * r, s: r * 2, t: 0.256 * r, color: accent, mat: "clay", rot: [Math.PI / 2 - 0.08, 0, 0] });
+    items.push({ role: "hero", kind: "text", text: num.big, font, x: hx + 0.01, y: hy + 0.03 * r, z: 0.28 * r + 0.03, w: 1.5 * r, h: 0.8 * r, color: onAccent, side: onAccent === "#ffffff" ? shade(accent, 0.62) : shade(accent, 0.42), mat: onAccent === "#ffffff" ? "clay" : "ink", depth: 0.55 * DEPTH, rot: [-0.1, -0.16, 0.04] });
+    items.push({ role: "hero", kind: prop, x: hx + 0.92 * r, y: hy - 0.82 * r, z: 0.28 * r + 0.8, s: r * 0.92, color: dark ? "#ffffff" : ink, color2: pop, mat: "gloss" });
+    items.push({ role: "hero", kind: "torus", x: hx + 0.94 * r, y: hy + 0.88 * r, z: 1.0, s: 0.66 * r, t: 0.047 * r, color: metal, mat: "metal", rot: [0.9, 0.5, 0.2] });
   } else if (num && mode === "float") {
-    items.push({ kind: "text", text: num.big, font, x: hx - 0.08 * hw, y: hy + 0.2 * hh, z: 2.0, w: 0.62 * hw, h: 0.42 * hh, color: ink, side: side1, mat: "clay", depth: 0.6 * DEPTH, rot: [-0.1, -0.2, 0.05] });
-    items.push({ kind: prop, x: hx + 0.12 * hw, y: hy - 0.16 * hh, z: 1.0, s: Math.min(hh * 0.72, hw * 0.62), color: c2, color2: dark ? "#ffffff" : pop, mat: "gloss" });
-    items.push({ kind: "torus", x: hx - 0.36 * hw, y: hy - 0.3 * hh, z: 1.2, s: hh * 0.3, t: hh * 0.03, color: c2, mat: "gloss", rot: [0.8, 0.5, 0.2] });
+    items.push({ role: "hero", kind: "text", text: num.big, font, x: hx - 0.08 * hw, y: hy + 0.2 * hh, z: 2.0, w: 0.62 * hw, h: 0.42 * hh, color: ink, side: side1, mat: "clay", depth: 0.6 * DEPTH, rot: [-0.1, -0.2, 0.05] });
+    items.push({ role: "hero", kind: prop, x: hx + 0.12 * hw, y: hy - 0.16 * hh, z: 1.0, s: Math.min(hh * 0.72, hw * 0.62), color: c2, color2: dark ? "#ffffff" : pop, mat: "gloss" });
+    items.push({ role: "hero", kind: "torus", x: hx - 0.36 * hw, y: hy - 0.3 * hh, z: 1.2, s: hh * 0.3, t: hh * 0.03, color: c2, mat: "gloss", rot: [0.8, 0.5, 0.2] });
   } else {
     const r = Math.min(hh * 0.42, hw * 0.32);
-    items.push({ kind: "disc", x: hx, y: hy, z: 0.15 * r, s: r * 2, t: 0.22 * r, color: accent, mat: "clay", rot: [Math.PI / 2 - 0.08, 0, 0] });
-    items.push({ kind: prop, x: hx, y: hy + 0.04 * r, z: 0.26 * r + 0.9, s: r * 1.75, color: dark ? "#ffffff" : ink, color2: pop, mat: "gloss" });
-    items.push({ kind: "torus", x: hx + 0.98 * r, y: hy + 0.86 * r, z: 1.0, s: 0.62 * r, t: 0.045 * r, color: metal, mat: "metal", rot: [0.9, 0.5, 0.2] });
+    items.push({ role: "hero", kind: "disc", x: hx, y: hy, z: 0.15 * r, s: r * 2, t: 0.22 * r, color: accent, mat: "clay", rot: [Math.PI / 2 - 0.08, 0, 0] });
+    items.push({ role: "hero", kind: prop, x: hx, y: hy + 0.04 * r, z: 0.26 * r + 0.9, s: r * 1.75, color: dark ? "#ffffff" : ink, color2: pop, mat: "gloss" });
+    items.push({ role: "hero", kind: "torus", x: hx + 0.98 * r, y: hy + 0.86 * r, z: 1.0, s: 0.62 * r, t: 0.045 * r, color: metal, mat: "metal", rot: [0.9, 0.5, 0.2] });
   }
 
   // ── 둘레 장식 (가장자리 여백에만, 글자 위에 올라가지 않게 작게) ──
@@ -207,7 +209,7 @@ export function buildScene(plan: LayoutPlan, c: Content, size: BannerSize, o: Sc
   const hBot = wy(z.hero.y + z.hero.h);
   const flavor = FLAVOR[o.industry] ?? "star";
   const pearl = dark ? metal : "#ffffff";
-  const add = (kind: PropKind, x: number, y: number, s: number, color: string, mat: Mat, rot?: Rot, zz = 0.8) => items.push({ kind, x, y, z: zz, s, color, color2: "#ffffff", mat, rot });
+  const add = (kind: PropKind, x: number, y: number, s: number, color: string, mat: Mat, rot?: Rot, zz = 0.8) => items.push({ kind, x, y, z: zz, s, color, color2: "#ffffff", mat, rot, role: "decor" });
   add("spark", L + 0.7, tTop + 0.32, 0.7, dark ? c2 : metal, dark ? "gloss" : "metal", [0, 0.3, 0.2], 0.9);
   add("sphere", R - 0.65, tTop + 0.22, 0.54, dark ? c2 : "#ffffff", "gloss", undefined, 0.9);
   add("sphere", L + 0.45, tMid - 0.15, 0.3, pearl, dark ? "metal" : "gloss");

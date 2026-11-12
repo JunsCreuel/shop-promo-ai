@@ -64,6 +64,18 @@ describe("평가 집계", () => {
     expect(s.reasons).toEqual({ color: 2, busy: 1 });
     expect(s.byIndustry[0]).toEqual({ industry: "skin", total: 3, good: 2, reasons: { color: 1, busy: 1 } });
   });
+
+  it("재는 코드 결과와 사람 평가가 맞는지 센다 (잰 결과가 없는 평가는 빼고)", () => {
+    const zero = { overlap: 0, edge: 0, contrast: 0 };
+    const s = summarize([
+      { industry: "skin", good: true, measure: zero },
+      { industry: "skin", good: false, reasons: ["color"], measure: zero },
+      { industry: "skin", good: false, reasons: ["overlap"], measure: { ...zero, overlap: 2 } },
+      { industry: "skin", good: true, measure: { ...zero, contrast: 1 } },
+      { industry: "food", good: false, reasons: ["overlap"] },
+    ]);
+    expect(s.agree).toEqual({ pass: 2, passGood: 1, fail: 2, failBad: 1, overlap: 1, overlapAgree: 1 });
+  });
 });
 
 describe("평가 반영 미리보기", () => {

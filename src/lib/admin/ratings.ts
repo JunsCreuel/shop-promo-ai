@@ -4,11 +4,12 @@ import { db } from "@/lib/firebase/admin";
 import type { LayoutPlan } from "@/components/auto-banner/layoutPlan";
 import type { Purpose } from "@/components/auto-banner/options";
 import type { SceneFont } from "@/components/scene3d/spec";
-import { summarize, tasteGuide, type RateReason, type RateSize, type RatingRow, type RatingSummary, type TasteRow } from "./ratingKinds";
+import { summarize, tasteGuide, type MeasureCounts, type RateReason, type RateSize, type RatingRow, type RatingSummary, type TasteRow } from "./ratingKinds";
 
 /**
  * 디자인 평가 저장 (관리자만). Firestore designRatings/{id} =
- * { industry, purpose, sizeId, variant, good, reasons, memo, plan, font, title, by, createdAt, updatedAt }.
+ * { industry, purpose, sizeId, variant, good, reasons, memo, plan, font, title, measure, by, createdAt, updatedAt }.
+ * measure = 재는 코드(scene3d/measure.ts)가 찾은 문제 수 (겹침·가장자리·대비) — 사람 평가와 맞는지 보려고.
  * 같은 시안을 다시 누르면(좋음 ↔ 별로, 이유 바꾸기) 같은 문서를 고친다.
  */
 
@@ -26,6 +27,7 @@ export type RatingInput = {
   plan: LayoutPlan;
   font: SceneFont;
   title: string;
+  measure?: MeasureCounts;
 };
 
 export async function saveRating(input: RatingInput, uid: string): Promise<string> {
@@ -64,6 +66,6 @@ export async function tasteFor(industry: string, want: { sizeId?: string; purpos
 
 /** 최근 평가 2,000개로 업종별 집계 */
 export async function ratingSummary(): Promise<RatingSummary> {
-  const snap = await db.collection(COL).orderBy("updatedAt", "desc").limit(2000).select("industry", "good", "reasons").get();
+  const snap = await db.collection(COL).orderBy("updatedAt", "desc").limit(2000).select("industry", "good", "reasons", "measure").get();
   return summarize(snap.docs.map((d) => d.data() as RatingRow));
 }
