@@ -102,7 +102,7 @@ export function BriefForm(p: Props) {
     <form
       onSubmit={(e) => {
         e.preventDefault();
-        if (!p.busy) p.onSubmit();
+        p.onSubmit();
       }}
       noValidate
     >
@@ -297,8 +297,8 @@ export function BriefForm(p: Props) {
             </span>
             <button
               type="submit"
-              disabled={p.busy}
               aria-busy={p.busy}
+              aria-label={p.busy ? "만드는 중인 결과 보기" : undefined}
               className="press inline-flex h-12 items-center justify-center gap-2 rounded-btn bg-brand-700 px-7 text-base font-bold text-white hover:bg-brand-800 active:bg-brand-900 disabled:cursor-not-allowed disabled:bg-brand-300 sm:px-11"
             >
               {p.busy && <span className="inline-block h-4 w-4 animate-spin rounded-full border-2 border-white/40 border-t-white" aria-hidden />}

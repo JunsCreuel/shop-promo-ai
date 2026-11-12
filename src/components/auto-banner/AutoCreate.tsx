@@ -463,7 +463,8 @@ export default function AutoCreate({ initialName = "", initialIndustry = "", ini
 
   /** 만들기: 양식을 정리한 글로 분석 → 디자인 (빠진 필수 칸이 있으면 그 칸을 알려 준다) */
   function submit() {
-    if (generating) return;
+    // 만드는 중에 조건 고치기로 왔으면 버튼은 만드는 중인 결과 화면으로 돌아가는 길
+    if (generating) return setStep("result");
     const miss = missingOf(shop, brief);
     setMissing(miss);
     if (miss.length) return;
@@ -958,7 +959,7 @@ export default function AutoCreate({ initialName = "", initialIndustry = "", ini
           <div className="mb-8 flex flex-wrap items-end justify-between gap-3">
             <h1 className="font-display text-xl font-bold xl:text-2xl">배너 만들기</h1>
             <div className="flex items-center gap-4">
-              {result && (
+              {(result || ai.status !== "idle" || research) && (
                 <button type="button" onClick={() => setStep("result")} className="text-sm font-medium text-ink underline underline-offset-4">
                   만든 결과 보기
                 </button>
