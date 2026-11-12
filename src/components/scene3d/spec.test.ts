@@ -26,6 +26,10 @@ describe("3D 장면 설계", () => {
     expect(offerNumber("첫 방문 20% 할인")?.big).toBe("20%");
     expect(offerNumber("커피 1+1")?.big).toBe("1+1");
     expect(offerNumber("회원 전용 혜택")).toBeNull();
+    // 날짜·순서 숫자는 혜택 숫자가 아니다
+    expect(offerNumber("11월 등록 고객 한정 혜택")).toBeNull();
+    expect(offerNumber("11월 등록 시 PT 3회 무료")?.big).toBe("3회");
+    expect(offerNumber("2층 오픈 기념 30% 할인")?.big).toBe("30%");
   });
 
   for (const size of BANNER_SIZES) {

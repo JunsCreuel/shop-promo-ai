@@ -71,11 +71,16 @@ export function second(accent: string, dark: boolean): string {
 
 /** 혜택에서 크게 세울 숫자 덩어리 (20%, 1+1 …) */
 export function offerNumber(offer: string): { big: string; small: string } | null {
-  const m = /\d+\s*\+\s*\d+|\d[\d,.]*\s*(%|만원|원|천원|회|개월)?/.exec(offer);
-  if (!m) return null;
-  const big = m[0].replace(/\s+/g, "");
-  if (big.length > 6) return null;
-  return { big, small: offer.replace(m[0], " ").replace(/\s+/g, " ").trim().slice(0, 12) };
+  // "11월 등록 고객"의 11 처럼 날짜·순서 숫자는 혜택 숫자가 아니다 (2026-11-12 사용자 시험에서 "11"이 배지로 나옴)
+  const re = /\d+\s*\+\s*\d+|\d[\d,.]*\s*(%|만원|원|천원|회|개월)?/g;
+  for (let m = re.exec(offer); m; m = re.exec(offer)) {
+    const after = offer.slice(m.index + m[0].length).trimStart();
+    if (!m[1] && !m[0].includes("+") && /^(월|일|시|분|년|층|호|명|위|번|차|주년|동|가)/.test(after)) continue;
+    const big = m[0].replace(/\s+/g, "");
+    if (big.length > 6) return null;
+    return { big, small: offer.replace(m[0], " ").replace(/\s+/g, " ").trim().slice(0, 12) };
+  }
+  return null;
 }
 
 /** 아래 전화 띠 높이 (composeFree 와 같은 값) */

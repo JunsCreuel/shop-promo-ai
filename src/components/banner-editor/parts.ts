@@ -80,8 +80,9 @@ export function gradientTitle(size: BannerSize, at: At, title: string, c: PartCo
     k.text("t", ln, at.x, y, at.w, fs, last ? c.accent : c.ink, {
       font,
       gradient: last ? { from: c.accent, to: o.to ?? deepen(c.accent) } : undefined,
-      stroke: "#ffffff",
-      strokeWidth: Math.max(2, r(fs * 0.06)),
+      // 흰 글자에 흰 테두리를 두르면 굵은 글꼴의 획이 뭉쳐 하얀 덩어리가 된다 (2026-11-12 사용자 지적) → 테두리는 강조색 줄에만, 얇게, 자간은 조금 띄움
+      ...(last ? { stroke: "#ffffff", strokeWidth: Math.max(2, r(fs * 0.04)) } : {}),
+      letterSpacing: r(fs * 0.03),
       shadow: o.glow ? { color: c.accent, blur: r(fs * 0.35) } : { color: "rgba(0,0,0,0.25)", blur: r(fs * 0.08), y: r(fs * 0.04) },
       lineHeight: 1.05,
     });

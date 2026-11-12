@@ -3,7 +3,7 @@ import { badge, deepen, gradientTitle, phoneBand, pillChecklist, type PartColors
 import type { Content } from "./copy";
 import type { LayoutPlan } from "./layoutPlan";
 import { bgLayer, fitFont, photoLayer, shortWon, textHeight, textWidth } from "./compose";
-import { bandHeight, offerNumber, sceneZones } from "../scene3d/spec";
+import { bandHeight, sceneZones } from "../scene3d/spec";
 
 /**
  * AI 배치 설계도(layoutPlan.ts)대로 배너를 그린다 (2026-10-27 사용자 지시 B).
@@ -136,7 +136,8 @@ export function composeFree(plan: LayoutPlan, c: Content, size: BannerSize, imag
   // ── 정보 칸 순서 (사장님 정보가 있는데 설계도에 빠진 칸은 채우고, 정보가 없는 칸은 뺀다) ──
   const menus = (c.menus ?? []).filter((m) => m.name.trim() && /\d/.test(m.price)).slice(0, 6);
   const points = (c.points ?? []).filter((t) => t.trim()).slice(0, 4);
-  const num = c.offer ? offerNumber(c.offer) : null;
+  // 동그란 혜택 배지는 쓰지 않는다 (2026-11-12 사용자 지시 "동그란거 저런거 넣지마"): offer_badge 는 띠로 그린다
+  const num = null as { big: string; small: string } | null;
   let order: Block[] = plan.blocks.filter((b) => b !== "contact_band" && b !== "label");
   const has = (...b: Block[]) => order.some((x) => b.includes(x));
   // 빠진 칸은 기간·연락처 앞에 끼운다 (연락처가 늘 맨 아래)

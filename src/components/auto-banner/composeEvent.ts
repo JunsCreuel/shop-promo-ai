@@ -16,15 +16,7 @@ type Out = { background: string; layers: Layer[] };
 type Box = { x: number; y: number; w: number; h: number };
 const r = Math.round;
 
-/** 혜택 글에서 크게 쓸 숫자 덩어리 (20%, 1+1, 5,000원 …). 없으면 배지 대신 띠로 쓴다 */
-function offerNumber(offer: string): { big: string; small: string } | null {
-  const m = /\d+\s*\+\s*\d+|\d[\d,.]*\s*(%|만원|원|천원|회|개월)?/.exec(offer);
-  if (!m) return null;
-  const big = m[0].replace(/\s+/g, "");
-  if (big.length > 6) return null;
-  const small = offer.replace(m[0], " ").replace(/\s+/g, " ").trim();
-  return { big, small: small.length > 12 ? small.slice(0, 12) : small };
-}
+
 
 /** parts 가 붙인 아이디·묶음(시각이 들어감)을 다시 그려도 같은 이름이 되게 바꾼다 (검수 고침이 다시 맞게) */
 function stableIds(layers: Layer[]): Layer[] {
@@ -58,7 +50,8 @@ export function composeEvent(style: StylePreset, c: Content, size: BannerSize, i
   const title = c.title.split("\n").filter(Boolean).join("\n") || c.title;
   const menus = (c.menus ?? []).filter((m) => m.name.trim() && /\d/.test(m.price)).slice(0, 4);
   const points = (c.points ?? []).filter((t) => t.trim()).slice(0, 4);
-  const num = c.offer ? offerNumber(c.offer) : null;
+  // 동그란 혜택 배지는 쓰지 않는다 (2026-11-12 사용자 지시 "동그란거 저런거 넣지마") → 혜택은 늘 띠로
+  const num = null as { big: string; small: string } | null;
 
   /** 사진: 누끼면 그대로 겹쳐 놓고(뒤에 판 없음), 아니면 둥근 모서리 + 강조색 테두리 */
   const photo = (b: Box) => {
