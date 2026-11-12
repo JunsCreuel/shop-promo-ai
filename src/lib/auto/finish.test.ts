@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { finishPrompt, sameText } from "./finish";
+import { cleanPerson, finishPrompt, sameText } from "./finish";
 
 /** 3D 마무리 렌더: 받은 그림에서 읽은 글자가 넣으라고 한 글과 같은지 대조 */
 describe("마무리 렌더 글자 대조", () => {
@@ -23,5 +23,30 @@ describe("마무리 렌더 글자 대조", () => {
     for (const t of want) expect(p).toContain(`"${t}"`);
     expect(p).toMatch(/Keep the background exactly/);
     expect(p).toMatch(/Do not add any other text/);
+  });
+});
+
+describe("마무리 렌더 등장 인물", () => {
+  it("인물이 없으면 사람을 넣지 말라고 하고, 소품을 다듬는다", () => {
+    const p = finishPrompt(["가을 피부"], "balloon", "fitness");
+    expect(p).toContain("people");
+    expect(p).toContain("the fitness prop");
+    expect(p).not.toContain("Replace the");
+  });
+
+  it("인물이 있으면 소품 자리에 그 인물을 그리고, 글자를 가리지 않게, 다른 사람은 넣지 않게", () => {
+    const p = finishPrompt(["오픈 기념", "30%"], "glossy", "fitness", "9:16", '덤벨 운동을 하는 "20대" 남성\n', "3d");
+    expect(p).toContain("Replace the fitness prop with one person");
+    expect(p).toContain("덤벨 운동을 하는 '20대' 남성".replace(/'/g, " ").replace(/\s+/g, " ").trim());
+    expect(p).toContain("must not cover or touch any letter");
+    expect(p).toContain("no other people");
+    expect(p).toContain("3D animated film");
+    expect(p).not.toContain("the fitness prop, the round badge");
+    expect(finishPrompt(["오픈"], "glossy", "fitness", "9:16", "20대 남성", "real")).toContain("photorealistically");
+  });
+
+  it("인물 글은 따옴표·줄바꿈을 빼고 120자까지", () => {
+    expect(cleanPerson('a "b"\nc')).toBe("a b c");
+    expect(cleanPerson("가".repeat(200))).toHaveLength(120);
   });
 });

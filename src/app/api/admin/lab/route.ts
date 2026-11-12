@@ -39,6 +39,9 @@ const finishSchema = z.object({
   style: z.enum(Object.keys(FINISH_STYLES) as [FinishStyle, ...FinishStyle[]]),
   industry: s(60),
   models: z.array(z.enum(Object.keys(FINISH_MODELS) as [FinishModel, ...FinishModel[]])).min(1).max(2),
+  /** 등장 인물 (있으면 업종 소품 자리에 그려 넣는다) · 그리는 느낌 */
+  person: s(120),
+  personLook: z.enum(["3d", "real"]).default("3d"),
 });
 
 export const maxDuration = 180;
@@ -51,7 +54,7 @@ export async function POST(request: Request) {
     const limit = await rateLimit(`adminlab:${user.uid}`, 30, 24 * 60 * 60);
     if (!limit.ok) throw new HttpError(429, "quota_exceeded", "오늘 시험 횟수를 다 썼어요.");
     if ("mode" in body) {
-      const prompt = finishPrompt(body.texts, body.style, body.industry || "shop");
+      const prompt = finishPrompt(body.texts, body.style, body.industry || "shop", "9:16", body.person, body.personLook);
       const results = await Promise.all(
         body.models.map(async (m) => {
           try {

@@ -24,18 +24,37 @@ export type FinishStyle = keyof typeof FINISH_STYLES;
 
 const FORMAT: Record<FinishAspect, string> = { "9:16": "the top part of a tall Korean shop promotional X-banner", "3:4": "a Korean shop promotional poster", "1:1": "a square Korean shop promotional post" };
 
-export function finishPrompt(texts: string[], style: FinishStyle, industry: string, aspect: FinishAspect = "9:16"): string {
+/** 등장 인물을 그리는 느낌: 3D 캐릭터(장면과 같은 그림체) / 실사 */
+export type PersonLook = "3d" | "real";
+const PERSON_LOOK: Record<PersonLook, string> = {
+  "3d": "in the same premium stylized 3D look as the rest of the image, like a character from a high-end 3D animated film",
+  real: "photorealistically, like a real model photographed in soft studio light, blended naturally into the 3D scene",
+};
+/** 사장님이 적은 등장 인물 글을 지시문에 넣을 수 있게 다듬는다 (따옴표·줄바꿈 빼고 120자까지) */
+export const cleanPerson = (t: string) => t.replace(/["\n\r]+/g, " ").replace(/\s+/g, " ").trim().slice(0, 120);
+
+/**
+ * 마무리 렌더 지시문. person 을 주면 업종 소품 자리에 그 인물을 그려 넣는다 (2026-11-12 사용자 선택:
+ * "등장 인물" 칸이 3D 배너에서 무시되던 것 → 3D 마무리에서 사람 그리기). 글자·숫자는 가리지 않게.
+ */
+export function finishPrompt(texts: string[], style: FinishStyle, industry: string, aspect: FinishAspect = "9:16", person = "", personLook: PersonLook = "3d"): string {
   const q = (t: string) => `"${t.replace(/"/g, "'")}"`;
+  const who = cleanPerson(person);
   return [
     `This image is a rough 3D blockout of ${FORMAT[aspect]}. Re-render it as a finished, premium 3D advertising key visual, as if modeled and rendered by a professional 3D artist in Cinema 4D with Octane: global illumination, soft area lights, realistic materials, soft contact shadows, gentle depth.`,
     "Keep the composition exactly: the same camera, the same position, size, tilt and color of every element.",
     "Keep the background exactly as in the input: the same hue, brightness and soft gradient. Do not turn it grey, beige or any other color, and do not add a floor, a wall texture or a vignette.",
     `The image contains these texts as 3D letters: ${texts.map(q).join(", ")}. Keep every Korean letter and every number EXACTLY as drawn in the input: identical glyph shapes, strokes, order and spacing. Do not redraw them as different characters, do not translate them, do not add or remove any character.`,
     `Lettering look: ${FINISH_STYLES[style]}.`,
-    `Upgrade the simple objects (the ${industry} prop, the round badge plate, the ring and the small floating shapes) into detailed, beautifully modeled stylized 3D objects with rich realistic materials. Keep each object in its place, at its size and in its color.`,
+    who
+      ? `Replace the ${industry} prop with one person as the hero of the visual: ${who}. (This is a description of the person, not text to draw.) Render the person ${PERSON_LOOK[personLook]}, full of life, filling the space around where the prop was. Place the person beside or behind the round badge and the 3D number so that every letter and number stays fully visible; the person must not cover or touch any letter.`
+      : "",
+    `Upgrade the simple objects (${who ? "" : `the ${industry} prop, `}the round badge plate, the ring and the small floating shapes) into detailed, beautifully modeled stylized 3D objects with rich realistic materials. Keep each object in its place, at its size and in its color.`,
     "Keep every empty area of the image as clean, empty background (information text is placed there afterwards).",
-    "Do not add any other text, logos, watermarks, people or frames.",
-  ].join("\n");
+    who ? "Do not add any other text, logos, watermarks or frames, and no other people." : "Do not add any other text, logos, watermarks, people or frames.",
+  ]
+    .filter(Boolean)
+    .join("\n");
 }
 
 /** 받은 그림에서 읽은 글(seen)에 넣으라고 한 글(expected)이 모두 그대로 있는지. 띄어쓰기·줄 나눔은 보지 않는다 */

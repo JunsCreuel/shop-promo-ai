@@ -54,7 +54,10 @@ export function FinishLab() {
     menus: "수분 집중 관리 70000\n리프팅 케어 90000",
     period: "11.1 — 11.30",
     phone: "051-123-4567",
+    // 등장 인물 (2026-11-12): 있으면 마무리 렌더가 업종 소품 자리에 그려 넣는다
+    person: "",
   });
+  const [personLook, setPersonLook] = useState<"3d" | "real">("3d");
   const [industry, setIndustry] = useState<string>("skin");
   const [pal, setPal] = useState(0);
   const [font, setFont] = useState<SceneFont>("bagel");
@@ -125,7 +128,7 @@ export function FinishLab() {
       const res = await fetch("/api/admin/lab", {
         method: "POST",
         headers: { "content-type": "application/json" },
-        body: JSON.stringify({ mode: "finish", image: await keyVisual(scene.src, plan, SIZE, REGION), texts, style, industry: INDUSTRIES.find((i) => i.id === industry)?.label ?? "", models }),
+        body: JSON.stringify({ mode: "finish", image: await keyVisual(scene.src, plan, SIZE, REGION), texts, style, industry: INDUSTRIES.find((i) => i.id === industry)?.label ?? "", models, person: b.person.trim(), personLook }),
       });
       const data = (await res.json().catch(() => null)) as { ok?: boolean; results?: Result[]; prompt?: string; message?: string } | null;
       if (!res.ok || !data?.ok) return setMsg(data?.message ?? "만들지 못했어요.");
@@ -185,6 +188,8 @@ export function FinishLab() {
         {field("menus", "메뉴 가격 (줄마다: 이름 숫자)", true)}
         {field("period", "기간")}
         {field("phone", "전화")}
+        {field("person", "등장 인물 (비우면 사람 없음, 예: 덤벨 운동을 하는 20대 남성)")}
+        {b.person.trim() && chips([{ id: "3d" as const, label: "3D 캐릭터" }, { id: "real" as const, label: "실사" }], personLook, setPersonLook, "인물 느낌")}
         {chips(INDUSTRIES, industry, setIndustry, "업종 (소품)")}
         {chips(PALETTES.map((p, i) => ({ id: i, label: p.label })), pal, setPal, "색")}
         {chips(FONTS, font, setFont, "제목 글꼴")}
