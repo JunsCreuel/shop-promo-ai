@@ -303,3 +303,6 @@ export function issueText(i: MeasureIssue): string {
   if (i.kind === "edge") return `가장자리: ${i.a} (${i.value}px 넘침)`;
   return `대비: ${i.a} (${i.value}:1)`;
 }
+
+/** 출고 검수(auto-banner/shipCheck.ts)가 문제 레이어를 찾고 바탕색을 읽을 때 쓴다 */
+export { flatName, colorUnder };

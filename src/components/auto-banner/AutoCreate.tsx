@@ -9,6 +9,7 @@ import { canvasSansFamily, loadCanvasSans, loadFontFor } from "../banner-editor/
 import { DEFAULT_OPTIONS, EMPTY_SHOP, SIZE_SHORT, type AutoOptions, type MenuItem, type Purpose, type ShopInput } from "./options";
 import { composeStyled, type SetItem } from "./compose";
 import { composeFree } from "./composeFree";
+import { shipCheck } from "./shipCheck";
 import { normalizePlan, type LayoutPlan } from "./layoutPlan";
 import { buildContent, type AiCopy } from "./copy";
 import { PALETTES, withAccent } from "./palettes";
@@ -554,7 +555,7 @@ export default function AutoCreate({ initialName = "", initialIndustry = "", ini
   );
 
   // 결과 한 장 그리기 (사진을 바꿔 바로 다시 그릴 때도 쓴다)
-  const buildItem = useCallback(
+  const buildRaw = useCallback(
     (res: Result | null): SetItem | null => {
       if (!res || res.status !== "done") return null;
       const size = BANNER_SIZES.find((b) => b.id === res.sizeId) ?? BANNER_SIZES[0];
@@ -577,6 +578,15 @@ export default function AutoCreate({ initialName = "", initialIndustry = "", ini
     },
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [photos, footerFacts, eff, shop, aiCopy, ai, pick.title, pick.sub, brief.address, sceneOf, sceneTick],
+  );
+  // 출고 검수: 손님에게 보이기 전에 글자 뭉침·대비·화면 밖 글자를 코드가 재고 바로 고친다 (shipCheck.ts, AI·비용 없음)
+  const buildItem = useCallback(
+    (res: Result | null): SetItem | null => {
+      const it = buildRaw(res);
+      if (!it || !res) return it;
+      return { ...it, layers: shipCheck(it.layers, it.size, sceneOf(res)?.spec ?? null).layers };
+    },
+    [buildRaw, sceneOf],
   );
   const item: SetItem | null = useMemo(() => buildItem(result), [buildItem, result]);
 
