@@ -43,6 +43,14 @@ describe("재는 코드", () => {
     expect(ms.issues[0].b).toContain("전화");
   });
 
+  it("그린 뒤 실제 네모를 주면 어림 대신 그것으로 잰다 (두께·기울기로 커진 만큼 겹침이 잡힘)", () => {
+    const label = text("fr-label", "가을 이벤트", 80, 60);
+    expect(measureDesign(spec, [bg, label], sns).counts.overlap).toBe(0);
+    const ms = measureDesign(spec, [bg, label], sns, [{ x: 60, y: 40, w: 600, h: 600 }]);
+    expect(ms.counts.overlap).toBe(1);
+    expect(ms.boxes[0].box).toEqual({ x: 60, y: 40, w: 600, h: 600 });
+  });
+
   it("글자가 화면 밖으로 나가면 가장자리", () => {
     const ms = measureDesign(null, [bg, text("fr-meta", "부산 해운대구 우동", 900, 60)], sns);
     expect(ms.counts.edge).toBe(1);

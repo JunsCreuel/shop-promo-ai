@@ -195,14 +195,15 @@ function colorUnder(layers: Layer[], index: number, x: number, y: number): numbe
 
 /**
  * 3D 장면 + 평면 레이어를 재서 문제 목록을 낸다. spec 이 없으면(평면 배치) 평면 글자의 가장자리·대비만.
+ * real = 그린 뒤 render.ts 가 돌려준 물체마다의 실제 네모 (있으면 어림 대신 그것을 쓴다: 두께·기울기·글꼴 모양이 들어감)
  */
-export function measureDesign(spec: SceneSpec | null, layers: Layer[], size: BannerSize): Measure {
+export function measureDesign(spec: SceneSpec | null, layers: Layer[], size: BannerSize, real?: (MBox | null)[]): Measure {
   const W = size.width;
   const H = size.height;
   const issues: MeasureIssue[] = [];
   const boxes: MeasuredBox[] = [];
 
-  const solid = spec ? spec.items.map((it, i) => ({ it, name: itemName(it, i), role: (it.role ?? "decor") as SceneRole, box: sceneBox(spec, it) })) : [];
+  const solid = spec ? spec.items.map((it, i) => ({ it, name: itemName(it, i), role: (it.role ?? "decor") as SceneRole, box: real?.[i] ?? sceneBox(spec, it) })) : [];
   for (const s of solid) boxes.push({ name: s.name, from: "3d", role: s.role, box: s.box });
 
   const flat: { l: Layer; index: number; name: string; box: MBox; role: "text" | "panel" }[] = [];

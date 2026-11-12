@@ -1,6 +1,6 @@
 import type * as THREE_NS from "three";
 import type { Font as OtFont } from "opentype.js";
-import { SCENE_UNIT, type Mat, type PropItem, type SceneFont, type SceneSpec, type TextItem } from "./spec";
+import { SCENE_UNIT, type Box, type Mat, type PropItem, type SceneFont, type SceneSpec, type TextItem } from "./spec";
 
 /**
  * 3D 장면 그리기 (손님 브라우저, WebGL). spec.ts 가 정한 장면을 투명 바탕 PNG 한 장으로 만든다.
@@ -271,6 +271,34 @@ function prop3d(L: Lib, o: PropItem): THREE_NS.Object3D {
   return holder;
 }
 
+/** 물체의 꼭짓점을 카메라로 비춰 화면 픽셀 네모로 (꼭짓점 기준이라 정확, 그림자는 빼고) */
+function screenBox(THREE: T, obj: THREE_NS.Object3D, cam: THREE_NS.Camera, W: number, H: number): Box | null {
+  obj.updateWorldMatrix(true, true);
+  let x0 = Infinity;
+  let y0 = Infinity;
+  let x1 = -Infinity;
+  let y1 = -Infinity;
+  const v = new THREE.Vector3();
+  obj.traverse((x) => {
+    const mesh = x as THREE_NS.Mesh;
+    if (!mesh.isMesh) return;
+    const pos = mesh.geometry.getAttribute("position");
+    if (!pos) return;
+    // 꼭짓점이 많으면 건너뛰며 (네모 크기는 거의 같다)
+    const step = Math.max(1, Math.floor(pos.count / 4000));
+    for (let i = 0; i < pos.count; i += step) {
+      v.fromBufferAttribute(pos, i).applyMatrix4(mesh.matrixWorld).project(cam);
+      const px = ((v.x + 1) / 2) * W;
+      const py = ((1 - v.y) / 2) * H;
+      if (px < x0) x0 = px;
+      if (px > x1) x1 = px;
+      if (py < y0) y0 = py;
+      if (py > y1) y1 = py;
+    }
+  });
+  return Number.isFinite(x0) ? { x: x0, y: y0, w: x1 - x0, h: y1 - y0 } : null;
+}
+
 function dispose(root: THREE_NS.Object3D) {
   root.traverse((x) => {
     const m = x as THREE_NS.Mesh;
@@ -296,6 +324,14 @@ let chain: Promise<unknown> = Promise.resolve();
 
 /** 장면을 투명 바탕 PNG(data URL)로. scale 은 화면 픽셀 대비 배율 (기기 한계에 맞춰 줄인다) */
 export function renderScene(spec: SceneSpec, scale = 1): Promise<string> {
+  return renderSceneBoxes(spec, scale).then((r) => r.src);
+}
+
+/**
+ * 그림 + 물체마다 화면에서 실제로 차지하는 네모 (spec.items 와 같은 순서, 화면 픽셀).
+ * 입체 두께·기울기·원근·실제 글꼴 모양이 다 들어간 값이라 재는 코드(measure.ts)의 어림 네모보다 정확하다.
+ */
+export function renderSceneBoxes(spec: SceneSpec, scale = 1): Promise<{ src: string; boxes: (Box | null)[] }> {
   const run = async () => {
     const L = await load();
     const { THREE } = L;
@@ -341,8 +377,10 @@ export function renderScene(spec: SceneSpec, scale = 1): Promise<string> {
     wall.receiveShadow = true;
     scene.add(wall);
 
+    const objs: THREE_NS.Object3D[] = [];
     for (const o of spec.items) {
       const m = o.kind === "text" ? text3d(L, fonts.get(o.font) ?? [], o) : prop3d(L, o);
+      objs.push(m);
       m.position.set(o.x, o.y, o.z);
       if (o.rot) m.rotation.set(...o.rot);
       m.traverse((x) => {
@@ -353,9 +391,10 @@ export function renderScene(spec: SceneSpec, scale = 1): Promise<string> {
     }
     r.render(scene, cam);
     const url = r.domElement.toDataURL("image/png");
+    const boxes = objs.map((m) => screenBox(THREE, m, cam, spec.w, spec.h));
     dispose(scene);
     key.shadow.map?.dispose();
-    return url;
+    return { src: url, boxes };
   };
   const p = chain.then(run, run);
   chain = p.catch(() => undefined);

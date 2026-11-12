@@ -15,7 +15,7 @@ import { STYLE_IDS, STYLE_PRESETS } from "../auto-banner/presets";
 import { callAnalyze, type AiResult } from "../auto-banner/aiClient";
 import { buildScene } from "../scene3d/spec";
 import { issueText, measureDesign, measureLine, type Measure } from "../scene3d/measure";
-import { canRender3d, renderScene } from "../scene3d/render";
+import { canRender3d, renderSceneBoxes } from "../scene3d/render";
 import { RATE_REASONS, RATE_SIZES, type RateReason, type RateSize, type RatingSummary } from "@/lib/admin/ratingKinds";
 
 /**
@@ -107,9 +107,11 @@ export function RateLab() {
     }));
     if (!canRender3d()) return;
     for (const [i, plan] of plans.entries()) {
-      const src = await renderScene(scenes[i]).catch(() => null);
-      if (!src) continue;
-      patch(key, (b) => ({ ...b, drafts: b.drafts.map((d, j) => (j === i ? { ...d, item: { size, ...composeFree(plan, content, size, null, null, null, false, { src }) } } : d)) }));
+      const got = await renderSceneBoxes(scenes[i]).catch(() => null);
+      if (!got) continue;
+      // 그린 뒤에는 3D 물체의 실제 네모로 다시 잰다
+      const out = composeFree(plan, content, size, null, null, null, false, { src: got.src });
+      patch(key, (b) => ({ ...b, drafts: b.drafts.map((d, j) => (j === i ? { ...d, item: { size, ...out }, measure: measureDesign(scenes[i], out.layers, size, got.boxes) } : d)) }));
     }
   }
 
