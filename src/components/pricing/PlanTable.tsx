@@ -134,7 +134,7 @@ export function PlanTable() {
             </tbody>
           </table>
         </div>
-        <p className="mt-3 text-xs text-muted">가격은 부가세 별도 · 매달 자동 결제 · 크레딧은 꾸러미 안에서 바꿔 쓸 수 있음</p>
+        <p className="mt-3 text-xs text-muted">가격은 부가세 포함 · 매달 자동 결제 · 크레딧은 꾸러미 안에서 바꿔 쓸 수 있음</p>
       </div>
 
       <div>

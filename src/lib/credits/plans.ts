@@ -2,7 +2,11 @@
  * 크레딧 요금제 (2026-10-28 꾸러미형으로 재조정, CLAUDE.md "요금제 결정"). 화면·서버가 같이 쓴다.
  * 사장님은 배너를 한 달 1~2장만 만든다 (사용자 판단) → "배너 몇 장"이 아니라 한 달 홍보 꾸러미(배너 + 카드뉴스 + 블로그 + 수정)로 나눈다.
  * 크레딧은 속으로 한 통으로 세고(어느 것에 써도 됨), 화면에는 꾸러미 개수로 보여 준다. 한 장만 필요하면 건당 구매(SINGLE_PURCHASES).
- * 요금은 모두 부가세 별도. 결제는 아직 붙이지 않았다 (요금제 화면은 "준비 중").
+ * 요금은 부가세 포함 표기 (2026-11-12 사용자 결정: 캔바·미리캔버스·망고보드가 모두 부가세 포함이라, 별도 표기면 더 비싸 보임).
+ * 가격 (2026-11-12 재조정, 경쟁사 비교 + 원가율): 라이트 4,900 · 스탠다드 9,900(캔바 Pro 수준) · 프로 19,900.
+ * 다 썼을 때 마진(부가세·결제 수수료 3.3% 빼고, 100크레딧 원가 최대 84원) 최소 약 70% 가 되게 크레딧을 맞춤.
+ * 추가 크레딧은 요금제보다 크레딧 단가가 비싸게 (싸면 "스탠다드 + 추가"가 프로보다 이득이라 프로로 올릴 이유가 없어짐).
+ * 결제는 아직 붙이지 않았다 (요금제 화면은 "준비 중").
  */
 
 export type CreditPlan = "free" | "lite" | "standard" | "pro";
@@ -57,9 +61,9 @@ export type PlanCard = {
 
 export const PLAN_CARDS: PlanCard[] = [
   { id: "free", name: "무료 체험", price: 0, credits: 200, example: "배너 1장 (시안 4장)", bundle: { banners: 1, cards: 0, blogs: 0, edits: 0 }, styles: "auto", sizes: "xbanner", quality: "미리보기 (워터마크)", keep: "7일", rollover: "—", topUp: null, extra: "—" },
-  { id: "lite", name: "라이트", price: 9900, credits: 1000, example: "배너 2장 + 수정 6번", bundle: { banners: 2, cards: 0, blogs: 0, edits: 6 }, styles: "guide", sizes: "all", quality: "화면용 PNG", keep: "최근 30개", rollover: "—", topUp: null, extra: "—" },
-  { id: "standard", name: "스탠다드", price: 29000, credits: 4000, example: "배너 3장 + 카드뉴스 2세트 + 블로그 2편", bundle: { banners: 3, cards: 2, blogs: 2, edits: 18 }, styles: "all", sizes: "all", quality: "인쇄용 고화질", keep: "무제한", rollover: "다음 달까지", topUp: 5900, extra: "카드뉴스 + 블로그 + 시장 조사" },
-  { id: "pro", name: "프로", price: 59000, credits: 9000, example: "배너 6장 + 카드뉴스 4세트 + 블로그 4편", bundle: { banners: 6, cards: 4, blogs: 4, edits: 46 }, styles: "all", sizes: "all", quality: "인쇄용 고화질", keep: "무제한", rollover: "다음 달까지", topUp: 4900, extra: "카드뉴스 + 블로그 + 시장 조사" },
+  { id: "lite", name: "라이트", price: 4900, credits: 1000, example: "배너 2장 + 수정 6번", bundle: { banners: 2, cards: 0, blogs: 0, edits: 6 }, styles: "guide", sizes: "all", quality: "화면용 PNG", keep: "최근 30개", rollover: "—", topUp: null, extra: "—" },
+  { id: "standard", name: "스탠다드", price: 9900, credits: 3000, example: "배너 3장 + 카드뉴스 1세트 + 블로그 2편", bundle: { banners: 3, cards: 1, blogs: 2, edits: 14 }, styles: "all", sizes: "all", quality: "인쇄용 고화질", keep: "무제한", rollover: "다음 달까지", topUp: 3900, extra: "카드뉴스 + 블로그 + 시장 조사" },
+  { id: "pro", name: "프로", price: 19900, credits: 6000, example: "배너 6장 + 카드뉴스 2세트 + 블로그 4편", bundle: { banners: 6, cards: 2, blogs: 4, edits: 28 }, styles: "all", sizes: "all", quality: "인쇄용 고화질", keep: "무제한", rollover: "다음 달까지", topUp: 3500, extra: "카드뉴스 + 블로그 + 시장 조사" },
 ];
 
 /**
@@ -67,8 +71,8 @@ export const PLAN_CARDS: PlanCard[] = [
  * 결제는 아직 없음. 사면 그 크레딧을 받는다 (카드뉴스·블로그는 구독 전용).
  */
 export const SINGLE_PURCHASES = [
-  { id: "single_screen", name: "배너 1장 · 화면용", price: 4900, credits: 500, lines: ["시안 4장", "수정 3번", "화면용 PNG"] },
-  { id: "single_print", name: "배너 1장 · 인쇄용", price: 9900, credits: 800, lines: ["시안 4장", "수정 5번", "인쇄용 고화질"] },
+  { id: "single_screen", name: "배너 1장 · 화면용", price: 2900, credits: 500, lines: ["시안 4장", "수정 3번", "화면용 PNG"] },
+  { id: "single_print", name: "배너 1장 · 인쇄용", price: 4900, credits: 800, lines: ["시안 4장", "수정 5번", "인쇄용 고화질"] },
 ] as const;
 
 export function planCard(id: CreditPlan): PlanCard {
