@@ -147,6 +147,29 @@ function inputTexts(b: CheckBasis): string {
 /** 관리 순서 비교용: 띄어쓰기·문장부호·이모지·화살표를 빼고 */
 const stepKey = (s: string) => s.normalize("NFC").replace(/[^\p{L}\p{N}]/gu, "").toLowerCase();
 const splitArrow = (s: string) => s.split(/→|->|⟶|➡️?|>/).map((x) => x.trim()).filter(Boolean);
+/** 낱말 끝 토씨 (관리 순서 낱말을 본문에서 찾을 때 뗀다: "스팀으로" → "스팀", "데우기" → "데우") */
+const WORD_END = /(으로|로|을|를|은|는|이|가|와|과|랑|만|기)$/u;
+/**
+ * 관리 순서 한 줄이 본문에 말로 풀어 들어갔는지 (2026-11-13 사용자 예시: "고보습 앰플 2회" → "고보습 앰플을 두 번에 나눠 충분히 바르고").
+ * 줄을 낱말로 나눠(숫자 낱말·한 글자 낱말은 빼고, 끝 토씨는 떼고) 절반 이상이 본문에 있으면 들어간 것으로 본다.
+ * 입력에 없는 단계를 지어냈는지는 careSteps 줄과 화살표 줄로 따로 본다 (이 함수는 "썼는지"만).
+ */
+export function stepMentioned(step: string, text: string): boolean {
+  const body = stepKey(text);
+  if (stepKey(step) && body.includes(stepKey(step))) return true;
+  const words = step
+    .split(/[^\p{L}\p{N}]+/u)
+    .filter((w) => w && !/\d/.test(w))
+    .map((w) => {
+      let x = w;
+      for (let i = 0; i < 2 && x.length > 2 && WORD_END.test(x); i++) x = x.replace(WORD_END, "");
+      return stepKey(x);
+    })
+    .filter((w) => w.length >= 2);
+  if (!words.length) return false;
+  const hit = words.filter((w) => body.includes(w) || (w.length >= 3 && body.includes(w.slice(0, -1)))).length;
+  return hit * 2 >= words.length;
+}
 
 // ── 소통형 피드 도구 ──
 const DIVIDER = /^\s*[━─—=_\-~]{5,}\s*$/m;
@@ -316,7 +339,8 @@ export function verifyPlan(plan: PlanOutput, b: CheckBasis, channels: ChannelSpe
           break;
         }
         const paras = paragraphs(parts.talk);
-        if (!paras.length || !/[?？]/.test(paras[paras.length - 1])) add({ code: "no_closing_question", channel, field });
+        const last = paras[paras.length - 1] ?? "";
+        if (!/[?？]/.test(last) && !ex.commentWords.some((w) => last.includes(w))) add({ code: "no_closing_question", channel, field });
         const formal = FORMAL_RE.exec(parts.talk);
         if (formal) add({ code: "formal_tone", channel, field, detail: formal[0] });
         paras.forEach((p, i) => {
@@ -345,11 +369,11 @@ export function verifyPlan(plan: PlanOutput, b: CheckBasis, channels: ChannelSpe
         break;
       }
       case "careEvidence":
-        // 근거 칸의 줄은 입력한 관리 순서 그대로여야 하고, 본문에 실제로 들어가 있어야 한다
+        // 근거 칸의 줄은 입력한 관리 순서 그대로여야 하고, 본문에 (말로 풀어서라도) 들어가 있어야 한다
         for (const it of items) {
           for (const seg of splitArrow(it)) {
             if (!stepMatches(seg)) add({ code: "invented_steps", channel, field, detail: seg });
-            else if (!containsLoose(sibling.replace(/→|->/g, " "), seg) && !stepKey(sibling).includes(stepKey(seg))) add({ code: "step_not_in_caption", channel, field, detail: seg });
+            else if (!stepMentioned(seg, sibling)) add({ code: "step_not_in_caption", channel, field, detail: seg });
           }
         }
         break;
@@ -374,7 +398,11 @@ export function verifyPlan(plan: PlanOutput, b: CheckBasis, channels: ChannelSpe
         }
       }
       // ③ 칸마다 꼭 들어갈 값 (근거 칸은 같은 채널의 다른 칸 글과 비교)
-      const sibling = c.fields.filter((x) => x.key !== f.key && x.kind === "text").map((x) => textOf(ch[x.key])).join("\n");
+      // 근거 칸은 구분선 위 대화(관리 이야기)에서만 찾고, 시술 이름은 가린다 (정보 블록의 "수분 진정 관리" 때문에 "쿨링 진정 팩"이 들어간 것으로 보이지 않게)
+      const sibling = c.fields
+        .filter((x) => x.key !== f.key && x.kind === "text")
+        .map((x) => t.reduce((acc, tr) => acc.split(tr.name).join(" "), splitFeed(textOf(ch[x.key]))?.talk ?? textOf(ch[x.key])))
+        .join("\n");
       for (const rule of f.must ?? []) checkMust(rule, textOf(v), c.id, f.key, f.kind === "tags" ? items : undefined, sibling, items);
       allTexts.push({ channel: c.id, field: f.key, text: textOf(v) });
     }

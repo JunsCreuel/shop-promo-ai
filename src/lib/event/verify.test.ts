@@ -1,10 +1,11 @@
 import { describe, expect, it } from "vitest";
 import { channelsFor } from "@/config/channels";
+import { FEED_EXAMPLES } from "@/config/feed-examples";
 import { extractorFor } from "@/lib/locale/extract";
 import { plan0, plan1, plan3 } from "./__fixtures__/plans";
 import { EVENT_FIXTURES, FIXTURE_TODAY } from "./fixtures";
 import { buildFacts, validateEventForm } from "./schema";
-import { longestCommon, parseOutput, similarity, verifyPlan, type CheckBasis, type PlanOutput } from "./verify";
+import { longestCommon, parseOutput, similarity, stepMentioned, verifyPlan, type CheckBasis, type PlanOutput } from "./verify";
 
 /** 세트 기획 결과 검사: 고정 시험 입력 0번(네이버 예약)·1번(전화 예약·정가 없는 시술)·3번(관리 정보를 채운 입력)으로 본다 */
 
@@ -219,5 +220,60 @@ describe("소통형 피드 검사 (2026-11-13)", () => {
     const b = basisOf(0);
     b.input = { ...b.input, ownerNote: "건조하다는 손님이 많이 찾아오세요" };
     expect(verifyPlan(p, b).map((f) => f.code)).not.toContain("invented_story");
+  });
+});
+
+/**
+ * 사용자가 준 좋은 예시 5개(config/feed-examples/aesthetic.json)는 우리 검사를 통과해야 한다 (2026-11-13 사용자: "이런 내용이 들어가 줘야 한다").
+ * 검사가 이런 글(관리 순서를 말로 풀기, "프로필 링크에서" 예약, "댓글로 나눠 주세요!" 마무리)을 막으면 AI 가 다시 딱딱한 글로 돌아간다.
+ * 예시의 "가정한 입력"을 입력 양식으로 옮겨 본문 하나(captionA 칸)씩 검사한다. 예시 자기 자신과 같다는 example_copy 는 당연하므로 뺀다.
+ */
+describe("사용자 예시 5개는 검사를 통과한다", () => {
+  const S = (area: string, address: string, features: string[]) => ({ name: "OO에스테틱", area, phone: "010-2222-3333", address, naverBookingUrl: "https://naver.me/abcd1234", features });
+  const E = (treatment: Record<string, string>, startDate: string, endDate: string, notice: string, ownerNote = "") => ({
+    treatments: [treatment as never],
+    target: "첫 방문, 1인 1회",
+    startDate,
+    endDate,
+    booking: "naver" as const,
+    intro: "",
+    notice,
+    ownerNote,
+  });
+  const T = (name: string, regularPrice: string, eventPrice: string, duration: string, steps: string, recommend: string) => ({ name, regularPrice, eventPrice, duration, steps, recommend });
+  const CASES: Record<string, { store: ReturnType<typeof S>; event: ReturnType<typeof E> }> = {
+    "aesthetic-1": { store: S("광안동", "부산 수영구 광안로 1", ["1인 프라이빗 룸", "주차 가능"]), event: E(T("수분 진정 관리", "80,000", "52,000", "60", "각질 정리\n수분 앰플\n진정 팩", "화장이 자주 들뜨는 분"), "2026-12-01", "2026-12-31", "당일 취소 시 다음 예약이 어려워요") },
+    "aesthetic-2": {
+      store: S("범어동", "대구 수성구 범어로 1", ["여성 전용", "1인실"]),
+      event: E(T("고보습 관리", "70,000", "45,000", "50", "클렌징\n고보습 앰플 2회\n모델링팩", "겨울마다 각질이 일어나는 분"), "2026-12-07", "2026-12-27", "예약 시간 10분 이상 늦으시면 관리 시간이 줄어요", "얼굴이 푸석하다는 상담이 늘었어요"),
+    },
+    "aesthetic-3": { store: S("우동", "부산 해운대구 우동 1", ["1인 프라이빗 룸", "주차 가능"]), event: E(T("수기 윤곽 관리", "100,000", "69,000", "60", "목·어깨 풀기\n턱선\n광대, 기계 없이 손으로만", "연말 모임·사진 일정이 있는 분"), "2026-12-01", "2026-12-20", "당일 취소 시 다음 예약이 어려워요") },
+    "aesthetic-4": { store: S("잠실동", "서울 송파구 잠실로 1", ["1인실", "샤워 시설"]), event: E(T("두피 스케일링 헤드스파", "90,000", "59,000", "70", "스팀으로 두피 데우기\n스케일링\n목·어깨 이어서", "오래 앉아서 일하는 분"), "2026-12-01", "2027-01-10", "시술 당일 헤어 스타일링 제품은 피해 주세요") },
+    "aesthetic-5": { store: S("치평동", "광주 서구 치평로 1", []), event: E(T("트러블 진정 관리", "60,000", "39,000", "50", "클렌징\n진정 앰플\n쿨링 팩", ""), "2026-12-01", "2026-12-31", "당일 취소 시 다음 예약이 어려워요") },
+  };
+  // 본문 하나만 검사하는 피드 채널 (captionB 칸과 다른 채널은 뺌)
+  const feedOnly = channelsFor("KR")
+    .filter((c) => c.id === "ig_feed")
+    .map((c) => ({ ...c, fields: c.fields.filter((f) => f.key !== "captionB") }));
+
+  for (const ex of FEED_EXAMPLES.KR.beauty) {
+    it(`${ex.id} (${ex.type}형)`, () => {
+      const c = CASES[ex.id];
+      const r = validateEventForm(c, FIXTURE_TODAY);
+      if (!r.ok) throw new Error(JSON.stringify(r));
+      const basis: CheckBasis = { country: "KR", industry: "beauty", facts: buildFacts(r.store, r.event), input: r.event, phoneDigits: r.store.phone };
+      const [body, tagLine] = ex.body.split(/\n\n(?=#)/);
+      const plan: PlanOutput = { ig_feed: { captionA: body, hashtags: tagLine.split(/\s+/), careSteps: r.event.treatments[0].steps } };
+      expect(verifyPlan(plan, basis, feedOnly).filter((f) => f.code !== "example_copy")).toEqual([]);
+    });
+  }
+
+  it("관리 순서를 말로 풀어도 본문에 들어간 것으로 본다, 빠지면 실패", () => {
+    expect(stepMentioned("고보습 앰플 2회", "고보습 앰플을 두 번에 나눠 충분히 바르고")).toBe(true);
+    expect(stepMentioned("스팀으로 두피 데우기", "따뜻한 스팀으로 두피를 먼저 데우고")).toBe(true);
+    expect(stepMentioned("각질 정리", "먼저 묵은 각질을 부드럽게 정리하고")).toBe(true);
+    expect(stepMentioned("꼼꼼한 클렌징", "꼼꼼하게 클렌징하고")).toBe(true);
+    expect(stepMentioned("수분 앰플 흡수 관리", "클렌징하고 쿨링 팩으로 마무리해요")).toBe(false);
+    expect(stepMentioned("모델링팩", "진정 팩으로 마무리해요")).toBe(false);
   });
 });

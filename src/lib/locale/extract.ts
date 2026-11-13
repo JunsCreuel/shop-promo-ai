@@ -18,8 +18,10 @@ type Extractor = {
   percents(text: string): number[];
   dates(text: string): FoundDate[];
   phones(text: string): string[];
-  /** 결과 문구에서 예약 방법을 알아보는 낱말 */
+  /** 결과 문구에서 예약 방법을 알아보는 낱말 (인스타 본문의 "프로필 링크에서 예약"도 온라인 예약 안내로 본다, 2026-11-13 사용자 예시) */
   bookingWords: { naver: string[]; phone: string[] };
+  /** 댓글을 부르는 말 (마무리 문단이 "댓글로 나눠 주세요!"처럼 물음표 없이 끝나도 인정) */
+  commentWords: string[];
   /** 0원을 나타내는 말 */
   freeWords: string[];
 };
@@ -84,7 +86,8 @@ const KR: Extractor = {
     }
     return out;
   },
-  bookingWords: { naver: ["네이버"], phone: ["전화", "☎", "📞"] },
+  bookingWords: { naver: ["네이버", "프로필"], phone: ["전화", "☎", "📞"] },
+  commentWords: ["댓글"],
   freeWords: ["무료"],
 };
 
