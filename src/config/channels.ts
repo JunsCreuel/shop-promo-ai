@@ -8,7 +8,7 @@ import type { Country } from "@/lib/locale/locales";
  *  - "platform"   : 플랫폼 공식 도움말에서 확인한 제한값 (출처 주석 필수)
  *  - "ours"       : 플랫폼 제한이 아니라 우리 기준 (읽기 좋은 길이로 우리가 정함)
  *  - "unverified" : 플랫폼에 제한이 있을 수 있지만 공식 값을 아직 확인 못 함 → 사용자가 정한 임시 값. 확인되면 바꾼다
- * 이미지 크기는 ③ 피드 이미지 · ④ 스토리 이미지 단계에서 공식 값을 확인해 더한다.
+ * 이미지 크기는 채널의 image 칸에 둔다 (③ 피드 이미지, 2026-11-13).
  */
 
 // 인스타 스토리는 뺐다 (2026-11-13 사용자 결정 "인스타 스토리 항목은 아예 지워도 될 것 같아")
@@ -39,6 +39,7 @@ export const SET_BUNDLES: Record<Country, BundleId[]> = {
  * noExampleCopy = 대화 부분에 업종 예시(config/feed-examples)와 12자 이상 똑같이 이어지는 구간이 없어야 함
  * noStoreTag = 해시태그에 가게 이름을 넣지 않음
  * abDiffer = (채널 전체) 본문 A·B 의 첫 세 문장이 서로 비슷하면 실패
+ * imagePlain = (이미지 큰 문구, ③ 2026-11-13 사용자 선택 가) 숫자·가게 이름 없이 — 가격·기간·가게 이름은 이미지에 코드가 입력값 그대로 따로 그린다
  */
 export type MustRule =
   | "allPrices"
@@ -55,7 +56,8 @@ export type MustRule =
   | "feedStyle"
   | "noExampleCopy"
   | "noStoreTag"
-  | "abDiffer";
+  | "abDiffer"
+  | "imagePlain";
 
 export type FieldSpec = {
   /** AI 응답 JSON 의 칸 이름 */
@@ -73,10 +75,15 @@ export type FieldSpec = {
   hidden?: boolean;
 };
 
+/** 채널 이미지 규격 (limitSource 는 글자 수와 같은 뜻, source = 확인한 공식 도움말) */
+export type ImageSpec = { width: number; height: number; limitSource: FieldSpec["limitSource"]; source?: string };
+
 export type ChannelSpec = {
   id: ChannelId;
   bundle: BundleId;
   fields: FieldSpec[];
+  /** 이 채널에 올릴 이미지 크기 (없으면 글만) */
+  image?: ImageSpec;
   /** 채널 안 모든 칸을 합친 글에 꼭 들어가야 하는 값 */
   must?: MustRule[];
 };
@@ -96,8 +103,12 @@ export const CHANNELS: Record<ChannelId, ChannelSpec> = {
       { key: "hashtags", kind: "tags", maxChars: 30, minItems: 5, maxItems: 5, limitSource: "ours", must: ["areaTag", "noStoreTag"] },
       // 검사용 근거 칸 (손님에게 안 보임): 본문 "관리 소개"에 쓴 관리 순서 줄 — 입력한 줄 그대로여야 함 (2.1 사용자 승인 D-2)
       { key: "careSteps", kind: "lines", maxChars: 60, minItems: 0, maxItems: 12, limitSource: "ours", must: ["careEvidence"], hidden: true },
+      // 피드 이미지에 크게 들어갈 문구 (③, 2026-11-13 사용자 선택 가). 우리 기준 14자 (1080 너비에 큰 글자 두 줄)
+      { key: "imageHeadline", kind: "text", maxChars: 14, limitSource: "ours", must: ["imagePlain"] },
     ],
     must: ["abDiffer"],
+    // 4:5 세로 1080×1350 — 인스타그램 공식 도움말 help.instagram.com/1631821640426723 (2026-11-13 사용자 확인)
+    image: { width: 1080, height: 1350, limitSource: "platform", source: "help.instagram.com/1631821640426723" },
   },
   naver_booking: {
     id: "naver_booking",

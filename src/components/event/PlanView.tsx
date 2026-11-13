@@ -18,7 +18,7 @@ export function PlanView({ plan, compact = false }: { plan: Record<string, Recor
           <section key={c.id} className="rounded-card border border-line-soft bg-white p-4">
             <h3 className="text-[15px] font-bold text-ink">{CHANNEL_LABELS[c.id]}</h3>
             <div className="mt-3 space-y-3">
-              {c.fields.filter((f) => !f.hidden).map((f) => {
+              {c.fields.filter((f) => !f.hidden && ch[f.key] !== undefined).map((f) => {
                 const v = ch[f.key];
                 const items = Array.isArray(v) ? v.map(String) : [];
                 const text = typeof v === "string" ? v : f.kind === "tags" ? items.join(" ") : items.join("\n");

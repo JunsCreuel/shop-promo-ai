@@ -58,7 +58,9 @@ export type FailureCode =
   | "example_copy"
   | "store_tag"
   | "ab_similar"
-  | "invented_story";
+  | "invented_story"
+  | "image_number"
+  | "image_store";
 
 export type Failure = { code: FailureCode; channel?: ChannelId; field?: string; detail?: string };
 
@@ -368,6 +370,11 @@ export function verifyPlan(plan: PlanOutput, b: CheckBasis, channels: ChannelSpe
         for (const tag of tags ?? []) if (key.length >= 2 && stepKey(tag).includes(key)) add({ code: "store_tag", channel, field, detail: tag });
         break;
       }
+      case "imagePlain":
+        // 이미지 큰 문구에는 숫자(가격·날짜·할인율)와 가게 이름을 넣지 않는다 — 코드가 입력값 그대로 따로 그린다
+        if (/\d/.test(text)) add({ code: "image_number", channel, field, detail: text });
+        if (containsLoose(text, b.facts.storeName)) add({ code: "image_store", channel, field, detail: b.facts.storeName });
+        break;
       case "careEvidence":
         // 근거 칸의 줄은 입력한 관리 순서 그대로여야 하고, 본문에 (말로 풀어서라도) 들어가 있어야 한다
         for (const it of items) {
@@ -398,9 +405,9 @@ export function verifyPlan(plan: PlanOutput, b: CheckBasis, channels: ChannelSpe
         }
       }
       // ③ 칸마다 꼭 들어갈 값 (근거 칸은 같은 채널의 다른 칸 글과 비교)
-      // 근거 칸은 구분선 위 대화(관리 이야기)에서만 찾고, 시술 이름은 가린다 (정보 블록의 "수분 진정 관리" 때문에 "쿨링 진정 팩"이 들어간 것으로 보이지 않게)
-      const sibling = c.fields
-        .filter((x) => x.key !== f.key && x.kind === "text")
+      // 근거 칸은 본문(feedStyle 칸)의 구분선 위 대화(관리 이야기)에서만 찾고, 시술 이름은 가린다 (정보 블록의 "수분 진정 관리" 때문에 "쿨링 진정 팩"이 들어간 것으로 보이지 않게)
+      const bodies = c.fields.filter((x) => x.key !== f.key && x.kind === "text");
+      const sibling = (bodies.some((x) => x.must?.includes("feedStyle")) ? bodies.filter((x) => x.must?.includes("feedStyle")) : bodies)
         .map((x) => t.reduce((acc, tr) => acc.split(tr.name).join(" "), splitFeed(textOf(ch[x.key]))?.talk ?? textOf(ch[x.key])))
         .join("\n");
       for (const rule of f.must ?? []) checkMust(rule, textOf(v), c.id, f.key, f.kind === "tags" ? items : undefined, sibling, items);

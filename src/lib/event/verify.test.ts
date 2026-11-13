@@ -277,3 +277,27 @@ describe("사용자 예시 5개는 검사를 통과한다", () => {
     expect(stepMentioned("모델링팩", "진정 팩으로 마무리해요")).toBe(false);
   });
 });
+
+describe("이미지 큰 문구 (③, 2026-11-13 사용자 선택 가)", () => {
+  it("숫자·가게 이름이 들어가면 실패, 14자 넘으면 실패", () => {
+    const p = plan0();
+    p.ig_feed!.imageHeadline = "첫 방문 39,000원";
+    expect(codes(p)).toContain("image_number:ig_feed.imageHeadline");
+    p.ig_feed!.imageHeadline = "라온 에스테틱 수분";
+    expect(codes(p)).toContain("image_store:ig_feed.imageHeadline");
+    p.ig_feed!.imageHeadline = "건조한 겨울엔 꼭 수분 관리부터";
+    expect(codes(p)).toContain("too_long:ig_feed.imageHeadline");
+  });
+});
+
+describe("지시문 속 예시 문장이 업종 예시와 겹치지 않는다", () => {
+  // e 버전에서 지시문이 사용자 예시 2의 문장을 그대로 예로 들어, 따라 쓰면 "예시 베끼기"로 떨어졌다 (2026-11-13)
+  it("지시문 안 어떤 구간도 업종 예시 본문과 12자 이상 같지 않다", async () => {
+    const { SYSTEM, CHANNEL_TEXT, MUST_TEXT } = await import("./prompts/ko");
+    const prompt = [SYSTEM, ...Object.values(CHANNEL_TEXT), ...Object.values(MUST_TEXT)].join("\n");
+    for (const ex of FEED_EXAMPLES.KR.beauty) {
+      const run = longestCommon(prompt, ex.body);
+      expect(Array.from(run.replace(/[\s\p{P}\p{S}]/gu, "")).length, `${ex.id}: ${run}`).toBeLessThan(12);
+    }
+  });
+});
