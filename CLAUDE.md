@@ -40,6 +40,9 @@
   4. 가격(통화)·날짜·전화번호 표기는 한곳의 형식 함수로 처리한다 (지금은 한국 형식만).
   5. 업종별 금지 표현 목록을 나라별로 나눌 수 있는 구조로 둔다.
 - 이 방향으로 바뀌면서 배너 품질 작업(정보 영역 짜임새 다양화 등)은 우선순위를 낮춘다.
+- **진행 기록**
+  - ① 행사 입력 양식 (2026-11-13, 배포 전): `/create/event` (메뉴 없음, 주소로만 — 메뉴는 흐름이 다 된 뒤). 가게 = 이름·동네·전화(필수)·주소·네이버 예약 링크(선택), 두 번째부터 접힌 한 줄. 행사 = 시술 1~3개(이름·행사가 필수, 정가 선택)·대상·조건·기간(종료일 필수)·예약 방법(네이버/전화/둘 다)·한 줄 소개·주의사항(선택). 필수 항목을 늘리려면 먼저 묻는다 (휴대폰 1분 안 입력). 코드: lib/locale(locales·format = 한국 형식 함수), lib/event/schema.ts(화면·서버 같은 검사, buildFacts = 결과 문구에 그대로 들어갈 표기), lib/event/fixtures.ts(고정 시험 입력 3개, 바꾸지 말고 더하기), lib/event/store.ts(stores/{id}·events/{id}), POST /api/event, components/event/EventForm.tsx. 사진 업로드는 ③에서 (storage.rules 는 "본인 가게 경로에만 쓰기"로, 고치기 전에 규칙을 먼저 보여 준다)
+- **정리 목록 (새 흐름이 확인된 뒤)**: 예전 랜딩페이지 시절 `shops` 컬렉션 — 지금 읽는 곳: 예전 /dashboard 화면들(메뉴에서 안 보임, 주소로는 열림), /api/ai/*·/api/shop/*·/api/banner/*·/api/posts, 관리자 "가게 목록"(/admin, /admin/shops), 로그인 때 관리자 확인(session route getShopByOwnerUid), 계정 삭제(accountDeletion). 계정 삭제가 새 `stores` 를 아직 지우지 않음 → 고칠 때 사용자에게 먼저 묻기
 
 # 디자인 기준
 

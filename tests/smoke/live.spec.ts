@@ -26,7 +26,7 @@ test.describe("로그인 없이", () => {
     });
   }
 
-  for (const path of ["/create", "/designs", "/create/cards", "/create/blog", "/banner", "/admin/stats", "/admin/rate"]) {
+  for (const path of ["/create", "/designs", "/create/cards", "/create/blog", "/create/event", "/banner", "/admin/stats", "/admin/rate"]) {
     test(`로그인 필요 화면 ${path} → 로그인으로`, async ({ page }) => {
       await open(page, path);
       await expect(page).toHaveURL(/\/login/);
@@ -43,6 +43,7 @@ test.describe("로그인 없이", () => {
     ["POST", "/api/auto/cards"],
     ["POST", "/api/auto/blog"],
     ["POST", "/api/onboarding"],
+    ["POST", "/api/event"],
     ["POST", "/api/admin/members/someone123"],
     ["POST", "/api/admin/lab"],
     ["GET", "/api/admin/ratings"],
@@ -90,6 +91,12 @@ test.describe("시험 계정으로", () => {
   test("블로그 글", async ({ page }) => {
     await open(page, "/create/blog");
     await expect(page.locator("body")).not.toContainText("전용이에요");
+  });
+
+  test("첫 방문 이벤트 입력 양식", async ({ page }) => {
+    await open(page, "/create/event");
+    await expect(page.getByRole("heading", { name: "첫 방문 이벤트" })).toBeVisible();
+    await expect(page.getByRole("button", { name: /^저장/ })).toBeVisible();
   });
 
   test("요금제·첫 화면(로고)", async ({ page }) => {
