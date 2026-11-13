@@ -22,7 +22,6 @@ const good1 = (): PlanOutput => ({
     hashtags: ["#수분관리", "#피부관리", "#부산피부관리", "#부산수분관리", "#용호동피부관리"],
     careSteps: [],
   },
-  ig_story: { headline: "첫 방문 39,000원", sub: ["12월 31일(금)까지", "네이버 예약"] },
   naver_booking: {
     productName: "[첫 방문] 수분 진정 관리",
     description: "첫 방문 고객, 1인 1회 수분 진정 관리 39,000원 (정가 70,000원). 기간 12월 31일(금)까지. 다른 할인과 중복 불가",
@@ -49,8 +48,9 @@ describe("세트 기획 결과 검사", () => {
     const p = good1();
     p.naver_booking!.productName = "가".repeat(26);
     p.ig_feed!.hashtags = ["#용호동", "#a", "#b", "#c", "#d", "#e"];
-    p.ig_story!.sub = [];
-    expect(codes(p)).toEqual(expect.arrayContaining(["too_long:naver_booking.productName", "too_many:ig_feed.hashtags", "too_few:ig_story.sub"]));
+    expect(codes(p)).toEqual(expect.arrayContaining(["too_long:naver_booking.productName", "too_many:ig_feed.hashtags"]));
+    p.ig_feed!.hashtags = ["#용호동"];
+    expect(codes(p)).toContain("too_few:ig_feed.hashtags");
   });
 
   it("꼭 들어갈 값이 빠지면 실패 (가격·기간·대상·주의사항·시술 이름·예약 방법·동네 태그)", () => {
@@ -78,7 +78,7 @@ describe("세트 기획 결과 검사", () => {
     expect(ex.percents("브라질리언 39% · 인중 34%")).toEqual([39, 34]);
     const p2 = plan2();
     expect(verifyPlan(p2, b2)).toEqual([]);
-    p2.ig_story!.headline = "최대 50% 할인";
+    p2.naver_booking!.productName = "최대 50% 할인";
     expect(verifyPlan(p2, b2).map((f) => f.code)).toContain("wrong_percent");
   });
 
@@ -104,10 +104,10 @@ describe("세트 기획 결과 검사", () => {
 
   it("B. 날짜·가격은 표기가 달라도 숫자가 같으면 통과, 요일이 틀리면 실패", () => {
     const p = good1();
-    p.ig_story = { headline: "첫 방문 3만 9천원", sub: ["~12.31(금)", "네이버 예약"] };
+    p.naver_booking!.description = (p.naver_booking!.description as string).replace("39,000원", "3만 9천원").replace("12월 31일(금)까지", "~12.31(금)");
     expect(verifyPlan(p, basisOf(0))).toEqual([]);
-    p.ig_story.sub = ["~12월 31일(토)까지"];
-    expect(codes(p)).toContain("wrong_weekday:ig_story.sub");
+    p.naver_booking!.productName = "~12월 31일(토)까지";
+    expect(codes(p)).toContain("wrong_weekday:naver_booking.productName");
   });
 
   it("B. 전화번호는 하이픈·띄어쓰기와 상관없이 숫자로 비교 (전화 예약이면 꼭 들어감)", () => {
@@ -137,7 +137,6 @@ function plan2(): PlanOutput {
   const list = "브라질리언 왁싱 49,000원 (39%)\n겨드랑이 왁싱 15,000원\n인중 왁싱 9,900원 (34%)";
   return {
     ig_feed: { caption: `첫 방문 왁싱 이벤트\n${list}\n11월 1일(월) ~ 11월 30일(화)\n첫 방문 여성 고객\n전화 예약 051-765-4321`, hashtags: ["#브라질리언왁싱", "#왁싱", "#서면왁싱", "#서면브라질리언", "#서면왁싱샵"], careSteps: [] },
-    ig_story: { headline: "첫 방문 9,900원부터", sub: ["11월 30일(화)까지", "전화 예약"] },
     naver_booking: { productName: "첫 방문 왁싱 이벤트", description: `${list}\n11월 1일(월) ~ 11월 30일(화)\n첫 방문 여성 고객` },
     naver_place_news: { body: `${list}\n11월 1일(월) ~ 11월 30일(화) · 첫 방문 여성 고객\n전화 예약 051-765-4321` },
   };

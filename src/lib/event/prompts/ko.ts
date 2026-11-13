@@ -7,8 +7,8 @@ import type { Failure, FailureCode } from "../verify";
  * 지시문을 고치면 PROMPT_VERSION 을 올린다 (관리자 "세트 기획 시험" 결과를 버전별로 비교).
  */
 
-// a = 2단계 첫 버전 / b = 2.1 피드 문구 보강 (7단 구성·1,000자·관리 정보·해시태그 순서, 2026-11-13)
-export const PROMPT_VERSION = "ko-2026-11-13b";
+// a = 2단계 첫 버전 / b = 2.1 피드 문구 보강 (7단 구성·1,000자·관리 정보·해시태그 순서, 2026-11-13) / c = 인스타 스토리 뺌
+export const PROMPT_VERSION = "ko-2026-11-13c";
 
 export const SYSTEM = `당신은 동네 뷰티샵 사장님을 돕는 홍보 문구 작가입니다. 사장님이 입력한 행사 하나로 여러 채널에 올릴 문구를 한 번에 씁니다.
 
@@ -38,7 +38,6 @@ export const CHANNEL_TEXT: Record<ChannelId, string> = {
   6) 가게 특징과 예약 안내: <facts> 의 가게 특징, 예약 방법, 전화번호(전화 예약일 때), 동네 이름.
   hashtags = 정확히 5개, 이 순서로: ① 시술 종류 ② 넓은 카테고리(예: 피부관리·왁싱·헤드스파) ③ 지역+업종 ④ 지역+시술 ⑤ 동네+업종. 지역은 <facts> 의 지역(없으면 동네 이름)을 씁니다. 해시태그는 본문에 넣지 않습니다.
   careSteps = (검사용, 손님에게 안 보임) 본문에 쓴 관리 순서 줄을 입력한 줄 그대로 하나씩. 본문에 관리 순서를 안 썼으면 빈 목록.`,
-  ig_story: "인스타그램 스토리 이미지 한 장에 얹을 글. headline = 큰 문구 한 줄 (가격이나 혜택이 바로 보이게), sub = 작은 문구 1~2줄 (기간·예약 방법).",
   naver_booking: "네이버 예약 상품. productName = 예약 목록에 보이는 상품명 (시술 이름이 드러나게 짧게), description = 상품 설명.",
   naver_place_news: "네이버 스마트플레이스 새소식 글. body = 새소식 본문 (손님에게 알리는 소식 글).",
 };
@@ -146,7 +145,6 @@ export function failureText(f: Failure): string {
 /** 화면에 보이는 채널 이름 */
 export const CHANNEL_LABELS: Record<ChannelId, string> = {
   ig_feed: "인스타 피드",
-  ig_story: "인스타 스토리",
   naver_booking: "네이버 예약",
   naver_place_news: "플레이스 새소식",
 };
@@ -154,8 +152,6 @@ export const CHANNEL_LABELS: Record<ChannelId, string> = {
 export const FIELD_LABELS: Record<string, string> = {
   caption: "본문",
   hashtags: "해시태그",
-  headline: "큰 문구",
-  sub: "작은 문구",
   productName: "상품명",
   description: "상품 설명",
   body: "새소식",

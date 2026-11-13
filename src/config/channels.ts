@@ -11,12 +11,13 @@ import type { Country } from "@/lib/locale/locales";
  * 이미지 크기는 ③ 피드 이미지 · ④ 스토리 이미지 단계에서 공식 값을 확인해 더한다.
  */
 
-export const CHANNEL_IDS = ["ig_feed", "ig_story", "naver_booking", "naver_place_news"] as const;
+// 인스타 스토리는 뺐다 (2026-11-13 사용자 결정 "인스타 스토리 항목은 아예 지워도 될 것 같아")
+export const CHANNEL_IDS = ["ig_feed", "naver_booking", "naver_place_news"] as const;
 export type ChannelId = (typeof CHANNEL_IDS)[number];
 
 /** 채널 묶음: 공통(어느 나라든) / 한국 전용 */
 export const BUNDLES = {
-  common: ["ig_feed", "ig_story"],
+  common: ["ig_feed"],
   kr: ["naver_booking", "naver_place_news"],
 } as const satisfies Record<string, readonly ChannelId[]>;
 export type BundleId = keyof typeof BUNDLES;
@@ -73,16 +74,6 @@ export const CHANNELS: Record<ChannelId, ChannelSpec> = {
       // 검사용 근거 칸 (손님에게 안 보임): 본문 "관리 소개"에 쓴 관리 순서 줄 — 입력한 줄 그대로여야 함 (2.1 사용자 승인 D-2)
       { key: "careSteps", kind: "lines", maxChars: 60, minItems: 0, maxItems: 12, limitSource: "ours", must: ["careEvidence"], hidden: true },
     ],
-  },
-  ig_story: {
-    id: "ig_story",
-    bundle: "common",
-    // 스토리 이미지 한 장: 큰 문구 한 줄 + 작은 문구 한두 줄 (2026-11-13 사용자 결정). 글자 수는 이미지에 들어갈 우리 기준
-    fields: [
-      { key: "headline", kind: "text", maxChars: 18, limitSource: "ours" },
-      { key: "sub", kind: "lines", maxChars: 30, minItems: 1, maxItems: 2, limitSource: "ours" },
-    ],
-    must: ["anyPrice", "endDate"],
   },
   naver_booking: {
     id: "naver_booking",
