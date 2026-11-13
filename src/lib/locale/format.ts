@@ -1,12 +1,13 @@
 import { LOCALES, type Country } from "./locales";
 
 /** 나라별 표기 조각 (나라를 늘릴 때 여기에 한 칸 더한다) */
-const WORDS: Record<Country, { intl: string; won: (n: string) => string; free: string; date: (y: number, m: number, d: number, withYear: boolean) => string; until: (date: string) => string; range: (a: string, b: string) => string; phonePrefix: RegExp; phoneRules: { re: RegExp; split: number[] }[] }> = {
+const WORDS: Record<Country, { intl: string; won: (n: string) => string; free: string; date: (y: number, m: number, d: number, withYear: boolean, weekday: number) => string; until: (date: string) => string; range: (a: string, b: string) => string; phonePrefix: RegExp; phoneRules: { re: RegExp; split: number[] }[] }> = {
   KR: {
     intl: "ko-KR",
     won: (n) => `${n}원`,
     free: "무료",
-    date: (y, m, d, withYear) => `${withYear ? `${y}년 ` : ""}${m}월 ${d}일`,
+    // 결과 문구의 날짜 형식은 이것 하나 (2026-11-13 사용자 지시: "11월 30일(일)")
+    date: (y, m, d, withYear, wd) => `${withYear ? `${y}년 ` : ""}${m}월 ${d}일(${"일월화수목금토"[wd]})`,
     until: (date) => `${date}까지`,
     range: (a, b) => `${a} ~ ${b}`,
     phonePrefix: /^\s*\+82\s*-?\s*/,
@@ -55,10 +56,10 @@ export function priceInputValue(raw: string, country: Country = "KR"): string {
   return digits ? Number(digits).toLocaleString(WORDS[country].intl) : "";
 }
 
-/** 정가 → 행사가 할인율. 내림 (과장하지 않게). 정가가 없거나 할인이 아니면 null */
+/** 정가 → 행사가 할인율. 반올림한 정수 % (2026-11-13 사용자 지시). 정가가 없거나 할인이 아니면 null */
 export function discountPercent(regular: number | null, event: number): number | null {
-  if (!regular || regular <= 0 || event <= 0 || event >= regular) return null;
-  const p = Math.floor((1 - event / regular) * 100);
+  if (!regular || regular <= 0 || event < 0 || event >= regular) return null;
+  const p = Math.round((1 - event / regular) * 100);
   return p >= 1 ? p : null;
 }
 
@@ -105,14 +106,20 @@ export function todayIn(country: Country = "KR", now: Date = new Date()): string
   return `${get("year")}-${get("month")}-${get("day")}`;
 }
 
-/** "2026-11-30" → "11월 30일" (withYear 면 "2026년 11월 30일") */
+/** "2026-11-30" → 요일 (0 = 일요일) */
+export function weekdayOf(iso: string): number {
+  const [y, m, d] = iso.split("-").map(Number);
+  return new Date(Date.UTC(y, m - 1, d)).getUTCDay();
+}
+
+/** "2026-11-30" → "11월 30일(월)" (withYear 면 "2026년 11월 30일(월)") */
 export function formatDate(iso: string, withYear = false, country: Country = "KR"): string {
   const [y, m, d] = iso.split("-").map(Number);
-  return WORDS[country].date(y, m, d, withYear);
+  return WORDS[country].date(y, m, d, withYear, weekdayOf(iso));
 }
 
 /**
- * 행사 기간 표기. 시작일이 있으면 "11월 1일 ~ 11월 30일", 없으면 "11월 30일까지".
+ * 행사 기간 표기. 시작일이 있으면 "11월 1일(일) ~ 11월 30일(월)", 없으면 "11월 30일(월)까지".
  * 해가 바뀌는 기간은 두 날짜 모두 연도를 붙인다.
  */
 export function formatPeriod(start: string | null, end: string, country: Country = "KR"): string {

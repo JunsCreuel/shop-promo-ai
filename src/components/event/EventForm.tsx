@@ -2,6 +2,7 @@
 
 import { useMemo, useState, type ReactNode } from "react";
 import { Button, FormField, Input } from "@/components/ui";
+import { PlanView } from "./PlanView";
 import { cn } from "@/lib/utils/cn";
 import { priceInputValue, todayIn } from "@/lib/locale/format";
 import {
@@ -37,6 +38,9 @@ export default function EventForm({ initialStore }: { initialStore: StoreForm | 
   const [saving, setSaving] = useState(false);
   const [failMsg, setFailMsg] = useState<string | null>(null);
   const [saved, setSaved] = useState<{ eventId: string; facts: EventFacts; snapshot: string } | null>(null);
+  const [plan, setPlan] = useState<Record<string, Record<string, unknown>> | null>(null);
+  const [planning, setPlanning] = useState(false);
+  const [planFail, setPlanFail] = useState<string[]>([]);
 
   const snapshot = JSON.stringify({ store, event });
   const check = useMemo(() => validateEventForm({ store, event }, todayIn("KR")), [store, event]);
@@ -79,6 +83,8 @@ export default function EventForm({ initialStore }: { initialStore: StoreForm | 
       if (res.ok && body.ok && body.eventId && body.facts) {
         setSaved({ eventId: body.eventId, facts: body.facts, snapshot });
         setStoreOpen(false);
+        setPlan(null); // 행사 내용이 바뀌면 예전 세트는 맞지 않음 (서버도 지움)
+        setPlanFail([]);
         return;
       }
       if (body.fieldErrors && Object.keys(body.fieldErrors).length) {
@@ -94,6 +100,28 @@ export default function EventForm({ initialStore }: { initialStore: StoreForm | 
     }
   }
 
+  /** 2단계: 저장된 행사로 채널별 문구 만들기 */
+  async function makePlan() {
+    if (!saved || planning) return;
+    setPlanning(true);
+    setFailMsg(null);
+    setPlanFail([]);
+    try {
+      const res = await fetch("/api/event/plan", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ eventId: saved.eventId }) });
+      const body = (await res.json().catch(() => ({}))) as { ok?: boolean; plan?: Record<string, Record<string, unknown>>; message?: string; failures?: string[] };
+      if (res.ok && body.ok && body.plan) {
+        setPlan(body.plan);
+        return;
+      }
+      setFailMsg(res.status === 401 ? "로그인이 필요해요." : (body.message ?? "세트를 만들지 못했어요. 다시 시도해 주세요."));
+      setPlanFail(body.failures ?? []);
+    } catch {
+      setFailMsg("인터넷 연결을 확인해 주세요.");
+    } finally {
+      setPlanning(false);
+    }
+  }
+
   const storeHasError = Object.keys(errors).some((k) => k.startsWith("store."));
 
   return (
@@ -103,7 +131,7 @@ export default function EventForm({ initialStore }: { initialStore: StoreForm | 
         noValidate
         onSubmit={(e) => {
           e.preventDefault();
-          void submit();
+          void (isSaved ? makePlan() : submit());
         }}
       >
         <h1 className="font-display text-xl font-bold md:text-2xl">첫 방문 이벤트</h1>
@@ -254,15 +282,35 @@ export default function EventForm({ initialStore }: { initialStore: StoreForm | 
 
         {saved && <SavedFacts facts={saved.facts} />}
 
+        {plan && isSaved && (
+          <section className="mt-8" aria-label="세트">
+            <h2 className="mb-3 text-base font-bold text-ink">세트</h2>
+            <PlanView plan={plan} />
+          </section>
+        )}
+
         <div className="sticky bottom-0 z-10 -mx-4 mt-8 border-t border-line bg-white px-4 pb-[max(12px,env(safe-area-inset-bottom))] pt-3 sm:-mx-6 sm:px-6">
           {failMsg && (
             <p role="alert" className="mb-2 text-sm text-red-600">
               {failMsg}
             </p>
           )}
-          <Button type="submit" size="lg" block loading={saving} disabled={isSaved} variant={isSaved ? "secondary" : "primary"}>
-            {isSaved ? "저장됨" : "저장"}
-          </Button>
+          {planFail.length > 0 && (
+            <ul className="mb-2 max-h-32 space-y-0.5 overflow-y-auto text-xs text-muted">
+              {planFail.map((f, i) => (
+                <li key={i}>{f}</li>
+              ))}
+            </ul>
+          )}
+          {!isSaved ? (
+            <Button type="submit" size="lg" block loading={saving}>
+              저장
+            </Button>
+          ) : (
+            <Button type="submit" size="lg" block loading={planning} variant={plan ? "secondary" : "primary"}>
+              {planning ? "PROMO가 제작 중…" : plan ? "다시 만들기" : "세트 만들기"}
+            </Button>
+          )}
         </div>
       </form>
     </div>

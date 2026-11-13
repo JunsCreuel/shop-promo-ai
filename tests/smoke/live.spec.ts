@@ -26,7 +26,7 @@ test.describe("로그인 없이", () => {
     });
   }
 
-  for (const path of ["/create", "/designs", "/create/cards", "/create/blog", "/create/event", "/banner", "/admin/stats", "/admin/rate"]) {
+  for (const path of ["/create", "/designs", "/create/cards", "/create/blog", "/create/event", "/banner", "/admin/stats", "/admin/rate", "/admin/event-eval"]) {
     test(`로그인 필요 화면 ${path} → 로그인으로`, async ({ page }) => {
       await open(page, path);
       await expect(page).toHaveURL(/\/login/);
@@ -44,6 +44,9 @@ test.describe("로그인 없이", () => {
     ["POST", "/api/auto/blog"],
     ["POST", "/api/onboarding"],
     ["POST", "/api/event"],
+    ["POST", "/api/event/plan"],
+    ["GET", "/api/admin/event-eval"],
+    ["POST", "/api/admin/event-eval"],
     ["POST", "/api/admin/members/someone123"],
     ["POST", "/api/admin/lab"],
     ["GET", "/api/admin/ratings"],
@@ -121,5 +124,7 @@ test.describe("시험 계정으로", () => {
   test("관리자 화면은 원장님 계정에 막힘", async ({ page }) => {
     const res = await page.request.post("/api/admin/members/someone123", { data: { plan: "pro" } });
     expect(res.status()).toBe(403);
+    const ev = await page.request.post("/api/admin/event-eval", { data: {} });
+    expect(ev.status()).toBe(403);
   });
 });

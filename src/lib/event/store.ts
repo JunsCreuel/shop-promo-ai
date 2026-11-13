@@ -1,4 +1,5 @@
 import "server-only";
+import { FieldValue } from "firebase-admin/firestore";
 import { db } from "@/lib/firebase/admin";
 import { formatPhone } from "@/lib/locale/format";
 import { DEFAULT_COUNTRY, DEFAULT_LANGUAGE, type Country, type Language } from "@/lib/locale/locales";
@@ -33,13 +34,17 @@ export type StoreDoc = StoreInput & {
 
 export type EventDoc = {
   kind: EventInput["kind"];
-  status: "draft";
+  status: "draft" | "planned";
   input: EventInput;
   facts: EventFacts;
   createdBy: string;
   updatedBy: string;
   createdAt: string;
   updatedAt: string;
+  /** 2단계: 마지막으로 통과한 세트 기획 결과 (채널 → 칸 → 글) */
+  plan?: Record<string, Record<string, string | string[]>>;
+  planAt?: string;
+  planVersion?: string;
 };
 
 /** 이 사람이 다루는 가게 하나 (지금은 한 사람 = 가게 하나). 없으면 null */
@@ -77,7 +82,8 @@ export async function saveStoreAndEvent(uid: string, store: StoreInput, event: E
     }
 
     if (existingRef && existing?.exists) {
-      tx.update(existingRef, { input: event, facts, updatedBy: uid, updatedAt: now });
+      // 행사 내용이 바뀌면 예전 세트 기획은 맞지 않으므로 지운다 (기록 plans/ 는 남음)
+      tx.update(existingRef, { input: event, facts, status: "draft", plan: FieldValue.delete(), planAt: FieldValue.delete(), planVersion: FieldValue.delete(), updatedBy: uid, updatedAt: now });
       return { storeId: storeRef.id, eventId: existingRef.id };
     }
     const fresh = storeRef.collection(EVENTS).doc();
@@ -85,4 +91,44 @@ export async function saveStoreAndEvent(uid: string, store: StoreInput, event: E
     tx.set(fresh, doc);
     return { storeId: storeRef.id, eventId: fresh.id };
   });
+}
+
+// ── 2단계: 세트 기획 결과 ──
+
+const PLANS = "plans";
+
+/** 이 사람 가게 아래의 행사 하나 (가게도 같이). 남의 행사·없는 행사면 null */
+export async function getEventForUser(uid: string, eventId: string): Promise<{ storeId: string; store: StoreDoc; event: EventDoc } | null> {
+  if (!EVENT_ID_RE.test(eventId)) return null;
+  const store = await findStoreForUser(uid);
+  if (!store) return null;
+  const snap = await db.collection(STORES).doc(store.id).collection(EVENTS).doc(eventId).get();
+  if (!snap.exists) return null;
+  const { id: storeId, ...storeDoc } = store;
+  return { storeId, store: storeDoc, event: snap.data() as EventDoc };
+}
+
+/** 세트 기획 한 번의 기록 (성공·실패 모두, 원가 포함). 성공이면 행사 문서의 plan 도 바꾼다 */
+export type PlanRecord = {
+  ok: boolean;
+  reason: "ok" | "failed" | "refusal" | "api";
+  plan: Record<string, unknown> | null;
+  failures: { code: string; channel?: string; field?: string; detail?: string }[];
+  attempts: number;
+  costUsd: number;
+  ms: number;
+  promptVersion: string;
+  model: string;
+  by: string;
+  at: string;
+};
+
+export async function savePlanRecord(storeId: string, eventId: string, rec: PlanRecord, facts: EventFacts): Promise<void> {
+  const ref = db.collection(STORES).doc(storeId).collection(EVENTS).doc(eventId);
+  const batch = db.batch();
+  batch.set(ref.collection(PLANS).doc(), rec);
+  const patch: Record<string, unknown> = { facts, updatedAt: rec.at };
+  if (rec.ok) Object.assign(patch, { plan: rec.plan, planAt: rec.at, planVersion: rec.promptVersion, status: "planned" });
+  batch.update(ref, patch);
+  await batch.commit();
 }

@@ -1,0 +1,103 @@
+import type { Country } from "@/lib/locale/locales";
+
+/**
+ * 행사 홍보 세트의 채널 규격 (2026-11-13 사용자 결정). 채널 이름·글자 수·꼭 들어갈 값은 여기 한 곳에만 둔다.
+ * 생성 코드(lib/event/plan.ts)·검사 코드(lib/event/verify.ts)·지시문은 이 설정을 읽어서 만든다 (채널을 코드에 직접 박지 않음).
+ *
+ * 글자 수의 출처 표시 (limitSource):
+ *  - "platform"   : 플랫폼 공식 도움말에서 확인한 제한값 (출처 주석 필수)
+ *  - "ours"       : 플랫폼 제한이 아니라 우리 기준 (읽기 좋은 길이로 우리가 정함)
+ *  - "unverified" : 플랫폼에 제한이 있을 수 있지만 공식 값을 아직 확인 못 함 → 사용자가 정한 임시 값. 확인되면 바꾼다
+ * 이미지 크기는 ③ 피드 이미지 · ④ 스토리 이미지 단계에서 공식 값을 확인해 더한다.
+ */
+
+export const CHANNEL_IDS = ["ig_feed", "ig_story", "naver_booking", "naver_place_news"] as const;
+export type ChannelId = (typeof CHANNEL_IDS)[number];
+
+/** 채널 묶음: 공통(어느 나라든) / 한국 전용 */
+export const BUNDLES = {
+  common: ["ig_feed", "ig_story"],
+  kr: ["naver_booking", "naver_place_news"],
+} as const satisfies Record<string, readonly ChannelId[]>;
+export type BundleId = keyof typeof BUNDLES;
+
+/** 나라마다 세트에 넣는 묶음 */
+export const SET_BUNDLES: Record<Country, BundleId[]> = {
+  KR: ["common", "kr"],
+};
+
+/**
+ * 결과 문구에 꼭 들어가야 하는 값 (lib/event/verify.ts 가 확인).
+ * allPrices = 모든 시술의 행사가 / anyPrice = 행사가 하나 이상 / period = 시작일(있으면)·종료일 / endDate = 종료일
+ * target = 대상·조건 그대로 / notice = 주의사항 그대로(있을 때) / treatmentNames = 모든 시술 이름 그대로
+ * booking = 예약 방법 / phoneIfPhoneBooking = 전화 예약(전화·둘 다)이면 전화번호 / areaTag = 해시태그 중 하나에 동네 이름
+ */
+export type MustRule = "allPrices" | "anyPrice" | "period" | "endDate" | "target" | "notice" | "treatmentNames" | "booking" | "phoneIfPhoneBooking" | "areaTag";
+
+export type FieldSpec = {
+  /** AI 응답 JSON 의 칸 이름 */
+  key: string;
+  /** text = 글 한 칸 / lines = 짧은 줄 여러 개 / tags = 해시태그 목록 */
+  kind: "text" | "lines" | "tags";
+  /** 글자 수 상한 (lines·tags 는 한 줄·한 태그마다) */
+  maxChars: number;
+  minItems?: number;
+  maxItems?: number;
+  limitSource: "platform" | "ours" | "unverified";
+  /** 이 칸에 꼭 들어가야 하는 값 */
+  must?: MustRule[];
+};
+
+export type ChannelSpec = {
+  id: ChannelId;
+  bundle: BundleId;
+  fields: FieldSpec[];
+  /** 채널 안 모든 칸을 합친 글에 꼭 들어가야 하는 값 */
+  must?: MustRule[];
+};
+
+export const CHANNELS: Record<ChannelId, ChannelSpec> = {
+  ig_feed: {
+    id: "ig_feed",
+    bundle: "common",
+    fields: [
+      // 우리 기준 (플랫폼 제한 아님): 본문 600자 이내. 인스타 본문 제한은 2,200자로 흔히 알려져 있으나 공식 도움말로 확인하지 못함 (2026-11-13)
+      { key: "caption", kind: "text", maxChars: 600, limitSource: "ours", must: ["treatmentNames", "allPrices", "period", "target", "booking", "phoneIfPhoneBooking", "notice"] },
+      // 우리 기준 (플랫폼 제한 아님): 해시태그 5개. 플랫폼 상한은 30개·5개로 자료가 엇갈려 둘 다 넘지 않는 5개로 정함 (2026-11-13 사용자 결정)
+      { key: "hashtags", kind: "tags", maxChars: 30, minItems: 3, maxItems: 5, limitSource: "ours", must: ["areaTag"] },
+    ],
+  },
+  ig_story: {
+    id: "ig_story",
+    bundle: "common",
+    // 스토리 이미지 한 장: 큰 문구 한 줄 + 작은 문구 한두 줄 (2026-11-13 사용자 결정). 글자 수는 이미지에 들어갈 우리 기준
+    fields: [
+      { key: "headline", kind: "text", maxChars: 18, limitSource: "ours" },
+      { key: "sub", kind: "lines", maxChars: 30, minItems: 1, maxItems: 2, limitSource: "ours" },
+    ],
+    must: ["anyPrice", "endDate"],
+  },
+  naver_booking: {
+    id: "naver_booking",
+    bundle: "kr",
+    fields: [
+      // 제한 미확인: 네이버 예약 상품명 공식 글자 수를 찾지 못함 → 사용자가 정한 임시 값 25자 (2026-11-13)
+      { key: "productName", kind: "text", maxChars: 25, limitSource: "unverified" },
+      // 제한 미확인: 네이버 예약 상품 설명 공식 글자 수를 찾지 못함 → 사용자가 정한 임시 값 300자 (2026-11-13)
+      { key: "description", kind: "text", maxChars: 300, limitSource: "unverified", must: ["treatmentNames", "allPrices", "period", "target", "notice"] },
+    ],
+  },
+  naver_place_news: {
+    id: "naver_place_news",
+    bundle: "kr",
+    fields: [
+      // 제한 미확인: 스마트플레이스 새소식 공식 글자 수를 찾지 못함 → 사용자가 정한 임시 값 500자 (2026-11-13)
+      { key: "body", kind: "text", maxChars: 500, limitSource: "unverified", must: ["treatmentNames", "allPrices", "period", "target", "booking", "phoneIfPhoneBooking", "notice"] },
+    ],
+  },
+};
+
+/** 그 나라 세트에 들어가는 채널 (묶음 순서대로) */
+export function channelsFor(country: Country): ChannelSpec[] {
+  return SET_BUNDLES[country].flatMap((b) => BUNDLES[b].map((id) => CHANNELS[id]));
+}

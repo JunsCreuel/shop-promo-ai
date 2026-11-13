@@ -1,0 +1,39 @@
+import { channelsFor } from "@/config/channels";
+import { CHANNEL_LABELS, FIELD_LABELS } from "@/lib/event/prompts/ko";
+
+/**
+ * 세트 기획 결과를 채널별로 글로 보여 준다 (2단계). 복사 버튼·이미지는 5단계에서 붙인다.
+ * 채널 순서·글자 수는 config/channels.ts 에서 읽는다.
+ */
+export function PlanView({ plan, compact = false }: { plan: Record<string, Record<string, unknown>>; compact?: boolean }) {
+  return (
+    <div className={compact ? "space-y-3" : "space-y-4"}>
+      {channelsFor("KR").map((c) => {
+        const ch = plan[c.id];
+        if (!ch) return null;
+        return (
+          <section key={c.id} className="rounded-card border border-line-soft bg-white p-4">
+            <h3 className="text-[15px] font-bold text-ink">{CHANNEL_LABELS[c.id]}</h3>
+            <div className="mt-3 space-y-3">
+              {c.fields.map((f) => {
+                const v = ch[f.key];
+                const items = Array.isArray(v) ? v.map(String) : [];
+                const text = typeof v === "string" ? v : f.kind === "tags" ? items.join(" ") : items.join("\n");
+                const count = f.kind === "text" ? `${Array.from(text).length}/${f.maxChars}자` : `${items.length}/${f.maxItems ?? items.length}개`;
+                return (
+                  <div key={f.key}>
+                    <p className="flex items-baseline justify-between text-sm text-muted">
+                      <span>{FIELD_LABELS[f.key] ?? f.key}</span>
+                      <span className="tabular-nums">{count}</span>
+                    </p>
+                    <p className="mt-1 whitespace-pre-wrap break-keep text-[15px] leading-relaxed text-ink">{text}</p>
+                  </div>
+                );
+              })}
+            </div>
+          </section>
+        );
+      })}
+    </div>
+  );
+}

@@ -15,12 +15,13 @@ describe("한국 형식 함수", () => {
     expect(priceInputValue("")).toBe("");
   });
 
-  it("할인율은 내림, 할인이 아니면 없음", () => {
+  it("할인율은 반올림한 정수, 할인이 아니면 없음", () => {
     expect(discountPercent(70000, 39000)).toBe(44);
+    expect(discountPercent(80000, 49000)).toBe(39);
     expect(discountPercent(15000, 9900)).toBe(34);
+    expect(discountPercent(50000, 0)).toBe(100);
     expect(discountPercent(null, 9900)).toBeNull();
     expect(discountPercent(10000, 10000)).toBeNull();
-    expect(discountPercent(10000, 0)).toBeNull();
   });
 
   it("전화번호", () => {
@@ -40,9 +41,9 @@ describe("한국 형식 함수", () => {
     expect(isIsoDate("2026-02-29")).toBe(false);
     expect(isIsoDate("2028-02-29")).toBe(true);
     expect(isIsoDate("2026/11/30")).toBe(false);
-    expect(formatPeriod(null, "2026-11-30")).toBe("11월 30일까지");
-    expect(formatPeriod("2026-11-01", "2026-11-30")).toBe("11월 1일 ~ 11월 30일");
-    expect(formatPeriod("2026-12-20", "2027-01-10")).toBe("2026년 12월 20일 ~ 2027년 1월 10일");
+    expect(formatPeriod(null, "2026-11-30")).toBe("11월 30일(월)까지");
+    expect(formatPeriod("2026-11-01", "2026-11-30")).toBe("11월 1일(일) ~ 11월 30일(월)");
+    expect(formatPeriod("2026-12-20", "2027-01-10")).toBe("2026년 12월 20일(일) ~ 2027년 1월 10일(일)");
   });
 
   it("오늘 날짜는 한국 시간 기준", () => {
