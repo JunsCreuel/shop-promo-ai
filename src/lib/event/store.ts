@@ -158,3 +158,22 @@ export async function savePlanRecord(storeId: string, eventId: string, rec: Plan
   batch.update(ref, patch);
   await batch.commit();
 }
+
+/** ③-2 피드 이미지 마무리 렌더 한 번의 기록 (성공·실패 모두, 원가·시간·대조 결과). 그림 자체는 저장하지 않는다 */
+export type ImageRecord = {
+  ok: boolean;
+  reason: "ok" | "text" | "api" | "empty";
+  tries: number;
+  checked: boolean;
+  detail: { missing: string[]; extraNumbers: string[] } | null;
+  costUsd: number;
+  ms: number;
+  promptVersion: string;
+  model: string;
+  by: string;
+  at: string;
+};
+
+export async function saveImageRecord(storeId: string, eventId: string, rec: ImageRecord): Promise<void> {
+  await db.collection(STORES).doc(storeId).collection(EVENTS).doc(eventId).collection("images").doc().set(rec);
+}

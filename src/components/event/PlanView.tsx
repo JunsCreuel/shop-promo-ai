@@ -23,7 +23,7 @@ export function PlanView({ plan, compact = false, image }: { plan: Record<string
               {/* ③-2 채널 이미지 (글자·색 틀): 가격·기간·가게 이름은 입력값 그대로, 큰 문구만 AI */}
               {image && c.image && c.id === "ig_feed" && typeof ch.imageHeadline === "string" && (
                 <div className="mx-auto max-w-[360px]">
-                  <FeedImage facts={image.facts} headline={ch.imageHeadline} seed={image.seed} />
+                  <FeedImage facts={image.facts} headline={ch.imageHeadline} seed={image.seed} eventId={image.seed} />
                 </div>
               )}
               {c.fields.filter((f) => !f.hidden && ch[f.key] !== undefined).map((f) => {

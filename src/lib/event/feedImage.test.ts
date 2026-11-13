@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
-import { FEED_PAD, FEED_PALETTES, FEED_SIZE, feedFileName, layoutFeedImage, paletteFor, splitHeadline, type Measure, type TextOp } from "./feedImage";
+import { FEED_PAD, FEED_PALETTES, FEED_SIZE, feedFileName, feedTexts, feedTextsMatch, layoutFeedImage, paletteFor, splitHeadline, type Measure, type TextOp } from "./feedImage";
 import { EVENT_FIXTURES, FIXTURE_TODAY } from "./fixtures";
+import { feedImagePrompt } from "./prompts/ko";
 import { buildFacts, validateEventForm, type EventFacts } from "./schema";
 
 /** 브라우저 없이 쓰는 어림 글자 폭: 한글 1em(조금 좁게), 숫자·영문 0.6em, 띄어쓰기·쉼표 0.3em. 실제보다 넓게 잡아 넘침을 더 잘 찾게 함 */
@@ -95,5 +96,35 @@ describe("피드 이미지 배치 (③-2)", () => {
     expect(paletteFor("ev-1").id).toBe(paletteFor("ev-1").id);
     expect(new Set(["a", "b", "c", "d", "e", "f", "g"].map((s) => paletteFor(s).id)).size).toBeGreaterThan(1);
     expect(feedFileName('라온/에스테틱 "용호"')).toBe("라온_에스테틱_용호__인스타피드.png");
+  });
+});
+
+describe("마무리 렌더 글자 대조 (③-2 A)", () => {
+  const facts = factsOf(EVENT_FIXTURES[0].id);
+  const expected = feedTexts(facts, "피부가 쉬는 시간");
+
+  it("넣은 글이 모두 있으면 통과 (띄어쓰기·줄 나눔은 안 봄)", () => {
+    const seen = expected.flatMap((t) => (t === "피부가 쉬는 시간" ? ["피부가", "쉬는시간"] : [t]));
+    expect(feedTextsMatch(expected, seen).ok).toBe(true);
+  });
+
+  it("행사가가 다르게 그려지면 실패", () => {
+    const seen = expected.map((t) => (t === facts.treatments[0].eventPrice ? "38,000원" : t));
+    const r = feedTextsMatch(expected, seen);
+    expect(r.ok).toBe(false);
+    expect(r.missing).toContain(facts.treatments[0].eventPrice);
+  });
+
+  it("넣지 않은 숫자(지어낸 할인율 등)가 생기면 실패", () => {
+    const r = feedTextsMatch(expected, [...expected, "오늘만 50% 추가"]);
+    expect(r.ok).toBe(false);
+    expect(r.extraNumbers).toEqual(["50"]);
+  });
+
+  it("지시문에 넣을 글이 그대로 들어가고 사람 금지가 있다", () => {
+    const p = feedImagePrompt(expected);
+    for (const t of expected) expect(p).toContain(`"${t}"`);
+    expect(p).toMatch(/no people/i);
+    expect(p).toMatch(/no salon interior/i);
   });
 });

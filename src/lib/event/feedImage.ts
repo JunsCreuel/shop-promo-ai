@@ -211,3 +211,32 @@ export function feedFileName(storeName: string): string {
   const safe = storeName.replace(/[\\/:*?"<>|\s]+/g, "_").slice(0, 30) || "promo";
   return `${safe}_인스타피드.png`;
 }
+
+/* ───────── 마무리 렌더 글자 대조 (서버 lib/event/feedRender.ts 가 씀, 순수 계산) ───────── */
+
+/** 이미지에 들어간 글 (마무리 렌더 뒤에도 그대로 있어야 하는 것): 가게 이름 · 큰 문구 · 시술 이름 · 정가 · 할인 · 행사가 · 기간 */
+export function feedTexts(facts: Pick<EventFacts, "storeName" | "treatments" | "period">, headline: string): string[] {
+  const out = [facts.storeName, headline.trim()];
+  for (const t of facts.treatments) out.push(t.name, ...(t.regularPrice ? [t.regularPrice] : []), ...(t.discount ? [t.discount] : []), t.eventPrice);
+  out.push(facts.period);
+  return out.filter(Boolean);
+}
+
+const norm = (t: string) => t.normalize("NFC").replace(/\s+/g, "");
+const numbersIn = (t: string) => (t.match(/\d[\d,]*/g) ?? []).map((n) => n.replace(/,/g, ""));
+
+/**
+ * 받은 그림에서 읽은 글(seen)이 맞는지: 넣은 글이 모두 그대로 있고(띄어쓰기·줄 나눔은 안 봄),
+ * 넣지 않은 숫자가 새로 생기지 않았는지 (AI 가 가격·할인율을 지어내 그리는 것 막기)
+ */
+export function feedTextsMatch(expected: string[], seen: string[]): { ok: boolean; missing: string[]; extraNumbers: string[] } {
+  const lines = seen.map(norm);
+  const joined = lines.join("");
+  const missing = expected.filter((e) => {
+    const n = norm(e);
+    return n && !lines.some((l) => l.includes(n)) && !joined.includes(n);
+  });
+  const allowed = new Set(expected.flatMap(numbersIn));
+  const extraNumbers = [...new Set(seen.flatMap(numbersIn))].filter((n) => !allowed.has(n));
+  return { ok: missing.length === 0 && extraNumbers.length === 0, missing, extraNumbers };
+}

@@ -209,3 +209,28 @@ export const FIELD_LABELS: Record<string, string> = {
   careSteps: "관리 순서 (검사용)",
   imageHeadline: "이미지 큰 문구",
 };
+
+/* ───────── ③-2 피드 이미지 마무리 렌더 (2026-11-13 사용자 선택 A "밑그림 + 마무리 렌더") ─────────
+ * 코드가 그린 글자·색 밑그림(글자·숫자가 입력값 그대로)을 이미지 AI(Nano Banana Pro edit)가 광고 이미지로 다시 그린다.
+ * 글자는 밑그림 그대로 두게 하고, 받은 그림을 Claude 가 읽어 입력값과 대조한다 (lib/event/feedRender.ts).
+ * ③ 결정: 사람·얼굴·시술 장면·시술 전후·가게 내부 금지 (실제 가게와 다르다는 오해). 분위기 소품·배경만.
+ * 지시문을 고치면 FEED_IMAGE_PROMPT_VERSION 을 올린다. */
+export const FEED_IMAGE_PROMPT_VERSION = "ko-img-2026-11-13a";
+
+/** 이미지 AI 지시문 (이미지 모델은 영어 지시가 잘 들으므로 영어, 넣을 글만 한국어 그대로 따옴표로) */
+export function feedImagePrompt(texts: string[]): string {
+  const q = (t: string) => `"${t.replace(/"/g, "'")}"`;
+  return [
+    "This image is a flat typographic layout draft of an Instagram feed post (4:5) for a small Korean beauty / skincare salon's first-visit event.",
+    "Re-design it into a finished, premium advertising image, as if art-directed and retouched by a professional studio for a high-end skincare brand: refined, calm and elegant, with soft natural light, real materials and subtle depth.",
+    "Turn the flat background into a real surface in the same color mood (for example fine paper, linen, plaster or smooth stone), with gentle light and soft shadows.",
+    "In the empty area between the headline and the price list, place a small, tasteful styled still life that suits a skincare salon: for example amber or frosted glass oil bottles, a folded soft towel, a few fresh flowers or leaves, smooth stones, a ceramic dish, cream texture swatches, fabric folds. Keep it elegant and uncluttered.",
+    `The image contains these texts: ${texts.map(q).join(", ")}. Keep every Korean letter and every number EXACTLY as in the input: the same characters, order, spacing, position, size and color, fully legible with strong contrast. You may render the text as if finely printed on the surface, but do not redraw it as different characters, do not translate it, do not add or remove any character, and do not cover it with objects.`,
+    "Do not add any other text, numbers, prices, logos, watermarks, stickers, badges or frames.",
+    "Absolutely no people: no faces, no hands, no bodies, no models, no treatment scenes, no before-and-after, no salon interior, beds or equipment.",
+  ].join("\n");
+}
+
+/** 받은 그림의 글자 읽기 지시 (넣으라고 한 글은 알려 주지 않는다 — 기대하는 대로 읽어 버리지 않게) */
+export const FEED_IMAGE_READ =
+  "이 그림에 보이는 한글·숫자·기호 글자를 모두, 위에서 아래 순서로 줄마다 하나씩 보이는 모양 그대로 옮겨 적어 주세요. 가운데 줄이 그어진 가격도 적습니다. 뜻이 통하게 고치거나 추측하지 말고, 뭉개져 알아볼 수 없는 글자는 그 자리에 ? 를 씁니다.";

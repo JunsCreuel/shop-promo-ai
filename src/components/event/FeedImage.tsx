@@ -1,14 +1,16 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Button } from "@/components/ui";
 import { useSaveFiles } from "@/components/ui/saveFiles";
 import { FEED_FONT, FEED_SIZE, feedFileName, layoutFeedImage, paletteFor, type FeedLayout } from "@/lib/event/feedImage";
 import type { EventFacts } from "@/lib/event/schema";
 
 /**
- * ③-2 인스타 피드 이미지 (글자·색 틀). 배치는 lib/event/feedImage.ts, 여기서는 Canvas 로 그려 PNG 로 보여 주고 저장한다.
- * AI 호출 없음 (원가 0원). 실제 크기 1080×1350 으로 그리고 화면에는 줄여서 보여 준다.
+ * ③-2 인스타 피드 이미지. 배치는 lib/event/feedImage.ts, 여기서는 Canvas 로 글자·색 밑그림을 그리고(입력값 그대로),
+ * eventId 가 있으면 그 밑그림을 /api/event/image 로 보내 이미지 AI 마무리 렌더를 받는다 (2026-11-13 사용자 선택 A, "코드로만 그리면 PPT 형식").
+ * 마무리 이미지는 서버가 글자를 입력값과 대조한 것만 온다. 실패하면 밑그림을 그대로 보여 준다.
+ * 실제 크기 1080×1350 으로 그리고 화면에는 줄여서 보여 준다.
  */
 
 const font = (size: number, weight: number) => `${weight} ${size}px ${FEED_FONT}`;
@@ -39,9 +41,14 @@ function draw(layout: FeedLayout): HTMLCanvasElement {
   return c;
 }
 
-export function FeedImage({ facts, headline, seed }: { facts: EventFacts; headline: string; seed: string }) {
+type Stage = "drawing" | "finishing" | "done" | "failed" | "draft";
+
+export function FeedImage({ facts, headline, seed, eventId }: { facts: EventFacts; headline: string; seed: string; eventId?: string }) {
   const [url, setUrl] = useState<string | null>(null);
   const [blob, setBlob] = useState<Blob | null>(null);
+  const [draft, setDraft] = useState<string | null>(null);
+  const [stage, setStage] = useState<Stage>("drawing");
+  const asked = useRef<string | null>(null);
   const { save, retry } = useSaveFiles();
   const key = JSON.stringify([facts.storeName, facts.treatments, facts.period, headline, seed]);
 
@@ -62,11 +69,14 @@ export function FeedImage({ facts, headline, seed }: { facts: EventFacts; headli
           return measureCtx.measureText(t).width;
         },
       });
-      const b = await new Promise<Blob | null>((ok) => draw(layout).toBlob(ok, "image/png"));
+      const canvas = draw(layout);
+      const b = await new Promise<Blob | null>((ok) => canvas.toBlob(ok, "image/png"));
       if (!alive || !b) return;
       made = URL.createObjectURL(b);
       setBlob(b);
       setUrl(made);
+      setDraft(eventId ? canvas.toDataURL("image/png") : null);
+      setStage(eventId ? "finishing" : "draft");
     })();
     return () => {
       alive = false;
@@ -76,15 +86,50 @@ export function FeedImage({ facts, headline, seed }: { facts: EventFacts; headli
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [key]);
 
+  // 밑그림이 나오면 한 번 마무리 렌더 요청 (같은 밑그림으로 두 번 보내지 않음)
+  async function finish(image: string) {
+    setStage("finishing");
+    try {
+      const res = await fetch("/api/event/image", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ eventId, image }) });
+      const body = (await res.json().catch(() => ({}))) as { ok?: boolean; image?: string };
+      if (!res.ok || !body.ok || !body.image) throw new Error("finish");
+      const b = await (await fetch(body.image)).blob();
+      setBlob(b);
+      setUrl(URL.createObjectURL(b));
+      setStage("done");
+    } catch {
+      setStage("failed");
+    }
+  }
+  useEffect(() => {
+    if (!draft || !eventId || asked.current === key) return;
+    asked.current = key;
+    void finish(draft);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [draft]);
+
   return (
     <div>
       <div className="overflow-hidden rounded-card border border-line-soft bg-subtle" style={{ aspectRatio: `${FEED_SIZE.width} / ${FEED_SIZE.height}` }}>
-        {url && <img src={url} alt="인스타 피드 이미지" className="h-full w-full" />}
+        <div className="relative h-full w-full">
+          {url && <img src={url} alt="인스타 피드 이미지" className="h-full w-full" />}
+          {stage === "finishing" && (
+            <div className="absolute inset-x-0 bottom-0 bg-ink/70 px-4 py-3 text-center text-sm font-medium text-white">PROMO가 마무리 중…</div>
+          )}
+        </div>
       </div>
       <div className="mt-3 flex flex-wrap items-center gap-2">
-        <Button size="sm" variant="secondary" disabled={!blob} onClick={() => blob && void save([{ blob, name: feedFileName(facts.storeName) }])}>
+        <Button size="sm" variant="secondary" disabled={!blob || stage === "finishing"} onClick={() => blob && void save([{ blob, name: feedFileName(facts.storeName) }])}>
           이미지 저장
         </Button>
+        {stage === "failed" && draft && (
+          <>
+            <span className="text-sm text-muted">마무리하지 못했어요</span>
+            <Button size="sm" variant="ghost" onClick={() => void finish(draft)}>
+              다시 마무리
+            </Button>
+          </>
+        )}
         {retry}
       </div>
     </div>
