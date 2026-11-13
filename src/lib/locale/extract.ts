@@ -12,7 +12,7 @@ export type FoundDate = { y: number | null; m: number; d: number; weekday: numbe
 type Extractor = {
   /** 소요 시간 (분): "60분" · "1시간 30분" · "1시간" */
   durations(text: string): number[];
-  /** 횟수·개수: "3회" · "4가지" · "3단계" · "2번" */
+  /** 횟수·개수·사람 수: "3회" · "4가지" · "3단계" · "2번" · "100명" */
   counts(text: string): number[];
   prices(text: string): number[];
   percents(text: string): number[];
@@ -37,7 +37,7 @@ const KR: Extractor = {
     return out;
   },
   counts(text) {
-    return [...text.matchAll(/(\d+)\s*(?:회|가지|단계|번)(?![지길호])/g)].map((m) => Number(m[1]));
+    return [...text.matchAll(/(\d+)\s*(?:회|가지|단계|번|명)(?![지길호])/g)].map((m) => Number(m[1]));
   },
   prices(text) {
     const out: number[] = [];

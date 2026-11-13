@@ -33,8 +33,29 @@ export const SET_BUNDLES: Record<Country, BundleId[]> = {
  * target = 대상·조건 그대로 / notice = 주의사항 그대로(있을 때) / treatmentNames = 모든 시술 이름 그대로
  * booking = 예약 방법 / phoneIfPhoneBooking = 전화 예약(전화·둘 다)이면 전화번호 / areaTag = 해시태그 중 하나에 동네 이름
  * careEvidence = (근거 칸에 붙임) 본문에 쓴 관리 순서 줄이 사장님이 입력한 줄과 같고 본문에 실제로 들어갔는지 (2.1, 2026-11-13)
+ * ── 소통형 피드 (2026-11-13 사용자 지시 "공지형 정보글이 아니라 원장님이 말을 거는 소통형") ──
+ * feedStyle = 구분선(━━━) 위는 대화·아래는 정보 블록 / 대화 마지막 문단은 댓글을 부르는 질문(?) / "~습니다·~합니다" 공지체 금지 /
+ *             URL 금지 / 대화 문단마다 이모지 0~1개 / 시술 설명(소요 시간·관리 순서·추천 대상)을 입력했으면 350자 이상
+ * noExampleCopy = 대화 부분에 업종 예시(config/feed-examples)와 12자 이상 똑같이 이어지는 구간이 없어야 함
+ * noStoreTag = 해시태그에 가게 이름을 넣지 않음
+ * abDiffer = (채널 전체) 본문 A·B 의 첫 세 문장이 서로 비슷하면 실패
  */
-export type MustRule = "allPrices" | "anyPrice" | "period" | "endDate" | "target" | "notice" | "treatmentNames" | "booking" | "phoneIfPhoneBooking" | "areaTag" | "careEvidence";
+export type MustRule =
+  | "allPrices"
+  | "anyPrice"
+  | "period"
+  | "endDate"
+  | "target"
+  | "notice"
+  | "treatmentNames"
+  | "booking"
+  | "phoneIfPhoneBooking"
+  | "areaTag"
+  | "careEvidence"
+  | "feedStyle"
+  | "noExampleCopy"
+  | "noStoreTag"
+  | "abDiffer";
 
 export type FieldSpec = {
   /** AI 응답 JSON 의 칸 이름 */
@@ -67,13 +88,16 @@ export const CHANNELS: Record<ChannelId, ChannelSpec> = {
     fields: [
       // 우리 기준 (플랫폼 제한 아님): 본문 1,000자 이내 (2.1 보강, 2026-11-13 사용자 결정 — 600자에서 늘림).
       // 인스타 본문 제한은 2,200자로 흔히 알려져 있으나 공식 도움말로 확인하지 못함
-      { key: "caption", kind: "text", maxChars: 1000, limitSource: "ours", must: ["treatmentNames", "allPrices", "period", "target", "booking", "phoneIfPhoneBooking", "notice"] },
-      // 우리 기준 (플랫폼 제한 아님): 해시태그 정확히 5개, 순서 = 시술 종류 / 넓은 카테고리 / 지역+업종 / 지역+시술 / 동네+업종 (2026-11-13 사용자 결정).
-      // 플랫폼 상한은 30개·5개로 자료가 엇갈려 둘 다 넘지 않는 5개
-      { key: "hashtags", kind: "tags", maxChars: 30, minItems: 5, maxItems: 5, limitSource: "ours", must: ["areaTag"] },
+      // 소통형 본문 두 가지 (2026-11-13 사용자 지시): A = 고민 공감형(첫 줄이 손님 고민 질문), B = 원장님 이야기형(첫 줄이 원장님 요즘 생각·계절 이야기)
+      { key: "captionA", kind: "text", maxChars: 1000, limitSource: "ours", must: ["treatmentNames", "allPrices", "period", "target", "booking", "phoneIfPhoneBooking", "notice", "feedStyle", "noExampleCopy"] },
+      { key: "captionB", kind: "text", maxChars: 1000, limitSource: "ours", must: ["treatmentNames", "allPrices", "period", "target", "booking", "phoneIfPhoneBooking", "notice", "feedStyle", "noExampleCopy"] },
+      // 해시태그 정확히 5개, 순서 = 시술 종류 / 넓은 카테고리 / 지역+업종 / 지역+시술 / 동네+업종, 가게 이름 태그 금지 (2026-11-13 사용자 결정).
+      // 출처: 사용자 제공 정보 "인스타그램 한도는 게시물당 5개 (2025년 12월부터)" — 공식 도움말은 내가 직접 확인하지 못함
+      { key: "hashtags", kind: "tags", maxChars: 30, minItems: 5, maxItems: 5, limitSource: "ours", must: ["areaTag", "noStoreTag"] },
       // 검사용 근거 칸 (손님에게 안 보임): 본문 "관리 소개"에 쓴 관리 순서 줄 — 입력한 줄 그대로여야 함 (2.1 사용자 승인 D-2)
       { key: "careSteps", kind: "lines", maxChars: 60, minItems: 0, maxItems: 12, limitSource: "ours", must: ["careEvidence"], hidden: true },
     ],
+    must: ["abDiffer"],
   },
   naver_booking: {
     id: "naver_booking",

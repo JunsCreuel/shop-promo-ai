@@ -63,3 +63,18 @@ export const INVENTABLE_FEATURES: Record<Country, Record<EventIndustry, string[]
 export function inventableFor(country: Country, industry: EventIndustry): string[] {
   return INVENTABLE_FEATURES[country]?.[industry] ?? [];
 }
+
+/**
+ * 손님 이야기·후기를 지어낸 것처럼 읽히는 낱말 (2026-11-13 사용자 지시).
+ * 결과 문구(대화 부분과 모든 칸)에 나오는데 사장님 입력(원장님 한마디·소개·대상·주의사항 등)에 이 낱말이 없으면 실패.
+ * 띄어쓰기는 무시하고 찾는다. "고객"은 대상·조건(예: 첫 방문 고객)에 자주 들어가 빼고, "고객님"만 넣었다.
+ */
+export const STORY_WORDS: Record<Country, Record<EventIndustry, string[]>> = {
+  KR: {
+    beauty: ["손님", "고객님", "후기", "다녀가", "다녀오", "만족하셨", "리뷰"],
+  },
+};
+
+export function storyWordsFor(country: Country, industry: EventIndustry): string[] {
+  return STORY_WORDS[country]?.[industry] ?? [];
+}

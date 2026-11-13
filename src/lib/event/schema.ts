@@ -36,6 +36,7 @@ export const LIMITS = {
   steps: 4,
   step: 40,
   recommend: 40,
+  ownerNote: 100,
 } as const;
 
 /** 화면 입력 그대로의 모양 (가격은 "39,000" 같은 글자) */
@@ -50,6 +51,8 @@ export type EventForm = {
   booking: BookingMethod | "";
   intro: string;
   notice: string;
+  /** 원장님 한마디 / 요즘 있었던 일 (선택, 2026-11-13) — 있으면 본문 2번 자리에 녹여 씀 */
+  ownerNote?: string;
 };
 
 /** 가게 아래 저장된 시술 정보 (다음 행사에서 불러오기, 행사가는 없음) */
@@ -67,6 +70,7 @@ export type EventInput = {
   booking: BookingMethod;
   intro: string;
   notice: string;
+  ownerNote: string;
 };
 
 /**
@@ -98,6 +102,8 @@ export type EventFacts = {
   target: string;
   booking: string;
   notice: string | null;
+  /** 원장님 한마디 (입력 그대로, 없으면 null) */
+  ownerNote: string | null;
 };
 
 export const emptyStoreForm = (): StoreForm => ({ name: "", area: "", phone: "", address: "", naverBookingUrl: "", features: [] });
@@ -110,7 +116,7 @@ export function splitSteps(raw: unknown): string[] {
     .map((x) => x.replace(/[\u0000-\u001f\u007f]/g, " ").replace(/^\s*(?:\d+[.)]|[-•·✔✓])\s*/, "").replace(/\s+/g, " ").trim())
     .filter(Boolean);
 }
-export const emptyEventForm = (): EventForm => ({ treatments: [emptyTreatment()], target: "", startDate: "", endDate: "", booking: "", intro: "", notice: "" });
+export const emptyEventForm = (): EventForm => ({ treatments: [emptyTreatment()], target: "", startDate: "", endDate: "", booking: "", intro: "", notice: "", ownerNote: "" });
 
 /** 줄바꿈·제어 문자·겹친 공백을 한 칸으로 */
 const line = (v: unknown, max: number) =>
@@ -207,9 +213,11 @@ export function validateEvent(raw: unknown, today: string, errors: Errors = {}):
   const notice = line(r.notice, LIMITS.notice);
   if (intro.length > LIMITS.intro) errors["event.intro"] = `${LIMITS.intro}자 안으로 적어 주세요.`;
   if (notice.length > LIMITS.notice) errors["event.notice"] = `${LIMITS.notice}자 안으로 적어 주세요.`;
+  const ownerNote = line(r.ownerNote, LIMITS.ownerNote);
+  if (ownerNote.length > LIMITS.ownerNote) errors["event.ownerNote"] = `${LIMITS.ownerNote}자 안으로 적어 주세요.`;
 
   if (Object.keys(errors).some((k) => k.startsWith("event."))) return null;
-  return { kind: "first_visit", treatments, target, startDate: start, endDate: end, booking: booking!, intro, notice };
+  return { kind: "first_visit", treatments, target, startDate: start, endDate: end, booking: booking!, intro, notice, ownerNote };
 }
 
 export type FormCheck = { ok: true; store: StoreInput; event: EventInput } | { ok: false; errors: Errors };
@@ -251,5 +259,6 @@ export function buildFacts(store: StoreInput, event: EventInput, country: Countr
     target: event.target,
     booking: BOOKING_LABELS[language][event.booking],
     notice: event.notice || null,
+    ownerNote: event.ownerNote || null,
   };
 }

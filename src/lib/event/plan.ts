@@ -2,6 +2,8 @@ import "server-only";
 import Anthropic from "@anthropic-ai/sdk";
 import { channelsFor, type ChannelSpec } from "@/config/channels";
 import type { EventIndustry } from "@/config/bannedExpressions";
+import { feedExamplesFor } from "@/config/feed-examples";
+import { hashtagsFor } from "@/config/hashtags";
 import { AUTO_MODEL, getClient } from "@/lib/auto/analyze";
 import { computeCostUsd } from "@/lib/ai/runtime/cost";
 import type { Country, Language } from "@/lib/locale/locales";
@@ -29,7 +31,9 @@ export type PlanInput = { country: Country; language: Language; industry: EventI
 export function buildRequest(p: PlanInput, channels: ChannelSpec[] = channelsFor(p.country)): string {
   const L = PROMPTS[p.language];
   const blocks = channels.map((c) => [`[${c.id}] ${L.CHANNEL_TEXT[c.id]}`, ...c.fields.map(L.fieldLine), ...(c.must?.length ? [L.channelMustLine(c.must)] : [])].join("\n"));
-  return L.requestText(L.factsBlock(p.facts, p.input.intro), blocks.join("\n\n"));
+  // 업종 예시는 본문만 (참고 포인트는 사람이 보는 메모라 넣지 않음), 추천 해시태그는 있을 때만
+  const examples = feedExamplesFor(p.country, p.industry).map((e) => e.body);
+  return L.requestText(L.factsBlock(p.facts, p.input.intro), blocks.join("\n\n"), [L.examplesBlock(examples), L.hashtagBlock(hashtagsFor(p.country, p.industry))]);
 }
 
 export async function generatePlan(p: PlanInput): Promise<PlanRun> {
@@ -50,7 +54,7 @@ export async function generatePlan(p: PlanInput): Promise<PlanRun> {
     try {
       res = await getClient().messages.create({
         model: PLAN_MODEL,
-        max_tokens: 6000,
+        max_tokens: 8000,
         system: L.SYSTEM,
         messages,
         output_config: { effort: "low", format: { type: "json_schema", schema } },

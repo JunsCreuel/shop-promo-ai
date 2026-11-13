@@ -1,11 +1,12 @@
 import { describe, expect, it } from "vitest";
 import { channelsFor } from "@/config/channels";
 import { extractorFor } from "@/lib/locale/extract";
+import { plan0, plan1, plan3 } from "./__fixtures__/plans";
 import { EVENT_FIXTURES, FIXTURE_TODAY } from "./fixtures";
 import { buildFacts, validateEventForm } from "./schema";
-import { parseOutput, verifyPlan, type CheckBasis, type PlanOutput } from "./verify";
+import { longestCommon, parseOutput, similarity, verifyPlan, type CheckBasis, type PlanOutput } from "./verify";
 
-/** 세트 기획 결과 검사: 고정 시험 입력 1번(피드·네이버 예약)과 2번(전화 예약·정가 없는 시술)으로 본다 */
+/** 세트 기획 결과 검사: 고정 시험 입력 0번(네이버 예약)·1번(전화 예약·정가 없는 시술)·3번(관리 정보를 채운 입력)으로 본다 */
 
 function basisOf(i: number): CheckBasis {
   const fx = EVENT_FIXTURES[i];
@@ -14,48 +15,37 @@ function basisOf(i: number): CheckBasis {
   return { country: "KR", industry: "beauty", facts: buildFacts(r.store, r.event), input: r.event, phoneDigits: r.store.phone };
 }
 
-// 1번: 라온 에스테틱 · 수분 진정 관리 39,000원 (정가 70,000원, 44%) · 12월 31일(금)까지 · 네이버 예약 · 다른 할인과 중복 불가
-const good1 = (): PlanOutput => ({
-  ig_feed: {
-    caption:
-      "건조한 계절, 첫 방문 수분 케어 💧\n수분 진정 관리 70,000원 → 39,000원 (44%)\n12월 31일(금)까지 · 첫 방문 고객, 1인 1회\n네이버 예약으로 편하게 예약해 주세요.\n다른 할인과 중복 불가",
-    hashtags: ["#수분관리", "#피부관리", "#부산피부관리", "#부산수분관리", "#용호동피부관리"],
-    careSteps: [],
-  },
-  naver_booking: {
-    productName: "[첫 방문] 수분 진정 관리",
-    description: "첫 방문 고객, 1인 1회 수분 진정 관리 39,000원 (정가 70,000원). 기간 12월 31일(금)까지. 다른 할인과 중복 불가",
-  },
-  naver_place_news: { body: "첫 방문 이벤트 안내\n수분 진정 관리 39,000원\n12월 31일(금)까지 · 첫 방문 고객, 1인 1회\n네이버 예약으로 신청해 주세요.\n다른 할인과 중복 불가" },
-});
-
+const str = (v: string | string[] | undefined) => v as string;
 const codes = (p: PlanOutput, i = 0) => verifyPlan(p, basisOf(i)).map((f) => `${f.code}:${f.channel}${f.field ? `.${f.field}` : ""}`);
+const detailCodes = (p: PlanOutput, i = 0) => verifyPlan(p, basisOf(i)).map((f) => `${f.code}:${f.detail ?? ""}`);
 
 describe("세트 기획 결과 검사", () => {
-  it("모든 값이 맞으면 통과", () => {
-    expect(verifyPlan(good1(), basisOf(0))).toEqual([]);
+  it("모든 값이 맞으면 통과 (0번·1번·3번)", () => {
+    expect(verifyPlan(plan0(), basisOf(0))).toEqual([]);
+    expect(verifyPlan(plan1(), basisOf(1))).toEqual([]);
+    expect(verifyPlan(plan3(), basisOf(3))).toEqual([]);
   });
 
-  it("형식이 틀리면 format 실패", () => {
-    const r = parseOutput({ ig_feed: { caption: "x" } }, channelsFor("KR"));
+  it("형식이 틀리면 format 실패, 해시태그는 # 하나로 정리", () => {
+    const r = parseOutput({ ig_feed: { captionA: "x" } }, channelsFor("KR"));
     expect(r.ok).toBe(false);
     if (!r.ok) expect(r.failures[0].code).toBe("format");
-    const ok = parseOutput({ ...good1(), ig_feed: { caption: " a ", hashtags: ["용호동 피부관리", "##수분"], careSteps: [] } }, channelsFor("KR"));
+    const ok = parseOutput({ ...plan0(), ig_feed: { ...plan0().ig_feed, hashtags: ["용호동 피부관리", "##수분"] } }, channelsFor("KR"));
     expect(ok.ok && ok.plan.ig_feed!.hashtags).toEqual(["#용호동피부관리", "#수분"]);
   });
 
-  it("글자 수·개수", () => {
-    const p = good1();
+  it("글자 수·개수 (해시태그는 정확히 5개)", () => {
+    const p = plan0();
     p.naver_booking!.productName = "가".repeat(26);
     p.ig_feed!.hashtags = ["#용호동", "#a", "#b", "#c", "#d", "#e"];
     expect(codes(p)).toEqual(expect.arrayContaining(["too_long:naver_booking.productName", "too_many:ig_feed.hashtags"]));
-    p.ig_feed!.hashtags = ["#용호동"];
+    p.ig_feed!.hashtags = ["#용호동", "#a", "#b", "#c"];
     expect(codes(p)).toContain("too_few:ig_feed.hashtags");
   });
 
   it("꼭 들어갈 값이 빠지면 실패 (가격·기간·대상·주의사항·시술 이름·예약 방법·동네 태그)", () => {
-    const p = good1();
-    p.naver_place_news!.body = "첫 방문 이벤트를 합니다. 많이 와 주세요.";
+    const p = plan0();
+    p.naver_place_news!.body = "첫 방문 이벤트를 열어요. 많이 와 주세요.";
     p.ig_feed!.hashtags = ["#피부관리", "#수분관리", "#첫방문", "#부산피부관리", "#남구피부관리"];
     const c = codes(p);
     for (const code of ["missing_name", "missing_price", "missing_date", "missing_target", "missing_notice", "missing_booking"]) expect(c).toContain(`${code}:naver_place_news.body`);
@@ -63,63 +53,56 @@ describe("세트 기획 결과 검사", () => {
   });
 
   it("대상·조건·시술 이름은 띄어쓰기만 달라도 통과", () => {
-    const p = good1();
-    p.naver_booking!.description = (p.naver_booking!.description as string).replace("첫 방문 고객, 1인 1회", "첫방문 고객,1인 1회").replace("수분 진정 관리", "수분진정 관리");
+    const p = plan0();
+    p.naver_booking!.description = str(p.naver_booking!.description).replace("첫 방문 고객, 1인 1회", "첫방문 고객,1인 1회").replace("수분 진정 관리", "수분진정 관리");
     expect(verifyPlan(p, basisOf(0))).toEqual([]);
   });
 
   it("A. 할인율: 정가·행사가로 계산한 반올림 값과 같아야 하고, 정가가 없는 시술에 % 가 나오면 실패", () => {
-    const p = good1();
-    p.ig_feed!.caption = (p.ig_feed!.caption as string).replace("(44%)", "(45%)");
-    expect(codes(p)).toContain("wrong_percent:ig_feed.caption");
-    // 2번 입력: 겨드랑이 왁싱은 정가가 없음 → 할인율이 있는 시술은 39%(브라질리언)·34%(인중)만
-    const b2 = basisOf(1);
-    const ex = extractorFor("KR");
-    expect(ex.percents("브라질리언 39% · 인중 34%")).toEqual([39, 34]);
-    const p2 = plan2();
-    expect(verifyPlan(p2, b2)).toEqual([]);
+    const p = plan0();
+    p.ig_feed!.captionA = str(p.ig_feed!.captionA).replace("(44%)", "(45%)");
+    expect(codes(p)).toContain("wrong_percent:ig_feed.captionA");
+    const p2 = plan1();
+    expect(verifyPlan(p2, basisOf(1))).toEqual([]);
     p2.naver_booking!.productName = "최대 50% 할인";
-    expect(verifyPlan(p2, b2).map((f) => f.code)).toContain("wrong_percent");
+    expect(verifyPlan(p2, basisOf(1)).map((f) => f.code)).toContain("wrong_percent");
   });
 
   it("A. 정가가 하나도 없으면 할인율이 나오면 실패", () => {
     const b = basisOf(0);
     b.input = { ...b.input, treatments: [{ ...b.input.treatments[0], regularPrice: null }] };
     b.facts = { ...b.facts, treatments: [{ ...b.facts.treatments[0], regularPrice: null, discount: null }] };
-    const p = good1();
-    p.naver_booking!.description = (p.naver_booking!.description as string).replace(" (정가 70,000원)", "");
-    const f = verifyPlan(p, b).map((x) => x.code);
+    const f = verifyPlan(plan0(), b).map((x) => x.code);
     expect(f).toContain("wrong_percent");
-    expect(f).toContain("wrong_price"); // 피드 본문의 70,000원도 입력에 없는 금액
+    expect(f).toContain("wrong_price"); // 정가 70,000원도 입력에 없는 금액
   });
 
   it("입력에 없는 금액·날짜·전화번호는 실패", () => {
-    const p = good1();
-    p.ig_feed!.caption += "\n지금 예약하면 31,000원 할인! 12월 24일(금) 마감 · 010-9999-8888";
+    const p = plan0();
+    p.ig_feed!.captionA = `${p.ig_feed!.captionA}\n지금 예약하면 31,000원 할인! 12월 24일(금) 마감 · 010-9999-8888`;
     const c = codes(p);
-    expect(c).toContain("wrong_price:ig_feed.caption");
-    expect(c).toContain("wrong_date:ig_feed.caption");
-    expect(c).toContain("wrong_phone:ig_feed.caption");
+    expect(c).toContain("wrong_price:ig_feed.captionA");
+    expect(c).toContain("wrong_date:ig_feed.captionA");
+    expect(c).toContain("wrong_phone:ig_feed.captionA");
   });
 
   it("B. 날짜·가격은 표기가 달라도 숫자가 같으면 통과, 요일이 틀리면 실패", () => {
-    const p = good1();
-    p.naver_booking!.description = (p.naver_booking!.description as string).replace("39,000원", "3만 9천원").replace("12월 31일(금)까지", "~12.31(금)");
+    const p = plan0();
+    p.naver_booking!.description = str(p.naver_booking!.description).replace("39,000원", "3만 9천원").replace("12월 31일(금)까지", "~12.31(금)");
     expect(verifyPlan(p, basisOf(0))).toEqual([]);
     p.naver_booking!.productName = "~12월 31일(토)까지";
     expect(codes(p)).toContain("wrong_weekday:naver_booking.productName");
   });
 
   it("B. 전화번호는 하이픈·띄어쓰기와 상관없이 숫자로 비교 (전화 예약이면 꼭 들어감)", () => {
-    const p = plan2();
+    const p = plan1();
+    p.naver_place_news!.body = str(p.naver_place_news!.body).replace("051-765-4321", "051 765 4321");
     expect(verifyPlan(p, basisOf(1))).toEqual([]);
-    p.naver_place_news!.body = (p.naver_place_news!.body as string).replace("051-765-4321", "051 765 4321");
-    expect(verifyPlan(p, basisOf(1))).toEqual([]);
-    p.naver_place_news!.body = (p.naver_place_news!.body as string).replace("051 765 4321", "");
+    p.naver_place_news!.body = str(p.naver_place_news!.body).replace("051 765 4321", "");
     expect(verifyPlan(p, basisOf(1)).map((f) => f.code)).toContain("missing_phone");
   });
 
-  it("가격 표기 여러 가지를 같은 숫자로 읽는다", () => {
+  it("가격·날짜·전화 표기 여러 가지를 같은 숫자로 읽는다", () => {
     const ex = extractorFor("KR");
     expect(ex.prices("39,000원 / 3만 9천원 / 3.9만원 / 39000 원 / 9천원").sort()).toEqual([39000, 39000, 39000, 39000, 9000].sort());
     expect(ex.dates("11월 30일(월) · 11.1 · 2027년 1월 10일 · 3.9만원 · 010.1234.5678")).toEqual([
@@ -131,76 +114,110 @@ describe("세트 기획 결과 검사", () => {
   });
 });
 
-// 2번: 온결 왁싱 · 브라질리언 49,000원(정가 80,000원, 39%) · 겨드랑이 15,000원(정가 없음) · 인중 9,900원(정가 15,000원, 34%)
-// 11월 1일(월) ~ 11월 30일(화) · 첫 방문 여성 고객 · 전화 예약 051-765-4321 · 주의사항 없음
-function plan2(): PlanOutput {
-  const list = "브라질리언 왁싱 49,000원 (39%)\n겨드랑이 왁싱 15,000원\n인중 왁싱 9,900원 (34%)";
-  return {
-    ig_feed: { caption: `첫 방문 왁싱 이벤트\n${list}\n11월 1일(월) ~ 11월 30일(화)\n첫 방문 여성 고객\n전화 예약 051-765-4321`, hashtags: ["#브라질리언왁싱", "#왁싱", "#서면왁싱", "#서면브라질리언", "#서면왁싱샵"], careSteps: [] },
-    naver_booking: { productName: "첫 방문 왁싱 이벤트", description: `${list}\n11월 1일(월) ~ 11월 30일(화)\n첫 방문 여성 고객` },
-    naver_place_news: { body: `${list}\n11월 1일(월) ~ 11월 30일(화) · 첫 방문 여성 고객\n전화 예약 051-765-4321` },
-  };
-}
-
-// ── 2.1: 선택 항목을 채운 입력 (skin-basic-full: 60분 · 꼼꼼한 클렌징 → 수분 앰플 흡수 관리 → 쿨링 진정 팩 · 특징 "1인 원장 운영", "관리 후 차 한 잔") ──
-const full = (): PlanOutput => ({
-  ...good1(),
-  ig_feed: {
-    caption:
-      "날이 차가워지면 피부도 금세 당기죠.\n\n첫 방문 고객, 1인 1회 수분 진정 관리 39,000원 (44%)\n\n60분 동안\n꼼꼼한 클렌징 → 수분 앰플 흡수 관리 → 쿨링 진정 팩\n\n✔ 정가 70,000원 → 39,000원\n📅 12월 31일(금)까지\n⚠ 다른 할인과 중복 불가\n\n1인 원장 운영 · 관리 후 차 한 잔\n네이버 예약 · 용호동",
-    hashtags: ["#수분관리", "#피부관리", "#부산피부관리", "#부산수분관리", "#용호동피부관리"],
-    careSteps: ["꼼꼼한 클렌징", "수분 앰플 흡수 관리", "쿨링 진정 팩"],
-  },
-});
-const fullCodes = (p: PlanOutput) => verifyPlan(p, basisOf(3)).map((f) => `${f.code}:${f.detail}`);
-
-describe("2.1 입력에 없는 관리 정보·특징 검사", () => {
-  it("입력한 관리 순서·소요 시간·가게 특징만 쓰면 통과 (가격 화살표 줄은 관리 순서로 보지 않음)", () => {
-    expect(verifyPlan(full(), basisOf(3))).toEqual([]);
-  });
-
-  it("입력에 없는 소요 시간·횟수는 실패", () => {
-    const p = full();
-    p.ig_feed!.caption = (p.ig_feed!.caption as string).replace("60분 동안", "90분 동안 5단계로");
-    expect(fullCodes(p)).toEqual(expect.arrayContaining(["invented_number:90분", "invented_number:5"]));
-    // 관리 순서 줄 수(3)와 같은 "3단계"는 입력에서 나온 숫자
-    const q = full();
-    q.ig_feed!.caption = (q.ig_feed!.caption as string).replace("60분 동안", "60분 동안 3단계로");
+describe("2.1 입력에 없는 관리 정보·특징 검사 (3번: 60분 · 꼼꼼한 클렌징 → 수분 앰플 흡수 관리 → 쿨링 진정 팩)", () => {
+  it("입력에 없는 소요 시간·횟수·사람 수는 실패, 관리 순서 줄 수와 같은 숫자는 통과", () => {
+    const p = plan3();
+    p.ig_feed!.captionA = str(p.ig_feed!.captionA).replace("넉넉하게 60분이에요", "넉넉하게 90분이에요, 5단계로 100명이 받았어요");
+    expect(detailCodes(p, 3)).toEqual(expect.arrayContaining(["invented_number:90분", "invented_number:5", "invented_number:100"]));
+    const q = plan3();
+    q.ig_feed!.captionA = str(q.ig_feed!.captionA).replace("넉넉하게 60분이에요", "넉넉하게 60분, 3단계로 진행해요");
     expect(verifyPlan(q, basisOf(3))).toEqual([]);
   });
 
   it("근거 칸: 입력에 없는 줄이면 invented_steps, 본문에 없으면 step_not_in_caption", () => {
-    const p = full();
+    const p = plan3();
     p.ig_feed!.careSteps = ["꼼꼼한 클렌징", "고주파 리프팅"];
-    expect(fullCodes(p)).toContain("invented_steps:고주파 리프팅");
-    const q = full();
-    q.ig_feed!.caption = (q.ig_feed!.caption as string).replace(" → 쿨링 진정 팩", "");
-    expect(fullCodes(q)).toContain("step_not_in_caption:쿨링 진정 팩");
+    expect(detailCodes(p, 3)).toContain("invented_steps:고주파 리프팅");
+    const q = plan3();
+    q.ig_feed!.captionA = str(q.ig_feed!.captionA).replace("마지막에 쿨링 진정 팩을 올려 차분하게 정리해요.", "");
+    q.ig_feed!.captionB = str(q.ig_feed!.captionB).replace(" → 쿨링 진정 팩", "");
+    expect(detailCodes(q, 3)).toContain("step_not_in_caption:쿨링 진정 팩");
   });
 
-  it("본문의 화살표 줄에 입력에 없는 단계가 있으면 실패, 관리 순서를 입력하지 않았는데 화살표 줄이 나와도 실패", () => {
-    const p = full();
-    p.ig_feed!.caption = (p.ig_feed!.caption as string).replace("쿨링 진정 팩", "쿨링 진정 팩 → 모델링 팩");
-    expect(fullCodes(p)).toContain("invented_steps:모델링 팩");
-    const base = good1();
-    base.ig_feed!.caption = `${base.ig_feed!.caption}\n클렌징 → 각질 정리 → 수분 팩`;
+  it("본문 화살표 줄에 입력에 없는 단계가 있으면 실패, 관리 순서를 입력하지 않았는데 화살표 줄이 나와도 실패", () => {
+    const p = plan3();
+    p.ig_feed!.captionB = str(p.ig_feed!.captionB).replace("→ 쿨링 진정 팩 순서로", "→ 모델링 팩 → 쿨링 진정 팩 순서로");
+    expect(verifyPlan(p, basisOf(3)).map((f) => f.code)).toContain("invented_steps");
+    const base = plan0();
+    base.ig_feed!.captionA = `${base.ig_feed!.captionA}\n클렌징 → 각질 정리 → 수분 팩`;
     expect(verifyPlan(base, basisOf(0)).map((f) => f.code)).toContain("invented_steps");
   });
 
   it("입력에 없는 가게 특징 낱말(주차·여성 전용 등)은 실패, 입력에 있으면 통과", () => {
-    const p = full();
-    p.ig_feed!.caption = `${p.ig_feed!.caption}\n주차 가능해요`;
-    expect(fullCodes(p)).toContain("invented_feature:주차");
-    // waxing-three-full 은 가게 특징에 "여성 전용", "1인실" 이 있다
-    const w = plan2();
-    w.ig_feed!.caption = `${w.ig_feed!.caption}\n여성 전용 · 1인실`;
+    const p = plan3();
+    p.ig_feed!.captionA = `${p.ig_feed!.captionA}\n주차 가능해요`;
+    expect(detailCodes(p, 3)).toContain("invented_feature:주차");
+    // waxing-three-full(4번)은 가게 특징에 "여성 전용", "1인실" 이 있다
+    const w = plan1();
+    w.naver_place_news!.body = `${w.naver_place_news!.body}\n여성 전용 · 1인실`;
     expect(verifyPlan(w, basisOf(4)).map((f) => f.code)).not.toContain("invented_feature");
     expect(verifyPlan(w, basisOf(1)).map((f) => f.code)).toContain("invented_feature");
   });
 
   it("효과를 약속하는 기본 금지 표현은 실패", () => {
-    const p = full();
-    p.ig_feed!.caption = `${p.ig_feed!.caption}\n피부 재생에 좋아요`;
-    expect(fullCodes(p)).toContain("banned:피부 재생");
+    const p = plan3();
+    p.ig_feed!.captionA = str(p.ig_feed!.captionA).replace("차분하게 정리해요", "피부 재생까지 챙겨요");
+    expect(detailCodes(p, 3)).toContain("banned:피부 재생");
+  });
+});
+
+describe("소통형 피드 검사 (2026-11-13)", () => {
+  it("구분선이 없으면, 대화 마지막이 질문이 아니면, 공지체·URL·이모지 남용이면 실패", () => {
+    const noDiv = plan0();
+    noDiv.ig_feed!.captionA = str(noDiv.ig_feed!.captionA).replace("━━━━━━━━━━\n", "");
+    expect(codes(noDiv)).toContain("no_divider:ig_feed.captionA");
+
+    const noQ = plan0();
+    noQ.ig_feed!.captionA = str(noQ.ig_feed!.captionA).replace("건조한 날 꼭 챙기는 나만의 습관 있으세요? 💧", "편하게 들러 주세요 💧");
+    expect(codes(noQ)).toContain("no_closing_question:ig_feed.captionA");
+
+    const formal = plan0();
+    formal.ig_feed!.captionA = str(formal.ig_feed!.captionA).replace("가볍게 경험해 보시라고 준비했어요.", "가볍게 경험해 보시도록 준비했습니다.");
+    expect(detailCodes(formal)).toContain("formal_tone:습니다");
+
+    const url = plan0();
+    url.ig_feed!.captionA = str(url.ig_feed!.captionA).replace("예약: 네이버에서 '라온 에스테틱' 검색", "예약: https://naver.me/abcd1234");
+    expect(codes(url)).toContain("has_url:ig_feed.captionA");
+
+    const emoji = plan0();
+    emoji.ig_feed!.captionA = str(emoji.ig_feed!.captionA).replace("습관 있으세요? 💧", "습관 있으세요? 💧✨");
+    expect(codes(emoji)).toContain("too_many_emoji:ig_feed.captionA");
+  });
+
+  it("시술 설명을 입력했으면 350자 이상 (설명이 없으면 짧아도 통과)", () => {
+    const p = plan3();
+    p.ig_feed!.captionA = `피부 당기지 않으세요?\n\n수분 진정 관리 준비했어요. 꼼꼼한 클렌징 → 수분 앰플 흡수 관리 → 쿨링 진정 팩, 60분이에요.\n\n어떠세요?\n\n${str(p.ig_feed!.captionA).split("━━━━━━━━━━")[1].replace(/^/, "━━━━━━━━━━")}`;
+    expect(codes(p, 3)).toContain("too_short:ig_feed.captionA");
+    expect(verifyPlan(plan0(), basisOf(0))).toEqual([]);
+  });
+
+  it("업종 예시 문장과 12자 이상 똑같으면 실패, 입력에서 온 글이 겹치는 것은 괜찮음", () => {
+    const p = plan0();
+    p.ig_feed!.captionA = str(p.ig_feed!.captionA).replace("요즘 세안하고 나면 얼굴이 금방 당기지 않으세요?", "히터 켜 둔 사무실에서 오후만 되면 화장이 들뜨지 않으세요?");
+    expect(codes(p)).toContain("example_copy:ig_feed.captionA");
+    expect(longestCommon("가나다 라마바사", "xx가나다  라마yy")).toBe("가나다 라마");
+  });
+
+  it("가게 이름 해시태그는 실패", () => {
+    const p = plan0();
+    p.ig_feed!.hashtags = ["#수분관리", "#피부관리", "#부산피부관리", "#라온에스테틱", "#용호동피부관리"];
+    expect(codes(p)).toContain("store_tag:ig_feed.hashtags");
+  });
+
+  it("본문 A·B 첫 세 문장이 비슷하면 실패", () => {
+    const p = plan0();
+    p.ig_feed!.captionB = p.ig_feed!.captionA;
+    expect(codes(p)).toContain("ab_similar:ig_feed");
+    expect(similarity("요즘 피부가 당기지 않으세요?", "요즘 피부가 당기지 않으신가요?")).toBeGreaterThan(0.5);
+    expect(similarity("요즘 피부가 당기지 않으세요?", "올해 처음으로 목도리를 꺼냈어요.")).toBeLessThan(0.3);
+  });
+
+  it("손님 이야기·후기 낱말은 원장님 한마디 등 입력에 없으면 실패", () => {
+    const p = plan0();
+    p.ig_feed!.captionB = str(p.ig_feed!.captionB).replace("요즘 피부 컨디션은 어떠세요?", "어제 오신 손님도 좋아하셨어요. 요즘 피부 컨디션은 어떠세요?");
+    expect(detailCodes(p)).toContain("invented_story:손님");
+    const b = basisOf(0);
+    b.input = { ...b.input, ownerNote: "건조하다는 손님이 많이 찾아오세요" };
+    expect(verifyPlan(p, b).map((f) => f.code)).not.toContain("invented_story");
   });
 });

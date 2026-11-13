@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { channelsFor, type ChannelId, type ChannelSpec, type FieldSpec, type MustRule } from "@/config/channels";
-import { bannedFor, inventableFor, type EventIndustry } from "@/config/bannedExpressions";
+import { bannedFor, inventableFor, storyWordsFor, type EventIndustry } from "@/config/bannedExpressions";
+import { feedExamplesFor } from "@/config/feed-examples";
 import { containsLoose, extractorFor, type FoundDate } from "@/lib/locale/extract";
 import { discountPercent, weekdayOf } from "@/lib/locale/format";
 import type { Country } from "@/lib/locale/locales";
@@ -17,6 +18,8 @@ import type { EventFacts, EventInput } from "./schema";
  *  ⑤ 금지 표현 (config/bannedExpressions.ts, 나라 → 업종)
  *  ⑥ 2.1 (2026-11-13 사용자 승인 D): 입력에 없는 소요 시간·횟수 숫자 / 입력에 없는 관리 순서(근거 칸 careSteps 와 본문의 → 줄) /
  *     지어내기 쉬운 특징 낱말(주차·여성 전용·1인실 등, 입력에 없으면 실패)
+ *  ⑦ 소통형 피드 (2026-11-13 사용자 지시): 구분선·댓글 질문·공지체·URL·이모지·최소 길이(feedStyle) / 예시 문장 베끼기(noExampleCopy) /
+ *     가게 이름 해시태그(noStoreTag) / 본문 A·B 첫 세 문장이 비슷함(abDiffer) / 손님 이야기·후기 낱말(입력에 없으면 실패)
  * 실패 목록은 다시 만들 때 지시문에 붙인다 (설명 문장은 언어별 지시문 파일이 만든다).
  */
 
@@ -45,7 +48,17 @@ export type FailureCode =
   | "invented_number"
   | "invented_steps"
   | "step_not_in_caption"
-  | "invented_feature";
+  | "invented_feature"
+  | "no_divider"
+  | "no_closing_question"
+  | "formal_tone"
+  | "has_url"
+  | "too_many_emoji"
+  | "too_short"
+  | "example_copy"
+  | "store_tag"
+  | "ab_similar"
+  | "invented_story";
 
 export type Failure = { code: FailureCode; channel?: ChannelId; field?: string; detail?: string };
 
@@ -124,6 +137,7 @@ function inputTexts(b: CheckBasis): string {
     b.input.target,
     b.input.intro,
     b.input.notice,
+    b.input.ownerNote ?? "",
     ...(b.facts.features ?? []),
     b.facts.storeName,
     b.facts.address ?? "",
@@ -133,6 +147,75 @@ function inputTexts(b: CheckBasis): string {
 /** 관리 순서 비교용: 띄어쓰기·문장부호·이모지·화살표를 빼고 */
 const stepKey = (s: string) => s.normalize("NFC").replace(/[^\p{L}\p{N}]/gu, "").toLowerCase();
 const splitArrow = (s: string) => s.split(/→|->|⟶|➡️?|>/).map((x) => x.trim()).filter(Boolean);
+
+// ── 소통형 피드 도구 ──
+const DIVIDER = /^\s*[━─—=_\-~]{5,}\s*$/m;
+/** 구분선 위(대화) · 아래(정보 블록). 구분선이 없으면 null */
+export function splitFeed(text: string): { talk: string; info: string } | null {
+  const m = DIVIDER.exec(text);
+  if (!m) return null;
+  return { talk: text.slice(0, m.index).trim(), info: text.slice(m.index + m[0].length).trim() };
+}
+const paragraphs = (s: string) => s.split(/\n\s*\n/).map((x) => x.trim()).filter(Boolean);
+const squash = (s: string) => s.replace(/\s+/g, " ").trim();
+/** 첫 세 문장 */
+export function firstSentences(text: string, n = 3): string {
+  return text
+    .split(/(?<=[.?!…])\s+|\n+/)
+    .map((x) => x.trim())
+    .filter(Boolean)
+    .slice(0, n)
+    .join(" ");
+}
+/** 글자 두 개씩 묶어 비교한 닮은 정도 (0~1, Dice) */
+export function similarity(a: string, b: string): number {
+  const grams = (s: string) => {
+    const k = stepKey(s);
+    const out = new Map<string, number>();
+    for (let i = 0; i < k.length - 1; i++) out.set(k.slice(i, i + 2), (out.get(k.slice(i, i + 2)) ?? 0) + 1);
+    return out;
+  };
+  const ga = grams(a);
+  const gb = grams(b);
+  let inter = 0;
+  let na = 0;
+  let nb = 0;
+  for (const v of ga.values()) na += v;
+  for (const v of gb.values()) nb += v;
+  for (const [g, v] of ga) inter += Math.min(v, gb.get(g) ?? 0);
+  return na + nb === 0 ? 0 : (2 * inter) / (na + nb);
+}
+/** 두 글에서 똑같이 이어지는 가장 긴 구간 (띄어쓰기는 한 칸으로 맞춤) */
+export function longestCommon(a: string, b: string): string {
+  const x = squash(a);
+  const y = squash(b);
+  let best = 0;
+  let end = 0;
+  let prev = new Array<number>(y.length + 1).fill(0);
+  for (let i = 1; i <= x.length; i++) {
+    const cur = new Array<number>(y.length + 1).fill(0);
+    for (let j = 1; j <= y.length; j++) {
+      if (x[i - 1] === y[j - 1]) {
+        cur[j] = prev[j - 1] + 1;
+        if (cur[j] > best) {
+          best = cur[j];
+          end = i;
+        }
+      }
+    }
+    prev = cur;
+  }
+  return x.slice(end - best, end);
+}
+const EMOJI = /\p{Extended_Pictographic}/gu;
+const URL_RE = /https?:\/\/|www\.|naver\.me|\.(?:com|kr|net|co)\b/i;
+const FORMAL_RE = /(?:습니다|합니다|입니다|됩니다)/;
+/** 예시 베끼기 판정 길이 (사용자 지시: 12자 이상 똑같이 이어지면 실패, 띄어쓰기·문장 부호 빼고 셈) */
+export const COPY_RUN = 12;
+/** 본문 A·B 첫 세 문장 닮은 정도가 이 값 이상이면 실패 */
+export const AB_SIMILAR = 0.5;
+/** 시술 설명을 입력했을 때 본문 최소 글자 수 (사용자 지시) */
+export const MIN_RICH_CHARS = 350;
 
 export function verifyPlan(plan: PlanOutput, b: CheckBasis, channels: ChannelSpec[] = channelsFor(b.country)): Failure[] {
   const ex = extractorFor(b.country);
@@ -166,6 +249,24 @@ export function verifyPlan(plan: PlanOutput, b: CheckBasis, channels: ChannelSpe
       return sk === k || (sk.length >= 2 && k.includes(sk)) || (k.length >= 2 && sk.includes(k));
     });
   };
+
+  const hasDescription = t.some((x) => Boolean(x.durationMin) || (x.steps ?? []).length > 0 || Boolean(x.recommend));
+  const examples = feedExamplesFor(b.country, b.industry).map((e) => splitFeed(e.body)?.talk ?? e.body);
+  /** 입력에서 온 글은 예시와 겹쳐도 베낀 게 아니므로 비교 전에 가린다 */
+  const inputBits = [
+    ...t.flatMap((x) => [x.name, ...(x.steps ?? []), x.recommend ?? ""]),
+    b.input.target,
+    b.input.notice,
+    b.input.intro,
+    b.input.ownerNote ?? "",
+    ...(b.facts.features ?? []),
+    b.facts.storeName,
+    b.facts.area,
+  ]
+    .map((x) => x.trim())
+    .filter((x) => x.length >= 2)
+    .sort((p, q) => q.length - p.length);
+  const maskInput = (s: string) => inputBits.reduce((acc, bit) => acc.split(bit).join("\u0000"), s);
 
   function checkMust(rule: MustRule, text: string, channel: ChannelId, field?: string, tags?: string[], sibling = "", items: string[] = []) {
     const prices = ex.prices(text);
@@ -208,6 +309,41 @@ export function verifyPlan(plan: PlanOutput, b: CheckBasis, channels: ChannelSpe
       case "areaTag":
         if (!(tags ?? []).some((tag) => containsLoose(tag, b.facts.area))) add({ code: "missing_area_tag", channel, field, detail: b.facts.area });
         break;
+      case "feedStyle": {
+        const parts = splitFeed(text);
+        if (!parts) {
+          add({ code: "no_divider", channel, field });
+          break;
+        }
+        const paras = paragraphs(parts.talk);
+        if (!paras.length || !/[?？]/.test(paras[paras.length - 1])) add({ code: "no_closing_question", channel, field });
+        const formal = FORMAL_RE.exec(parts.talk);
+        if (formal) add({ code: "formal_tone", channel, field, detail: formal[0] });
+        paras.forEach((p, i) => {
+          const n = (p.match(EMOJI) ?? []).length;
+          if (n > 1) add({ code: "too_many_emoji", channel, field, detail: `${i + 1}번째 문단 ${n}개` });
+        });
+        if (URL_RE.test(text)) add({ code: "has_url", channel, field });
+        if (hasDescription && Array.from(text).length < MIN_RICH_CHARS) add({ code: "too_short", channel, field, detail: `${Array.from(text).length}/${MIN_RICH_CHARS}` });
+        break;
+      }
+      case "noExampleCopy": {
+        const talk = maskInput(splitFeed(text)?.talk ?? text);
+        for (const ex of examples) {
+          const run = longestCommon(talk, ex).replace(/\u0000/g, "");
+          // 띄어쓰기·문장 부호는 세지 않는다 ("해 보시라고 준비했어요." 같은 흔한 말끝이 걸리지 않게)
+          if (Array.from(run.replace(/[\s\p{P}\p{S}]/gu, "")).length >= COPY_RUN) {
+            add({ code: "example_copy", channel, field, detail: run });
+            break;
+          }
+        }
+        break;
+      }
+      case "noStoreTag": {
+        const key = stepKey(b.facts.storeName);
+        for (const tag of tags ?? []) if (key.length >= 2 && stepKey(tag).includes(key)) add({ code: "store_tag", channel, field, detail: tag });
+        break;
+      }
       case "careEvidence":
         // 근거 칸의 줄은 입력한 관리 순서 그대로여야 하고, 본문에 실제로 들어가 있어야 한다
         for (const it of items) {
@@ -244,18 +380,33 @@ export function verifyPlan(plan: PlanOutput, b: CheckBasis, channels: ChannelSpe
     }
     // ③ 채널 전체에 꼭 들어갈 값
     const joined = c.fields.map((f) => textOf(ch[f.key])).join("\n");
-    for (const rule of c.must ?? []) checkMust(rule, joined, c.id);
+    for (const rule of c.must ?? []) {
+      if (rule === "abDiffer") {
+        // 본문 A·B (feedStyle 이 붙은 칸) 의 첫 세 문장이 비슷하면 실패
+        const bodies = c.fields.filter((f) => f.must?.includes("feedStyle")).map((f) => splitFeed(textOf(ch[f.key]))?.talk ?? textOf(ch[f.key]));
+        for (let i = 0; i < bodies.length; i++)
+          for (let j = i + 1; j < bodies.length; j++) {
+            const a = firstSentences(bodies[i]);
+            const z = firstSentences(bodies[j]);
+            const sim = similarity(a, z);
+            const sameStart = stepKey(a).slice(0, 8) !== "" && stepKey(a).slice(0, 8) === stepKey(z).slice(0, 8);
+            if (sim >= AB_SIMILAR || sameStart) add({ code: "ab_similar", channel: c.id, detail: `${Math.round(sim * 100)}%` });
+          }
+      } else checkMust(rule, joined, c.id);
+    }
   }
 
   // ④ 지어낸 값 · ⑤ 금지 표현 · ⑥ 지어낸 시간·횟수·관리 순서·특징 (모든 칸)
   const banned = bannedFor(b.country, b.industry);
   const inventable = inventableFor(b.country, b.industry);
+  const storyWords = storyWordsFor(b.country, b.industry);
   const allowedDurations = new Set<number>([...t.flatMap((x) => (x.durationMin ? [x.durationMin] : [])), ...ex.durations(fromInput)]);
   const allowedCounts = new Set<number>([...ex.counts(fromInput), ...t.map((x) => (x.steps ?? []).length).filter((n) => n > 0), t.length]);
   for (const { channel, field, text } of allTexts) {
     for (const d of ex.durations(text)) if (!allowedDurations.has(d)) add({ code: "invented_number", channel, field, detail: `${d}분` });
     for (const n of ex.counts(text)) if (!allowedCounts.has(n)) add({ code: "invented_number", channel, field, detail: `${n}` });
     for (const word of inventable) if (containsLoose(text, word) && !containsLoose(fromInput, word)) add({ code: "invented_feature", channel, field, detail: word });
+    for (const word of storyWords) if (containsLoose(text, word) && !containsLoose(fromInput, word)) add({ code: "invented_story", channel, field, detail: word });
     // 본문의 화살표 줄(관리 순서처럼 보이는 줄)은 입력한 관리 순서여야 한다. 가격 줄(정가 → 행사가)은 빼고
     for (const ln of text.split("\n")) {
       if (!/→|->/.test(ln) || ex.prices(ln).length || /\d+\s*%/.test(ln)) continue;

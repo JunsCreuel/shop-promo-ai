@@ -27,6 +27,8 @@ import {
  */
 
 const BOOKING_SHORT: Record<BookingMethod, string> = { naver: "네이버 예약", phone: "전화", both: "둘 다" };
+/** 비워 두면 결과가 단조로워지는 칸 옆의 짧은 안내 (2026-11-13 사용자 지시 — "안내 문구 넣지 않기" 규칙의 예외) */
+const RICH_HINT = "적어 주시면 글이 훨씬 풍성해져요";
 const fieldId = (key: string) => `f-${key.replace(/\./g, "-")}`;
 
 export default function EventForm({ initialStore, savedTreatments = [] }: { initialStore: StoreForm | null; savedTreatments?: SavedTreatmentForm[] }) {
@@ -271,7 +273,7 @@ export default function EventForm({ initialStore, savedTreatments = [] }: { init
                       onClick={() => setCareOpen((o) => ({ ...o, [i]: !o[i] }))}
                       className="flex h-11 w-full items-center justify-between px-3.5 text-[15px] font-medium text-ink"
                     >
-                      관리 정보 <span className="text-sm font-normal text-muted">{careOpen[i] ? "접기" : "선택"}</span>
+                      관리 정보 <span className="text-sm font-normal text-muted">{careOpen[i] ? "접기" : RICH_HINT}</span>
                     </button>
                     {careOpen[i] && (
                       <div className="space-y-3 border-t border-line-soft px-3.5 pb-3.5 pt-3">
@@ -374,6 +376,19 @@ export default function EventForm({ initialStore, savedTreatments = [] }: { init
               </div>
               <Err msg={err("event.booking")} />
             </div>
+
+            <Field k="event.ownerNote" label="원장님 한마디" error={err("event.ownerNote")}>
+              <Textarea
+                id={fieldId("event.ownerNote")}
+                rows={2}
+                value={event.ownerNote ?? ""}
+                maxLength={LIMITS.ownerNote + 5}
+                placeholder="요즘 건조하다고 상담 오시는 분이 많아요"
+                invalid={!!err("event.ownerNote")}
+                onChange={(e) => editEvent({ ownerNote: e.target.value })}
+              />
+              {!err("event.ownerNote") && <p className="text-sm text-muted">{RICH_HINT}</p>}
+            </Field>
 
             <div className="rounded-card border border-line-soft">
               <button type="button" aria-expanded={moreOpen} onClick={() => setMoreOpen((v) => !v)} className="flex h-12 w-full items-center justify-between px-4 text-[15px] font-semibold text-ink">

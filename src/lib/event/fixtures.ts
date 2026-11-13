@@ -106,7 +106,7 @@ export const EVENT_FIXTURES: EventFixture[] = [
   },
   {
     id: "head-spa-both-full",
-    note: "head-spa-both + 가게 특징 1개 · 관리 순서 4줄 · 추천 대상",
+    note: "head-spa-both + 가게 특징 1개 · 관리 순서 4줄 · 추천 대상 · 원장님 한마디",
     store: { name: "숨 헤드스파", area: "망원동", phone: "02-333-4444", address: "서울 마포구 망원로 12", naverBookingUrl: "https://booking.naver.com/booking/13/bizes/000000", features: ["조용한 1인실"] },
     event: {
       treatments: [
@@ -126,6 +126,7 @@ export const EVENT_FIXTURES: EventFixture[] = [
       booking: "both",
       intro: "조용한 1인실에서 받는 헤드스파",
       notice: "당일 취소 시 다음 예약 불가",
+      ownerNote: "해가 짧아지면서 머리가 무겁다는 상담이 부쩍 늘었어요",
     },
   },
 ];
