@@ -1,11 +1,13 @@
 import { channelsFor } from "@/config/channels";
 import { CHANNEL_LABELS, FIELD_LABELS } from "@/lib/event/prompts/ko";
+import type { EventFacts } from "@/lib/event/schema";
+import { FeedImage } from "./FeedImage";
 
 /**
  * 세트 기획 결과를 채널별로 글로 보여 준다 (2단계). 복사 버튼·이미지는 5단계에서 붙인다.
  * 채널 순서·글자 수는 config/channels.ts 에서 읽는다.
  */
-export function PlanView({ plan, compact = false }: { plan: Record<string, Record<string, unknown>>; compact?: boolean }) {
+export function PlanView({ plan, compact = false, image }: { plan: Record<string, Record<string, unknown>>; compact?: boolean; image?: { facts: EventFacts; seed: string } }) {
   return (
     <div className={compact ? "space-y-3" : "space-y-4"}>
       {channelsFor("KR").map((c) => {
@@ -18,6 +20,12 @@ export function PlanView({ plan, compact = false }: { plan: Record<string, Recor
           <section key={c.id} className="rounded-card border border-line-soft bg-white p-4">
             <h3 className="text-[15px] font-bold text-ink">{CHANNEL_LABELS[c.id]}</h3>
             <div className="mt-3 space-y-3">
+              {/* ③-2 채널 이미지 (글자·색 틀): 가격·기간·가게 이름은 입력값 그대로, 큰 문구만 AI */}
+              {image && c.image && c.id === "ig_feed" && typeof ch.imageHeadline === "string" && (
+                <div className="mx-auto max-w-[360px]">
+                  <FeedImage facts={image.facts} headline={ch.imageHeadline} seed={image.seed} />
+                </div>
+              )}
               {c.fields.filter((f) => !f.hidden && ch[f.key] !== undefined).map((f) => {
                 const v = ch[f.key];
                 const items = Array.isArray(v) ? v.map(String) : [];

@@ -413,7 +413,7 @@ export default function EventForm({ initialStore, savedTreatments = [] }: { init
         {plan && isSaved && (
           <section className="mt-8" aria-label="세트">
             <h2 className="mb-3 text-base font-bold text-ink">세트</h2>
-            <PlanView plan={plan} />
+            <PlanView plan={plan} image={saved ? { facts: saved.facts, seed: saved.eventId } : undefined} />
           </section>
         )}
 
