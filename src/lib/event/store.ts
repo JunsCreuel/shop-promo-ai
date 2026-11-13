@@ -1,6 +1,7 @@
 import "server-only";
 import { FieldValue } from "firebase-admin/firestore";
 import { db } from "@/lib/firebase/admin";
+import { sha256Hex } from "@/lib/security/hash";
 import { formatPhone } from "@/lib/locale/format";
 import { DEFAULT_COUNTRY, DEFAULT_LANGUAGE, type Country, type Language } from "@/lib/locale/locales";
 import type { EventFacts, EventInput, StoreForm, StoreInput } from "./schema";
@@ -56,7 +57,32 @@ export async function findStoreForUser(uid: string): Promise<({ id: string } & S
 
 /** 화면 양식에 다시 채울 모양 (전화는 하이픈 넣어서) */
 export function storeToForm(s: StoreDoc): StoreForm {
-  return { name: s.name, area: s.area, phone: formatPhone(s.phone, s.country), address: s.address ?? "", naverBookingUrl: s.naverBookingUrl ?? "" };
+  return { name: s.name, area: s.area, phone: formatPhone(s.phone, s.country), address: s.address ?? "", naverBookingUrl: s.naverBookingUrl ?? "", features: s.features ?? [] };
+}
+
+// ── 2.1: 시술 정보 (시술별로 한 번 저장하고 다음 행사에서 불러옴) ──
+
+const TREATMENTS = "treatments";
+
+/** stores/{storeId}/treatments/{이름 해시} = 시술 이름·정가·소요 시간·관리 순서·추천 대상 (행사가는 행사마다 달라 저장 안 함) */
+export type SavedTreatment = { name: string; regularPrice: number | null; durationMin: number | null; steps: string[]; recommend: string; updatedAt: string };
+
+const treatmentKey = (name: string) => sha256Hex(name.replace(/\s+/g, "").toLowerCase()).slice(0, 32);
+
+export async function saveTreatmentCatalog(storeId: string, treatments: EventInput["treatments"]): Promise<void> {
+  const col = db.collection(STORES).doc(storeId).collection(TREATMENTS);
+  const now = new Date().toISOString();
+  const batch = db.batch();
+  for (const t of treatments) {
+    const doc: SavedTreatment = { name: t.name, regularPrice: t.regularPrice, durationMin: t.durationMin, steps: t.steps, recommend: t.recommend, updatedAt: now };
+    batch.set(col.doc(treatmentKey(t.name)), doc);
+  }
+  await batch.commit();
+}
+
+export async function listTreatments(storeId: string, limit = 20): Promise<SavedTreatment[]> {
+  const snap = await db.collection(STORES).doc(storeId).collection(TREATMENTS).orderBy("updatedAt", "desc").limit(limit).get();
+  return snap.docs.map((d) => d.data() as SavedTreatment);
 }
 
 export const EVENT_ID_RE = /^[A-Za-z0-9]{10,40}$/;

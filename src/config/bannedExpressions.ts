@@ -12,12 +12,54 @@ export type EventIndustry = (typeof EVENT_INDUSTRIES)[number];
 
 export const BANNED_EXPRESSIONS: Record<Country, Record<EventIndustry, string[]>> = {
   KR: {
+    // 효과를 약속하는 표현 기본값 (2026-11-13, 사용자 승인한 초안). "확실히"·"완벽하게"는 단독으로 넣으면
+    // "예약을 확실히 잡아 드려요" 같은 정상 문장도 걸려서 효과 문장 꼴로만 넣었다. "붓기 제거"·"디톡스"는 일단 뺌
     beauty: [
-      // 여기에 한 줄씩 추가 (예: "치료",)
+      "치료",
+      "완치",
+      "처방",
+      "진료",
+      "의학적",
+      "효과 보장",
+      "100% 효과",
+      "확실히 빠",
+      "완벽하게 개선",
+      "완벽한 효과",
+      "즉시 효과",
+      "바로 효과",
+      "한 번에 해결",
+      "1회만에",
+      "영구적",
+      "부작용 없",
+      "통증 없",
+      "주름 제거",
+      "지방 분해",
+      "살이 빠",
+      "독소 배출",
+      "피부 재생",
+      "셀룰라이트 제거",
+      "체형 교정",
+      "리프팅 효과 보장",
+      // 여기에 한 줄씩 추가
     ],
   },
 };
 
 export function bannedFor(country: Country, industry: EventIndustry): string[] {
   return BANNED_EXPRESSIONS[country]?.[industry] ?? [];
+}
+
+/**
+ * 지어내기 쉬운 가게·시술 특징 낱말 (2.1, 2026-11-13 사용자 승인 D-3).
+ * 결과 문구에 이 낱말이 나오는데 사장님 입력(가게 특징·시술 이름·관리 순서·추천 대상·대상·조건·소개·주의사항)에 없으면 실패.
+ * 띄어쓰기는 무시하고 찾는다. 나라 → 업종 별로 둔다.
+ */
+export const INVENTABLE_FEATURES: Record<Country, Record<EventIndustry, string[]>> = {
+  KR: {
+    beauty: ["주차", "여성 전용", "남성 전용", "1인실", "1인 룸", "프라이빗", "예약제", "샤워", "단독 룸", "단독룸", "무료 음료", "커플룸", "커플 룸", "파우더룸", "개인 룸"],
+  },
+};
+
+export function inventableFor(country: Country, industry: EventIndustry): string[] {
+  return INVENTABLE_FEATURES[country]?.[industry] ?? [];
 }

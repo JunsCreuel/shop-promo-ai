@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import { z } from "zod";
 import { requireApiUser } from "@/lib/auth/guards";
 import { buildFacts, validateEventForm } from "@/lib/event/schema";
-import { EVENT_ID_RE, saveStoreAndEvent } from "@/lib/event/store";
+import { EVENT_ID_RE, saveStoreAndEvent, saveTreatmentCatalog } from "@/lib/event/store";
 import { handleRouteError, readJson } from "@/lib/http";
 import { todayIn } from "@/lib/locale/format";
 import { DEFAULT_COUNTRY } from "@/lib/locale/locales";
@@ -32,6 +32,8 @@ export async function POST(request: Request) {
     }
     const facts = buildFacts(v.store, v.event);
     const saved = await saveStoreAndEvent(user.uid, v.store, v.event, facts, body.eventId);
+    // 시술 정보는 다음 행사에서 불러오게 따로 저장 (실패해도 행사 저장은 그대로)
+    await saveTreatmentCatalog(saved.storeId, v.event.treatments).catch((e) => console.warn("[event] 시술 정보 저장 실패", e instanceof Error ? e.message : ""));
     return NextResponse.json({ ok: true, ...saved, facts });
   } catch (err) {
     return handleRouteError(err);

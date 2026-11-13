@@ -74,7 +74,7 @@ export function EventEvalLab() {
             {running && <span className="inline-block h-4 w-4 animate-spin rounded-full border-2 border-white/40 border-t-white" aria-hidden />}
             {running ? "시험 중…" : "시험 돌리기"}
           </button>
-          <span className="text-sm text-muted">고정 입력 3개 · 약 110원 · 1분 안팎</span>
+          <span className="text-sm text-muted">고정 입력 6개 · 약 300원 · 1분 안팎</span>
         </div>
         {msg && (
           <p role="alert" className="text-sm text-red-600">
@@ -90,7 +90,8 @@ export function EventEvalLab() {
             {runs.length > 1 && pick(b, setB, "오른쪽")}
           </div>
           {(ra?.results ?? []).map((res, i) => {
-            const other = rb && rb.id !== ra.id ? rb.results.find((x) => x.fixtureId === res.fixtureId) : undefined;
+            // 같은 입력이 없으면(예: 새로 더한 "-full") 기본 입력의 결과와 짝지어 본다
+            const other = rb && rb.id !== ra.id ? (rb.results.find((x) => x.fixtureId === res.fixtureId) ?? rb.results.find((x) => x.fixtureId === res.fixtureId.replace(/-full$/, ""))) : undefined;
             return (
               <div key={res.fixtureId} className="space-y-3 border-t border-line-soft pt-6">
                 <h2 className="text-base font-bold">
@@ -98,7 +99,7 @@ export function EventEvalLab() {
                 </h2>
                 <div className={`grid gap-4 ${other ? "md:grid-cols-2" : ""}`}>
                   <Result r={res} run={ra} />
-                  {other && rb && <Result r={other} run={rb} />}
+                  {other && rb && <Result r={other} run={rb} label={other.fixtureId !== res.fixtureId ? other.fixtureId : undefined} />}
                 </div>
               </div>
             );
@@ -109,9 +110,10 @@ export function EventEvalLab() {
   );
 }
 
-function Result({ r, run }: { r: EvalRun["results"][number]; run: EvalRun }) {
+function Result({ r, run, label }: { r: EvalRun["results"][number]; run: EvalRun; label?: string }) {
   return (
     <div className="min-w-0 space-y-3">
+      {label && <p className="text-xs text-muted">비교: {label}</p>}
       <p className="text-sm">
         <b className={r.ok ? "text-ink" : "text-red-600"}>{r.ok ? "통과" : `실패 (${r.reason})`}</b>
         <span className="ml-2 text-muted">

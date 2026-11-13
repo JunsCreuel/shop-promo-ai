@@ -1,4 +1,4 @@
-import { discountPercent, formatPercent, formatPeriod, formatPhone, formatPrice, isIsoDate, parsePhone, parsePrice } from "@/lib/locale/format";
+import { discountPercent, formatDuration, formatPercent, formatPeriod, formatPhone, formatPrice, isIsoDate, parsePhone, parsePrice, regionOf } from "@/lib/locale/format";
 import type { Country, Language } from "@/lib/locale/locales";
 
 /**
@@ -29,11 +29,19 @@ export const LIMITS = {
   target: 60,
   intro: 60,
   notice: 80,
+  // 2.1 (2026-11-13): 가게 특징 · 시술별 관리 정보 (모두 선택)
+  features: 3,
+  feature: 20,
+  durationMin: 600,
+  steps: 4,
+  step: 40,
+  recommend: 40,
 } as const;
 
 /** 화면 입력 그대로의 모양 (가격은 "39,000" 같은 글자) */
-export type StoreForm = { name: string; area: string; phone: string; address: string; naverBookingUrl: string };
-export type TreatmentForm = { name: string; regularPrice: string; eventPrice: string };
+export type StoreForm = { name: string; area: string; phone: string; address: string; naverBookingUrl: string; features?: string[] };
+/** duration = 소요 시간(분, 숫자 글자), steps = 관리 순서·특징 (한 줄에 하나), recommend = 추천 대상 — 모두 선택 */
+export type TreatmentForm = { name: string; regularPrice: string; eventPrice: string; duration?: string; steps?: string; recommend?: string };
 export type EventForm = {
   treatments: TreatmentForm[];
   target: string;
@@ -44,9 +52,12 @@ export type EventForm = {
   notice: string;
 };
 
+/** 가게 아래 저장된 시술 정보 (다음 행사에서 불러오기, 행사가는 없음) */
+export type SavedTreatmentForm = { name: string; regularPrice: number | null; durationMin: number | null; steps: string[]; recommend: string };
+
 /** 검사를 통과해 정리된 값 (저장하는 모양) */
-export type StoreInput = { name: string; area: string; phone: string; address: string; naverBookingUrl: string };
-export type TreatmentInput = { name: string; regularPrice: number | null; eventPrice: number };
+export type StoreInput = { name: string; area: string; phone: string; address: string; naverBookingUrl: string; features: string[] };
+export type TreatmentInput = { name: string; regularPrice: number | null; eventPrice: number; durationMin: number | null; steps: string[]; recommend: string };
 export type EventInput = {
   kind: EventKind;
   treatments: TreatmentInput[];
@@ -70,15 +81,35 @@ export type EventFacts = {
   phone: string;
   address: string | null;
   naverBookingUrl: string | null;
-  treatments: { name: string; eventPrice: string; regularPrice: string | null; discount: string | null }[];
+  /** 주소에서 뽑은 지역 (예: "부산 남구"), 주소가 없으면 null — 해시태그에 씀 */
+  region: string | null;
+  /** 가게 특징 (입력 그대로, 없으면 빈 목록) */
+  features: string[];
+  treatments: {
+    name: string;
+    eventPrice: string;
+    regularPrice: string | null;
+    discount: string | null;
+    duration: string | null;
+    steps: string[];
+    recommend: string | null;
+  }[];
   period: string;
   target: string;
   booking: string;
   notice: string | null;
 };
 
-export const emptyStoreForm = (): StoreForm => ({ name: "", area: "", phone: "", address: "", naverBookingUrl: "" });
-export const emptyTreatment = (): TreatmentForm => ({ name: "", regularPrice: "", eventPrice: "" });
+export const emptyStoreForm = (): StoreForm => ({ name: "", area: "", phone: "", address: "", naverBookingUrl: "", features: [] });
+export const emptyTreatment = (): TreatmentForm => ({ name: "", regularPrice: "", eventPrice: "", duration: "", steps: "", recommend: "" });
+
+/** 관리 순서 글(한 줄에 하나, "→" 로 이어 써도 됨)을 줄 목록으로 */
+export function splitSteps(raw: unknown): string[] {
+  return (typeof raw === "string" ? raw : "")
+    .split(/\n|→|->|>/)
+    .map((x) => x.replace(/[\u0000-\u001f\u007f]/g, " ").replace(/^\s*(?:\d+[.)]|[-•·✔✓])\s*/, "").replace(/\s+/g, " ").trim())
+    .filter(Boolean);
+}
 export const emptyEventForm = (): EventForm => ({ treatments: [emptyTreatment()], target: "", startDate: "", endDate: "", booking: "", intro: "", notice: "" });
 
 /** 줄바꿈·제어 문자·겹친 공백을 한 칸으로 */
@@ -118,9 +149,12 @@ export function validateStore(raw: unknown, errors: Errors = {}): StoreInput | n
   else if (!phone) errors["store.phone"] = "전화번호 형식을 확인해 주세요.";
   if (address.length > LIMITS.address) errors["store.address"] = `${LIMITS.address}자 안으로 적어 주세요.`;
   if (url && (url.length > LIMITS.url || !isNaverUrl(url))) errors["store.naverBookingUrl"] = "네이버 예약 링크(https://…naver…)를 넣어 주세요.";
+  const features = (Array.isArray(r.features) ? r.features : []).map((f) => line(f, LIMITS.feature)).filter(Boolean);
+  if (features.length > LIMITS.features) errors["store.features"] = `가게 특징은 ${LIMITS.features}개까지예요.`;
+  else if (features.some((f) => f.length > LIMITS.feature)) errors["store.features"] = `특징 하나는 ${LIMITS.feature}자 안으로 적어 주세요.`;
 
   if (Object.keys(errors).some((k) => k.startsWith("store."))) return null;
-  return { name, area, phone: phone!, address, naverBookingUrl: url };
+  return { name, area, phone: phone!, address, naverBookingUrl: url, features };
 }
 
 export function validateEvent(raw: unknown, today: string, errors: Errors = {}): EventInput | null {
@@ -142,7 +176,16 @@ export function validateEvent(raw: unknown, today: string, errors: Errors = {}):
     if (!rawEvent) errors[`${at}.eventPrice`] = "행사가를 적어 주세요.";
     else if (eventPrice === null) errors[`${at}.eventPrice`] = "숫자만 적어 주세요.";
     else if (regular !== null && eventPrice > regular) errors[`${at}.eventPrice`] = "행사가가 정가보다 높아요.";
-    if (name && eventPrice !== null) treatments.push({ name, regularPrice: regular, eventPrice });
+    // 관리 정보 (선택)
+    const rawDur = typeof o.duration === "string" || typeof o.duration === "number" ? String(o.duration).replace(/분/g, "").trim() : "";
+    const durationMin = rawDur ? (/^\d{1,3}$/.test(rawDur) && Number(rawDur) >= 1 && Number(rawDur) <= LIMITS.durationMin ? Number(rawDur) : NaN) : null;
+    if (Number.isNaN(durationMin)) errors[`${at}.duration`] = "소요 시간은 분 단위 숫자로 적어 주세요.";
+    const steps = splitSteps(o.steps);
+    if (steps.length > LIMITS.steps) errors[`${at}.steps`] = `관리 순서는 ${LIMITS.steps}줄까지예요.`;
+    else if (steps.some((x) => x.length > LIMITS.step)) errors[`${at}.steps`] = `한 줄은 ${LIMITS.step}자 안으로 적어 주세요.`;
+    const recommend = line(o.recommend, LIMITS.recommend);
+    if (recommend.length > LIMITS.recommend) errors[`${at}.recommend`] = `${LIMITS.recommend}자 안으로 적어 주세요.`;
+    if (name && eventPrice !== null) treatments.push({ name, regularPrice: regular, eventPrice, durationMin: Number.isNaN(durationMin) ? null : durationMin, steps, recommend });
   });
 
   const target = line(r.target, LIMITS.target);
@@ -190,6 +233,8 @@ export function buildFacts(store: StoreInput, event: EventInput, country: Countr
     phone: formatPhone(store.phone, country),
     address: store.address || null,
     naverBookingUrl: store.naverBookingUrl || null,
+    region: regionOf(store.address, country),
+    features: store.features ?? [],
     treatments: event.treatments.map((t) => {
       const d = discountPercent(t.regularPrice, t.eventPrice);
       return {
@@ -197,6 +242,9 @@ export function buildFacts(store: StoreInput, event: EventInput, country: Countr
         eventPrice: formatPrice(t.eventPrice, country),
         regularPrice: t.regularPrice !== null ? formatPrice(t.regularPrice, country) : null,
         discount: d !== null ? formatPercent(d, country) : null,
+        duration: t.durationMin ? formatDuration(t.durationMin, country) : null,
+        steps: t.steps ?? [],
+        recommend: t.recommend || null,
       };
     }),
     period: formatPeriod(event.startDate, event.endDate, country),

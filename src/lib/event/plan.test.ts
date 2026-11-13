@@ -17,7 +17,7 @@ function input0() {
 }
 
 const good = {
-  ig_feed: { caption: "수분 진정 관리 39,000원 (44%)\n12월 31일(금)까지 · 첫 방문 고객, 1인 1회\n네이버 예약\n다른 할인과 중복 불가", hashtags: ["#용호동피부관리", "#수분관리", "#첫방문"] },
+  ig_feed: { caption: "수분 진정 관리 39,000원 (44%)\n12월 31일(금)까지 · 첫 방문 고객, 1인 1회\n네이버 예약\n다른 할인과 중복 불가", hashtags: ["#수분관리", "#피부관리", "#부산피부관리", "#부산수분관리", "#용호동피부관리"], careSteps: [] },
   ig_story: { headline: "첫 방문 39,000원", sub: ["12월 31일(금)까지"] },
   naver_booking: { productName: "수분 진정 관리", description: "수분 진정 관리 39,000원 · 12월 31일(금)까지 · 첫 방문 고객, 1인 1회 · 다른 할인과 중복 불가" },
   naver_place_news: { body: "수분 진정 관리 39,000원 · 12월 31일(금)까지 · 첫 방문 고객, 1인 1회 · 네이버 예약 · 다른 할인과 중복 불가" },
@@ -29,7 +29,7 @@ beforeEach(() => create.mockReset());
 describe("세트 기획", () => {
   it("지시문에 채널 설정의 글자 수·꼭 넣을 값과 표기 그대로의 facts 가 들어간다", () => {
     const text = buildRequest(input0());
-    for (const s of ["[ig_feed]", "[naver_booking]", "[naver_place_news]", "[ig_story]", "최대 600자", "최대 25자", "최대 300자", "최대 500자", "해시태그 3~5개", "39,000원", "12월 31일(금)까지", "010-1234-5678", "할인율 44%"]) {
+    for (const s of ["[ig_feed]", "[naver_booking]", "[naver_place_news]", "[ig_story]", "최대 1000자", "최대 25자", "최대 300자", "최대 500자", "해시태그 정확히 5개", "지역: 부산 남구", "39,000원", "12월 31일(금)까지", "010-1234-5678", "할인율 44%"]) {
       expect(text, s).toContain(s);
     }
   });

@@ -128,3 +128,28 @@ export function formatPeriod(start: string | null, end: string, country: Country
   const crossYear = start.slice(0, 4) !== end.slice(0, 4);
   return w.range(formatDate(start, crossYear, country), formatDate(end, crossYear, country));
 }
+
+// ── 소요 시간 · 지역 (2.1 피드 문구 보강, 2026-11-13) ──
+
+/** 60 → "60분" */
+export function formatDuration(min: number, _country: Country = "KR"): string {
+  void _country;
+  return `${min}분`;
+}
+
+/**
+ * 주소에서 해시태그용 지역을 뽑는다. "부산광역시 남구 용호로 100" → "부산 남구", "서울 마포구 망원로" → "서울 마포구".
+ * 시·도 이름은 줄여 쓰고, 구·군·시 하나까지만. 주소가 없거나 알아볼 수 없으면 null.
+ */
+export function regionOf(address: string | null | undefined, _country: Country = "KR"): string | null {
+  void _country;
+  const tokens = (address ?? "").trim().split(/\s+/).filter(Boolean);
+  if (!tokens.length) return null;
+  const top = tokens[0]
+    .replace(/(특별자치시|특별자치도|특별시|광역시|자치시|자치도)$/, "")
+    .replace(/^(경)상(남|북)도$|^(전)라(남|북)도$|^(충)청(남|북)도$/, (...g: string[]) => `${g[1] ?? g[3] ?? g[5]}${g[2] ?? g[4] ?? g[6]}`)
+    .replace(/도$/, "");
+  const sub = tokens.slice(1, 3).find((t) => /(구|군|시)$/.test(t));
+  const out = [top, sub].filter(Boolean).join(" ");
+  return out || null;
+}

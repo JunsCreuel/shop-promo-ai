@@ -31,8 +31,9 @@ export const SET_BUNDLES: Record<Country, BundleId[]> = {
  * allPrices = 모든 시술의 행사가 / anyPrice = 행사가 하나 이상 / period = 시작일(있으면)·종료일 / endDate = 종료일
  * target = 대상·조건 그대로 / notice = 주의사항 그대로(있을 때) / treatmentNames = 모든 시술 이름 그대로
  * booking = 예약 방법 / phoneIfPhoneBooking = 전화 예약(전화·둘 다)이면 전화번호 / areaTag = 해시태그 중 하나에 동네 이름
+ * careEvidence = (근거 칸에 붙임) 본문에 쓴 관리 순서 줄이 사장님이 입력한 줄과 같고 본문에 실제로 들어갔는지 (2.1, 2026-11-13)
  */
-export type MustRule = "allPrices" | "anyPrice" | "period" | "endDate" | "target" | "notice" | "treatmentNames" | "booking" | "phoneIfPhoneBooking" | "areaTag";
+export type MustRule = "allPrices" | "anyPrice" | "period" | "endDate" | "target" | "notice" | "treatmentNames" | "booking" | "phoneIfPhoneBooking" | "areaTag" | "careEvidence";
 
 export type FieldSpec = {
   /** AI 응답 JSON 의 칸 이름 */
@@ -46,6 +47,8 @@ export type FieldSpec = {
   limitSource: "platform" | "ours" | "unverified";
   /** 이 칸에 꼭 들어가야 하는 값 */
   must?: MustRule[];
+  /** 손님에게 보여 주지 않는 검사용 칸 (예: 본문에 쓴 관리 순서 근거) */
+  hidden?: boolean;
 };
 
 export type ChannelSpec = {
@@ -61,10 +64,14 @@ export const CHANNELS: Record<ChannelId, ChannelSpec> = {
     id: "ig_feed",
     bundle: "common",
     fields: [
-      // 우리 기준 (플랫폼 제한 아님): 본문 600자 이내. 인스타 본문 제한은 2,200자로 흔히 알려져 있으나 공식 도움말로 확인하지 못함 (2026-11-13)
-      { key: "caption", kind: "text", maxChars: 600, limitSource: "ours", must: ["treatmentNames", "allPrices", "period", "target", "booking", "phoneIfPhoneBooking", "notice"] },
-      // 우리 기준 (플랫폼 제한 아님): 해시태그 5개. 플랫폼 상한은 30개·5개로 자료가 엇갈려 둘 다 넘지 않는 5개로 정함 (2026-11-13 사용자 결정)
-      { key: "hashtags", kind: "tags", maxChars: 30, minItems: 3, maxItems: 5, limitSource: "ours", must: ["areaTag"] },
+      // 우리 기준 (플랫폼 제한 아님): 본문 1,000자 이내 (2.1 보강, 2026-11-13 사용자 결정 — 600자에서 늘림).
+      // 인스타 본문 제한은 2,200자로 흔히 알려져 있으나 공식 도움말로 확인하지 못함
+      { key: "caption", kind: "text", maxChars: 1000, limitSource: "ours", must: ["treatmentNames", "allPrices", "period", "target", "booking", "phoneIfPhoneBooking", "notice"] },
+      // 우리 기준 (플랫폼 제한 아님): 해시태그 정확히 5개, 순서 = 시술 종류 / 넓은 카테고리 / 지역+업종 / 지역+시술 / 동네+업종 (2026-11-13 사용자 결정).
+      // 플랫폼 상한은 30개·5개로 자료가 엇갈려 둘 다 넘지 않는 5개
+      { key: "hashtags", kind: "tags", maxChars: 30, minItems: 5, maxItems: 5, limitSource: "ours", must: ["areaTag"] },
+      // 검사용 근거 칸 (손님에게 안 보임): 본문 "관리 소개"에 쓴 관리 순서 줄 — 입력한 줄 그대로여야 함 (2.1 사용자 승인 D-2)
+      { key: "careSteps", kind: "lines", maxChars: 60, minItems: 0, maxItems: 12, limitSource: "ours", must: ["careEvidence"], hidden: true },
     ],
   },
   ig_story: {

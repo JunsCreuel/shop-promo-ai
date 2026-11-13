@@ -24,7 +24,8 @@ describe("행사 입력 검사", () => {
     expect(r.ok).toBe(true);
     if (!r.ok) return;
     expect(r.store.phone).toBe("01012345678");
-    expect(r.event.treatments).toEqual([{ name: "수분 관리", regularPrice: 70000, eventPrice: 39000 }]);
+    expect(r.event.treatments).toEqual([{ name: "수분 관리", regularPrice: 70000, eventPrice: 39000, durationMin: null, steps: [], recommend: "" }]);
+    expect(r.store.features).toEqual([]);
     expect(r.event.kind).toBe("first_visit");
   });
 
@@ -87,6 +88,30 @@ describe("행사 입력 검사", () => {
   });
 });
 
+describe("2.1 선택 항목 (가게 특징·소요 시간·관리 순서·추천 대상)", () => {
+  it("비워도 통과하고, 채우면 정리해 facts 에 담는다", () => {
+    const r = check(
+      { features: [" 1인 프라이빗 룸 ", "", "주차 가능"], address: "부산광역시 남구 용호로 100" },
+      { treatments: [{ name: "등 관리", regularPrice: "", eventPrice: "39000", duration: "60분", steps: "1. 등 전체 스트레칭\n- 아로마 오일 관리 → 온열 마무리\n", recommend: " 오래 앉아서 일하시는 분 " }] },
+    );
+    expect(r.ok).toBe(true);
+    if (!r.ok) return;
+    expect(r.store.features).toEqual(["1인 프라이빗 룸", "주차 가능"]);
+    expect(r.event.treatments[0]).toMatchObject({ durationMin: 60, steps: ["등 전체 스트레칭", "아로마 오일 관리", "온열 마무리"], recommend: "오래 앉아서 일하시는 분" });
+    const f = buildFacts(r.store, r.event);
+    expect(f.region).toBe("부산 남구");
+    expect(f.treatments[0]).toMatchObject({ duration: "60분", steps: ["등 전체 스트레칭", "아로마 오일 관리", "온열 마무리"], recommend: "오래 앉아서 일하시는 분" });
+  });
+
+  it("개수·길이·형식을 막는다", () => {
+    expect(errorsOf({ features: ["a", "b", "c", "d"] }, {})["store.features"]).toBeTruthy();
+    const t = (o: object) => ({ treatments: [{ name: "a", regularPrice: "", eventPrice: "1000", ...o }] });
+    expect(errorsOf({}, t({ duration: "한시간" }))["event.treatments.0.duration"]).toBeTruthy();
+    expect(errorsOf({}, t({ steps: "a\nb\nc\nd\ne" }))["event.treatments.0.steps"]).toBeTruthy();
+    expect(errorsOf({}, t({ recommend: "가".repeat(41) }))["event.treatments.0.recommend"]).toBeTruthy();
+  });
+});
+
 describe("그대로 들어가야 할 값 (facts)", () => {
   it("가격·할인율·기간·전화·예약 방법을 표기 문자열로 만든다", () => {
     const r = check({}, {});
@@ -104,14 +129,16 @@ describe("그대로 들어가야 할 값 (facts)", () => {
       booking: "네이버 예약",
       notice: null,
     });
-    expect(f.treatments).toEqual([{ name: "수분 관리", eventPrice: "39,000원", regularPrice: "70,000원", discount: "44%" }]);
+    expect(f.treatments).toEqual([{ name: "수분 관리", eventPrice: "39,000원", regularPrice: "70,000원", discount: "44%", duration: null, steps: [], recommend: null }]);
+    expect(f.region).toBeNull();
+    expect(f.features).toEqual([]);
   });
 });
 
 describe("고정 시험 데이터 3개", () => {
-  it("3개가 있고 모두 검사를 통과한다", () => {
-    expect(EVENT_FIXTURES).toHaveLength(3);
-    expect(new Set(EVENT_FIXTURES.map((f) => f.id)).size).toBe(3);
+  it("6개(기본 3 + 선택 항목을 채운 3)가 있고 모두 검사를 통과한다", () => {
+    expect(EVENT_FIXTURES).toHaveLength(6);
+    expect(new Set(EVENT_FIXTURES.map((f) => f.id)).size).toBe(6);
     for (const fx of EVENT_FIXTURES) {
       const r = validateEventForm({ store: fx.store, event: fx.event }, FIXTURE_TODAY);
       expect(r.ok, fx.id).toBe(true);
@@ -119,7 +146,7 @@ describe("고정 시험 데이터 3개", () => {
   });
 
   it("표기 결과가 바뀌지 않는다 (바뀌면 형식 함수가 바뀐 것)", () => {
-    const facts = EVENT_FIXTURES.map((fx) => {
+    const facts = EVENT_FIXTURES.slice(0, 3).map((fx) => {
       const r = validateEventForm({ store: fx.store, event: fx.event }, FIXTURE_TODAY);
       if (!r.ok) throw new Error(fx.id);
       return buildFacts(r.store, r.event);

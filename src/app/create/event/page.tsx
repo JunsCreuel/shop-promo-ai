@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { StudioShell } from "@/components/layout/StudioShell";
 import EventForm from "@/components/event/EventForm";
 import { getSessionUser } from "@/lib/auth/session";
-import { findStoreForUser, storeToForm } from "@/lib/event/store";
+import { findStoreForUser, listTreatments, storeToForm } from "@/lib/event/store";
 
 export const metadata: Metadata = { title: "첫 방문 이벤트" };
 
@@ -13,9 +13,10 @@ export const metadata: Metadata = { title: "첫 방문 이벤트" };
 export default async function EventPage() {
   const user = await getSessionUser();
   const store = user ? await findStoreForUser(user.uid).catch(() => null) : null;
+  const saved = store ? await listTreatments(store.id).catch(() => []) : [];
   return (
     <StudioShell admin={user?.role === "manager"}>
-      <EventForm initialStore={store ? storeToForm(store) : null} />
+      <EventForm initialStore={store ? storeToForm(store) : null} savedTreatments={saved.map(({ name, regularPrice, durationMin, steps, recommend }) => ({ name, regularPrice, durationMin, steps, recommend }))} />
     </StudioShell>
   );
 }

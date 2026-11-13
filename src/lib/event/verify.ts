@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { channelsFor, type ChannelId, type ChannelSpec, type FieldSpec, type MustRule } from "@/config/channels";
-import { bannedFor, type EventIndustry } from "@/config/bannedExpressions";
+import { bannedFor, inventableFor, type EventIndustry } from "@/config/bannedExpressions";
 import { containsLoose, extractorFor, type FoundDate } from "@/lib/locale/extract";
 import { discountPercent, weekdayOf } from "@/lib/locale/format";
 import type { Country } from "@/lib/locale/locales";
@@ -15,6 +15,8 @@ import type { EventFacts, EventInput } from "./schema";
  *     할인율 = 정가·행사가가 둘 다 있으면 반올림한 정수 % 와 같아야 함, 정가가 없으면 할인율이 나오면 실패
  *     날짜·전화는 표기 차이로 떨어지지 않게 숫자만 뽑아 비교 (lib/locale/extract.ts)
  *  ⑤ 금지 표현 (config/bannedExpressions.ts, 나라 → 업종)
+ *  ⑥ 2.1 (2026-11-13 사용자 승인 D): 입력에 없는 소요 시간·횟수 숫자 / 입력에 없는 관리 순서(근거 칸 careSteps 와 본문의 → 줄) /
+ *     지어내기 쉬운 특징 낱말(주차·여성 전용·1인실 등, 입력에 없으면 실패)
  * 실패 목록은 다시 만들 때 지시문에 붙인다 (설명 문장은 언어별 지시문 파일이 만든다).
  */
 
@@ -39,7 +41,11 @@ export type FailureCode =
   | "wrong_date"
   | "wrong_weekday"
   | "wrong_phone"
-  | "banned";
+  | "banned"
+  | "invented_number"
+  | "invented_steps"
+  | "step_not_in_caption"
+  | "invented_feature";
 
 export type Failure = { code: FailureCode; channel?: ChannelId; field?: string; detail?: string };
 
@@ -111,10 +117,22 @@ const md = (iso: string) => {
   return { y, m, d };
 };
 
-/** 입력한 글(시술 이름·대상·소개·주의사항) 자체에 들어 있는 값은 지어낸 것이 아니다 */
+/** 사장님이 입력한 글 자체에 들어 있는 값은 지어낸 것이 아니다 (시술 이름·관리 순서·추천 대상·대상·소개·주의사항·가게 특징·가게 이름·주소) */
 function inputTexts(b: CheckBasis): string {
-  return [...b.input.treatments.map((t) => t.name), b.input.target, b.input.intro, b.input.notice].join("\n");
+  return [
+    ...b.input.treatments.flatMap((t) => [t.name, ...(t.steps ?? []), t.recommend ?? ""]),
+    b.input.target,
+    b.input.intro,
+    b.input.notice,
+    ...(b.facts.features ?? []),
+    b.facts.storeName,
+    b.facts.address ?? "",
+  ].join("\n");
 }
+
+/** 관리 순서 비교용: 띄어쓰기·문장부호·이모지·화살표를 빼고 */
+const stepKey = (s: string) => s.normalize("NFC").replace(/[^\p{L}\p{N}]/gu, "").toLowerCase();
+const splitArrow = (s: string) => s.split(/→|->|⟶|➡️?|>/).map((x) => x.trim()).filter(Boolean);
 
 export function verifyPlan(plan: PlanOutput, b: CheckBasis, channels: ChannelSpec[] = channelsFor(b.country)): Failure[] {
   const ex = extractorFor(b.country);
@@ -140,7 +158,16 @@ export function verifyPlan(plan: PlanOutput, b: CheckBasis, channels: ChannelSpe
   const needsPhone = b.input.booking === "phone" || b.input.booking === "both";
   const needsNaver = b.input.booking === "naver" || b.input.booking === "both";
 
-  function checkMust(rule: MustRule, text: string, channel: ChannelId, field?: string, tags?: string[]) {
+  const inputSteps = t.flatMap((x) => x.steps ?? []);
+  const stepMatches = (seg: string) => {
+    const k = stepKey(seg);
+    return k.length > 0 && inputSteps.some((st) => {
+      const sk = stepKey(st);
+      return sk === k || (sk.length >= 2 && k.includes(sk)) || (k.length >= 2 && sk.includes(k));
+    });
+  };
+
+  function checkMust(rule: MustRule, text: string, channel: ChannelId, field?: string, tags?: string[], sibling = "", items: string[] = []) {
     const prices = ex.prices(text);
     const dates = ex.dates(text);
     const hasPrice = (won: number) => (won === 0 ? ex.freeWords.some((w) => text.includes(w)) || prices.includes(0) : prices.includes(won));
@@ -181,6 +208,15 @@ export function verifyPlan(plan: PlanOutput, b: CheckBasis, channels: ChannelSpe
       case "areaTag":
         if (!(tags ?? []).some((tag) => containsLoose(tag, b.facts.area))) add({ code: "missing_area_tag", channel, field, detail: b.facts.area });
         break;
+      case "careEvidence":
+        // 근거 칸의 줄은 입력한 관리 순서 그대로여야 하고, 본문에 실제로 들어가 있어야 한다
+        for (const it of items) {
+          for (const seg of splitArrow(it)) {
+            if (!stepMatches(seg)) add({ code: "invented_steps", channel, field, detail: seg });
+            else if (!containsLoose(sibling.replace(/→|->/g, " "), seg) && !stepKey(sibling).includes(stepKey(seg))) add({ code: "step_not_in_caption", channel, field, detail: seg });
+          }
+        }
+        break;
     }
   }
 
@@ -201,8 +237,9 @@ export function verifyPlan(plan: PlanOutput, b: CheckBasis, channels: ChannelSpe
           if (f.kind === "tags" && !/^#[^\s#]+$/.test(it)) add({ code: "bad_tag", channel: c.id, field: f.key, detail: it });
         }
       }
-      // ③ 칸마다 꼭 들어갈 값
-      for (const rule of f.must ?? []) checkMust(rule, textOf(v), c.id, f.key, f.kind === "tags" ? items : undefined);
+      // ③ 칸마다 꼭 들어갈 값 (근거 칸은 같은 채널의 다른 칸 글과 비교)
+      const sibling = c.fields.filter((x) => x.key !== f.key && x.kind === "text").map((x) => textOf(ch[x.key])).join("\n");
+      for (const rule of f.must ?? []) checkMust(rule, textOf(v), c.id, f.key, f.kind === "tags" ? items : undefined, sibling, items);
       allTexts.push({ channel: c.id, field: f.key, text: textOf(v) });
     }
     // ③ 채널 전체에 꼭 들어갈 값
@@ -210,8 +247,21 @@ export function verifyPlan(plan: PlanOutput, b: CheckBasis, channels: ChannelSpe
     for (const rule of c.must ?? []) checkMust(rule, joined, c.id);
   }
 
-  // ④ 지어낸 값 · ⑤ 금지 표현 (모든 칸)
+  // ④ 지어낸 값 · ⑤ 금지 표현 · ⑥ 지어낸 시간·횟수·관리 순서·특징 (모든 칸)
   const banned = bannedFor(b.country, b.industry);
+  const inventable = inventableFor(b.country, b.industry);
+  const allowedDurations = new Set<number>([...t.flatMap((x) => (x.durationMin ? [x.durationMin] : [])), ...ex.durations(fromInput)]);
+  const allowedCounts = new Set<number>([...ex.counts(fromInput), ...t.map((x) => (x.steps ?? []).length).filter((n) => n > 0), t.length]);
+  for (const { channel, field, text } of allTexts) {
+    for (const d of ex.durations(text)) if (!allowedDurations.has(d)) add({ code: "invented_number", channel, field, detail: `${d}분` });
+    for (const n of ex.counts(text)) if (!allowedCounts.has(n)) add({ code: "invented_number", channel, field, detail: `${n}` });
+    for (const word of inventable) if (containsLoose(text, word) && !containsLoose(fromInput, word)) add({ code: "invented_feature", channel, field, detail: word });
+    // 본문의 화살표 줄(관리 순서처럼 보이는 줄)은 입력한 관리 순서여야 한다. 가격 줄(정가 → 행사가)은 빼고
+    for (const ln of text.split("\n")) {
+      if (!/→|->/.test(ln) || ex.prices(ln).length || /\d+\s*%/.test(ln)) continue;
+      for (const seg of splitArrow(ln.replace(/^[^\p{L}\p{N}]+/u, ""))) if (!stepMatches(seg)) add({ code: "invented_steps", channel, field, detail: seg });
+    }
+  }
   for (const { channel, field, text } of allTexts) {
     for (const p of ex.prices(text)) if (!allowedPrices.has(p)) add({ code: "wrong_price", channel, field, detail: `${p}` });
     for (const p of ex.percents(text)) if (!allowedPercents.has(p)) add({ code: "wrong_percent", channel, field, detail: `${p}%` });

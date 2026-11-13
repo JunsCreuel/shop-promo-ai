@@ -1,7 +1,7 @@
 "use client";
 
 import { useMemo, useState, type ReactNode } from "react";
-import { Button, FormField, Input } from "@/components/ui";
+import { Button, FormField, Input, Textarea } from "@/components/ui";
 import { PlanView } from "./PlanView";
 import { cn } from "@/lib/utils/cn";
 import { priceInputValue, todayIn } from "@/lib/locale/format";
@@ -16,6 +16,7 @@ import {
   type Errors,
   type EventFacts,
   type EventForm as EventFormValue,
+  type SavedTreatmentForm,
   type StoreForm,
 } from "@/lib/event/schema";
 
@@ -28,8 +29,9 @@ import {
 const BOOKING_SHORT: Record<BookingMethod, string> = { naver: "네이버 예약", phone: "전화", both: "둘 다" };
 const fieldId = (key: string) => `f-${key.replace(/\./g, "-")}`;
 
-export default function EventForm({ initialStore }: { initialStore: StoreForm | null }) {
-  const [store, setStore] = useState<StoreForm>(initialStore ?? emptyStoreForm());
+export default function EventForm({ initialStore, savedTreatments = [] }: { initialStore: StoreForm | null; savedTreatments?: SavedTreatmentForm[] }) {
+  const [store, setStore] = useState<StoreForm>(initialStore ? { ...emptyStoreForm(), ...initialStore } : emptyStoreForm());
+  const [careOpen, setCareOpen] = useState<Record<number, boolean>>({});
   const [storeOpen, setStoreOpen] = useState(!initialStore);
   const [event, setEvent] = useState<EventFormValue>(emptyEventForm());
   const [moreOpen, setMoreOpen] = useState(false);
@@ -59,12 +61,34 @@ export default function EventForm({ initialStore }: { initialStore: StoreForm | 
   const editTreatment = (i: number, patch: Partial<EventFormValue["treatments"][number]>) =>
     editEvent({ treatments: event.treatments.map((t, j) => (j === i ? { ...t, ...patch } : t)) });
 
+  /** 저장된 시술 불러오기: 빈 시술 칸에 채우고(없으면 하나 더), 행사가는 비워 둔다 */
+  function loadSaved(st: SavedTreatmentForm) {
+    const filled = {
+      name: st.name,
+      regularPrice: st.regularPrice !== null ? priceInputValue(String(st.regularPrice)) : "",
+      eventPrice: "",
+      duration: st.durationMin ? String(st.durationMin) : "",
+      steps: st.steps.join("\n"),
+      recommend: st.recommend,
+    };
+    const empty = event.treatments.findIndex((t) => !t.name.trim());
+    const at = empty >= 0 ? empty : event.treatments.length;
+    if (at >= LIMITS.treatments) return;
+    const list = empty >= 0 ? event.treatments.map((t, j) => (j === empty ? filled : t)) : [...event.treatments, filled];
+    editEvent({ treatments: list });
+    if (filled.duration || filled.steps || filled.recommend) setCareOpen((o) => ({ ...o, [at]: true }));
+    requestAnimationFrame(() => document.getElementById(fieldId(`event.treatments.${at}.eventPrice`))?.focus());
+  }
+  const usedNames = new Set(event.treatments.map((t) => t.name.replace(/\s+/g, "")));
+
   /** 오류가 난 첫 칸으로 (가게 칸이 접혀 있으면 펼친다) */
   function focusFirst(errs: Errors) {
     const first = Object.keys(errs)[0];
     if (!first) return;
     if (first.startsWith("store.")) setStoreOpen(true);
     if (first === "event.intro" || first === "event.notice") setMoreOpen(true);
+    const care = /^event\.treatments\.(\d+)\.(duration|steps|recommend)$/.exec(first);
+    if (care) setCareOpen((o) => ({ ...o, [Number(care[1])]: true }));
     requestAnimationFrame(() => document.getElementById(fieldId(first))?.focus());
   }
 
@@ -167,6 +191,25 @@ export default function EventForm({ initialStore }: { initialStore: StoreForm | 
               <Field k="store.naverBookingUrl" label="네이버 예약 링크" error={err("store.naverBookingUrl")}>
                 <Input id={fieldId("store.naverBookingUrl")} value={store.naverBookingUrl} type="url" inputMode="url" placeholder="https://naver.me/…" invalid={!!err("store.naverBookingUrl")} onChange={(e) => editStore({ naverBookingUrl: e.target.value.trim() })} />
               </Field>
+              <Field k="store.features" label="가게 특징" error={err("store.features")}>
+                <div className="space-y-2">
+                  {[0, 1, 2].map((j) => (
+                    <Input
+                      key={j}
+                      id={j === 0 ? fieldId("store.features") : undefined}
+                      aria-label={`가게 특징 ${j + 1}`}
+                      value={store.features?.[j] ?? ""}
+                      maxLength={LIMITS.feature + 5}
+                      placeholder={["1인 프라이빗 룸", "주차 가능", "여성 전용"][j]}
+                      invalid={!!err("store.features")}
+                      onChange={(e) => {
+                        const next = [0, 1, 2].map((x) => (x === j ? e.target.value : (store.features?.[x] ?? "")));
+                        editStore({ features: next });
+                      }}
+                    />
+                  ))}
+                </div>
+              </Field>
             </div>
           )}
         </Section>
@@ -175,6 +218,24 @@ export default function EventForm({ initialStore }: { initialStore: StoreForm | 
         <Section title="행사">
           <div className="space-y-5">
             <div className="space-y-3">
+              {savedTreatments.length > 0 && (
+                <div className="flex flex-wrap gap-2" role="group" aria-label="저장된 시술">
+                  {savedTreatments.map((st) => {
+                    const used = usedNames.has(st.name.replace(/\s+/g, ""));
+                    return (
+                      <button
+                        key={st.name}
+                        type="button"
+                        disabled={used || (event.treatments.every((t) => t.name.trim()) && event.treatments.length >= LIMITS.treatments)}
+                        onClick={() => loadSaved(st)}
+                        className="h-9 rounded-full border border-line bg-white px-3.5 text-sm text-body hover:bg-subtle disabled:opacity-40"
+                      >
+                        {st.name}
+                      </button>
+                    );
+                  })}
+                </div>
+              )}
               {event.treatments.map((t, i) => (
                 <fieldset key={i} aria-label={`시술 ${i + 1}`} className="space-y-2.5 rounded-card border border-line-soft p-3.5">
                   <div className="flex items-center justify-between">
@@ -203,6 +264,58 @@ export default function EventForm({ initialStore }: { initialStore: StoreForm | 
                     <Price id={fieldId(`event.treatments.${i}.eventPrice`)} label="행사가" required value={t.eventPrice} placeholder="39,000" invalid={!!err(`event.treatments.${i}.eventPrice`)} onChange={(v) => editTreatment(i, { eventPrice: v })} />
                   </div>
                   <Err msg={err(`event.treatments.${i}.regularPrice`) ?? err(`event.treatments.${i}.eventPrice`)} />
+                  <div className="rounded-xl border border-line-soft">
+                    <button
+                      type="button"
+                      aria-expanded={Boolean(careOpen[i])}
+                      onClick={() => setCareOpen((o) => ({ ...o, [i]: !o[i] }))}
+                      className="flex h-11 w-full items-center justify-between px-3.5 text-[15px] font-medium text-ink"
+                    >
+                      관리 정보 <span className="text-sm font-normal text-muted">{careOpen[i] ? "접기" : "선택"}</span>
+                    </button>
+                    {careOpen[i] && (
+                      <div className="space-y-3 border-t border-line-soft px-3.5 pb-3.5 pt-3">
+                        <label className="block space-y-1">
+                          <span className="text-sm text-muted">소요 시간</span>
+                          <span className="relative block w-32">
+                            <Input
+                              id={fieldId(`event.treatments.${i}.duration`)}
+                              value={t.duration ?? ""}
+                              inputMode="numeric"
+                              placeholder="60"
+                              invalid={!!err(`event.treatments.${i}.duration`)}
+                              className="pr-9 text-right tabular-nums"
+                              onChange={(e) => editTreatment(i, { duration: e.target.value.replace(/\D/g, "").slice(0, 3) })}
+                            />
+                            <span className="pointer-events-none absolute right-3.5 top-1/2 -translate-y-1/2 text-[15px] text-muted">분</span>
+                          </span>
+                        </label>
+                        <label className="block space-y-1">
+                          <span className="text-sm text-muted">관리 순서·특징 (한 줄에 하나, 4줄까지)</span>
+                          <Textarea
+                            id={fieldId(`event.treatments.${i}.steps`)}
+                            rows={4}
+                            value={t.steps ?? ""}
+                            placeholder={"등 전체 스트레칭\n아로마 오일 관리\n온열 마무리"}
+                            invalid={!!err(`event.treatments.${i}.steps`)}
+                            onChange={(e) => editTreatment(i, { steps: e.target.value })}
+                          />
+                        </label>
+                        <label className="block space-y-1">
+                          <span className="text-sm text-muted">추천 대상</span>
+                          <Input
+                            id={fieldId(`event.treatments.${i}.recommend`)}
+                            value={t.recommend ?? ""}
+                            maxLength={LIMITS.recommend + 5}
+                            placeholder="오래 앉아서 일하시는 분"
+                            invalid={!!err(`event.treatments.${i}.recommend`)}
+                            onChange={(e) => editTreatment(i, { recommend: e.target.value })}
+                          />
+                        </label>
+                        <Err msg={err(`event.treatments.${i}.duration`) ?? err(`event.treatments.${i}.steps`) ?? err(`event.treatments.${i}.recommend`)} />
+                      </div>
+                    )}
+                  </div>
                 </fieldset>
               ))}
               {event.treatments.length < LIMITS.treatments && (

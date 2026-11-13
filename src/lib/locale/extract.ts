@@ -10,6 +10,10 @@ import type { Country } from "./locales";
 export type FoundDate = { y: number | null; m: number; d: number; weekday: number | null };
 
 type Extractor = {
+  /** 소요 시간 (분): "60분" · "1시간 30분" · "1시간" */
+  durations(text: string): number[];
+  /** 횟수·개수: "3회" · "4가지" · "3단계" · "2번" */
+  counts(text: string): number[];
   prices(text: string): number[];
   percents(text: string): number[];
   dates(text: string): FoundDate[];
@@ -23,6 +27,18 @@ type Extractor = {
 const WEEKDAYS_KR = "일월화수목금토";
 
 const KR: Extractor = {
+  durations(text) {
+    const out: number[] = [];
+    const s = text.replace(/(\d+)\s*시간(?:\s*(\d+)\s*분)?/g, (...g: string[]) => {
+      out.push(Number(g[1]) * 60 + (g[2] ? Number(g[2]) : 0));
+      return " ";
+    });
+    for (const m of s.matchAll(/(\d+)\s*분(?!의)/g)) out.push(Number(m[1]));
+    return out;
+  },
+  counts(text) {
+    return [...text.matchAll(/(\d+)\s*(?:회|가지|단계|번)(?![지길호])/g)].map((m) => Number(m[1]));
+  },
   prices(text) {
     const out: number[] = [];
     let s = text;

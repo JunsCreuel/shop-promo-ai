@@ -4,7 +4,7 @@ import type { SessionUser } from "@/lib/types";
 
 /** POST /api/event 단위 테스트 (로그인·Firestore 는 가짜로 바꾼다) */
 vi.mock("@/lib/auth/guards", () => ({ requireApiUser: vi.fn() }));
-vi.mock("@/lib/event/store", () => ({ EVENT_ID_RE: /^[A-Za-z0-9]{10,40}$/, saveStoreAndEvent: vi.fn() }));
+vi.mock("@/lib/event/store", () => ({ EVENT_ID_RE: /^[A-Za-z0-9]{10,40}$/, saveStoreAndEvent: vi.fn(), saveTreatmentCatalog: vi.fn(async () => undefined) }));
 
 const guards = await import("@/lib/auth/guards");
 const store = await import("@/lib/event/store");
@@ -35,12 +35,13 @@ describe("POST /api/event", () => {
     expect(res.status).toBe(200);
     const json = await res.json();
     expect(json).toMatchObject({ ok: true, storeId: "store1", eventId: "event12345" });
-    expect(json.facts.treatments[0]).toEqual({ name: "수분 관리", eventPrice: "39,000원", regularPrice: "70,000원", discount: "44%" });
+    expect(json.facts.treatments[0]).toMatchObject({ name: "수분 관리", eventPrice: "39,000원", regularPrice: "70,000원", discount: "44%" });
     expect(json.facts.phone).toBe("010-1234-5678");
     const [uid, s, e, facts, eventId] = vi.mocked(store.saveStoreAndEvent).mock.calls[0];
     expect(uid).toBe("u1");
     expect(s.phone).toBe("01012345678");
-    expect(e.treatments[0]).toEqual({ name: "수분 관리", regularPrice: 70000, eventPrice: 39000 });
+    expect(e.treatments[0]).toEqual({ name: "수분 관리", regularPrice: 70000, eventPrice: 39000, durationMin: null, steps: [], recommend: "" });
+    expect(store.saveTreatmentCatalog).toHaveBeenCalledWith("store1", e.treatments);
     expect(facts.booking).toBe("전화 예약");
     expect(eventId).toBeUndefined();
   });

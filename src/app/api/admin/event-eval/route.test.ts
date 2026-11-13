@@ -25,11 +25,11 @@ beforeEach(() => {
 });
 
 describe("POST /api/admin/event-eval", () => {
-  it("고정 입력 3개를 돌려 저장하고 잠금을 푼다", async () => {
+  it("고정 입력 6개를 돌려 저장하고 잠금을 푼다", async () => {
     const res = await POST(req());
     expect(res.status).toBe(200);
-    expect(planMod.generatePlan).toHaveBeenCalledTimes(3);
-    expect(vi.mocked(ev.saveEvalRun).mock.calls[0][0].results).toHaveLength(3);
+    expect(planMod.generatePlan).toHaveBeenCalledTimes(6);
+    expect(vi.mocked(ev.saveEvalRun).mock.calls[0][0].results).toHaveLength(6);
     expect(ev.releaseEvalLock).toHaveBeenCalled();
   });
 

@@ -40,7 +40,7 @@ export async function POST(request: Request) {
 
     const { store, event, storeId } = found;
     const facts = buildFacts(
-      { name: store.name, area: store.area, phone: store.phone, address: store.address ?? "", naverBookingUrl: store.naverBookingUrl ?? "" },
+      { name: store.name, area: store.area, phone: store.phone, address: store.address ?? "", naverBookingUrl: store.naverBookingUrl ?? "", features: store.features ?? [] },
       event.input,
       store.country,
       store.language,
