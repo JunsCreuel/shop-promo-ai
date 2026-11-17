@@ -48,6 +48,7 @@ export type ShowcaseCard = { id: string; imageUrl: string; label: string; indust
 
 let cache: { at: number; cards: ShowcaseCard[] } | null = null;
 const CACHE_MS = 60_000;
+const READ_TIMEOUT_MS = 2_000;
 
 export async function listShowcase(): Promise<ShowcaseItem[]> {
   const snap = await db.collection(COL).orderBy("createdAt", "desc").limit(100).get();
@@ -59,7 +60,9 @@ export async function landingShowcase(): Promise<ShowcaseCard[]> {
   if (cache && Date.now() - cache.at < CACHE_MS) return cache.cards;
   try {
     // 보이기 + 날짜 순은 복합 색인이 필요해서(App Hosting 이 색인을 올리지 않음) 날짜 순으로 읽고 코드에서 거른다
-    const cards = (await listShowcase())
+    // 읽기가 오래 걸리면 첫 화면을 붙잡지 않는다 (2초 넘으면 기본 그림으로)
+    const items = await Promise.race([listShowcase(), new Promise<never>((_, reject) => setTimeout(() => reject(new Error("timeout")), READ_TIMEOUT_MS))]);
+    const cards = items
       .filter((x) => x.visible && x.kind === "design" && x.w && x.h)
       .slice(0, LANDING_MAX)
       .map((x) => ({ id: x.id, imageUrl: x.imageUrl, label: x.label ?? "", industry: x.industry ?? "", w: x.w ?? 0, h: x.h ?? 0 }));
