@@ -3,6 +3,7 @@ import { FieldValue } from "firebase-admin/firestore";
 import { db } from "@/lib/firebase/admin";
 import { kstDate } from "@/lib/utils/time";
 import type { SessionUser } from "@/lib/types";
+import { ALL_STEPS, type FunnelDay, type FunnelStep } from "./funnelSteps";
 
 /**
  * 관리자 통계용 사용 기록 (2026-10-26). 하루 한 문서 usage/{YYYY-MM-DD, 한국 시간}:
@@ -10,6 +11,7 @@ import type { SessionUser } from "@/lib/types";
  *   credits 손님이 쓴 크레딧 · active.{uid} 그날 무언가를 한 손님 · industries.{업종} 분석한 가게 업종
  *   review.{ready|fix|unknown} 디자인 검수 판정 (받은 그림 그대로 상용 가능 / 손볼 곳 있음 / 판정 없음) · flaws.{종류} 검수가 찾은 문제 종류 (관리자 포함, 2026-11-12)
  *   ms.{작업} 걸린 시간 합(밀리초) · msN.{작업} 잰 횟수 (관리자 포함: 어느 단계가 느린지 실제 숫자로 보려고, 2026-11-10)
+ *   funnelHits.{단계} 단계 횟수 · funnelUsers.{단계}.{uid} 그 단계를 지난 손님 (가입부터 다운로드까지, 2026-11-17 P-004, 단계는 funnelSteps.ts)
  * 기록이 실패해도 본 작업은 그대로 진행한다 (await 하지 않아도 되게 오류를 삼킨다).
  */
 
@@ -77,6 +79,18 @@ export async function recordIndustry(user: SessionUser, industry: string): Promi
   }
 }
 
+/** 기다리는 시간 제한 (기록이 늦어도 로그인·만들기를 붙잡지 않게). 시간이 지나면 기록은 뒤에서 마저 하거나 버린다 */
+const FUNNEL_WAIT_MS = 2000;
+
+/** 퍼널 한 단계 (관리자는 세지 않음). 로그인한 사람이면 그날 uid 도 남겨 사람 수로 센다. 2초 넘게 걸리면 기다리지 않는다 */
+export async function recordFunnel(step: FunnelStep, who: { uid: string; role: string } | null): Promise<void> {
+  if (who?.role === "manager") return;
+  const write = dayRef()
+    .set({ funnelHits: { [step]: FieldValue.increment(1) }, ...(who ? { funnelUsers: { [step]: { [who.uid]: true } } } : {}) }, { merge: true })
+    .catch(() => undefined); // 통계용이라 무시
+  await Promise.race([write, new Promise((ok) => setTimeout(ok, FUNNEL_WAIT_MS))]);
+}
+
 export type DayUsage = {
   day: string;
   actions: Record<string, number>;
@@ -89,6 +103,8 @@ export type DayUsage = {
   msN: Record<string, number>;
   review: Record<string, number>;
   flaws: Record<string, number>;
+  /** 퍼널 (그날 단계 횟수 · 단계를 지난 uid · 무언가를 한 uid) */
+  funnel: FunnelDay;
 };
 
 /** 최근 days 일 (오늘 포함, 오래된 날부터) */
@@ -96,7 +112,12 @@ export async function loadUsage(days: number): Promise<DayUsage[]> {
   const ids = Array.from({ length: days }, (_, i) => kstDate(new Date(Date.now() - (days - 1 - i) * 86_400_000)));
   const snaps = await db.getAll(...ids.map((id) => db.collection(USAGE).doc(id)));
   return snaps.map((s, i) => {
-    const d = (s.data() ?? {}) as Partial<{ actions: Record<string, number>; staff: Record<string, number>; refunds: Record<string, number>; credits: number; active: Record<string, boolean>; industries: Record<string, number>; ms: Record<string, number>; msN: Record<string, number>; review: Record<string, number>; flaws: Record<string, number> }>;
-    return { day: ids[i], actions: d.actions ?? {}, staff: d.staff ?? {}, refunds: d.refunds ?? {}, credits: d.credits ?? 0, active: Object.keys(d.active ?? {}).length, industries: d.industries ?? {}, ms: d.ms ?? {}, msN: d.msN ?? {}, review: d.review ?? {}, flaws: d.flaws ?? {} };
+    const d = (s.data() ?? {}) as Partial<{ actions: Record<string, number>; staff: Record<string, number>; refunds: Record<string, number>; credits: number; active: Record<string, boolean>; industries: Record<string, number>; ms: Record<string, number>; msN: Record<string, number>; review: Record<string, number>; flaws: Record<string, number>; funnelHits: Record<string, number>; funnelUsers: Record<string, Record<string, boolean>> }>;
+    const funnel: FunnelDay = {
+      hits: Object.fromEntries(ALL_STEPS.map((k) => [k, d.funnelHits?.[k] ?? 0])),
+      users: Object.fromEntries(ALL_STEPS.map((k) => [k, Object.keys(d.funnelUsers?.[k] ?? {})])),
+      active: Object.keys(d.active ?? {}),
+    };
+    return { day: ids[i], actions: d.actions ?? {}, staff: d.staff ?? {}, refunds: d.refunds ?? {}, credits: d.credits ?? 0, active: Object.keys(d.active ?? {}).length, industries: d.industries ?? {}, ms: d.ms ?? {}, msN: d.msN ?? {}, review: d.review ?? {}, flaws: d.flaws ?? {}, funnel };
   });
 }

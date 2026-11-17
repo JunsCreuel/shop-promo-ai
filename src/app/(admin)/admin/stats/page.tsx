@@ -6,6 +6,7 @@ import { PLAN_CARDS } from "@/lib/credits/plans";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { countOnboarding } from "@/lib/onboarding/store";
 import { SOURCES, SOURCE_IDS, VOLUMES, VOLUME_IDS } from "@/components/onboarding/questions";
+import { summarizeFunnel, type FunnelRow } from "@/lib/admin/funnelSteps";
 
 export const metadata: Metadata = { title: "통계" };
 export const dynamic = "force-dynamic";
@@ -30,8 +31,8 @@ const ACTION_LABEL: Record<string, string> = {
   blog: "블로그 글",
   finish: "3D 마무리 렌더",
 };
-/** 한 번 쓸 때 AI 원가 (원, 대략. CLAUDE.md 요금제 결정의 계산 기준) */
-const COST_WON: Record<string, number> = { clarify: 10, fill: 20, analyze: 35, design: 30, image: 100, imageSet: 250, edit: 30, upscale: 59, research: 150, cards: 70, rewrite: 15, blog: 110, finish: 220 };
+/** 한 번 쓸 때 AI 원가 (원, 대략. CLAUDE.md 요금제 결정의 계산 기준. analyze 는 배치 설계도가 붙은 뒤 약 70원, 2026-11-17 고침) */
+const COST_WON: Record<string, number> = { clarify: 10, fill: 20, analyze: 70, design: 30, image: 100, imageSet: 250, edit: 30, upscale: 59, research: 150, cards: 70, rewrite: 15, blog: 110, finish: 220 };
 
 /** 검수가 찾은 문제 종류 (lib/auto/edit.ts REVIEW_FLAWS) */
 const FLAW_LABEL: [string, string][] = [
@@ -106,6 +107,10 @@ export default async function StatsPage() {
   const credits30 = usage.reduce((n, d) => n + d.credits, 0);
   const cost30 = actions.reduce((n, a) => n + (sumOf(usage, "actions", a) - sumOf(usage, "refunds", a)) * (COST_WON[a] ?? 0), 0);
   const active7 = week.reduce((n, d) => n + d.active, 0);
+  const funnel7 = summarizeFunnel(week.map((d) => d.funnel));
+  const funnel30 = summarizeFunnel(usage.map((d) => d.funnel));
+  const unit = (r: FunnelRow) => (r.unit === "hits" ? "회" : "명");
+  const rate = (r: FunnelRow) => (r.rate === null ? "—" : `${r.rate}%`);
 
   const tiles = [
     { label: "전체 가입자", value: num(usersAll), sub: `7일 +${num(users7)} · 30일 +${num(users30)}` },
@@ -127,6 +132,42 @@ export default async function StatsPage() {
           </div>
         ))}
       </div>
+
+      <section>
+        <h2 className="text-lg font-bold">가입부터 다운로드까지</h2>
+        <p className="mt-1 text-sm text-muted">2026-11-17 부터 쌓임 · 관리자 계정 제외 · 로그인 전 단계는 횟수, 로그인 뒤 단계는 사람 수 (기간 안 중복 없이)</p>
+        <div className="mt-3 overflow-x-auto rounded-card border border-line">
+          <table className="w-full min-w-[560px] text-left text-sm">
+            <thead className="bg-subtle text-muted">
+              <tr>
+                <th className="px-4 py-2.5 font-medium">단계</th>
+                <th className="px-4 py-2.5 text-right font-medium">7일</th>
+                <th className="px-4 py-2.5 text-right font-medium">앞 단계 대비</th>
+                <th className="px-4 py-2.5 text-right font-medium">30일</th>
+                <th className="px-4 py-2.5 text-right font-medium">앞 단계 대비</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-line tabular-nums">
+              {funnel30.rows.map((r30, i) => {
+                const r7 = funnel7.rows[i];
+                return (
+                  <tr key={r30.id}>
+                    <td className="px-4 py-2.5">{r30.label}</td>
+                    <td className="px-4 py-2.5 text-right">{`${num(r7.value)}${unit(r7)}`}</td>
+                    <td className="px-4 py-2.5 text-right text-muted">{rate(r7)}</td>
+                    <td className="px-4 py-2.5 text-right">{`${num(r30.value)}${unit(r30)}`}</td>
+                    <td className="px-4 py-2.5 text-right text-muted">{rate(r30)}</td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+        </div>
+        <p className="mt-3 text-sm text-body tabular-nums">
+          {funnel30.side.map((r, i) => `${r.label} 7일 ${num(funnel7.side[i].value)}회 · 30일 ${num(r.value)}회`).join(" / ")}
+          {` / 다시 온 사람(이틀 이상) 7일 ${num(funnel7.returning)}명 · 30일 ${num(funnel30.returning)}명 (30일 이용 ${num(funnel30.activeUsers)}명 중)`}
+        </p>
+      </section>
 
       <section>
         <h2 className="text-lg font-bold">기능별 사용</h2>

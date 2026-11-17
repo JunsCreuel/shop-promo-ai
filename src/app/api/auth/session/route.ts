@@ -6,6 +6,7 @@ import { homePathFor, parseManagerEmails, roleForEmail, safeNextPath } from "@/l
 import { createSessionFromIdToken, revokeSession, sessionCookieOptions } from "@/lib/auth/session";
 import { getShopByOwnerUid } from "@/lib/db/shops";
 import { createUserIfMissing, getUser, updateUser } from "@/lib/db/users";
+import { recordFunnel } from "@/lib/admin/usage";
 import { getManagerEmailsRaw, isUsingEmulators } from "@/lib/env";
 import { HttpError, assertSameOrigin, handleRouteError, jsonError, readJson } from "@/lib/http";
 import { clientIpFrom } from "@/lib/security/clientIp";
@@ -76,13 +77,16 @@ async function findOrCreateUser(input: {
     if (input.google) throw new HttpError(403, "consent_required", "약관 동의가 필요해요.");
     throw new HttpError(403, "forbidden", "가입 절차를 마치지 않은 계정이에요. 회원가입 화면에서 다시 가입해 주세요.");
   }
-  return createUserIfMissing({
+  const created = await createUserIfMissing({
     uid: input.uid,
     role: wantsManager ? "manager" : "owner",
     email: input.email ?? "",
     name: cleanSingleLine(input.profile?.name ?? ""),
     phone: cleanSingleLine(input.profile?.phone ?? ""),
   });
+  // 퍼널: 새 가입 (관리자는 recordFunnel 이 세지 않음, 실패해도 로그인은 그대로)
+  await recordFunnel("signup", created);
+  return created;
 }
 
 export async function POST(request: Request) {

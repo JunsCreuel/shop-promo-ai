@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { pingFunnel } from "@/components/funnel/ping";
 
 /**
  * 만든 그림 저장 (2026-10-25 사용자 결정: 앱 대신 웹 + 휴대폰 공유).
@@ -29,6 +30,13 @@ function download(f: SaveFile) {
 
 export async function saveFiles(files: SaveFile[]): Promise<SaveResult> {
   if (!files.length) return "cancel";
+  const r = await saveFilesNow(files);
+  // 퍼널: 실제로 저장(공유 창으로 보냈거나 내려받음)했을 때만 (관리자 통계 "가입부터 다운로드까지")
+  if (r === "shared" || r === "downloaded") pingFunnel("download");
+  return r;
+}
+
+async function saveFilesNow(files: SaveFile[]): Promise<SaveResult> {
   const list = files.map((f) => new File([f.blob], f.name, { type: f.blob.type || "image/png" }));
   if (isPhone() && navigator.canShare?.({ files: list })) {
     try {

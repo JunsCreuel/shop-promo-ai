@@ -15,6 +15,7 @@ import { getSessionUser } from "@/lib/auth/session";
 import { getSiteContent } from "@/lib/content/store";
 import { landingShowcase } from "@/lib/showcase/store";
 import { DEFAULT_SHOWCASE } from "@/lib/showcase/defaults";
+import { FunnelPing } from "@/components/funnel/FunnelPing";
 
 /**
  * 서비스 소개 화면 ( / ). 2026-11-17 새로 만듦 — 사용자 지시 "Trek 버전을 좀 밝게", 기법 출처 docs/design/landing-references.md.
@@ -23,7 +24,7 @@ import { DEFAULT_SHOWCASE } from "@/lib/showcase/defaults";
  *
  * 구성
  * 1. 떠 있는 알약 메뉴
- * 2. 첫 화면 — 왼쪽 제목·입력창, 오른쪽 결과물 3장 + 쪽지. 뒤에 앞 결과물을 흐리게 깔아 밝게 녹임
+ * 2. 첫 화면 — 왼쪽 제목·설명·입력창만 (알약 머리글·점 세 개 특징은 2026-11-17 사용자 지시로 없앰), 오른쪽 결과물 3장. 뒤에 앞 결과물을 흐리게 깔아 밝게 녹임
  * 3. 예시 띠 (관리자가 올린 결과물, 없으면 기본)
  * 4. 큰 한 문장
  * 5. 챕터 01 적기 · 02 고르기 · 03 고치고 뽑기
@@ -56,7 +57,6 @@ const FAQS = [
   },
 ];
 
-const POINTS = ["시안 4장", "실제 인쇄 크기", "말로 고치기"];
 const STATEMENT = ["머릿속에만", "있던", "이번", "행사를", "가게", "앞에", "거는", "홍보물로."];
 
 export default async function Home({ searchParams }: PageProps<"/">) {
@@ -66,6 +66,7 @@ export default async function Home({ searchParams }: PageProps<"/">) {
   return (
     <SiteTextProvider texts={content.texts} lists={content.lists} admin={user?.role === "manager"}>
       <div className="bg-white text-ink">
+        <FunnelPing step="landing" />
         {/* 1. 떠 있는 알약 메뉴 */}
         <header className="sticky top-0 z-30 px-4 pt-3">
           <div className="relative mx-auto flex h-16 max-w-[1120px] items-center justify-between rounded-full border border-line-soft bg-white/85 pl-6 pr-2 shadow-float backdrop-blur">
@@ -109,10 +110,7 @@ export default async function Home({ searchParams }: PageProps<"/">) {
         <main>
           {/* 2. 첫 화면: 결과물 회전목마 + 뒤 배경 + 맥락 쪽지 (HeroScene), 왼쪽 글은 여기서 그려 넘긴다 */}
           <HeroScene>
-                <p className="inline-flex rounded-full bg-brand-100 px-4 py-1 text-sm font-medium text-brand-700">
-                  <E k="home2.hero.label" def="동네 가게 홍보물 스튜디오" />
-                </p>
-                <h1 className="mt-6 font-display text-3xl font-extrabold leading-tight tracking-tight md:text-4xl">
+                <h1 className="font-display text-3xl font-extrabold leading-tight tracking-tight md:text-4xl">
                   <span className="block">
                     <E k="home2.hero.line1" def="적은 그대로," />
                   </span>
@@ -124,14 +122,6 @@ export default async function Home({ searchParams }: PageProps<"/">) {
                   <E k="home2.hero.sub" def="가게 이름과 이번 행사만 적으면 X배너·포스터·현수막·카드뉴스 시안 4장이 나와요." />
                 </p>
                 <HeroInput tone="light" className="mt-8" />
-                <ul className="mt-6 flex flex-wrap gap-x-6 gap-y-2 text-sm text-muted">
-                  {POINTS.map((p) => (
-                    <li key={p} className="inline-flex items-center gap-2">
-                      <span aria-hidden className="h-1.5 w-1.5 rounded-full bg-brand-500" />
-                      {p}
-                    </li>
-                  ))}
-                </ul>
           </HeroScene>
 
           {/* 3. 예시 띠 */}

@@ -29,6 +29,7 @@ import type { Layer } from "../banner-editor/templates";
 import { onCredits } from "./aiClient";
 import { RecentWorks } from "@/components/layout/RecentWorks";
 import { useSaveFiles } from "@/components/ui/saveFiles";
+import { pingFunnel } from "@/components/funnel/ping";
 import { lookFromText, type PhotoLook } from "./looks";
 import { SCENE_FONTS, SCENE_FONT_LABELS, buildScene, type SceneFont, type SceneSpec } from "../scene3d/spec";
 import { canRender3d, renderScene } from "../scene3d/render";
@@ -762,6 +763,8 @@ export default function AutoCreate({ initialName = "", initialIndustry = "", ini
     // 글자만인 설계도는 사진이 빈 문자열이라 undefined 로만 확인한다
     // 다른 시안의 사진이 아직 오는 중이어도, 다 그려진 시안은 바로 고를 수 있다
     if (!result || result.photos?.[i] === undefined || result.pending?.[i] || (result.photoStatus === "loading" && !result.pending)) return;
+    // 퍼널: 시안을 고름 (관리자 통계 "가입부터 다운로드까지")
+    pingFunnel("pick");
     if (result.pickPhoto === i) return setResult((x) => (x ? { ...x, picked: true, photoStatus: x.pending ? "idle" : x.photoStatus } : x));
     const id = req.current;
     const src = result.photos![i];

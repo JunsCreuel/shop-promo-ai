@@ -7,6 +7,7 @@ import { getSessionUser } from "@/lib/auth/session";
 import { getCreditStatus } from "@/lib/credits/credits";
 import { getSiteContent } from "@/lib/content/store";
 import { SiteTextProvider } from "@/components/content/SiteText";
+import { FunnelPing } from "@/components/funnel/FunnelPing";
 
 export const metadata: Metadata = { title: "배너 자동 제작" };
 
@@ -27,6 +28,7 @@ export default async function CreatePage({ searchParams }: PageProps<"/create">)
   if (user && !isAdmin && profile === null && !d) redirect("/create/welcome");
   return (
     <StudioShell admin={isAdmin}>
+      <FunnelPing step="create" />
       <SiteTextProvider texts={{}} lists={content.lists} admin={false}>
         <AutoLoader initialName={typeof name === "string" ? name.slice(0, 40) : (profile?.shopName ?? "")} initialIndustry={profile?.industry ?? ""} initialCredits={credits} initialDesignId={typeof d === "string" ? d.slice(0, 40) : null} />
       </SiteTextProvider>

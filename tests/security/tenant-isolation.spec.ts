@@ -80,6 +80,7 @@ const PUBLIC_EXPECTATIONS: Record<string, number[]> = {
   "POST /api/auth/session": [400],
   "DELETE /api/auth/session": [200], // 로그아웃: 쿠키가 없으면 할 일 없음
   "DELETE /api/auth/acting-shop": [200], // 쿠키 지우기만
+  "POST /api/funnel": [400], // 퍼널 알림: 첫 화면·로그인·요금제 화면은 로그인 없이 받음 (여기 본문엔 step 이 없어 400)
 };
 
 /**

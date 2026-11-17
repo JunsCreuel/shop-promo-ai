@@ -4,6 +4,7 @@ import { homePathFor, safeNextPath } from "@/lib/auth/roles";
 import { getSessionUser } from "@/lib/auth/session";
 import { GoogleLogin } from "@/components/auth/GoogleLogin";
 import { Notice } from "@/components/ui/Notice";
+import { FunnelPing } from "@/components/funnel/FunnelPing";
 
 export const metadata: Metadata = { title: "로그인" };
 
@@ -32,6 +33,7 @@ export default async function LoginPage({ searchParams }: PageProps<"/login">) {
         </Notice>
       )}
       <GoogleLogin next={next} />
+      <FunnelPing step="login" />
     </>
   );
 }
