@@ -18,14 +18,13 @@ export const FULL_MODEL = "fal-ai/nano-banana-pro/edit";
 export const FULL_ASPECTS = ["1:1", "4:5"] as const;
 export type FullAspect = (typeof FULL_ASPECTS)[number];
 
-/** 그림 방향 (일반적인 광고 연출 세 가지. 다른 서비스의 그림·문구를 따라 그리지 않는다) */
+/**
+ * 그림 방향. 2026-11-17 실제 사이트 시험(사진 광고·콜라주·3D 렌더 5장)에서 사용자가 "콜라주가 제일 퀄리티가 좋다" →
+ * 콜라주만 남기고 사진 광고·3D 렌더는 뺐다 (뺀 지시문은 git 기록에 있음). 다른 서비스의 그림·문구를 따라 그리지 않는다.
+ */
 export const FULL_ARTS = {
-  photo:
-    "Art direction: a premium commercial photography advertisement. A real photographic scene fills the whole frame: the hero shot in soft natural window light with shallow depth of field, on real surfaces (wood, linen, stone, ceramic), with gentle shadows. The flat background color becomes the tonal mood of the photograph. Keep calm, uncluttered space behind the text so it reads clearly.",
   collage:
     "Art direction: a lively editorial collage. A photographic or painterly scenic background that suits the subject, the hero as a large cut-out with a clean white sticker outline overlapping the layout, soft paper-cut shapes in the palette color, and a few small hand-drawn doodle accents (sparkles, short strokes, one curved arrow). The headline letters may carry a subtle texture taken from the scene.",
-  render3d:
-    "Art direction: a premium stylized 3D render, as if modeled and rendered in Cinema 4D with Octane: the hero as a beautifully modeled 3D object with rich realistic materials, soft area lights, soft contact shadows, a clean gradient backdrop in the palette color, and the headline as thick, soft, rounded 3D letters.",
 } as const;
 export type FullArt = keyof typeof FULL_ARTS;
 

@@ -3,11 +3,14 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { drawCraft, type CraftAssets } from "./craftDraw";
 import { DRAFT_FONT, DRAFT_PALETTES, draftMissing, draftTexts, layoutDraft, type DraftAspect, type DraftInput, type DraftOp, type DraftPaletteId } from "./fullDraft";
+import { FULL_PRESETS, type FullPreset } from "./fullPresets";
 
 /**
  * 전체 렌더 시험 (관리자만, 2026-11-17 사용자 지시 "코드 배치 말고 우리도 렌더 형식으로 한번 가 보자").
  * 세 가지를 나란히 본다: 평평한 밑그림(글자 내용·자리만) / 디자이너 기법으로 그린 배치(craftDraw, AI 호출 없음, 글자 항상 정확) /
  * 이미지 AI 가 밑그림 한 장 전체를 다시 그린 결과.
+ * 그림 방향은 콜라주 하나 (2026-11-17 시험 뒤 사용자 "콜라주가 제일 퀄리티가 좋다, 나머지는 빼"). 색은 밑그림 색 묶음으로 고르고,
+ * 업종 예시 8개(fullPresets)를 누르면 칸·색·비율이 한 번에 채워진다.
  * 결과 아래에 그림에서 읽은 글자와 밑그림 대조 결과(빠진 글·새로 생긴 숫자)를 보여 준다. 저장하지 않는다.
  * 원가: 한 번 그릴 때 약 218원 (렌더 210 + 글자 읽기 8), 글자가 틀리면 한 번 더 그려 약 436원.
  */
@@ -15,12 +18,8 @@ import { DRAFT_FONT, DRAFT_PALETTES, draftMissing, draftTexts, layoutDraft, type
 type Result = { image: string; tries: number; checked: boolean; textOk: boolean | null; seen: string[]; missing: string[]; extraNumbers: string[]; prompt: string };
 const INPUT = "h-11 w-full rounded-btn border border-line bg-white px-3 text-sm outline-none focus:border-2 focus:border-ink";
 const AREA = "w-full rounded-btn border border-line bg-white px-3 py-2 text-sm outline-none focus:border-2 focus:border-ink";
-const ARTS = [
-  { id: "photo", label: "사진 광고", palette: "cream" },
-  { id: "collage", label: "콜라주", palette: "sky" },
-  { id: "render3d", label: "3D 렌더", palette: "coral" },
-] as const satisfies readonly { id: string; label: string; palette: DraftPaletteId }[];
-type ArtId = (typeof ARTS)[number]["id"];
+const PALETTE_IDS = Object.keys(DRAFT_PALETTES) as DraftPaletteId[];
+const chip = (on: boolean) => `h-11 rounded-btn border px-4 text-sm ${on ? "border-ink bg-ink text-white" : "border-line bg-white text-ink"}`;
 
 /** 기법 배치에 쓰는 그림: 주인공(투명 배경) · 글자 안에 채울 사진. 안 고르면 우리 예시 그림 */
 const SAMPLE = { hero: "/create/kinds/cafe.webp", fill: "/styles/directors_cut.jpg" };
@@ -65,8 +64,9 @@ export function FullLab() {
   const [d, setD] = useState<DraftInput>({ shop: "라온 베이커리", label: "매일 아침 8시", headline: "갓 구운\n소금빵", points: "프랑스산 버터\n하루 60개 한정", price: "3,500원", was: "4,200원" });
   const [subject, setSubject] = useState("나무 도마 위에 놓인 갓 구운 소금빵 두 개, 옆에 작은 버터 조각");
   const [industry, setIndustry] = useState("bakery");
-  const [art, setArt] = useState<ArtId>("photo");
+  const [palette, setPalette] = useState<DraftPaletteId>("cream");
   const [aspect, setAspect] = useState<DraftAspect>("1:1");
+  const [preset, setPreset] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState<string | null>(null);
   const [result, setResult] = useState<Result | null>(null);
@@ -97,8 +97,8 @@ export function FullLab() {
       ctx.font = `${weight} ${size}px ${DRAFT_FONT}`;
       return ctx.measureText(t).width;
     };
-    const palette = DRAFT_PALETTES[ARTS.find((a) => a.id === art)!.palette];
-    const layout = layoutDraft(d, aspect, palette, measure);
+    const colors = DRAFT_PALETTES[palette];
+    const layout = layoutDraft(d, aspect, colors, measure);
     c.width = layout.width;
     c.height = layout.height;
     drawOps(ctx, layout.ops);
@@ -108,12 +108,23 @@ export function FullLab() {
     if (cc && cctx) {
       cc.width = layout.width;
       cc.height = layout.height;
-      drawCraft(cctx, d, aspect, palette, assets);
+      drawCraft(cctx, d, aspect, colors, assets);
     }
-  }, [d, aspect, art, assets]);
+  }, [d, aspect, palette, assets]);
   useEffect(() => {
     void draw();
   }, [draw]);
+
+  function applyPreset(p: FullPreset) {
+    setPreset(p.id);
+    setD(p.draft);
+    setSubject(p.subject);
+    setIndustry(p.industry);
+    setPalette(p.palette);
+    setAspect(p.aspect);
+    setResult(null);
+    setMsg(null);
+  }
 
   async function run() {
     const miss = draftMissing(d);
@@ -124,7 +135,7 @@ export function FullLab() {
     try {
       await draw();
       const image = canvas.current!.toDataURL("image/jpeg", 0.92);
-      const res = await fetch("/api/admin/lab", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ mode: "full", image, texts: draftTexts(d), art, aspect, subject, industry }) });
+      const res = await fetch("/api/admin/lab", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ mode: "full", image, texts: draftTexts(d), art: "collage", aspect, subject, industry }) });
       const data = (await res.json().catch(() => null)) as ({ ok?: boolean; message?: string } & Partial<Result>) | null;
       if (!res.ok || !data?.ok || !data.image) return setMsg(data?.message ?? "만들지 못했어요.");
       setResult(data as Result);
@@ -140,6 +151,14 @@ export function FullLab() {
 
   return (
     <div className="space-y-6">
+      <div className="flex flex-wrap items-center gap-2">
+        <span className="mr-1 text-sm text-muted">업종 예시</span>
+        {FULL_PRESETS.map((p) => (
+          <button key={p.id} type="button" onClick={() => applyPreset(p)} aria-pressed={preset === p.id} className={chip(preset === p.id)}>
+            {p.name}
+          </button>
+        ))}
+      </div>
       <div className="grid gap-3 md:grid-cols-2">
         <label className="text-sm text-muted">
           가게 이름
@@ -181,14 +200,25 @@ export function FullLab() {
           기법 배치: 글자 안에 채울 사진
           <input type="file" accept="image/jpeg,image/png,image/webp" onChange={pick("fill")} className="block text-sm text-ink" />
         </label>
-        <div className="flex flex-wrap items-end gap-2 md:col-span-2">
-          {ARTS.map((a) => (
-            <button key={a.id} type="button" onClick={() => setArt(a.id)} className={`h-11 rounded-btn border px-4 text-sm ${art === a.id ? "border-ink bg-ink text-white" : "border-line bg-white text-ink"}`}>
-              {a.label}
+        <div className="flex flex-wrap items-center gap-2 md:col-span-2">
+          <span className="mr-1 text-sm text-muted">밑그림 색</span>
+          {PALETTE_IDS.map((id) => (
+            <button
+              key={id}
+              type="button"
+              onClick={() => setPalette(id)}
+              aria-label={id}
+              aria-pressed={palette === id}
+              title={id}
+              className={`flex size-11 items-center justify-center rounded-full border-2 ${palette === id ? "border-ink" : "border-transparent"}`}
+            >
+              <span className="size-7 rounded-full border border-line" style={{ background: `linear-gradient(135deg, ${DRAFT_PALETTES[id].bg} 50%, ${DRAFT_PALETTES[id].band} 50%)` }} />
             </button>
           ))}
+        </div>
+        <div className="flex flex-wrap items-end gap-2 md:col-span-2">
           {(["1:1", "4:5"] as const).map((a) => (
-            <button key={a} type="button" onClick={() => setAspect(a)} className={`h-11 rounded-btn border px-4 text-sm ${aspect === a ? "border-ink bg-ink text-white" : "border-line bg-white text-ink"}`}>
+            <button key={a} type="button" onClick={() => setAspect(a)} className={chip(aspect === a)}>
               {a}
             </button>
           ))}

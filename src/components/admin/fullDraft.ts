@@ -27,6 +27,15 @@ export const DRAFT_PALETTES = {
   cream: { bg: "#f1e7d4", ink: "#2f3a22", sub: "#4c5a3a", accent: "#7a6a3a", band: "#26261f", onBand: "#ffffff" },
   sky: { bg: "#f4f8fd", ink: "#1f6fe0", sub: "#2b5fa8", accent: "#1f6fe0", band: "#1f6fe0", onBand: "#ffffff" },
   coral: { bg: "#ffe9de", ink: "#3a2018", sub: "#6b4334", accent: "#e8553a", band: "#3a2018", onBand: "#ffffff" },
+  // 업종 예시용 (2026-11-17 콜라주 레퍼런스 8개). 머리글 알약은 흰 글자라 accent 는 짙게
+  rose: { bg: "#fbecef", ink: "#b02a5b", sub: "#7c3550", accent: "#b02a5b", band: "#b02a5b", onBand: "#ffffff" },
+  mocha: { bg: "#ede6de", ink: "#2a2522", sub: "#5a4d44", accent: "#8a6a52", band: "#2a2522", onBand: "#ffffff" },
+  chicken: { bg: "#ffe9a8", ink: "#c8261a", sub: "#6e2a14", accent: "#c8261a", band: "#c8261a", onBand: "#ffffff" },
+  sage: { bg: "#e6efe7", ink: "#2c5a47", sub: "#3d6655", accent: "#2c5a47", band: "#2c5a47", onBand: "#ffffff" },
+  navy: { bg: "#eaf0fb", ink: "#1b2d6b", sub: "#33467e", accent: "#d9480f", band: "#1b2d6b", onBand: "#ffffff" },
+  forest: { bg: "#f3efe6", ink: "#1f4d36", sub: "#3f5d4a", accent: "#b3261e", band: "#1f4d36", onBand: "#ffffff" },
+  mint: { bg: "#e3f4f0", ink: "#17695b", sub: "#2b5a52", accent: "#e06a1b", band: "#17695b", onBand: "#ffffff" },
+  berry: { bg: "#fdeceb", ink: "#c4243f", sub: "#7a2e3a", accent: "#c4243f", band: "#4a1f26", onBand: "#ffffff" },
 } as const satisfies Record<string, DraftPalette>;
 export type DraftPaletteId = keyof typeof DRAFT_PALETTES;
 

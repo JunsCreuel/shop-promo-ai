@@ -10,9 +10,9 @@ describe("전체 렌더 지시문", () => {
   const texts = ["갓 구운", "소금빵", "3,500원", "라온 베이커리"];
 
   it("넣을 글을 모두 따옴표로 적는다", () => {
-    const p = fullPrompt({ texts, art: "photo", subject: "소금빵 두 개", industry: "bakery", aspect: "1:1" });
+    const p = fullPrompt({ texts, art: "collage", subject: "소금빵 두 개", industry: "bakery", aspect: "1:1" });
     for (const t of texts) expect(p).toContain(`"${t}"`);
-    expect(p).toContain(FULL_ARTS.photo);
+    expect(p).toContain(FULL_ARTS.collage);
     expect(p).toContain("square (1:1)");
     expect(p).toContain("Do not add any other text, numbers, prices");
   });
@@ -24,7 +24,7 @@ describe("전체 렌더 지시문", () => {
   });
 
   it("주인공을 안 적으면 업종에서 고르게 한다", () => {
-    const p = fullPrompt({ texts, art: "render3d", subject: " ", industry: "", aspect: "1:1" });
+    const p = fullPrompt({ texts, art: "collage", subject: " ", industry: "", aspect: "1:1" });
     expect(p).toContain("Choose one clear hero subject that this local shop actually sells");
   });
 });
