@@ -12,6 +12,7 @@ import { LogoutButton } from "@/components/auth/LogoutButton";
 import { getSiteContent } from "@/lib/content/store";
 import { ShowcaseStrip } from "@/components/landing/ShowcaseStrip";
 import { landingShowcase } from "@/lib/showcase/store";
+import { DEFAULT_SHOWCASE } from "@/lib/showcase/defaults";
 
 /**
  * 서비스 소개 화면 ( / ). 누구나 볼 수 있다.
@@ -122,8 +123,8 @@ export default async function Home({ searchParams }: PageProps<"/">) {
               템플릿으로 직접 만들기 →
             </Link>
           </div>
-          {/* 예시 띠: PROMO 가 만든 세트가 옆으로 흐름 (관리자가 /admin/showcase 에서 고름, 없으면 안 보임) */}
-          <ShowcaseStrip cards={showcase} />
+          {/* 예시 띠: PROMO 로 만든 결과물 그림(배너·포스터·전단·카드뉴스)이 옆으로 흐름 (관리자가 /admin/showcase 에서 올린 것, 없으면 기본 9장) */}
+          <ShowcaseStrip cards={showcase.length ? showcase : DEFAULT_SHOWCASE} />
         </section>
 
         {/* 2. 고민: 큰 글씨 + 구분선 목록 */}
