@@ -31,7 +31,7 @@ const BOOKING_SHORT: Record<BookingMethod, string> = { naver: "네이버 예약"
 const RICH_HINT = "적어 주시면 글이 훨씬 풍성해져요";
 const fieldId = (key: string) => `f-${key.replace(/\./g, "-")}`;
 
-export default function EventForm({ initialStore, savedTreatments = [] }: { initialStore: StoreForm | null; savedTreatments?: SavedTreatmentForm[] }) {
+export default function EventForm({ initialStore, savedTreatments = [], admin = false }: { initialStore: StoreForm | null; savedTreatments?: SavedTreatmentForm[]; admin?: boolean }) {
   const [store, setStore] = useState<StoreForm>(initialStore ? { ...emptyStoreForm(), ...initialStore } : emptyStoreForm());
   const [careOpen, setCareOpen] = useState<Record<number, boolean>>({});
   const [storeOpen, setStoreOpen] = useState(!initialStore);
@@ -413,7 +413,7 @@ export default function EventForm({ initialStore, savedTreatments = [] }: { init
         {plan && isSaved && (
           <section className="mt-8" aria-label="세트">
             <h2 className="mb-3 text-base font-bold text-ink">세트</h2>
-            <PlanView plan={plan} image={saved ? { facts: saved.facts, seed: saved.eventId } : undefined} />
+            <PlanView plan={plan} image={saved ? { facts: saved.facts, seed: saved.eventId, admin } : undefined} />
           </section>
         )}
 

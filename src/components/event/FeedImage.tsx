@@ -43,8 +43,11 @@ function draw(layout: FeedLayout): HTMLCanvasElement {
 
 type Stage = "drawing" | "finishing" | "done" | "failed" | "draft";
 
-export function FeedImage({ facts, headline, seed, eventId }: { facts: EventFacts; headline: string; seed: string; eventId?: string }) {
+export function FeedImage({ facts, headline, seed, eventId, admin = false }: { facts: EventFacts; headline: string; seed: string; eventId?: string; admin?: boolean }) {
   const [url, setUrl] = useState<string | null>(null);
+  // 마무리된 이미지 (관리자가 첫 화면 예시로 올릴 때 보냄, 2026-11-17)
+  const [finished, setFinished] = useState<string | null>(null);
+  const [shown, setShown] = useState<"idle" | "sending" | "sent" | "failed">("idle");
   const [blob, setBlob] = useState<Blob | null>(null);
   const [draft, setDraft] = useState<string | null>(null);
   const [stage, setStage] = useState<Stage>("drawing");
@@ -94,6 +97,8 @@ export function FeedImage({ facts, headline, seed, eventId }: { facts: EventFact
       const body = (await res.json().catch(() => ({}))) as { ok?: boolean; image?: string };
       if (!res.ok || !body.ok || !body.image) throw new Error("finish");
       const b = await (await fetch(body.image)).blob();
+      setFinished(body.image);
+      setShown("idle");
       setBlob(b);
       setUrl(URL.createObjectURL(b));
       setStage("done");
@@ -101,6 +106,19 @@ export function FeedImage({ facts, headline, seed, eventId }: { facts: EventFact
       setStage("failed");
     }
   }
+  // 관리자: 마무리된 세트를 첫 화면 예시 띠에 올림 (/api/admin/showcase, 글은 서버가 저장된 세트에서 꺼냄)
+  async function showOnHome() {
+    if (!finished || !eventId) return;
+    setShown("sending");
+    try {
+      const res = await fetch("/api/admin/showcase", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ eventId, image: finished }) });
+      const body = (await res.json().catch(() => ({}))) as { ok?: boolean };
+      setShown(res.ok && body.ok ? "sent" : "failed");
+    } catch {
+      setShown("failed");
+    }
+  }
+
   useEffect(() => {
     if (!draft || !eventId || asked.current === key) return;
     asked.current = key;
@@ -130,6 +148,12 @@ export function FeedImage({ facts, headline, seed, eventId }: { facts: EventFact
             </Button>
           </>
         )}
+        {admin && stage === "done" && finished && (
+          <Button size="sm" variant="ghost" disabled={shown === "sending" || shown === "sent"} onClick={() => void showOnHome()}>
+            {shown === "sent" ? "첫 화면에 올렸어요" : shown === "sending" ? "올리는 중…" : "첫 화면 예시로 올리기"}
+          </Button>
+        )}
+        {shown === "failed" && <span className="text-sm text-red-600">올리지 못했어요</span>}
         {retry}
       </div>
     </div>

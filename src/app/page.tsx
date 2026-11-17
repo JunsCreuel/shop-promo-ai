@@ -10,13 +10,15 @@ import { getSessionUser } from "@/lib/auth/session";
 import { redirect } from "next/navigation";
 import { LogoutButton } from "@/components/auth/LogoutButton";
 import { getSiteContent } from "@/lib/content/store";
+import { ShowcaseStrip } from "@/components/landing/ShowcaseStrip";
+import { landingShowcase } from "@/lib/showcase/store";
 
 /**
  * 서비스 소개 화면 ( / ). 누구나 볼 수 있다.
  * 내용 기준: CLAUDE.md 요금제 결정(월 자동결제 AI 배너 제작). 디자인 규칙: DESIGN.md
  *
  * 섹션 구성 (같은 배치를 연달아 쓰지 않는다)
- * 1. 첫 화면 — 어두운 사진 배경 + 질문형 제목 + 유리 입력창 (+ 조건 설정)
+ * 1. 첫 화면 — 어두운 사진 배경 + 질문형 제목 + 유리 입력창 (+ 조건 설정) + 아래 예시 띠(PROMO 가 만든 세트 카드가 옆으로 흐름, 2026-11-17)
  * 2. 고민 — 큰 글씨 한 문장 + 구분선으로 나눈 3줄 목록
  * 3. 서비스 — 크기가 다른 칸 4개(벤토): AI 디자인 / 인쇄 크기 / 말로 고치기 / 바로 고치기·저장
  * 4. 사용 방법 — 번호가 큰 가로 순서도
@@ -66,7 +68,7 @@ const LABEL = "text-sm font-medium text-brand-700";
 const H2 = "mt-3 text-xl font-bold leading-snug md:text-2xl";
 
 export default async function Home({ searchParams }: PageProps<"/">) {
-  const [content, user, { home }] = await Promise.all([getSiteContent(), getSessionUser(), searchParams]);
+  const [content, user, { home }, showcase] = await Promise.all([getSiteContent(), getSessionUser(), searchParams, landingShowcase()]);
   // 로그인했으면 첫 화면 대신 작업 화면으로 (관리자는 ?home=1 로 첫 화면 글자를 고치러 들어온다)
   if (user && home !== "1") redirect("/create");
   return (
@@ -120,6 +122,8 @@ export default async function Home({ searchParams }: PageProps<"/">) {
               템플릿으로 직접 만들기 →
             </Link>
           </div>
+          {/* 예시 띠: PROMO 가 만든 세트가 옆으로 흐름 (관리자가 /admin/showcase 에서 고름, 없으면 안 보임) */}
+          <ShowcaseStrip cards={showcase} />
         </section>
 
         {/* 2. 고민: 큰 글씨 + 구분선 목록 */}
