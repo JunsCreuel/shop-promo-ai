@@ -1,13 +1,12 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { Logo } from "@/components/ui/Logo";
-import { HOME_HREF, SITE } from "@/config/site";
+import { HOME_HREF } from "@/config/site";
 import { MobileMenu } from "@/components/landing/MobileMenu";
 import { HeroInput } from "@/components/landing/HeroInput";
 import { ShowcaseStrip } from "@/components/landing/ShowcaseStrip";
 import { HeroScene } from "@/components/landing/story/HeroScene";
 import { RevealWords } from "@/components/landing/story/RevealWords";
-import { Chapters } from "@/components/landing/story/Chapters";
 import { PlanTable } from "@/components/pricing/PlanTable";
 import { Editable as E, SiteTextProvider } from "@/components/content/SiteText";
 import { LogoutButton } from "@/components/auth/LogoutButton";
@@ -15,6 +14,8 @@ import { getSessionUser } from "@/lib/auth/session";
 import { getSiteContent } from "@/lib/content/store";
 import { landingShowcase } from "@/lib/showcase/store";
 import { DEFAULT_SHOWCASE } from "@/lib/showcase/defaults";
+import { HelpGrid } from "@/components/help/HelpGrid";
+import { SiteFooter } from "@/components/layout/SiteFooter";
 import { FunnelPing } from "@/components/funnel/FunnelPing";
 
 /**
@@ -27,35 +28,13 @@ import { FunnelPing } from "@/components/funnel/FunnelPing";
  * 2. 첫 화면 — 왼쪽 제목·설명·입력창만 (알약 머리글·점 세 개 특징은 2026-11-17 사용자 지시로 없앰), 오른쪽 결과물 3장. 뒤에 앞 결과물을 흐리게 깔아 밝게 녹임
  * 3. 예시 띠 (관리자가 올린 결과물, 없으면 기본)
  * 4. 큰 한 문장
- * 5. 챕터 01 적기 · 02 고르기 · 03 고치고 뽑기
- * 6. 요금제 · 7. 자주 묻는 질문 · 8. 마지막 안내
+ * (챕터 01 적기 · 02 고르기 · 03 고치고 뽑기는 2026-11-17 사용자 지시로 뺌)
+ * 6. 요금제 · 7. 자주 묻는 질문(크몽 고객센터 형식, 답변은 /help) · 8. 마지막 안내 · 공용 푸터(SiteFooter)
  *
- * 움직임: 결과물 회전목마·마우스 기울이기·쪽지 바꾸기(HeroScene), 낱말 하나씩(RevealWords), 02 고정 장면(Chapters).
+ * 움직임: 결과물 회전목마·마우스 기울이기(HeroScene), 낱말 하나씩(RevealWords).
  * 화면 밖에서는 멈추고 움직임 줄이기 설정이면 마지막 장면으로 멈춘다. 글자는 <E k="…"> 로 관리자가 그 자리에서 고친다.
  */
 
-const FAQS = [
-  {
-    q: "디자인을 몰라도 쓸 수 있나요?",
-    a: "네. 한 줄만 적으면 배치·글꼴·색까지 정해 시안 4장을 보여 드려요. 마음에 안 드는 부분은 말로 적거나 눌러서 바로 고치면 돼요.",
-  },
-  {
-    q: "가격이나 전화번호가 틀리게 나오지 않나요?",
-    a: "가격·할인율·전화번호는 사장님이 적은 값을 그대로 써요. 효과를 과장하는 문구는 쓰지 않아요.",
-  },
-  {
-    q: "인쇄소에 바로 맡길 수 있나요?",
-    a: "X배너 600×1800mm, 현수막, A2·A3 포스터처럼 실제 크기로 다운로드해요. 스탠다드·프로는 인쇄용 고화질 파일을 받을 수 있어요.",
-  },
-  {
-    q: "크레딧은 어떻게 쓰이나요?",
-    a: "새 디자인 1장에 200크레딧, 말로 고치기는 100크레딧이에요. 편집기에서 직접 고치고 다운로드하는 건 크레딧을 쓰지 않아요.",
-  },
-  {
-    q: "만든 디자인은 저장되나요?",
-    a: "내 디자인에 자동으로 저장되고, 언제든 다시 열어 고칠 수 있어요. 보관 기간은 요금제에 따라 달라요.",
-  },
-];
 
 const STATEMENT = ["머릿속에만", "있던", "이번", "행사를", "가게", "앞에", "거는", "홍보물로."];
 
@@ -74,9 +53,6 @@ export default async function Home({ searchParams }: PageProps<"/">) {
               <Logo />
             </Link>
             <nav className="hidden items-center gap-8 text-base text-body md:flex">
-              <a href="#how" className="hover:text-ink">
-                만드는 법
-              </a>
               <a href="#plans" className="hover:text-ink">
                 요금제
               </a>
@@ -134,9 +110,6 @@ export default async function Home({ searchParams }: PageProps<"/">) {
             <RevealWords words={STATEMENT} className="font-display text-2xl font-bold leading-snug md:text-3xl" />
           </section>
 
-          {/* 5. 챕터 */}
-          <Chapters />
-
           {/* 6. 요금제 */}
           <section id="plans" className="mx-auto max-w-[1120px] scroll-mt-24 px-5 py-16 md:py-24">
             <p className="text-sm font-medium text-brand-700">
@@ -150,31 +123,19 @@ export default async function Home({ searchParams }: PageProps<"/">) {
             </div>
           </section>
 
-          {/* 7. 자주 묻는 질문 */}
-          <section id="faq" className="scroll-mt-24 bg-subtle">
-            <div className="mx-auto grid max-w-[1120px] gap-8 px-5 py-16 md:grid-cols-12 md:py-24">
-              <div className="md:col-span-4">
-                <div className="md:sticky md:top-28">
-                  <p className="text-sm font-medium text-brand-700">
-                    <E k="faq.label" def="자주 묻는 질문" />
-                  </p>
-                  <h2 className="mt-3 font-display text-xl font-bold leading-snug md:text-2xl">
-                    <E k="faq.title" def={"궁금한 점을\n모았어요"} />
-                  </h2>
-                </div>
+          {/* 7. 자주 묻는 질문: 크몽 고객센터 형식 (분류별 "[분류] 질문", 누르면 답변 화면 /help/질문) */}
+          <section id="faq" className="scroll-mt-24 border-t border-line-soft">
+            <div className="mx-auto max-w-[1120px] px-5 py-16 md:py-24">
+              <div className="flex items-end justify-between gap-4">
+                <h2 className="text-2xl font-bold">
+                  <E k="faq.title2" def="자주 묻는 질문" />
+                </h2>
+                <Link href="/help" className="inline-flex min-h-11 items-center text-sm text-muted hover:text-ink">
+                  전체 보기 ›
+                </Link>
               </div>
-              <div className="divide-y divide-line border-y border-line md:col-span-8">
-                {FAQS.map((f, i) => (
-                  <details key={f.q} className="group py-6">
-                    <summary className="flex cursor-pointer list-none items-center justify-between gap-4 text-lg font-medium">
-                      <E k={`home2.faq.${i}.q`} def={f.q} />
-                      <span className="text-faint transition-transform duration-200 ease-out group-open:rotate-45">+</span>
-                    </summary>
-                    <p className="mt-4 text-base text-muted">
-                      <E k={`home2.faq.${i}.a`} def={f.a} />
-                    </p>
-                  </details>
-                ))}
+              <div className="mt-10">
+                <HelpGrid limit={3} />
               </div>
             </div>
           </section>
@@ -192,19 +153,7 @@ export default async function Home({ searchParams }: PageProps<"/">) {
           </section>
         </main>
 
-        <footer className="border-t border-line-soft py-12">
-          <div className="mx-auto flex max-w-[1120px] flex-col gap-3 px-5 text-sm text-muted md:flex-row md:justify-between">
-            <p>{SITE.name} · 사업자 정보 준비 중</p>
-            <div className="flex gap-4">
-              <Link href="/terms" className="inline-flex min-h-11 items-center hover:text-ink">
-                이용약관
-              </Link>
-              <Link href="/privacy" className="inline-flex min-h-11 items-center font-medium hover:text-ink">
-                개인정보처리방침
-              </Link>
-            </div>
-          </div>
-        </footer>
+        <SiteFooter />
       </div>
     </SiteTextProvider>
   );

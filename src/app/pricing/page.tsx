@@ -4,6 +4,7 @@ import { Logo } from "@/components/ui/Logo";
 import { HOME_HREF } from "@/config/site";
 import { PlanTable } from "@/components/pricing/PlanTable";
 import { FunnelPing } from "@/components/funnel/FunnelPing";
+import { SiteFooter } from "@/components/layout/SiteFooter";
 
 export const metadata: Metadata = { title: "요금제" };
 
@@ -28,6 +29,7 @@ export default function PricingPage() {
           <PlanTable />
         </div>
       </main>
+      <SiteFooter />
     </div>
   );
 }

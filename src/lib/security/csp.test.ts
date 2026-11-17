@@ -45,4 +45,11 @@ describe("isPrerenderedPath", () => {
     expect(isPrerenderedPath("/dashboard")).toBe(false);
     expect(isPrerenderedPath("/login")).toBe(false);
   });
+  it("요금제·자주 묻는 질문(미리 그려 두는 공개 화면)도 포함, 비슷한 이름은 아님 (2026-11-17)", () => {
+    expect(isPrerenderedPath("/pricing")).toBe(true);
+    expect(isPrerenderedPath("/help")).toBe(true);
+    expect(isPrerenderedPath("/help/how-to-make")).toBe(true);
+    expect(isPrerenderedPath("/helpdesk")).toBe(false);
+    expect(isPrerenderedPath("/create")).toBe(false);
+  });
 });

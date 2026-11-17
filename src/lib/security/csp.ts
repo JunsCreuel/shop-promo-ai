@@ -91,6 +91,9 @@ export function isPrerenderedPath(pathname: string): boolean {
     pathname === "/" ||
     pathname === "/privacy" ||
     pathname === "/terms" ||
+    pathname === "/pricing" ||
+    pathname === "/help" ||
+    pathname.startsWith("/help/") ||
     pathname.startsWith("/s/") ||
     pathname === "/_not-found"
   );

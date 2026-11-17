@@ -1,0 +1,171 @@
+/**
+ * 자주 묻는 질문 (2026-11-17 사용자 지시: 크몽 고객센터 형식 참고 — 내용이 아니라 형식).
+ * 형식: 분류별 묶음 → "[분류] 질문" 목록 → 답변 화면(경로 · 제목 · 날짜 · 요약 한 문단 · 소제목 구역 · 번호 단계 · 같은 분류 질문 목록).
+ * 답변은 지금 실제로 되는 것만 쓴다 (요금·크레딧 숫자는 lib/credits/plans.ts 와 같게, 고칠 때 같이).
+ * 손님 화면이라 "AI" 라는 말은 쓰지 않는다 (CLAUDE.md).
+ */
+
+export type HelpSection = { title: string; body?: string[]; steps?: string[] };
+export type HelpArticle = { slug: string; cat: HelpCategoryId; q: string; updated: string; lead: string; sections: HelpSection[] };
+
+export const HELP_CATEGORIES = [
+  { id: "about", label: "서비스 소개" },
+  { id: "make", label: "만들기" },
+  { id: "credit", label: "크레딧·요금제" },
+  { id: "print", label: "다운로드·인쇄" },
+  { id: "account", label: "계정" },
+] as const;
+export type HelpCategoryId = (typeof HELP_CATEGORIES)[number]["id"];
+
+const D = "2026.11.17";
+
+export const HELP_ARTICLES: HelpArticle[] = [
+  {
+    slug: "what-is-promo",
+    cat: "about",
+    q: "PROMO는 어떤 서비스인가요?",
+    updated: D,
+    lead: "가게 이름과 이번 행사만 적으면 X배너·포스터·현수막·SNS 홍보물 시안 4장을 만들어 드리는 홍보물 제작 서비스예요.",
+    sections: [
+      { title: "만들 수 있는 것", body: ["X배너 600×1800mm, 현수막 3000×900mm·5000×900mm, 포스터 A2·A3, A4 안내문, SNS 1:1 이미지를 만들 수 있어요.", "스탠다드·프로 요금제에서는 인스타 카드뉴스 세트도 만들 수 있어요."] },
+      { title: "이렇게 진행돼요", steps: ["만들 것을 고르고 가게 이름·업종·알릴 내용을 적어요.", "만들기를 누르면 서로 다른 시안 4장이 나와요.", "마음에 드는 시안을 고르면 마무리해서 보여 드려요.", "말로 고치거나 눌러서 바로 고친 뒤 다운로드해요."] },
+    ],
+  },
+  {
+    slug: "no-design-skill",
+    cat: "about",
+    q: "디자인을 몰라도 쓸 수 있나요?",
+    updated: D,
+    lead: "네. 배치·글꼴·색은 PROMO가 정해서 시안 4장으로 보여 드려요. 사장님은 고르고 고치기만 하면 돼요.",
+    sections: [
+      { title: "고르는 것", body: ["시안 4장은 서로 다른 방향으로 나와요. 가장 마음에 드는 하나를 누르면 돼요."] },
+      { title: "고치는 것", body: ["“가격을 더 크게”처럼 말로 적거나, 편집기에서 글자를 눌러 바로 고칠 수 있어요."] },
+    ],
+  },
+  {
+    slug: "how-to-make",
+    cat: "make",
+    q: "시안은 어떻게 만드나요?",
+    updated: D,
+    lead: "만들기 화면에서 칸을 채우고 만들기를 누르면 시안 4장이 나와요.",
+    sections: [
+      {
+        title: "만드는 순서",
+        steps: [
+          "만들기 화면에서 만들 것(X배너·포스터·현수막·SNS)을 골라요.",
+          "가게 이름, 업종, 알릴 내용을 적어요. 메뉴·가격, 혜택·기간, 전화·주소는 있으면 적어요.",
+          "만들기를 누르면 서로 다른 시안 4장이 나와요.",
+          "마음에 드는 시안을 누르면 마무리해서 결과로 보여 드려요.",
+        ],
+      },
+      { title: "사진으로 내용 채우기", body: ["메뉴판·가격표·전단 사진을 올리고 “사진으로 내용 채우기”를 누르면 보이는 메뉴와 가격을 빈 칸에 채워 드려요. 크레딧은 쓰지 않아요."] },
+    ],
+  },
+  {
+    slug: "how-to-edit",
+    cat: "make",
+    q: "마음에 안 드는 부분은 어떻게 고치나요?",
+    updated: D,
+    lead: "말로 고치기와 직접 고치기, 두 가지 방법이 있어요.",
+    sections: [
+      { title: "말로 고치기", body: ["“제목 더 크게, 색은 따뜻하게”처럼 적으면 고친 새 버전을 만들어요. 원본은 그대로 남아요.", "한 번에 100크레딧을 써요."] },
+      { title: "직접 고치기", body: ["편집기에서 글자를 눌러 내용·크기·색·위치를 바로 바꿀 수 있어요. 크레딧을 쓰지 않아요."] },
+    ],
+  },
+  {
+    slug: "numbers-as-written",
+    cat: "make",
+    q: "가격이나 전화번호가 틀리게 나오지 않나요?",
+    updated: D,
+    lead: "가격·할인율·전화번호는 사장님이 적은 값을 그대로 써요.",
+    sections: [
+      { title: "꼭 확인해 주세요", body: ["걸기 전에 가격·기간·전화번호를 한 번 더 확인해 주세요. 틀린 곳은 편집기에서 눌러서 바로 고칠 수 있어요."] },
+      { title: "쓰지 않는 문구", body: ["효과를 과장하는 문구는 쓰지 않아요."] },
+    ],
+  },
+  {
+    slug: "credits",
+    cat: "credit",
+    q: "크레딧은 어떻게 쓰이나요?",
+    updated: D,
+    lead: "새 디자인 1장에 200크레딧을 써요. 편집기에서 직접 고치고 다운로드하는 건 크레딧을 쓰지 않아요.",
+    sections: [
+      {
+        title: "크레딧을 쓰는 곳",
+        steps: ["새 디자인 (시안 4장 + 고른 시안 마무리): 200크레딧", "말로 고치기: 100크레딧", "인쇄용 고화질 (스탠다드·프로): 사진 1장 처음 한 번 100크레딧", "편집기에서 직접 고치기·다운로드: 0크레딧"],
+      },
+      { title: "실패했을 때", body: ["만들다가 실패하면 쓴 크레딧을 돌려 드려요."] },
+    ],
+  },
+  {
+    slug: "free-trial",
+    cat: "credit",
+    q: "무료 체험에서는 무엇을 할 수 있나요?",
+    updated: D,
+    lead: "가입하면 200크레딧을 한 번 드려요. X배너 1장(시안 4장)을 만들어 볼 수 있어요.",
+    sections: [
+      { title: "무료 체험 범위", steps: ["크기: X배너만", "저장: 워터마크가 들어간 미리보기", "보관: 7일"] },
+      { title: "더 쓰려면", body: ["요금제마다 한 달 크레딧과 쓸 수 있는 크기·화질이 달라요. 첫 화면의 요금제 표에서 비교할 수 있어요."] },
+    ],
+  },
+  {
+    slug: "payment",
+    cat: "credit",
+    q: "결제는 어떻게 하나요?",
+    updated: D,
+    lead: "결제는 지금 준비 중이에요.",
+    sections: [{ title: "준비되면", body: ["월 자동 결제와 배너 1장 건당 구매를 열 예정이에요. 열리면 요금제 화면에서 바로 결제할 수 있어요."] }],
+  },
+  {
+    slug: "print-shop",
+    cat: "print",
+    q: "인쇄소에 바로 맡길 수 있나요?",
+    updated: D,
+    lead: "실제 인쇄 크기 그대로 다운로드해요.",
+    sections: [
+      { title: "인쇄 크기", steps: ["X배너: 600×1800mm", "현수막: 3000×900mm · 5000×900mm", "포스터: A2 · A3", "안내문: A4"] },
+      { title: "인쇄용 고화질", body: ["스탠다드·프로 요금제에서는 사진을 키운 인쇄용 고화질 파일을 받을 수 있어요. 라이트는 화면용 PNG만 받을 수 있어요."] },
+    ],
+  },
+  {
+    slug: "save-on-phone",
+    cat: "print",
+    q: "휴대폰에서도 저장할 수 있나요?",
+    updated: D,
+    lead: "네. 휴대폰에서는 공유 창이 열려서 사진으로 저장하거나 인스타·카카오톡으로 바로 보낼 수 있어요.",
+    sections: [
+      { title: "공유 창이 안 열릴 때", body: ["“사진 저장” 버튼이 한 번 더 보여요. 누르면 다시 저장할 수 있어요."] },
+      { title: "PC에서는", body: ["파일로 다운로드돼요."] },
+    ],
+  },
+  {
+    slug: "my-designs",
+    cat: "print",
+    q: "만든 디자인은 저장되나요?",
+    updated: D,
+    lead: "내 디자인에 자동으로 저장되고, 언제든 다시 열어 고칠 수 있어요.",
+    sections: [{ title: "보관 기간", steps: ["무료 체험: 7일", "라이트: 최근 30개", "스탠다드·프로: 무제한"] }],
+  },
+  {
+    slug: "sign-up",
+    cat: "account",
+    q: "어떤 계정으로 가입하나요?",
+    updated: D,
+    lead: "구글 계정으로 가입하고 로그인해요.",
+    sections: [{ title: "처음 가입할 때", steps: ["구글 계정으로 계속하기를 눌러요.", "이용약관과 개인정보 수집·이용에 동의해요.", "가게 업종과 이름 같은 짧은 질문에 답하면 만들기 화면으로 가요."] }],
+  },
+  {
+    slug: "stay-signed-in",
+    cat: "account",
+    q: "로그인 상태가 유지되나요?",
+    updated: D,
+    lead: "브라우저를 닫으면 로그아웃돼요. 다시 열면 구글 계정으로 한 번 더 로그인해 주세요.",
+    sections: [{ title: "다시 로그인하기", steps: ["로그인을 눌러요.", "구글 계정으로 계속하기를 눌러요.", "보던 만들기 화면으로 돌아가요. 만든 디자인은 내 디자인에 그대로 있어요."] }],
+  },
+];
+
+export const articlesOf = (cat: HelpCategoryId) => HELP_ARTICLES.filter((a) => a.cat === cat);
+export const findArticle = (slug: string) => HELP_ARTICLES.find((a) => a.slug === slug);
+export const categoryLabel = (cat: HelpCategoryId) => HELP_CATEGORIES.find((c) => c.id === cat)?.label ?? "";
+/** 목록에 보이는 질문 줄: "[분류] 질문" */
+export const questionLine = (a: HelpArticle) => `[${categoryLabel(a.cat)}] ${a.q}`;
