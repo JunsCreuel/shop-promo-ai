@@ -6,6 +6,7 @@ import { rateLimit } from "@/lib/security/rateLimit";
 import { isImageConfigured } from "@/lib/auto/imageGen";
 import { FINISH_MODELS, FINISH_STYLES, LAB_MODELS, finishPrompt, labPrompt, runFinish, runLab, type FinishModel, type FinishStyle, type LabModel } from "@/lib/auto/posterLab";
 import { FULL_ARTS, FULL_ASPECTS, fullRender, type FullArt } from "@/lib/auto/fullRender";
+import { DRAFT_LAYOUT_IDS, type DraftLayout } from "@/components/admin/fullDraft";
 
 /**
  * POST /api/admin/lab — 포스터 시험 (관리자만, 크레딧 없음, 하루 30번)
@@ -54,9 +55,14 @@ const fullSchema = z.object({
   texts: z.array(z.string().trim().min(1).max(40)).min(1).max(10),
   art: z.enum(Object.keys(FULL_ARTS) as [FullArt, ...FullArt[]]),
   aspect: z.enum(FULL_ASPECTS),
+  /** 밑그림 배치 (주인공 자리를 지시문에 알려 준다) */
+  layout: z.enum(DRAFT_LAYOUT_IDS as [DraftLayout, ...DraftLayout[]]).default("left"),
   /** 주인공으로 그릴 것 (설명) · 업종 */
   subject: s(200),
   industry: s(60),
+  /** 판매가 · 정가 (가격 줄 지시와 검사용, texts 안에도 들어 있음) */
+  price: s(14),
+  was: s(14),
 });
 
 export const maxDuration = 240;
@@ -70,7 +76,7 @@ export async function POST(request: Request) {
     if (!limit.ok) throw new HttpError(429, "quota_exceeded", "오늘 시험 횟수를 다 썼어요.");
     if ("mode" in body && body.mode === "full") {
       try {
-        const out = await fullRender({ image: body.image, texts: body.texts, art: body.art, subject: body.subject, industry: body.industry, aspect: body.aspect });
+        const out = await fullRender({ image: body.image, texts: body.texts, art: body.art, subject: body.subject, industry: body.industry, aspect: body.aspect, layout: body.layout, price: body.price, was: body.was });
         return NextResponse.json({ ok: true, ...out });
       } catch (e) {
         const code = String((e as { status?: unknown }).status ?? (e instanceof Error ? e.message.slice(0, 20) : "api"));

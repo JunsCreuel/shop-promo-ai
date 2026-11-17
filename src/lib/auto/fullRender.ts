@@ -3,6 +3,7 @@ import sharp from "sharp";
 import { falClient } from "./imageGen";
 import { AUTO_MODEL, getClient, isAiConfigured } from "./analyze";
 import { feedTextsMatch } from "@/lib/event/feedImage";
+import type { DraftLayout } from "@/components/admin/fullDraft";
 
 /**
  * 전체 렌더 시험 (2026-11-17 사용자 지시 "코드 배치 말고 우리도 렌더 형식으로 한번 가 보자", 관리자 /admin/lab 에서만).
@@ -28,10 +29,31 @@ export const FULL_ARTS = {
 } as const;
 export type FullArt = keyof typeof FULL_ARTS;
 
+/** 밑그림 배치마다 주인공 자리 (밑그림의 글 자리와 같이 알려 준다, 2026-11-17 배치 여섯 가지) */
+export const FULL_LAYOUT_HINTS: Record<DraftLayout, string> = {
+  left: "Layout: the text column is on the left; the hero sits in the open area on the right.",
+  right: "Layout: the text column is on the right, right-aligned; the hero sits in the open area on the left.",
+  center: "Layout: the text is centered at the top; the hero is large and centered below it, above the price band.",
+  heroTop: "Layout: the hero is large in the upper part of the image; the text block sits at the lower left, just above the price band.",
+  card: "Layout: the scene and the hero fill the whole background; the text sits on the clean white rounded card at the top-left, which stays a solid, readable card.",
+  split: "Layout: the solid color panel on the left half holds the text; the right half is the scene with the hero. Keep the panel a clean solid color block.",
+};
+
 const FORMAT: Record<FullAspect, string> = { "1:1": "a square (1:1)", "4:5": "a vertical (4:5)" };
 const clean = (t: string, max: number) => t.replace(/["\n\r]+/g, " ").replace(/\s+/g, " ").trim().slice(0, max);
 
-export function fullPrompt(input: { texts: string[]; art: FullArt; subject: string; industry: string; aspect: FullAspect }): string {
+/** 가격 줄 지시 (2026-11-17 시험: 정가가 없는데 판매가에 줄을 긋거나, 같은 가격을 줄 그은 채 하나 더 그린 일이 8장 중 2장) */
+function priceLines(price: string, was: string, q: (t: string) => string): string[] {
+  const out = [
+    "Keep the band at the bottom that holds the shop name and the price. The selling price is drawn bigger than the band and breaks out above the band's top edge, exactly as in the draft, so it pops out and catches the eye. Keep that.",
+  ];
+  if (!price) return out;
+  if (was) out.push(`Only ${q(was)} has a strike-through line: it is the original price, small, inside the band. ${q(price)} is the price the customer pays: never draw any line through it.`);
+  else out.push(`There is no original price. Do not draw a strike-through line or any line through ${q(price)}, and do not draw ${q(price)} or any other price a second time.`);
+  return out;
+}
+
+export function fullPrompt(input: { texts: string[]; art: FullArt; subject: string; industry: string; aspect: FullAspect; layout?: DraftLayout; price?: string; was?: string }): string {
   const q = (t: string) => `"${t.replace(/"/g, "'")}"`;
   const subject = clean(input.subject, 200);
   const industry = clean(input.industry, 60) || "local shop";
@@ -39,19 +61,39 @@ export function fullPrompt(input: { texts: string[]; art: FullArt; subject: stri
     `This image is a flat typographic layout draft of ${FORMAT[input.aspect]} Korean promotional image for a ${industry}.`,
     "Re-design the WHOLE image into one finished, premium advertising image, at the level of a top Korean advertising design studio in 2026. It must look like a single designed and photographed or rendered piece, not like text boxes placed on top of a picture.",
     FULL_ARTS[input.art],
+    FULL_LAYOUT_HINTS[input.layout ?? "left"],
     subject
       ? `The hero of the image: ${subject}. (This is a description of what to depict, not text to draw.) Make it large and appealing in the open area of the layout. It may fill the frame behind the layout, but it must not cover any text.`
       : `Choose one clear hero subject that this ${industry} actually sells or offers, and make it large and appealing in the open area of the layout. It must not cover any text.`,
     `The image contains these texts: ${input.texts.map(q).join(", ")}. Keep every Korean letter and every number EXACTLY: the same characters in the same order, each text exactly once, fully legible with strong contrast, in roughly the same position and relative size as in the draft (the headline stays the largest text).`,
     "You may restyle the lettering to fit the art direction (weight, subtle texture, soft shadow, thin outline) and let the scene's light fall on it, but do not redraw any letter as a different character, do not translate, do not add or remove any character.",
-    "Keep the band at the bottom that holds the shop name and the price. A price drawn with a strike-through line stays struck through; the main price stays large.",
+    ...priceLines((input.price ?? "").trim(), (input.was ?? "").trim(), q),
     "Do not add any other text, numbers, prices, percentages, dates, logos, watermarks or badges. Packaging and labels in the scene stay blank or abstract, with no readable words or brand names.",
     "No people unless the hero description asks for one.",
   ].join("\n");
 }
 
 const READ =
-  "이 그림에 보이는 한글·숫자·기호 글자를 모두, 위에서 아래 순서로 줄마다 하나씩 보이는 모양 그대로 옮겨 적어 주세요. 가운데 줄이 그어진 가격도 적습니다. 뜻이 통하게 고치거나 추측하지 말고, 뭉개져 알아볼 수 없는 글자는 그 자리에 ? 를 씁니다.";
+  "이 그림에 보이는 한글·숫자·기호 글자를 모두, 위에서 아래 순서로 줄마다 하나씩 보이는 모양 그대로 옮겨 적어 주세요. 같은 글이 두 번 보이면 두 번 적습니다. 가운데 줄(취소선)이 그어진 글은 맨 앞에 ~ 를 붙여 적습니다 (예: ~12,000원). 뜻이 통하게 고치거나 추측하지 말고, 뭉개져 알아볼 수 없는 글자는 그 자리에 ? 를 씁니다.";
+
+const flat = (t: string) => t.normalize("NFC").replace(/\s+/g, "");
+
+/**
+ * 가격 줄 검사 (순수 계산): 읽은 글 중 "~" 가 붙은 것 = 가운데 줄이 그어진 글.
+ * 판매가에 줄이 그어졌거나, 판매가가 두 번 나오거나, 정가에 줄이 없으면 틀림.
+ */
+export function priceProblems(price: string, was: string, seen: string[]): string[] {
+  const out: string[] = [];
+  const p = flat(price);
+  const w = flat(was);
+  if (!p) return out;
+  const lines = seen.map((s) => ({ struck: /^\s*~/.test(s), text: flat(s.replace(/^\s*~+/, "")) }));
+  const withPrice = lines.filter((l) => l.text.includes(p) && !(w && l.text.includes(w) && w.includes(p)));
+  if (withPrice.some((l) => l.struck)) out.push(`판매가 ${price}에 줄이 그어짐`);
+  if (withPrice.length > 1) out.push(`판매가 ${price}가 ${withPrice.length}번 나옴`);
+  if (w && !lines.some((l) => l.struck && l.text.includes(w))) out.push(`정가 ${was}에 줄이 없음`);
+  return out;
+}
 
 /** 그림 속 글자를 그대로 읽는다 (넣으라고 한 글은 알려 주지 않는다). 못 읽으면 null */
 async function readTexts(jpg: Buffer): Promise<string[] | null> {
@@ -101,10 +143,12 @@ export type FullResult = {
   /** 그림에 없는 글 · 새로 생긴 숫자 */
   missing: string[];
   extraNumbers: string[];
+  /** 가격 줄 문제 (판매가에 줄 · 판매가 두 번 · 정가에 줄 없음) */
+  priceIssues: string[];
 };
 
 /** 밑그림(data URL) → 한 장 전체를 다시 그린 그림. 글자가 틀리면 한 번 더 그리고, 마지막 결과와 대조 내용을 돌려준다 */
-export async function fullRender(input: { image: string; texts: string[]; art: FullArt; subject: string; industry: string; aspect: FullAspect }): Promise<FullResult & { prompt: string }> {
+export async function fullRender(input: { image: string; texts: string[]; art: FullArt; subject: string; industry: string; aspect: FullAspect; layout?: DraftLayout; price?: string; was?: string }): Promise<FullResult & { prompt: string }> {
   const m = /^data:(image\/(?:jpeg|png));base64,(.+)$/.exec(input.image);
   if (!m) throw new Error("image");
   const fal = falClient();
@@ -117,10 +161,12 @@ export async function fullRender(input: { image: string; texts: string[]; art: F
     const jpg = await render(prompt, src, input.aspect);
     const image = `data:image/jpeg;base64,${jpg.toString("base64")}`;
     const seen = canCheck ? await readTexts(jpg) : null;
-    if (!seen) return { image, tries, checked: false, textOk: null, seen: [], missing: [], extraNumbers: [], prompt };
+    if (!seen) return { image, tries, checked: false, textOk: null, seen: [], missing: [], extraNumbers: [], priceIssues: [], prompt };
     const match = feedTextsMatch(input.texts, seen);
-    last = { image, tries, checked: true, textOk: match.ok, seen, missing: match.missing, extraNumbers: match.extraNumbers };
-    if (match.ok) break;
+    const priceIssues = priceProblems(input.price ?? "", input.was ?? "", seen);
+    const ok = match.ok && priceIssues.length === 0;
+    last = { image, tries, checked: true, textOk: ok, seen, missing: match.missing, extraNumbers: match.extraNumbers, priceIssues };
+    if (ok) break;
   }
   return { ...(last as FullResult), prompt };
 }

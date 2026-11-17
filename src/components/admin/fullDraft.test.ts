@@ -1,10 +1,11 @@
 import { describe, expect, it } from "vitest";
-import { DRAFT_PALETTES, DRAFT_SIZES, draftMissing, draftTexts, layoutDraft, type DraftInput } from "./fullDraft";
+import { DRAFT_LAYOUT_IDS, DRAFT_PALETTES, DRAFT_SIZES, draftMissing, draftTexts, layoutDraft, type DraftInput } from "./fullDraft";
+import { FULL_PRESETS } from "./fullPresets";
 
 /** 전체 렌더 시험의 밑그림: 글 목록(대조용)과 배치가 화면 안에 들어가는지 */
 const base: DraftInput = { shop: "라온 베이커리", label: "매일 아침 8시", headline: "갓 구운\n소금빵", points: "프랑스산 버터\n하루 60개 한정", price: "3,500원", was: "4,200원" };
-// 글자 수 × 크기로 어림 (한글 한 글자 ≈ 크기만큼)
-const measure = (t: string, size: number) => Array.from(t).length * size * 0.95;
+// 글자 폭 어림 (Pretendard 기준: 한글 ≈ 크기의 0.95, 숫자 0.6, 쉼표·마침표·띄어쓰기 0.3)
+const measure = (t: string, size: number) => Array.from(t).reduce((s, ch) => s + size * (/[0-9]/.test(ch) ? 0.6 : /[,.\s]/.test(ch) ? 0.3 : 0.95), 0);
 
 describe("전체 렌더 밑그림", () => {
   it("대조할 글 목록은 밑그림에 그리는 글 전부, 빈 칸은 뺀다", () => {
@@ -32,11 +33,59 @@ describe("전체 렌더 밑그림", () => {
       expect(texts.map((o) => o.text).sort()).toEqual(draftTexts(d).sort());
       for (const o of texts) {
         const w = measure(o.text, o.size);
-        const left = o.align === "right" ? o.x - w : o.x;
+        const left = o.align === "right" ? o.x - w : o.align === "center" ? o.x - w / 2 : o.x;
         expect(left).toBeGreaterThanOrEqual(0);
         expect(left + w).toBeLessThanOrEqual(width);
         expect(o.y - o.size / 2).toBeGreaterThanOrEqual(0);
         expect(o.y + o.size / 2).toBeLessThanOrEqual(height);
+      }
+    }
+  });
+
+  it.each(["1:1", "4:5"] as const)("%s: 판매가는 띠보다 크고 위쪽이 띠 밖으로 튀어나온다 (띠 색 바깥 테두리), 정가·가게 이름은 띠 안", (aspect) => {
+    const { height, ops } = layoutDraft(base, aspect, DRAFT_PALETTES.cream, measure);
+    const band = ops.find((o) => o.kind === "rect" && o.y > 0 && o.y + o.h === height);
+    expect(band && band.kind === "rect").toBe(true);
+    if (!band || band.kind !== "rect") return;
+    const text = (t: string) => ops.find((o) => o.kind === "text" && o.text === t);
+    const price = text("3,500원");
+    if (!price || price.kind !== "text") throw new Error("price");
+    expect(price.size).toBeGreaterThan(band.h);
+    // 숫자 위쪽(가운데 기준선 - 0.36 × 크기)은 띠 위, 아래쪽은 띠 안
+    expect(price.y - price.size * 0.36).toBeLessThan(band.y);
+    expect(price.y + price.size * 0.36).toBeLessThanOrEqual(height);
+    expect(price.y + price.size * 0.36).toBeGreaterThan(band.y);
+    expect(price.outline?.color).toBe(DRAFT_PALETTES.cream.band);
+    for (const t of ["4,200원", "라온 베이커리"]) {
+      const o = text(t);
+      if (!o || o.kind !== "text") throw new Error(t);
+      expect(o.y - o.size / 2).toBeGreaterThanOrEqual(band.y);
+    }
+  });
+
+  it.each(DRAFT_LAYOUT_IDS.flatMap((l) => (["1:1", "4:5"] as const).map((a) => [l, a] as const)))("배치 %s · %s: 업종 예시 8개 모두 글이 화면 안, 띠 위 글은 띠와 튀어나온 가격에 겹치지 않음", (layout, aspect) => {
+    for (const p of FULL_PRESETS) {
+      const { width, height, ops } = layoutDraft(p.draft, aspect, DRAFT_PALETTES[p.palette], measure, layout);
+      const texts = ops.flatMap((o) => (o.kind === "text" ? [o] : []));
+      expect(texts.map((o) => o.text).sort()).toEqual(draftTexts(p.draft).sort());
+      const band = ops.find((o) => o.kind === "rect" && o.y > 0 && o.y + o.h === height && o.w === width)!;
+      const price = texts.find((o) => o.text === p.draft.price.trim())!;
+      const priceTop = price.y - price.size * 0.42;
+      for (const o of texts) {
+        const w = measure(o.text, o.size);
+        const left = o.align === "right" ? o.x - w : o.align === "center" ? o.x - w / 2 : o.x;
+        expect(left).toBeGreaterThanOrEqual(0);
+        expect(left + w).toBeLessThanOrEqual(width);
+        expect(o.y - o.size / 2).toBeGreaterThanOrEqual(0);
+        expect(o.y + o.size / 2).toBeLessThanOrEqual(height);
+        const inBand = o.y >= band.y || o === price;
+        if (!inBand) {
+          // 띠 위 글은 띠에 닿지 않고, 오른쪽 아래 튀어나온 가격 칸과 겹치지 않는다
+          expect(o.y + o.size / 2).toBeLessThanOrEqual(band.y);
+          const priceLeft = price.x - measure(price.text, price.size);
+          const overlapX = left < price.x && left + w > priceLeft;
+          if (overlapX) expect(o.y + o.size / 2).toBeLessThanOrEqual(priceTop);
+        }
       }
     }
   });

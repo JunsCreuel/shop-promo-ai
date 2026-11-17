@@ -1,4 +1,4 @@
-import type { DraftAspect, DraftInput, DraftPaletteId } from "./fullDraft";
+import type { DraftAspect, DraftInput, DraftLayout, DraftPaletteId } from "./fullDraft";
 
 /**
  * 전체 렌더(콜라주) 업종 예시 8개 (2026-11-17 사용자 지시 "콜라주를 활용해서 다른 업종 8개 정해서 레퍼런스 만들어 봐").
@@ -17,6 +17,8 @@ export type FullPreset = {
   industry: string;
   palette: DraftPaletteId;
   aspect: DraftAspect;
+  /** 밑그림 배치 (8개가 여섯 가지를 고루 쓰게) */
+  layout: DraftLayout;
 };
 
 export const FULL_PRESETS: FullPreset[] = [
@@ -28,6 +30,7 @@ export const FULL_PRESETS: FullPreset[] = [
     industry: "nail salon",
     palette: "rose",
     aspect: "4:5",
+    layout: "card",
   },
   {
     id: "hair",
@@ -37,6 +40,7 @@ export const FULL_PRESETS: FullPreset[] = [
     industry: "hair salon",
     palette: "mocha",
     aspect: "1:1",
+    layout: "right",
   },
   {
     id: "chicken",
@@ -46,6 +50,7 @@ export const FULL_PRESETS: FullPreset[] = [
     industry: "fried chicken restaurant",
     palette: "chicken",
     aspect: "1:1",
+    layout: "left",
   },
   {
     id: "pilates",
@@ -55,6 +60,7 @@ export const FULL_PRESETS: FullPreset[] = [
     industry: "pilates studio",
     palette: "sage",
     aspect: "4:5",
+    layout: "heroTop",
   },
   {
     id: "academy",
@@ -64,6 +70,7 @@ export const FULL_PRESETS: FullPreset[] = [
     industry: "english academy for kids",
     palette: "navy",
     aspect: "1:1",
+    layout: "center",
   },
   {
     id: "flower",
@@ -73,6 +80,7 @@ export const FULL_PRESETS: FullPreset[] = [
     industry: "flower shop",
     palette: "forest",
     aspect: "4:5",
+    layout: "split",
   },
   {
     id: "pet",
@@ -82,6 +90,7 @@ export const FULL_PRESETS: FullPreset[] = [
     industry: "pet grooming salon",
     palette: "mint",
     aspect: "1:1",
+    layout: "center",
   },
   {
     id: "cafe",
@@ -91,5 +100,6 @@ export const FULL_PRESETS: FullPreset[] = [
     industry: "dessert cafe",
     palette: "berry",
     aspect: "4:5",
+    layout: "right",
   },
 ];

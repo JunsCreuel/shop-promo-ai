@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { drawCraft, type CraftAssets } from "./craftDraw";
-import { DRAFT_FONT, DRAFT_PALETTES, draftMissing, draftTexts, layoutDraft, type DraftAspect, type DraftInput, type DraftOp, type DraftPaletteId } from "./fullDraft";
+import { DRAFT_FONT, DRAFT_LAYOUTS, DRAFT_LAYOUT_IDS, DRAFT_PALETTES, draftMissing, draftTexts, layoutDraft, type DraftAspect, type DraftInput, type DraftLayout, type DraftOp, type DraftPaletteId } from "./fullDraft";
 import { FULL_PRESETS, type FullPreset } from "./fullPresets";
 
 /**
@@ -10,12 +10,12 @@ import { FULL_PRESETS, type FullPreset } from "./fullPresets";
  * 세 가지를 나란히 본다: 평평한 밑그림(글자 내용·자리만) / 디자이너 기법으로 그린 배치(craftDraw, AI 호출 없음, 글자 항상 정확) /
  * 이미지 AI 가 밑그림 한 장 전체를 다시 그린 결과.
  * 그림 방향은 콜라주 하나 (2026-11-17 시험 뒤 사용자 "콜라주가 제일 퀄리티가 좋다, 나머지는 빼"). 색은 밑그림 색 묶음으로 고르고,
- * 업종 예시 8개(fullPresets)를 누르면 칸·색·비율이 한 번에 채워진다.
+ * 업종 예시 8개(fullPresets)를 누르면 칸·색·비율·배치가 한 번에 채워진다. 배치는 여섯 가지 (fullDraft DRAFT_LAYOUTS).
  * 결과 아래에 그림에서 읽은 글자와 밑그림 대조 결과(빠진 글·새로 생긴 숫자)를 보여 준다. 저장하지 않는다.
  * 원가: 한 번 그릴 때 약 218원 (렌더 210 + 글자 읽기 8), 글자가 틀리면 한 번 더 그려 약 436원.
  */
 
-type Result = { image: string; tries: number; checked: boolean; textOk: boolean | null; seen: string[]; missing: string[]; extraNumbers: string[]; prompt: string };
+type Result = { image: string; tries: number; checked: boolean; textOk: boolean | null; seen: string[]; missing: string[]; extraNumbers: string[]; priceIssues?: string[]; prompt: string };
 const INPUT = "h-11 w-full rounded-btn border border-line bg-white px-3 text-sm outline-none focus:border-2 focus:border-ink";
 const AREA = "w-full rounded-btn border border-line bg-white px-3 py-2 text-sm outline-none focus:border-2 focus:border-ink";
 const PALETTE_IDS = Object.keys(DRAFT_PALETTES) as DraftPaletteId[];
@@ -52,10 +52,16 @@ function drawOps(ctx: CanvasRenderingContext2D, ops: DraftOp[]) {
     ctx.fillStyle = op.color;
     ctx.textAlign = op.align;
     ctx.textBaseline = "middle";
+    if (op.outline) {
+      ctx.strokeStyle = op.outline.color;
+      ctx.lineWidth = op.outline.width;
+      ctx.lineJoin = "round";
+      ctx.strokeText(op.text, op.x, op.y);
+    }
     ctx.fillText(op.text, op.x, op.y);
     if (op.strike) {
       const w = ctx.measureText(op.text).width;
-      ctx.fillRect(op.align === "right" ? op.x - w : op.x, op.y - op.size * 0.04, w, Math.max(2, op.size * 0.07));
+      ctx.fillRect(op.align === "right" ? op.x - w : op.align === "center" ? op.x - w / 2 : op.x, op.y - op.size * 0.04, w, Math.max(2, op.size * 0.07));
     }
   }
 }
@@ -66,6 +72,7 @@ export function FullLab() {
   const [industry, setIndustry] = useState("bakery");
   const [palette, setPalette] = useState<DraftPaletteId>("cream");
   const [aspect, setAspect] = useState<DraftAspect>("1:1");
+  const [layout, setLayout] = useState<DraftLayout>("left");
   const [preset, setPreset] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState<string | null>(null);
@@ -98,19 +105,19 @@ export function FullLab() {
       return ctx.measureText(t).width;
     };
     const colors = DRAFT_PALETTES[palette];
-    const layout = layoutDraft(d, aspect, colors, measure);
-    c.width = layout.width;
-    c.height = layout.height;
-    drawOps(ctx, layout.ops);
+    const draft = layoutDraft(d, aspect, colors, measure, layout);
+    c.width = draft.width;
+    c.height = draft.height;
+    drawOps(ctx, draft.ops);
     // 같은 입력을 디자이너 기법으로
     const cc = craft.current;
     const cctx = cc?.getContext("2d");
     if (cc && cctx) {
-      cc.width = layout.width;
-      cc.height = layout.height;
+      cc.width = draft.width;
+      cc.height = draft.height;
       drawCraft(cctx, d, aspect, colors, assets);
     }
-  }, [d, aspect, palette, assets]);
+  }, [d, aspect, palette, layout, assets]);
   useEffect(() => {
     void draw();
   }, [draw]);
@@ -122,6 +129,7 @@ export function FullLab() {
     setIndustry(p.industry);
     setPalette(p.palette);
     setAspect(p.aspect);
+    setLayout(p.layout);
     setResult(null);
     setMsg(null);
   }
@@ -135,7 +143,7 @@ export function FullLab() {
     try {
       await draw();
       const image = canvas.current!.toDataURL("image/jpeg", 0.92);
-      const res = await fetch("/api/admin/lab", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ mode: "full", image, texts: draftTexts(d), art: "collage", aspect, subject, industry }) });
+      const res = await fetch("/api/admin/lab", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ mode: "full", image, texts: draftTexts(d), art: "collage", aspect, layout, subject, industry, price: d.price.trim(), was: d.was.trim() }) });
       const data = (await res.json().catch(() => null)) as ({ ok?: boolean; message?: string } & Partial<Result>) | null;
       if (!res.ok || !data?.ok || !data.image) return setMsg(data?.message ?? "만들지 못했어요.");
       setResult(data as Result);
@@ -216,6 +224,14 @@ export function FullLab() {
             </button>
           ))}
         </div>
+        <div className="flex flex-wrap items-center gap-2 md:col-span-2">
+          <span className="mr-1 text-sm text-muted">배치</span>
+          {DRAFT_LAYOUT_IDS.map((id) => (
+            <button key={id} type="button" onClick={() => setLayout(id)} aria-pressed={layout === id} className={chip(layout === id)}>
+              {DRAFT_LAYOUTS[id]}
+            </button>
+          ))}
+        </div>
         <div className="flex flex-wrap items-end gap-2 md:col-span-2">
           {(["1:1", "4:5"] as const).map((a) => (
             <button key={a} type="button" onClick={() => setAspect(a)} className={chip(aspect === a)}>
@@ -264,6 +280,7 @@ export function FullLab() {
           </p>
           {result.missing.length > 0 && <p className="text-body">그림에 없는 글: {result.missing.join(" / ")}</p>}
           {result.extraNumbers.length > 0 && <p className="text-body">새로 생긴 숫자: {result.extraNumbers.join(", ")}</p>}
+          {(result.priceIssues?.length ?? 0) > 0 && <p className="text-body">가격 줄: {result.priceIssues!.join(" / ")}</p>}
           {result.seen.length > 0 && <p className="text-muted">그림에서 읽은 글: {result.seen.join(" / ")}</p>}
           <details>
             <summary className="cursor-pointer text-muted">보낸 지시문</summary>

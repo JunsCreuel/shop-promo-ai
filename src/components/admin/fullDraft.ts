@@ -44,7 +44,7 @@ export const DRAFT_FONT = '"Pretendard Variable", Pretendard, "Apple SD Gothic N
 export type Measure = (text: string, size: number, weight: number) => number;
 export type DraftOp =
   | { kind: "rect"; x: number; y: number; w: number; h: number; color: string; radius?: number }
-  | { kind: "text"; text: string; x: number; y: number; size: number; weight: number; color: string; align: "left" | "right"; strike?: boolean };
+  | { kind: "text"; text: string; x: number; y: number; size: number; weight: number; color: string; align: "left" | "right" | "center"; strike?: boolean; outline?: { color: string; width: number } };
 
 const lines = (t: string, max: number) => t.split("\n").map((x) => x.trim()).filter(Boolean).slice(0, max);
 
@@ -62,58 +62,120 @@ export function draftMissing(d: DraftInput): string[] {
   return out;
 }
 
-export function layoutDraft(d: DraftInput, aspect: DraftAspect, palette: DraftPalette, measure: Measure): { width: number; height: number; ops: DraftOp[] } {
+/**
+ * 밑그림 배치 6가지 (2026-11-17 사용자 지시 "사진 위치가 거의 동일하게 정해져 있다, 5~6가지 여러 개 둬서 다양한 레퍼런스가 나오게").
+ * 이미지 AI 는 밑그림의 글 자리를 거의 그대로 지키므로 다양함은 여기서 나온다. 주인공은 글이 없는 빈 자리에 그려진다.
+ * 아래 가격 띠(띠 밖으로 튀어나온 판매가)는 여섯 가지 모두 같다.
+ */
+export const DRAFT_LAYOUTS = {
+  left: "왼쪽 글 · 오른쪽 주인공",
+  right: "오른쪽 글 · 왼쪽 주인공",
+  center: "가운데 위 글 · 아래 주인공",
+  heroTop: "위 주인공 · 아래 글",
+  card: "배경 가득 주인공 · 흰 카드 글",
+  split: "왼쪽 색 판 글 · 오른쪽 장면",
+} as const;
+export type DraftLayout = keyof typeof DRAFT_LAYOUTS;
+export const DRAFT_LAYOUT_IDS = Object.keys(DRAFT_LAYOUTS) as DraftLayout[];
+
+type TextColors = { pill: string; pillText: string; ink: string; sub: string };
+type BlockOpts = { x: number; y: number; align: "left" | "right" | "center"; maxW: number; pointsW: number; head: number; colors: TextColors };
+
+/** 머리글(알약) · 큰 제목 · 특징 묶음. 끝난 아래쪽 y 를 함께 돌려준다 */
+function textBlock(d: DraftInput, W: number, measure: Measure, o: BlockOpts): { ops: DraftOp[]; bottom: number } {
+  const ops: DraftOp[] = [];
+  const left = (w: number) => (o.align === "left" ? o.x : o.align === "right" ? o.x - w : o.x - w / 2);
+  let y = o.y;
+  const label = d.label.trim();
+  if (label) {
+    const size = Math.round(W * 0.034);
+    const w = Math.min(o.maxW, measure(label, size, 700) + size * 1.6);
+    const h = Math.round(size * 2);
+    const rx = left(w);
+    ops.push({ kind: "rect", x: rx, y, w, h, color: o.colors.pill, radius: h / 2 });
+    ops.push({ kind: "text", text: label, x: rx + w / 2, y: y + h / 2, size, weight: 700, color: o.colors.pillText, align: "center" });
+    y += h + Math.round(W * 0.035);
+  }
+  // 큰 제목: 가장 긴 줄이 칸 너비에 들어갈 때까지 줄인다
+  const head = lines(d.headline, 2);
+  let hs = Math.round(o.head);
+  while (hs > W * 0.05 && head.some((t) => measure(t, hs, 800) > o.maxW)) hs -= 2;
+  for (const t of head) {
+    ops.push({ kind: "text", text: t, x: o.x, y: y + hs * 0.6, size: hs, weight: 800, color: o.colors.ink, align: o.align });
+    y += Math.round(hs * 1.18);
+  }
+  y += Math.round(W * 0.03);
+  const ps = Math.round(W * 0.042);
+  const pts = lines(d.points, 2);
+  pts.forEach((t, i) => {
+    let size = ps;
+    while (size > W * 0.028 && measure(t, size, 600) > o.pointsW) size -= 1;
+    ops.push({ kind: "text", text: t, x: o.x, y: y + size * 0.6, size, weight: 600, color: o.colors.sub, align: o.align });
+    y += i === pts.length - 1 ? Math.round(ps * 1.2) : Math.round(ps * 1.7);
+  });
+  return { ops, bottom: y };
+}
+
+const shiftY = (ops: DraftOp[], dy: number): DraftOp[] => ops.map((o) => ({ ...o, y: o.y + dy }));
+
+export function layoutDraft(d: DraftInput, aspect: DraftAspect, palette: DraftPalette, measure: Measure, layout: DraftLayout = "left"): { width: number; height: number; ops: DraftOp[] } {
   const { width: W, height: H } = DRAFT_SIZES[aspect];
   const pad = Math.round(W * 0.075);
   const inner = W - pad * 2;
   const ops: DraftOp[] = [{ kind: "rect", x: 0, y: 0, w: W, h: H, color: palette.bg }];
-  let y = pad;
-
-  // 머리글: 강조색 알약
-  const label = d.label.trim();
-  if (label) {
-    const size = Math.round(W * 0.034);
-    const w = Math.min(inner, measure(label, size, 700) + size * 1.6);
-    const h = Math.round(size * 2);
-    ops.push({ kind: "rect", x: pad, y, w, h, color: palette.accent, radius: h / 2 });
-    ops.push({ kind: "text", text: label, x: pad + size * 0.8, y: y + h / 2, size, weight: 700, color: "#ffffff", align: "left" });
-    y += h + Math.round(W * 0.035);
-  }
-
-  // 큰 제목: 가장 긴 줄이 안쪽 너비에 들어갈 때까지 줄인다
-  const head = lines(d.headline, 2);
-  let hs = Math.round(W * 0.125);
-  while (hs > W * 0.06 && head.some((t) => measure(t, hs, 800) > inner)) hs -= 2;
-  for (const t of head) {
-    ops.push({ kind: "text", text: t, x: pad, y: y + hs * 0.6, size: hs, weight: 800, color: palette.ink, align: "left" });
-    y += Math.round(hs * 1.18);
-  }
-  y += Math.round(W * 0.03);
-
-  // 특징: 왼쪽 단 (오른쪽은 주인공 자리)
-  const ps = Math.round(W * 0.042);
-  for (const t of lines(d.points, 2)) {
-    let size = ps;
-    while (size > W * 0.028 && measure(t, size, 600) > inner * 0.62) size -= 1;
-    ops.push({ kind: "text", text: t, x: pad, y: y + size * 0.6, size, weight: 600, color: palette.sub, align: "left" });
-    y += Math.round(ps * 1.7);
-  }
-
-  // 아래 띠: 왼쪽 가게 이름, 오른쪽 가격 (정가는 가격 왼쪽에 가운데 줄)
-  const bandH = Math.round(H * 0.15);
+  const bandH = Math.round(W * 0.095);
   const by = H - bandH;
+  const normal: TextColors = { pill: palette.accent, pillText: "#ffffff", ink: palette.ink, sub: palette.sub };
+
+  if (layout === "left") {
+    ops.push(...textBlock(d, W, measure, { x: pad, y: pad, align: "left", maxW: inner, pointsW: inner * 0.62, head: W * 0.125, colors: normal }).ops);
+  } else if (layout === "right") {
+    ops.push(...textBlock(d, W, measure, { x: W - pad, y: pad, align: "right", maxW: inner * 0.7, pointsW: inner * 0.55, head: W * 0.115, colors: normal }).ops);
+  } else if (layout === "center") {
+    ops.push(...textBlock(d, W, measure, { x: W / 2, y: pad, align: "center", maxW: inner, pointsW: inner, head: W * 0.12, colors: normal }).ops);
+  } else if (layout === "heroTop") {
+    // 글 묶음을 띠 바로 위에 붙인다 (튀어나온 가격 자리만큼 띄움). 위쪽은 주인공 자리
+    const b = textBlock(d, W, measure, { x: pad, y: 0, align: "left", maxW: inner * 0.85, pointsW: inner * 0.7, head: W * 0.11, colors: normal });
+    ops.push(...shiftY(b.ops, by - Math.round(W * 0.075) - b.bottom));
+  } else if (layout === "card") {
+    // 흰 카드 (왼쪽 위). 장면·주인공은 화면 전체 바탕
+    const cx = Math.round(pad * 0.6);
+    const cp = Math.round(W * 0.045);
+    const cardW = Math.round(W * 0.6);
+    const b = textBlock(d, W, measure, { x: cx + cp, y: cx + cp, align: "left", maxW: cardW - cp * 2, pointsW: cardW - cp * 2, head: W * 0.1, colors: normal });
+    ops.push({ kind: "rect", x: cx, y: cx, w: cardW, h: b.bottom - cx + cp * 0.6, color: "#ffffff", radius: Math.round(W * 0.03) }, ...b.ops);
+  } else {
+    // split: 왼쪽 절반 색 판(띠와 같은 색) 위에 흰 글, 오른쪽 절반은 장면
+    const half = Math.round(W * 0.5);
+    ops.push({ kind: "rect", x: 0, y: 0, w: half, h: by, color: palette.band });
+    const colors: TextColors = { pill: palette.bg, pillText: palette.ink, ink: palette.onBand, sub: palette.onBand };
+    ops.push(...textBlock(d, W, measure, { x: pad, y: pad, align: "left", maxW: half - pad * 1.6, pointsW: half - pad * 1.6, head: W * 0.1, colors }).ops);
+  }
+
+  // 아래 띠: 왼쪽 가게 이름, 오른쪽 가격 (정가는 가격 왼쪽에 작게, 가운데 줄)
+  // 띠 밖으로 튀어나온 가격 (2026-11-17 사용자 지시 "선을 긋되, 가격이 살짝 커지게 튀어나오게끔 해서 주목하게"):
+  // 판매가를 띠보다 조금 크게 그려 글자 아래쪽은 띠 안, 위쪽 1/4 쯤만 띠 위로 넘치게 한다. 넘친 부분이 바탕에서도 읽히게 띠 색 바깥 테두리를 두른다
+  // (띠 안에서는 같은 색이라 안 보임). 가게 이름·정가는 띠 안 가운데.
   ops.push({ kind: "rect", x: 0, y: by, w: W, h: bandH, color: palette.band });
   const price = d.price.trim();
   const was = d.was.trim();
   const shop = d.shop.trim();
-  let prs = Math.round(W * 0.095);
-  const ws = Math.round(W * 0.042);
-  const ss = Math.round(W * 0.036);
-  const need = () => measure(price, prs, 800) + (was ? measure(was, ws, 500) + ws : 0) + measure(shop, ss, 600) + pad;
-  while (prs > W * 0.05 && need() > inner) prs -= 2;
+  let prs = Math.round(W * 0.125);
+  let ws = Math.round(W * 0.04);
+  let ss = Math.round(W * 0.036);
+  const need = () => measure(price, prs, 800) + (was ? measure(was, ws, 500) + ws * 0.8 : 0) + measure(shop, ss, 600) + pad;
+  // 자리가 모자라면 정가·가게 이름부터 줄이고, 그래도 모자랄 때만 판매가를 줄인다 (판매가가 주인공)
+  while (need() > inner) {
+    if (ws > W * 0.032) ws -= 1;
+    else if (ss > W * 0.03) ss -= 1;
+    else if (prs > W * 0.07) prs -= 2;
+    else break;
+  }
   const cy = by + bandH / 2;
-  if (price) ops.push({ kind: "text", text: price, x: W - pad, y: cy, size: prs, weight: 800, color: palette.onBand, align: "right" });
-  if (was) ops.push({ kind: "text", text: was, x: W - pad - measure(price, prs, 800) - ws, y: cy + prs * 0.12, size: ws, weight: 500, color: palette.onBand, align: "right", strike: true });
+  // 숫자 높이 ≈ 글자 크기의 0.72 → 숫자 아래쪽이 띠 높이의 72% 쯤에 오게 (가운데 기준선) = 숫자 위쪽 1/4 쯤만 띠 밖 ("살짝")
+  const py = by + bandH * 0.72 - prs * 0.36;
+  if (price) ops.push({ kind: "text", text: price, x: W - pad, y: py, size: prs, weight: 800, color: palette.onBand, align: "right", outline: { color: palette.band, width: Math.round(prs * 0.1) } });
+  if (was) ops.push({ kind: "text", text: was, x: W - pad - measure(price, prs, 800) - ws * 0.8, y: cy, size: ws, weight: 500, color: palette.onBand, align: "right", strike: true });
   if (shop) ops.push({ kind: "text", text: shop, x: pad, y: cy, size: ss, weight: 600, color: palette.onBand, align: "left" });
 
   return { width: W, height: H, ops };
