@@ -5,6 +5,10 @@
  * 요금은 부가세 포함 표기 (2026-11-12 사용자 결정: 캔바·미리캔버스·망고보드가 모두 부가세 포함이라, 별도 표기면 더 비싸 보임).
  * 가격 (2026-11-12 재조정, 경쟁사 비교 + 원가율): 라이트 4,900 · 스탠다드 9,900(캔바 Pro 수준) · 프로 19,900.
  * 다 썼을 때 마진(부가세·결제 수수료 3.3% 빼고, 100크레딧 원가 최대 84원) 최소 약 70% 가 되게 크레딧을 맞춤.
+ * 2026-11-17 전체 렌더 방식에 맞춰 다시 조정 (사용자 결정 "B 로 하고 수정 횟수 줄이는 걸로"): 시안 4장은 코드 밑그림, 고른 1장만 렌더
+ * (배너 1장 원가 약 290원). 수정은 그림을 다시 그리는 것이라 1번 약 220원 → 가격은 그대로 두고 꾸러미의 수정 횟수를 줄임
+ * (라이트 6→3 · 스탠다드 14→5 · 프로 28→10 · 건당 화면용 3→2 · 인쇄용 5→3), 수정 1번 크레딧 100→150 (원가에 비례, 크레딧은 한 통이라
+ * 싸게 두면 수정에 다 써서 원가가 넘침). 꾸러미대로 썼을 때 마진 라이트 71 · 스탠다드 68 · 프로 68 · 건당 71~77%.
  * 추가 크레딧은 요금제보다 크레딧 단가가 비싸게 (싸면 "스탠다드 + 추가"가 프로보다 이득이라 프로로 올릴 이유가 없어짐).
  * 결제는 아직 붙이지 않았다 (요금제 화면은 "준비 중").
  */
@@ -15,8 +19,9 @@ export type CreditPlan = "free" | "lite" | "standard" | "pro";
  * 작업별 크레딧 (2026-10-23 사용자 지시로 100 단위: 예전 1크레딧 = 지금 100크레딧).
  * 새 디자인 200 = 분석 + (그 디자인의 첫 설계·첫 사진은 무료 쿠폰)
  * image = 사진 1장(카드뉴스 장 사진·말로 고치기 새 사진), imageSet = 사진 다시 만들기 시안 4장 (2026-10-26, 원가 약 250원)
+ * edit = 수정 1번 150 (2026-11-17, 전체 렌더에서는 수정이 다시 그리기라 약 220원)
  */
-export const CREDIT_COST = { analyze: 200, design: 100, image: 100, imageSet: 150, edit: 100, upscale: 100, research: 200, cards: 200, rewrite: 100, blog: 200, review: 100, finish: 100 } as const;
+export const CREDIT_COST = { analyze: 200, design: 100, image: 100, imageSet: 150, edit: 150, upscale: 100, research: 200, cards: 200, rewrite: 100, blog: 200, review: 100, finish: 100 } as const;
 /** 크레딧 숫자 표시 (4000 → 4,000) */
 export function fmtCredits(n: number): string {
   return n.toLocaleString("ko-KR");
@@ -61,9 +66,10 @@ export type PlanCard = {
 
 export const PLAN_CARDS: PlanCard[] = [
   { id: "free", name: "무료 체험", price: 0, credits: 200, example: "배너 1장 (시안 4장)", bundle: { banners: 1, cards: 0, blogs: 0, edits: 0 }, styles: "auto", sizes: "xbanner", quality: "미리보기 (워터마크)", keep: "7일", rollover: "—", topUp: null, extra: "—" },
-  { id: "lite", name: "라이트", price: 4900, credits: 1000, example: "배너 2장 + 수정 6번", bundle: { banners: 2, cards: 0, blogs: 0, edits: 6 }, styles: "guide", sizes: "all", quality: "화면용 PNG", keep: "최근 30개", rollover: "—", topUp: null, extra: "—" },
-  { id: "standard", name: "스탠다드", price: 9900, credits: 3000, example: "배너 3장 + 카드뉴스 1세트 + 블로그 2편", bundle: { banners: 3, cards: 1, blogs: 2, edits: 14 }, styles: "all", sizes: "all", quality: "인쇄용 고화질", keep: "무제한", rollover: "다음 달까지", topUp: 3900, extra: "카드뉴스 + 블로그 + 시장 조사" },
-  { id: "pro", name: "프로", price: 19900, credits: 6000, example: "배너 6장 + 카드뉴스 2세트 + 블로그 4편", bundle: { banners: 6, cards: 2, blogs: 4, edits: 28 }, styles: "all", sizes: "all", quality: "인쇄용 고화질", keep: "무제한", rollover: "다음 달까지", topUp: 3500, extra: "카드뉴스 + 블로그 + 시장 조사" },
+  { id: "lite", name: "라이트", price: 4900, credits: 850, example: "배너 2장 + 수정 3번", bundle: { banners: 2, cards: 0, blogs: 0, edits: 3 }, styles: "guide", sizes: "all", quality: "화면용 PNG", keep: "최근 30개", rollover: "—", topUp: null, extra: "—" },
+  // 추가 1,000크레딧 (2026-11-17): 요금제 크레딧이 줄어 예전 3,900 · 3,500 이면 요금제보다 싸져서 올림 (스탠다드 크레딧 단가 약 4.2원 · 프로 약 4.2원보다 비싸게, 수정에 다 써도 마진 약 70%)
+  { id: "standard", name: "스탠다드", price: 9900, credits: 2350, example: "배너 3장 + 카드뉴스 1세트 + 블로그 2편", bundle: { banners: 3, cards: 1, blogs: 2, edits: 5 }, styles: "all", sizes: "all", quality: "인쇄용 고화질", keep: "무제한", rollover: "다음 달까지", topUp: 5900, extra: "카드뉴스 + 블로그 + 시장 조사" },
+  { id: "pro", name: "프로", price: 19900, credits: 4700, example: "배너 6장 + 카드뉴스 2세트 + 블로그 4편", bundle: { banners: 6, cards: 2, blogs: 4, edits: 10 }, styles: "all", sizes: "all", quality: "인쇄용 고화질", keep: "무제한", rollover: "다음 달까지", topUp: 5500, extra: "카드뉴스 + 블로그 + 시장 조사" },
 ];
 
 /**
@@ -71,8 +77,8 @@ export const PLAN_CARDS: PlanCard[] = [
  * 결제는 아직 없음. 사면 그 크레딧을 받는다 (카드뉴스·블로그는 구독 전용).
  */
 export const SINGLE_PURCHASES = [
-  { id: "single_screen", name: "배너 1장 · 화면용", price: 2900, credits: 500, lines: ["시안 4장", "수정 3번", "화면용 PNG"] },
-  { id: "single_print", name: "배너 1장 · 인쇄용", price: 4900, credits: 800, lines: ["시안 4장", "수정 5번", "인쇄용 고화질"] },
+  { id: "single_screen", name: "배너 1장 · 화면용", price: 2900, credits: 500, lines: ["시안 4장", "수정 2번", "화면용 PNG"] },
+  { id: "single_print", name: "배너 1장 · 인쇄용", price: 4900, credits: 750, lines: ["시안 4장", "수정 3번", "인쇄용 고화질"] },
 ] as const;
 
 export function planCard(id: CreditPlan): PlanCard {
@@ -85,9 +91,9 @@ export const CREDIT_USES: { label: string; credits: number }[] = [
   { label: "마무리 렌더 다시 (다른 시안·제목·글꼴로 바꾼 뒤)", credits: 100 },
   { label: "사진 다시 만들기 (시안 4장)", credits: 150 },
   { label: "매장 배너형 다시 설계 (설계 + 사진 시안 4장)", credits: 250 },
-  { label: "말로 고치기 (글·색·위치)", credits: 100 },
+  { label: "말로 고치기 (글·색·위치)", credits: CREDIT_COST.edit },
   { label: "디자인 검수 (새 디자인마다 한 번은 무료, 다시 검수할 때)", credits: 100 },
-  { label: "말로 고치기 + 새 사진", credits: 200 },
+  { label: "말로 고치기 + 새 사진", credits: CREDIT_COST.edit + CREDIT_COST.image },
   { label: "인쇄용 고화질 (사진 1장 처음 한 번, 스탠다드·프로 전용)", credits: 100 },
   { label: "시장 조사 (요청에 평균 가격·시장 조사·다른 가게 참고, 스탠다드·프로 전용)", credits: 200 },
   { label: "인스타 카드뉴스 한 세트 (글 + 표지 사진 200, 내용 장마다 사진 100 · 6장 600, 스탠다드·프로 전용)", credits: 600 },
