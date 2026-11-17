@@ -214,7 +214,7 @@ h3 {
 /*
  * 첫 화면 예시 띠 (2026-11-17, components/landing/ShowcaseStrip): 오른쪽 → 왼쪽으로 끝없이 흐름.
  * 같은 줄을 두 번 이어 붙이고 절반만큼 옮긴다 (줄 끝 pr-4 = 카드 사이 간격이라 이음매가 맞음). 양 끝은 흐리게.
- * 마우스를 올리거나 키보드로 들어가면 멈춤, 움직임 줄이기 설정이면 멈춘 채 손으로 넘기고 되풀이 카드는 숨긴다.
+ * 마우스를 올려도 계속 흐른다 (2026-11-17 사용자 지시). 키보드로 들어가면 멈춤, 움직임 줄이기 설정이면 멈춘 채 손으로 넘기고 되풀이 카드는 숨긴다.
  */
 @keyframes showcase-flow {
   to {
@@ -228,7 +228,6 @@ h3 {
 .showcase-track {
   animation: showcase-flow var(--showcase-duration, 60s) linear infinite;
 }
-.showcase-strip:hover .showcase-track,
 .showcase-strip:focus-within .showcase-track {
   animation-play-state: paused;
 }

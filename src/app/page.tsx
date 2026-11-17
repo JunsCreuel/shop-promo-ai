@@ -123,7 +123,7 @@ export default async function Home({ searchParams }: PageProps<"/">) {
               템플릿으로 직접 만들기 →
             </Link>
           </div>
-          {/* 예시 띠: PROMO 로 만든 결과물 그림(배너·포스터·전단·카드뉴스)이 옆으로 흐름 (관리자가 /admin/showcase 에서 올린 것, 없으면 기본 9장) */}
+          {/* 예시 띠: PROMO 로 만든 결과물 그림(배너·포스터·전단·카드뉴스)이 옆으로 흐름 (관리자가 /admin/showcase 에서 올린 것, 없으면 기본 8장) */}
           <ShowcaseStrip cards={showcase.length ? showcase : DEFAULT_SHOWCASE} />
         </section>
 
