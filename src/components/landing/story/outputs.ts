@@ -16,4 +16,6 @@ export const OUT = {
   sport: poster("trend_sport", "라온 에스테틱 가을 피부 수분 충전 포스터, 파란 바탕"),
   clinic: poster("trend_clinic", "라온 에스테틱 가을 피부 수분 충전 포스터, 하늘색 바탕"),
   wellness: { src: "/styles/shop.jpg", w: 300, h: 900, alt: "예뻐졌다 웰니스 스튜디오 가을 보습 관리 X배너" },
+  // 전체 렌더(콜라주) 예시 (2026-11-17 사용자 지시 "맨 위 결과물 사진 3장 있는 곳에는 한 장만 골라서 넣어 줘")
+  cafeCollage: { src: "/examples/collage-cafe.jpg", w: 560, h: 700, alt: "오후 세시 카페 겨울 시즌 메뉴 생딸기 라떼 6,500원 SNS 배너, 딸기 라떼 컵을 흰 테두리로 오려 붙인 콜라주" },
 } satisfies Record<string, Output>;

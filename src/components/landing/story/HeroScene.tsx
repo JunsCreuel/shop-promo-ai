@@ -16,7 +16,8 @@ import { canHover, clamp, easeInOut, useInView, useReducedMotion } from "./motio
  * 왼쪽 글(제목·입력창)은 서버가 그려 children 으로 받는다.
  */
 
-const CARDS = [{ out: OUT.clean }, { out: OUT.soft }, { out: OUT.premium }];
+// 맨 앞 장은 전체 렌더 콜라주 예시 (2026-11-17 사용자 지시 "한 장만 골라서 넣어 줘", 예전 맨 앞 = 흰 바탕 포스터 trend_clean)
+const CARDS = [{ out: OUT.cafeCollage }, { out: OUT.soft }, { out: OUT.premium }];
 const STEP = 360 / CARDS.length;
 const HOLD_MS = 4200;
 const TURN_MS = 1100;

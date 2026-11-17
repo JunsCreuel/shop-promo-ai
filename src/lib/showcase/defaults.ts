@@ -1,18 +1,20 @@
 import type { ShowcaseCard } from "./store";
 
 /**
- * 첫 화면 예시 띠의 기본 그림 (2026-11-17 사용자 지시: "3D 로 작업한 것 말고 맨 처음에 작업했던 리스트를").
- * 스타일 예시로 만들어 둔 완성 배너 7장 (public/styles, 가게 이름·전화번호는 지어낸 예시).
- * 관리자가 /admin/showcase 에서 올린 예시가 하나라도 있으면 그쪽만 흐르고, 없으면 이 7장이 흐른다. 프리미엄 이벤트(trend_event)와 레트로 국밥(trend_retro, 국밥 포스터에 얼굴 마사지 사진이 들어가 있음)은 사용자 지시로 뺌 (2026-11-17).
+ * 첫 화면 예시 띠의 기본 그림.
+ * 2026-11-17 사용자 지시 "띠에는 이 사진들로 대신해 줘": 관리자 시험 화면에서 전체 렌더(콜라주)로 뽑은 업종 예시
+ * (public/examples/collage-*.jpg, 가게 이름·숫자는 지어낸 것, 입력은 components/admin/fullPresets.ts 업종 예시).
+ * 가격 줄이 틀린 2장(영어학원 = 판매가에 줄, 꽃집 = 같은 가격 두 번)은 넣지 않았다.
+ * 예전 기본 그림(스타일 예시 포스터 public/styles)은 여기서 뺐다.
+ * 관리자가 /admin/showcase 에서 올린 예시가 하나라도 있으면 그쪽만 흐르고, 없으면 이 그림들이 흐른다.
  */
-const card = (file: string, label: string, industry: string, w: number, h: number): ShowcaseCard => ({ id: `default-${file}`, imageUrl: `/styles/${file}.jpg`, label, industry, w, h });
+const card = (file: string, industry: string, w: number, h: number): ShowcaseCard => ({ id: `default-${file}`, imageUrl: `/examples/${file}.jpg`, label: "SNS 배너", industry, w, h });
 
 export const DEFAULT_SHOWCASE: ShowcaseCard[] = [
-  card("shop", "X배너", "피부·에스테틱", 300, 900),
-  card("trend_clean", "포스터", "피부·에스테틱", 540, 764),
-  card("trend_premium", "포스터", "피부·에스테틱", 540, 764),
-  card("trend_soft", "포스터", "피부·에스테틱", 540, 764),
-  card("trend_pop", "포스터", "피부·에스테틱", 540, 764),
-  card("trend_clinic", "포스터", "피부·에스테틱", 540, 764),
-  card("trend_sport", "포스터", "피부·에스테틱", 540, 764),
+  card("collage-cafe", "카페·디저트·베이커리", 560, 700),
+  card("collage-chicken", "음식점", 610, 610),
+  card("collage-nail", "네일·속눈썹·왁싱", 488, 610),
+  card("collage-hair", "헤어", 610, 610),
+  card("collage-pilates", "헬스·필라테스·요가", 488, 610),
+  card("collage-pet", "반려동물 미용", 610, 610),
 ];
