@@ -15,7 +15,7 @@ const MIN_CARDS = 8;
 /** 카드 한 장이 지나가는 시간 (초) */
 const SECONDS_PER_CARD = 6;
 
-export function ShowcaseStrip({ cards }: { cards: ShowcaseCard[] }) {
+export function ShowcaseStrip({ cards, tone = "dark" }: { cards: ShowcaseCard[]; tone?: "dark" | "light" }) {
   if (cards.length === 0) return null;
   const base: ShowcaseCard[] = [];
   while (base.length < MIN_CARDS) base.push(...cards);
@@ -41,7 +41,7 @@ export function ShowcaseStrip({ cards }: { cards: ShowcaseCard[] }) {
                 style={{ aspectRatio: `${c.w} / ${c.h}` }}
                 className={`${size} max-w-none rounded-card bg-white/5 object-cover`}
               />
-              {caption && <p className="mt-3 text-xs text-white/60">{caption}</p>}
+              {caption && <p className={`mt-3 text-xs ${tone === "light" ? "text-muted" : "text-white/60"}`}>{caption}</p>}
             </li>
           );
         })}
