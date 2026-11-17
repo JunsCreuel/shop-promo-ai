@@ -1,7 +1,10 @@
+import type { Metadata } from "next";
 import Link from "next/link";
+import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { Logo } from "@/components/ui/Logo";
-import { HOME_HREF } from "@/config/site";
+import { HOME_HREF, SITE } from "@/config/site";
+import { baseFromHeaders, ogFor } from "@/lib/og";
 import { MobileMenu } from "@/components/landing/MobileMenu";
 import { HeroInput } from "@/components/landing/HeroInput";
 import { ShowcaseStrip } from "@/components/landing/ShowcaseStrip";
@@ -35,6 +38,12 @@ import { FunnelPing } from "@/components/funnel/FunnelPing";
  * 화면 밖에서는 멈추고 움직임 줄이기 설정이면 마지막 장면으로 멈춘다. 글자는 <E k="…"> 로 관리자가 그 자리에서 고친다.
  */
 
+
+/** 공유 미리보기 카드 (P-001): 카카오톡 등에 첫 화면 주소를 붙이면 제목·설명·그림(public/og.png) 카드가 뜬다. 그림 주소는 요청 주소로 만든다 */
+export async function generateMetadata(): Promise<Metadata> {
+  const title = `${SITE.name} — ${SITE.tagline}`;
+  return { title: { absolute: title }, description: SITE.description, ...ogFor({ title, description: SITE.description, base: baseFromHeaders(await headers()) }) };
+}
 
 const STATEMENT = ["머릿속에만", "있던", "이번", "행사를", "가게", "앞에", "거는", "홍보물로."];
 
@@ -94,8 +103,8 @@ export default async function Home({ searchParams }: PageProps<"/">) {
                     <E k="home2.hero.line2" def="걸 수 있게." />
                   </span>
                 </h1>
-                <p className="mt-6 max-w-[480px] text-base text-body md:text-lg">
-                  <E k="home2.hero.sub" def="가게 이름과 이번 행사만 적으면 X배너·포스터·현수막·카드뉴스 시안 4장이 나와요." />
+                <p className="mt-6 max-w-[480px] break-keep text-base text-body md:text-lg">
+                  <E k="home2.hero.sub" def={SITE.description} />
                 </p>
                 <HeroInput tone="light" className="mt-8" />
           </HeroScene>

@@ -4,6 +4,7 @@ import { notFound } from "next/navigation";
 import { HelpHeader } from "@/components/help/HelpHeader";
 import { SiteFooter } from "@/components/layout/SiteFooter";
 import { HELP_ARTICLES, articlesOf, categoryLabel, findArticle, questionLine } from "@/lib/help/faq";
+import { configuredBase, ogFor } from "@/lib/og";
 
 /**
  * 자주 묻는 질문 답변 ( /help/질문 ). 크몽 고객센터 답변 형식 (2026-11-17 사용자 지시, 내용이 아니라 형식):
@@ -17,7 +18,9 @@ export function generateStaticParams() {
 
 export async function generateMetadata({ params }: PageProps<"/help/[slug]">): Promise<Metadata> {
   const a = findArticle((await params).slug);
-  return { title: a ? questionLine(a) : "자주 묻는 질문" };
+  if (!a) return { title: "자주 묻는 질문" };
+  // 답변을 공유하면 질문·요약이 카드에 (그림은 APP_URL 이 있을 때만)
+  return { title: questionLine(a), description: a.lead, ...ogFor({ title: questionLine(a), description: a.lead, base: configuredBase(), path: `/help/${a.slug}` }) };
 }
 
 export default async function HelpArticlePage({ params }: PageProps<"/help/[slug]">) {

@@ -26,6 +26,15 @@ test.describe("로그인 없이", () => {
     });
   }
 
+  test("첫 화면 공유 카드: 제목·설명·그림(og.png 전체 주소)", async ({ page }) => {
+    await open(page, "/");
+    await expect(page.locator('meta[property="og:title"]')).toHaveAttribute("content", /PROMO/);
+    await expect(page.locator('meta[property="og:description"]')).toHaveAttribute("content", /.+/);
+    await expect(page.locator('meta[property="og:image"]')).toHaveAttribute("content", /^https:\/\/.+\/og\.png$/);
+    const img = await page.request.get("/og.png");
+    expect(img.status()).toBe(200);
+  });
+
   for (const path of ["/create", "/designs", "/create/cards", "/create/blog", "/create/event", "/banner", "/admin/stats", "/admin/rate", "/admin/event-eval", "/admin/showcase"]) {
     test(`로그인 필요 화면 ${path} → 로그인으로`, async ({ page }) => {
       await open(page, path);

@@ -19,6 +19,7 @@ import localFont from "next/font/local";
 import "./globals.css";
 import { ToastProvider } from "@/components/ui/Toast";
 import { SITE } from "@/config/site";
+import { configuredBase, ogFor } from "@/lib/og";
 
 // G마켓 산스 (G마켓 무료 글꼴, 파일은 src/app/fonts 에 직접 넣어 둠)
 const gmarketSans = localFont({
@@ -37,6 +38,8 @@ export const metadata: Metadata = {
     template: `%s | ${SITE.name}`,
   },
   description: SITE.description,
+  // 공유 미리보기 카드 (P-001). 미리 그려 두는 화면은 APP_URL 이 있을 때만 그림을 넣는다 (lib/og.ts). 첫 화면은 page.tsx 가 요청 주소로 따로 만든다
+  ...ogFor({ title: SITE.name, description: SITE.description, base: configuredBase() }),
   // 아이폰 "홈 화면에 추가": 주소창 없이 앱처럼 열기 (아이콘은 src/app/apple-icon.png)
   appleWebApp: { capable: true, title: "PROMO", statusBarStyle: "default" },
 };
