@@ -20,7 +20,12 @@ export default async function LoginPage({ searchParams }: PageProps<"/login">) {
 
   return (
     <>
-      <h1 className="mb-6 text-[22px] font-bold text-ink">로그인</h1>
+      {/* 2026-11-17 사용자 지시: 가입 화면 큰 문구 (무료 체험 = 배너 1장, lib/credits/plans.ts free) */}
+      <h1 className="mb-8 text-center text-lg font-bold leading-snug text-ink">
+        무료로 가입하고
+        <br />
+        배너 1장을 바로 만들어 보세요
+      </h1>
       {justDeleted && (
         <Notice tone="success" className="mb-4">
           탈퇴가 끝났어요. 그동안 이용해 주셔서 감사합니다.
