@@ -97,7 +97,7 @@ export function composeEvent(style: StylePreset, c: Content, size: BannerSize, i
   const bottom = H - bandH;
   const phone = () => {
     if (!c.phone && !c.name) return;
-    push(phoneBand(size, bottom, c.address ?? "", c.phone ?? c.name ?? "", c.phone ? (c.name ?? "") : "", { ...col, accent: deepen(sc.accent) }).layers);
+    push(phoneBand(size, bottom, c.address ?? "", c.phone ?? c.name ?? "", c.phone ? (c.name ?? "") : "", { ...col, accent: deepen(sc.accent) }, bandH).layers);
   };
 
   if (land) {

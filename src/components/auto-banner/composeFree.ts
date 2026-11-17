@@ -473,7 +473,8 @@ export function composeFree(plan: LayoutPlan, c: Content, size: BannerSize, imag
     const d = Math.min(photoBox.w * 0.36, 280 * u);
     L.push(...badge(size, { x: photoBox.x + photoBox.w - d - pad * 0.4, y: photoBox.y + pad * 0.4, w: d }, num.big, num.small, col).layers);
   }
-  if (bandOn) L.push(...phoneBand(size, bottom, c.address ?? "", c.phone || c.name || "", c.phone ? (c.name ?? "") : "", { ...col, accent: deepen(accent) }).layers);
+  // 띠는 비워 둔 자리(bandH) 높이에 꼭 맞춰 그린다 (예전엔 띠가 더 커서 화면 아래로 잘림, 2026-11-17)
+  if (bandOn) L.push(...phoneBand(size, bottom, c.address ?? "", c.phone || c.name || "", c.phone ? (c.name ?? "") : "", { ...col, accent: deepen(accent) }, bandH).layers);
 
   // parts.ts 가 붙인 이름(시각이 들어감)을 다시 그려도 같은 이름으로
   const groups = new Map<string, string>();

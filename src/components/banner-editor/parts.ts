@@ -162,20 +162,29 @@ export function charBoxes(size: BannerSize, at: At, word: string, c: PartColors)
 }
 
 /** 큰 전화 띠 (맨 아래 한 덩어리: 작은 라벨 + 큰 전화번호 + 가게 이름) */
-export function phoneBand(size: BannerSize, y: number, label: string, phone: string, name: string, c: PartColors): Part {
+/**
+ * 아래 전화 띠. height 를 주면 그 높이에 꼭 맞춰 그린다 (2026-11-17 고침: 일반 배치가 비워 둔 자리(12%)보다
+ * 띠(16%)가 커서 화면 아래로 삐져나가 전화번호가 잘리던 것 — X배너 약 30px · A2 약 61px · 정사각 약 43px).
+ * 글자 묶음(가게 이름·주소 한 줄 + 큰 전화번호)은 띠 안에서 위아래 가운데, 위아래로 띠 높이의 9% 이상 띄운다 (바닥에 붙어 보이지 않게).
+ */
+export function phoneBand(size: BannerSize, y: number, label: string, phone: string, name: string, c: PartColors, height?: number): Part {
   const k = kit(size, gid("phone"));
   const W = size.width;
-  const h = Math.min(size.height * 0.16, 330 * k.u);
+  const h = height ?? Math.min(size.height * 0.16, 330 * k.u);
   k.rect("bg", 0, y, W, h, c.main);
   const pad = W * 0.07;
-  let ty = y + h * 0.14;
+  const inner = h * 0.82; // 위아래 9% 씩 비움
   const lines = [name, label].filter(Boolean).join("  ·  ");
+  const LH = 1.25; // 글자 칸 한 줄 높이 (재는 코드 textBox 와 같은 값)
+  // 작은 줄 + 큰 전화번호가 안쪽 높이에 들어가게: 작은 줄은 안쪽의 28% (너무 작으면 안 읽힘), 전화번호는 남은 높이
+  const fs = lines ? k.fit(lines, W - pad * 2, (inner * 0.28) / LH) : 0;
+  const gap = lines ? fs * 0.25 : 0;
+  const fp = k.fit(phone, W - pad * 2, (inner - fs * LH - gap) / LH, "gothic", "800");
+  let ty = y + (h - (fs * LH + gap + fp * LH)) / 2;
   if (lines) {
-    const fs = k.fit(lines, W - pad * 2, h * 0.17);
     k.text("l", lines, pad, ty, W - pad * 2, fs, c.onMain, { fontWeight: "700" });
-    ty += fs * 1.35;
+    ty += fs * LH + gap;
   }
-  const fp = k.fit(phone, W - pad * 2, h * 0.42, "gothic", "800");
   k.text("p", phone, pad, ty, W - pad * 2, fp, c.onMain, { fontWeight: "800", stroke: c.accent, strokeWidth: Math.max(2, r(fp * 0.05)), letterSpacing: r(fp * 0.01) });
   return { layers: k.L, height: h };
 }
