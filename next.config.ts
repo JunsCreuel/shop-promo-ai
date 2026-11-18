@@ -57,6 +57,10 @@ const nextConfig: NextConfig = {
   },
   // 응답에 "X-Powered-By: Next.js" 를 붙이지 않는다 (쓰는 기술을 굳이 알리지 않기)
   poweredByHeader: false,
+  // 보안 권고가 있는 버전을 올릴 때 Next.js 업그레이드 도우미가 쓰는 표시 (2026-11-18 16.4.2 → 16.4.6 보안 업그레이드)
+  experimental: {
+    agentUpgrade: "security",
+  },
   turbopack: {
     rules: {
       "*.css": {
