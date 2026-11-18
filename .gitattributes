@@ -1,0 +1,17 @@
+# 줄바꿈은 LF 로 고정한다 (2026-11-18 코드 점검).
+# 윈도(core.autocrlf=true)에서 받으면 작업 폴더가 CRLF 로 바뀌어 커밋마다 줄바꿈 경고가 나고,
+# 파일 내용을 그대로 비교하는 테스트(prompts.fidelity)가 윈도에서만 실패했다. CI(리눅스)와 같은 LF 로 맞춘다.
+* text=auto eol=lf
+
+# 그림·글꼴·문서는 줄바꿈을 건드리지 않는다
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.webp binary
+*.gif binary
+*.ico binary
+*.pdf binary
+*.woff binary
+*.woff2 binary
+*.otf binary
+*.ttf binary
