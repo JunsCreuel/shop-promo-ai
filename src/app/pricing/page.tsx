@@ -3,6 +3,7 @@ import Link from "next/link";
 import { Logo } from "@/components/ui/Logo";
 import { HOME_HREF } from "@/config/site";
 import { PlanTable } from "@/components/pricing/PlanTable";
+import { ANNUAL_DISCOUNT } from "@/lib/credits/plans";
 import { FunnelPing } from "@/components/funnel/FunnelPing";
 import { SiteFooter } from "@/components/layout/SiteFooter";
 
@@ -24,10 +25,14 @@ export default function PricingPage() {
         </div>
       </header>
       <main className="mx-auto max-w-[1120px] px-5 py-12 md:py-16">
-        <h1 className="text-2xl font-bold md:text-3xl">요금제</h1>
-        <div className="mt-10">
-          <PlanTable />
-        </div>
+        <PlanTable
+          heading={
+            <>
+              <h1 className="text-2xl font-bold md:text-3xl">요금제</h1>
+              <p className="mt-3 text-base text-body">연간 결제 시 {Math.round(ANNUAL_DISCOUNT * 100)}% 할인</p>
+            </>
+          }
+        />
       </main>
       <SiteFooter />
     </div>

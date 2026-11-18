@@ -124,15 +124,18 @@ export default async function Home({ searchParams }: PageProps<"/">) {
 
           {/* 6. 요금제 */}
           <section id="plans" className="mx-auto max-w-[1120px] scroll-mt-24 px-5 py-16 md:py-24">
-            <p className="text-sm font-medium text-brand-700">
-              <E k="plans.label" def="요금제" />
-            </p>
-            <h2 className="mt-3 font-display text-xl font-bold leading-snug md:text-2xl">
-              <E k="plans.title" def="크레딧으로 만들고, 매달 자동 결제" />
-            </h2>
-            <div className="mt-12">
-              <PlanTable />
-            </div>
+            <PlanTable
+              heading={
+                <>
+                  <p className="text-sm font-medium text-brand-700">
+                    <E k="plans.label" def="요금제" />
+                  </p>
+                  <h2 className="mt-3 font-display text-xl font-bold leading-snug md:text-2xl">
+                    <E k="plans.title" def="크레딧으로 만들고, 매달 자동 결제" />
+                  </h2>
+                </>
+              }
+            />
           </section>
 
           {/* 7. 자주 묻는 질문: 크몽 고객센터 형식 (분류별 "[분류] 질문", 누르면 답변 화면 /help/질문) */}

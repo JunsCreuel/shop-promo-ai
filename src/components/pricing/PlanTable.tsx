@@ -1,9 +1,9 @@
 "use client";
 
 import Link from "next/link";
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import {
-  ANNUAL_LABEL,
+  ANNUAL_DISCOUNT,
   CREDIT_USES,
   PLAN_CARDS,
   SINGLE_PURCHASES,
@@ -92,33 +92,57 @@ const ROWS: { label: string; value: (p: PlanCard) => string }[] = [
 const DISABLED_BTN =
   "inline-flex items-center justify-center rounded-btn border border-line bg-subtle font-medium text-muted";
 
-export function PlanTable() {
+/**
+ * 월간 ⇄ 연간 스위치 (2026-11-18 사용자 지시 "요런 느낌의 UI, 색감은 우리 사이트 그대로, 직관적으로" — 레퍼런스는 어두운 요금제 화면의
+ * 오른쪽 '월간 ◯ 연간 최대 ○% 할인' 알약). 우리 색: 흰 알약 + 1px 선, 켜지면 먹색 트랙, 할인 글자만 주황(brand-700).
+ * 글자(월간·연간)를 눌러도 바뀐다. 움직임 줄이기 설정이면 미끄러짐 없이 바로.
+ */
+function CycleSwitch({ cycle, onChange }: { cycle: Cycle; onChange: (c: Cycle) => void }) {
+  const year = cycle === "year";
+  const label = (c: Cycle, text: string) => (
+    <button
+      type="button"
+      onClick={() => onChange(c)}
+      aria-pressed={cycle === c}
+      className={`inline-flex h-11 items-center px-1 text-sm ${cycle === c ? "font-bold text-ink" : "font-medium text-muted hover:text-ink"}`}
+    >
+      {text}
+    </button>
+  );
+  return (
+    <div className="inline-flex h-14 items-center gap-2 self-start rounded-full border border-line bg-white px-4 md:self-auto">
+      {label("month", "월간")}
+      <button
+        type="button"
+        role="switch"
+        aria-checked={year}
+        aria-label="연간 결제"
+        onClick={() => onChange(year ? "month" : "year")}
+        className="inline-flex h-11 items-center"
+      >
+        <span className={`relative h-7 w-12 rounded-full transition-colors duration-200 motion-reduce:transition-none ${year ? "bg-ink" : "bg-line"}`}>
+          <span
+            className={`absolute left-1 top-1 size-5 rounded-full bg-white shadow-float transition-transform duration-200 ease-out motion-reduce:transition-none ${year ? "translate-x-5" : "translate-x-0"}`}
+          />
+        </span>
+      </button>
+      {label("year", "연간")}
+      <span className="ml-1 whitespace-nowrap text-sm font-bold text-brand-700">{Math.round(ANNUAL_DISCOUNT * 100)}% 할인</span>
+    </div>
+  );
+}
+
+/**
+ * heading = 왼쪽 제목 묶음 (요금제 화면 h1 · 첫 화면 h2). 오른쪽에 월간/연간 스위치, 휴대폰에서는 제목 아래로.
+ */
+export function PlanTable({ heading }: { heading?: ReactNode }) {
   const [cycle, setCycle] = useState<Cycle>("month");
   return (
     <div className="space-y-16">
       <div>
-        <div
-          role="radiogroup"
-          aria-label="결제 주기"
-          className="mb-6 inline-flex rounded-full border border-line bg-white p-1"
-        >
-          {(
-            [
-              ["month", "월간 결제"],
-              ["year", ANNUAL_LABEL],
-            ] as const
-          ).map(([id, label]) => (
-            <button
-              key={id}
-              type="button"
-              role="radio"
-              aria-checked={cycle === id}
-              onClick={() => setCycle(id)}
-              className={`h-11 rounded-full px-5 text-sm font-medium ${cycle === id ? "bg-ink text-white" : "text-body hover:text-ink"}`}
-            >
-              {label}
-            </button>
-          ))}
+        <div className="mb-10 flex flex-col gap-6 md:flex-row md:items-end md:justify-between">
+          <div>{heading}</div>
+          <CycleSwitch cycle={cycle} onChange={setCycle} />
         </div>
         <div className="grid gap-4 md:grid-cols-4">
           {PLAN_CARDS.map((p) => {
