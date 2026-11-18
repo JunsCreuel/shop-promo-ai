@@ -13,7 +13,7 @@ type IconName = ComponentProps<typeof Icon>["name"];
 type NavItem = { href: string; label: string; icon: IconName; accent?: boolean };
 
 const NAV: NavItem[] = [
-  { href: "/create", label: "배너 만들기", icon: "plus" },
+  { href: "/create", label: "홍보물 만들기", icon: "plus" },
   { href: "/create/cards", label: "카드뉴스", icon: "card" },
   { href: "/create/blog", label: "블로그 글", icon: "message" },
   { href: "/create/templates", label: "정보형 X배너", icon: "layout" },

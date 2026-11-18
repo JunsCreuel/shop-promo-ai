@@ -561,7 +561,7 @@ export default function BannerEditor({
         <Link href={HOME_HREF} className="press inline-flex h-10 items-center rounded-btn px-2 font-display text-base font-bold" aria-label="PROMO 첫 화면">
           <Logo />
         </Link>
-        <Link href="/create" className="press inline-flex h-10 items-center rounded-btn px-3 text-sm text-body hover:bg-subtle" title="배너 만들기">
+        <Link href="/create" className="press inline-flex h-10 items-center rounded-btn px-3 text-sm text-body hover:bg-subtle" title="홍보물 만들기">
           ←
         </Link>
         <input

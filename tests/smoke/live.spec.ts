@@ -87,7 +87,7 @@ test.describe("시험 계정으로", () => {
     expect(res.status(), `시험 로그인 실패: ${JSON.stringify(body)}`).toBe(200);
   });
 
-  test("배너 만들기 화면 (입력 양식)", async ({ page }) => {
+  test("홍보물 만들기 화면 (입력 양식)", async ({ page }) => {
     await open(page, "/create");
     await expect(page).toHaveURL(/\/create(\?|$)/);
     await expect(page.getByLabel("가게 이름")).toBeVisible();

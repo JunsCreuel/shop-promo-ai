@@ -16,13 +16,48 @@ import { CONTENT_MAX, INDUSTRIES, MODEL_MAX, type Brief } from "./brief";
 
 const INPUT = "h-12 w-full rounded-btn border border-line bg-white px-4 text-base outline-none placeholder:text-faint focus:border-2 focus:border-ink aria-[invalid=true]:border-danger";
 
-type Good = { id: string; kind: string; name: string; spec: string; img: ReactNode };
+/** soon = 아직 없는 상품 (2026-11-18 주력 6가지 중 상세페이지·메뉴판·쿠폰): 보여 주되 고를 수 없게 "곧 열림" */
+type Good = { id: string; kind: string; name: string; spec: string; img: ReactNode; soon?: boolean };
 const shot = "rounded-[3px] shadow-float";
+
+/** 아직 없는 상품 자리 그림 (가는 선 그림, 예시 그림이 생기면 바꾼다) */
+function Sketch({ kind }: { kind: "detail" | "menu" | "coupon" }) {
+  const line = "stroke-current text-faint";
+  if (kind === "detail")
+    return (
+      <svg viewBox="0 0 60 100" className="h-[78%] w-auto" aria-hidden fill="none" strokeWidth="1.5">
+        <rect x="6" y="2" width="48" height="96" rx="2" className={line} />
+        <rect x="12" y="8" width="36" height="22" rx="1" className={line} />
+        <path d="M12 36h36M12 41h24M12 50h36M12 55h28" className={line} />
+        <rect x="12" y="62" width="17" height="14" rx="1" className={line} />
+        <rect x="31" y="62" width="17" height="14" rx="1" className={line} />
+        <path d="M12 83h36M12 88h20" className={line} />
+      </svg>
+    );
+  if (kind === "menu")
+    return (
+      <svg viewBox="0 0 70 100" className="h-[72%] w-auto" aria-hidden fill="none" strokeWidth="1.5">
+        <rect x="4" y="2" width="62" height="96" rx="2" className={line} />
+        <path d="M22 14h26" className={line} />
+        {[30, 42, 54, 66, 78].map((y) => (
+          <path key={y} d={`M12 ${y}h20M36 ${y}h12M52 ${y}h6`} className={line} />
+        ))}
+      </svg>
+    );
+  return (
+    <svg viewBox="0 0 100 56" className="w-[78%]" aria-hidden fill="none" strokeWidth="1.5">
+      <path d="M4 4h92v18a6 6 0 0 0 0 12v18H4V34a6 6 0 0 0 0-12z" className={line} />
+      <path d="M70 6v44" className={line} strokeDasharray="3 3" />
+      <path d="M14 18h40M14 28h30M14 38h22" className={line} />
+    </svg>
+  );
+}
+
+/**
+ * 상품 순서 = 주력 순서 (2026-11-18 사용자 결정 AGENT_SYNC P-025: 카드뉴스 · 상세페이지 · 포스터 · 전단지 · 메뉴판 · 쿠폰, 배너는 "그 밖에" 뒤로).
+ * 전단지 = 엔진에 있던 A4 크기(예전엔 주문서에 없었음). 기본 선택은 포스터 (options.ts DEFAULT_SIZES).
+ */
 const GOODS: Good[] = [
-  { id: "xbanner", kind: "인쇄", name: "X배너", spec: "600 × 1800mm", img: <Img src="/create/goods/xbanner.webp" className={`h-[86%] w-auto ${shot}`} /> },
-  { id: "a2", kind: "인쇄", name: "포스터", spec: "A2 · 420 × 594mm", img: <Img src="/create/goods/poster.webp" className={`h-[80%] w-auto ${shot}`} /> },
-  { id: "banner3000", kind: "인쇄", name: "현수막", spec: "3000 × 900mm", img: <Img src="/create/goods/banner.webp" className={`w-[90%] ${shot}`} /> },
-  { id: "sns", kind: "온라인", name: "SNS 피드", spec: "1080 × 1080px", img: <Img src="/create/goods/sns.webp" className={`w-[72%] ${shot}`} /> },
   {
     id: "cards",
     kind: "온라인",
@@ -35,6 +70,25 @@ const GOODS: Good[] = [
       </>
     ),
   },
+  { id: "detail", kind: "온라인", name: "상세페이지", spec: "쇼핑몰 상품 상세", img: <Sketch kind="detail" />, soon: true },
+  { id: "a2", kind: "인쇄", name: "포스터", spec: "A2 · 420 × 594mm", img: <Img src="/create/goods/poster.webp" className={`h-[80%] w-auto ${shot}`} /> },
+  {
+    id: "a4",
+    kind: "인쇄",
+    name: "전단지",
+    spec: "A4 · 210 × 297mm",
+    img: (
+      <>
+        <Img src="/create/goods/poster.webp" className={`absolute h-[58%] w-auto -translate-x-[14%] translate-y-[4%] -rotate-[6deg] ${shot}`} />
+        <Img src="/create/goods/poster.webp" className={`absolute h-[58%] w-auto translate-x-[14%] -translate-y-[4%] rotate-[3deg] ${shot}`} />
+      </>
+    ),
+  },
+  { id: "menu", kind: "인쇄", name: "메뉴판", spec: "A4 · A3", img: <Sketch kind="menu" />, soon: true },
+  { id: "coupon", kind: "인쇄", name: "쿠폰", spec: "명함 · 할인권", img: <Sketch kind="coupon" />, soon: true },
+  { id: "xbanner", kind: "인쇄", name: "X배너", spec: "600 × 1800mm", img: <Img src="/create/goods/xbanner.webp" className={`h-[86%] w-auto ${shot}`} /> },
+  { id: "banner3000", kind: "인쇄", name: "현수막", spec: "3000 × 900mm", img: <Img src="/create/goods/banner.webp" className={`w-[90%] ${shot}`} /> },
+  { id: "sns", kind: "온라인", name: "SNS 피드", spec: "1080 × 1080px", img: <Img src="/create/goods/sns.webp" className={`w-[72%] ${shot}`} /> },
 ];
 
 /** 알릴 것마다 붙이는 짧은 분류 (상품 규격처럼) */
@@ -90,7 +144,7 @@ export function BriefForm(p: Props) {
   // 회색 예시글은 고른 업종·알릴 것에 맞춰 바뀐다
   const ex = exampleFor(p.brief.industry, p.purpose);
   const setMenu = (i: number, patch: Partial<MenuItem>) => p.onShop({ menus: p.shop.menus.map((m, j) => (j === i ? { ...m, ...patch } : m)) });
-  const good = GOODS.find((g) => g.id === p.size) ?? GOODS[0];
+  const good = GOODS.find((g) => g.id === p.size && !g.soon) ?? GOODS[0];
   const industry = INDUSTRIES.find((i) => i.id === p.brief.industry)?.label;
   const purpose = PURPOSES.find((x) => x.id === p.purpose)?.label;
 
@@ -112,11 +166,11 @@ export function BriefForm(p: Props) {
       noValidate
     >
       <Row title="만들 것">
-        {/* 휴대폰·좁은 태블릿은 옆으로 넘기고, 넓은 화면은 다섯 칸 한 줄 */}
+        {/* 휴대폰·좁은 태블릿은 옆으로 넘기고, 넓은 화면은 다섯 칸씩 두 줄 (상품 9개) */}
         <div className="-mx-5 flex snap-x scroll-px-5 gap-3 overflow-x-auto px-5 pb-1 lg:mx-0 lg:grid lg:scroll-px-0 lg:grid-cols-5 lg:gap-4 lg:overflow-visible lg:px-0 lg:pb-0" role="group" aria-label="만들 것">
           {GOODS.map((g) => {
             const on = p.size === g.id;
-            const lock = p.sizeLock(g.id);
+            const lock = g.soon ? "곧 열림" : p.sizeLock(g.id);
             return (
               <button
                 key={g.id}

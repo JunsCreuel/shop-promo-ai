@@ -10,7 +10,7 @@ import { DeleteDesignButton } from "@/components/auto-banner/DeleteDesignButton"
 
 export const metadata: Metadata = { title: "내 디자인" };
 
-/** 내 디자인 ( /designs ). 만든 디자인 목록, 누르면 배너 만들기 화면에서 이어서 고친다 */
+/** 내 디자인 ( /designs ). 만든 디자인 목록, 누르면 홍보물 만들기 화면에서 이어서 고친다 */
 export default async function DesignsPage() {
   const user = await getSessionUser();
   if (!user) redirect("/login?next=/designs");

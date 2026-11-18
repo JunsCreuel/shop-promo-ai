@@ -9,7 +9,7 @@ import { getSiteContent } from "@/lib/content/store";
 import { SiteTextProvider } from "@/components/content/SiteText";
 import { FunnelPing } from "@/components/funnel/FunnelPing";
 
-export const metadata: Metadata = { title: "배너 자동 제작" };
+export const metadata: Metadata = { title: "홍보물 만들기" };
 
 /** 배너 자동 제작 ( /create ). 수노 같은 작업 화면 (왼쪽 메뉴 · 만들기 칸 · 결과와 최근 작업). 로그인해야 들어온다 (proxy.ts) */
 export default async function CreatePage({ searchParams }: PageProps<"/create">) {

@@ -960,7 +960,7 @@ export default function AutoCreate({ initialName = "", initialIndustry = "", per
       <div key="form" ref={topRef} className="lg:h-full lg:overflow-y-auto">
         <div className="mx-auto max-w-[1200px] px-5 pt-8 xl:px-10 xl:pt-10">
           <div className="mb-8 flex flex-wrap items-end justify-between gap-3">
-            <h1 className="font-display text-xl font-bold xl:text-2xl">배너 만들기</h1>
+            <h1 className="font-display text-xl font-bold xl:text-2xl">홍보물 만들기</h1>
             <div className="flex items-center gap-4">
               {(result || ai.status !== "idle" || research) && (
                 <button type="button" onClick={() => setStep("result")} className="text-sm font-medium text-ink underline underline-offset-4">
