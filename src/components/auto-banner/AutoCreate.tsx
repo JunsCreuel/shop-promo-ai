@@ -136,7 +136,7 @@ function mergeShop(prev: ShopInput, p: Parsed): ShopInput {
 /** 크기는 하나만: 문장·AI 가 여러 개를 말해도 첫 번째만 쓴다 */
 const one = (sizes: string[] | undefined) => (sizes?.length ? sizes.slice(0, 1) : undefined);
 
-export default function AutoCreate({ initialName = "", initialIndustry = "", initialCredits, initialDesignId }: { initialName?: string; initialIndustry?: string; initialCredits?: CreditStatus | null; initialDesignId?: string | null }) {
+export default function AutoCreate({ initialName = "", initialIndustry = "", personal = false, initialCredits, initialDesignId }: { initialName?: string; initialIndustry?: string; personal?: boolean; initialCredits?: CreditStatus | null; initialDesignId?: string | null }) {
   const router = useRouter();
   // 첫 화면에서 넘어온 입력 (새로고침하면 없음)
   const [handoff] = useState(() => peekPrompt());
@@ -1017,6 +1017,7 @@ export default function AutoCreate({ initialName = "", initialIndustry = "", ini
             onSubmit={submit}
             busy={generating}
             missing={missing}
+            personal={personal}
             cost={CREDIT_COST.analyze}
             cardsCost={cardsCost(5)}
           />

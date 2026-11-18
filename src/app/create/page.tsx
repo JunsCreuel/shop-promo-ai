@@ -30,7 +30,7 @@ export default async function CreatePage({ searchParams }: PageProps<"/create">)
     <StudioShell admin={isAdmin}>
       <FunnelPing step="create" />
       <SiteTextProvider texts={{}} lists={content.lists} admin={false}>
-        <AutoLoader initialName={typeof name === "string" ? name.slice(0, 40) : (profile?.shopName ?? "")} initialIndustry={profile?.industry ?? ""} initialCredits={credits} initialDesignId={typeof d === "string" ? d.slice(0, 40) : null} />
+        <AutoLoader initialName={typeof name === "string" ? name.slice(0, 40) : (profile?.shopName ?? "")} initialIndustry={profile?.industry ?? ""} personal={profile?.who === "personal"} initialCredits={credits} initialDesignId={typeof d === "string" ? d.slice(0, 40) : null} />
       </SiteTextProvider>
     </StudioShell>
   );

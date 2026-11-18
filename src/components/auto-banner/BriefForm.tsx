@@ -76,12 +76,17 @@ type Props = {
   cost: number;
   /** 카드뉴스 한 세트 가장 적은 크레딧 (예: 500) */
   cardsCost: number;
+  /** 가입 후 질문에서 "개인"을 골랐으면 가게 칸을 이름·활동명으로 보여 준다 (2026-11-18 사용자 선택, 저장되는 칸은 같음) */
+  personal?: boolean;
 };
 
 export function BriefForm(p: Props) {
   const photoRef = useRef<HTMLInputElement>(null);
   const docRef = useRef<HTMLInputElement>(null);
   const bad = (label: string) => p.missing.includes(label);
+  // 개인이면 "가게 이름" 대신 "이름·활동명" (빠진 칸 이름은 brief.ts missingOf 의 "가게 이름" 그대로 받고 보여 줄 때만 바꾼다)
+  const nameLabel = p.personal ? "이름·활동명" : "가게 이름";
+  const shown = (label: string) => (label === "가게 이름" ? nameLabel : label);
   // 회색 예시글은 고른 업종·알릴 것에 맞춰 바뀐다
   const ex = exampleFor(p.brief.industry, p.purpose);
   const setMenu = (i: number, patch: Partial<MenuItem>) => p.onShop({ menus: p.shop.menus.map((m, j) => (j === i ? { ...m, ...patch } : m)) });
@@ -174,10 +179,10 @@ export function BriefForm(p: Props) {
         </div>
       </Row>
 
-      <Row title="가게" required error={bad("가게 이름")}>
+      <Row title={p.personal ? "이름·연락처" : "가게"} required error={bad("가게 이름")}>
         <div className="grid gap-4 sm:grid-cols-2 sm:gap-x-6">
-          <Label text="가게 이름" count={`${p.shop.name.length}/40`} error={bad("가게 이름")}>
-            <input className={INPUT} value={p.shop.name} maxLength={40} onChange={(e) => p.onShop({ name: e.target.value })} placeholder={`예) ${ex.name}`} aria-label="가게 이름" aria-invalid={bad("가게 이름")} />
+          <Label text={nameLabel} count={`${p.shop.name.length}/40`} error={bad("가게 이름")}>
+            <input className={INPUT} value={p.shop.name} maxLength={40} onChange={(e) => p.onShop({ name: e.target.value })} placeholder={p.personal ? "예) 김지은 · 활동명" : `예) ${ex.name}`} aria-label={nameLabel} aria-invalid={bad("가게 이름")} />
           </Label>
           <Label text="전화">
             <input className={INPUT} value={p.shop.phone} maxLength={30} onChange={(e) => p.onShop({ phone: e.target.value })} placeholder="예) 02-123-4567" inputMode="tel" aria-label="전화" />
@@ -281,7 +286,7 @@ export function BriefForm(p: Props) {
       <div className="sticky bottom-0 z-10 -mx-5 border-t border-line bg-white px-5 py-3 sm:py-4 xl:-mx-10 xl:px-10">
         {p.missing.length > 0 && (
           <p className="mb-2 text-sm text-danger" role="alert">
-            {p.missing.join(" · ")}을(를) 채워 주세요
+            {p.missing.map(shown).join(" · ")}을(를) 채워 주세요
           </p>
         )}
         <div className="flex items-center justify-between gap-4">
