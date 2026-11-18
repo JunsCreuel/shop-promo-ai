@@ -278,7 +278,7 @@ export type CardsAi = {
 };
 export type CardsResponse = { kind: "ok"; result: CardsAi; ticket: string | null } | { kind: "off" } | { kind: "error"; message: string };
 
-/** 카드뉴스 글 한 세트 (스탠다드·프로 전용, 200크레딧) */
+/** 카드뉴스 글 한 세트 (유료 요금제 전용, 200크레딧) */
 export async function callCards(text: string, style: string, count: number, tone = "", purpose = ""): Promise<CardsResponse> {
   try {
     const res = await fetch("/api/auto/cards", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ text, style, count, tone, purpose }) });

@@ -5,7 +5,7 @@ import { FieldValue } from "firebase-admin/firestore";
 import { db } from "@/lib/firebase/admin";
 import { HttpError } from "@/lib/http";
 import type { SessionUser } from "@/lib/types";
-import { CREDIT_COST, planCard, type CreditAction, type CreditPlan, type CreditStatus } from "./plans";
+import { CREDIT_COST, parsePlan, planCard, type CreditAction, type CreditStatus } from "./plans";
 
 /**
  * 크레딧 (서버 전용). 브라우저는 이 문서를 읽거나 쓸 수 없다 (firestore.rules 전부 거부).
@@ -24,7 +24,8 @@ const TICKET_MS = 30 * 60 * 1000;
 /** 새 디자인 쿠폰 하나로 무료인 사진 요청 수 (시안 4장을 스타일마다 따로 만든다) */
 const TICKET_IMAGES = 4;
 
-type CreditDoc = { plan: CreditPlan; balance: number; unit?: number };
+/** plan 은 저장된 값 그대로 (예전 이름 lite·standard 일 수 있음) — 밖으로 내보낼 때 parsePlan 으로 읽는다 */
+type CreditDoc = { plan: unknown; balance: number; unit?: number };
 const UNIT = 100;
 
 /** 예전(1 단위) 문서면 100 단위로 바꿔 쓴다 (거래 안에서) */
@@ -49,7 +50,7 @@ export async function getCreditStatus(user: SessionUser): Promise<CreditStatus> 
   const ref = db.collection(CREDITS).doc(user.uid);
   // 보통은 읽기 한 번이면 된다 (화면을 열 때마다 불리므로 빠르게). 문서가 없거나(처음) 예전 단위일 때만 거래로 만든다·바꾼다
   const cur = (await ref.get()).data() as CreditDoc | undefined;
-  if (cur && cur.unit === UNIT) return { plan: cur.plan, balance: cur.balance, unlimited: false };
+  if (cur && cur.unit === UNIT) return { plan: parsePlan(cur.plan), balance: cur.balance, unlimited: false };
   const doc = await db.runTransaction(async (tx) => {
     const snap = await tx.get(ref);
     if (snap.exists) return migrate(tx, ref, snap.data() as CreditDoc);
@@ -57,7 +58,7 @@ export async function getCreditStatus(user: SessionUser): Promise<CreditStatus> 
     tx.create(ref, d);
     return d;
   });
-  return { plan: doc.plan, balance: doc.balance, unlimited: false };
+  return { plan: parsePlan(doc.plan), balance: doc.balance, unlimited: false };
 }
 
 /** 이번 요청에서 뺀 것 (실패하면 refund 에 그대로 넘긴다) */
@@ -109,7 +110,7 @@ export async function chargeCredits(user: SessionUser, action: CreditAction, tic
     const balance = cur.balance - cost;
     if (snap.exists) tx.update(ref, { balance, unit: UNIT, updatedAt: new Date().toISOString() });
     else tx.create(ref, { ...fresh(), balance });
-    return { plan: cur.plan, balance, unlimited: false };
+    return { plan: parsePlan(cur.plan), balance, unlimited: false };
   });
 
   let newTicket: string | undefined;

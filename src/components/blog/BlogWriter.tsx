@@ -10,10 +10,10 @@ import { cn } from "@/lib/utils/cn";
 import { RecentWorks } from "@/components/layout/RecentWorks";
 import { onCredits, reportCredits } from "../auto-banner/aiClient";
 import { loadDesign, saveDesign } from "../auto-banner/designsClient";
-import { CREDIT_COST, blogAllowed, fmtCredits, type CreditStatus } from "@/lib/credits/plans";
+import { blogAllowed, CREDIT_COST, fmtCredits, perkLockedMessage, type CreditStatus } from "@/lib/credits/plans";
 
 /**
- * 블로그 글 자동 작성 (/create/blog, 스탠다드·프로 전용, 200크레딧).
+ * 블로그 글 자동 작성 (/create/blog, 프로·울트라 전용, 200크레딧. 2026-11-17 범위 밖, 요금제 표에서 뺌).
  * 문장 한 줄 → AI 가 제목 후보 3개·대표 키워드·도입·소제목 단락(단락마다 찍을 사진)·마무리·가게 정보·해시태그를 쓴다.
  * 오른쪽에서 바로 고치고, "전체 복사"로 네이버 블로그에 붙여 넣는다 (굵은 소제목이 살아 있게 HTML 도 같이 복사).
  * 내 디자인에 한 칸(mode "blog", meta.blog)으로 자동 저장하고 ?d= 로 다시 연다.
@@ -204,7 +204,7 @@ export default function BlogWriter({ initialCredits, initialDesignId }: { initia
     return (
       <div className="mx-auto max-w-[640px] px-5 pb-16 pt-12 text-center">
         <h1 className="mb-6 text-xl font-bold">블로그 글</h1>
-        <p className="rounded-card bg-subtle px-5 py-8 text-body">블로그 글은 스탠다드·프로 전용이에요.</p>
+        <p className="rounded-card bg-subtle px-5 py-8 text-body">{perkLockedMessage("blog")}</p>
         <Link href="/pricing" className={cn(buttonClasses({ size: "md" }), "mt-5")}>
           요금제 보기
         </Link>

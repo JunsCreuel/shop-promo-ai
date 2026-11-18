@@ -40,7 +40,7 @@ export const INDUSTRY_IDS = INDUSTRIES.map((i) => i.id) as string[];
 export const VOLUME_IDS = VOLUMES.map((v) => v.id) as string[];
 export const SOURCE_IDS = SOURCES.map((s) => s.id) as string[];
 
-/** 추천 요금제: 스탠다드가 주력 (사용자 지시 "스탠다드로 유도"), 한 달 10개 이상이면 프로 */
-export function recommendPlan(volume: string): Exclude<CreditPlan, "free" | "lite"> {
-  return volume === "10+" ? "pro" : "standard";
+/** 추천 요금제: 스타터가 주력, 한 달 10개 이상이면 프로 (2026-11-18 요금제를 스타터·프로·울트라로 바꾸면서. 울트라는 문의라 추천하지 않음) */
+export function recommendPlan(volume: string): Extract<CreditPlan, "starter" | "pro"> {
+  return volume === "10+" ? "pro" : "starter";
 }

@@ -26,7 +26,7 @@ import { Logo } from "@/components/ui/Logo";
 import { loadDesign, saveDesign } from "../auto-banner/designsClient";
 import { WATERMARK_BG, addWatermark } from "./watermark";
 import { InlineText } from "../auto-banner/LiveCanvas";
-import { CREDIT_COST, fmtCredits } from "@/lib/credits/plans";
+import { CREDIT_COST, fmtCredits, perkLabel } from "@/lib/credits/plans";
 import { useSaveFiles } from "@/components/ui/saveFiles";
 
 /** 그라데이션 글자를 처음 켤 때 끝 색 (브랜드 주황, 칸에서 바로 바꿀 수 있다) */
@@ -70,7 +70,7 @@ const TEXT_PRESETS: { label: string; layer: Partial<TextLayer> }[] = [
   { label: "본문 추가", layer: { text: "본문을 입력하세요", fontSize: 36, fontWeight: "400" } },
 ];
 
-/** hq: 인쇄용 고화질을 쓸 수 있는지 (스탠다드·프로·관리자). 못 쓰면 메뉴에 "스탠다드·프로 전용" */
+/** hq: 인쇄용 고화질을 쓸 수 있는지 (유료 요금제·관리자). 못 쓰면 메뉴에 perkLabel("printHq") */
 export default function BannerEditor({
   designId: initialDesignId = null,
   hq = false,
@@ -80,7 +80,7 @@ export default function BannerEditor({
   designId?: string | null;
   hq?: boolean;
   watermark?: boolean;
-  /** 라이트: 화면용 PNG 만 (긴 변 2000px) */
+  /** 화면용 PNG 만 (긴 변 2000px) — 2026-11-18 요금제부터는 이런 요금제가 없음 */
   screenOnly?: boolean;
 }) {
   // 자동 제작에서 고른 시안이 있으면 그걸로 시작한다
@@ -386,7 +386,7 @@ export default function BannerEditor({
 
   /** 인쇄소에는 JPG, 투명 배경이 필요하면 PNG, 사진까지 선명하게는 인쇄용 고화질 */
   async function download(kind: "jpg" | "png" | "hq") {
-    if (screenOnly && kind !== "png") return; // 라이트는 화면용 PNG 만
+    if (screenOnly && kind !== "png") return; // 화면용 PNG 만 받는 요금제
     setSaving(true);
     setDlMsg(null);
     try {
@@ -979,7 +979,7 @@ function DownloadMenu({
               className="press flex w-full items-center justify-between rounded-btn px-2 py-2.5 text-left text-sm hover:bg-subtle disabled:cursor-not-allowed disabled:opacity-50"
             >
               {f === "jpg" ? (print ? "인쇄용 JPG" : "JPG") : screenOnly ? "화면용 PNG" : "PNG"}
-              <span className="text-xs text-muted">{f === "jpg" ? (screenOnly ? "스탠다드·프로 전용" : "인쇄소용") : "투명 배경"}</span>
+              <span className="text-xs text-muted">{f === "jpg" ? (screenOnly ? perkLabel("printHq") : "인쇄소용") : "투명 배경"}</span>
             </button>
           ))}
           {print && (
@@ -993,7 +993,7 @@ function DownloadMenu({
               className="press flex w-full items-center justify-between rounded-btn px-2 py-2.5 text-left text-sm hover:bg-subtle disabled:cursor-not-allowed disabled:opacity-50"
             >
               인쇄용 고화질 JPG
-              <span className="text-xs text-muted">{hq ? `사진 2배 · 처음 ${fmtCredits(CREDIT_COST.upscale)}크레딧` : "스탠다드·프로 전용"}</span>
+              <span className="text-xs text-muted">{hq ? `사진 2배 · 처음 ${fmtCredits(CREDIT_COST.upscale)}크레딧` : perkLabel("printHq")}</span>
             </button>
           )}
         </div>

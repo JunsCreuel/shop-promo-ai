@@ -34,7 +34,7 @@ import { lookFromText, type PhotoLook } from "./looks";
 import { SCENE_FONTS, SCENE_FONT_LABELS, buildScene, type SceneFont, type SceneSpec } from "../scene3d/spec";
 import { canRender3d, renderScene } from "../scene3d/render";
 import { finishRegion, keyVisual, mergeFinish, styleForFont } from "../scene3d/finish";
-import { CREDIT_COST, cardsAllowed, cardsCost, fmtCredits, unlockLabel, researchAllowed, screenOnly, sizeAllowed, styleAllowed, watermarkOn, type CreditStatus } from "@/lib/credits/plans";
+import { cardsAllowed, cardsCost, CREDIT_COST, fmtCredits, perkLabel, perkLockedMessage, researchAllowed, screenOnly, sizeAllowed, styleAllowed, unlockLabel, watermarkOn, type CreditStatus } from "@/lib/credits/plans";
 
 /**
  * 자동 제작 화면 (/create). 입력창 하나 + 조건 설정 → 고른 크기·스타일로 디자인 1장.
@@ -191,7 +191,7 @@ export default function AutoCreate({ initialName = "", initialIndustry = "", per
   useEffect(() => onCredits((e) => setCredits("out" in e ? (c) => ({ ...c, out: true }) : { balance: e.balance, out: false })), []);
   // 비동기 응답 안에서 지금 올린 사진이 있는지 보려고
   const photosRef = useRef<string[]>(photos);
-  // 시장 조사 (요청 문장에 "평균 가격·주변 시세·다른 가게 참고"가 있을 때만, 스탠다드부터 200크레딧)
+  // 시장 조사 (요청 문장에 "평균 가격·주변 시세·다른 가게 참고"가 있을 때만, 프로부터 200크레딧)
   const [research, setResearch] = useState<ResearchState>(null);
   const researchRef = useRef("");
   useEffect(() => {
@@ -902,7 +902,7 @@ export default function AutoCreate({ initialName = "", initialIndustry = "", per
 
   /**
    * 결과 화면에서 바로 다운로드 (편집기와 같은 요금제 규칙):
-   * 스탠다드·프로·관리자 = 인쇄 크기 JPG, 라이트 = 화면용 PNG(긴 변 2000px), 무료 체험 = 워터마크 + 긴 변 1600px
+   * 유료 요금제·관리자 = 인쇄 크기 JPG, 무료 체험 = 워터마크 + 긴 변 1600px (화면용 PNG 만 받는 요금제는 2026-11-18 부터 없음)
    */
   async function downloadResult() {
     const it = shown;
@@ -990,7 +990,7 @@ export default function AutoCreate({ initialName = "", initialIndustry = "", per
             }}
             sizeLock={(id) => {
               if (!initialCredits || initialCredits.unlimited) return null;
-              if (id === "cards") return cardsAllowed(initialCredits.plan) ? null : "스탠다드·프로 전용";
+              if (id === "cards") return cardsAllowed(initialCredits.plan) ? null : perkLabel("cards");
               return sizeAllowed(initialCredits.plan, id) ? null : unlockLabel("size", id) || "유료 전용";
             }}
             photos={photos}
@@ -1164,7 +1164,7 @@ function ResearchStatus({ state }: { state: ResearchState }) {
   if (state.status === "locked")
     return (
       <div className="flex flex-wrap items-center justify-between gap-2 rounded-card bg-subtle px-4 py-3 text-sm text-body">
-        <span>시장 조사는 스탠다드·프로 전용이에요.</span>
+        <span>{perkLockedMessage("research")}</span>
         <a href="/pricing" className="font-medium text-brand-700 underline-offset-4 hover:underline">
           요금제
         </a>

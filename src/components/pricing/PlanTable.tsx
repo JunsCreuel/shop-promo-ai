@@ -1,53 +1,57 @@
 import Link from "next/link";
-import { CREDIT_USES, PLAN_CARDS, SINGLE_PURCHASES, bundleLines, fmtCredits, type PlanCard } from "@/lib/credits/plans";
+import { CREDIT_USES, PLAN_CARDS, SINGLE_PURCHASES, bundleLines, cardsAllowed, fmtCredits, fmtWon, hasPerk, type PlanCard } from "@/lib/credits/plans";
 
 /**
  * 요금제 카드 + 건당 구매 + 자세한 비교표 + 크레딧 쓰는 곳 (요금제 화면·첫 화면이 같이 씀).
- * 2026-10-28 꾸러미형: 카드에는 크레딧 대신 한 달 꾸러미(배너·카드뉴스·블로그·수정 개수)를 보여 준다.
- * 결제는 아직 없어서 유료 버튼은 "결제 준비 중".
+ * 2026-11-18 스타터·프로·울트라 (lib/credits/plans.ts 가 숫자의 한 곳). 카드에는 크레딧 대신 한 달 꾸러미와 누구에게 맞는지를 보여 준다.
+ * 결제는 아직 없어서 유료 버튼은 "결제 준비 중" — 누를 수 없는 버튼이라 회색 (2026-11-18 디자인 점검: 주황이면 눌러야 할 버튼처럼 보임).
+ * 울트라는 가격 대신 "별도 문의" (문의 받을 곳은 아직 미정이라 "문의 준비 중").
  */
 
-const won = (n: number) => n.toLocaleString("ko-KR");
+const priceText = (p: PlanCard) => (p.price === null ? "별도 문의" : p.price ? `월 ${fmtWon(p.price)}원` : "무료");
+const PRINT_SIZES = "포스터 · X배너 · 현수막 · A4 · SNS";
 
 const ROWS: { label: string; value: (p: PlanCard) => string }[] = [
-  { label: "배너·포스터·현수막", value: (p) => `${p.bundle.banners}장${p.id === "free" ? " (가입 시 1회)" : ""}` },
-  { label: "인스타 카드뉴스", value: (p) => (p.bundle.cards ? `${p.bundle.cards}세트` : "—") },
-  { label: "블로그 글", value: (p) => (p.bundle.blogs ? `${p.bundle.blogs}편` : "—") },
-  { label: "수정·다시 만들기", value: (p) => (p.bundle.edits ? `${p.bundle.edits}번` : "—") },
-  { label: "월 크레딧", value: (p) => (p.id === "free" ? `${fmtCredits(p.credits)} (가입 시 1회)` : fmtCredits(p.credits)) },
-  { label: "크기", value: (p) => (p.sizes === "xbanner" ? "X배너만" : "X배너 · 현수막 · 포스터 · A4 · SNS") },
+  { label: "인스타 카드뉴스", value: (p) => (p.price === null ? "협의" : p.bundle.cards ? `${p.bundle.cards}세트` : "—") },
+  { label: "홍보물 (포스터·배너 등)", value: (p) => (p.price === null ? "협의" : `${p.bundle.promos}장${p.id === "free" ? " (가입 시 1회)" : ""}`) },
+  { label: "수정·다시 만들기", value: (p) => (p.price === null ? "협의" : p.bundle.edits ? `${p.bundle.edits}번` : "—") },
+  { label: "월 크레딧", value: (p) => (p.price === null ? "맞춤" : p.id === "free" ? `${fmtCredits(p.credits)} (가입 시 1회)` : fmtCredits(p.credits)) },
+  { label: "만들 수 있는 것", value: (p) => (cardsAllowed(p.id) ? `카드뉴스 · ${PRINT_SIZES}` : PRINT_SIZES) },
   { label: "저장 화질", value: (p) => p.quality },
   { label: "만든 디자인 보관", value: (p) => p.keep },
   { label: "남은 크레딧 이월", value: (p) => p.rollover },
-  { label: "추가 1,000크레딧", value: (p) => (p.topUp ? `${won(p.topUp)}원` : p.price ? "스탠다드로 올리기" : "—") },
-  { label: "시장 조사 (평균 가격·다른 가게 참고)", value: (p) => (p.id === "standard" || p.id === "pro" ? "가능" : "—") },
+  { label: "추가 1,000크레딧", value: (p) => (p.topUp ? `${fmtWon(p.topUp)}원` : p.price === null ? "계약 단가" : "—") },
+  { label: "시장 조사 (평균 가격·다른 가게 참고)", value: (p) => (hasPerk(p.id, "research") ? "가능" : "—") },
 ];
+
+const DISABLED_BTN = "inline-flex items-center justify-center rounded-btn border border-line bg-subtle font-medium text-muted";
 
 export function PlanTable() {
   return (
     <div className="space-y-16">
       <div className="grid gap-4 md:grid-cols-4">
         {PLAN_CARDS.map((p) => {
-          const pick = p.id === "standard";
+          const pick = p.id === "starter";
           return (
             <div key={p.id} className={`flex flex-col rounded-card p-6 ${pick ? "border-2 border-brand-500" : "border border-line"}`}>
               <div className="flex items-center gap-2">
                 <p className="text-lg font-bold">{p.name}</p>
                 {pick && <span className="rounded-full bg-brand-100 px-2.5 py-0.5 text-xs font-medium text-brand-700">추천</span>}
               </div>
+              <p className="mt-1 text-sm text-muted">{p.who}</p>
               <p className="mt-4">
                 {p.price ? (
                   <>
-                    <span className="text-2xl font-bold tabular-nums">{won(p.price)}</span>
+                    <span className="text-2xl font-bold tabular-nums">{fmtWon(p.price)}</span>
                     <span className="text-sm font-medium">원</span>
                     <span className="ml-1 text-sm text-muted">/ 월</span>
                   </>
                 ) : (
-                  <span className="text-2xl font-bold">무료</span>
+                  <span className="text-2xl font-bold">{p.price === null ? "별도 문의" : "무료"}</span>
                 )}
               </p>
               <ul className="mt-4 space-y-1.5 text-sm font-medium text-ink">
-                {bundleLines(p.bundle).map((l) => (
+                {(p.price === null ? ["필요한 만큼 크레딧 협의"] : bundleLines(p.bundle)).map((l) => (
                   <li key={l} className="flex items-center gap-2">
                     <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-brand-500" aria-hidden />
                     {l}
@@ -55,7 +59,7 @@ export function PlanTable() {
                 ))}
               </ul>
               <ul className="mt-5 flex-1 space-y-2.5 border-t border-line-soft pt-5 text-sm text-body">
-                <li>✓ {p.sizes === "xbanner" ? "X배너" : "모든 크기"}</li>
+                <li>✓ {cardsAllowed(p.id) ? "모든 크기" : "카드뉴스 빼고 모든 크기"}</li>
                 <li>✓ {p.quality}</li>
                 <li>✓ 보관 {p.keep}</li>
                 {p.rollover !== "—" && <li>✓ 남은 크레딧 {p.rollover}</li>}
@@ -69,12 +73,8 @@ export function PlanTable() {
                   시작하기
                 </Link>
               ) : (
-                <button
-                  type="button"
-                  disabled
-                  className={`mt-6 inline-flex h-12 items-center justify-center rounded-btn text-base font-medium opacity-60 ${pick ? "bg-brand-700 text-white" : "border border-line bg-white text-ink"}`}
-                >
-                  결제 준비 중
+                <button type="button" disabled className={`mt-6 h-12 text-base ${DISABLED_BTN}`}>
+                  {p.price === null ? "문의 준비 중" : "결제 준비 중"}
                 </button>
               )}
             </div>
@@ -83,20 +83,20 @@ export function PlanTable() {
       </div>
 
       <div>
-        <h3 className="text-lg font-bold">한 장만 필요할 때</h3>
-        <div className="mt-4 grid gap-4 md:grid-cols-2">
+        <h3 className="text-lg font-bold">한 번만 필요할 때</h3>
+        <div className="mt-4 grid gap-4 md:grid-cols-3">
           {SINGLE_PURCHASES.map((s) => (
-            <div key={s.id} className="flex flex-wrap items-center justify-between gap-4 rounded-card border border-line p-6">
+            <div key={s.id} className="flex flex-col justify-between gap-4 rounded-card border border-line p-6">
               <div>
                 <p className="text-base font-bold">{s.name}</p>
                 <p className="mt-1 text-sm text-body">{s.lines.join(" · ")}</p>
               </div>
-              <div className="flex items-center gap-4">
+              <div className="flex items-center justify-between gap-4">
                 <p>
-                  <span className="text-2xl font-bold tabular-nums">{won(s.price)}</span>
+                  <span className="text-2xl font-bold tabular-nums">{fmtWon(s.price)}</span>
                   <span className="text-sm font-medium">원</span>
                 </p>
-                <button type="button" disabled className="inline-flex h-11 items-center rounded-btn border border-line bg-white px-4 text-sm font-medium text-ink opacity-60">
+                <button type="button" disabled className={`h-11 px-4 text-sm ${DISABLED_BTN}`}>
                   결제 준비 중
                 </button>
               </div>
@@ -115,7 +115,7 @@ export function PlanTable() {
                 {PLAN_CARDS.map((p) => (
                   <th key={p.id} className="px-4 py-3 font-bold text-ink">
                     {p.name}
-                    <span className="block text-xs font-medium text-muted">{p.price ? `월 ${won(p.price)}원` : "무료"}</span>
+                    <span className="block text-xs font-medium text-muted">{priceText(p)}</span>
                   </th>
                 ))}
               </tr>
@@ -134,7 +134,7 @@ export function PlanTable() {
             </tbody>
           </table>
         </div>
-        <p className="mt-3 text-xs text-muted">가격은 부가세 포함 · 매달 자동 결제 · 크레딧은 꾸러미 안에서 바꿔 쓸 수 있음</p>
+        <p className="mt-3 text-xs text-muted">가격은 부가세 포함 · 매달 자동 결제 · 크레딧은 꾸러미 안에서 바꿔 쓸 수 있음 · 상세페이지·메뉴판·쿠폰은 곧 열림</p>
       </div>
 
       <div>

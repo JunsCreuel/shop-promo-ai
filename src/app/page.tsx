@@ -20,6 +20,7 @@ import { DEFAULT_SHOWCASE } from "@/lib/showcase/defaults";
 import { HelpGrid } from "@/components/help/HelpGrid";
 import { SiteFooter } from "@/components/layout/SiteFooter";
 import { FunnelPing } from "@/components/funnel/FunnelPing";
+import { bundleSentence, planCard } from "@/lib/credits/plans";
 
 /**
  * 서비스 소개 화면 ( / ). 2026-11-17 새로 만듦 — 사용자 지시 "Trek 버전을 좀 밝게", 기법 출처 docs/design/landing-references.md.
@@ -45,9 +46,9 @@ export async function generateMetadata(): Promise<Metadata> {
   return { title: { absolute: title }, description: SITE.description, ...ogFor({ title, description: SITE.description, base: baseFromHeaders(await headers()) }) };
 }
 
-// 큰 한 문장 (2026-11-17 사용자 지시 "문구 다른 걸로 바꿔 줘", 예전 "머릿속에만 있던 이번 행사를 가게 앞에 거는 홍보물로."):
-// 주력 = 사장님이 짧은 시간에 낮은 가격으로 → 값을 말한다 (라이트 월 4,900원 ≈ 커피 한 잔). 위 설명 문장("몇 분 만에, 월 4,900원부터")과 같은 말을 되풀이하지 않게
-const STATEMENT = ["커피", "한", "잔", "값으로,", "한", "달", "치", "가게", "홍보물을."];
+// 큰 한 문장: 스타터 요금제 한 달 꾸러미를 그대로 (2026-11-18 사용자 선택 "한 달 꾸러미를 그대로", 예전 "커피 한 잔 값으로, 한 달 치 가게 홍보물을."은
+// 새 요금제 12,900원과 안 맞아 바꿈). 요금제 표에서 만들어 꾸러미가 바뀌면 같이 바뀐다 → "한 달에 카드뉴스 한 세트, 홍보물 네 장."
+const STATEMENT = bundleSentence(planCard("starter").bundle).split(" ");
 
 export default async function Home({ searchParams }: PageProps<"/">) {
   const [content, user, { home }, showcase] = await Promise.all([getSiteContent(), getSessionUser(), searchParams, landingShowcase()]);

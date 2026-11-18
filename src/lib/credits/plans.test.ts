@@ -1,27 +1,88 @@
 import { describe, expect, it } from "vitest";
-import { CREDIT_COST, PLAN_CARDS, SINGLE_PURCHASES, bundleCredits } from "./plans";
+import { ACTION_COST_WON, CREDIT_COST, PLAN_CARDS, SINGLE_PURCHASES, bundleCredits, bundleSentence, cardsCost, lowestPaidPrice, parsePlan, perkLabel, perkLockedMessage, planCard, storedPlanIds, type CreditAction } from "./plans";
 
 /**
- * 요금제 표가 서로 맞는지 (2026-11-17 전체 렌더에 맞춰 수정 횟수를 줄이면서):
- * 한 달 크레딧 = 꾸러미 합, 건당 구매 크레딧 = 배너 1장 + 수정 횟수 (+ 인쇄용 고화질), 추가 크레딧은 요금제보다 크레딧 단가가 비쌈.
+ * 요금제 표가 서로 맞는지 (2026-11-18 스타터·프로·울트라로 바꾸면서):
+ * 한 달 크레딧 = 꾸러미 합, 건당 구매 크레딧 = 홍보물 1장 + 수정 횟수 (+ 인쇄용 고화질), 추가 크레딧은 요금제보다 크레딧 단가가 비쌈,
+ * 크레딧을 크레딧당 원가가 가장 비싼 곳에 다 써도 마진이 하한 이상.
  */
+
+/** 순매출 = 부가세 10% · 결제 수수료 3.3% 뺀 값 */
+const net = (price: number) => (price / 1.1) * (1 - 0.033);
+/** 크레딧 1개당 원가가 가장 비싼 작업 (새 디자인은 쿠폰으로 따라오는 첫 마무리·검수까지 원가에 넣음) */
+const perCredit = (a: CreditAction) => (a === "analyze" ? ACTION_COST_WON.analyze + ACTION_COST_WON.finish + ACTION_COST_WON.review : a === "cards" ? ACTION_COST_WON.cards + ACTION_COST_WON.image : ACTION_COST_WON[a]) / CREDIT_COST[a];
+const worstPerCredit = Math.max(...(Object.keys(CREDIT_COST) as CreditAction[]).map(perCredit));
+const worstMargin = (price: number, credits: number) => 1 - (credits * worstPerCredit) / net(price);
+
 describe("요금제 표", () => {
-  it.each(PLAN_CARDS.map((p) => [p.name, p] as const))("%s: 한 달 크레딧 = 꾸러미 합", (_, p) => {
+  const paid = PLAN_CARDS.filter((p) => p.price);
+
+  it.each(paid.map((p) => [p.name, p] as const))("%s: 한 달 크레딧 = 꾸러미 합", (_, p) => {
     expect(p.credits).toBe(bundleCredits(p.bundle));
   });
 
-  it("건당 구매 크레딧 = 배너 1장 + 적힌 수정 횟수 (+ 인쇄용 고화질 한 번)", () => {
+  it("무료 체험은 홍보물 1장을 만들 수 있다", () => {
+    const free = planCard("free");
+    expect(free.credits).toBeGreaterThanOrEqual(bundleCredits(free.bundle));
+    expect(free.bundle.promos).toBe(1);
+  });
+
+  it("건당 구매 크레딧 = 홍보물 1장(또는 카드뉴스 한 세트) + 적힌 수정 횟수 (+ 인쇄용 고화질 한 번)", () => {
     for (const s of SINGLE_PURCHASES) {
       const edits = Number(/수정 (\d+)번/.exec(s.lines.join(" "))?.[1] ?? 0);
+      const base = s.id === "single_cards" ? cardsCost(6) : CREDIT_COST.analyze;
       const upscale = s.id === "single_print" ? CREDIT_COST.upscale : 0;
-      expect(s.credits).toBe(CREDIT_COST.analyze + edits * CREDIT_COST.edit + upscale);
+      expect(s.credits).toBe(base + edits * CREDIT_COST.edit + upscale);
     }
   });
 
   it("추가 1,000크레딧은 그 요금제보다 크레딧 단가가 비싸다", () => {
-    for (const p of PLAN_CARDS) {
-      if (!p.topUp) continue;
+    for (const p of paid) {
+      if (!p.topUp || !p.price) continue;
       expect(p.topUp / 1000).toBeGreaterThan(p.price / p.credits);
     }
+  });
+
+  it("크레딧을 가장 비싼 곳에 다 써도 마진 하한 이상 (요금제 68% · 추가 크레딧·건당 70%)", () => {
+    // 프로는 지금 3D 엔진의 새 디자인 원가(약 335원) 기준 약 68%, 콜라주 엔진(약 290원)이면 약 72%
+    for (const p of paid) if (p.price) expect(worstMargin(p.price, p.credits)).toBeGreaterThanOrEqual(0.68);
+    for (const p of paid) if (p.topUp) expect(worstMargin(p.topUp, 1000)).toBeGreaterThanOrEqual(0.7);
+    for (const s of SINGLE_PURCHASES) expect(worstMargin(s.price, s.credits)).toBeGreaterThanOrEqual(0.7);
+  });
+
+  it("울트라는 가격을 적지 않는다 (별도 문의), 첫 화면 '월 ○원부터'는 가장 싼 유료 요금제", () => {
+    expect(planCard("ultra").price).toBeNull();
+    expect(lowestPaidPrice()).toBe(planCard("starter").price);
+  });
+});
+
+describe("등급 읽기", () => {
+  it("예전 이름(라이트·스탠다드)은 스타터·프로로, 모르는 값은 무료 체험으로", () => {
+    expect(parsePlan("lite")).toBe("starter");
+    expect(parsePlan("standard")).toBe("pro");
+    expect(parsePlan("pro")).toBe("pro");
+    expect(parsePlan("ultra")).toBe("ultra");
+    expect(parsePlan("premium")).toBe("free");
+    expect(parsePlan(undefined)).toBe("free");
+    expect(parsePlan("toString")).toBe("free");
+  });
+
+  it("통계에서 세는 저장 값에 예전 이름이 같이 들어간다", () => {
+    expect(storedPlanIds("starter").sort()).toEqual(["lite", "starter"]);
+    expect(storedPlanIds("pro").sort()).toEqual(["pro", "standard"]);
+    expect(storedPlanIds("ultra")).toEqual(["ultra"]);
+  });
+});
+
+describe("화면 문구", () => {
+  it("첫 화면 큰 문장은 스타터 꾸러미에서 만든다", () => {
+    expect(bundleSentence(planCard("starter").bundle)).toBe("한 달에 카드뉴스 한 세트, 홍보물 네 장.");
+  });
+
+  it("잠금 표시는 요금제 표에서 만든다", () => {
+    expect(perkLabel("cards")).toBe("유료 전용");
+    expect(perkLabel("research")).toBe("프로·울트라 전용");
+    expect(perkLockedMessage("cards")).toBe("카드뉴스는 유료 전용이에요.");
+    expect(perkLockedMessage("blog")).toBe("블로그 글은 프로·울트라 전용이에요.");
   });
 });

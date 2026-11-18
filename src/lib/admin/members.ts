@@ -1,6 +1,6 @@
 import "server-only";
 import { db } from "@/lib/firebase/admin";
-import { planCard, type CreditPlan } from "@/lib/credits/plans";
+import { parsePlan, planCard, type CreditPlan } from "@/lib/credits/plans";
 
 /**
  * 회원 관리 (2026-10-28 사용자 지시: 가입한 사람을 번호·이메일로 목록 관리, 결제가 붙기 전에는 관리자가 등급을 직접 지급).
@@ -50,7 +50,7 @@ export async function listMembers(limit = 1000): Promise<MemberRow[]> {
       name: String(u.name ?? ""),
       role: String(u.role ?? "owner"),
       createdAt: String(u.createdAt ?? ""),
-      plan: (c?.plan as CreditPlan) ?? "free",
+      plan: parsePlan(c?.plan),
       balance,
       shopName: String(o?.shopName ?? ""),
       industry: String(o?.industry ?? ""),
@@ -68,13 +68,13 @@ export async function grantPlan(uid: string, plan: CreditPlan, by: string): Prom
   const now = new Date().toISOString();
   const result = await db.runTransaction(async (tx) => {
     const snap = await tx.get(ref);
-    const cur = snap.data() as { plan?: CreditPlan; balance?: number; unit?: number } | undefined;
+    const cur = snap.data() as { plan?: unknown; balance?: number; unit?: number } | undefined;
     const curBalance = cur ? (cur.unit === 100 ? Number(cur.balance) || 0 : Math.round((Number(cur.balance) || 0) * 100)) : 0;
     const balance = Math.max(curBalance, planCard(plan).credits);
     const data = { plan, balance, unit: 100, planAt: now, planBy: by, updatedAt: now };
     if (snap.exists) tx.update(ref, data);
     else tx.create(ref, { ...data, createdAt: now });
-    tx.create(db.collection("planLogs").doc(), { uid, from: cur?.plan ?? "free", to: plan, balanceBefore: curBalance, balanceAfter: balance, by, at: now });
+    tx.create(db.collection("planLogs").doc(), { uid, from: cur ? String(cur.plan ?? "free") : "free", to: plan, balanceBefore: curBalance, balanceAfter: balance, by, at: now });
     return { plan, balance };
   });
   return result;

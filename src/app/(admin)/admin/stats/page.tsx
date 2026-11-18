@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { requireManager } from "@/lib/auth/guards";
 import { db } from "@/lib/firebase/admin";
 import { loadUsage, type DayUsage } from "@/lib/admin/usage";
-import { PLAN_CARDS } from "@/lib/credits/plans";
+import { ACTION_COST_WON, PLAN_CARDS, storedPlanIds } from "@/lib/credits/plans";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { countOnboarding } from "@/lib/onboarding/store";
 import { SOURCES, SOURCE_IDS, VOLUMES, VOLUME_IDS, WHOS, WHO_IDS } from "@/components/onboarding/questions";
@@ -32,7 +32,8 @@ const ACTION_LABEL: Record<string, string> = {
   finish: "3D 마무리 렌더",
 };
 /** 한 번 쓸 때 AI 원가 (원, 대략. CLAUDE.md 요금제 결정의 계산 기준. analyze 는 배치 설계도가 붙은 뒤 약 70원, 2026-11-17 고침) */
-const COST_WON: Record<string, number> = { clarify: 10, fill: 20, analyze: 70, design: 30, image: 100, imageSet: 250, edit: 30, upscale: 59, research: 150, cards: 70, rewrite: 15, blog: 110, finish: 220 };
+/** 작업 1번 원가 (원, 어림) — 요금제 마진 테스트와 같은 표 (lib/credits/plans.ts ACTION_COST_WON) */
+const COST_WON: Readonly<Record<string, number>> = ACTION_COST_WON;
 
 /** 검수가 찾은 문제 종류 (lib/auto/edit.ts REVIEW_FLAWS) */
 const FLAW_LABEL: [string, string][] = [
@@ -74,7 +75,8 @@ async function loadStats() {
     count(users),
     count(users.where("createdAt", ">=", iso(7))),
     count(users.where("createdAt", ">=", iso(30))),
-    Promise.all(PLAN_CARDS.map((p) => count(credits.where("plan", "==", p.id)))),
+    // 예전 등급 이름(라이트·스탠다드)은 스타터·프로로 같이 센다 (2026-11-18)
+    Promise.all(PLAN_CARDS.map((p) => count(credits.where("plan", "in", storedPlanIds(p.id))))),
     count(designs),
     count(designs.where("mode", "==", "cards")),
     count(designs.where("mode", "==", "blog")),

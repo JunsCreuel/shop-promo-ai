@@ -4,13 +4,13 @@ import { requireApiUser } from "@/lib/auth/guards";
 import { HttpError, handleRouteError, jsonError, readJson } from "@/lib/http";
 import { ImageGenError, isImageConfigured, upscaleImage } from "@/lib/auto/imageGen";
 import { chargeCredits, creditsForResponse, getCreditStatus, refundCredits, type Charge } from "@/lib/credits/credits";
-import { printHqAllowed } from "@/lib/credits/plans";
+import { perkLockedMessage, printHqAllowed } from "@/lib/credits/plans";
 import { getDesign, hqExists, hqName, readAsset, saveHq } from "@/lib/designs/designs";
 import type { SessionUser } from "@/lib/types";
 
 /**
  * POST /api/designs/{id}/upscale — 인쇄용 고화질: 이 디자인의 사진 한 장을 2배로 키운다.
- * body: { name } (사진 파일 이름). 스탠다드·프로·관리자만. 처음 한 번 100크레딧, 이미 만든 건 그대로 돌려준다.
+ * body: { name } (사진 파일 이름). 유료 요금제·관리자만(lib/credits/plans.ts perks). 처음 한 번 100크레딧, 이미 만든 건 그대로 돌려준다.
  */
 
 const bodySchema = z.object({ name: z.string().regex(/^[a-f0-9]{16}\.(jpg|png|webp)$/) });
@@ -26,7 +26,7 @@ export async function POST(request: Request, ctx: { params: Promise<{ id: string
     const { name } = await readJson(request, bodySchema);
     await getDesign(user, id);
     const status = await getCreditStatus(user);
-    if (!status.unlimited && !printHqAllowed(status.plan)) throw new HttpError(403, "plan_not_allowed", "인쇄용 고화질은 스탠다드·프로 전용이에요.");
+    if (!status.unlimited && !printHqAllowed(status.plan)) throw new HttpError(403, "plan_not_allowed", perkLockedMessage("printHq"));
     if (await hqExists(user, id, name)) return NextResponse.json({ ok: true, url: `/api/designs/${id}/asset/${hqName(name)}`, credits: status.unlimited ? null : status.balance });
     if (!isImageConfigured()) return jsonError(503, "not_implemented", "고화질 기능이 아직 연결되지 않았어요.");
     const src = await readAsset(user, id, name);

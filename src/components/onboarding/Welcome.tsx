@@ -114,7 +114,7 @@ export function Welcome() {
                 <div className="flex items-baseline justify-between gap-3 bg-ink px-6 py-5 text-white">
                   <span className="text-base font-medium text-white/80">매달 {fmtCredits(plan.credits)}크레딧</span>
                   <span className="tabular-nums">
-                    <b className="text-2xl font-bold">{plan.price.toLocaleString("ko-KR")}</b>
+                    <b className="text-2xl font-bold">{(plan.price ?? 0).toLocaleString("ko-KR")}</b>
                     <span className="ml-1 text-sm text-white/70">원 / 월</span>
                   </span>
                 </div>

@@ -4,6 +4,7 @@
  * 답변은 지금 실제로 되는 것만 쓴다 (요금·크레딧 숫자는 lib/credits/plans.ts 와 같게, 고칠 때 같이).
  * 손님 화면이라 "AI" 라는 말은 쓰지 않는다 (CLAUDE.md).
  */
+import { CREDIT_COST, PLAN_CARDS, cardsCost, fmtCredits, perkLabel, planCard } from "@/lib/credits/plans";
 
 export type HelpSection = { title: string; body?: string[]; steps?: string[] };
 export type HelpArticle = { slug: string; cat: HelpCategoryId; q: string; updated: string; lead: string; sections: HelpSection[] };
@@ -18,6 +19,9 @@ export const HELP_CATEGORIES = [
 export type HelpCategoryId = (typeof HELP_CATEGORIES)[number]["id"];
 
 const D = "2026.11.17";
+/** 요금제가 바뀐 날 (2026-11-18 스타터·프로·울트라) — 요금·크레딧 숫자를 쓰는 답변 */
+const P = "2026.11.18";
+const FREE = planCard("free");
 
 export const HELP_ARTICLES: HelpArticle[] = [
   {
@@ -27,7 +31,7 @@ export const HELP_ARTICLES: HelpArticle[] = [
     updated: D,
     lead: "가게 이름과 이번 행사만 적으면 X배너·포스터·현수막·SNS 홍보물 시안 4장을 만들어 드리는 홍보물 제작 서비스예요.",
     sections: [
-      { title: "만들 수 있는 것", body: ["X배너 600×1800mm, 현수막 3000×900mm·5000×900mm, 포스터 A2·A3, A4 안내문, SNS 1:1 이미지를 만들 수 있어요.", "스탠다드·프로 요금제에서는 인스타 카드뉴스 세트도 만들 수 있어요."] },
+      { title: "만들 수 있는 것", body: ["X배너 600×1800mm, 현수막 3000×900mm·5000×900mm, 포스터 A2·A3, A4 안내문, SNS 1:1 이미지를 만들 수 있어요.", `인스타 카드뉴스 세트는 ${perkLabel("cards") === "유료 전용" ? "유료 요금제" : perkLabel("cards").replace(" 전용", "")}에서 만들 수 있어요.`] },
       { title: "이렇게 진행돼요", steps: ["만들 것을 고르고 가게 이름·업종·알릴 내용을 적어요.", "만들기를 누르면 서로 다른 시안 4장이 나와요.", "마음에 드는 시안을 고르면 마무리해서 보여 드려요.", "말로 고치거나 눌러서 바로 고친 뒤 다운로드해요."] },
     ],
   },
@@ -87,12 +91,12 @@ export const HELP_ARTICLES: HelpArticle[] = [
     slug: "credits",
     cat: "credit",
     q: "크레딧은 어떻게 쓰이나요?",
-    updated: D,
-    lead: "새 디자인 1장에 200크레딧을 써요. 편집기에서 직접 고치고 다운로드하는 건 크레딧을 쓰지 않아요.",
+    updated: P,
+    lead: `새 디자인 1장에 ${fmtCredits(CREDIT_COST.analyze)}크레딧을 써요. 편집기에서 직접 고치고 다운로드하는 건 크레딧을 쓰지 않아요.`,
     sections: [
       {
         title: "크레딧을 쓰는 곳",
-        steps: ["새 디자인 (시안 4장 + 고른 시안 마무리): 200크레딧", "말로 고치기: 150크레딧", "인쇄용 고화질 (스탠다드·프로): 사진 1장 처음 한 번 100크레딧", "편집기에서 직접 고치기·다운로드: 0크레딧"],
+        steps: [`새 디자인 (시안 4장 + 고른 시안 마무리): ${fmtCredits(CREDIT_COST.analyze)}크레딧`, `말로 고치기: ${fmtCredits(CREDIT_COST.edit)}크레딧`, `인스타 카드뉴스 한 세트 (6장): ${fmtCredits(cardsCost(6))}크레딧`, `인쇄용 고화질 (유료 요금제): 사진 1장 처음 한 번 ${fmtCredits(CREDIT_COST.upscale)}크레딧`, "편집기에서 직접 고치기·다운로드: 0크레딧"],
       },
       { title: "실패했을 때", body: ["만들다가 실패하면 쓴 크레딧을 돌려 드려요."] },
     ],
@@ -101,10 +105,10 @@ export const HELP_ARTICLES: HelpArticle[] = [
     slug: "free-trial",
     cat: "credit",
     q: "무료 체험에서는 무엇을 할 수 있나요?",
-    updated: D,
-    lead: "가입하면 200크레딧을 한 번 드려요. X배너 1장(시안 4장)을 만들어 볼 수 있어요.",
+    updated: P,
+    lead: `가입하면 ${fmtCredits(FREE.credits)}크레딧을 한 번 드려요. 홍보물 1장(시안 4장)을 만들어 볼 수 있어요.`,
     sections: [
-      { title: "무료 체험 범위", steps: ["크기: X배너만", "저장: 워터마크가 들어간 미리보기", "보관: 7일"] },
+      { title: "무료 체험 범위", steps: ["크기: 카드뉴스 빼고 모든 크기 (포스터·X배너·현수막·A4·SNS)", "저장: 워터마크가 들어간 미리보기", `보관: ${FREE.keep}`] },
       { title: "더 쓰려면", body: ["요금제마다 한 달 크레딧과 쓸 수 있는 크기·화질이 달라요. 첫 화면의 요금제 표에서 비교할 수 있어요."] },
     ],
   },
@@ -112,19 +116,19 @@ export const HELP_ARTICLES: HelpArticle[] = [
     slug: "payment",
     cat: "credit",
     q: "결제는 어떻게 하나요?",
-    updated: D,
+    updated: P,
     lead: "결제는 지금 준비 중이에요.",
-    sections: [{ title: "준비되면", body: ["월 자동 결제와 배너 1장 건당 구매를 열 예정이에요. 열리면 요금제 화면에서 바로 결제할 수 있어요."] }],
+    sections: [{ title: "준비되면", body: ["월 자동 결제와 건당 구매(홍보물 1장 · 카드뉴스 1세트)를 열 예정이에요. 열리면 요금제 화면에서 바로 결제할 수 있어요."] }],
   },
   {
     slug: "print-shop",
     cat: "print",
     q: "인쇄소에 바로 맡길 수 있나요?",
-    updated: D,
+    updated: P,
     lead: "실제 인쇄 크기 그대로 다운로드해요.",
     sections: [
       { title: "인쇄 크기", steps: ["X배너: 600×1800mm", "현수막: 3000×900mm · 5000×900mm", "포스터: A2 · A3", "안내문: A4"] },
-      { title: "인쇄용 고화질", body: ["스탠다드·프로 요금제에서는 사진을 키운 인쇄용 고화질 파일을 받을 수 있어요. 라이트는 화면용 PNG만 받을 수 있어요."] },
+      { title: "인쇄용 고화질", body: ["유료 요금제에서는 사진을 키운 인쇄용 고화질 파일을 받을 수 있어요. 무료 체험은 워터마크가 들어간 미리보기만 받을 수 있어요."] },
     ],
   },
   {
@@ -142,9 +146,9 @@ export const HELP_ARTICLES: HelpArticle[] = [
     slug: "my-designs",
     cat: "print",
     q: "만든 디자인은 저장되나요?",
-    updated: D,
+    updated: P,
     lead: "내 디자인에 자동으로 저장되고, 언제든 다시 열어 고칠 수 있어요.",
-    sections: [{ title: "보관 기간", steps: ["무료 체험: 7일", "라이트: 최근 30개", "스탠다드·프로: 무제한"] }],
+    sections: [{ title: "보관 기간", steps: PLAN_CARDS.map((p) => `${p.name}: ${p.keep}`) }],
   },
   {
     slug: "sign-up",

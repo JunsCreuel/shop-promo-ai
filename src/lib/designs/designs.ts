@@ -5,6 +5,7 @@ import { db, bucket } from "@/lib/firebase/admin";
 import { HttpError } from "@/lib/http";
 import type { SessionUser } from "@/lib/types";
 import { getCreditStatus } from "@/lib/credits/credits";
+import { planCard } from "@/lib/credits/plans";
 
 /**
  * 내 디자인 (서버 전용). 만든 디자인을 계정마다 남겨서 다음에 와서도 보고 고친다.
@@ -13,7 +14,7 @@ import { getCreditStatus } from "@/lib/credits/credits";
  *   - layers 안의 사진은 data URL 대신 /api/designs/{id}/asset/{이름} 주소로 바꿔 저장한다.
  *   - 사진 파일은 Storage designs/{uid}/{id}/{이름} (브라우저에서 직접 못 읽음, 위 API 가 주인 확인 뒤 내려 준다).
  *   - thumb 은 목록용 작은 JPEG(data URL, 120KB 까지).
- * 보관: 무료 체험 7일 · 라이트 최근 30개 · 스탠다드·프로 무제한 (CLAUDE.md 요금제 결정).
+ * 보관: 요금제 표(lib/credits/plans.ts keep·keepLatest) — 무료 체험 7일 · 스타터 최근 50개 · 프로·울트라 무제한 (2026-11-18).
  */
 
 const COL = "designs";
@@ -128,17 +129,19 @@ export async function listDesigns(user: SessionUser): Promise<DesignSummary[]> {
     .sort((a, b) => b.updatedAt.localeCompare(a.updatedAt));
 }
 
-/** 무료 체험 7일, 라이트 최근 30개만 남긴다 (관리자·스탠다드·프로는 그대로) */
+/** 무료 체험 7일, 최근 n개만 남기는 요금제는 그만큼만 (관리자·무제한 요금제는 그대로) */
 async function trimForPlan(user: SessionUser): Promise<void> {
   const status = await getCreditStatus(user).catch(() => null);
-  if (!status || status.unlimited || status.plan === "standard" || status.plan === "pro") return;
+  if (!status || status.unlimited) return;
+  const latest = planCard(status.plan).keepLatest;
+  if (status.plan !== "free" && latest === null) return;
   const snap = await db.collection(COL).where("uid", "==", user.uid).select("createdAt", "updatedAt").limit(500).get();
   const docs = snap.docs.map((d) => ({ id: d.id, createdAt: String(d.get("createdAt") ?? ""), updatedAt: String(d.get("updatedAt") ?? "") }));
   const weekAgo = new Date(Date.now() - 7 * 24 * 60 * 60 * 1000).toISOString();
   const drop =
     status.plan === "free"
       ? docs.filter((d) => d.createdAt < weekAgo)
-      : docs.sort((a, b) => b.updatedAt.localeCompare(a.updatedAt)).slice(30);
+      : docs.sort((a, b) => b.updatedAt.localeCompare(a.updatedAt)).slice(latest ?? 0);
   await Promise.all(
     drop.map(async (d) => {
       await db.collection(COL).doc(d.id).delete();

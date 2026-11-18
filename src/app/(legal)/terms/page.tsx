@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { SITE } from "@/config/site";
 import { CONSENT_VERSIONS } from "@/lib/security/consents";
-import { CREDIT_USES, PLAN_CARDS, fmtCredits } from "@/lib/credits/plans";
+import { CREDIT_USES, PLAN_CARDS, fmtCredits, type PlanCard } from "@/lib/credits/plans";
 import { LegalTitle, List, Section, Table, Todo } from "../_components/Legal";
 
 export const metadata: Metadata = { title: "이용약관" };
@@ -16,7 +16,12 @@ const won = (n: number) => `${n.toLocaleString("ko-KR")}원`;
  * 내용을 바꾸면 src/lib/security/consents.ts 의 CONSENT_VERSIONS.terms 를 올린다.
  */
 export default function TermsPage() {
-  const paid = PLAN_CARDS.filter((p) => p.price > 0);
+  const paid = PLAN_CARDS.filter((p) => p.price !== 0);
+  // 요금제 이름은 요금제 표에서 (2026-11-18 스타터·프로·울트라)
+  const names = (ps: readonly PlanCard[]) => ps.map((p) => p.name).join("·");
+  const rollover = names(PLAN_CARDS.filter((p) => p.rollover !== "—"));
+  const topUp = names(PLAN_CARDS.filter((p) => p.topUp));
+  const keep = PLAN_CARDS.map((p) => `${p.name} ${p.keep}`).join(", ");
   return (
     <article>
       <LegalTitle title="이용약관" version={CONSENT_VERSIONS.terms} />
@@ -64,15 +69,15 @@ export default function TermsPage() {
           items={[
             "가입하면 무료 체험 크레딧을 한 번 드립니다. 무료 체험 결과물에는 워터마크가 들어가고, 미리보기 화질로 다운로드합니다.",
             "유료 요금제는 매달 자동결제되며, 결제한 날 그달 크레딧이 채워집니다. 요금제 화면에 적힌 금액은 부가세가 포함된 실제 결제 금액입니다.",
-            "스탠다드·프로 요금제는 쓰지 않은 크레딧을 다음 달까지 이월할 수 있습니다. 그 밖의 요금제는 이월되지 않습니다.",
-            "스탠다드·프로 요금제는 크레딧이 모자라면 추가 크레딧을 살 수 있습니다(요금제마다 가격이 다릅니다).",
+            `${rollover} 요금제는 쓰지 않은 크레딧을 요금제 화면에 적힌 대로 이월할 수 있습니다. 그 밖의 요금제는 이월되지 않습니다.`,
+            `${topUp} 요금제는 크레딧이 모자라면 추가 크레딧을 살 수 있습니다(요금제마다 가격이 다릅니다). 울트라 요금제의 가격·크레딧은 따로 맺는 계약을 따릅니다.`,
             "AI 처리에 실패한 작업은 크레딧을 차감하지 않거나 바로 돌려 드립니다.",
             "결제는 결제대행사(토스페이먼츠 예정)를 통해 이뤄집니다.",
           ]}
         />
         <Table
           head={["요금제", "월 요금 (부가세 포함)", "월 크레딧"]}
-          rows={paid.map((p) => [p.name, won(p.price), fmtCredits(p.credits)])}
+          rows={paid.map((p) => [p.name, p.price === null ? "별도 문의" : won(p.price), p.price === null ? "계약대로" : fmtCredits(p.credits)])}
         />
         <Table head={["쓰는 곳", "크레딧"]} rows={CREDIT_USES.map((u) => [u.label, u.credits ? fmtCredits(u.credits) : "무료"])} />
       </Section>
@@ -107,7 +112,7 @@ export default function TermsPage() {
             "사장님이 올린 가게 정보·사진의 권리는 사장님께 있습니다. 회사는 결과물을 만들고 보관하는 데 필요한 범위에서만 씁니다.",
             "사장님은 만든 결과물을 가게 홍보에 자유롭게(인쇄·SNS·광고 포함) 쓸 수 있습니다.",
             "AI 가 만든 사진·문구는 법적으로 저작권 보호가 제한될 수 있고, 다른 회원도 비슷한 결과를 얻을 수 있습니다.",
-            "보관 기간: 무료 체험 7일, 라이트 최근 30개, 스탠다드·프로 계정을 유지하는 동안. 기간이 지난 디자인은 지워질 수 있습니다.",
+            `보관 기간: ${keep} (무제한은 계정을 유지하는 동안). 기간이 지난 디자인은 지워질 수 있습니다.`,
           ]}
         />
       </Section>

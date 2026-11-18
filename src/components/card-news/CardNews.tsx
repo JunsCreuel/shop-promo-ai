@@ -20,10 +20,10 @@ import { Icon } from "@/components/ui/Icon";
 import { RecentWorks } from "@/components/layout/RecentWorks";
 import { useSaveFiles, type SaveFile } from "@/components/ui/saveFiles";
 import { PHOTO_LOOKS, lookFromText, type PhotoLook } from "../auto-banner/looks";
-import { CREDIT_COST, cardsAllowed, cardsCost, fmtCredits, type CreditStatus } from "@/lib/credits/plans";
+import { cardsAllowed, cardsCost, CREDIT_COST, fmtCredits, perkLockedMessage, type CreditStatus } from "@/lib/credits/plans";
 
 /**
- * 인스타 카드뉴스 (/create/cards, 스탠다드·프로 전용).
+ * 인스타 카드뉴스 (/create/cards, 유료 요금제 전용).
  * 문장 한 줄 → AI 가 5~8장 글·인스타 본문·해시태그를 짠다(/api/auto/cards, 200) → 표지 사진(쿠폰으로 무료)과
  * 내용 장마다 AI 사진(장당 100)을 한꺼번에 만든다 → 장마다 그린다. 장마다 글 고치기·바로 고치기, 사진 다시, 편집기, 실제 크기 PNG.
  * 한 세트는 내 디자인 한 칸(mode "cards", pages = 장마다 레이어, meta = 글·비율)으로 저장하고 ?d= 로 다시 연다.
@@ -329,7 +329,7 @@ export default function CardNews({ initialCredits, initialDesignId, initialText 
     return (
       <div className="mx-auto max-w-[640px] px-5 pb-16 pt-12 text-center">
         <h1 className="mb-6 text-xl font-bold">인스타 카드뉴스</h1>
-        <p className="rounded-card bg-subtle px-5 py-8 text-body">카드뉴스는 스탠다드·프로 전용이에요.</p>
+        <p className="rounded-card bg-subtle px-5 py-8 text-body">{perkLockedMessage("cards")}</p>
         <Link href="/pricing" className={cn(buttonClasses({ size: "md" }), "mt-5")}>
           요금제 보기
         </Link>

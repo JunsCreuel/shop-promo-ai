@@ -57,11 +57,11 @@ export async function smokeSession(): Promise<{ ok: true; cookie: string } | { o
   }
   if (!r.ok) return { ok: false, code: r.code };
   const s = await createSessionFromIdToken(r.idToken);
-  // 원장님 계정으로 (가입 동의·가입 후 질문은 건너뛴 것으로, 등급은 스탠다드 = 카드뉴스·블로그 화면까지 점검)
+  // 원장님 계정으로 (가입 동의·가입 후 질문은 건너뛴 것으로, 등급은 프로 = 카드뉴스·블로그 화면까지 점검, 2026-11-18 스탠다드 → 프로)
   await saveConsents(SMOKE_UID, buildConsents({ terms: true, privacy: true, marketing: false }));
   await createUserIfMissing({ uid: SMOKE_UID, role: "owner", email: SMOKE_EMAIL, name: "시험 계정" });
   const now = new Date().toISOString();
   await db.collection("onboarding").doc(SMOKE_UID).set({ who: "", industry: "", shopName: "", volume: "", source: "", skipped: true, at: now }, { merge: true });
-  await db.collection("credits").doc(SMOKE_UID).set({ plan: "standard", unit: 100, updatedAt: now }, { merge: true });
+  await db.collection("credits").doc(SMOKE_UID).set({ plan: "pro", unit: 100, updatedAt: now }, { merge: true });
   return { ok: true, cookie: s.sessionCookie };
 }
