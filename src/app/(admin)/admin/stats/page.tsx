@@ -5,7 +5,7 @@ import { loadUsage, type DayUsage } from "@/lib/admin/usage";
 import { PLAN_CARDS } from "@/lib/credits/plans";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { countOnboarding } from "@/lib/onboarding/store";
-import { SOURCES, SOURCE_IDS, VOLUMES, VOLUME_IDS } from "@/components/onboarding/questions";
+import { SOURCES, SOURCE_IDS, VOLUMES, VOLUME_IDS, WHOS, WHO_IDS } from "@/components/onboarding/questions";
 import { summarizeFunnel, type FunnelRow } from "@/lib/admin/funnelSteps";
 
 export const metadata: Metadata = { title: "통계" };
@@ -69,7 +69,7 @@ async function loadStats() {
   const users = db.collection("users");
   const credits = db.collection("credits");
   const designs = db.collection("designs");
-  const [usage, usersAll, users7, users30, planCounts, designAll, designCards, designBlog, designEditor, sources, volumes] = await Promise.all([
+  const [usage, usersAll, users7, users30, planCounts, designAll, designCards, designBlog, designEditor, sources, volumes, whos] = await Promise.all([
     loadUsage(30),
     count(users),
     count(users.where("createdAt", ">=", iso(7))),
@@ -81,13 +81,14 @@ async function loadStats() {
     count(designs.where("mode", "==", "editor")),
     countOnboarding("source", SOURCE_IDS),
     countOnboarding("volume", VOLUME_IDS),
+    countOnboarding("who", WHO_IDS),
   ]);
-  return { usage, usersAll, users7, users30, planCounts, designAll, designCards, designBlog, designEditor, sources, volumes };
+  return { usage, usersAll, users7, users30, planCounts, designAll, designCards, designBlog, designEditor, sources, volumes, whos };
 }
 
 export default async function StatsPage() {
   await requireManager();
-  const { usage, usersAll, users7, users30, planCounts, designAll, designCards, designBlog, designEditor, sources, volumes } = await loadStats();
+  const { usage, usersAll, users7, users30, planCounts, designAll, designCards, designBlog, designEditor, sources, volumes, whos } = await loadStats();
 
   const today = usage.slice(-1);
   const sumKey = (key: "review" | "flaws", k: string) => usage.reduce((n, d) => n + (d[key][k] ?? 0), 0);
@@ -320,6 +321,7 @@ export default async function StatsPage() {
         {[
           { title: "알게 된 곳 (가입 설문)", items: SOURCES as readonly { id: string; label: string }[], counts: sources },
           { title: "한 달에 필요한 양 (가입 설문)", items: VOLUMES as readonly { id: string; label: string }[], counts: volumes },
+          { title: "어떤 분 (가입 설문, 2026-11-18 부터)", items: WHOS as readonly { id: string; label: string }[], counts: whos },
         ].map((g) => (
           <section key={g.title}>
             <h2 className="text-lg font-bold">{g.title}</h2>

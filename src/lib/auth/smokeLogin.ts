@@ -61,7 +61,7 @@ export async function smokeSession(): Promise<{ ok: true; cookie: string } | { o
   await saveConsents(SMOKE_UID, buildConsents({ terms: true, privacy: true, marketing: false }));
   await createUserIfMissing({ uid: SMOKE_UID, role: "owner", email: SMOKE_EMAIL, name: "시험 계정" });
   const now = new Date().toISOString();
-  await db.collection("onboarding").doc(SMOKE_UID).set({ industry: "", shopName: "", volume: "", source: "", skipped: true, at: now }, { merge: true });
+  await db.collection("onboarding").doc(SMOKE_UID).set({ who: "", industry: "", shopName: "", volume: "", source: "", skipped: true, at: now }, { merge: true });
   await db.collection("credits").doc(SMOKE_UID).set({ plan: "standard", unit: 100, updatedAt: now }, { merge: true });
   return { ok: true, cookie: s.sessionCookie };
 }

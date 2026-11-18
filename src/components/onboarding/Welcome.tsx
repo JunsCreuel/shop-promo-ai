@@ -7,20 +7,21 @@ import Link from "next/link";
 import { HOME_HREF } from "@/config/site";
 import { INDUSTRIES } from "@/components/auto-banner/brief";
 import { fmtCredits, planCard } from "@/lib/credits/plans";
-import { SOURCES, VOLUMES, recommendPlan, type Onboarding } from "./questions";
+import { SOURCES, VOLUMES, WHOS, recommendPlan, type Onboarding } from "./questions";
 
 /**
- * 가입 후 질문 화면 (/create/welcome). 한 장에 질문 하나: 업종 → 가게 이름 → 한 달에 필요한 양 → 알게 된 곳 → 추천 요금제.
+ * 가입 후 질문 화면 (/create/welcome). 한 장에 질문 하나: 어떤 분(가게 사장님·개인) → 업종 → 가게 이름(개인은 이름·활동명) → 한 달에 필요한 양 → 알게 된 곳 → 추천 요금제.
+ * 개인을 고르면 업종·이름 질문의 말만 바뀐다 (답은 같은 칸에 저장돼 만들기 양식의 업종·가게 이름에 미리 채워짐).
  * 고르면 바로 다음 질문으로 넘어간다. 건너뛰면 빈 답으로 저장하고 작업 화면으로.
  */
 
 type Opt = { id: string; label: string; sub?: string };
-const STEPS = 4;
+const STEPS = 5;
 
 export function Welcome() {
   const router = useRouter();
   const [step, setStep] = useState(0);
-  const [a, setA] = useState<Onboarding>({ industry: "", shopName: "", volume: "", source: "", skipped: false });
+  const [a, setA] = useState<Onboarding>({ who: "", industry: "", shopName: "", volume: "", source: "", skipped: false });
   const [saving, setSaving] = useState(false);
 
   async function save(o: Onboarding) {
@@ -44,6 +45,7 @@ export function Welcome() {
     router.replace("/create");
   }
 
+  const personal = a.who === "personal";
   const plan = planCard(recommendPlan(a.volume));
   const done = step >= STEPS;
 
@@ -77,22 +79,23 @@ export function Welcome() {
               <p className="text-sm font-medium tabular-nums text-brand-700">
                 {String(step + 1).padStart(2, "0")} <span className="text-faint">/ {String(STEPS).padStart(2, "0")}</span>
               </p>
-              {step === 0 && <Choice title="어떤 가게를 운영하세요?" items={INDUSTRIES as unknown as Opt[]} value={a.industry} onPick={(v) => pick({ industry: v })} cols />}
-              {step === 1 && (
+              {step === 0 && <Choice title="어떤 분이세요?" items={WHOS as unknown as Opt[]} value={a.who} onPick={(v) => pick({ who: v })} />}
+              {step === 1 && <Choice title={personal ? "어떤 분야에서 활동하세요?" : "어떤 가게를 운영하세요?"} items={INDUSTRIES as unknown as Opt[]} value={a.industry} onPick={(v) => pick({ industry: v })} cols />}
+              {step === 2 && (
                 <form
                   onSubmit={(e) => {
                     e.preventDefault();
-                    setStep(2);
+                    setStep(3);
                   }}
                 >
-                  <h1 className="mt-3 text-xl font-bold leading-snug md:text-2xl">가게 이름을 알려 주세요</h1>
+                  <h1 className="mt-3 text-xl font-bold leading-snug md:text-2xl">{personal ? "이름이나 활동명을 알려 주세요" : "가게 이름을 알려 주세요"}</h1>
                   <input
                     autoFocus
                     value={a.shopName}
                     maxLength={40}
                     onChange={(e) => setA({ ...a, shopName: e.target.value })}
-                    placeholder="예) 라온 에스테틱"
-                    aria-label="가게 이름"
+                    placeholder={personal ? "예) 김지은 필라테스" : "예) 라온 에스테틱"}
+                    aria-label={personal ? "이름이나 활동명" : "가게 이름"}
                     className="mt-6 h-14 w-full rounded-card border border-line bg-white px-5 text-lg outline-none placeholder:text-faint focus:border-2 focus:border-ink"
                   />
                   <button type="submit" className="press mt-4 h-12 w-full rounded-full bg-ink text-base font-bold text-white hover:bg-ink/90">
@@ -100,8 +103,8 @@ export function Welcome() {
                   </button>
                 </form>
               )}
-              {step === 2 && <Choice title="한 달에 홍보물이 몇 개 정도 필요하세요?" items={VOLUMES as unknown as Opt[]} value={a.volume} onPick={(v) => pick({ volume: v })} />}
-              {step === 3 && <Choice title="PROMO를 어떻게 알게 되셨나요?" items={SOURCES as unknown as Opt[]} value={a.source} onPick={(v) => pick({ source: v })} cols />}
+              {step === 3 && <Choice title="한 달에 홍보물이 몇 개 정도 필요하세요?" items={VOLUMES as unknown as Opt[]} value={a.volume} onPick={(v) => pick({ volume: v })} />}
+              {step === 4 && <Choice title="PROMO를 어떻게 알게 되셨나요?" items={SOURCES as unknown as Opt[]} value={a.source} onPick={(v) => pick({ source: v })} cols />}
             </section>
           ) : (
             <section className="step-in" aria-live="polite">
