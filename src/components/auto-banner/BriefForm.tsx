@@ -16,7 +16,7 @@ import { CONTENT_MAX, INDUSTRIES, MODEL_MAX, type Brief } from "./brief";
 
 const INPUT = "h-12 w-full rounded-btn border border-line bg-white px-4 text-base outline-none placeholder:text-faint focus:border-2 focus:border-ink aria-[invalid=true]:border-danger";
 
-/** soon = 아직 없는 상품 (2026-11-18 주력 6가지 중 상세페이지·메뉴판·쿠폰): 보여 주되 고를 수 없게 "곧 열림" */
+/** soon = 아직 없는 상품 (2026-11-18 주력 6가지 중 상세페이지·메뉴판·쿠폰): 보여 주되 고를 수 없게 "오픈 예정" (사용자 지시, 예전 "곧 열림") */
 type Good = { id: string; kind: string; name: string; spec: string; img: ReactNode; soon?: boolean };
 const shot = "rounded-[3px] shadow-float";
 
@@ -54,8 +54,11 @@ function Sketch({ kind }: { kind: "detail" | "menu" | "coupon" }) {
 }
 
 /**
- * 상품 순서 = 주력 순서 (2026-11-18 사용자 결정 AGENT_SYNC P-025: 카드뉴스 · 상세페이지 · 포스터 · 전단지 · 메뉴판 · 쿠폰, 배너는 "그 밖에" 뒤로).
- * 전단지 = 엔진에 있던 A4 크기(예전엔 주문서에 없었음). 기본 선택은 포스터 (options.ts DEFAULT_SIZES).
+ * 상품 순서 (2026-11-18 사용자 지시 "오픈 예정인 것들은 맨 뒷칸으로, 현재 기능 구현된 것만 앞으로"): 지금 만들 수 있는 것을 주력 순서대로
+ * (카드뉴스 · 포스터 · 전단지 · X배너 · 현수막 · SNS 피드) 앞에, 아직 없는 상세페이지 · 메뉴판 · 쿠폰은 "오픈 예정"으로 맨 뒤.
+ * 전단지 = 엔진에 있던 A4 크기. 기본 선택은 포스터 (options.ts DEFAULT_SIZES).
+ * 예시 그림 (2026-11-18 사용자 지시 "이번에 테스트로 만든 포스터·전단지·카드뉴스·피드 사진으로"): 포스터 = 사진 조건 시험 D(실사 AI 사진),
+ * 전단지·카드뉴스·SNS 피드 = 콜라주 업종 예시 (public/examples, 가게 이름·숫자는 지어낸 것). X배너·현수막은 그 비율 결과물이 아직 없어 예전 그림.
  */
 const GOODS: Good[] = [
   {
@@ -65,13 +68,12 @@ const GOODS: Good[] = [
     spec: "한 세트 5~8장",
     img: (
       <>
-        <Img src="/create/goods/sns2.webp" className={`absolute w-[58%] -translate-x-[16%] -rotate-[5deg] ${shot}`} />
-        <Img src="/create/goods/sns.webp" className={`absolute w-[58%] translate-x-[16%] rotate-[4deg] ${shot}`} />
+        <Img src="/create/goods/cards-hair.webp" className={`absolute w-[58%] -translate-x-[16%] -rotate-[5deg] ${shot}`} />
+        <Img src="/create/goods/cards-chicken.webp" className={`absolute w-[58%] translate-x-[16%] rotate-[4deg] ${shot}`} />
       </>
     ),
   },
-  { id: "detail", kind: "온라인", name: "상세페이지", spec: "쇼핑몰 상품 상세", img: <Sketch kind="detail" />, soon: true },
-  { id: "a2", kind: "인쇄", name: "포스터", spec: "A2 · 420 × 594mm", img: <Img src="/create/goods/poster.webp" className={`h-[80%] w-auto ${shot}`} /> },
+  { id: "a2", kind: "인쇄", name: "포스터", spec: "A2 · 420 × 594mm", img: <Img src="/create/goods/poster-real.webp" className={`h-[80%] w-auto ${shot}`} /> },
   {
     id: "a4",
     kind: "인쇄",
@@ -79,16 +81,17 @@ const GOODS: Good[] = [
     spec: "A4 · 210 × 297mm",
     img: (
       <>
-        <Img src="/create/goods/poster.webp" className={`absolute h-[58%] w-auto -translate-x-[14%] translate-y-[4%] -rotate-[6deg] ${shot}`} />
-        <Img src="/create/goods/poster.webp" className={`absolute h-[58%] w-auto translate-x-[14%] -translate-y-[4%] rotate-[3deg] ${shot}`} />
+        <Img src="/create/goods/flyer-pilates.webp" className={`absolute h-[58%] w-auto -translate-x-[14%] translate-y-[4%] -rotate-[6deg] ${shot}`} />
+        <Img src="/create/goods/flyer-flower.webp" className={`absolute h-[58%] w-auto translate-x-[14%] -translate-y-[4%] rotate-[3deg] ${shot}`} />
       </>
     ),
   },
-  { id: "menu", kind: "인쇄", name: "메뉴판", spec: "A4 · A3", img: <Sketch kind="menu" />, soon: true },
-  { id: "coupon", kind: "인쇄", name: "쿠폰", spec: "명함 · 할인권", img: <Sketch kind="coupon" />, soon: true },
   { id: "xbanner", kind: "인쇄", name: "X배너", spec: "600 × 1800mm", img: <Img src="/create/goods/xbanner.webp" className={`h-[86%] w-auto ${shot}`} /> },
   { id: "banner3000", kind: "인쇄", name: "현수막", spec: "3000 × 900mm", img: <Img src="/create/goods/banner.webp" className={`w-[90%] ${shot}`} /> },
-  { id: "sns", kind: "온라인", name: "SNS 피드", spec: "1080 × 1080px", img: <Img src="/create/goods/sns.webp" className={`w-[72%] ${shot}`} /> },
+  { id: "sns", kind: "온라인", name: "SNS 피드", spec: "1080 × 1080px", img: <Img src="/create/goods/sns-pet.webp" className={`w-[72%] ${shot}`} /> },
+  { id: "detail", kind: "온라인", name: "상세페이지", spec: "쇼핑몰 상품 상세", img: <Sketch kind="detail" />, soon: true },
+  { id: "menu", kind: "인쇄", name: "메뉴판", spec: "A4 · A3", img: <Sketch kind="menu" />, soon: true },
+  { id: "coupon", kind: "인쇄", name: "쿠폰", spec: "명함 · 할인권", img: <Sketch kind="coupon" />, soon: true },
 ];
 
 /** 알릴 것마다 붙이는 짧은 분류 (상품 규격처럼) */
@@ -170,7 +173,7 @@ export function BriefForm(p: Props) {
         <div className="-mx-5 flex snap-x scroll-px-5 gap-3 overflow-x-auto px-5 pb-1 lg:mx-0 lg:grid lg:scroll-px-0 lg:grid-cols-5 lg:gap-4 lg:overflow-visible lg:px-0 lg:pb-0" role="group" aria-label="만들 것">
           {GOODS.map((g) => {
             const on = p.size === g.id;
-            const lock = g.soon ? "곧 열림" : p.sizeLock(g.id);
+            const lock = g.soon ? "오픈 예정" : p.sizeLock(g.id);
             return (
               <button
                 key={g.id}
