@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useState } from "react";
 
 const LINKS = [
-  { href: "/create", label: "만들기" },
+  { href: "/create", label: "홍보물 만들기" },
   { href: "#plans", label: "요금제" },
   { href: "#faq", label: "자주 묻는 질문" },
   { href: "/login", label: "로그인" },

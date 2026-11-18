@@ -19,7 +19,7 @@ export default function PricingPage() {
             <Logo />
           </Link>
           <Link href="/create" className="inline-flex h-11 items-center rounded-btn px-3 text-sm text-body hover:bg-subtle">
-            배너 만들기
+            홍보물 만들기
           </Link>
         </div>
       </header>

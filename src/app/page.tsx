@@ -76,7 +76,7 @@ export default async function Home({ searchParams }: PageProps<"/">) {
                 <>
                   <LogoutButton className="hidden h-11 px-3 sm:inline-flex" />
                   <Link href="/create" className="press inline-flex h-11 items-center whitespace-nowrap rounded-full bg-brand-700 px-5 text-sm font-medium text-white hover:bg-brand-800 active:bg-brand-900">
-                    만들기
+                    홍보물 만들기
                   </Link>
                 </>
               ) : (

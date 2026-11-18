@@ -85,7 +85,7 @@ export function Welcome() {
                     setStep(2);
                   }}
                 >
-                  <h1 className="mt-3 text-2xl font-bold leading-snug md:text-3xl">가게 이름을 알려 주세요</h1>
+                  <h1 className="mt-3 text-xl font-bold leading-snug md:text-2xl">가게 이름을 알려 주세요</h1>
                   <input
                     autoFocus
                     value={a.shopName}
@@ -153,7 +153,7 @@ export function Welcome() {
 function Choice({ title, items, value, onPick, cols = false }: { title: string; items: Opt[]; value: string; onPick: (id: string) => void; cols?: boolean }) {
   return (
     <>
-      <h1 className="mt-3 text-2xl font-bold leading-snug md:text-3xl">{title}</h1>
+      <h1 className="mt-3 text-xl font-bold leading-snug md:text-2xl">{title}</h1>
       <div className={`mt-6 grid gap-2.5 ${cols ? "sm:grid-cols-2" : ""}`} role="radiogroup" aria-label={title}>
         {items.map((it) => {
           const on = value === it.id;

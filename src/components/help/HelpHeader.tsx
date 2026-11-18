@@ -2,7 +2,7 @@ import Link from "next/link";
 import { Logo } from "@/components/ui/Logo";
 import { HOME_HREF } from "@/config/site";
 
-/** 고객센터 화면 머리줄 (크몽처럼: 로고 | 고객센터 · 오른쪽 만들기) */
+/** 고객센터 화면 머리줄 (크몽처럼: 로고 | 고객센터 · 오른쪽 홍보물 만들기) */
 export function HelpHeader() {
   return (
     <header className="border-b border-line-soft">
@@ -17,7 +17,7 @@ export function HelpHeader() {
           </Link>
         </div>
         <Link href="/create" className="press inline-flex h-11 items-center rounded-btn px-3 text-sm text-body hover:bg-subtle">
-          만들기
+          홍보물 만들기
         </Link>
       </div>
     </header>
