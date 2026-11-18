@@ -4,7 +4,7 @@
  * 답변은 지금 실제로 되는 것만 쓴다 (요금·크레딧 숫자는 lib/credits/plans.ts 와 같게, 고칠 때 같이).
  * 손님 화면이라 "AI" 라는 말은 쓰지 않는다 (CLAUDE.md).
  */
-import { CREDIT_COST, PLAN_CARDS, cardsCost, fmtCredits, perkLabel, planCard } from "@/lib/credits/plans";
+import { ANNUAL_DISCOUNT, CREDIT_COST, PLAN_CARDS, cardsCost, fmtCredits, perkLabel, planCard } from "@/lib/credits/plans";
 
 export type HelpSection = { title: string; body?: string[]; steps?: string[] };
 export type HelpArticle = { slug: string; cat: HelpCategoryId; q: string; updated: string; lead: string; sections: HelpSection[] };
@@ -118,7 +118,7 @@ export const HELP_ARTICLES: HelpArticle[] = [
     q: "결제는 어떻게 하나요?",
     updated: P,
     lead: "결제는 지금 준비 중이에요.",
-    sections: [{ title: "준비되면", body: ["월 자동 결제와 건당 구매(홍보물 1장 · 카드뉴스 1세트)를 열 예정이에요. 열리면 요금제 화면에서 바로 결제할 수 있어요."] }],
+    sections: [{ title: "준비되면", body: [`월 자동 결제, 1년 요금을 한 번에 내는 연간 결제(${Math.round(ANNUAL_DISCOUNT * 100)}% 할인), 건당 구매(홍보물 1장 · 카드뉴스 1세트)를 열 예정이에요. 열리면 요금제 화면에서 바로 결제할 수 있어요.`] }],
   },
   {
     slug: "print-shop",

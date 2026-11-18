@@ -317,7 +317,7 @@ export default function AutoCreate({ initialName = "", initialIndustry = "", per
   /**
    * 사진 만들기. 새 디자인 첫 사진은 시안 4장: 추천 스타일이면 서로 다른 스타일 4개(스타일마다 사진 1장),
    * 직접 고른 스타일·매장 배너형이면 같은 디자인에 사진 4장 (새 디자인 쿠폰으로 4번까지 무료).
-   * "사진 다시 만들기"는 고른 스타일로 한 번에 4장 (150크레딧).
+   * "사진 다시 만들기"는 고른 스타일로 한 번에 4장 (CREDIT_COST.imageSet 200크레딧).
    */
   async function makePhoto(id: number, cur: Result, o: AutoOptions, r?: AiResult | null) {
     setResult((x) => (x ? { ...x, photoStatus: "loading" } : x));

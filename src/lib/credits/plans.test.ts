@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { ACTION_COST_WON, CREDIT_COST, PLAN_CARDS, SINGLE_PURCHASES, bundleCredits, bundleSentence, cardsCost, lowestPaidPrice, parsePlan, perkLabel, perkLockedMessage, planCard, storedPlanIds, type CreditAction } from "./plans";
+import { ACTION_COST_WON, ANNUAL_LABEL, CREDIT_COST, PLAN_CARDS, annualMonthlyPrice, annualPrice, SINGLE_PURCHASES, bundleCredits, bundleSentence, cardsCost, lowestPaidPrice, parsePlan, perkLabel, perkLockedMessage, planCard, storedPlanIds, type CreditAction } from "./plans";
 
 /**
  * 요금제 표가 서로 맞는지 (2026-11-18 스타터·프로·울트라로 바꾸면서):
@@ -84,5 +84,28 @@ describe("화면 문구", () => {
     expect(perkLabel("research")).toBe("프로·울트라 전용");
     expect(perkLockedMessage("cards")).toBe("카드뉴스는 유료 전용이에요.");
     expect(perkLockedMessage("blog")).toBe("블로그 글은 프로·울트라 전용이에요.");
+  });
+});
+
+describe("연간 결제", () => {
+  it("월 환산은 15% 할인에서 100원 아래를 버린 값 (스타터 10,900 · 프로 33,100), 1년 = 월 환산 × 12", () => {
+    expect(annualMonthlyPrice(planCard("starter"))).toBe(10900);
+    expect(annualMonthlyPrice(planCard("pro"))).toBe(33100);
+    expect(annualPrice(planCard("starter"))).toBe(130800);
+    expect(annualMonthlyPrice(planCard("free"))).toBeNull();
+    expect(annualMonthlyPrice(planCard("ultra"))).toBeNull();
+    expect(ANNUAL_LABEL).toBe("연간 결제 15% 할인");
+  });
+
+  it("결제를 열 때(콜라주 엔진) 크레딧을 가장 비싼 곳에 다 써도 마진 67% 이상", () => {
+    // 콜라주 엔진에서는 새 디자인 = 분석 70 + 전체 렌더 210 + 글자 읽기 8, 수정 = 다시 그리기 약 220원 (CLAUDE.md "콜라주만 남김")
+    const collage: Partial<Record<CreditAction, number>> = { analyze: 70 + 210 + 8, edit: 220 };
+    const collagePerCredit = Math.max(...(Object.keys(CREDIT_COST) as CreditAction[]).map((a) => (collage[a] !== undefined ? (collage[a] as number) / CREDIT_COST[a] : perCredit(a))));
+    for (const p of PLAN_CARDS) {
+      const m = annualMonthlyPrice(p);
+      if (!m) continue;
+      expect(m).toBeLessThan(p.price as number);
+      expect(1 - (p.credits * collagePerCredit) / net(m)).toBeGreaterThanOrEqual(0.67);
+    }
   });
 });

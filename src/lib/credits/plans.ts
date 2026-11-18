@@ -37,10 +37,11 @@ export function storedPlanIds(plan: CreditPlan): string[] {
 /**
  * 작업별 크레딧 (2026-10-23 사용자 지시로 100 단위).
  * 새 디자인 200 = 분석 + (그 디자인의 첫 설계·사진·마무리·검수는 무료 쿠폰)
- * image = 사진 1장, imageSet = 사진 다시 만들기 시안 4장, edit = 수정 1번 150 (전체 렌더에서는 다시 그리기라 약 220원)
+ * image = 사진 1장, imageSet = 사진 다시 만들기 시안 4장 200 (2026-11-18 150 → 200: 원가 약 250원이라 150 이면 크레딧당 원가가 가장 비싸
+ *   연간 할인 15% 에서 마진 하한이 깨짐. 원가 ÷ 1.45 를 50 단위로 올림), edit = 수정 1번 150 (전체 렌더에서는 다시 그리기라 약 220원)
  * finish = 마무리 다시 150 (2026-11-18 100 → 150: 원가 약 220원이라 100 이면 이것만 쓸 때 마진이 60% 밑으로 떨어짐)
  */
-export const CREDIT_COST = { analyze: 200, design: 100, image: 100, imageSet: 150, edit: 150, upscale: 100, research: 200, cards: 200, rewrite: 100, blog: 200, review: 100, finish: 150 } as const;
+export const CREDIT_COST = { analyze: 200, design: 100, image: 100, imageSet: 200, edit: 150, upscale: 100, research: 200, cards: 200, rewrite: 100, blog: 200, review: 100, finish: 150 } as const;
 export type CreditAction = keyof typeof CREDIT_COST;
 
 /**
@@ -125,6 +126,23 @@ export const PLAN_CARDS: readonly PlanCard[] = [
   // 울트라 (2026-11-18): 가격을 적지 않고 별도 문의. 크레딧은 관리자가 회원 관리에서 등급을 줄 때 채우는 기본값 (계약마다 다름)
   plan({ id: "ultra", name: "울트라", price: null, credits: 20000, bundle: { cards: 0, promos: 0, edits: 0 }, who: "여러 매장 · 프랜차이즈 · 대행사", styles: "all", sizes: "all", quality: "화면용 + 인쇄용 고화질", keep: "무제한", keepLatest: null, rollover: "계약대로", topUp: null, perks: ALL_PERKS, extra: "맞춤 크레딧 + 전담 응대" }),
 ];
+
+/**
+ * 연간 결제 할인 (2026-11-18 사용자 결정 "15%"). 1년 요금을 한 번에 내고, 크레딧은 월간과 똑같이 매달 채운다.
+ * 15% = 결제를 열 때(콜라주 엔진, 새 디자인 원가 약 290원) 크레딧을 가장 비싼 곳에 다 써도 월간과 같은 마진 하한(스타터 약 70% · 프로 약 68%)을
+ * 지키는 최대치 (계산 상한 약 14~15%). 월 환산 가격은 100원 아래를 버림 → 스타터 10,900 · 프로 33,100.
+ */
+export const ANNUAL_DISCOUNT = 0.15;
+/** 연간 결제의 월 환산 가격 (울트라·무료는 null) */
+export function annualMonthlyPrice(p: PlanCard): number | null {
+  return p.price ? Math.floor((p.price * (1 - ANNUAL_DISCOUNT)) / 100) * 100 : null;
+}
+/** 연간 결제 1년 요금 */
+export function annualPrice(p: PlanCard): number | null {
+  const m = annualMonthlyPrice(p);
+  return m === null ? null : m * 12;
+}
+export const ANNUAL_LABEL = `연간 결제 ${Math.round(ANNUAL_DISCOUNT * 100)}% 할인`;
 
 /** 가장 싼 유료 요금제 가격 (첫 화면 "월 12,900원부터") */
 export function lowestPaidPrice(): number {

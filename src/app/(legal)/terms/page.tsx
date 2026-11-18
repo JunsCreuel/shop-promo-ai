@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { SITE } from "@/config/site";
 import { CONSENT_VERSIONS } from "@/lib/security/consents";
-import { CREDIT_USES, PLAN_CARDS, fmtCredits, type PlanCard } from "@/lib/credits/plans";
+import { ANNUAL_DISCOUNT, CREDIT_USES, PLAN_CARDS, fmtCredits, type PlanCard } from "@/lib/credits/plans";
 import { LegalTitle, List, Section, Table, Todo } from "../_components/Legal";
 
 export const metadata: Metadata = { title: "이용약관" };
@@ -69,6 +69,7 @@ export default function TermsPage() {
           items={[
             "가입하면 무료 체험 크레딧을 한 번 드립니다. 무료 체험 결과물에는 워터마크가 들어가고, 미리보기 화질로 다운로드합니다.",
             "유료 요금제는 매달 자동결제되며, 결제한 날 그달 크레딧이 채워집니다. 요금제 화면에 적힌 금액은 부가세가 포함된 실제 결제 금액입니다.",
+            `연간 결제를 고르면 1년 요금을 한 번에 결제하고(월간보다 ${Math.round(ANNUAL_DISCOUNT * 100)}% 할인), 크레딧은 월간과 같이 매달 채워집니다.`,
             `${rollover} 요금제는 쓰지 않은 크레딧을 요금제 화면에 적힌 대로 이월할 수 있습니다. 그 밖의 요금제는 이월되지 않습니다.`,
             `${topUp} 요금제는 크레딧이 모자라면 추가 크레딧을 살 수 있습니다(요금제마다 가격이 다릅니다). 울트라 요금제의 가격·크레딧은 따로 맺는 계약을 따릅니다.`,
             "AI 처리에 실패한 작업은 크레딧을 차감하지 않거나 바로 돌려 드립니다.",

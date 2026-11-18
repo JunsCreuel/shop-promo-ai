@@ -6,7 +6,7 @@ import { Logo } from "@/components/ui/Logo";
 import Link from "next/link";
 import { HOME_HREF } from "@/config/site";
 import { INDUSTRIES } from "@/components/auto-banner/brief";
-import { fmtCredits, planCard } from "@/lib/credits/plans";
+import { ANNUAL_DISCOUNT, annualMonthlyPrice, fmtCredits, planCard } from "@/lib/credits/plans";
 import { SOURCES, VOLUMES, WHOS, recommendPlan, type Onboarding } from "./questions";
 
 /**
@@ -121,6 +121,7 @@ export function Welcome() {
                 <dl className="divide-y divide-line-soft px-6">
                   {[
                     ["만들 수 있는 양", plan.example],
+                    ["연간 결제", `월 ${(annualMonthlyPrice(plan) ?? 0).toLocaleString("ko-KR")}원 (${Math.round(ANNUAL_DISCOUNT * 100)}% 할인)`],
                     ["저장 화질", plan.quality],
                     ["더 쓰는 기능", plan.extra],
                   ].map(([k, v]) => (

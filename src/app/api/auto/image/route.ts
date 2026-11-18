@@ -15,7 +15,7 @@ import { CARD_IMAGE_IDS, CARD_IMAGE_PRESETS, STYLE_IDS, STYLE_PRESETS, type Card
  * POST /api/auto/image — 스타일 프리셋으로 배경 그림 1장 만들기 (fal.ai).
  * 화면에서는 스타일·비율·소재(짧은 영문)·색(HEX)만 받고, 프롬프트는 서버가 만든다.
  *
- * 비용: 1장 100크레딧, 시안 여러 장(사진 다시 만들기) 150크레딧 (새 디자인 쿠폰이 있으면 무료). Seedream 4.5 장당 $0.04. 악용 막기: 같은 IP 하루 80장, 사이트 전체 하루 2000장.
+ * 비용: 1장 100크레딧, 시안 여러 장(사진 다시 만들기) 200크레딧 (lib/credits/plans.ts CREDIT_COST, 새 디자인 쿠폰이 있으면 무료). Seedream 4.5 장당 $0.04. 악용 막기: 같은 IP 하루 80장, 사이트 전체 하루 2000장.
  * 그림 한 장 비용은 fal 요금표 기준 (약 수십 원, 확인 필요). 콘솔에서 월 사용 한도를 꼭 걸어 둔다.
  */
 
