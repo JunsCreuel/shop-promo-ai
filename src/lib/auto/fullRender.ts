@@ -35,7 +35,7 @@ export type FullArt = keyof typeof FULL_ARTS;
  *   now   지금 그대로 (비교용)
  *   plain A 배경에서 장면을 뺀다: 단색·종이 질감·오린 도형만, 사진은 주인공 하나 (주인공은 AI 가 그림)
  *   owner B A 배경 + 사장님이 올린 진짜 사진이 주인공 (서버가 누끼를 따서 둘째 그림으로 넘김)
- *   stock C A 배경 + 스톡 사진(Pexels)이 주인공 (B 와 같은 방식)
+ *   (C 스톡 사진(Pexels)은 사용자 "Pexels API 는 필요 없겠다"로 뺌, 커밋 46e112c 에 있음)
  *   real  D 장면 배경은 두되 진짜 사진처럼 (자연광·실제 색·필름 입자, 안개·빛 번짐 금지) + 코드가 필름 입자를 살짝 얹음
  */
 export { FULL_LOOKS, PHOTO_LOOKS, type FullLook };
@@ -49,7 +49,7 @@ const PHOTO_HERO =
 
 /** 조건마다 그림 방향 한 줄 */
 function artFor(look: FullLook, art: FullArt): string {
-  if (look === "plain" || look === "owner" || look === "stock") return PLAIN_ART;
+  if (look === "plain" || look === "owner") return PLAIN_ART;
   if (look === "real") return REAL_ART;
   return FULL_ARTS[art];
 }
@@ -190,7 +190,7 @@ export type FullResult = {
   extraNumbers: string[];
   /** 가격 줄 문제 (판매가에 줄 · 판매가 두 번 · 정가에 줄 없음) */
   priceIssues: string[];
-  /** 주인공으로 넘긴 진짜 사진 (B·C: 누끼, 누끼가 안 되면 원래 사진) */
+  /** 주인공으로 넘긴 진짜 사진 (B: 누끼, 누끼가 안 되면 원래 사진) */
   heroUsed?: string;
 };
 
@@ -205,7 +205,7 @@ async function upload(dataUrl: string): Promise<string> {
 
 /**
  * 밑그림(data URL) → 한 장 전체를 다시 그린 그림. 글자가 틀리면 한 번 더 그리고, 마지막 결과와 대조 내용을 돌려준다.
- * photo (B·C) = 주인공으로 쓸 진짜 사진: 서버가 누끼를 따서(약 25원) 둘째 그림으로 넘긴다.
+ * photo (B) = 주인공으로 쓸 진짜 사진: 서버가 누끼를 따서(약 25원) 둘째 그림으로 넘긴다.
  */
 export async function fullRender(input: FullPromptInput & { image: string; photo?: string }): Promise<FullResult & { prompt: string }> {
   const look = input.look ?? "now";

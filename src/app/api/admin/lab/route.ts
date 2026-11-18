@@ -6,7 +6,6 @@ import { rateLimit } from "@/lib/security/rateLimit";
 import { isImageConfigured } from "@/lib/auto/imageGen";
 import { FINISH_MODELS, FINISH_STYLES, LAB_MODELS, finishPrompt, labPrompt, runFinish, runLab, type FinishModel, type FinishStyle, type LabModel } from "@/lib/auto/posterLab";
 import { FULL_ARTS, FULL_ASPECTS, FULL_LOOKS, PHOTO_LOOKS, fullRender, type FullArt } from "@/lib/auto/fullRender";
-import { isStockConfigured, searchStock, stockPhoto } from "@/lib/auto/stock";
 import { DRAFT_LAYOUT_IDS, type DraftLayout } from "@/components/admin/fullDraft";
 
 /**
@@ -14,8 +13,7 @@ import { DRAFT_LAYOUT_IDS, type DraftLayout } from "@/components/admin/fullDraft
  *   기본: 글씨까지 이미지 AI 가 통째로 그리기
  *   mode "finish": 브라우저가 그린 3D 밑그림을 이미지 AI 가 고급 3D 렌더로 마무리
  *   mode "full": 평평한 밑그림 한 장 전체를 이미지 AI 가 광고 이미지로 다시 그리고 글자를 읽어 대조 (2026-11-17 전체 렌더 시험)
- *     look = 사진 조건 (2026-11-18, now·A plain·B owner·C stock·D real), B 는 photo(올린 사진), C 는 stockId(고른 스톡 사진)
- *   mode "stock": 스톡 사진(Pexels) 찾기 — 후보 작은 그림 몇 장 (렌더 횟수와 따로 하루 100번)
+ *     look = 사진 조건 (2026-11-18, now·A plain·B owner·D real), B 는 photo(올린 사진)
  */
 const s = (n: number) => z.string().trim().max(n).default("");
 const bodySchema = z.object({
@@ -70,45 +68,21 @@ const fullSchema = z.object({
   look: z.enum(FULL_LOOKS).default("now"),
   /** B: 주인공으로 쓸 진짜 사진 (브라우저가 줄여 보냄) */
   photo: z.string().max(7_000_000).regex(/^data:image\/(?:jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/).optional(),
-  /** C: 고른 스톡 사진 번호 (서버가 받아 온다) */
-  stockId: z.number().int().positive().optional(),
 });
-
-const stockSchema = z.object({ mode: z.literal("stock"), query: z.string().trim().min(1).max(80) });
 
 export const maxDuration = 240;
 
 export async function POST(request: Request) {
   try {
     const user = await requireApiUser("manager");
-    const body = await readJson(request, z.union([stockSchema, fullSchema, finishSchema, bodySchema]));
-    if ("mode" in body && body.mode === "stock") {
-      if (!isStockConfigured()) return jsonError(503, "not_implemented", "스톡 사진 키(PEXELS_API_KEY)가 콘솔에 없어요.");
-      const sl = await rateLimit(`adminlab:stock:${user.uid}`, 100, 24 * 60 * 60);
-      if (!sl.ok) throw new HttpError(429, "quota_exceeded", "오늘 스톡 사진 찾기 횟수를 다 썼어요.");
-      try {
-        return NextResponse.json({ ok: true, photos: await searchStock(body.query) });
-      } catch (e) {
-        throw new HttpError(502, "internal_error", `스톡 사진을 찾지 못했어요 (원인 코드 ${String((e as { status?: unknown }).status ?? "api")})`);
-      }
-    }
+    const body = await readJson(request, z.union([fullSchema, finishSchema, bodySchema]));
     if (!isImageConfigured()) return jsonError(503, "not_implemented", "사진 기능이 아직 연결되지 않았어요.");
     const limit = await rateLimit(`adminlab:${user.uid}`, 30, 24 * 60 * 60);
     if (!limit.ok) throw new HttpError(429, "quota_exceeded", "오늘 시험 횟수를 다 썼어요.");
     if ("mode" in body && body.mode === "full") {
-      // 진짜 사진 (B 올린 사진 · C 고른 스톡 사진). 없으면 그 조건은 쓸 수 없다
-      let photo: string | undefined;
-      if (PHOTO_LOOKS.includes(body.look)) {
-        if (body.look === "stock") {
-          if (!body.stockId) throw new HttpError(400, "invalid_request", "스톡 사진을 먼저 골라 주세요.");
-          if (!isStockConfigured()) return jsonError(503, "not_implemented", "스톡 사진 키(PEXELS_API_KEY)가 콘솔에 없어요.");
-          photo = (await stockPhoto(body.stockId).catch(() => null)) ?? undefined;
-          if (!photo) throw new HttpError(502, "internal_error", "고른 스톡 사진을 받지 못했어요.");
-        } else {
-          if (!body.photo) throw new HttpError(400, "invalid_request", "주인공으로 쓸 사진을 먼저 올려 주세요.");
-          photo = body.photo;
-        }
-      }
+      // 진짜 사진 (B 올린 사진). 없으면 그 조건은 쓸 수 없다
+      if (PHOTO_LOOKS.includes(body.look) && !body.photo) throw new HttpError(400, "invalid_request", "주인공으로 쓸 사진을 먼저 올려 주세요.");
+      const photo = PHOTO_LOOKS.includes(body.look) ? body.photo : undefined;
       try {
         const out = await fullRender({ image: body.image, texts: body.texts, art: body.art, subject: body.subject, industry: body.industry, aspect: body.aspect, layout: body.layout, price: body.price, was: body.was, look: body.look, photo });
         return NextResponse.json({ ok: true, ...out });

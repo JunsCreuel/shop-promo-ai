@@ -82,14 +82,13 @@ describe("사진 조건 지시문", () => {
     expect(a).toContain("The hero of the image: strawberry latte");
   });
 
-  it("B·C 는 진짜 사진이 있을 때만 둘째 그림을 주인공으로, 사진은 다시 그리지 않게", () => {
+  it("B 는 진짜 사진이 있을 때만 둘째 그림을 주인공으로, 사진은 다시 그리지 않게", () => {
     const b = fullPrompt({ ...base, look: "owner", heroPhoto: true });
     expect(b.startsWith("The first image is a flat typographic layout draft")).toBe(true);
     expect(b).toContain("The hero is the object in the second image");
     expect(b).toContain("do not redraw, re-imagine, beautify, relight");
     expect(b).not.toContain("The hero of the image:");
     expect(b).toContain("There is NO scenic background");
-    expect(fullPrompt({ ...base, look: "stock", heroPhoto: true })).toBe(b);
     // 사진이 없으면 A 와 같다 (둘째 그림을 말하지 않음)
     expect(fullPrompt({ ...base, look: "owner" })).not.toContain("second image");
     // now·real 에서는 사진을 받아도 쓰지 않는다
