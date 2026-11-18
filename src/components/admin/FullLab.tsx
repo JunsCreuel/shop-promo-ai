@@ -2,8 +2,23 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { drawCraft, type CraftAssets } from "./craftDraw";
-import { DRAFT_FONT, DRAFT_LAYOUTS, DRAFT_LAYOUT_IDS, DRAFT_PALETTES, draftMissing, draftTexts, layoutDraft, type DraftAspect, type DraftInput, type DraftLayout, type DraftOp, type DraftPaletteId } from "./fullDraft";
+import { DRAFT_FONT, DRAFT_LAYOUTS, DRAFT_LAYOUT_IDS, DRAFT_PALETTES, FULL_LOOKS, FULL_LOOK_LABELS, draftMissing, draftTexts, layoutDraft, type DraftAspect, type DraftInput, type DraftLayout, type DraftOp, type DraftPaletteId, type FullLook } from "./fullDraft";
 import { FULL_PRESETS, type FullPreset } from "./fullPresets";
+
+/** 스톡 사진 후보 (서버가 Pexels 에서 받아 작은 data URL 로) */
+type StockPick = { id: number; thumb: string; alt: string; photographer: string; page: string };
+
+/** 올린 사진을 긴 변 2000px JPEG 로 줄인다 (서버 한도 안으로) */
+async function shrinkPhoto(url: string): Promise<string | null> {
+  const img = await loadImage(url);
+  if (!img) return null;
+  const s = Math.min(1, 2000 / Math.max(img.width, img.height));
+  const c = document.createElement("canvas");
+  c.width = Math.round(img.width * s);
+  c.height = Math.round(img.height * s);
+  c.getContext("2d")?.drawImage(img, 0, 0, c.width, c.height);
+  return c.toDataURL("image/jpeg", 0.9);
+}
 
 /**
  * 전체 렌더 시험 (관리자만, 2026-11-17 사용자 지시 "코드 배치 말고 우리도 렌더 형식으로 한번 가 보자").
@@ -15,7 +30,7 @@ import { FULL_PRESETS, type FullPreset } from "./fullPresets";
  * 원가: 한 번 그릴 때 약 218원 (렌더 210 + 글자 읽기 8), 글자가 틀리면 한 번 더 그려 약 436원.
  */
 
-type Result = { image: string; tries: number; checked: boolean; textOk: boolean | null; seen: string[]; missing: string[]; extraNumbers: string[]; priceIssues?: string[]; prompt: string };
+type Result = { image: string; tries: number; checked: boolean; textOk: boolean | null; seen: string[]; missing: string[]; extraNumbers: string[]; priceIssues?: string[]; heroUsed?: string; prompt: string };
 const INPUT = "h-11 w-full rounded-btn border border-line bg-white px-3 text-sm outline-none focus:border-2 focus:border-ink";
 const AREA = "w-full rounded-btn border border-line bg-white px-3 py-2 text-sm outline-none focus:border-2 focus:border-ink";
 const PALETTE_IDS = Object.keys(DRAFT_PALETTES) as DraftPaletteId[];
@@ -74,6 +89,11 @@ export function FullLab() {
   const [aspect, setAspect] = useState<DraftAspect>("1:1");
   const [layout, setLayout] = useState<DraftLayout>("left");
   const [preset, setPreset] = useState<string | null>(null);
+  // 사진 조건 (2026-11-18): B 올린 사진 · C 스톡 사진 찾기·고르기
+  const [look, setLook] = useState<FullLook>("now");
+  const [photo, setPhoto] = useState<string | null>(null);
+  const [stockQuery, setStockQuery] = useState("strawberry latte");
+  const [stock, setStock] = useState<{ busy: boolean; list: StockPick[]; picked: StockPick | null; msg: string | null }>({ busy: false, list: [], picked: null, msg: null });
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState<string | null>(null);
   const [result, setResult] = useState<Result | null>(null);
@@ -134,16 +154,37 @@ export function FullLab() {
     setMsg(null);
   }
 
+  function pickPhoto(e: { target: HTMLInputElement }) {
+    const f = e.target.files?.[0];
+    if (f) void fileUrl(f).then(shrinkPhoto).then((url) => setPhoto(url)).catch(() => setMsg("사진을 읽지 못했어요."));
+  }
+
+  async function searchStock() {
+    if (!stockQuery.trim()) return;
+    setStock((s) => ({ ...s, busy: true, msg: null }));
+    try {
+      const res = await fetch("/api/admin/lab", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ mode: "stock", query: stockQuery.trim() }) });
+      const data = (await res.json().catch(() => null)) as { ok?: boolean; message?: string; photos?: StockPick[] } | null;
+      if (!res.ok || !data?.ok) return setStock((s) => ({ ...s, busy: false, msg: data?.message ?? "찾지 못했어요." }));
+      setStock({ busy: false, list: data.photos ?? [], picked: null, msg: data.photos?.length ? null : "찾은 사진이 없어요." });
+    } catch {
+      setStock((s) => ({ ...s, busy: false, msg: "연결이 끊겼어요." }));
+    }
+  }
+
   async function run() {
     const miss = draftMissing(d);
     if (miss.length) return setMsg(`${miss.join(", ")}을(를) 적어 주세요.`);
+    if (look === "owner" && !photo) return setMsg("주인공으로 쓸 사진을 먼저 올려 주세요.");
+    if (look === "stock" && !stock.picked) return setMsg("스톡 사진을 먼저 골라 주세요.");
     setBusy(true);
     setMsg(null);
     setResult(null);
     try {
       await draw();
       const image = canvas.current!.toDataURL("image/jpeg", 0.92);
-      const res = await fetch("/api/admin/lab", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ mode: "full", image, texts: draftTexts(d), art: "collage", aspect, layout, subject, industry, price: d.price.trim(), was: d.was.trim() }) });
+      const extra = look === "owner" ? { photo } : look === "stock" ? { stockId: stock.picked?.id } : {};
+      const res = await fetch("/api/admin/lab", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ mode: "full", image, texts: draftTexts(d), art: "collage", aspect, layout, subject, industry, price: d.price.trim(), was: d.was.trim(), look, ...extra }) });
       const data = (await res.json().catch(() => null)) as ({ ok?: boolean; message?: string } & Partial<Result>) | null;
       if (!res.ok || !data?.ok || !data.image) return setMsg(data?.message ?? "만들지 못했어요.");
       setResult(data as Result);
@@ -239,6 +280,56 @@ export function FullLab() {
             </button>
           ))}
         </div>
+        <div className="flex flex-wrap items-center gap-2 md:col-span-2">
+          <span className="mr-1 text-sm text-muted">사진 조건</span>
+          {FULL_LOOKS.map((id) => (
+            <button key={id} type="button" onClick={() => setLook(id)} aria-pressed={look === id} className={chip(look === id)}>
+              {FULL_LOOK_LABELS[id]}
+            </button>
+          ))}
+        </div>
+        {look === "owner" && (
+          <div className="flex flex-wrap items-center gap-3 md:col-span-2">
+            <label className="text-sm text-muted">
+              주인공으로 쓸 진짜 사진 (서버가 배경을 지움, 약 25원)
+              <input type="file" accept="image/jpeg,image/png,image/webp" onChange={pickPhoto} className="block text-sm text-ink" />
+            </label>
+            {/* eslint-disable-next-line @next/next/no-img-element -- 올린 사진 미리보기 (data URL, 저장하지 않음) */}
+            {photo && <img src={photo} alt="올린 사진" className="h-24 w-auto rounded-btn border border-line-soft" />}
+          </div>
+        )}
+        {look === "stock" && (
+          <div className="space-y-3 md:col-span-2">
+            <div className="flex flex-wrap items-end gap-2">
+              <label className="min-w-0 flex-1 text-sm text-muted">
+                스톡 사진 찾기 (영어 낱말, Pexels)
+                <input value={stockQuery} onChange={(e) => setStockQuery(e.target.value)} maxLength={80} className={INPUT} />
+              </label>
+              <button type="button" onClick={() => void searchStock()} disabled={stock.busy} className="press h-11 rounded-btn border border-line bg-white px-4 text-sm text-ink hover:bg-subtle disabled:opacity-60">
+                {stock.busy ? "찾는 중…" : "찾기"}
+              </button>
+            </div>
+            {stock.msg && <p className="text-sm text-red-600">{stock.msg}</p>}
+            {stock.list.length > 0 && (
+              <div className="grid grid-cols-4 gap-2 md:grid-cols-8">
+                {stock.list.map((p) => (
+                  <button key={p.id} type="button" onClick={() => setStock((s) => ({ ...s, picked: p }))} aria-pressed={stock.picked?.id === p.id} title={p.alt} className={`overflow-hidden rounded-btn border-2 ${stock.picked?.id === p.id ? "border-ink" : "border-transparent"}`}>
+                    {/* eslint-disable-next-line @next/next/no-img-element -- 서버가 넘긴 data URL */}
+                    <img src={p.thumb} alt={p.alt || "스톡 사진"} className="aspect-square w-full object-cover" />
+                  </button>
+                ))}
+              </div>
+            )}
+            {stock.picked && (
+              <p className="text-sm text-muted">
+                고른 사진: {stock.picked.photographer} ·{" "}
+                <a href={stock.picked.page} target="_blank" rel="noreferrer" className="underline">
+                  Pexels 사진
+                </a>
+              </p>
+            )}
+          </div>
+        )}
       </div>
 
       <div className="flex flex-wrap items-center gap-3">
@@ -278,6 +369,13 @@ export function FullLab() {
           <p className={`font-medium ${result.textOk === false ? "text-red-600" : "text-ink"}`}>
             {verdict} · {result.tries}번 그림
           </p>
+          {result.heroUsed && (
+            <div className="flex items-center gap-3">
+              {/* eslint-disable-next-line @next/next/no-img-element -- 주인공으로 넘긴 누끼 (data URL) */}
+              <img src={result.heroUsed} alt="주인공으로 넘긴 사진" className="h-20 w-auto rounded-btn border border-line-soft bg-subtle" />
+              <span className="text-muted">주인공으로 넘긴 사진 (누끼)</span>
+            </div>
+          )}
           {result.missing.length > 0 && <p className="text-body">그림에 없는 글: {result.missing.join(" / ")}</p>}
           {result.extraNumbers.length > 0 && <p className="text-body">새로 생긴 숫자: {result.extraNumbers.join(", ")}</p>}
           {(result.priceIssues?.length ?? 0) > 0 && <p className="text-body">가격 줄: {result.priceIssues!.join(" / ")}</p>}

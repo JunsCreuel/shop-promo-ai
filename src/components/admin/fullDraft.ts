@@ -78,6 +78,19 @@ export const DRAFT_LAYOUTS = {
 export type DraftLayout = keyof typeof DRAFT_LAYOUTS;
 export const DRAFT_LAYOUT_IDS = Object.keys(DRAFT_LAYOUTS) as DraftLayout[];
 
+/** 사진 조건 (2026-11-18 사진이 AI 스럽다는 지적 → 네 조건 비교). 지시문은 서버 lib/auto/fullRender.ts */
+export const FULL_LOOKS = ["now", "plain", "owner", "stock", "real"] as const;
+export type FullLook = (typeof FULL_LOOKS)[number];
+export const FULL_LOOK_LABELS: Record<FullLook, string> = {
+  now: "지금 (비교용)",
+  plain: "A 배경 단순",
+  owner: "B 사장님 사진",
+  stock: "C 스톡 사진",
+  real: "D 사실적인 AI 사진",
+};
+/** 진짜 사진을 주인공으로 받는 조건 */
+export const PHOTO_LOOKS: readonly FullLook[] = ["owner", "stock"];
+
 type TextColors = { pill: string; pillText: string; ink: string; sub: string };
 type BlockOpts = { x: number; y: number; align: "left" | "right" | "center"; maxW: number; pointsW: number; head: number; colors: TextColors };
 

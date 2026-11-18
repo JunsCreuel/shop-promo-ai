@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 
-vi.mock("./imageGen", () => ({ falClient: () => ({}) }));
+vi.mock("./imageGen", () => ({ falClient: () => ({}), removeBackground: async () => null }));
 vi.mock("./analyze", () => ({ AUTO_MODEL: "test", getClient: () => ({}), isAiConfigured: () => false }));
 
 import { FULL_ARTS, FULL_LAYOUT_HINTS, fullPrompt, priceProblems } from "./fullRender";
@@ -60,5 +60,60 @@ describe("전체 렌더 지시문", () => {
   it("주인공을 안 적으면 업종에서 고르게 한다", () => {
     const p = fullPrompt({ texts, art: "collage", subject: " ", industry: "", aspect: "1:1" });
     expect(p).toContain("Choose one clear hero subject that this local shop actually sells");
+  });
+});
+
+/** 사진 조건 (2026-11-18 "생성 사진이 너무 AI 스럽다" → 업종 하나로 네 조건 비교) */
+describe("사진 조건 지시문", () => {
+  const base = { texts: ["생딸기 라떼", "6,500원", "오후 세시 카페"], art: "collage" as const, subject: "strawberry latte", industry: "cafe", aspect: "1:1" as const, price: "6,500원" };
+
+  it("지금(now)은 예전 콜라주 지시문 그대로", () => {
+    const now = fullPrompt(base);
+    expect(now).toContain(FULL_ARTS.collage);
+    expect(fullPrompt({ ...base, look: "now" })).toBe(now);
+  });
+
+  it("A 배경 단순은 장면 배경을 금지하고 주인공이 화면 뒤까지 차지 않게", () => {
+    const a = fullPrompt({ ...base, look: "plain" });
+    expect(a).not.toContain(FULL_ARTS.collage);
+    expect(a).toContain("There is NO scenic background");
+    expect(a).toContain("no bokeh, haze, glow");
+    expect(a).not.toContain("It may fill the frame behind the layout");
+    expect(a).toContain("The hero of the image: strawberry latte");
+  });
+
+  it("B·C 는 진짜 사진이 있을 때만 둘째 그림을 주인공으로, 사진은 다시 그리지 않게", () => {
+    const b = fullPrompt({ ...base, look: "owner", heroPhoto: true });
+    expect(b.startsWith("The first image is a flat typographic layout draft")).toBe(true);
+    expect(b).toContain("The hero is the object in the second image");
+    expect(b).toContain("do not redraw, re-imagine, beautify, relight");
+    expect(b).not.toContain("The hero of the image:");
+    expect(b).toContain("There is NO scenic background");
+    expect(fullPrompt({ ...base, look: "stock", heroPhoto: true })).toBe(b);
+    // 사진이 없으면 A 와 같다 (둘째 그림을 말하지 않음)
+    expect(fullPrompt({ ...base, look: "owner" })).not.toContain("second image");
+    // now·real 에서는 사진을 받아도 쓰지 않는다
+    expect(fullPrompt({ ...base, look: "real", heroPhoto: true })).not.toContain("second image");
+  });
+
+  it("D 사실적인 AI 사진은 장면을 두되 진짜 사진처럼, 안개·빛 번짐 금지", () => {
+    const d = fullPrompt({ ...base, look: "real" });
+    expect(d).toContain("genuine, unretouched photograph of a real place");
+    expect(d).toContain("No fantasy glow, golden haze");
+    expect(d).toContain("It may fill the frame behind the layout");
+  });
+});
+
+describe("필름 입자 (D)", () => {
+  it("크기는 그대로, 픽셀은 조금만 바뀐다", async () => {
+    const sharp = (await import("sharp")).default;
+    const { addGrain } = await import("./fullRender");
+    const src = await sharp({ create: { width: 64, height: 48, channels: 3, background: "#808080" } }).jpeg().toBuffer();
+    const out = await addGrain(src);
+    const m = await sharp(out).metadata();
+    expect([m.width, m.height]).toEqual([64, 48]);
+    const st = await sharp(out).stats();
+    expect(Math.abs(st.channels[0].mean - 128)).toBeLessThan(8);
+    expect(st.channels[0].stdev).toBeGreaterThan(0.5);
   });
 });

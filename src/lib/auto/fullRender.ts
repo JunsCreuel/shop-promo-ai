@@ -1,9 +1,9 @@
 import "server-only";
 import sharp from "sharp";
-import { falClient } from "./imageGen";
+import { falClient, removeBackground } from "./imageGen";
 import { AUTO_MODEL, getClient, isAiConfigured } from "./analyze";
 import { feedTextsMatch } from "@/lib/event/feedImage";
-import type { DraftLayout } from "@/components/admin/fullDraft";
+import { FULL_LOOKS, PHOTO_LOOKS, type DraftLayout, type FullLook } from "@/components/admin/fullDraft";
 
 /**
  * 전체 렌더 시험 (2026-11-17 사용자 지시 "코드 배치 말고 우리도 렌더 형식으로 한번 가 보자", 관리자 /admin/lab 에서만).
@@ -29,6 +29,31 @@ export const FULL_ARTS = {
 } as const;
 export type FullArt = keyof typeof FULL_ARTS;
 
+/**
+ * 사진 조건 (2026-11-18 사용자 지적 "생성해 주는 사진 자체가 너무 AI 스럽다, 배경에 AI 로 만든 듯한 사진이 들어가 퀄이 낮다" →
+ * "업종 하나로 네 가지 조건 비교", AGENT_SYNC P-023 ⑤). 지금 콜라주는 배경에 뿌연 풍경(금빛 안개·흐림)을 깔아 AI 티가 가장 크게 난다.
+ *   now   지금 그대로 (비교용)
+ *   plain A 배경에서 장면을 뺀다: 단색·종이 질감·오린 도형만, 사진은 주인공 하나 (주인공은 AI 가 그림)
+ *   owner B A 배경 + 사장님이 올린 진짜 사진이 주인공 (서버가 누끼를 따서 둘째 그림으로 넘김)
+ *   stock C A 배경 + 스톡 사진(Pexels)이 주인공 (B 와 같은 방식)
+ *   real  D 장면 배경은 두되 진짜 사진처럼 (자연광·실제 색·필름 입자, 안개·빛 번짐 금지) + 코드가 필름 입자를 살짝 얹음
+ */
+export { FULL_LOOKS, PHOTO_LOOKS, type FullLook };
+
+const PLAIN_ART =
+  "Art direction: a clean editorial cut-paper collage on a flat background. The background is the draft's flat color with a subtle paper texture and a few large, simple cut-paper shapes in the palette colors. There is NO scenic background: no room, interior, street, landscape, window, sky or any photographed or painted place behind the layout, and no bokeh, haze, glow, sparkle light or light rays. The only photographic element is the hero, cut out with a clean white sticker outline and a soft drop shadow, as if printed and pasted onto the paper. At most two small hand-drawn accents. Even, neutral light and true-to-life colors.";
+const REAL_ART =
+  "Art direction: a lively editorial collage built on a real photograph. The background is a genuine, unretouched photograph of a real place that suits the subject, as if shot on a phone or a 35mm camera in natural daylight: true-to-life colors, natural shadows, everyday imperfections and a little film grain. The hero is a real photograph too, cut out with a clean white sticker outline. Not painted, not illustrated, not CGI. No fantasy glow, golden haze, sun rays, heavy bokeh, HDR look, over-saturated colors, plastic or waxy surfaces, or perfectly symmetrical styling. A few small hand-drawn doodle accents are fine.";
+const PHOTO_HERO =
+  "The hero is the object in the second image: a real photograph, already cut out. Place it large in the open area of the layout as a cut-out with a clean white sticker outline and a soft shadow. It must stay that real photograph: keep its exact shape, colors, textures and details; do not redraw, re-imagine, beautify, relight or add anything to it. It must not cover any text. Do not add any other hero object.";
+
+/** 조건마다 그림 방향 한 줄 */
+function artFor(look: FullLook, art: FullArt): string {
+  if (look === "plain" || look === "owner" || look === "stock") return PLAIN_ART;
+  if (look === "real") return REAL_ART;
+  return FULL_ARTS[art];
+}
+
 /** 밑그림 배치마다 주인공 자리 (밑그림의 글 자리와 같이 알려 준다, 2026-11-17 배치 여섯 가지) */
 export const FULL_LAYOUT_HINTS: Record<DraftLayout, string> = {
   left: "Layout: the text column is on the left; the hero sits in the open area on the right.",
@@ -53,23 +78,32 @@ function priceLines(price: string, was: string, q: (t: string) => string): strin
   return out;
 }
 
-export function fullPrompt(input: { texts: string[]; art: FullArt; subject: string; industry: string; aspect: FullAspect; layout?: DraftLayout; price?: string; was?: string }): string {
+export type FullPromptInput = { texts: string[]; art: FullArt; subject: string; industry: string; aspect: FullAspect; layout?: DraftLayout; price?: string; was?: string; look?: FullLook; heroPhoto?: boolean };
+
+export function fullPrompt(input: FullPromptInput): string {
   const q = (t: string) => `"${t.replace(/"/g, "'")}"`;
   const subject = clean(input.subject, 200);
   const industry = clean(input.industry, 60) || "local shop";
+  const look = input.look ?? "now";
+  const photo = Boolean(input.heroPhoto) && PHOTO_LOOKS.includes(look);
+  // 장면 배경이 있는 조건(now·real)만 주인공이 화면 뒤까지 차도 된다
+  const fill = look === "now" || look === "real" ? "It may fill the frame behind the layout, but it" : "It";
+  const hero = photo
+    ? PHOTO_HERO
+    : subject
+      ? `The hero of the image: ${subject}. (This is a description of what to depict, not text to draw.) Make it large and appealing in the open area of the layout. ${fill} must not cover any text.`
+      : `Choose one clear hero subject that this ${industry} actually sells or offers, and make it large and appealing in the open area of the layout. It must not cover any text.`;
   return [
-    `This image is a flat typographic layout draft of ${FORMAT[input.aspect]} Korean promotional image for a ${industry}.`,
+    `${photo ? "The first image" : "This image"} is a flat typographic layout draft of ${FORMAT[input.aspect]} Korean promotional image for a ${industry}.`,
     "Re-design the WHOLE image into one finished, premium advertising image, at the level of a top Korean advertising design studio in 2026. It must look like a single designed and photographed or rendered piece, not like text boxes placed on top of a picture.",
-    FULL_ARTS[input.art],
+    artFor(look, input.art),
     FULL_LAYOUT_HINTS[input.layout ?? "left"],
-    subject
-      ? `The hero of the image: ${subject}. (This is a description of what to depict, not text to draw.) Make it large and appealing in the open area of the layout. It may fill the frame behind the layout, but it must not cover any text.`
-      : `Choose one clear hero subject that this ${industry} actually sells or offers, and make it large and appealing in the open area of the layout. It must not cover any text.`,
+    hero,
     `The image contains these texts: ${input.texts.map(q).join(", ")}. Keep every Korean letter and every number EXACTLY: the same characters in the same order, each text exactly once, fully legible with strong contrast, in roughly the same position and relative size as in the draft (the headline stays the largest text).`,
     "You may restyle the lettering to fit the art direction (weight, subtle texture, soft shadow, thin outline) and let the scene's light fall on it, but do not redraw any letter as a different character, do not translate, do not add or remove any character.",
     ...priceLines((input.price ?? "").trim(), (input.was ?? "").trim(), q),
     "Do not add any other text, numbers, prices, percentages, dates, logos, watermarks or badges. Packaging and labels in the scene stay blank or abstract, with no readable words or brand names.",
-    "No people unless the hero description asks for one.",
+    photo ? "No people." : "No people unless the hero description asks for one.",
   ].join("\n");
 }
 
@@ -121,13 +155,24 @@ async function readTexts(jpg: Buffer): Promise<string[] | null> {
   }
 }
 
-async function render(prompt: string, src: string, aspect: FullAspect): Promise<Buffer> {
-  const res = await falClient().subscribe(FULL_MODEL, { input: { prompt, image_urls: [src], aspect_ratio: aspect, resolution: "2K", num_images: 1, output_format: "jpeg" } });
+/** 필름 입자 (D): 가운데 회색 잡음을 soft-light 로 살짝 얹는다. amp = 회색에서 벗어나는 폭 (0~127) */
+export async function addGrain(jpg: Buffer, amp = 14): Promise<Buffer> {
+  const { width = 0, height = 0 } = await sharp(jpg).metadata();
+  if (!width || !height) return jpg;
+  const noise = Buffer.alloc(width * height);
+  for (let i = 0; i < noise.length; i++) noise[i] = 128 + Math.round((Math.random() * 2 - 1) * amp);
+  const layer = await sharp(noise, { raw: { width, height, channels: 1 } }).toColourspace("srgb").png().toBuffer();
+  return sharp(jpg).composite([{ input: layer, blend: "soft-light" }]).jpeg({ quality: 88 }).toBuffer();
+}
+
+async function render(prompt: string, srcs: string[], aspect: FullAspect, grain: boolean): Promise<Buffer> {
+  const res = await falClient().subscribe(FULL_MODEL, { input: { prompt, image_urls: srcs, aspect_ratio: aspect, resolution: "2K", num_images: 1, output_format: "jpeg" } });
   const url = ((res.data as { images?: { url?: string }[] }).images ?? [])[0]?.url ?? "";
   if (!/^https:\/\//.test(url)) throw new Error("empty");
   const r = await fetch(url, { signal: AbortSignal.timeout(30_000) });
   if (!r.ok) throw new Error("download");
-  return sharp(Buffer.from(await r.arrayBuffer())).resize({ width: 2048, height: 2048, fit: "inside", withoutEnlargement: true }).jpeg({ quality: 88 }).toBuffer();
+  const jpg = await sharp(Buffer.from(await r.arrayBuffer())).resize({ width: 2048, height: 2048, fit: "inside", withoutEnlargement: true }).jpeg({ quality: 88 }).toBuffer();
+  return grain ? addGrain(jpg) : jpg;
 }
 
 export type FullResult = {
@@ -145,27 +190,41 @@ export type FullResult = {
   extraNumbers: string[];
   /** 가격 줄 문제 (판매가에 줄 · 판매가 두 번 · 정가에 줄 없음) */
   priceIssues: string[];
+  /** 주인공으로 넘긴 진짜 사진 (B·C: 누끼, 누끼가 안 되면 원래 사진) */
+  heroUsed?: string;
 };
 
-/** 밑그림(data URL) → 한 장 전체를 다시 그린 그림. 글자가 틀리면 한 번 더 그리고, 마지막 결과와 대조 내용을 돌려준다 */
-export async function fullRender(input: { image: string; texts: string[]; art: FullArt; subject: string; industry: string; aspect: FullAspect; layout?: DraftLayout; price?: string; was?: string }): Promise<FullResult & { prompt: string }> {
-  const m = /^data:(image\/(?:jpeg|png));base64,(.+)$/.exec(input.image);
+/** data URL → fal 저장소 주소 (큰 그림은 주소로 넘긴다, 안 되면 data URL 그대로) */
+async function upload(dataUrl: string): Promise<string> {
+  const m = /^data:(image\/(?:jpeg|png|webp));base64,(.+)$/.exec(dataUrl);
   if (!m) throw new Error("image");
-  const fal = falClient();
-  // 큰 그림은 fal 저장소에 올려 주소로 넘긴다 (안 되면 data URI 그대로)
-  const src = await fal.storage.upload(new Blob([Buffer.from(m[2], "base64")], { type: m[1] })).catch(() => input.image);
-  const prompt = fullPrompt(input);
+  return falClient()
+    .storage.upload(new Blob([Buffer.from(m[2], "base64")], { type: m[1] }))
+    .catch(() => dataUrl);
+}
+
+/**
+ * 밑그림(data URL) → 한 장 전체를 다시 그린 그림. 글자가 틀리면 한 번 더 그리고, 마지막 결과와 대조 내용을 돌려준다.
+ * photo (B·C) = 주인공으로 쓸 진짜 사진: 서버가 누끼를 따서(약 25원) 둘째 그림으로 넘긴다.
+ */
+export async function fullRender(input: FullPromptInput & { image: string; photo?: string }): Promise<FullResult & { prompt: string }> {
+  const look = input.look ?? "now";
+  const usePhoto = Boolean(input.photo) && PHOTO_LOOKS.includes(look);
+  const hero = usePhoto ? ((await removeBackground(input.photo as string)) ?? (input.photo as string)) : null;
+  const srcs = await Promise.all([upload(input.image), ...(hero ? [upload(hero)] : [])]);
+  const prompt = fullPrompt({ ...input, heroPhoto: Boolean(hero) });
   const canCheck = isAiConfigured();
+  const extra = hero ? { heroUsed: hero } : {};
   let last: FullResult | null = null;
   for (let tries = 1; tries <= 2; tries++) {
-    const jpg = await render(prompt, src, input.aspect);
+    const jpg = await render(prompt, srcs, input.aspect, look === "real");
     const image = `data:image/jpeg;base64,${jpg.toString("base64")}`;
     const seen = canCheck ? await readTexts(jpg) : null;
-    if (!seen) return { image, tries, checked: false, textOk: null, seen: [], missing: [], extraNumbers: [], priceIssues: [], prompt };
+    if (!seen) return { image, tries, checked: false, textOk: null, seen: [], missing: [], extraNumbers: [], priceIssues: [], ...extra, prompt };
     const match = feedTextsMatch(input.texts, seen);
     const priceIssues = priceProblems(input.price ?? "", input.was ?? "", seen);
     const ok = match.ok && priceIssues.length === 0;
-    last = { image, tries, checked: true, textOk: ok, seen, missing: match.missing, extraNumbers: match.extraNumbers, priceIssues };
+    last = { image, tries, checked: true, textOk: ok, seen, missing: match.missing, extraNumbers: match.extraNumbers, priceIssues, ...extra };
     if (ok) break;
   }
   return { ...(last as FullResult), prompt };
