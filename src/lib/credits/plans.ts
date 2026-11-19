@@ -45,16 +45,17 @@ export function storedPlanIds(plan: CreditPlan): string[] {
  * 2026-11-19 새 엔진(전체 렌더)을 손님 화면에 붙이며 (사용자 결정 "A안, 무료 체험 2장 고정, 건당 4,900 · 6,900 · 9,900"):
  * full = 새 홍보물(포스터·SNS 피드) = 서로 다른 기법 4장 650 (원가 약 940원) · fullTrial = 무료 체험 1건 = 2장 300 (무료 체험에만)
  * redraw = 한 장 다시 그리기 150 (약 218원) · analyze(예전 엔진 새 디자인: 전단지·X배너·현수막) 200 → 250
+ * split = 수정 화면 열기 100 (2026-11-19 사용자 선택: 한 장을 원본 크기로 나누기 — 고르기 약 10 + 오리기 6개 약 42 + 지운 배경 약 56 ≈ 110원, 한 번 연 장은 다시 열어도 무료)
  *   (예전 엔진 첫 마무리·검수까지 원가 약 335원이라 200 이면 크레딧당 원가가 가장 비싸 건당 화면용 마진이 70% 밑으로 떨어짐)
  */
-export const CREDIT_COST = { analyze: 250, design: 100, image: 100, imageSet: 200, edit: 150, upscale: 100, research: 200, cards: 200, rewrite: 100, blog: 200, review: 100, finish: 150, full: 650, fullTrial: 300, redraw: 150 } as const;
+export const CREDIT_COST = { analyze: 250, design: 100, image: 100, imageSet: 200, edit: 150, upscale: 100, research: 200, cards: 200, rewrite: 100, blog: 200, review: 100, finish: 150, full: 650, fullTrial: 300, redraw: 150, split: 100 } as const;
 export type CreditAction = keyof typeof CREDIT_COST;
 
 /**
  * 작업 1번 원가(원, 어림). 관리자 통계의 예상 AI 원가와 요금제 마진 테스트가 같이 쓴다.
  * clarify·fill 은 크레딧을 쓰지 않는 작업. 원가가 바뀌면 여기만 고친다.
  */
-export const ACTION_COST_WON: Readonly<Record<CreditAction | "clarify" | "fill", number>> = { clarify: 10, fill: 20, analyze: 70, design: 30, image: 100, imageSet: 250, edit: 30, upscale: 59, research: 150, cards: 70, rewrite: 15, blog: 110, finish: 220, review: 45, full: 70 + 4 * 218, fullTrial: 70 + 2 * 218, redraw: 218 };
+export const ACTION_COST_WON: Readonly<Record<CreditAction | "clarify" | "fill", number>> = { clarify: 10, fill: 20, analyze: 70, design: 30, image: 100, imageSet: 250, edit: 30, upscale: 59, research: 150, cards: 70, rewrite: 15, blog: 110, finish: 220, review: 45, full: 70 + 4 * 218, fullTrial: 70 + 2 * 218, redraw: 218, split: 110 };
 
 /** 크레딧 숫자 표시 (4000 → 4,000) */
 export function fmtCredits(n: number): string {
@@ -190,6 +191,7 @@ export const CREDIT_USES: { label: string; credits: number }[] = [
   { label: "새 홍보물 · 포스터·SNS 피드 (서로 다른 디자인 4개 중 고르기)", credits: CREDIT_COST.full },
   { label: "무료 체험 홍보물 (디자인 2개 중 고르기, 무료 체험에만)", credits: CREDIT_COST.fullTrial },
   { label: "다른 디자인 받기 (디자인 한 칸)", credits: CREDIT_COST.redraw },
+  { label: "수정 화면 열기 (한 장, 물건·글자를 따로 옮기고 고치기 · 한 번 연 장은 다시 무료)", credits: CREDIT_COST.split },
   { label: "새 홍보물 · 전단지·X배너·현수막 (시안 4장 + 고른 시안 마무리 1번)", credits: CREDIT_COST.analyze },
   { label: "마무리 다시 (다른 시안·제목·글꼴로 바꾼 뒤)", credits: CREDIT_COST.finish },
   { label: "사진 다시 만들기 (시안 4장)", credits: CREDIT_COST.imageSet },

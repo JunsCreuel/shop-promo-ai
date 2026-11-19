@@ -39,6 +39,25 @@ export const BANNER_SIZES: BannerSize[] = [
   { id: "sns", group: "online", label: "SNS 피드 1:1", mm: null, dpi: 0, width: 1080, height: 1080 },
 ];
 
+/**
+ * 원본 크기 판 (2026-11-19 손님 화면 "수정"): 새 홍보물 한 장을 나눠 편집기로 열 때 판 = 그림 원본 크기 그대로 (줄이거나 늘리지 않음).
+ * 크기 이름 "px-가로x세로" 를 디자인에 저장하고, 편집기가 읽어 그 크기로 그리고 그 크기로 다운로드한다 (크기 고르기 목록에는 안 나옴).
+ */
+export function pxSizeId(w: number, h: number): string {
+  return `px-${Math.round(w)}x${Math.round(h)}`;
+}
+
+/** 크기 이름 → 크기 (목록에 있는 것 또는 원본 크기 판). 모르면 null */
+export function sizeById(id: string): BannerSize | null {
+  const known = BANNER_SIZES.find((s) => s.id === id);
+  if (known) return known;
+  const m = /^px-(\d{3,4})x(\d{3,4})$/.exec(id);
+  if (!m) return null;
+  const w = Number(m[1]), h = Number(m[2]);
+  if (w < 200 || h < 200 || w > 4096 || h > 4096) return null;
+  return { id, group: "online", label: `원본 크기 ${w}×${h}`, mm: null, dpi: 0, width: w, height: h };
+}
+
 /** 브라우저가 한 번에 만들 수 있는 이미지 크기 한계 (약 1,600만 화소, 휴대폰 사파리 기준) */
 const MAX_PIXELS = 16_000_000;
 
