@@ -121,6 +121,82 @@ async function cutout(rgb: Buffer, mask: Uint8Array, w: number, h: number, kind:
   return { image: `data:image/webp;base64,${webp.toString("base64")}`, x: x0, y: y0, w: bw, h: bh, cover: Math.round((n / (w * h)) * 1000) / 1000 };
 }
 
+/**
+ * 마스크 자리를 지우고 메운다 (Bria Eraser), 원본 크기 그대로. grow = 마스크를 넓히는 정도(흐림 시그마).
+ * 지우는 모델은 그림 전체를 다시 만들어 남겨 둔 곳도 미세하게 바뀐다 → 지운 자리만 쓰고 나머지는 원본 픽셀 그대로 (경계는 몇 픽셀 섞음), 무손실 WebP
+ */
+async function eraseAndBlend(imageUrl: string, rgb: Buffer, w: number, h: number, mask: Uint8Array, grow: number): Promise<{ plate: Buffer; native: { w: number; h: number } }> {
+  const dilated = await sharp(Buffer.from(mask.buffer, mask.byteOffset, mask.byteLength), { raw: { width: w, height: h, channels: 1 } }).blur(Math.max(0.3, grow)).threshold(16).extractChannel(0).raw().toBuffer();
+  const maskPng = await sharp(dilated, { raw: { width: w, height: h, channels: 1 } }).png().toBuffer();
+  const maskUrl = await falClient().storage.upload(new Blob([new Uint8Array(maskPng)], { type: "image/png" }));
+  const er = await falClient().subscribe(ERASE_MODEL, { input: { image_url: imageUrl, mask_url: maskUrl } });
+  const plateUrl = (er.data as { image?: { url?: string } }).image?.url ?? "";
+  if (!/^https:\/\//.test(plateUrl)) throw new Error("erase");
+  const plateBuf = await download(plateUrl);
+  const meta = await sharp(plateBuf).metadata();
+  const erased = await sharp(plateBuf).resize(w, h, { fit: "fill" }).removeAlpha().raw().toBuffer();
+  const weight = await sharp(dilated, { raw: { width: w, height: h, channels: 1 } }).blur(2).extractChannel(0).raw().toBuffer();
+  const mixed = blendPlate(rgb, erased, weight, w, h);
+  const plate = await sharp(Buffer.from(mixed.buffer, mixed.byteOffset, mixed.byteLength), { raw: { width: w, height: h, channels: 3 } }).webp({ lossless: true }).toBuffer();
+  return { plate, native: { w: meta.width ?? 0, h: meta.height ?? 0 } };
+}
+
+/** data URL → 원본 RGB · 크기 · fal 에 올린 주소 */
+async function loadImage(dataUrl: string): Promise<{ rgb: Buffer; w: number; h: number; url: string; jpg: Buffer }> {
+  const m = /^data:image\/(?:jpeg|png|webp);base64,(.+)$/.exec(dataUrl);
+  if (!m) throw new Error("image");
+  const src = sharp(Buffer.from(m[1], "base64")).removeAlpha();
+  const { data: rgb, info } = await src.clone().raw().toBuffer({ resolveWithObject: true });
+  const jpg = await src.clone().jpeg({ quality: 95 }).toBuffer();
+  const url = await falClient().storage.upload(new Blob([new Uint8Array(jpg)], { type: "image/jpeg" }));
+  return { rgb, w: info.width, h: info.height, url, jpg };
+}
+
+/**
+ * 지우개 (2026-11-19 편집기 "고치기", 50크레딧): 손님이 칠한 마스크(흰색 = 지울 곳, 아무 크기 → 원본 크기로 맞춤)만 지우고 메운다.
+ * 칠한 자리 밖은 원본 픽셀 그대로.
+ */
+export async function eraseRegion(input: { image: string; mask: string }): Promise<{ image: string; w: number; h: number }> {
+  const img = await loadImage(input.image);
+  const mm = /^data:image\/png;base64,(.+)$/.exec(input.mask);
+  if (!mm) throw new Error("mask");
+  const { data } = await sharp(Buffer.from(mm[1], "base64")).resize(img.w, img.h, { fit: "fill" }).ensureAlpha().raw().toBuffer({ resolveWithObject: true });
+  const mask = new Uint8Array(img.w * img.h);
+  let n = 0;
+  for (let p = 0; p < mask.length; p++) {
+    const v = Math.round(((data[p * 4] + data[p * 4 + 1] + data[p * 4 + 2]) / 3) * (data[p * 4 + 3] / 255));
+    mask[p] = v > 127 ? 255 : 0;
+    if (mask[p]) n++;
+  }
+  if (n < img.w * img.h * 0.0002) throw new Error("empty-mask");
+  const { plate } = await eraseAndBlend(img.url, img.rgb, img.w, img.h, mask, 2);
+  return { image: `data:image/webp;base64,${plate.toString("base64")}`, w: img.w, h: img.h };
+}
+
+/**
+ * 이것도 떼기 (2026-11-19 편집기 "고치기", 50크레딧): 배경에서 누른 자리(x, y 원본 좌표)의 물건을 원본 크기로 오려 새 레이어로,
+ * 그 자리는 지우고 메운 배경을 돌려준다. 너무 크게(그림의 60% 넘게) 잡히면 물건을 못 찾은 것으로 본다.
+ */
+export async function detachAt(input: { image: string; x: number; y: number }): Promise<{ layer: Omit<FullResLayer, "label" | "kind">; plate: string; w: number; h: number }> {
+  const img = await loadImage(input.image);
+  const x = Math.min(img.w - 1, Math.max(0, Math.round(input.x))), y = Math.min(img.h - 1, Math.max(0, Math.round(input.y)));
+  const res = await falClient().subscribe(SAM_MODEL, {
+    input: { image_url: img.url, prompt: "object", point_prompts: [{ x, y, label: 1 as unknown as "1" }], apply_mask: false, output_format: "png" },
+  });
+  const url = (res.data as { masks?: { url?: string }[] }).masks?.[0]?.url ?? "";
+  if (!/^https:\/\//.test(url)) throw new Error("not-found");
+  const { data } = await sharp(await download(url)).resize(img.w, img.h, { fit: "fill" }).ensureAlpha().raw().toBuffer({ resolveWithObject: true });
+  const raw = new Uint8Array(img.w * img.h);
+  for (let p = 0; p < raw.length; p++) raw[p] = Math.round(((data[p * 4] + data[p * 4 + 1] + data[p * 4 + 2]) / 3) * (data[p * 4 + 3] / 255));
+  // 누른 자리가 마스크 안이어야 그 물건 (엉뚱한 곳을 잡았으면 못 찾은 것)
+  if (raw[y * img.w + x] < 128) throw new Error("not-found");
+  const mask = softenMask(raw, img.w, img.h);
+  const layer = await cutout(img.rgb, mask, img.w, img.h, "object");
+  if (!layer || layer.cover > 0.6) throw new Error("not-found");
+  const { plate } = await eraseAndBlend(img.url, img.rgb, img.w, img.h, mask, 7);
+  return { layer, plate: `data:image/webp;base64,${plate.toString("base64")}`, w: img.w, h: img.h };
+}
+
 export async function splitFullRes(input: { image: string; hint?: string }): Promise<FullResResult> {
   const t0 = Date.now();
   const m = /^data:image\/(?:jpeg|png|webp);base64,(.+)$/.exec(input.image);
@@ -149,28 +225,16 @@ export async function splitFullRes(input: { image: string; hint?: string }): Pro
   const got = cut.filter((c): c is NonNullable<typeof c> => c !== null);
   if (!got.length) throw new Error("no-masks");
 
-  // 지울 자리 = 오린 것 전부를 합쳐 조금 넓힌 것 (가장자리 테두리·그림자 찌꺼기까지 지우게)
+  // 지울 자리 = 오린 것 전부를 합쳐 넓힌 것 (가장자리 테두리·그림자 찌꺼기까지 — 실제 사이트에서 접시를 뗀 자리에 테두리가 옅게 남아 4 → 7 로 넓힘)
   const union = Buffer.alloc(w * h);
   for (const g of got) for (let i = 0; i < union.length; i++) if (g.mask[i] > union[i]) union[i] = g.mask[i];
-  const dilated = await sharp(union, { raw: { width: w, height: h, channels: 1 } }).blur(4).threshold(16).extractChannel(0).raw().toBuffer();
-  const maskPng = await sharp(dilated, { raw: { width: w, height: h, channels: 1 } }).png().toBuffer();
-  const maskUrl = await falClient().storage.upload(new Blob([new Uint8Array(maskPng)], { type: "image/png" }));
-  const er = await falClient().subscribe(ERASE_MODEL, { input: { image_url: imageUrl, mask_url: maskUrl } });
-  const plateUrl = (er.data as { image?: { url?: string } }).image?.url ?? "";
-  if (!/^https:\/\//.test(plateUrl)) throw new Error("erase");
-  const plateBuf = await download(plateUrl);
-  const meta = await sharp(plateBuf).metadata();
-  // 지우는 모델은 그림 전체를 다시 만들어 남겨 둔 곳도 미세하게 바뀐다 → 지운 자리만 쓰고 나머지는 원본 픽셀 그대로 (경계는 몇 픽셀 섞음)
-  const erased = await sharp(plateBuf).resize(w, h, { fit: "fill" }).removeAlpha().raw().toBuffer();
-  const weight = await sharp(dilated, { raw: { width: w, height: h, channels: 1 } }).blur(2).extractChannel(0).raw().toBuffer();
-  const mixed = blendPlate(rgb, erased, weight, w, h);
-  const plate = await sharp(Buffer.from(mixed.buffer, mixed.byteOffset, mixed.byteLength), { raw: { width: w, height: h, channels: 3 } }).webp({ lossless: true }).toBuffer();
+  const { plate, native } = await eraseAndBlend(imageUrl, rgb, w, h, union, 7);
 
   return {
     w,
     h,
     plate: `data:image/webp;base64,${plate.toString("base64")}`,
-    plateNative: { w: meta.width ?? 0, h: meta.height ?? 0 },
+    plateNative: native,
     layers: got.map((g) => ({ label: g.t.label, kind: g.t.kind, ...g.layer })),
     misses,
     ms: Date.now() - t0,
