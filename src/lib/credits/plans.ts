@@ -84,9 +84,12 @@ export function bundleLines(b: Bundle): string[] {
 function koCount(n: number): string {
   return ["", "한", "두", "세", "네", "다섯", "여섯", "일곱", "여덟", "아홉", "열"][n] ?? String(n);
 }
-/** 첫 화면 큰 문장 "한 달에 카드뉴스 한 세트, 홍보물 네 장." (2026-11-18 사용자 선택 "한 달 꾸러미를 그대로") */
+/** 홍보물 1건에 나오는 디자인 수 (새 엔진 = 서로 다른 기법 4장) */
+const DESIGNS_PER_PROMO = 4;
+/** 첫 화면 큰 문장 "한 달에 카드뉴스 한 세트, 홍보물 디자인 여덟 개." (2026-11-18 사용자 선택 "한 달 꾸러미를 그대로",
+ * 2026-11-20 사용자 선택: 꾸러미가 홍보물 2건이 되며 "두 장"이 적어 보여 1건 = 디자인 4개로 셈) */
 export function bundleSentence(b: Bundle): string {
-  const parts = [b.cards && `카드뉴스 ${koCount(b.cards)} 세트`, b.promos && `홍보물 ${koCount(b.promos)} 장`].filter(Boolean);
+  const parts = [b.cards && `카드뉴스 ${koCount(b.cards)} 세트`, b.promos && `홍보물 디자인 ${koCount(b.promos * DESIGNS_PER_PROMO)} 개`].filter(Boolean);
   return `한 달에 ${parts.join(", ")}.`;
 }
 

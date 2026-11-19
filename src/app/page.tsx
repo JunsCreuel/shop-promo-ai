@@ -42,12 +42,12 @@ import { bundleSentence, planCard } from "@/lib/credits/plans";
 
 /** 공유 미리보기 카드 (P-001): 카카오톡 등에 첫 화면 주소를 붙이면 제목·설명·그림(public/og.png) 카드가 뜬다. 그림 주소는 요청 주소로 만든다 */
 export async function generateMetadata(): Promise<Metadata> {
-  const title = `${SITE.name} — ${SITE.tagline}`;
+  const title = `${SITE.name} | ${SITE.tagline}`;
   return { title: { absolute: title }, description: SITE.description, ...ogFor({ title, description: SITE.description, base: baseFromHeaders(await headers()) }) };
 }
 
 // 큰 한 문장: 스타터 요금제 한 달 꾸러미를 그대로 (2026-11-18 사용자 선택 "한 달 꾸러미를 그대로", 예전 "커피 한 잔 값으로, 한 달 치 가게 홍보물을."은
-// 새 요금제 12,900원과 안 맞아 바꿈). 요금제 표에서 만들어 꾸러미가 바뀌면 같이 바뀐다 → "한 달에 카드뉴스 한 세트, 홍보물 네 장."
+// 새 요금제 12,900원과 안 맞아 바꿈). 요금제 표에서 만들어 꾸러미가 바뀌면 같이 바뀐다 → "한 달에 카드뉴스 한 세트, 홍보물 디자인 여덟 개."
 const STATEMENT = bundleSentence(planCard("starter").bundle).split(" ");
 
 export default async function Home({ searchParams }: PageProps<"/">) {
@@ -159,7 +159,7 @@ export default async function Home({ searchParams }: PageProps<"/">) {
           <section className="mx-auto max-w-[1120px] px-5 py-16 md:py-24">
             <div className="flex flex-col items-start gap-8 rounded-panel bg-brand-500 p-8 text-white md:flex-row md:items-center md:justify-between md:p-12">
               <h2 className="font-display text-xl font-bold leading-snug md:text-2xl">
-                <E k="cta.title" def={"홍보물은 PROMO에게,\n사장님은 간편하게"} />
+                <E k="cta.title" def={"가격이 바뀐 날,\n홍보물도 그날 바꾸세요"} />
               </h2>
               <Link href="/create" className="press inline-flex h-12 shrink-0 items-center rounded-btn bg-white px-6 text-base font-medium text-brand-700 hover:bg-brand-50 active:bg-brand-100">
                 <E k="cta.button" def="무료로 만들어 보기" />

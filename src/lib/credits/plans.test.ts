@@ -78,7 +78,7 @@ describe("등급 읽기", () => {
 
 describe("화면 문구", () => {
   it("첫 화면 큰 문장은 스타터 꾸러미에서 만든다", () => {
-    expect(bundleSentence(planCard("starter").bundle)).toBe("한 달에 카드뉴스 한 세트, 홍보물 두 장.");
+    expect(bundleSentence(planCard("starter").bundle)).toBe("한 달에 카드뉴스 한 세트, 홍보물 디자인 여덟 개.");
   });
 
   it("잠금 표시는 요금제 표에서 만든다", () => {
