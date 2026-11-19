@@ -49,7 +49,7 @@ export function MakeProgress({ summary, startedAt, steps }: { summary: string; s
         <span className="text-sm text-muted tabular-nums">
           {running ? (
             <>
-              만드는 중 · <b className="font-semibold text-ink">{elapsedLabel(now - startedAt)}</b> / 보통 1분 안팎
+              만드는 중 · <b className="font-semibold text-ink">{elapsedLabel(now - startedAt)}</b>
             </>
           ) : (
             `${last.label} · ${elapsedLabel(now - startedAt)}`
