@@ -15,6 +15,8 @@ import { blendPlate, knockOutBackground, parseTargets, softenMask, toPixelBox, t
  */
 const SAM_MODEL = "fal-ai/sam-3/image";
 const ERASE_MODEL = "fal-ai/bria/eraser";
+/** 이것도 떼기: 누른 점 하나로 물건을 오리는 SAM 2 */
+const POINT_MODEL = "fal-ai/sam2/image";
 /** 오릴 때 고른 네모 바깥으로 이만큼(네모 크기 비율)까지만 인정한다 — 엉뚱한 곳을 같이 오리지 않게 */
 const BOX_PAD = 0.08;
 
@@ -180,10 +182,11 @@ export async function eraseRegion(input: { image: string; mask: string }): Promi
 export async function detachAt(input: { image: string; x: number; y: number }): Promise<{ layer: Omit<FullResLayer, "label" | "kind">; plate: string; w: number; h: number }> {
   const img = await loadImage(input.image);
   const x = Math.min(img.w - 1, Math.max(0, Math.round(input.x))), y = Math.min(img.h - 1, Math.max(0, Math.round(input.y)));
-  const res = await falClient().subscribe(SAM_MODEL, {
-    input: { image_url: img.url, prompt: "object", point_prompts: [{ x, y, label: 1 as unknown as "1" }], apply_mask: false, output_format: "png" },
+  // 점만으로 오리는 SAM 2 (2026-11-19 실제 사이트: SAM 3 은 글로 개념을 찾는 모델이라 "object" 로는 누른 밤을 못 찾음)
+  const res = await falClient().subscribe(POINT_MODEL, {
+    input: { image_url: img.url, prompts: [{ x, y, label: 1 as unknown as "1" }], apply_mask: false, output_format: "png" },
   });
-  const url = (res.data as { masks?: { url?: string }[] }).masks?.[0]?.url ?? "";
+  const url = (res.data as { image?: { url?: string } }).image?.url ?? "";
   if (!/^https:\/\//.test(url)) throw new Error("not-found");
   const { data } = await sharp(await download(url)).resize(img.w, img.h, { fit: "fill" }).ensureAlpha().raw().toBuffer({ resolveWithObject: true });
   const raw = new Uint8Array(img.w * img.h);
