@@ -2,17 +2,30 @@
 
 import Link from "next/link";
 import { useState } from "react";
+import { LogoutButton } from "@/components/auth/LogoutButton";
 
-const LINKS = [
+const GUEST = [
   { href: "/create", label: "홍보물 만들기" },
   { href: "#plans", label: "요금제" },
   { href: "#faq", label: "자주 묻는 질문" },
   { href: "/login", label: "로그인" },
 ];
+const SIGNED_IN = [
+  { href: "/create", label: "홍보물 만들기" },
+  { href: "/designs", label: "내 디자인" },
+  { href: "/me", label: "내 정보" },
+  { href: "#plans", label: "요금제" },
+  { href: "#faq", label: "자주 묻는 질문" },
+];
+const ADMIN = [{ href: "/admin/stats", label: "관리자 화면" }];
 
-/** 모바일 상단 메뉴 (md 이상에서는 숨김). 항목을 누르면 닫힌다. */
-export function MobileMenu() {
+/**
+ * 모바일 상단 메뉴 (md 이상에서는 숨김). 항목을 누르면 닫힌다.
+ * 2026-11-20 사용자 지적 "관리자 계정 로그인 상태인데 메뉴에 로그인이라고 뜬다" → 로그인했으면 내 디자인·내 정보·로그아웃, 관리자면 관리자 화면.
+ */
+export function MobileMenu({ signedIn = false, admin = false }: { signedIn?: boolean; admin?: boolean }) {
   const [open, setOpen] = useState(false);
+  const links = signedIn ? [...SIGNED_IN, ...(admin ? ADMIN : [])] : GUEST;
   return (
     <div className="md:hidden">
       <button
@@ -34,16 +47,17 @@ export function MobileMenu() {
           open ? "visible translate-y-0 opacity-100 duration-200" : "invisible -translate-y-1 opacity-0 duration-150"
         }`}
       >
-        {LINKS.map((l) => (
+        {links.map((l) => (
           <Link
             key={l.href}
             href={l.href}
             onClick={() => setOpen(false)}
-            className="flex h-12 items-center border-b border-line-soft text-base text-ink last:border-b-0"
+            className={`flex h-12 items-center border-b border-line-soft text-base last:border-b-0 ${l.href.startsWith("/admin") ? "font-medium text-brand-700" : "text-ink"}`}
           >
             {l.label}
           </Link>
         ))}
+        {signedIn && <LogoutButton className="mt-1 h-12 w-full justify-start gap-2 px-0 text-base text-body" />}
       </nav>
     </div>
   );

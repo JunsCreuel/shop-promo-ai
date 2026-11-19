@@ -75,7 +75,10 @@ export default async function Home({ searchParams }: PageProps<"/">) {
             <div className="flex items-center gap-1">
               {user ? (
                 <>
-                  <LogoutButton className="hidden h-11 px-3 sm:inline-flex" />
+                  {/* 휴대폰에서는 메뉴 안에 (cn 이 클래스를 합치지 않아 hidden 이 안 먹고 "로그 / 아웃" 두 줄로 보이던 것, 2026-11-20) */}
+                  <span className="hidden sm:inline-flex">
+                    <LogoutButton className="h-11 whitespace-nowrap px-3" />
+                  </span>
                   <Link href="/create" className="press inline-flex h-11 items-center whitespace-nowrap rounded-full bg-brand-700 px-5 text-sm font-medium text-white hover:bg-brand-800 active:bg-brand-900">
                     홍보물 만들기
                   </Link>
@@ -90,7 +93,7 @@ export default async function Home({ searchParams }: PageProps<"/">) {
                   </Link>
                 </>
               )}
-              <MobileMenu />
+              <MobileMenu signedIn={Boolean(user)} admin={user?.role === "manager"} />
             </div>
           </div>
         </header>
