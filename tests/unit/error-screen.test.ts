@@ -27,6 +27,10 @@ describe.each(pages)("오류 화면 %s", (_name, html) => {
     expect(out).not.toMatch(/This page couldn.t load|Application error/i);
   });
 
+  it("PROMO 로고가 있고, 누르면 첫 화면으로 간다", () => {
+    expect(html(secret)).toMatch(/<a[^>]*href="\/\?home=1"[^>]*>(?:(?!<\/a>).)*aria-label="PROMO"|<a[^>]*href="\/\?home=1"[^>]*aria-label="PROMO"/);
+  });
+
   it("서버 기록과 맞춰 볼 오류 번호만 보여 주고, 오류 내용·경로·스택은 내지 않는다", () => {
     const out = html(secret);
     expect(out).toContain("오류 번호 2338659472");
