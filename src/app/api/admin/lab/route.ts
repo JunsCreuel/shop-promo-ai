@@ -5,7 +5,7 @@ import { HttpError, handleRouteError, jsonError, readJson } from "@/lib/http";
 import { rateLimit } from "@/lib/security/rateLimit";
 import { isImageConfigured } from "@/lib/auto/imageGen";
 import { LAB_MODELS, labPrompt, runLab, type LabModel } from "@/lib/auto/posterLab";
-import { FULL_ARTS, FULL_ASPECTS, FULL_LOOKS, PHOTO_LOOKS, fullRender, type FullArt } from "@/lib/auto/fullRender";
+import { FULL_ARTS, FULL_ASPECTS, FULL_LOOKS, PHOTO_LOOKS, SCENE_ASPECTS, fullRender, sceneRender, type FullArt } from "@/lib/auto/fullRender";
 import { DRAFT_LAYOUT_IDS, type DraftLayout } from "@/components/admin/fullDraft";
 
 /**
@@ -57,16 +57,33 @@ const fullSchema = z.object({
   bigWord: z.string().trim().max(14).regex(/^[A-Za-z]*$/).default(""),
 });
 
+/** mode "scene": 장면 사진 한 장 (2026-11-19 로그인 화면 왼쪽 판용, 지시문은 관리자가 적음, 글자 검사 없음) */
+const sceneSchema = z.object({
+  mode: z.literal("scene"),
+  prompt: z.string().trim().min(10).max(1500),
+  /** 장면 안에 넣을 우리 홍보물 그림 (선택) */
+  image: z.string().max(7_000_000).regex(/^data:image\/(?:jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/).optional(),
+  aspect: z.enum(SCENE_ASPECTS),
+});
+
 export const maxDuration = 240;
 
 export async function POST(request: Request) {
   try {
     const user = await requireApiUser("manager");
-    const body = await readJson(request, z.union([fullSchema, bodySchema]));
+    const body = await readJson(request, z.union([fullSchema, sceneSchema, bodySchema]));
     if (!isImageConfigured()) return jsonError(503, "not_implemented", "사진 기능이 아직 연결되지 않았어요.");
     const limit = await rateLimit(`adminlab:${user.uid}`, 30, 24 * 60 * 60);
     if (!limit.ok) throw new HttpError(429, "quota_exceeded", "오늘 시험 횟수를 다 썼어요.");
     // mode 가 있는 요청은 전체 렌더뿐 (3D 마무리 시험은 2026-11-18 지움)
+    if ("mode" in body && body.mode === "scene") {
+      try {
+        return NextResponse.json({ ok: true, image: await sceneRender({ prompt: body.prompt, image: body.image, aspect: body.aspect }) });
+      } catch (e) {
+        const code = String((e as { status?: unknown }).status ?? (e instanceof Error ? e.message.slice(0, 20) : "api"));
+        throw new HttpError(502, "internal_error", `만들지 못했어요 (원인 코드 ${code})`);
+      }
+    }
     if ("mode" in body) {
       // 진짜 사진 (B 올린 사진). 없으면 그 조건은 쓸 수 없다
       // B 는 사진이 꼭 있어야 하고, E·G 는 사진이 있으면 그 상품을 그대로 다시 그린다 (선택)

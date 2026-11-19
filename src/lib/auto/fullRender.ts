@@ -290,6 +290,24 @@ export type FullResult = {
   readError?: string;
 };
 
+/**
+ * 장면 사진 한 장 (2026-11-19 사용자 선택: 로그인 화면 왼쪽 판 = "우리 포스터가 가게에 걸린 장면 사진").
+ * 관리자 시험 화면 전용. 지시문은 관리자가 적고, 그림(우리 홍보물)을 주면 그 그림을 장면 안에 넣는 그림 고치기, 없으면 글→그림.
+ * 글자 검사는 하지 않는다 (홍보물 속 글은 장면에서 작게 보이고, 쓸지는 사람이 보고 정한다). 저장하지 않음.
+ */
+export const SCENE_ASPECTS = ["3:4", "4:5", "1:1", "9:16", "4:3", "16:9"] as const;
+export type SceneAspect = (typeof SCENE_ASPECTS)[number];
+export async function sceneRender(input: { prompt: string; image?: string; aspect: SceneAspect }): Promise<string> {
+  const base = { prompt: input.prompt, aspect_ratio: input.aspect, resolution: "2K" as const, num_images: 1, output_format: "jpeg" as const };
+  const res = input.image ? await falClient().subscribe(FULL_MODEL, { input: { ...base, image_urls: [await upload(input.image)] } }) : await falClient().subscribe(FULL_TEXT_MODEL, { input: base });
+  const url = ((res.data as { images?: { url?: string }[] }).images ?? [])[0]?.url ?? "";
+  if (!/^https:\/\//.test(url)) throw new Error("empty");
+  const r = await fetch(url, { signal: AbortSignal.timeout(30_000) });
+  if (!r.ok) throw new Error("download");
+  const jpg = await sharp(Buffer.from(await r.arrayBuffer())).resize({ width: 2048, height: 2048, fit: "inside", withoutEnlargement: true }).jpeg({ quality: 90 }).toBuffer();
+  return `data:image/jpeg;base64,${jpg.toString("base64")}`;
+}
+
 /** data URL → fal 저장소 주소 (큰 그림은 주소로 넘긴다, 안 되면 data URL 그대로) */
 async function upload(dataUrl: string): Promise<string> {
   const m = /^data:(image\/(?:jpeg|png|webp));base64,(.+)$/.exec(dataUrl);
