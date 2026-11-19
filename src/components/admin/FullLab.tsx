@@ -164,7 +164,7 @@ export function FullLab() {
     try {
       await draw();
       const image = canvas.current!.toDataURL("image/jpeg", 0.92);
-      const extra = look === "owner" ? { photo } : {};
+      const extra = (look === "owner" || look === "free") && photo ? { photo } : {};
       const res = await fetch("/api/admin/lab", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ mode: "full", image, texts: draftTexts(d), art: "collage", aspect, layout, subject, industry, price: d.price.trim(), was: d.was.trim(), look, ...extra }) });
       const data = (await res.json().catch(() => null)) as ({ ok?: boolean; message?: string } & Partial<Result>) | null;
       if (!res.ok || !data?.ok || !data.image) return setMsg(data?.message ?? "만들지 못했어요.");
@@ -269,10 +269,10 @@ export function FullLab() {
             </button>
           ))}
         </div>
-        {look === "owner" && (
+        {(look === "owner" || look === "free") && (
           <div className="flex flex-wrap items-center gap-3 md:col-span-2">
             <label className="text-sm text-muted">
-              주인공으로 쓸 진짜 사진 (서버가 배경을 지움, 약 25원)
+              {look === "free" ? "실제 상품 사진 (선택, 넣으면 그 상품을 그대로 다시 그림 · 배경 지우기 약 25원)" : "주인공으로 쓸 진짜 사진 (서버가 배경을 지움, 약 25원)"}
               <input type="file" accept="image/jpeg,image/png,image/webp" onChange={pickPhoto} className="block text-sm text-ink" />
             </label>
             {/* eslint-disable-next-line @next/next/no-img-element -- 올린 사진 미리보기 (data URL, 저장하지 않음) */}

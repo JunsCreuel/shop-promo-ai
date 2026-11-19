@@ -67,7 +67,8 @@ export async function POST(request: Request) {
     // mode 가 있는 요청은 전체 렌더뿐 (3D 마무리 시험은 2026-11-18 지움)
     if ("mode" in body) {
       // 진짜 사진 (B 올린 사진). 없으면 그 조건은 쓸 수 없다
-      if (PHOTO_LOOKS.includes(body.look) && !body.photo) throw new HttpError(400, "invalid_request", "주인공으로 쓸 사진을 먼저 올려 주세요.");
+      // B 는 사진이 꼭 있어야 하고, E 는 사진이 있으면 그 상품을 그대로 다시 그린다 (선택)
+      if (body.look === "owner" && !body.photo) throw new HttpError(400, "invalid_request", "주인공으로 쓸 사진을 먼저 올려 주세요.");
       const photo = PHOTO_LOOKS.includes(body.look) ? body.photo : undefined;
       try {
         const out = await fullRender({ image: body.image, texts: body.texts, art: body.art, subject: body.subject, industry: body.industry, aspect: body.aspect, layout: body.layout, price: body.price, was: body.was, look: body.look, photo });

@@ -57,9 +57,14 @@ export const FREE_LOOKS: readonly FullLook[] = ["free", "nodraft"];
 const FREE_DESIGN = [
   "Design freedom: you are the art director of a top Korean food and lifestyle advertising studio. Design the layout, typography and composition from scratch for the strongest, most appetizing poster.",
   "Typography: set the headline as expressive Korean hand-lettering or brush calligraphy (it may mix two harmonious colors and carry a hand-drawn underline or small flourish). Keep every other text clean and easy to read. Every letter must stay crisp and correct.",
-  "Make the product the large, centered hero, photographed in the same light as the scene (not a cut-out sticker), with a few related props such as its fresh ingredients, and a few decorations that fit the season and theme (for example a small round badge or a little wooden sign holding one of the given texts).",
-  "Photography: a real, appetizing commercial product photograph with soft natural light, a clean light background and one cohesive warm palette. No busy room interior, no readable signs, packaging text or brand names in the scene.",
+  "Make the product the hero: large and centered, at least half of the poster's height, photographed in the same light as the scene (not a cut-out sticker), with a few related props such as its fresh ingredients.",
+  // 한눈에 읽히는 순서 (2026-11-19 사용자 "E 반응이 괜찮은데 조금 더 직관적이게": 상품이 작고 정보 글이 흩어져 있었음)
+  "Reading order, so a passer-by gets it in two seconds: the headline at the top; the product big in the middle; the price large right next to or just below the product; the short info lines grouped together as one label, tag or badge (not scattered); the shop name once, small and centered at the top or the bottom. At most three decorations in total, matching the season and theme.",
+  "Photography: a real, appetizing commercial product photograph with soft natural light, a clean light background and one cohesive palette with rich, saturated product colors. No busy room interior, no readable signs, packaging text or brand names in the scene.",
 ];
+/** E + 사장님 사진: 사진 속 상품을 그대로 다시 그린다 (2026-11-19 사용자 "실제 사진을 주면 최대한 비슷하게") */
+const PRODUCT_FROM_PHOTO =
+  "The product is the one in the second image, a real photo of the shop's actual product. Recreate THAT exact product faithfully as the hero: the same container or plate shape and size ratio, the same colors, layers, toppings, garnish and details. Do not swap it for a prettier generic version. You may give it the poster's lighting and a clean new setting, but it must look like the same item a customer will receive.";
 /** 감성 문구 허용 (2026-11-19 사용자 "감성 문구 허용") — 숫자·근거가 필요한 말은 금지 */
 const MOOD_COPY =
   "You may add at most two short emotional Korean phrases of your own (each under 20 characters), such as a tagline above the headline, that fit the season and the product. They must not contain any number, price, date, percentage, place of origin, ingredient claim, health or effect claim, ranking or promise. Spell every Korean word correctly.";
@@ -129,11 +134,16 @@ export function fullPrompt(input: FullPromptInput): string {
 function freePrompt(input: FullPromptInput, look: FullLook, q: (t: string) => string, subject: string, industry: string): string {
   const price = (input.price ?? "").trim();
   const was = (input.was ?? "").trim();
+  const photo = Boolean(input.heroPhoto) && look === "free";
   const opening =
     look === "nodraft"
       ? `Create ${FORMAT[input.aspect]} finished Korean promotional poster image for a ${industry}.`
-      : `This image is a rough draft of ${FORMAT[input.aspect]} Korean promotional image for a ${industry}. Use it ONLY for its content (which texts, which product); do not copy its layout, fonts, colors, boxes or band.`;
-  const hero = subject ? `The product (hero): ${subject}. (A description of what to depict, not text to draw.)` : `Choose the one product this ${industry} sells that the texts are about, and make it the hero.`;
+      : `${photo ? "The first image" : "This image"} is a rough draft of ${FORMAT[input.aspect]} Korean promotional image for a ${industry}. Use it ONLY for its content (which texts, which product); do not copy its layout, fonts, colors, boxes or band.`;
+  const hero = photo
+    ? PRODUCT_FROM_PHOTO
+    : subject
+      ? `The product (hero): ${subject}. (A description of what to depict, not text to draw.)`
+      : `Choose the one product this ${industry} sells that the texts are about, and make it the hero.`;
   return [
     opening,
     ...FREE_DESIGN,

@@ -90,7 +90,8 @@ export const FULL_LOOK_LABELS: Record<FullLook, string> = {
   nodraft: "F 밑그림 없이 통째로",
 };
 /** 진짜 사진을 주인공으로 받는 조건 */
-export const PHOTO_LOOKS: readonly FullLook[] = ["owner"];
+/** 사장님 사진을 받는 조건: B(오려 붙임) · E(사진 속 상품을 그대로 다시 그림, 2026-11-19, 사진은 선택) */
+export const PHOTO_LOOKS: readonly FullLook[] = ["owner", "free"];
 
 type TextColors = { pill: string; pillText: string; ink: string; sub: string };
 type BlockOpts = { x: number; y: number; align: "left" | "right" | "center"; maxW: number; pointsW: number; head: number; colors: TextColors };

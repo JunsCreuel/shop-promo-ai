@@ -138,3 +138,19 @@ describe("밑그림에 묶이지 않는 조건 E·F", () => {
     expect(f).not.toContain("draft");
   });
 });
+
+describe("E 직관적인 배치 · 실제 상품 사진 (2026-11-19)", () => {
+  const base = { texts: ["생딸기", "라떼", "6,500원", "오후 세시 카페"], art: "collage" as const, subject: "strawberry latte", industry: "cafe", aspect: "4:5" as const, price: "6,500원" };
+  it("읽는 순서와 큰 상품을 지시한다", () => {
+    const e = fullPrompt({ ...base, look: "free" });
+    expect(e).toContain("Reading order");
+    expect(e).toContain("at least half of the poster's height");
+  });
+  it("사진이 있으면 그 상품을 그대로 다시 그리게 한다 (첫 그림 = 밑그림, 둘째 = 사진)", () => {
+    const e = fullPrompt({ ...base, look: "free", heroPhoto: true });
+    expect(e.startsWith("The first image is a rough draft")).toBe(true);
+    expect(e).toContain("Recreate THAT exact product faithfully");
+    expect(e).not.toContain("The product (hero): strawberry latte");
+    expect(fullPrompt({ ...base, look: "free" }).startsWith("This image is a rough draft")).toBe(true);
+  });
+});
