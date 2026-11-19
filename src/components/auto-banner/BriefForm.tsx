@@ -243,7 +243,7 @@ export function BriefForm(p: Props) {
       {/* 디자인은 업종 아래: 고른 업종의 레퍼런스가 보이게 (2026-11-20 테스터 의견) */}
       {isFullSize(p.size) && (
         <Row title="디자인" optional count={`${p.brief.looks.length}/${maxLooks}`}>
-          <div className="grid grid-cols-2 gap-3 sm:grid-cols-4 sm:gap-4" role="group" aria-label="디자인">
+          <div className="grid grid-cols-3 gap-3 sm:grid-cols-4 sm:gap-4" role="group" aria-label="디자인">
             {CUSTOMER_LOOKS.map((id) => {
               const on = p.brief.looks.includes(id);
               return (

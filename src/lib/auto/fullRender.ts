@@ -3,7 +3,7 @@ import sharp from "sharp";
 import { falClient, removeBackground } from "./imageGen";
 import { AUTO_MODEL, getClient, isAiConfigured } from "./analyze";
 import { feedTextsMatch } from "@/lib/event/feedImage";
-import { FULL_LOOKS, PHOTO_LOOKS, type DraftLayout, type FullLook } from "@/components/admin/fullDraft";
+import { FULL_LOOKS, PHOTO_LOOKS, TECH_LOOKS, type DraftLayout, type FullLook } from "@/components/admin/fullDraft";
 
 /**
  * 전체 렌더 시험 (2026-11-17 사용자 지시 "코드 배치 말고 우리도 렌더 형식으로 한번 가 보자", 관리자 /admin/lab 에서만).
@@ -52,7 +52,7 @@ const PHOTO_HERO =
   "The hero is the object in the second image: a real photograph, already cut out. Place it large in the open area of the layout as a cut-out with a clean white sticker outline and a soft shadow. It must stay that real photograph: keep its exact shape, colors, textures and details; do not redraw, re-imagine, beautify, relight or add anything to it. It must not cover any text. Do not add any other hero object.";
 
 /** 밑그림에 묶이지 않고 새로 디자인하는 조건 (E·F·G) */
-export const FREE_LOOKS: readonly FullLook[] = ["free", "nodraft", "studio", "bleed", "block", "minimal"];
+export const FREE_LOOKS: readonly FullLook[] = ["free", "nodraft", "studio", "bleed", "block", "minimal", ...TECH_LOOKS];
 
 /**
  * G 스튜디오 톤온톤 (2026-11-19 사용자가 큰 카페 브랜드의 딸기 라떼 인스타 포스터를 보여 주며 "약간 저런 느낌을 원한다").
@@ -103,6 +103,100 @@ const MINIMAL_DESIGN = [
   "No pills, badges, stickers, doodles, sparkles or any other decoration.",
 ];
 const LOOK_DESIGNS: Partial<Record<FullLook, string[]>> = { bleed: BLEED_DESIGN, block: BLOCK_DESIGN, minimal: MINIMAL_DESIGN };
+
+/**
+ * 디자인 기법 8가지 (2026-11-20 사용자 "기법을 내가 설명해 주면 그 기법을 준수해서 생성형 AI 의 디자인과 문구가 들어가야 해", 선택 A).
+ * 사용자가 준 기법 설명(docs/design/techniques/)의 짜임 규칙(비율·개수·각도·순서·하지 말 것)을 그대로 옮긴다.
+ * 설명 묶음의 예시 그림(딸기 라떼·도넛, 그 색과 배치, 문구)은 옮기지 않는다 — 사용자 지시 "절대 따라가지 마".
+ */
+const TECH_COMMON = [
+  "Finish: a very subtle paper-like grain over the whole poster and a soft contact shadow under every cut-out product, so it feels printed and real, not digitally smooth.",
+  "Typefaces: at most two in the whole poster: a clean modern Korean gothic for the information, plus at most one characterful face that suits the technique (a heavy display gothic, an elegant Korean serif, or a handwritten pen script). Never break a Korean word across two lines.",
+  "Colors come from the product itself: the background, accent and text colors are tints and shades of the product's main colors, so the photo and the design belong together.",
+];
+const vertical = (a: FullAspect) => a !== "1:1";
+/** K 아치·도형 마스크 */
+const ARCH_DESIGN = () => [
+  "Technique: arch frame mask. Background: one flat, calm solid color, a light tint of the product's main color. No room, scenery or table outside the frame.",
+  "In the middle-to-lower part, centered, one tall arch-shaped frame: straight sides and a perfect semicircular top (the top radius is exactly half of the arch's width). The arch is 50-60% of the poster's width and 1.2-1.35 times as tall as it is wide. Fill it with a slightly deeper tint of the background, at least 15% different in lightness so the frame clearly reads. About 2% of the poster's width outside it, one thin hairline outline arch with exactly the same center, at 30-40% opacity, like a picture frame.",
+  "Inside the arch, its lower 25-35% is a one-tone-deeper flat surface like a table top. The product stands on that surface as a clean cut-out photograph with a soft contact shadow. Keep at least 30% of the arch empty above the product; never fill the arch.",
+  "Typography: the headline centered at the top, above the arch, in ONE characterful face (an elegant Korean serif or a bold gothic). A small letter-spaced label above it and one short line below it, smaller. The price sits in a small solid accent-colored circle or pill that overlaps the arch's edge, half inside and half outside, tying the frame to the page. Short info lines as one small line under the arch. The shop name small, centered at the bottom.",
+  "No stickers, doodles, sparkles or other shapes.",
+];
+/** L 스플릿 분할: 세로형이면 위아래 (사진 60 / 글 40), 정사각이면 좌우 */
+const HALVES_DESIGN = (a: FullAspect) => [
+  vertical(a)
+    ? "Technique: split layout. Divide the poster into two clean areas with a straight horizontal seam: the top 60% is a photograph of the product, the bottom 40% is one flat solid color panel that holds all the texts."
+    : "Technique: split layout. Divide the poster into two clean areas with a straight vertical seam: the left 52-55% is a photograph of the product, the right 45-48% is one flat solid color panel that holds all the texts.",
+  "The photo area: the product large in a simple, real setting with natural light. No text on the photo area.",
+  "The panel's color is taken from the darkest color in the photo (a deep shade of the product's color family), calm and not saturated, so the two areas read as one piece. Never lay the photo semi-transparently behind the texts.",
+  "One element bridges the two areas: the product slightly crosses the seam, or one small circle sits right on the seam line.",
+  "Text panel: a generous inner margin (at least 10% of the poster's short side), everything left-aligned in a clear hierarchy: a small label, then the large headline in a bold modern Korean gothic in a light color, then one short line, then the price large, then the short info lines as small pills. The shop name small at the panel's bottom.",
+  "Only one of the two areas may be vivid; keep the other calm. No stickers or doodles.",
+];
+/** M 벤토 그리드 */
+const BENTO_DESIGN = () => [
+  "Technique: bento grid. The poster is a tidy grid of rounded rectangular cells like a bento box, on a light background; a short title row above the grid is fine.",
+  "Grid: 4 columns. Every gap between cells is the same (about 1.5-2% of the poster's width) and every cell has the same corner radius. 5 to 7 cells in total, fitted together with no empty holes and no overlaps.",
+  "One big hero cell takes 25-35% of the whole area and holds the product as a large cut-out photo with a soft contact shadow. At most one more cell holds a photo (a close-up detail of the same product); all other cells are text cells with breathing room.",
+  "Each text cell holds exactly one piece of information: a headline cell, a price cell, one cell per info line, a shop name cell; the label is a small tag in the hero cell or above the grid. Generous padding inside every cell; text never touches the rounded corners.",
+  "Cell colors: at most four in total: two or three soft pastels from the product's color family plus ONE dark accent cell, used for the price. Clean modern Korean gothic; the headline is the largest text.",
+  "No stickers, doodles or decorations outside the cells.",
+];
+/** N 스티커 배지 (최대 3개, -15~+15도, 흰 테두리 + 그림자, 정보가 있는 것만) */
+const STICKER_DESIGN = () => [
+  "Technique: sticker badges on a clean poster. Base: a flat two-tone background from the product's color family (a slightly deeper upper wall and a lighter lower floor), the product large as a clean cut-out photograph with a soft contact shadow, and the headline huge in a heavy modern Korean display gothic, stacked in two lines at the top-left; the other texts in a clean gothic.",
+  "Then stick on two or three die-cut stickers, never more: (1) a spiky starburst badge holding the price; (2) a round badge whose rim has the label text running around the circle (it may repeat around the ring) with a small simple icon in its center (a star, a heart or a tiny drawing of the product) and no other words; (3) only if there is an info line, a rounded pill sticker holding one info line.",
+  "Every sticker has a thick white die-cut border and a soft drop shadow, as if really stuck on. Rotate each between -15 and +15 degrees, each in a different direction. Each slightly overlaps the product or the headline (stuck on, not floating apart) but never covers the product's key part, and stickers never overlap each other.",
+  "Sticker colors: the poster's accent color plus one warm yellow (around #FFD84D). Every sticker carries real information from the given texts; no empty decorative stickers and no other badges, stamps or seals.",
+];
+/** O 손글씨 주석 */
+const ANNOTATE_DESIGN = () => [
+  "Technique: hand-drawn annotations, as if the owner wrote on the poster with a pen.",
+  "Base: a warm, plain paper-colored background. In the middle, the product as a real photograph, large and clear: a cut-out with a soft contact shadow, or inside one neat rectangular photo area. The headline at the top in a clean bold modern Korean gothic; its one key word gets a yellow highlighter stroke that covers only the lower half of the letters.",
+  "Handwritten notes: write the info lines (and any emotional phrase) as two or three short notes in a casual Korean pen-script handwriting, all in ONE pen color (a warm red around #E2483D, or a dark brown), each tilted between -6 and +6 degrees. From each note a hand-drawn curved arrow with a short hooked tip points to a DIFFERENT part of the product and stops at the product's edge, never crossing over it. Every handwritten Korean letter must still be correct and readable.",
+  "Draw one hand-drawn wobbly circle around the price (its start and end slightly overlap, not a perfect circle); the price itself stays in clean gothic type. Add two or three tiny hand-drawn sparkles or plus marks in empty space. Hand-drawn lines are naturally a little shaky, never ruler-straight.",
+  "Handwriting is only for the notes: the headline, price and shop name stay in clean gothic type. At most five hand-drawn marks in total (arrows, circle and sparkles). The shop name small at the bottom.",
+];
+/** P 듀오톤 (음식은 상품만 원래 색) */
+const DUOTONE_DESIGN = () => [
+  "Technique: duotone. A full-bleed photograph of the product in a simple setting covers the whole poster, toned as a duotone: its shadows in ONE dark color (lightness about 15-25%: deep navy, deep purple, deep green or wine) and its highlights in ONE light color (lightness about 70-90%: peach, mint or pale yellow), with the contrast boosted first so it is crisp, not muddy.",
+  "If the product is food or a drink, keep the product itself in its true, appetizing natural colors and apply the duotone only to everything around it, so it pops as the one natural-color element.",
+  "Typography: the headline huge and short in a heavy modern Korean display gothic, in the light duotone color or white, set over the darkest area of the photo. The price is the one element in pure white, large. A small letter-spaced label above the headline; the other info small at the bottom with the shop name. No boxes or panels behind text.",
+  "Only the two duotone colors and white in the whole poster (plus the product's own colors for food). No stickers, doodles or extra shapes.",
+];
+/** Q 영수증 (가게 이름 → 머리글 → 점선 → 품목 → 점선 → 바코드 → THANK YOU) */
+const RECEIPT_DESIGN = () => [
+  "Technique: receipt mock-up. Background: one strong flat solid color from the product's color family. On it, a paper receipt in warm ivory (around #FFFDF8, not pure white) with a torn zigzag bottom edge, tilted 3-5 degrees counterclockwise, with a soft realistic shadow, about 55-65% of the poster's width.",
+  'Print on the receipt in a clean Korean gothic, top to bottom in exactly this order like a real receipt: the shop name large and centered; the label small and centered; a dashed line; the headline lines as the main item rows in bold, bigger than the other rows, the last one with the price at the right end joined by a dotted leader line; the info lines as smaller item rows without prices; a dashed line; a barcode made only of black vertical bars with NO digits under or beside it; the English words "THANK YOU" small and letter-spaced at the bottom.',
+  "Next to the receipt, the product large as a clean cut-out photograph with a soft contact shadow, slightly overlapping the receipt's edge.",
+  "Never print anything that looks like a real payment record: no card number, approval number, business number, date, time, quantity, total, tax or order number.",
+];
+/** R 반복 패턴 배경 + 흰 카드 */
+const PATTERN_DESIGN = () => [
+  "Technique: repeat pattern background with a card. Background: a light solid color (a pale tint complementary to the product's color) covered edge to edge by a repeat pattern of small copies of the product as simple cut-outs: each copy 8-12% of the poster's width, spaced at least 50-70% of its own size apart, in a half-drop arrangement (every other row shifted by half a step), each copy rotated slightly differently between -18 and +18 degrees.",
+  "Lay a 30-50% translucent veil of the background color over the pattern so it recedes behind the card. If the product's outline is complex (a person, a room, a landscape, a service), use a simple related small object for the pattern instead.",
+  "In the center, one large white rounded card with a big soft shadow, clearly lifted off the pattern, holding ALL the texts and the product: the label small and letter-spaced in the accent color, then the large bold headline in a heavy modern Korean display gothic, then one short line, then the product large as the same cut-out as in the pattern with a soft contact shadow, then the price, then the info lines small, then the shop name small at the bottom. No text outside the card.",
+  "No stickers or doodles.",
+];
+const TECH_DESIGNS: Record<(typeof TECH_LOOKS)[number], (a: FullAspect) => string[]> = {
+  arch: ARCH_DESIGN,
+  halves: HALVES_DESIGN,
+  bento: BENTO_DESIGN,
+  sticker: STICKER_DESIGN,
+  annotate: ANNOTATE_DESIGN,
+  duotone: DUOTONE_DESIGN,
+  receipt: RECEIPT_DESIGN,
+  pattern: PATTERN_DESIGN,
+};
+const isTech = (look: FullLook): look is (typeof TECH_LOOKS)[number] => (TECH_LOOKS as readonly string[]).includes(look);
+/** 기법이 허락하는 영어 낱말 (영수증 맨 아래) — 다른 기법은 영어 장식 글자 금지 그대로 */
+const TECH_ENGLISH: Partial<Record<FullLook, string>> = { receipt: "THANK YOU" };
+/** 필름 입자 세기: 실사 콜라주(D) 14, 기법 8가지는 설명 묶음의 공통 마감 "아주 옅은 그레인" 8 */
+export function grainFor(look: FullLook): number {
+  return look === "real" ? 14 : isTech(look) ? 8 : 0;
+}
+
 
 const FREE_DESIGN = [
   "Design freedom: you are the art director of a top Korean food and lifestyle advertising studio. Design the layout, typography and composition from scratch for the strongest, most appetizing poster.",
@@ -189,6 +283,7 @@ function freePrompt(input: FullPromptInput, look: FullLook, q: (t: string) => st
   const photo = Boolean(input.heroPhoto) && PHOTO_LOOKS.includes(look) && look !== "owner";
   // 배경 큰 글자는 영어 대문자 한 단어만 (글자 검사가 영어를 대조하지 않으므로 지시문에서만 막는다)
   const bigWord = look === "studio" ? (input.bigWord ?? "").replace(/[^A-Za-z]/g, "").toUpperCase().slice(0, 14) : "";
+  const english = TECH_ENGLISH[look] ?? "";
   const opening =
     look === "nodraft"
       ? `Create ${FORMAT[input.aspect]} finished Korean promotional poster image for a ${industry}.`
@@ -200,12 +295,12 @@ function freePrompt(input: FullPromptInput, look: FullLook, q: (t: string) => st
       : `Choose the one product this ${industry} sells that the texts are about, and make it the hero.`;
   return [
     opening,
-    ...(look === "studio" ? studioDesign(bigWord, q) : (LOOK_DESIGNS[look] ?? FREE_DESIGN)),
+    ...(look === "studio" ? studioDesign(bigWord, q) : isTech(look) ? [...TECH_DESIGNS[look](input.aspect), ...TECH_COMMON] : (LOOK_DESIGNS[look] ?? FREE_DESIGN)),
     hero,
     `The poster must contain these texts, each exactly once, with every Korean letter and number EXACTLY as given (same characters, same order, no translation, nothing added inside them): ${input.texts.map(q).join(", ")}. The shop name may also appear once more as a small signature.`,
     price ? `Show ${q(price)} once, large and prominent.${was ? ` ${q(was)} is the original price: show it smaller with a strike-through line, and never draw a line through ${q(price)}.` : ` There is no original price: no strike-through line anywhere and no second price.`}` : "",
     input.noMood ? "" : MOOD_COPY,
-    `Apart from the given texts${input.noMood ? "" : ", at most two emotional phrases"}${bigWord ? ` and the background word ${q(bigWord)}` : ""}, add no other words, numbers, prices, percentages, dates, logos or watermarks. ${bigWord ? "No other English words." : "Short English decoration words are not allowed either."}`,
+    `Apart from the given texts${input.noMood ? "" : ", at most two emotional phrases"}${bigWord ? ` and the background word ${q(bigWord)}` : ""}${english ? ` and the words ${q(english)}` : ""}, add no other words, numbers, prices, percentages, dates, logos or watermarks. ${bigWord || english ? "No other English words." : "Short English decoration words are not allowed either."}`,
     "No people unless the product description asks for one.",
   ]
     .filter(Boolean)
@@ -289,7 +384,8 @@ export async function addGrain(jpg: Buffer, amp = 14): Promise<Buffer> {
 export const FULL_TEXT_MODEL = "fal-ai/nano-banana-pro";
 
 /** srcs 가 비면 밑그림 없이 글→그림(F), 있으면 그림 고치기(edit) */
-async function render(prompt: string, srcs: string[], aspect: FullAspect, grain: boolean): Promise<Buffer> {
+/** grain = 필름 입자 세기 (0 이면 없음, grainFor) */
+async function render(prompt: string, srcs: string[], aspect: FullAspect, grain: number): Promise<Buffer> {
   const base = { prompt, aspect_ratio: aspect, resolution: "2K" as const, num_images: 1, output_format: "jpeg" as const };
   const res = srcs.length ? await falClient().subscribe(FULL_MODEL, { input: { ...base, image_urls: srcs } }) : await falClient().subscribe(FULL_TEXT_MODEL, { input: base });
   const url = ((res.data as { images?: { url?: string }[] }).images ?? [])[0]?.url ?? "";
@@ -297,7 +393,7 @@ async function render(prompt: string, srcs: string[], aspect: FullAspect, grain:
   const r = await fetch(url, { signal: AbortSignal.timeout(30_000) });
   if (!r.ok) throw new Error("download");
   const jpg = await sharp(Buffer.from(await r.arrayBuffer())).resize({ width: 2048, height: 2048, fit: "inside", withoutEnlargement: true }).jpeg({ quality: 88 }).toBuffer();
-  return grain ? addGrain(jpg) : jpg;
+  return grain ? addGrain(jpg, grain) : jpg;
 }
 
 export type FullResult = {
@@ -363,7 +459,7 @@ export async function fullRender(input: FullPromptInput & { image: string; photo
   const extra = hero ? { heroUsed: hero } : {};
   let last: FullResult | null = null;
   for (let tries = 1; tries <= 2; tries++) {
-    const jpg = await render(prompt, srcs, input.aspect, look === "real");
+    const jpg = await render(prompt, srcs, input.aspect, grainFor(look));
     const image = `data:image/jpeg;base64,${jpg.toString("base64")}`;
     const read: ReadResult = canCheck ? await readTexts(jpg) : { error: "AI 키 없음" };
     if (!read.texts) return { image, tries, checked: false, textOk: null, seen: [], missing: [], extraNumbers: [], priceIssues: [], readError: read.error, ...extra, prompt };

@@ -3,14 +3,21 @@ import { DRAFT_PALETTES, draftTexts, layoutDraft } from "@/components/admin/full
 import { EMPTY_SHOP } from "./options";
 import { ownCopy, EMPTY_OWN } from "./brief";
 import { existsSync } from "node:fs";
-import { CUSTOMER_LOOKS, INDUSTRY_LOOK_REFS, LOOK_INFO, draftFrom, isCustomerLook, isFullSize, lookImage, slotLooks } from "./fullEngine";
+import { CUSTOMER_LOOKS, DEFAULT_LOOKS, INDUSTRY_LOOK_REFS, LOOK_INFO, draftFrom, isCustomerLook, isFullSize, lookImage, slotLooks } from "./fullEngine";
+import { TECH_LOOKS } from "@/components/admin/fullDraft";
 
 /** 새 엔진 손님 화면 연결 (2026-11-19) */
 describe("기법 채우기", () => {
-  it("안 고르면 넷 1장씩, 무료 체험(2장)은 매거진 커버(누끼) + 풀 사진(사진이 배경) — 2026-11-20 테스터 의견", () => {
-    expect(slotLooks([], 4)).toEqual([...CUSTOMER_LOOKS]);
-    expect(slotLooks([], 4)).toEqual(["studio", "bleed", "block", "minimal"]);
+  it("안 고르면 짜임이 서로 다른 넷 1장씩, 무료 체험(2장)은 매거진 커버(누끼) + 풀 사진(사진이 배경) — 2026-11-20 테스터 의견", () => {
+    expect(slotLooks([], 4)).toEqual([...DEFAULT_LOOKS]);
+    expect(slotLooks([], 4)).toEqual(["studio", "arch", "halves", "sticker"]);
     expect(slotLooks([], 2)).toEqual(["studio", "bleed"]);
+  });
+  it("고르는 칸 = 매거진 커버 + 기법 8가지 + 풀 사진·컬러 블록·미니멀 (2026-11-20 사용자 기법 설명 묶음)", () => {
+    expect(CUSTOMER_LOOKS).toHaveLength(12);
+    for (const t of TECH_LOOKS) expect((CUSTOMER_LOOKS as readonly string[]).includes(t), t).toBe(true);
+    for (const l of CUSTOMER_LOOKS) expect(LOOK_INFO[l].name, l).toBeTruthy();
+    expect(new Set(CUSTOMER_LOOKS.map((l) => LOOK_INFO[l].name)).size).toBe(12);
   });
   it("예전 디자인(감성 사진·콜라주·사진 콜라주)은 고르는 칸에는 없지만 다시 열기·다른 디자인 받기용으로 알아본다", () => {
     for (const old of ["free", "now", "real"]) {
@@ -57,12 +64,17 @@ describe("밑그림 글", () => {
  * 고른 업종의 그 기법 레퍼런스가 있으면 그것, 없으면 기본 레퍼런스.
  */
 describe("업종별 레퍼런스", () => {
-  it("있으면 업종 것, 없거나 업종을 안 골랐으면 기본", () => {
+  it("업종을 골랐으면 그 업종 그림, 없으면 짜임 그림(null) — 다른 업종 그림을 보여 주지 않는다 (2026-11-20 사용자 \"네일을 고르면 매거진으로 정해지면 안 된다\")", () => {
     expect(lookImage("studio", "nail")).toBe("/create/looks/nail/studio.webp");
-    expect(lookImage("studio", "")).toBe(LOOK_INFO.studio.img);
-    expect(lookImage("bleed", "nail")).toBe(LOOK_INFO.bleed.img);
     const missing = CUSTOMER_LOOKS.find((l) => !INDUSTRY_LOOK_REFS.clinic?.includes(l));
-    if (missing) expect(lookImage(missing, "clinic")).toBe(LOOK_INFO[missing].img);
+    if (missing) expect(lookImage(missing, "clinic")).toBeNull();
+    // 매거진 커버 기본 그림(네일)을 카페에서 보여 주지 않는다
+    if (!INDUSTRY_LOOK_REFS.cafe?.includes("studio")) expect(lookImage("studio", "cafe")).toBeNull();
+  });
+  it("업종을 안 골랐거나 기타면 기본 그림", () => {
+    expect(lookImage("studio", "")).toBe(LOOK_INFO.studio.img);
+    expect(lookImage("studio", "etc")).toBe(LOOK_INFO.studio.img);
+    expect(lookImage("arch", "")).toBe(LOOK_INFO.arch.img);
   });
 
   it("기본 레퍼런스 그림이 적혀 있으면 실제 파일이 있다 (없으면 짜임 그림), 매거진 커버는 그림이 있다", () => {

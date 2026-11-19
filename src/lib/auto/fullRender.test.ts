@@ -3,7 +3,7 @@ import { describe, expect, it, vi } from "vitest";
 vi.mock("./imageGen", () => ({ falClient: () => ({}), removeBackground: async () => null }));
 vi.mock("./analyze", () => ({ AUTO_MODEL: "test", getClient: () => ({}), isAiConfigured: () => false }));
 
-import { FULL_ARTS, FULL_LAYOUT_HINTS, fullPrompt, priceProblems } from "./fullRender";
+import { FULL_ARTS, FULL_LAYOUT_HINTS, fullPrompt, grainFor, priceProblems } from "./fullRender";
 
 /** 가격 줄 (2026-11-17 시험: 정가 없는 판매가에 줄 · 같은 가격을 줄 그어 하나 더) */
 describe("가격 줄 지시·검사", () => {
@@ -195,5 +195,53 @@ describe("문구 직접 넣기면 감성 문구 없음 (2026-11-19)", () => {
     expect(fullPrompt({ ...base, look: "studio", noMood: true, bigWord: "STRAWBERRY" })).not.toContain("emotional");
     expect(fullPrompt({ ...base, look: "free" })).toContain("at most two short emotional Korean phrases");
     expect(fullPrompt({ ...base, look: "free" })).toContain("a vertical poster (3:4)");
+  });
+});
+
+/** 디자인 기법 8가지 (2026-11-20 사용자 기법 설명 묶음, 선택 A): 기법의 짜임 규칙이 지시문에 들어간다 */
+describe("디자인 기법 8가지", () => {
+  const base = { texts: ["겨울 한정", "유자 에이드", "6,500원", "달빛 카페"], art: "collage" as const, subject: "yuzu ade", industry: "cafe", aspect: "3:4" as const, price: "6,500원" };
+  const rules: Record<string, string[]> = {
+    arch: ["arch frame mask", "exactly half of the arch's width", "50-60% of the poster's width", "1.2-1.35 times", "at least 30% of the arch empty", "overlaps the arch's edge"],
+    halves: ["split layout", "the top 60% is a photograph", "darkest color in the photo", "bridges the two areas", "left-aligned"],
+    bento: ["bento grid", "4 columns", "25-35% of the whole area", "ONE dark accent cell", "5 to 7 cells"],
+    sticker: ["two or three die-cut stickers, never more", "starburst badge holding the price", "between -15 and +15 degrees", "thick white die-cut border", "#FFD84D"],
+    annotate: ["hand-drawn annotations", "highlighter stroke", "ONE pen color", "-6 and +6 degrees", "wobbly circle around the price", "At most five hand-drawn marks"],
+    duotone: ["duotone", "15-25%", "70-90%", "food or a drink, keep the product itself in its true", "pure white"],
+    receipt: ["receipt mock-up", "#FFFDF8", "torn zigzag", "dotted leader", "NO digits", "no card number"],
+    pattern: ["repeat pattern", "8-12% of the poster's width", "half-drop", "-18 and +18 degrees", "30-50% translucent veil", "No text outside the card"],
+  };
+  for (const [look, keys] of Object.entries(rules)) {
+    it(`${look}: 기법 규칙 + 공통 마감(옅은 그레인·접지 그림자·서체 둘·상품 색)`, () => {
+      const p = fullPrompt({ ...base, look: look as "arch" });
+      for (const k of keys) expect(p, k).toContain(k);
+      expect(p).toContain("very subtle paper-like grain");
+      expect(p).toContain("at most two in the whole poster");
+      expect(p).toContain("Colors come from the product itself");
+      // 밑그림 배치·붓글씨를 따라가지 않는다 (밑그림은 글 내용만)
+      expect(p).toContain("Use it ONLY for its content");
+      expect(p).not.toContain("brush calligraphy (it may mix");
+      expect(p).toContain('"6,500원"');
+    });
+  }
+  it("스플릿: 세로형은 위아래, 정사각은 좌우", () => {
+    expect(fullPrompt({ ...base, look: "halves" })).toContain("horizontal seam");
+    expect(fullPrompt({ ...base, look: "halves", aspect: "1:1" })).toContain("vertical seam");
+    expect(fullPrompt({ ...base, look: "halves", aspect: "1:1" })).toContain("the left 52-55% is a photograph");
+  });
+  it("영수증만 THANK YOU 를 허락하고, 다른 기법은 영어 장식 글자 금지 그대로", () => {
+    const r = fullPrompt({ ...base, look: "receipt" });
+    expect(r).toContain('and the words "THANK YOU"');
+    expect(r).toContain("No other English words.");
+    expect(fullPrompt({ ...base, look: "arch" })).toContain("Short English decoration words are not allowed");
+  });
+  it("필름 입자: 기법 8가지는 옅게(8), 실사 콜라주는 14, 나머지는 없음", () => {
+    expect(grainFor("arch")).toBe(8);
+    expect(grainFor("pattern")).toBe(8);
+    expect(grainFor("real")).toBe(14);
+    expect(grainFor("studio")).toBe(0);
+  });
+  it("사장님 사진이 있으면 그 상품을 그대로 다시 그린다", () => {
+    expect(fullPrompt({ ...base, look: "bento", heroPhoto: true })).toContain("Recreate THAT exact product faithfully");
   });
 });

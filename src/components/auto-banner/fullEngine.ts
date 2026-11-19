@@ -19,7 +19,10 @@ export function isFullSize(sizeId: string | undefined): sizeId is (typeof FULL_S
  * 손님이 고르는 디자인 네 가지 (2026-11-20 사용자 "텍스트 비하인드 매거진 디자인 빼고 나머지 3개는 별로" → 매거진 커버만 남기고 셋을 새로):
  * 매거진 커버(누끼 + 큰 배경 글자) · 풀 사진(사진이 화면 가득) · 컬러 블록(진한 단색 + 도형 밖으로 튀어나온 상품) · 미니멀(여백).
  */
-export const CUSTOMER_LOOKS = ["studio", "bleed", "block", "minimal"] as const satisfies readonly FullLook[];
+// 2026-11-20 사용자 기법 설명 묶음의 8가지를 더함 (TECH_LOOKS, 선택 A): 고르는 칸 = 12가지
+export const CUSTOMER_LOOKS = ["studio", "arch", "halves", "sticker", "annotate", "bento", "duotone", "receipt", "pattern", "bleed", "block", "minimal"] as const satisfies readonly FullLook[];
+/** 기법을 안 고르면 그리는 넷 (짜임이 서로 확실히 다르게: 누끼 + 큰 배경 글자 / 아치 틀 / 사진·글 나누기 / 스티커) */
+export const DEFAULT_LOOKS: readonly CustomerLook[] = ["studio", "arch", "halves", "sticker"];
 /** 예전 손님 디자인 (2026-11-19~20): 고르는 칸에서는 뺐지만 내 디자인에서 다시 열고 다른 디자인 받기는 그대로 되게 */
 export const LEGACY_LOOKS = ["free", "now", "real"] as const satisfies readonly FullLook[];
 export type CustomerLook = (typeof CUSTOMER_LOOKS)[number] | (typeof LEGACY_LOOKS)[number];
@@ -30,6 +33,14 @@ export const LOOK_INFO: Record<CustomerLook, { name: string; img: string | null 
   bleed: { name: "풀 사진", img: null },
   block: { name: "컬러 블록", img: null },
   minimal: { name: "미니멀", img: null },
+  arch: { name: "아치 프레임", img: null },
+  halves: { name: "스플릿", img: null },
+  bento: { name: "벤토 그리드", img: null },
+  sticker: { name: "스티커 배지", img: null },
+  annotate: { name: "손글씨 메모", img: null },
+  duotone: { name: "듀오톤", img: null },
+  receipt: { name: "영수증", img: null },
+  pattern: { name: "반복 패턴", img: null },
   free: { name: "감성 사진", img: "/create/looks/free.webp" },
   now: { name: "콜라주", img: "/create/looks/now.webp" },
   real: { name: "사진 콜라주", img: "/create/looks/real.webp" },
@@ -46,9 +57,14 @@ export const INDUSTRY_LOOK_REFS: Partial<Record<IndustryId, readonly CustomerLoo
   nail: ["studio"],
 };
 
-/** 디자인 고르는 칸에 보일 레퍼런스 그림: 고른 업종의 그 기법 레퍼런스가 있으면 그것, 없으면 기본 */
+/**
+ * 디자인 고르는 칸에 보일 레퍼런스 그림 (2026-11-20 사용자 "디자인 기법은 어떤 업종이든 정해져 있고, 예시 사진이 그 업종 주제로 그 디자인을 설명해야 한다"):
+ * 업종을 골랐으면 그 업종의 그 기법 그림, 없으면 짜임 그림(null) — 다른 업종 그림을 보여 주면 "이 업종 = 이 디자인"처럼 보여서.
+ * 업종을 안 골랐거나 기타면 기본 그림.
+ */
 export function lookImage(look: CustomerLook, industry: IndustryId | ""): string | null {
-  return industry && INDUSTRY_LOOK_REFS[industry]?.includes(look) ? `/create/looks/${industry}/${look}.webp` : LOOK_INFO[look].img;
+  if (!industry || industry === "etc") return LOOK_INFO[look].img;
+  return INDUSTRY_LOOK_REFS[industry]?.includes(look) ? `/create/looks/${industry}/${look}.webp` : null;
 }
 
 /** 무료 체험(2장)에서 기법을 안 골랐을 때 */
@@ -57,7 +73,7 @@ export const TRIAL_LOOKS: readonly CustomerLook[] = ["studio", "bleed"];
 
 /** 고른 기법으로 장수만큼 채운다 (안 고르면 넷 1장씩 · 무료 체험은 매거진 커버 + 감성 사진, 고른 게 장수보다 적으면 돌아가며) */
 export function slotLooks(chosen: readonly CustomerLook[], count: number): CustomerLook[] {
-  const base = chosen.length ? [...chosen] : count <= 2 ? [...TRIAL_LOOKS] : [...CUSTOMER_LOOKS];
+  const base = chosen.length ? [...chosen] : count <= 2 ? [...TRIAL_LOOKS] : [...DEFAULT_LOOKS];
   return Array.from({ length: count }, (_, i) => base[i % base.length]);
 }
 

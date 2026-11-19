@@ -80,7 +80,13 @@ export type DraftLayout = keyof typeof DRAFT_LAYOUTS;
 export const DRAFT_LAYOUT_IDS = Object.keys(DRAFT_LAYOUTS) as DraftLayout[];
 
 /** 사진 조건 (2026-11-18 사진이 AI 스럽다는 지적 → 조건 비교, C 스톡 사진은 사용자 "Pexels 는 필요 없겠다"로 뺌). 지시문은 서버 lib/auto/fullRender.ts */
-export const FULL_LOOKS = ["now", "plain", "owner", "real", "free", "nodraft", "studio", "bleed", "block", "minimal"] as const;
+/**
+ * 디자인 기법 8가지 (2026-11-20 사용자가 준 기법 설명 묶음 promo-design-techniques, 원본 규칙 docs/design/techniques/):
+ * 기법의 짜임 규칙만 지시문으로 옮긴다 — 설명 묶음의 예시 그림(상품·색·배치·문구)은 따라 하지 않는다 (사용자 지시).
+ * 사용자 선택 A: 매거진 커버처럼 그림 AI 가 기법을 지켜 디자인과 문구를 통째로 그린다.
+ */
+export const TECH_LOOKS = ["arch", "halves", "bento", "sticker", "annotate", "duotone", "receipt", "pattern"] as const;
+export const FULL_LOOKS = ["now", "plain", "owner", "real", "free", "nodraft", "studio", "bleed", "block", "minimal", ...TECH_LOOKS] as const;
 export type FullLook = (typeof FULL_LOOKS)[number];
 export const FULL_LOOK_LABELS: Record<FullLook, string> = {
   now: "지금 (비교용)",
@@ -93,11 +99,19 @@ export const FULL_LOOK_LABELS: Record<FullLook, string> = {
   bleed: "H 풀 사진",
   block: "I 컬러 블록",
   minimal: "J 미니멀",
+  arch: "K 아치 프레임",
+  halves: "L 스플릿",
+  bento: "M 벤토 그리드",
+  sticker: "N 스티커 배지",
+  annotate: "O 손글씨 메모",
+  duotone: "P 듀오톤",
+  receipt: "Q 영수증",
+  pattern: "R 반복 패턴",
 };
 /** 진짜 사진을 주인공으로 받는 조건 */
 /** 사장님 사진을 받는 조건: B(오려 붙임) · E·G(사진 속 상품을 그대로 다시 그림, 2026-11-19, 사진은 선택) */
 /** H·I·J (2026-11-20 새 손님 디자인) 도 사장님 사진 속 상품을 그대로 다시 그린다 */
-export const PHOTO_LOOKS: readonly FullLook[] = ["owner", "free", "studio", "bleed", "block", "minimal"];
+export const PHOTO_LOOKS: readonly FullLook[] = ["owner", "free", "studio", "bleed", "block", "minimal", ...TECH_LOOKS];
 
 type TextColors = { pill: string; pillText: string; ink: string; sub: string };
 type BlockOpts = { x: number; y: number; align: "left" | "right" | "center"; maxW: number; pointsW: number; head: number; colors: TextColors };

@@ -37,7 +37,103 @@ export function LookSketch({ look }: { look: CustomerLook }) {
             <path d="M36 88h8" className={line} />
           </>
         )}
-        {(look === "studio" || look === "free" || look === "now" || look === "real") && <path d="M20 30h40M20 38h28" className={line} />}
+        {look === "arch" && (
+          <>
+            {/* 아치 틀 + 같은 중심의 가는 바깥 아치 · 틀 안 아래 탁자 · 상품 · 테두리에 걸친 가격 */}
+            <path d="M24 88V54a16 16 0 0 1 32 0v34" className={line} />
+            <path d="M20.5 88V54a19.5 19.5 0 0 1 39 0v34" className={line} strokeWidth="0.7" />
+            <path d="M24 78h32" className={line} />
+            <rect x="35" y="62" width="10" height="16" rx="1.5" className={line} />
+            <circle cx="56" cy="76" r="5" className={line} />
+            <path d="M28 16h24M32 23h16M36 94h8" className={line} />
+          </>
+        )}
+        {look === "halves" && (
+          <>
+            {/* 위 60% 사진 · 아래 40% 글 판 · 경계에 걸친 상품 */}
+            <path d="M2 62h76" className={line} />
+            <rect x="32" y="26" width="16" height="40" rx="2" className={line} />
+            <path d="M10 72h18M10 79h36M10 85h24" className={line} strokeWidth="2" />
+            <rect x="10" y="89" width="14" height="5" rx="2.5" className={line} />
+          </>
+        )}
+        {look === "bento" && (
+          <>
+            {/* 큰 칸 하나 + 작은 칸들 (간격·모서리 같게) */}
+            <path d="M8 9h22" className={line} strokeWidth="2" />
+            <rect x="8" y="15" width="31" height="44" rx="4" className={line} />
+            <rect x="42" y="15" width="30" height="20" rx="4" className={line} />
+            <rect x="42" y="38" width="13" height="21" rx="4" className={line} />
+            <rect x="58" y="38" width="14" height="21" rx="4" className={line} />
+            <rect x="8" y="62" width="31" height="29" rx="4" className={line} />
+            <rect x="42" y="62" width="30" height="29" rx="4" className={line} />
+            <rect x="17" y="27" width="13" height="24" rx="2" className={line} />
+          </>
+        )}
+        {look === "sticker" && (
+          <>
+            {/* 굵은 제목 · 상품 · 별 배지 · 둘레 글자 원 배지 · 알약 스티커 */}
+            <path d="M10 12h34M10 21h26" className={line} strokeWidth="4" />
+            <rect x="32" y="40" width="16" height="38" rx="2" className={line} />
+            <path d="M20 47l2.5 5 5-2-2 5 5 2.5-5 2.5 2 5-5-2-2.5 5-2.5-5-5 2 2-5-5-2.5 5-2.5-2-5 5 2z" className={line} />
+            <circle cx="60" cy="48" r="9" className={line} />
+            <circle cx="60" cy="48" r="5.5" className={line} strokeWidth="0.7" />
+            <rect x="46" y="80" width="24" height="7" rx="3.5" className={line} transform="rotate(-8 58 83)" />
+          </>
+        )}
+        {look === "annotate" && (
+          <>
+            {/* 형광펜 제목 · 상품 · 손글씨 메모와 화살표 · 가격 동그라미 */}
+            <path d="M12 14h44" className={line} strokeWidth="2" />
+            <path d="M34 17h22" className={line} strokeWidth="3.5" opacity="0.5" />
+            <rect x="30" y="34" width="20" height="34" rx="2" className={line} />
+            <path d="M8 40h12M60 50h12" className={line} />
+            <path d="M14 44c2 6 7 9 14 9M27 51l2 2-3 1" className={line} />
+            <path d="M64 54c-2 5-6 8-12 9M53 61l-2 2 3 1" className={line} />
+            <path d="M47 84c0-5 18-5 18 0s-18 5-18 0c0-3 4-4 7-4" className={line} />
+          </>
+        )}
+        {look === "duotone" && (
+          <>
+            {/* 두 색 사진(빗금) · 큰 제목 · 흰 가격 */}
+            <path d="M2 40L40 2M2 64L64 2M2 88L78 12M14 98L78 34M38 98L78 58" className={line} strokeWidth="0.6" />
+            <path d="M10 16h40M10 26h30" className={line} strokeWidth="5" />
+            <rect x="32" y="42" width="16" height="36" rx="2" className={line} />
+            <path d="M10 88h18" className={line} strokeWidth="4" />
+          </>
+        )}
+        {look === "receipt" && (
+          <>
+            {/* 기울인 영수증(아래 지그재그) · 점선 · 바코드 · 옆 상품 */}
+            <g transform="rotate(-4 30 50)">
+              <path d="M10 12h38v66l-3.8 3-3.8-3-3.8 3-3.8-3-3.8 3-3.8-3-3.8 3-3.8-3-3.8 3-3.8-3z" className={line} />
+              <path d="M20 20h18M24 25h10" className={line} />
+              <path d="M14 31h30M14 56h30" className={line} strokeDasharray="2 2" />
+              <path d="M14 37h30M14 43h18M14 48h22" className={line} />
+              <path d="M17 62v8M19 62v8M22 62v8M23.5 62v8M27 62v8M30 62v8M31.5 62v8M35 62v8M38 62v8M40 62v8" className={line} strokeWidth="0.8" />
+            </g>
+            <rect x="56" y="30" width="14" height="32" rx="2" className={line} />
+          </>
+        )}
+        {look === "pattern" && (
+          <>
+            {/* 반 칸씩 밀린 작은 상품 무늬 · 가운데 흰 카드 */}
+            {[8, 26, 44, 62].flatMap((x) => [10, 30, 50, 70, 90].map((y, r) => <circle key={`${x}-${y}`} cx={x + (r % 2) * 9} cy={y} r="3" className={line} strokeWidth="0.8" />))}
+            <rect x="16" y="22" width="48" height="58" rx="5" className={line} fill="var(--color-subtle)" />
+            <path d="M30 32h20M26 39h28" className={line} />
+            <circle cx="40" cy="56" r="8" className={line} />
+            <path d="M34 72h12" className={line} />
+          </>
+        )}
+        {look === "studio" && (
+          <>
+            {/* 화면 밖으로 잘리는 큰 배경 글자 + 그 앞의 누끼 상품 · 왼쪽 위 글 덩어리 */}
+            <path d="M-2 40h14v30H-2M16 40h14v30M16 55h14M34 40v30h14M52 40h14l-7 30h0M70 40h12v30" className={line} strokeWidth="1" />
+            <rect x="30" y="50" width="20" height="38" rx="3" className={line} fill="var(--color-subtle)" />
+            <path d="M10 12h10M10 19h30M10 26h22" className={line} strokeWidth="2" />
+          </>
+        )}
+        {(look === "free" || look === "now" || look === "real") && <path d="M20 30h40M20 38h28" className={line} />}
       </svg>
     </span>
   );
