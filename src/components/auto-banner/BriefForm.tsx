@@ -394,6 +394,8 @@ export function BriefForm(p: Props) {
         </div>
       </Row>
 
+      {/* 문구를 맡기면 알릴 내용 · 메뉴·가격 · 혜택·기간만 남긴다 (2026-11-20 사용자 지시: 나머지는 PROMO 가 정함) */}
+      {p.brief.copyMode === "own" && (
       <Row title="사진" count={`${p.photos.length + p.docs.length}/6`}>
         <div className="grid gap-3 sm:grid-cols-2">
           <PhotoGroup title="배너에 넣을 사진" items={p.photos} max={3} onAdd={() => photoRef.current?.click()} onRemove={(i) => {
@@ -421,11 +423,17 @@ export function BriefForm(p: Props) {
           )}
         </div>
       </Row>
+      )}
 
-      <Row title="넣고 싶은 것" optional count={`${p.brief.model.length}/${MODEL_MAX}`}>
-        <input className={INPUT} value={p.brief.model} maxLength={MODEL_MAX} onChange={(e) => p.onBrief({ model: e.target.value })} placeholder={`예) ${ex.model}`} aria-label="넣고 싶은 것" />
-      </Row>
+      {/* "넣고 싶은 것"이 무엇을 쓰는 칸인지 모르겠다는 의견 (2026-11-20) → 직접 쓰기에서만, 그림 한가운데 크게 그릴 것이라고 이름에 */}
+      {p.brief.copyMode === "own" && (
+        <Row title="크게 그릴 것" optional count={`${p.brief.model.length}/${MODEL_MAX}`}>
+          <input className={INPUT} value={p.brief.model} maxLength={MODEL_MAX} onChange={(e) => p.onBrief({ model: e.target.value })} placeholder={`예) ${ex.model}`} aria-label="크게 그릴 것" />
+        </Row>
+      )}
 
+      {/* 세부 설정(사진 느낌·색·말투…)은 예전 방식(전단지·X배너·현수막)에만 쓰여 새 홍보물(포스터·SNS)에서는 뺌, 맡기기면 뺌 */}
+      {p.brief.copyMode === "own" && !isFullSize(p.size) && (
       <Row title="세부 설정" optional>
         <button type="button" onClick={p.onToggleOptions} aria-expanded={p.optionsOpen} className="press flex h-12 w-full items-center justify-between rounded-btn border border-line bg-white px-4 text-left text-sm text-body hover:border-ink">
           <span className="truncate">사진 느낌 · 주 색 · 손님층 · 말투 · 글자 크기 · 장식</span>
@@ -435,6 +443,7 @@ export function BriefForm(p: Props) {
         </button>
         {p.optionsOpen && <div className="mt-3">{p.options}</div>}
       </Row>
+      )}
 
       {/* 아래 고정 주문 띠: 고른 내용 · 크레딧 · 만들기 (주황은 이 버튼 하나) */}
       <div className="sticky bottom-0 z-10 -mx-5 border-t border-line bg-white px-5 py-3 sm:py-4 xl:hidden">
