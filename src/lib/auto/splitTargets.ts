@@ -150,6 +150,21 @@ export function blendPlate(orig: Uint8Array, erased: Uint8Array, weight: Uint8Ar
   return out;
 }
 
+/**
+ * 잔상 줄이기 (2026-11-20 사용자 "오브제가 이동하고 나면 잔상이 남는데 너무 크다"): 글자 덩어리는 글자 모양 대신 글자를 감싸는 네모 칸을 지운다.
+ * 글자 모양대로 지우면 그 모양이 유리처럼 볼록한 잔상으로 남았다 (docs/compare/42-plate-ab.jpg). pad = 네모 너비·높이에 대한 바깥 여유 비율.
+ */
+export function boxMask(mask: Uint8Array, w: number, h: number, pad: number): Uint8Array {
+  let x0 = w, y0 = h, x1 = -1, y1 = -1;
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) if (mask[y * w + x] > 8) { if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; }
+  const out = new Uint8Array(w * h);
+  if (x1 < 0) return out;
+  const px = (x1 - x0 + 1) * pad, py = (y1 - y0 + 1) * pad;
+  const ax = Math.max(0, Math.floor(x0 - px)), bx = Math.min(w - 1, Math.ceil(x1 + px)), ay = Math.max(0, Math.floor(y0 - py)), by = Math.min(h - 1, Math.ceil(y1 + py));
+  for (let y = ay; y <= by; y++) out.fill(255, y * w + ax, y * w + bx + 1);
+  return out;
+}
+
 export type PixelBox = { x0: number; y0: number; x1: number; y1: number };
 
 /** 0~1000 네모 → 원본 픽셀 네모. pad = 네모 너비·높이에 대한 바깥 여유 비율. 그림 밖으로는 안 나감 */

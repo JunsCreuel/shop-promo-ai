@@ -2,7 +2,7 @@ import "server-only";
 import sharp from "sharp";
 import { falClient } from "./imageGen";
 import { AUTO_MODEL, getClient } from "./analyze";
-import { blendPlate, knockOutBackground, parseTargets, softenMask, toPixelBox, type SplitKind, type SplitTarget } from "./splitTargets";
+import { blendPlate, boxMask, knockOutBackground, parseTargets, softenMask, toPixelBox, type SplitKind, type SplitTarget } from "./splitTargets";
 
 /**
  * 원본 크기로 나누기 시험 (2026-11-19 사용자 "포토샵 느낌으로 오브제를 집어 옮기고, 글자도 넣고 지우되 화질이 깨지면 안 된다").
@@ -145,7 +145,11 @@ async function eraseAndBlend(imageUrl: string, rgb: Buffer, w: number, h: number
   const plateBuf = await download(plateUrl);
   const meta = await sharp(plateBuf).metadata();
   const erased = await sharp(plateBuf).resize(w, h, { fit: "fill" }).removeAlpha().raw().toBuffer();
-  const weight = await sharp(dilated, { raw: { width: w, height: h, channels: 1 } }).blur(2).extractChannel(0).raw().toBuffer();
+  // 잔상 줄이기 (2026-11-20 사용자 "오브제가 이동하고 나면 잔상이 너무 크다"): 지운 그림을 지운 자리 둘레로 넉넉히(짧은 변의 약 2%) 넓혀 쓰고
+  // 경계는 넓게(시그마 6, 약 15px) 섞는다. 물건에서 멀어지면 지운 그림과 원본이 거의 같아 이음매가 안 보인다 (예전 2px 경계는 밝기 차이가 윤곽선처럼 남음)
+  const margin = Math.max(8, Math.round(Math.min(w, h) * 0.01));
+  const reach = await sharp(dilated, { raw: { width: w, height: h, channels: 1 } }).blur(margin).threshold(6).extractChannel(0).raw().toBuffer();
+  const weight = await sharp(reach, { raw: { width: w, height: h, channels: 1 } }).blur(6).extractChannel(0).raw().toBuffer();
   const mixed = blendPlate(rgb, erased, weight, w, h);
   const plate = await sharp(Buffer.from(mixed.buffer, mixed.byteOffset, mixed.byteLength), { raw: { width: w, height: h, channels: 3 } }).webp({ lossless: true }).toBuffer();
   return { plate, native: { w: meta.width ?? 0, h: meta.height ?? 0 } };
@@ -243,7 +247,11 @@ export async function splitFullRes(input: { image: string; hint?: string; plate?
 
   // 지울 자리 = 오린 것 전부를 합쳐 넓힌 것 (가장자리 테두리·그림자 찌꺼기까지 — 실제 사이트에서 접시를 뗀 자리에 테두리가 옅게 남아 4 → 7 로 넓힘)
   const union = Buffer.alloc(w * h);
-  for (const g of got) for (let i = 0; i < union.length; i++) if (g.mask[i] > union[i]) union[i] = g.mask[i];
+  // 글자 덩어리는 글자 모양 대신 감싸는 네모 칸을 지운다 (글자 모양 잔상 방지, 2026-11-20)
+  for (const g of got) {
+    const area = g.t.kind === "text" ? boxMask(g.mask, w, h, 0.04) : g.mask;
+    for (let i = 0; i < union.length; i++) if (area[i] > union[i]) union[i] = area[i];
+  }
   const mode = input.plate ?? "eraser";
   const t1 = Date.now();
   const [er, ai] = await Promise.all([
