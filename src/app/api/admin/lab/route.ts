@@ -12,7 +12,7 @@ import { DRAFT_LAYOUT_IDS, type DraftLayout } from "@/components/admin/fullDraft
  * POST /api/admin/lab — 포스터 시험 (관리자만, 크레딧 없음, 하루 30번)
  *   기본: 글씨까지 이미지 AI 가 통째로 그리기
  *   mode "full": 평평한 밑그림 한 장 전체를 이미지 AI 가 광고 이미지로 다시 그리고 글자를 읽어 대조 (2026-11-17 전체 렌더 시험)
- *     look = 사진 조건 (2026-11-18, now·A plain·B owner·D real), B 는 photo(올린 사진)
+ *     look = 사진 조건 (2026-11-18, now·A plain·B owner·D real · 11-19 E free·F nodraft·G studio), B·E·G 는 photo(올린 사진), G 는 bigWord(배경 큰 글자)
  */
 const s = (n: number) => z.string().trim().max(n).default("");
 const bodySchema = z.object({
@@ -53,6 +53,8 @@ const fullSchema = z.object({
   look: z.enum(FULL_LOOKS).default("now"),
   /** B: 주인공으로 쓸 진짜 사진 (브라우저가 줄여 보냄) */
   photo: z.string().max(7_000_000).regex(/^data:image\/(?:jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/).optional(),
+  /** G: 배경 큰 글자 (영어 한 단어, 2026-11-19) */
+  bigWord: z.string().trim().max(14).regex(/^[A-Za-z]*$/).default(""),
 });
 
 export const maxDuration = 240;
@@ -67,11 +69,11 @@ export async function POST(request: Request) {
     // mode 가 있는 요청은 전체 렌더뿐 (3D 마무리 시험은 2026-11-18 지움)
     if ("mode" in body) {
       // 진짜 사진 (B 올린 사진). 없으면 그 조건은 쓸 수 없다
-      // B 는 사진이 꼭 있어야 하고, E 는 사진이 있으면 그 상품을 그대로 다시 그린다 (선택)
+      // B 는 사진이 꼭 있어야 하고, E·G 는 사진이 있으면 그 상품을 그대로 다시 그린다 (선택)
       if (body.look === "owner" && !body.photo) throw new HttpError(400, "invalid_request", "주인공으로 쓸 사진을 먼저 올려 주세요.");
       const photo = PHOTO_LOOKS.includes(body.look) ? body.photo : undefined;
       try {
-        const out = await fullRender({ image: body.image, texts: body.texts, art: body.art, subject: body.subject, industry: body.industry, aspect: body.aspect, layout: body.layout, price: body.price, was: body.was, look: body.look, photo });
+        const out = await fullRender({ image: body.image, texts: body.texts, art: body.art, subject: body.subject, industry: body.industry, aspect: body.aspect, layout: body.layout, price: body.price, was: body.was, look: body.look, photo, bigWord: body.bigWord });
         return NextResponse.json({ ok: true, ...out });
       } catch (e) {
         const code = String((e as { status?: unknown }).status ?? (e instanceof Error ? e.message.slice(0, 20) : "api"));

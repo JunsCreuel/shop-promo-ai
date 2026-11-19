@@ -25,5 +25,7 @@ describe("전체 렌더 업종 예시", () => {
     expect(d.headline.split("\n").length).toBeLessThanOrEqual(2);
     expect(d.points.split("\n").length).toBeLessThanOrEqual(2);
     expect(draftTexts(d).length).toBeGreaterThanOrEqual(5);
+    // G 배경 큰 글자: 영어 대문자 한 단어, 시험 화면 칸 14자 안
+    expect(p.bigWord).toMatch(/^[A-Z]{2,14}$/);
   });
 });

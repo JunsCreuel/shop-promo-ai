@@ -19,6 +19,8 @@ export type FullPreset = {
   aspect: DraftAspect;
   /** 밑그림 배치 (8개가 여섯 가지를 고루 쓰게) */
   layout: DraftLayout;
+  /** G 스튜디오 톤온톤의 배경 큰 글자 (영어 대문자 한 단어, 2026-11-19) */
+  bigWord: string;
 };
 
 export const FULL_PRESETS: FullPreset[] = [
@@ -31,6 +33,7 @@ export const FULL_PRESETS: FullPreset[] = [
     palette: "rose",
     aspect: "4:5",
     layout: "card",
+    bigWord: "NAIL",
   },
   {
     id: "hair",
@@ -41,6 +44,7 @@ export const FULL_PRESETS: FullPreset[] = [
     palette: "mocha",
     aspect: "1:1",
     layout: "right",
+    bigWord: "HAIR",
   },
   {
     id: "chicken",
@@ -51,6 +55,7 @@ export const FULL_PRESETS: FullPreset[] = [
     palette: "chicken",
     aspect: "1:1",
     layout: "left",
+    bigWord: "CHICKEN",
   },
   {
     id: "pilates",
@@ -61,6 +66,7 @@ export const FULL_PRESETS: FullPreset[] = [
     palette: "sage",
     aspect: "4:5",
     layout: "heroTop",
+    bigWord: "PILATES",
   },
   {
     id: "academy",
@@ -71,6 +77,7 @@ export const FULL_PRESETS: FullPreset[] = [
     palette: "navy",
     aspect: "1:1",
     layout: "center",
+    bigWord: "ENGLISH",
   },
   {
     id: "flower",
@@ -81,6 +88,7 @@ export const FULL_PRESETS: FullPreset[] = [
     palette: "forest",
     aspect: "4:5",
     layout: "split",
+    bigWord: "FLOWER",
   },
   {
     id: "pet",
@@ -91,6 +99,7 @@ export const FULL_PRESETS: FullPreset[] = [
     palette: "mint",
     aspect: "1:1",
     layout: "center",
+    bigWord: "GROOMING",
   },
   {
     id: "cafe",
@@ -101,5 +110,6 @@ export const FULL_PRESETS: FullPreset[] = [
     palette: "berry",
     aspect: "4:5",
     layout: "right",
+    bigWord: "STRAWBERRY",
   },
 ];

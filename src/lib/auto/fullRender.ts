@@ -51,8 +51,26 @@ const REAL_ART =
 const PHOTO_HERO =
   "The hero is the object in the second image: a real photograph, already cut out. Place it large in the open area of the layout as a cut-out with a clean white sticker outline and a soft shadow. It must stay that real photograph: keep its exact shape, colors, textures and details; do not redraw, re-imagine, beautify, relight or add anything to it. It must not cover any text. Do not add any other hero object.";
 
-/** 밑그림에 묶이지 않고 새로 디자인하는 조건 (E·F) */
-export const FREE_LOOKS: readonly FullLook[] = ["free", "nodraft"];
+/** 밑그림에 묶이지 않고 새로 디자인하는 조건 (E·F·G) */
+export const FREE_LOOKS: readonly FullLook[] = ["free", "nodraft", "studio"];
+
+/**
+ * G 스튜디오 톤온톤 (2026-11-19 사용자가 큰 카페 브랜드의 딸기 라떼 인스타 포스터를 보여 주며 "약간 저런 느낌을 원한다").
+ * 레퍼런스의 문구·배치는 옮기지 않고 기법만: 상품 색 한 가지 계열 · 장소 없는 스튜디오 바탕 · 화면보다 큰 배경 글자(잘림) ·
+ * 깔끔한 고딕 제목 · 글은 한 덩어리 · 핵심 낱말만 색 · 넓은 여백 · 재료 몇 개만. 동그란 배지는 금지 (2026-11-12 사용자 지시).
+ */
+function studioDesign(bigWord: string, q: (t: string) => string): string[] {
+  return [
+    "Style: a clean, modern brand social-media poster of a top Korean cafe franchise, shot in a photo studio, tone-on-tone.",
+    "Color: build the whole poster from ONE color family taken from the product itself (for a strawberry drink: soft strawberry pinks and a deep berry red), plus white. The background is a seamless studio backdrop in a light tint of that color (a slightly deeper wall and a lighter floor are fine). No room, cafe interior, window, wooden table, plants or any place behind the product.",
+    bigWord
+      ? `Background typography: the English word ${q(bigWord)} in enormous, heavy uppercase sans-serif letters, so large that it runs off the edge and is cropped by the frame (it may run vertically). Print it in the same color family, only slightly lighter or deeper than the backdrop, so it reads as a texture behind everything, not as a message. The product stands in front of it and overlaps it. Spell it exactly ${q(bigWord)}.`
+      : "",
+    "Make the product the hero: large, at least half of the poster's height, standing in the lower half, lit with soft studio light and a soft contact shadow. Around its base only a few fresh ingredients that are really in it (for example whole and halved strawberries, a mint leaf, a small drip of its sauce). No other props.",
+    "Typography: the headline in a clean, bold, modern Korean sans-serif (not brush, calligraphy or hand-lettering); the other texts in the same family, smaller. Put the texts together as one block in the calm empty area (usually the top-left): a small rounded pill label on top, then the headline, then one short line in which one or two key words are in the accent color. The price is large and clean, close to the text block or the product. Short info lines become small pills in one row. No round badges, stamps or seals.",
+    "Generous calm empty space. At most two small decorations, or none. The shop name small, once.",
+  ].filter(Boolean);
+}
 
 const FREE_DESIGN = [
   "Design freedom: you are the art director of a top Korean food and lifestyle advertising studio. Design the layout, typography and composition from scratch for the strongest, most appetizing poster.",
@@ -100,7 +118,7 @@ function priceLines(price: string, was: string, q: (t: string) => string): strin
   return out;
 }
 
-export type FullPromptInput = { texts: string[]; art: FullArt; subject: string; industry: string; aspect: FullAspect; layout?: DraftLayout; price?: string; was?: string; look?: FullLook; heroPhoto?: boolean };
+export type FullPromptInput = { texts: string[]; art: FullArt; subject: string; industry: string; aspect: FullAspect; layout?: DraftLayout; price?: string; was?: string; look?: FullLook; heroPhoto?: boolean; /** G 배경 큰 글자 (영어 한 단어, 비우면 안 넣음) */ bigWord?: string };
 
 export function fullPrompt(input: FullPromptInput): string {
   const q = (t: string) => `"${t.replace(/"/g, "'")}"`;
@@ -134,7 +152,9 @@ export function fullPrompt(input: FullPromptInput): string {
 function freePrompt(input: FullPromptInput, look: FullLook, q: (t: string) => string, subject: string, industry: string): string {
   const price = (input.price ?? "").trim();
   const was = (input.was ?? "").trim();
-  const photo = Boolean(input.heroPhoto) && look === "free";
+  const photo = Boolean(input.heroPhoto) && (look === "free" || look === "studio");
+  // 배경 큰 글자는 영어 대문자 한 단어만 (글자 검사가 영어를 대조하지 않으므로 지시문에서만 막는다)
+  const bigWord = look === "studio" ? (input.bigWord ?? "").replace(/[^A-Za-z]/g, "").toUpperCase().slice(0, 14) : "";
   const opening =
     look === "nodraft"
       ? `Create ${FORMAT[input.aspect]} finished Korean promotional poster image for a ${industry}.`
@@ -146,12 +166,14 @@ function freePrompt(input: FullPromptInput, look: FullLook, q: (t: string) => st
       : `Choose the one product this ${industry} sells that the texts are about, and make it the hero.`;
   return [
     opening,
-    ...FREE_DESIGN,
+    ...(look === "studio" ? studioDesign(bigWord, q) : FREE_DESIGN),
     hero,
     `The poster must contain these texts, each exactly once, with every Korean letter and number EXACTLY as given (same characters, same order, no translation, nothing added inside them): ${input.texts.map(q).join(", ")}. The shop name may also appear once more as a small signature.`,
     price ? `Show ${q(price)} once, large and prominent.${was ? ` ${q(was)} is the original price: show it smaller with a strike-through line, and never draw a line through ${q(price)}.` : ` There is no original price: no strike-through line anywhere and no second price.`}` : "",
     MOOD_COPY,
-    "Apart from the given texts and at most two emotional phrases, add no other words, numbers, prices, percentages, dates, logos or watermarks. Short English decoration words are not allowed either.",
+    bigWord
+      ? `Apart from the given texts, at most two emotional phrases and the background word ${q(bigWord)}, add no other words, numbers, prices, percentages, dates, logos or watermarks. No other English words.`
+      : "Apart from the given texts and at most two emotional phrases, add no other words, numbers, prices, percentages, dates, logos or watermarks. Short English decoration words are not allowed either.",
     "No people unless the product description asks for one.",
   ]
     .filter(Boolean)

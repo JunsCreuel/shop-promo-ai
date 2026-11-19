@@ -154,3 +154,31 @@ describe("E 직관적인 배치 · 실제 상품 사진 (2026-11-19)", () => {
     expect(fullPrompt({ ...base, look: "free" }).startsWith("This image is a rough draft")).toBe(true);
   });
 });
+
+describe("G 스튜디오 톤온톤 (2026-11-19)", () => {
+  const base = { texts: ["생딸기", "라떼", "6,500원", "오후 세시 카페"], art: "collage" as const, subject: "strawberry latte", industry: "cafe", aspect: "4:5" as const, price: "6,500원" };
+  it("상품 색 한 계열 · 장소 없는 스튜디오 · 고딕 제목 · 동그란 배지 금지", () => {
+    const g = fullPrompt({ ...base, look: "studio" });
+    expect(g).toContain("ONE color family");
+    expect(g).toContain("No room, cafe interior");
+    expect(g).toContain("not brush, calligraphy or hand-lettering");
+    expect(g).toContain("No round badges");
+    // E 의 붓글씨 지시는 쓰지 않는다
+    expect(g).not.toContain("brush calligraphy (it may mix");
+  });
+  it("배경 큰 글자는 영어 대문자 한 단어로만, 그 낱말만 영어를 허용", () => {
+    const g = fullPrompt({ ...base, look: "studio", bigWord: "straw berry!" });
+    expect(g).toContain('"STRAWBERRY" in enormous');
+    expect(g).toContain('the background word "STRAWBERRY"');
+    expect(g).not.toContain("Short English decoration words are not allowed");
+  });
+  it("배경 큰 글자가 없으면 영어 금지 그대로, 다른 조건에서는 무시", () => {
+    expect(fullPrompt({ ...base, look: "studio" })).toContain("Short English decoration words are not allowed");
+    expect(fullPrompt({ ...base, look: "free", bigWord: "STRAWBERRY" })).not.toContain("STRAWBERRY");
+  });
+  it("사진이 있으면 E 처럼 그 상품을 그대로 다시 그린다", () => {
+    const g = fullPrompt({ ...base, look: "studio", heroPhoto: true });
+    expect(g.startsWith("The first image is a rough draft")).toBe(true);
+    expect(g).toContain("Recreate THAT exact product faithfully");
+  });
+});

@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { drawCraft, type CraftAssets } from "./craftDraw";
-import { DRAFT_FONT, DRAFT_LAYOUTS, DRAFT_LAYOUT_IDS, DRAFT_PALETTES, FULL_LOOKS, FULL_LOOK_LABELS, draftMissing, draftTexts, layoutDraft, type DraftAspect, type DraftInput, type DraftLayout, type DraftOp, type DraftPaletteId, type FullLook } from "./fullDraft";
+import { DRAFT_FONT, DRAFT_LAYOUTS, DRAFT_LAYOUT_IDS, DRAFT_PALETTES, FULL_LOOKS, FULL_LOOK_LABELS, PHOTO_LOOKS, draftMissing, draftTexts, layoutDraft, type DraftAspect, type DraftInput, type DraftLayout, type DraftOp, type DraftPaletteId, type FullLook } from "./fullDraft";
 import { FULL_PRESETS, type FullPreset } from "./fullPresets";
 
 /** 올린 사진을 긴 변 2000px JPEG 로 줄인다 (서버 한도 안으로) */
@@ -89,6 +89,8 @@ export function FullLab() {
   // 사진 조건 (2026-11-18): B 는 올린 사진
   const [look, setLook] = useState<FullLook>("now");
   const [photo, setPhoto] = useState<string | null>(null);
+  // G 배경 큰 글자 (영어 한 단어)
+  const [bigWord, setBigWord] = useState("");
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState<string | null>(null);
   const [result, setResult] = useState<Result | null>(null);
@@ -141,6 +143,7 @@ export function FullLab() {
     setPreset(p.id);
     setD(p.draft);
     setSubject(p.subject);
+    setBigWord(p.bigWord);
     setIndustry(p.industry);
     setPalette(p.palette);
     setAspect(p.aspect);
@@ -164,7 +167,7 @@ export function FullLab() {
     try {
       await draw();
       const image = canvas.current!.toDataURL("image/jpeg", 0.92);
-      const extra = (look === "owner" || look === "free") && photo ? { photo } : {};
+      const extra = { ...(PHOTO_LOOKS.includes(look) && photo ? { photo } : {}), ...(look === "studio" ? { bigWord: bigWord.trim() } : {}) };
       const res = await fetch("/api/admin/lab", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ mode: "full", image, texts: draftTexts(d), art: "collage", aspect, layout, subject, industry, price: d.price.trim(), was: d.was.trim(), look, ...extra }) });
       const data = (await res.json().catch(() => null)) as ({ ok?: boolean; message?: string } & Partial<Result>) | null;
       if (!res.ok || !data?.ok || !data.image) return setMsg(data?.message ?? "만들지 못했어요.");
@@ -269,10 +272,16 @@ export function FullLab() {
             </button>
           ))}
         </div>
-        {(look === "owner" || look === "free") && (
+        {look === "studio" && (
+          <label className="text-sm text-muted md:col-span-2">
+            배경 큰 글자 (영어 한 단어, 비우면 안 넣음)
+            <input value={bigWord} onChange={(e) => setBigWord(e.target.value.replace(/[^A-Za-z]/g, "").toUpperCase())} maxLength={14} className={INPUT} />
+          </label>
+        )}
+        {PHOTO_LOOKS.includes(look) && (
           <div className="flex flex-wrap items-center gap-3 md:col-span-2">
             <label className="text-sm text-muted">
-              {look === "free" ? "실제 상품 사진 (선택, 넣으면 그 상품을 그대로 다시 그림 · 배경 지우기 약 25원)" : "주인공으로 쓸 진짜 사진 (서버가 배경을 지움, 약 25원)"}
+              {look !== "owner" ? "실제 상품 사진 (선택, 넣으면 그 상품을 그대로 다시 그림 · 배경 지우기 약 25원)" : "주인공으로 쓸 진짜 사진 (서버가 배경을 지움, 약 25원)"}
               <input type="file" accept="image/jpeg,image/png,image/webp" onChange={pickPhoto} className="block text-sm text-ink" />
             </label>
             {/* eslint-disable-next-line @next/next/no-img-element -- 올린 사진 미리보기 (data URL, 저장하지 않음) */}
