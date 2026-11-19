@@ -4,22 +4,45 @@ import { HOME_HREF } from "@/config/site";
 import type { ReactNode } from "react";
 
 /**
- * 로그인·회원가입 화면 틀 (2026-11-17 사용자 지시: 어두운 바탕 위에 가운데 뜬 흰 카드 하나).
- * 카드 위 가운데 로고, 오른쪽 위 닫기(첫 화면으로).
+ * 로그인·회원가입 화면 틀.
+ * 2026-11-17 사용자 지시: 어두운 바탕 위에 가운데 뜬 흰 카드 하나 (카드 위 가운데 로고, 오른쪽 위 닫기 = 첫 화면으로).
+ * 2026-11-19 사용자 지시 "로그인 화면이 이런 형식으로"(영상 서비스 가입 창) → 사용자 선택 "가게에 걸린 장면 사진":
+ * PC 는 카드를 둘로 나눠 왼쪽 = 사진 한 장이 판을 가득 + 아래로 갈수록 어두워지며 체크 목록, 오른쪽 = 가입 칸. 휴대폰은 예전처럼 카드 하나.
+ * 사진(public/auth/login-scene.webp) = 시험 화면 "장면 사진"으로 빈 액자가 걸린 카페를 그리고, 우리 매거진 커버 레퍼런스(가짜 가게)를
+ * 액자 종이에 코드로 끼워 넣은 것 (AI 에 포스터를 넣으라고 하면 다른 포스터를 지어내서). 그 서비스의 그림·문구·로고 줄은 옮기지 않음.
  */
+const POINTS = ["카드뉴스 · 포스터 · 전단지 · 배너를 한곳에서", "적은 내용으로 서로 다른 디자인 4개", "카드 등록 없이 무료 체험"];
+
 export default function AuthLayout({ children }: { children: ReactNode }) {
   return (
     <div className="flex min-h-screen items-center justify-center bg-ink/45 px-4 py-10">
-      <div className="relative w-full max-w-[440px] rounded-panel bg-white px-6 pb-8 pt-12 shadow-float md:px-10">
-        <Link href={HOME_HREF} aria-label="닫기" className="press absolute right-3 top-3 inline-flex h-11 w-11 items-center justify-center rounded-full text-muted hover:bg-subtle hover:text-ink">
-          <svg width="18" height="18" viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" aria-hidden>
-            <path d="M5 5l10 10M15 5L5 15" />
-          </svg>
-        </Link>
-        <div className="mb-8 text-center text-2xl text-ink">
-          <Logo />
+      <div className="relative grid w-full max-w-[440px] overflow-hidden rounded-panel bg-white shadow-float md:max-w-[880px] md:grid-cols-2">
+        <div className="relative hidden overflow-hidden bg-ink md:block" aria-hidden>
+          {/* eslint-disable-next-line @next/next/no-img-element -- 우리가 만든 장면 사진 (정적, 판을 가득) */}
+          <img src="/auth/login-scene.webp" alt="" width={880} height={1179} className="absolute inset-0 h-full w-full object-cover" />
+          <div className="absolute inset-x-0 bottom-0 h-3/5 bg-gradient-to-t from-ink/85 via-ink/40 to-transparent" />
+          <ul className="absolute inset-x-0 bottom-0 space-y-3 p-9">
+            {POINTS.map((p) => (
+              <li key={p} className="flex items-center gap-3 text-base font-medium text-white">
+                <svg width="16" height="16" viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="shrink-0 text-white/75">
+                  <path d="M4 10.5l4 4 8-9" />
+                </svg>
+                {p}
+              </li>
+            ))}
+          </ul>
         </div>
-        {children}
+        <div className="relative px-6 pb-8 pt-12 md:flex md:min-h-[600px] md:flex-col md:justify-center md:px-12 md:py-14">
+          <Link href={HOME_HREF} aria-label="닫기" className="press absolute right-3 top-3 inline-flex h-11 w-11 items-center justify-center rounded-full text-muted hover:bg-subtle hover:text-ink">
+            <svg width="18" height="18" viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" aria-hidden>
+              <path d="M5 5l10 10M15 5L5 15" />
+            </svg>
+          </Link>
+          <div className="mb-8 text-center text-2xl text-ink">
+            <Logo />
+          </div>
+          {children}
+        </div>
       </div>
     </div>
   );
