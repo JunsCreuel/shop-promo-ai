@@ -3,13 +3,22 @@ import { DRAFT_PALETTES, draftTexts, layoutDraft } from "@/components/admin/full
 import { EMPTY_SHOP } from "./options";
 import { ownCopy, EMPTY_OWN } from "./brief";
 import { existsSync } from "node:fs";
-import { CUSTOMER_LOOKS, INDUSTRY_LOOK_REFS, LOOK_INFO, draftFrom, isFullSize, lookImage, slotLooks } from "./fullEngine";
+import { CUSTOMER_LOOKS, INDUSTRY_LOOK_REFS, LOOK_INFO, draftFrom, isCustomerLook, isFullSize, lookImage, slotLooks } from "./fullEngine";
 
 /** 새 엔진 손님 화면 연결 (2026-11-19) */
 describe("기법 채우기", () => {
-  it("안 고르면 넷 1장씩, 무료 체험(2장)은 매거진 커버 + 감성 사진", () => {
+  it("안 고르면 넷 1장씩, 무료 체험(2장)은 매거진 커버(누끼) + 풀 사진(사진이 배경) — 2026-11-20 테스터 의견", () => {
     expect(slotLooks([], 4)).toEqual([...CUSTOMER_LOOKS]);
-    expect(slotLooks([], 2)).toEqual(["studio", "free"]);
+    expect(slotLooks([], 4)).toEqual(["studio", "bleed", "block", "minimal"]);
+    expect(slotLooks([], 2)).toEqual(["studio", "bleed"]);
+  });
+  it("예전 디자인(감성 사진·콜라주·사진 콜라주)은 고르는 칸에는 없지만 다시 열기·다른 디자인 받기용으로 알아본다", () => {
+    for (const old of ["free", "now", "real"]) {
+      expect((CUSTOMER_LOOKS as readonly string[]).includes(old)).toBe(false);
+      expect(isCustomerLook(old)).toBe(true);
+      expect(LOOK_INFO[old as "free"].name).toBeTruthy();
+    }
+    expect(isCustomerLook("plain")).toBe(false);
   });
   it("고른 게 장수보다 적으면 돌아가며 채운다", () => {
     expect(slotLooks(["studio"], 4)).toEqual(["studio", "studio", "studio", "studio"]);
@@ -49,10 +58,15 @@ describe("밑그림 글", () => {
  */
 describe("업종별 레퍼런스", () => {
   it("있으면 업종 것, 없거나 업종을 안 골랐으면 기본", () => {
-    expect(lookImage("now", "cafe")).toBe("/create/looks/cafe/now.webp");
-    expect(lookImage("now", "")).toBe(LOOK_INFO.now.img);
+    expect(lookImage("studio", "nail")).toBe("/create/looks/nail/studio.webp");
+    expect(lookImage("studio", "")).toBe(LOOK_INFO.studio.img);
+    expect(lookImage("bleed", "nail")).toBe(LOOK_INFO.bleed.img);
     const missing = CUSTOMER_LOOKS.find((l) => !INDUSTRY_LOOK_REFS.clinic?.includes(l));
     if (missing) expect(lookImage(missing, "clinic")).toBe(LOOK_INFO[missing].img);
+  });
+
+  it("고르는 칸의 디자인 네 가지는 기본 레퍼런스 그림 파일이 있다", () => {
+    for (const look of CUSTOMER_LOOKS) expect(existsSync(`public${LOOK_INFO[look].img}`), look).toBe(true);
   });
 
   it("목록에 적힌 레퍼런스 그림은 모두 실제 파일이 있다", () => {

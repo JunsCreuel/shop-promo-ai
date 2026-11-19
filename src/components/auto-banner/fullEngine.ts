@@ -15,16 +15,26 @@ export function isFullSize(sizeId: string | undefined): sizeId is (typeof FULL_S
 }
 
 /** 손님이 고르는 기법 넷 (시험 화면의 G·E·지금·D). 손님에게는 기법 이름 대신 레퍼런스 그림과 짧은 이름 */
-export const CUSTOMER_LOOKS = ["studio", "free", "now", "real"] as const satisfies readonly FullLook[];
-export type CustomerLook = (typeof CUSTOMER_LOOKS)[number];
+/**
+ * 손님이 고르는 디자인 네 가지 (2026-11-20 사용자 "텍스트 비하인드 매거진 디자인 빼고 나머지 3개는 별로" → 매거진 커버만 남기고 셋을 새로):
+ * 매거진 커버(누끼 + 큰 배경 글자) · 풀 사진(사진이 화면 가득) · 컬러 블록(진한 단색 + 도형 밖으로 튀어나온 상품) · 미니멀(여백).
+ */
+export const CUSTOMER_LOOKS = ["studio", "bleed", "block", "minimal"] as const satisfies readonly FullLook[];
+/** 예전 손님 디자인 (2026-11-19~20): 고르는 칸에서는 뺐지만 내 디자인에서 다시 열고 다른 디자인 받기는 그대로 되게 */
+export const LEGACY_LOOKS = ["free", "now", "real"] as const satisfies readonly FullLook[];
+export type CustomerLook = (typeof CUSTOMER_LOOKS)[number] | (typeof LEGACY_LOOKS)[number];
+export const ALL_CUSTOMER_LOOKS = [...CUSTOMER_LOOKS, ...LEGACY_LOOKS] as const;
 export const LOOK_INFO: Record<CustomerLook, { name: string; img: string }> = {
   studio: { name: "매거진 커버", img: "/create/looks/studio.webp" },
+  bleed: { name: "풀 사진", img: "/create/looks/bleed.webp" },
+  block: { name: "컬러 블록", img: "/create/looks/block.webp" },
+  minimal: { name: "미니멀", img: "/create/looks/minimal.webp" },
   free: { name: "감성 사진", img: "/create/looks/free.webp" },
   now: { name: "콜라주", img: "/create/looks/now.webp" },
   real: { name: "사진 콜라주", img: "/create/looks/real.webp" },
 };
 export function isCustomerLook(v: unknown): v is CustomerLook {
-  return typeof v === "string" && (CUSTOMER_LOOKS as readonly string[]).includes(v);
+  return typeof v === "string" && (ALL_CUSTOMER_LOOKS as readonly string[]).includes(v);
 }
 /**
  * 업종별 레퍼런스 (2026-11-20 테스터 의견 "업종을 고르면 디자인을 고를 때 그 업종에서 쓴 레퍼런스가 보여야 하고 싶은 생각이 든다").
@@ -32,14 +42,7 @@ export function isCustomerLook(v: unknown): v is CustomerLook {
  * 지금: 콜라주는 업종 예시 8개(시험 화면 콜라주), 매거진 커버·감성 사진·사진 콜라주는 기본 그림의 업종만 — 나머지는 새 엔진으로 만들어 채운다.
  */
 export const INDUSTRY_LOOK_REFS: Partial<Record<IndustryId, readonly CustomerLook[]>> = {
-  nail: ["studio", "now"],
-  hair: ["now"],
-  food: ["now"],
-  cafe: ["free", "now"],
-  fitness: ["real", "now"],
-  academy: ["now"],
-  store: ["now"],
-  etc: ["now"],
+  nail: ["studio"],
 };
 
 /** 디자인 고르는 칸에 보일 레퍼런스 그림: 고른 업종의 그 기법 레퍼런스가 있으면 그것, 없으면 기본 */
@@ -48,7 +51,8 @@ export function lookImage(look: CustomerLook, industry: IndustryId | ""): string
 }
 
 /** 무료 체험(2장)에서 기법을 안 골랐을 때 */
-export const TRIAL_LOOKS: readonly CustomerLook[] = ["studio", "free"];
+/** 테스터 의견대로 1번 = 누끼(매거진 커버), 2번 = 사진이 배경을 덮은 것(풀 사진) */
+export const TRIAL_LOOKS: readonly CustomerLook[] = ["studio", "bleed"];
 
 /** 고른 기법으로 장수만큼 채운다 (안 고르면 넷 1장씩 · 무료 체험은 매거진 커버 + 감성 사진, 고른 게 장수보다 적으면 돌아가며) */
 export function slotLooks(chosen: readonly CustomerLook[], count: number): CustomerLook[] {

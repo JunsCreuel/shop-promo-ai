@@ -52,7 +52,7 @@ const PHOTO_HERO =
   "The hero is the object in the second image: a real photograph, already cut out. Place it large in the open area of the layout as a cut-out with a clean white sticker outline and a soft shadow. It must stay that real photograph: keep its exact shape, colors, textures and details; do not redraw, re-imagine, beautify, relight or add anything to it. It must not cover any text. Do not add any other hero object.";
 
 /** 밑그림에 묶이지 않고 새로 디자인하는 조건 (E·F·G) */
-export const FREE_LOOKS: readonly FullLook[] = ["free", "nodraft", "studio"];
+export const FREE_LOOKS: readonly FullLook[] = ["free", "nodraft", "studio", "bleed", "block", "minimal"];
 
 /**
  * G 스튜디오 톤온톤 (2026-11-19 사용자가 큰 카페 브랜드의 딸기 라떼 인스타 포스터를 보여 주며 "약간 저런 느낌을 원한다").
@@ -73,6 +73,36 @@ function studioDesign(bigWord: string, q: (t: string) => string): string[] {
     "Generous calm empty space. At most two small decorations, or none. The shop name small, once.",
   ].filter(Boolean);
 }
+
+/**
+ * 새 손님 디자인 세 가지 (2026-11-20 사용자 "텍스트 비하인드 매거진 디자인 빼고 나머지 3개는 별로" + 테스터 "1번은 사진을 딴 버전, 2번은 사진이 배경으로 덮인 버전처럼 다양하게"):
+ * 매거진 커버(G)처럼 기법이 분명한 디자인으로 바꾼다 — 짜임이 서로 확실히 다르게: 누끼+큰 배경 글자 / 사진 가득 / 컬러 블록 / 여백.
+ * 붓글씨·낙서·스티커처럼 "AI 가 꾸민 티"가 나는 장식은 쓰지 않는다.
+ */
+/** H 풀 사진: 사진 한 장이 포스터 전체를 덮고 글은 사진 위에 */
+const BLEED_DESIGN = [
+  "Style: a premium lifestyle advertising photograph used as a poster. ONE full-bleed photograph covers the entire poster from edge to edge: no color panels, frames, borders, bands or plain empty areas.",
+  "Scene: the product in a real, inviting setting that suits the shop (a cafe table by a window, a restaurant table, a salon station, a flower shop counter…), natural light, shallow depth of field, a calm background and rich, true-to-life colors. The product is the hero: large, at least half of the poster's height, part of the photograph (not a cut-out sticker).",
+  "Typography: a clean, bold, modern Korean sans-serif (not brush, calligraphy or hand-lettering). The texts sit directly on the photograph in its calmest area (usually the top third): a small rounded pill label, then the large headline, then one short line. Keep them readable with a soft natural shade or light gradient in the photo behind them, never with solid boxes or panels. The price is large and clean near the product. Short info lines become small translucent pills in one row. The shop name small, once.",
+  "No stickers, doodles, sparkles, badges, stamps or cut-paper shapes. At most one subtle decoration, or none.",
+];
+/** I 컬러 블록: 진한 단색 바탕 + 큰 도형 + 도형 밖으로 튀어나온 누끼 상품 */
+const BLOCK_DESIGN = [
+  "Style: a bold, modern graphic poster like a top Korean food and lifestyle brand's Instagram post: flat, confident and high-contrast.",
+  "Color: the whole background is ONE strong, saturated solid color taken from the product (for example a deep berry red for strawberry, a warm amber for fried chicken, a calm sage green for skincare), with one large simple geometric shape behind the product, a big circle or an arch, in a lighter tint of the same color. No photographed scenery, room, table or surface.",
+  "Make the product the hero as a clean cut-out photograph standing in front of that shape and breaking out of it: part of the product extends beyond the shape's edge (frame-breaking), with a soft shadow. Large, at least half of the poster's height. At most two of its fresh ingredients as small clean cut-outs.",
+  "Typography: a huge, heavy, modern Korean sans-serif headline in two stacked lines at the top-left, in white or a very dark tone of the same color for strong contrast; a small rounded pill label above it and one short line below it. The price in a bold rounded pill in a contrasting color near the product. Short info lines as small pills in one row. The shop name small, once, at the bottom.",
+  "A flat graphic finish: no gradients or glow, no doodles, no stickers other than the product, no round badges or stamps. At most two small simple shapes (dots or a short line) as accents.",
+];
+/** J 미니멀: 넓은 여백 · 상품 하나 · 단정한 글자 */
+const MINIMAL_DESIGN = [
+  "Style: a calm, premium minimalist print ad, like a high-end brand poster in a gallery: lots of empty space, restraint and elegance.",
+  "Background: a warm off-white or very light neutral paper tone (a light tint of the product's color is fine), clean and flat. No scenery, room, table or props.",
+  "The product appears once as a refined studio photograph, either as a clean cut-out with a soft shadow or inside a single neat rectangular photo frame, in the upper or middle part, about a third to half of the poster's height. Nothing else around it.",
+  "Typography: small, refined and well spaced. The headline in an elegant modern Korean typeface (a refined serif or a light sans-serif), not heavy and not brush, with generous letter spacing. All texts centered or aligned on one clean axis below the product, with one thin hairline rule between the headline and the details. The price clear but understated. The shop name small at the bottom. At most two text colors (a dark ink and one muted accent).",
+  "No pills, badges, stickers, doodles, sparkles or any other decoration.",
+];
+const LOOK_DESIGNS: Partial<Record<FullLook, string[]>> = { bleed: BLEED_DESIGN, block: BLOCK_DESIGN, minimal: MINIMAL_DESIGN };
 
 const FREE_DESIGN = [
   "Design freedom: you are the art director of a top Korean food and lifestyle advertising studio. Design the layout, typography and composition from scratch for the strongest, most appetizing poster.",
@@ -156,7 +186,7 @@ export function fullPrompt(input: FullPromptInput): string {
 function freePrompt(input: FullPromptInput, look: FullLook, q: (t: string) => string, subject: string, industry: string): string {
   const price = (input.price ?? "").trim();
   const was = (input.was ?? "").trim();
-  const photo = Boolean(input.heroPhoto) && (look === "free" || look === "studio");
+  const photo = Boolean(input.heroPhoto) && PHOTO_LOOKS.includes(look) && look !== "owner";
   // 배경 큰 글자는 영어 대문자 한 단어만 (글자 검사가 영어를 대조하지 않으므로 지시문에서만 막는다)
   const bigWord = look === "studio" ? (input.bigWord ?? "").replace(/[^A-Za-z]/g, "").toUpperCase().slice(0, 14) : "";
   const opening =
@@ -170,7 +200,7 @@ function freePrompt(input: FullPromptInput, look: FullLook, q: (t: string) => st
       : `Choose the one product this ${industry} sells that the texts are about, and make it the hero.`;
   return [
     opening,
-    ...(look === "studio" ? studioDesign(bigWord, q) : FREE_DESIGN),
+    ...(look === "studio" ? studioDesign(bigWord, q) : (LOOK_DESIGNS[look] ?? FREE_DESIGN)),
     hero,
     `The poster must contain these texts, each exactly once, with every Korean letter and number EXACTLY as given (same characters, same order, no translation, nothing added inside them): ${input.texts.map(q).join(", ")}. The shop name may also appear once more as a small signature.`,
     price ? `Show ${q(price)} once, large and prominent.${was ? ` ${q(was)} is the original price: show it smaller with a strike-through line, and never draw a line through ${q(price)}.` : ` There is no original price: no strike-through line anywhere and no second price.`}` : "",

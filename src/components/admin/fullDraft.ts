@@ -80,7 +80,7 @@ export type DraftLayout = keyof typeof DRAFT_LAYOUTS;
 export const DRAFT_LAYOUT_IDS = Object.keys(DRAFT_LAYOUTS) as DraftLayout[];
 
 /** 사진 조건 (2026-11-18 사진이 AI 스럽다는 지적 → 조건 비교, C 스톡 사진은 사용자 "Pexels 는 필요 없겠다"로 뺌). 지시문은 서버 lib/auto/fullRender.ts */
-export const FULL_LOOKS = ["now", "plain", "owner", "real", "free", "nodraft", "studio"] as const;
+export const FULL_LOOKS = ["now", "plain", "owner", "real", "free", "nodraft", "studio", "bleed", "block", "minimal"] as const;
 export type FullLook = (typeof FULL_LOOKS)[number];
 export const FULL_LOOK_LABELS: Record<FullLook, string> = {
   now: "지금 (비교용)",
@@ -90,10 +90,14 @@ export const FULL_LOOK_LABELS: Record<FullLook, string> = {
   free: "E 밑그림 느슨하게",
   nodraft: "F 밑그림 없이 통째로",
   studio: "G 스튜디오 톤온톤",
+  bleed: "H 풀 사진",
+  block: "I 컬러 블록",
+  minimal: "J 미니멀",
 };
 /** 진짜 사진을 주인공으로 받는 조건 */
 /** 사장님 사진을 받는 조건: B(오려 붙임) · E·G(사진 속 상품을 그대로 다시 그림, 2026-11-19, 사진은 선택) */
-export const PHOTO_LOOKS: readonly FullLook[] = ["owner", "free", "studio"];
+/** H·I·J (2026-11-20 새 손님 디자인) 도 사장님 사진 속 상품을 그대로 다시 그린다 */
+export const PHOTO_LOOKS: readonly FullLook[] = ["owner", "free", "studio", "bleed", "block", "minimal"];
 
 type TextColors = { pill: string; pillText: string; ink: string; sub: string };
 type BlockOpts = { x: number; y: number; align: "left" | "right" | "center"; maxW: number; pointsW: number; head: number; colors: TextColors };

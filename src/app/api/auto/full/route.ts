@@ -9,7 +9,8 @@ import { rateLimit } from "@/lib/security/rateLimit";
 import { isImageConfigured } from "@/lib/auto/imageGen";
 import { FULL_ASPECTS, fullRender } from "@/lib/auto/fullRender";
 import { DRAFT_LAYOUT_IDS, type DraftLayout } from "@/components/admin/fullDraft";
-import { CUSTOMER_LOOKS } from "@/components/auto-banner/fullEngine";
+import { ALL_CUSTOMER_LOOKS } from "@/components/auto-banner/fullEngine";
+import { PHOTO_LOOKS } from "@/components/admin/fullDraft";
 
 /**
  * POST /api/auto/full — 손님 화면의 새 홍보물 한 장 (2026-11-19 사용자 결정 "테스트한 걸 소비자 화면으로").
@@ -27,7 +28,8 @@ const bodySchema = z.object({
   ticket: z.string().max(60).optional(),
   image: z.string().max(7_000_000).regex(IMAGE),
   texts: z.array(z.string().trim().min(1).max(40)).min(1).max(10),
-  look: z.enum(CUSTOMER_LOOKS),
+  // 새 디자인 넷 + 예전 디자인 셋 (예전에 만든 것의 다른 디자인 받기)
+  look: z.enum(ALL_CUSTOMER_LOOKS),
   aspect: z.enum(FULL_ASPECTS),
   layout: z.enum(DRAFT_LAYOUT_IDS as [DraftLayout, ...DraftLayout[]]).default("left"),
   subject: z.string().trim().max(200).default(""),
@@ -55,7 +57,7 @@ export async function POST(request: Request) {
     if (!perIp.ok || !global.ok) throw new HttpError(429, "quota_exceeded", "오늘 만들 수 있는 횟수를 다 썼어요. 내일 다시 해 주세요.");
 
     charge = await chargeCredits(user, "redraw", body.ticket);
-    const photo = body.look === "free" || body.look === "studio" ? body.photo : undefined;
+    const photo = PHOTO_LOOKS.includes(body.look) ? body.photo : undefined;
     const out = await fullRender({ image: body.image, texts: body.texts, art: "collage", subject: body.subject, industry: body.industry, aspect: body.aspect, layout: body.layout, price: body.price, was: body.was, look: body.look, photo, bigWord: body.look === "studio" ? body.bigWord : "", noMood: body.noMood });
     if (!out.checked || !out.textOk) {
       console.warn("[auto/full] 글자 검사 통과 못 함", body.look, out.readError ?? "", out.missing.join("/"), out.extraNumbers.join("/"), out.priceIssues.join("/"));
