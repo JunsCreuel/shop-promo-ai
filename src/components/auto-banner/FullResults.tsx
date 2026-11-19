@@ -44,7 +44,7 @@ type Slot = { look: CustomerLook; status: "loading" | "done" | "error"; image?: 
 
 const ASPECT_CLASS: Record<DraftAspect, string> = { "1:1": "aspect-square", "4:5": "aspect-[4/5]", "3:4": "aspect-[3/4]" };
 
-export function FullResults({ job, saved, onCredits, onSaved }: { job: FullJob; saved?: (string | null)[]; onCredits?: (credits: number | null) => void; onSaved?: (designId: string) => void }) {
+export function FullResults({ job, saved, onCredits, onSaved, onProgress }: { job: FullJob; saved?: (string | null)[]; onCredits?: (credits: number | null) => void; onSaved?: (designId: string) => void; onProgress?: (states: Slot["status"][]) => void }) {
   // 다시 열었으면 저장된 그림 그대로 (그리지 않음), 새로 만들면 장수만큼 "제작 중"
   const [slots, setSlotsState] = useState<Slot[]>(() =>
     saved ? job.looks.map((look, i) => (saved[i] ? { look, status: "done", image: saved[i] as string } : { look, status: "error", message: "다시 그려 주세요." })) : job.looks.map((look) => ({ look, status: "loading" })),
@@ -78,6 +78,11 @@ export function FullResults({ job, saved, onCredits, onSaved }: { job: FullJob; 
       onSaved?.(res.id);
     });
   }
+  // 만드는 과정 패널에 장마다 상태를 알린다 (2026-11-19 만드는 과정 보여 주기)
+  useEffect(() => {
+    onProgress?.(slots.map((x) => x.status));
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- 상태가 바뀔 때만
+  }, [slots]);
   const [picked, setPicked] = useState<number | null>(null);
   const { save, retry } = useSaveFiles();
   const live = useRef(job.id);
@@ -156,7 +161,7 @@ export function FullResults({ job, saved, onCredits, onSaved }: { job: FullJob; 
                 // eslint-disable-next-line @next/next/no-img-element -- 서버가 준 그림 (data URL)
                 <img src={s.image} alt={`${LOOK_INFO[s.look].name} 디자인`} className={`block w-full ${ASPECT_CLASS[job.aspect]} object-cover`} />
               ) : s.status === "loading" ? (
-                <span className={`flex w-full ${ASPECT_CLASS[job.aspect]} animate-pulse items-center justify-center bg-subtle text-sm text-muted`}>PROMO가 제작 중…</span>
+                <span className={`flex w-full ${ASPECT_CLASS[job.aspect]} animate-pulse items-center justify-center bg-subtle text-sm text-muted`}>{`${LOOK_INFO[s.look].name} 그리는 중…`}</span>
               ) : (
                 <span className={`flex w-full ${ASPECT_CLASS[job.aspect]} items-center justify-center bg-subtle px-3 text-center text-sm text-muted`}>{s.message}</span>
               )}

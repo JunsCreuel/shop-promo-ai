@@ -18,7 +18,9 @@ import { moodFrom, parsePrompt, type Parsed } from "./parse";
 import { clearPrompt, peekPrompt } from "./promptStore";
 import { BriefForm } from "./BriefForm";
 import { EMPTY_BRIEF, INDUSTRIES, briefText, missingOf, ownCopy, type Brief } from "./brief";
-import { FULL_SIZE_ASPECT, draftFrom, isFullSize, slotLooks } from "./fullEngine";
+import { FULL_SIZE_ASPECT, LOOK_INFO, draftFrom, isFullSize, slotLooks } from "./fullEngine";
+import { MakeProgress } from "./MakeProgress";
+import { makeSteps, type SlotState } from "./makeSteps";
 import { FullResults, type FullJob } from "./FullResults";
 import { LivePreview } from "./LivePreview";
 import { fullJobFromDesign } from "./fullSave";
@@ -193,6 +195,10 @@ export default function AutoCreate({ initialName = "", initialIndustry = "", per
   const [savedId, setSavedId] = useState<string | null>(null);
   // 새 엔진(전체 렌더) 결과 — 포스터·SNS 피드 (2026-11-19)
   const [fullJob, setFullJob] = useState<FullJob | null>(null);
+  // 만드는 과정 보여 주기 (2026-11-19): 만들기를 누른 때·넣은 사진 장수·위에 보일 한 줄, 장마다 상태. 처음 만들기가 끝나면 멈춘다 (다시 그리기는 칸에서)
+  const [make, setMake] = useState<{ at: number; photos: number; summary: string } | null>(null);
+  const [slotStates, setSlotStates] = useState<SlotState[] | null>(null);
+  const makeDone = useRef(false);
   // 내 디자인에서 다시 연 새 홍보물의 저장된 그림 (2026-11-19 보안 점검 1번)
   const [fullSaved, setFullSaved] = useState<(string | null)[] | undefined>(undefined);
   const fullSeq = useRef(0);
@@ -531,6 +537,14 @@ export default function AutoCreate({ initialName = "", initialIndustry = "", per
     const nextOpt = { ...opt, look: lk };
     setParsed(p);
     setOpt(nextOpt);
+    const size = nextOpt.sizes[0];
+    makeDone.current = false;
+    setSlotStates(null);
+    setMake(
+      isFullSize(size)
+        ? { at: Date.now(), photos: photosRef.current.length, summary: [shop.name.trim(), INDUSTRIES.find((i) => i.id === brief.industry)?.label, SIZE_SHORT[size]].filter(Boolean).join(" · ") }
+        : null,
+    );
     setAi({ status: "loading" });
     void runAi(t, nextOpt, images, true, shop);
   }
@@ -922,6 +936,7 @@ export default function AutoCreate({ initialName = "", initialIndustry = "", per
       if (full) {
         setSavedId(d.id);
         setFullSaved(full.saved);
+        setMake(null);
         setFullJob({ ...full.job, id: ++fullSeq.current });
         return;
       }
@@ -1118,14 +1133,40 @@ export default function AutoCreate({ initialName = "", initialIndustry = "", per
         {outOfCredits}
         {parsed && (research || ai.status !== "idle") && (
           <div className="space-y-3">
-            <ResearchStatus state={research} />
-            <AiStatus ai={ai} onRetry={submit} />
+            {/* 새 엔진 상품은 만드는 과정 패널이 "찾는 중·만드는 중"을 보여 주므로 여기서는 결과만 */}
+            {!(make && research?.status === "loading") && <ResearchStatus state={research} />}
+            {!(make && (ai.status === "loading" || ai.status === "error" || ai.status === "off")) && <AiStatus ai={ai} onRetry={submit} />}
           </div>
+        )}
+        {make && (
+          <MakeProgress
+            summary={make.summary}
+            startedAt={make.at}
+            steps={makeSteps({
+              photos: make.photos,
+              research: research?.status ?? null,
+              analyzing: ai.status === "loading",
+              analyzed: ai.status === "done",
+              planFailed: ai.status === "error" || ai.status === "off",
+              slots: fullJob ? fullJob.looks.map((look, i) => ({ name: LOOK_INFO[look].name, state: slotStates?.[i] ?? "loading" })) : null,
+            })}
+          />
         )}
         {fullJob && (
           <section className="space-y-4">
             <h2 className="text-xl font-bold">{SIZE_SHORT[fullJob.sizeId] ?? ""}</h2>
-            <FullResults key={fullJob.id} job={fullJob} saved={fullSaved} onCredits={(c) => setCredits({ balance: c, out: false })} onSaved={(id) => setSavedId(id)} />
+            <FullResults
+              key={fullJob.id}
+              job={fullJob}
+              saved={fullSaved}
+              onCredits={(c) => setCredits({ balance: c, out: false })}
+              onSaved={(id) => setSavedId(id)}
+              onProgress={(st) => {
+                if (makeDone.current) return;
+                setSlotStates(st);
+                if (!st.includes("loading")) makeDone.current = true;
+              }}
+            />
           </section>
         )}
         {!fullJob && !isFullSize(opt.sizes[0]) && (result || ai.status === "loading") && (

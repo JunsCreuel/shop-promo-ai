@@ -1,0 +1,84 @@
+"use client";
+
+import { useEffect, useState } from "react";
+import { elapsedLabel, type Step } from "./makeSteps";
+
+/**
+ * 만드는 과정 보여 주기 (2026-11-19 사용자 지시): 만들기를 누른 뒤 "PROMO가 제작 중…" 한 줄 대신
+ * 위에 적은 내용 한 줄 + 흐르는 시간, 아래에 실제로 끝난 단계만 체크되는 목록 (단계 계산은 makeSteps.ts).
+ * 다 끝나면 한 줄로 접히고 걸린 시간에서 멈춘다.
+ */
+function Mark({ state }: { state: Step["state"] }) {
+  if (state === "done")
+    return (
+      <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-ink text-white" aria-hidden>
+        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round">
+          <path d="m5 12.5 4.5 4.5L19 7.5" />
+        </svg>
+      </span>
+    );
+  if (state === "doing") return <span className="inline-block h-5 w-5 shrink-0 animate-spin rounded-full border-2 border-line border-t-ink" aria-hidden />;
+  if (state === "fail")
+    return (
+      <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-danger/10 text-xs font-bold text-danger" aria-hidden>
+        !
+      </span>
+    );
+  return <span className="h-5 w-5 shrink-0 rounded-full border-2 border-line" aria-hidden />;
+}
+
+const TEXT: Record<Step["state"], string> = { done: "text-body", doing: "font-semibold text-ink", wait: "text-faint", fail: "text-danger" };
+
+export function MakeProgress({ summary, startedAt, steps }: { summary: string; startedAt: number; steps: Step[] }) {
+  const running = steps.some((s) => s.state === "doing" || s.sub?.some((x) => x.state === "doing"));
+  const [now, setNow] = useState(() => Date.now());
+  useEffect(() => {
+    if (!running) return;
+    const t = window.setInterval(() => setNow(Date.now()), 1000);
+    return () => window.clearInterval(t);
+  }, [running]);
+  const last = steps[steps.length - 1];
+
+  return (
+    <section className="rounded-card border border-line bg-white" aria-live="polite">
+      <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 px-4 py-3">
+        <span className="flex min-w-0 items-center gap-2 text-sm font-semibold text-ink">
+          <span className={`h-2 w-2 shrink-0 rounded-full ${running ? "animate-pulse bg-brand-500" : "bg-ink"}`} aria-hidden />
+          <span className="truncate">{summary}</span>
+        </span>
+        <span className="text-sm text-muted tabular-nums">
+          {running ? (
+            <>
+              만드는 중 · <b className="font-semibold text-ink">{elapsedLabel(now - startedAt)}</b> / 보통 1분 안팎
+            </>
+          ) : (
+            `${last.label} · ${elapsedLabel(now - startedAt)}`
+          )}
+        </span>
+      </div>
+      {running && (
+        <ol className="space-y-0 border-t border-line-soft px-4 py-3">
+          {steps.map((s, i) => (
+            <li key={s.id} className="relative pb-3 last:pb-0">
+              {i < steps.length - 1 && <span className="absolute left-[9px] top-6 h-[calc(100%-18px)] w-px bg-line" aria-hidden />}
+              <div className="flex items-center gap-3">
+                <Mark state={s.state} />
+                <span className={`text-sm ${TEXT[s.state]}`}>{s.label}</span>
+              </div>
+              {s.sub && (
+                <ul className="mt-2 grid gap-1.5 pl-8 sm:grid-cols-2">
+                  {s.sub.map((x) => (
+                    <li key={x.id} className="flex items-center gap-2">
+                      <Mark state={x.state} />
+                      <span className={`text-sm ${TEXT[x.state]}`}>{x.label}</span>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </li>
+          ))}
+        </ol>
+      )}
+    </section>
+  );
+}

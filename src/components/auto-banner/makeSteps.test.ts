@@ -37,6 +37,10 @@ describe("만드는 과정 단계", () => {
     expect(states(makeSteps({ ...base, research: "error" }))[1]).toBe("fail:주변 시세를 찾지 못했어요");
   });
 
+  it("문구·배치를 정하지 못하면 그 단계가 실패로 보인다", () => {
+    expect(states(makeSteps({ ...base, analyzing: false, planFailed: true }))[1]).toBe("fail:문구와 배치를 정하지 못했어요");
+  });
+
   it("걸린 시간 표시", () => {
     expect(elapsedLabel(0)).toBe("0:00");
     expect(elapsedLabel(12_400)).toBe("0:12");
