@@ -134,6 +134,22 @@ export function knockOutBackground(rgba: Uint8Array, w: number, h: number): Uint
   return kept < solid * 0.15 ? rgba : out;
 }
 
+/**
+ * 지운 배경 되돌려 붙이기 (2026-11-19, 재 보니 지우는 모델이 그림 전체를 다시 만들어 남겨 둔 작은 글자·솔잎·가게 이름까지 미세하게 바뀜):
+ * weight(0~255, 지운 자리 = 255, 경계는 부드럽게) 만큼만 지운 그림, 나머지는 원본 픽셀 그대로. orig·erased = RGB 3채널, weight = 1채널.
+ */
+export function blendPlate(orig: Uint8Array, erased: Uint8Array, weight: Uint8Array, w: number, h: number): Uint8Array {
+  const out = new Uint8Array(w * h * 3);
+  for (let p = 0; p < w * h; p++) {
+    const k = weight[p] / 255;
+    for (let c = 0; c < 3; c++) {
+      const i = p * 3 + c;
+      out[i] = k === 0 ? orig[i] : k === 1 ? erased[i] : Math.round(orig[i] + (erased[i] - orig[i]) * k);
+    }
+  }
+  return out;
+}
+
 export type PixelBox = { x0: number; y0: number; x1: number; y1: number };
 
 /** 0~1000 네모 → 원본 픽셀 네모. pad = 네모 너비·높이에 대한 바깥 여유 비율. 그림 밖으로는 안 나감 */

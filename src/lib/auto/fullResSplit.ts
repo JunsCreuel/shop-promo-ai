@@ -2,7 +2,7 @@ import "server-only";
 import sharp from "sharp";
 import { falClient } from "./imageGen";
 import { AUTO_MODEL, getClient } from "./analyze";
-import { knockOutBackground, parseTargets, softenMask, toPixelBox, type SplitKind, type SplitTarget } from "./splitTargets";
+import { blendPlate, knockOutBackground, parseTargets, softenMask, toPixelBox, type SplitKind, type SplitTarget } from "./splitTargets";
 
 /**
  * 원본 크기로 나누기 시험 (2026-11-19 사용자 "포토샵 느낌으로 오브제를 집어 옮기고, 글자도 넣고 지우되 화질이 깨지면 안 된다").
@@ -10,6 +10,7 @@ import { knockOutBackground, parseTargets, softenMask, toPixelBox, type SplitKin
  *   1) Claude 가 그림을 보고 옮길 것(물건·글자 덩어리)과 대략의 네모를 고른다 (약 10원)
  *   2) SAM 3 (fal-ai/sam-3/image) 가 원본 크기 그대로 하나씩 오린다 — 물건 레이어 = 원본 픽셀 그대로 (하나 약 7원)
  *   3) 오린 자리를 한 번에 지운 깨끗한 배경을 Bria Eraser (fal-ai/bria/eraser) 로 (약 56원) — 원본 크기가 유지되는지가 시험의 핵심
+ *      지운 그림은 지운 자리에만 쓰고 나머지는 원본 픽셀 그대로 되돌려 붙인다 (지우는 모델이 그림 전체를 미세하게 바꾸므로), 배경은 무손실 WebP
  * 저장 안 함. 봐야 할 것: 결과 크기가 원본 그대로인지 · 경계 · 메운 자리 · 글자 덩어리가 글자만 오려지는지.
  */
 const SAM_MODEL = "fal-ai/sam-3/image";
@@ -151,19 +152,24 @@ export async function splitFullRes(input: { image: string; hint?: string }): Pro
   // 지울 자리 = 오린 것 전부를 합쳐 조금 넓힌 것 (가장자리 테두리·그림자 찌꺼기까지 지우게)
   const union = Buffer.alloc(w * h);
   for (const g of got) for (let i = 0; i < union.length; i++) if (g.mask[i] > union[i]) union[i] = g.mask[i];
-  const maskPng = await sharp(union, { raw: { width: w, height: h, channels: 1 } }).blur(4).threshold(16).png().toBuffer();
+  const dilated = await sharp(union, { raw: { width: w, height: h, channels: 1 } }).blur(4).threshold(16).extractChannel(0).raw().toBuffer();
+  const maskPng = await sharp(dilated, { raw: { width: w, height: h, channels: 1 } }).png().toBuffer();
   const maskUrl = await falClient().storage.upload(new Blob([new Uint8Array(maskPng)], { type: "image/png" }));
   const er = await falClient().subscribe(ERASE_MODEL, { input: { image_url: imageUrl, mask_url: maskUrl } });
   const plateUrl = (er.data as { image?: { url?: string } }).image?.url ?? "";
   if (!/^https:\/\//.test(plateUrl)) throw new Error("erase");
   const plateBuf = await download(plateUrl);
   const meta = await sharp(plateBuf).metadata();
-  const plate = await sharp(plateBuf).resize(w, h, { fit: "fill" }).jpeg({ quality: 92 }).toBuffer();
+  // 지우는 모델은 그림 전체를 다시 만들어 남겨 둔 곳도 미세하게 바뀐다 → 지운 자리만 쓰고 나머지는 원본 픽셀 그대로 (경계는 몇 픽셀 섞음)
+  const erased = await sharp(plateBuf).resize(w, h, { fit: "fill" }).removeAlpha().raw().toBuffer();
+  const weight = await sharp(dilated, { raw: { width: w, height: h, channels: 1 } }).blur(2).extractChannel(0).raw().toBuffer();
+  const mixed = blendPlate(rgb, erased, weight, w, h);
+  const plate = await sharp(Buffer.from(mixed.buffer, mixed.byteOffset, mixed.byteLength), { raw: { width: w, height: h, channels: 3 } }).webp({ lossless: true }).toBuffer();
 
   return {
     w,
     h,
-    plate: `data:image/jpeg;base64,${plate.toString("base64")}`,
+    plate: `data:image/webp;base64,${plate.toString("base64")}`,
     plateNative: { w: meta.width ?? 0, h: meta.height ?? 0 },
     layers: got.map((g) => ({ label: g.t.label, kind: g.t.kind, ...g.layer })),
     misses,
