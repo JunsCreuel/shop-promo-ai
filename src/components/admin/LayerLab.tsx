@@ -22,11 +22,17 @@ const SAMPLES = [
   { label: "콜라주 (치킨)", src: "/create/looks/now.webp" },
   { label: "실사 콜라주 (필라테스)", src: "/create/looks/real.webp" },
 ];
+const PLATES = [
+  { id: "both", label: "둘 다 비교 (약 330원)" },
+  { id: "eraser", label: "지우개 모델만" },
+  { id: "ai", label: "AI 다시 그리기만" },
+] as const;
+type PlateMode = (typeof PLATES)[number]["id"];
 const chip = (on: boolean) => `h-10 rounded-btn border px-3 text-sm ${on ? "border-ink bg-ink text-white" : "border-line bg-white text-ink"}`;
 
 /** 레이어 한 장: 원래 그림 좌표에서 (x0, y0) 에 놓인 w×h 그림, 옮긴 거리 dx·dy */
 type Live = { image: string; label: string; x0: number; y0: number; w: number; h: number; dx: number; dy: number; visible: boolean; alpha: Uint8ClampedArray; box: Box | null; cover: number };
-type Result = { w: number; h: number; layers: Live[]; ms: number; note: string };
+type Result = { w: number; h: number; layers: Live[]; ms: number; note: string; plates?: { eraser: string; ai: string } };
 
 function readFile(f: Blob): Promise<string> {
   return new Promise((resolve, reject) => {
@@ -67,6 +73,9 @@ type Api = {
   plate?: string;
   plateNative?: { w: number; h: number };
   misses?: string[];
+  plateAi?: string;
+  plateAiNative?: { w: number; h: number };
+  aiMs?: number;
 };
 
 async function toResult(method: Method, d: Api, source: { w: number; h: number }): Promise<Result | null> {
@@ -88,7 +97,8 @@ async function toResult(method: Method, d: Api, source: { w: number; h: number }
   const pn = d.plateNative;
   const plateNote = pn ? `배경 ${pn.w}×${pn.h}${pn.w === W && pn.h === H ? " (그대로)" : " (크기 다름 → 맞춤)"}` : "";
   const miss = d.misses?.length ? ` · 못 오림: ${d.misses.join(", ")}` : "";
-  return { w: W, h: H, layers: [plate, ...parts], ms: d.ms ?? 0, note: `원본 ${W}×${H} · ${plateNote} · 레이어 ${parts.length}장${miss} · ${sec}` };
+  const ai = d.plateAi && d.plateAiNative ? ` · AI 배경 ${d.plateAiNative.w}×${d.plateAiNative.h} → 원본 크기로 맞춤 (${((d.aiMs ?? 0) / 1000).toFixed(1)}초)` : "";
+  return { w: W, h: H, layers: [plate, ...parts], ms: d.ms ?? 0, note: `원본 ${W}×${H} · ${plateNote}${ai} · 레이어 ${parts.length}장${miss} · ${sec}`, ...(d.plateAi ? { plates: { eraser: d.plate, ai: d.plateAi } } : {}) };
 }
 
 export function LayerLab() {
@@ -96,6 +106,8 @@ export function LayerLab() {
   const [source, setSource] = useState<{ w: number; h: number } | null>(null);
   const [method, setMethod] = useState<Method>("fullres");
   const [count, setCount] = useState<(typeof COUNTS)[number]>(4);
+  const [plateMode, setPlateMode] = useState<PlateMode>("both");
+  const [platePick, setPlatePick] = useState<"eraser" | "ai">("ai");
   const [hint, setHint] = useState("");
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState<string | null>(null);
@@ -117,7 +129,7 @@ export function LayerLab() {
     setRes(null);
     setPick(-1);
     try {
-      const body = method === "fullres" ? { mode: "fullres", image, ...(hint.trim() ? { hint: hint.trim() } : {}) } : { mode: "layers", image, layers: count, ...(hint.trim() ? { caption: hint.trim() } : {}) };
+      const body = method === "fullres" ? { mode: "fullres", image, plate: plateMode, ...(hint.trim() ? { hint: hint.trim() } : {}) } : { mode: "layers", image, layers: count, ...(hint.trim() ? { caption: hint.trim() } : {}) };
       const r = await fetch("/api/admin/lab", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body) });
       const d = (await r.json().catch(() => null)) as Api | null;
       if (!r.ok || !d?.ok) return setMsg(d?.message ?? "나누지 못했어요.");
@@ -204,6 +216,16 @@ export function LayerLab() {
           <input type="file" accept="image/jpeg,image/png,image/webp" className="block text-sm text-ink" onChange={(e) => { const f = e.target.files?.[0]; if (f) void readFile(f).then(choose).catch(() => setMsg("그림을 읽지 못했어요.")); }} />
         </label>
       </div>
+      {method === "fullres" && (
+        <div className="flex flex-wrap items-center gap-2">
+          <span className="mr-1 text-sm text-muted">배경 메우기</span>
+          {PLATES.map((p) => (
+            <button key={p.id} type="button" onClick={() => setPlateMode(p.id)} aria-pressed={plateMode === p.id} className={chip(plateMode === p.id)}>
+              {p.label}
+            </button>
+          ))}
+        </div>
+      )}
       <div className="flex flex-wrap items-center gap-2">
         {method === "layers" && (
           <>
@@ -241,6 +263,25 @@ export function LayerLab() {
                 <span className="pointer-events-none absolute border-2 border-brand-500" style={{ left: pct(sel.x0 + sel.dx + sel.box.x, res.w), top: pct(sel.y0 + sel.dy + sel.box.y, res.h), width: pct(sel.box.w, res.w), height: pct(sel.box.h, res.h) }} />
               )}
             </div>
+            {res.plates && (
+              <div className="mt-3 flex flex-wrap items-center gap-2">
+                <span className="mr-1 text-sm text-muted">배경</span>
+                {(["eraser", "ai"] as const).map((k) => (
+                  <button
+                    key={k}
+                    type="button"
+                    aria-pressed={platePick === k}
+                    className={chip(platePick === k)}
+                    onClick={() => {
+                      setPlatePick(k);
+                      setLayers((ls) => ls.map((l, i) => (i === 0 && res.plates ? { ...l, image: res.plates[k] } : l)));
+                    }}
+                  >
+                    {k === "eraser" ? "지우개 모델" : "AI 다시 그리기"}
+                  </button>
+                ))}
+              </div>
+            )}
             <p className="mt-2 text-sm text-muted tabular-nums">{res.note}</p>
             <p className="text-sm text-muted">그림을 눌러 고르고 끌어 옮기기 · 맨 아래(배경)는 고정</p>
             <div className="mt-2 flex flex-wrap gap-2">
@@ -252,6 +293,17 @@ export function LayerLab() {
               </button>
             </div>
           </div>
+          {res.plates && (
+            <div className="grid min-w-0 flex-1 grid-cols-2 gap-3">
+              {(["eraser", "ai"] as const).map((k) => (
+                <figure key={k} className="space-y-1">
+                  {/* eslint-disable-next-line @next/next/no-img-element -- 배경 비교 (data URL) */}
+                  <img src={res.plates?.[k]} alt={k} className="w-full rounded-btn border border-line" />
+                  <figcaption className="text-sm text-muted">{k === "eraser" ? "지우개 모델 배경" : "AI 다시 그리기 배경"}</figcaption>
+                </figure>
+              ))}
+            </div>
+          )}
           <ol className="grid min-w-0 flex-1 grid-cols-2 gap-3 sm:grid-cols-3">
             {res.layers
               .map((l, i) => ({ l, i }))

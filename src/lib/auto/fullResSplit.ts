@@ -15,6 +15,12 @@ import { blendPlate, knockOutBackground, parseTargets, softenMask, toPixelBox, t
  */
 const SAM_MODEL = "fal-ai/sam-3/image";
 const ERASE_MODEL = "fal-ai/bria/eraser";
+/** 배경을 AI 로 다시 그리기 (A 비교 시험): 원본 + 지울 곳 표시 그림을 주고 물건·그림자를 지운 같은 장면 */
+const PLATE_MODEL = "fal-ai/nano-banana-pro/edit";
+const PLATE_ASPECTS = [["1:1", 1], ["4:5", 0.8], ["3:4", 0.75], ["9:16", 0.5625], ["4:3", 4 / 3], ["16:9", 16 / 9]] as const;
+const PLATE_PROMPT =
+  "Image 1 is a finished promotional poster. Image 2 is a black-and-white mask of the same picture: the white areas mark elements to remove. Remove those elements completely, together with their cast shadows, contact shadows, reflections and any outline, sticker border or glow around them, and naturally rebuild what is behind them by continuing the surrounding background (table, plate, wall, window, scene). Keep everything outside the white areas exactly as it is: same composition, colors, lighting, texture, sharpness and the same remaining text. Do not add any new object, text, letter or number.";
+
 /** 이것도 떼기: 누른 점 하나로 물건을 오리는 SAM 2 */
 const POINT_MODEL = "fal-ai/sam2/image";
 /** 오릴 때 고른 네모 바깥으로 이만큼(네모 크기 비율)까지만 인정한다 — 엉뚱한 곳을 같이 오리지 않게 */
@@ -28,7 +34,9 @@ Do not list the background, the room or scene, or large color panels and bands.
 For each element give: label = a short Korean name (for example "치킨 바구니", "큰 제목", "가격"), kind, prompt = a short English noun phrase a segmentation model can find (use "text" for text), box = [x0, y0, x1, y1] the tight bounding box in 0-1000 coordinates of the image width and height.`;
 
 export type FullResLayer = { label: string; kind: SplitKind; image: string; x: number; y: number; w: number; h: number; cover: number };
-export type FullResResult = { w: number; h: number; plate: string; plateNative: { w: number; h: number }; layers: FullResLayer[]; misses: string[]; ms: number };
+export type FullResResult = { w: number; h: number; plate: string; plateNative: { w: number; h: number }; layers: FullResLayer[]; misses: string[]; ms: number; plateAi?: string; plateAiNative?: { w: number; h: number }; aiMs?: number };
+/** 배경 만들기: 지우개 모델(지금) · AI 다시 그리기 · 둘 다 (A 비교 시험, 관리자만) */
+export type PlateMode = "eraser" | "ai" | "both";
 
 async function pickTargets(jpg: Buffer, hint: string): Promise<SplitTarget[]> {
   const small = await sharp(jpg).resize({ width: 1568, height: 1568, fit: "inside", withoutEnlargement: true }).jpeg({ quality: 85 }).toBuffer();
@@ -143,6 +151,32 @@ async function eraseAndBlend(imageUrl: string, rgb: Buffer, w: number, h: number
   return { plate, native: { w: meta.width ?? 0, h: meta.height ?? 0 } };
 }
 
+/**
+ * A 비교 시험 (2026-11-19 사용자 "레이어 버튼을 누르면 진짜 깔끔하게 다 나뉘어 옮길 수 있게"): 지우개 모델은 오린 자리만 메워 그림자·테두리 흔적이 남았다.
+ * → 원본 + 지울 곳 표시 그림을 이미지 AI(Nano Banana Pro edit)에 주고 물건을 그림자까지 지운 같은 장면을 받는다 (약 218원).
+ * AI 는 그림 전체를 다시 그리므로 물건 둘레 넉넉한 범위(짧은 변의 약 4%)만 쓰고 나머지는 원본 픽셀 그대로.
+ */
+async function aiPlate(imageUrl: string, rgb: Buffer, w: number, h: number, mask: Uint8Array): Promise<{ plate: Buffer; native: { w: number; h: number } }> {
+  const solid = await sharp(Buffer.from(mask.buffer, mask.byteOffset, mask.byteLength), { raw: { width: w, height: h, channels: 1 } }).blur(4).threshold(16).extractChannel(0).raw().toBuffer();
+  const maskPng = await sharp(solid, { raw: { width: w, height: h, channels: 1 } }).png().toBuffer();
+  const maskUrl = await falClient().storage.upload(new Blob([new Uint8Array(maskPng)], { type: "image/png" }));
+  const ratio = w / h;
+  const aspect = PLATE_ASPECTS.reduce((a, b) => (Math.abs(b[1] - ratio) < Math.abs(a[1] - ratio) ? b : a))[0];
+  const res = await falClient().subscribe(PLATE_MODEL, { input: { prompt: PLATE_PROMPT, image_urls: [imageUrl, maskUrl], aspect_ratio: aspect, resolution: "2K", num_images: 1, output_format: "png" } });
+  const url = ((res.data as { images?: { url?: string }[] }).images ?? [])[0]?.url ?? "";
+  if (!/^https:\/\//.test(url)) throw new Error("ai-plate");
+  const buf = await download(url);
+  const meta = await sharp(buf).metadata();
+  const drawn = await sharp(buf).resize(w, h, { fit: "fill" }).removeAlpha().raw().toBuffer();
+  // 물건 둘레 넉넉히 (그림자까지) → 경계 3px 섞기
+  const sigma = Math.max(8, Math.round(Math.min(w, h) * 0.02));
+  const near = await sharp(solid, { raw: { width: w, height: h, channels: 1 } }).blur(sigma).threshold(6).extractChannel(0).raw().toBuffer();
+  const weight = await sharp(near, { raw: { width: w, height: h, channels: 1 } }).blur(3).extractChannel(0).raw().toBuffer();
+  const mixed = blendPlate(rgb, drawn, weight, w, h);
+  const plate = await sharp(Buffer.from(mixed.buffer, mixed.byteOffset, mixed.byteLength), { raw: { width: w, height: h, channels: 3 } }).webp({ lossless: true }).toBuffer();
+  return { plate, native: { w: meta.width ?? 0, h: meta.height ?? 0 } };
+}
+
 /** data URL → 원본 RGB · 크기 · fal 에 올린 주소 */
 async function loadImage(dataUrl: string): Promise<{ rgb: Buffer; w: number; h: number; url: string; jpg: Buffer }> {
   const m = /^data:image\/(?:jpeg|png|webp);base64,(.+)$/.exec(dataUrl);
@@ -200,7 +234,7 @@ export async function detachAt(input: { image: string; x: number; y: number }): 
   return { layer, plate: `data:image/webp;base64,${plate.toString("base64")}`, w: img.w, h: img.h };
 }
 
-export async function splitFullRes(input: { image: string; hint?: string }): Promise<FullResResult> {
+export async function splitFullRes(input: { image: string; hint?: string; plate?: PlateMode }): Promise<FullResResult> {
   const t0 = Date.now();
   const m = /^data:image\/(?:jpeg|png|webp);base64,(.+)$/.exec(input.image);
   if (!m) throw new Error("image");
@@ -231,13 +265,22 @@ export async function splitFullRes(input: { image: string; hint?: string }): Pro
   // 지울 자리 = 오린 것 전부를 합쳐 넓힌 것 (가장자리 테두리·그림자 찌꺼기까지 — 실제 사이트에서 접시를 뗀 자리에 테두리가 옅게 남아 4 → 7 로 넓힘)
   const union = Buffer.alloc(w * h);
   for (const g of got) for (let i = 0; i < union.length; i++) if (g.mask[i] > union[i]) union[i] = g.mask[i];
-  const { plate, native } = await eraseAndBlend(imageUrl, rgb, w, h, union, 7);
+  const mode = input.plate ?? "eraser";
+  const t1 = Date.now();
+  const [er, ai] = await Promise.all([
+    mode !== "ai" ? eraseAndBlend(imageUrl, rgb, w, h, union, 7) : null,
+    mode !== "eraser" ? aiPlate(imageUrl, rgb, w, h, union).then((r) => ({ ...r, ms: Date.now() - t1 })) : null,
+  ]);
+  const first = er ?? ai;
+  if (!first) throw new Error("plate");
+  const extra = er && ai ? { plateAi: `data:image/webp;base64,${ai.plate.toString("base64")}`, plateAiNative: ai.native, aiMs: ai.ms } : {};
 
   return {
     w,
     h,
-    plate: `data:image/webp;base64,${plate.toString("base64")}`,
-    plateNative: native,
+    plate: `data:image/webp;base64,${first.plate.toString("base64")}`,
+    plateNative: first.native,
+    ...extra,
     layers: got.map((g) => ({ label: g.t.label, kind: g.t.kind, ...g.layer })),
     misses,
     ms: Date.now() - t0,

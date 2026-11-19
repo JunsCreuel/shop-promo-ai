@@ -84,6 +84,8 @@ const fullResSchema = z.object({
   image: z.string().max(9_000_000).regex(/^data:image\/(?:jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/),
   /** 특히 옮기고 싶은 것 (선택) */
   hint: z.string().trim().max(200).optional(),
+  /** 배경 만들기: 지우개 모델 · AI 다시 그리기 · 둘 다 (A 비교 시험, 2026-11-19) */
+  plate: z.enum(["eraser", "ai", "both"]).optional(),
 });
 
 export const maxDuration = 240;
@@ -93,12 +95,14 @@ export async function POST(request: Request) {
     const user = await requireApiUser("manager");
     const body = await readJson(request, z.union([fullSchema, sceneSchema, layersSchema, fullResSchema, bodySchema]));
     if (!isImageConfigured()) return jsonError(503, "not_implemented", "사진 기능이 아직 연결되지 않았어요.");
-    const limit = await rateLimit(`adminlab:${user.uid}`, 30, 24 * 60 * 60);
+    // 나누기 시험은 포스터 그리기 시험과 따로 센다 (2026-11-19: 그리기 시험으로 30번을 다 써 나누기 비교를 못 하던 것)
+    const splitTest = "mode" in body && (body.mode === "fullres" || body.mode === "layers");
+    const limit = await rateLimit(splitTest ? `adminlab-split:${user.uid}` : `adminlab:${user.uid}`, 30, 24 * 60 * 60);
     if (!limit.ok) throw new HttpError(429, "quota_exceeded", "오늘 시험 횟수를 다 썼어요.");
     // mode 가 있는 요청은 전체 렌더뿐 (3D 마무리 시험은 2026-11-18 지움)
     if ("mode" in body && body.mode === "fullres") {
       try {
-        return NextResponse.json({ ok: true, ...(await splitFullRes({ image: body.image, hint: body.hint })) });
+        return NextResponse.json({ ok: true, ...(await splitFullRes({ image: body.image, hint: body.hint, plate: body.plate })) });
       } catch (e) {
         const code = String((e as { status?: unknown }).status ?? (e instanceof Error ? e.message.slice(0, 20) : "api"));
         throw new HttpError(502, "internal_error", `나누지 못했어요 (원인 코드 ${code})`);
