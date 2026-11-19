@@ -26,6 +26,27 @@ export const LOOK_INFO: Record<CustomerLook, { name: string; img: string }> = {
 export function isCustomerLook(v: unknown): v is CustomerLook {
   return typeof v === "string" && (CUSTOMER_LOOKS as readonly string[]).includes(v);
 }
+/**
+ * 업종별 레퍼런스 (2026-11-20 테스터 의견 "업종을 고르면 디자인을 고를 때 그 업종에서 쓴 레퍼런스가 보여야 하고 싶은 생각이 든다").
+ * 그림 = public/create/looks/{업종}/{기법}.webp (가짜 가게 이름·숫자로 만든 우리 결과물만). 여기 적힌 것만 쓰고, 없으면 기본 레퍼런스.
+ * 지금: 콜라주는 업종 예시 8개(시험 화면 콜라주), 매거진 커버·감성 사진·사진 콜라주는 기본 그림의 업종만 — 나머지는 새 엔진으로 만들어 채운다.
+ */
+export const INDUSTRY_LOOK_REFS: Partial<Record<IndustryId, readonly CustomerLook[]>> = {
+  nail: ["studio", "now"],
+  hair: ["now"],
+  food: ["now"],
+  cafe: ["free", "now"],
+  fitness: ["real", "now"],
+  academy: ["now"],
+  store: ["now"],
+  etc: ["now"],
+};
+
+/** 디자인 고르는 칸에 보일 레퍼런스 그림: 고른 업종의 그 기법 레퍼런스가 있으면 그것, 없으면 기본 */
+export function lookImage(look: CustomerLook, industry: IndustryId | ""): string {
+  return industry && INDUSTRY_LOOK_REFS[industry]?.includes(look) ? `/create/looks/${industry}/${look}.webp` : LOOK_INFO[look].img;
+}
+
 /** 무료 체험(2장)에서 기법을 안 골랐을 때 */
 export const TRIAL_LOOKS: readonly CustomerLook[] = ["studio", "free"];
 

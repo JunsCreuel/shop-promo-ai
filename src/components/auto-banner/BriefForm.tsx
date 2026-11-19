@@ -3,7 +3,7 @@
 import { useRef, type ReactNode } from "react";
 import { PURPOSES, type MenuItem, type Purpose, type ShopInput } from "./options";
 import { exampleFor } from "./examples";
-import { CUSTOMER_LOOKS, LOOK_INFO, isFullSize, type CustomerLook } from "./fullEngine";
+import { CUSTOMER_LOOKS, LOOK_INFO, isFullSize, lookImage, type CustomerLook } from "./fullEngine";
 import { CONTENT_MAX, COPY_MODES, INDUSTRIES, MODEL_MAX, OWN_MAX, OWN_POINTS, OWN_TITLE_LINES, type Brief, type OwnCopy } from "./brief";
 
 /**
@@ -231,7 +231,7 @@ export function BriefForm(p: Props) {
                 <button key={id} type="button" onClick={() => toggleLook(id)} aria-pressed={on} className="group text-left">
                   <span className={`relative block overflow-hidden rounded-card bg-subtle ${on ? "ring-2 ring-ink ring-offset-2" : "ring-1 ring-line group-hover:ring-ink"}`}>
                     {/* eslint-disable-next-line @next/next/no-img-element -- 우리가 만든 기법 레퍼런스 (가짜 가게) */}
-                    <img src={LOOK_INFO[id].img} alt="" width={536} height={665} loading="lazy" className="block aspect-[4/5] w-full object-cover" />
+                    <img src={lookImage(id, p.brief.industry)} alt="" width={536} height={665} loading="lazy" className="block aspect-[4/5] w-full object-cover" />
                     {on && <Check small className="absolute right-2.5 top-2.5" />}
                   </span>
                   <span className={`mt-2 block text-sm ${on ? "font-semibold text-ink" : "font-medium text-body"}`}>{LOOK_INFO[id].name}</span>
