@@ -23,6 +23,9 @@ const TICKETS = "creditTickets";
 const TICKET_MS = 30 * 60 * 1000;
 /** 새 디자인 쿠폰 하나로 무료인 사진 요청 수 (시안 4장을 스타일마다 따로 만든다) */
 const TICKET_IMAGES = 4;
+/** 새 홍보물(전체 렌더) 쿠폰으로 무료로 그리는 장수: 서로 다른 기법 4장, 무료 체험은 2장 (2026-11-19 사용자 결정) */
+export const FULL_RENDERS = 4;
+export const TRIAL_RENDERS = 2;
 
 /** plan 은 저장된 값 그대로 (예전 이름 lite·standard 일 수 있음) — 밖으로 내보낼 때 parsePlan 으로 읽는다 */
 type CreditDoc = { plan: unknown; balance: number; unit?: number };
@@ -62,7 +65,7 @@ export async function getCreditStatus(user: SessionUser): Promise<CreditStatus> 
 }
 
 /** 이번 요청에서 뺀 것 (실패하면 refund 에 그대로 넘긴다) */
-export type Charge = { action?: CreditAction; credits: number; ticket?: { id: string; kind: "design" | "image" | "review" | "finish" }; status: CreditStatus; newTicket?: string };
+export type Charge = { action?: CreditAction; credits: number; ticket?: { id: string; kind: "design" | "image" | "review" | "finish" | "render" }; status: CreditStatus; newTicket?: string };
 
 /**
  * 크레딧을 뺀다. 모자라면 402.
@@ -75,13 +78,19 @@ export async function chargeCredits(user: SessionUser, action: CreditAction, tic
     return { action, credits: 0, status: { plan: "pro", balance: 0, unlimited: true } };
   }
 
-  if ((action === "design" || action === "image" || action === "imageSet" || action === "review" || action === "finish") && ticketId && /^[A-Za-z0-9_-]{10,40}$/.test(ticketId)) {
-    const kind = action === "imageSet" ? "image" : action;
+  if ((action === "design" || action === "image" || action === "imageSet" || action === "review" || action === "finish" || action === "redraw") && ticketId && /^[A-Za-z0-9_-]{10,40}$/.test(ticketId)) {
+    const kind = action === "imageSet" ? "image" : action === "redraw" ? "render" : action;
     const tref = db.collection(TICKETS).doc(ticketId);
     const used = await db.runTransaction(async (tx) => {
       const snap = await tx.get(tref);
-      const t = snap.data() as { uid?: string; design?: boolean; image?: boolean; review?: boolean; finish?: boolean; imagesLeft?: number; expiresAt?: number } | undefined;
+      const t = snap.data() as { uid?: string; design?: boolean; image?: boolean; review?: boolean; finish?: boolean; imagesLeft?: number; rendersLeft?: number; expiresAt?: number } | undefined;
       if (!t || t.uid !== user.uid || (t.expiresAt ?? 0) < Date.now()) return false;
+      // 새 홍보물(전체 렌더) 쿠폰: 처음 그리는 4장(무료 체험 2장)까지 무료 (2026-11-19)
+      if (kind === "render") {
+        if (typeof t.rendersLeft !== "number" || t.rendersLeft <= 0) return false;
+        tx.update(tref, { rendersLeft: t.rendersLeft - 1 });
+        return true;
+      }
       // 새 디자인 쿠폰은 사진 요청 4번(서로 다른 스타일 시안 4장)까지 무료 (예전 쿠폰은 image 한 번)
       if (kind === "image" && typeof t.imagesLeft === "number") {
         if (t.imagesLeft <= 0) return false;
@@ -114,6 +123,11 @@ export async function chargeCredits(user: SessionUser, action: CreditAction, tic
   });
 
   let newTicket: string | undefined;
+  // 새 홍보물(전체 렌더)은 처음 그리는 장수만큼 다시 그리기 쿠폰을 준다 (4장, 무료 체험 2장)
+  if (action === "full" || action === "fullTrial") {
+    newTicket = randomBytes(18).toString("base64url");
+    await db.collection(TICKETS).doc(newTicket).set({ uid: user.uid, rendersLeft: action === "full" ? FULL_RENDERS : TRIAL_RENDERS, expiresAt: Date.now() + TICKET_MS });
+  }
   // 새 디자인·카드뉴스는 첫 사진 쿠폰을 같이 준다
   if (action === "analyze" || action === "cards") {
     newTicket = randomBytes(18).toString("base64url");
@@ -131,6 +145,7 @@ export async function refundCredits(user: SessionUser, charge: Charge): Promise<
       await db.collection(CREDITS).doc(user.uid).update({ balance: FieldValue.increment(charge.credits), updatedAt: new Date().toISOString() });
     }
     if (charge.ticket?.kind === "image") await db.collection(TICKETS).doc(charge.ticket.id).update({ image: true, imagesLeft: FieldValue.increment(1) });
+    else if (charge.ticket?.kind === "render") await db.collection(TICKETS).doc(charge.ticket.id).update({ rendersLeft: FieldValue.increment(1) });
     else if (charge.ticket) await db.collection(TICKETS).doc(charge.ticket.id).update({ [charge.ticket.kind]: true });
   } catch (err) {
     console.error("[credits] 돌려주기 실패", user.uid, charge.credits, err instanceof Error ? err.message : "");

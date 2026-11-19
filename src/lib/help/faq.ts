@@ -92,11 +92,11 @@ export const HELP_ARTICLES: HelpArticle[] = [
     cat: "credit",
     q: "크레딧은 어떻게 쓰이나요?",
     updated: P,
-    lead: `새 디자인 1장에 ${fmtCredits(CREDIT_COST.analyze)}크레딧을 써요. 편집기에서 직접 고치고 다운로드하는 건 크레딧을 쓰지 않아요.`,
+    lead: `포스터·SNS 피드는 새 홍보물 한 번(서로 다른 디자인 4개 중 고르기)에 ${fmtCredits(CREDIT_COST.full)}크레딧을 써요. 편집기에서 직접 고치고 다운로드하는 건 크레딧을 쓰지 않아요.`,
     sections: [
       {
         title: "크레딧을 쓰는 곳",
-        steps: [`새 디자인 (시안 4장 + 고른 시안 마무리): ${fmtCredits(CREDIT_COST.analyze)}크레딧`, `말로 고치기: ${fmtCredits(CREDIT_COST.edit)}크레딧`, `인스타 카드뉴스 한 세트 (6장): ${fmtCredits(cardsCost(6))}크레딧`, `인쇄용 고화질 (유료 요금제): 사진 1장 처음 한 번 ${fmtCredits(CREDIT_COST.upscale)}크레딧`, "편집기에서 직접 고치기·다운로드: 0크레딧"],
+        steps: [`포스터·SNS 피드 새 홍보물 (디자인 4개 중 고르기): ${fmtCredits(CREDIT_COST.full)}크레딧 · 무료 체험은 디자인 2개 ${fmtCredits(CREDIT_COST.fullTrial)}크레딧`, `디자인 한 장 다시 그리기: ${fmtCredits(CREDIT_COST.redraw)}크레딧`, `전단지·X배너·현수막 새 디자인 (시안 4장 + 고른 시안 마무리): ${fmtCredits(CREDIT_COST.analyze)}크레딧`, `말로 고치기: ${fmtCredits(CREDIT_COST.edit)}크레딧`, `인스타 카드뉴스 한 세트 (6장): ${fmtCredits(cardsCost(6))}크레딧`, `인쇄용 고화질 (유료 요금제): 사진 1장 처음 한 번 ${fmtCredits(CREDIT_COST.upscale)}크레딧`, "편집기에서 직접 고치기·다운로드: 0크레딧"],
       },
       { title: "실패했을 때", body: ["만들다가 실패하면 쓴 크레딧을 돌려 드려요."] },
     ],

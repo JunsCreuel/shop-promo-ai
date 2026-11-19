@@ -1,0 +1,73 @@
+import { NextResponse } from "next/server";
+import { z } from "zod";
+import { requireApiUser } from "@/lib/auth/guards";
+import { chargeCredits, creditsForResponse, refundCredits, type Charge } from "@/lib/credits/credits";
+import { HttpError, handleRouteError, jsonError, readJson } from "@/lib/http";
+import { clientIpFrom } from "@/lib/security/clientIp";
+import { rateLimit } from "@/lib/security/rateLimit";
+import { isImageConfigured } from "@/lib/auto/imageGen";
+import { FULL_ASPECTS, fullRender } from "@/lib/auto/fullRender";
+import { DRAFT_LAYOUT_IDS, type DraftLayout } from "@/components/admin/fullDraft";
+import { CUSTOMER_LOOKS } from "@/components/auto-banner/fullEngine";
+
+/**
+ * POST /api/auto/full — 손님 화면의 새 홍보물 한 장 (2026-11-19 사용자 결정 "테스트한 걸 소비자 화면으로").
+ * 화면이 그린 밑그림 한 장 + 기법 하나 → 한 장 전체를 광고 그림으로 다시 그리고, 그림 속 글자를 읽어 대조한다.
+ * **글자 검사를 통과한 그림만 돌려준다** (2026-11-19 사용자 결정 "검사 있이 통과"): 두 번 그려도 틀리거나 글자를 읽지 못하면
+ * 그림을 주지 않고 쓴 쿠폰·크레딧을 돌려준다. 크레딧 = 새 홍보물 쿠폰으로 처음 4장(무료 체험 2장)은 무료, 그 뒤 다시 그리기 150.
+ */
+const PER_IP_PER_DAY = 80;
+const GLOBAL_PER_DAY = 3000;
+const DAY = 24 * 60 * 60;
+const IMAGE = /^data:image\/(?:jpeg|png);base64,[A-Za-z0-9+/=]+$/;
+
+const bodySchema = z.object({
+  /** 새 홍보물 쿠폰 (분석 때 받은 것) */
+  ticket: z.string().max(60).optional(),
+  image: z.string().max(7_000_000).regex(IMAGE),
+  texts: z.array(z.string().trim().min(1).max(40)).min(1).max(10),
+  look: z.enum(CUSTOMER_LOOKS),
+  aspect: z.enum(FULL_ASPECTS),
+  layout: z.enum(DRAFT_LAYOUT_IDS as [DraftLayout, ...DraftLayout[]]).default("left"),
+  subject: z.string().trim().max(200).default(""),
+  industry: z.string().trim().max(60).default(""),
+  price: z.string().trim().max(14).default(""),
+  was: z.string().trim().max(14).default(""),
+  /** 사장님 상품 사진 (매거진 커버·감성 사진에서 그 상품을 그대로 다시 그림) */
+  photo: z.string().max(7_000_000).regex(/^data:image\/(?:jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/).optional(),
+  bigWord: z.string().trim().max(14).regex(/^[A-Za-z]*$/).default(""),
+  /** 문구 직접 넣기면 감성 문구를 더하지 않는다 */
+  noMood: z.boolean().default(false),
+});
+
+export const maxDuration = 240;
+
+export async function POST(request: Request) {
+  let charge: Charge | null = null;
+  const user = await requireApiUser().catch((e) => e as Error);
+  try {
+    if (user instanceof Error) throw user;
+    const body = await readJson(request, bodySchema);
+    if (!isImageConfigured()) return jsonError(503, "not_implemented", "그림 기능이 아직 연결되지 않았어요.");
+    const ip = clientIpFrom(request.headers);
+    const [perIp, global] = await Promise.all([rateLimit(`autofull:ip:${ip}`, PER_IP_PER_DAY, DAY), rateLimit("autofull:global", GLOBAL_PER_DAY, DAY)]);
+    if (!perIp.ok || !global.ok) throw new HttpError(429, "quota_exceeded", "오늘 만들 수 있는 횟수를 다 썼어요. 내일 다시 해 주세요.");
+
+    charge = await chargeCredits(user, "redraw", body.ticket);
+    const photo = body.look === "free" || body.look === "studio" ? body.photo : undefined;
+    const out = await fullRender({ image: body.image, texts: body.texts, art: "collage", subject: body.subject, industry: body.industry, aspect: body.aspect, layout: body.layout, price: body.price, was: body.was, look: body.look, photo, bigWord: body.look === "studio" ? body.bigWord : "", noMood: body.noMood });
+    if (!out.checked || !out.textOk) {
+      console.warn("[auto/full] 글자 검사 통과 못 함", body.look, out.readError ?? "", out.missing.join("/"), out.extraNumbers.join("/"), out.priceIssues.join("/"));
+      await refundCredits(user, charge);
+      charge = null;
+      return NextResponse.json({ ok: false, code: "text_check", message: "글자가 정확한 그림을 만들지 못했어요. 다시 그려 주세요." }, { status: 422 });
+    }
+    return NextResponse.json({ ok: true, image: out.image, ...creditsForResponse(charge) });
+  } catch (err) {
+    if (charge && !(user instanceof Error)) await refundCredits(user, charge);
+    if (err instanceof HttpError) return handleRouteError(err);
+    const code = String((err as { status?: unknown }).status ?? (err instanceof Error ? err.message.slice(0, 20) : "api"));
+    console.error("[auto/full] 실패", code);
+    return handleRouteError(new HttpError(502, "internal_error", `그림을 만들지 못했어요 (원인 코드 ${code})`));
+  }
+}

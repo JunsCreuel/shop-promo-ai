@@ -187,3 +187,13 @@ describe("G 스튜디오 톤온톤 (2026-11-19)", () => {
     expect(g).toContain("Recreate THAT exact product faithfully");
   });
 });
+
+describe("문구 직접 넣기면 감성 문구 없음 (2026-11-19)", () => {
+  const base = { texts: ["생딸기", "라떼", "6,500원", "오후 세시 카페"], art: "collage" as const, subject: "strawberry latte", industry: "cafe", aspect: "3:4" as const, price: "6,500원" };
+  it("noMood 면 감성 문구 허용 문장이 빠지고, 아니면 들어간다", () => {
+    expect(fullPrompt({ ...base, look: "free", noMood: true })).not.toContain("emotional");
+    expect(fullPrompt({ ...base, look: "studio", noMood: true, bigWord: "STRAWBERRY" })).not.toContain("emotional");
+    expect(fullPrompt({ ...base, look: "free" })).toContain("at most two short emotional Korean phrases");
+    expect(fullPrompt({ ...base, look: "free" })).toContain("a vertical poster (3:4)");
+  });
+});

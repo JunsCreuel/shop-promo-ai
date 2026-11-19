@@ -1,0 +1,185 @@
+"use client";
+
+import { useEffect, useRef, useState } from "react";
+import { draftImage } from "@/components/admin/draftCanvas";
+import { draftTexts, type DraftAspect, type DraftInput } from "@/components/admin/fullDraft";
+import { pingFunnel } from "@/components/funnel/ping";
+import { useSaveFiles } from "@/components/ui/saveFiles";
+import { CREDIT_COST, fmtCredits } from "@/lib/credits/plans";
+import { LOOK_INFO, paletteFor, slotLayout, type CustomerLook } from "./fullEngine";
+import type { IndustryId } from "./brief";
+
+/**
+ * 새 홍보물 결과 (2026-11-19 손님 화면 연결): 서로 다른 기법 4장(무료 체험 2장)을 한꺼번에 그리고 오는 대로 보여 준다.
+ * 하나를 누르면 크게 보고 다운로드 · 다시 그리기(쿠폰이 남으면 무료, 아니면 150크레딧).
+ * 서버(/api/auto/full)가 글자 검사를 통과한 그림만 준다. 못 통과하면 그 칸은 "다시 그리기" (쓴 쿠폰·크레딧은 서버가 돌려줌).
+ */
+export type FullJob = {
+  /** 바뀌면 처음부터 다시 그린다 */
+  id: number;
+  ticket: string | null;
+  draft: DraftInput;
+  aspect: DraftAspect;
+  looks: CustomerLook[];
+  industry: IndustryId | "";
+  /** 영어 업종 · 주인공 설명 (분석 AI) */
+  industryEn: string;
+  subject: string;
+  bigWord: string;
+  noMood: boolean;
+  /** 사장님 상품 사진 (data URL) */
+  photo: string | null;
+  /** 무료 체험: 워터마크 + 긴 변 1600px */
+  watermark: boolean;
+  shopName: string;
+};
+
+type Slot = { look: CustomerLook; status: "loading" | "done" | "error"; image?: string; message?: string };
+
+const ASPECT_CLASS: Record<DraftAspect, string> = { "1:1": "aspect-square", "4:5": "aspect-[4/5]", "3:4": "aspect-[3/4]" };
+
+export function FullResults({ job, onCredits }: { job: FullJob; onCredits?: (credits: number | null) => void }) {
+  const [slots, setSlots] = useState<Slot[]>(() => job.looks.map((look) => ({ look, status: "loading" })));
+  const [picked, setPicked] = useState<number | null>(null);
+  const { save, retry } = useSaveFiles();
+  const live = useRef(job.id);
+  const drafts = useRef<Record<number, string>>({});
+
+  async function draw(i: number, look: CustomerLook, first = false) {
+    if (!first) setSlots((s) => s.map((x, j) => (j === i ? { look, status: "loading" } : x)));
+    try {
+      const layout = slotLayout(i);
+      const image = drafts.current[i] ?? (drafts.current[i] = await draftImage(job.draft, job.aspect, paletteFor(job.industry, i), layout));
+      const res = await fetch("/api/auto/full", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ ticket: job.ticket ?? undefined, image, texts: draftTexts(job.draft), look, aspect: job.aspect, layout, subject: job.subject, industry: job.industryEn, price: job.draft.price, was: job.draft.was, bigWord: job.bigWord, noMood: job.noMood, ...(job.photo ? { photo: job.photo } : {}) }),
+      });
+      const data = (await res.json().catch(() => null)) as { ok?: boolean; image?: string; message?: string; credits?: number | null } | null;
+      if (live.current !== job.id) return;
+      if (data && "credits" in data) onCredits?.(data.credits ?? null);
+      if (!res.ok || !data?.ok || !data.image) {
+        setSlots((s) => s.map((x, j) => (j === i ? { look, status: "error", message: data?.message ?? "그리지 못했어요." } : x)));
+        return;
+      }
+      setSlots((s) => s.map((x, j) => (j === i ? { look, status: "done", image: data.image } : x)));
+    } catch {
+      if (live.current !== job.id) return;
+      setSlots((s) => s.map((x, j) => (j === i ? { look, status: "error", message: "연결이 끊겼어요." } : x)));
+    }
+  }
+
+  // 새 작업마다 부르는 쪽이 key={job.id} 로 새로 만든다 → 처음 한 번 장수만큼 그린다
+  const started = useRef(false);
+  useEffect(() => {
+    // 개발 모드에서 효과가 두 번 돌아도 한 번만 보낸다 (두 번 보내면 쿠폰을 두 번 씀)
+    if (started.current) return;
+    started.current = true;
+    live.current = job.id;
+    job.looks.forEach((look, i) => void draw(i, look, true));
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- 처음 한 번만
+  }, []);
+
+  function pick(i: number) {
+    setPicked(i);
+    pingFunnel("pick");
+  }
+
+  async function download(i: number) {
+    const s = slots[i];
+    if (!s?.image) return;
+    const blob = job.watermark ? await watermarked(s.image) : await (await fetch(s.image)).blob();
+    const name = `${job.shopName || "promo"}-${LOOK_INFO[s.look].name}.${job.watermark ? "png" : "jpg"}`.replace(/\s+/g, "-");
+    await save([{ blob, name }]);
+  }
+
+  const sel = picked !== null ? slots[picked] : null;
+  return (
+    <div className="space-y-6">
+      <ul className="grid grid-cols-2 gap-3 sm:gap-4">
+        {slots.map((s, i) => (
+          <li key={i}>
+            <button
+              type="button"
+              disabled={s.status !== "done"}
+              onClick={() => pick(i)}
+              aria-pressed={picked === i}
+              className={`relative block w-full overflow-hidden rounded-card bg-subtle ${ASPECT_CLASS[job.aspect]} ${picked === i ? "ring-2 ring-ink ring-offset-2" : ""}`}
+            >
+              {s.status === "done" && s.image ? (
+                // eslint-disable-next-line @next/next/no-img-element -- 서버가 준 그림 (data URL)
+                <img src={s.image} alt={`${LOOK_INFO[s.look].name} 디자인`} className="h-full w-full object-cover" />
+              ) : s.status === "loading" ? (
+                <span className="absolute inset-0 flex animate-pulse items-center justify-center text-sm text-muted">PROMO가 제작 중…</span>
+              ) : (
+                <span className="absolute inset-0 flex items-center justify-center px-3 text-center text-sm text-muted">{s.message}</span>
+              )}
+            </button>
+            <div className="mt-2 flex items-center justify-between gap-2">
+              <span className="text-sm font-medium text-ink">{LOOK_INFO[s.look].name}</span>
+              {s.status !== "loading" && (
+                <button type="button" onClick={() => void draw(i, s.look)} className="press inline-flex h-9 items-center rounded-btn px-2 text-sm text-muted hover:bg-subtle hover:text-ink">
+                  {/* 검사를 못 통과한 칸은 서버가 쿠폰을 돌려줘 무료, 다 그린 칸은 한 장 다시 그리기 크레딧 */}
+                  {s.status === "error" ? "다시 그리기" : `다시 그리기 ${fmtCredits(CREDIT_COST.redraw)}`}
+                </button>
+              )}
+            </div>
+          </li>
+        ))}
+      </ul>
+
+      {sel?.image && picked !== null && (
+        <section className="space-y-4 border-t border-line-soft pt-6">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <h3 className="text-lg font-bold">{LOOK_INFO[sel.look].name}</h3>
+            <div className="flex items-center gap-2">
+              {retry}
+              <button type="button" onClick={() => void download(picked)} className="press inline-flex h-11 items-center rounded-btn bg-brand-700 px-5 text-sm font-medium text-white hover:bg-brand-800">
+                다운로드
+              </button>
+            </div>
+          </div>
+          <div className="relative mx-auto max-w-[520px] overflow-hidden rounded-card">
+            {/* eslint-disable-next-line @next/next/no-img-element -- 고른 그림 크게 */}
+            <img src={sel.image} alt={`${LOOK_INFO[sel.look].name} 디자인 크게 보기`} className="block w-full" />
+            {job.watermark && <WatermarkOverlay />}
+          </div>
+        </section>
+      )}
+    </div>
+  );
+}
+
+/** 무료 체험 미리보기 위 워터마크 (다운로드 파일에도 같은 글자를 그림) */
+function WatermarkOverlay() {
+  return (
+    <span aria-hidden className="pointer-events-none absolute inset-0 flex items-center justify-center">
+      <span className="rotate-[-24deg] select-none font-logo text-5xl font-bold text-white/45 [text-shadow:0_1px_6px_rgb(0_0_0/0.25)]">PROMO.</span>
+    </span>
+  );
+}
+
+async function watermarked(dataUrl: string): Promise<Blob> {
+  const img = new Image();
+  img.src = dataUrl;
+  await img.decode();
+  const s = Math.min(1, 1600 / Math.max(img.width, img.height));
+  const c = document.createElement("canvas");
+  c.width = Math.round(img.width * s);
+  c.height = Math.round(img.height * s);
+  const ctx = c.getContext("2d");
+  if (!ctx) throw new Error("canvas");
+  ctx.drawImage(img, 0, 0, c.width, c.height);
+  ctx.save();
+  ctx.translate(c.width / 2, c.height / 2);
+  ctx.rotate((-24 * Math.PI) / 180);
+  ctx.font = `700 ${Math.round(c.width * 0.14)}px "Gmarket Sans", "Pretendard Variable", sans-serif`;
+  ctx.textAlign = "center";
+  ctx.textBaseline = "middle";
+  ctx.fillStyle = "rgba(255,255,255,0.45)";
+  ctx.shadowColor = "rgba(0,0,0,0.25)";
+  ctx.shadowBlur = 8;
+  ctx.fillText("PROMO.", 0, 0);
+  ctx.restore();
+  return new Promise((resolve, reject) => c.toBlob((b) => (b ? resolve(b) : reject(new Error("blob"))), "image/png"));
+}

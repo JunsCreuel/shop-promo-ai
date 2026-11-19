@@ -3,6 +3,7 @@
 import { useRef, type ReactNode } from "react";
 import { PURPOSES, type MenuItem, type Purpose, type ShopInput } from "./options";
 import { exampleFor } from "./examples";
+import { CUSTOMER_LOOKS, LOOK_INFO, isFullSize, type CustomerLook } from "./fullEngine";
 import { CONTENT_MAX, COPY_MODES, INDUSTRIES, MODEL_MAX, OWN_MAX, OWN_POINTS, OWN_TITLE_LINES, type Brief, type OwnCopy } from "./brief";
 
 /**
@@ -146,6 +147,8 @@ type Props = {
   cardsCost: number;
   /** 가입 후 질문에서 "개인"을 골랐으면 가게 칸을 이름·활동명으로 보여 준다 (2026-11-18 사용자 선택, 저장되는 칸은 같음) */
   personal?: boolean;
+  /** 새 엔진 상품에서 한 번에 그리는 장수 = 고를 수 있는 기법 수 (무료 체험 2) */
+  maxLooks?: number;
 };
 
 export function BriefForm(p: Props) {
@@ -158,6 +161,12 @@ export function BriefForm(p: Props) {
   // 회색 예시글은 고른 업종·알릴 것에 맞춰 바뀐다
   const ex = exampleFor(p.brief.industry, p.purpose);
   const own = p.brief.own;
+  const maxLooks = p.maxLooks ?? 4;
+  const toggleLook = (id: CustomerLook) => {
+    const on = p.brief.looks.includes(id);
+    if (on) return p.onBrief({ looks: p.brief.looks.filter((x) => x !== id) });
+    p.onBrief({ looks: [...p.brief.looks, id].slice(-maxLooks) });
+  };
   const setOwn = (patch: Partial<OwnCopy>) => p.onBrief({ own: { ...own, ...patch } });
   const setMenu = (i: number, patch: Partial<MenuItem>) => p.onShop({ menus: p.shop.menus.map((m, j) => (j === i ? { ...m, ...patch } : m)) });
   const good = GOODS.find((g) => g.id === p.size && !g.soon) ?? GOODS[0];
@@ -210,6 +219,26 @@ export function BriefForm(p: Props) {
           })}
         </div>
       </Row>
+
+      {isFullSize(p.size) && (
+        <Row title="디자인" optional count={`${p.brief.looks.length}/${maxLooks}`}>
+          <div className="grid grid-cols-2 gap-3 sm:grid-cols-4 sm:gap-4" role="group" aria-label="디자인">
+            {CUSTOMER_LOOKS.map((id) => {
+              const on = p.brief.looks.includes(id);
+              return (
+                <button key={id} type="button" onClick={() => toggleLook(id)} aria-pressed={on} className="group text-left">
+                  <span className={`relative block overflow-hidden rounded-card bg-subtle ${on ? "ring-2 ring-ink ring-offset-2" : "ring-1 ring-line group-hover:ring-ink"}`}>
+                    {/* eslint-disable-next-line @next/next/no-img-element -- 우리가 만든 기법 레퍼런스 (가짜 가게) */}
+                    <img src={LOOK_INFO[id].img} alt="" width={536} height={665} loading="lazy" className="block aspect-[4/5] w-full object-cover" />
+                    {on && <Check small className="absolute right-2.5 top-2.5" />}
+                  </span>
+                  <span className={`mt-2 block text-sm ${on ? "font-semibold text-ink" : "font-medium text-body"}`}>{LOOK_INFO[id].name}</span>
+                </button>
+              );
+            })}
+          </div>
+        </Row>
+      )}
 
       <Row title="업종" required error={bad("업종")}>
         <div className="grid grid-cols-5 gap-x-2 gap-y-4 lg:grid-cols-10 lg:gap-x-3" role="group" aria-label="업종">

@@ -1,7 +1,8 @@
 import { NextResponse } from "next/server";
 import { requireApiUser } from "@/lib/auth/guards";
 import { recordFunnel, recordIndustry, recordTime } from "@/lib/admin/usage";
-import { chargeCredits, creditsForResponse, refundCredits, type Charge } from "@/lib/credits/credits";
+import { chargeCredits, creditsForResponse, getCreditStatus, refundCredits, type Charge } from "@/lib/credits/credits";
+import { isFullSize } from "@/components/auto-banner/fullEngine";
 import type { SessionUser } from "@/lib/types";
 import { z } from "zod";
 import { HttpError, handleRouteError, jsonError, readJson } from "@/lib/http";
@@ -91,7 +92,9 @@ export async function POST(request: Request) {
     const images = body.images.map(toImg);
     const photos = body.photos.map(toImg);
 
-    charge = await chargeCredits(user, "analyze");
+    // 새 엔진 상품(포스터·SNS 피드)은 새 홍보물 = 서로 다른 기법 4장 (무료 체험은 2장), 나머지는 예전 새 디자인 (2026-11-19)
+    const action = isFullSize(body.size) ? ((await getCreditStatus(user)).plan === "free" ? "fullTrial" : "full") : "analyze";
+    charge = await chargeCredits(user, action);
     const t0 = Date.now();
     // 운영자가 평가한 그 업종의 좋았던 설계·피할 것 (평가가 적으면 빈 글)
     const taste = body.industry ? await tasteFor(body.industry, { sizeId: body.size, purpose: body.purpose }) : "";

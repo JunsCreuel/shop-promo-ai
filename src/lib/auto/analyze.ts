@@ -79,9 +79,11 @@ const SCHEMA = {
     copy: {
       type: "object",
       additionalProperties: false,
-      required: ["label", "titles", "subs", "points"],
+      required: ["label", "titles", "subs", "points", "tag", "word"],
       properties: {
         label: { type: "string", description: "제목 위 작은 영문 머리글 (대문자, 16자 이내)" },
+        tag: { type: "string", description: "포스터 제목 위 작은 한국어 머리글 (12자 이내, 예: 겨울 시즌 메뉴 · 첫 방문 혜택). 숫자·가격 금지" },
+        word: { type: "string", description: "포스터 배경에 아주 크게 깔 영어 대문자 한 단어: 주인공 상품·재료·업종을 나타내는 흔한 낱말 (예: STRAWBERRY, COFFEE, NAIL, PILATES). 철자가 확실한 낱말만" },
         points: { type: "array", items: str, description: "배너에 넣을 가게 장점·안내 3~4개, 각 16자 이내 (예: 1인 프라이빗 관리실, 주차 가능, 100% 예약제). 사장님 글·자료에 있는 것만. 없으면 빈 배열" },
         titles: { type: "array", items: str, description: "제목 후보 3개. 각 2줄 이내, 한 줄 10자 이내, 줄바꿈은 \\n" },
         subs: { type: "array", items: str, description: "부제 후보 3개. 각 24자 이내" },
@@ -115,7 +117,7 @@ const resultSchema = z.object({
     feature: z.string().max(200).default(""),
     reason: z.string().max(200),
   }),
-  copy: z.object({ label: z.string().max(30), titles: z.array(z.string().max(40)).max(5), subs: z.array(z.string().max(60)).max(5), points: z.array(z.string().max(30)).max(6).default([]) }),
+  copy: z.object({ label: z.string().max(30), titles: z.array(z.string().max(40)).max(5), subs: z.array(z.string().max(60)).max(5), points: z.array(z.string().max(30)).max(6).default([]), tag: z.string().max(30).catch("").default(""), word: z.string().max(24).catch("").default("") }),
   // 설계도는 화면이 하나씩 너그럽게 고쳐 받는다 (layoutPlan.ts normalizePlan). 틀려도 분석 전체를 버리지 않게
   layouts: z.array(z.unknown()).max(6).catch([]).default([]),
   notes: z.string().max(300),

@@ -16,7 +16,7 @@ import { FULL_LOOKS, PHOTO_LOOKS, type DraftLayout, type FullLook } from "@/comp
  */
 
 export const FULL_MODEL = "fal-ai/nano-banana-pro/edit";
-export const FULL_ASPECTS = ["1:1", "4:5"] as const;
+export const FULL_ASPECTS = ["1:1", "4:5", "3:4"] as const;
 export type FullAspect = (typeof FULL_ASPECTS)[number];
 
 /**
@@ -105,7 +105,7 @@ export const FULL_LAYOUT_HINTS: Record<DraftLayout, string> = {
   split: "Layout: the solid color panel on the left half holds the text; the right half is the scene with the hero. Keep the panel a clean solid color block.",
 };
 
-const FORMAT: Record<FullAspect, string> = { "1:1": "a square (1:1)", "4:5": "a vertical (4:5)" };
+const FORMAT: Record<FullAspect, string> = { "1:1": "a square (1:1)", "4:5": "a vertical (4:5)", "3:4": "a vertical poster (3:4)" };
 const clean = (t: string, max: number) => t.replace(/["\n\r]+/g, " ").replace(/\s+/g, " ").trim().slice(0, max);
 
 /** 가격 줄 지시 (2026-11-17 시험: 정가가 없는데 판매가에 줄을 긋거나, 같은 가격을 줄 그은 채 하나 더 그린 일이 8장 중 2장) */
@@ -119,7 +119,7 @@ function priceLines(price: string, was: string, q: (t: string) => string): strin
   return out;
 }
 
-export type FullPromptInput = { texts: string[]; art: FullArt; subject: string; industry: string; aspect: FullAspect; layout?: DraftLayout; price?: string; was?: string; look?: FullLook; heroPhoto?: boolean; /** G 배경 큰 글자 (영어 한 단어, 비우면 안 넣음) */ bigWord?: string };
+export type FullPromptInput = { texts: string[]; art: FullArt; subject: string; industry: string; aspect: FullAspect; layout?: DraftLayout; price?: string; was?: string; look?: FullLook; heroPhoto?: boolean; /** G 배경 큰 글자 (영어 한 단어, 비우면 안 넣음) */ bigWord?: string; /** 문구 직접 넣기 (2026-11-19): 감성 문구를 AI 가 더하지 않는다 */ noMood?: boolean };
 
 export function fullPrompt(input: FullPromptInput): string {
   const q = (t: string) => `"${t.replace(/"/g, "'")}"`;
@@ -171,10 +171,8 @@ function freePrompt(input: FullPromptInput, look: FullLook, q: (t: string) => st
     hero,
     `The poster must contain these texts, each exactly once, with every Korean letter and number EXACTLY as given (same characters, same order, no translation, nothing added inside them): ${input.texts.map(q).join(", ")}. The shop name may also appear once more as a small signature.`,
     price ? `Show ${q(price)} once, large and prominent.${was ? ` ${q(was)} is the original price: show it smaller with a strike-through line, and never draw a line through ${q(price)}.` : ` There is no original price: no strike-through line anywhere and no second price.`}` : "",
-    MOOD_COPY,
-    bigWord
-      ? `Apart from the given texts, at most two emotional phrases and the background word ${q(bigWord)}, add no other words, numbers, prices, percentages, dates, logos or watermarks. No other English words.`
-      : "Apart from the given texts and at most two emotional phrases, add no other words, numbers, prices, percentages, dates, logos or watermarks. Short English decoration words are not allowed either.",
+    input.noMood ? "" : MOOD_COPY,
+    `Apart from the given texts${input.noMood ? "" : ", at most two emotional phrases"}${bigWord ? ` and the background word ${q(bigWord)}` : ""}, add no other words, numbers, prices, percentages, dates, logos or watermarks. ${bigWord ? "No other English words." : "Short English decoration words are not allowed either."}`,
     "No people unless the product description asks for one.",
   ]
     .filter(Boolean)

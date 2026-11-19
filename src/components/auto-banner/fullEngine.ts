@@ -1,0 +1,77 @@
+import { formatPrice, type AiCopy } from "./copy";
+import type { IndustryId } from "./brief";
+import type { ShopInput } from "./options";
+import { DRAFT_LAYOUT_IDS, type DraftAspect, type DraftInput, type DraftLayout, type DraftPaletteId, type FullLook } from "@/components/admin/fullDraft";
+
+/**
+ * 새 엔진(전체 렌더)을 손님 만들기 화면에 (2026-11-19 사용자 결정, CLAUDE.md "전체 렌더를 손님 화면으로"):
+ * 화면용부터 — 포스터(A2 화면용, 3:4)·SNS 피드(1:1). 한 번 만들기 = 서로 다른 기법 4장(무료 체험 2장), 주문서에서 레퍼런스를 보고 기법을 1~4개 고름.
+ * 화면·서버가 같이 쓴다 (순수 값·계산만).
+ */
+export const FULL_SIZE_IDS = ["a2", "sns"] as const;
+export const FULL_SIZE_ASPECT: Record<(typeof FULL_SIZE_IDS)[number], DraftAspect> = { a2: "3:4", sns: "1:1" };
+export function isFullSize(sizeId: string | undefined): sizeId is (typeof FULL_SIZE_IDS)[number] {
+  return (FULL_SIZE_IDS as readonly string[]).includes(sizeId ?? "");
+}
+
+/** 손님이 고르는 기법 넷 (시험 화면의 G·E·지금·D). 손님에게는 기법 이름 대신 레퍼런스 그림과 짧은 이름 */
+export const CUSTOMER_LOOKS = ["studio", "free", "now", "real"] as const satisfies readonly FullLook[];
+export type CustomerLook = (typeof CUSTOMER_LOOKS)[number];
+export const LOOK_INFO: Record<CustomerLook, { name: string; img: string }> = {
+  studio: { name: "매거진 커버", img: "/create/looks/studio.webp" },
+  free: { name: "감성 사진", img: "/create/looks/free.webp" },
+  now: { name: "콜라주", img: "/create/looks/now.webp" },
+  real: { name: "실사 콜라주", img: "/create/looks/real.webp" },
+};
+export function isCustomerLook(v: unknown): v is CustomerLook {
+  return typeof v === "string" && (CUSTOMER_LOOKS as readonly string[]).includes(v);
+}
+/** 무료 체험(2장)에서 기법을 안 골랐을 때 */
+export const TRIAL_LOOKS: readonly CustomerLook[] = ["studio", "free"];
+
+/** 고른 기법으로 장수만큼 채운다 (안 고르면 넷 1장씩 · 무료 체험은 매거진 커버 + 감성 사진, 고른 게 장수보다 적으면 돌아가며) */
+export function slotLooks(chosen: readonly CustomerLook[], count: number): CustomerLook[] {
+  const base = chosen.length ? [...chosen] : count <= 2 ? [...TRIAL_LOOKS] : [...CUSTOMER_LOOKS];
+  return Array.from({ length: count }, (_, i) => base[i % base.length]);
+}
+
+/** 밑그림 배치: 장마다 다르게 (콜라주·실사 콜라주는 밑그림 배치를 따라가므로 같은 기법이 두 번 나와도 다르게 보이게) */
+export function slotLayout(i: number): DraftLayout {
+  const order: DraftLayout[] = ["right", "left", "center", "split", "heroTop", "card"];
+  return order[i % order.length] ?? DRAFT_LAYOUT_IDS[0];
+}
+
+/** 업종마다 밑그림 색 (밑그림 색은 콜라주·실사 콜라주의 색감으로 이어짐) */
+const INDUSTRY_PALETTE: Record<IndustryId, DraftPaletteId> = {
+  skin: "rose",
+  nail: "rose",
+  hair: "mocha",
+  food: "chicken",
+  cafe: "berry",
+  fitness: "navy",
+  clinic: "sky",
+  academy: "navy",
+  store: "sage",
+  etc: "coral",
+};
+export function paletteFor(industry: IndustryId | "", i = 0): DraftPaletteId {
+  const base = industry ? INDUSTRY_PALETTE[industry] : "cream";
+  // 같은 기법이 두 번 나오면 둘째는 다른 색으로
+  return i < 4 ? base : "cream";
+}
+
+/** 밑그림에 들어갈 글 (머리글 · 큰 제목 두 줄 · 특징 두 줄 · 가격 · 가게 이름). 가격은 첫 메뉴 가격, 없으면 혜택 */
+export function draftFrom(shop: ShopInput, copy: AiCopy | null, title: string): DraftInput {
+  const lines = (t: string, n: number, max: number) => t.split("\n").map((l) => l.trim()).filter(Boolean).slice(0, n).map((l) => l.slice(0, max));
+  const menu = shop.menus.find((m) => m.name.trim() && m.price.trim());
+  const price = menu ? formatPrice(menu.price) : shop.benefit.trim();
+  return {
+    shop: shop.name.trim().slice(0, 20) || "우리 가게",
+    // 머리글은 한국어만 (영문은 글자 검사가 읽지 않아 늘 "빠진 글"이 됨): 직접 넣기면 적은 머리글, 자동이면 분석의 tag
+    label: ((copy?.own ? copy.label : copy?.tag) ?? "").trim().slice(0, 16),
+    headline: lines(title.replace(/\\n/g, "\n"), 2, 12).join("\n"),
+    points: (copy?.points ?? []).map((p) => p.trim()).filter(Boolean).slice(0, 2).map((p) => p.slice(0, 20)).join("\n"),
+    price: price.slice(0, 14),
+    was: "",
+  };
+}

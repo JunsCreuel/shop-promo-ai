@@ -4,6 +4,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { drawCraft, type CraftAssets } from "./craftDraw";
 import { DRAFT_FONT, DRAFT_LAYOUTS, DRAFT_LAYOUT_IDS, DRAFT_PALETTES, FULL_LOOKS, FULL_LOOK_LABELS, PHOTO_LOOKS, draftMissing, draftTexts, layoutDraft, type DraftAspect, type DraftInput, type DraftLayout, type DraftOp, type DraftPaletteId, type FullLook } from "./fullDraft";
 import { FULL_PRESETS, type FullPreset } from "./fullPresets";
+import { drawOps, loadDraftFonts } from "./draftCanvas";
 
 /** 올린 사진을 긴 변 2000px JPEG 로 줄인다 (서버 한도 안으로) */
 async function shrinkPhoto(url: string): Promise<string | null> {
@@ -51,33 +52,6 @@ const fileUrl = (f: File) =>
     r.readAsDataURL(f);
   });
 
-function drawOps(ctx: CanvasRenderingContext2D, ops: DraftOp[]) {
-  for (const op of ops) {
-    if (op.kind === "rect") {
-      ctx.fillStyle = op.color;
-      ctx.beginPath();
-      ctx.roundRect(op.x, op.y, op.w, op.h, op.radius ?? 0);
-      ctx.fill();
-      continue;
-    }
-    ctx.font = `${op.weight} ${op.size}px ${DRAFT_FONT}`;
-    ctx.fillStyle = op.color;
-    ctx.textAlign = op.align;
-    ctx.textBaseline = "middle";
-    if (op.outline) {
-      ctx.strokeStyle = op.outline.color;
-      ctx.lineWidth = op.outline.width;
-      ctx.lineJoin = "round";
-      ctx.strokeText(op.text, op.x, op.y);
-    }
-    ctx.fillText(op.text, op.x, op.y);
-    if (op.strike) {
-      const w = ctx.measureText(op.text).width;
-      ctx.fillRect(op.align === "right" ? op.x - w : op.align === "center" ? op.x - w / 2 : op.x, op.y - op.size * 0.04, w, Math.max(2, op.size * 0.07));
-    }
-  }
-}
-
 export function FullLab() {
   const [d, setD] = useState<DraftInput>({ shop: "라온 베이커리", label: "매일 아침 8시", headline: "갓 구운\n소금빵", points: "프랑스산 버터\n하루 60개 한정", price: "3,500원", was: "4,200원" });
   const [subject, setSubject] = useState("나무 도마 위에 놓인 갓 구운 소금빵 두 개, 옆에 작은 버터 조각");
@@ -115,8 +89,7 @@ export function FullLab() {
     const ctx = c?.getContext("2d");
     if (!c || !ctx) return;
     // 글꼴을 받은 뒤에 그린다 (안 그러면 기본 글꼴로 재고 그려 자리가 어긋남)
-    const all = draftTexts(d).join("");
-    await Promise.all([...[500, 600, 700, 800].map((w) => document.fonts.load(`${w} 40px "Pretendard Variable"`, all)), document.fonts.load('400 40px "Black Han Sans"', all)].map((x) => x.catch(() => null)));
+    await loadDraftFonts(d);
     const measure = (t: string, size: number, weight: number) => {
       ctx.font = `${weight} ${size}px ${DRAFT_FONT}`;
       return ctx.measureText(t).width;

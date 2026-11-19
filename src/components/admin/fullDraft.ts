@@ -19,7 +19,8 @@ export type DraftInput = {
   was: string;
 };
 
-export const DRAFT_SIZES = { "1:1": { width: 1080, height: 1080 }, "4:5": { width: 1080, height: 1350 } } as const;
+/** 3:4 = 포스터 (2026-11-19 손님 화면 연결: 포스터 A2 화면용은 3:4 로 그림) */
+export const DRAFT_SIZES = { "1:1": { width: 1080, height: 1080 }, "4:5": { width: 1080, height: 1350 }, "3:4": { width: 1080, height: 1440 } } as const;
 export type DraftAspect = keyof typeof DRAFT_SIZES;
 
 export type DraftPalette = { bg: string; ink: string; sub: string; accent: string; band: string; onBand: string };

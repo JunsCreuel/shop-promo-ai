@@ -41,14 +41,20 @@ export function storedPlanIds(plan: CreditPlan): string[] {
  *   연간 할인 15% 에서 마진 하한이 깨짐. 원가 ÷ 1.45 를 50 단위로 올림), edit = 수정 1번 150 (전체 렌더에서는 다시 그리기라 약 220원)
  * finish = 마무리 다시 150 (2026-11-18 100 → 150: 원가 약 220원이라 100 이면 이것만 쓸 때 마진이 60% 밑으로 떨어짐)
  */
-export const CREDIT_COST = { analyze: 200, design: 100, image: 100, imageSet: 200, edit: 150, upscale: 100, research: 200, cards: 200, rewrite: 100, blog: 200, review: 100, finish: 150 } as const;
+/*
+ * 2026-11-19 새 엔진(전체 렌더)을 손님 화면에 붙이며 (사용자 결정 "A안, 무료 체험 2장 고정, 건당 4,900 · 6,900 · 9,900"):
+ * full = 새 홍보물(포스터·SNS 피드) = 서로 다른 기법 4장 650 (원가 약 940원) · fullTrial = 무료 체험 1건 = 2장 300 (무료 체험에만)
+ * redraw = 한 장 다시 그리기 150 (약 218원) · analyze(예전 엔진 새 디자인: 전단지·X배너·현수막) 200 → 250
+ *   (예전 엔진 첫 마무리·검수까지 원가 약 335원이라 200 이면 크레딧당 원가가 가장 비싸 건당 화면용 마진이 70% 밑으로 떨어짐)
+ */
+export const CREDIT_COST = { analyze: 250, design: 100, image: 100, imageSet: 200, edit: 150, upscale: 100, research: 200, cards: 200, rewrite: 100, blog: 200, review: 100, finish: 150, full: 650, fullTrial: 300, redraw: 150 } as const;
 export type CreditAction = keyof typeof CREDIT_COST;
 
 /**
  * 작업 1번 원가(원, 어림). 관리자 통계의 예상 AI 원가와 요금제 마진 테스트가 같이 쓴다.
  * clarify·fill 은 크레딧을 쓰지 않는 작업. 원가가 바뀌면 여기만 고친다.
  */
-export const ACTION_COST_WON: Readonly<Record<CreditAction | "clarify" | "fill", number>> = { clarify: 10, fill: 20, analyze: 70, design: 30, image: 100, imageSet: 250, edit: 30, upscale: 59, research: 150, cards: 70, rewrite: 15, blog: 110, finish: 220, review: 45 };
+export const ACTION_COST_WON: Readonly<Record<CreditAction | "clarify" | "fill", number>> = { clarify: 10, fill: 20, analyze: 70, design: 30, image: 100, imageSet: 250, edit: 30, upscale: 59, research: 150, cards: 70, rewrite: 15, blog: 110, finish: 220, review: 45, full: 70 + 4 * 218, fullTrial: 70 + 2 * 218, redraw: 218 };
 
 /** 크레딧 숫자 표시 (4000 → 4,000) */
 export function fmtCredits(n: number): string {
@@ -64,12 +70,13 @@ export function cardsCost(count: number): number {
 }
 
 /** 한 달 꾸러미 (크레딧을 이만큼 쓰면 나오는 양. 크레딧은 한 통이라 다른 것에 써도 된다). promos = 한 장짜리 홍보물(포스터·배너 등) */
-export type Bundle = { cards: number; promos: number; edits: number };
+/** trial = 무료 체험 홍보물 (디자인 2장, 2026-11-19). promos = 새 홍보물 (서로 다른 디자인 4장 중 고르기), edits = 한 장 다시 그리기 */
+export type Bundle = { cards: number; promos: number; edits: number; trial?: number };
 export function bundleCredits(b: Bundle): number {
-  return b.cards * cardsCost(6) + b.promos * CREDIT_COST.analyze + b.edits * CREDIT_COST.edit;
+  return b.cards * cardsCost(6) + b.promos * CREDIT_COST.full + b.edits * CREDIT_COST.redraw + (b.trial ?? 0) * CREDIT_COST.fullTrial;
 }
 export function bundleLines(b: Bundle): string[] {
-  return [b.cards && `인스타 카드뉴스 ${b.cards}세트`, b.promos && `홍보물 ${b.promos}장`, b.edits && `수정·다시 만들기 ${b.edits}번`].filter((x): x is string => Boolean(x));
+  return [b.trial && `홍보물 ${b.trial}장 (디자인 2개 중 고르기)`, b.cards && `인스타 카드뉴스 ${b.cards}세트`, b.promos && `홍보물 ${b.promos}장 (디자인 4개 중 고르기)`, b.edits && `다시 그리기 ${b.edits}번`].filter((x): x is string => Boolean(x));
 }
 /** 작은 수는 우리말로 (한 세트, 네 장) */
 function koCount(n: number): string {
@@ -120,9 +127,9 @@ function plan(c: Omit<PlanCard, "example">): PlanCard {
 }
 
 export const PLAN_CARDS: readonly PlanCard[] = [
-  plan({ id: "free", name: "무료 체험", price: 0, credits: 300, bundle: { cards: 0, promos: 1, edits: 0 }, who: "처음 써 보는 분", styles: "auto", sizes: "all", quality: "미리보기 (워터마크)", keep: "7일", keepLatest: null, rollover: "—", topUp: null, perks: [], extra: "—" }),
-  plan({ id: "starter", name: "스타터", price: 12900, credits: 2000, bundle: { cards: 1, promos: 4, edits: 4 }, who: "가게 하나 · 1인 사업자", styles: "all", sizes: "all", quality: "화면용 + 인쇄용 고화질", keep: "최근 50개", keepLatest: 50, rollover: "—", topUp: 7900, perks: ["cards", "printHq"], extra: "카드뉴스" }),
-  plan({ id: "pro", name: "프로", price: 39000, credits: 6500, bundle: { cards: 3, promos: 16, edits: 10 }, who: "매달 여러 종류가 필요한 가게", styles: "all", sizes: "all", quality: "화면용 + 인쇄용 고화질", keep: "무제한", keepLatest: null, rollover: "다음 달까지", topUp: 6900, perks: ["cards", "printHq", "research", "blog"], extra: "카드뉴스 + 시장 조사" }),
+  plan({ id: "free", name: "무료 체험", price: 0, credits: 300, bundle: { cards: 0, promos: 0, edits: 0, trial: 1 }, who: "처음 써 보는 분", styles: "auto", sizes: "all", quality: "미리보기 (워터마크)", keep: "7일", keepLatest: null, rollover: "—", topUp: null, perks: [], extra: "—" }),
+  plan({ id: "starter", name: "스타터", price: 12900, credits: 2050, bundle: { cards: 1, promos: 2, edits: 1 }, who: "가게 하나 · 1인 사업자", styles: "all", sizes: "all", quality: "화면용 + 인쇄용 고화질", keep: "최근 50개", keepLatest: 50, rollover: "—", topUp: 7900, perks: ["cards", "printHq"], extra: "카드뉴스" }),
+  plan({ id: "pro", name: "프로", price: 39000, credits: 6500, bundle: { cards: 2, promos: 7, edits: 5 }, who: "매달 여러 종류가 필요한 가게", styles: "all", sizes: "all", quality: "화면용 + 인쇄용 고화질", keep: "무제한", keepLatest: null, rollover: "다음 달까지", topUp: 6900, perks: ["cards", "printHq", "research", "blog"], extra: "카드뉴스 + 시장 조사" }),
   // 울트라 (2026-11-18): 가격을 적지 않고 별도 문의. 크레딧은 관리자가 회원 관리에서 등급을 줄 때 채우는 기본값 (계약마다 다름)
   plan({ id: "ultra", name: "울트라", price: null, credits: 20000, bundle: { cards: 0, promos: 0, edits: 0 }, who: "여러 매장 · 프랜차이즈 · 대행사", styles: "all", sizes: "all", quality: "화면용 + 인쇄용 고화질", keep: "무제한", keepLatest: null, rollover: "계약대로", topUp: null, perks: ALL_PERKS, extra: "맞춤 크레딧 + 전담 응대" }),
 ];
@@ -153,8 +160,8 @@ export function lowestPaidPrice(): number {
  * 건당 구매 (구독 없이 한 번, 2026-11-18). 홍보물 1장 = 시안 4장 + 수정 몇 번. 결제는 아직 없음. 사면 그 크레딧을 받는다.
  */
 export const SINGLE_PURCHASES = [
-  { id: "single_screen", name: "홍보물 1장 · 화면용", price: 3900, credits: 500, lines: ["시안 4장", "수정 2번", "화면용 PNG"] },
-  { id: "single_print", name: "홍보물 1장 · 인쇄용", price: 6900, credits: 750, lines: ["시안 4장", "수정 3번", "인쇄용 고화질"] },
+  { id: "single_screen", name: "홍보물 1장 · 화면용", price: 4900, credits: 800, lines: ["디자인 4개 중 고르기", "다시 그리기 1번", "화면용"] },
+  { id: "single_print", name: "홍보물 1장 · 인쇄용", price: 6900, credits: 1050, lines: ["디자인 4개 중 고르기", "다시 그리기 2번", "인쇄용 고화질"] },
   { id: "single_cards", name: "인스타 카드뉴스 1세트", price: 9900, credits: 900, lines: ["카드뉴스 6장", "수정 2번"] },
 ] as const;
 
@@ -180,7 +187,10 @@ export function perkLockedMessage(perk: Perk): string {
 
 /** 크레딧 쓰는 곳 (요금제 화면 표). 블로그는 범위 밖이라 뺌 (2026-11-18) */
 export const CREDIT_USES: { label: string; credits: number }[] = [
-  { label: "새 홍보물 만들기 (시안 4장 + 고른 시안 마무리 1번)", credits: CREDIT_COST.analyze },
+  { label: "새 홍보물 · 포스터·SNS 피드 (서로 다른 디자인 4개 중 고르기)", credits: CREDIT_COST.full },
+  { label: "무료 체험 홍보물 (디자인 2개 중 고르기, 무료 체험에만)", credits: CREDIT_COST.fullTrial },
+  { label: "다시 그리기 (디자인 한 장)", credits: CREDIT_COST.redraw },
+  { label: "새 홍보물 · 전단지·X배너·현수막 (시안 4장 + 고른 시안 마무리 1번)", credits: CREDIT_COST.analyze },
   { label: "마무리 다시 (다른 시안·제목·글꼴로 바꾼 뒤)", credits: CREDIT_COST.finish },
   { label: "사진 다시 만들기 (시안 4장)", credits: CREDIT_COST.imageSet },
   { label: "매장 배너형 다시 설계 (설계 + 사진 시안 4장)", credits: CREDIT_COST.design + CREDIT_COST.imageSet },

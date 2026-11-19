@@ -95,6 +95,9 @@ export type AiCopy = {
   points?: string[];
   /** 사장님이 직접 넣은 문구 (brief.ts ownCopy): 비운 머리글·부제·특징을 규칙 문구·AI 문구로 채우지 않는다 */
   own?: boolean;
+  /** 새 엔진 포스터 머리글 (한국어, 분석 AI) · 매거진 커버 배경 큰 글자 (영어 한 단어) — 2026-11-19 */
+  tag?: string;
+  word?: string;
 };
 
 /** variant = 제목 후보 번호, subVariant = 부제 후보 번호 (결과 화면에서 사장님이 따로 고른다) */

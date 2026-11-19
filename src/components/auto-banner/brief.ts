@@ -1,4 +1,5 @@
 import type { AiCopy } from "./copy";
+import type { CustomerLook } from "./fullEngine";
 import { PURPOSES, SIZE_SHORT, type Purpose, type ShopInput } from "./options";
 
 /**
@@ -49,8 +50,10 @@ export type Brief = {
   copyMode: CopyMode;
   /** 직접 넣기 문구 (자동 생성으로 바꿔도 지우지 않고 둔다) */
   own: OwnCopy;
+  /** 새 엔진 상품(포스터·SNS 피드)에서 레퍼런스를 보고 고른 기법 (비우면 넷 1장씩, 2026-11-19) */
+  looks: CustomerLook[];
 };
-export const EMPTY_BRIEF: Brief = { industry: "", content: "", address: "", model: "", copyMode: "auto", own: EMPTY_OWN };
+export const EMPTY_BRIEF: Brief = { industry: "", content: "", address: "", model: "", copyMode: "auto", own: EMPTY_OWN, looks: [] };
 export const CONTENT_MAX = 800;
 export const MODEL_MAX = 80;
 

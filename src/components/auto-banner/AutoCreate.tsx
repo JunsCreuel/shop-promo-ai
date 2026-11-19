@@ -18,6 +18,8 @@ import { moodFrom, parsePrompt, type Parsed } from "./parse";
 import { clearPrompt, peekPrompt } from "./promptStore";
 import { BriefForm } from "./BriefForm";
 import { EMPTY_BRIEF, INDUSTRIES, briefText, missingOf, ownCopy, type Brief } from "./brief";
+import { FULL_SIZE_ASPECT, draftFrom, isFullSize, slotLooks } from "./fullEngine";
+import { FullResults, type FullJob } from "./FullResults";
 import { OptionsPanel } from "./OptionsPanel";
 import { callAnalyze, callCutout, callFill, callDesign, callFinish, callHero, callImage, callResearch, photoData, researchBlock, shrinkForAi, sourceMessage, wantsResearch, type AiResult, type AiSource, type DesignHero, type ImageResponse, type MarketResearch } from "./aiClient";
 import type { BannerSpec } from "./bannerSpec";
@@ -187,6 +189,9 @@ export default function AutoCreate({ initialName = "", initialIndustry = "", per
   const [downloading, setDownloading] = useState(false);
   const { save: saveImages, retry: saveRetry } = useSaveFiles();
   const [savedId, setSavedId] = useState<string | null>(null);
+  // 새 엔진(전체 렌더) 결과 — 포스터·SNS 피드 (2026-11-19)
+  const [fullJob, setFullJob] = useState<FullJob | null>(null);
+  const fullSeq = useRef(0);
   const [credits, setCredits] = useState<{ balance: number | null; out: boolean }>({ balance: initialCredits && !initialCredits.unlimited ? initialCredits.balance : null, out: false });
   useEffect(() => onCredits((e) => setCredits("out" in e ? (c) => ({ ...c, out: true }) : { balance: e.balance, out: false })), []);
   // 비동기 응답 안에서 지금 올린 사진이 있는지 보려고
@@ -232,6 +237,7 @@ export default function AutoCreate({ initialName = "", initialIndustry = "", per
     designIdRef.current = null;
     setSavedId(null);
     setResult(null);
+    setFullJob(null);
     setResearch(null);
     researchRef.current = "";
     if (wantsResearch(t)) {
@@ -255,6 +261,8 @@ export default function AutoCreate({ initialName = "", initialIndustry = "", per
     if (id !== req.current) return; // 더 새 요청이 있음
     if (r.kind !== "ok") {
       setAi(r.kind === "off" ? { status: "off" } : { status: "error", message: r.message });
+      // 새 엔진 상품은 분석이 있어야 그린다 (문구·주인공을 분석에서 받음)
+      if (isFullSize(o.sizes[0])) return;
       // AI 담당자 없이도 고른 스타일 그림은 만든다
       const plan = planOf(o, null);
       if (plan.mode === "style") void start(id, { ...plan, status: "done", photoStatus: "idle", regen: 0 }, o);
@@ -265,6 +273,32 @@ export default function AutoCreate({ initialName = "", initialIndustry = "", per
     setOpt(next);
     setParsed((p) => p ?? { shop: {}, opt: {}, url: null, found: [] });
     setAi({ status: "done", result: r.result, source: r.source });
+    // 새 엔진 상품(포스터·SNS 피드): 서로 다른 기법 4장(무료 체험 2장)을 전체 렌더로 (2026-11-19 손님 화면 연결)
+    const fullSize = o.sizes[0];
+    if (isFullSize(fullSize)) {
+      const copy = brief.copyMode === "own" ? ownCopy(brief.own) : r.result.copy;
+      const shopNow = mergeAi({ ...shop, ...rule }, r.result.shop);
+      const draft = draftFrom(shopNow, copy, copy.titles[0] ?? "");
+      const trial = Boolean(initialCredits && !initialCredits.unlimited && initialCredits.plan === "free");
+      const photo = photosRef.current[0] ? await photoData(photosRef.current[0], 1600, 0.88).catch(() => null) : null;
+      if (id !== req.current) return;
+      setFullJob({
+        id: ++fullSeq.current,
+        ticket: r.ticket ?? null,
+        draft,
+        aspect: FULL_SIZE_ASPECT[fullSize],
+        looks: slotLooks(brief.looks, trial ? 2 : 4),
+        industry: brief.industry,
+        industryEn: r.result.design.industry ?? "",
+        subject: r.result.design.subject,
+        bigWord: (r.result.copy.word ?? "").replace(/[^A-Za-z]/g, "").toUpperCase().slice(0, 14),
+        noMood: brief.copyMode === "own",
+        photo,
+        watermark: trial,
+        shopName: draft.shop,
+      });
+      return;
+    }
     const plan = planOf(next, r.result);
     void start(id, { ...plan, status: plan.mode === "shop" ? "loading" : "done", photoStatus: "idle", regen: 0, ticket: r.ticket }, next, r.result, rule);
   }
@@ -1020,7 +1054,8 @@ export default function AutoCreate({ initialName = "", initialIndustry = "", per
             busy={generating}
             missing={missing}
             personal={personal}
-            cost={CREDIT_COST.analyze}
+            cost={isFullSize(opt.sizes[0]) ? (initialCredits && !initialCredits.unlimited && initialCredits.plan === "free" ? CREDIT_COST.fullTrial : CREDIT_COST.full) : CREDIT_COST.analyze}
+            maxLooks={initialCredits && !initialCredits.unlimited && initialCredits.plan === "free" ? 2 : 4}
             cardsCost={cardsCost(5)}
           />
           <div className="pb-24 pt-14">
@@ -1050,7 +1085,13 @@ export default function AutoCreate({ initialName = "", initialIndustry = "", per
             <AiStatus ai={ai} onRetry={submit} />
           </div>
         )}
-        {(result || ai.status === "loading") && (
+        {fullJob && (
+          <section className="space-y-4">
+            <h2 className="text-xl font-bold">{SIZE_SHORT[opt.sizes[0]] ?? ""}</h2>
+            <FullResults key={fullJob.id} job={fullJob} onCredits={(c) => setCredits({ balance: c, out: false })} />
+          </section>
+        )}
+        {!fullJob && !isFullSize(opt.sizes[0]) && (result || ai.status === "loading") && (
           <section ref={resultRef} className="scroll-mt-6">
             <div className="flex flex-wrap items-baseline justify-between gap-2">
               <h2 className="text-xl font-bold">

@@ -11,7 +11,8 @@ import { ACTION_COST_WON, ANNUAL_LABEL, CREDIT_COST, PLAN_CARDS, annualMonthlyPr
 const net = (price: number) => (price / 1.1) * (1 - 0.033);
 /** 크레딧 1개당 원가가 가장 비싼 작업 (새 디자인은 쿠폰으로 따라오는 첫 마무리·검수까지 원가에 넣음) */
 const perCredit = (a: CreditAction) => (a === "analyze" ? ACTION_COST_WON.analyze + ACTION_COST_WON.finish + ACTION_COST_WON.review : a === "cards" ? ACTION_COST_WON.cards + ACTION_COST_WON.image : ACTION_COST_WON[a]) / CREDIT_COST[a];
-const worstPerCredit = Math.max(...(Object.keys(CREDIT_COST) as CreditAction[]).map(perCredit));
+/** 무료 체험 2장(fullTrial)은 무료 체험에만 있어 유료 요금제 마진 계산에서 뺀다 (2026-11-19) */
+const worstPerCredit = Math.max(...(Object.keys(CREDIT_COST) as CreditAction[]).filter((a) => a !== "fullTrial").map(perCredit));
 const worstMargin = (price: number, credits: number) => 1 - (credits * worstPerCredit) / net(price);
 
 describe("요금제 표", () => {
@@ -21,18 +22,19 @@ describe("요금제 표", () => {
     expect(p.credits).toBe(bundleCredits(p.bundle));
   });
 
-  it("무료 체험은 홍보물 1장을 만들 수 있다", () => {
+  it("무료 체험은 홍보물 1장(디자인 2장)을 만들 수 있다", () => {
     const free = planCard("free");
     expect(free.credits).toBeGreaterThanOrEqual(bundleCredits(free.bundle));
-    expect(free.bundle.promos).toBe(1);
+    expect(free.bundle.trial).toBe(1);
+    expect(free.credits).toBe(CREDIT_COST.fullTrial);
   });
 
   it("건당 구매 크레딧 = 홍보물 1장(또는 카드뉴스 한 세트) + 적힌 수정 횟수 (+ 인쇄용 고화질 한 번)", () => {
     for (const s of SINGLE_PURCHASES) {
-      const edits = Number(/수정 (\d+)번/.exec(s.lines.join(" "))?.[1] ?? 0);
-      const base = s.id === "single_cards" ? cardsCost(6) : CREDIT_COST.analyze;
+      const edits = Number(/(?:수정|다시 그리기) (\d+)번/.exec(s.lines.join(" "))?.[1] ?? 0);
+      const base = s.id === "single_cards" ? cardsCost(6) : CREDIT_COST.full;
       const upscale = s.id === "single_print" ? CREDIT_COST.upscale : 0;
-      expect(s.credits).toBe(base + edits * CREDIT_COST.edit + upscale);
+      expect(s.credits).toBe(base + edits * (s.id === "single_cards" ? CREDIT_COST.edit : CREDIT_COST.redraw) + upscale);
     }
   });
 
@@ -76,7 +78,7 @@ describe("등급 읽기", () => {
 
 describe("화면 문구", () => {
   it("첫 화면 큰 문장은 스타터 꾸러미에서 만든다", () => {
-    expect(bundleSentence(planCard("starter").bundle)).toBe("한 달에 카드뉴스 한 세트, 홍보물 네 장.");
+    expect(bundleSentence(planCard("starter").bundle)).toBe("한 달에 카드뉴스 한 세트, 홍보물 두 장.");
   });
 
   it("잠금 표시는 요금제 표에서 만든다", () => {
@@ -99,7 +101,7 @@ describe("연간 결제", () => {
 
   it("결제를 열 때(콜라주 엔진) 크레딧을 가장 비싼 곳에 다 써도 마진 67% 이상", () => {
     // 콜라주 엔진에서는 새 디자인 = 분석 70 + 전체 렌더 210 + 글자 읽기 8, 수정 = 다시 그리기 약 220원 (CLAUDE.md "콜라주만 남김")
-    const collage: Partial<Record<CreditAction, number>> = { analyze: 70 + 210 + 8, edit: 220 };
+    const collage: Partial<Record<CreditAction, number>> = { analyze: 70 + 210 + 8, edit: 220, fullTrial: 0 };
     const collagePerCredit = Math.max(...(Object.keys(CREDIT_COST) as CreditAction[]).map((a) => (collage[a] !== undefined ? (collage[a] as number) / CREDIT_COST[a] : perCredit(a))));
     for (const p of PLAN_CARDS) {
       const m = annualMonthlyPrice(p);
