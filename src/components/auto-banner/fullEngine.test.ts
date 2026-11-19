@@ -2,7 +2,8 @@ import { describe, expect, it } from "vitest";
 import { DRAFT_PALETTES, draftTexts, layoutDraft } from "@/components/admin/fullDraft";
 import { EMPTY_SHOP } from "./options";
 import { ownCopy, EMPTY_OWN } from "./brief";
-import { CUSTOMER_LOOKS, draftFrom, isFullSize, slotLooks } from "./fullEngine";
+import { existsSync } from "node:fs";
+import { CUSTOMER_LOOKS, INDUSTRY_LOOK_REFS, LOOK_INFO, draftFrom, isFullSize, lookImage, slotLooks } from "./fullEngine";
 
 /** 새 엔진 손님 화면 연결 (2026-11-19) */
 describe("기법 채우기", () => {
@@ -39,5 +40,24 @@ describe("밑그림 글", () => {
     expect(out).toMatchObject({ width: 1080, height: 1440 });
     for (const op of out.ops) if (op.kind === "text") expect(op.y).toBeLessThanOrEqual(1440);
     expect(draftTexts(d)).not.toContain("");
+  });
+});
+
+/**
+ * 업종별 레퍼런스 (2026-11-20 테스터 의견 "업종을 고르면 디자인을 고를 때 그 업종에서 쓴 레퍼런스가 보여야 하고 싶은 생각이 든다"):
+ * 고른 업종의 그 기법 레퍼런스가 있으면 그것, 없으면 기본 레퍼런스.
+ */
+describe("업종별 레퍼런스", () => {
+  it("있으면 업종 것, 없거나 업종을 안 골랐으면 기본", () => {
+    expect(lookImage("now", "cafe")).toBe("/create/looks/cafe/now.webp");
+    expect(lookImage("now", "")).toBe(LOOK_INFO.now.img);
+    const missing = CUSTOMER_LOOKS.find((l) => !INDUSTRY_LOOK_REFS.clinic?.includes(l));
+    if (missing) expect(lookImage(missing, "clinic")).toBe(LOOK_INFO[missing].img);
+  });
+
+  it("목록에 적힌 레퍼런스 그림은 모두 실제 파일이 있다", () => {
+    for (const [industry, looks] of Object.entries(INDUSTRY_LOOK_REFS)) {
+      for (const look of looks ?? []) expect(existsSync(`public/create/looks/${industry}/${look}.webp`), `${industry}/${look}`).toBe(true);
+    }
   });
 });
