@@ -194,7 +194,7 @@ export function BriefForm(p: Props) {
     >
       <Row title="만들 것">
         {/* 휴대폰·좁은 태블릿은 옆으로 넘기고, 넓은 화면은 다섯 칸씩 두 줄 (상품 9개) */}
-        <div className="-mx-5 flex snap-x scroll-px-5 gap-3 overflow-x-auto px-5 pb-1 lg:mx-0 lg:grid lg:scroll-px-0 lg:grid-cols-5 lg:gap-4 lg:overflow-visible lg:px-0 lg:pb-0" role="group" aria-label="만들 것">
+        <div className="-mx-5 flex snap-x scroll-px-5 gap-3 overflow-x-auto px-5 pb-1 lg:mx-0 lg:grid lg:scroll-px-0 lg:grid-cols-5 lg:gap-4 lg:overflow-visible lg:px-0 lg:pb-0 xl:grid-cols-4 2xl:grid-cols-5" role="group" aria-label="만들 것">
           {GOODS.map((g) => {
             const on = p.size === g.id;
             const lock = g.soon ? "오픈 예정" : p.sizeLock(g.id);
@@ -243,7 +243,7 @@ export function BriefForm(p: Props) {
       )}
 
       <Row title="업종" required error={bad("업종")}>
-        <div className="grid grid-cols-5 gap-x-2 gap-y-4 lg:grid-cols-10 lg:gap-x-3" role="group" aria-label="업종">
+        <div className="grid grid-cols-5 gap-x-2 gap-y-4 lg:grid-cols-10 lg:gap-x-3 xl:grid-cols-5 2xl:grid-cols-10" role="group" aria-label="업종">
           {INDUSTRIES.map((i) => {
             const on = p.brief.industry === i.id;
             return (
@@ -437,7 +437,7 @@ export function BriefForm(p: Props) {
       </Row>
 
       {/* 아래 고정 주문 띠: 고른 내용 · 크레딧 · 만들기 (주황은 이 버튼 하나) */}
-      <div className="sticky bottom-0 z-10 -mx-5 border-t border-line bg-white px-5 py-3 sm:py-4 xl:-mx-10 xl:px-10">
+      <div className="sticky bottom-0 z-10 -mx-5 border-t border-line bg-white px-5 py-3 sm:py-4 xl:hidden">
         {p.missing.length > 0 && (
           <p className="mb-2 text-sm text-danger" role="alert">
             {p.missing.map(shown).join(" · ")}을(를) 채워 주세요
@@ -473,14 +473,14 @@ export function BriefForm(p: Props) {
 /** 한 줄: 왼쪽 항목 이름, 오른쪽 선택지 (넓은 화면). 좁은 화면은 이름이 위 */
 function Row({ title, required, optional, error, count, children }: { title: string; required?: boolean; optional?: boolean; error?: boolean; count?: string; children: ReactNode }) {
   return (
-    <section className="grid gap-4 border-t border-line-soft py-7 first:border-t-0 first:pt-0 xl:grid-cols-[140px_1fr] xl:gap-8 xl:py-8 xl:first:pt-0">
-      <div className="flex items-baseline justify-between gap-2 xl:block">
+    <section className="grid gap-4 border-t border-line-soft py-7 first:border-t-0 first:pt-0 2xl:grid-cols-[140px_1fr] 2xl:gap-8 2xl:py-8 2xl:first:pt-0">
+      <div className="flex items-baseline justify-between gap-2 2xl:block">
         <h2 className={`text-base font-bold ${error ? "text-danger" : "text-ink"}`}>
           {title}
           {required && <span className="ml-0.5 text-muted">*</span>}
           {optional && <span className="ml-1.5 text-xs font-normal text-muted">선택</span>}
         </h2>
-        {count && <p className="text-xs tabular-nums text-faint xl:mt-1">{count}</p>}
+        {count && <p className="text-xs tabular-nums text-faint 2xl:mt-1">{count}</p>}
       </div>
       <div className="min-w-0">{children}</div>
     </section>

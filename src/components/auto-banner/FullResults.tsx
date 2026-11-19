@@ -101,7 +101,8 @@ export function FullResults({ job, onCredits }: { job: FullJob; onCredits?: (cre
   const sel = picked !== null ? slots[picked] : null;
   return (
     <div className="space-y-6">
-      <ul className="grid grid-cols-2 gap-3 sm:gap-4">
+      {/* 결과물을 종이처럼 (첫 화면 PrintObject 와 같은 그림자, 2026-11-19 작업 화면 단조롭다는 지적) */}
+      <ul className="grid grid-cols-2 gap-4 rounded-panel bg-subtle p-4 sm:gap-6 sm:p-6">
         {slots.map((s, i) => (
           <li key={i}>
             <button
@@ -109,15 +110,15 @@ export function FullResults({ job, onCredits }: { job: FullJob; onCredits?: (cre
               disabled={s.status !== "done"}
               onClick={() => pick(i)}
               aria-pressed={picked === i}
-              className={`relative block w-full overflow-hidden rounded-card bg-subtle ${ASPECT_CLASS[job.aspect]} ${picked === i ? "ring-2 ring-ink ring-offset-2" : ""}`}
+              className={`relative block w-full overflow-hidden rounded-btn bg-white p-1.5 shadow-object transition-transform duration-200 ${s.status === "done" ? "hover:-translate-y-1" : ""} ${picked === i ? "ring-2 ring-ink ring-offset-2 ring-offset-subtle" : ""}`}
             >
               {s.status === "done" && s.image ? (
                 // eslint-disable-next-line @next/next/no-img-element -- 서버가 준 그림 (data URL)
-                <img src={s.image} alt={`${LOOK_INFO[s.look].name} 디자인`} className="h-full w-full object-cover" />
+                <img src={s.image} alt={`${LOOK_INFO[s.look].name} 디자인`} className={`block w-full ${ASPECT_CLASS[job.aspect]} object-cover`} />
               ) : s.status === "loading" ? (
-                <span className="absolute inset-0 flex animate-pulse items-center justify-center text-sm text-muted">PROMO가 제작 중…</span>
+                <span className={`flex w-full ${ASPECT_CLASS[job.aspect]} animate-pulse items-center justify-center bg-subtle text-sm text-muted`}>PROMO가 제작 중…</span>
               ) : (
-                <span className="absolute inset-0 flex items-center justify-center px-3 text-center text-sm text-muted">{s.message}</span>
+                <span className={`flex w-full ${ASPECT_CLASS[job.aspect]} items-center justify-center bg-subtle px-3 text-center text-sm text-muted`}>{s.message}</span>
               )}
             </button>
             <div className="mt-2 flex items-center justify-between gap-2">
@@ -144,7 +145,7 @@ export function FullResults({ job, onCredits }: { job: FullJob; onCredits?: (cre
               </button>
             </div>
           </div>
-          <div className="relative mx-auto max-w-[520px] overflow-hidden rounded-card">
+          <div className="relative mx-auto max-w-[520px] overflow-hidden rounded-btn bg-white p-2 shadow-object">
             {/* eslint-disable-next-line @next/next/no-img-element -- 고른 그림 크게 */}
             <img src={sel.image} alt={`${LOOK_INFO[sel.look].name} 디자인 크게 보기`} className="block w-full" />
             {job.watermark && <WatermarkOverlay />}

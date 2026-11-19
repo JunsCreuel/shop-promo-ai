@@ -20,6 +20,7 @@ import { BriefForm } from "./BriefForm";
 import { EMPTY_BRIEF, INDUSTRIES, briefText, missingOf, ownCopy, type Brief } from "./brief";
 import { FULL_SIZE_ASPECT, draftFrom, isFullSize, slotLooks } from "./fullEngine";
 import { FullResults, type FullJob } from "./FullResults";
+import { LivePreview } from "./LivePreview";
 import { OptionsPanel } from "./OptionsPanel";
 import { callAnalyze, callCutout, callFill, callDesign, callFinish, callHero, callImage, callResearch, photoData, researchBlock, shrinkForAi, sourceMessage, wantsResearch, type AiResult, type AiSource, type DesignHero, type ImageResponse, type MarketResearch } from "./aiClient";
 import type { BannerSpec } from "./bannerSpec";
@@ -992,8 +993,12 @@ export default function AutoCreate({ initialName = "", initialIndustry = "", per
   ) : null;
 
   if (!onResult) {
+    const trial = Boolean(initialCredits && !initialCredits.unlimited && initialCredits.plan === "free");
+    const sizeNow = opt.sizes[0] ?? "a2";
     return (
-      <div key="form" ref={topRef} className="lg:h-full lg:overflow-y-auto">
+      // 넓은 화면은 왼쪽 주문서 + 오른쪽 실시간 미리보기 (2026-11-19 사용자 선택)
+      <div key="form" className="lg:h-full xl:flex">
+      <div ref={topRef} className="lg:h-full lg:overflow-y-auto xl:min-w-0 xl:flex-1">
         <div className="mx-auto max-w-[1200px] px-5 pt-8 xl:px-10 xl:pt-10">
           <div className="mb-8 flex flex-wrap items-end justify-between gap-3">
             <h1 className="font-display text-xl font-bold xl:text-2xl">홍보물 만들기</h1>
@@ -1063,6 +1068,19 @@ export default function AutoCreate({ initialName = "", initialIndustry = "", per
             <RecentWorks refresh={savedId} current={savedId ?? initialDesignId} kind="banner" />
           </div>
         </div>
+      </div>
+      <aside className="hidden border-l border-line-soft bg-subtle xl:block xl:h-full xl:w-[400px] xl:shrink-0 xl:overflow-y-auto 2xl:w-[460px]" aria-label="미리보기">
+        <LivePreview
+          size={sizeNow}
+          brief={brief}
+          shop={shop}
+          purpose={opt.purpose}
+          looks={slotLooks(brief.looks, trial ? 2 : 4)}
+          cost={isFullSize(sizeNow) ? (trial ? CREDIT_COST.fullTrial : CREDIT_COST.full) : CREDIT_COST.analyze}
+          busy={generating}
+          onSubmit={submit}
+        />
+      </aside>
       </div>
     );
   }

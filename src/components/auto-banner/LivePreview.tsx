@@ -1,0 +1,122 @@
+"use client";
+
+import { useEffect, useMemo, useState } from "react";
+import { draftImage } from "@/components/admin/draftCanvas";
+import type { DraftInput } from "@/components/admin/fullDraft";
+import { ownCopy, type Brief } from "./brief";
+import { draftFrom, FULL_SIZE_ASPECT, isFullSize, LOOK_INFO, paletteFor, type CustomerLook } from "./fullEngine";
+import { PURPOSES, SIZE_SHORT, type Purpose, type ShopInput } from "./options";
+
+/**
+ * 만들기 화면 오른쪽 실시간 미리보기 (2026-11-19 사용자 선택 "왼쪽 주문서 + 오른쪽 실시간 미리보기": 작업 화면이 첫 화면보다 단조롭다는 지적).
+ * 넓은 화면(xl 이상)에서만 보인다. 포스터·SNS 피드는 적는 대로 밑그림이 바로 바뀌고(종이처럼), 아래에 그려질 디자인 레퍼런스와 만들기 버튼.
+ * 자동 생성이면 제목 자리에 알릴 내용 첫 줄을 임시로 넣는다 (실제 제목은 만들 때 분석이 씀).
+ */
+const SIZE_IMAGE: Record<string, string> = {
+  a4: "/create/goods/flyer-flower.webp",
+  xbanner: "/create/goods/xbanner.webp",
+  banner3000: "/create/goods/banner.webp",
+  cards: "/create/goods/cards-hair.webp",
+};
+const ASPECT_CLASS = { "1:1": "aspect-square", "4:5": "aspect-[4/5]", "3:4": "aspect-[3/4]" } as const;
+
+/** 미리보기용 밑그림 글: 직접 넣기면 적은 문구, 자동이면 알릴 내용 첫 줄을 두 줄로 */
+function previewDraft(shop: ShopInput, brief: Brief, purpose: Purpose): DraftInput {
+  if (brief.copyMode === "own") {
+    const c = ownCopy(brief.own);
+    return draftFrom(shop, c, c.titles[0] || "큰 제목");
+  }
+  const first = brief.content.split(/[\n.!?]/)[0]?.trim().slice(0, 24) || "큰 제목";
+  const words = first.split(/\s+/);
+  let a = "";
+  let b = "";
+  for (const w of words) {
+    if (!b && (a + " " + w).trim().length <= 12) a = (a + " " + w).trim();
+    else b = (b + " " + w).trim();
+  }
+  const label = PURPOSES.find((p) => p.id === purpose)?.label ?? "";
+  return draftFrom(shop, { label: "", tag: label, titles: [], subs: [], points: [] }, [a, b.slice(0, 12)].filter(Boolean).join("\n"));
+}
+
+export function LivePreview(p: { size: string; brief: Brief; shop: ShopInput; purpose: Purpose; looks: CustomerLook[]; cost: number; busy: boolean; onSubmit: () => void }) {
+  const full = isFullSize(p.size);
+  const draft = useMemo(() => (full ? previewDraft(p.shop, p.brief, p.purpose) : null), [full, p.shop, p.brief, p.purpose]);
+  const aspect = full ? FULL_SIZE_ASPECT[p.size as keyof typeof FULL_SIZE_ASPECT] : "4:5";
+  const [src, setSrc] = useState<string | null>(null);
+  const key = draft ? JSON.stringify([draft, aspect, p.brief.industry]) : "";
+
+  // 적는 동안 너무 자주 그리지 않게 조금 기다렸다 그린다
+  useEffect(() => {
+    if (!draft) return;
+    let alive = true;
+    const t = setTimeout(() => {
+      void draftImage(draft, aspect, paletteFor(p.brief.industry), "right")
+        .then((url) => alive && setSrc(url))
+        .catch(() => null);
+    }, 250);
+    return () => {
+      alive = false;
+      clearTimeout(t);
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- key 가 밑그림 내용 전체
+  }, [key]);
+
+  const unique = [...new Set(p.looks)];
+  return (
+    <div className="flex min-h-full flex-col gap-6 px-8 py-8">
+      <div className="flex items-baseline justify-between gap-3">
+        <h2 className="text-base font-bold text-ink">미리보기</h2>
+        <span className="text-sm text-muted">{SIZE_SHORT[p.size] ?? ""}</span>
+      </div>
+
+      <div className="relative mx-auto w-full max-w-[340px]">
+        {full ? (
+          <figure className={`relative overflow-hidden rounded-btn bg-white p-2 shadow-object`}>
+            {src ? (
+              // eslint-disable-next-line @next/next/no-img-element -- 브라우저가 그린 밑그림 (data URL)
+              <img src={src} alt="적은 내용으로 그린 밑그림" className={`block w-full ${ASPECT_CLASS[aspect]} object-cover`} />
+            ) : (
+              <span className={`block w-full ${ASPECT_CLASS[aspect]} animate-pulse bg-subtle`} />
+            )}
+          </figure>
+        ) : (
+          SIZE_IMAGE[p.size] && (
+            <figure className="overflow-hidden rounded-btn bg-white p-2 shadow-object">
+              {/* eslint-disable-next-line @next/next/no-img-element -- 상품 예시 그림 */}
+              <img src={SIZE_IMAGE[p.size]} alt="" className="block w-full" />
+            </figure>
+          )
+        )}
+      </div>
+
+      {full && <p className="-mt-3 text-center text-xs text-muted">{p.brief.copyMode === "own" ? "밑그림" : "밑그림 · 제목 자동 생성"}</p>}
+
+      {full && (
+        <div>
+          <p className="mb-3 text-sm font-medium text-ink">디자인 {p.looks.length}장</p>
+          <ul className="grid grid-cols-4 gap-2">
+            {unique.map((id) => (
+              <li key={id}>
+                {/* eslint-disable-next-line @next/next/no-img-element -- 기법 레퍼런스 */}
+                <img src={LOOK_INFO[id].img} alt="" className="block aspect-[4/5] w-full rounded-btn object-cover shadow-float" />
+                <span className="mt-1.5 block truncate text-xs text-muted">{LOOK_INFO[id].name}</span>
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
+
+      <div className="mt-auto space-y-3 border-t border-line pt-5">
+        <div className="flex items-baseline justify-between">
+          <span className="text-sm text-muted">{p.shop.name.trim() || "가게 이름"}</span>
+          <span className="text-sm text-muted">
+            <b className="mr-0.5 text-xl font-bold tabular-nums text-ink">{p.cost}</b>크레딧
+          </span>
+        </div>
+        <button type="button" onClick={p.onSubmit} disabled={p.busy} className="press h-14 w-full rounded-btn bg-brand-700 text-base font-semibold text-white hover:bg-brand-800 disabled:opacity-60">
+          {p.busy ? "만드는 중…" : "만들기"}
+        </button>
+      </div>
+    </div>
+  );
+}
