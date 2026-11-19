@@ -36,7 +36,6 @@ const ACTION_LABEL: Record<string, string> = {
   fullTrial: "무료 체험 홍보물 (디자인 2개)",
   redraw: "다른 디자인 받기",
   split: "수정 화면 열기",
-  erase: "수정 화면 지우개",
   detach: "수정 화면 이것도 떼기",
 };
 /** 한 번 쓸 때 AI 원가 (원, 대략. CLAUDE.md 요금제 결정의 계산 기준. analyze 는 배치 설계도가 붙은 뒤 약 70원, 2026-11-17 고침) */

@@ -100,7 +100,7 @@ export const HELP_ARTICLES: HelpArticle[] = [
     sections: [
       {
         title: "크레딧을 쓰는 곳",
-        steps: [`포스터·SNS 피드 새 홍보물 (디자인 4개 중 고르기): ${fmtCredits(CREDIT_COST.full)}크레딧 · 무료 체험은 디자인 2개 ${fmtCredits(CREDIT_COST.fullTrial)}크레딧`, `다른 디자인 받기 (한 칸): ${fmtCredits(CREDIT_COST.redraw)}크레딧`, `수정 화면 열기 (한 장, 한 번 연 장은 다시 무료): ${fmtCredits(CREDIT_COST.split)}크레딧`, `수정 화면 지우개 · 이것도 떼기 (한 번): ${fmtCredits(CREDIT_COST.erase)}크레딧`, `전단지·X배너·현수막 새 디자인 (시안 4장 + 고른 시안 마무리): ${fmtCredits(CREDIT_COST.analyze)}크레딧`, `말로 고치기: ${fmtCredits(CREDIT_COST.edit)}크레딧`, `인스타 카드뉴스 한 세트 (6장): ${fmtCredits(cardsCost(6))}크레딧`, `인쇄용 고화질 (유료 요금제): 사진 1장 처음 한 번 ${fmtCredits(CREDIT_COST.upscale)}크레딧`, "편집기에서 직접 고치기·다운로드: 0크레딧"],
+        steps: [`포스터·SNS 피드 새 홍보물 (디자인 4개 중 고르기): ${fmtCredits(CREDIT_COST.full)}크레딧 · 무료 체험은 디자인 2개 ${fmtCredits(CREDIT_COST.fullTrial)}크레딧`, `다른 디자인 받기 (한 칸): ${fmtCredits(CREDIT_COST.redraw)}크레딧`, `수정 화면 열기 (한 장, 한 번 연 장은 다시 무료): ${fmtCredits(CREDIT_COST.split)}크레딧`, `수정 화면 이것도 떼기 (한 번): ${fmtCredits(CREDIT_COST.detach)}크레딧`, `전단지·X배너·현수막 새 디자인 (시안 4장 + 고른 시안 마무리): ${fmtCredits(CREDIT_COST.analyze)}크레딧`, `말로 고치기: ${fmtCredits(CREDIT_COST.edit)}크레딧`, `인스타 카드뉴스 한 세트 (6장): ${fmtCredits(cardsCost(6))}크레딧`, `인쇄용 고화질 (유료 요금제): 사진 1장 처음 한 번 ${fmtCredits(CREDIT_COST.upscale)}크레딧`, "편집기에서 직접 고치기·다운로드: 0크레딧"],
       },
       { title: "실패했을 때", body: ["만들다가 실패하거나 글자 확인을 통과하지 못하면 그 몫의 크레딧을 돌려 드려요."] },
     ],

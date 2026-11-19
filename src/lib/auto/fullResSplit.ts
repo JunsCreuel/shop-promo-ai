@@ -189,27 +189,6 @@ async function loadImage(dataUrl: string): Promise<{ rgb: Buffer; w: number; h: 
 }
 
 /**
- * 지우개 (2026-11-19 편집기 "고치기", 50크레딧): 손님이 칠한 마스크(흰색 = 지울 곳, 아무 크기 → 원본 크기로 맞춤)만 지우고 메운다.
- * 칠한 자리 밖은 원본 픽셀 그대로.
- */
-export async function eraseRegion(input: { image: string; mask: string }): Promise<{ image: string; w: number; h: number }> {
-  const img = await loadImage(input.image);
-  const mm = /^data:image\/png;base64,(.+)$/.exec(input.mask);
-  if (!mm) throw new Error("mask");
-  const { data } = await sharp(Buffer.from(mm[1], "base64")).resize(img.w, img.h, { fit: "fill" }).ensureAlpha().raw().toBuffer({ resolveWithObject: true });
-  const mask = new Uint8Array(img.w * img.h);
-  let n = 0;
-  for (let p = 0; p < mask.length; p++) {
-    const v = Math.round(((data[p * 4] + data[p * 4 + 1] + data[p * 4 + 2]) / 3) * (data[p * 4 + 3] / 255));
-    mask[p] = v > 127 ? 255 : 0;
-    if (mask[p]) n++;
-  }
-  if (n < img.w * img.h * 0.0002) throw new Error("empty-mask");
-  const { plate } = await eraseAndBlend(img.url, img.rgb, img.w, img.h, mask, 2);
-  return { image: `data:image/webp;base64,${plate.toString("base64")}`, w: img.w, h: img.h };
-}
-
-/**
  * 이것도 떼기 (2026-11-19 편집기 "고치기", 50크레딧): 배경에서 누른 자리(x, y 원본 좌표)의 물건을 원본 크기로 오려 새 레이어로,
  * 그 자리는 지우고 메운 배경을 돌려준다. 너무 크게(그림의 60% 넘게) 잡히면 물건을 못 찾은 것으로 본다.
  */

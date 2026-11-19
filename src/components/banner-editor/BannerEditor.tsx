@@ -29,7 +29,7 @@ import { WATERMARK_BG, addWatermark } from "./watermark";
 import { InlineText } from "../auto-banner/LiveCanvas";
 import { CREDIT_COST, fmtCredits, perkLabel } from "@/lib/credits/plans";
 import { useSaveFiles } from "@/components/ui/saveFiles";
-import { FixOverlay, strokesToMask, type FixTool, type Stroke } from "./FixTools";
+import { FixOverlay, type FixTool } from "./FixTools";
 import { elapsedLabel } from "../auto-banner/makeSteps";
 
 /** 그라데이션 글자를 처음 켤 때 끝 색 (브랜드 주황, 칸에서 바로 바꿀 수 있다) */
@@ -67,7 +67,7 @@ const PANELS: { id: Panel; label: string; icon: React.ReactNode }[] = [
   { id: "background", label: "배경", icon: <svg viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth={1.7} strokeLinecap="round" strokeLinejoin="round" aria-hidden><circle cx="12" cy="12" r="8.5" /><path d="M12 3.5v17A8.5 8.5 0 0 0 12 3.5Z" fill="currentColor" /></svg> },
   { id: "size", label: "크기", icon: <svg viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth={1.7} strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d="M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7" /></svg> },
 ];
-/** 고치기 (원본 크기로 나눈 디자인에만, 2026-11-19 지우개 · 이것도 떼기) */
+/** 고치기 (원본 크기로 나눈 디자인에만, 2026-11-19 이것도 떼기 · 지우개는 2026-11-20 사용자 지시로 뺌) */
 const FIX_PANEL: { id: Panel; label: string; icon: React.ReactNode } = {
   id: "fix",
   label: "고치기",
@@ -479,13 +479,11 @@ export default function BannerEditor({
   ));
   const editLayer = layers.find((l) => l.id === editing && l.kind === "text") as TextLayer | undefined;
 
-  // ── 고치기: 지우개 · 이것도 떼기 (원본 크기로 나눈 디자인의 배경 판 "plate" 에만) ──
+  // ── 고치기: 이것도 떼기 (원본 크기로 나눈 디자인의 배경 판 "plate" 에만, 지우개는 2026-11-20 사용자 지시 "지우개는 없애고 오브제를 이동하는 정도로만"으로 뺌) ──
   const plate = layers.find((l) => l.id === "plate" && l.kind === "image" && l.locked) as (Layer & { kind: "image"; src: string | null }) | undefined;
   const panels = plate ? [...PANELS, FIX_PANEL] : PANELS;
   const [fixTool, setFixTool] = useState<FixTool>(null);
-  const [brush, setBrush] = useState(40);
-  const [strokes, setStrokes] = useState<Stroke[]>([]);
-  const [fixBusy, setFixBusy] = useState<{ kind: "erase" | "detach"; at: number } | null>(null);
+  const [fixBusy, setFixBusy] = useState<{ kind: "detach"; at: number } | null>(null);
   const [fixMsg, setFixMsg] = useState<string | null>(null);
   const [fixNow, setFixNow] = useState(() => Date.now());
   useEffect(() => {
@@ -498,27 +496,6 @@ export default function BannerEditor({
   async function plateData(): Promise<string | null> {
     if (!plate?.src) return null;
     return blobToDataUrl(await (await fetch(plate.src)).blob());
-  }
-
-  async function eraseNow() {
-    if (!plate || fixBusy || !strokes.length) return;
-    setFixBusy({ kind: "erase", at: Date.now() });
-    setFixNow(Date.now());
-    setFixMsg(null);
-    try {
-      const image = await plateData();
-      if (!image) return;
-      const res = await fetch("/api/auto/erase", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ image, mask: strokesToMask(strokes, size.width, size.height) }) });
-      const data = (await res.json().catch(() => null)) as { ok?: boolean; image?: string; message?: string } | null;
-      if (!res.ok || !data?.ok || !data.image) return setFixMsg(data?.message ?? "지우지 못했어요.");
-      flushHistory();
-      update("plate", { src: data.image } as Partial<Layer>);
-      setStrokes([]);
-    } catch {
-      setFixMsg("연결이 끊겼어요.");
-    } finally {
-      setFixBusy(null);
-    }
   }
 
   async function detachNow(x: number, y: number) {
@@ -771,24 +748,6 @@ export default function BannerEditor({
             {panel === "fix" && plate && (
               <div className="space-y-6">
                 <section className="space-y-3">
-                  <h3 className="text-sm font-bold">지우개</h3>
-                  <button type="button" onClick={() => setFixTool((t) => (t === "brush" ? null : "brush"))} aria-pressed={fixTool === "brush"} className={`press w-full rounded-btn border px-3 py-2.5 text-sm ${fixTool === "brush" ? "border-ink bg-ink text-white" : "border-line hover:bg-subtle"}`}>
-                    {fixTool === "brush" ? "칠하는 중" : "지울 곳 칠하기"}
-                  </button>
-                  <label className="flex items-center gap-3 text-sm text-body">
-                    붓 크기
-                    <input type="range" min={8} max={Math.round(Math.max(size.width, size.height) * 0.08)} value={brush} onChange={(e) => setBrush(Number(e.target.value))} className="min-w-0 flex-1" />
-                  </label>
-                  <div className="flex gap-2">
-                    <button type="button" onClick={() => setStrokes([])} disabled={!strokes.length || Boolean(fixBusy)} className="press h-10 flex-1 rounded-btn border border-line text-sm disabled:text-faint">
-                      칠한 것 지우기
-                    </button>
-                    <button type="button" onClick={() => void eraseNow()} disabled={!strokes.length || Boolean(fixBusy)} className="press h-10 flex-1 rounded-btn bg-brand-700 text-sm font-medium text-white disabled:bg-brand-300">
-                      {fixBusy?.kind === "erase" ? `지우는 중 · ${elapsedLabel(fixNow - fixBusy.at)}` : `지우기 ${fmtCredits(CREDIT_COST.erase)}`}
-                    </button>
-                  </div>
-                </section>
-                <section className="space-y-3 border-t border-line-soft pt-5">
                   <h3 className="text-sm font-bold">이것도 떼기</h3>
                   <button type="button" onClick={() => setFixTool((t) => (t === "pick" ? null : "pick"))} disabled={Boolean(fixBusy)} aria-pressed={fixTool === "pick"} className={`press w-full rounded-btn border px-3 py-2.5 text-sm ${fixTool === "pick" ? "border-ink bg-ink text-white" : "border-line hover:bg-subtle"}`}>
                     {fixBusy?.kind === "detach" ? `떼는 중 · ${elapsedLabel(fixNow - fixBusy.at)}` : fixTool === "pick" ? "뗄 물건을 누르세요" : `물건 고르기 ${fmtCredits(CREDIT_COST.detach)}`}
@@ -973,7 +932,7 @@ export default function BannerEditor({
                 </SharpLayer>
               </Stage>
               {watermark && <div aria-hidden className="pointer-events-none absolute inset-0" style={{ backgroundImage: WATERMARK_BG }} />}
-              <FixOverlay tool={tool} w={size.width} h={size.height} scale={scale} brush={brush} strokes={panel === "fix" ? strokes : []} onStrokes={setStrokes} onPick={(x, y) => void detachNow(x, y)} />
+              <FixOverlay tool={tool} w={size.width} h={size.height} scale={scale} onPick={(x, y) => void detachNow(x, y)} />
               {editLayer && (
                 <InlineText
                   key={editLayer.id}
