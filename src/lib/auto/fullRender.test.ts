@@ -116,3 +116,25 @@ describe("필름 입자 (D)", () => {
     expect(st.channels[0].stdev).toBeGreaterThan(0.5);
   });
 });
+
+/** E·F (2026-11-19 사용자 "감성 문구 허용하고 세 가지 시험") */
+describe("밑그림에 묶이지 않는 조건 E·F", () => {
+  const base = { texts: ["겨울 시즌 메뉴", "생딸기", "라떼", "논산 딸기 사용", "12월 한정 판매", "6,500원", "오후 세시 카페"], art: "collage" as const, subject: "strawberry latte", industry: "dessert cafe", aspect: "4:5" as const, price: "6,500원" };
+
+  it("E 는 밑그림을 내용으로만 쓰고 배치·글씨를 새로 디자인, 감성 문구 두 개까지 (숫자 금지)", () => {
+    const e = fullPrompt({ ...base, look: "free" });
+    expect(e).toContain("Use it ONLY for its content");
+    expect(e).toContain("hand-lettering or brush calligraphy");
+    expect(e).toContain("at most two short emotional Korean phrases");
+    expect(e).toContain("must not contain any number, price, date");
+    expect(e).toContain('"12월 한정 판매"');
+    expect(e).not.toContain("roughly the same position");
+    expect(e).not.toContain("breaks out above the band");
+  });
+
+  it("F 는 밑그림 없이 처음부터", () => {
+    const f = fullPrompt({ ...base, look: "nodraft" });
+    expect(f.startsWith("Create a vertical (4:5) finished Korean promotional poster")).toBe(true);
+    expect(f).not.toContain("draft");
+  });
+});

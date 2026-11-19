@@ -37,7 +37,11 @@ export type FullArt = keyof typeof FULL_ARTS;
  *   owner B A 배경 + 사장님이 올린 진짜 사진이 주인공 (서버가 누끼를 따서 둘째 그림으로 넘김)
  *   (C 스톡 사진(Pexels)은 사용자 "Pexels API 는 필요 없겠다"로 뺌, 커밋 46e112c 에 있음)
  *   real  D 장면 배경은 두되 진짜 사진처럼 (자연광·실제 색·필름 입자, 안개·빛 번짐 금지) + 코드가 필름 입자를 살짝 얹음
- */
+ * 2026-11-19 사용자 비교 "GPT 에 같은 조건을 줬더니 GPT 쪽 반응이 좋았다" (GPT = 손글씨 제목·가운데 큰 상품 사진·주제 장식·감성 문구,
+ * 대신 "한정판때" 오타와 지어낸 문구) → 사용자 "감성 문구 허용하고 세 가지 시험":
+ *   free    E 밑그림은 글 내용만 쓰고 배치·글씨체를 AI 가 새로 디자인 (손글씨 제목 허용, 상품은 스티커 말고 장면 안에)
+ *   nodraft F 밑그림 없이 글 목록만 주고 통째로 그림 (text-to-image)
+ *   둘 다 짧은 감성 문구 두 개까지 허용 (숫자·가격·날짜·원산지·효과 약속 금지). 글자 검사는 그대로: 넣은 글이 다 있고 새 숫자가 없어야 통과 */
 export { FULL_LOOKS, PHOTO_LOOKS, type FullLook };
 
 const PLAIN_ART =
@@ -46,6 +50,19 @@ const REAL_ART =
   "Art direction: a lively editorial collage built on a real photograph. The background is a genuine, unretouched photograph of a real place that suits the subject, as if shot on a phone or a 35mm camera in natural daylight: true-to-life colors, natural shadows, everyday imperfections and a little film grain. The hero is a real photograph too, cut out with a clean white sticker outline. Not painted, not illustrated, not CGI. No fantasy glow, golden haze, sun rays, heavy bokeh, HDR look, over-saturated colors, plastic or waxy surfaces, or perfectly symmetrical styling. A few small hand-drawn doodle accents are fine.";
 const PHOTO_HERO =
   "The hero is the object in the second image: a real photograph, already cut out. Place it large in the open area of the layout as a cut-out with a clean white sticker outline and a soft shadow. It must stay that real photograph: keep its exact shape, colors, textures and details; do not redraw, re-imagine, beautify, relight or add anything to it. It must not cover any text. Do not add any other hero object.";
+
+/** 밑그림에 묶이지 않고 새로 디자인하는 조건 (E·F) */
+export const FREE_LOOKS: readonly FullLook[] = ["free", "nodraft"];
+
+const FREE_DESIGN = [
+  "Design freedom: you are the art director of a top Korean food and lifestyle advertising studio. Design the layout, typography and composition from scratch for the strongest, most appetizing poster.",
+  "Typography: set the headline as expressive Korean hand-lettering or brush calligraphy (it may mix two harmonious colors and carry a hand-drawn underline or small flourish). Keep every other text clean and easy to read. Every letter must stay crisp and correct.",
+  "Make the product the large, centered hero, photographed in the same light as the scene (not a cut-out sticker), with a few related props such as its fresh ingredients, and a few decorations that fit the season and theme (for example a small round badge or a little wooden sign holding one of the given texts).",
+  "Photography: a real, appetizing commercial product photograph with soft natural light, a clean light background and one cohesive warm palette. No busy room interior, no readable signs, packaging text or brand names in the scene.",
+];
+/** 감성 문구 허용 (2026-11-19 사용자 "감성 문구 허용") — 숫자·근거가 필요한 말은 금지 */
+const MOOD_COPY =
+  "You may add at most two short emotional Korean phrases of your own (each under 20 characters), such as a tagline above the headline, that fit the season and the product. They must not contain any number, price, date, percentage, place of origin, ingredient claim, health or effect claim, ranking or promise. Spell every Korean word correctly.";
 
 /** 조건마다 그림 방향 한 줄 */
 function artFor(look: FullLook, art: FullArt): string {
@@ -93,6 +110,7 @@ export function fullPrompt(input: FullPromptInput): string {
     : subject
       ? `The hero of the image: ${subject}. (This is a description of what to depict, not text to draw.) Make it large and appealing in the open area of the layout. ${fill} must not cover any text.`
       : `Choose one clear hero subject that this ${industry} actually sells or offers, and make it large and appealing in the open area of the layout. It must not cover any text.`;
+  if (FREE_LOOKS.includes(look)) return freePrompt(input, look, q, subject, industry);
   return [
     `${photo ? "The first image" : "This image"} is a flat typographic layout draft of ${FORMAT[input.aspect]} Korean promotional image for a ${industry}.`,
     "Re-design the WHOLE image into one finished, premium advertising image, at the level of a top Korean advertising design studio in 2026. It must look like a single designed and photographed or rendered piece, not like text boxes placed on top of a picture.",
@@ -105,6 +123,29 @@ export function fullPrompt(input: FullPromptInput): string {
     "Do not add any other text, numbers, prices, percentages, dates, logos, watermarks or badges. Packaging and labels in the scene stay blank or abstract, with no readable words or brand names.",
     photo ? "No people." : "No people unless the hero description asks for one.",
   ].join("\n");
+}
+
+/** E·F 지시문: 글 내용과 가격만 지키고 디자인은 자유롭게 */
+function freePrompt(input: FullPromptInput, look: FullLook, q: (t: string) => string, subject: string, industry: string): string {
+  const price = (input.price ?? "").trim();
+  const was = (input.was ?? "").trim();
+  const opening =
+    look === "nodraft"
+      ? `Create ${FORMAT[input.aspect]} finished Korean promotional poster image for a ${industry}.`
+      : `This image is a rough draft of ${FORMAT[input.aspect]} Korean promotional image for a ${industry}. Use it ONLY for its content (which texts, which product); do not copy its layout, fonts, colors, boxes or band.`;
+  const hero = subject ? `The product (hero): ${subject}. (A description of what to depict, not text to draw.)` : `Choose the one product this ${industry} sells that the texts are about, and make it the hero.`;
+  return [
+    opening,
+    ...FREE_DESIGN,
+    hero,
+    `The poster must contain these texts, each exactly once, with every Korean letter and number EXACTLY as given (same characters, same order, no translation, nothing added inside them): ${input.texts.map(q).join(", ")}. The shop name may also appear once more as a small signature.`,
+    price ? `Show ${q(price)} once, large and prominent.${was ? ` ${q(was)} is the original price: show it smaller with a strike-through line, and never draw a line through ${q(price)}.` : ` There is no original price: no strike-through line anywhere and no second price.`}` : "",
+    MOOD_COPY,
+    "Apart from the given texts and at most two emotional phrases, add no other words, numbers, prices, percentages, dates, logos or watermarks. Short English decoration words are not allowed either.",
+    "No people unless the product description asks for one.",
+  ]
+    .filter(Boolean)
+    .join("\n");
 }
 
 const READ =
@@ -165,8 +206,13 @@ export async function addGrain(jpg: Buffer, amp = 14): Promise<Buffer> {
   return sharp(jpg).composite([{ input: layer, blend: "soft-light" }]).jpeg({ quality: 88 }).toBuffer();
 }
 
+/** 밑그림 없이 통째로 그릴 때(F)의 모델: Nano Banana Pro 글→그림 (edit 와 같은 값, 장당 $0.15) */
+export const FULL_TEXT_MODEL = "fal-ai/nano-banana-pro";
+
+/** srcs 가 비면 밑그림 없이 글→그림(F), 있으면 그림 고치기(edit) */
 async function render(prompt: string, srcs: string[], aspect: FullAspect, grain: boolean): Promise<Buffer> {
-  const res = await falClient().subscribe(FULL_MODEL, { input: { prompt, image_urls: srcs, aspect_ratio: aspect, resolution: "2K", num_images: 1, output_format: "jpeg" } });
+  const base = { prompt, aspect_ratio: aspect, resolution: "2K" as const, num_images: 1, output_format: "jpeg" as const };
+  const res = srcs.length ? await falClient().subscribe(FULL_MODEL, { input: { ...base, image_urls: srcs } }) : await falClient().subscribe(FULL_TEXT_MODEL, { input: base });
   const url = ((res.data as { images?: { url?: string }[] }).images ?? [])[0]?.url ?? "";
   if (!/^https:\/\//.test(url)) throw new Error("empty");
   const r = await fetch(url, { signal: AbortSignal.timeout(30_000) });
@@ -211,7 +257,8 @@ export async function fullRender(input: FullPromptInput & { image: string; photo
   const look = input.look ?? "now";
   const usePhoto = Boolean(input.photo) && PHOTO_LOOKS.includes(look);
   const hero = usePhoto ? ((await removeBackground(input.photo as string)) ?? (input.photo as string)) : null;
-  const srcs = await Promise.all([upload(input.image), ...(hero ? [upload(hero)] : [])]);
+  // F(밑그림 없이)는 그림을 넘기지 않는다
+  const srcs = look === "nodraft" ? [] : await Promise.all([upload(input.image), ...(hero ? [upload(hero)] : [])]);
   const prompt = fullPrompt({ ...input, heroPhoto: Boolean(hero) });
   const canCheck = isAiConfigured();
   const extra = hero ? { heroUsed: hero } : {};
