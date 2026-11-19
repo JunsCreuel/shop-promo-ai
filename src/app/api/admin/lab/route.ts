@@ -7,12 +7,15 @@ import { isImageConfigured } from "@/lib/auto/imageGen";
 import { LAB_MODELS, labPrompt, runLab, type LabModel } from "@/lib/auto/posterLab";
 import { FULL_ARTS, FULL_ASPECTS, FULL_LOOKS, PHOTO_LOOKS, SCENE_ASPECTS, fullRender, sceneRender, type FullArt } from "@/lib/auto/fullRender";
 import { DRAFT_LAYOUT_IDS, type DraftLayout } from "@/components/admin/fullDraft";
+import { LAYER_COUNTS, splitLayers } from "@/lib/auto/layerSplit";
 
 /**
  * POST /api/admin/lab — 포스터 시험 (관리자만, 크레딧 없음, 하루 30번)
  *   기본: 글씨까지 이미지 AI 가 통째로 그리기
  *   mode "full": 평평한 밑그림 한 장 전체를 이미지 AI 가 광고 이미지로 다시 그리고 글자를 읽어 대조 (2026-11-17 전체 렌더 시험)
  *     look = 사진 조건 (2026-11-18, now·A plain·B owner·D real · 11-19 E free·F nodraft·G studio), B·E·G 는 photo(올린 사진), G 는 bigWord(배경 큰 글자)
+ *   mode "scene": 장면 사진 한 장 (글→그림, 또는 우리 홍보물을 장면 안에)
+ *   mode "layers": 홍보물 그림 한 장을 투명 레이어 N장으로 나누기 (2026-11-19 레이어로 나누기 시험, lib/auto/layerSplit.ts)
  */
 const s = (n: number) => z.string().trim().max(n).default("");
 const bodySchema = z.object({
@@ -66,16 +69,32 @@ const sceneSchema = z.object({
   aspect: z.enum(SCENE_ASPECTS),
 });
 
+const layersSchema = z.object({
+  mode: z.literal("layers"),
+  image: z.string().max(9_000_000).regex(/^data:image\/(?:jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/),
+  layers: z.number().int().refine((n) => (LAYER_COUNTS as readonly number[]).includes(n)),
+  /** 그림 설명 (선택, 영어) */
+  caption: z.string().trim().max(300).optional(),
+});
+
 export const maxDuration = 240;
 
 export async function POST(request: Request) {
   try {
     const user = await requireApiUser("manager");
-    const body = await readJson(request, z.union([fullSchema, sceneSchema, bodySchema]));
+    const body = await readJson(request, z.union([fullSchema, sceneSchema, layersSchema, bodySchema]));
     if (!isImageConfigured()) return jsonError(503, "not_implemented", "사진 기능이 아직 연결되지 않았어요.");
     const limit = await rateLimit(`adminlab:${user.uid}`, 30, 24 * 60 * 60);
     if (!limit.ok) throw new HttpError(429, "quota_exceeded", "오늘 시험 횟수를 다 썼어요.");
     // mode 가 있는 요청은 전체 렌더뿐 (3D 마무리 시험은 2026-11-18 지움)
+    if ("mode" in body && body.mode === "layers") {
+      try {
+        return NextResponse.json({ ok: true, ...(await splitLayers({ image: body.image, layers: body.layers, caption: body.caption })) });
+      } catch (e) {
+        const code = String((e as { status?: unknown }).status ?? (e instanceof Error ? e.message.slice(0, 20) : "api"));
+        throw new HttpError(502, "internal_error", `나누지 못했어요 (원인 코드 ${code})`);
+      }
+    }
     if ("mode" in body && body.mode === "scene") {
       try {
         return NextResponse.json({ ok: true, image: await sceneRender({ prompt: body.prompt, image: body.image, aspect: body.aspect }) });
