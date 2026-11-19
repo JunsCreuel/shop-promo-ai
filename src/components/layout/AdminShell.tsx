@@ -6,7 +6,7 @@ import { Logo } from "@/components/ui/Logo";
 import type { SessionUser } from "@/lib/types";
 import { LogoutButton } from "@/components/auth/LogoutButton";
 import { Badge } from "@/components/ui/Badge";
-import { SideNav } from "./NavLinks";
+import { ScrollNav, SideNav } from "./NavLinks";
 
 /** 매니저(관리자) 화면 틀 (app/(admin)/layout.tsx 가 씀) */
 export function AdminShell({ user, children }: { user: SessionUser; children: ReactNode }) {
@@ -27,8 +27,12 @@ export function AdminShell({ user, children }: { user: SessionUser; children: Re
               홍보물 만들기
             </Link>
             <span className="hidden text-sm text-muted sm:inline">{user.name || user.email}</span>
-            <LogoutButton />
+            <LogoutButton className="whitespace-nowrap" />
           </div>
+        </div>
+        {/* 휴대폰: 관리자 메뉴를 머리줄 아래 가로로 (PC 는 왼쪽 막대) */}
+        <div className="mx-auto max-w-6xl px-4">
+          <ScrollNav items={ADMIN_NAV} exactHrefs={["/admin"]} />
         </div>
       </header>
       <div className="mx-auto flex max-w-6xl gap-8 px-4">

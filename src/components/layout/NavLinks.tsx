@@ -127,3 +127,29 @@ export function MenuSheet({ items, extra }: { items: NavItem[]; extra?: ReactNod
     </div>
   );
 }
+
+/**
+ * 휴대폰 위쪽 가로 메뉴 (md 이상에서는 숨김): 관리자 화면 메뉴가 PC 왼쪽 막대에만 있어 휴대폰에서 시험 화면 등을 열 수 없던 것 (2026-11-20 사용자 지적).
+ * 넘치면 옆으로 넘겨 본다.
+ */
+export function ScrollNav({ items, exactHrefs = [] }: { items: NavItem[]; exactHrefs?: string[] }) {
+  const pathname = usePathname();
+  return (
+    <nav className="-mx-4 flex gap-1.5 overflow-x-auto px-4 pb-2 md:hidden" aria-label="관리자 메뉴">
+      {items.map((item) => {
+        const active = isActive(pathname, item.href, exactHrefs.includes(item.href));
+        return (
+          <Link
+            key={item.href}
+            href={item.href}
+            aria-current={active ? "page" : undefined}
+            className={cn("inline-flex h-10 shrink-0 items-center gap-1.5 rounded-full border px-3.5 text-sm whitespace-nowrap", active ? "border-brand-200 bg-brand-50 font-semibold text-brand-800" : "border-line-soft text-body")}
+          >
+            <Icon name={item.icon} className="h-4 w-4" />
+            {item.label}
+          </Link>
+        );
+      })}
+    </nav>
+  );
+}
