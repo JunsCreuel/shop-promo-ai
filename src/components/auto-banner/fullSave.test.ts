@@ -46,6 +46,15 @@ describe("새 홍보물 저장", () => {
     expect(back?.saved).toEqual([IMG, null, IMG, IMG]);
     expect(back?.job).toMatchObject({ sizeId: "a2", aspect: "3:4", looks: job.looks, draft: job.draft, bigWord: "CROISSANT", ticket: null, photo: null, designId: "d1" });
   });
+  it("수정으로 연 편집 디자인을 장마다 기억한다 (다시 열어도 다시 나누지 않게), 이상한 값은 버림", () => {
+    const p = fullDesignPayload({ ...job, edits: [null, "editAbc123", null, null] }, [IMG, IMG, IMG, IMG]);
+    const back = fullJobFromDesign({ id: "d1", title: p.title, sizeId: p.sizeId, style: "", mode: p.mode, background: "#ffffff", layers: p.layers, pages: p.pages, meta: p.meta });
+    expect(back?.job.edits).toEqual([null, "editAbc123", null, null]);
+    const bad = { ...p.meta, full: { ...(p.meta?.full as object), edits: ["../x", 3, "ok_123456"] } };
+    expect(fullJobFromDesign({ id: "d1", title: "", sizeId: p.sizeId, style: "", mode: p.mode, background: "#fff", layers: p.layers, pages: p.pages, meta: bad })?.job.edits).toEqual([null, null, "ok_123456"]);
+    // 한 번도 안 열었으면 meta 에 남기지 않음
+    expect(JSON.stringify(fullDesignPayload(job, [IMG]).meta)).not.toContain("edits");
+  });
   it("예전 디자인(새 홍보물이 아닌 것)은 되살리지 않는다", () => {
     expect(fullJobFromDesign({ id: "d2", title: "", sizeId: "a2", style: "", mode: "", background: "#fff", layers: [] })).toBeNull();
   });

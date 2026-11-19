@@ -48,6 +48,7 @@ test.describe("로그인 없이", () => {
     ["POST", "/api/auto/image"],
     ["POST", "/api/auto/finish"],
     ["POST", "/api/auto/full"],
+    ["POST", "/api/auto/split"],
     ["POST", "/api/auto/edit"],
     ["POST", "/api/auto/fill"],
     ["POST", "/api/auto/cards"],

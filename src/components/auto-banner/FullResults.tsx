@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { useRouter } from "next/navigation";
 import { draftImage } from "@/components/admin/draftCanvas";
 import { draftTexts, type DraftAspect, type DraftInput } from "@/components/admin/fullDraft";
 import { pingFunnel } from "@/components/funnel/ping";
@@ -9,6 +10,8 @@ import { CREDIT_COST, fmtCredits } from "@/lib/credits/plans";
 import { LOOK_INFO, paletteFor, slotLayout, type CustomerLook } from "./fullEngine";
 import { saveDesign } from "./designsClient";
 import { fullDesignPayload } from "./fullSave";
+import { editPayload, type SplitResultLike } from "./splitEdit";
+import { elapsedLabel } from "./makeSteps";
 import type { IndustryId } from "./brief";
 
 /**
@@ -38,6 +41,8 @@ export type FullJob = {
   shopName: string;
   /** 내 디자인에 저장된 디자인 (다시 열었을 때) */
   designId?: string | null;
+  /** 장마다 "수정"으로 연 편집 디자인 (한 번 연 장은 다시 나누지 않고 그 디자인을 연다, 2026-11-19) */
+  edits?: (string | null)[];
 };
 
 type Slot = { look: CustomerLook; status: "loading" | "done" | "error"; image?: string; message?: string };
@@ -68,7 +73,7 @@ export function FullResults({ job, saved, onCredits, onSaved, onProgress }: { jo
       if (!images.some(Boolean)) return;
       const first = images.find(Boolean) as string;
       const thumb = await thumbOf(first).catch(() => undefined);
-      const res = await saveDesign(designId.current, fullDesignPayload(job, images, thumb));
+      const res = await saveDesign(designId.current, fullDesignPayload({ ...job, edits: edits.current }, images, thumb));
       if (!res) return;
       designId.current = res.id;
       const pages = res.pages ?? [];
@@ -84,6 +89,51 @@ export function FullResults({ job, saved, onCredits, onSaved, onProgress }: { jo
     // eslint-disable-next-line react-hooks/exhaustive-deps -- 상태가 바뀔 때만
   }, [slots]);
   const [picked, setPicked] = useState<number | null>(null);
+
+  // 수정 (2026-11-19 손님 화면 "수정" 버튼, 사용자 선택 100크레딧): 고른 장을 원본 크기로 나눠 편집기로 연다.
+  // 한 번 연 장은 저장된 편집 디자인을 바로 연다 (다시 나누지 않음). 나눈 뒤 저장만 실패하면 다시 눌렀을 때 나눈 것을 다시 쓴다 (크레딧 두 번 안 씀)
+  const router = useRouter();
+  const edits = useRef<(string | null)[]>(job.edits ? [...job.edits] : []);
+  const splitCache = useRef<Record<number, SplitResultLike>>({});
+  const [editing, setEditing] = useState<{ i: number; at: number } | null>(null);
+  const [editMsg, setEditMsg] = useState<string | null>(null);
+  const [now, setNow] = useState(() => Date.now());
+  useEffect(() => {
+    if (!editing) return;
+    const t = window.setInterval(() => setNow(Date.now()), 1000);
+    return () => window.clearInterval(t);
+  }, [editing]);
+
+  async function openEdit(i: number) {
+    const s = slots[i];
+    if (!s?.image || editing) return;
+    const known = edits.current[i];
+    if (known) return router.push(`/banner?d=${known}`);
+    setEditing({ i, at: Date.now() });
+    setNow(Date.now());
+    setEditMsg(null);
+    try {
+      let split = splitCache.current[i];
+      if (!split) {
+        const image = await blobToDataUrl(await (await fetch(s.image)).blob());
+        const res = await fetch("/api/auto/split", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ image }) });
+        const data = (await res.json().catch(() => null)) as (SplitResultLike & { ok?: boolean; message?: string; credits?: number | null }) | null;
+        if (data && "credits" in data) onCredits?.(data.credits ?? null);
+        if (!res.ok || !data?.ok) return setEditMsg(data?.message ?? "수정 화면을 준비하지 못했어요.");
+        split = splitCache.current[i] = { w: data.w, h: data.h, plate: data.plate, layers: data.layers };
+      }
+      const saved = await saveDesign(null, editPayload(split, job.shopName));
+      if (!saved) return setEditMsg("수정 화면을 저장하지 못했어요. 다시 눌러 주세요.");
+      edits.current[i] = saved.id;
+      persist();
+      await queue.current;
+      router.push(`/banner?d=${saved.id}`);
+    } catch {
+      setEditMsg("연결이 끊겼어요.");
+    } finally {
+      setEditing(null);
+    }
+  }
   const { save, retry } = useSaveFiles();
   const live = useRef(job.id);
   const drafts = useRef<Record<number, string>>({});
@@ -185,11 +235,33 @@ export function FullResults({ job, saved, onCredits, onSaved, onProgress }: { jo
             <h3 className="text-lg font-bold">{LOOK_INFO[sel.look].name}</h3>
             <div className="flex items-center gap-2">
               {retry}
+              <button
+                type="button"
+                onClick={() => void openEdit(picked)}
+                disabled={editing !== null}
+                className="press inline-flex h-11 items-center gap-2 rounded-btn border border-line bg-white px-4 text-sm font-medium text-ink hover:bg-subtle disabled:text-muted"
+              >
+                {editing?.i === picked ? (
+                  <>
+                    <span className="inline-block h-4 w-4 animate-spin rounded-full border-2 border-line border-t-ink" aria-hidden />
+                    {`수정 화면 준비 중 · ${elapsedLabel(now - editing.at)}`}
+                  </>
+                ) : edits.current[picked] ? (
+                  "수정하기"
+                ) : (
+                  `수정하기 ${fmtCredits(CREDIT_COST.split)}`
+                )}
+              </button>
               <button type="button" onClick={() => void download(picked)} className="press inline-flex h-11 items-center rounded-btn bg-brand-700 px-5 text-sm font-medium text-white hover:bg-brand-800">
                 다운로드
               </button>
             </div>
           </div>
+          {editMsg && (
+            <p className="text-sm text-danger" role="alert">
+              {editMsg}
+            </p>
+          )}
           <div className="relative mx-auto max-w-[520px] overflow-hidden rounded-btn bg-white p-2 shadow-object">
             {/* eslint-disable-next-line @next/next/no-img-element -- 고른 그림 크게 */}
             <img src={sel.image} alt={`${LOOK_INFO[sel.look].name} 디자인 크게 보기`} className="block w-full" />
@@ -208,6 +280,15 @@ function WatermarkOverlay() {
       <span className="rotate-[-24deg] select-none font-logo text-5xl font-bold text-white/45 [text-shadow:0_1px_6px_rgb(0_0_0/0.25)]">PROMO.</span>
     </span>
   );
+}
+
+function blobToDataUrl(b: Blob): Promise<string> {
+  return new Promise((resolve, reject) => {
+    const r = new FileReader();
+    r.onload = () => resolve(String(r.result));
+    r.onerror = () => reject(new Error("read"));
+    r.readAsDataURL(b);
+  });
 }
 
 /** 내 디자인 목록용 작은 그림 (긴 변 360px JPEG) */

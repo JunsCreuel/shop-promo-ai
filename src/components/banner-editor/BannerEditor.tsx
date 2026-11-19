@@ -8,6 +8,7 @@ import {
   BANNER_SIZES,
   BANNER_TEMPLATES,
   exportPixels,
+  sizeById,
   screenPixels,
   fitLayers,
   layoutFor,
@@ -479,7 +480,8 @@ export default function BannerEditor({
     let alive = true;
     void loadDesign(initialDesignId).then((d) => {
       if (!alive || !d) return;
-      const s = BANNER_SIZES.find((b) => b.id === d.sizeId) ?? DEFAULT_SIZE;
+      // 원본 크기 판(px-가로x세로, 손님 화면 "수정")도 그 크기 그대로 연다
+      const s = sizeById(d.sizeId) ?? DEFAULT_SIZE;
       hist.current.skip = true;
       lastSaved.current = JSON.stringify([s.id, d.background, d.layers]);
       setTemplate(null);

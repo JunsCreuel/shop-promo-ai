@@ -25,6 +25,8 @@ type FullMeta = {
   noMood: boolean;
   watermark: boolean;
   shopName: string;
+  /** 장마다 "수정"으로 연 편집 디자인 id (2026-11-19) */
+  edits?: (string | null)[];
 };
 
 function imageLayer(src: string, aspect: DraftAspect): Layer {
@@ -34,7 +36,7 @@ function imageLayer(src: string, aspect: DraftAspect): Layer {
 
 export function fullDesignPayload(job: FullJob, images: (string | null)[], thumb?: string): SavePayload {
   const pages = images.map((src) => ({ background: "#ffffff", layers: src ? [imageLayer(src, job.aspect)] : [] }));
-  const meta: FullMeta = { v: 1, looks: job.looks, aspect: job.aspect, draft: job.draft, industry: job.industry, industryEn: job.industryEn, subject: job.subject, bigWord: job.bigWord, noMood: job.noMood, watermark: job.watermark, shopName: job.shopName };
+  const meta: FullMeta = { v: 1, looks: job.looks, aspect: job.aspect, draft: job.draft, industry: job.industry, industryEn: job.industryEn, subject: job.subject, bigWord: job.bigWord, noMood: job.noMood, watermark: job.watermark, shopName: job.shopName, ...(job.edits?.some(Boolean) ? { edits: job.edits.map((e) => e ?? null) } : {}) };
   return { title: `${job.shopName || "우리 가게"} · 새 홍보물`.slice(0, 60), sizeId: job.sizeId, style: "", mode: FULL_MODE, background: "#ffffff", layers: pages[0]?.layers ?? [], pages, meta: { full: meta }, ...(thumb ? { thumb } : {}) };
 }
 
@@ -64,6 +66,7 @@ export function fullJobFromDesign(d: SavedDesign): { job: Omit<FullJob, "id">; s
       watermark: Boolean(m.watermark),
       shopName: m.shopName ?? "",
       designId: d.id,
+      edits: Array.isArray(m.edits) ? m.edits.map((e) => (typeof e === "string" && /^[A-Za-z0-9_-]{6,40}$/.test(e) ? e : null)) : [],
     },
     saved,
   };
