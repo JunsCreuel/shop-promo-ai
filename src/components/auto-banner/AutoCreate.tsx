@@ -21,6 +21,7 @@ import { EMPTY_BRIEF, INDUSTRIES, briefText, missingOf, ownCopy, type Brief } fr
 import { FULL_SIZE_ASPECT, draftFrom, isFullSize, slotLooks } from "./fullEngine";
 import { FullResults, type FullJob } from "./FullResults";
 import { LivePreview } from "./LivePreview";
+import { fullJobFromDesign } from "./fullSave";
 import { OptionsPanel } from "./OptionsPanel";
 import { callAnalyze, callCutout, callFill, callDesign, callFinish, callHero, callImage, callResearch, photoData, researchBlock, shrinkForAi, sourceMessage, wantsResearch, type AiResult, type AiSource, type DesignHero, type ImageResponse, type MarketResearch } from "./aiClient";
 import type { BannerSpec } from "./bannerSpec";
@@ -192,6 +193,8 @@ export default function AutoCreate({ initialName = "", initialIndustry = "", per
   const [savedId, setSavedId] = useState<string | null>(null);
   // 새 엔진(전체 렌더) 결과 — 포스터·SNS 피드 (2026-11-19)
   const [fullJob, setFullJob] = useState<FullJob | null>(null);
+  // 내 디자인에서 다시 연 새 홍보물의 저장된 그림 (2026-11-19 보안 점검 1번)
+  const [fullSaved, setFullSaved] = useState<(string | null)[] | undefined>(undefined);
   const fullSeq = useRef(0);
   const [credits, setCredits] = useState<{ balance: number | null; out: boolean }>({ balance: initialCredits && !initialCredits.unlimited ? initialCredits.balance : null, out: false });
   useEffect(() => onCredits((e) => setCredits("out" in e ? (c) => ({ ...c, out: true }) : { balance: e.balance, out: false })), []);
@@ -283,9 +286,11 @@ export default function AutoCreate({ initialName = "", initialIndustry = "", per
       const trial = Boolean(initialCredits && !initialCredits.unlimited && initialCredits.plan === "free");
       const photo = photosRef.current[0] ? await photoData(photosRef.current[0], 1600, 0.88).catch(() => null) : null;
       if (id !== req.current) return;
+      setFullSaved(undefined);
       setFullJob({
         id: ++fullSeq.current,
         ticket: r.ticket ?? null,
+        sizeId: fullSize,
         draft,
         aspect: FULL_SIZE_ASPECT[fullSize],
         looks: slotLooks(brief.looks, trial ? 2 : 4),
@@ -907,6 +912,14 @@ export default function AutoCreate({ initialName = "", initialIndustry = "", per
     let alive = true;
     void loadDesign(initialDesignId).then((d) => {
       if (!alive || !d) return;
+      // 새 홍보물(전체 렌더)은 저장된 4장을 그대로 보여 준다
+      const full = fullJobFromDesign(d);
+      if (full) {
+        setSavedId(d.id);
+        setFullSaved(full.saved);
+        setFullJob({ ...full.job, id: ++fullSeq.current });
+        return;
+      }
       const size = BANNER_SIZES.find((b) => b.id === d.sizeId) ?? BANNER_SIZES[0];
       const it: SetItem = { size, background: d.background, layers: d.layers };
       lastSaved.current = JSON.stringify([size.id, d.background, d.layers]);
@@ -967,7 +980,7 @@ export default function AutoCreate({ initialName = "", initialIndustry = "", per
   }
 
   // 고르는 화면 ↔ 결과 화면 (결과 화면인데 보여 줄 것이 없으면 고르는 화면)
-  const onResult = step === "result" && Boolean(result || ai.status !== "idle" || research);
+  const onResult = step === "result" && Boolean(result || fullJob || ai.status !== "idle" || research);
   // 화면이 바뀌면 맨 위부터 (휴대폰은 창 전체가, 태블릿은 오른쪽 칸이 스크롤된다)
   useEffect(() => {
     topRef.current?.scrollIntoView({ block: "start" });
@@ -1106,8 +1119,8 @@ export default function AutoCreate({ initialName = "", initialIndustry = "", per
         )}
         {fullJob && (
           <section className="space-y-4">
-            <h2 className="text-xl font-bold">{SIZE_SHORT[opt.sizes[0]] ?? ""}</h2>
-            <FullResults key={fullJob.id} job={fullJob} onCredits={(c) => setCredits({ balance: c, out: false })} />
+            <h2 className="text-xl font-bold">{SIZE_SHORT[fullJob.sizeId] ?? ""}</h2>
+            <FullResults key={fullJob.id} job={fullJob} saved={fullSaved} onCredits={(c) => setCredits({ balance: c, out: false })} onSaved={(id) => setSavedId(id)} />
           </section>
         )}
         {!fullJob && !isFullSize(opt.sizes[0]) && (result || ai.status === "loading") && (

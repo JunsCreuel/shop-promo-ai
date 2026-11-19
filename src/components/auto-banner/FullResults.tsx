@@ -7,6 +7,8 @@ import { pingFunnel } from "@/components/funnel/ping";
 import { useSaveFiles } from "@/components/ui/saveFiles";
 import { CREDIT_COST, fmtCredits } from "@/lib/credits/plans";
 import { LOOK_INFO, paletteFor, slotLayout, type CustomerLook } from "./fullEngine";
+import { saveDesign } from "./designsClient";
+import { fullDesignPayload } from "./fullSave";
 import type { IndustryId } from "./brief";
 
 /**
@@ -18,6 +20,8 @@ export type FullJob = {
   /** 바뀌면 처음부터 다시 그린다 */
   id: number;
   ticket: string | null;
+  /** 만들 것 (a2·sns) — 내 디자인 저장용 */
+  sizeId: string;
   draft: DraftInput;
   aspect: DraftAspect;
   looks: CustomerLook[];
@@ -32,14 +36,48 @@ export type FullJob = {
   /** 무료 체험: 워터마크 + 긴 변 1600px */
   watermark: boolean;
   shopName: string;
+  /** 내 디자인에 저장된 디자인 (다시 열었을 때) */
+  designId?: string | null;
 };
 
 type Slot = { look: CustomerLook; status: "loading" | "done" | "error"; image?: string; message?: string };
 
 const ASPECT_CLASS: Record<DraftAspect, string> = { "1:1": "aspect-square", "4:5": "aspect-[4/5]", "3:4": "aspect-[3/4]" };
 
-export function FullResults({ job, onCredits }: { job: FullJob; onCredits?: (credits: number | null) => void }) {
-  const [slots, setSlots] = useState<Slot[]>(() => job.looks.map((look) => ({ look, status: "loading" })));
+export function FullResults({ job, saved, onCredits, onSaved }: { job: FullJob; saved?: (string | null)[]; onCredits?: (credits: number | null) => void; onSaved?: (designId: string) => void }) {
+  // 다시 열었으면 저장된 그림 그대로 (그리지 않음), 새로 만들면 장수만큼 "제작 중"
+  const [slots, setSlotsState] = useState<Slot[]>(() =>
+    saved ? job.looks.map((look, i) => (saved[i] ? { look, status: "done", image: saved[i] as string } : { look, status: "error", message: "다시 그려 주세요." })) : job.looks.map((look) => ({ look, status: "loading" })),
+  );
+  const slotsRef = useRef(slots);
+  const setSlots = (f: (s: Slot[]) => Slot[]) =>
+    setSlotsState((s) => {
+      const next = f(s);
+      slotsRef.current = next;
+      return next;
+    });
+
+  // 내 디자인 자동 저장 (2026-11-19 보안 점검 1번: 메모리에만 있어 새로고침하면 사라지던 것). 그림이 올 때마다 차례로 저장한다
+  const designId = useRef<string | null>(job.designId ?? null);
+  const queue = useRef<Promise<void>>(Promise.resolve());
+  function persist() {
+    queue.current = queue.current.then(async () => {
+      const cur = slotsRef.current;
+      // 이미 저장된 그림은 저장소 주소(아래에서 바꿔 둠)라 다시 올라가지 않는다
+      const images = cur.map((x) => (x.status === "done" && x.image ? x.image : null));
+      if (!images.some(Boolean)) return;
+      const first = images.find(Boolean) as string;
+      const thumb = await thumbOf(first).catch(() => undefined);
+      const res = await saveDesign(designId.current, fullDesignPayload(job, images, thumb));
+      if (!res) return;
+      designId.current = res.id;
+      const pages = res.pages ?? [];
+      // 저장소 주소로 바뀐 그림을 화면에도 쓴다 (다음 저장 때 같은 그림을 다시 올리지 않게)
+      const urls = pages.map((p) => ((p.layers[0] as { src?: unknown } | undefined)?.src as string | undefined) ?? null);
+      setSlots((s) => s.map((x, i) => (x.status === "done" && urls[i] && x.image === images[i] ? { ...x, image: urls[i] as string } : x)));
+      onSaved?.(res.id);
+    });
+  }
   const [picked, setPicked] = useState<number | null>(null);
   const { save, retry } = useSaveFiles();
   const live = useRef(job.id);
@@ -68,6 +106,7 @@ export function FullResults({ job, onCredits }: { job: FullJob; onCredits?: (cre
         return;
       }
       setSlots((s) => s.map((x, j) => (j === i ? { look, status: "done", image: data.image } : x)));
+      persist();
     } catch {
       if (live.current !== job.id) return;
       setSlots((s) => s.map((x, j) => (j === i ? { look, status: "error", message: "연결이 끊겼어요." } : x)));
@@ -80,6 +119,7 @@ export function FullResults({ job, onCredits }: { job: FullJob; onCredits?: (cre
     // 개발 모드에서 효과가 두 번 돌아도 한 번만 보낸다 (두 번 보내면 쿠폰을 두 번 씀)
     if (started.current) return;
     started.current = true;
+    if (saved) return;
     live.current = job.id;
     job.looks.forEach((look, i) => void draw(i, look, true));
     // eslint-disable-next-line react-hooks/exhaustive-deps -- 처음 한 번만
@@ -163,6 +203,19 @@ function WatermarkOverlay() {
       <span className="rotate-[-24deg] select-none font-logo text-5xl font-bold text-white/45 [text-shadow:0_1px_6px_rgb(0_0_0/0.25)]">PROMO.</span>
     </span>
   );
+}
+
+/** 내 디자인 목록용 작은 그림 (긴 변 360px JPEG) */
+async function thumbOf(src: string): Promise<string> {
+  const img = new Image();
+  img.src = src;
+  await img.decode();
+  const s = Math.min(1, 360 / Math.max(img.width, img.height));
+  const c = document.createElement("canvas");
+  c.width = Math.round(img.width * s);
+  c.height = Math.round(img.height * s);
+  c.getContext("2d")?.drawImage(img, 0, 0, c.width, c.height);
+  return c.toDataURL("image/jpeg", 0.8);
 }
 
 async function watermarked(dataUrl: string): Promise<Blob> {
