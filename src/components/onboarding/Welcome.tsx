@@ -88,14 +88,15 @@ export function Welcome() {
                     setStep(3);
                   }}
                 >
-                  <h1 className="mt-3 text-xl font-bold leading-snug md:text-2xl">{personal ? "이름이나 활동명을 알려 주세요" : "가게 이름을 알려 주세요"}</h1>
+                  {/* 2026-11-19 사용자 지시: 개인 쪽 질문 "이름이나 활동명을 알려 주세요" → "이름이나 운영하고 계신 업장명을 입력해주세요" */}
+                  <h1 className="mt-3 text-xl font-bold leading-snug md:text-2xl">{personal ? "이름이나 운영하고 계신 업장명을 입력해주세요" : "가게 이름을 알려 주세요"}</h1>
                   <input
                     autoFocus
                     value={a.shopName}
                     maxLength={40}
                     onChange={(e) => setA({ ...a, shopName: e.target.value })}
                     placeholder={personal ? "예) 김지은 필라테스" : "예) 라온 에스테틱"}
-                    aria-label={personal ? "이름이나 활동명" : "가게 이름"}
+                    aria-label={personal ? "이름이나 업장명" : "가게 이름"}
                     className="mt-6 h-14 w-full rounded-card border border-line bg-white px-5 text-lg outline-none placeholder:text-faint focus:border-2 focus:border-ink"
                   />
                   <button type="submit" className="press mt-4 h-12 w-full rounded-full bg-ink text-base font-bold text-white hover:bg-ink/90">

@@ -1,0 +1,102 @@
+import type { Metadata } from "next";
+import Link from "next/link";
+import { redirect } from "next/navigation";
+import type { ReactNode } from "react";
+import { StudioShell } from "@/components/layout/StudioShell";
+import { LogoutButton } from "@/components/auth/LogoutButton";
+import { INDUSTRIES } from "@/components/auto-banner/brief";
+import { getSessionUser } from "@/lib/auth/session";
+import { getCreditStatus } from "@/lib/credits/credits";
+import { fmtCredits, planCard } from "@/lib/credits/plans";
+import { getOnboarding } from "@/lib/onboarding/store";
+
+export const metadata: Metadata = { title: "내 정보" };
+
+/**
+ * 내 정보 (/me, 2026-11-19 사용자 지시 "로그인했을 때 마이페이지에서 로그아웃할 수 있는 기능").
+ * 계정(구글) · 요금제와 남은 크레딧 · 가게(가입 후 질문 답) · 바로가기 · 로그아웃.
+ * 회원 탈퇴는 예전 화면(/dashboard/account)이 비밀번호 방식이라 구글 로그인에 맞게 다시 만든 뒤 붙인다.
+ */
+export default async function MePage() {
+  const user = await getSessionUser();
+  if (!user) redirect("/login?next=/me");
+  const [credits, ob] = await Promise.all([getCreditStatus(user).catch(() => null), getOnboarding(user.uid).catch(() => null)]);
+  const plan = credits ? planCard(credits.plan) : null;
+  const industry = INDUSTRIES.find((i) => i.id === ob?.industry)?.label ?? "";
+
+  return (
+    <StudioShell admin={user.role === "manager"}>
+      <div className="lg:h-full lg:overflow-y-auto">
+        <div className="mx-auto max-w-[640px] space-y-6 px-5 py-12">
+          <h1 className="text-2xl font-bold">내 정보</h1>
+
+          <Section title="계정">
+            <Row label="이름" value={user.name || "—"} />
+            <Row label="이메일" value={user.email || "—"} />
+            <Row label="로그인" value="Google 계정" />
+          </Section>
+
+          <Section
+            title="요금제"
+            action={
+              <Link href="/pricing" className="press inline-flex h-10 items-center rounded-btn border border-line px-4 text-sm font-medium text-ink hover:bg-subtle">
+                요금제 보기
+              </Link>
+            }
+          >
+            <Row label="지금 요금제" value={credits?.unlimited ? "관리자" : (plan?.name ?? "—")} />
+            <Row label="남은 크레딧" value={credits ? (credits.unlimited ? "제한 없음" : `${fmtCredits(credits.balance)}크레딧`) : "—"} />
+          </Section>
+
+          {ob && (ob.shopName || industry) && (
+            <Section title={ob.who === "personal" ? "이름·업장" : "가게"}>
+              <Row label={ob.who === "personal" ? "이름·업장명" : "가게 이름"} value={ob.shopName || "—"} />
+              <Row label="업종" value={industry || "—"} />
+            </Section>
+          )}
+
+          <Section title="바로가기">
+            <Shortcut href="/designs" label="내 디자인" />
+            <Shortcut href="/help" label="자주 묻는 질문" />
+            <Shortcut href="/terms" label="이용약관" />
+            <Shortcut href="/privacy" label="개인정보처리방침" />
+          </Section>
+
+          <LogoutButton className="h-12 w-full justify-center gap-2 rounded-btn border border-line text-base font-medium text-ink hover:bg-subtle" />
+        </div>
+      </div>
+    </StudioShell>
+  );
+}
+
+function Section({ title, action, children }: { title: string; action?: ReactNode; children: ReactNode }) {
+  return (
+    <section className="rounded-card border border-line-soft px-5 py-4">
+      <div className="flex items-center justify-between gap-3 pb-2">
+        <h2 className="text-base font-bold text-ink">{title}</h2>
+        {action}
+      </div>
+      <div className="divide-y divide-line-soft">{children}</div>
+    </section>
+  );
+}
+
+function Row({ label, value }: { label: string; value: string }) {
+  return (
+    <div className="flex items-center justify-between gap-4 py-3 text-sm">
+      <span className="shrink-0 text-muted">{label}</span>
+      <span className="min-w-0 truncate text-right font-medium text-ink">{value}</span>
+    </div>
+  );
+}
+
+function Shortcut({ href, label }: { href: string; label: string }) {
+  return (
+    <Link href={href} className="flex items-center justify-between py-3 text-sm text-ink hover:text-brand-700">
+      {label}
+      <svg width="16" height="16" viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" className="text-faint" aria-hidden>
+        <path d="M8 5l5 5-5 5" />
+      </svg>
+    </Link>
+  );
+}

@@ -35,7 +35,7 @@ test.describe("로그인 없이", () => {
     expect(img.status()).toBe(200);
   });
 
-  for (const path of ["/create", "/designs", "/create/cards", "/create/blog", "/create/event", "/banner", "/admin/stats", "/admin/rate", "/admin/event-eval", "/admin/showcase"]) {
+  for (const path of ["/create", "/designs", "/me", "/create/cards", "/create/blog", "/create/event", "/banner", "/admin/stats", "/admin/rate", "/admin/event-eval", "/admin/showcase"]) {
     test(`로그인 필요 화면 ${path} → 로그인으로`, async ({ page }) => {
       await open(page, path);
       await expect(page).toHaveURL(/\/login/);
@@ -98,6 +98,12 @@ test.describe("시험 계정으로", () => {
   test("내 디자인", async ({ page }) => {
     await open(page, "/designs");
     await expect(page.getByRole("heading", { name: "내 디자인" })).toBeVisible();
+  });
+
+  test("내 정보", async ({ page }) => {
+    await open(page, "/me");
+    await expect(page.getByRole("heading", { name: "내 정보" })).toBeVisible();
+    await expect(page.getByRole("button", { name: /로그아웃/ })).toBeVisible();
   });
 
   test("카드뉴스", async ({ page }) => {

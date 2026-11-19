@@ -21,6 +21,9 @@ const NAV: NavItem[] = [
   { href: "/banner", label: "직접 만들기", icon: "edit" },
 ];
 
+/** 내 정보 (2026-11-19 사용자 지시 "마이페이지에서 로그아웃") — PC 는 왼쪽 아래, 휴대폰은 메뉴 맨 끝 */
+const ME: NavItem = { href: "/me", label: "내 정보", icon: "users" };
+
 /**
  * 만들기 화면 틀 (수노 작업 화면처럼, 2026-10-24 사용자 지시).
  * 태블릿·PC(md 이상) = 왼쪽 메뉴 막대 + 오른쪽 작업 칸(화면 높이에 고정, 칸마다 따로 스크롤).
@@ -40,7 +43,7 @@ export function StudioShell({ admin = false, children }: { admin?: boolean; chil
   return (
     <div className="min-h-screen bg-white text-ink md:flex md:h-screen md:overflow-hidden">
       <div className="md:hidden">
-        <AppHeader links={items.filter((l) => l.href !== path)} />
+        <AppHeader links={[...items, ME].filter((l) => l.href !== path)} />
       </div>
       <aside className="hidden w-56 shrink-0 flex-col border-r border-line-soft bg-white px-3 py-5 md:flex">
         <Link href={HOME_HREF} className="px-3 font-display text-lg font-bold" aria-label="PROMO 첫 화면">
@@ -63,6 +66,10 @@ export function StudioShell({ admin = false, children }: { admin?: boolean; chil
           })}
         </nav>
         <div className="mt-auto flex flex-col gap-0.5 border-t border-line-soft pt-3">
+          <Link href={ME.href} aria-current={path === ME.href ? "page" : undefined} className={`flex h-11 items-center gap-3 rounded-btn px-3 text-sm ${path === ME.href ? "bg-subtle font-semibold text-ink" : "text-body hover:bg-subtle hover:text-ink"}`}>
+            <Icon name={ME.icon} className="h-[18px] w-[18px]" />
+            {ME.label}
+          </Link>
           <Link href="/pricing" className="flex h-11 items-center gap-3 rounded-btn px-3 text-sm text-body hover:bg-subtle hover:text-ink">
             <Icon name="store" className="h-[18px] w-[18px]" />
             요금제
