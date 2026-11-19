@@ -168,7 +168,12 @@ describe("G 스튜디오 톤온톤 (2026-11-19)", () => {
   });
   it("배경 큰 글자는 영어 대문자 한 단어로만, 그 낱말만 영어를 허용", () => {
     const g = fullPrompt({ ...base, look: "studio", bigWord: "straw berry!" });
-    expect(g).toContain('"STRAWBERRY" in enormous');
+    expect(g).toContain('"STRAWBERRY" as a super-graphic');
+    // 기법 이름 · 좁은 장평 · 같은 계열의 진한 톤 · 상품이 글자 일부를 가림 (2026-11-19 사용자 선택 1·2)
+    expect(g).toContain('"text behind subject"');
+    expect(g).toContain("condensed (narrow-width)");
+    expect(g).toContain("a deeper tone of the same color family");
+    expect(g).toContain("hides part of some letters");
     expect(g).toContain('the background word "STRAWBERRY"');
     expect(g).not.toContain("Short English decoration words are not allowed");
   });
