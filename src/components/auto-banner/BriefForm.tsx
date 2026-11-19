@@ -141,8 +141,10 @@ type Props = {
   onSubmit: () => void;
   busy: boolean;
   missing: string[];
-  /** 배너 한 장 크레딧 (예: 200) */
+  /** 예전 엔진 새 디자인 크레딧 (전단지·X배너·현수막, 예: 250) */
   cost: number;
+  /** 새 엔진 새 홍보물 크레딧 (포스터·SNS 피드, 예: 650 · 무료 체험 300) — 2026-11-19 */
+  fullCost: number;
   /** 카드뉴스 한 세트 가장 적은 크레딧 (예: 500) */
   cardsCost: number;
   /** 가입 후 질문에서 "개인"을 골랐으면 가게 칸을 이름·활동명으로 보여 준다 (2026-11-18 사용자 선택, 저장되는 칸은 같음) */
@@ -213,7 +215,7 @@ export function BriefForm(p: Props) {
                 <span className="mt-3 block text-xs text-muted">{g.kind}</span>
                 <span className={`mt-0.5 block text-base font-semibold ${lock ? "text-muted" : "text-ink"}`}>{g.name}</span>
                 <span className="block text-sm tabular-nums text-muted">{g.spec}</span>
-                <span className={`mt-1.5 block text-sm tabular-nums ${lock ? "text-muted" : "font-bold text-ink"}`}>{lock ?? (g.id === "cards" ? `${p.cardsCost}크레딧~` : `${p.cost}크레딧`)}</span>
+                <span className={`mt-1.5 block text-sm tabular-nums ${lock ? "text-muted" : "font-bold text-ink"}`}>{lock ?? (g.id === "cards" ? `${p.cardsCost}크레딧~` : `${isFullSize(g.id) ? p.fullCost : p.cost}크레딧`)}</span>
               </button>
             );
           })}
@@ -450,7 +452,7 @@ export function BriefForm(p: Props) {
           </div>
           <div className="flex shrink-0 items-center gap-4 sm:gap-5">
             <span className="text-sm text-muted">
-              <b className="mr-0.5 text-lg font-bold tabular-nums text-ink sm:text-xl">{p.cost}</b>크레딧
+              <b className="mr-0.5 text-lg font-bold tabular-nums text-ink sm:text-xl">{isFullSize(p.size) ? p.fullCost : p.cost}</b>크레딧
             </span>
             <button
               type="submit"

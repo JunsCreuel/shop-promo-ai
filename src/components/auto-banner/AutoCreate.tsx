@@ -1054,7 +1054,8 @@ export default function AutoCreate({ initialName = "", initialIndustry = "", per
             busy={generating}
             missing={missing}
             personal={personal}
-            cost={isFullSize(opt.sizes[0]) ? (initialCredits && !initialCredits.unlimited && initialCredits.plan === "free" ? CREDIT_COST.fullTrial : CREDIT_COST.full) : CREDIT_COST.analyze}
+            cost={CREDIT_COST.analyze}
+            fullCost={initialCredits && !initialCredits.unlimited && initialCredits.plan === "free" ? CREDIT_COST.fullTrial : CREDIT_COST.full}
             maxLooks={initialCredits && !initialCredits.unlimited && initialCredits.plan === "free" ? 2 : 4}
             cardsCost={cardsCost(5)}
           />

@@ -50,12 +50,17 @@ export function FullResults({ job, onCredits }: { job: FullJob; onCredits?: (cre
     try {
       const layout = slotLayout(i);
       const image = drafts.current[i] ?? (drafts.current[i] = await draftImage(job.draft, job.aspect, paletteFor(job.industry, i), layout));
-      const res = await fetch("/api/auto/full", {
-        method: "POST",
-        headers: { "content-type": "application/json" },
-        body: JSON.stringify({ ticket: job.ticket ?? undefined, image, texts: draftTexts(job.draft), look, aspect: job.aspect, layout, subject: job.subject, industry: job.industryEn, price: job.draft.price, was: job.draft.was, bigWord: job.bigWord, noMood: job.noMood, ...(job.photo ? { photo: job.photo } : {}) }),
-      });
-      const data = (await res.json().catch(() => null)) as { ok?: boolean; image?: string; message?: string; credits?: number | null } | null;
+      const body = JSON.stringify({ ticket: job.ticket ?? undefined, image, texts: draftTexts(job.draft), look, aspect: job.aspect, layout, subject: job.subject, industry: job.industryEn, price: job.draft.price, was: job.draft.was, bigWord: job.bigWord, noMood: job.noMood, ...(job.photo ? { photo: job.photo } : {}) });
+      const send = () => fetch("/api/auto/full", { method: "POST", headers: { "content-type": "application/json" }, body });
+      let res = await send();
+      let data = (await res.json().catch(() => null)) as { ok?: boolean; image?: string; message?: string; credits?: number | null } | null;
+      // 2026-11-19 실제 사이트: 동시에 보낸 4장 중 1장이 우리 앱에 닿기 전 앞단(App Hosting → Cloud Run)에서 401(HTML)로 막힘.
+      // 앱이 처리하지 않은 요청이라(크레딧·쿠폰 안 씀) 한 번 더 보낸다. 앱이 보낸 401 은 JSON 이라 다시 보내지 않음.
+      if (!data && (res.status === 401 || res.status === 403 || res.status === 502 || res.status === 503)) {
+        await new Promise((r) => setTimeout(r, 1200));
+        res = await send();
+        data = (await res.json().catch(() => null)) as typeof data;
+      }
       if (live.current !== job.id) return;
       if (data && "credits" in data) onCredits?.(data.credits ?? null);
       if (!res.ok || !data?.ok || !data.image) {
