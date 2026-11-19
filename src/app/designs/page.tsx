@@ -6,7 +6,7 @@ import { redirect } from "next/navigation";
 import { getSessionUser } from "@/lib/auth/session";
 import { listDesigns } from "@/lib/designs/designs";
 import { SIZE_SHORT } from "@/components/auto-banner/options";
-import { DeleteDesignButton } from "@/components/auto-banner/DeleteDesignButton";
+import { DeleteDesignButton, DesignItem } from "@/components/auto-banner/DeleteDesignButton";
 
 export const metadata: Metadata = { title: "내 디자인" };
 
@@ -34,7 +34,7 @@ export default async function DesignsPage() {
         ) : (
           <ul className="mt-8 grid grid-cols-2 gap-5 sm:grid-cols-3 lg:grid-cols-5">
             {designs.map((d) => (
-              <li key={d.id} className="group relative">
+              <DesignItem key={d.id}>
                 <Link href={designHref(d)} className="press block overflow-hidden rounded-card border border-line bg-subtle hover:border-brand-500">
                   <span className="flex aspect-[3/4] items-center justify-center overflow-hidden bg-subtle">
                     {d.thumb ? (
@@ -45,16 +45,16 @@ export default async function DesignsPage() {
                     )}
                   </span>
                 </Link>
-                <div className="mt-2 flex items-start justify-between gap-2">
+                <div className="mt-2 flex items-center justify-between gap-1">
                   <div className="min-w-0">
                     <p className="truncate text-sm font-medium">{d.title || "디자인"}</p>
                     <p className="text-xs text-muted">
                       {SIZE_SHORT[d.sizeId] ?? d.sizeId} · {date(d.updatedAt)}
                     </p>
                   </div>
-                  <DeleteDesignButton id={d.id} />
+                  <DeleteDesignButton id={d.id} title={d.title} />
                 </div>
-              </li>
+              </DesignItem>
             ))}
           </ul>
         )}
