@@ -11,7 +11,8 @@ import type { ReactNode } from "react";
  * 사진(public/auth/login-scene.webp) = 시험 화면 "장면 사진"으로 빈 액자가 걸린 카페를 그리고, 우리 매거진 커버 레퍼런스(가짜 가게)를
  * 액자 종이에 코드로 끼워 넣은 것 (AI 에 포스터를 넣으라고 하면 다른 포스터를 지어내서). 그 서비스의 그림·문구·로고 줄은 옮기지 않음.
  */
-const POINTS = ["카드뉴스 · 포스터 · 전단지 · 배너를 한곳에서", "적은 내용으로 서로 다른 디자인 4개", "카드 등록 없이 무료 체험"];
+// 2026-11-19 사용자 지시로 "적은 내용으로 서로 다른 디자인 4개" 줄은 뺌, 사진 속 포스터의 가격 글자도 지움
+const POINTS = ["카드뉴스 · 포스터 · 전단지 · 배너를 한곳에서", "카드 등록 없이 무료 체험"];
 
 export default function AuthLayout({ children }: { children: ReactNode }) {
   return (
