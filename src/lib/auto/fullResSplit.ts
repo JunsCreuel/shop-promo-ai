@@ -1,0 +1,171 @@
+import "server-only";
+import sharp from "sharp";
+import { falClient } from "./imageGen";
+import { AUTO_MODEL, getClient } from "./analyze";
+import { parseTargets, toPixelBox, type SplitKind, type SplitTarget } from "./splitTargets";
+
+/**
+ * 원본 크기로 나누기 시험 (2026-11-19 사용자 "포토샵 느낌으로 오브제를 집어 옮기고, 글자도 넣고 지우되 화질이 깨지면 안 된다").
+ * 관리자 시험 화면에서만. 그림을 다시 그리거나 줄이지 않는다:
+ *   1) Claude 가 그림을 보고 옮길 것(물건·글자 덩어리)과 대략의 네모를 고른다 (약 10원)
+ *   2) SAM 3 (fal-ai/sam-3/image) 가 원본 크기 그대로 하나씩 오린다 — 물건 레이어 = 원본 픽셀 그대로 (하나 약 7원)
+ *   3) 오린 자리를 한 번에 지운 깨끗한 배경을 Bria Eraser (fal-ai/bria/eraser) 로 (약 56원) — 원본 크기가 유지되는지가 시험의 핵심
+ * 저장 안 함. 봐야 할 것: 결과 크기가 원본 그대로인지 · 경계 · 메운 자리 · 글자 덩어리가 글자만 오려지는지.
+ */
+const SAM_MODEL = "fal-ai/sam-3/image";
+const ERASE_MODEL = "fal-ai/bria/eraser";
+/** 오릴 때 고른 네모 바깥으로 이만큼(네모 크기 비율)까지만 인정한다 — 엉뚱한 곳을 같이 오리지 않게 */
+const BOX_PAD = 0.08;
+
+const PICK = `This image is a finished promotional poster. The shop owner wants to edit it like in Photoshop: pick up separate elements and move them around.
+List the separate elements worth moving, at most 6, most important first.
+- kind "object": products, food, drinks, props, stickers, badges, a hand holding a product. One entry per physically separate thing (a product together with its own plate or basket counts as one).
+- kind "text": blocks of text that belong together (for example the big title lines together, the price line, the shop name). Skip tiny text.
+Do not list the background, the room or scene, or large color panels and bands.
+For each element give: label = a short Korean name (for example "치킨 바구니", "큰 제목", "가격"), kind, prompt = a short English noun phrase a segmentation model can find (use "text" for text), box = [x0, y0, x1, y1] the tight bounding box in 0-1000 coordinates of the image width and height.`;
+
+export type FullResLayer = { label: string; kind: SplitKind; image: string; x: number; y: number; w: number; h: number; cover: number };
+export type FullResResult = { w: number; h: number; plate: string; plateNative: { w: number; h: number }; layers: FullResLayer[]; misses: string[]; ms: number };
+
+async function pickTargets(jpg: Buffer, hint: string): Promise<SplitTarget[]> {
+  const small = await sharp(jpg).resize({ width: 1568, height: 1568, fit: "inside", withoutEnlargement: true }).jpeg({ quality: 85 }).toBuffer();
+  const res = await getClient().messages.create({
+    model: AUTO_MODEL,
+    max_tokens: 1500,
+    messages: [
+      {
+        role: "user",
+        content: [
+          { type: "image", source: { type: "base64", media_type: "image/jpeg", data: small.toString("base64") } },
+          { type: "text", text: hint ? `${PICK}\nThe owner especially wants to move: ${hint}` : PICK },
+        ],
+      },
+    ],
+    output_config: {
+      effort: "low",
+      format: {
+        type: "json_schema",
+        schema: {
+          type: "object",
+          additionalProperties: false,
+          required: ["targets"],
+          properties: {
+            targets: {
+              type: "array",
+              items: {
+                type: "object",
+                additionalProperties: false,
+                required: ["label", "kind", "prompt", "box"],
+                properties: { label: { type: "string" }, kind: { type: "string", enum: ["object", "text"] }, prompt: { type: "string" }, box: { type: "array", items: { type: "number" } } },
+              },
+            },
+          },
+        },
+      },
+    },
+  });
+  const raw = res.content.flatMap((b) => (b.type === "text" ? [b.text] : [])).join("");
+  try {
+    return parseTargets(JSON.parse(raw));
+  } catch {
+    return [];
+  }
+}
+
+async function download(url: string): Promise<Buffer> {
+  const r = await fetch(url, { signal: AbortSignal.timeout(60_000) });
+  if (!r.ok) throw new Error("download");
+  return Buffer.from(await r.arrayBuffer());
+}
+
+/** SAM 3 마스크 → 원본 크기 한 채널(0~255), 고른 네모 바깥은 지움 */
+async function maskFor(imageUrl: string, t: SplitTarget, w: number, h: number): Promise<Uint8Array | null> {
+  const pb = toPixelBox(t.box, w, h, 0);
+  const res = await falClient().subscribe(SAM_MODEL, {
+    input: { image_url: imageUrl, prompt: t.prompt, box_prompts: [{ x_min: pb.x0, y_min: pb.y0, x_max: pb.x1, y_max: pb.y1 }], apply_mask: false, output_format: "png" },
+  });
+  const url = (res.data as { masks?: { url?: string }[] }).masks?.[0]?.url ?? "";
+  if (!/^https:\/\//.test(url)) return null;
+  const { data } = await sharp(await download(url)).resize(w, h, { fit: "fill" }).ensureAlpha().raw().toBuffer({ resolveWithObject: true });
+  const keep = toPixelBox(t.box, w, h, BOX_PAD);
+  const m = new Uint8Array(w * h);
+  for (let y = keep.y0; y < keep.y1; y++) {
+    for (let x = keep.x0; x < keep.x1; x++) {
+      const i = (y * w + x) * 4;
+      m[y * w + x] = Math.round(((data[i] + data[i + 1] + data[i + 2]) / 3) * (data[i + 3] / 255));
+    }
+  }
+  return m;
+}
+
+/** 원본 RGB + 마스크 → 마스크가 차지한 네모만 잘라낸 투명 WebP (무손실) */
+async function cutout(rgb: Buffer, mask: Uint8Array, w: number, h: number): Promise<Omit<FullResLayer, "label" | "kind"> | null> {
+  let x0 = w, y0 = h, x1 = -1, y1 = -1, n = 0;
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) if (mask[y * w + x] > 8) { n++; if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; }
+  // 그림의 0.05% 도 안 되면 못 오린 것으로 본다
+  if (n < w * h * 0.0005) return null;
+  const bw = x1 - x0 + 1, bh = y1 - y0 + 1;
+  const out = Buffer.alloc(bw * bh * 4);
+  for (let y = 0; y < bh; y++) {
+    for (let x = 0; x < bw; x++) {
+      const s = ((y0 + y) * w + (x0 + x)) * 3, d = (y * bw + x) * 4;
+      out[d] = rgb[s];
+      out[d + 1] = rgb[s + 1];
+      out[d + 2] = rgb[s + 2];
+      out[d + 3] = mask[(y0 + y) * w + (x0 + x)];
+    }
+  }
+  const webp = await sharp(out, { raw: { width: bw, height: bh, channels: 4 } }).webp({ lossless: true }).toBuffer();
+  return { image: `data:image/webp;base64,${webp.toString("base64")}`, x: x0, y: y0, w: bw, h: bh, cover: Math.round((n / (w * h)) * 1000) / 1000 };
+}
+
+export async function splitFullRes(input: { image: string; hint?: string }): Promise<FullResResult> {
+  const t0 = Date.now();
+  const m = /^data:image\/(?:jpeg|png|webp);base64,(.+)$/.exec(input.image);
+  if (!m) throw new Error("image");
+  const src = sharp(Buffer.from(m[1], "base64")).removeAlpha();
+  const { data: rgb, info } = await src.clone().raw().toBuffer({ resolveWithObject: true });
+  const w = info.width, h = info.height;
+  const jpg = await src.clone().jpeg({ quality: 95 }).toBuffer();
+  const [targets, imageUrl] = await Promise.all([pickTargets(jpg, input.hint?.trim() ?? ""), falClient().storage.upload(new Blob([new Uint8Array(jpg)], { type: "image/jpeg" }))]);
+  if (!targets.length) throw new Error("no-targets");
+
+  const misses: string[] = [];
+  const cut = await Promise.all(
+    targets.map(async (t) => {
+      try {
+        const mask = await maskFor(imageUrl, t, w, h);
+        const layer = mask ? await cutout(rgb, mask, w, h) : null;
+        if (!layer || !mask) misses.push(t.label);
+        return layer && mask ? { t, mask, layer } : null;
+      } catch {
+        misses.push(t.label);
+        return null;
+      }
+    }),
+  );
+  const got = cut.filter((c): c is NonNullable<typeof c> => c !== null);
+  if (!got.length) throw new Error("no-masks");
+
+  // 지울 자리 = 오린 것 전부를 합쳐 조금 넓힌 것 (가장자리 테두리·그림자 찌꺼기까지 지우게)
+  const union = Buffer.alloc(w * h);
+  for (const g of got) for (let i = 0; i < union.length; i++) if (g.mask[i] > union[i]) union[i] = g.mask[i];
+  const maskPng = await sharp(union, { raw: { width: w, height: h, channels: 1 } }).blur(4).threshold(16).png().toBuffer();
+  const maskUrl = await falClient().storage.upload(new Blob([new Uint8Array(maskPng)], { type: "image/png" }));
+  const er = await falClient().subscribe(ERASE_MODEL, { input: { image_url: imageUrl, mask_url: maskUrl } });
+  const plateUrl = (er.data as { image?: { url?: string } }).image?.url ?? "";
+  if (!/^https:\/\//.test(plateUrl)) throw new Error("erase");
+  const plateBuf = await download(plateUrl);
+  const meta = await sharp(plateBuf).metadata();
+  const plate = await sharp(plateBuf).resize(w, h, { fit: "fill" }).jpeg({ quality: 92 }).toBuffer();
+
+  return {
+    w,
+    h,
+    plate: `data:image/jpeg;base64,${plate.toString("base64")}`,
+    plateNative: { w: meta.width ?? 0, h: meta.height ?? 0 },
+    layers: got.map((g) => ({ label: g.t.label, kind: g.t.kind, ...g.layer })),
+    misses,
+    ms: Date.now() - t0,
+  };
+}

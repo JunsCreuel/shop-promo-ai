@@ -8,6 +8,7 @@ import { LAB_MODELS, labPrompt, runLab, type LabModel } from "@/lib/auto/posterL
 import { FULL_ARTS, FULL_ASPECTS, FULL_LOOKS, PHOTO_LOOKS, SCENE_ASPECTS, fullRender, sceneRender, type FullArt } from "@/lib/auto/fullRender";
 import { DRAFT_LAYOUT_IDS, type DraftLayout } from "@/components/admin/fullDraft";
 import { LAYER_COUNTS, splitLayers } from "@/lib/auto/layerSplit";
+import { splitFullRes } from "@/lib/auto/fullResSplit";
 
 /**
  * POST /api/admin/lab — 포스터 시험 (관리자만, 크레딧 없음, 하루 30번)
@@ -15,7 +16,8 @@ import { LAYER_COUNTS, splitLayers } from "@/lib/auto/layerSplit";
  *   mode "full": 평평한 밑그림 한 장 전체를 이미지 AI 가 광고 이미지로 다시 그리고 글자를 읽어 대조 (2026-11-17 전체 렌더 시험)
  *     look = 사진 조건 (2026-11-18, now·A plain·B owner·D real · 11-19 E free·F nodraft·G studio), B·E·G 는 photo(올린 사진), G 는 bigWord(배경 큰 글자)
  *   mode "scene": 장면 사진 한 장 (글→그림, 또는 우리 홍보물을 장면 안에)
- *   mode "layers": 홍보물 그림 한 장을 투명 레이어 N장으로 나누기 (2026-11-19 레이어로 나누기 시험, lib/auto/layerSplit.ts)
+ *   mode "layers": 홍보물 그림 한 장을 투명 레이어 N장으로 나누기 (2026-11-19 레이어로 나누기 시험, lib/auto/layerSplit.ts — 결과가 약 0.4MP 로 줄어듦)
+ *   mode "fullres": 원본 크기 그대로 물건·글자를 하나씩 오리고 지운 배경을 만든다 (2026-11-19 "화질이 깨지면 안 된다", lib/auto/fullResSplit.ts)
  */
 const s = (n: number) => z.string().trim().max(n).default("");
 const bodySchema = z.object({
@@ -77,16 +79,31 @@ const layersSchema = z.object({
   caption: z.string().trim().max(300).optional(),
 });
 
+const fullResSchema = z.object({
+  mode: z.literal("fullres"),
+  image: z.string().max(9_000_000).regex(/^data:image\/(?:jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/),
+  /** 특히 옮기고 싶은 것 (선택) */
+  hint: z.string().trim().max(200).optional(),
+});
+
 export const maxDuration = 240;
 
 export async function POST(request: Request) {
   try {
     const user = await requireApiUser("manager");
-    const body = await readJson(request, z.union([fullSchema, sceneSchema, layersSchema, bodySchema]));
+    const body = await readJson(request, z.union([fullSchema, sceneSchema, layersSchema, fullResSchema, bodySchema]));
     if (!isImageConfigured()) return jsonError(503, "not_implemented", "사진 기능이 아직 연결되지 않았어요.");
     const limit = await rateLimit(`adminlab:${user.uid}`, 30, 24 * 60 * 60);
     if (!limit.ok) throw new HttpError(429, "quota_exceeded", "오늘 시험 횟수를 다 썼어요.");
     // mode 가 있는 요청은 전체 렌더뿐 (3D 마무리 시험은 2026-11-18 지움)
+    if ("mode" in body && body.mode === "fullres") {
+      try {
+        return NextResponse.json({ ok: true, ...(await splitFullRes({ image: body.image, hint: body.hint })) });
+      } catch (e) {
+        const code = String((e as { status?: unknown }).status ?? (e instanceof Error ? e.message.slice(0, 20) : "api"));
+        throw new HttpError(502, "internal_error", `나누지 못했어요 (원인 코드 ${code})`);
+      }
+    }
     if ("mode" in body && body.mode === "layers") {
       try {
         return NextResponse.json({ ok: true, ...(await splitLayers({ image: body.image, layers: body.layers, caption: body.caption })) });
