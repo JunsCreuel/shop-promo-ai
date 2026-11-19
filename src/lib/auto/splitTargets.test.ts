@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { MAX_TARGETS, blendPlate, knockOutBackground, parseTargets, softenMask, toPixelBox } from "./splitTargets";
+import { MAX_TARGETS, blendPlate, boxMask, knockOutBackground, parseTargets, softenMask, toPixelBox } from "./splitTargets";
 
 /**
  * 원본 크기로 나누기 시험 (2026-11-19 사용자 "포토샵 느낌으로 옮기고 고치되 화질이 깨지면 안 된다"):
@@ -159,5 +159,36 @@ describe("지운 배경 되돌려 붙이기", () => {
     expect([...out.slice(3, 6)]).toEqual([200, 100, 0]);
     expect([...out.slice(6, 9)]).toEqual([105, 60, 15]);
     expect([...out.slice(9, 12)]).toEqual([10, 20, 30]);
+  });
+});
+
+/**
+ * 잔상 줄이기 (2026-11-20 사용자 "오브제가 이동하고 나면 잔상이 남는데 너무 크다"): 글자 덩어리는 글자 모양 대신
+ * 글자를 감싸는 네모 칸 전체를 지운다 — 글자 모양대로 지우면 그 모양이 유리처럼 볼록한 잔상으로 남았다.
+ */
+describe("글자 덩어리는 네모 칸으로 지우기", () => {
+  const W = 40, H = 30;
+  const letters = () => {
+    const m = new Uint8Array(W * H);
+    // 글자 두 획 (사이가 비어 있음): x 10~12, x 20~22, y 8~19
+    for (let y = 8; y < 20; y++) for (const x of [10, 11, 12, 20, 21, 22]) m[y * W + x] = 255;
+    return m;
+  };
+
+  it("글자 사이 빈 곳까지 네모로 채우고, 둘레를 조금 넓힌다", () => {
+    const out = boxMask(letters(), W, H, 0.1);
+    // 원래 네모 x 10~22, y 8~19 (13×12) → 너비·높이 10% 씩 바깥으로 (약 1칸)
+    expect(out[13 * W + 16]).toBe(255); // 획 사이 빈 곳
+    expect(out[7 * W + 9]).toBe(255); // 둘레 한 칸
+    expect(out[13 * W + 5]).toBe(0); // 멀리 바깥
+    expect(out[25 * W + 16]).toBe(0);
+  });
+
+  it("빈 마스크는 그대로 비고, 그림 밖으로 안 나간다", () => {
+    expect(boxMask(new Uint8Array(W * H), W, H, 0.1).every((v) => v === 0)).toBe(true);
+    const edge = new Uint8Array(W * H);
+    edge[0] = 255;
+    edge[W * H - 1] = 255;
+    expect(boxMask(edge, W, H, 0.5).every((v) => v === 255)).toBe(true);
   });
 });
