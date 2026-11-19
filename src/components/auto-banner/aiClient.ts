@@ -36,7 +36,7 @@ export type AiResponse =
 
 /** photos = 사장님이 넣은 가게·상품 사진 (작게 줄인 data URL, 배너에 그대로 들어가니 AI 가 색감을 맞춘다) */
 /** meta = 양식에서 고른 업종·크기·알릴 것 (서버가 운영자 평가로 만든 취향 안내를 고르는 데 씀) */
-export async function callAnalyze(text: string, chosen: string, images: string[], photos: string[] = [], meta: { industry?: string; size?: string; purpose?: string } = {}): Promise<AiResponse> {
+export async function callAnalyze(text: string, chosen: string, images: string[], photos: string[] = [], meta: { industry?: string; size?: string; purpose?: string; requestKey?: string } = {}): Promise<AiResponse> {
   try {
     const res = await fetch("/api/auto/analyze", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ text, chosen, images, photos, ...meta }) });
     const data = (await res.json().catch(() => null)) as { ok?: boolean; result?: AiResult; source?: AiSource; message?: string; ticket?: string | null; credits?: number | null } | null;

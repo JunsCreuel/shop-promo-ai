@@ -196,6 +196,8 @@ export default function AutoCreate({ initialName = "", initialIndustry = "", per
   // 내 디자인에서 다시 연 새 홍보물의 저장된 그림 (2026-11-19 보안 점검 1번)
   const [fullSaved, setFullSaved] = useState<(string | null)[] | undefined>(undefined);
   const fullSeq = useRef(0);
+  // 진행 중인 만들기 요청 키 (끝나면 비움)
+  const makeKey = useRef<string | null>(null);
   const [credits, setCredits] = useState<{ balance: number | null; out: boolean }>({ balance: initialCredits && !initialCredits.unlimited ? initialCredits.balance : null, out: false });
   useEffect(() => onCredits((e) => setCredits("out" in e ? (c) => ({ ...c, out: true }) : { balance: e.balance, out: false })), []);
   // 비동기 응답 안에서 지금 올린 사진이 있는지 보려고
@@ -261,7 +263,10 @@ export default function AutoCreate({ initialName = "", initialIndustry = "", per
     // 사장님이 넣은 사진이 있으면 AI 가 그 사진 색감·분위기에 맞춰 고르게 같이 보낸다
     const own = photosRef.current[0] ? await photoData(photosRef.current[0], 1024, 0.8).catch(() => null) : null;
     if (id !== req.current) return;
-    const r = await callAnalyze(material, chosenText(o), images, own ? [own] : [], { industry: brief.industry || undefined, size: o.sizes[0], purpose: o.purpose });
+    // 만들기 요청 키: 이번 만들기가 끝날 때까지 같은 키 (두 번 눌러도 서버가 한 번만 차감, 보안 점검 2번)
+    const requestKey = makeKey.current ?? (makeKey.current = crypto.randomUUID());
+    const r = await callAnalyze(material, chosenText(o), images, own ? [own] : [], { industry: brief.industry || undefined, size: o.sizes[0], purpose: o.purpose, requestKey });
+    if (makeKey.current === requestKey) makeKey.current = null;
     if (id !== req.current) return; // 더 새 요청이 있음
     if (r.kind !== "ok") {
       setAi(r.kind === "off" ? { status: "off" } : { status: "error", message: r.message });

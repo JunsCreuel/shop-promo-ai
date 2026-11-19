@@ -7,6 +7,7 @@ import { getSessionUser } from "@/lib/auth/session";
 import { listDesigns } from "@/lib/designs/designs";
 import { SIZE_SHORT } from "@/components/auto-banner/options";
 import { DeleteDesignButton, DesignItem } from "@/components/auto-banner/DeleteDesignButton";
+import { formatDateTime } from "@/lib/locale/format";
 
 export const metadata: Metadata = { title: "내 디자인" };
 
@@ -15,7 +16,8 @@ export default async function DesignsPage() {
   const user = await getSessionUser();
   if (!user) redirect("/login?next=/designs");
   const designs = await listDesigns(user).catch(() => null);
-  const date = (iso: string) => (iso ? new Date(iso).toLocaleDateString("ko-KR", { month: "long", day: "numeric", hour: "2-digit", minute: "2-digit" }) : "");
+  // 서버에서 그리므로 한국 시간으로 (예전엔 서버 시간 UTC 로 보였음, 2026-11-19)
+  const date = (iso: string) => formatDateTime(iso);
 
   return (
     <StudioShell admin={user.role === "manager"}>
