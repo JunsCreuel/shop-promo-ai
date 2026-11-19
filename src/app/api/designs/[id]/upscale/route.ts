@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { errorNote } from "@/lib/errorRef";
 import { z } from "zod";
 import { requireApiUser } from "@/lib/auth/guards";
 import { HttpError, handleRouteError, jsonError, readJson } from "@/lib/http";
@@ -38,7 +39,7 @@ export async function POST(request: Request, ctx: { params: Promise<{ id: string
     return NextResponse.json({ ok: true, url, ...creditsForResponse(charge) });
   } catch (err) {
     if (user && charge) await refundCredits(user, charge);
-    if (err instanceof ImageGenError) return jsonError(502, "internal_error", `고화질로 만들지 못했어요. 잠시 후 다시 시도해 주세요.${err.code ? ` (원인 코드 ${err.code})` : ""}`);
+    if (err instanceof ImageGenError) return jsonError(502, "internal_error", `고화질로 만들지 못했어요. 잠시 후 다시 시도해 주세요.${errorNote("designs/upscale", err.code)}`);
     return handleRouteError(err);
   }
 }

@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { errorNote } from "@/lib/errorRef";
 import { requireApiUser } from "@/lib/auth/guards";
 import { chargeCredits, creditsForResponse, refundCredits, type Charge } from "@/lib/credits/credits";
 import type { SessionUser } from "@/lib/types";
@@ -52,7 +53,7 @@ export async function POST(request: Request) {
     // AI 가 실패하면 뺀 크레딧을 돌려준다
     if (user && charge) await refundCredits(user, charge);
     if (err instanceof EditError) {
-      return jsonError(502, "internal_error", err.kind === "refusal" ? "이 요청으로는 고칠 수 없어요." : `잠시 답하지 못했어요. 다시 시도해 주세요.${err.code ? ` (원인 코드 ${err.code})` : ""}`);
+      return jsonError(502, "internal_error", err.kind === "refusal" ? "이 요청으로는 고칠 수 없어요." : `잠시 답하지 못했어요. 다시 시도해 주세요.${errorNote("auto/edit", err.code)}`);
     }
     return handleRouteError(err);
   }

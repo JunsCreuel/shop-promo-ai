@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { errorNote } from "@/lib/errorRef";
 import { requireApiUser } from "@/lib/auth/guards";
 import { z } from "zod";
 import { HttpError, handleRouteError, jsonError, readJson } from "@/lib/http";
@@ -41,7 +42,7 @@ export async function POST(request: Request) {
     await recordUsage(user, "fill");
     return NextResponse.json({ ok: true, result });
   } catch (err) {
-    if (err instanceof FillError) return jsonError(502, "internal_error", `사진을 읽지 못했어요. 다시 시도해 주세요. (원인 코드 ${err.message})`);
+    if (err instanceof FillError) return jsonError(502, "internal_error", `사진을 읽지 못했어요. 다시 시도해 주세요.${errorNote("auto/fill", err.message)}`);
     return handleRouteError(err);
   }
 }

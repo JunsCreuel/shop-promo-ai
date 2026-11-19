@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { errorNote } from "@/lib/errorRef";
 import { requireApiUser } from "@/lib/auth/guards";
 import { chargeCredits, creditsForResponse, refundCredits, type Charge } from "@/lib/credits/credits";
 import type { SessionUser } from "@/lib/types";
@@ -60,7 +61,7 @@ export async function POST(request: Request) {
   } catch (err) {
     if (user && charge) await refundCredits(user, charge);
     if (err instanceof EditError) {
-      return jsonError(502, "internal_error", err.kind === "refusal" ? "이 디자인은 검수할 수 없어요." : `검수가 잠시 답하지 못했어요.${err.code ? ` (원인 코드 ${err.code})` : ""}`);
+      return jsonError(502, "internal_error", err.kind === "refusal" ? "이 디자인은 검수할 수 없어요." : `검수가 잠시 답하지 못했어요.${errorNote("auto/review", err.code)}`);
     }
     return handleRouteError(err);
   }

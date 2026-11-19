@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { errorNote } from "@/lib/errorRef";
 import { requireApiUser } from "@/lib/auth/guards";
 import { chargeCredits, creditsForResponse, refundCredits, type Charge } from "@/lib/credits/credits";
 import type { SessionUser } from "@/lib/types";
@@ -110,7 +111,7 @@ export async function POST(request: Request) {
     // AI 가 실패하면 뺀 크레딧을 돌려준다
     if (user && charge) await refundCredits(user, charge);
     if (err instanceof ImageGenError) {
-      const msg = err.kind === "blocked" ? "이 내용으로는 그림을 만들 수 없어요. 다른 스타일로 시도해 주세요." : `사진을 만들지 못했어요. 잠시 후 다시 시도해 주세요.${err.code ? ` (원인 코드 ${err.code})` : ""}`;
+      const msg = err.kind === "blocked" ? "이 내용으로는 그림을 만들 수 없어요. 다른 스타일로 시도해 주세요." : `사진을 만들지 못했어요. 잠시 후 다시 시도해 주세요.${errorNote("auto/image", err.code)}`;
       return jsonError(502, "internal_error", msg);
     }
     return handleRouteError(err);

@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { errorNote } from "@/lib/errorRef";
 import { z } from "zod";
 import { requireApiUser } from "@/lib/auth/guards";
 import { chargeCredits, creditsForResponse, refundCredits, type Charge } from "@/lib/credits/credits";
@@ -67,7 +68,6 @@ export async function POST(request: Request) {
     if (charge && !(user instanceof Error)) await refundCredits(user, charge);
     if (err instanceof HttpError) return handleRouteError(err);
     const code = String((err as { status?: unknown }).status ?? (err instanceof Error ? err.message.slice(0, 20) : "api"));
-    console.error("[auto/full] 실패", code);
-    return handleRouteError(new HttpError(502, "internal_error", `그림을 만들지 못했어요 (원인 코드 ${code})`));
+    return handleRouteError(new HttpError(502, "internal_error", `그림을 만들지 못했어요.${errorNote("auto/full", code)}`));
   }
 }

@@ -1,4 +1,5 @@
 import { cookies, headers } from "next/headers";
+import { errorNote } from "@/lib/errorRef";
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { ACTING_SHOP_COOKIE_NAME, SESSION_COOKIE_NAME } from "@/lib/auth/constants";
@@ -106,10 +107,10 @@ export async function POST(request: Request) {
     return NextResponse.json({ ok: true, role: user.role, redirectTo });
   } catch (err) {
     if (err instanceof HttpError) return handleRouteError(err);
-    // 예상 못 한 오류는 원인 코드(예: auth/insufficient-permission, 7=PERMISSION_DENIED)를 화면에 같이 보여 준다. 토큰·이메일은 담지 않는다
+    // 예상 못 한 오류는 화면에 오류 번호만, 실제 원인 코드(예: auth/insufficient-permission)는 그 번호와 함께 서버 기록에 (2026-11-19 기술 스택 단서 줄이기). 토큰·이메일은 담지 않는다
     const code = String((err as { code?: unknown }).code ?? "unknown").slice(0, 60);
     console.error("[auth/session] 로그인 실패", code, err instanceof Error ? err.message.slice(0, 300) : "");
-    return jsonError(500, "internal_error", `로그인을 마치지 못했어요. 잠시 후 다시 시도해 주세요. (원인 코드 ${code})`);
+    return jsonError(500, "internal_error", `로그인을 마치지 못했어요. 잠시 후 다시 시도해 주세요.${errorNote("auth/session", code)}`);
   }
 }
 

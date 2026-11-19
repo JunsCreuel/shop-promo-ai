@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { errorNote } from "@/lib/errorRef";
 import { requireApiUser } from "@/lib/auth/guards";
 import { chargeCredits, creditsForResponse, getCreditStatus, refundCredits, type Charge } from "@/lib/credits/credits";
 import { perkLockedMessage, researchAllowed } from "@/lib/credits/plans";
@@ -47,7 +48,7 @@ export async function POST(request: Request) {
     // 조사가 실패하면 뺀 크레딧을 돌려준다
     if (user && charge) await refundCredits(user, charge);
     if (err instanceof ResearchError) {
-      return jsonError(502, "internal_error", err.kind === "refusal" ? "이 요청으로는 조사할 수 없어요." : `시장 조사를 마치지 못했어요.${err.code ? ` (원인 코드 ${err.code})` : ""}`);
+      return jsonError(502, "internal_error", err.kind === "refusal" ? "이 요청으로는 조사할 수 없어요." : `시장 조사를 마치지 못했어요.${errorNote("auto/research", err.code)}`);
     }
     return handleRouteError(err);
   }
