@@ -1,3 +1,4 @@
+import type { AiCopy } from "./copy";
 import { PURPOSES, SIZE_SHORT, type Purpose, type ShopInput } from "./options";
 
 /**
@@ -19,6 +20,25 @@ export const INDUSTRIES = [
 ] as const;
 export type IndustryId = (typeof INDUSTRIES)[number]["id"];
 
+/**
+ * 홍보물에 들어갈 문구 (2026-11-19 사용자 "자동 생성 또는 직접 넣기 두 가지 조건을 줘서 선택의 폭을 넓게"):
+ *   auto 자동 생성 = 알릴 내용을 보고 분석 AI 가 머리글·제목 후보·부제 후보·특징을 쓴다 (예전 그대로)
+ *   own  직접 넣기 = 사장님이 적은 문구만 그대로. 비운 칸은 규칙 문구·AI 문구로 채우지 않는다
+ */
+export const COPY_MODES = [
+  { id: "auto", label: "자동 생성", kind: "알릴 내용으로 씀" },
+  { id: "own", label: "직접 넣기", kind: "적은 그대로" },
+] as const;
+export type CopyMode = (typeof COPY_MODES)[number]["id"];
+/** 직접 넣기 문구. points 는 줄마다 하나 */
+export type OwnCopy = { label: string; title: string; sub: string; points: string };
+export const OWN_MAX = { label: 16, title: 24, sub: 30, points: 100 } as const;
+/** 큰 제목 줄 수 · 특징 줄 수 · 특징 한 줄 글자 수 (AI 문구 한도와 같게) */
+export const OWN_TITLE_LINES = 2;
+export const OWN_POINTS = 4;
+const POINT_MAX = 30;
+export const EMPTY_OWN: OwnCopy = { label: "", title: "", sub: "", points: "" };
+
 export type Brief = {
   industry: IndustryId | "";
   /** 알릴 내용 (이벤트·장점·대표 메뉴 등 자유롭게) */
@@ -26,10 +46,26 @@ export type Brief = {
   address: string;
   /** 배너에 넣고 싶은 것: 사람·동물·물건 등 (선택, 마무리 렌더가 소품 자리에 그려 넣음) */
   model: string;
+  copyMode: CopyMode;
+  /** 직접 넣기 문구 (자동 생성으로 바꿔도 지우지 않고 둔다) */
+  own: OwnCopy;
 };
-export const EMPTY_BRIEF: Brief = { industry: "", content: "", address: "", model: "" };
+export const EMPTY_BRIEF: Brief = { industry: "", content: "", address: "", model: "", copyMode: "auto", own: EMPTY_OWN };
 export const CONTENT_MAX = 800;
 export const MODEL_MAX = 80;
+
+const lines = (t: string) => t.split("\n").map((l) => l.trim()).filter(Boolean);
+
+/** 직접 넣기 문구를 AI 문구 자리에 넣을 모양으로 (제목 두 줄·특징 네 줄까지) */
+export function ownCopy(own: OwnCopy): AiCopy {
+  return {
+    label: own.label.trim().slice(0, OWN_MAX.label),
+    titles: [lines(own.title).slice(0, OWN_TITLE_LINES).join("\n")].filter(Boolean),
+    subs: [own.sub.trim().slice(0, OWN_MAX.sub)].filter(Boolean),
+    points: lines(own.points).slice(0, OWN_POINTS).map((l) => l.slice(0, POINT_MAX)),
+    own: true,
+  };
+}
 
 const won = (p: string) => (/^\d[\d,]*$/.test(p.trim()) ? `${p.trim()}원` : p.trim());
 
@@ -42,6 +78,11 @@ export function briefText(shop: ShopInput, b: Brief, purpose: Purpose, sizeId: s
   add("만들 것", SIZE_SHORT[sizeId] ?? "");
   add("알릴 것", PURPOSES.find((p) => p.id === purpose)?.label ?? "");
   add("알릴 내용", b.content.slice(0, CONTENT_MAX));
+  if (b.copyMode === "own") {
+    const c = ownCopy(b.own);
+    const parts = [c.label && `머리글 ${c.label}`, c.titles[0] && `큰 제목 ${c.titles[0].replace(/\n/g, " / ")}`, c.subs[0] && `부제 ${c.subs[0]}`, c.points?.length && `특징 ${c.points.join(", ")}`].filter(Boolean);
+    add("문구 (사장님이 직접 씀, 고치지 말고 이것만 그대로)", parts.join(" · "));
+  }
   const menus = shop.menus.filter((m) => m.name.trim()).map((m) => [m.name.trim(), won(m.price)].filter(Boolean).join(" "));
   add("메뉴·가격", menus.join(", "));
   add("혜택", shop.benefit);
@@ -57,6 +98,9 @@ export function missingOf(shop: ShopInput, b: Brief): string[] {
   const out: string[] = [];
   if (!shop.name.trim()) out.push("가게 이름");
   if (!b.industry) out.push("업종");
-  if (!b.content.trim()) out.push("알릴 내용");
+  // 직접 넣기면 큰 제목이 꼭 있어야 하고, 알릴 내용은 선택 (문구가 곧 알릴 내용)
+  if (b.copyMode === "own") {
+    if (!b.own.title.trim()) out.push("큰 제목");
+  } else if (!b.content.trim()) out.push("알릴 내용");
   return out;
 }

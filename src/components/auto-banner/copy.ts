@@ -88,7 +88,14 @@ export function formatPrice(raw: string): string {
 }
 
 /** AI 담당자가 쓴 문구 (있으면 규칙 문구 대신 쓴다) */
-export type AiCopy = { label: string; titles: string[]; subs: string[]; points?: string[] };
+export type AiCopy = {
+  label: string;
+  titles: string[];
+  subs: string[];
+  points?: string[];
+  /** 사장님이 직접 넣은 문구 (brief.ts ownCopy): 비운 머리글·부제·특징을 규칙 문구·AI 문구로 채우지 않는다 */
+  own?: boolean;
+};
 
 /** variant = 제목 후보 번호, subVariant = 부제 후보 번호 (결과 화면에서 사장님이 따로 고른다) */
 export function buildContent(shop: ShopInput, opt: AutoOptions, variant: number, now = new Date(), ai: AiCopy | null = null, address = "", subVariant = variant): Content {
@@ -100,9 +107,10 @@ export function buildContent(shop: ShopInput, opt: AutoOptions, variant: number,
   const footer = [name, shop.phone.trim()].filter(Boolean).join("  ·  ");
   const intro = shop.intro.trim();
   const aiSubs = ai?.subs.map((t) => t.trim()).filter(Boolean) ?? [];
-  const sub = intro || (aiSubs.length ? aiSubs[subVariant % aiSubs.length] : SUBS[opt.purpose]?.[opt.tone]);
+  // 직접 넣기면 부제는 사장님이 적은 것만 (AI 가 찾은 가게 소개·규칙 부제로 채우지 않음)
+  const sub = ai?.own ? aiSubs[0] : intro || (aiSubs.length ? aiSubs[subVariant % aiSubs.length] : SUBS[opt.purpose]?.[opt.tone]);
 
-  const c: Content = { label: ai?.label.trim() || LABELS[opt.purpose], title, footer, name, phone: shop.phone.trim() || undefined };
+  const c: Content = { label: ai?.own ? ai.label.trim() : ai?.label.trim() || LABELS[opt.purpose], title, footer, name, phone: shop.phone.trim() || undefined };
   // 사장님이 적은 정보는 용도와 상관없이 다 넣는다 (두세 줄만 남는 배너 방지)
   const points = (ai?.points ?? []).map((p) => p.trim()).filter(Boolean).slice(0, 4);
   if (points.length) c.points = points;

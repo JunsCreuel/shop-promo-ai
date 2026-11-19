@@ -1,0 +1,42 @@
+import { describe, expect, it } from "vitest";
+import { EMPTY_BRIEF, EMPTY_OWN, briefText, missingOf, ownCopy, type Brief } from "./brief";
+import { buildContent } from "./copy";
+import { DEFAULT_OPTIONS, EMPTY_SHOP } from "./options";
+
+/** 문구 자동 생성 / 직접 넣기 (2026-11-19 사용자 "두 가지 조건을 줘서 선택의 폭을 넓게") */
+const shop = { ...EMPTY_SHOP, name: "오후 세시 카페", phone: "02-123-4567" };
+const own = (patch: Partial<Brief["own"]>): Brief => ({ ...EMPTY_BRIEF, industry: "cafe", copyMode: "own", own: { ...EMPTY_OWN, ...patch } });
+
+describe("빠진 칸", () => {
+  it("자동 생성은 알릴 내용이 꼭 있어야 한다", () => {
+    expect(missingOf(shop, { ...EMPTY_BRIEF, industry: "cafe" })).toEqual(["알릴 내용"]);
+  });
+  it("직접 넣기는 큰 제목이 꼭 있어야 하고 알릴 내용은 선택", () => {
+    expect(missingOf(shop, own({}))).toEqual(["큰 제목"]);
+    expect(missingOf(shop, own({ title: "생딸기 라떼" }))).toEqual([]);
+  });
+});
+
+describe("직접 넣기 문구", () => {
+  it("제목은 두 줄, 특징은 네 줄까지, 빈 줄은 뺀다", () => {
+    const c = ownCopy({ label: " 겨울 시즌 ", title: "생딸기\n\n라떼\n셋째 줄", sub: "", points: "논산 딸기\n\n12월 한정\n셋\n넷\n다섯" });
+    expect(c).toEqual({ label: "겨울 시즌", titles: ["생딸기\n라떼"], subs: [], points: ["논산 딸기", "12월 한정", "셋", "넷"], own: true });
+  });
+  it("분석 AI 에게 적은 문구를 그대로 쓰라고 알린다 (자동 생성이면 안 넣음)", () => {
+    const b = own({ title: "생딸기\n라떼", sub: "달콤한 겨울", points: "논산 딸기" });
+    expect(briefText(shop, b, "event", "a2")).toContain("문구 (사장님이 직접 씀, 고치지 말고 이것만 그대로): 큰 제목 생딸기 / 라떼 · 부제 달콤한 겨울 · 특징 논산 딸기");
+    expect(briefText(shop, { ...b, copyMode: "auto" }, "event", "a2")).not.toContain("문구 (");
+  });
+  it("비운 머리글·부제는 규칙 문구로 채우지 않는다 (AI 가 찾은 가게 소개도 부제로 안 씀)", () => {
+    const c = buildContent({ ...shop, intro: "AI 가 찾은 소개" }, DEFAULT_OPTIONS, 0, new Date(), ownCopy(own({ title: "생딸기 라떼" }).own));
+    expect(c.title).toBe("생딸기 라떼");
+    expect(c.label).toBe("");
+    expect(c.sub).toBeUndefined();
+    expect(c.points).toBeUndefined();
+  });
+  it("자동 생성은 예전처럼 비면 규칙 문구로 채운다", () => {
+    const c = buildContent(shop, DEFAULT_OPTIONS, 0, new Date(), { label: "", titles: ["AI 제목"], subs: [] });
+    expect(c.label).toBe("SPECIAL EVENT");
+    expect(c.sub).toBeTruthy();
+  });
+});

@@ -17,7 +17,7 @@ import { STYLE_IDS, STYLE_PRESETS, orientationOf, type StyleId } from "./presets
 import { moodFrom, parsePrompt, type Parsed } from "./parse";
 import { clearPrompt, peekPrompt } from "./promptStore";
 import { BriefForm } from "./BriefForm";
-import { EMPTY_BRIEF, INDUSTRIES, briefText, missingOf, type Brief } from "./brief";
+import { EMPTY_BRIEF, INDUSTRIES, briefText, missingOf, ownCopy, type Brief } from "./brief";
 import { OptionsPanel } from "./OptionsPanel";
 import { callAnalyze, callCutout, callFill, callDesign, callFinish, callHero, callImage, callResearch, photoData, researchBlock, shrinkForAi, sourceMessage, wantsResearch, type AiResult, type AiSource, type DesignHero, type ImageResponse, type MarketResearch } from "./aiClient";
 import type { BannerSpec } from "./bannerSpec";
@@ -530,7 +530,9 @@ export default function AutoCreate({ initialName = "", initialIndustry = "", per
   }
 
   const eff: AutoOptions = useMemo(() => ({ ...opt, mood: moodFrom(opt.style) ?? moodFrom(text) ?? opt.mood, wish: opt.style }), [opt, text]);
-  const aiCopy = ai.status === "done" ? (ai.result?.copy ?? null) : null;
+  // 문구: 직접 넣기면 사장님이 적은 문구만 (AI 가 쓴 제목·부제 후보는 쓰지 않음, 2026-11-19)
+  const ownText = useMemo(() => (brief.copyMode === "own" ? ownCopy(brief.own) : null), [brief.copyMode, brief.own]);
+  const aiCopy = ownText ?? (ai.status === "done" ? (ai.result?.copy ?? null) : null);
   // 결과 화면에서 고른 제목·부제 후보 (AI 문구가 새로 오면 처음 후보로)
   const [pickState, setPick] = useState<{ copy: AiCopy | null; title: number; sub: number }>({ copy: null, title: 0, sub: 0 });
   const pick = pickState.copy === aiCopy ? pickState : { title: 0, sub: 0 };

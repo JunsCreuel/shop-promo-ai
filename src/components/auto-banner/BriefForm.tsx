@@ -3,7 +3,7 @@
 import { useRef, type ReactNode } from "react";
 import { PURPOSES, type MenuItem, type Purpose, type ShopInput } from "./options";
 import { exampleFor } from "./examples";
-import { CONTENT_MAX, INDUSTRIES, MODEL_MAX, type Brief } from "./brief";
+import { CONTENT_MAX, COPY_MODES, INDUSTRIES, MODEL_MAX, OWN_MAX, OWN_POINTS, OWN_TITLE_LINES, type Brief, type OwnCopy } from "./brief";
 
 /**
  * 만들기 고르는 화면 (2026-11-11 사용자 지시: "고르는 항목이 너무 AI 틱하다" → 인쇄 주문서처럼 그림을 보고 고르기).
@@ -15,6 +15,7 @@ import { CONTENT_MAX, INDUSTRIES, MODEL_MAX, type Brief } from "./brief";
  */
 
 const INPUT = "h-12 w-full rounded-btn border border-line bg-white px-4 text-base outline-none placeholder:text-faint focus:border-2 focus:border-ink aria-[invalid=true]:border-danger";
+const AREA = "w-full resize-none rounded-btn border border-line bg-white px-4 py-3 text-base leading-relaxed outline-none placeholder:text-faint focus:border-2 focus:border-ink aria-[invalid=true]:border-danger";
 
 /** soon = 아직 없는 상품 (2026-11-18 주력 6가지 중 상세페이지·메뉴판·쿠폰): 보여 주되 고를 수 없게 "오픈 예정" (사용자 지시, 예전 "곧 열림") */
 type Good = { id: string; kind: string; name: string; spec: string; img: ReactNode; soon?: boolean };
@@ -95,6 +96,16 @@ const GOODS: Good[] = [
 ];
 
 /** 알릴 것마다 붙이는 짧은 분류 (상품 규격처럼) */
+/** 직접 넣기 머리글 예시 (알릴 것마다) */
+const OWN_LABEL_EXAMPLE: Record<Purpose, string> = {
+  open: "오픈 기념",
+  event: "이달의 이벤트",
+  welcome: "첫 방문 혜택",
+  price: "가격 안내",
+  holiday: "휴무 안내",
+  membership: "정기권 안내",
+};
+
 const PURPOSE_KIND: Record<Purpose, string> = {
   open: "새 가게 · 이전 · 확장",
   event: "기간 한정 행사",
@@ -146,6 +157,8 @@ export function BriefForm(p: Props) {
   const shown = (label: string) => (label === "가게 이름" ? nameLabel : label);
   // 회색 예시글은 고른 업종·알릴 것에 맞춰 바뀐다
   const ex = exampleFor(p.brief.industry, p.purpose);
+  const own = p.brief.own;
+  const setOwn = (patch: Partial<OwnCopy>) => p.onBrief({ own: { ...own, ...patch } });
   const setMenu = (i: number, patch: Partial<MenuItem>) => p.onShop({ menus: p.shop.menus.map((m, j) => (j === i ? { ...m, ...patch } : m)) });
   const good = GOODS.find((g) => g.id === p.size && !g.soon) ?? GOODS[0];
   const industry = INDUSTRIES.find((i) => i.id === p.brief.industry)?.label;
@@ -252,7 +265,60 @@ export function BriefForm(p: Props) {
         </div>
       </Row>
 
-      <Row title="알릴 내용" required error={bad("알릴 내용")} count={`${p.brief.content.length}/${CONTENT_MAX}`}>
+      <Row title="문구" required error={bad("큰 제목")}>
+        <div className="grid grid-cols-2 gap-2 sm:gap-3" role="group" aria-label="문구">
+          {COPY_MODES.map((x) => {
+            const on = p.brief.copyMode === x.id;
+            return (
+              <button
+                key={x.id}
+                type="button"
+                onClick={() => p.onBrief({ copyMode: x.id })}
+                aria-pressed={on}
+                className={`relative rounded-btn px-4 py-3.5 text-left transition-colors duration-150 ${on ? "border-2 border-ink px-[15px] py-[13px]" : "border border-line hover:border-ink"}`}
+              >
+                <span className="block pr-6 text-base font-semibold text-ink">{x.label}</span>
+                <span className="mt-0.5 block text-xs text-muted sm:text-sm">{x.kind}</span>
+                {on && <Check small className="absolute right-3 top-3.5" />}
+              </button>
+            );
+          })}
+        </div>
+        {p.brief.copyMode === "own" && (
+          <div className="mt-5 grid gap-4 sm:grid-cols-2 sm:gap-x-6">
+            <Label text="머리글" count={`${own.label.length}/${OWN_MAX.label}`}>
+              <input className={INPUT} value={own.label} maxLength={OWN_MAX.label} onChange={(e) => setOwn({ label: e.target.value })} placeholder={`예) ${OWN_LABEL_EXAMPLE[p.purpose]}`} aria-label="머리글" />
+            </Label>
+            <Label text="큰 제목 (두 줄까지)" count={`${own.title.length}/${OWN_MAX.title}`} error={bad("큰 제목")}>
+              <textarea
+                value={own.title}
+                maxLength={OWN_MAX.title}
+                rows={2}
+                onChange={(e) => setOwn({ title: e.target.value.split("\n").slice(0, OWN_TITLE_LINES).join("\n") })}
+                placeholder={`예) ${ex.menuName}`}
+                aria-label="큰 제목"
+                aria-invalid={bad("큰 제목")}
+                className={AREA}
+              />
+            </Label>
+            <Label text="부제" count={`${own.sub.length}/${OWN_MAX.sub}`}>
+              <input className={INPUT} value={own.sub} maxLength={OWN_MAX.sub} onChange={(e) => setOwn({ sub: e.target.value })} placeholder={ex.benefit ? `예) ${ex.benefit}` : undefined} aria-label="부제" />
+            </Label>
+            <Label text="특징 (줄마다 하나)" count={`${own.points.split("\n").filter((l) => l.trim()).length}/${OWN_POINTS}`}>
+              <textarea
+                value={own.points}
+                maxLength={OWN_MAX.points}
+                rows={2}
+                onChange={(e) => setOwn({ points: e.target.value.split("\n").slice(0, OWN_POINTS).join("\n") })}
+                aria-label="특징"
+                className={AREA}
+              />
+            </Label>
+          </div>
+        )}
+      </Row>
+
+      <Row title="알릴 내용" required={p.brief.copyMode !== "own"} optional={p.brief.copyMode === "own"} error={bad("알릴 내용")} count={`${p.brief.content.length}/${CONTENT_MAX}`}>
         <textarea
           value={p.brief.content}
           maxLength={CONTENT_MAX}
