@@ -18,15 +18,18 @@ export type AiSource = { kind: "naver" | "site"; ok: boolean; reason?: string } 
  * 남은 크레딧 알림: 모든 AI 응답에 실려 오는 credits(관리자는 null)·크레딧 부족(402)을 화면에 알린다.
  * AutoCreate 가 구독해서 위쪽 숫자와 "크레딧이 부족해요" 안내를 바꾼다.
  */
-type CreditEvent = { balance: number | null } | { out: true };
+/** out.message = 서버가 보낸 이유 (예: 체험을 기다리는 계정이면 "오늘 무료 체험이 마감됐어요.") */
+type CreditEvent = { balance: number | null } | { out: true; message?: string };
 const creditListeners = new Set<(e: CreditEvent) => void>();
 export function onCredits(fn: (e: CreditEvent) => void): () => void {
   creditListeners.add(fn);
   return () => creditListeners.delete(fn);
 }
-export function reportCredits(res: Response, data: { credits?: number | null } | null) {
-  if (res.status === 402) creditListeners.forEach((f) => f({ out: true }));
-  else if (data && "credits" in data && data.credits !== undefined) creditListeners.forEach((f) => f({ balance: data.credits ?? null }));
+export function reportCredits(res: Response, data: { credits?: number | null; message?: unknown } | null) {
+  if (res.status === 402) {
+    const message = typeof data?.message === "string" && data.message.length <= 80 ? data.message : undefined;
+    creditListeners.forEach((f) => f({ out: true, message }));
+  } else if (data && "credits" in data && data.credits !== undefined) creditListeners.forEach((f) => f({ balance: data.credits ?? null }));
 }
 
 export type AiResponse =

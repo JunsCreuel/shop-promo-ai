@@ -6,11 +6,14 @@ import { db } from "@/lib/firebase/admin";
 import { HttpError } from "@/lib/http";
 import type { SessionUser } from "@/lib/types";
 import { CREDIT_COST, parsePlan, planCard, type CreditAction, type CreditStatus } from "./plans";
+import { decideTrial, emptyGate, ipKey, outOfCreditsMessage, readGate } from "./trialGate";
+import { todayIn } from "@/lib/locale/format";
 
 /**
  * 크레딧 (서버 전용). 브라우저는 이 문서를 읽거나 쓸 수 없다 (firestore.rules 전부 거부).
  *
- * credits/{uid}       = { plan, balance, unit, createdAt, updatedAt }  — 처음 쓸 때 무료 체험 크레딧으로 만든다
+ * credits/{uid}       = { plan, balance, unit, createdAt, updatedAt, trial? }  — 새 가입은 로그인 때 무료 체험 문(trialGate)을 거쳐 만들고, 그 밖에는 처음 쓸 때 무료 체험 크레딧으로 만든다
+ *   trial = "granted" 받음 / "waiting" 같은 연결·하루 상한 때문에 못 받음(다음 로그인 때 다시 봄) / 없음 = 예전 계정
  *   unit = 100: 크레딧 100 단위로 바꾼 뒤(2026-10-23)의 문서. 없으면 예전 문서라 읽을 때 balance ×100 으로 한 번 바꾼다
  * creditTickets/{id}  = { uid, design, image, expiresAt }       — 새 디자인 쿠폰: 분석(200크레딧) 뒤 첫 설계·첫 사진은 무료
  *
@@ -28,7 +31,7 @@ export const FULL_RENDERS = 4;
 export const TRIAL_RENDERS = 2;
 
 /** plan 은 저장된 값 그대로 (예전 이름 lite·standard 일 수 있음) — 밖으로 내보낼 때 parsePlan 으로 읽는다 */
-type CreditDoc = { plan: unknown; balance: number; unit?: number };
+type CreditDoc = { plan: unknown; balance: number; unit?: number; trial?: string };
 const UNIT = 100;
 
 /** 예전(1 단위) 문서면 100 단위로 바꿔 쓴다 (거래 안에서) */
@@ -46,6 +49,43 @@ function isUnlimited(user: SessionUser): boolean {
 function fresh(): CreditDoc & { createdAt: string; updatedAt: string } {
   const now = new Date().toISOString();
   return { plan: "free", balance: planCard("free").credits, unit: UNIT, createdAt: now, updatedAt: now };
+}
+
+const GATES = "trialGate";
+
+/**
+ * 로그인 때 무료 체험 문 (2026-11-19 보안 점검 "무료 체험 반복 막기" ①+②, 계산은 trialGate.ts).
+ * 새 가입: 그날 그 연결·전체 상한 안이면 무료 체험 크레딧으로, 넘으면 0크레딧 + trial "waiting" 으로 크레딧 문서를 만든다.
+ * 기다리던 계정: 다시 문을 보고 자리가 있으면 그때 무료 체험 크레딧을 더한다 (요금제를 받은 계정은 기다림만 지움).
+ * 예전 계정(문서가 없거나 trial 칸이 없음)은 건드리지 않는다. 관리자는 세지 않는다.
+ */
+export async function settleTrialOnLogin(user: SessionUser, ip: string, isNew: boolean): Promise<void> {
+  if (isUnlimited(user)) return;
+  const ref = db.collection(CREDITS).doc(user.uid);
+  if (!isNew && (((await ref.get()).data() as CreditDoc | undefined)?.trial ?? "") !== "waiting") return;
+  const gref = db.collection(GATES).doc(todayIn("KR"));
+  await db.runTransaction(async (tx) => {
+    const [snap, gsnap] = await Promise.all([tx.get(ref), tx.get(gref)]);
+    const doc = snap.data() as CreditDoc | undefined;
+    if (snap.exists ? doc?.trial !== "waiting" : !isNew) return;
+    const now = new Date().toISOString();
+    if (doc && parsePlan(doc.plan) !== "free") {
+      tx.update(ref, { trial: FieldValue.delete(), trialDeniedBy: FieldValue.delete(), updatedAt: now });
+      return;
+    }
+    const d = decideTrial(gsnap.exists ? readGate(gsnap.data()) : emptyGate(), ipKey(ip), !snap.exists);
+    tx.set(gref, d.next);
+    const credits = planCard("free").credits;
+    if (!snap.exists) tx.create(ref, { ...fresh(), balance: d.grant ? credits : 0, trial: d.grant ? "granted" : "waiting", ...(d.grant ? {} : { trialDeniedBy: d.reason }) });
+    else if (d.grant) tx.update(ref, { balance: (doc?.balance ?? 0) + credits, unit: UNIT, trial: "granted", trialDeniedBy: FieldValue.delete(), updatedAt: now });
+    else tx.update(ref, { trialDeniedBy: d.reason, updatedAt: now });
+  });
+}
+
+/** 관리자 통계용: 오늘 무료 체험 문 기록 */
+export async function trialGateToday() {
+  const snap = await db.collection(GATES).doc(todayIn("KR")).get();
+  return readGate(snap.exists ? snap.data() : undefined);
 }
 
 export async function getCreditStatus(user: SessionUser): Promise<CreditStatus> {
@@ -115,7 +155,7 @@ export async function chargeCredits(user: SessionUser, action: CreditAction, tic
     const raw = snap.data() as CreditDoc | undefined;
     // 예전(1 단위) 문서면 100 단위로 바꿔서 계산하고 같이 저장한다
     const cur = raw ? { ...raw, balance: raw.unit === UNIT ? raw.balance : Math.round(raw.balance * UNIT) } : fresh();
-    if (cur.balance < cost) throw new HttpError(402, "quota_exceeded", "크레딧이 부족해요.");
+    if (cur.balance < cost) throw new HttpError(402, "quota_exceeded", outOfCreditsMessage(cur.trial));
     const balance = cur.balance - cost;
     if (snap.exists) tx.update(ref, { balance, unit: UNIT, updatedAt: new Date().toISOString() });
     else tx.create(ref, { ...fresh(), balance });

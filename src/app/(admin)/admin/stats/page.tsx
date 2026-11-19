@@ -7,6 +7,8 @@ import { PageHeader } from "@/components/ui/PageHeader";
 import { countOnboarding } from "@/lib/onboarding/store";
 import { SOURCES, SOURCE_IDS, VOLUMES, VOLUME_IDS, WHOS, WHO_IDS } from "@/components/onboarding/questions";
 import { summarizeFunnel, type FunnelRow } from "@/lib/admin/funnelSteps";
+import { trialGateToday } from "@/lib/credits/credits";
+import { TRIAL_PER_DAY, TRIAL_PER_IP_PER_DAY, emptyGate, summarizeGate } from "@/lib/credits/trialGate";
 
 export const metadata: Metadata = { title: "통계" };
 export const dynamic = "force-dynamic";
@@ -70,7 +72,7 @@ async function loadStats() {
   const users = db.collection("users");
   const credits = db.collection("credits");
   const designs = db.collection("designs");
-  const [usage, usersAll, users7, users30, planCounts, designAll, designCards, designBlog, designEditor, sources, volumes, whos] = await Promise.all([
+  const [usage, usersAll, users7, users30, planCounts, designAll, designCards, designBlog, designEditor, sources, volumes, whos, gate] = await Promise.all([
     loadUsage(30),
     count(users),
     count(users.where("createdAt", ">=", iso(7))),
@@ -84,13 +86,14 @@ async function loadStats() {
     countOnboarding("source", SOURCE_IDS),
     countOnboarding("volume", VOLUME_IDS),
     countOnboarding("who", WHO_IDS),
+    trialGateToday().catch(() => emptyGate()),
   ]);
-  return { usage, usersAll, users7, users30, planCounts, designAll, designCards, designBlog, designEditor, sources, volumes, whos };
+  return { usage, usersAll, users7, users30, planCounts, designAll, designCards, designBlog, designEditor, sources, volumes, whos, gate: summarizeGate(gate) };
 }
 
 export default async function StatsPage() {
   await requireManager();
-  const { usage, usersAll, users7, users30, planCounts, designAll, designCards, designBlog, designEditor, sources, volumes, whos } = await loadStats();
+  const { usage, usersAll, users7, users30, planCounts, designAll, designCards, designBlog, designEditor, sources, volumes, whos, gate } = await loadStats();
 
   const today = usage.slice(-1);
   const sumKey = (key: "review" | "flaws", k: string) => usage.reduce((n, d) => n + (d[key][k] ?? 0), 0);
@@ -169,6 +172,10 @@ export default async function StatsPage() {
         <p className="mt-3 text-sm text-body tabular-nums">
           {funnel30.side.map((r, i) => `${r.label} 7일 ${num(funnel7.side[i].value)}회 · 30일 ${num(r.value)}회`).join(" / ")}
           {` / 다시 온 사람(이틀 이상) 7일 ${num(funnel7.returning)}명 · 30일 ${num(funnel30.returning)}명 (30일 이용 ${num(funnel30.activeUsers)}명 중)`}
+        </p>
+        {/* 무료 체험 반복 막기 (2026-11-19 보안 점검 ①+②): 같은 연결 하루 3계정 · 하루 전체 100건 */}
+        <p className="mt-1 text-sm text-body tabular-nums">
+          {`오늘 무료 체험 ${num(gate.granted)} / ${num(TRIAL_PER_DAY)}건 · 못 받음 ${num(gate.deniedIp + gate.deniedDaily)}회 (같은 연결 ${TRIAL_PER_IP_PER_DAY}계정 넘음 ${num(gate.deniedIp)} · 하루 상한 ${num(gate.deniedDaily)}) · 같은 연결에서 2번 이상 가입 ${num(gate.multiIps)}곳 (가장 많은 곳 ${num(gate.maxPerIp)}번)`}
         </p>
       </section>
 

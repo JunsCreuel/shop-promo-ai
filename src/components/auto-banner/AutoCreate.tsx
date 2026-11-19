@@ -198,8 +198,8 @@ export default function AutoCreate({ initialName = "", initialIndustry = "", per
   const fullSeq = useRef(0);
   // 진행 중인 만들기 요청 키 (끝나면 비움)
   const makeKey = useRef<string | null>(null);
-  const [credits, setCredits] = useState<{ balance: number | null; out: boolean }>({ balance: initialCredits && !initialCredits.unlimited ? initialCredits.balance : null, out: false });
-  useEffect(() => onCredits((e) => setCredits("out" in e ? (c) => ({ ...c, out: true }) : { balance: e.balance, out: false })), []);
+  const [credits, setCredits] = useState<{ balance: number | null; out: boolean; outMsg?: string }>({ balance: initialCredits && !initialCredits.unlimited ? initialCredits.balance : null, out: false });
+  useEffect(() => onCredits((e) => setCredits("out" in e ? (c) => ({ ...c, out: true, outMsg: e.message }) : { balance: e.balance, out: false })), []);
   // 비동기 응답 안에서 지금 올린 사진이 있는지 보려고
   const photosRef = useRef<string[]>(photos);
   // 시장 조사 (요청 문장에 "평균 가격·주변 시세·다른 가게 참고"가 있을 때만, 프로부터 200크레딧)
@@ -1003,7 +1003,7 @@ export default function AutoCreate({ initialName = "", initialIndustry = "", per
     ) : null;
   const outOfCredits = credits.out ? (
     <div className="flex flex-wrap items-center justify-between gap-2 rounded-card bg-subtle px-4 py-3 text-sm text-body" role="alert">
-      <span>크레딧이 부족해요.</span>
+      <span>{credits.outMsg ?? "크레딧이 부족해요."}</span>
       <a href="/pricing" className="press inline-flex h-10 items-center rounded-btn bg-brand-700 px-4 font-medium text-white hover:bg-brand-800">
         요금제 보기
       </a>

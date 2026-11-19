@@ -8,6 +8,7 @@ import { createSessionFromIdToken, revokeSession, sessionCookieOptions } from "@
 import { getShopByOwnerUid } from "@/lib/db/shops";
 import { createUserIfMissing, getUser, updateUser } from "@/lib/db/users";
 import { recordFunnel } from "@/lib/admin/usage";
+import { settleTrialOnLogin } from "@/lib/credits/credits";
 import { getManagerEmailsRaw, isUsingEmulators } from "@/lib/env";
 import { HttpError, assertSameOrigin, handleRouteError, jsonError, readJson } from "@/lib/http";
 import { clientIpFrom } from "@/lib/security/clientIp";
@@ -29,6 +30,8 @@ import type { AppUser } from "@/lib/types";
  *       · 그 밖 → 403 (우리 가입 화면을 거치지 않고 Firebase 에 직접 만든 계정은 받지 않는다. 에뮬레이터는 requireSignupConsent 참고)
  *   - 원장님 계정이 MANAGER_EMAILS 에 있고, 이메일 인증을 마쳤고, 가게가 없으면 매니저로 바꾼다
  *     (가입은 언제나 원장님으로 시작하므로, 인증 뒤 첫 로그인 때 매니저가 된다. grant-manager 와 같은 조건)
+ *   - 무료 체험 문 (2026-11-19 보안 점검): 새 가입은 같은 연결 하루 3계정 · 하루 전체 100건 안에서만 무료 체험 크레딧,
+ *     못 받은 계정은 다음 로그인 때 다시 본다 (lib/credits/trialGate.ts). 문이 오류면 로그인은 그대로 (크레딧은 처음 쓸 때 예전처럼)
  *   - 응답: { ok: true, role, redirectTo }
  *   - 다른 사이트에서 몰래 보낸 요청(로그인 CSRF)은 readJson 이 막는다 (415 / 403).
  *
@@ -59,7 +62,7 @@ async function findOrCreateUser(input: {
   consents?: { terms: true; privacy: true; marketing: boolean };
   /** 구글로 로그인한 계정인지 (구글은 우리 가입 화면 없이 처음 오므로 여기서 동의를 받는다) */
   google: boolean;
-}): Promise<AppUser> {
+}): Promise<{ user: AppUser; created: boolean }> {
   const managerEmails = parseManagerEmails(getManagerEmailsRaw());
   const wantsManager = roleForEmail(input.email, managerEmails, input.emailVerified) === "manager";
   const existing = await getUser(input.uid);
@@ -67,9 +70,9 @@ async function findOrCreateUser(input: {
   if (existing) {
     if (existing.role === "owner" && wantsManager && !(await getShopByOwnerUid(input.uid))) {
       await updateUser(input.uid, { role: "manager" });
-      return { ...existing, role: "manager" };
+      return { user: { ...existing, role: "manager" }, created: false };
     }
-    return existing;
+    return { user: existing, created: false };
   }
 
   if (!wantsManager && input.google && input.consents) {
@@ -87,16 +90,18 @@ async function findOrCreateUser(input: {
   });
   // 퍼널: 새 가입 (관리자는 recordFunnel 이 세지 않음, 실패해도 로그인은 그대로)
   await recordFunnel("signup", created);
-  return created;
+  return { user: created, created: true };
 }
 
 export async function POST(request: Request) {
   try {
     const body = await readJson(request, bodySchema);
-    await assertRateLimit("sessionPerIp", clientIpFrom(await headers()));
+    const ip = clientIpFrom(await headers());
+    await assertRateLimit("sessionPerIp", ip);
     const { sessionCookie, uid, email, emailVerified, provider } = await createSessionFromIdToken(body.idToken);
 
-    const user = await findOrCreateUser({ uid, email, emailVerified, profile: body.profile, consents: body.consents, google: provider === "google.com" });
+    const { user, created } = await findOrCreateUser({ uid, email, emailVerified, profile: body.profile, consents: body.consents, google: provider === "google.com" });
+    await settleTrialOnLogin(user, ip, created).catch((e) => console.error("[auth/session] 무료 체험 문", e instanceof Error ? e.message.slice(0, 200) : ""));
 
     const redirectTo = safeNextPath(body.next) ?? homePathFor();
 
