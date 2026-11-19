@@ -16,6 +16,11 @@ export interface CspOptions {
   useEmulators: boolean;
 }
 
+/**
+ * 결제를 열었는지 (2026-11-19 사용자 "기술 스택을 알지 못하게": 쓰지 않는 결제 업체 주소가 보안 헤더에 보여 단서가 됐음).
+ * 결제는 전체 렌더가 손님 흐름에 들어간 뒤 연다(P-023) — 그때 true 로 바꾸면 아래 토스 주소가 다시 들어간다.
+ */
+export const PAYMENTS_OPEN = false;
 /** 토스페이먼츠 결제창(SDK)이 쓰는 주소 */
 const TOSS_ORIGINS = ["https://js.tosspayments.com", "https://*.tosspayments.com"];
 /** 토스 결제창이 쓰는 그림·글꼴·스타일 주소 */
@@ -33,25 +38,27 @@ const IMAGE_ORIGINS = ["https://firebasestorage.googleapis.com", "https://storag
 /** 로컬 에뮬레이터 주소 (개발 때만) */
 const EMULATOR_ORIGINS = ["http://127.0.0.1:9099", "http://localhost:9099", "http://127.0.0.1:9199", "http://localhost:9199"];
 
-export function buildCsp({ nonce, isDev, useEmulators }: CspOptions): string {
+export function buildCsp({ nonce, isDev, useEmulators, payments = PAYMENTS_OPEN }: CspOptions & { payments?: boolean }): string {
   const emulator = useEmulators ? EMULATOR_ORIGINS : [];
+  const TOSS = payments ? TOSS_ORIGINS : [];
+  const TOSS_STATIC = payments ? TOSS_STATIC_ORIGINS : [];
   const scriptSrc = nonce
-    ? ["'self'", `'nonce-${nonce}'`, "'strict-dynamic'", ...TOSS_ORIGINS, ...GOOGLE_SIGNIN_ORIGINS]
-    : ["'self'", "'unsafe-inline'", ...TOSS_ORIGINS, ...GOOGLE_SIGNIN_ORIGINS];
+    ? ["'self'", `'nonce-${nonce}'`, "'strict-dynamic'", ...TOSS, ...GOOGLE_SIGNIN_ORIGINS]
+    : ["'self'", "'unsafe-inline'", ...TOSS, ...GOOGLE_SIGNIN_ORIGINS];
   if (isDev) scriptSrc.push("'unsafe-eval'");
 
   const directives: Record<string, string[]> = {
     "default-src": ["'self'"],
     "script-src": scriptSrc,
     // Next.js·화면 부품이 style 속성을 쓰므로 스타일은 inline 을 허용한다 (스크립트보다 위험이 작음).
-    "style-src": ["'self'", "'unsafe-inline'", ...TOSS_STATIC_ORIGINS],
-    "img-src": ["'self'", "data:", "blob:", ...IMAGE_ORIGINS, ...TOSS_STATIC_ORIGINS, ...emulator],
-    "font-src": ["'self'", "data:", ...TOSS_STATIC_ORIGINS],
-    "connect-src": ["'self'", ...FIREBASE_AUTH_ORIGINS, ...TOSS_ORIGINS, ...emulator, ...(isDev ? ["ws:", "wss:"] : [])],
-    "frame-src": ["'self'", ...TOSS_ORIGINS, "https://*.firebaseapp.com", ...GOOGLE_SIGNIN_ORIGINS],
+    "style-src": ["'self'", "'unsafe-inline'", ...TOSS_STATIC],
+    "img-src": ["'self'", "data:", "blob:", ...IMAGE_ORIGINS, ...TOSS_STATIC, ...emulator],
+    "font-src": ["'self'", "data:", ...TOSS_STATIC],
+    "connect-src": ["'self'", ...FIREBASE_AUTH_ORIGINS, ...TOSS, ...emulator, ...(isDev ? ["ws:", "wss:"] : [])],
+    "frame-src": ["'self'", ...TOSS, "https://*.firebaseapp.com", ...GOOGLE_SIGNIN_ORIGINS],
     "object-src": ["'none'"],
     "base-uri": ["'self'"],
-    "form-action": ["'self'", ...TOSS_ORIGINS],
+    "form-action": ["'self'", ...TOSS],
     "frame-ancestors": ["'none'"],
   };
   const parts = Object.entries(directives).map(([name, values]) => `${name} ${values.join(" ")}`);
@@ -70,7 +77,7 @@ export function staticSecurityHeaders(isProduction: boolean): Array<{ key: strin
     { key: "X-Frame-Options", value: "DENY" },
     {
       key: "Permissions-Policy",
-      value: "camera=(), microphone=(), geolocation=(), payment=(self \"https://js.tosspayments.com\"), usb=(), interest-cohort=()",
+      value: `camera=(), microphone=(), geolocation=(), payment=${PAYMENTS_OPEN ? '(self "https://js.tosspayments.com")' : "()"}, usb=(), interest-cohort=()`,
     },
     { key: "Cross-Origin-Opener-Policy", value: "same-origin-allow-popups" },
     { key: "X-DNS-Prefetch-Control", value: "off" },
