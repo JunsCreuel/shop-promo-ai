@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { MAX_TARGETS, parseTargets, toPixelBox } from "./splitTargets";
+import { MAX_TARGETS, parseTargets, softenMask, toPixelBox } from "./splitTargets";
 
 /**
  * 원본 크기로 나누기 시험 (2026-11-19 사용자 "포토샵 느낌으로 옮기고 고치되 화질이 깨지면 안 된다"):
@@ -42,5 +42,47 @@ describe("옮길 것 목록 정리", () => {
     expect(toPixelBox([0, 0, 1000, 1000], 1529, 2048, 0.05)).toEqual({ x0: 0, y0: 0, x1: 1529, y1: 2048 });
     // 여유 5% = 네모 너비·높이의 5% 씩 바깥으로
     expect(toPixelBox([400, 400, 600, 600], 1000, 1000, 0.05)).toEqual({ x0: 390, y0: 390, x1: 610, y1: 610 });
+  });
+});
+
+/**
+ * 가장자리 다듬기 (2026-11-19 사용자 "테두리가 살짝 다닥다닥"): 오리는 모델의 마스크가 0·255 두 단계뿐이라 계단처럼 보였다.
+ * 경계에만 중간 투명도를 만들고(포토샵 가장자리 다듬기처럼), 부드러운 구간은 물건 안쪽으로 — 바깥 배경색이 테두리에 비치지 않게.
+ */
+describe("가장자리 다듬기", () => {
+  const W = 40, H = 40;
+  const square = () => {
+    const m = new Uint8Array(W * H);
+    for (let y = 10; y < 30; y++) for (let x = 10; x < 30; x++) m[y * W + x] = 255;
+    return m;
+  };
+
+  it("경계에 중간 투명도가 생긴다 (두 단계 → 여러 단계)", () => {
+    const out = softenMask(square(), W, H);
+    const levels = new Set(out);
+    expect(levels.size).toBeGreaterThan(3);
+    // 왼쪽 경계 한 줄 (y=20): 바깥 2칸 → 안쪽 2칸이 점점 진해진다
+    const row = [8, 9, 10, 11, 12].map((x) => out[20 * W + x]);
+    expect(row[0]).toBe(0);
+    for (let i = 1; i < row.length; i++) expect(row[i]).toBeGreaterThanOrEqual(row[i - 1]);
+    expect(row[4]).toBe(255);
+  });
+
+  it("안쪽은 그대로 불투명, 멀리 바깥은 그대로 투명", () => {
+    const out = softenMask(square(), W, H);
+    expect(out[20 * W + 20]).toBe(255);
+    expect(out[0]).toBe(0);
+    expect(out[5 * W + 5]).toBe(0);
+  });
+
+  it("바깥으로 번지지 않는다: 원래 바깥 칸은 아주 옅게만, 두 칸 밖은 0", () => {
+    const out = softenMask(square(), W, H);
+    expect(out[20 * W + 9]).toBeLessThan(40); // 바로 바깥 한 칸
+    expect(out[20 * W + 8]).toBe(0); // 두 칸 밖
+    expect(out[20 * W + 10]).toBeGreaterThan(100); // 원래 경계 칸은 절반 넘게 남음
+  });
+
+  it("빈 마스크는 그대로 비어 있다", () => {
+    expect(softenMask(new Uint8Array(W * H), W, H).every((v) => v === 0)).toBe(true);
   });
 });
