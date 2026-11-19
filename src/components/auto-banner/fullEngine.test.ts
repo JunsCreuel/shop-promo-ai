@@ -65,8 +65,12 @@ describe("업종별 레퍼런스", () => {
     if (missing) expect(lookImage(missing, "clinic")).toBe(LOOK_INFO[missing].img);
   });
 
-  it("고르는 칸의 디자인 네 가지는 기본 레퍼런스 그림 파일이 있다", () => {
-    for (const look of CUSTOMER_LOOKS) expect(existsSync(`public${LOOK_INFO[look].img}`), look).toBe(true);
+  it("기본 레퍼런스 그림이 적혀 있으면 실제 파일이 있다 (없으면 짜임 그림), 매거진 커버는 그림이 있다", () => {
+    for (const look of CUSTOMER_LOOKS) {
+      const img = LOOK_INFO[look].img;
+      if (img) expect(existsSync(`public${img}`), look).toBe(true);
+    }
+    expect(LOOK_INFO.studio.img).toBeTruthy();
   });
 
   it("목록에 적힌 레퍼런스 그림은 모두 실제 파일이 있다", () => {

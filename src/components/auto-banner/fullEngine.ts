@@ -24,11 +24,12 @@ export const CUSTOMER_LOOKS = ["studio", "bleed", "block", "minimal"] as const s
 export const LEGACY_LOOKS = ["free", "now", "real"] as const satisfies readonly FullLook[];
 export type CustomerLook = (typeof CUSTOMER_LOOKS)[number] | (typeof LEGACY_LOOKS)[number];
 export const ALL_CUSTOMER_LOOKS = [...CUSTOMER_LOOKS, ...LEGACY_LOOKS] as const;
-export const LOOK_INFO: Record<CustomerLook, { name: string; img: string }> = {
+/** img = 기본 레퍼런스 그림 (없으면 null → 짜임 그림 LookSketch, 배포 뒤 실제 결과로 채움) */
+export const LOOK_INFO: Record<CustomerLook, { name: string; img: string | null }> = {
   studio: { name: "매거진 커버", img: "/create/looks/studio.webp" },
-  bleed: { name: "풀 사진", img: "/create/looks/bleed.webp" },
-  block: { name: "컬러 블록", img: "/create/looks/block.webp" },
-  minimal: { name: "미니멀", img: "/create/looks/minimal.webp" },
+  bleed: { name: "풀 사진", img: null },
+  block: { name: "컬러 블록", img: null },
+  minimal: { name: "미니멀", img: null },
   free: { name: "감성 사진", img: "/create/looks/free.webp" },
   now: { name: "콜라주", img: "/create/looks/now.webp" },
   real: { name: "사진 콜라주", img: "/create/looks/real.webp" },
@@ -46,7 +47,7 @@ export const INDUSTRY_LOOK_REFS: Partial<Record<IndustryId, readonly CustomerLoo
 };
 
 /** 디자인 고르는 칸에 보일 레퍼런스 그림: 고른 업종의 그 기법 레퍼런스가 있으면 그것, 없으면 기본 */
-export function lookImage(look: CustomerLook, industry: IndustryId | ""): string {
+export function lookImage(look: CustomerLook, industry: IndustryId | ""): string | null {
   return industry && INDUSTRY_LOOK_REFS[industry]?.includes(look) ? `/create/looks/${industry}/${look}.webp` : LOOK_INFO[look].img;
 }
 

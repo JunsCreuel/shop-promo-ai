@@ -5,6 +5,7 @@ import { draftImage } from "@/components/admin/draftCanvas";
 import type { DraftInput } from "@/components/admin/fullDraft";
 import { ownCopy, type Brief } from "./brief";
 import { draftFrom, FULL_SIZE_ASPECT, isFullSize, LOOK_INFO, lookImage, paletteFor, type CustomerLook } from "./fullEngine";
+import { LookSketch } from "./LookSketch";
 import { PURPOSES, SIZE_SHORT, type Purpose, type ShopInput } from "./options";
 
 /**
@@ -98,7 +99,7 @@ export function LivePreview(p: { size: string; brief: Brief; shop: ShopInput; pu
             {unique.map((id) => (
               <li key={id}>
                 {/* eslint-disable-next-line @next/next/no-img-element -- 기법 레퍼런스 */}
-                <img src={lookImage(id, p.brief.industry)} alt="" className="block aspect-[4/5] w-full rounded-btn object-cover shadow-float" />
+                {lookImage(id, p.brief.industry) ? <img src={lookImage(id, p.brief.industry) ?? ""} alt="" className="block aspect-[4/5] w-full rounded-btn object-cover shadow-float" /> : <span className="block overflow-hidden rounded-btn shadow-float"><LookSketch look={id} /></span>}
                 <span className="mt-1.5 block truncate text-xs text-muted">{LOOK_INFO[id].name}</span>
               </li>
             ))}
