@@ -170,8 +170,12 @@ export function priceProblems(price: string, was: string, seen: string[]): strin
   return out;
 }
 
-/** 그림 속 글자를 그대로 읽는다 (넣으라고 한 글은 알려 주지 않는다). 못 읽으면 null */
-async function readTexts(jpg: Buffer): Promise<string[] | null> {
+/**
+ * 그림 속 글자를 그대로 읽는다 (넣으라고 한 글은 알려 주지 않는다).
+ * 못 읽으면 error 에 원인 (2026-11-19: E·F 시험에서 두 번 연속 "읽지 못함"인데 원인을 버리고 있어서, 원인을 남겨 서버 기록·시험 화면에 보이게 함)
+ */
+export type ReadResult = { texts: string[]; error?: undefined } | { texts?: undefined; error: string };
+async function readTexts(jpg: Buffer): Promise<ReadResult> {
   try {
     const small = await sharp(jpg).resize({ width: 1568, height: 1568, fit: "inside", withoutEnlargement: true }).jpeg({ quality: 85 }).toBuffer();
     const res = await getClient().messages.create({
@@ -188,12 +192,23 @@ async function readTexts(jpg: Buffer): Promise<string[] | null> {
       ],
       output_config: { effort: "low", format: { type: "json_schema", schema: { type: "object", additionalProperties: false, required: ["texts"], properties: { texts: { type: "array", items: { type: "string" } } } } } },
     });
-    if (res.stop_reason === "refusal") return null;
-    const json = JSON.parse(res.content.flatMap((b) => (b.type === "text" ? [b.text] : [])).join("")) as { texts?: unknown };
-    return Array.isArray(json.texts) ? json.texts.filter((t): t is string => typeof t === "string").slice(0, 30) : null;
-  } catch {
-    return null;
+    const raw = res.content.flatMap((b) => (b.type === "text" ? [b.text] : [])).join("");
+    if (res.stop_reason === "refusal") return readFail(`refusal`);
+    let json: { texts?: unknown };
+    try {
+      json = JSON.parse(raw) as { texts?: unknown };
+    } catch {
+      return readFail(`parse (stop ${res.stop_reason}, out ${res.usage?.output_tokens ?? "?"} tokens, ${raw.length} chars)`);
+    }
+    return Array.isArray(json.texts) ? { texts: json.texts.filter((t): t is string => typeof t === "string").slice(0, 30) } : readFail(`no texts (stop ${res.stop_reason})`);
+  } catch (e) {
+    const err = e as { status?: number; error?: { error?: { type?: string } }; message?: string };
+    return readFail(`api ${err.status ?? "network"} ${err.error?.error?.type ?? ""} ${(err.message ?? "").slice(0, 120)}`.trim());
   }
+}
+function readFail(error: string): ReadResult {
+  console.warn("[fullRender] 글자 읽기 실패", error);
+  return { error };
 }
 
 /** 필름 입자 (D): 가운데 회색 잡음을 soft-light 로 살짝 얹는다. amp = 회색에서 벗어나는 폭 (0~127) */
@@ -238,6 +253,8 @@ export type FullResult = {
   priceIssues: string[];
   /** 주인공으로 넘긴 진짜 사진 (B: 누끼, 누끼가 안 되면 원래 사진) */
   heroUsed?: string;
+  /** 글자를 읽지 못한 원인 (checked 가 false 일 때) */
+  readError?: string;
 };
 
 /** data URL → fal 저장소 주소 (큰 그림은 주소로 넘긴다, 안 되면 data URL 그대로) */
@@ -266,8 +283,9 @@ export async function fullRender(input: FullPromptInput & { image: string; photo
   for (let tries = 1; tries <= 2; tries++) {
     const jpg = await render(prompt, srcs, input.aspect, look === "real");
     const image = `data:image/jpeg;base64,${jpg.toString("base64")}`;
-    const seen = canCheck ? await readTexts(jpg) : null;
-    if (!seen) return { image, tries, checked: false, textOk: null, seen: [], missing: [], extraNumbers: [], priceIssues: [], ...extra, prompt };
+    const read: ReadResult = canCheck ? await readTexts(jpg) : { error: "AI 키 없음" };
+    if (!read.texts) return { image, tries, checked: false, textOk: null, seen: [], missing: [], extraNumbers: [], priceIssues: [], readError: read.error, ...extra, prompt };
+    const seen = read.texts;
     const match = feedTextsMatch(input.texts, seen);
     const priceIssues = priceProblems(input.price ?? "", input.was ?? "", seen);
     const ok = match.ok && priceIssues.length === 0;

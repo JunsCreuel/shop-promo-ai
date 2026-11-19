@@ -27,7 +27,7 @@ async function shrinkPhoto(url: string): Promise<string | null> {
  * 원가: 한 번 그릴 때 약 218원 (렌더 210 + 글자 읽기 8), 글자가 틀리면 한 번 더 그려 약 436원.
  */
 
-type Result = { image: string; tries: number; checked: boolean; textOk: boolean | null; seen: string[]; missing: string[]; extraNumbers: string[]; priceIssues?: string[]; heroUsed?: string; prompt: string };
+type Result = { image: string; tries: number; checked: boolean; textOk: boolean | null; seen: string[]; missing: string[]; extraNumbers: string[]; priceIssues?: string[]; heroUsed?: string; readError?: string; prompt: string };
 const INPUT = "h-11 w-full rounded-btn border border-line bg-white px-3 text-sm outline-none focus:border-2 focus:border-ink";
 const AREA = "w-full rounded-btn border border-line bg-white px-3 py-2 text-sm outline-none focus:border-2 focus:border-ink";
 const PALETTE_IDS = Object.keys(DRAFT_PALETTES) as DraftPaletteId[];
@@ -177,7 +177,7 @@ export function FullLab() {
   }
 
   const set = (k: keyof DraftInput) => (e: { target: { value: string } }) => setD((p) => ({ ...p, [k]: e.target.value }));
-  const verdict = !result ? null : !result.checked ? "글자를 읽지 못해 대조하지 않음" : result.textOk ? "글자·숫자 모두 밑그림과 같음" : "글자·숫자가 밑그림과 다름";
+  const verdict = !result ? null : !result.checked ? `글자를 읽지 못해 대조하지 않음${result.readError ? ` (원인: ${result.readError})` : ""}` : result.textOk ? "글자·숫자 모두 밑그림과 같음" : "글자·숫자가 밑그림과 다름";
 
   return (
     <div className="space-y-6">
