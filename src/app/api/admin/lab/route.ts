@@ -11,7 +11,7 @@ import { LAYER_COUNTS, splitLayers } from "@/lib/auto/layerSplit";
 import { splitFullRes } from "@/lib/auto/fullResSplit";
 
 /**
- * POST /api/admin/lab — 포스터 시험 (관리자만, 크레딧 없음, 하루 30번)
+ * POST /api/admin/lab — 포스터 시험 (관리자만, 크레딧 없음, 하루 300번 — LAB_DAILY)
  *   기본: 글씨까지 이미지 AI 가 통째로 그리기
  *   mode "full": 평평한 밑그림 한 장 전체를 이미지 AI 가 광고 이미지로 다시 그리고 글자를 읽어 대조 (2026-11-17 전체 렌더 시험)
  *     look = 사진 조건 (2026-11-18, now·A plain·B owner·D real · 11-19 E free·F nodraft·G studio), B·E·G 는 photo(올린 사진), G 는 bigWord(배경 큰 글자)
@@ -90,6 +90,9 @@ const fullResSchema = z.object({
 
 export const maxDuration = 240;
 
+/** 관리자 시험 하루 횟수 (2026-11-20 사용자 "관리자 시험 기능 횟수를 늘려": 30 → 300, 업종 × 디자인 레퍼런스 그림을 시험 화면에서 만들기 때문. 관리자만, 한 번 약 220원) */
+const LAB_DAILY = 300;
+
 export async function POST(request: Request) {
   try {
     const user = await requireApiUser("manager");
@@ -97,7 +100,7 @@ export async function POST(request: Request) {
     if (!isImageConfigured()) return jsonError(503, "not_implemented", "사진 기능이 아직 연결되지 않았어요.");
     // 나누기 시험은 포스터 그리기 시험과 따로 센다 (2026-11-19: 그리기 시험으로 30번을 다 써 나누기 비교를 못 하던 것)
     const splitTest = "mode" in body && (body.mode === "fullres" || body.mode === "layers");
-    const limit = await rateLimit(splitTest ? `adminlab-split:${user.uid}` : `adminlab:${user.uid}`, 30, 24 * 60 * 60);
+    const limit = await rateLimit(splitTest ? `adminlab-split:${user.uid}` : `adminlab:${user.uid}`, LAB_DAILY, 24 * 60 * 60);
     if (!limit.ok) throw new HttpError(429, "quota_exceeded", "오늘 시험 횟수를 다 썼어요.");
     // mode 가 있는 요청은 전체 렌더뿐 (3D 마무리 시험은 2026-11-18 지움)
     if ("mode" in body && body.mode === "fullres") {
