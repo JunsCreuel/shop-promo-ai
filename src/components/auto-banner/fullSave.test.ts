@@ -1,0 +1,52 @@
+import { describe, expect, it } from "vitest";
+import { fullDesignPayload, fullJobFromDesign, FULL_MODE } from "./fullSave";
+import type { FullJob } from "./FullResults";
+
+/**
+ * 보안 점검 1번 (2026-11-19, 데이터 저장 위치): 새 홍보물 4장이 브라우저 메모리에만 있어 새로고침하면 650크레딧 쓴 결과가 사라졌다.
+ * → 내 디자인에 4쪽짜리 디자인 하나로 저장하고, 다시 열면 그대로 되살린다.
+ */
+const job: FullJob = {
+  id: 1,
+  ticket: "t",
+  sizeId: "a2",
+  draft: { shop: "온기 베이커리", label: "겨울 한정", headline: "밤 크림\n크루아상", points: "국산 밤", price: "4,800원", was: "" },
+  aspect: "3:4",
+  looks: ["studio", "free", "now", "real"],
+  industry: "cafe",
+  industryEn: "bakery",
+  subject: "croissant",
+  bigWord: "CROISSANT",
+  noMood: false,
+  photo: "data:image/jpeg;base64,AAAA",
+  watermark: false,
+  shopName: "온기 베이커리",
+};
+const IMG = "data:image/jpeg;base64,/9j/AAAA";
+
+describe("새 홍보물 저장", () => {
+  it("4장을 4쪽 디자인 하나로: 쪽마다 그림 한 장(그림 크기 = 밑그림 크기), 못 그린 칸은 빈 쪽", () => {
+    const p = fullDesignPayload(job, [IMG, null, IMG, IMG]);
+    expect(p.mode).toBe(FULL_MODE);
+    expect(p.sizeId).toBe("a2");
+    expect(p.title).toBe("온기 베이커리 · 새 홍보물");
+    expect(p.pages).toHaveLength(4);
+    expect(p.pages?.[1].layers).toEqual([]);
+    expect(p.pages?.[0].layers[0]).toMatchObject({ kind: "image", src: IMG, x: 0, y: 0, width: 1080, height: 1440 });
+    expect(p.layers).toEqual(p.pages?.[0].layers);
+  });
+  it("사장님 사진은 저장하지 않는다 (개인 사진·크기)", () => {
+    const p = fullDesignPayload(job, [IMG, IMG, IMG, IMG]);
+    expect(JSON.stringify(p.meta)).not.toContain("AAAA");
+  });
+  it("다시 열면 같은 작업으로 되살린다 (쿠폰 없음, 저장된 그림 그대로)", () => {
+    const p = fullDesignPayload(job, [IMG, null, IMG, IMG]);
+    const back = fullJobFromDesign({ id: "d1", title: p.title, sizeId: p.sizeId, style: "", mode: p.mode, background: "#ffffff", layers: p.layers, pages: p.pages, meta: p.meta });
+    expect(back).not.toBeNull();
+    expect(back?.saved).toEqual([IMG, null, IMG, IMG]);
+    expect(back?.job).toMatchObject({ sizeId: "a2", aspect: "3:4", looks: job.looks, draft: job.draft, bigWord: "CROISSANT", ticket: null, photo: null, designId: "d1" });
+  });
+  it("예전 디자인(새 홍보물이 아닌 것)은 되살리지 않는다", () => {
+    expect(fullJobFromDesign({ id: "d2", title: "", sizeId: "a2", style: "", mode: "", background: "#fff", layers: [] })).toBeNull();
+  });
+});
