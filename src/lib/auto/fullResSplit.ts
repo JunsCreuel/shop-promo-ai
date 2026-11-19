@@ -2,7 +2,7 @@ import "server-only";
 import sharp from "sharp";
 import { falClient } from "./imageGen";
 import { AUTO_MODEL, getClient } from "./analyze";
-import { parseTargets, toPixelBox, type SplitKind, type SplitTarget } from "./splitTargets";
+import { parseTargets, softenMask, toPixelBox, type SplitKind, type SplitTarget } from "./splitTargets";
 
 /**
  * 원본 크기로 나누기 시험 (2026-11-19 사용자 "포토샵 느낌으로 오브제를 집어 옮기고, 글자도 넣고 지우되 화질이 깨지면 안 된다").
@@ -78,7 +78,7 @@ async function download(url: string): Promise<Buffer> {
   return Buffer.from(await r.arrayBuffer());
 }
 
-/** SAM 3 마스크 → 원본 크기 한 채널(0~255), 고른 네모 바깥은 지움 */
+/** SAM 3 마스크 → 원본 크기 한 채널(0~255), 고른 네모 바깥은 지우고 가장자리를 다듬는다 (0·255 두 단계라 계단처럼 보이던 것) */
 async function maskFor(imageUrl: string, t: SplitTarget, w: number, h: number): Promise<Uint8Array | null> {
   const pb = toPixelBox(t.box, w, h, 0);
   const res = await falClient().subscribe(SAM_MODEL, {
@@ -95,7 +95,7 @@ async function maskFor(imageUrl: string, t: SplitTarget, w: number, h: number): 
       m[y * w + x] = Math.round(((data[i] + data[i + 1] + data[i + 2]) / 3) * (data[i + 3] / 255));
     }
   }
-  return m;
+  return softenMask(m, w, h);
 }
 
 /** 원본 RGB + 마스크 → 마스크가 차지한 네모만 잘라낸 투명 WebP (무손실) */
