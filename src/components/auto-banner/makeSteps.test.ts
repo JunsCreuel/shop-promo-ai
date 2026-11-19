@@ -1,0 +1,45 @@
+import { describe, expect, it } from "vitest";
+import { elapsedLabel, makeSteps, type MakeInput } from "./makeSteps";
+
+/**
+ * 만드는 과정 보여 주기 (2026-11-19 사용자 "사진을 생성하는 과정이 직관적으로 보였으면, 소비자를 남게 하는 요소"):
+ * 정해진 시간에 넘어가는 가짜 체크가 아니라 실제로 끝난 단계만 체크한다 — 입력이 같으면 단계도 같다.
+ */
+const base: MakeInput = { photos: 0, research: null, analyzing: true, analyzed: false, slots: null };
+const states = (s: ReturnType<typeof makeSteps>) => s.map((x) => `${x.state}:${x.label}`);
+
+describe("만드는 과정 단계", () => {
+  it("만들기를 누른 직후: 받음 → 문구·배치 정하는 중 → 그리기 대기", () => {
+    expect(states(makeSteps(base))).toEqual(["done:적은 내용을 받았어요", "doing:문구와 배치를 정하는 중", "wait:디자인 그리기"]);
+  });
+
+  it("사진을 넣었으면 받은 장수를 같이, 시세 조사를 하면 그 단계가 끼어든다", () => {
+    const s = makeSteps({ ...base, photos: 1, research: "loading", analyzing: false });
+    expect(states(s)).toEqual(["done:적은 내용과 사진 1장을 받았어요", "doing:주변 시세를 찾는 중", "wait:문구와 배치 정하기", "wait:디자인 그리기"]);
+  });
+
+  it("그리는 중에는 장마다 상태와 진행 수", () => {
+    const s = makeSteps({ ...base, analyzing: false, analyzed: true, slots: [{ name: "매거진 커버", state: "done" }, { name: "감성 사진", state: "loading" }, { name: "콜라주", state: "error" }, { name: "실사 콜라주", state: "loading" }] });
+    expect(states(s)).toEqual(["done:적은 내용을 받았어요", "done:문구와 배치를 정했어요", "doing:디자인 4가지를 그리는 중 (1/4)"]);
+    expect(states(s[2].sub ?? [])).toEqual(["done:매거진 커버 · 완성 (글자 확인 끝)", "doing:감성 사진 · 그리는 중", "fail:콜라주 · 다시 그려 주세요", "doing:실사 콜라주 · 그리는 중"]);
+  });
+
+  it("다 끝나면 그리기도 끝, 전부 실패면 실패", () => {
+    const done = makeSteps({ ...base, analyzing: false, analyzed: true, slots: [{ name: "a", state: "done" }, { name: "b", state: "error" }] });
+    expect(done[2].state).toBe("done");
+    expect(done[2].label).toBe("디자인 2가지 중 1가지를 그렸어요");
+    const fail = makeSteps({ ...base, analyzing: false, analyzed: true, slots: [{ name: "a", state: "error" }] });
+    expect(fail[2].state).toBe("fail");
+  });
+
+  it("시세 조사가 잠겼거나 실패해도 만들기는 계속 (실패는 표시, 잠금은 숨김)", () => {
+    expect(states(makeSteps({ ...base, research: "locked" }))).not.toContain("fail:주변 시세를 찾지 못했어요");
+    expect(states(makeSteps({ ...base, research: "error" }))[1]).toBe("fail:주변 시세를 찾지 못했어요");
+  });
+
+  it("걸린 시간 표시", () => {
+    expect(elapsedLabel(0)).toBe("0:00");
+    expect(elapsedLabel(12_400)).toBe("0:12");
+    expect(elapsedLabel(65_000)).toBe("1:05");
+  });
+});
