@@ -18,13 +18,13 @@ export type MakeInput = {
 };
 
 export function makeSteps(p: MakeInput): Step[] {
-  const steps: Step[] = [{ id: "input", label: p.photos ? `적은 내용과 사진 ${p.photos}장을 받았어요` : "적은 내용을 받았어요", state: "done" }];
+  const steps: Step[] = [{ id: "input", label: p.photos ? `주문서와 사진 ${p.photos}장 확인` : "주문서 확인", state: "done" }];
   if (p.research === "loading") steps.push({ id: "research", label: "주변 시세를 찾는 중", state: "doing" });
   else if (p.research === "done") steps.push({ id: "research", label: "주변 시세를 찾았어요", state: "done" });
   else if (p.research === "error") steps.push({ id: "research", label: "주변 시세를 찾지 못했어요", state: "fail" });
   steps.push(p.analyzed ? { id: "plan", label: "문구와 배치를 정했어요", state: "done" } : p.planFailed ? { id: "plan", label: "문구와 배치를 정하지 못했어요", state: "fail" } : p.analyzing ? { id: "plan", label: "문구와 배치를 정하는 중", state: "doing" } : { id: "plan", label: "문구와 배치 정하기", state: "wait" });
   if (!p.slots) {
-    steps.push({ id: "draw", label: "디자인 그리기", state: "wait" });
+    steps.push({ id: "draw", label: "디자인 작업", state: "wait" });
     return steps;
   }
   const n = p.slots.length;
@@ -32,10 +32,10 @@ export function makeSteps(p: MakeInput): Step[] {
   const busy = p.slots.some((s) => s.state === "loading");
   const sub: Step[] = p.slots.map((s, i) => ({
     id: `slot${i}`,
-    label: s.state === "done" ? `${s.name} · 완성 (글자 확인 끝)` : s.state === "loading" ? `${s.name} · 그리는 중` : `${s.name} · 다시 그려 주세요`,
+    label: s.state === "done" ? `${s.name} · 완성 · 가격·글자 확인` : s.state === "loading" ? `${s.name} · 작업 중` : `${s.name} · 완성하지 못했어요`,
     state: s.state === "done" ? "done" : s.state === "loading" ? "doing" : "fail",
   }));
-  const label = busy ? `디자인 ${n}가지를 그리는 중 (${ok}/${n})` : ok === 0 ? "디자인을 그리지 못했어요" : ok < n ? `디자인 ${n}가지 중 ${ok}가지를 그렸어요` : `디자인 ${n}가지를 그렸어요`;
+  const label = busy ? `디자인 ${n}가지 작업 중 (${ok}/${n})` : ok === 0 ? "디자인을 완성하지 못했어요" : ok < n ? `디자인 ${n}가지 중 ${ok}가지 완성` : `디자인 ${n}가지 완성`;
   steps.push({ id: "draw", label, state: busy ? "doing" : ok === 0 ? "fail" : "done", sub });
   return steps;
 }

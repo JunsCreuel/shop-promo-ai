@@ -47,7 +47,7 @@ const ASPECT_CLASS: Record<DraftAspect, string> = { "1:1": "aspect-square", "4:5
 export function FullResults({ job, saved, onCredits, onSaved, onProgress }: { job: FullJob; saved?: (string | null)[]; onCredits?: (credits: number | null) => void; onSaved?: (designId: string) => void; onProgress?: (states: Slot["status"][]) => void }) {
   // 다시 열었으면 저장된 그림 그대로 (그리지 않음), 새로 만들면 장수만큼 "제작 중"
   const [slots, setSlotsState] = useState<Slot[]>(() =>
-    saved ? job.looks.map((look, i) => (saved[i] ? { look, status: "done", image: saved[i] as string } : { look, status: "error", message: "다시 그려 주세요." })) : job.looks.map((look) => ({ look, status: "loading" })),
+    saved ? job.looks.map((look, i) => (saved[i] ? { look, status: "done", image: saved[i] as string } : { look, status: "error", message: "완성하지 못했어요." })) : job.looks.map((look) => ({ look, status: "loading" })),
   );
   const slotsRef = useRef(slots);
   const setSlots = (f: (s: Slot[]) => Slot[]) =>
@@ -107,7 +107,7 @@ export function FullResults({ job, saved, onCredits, onSaved, onProgress }: { jo
       if (live.current !== job.id) return;
       if (data && "credits" in data) onCredits?.(data.credits ?? null);
       if (!res.ok || !data?.ok || !data.image) {
-        setSlots((s) => s.map((x, j) => (j === i ? { look, status: "error", message: data?.message ?? "그리지 못했어요." } : x)));
+        setSlots((s) => s.map((x, j) => (j === i ? { look, status: "error", message: data?.message ?? "이 디자인은 완성하지 못했어요." } : x)));
         return;
       }
       setSlots((s) => s.map((x, j) => (j === i ? { look, status: "done", image: data.image } : x)));
@@ -161,7 +161,7 @@ export function FullResults({ job, saved, onCredits, onSaved, onProgress }: { jo
                 // eslint-disable-next-line @next/next/no-img-element -- 서버가 준 그림 (data URL)
                 <img src={s.image} alt={`${LOOK_INFO[s.look].name} 디자인`} className={`block w-full ${ASPECT_CLASS[job.aspect]} object-cover`} />
               ) : s.status === "loading" ? (
-                <span className={`flex w-full ${ASPECT_CLASS[job.aspect]} animate-pulse items-center justify-center bg-subtle text-sm text-muted`}>{`${LOOK_INFO[s.look].name} 그리는 중…`}</span>
+                <span className={`flex w-full ${ASPECT_CLASS[job.aspect]} animate-pulse items-center justify-center bg-subtle text-sm text-muted`}>{`${LOOK_INFO[s.look].name} 작업 중…`}</span>
               ) : (
                 <span className={`flex w-full ${ASPECT_CLASS[job.aspect]} items-center justify-center bg-subtle px-3 text-center text-sm text-muted`}>{s.message}</span>
               )}
@@ -171,7 +171,7 @@ export function FullResults({ job, saved, onCredits, onSaved, onProgress }: { jo
               {s.status !== "loading" && (
                 <button type="button" onClick={() => void draw(i, s.look)} className="press inline-flex h-9 items-center rounded-btn px-2 text-sm text-muted hover:bg-subtle hover:text-ink">
                   {/* 검사를 못 통과한 칸은 서버가 쿠폰을 돌려줘 무료, 다 그린 칸은 한 장 다시 그리기 크레딧 */}
-                  {s.status === "error" ? "다시 그리기" : `다시 그리기 ${fmtCredits(CREDIT_COST.redraw)}`}
+                  {s.status === "error" ? "다른 디자인 받기" : `다른 디자인 받기 ${fmtCredits(CREDIT_COST.redraw)}`}
                 </button>
               )}
             </div>

@@ -76,7 +76,7 @@ export function bundleCredits(b: Bundle): number {
   return b.cards * cardsCost(6) + b.promos * CREDIT_COST.full + b.edits * CREDIT_COST.redraw + (b.trial ?? 0) * CREDIT_COST.fullTrial;
 }
 export function bundleLines(b: Bundle): string[] {
-  return [b.trial && `홍보물 ${b.trial}장 (디자인 2개 중 고르기)`, b.cards && `인스타 카드뉴스 ${b.cards}세트`, b.promos && `홍보물 ${b.promos}장 (디자인 4개 중 고르기)`, b.edits && `다시 그리기 ${b.edits}번`].filter((x): x is string => Boolean(x));
+  return [b.trial && `홍보물 ${b.trial}장 (디자인 2개 중 고르기)`, b.cards && `인스타 카드뉴스 ${b.cards}세트`, b.promos && `홍보물 ${b.promos}장 (디자인 4개 중 고르기)`, b.edits && `다른 디자인 받기 ${b.edits}번`].filter((x): x is string => Boolean(x));
 }
 /** 작은 수는 우리말로 (한 세트, 네 장) */
 function koCount(n: number): string {
@@ -160,8 +160,8 @@ export function lowestPaidPrice(): number {
  * 건당 구매 (구독 없이 한 번, 2026-11-18). 홍보물 1장 = 시안 4장 + 수정 몇 번. 결제는 아직 없음. 사면 그 크레딧을 받는다.
  */
 export const SINGLE_PURCHASES = [
-  { id: "single_screen", name: "홍보물 1장 · 화면용", price: 4900, credits: 800, lines: ["디자인 4개 중 고르기", "다시 그리기 1번", "화면용"] },
-  { id: "single_print", name: "홍보물 1장 · 인쇄용", price: 6900, credits: 1050, lines: ["디자인 4개 중 고르기", "다시 그리기 2번", "인쇄용 고화질"] },
+  { id: "single_screen", name: "홍보물 1장 · 화면용", price: 4900, credits: 800, lines: ["디자인 4개 중 고르기", "다른 디자인 받기 1번", "화면용"] },
+  { id: "single_print", name: "홍보물 1장 · 인쇄용", price: 6900, credits: 1050, lines: ["디자인 4개 중 고르기", "다른 디자인 받기 2번", "인쇄용 고화질"] },
   { id: "single_cards", name: "인스타 카드뉴스 1세트", price: 9900, credits: 900, lines: ["카드뉴스 6장", "수정 2번"] },
 ] as const;
 
@@ -189,7 +189,7 @@ export function perkLockedMessage(perk: Perk): string {
 export const CREDIT_USES: { label: string; credits: number }[] = [
   { label: "새 홍보물 · 포스터·SNS 피드 (서로 다른 디자인 4개 중 고르기)", credits: CREDIT_COST.full },
   { label: "무료 체험 홍보물 (디자인 2개 중 고르기, 무료 체험에만)", credits: CREDIT_COST.fullTrial },
-  { label: "다시 그리기 (디자인 한 장)", credits: CREDIT_COST.redraw },
+  { label: "다른 디자인 받기 (디자인 한 칸)", credits: CREDIT_COST.redraw },
   { label: "새 홍보물 · 전단지·X배너·현수막 (시안 4장 + 고른 시안 마무리 1번)", credits: CREDIT_COST.analyze },
   { label: "마무리 다시 (다른 시안·제목·글꼴로 바꾼 뒤)", credits: CREDIT_COST.finish },
   { label: "사진 다시 만들기 (시안 4장)", credits: CREDIT_COST.imageSet },

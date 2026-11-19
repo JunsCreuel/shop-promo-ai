@@ -74,7 +74,7 @@ export function LivePreview(p: { size: string; brief: Brief; shop: ShopInput; pu
           <figure className={`relative overflow-hidden rounded-btn bg-white p-2 shadow-object`}>
             {src ? (
               // eslint-disable-next-line @next/next/no-img-element -- 브라우저가 그린 밑그림 (data URL)
-              <img src={src} alt="적은 내용으로 그린 밑그림" className={`block w-full ${ASPECT_CLASS[aspect]} object-cover`} />
+              <img src={src} alt="적은 내용으로 만든 미리보기" className={`block w-full ${ASPECT_CLASS[aspect]} object-cover`} />
             ) : (
               <span className={`block w-full ${ASPECT_CLASS[aspect]} animate-pulse bg-subtle`} />
             )}
@@ -89,7 +89,7 @@ export function LivePreview(p: { size: string; brief: Brief; shop: ShopInput; pu
         )}
       </div>
 
-      {full && <p className="-mt-3 text-center text-xs text-muted">{p.brief.copyMode === "own" ? "밑그림" : "밑그림 · 제목 자동 생성"}</p>}
+      {full && <p className="-mt-3 text-center text-xs text-muted">{p.brief.copyMode === "own" ? "미리보기" : "미리보기 · 임시 제목"}</p>}
 
       {full && (
         <div>

@@ -21,7 +21,7 @@ export const LOOK_INFO: Record<CustomerLook, { name: string; img: string }> = {
   studio: { name: "매거진 커버", img: "/create/looks/studio.webp" },
   free: { name: "감성 사진", img: "/create/looks/free.webp" },
   now: { name: "콜라주", img: "/create/looks/now.webp" },
-  real: { name: "실사 콜라주", img: "/create/looks/real.webp" },
+  real: { name: "사진 콜라주", img: "/create/looks/real.webp" },
 };
 export function isCustomerLook(v: unknown): v is CustomerLook {
   return typeof v === "string" && (CUSTOMER_LOOKS as readonly string[]).includes(v);

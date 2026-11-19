@@ -10,24 +10,24 @@ const states = (s: ReturnType<typeof makeSteps>) => s.map((x) => `${x.state}:${x
 
 describe("만드는 과정 단계", () => {
   it("만들기를 누른 직후: 받음 → 문구·배치 정하는 중 → 그리기 대기", () => {
-    expect(states(makeSteps(base))).toEqual(["done:적은 내용을 받았어요", "doing:문구와 배치를 정하는 중", "wait:디자인 그리기"]);
+    expect(states(makeSteps(base))).toEqual(["done:주문서 확인", "doing:문구와 배치를 정하는 중", "wait:디자인 작업"]);
   });
 
   it("사진을 넣었으면 받은 장수를 같이, 시세 조사를 하면 그 단계가 끼어든다", () => {
     const s = makeSteps({ ...base, photos: 1, research: "loading", analyzing: false });
-    expect(states(s)).toEqual(["done:적은 내용과 사진 1장을 받았어요", "doing:주변 시세를 찾는 중", "wait:문구와 배치 정하기", "wait:디자인 그리기"]);
+    expect(states(s)).toEqual(["done:주문서와 사진 1장 확인", "doing:주변 시세를 찾는 중", "wait:문구와 배치 정하기", "wait:디자인 작업"]);
   });
 
   it("그리는 중에는 장마다 상태와 진행 수", () => {
-    const s = makeSteps({ ...base, analyzing: false, analyzed: true, slots: [{ name: "매거진 커버", state: "done" }, { name: "감성 사진", state: "loading" }, { name: "콜라주", state: "error" }, { name: "실사 콜라주", state: "loading" }] });
-    expect(states(s)).toEqual(["done:적은 내용을 받았어요", "done:문구와 배치를 정했어요", "doing:디자인 4가지를 그리는 중 (1/4)"]);
-    expect(states(s[2].sub ?? [])).toEqual(["done:매거진 커버 · 완성 (글자 확인 끝)", "doing:감성 사진 · 그리는 중", "fail:콜라주 · 다시 그려 주세요", "doing:실사 콜라주 · 그리는 중"]);
+    const s = makeSteps({ ...base, analyzing: false, analyzed: true, slots: [{ name: "매거진 커버", state: "done" }, { name: "감성 사진", state: "loading" }, { name: "콜라주", state: "error" }, { name: "사진 콜라주", state: "loading" }] });
+    expect(states(s)).toEqual(["done:주문서 확인", "done:문구와 배치를 정했어요", "doing:디자인 4가지 작업 중 (1/4)"]);
+    expect(states(s[2].sub ?? [])).toEqual(["done:매거진 커버 · 완성 · 가격·글자 확인", "doing:감성 사진 · 작업 중", "fail:콜라주 · 완성하지 못했어요", "doing:사진 콜라주 · 작업 중"]);
   });
 
   it("다 끝나면 그리기도 끝, 전부 실패면 실패", () => {
     const done = makeSteps({ ...base, analyzing: false, analyzed: true, slots: [{ name: "a", state: "done" }, { name: "b", state: "error" }] });
     expect(done[2].state).toBe("done");
-    expect(done[2].label).toBe("디자인 2가지 중 1가지를 그렸어요");
+    expect(done[2].label).toBe("디자인 2가지 중 1가지 완성");
     const fail = makeSteps({ ...base, analyzing: false, analyzed: true, slots: [{ name: "a", state: "error" }] });
     expect(fail[2].state).toBe("fail");
   });
