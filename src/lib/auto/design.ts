@@ -1,5 +1,6 @@
 import "server-only";
 import Anthropic from "@anthropic-ai/sdk";
+import { newClaudeClient } from "@/lib/ai/claudeClient";
 import { EXAMPLE_SPECS, SPEC_JSON_SCHEMA, heroAspect, specSchema, type BannerSpec } from "@/components/auto-banner/bannerSpec";
 import { AUTO_MODEL } from "./analyze";
 import { signHero } from "./imageGen";
@@ -86,7 +87,7 @@ ${EXAMPLE_SPECS.map((s) => JSON.stringify(s)).join("\n")}`;
 
 let client: Anthropic | null = null;
 function getClient(): Anthropic {
-  if (!client) client = new Anthropic({ apiKey: process.env.ANTHROPIC_API_KEY?.trim(), maxRetries: 2, timeout: 90_000 });
+  if (!client) client = newClaudeClient({ timeout: 90_000 });
   return client;
 }
 

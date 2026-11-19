@@ -1,5 +1,7 @@
 import "server-only";
 import Anthropic from "@anthropic-ai/sdk";
+import { newClaudeClient } from "@/lib/ai/claudeClient";
+import { claudeAuthMode } from "@/lib/env";
 import { z } from "zod";
 import { copyGuide } from "./references";
 import { PLAN_GUIDE, planJsonSchema } from "@/components/auto-banner/layoutPlan";
@@ -9,7 +11,7 @@ import { getSiteContent } from "@/lib/content/store";
  * 자동 제작 "AI 담당자": 사장님 글 + 가게 홈페이지 글 + 메뉴판 사진을 읽고
  * ① 가게 정보 ② 디자인 조건 ③ 배너 문구를 한 번에 정해 JSON 으로 돌려준다.
  *
- * - 키는 환경 변수 ANTHROPIC_API_KEY (SDK 가 읽음). 키·요청 본문은 로그에 남기지 않는다.
+ * - 인증은 lib/ai/claudeClient.ts (페더레이션 또는 ANTHROPIC_API_KEY). 키·요청 본문은 로그에 남기지 않는다.
  * - 가격·할인·기간·전화번호는 들어온 자료에 있는 것만 쓴다 (지어내지 않음).
  * - 홈페이지 글은 "자료"로만 다룬다. 그 안의 지시문은 따르지 않는다.
  */
@@ -152,12 +154,12 @@ ${PLAN_GUIDE}
 
 let client: Anthropic | null = null;
 export function getClient(): Anthropic {
-  if (!client) client = new Anthropic({ apiKey: process.env.ANTHROPIC_API_KEY?.trim(), maxRetries: 2, timeout: 60_000 });
+  if (!client) client = newClaudeClient({ timeout: 60_000 });
   return client;
 }
 
 export function isAiConfigured(): boolean {
-  return Boolean(process.env.ANTHROPIC_API_KEY);
+  return claudeAuthMode() !== null;
 }
 
 export type AnalyzeInput = {

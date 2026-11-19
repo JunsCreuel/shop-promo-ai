@@ -1,5 +1,6 @@
 import "server-only";
 import Anthropic from "@anthropic-ai/sdk";
+import { newClaudeClient } from "@/lib/ai/claudeClient";
 import { z } from "zod";
 import { AUTO_MODEL } from "./analyze";
 import { signHero } from "./imageGen";
@@ -138,7 +139,7 @@ patches 칸: text, x, y, width, height, fontSize, fontWeight("300"~"800"), fill(
 
 let client: Anthropic | null = null;
 function getClient(): Anthropic {
-  if (!client) client = new Anthropic({ apiKey: process.env.ANTHROPIC_API_KEY?.trim(), maxRetries: 2, timeout: 90_000 });
+  if (!client) client = newClaudeClient({ timeout: 90_000 });
   return client;
 }
 

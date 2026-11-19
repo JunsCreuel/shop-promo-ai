@@ -1,5 +1,6 @@
 import "server-only";
 import Anthropic from "@anthropic-ai/sdk";
+import { newClaudeClient } from "@/lib/ai/claudeClient";
 import { z } from "zod";
 import { AUTO_MODEL } from "./analyze";
 
@@ -71,7 +72,7 @@ export class ResearchError extends Error {
 
 let client: Anthropic | null = null;
 function getClient(): Anthropic {
-  if (!client) client = new Anthropic({ apiKey: process.env.ANTHROPIC_API_KEY?.trim(), maxRetries: 2, timeout: 110_000 });
+  if (!client) client = newClaudeClient({ timeout: 110_000 });
   return client;
 }
 

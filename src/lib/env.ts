@@ -41,12 +41,22 @@ export function getStorageBucketName(): string {
 export type AiMode = "mock" | "live";
 
 /**
+ * Claude API 인증 방식 (2026-11-19): 페더레이션 설정(규칙 ID + 조직 ID)이 있으면 페더레이션, 없으면 API 키, 둘 다 없으면 null.
+ * 연결을 만드는 곳은 lib/ai/claudeClient.ts.
+ */
+export function claudeAuthMode(): "federation" | "key" | null {
+  if (process.env.ANTHROPIC_FEDERATION_RULE_ID?.trim() && process.env.ANTHROPIC_ORGANIZATION_ID?.trim()) return "federation";
+  if (process.env.ANTHROPIC_API_KEY?.trim()) return "key";
+  return null;
+}
+
+/**
  * AI 동작 방식.
- * - AI_MODE=live 이고 ANTHROPIC_API_KEY 가 있으면 실제 호출
- * - 그 밖에는 언제나 mock (키가 없으면 live 로 적어도 mock)
+ * - AI_MODE=live 이고 Claude 인증(페더레이션 또는 ANTHROPIC_API_KEY)이 있으면 실제 호출
+ * - 그 밖에는 언제나 mock (인증이 없으면 live 로 적어도 mock)
  */
 export function getAiMode(): AiMode {
-  const hasKey = Boolean(process.env.ANTHROPIC_API_KEY);
+  const hasKey = claudeAuthMode() !== null;
   if (!hasKey) return "mock";
   return process.env.AI_MODE === "mock" ? "mock" : "live";
 }

@@ -1,5 +1,6 @@
 import "server-only";
 import Anthropic from "@anthropic-ai/sdk";
+import { newClaudeClient } from "../claudeClient";
 import type { BetaMessage, MessageCreateParamsNonStreaming } from "@anthropic-ai/sdk/resources/beta/messages/messages";
 import type { PromptId } from "@/lib/types";
 import { AI_FALLBACK_BETA, AI_MODEL } from "../types";
@@ -10,7 +11,7 @@ import { extractResponseText, parseResponse } from "./response";
 /**
  * 실제 Claude API 호출 (engine-prompts.md "호출 코드 뼈대" 그대로).
  *
- * - 서버에서만 만든다. 키는 환경 변수 ANTHROPIC_API_KEY (SDK 가 읽음). 키·요청 본문을 로그에 남기지 않는다.
+ * - 서버에서만 만든다. 인증은 lib/ai/claudeClient.ts (페더레이션 또는 ANTHROPIC_API_KEY). 키·요청 본문을 로그에 남기지 않는다.
  * - SDK 가 408·409·429·5xx·연결 오류를 2회까지 다시 시도한다 (maxRetries: 2), 시간 제한 120초.
  * - system = [P0(cache_control), 작업 지시(cache_control)], user = [가게 데이터 태그(cache_control), 나머지]
  * - output_config: { effort, format: json_schema }. thinking 파라미터는 보내지 않는다 (claude-opus-5-5 는 끌 수 없음).
@@ -22,7 +23,7 @@ let client: Anthropic | null = null;
 
 /** 클라이언트는 처음 쓸 때 한 번만 만든다 */
 function getClient(): Anthropic {
-  if (!client) client = new Anthropic({ maxRetries: 2, timeout: 120_000 });
+  if (!client) client = newClaudeClient({ timeout: 120_000 });
   return client;
 }
 
