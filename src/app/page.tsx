@@ -162,7 +162,7 @@ export default async function Home({ searchParams }: PageProps<"/">) {
                 <E k="cta.title" def={"홍보물은 PROMO에게,\n사장님은 간편하게"} />
               </h2>
               <Link href="/create" className="press inline-flex h-12 shrink-0 items-center rounded-btn bg-white px-6 text-base font-medium text-brand-700 hover:bg-brand-50 active:bg-brand-100">
-                <E k="cta.button" def="무료로 1장 만들어 보기" />
+                <E k="cta.button" def="무료로 만들어 보기" />
               </Link>
             </div>
           </section>

@@ -21,11 +21,11 @@ export default async function LoginPage({ searchParams }: PageProps<"/login">) {
 
   return (
     <>
-      {/* 2026-11-17 사용자 지시: 가입 화면 큰 문구 (무료 체험 = 1장, lib/credits/plans.ts free). 11-18 "배너 만들기" → "홍보물 만들기"에 맞춰 "배너" → "홍보물" */}
+      {/* 2026-11-17 사용자 지시: 가입 화면 큰 문구 (무료 체험 = 홍보물 1건, lib/credits/plans.ts free). 11-19 체험이 포스터·SNS 2장 / 전단지·배너 시안 4장으로 갈려 장수 대신 "하나"로. 11-18 "배너 만들기" → "홍보물 만들기"에 맞춰 "배너" → "홍보물" */}
       <h1 className="mb-8 text-center text-lg font-bold leading-snug text-ink">
         무료로 가입하고
         <br />
-        홍보물 1장을 바로 만들어 보세요
+        홍보물 하나를 바로 만들어 보세요
       </h1>
       {justDeleted && (
         <Notice tone="success" className="mb-4">

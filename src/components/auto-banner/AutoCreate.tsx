@@ -1246,7 +1246,7 @@ function AiStatus({ ai, onRetry }: { ai: AiState; onRetry: () => void }) {
         PROMO가 제작 중…
       </p>
     );
-  if (ai.status === "off") return <p className="rounded-card bg-subtle px-4 py-3 text-sm text-muted">AI가 아직 연결되지 않아 간단 읽기로 만들었어요.</p>;
+  if (ai.status === "off") return <p className="rounded-card bg-subtle px-4 py-3 text-sm text-muted">기본 배치로 만들었어요.</p>;
   if (ai.status === "error")
     return (
       <div className="flex flex-wrap items-center justify-between gap-2 rounded-card bg-subtle px-4 py-3 text-sm text-body">
