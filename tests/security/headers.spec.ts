@@ -15,7 +15,8 @@ test("화면 응답에 보안 헤더가 붙는다 (로그인 화면은 nonce 방
   expect(csp).toMatch(/script-src 'self' 'nonce-[A-Za-z0-9+/=]+' 'strict-dynamic'/);
   expect(csp).toContain("frame-ancestors 'none'");
   expect(csp).toContain("object-src 'none'");
-  expect(csp).toContain("https://js.tosspayments.com");
+  // 결제를 열기 전에는 토스 주소를 넣지 않는다 (2026-11-19 기술 스택 단서 줄이기)
+  expect(csp).not.toContain("tosspayments");
   expect(csp).toContain("https://identitytoolkit.googleapis.com");
 
   // nonce 는 요청마다 달라야 한다

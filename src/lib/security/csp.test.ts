@@ -17,11 +17,18 @@ describe("buildCsp", () => {
     expect(csp).toContain("http://127.0.0.1:9099");
     expect(csp).not.toContain("upgrade-insecure-requests");
   });
-  it("토스·Firebase Auth 주소를 허용", () => {
+  it("Firebase Auth 주소는 허용, 결제를 열기 전에는 토스 주소를 넣지 않는다 (2026-11-19 기술 스택 단서 줄이기)", () => {
     const csp = buildCsp({ nonce: null, isDev: false, useEmulators: false });
-    expect(csp).toContain("https://js.tosspayments.com");
     expect(csp).toContain("https://identitytoolkit.googleapis.com");
     expect(csp).toContain("https://securetoken.googleapis.com");
+    expect(csp).not.toContain("tosspayments");
+    expect(csp).not.toContain("toss.im");
+    expect(staticSecurityHeaders(true).find((h) => h.key === "Permissions-Policy")?.value).not.toContain("tosspayments");
+  });
+  it("결제를 열면 토스 주소를 다시 허용", () => {
+    const csp = buildCsp({ nonce: null, isDev: false, useEmulators: false, payments: true });
+    expect(csp).toContain("https://js.tosspayments.com");
+    expect(csp).toContain("https://static.toss.im");
   });
 });
 
