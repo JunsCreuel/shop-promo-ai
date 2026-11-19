@@ -222,6 +222,24 @@ export function BriefForm(p: Props) {
         </div>
       </Row>
 
+      <Row title="업종" required error={bad("업종")}>
+        <div className="grid grid-cols-5 gap-x-2 gap-y-4 lg:grid-cols-10 lg:gap-x-3 xl:grid-cols-5 2xl:grid-cols-10" role="group" aria-label="업종">
+          {INDUSTRIES.map((i) => {
+            const on = p.brief.industry === i.id;
+            return (
+              <button key={i.id} type="button" onClick={() => p.onBrief({ industry: i.id })} aria-pressed={on} className="group min-w-0 self-start text-center">
+                <span className={`relative block aspect-square overflow-hidden rounded-card border-2 transition-colors duration-150 ${on ? "border-ink bg-white" : bad("업종") ? "border-danger/40 bg-subtle" : "border-transparent bg-subtle group-hover:border-line"}`}>
+                  <Img src={`/create/kinds/${i.id}.webp`} className="h-full w-full object-cover" />
+                  {on && <Check small className="absolute right-1.5 top-1.5" />}
+                </span>
+                <span className={`mt-2 block break-keep text-xs leading-snug ${on ? "font-semibold text-ink" : "text-body"}`}>{i.label}</span>
+              </button>
+            );
+          })}
+        </div>
+      </Row>
+
+      {/* 디자인은 업종 아래: 고른 업종의 레퍼런스가 보이게 (2026-11-20 테스터 의견) */}
       {isFullSize(p.size) && (
         <Row title="디자인" optional count={`${p.brief.looks.length}/${maxLooks}`}>
           <div className="grid grid-cols-2 gap-3 sm:grid-cols-4 sm:gap-4" role="group" aria-label="디자인">
@@ -241,23 +259,6 @@ export function BriefForm(p: Props) {
           </div>
         </Row>
       )}
-
-      <Row title="업종" required error={bad("업종")}>
-        <div className="grid grid-cols-5 gap-x-2 gap-y-4 lg:grid-cols-10 lg:gap-x-3 xl:grid-cols-5 2xl:grid-cols-10" role="group" aria-label="업종">
-          {INDUSTRIES.map((i) => {
-            const on = p.brief.industry === i.id;
-            return (
-              <button key={i.id} type="button" onClick={() => p.onBrief({ industry: i.id })} aria-pressed={on} className="group min-w-0 self-start text-center">
-                <span className={`relative block aspect-square overflow-hidden rounded-card border-2 transition-colors duration-150 ${on ? "border-ink bg-white" : bad("업종") ? "border-danger/40 bg-subtle" : "border-transparent bg-subtle group-hover:border-line"}`}>
-                  <Img src={`/create/kinds/${i.id}.webp`} className="h-full w-full object-cover" />
-                  {on && <Check small className="absolute right-1.5 top-1.5" />}
-                </span>
-                <span className={`mt-2 block break-keep text-xs leading-snug ${on ? "font-semibold text-ink" : "text-body"}`}>{i.label}</span>
-              </button>
-            );
-          })}
-        </div>
-      </Row>
 
       <Row title="알릴 것">
         <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 sm:gap-3" role="group" aria-label="알릴 것">
