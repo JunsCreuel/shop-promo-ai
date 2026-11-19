@@ -81,9 +81,9 @@ export function LivePreview(p: { size: string; brief: Brief; shop: ShopInput; pu
           </figure>
         ) : (
           SIZE_IMAGE[p.size] && (
-            <figure className="overflow-hidden rounded-btn bg-white p-2 shadow-object">
-              {/* eslint-disable-next-line @next/next/no-img-element -- 상품 예시 그림 */}
-              <img src={SIZE_IMAGE[p.size]} alt="" className="block w-full" />
+            <figure className="mx-auto w-fit overflow-hidden rounded-btn bg-white p-2 shadow-object">
+              {/* eslint-disable-next-line @next/next/no-img-element -- 상품 예시 그림 (X배너처럼 긴 그림은 높이에 맞춤) */}
+              <img src={SIZE_IMAGE[p.size]} alt="" className="block max-h-[56vh] w-auto max-w-full" />
             </figure>
           )
         )}
