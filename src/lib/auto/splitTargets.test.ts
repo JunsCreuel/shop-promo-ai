@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { MAX_TARGETS, knockOutBackground, parseTargets, softenMask, toPixelBox } from "./splitTargets";
+import { MAX_TARGETS, blendPlate, knockOutBackground, parseTargets, softenMask, toPixelBox } from "./splitTargets";
 
 /**
  * 원본 크기로 나누기 시험 (2026-11-19 사용자 "포토샵 느낌으로 옮기고 고치되 화질이 깨지면 안 된다"):
@@ -141,5 +141,23 @@ describe("글자 흰 테두리 빼기", () => {
     const a = card();
     for (let i = 0; i < a.length; i += 4) if (a[i + 3]) { a[i] = 245; a[i + 1] = 245; a[i + 2] = 245; }
     expect(knockOutBackground(a, W, H)).toEqual(a);
+  });
+});
+
+/**
+ * 지운 배경 되돌려 붙이기 (2026-11-19 사용자 "오려냈을 때 화질 깨짐은 없었어?" → 재 보니 지우는 모델이 그림 전체를 다시 만들어
+ * 남겨 둔 작은 글자·솔잎·가게 이름까지 미세하게 바뀌었다): 지운 자리(마스크)만 새 그림, 나머지는 원본 픽셀 그대로.
+ */
+describe("지운 배경 되돌려 붙이기", () => {
+  const W = 4, H = 1;
+  const orig = new Uint8Array([10, 20, 30, 10, 20, 30, 10, 20, 30, 10, 20, 30]);
+  const erased = new Uint8Array([200, 100, 0, 200, 100, 0, 200, 100, 0, 210, 110, 10]);
+
+  it("마스크 밖은 원본 그대로 (지우는 모델이 바꾼 것을 되돌림), 안은 지운 그림, 경계는 섞음", () => {
+    const out = blendPlate(orig, erased, new Uint8Array([0, 255, 128, 0]), W, H);
+    expect([...out.slice(0, 3)]).toEqual([10, 20, 30]);
+    expect([...out.slice(3, 6)]).toEqual([200, 100, 0]);
+    expect([...out.slice(6, 9)]).toEqual([105, 60, 15]);
+    expect([...out.slice(9, 12)]).toEqual([10, 20, 30]);
   });
 });
