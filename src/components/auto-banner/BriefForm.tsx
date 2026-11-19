@@ -11,7 +11,7 @@ import { CONTENT_MAX, COPY_MODES, INDUSTRIES, MODEL_MAX, OWN_MAX, OWN_POINTS, OW
  * 참고한 원리(인쇄 쇼핑몰 상품 목록)만 쓴다: 상품을 예시 그림 카드로 고르고(이름·규격·크레딧),
  * 업종은 우리 3D 소품 그림 타일, 화면은 흰색·검정·회색, 고른 것은 검정 테두리 + 체크, 주황은 "만들기" 버튼 하나.
  * 왼쪽 항목 이름 · 오른쪽 선택지를 가는 선으로 나누고, 아래 고정 띠에 고른 내용·크레딧·만들기.
- * 예시 그림: public/create/goods (우리 3D 밑그림 렌더), public/create/kinds (우리 3D 소품 렌더).
+ * 예시 그림: public/create/goods (우리 결과물), public/create/kinds (업종 사진 — 2026-11-19 사용자 지시로 AI 3D 소품 대신 같은 촬영 조건의 실사 정물 사진 10장, 관리자 시험 화면 "장면 사진 한 장"으로 만듦).
  * 배너에 넣을 사진은 브라우저 안 주소(blob:)로만 쓴다. 메뉴판·전단 사진은 작게 줄인 data URL (AI 가 읽음).
  */
 
@@ -249,7 +249,7 @@ export function BriefForm(p: Props) {
             return (
               <button key={i.id} type="button" onClick={() => p.onBrief({ industry: i.id })} aria-pressed={on} className="group min-w-0 self-start text-center">
                 <span className={`relative block aspect-square overflow-hidden rounded-card border-2 transition-colors duration-150 ${on ? "border-ink bg-white" : bad("업종") ? "border-danger/40 bg-subtle" : "border-transparent bg-subtle group-hover:border-line"}`}>
-                  <Img src={`/create/kinds/${i.id}.webp`} className="h-full w-full object-contain p-[8%]" />
+                  <Img src={`/create/kinds/${i.id}.webp`} className="h-full w-full object-cover" />
                   {on && <Check small className="absolute right-1.5 top-1.5" />}
                 </span>
                 <span className={`mt-2 block break-keep text-xs leading-snug ${on ? "font-semibold text-ink" : "text-body"}`}>{i.label}</span>

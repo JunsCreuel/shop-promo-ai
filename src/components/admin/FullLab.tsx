@@ -35,7 +35,7 @@ const PALETTE_IDS = Object.keys(DRAFT_PALETTES) as DraftPaletteId[];
 const chip = (on: boolean) => `h-11 rounded-btn border px-4 text-sm ${on ? "border-ink bg-ink text-white" : "border-line bg-white text-ink"}`;
 
 /** 기법 배치에 쓰는 그림: 주인공(투명 배경) · 글자 안에 채울 사진. 안 고르면 우리 예시 그림 */
-const SAMPLE = { hero: "/create/kinds/cafe.webp", fill: "/styles/directors_cut.jpg" };
+const SAMPLE = { hero: "/lab/hero-cup.webp", fill: "/styles/directors_cut.jpg" };
 function loadImage(src: string): Promise<HTMLImageElement | null> {
   return new Promise((resolve) => {
     const img = new Image();
