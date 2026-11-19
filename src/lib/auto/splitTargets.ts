@@ -69,6 +69,71 @@ export function softenMask(mask: Uint8Array, w: number, h: number): Uint8Array {
   return out;
 }
 
+/**
+ * 글자 흰 테두리 빼기 (2026-11-19 사용자): 글자 레이어가 글자 주변 바탕까지 같이 오려져 어두운 곳으로 옮기면 흰 테두리가 보였다.
+ * 1) 레이어 테두리(바깥과 맞닿은 칸) 색의 중앙값 = 바탕색. 테두리의 60% 이상이 그 색과 비슷할 때만 (사진 바탕이면 그대로)
+ * 2) 칸마다 바탕색과의 거리 d 로 남길 정도 k: 바탕과 비슷하면(BG_TOL 안) 0, 주변 5×5 에서 가장 진한 글자 거리의 70% 이상이면 1, 사이는 비례
+ *    — 붓글씨처럼 글자 안쪽 색이 조금씩 달라도 비지 않고, 반쯤 섞인 가장자리만 반투명
+ * 3) 반투명 칸은 바탕색을 덜어 낸 글자색으로 (c - (1-k)·bg) / k — 어두운 곳에서 흰빛 테두리가 안 남게
+ * 4) 글자색이 바탕과 비슷해 85% 넘게 지워질 것 같으면 그대로
+ * rgba = 잘라낸 레이어 (w×h, 4채널). 새 배열을 돌려준다.
+ */
+const BG_TOL = 36;
+
+export function knockOutBackground(rgba: Uint8Array, w: number, h: number): Uint8Array {
+  const n = w * h;
+  const on = (x: number, y: number) => x >= 0 && y >= 0 && x < w && y < h && rgba[(y * w + x) * 4 + 3] > 8;
+  const rim: number[][] = [[], [], []];
+  let solid = 0;
+  for (let y = 0; y < h; y++)
+    for (let x = 0; x < w; x++) {
+      if (!on(x, y)) continue;
+      solid++;
+      if (on(x - 1, y) && on(x + 1, y) && on(x, y - 1) && on(x, y + 1)) continue;
+      const i = (y * w + x) * 4;
+      rim[0].push(rgba[i]);
+      rim[1].push(rgba[i + 1]);
+      rim[2].push(rgba[i + 2]);
+    }
+  if (!solid || rim[0].length < 8) return rgba;
+  const median = (a: number[]) => [...a].sort((p, q) => p - q)[a.length >> 1];
+  const bg = rim.map(median);
+  const dist = (r: number, g: number, b: number) => Math.hypot(r - bg[0], g - bg[1], b - bg[2]);
+  let near = 0;
+  for (let k = 0; k < rim[0].length; k++) if (dist(rim[0][k], rim[1][k], rim[2][k]) < BG_TOL) near++;
+  if (near < rim[0].length * 0.6) return rgba;
+
+  const d = new Float32Array(n);
+  for (let p = 0; p < n; p++) d[p] = rgba[p * 4 + 3] > 8 ? dist(rgba[p * 4], rgba[p * 4 + 1], rgba[p * 4 + 2]) : 0;
+  // 주변 5×5 에서 가장 먼(진한) 거리 — 가로·세로로 나눠 계산
+  const rowMax = new Float32Array(n), localMax = new Float32Array(n);
+  for (let y = 0; y < h; y++)
+    for (let x = 0; x < w; x++) {
+      let m = 0;
+      for (let k = -2; k <= 2; k++) if (x + k >= 0 && x + k < w) m = Math.max(m, d[y * w + x + k]);
+      rowMax[y * w + x] = m;
+    }
+  for (let y = 0; y < h; y++)
+    for (let x = 0; x < w; x++) {
+      let m = 0;
+      for (let k = -2; k <= 2; k++) if (y + k >= 0 && y + k < h) m = Math.max(m, rowMax[(y + k) * w + x]);
+      localMax[y * w + x] = m;
+    }
+
+  const out = new Uint8Array(rgba);
+  let kept = 0;
+  for (let p = 0; p < n; p++) {
+    const i = p * 4;
+    if (rgba[i + 3] <= 8) continue;
+    const full = Math.max(localMax[p] * 0.7, BG_TOL + 1);
+    const k = d[p] <= BG_TOL ? 0 : Math.min(1, (d[p] - BG_TOL) / (full - BG_TOL));
+    out[i + 3] = Math.round(rgba[i + 3] * k);
+    if (k > 0 && k < 1) for (let c = 0; c < 3; c++) out[i + c] = Math.max(0, Math.min(255, Math.round((rgba[i + c] - (1 - k) * bg[c]) / k)));
+    if (out[i + 3] > 8) kept++;
+  }
+  return kept < solid * 0.15 ? rgba : out;
+}
+
 export type PixelBox = { x0: number; y0: number; x1: number; y1: number };
 
 /** 0~1000 네모 → 원본 픽셀 네모. pad = 네모 너비·높이에 대한 바깥 여유 비율. 그림 밖으로는 안 나감 */

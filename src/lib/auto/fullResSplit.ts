@@ -2,7 +2,7 @@ import "server-only";
 import sharp from "sharp";
 import { falClient } from "./imageGen";
 import { AUTO_MODEL, getClient } from "./analyze";
-import { parseTargets, softenMask, toPixelBox, type SplitKind, type SplitTarget } from "./splitTargets";
+import { knockOutBackground, parseTargets, softenMask, toPixelBox, type SplitKind, type SplitTarget } from "./splitTargets";
 
 /**
  * 원본 크기로 나누기 시험 (2026-11-19 사용자 "포토샵 느낌으로 오브제를 집어 옮기고, 글자도 넣고 지우되 화질이 깨지면 안 된다").
@@ -98,8 +98,8 @@ async function maskFor(imageUrl: string, t: SplitTarget, w: number, h: number): 
   return softenMask(m, w, h);
 }
 
-/** 원본 RGB + 마스크 → 마스크가 차지한 네모만 잘라낸 투명 WebP (무손실) */
-async function cutout(rgb: Buffer, mask: Uint8Array, w: number, h: number): Promise<Omit<FullResLayer, "label" | "kind"> | null> {
+/** 원본 RGB + 마스크 → 마스크가 차지한 네모만 잘라낸 투명 WebP (무손실). 글자는 같이 오려진 바탕색을 빼 흰 테두리가 안 남게 */
+async function cutout(rgb: Buffer, mask: Uint8Array, w: number, h: number, kind: SplitKind): Promise<Omit<FullResLayer, "label" | "kind"> | null> {
   let x0 = w, y0 = h, x1 = -1, y1 = -1, n = 0;
   for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) if (mask[y * w + x] > 8) { n++; if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; }
   // 그림의 0.05% 도 안 되면 못 오린 것으로 본다
@@ -115,7 +115,8 @@ async function cutout(rgb: Buffer, mask: Uint8Array, w: number, h: number): Prom
       out[d + 3] = mask[(y0 + y) * w + (x0 + x)];
     }
   }
-  const webp = await sharp(out, { raw: { width: bw, height: bh, channels: 4 } }).webp({ lossless: true }).toBuffer();
+  const px = kind === "text" ? knockOutBackground(out, bw, bh) : out;
+  const webp = await sharp(Buffer.from(px.buffer, px.byteOffset, px.byteLength), { raw: { width: bw, height: bh, channels: 4 } }).webp({ lossless: true }).toBuffer();
   return { image: `data:image/webp;base64,${webp.toString("base64")}`, x: x0, y: y0, w: bw, h: bh, cover: Math.round((n / (w * h)) * 1000) / 1000 };
 }
 
@@ -135,7 +136,7 @@ export async function splitFullRes(input: { image: string; hint?: string }): Pro
     targets.map(async (t) => {
       try {
         const mask = await maskFor(imageUrl, t, w, h);
-        const layer = mask ? await cutout(rgb, mask, w, h) : null;
+        const layer = mask ? await cutout(rgb, mask, w, h, t.kind) : null;
         if (!layer || !mask) misses.push(t.label);
         return layer && mask ? { t, mask, layer } : null;
       } catch {
