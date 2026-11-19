@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { MAX_TARGETS, parseTargets, softenMask, toPixelBox } from "./splitTargets";
+import { MAX_TARGETS, knockOutBackground, parseTargets, softenMask, toPixelBox } from "./splitTargets";
 
 /**
  * 원본 크기로 나누기 시험 (2026-11-19 사용자 "포토샵 느낌으로 옮기고 고치되 화질이 깨지면 안 된다"):
@@ -84,5 +84,62 @@ describe("가장자리 다듬기", () => {
 
   it("빈 마스크는 그대로 비어 있다", () => {
     expect(softenMask(new Uint8Array(W * H), W, H).every((v) => v === 0)).toBe(true);
+  });
+});
+
+/**
+ * 글자 흰 테두리 빼기 (2026-11-19 사용자 "글자 흰 테두리 빼기도 같이"): 글자 레이어가 글자 주변 바탕까지 같이 오려져
+ * 어두운 곳으로 옮기면 흰 테두리가 보였다. 테두리 색으로 바탕색을 정해 그 색과 비슷한 픽셀만 투명하게,
+ * 반쯤 섞인 가장자리는 바탕색을 덜어 낸다. 바탕이 여러 색(사진)이거나 글자색이 바탕과 비슷하면 건드리지 않는다.
+ */
+describe("글자 흰 테두리 빼기", () => {
+  const W = 30, H = 20;
+  /** 흰 바탕(불투명) 안에 진한 갈색 글자 막대 (x 10~19, y 6~13), 테두리 바깥 1칸은 투명 */
+  const card = (bg: [number, number, number] | ((x: number, y: number) => [number, number, number]) = [250, 250, 250]) => {
+    const a = new Uint8Array(W * H * 4);
+    for (let y = 1; y < H - 1; y++)
+      for (let x = 1; x < W - 1; x++) {
+        const i = (y * W + x) * 4;
+        const ink = x >= 10 && x < 20 && y >= 6 && y < 14;
+        const c: [number, number, number] = ink ? [70, 35, 10] : typeof bg === "function" ? bg(x, y) : bg;
+        a[i] = c[0];
+        a[i + 1] = c[1];
+        a[i + 2] = c[2];
+        a[i + 3] = 255;
+      }
+    return a;
+  };
+  const A = (a: Uint8Array, x: number, y: number) => a[(y * W + x) * 4 + 3];
+
+  it("바탕(흰색)은 투명해지고 글자는 그대로 남는다", () => {
+    const out = knockOutBackground(card(), W, H);
+    expect(A(out, 3, 3)).toBe(0);
+    expect(A(out, 25, 15)).toBe(0);
+    expect(A(out, 15, 10)).toBe(255);
+    expect([...out.slice((10 * W + 15) * 4, (10 * W + 15) * 4 + 3)]).toEqual([70, 35, 10]);
+  });
+
+  it("반쯤 섞인 가장자리는 반투명 + 바탕색을 덜어 낸 글자색", () => {
+    const a = card();
+    const i = (10 * W + 9) * 4; // 글자 바로 왼쪽 칸을 글자·바탕 반반으로
+    a[i] = 160;
+    a[i + 1] = 142;
+    a[i + 2] = 130;
+    const out = knockOutBackground(a, W, H);
+    expect(out[i + 3]).toBeGreaterThan(60);
+    expect(out[i + 3]).toBeLessThan(230);
+    // 흰빛이 빠져 원래 글자색 쪽으로
+    expect(out[i]).toBeLessThan(130);
+  });
+
+  it("바탕이 여러 색(사진)이면 건드리지 않는다", () => {
+    const busy = card((x, y) => [(x * 37) % 256, (y * 91) % 256, ((x + y) * 53) % 256]);
+    expect(knockOutBackground(busy, W, H)).toEqual(busy);
+  });
+
+  it("글자색이 바탕과 비슷해 거의 다 지워질 것 같으면 건드리지 않는다", () => {
+    const a = card();
+    for (let i = 0; i < a.length; i += 4) if (a[i + 3]) { a[i] = 245; a[i + 1] = 245; a[i + 2] = 245; }
+    expect(knockOutBackground(a, W, H)).toEqual(a);
   });
 });
