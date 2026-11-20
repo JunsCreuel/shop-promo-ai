@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { INDUSTRIES } from "./brief";
 import { CUSTOMER_LOOKS, MEDICAL_LOOKS, briefLooks, lookChoices, slotLooks } from "./fullEngine";
-import { SITUATIONS, familyOf, formFor, situationById, situationText, situationsFor } from "./situations";
+import { SITUATIONS, familyOf, formFor, isOpenIndustry, monthPicks, situationById, situationText, situationsFor } from "./situations";
 
 /** 상황 목록 (docs/agents/situations.md, 2026-11-20 사용자 확정) */
 describe("상황 목록", () => {
@@ -174,5 +174,37 @@ describe("핵심 정보는 필수 · 병원은 휴진", () => {
     const t = situationText(sit, formFor(sit, "clinic"), { off: "12월 24일(수) ~ 26일(금)" });
     expect(t?.points).toEqual(["휴진 12월 24일(수) ~ 26일(금)"]);
     expect(t?.values).toEqual(["12월 24일(수) ~ 26일(금)"]);
+  });
+});
+
+/** 재확인 뒤 고침: 진료 시간처럼 줄이 많으면 네 줄까지 (docs/compare/55 점심시간 빠짐) */
+describe("사장님 줄 네 줄까지", () => {
+  it("진료 과목 + 진료 시간 세 줄 = 네 줄 모두", () => {
+    const sit = situationById("clinic-hours")!;
+    const t = situationText(sit, formFor(sit, "clinic"), { dept: "내과", hours: "평일 9:00~18:00\n토 9:00~13:00\n점심 13:00~14:00" });
+    expect(t?.points).toEqual(["내과", "평일 9:00~18:00", "토 9:00~13:00", "점심 13:00~14:00"]);
+  });
+});
+
+/** 해자 1: 업종 켜고 끄기 (2026-11-20 사용자 "식음료·피부·헤어가 제일 명확, 기능은 열고 닫으면 되니까") */
+describe("업종 열기", () => {
+  it("음식점·카페·피부·헤어만 열림, 나머지는 닫힘(코드는 그대로)", () => {
+    expect(INDUSTRIES.filter((i) => isOpenIndustry(i.id)).map((i) => i.id)).toEqual(["skin", "hair", "food", "cafe"]);
+  });
+});
+
+/** 해자 2: 이번 달 만들 것 (다시 오게 만드는 장치) */
+describe("이번 달 추천", () => {
+  it("열린 업종은 달마다 추천 상황 둘, 모두 그 업종의 상황", () => {
+    for (const ind of ["skin", "hair", "food", "cafe"] as const)
+      for (let m = 1; m <= 12; m++) {
+        const picks = monthPicks(ind, m);
+        expect(picks.length, `${ind} ${m}`).toBe(2);
+        for (const p of picks) expect(situationById(p.id)?.industry, p.id).toBe(ind);
+      }
+  });
+  it("닫힌 업종·업종 없음은 추천 없음", () => {
+    expect(monthPicks("clinic", 12)).toEqual([]);
+    expect(monthPicks("", 12)).toEqual([]);
   });
 });

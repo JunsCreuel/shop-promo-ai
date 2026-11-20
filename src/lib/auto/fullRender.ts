@@ -467,11 +467,17 @@ export function repeatProblems(texts: string[], seen: string[], once: string[] =
     const n = count(f, false);
     if (n > 2) out.push(`${t}가 ${n}번 나옴`);
   }
-  // 사장님이 적은 줄·값은 한 번만 (넣을 글이 아니어도 — 적은 값 그대로인 날짜 등은 앞 낱말을 바꿔 다시 쓴 줄을 잡으려고)
+  // 사장님이 적은 줄·값은 한 번만 (넣을 글이 아니어도 — 적은 값 그대로인 날짜 등은 앞 낱말을 바꿔 다시 쓴 줄을 잡으려고).
+  // 카드 안 글자는 여러 줄로 꺾여 읽히므로 (2026-11-20 docs/compare/56) 읽은 글을 모두 이어 붙인 데서도 세어 큰 쪽을 쓴다
+  // 물결(~)은 읽기가 취소선 표시로도 쓰고 날짜 범위에도 쓰여 줄 맨 앞에서 지워질 수 있다 → 이어 붙여 셀 때는 물결을 빼고 센다
+  const noTilde = (t: string) => t.replace(/~/g, "");
+  const joined = noTilde(lines.join(""));
+  const occurrences = (h: string) => (noTilde(h) ? joined.split(noTilde(h)).length - 1 : 0);
   for (const o of once) {
     const f = flat(o);
     if (f.length < 2) continue;
-    const n = count(f, true);
+    const head = f.length >= 8 ? f.slice(0, Math.ceil(f.length * 0.6)) : f;
+    const n = Math.max(count(f, true), occurrences(head));
     if (n > 1) out.push(`${o}가 ${n}번 나옴`);
   }
   return out;

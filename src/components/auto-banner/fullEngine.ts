@@ -2,7 +2,7 @@ import { formatPrice, type AiCopy } from "./copy";
 import { CREDIT_COST } from "@/lib/credits/plans";
 import type { IndustryId } from "./brief";
 import type { ShopInput } from "./options";
-import { familyOf, situationsFor, type Situation, type SituationText } from "./situations";
+import { OWNER_LINES, familyOf, situationsFor, type Situation, type SituationText } from "./situations";
 import { DRAFT_LAYOUT_IDS, type DraftAspect, type DraftInput, type DraftLayout, type DraftPaletteId, type FullLook } from "@/components/admin/fullDraft";
 
 /**
@@ -150,7 +150,7 @@ export function draftFrom(shop: ShopInput, copy: AiCopy | null, title: string, s
     headline: lines(title.replace(/\\n/g, "\n"), 2, 12).join("\n"),
     // 사장님이 적은 줄이 먼저, 세 줄까지 (없으면 AI 특징 두 줄)
     // AI 특징 가운데 사장님 줄에 이미 들어 있는 것은 뺀다 (2026-11-20 병원 시험: "국가 건강검진 · 위내시경" 다음 줄에 "국가 건강검진"이 또)
-    points: [...own, ...(copy?.points ?? []).map((p) => p.trim()).filter((p) => p && !own.some((o) => squash(o).includes(squash(p)) || squash(p).includes(squash(o)))).map((p) => p.slice(0, 20))].slice(0, own.length ? 3 : 2).join("\n"),
+    points: [...own, ...(copy?.points ?? []).map((p) => p.trim()).filter((p) => p && !own.some((o) => squash(o).includes(squash(p)) || squash(p).includes(squash(o)))).map((p) => p.slice(0, 20))].slice(0, own.length ? Math.max(3, Math.min(own.length, OWNER_LINES)) : 2).join("\n"),
     price: price.slice(0, 14),
     was: "",
   };

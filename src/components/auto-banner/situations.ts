@@ -281,6 +281,8 @@ export function formFor(sit: Situation | undefined, industry: IndustryId | ""): 
 /** values = 칸에 적은 값 그대로 (꾸밈말 없이) — 서버의 되풀이 검사가 앞 낱말을 바꿔 다시 쓴 줄도 잡게 */
 export type SituationText = { label: string; points: string[]; values: string[] };
 export const SITUATION_POINT_MAX = 30;
+/** 사장님 줄 최대 줄 수 (밑그림 특징 줄도 같은 수) */
+export const OWNER_LINES = 4;
 const FORMAT: Record<string, (v: string, sit: Situation) => string> = {
   off: (v, sit) => `${sit.industry === "clinic" ? "휴진" : "휴무"} ${v}`,
   reopen: (v) => `${v} 정상 영업`,
@@ -304,7 +306,8 @@ export function situationText(sit: Situation | undefined, form: SituationForm, e
     }
   }
   if (!points.length && label === sit.label) return null;
-  return { label: label.slice(0, 16), points: points.slice(0, 3), values: values.slice(0, 3) };
+  // 네 줄까지 (2026-11-20 재확인: 진료 과목 + 진료 시간 세 줄이면 점심시간이 빠짐)
+  return { label: label.slice(0, 16), points: points.slice(0, OWNER_LINES), values: values.slice(0, OWNER_LINES) };
 }
 
 /**
@@ -314,4 +317,86 @@ export function situationText(sit: Situation | undefined, form: SituationForm, e
 export type IndustryFamily = "general" | "medical";
 export function familyOf(industry: IndustryId | ""): IndustryFamily {
   return industry === "clinic" ? "medical" : "general";
+}
+
+/**
+ * 열린 업종 (해자 1, 2026-11-20 사용자 "식음료·피부·헤어 이쪽이 명확, 기능은 열고 닫으면 되니까"):
+ * 주문서 맨 앞에 보이는 업종. 닫힌 업종도 코드·상황 표는 그대로 두고 "그 밖의 업종"으로 접어 고를 수는 있다.
+ */
+export const OPEN_INDUSTRIES: ReadonlySet<IndustryId> = new Set(["skin", "hair", "food", "cafe"]);
+export function isOpenIndustry(industry: IndustryId | ""): boolean {
+  return Boolean(industry) && OPEN_INDUSTRIES.has(industry as IndustryId);
+}
+
+/**
+ * 이번 달 만들 것 (해자 2 "다시 오게 만드는 장치", 2026-11-20): 열린 업종 × 달(1~12)마다 상황 둘 + 짧은 까닭.
+ * 주문서 상황 카드에서 맨 앞에 "○월" 표시와 함께 보인다. 나중에 알림 메시지도 여기서 읽는다. 명절은 해마다 달이 바뀌어 대략으로.
+ */
+type Pick = [key: string, why: string];
+const MONTHLY: Partial<Record<IndustryId, Pick[][]>> = {
+  food: [
+    [["holiday", "설 연휴"], ["season", "겨울 메뉴"]],
+    [["new", "봄 신메뉴 준비"], ["lunch", "직장인 점심"]],
+    [["new", "봄 신메뉴"], ["lunch", "새 학기·새 출근"]],
+    [["season", "봄 한정"], ["group", "봄 모임"]],
+    [["group", "가정의 달 모임"], ["sale", "가정의 달"]],
+    [["season", "여름 메뉴"], ["delivery", "더위엔 배달"]],
+    [["season", "보양식"], ["delivery", "장마철 배달"]],
+    [["holiday", "여름휴가"], ["delivery", "휴가철 배달"]],
+    [["holiday", "추석 연휴"], ["season", "가을 메뉴"]],
+    [["season", "가을 한정"], ["group", "가을 모임"]],
+    [["group", "연말 모임 예약"], ["new", "겨울 신메뉴"]],
+    [["group", "송년회 예약"], ["holiday", "연말 휴무"]],
+  ],
+  cafe: [
+    [["new", "겨울 음료"], ["holiday", "설 연휴"]],
+    [["order", "밸런타인 디저트"], ["limited", "한정 디저트"]],
+    [["new", "봄 음료"], ["stamp", "새 학기 적립"]],
+    [["limited", "봄 한정"], ["sale", "벚꽃 시즌"]],
+    [["order", "어버이날 케이크"], ["goods", "선물 원두"]],
+    [["new", "여름 음료"], ["sale", "1+1 여름"]],
+    [["new", "빙수 시즌"], ["sale", "더위 할인"]],
+    [["holiday", "여름휴가"], ["limited", "여름 한정"]],
+    [["holiday", "추석 연휴"], ["goods", "추석 선물"]],
+    [["new", "가을 음료"], ["limited", "가을 디저트"]],
+    [["order", "연말 케이크 예약"], ["new", "겨울 음료"]],
+    [["order", "크리스마스 케이크"], ["holiday", "연말 휴무"]],
+  ],
+  skin: [
+    [["membership", "새해 관리 패키지"], ["holiday", "설 연휴"]],
+    [["season", "환절기 관리"], ["welcome", "새 고객"]],
+    [["season", "봄 환절기"], ["welcome", "봄맞이 첫 방문"]],
+    [["new", "봄 신규 관리"], ["membership", "봄 패키지"]],
+    [["anniversary", "가정의 달"], ["season", "자외선 준비"]],
+    [["season", "여름 진정 관리"], ["new", "여름 신규 관리"]],
+    [["season", "여름 피부"], ["welcome", "휴가 전 첫 방문"]],
+    [["holiday", "여름휴가"], ["season", "휴가 뒤 진정"]],
+    [["season", "가을 환절기"], ["holiday", "추석 연휴"]],
+    [["new", "가을 신규 관리"], ["membership", "가을 패키지"]],
+    [["anniversary", "연말 이벤트"], ["membership", "연말 패키지"]],
+    [["anniversary", "크리스마스"], ["holiday", "연말 휴무"]],
+  ],
+  hair: [
+    [["membership", "새해 정액권"], ["holiday", "설 연휴"]],
+    [["sale", "졸업·입학 펌"], ["season", "봄 스타일"]],
+    [["sale", "새 학기 펌"], ["new", "봄 신규 시술"]],
+    [["season", "봄 스타일"], ["welcome", "봄맞이 첫 방문"]],
+    [["sale", "가정의 달 펌"], ["staff", "새 디자이너"]],
+    [["season", "여름 스타일"], ["new", "여름 클리닉"]],
+    [["new", "여름 클리닉"], ["welcome", "휴가 전 첫 방문"]],
+    [["holiday", "여름휴가"], ["season", "늦여름 스타일"]],
+    [["holiday", "추석 연휴"], ["sale", "명절 전 펌"]],
+    [["season", "가을 스타일"], ["membership", "가을 정액권"]],
+    [["sale", "연말 펌"], ["staff", "새 디자이너"]],
+    [["sale", "연말 모임 전 펌"], ["holiday", "연말 휴무"]],
+  ],
+};
+export function monthPicks(industry: IndustryId | "", month: number): { id: string; why: string }[] {
+  if (!isOpenIndustry(industry)) return [];
+  const row = MONTHLY[industry as IndustryId]?.[month - 1] ?? [];
+  return row.map(([key, why]) => ({ id: `${industry}-${key}`, why })).filter((p) => situationById(p.id));
+}
+/** 한국 시간 기준 이번 달 (1~12) */
+export function kstMonth(now = new Date()): number {
+  return new Date(now.getTime() + 9 * 3600_000).getUTCMonth() + 1;
 }
