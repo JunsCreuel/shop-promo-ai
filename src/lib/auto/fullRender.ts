@@ -3,7 +3,7 @@ import sharp from "sharp";
 import { falClient, removeBackground } from "./imageGen";
 import { AUTO_MODEL, getClient, isAiConfigured } from "./analyze";
 import { feedTextsMatch } from "@/lib/event/feedImage";
-import { FULL_LOOKS, PHOTO_LOOKS, TECH_LOOKS, type DraftLayout, type FullLook } from "@/components/admin/fullDraft";
+import { FULL_LOOKS, PHOTO_LOOKS, TECH_LOOKS, type DraftLayout, type FullLook, MED_LOOKS } from "@/components/admin/fullDraft";
 
 /**
  * 전체 렌더 시험 (2026-11-17 사용자 지시 "코드 배치 말고 우리도 렌더 형식으로 한번 가 보자", 관리자 /admin/lab 에서만).
@@ -52,7 +52,7 @@ const PHOTO_HERO =
   "The hero is the object in the second image: a real photograph, already cut out. Place it large in the open area of the layout as a cut-out with a clean white sticker outline and a soft shadow. It must stay that real photograph: keep its exact shape, colors, textures and details; do not redraw, re-imagine, beautify, relight or add anything to it. It must not cover any text. Do not add any other hero object.";
 
 /** 밑그림에 묶이지 않고 새로 디자인하는 조건 (E·F·G) */
-export const FREE_LOOKS: readonly FullLook[] = ["free", "nodraft", "studio", "bleed", "block", "minimal", ...TECH_LOOKS, "retro"];
+export const FREE_LOOKS: readonly FullLook[] = ["free", "nodraft", "studio", "bleed", "block", "minimal", ...TECH_LOOKS, "retro", ...MED_LOOKS];
 
 /**
  * G 스튜디오 톤온톤 (2026-11-19 사용자가 큰 카페 브랜드의 딸기 라떼 인스타 포스터를 보여 주며 "약간 저런 느낌을 원한다").
@@ -105,7 +105,42 @@ const MINIMAL_DESIGN = [
   // 2026-11-20 카페 시험: 머리글·감성 문구·가게 이름을 상품 위아래에 두 번씩 씀
   "Every text appears only once: never repeat the label, a phrase or the shop name above and below the product.",
 ];
-const LOOK_DESIGNS: Partial<Record<FullLook, string[]>> = { bleed: BLEED_DESIGN, block: BLOCK_DESIGN, minimal: MINIMAL_DESIGN };
+/**
+ * 의료 업종군 기법 (2026-11-20 P-029 사용자 "디자인 기법 자체가 식음료에 쓰이는 기법이 있다, 병원·약국은 아예 다른 분야").
+ * 병원 레퍼런스 5장의 원리만 (consultant-notes 6장): 흰 바탕 + 신뢰색 한 계열 · 정보 위계가 주인공 · 항목 격자 · 아래 기관 띠 · 차분한 도식은 허용.
+ * 레퍼런스의 그림·문구·병원 이름·배치는 옮기지 않는다.
+ */
+const MED_COMMON = [
+  "Style: a clean, trustworthy Korean clinic information poster, as a hospital's own design team would make it: a white or very light background, ONE calm medical color family (blue, navy, teal or green) plus white, and at most one small warm accent (a yellow label bar or a highlight under one key word).",
+  "Clear information hierarchy: the clinic name small at the top, the topic as a large bold modern Korean gothic headline, one or two short lines of explanation, then the information block, and at the bottom a solid dark band in the main color holding the clinic name (plus any phone or address given in the texts).",
+  "No product hero, no food or lifestyle props, no stickers, doodles, hand lettering, film grain or emotional decorations. Simple flat line icons and calm, simplified schematic illustrations are fine.",
+  "Never draw realistic body parts or organs, surgery or procedure scenes, patients, before/after comparisons, medicine, pills or syringes, and never invent doctors, nurses or any other people.",
+];
+const MED_DESIGNS: Record<(typeof MED_LOOKS)[number], string[]> = {
+  medgrid: [
+    "Technique: information grid. Below the headline, a neat grid of 3 or 4 equal rounded cards in a light tint of the main color; each card holds one simple flat line icon related to the topic and one of the info lines as its label, with even spacing. The grid is the visual focus of the poster.",
+  ],
+  medchart: [
+    "Technique: calm medical diagram. A large, soft, semi-transparent schematic illustration related to the topic (a simplified outline diagram in a light tint of the main color, nothing realistic or graphic) sits in the upper-right background behind the headline. Below, the info lines as a clean checklist with small check icons inside one light rounded panel.",
+  ],
+  mednotice: [
+    "Technique: date-card notice. Each info line that contains a date, day or time sits in its own card shaped like a simple calendar page (a colored top strip with two small binding rings and a white body), 2 or 3 cards side by side, large and easy to read. The lower part may hold one friendly, simple flat illustration that suits the season (no people). Other info lines go small below the cards.",
+  ],
+  medclean: [
+    "Technique: clean notice. The headline large at the top, one calm visual in the middle (a soft geometric shape, a simple flat line illustration, or a bright, empty, tidy clinic waiting room photo with no people and no readable signs), and the info lines centered below it, separated by thin divider lines.",
+  ],
+  medprofile: [
+    "Technique: staff profile. The person from the second image as a clean cut-out portrait filling most of the right half, in front of a solid panel of the main color that is split from a white area by one diagonal edge. On the left: the headline, then the info lines as a checklist with check marks, and at the bottom a rounded pill holding the contact line if one is given.",
+  ],
+};
+const isMed = (look: FullLook): look is (typeof MED_LOOKS)[number] => (MED_LOOKS as readonly string[]).includes(look);
+
+const LOOK_DESIGNS: Partial<Record<FullLook, string[]>> = {
+  bleed: BLEED_DESIGN,
+  block: BLOCK_DESIGN,
+  minimal: MINIMAL_DESIGN,
+  ...Object.fromEntries(MED_LOOKS.map((l) => [l, [...MED_DESIGNS[l], ...MED_COMMON]])),
+};
 
 /**
  * 디자인 기법 8가지 (2026-11-20 사용자 "기법을 내가 설명해 주면 그 기법을 준수해서 생성형 AI 의 디자인과 문구가 들어가야 해", 선택 A).
@@ -271,7 +306,8 @@ function situationLines(sit: SituationHint): string[] {
   if (sit.hero === "info")
     return [
       "This is an information notice, not a product ad: the hero is the information. Make the headline very large, then set the info lines as a clean, well-spaced list or checklist that is easy to read at a glance. Instead of a big product, use at most one calm, simple supporting visual (a soft illustration or one related object, about 25-35% of the poster's height).",
-      "Never draw people's bodies or organs, medical procedures, before/after comparisons, medicine, pills or injections.",
+      // 2026-11-20 병원 레퍼런스: 차분한 도식 그래픽은 실제 병원 포스터에도 쓰인다 (P-029)
+      "Never draw realistic body parts or organs, medical procedures, patients, before/after comparisons, medicine, pills or injections; a calm, simplified schematic diagram is acceptable.",
       OVERRIDE,
     ];
   return [];
@@ -357,7 +393,9 @@ function freePrompt(input: FullPromptInput, look: FullLook, q: (t: string) => st
       : `${photo ? "The first image" : "This image"} is a rough draft of ${FORMAT[input.aspect]} Korean promotional image for a ${industry}. Use it ONLY for its content (which texts, which product); do not copy its layout, fonts, colors, boxes or band.`;
   const sit = input.situation;
   const person = sit?.hero === "person";
-  const hero = person
+  // 의료 기법은 상품 주인공이 없다 — 분석이 정한 주인공 설명(의사·환자 장면 등)도 쓰지 않는다
+  const med = isMed(look);
+  const hero = person || med
     ? ""
     : photo
       ? PRODUCT_FROM_PHOTO
@@ -379,7 +417,7 @@ function freePrompt(input: FullPromptInput, look: FullLook, q: (t: string) => st
     `Apart from the given texts${input.noMood ? "" : ", at most two emotional phrases"}${bigWord ? ` and the ${look === "studio" ? "background" : "English"} word ${q(bigWord)}` : ""}${english ? ` and the words ${q(english)}` : ""}, add no other words, numbers, prices, percentages, dates, logos or watermarks. ${bigWord || english ? "No other English words." : "Short English decoration words are not allowed either."}`,
     // 2026-11-20 버거 시험: 듀오톤·미니멀이 포스터를 벽에 붙인 목업 사진으로 그림 · 풀 사진 뒤에 흐린 사람
     "The poster design itself fills the whole image edge to edge. Never show it as a mockup: no printed sheet, paper edge, frame, wall, table or shadow around the poster.",
-    modelHero || person ? "No other people, not even blurred in the background." : "No people, not even blurred in the background, unless the product description asks for one.",
+    med && !person ? "No people at all, not even blurred in the background." : modelHero || person ? "No other people, not even blurred in the background." : "No people, not even blurred in the background, unless the product description asks for one.",
   ]
     .filter(Boolean)
     .join("\n");

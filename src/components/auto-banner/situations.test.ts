@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { INDUSTRIES } from "./brief";
-import { CUSTOMER_LOOKS, slotLooks } from "./fullEngine";
-import { SITUATIONS, formFor, situationById, situationText, situationsFor } from "./situations";
+import { CUSTOMER_LOOKS, MEDICAL_LOOKS, briefLooks, lookChoices, slotLooks } from "./fullEngine";
+import { SITUATIONS, familyOf, formFor, situationById, situationText, situationsFor } from "./situations";
 
 /** 상황 목록 (docs/agents/situations.md, 2026-11-20 사용자 확정) */
 describe("상황 목록", () => {
@@ -37,7 +37,7 @@ describe("상황 목록", () => {
     for (const s of SITUATIONS) {
       expect(s.looks, s.id).toHaveLength(4);
       expect(new Set(s.looks).size, s.id).toBe(4);
-      for (const l of s.looks) expect(CUSTOMER_LOOKS as readonly string[], s.id).toContain(l);
+      for (const l of s.looks) expect(lookChoices(s.industry, s) as string[], s.id).toContain(l);
     }
   });
 
@@ -128,5 +128,30 @@ describe("상황 칸 → 포스터 글", () => {
     expect(situationText(undefined, formFor(undefined, ""), {})).toBeNull();
     const sale = situationById("hair-sale")!;
     expect(situationText(sale, formFor(sale, "hair"), {})).toBeNull();
+  });
+});
+
+/** 업종군마다 디자인 기법 따로 (2026-11-20 P-029 사용자 "병원·약국은 아예 다른 분야라 무조건 동일하게 적용하면 안 된다") */
+describe("업종군 · 의료 기법", () => {
+  it("병원은 의료 업종군, 나머지는 일반", () => {
+    expect(familyOf("clinic")).toBe("medical");
+    for (const id of ["skin", "nail", "hair", "food", "cafe", "fitness", "academy", "store", "etc", ""] as const) expect(familyOf(id), id).toBe("general");
+  });
+  it("병원 상황의 디자인은 의료 기법과 미니멀만, 일반 업종은 의료 기법을 안 쓴다", () => {
+    for (const s of situationsFor("clinic")) for (const l of s.looks) expect([...MEDICAL_LOOKS, "minimal"], s.id).toContain(l);
+    for (const s of SITUATIONS.filter((x) => x.industry !== "clinic")) for (const l of s.looks) expect(MEDICAL_LOOKS as readonly string[], s.id).not.toContain(l);
+  });
+  it("의료진 프로필은 사람 소개에서만 고를 수 있다", () => {
+    expect(lookChoices("clinic", situationById("clinic-staff"))).toContain("medprofile");
+    expect(lookChoices("clinic", situationById("clinic-condition"))).not.toContain("medprofile");
+    expect(lookChoices("hair", undefined)).toEqual([...CUSTOMER_LOOKS]);
+  });
+});
+
+describe("업종군 · 장마다 디자인", () => {
+  it("병원에서 상황을 안 고르면 의료 기본, 예전에 고른 일반 디자인은 무시", () => {
+    expect(briefLooks([], 4, "clinic")).toEqual(["medclean", "medgrid", "medchart", "minimal"]);
+    expect(briefLooks(["studio", "retro"], 4, "clinic")).toEqual(["medclean", "medgrid", "medchart", "minimal"]);
+    expect(briefLooks(["studio"], 2, "hair")).toEqual(["studio", "studio"]);
   });
 });

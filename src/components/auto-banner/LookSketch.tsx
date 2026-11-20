@@ -148,6 +148,54 @@ export function LookSketch({ look }: { look: CustomerLook }) {
           </>
         )}
         {(look === "free" || look === "now" || look === "real") && <path d="M20 30h40M20 38h28" className={line} />}
+        {/* 의료 디자인 (2026-11-20 P-029): 제목 · 내용 · 아래 기관 띠가 공통 */}
+        {look.startsWith("med") && <rect x="2" y="86" width="76" height="12" className={line} />}
+        {look.startsWith("med") && <path d="M12 12h16M12 20h44" className={line} strokeWidth="2" />}
+        {look === "medgrid" && (
+          <>
+            {/* 아이콘 칸 격자 */}
+            <rect x="12" y="34" width="25" height="22" rx="3" className={line} />
+            <rect x="43" y="34" width="25" height="22" rx="3" className={line} />
+            <rect x="12" y="60" width="25" height="22" rx="3" className={line} />
+            <rect x="43" y="60" width="25" height="22" rx="3" className={line} />
+          </>
+        )}
+        {look === "medchart" && (
+          <>
+            {/* 뒤에 흐린 도식 + 체크 목록 판 */}
+            <path d="M50 14c14 0 18 14 10 22s-4 16 6 20" className={line} />
+            <rect x="12" y="50" width="56" height="30" rx="3" className={line} />
+            <path d="M18 58l2 2 4-4M28 58h30M18 68l2 2 4-4M28 68h24" className={line} />
+          </>
+        )}
+        {look === "mednotice" && (
+          <>
+            {/* 달력 모양 날짜 카드 셋 */}
+            {[10, 32, 54].map((x) => (
+              <g key={x}>
+                <rect x={x} y="34" width="16" height="22" rx="2" className={line} />
+                <path d={`M${x} 40h16M${x + 4} 32v4M${x + 12} 32v4M${x + 4} 48h8`} className={line} />
+              </g>
+            ))}
+            <path d="M12 66h56M20 74h40" className={line} />
+          </>
+        )}
+        {look === "medclean" && (
+          <>
+            {/* 가운데 차분한 그림 하나 + 가는 선으로 나눈 정보 */}
+            <circle cx="40" cy="44" r="13" className={line} />
+            <path d="M18 64h44M24 70h32M18 76h44" className={line} />
+          </>
+        )}
+        {look === "medprofile" && (
+          <>
+            {/* 오른쪽 인물 컷아웃 + 대각선 판 · 왼쪽 체크 목록 */}
+            <path d="M44 26l34 0v60H34z" className={line} />
+            <circle cx="58" cy="44" r="8" className={line} />
+            <path d="M46 86c0-14 6-22 12-22s12 8 12 22" className={line} />
+            <path d="M12 40l2 2 4-4M20 40h10M12 50l2 2 4-4M20 50h12M12 60l2 2 4-4M20 60h8" className={line} />
+          </>
+        )}
       </svg>
     </span>
   );

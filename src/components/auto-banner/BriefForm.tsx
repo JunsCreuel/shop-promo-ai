@@ -3,7 +3,7 @@
 import { useRef, useState, type ReactNode } from "react";
 import { PURPOSES, type MenuItem, type Purpose, type ShopInput } from "./options";
 import { exampleFor } from "./examples";
-import { CUSTOMER_LOOKS, LOOK_INFO, isFullSize, lookImage, situationThumbs, slotLooks, type CustomerLook } from "./fullEngine";
+import { LOOK_INFO, briefLooks, isFullSize, lookChoices, lookImage, situationThumbs, type CustomerLook } from "./fullEngine";
 import { situationById, type SituationHero } from "./situations";
 import { LookSketch } from "./LookSketch";
 import { CONTENT_MAX, COPY_MODES, INDUSTRIES, MODEL_MAX, OWN_MAX, OWN_POINTS, OWN_TITLE_LINES, briefForm, type Brief, type OwnCopy } from "./brief";
@@ -471,14 +471,14 @@ export function BriefForm(p: Props) {
         <Row title="디자인" optional count={showLooks ? `${p.brief.looks.length}/${maxLooks}` : undefined}>
           {!showLooks ? (
             <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
-              <p className="text-sm text-body">{slotLooks([], maxLooks, sit).map((l) => LOOK_INFO[l].name).join(" · ")}</p>
+              <p className="text-sm text-body">{briefLooks([], maxLooks, p.brief.industry, sit).map((l) => LOOK_INFO[l].name).join(" · ")}</p>
               <button type="button" onClick={() => setLookOpen(true)} className="press h-10 rounded-btn border border-line bg-white px-4 text-sm font-medium text-ink hover:border-ink">
                 직접 고르기
               </button>
             </div>
           ) : (
           <div className="grid grid-cols-3 gap-3 sm:grid-cols-4 sm:gap-4" role="group" aria-label="디자인">
-            {CUSTOMER_LOOKS.map((id) => {
+            {lookChoices(p.brief.industry, sit).map((id) => {
               const on = p.brief.looks.includes(id);
               return (
                 <button key={id} type="button" onClick={() => toggleLook(id)} aria-pressed={on} className="group text-left">

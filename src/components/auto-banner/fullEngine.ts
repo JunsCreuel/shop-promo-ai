@@ -2,7 +2,7 @@ import { formatPrice, type AiCopy } from "./copy";
 import { CREDIT_COST } from "@/lib/credits/plans";
 import type { IndustryId } from "./brief";
 import type { ShopInput } from "./options";
-import { situationsFor, type Situation, type SituationText } from "./situations";
+import { familyOf, situationsFor, type Situation, type SituationText } from "./situations";
 import { DRAFT_LAYOUT_IDS, type DraftAspect, type DraftInput, type DraftLayout, type DraftPaletteId, type FullLook } from "@/components/admin/fullDraft";
 
 /**
@@ -31,8 +31,10 @@ export const DEFAULT_LOOKS: readonly CustomerLook[] = ["studio", "retro", "arch"
  * 감성 사진·콜라주·사진 콜라주 (2026-11-19~20) · 스플릿·벤토 그리드·영수증 (2026-11-20 배포 ad65cac 에 잠깐 열렸다 뺌)
  */
 export const LEGACY_LOOKS = ["free", "now", "real", "halves", "bento", "receipt"] as const satisfies readonly FullLook[];
-export type CustomerLook = (typeof CUSTOMER_LOOKS)[number] | (typeof LEGACY_LOOKS)[number];
-export const ALL_CUSTOMER_LOOKS = [...CUSTOMER_LOOKS, ...LEGACY_LOOKS] as const;
+export type CustomerLook = (typeof CUSTOMER_LOOKS)[number] | (typeof LEGACY_LOOKS)[number] | (typeof MEDICAL_LOOKS)[number];
+/** 의료 업종군(병원·한의원·치과) 디자인 (2026-11-20 P-029). 일반 디자인 10가지 대신 이것 + 미니멀 */
+export const MEDICAL_LOOKS = ["medgrid", "medchart", "mednotice", "medclean", "medprofile"] as const satisfies readonly FullLook[];
+export const ALL_CUSTOMER_LOOKS = [...CUSTOMER_LOOKS, ...LEGACY_LOOKS, ...MEDICAL_LOOKS] as const;
 /** img = 기본 레퍼런스 그림 (없으면 null → 짜임 그림 LookSketch, 배포 뒤 실제 결과로 채움) */
 export const LOOK_INFO: Record<CustomerLook, { name: string; img: string | null }> = {
   // 기본 그림 (업종 안 고름·기타) = 음식점 예시 (2026-11-20 상품을 크게 바꾼 뒤 실제 엔진, 모퉁이 버거, 가짜 가게), 없는 것은 카페 예시
@@ -50,6 +52,12 @@ export const LOOK_INFO: Record<CustomerLook, { name: string; img: string | null 
   pattern: { name: "반복 패턴", img: "/create/looks/food/pattern.webp" },
   retro: { name: "레트로", img: "/create/looks/food/retro.webp" },
   free: { name: "감성 사진", img: "/create/looks/free.webp" },
+  // 의료 업종군 (2026-11-20 P-029) — 예시 그림은 실제 시험 뒤 채움
+  medgrid: { name: "안내 격자", img: null },
+  medchart: { name: "검진·도식", img: null },
+  mednotice: { name: "날짜 카드", img: null },
+  medclean: { name: "깔끔한 안내", img: null },
+  medprofile: { name: "의료진 프로필", img: null },
   now: { name: "콜라주", img: "/create/looks/now.webp" },
   real: { name: "사진 콜라주", img: "/create/looks/real.webp" },
 };
@@ -181,4 +189,25 @@ export const OWNER_LINE_MAX = 40;
 export function ownerLines(draft: DraftInput, shop: ShopInput, sit?: SituationText | null): string[] {
   const mine = new Set([...(sit?.points ?? []), shop.benefit.trim(), shop.period.trim()].filter(Boolean).map((l) => l.slice(0, OWNER_LINE_MAX)));
   return draft.points.split("\n").filter((l) => mine.has(l));
+}
+
+/**
+ * "직접 고르기"에 보일 디자인 (2026-11-20 P-029 업종군마다 따로): 의료 업종군은 의료 디자인 + 미니멀
+ * (의료진 프로필은 사람 소개에서만 — 사진 속 인물이 있어야 그릴 수 있어서), 나머지는 일반 디자인 10가지.
+ */
+export function lookChoices(industry: IndustryId | "", situation?: Pick<Situation, "hero">): CustomerLook[] {
+  if (familyOf(industry) !== "medical") return [...CUSTOMER_LOOKS];
+  return [...MEDICAL_LOOKS.filter((l) => l !== "medprofile" || situation?.hero === "person"), "minimal"];
+}
+
+/** 의료 업종군에서 상황을 안 골랐을 때 그리는 넷 */
+const MEDICAL_DEFAULT: Pick<Situation, "looks"> = { looks: ["medclean", "medgrid", "medchart", "minimal"] };
+/**
+ * 주문서 값으로 장마다 디자인 정하기 (2026-11-20 P-029): 고른 디자인 중 이 업종군에서 쓸 수 있는 것만,
+ * 안 고르면 상황의 넷, 상황도 없으면 업종군 기본(의료면 MEDICAL_DEFAULT).
+ */
+export function briefLooks(chosen: readonly CustomerLook[], count: number, industry: IndustryId | "", situation?: Situation): CustomerLook[] {
+  const choices = lookChoices(industry, situation);
+  const ok = chosen.filter((l) => choices.includes(l));
+  return slotLooks(ok, count, situation ?? (familyOf(industry) === "medical" ? MEDICAL_DEFAULT : undefined));
 }

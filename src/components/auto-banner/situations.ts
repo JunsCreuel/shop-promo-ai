@@ -108,15 +108,16 @@ const TABLE: Record<IndustryId, Row[]> = {
     ["holiday", "휴무 안내", "info", NOTICE, "holiday"],
     ["move", "오픈·이전 안내", "number", NUMBER, "open"],
   ],
+  // 의료 업종군 = 의료 디자인만 (2026-11-20 P-029 사용자 "병원·약국은 아예 다른 분야")
   clinic: [
-    ["condition", "질환·증상 안내", "info", ["annotate", "minimal", "block", "arch"], "event"],
-    ["hours", "진료 과목·시간 안내", "info", ["minimal", "block", "arch", "annotate"], "price"],
-    ["staff", "새 원장·의료진 소개", "person", ["minimal", "arch", "bleed", "studio"], "open"],
-    ["holiday", "휴진·진료 시간 변경", "info", NOTICE, "holiday"],
-    ["open", "개원 안내", "info", ["minimal", "arch", "block", "annotate"], "open"],
-    ["checkup", "건강검진 안내", "info", ["minimal", "block", "annotate", "arch"], "event"],
-    ["vaccine", "예방접종 안내", "info", ["minimal", "block", "annotate", "arch"], "event"],
-    ["parking", "오시는 길·주차 안내", "info", ["minimal", "block", "annotate", "arch"], "holiday"],
+    ["condition", "질환·증상 안내", "info", ["medchart", "medgrid", "medclean", "minimal"], "event"],
+    ["hours", "진료 과목·시간 안내", "info", ["medgrid", "medclean", "minimal", "mednotice"], "price"],
+    ["staff", "새 원장·의료진 소개", "person", ["medprofile", "medclean", "minimal", "medgrid"], "open"],
+    ["holiday", "휴진·진료 시간 변경", "info", ["mednotice", "medclean", "minimal", "medgrid"], "holiday"],
+    ["open", "개원 안내", "info", ["medclean", "medgrid", "minimal", "medchart"], "open"],
+    ["checkup", "건강검진 안내", "info", ["medchart", "medgrid", "medclean", "minimal"], "event"],
+    ["vaccine", "예방접종 안내", "info", ["medgrid", "medclean", "medchart", "minimal"], "event"],
+    ["parking", "오시는 길·주차 안내", "info", ["medclean", "medgrid", "minimal", "mednotice"], "holiday"],
   ],
   academy: [
     ["course", "신학기·방학 특강 모집", "info", ["block", "annotate", "retro", "minimal"], "event"],
@@ -298,4 +299,13 @@ export function situationText(sit: Situation | undefined, form: SituationForm, e
   }
   if (!points.length && label === sit.label) return null;
   return { label: label.slice(0, 16), points: points.slice(0, 3) };
+}
+
+/**
+ * 업종군 (2026-11-20 P-029 사용자 "디자인 기법 자체가 식음료에 쓰이는 기법이 있다, 병원·약국은 아예 다른 분야라 무조건 동일하게 적용하면 안 된다").
+ * general = 식음료·뷰티·생활 (일반 디자인 10가지) · medical = 병원·한의원·치과 (의료 디자인, fullEngine MEDICAL_LOOKS). 약국은 법 확인 뒤 medical 로.
+ */
+export type IndustryFamily = "general" | "medical";
+export function familyOf(industry: IndustryId | ""): IndustryFamily {
+  return industry === "clinic" ? "medical" : "general";
 }

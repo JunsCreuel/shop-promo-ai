@@ -18,7 +18,7 @@ import { moodFrom, parsePrompt, type Parsed } from "./parse";
 import { clearPrompt, peekPrompt } from "./promptStore";
 import { BriefForm } from "./BriefForm";
 import { EMPTY_BRIEF, INDUSTRIES, briefSituationText, briefText, missingOf, ownCopy, shopForForm, type Brief } from "./brief";
-import { FULL_SIZE_ASPECT, LOOK_INFO, draftFrom, fullCost, fullCount, isFullSize, ownerLines, slotLooks } from "./fullEngine";
+import { FULL_SIZE_ASPECT, LOOK_INFO, briefLooks, draftFrom, fullCost, fullCount, isFullSize, ownerLines } from "./fullEngine";
 import { situationById } from "./situations";
 import { MakeProgress } from "./MakeProgress";
 import { makeSteps, type SlotState } from "./makeSteps";
@@ -307,7 +307,7 @@ export default function AutoCreate({ initialName = "", initialIndustry = "", per
         sizeId: fullSize,
         draft,
         aspect: FULL_SIZE_ASPECT[fullSize],
-        looks: slotLooks(brief.looks, fullCount(trial, situationById(brief.situation)), situationById(brief.situation)),
+        looks: briefLooks(brief.looks, fullCount(trial, situationById(brief.situation)), brief.industry, situationById(brief.situation)),
         industry: brief.industry,
         industryEn: r.result.design.industry ?? "",
         subject: r.result.design.subject,
@@ -1116,7 +1116,7 @@ export default function AutoCreate({ initialName = "", initialIndustry = "", per
           brief={brief}
           shop={shop}
           purpose={opt.purpose}
-          looks={slotLooks(brief.looks, fullCount(trial, situationById(brief.situation)), situationById(brief.situation))}
+          looks={briefLooks(brief.looks, fullCount(trial, situationById(brief.situation)), brief.industry, situationById(brief.situation))}
           cost={isFullSize(sizeNow) ? fullCost(trial, situationById(brief.situation)) : CREDIT_COST.analyze}
           busy={generating}
           onSubmit={submit}

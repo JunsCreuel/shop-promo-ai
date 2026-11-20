@@ -343,3 +343,21 @@ describe("상황별 주인공", () => {
     expect(plain).not.toContain("This poster announces");
   });
 });
+
+/** 의료 기법 (2026-11-20 P-029) */
+describe("의료 기법", () => {
+  const base = { texts: ["역류성 식도염 진료", "속쓰림", "한빛 내과의원"], art: "collage" as const, subject: "doctor consulting a patient", industry: "internal medicine clinic", aspect: "3:4" as const };
+  it("신뢰색·기관 띠·사람 없음, 분석의 주인공 설명(의사 등)은 쓰지 않는다", () => {
+    const p = fullPrompt({ ...base, look: "medgrid", situation: { label: "질환·증상 안내", hero: "info" } });
+    expect(p).toContain("ONE calm medical color family");
+    expect(p).toContain("solid dark band");
+    expect(p).not.toContain("doctor consulting a patient");
+    expect(p).toContain("No people at all");
+    expect(p).not.toContain("Colors come from the product");
+  });
+  it("도식은 허용, 사실적인 장기·시술은 금지", () => {
+    const p = fullPrompt({ ...base, look: "medchart", situation: { label: "질환·증상 안내", hero: "info" } });
+    expect(p).toContain("schematic");
+    expect(p).toMatch(/Never draw realistic body parts or organs/);
+  });
+});
