@@ -7,7 +7,7 @@ import { HOME_HREF, SITE } from "@/config/site";
 import { baseFromHeaders, ogFor } from "@/lib/og";
 import { MobileMenu } from "@/components/landing/MobileMenu";
 import { HeroInput } from "@/components/landing/HeroInput";
-import { ShowcaseStrip } from "@/components/landing/ShowcaseStrip";
+import { SituationGallery } from "@/components/landing/SituationGallery";
 import { HeroScene } from "@/components/landing/story/HeroScene";
 import { RevealWords } from "@/components/landing/story/RevealWords";
 import { PlanTable } from "@/components/pricing/PlanTable";
@@ -15,8 +15,6 @@ import { Editable as E, SiteTextProvider } from "@/components/content/SiteText";
 import { LogoutButton } from "@/components/auth/LogoutButton";
 import { getSessionUser } from "@/lib/auth/session";
 import { getSiteContent } from "@/lib/content/store";
-import { landingShowcase } from "@/lib/showcase/store";
-import { DEFAULT_SHOWCASE } from "@/lib/showcase/defaults";
 import { HelpGrid } from "@/components/help/HelpGrid";
 import { SiteFooter } from "@/components/layout/SiteFooter";
 import { FunnelPing } from "@/components/funnel/FunnelPing";
@@ -29,8 +27,9 @@ import { FunnelPing } from "@/components/funnel/FunnelPing";
  * 구성
  * 1. 떠 있는 알약 메뉴
  * 2. 첫 화면 — 왼쪽 제목·설명·입력창만 (알약 머리글·점 세 개 특징은 2026-11-17 사용자 지시로 없앰), 오른쪽 결과물 3장. 뒤에 앞 결과물을 흐리게 깔아 밝게 녹임
- * 3. 예시 띠 (관리자가 올린 결과물, 없으면 기본)
- * 4. 큰 한 문장
+ * 3. 큰 한 문장
+ * 4. 상황별 예시 (업종 탭 → 상황 포스터). 예전 "히어로 바로 아래 흐르는 예시 띠"는 캠펭과 자리·모양이 같아 2026-11-20 사용자 지적으로 뺌
+ *    (띠 부품 ShowcaseStrip · 관리자 /admin/showcase 는 그대로 둠)
  * (챕터 01 적기 · 02 고르기 · 03 고치고 뽑기는 2026-11-17 사용자 지시로 뺌)
  * 6. 요금제 · 7. 자주 묻는 질문(크몽 고객센터 형식, 답변은 /help) · 8. 마지막 안내 · 공용 푸터(SiteFooter)
  *
@@ -49,7 +48,7 @@ export async function generateMetadata(): Promise<Metadata> {
 const STATEMENT = "콘텐츠는 매달 새롭게, 디자인은 더 가볍게.".split(" ");
 
 export default async function Home({ searchParams }: PageProps<"/">) {
-  const [content, user, { home }, showcase] = await Promise.all([getSiteContent(), getSessionUser(), searchParams, landingShowcase()]);
+  const [content, user, { home }] = await Promise.all([getSiteContent(), getSessionUser(), searchParams]);
   // 로그인했으면 첫 화면 대신 작업 화면으로 (관리자는 ?home=1 로 첫 화면 글자를 고치러 들어온다)
   if (user && home !== "1") redirect("/create");
   return (
@@ -113,14 +112,20 @@ export default async function Home({ searchParams }: PageProps<"/">) {
                 <HeroInput tone="light" className="mt-8" />
           </HeroScene>
 
-          {/* 3. 예시 띠 */}
-          <div className="px-5">
-            <ShowcaseStrip cards={showcase.length ? showcase : DEFAULT_SHOWCASE} tone="light" />
-          </div>
-
-          {/* 4. 큰 한 문장: 스크롤에 맞춰 낱말 하나씩 진해짐 */}
+          {/* 3. 큰 한 문장: 스크롤에 맞춰 낱말 하나씩 진해짐 */}
           <section className="mx-auto max-w-[920px] px-5 py-24 text-center md:py-32">
             <RevealWords words={STATEMENT} className="font-display text-2xl font-bold leading-snug md:text-3xl" />
+          </section>
+
+          {/* 4. 상황별 예시: 업종 탭 → 그 업종의 상황 포스터 (멈춘 채) */}
+          <section className="mx-auto max-w-[1000px] px-5 pb-16 md:pb-24">
+            <p className="text-sm font-medium text-brand-700">
+              <E k="situations.label" def="상황별 예시" />
+            </p>
+            <h2 className="mt-3 font-display text-xl font-bold leading-snug md:text-2xl">
+              <E k="situations.title" def="알릴 일마다 다른 홍보물" />
+            </h2>
+            <SituationGallery />
           </section>
 
           {/* 6. 요금제 */}

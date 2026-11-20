@@ -17,9 +17,9 @@ export const OUT = {
   clinic: poster("trend_clinic", "라온 에스테틱 가을 피부 수분 충전 포스터, 하늘색 바탕"),
   wellness: { src: "/styles/shop.jpg", w: 300, h: 900, alt: "예뻐졌다 웰니스 스튜디오 가을 보습 관리 X배너" },
   // 맨 앞 장 = 지금 손님 엔진의 매거진 커버 예시 (2026-11-20 사용자 "회전목마 앞장도 최신 걸로", 예전 = 콜라주 생딸기 라떼 /examples/collage-cafe.jpg).
-  // 첫 화면 예시 띠(lib/showcase/defaults.ts)에 없는 그림으로 골랐다.
+  // 상황별 예시(components/landing/situationExamples.ts)와 겹치지 않는 그림.
   cafeCover: { src: "/create/looks/cafe/studio.webp", w: 504, h: 672, alt: "달빛 카페 겨울 한정 유자 에이드 5,500원 포스터, 큰 YUZU 글자 앞에 유자 에이드 잔과 유자" },
-  // 회전목마 나머지 두 장 (2026-11-20 사용자 "나머지 두 장도 최신 걸로", 예전 = 라온 에스테틱 분홍·먹색 포스터 soft·premium). 띠에 없는 그림
+  // 회전목마 나머지 두 장 (2026-11-20 사용자 "나머지 두 장도 최신 걸로", 예전 = 라온 에스테틱 분홍·먹색 포스터 soft·premium)
   nailDuotone: { src: "/create/looks/nail/duotone.webp", w: 504, h: 672, alt: "하루 네일 겨울 시즌 아트 자석 젤 네일 45,000원 포스터, 와인색 두 톤 사진의 손" },
   skinBlock: { src: "/create/looks/skin/block.webp", w: 504, h: 672, alt: "결 피부관리실 12월 한정 수분 진정 관리 49,000원 포스터, 초록 바탕 아치 위로 튀어나온 크림과 앰플" },
 } satisfies Record<string, Output>;
