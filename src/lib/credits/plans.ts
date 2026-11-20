@@ -49,9 +49,13 @@ export function storedPlanIds(plan: CreditPlan): string[] {
  * split = 수정 화면 열기 100 (2026-11-19 사용자 선택: 한 장을 원본 크기로 나누기 — 고르기 약 10 + 오리기 6개 약 42 + 지운 배경 약 56 ≈ 110원, 한 번 연 장은 다시 열어도 무료)
  * detach = 이것도 떼기 50 (누른 물건 오리기 약 7 + 지우기 약 56원, 2026-11-19 사용자 선택). 지우개(erase)는 2026-11-20 사용자 지시 "지우개는 없애고 오브제를 이동하는 정도로만"으로 뺌
  *   (예전 엔진 첫 마무리·검수까지 원가 약 335원이라 200 이면 크레딧당 원가가 가장 비싸 건당 화면용 마진이 70% 밑으로 떨어짐)
+ * blogPhotos = 블로그 사진 한 번 300 (2026-11-20 P-035, 대표 "추천대로"): 글 읽고 자리 고르기 약 25원 + 글자 없는 사진(Seedream) 6장까지 약 60원씩 ≈ 385원 ÷ 1.45 ≈ 265 → 300.
+ *   만든 쿠폰으로 사진 6장까지(처음 사진 + 다시 그리기) 무료, 그 뒤 blogPhoto = 한 장 다시 그리기 50 (약 60원)
  */
-export const CREDIT_COST = { analyze: 250, design: 100, image: 100, imageSet: 200, edit: 150, upscale: 100, research: 200, cards: 200, rewrite: 100, blog: 200, review: 100, finish: 150, full: 650, fullTrial: 300, fullNotice: 350, redraw: 150, split: 100, detach: 50, photoCut: 50, photoSharp: 50, photoStudio: 200 } as const;
+export const CREDIT_COST = { analyze: 250, design: 100, image: 100, imageSet: 200, edit: 150, upscale: 100, research: 200, cards: 200, rewrite: 100, blog: 200, review: 100, finish: 150, full: 650, fullTrial: 300, fullNotice: 350, redraw: 150, split: 100, detach: 50, photoCut: 50, photoSharp: 50, photoStudio: 200, blogPhotos: 300, blogPhoto: 50 } as const;
 export type CreditAction = keyof typeof CREDIT_COST;
+/** 블로그 사진 한 번에 무료로 그리는 장수 (처음 사진 + 다시 그리기, credits.ts 쿠폰) */
+export const BLOG_PHOTOS_FREE = 6;
 
 /**
  * 작업 1번 원가(원, 어림). 관리자 통계의 예상 AI 원가와 요금제 마진 테스트가 같이 쓴다.
@@ -65,7 +69,7 @@ export type CreditAction = keyof typeof CREDIT_COST;
 export const RENDER_WON = 218;
 export const RENDER_TRIES = 1.45;
 const DELIVERED = Math.round(RENDER_WON * RENDER_TRIES);
-export const ACTION_COST_WON: Readonly<Record<CreditAction | "clarify" | "fill", number>> = { clarify: 10, fill: 20, analyze: 70, design: 30, image: 100, imageSet: 250, edit: 30, upscale: 59, research: 150, cards: 70, rewrite: 15, blog: 110, finish: 220, review: 45, full: 70 + 4 * DELIVERED, fullTrial: 70 + 2 * DELIVERED, fullNotice: 70 + 2 * DELIVERED, redraw: DELIVERED, split: 110, detach: 63, photoCut: 25, photoSharp: 59, photoStudio: 218 };
+export const ACTION_COST_WON: Readonly<Record<CreditAction | "clarify" | "fill", number>> = { clarify: 10, fill: 20, analyze: 70, design: 30, image: 100, imageSet: 250, edit: 30, upscale: 59, research: 150, cards: 70, rewrite: 15, blog: 110, finish: 220, review: 45, full: 70 + 4 * DELIVERED, fullTrial: 70 + 2 * DELIVERED, fullNotice: 70 + 2 * DELIVERED, redraw: DELIVERED, split: 110, detach: 63, photoCut: 25, photoSharp: 59, photoStudio: 218, blogPhotos: 25 + 6 * 60, blogPhoto: 60 };
 
 /** 크레딧 숫자 표시 (4000 → 4,000) */
 export function fmtCredits(n: number): string {
@@ -90,8 +94,8 @@ export function bundleLines(b: Bundle): string[] {
   return [b.trial && `홍보물 ${b.trial}장 (디자인 2개 중 고르기)`, b.cards && `인스타 카드뉴스 ${b.cards}세트`, b.promos && `홍보물 ${b.promos}장 (디자인 4개 중 고르기)`, b.edits && `다른 디자인 받기 ${b.edits}번`].filter((x): x is string => Boolean(x));
 }
 /** 요금제마다 켜지는 기능 */
-export type Perk = "cards" | "blog" | "research" | "printHq";
-const PERK_NAMES: Record<Perk, string> = { cards: "카드뉴스", blog: "블로그 글", research: "시장 조사", printHq: "인쇄용 고화질" };
+export type Perk = "cards" | "blog" | "research" | "printHq" | "blogPhotos";
+const PERK_NAMES: Record<Perk, string> = { cards: "카드뉴스", blog: "블로그 글", research: "시장 조사", printHq: "인쇄용 고화질", blogPhotos: "블로그 사진" };
 
 export type PlanCard = {
   id: CreditPlan;
@@ -121,7 +125,7 @@ export type PlanCard = {
   extra: string;
 };
 
-const ALL_PERKS: readonly Perk[] = ["cards", "printHq", "research", "blog"];
+const ALL_PERKS: readonly Perk[] = ["cards", "printHq", "research", "blog", "blogPhotos"];
 
 function plan(c: Omit<PlanCard, "example">): PlanCard {
   return { ...c, example: c.price === null ? "필요한 만큼 협의" : bundleLines(c.bundle).join(" + ") };
@@ -129,8 +133,8 @@ function plan(c: Omit<PlanCard, "example">): PlanCard {
 
 export const PLAN_CARDS: readonly PlanCard[] = [
   plan({ id: "free", name: "무료 체험", price: 0, credits: 300, bundle: { cards: 0, promos: 0, edits: 0, trial: 1 }, who: "처음 써 보는 분", styles: "auto", sizes: "all", quality: "미리보기 (워터마크)", keep: "7일", keepLatest: null, rollover: "—", topUp: null, perks: [], extra: "—" }),
-  plan({ id: "starter", name: "스타터", price: 15900, credits: 2050, bundle: { cards: 1, promos: 2, edits: 1 }, who: "가게 하나 · 1인 사업자", styles: "all", sizes: "all", quality: "화면용 + 인쇄용 고화질", keep: "최근 50개", keepLatest: 50, rollover: "—", topUp: 7900, perks: ["cards", "printHq"], extra: "카드뉴스" }),
-  plan({ id: "pro", name: "프로", price: 49900, credits: 6500, bundle: { cards: 2, promos: 7, edits: 5 }, who: "매달 여러 종류가 필요한 가게", styles: "all", sizes: "all", quality: "화면용 + 인쇄용 고화질", keep: "무제한", keepLatest: null, rollover: "다음 달까지", topUp: 7900, perks: ["cards", "printHq", "research", "blog"], extra: "카드뉴스 + 시장 조사" }),
+  plan({ id: "starter", name: "스타터", price: 15900, credits: 2050, bundle: { cards: 1, promos: 2, edits: 1 }, who: "가게 하나 · 1인 사업자", styles: "all", sizes: "all", quality: "화면용 + 인쇄용 고화질", keep: "최근 50개", keepLatest: 50, rollover: "—", topUp: 7900, perks: ["cards", "printHq", "blogPhotos"], extra: "카드뉴스" }),
+  plan({ id: "pro", name: "프로", price: 49900, credits: 6500, bundle: { cards: 2, promos: 7, edits: 5 }, who: "매달 여러 종류가 필요한 가게", styles: "all", sizes: "all", quality: "화면용 + 인쇄용 고화질", keep: "무제한", keepLatest: null, rollover: "다음 달까지", topUp: 7900, perks: ["cards", "printHq", "research", "blog", "blogPhotos"], extra: "카드뉴스 + 시장 조사" }),
   // 울트라 (2026-11-18): 가격을 적지 않고 별도 문의. 크레딧은 관리자가 회원 관리에서 등급을 줄 때 채우는 기본값 (계약마다 다름)
   plan({ id: "ultra", name: "울트라", price: null, credits: 20000, bundle: { cards: 0, promos: 0, edits: 0 }, who: "여러 매장 · 프랜차이즈 · 대행사", styles: "all", sizes: "all", quality: "화면용 + 인쇄용 고화질", keep: "무제한", keepLatest: null, rollover: "계약대로", topUp: null, perks: ALL_PERKS, extra: "맞춤 크레딧 + 전담 응대" }),
 ];
@@ -209,6 +213,9 @@ export const CREDIT_USES: { label: string; credits: number }[] = [
   { label: `인쇄용 고화질 (사진 1장 처음 한 번, ${perkLabel("printHq")})`, credits: CREDIT_COST.upscale },
   { label: `인스타 카드뉴스 한 세트 (글 + 표지 사진 ${fmtCredits(CREDIT_COST.cards)}, 내용 장마다 사진 ${fmtCredits(CREDIT_COST.image)} · 6장 ${fmtCredits(cardsCost(6))}, ${perkLabel("cards")})`, credits: cardsCost(6) },
   { label: "카드뉴스 한 장 문구 다시 쓰기 (더 짧게·자세히·재밌게)", credits: CREDIT_COST.rewrite },
+  // 블로그 사진 (2026-11-20 P-035)
+  { label: `블로그 사진 (글을 읽고 어울리는 사진 ${BLOG_PHOTOS_FREE}장까지, ${perkLabel("blogPhotos")})`, credits: CREDIT_COST.blogPhotos },
+  { label: `블로그 사진 한 장 다시 그리기 (${BLOG_PHOTOS_FREE}장 다음부터)`, credits: CREDIT_COST.blogPhoto },
   { label: `시장 조사 (요청에 평균 가격·다른 가게 참고, ${perkLabel("research")})`, credits: CREDIT_COST.research },
   { label: "편집기에서 직접 고치기 · 이미지 저장", credits: 0 },
 ];
@@ -250,6 +257,9 @@ export function cardsAllowed(plan: CreditPlan): boolean {
   return hasPerk(plan, "cards");
 }
 /** 블로그 글 자동 작성을 쓸 수 있는 요금제 (범위 밖이라 표에는 안 보임) */
+export function blogPhotosAllowed(plan: CreditPlan): boolean {
+  return hasPerk(plan, "blogPhotos");
+}
 export function blogAllowed(plan: CreditPlan): boolean {
   return hasPerk(plan, "blog");
 }

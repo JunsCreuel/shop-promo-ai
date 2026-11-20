@@ -41,6 +41,8 @@ const ACTION_LABEL: Record<string, string> = {
   photoCut: "사진 편집 · 배경 지우기",
   photoSharp: "사진 편집 · 선명하게",
   photoStudio: "사진 편집 · 스튜디오 사진",
+  blogPhotos: "블로그 사진 · 글 읽기",
+  blogPhoto: "블로그 사진 · 한 장 다시",
 };
 /** 한 번 쓸 때 AI 원가 (원, 대략. CLAUDE.md 요금제 결정의 계산 기준. analyze 는 배치 설계도가 붙은 뒤 약 70원, 2026-11-17 고침) */
 /** 작업 1번 원가 (원, 어림) — 요금제 마진 테스트와 같은 표 (lib/credits/plans.ts ACTION_COST_WON) */

@@ -5,7 +5,7 @@ import { FieldValue } from "firebase-admin/firestore";
 import { db } from "@/lib/firebase/admin";
 import { HttpError } from "@/lib/http";
 import type { SessionUser } from "@/lib/types";
-import { CREDIT_COST, parsePlan, planCard, type CreditAction, type CreditStatus } from "./plans";
+import { BLOG_PHOTOS_FREE, CREDIT_COST, parsePlan, planCard, type CreditAction, type CreditStatus } from "./plans";
 import { decideTrial, emptyGate, ipKey, outOfCreditsMessage, readGate } from "./trialGate";
 import { todayIn } from "@/lib/locale/format";
 
@@ -118,15 +118,18 @@ export async function chargeCredits(user: SessionUser, action: CreditAction, tic
     return { action, credits: 0, status: { plan: "pro", balance: 0, unlimited: true } };
   }
 
-  if ((action === "design" || action === "image" || action === "imageSet" || action === "review" || action === "finish" || action === "redraw") && ticketId && /^[A-Za-z0-9_-]{10,40}$/.test(ticketId)) {
-    const kind = action === "imageSet" ? "image" : action === "redraw" ? "render" : action;
+  if ((action === "design" || action === "image" || action === "imageSet" || action === "review" || action === "finish" || action === "redraw" || action === "blogPhoto") && ticketId && /^[A-Za-z0-9_-]{10,40}$/.test(ticketId)) {
+    const kind = action === "imageSet" ? "image" : action === "redraw" || action === "blogPhoto" ? "render" : action;
+    // 그리기 쿠폰은 쓰는 곳이 정해져 있다: 새 홍보물(full) 쿠폰으로 블로그 사진을, 블로그 사진 쿠폰으로 홍보물을 그리지 않게 (그림 원가가 달라서)
+    const use = action === "blogPhoto" ? "blog" : "full";
     const tref = db.collection(TICKETS).doc(ticketId);
     const used = await db.runTransaction(async (tx) => {
       const snap = await tx.get(tref);
-      const t = snap.data() as { uid?: string; design?: boolean; image?: boolean; review?: boolean; finish?: boolean; imagesLeft?: number; rendersLeft?: number; expiresAt?: number } | undefined;
+      const t = snap.data() as { uid?: string; design?: boolean; image?: boolean; review?: boolean; finish?: boolean; imagesLeft?: number; rendersLeft?: number; use?: "full" | "blog"; expiresAt?: number } | undefined;
       if (!t || t.uid !== user.uid || (t.expiresAt ?? 0) < Date.now()) return false;
       // 새 홍보물(전체 렌더) 쿠폰: 처음 그리는 4장(무료 체험 2장)까지 무료 (2026-11-19)
       if (kind === "render") {
+        if ((t.use ?? "full") !== use) return false;
         if (typeof t.rendersLeft !== "number" || t.rendersLeft <= 0) return false;
         tx.update(tref, { rendersLeft: t.rendersLeft - 1 });
         return true;
@@ -167,6 +170,11 @@ export async function chargeCredits(user: SessionUser, action: CreditAction, tic
   if (action === "full" || action === "fullTrial" || action === "fullNotice") {
     newTicket = randomBytes(18).toString("base64url");
     await db.collection(TICKETS).doc(newTicket).set({ uid: user.uid, rendersLeft: action === "full" ? FULL_RENDERS : TRIAL_RENDERS, expiresAt: Date.now() + TICKET_MS });
+  }
+  // 블로그 사진 (2026-11-20 P-035): 사진 6장까지(처음 사진 + 다시 그리기) 무료 쿠폰, 블로그 사진에만 쓴다
+  if (action === "blogPhotos") {
+    newTicket = randomBytes(18).toString("base64url");
+    await db.collection(TICKETS).doc(newTicket).set({ uid: user.uid, rendersLeft: BLOG_PHOTOS_FREE, use: "blog", expiresAt: Date.now() + TICKET_MS });
   }
   // 새 디자인·카드뉴스는 첫 사진 쿠폰을 같이 준다
   if (action === "analyze" || action === "cards") {

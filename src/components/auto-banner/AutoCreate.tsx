@@ -41,7 +41,7 @@ import { lookFromText, type PhotoLook } from "./looks";
 import { SCENE_FONTS, SCENE_FONT_LABELS, buildScene, type SceneFont, type SceneSpec } from "../scene3d/spec";
 import { canRender3d, renderScene } from "../scene3d/render";
 import { finishRegion, keyVisual, mergeFinish, styleForFont } from "../scene3d/finish";
-import { cardsAllowed, cardsCost, CREDIT_COST, fmtCredits, perkLabel, perkLockedMessage, researchAllowed, screenOnly, sizeAllowed, styleAllowed, unlockLabel, watermarkOn, type CreditStatus } from "@/lib/credits/plans";
+import { blogPhotosAllowed, cardsAllowed, cardsCost, CREDIT_COST, fmtCredits, perkLabel, perkLockedMessage, researchAllowed, screenOnly, sizeAllowed, styleAllowed, unlockLabel, watermarkOn, type CreditStatus } from "@/lib/credits/plans";
 
 /**
  * 자동 제작 화면 (/create). 입력창 하나 + 조건 설정 → 고른 크기·스타일로 디자인 1장.
@@ -1068,12 +1068,15 @@ export default function AutoCreate({ initialName = "", initialIndustry = "", per
             onSize={(id) => {
               // 카드뉴스는 따로 만드는 화면으로 (적은 내용은 가져간다)
               if (id === "cards") return router.push(`/create/cards?q=${encodeURIComponent(briefText(shop, brief, opt.purpose, "sns").slice(0, 1600))}`);
+              // 블로그 사진도 따로 만드는 화면으로 (블로그 글을 거기서 붙여 넣음, 2026-11-20 P-035)
+              if (id === "blogphoto") return router.push("/create/blog-photos");
               touched.current.add("sizes");
               setOpt((o) => ({ ...o, sizes: [id], preset: o.preset === "shop" && id !== "xbanner" ? "auto" : o.preset }));
             }}
             sizeLock={(id) => {
               if (!initialCredits || initialCredits.unlimited) return null;
               if (id === "cards") return cardsAllowed(initialCredits.plan) ? null : perkLabel("cards");
+              if (id === "blogphoto") return blogPhotosAllowed(initialCredits.plan) ? null : perkLabel("blogPhotos");
               return sizeAllowed(initialCredits.plan, id) ? null : unlockLabel("size", id) || "유료 전용";
             }}
             photos={photos}

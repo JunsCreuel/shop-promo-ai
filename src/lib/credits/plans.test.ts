@@ -83,6 +83,8 @@ describe("화면 문구", () => {
     expect(perkLabel("research")).toBe("프로·울트라 전용");
     expect(perkLockedMessage("cards")).toBe("카드뉴스는 유료 전용이에요.");
     expect(perkLockedMessage("blog")).toBe("블로그 글은 프로·울트라 전용이에요.");
+    expect(perkLabel("blogPhotos")).toBe("유료 전용");
+    expect(perkLockedMessage("blogPhotos")).toBe("블로그 사진은 유료 전용이에요.");
   });
 });
 

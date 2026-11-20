@@ -7,6 +7,7 @@ import { LOOK_INFO, briefLooks, isFullSize, lookChoices, lookImage, situationThu
 import { kstMonth, monthPicks, situationById, type SituationHero } from "./situations";
 import { LookSketch } from "./LookSketch";
 import { PhotoTools } from "./PhotoTools";
+import { CREDIT_COST } from "@/lib/credits/plans";
 import { CONTENT_MAX, COPY_MODES, INDUSTRIES, MODEL_MAX, OWN_MAX, OWN_POINTS, OWN_TITLE_LINES, briefForm, type Brief, type OwnCopy } from "./brief";
 
 /**
@@ -26,8 +27,18 @@ type Good = { id: string; kind: string; name: string; spec: string; img: ReactNo
 const shot = "rounded-[3px] shadow-float";
 
 /** 아직 없는 상품 자리 그림 (가는 선 그림, 예시 그림이 생기면 바꾼다) */
-function Sketch({ kind }: { kind: "detail" | "menu" | "coupon" }) {
+function Sketch({ kind }: { kind: "detail" | "menu" | "coupon" | "photos" }) {
   const line = "stroke-current text-faint";
+  // 블로그 사진: 글 줄 사이에 사진 두 장
+  if (kind === "photos")
+    return (
+      <svg viewBox="0 0 70 100" className="h-[78%] w-auto" aria-hidden fill="none" strokeWidth="1.5">
+        <path d="M8 8h54M8 14h40" className={line} />
+        <rect x="8" y="20" width="54" height="30" rx="2" className={line} />
+        <path d="M8 57h54M8 63h46" className={line} />
+        <rect x="8" y="69" width="54" height="24" rx="2" className={line} />
+      </svg>
+    );
   if (kind === "detail")
     return (
       <svg viewBox="0 0 60 100" className="h-[78%] w-auto" aria-hidden fill="none" strokeWidth="1.5">
@@ -97,6 +108,8 @@ const GOODS: Good[] = [
   // 온라인 크기 (2026-11-20 P-031): 예시 그림 = 실제 사이트 시험 화면에서 카페 예시(가짜 가게)를 매거진 커버로 한 장씩 그린 것
   { id: "web", kind: "온라인", name: "블로그·웹 배너", spec: "가로 16:9", img: <Img src="/create/goods/web.webp" className={`w-[90%] ${shot}`} /> },
   { id: "story", kind: "온라인", name: "스토리·세로 배너", spec: "세로 9:16", img: <Img src="/create/goods/story.webp" className={`h-[86%] w-auto ${shot}`} /> },
+  // 블로그 사진 (2026-11-20 P-035): 누르면 따로 만드는 화면으로 (카드뉴스처럼). 예시 그림은 실제 사이트에서 그려 본 뒤 바꿔 끼운다
+  { id: "blogphoto", kind: "온라인", name: "블로그 사진", spec: "글에 맞는 사진 3~6장", img: <Sketch kind="photos" /> },
   { id: "detail", kind: "온라인", name: "상세페이지", spec: "쇼핑몰 상품 상세", img: <Sketch kind="detail" />, soon: true },
   { id: "menu", kind: "인쇄", name: "메뉴판", spec: "A4 · A3", img: <Sketch kind="menu" />, soon: true },
   { id: "coupon", kind: "인쇄", name: "쿠폰", spec: "명함 · 할인권", img: <Sketch kind="coupon" />, soon: true },
@@ -474,7 +487,7 @@ export function BriefForm(p: Props) {
                 <span className="mt-3 block text-xs text-muted">{g.kind}</span>
                 <span className={`mt-0.5 block text-base font-semibold ${lock ? "text-muted" : "text-ink"}`}>{g.name}</span>
                 <span className="block text-sm tabular-nums text-muted">{g.spec}</span>
-                <span className={`mt-1.5 block text-sm tabular-nums ${lock ? "text-muted" : "font-bold text-ink"}`}>{lock ?? (g.id === "cards" ? `${p.cardsCost}크레딧~` : `${isFullSize(g.id) ? p.fullCost : p.cost}크레딧`)}</span>
+                <span className={`mt-1.5 block text-sm tabular-nums ${lock ? "text-muted" : "font-bold text-ink"}`}>{lock ?? (g.id === "cards" ? `${p.cardsCost}크레딧~` : g.id === "blogphoto" ? `${CREDIT_COST.blogPhotos}크레딧` : `${isFullSize(g.id) ? p.fullCost : p.cost}크레딧`)}</span>
               </button>
             );
           })}
