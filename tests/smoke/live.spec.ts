@@ -103,9 +103,9 @@ test.describe("시험 계정으로", () => {
     await expect(page.getByRole("heading", { name: "내 디자인" })).toBeVisible();
   });
 
-  test("내 정보", async ({ page }) => {
+  test("마이페이지", async ({ page }) => {
     await open(page, "/me");
-    await expect(page.getByRole("heading", { name: "내 정보" })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "마이페이지" })).toBeVisible();
     await expect(page.getByRole("button", { name: /로그아웃/ })).toBeVisible();
   });
 
