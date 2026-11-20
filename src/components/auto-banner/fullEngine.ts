@@ -1,7 +1,7 @@
 import { formatPrice, type AiCopy } from "./copy";
 import type { IndustryId } from "./brief";
 import type { ShopInput } from "./options";
-import type { Situation } from "./situations";
+import type { Situation, SituationText } from "./situations";
 import { DRAFT_LAYOUT_IDS, type DraftAspect, type DraftInput, type DraftLayout, type DraftPaletteId, type FullLook } from "@/components/admin/fullDraft";
 
 /**
@@ -125,16 +125,18 @@ export function paletteFor(industry: IndustryId | "", i = 0): DraftPaletteId {
 }
 
 /** 밑그림에 들어갈 글 (머리글 · 큰 제목 두 줄 · 특징 두 줄 · 가격 · 가게 이름). 가격은 첫 메뉴 가격, 없으면 혜택 */
-export function draftFrom(shop: ShopInput, copy: AiCopy | null, title: string): DraftInput {
+/** sit = 상황 칸에 적은 값 (situationText): 머리글과 특징 줄 앞자리에 그대로 넣어 글자 검사가 포스터에 있는지 확인하게 한다 (2026-11-20) */
+export function draftFrom(shop: ShopInput, copy: AiCopy | null, title: string, sit?: SituationText | null): DraftInput {
   const lines = (t: string, n: number, max: number) => t.split("\n").map((l) => l.trim()).filter(Boolean).slice(0, n).map((l) => l.slice(0, max));
   const menu = shop.menus.find((m) => m.name.trim() && m.price.trim());
   const price = menu ? formatPrice(menu.price) : shop.benefit.trim();
   return {
     shop: shop.name.trim().slice(0, 20) || "우리 가게",
     // 머리글은 한국어만 (영문은 글자 검사가 읽지 않아 늘 "빠진 글"이 됨): 직접 넣기면 적은 머리글, 자동이면 분석의 tag
-    label: ((copy?.own ? copy.label : copy?.tag) ?? "").trim().slice(0, 16),
+    label: sit?.label || ((copy?.own ? copy.label : copy?.tag) ?? "").trim().slice(0, 16),
     headline: lines(title.replace(/\\n/g, "\n"), 2, 12).join("\n"),
-    points: (copy?.points ?? []).map((p) => p.trim()).filter(Boolean).slice(0, 2).map((p) => p.slice(0, 20)).join("\n"),
+    // 상황 칸 값이 있으면 그 값이 먼저, 세 줄까지 (없으면 AI 특징 두 줄)
+    points: [...(sit?.points ?? []), ...(copy?.points ?? []).map((p) => p.trim()).filter(Boolean).map((p) => p.slice(0, 20))].slice(0, sit?.points.length ? 3 : 2).join("\n"),
     price: price.slice(0, 14),
     was: "",
   };

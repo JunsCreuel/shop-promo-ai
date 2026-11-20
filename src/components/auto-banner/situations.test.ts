@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { INDUSTRIES } from "./brief";
 import { CUSTOMER_LOOKS, slotLooks } from "./fullEngine";
-import { SITUATIONS, formFor, situationById, situationsFor } from "./situations";
+import { SITUATIONS, formFor, situationById, situationText, situationsFor } from "./situations";
 
 /** 상황 목록 (docs/agents/situations.md, 2026-11-20 사용자 확정) */
 describe("상황 목록", () => {
@@ -93,5 +93,25 @@ describe("상황별 칸", () => {
       const keys = formFor(s, s.industry).extras.map((x) => x.key);
       expect(new Set(keys).size, s.id).toBe(keys.length);
     }
+  });
+});
+
+describe("상황 칸 → 포스터 글", () => {
+  it("디자이너 소개: 이름·경력·잘하는 시술 그대로", () => {
+    const sit = situationById("hair-staff")!;
+    expect(situationText(sit, formFor(sit, "hair"), { name: "김하늘", career: "경력 8년", best: "레이어드 컷" })).toEqual({ label: "새 디자이너 소개", points: ["김하늘", "경력 8년", "레이어드 컷"] });
+  });
+  it("휴무: 날짜에 무슨 날인지 붙인다, 빈 칸은 뺀다", () => {
+    const sit = situationById("hair-holiday")!;
+    expect(situationText(sit, formFor(sit, "hair"), { off: "12월 24일(수)", reopen: "12월 27일(토)" })?.points).toEqual(["휴무 12월 24일(수)", "12월 27일(토) 정상 영업"]);
+  });
+  it("질환 안내: 머리글 = 질환 이름 + 진료, 증상은 줄마다", () => {
+    const sit = situationById("clinic-condition")!;
+    expect(situationText(sit, formFor(sit, "clinic"), { condition: "역류성 식도염", symptoms: "속쓰림\n신물이 올라옴\n잦은 트림" })).toEqual({ label: "역류성 식도염 진료", points: ["속쓰림", "신물이 올라옴", "잦은 트림"] });
+  });
+  it("상황이 없거나 칸이 없으면 null", () => {
+    expect(situationText(undefined, formFor(undefined, ""), {})).toBeNull();
+    const sale = situationById("hair-sale")!;
+    expect(situationText(sale, formFor(sale, "hair"), {})).toBeNull();
   });
 });

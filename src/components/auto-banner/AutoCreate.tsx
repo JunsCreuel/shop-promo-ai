@@ -17,7 +17,7 @@ import { STYLE_IDS, STYLE_PRESETS, orientationOf, type StyleId } from "./presets
 import { moodFrom, parsePrompt, type Parsed } from "./parse";
 import { clearPrompt, peekPrompt } from "./promptStore";
 import { BriefForm } from "./BriefForm";
-import { EMPTY_BRIEF, INDUSTRIES, briefText, missingOf, ownCopy, shopForForm, type Brief } from "./brief";
+import { EMPTY_BRIEF, INDUSTRIES, briefSituationText, briefText, missingOf, ownCopy, shopForForm, type Brief } from "./brief";
 import { FULL_SIZE_ASPECT, LOOK_INFO, draftFrom, isFullSize, slotLooks } from "./fullEngine";
 import { situationById } from "./situations";
 import { MakeProgress } from "./MakeProgress";
@@ -295,7 +295,7 @@ export default function AutoCreate({ initialName = "", initialIndustry = "", per
       const copy = brief.copyMode === "own" ? ownCopy(brief.own) : r.result.copy;
       // 상황 때문에 숨긴 칸(메뉴·혜택)은 AI 가 채운 것도 넣지 않는다 (2026-11-20 C-2)
       const shopNow = shopForForm(mergeAi({ ...shop, ...rule }, r.result.shop), brief);
-      const draft = draftFrom(shopNow, copy, copy.titles[0] ?? "");
+      const draft = draftFrom(shopNow, copy, copy.titles[0] ?? "", briefSituationText(brief));
       const trial = Boolean(initialCredits && !initialCredits.unlimited && initialCredits.plan === "free");
       const photo = photosRef.current[0] ? await photoData(photosRef.current[0], 1600, 0.88).catch(() => null) : null;
       if (id !== req.current) return;
@@ -594,7 +594,10 @@ export default function AutoCreate({ initialName = "", initialIndustry = "", per
   const eff: AutoOptions = useMemo(() => ({ ...opt, mood: moodFrom(opt.style) ?? moodFrom(text) ?? opt.mood, wish: opt.style }), [opt, text]);
   // 문구: 직접 넣기면 사장님이 적은 문구만 (AI 가 쓴 제목·부제 후보는 쓰지 않음, 2026-11-19)
   const ownText = useMemo(() => (brief.copyMode === "own" ? ownCopy(brief.own) : null), [brief.copyMode, brief.own]);
-  const aiCopy = ownText ?? (ai.status === "done" ? (ai.result?.copy ?? null) : null);
+  // 상황 칸에 적은 값은 특징 줄 맨 앞에 그대로 (예전 엔진도 홍보물에 꼭 나오게, 2026-11-20)
+  const sitText = useMemo(() => briefSituationText(brief), [brief]);
+  const baseCopy = ownText ?? (ai.status === "done" ? (ai.result?.copy ?? null) : null);
+  const aiCopy = useMemo(() => (baseCopy && sitText?.points.length ? { ...baseCopy, points: [...sitText.points, ...(baseCopy.points ?? []).filter((x) => !sitText.points.includes(x))].slice(0, 4) } : baseCopy), [baseCopy, sitText]);
   // 결과 화면에서 고른 제목·부제 후보 (AI 문구가 새로 오면 처음 후보로)
   const [pickState, setPick] = useState<{ copy: AiCopy | null; title: number; sub: number }>({ copy: null, title: 0, sub: 0 });
   const pick = pickState.copy === aiCopy ? pickState : { title: 0, sub: 0 };

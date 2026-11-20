@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { draftImage } from "@/components/admin/draftCanvas";
 import type { DraftInput } from "@/components/admin/fullDraft";
-import { ownCopy, type Brief } from "./brief";
+import { briefSituationText, ownCopy, type Brief } from "./brief";
 import { draftFrom, FULL_SIZE_ASPECT, isFullSize, LOOK_INFO, lookImage, paletteFor, type CustomerLook } from "./fullEngine";
 import { LookSketch } from "./LookSketch";
 import { PURPOSES, SIZE_SHORT, type Purpose, type ShopInput } from "./options";
@@ -25,7 +25,7 @@ const ASPECT_CLASS = { "1:1": "aspect-square", "4:5": "aspect-[4/5]", "3:4": "as
 function previewDraft(shop: ShopInput, brief: Brief, purpose: Purpose): DraftInput {
   if (brief.copyMode === "own") {
     const c = ownCopy(brief.own);
-    return draftFrom(shop, c, c.titles[0] || "큰 제목");
+    return draftFrom(shop, c, c.titles[0] || "큰 제목", briefSituationText(brief));
   }
   const first = brief.content.split(/[\n.!?]/)[0]?.trim().slice(0, 24) || "큰 제목";
   const words = first.split(/\s+/);
@@ -36,7 +36,7 @@ function previewDraft(shop: ShopInput, brief: Brief, purpose: Purpose): DraftInp
     else b = (b + " " + w).trim();
   }
   const label = PURPOSES.find((p) => p.id === purpose)?.label ?? "";
-  return draftFrom(shop, { label: "", tag: label, titles: [], subs: [], points: [] }, [a, b.slice(0, 12)].filter(Boolean).join("\n"));
+  return draftFrom(shop, { label: "", tag: label, titles: [], subs: [], points: [] }, [a, b.slice(0, 12)].filter(Boolean).join("\n"), briefSituationText(brief));
 }
 
 export function LivePreview(p: { size: string; brief: Brief; shop: ShopInput; purpose: Purpose; looks: CustomerLook[]; cost: number; busy: boolean; onSubmit: () => void }) {

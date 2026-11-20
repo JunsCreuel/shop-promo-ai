@@ -95,3 +95,18 @@ describe("업종별 레퍼런스", () => {
     }
   });
 });
+
+/** 손님이 상황 칸에 적은 값은 포스터에 반드시 (2026-11-20 사용자 "입력한 정보가 명확하게 포스터에 드러나야") */
+describe("상황 칸 값은 밑그림 글로 (글자 검사가 확인)", () => {
+  const shop = { ...EMPTY_SHOP, name: "모아 헤어", menus: [{ name: "커트", price: "20000" }] };
+  const ai = { label: "", tag: "NEW", titles: ["새 얼굴"], subs: [], points: ["AI 특징 하나", "AI 특징 둘"] };
+  it("머리글 = 상황 이름, 특징 = 적은 값이 먼저 (세 줄까지), 그 값이 그대로 글자 검사 목록에", () => {
+    const d = draftFrom(shop, ai, "새 얼굴", { label: "새 디자이너 소개", points: ["김하늘", "경력 8년", "레이어드 컷"] });
+    expect(d.label).toBe("새 디자이너 소개");
+    expect(d.points).toBe("김하늘\n경력 8년\n레이어드 컷");
+    expect(draftTexts(d)).toEqual(expect.arrayContaining(["새 디자이너 소개", "김하늘", "경력 8년", "레이어드 컷"]));
+  });
+  it("적은 값이 적으면 AI 특징으로 채운다", () => {
+    expect(draftFrom(shop, ai, "새 얼굴", { label: "휴무 안내", points: ["휴무 12월 24일"] }).points).toBe("휴무 12월 24일\nAI 특징 하나\nAI 특징 둘");
+  });
+});

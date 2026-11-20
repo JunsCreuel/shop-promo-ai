@@ -199,3 +199,32 @@ export function formFor(sit: Situation | undefined, industry: IndustryId | ""): 
   // 병원은 가격 칸을 두지 않는다 (의료 광고 — 할인·가격 유인을 막으려고, 2026-11-20 사용자 "법에 걸릴 수 있는 건 다 빼")
   return sit.industry === "clinic" ? { ...f, menus: null, offer: false } : f;
 }
+
+/**
+ * 상황 칸에 적은 값 → 포스터에 꼭 들어갈 글 (2026-11-20 사용자 "사용자가 입력한 정보가 명확하게 우리 포스터에 드러나야").
+ * 분석 AI 에게만 맡기면 빠질 수 있어서, 밑그림 글(머리글·특징 줄)에 그대로 넣는다 → 글자 검사가 그림에 있는지 확인한다.
+ * label = 머리글 (상황 이름, 질환 안내면 "○○ 진료"), points = 특징 줄 (적은 순서, 세 줄까지). 적은 값이 하나도 없으면 null.
+ */
+export type SituationText = { label: string; points: string[] };
+export const SITUATION_POINT_MAX = 30;
+const FORMAT: Record<string, (v: string, sit: Situation) => string> = {
+  off: (v) => `휴무 ${v}`,
+  reopen: (v) => `${v} 정상 영업`,
+  openDate: (v, sit) => `${v} ${sit.industry === "clinic" ? "개원" : "오픈"}`,
+};
+export function situationText(sit: Situation | undefined, form: SituationForm, extra: Record<string, string>): SituationText | null {
+  if (!sit || !form.extras.length) return null;
+  let label = sit.label;
+  const points: string[] = [];
+  for (const x of form.extras) {
+    const vals = (extra[x.key] ?? "").split(/\r?\n/).map((l) => l.trim()).filter(Boolean);
+    if (!vals.length) continue;
+    if (x.key === "condition") {
+      label = `${vals[0]} 진료`;
+      continue;
+    }
+    for (const v of x.lines ? vals : [vals.join(" ")]) points.push((FORMAT[x.key]?.(v, sit) ?? v).slice(0, SITUATION_POINT_MAX));
+  }
+  if (!points.length && label === sit.label) return null;
+  return { label: label.slice(0, 16), points: points.slice(0, 3) };
+}

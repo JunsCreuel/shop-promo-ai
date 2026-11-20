@@ -1,7 +1,7 @@
 import type { AiCopy } from "./copy";
 import type { CustomerLook } from "./fullEngine";
 import { PURPOSES, SIZE_SHORT, type Purpose, type ShopInput } from "./options";
-import { formFor, situationById, type SituationForm } from "./situations";
+import { formFor, situationById, situationText, type SituationForm, type SituationText } from "./situations";
 
 /**
  * 만들기 입력 양식 (2026-10-27 사용자 지시: 한 줄 입력 대신 후커블처럼 칸마다 나눈 양식).
@@ -130,4 +130,9 @@ export function missingOf(shop: ShopInput, b: Brief, photoCount = 0): string[] {
     if (!b.own.title.trim()) out.push("큰 제목");
   } else if (!need.length && !b.content.trim()) out.push("알릴 내용");
   return out;
+}
+
+/** 상황 칸에 적은 값 → 포스터에 꼭 들어갈 글 (situations.ts situationText, 2026-11-20) */
+export function briefSituationText(b: Brief): SituationText | null {
+  return situationText(situationById(b.situation), briefForm(b), b.extra);
 }
