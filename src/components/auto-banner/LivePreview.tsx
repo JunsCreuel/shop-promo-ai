@@ -2,9 +2,9 @@
 
 import { useEffect, useMemo, useState } from "react";
 import { draftImage } from "@/components/admin/draftCanvas";
-import type { DraftInput } from "@/components/admin/fullDraft";
+import { draftTexts, type DraftInput } from "@/components/admin/fullDraft";
 import { briefSituationText, ownCopy, type Brief } from "./brief";
-import { draftFrom, FULL_SIZE_ASPECT, isFullSize, LOOK_INFO, lookImage, paletteFor, type CustomerLook } from "./fullEngine";
+import { draftFrom, FULL_SIZE_ASPECT, isFullSize, LOOK_INFO, lookImage, paletteFor, situationThumbs, type CustomerLook } from "./fullEngine";
 import { LookSketch } from "./LookSketch";
 import { PURPOSES, SIZE_SHORT, type Purpose, type ShopInput } from "./options";
 
@@ -63,6 +63,10 @@ export function LivePreview(p: { size: string; brief: Brief; shop: ShopInput; pu
   }, [key]);
 
   const unique = [...new Set(p.looks)];
+  // 미리보기 큰 그림 = 그려질 디자인의 예시 (2026-11-20 사용자 "미리보기에 디자인이 출력되지 않는 오류": 밑그림만 보여 빈 상자처럼 보였음).
+  // 고른 상황의 예시 그림 → 첫 디자인의 업종 예시 그림 → 없으면 예전처럼 밑그림. 적은 글은 그 아래 "들어갈 글"로 바로바로.
+  const example = (p.brief.situation && situationThumbs(p.brief.industry).find((t) => t.s.id === p.brief.situation)?.img) || (unique[0] ? lookImage(unique[0], p.brief.industry) : null);
+  const texts = draft ? draftTexts(draft) : [];
   return (
     <div className="flex min-h-full flex-col gap-6 px-8 py-8">
       <div className="flex items-baseline justify-between gap-3">
@@ -73,7 +77,10 @@ export function LivePreview(p: { size: string; brief: Brief; shop: ShopInput; pu
       <div className="relative mx-auto w-full max-w-[340px]">
         {full ? (
           <figure className={`relative overflow-hidden rounded-btn bg-white p-2 shadow-object`}>
-            {src ? (
+            {example ? (
+              // eslint-disable-next-line @next/next/no-img-element -- 우리가 만든 디자인 예시 (가짜 가게)
+              <img src={example} alt="디자인 예시" className={`block w-full ${ASPECT_CLASS[aspect]} object-cover`} />
+            ) : src ? (
               // eslint-disable-next-line @next/next/no-img-element -- 브라우저가 그린 밑그림 (data URL)
               <img src={src} alt="적은 내용으로 만든 미리보기" className={`block w-full ${ASPECT_CLASS[aspect]} object-cover`} />
             ) : (
@@ -90,7 +97,21 @@ export function LivePreview(p: { size: string; brief: Brief; shop: ShopInput; pu
         )}
       </div>
 
-      {full && <p className="-mt-3 text-center text-xs text-muted">{p.brief.copyMode === "own" ? "미리보기" : "미리보기 · 임시 제목"}</p>}
+      {full && <p className="-mt-3 text-center text-xs text-muted">{example ? `디자인 예시${unique[0] ? ` · ${LOOK_INFO[unique[0]].name}` : ""}` : p.brief.copyMode === "own" ? "미리보기" : "미리보기 · 임시 제목"}</p>}
+
+      {/* 적은 내용 중 포스터에 그대로 들어갈 글 (글자 검사가 확인하는 목록과 같음) */}
+      {full && example && texts.length > 0 && (
+        <div>
+          <p className="mb-2 text-sm font-medium text-ink">들어갈 글</p>
+          <ul className="space-y-1 rounded-btn border border-line-soft bg-white px-3 py-2.5 text-sm text-body">
+            {texts.map((t, i) => (
+              <li key={i} className="truncate">
+                {t}
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
 
       {full && (
         <div>
