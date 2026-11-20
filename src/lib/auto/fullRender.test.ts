@@ -205,8 +205,8 @@ describe("디자인 기법 8가지", () => {
     arch: ["arch frame mask", "exactly half of the arch's width", "50-60% of the poster's width", "1.2-1.35 times", "at least 30% of the arch empty", "overlaps the arch's edge"],
     halves: ["split layout", "the top 60% is a photograph", "darkest color in the photo", "bridges the two areas", "left-aligned"],
     bento: ["bento grid", "4 columns", "25-35% of the whole area", "ONE dark accent cell", "5 to 7 cells"],
-    sticker: ["two or three die-cut stickers, never more", "starburst badge holding the price", "between -15 and +15 degrees", "thick white die-cut border", "#FFD84D"],
-    annotate: ["hand-drawn annotations", "highlighter stroke", "ONE pen color", "-6 and +6 degrees", "wobbly circle around the price", "At most five hand-drawn marks"],
+    sticker: ["two or three die-cut stickers, never more", "starburst badge holding the price", "between -15 and +15 degrees", "thick white die-cut border", "#FFD84D", "once along the TOP half of its rim"],
+    annotate: ["hand-drawn annotations", "highlighter stroke", "ONE pen color", "tilted slightly, alternating directions", "wobbly circle around the price", "At most five hand-drawn marks"],
     duotone: ["duotone", "15-25%", "70-90%", "food or a drink, keep the product itself in its true", "pure white"],
     receipt: ["receipt mock-up", "#FFFDF8", "torn zigzag", "dotted leader", "NO digits", "no card number"],
     pattern: ["repeat pattern", "8-12% of the poster's width", "half-drop", "-18 and +18 degrees", "30-50% translucent veil", "No text outside the card"],
@@ -218,6 +218,9 @@ describe("디자인 기법 8가지", () => {
       expect(p).toContain("very subtle paper-like grain");
       expect(p).toContain("at most two in the whole poster");
       expect(p).toContain("Colors come from the product itself");
+      // 카페 시험: 지시문의 숫자(기울기 등)를 글로 쓰지 않게, 같은 글 두 번 금지
+      expect(p).toContain("do not print any of them on the poster");
+      expect(p).toContain("Never print any other text or phrase twice");
       // 밑그림 배치·붓글씨를 따라가지 않는다 (밑그림은 글 내용만)
       expect(p).toContain("Use it ONLY for its content");
       expect(p).not.toContain("brush calligraphy (it may mix");

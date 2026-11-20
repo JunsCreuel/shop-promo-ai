@@ -101,6 +101,8 @@ const MINIMAL_DESIGN = [
   "The product appears once as a refined studio photograph, either as a clean cut-out with a soft shadow or inside a single neat rectangular photo frame, in the upper or middle part, about a third to half of the poster's height. Nothing else around it.",
   "Typography: small, refined and well spaced. The headline in an elegant modern Korean typeface (a refined serif or a light sans-serif), not heavy and not brush, with generous letter spacing. All texts centered or aligned on one clean axis below the product, with one thin hairline rule between the headline and the details. The price clear but understated. The shop name small at the bottom. At most two text colors (a dark ink and one muted accent).",
   "No pills, badges, stickers, doodles, sparkles or any other decoration.",
+  // 2026-11-20 카페 시험: 머리글·감성 문구·가게 이름을 상품 위아래에 두 번씩 씀
+  "Every text appears only once: never repeat the label, a phrase or the shop name above and below the product.",
 ];
 const LOOK_DESIGNS: Partial<Record<FullLook, string[]>> = { bleed: BLEED_DESIGN, block: BLOCK_DESIGN, minimal: MINIMAL_DESIGN };
 
@@ -113,6 +115,8 @@ const TECH_COMMON = [
   "Finish: a very subtle paper-like grain over the whole poster and a soft contact shadow under every cut-out product, so it feels printed and real, not digitally smooth.",
   "Typefaces: at most two in the whole poster: a clean modern Korean gothic for the information, plus at most one characterful face that suits the technique (a heavy display gothic, an elegant Korean serif, or a handwritten pen script). Never break a Korean word across two lines.",
   "Colors come from the product itself: the background, accent and text colors are tints and shades of the product's main colors, so the photo and the design belong together.",
+  // 2026-11-20 카페 시험: 손글씨 메모가 지시문의 기울기 "(-5°)" 를 글로 써서 검사에 걸림
+  "Every number in these instructions (percentages, degrees, sizes, color codes) is a measurement for you, never text: do not print any of them on the poster.",
 ];
 const vertical = (a: FullAspect) => a !== "1:1";
 /** K 아치·도형 마스크 */
@@ -146,7 +150,7 @@ const BENTO_DESIGN = () => [
 /** N 스티커 배지 (최대 3개, -15~+15도, 흰 테두리 + 그림자, 정보가 있는 것만) */
 const STICKER_DESIGN = () => [
   "Technique: sticker badges on a clean poster. Base: a flat two-tone background from the product's color family (a slightly deeper upper wall and a lighter lower floor), the product large as a clean cut-out photograph with a soft contact shadow, and the headline huge in a heavy modern Korean display gothic, stacked in two lines at the top-left; the other texts in a clean gothic.",
-  "Then stick on two or three die-cut stickers, never more: (1) a spiky starburst badge holding the price; (2) a round badge whose rim has the label text running around the circle (it may repeat around the ring) with a small simple icon in its center (a star, a heart or a tiny drawing of the product) and no other words; (3) only if there is an info line, a rounded pill sticker holding one info line.",
+  "Then stick on two or three die-cut stickers, never more: (1) a spiky starburst badge holding the price; (2) a round badge with the label text running once along the TOP half of its rim, upright and readable (no upside-down, mirrored or repeated letters along the bottom), with a small simple icon in its center (a star, a heart or a tiny drawing of the product) and no other words; (3) only if there is an info line, a rounded pill sticker holding one info line.",
   "Every sticker has a thick white die-cut border and a soft drop shadow, as if really stuck on. Rotate each between -15 and +15 degrees, each in a different direction. Each slightly overlaps the product or the headline (stuck on, not floating apart) but never covers the product's key part, and stickers never overlap each other.",
   "Sticker colors: the poster's accent color plus one warm yellow (around #FFD84D). Every sticker carries real information from the given texts; no empty decorative stickers and no other badges, stamps or seals.",
 ];
@@ -154,7 +158,7 @@ const STICKER_DESIGN = () => [
 const ANNOTATE_DESIGN = () => [
   "Technique: hand-drawn annotations, as if the owner wrote on the poster with a pen.",
   "Base: a warm, plain paper-colored background. In the middle, the product as a real photograph, large and clear: a cut-out with a soft contact shadow, or inside one neat rectangular photo area. The headline at the top in a clean bold modern Korean gothic; its one key word gets a yellow highlighter stroke that covers only the lower half of the letters.",
-  "Handwritten notes: write the info lines (and any emotional phrase) as two or three short notes in a casual Korean pen-script handwriting, all in ONE pen color (a warm red around #E2483D, or a dark brown), each tilted between -6 and +6 degrees. From each note a hand-drawn curved arrow with a short hooked tip points to a DIFFERENT part of the product and stops at the product's edge, never crossing over it. Every handwritten Korean letter must still be correct and readable.",
+  "Handwritten notes: write the info lines (and any emotional phrase) as two or three short notes in a casual Korean pen-script handwriting, all in ONE pen color (a warm red around #E2483D, or a dark brown), each tilted slightly, alternating directions (a small tilt only). From each note a hand-drawn curved arrow with a short hooked tip points to a DIFFERENT part of the product and stops at the product's edge, never crossing over it. Every handwritten Korean letter must still be correct and readable.",
   "Draw one hand-drawn wobbly circle around the price (its start and end slightly overlap, not a perfect circle); the price itself stays in clean gothic type. Add two or three tiny hand-drawn sparkles or plus marks in empty space. Hand-drawn lines are naturally a little shaky, never ruler-straight.",
   "Handwriting is only for the notes: the headline, price and shop name stay in clean gothic type. At most five hand-drawn marks in total (arrows, circle and sparkles). The shop name small at the bottom.",
 ];
@@ -297,7 +301,7 @@ function freePrompt(input: FullPromptInput, look: FullLook, q: (t: string) => st
     opening,
     ...(look === "studio" ? studioDesign(bigWord, q) : isTech(look) ? [...TECH_DESIGNS[look](input.aspect), ...TECH_COMMON] : (LOOK_DESIGNS[look] ?? FREE_DESIGN)),
     hero,
-    `The poster must contain these texts, each exactly once, with every Korean letter and number EXACTLY as given (same characters, same order, no translation, nothing added inside them): ${input.texts.map(q).join(", ")}. The shop name may also appear once more as a small signature.`,
+    `The poster must contain these texts, each exactly once, with every Korean letter and number EXACTLY as given (same characters, same order, no translation, nothing added inside them): ${input.texts.map(q).join(", ")}. The shop name may also appear once more as a small signature. Never print any other text or phrase twice.`,
     price ? `Show ${q(price)} once, large and prominent.${was ? ` ${q(was)} is the original price: show it smaller with a strike-through line, and never draw a line through ${q(price)}.` : ` There is no original price: no strike-through line anywhere and no second price.`}` : "",
     input.noMood ? "" : MOOD_COPY,
     `Apart from the given texts${input.noMood ? "" : ", at most two emotional phrases"}${bigWord ? ` and the background word ${q(bigWord)}` : ""}${english ? ` and the words ${q(english)}` : ""}, add no other words, numbers, prices, percentages, dates, logos or watermarks. ${bigWord || english ? "No other English words." : "Short English decoration words are not allowed either."}`,
