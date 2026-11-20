@@ -236,7 +236,8 @@ const FORMS: Record<string, (i: IndustryId) => Partial<SituationForm>> = {
   staff: (i) => ({ menus: null, offer: false, extras: [X.name, X.career, { ...X.best, label: BEST_LABEL[i] ?? X.best.label }] }),
   holiday: (i) => ({ menus: null, offer: false, extras: [i === "clinic" ? { ...X.off, label: "휴진 날" } : X.off, X.reopen, X.reason] }),
   condition: () => ({ menus: null, offer: false, extras: [X.condition, X.symptoms, X.dept] }),
-  hours: () => ({ menus: null, offer: false, extras: [{ ...X.dept, required: true }, X.hours] }),
+  // 2026-11-20 병원 시험: 진료 시간이 맡기기에서 빠져 포스터에 시간이 없었음 → 상황의 핵심 정보는 필수
+  hours: () => ({ menus: null, offer: false, extras: [{ ...X.dept, required: true }, { ...X.hours, required: true }] }),
   open: (i) =>
     i === "clinic"
       ? { menus: null, offer: false, extras: [{ ...X.openDate, label: "개원 날짜" }, X.dept, X.hours] }
@@ -245,17 +246,17 @@ const FORMS: Record<string, (i: IndustryId) => Partial<SituationForm>> = {
   course: () => ({ extras: [X.target, X.how] }),
   timetable: (i) => ({ offer: false, extras: [X.schedule], menus: i === "academy" ? "과목·수강료" : "수업·가격" }),
   class: () => ({ extras: [X.schedule, X.target] }),
-  group: () => ({ menus: "코스·가격", extras: [X.people, X.how] }),
-  order: () => ({ offer: false, extras: [X.deadline, X.how] }),
-  occasion: () => ({ menus: "상품·가격대", extras: [X.deadline] }),
+  group: () => ({ menus: "코스·가격", extras: [X.people, { ...X.how, required: true }] }),
+  order: () => ({ offer: false, extras: [{ ...X.deadline, required: true }, X.how] }),
+  occasion: () => ({ menus: "상품·가격대", extras: [{ ...X.deadline, required: true }] }),
   price: () => ({ offer: false }),
   notice: () => ({ menus: null, offer: false }),
   // 2026-11-20 상황 늘리기
-  move: () => ({ menus: null, offer: true, extras: [X.moveDate, X.newAddress] }),
+  move: () => ({ menus: null, offer: true, extras: [X.moveDate, { ...X.newAddress, required: true }] }),
   delivery: () => ({ extras: [X.order, X.area, X.orderTime] }),
   shipping: () => ({ offer: false, extras: [X.order, X.area] }),
   checkup: () => ({ extras: [X.checkup, X.hours, X.how] }),
-  vaccine: () => ({ extras: [X.vaccine, X.period, X.how] }),
+  vaccine: () => ({ extras: [X.vaccine, { ...X.period, required: true }, X.how] }),
   parking: () => ({ menus: null, offer: false, extras: [X.way, X.parking] }),
   shuttle: () => ({ menus: null, offer: false, extras: [X.route] }),
   consult: () => ({ menus: null, offer: false, extras: [X.when, X.place, X.how] }),
@@ -277,10 +278,11 @@ export function formFor(sit: Situation | undefined, industry: IndustryId | ""): 
  * 분석 AI 에게만 맡기면 빠질 수 있어서, 밑그림 글(머리글·특징 줄)에 그대로 넣는다 → 글자 검사가 그림에 있는지 확인한다.
  * label = 머리글 (상황 이름, 질환 안내면 "○○ 진료"), points = 특징 줄 (적은 순서, 세 줄까지). 적은 값이 하나도 없으면 null.
  */
-export type SituationText = { label: string; points: string[] };
+/** values = 칸에 적은 값 그대로 (꾸밈말 없이) — 서버의 되풀이 검사가 앞 낱말을 바꿔 다시 쓴 줄도 잡게 */
+export type SituationText = { label: string; points: string[]; values: string[] };
 export const SITUATION_POINT_MAX = 30;
 const FORMAT: Record<string, (v: string, sit: Situation) => string> = {
-  off: (v) => `휴무 ${v}`,
+  off: (v, sit) => `${sit.industry === "clinic" ? "휴진" : "휴무"} ${v}`,
   reopen: (v) => `${v} 정상 영업`,
   openDate: (v, sit) => `${v} ${sit.industry === "clinic" ? "개원" : "오픈"}`,
 };
@@ -288,6 +290,7 @@ export function situationText(sit: Situation | undefined, form: SituationForm, e
   if (!sit || !form.extras.length) return null;
   let label = sit.label;
   const points: string[] = [];
+  const values: string[] = [];
   for (const x of form.extras) {
     const vals = (extra[x.key] ?? "").split(/\r?\n/).map((l) => l.trim()).filter(Boolean);
     if (!vals.length) continue;
@@ -295,10 +298,13 @@ export function situationText(sit: Situation | undefined, form: SituationForm, e
       label = `${vals[0]} 진료`;
       continue;
     }
-    for (const v of x.lines ? vals : [vals.join(" ")]) points.push((FORMAT[x.key]?.(v, sit) ?? v).slice(0, SITUATION_POINT_MAX));
+    for (const v of x.lines ? vals : [vals.join(" ")]) {
+      points.push((FORMAT[x.key]?.(v, sit) ?? v).slice(0, SITUATION_POINT_MAX));
+      values.push(v.slice(0, SITUATION_POINT_MAX));
+    }
   }
   if (!points.length && label === sit.label) return null;
-  return { label: label.slice(0, 16), points: points.slice(0, 3) };
+  return { label: label.slice(0, 16), points: points.slice(0, 3), values: values.slice(0, 3) };
 }
 
 /**

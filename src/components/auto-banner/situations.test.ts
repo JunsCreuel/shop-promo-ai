@@ -23,10 +23,10 @@ describe("상황 목록", () => {
 
   it("새 상황 칸: 이전 안내·배달·검진·접종·오시는 길·셔틀", () => {
     const keys = (id: string) => formFor(situationById(id), situationById(id)!.industry).extras.filter((x) => x.required).map((x) => x.key);
-    expect(keys("hair-move")).toEqual(["moveDate"]);
+    expect(keys("hair-move")).toEqual(["moveDate", "newAddress"]);
     expect(keys("food-delivery")).toEqual(["order"]);
     expect(keys("clinic-checkup")).toEqual(["checkup"]);
-    expect(keys("clinic-vaccine")).toEqual(["vaccine"]);
+    expect(keys("clinic-vaccine")).toEqual(["vaccine", "period"]);
     expect(keys("clinic-parking")).toEqual(["way"]);
     expect(keys("academy-shuttle")).toEqual(["route"]);
   });
@@ -114,7 +114,7 @@ describe("상황별 칸", () => {
 describe("상황 칸 → 포스터 글", () => {
   it("디자이너 소개: 이름·경력·잘하는 시술 그대로", () => {
     const sit = situationById("hair-staff")!;
-    expect(situationText(sit, formFor(sit, "hair"), { name: "김하늘", career: "경력 8년", best: "레이어드 컷" })).toEqual({ label: "새 디자이너 소개", points: ["김하늘", "경력 8년", "레이어드 컷"] });
+    expect(situationText(sit, formFor(sit, "hair"), { name: "김하늘", career: "경력 8년", best: "레이어드 컷" })).toMatchObject({ label: "새 디자이너 소개", points: ["김하늘", "경력 8년", "레이어드 컷"] });
   });
   it("휴무: 날짜에 무슨 날인지 붙인다, 빈 칸은 뺀다", () => {
     const sit = situationById("hair-holiday")!;
@@ -122,7 +122,7 @@ describe("상황 칸 → 포스터 글", () => {
   });
   it("질환 안내: 머리글 = 질환 이름 + 진료, 증상은 줄마다", () => {
     const sit = situationById("clinic-condition")!;
-    expect(situationText(sit, formFor(sit, "clinic"), { condition: "역류성 식도염", symptoms: "속쓰림\n신물이 올라옴\n잦은 트림" })).toEqual({ label: "역류성 식도염 진료", points: ["속쓰림", "신물이 올라옴", "잦은 트림"] });
+    expect(situationText(sit, formFor(sit, "clinic"), { condition: "역류성 식도염", symptoms: "속쓰림\n신물이 올라옴\n잦은 트림" })).toMatchObject({ label: "역류성 식도염 진료", points: ["속쓰림", "신물이 올라옴", "잦은 트림"] });
   });
   it("상황이 없거나 칸이 없으면 null", () => {
     expect(situationText(undefined, formFor(undefined, ""), {})).toBeNull();
@@ -153,5 +153,26 @@ describe("업종군 · 장마다 디자인", () => {
     expect(briefLooks([], 4, "clinic")).toEqual(["medclean", "medgrid", "medchart", "minimal"]);
     expect(briefLooks(["studio", "retro"], 4, "clinic")).toEqual(["medclean", "medgrid", "medchart", "minimal"]);
     expect(briefLooks(["studio"], 2, "hair")).toEqual(["studio", "studio"]);
+  });
+});
+
+/** 병원 시험 뒤 고침 (2026-11-20, docs/compare/51~54) */
+describe("핵심 정보는 필수 · 병원은 휴진", () => {
+  const required = (id: string) => formFor(situationById(id), situationById(id)!.industry).extras.filter((x) => x.required).map((x) => x.key);
+  it("진료 시간 안내는 진료 시간도 필수 (맡기기에서도 묻는다)", () => {
+    expect(required("clinic-hours")).toEqual(["dept", "hours"]);
+  });
+  it("상황마다 핵심 정보가 필수", () => {
+    expect(required("clinic-vaccine")).toEqual(["vaccine", "period"]);
+    expect(required("hair-move")).toEqual(["moveDate", "newAddress"]);
+    expect(required("store-occasion")).toEqual(["deadline"]);
+    expect(required("cafe-order")).toEqual(["deadline"]);
+    expect(required("food-group")).toEqual(["how"]);
+  });
+  it("병원 휴진은 '휴진', 적은 값 그대로를 values 로 (되풀이 검사용)", () => {
+    const sit = situationById("clinic-holiday")!;
+    const t = situationText(sit, formFor(sit, "clinic"), { off: "12월 24일(수) ~ 26일(금)" });
+    expect(t?.points).toEqual(["휴진 12월 24일(수) ~ 26일(금)"]);
+    expect(t?.values).toEqual(["12월 24일(수) ~ 26일(금)"]);
   });
 });

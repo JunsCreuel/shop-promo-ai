@@ -149,7 +149,8 @@ export function draftFrom(shop: ShopInput, copy: AiCopy | null, title: string, s
     label: sit?.label || ((copy?.own ? copy.label : copy?.tag) ?? "").trim().slice(0, 16),
     headline: lines(title.replace(/\\n/g, "\n"), 2, 12).join("\n"),
     // 사장님이 적은 줄이 먼저, 세 줄까지 (없으면 AI 특징 두 줄)
-    points: [...own, ...(copy?.points ?? []).map((p) => p.trim()).filter(Boolean).map((p) => p.slice(0, 20))].slice(0, own.length ? 3 : 2).join("\n"),
+    // AI 특징 가운데 사장님 줄에 이미 들어 있는 것은 뺀다 (2026-11-20 병원 시험: "국가 건강검진 · 위내시경" 다음 줄에 "국가 건강검진"이 또)
+    points: [...own, ...(copy?.points ?? []).map((p) => p.trim()).filter((p) => p && !own.some((o) => squash(o).includes(squash(p)) || squash(p).includes(squash(o)))).map((p) => p.slice(0, 20))].slice(0, own.length ? 3 : 2).join("\n"),
     price: price.slice(0, 14),
     was: "",
   };
@@ -188,8 +189,12 @@ export const OWNER_LINE_MAX = 40;
  */
 export function ownerLines(draft: DraftInput, shop: ShopInput, sit?: SituationText | null): string[] {
   const mine = new Set([...(sit?.points ?? []), shop.benefit.trim(), shop.period.trim()].filter(Boolean).map((l) => l.slice(0, OWNER_LINE_MAX)));
-  return draft.points.split("\n").filter((l) => mine.has(l));
+  const lines = draft.points.split("\n").filter((l) => mine.has(l));
+  // 적은 값 그대로 (예: 날짜) — 앞 낱말만 바꿔 다시 쓴 줄도 되풀이로 잡게 (2026-11-20 병원 시험)
+  const values = (sit?.values ?? []).filter((v) => !lines.includes(v) && lines.some((l) => l.includes(v)));
+  return [...lines, ...values];
 }
+const squash = (t: string) => t.replace(/[\s·,]/g, "");
 
 /**
  * "직접 고르기"에 보일 디자인 (2026-11-20 P-029 업종군마다 따로): 의료 업종군은 의료 디자인 + 미니멀

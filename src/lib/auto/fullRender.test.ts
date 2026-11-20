@@ -361,3 +361,12 @@ describe("의료 기법", () => {
     expect(p).toMatch(/Never draw realistic body parts or organs/);
   });
 });
+
+describe("되풀이 검사: 앞 낱말을 바꿔 다시 쓴 날짜도 잡는다 (docs/compare/53)", () => {
+  it("적은 값(날짜)이 두 줄에 나오면 틀림", () => {
+    const line = "휴진 12월 24일(수) ~ 26일(금)";
+    const v = "12월 24일(수) ~ 26일(금)";
+    expect(repeatProblems([line, "한빛 내과의원"], ["휴무 12월 24일(수) ~ 26일(금)", "휴진 12월 24일(수) ~ 26일(", "한빛 내과의원"], [line, v])).toContain(`${v}가 2번 나옴`);
+    expect(repeatProblems([line, "한빛 내과의원"], [line, "12월 27일(토)부터 정상 진료", "한빛 내과의원"], [line, v])).toEqual([]);
+  });
+});

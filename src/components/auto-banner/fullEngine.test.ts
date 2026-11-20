@@ -101,13 +101,13 @@ describe("상황 칸 값은 밑그림 글로 (글자 검사가 확인)", () => {
   const shop = { ...EMPTY_SHOP, name: "모아 헤어", menus: [{ name: "커트", price: "20000" }] };
   const ai = { label: "", tag: "NEW", titles: ["새 얼굴"], subs: [], points: ["AI 특징 하나", "AI 특징 둘"] };
   it("머리글 = 상황 이름, 특징 = 적은 값이 먼저 (세 줄까지), 그 값이 그대로 글자 검사 목록에", () => {
-    const d = draftFrom(shop, ai, "새 얼굴", { label: "새 디자이너 소개", points: ["김하늘", "경력 8년", "레이어드 컷"] });
+    const d = draftFrom(shop, ai, "새 얼굴", { label: "새 디자이너 소개", points: ["김하늘", "경력 8년", "레이어드 컷"], values: ["김하늘", "경력 8년", "레이어드 컷"] });
     expect(d.label).toBe("새 디자이너 소개");
     expect(d.points).toBe("김하늘\n경력 8년\n레이어드 컷");
     expect(draftTexts(d)).toEqual(expect.arrayContaining(["새 디자이너 소개", "김하늘", "경력 8년", "레이어드 컷"]));
   });
   it("적은 값이 적으면 AI 특징으로 채운다", () => {
-    expect(draftFrom(shop, ai, "새 얼굴", { label: "휴무 안내", points: ["휴무 12월 24일"] }).points).toBe("휴무 12월 24일\nAI 특징 하나\nAI 특징 둘");
+    expect(draftFrom(shop, ai, "새 얼굴", { label: "휴무 안내", points: ["휴무 12월 24일"], values: ["12월 24일"] }).points).toBe("휴무 12월 24일\nAI 특징 하나\nAI 특징 둘");
   });
 });
 
@@ -149,5 +149,20 @@ describe("혜택·기간은 밑그림 글로", () => {
   });
   it("사장님이 적은 줄 목록 (같은 줄 되풀이 검사용)", () => {
     expect(ownerLines(draftFrom(shop, ai, "새 메뉴"), shop, null)).toEqual(["출시 기념 3,000원 할인", "11월 30일까지"]);
+  });
+});
+
+/** 병원 시험 뒤 고침: AI 특징 줄이 사장님 줄을 쪼개 되풀이 (docs/compare/54) · 되풀이 검사에 적은 값 그대로 */
+describe("사장님 줄과 겹치는 AI 특징은 뺀다", () => {
+  const shop = { ...EMPTY_SHOP, name: "한빛 내과의원" };
+  const ai = { label: "", tag: "", titles: ["건강검진 안내"], subs: [], points: ["국가 건강검진", "위내시경", "12월 31일까지"] };
+  it("사장님 줄에 이미 있는 AI 특징은 빼고, 남은 것만", () => {
+    const d = draftFrom(shop, ai, "건강검진 안내", { label: "건강검진 안내", points: ["국가 건강검진 · 위내시경 · 대장내시경"], values: ["국가 건강검진 · 위내시경 · 대장내시경"] });
+    expect(d.points).toBe("국가 건강검진 · 위내시경 · 대장내시경\n12월 31일까지");
+  });
+  it("되풀이 검사 목록 = 사장님 줄 + 적은 값 그대로", () => {
+    const sit = { label: "휴진·진료 시간 변경", points: ["휴진 12월 24일(수) ~ 26일(금)"], values: ["12월 24일(수) ~ 26일(금)"] };
+    const d = draftFrom(shop, ai, "연말 휴진", sit);
+    expect(ownerLines(d, shop, sit)).toEqual(["휴진 12월 24일(수) ~ 26일(금)", "12월 24일(수) ~ 26일(금)"]);
   });
 });

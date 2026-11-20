@@ -457,13 +457,22 @@ export function repeatProblems(texts: string[], seen: string[], once: string[] =
   const lines = seen.map((s) => flat(s.replace(/^\s*~+/, "")));
   const strict = new Set(once.map(flat));
   const out: string[] = [];
+  const count = (f: string, only: boolean) => {
+    const head = only && f.length >= 8 ? f.slice(0, Math.ceil(f.length * 0.6)) : f;
+    return lines.filter((l) => l.includes(head)).length;
+  };
   for (const t of texts) {
     const f = flat(t);
+    if (f.length < 2 || strict.has(f)) continue;
+    const n = count(f, false);
+    if (n > 2) out.push(`${t}가 ${n}번 나옴`);
+  }
+  // 사장님이 적은 줄·값은 한 번만 (넣을 글이 아니어도 — 적은 값 그대로인 날짜 등은 앞 낱말을 바꿔 다시 쓴 줄을 잡으려고)
+  for (const o of once) {
+    const f = flat(o);
     if (f.length < 2) continue;
-    const only = strict.has(f);
-    const head = only && f.length >= 8 ? f.slice(0, Math.ceil(f.length * 0.6)) : f;
-    const n = lines.filter((l) => l.includes(head)).length;
-    if (n > (only ? 1 : 2)) out.push(`${t}가 ${n}번 나옴`);
+    const n = count(f, true);
+    if (n > 1) out.push(`${o}가 ${n}번 나옴`);
   }
   return out;
 }
