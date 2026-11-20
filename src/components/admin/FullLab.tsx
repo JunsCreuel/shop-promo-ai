@@ -309,7 +309,7 @@ export function FullLab() {
           )}
           {result.missing.length > 0 && <p className="text-body">그림에 없는 글: {result.missing.join(" / ")}</p>}
           {result.extraNumbers.length > 0 && <p className="text-body">새로 생긴 숫자: {result.extraNumbers.join(", ")}</p>}
-          {(result.priceIssues?.length ?? 0) > 0 && <p className="text-body">가격 줄: {result.priceIssues!.join(" / ")}</p>}
+          {(result.priceIssues?.length ?? 0) > 0 && <p className="text-body">가격 줄·되풀이: {result.priceIssues!.join(" / ")}</p>}
           {result.seen.length > 0 && <p className="text-muted">그림에서 읽은 글: {result.seen.join(" / ")}</p>}
           <details>
             <summary className="cursor-pointer text-muted">보낸 지시문</summary>

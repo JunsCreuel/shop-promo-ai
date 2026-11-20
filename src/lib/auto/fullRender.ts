@@ -161,7 +161,7 @@ const ANNOTATE_DESIGN = () => [
   "Technique: hand-drawn annotations, as if the owner wrote on the poster with a pen.",
   "Base: a warm, plain paper-colored background. In the middle, the product as a real photograph, very large and clear (about 55-65% of the poster's height): a cut-out with a soft contact shadow, or inside one neat rectangular photo area. The headline at the top in a clean bold modern Korean gothic; its one key word gets a yellow highlighter stroke that covers only the lower half of the letters.",
   "Handwritten notes: write the info lines (and any emotional phrase) as two or three short notes in a casual Korean pen-script handwriting, all in ONE pen color (a warm red around #E2483D, or a dark brown), each tilted slightly, alternating directions (a small tilt only). From each note a hand-drawn curved arrow with a short hooked tip points to a DIFFERENT part of the product and stops at the product's edge, never crossing over it. Every handwritten Korean letter must still be correct and readable.",
-  "Draw one hand-drawn wobbly circle around the price (its start and end slightly overlap, not a perfect circle); the price itself stays in clean gothic type. Add two or three tiny hand-drawn sparkles or plus marks in empty space. Hand-drawn lines are naturally a little shaky, never ruler-straight.",
+  "Draw one hand-drawn wobbly circle around the price (its start and end slightly overlap, not a perfect circle); the price itself stays in clean gothic type. If there is no price, circle the most important given info line instead and never invent a price-like phrase. Add two or three tiny hand-drawn sparkles or plus marks in empty space. Hand-drawn lines are naturally a little shaky, never ruler-straight.",
   "Handwriting is only for the notes: the headline, price and shop name stay in clean gothic type. At most five hand-drawn marks in total (arrows, circle and sparkles). The shop name small at the bottom.",
 ];
 /** P 듀오톤 (음식은 상품만 원래 색) */
@@ -235,6 +235,19 @@ const FREE_DESIGN = [
 /** E + 사장님 사진: 사진 속 상품을 그대로 다시 그린다 (2026-11-19 사용자 "실제 사진을 주면 최대한 비슷하게") */
 const PRODUCT_FROM_PHOTO =
   "The product is the one in the second image, a real photo of the shop's actual product. Recreate THAT exact product faithfully as the hero: the same container or plate shape and size ratio, the same colors, layers, toppings, garnish and details. Do not swap it for a prettier generic version. You may give it the poster's lighting and a clean new setting, but it must look like the same item a customer will receive.";
+/**
+ * 업종마다 주인공 (2026-11-20 사용자 "헤어는 본인 얼굴 모델을 쓰는 경향, 머리카락만 띡 하는 건 별로" · "네일은 매니큐어가 아니라 네일을 받은 손을 강조").
+ * 분석이 정한 subject 에도 같은 규칙이 있지만(analyze.ts), 그림 지시문에서 한 번 더 못 박는다. industry = 분석의 영어 업종.
+ */
+export function industryHero(industry: string): string {
+  const i = industry.toLowerCase();
+  if (/hair|barber|헤어|미용실/.test(i))
+    return "For a hair salon the hero is a model wearing the hairstyle: a natural, attractive young adult, head and shoulders with the face clearly visible and a soft smile, the hair glossy and styled; never hair alone, a wig or a hairpiece. The model is an AI-generated person, not a real celebrity.";
+  if (/nail|lash|네일|속눈썹/.test(i))
+    return "For a nail or lash salon the hero is the finished result on a person: an elegant hand close-up showing the manicured nails clearly (or the eye area for lashes); polish bottles or tools are not the hero, at most one small prop.";
+  return "";
+}
+
 /** 감성 문구 허용 (2026-11-19 사용자 "감성 문구 허용") — 숫자·근거가 필요한 말은 금지 */
 const MOOD_COPY =
   "You may add at most two short emotional Korean phrases of your own (each under 20 characters), such as a tagline above the headline, that fit the season and the product. They must not contain any number, price, date, percentage, place of origin, ingredient claim, health or effect claim, ranking or promise. Spell every Korean word correctly.";
@@ -322,13 +335,14 @@ function freePrompt(input: FullPromptInput, look: FullLook, q: (t: string) => st
     opening,
     ...(look === "studio" ? studioDesign(bigWord, q) : look === "retro" ? [...retroDesign(bigWord, q), ...TECH_COMMON] : isTech(look) ? [...TECH_DESIGNS[look](input.aspect), ...TECH_COMMON] : (LOOK_DESIGNS[look] ?? FREE_DESIGN)),
     hero,
+    industryHero(industry),
     `The poster must contain these texts, each exactly once, with every Korean letter and number EXACTLY as given (same characters, same order, no translation, nothing added inside them): ${input.texts.map(q).join(", ")}. The shop name may also appear once more as a small signature. Never print any other text or phrase twice.`,
     price ? `Show ${q(price)} once, large and prominent.${was ? ` ${q(was)} is the original price: show it smaller with a strike-through line, and never draw a line through ${q(price)}.` : ` There is no original price: no strike-through line anywhere and no second price.`}` : "",
     input.noMood ? "" : MOOD_COPY,
     `Apart from the given texts${input.noMood ? "" : ", at most two emotional phrases"}${bigWord ? ` and the ${look === "studio" ? "background" : "English"} word ${q(bigWord)}` : ""}${english ? ` and the words ${q(english)}` : ""}, add no other words, numbers, prices, percentages, dates, logos or watermarks. ${bigWord || english ? "No other English words." : "Short English decoration words are not allowed either."}`,
     // 2026-11-20 버거 시험: 듀오톤·미니멀이 포스터를 벽에 붙인 목업 사진으로 그림 · 풀 사진 뒤에 흐린 사람
     "The poster design itself fills the whole image edge to edge. Never show it as a mockup: no printed sheet, paper edge, frame, wall, table or shadow around the poster.",
-    "No people, not even blurred in the background, unless the product description asks for one.",
+    industryHero(industry) ? "No other people, not even blurred in the background." : "No people, not even blurred in the background, unless the product description asks for one.",
   ]
     .filter(Boolean)
     .join("\n");
@@ -353,6 +367,22 @@ export function priceProblems(price: string, was: string, seen: string[]): strin
   if (withPrice.some((l) => l.struck)) out.push(`판매가 ${price}에 줄이 그어짐`);
   if (withPrice.length > 1) out.push(`판매가 ${price}가 ${withPrice.length}번 나옴`);
   if (w && !lines.some((l) => l.struck && l.text.includes(w))) out.push(`정가 ${was}에 줄이 없음`);
+  return out;
+}
+
+/**
+ * 같은 글 되풀이 검사 (2026-11-20 업종별 예시 시험: 헤어 풀 사진이 가게 이름 알약을 여섯 번 깔고, 미니멀이 머리글·문구를 두 번씩 씀).
+ * 넣은 글 하나가 읽은 줄에 세 번 넘게 나오면 틀림 (가게 이름은 작은 서명으로 한 번 더 허용이라 두 번까지는 통과).
+ */
+export function repeatProblems(texts: string[], seen: string[]): string[] {
+  const lines = seen.map((s) => flat(s.replace(/^\s*~+/, "")));
+  const out: string[] = [];
+  for (const t of texts) {
+    const f = flat(t);
+    if (f.length < 2) continue;
+    const n = lines.filter((l) => l.includes(f)).length;
+    if (n > 2) out.push(`${t}가 ${n}번 나옴`);
+  }
   return out;
 }
 
@@ -492,7 +522,8 @@ export async function fullRender(input: FullPromptInput & { image: string; photo
     if (!read.texts) return { image, tries, checked: false, textOk: null, seen: [], missing: [], extraNumbers: [], priceIssues: [], readError: read.error, ...extra, prompt };
     const seen = read.texts;
     const match = feedTextsMatch(input.texts, seen);
-    const priceIssues = priceProblems(input.price ?? "", input.was ?? "", seen);
+    // 가격 줄 문제 + 같은 글 되풀이 (둘 다 틀리면 한 번 더 그림)
+    const priceIssues = [...priceProblems(input.price ?? "", input.was ?? "", seen), ...repeatProblems(input.texts, seen)];
     const ok = match.ok && priceIssues.length === 0;
     last = { image, tries, checked: true, textOk: ok, seen, missing: match.missing, extraNumbers: match.extraNumbers, priceIssues, ...extra };
     if (ok) break;

@@ -3,7 +3,7 @@ import { describe, expect, it, vi } from "vitest";
 vi.mock("./imageGen", () => ({ falClient: () => ({}), removeBackground: async () => null }));
 vi.mock("./analyze", () => ({ AUTO_MODEL: "test", getClient: () => ({}), isAiConfigured: () => false }));
 
-import { FULL_ARTS, FULL_LAYOUT_HINTS, fullPrompt, grainFor, priceProblems } from "./fullRender";
+import { FULL_ARTS, FULL_LAYOUT_HINTS, fullPrompt, grainFor, priceProblems, repeatProblems } from "./fullRender";
 
 /** 가격 줄 (2026-11-17 시험: 정가 없는 판매가에 줄 · 같은 가격을 줄 그어 하나 더) */
 describe("가격 줄 지시·검사", () => {
@@ -268,5 +268,38 @@ describe("레트로", () => {
     expect(p).toContain('and the English word "YUZU"');
     expect(p).not.toContain("super-graphic");
     expect(fullPrompt({ ...base, look: "retro" })).toContain("Short English decoration words are not allowed");
+  });
+});
+
+/** 같은 글 되풀이 (2026-11-20 업종별 예시: 헤어 풀 사진이 가게 이름 알약 여섯 번) */
+describe("같은 글 되풀이 검사", () => {
+  const texts = ["겨울 시즌", "레이어드 컷", "68,000원", "모노 헤어"];
+  it("세 번 넘게 나오면 틀림", () => {
+    expect(repeatProblems(texts, ["레이어드 컷", "68,000원", ...Array(6).fill("모노 헤어"), "겨울 시즌"])).toEqual(["모노 헤어가 6번 나옴"]);
+  });
+  it("가게 이름 서명 한 번 더(두 번)는 통과, 한 번씩이면 통과", () => {
+    expect(repeatProblems(texts, ["겨울 시즌", "레이어드 컷", "68,000원", "모노 헤어", "모노헤어"])).toEqual([]);
+    expect(repeatProblems(texts, ["겨울 시즌", "레이어드 컷", "68,000원", "모노 헤어"])).toEqual([]);
+  });
+});
+
+/** 업종마다 주인공 (2026-11-20 사용자: 헤어 = 얼굴 모델, 네일 = 시술 받은 손) */
+describe("업종마다 주인공", () => {
+  const base = { texts: ["레이어드 컷", "68,000원", "모노 헤어"], art: "collage" as const, subject: "", aspect: "3:4" as const, price: "68,000원" };
+  it("헤어는 얼굴이 보이는 모델, 머리카락만 금지", () => {
+    const p = fullPrompt({ ...base, industry: "hair salon", look: "studio" });
+    expect(p).toContain("face clearly visible");
+    expect(p).toContain("never hair alone");
+    expect(p).toContain("No other people");
+  });
+  it("네일은 시술 받은 손, 병은 주인공 아님", () => {
+    const p = fullPrompt({ ...base, industry: "nail salon", look: "arch" });
+    expect(p).toContain("hand close-up showing the manicured nails");
+    expect(p).toContain("polish bottles or tools are not the hero");
+  });
+  it("다른 업종은 그대로 사람 금지", () => {
+    const p = fullPrompt({ ...base, industry: "cafe", look: "studio" });
+    expect(p).not.toContain("never hair alone");
+    expect(p).toContain("No people, not even blurred");
   });
 });
