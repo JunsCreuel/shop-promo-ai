@@ -123,7 +123,7 @@ export default async function Home({ searchParams }: PageProps<"/">) {
               <E k="situations.label" def="상황별 예시" />
             </p>
             <h2 className="mt-3 font-display text-xl font-bold leading-snug md:text-2xl">
-              <E k="situations.title" def="알릴 일마다 다른 홍보물" />
+              <E k="situations.title" def="업종마다 다른 홍보물 간편제작" />
             </h2>
             <SituationGallery />
           </section>
