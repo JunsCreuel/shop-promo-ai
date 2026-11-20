@@ -500,6 +500,18 @@ export function repeatProblems(texts: string[], seen: string[], once: string[] =
     const n = Math.max(count(f, true), occurrences(head));
     if (n > 1) out.push(`${o}가 ${n}번 나옴`);
   }
+  // 넣지 않은 문구(AI 감성 문구 등)도 한 번만 (2026-11-20 P-031 세로 시험: "달콤한 겨울의 행복"이 제목 위·가격 옆에 두 번 — 넣은 글만 대조해 못 잡았음).
+  // 넣은 글의 조각(꺾인 제목 등)·넣은 글을 품은 줄은 후보에서 빼고, 다른 글과 한 줄로 붙어 읽힌 것도 세려고 이어 붙인 데서 센다.
+  // 짧은 조각(4자 미만)·못 읽은 글자(?)는 세지 않는다
+  const given = [...texts, ...once].map(flat).filter(Boolean);
+  const counted = new Set<string>();
+  seen.forEach((raw, i) => {
+    const l = lines[i];
+    if (l.length < 4 || l.includes("?") || counted.has(l) || given.some((g) => g.includes(l) || l.includes(g))) return;
+    counted.add(l);
+    const n = occurrences(l);
+    if (n > 1) out.push(`${raw.replace(/^\s*~+/, "").trim()}가 ${n}번 나옴 (넣지 않은 문구)`);
+  });
   return out;
 }
 
