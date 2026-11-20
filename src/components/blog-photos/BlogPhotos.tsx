@@ -6,6 +6,7 @@ import { useSaveFiles, type SaveFile } from "@/components/ui/saveFiles";
 import { reportCredits } from "@/components/auto-banner/aiClient";
 import { BLOG_PHOTOS_FREE, CREDIT_COST, blogPhotosAllowed, fmtCredits, perkLabel, type CreditStatus } from "@/lib/credits/plans";
 import { BLOG_TEXT_MAX, type BlogSpot } from "./paragraphs";
+import { UPCOMING_LABEL } from "@/config/site";
 
 /**
  * 블로그 사진 화면 (2026-11-20 P-035, 대표 "블로그 포스트용 일반 사진, 그 내용에 어울리는", 추천안대로):
@@ -111,9 +112,13 @@ export function BlogPhotos({ initialCredits }: { initialCredits: CreditStatus | 
           <button type="button" onClick={() => setPlan(null)} className="press inline-flex h-10 items-center text-sm text-body hover:text-ink">
             ← 글 고치기
           </button>
-          <div className="flex items-center gap-3">
+          <div className="flex flex-wrap items-center justify-end gap-3">
             {credit}
             {retry}
+            {/* 내 디자인 저장은 업데이트 예정 (2026-11-20 사용자 "버튼은 만들어 두되 클릭은 안 되게") */}
+            <button type="button" disabled className="h-10 rounded-btn border border-line px-4 text-sm text-muted disabled:cursor-not-allowed">
+              내 디자인에 저장 · {UPCOMING_LABEL}
+            </button>
             <button
               type="button"
               disabled={done === 0}

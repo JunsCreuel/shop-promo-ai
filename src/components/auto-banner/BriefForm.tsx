@@ -8,6 +8,7 @@ import { kstMonth, monthPicks, situationById, type SituationHero } from "./situa
 import { LookSketch } from "./LookSketch";
 import { PhotoTools } from "./PhotoTools";
 import { CREDIT_COST } from "@/lib/credits/plans";
+import { UPCOMING_LABEL } from "@/config/site";
 import { CONTENT_MAX, COPY_MODES, INDUSTRIES, MODEL_MAX, OWN_MAX, OWN_POINTS, OWN_TITLE_LINES, briefForm, type Brief, type OwnCopy } from "./brief";
 
 /**
@@ -22,7 +23,10 @@ import { CONTENT_MAX, COPY_MODES, INDUSTRIES, MODEL_MAX, OWN_MAX, OWN_POINTS, OW
 const INPUT = "h-12 w-full rounded-btn border border-line bg-white px-4 text-base outline-none placeholder:text-faint focus:border-2 focus:border-ink aria-[invalid=true]:border-danger";
 const AREA = "w-full resize-none rounded-btn border border-line bg-white px-4 py-3 text-base leading-relaxed outline-none placeholder:text-faint focus:border-2 focus:border-ink aria-[invalid=true]:border-danger";
 
-/** soon = 아직 없는 상품 (2026-11-18 주력 6가지 중 상세페이지·메뉴판·쿠폰): 보여 주되 고를 수 없게 "오픈 예정" (사용자 지시, 예전 "곧 열림") */
+/**
+ * soon = 아직 없는 상품 (2026-11-18 주력 6가지 중 상세페이지·메뉴판·쿠폰): 보여 주되 고를 수 없게.
+ * 2026-11-20 사용자 "업데이트할 것들은 버튼을 만들어 두되 클릭은 안 되게, 업데이트 예정으로 표시" → 한 줄 글 대신 다시 카드로, 이름표는 UPCOMING_LABEL (예전 "오픈 예정"·"곧 열림")
+ */
 type Good = { id: string; kind: string; name: string; spec: string; img: ReactNode; soon?: boolean };
 const shot = "rounded-[3px] shadow-float";
 
@@ -61,7 +65,7 @@ function Sketch({ kind }: { kind: "detail" | "menu" | "coupon" }) {
 
 /**
  * 상품 순서 (2026-11-18 사용자 지시 "오픈 예정인 것들은 맨 뒷칸으로, 현재 기능 구현된 것만 앞으로"): 지금 만들 수 있는 것을 주력 순서대로
- * (카드뉴스 · 포스터 · 전단지 · X배너 · 현수막 · SNS 피드) 앞에, 아직 없는 상세페이지 · 메뉴판 · 쿠폰은 "오픈 예정"으로 맨 뒤.
+ * (카드뉴스 · 포스터 · 전단지 · X배너 · 현수막 · SNS 피드) 앞에, 아직 없는 상세페이지 · 메뉴판 · 쿠폰은 "업데이트 예정"으로 맨 뒤.
  * 전단지 = 엔진에 있던 A4 크기. 기본 선택은 포스터 (options.ts DEFAULT_SIZES).
  * 예시 그림 (2026-11-18 사용자 지시 "이번에 테스트로 만든 포스터·전단지·카드뉴스·피드 사진으로"): 포스터 = 사진 조건 시험 D(실사 AI 사진),
  * 전단지·카드뉴스·SNS 피드 = 콜라주 업종 예시 (public/examples, 가게 이름·숫자는 지어낸 것). X배너·현수막은 그 비율 결과물이 아직 없어 예전 그림.
@@ -466,11 +470,11 @@ export function BriefForm(p: Props) {
 
       {/* 만들 것·디자인은 내용 아래로 (2026-11-20 사용자 선택 C-1: 사장님 생각 순서 = 업종 → 알릴 상황 → 내용 → 크기·디자인) */}
       <Row title="만들 것">
-        {/* 휴대폰·좁은 태블릿은 옆으로 넘기고, 넓은 화면은 칸으로 (지금 만들 수 있는 상품 6개) */}
+        {/* 휴대폰·좁은 태블릿은 옆으로 넘기고, 넓은 화면은 칸으로. 업데이트 예정 상품은 맨 뒤에 누를 수 없는 카드로 */}
         <div className="-mx-5 flex snap-x scroll-px-5 gap-3 overflow-x-auto px-5 pb-1 lg:mx-0 lg:grid lg:scroll-px-0 lg:grid-cols-6 lg:gap-4 lg:overflow-visible lg:px-0 lg:pb-0 xl:grid-cols-3 2xl:grid-cols-6" role="group" aria-label="만들 것">
-          {GOODS.filter((g) => !g.soon).map((g) => {
+          {GOODS.map((g) => {
             const on = p.size === g.id;
-            const lock = g.soon ? "오픈 예정" : p.sizeLock(g.id);
+            const lock = g.soon ? UPCOMING_LABEL : p.sizeLock(g.id);
             return (
               <button
                 key={g.id}
@@ -478,7 +482,7 @@ export function BriefForm(p: Props) {
                 onClick={() => p.onSize(g.id)}
                 disabled={Boolean(lock)}
                 aria-pressed={on}
-                aria-label={g.name}
+                aria-label={g.soon ? `${g.name} ${UPCOMING_LABEL}` : g.name}
                 className="group w-40 shrink-0 snap-start self-start text-left disabled:cursor-not-allowed lg:w-auto"
               >
                 <span className={`relative flex aspect-[4/5] items-center justify-center overflow-hidden rounded-card border-2 transition-colors duration-150 ${on ? "border-ink bg-white" : "border-transparent bg-subtle group-enabled:group-hover:border-line"} ${lock ? "opacity-40" : ""}`}>
@@ -493,8 +497,6 @@ export function BriefForm(p: Props) {
             );
           })}
         </div>
-        {/* 오픈 예정 상품은 카드 대신 한 줄로 작게 (2026-11-20 C-1) */}
-        <p className="mt-4 text-sm text-muted">오픈 예정 · {GOODS.filter((g) => g.soon).map((g) => g.name).join(" · ")}</p>
       </Row>
 
       {/* 디자인: 상황에 맞춰 넷을 고르고, 원하는 사람만 "직접 고르기" (2026-11-20) */}
