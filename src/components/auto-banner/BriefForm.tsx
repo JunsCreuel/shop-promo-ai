@@ -67,11 +67,10 @@ function Sketch({ kind }: { kind: "detail" | "menu" | "coupon" }) {
  * 상품 순서 (2026-11-18 사용자 지시 "오픈 예정인 것들은 맨 뒷칸으로, 현재 기능 구현된 것만 앞으로"): 지금 만들 수 있는 것을 주력 순서대로
  * (카드뉴스 · 포스터 · 전단지 · X배너 · 현수막 · SNS 피드) 앞에, 아직 없는 상세페이지 · 메뉴판 · 쿠폰은 "업데이트 예정"으로 맨 뒤.
  * 전단지 = 엔진에 있던 A4 크기. 기본 선택은 포스터 (options.ts DEFAULT_SIZES).
- * 예시 그림 (2026-11-18 사용자 지시 "이번에 테스트로 만든 포스터·전단지·카드뉴스·피드 사진으로"): 포스터 = 사진 조건 시험 D(실사 AI 사진),
- * 전단지·카드뉴스·SNS 피드 = 콜라주 업종 예시 (public/examples, 가게 이름·숫자는 지어낸 것). X배너·현수막은 그 비율 결과물이 아직 없어 예전 그림.
+ * 소개 그림 (2026-11-21 사용자 "x배너 현수막 sns피드 전단지 포스터 레퍼런스 다 바꿔줘, 그 소개사진" → "새 엔진 그림으로 그냥 교체"): 모두 새 엔진 결과물(가짜 가게).
+ * 포스터·전단지 = 업종별 예시 그림(public/create/looks) 그대로, SNS 피드 1:1 펫 미용 · X배너 9:16 꽃집 · 현수막 16:9 네일 = 실제 사이트 시험 화면에서 매거진 커버로 한 장씩 그림
+ * (X배너 1:3 · 현수막 10:3 은 새 엔진에 없는 비율이라 가장 가까운 9:16 · 16:9). 전단지·X배너·현수막은 아직 예전 엔진으로 만들어져 카드와 결과가 다름 (사용자 수용, 새 엔진으로 옮기는 일은 업데이트 예정).
  */
-// 포스터·전단지 소개 그림 (2026-11-21 사용자 "레퍼런스 다 바꿔줘, 그 소개사진" → "새 엔진 그림으로 그냥 교체"): 업종별 예시 그림(새 엔진 결과물, 가짜 가게)을 그대로 씀.
-// 전단지는 아직 예전 엔진으로 만들어져 카드와 결과가 다를 수 있음 (사용자 수용, 새 엔진으로 옮기는 일은 업데이트 예정)
 const GOODS: Good[] = [
   { id: "a2", kind: "인쇄", name: "포스터", spec: "A2 · 420 × 594mm", img: <Img src="/create/looks/hair/block.webp" className={`h-[80%] w-auto ${shot}`} /> },
   {
@@ -81,14 +80,14 @@ const GOODS: Good[] = [
     spec: "A4 · 210 × 297mm",
     img: (
       <>
-        <Img src="/create/looks/fitness/arch.webp" className={`absolute h-[58%] w-auto -translate-x-[14%] translate-y-[4%] -rotate-[6deg] ${shot}`} />
+        <Img src="/create/looks/food/studio.webp" className={`absolute h-[58%] w-auto -translate-x-[14%] translate-y-[4%] -rotate-[6deg] ${shot}`} />
         <Img src="/create/looks/academy/block.webp" className={`absolute h-[58%] w-auto translate-x-[14%] -translate-y-[4%] rotate-[3deg] ${shot}`} />
       </>
     ),
   },
-  { id: "xbanner", kind: "인쇄", name: "X배너", spec: "600 × 1800mm", img: <Img src="/create/goods/xbanner.webp" className={`h-[86%] w-auto ${shot}`} /> },
-  { id: "banner3000", kind: "인쇄", name: "현수막", spec: "3000 × 900mm", img: <Img src="/create/goods/banner.webp" className={`w-[90%] ${shot}`} /> },
-  { id: "sns", kind: "온라인", name: "SNS 피드", spec: "1080 × 1080px", img: <Img src="/create/goods/sns-pet.webp" className={`w-[72%] ${shot}`} /> },
+  { id: "xbanner", kind: "인쇄", name: "X배너", spec: "600 × 1800mm", img: <Img src="/create/goods/xbanner-flower.webp" className={`h-[86%] w-auto ${shot}`} /> },
+  { id: "banner3000", kind: "인쇄", name: "현수막", spec: "3000 × 900mm", img: <Img src="/create/goods/banner-nail.webp" className={`w-[90%] ${shot}`} /> },
+  { id: "sns", kind: "온라인", name: "SNS 피드", spec: "1080 × 1080px", img: <Img src="/create/goods/sns-grooming.webp" className={`w-[72%] ${shot}`} /> },
   // 온라인 크기 (2026-11-20 P-031): 예시 그림 = 실제 사이트 시험 화면에서 카페 예시(가짜 가게)를 매거진 커버로 한 장씩 그린 것
   { id: "web", kind: "온라인", name: "블로그·웹 배너", spec: "가로 16:9", img: <Img src="/create/goods/web.webp" className={`w-[90%] ${shot}`} /> },
   { id: "story", kind: "온라인", name: "스토리·세로 배너", spec: "세로 9:16", img: <Img src="/create/goods/story.webp" className={`h-[86%] w-auto ${shot}`} /> },
