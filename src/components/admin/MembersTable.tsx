@@ -6,6 +6,8 @@ import { PLAN_CARDS, fmtCredits, planCard, type CreditPlan } from "@/lib/credits
 /**
  * 회원 목록 (관리자). 번호 · 이메일 · 이름 · 가게 · 가입일 · 등급 · 남은 크레딧, 검색, 등급 지급.
  * 등급을 고르면 확인 뒤 그 등급의 한 달 크레딧으로 채운다 (남은 크레딧이 더 많으면 그대로). 관리자 계정은 크레딧 제한이 없어 바꾸지 않는다.
+ * 확인은 브라우저 확인 창(window.confirm) 대신 칸 안의 바꾸기·취소 버튼 (2026-11-20 사용자 "등급을 다른 등급으로 주면 적용돼야 한다":
+ * 확인 창이 막히는 브라우저에서는 confirm 이 바로 false 라 아무 일 없이 원래 등급으로 돌아갔음).
  */
 
 type Row = { no: number; uid: string; email: string; name: string; role: string; createdAt: string; plan: CreditPlan; balance: number; shopName: string; industry: string; planAt: string; planBy: string };
@@ -18,6 +20,9 @@ export function MembersTable({ rows: initial }: { rows: Row[] }) {
   const [planFilter, setPlanFilter] = useState<CreditPlan | "all">("all");
   const [busy, setBusy] = useState<string | null>(null);
   const [msg, setMsg] = useState<string | null>(null);
+  /** 고른 뒤 확인을 기다리는 등급 (회원마다 하나) */
+  const [pending, setPending] = useState<{ uid: string; plan: CreditPlan } | null>(null);
+  const [done, setDone] = useState<string | null>(null);
 
   const shown = useMemo(() => {
     const t = q.trim().toLowerCase();
@@ -31,16 +36,17 @@ export function MembersTable({ rows: initial }: { rows: Row[] }) {
   const counts = useMemo(() => Object.fromEntries(PLAN_CARDS.map((p) => [p.id, rows.filter((r) => r.role !== "manager" && r.plan === p.id).length])), [rows]);
 
   async function grant(r: Row, plan: CreditPlan) {
-    if (plan === r.plan) return;
-    const card = planCard(plan);
-    if (!window.confirm(`${r.email || r.name}\n${planCard(r.plan).name} → ${card.name}\n남은 크레딧을 ${fmtCredits(card.credits)}까지 채울까요?`)) return;
+    if (plan === r.plan) return setPending(null);
     setBusy(r.uid);
     setMsg(null);
+    setDone(null);
     try {
       const res = await fetch(`/api/admin/members/${encodeURIComponent(r.uid)}`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ plan }) });
       const data = (await res.json().catch(() => null)) as { ok?: boolean; plan?: CreditPlan; balance?: number; message?: string } | null;
       if (!res.ok || !data?.ok) return setMsg(data?.message ?? "바꾸지 못했어요.");
       setRows((xs) => xs.map((x) => (x.uid === r.uid ? { ...x, plan: data.plan ?? plan, balance: data.balance ?? x.balance, planAt: new Date().toISOString(), planBy: "나" } : x)));
+      setPending(null);
+      setDone(r.uid);
     } catch {
       setMsg("연결이 끊겼어요.");
     } finally {
@@ -101,9 +107,13 @@ export function MembersTable({ rows: initial }: { rows: Row[] }) {
                   ) : (
                     <div>
                       <select
-                        value={r.plan}
+                        value={pending?.uid === r.uid ? pending.plan : r.plan}
                         disabled={busy === r.uid}
-                        onChange={(e) => void grant(r, e.target.value as CreditPlan)}
+                        onChange={(e) => {
+                          const plan = e.target.value as CreditPlan;
+                          setDone(null);
+                          setPending(plan === r.plan ? null : { uid: r.uid, plan });
+                        }}
                         aria-label={`${r.email} 등급`}
                         className="h-9 rounded-btn border border-line bg-white px-2 text-sm outline-none focus:border-ink disabled:opacity-50"
                       >
@@ -113,10 +123,23 @@ export function MembersTable({ rows: initial }: { rows: Row[] }) {
                           </option>
                         ))}
                       </select>
-                      {r.planAt && (
-                        <span className="mt-1 block text-xs text-muted">
-                          {date(r.planAt)} · {r.planBy}
-                        </span>
+                      {pending?.uid === r.uid ? (
+                        <div className="mt-1.5 flex flex-wrap items-center gap-1.5">
+                          <span className="text-xs text-body">크레딧 {fmtCredits(planCard(pending.plan).credits)}까지 채움</span>
+                          <button type="button" disabled={busy === r.uid} onClick={() => void grant(r, pending.plan)} className="press h-8 rounded-btn bg-ink px-3 text-xs font-semibold text-white disabled:opacity-50">
+                            {busy === r.uid ? "바꾸는 중…" : "바꾸기"}
+                          </button>
+                          <button type="button" disabled={busy === r.uid} onClick={() => setPending(null)} className="press h-8 rounded-btn border border-line bg-white px-3 text-xs text-body">
+                            취소
+                          </button>
+                        </div>
+                      ) : (
+                        r.planAt && (
+                          <span className="mt-1 block text-xs text-muted">
+                            {done === r.uid ? "바뀌었어요 · " : ""}
+                            {date(r.planAt)} · {r.planBy}
+                          </span>
+                        )
                       )}
                     </div>
                   )}
