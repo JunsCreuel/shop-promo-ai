@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { ACTION_COST_WON, ANNUAL_LABEL, CREDIT_COST, CREDIT_USES, PLAN_CARDS, annualMonthlyPrice, annualPrice, SINGLE_PURCHASES, bundleCredits, bundleSentence, cardsCost, lowestPaidPrice, parsePlan, perkLabel, perkLockedMessage, planCard, storedPlanIds, type CreditAction } from "./plans";
+import { ACTION_COST_WON, ANNUAL_LABEL, CREDIT_COST, CREDIT_USES, PLAN_CARDS, annualMonthlyPrice, annualPrice, SINGLE_PURCHASES, bundleCredits, cardsCost, lowestPaidPrice, parsePlan, perkLabel, perkLockedMessage, planCard, storedPlanIds, type CreditAction } from "./plans";
 
 /**
  * 요금제 표가 서로 맞는지 (2026-11-18 스타터·프로·울트라로 바꾸면서):
@@ -77,10 +77,6 @@ describe("등급 읽기", () => {
 });
 
 describe("화면 문구", () => {
-  it("첫 화면 큰 문장은 스타터 꾸러미에서 만든다", () => {
-    expect(bundleSentence(planCard("starter").bundle)).toBe("한 달에 카드뉴스 한 세트, 홍보물 디자인 여덟 개.");
-  });
-
   it("잠금 표시는 요금제 표에서 만든다", () => {
     expect(perkLabel("cards")).toBe("유료 전용");
     expect(perkLabel("research")).toBe("프로·울트라 전용");

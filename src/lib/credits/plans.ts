@@ -81,19 +81,6 @@ export function bundleCredits(b: Bundle): number {
 export function bundleLines(b: Bundle): string[] {
   return [b.trial && `홍보물 ${b.trial}장 (디자인 2개 중 고르기)`, b.cards && `인스타 카드뉴스 ${b.cards}세트`, b.promos && `홍보물 ${b.promos}장 (디자인 4개 중 고르기)`, b.edits && `다른 디자인 받기 ${b.edits}번`].filter((x): x is string => Boolean(x));
 }
-/** 작은 수는 우리말로 (한 세트, 네 장) */
-function koCount(n: number): string {
-  return ["", "한", "두", "세", "네", "다섯", "여섯", "일곱", "여덟", "아홉", "열"][n] ?? String(n);
-}
-/** 홍보물 1건에 나오는 디자인 수 (새 엔진 = 서로 다른 기법 4장) */
-const DESIGNS_PER_PROMO = 4;
-/** 첫 화면 큰 문장 "한 달에 카드뉴스 한 세트, 홍보물 디자인 여덟 개." (2026-11-18 사용자 선택 "한 달 꾸러미를 그대로",
- * 2026-11-20 사용자 선택: 꾸러미가 홍보물 2건이 되며 "두 장"이 적어 보여 1건 = 디자인 4개로 셈) */
-export function bundleSentence(b: Bundle): string {
-  const parts = [b.cards && `카드뉴스 ${koCount(b.cards)} 세트`, b.promos && `홍보물 디자인 ${koCount(b.promos * DESIGNS_PER_PROMO)} 개`].filter(Boolean);
-  return `한 달에 ${parts.join(", ")}.`;
-}
-
 /** 요금제마다 켜지는 기능 */
 export type Perk = "cards" | "blog" | "research" | "printHq";
 const PERK_NAMES: Record<Perk, string> = { cards: "카드뉴스", blog: "블로그 글", research: "시장 조사", printHq: "인쇄용 고화질" };

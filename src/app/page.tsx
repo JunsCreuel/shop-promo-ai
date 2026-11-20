@@ -20,7 +20,6 @@ import { DEFAULT_SHOWCASE } from "@/lib/showcase/defaults";
 import { HelpGrid } from "@/components/help/HelpGrid";
 import { SiteFooter } from "@/components/layout/SiteFooter";
 import { FunnelPing } from "@/components/funnel/FunnelPing";
-import { bundleSentence, planCard } from "@/lib/credits/plans";
 
 /**
  * 서비스 소개 화면 ( / ). 2026-11-17 새로 만듦 — 사용자 지시 "Trek 버전을 좀 밝게", 기법 출처 docs/design/landing-references.md.
@@ -46,9 +45,8 @@ export async function generateMetadata(): Promise<Metadata> {
   return { title: { absolute: title }, description: SITE.description, ...ogFor({ title, description: SITE.description, base: baseFromHeaders(await headers()) }) };
 }
 
-// 큰 한 문장: 스타터 요금제 한 달 꾸러미를 그대로 (2026-11-18 사용자 선택 "한 달 꾸러미를 그대로", 예전 "커피 한 잔 값으로, 한 달 치 가게 홍보물을."은
-// 새 요금제 12,900원과 안 맞아 바꿈). 요금제 표에서 만들어 꾸러미가 바뀌면 같이 바뀐다 → "한 달에 카드뉴스 한 세트, 홍보물 디자인 여덟 개."
-const STATEMENT = bundleSentence(planCard("starter").bundle).split(" ");
+// 큰 한 문장 (2026-11-20 사용자 지시로 바꿈, 예전 = 스타터 꾸러미에서 만든 "한 달에 카드뉴스 한 세트, 홍보물 디자인 여덟 개.")
+const STATEMENT = "콘텐츠는 매달 새롭게, 디자인은 더 가볍게.".split(" ");
 
 export default async function Home({ searchParams }: PageProps<"/">) {
   const [content, user, { home }, showcase] = await Promise.all([getSiteContent(), getSessionUser(), searchParams, landingShowcase()]);
