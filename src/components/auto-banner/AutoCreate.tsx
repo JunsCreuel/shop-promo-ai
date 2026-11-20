@@ -1,6 +1,6 @@
 "use client";
 
-import { MENU_OPEN, fitDraft } from "./productRules";
+import { CARDS_OPEN, MENU_OPEN, fitDraft } from "./productRules";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { BANNER_SIZES, exportPixels, screenPixels } from "../banner-editor/templates";
@@ -1077,6 +1077,7 @@ export default function AutoCreate({ initialName = "", initialIndustry = "", per
               setOpt((o) => ({ ...o, sizes: [id], preset: o.preset === "shop" && id !== "xbanner" ? "auto" : o.preset }));
             }}
             menuOpen={MENU_OPEN || Boolean(initialCredits?.unlimited)}
+            cardsOpen={CARDS_OPEN || Boolean(initialCredits?.unlimited)}
             sizeLock={(id) => {
               if (!initialCredits || initialCredits.unlimited) return null;
               if (id === "cards") return cardsAllowed(initialCredits.plan) ? null : perkLabel("cards");

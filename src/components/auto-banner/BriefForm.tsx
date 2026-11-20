@@ -70,20 +70,10 @@ function Sketch({ kind }: { kind: "detail" | "menu" | "coupon" }) {
  * 예시 그림 (2026-11-18 사용자 지시 "이번에 테스트로 만든 포스터·전단지·카드뉴스·피드 사진으로"): 포스터 = 사진 조건 시험 D(실사 AI 사진),
  * 전단지·카드뉴스·SNS 피드 = 콜라주 업종 예시 (public/examples, 가게 이름·숫자는 지어낸 것). X배너·현수막은 그 비율 결과물이 아직 없어 예전 그림.
  */
+// 포스터·전단지 소개 그림 (2026-11-21 사용자 "레퍼런스 다 바꿔줘, 그 소개사진" → "새 엔진 그림으로 그냥 교체"): 업종별 예시 그림(새 엔진 결과물, 가짜 가게)을 그대로 씀.
+// 전단지는 아직 예전 엔진으로 만들어져 카드와 결과가 다를 수 있음 (사용자 수용, 새 엔진으로 옮기는 일은 업데이트 예정)
 const GOODS: Good[] = [
-  {
-    id: "cards",
-    kind: "온라인",
-    name: "카드뉴스",
-    spec: "한 세트 5~8장",
-    img: (
-      <>
-        <Img src="/create/goods/cards-hair.webp" className={`absolute w-[58%] -translate-x-[16%] -rotate-[5deg] ${shot}`} />
-        <Img src="/create/goods/cards-chicken.webp" className={`absolute w-[58%] translate-x-[16%] rotate-[4deg] ${shot}`} />
-      </>
-    ),
-  },
-  { id: "a2", kind: "인쇄", name: "포스터", spec: "A2 · 420 × 594mm", img: <Img src="/create/goods/poster-real.webp" className={`h-[80%] w-auto ${shot}`} /> },
+  { id: "a2", kind: "인쇄", name: "포스터", spec: "A2 · 420 × 594mm", img: <Img src="/create/looks/hair/block.webp" className={`h-[80%] w-auto ${shot}`} /> },
   {
     id: "a4",
     kind: "인쇄",
@@ -91,8 +81,8 @@ const GOODS: Good[] = [
     spec: "A4 · 210 × 297mm",
     img: (
       <>
-        <Img src="/create/goods/flyer-pilates.webp" className={`absolute h-[58%] w-auto -translate-x-[14%] translate-y-[4%] -rotate-[6deg] ${shot}`} />
-        <Img src="/create/goods/flyer-flower.webp" className={`absolute h-[58%] w-auto translate-x-[14%] -translate-y-[4%] rotate-[3deg] ${shot}`} />
+        <Img src="/create/looks/fitness/arch.webp" className={`absolute h-[58%] w-auto -translate-x-[14%] translate-y-[4%] -rotate-[6deg] ${shot}`} />
+        <Img src="/create/looks/academy/block.webp" className={`absolute h-[58%] w-auto translate-x-[14%] -translate-y-[4%] rotate-[3deg] ${shot}`} />
       </>
     ),
   },
@@ -112,6 +102,20 @@ const GOODS: Good[] = [
       <>
         <Img src="/create/goods/blogphoto-latte.webp" className={`absolute w-[66%] -translate-x-[12%] -translate-y-[20%] -rotate-[4deg] ${shot}`} />
         <Img src="/create/goods/blogphoto-grinder.webp" className={`absolute w-[66%] translate-x-[12%] translate-y-[20%] rotate-[3deg] ${shot}`} />
+      </>
+    ),
+  },
+  // 카드뉴스는 예전 방식이라 닫음 (2026-11-21 사용자 "카드뉴스도 막아주고", productRules CARDS_OPEN): 손님은 업데이트 예정, 관리자만 열림
+  {
+    id: "cards",
+    kind: "온라인",
+    name: "카드뉴스",
+    spec: "한 세트 5~8장",
+    soon: true,
+    img: (
+      <>
+        <Img src="/create/goods/cards-hair.webp" className={`absolute w-[58%] -translate-x-[16%] -rotate-[5deg] ${shot}`} />
+        <Img src="/create/goods/cards-chicken.webp" className={`absolute w-[58%] translate-x-[16%] rotate-[4deg] ${shot}`} />
       </>
     ),
   },
@@ -151,6 +155,8 @@ type Props = {
   sizeLock: (id: string) => string | null;
   /** 메뉴판 카드를 열지 (손님에게 열렸거나 관리자) */
   menuOpen?: boolean;
+  /** 카드뉴스 카드를 열지 (손님에게 열렸거나 관리자) */
+  cardsOpen?: boolean;
   photos: string[];
   onPhotos: (p: string[]) => void;
   docs: string[];
@@ -477,7 +483,7 @@ export function BriefForm(p: Props) {
           {GOODS.map((g) => {
             const on = p.size === g.id;
             // 메뉴판은 만들어 두었지만 닫힘 (productRules MENU_OPEN): 관리자에게만 열린 카드
-            const soon = g.soon && !(g.id === "menu" && p.menuOpen);
+            const soon = g.soon && !((g.id === "menu" && p.menuOpen) || (g.id === "cards" && p.cardsOpen));
             const lock = soon ? UPCOMING_LABEL : p.sizeLock(g.id);
             return (
               <button

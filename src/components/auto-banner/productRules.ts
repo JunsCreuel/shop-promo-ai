@@ -12,6 +12,12 @@ import type { IndustryId } from "./brief";
  */
 export const MENU_OPEN = false;
 
+/**
+ * 카드뉴스를 손님에게 열었는가 (2026-11-21 사용자 "카드뉴스도 막아주고" — 아직 예전 방식이라).
+ * false = 손님 주문서에는 "업데이트 예정" 카드, 관리자만 열림. /create/cards 화면은 그대로 둔다 (내 디자인의 예전 세트를 다시 열 수 있게).
+ */
+export const CARDS_OPEN = false;
+
 export type TextAmount = "full" | "few" | "three";
 export type ProductRule = {
   id: string;
