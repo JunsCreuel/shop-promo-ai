@@ -214,7 +214,7 @@ export const CREDIT_USES: { label: string; credits: number }[] = [
   { label: `인스타 카드뉴스 한 세트 (글 + 표지 사진 ${fmtCredits(CREDIT_COST.cards)}, 내용 장마다 사진 ${fmtCredits(CREDIT_COST.image)} · 6장 ${fmtCredits(cardsCost(6))}, ${perkLabel("cards")})`, credits: cardsCost(6) },
   { label: "카드뉴스 한 장 문구 다시 쓰기 (더 짧게·자세히·재밌게)", credits: CREDIT_COST.rewrite },
   // 블로그 사진 (2026-11-20 P-035)
-  { label: `블로그 사진 (글을 읽고 어울리는 사진 ${BLOG_PHOTOS_FREE}장까지, ${perkLabel("blogPhotos")})`, credits: CREDIT_COST.blogPhotos },
+  { label: `블로그 사진 (정보성 글을 읽고 어울리는 사진 ${BLOG_PHOTOS_FREE}장까지, ${perkLabel("blogPhotos")})`, credits: CREDIT_COST.blogPhotos },
   { label: `블로그 사진 한 장 다시 그리기 (${BLOG_PHOTOS_FREE}장 다음부터)`, credits: CREDIT_COST.blogPhoto },
   { label: `시장 조사 (요청에 평균 가격·다른 가게 참고, ${perkLabel("research")})`, credits: CREDIT_COST.research },
   { label: "편집기에서 직접 고치기 · 이미지 저장", credits: 0 },

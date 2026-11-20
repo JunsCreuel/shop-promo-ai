@@ -17,7 +17,8 @@ type Spot = BlogSpot & { sig: string };
 type Plan = { paragraphs: string[]; spots: Spot[]; ticket: string | null };
 type Photo = { status: "loading" } | { status: "done"; src: string } | { status: "error"; message: string };
 
-const PLACEHOLDER = "예) 찬 바람이 불면 생각나는 뜨끈한 감자탕\n\n뼈 사이사이 살이 부드럽게 익을 때까지 네 시간을 끓여요.\n\n우거지와 들깨를 듬뿍 올려 국물이 진하고 고소해요.";
+/** 예시는 정보성 글 (가게·음식 소개 글은 사진을 만들지 않음) */
+const PLACEHOLDER = "예) 겨울철 건조한 두피, 이렇게 관리해요\n\n샴푸는 미지근한 물로, 손톱 대신 손끝으로 두피를 문지르듯 감아 주세요.\n\n드라이어는 두피에서 한 뼘 떨어뜨리고, 마지막은 찬 바람으로 마무리해요.";
 
 /** 우리 앱이 처리하지 않은 앞단 오류(HTML 401·403·502·503)면 한 번 더 보낸다 (FullResults 와 같은 이유: 동시에 보낸 요청 하나가 앞단에서 막힘) */
 async function postJson(url: string, body: unknown): Promise<{ res: Response; data: Record<string, unknown> | null }> {

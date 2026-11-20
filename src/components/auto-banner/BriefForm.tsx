@@ -103,7 +103,7 @@ const GOODS: Good[] = [
     id: "blogphoto",
     kind: "온라인",
     name: "블로그 사진",
-    spec: "글에 맞는 사진 3~6장",
+    spec: "정보성 글 · 사진 3~6장",
     img: (
       <>
         <Img src="/create/goods/blogphoto-soup.webp" className={`absolute w-[66%] -translate-x-[12%] -translate-y-[20%] -rotate-[4deg] ${shot}`} />
