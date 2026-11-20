@@ -307,7 +307,8 @@ export default function AutoCreate({ initialName = "", initialIndustry = "", per
         sizeId: fullSize,
         draft,
         aspect: FULL_SIZE_ASPECT[fullSize],
-        looks: briefLooks(brief.looks, fullCount(trial, situationById(brief.situation)), brief.industry, situationById(brief.situation)),
+        // 관리자 예시 그림용 (2026-11-20 상황별 예시): 주소에 ?one=1 이면 첫 디자인 한 장만 그린다 (관리자만, 손님 흐름은 그대로)
+        looks: briefLooks(brief.looks, fullCount(trial, situationById(brief.situation)), brief.industry, situationById(brief.situation)).slice(0, initialCredits?.unlimited && new URLSearchParams(window.location.search).has("one") ? 1 : 4),
         industry: brief.industry,
         industryEn: r.result.design.industry ?? "",
         subject: r.result.design.subject,
