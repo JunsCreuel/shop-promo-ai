@@ -1,5 +1,6 @@
 "use client";
 
+import { fitDraft } from "./productRules";
 import { useEffect, useMemo, useState } from "react";
 import { draftImage } from "@/components/admin/draftCanvas";
 import { draftTexts, type DraftInput } from "@/components/admin/fullDraft";
@@ -41,7 +42,7 @@ function previewDraft(shop: ShopInput, brief: Brief, purpose: Purpose): DraftInp
 
 export function LivePreview(p: { size: string; brief: Brief; shop: ShopInput; purpose: Purpose; looks: CustomerLook[]; cost: number; busy: boolean; onSubmit: () => void }) {
   const full = isFullSize(p.size);
-  const draft = useMemo(() => (full ? previewDraft(p.shop, p.brief, p.purpose) : null), [full, p.shop, p.brief, p.purpose]);
+  const draft = useMemo(() => (full ? fitDraft(p.size, previewDraft(p.shop, p.brief, p.purpose), p.brief.industry) : null), [full, p.size, p.shop, p.brief, p.purpose]);
   const aspect = full ? FULL_SIZE_ASPECT[p.size as keyof typeof FULL_SIZE_ASPECT] : "4:5";
   const [src, setSrc] = useState<string | null>(null);
   const key = draft ? JSON.stringify([draft, aspect, p.brief.industry]) : "";
