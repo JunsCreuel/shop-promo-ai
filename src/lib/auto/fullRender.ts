@@ -182,6 +182,8 @@ const RECEIPT_DESIGN = () => [
 const PATTERN_DESIGN = () => [
   "Technique: repeat pattern background with a card. Background: a light solid color (a pale tint complementary to the product's color) covered edge to edge by a repeat pattern of small copies of the product as simple cut-outs: each copy 8-12% of the poster's width, spaced at least 50-70% of its own size apart, in a half-drop arrangement (every other row shifted by half a step), each copy rotated slightly differently between -18 and +18 degrees.",
   "Lay a 30-50% translucent veil of the background color over the pattern so it recedes behind the card. If the product's outline is complex (a person, a room, a landscape, a service), use a simple related small object for the pattern instead.",
+  // 2026-11-20 사용자 "네일은 반복 기법이 너무 이상하다": 잘린 손·머리카락이 무늬로 깔림
+  "Never repeat body parts (hands, fingers, faces, heads or hair) in the pattern: for a nail salon use tiny nail-polish bottles or small gems, for a hair salon small combs or scissors, for a skin or beauty shop small cream jars; the person or hand appears only once, inside the card.",
   "In the center, one large white rounded card with a big soft shadow, clearly lifted off the pattern, holding ALL the texts and the product: the label small and letter-spaced in the accent color, then the large bold headline in a heavy modern Korean display gothic, then one short line, then the product large as the same cut-out as in the pattern with a soft contact shadow (at least 40% of the card's height), then the price, then the info lines small, then the shop name small at the bottom. No text outside the card.",
   "No stickers or doodles.",
 ];

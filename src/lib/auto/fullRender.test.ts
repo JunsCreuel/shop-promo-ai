@@ -209,7 +209,7 @@ describe("디자인 기법 8가지", () => {
     annotate: ["hand-drawn annotations", "highlighter stroke", "ONE pen color", "tilted slightly, alternating directions", "wobbly circle around the price", "At most five hand-drawn marks"],
     duotone: ["duotone", "15-25%", "70-90%", "food or a drink, keep the product itself in its true", "pure white", "never a flat solid color"],
     receipt: ["receipt mock-up", "#FFFDF8", "torn zigzag", "dotted leader", "NO digits", "no card number"],
-    pattern: ["repeat pattern", "8-12% of the poster's width", "half-drop", "-18 and +18 degrees", "30-50% translucent veil", "No text outside the card"],
+    pattern: ["repeat pattern", "8-12% of the poster's width", "half-drop", "-18 and +18 degrees", "30-50% translucent veil", "No text outside the card", "Never repeat body parts"],
   };
   for (const [look, keys] of Object.entries(rules)) {
     it(`${look}: 기법 규칙 + 공통 마감(옅은 그레인·접지 그림자·서체 둘·상품 색)`, () => {
