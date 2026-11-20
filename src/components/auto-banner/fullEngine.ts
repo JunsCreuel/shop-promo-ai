@@ -1,6 +1,7 @@
 import { formatPrice, type AiCopy } from "./copy";
 import type { IndustryId } from "./brief";
 import type { ShopInput } from "./options";
+import type { Situation } from "./situations";
 import { DRAFT_LAYOUT_IDS, type DraftAspect, type DraftInput, type DraftLayout, type DraftPaletteId, type FullLook } from "@/components/admin/fullDraft";
 
 /**
@@ -89,9 +90,12 @@ export function lookImage(look: CustomerLook, industry: IndustryId | ""): string
 /** 테스터 의견대로 1번 = 누끼(매거진 커버), 2번 = 사진이 배경을 덮은 것(풀 사진) */
 export const TRIAL_LOOKS: readonly CustomerLook[] = ["studio", "bleed"];
 
-/** 고른 기법으로 장수만큼 채운다 (안 고르면 넷 1장씩 · 무료 체험은 매거진 커버 + 감성 사진, 고른 게 장수보다 적으면 돌아가며) */
-export function slotLooks(chosen: readonly CustomerLook[], count: number): CustomerLook[] {
-  const base = chosen.length ? [...chosen] : count <= 2 ? [...TRIAL_LOOKS] : [...DEFAULT_LOOKS];
+/**
+ * 고른 기법으로 장수만큼 채운다 (고른 게 장수보다 적으면 돌아가며).
+ * 안 고르면: 상황이 있으면 그 상황에 어울리는 넷(무료 체험은 앞 둘, 2026-11-20 상황별 홍보물), 없으면 기본 넷 · 무료 체험 매거진 커버 + 풀 사진.
+ */
+export function slotLooks(chosen: readonly CustomerLook[], count: number, situation?: Pick<Situation, "looks">): CustomerLook[] {
+  const base = chosen.length ? [...chosen] : situation ? [...situation.looks] : count <= 2 ? [...TRIAL_LOOKS] : [...DEFAULT_LOOKS];
   return Array.from({ length: count }, (_, i) => base[i % base.length]);
 }
 

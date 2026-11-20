@@ -11,6 +11,7 @@ import { FULL_ASPECTS, fullRender } from "@/lib/auto/fullRender";
 import { DRAFT_LAYOUT_IDS, type DraftLayout } from "@/components/admin/fullDraft";
 import { ALL_CUSTOMER_LOOKS } from "@/components/auto-banner/fullEngine";
 import { PHOTO_LOOKS } from "@/components/admin/fullDraft";
+import { situationById } from "@/components/auto-banner/situations";
 
 /**
  * POST /api/auto/full — 손님 화면의 새 홍보물 한 장 (2026-11-19 사용자 결정 "테스트한 걸 소비자 화면으로").
@@ -41,6 +42,8 @@ const bodySchema = z.object({
   bigWord: z.string().trim().max(14).regex(/^[A-Za-z]*$/).default(""),
   /** 문구 직접 넣기면 감성 문구를 더하지 않는다 */
   noMood: z.boolean().default(false),
+  /** 상황별 홍보물 (2026-11-20): 상황 id — 화면이 보낸 값은 id 만 믿고 주인공·규칙은 서버의 상황 표에서 읽는다 */
+  situation: z.string().trim().max(40).default(""),
 });
 
 export const maxDuration = 240;
@@ -52,13 +55,16 @@ export async function POST(request: Request) {
     if (user instanceof Error) throw user;
     const body = await readJson(request, bodySchema);
     if (!isImageConfigured()) return jsonError(503, "not_implemented", "그림 기능이 아직 연결되지 않았어요.");
+    const sit = situationById(body.situation);
+    // 사람 소개는 사장님 사진 필수 (지어낸 얼굴로 실제 사람을 소개하지 않게, 사용자 결정 2026-11-20)
+    if (sit?.photoRequired && !body.photo) throw new HttpError(400, "invalid_request", "소개할 분의 사진을 올려 주세요.");
     const ip = clientIpFrom(request.headers);
     const [perIp, global] = await Promise.all([rateLimit(`autofull:ip:${ip}`, PER_IP_PER_DAY, DAY), rateLimit("autofull:global", GLOBAL_PER_DAY, DAY)]);
     if (!perIp.ok || !global.ok) throw new HttpError(429, "quota_exceeded", "오늘 만들 수 있는 횟수를 다 썼어요. 내일 다시 해 주세요.");
 
     charge = await chargeCredits(user, "redraw", body.ticket);
     const photo = PHOTO_LOOKS.includes(body.look) ? body.photo : undefined;
-    const out = await fullRender({ image: body.image, texts: body.texts, art: "collage", subject: body.subject, industry: body.industry, aspect: body.aspect, layout: body.layout, price: body.price, was: body.was, look: body.look, photo, bigWord: body.look === "studio" || body.look === "retro" ? body.bigWord : "", noMood: body.noMood });
+    const out = await fullRender({ image: body.image, texts: body.texts, art: "collage", subject: body.subject, industry: body.industry, aspect: body.aspect, layout: body.layout, price: body.price, was: body.was, look: body.look, photo, bigWord: body.look === "studio" || body.look === "retro" ? body.bigWord : "", noMood: body.noMood || Boolean(sit?.noMood), situation: sit ? { label: sit.label, hero: sit.hero } : undefined });
     if (!out.checked || !out.textOk) {
       console.warn("[auto/full] 글자 검사 통과 못 함", body.look, out.readError ?? "", out.missing.join("/"), out.extraNumbers.join("/"), out.priceIssues.join("/"));
       await refundCredits(user, charge);

@@ -304,3 +304,35 @@ describe("업종마다 주인공", () => {
     expect(p).toContain("No people, not even blurred");
   });
 });
+
+/** 상황별 주인공 (2026-11-20 docs/agents/situations.md) */
+describe("상황별 주인공", () => {
+  const base = { texts: ["새 디자이너 소개", "김하늘 디자이너", "모아 헤어"], art: "collage" as const, subject: "", industry: "hair salon", aspect: "3:4" as const, look: "bleed" as const };
+
+  it("사람 소개: 사장님이 올린 사진 속 그 사람을 그대로, AI 모델을 쓰지 않는다", () => {
+    const p = fullPrompt({ ...base, heroPhoto: true, situation: { label: "새 디자이너 소개", hero: "person" } });
+    expect(p).toContain("the exact person in the second image");
+    expect(p).not.toContain("AI-generated person");
+    expect(p).not.toContain("Recreate THAT exact product");
+    expect(p).toContain("No other people");
+    expect(p).toContain('This poster announces: "새 디자이너 소개"');
+  });
+
+  it("숫자가 주인공: 가격·할인을 가장 크게, 상품은 조연", () => {
+    const p = fullPrompt({ ...base, look: "block", price: "59,000원", situation: { label: "펌·염색 할인", hero: "number" } });
+    expect(p).toContain("The offer is the hero");
+    expect(p).toContain("overrides any earlier instruction about the product's size");
+  });
+
+  it("정보가 주인공: 큰 상품 대신 글 목록, 몸·시술·약은 그리지 않는다", () => {
+    const p = fullPrompt({ ...base, industry: "internal medicine clinic", look: "annotate", situation: { label: "질환·증상 안내", hero: "info" } });
+    expect(p).toContain("This is an information notice, not a product ad");
+    expect(p).toMatch(/Never .*medicine/);
+  });
+
+  it("상품이 주인공이거나 상황이 없으면 예전 지시문 그대로", () => {
+    const plain = fullPrompt(base);
+    expect(fullPrompt({ ...base, situation: { label: "신규 시술", hero: "product" } })).toBe(`${plain.split("\n")[0]}\n${'This poster announces: "신규 시술".'}\n${plain.split("\n").slice(1).join("\n")}`);
+    expect(plain).not.toContain("This poster announces");
+  });
+});

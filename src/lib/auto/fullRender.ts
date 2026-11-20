@@ -251,6 +251,32 @@ export function industryHero(industry: string): string {
   return "";
 }
 
+/**
+ * 상황별 주인공 (2026-11-20 상황별 홍보물, docs/agents/situations.md). 상품이 주인공이면 예전 지시문 그대로이고,
+ * 숫자·사람·정보가 주인공이면 기법 설명의 "상품을 화면 높이 60~70%로" 같은 줄을 이 줄이 덮는다.
+ */
+export type SituationHint = { label: string; hero: "product" | "number" | "person" | "info" };
+const OVERRIDE = "This situation overrides any earlier instruction about the product's size or role.";
+function situationLines(sit: SituationHint): string[] {
+  if (sit.hero === "number")
+    return [
+      "The offer is the hero: the price or discount number is the boldest, largest element after the headline, impossible to miss from a distance. The product or service still appears, but as a supporting visual (about 35-45% of the poster's height), never crowding the offer.",
+      OVERRIDE,
+    ];
+  if (sit.hero === "person")
+    return [
+      "This poster introduces a real staff member of this shop. The hero is the exact person in the second image: keep their face, facial features, hair, skin tone, body shape and clothing exactly as photographed. Do not redraw, beautify, age, swap or replace the person, and do not add any other person. Present them as a clean, dignified portrait (head and shoulders or upper body, about 55-65% of the poster's height) in the technique's style, with the name and details as the text.",
+      OVERRIDE,
+    ];
+  if (sit.hero === "info")
+    return [
+      "This is an information notice, not a product ad: the hero is the information. Make the headline very large, then set the info lines as a clean, well-spaced list or checklist that is easy to read at a glance. Instead of a big product, use at most one calm, simple supporting visual (a soft illustration or one related object, about 25-35% of the poster's height).",
+      "Never draw people's bodies or organs, medical procedures, before/after comparisons, medicine, pills or injections.",
+      OVERRIDE,
+    ];
+  return [];
+}
+
 /** 감성 문구 허용 (2026-11-19 사용자 "감성 문구 허용") — 숫자·근거가 필요한 말은 금지 */
 const MOOD_COPY =
   "You may add at most two short emotional Korean phrases of your own (each under 20 characters), such as a tagline above the headline, that fit the season and the product. They must not contain any number, price, date, percentage, place of origin, ingredient claim, health or effect claim, ranking or promise. Spell every Korean word correctly.";
@@ -286,7 +312,7 @@ function priceLines(price: string, was: string, q: (t: string) => string): strin
   return out;
 }
 
-export type FullPromptInput = { texts: string[]; art: FullArt; subject: string; industry: string; aspect: FullAspect; layout?: DraftLayout; price?: string; was?: string; look?: FullLook; heroPhoto?: boolean; /** G 배경 큰 글자 (영어 한 단어, 비우면 안 넣음) */ bigWord?: string; /** 문구 직접 넣기 (2026-11-19): 감성 문구를 AI 가 더하지 않는다 */ noMood?: boolean };
+export type FullPromptInput = { texts: string[]; art: FullArt; subject: string; industry: string; aspect: FullAspect; layout?: DraftLayout; price?: string; was?: string; look?: FullLook; heroPhoto?: boolean; /** G 배경 큰 글자 (영어 한 단어, 비우면 안 넣음) */ bigWord?: string; /** 문구 직접 넣기 (2026-11-19): 감성 문구를 AI 가 더하지 않는다 */ noMood?: boolean; /** 상황별 홍보물 (2026-11-20) */ situation?: SituationHint };
 
 export function fullPrompt(input: FullPromptInput): string {
   const q = (t: string) => `"${t.replace(/"/g, "'")}"`;
@@ -329,23 +355,31 @@ function freePrompt(input: FullPromptInput, look: FullLook, q: (t: string) => st
     look === "nodraft"
       ? `Create ${FORMAT[input.aspect]} finished Korean promotional poster image for a ${industry}.`
       : `${photo ? "The first image" : "This image"} is a rough draft of ${FORMAT[input.aspect]} Korean promotional image for a ${industry}. Use it ONLY for its content (which texts, which product); do not copy its layout, fonts, colors, boxes or band.`;
-  const hero = photo
-    ? PRODUCT_FROM_PHOTO
-    : subject
-      ? `The product (hero): ${subject}. (A description of what to depict, not text to draw.)`
-      : `Choose the one product this ${industry} sells that the texts are about, and make it the hero.`;
+  const sit = input.situation;
+  const person = sit?.hero === "person";
+  const hero = person
+    ? ""
+    : photo
+      ? PRODUCT_FROM_PHOTO
+      : subject
+        ? `The product (hero): ${subject}. (A description of what to depict, not text to draw.)`
+        : `Choose the one product this ${industry} sells that the texts are about, and make it the hero.`;
+  // 사람 소개면 업종 모델(헤어 AI 모델 등)을 쓰지 않는다 — 사장님이 올린 그 사람만
+  const modelHero = person ? "" : industryHero(industry);
   return [
     opening,
+    sit ? `This poster announces: ${q(clean(sit.label, 30))}.` : "",
     ...(look === "studio" ? studioDesign(bigWord, q) : look === "retro" ? [...retroDesign(bigWord, q), ...TECH_COMMON] : isTech(look) ? [...TECH_DESIGNS[look](input.aspect), ...TECH_COMMON] : (LOOK_DESIGNS[look] ?? FREE_DESIGN)),
     hero,
-    industryHero(industry),
+    modelHero,
+    ...(sit ? situationLines(sit) : []),
     `The poster must contain these texts, each exactly once, with every Korean letter and number EXACTLY as given (same characters, same order, no translation, nothing added inside them): ${input.texts.map(q).join(", ")}. The shop name may also appear once more as a small signature. Never print any other text or phrase twice.`,
     price ? `Show ${q(price)} once, large and prominent.${was ? ` ${q(was)} is the original price: show it smaller with a strike-through line, and never draw a line through ${q(price)}.` : ` There is no original price: no strike-through line anywhere and no second price.`}` : "",
     input.noMood ? "" : MOOD_COPY,
     `Apart from the given texts${input.noMood ? "" : ", at most two emotional phrases"}${bigWord ? ` and the ${look === "studio" ? "background" : "English"} word ${q(bigWord)}` : ""}${english ? ` and the words ${q(english)}` : ""}, add no other words, numbers, prices, percentages, dates, logos or watermarks. ${bigWord || english ? "No other English words." : "Short English decoration words are not allowed either."}`,
     // 2026-11-20 버거 시험: 듀오톤·미니멀이 포스터를 벽에 붙인 목업 사진으로 그림 · 풀 사진 뒤에 흐린 사람
     "The poster design itself fills the whole image edge to edge. Never show it as a mockup: no printed sheet, paper edge, frame, wall, table or shadow around the poster.",
-    industryHero(industry) ? "No other people, not even blurred in the background." : "No people, not even blurred in the background, unless the product description asks for one.",
+    modelHero || person ? "No other people, not even blurred in the background." : "No people, not even blurred in the background, unless the product description asks for one.",
   ]
     .filter(Boolean)
     .join("\n");
