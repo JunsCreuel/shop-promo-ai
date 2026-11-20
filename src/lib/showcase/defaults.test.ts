@@ -20,8 +20,10 @@ describe("첫 화면 예시 띠 기본 그림", () => {
     });
   });
 
-  it("맨 위 회전목마 앞 장 그림이 있고, 띠와 겹치지 않는다", () => {
-    expect(existsSync(join(process.cwd(), "public", OUT.cafeCover.src))).toBe(true);
-    expect(DEFAULT_SHOWCASE.map((c) => c.imageUrl)).not.toContain(OUT.cafeCover.src);
+  it("맨 위 회전목마 세 장 그림이 있고, 띠와 겹치지 않는다", () => {
+    for (const o of [OUT.cafeCover, OUT.nailDuotone, OUT.skinBlock]) {
+      expect(existsSync(join(process.cwd(), "public", o.src)), o.src).toBe(true);
+      expect(DEFAULT_SHOWCASE.map((c) => c.imageUrl)).not.toContain(o.src);
+    }
   });
 });
