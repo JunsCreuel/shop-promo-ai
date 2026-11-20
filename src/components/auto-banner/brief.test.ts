@@ -43,7 +43,7 @@ describe("직접 넣기 문구", () => {
 
 /** 상황별 홍보물 (2026-11-20) */
 describe("상황", () => {
-  const staff: Brief = { ...EMPTY_BRIEF, industry: "hair", content: "새 디자이너가 왔어요", situation: "hair-staff" };
+  const staff: Brief = { ...EMPTY_BRIEF, industry: "hair", content: "새 디자이너가 왔어요", situation: "hair-staff", extra: { name: "김하늘" } };
   it("사람 소개는 사진이 없으면 '사진'이 빠진 칸", () => {
     expect(missingOf(shop, staff)).toEqual(["사진"]);
     expect(missingOf(shop, staff, 1)).toEqual([]);
@@ -52,5 +52,22 @@ describe("상황", () => {
   it("분석 AI 에게 고른 상황을 알린다 (없으면 안 넣음)", () => {
     expect(briefText(shop, staff, "open", "a2")).toContain("상황: 새 디자이너 소개");
     expect(briefText(shop, { ...staff, situation: "" }, "open", "a2")).not.toContain("상황:");
+  });
+});
+
+describe("상황별 칸", () => {
+  const staff: Brief = { ...EMPTY_BRIEF, industry: "hair", situation: "hair-staff", extra: { name: "김하늘", career: "경력 8년" } };
+  const withMenu = { ...shop, menus: [{ name: "커트", price: "20000" }], benefit: "첫 방문 10%" };
+  it("필수 칸이 있는 상황은 그 칸이 빠진 칸, 알릴 내용은 선택", () => {
+    expect(missingOf(shop, { ...staff, extra: {} }, 1)).toEqual(["이름"]);
+    expect(missingOf(shop, staff, 1)).toEqual([]);
+  });
+  it("분석 AI 에게 상황 칸을 보내고, 숨긴 메뉴·혜택은 보내지 않는다", () => {
+    const t = briefText(withMenu, staff, "open", "a2");
+    expect(t).toContain("이름: 김하늘");
+    expect(t).toContain("경력·자격: 경력 8년");
+    expect(t).not.toContain("커트");
+    expect(t).not.toContain("첫 방문 10%");
+    expect(briefText(withMenu, { ...staff, situation: "hair-sale" }, "event", "a2")).toContain("시술·가격: 커트 20000원");
   });
 });

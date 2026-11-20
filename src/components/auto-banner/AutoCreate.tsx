@@ -17,7 +17,7 @@ import { STYLE_IDS, STYLE_PRESETS, orientationOf, type StyleId } from "./presets
 import { moodFrom, parsePrompt, type Parsed } from "./parse";
 import { clearPrompt, peekPrompt } from "./promptStore";
 import { BriefForm } from "./BriefForm";
-import { EMPTY_BRIEF, INDUSTRIES, briefText, missingOf, ownCopy, type Brief } from "./brief";
+import { EMPTY_BRIEF, INDUSTRIES, briefText, missingOf, ownCopy, shopForForm, type Brief } from "./brief";
 import { FULL_SIZE_ASPECT, LOOK_INFO, draftFrom, isFullSize, slotLooks } from "./fullEngine";
 import { situationById } from "./situations";
 import { MakeProgress } from "./MakeProgress";
@@ -293,7 +293,8 @@ export default function AutoCreate({ initialName = "", initialIndustry = "", per
     const fullSize = o.sizes[0];
     if (isFullSize(fullSize)) {
       const copy = brief.copyMode === "own" ? ownCopy(brief.own) : r.result.copy;
-      const shopNow = mergeAi({ ...shop, ...rule }, r.result.shop);
+      // 상황 때문에 숨긴 칸(메뉴·혜택)은 AI 가 채운 것도 넣지 않는다 (2026-11-20 C-2)
+      const shopNow = shopForForm(mergeAi({ ...shop, ...rule }, r.result.shop), brief);
       const draft = draftFrom(shopNow, copy, copy.titles[0] ?? "");
       const trial = Boolean(initialCredits && !initialCredits.unlimited && initialCredits.plan === "free");
       const photo = photosRef.current[0] ? await photoData(photosRef.current[0], 1600, 0.88).catch(() => null) : null;

@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { INDUSTRIES } from "./brief";
 import { CUSTOMER_LOOKS, slotLooks } from "./fullEngine";
-import { SITUATIONS, situationById, situationsFor } from "./situations";
+import { SITUATIONS, formFor, situationById, situationsFor } from "./situations";
 
 /** 상황 목록 (docs/agents/situations.md, 2026-11-20 사용자 확정) */
 describe("상황 목록", () => {
@@ -57,5 +57,41 @@ describe("디자인을 안 고르면 상황에 어울리는 디자인", () => {
   });
   it("고른 디자인이 있으면 그것이 먼저", () => {
     expect(slotLooks(["minimal"], 2, perm)).toEqual(["minimal", "minimal"]);
+  });
+});
+
+/** 상황에 맞는 칸만 (2026-11-20 C-2) */
+describe("상황별 칸", () => {
+  it("사람 소개 = 이름(필수)·경력·잘하는 것, 메뉴·혜택 칸 없음, 업종마다 '잘하는 것' 이름이 다름", () => {
+    const f = formFor(situationById("hair-staff"), "hair");
+    expect(f.menus).toBeNull();
+    expect(f.offer).toBe(false);
+    expect(f.extras.map((x) => x.key)).toEqual(["name", "career", "best"]);
+    expect(f.extras[0].required).toBe(true);
+    expect(f.extras[2].label).toBe("잘하는 시술");
+    expect(formFor(situationById("clinic-staff"), "clinic").extras[2].label).toBe("전문 분야");
+  });
+  it("질환 안내 = 질환 이름(필수)·증상·진료 과목, 가격 칸 없음", () => {
+    const f = formFor(situationById("clinic-condition"), "clinic");
+    expect(f.extras.map((x) => x.key)).toEqual(["condition", "symptoms", "dept"]);
+    expect(f.menus).toBeNull();
+    expect(f.offer).toBe(false);
+  });
+  it("휴무 = 쉬는 날(필수)·다시 여는 날·사유", () => {
+    expect(formFor(situationById("hair-holiday"), "hair").extras.map((x) => x.key)).toEqual(["off", "reopen", "reason"]);
+  });
+  it("병원 상황은 모두 가격 칸이 없다", () => {
+    for (const s of situationsFor("clinic")) expect(formFor(s, "clinic").menus, s.id).toBeNull();
+  });
+  it("상황이 없으면 예전 칸 그대로, 메뉴 칸 이름은 업종에 맞게", () => {
+    expect(formFor(undefined, "")).toEqual({ menus: "메뉴·가격", offer: true, extras: [] });
+    expect(formFor(undefined, "hair").menus).toBe("시술·가격");
+    expect(formFor(situationById("hair-sale"), "hair")).toEqual({ menus: "시술·가격", offer: true, extras: [] });
+  });
+  it("모든 상황의 칸 key 가 상황 안에서 겹치지 않는다", () => {
+    for (const s of SITUATIONS) {
+      const keys = formFor(s, s.industry).extras.map((x) => x.key);
+      expect(new Set(keys).size, s.id).toBe(keys.length);
+    }
   });
 });

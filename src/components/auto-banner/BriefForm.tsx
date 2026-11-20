@@ -4,7 +4,7 @@ import { useRef, useState, type ReactNode } from "react";
 import { PURPOSES, type MenuItem, type Purpose, type ShopInput } from "./options";
 import { exampleFor } from "./examples";
 import { CUSTOMER_LOOKS, LOOK_INFO, isFullSize, lookImage, slotLooks, type CustomerLook } from "./fullEngine";
-import { situationById, situationsFor, type SituationHero } from "./situations";
+import { formFor, situationById, situationsFor, type SituationHero } from "./situations";
 import { LookSketch } from "./LookSketch";
 import { CONTENT_MAX, COPY_MODES, INDUSTRIES, MODEL_MAX, OWN_MAX, OWN_POINTS, OWN_TITLE_LINES, type Brief, type OwnCopy } from "./brief";
 
@@ -176,6 +176,10 @@ export function BriefForm(p: Props) {
   const sit = situationById(p.brief.situation);
   const purpose = sit?.label ?? PURPOSES.find((x) => x.id === p.purpose)?.label;
   const person = sit?.hero === "person";
+  // 상황에 맞는 칸만 (2026-11-20 C-2): 그 상황에만 있는 칸 · 메뉴 칸 이름 · 숨길 칸
+  const form = formFor(sit, p.brief.industry);
+  const needExtra = form.extras.some((x) => x.required);
+  const setExtra = (key: string, v: string) => p.onBrief({ extra: { ...p.brief.extra, [key]: v } });
   // 디자인은 "직접 고르기"로 접어 둔다 (상황에 맞춰 넷을 고르므로). 이미 고른 게 있으면 펴서 보여 준다
   const [lookOpen, setLookOpen] = useState(false);
   const showLooks = lookOpen || p.brief.looks.length > 0;
@@ -238,6 +242,29 @@ export function BriefForm(p: Props) {
           })}
         </div>
       </Row>
+
+      {/* 고른 상황에만 있는 칸 (디자이너 소개 = 이름·경력·잘하는 시술, 휴무 = 쉬는 날 …) */}
+      {sit && form.extras.length > 0 && (
+        <Row title={sit.label} required={needExtra} error={form.extras.some((x) => bad(x.label))}>
+          <div className="grid gap-4 sm:grid-cols-2 sm:gap-x-6">
+            {form.extras.map((x) => {
+              const v = p.brief.extra[x.key] ?? "";
+              const err = bad(x.label);
+              return (
+                <div key={x.key} className={x.lines ? "sm:col-span-2" : undefined}>
+                  <Label text={`${x.label}${x.required ? " *" : ""}`} error={err}>
+                    {x.lines ? (
+                      <textarea value={v} maxLength={200} rows={x.lines} onChange={(e) => setExtra(x.key, e.target.value.split(/\r?\n/).slice(0, x.lines).join("\n"))} placeholder={x.placeholder} aria-label={x.label} aria-invalid={err} className={AREA} />
+                    ) : (
+                      <input className={INPUT} value={v} maxLength={60} onChange={(e) => setExtra(x.key, e.target.value)} placeholder={x.placeholder} aria-label={x.label} aria-invalid={err} />
+                    )}
+                  </Label>
+                </div>
+              );
+            })}
+          </div>
+        </Row>
+      )}
 
       <Row title={p.personal ? "이름·연락처" : "가게"} required error={bad("가게 이름")}>
         <div className="grid gap-4 sm:grid-cols-2 sm:gap-x-6">
@@ -308,7 +335,7 @@ export function BriefForm(p: Props) {
         )}
       </Row>
 
-      <Row title="알릴 내용" required={p.brief.copyMode !== "own"} optional={p.brief.copyMode === "own"} error={bad("알릴 내용")} count={`${p.brief.content.length}/${CONTENT_MAX}`}>
+      <Row title={needExtra ? "더 알릴 내용" : "알릴 내용"} required={p.brief.copyMode !== "own" && !needExtra} optional={p.brief.copyMode === "own" || needExtra} error={bad("알릴 내용")} count={`${p.brief.content.length}/${CONTENT_MAX}`}>
         <textarea
           value={p.brief.content}
           maxLength={CONTENT_MAX}
@@ -321,7 +348,8 @@ export function BriefForm(p: Props) {
         />
       </Row>
 
-      <Row title="메뉴·가격" count={`${p.shop.menus.filter((m) => m.name.trim()).length}/8`}>
+      {form.menus && (
+      <Row title={form.menus} count={`${p.shop.menus.filter((m) => m.name.trim()).length}/8`}>
         <div className="space-y-2">
           {p.shop.menus.map((m, i) => (
             <div key={i} className="flex gap-2">
@@ -341,7 +369,9 @@ export function BriefForm(p: Props) {
           )}
         </div>
       </Row>
+      )}
 
+      {form.offer && (
       <Row title="혜택·기간">
         <div className="grid gap-4 sm:grid-cols-2 sm:gap-x-6">
           <Label text="혜택">
@@ -352,6 +382,7 @@ export function BriefForm(p: Props) {
           </Label>
         </div>
       </Row>
+      )}
 
       {/* 문구를 맡기면 알릴 내용 · 메뉴·가격 · 혜택·기간만 남긴다 (2026-11-20 사용자 지시: 나머지는 PROMO 가 정함) */}
       {(p.brief.copyMode === "own" || person) && (

@@ -1,7 +1,7 @@
 import type { AiCopy } from "./copy";
 import type { CustomerLook } from "./fullEngine";
 import { PURPOSES, SIZE_SHORT, type Purpose, type ShopInput } from "./options";
-import { situationById } from "./situations";
+import { formFor, situationById, type SituationForm } from "./situations";
 
 /**
  * 만들기 입력 양식 (2026-10-27 사용자 지시: 한 줄 입력 대신 후커블처럼 칸마다 나눈 양식).
@@ -55,8 +55,10 @@ export type Brief = {
   looks: CustomerLook[];
   /** 알릴 상황 id (situations.ts, 2026-11-20 상황별 홍보물). 비우면 예전처럼 알릴 것만 */
   situation: string;
+  /** 상황에만 있는 칸 값 (situations.ts formFor extras 의 key → 값, 2026-11-20 C-2). 상황을 바꿔도 지우지 않는다 */
+  extra: Record<string, string>;
 };
-export const EMPTY_BRIEF: Brief = { industry: "", content: "", address: "", model: "", copyMode: "auto", own: EMPTY_OWN, looks: [], situation: "" };
+export const EMPTY_BRIEF: Brief = { industry: "", content: "", address: "", model: "", copyMode: "auto", own: EMPTY_OWN, looks: [], situation: "", extra: {} };
 export const CONTENT_MAX = 800;
 export const MODEL_MAX = 80;
 
@@ -75,8 +77,20 @@ export function ownCopy(own: OwnCopy): AiCopy {
 
 const won = (p: string) => (/^\d[\d,]*$/.test(p.trim()) ? `${p.trim()}원` : p.trim());
 
+/** 지금 상황의 칸 모양 */
+export function briefForm(b: Brief): SituationForm {
+  return formFor(situationById(b.situation), b.industry);
+}
+/** 상황 때문에 숨긴 칸(메뉴·가격, 혜택·기간)의 값을 뺀 가게 정보 — 숨긴 칸에 예전에 적은 값이 홍보물에 들어가지 않게 */
+export function shopForForm(shop: ShopInput, b: Brief): ShopInput {
+  const f = briefForm(b);
+  return { ...shop, ...(f.menus ? {} : { menus: [] }), ...(f.offer ? {} : { benefit: "", period: "" }) };
+}
+
 /** 분석 AI 에게 보낼 글 (서버 한도 1600자 안) */
-export function briefText(shop: ShopInput, b: Brief, purpose: Purpose, sizeId: string): string {
+export function briefText(rawShop: ShopInput, b: Brief, purpose: Purpose, sizeId: string): string {
+  const form = briefForm(b);
+  const shop = shopForForm(rawShop, b);
   const lines: string[] = [];
   const add = (label: string, v: string) => v.trim() && lines.push(`${label}: ${v.trim()}`);
   add("가게 이름", shop.name);
@@ -84,6 +98,7 @@ export function briefText(shop: ShopInput, b: Brief, purpose: Purpose, sizeId: s
   add("만들 것", SIZE_SHORT[sizeId] ?? "");
   add("알릴 것", PURPOSES.find((p) => p.id === purpose)?.label ?? "");
   add("상황", situationById(b.situation)?.label ?? "");
+  for (const x of form.extras) add(x.label.replace(/ \(.*\)$/, ""), (b.extra[x.key] ?? "").split(/\r?\n/).map((l) => l.trim()).filter(Boolean).join(", ").slice(0, 200));
   add("알릴 내용", b.content.slice(0, CONTENT_MAX));
   if (b.copyMode === "own") {
     const c = ownCopy(b.own);
@@ -91,7 +106,7 @@ export function briefText(shop: ShopInput, b: Brief, purpose: Purpose, sizeId: s
     add("문구 (사장님이 직접 씀, 고치지 말고 이것만 그대로)", parts.join(" · "));
   }
   const menus = shop.menus.filter((m) => m.name.trim()).map((m) => [m.name.trim(), won(m.price)].filter(Boolean).join(" "));
-  add("메뉴·가격", menus.join(", "));
+  add(form.menus ?? "메뉴·가격", menus.join(", "));
   add("혜택", shop.benefit);
   add("기간", shop.period);
   add("전화", shop.phone);
@@ -105,11 +120,14 @@ export function missingOf(shop: ShopInput, b: Brief, photoCount = 0): string[] {
   const out: string[] = [];
   // 사람 소개는 사장님 사진 필수 (2026-11-20 사용자 결정 — 지어낸 얼굴로 실제 사람을 소개하지 않게)
   if (situationById(b.situation)?.photoRequired && photoCount === 0) out.push("사진");
+  // 상황에만 있는 필수 칸 (이름·쉬는 날·질환 이름 …). 이런 칸이 있으면 알릴 내용은 선택
+  const need = briefForm(b).extras.filter((x) => x.required);
+  for (const x of need) if (!(b.extra[x.key] ?? "").trim()) out.push(x.label);
   if (!shop.name.trim()) out.push("가게 이름");
   if (!b.industry) out.push("업종");
   // 직접 넣기면 큰 제목이 꼭 있어야 하고, 알릴 내용은 선택 (문구가 곧 알릴 내용)
   if (b.copyMode === "own") {
     if (!b.own.title.trim()) out.push("큰 제목");
-  } else if (!b.content.trim()) out.push("알릴 내용");
+  } else if (!need.length && !b.content.trim()) out.push("알릴 내용");
   return out;
 }
