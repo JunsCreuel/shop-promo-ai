@@ -71,7 +71,9 @@ export async function POST(request: Request) {
       console.warn("[auto/full] 글자 검사 통과 못 함", body.look, out.readError ?? "", out.missing.join("/"), out.extraNumbers.join("/"), out.priceIssues.join("/"));
       await refundCredits(user, charge);
       charge = null;
-      return NextResponse.json({ ok: false, code: "text_check", message: "글자가 정확한 그림을 만들지 못했어요. 다시 그려 주세요." }, { status: 422 });
+      // 관리자에게만 탈락 이유를 같이 준다 (2026-11-20 예시 그림 시험: 휴무 안내가 계속 떨어지는 이유를 보려고). 손님 화면에는 안 나감
+      const detail = user.role === "manager" ? { detail: { readError: out.readError ?? "", missing: out.missing, extraNumbers: out.extraNumbers, priceIssues: out.priceIssues, seen: out.seen.slice(0, 30) } } : {};
+      return NextResponse.json({ ok: false, code: "text_check", message: "글자가 정확한 그림을 만들지 못했어요. 다시 그려 주세요.", ...detail }, { status: 422 });
     }
     return NextResponse.json({ ok: true, image: out.image, ...creditsForResponse(charge) });
   } catch (err) {

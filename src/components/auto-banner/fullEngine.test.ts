@@ -3,7 +3,7 @@ import { DRAFT_PALETTES, draftTexts, layoutDraft } from "@/components/admin/full
 import { EMPTY_SHOP } from "./options";
 import { ownCopy, EMPTY_OWN } from "./brief";
 import { existsSync } from "node:fs";
-import { CUSTOMER_LOOKS, DEFAULT_LOOKS, INDUSTRY_LOOK_REFS, LOOK_INFO, draftFrom, isCustomerLook, isFullSize, lookImage, ownerLines, situationThumbs, slotLooks } from "./fullEngine";
+import { CUSTOMER_LOOKS, DEFAULT_LOOKS, INDUSTRY_LOOK_REFS, LOOK_INFO, draftFrom, isCustomerLook, isFullSize, lookImage, ownerLines, SITUATION_REFS, situationThumbs, slotLooks } from "./fullEngine";
 import { TECH_LOOKS } from "@/components/admin/fullDraft";
 
 /** 새 엔진 손님 화면 연결 (2026-11-19) */
@@ -116,7 +116,7 @@ describe("상황 카드 그림", () => {
   it("업종 예시 그림 중에서, 같은 업종 안에서는 되도록 서로 다른 그림", () => {
     const t = situationThumbs("hair");
     expect(t.map((x) => x.s.id).slice(0, 5)).toEqual(["hair-staff", "hair-sale", "hair-new", "hair-welcome", "hair-holiday"]);
-    for (const x of t) expect(x.img).toMatch(/^\/create\/looks\/hair\/[a-z]+\.webp$/);
+    for (const x of t) expect(x.img).toMatch(/^\/create\/(looks\/hair\/[a-z]+|situations\/hair-[a-z]+)\.webp$/);
     // 그림이 10장이라 앞 다섯 장은 서로 다르게
     expect(new Set(t.slice(0, 5).map((x) => x.img)).size).toBe(5);
   });
@@ -177,5 +177,11 @@ describe("메뉴 여러 개는 특징 줄로", () => {
   });
   it("메뉴가 하나면 예전처럼 가격 자리", () => {
     expect(draftFrom({ ...shop, menus: shop.menus.slice(0, 1) }, null, "신메뉴").price).toBe("6,900원");
+  });
+});
+
+describe("상황별 예시 그림 파일", () => {
+  it("SITUATION_REFS 의 그림이 모두 있다", () => {
+    for (const id of SITUATION_REFS) expect(existsSync(`public/create/situations/${id}.webp`), id).toBe(true);
   });
 });

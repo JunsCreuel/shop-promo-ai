@@ -163,9 +163,16 @@ export function draftFrom(shop: ShopInput, copy: AiCopy | null, title: string, s
  * 상황 카드 그림 (2026-11-20 C-3 "상황 카드에 그림"): 그 상황에 어울리는 디자인 넷 중 업종 예시 그림이 있는 것.
  * 같은 업종 안에서 그림이 겹치지 않게 앞 카드가 쓴 그림은 건너뛴다 (다 겹치면 겹쳐도 씀, 하나도 없으면 null).
  */
+/**
+ * 상황별 예시 그림 (2026-11-20 사용자 "3번 예시 그림" → 선택 "추천 상위 16장"): 실제 엔진으로 그 상황을 한 장씩 그린 그림 (가짜 가게).
+ * public/create/situations/{상황 id}.webp. 여기 있는 상황은 그 그림을, 없는 상황은 업종 예시 그림을 쓴다.
+ * 휴무 셋 · 카페 1+1 · 피부 첫 방문은 글자 검사 탈락으로 아직 없음.
+ */
+export const SITUATION_REFS: ReadonlySet<string> = new Set<string>(["hair-sale", "hair-new", "hair-welcome", "food-new", "food-sale", "food-price", "cafe-new", "cafe-order", "skin-new", "skin-season", "skin-price"]);
 export function situationThumbs(industry: IndustryId | ""): { s: Situation; img: string | null }[] {
   const used = new Set<string>();
   return situationsFor(industry).map((s) => {
+    if (SITUATION_REFS.has(s.id)) return { s, img: `/create/situations/${s.id}.webp` };
     const all = [...s.looks, ...CUSTOMER_LOOKS].map((l) => lookImage(l, industry)).filter((x): x is string => Boolean(x));
     const img = all.find((x) => !used.has(x)) ?? all[0] ?? null;
     if (img) used.add(img);
