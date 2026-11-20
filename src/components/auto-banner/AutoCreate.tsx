@@ -19,6 +19,7 @@ import { clearPrompt, peekPrompt } from "./promptStore";
 import { BriefForm } from "./BriefForm";
 import { EMPTY_BRIEF, INDUSTRIES, briefText, missingOf, ownCopy, type Brief } from "./brief";
 import { FULL_SIZE_ASPECT, LOOK_INFO, draftFrom, isFullSize, slotLooks } from "./fullEngine";
+import { situationById } from "./situations";
 import { MakeProgress } from "./MakeProgress";
 import { makeSteps, type SlotState } from "./makeSteps";
 import { FullResults, type FullJob } from "./FullResults";
@@ -304,12 +305,13 @@ export default function AutoCreate({ initialName = "", initialIndustry = "", per
         sizeId: fullSize,
         draft,
         aspect: FULL_SIZE_ASPECT[fullSize],
-        looks: slotLooks(brief.looks, trial ? 2 : 4),
+        looks: slotLooks(brief.looks, trial ? 2 : 4, situationById(brief.situation)),
         industry: brief.industry,
         industryEn: r.result.design.industry ?? "",
         subject: r.result.design.subject,
         bigWord: (r.result.copy.word ?? "").replace(/[^A-Za-z]/g, "").toUpperCase().slice(0, 14),
         noMood: brief.copyMode === "own",
+        situation: brief.situation,
         photo,
         watermark: trial,
         shopName: draft.shop,
@@ -517,7 +519,7 @@ export default function AutoCreate({ initialName = "", initialIndustry = "", per
   function submit() {
     // 만드는 중에 조건 고치기로 왔으면 버튼은 만드는 중인 결과 화면으로 돌아가는 길
     if (generating) return setStep("result");
-    const miss = missingOf(shop, brief);
+    const miss = missingOf(shop, brief, photos.length);
     setMissing(miss);
     if (miss.length) return;
     // 고르는 화면 → 결과 화면
@@ -1108,7 +1110,7 @@ export default function AutoCreate({ initialName = "", initialIndustry = "", per
           brief={brief}
           shop={shop}
           purpose={opt.purpose}
-          looks={slotLooks(brief.looks, trial ? 2 : 4)}
+          looks={slotLooks(brief.looks, trial ? 2 : 4, situationById(brief.situation))}
           cost={isFullSize(sizeNow) ? (trial ? CREDIT_COST.fullTrial : CREDIT_COST.full) : CREDIT_COST.analyze}
           busy={generating}
           onSubmit={submit}

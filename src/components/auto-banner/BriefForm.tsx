@@ -1,9 +1,10 @@
 "use client";
 
-import { useRef, type ReactNode } from "react";
+import { useRef, useState, type ReactNode } from "react";
 import { PURPOSES, type MenuItem, type Purpose, type ShopInput } from "./options";
 import { exampleFor } from "./examples";
-import { CUSTOMER_LOOKS, LOOK_INFO, isFullSize, lookImage, type CustomerLook } from "./fullEngine";
+import { CUSTOMER_LOOKS, LOOK_INFO, isFullSize, lookImage, slotLooks, type CustomerLook } from "./fullEngine";
+import { situationById, situationsFor, type SituationHero } from "./situations";
 import { LookSketch } from "./LookSketch";
 import { CONTENT_MAX, COPY_MODES, INDUSTRIES, MODEL_MAX, OWN_MAX, OWN_POINTS, OWN_TITLE_LINES, type Brief, type OwnCopy } from "./brief";
 
@@ -97,7 +98,6 @@ const GOODS: Good[] = [
   { id: "coupon", kind: "인쇄", name: "쿠폰", spec: "명함 · 할인권", img: <Sketch kind="coupon" />, soon: true },
 ];
 
-/** 알릴 것마다 붙이는 짧은 분류 (상품 규격처럼) */
 /** 직접 넣기 머리글 예시 (알릴 것마다) */
 const OWN_LABEL_EXAMPLE: Record<Purpose, string> = {
   open: "오픈 기념",
@@ -108,13 +108,12 @@ const OWN_LABEL_EXAMPLE: Record<Purpose, string> = {
   membership: "정기권 안내",
 };
 
-const PURPOSE_KIND: Record<Purpose, string> = {
-  open: "새 가게 · 이전 · 확장",
-  event: "기간 한정 행사",
-  welcome: "첫 방문 혜택",
-  price: "메뉴와 가격",
-  holiday: "쉬는 날 · 영업 시간",
-  membership: "정기권 · 횟수권",
+/** 상황 카드 아래 짧은 분류: 무엇이 크게 그려지는지 (2026-11-20 상황별 홍보물) */
+const HERO_KIND: Record<SituationHero, string> = {
+  product: "메뉴·상품을 크게",
+  number: "가격·혜택을 크게",
+  person: "사진 속 인물 · 사진 필수",
+  info: "안내 글 중심",
 };
 
 type Props = {
@@ -174,7 +173,12 @@ export function BriefForm(p: Props) {
   const setMenu = (i: number, patch: Partial<MenuItem>) => p.onShop({ menus: p.shop.menus.map((m, j) => (j === i ? { ...m, ...patch } : m)) });
   const good = GOODS.find((g) => g.id === p.size && !g.soon) ?? GOODS[0];
   const industry = INDUSTRIES.find((i) => i.id === p.brief.industry)?.label;
-  const purpose = PURPOSES.find((x) => x.id === p.purpose)?.label;
+  const sit = situationById(p.brief.situation);
+  const purpose = sit?.label ?? PURPOSES.find((x) => x.id === p.purpose)?.label;
+  const person = sit?.hero === "person";
+  // 디자인은 "직접 고르기"로 접어 둔다 (상황에 맞춰 넷을 고르므로). 이미 고른 게 있으면 펴서 보여 준다
+  const [lookOpen, setLookOpen] = useState(false);
+  const showLooks = lookOpen || p.brief.looks.length > 0;
 
   function addPhotos(files: FileList | null) {
     if (!files) return;
@@ -228,7 +232,7 @@ export function BriefForm(p: Props) {
           {INDUSTRIES.map((i) => {
             const on = p.brief.industry === i.id;
             return (
-              <button key={i.id} type="button" onClick={() => p.onBrief({ industry: i.id })} aria-pressed={on} className="group min-w-0 self-start text-center">
+              <button key={i.id} type="button" onClick={() => p.onBrief({ industry: i.id, ...(situationById(p.brief.situation)?.industry === i.id ? {} : { situation: "" }) })} aria-pressed={on} className="group min-w-0 self-start text-center">
                 <span className={`relative block aspect-square overflow-hidden rounded-card border-2 transition-colors duration-150 ${on ? "border-ink bg-white" : bad("업종") ? "border-danger/40 bg-subtle" : "border-transparent bg-subtle group-hover:border-line"}`}>
                   <Img src={`/create/kinds/${i.id}.webp`} className="h-full w-full object-cover" />
                   {on && <Check small className="absolute right-1.5 top-1.5" />}
@@ -240,9 +244,42 @@ export function BriefForm(p: Props) {
         </div>
       </Row>
 
-      {/* 디자인은 업종 아래: 고른 업종의 레퍼런스가 보이게 (2026-11-20 테스터 의견) */}
+      {/* 알릴 것 = 업종별 상황 (2026-11-20 사용자 "물건 고르듯 디자인을 고르기보다 사장님의 니즈에 맞게", docs/agents/situations.md) */}
+      <Row title="알릴 것" error={bad("사진")}>
+        <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 sm:gap-3" role="group" aria-label="알릴 것">
+          {situationsFor(p.brief.industry).map((x) => {
+            const on = p.brief.situation === x.id;
+            return (
+              <button
+                key={x.id}
+                type="button"
+                onClick={() => {
+                  p.onBrief({ situation: on ? "" : x.id });
+                  if (!on) p.onPurpose(x.purpose);
+                }}
+                aria-pressed={on}
+                className={`relative rounded-btn px-4 py-3.5 text-left transition-colors duration-150 ${on ? "border-2 border-ink px-[15px] py-[13px]" : "border border-line hover:border-ink"}`}
+              >
+                <span className="block break-keep pr-6 text-base font-semibold text-ink">{x.label}</span>
+                <span className="mt-0.5 block text-xs text-muted sm:text-sm">{HERO_KIND[x.hero]}</span>
+                {on && <Check small className="absolute right-3 top-3.5" />}
+              </button>
+            );
+          })}
+        </div>
+      </Row>
+
+      {/* 디자인: 상황에 맞춰 넷을 고르고, 원하는 사람만 "직접 고르기" (2026-11-20) */}
       {isFullSize(p.size) && (
-        <Row title="디자인" optional count={`${p.brief.looks.length}/${maxLooks}`}>
+        <Row title="디자인" optional count={showLooks ? `${p.brief.looks.length}/${maxLooks}` : undefined}>
+          {!showLooks ? (
+            <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
+              <p className="text-sm text-body">{slotLooks([], maxLooks, sit).map((l) => LOOK_INFO[l].name).join(" · ")}</p>
+              <button type="button" onClick={() => setLookOpen(true)} className="press h-10 rounded-btn border border-line bg-white px-4 text-sm font-medium text-ink hover:border-ink">
+                직접 고르기
+              </button>
+            </div>
+          ) : (
           <div className="grid grid-cols-3 gap-3 sm:grid-cols-4 sm:gap-4" role="group" aria-label="디자인">
             {CUSTOMER_LOOKS.map((id) => {
               const on = p.brief.looks.includes(id);
@@ -258,29 +295,9 @@ export function BriefForm(p: Props) {
               );
             })}
           </div>
+          )}
         </Row>
       )}
-
-      <Row title="알릴 것">
-        <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 sm:gap-3" role="group" aria-label="알릴 것">
-          {PURPOSES.map((x) => {
-            const on = p.purpose === x.id;
-            return (
-              <button
-                key={x.id}
-                type="button"
-                onClick={() => p.onPurpose(x.id)}
-                aria-pressed={on}
-                className={`relative rounded-btn px-4 py-3.5 text-left transition-colors duration-150 ${on ? "border-2 border-ink px-[15px] py-[13px]" : "border border-line hover:border-ink"}`}
-              >
-                <span className="block pr-6 text-base font-semibold text-ink">{x.label}</span>
-                <span className="mt-0.5 block text-xs text-muted sm:text-sm">{PURPOSE_KIND[x.id]}</span>
-                {on && <Check small className="absolute right-3 top-3.5" />}
-              </button>
-            );
-          })}
-        </div>
-      </Row>
 
       <Row title={p.personal ? "이름·연락처" : "가게"} required error={bad("가게 이름")}>
         <div className="grid gap-4 sm:grid-cols-2 sm:gap-x-6">
@@ -397,10 +414,10 @@ export function BriefForm(p: Props) {
       </Row>
 
       {/* 문구를 맡기면 알릴 내용 · 메뉴·가격 · 혜택·기간만 남긴다 (2026-11-20 사용자 지시: 나머지는 PROMO 가 정함) */}
-      {p.brief.copyMode === "own" && (
-      <Row title="사진" count={`${p.photos.length + p.docs.length}/6`}>
+      {(p.brief.copyMode === "own" || person) && (
+      <Row title="사진" required={person} error={bad("사진")} count={`${p.photos.length + p.docs.length}/6`}>
         <div className="grid gap-3 sm:grid-cols-2">
-          <PhotoGroup title="배너에 넣을 사진" items={p.photos} max={3} onAdd={() => photoRef.current?.click()} onRemove={(i) => {
+          <PhotoGroup title={person ? "소개할 분 사진" : "배너에 넣을 사진"} items={p.photos} max={3} onAdd={() => photoRef.current?.click()} onRemove={(i) => {
             URL.revokeObjectURL(p.photos[i]);
             p.onPhotos(p.photos.filter((_, j) => j !== i));
           }} />

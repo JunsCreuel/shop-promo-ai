@@ -40,3 +40,17 @@ describe("직접 넣기 문구", () => {
     expect(c.sub).toBeTruthy();
   });
 });
+
+/** 상황별 홍보물 (2026-11-20) */
+describe("상황", () => {
+  const staff: Brief = { ...EMPTY_BRIEF, industry: "hair", content: "새 디자이너가 왔어요", situation: "hair-staff" };
+  it("사람 소개는 사진이 없으면 '사진'이 빠진 칸", () => {
+    expect(missingOf(shop, staff)).toEqual(["사진"]);
+    expect(missingOf(shop, staff, 1)).toEqual([]);
+    expect(missingOf(shop, { ...staff, situation: "hair-sale" })).toEqual([]);
+  });
+  it("분석 AI 에게 고른 상황을 알린다 (없으면 안 넣음)", () => {
+    expect(briefText(shop, staff, "open", "a2")).toContain("상황: 새 디자이너 소개");
+    expect(briefText(shop, { ...staff, situation: "" }, "open", "a2")).not.toContain("상황:");
+  });
+});

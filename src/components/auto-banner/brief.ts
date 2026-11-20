@@ -1,6 +1,7 @@
 import type { AiCopy } from "./copy";
 import type { CustomerLook } from "./fullEngine";
 import { PURPOSES, SIZE_SHORT, type Purpose, type ShopInput } from "./options";
+import { situationById } from "./situations";
 
 /**
  * 만들기 입력 양식 (2026-10-27 사용자 지시: 한 줄 입력 대신 후커블처럼 칸마다 나눈 양식).
@@ -52,8 +53,10 @@ export type Brief = {
   own: OwnCopy;
   /** 새 엔진 상품(포스터·SNS 피드)에서 레퍼런스를 보고 고른 기법 (비우면 넷 1장씩, 2026-11-19) */
   looks: CustomerLook[];
+  /** 알릴 상황 id (situations.ts, 2026-11-20 상황별 홍보물). 비우면 예전처럼 알릴 것만 */
+  situation: string;
 };
-export const EMPTY_BRIEF: Brief = { industry: "", content: "", address: "", model: "", copyMode: "auto", own: EMPTY_OWN, looks: [] };
+export const EMPTY_BRIEF: Brief = { industry: "", content: "", address: "", model: "", copyMode: "auto", own: EMPTY_OWN, looks: [], situation: "" };
 export const CONTENT_MAX = 800;
 export const MODEL_MAX = 80;
 
@@ -80,6 +83,7 @@ export function briefText(shop: ShopInput, b: Brief, purpose: Purpose, sizeId: s
   add("업종", INDUSTRIES.find((i) => i.id === b.industry)?.label ?? "");
   add("만들 것", SIZE_SHORT[sizeId] ?? "");
   add("알릴 것", PURPOSES.find((p) => p.id === purpose)?.label ?? "");
+  add("상황", situationById(b.situation)?.label ?? "");
   add("알릴 내용", b.content.slice(0, CONTENT_MAX));
   if (b.copyMode === "own") {
     const c = ownCopy(b.own);
@@ -97,8 +101,10 @@ export function briefText(shop: ShopInput, b: Brief, purpose: Purpose, sizeId: s
 }
 
 /** 만들기 전에 꼭 있어야 하는 칸 (없으면 그 칸 이름) */
-export function missingOf(shop: ShopInput, b: Brief): string[] {
+export function missingOf(shop: ShopInput, b: Brief, photoCount = 0): string[] {
   const out: string[] = [];
+  // 사람 소개는 사장님 사진 필수 (2026-11-20 사용자 결정 — 지어낸 얼굴로 실제 사람을 소개하지 않게)
+  if (situationById(b.situation)?.photoRequired && photoCount === 0) out.push("사진");
   if (!shop.name.trim()) out.push("가게 이름");
   if (!b.industry) out.push("업종");
   // 직접 넣기면 큰 제목이 꼭 있어야 하고, 알릴 내용은 선택 (문구가 곧 알릴 내용)
