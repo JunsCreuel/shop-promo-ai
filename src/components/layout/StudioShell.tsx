@@ -12,13 +12,13 @@ import { AppHeader } from "./AppHeader";
 type IconName = ComponentProps<typeof Icon>["name"];
 type NavItem = { href: string; label: string; icon: IconName; accent?: boolean };
 
+/**
+ * 손님 메뉴 = 지금 실제로 쓸 수 있는 것만 (2026-11-20 사용자 "구현한 단계의 버튼만 나타내자"):
+ * 카드뉴스(예전 방식, 새 엔진으로 다시 만들면 되살림) · 블로그 글(범위 밖 P-011) · 정보형 X배너(기법 미적용) · 직접 만들기(빈 편집기)는 메뉴에서만 뺌 — 화면은 주소로 그대로 열림.
+ */
 const NAV: NavItem[] = [
   { href: "/create", label: "홍보물 만들기", icon: "plus" },
-  { href: "/create/cards", label: "카드뉴스", icon: "card" },
-  { href: "/create/blog", label: "블로그 글", icon: "message" },
-  { href: "/create/templates", label: "정보형 X배너", icon: "layout" },
   { href: "/designs", label: "내 디자인", icon: "image" },
-  { href: "/banner", label: "직접 만들기", icon: "edit" },
 ];
 
 /** 내 정보 (2026-11-19 사용자 지시 "마이페이지에서 로그아웃") — PC 는 왼쪽 아래, 휴대폰은 메뉴 맨 끝 */

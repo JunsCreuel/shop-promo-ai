@@ -1144,7 +1144,8 @@ export default function AutoCreate({ initialName = "", initialIndustry = "", per
           <div className="space-y-3">
             {/* 새 엔진 상품은 만드는 과정 패널이 "찾는 중·만드는 중"을 보여 주므로 여기서는 결과만 */}
             {!(make && research?.status === "loading") && <ResearchStatus state={research} />}
-            {!(make && (ai.status === "loading" || ai.status === "error" || ai.status === "off")) && <AiStatus ai={ai} onRetry={submit} />}
+            {/* 분석이 실패하면 진행 패널만 멈춰 있고 이유가 안 보였음 (2026-11-20) → 실패·꺼짐은 늘 보여 주고 다시 시도 */}
+            {!(make && ai.status === "loading") && <AiStatus ai={ai} onRetry={submit} />}
           </div>
         )}
         {make && (
