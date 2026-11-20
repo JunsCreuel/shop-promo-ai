@@ -45,11 +45,12 @@ describe("요금제 표", () => {
     }
   });
 
-  it("크레딧을 가장 비싼 곳에 다 써도 마진 하한 이상 (요금제 68% · 추가 크레딧·건당 70%)", () => {
-    // 프로는 지금 3D 엔진의 새 디자인 원가(약 335원) 기준 약 68%, 콜라주 엔진(약 290원)이면 약 72%
+  it("다시 그리는 비용까지 넣어 크레딧을 가장 비싼 곳에 다 써도 마진 하한 이상 (요금제 68% · 추가 크레딧·건당 67%)", () => {
+    // 2026-11-20 사용자 결정: 스타터 15,900 · 프로 49,900 (약 69%), 건당 5,900 · 8,900 (약 68 · 72%), 추가 1,000크레딧 둘 다 7,900 (약 70%)
+    expect(worstPerCredit).toBeGreaterThan(2); // 그림 한 장 = 렌더 × 평균 시도 횟수가 원가에 들어 있다
     for (const p of paid) if (p.price) expect(worstMargin(p.price, p.credits)).toBeGreaterThanOrEqual(0.68);
-    for (const p of paid) if (p.topUp) expect(worstMargin(p.topUp, 1000)).toBeGreaterThanOrEqual(0.7);
-    for (const s of SINGLE_PURCHASES) expect(worstMargin(s.price, s.credits)).toBeGreaterThanOrEqual(0.7);
+    for (const p of paid) if (p.topUp) expect(worstMargin(p.topUp, 1000)).toBeGreaterThanOrEqual(0.67);
+    for (const s of SINGLE_PURCHASES) expect(worstMargin(s.price, s.credits)).toBeGreaterThanOrEqual(0.67);
   });
 
   it("울트라는 가격을 적지 않는다 (별도 문의), 첫 화면 '월 ○원부터'는 가장 싼 유료 요금제", () => {
@@ -86,24 +87,21 @@ describe("화면 문구", () => {
 });
 
 describe("연간 결제", () => {
-  it("월 환산은 15% 할인에서 100원 아래를 버린 값 (스타터 10,900 · 프로 33,100), 1년 = 월 환산 × 12", () => {
-    expect(annualMonthlyPrice(planCard("starter"))).toBe(10900);
-    expect(annualMonthlyPrice(planCard("pro"))).toBe(33100);
-    expect(annualPrice(planCard("starter"))).toBe(130800);
+  it("월 환산은 15% 할인에서 100원 아래를 버린 값 (스타터 13,500 · 프로 42,400), 1년 = 월 환산 × 12", () => {
+    expect(annualMonthlyPrice(planCard("starter"))).toBe(13500);
+    expect(annualMonthlyPrice(planCard("pro"))).toBe(42400);
+    expect(annualPrice(planCard("starter"))).toBe(162000);
     expect(annualMonthlyPrice(planCard("free"))).toBeNull();
     expect(annualMonthlyPrice(planCard("ultra"))).toBeNull();
     expect(ANNUAL_LABEL).toBe("연간 결제 15% 할인");
   });
 
-  it("결제를 열 때(콜라주 엔진) 크레딧을 가장 비싼 곳에 다 써도 마진 67% 이상", () => {
-    // 콜라주 엔진에서는 새 디자인 = 분석 70 + 전체 렌더 210 + 글자 읽기 8, 수정 = 다시 그리기 약 220원 (CLAUDE.md "콜라주만 남김")
-    const collage: Partial<Record<CreditAction, number>> = { analyze: 70 + 210 + 8, edit: 220, fullTrial: 0 };
-    const collagePerCredit = Math.max(...(Object.keys(CREDIT_COST) as CreditAction[]).map((a) => (collage[a] !== undefined ? (collage[a] as number) / CREDIT_COST[a] : perCredit(a))));
+  it("다시 그리는 비용까지 넣어 크레딧을 가장 비싼 곳에 다 써도 연간 마진 63% 이상 (2026-11-20 사용자 결정 \"15% 그대로\")", () => {
     for (const p of PLAN_CARDS) {
       const m = annualMonthlyPrice(p);
       if (!m) continue;
       expect(m).toBeLessThan(p.price as number);
-      expect(1 - (p.credits * collagePerCredit) / net(m)).toBeGreaterThanOrEqual(0.67);
+      expect(worstMargin(m, p.credits)).toBeGreaterThanOrEqual(0.63);
     }
   });
 });

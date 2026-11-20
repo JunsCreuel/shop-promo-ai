@@ -5,7 +5,7 @@
  * 요금제 = 무료 체험 · 스타터 · 프로 · 울트라 (2026-11-18 사용자 결정 AGENT_SYNC P-025 "확정, 가격 숫자도 초안대로",
  * 이름 "개인" → "스타터"(가입 후 질문의 '개인'과 겹쳐서), 기획 docs/agents/prompts/PRICING_PLAN_PROMPT.md 4장).
  * - 무료 체험 300크레딧 = 홍보물 1장 (카드뉴스 빼고 모든 크기, 워터마크 미리보기, 사용자 선택)
- * - 스타터 월 12,900원 2,000 · 프로 월 39,000원 6,500 · 울트라 별도 문의 (가격 안 적음, 관리자가 손으로 등급·크레딧을 줌)
+ * - 스타터 월 15,900원 2,050 · 프로 월 49,900원 6,500 (2026-11-20 사용자 "문턱을 낮게 B": 다시 그리는 비용을 넣으니 12,900 · 39,000 은 마진 60%대) · 울트라 별도 문의 (가격 안 적음, 관리자가 손으로 등급·크레딧을 줌)
  * - 카드뉴스는 유료 전부, 블로그는 범위 밖이라 요금제 표·꾸러미에서 뺌(화면은 프로·울트라·관리자만), 시장 조사는 프로부터
  * - 아직 없는 상품(상세페이지·메뉴판·쿠폰)은 꾸러미·결제에 넣지 않는다
  * 크레딧은 속으로 한 통으로 세고(어느 것에 써도 됨), 화면에는 한 달 꾸러미 개수로 보여 준다. 꾸러미 합 = 한 달 크레딧 (plans.test.ts).
@@ -57,7 +57,15 @@ export type CreditAction = keyof typeof CREDIT_COST;
  * 작업 1번 원가(원, 어림). 관리자 통계의 예상 AI 원가와 요금제 마진 테스트가 같이 쓴다.
  * clarify·fill 은 크레딧을 쓰지 않는 작업. 원가가 바뀌면 여기만 고친다.
  */
-export const ACTION_COST_WON: Readonly<Record<CreditAction | "clarify" | "fill", number>> = { clarify: 10, fill: 20, analyze: 70, design: 30, image: 100, imageSet: 250, edit: 30, upscale: 59, research: 150, cards: 70, rewrite: 15, blog: 110, finish: 220, review: 45, full: 70 + 4 * 218, fullTrial: 70 + 2 * 218, fullNotice: 70 + 2 * 218, redraw: 218, split: 110, detach: 63, photoCut: 25, photoSharp: 59, photoStudio: 218 };
+/**
+ * 손님에게 나간 그림 한 장의 실제 원가 (2026-11-20 사용자 "제작 중 다시 그리는 비용도 요금제에 포함"):
+ * 렌더 약 218원 × 평균 약 1.45번 (글자 검사에 걸리면 한 번 더 그림 · 두 번 다 떨어지면 크레딧은 돌려주지만 fal 값은 냄).
+ * 1.45 는 2026-11-20 예시 그림 시험 약 60장에서 어림한 값 — 관리자 통계에 실제 비율이 쌓이면 다시 맞춘다.
+ */
+export const RENDER_WON = 218;
+export const RENDER_TRIES = 1.45;
+const DELIVERED = Math.round(RENDER_WON * RENDER_TRIES);
+export const ACTION_COST_WON: Readonly<Record<CreditAction | "clarify" | "fill", number>> = { clarify: 10, fill: 20, analyze: 70, design: 30, image: 100, imageSet: 250, edit: 30, upscale: 59, research: 150, cards: 70, rewrite: 15, blog: 110, finish: 220, review: 45, full: 70 + 4 * DELIVERED, fullTrial: 70 + 2 * DELIVERED, fullNotice: 70 + 2 * DELIVERED, redraw: DELIVERED, split: 110, detach: 63, photoCut: 25, photoSharp: 59, photoStudio: 218 };
 
 /** 크레딧 숫자 표시 (4000 → 4,000) */
 export function fmtCredits(n: number): string {
@@ -121,8 +129,8 @@ function plan(c: Omit<PlanCard, "example">): PlanCard {
 
 export const PLAN_CARDS: readonly PlanCard[] = [
   plan({ id: "free", name: "무료 체험", price: 0, credits: 300, bundle: { cards: 0, promos: 0, edits: 0, trial: 1 }, who: "처음 써 보는 분", styles: "auto", sizes: "all", quality: "미리보기 (워터마크)", keep: "7일", keepLatest: null, rollover: "—", topUp: null, perks: [], extra: "—" }),
-  plan({ id: "starter", name: "스타터", price: 12900, credits: 2050, bundle: { cards: 1, promos: 2, edits: 1 }, who: "가게 하나 · 1인 사업자", styles: "all", sizes: "all", quality: "화면용 + 인쇄용 고화질", keep: "최근 50개", keepLatest: 50, rollover: "—", topUp: 7900, perks: ["cards", "printHq"], extra: "카드뉴스" }),
-  plan({ id: "pro", name: "프로", price: 39000, credits: 6500, bundle: { cards: 2, promos: 7, edits: 5 }, who: "매달 여러 종류가 필요한 가게", styles: "all", sizes: "all", quality: "화면용 + 인쇄용 고화질", keep: "무제한", keepLatest: null, rollover: "다음 달까지", topUp: 6900, perks: ["cards", "printHq", "research", "blog"], extra: "카드뉴스 + 시장 조사" }),
+  plan({ id: "starter", name: "스타터", price: 15900, credits: 2050, bundle: { cards: 1, promos: 2, edits: 1 }, who: "가게 하나 · 1인 사업자", styles: "all", sizes: "all", quality: "화면용 + 인쇄용 고화질", keep: "최근 50개", keepLatest: 50, rollover: "—", topUp: 7900, perks: ["cards", "printHq"], extra: "카드뉴스" }),
+  plan({ id: "pro", name: "프로", price: 49900, credits: 6500, bundle: { cards: 2, promos: 7, edits: 5 }, who: "매달 여러 종류가 필요한 가게", styles: "all", sizes: "all", quality: "화면용 + 인쇄용 고화질", keep: "무제한", keepLatest: null, rollover: "다음 달까지", topUp: 7900, perks: ["cards", "printHq", "research", "blog"], extra: "카드뉴스 + 시장 조사" }),
   // 울트라 (2026-11-18): 가격을 적지 않고 별도 문의. 크레딧은 관리자가 회원 관리에서 등급을 줄 때 채우는 기본값 (계약마다 다름)
   plan({ id: "ultra", name: "울트라", price: null, credits: 20000, bundle: { cards: 0, promos: 0, edits: 0 }, who: "여러 매장 · 프랜차이즈 · 대행사", styles: "all", sizes: "all", quality: "화면용 + 인쇄용 고화질", keep: "무제한", keepLatest: null, rollover: "계약대로", topUp: null, perks: ALL_PERKS, extra: "맞춤 크레딧 + 전담 응대" }),
 ];
@@ -130,7 +138,8 @@ export const PLAN_CARDS: readonly PlanCard[] = [
 /**
  * 연간 결제 할인 (2026-11-18 사용자 결정 "15%"). 1년 요금을 한 번에 내고, 크레딧은 월간과 똑같이 매달 채운다.
  * 15% = 결제를 열 때(콜라주 엔진, 새 디자인 원가 약 290원) 크레딧을 가장 비싼 곳에 다 써도 월간과 같은 마진 하한(스타터 약 70% · 프로 약 68%)을
- * 지키는 최대치 (계산 상한 약 14~15%). 월 환산 가격은 100원 아래를 버림 → 스타터 10,900 · 프로 33,100.
+ * 지키는 최대치 (계산 상한 약 14~15%). 월 환산 가격은 100원 아래를 버림 → 스타터 13,500 · 프로 42,400.
+ * 2026-11-20 다시 그리는 비용을 넣으면 최악 기준 약 64% — 사용자 결정 "15% 그대로" (연간은 크레딧을 다 안 쓰는 경우가 많아, 실제 사용률이 쌓이면 다시 봄).
  */
 export const ANNUAL_DISCOUNT = 0.15;
 /** 연간 결제의 월 환산 가격 (울트라·무료는 null) */
@@ -153,8 +162,8 @@ export function lowestPaidPrice(): number {
  * 건당 구매 (구독 없이 한 번, 2026-11-18). 홍보물 1장 = 시안 4장 + 수정 몇 번. 결제는 아직 없음. 사면 그 크레딧을 받는다.
  */
 export const SINGLE_PURCHASES = [
-  { id: "single_screen", name: "홍보물 1장 · 화면용", price: 4900, credits: 800, lines: ["디자인 4개 중 고르기", "다른 디자인 받기 1번", "화면용"] },
-  { id: "single_print", name: "홍보물 1장 · 인쇄용", price: 6900, credits: 1050, lines: ["디자인 4개 중 고르기", "다른 디자인 받기 2번", "인쇄용 고화질"] },
+  { id: "single_screen", name: "홍보물 1장 · 화면용", price: 5900, credits: 800, lines: ["디자인 4개 중 고르기", "다른 디자인 받기 1번", "화면용"] },
+  { id: "single_print", name: "홍보물 1장 · 인쇄용", price: 8900, credits: 1050, lines: ["디자인 4개 중 고르기", "다른 디자인 받기 2번", "인쇄용 고화질"] },
   { id: "single_cards", name: "인스타 카드뉴스 1세트", price: 9900, credits: 900, lines: ["카드뉴스 6장", "수정 2번"] },
 ] as const;
 
