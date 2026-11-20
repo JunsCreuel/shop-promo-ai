@@ -13,7 +13,7 @@ const GUEST = [
 const SIGNED_IN = [
   { href: "/create", label: "홍보물 만들기" },
   { href: "/designs", label: "내 디자인" },
-  { href: "/me", label: "내 정보" },
+  { href: "/me", label: "마이페이지" },
   { href: "#plans", label: "요금제" },
   { href: "#faq", label: "자주 묻는 질문" },
 ];

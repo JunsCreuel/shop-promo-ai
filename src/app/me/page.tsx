@@ -3,6 +3,7 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import type { ReactNode } from "react";
 import { StudioShell } from "@/components/layout/StudioShell";
+import { RecentWorks } from "@/components/layout/RecentWorks";
 import { LogoutButton } from "@/components/auth/LogoutButton";
 import { INDUSTRIES } from "@/components/auto-banner/brief";
 import { getSessionUser } from "@/lib/auth/session";
@@ -10,7 +11,7 @@ import { getCreditStatus } from "@/lib/credits/credits";
 import { fmtCredits, planCard } from "@/lib/credits/plans";
 import { getOnboarding } from "@/lib/onboarding/store";
 
-export const metadata: Metadata = { title: "내 정보" };
+export const metadata: Metadata = { title: "마이페이지" };
 
 /**
  * 내 정보 (/me, 2026-11-19 사용자 지시 "로그인했을 때 마이페이지에서 로그아웃할 수 있는 기능").
@@ -28,7 +29,12 @@ export default async function MePage() {
     <StudioShell admin={user.role === "manager"}>
       <div className="lg:h-full lg:overflow-y-auto">
         <div className="mx-auto max-w-[640px] space-y-6 px-5 py-12">
-          <h1 className="text-2xl font-bold">내 정보</h1>
+          <h1 className="text-2xl font-bold">마이페이지</h1>
+
+          {/* 내 디자인 (2026-11-20 사용자 "마이페이지에 내 디자인, 바로바로 작업물 확인") — 최근 작업 + 전체 보기 */}
+          <section className="rounded-card border border-line-soft px-5 py-4">
+            <RecentWorks />
+          </section>
 
           <Section title="계정">
             <Row label="이름" value={user.name || "—"} />
