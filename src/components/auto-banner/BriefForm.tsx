@@ -197,36 +197,6 @@ export function BriefForm(p: Props) {
       }}
       noValidate
     >
-      <Row title="만들 것">
-        {/* 휴대폰·좁은 태블릿은 옆으로 넘기고, 넓은 화면은 다섯 칸씩 두 줄 (상품 9개) */}
-        <div className="-mx-5 flex snap-x scroll-px-5 gap-3 overflow-x-auto px-5 pb-1 lg:mx-0 lg:grid lg:scroll-px-0 lg:grid-cols-5 lg:gap-4 lg:overflow-visible lg:px-0 lg:pb-0 xl:grid-cols-4 2xl:grid-cols-5" role="group" aria-label="만들 것">
-          {GOODS.map((g) => {
-            const on = p.size === g.id;
-            const lock = g.soon ? "오픈 예정" : p.sizeLock(g.id);
-            return (
-              <button
-                key={g.id}
-                type="button"
-                onClick={() => p.onSize(g.id)}
-                disabled={Boolean(lock)}
-                aria-pressed={on}
-                aria-label={g.name}
-                className="group w-40 shrink-0 snap-start self-start text-left disabled:cursor-not-allowed lg:w-auto"
-              >
-                <span className={`relative flex aspect-[4/5] items-center justify-center overflow-hidden rounded-card border-2 transition-colors duration-150 ${on ? "border-ink bg-white" : "border-transparent bg-subtle group-enabled:group-hover:border-line"} ${lock ? "opacity-40" : ""}`}>
-                  {g.img}
-                  {on && <Check className="absolute right-2.5 top-2.5" />}
-                </span>
-                <span className="mt-3 block text-xs text-muted">{g.kind}</span>
-                <span className={`mt-0.5 block text-base font-semibold ${lock ? "text-muted" : "text-ink"}`}>{g.name}</span>
-                <span className="block text-sm tabular-nums text-muted">{g.spec}</span>
-                <span className={`mt-1.5 block text-sm tabular-nums ${lock ? "text-muted" : "font-bold text-ink"}`}>{lock ?? (g.id === "cards" ? `${p.cardsCost}크레딧~` : `${isFullSize(g.id) ? p.fullCost : p.cost}크레딧`)}</span>
-              </button>
-            );
-          })}
-        </div>
-      </Row>
-
       <Row title="업종" required error={bad("업종")}>
         <div className="grid grid-cols-5 gap-x-2 gap-y-4 lg:grid-cols-10 lg:gap-x-3 xl:grid-cols-5 2xl:grid-cols-10" role="group" aria-label="업종">
           {INDUSTRIES.map((i) => {
@@ -268,36 +238,6 @@ export function BriefForm(p: Props) {
           })}
         </div>
       </Row>
-
-      {/* 디자인: 상황에 맞춰 넷을 고르고, 원하는 사람만 "직접 고르기" (2026-11-20) */}
-      {isFullSize(p.size) && (
-        <Row title="디자인" optional count={showLooks ? `${p.brief.looks.length}/${maxLooks}` : undefined}>
-          {!showLooks ? (
-            <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
-              <p className="text-sm text-body">{slotLooks([], maxLooks, sit).map((l) => LOOK_INFO[l].name).join(" · ")}</p>
-              <button type="button" onClick={() => setLookOpen(true)} className="press h-10 rounded-btn border border-line bg-white px-4 text-sm font-medium text-ink hover:border-ink">
-                직접 고르기
-              </button>
-            </div>
-          ) : (
-          <div className="grid grid-cols-3 gap-3 sm:grid-cols-4 sm:gap-4" role="group" aria-label="디자인">
-            {CUSTOMER_LOOKS.map((id) => {
-              const on = p.brief.looks.includes(id);
-              return (
-                <button key={id} type="button" onClick={() => toggleLook(id)} aria-pressed={on} className="group text-left">
-                  <span className={`relative block overflow-hidden rounded-card bg-subtle ${on ? "ring-2 ring-ink ring-offset-2" : "ring-1 ring-line group-hover:ring-ink"}`}>
-                    {/* eslint-disable-next-line @next/next/no-img-element -- 우리가 만든 기법 레퍼런스 (가짜 가게) */}
-                    {lookImage(id, p.brief.industry) ? <img src={lookImage(id, p.brief.industry) ?? ""} alt="" width={536} height={665} loading="lazy" className="block aspect-[4/5] w-full object-cover" /> : <LookSketch look={id} />}
-                    {on && <Check small className="absolute right-2.5 top-2.5" />}
-                  </span>
-                  <span className={`mt-2 block text-sm ${on ? "font-semibold text-ink" : "font-medium text-body"}`}>{LOOK_INFO[id].name}</span>
-                </button>
-              );
-            })}
-          </div>
-          )}
-        </Row>
-      )}
 
       <Row title={p.personal ? "이름·연락처" : "가게"} required error={bad("가게 이름")}>
         <div className="grid gap-4 sm:grid-cols-2 sm:gap-x-6">
@@ -448,6 +388,69 @@ export function BriefForm(p: Props) {
       {p.brief.copyMode === "own" && (
         <Row title="크게 그릴 것" optional count={`${p.brief.model.length}/${MODEL_MAX}`}>
           <input className={INPUT} value={p.brief.model} maxLength={MODEL_MAX} onChange={(e) => p.onBrief({ model: e.target.value })} placeholder={`예) ${ex.model}`} aria-label="크게 그릴 것" />
+        </Row>
+      )}
+
+      {/* 만들 것·디자인은 내용 아래로 (2026-11-20 사용자 선택 C-1: 사장님 생각 순서 = 업종 → 알릴 상황 → 내용 → 크기·디자인) */}
+      <Row title="만들 것">
+        {/* 휴대폰·좁은 태블릿은 옆으로 넘기고, 넓은 화면은 칸으로 (지금 만들 수 있는 상품 6개) */}
+        <div className="-mx-5 flex snap-x scroll-px-5 gap-3 overflow-x-auto px-5 pb-1 lg:mx-0 lg:grid lg:scroll-px-0 lg:grid-cols-6 lg:gap-4 lg:overflow-visible lg:px-0 lg:pb-0 xl:grid-cols-3 2xl:grid-cols-6" role="group" aria-label="만들 것">
+          {GOODS.filter((g) => !g.soon).map((g) => {
+            const on = p.size === g.id;
+            const lock = g.soon ? "오픈 예정" : p.sizeLock(g.id);
+            return (
+              <button
+                key={g.id}
+                type="button"
+                onClick={() => p.onSize(g.id)}
+                disabled={Boolean(lock)}
+                aria-pressed={on}
+                aria-label={g.name}
+                className="group w-40 shrink-0 snap-start self-start text-left disabled:cursor-not-allowed lg:w-auto"
+              >
+                <span className={`relative flex aspect-[4/5] items-center justify-center overflow-hidden rounded-card border-2 transition-colors duration-150 ${on ? "border-ink bg-white" : "border-transparent bg-subtle group-enabled:group-hover:border-line"} ${lock ? "opacity-40" : ""}`}>
+                  {g.img}
+                  {on && <Check className="absolute right-2.5 top-2.5" />}
+                </span>
+                <span className="mt-3 block text-xs text-muted">{g.kind}</span>
+                <span className={`mt-0.5 block text-base font-semibold ${lock ? "text-muted" : "text-ink"}`}>{g.name}</span>
+                <span className="block text-sm tabular-nums text-muted">{g.spec}</span>
+                <span className={`mt-1.5 block text-sm tabular-nums ${lock ? "text-muted" : "font-bold text-ink"}`}>{lock ?? (g.id === "cards" ? `${p.cardsCost}크레딧~` : `${isFullSize(g.id) ? p.fullCost : p.cost}크레딧`)}</span>
+              </button>
+            );
+          })}
+        </div>
+        {/* 오픈 예정 상품은 카드 대신 한 줄로 작게 (2026-11-20 C-1) */}
+        <p className="mt-4 text-sm text-muted">오픈 예정 · {GOODS.filter((g) => g.soon).map((g) => g.name).join(" · ")}</p>
+      </Row>
+
+      {/* 디자인: 상황에 맞춰 넷을 고르고, 원하는 사람만 "직접 고르기" (2026-11-20) */}
+      {isFullSize(p.size) && (
+        <Row title="디자인" optional count={showLooks ? `${p.brief.looks.length}/${maxLooks}` : undefined}>
+          {!showLooks ? (
+            <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
+              <p className="text-sm text-body">{slotLooks([], maxLooks, sit).map((l) => LOOK_INFO[l].name).join(" · ")}</p>
+              <button type="button" onClick={() => setLookOpen(true)} className="press h-10 rounded-btn border border-line bg-white px-4 text-sm font-medium text-ink hover:border-ink">
+                직접 고르기
+              </button>
+            </div>
+          ) : (
+          <div className="grid grid-cols-3 gap-3 sm:grid-cols-4 sm:gap-4" role="group" aria-label="디자인">
+            {CUSTOMER_LOOKS.map((id) => {
+              const on = p.brief.looks.includes(id);
+              return (
+                <button key={id} type="button" onClick={() => toggleLook(id)} aria-pressed={on} className="group text-left">
+                  <span className={`relative block overflow-hidden rounded-card bg-subtle ${on ? "ring-2 ring-ink ring-offset-2" : "ring-1 ring-line group-hover:ring-ink"}`}>
+                    {/* eslint-disable-next-line @next/next/no-img-element -- 우리가 만든 기법 레퍼런스 (가짜 가게) */}
+                    {lookImage(id, p.brief.industry) ? <img src={lookImage(id, p.brief.industry) ?? ""} alt="" width={536} height={665} loading="lazy" className="block aspect-[4/5] w-full object-cover" /> : <LookSketch look={id} />}
+                    {on && <Check small className="absolute right-2.5 top-2.5" />}
+                  </span>
+                  <span className={`mt-2 block text-sm ${on ? "font-semibold text-ink" : "font-medium text-body"}`}>{LOOK_INFO[id].name}</span>
+                </button>
+              );
+            })}
+          </div>
+          )}
         </Row>
       )}
 
