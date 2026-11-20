@@ -4,7 +4,8 @@ name: CI
 
 on:
   push:
-    branches: [mvp, main]
+    # main 에는 mvp 에서 이미 검사한 같은 코드가 올라가므로 mvp 에서만 (2026-11-20 Actions 무료 시간 90% 사용 알림)
+    branches: [mvp]
   pull_request:
   workflow_dispatch:
 

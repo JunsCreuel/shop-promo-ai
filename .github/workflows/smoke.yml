@@ -6,9 +6,8 @@
 #   SMOKE_TEST_KEY  = 시험 로그인 키 (Secrets, Firebase 콘솔의 SMOKE_TEST_KEY 와 같은 값. 출시 전 삭제)
 name: Smoke
 
+# 2026-11-20 Actions 무료 시간 90% 사용 알림: 배포마다 빌드를 11분 기다리던 것을 끔 → 매일 아침 9시 + 손으로만
 on:
-  push:
-    branches: [main]
   schedule:
     - cron: "0 0 * * *"
   workflow_dispatch:
