@@ -19,10 +19,11 @@ export function isFullSize(sizeId: string | undefined): sizeId is (typeof FULL_S
  * 손님이 고르는 디자인 네 가지 (2026-11-20 사용자 "텍스트 비하인드 매거진 디자인 빼고 나머지 3개는 별로" → 매거진 커버만 남기고 셋을 새로):
  * 매거진 커버(누끼 + 큰 배경 글자) · 풀 사진(사진이 화면 가득) · 컬러 블록(진한 단색 + 도형 밖으로 튀어나온 상품) · 미니멀(여백).
  */
-// 2026-11-20 사용자 기법 설명 묶음의 8가지를 더함 (TECH_LOOKS, 선택 A) → 카페 12장을 보고 스플릿·벤토 그리드·영수증은 뺌 (사용자 "뺄 디자인 3, 6, 8"): 고르는 칸 = 9가지
-export const CUSTOMER_LOOKS = ["studio", "arch", "sticker", "annotate", "duotone", "pattern", "bleed", "block", "minimal"] as const satisfies readonly FullLook[];
-/** 기법을 안 고르면 그리는 넷 (짜임이 서로 확실히 다르게: 누끼 + 큰 배경 글자 / 아치 틀 / 스티커 / 두 색 사진) */
-export const DEFAULT_LOOKS: readonly CustomerLook[] = ["studio", "arch", "sticker", "duotone"];
+// 2026-11-20 사용자 기법 설명 묶음의 8가지를 더함 (TECH_LOOKS, 선택 A) → 카페 12장을 보고 스플릿·벤토 그리드·영수증은 뺌 (사용자 "뺄 디자인 3, 6, 8")
+// → 디자이너 추천 레트로를 더함 (사용자 "이런 감성도 좋대, 요새 유행하는 레트로 기법"): 고르는 칸 = 10가지
+export const CUSTOMER_LOOKS = ["studio", "retro", "arch", "sticker", "annotate", "duotone", "pattern", "bleed", "block", "minimal"] as const satisfies readonly FullLook[];
+/** 기법을 안 고르면 그리는 넷 (짜임이 서로 확실히 다르게: 누끼 + 큰 배경 글자 / 레트로 인쇄 / 아치 틀 / 스티커) */
+export const DEFAULT_LOOKS: readonly CustomerLook[] = ["studio", "retro", "arch", "sticker"];
 /**
  * 예전 손님 디자인: 고르는 칸에서는 뺐지만 내 디자인에서 다시 열고 다른 디자인 받기는 그대로 되게.
  * 감성 사진·콜라주·사진 콜라주 (2026-11-19~20) · 스플릿·벤토 그리드·영수증 (2026-11-20 배포 ad65cac 에 잠깐 열렸다 뺌)
@@ -45,6 +46,7 @@ export const LOOK_INFO: Record<CustomerLook, { name: string; img: string | null 
   duotone: { name: "듀오톤", img: "/create/looks/cafe/duotone.webp" },
   receipt: { name: "영수증", img: null },
   pattern: { name: "반복 패턴", img: "/create/looks/cafe/pattern.webp" },
+  retro: { name: "레트로", img: null },
   free: { name: "감성 사진", img: "/create/looks/free.webp" },
   now: { name: "콜라주", img: "/create/looks/now.webp" },
   real: { name: "사진 콜라주", img: "/create/looks/real.webp" },

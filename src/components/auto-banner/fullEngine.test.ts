@@ -10,15 +10,16 @@ import { TECH_LOOKS } from "@/components/admin/fullDraft";
 describe("기법 채우기", () => {
   it("안 고르면 짜임이 서로 다른 넷 1장씩, 무료 체험(2장)은 매거진 커버(누끼) + 풀 사진(사진이 배경) — 2026-11-20 테스터 의견", () => {
     expect(slotLooks([], 4)).toEqual([...DEFAULT_LOOKS]);
-    expect(slotLooks([], 4)).toEqual(["studio", "arch", "sticker", "duotone"]);
+    expect(slotLooks([], 4)).toEqual(["studio", "retro", "arch", "sticker"]);
     expect(slotLooks([], 2)).toEqual(["studio", "bleed"]);
   });
-  it("고르는 칸 = 매거진 커버 + 기법 5가지 + 풀 사진·컬러 블록·미니멀 (2026-11-20 기법 8가지 중 스플릿·벤토·영수증은 사용자가 뺌)", () => {
-    expect(CUSTOMER_LOOKS).toHaveLength(9);
+  it("고르는 칸 = 매거진 커버 + 레트로 + 기법 5가지 + 풀 사진·컬러 블록·미니멀 (2026-11-20 기법 8가지 중 스플릿·벤토·영수증은 사용자가 뺌, 레트로는 디자이너 추천)", () => {
+    expect(CUSTOMER_LOOKS).toHaveLength(10);
+    expect((CUSTOMER_LOOKS as readonly string[]).includes("retro")).toBe(true);
     const dropped = ["halves", "bento", "receipt"];
     for (const t of TECH_LOOKS) expect((CUSTOMER_LOOKS as readonly string[]).includes(t), t).toBe(!dropped.includes(t));
     for (const l of CUSTOMER_LOOKS) expect(LOOK_INFO[l].name, l).toBeTruthy();
-    expect(new Set(CUSTOMER_LOOKS.map((l) => LOOK_INFO[l].name)).size).toBe(9);
+    expect(new Set(CUSTOMER_LOOKS.map((l) => LOOK_INFO[l].name)).size).toBe(10);
     // 뺀 셋도 예전에 만든 것 다시 열기·다시 그리기는 된다
     for (const d of dropped) expect(isCustomerLook(d), d).toBe(true);
   });

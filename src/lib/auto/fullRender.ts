@@ -52,7 +52,7 @@ const PHOTO_HERO =
   "The hero is the object in the second image: a real photograph, already cut out. Place it large in the open area of the layout as a cut-out with a clean white sticker outline and a soft shadow. It must stay that real photograph: keep its exact shape, colors, textures and details; do not redraw, re-imagine, beautify, relight or add anything to it. It must not cover any text. Do not add any other hero object.";
 
 /** 밑그림에 묶이지 않고 새로 디자인하는 조건 (E·F·G) */
-export const FREE_LOOKS: readonly FullLook[] = ["free", "nodraft", "studio", "bleed", "block", "minimal", ...TECH_LOOKS];
+export const FREE_LOOKS: readonly FullLook[] = ["free", "nodraft", "studio", "bleed", "block", "minimal", ...TECH_LOOKS, "retro"];
 
 /**
  * G 스튜디오 톤온톤 (2026-11-19 사용자가 큰 카페 브랜드의 딸기 라떼 인스타 포스터를 보여 주며 "약간 저런 느낌을 원한다").
@@ -195,12 +195,30 @@ const TECH_DESIGNS: Record<(typeof TECH_LOOKS)[number], (a: FullAspect) => strin
   receipt: RECEIPT_DESIGN,
   pattern: PATTERN_DESIGN,
 };
+/**
+ * S 레트로 포스터 (2026-11-20 디자이너 추천 "요새 유행하는 레트로 기법", 사용자가 예시 포스터 한 장을 보여 줌).
+ * 예시에서 기법만 옮긴다: 두 줄 테두리 · 바랜 단색 면을 곧은 선으로 나눔 · 종이 질감과 인쇄 입자 · 각진 검은 그림자 ·
+ * 두껍고 둥근 옛 간판 글씨 제목 + 작은 영어 한 단어 · 세로쓰기 상자 · 선만 있는 기울인 도장 가격.
+ * 예시의 상품·문구·색 조합·자리는 따라 하지 않는다 (원칙 docs/design/techniques/09_retro.md).
+ */
+function retroDesign(word: string, q: (t: string) => string): string[] {
+  return [
+    "Technique: Korean retro poster (newtro): a vintage offset-printed shop poster from the 1970s-80s, reinterpreted cleanly for today.",
+    "Frame: a thin double-line border runs around the whole poster, inset from the edges, like an old printed bill.",
+    "Background: two or three flat, slightly faded color blocks with hard straight edges and no gradients: a warm paper cream plus one or two muted colors that suit the product (for example mustard, teal, brick red, olive or dusty pink), split by one straight horizontal or diagonal edge like a wall and a floor. A visible paper texture and a light print grain, with colors very slightly off-register like a risograph or offset print.",
+    "The product is a real, sharp cut-out photograph, very large in the middle (about 60-70% of the poster's height), standing on the floor block, with a flat, hard-edged geometric cast shadow in black or a very dark tone falling diagonally behind it (a graphic shadow shape, not a soft blur).",
+    "Typography: the headline huge at the top in a heavy, rounded retro Korean display typeface (thick strokes, slightly condensed, like a vintage sign painter's lettering), in a bold color that contrasts with the background" +
+      (word ? `, and directly under it the English word ${q(word)} small in a clean condensed sans-serif, spelled exactly ${q(word)}` : "") +
+      ". One short info line (or the label) is set vertically, Korean vertical writing from top to bottom, inside a tall, thin double-outlined box along one side of the product. The price sits inside a tilted, outlined oval stamp (line only, like a rubber stamp, not a filled sticker) near the product. The other info lines small at the bottom with the shop name.",
+    "At most three colors plus black and the paper cream in the whole poster. No gradients, glow, 3D effects, emoji, doodles or glossy modern effects.",
+  ];
+}
 const isTech = (look: FullLook): look is (typeof TECH_LOOKS)[number] => (TECH_LOOKS as readonly string[]).includes(look);
 /** 기법이 허락하는 영어 낱말 (영수증 맨 아래) — 다른 기법은 영어 장식 글자 금지 그대로 */
 const TECH_ENGLISH: Partial<Record<FullLook, string>> = { receipt: "THANK YOU" };
-/** 필름 입자 세기: 실사 콜라주(D) 14, 기법 8가지는 설명 묶음의 공통 마감 "아주 옅은 그레인" 8 */
+/** 필름 입자 세기: 실사 콜라주(D) 14, 레트로는 인쇄 느낌 10, 기법 8가지는 설명 묶음의 공통 마감 "아주 옅은 그레인" 8 */
 export function grainFor(look: FullLook): number {
-  return look === "real" ? 14 : isTech(look) ? 8 : 0;
+  return look === "real" ? 14 : look === "retro" ? 10 : isTech(look) ? 8 : 0;
 }
 
 
@@ -288,7 +306,8 @@ function freePrompt(input: FullPromptInput, look: FullLook, q: (t: string) => st
   const was = (input.was ?? "").trim();
   const photo = Boolean(input.heroPhoto) && PHOTO_LOOKS.includes(look) && look !== "owner";
   // 배경 큰 글자는 영어 대문자 한 단어만 (글자 검사가 영어를 대조하지 않으므로 지시문에서만 막는다)
-  const bigWord = look === "studio" ? (input.bigWord ?? "").replace(/[^A-Za-z]/g, "").toUpperCase().slice(0, 14) : "";
+  // 영어 한 단어: 매거진 커버 = 배경 큰 글자, 레트로 = 제목 아래 작은 영어 (분석의 copy.word)
+  const bigWord = look === "studio" || look === "retro" ? (input.bigWord ?? "").replace(/[^A-Za-z]/g, "").toUpperCase().slice(0, 14) : "";
   const english = TECH_ENGLISH[look] ?? "";
   const opening =
     look === "nodraft"
@@ -301,12 +320,12 @@ function freePrompt(input: FullPromptInput, look: FullLook, q: (t: string) => st
       : `Choose the one product this ${industry} sells that the texts are about, and make it the hero.`;
   return [
     opening,
-    ...(look === "studio" ? studioDesign(bigWord, q) : isTech(look) ? [...TECH_DESIGNS[look](input.aspect), ...TECH_COMMON] : (LOOK_DESIGNS[look] ?? FREE_DESIGN)),
+    ...(look === "studio" ? studioDesign(bigWord, q) : look === "retro" ? [...retroDesign(bigWord, q), ...TECH_COMMON] : isTech(look) ? [...TECH_DESIGNS[look](input.aspect), ...TECH_COMMON] : (LOOK_DESIGNS[look] ?? FREE_DESIGN)),
     hero,
     `The poster must contain these texts, each exactly once, with every Korean letter and number EXACTLY as given (same characters, same order, no translation, nothing added inside them): ${input.texts.map(q).join(", ")}. The shop name may also appear once more as a small signature. Never print any other text or phrase twice.`,
     price ? `Show ${q(price)} once, large and prominent.${was ? ` ${q(was)} is the original price: show it smaller with a strike-through line, and never draw a line through ${q(price)}.` : ` There is no original price: no strike-through line anywhere and no second price.`}` : "",
     input.noMood ? "" : MOOD_COPY,
-    `Apart from the given texts${input.noMood ? "" : ", at most two emotional phrases"}${bigWord ? ` and the background word ${q(bigWord)}` : ""}${english ? ` and the words ${q(english)}` : ""}, add no other words, numbers, prices, percentages, dates, logos or watermarks. ${bigWord || english ? "No other English words." : "Short English decoration words are not allowed either."}`,
+    `Apart from the given texts${input.noMood ? "" : ", at most two emotional phrases"}${bigWord ? ` and the ${look === "studio" ? "background" : "English"} word ${q(bigWord)}` : ""}${english ? ` and the words ${q(english)}` : ""}, add no other words, numbers, prices, percentages, dates, logos or watermarks. ${bigWord || english ? "No other English words." : "Short English decoration words are not allowed either."}`,
     "No people unless the product description asks for one.",
   ]
     .filter(Boolean)

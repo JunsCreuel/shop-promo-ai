@@ -125,6 +125,20 @@ export function LookSketch({ look }: { look: CustomerLook }) {
             <path d="M34 72h12" className={line} />
           </>
         )}
+        {look === "retro" && (
+          <>
+            {/* 두 줄 테두리 · 위아래 단색 면 · 각진 그림자 · 세로쓰기 상자 · 기울인 도장 가격 */}
+            <rect x="6" y="6" width="68" height="88" className={line} strokeWidth="0.7" />
+            <path d="M6 64h68" className={line} />
+            <path d="M48 64l20-20v20z" className={line} strokeWidth="0.8" />
+            <rect x="32" y="34" width="16" height="40" rx="2" className={line} fill="var(--color-subtle)" />
+            <path d="M18 14h44M30 21h20" className={line} strokeWidth="3" />
+            <rect x="12" y="38" width="9" height="30" className={line} strokeWidth="0.8" />
+            <path d="M16.5 42v22" className={line} strokeWidth="1.6" strokeDasharray="3 2" />
+            <ellipse cx="60" cy="40" rx="10" ry="6" className={line} transform="rotate(-15 60 40)" />
+            <path d="M24 86h32" className={line} strokeWidth="0.8" />
+          </>
+        )}
         {look === "studio" && (
           <>
             {/* 화면 밖으로 잘리는 큰 배경 글자 + 그 앞의 누끼 상품 · 왼쪽 위 글 덩어리 */}

@@ -86,7 +86,7 @@ export const DRAFT_LAYOUT_IDS = Object.keys(DRAFT_LAYOUTS) as DraftLayout[];
  * 사용자 선택 A: 매거진 커버처럼 그림 AI 가 기법을 지켜 디자인과 문구를 통째로 그린다.
  */
 export const TECH_LOOKS = ["arch", "halves", "bento", "sticker", "annotate", "duotone", "receipt", "pattern"] as const;
-export const FULL_LOOKS = ["now", "plain", "owner", "real", "free", "nodraft", "studio", "bleed", "block", "minimal", ...TECH_LOOKS] as const;
+export const FULL_LOOKS = ["now", "plain", "owner", "real", "free", "nodraft", "studio", "bleed", "block", "minimal", ...TECH_LOOKS, "retro"] as const;
 export type FullLook = (typeof FULL_LOOKS)[number];
 export const FULL_LOOK_LABELS: Record<FullLook, string> = {
   now: "지금 (비교용)",
@@ -107,11 +107,12 @@ export const FULL_LOOK_LABELS: Record<FullLook, string> = {
   duotone: "P 듀오톤",
   receipt: "Q 영수증",
   pattern: "R 반복 패턴",
+  retro: "S 레트로",
 };
 /** 진짜 사진을 주인공으로 받는 조건 */
 /** 사장님 사진을 받는 조건: B(오려 붙임) · E·G(사진 속 상품을 그대로 다시 그림, 2026-11-19, 사진은 선택) */
 /** H·I·J (2026-11-20 새 손님 디자인) 도 사장님 사진 속 상품을 그대로 다시 그린다 */
-export const PHOTO_LOOKS: readonly FullLook[] = ["owner", "free", "studio", "bleed", "block", "minimal", ...TECH_LOOKS];
+export const PHOTO_LOOKS: readonly FullLook[] = ["owner", "free", "studio", "bleed", "block", "minimal", ...TECH_LOOKS, "retro"];
 
 type TextColors = { pill: string; pillText: string; ink: string; sub: string };
 type BlockOpts = { x: number; y: number; align: "left" | "right" | "center"; maxW: number; pointsW: number; head: number; colors: TextColors };

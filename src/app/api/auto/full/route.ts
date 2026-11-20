@@ -58,7 +58,7 @@ export async function POST(request: Request) {
 
     charge = await chargeCredits(user, "redraw", body.ticket);
     const photo = PHOTO_LOOKS.includes(body.look) ? body.photo : undefined;
-    const out = await fullRender({ image: body.image, texts: body.texts, art: "collage", subject: body.subject, industry: body.industry, aspect: body.aspect, layout: body.layout, price: body.price, was: body.was, look: body.look, photo, bigWord: body.look === "studio" ? body.bigWord : "", noMood: body.noMood });
+    const out = await fullRender({ image: body.image, texts: body.texts, art: "collage", subject: body.subject, industry: body.industry, aspect: body.aspect, layout: body.layout, price: body.price, was: body.was, look: body.look, photo, bigWord: body.look === "studio" || body.look === "retro" ? body.bigWord : "", noMood: body.noMood });
     if (!out.checked || !out.textOk) {
       console.warn("[auto/full] 글자 검사 통과 못 함", body.look, out.readError ?? "", out.missing.join("/"), out.extraNumbers.join("/"), out.priceIssues.join("/"));
       await refundCredits(user, charge);

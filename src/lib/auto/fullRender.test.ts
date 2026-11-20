@@ -250,3 +250,20 @@ describe("디자인 기법 8가지", () => {
     expect(fullPrompt({ ...base, look: "bento", heroPhoto: true })).toContain("Recreate THAT exact product faithfully");
   });
 });
+
+/** S 레트로 (2026-11-20 디자이너 추천): 예시 포스터의 기법만 */
+describe("레트로", () => {
+  const base = { texts: ["겨울 한정", "유자 에이드", "국내산 유자청", "5,500원", "달빛 카페"], art: "collage" as const, subject: "yuzu ade", industry: "cafe", aspect: "3:4" as const, price: "5,500원" };
+  it("두 줄 테두리 · 바랜 단색 면 · 각진 그림자 · 옛 간판 글씨 · 세로쓰기 상자 · 선만 있는 도장 가격 + 공통 마감", () => {
+    const p = fullPrompt({ ...base, look: "retro" });
+    for (const k of ["Korean retro poster (newtro)", "thin double-line border", "slightly faded color blocks", "hard-edged geometric cast shadow", "sign painter's lettering", "Korean vertical writing", "outlined oval stamp", "60-70% of the poster's height", "very subtle paper-like grain", "The product is the hero: make it big"]) expect(p, k).toContain(k);
+    expect(grainFor("retro")).toBe(10);
+  });
+  it("영어 한 단어는 제목 아래 작게 (매거진 커버의 배경 글자와 다르게), 없으면 영어 장식 금지", () => {
+    const p = fullPrompt({ ...base, look: "retro", bigWord: "yuzu" });
+    expect(p).toContain('the English word "YUZU" small');
+    expect(p).toContain('and the English word "YUZU"');
+    expect(p).not.toContain("super-graphic");
+    expect(fullPrompt({ ...base, look: "retro" })).toContain("Short English decoration words are not allowed");
+  });
+});
