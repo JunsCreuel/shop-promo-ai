@@ -144,7 +144,7 @@ describe("E 직관적인 배치 · 실제 상품 사진 (2026-11-19)", () => {
   it("읽는 순서와 큰 상품을 지시한다", () => {
     const e = fullPrompt({ ...base, look: "free" });
     expect(e).toContain("Reading order");
-    expect(e).toContain("at least half of the poster's height");
+    expect(e).toContain("about 60-70% of the poster's height");
   });
   it("사진이 있으면 그 상품을 그대로 다시 그리게 한다 (첫 그림 = 밑그림, 둘째 = 사진)", () => {
     const e = fullPrompt({ ...base, look: "free", heroPhoto: true });
@@ -202,7 +202,7 @@ describe("문구 직접 넣기면 감성 문구 없음 (2026-11-19)", () => {
 describe("디자인 기법 8가지", () => {
   const base = { texts: ["겨울 한정", "유자 에이드", "6,500원", "달빛 카페"], art: "collage" as const, subject: "yuzu ade", industry: "cafe", aspect: "3:4" as const, price: "6,500원" };
   const rules: Record<string, string[]> = {
-    arch: ["arch frame mask", "exactly half of the arch's width", "50-60% of the poster's width", "1.2-1.35 times", "at least 30% of the arch empty", "overlaps the arch's edge"],
+    arch: ["arch frame mask", "exactly half of the arch's width", "55-65% of the poster's width", "1.2-1.35 times", "65-70% of the arch's height", "overlaps the arch's edge"],
     halves: ["split layout", "the top 60% is a photograph", "darkest color in the photo", "bridges the two areas", "left-aligned"],
     bento: ["bento grid", "4 columns", "25-35% of the whole area", "ONE dark accent cell", "5 to 7 cells"],
     sticker: ["two or three die-cut stickers, never more", "starburst badge holding the price", "between -15 and +15 degrees", "thick white die-cut border", "#FFD84D", "once along the TOP half of its rim"],
@@ -221,6 +221,8 @@ describe("디자인 기법 8가지", () => {
       // 카페 시험: 지시문의 숫자(기울기 등)를 글로 쓰지 않게, 같은 글 두 번 금지
       expect(p).toContain("do not print any of them on the poster");
       expect(p).toContain("Never print any other text or phrase twice");
+      // 사용자·테스터 의견 "메인 오브젝트가 작다" (2026-11-20)
+      expect(p).toContain("The product is the hero: make it big");
       // 밑그림 배치·붓글씨를 따라가지 않는다 (밑그림은 글 내용만)
       expect(p).toContain("Use it ONLY for its content");
       expect(p).not.toContain("brush calligraphy (it may mix");
