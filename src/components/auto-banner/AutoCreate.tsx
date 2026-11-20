@@ -1,6 +1,6 @@
 "use client";
 
-import { fitDraft } from "./productRules";
+import { MENU_OPEN, fitDraft } from "./productRules";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { BANNER_SIZES, exportPixels, screenPixels } from "../banner-editor/templates";
@@ -1071,9 +1071,12 @@ export default function AutoCreate({ initialName = "", initialIndustry = "", per
               if (id === "cards") return router.push(`/create/cards?q=${encodeURIComponent(briefText(shop, brief, opt.purpose, "sns").slice(0, 1600))}`);
               // 블로그 사진도 따로 만드는 화면으로 (블로그 글을 거기서 붙여 넣음, 2026-11-20 P-035)
               if (id === "blogphoto") return router.push("/create/blog-photos");
+              // 메뉴판도 따로 만드는 화면으로 (메뉴 줄을 거기서 적음, 2026-11-21 — 닫혀 있는 동안 관리자만)
+              if (id === "menu") return router.push("/create/menu");
               touched.current.add("sizes");
               setOpt((o) => ({ ...o, sizes: [id], preset: o.preset === "shop" && id !== "xbanner" ? "auto" : o.preset }));
             }}
+            menuOpen={MENU_OPEN || Boolean(initialCredits?.unlimited)}
             sizeLock={(id) => {
               if (!initialCredits || initialCredits.unlimited) return null;
               if (id === "cards") return cardsAllowed(initialCredits.plan) ? null : perkLabel("cards");

@@ -35,7 +35,7 @@ test.describe("로그인 없이", () => {
     expect(img.status()).toBe(200);
   });
 
-  for (const path of ["/create", "/designs", "/me", "/create/cards", "/create/blog", "/create/blog-photos", "/create/event", "/banner", "/admin/stats", "/admin/rate", "/admin/event-eval", "/admin/showcase"]) {
+  for (const path of ["/create", "/designs", "/me", "/create/cards", "/create/blog", "/create/blog-photos", "/create/menu", "/create/event", "/banner", "/admin/stats", "/admin/rate", "/admin/event-eval", "/admin/showcase"]) {
     test(`로그인 필요 화면 ${path} → 로그인으로`, async ({ page }) => {
       await open(page, path);
       await expect(page).toHaveURL(/\/login/);
@@ -53,6 +53,7 @@ test.describe("로그인 없이", () => {
     ["POST", "/api/auto/photo"],
     ["POST", "/api/auto/blog-photos"],
     ["POST", "/api/auto/blog-photos/photo"],
+    ["POST", "/api/auto/menu"],
     ["POST", "/api/auto/edit"],
     ["POST", "/api/auto/fill"],
     ["POST", "/api/auto/cards"],

@@ -51,8 +51,10 @@ export function storedPlanIds(plan: CreditPlan): string[] {
  *   (예전 엔진 첫 마무리·검수까지 원가 약 335원이라 200 이면 크레딧당 원가가 가장 비싸 건당 화면용 마진이 70% 밑으로 떨어짐)
  * blogPhotos = 블로그 사진 한 번 300 (2026-11-20 P-035, 대표 "추천대로"): 글 읽고 자리 고르기 약 25원 + 글자 없는 사진(Seedream) 6장까지 약 60원씩 ≈ 385원 ÷ 1.45 ≈ 265 → 300.
  *   만든 쿠폰으로 사진 6장까지(처음 사진 + 다시 그리기) 무료, 그 뒤 blogPhoto = 한 장 다시 그리기 50 (약 60원)
+ * menu = 메뉴판 한 번 = 2장 350 (2026-11-21 사용자 답 "메뉴판 2장", 안내문과 같은 값. 원가 = 그림 2장 × 316 + 글자 읽기 2번 약 30원 ≈ 662원).
+ *   상품 칸은 만들었지만 아직 닫힘 (productRules MENU_OPEN, 관리자만)
  */
-export const CREDIT_COST = { analyze: 250, design: 100, image: 100, imageSet: 200, edit: 150, upscale: 100, research: 200, cards: 200, rewrite: 100, blog: 200, review: 100, finish: 150, full: 650, fullTrial: 300, fullNotice: 350, redraw: 150, split: 100, detach: 50, photoCut: 50, photoSharp: 50, photoStudio: 200, blogPhotos: 300, blogPhoto: 50 } as const;
+export const CREDIT_COST = { analyze: 250, design: 100, image: 100, imageSet: 200, edit: 150, upscale: 100, research: 200, cards: 200, rewrite: 100, blog: 200, review: 100, finish: 150, full: 650, fullTrial: 300, fullNotice: 350, redraw: 150, split: 100, detach: 50, photoCut: 50, photoSharp: 50, photoStudio: 200, blogPhotos: 300, blogPhoto: 50, menu: 350 } as const;
 export type CreditAction = keyof typeof CREDIT_COST;
 /** 블로그 사진 한 번에 무료로 그리는 장수 (처음 사진 + 다시 그리기, credits.ts 쿠폰) */
 export const BLOG_PHOTOS_FREE = 6;
@@ -69,7 +71,7 @@ export const BLOG_PHOTOS_FREE = 6;
 export const RENDER_WON = 218;
 export const RENDER_TRIES = 1.45;
 const DELIVERED = Math.round(RENDER_WON * RENDER_TRIES);
-export const ACTION_COST_WON: Readonly<Record<CreditAction | "clarify" | "fill", number>> = { clarify: 10, fill: 20, analyze: 70, design: 30, image: 100, imageSet: 250, edit: 30, upscale: 59, research: 150, cards: 70, rewrite: 15, blog: 110, finish: 220, review: 45, full: 70 + 4 * DELIVERED, fullTrial: 70 + 2 * DELIVERED, fullNotice: 70 + 2 * DELIVERED, redraw: DELIVERED, split: 110, detach: 63, photoCut: 25, photoSharp: 59, photoStudio: 218, blogPhotos: 25 + 6 * 60, blogPhoto: 60 };
+export const ACTION_COST_WON: Readonly<Record<CreditAction | "clarify" | "fill", number>> = { clarify: 10, fill: 20, analyze: 70, design: 30, image: 100, imageSet: 250, edit: 30, upscale: 59, research: 150, cards: 70, rewrite: 15, blog: 110, finish: 220, review: 45, full: 70 + 4 * DELIVERED, fullTrial: 70 + 2 * DELIVERED, fullNotice: 70 + 2 * DELIVERED, redraw: DELIVERED, split: 110, detach: 63, photoCut: 25, photoSharp: 59, photoStudio: 218, blogPhotos: 25 + 6 * 60, blogPhoto: 60, menu: 2 * DELIVERED + 30 };
 
 /** 크레딧 숫자 표시 (4000 → 4,000) */
 export function fmtCredits(n: number): string {

@@ -6,6 +6,12 @@ import type { IndustryId } from "./brief";
  * 같은 업종·상황이라도 종류마다 글 양 · 주인공 · 필수 칸 · 장수가 다르다. 화면·서버가 이 표 한 곳에서 읽는다 (situations.ts 와 같은 원칙).
  * built = 지금 새 엔진으로 만들 수 있는가. 아직 아닌 종류는 답만 적어 둔 것 (시험하며 하나씩 연다).
  */
+/**
+ * 메뉴판을 손님에게 열었는가 (2026-11-21 사용자 "메뉴판 주문서 상품 칸은 열되 아직 닫아 놔, 확실하게 방향이 정해지면 열게").
+ * false = 손님 주문서에는 "업데이트 예정" 카드, /create/menu 와 /api/auto/menu 는 관리자만. 열 때 true 로 한 줄만 바꾼다.
+ */
+export const MENU_OPEN = false;
+
 export type TextAmount = "full" | "few" | "three";
 export type ProductRule = {
   id: string;

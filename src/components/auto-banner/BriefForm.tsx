@@ -149,6 +149,8 @@ type Props = {
   onSize: (id: string) => void;
   /** 이 요금제에서 못 고르면 "○○ 전용", 고를 수 있으면 null */
   sizeLock: (id: string) => string | null;
+  /** 메뉴판 카드를 열지 (손님에게 열렸거나 관리자) */
+  menuOpen?: boolean;
   photos: string[];
   onPhotos: (p: string[]) => void;
   docs: string[];
@@ -474,7 +476,9 @@ export function BriefForm(p: Props) {
         <div className="-mx-5 flex snap-x scroll-px-5 gap-3 overflow-x-auto px-5 pb-1 lg:mx-0 lg:grid lg:scroll-px-0 lg:grid-cols-6 lg:gap-4 lg:overflow-visible lg:px-0 lg:pb-0 xl:grid-cols-3 2xl:grid-cols-6" role="group" aria-label="만들 것">
           {GOODS.map((g) => {
             const on = p.size === g.id;
-            const lock = g.soon ? UPCOMING_LABEL : p.sizeLock(g.id);
+            // 메뉴판은 만들어 두었지만 닫힘 (productRules MENU_OPEN): 관리자에게만 열린 카드
+            const soon = g.soon && !(g.id === "menu" && p.menuOpen);
+            const lock = soon ? UPCOMING_LABEL : p.sizeLock(g.id);
             return (
               <button
                 key={g.id}
@@ -482,7 +486,7 @@ export function BriefForm(p: Props) {
                 onClick={() => p.onSize(g.id)}
                 disabled={Boolean(lock)}
                 aria-pressed={on}
-                aria-label={g.soon ? `${g.name} ${UPCOMING_LABEL}` : g.name}
+                aria-label={soon ? `${g.name} ${UPCOMING_LABEL}` : g.name}
                 className="group w-40 shrink-0 snap-start self-start text-left disabled:cursor-not-allowed lg:w-auto"
               >
                 <span className={`relative flex aspect-[4/5] items-center justify-center overflow-hidden rounded-card border-2 transition-colors duration-150 ${on ? "border-ink bg-white" : "border-transparent bg-subtle group-enabled:group-hover:border-line"} ${lock ? "opacity-40" : ""}`}>
@@ -492,7 +496,7 @@ export function BriefForm(p: Props) {
                 <span className="mt-3 block text-xs text-muted">{g.kind}</span>
                 <span className={`mt-0.5 block text-base font-semibold ${lock ? "text-muted" : "text-ink"}`}>{g.name}</span>
                 <span className="block text-sm tabular-nums text-muted">{g.spec}</span>
-                <span className={`mt-1.5 block text-sm tabular-nums ${lock ? "text-muted" : "font-bold text-ink"}`}>{lock ?? (g.id === "cards" ? `${p.cardsCost}크레딧~` : g.id === "blogphoto" ? `${CREDIT_COST.blogPhotos}크레딧` : `${isFullSize(g.id) ? p.fullCost : p.cost}크레딧`)}</span>
+                <span className={`mt-1.5 block text-sm tabular-nums ${lock ? "text-muted" : "font-bold text-ink"}`}>{lock ?? (g.id === "cards" ? `${p.cardsCost}크레딧~` : g.id === "blogphoto" ? `${CREDIT_COST.blogPhotos}크레딧` : g.id === "menu" ? `${CREDIT_COST.menu}크레딧` : `${isFullSize(g.id) ? p.fullCost : p.cost}크레딧`)}</span>
               </button>
             );
           })}
