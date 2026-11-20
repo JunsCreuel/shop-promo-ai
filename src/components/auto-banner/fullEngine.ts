@@ -19,12 +19,15 @@ export function isFullSize(sizeId: string | undefined): sizeId is (typeof FULL_S
  * 손님이 고르는 디자인 네 가지 (2026-11-20 사용자 "텍스트 비하인드 매거진 디자인 빼고 나머지 3개는 별로" → 매거진 커버만 남기고 셋을 새로):
  * 매거진 커버(누끼 + 큰 배경 글자) · 풀 사진(사진이 화면 가득) · 컬러 블록(진한 단색 + 도형 밖으로 튀어나온 상품) · 미니멀(여백).
  */
-// 2026-11-20 사용자 기법 설명 묶음의 8가지를 더함 (TECH_LOOKS, 선택 A): 고르는 칸 = 12가지
-export const CUSTOMER_LOOKS = ["studio", "arch", "halves", "sticker", "annotate", "bento", "duotone", "receipt", "pattern", "bleed", "block", "minimal"] as const satisfies readonly FullLook[];
-/** 기법을 안 고르면 그리는 넷 (짜임이 서로 확실히 다르게: 누끼 + 큰 배경 글자 / 아치 틀 / 사진·글 나누기 / 스티커) */
-export const DEFAULT_LOOKS: readonly CustomerLook[] = ["studio", "arch", "halves", "sticker"];
-/** 예전 손님 디자인 (2026-11-19~20): 고르는 칸에서는 뺐지만 내 디자인에서 다시 열고 다른 디자인 받기는 그대로 되게 */
-export const LEGACY_LOOKS = ["free", "now", "real"] as const satisfies readonly FullLook[];
+// 2026-11-20 사용자 기법 설명 묶음의 8가지를 더함 (TECH_LOOKS, 선택 A) → 카페 12장을 보고 스플릿·벤토 그리드·영수증은 뺌 (사용자 "뺄 디자인 3, 6, 8"): 고르는 칸 = 9가지
+export const CUSTOMER_LOOKS = ["studio", "arch", "sticker", "annotate", "duotone", "pattern", "bleed", "block", "minimal"] as const satisfies readonly FullLook[];
+/** 기법을 안 고르면 그리는 넷 (짜임이 서로 확실히 다르게: 누끼 + 큰 배경 글자 / 아치 틀 / 스티커 / 두 색 사진) */
+export const DEFAULT_LOOKS: readonly CustomerLook[] = ["studio", "arch", "sticker", "duotone"];
+/**
+ * 예전 손님 디자인: 고르는 칸에서는 뺐지만 내 디자인에서 다시 열고 다른 디자인 받기는 그대로 되게.
+ * 감성 사진·콜라주·사진 콜라주 (2026-11-19~20) · 스플릿·벤토 그리드·영수증 (2026-11-20 배포 ad65cac 에 잠깐 열렸다 뺌)
+ */
+export const LEGACY_LOOKS = ["free", "now", "real", "halves", "bento", "receipt"] as const satisfies readonly FullLook[];
 export type CustomerLook = (typeof CUSTOMER_LOOKS)[number] | (typeof LEGACY_LOOKS)[number];
 export const ALL_CUSTOMER_LOOKS = [...CUSTOMER_LOOKS, ...LEGACY_LOOKS] as const;
 /** img = 기본 레퍼런스 그림 (없으면 null → 짜임 그림 LookSketch, 배포 뒤 실제 결과로 채움) */
@@ -35,12 +38,12 @@ export const LOOK_INFO: Record<CustomerLook, { name: string; img: string | null 
   block: { name: "컬러 블록", img: "/create/looks/cafe/block.webp" },
   minimal: { name: "미니멀", img: null },
   arch: { name: "아치 프레임", img: "/create/looks/cafe/arch.webp" },
-  halves: { name: "스플릿", img: "/create/looks/cafe/halves.webp" },
-  bento: { name: "벤토 그리드", img: "/create/looks/cafe/bento.webp" },
+  halves: { name: "스플릿", img: null },
+  bento: { name: "벤토 그리드", img: null },
   sticker: { name: "스티커 배지", img: null },
   annotate: { name: "손글씨 메모", img: null },
   duotone: { name: "듀오톤", img: "/create/looks/cafe/duotone.webp" },
-  receipt: { name: "영수증", img: "/create/looks/cafe/receipt.webp" },
+  receipt: { name: "영수증", img: null },
   pattern: { name: "반복 패턴", img: "/create/looks/cafe/pattern.webp" },
   free: { name: "감성 사진", img: "/create/looks/free.webp" },
   now: { name: "콜라주", img: "/create/looks/now.webp" },
@@ -57,7 +60,7 @@ export function isCustomerLook(v: unknown): v is CustomerLook {
 export const INDUSTRY_LOOK_REFS: Partial<Record<IndustryId, readonly CustomerLook[]>> = {
   nail: ["studio"],
   // 2026-11-20 카페 시험 12장 중 9장 (스티커 배지 = 원 배지 아래 글자 뒤집힘 · 손글씨 메모 = 검사 탈락 · 미니멀 = 글 두 번 → 지시문 고친 뒤 다시)
-  cafe: ["studio", "arch", "halves", "bento", "duotone", "receipt", "pattern", "bleed", "block"],
+  cafe: ["studio", "arch", "duotone", "pattern", "bleed", "block"],
 };
 
 /**
