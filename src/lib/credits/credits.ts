@@ -164,7 +164,7 @@ export async function chargeCredits(user: SessionUser, action: CreditAction, tic
 
   let newTicket: string | undefined;
   // 새 홍보물(전체 렌더)은 처음 그리는 장수만큼 다시 그리기 쿠폰을 준다 (4장, 무료 체험 2장)
-  if (action === "full" || action === "fullTrial") {
+  if (action === "full" || action === "fullTrial" || action === "fullNotice") {
     newTicket = randomBytes(18).toString("base64url");
     await db.collection(TICKETS).doc(newTicket).set({ uid: user.uid, rendersLeft: action === "full" ? FULL_RENDERS : TRIAL_RENDERS, expiresAt: Date.now() + TICKET_MS });
   }

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { ACTION_COST_WON, ANNUAL_LABEL, CREDIT_COST, PLAN_CARDS, annualMonthlyPrice, annualPrice, SINGLE_PURCHASES, bundleCredits, bundleSentence, cardsCost, lowestPaidPrice, parsePlan, perkLabel, perkLockedMessage, planCard, storedPlanIds, type CreditAction } from "./plans";
+import { ACTION_COST_WON, ANNUAL_LABEL, CREDIT_COST, CREDIT_USES, PLAN_CARDS, annualMonthlyPrice, annualPrice, SINGLE_PURCHASES, bundleCredits, bundleSentence, cardsCost, lowestPaidPrice, parsePlan, perkLabel, perkLockedMessage, planCard, storedPlanIds, type CreditAction } from "./plans";
 
 /**
  * 요금제 표가 서로 맞는지 (2026-11-18 스타터·프로·울트라로 바꾸면서):
@@ -109,5 +109,16 @@ describe("연간 결제", () => {
       expect(m).toBeLessThan(p.price as number);
       expect(1 - (p.credits * collagePerCredit) / net(m)).toBeGreaterThanOrEqual(0.67);
     }
+  });
+});
+
+/** 안내문 2장 (2026-11-20 상황별 원가, 사용자 "원가도 같이 정해") */
+describe("안내문 홍보물 (2장)", () => {
+  it("크레딧당 원가가 4장보다 비싸지 않다 (마진 규칙을 깨지 않게)", () => {
+    expect(CREDIT_COST.fullNotice).toBe(350);
+    expect(ACTION_COST_WON.fullNotice / CREDIT_COST.fullNotice).toBeLessThanOrEqual(ACTION_COST_WON.full / CREDIT_COST.full);
+  });
+  it("크레딧 쓰는 곳 표에 있다", () => {
+    expect(CREDIT_USES.some((u) => u.credits === CREDIT_COST.fullNotice)).toBe(true);
   });
 });

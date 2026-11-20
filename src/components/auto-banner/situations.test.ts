@@ -5,15 +5,30 @@ import { SITUATIONS, formFor, situationById, situationText, situationsFor } from
 
 /** 상황 목록 (docs/agents/situations.md, 2026-11-20 사용자 확정) */
 describe("상황 목록", () => {
-  it("업종마다 상황 4~6개 (기타는 예전 묶음 + 사람 소개 + 안내문)", () => {
+  it("업종마다 상황 8~10개 (2026-11-20 사용자 \"표대로 늘려\", situations.md 5장)", () => {
     for (const { id } of INDUSTRIES) {
       const n = situationsFor(id).length;
-      if (id === "etc") expect(n).toBeGreaterThanOrEqual(6);
-      else {
-        expect(n, id).toBeGreaterThanOrEqual(4);
-        expect(n, id).toBeLessThanOrEqual(6);
-      }
+      expect(n, id).toBeGreaterThanOrEqual(8);
+      expect(n, id).toBeLessThanOrEqual(10);
     }
+  });
+
+  it("원가: 안내문(휴무·시간표·가격표·진료 시간·오시는 길·셔틀·배달·배송)은 2장, 나머지는 4장", () => {
+    const two = SITUATIONS.filter((s) => s.renders === 2).map((s) => s.id.split("-")[1]);
+    expect(new Set(two)).toEqual(new Set(["holiday", "timetable", "price", "hours", "parking", "shuttle", "delivery", "shipping"]));
+    for (const s of SITUATIONS) expect([2, 4], s.id).toContain(s.renders);
+    // 2장 상황은 주인공이 안내 글
+    for (const s of SITUATIONS.filter((x) => x.renders === 2)) expect(s.hero, s.id).toBe("info");
+  });
+
+  it("새 상황 칸: 이전 안내·배달·검진·접종·오시는 길·셔틀", () => {
+    const keys = (id: string) => formFor(situationById(id), situationById(id)!.industry).extras.filter((x) => x.required).map((x) => x.key);
+    expect(keys("hair-move")).toEqual(["moveDate"]);
+    expect(keys("food-delivery")).toEqual(["order"]);
+    expect(keys("clinic-checkup")).toEqual(["checkup"]);
+    expect(keys("clinic-vaccine")).toEqual(["vaccine"]);
+    expect(keys("clinic-parking")).toEqual(["way"]);
+    expect(keys("academy-shuttle")).toEqual(["route"]);
   });
 
   it("id 가 겹치지 않고, 상황마다 서로 다른 지금 디자인 4가지", () => {

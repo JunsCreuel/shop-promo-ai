@@ -1,4 +1,5 @@
 import { formatPrice, type AiCopy } from "./copy";
+import { CREDIT_COST } from "@/lib/credits/plans";
 import type { IndustryId } from "./brief";
 import type { ShopInput } from "./options";
 import { situationsFor, type Situation, type SituationText } from "./situations";
@@ -154,4 +155,15 @@ export function situationThumbs(industry: IndustryId | ""): { s: Situation; img:
     if (img) used.add(img);
     return { s, img };
   });
+}
+
+/**
+ * 한 번 만들기에 그리는 장수와 크레딧 (2026-11-20 상황별 원가): 무료 체험은 2장 · 안내문 상황(휴무·시간표·가격표 등)은 2장 · 나머지 4장.
+ * 서버(/api/auto/analyze)도 같은 규칙으로 크레딧을 뺀다.
+ */
+export function fullCount(trial: boolean, situation?: Pick<Situation, "renders">): 2 | 4 {
+  return trial ? 2 : (situation?.renders ?? 4);
+}
+export function fullCost(trial: boolean, situation?: Pick<Situation, "renders">): number {
+  return trial ? CREDIT_COST.fullTrial : situation?.renders === 2 ? CREDIT_COST.fullNotice : CREDIT_COST.full;
 }

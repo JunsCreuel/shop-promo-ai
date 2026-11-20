@@ -23,12 +23,22 @@ export type Situation = {
   photoRequired?: boolean;
   /** 감성 문구를 AI 가 더하지 않는다 (병원: 효과로 읽힐 수 있는 말을 막으려고) */
   noMood?: boolean;
+  /**
+   * 한 번 만들기에 그리는 장수 = 원가 (2026-11-20 사용자 "원가도 같이 정해"): 안내문(휴무·시간표·가격표·진료 시간·오시는 길·셔틀·배달·배송)은
+   * 디자인을 고르는 일보다 정보를 정확히 전하는 일이라 2장(크레딧 fullNotice), 나머지는 4장(full). 무료 체험은 어느 상황이든 2장.
+   */
+  renders: 2 | 4;
 };
+
+/** 2장으로 만드는 안내문 상황 (situation key) */
+export const NOTICE_KEYS: ReadonlySet<string> = new Set(["holiday", "timetable", "price", "hours", "parking", "shuttle", "delivery", "shipping"]);
 
 type Row = [key: string, label: string, hero: SituationHero, looks: Situation["looks"], purpose: Purpose];
 
 const PERSON: Situation["looks"] = ["bleed", "arch", "minimal", "studio"];
 const NOTICE: Situation["looks"] = ["annotate", "minimal", "block", "retro"];
+const NUMBER: Situation["looks"] = ["block", "sticker", "retro", "studio"];
+const PRODUCT: Situation["looks"] = ["studio", "bleed", "arch", "minimal"];
 
 const TABLE: Record<IndustryId, Row[]> = {
   skin: [
@@ -37,6 +47,11 @@ const TABLE: Record<IndustryId, Row[]> = {
     ["season", "시즌 관리", "product", ["duotone", "arch", "bleed", "annotate"], "event"],
     ["membership", "회원권·패키지", "number", ["block", "retro", "minimal", "sticker"], "membership"],
     ["price", "관리 가격표", "info", NOTICE, "price"],
+    // 2026-11-20 늘림 (situations.md 5장)
+    ["staff", "관리사 소개", "person", PERSON, "open"],
+    ["holiday", "휴무 안내", "info", NOTICE, "holiday"],
+    ["move", "오픈·이전 안내", "number", NUMBER, "open"],
+    ["anniversary", "기념일 이벤트", "number", ["sticker", "block", "arch", "studio"], "event"],
   ],
   nail: [
     ["art", "이달의 아트", "product", ["studio", "pattern", "arch", "bleed"], "event"],
@@ -44,6 +59,10 @@ const TABLE: Record<IndustryId, Row[]> = {
     ["welcome", "첫 방문 할인", "number", ["sticker", "block", "minimal", "studio"], "welcome"],
     ["staff", "새 디자이너 소개", "person", PERSON, "open"],
     ["price", "가격표", "info", ["annotate", "minimal", "pattern", "block"], "price"],
+    ["season", "시즌 컬러 출시", "product", ["studio", "duotone", "pattern", "arch"], "event"],
+    ["membership", "정액권", "number", ["block", "retro", "minimal", "sticker"], "membership"],
+    ["holiday", "휴무 안내", "info", NOTICE, "holiday"],
+    ["move", "오픈·이전 안내", "number", NUMBER, "open"],
   ],
   hair: [
     ["staff", "새 디자이너 소개", "person", PERSON, "open"],
@@ -51,6 +70,10 @@ const TABLE: Record<IndustryId, Row[]> = {
     ["new", "신규 시술", "product", ["studio", "bleed", "duotone", "arch"], "event"],
     ["welcome", "첫 방문 할인", "number", ["sticker", "block", "minimal", "studio"], "welcome"],
     ["holiday", "휴무·영업시간 안내", "info", NOTICE, "holiday"],
+    ["season", "시즌 스타일 제안", "product", ["bleed", "studio", "duotone", "arch"], "event"],
+    ["membership", "정액권", "number", ["block", "retro", "minimal", "sticker"], "membership"],
+    ["price", "가격표", "info", NOTICE, "price"],
+    ["move", "오픈·이전 안내", "number", NUMBER, "open"],
   ],
   food: [
     ["new", "신메뉴 출시", "product", ["studio", "bleed", "retro", "arch"], "event"],
@@ -58,6 +81,10 @@ const TABLE: Record<IndustryId, Row[]> = {
     ["lunch", "점심 특선·세트", "product", ["retro", "studio", "block", "annotate"], "price"],
     ["group", "단체·회식 예약", "info", ["annotate", "retro", "bleed", "minimal"], "event"],
     ["open", "오픈 안내", "number", ["block", "retro", "sticker", "studio"], "open"],
+    ["season", "시즌 한정 메뉴", "product", ["studio", "duotone", "bleed", "retro"], "event"],
+    ["delivery", "배달·포장 안내", "info", ["annotate", "block", "minimal", "retro"], "event"],
+    ["price", "메뉴판·가격표", "info", ["retro", "minimal", "annotate", "block"], "price"],
+    ["holiday", "휴무 안내", "info", NOTICE, "holiday"],
   ],
   cafe: [
     ["new", "신메뉴·시즌 음료", "product", ["studio", "arch", "duotone", "pattern"], "event"],
@@ -65,6 +92,10 @@ const TABLE: Record<IndustryId, Row[]> = {
     ["sale", "할인·1+1", "number", ["sticker", "block", "retro", "pattern"], "event"],
     ["open", "오픈 안내", "number", ["block", "sticker", "arch", "studio"], "open"],
     ["order", "단체 주문·케이크 예약", "info", ["annotate", "minimal", "arch", "block"], "price"],
+    ["goods", "원두·굿즈 판매", "product", PRODUCT, "event"],
+    ["stamp", "스탬프·적립 안내", "number", ["sticker", "block", "pattern", "retro"], "membership"],
+    ["price", "메뉴판·가격표", "info", ["minimal", "annotate", "retro", "block"], "price"],
+    ["holiday", "휴무 안내", "info", NOTICE, "holiday"],
   ],
   fitness: [
     ["membership", "회원권 할인", "number", ["block", "sticker", "studio", "retro"], "membership"],
@@ -72,6 +103,10 @@ const TABLE: Record<IndustryId, Row[]> = {
     ["class", "신규 수업 개설", "info", ["bleed", "annotate", "minimal", "block"], "event"],
     ["trial", "체험 수업", "number", ["sticker", "block", "bleed", "minimal"], "welcome"],
     ["timetable", "시간표", "info", ["minimal", "block", "annotate", "retro"], "price"],
+    ["pt", "PT 할인", "number", NUMBER, "event"],
+    ["challenge", "챌린지·이벤트 모집", "info", ["block", "sticker", "bleed", "annotate"], "event"],
+    ["holiday", "휴무 안내", "info", NOTICE, "holiday"],
+    ["move", "오픈·이전 안내", "number", NUMBER, "open"],
   ],
   clinic: [
     ["condition", "질환·증상 안내", "info", ["annotate", "minimal", "block", "arch"], "event"],
@@ -79,6 +114,9 @@ const TABLE: Record<IndustryId, Row[]> = {
     ["staff", "새 원장·의료진 소개", "person", ["minimal", "arch", "bleed", "studio"], "open"],
     ["holiday", "휴진·진료 시간 변경", "info", NOTICE, "holiday"],
     ["open", "개원 안내", "info", ["minimal", "arch", "block", "annotate"], "open"],
+    ["checkup", "건강검진 안내", "info", ["minimal", "block", "annotate", "arch"], "event"],
+    ["vaccine", "예방접종 안내", "info", ["minimal", "block", "annotate", "arch"], "event"],
+    ["parking", "오시는 길·주차 안내", "info", ["minimal", "block", "annotate", "arch"], "holiday"],
   ],
   academy: [
     ["course", "신학기·방학 특강 모집", "info", ["block", "annotate", "retro", "minimal"], "event"],
@@ -86,6 +124,10 @@ const TABLE: Record<IndustryId, Row[]> = {
     ["staff", "강사 소개", "person", PERSON, "open"],
     ["trial", "체험·무료 상담", "number", ["sticker", "block", "annotate", "minimal"], "welcome"],
     ["timetable", "시간표·수강료표", "info", ["minimal", "block", "annotate", "retro"], "price"],
+    ["holiday", "휴원 안내", "info", NOTICE, "holiday"],
+    ["move", "개원·이전 안내", "number", NUMBER, "open"],
+    ["consult", "상담 주간", "info", ["block", "annotate", "minimal", "arch"], "event"],
+    ["shuttle", "셔틀 운행 안내", "info", ["block", "minimal", "annotate", "retro"], "event"],
   ],
   store: [
     ["new", "신상품 입고", "product", ["studio", "bleed", "arch", "minimal"], "event"],
@@ -93,6 +135,10 @@ const TABLE: Record<IndustryId, Row[]> = {
     ["occasion", "기념일 예약", "product", ["arch", "annotate", "duotone", "studio"], "event"],
     ["open", "오픈 안내", "number", ["block", "sticker", "minimal", "studio"], "open"],
     ["holiday", "휴무 안내", "info", NOTICE, "holiday"],
+    ["class", "원데이 클래스 모집", "info", ["bleed", "annotate", "arch", "minimal"], "event"],
+    ["shipping", "포장·배송 안내", "info", ["annotate", "minimal", "block", "arch"], "event"],
+    ["membership", "적립·회원 혜택", "number", ["sticker", "block", "retro", "minimal"], "membership"],
+    ["price", "가격표", "info", NOTICE, "price"],
   ],
   etc: [
     ["open", "오픈", "number", ["block", "retro", "sticker", "studio"], "open"],
@@ -103,6 +149,8 @@ const TABLE: Record<IndustryId, Row[]> = {
     ["membership", "회원권", "number", ["block", "retro", "minimal", "sticker"], "membership"],
     ["staff", "사람 소개", "person", PERSON, "open"],
     ["notice", "안내문", "info", NOTICE, "event"],
+    ["move", "이전 안내", "info", ["block", "minimal", "annotate", "retro"], "open"],
+    ["course", "모집 안내", "info", ["block", "annotate", "retro", "minimal"], "event"],
   ],
 };
 
@@ -116,6 +164,7 @@ export const SITUATIONS: readonly Situation[] = (Object.keys(TABLE) as IndustryI
     purpose,
     ...(hero === "person" ? { photoRequired: true } : {}),
     ...(industry === "clinic" ? { noMood: true } : {}),
+    renders: NOTICE_KEYS.has(key) ? 2 : 4,
   })),
 );
 
@@ -167,6 +216,18 @@ const X = {
   schedule: { key: "schedule", label: "요일·시간", placeholder: "예) 월수금 19:00 필라테스\n화목 20:00 요가", lines: 4, required: true },
   deadline: { key: "deadline", label: "예약 마감", placeholder: "예) 5월 6일까지" },
   people: { key: "people", label: "인원", placeholder: "예) 10~30명" },
+  // 2026-11-20 상황 늘리기
+  moveDate: { key: "moveDate", label: "날짜", placeholder: "예) 12월 1일(월)", required: true },
+  newAddress: { key: "newAddress", label: "새 주소", placeholder: "예) 강남구 테헤란로 12, 2층" },
+  order: { key: "order", label: "주문 방법", placeholder: "예) 전화 · 배달앱 · 네이버 주문", required: true },
+  area: { key: "area", label: "배달·배송 지역", placeholder: "예) 반경 3km" },
+  orderTime: { key: "orderTime", label: "주문 시간", placeholder: "예) 오전 11시 ~ 밤 9시" },
+  checkup: { key: "checkup", label: "검진 항목", placeholder: "예) 국가 건강검진 · 위내시경", required: true },
+  vaccine: { key: "vaccine", label: "접종 종류", placeholder: "예) 독감 예방접종", required: true },
+  period: { key: "period", label: "기간", placeholder: "예) 10월 ~ 12월" },
+  way: { key: "way", label: "오시는 길", placeholder: "예) 강남역 3번 출구 200m", required: true },
+  parking: { key: "parking", label: "주차", placeholder: "예) 건물 지하 2시간 무료" },
+  route: { key: "route", label: "노선·시간 (줄마다 하나)", placeholder: "예) 1호차 15:00 ○○초 정문\n2호차 15:20 ○○아파트", lines: 3, required: true },
 } satisfies Record<string, SituationExtra>;
 
 /** 상황 key 마다 칸 (없으면 메뉴·혜택 칸 그대로) */
@@ -188,6 +249,16 @@ const FORMS: Record<string, (i: IndustryId) => Partial<SituationForm>> = {
   occasion: () => ({ menus: "상품·가격대", extras: [X.deadline] }),
   price: () => ({ offer: false }),
   notice: () => ({ menus: null, offer: false }),
+  // 2026-11-20 상황 늘리기
+  move: () => ({ menus: null, offer: true, extras: [X.moveDate, X.newAddress] }),
+  delivery: () => ({ extras: [X.order, X.area, X.orderTime] }),
+  shipping: () => ({ offer: false, extras: [X.order, X.area] }),
+  checkup: () => ({ extras: [X.checkup, X.hours, X.how] }),
+  vaccine: () => ({ extras: [X.vaccine, X.period, X.how] }),
+  parking: () => ({ menus: null, offer: false, extras: [X.way, X.parking] }),
+  shuttle: () => ({ menus: null, offer: false, extras: [X.route] }),
+  consult: () => ({ menus: null, offer: false, extras: [X.when, X.place, X.how] }),
+  challenge: () => ({ extras: [{ ...X.schedule, label: "요일·시간" }, X.target] }),
 };
 
 export function formFor(sit: Situation | undefined, industry: IndustryId | ""): SituationForm {

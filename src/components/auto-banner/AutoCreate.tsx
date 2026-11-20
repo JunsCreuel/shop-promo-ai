@@ -18,7 +18,7 @@ import { moodFrom, parsePrompt, type Parsed } from "./parse";
 import { clearPrompt, peekPrompt } from "./promptStore";
 import { BriefForm } from "./BriefForm";
 import { EMPTY_BRIEF, INDUSTRIES, briefSituationText, briefText, missingOf, ownCopy, shopForForm, type Brief } from "./brief";
-import { FULL_SIZE_ASPECT, LOOK_INFO, draftFrom, isFullSize, slotLooks } from "./fullEngine";
+import { FULL_SIZE_ASPECT, LOOK_INFO, draftFrom, fullCost, fullCount, isFullSize, slotLooks } from "./fullEngine";
 import { situationById } from "./situations";
 import { MakeProgress } from "./MakeProgress";
 import { makeSteps, type SlotState } from "./makeSteps";
@@ -272,7 +272,7 @@ export default function AutoCreate({ initialName = "", initialIndustry = "", per
     if (id !== req.current) return;
     // 만들기 요청 키: 이번 만들기가 끝날 때까지 같은 키 (두 번 눌러도 서버가 한 번만 차감, 보안 점검 2번)
     const requestKey = makeKey.current ?? (makeKey.current = crypto.randomUUID());
-    const r = await callAnalyze(material, chosenText(o), images, own ? [own] : [], { industry: brief.industry || undefined, size: o.sizes[0], purpose: o.purpose, requestKey });
+    const r = await callAnalyze(material, chosenText(o), images, own ? [own] : [], { industry: brief.industry || undefined, size: o.sizes[0], purpose: o.purpose, requestKey, situation: brief.situation || undefined });
     if (makeKey.current === requestKey) makeKey.current = null;
     if (id !== req.current) return; // 더 새 요청이 있음
     if (r.kind !== "ok") {
@@ -306,7 +306,7 @@ export default function AutoCreate({ initialName = "", initialIndustry = "", per
         sizeId: fullSize,
         draft,
         aspect: FULL_SIZE_ASPECT[fullSize],
-        looks: slotLooks(brief.looks, trial ? 2 : 4, situationById(brief.situation)),
+        looks: slotLooks(brief.looks, fullCount(trial, situationById(brief.situation)), situationById(brief.situation)),
         industry: brief.industry,
         industryEn: r.result.design.industry ?? "",
         subject: r.result.design.subject,
@@ -1099,8 +1099,8 @@ export default function AutoCreate({ initialName = "", initialIndustry = "", per
             missing={missing}
             personal={personal}
             cost={CREDIT_COST.analyze}
-            fullCost={initialCredits && !initialCredits.unlimited && initialCredits.plan === "free" ? CREDIT_COST.fullTrial : CREDIT_COST.full}
-            maxLooks={initialCredits && !initialCredits.unlimited && initialCredits.plan === "free" ? 2 : 4}
+            fullCost={fullCost(trial, situationById(brief.situation))}
+            maxLooks={fullCount(trial, situationById(brief.situation))}
             cardsCost={cardsCost(5)}
           />
           <div className="pb-24 pt-14">
@@ -1114,8 +1114,8 @@ export default function AutoCreate({ initialName = "", initialIndustry = "", per
           brief={brief}
           shop={shop}
           purpose={opt.purpose}
-          looks={slotLooks(brief.looks, trial ? 2 : 4, situationById(brief.situation))}
-          cost={isFullSize(sizeNow) ? (trial ? CREDIT_COST.fullTrial : CREDIT_COST.full) : CREDIT_COST.analyze}
+          looks={slotLooks(brief.looks, fullCount(trial, situationById(brief.situation)), situationById(brief.situation))}
+          cost={isFullSize(sizeNow) ? fullCost(trial, situationById(brief.situation)) : CREDIT_COST.analyze}
           busy={generating}
           onSubmit={submit}
         />

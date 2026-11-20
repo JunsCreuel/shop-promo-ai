@@ -34,6 +34,7 @@ const ACTION_LABEL: Record<string, string> = {
   finish: "3D 마무리 렌더",
   full: "새 홍보물 (디자인 4개)",
   fullTrial: "무료 체험 홍보물 (디자인 2개)",
+  fullNotice: "안내문 홍보물 (디자인 2개)",
   redraw: "다른 디자인 받기",
   split: "수정 화면 열기",
   detach: "수정 화면 이것도 떼기",

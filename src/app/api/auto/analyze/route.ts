@@ -21,6 +21,7 @@ import { fetchPageText, isNaverPlace } from "@/lib/auto/fetchPage";
 import { tasteFor } from "@/lib/admin/ratings";
 import { INDUSTRIES } from "@/components/auto-banner/brief";
 import { PURPOSES } from "@/components/auto-banner/options";
+import { situationById } from "@/components/auto-banner/situations";
 
 /**
  * POST /api/auto/analyze — 자동 제작 "AI 담당자" (로그인한 원장님만, 새 디자인 200크레딧 + 첫 설계·사진 쿠폰).
@@ -43,6 +44,8 @@ const bodySchema = z.object({
   industry: z.enum(INDUSTRIES.map((i) => i.id) as [string, ...string[]]).optional(),
   size: z.string().max(20).optional(),
   purpose: z.enum(PURPOSES.map((p) => p.id) as [string, ...string[]]).optional(),
+  /** 고른 상황 id (situations.ts). 안내문 상황(2장)이면 크레딧이 적다 — 손님이 보낸 값이라도 장수가 줄 뿐이라 그대로 믿는다 */
+  situation: z.string().max(40).optional(),
   /** 만들기 요청 키 (2026-11-19 보안 점검 2번: 같은 키는 한 번만 처리해 크레딧이 두 번 빠지지 않게) */
   requestKey: z.string().regex(REQUEST_KEY).optional(),
 });
@@ -118,7 +121,9 @@ export async function POST(request: Request) {
     const photos = body.photos.map(toImg);
 
     // 새 엔진 상품(포스터·SNS 피드)은 새 홍보물 = 서로 다른 기법 4장 (무료 체험은 2장), 나머지는 예전 새 디자인 (2026-11-19)
-    const action = isFullSize(body.size) ? ((await getCreditStatus(user)).plan === "free" ? "fullTrial" : "full") : "analyze";
+    // 상황별 원가 (2026-11-20): 안내문 상황은 2장 (fullNotice)
+    const notice = situationById(body.situation)?.renders === 2;
+    const action = isFullSize(body.size) ? ((await getCreditStatus(user)).plan === "free" ? "fullTrial" : notice ? "fullNotice" : "full") : "analyze";
     charge = await chargeCredits(user, action);
     const t0 = Date.now();
     // 운영자가 평가한 그 업종의 좋았던 설계·피할 것 (평가가 적으면 빈 글)

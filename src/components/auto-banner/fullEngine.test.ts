@@ -115,9 +115,10 @@ describe("상황 칸 값은 밑그림 글로 (글자 검사가 확인)", () => {
 describe("상황 카드 그림", () => {
   it("업종 예시 그림 중에서, 같은 업종 안에서는 되도록 서로 다른 그림", () => {
     const t = situationThumbs("hair");
-    expect(t.map((x) => x.s.id)).toEqual(["hair-staff", "hair-sale", "hair-new", "hair-welcome", "hair-holiday"]);
+    expect(t.map((x) => x.s.id).slice(0, 5)).toEqual(["hair-staff", "hair-sale", "hair-new", "hair-welcome", "hair-holiday"]);
     for (const x of t) expect(x.img).toMatch(/^\/create\/looks\/hair\/[a-z]+\.webp$/);
-    expect(new Set(t.map((x) => x.img)).size).toBe(t.length);
+    // 그림이 10장이라 앞 다섯 장은 서로 다르게
+    expect(new Set(t.slice(0, 5).map((x) => x.img)).size).toBe(5);
   });
   it("업종을 안 골랐으면 기타 상황 + 기본 그림", () => {
     const t = situationThumbs("");
