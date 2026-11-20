@@ -7,6 +7,7 @@ import { isImageConfigured } from "@/lib/auto/imageGen";
 import { LAB_MODELS, labPrompt, runLab, type LabModel } from "@/lib/auto/posterLab";
 import { FULL_ARTS, FULL_ASPECTS, FULL_LOOKS, PHOTO_LOOKS, SCENE_ASPECTS, fullRender, sceneRender, menuRender, MENU_ASPECTS, type FullArt } from "@/lib/auto/fullRender";
 import { DRAFT_LAYOUT_IDS, type DraftLayout } from "@/components/admin/fullDraft";
+import { CAFE_STYLES } from "@/lib/auto/menuBoard";
 import { LAYER_COUNTS, splitLayers } from "@/lib/auto/layerSplit";
 import { splitFullRes } from "@/lib/auto/fullResSplit";
 
@@ -70,7 +71,11 @@ const menuSchema = z.object({
   title: s(20),
   signature: s(30),
   aspect: z.enum(MENU_ASPECTS).default("2:3"),
-  items: z.array(z.object({ cat: s(16), name: z.string().trim().min(1).max(24), desc: s(30), price: z.string().trim().min(1).max(14) })).min(1).max(20),
+  items: z.array(z.object({ cat: s(24), name: z.string().trim().min(1).max(24), desc: s(30), price: z.string().trim().min(1).max(14) })).min(1).max(20),
+  /** 카페 짜임 (2026-11-20 레퍼런스: grid = 대표 메뉴 사진 줄 + 두 단 + 아래 안내 줄) */
+  style: z.enum(CAFE_STYLES).default("list"),
+  signatures: z.array(z.string().trim().max(24)).max(4).default([]),
+  footer: z.array(z.object({ label: s(12), value: s(40) })).max(3).default([]),
 });
 
 /** mode "scene": 장면 사진 한 장 (2026-11-19 로그인 화면 왼쪽 판용, 지시문은 관리자가 적음, 글자 검사 없음) */

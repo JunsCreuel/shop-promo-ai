@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { MENU_MAX, menuPrompt, menuTexts, menuProblems, type MenuBoardInput } from "./menuBoard";
+import { MENU_MAX, menuPrompt, menuTexts, menuProblems, signatureItems, type MenuBoardInput } from "./menuBoard";
 
 const food: MenuBoardInput = {
   kind: "food",
@@ -43,7 +43,9 @@ describe("메뉴판 (2026-11-20 사용자 답: 음식점 = 글 목록만 · 카�
   it("지시문에 메뉴 줄이 순서대로, 분류 아래에", () => {
     const p = menuPrompt(food, "2:3");
     expect(p.indexOf("돼지국밥")).toBeLessThan(p.indexOf("수육 (중)"));
-    expect(p.indexOf("[식사]")).toBeLessThan(p.indexOf("돼지국밥"));
+    expect(p.indexOf('Category heading "식사"')).toBeLessThan(p.indexOf("돼지국밥"));
+    expect(p).not.toMatch(/\[식사\]/);
+    expect(p).toMatch(/no table, wood/);
   });
   it("검사: 메뉴 이름이 빠지거나 두 번 나오면, 가격 수가 모자라면 틀림", () => {
     const ok = ["한솥 국밥", "차림표", "식사", "돼지국밥 9,000원", "순대국밥 9,000원", "직접 만든 순대", "안주", "수육 (중) 25,000원"];
@@ -51,5 +53,34 @@ describe("메뉴판 (2026-11-20 사용자 답: 음식점 = 글 목록만 · 카�
     expect(menuProblems(food, ok.filter((l) => !l.startsWith("수육")))).not.toEqual([]);
     expect(menuProblems(food, [...ok, "돼지국밥"])).not.toEqual([]);
     expect(menuProblems(food, ok.map((l) => l.replace("순대국밥 9,000원", "순대국밥")))).not.toEqual([]);
+  });
+});
+
+describe("카페 grid 짜임 (2026-11-20 레퍼런스의 짜임만: 대표 메뉴 사진 줄 + 두 단 + 아래 안내 줄)", () => {
+  const grid: MenuBoardInput = {
+    ...cafe,
+    style: "grid",
+    signatures: ["생딸기 라떼", "없는 메뉴"],
+    footer: [{ label: "단체 주문", value: "02-555-1234" }, { label: "", value: "빈 칸" }],
+    items: [...cafe.items, { cat: "SIGNATURE", name: "흑임자 라떼", price: "6,000원" }],
+  };
+  it("대표 메뉴는 메뉴 목록에 있는 이름만, 사진 줄에만 나온다", () => {
+    expect(signatureItems(grid).map((i) => i.name)).toEqual(["생딸기 라떼"]);
+    const p = menuPrompt(grid, "2:3");
+    expect(p).toMatch(/signature row of 1 items/);
+    expect(p).toMatch(/two columns/);
+    expect(p.split("생딸기 라떼").length - 1).toBe(1);
+  });
+  it("아래 안내 줄은 이름·값이 둘 다 있는 것만, 넣을 글에도 들어간다", () => {
+    expect(menuTexts(grid)).toEqual(expect.arrayContaining(["단체 주문", "02-555-1234"]));
+    expect(menuTexts(grid)).not.toContain("빈 칸");
+    expect(menuPrompt(grid, "2:3")).toMatch(/info block/);
+  });
+  it("대표 메뉴만 든 분류는 머리글이 목록에 안 나온다", () => {
+    const g2 = { ...grid, signatures: ["흑임자 라떼"] };
+    expect(menuTexts(g2)).not.toContain("SIGNATURE");
+  });
+  it("list 짜임(기본)은 대표 메뉴 줄이 없다", () => {
+    expect(signatureItems({ ...grid, style: "list" })).toEqual([]);
   });
 });
