@@ -5,7 +5,7 @@ import { HttpError, handleRouteError, jsonError, readJson } from "@/lib/http";
 import { rateLimit } from "@/lib/security/rateLimit";
 import { isImageConfigured } from "@/lib/auto/imageGen";
 import { LAB_MODELS, labPrompt, runLab, type LabModel } from "@/lib/auto/posterLab";
-import { FULL_ARTS, FULL_ASPECTS, FULL_LOOKS, PHOTO_LOOKS, SCENE_ASPECTS, fullRender, sceneRender, type FullArt } from "@/lib/auto/fullRender";
+import { FULL_ARTS, FULL_ASPECTS, FULL_LOOKS, PHOTO_LOOKS, SCENE_ASPECTS, fullRender, sceneRender, menuRender, MENU_ASPECTS, type FullArt } from "@/lib/auto/fullRender";
 import { DRAFT_LAYOUT_IDS, type DraftLayout } from "@/components/admin/fullDraft";
 import { LAYER_COUNTS, splitLayers } from "@/lib/auto/layerSplit";
 import { splitFullRes } from "@/lib/auto/fullResSplit";
@@ -62,6 +62,17 @@ const fullSchema = z.object({
   bigWord: z.string().trim().max(14).regex(/^[A-Za-z]*$/).default(""),
 });
 
+/** mode "menu": 메뉴판 한 장 (2026-11-20 메뉴판 시험, lib/auto/menuBoard.ts) */
+const menuSchema = z.object({
+  mode: z.literal("menu"),
+  kind: z.enum(["food", "cafe"]),
+  shop: z.string().trim().min(1).max(30),
+  title: s(20),
+  signature: s(30),
+  aspect: z.enum(MENU_ASPECTS).default("2:3"),
+  items: z.array(z.object({ cat: s(16), name: z.string().trim().min(1).max(24), desc: s(30), price: z.string().trim().min(1).max(14) })).min(1).max(20),
+});
+
 /** mode "scene": 장면 사진 한 장 (2026-11-19 로그인 화면 왼쪽 판용, 지시문은 관리자가 적음, 글자 검사 없음) */
 const sceneSchema = z.object({
   mode: z.literal("scene"),
@@ -96,7 +107,7 @@ const LAB_DAILY = 300;
 export async function POST(request: Request) {
   try {
     const user = await requireApiUser("manager");
-    const body = await readJson(request, z.union([fullSchema, sceneSchema, layersSchema, fullResSchema, bodySchema]));
+    const body = await readJson(request, z.union([fullSchema, menuSchema, sceneSchema, layersSchema, fullResSchema, bodySchema]));
     if (!isImageConfigured()) return jsonError(503, "not_implemented", "사진 기능이 아직 연결되지 않았어요.");
     // 나누기 시험은 포스터 그리기 시험과 따로 센다 (2026-11-19: 그리기 시험으로 30번을 다 써 나누기 비교를 못 하던 것)
     const splitTest = "mode" in body && (body.mode === "fullres" || body.mode === "layers");
@@ -117,6 +128,14 @@ export async function POST(request: Request) {
       } catch (e) {
         const code = String((e as { status?: unknown }).status ?? (e instanceof Error ? e.message.slice(0, 20) : "api"));
         throw new HttpError(502, "internal_error", `나누지 못했어요 (원인 코드 ${code})`);
+      }
+    }
+    if ("mode" in body && body.mode === "menu") {
+      try {
+        return NextResponse.json({ ok: true, ...(await menuRender(body)) });
+      } catch (e) {
+        const code = String((e as { status?: unknown }).status ?? (e instanceof Error ? e.message.slice(0, 20) : "api"));
+        throw new HttpError(502, "internal_error", `만들지 못했어요 (원인 코드 ${code})`);
       }
     }
     if ("mode" in body && body.mode === "scene") {

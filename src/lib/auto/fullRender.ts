@@ -4,6 +4,7 @@ import { falClient, removeBackground } from "./imageGen";
 import { AUTO_MODEL, getClient, isAiConfigured } from "./analyze";
 import { feedTextsMatch } from "@/lib/event/feedImage";
 import { fitDesign } from "./industryFit";
+import { menuProblems, menuPrompt, type MenuBoardInput } from "./menuBoard";
 import { FULL_LOOKS, PHOTO_LOOKS, TECH_LOOKS, type DraftLayout, type FullLook, MED_LOOKS } from "@/components/admin/fullDraft";
 
 /**
@@ -520,12 +521,12 @@ export function repeatProblems(texts: string[], seen: string[], once: string[] =
  * 못 읽으면 error 에 원인 (2026-11-19: E·F 시험에서 두 번 연속 "읽지 못함"인데 원인을 버리고 있어서, 원인을 남겨 서버 기록·시험 화면에 보이게 함)
  */
 export type ReadResult = { texts: string[]; error?: undefined } | { texts?: undefined; error: string };
-async function readTexts(jpg: Buffer): Promise<ReadResult> {
+async function readTexts(jpg: Buffer, limit = 30): Promise<ReadResult> {
   try {
     const small = await sharp(jpg).resize({ width: 1568, height: 1568, fit: "inside", withoutEnlargement: true }).jpeg({ quality: 85 }).toBuffer();
     const res = await getClient().messages.create({
       model: AUTO_MODEL,
-      max_tokens: 1500,
+      max_tokens: limit > 30 ? 4000 : 1500,
       messages: [
         {
           role: "user",
@@ -545,7 +546,7 @@ async function readTexts(jpg: Buffer): Promise<ReadResult> {
     } catch {
       return readFail(`parse (stop ${res.stop_reason}, out ${res.usage?.output_tokens ?? "?"} tokens, ${raw.length} chars)`);
     }
-    return Array.isArray(json.texts) ? { texts: json.texts.filter((t): t is string => typeof t === "string").slice(0, 30) } : readFail(`no texts (stop ${res.stop_reason})`);
+    return Array.isArray(json.texts) ? { texts: json.texts.filter((t): t is string => typeof t === "string").slice(0, limit) } : readFail(`no texts (stop ${res.stop_reason})`);
   } catch (e) {
     const err = e as { status?: number; error?: { error?: { type?: string } }; message?: string };
     return readFail(`api ${err.status ?? "network"} ${err.error?.error?.type ?? ""} ${(err.message ?? "").slice(0, 120)}`.trim());
@@ -571,7 +572,7 @@ export const FULL_TEXT_MODEL = "fal-ai/nano-banana-pro";
 
 /** srcs 가 비면 밑그림 없이 글→그림(F), 있으면 그림 고치기(edit) */
 /** grain = 필름 입자 세기 (0 이면 없음, grainFor) */
-async function render(prompt: string, srcs: string[], aspect: FullAspect, grain: number): Promise<Buffer> {
+async function render(prompt: string, srcs: string[], aspect: FullAspect | MenuAspect, grain: number): Promise<Buffer> {
   const base = { prompt, aspect_ratio: aspect, resolution: "2K" as const, num_images: 1, output_format: "jpeg" as const };
   const res = srcs.length ? await falClient().subscribe(FULL_MODEL, { input: { ...base, image_urls: srcs } }) : await falClient().subscribe(FULL_TEXT_MODEL, { input: base });
   const url = ((res.data as { images?: { url?: string }[] }).images ?? [])[0]?.url ?? "";
@@ -657,6 +658,27 @@ export async function fullRender(input: FullPromptInput & { image: string; photo
     const ok = match.ok && priceIssues.length === 0;
     last = { image, tries, checked: true, textOk: ok, seen, missing: match.missing, extraNumbers: match.extraNumbers, priceIssues, ...extra };
     if (ok) break;
+  }
+  return { ...(last as FullResult), prompt };
+}
+
+/**
+ * 메뉴판 시험 (2026-11-20 사용자 "메뉴판 시험 보고싶어"): 밑그림 없이 글→그림으로 한 장 통째로, 메뉴 이름·가격을 읽어 대조 (menuBoard.ts).
+ * 틀리면 한 번 더. A4·A3 세로 = 2:3 (A4 0.707 에 가장 가까운 그림 AI 비율), 벽 가로 = 3:2. 관리자 시험 화면 전용, 저장 안 함.
+ */
+export const MENU_ASPECTS = ["2:3", "3:2"] as const;
+export type MenuAspect = (typeof MENU_ASPECTS)[number];
+export async function menuRender(input: MenuBoardInput & { aspect: MenuAspect }): Promise<FullResult & { prompt: string }> {
+  const prompt = menuPrompt(input, input.aspect);
+  let last: FullResult | null = null;
+  for (let tries = 1; tries <= 2; tries++) {
+    const jpg = await render(prompt, [], input.aspect, 0);
+    const image = `data:image/jpeg;base64,${jpg.toString("base64")}`;
+    const read: ReadResult = isAiConfigured() ? await readTexts(jpg, 90) : { error: "AI 키 없음" };
+    if (!read.texts) return { image, tries, checked: false, textOk: null, seen: [], missing: [], extraNumbers: [], priceIssues: [], readError: read.error, prompt };
+    const issues = menuProblems(input, read.texts);
+    last = { image, tries, checked: true, textOk: issues.length === 0, seen: read.texts, missing: issues.filter((x) => x.startsWith("빠짐")), extraNumbers: issues.filter((x) => x.startsWith("새 숫자")), priceIssues: issues.filter((x) => !x.startsWith("빠짐") && !x.startsWith("새 숫자")) };
+    if (last.textOk) break;
   }
   return { ...(last as FullResult), prompt };
 }
