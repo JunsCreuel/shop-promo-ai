@@ -33,20 +33,20 @@ export type CustomerLook = (typeof CUSTOMER_LOOKS)[number] | (typeof LEGACY_LOOK
 export const ALL_CUSTOMER_LOOKS = [...CUSTOMER_LOOKS, ...LEGACY_LOOKS] as const;
 /** img = 기본 레퍼런스 그림 (없으면 null → 짜임 그림 LookSketch, 배포 뒤 실제 결과로 채움) */
 export const LOOK_INFO: Record<CustomerLook, { name: string; img: string | null }> = {
-  // 기본 그림 (업종 안 고름·기타) = 카페 예시 (2026-11-20 실제 엔진으로 그림, 달빛 카페 유자 에이드, 가짜 가게)
-  studio: { name: "매거진 커버", img: "/create/looks/cafe/studio.webp" },
-  bleed: { name: "풀 사진", img: "/create/looks/cafe/bleed.webp" },
-  block: { name: "컬러 블록", img: "/create/looks/cafe/block.webp" },
+  // 기본 그림 (업종 안 고름·기타) = 음식점 예시 (2026-11-20 상품을 크게 바꾼 뒤 실제 엔진, 모퉁이 버거, 가짜 가게), 없는 것은 카페 예시
+  studio: { name: "매거진 커버", img: "/create/looks/food/studio.webp" },
+  bleed: { name: "풀 사진", img: "/create/looks/food/bleed.webp" },
+  block: { name: "컬러 블록", img: "/create/looks/food/block.webp" },
   minimal: { name: "미니멀", img: null },
-  arch: { name: "아치 프레임", img: "/create/looks/cafe/arch.webp" },
+  arch: { name: "아치 프레임", img: "/create/looks/food/arch.webp" },
   halves: { name: "스플릿", img: null },
   bento: { name: "벤토 그리드", img: null },
-  sticker: { name: "스티커 배지", img: null },
-  annotate: { name: "손글씨 메모", img: null },
+  sticker: { name: "스티커 배지", img: "/create/looks/food/sticker.webp" },
+  annotate: { name: "손글씨 메모", img: "/create/looks/food/annotate.webp" },
   duotone: { name: "듀오톤", img: "/create/looks/cafe/duotone.webp" },
   receipt: { name: "영수증", img: null },
-  pattern: { name: "반복 패턴", img: "/create/looks/cafe/pattern.webp" },
-  retro: { name: "레트로", img: null },
+  pattern: { name: "반복 패턴", img: "/create/looks/food/pattern.webp" },
+  retro: { name: "레트로", img: "/create/looks/food/retro.webp" },
   free: { name: "감성 사진", img: "/create/looks/free.webp" },
   now: { name: "콜라주", img: "/create/looks/now.webp" },
   real: { name: "사진 콜라주", img: "/create/looks/real.webp" },
@@ -63,6 +63,8 @@ export const INDUSTRY_LOOK_REFS: Partial<Record<IndustryId, readonly CustomerLoo
   nail: ["studio"],
   // 2026-11-20 카페 시험 12장 중 9장 (스티커 배지 = 원 배지 아래 글자 뒤집힘 · 손글씨 메모 = 검사 탈락 · 미니멀 = 글 두 번 → 지시문 고친 뒤 다시)
   cafe: ["studio", "arch", "duotone", "pattern", "bleed", "block"],
+  // 2026-11-20 버거 시험 10장 중 8장 (상품 크게 바꾼 뒤, 듀오톤·미니멀은 목업으로 그려져 뺌 → 지시문 고친 뒤 다시)
+  food: ["studio", "retro", "arch", "sticker", "annotate", "pattern", "bleed", "block"],
 };
 
 /**

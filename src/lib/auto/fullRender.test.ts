@@ -207,7 +207,7 @@ describe("디자인 기법 8가지", () => {
     bento: ["bento grid", "4 columns", "25-35% of the whole area", "ONE dark accent cell", "5 to 7 cells"],
     sticker: ["two or three die-cut stickers, never more", "starburst badge holding the price", "between -15 and +15 degrees", "thick white die-cut border", "#FFD84D", "once along the TOP half of its rim"],
     annotate: ["hand-drawn annotations", "highlighter stroke", "ONE pen color", "tilted slightly, alternating directions", "wobbly circle around the price", "At most five hand-drawn marks"],
-    duotone: ["duotone", "15-25%", "70-90%", "food or a drink, keep the product itself in its true", "pure white"],
+    duotone: ["duotone", "15-25%", "70-90%", "food or a drink, keep the product itself in its true", "pure white", "never a flat solid color"],
     receipt: ["receipt mock-up", "#FFFDF8", "torn zigzag", "dotted leader", "NO digits", "no card number"],
     pattern: ["repeat pattern", "8-12% of the poster's width", "half-drop", "-18 and +18 degrees", "30-50% translucent veil", "No text outside the card"],
   };
@@ -223,6 +223,9 @@ describe("디자인 기법 8가지", () => {
       expect(p).toContain("Never print any other text or phrase twice");
       // 사용자·테스터 의견 "메인 오브젝트가 작다" (2026-11-20)
       expect(p).toContain("The product is the hero: make it big");
+      // 버거 시험: 포스터를 목업으로 그리지 않게, 흐린 사람도 금지
+      expect(p).toContain("Never show it as a mockup");
+      expect(p).toContain("not even blurred in the background");
       // 밑그림 배치·붓글씨를 따라가지 않는다 (밑그림은 글 내용만)
       expect(p).toContain("Use it ONLY for its content");
       expect(p).not.toContain("brush calligraphy (it may mix");

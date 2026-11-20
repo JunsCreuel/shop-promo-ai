@@ -98,7 +98,7 @@ const BLOCK_DESIGN = [
 const MINIMAL_DESIGN = [
   "Style: a calm, premium minimalist print ad, like a high-end brand poster in a gallery: lots of empty space, restraint and elegance.",
   "Background: a warm off-white or very light neutral paper tone (a light tint of the product's color is fine), clean and flat. No scenery, room, table or props.",
-  "The product appears once as a refined studio photograph, either as a clean cut-out with a soft shadow or inside a single neat rectangular photo frame, in the upper or middle part, about 45-55% of the poster's height (still the clear hero, never a small object lost in the space). Nothing else around it.",
+  "The product appears once as a refined studio photograph, either as a clean cut-out with a soft shadow (no white sticker outline) or inside a single neat rectangular photo frame, in the upper or middle part, about 45-55% of the poster's height (still the clear hero, never a small object lost in the space). Nothing else around it.",
   "Typography: small, refined and well spaced. The headline in an elegant modern Korean typeface (a refined serif or a light sans-serif), not heavy and not brush, with generous letter spacing. All texts centered or aligned on one clean axis below the product, with one thin hairline rule between the headline and the details. The price clear but understated. The shop name small at the bottom. At most two text colors (a dark ink and one muted accent).",
   "No pills, badges, stickers, doodles, sparkles or any other decoration.",
   // 2026-11-20 카페 시험: 머리글·감성 문구·가게 이름을 상품 위아래에 두 번씩 씀
@@ -167,7 +167,7 @@ const ANNOTATE_DESIGN = () => [
 /** P 듀오톤 (음식은 상품만 원래 색) */
 const DUOTONE_DESIGN = () => [
   "Technique: duotone. A full-bleed photograph of the product in a simple setting covers the whole poster, with the product very large and close (about 60-70% of the poster's height), toned as a duotone: its shadows in ONE dark color (lightness about 15-25%: deep navy, deep purple, deep green or wine) and its highlights in ONE light color (lightness about 70-90%: peach, mint or pale yellow), with the contrast boosted first so it is crisp, not muddy.",
-  "If the product is food or a drink, keep the product itself in its true, appetizing natural colors and apply the duotone only to everything around it, so it pops as the one natural-color element.",
+  "If the product is food or a drink, keep the product itself in its true, appetizing natural colors and apply the duotone only to everything around it, so it pops as the one natural-color element. Everything around it must stay a visible photograph (a table, a wall, light and shadow) toned in the two duotone colors, never a flat solid color.",
   "Typography: the headline huge and short in a heavy modern Korean display gothic, in the light duotone color or white, set over the darkest area of the photo. The price is the one element in pure white, large. A small letter-spaced label above the headline; the other info small at the bottom with the shop name. No boxes or panels behind text.",
   "Only the two duotone colors and white in the whole poster (plus the product's own colors for food). No stickers, doodles or extra shapes.",
 ];
@@ -326,7 +326,9 @@ function freePrompt(input: FullPromptInput, look: FullLook, q: (t: string) => st
     price ? `Show ${q(price)} once, large and prominent.${was ? ` ${q(was)} is the original price: show it smaller with a strike-through line, and never draw a line through ${q(price)}.` : ` There is no original price: no strike-through line anywhere and no second price.`}` : "",
     input.noMood ? "" : MOOD_COPY,
     `Apart from the given texts${input.noMood ? "" : ", at most two emotional phrases"}${bigWord ? ` and the ${look === "studio" ? "background" : "English"} word ${q(bigWord)}` : ""}${english ? ` and the words ${q(english)}` : ""}, add no other words, numbers, prices, percentages, dates, logos or watermarks. ${bigWord || english ? "No other English words." : "Short English decoration words are not allowed either."}`,
-    "No people unless the product description asks for one.",
+    // 2026-11-20 버거 시험: 듀오톤·미니멀이 포스터를 벽에 붙인 목업 사진으로 그림 · 풀 사진 뒤에 흐린 사람
+    "The poster design itself fills the whole image edge to edge. Never show it as a mockup: no printed sheet, paper edge, frame, wall, table or shadow around the poster.",
+    "No people, not even blurred in the background, unless the product description asks for one.",
   ]
     .filter(Boolean)
     .join("\n");
