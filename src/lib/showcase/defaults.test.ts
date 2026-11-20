@@ -2,6 +2,7 @@ import { existsSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { INDUSTRIES } from "@/components/auto-banner/brief";
+import { OUT } from "@/components/landing/story/outputs";
 import { DEFAULT_SHOWCASE } from "./defaults";
 
 describe("첫 화면 예시 띠 기본 그림", () => {
@@ -17,5 +18,10 @@ describe("첫 화면 예시 띠 기본 그림", () => {
       const next = DEFAULT_SHOWCASE[(i + 1) % DEFAULT_SHOWCASE.length];
       expect(next.imageUrl.split("/").pop(), `${c.id} 다음`).not.toBe(c.imageUrl.split("/").pop());
     });
+  });
+
+  it("맨 위 회전목마 앞 장 그림이 있고, 띠와 겹치지 않는다", () => {
+    expect(existsSync(join(process.cwd(), "public", OUT.cafeCover.src))).toBe(true);
+    expect(DEFAULT_SHOWCASE.map((c) => c.imageUrl)).not.toContain(OUT.cafeCover.src);
   });
 });
