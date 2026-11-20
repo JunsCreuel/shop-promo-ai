@@ -3,8 +3,8 @@
 import { useRef, useState, type ReactNode } from "react";
 import { PURPOSES, type MenuItem, type Purpose, type ShopInput } from "./options";
 import { exampleFor } from "./examples";
-import { CUSTOMER_LOOKS, LOOK_INFO, isFullSize, lookImage, slotLooks, type CustomerLook } from "./fullEngine";
-import { formFor, situationById, situationsFor, type SituationHero } from "./situations";
+import { CUSTOMER_LOOKS, LOOK_INFO, isFullSize, lookImage, situationThumbs, slotLooks, type CustomerLook } from "./fullEngine";
+import { formFor, situationById, type SituationHero } from "./situations";
 import { LookSketch } from "./LookSketch";
 import { CONTENT_MAX, COPY_MODES, INDUSTRIES, MODEL_MAX, OWN_MAX, OWN_POINTS, OWN_TITLE_LINES, type Brief, type OwnCopy } from "./brief";
 
@@ -221,7 +221,7 @@ export function BriefForm(p: Props) {
       {/* 알릴 것 = 업종별 상황 (2026-11-20 사용자 "물건 고르듯 디자인을 고르기보다 사장님의 니즈에 맞게", docs/agents/situations.md) */}
       <Row title="알릴 것" error={bad("사진")}>
         <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 sm:gap-3" role="group" aria-label="알릴 것">
-          {situationsFor(p.brief.industry).map((x) => {
+          {situationThumbs(p.brief.industry).map(({ s: x, img }) => {
             const on = p.brief.situation === x.id;
             return (
               <button
@@ -232,11 +232,22 @@ export function BriefForm(p: Props) {
                   if (!on) p.onPurpose(x.purpose);
                 }}
                 aria-pressed={on}
-                className={`relative rounded-btn px-4 py-3.5 text-left transition-colors duration-150 ${on ? "border-2 border-ink px-[15px] py-[13px]" : "border border-line hover:border-ink"}`}
+                className={`relative flex items-center gap-3 rounded-btn p-2.5 text-left transition-colors duration-150 ${on ? "border-2 border-ink p-[9px]" : "border border-line hover:border-ink"}`}
               >
-                <span className="block break-keep pr-6 text-base font-semibold text-ink">{x.label}</span>
-                <span className="mt-0.5 block text-xs text-muted sm:text-sm">{HERO_KIND[x.hero]}</span>
-                {on && <Check small className="absolute right-3 top-3.5" />}
+                {/* 상황 카드 그림 = 그 상황에 어울리는 디자인의 업종 예시 (2026-11-20 C-3, 우리 결과물만) */}
+                <span className="block w-12 shrink-0 overflow-hidden rounded-btn bg-subtle sm:w-14">
+                  {img ? (
+                    // eslint-disable-next-line @next/next/no-img-element -- 우리가 만든 예시 그림 (가짜 가게)
+                    <img src={img} alt="" width={112} height={140} loading="lazy" className="block aspect-[4/5] w-full object-cover" />
+                  ) : (
+                    <span className="block aspect-[4/5] w-full" />
+                  )}
+                </span>
+                <span className="min-w-0 pr-5">
+                  <span className="block break-keep text-sm font-semibold leading-snug text-ink sm:text-base">{x.label}</span>
+                  <span className="mt-0.5 block text-xs text-muted">{HERO_KIND[x.hero]}</span>
+                </span>
+                {on && <Check small className="absolute right-2.5 top-2.5" />}
               </button>
             );
           })}

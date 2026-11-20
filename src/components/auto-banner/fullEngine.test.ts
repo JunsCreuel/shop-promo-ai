@@ -3,7 +3,7 @@ import { DRAFT_PALETTES, draftTexts, layoutDraft } from "@/components/admin/full
 import { EMPTY_SHOP } from "./options";
 import { ownCopy, EMPTY_OWN } from "./brief";
 import { existsSync } from "node:fs";
-import { CUSTOMER_LOOKS, DEFAULT_LOOKS, INDUSTRY_LOOK_REFS, LOOK_INFO, draftFrom, isCustomerLook, isFullSize, lookImage, slotLooks } from "./fullEngine";
+import { CUSTOMER_LOOKS, DEFAULT_LOOKS, INDUSTRY_LOOK_REFS, LOOK_INFO, draftFrom, isCustomerLook, isFullSize, lookImage, situationThumbs, slotLooks } from "./fullEngine";
 import { TECH_LOOKS } from "@/components/admin/fullDraft";
 
 /** 새 엔진 손님 화면 연결 (2026-11-19) */
@@ -108,5 +108,20 @@ describe("상황 칸 값은 밑그림 글로 (글자 검사가 확인)", () => {
   });
   it("적은 값이 적으면 AI 특징으로 채운다", () => {
     expect(draftFrom(shop, ai, "새 얼굴", { label: "휴무 안내", points: ["휴무 12월 24일"] }).points).toBe("휴무 12월 24일\nAI 특징 하나\nAI 특징 둘");
+  });
+});
+
+/** 상황 카드 그림 (2026-11-20 C-3) */
+describe("상황 카드 그림", () => {
+  it("업종 예시 그림 중에서, 같은 업종 안에서는 되도록 서로 다른 그림", () => {
+    const t = situationThumbs("hair");
+    expect(t.map((x) => x.s.id)).toEqual(["hair-staff", "hair-sale", "hair-new", "hair-welcome", "hair-holiday"]);
+    for (const x of t) expect(x.img).toMatch(/^\/create\/looks\/hair\/[a-z]+\.webp$/);
+    expect(new Set(t.map((x) => x.img)).size).toBe(t.length);
+  });
+  it("업종을 안 골랐으면 기타 상황 + 기본 그림", () => {
+    const t = situationThumbs("");
+    expect(t[0].s.industry).toBe("etc");
+    expect(t[0].img).toMatch(/^\/create\/looks\//);
   });
 });
