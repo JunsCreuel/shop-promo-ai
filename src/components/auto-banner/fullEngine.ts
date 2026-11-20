@@ -137,12 +137,15 @@ export function paletteFor(industry: IndustryId | "", i = 0): DraftPaletteId {
 /** sit = 상황 칸에 적은 값 (situationText): 머리글과 특징 줄 앞자리에 그대로 넣어 글자 검사가 포스터에 있는지 확인하게 한다 (2026-11-20) */
 export function draftFrom(shop: ShopInput, copy: AiCopy | null, title: string, sit?: SituationText | null): DraftInput {
   const lines = (t: string, n: number, max: number) => t.split("\n").map((l) => l.trim()).filter(Boolean).slice(0, n).map((l) => l.slice(0, max));
-  const menu = shop.menus.find((m) => m.name.trim() && m.price.trim());
+  const priced = shop.menus.filter((m) => m.name.trim() && m.price.trim());
+  // 메뉴가 둘 넘으면 가격 자리 대신 "이름 가격" 줄로 모두 (2026-11-20 메뉴판 예시: 메뉴 셋 중 첫 가격만 나옴)
+  const menuLines = priced.length > 1 ? priced.slice(0, OWNER_LINES).map((m) => `${m.name.trim()} ${formatPrice(m.price)}`) : [];
+  const menu = priced.length === 1 ? priced[0] : undefined;
   const benefit = shop.benefit.trim();
-  // 가격 자리 = 첫 메뉴 가격, 없으면 혜택 (14자 안일 때만 — 길면 잘리지 않게 특징 줄로)
-  const price = menu ? formatPrice(menu.price) : benefit.length <= 14 ? benefit : "";
-  // 사장님이 적은 줄 = 상황 칸 값 + 가격 자리에 못 들어간 혜택 + 기간 (2026-11-20 상황별 시험: 할인·기간이 포스터에서 빠짐) → 특징 줄 앞자리에 그대로
-  const own = [...(sit?.points ?? []), ...(benefit && benefit !== price ? [benefit] : []), shop.period.trim()].filter(Boolean).map((l) => l.slice(0, OWNER_LINE_MAX));
+  // 가격 자리 = 메뉴 하나면 그 가격, 메뉴가 없으면 혜택 (14자 안일 때만 — 길면 잘리지 않게 특징 줄로)
+  const price = menu ? formatPrice(menu.price) : menuLines.length ? "" : benefit.length <= 14 ? benefit : "";
+  // 사장님이 적은 줄 = 상황 칸 값 + 메뉴 여러 개 + 가격 자리에 못 들어간 혜택 + 기간 (2026-11-20 상황별 시험: 할인·기간이 포스터에서 빠짐) → 특징 줄 앞자리에 그대로
+  const own = [...(sit?.points ?? []), ...menuLines, ...(benefit && benefit !== price ? [benefit] : []), shop.period.trim()].filter(Boolean).map((l) => l.slice(0, OWNER_LINE_MAX));
   return {
     shop: shop.name.trim().slice(0, 20) || "우리 가게",
     // 머리글은 한국어만 (영문은 글자 검사가 읽지 않아 늘 "빠진 글"이 됨): 직접 넣기면 적은 머리글, 자동이면 분석의 tag
@@ -188,7 +191,8 @@ export const OWNER_LINE_MAX = 40;
  * (2026-11-20 상황별 시험: 휴무 날짜 줄이 두 번, 한 번은 끝이 잘림).
  */
 export function ownerLines(draft: DraftInput, shop: ShopInput, sit?: SituationText | null): string[] {
-  const mine = new Set([...(sit?.points ?? []), shop.benefit.trim(), shop.period.trim()].filter(Boolean).map((l) => l.slice(0, OWNER_LINE_MAX)));
+  const menus = shop.menus.filter((m) => m.name.trim() && m.price.trim()).map((m) => `${m.name.trim()} ${formatPrice(m.price)}`);
+  const mine = new Set([...(sit?.points ?? []), ...menus, shop.benefit.trim(), shop.period.trim()].filter(Boolean).map((l) => l.slice(0, OWNER_LINE_MAX)));
   const lines = draft.points.split("\n").filter((l) => mine.has(l));
   // 적은 값 그대로 (예: 날짜) — 앞 낱말만 바꿔 다시 쓴 줄도 되풀이로 잡게 (2026-11-20 병원 시험)
   const values = (sit?.values ?? []).filter((v) => !lines.includes(v) && lines.some((l) => l.includes(v)));

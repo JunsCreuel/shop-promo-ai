@@ -166,3 +166,16 @@ describe("사장님 줄과 겹치는 AI 특징은 뺀다", () => {
     expect(ownerLines(d, shop, sit)).toEqual(["휴진 12월 24일(수) ~ 26일(금)", "12월 24일(수) ~ 26일(금)"]);
   });
 });
+
+/** 메뉴판 예시 시험(2026-11-20): 메뉴 셋을 적었는데 첫 메뉴 가격만 나옴 → 메뉴가 둘 넘으면 "이름 가격" 줄로 모두 */
+describe("메뉴 여러 개는 특징 줄로", () => {
+  const shop = { ...EMPTY_SHOP, name: "모퉁이 버거", menus: [{ name: "클래식 버거", price: "6900" }, { name: "더블 치즈버거", price: "8900" }, { name: "감자튀김", price: "2500" }] };
+  it("가격 자리는 비우고, 메뉴마다 한 줄", () => {
+    const d = draftFrom(shop, null, "메뉴판");
+    expect(d.price).toBe("");
+    expect(d.points).toBe("클래식 버거 6,900원\n더블 치즈버거 8,900원\n감자튀김 2,500원");
+  });
+  it("메뉴가 하나면 예전처럼 가격 자리", () => {
+    expect(draftFrom({ ...shop, menus: shop.menus.slice(0, 1) }, null, "신메뉴").price).toBe("6,900원");
+  });
+});

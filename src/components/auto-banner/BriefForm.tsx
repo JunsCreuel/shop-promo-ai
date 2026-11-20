@@ -4,7 +4,7 @@ import { useRef, useState, type ReactNode } from "react";
 import { PURPOSES, type MenuItem, type Purpose, type ShopInput } from "./options";
 import { exampleFor } from "./examples";
 import { LOOK_INFO, briefLooks, isFullSize, lookChoices, lookImage, situationThumbs, type CustomerLook } from "./fullEngine";
-import { isOpenIndustry, kstMonth, monthPicks, situationById, type SituationHero } from "./situations";
+import { kstMonth, monthPicks, situationById, type SituationHero } from "./situations";
 import { LookSketch } from "./LookSketch";
 import { PhotoTools } from "./PhotoTools";
 import { CONTENT_MAX, COPY_MODES, INDUSTRIES, MODEL_MAX, OWN_MAX, OWN_POINTS, OWN_TITLE_LINES, briefForm, type Brief, type OwnCopy } from "./brief";
@@ -184,10 +184,7 @@ export function BriefForm(p: Props) {
   // 디자인은 "직접 고르기"로 접어 둔다 (상황에 맞춰 넷을 고르므로). 이미 고른 게 있으면 펴서 보여 준다
   const [lookOpen, setLookOpen] = useState(false);
   const showLooks = lookOpen || p.brief.looks.length > 0;
-  // 업종: 열린 업종이 앞, 닫힌 업종은 "그 밖의 업종"을 누르거나 이미 골랐을 때만 (해자 1)
-  const [moreIndustries, setMoreIndustries] = useState(false);
-  const showMore = moreIndustries || (Boolean(p.brief.industry) && !isOpenIndustry(p.brief.industry));
-  const industryList = INDUSTRIES.filter((i) => showMore || isOpenIndustry(i.id));
+  // 업종은 모두 보인다 (2026-11-20 사용자 "그 밖의 업종으로 숨겨 놓은 것 다시 꺼내 줘"). 열린 업종은 이번 달 추천에만 쓴다
   // 이번 달 만들 것 (해자 2): 그 달 추천 상황을 맨 앞에, "○월 · 까닭" 표시
   const month = kstMonth();
   const picks = monthPicks(p.brief.industry, month);
@@ -211,9 +208,8 @@ export function BriefForm(p: Props) {
       noValidate
     >
       <Row title="업종" required error={bad("업종")}>
-        {/* 열린 업종(음식점·카페·피부·헤어)이 앞, 나머지는 "그 밖의 업종"으로 접음 (해자 1, 2026-11-20) */}
-        <div className="grid grid-cols-4 gap-x-2 gap-y-4 sm:gap-x-3 lg:max-w-[560px]" role="group" aria-label="업종">
-          {industryList.map((i) => {
+        <div className="grid grid-cols-5 gap-x-2 gap-y-4 lg:grid-cols-10 lg:gap-x-3 xl:grid-cols-5 2xl:grid-cols-10" role="group" aria-label="업종">
+          {INDUSTRIES.map((i) => {
             const on = p.brief.industry === i.id;
             return (
               <button key={i.id} type="button" onClick={() => p.onBrief({ industry: i.id, ...(situationById(p.brief.situation)?.industry === i.id ? {} : { situation: "" }) })} aria-pressed={on} className="group min-w-0 self-start text-center">
@@ -226,11 +222,6 @@ export function BriefForm(p: Props) {
             );
           })}
         </div>
-        {!showMore && (
-          <button type="button" onClick={() => setMoreIndustries(true)} className="press mt-3 h-10 rounded-btn px-1 text-sm font-medium text-body hover:text-ink">
-            그 밖의 업종
-          </button>
-        )}
       </Row>
 
       {/* 알릴 것 = 업종별 상황 (2026-11-20 사용자 "물건 고르듯 디자인을 고르기보다 사장님의 니즈에 맞게", docs/agents/situations.md) */}
