@@ -36,7 +36,8 @@ export const NOTICE_KEYS: ReadonlySet<string> = new Set(["holiday", "timetable",
 type Row = [key: string, label: string, hero: SituationHero, looks: Situation["looks"], purpose: Purpose];
 
 const PERSON: Situation["looks"] = ["bleed", "arch", "minimal", "studio"];
-const NOTICE: Situation["looks"] = ["annotate", "minimal", "block", "retro"];
+// 2026-11-20 예시 그림 시험: 휴무 안내가 손글씨 메모로 두 번 다 글자 검사에서 떨어짐 → 미니멀을 앞으로
+const NOTICE: Situation["looks"] = ["minimal", "annotate", "block", "retro"];
 const NUMBER: Situation["looks"] = ["block", "sticker", "retro", "studio"];
 const PRODUCT: Situation["looks"] = ["studio", "bleed", "arch", "minimal"];
 
