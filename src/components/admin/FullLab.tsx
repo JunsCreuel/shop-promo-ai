@@ -231,7 +231,7 @@ export function FullLab() {
           ))}
         </div>
         <div className="flex flex-wrap items-end gap-2 md:col-span-2">
-          {(["1:1", "4:5"] as const).map((a) => (
+          {(["1:1", "4:5", "3:4", "16:9", "9:16"] as const).map((a) => (
             <button key={a} type="button" onClick={() => setAspect(a)} className={chip(aspect === a)}>
               {a}
             </button>

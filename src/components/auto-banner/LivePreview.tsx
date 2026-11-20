@@ -19,7 +19,7 @@ const SIZE_IMAGE: Record<string, string> = {
   banner3000: "/create/goods/banner.webp",
   cards: "/create/goods/cards-hair.webp",
 };
-const ASPECT_CLASS = { "1:1": "aspect-square", "4:5": "aspect-[4/5]", "3:4": "aspect-[3/4]" } as const;
+const ASPECT_CLASS = { "1:1": "aspect-square", "4:5": "aspect-[4/5]", "3:4": "aspect-[3/4]", "16:9": "aspect-video", "9:16": "aspect-[9/16]" } as const;
 
 /** 미리보기용 밑그림 글: 직접 넣기면 적은 문구, 자동이면 알릴 내용 첫 줄을 두 줄로 */
 function previewDraft(shop: ShopInput, brief: Brief, purpose: Purpose): DraftInput {
@@ -65,7 +65,9 @@ export function LivePreview(p: { size: string; brief: Brief; shop: ShopInput; pu
   const unique = [...new Set(p.looks)];
   // 미리보기 큰 그림 = 그려질 디자인의 예시 (2026-11-20 사용자 "미리보기에 디자인이 출력되지 않는 오류": 밑그림만 보여 빈 상자처럼 보였음).
   // 고른 상황의 예시 그림 → 첫 디자인의 업종 예시 그림 → 없으면 예전처럼 밑그림. 적은 글은 그 아래 "들어갈 글"로 바로바로.
-  const example = (p.brief.situation && situationThumbs(p.brief.industry).find((t) => t.s.id === p.brief.situation)?.img) || (unique[0] ? lookImage(unique[0], p.brief.industry) : null);
+  // 예시 그림은 모두 세로 포스터라, 가로(16:9)·세로 긴(9:16) 온라인 크기에서는 잘라 넣지 않고 적은 내용으로 그린 밑그림을 보여 준다 (P-031)
+  const posterShaped = aspect === "3:4" || aspect === "4:5" || aspect === "1:1";
+  const example = !posterShaped ? null : (p.brief.situation && situationThumbs(p.brief.industry).find((t) => t.s.id === p.brief.situation)?.img) || (unique[0] ? lookImage(unique[0], p.brief.industry) : null);
   const texts = draft ? draftTexts(draft) : [];
   return (
     <div className="flex min-h-full flex-col gap-6 px-8 py-8">
@@ -74,7 +76,7 @@ export function LivePreview(p: { size: string; brief: Brief; shop: ShopInput; pu
         <span className="text-sm text-muted">{SIZE_SHORT[p.size] ?? ""}</span>
       </div>
 
-      <div className="relative mx-auto w-full max-w-[340px]">
+      <div className={`relative mx-auto w-full ${aspect === "9:16" ? "max-w-[240px]" : "max-w-[340px]"}`}>
         {full ? (
           <figure className={`relative overflow-hidden rounded-btn bg-white p-2 shadow-object`}>
             {example ? (

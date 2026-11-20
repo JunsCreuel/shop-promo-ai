@@ -3,8 +3,11 @@ import { DRAFT_PALETTES, draftTexts, layoutDraft } from "@/components/admin/full
 import { EMPTY_SHOP } from "./options";
 import { ownCopy, EMPTY_OWN } from "./brief";
 import { existsSync } from "node:fs";
-import { CUSTOMER_LOOKS, DEFAULT_LOOKS, INDUSTRY_LOOK_REFS, LOOK_INFO, draftFrom, isCustomerLook, isFullSize, lookImage, ownerLines, SITUATION_REFS, situationThumbs, slotLooks } from "./fullEngine";
+import { CUSTOMER_LOOKS, DEFAULT_LOOKS, FULL_SIZE_ASPECT, FULL_SIZE_IDS, INDUSTRY_LOOK_REFS, LOOK_INFO, draftFrom, isCustomerLook, isFullSize, lookImage, ownerLines, SITUATION_REFS, situationThumbs, slotLooks } from "./fullEngine";
 import { TECH_LOOKS } from "@/components/admin/fullDraft";
+import { DRAFT_SIZES } from "@/components/admin/fullDraft";
+import { sizeById } from "@/components/banner-editor/templates";
+import { FULL_ASPECTS } from "@/lib/auto/fullRender";
 
 /** 새 엔진 손님 화면 연결 (2026-11-19) */
 describe("기법 채우기", () => {
@@ -38,6 +41,8 @@ describe("기법 채우기", () => {
   it("새 엔진 상품은 포스터 A2 · SNS 피드만", () => {
     expect(isFullSize("a2")).toBe(true);
     expect(isFullSize("sns")).toBe(true);
+    expect(isFullSize("web")).toBe(true);
+    expect(isFullSize("story")).toBe(true);
     expect(isFullSize("xbanner")).toBe(false);
   });
 });
@@ -183,5 +188,20 @@ describe("메뉴 여러 개는 특징 줄로", () => {
 describe("상황별 예시 그림 파일", () => {
   it("SITUATION_REFS 의 그림이 모두 있다", () => {
     for (const id of SITUATION_REFS) expect(existsSync(`public/create/situations/${id}.webp`), id).toBe(true);
+  });
+});
+
+describe("새 엔진 크기 (2026-11-20 P-031 온라인 크기)", () => {
+  it("크기마다 편집기 크기 목록에 있고, 그 크기·밑그림·그림 엔진 비율이 같다", () => {
+    for (const id of FULL_SIZE_IDS) {
+      const size = sizeById(id);
+      expect(size, id).not.toBeNull();
+      const aspect = FULL_SIZE_ASPECT[id];
+      const [w, h] = aspect.split(":").map(Number);
+      const draft = DRAFT_SIZES[aspect];
+      expect(Math.abs(draft.width / draft.height - w / h), id).toBeLessThan(0.01);
+      if (id !== "a2") expect(Math.abs(size!.width / size!.height - w / h), id).toBeLessThan(0.01); // 포스터 A2(종이 비율)는 3:4 로 그린다
+      expect(FULL_ASPECTS as readonly string[], id).toContain(aspect);
+    }
   });
 });

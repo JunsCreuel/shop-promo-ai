@@ -43,7 +43,7 @@ export const TONES: { id: Tone; label: string }[] = [
 
 /** 자동 제작에서 고를 수 있는 크기 (templates.ts BANNER_SIZES 의 id) */
 export const AUTO_SIZE_IDS = ["xbanner", "banner3000", "a2", "a3", "a4", "sns"] as const;
-export const SIZE_SHORT: Record<string, string> = { xbanner: "X배너", banner3000: "현수막", a2: "포스터 A2", a3: "포스터 A3", a4: "전단지 A4", sns: "SNS 1:1", blog: "블로그 글" };
+export const SIZE_SHORT: Record<string, string> = { xbanner: "X배너", banner3000: "현수막", a2: "포스터 A2", a3: "포스터 A3", a4: "전단지 A4", sns: "SNS 1:1", web: "블로그·웹 배너", story: "스토리·세로 배너", blog: "블로그 글" };
 /** 기본으로 골라 둔 상품: 포스터 (2026-11-18 주력 6가지로 바뀌며 X배너 → 포스터, 배너는 "그 밖에") */
 export const DEFAULT_SIZES = ["a2"];
 

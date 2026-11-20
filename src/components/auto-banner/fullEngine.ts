@@ -10,8 +10,9 @@ import { DRAFT_LAYOUT_IDS, type DraftAspect, type DraftInput, type DraftLayout, 
  * 화면용부터 — 포스터(A2 화면용, 3:4)·SNS 피드(1:1). 한 번 만들기 = 서로 다른 기법 4장(무료 체험 2장), 주문서에서 레퍼런스를 보고 기법을 1~4개 고름.
  * 화면·서버가 같이 쓴다 (순수 값·계산만).
  */
-export const FULL_SIZE_IDS = ["a2", "sns"] as const;
-export const FULL_SIZE_ASPECT: Record<(typeof FULL_SIZE_IDS)[number], DraftAspect> = { a2: "3:4", sns: "1:1" };
+// 온라인 크기 (2026-11-20 P-031, 상담 "온라인 수요가 더 클 것"): 블로그·웹 배너(가로 16:9) · 스토리·세로 배너(9:16)
+export const FULL_SIZE_IDS = ["a2", "sns", "web", "story"] as const;
+export const FULL_SIZE_ASPECT: Record<(typeof FULL_SIZE_IDS)[number], DraftAspect> = { a2: "3:4", sns: "1:1", web: "16:9", story: "9:16" };
 export function isFullSize(sizeId: string | undefined): sizeId is (typeof FULL_SIZE_IDS)[number] {
   return (FULL_SIZE_IDS as readonly string[]).includes(sizeId ?? "");
 }

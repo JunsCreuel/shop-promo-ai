@@ -25,9 +25,27 @@ const AREA = "w-full resize-none rounded-btn border border-line bg-white px-4 py
 type Good = { id: string; kind: string; name: string; spec: string; img: ReactNode; soon?: boolean };
 const shot = "rounded-[3px] shadow-float";
 
-/** 아직 없는 상품 자리 그림 (가는 선 그림, 예시 그림이 생기면 바꾼다) */
-function Sketch({ kind }: { kind: "detail" | "menu" | "coupon" }) {
+/** 아직 없는 상품·예시 그림이 없는 상품 자리 그림 (가는 선 그림, 예시 그림이 생기면 바꾼다) */
+function Sketch({ kind }: { kind: "detail" | "menu" | "coupon" | "wide" | "tall" }) {
   const line = "stroke-current text-faint";
+  // 온라인 크기 (P-031): 가로 배너 = 화면 모양 안에 왼쪽 상품 · 오른쪽 글 / 세로 배너 = 휴대폰 모양 안에 가운데 상품 · 아래 글
+  if (kind === "wide")
+    return (
+      <svg viewBox="0 0 160 90" className="w-[86%]" aria-hidden fill="none" strokeWidth="1.5">
+        <rect x="2" y="2" width="156" height="86" rx="3" className={line} />
+        <circle cx="48" cy="45" r="24" className={line} />
+        <path d="M92 30h50M92 40h38M92 56h24" className={line} />
+      </svg>
+    );
+  if (kind === "tall")
+    return (
+      <svg viewBox="0 0 56 100" className="h-[80%] w-auto" aria-hidden fill="none" strokeWidth="1.5">
+        <rect x="2" y="2" width="52" height="96" rx="6" className={line} />
+        <path d="M14 20h28M18 27h20" className={line} />
+        <circle cx="28" cy="52" r="14" className={line} />
+        <path d="M16 78h24" className={line} />
+      </svg>
+    );
   if (kind === "detail")
     return (
       <svg viewBox="0 0 60 100" className="h-[78%] w-auto" aria-hidden fill="none" strokeWidth="1.5">
@@ -94,6 +112,9 @@ const GOODS: Good[] = [
   { id: "xbanner", kind: "인쇄", name: "X배너", spec: "600 × 1800mm", img: <Img src="/create/goods/xbanner.webp" className={`h-[86%] w-auto ${shot}`} /> },
   { id: "banner3000", kind: "인쇄", name: "현수막", spec: "3000 × 900mm", img: <Img src="/create/goods/banner.webp" className={`w-[90%] ${shot}`} /> },
   { id: "sns", kind: "온라인", name: "SNS 피드", spec: "1080 × 1080px", img: <Img src="/create/goods/sns-pet.webp" className={`w-[72%] ${shot}`} /> },
+  // 온라인 크기 (2026-11-20 P-031): 예시 그림은 실제 사이트에서 그려 본 뒤 바꿔 끼운다
+  { id: "web", kind: "온라인", name: "블로그·웹 배너", spec: "가로 16:9", img: <Sketch kind="wide" /> },
+  { id: "story", kind: "온라인", name: "스토리·세로 배너", spec: "세로 9:16", img: <Sketch kind="tall" /> },
   { id: "detail", kind: "온라인", name: "상세페이지", spec: "쇼핑몰 상품 상세", img: <Sketch kind="detail" />, soon: true },
   { id: "menu", kind: "인쇄", name: "메뉴판", spec: "A4 · A3", img: <Sketch kind="menu" />, soon: true },
   { id: "coupon", kind: "인쇄", name: "쿠폰", spec: "명함 · 할인권", img: <Sketch kind="coupon" />, soon: true },

@@ -378,3 +378,35 @@ describe("되풀이 검사: 줄이 꺾인 글자도 잡는다 (docs/compare/56)"
     expect(repeatProblems(["휴진 12월 24일(수) ~ 26일(금)", "한빛 내과의원"], seen, ["휴진 12월 24일(수) ~ 26일(금)", v])).toContain(`${v}가 2번 나옴`);
   });
 });
+
+/** 온라인 크기 (2026-11-20 P-031): 가로 16:9 · 세로 9:16 */
+describe("온라인 크기 지시문", () => {
+  const base = { texts: ["생딸기 라떼", "6,500원", "오후 세시 카페"], art: "collage" as const, subject: "strawberry latte", industry: "cafe", price: "6,500원" };
+
+  it("가로형은 가로 배너라고 알리고 상품과 글을 옆으로 나란히, 세로형 짜임(아치 등)은 높이에 맞춰 줄이게", () => {
+    for (const look of ["arch", "studio", "bleed"] as const) {
+      const p = fullPrompt({ ...base, aspect: "16:9", look });
+      expect(p, look).toContain("horizontal (16:9)");
+      expect(p, look).toContain("side by side");
+    }
+  });
+
+  it("가로형 스플릿은 좌우로 나눈다 (세로형이면 위아래)", () => {
+    expect(fullPrompt({ ...base, aspect: "16:9", look: "halves" })).toContain("straight vertical seam");
+    expect(fullPrompt({ ...base, aspect: "9:16", look: "halves" })).toContain("straight horizontal seam");
+  });
+
+  it("세로형(스토리)은 휴대폰 화면 위아래 버튼 자리에 글을 두지 않게", () => {
+    const p = fullPrompt({ ...base, aspect: "9:16", look: "studio" });
+    expect(p).toContain("vertical (9:16)");
+    expect(p).toContain("phone");
+  });
+
+  it("포스터·정사각에는 온라인 크기 문장이 없다", () => {
+    for (const aspect of ["1:1", "4:5", "3:4"] as const) {
+      const p = fullPrompt({ ...base, aspect, look: "studio" });
+      expect(p, aspect).not.toContain("side by side");
+      expect(p, aspect).not.toContain("phone");
+    }
+  });
+});

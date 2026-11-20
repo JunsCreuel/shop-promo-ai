@@ -16,7 +16,8 @@ import { FULL_LOOKS, PHOTO_LOOKS, TECH_LOOKS, type DraftLayout, type FullLook, M
  */
 
 export const FULL_MODEL = "fal-ai/nano-banana-pro/edit";
-export const FULL_ASPECTS = ["1:1", "4:5", "3:4"] as const;
+/** 16:9 = 블로그·웹 배너(가로) · 9:16 = 스토리·세로 배너 (2026-11-20 P-031 온라인 크기) */
+export const FULL_ASPECTS = ["1:1", "4:5", "3:4", "16:9", "9:16"] as const;
 export type FullAspect = (typeof FULL_ASPECTS)[number];
 
 /**
@@ -156,7 +157,7 @@ const TECH_COMMON = [
   // 2026-11-20 카페 12장을 본 사용자·테스터 의견 "메인 오브젝트(유자 에이드)가 작다"
   "The product is the hero: make it big, close and detailed, as large as the layout allows without covering any text. A small product lost in empty space is the most common mistake.",
 ];
-const vertical = (a: FullAspect) => a !== "1:1";
+const vertical = (a: FullAspect) => a === "4:5" || a === "3:4" || a === "9:16";
 /** K 아치·도형 마스크 */
 const ARCH_DESIGN = () => [
   "Technique: arch frame mask. Background: one flat, calm solid color, a light tint of the product's main color. No room, scenery or table outside the frame.",
@@ -334,7 +335,23 @@ export const FULL_LAYOUT_HINTS: Record<DraftLayout, string> = {
   split: "Layout: the solid color panel on the left half holds the text; the right half is the scene with the hero. Keep the panel a clean solid color block.",
 };
 
-const FORMAT: Record<FullAspect, string> = { "1:1": "a square (1:1)", "4:5": "a vertical (4:5)", "3:4": "a vertical poster (3:4)" };
+const FORMAT: Record<FullAspect, string> = {
+  "1:1": "a square (1:1)",
+  "4:5": "a vertical (4:5)",
+  "3:4": "a vertical poster (3:4)",
+  "16:9": "a wide horizontal (16:9)",
+  "9:16": "a tall vertical (9:16)",
+};
+/**
+ * 온라인 크기 짜임 (2026-11-20 P-031): 기법 지시문은 세로 포스터 기준이라 가로형·세로형에만 한 줄 덧붙여 바로잡는다.
+ * 가로형 = 상품과 글을 옆으로 나란히 · 세로형 = 휴대폰 스토리 화면의 위아래 버튼 자리를 비움.
+ */
+const FORMAT_RULES: Partial<Record<FullAspect, string>> = {
+  "16:9":
+    "Wide format: this is a horizontal web banner, not a tall poster. Place the product and the text group side by side (the product on one side, the texts on the other) across the full width, and shrink any frame, arch or shape described above so it fits the height. Keep every text clearly inside the edges.",
+  "9:16":
+    "Tall story format for a phone screen: the phone's buttons cover the top and bottom of the screen, so keep every text and the price inside the middle part (roughly the middle two-thirds); only background and the product may reach the top and bottom edges. These proportions are guidance, not text.",
+};
 const clean = (t: string, max: number) => t.replace(/["\n\r]+/g, " ").replace(/\s+/g, " ").trim().slice(0, max);
 
 /** 가격 줄 지시 (2026-11-17 시험: 정가가 없는데 판매가에 줄을 긋거나, 같은 가격을 줄 그은 채 하나 더 그린 일이 8장 중 2장) */
@@ -369,6 +386,7 @@ export function fullPrompt(input: FullPromptInput): string {
     "Re-design the WHOLE image into one finished, premium advertising image, at the level of a top Korean advertising design studio in 2026. It must look like a single designed and photographed or rendered piece, not like text boxes placed on top of a picture.",
     artFor(look, input.art),
     FULL_LAYOUT_HINTS[input.layout ?? "left"],
+    ...[FORMAT_RULES[input.aspect] ?? ""].filter(Boolean),
     hero,
     `The image contains these texts: ${input.texts.map(q).join(", ")}. Keep every Korean letter and every number EXACTLY: the same characters in the same order, each text exactly once, fully legible with strong contrast, in roughly the same position and relative size as in the draft (the headline stays the largest text).`,
     "You may restyle the lettering to fit the art direction (weight, subtle texture, soft shadow, thin outline) and let the scene's light fall on it, but do not redraw any letter as a different character, do not translate, do not add or remove any character.",
@@ -408,6 +426,7 @@ function freePrompt(input: FullPromptInput, look: FullLook, q: (t: string) => st
     opening,
     sit ? `This poster announces: ${q(clean(sit.label, 30))}.` : "",
     ...(look === "studio" ? studioDesign(bigWord, q) : look === "retro" ? [...retroDesign(bigWord, q), ...TECH_COMMON] : isTech(look) ? [...TECH_DESIGNS[look](input.aspect), ...TECH_COMMON] : (LOOK_DESIGNS[look] ?? FREE_DESIGN)),
+    FORMAT_RULES[input.aspect] ?? "",
     hero,
     modelHero,
     ...(sit ? situationLines(sit) : []),

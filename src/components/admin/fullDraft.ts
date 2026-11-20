@@ -19,8 +19,17 @@ export type DraftInput = {
   was: string;
 };
 
-/** 3:4 = 포스터 (2026-11-19 손님 화면 연결: 포스터 A2 화면용은 3:4 로 그림) */
-export const DRAFT_SIZES = { "1:1": { width: 1080, height: 1080 }, "4:5": { width: 1080, height: 1350 }, "3:4": { width: 1080, height: 1440 } } as const;
+/**
+ * 3:4 = 포스터 (2026-11-19 손님 화면 연결: 포스터 A2 화면용은 3:4 로 그림).
+ * 16:9 = 블로그·웹 배너(가로) · 9:16 = 스토리·세로 배너 (2026-11-20 P-031 온라인 크기).
+ */
+export const DRAFT_SIZES = {
+  "1:1": { width: 1080, height: 1080 },
+  "4:5": { width: 1080, height: 1350 },
+  "3:4": { width: 1080, height: 1440 },
+  "16:9": { width: 1920, height: 1080 },
+  "9:16": { width: 1080, height: 1920 },
+} as const;
 export type DraftAspect = keyof typeof DRAFT_SIZES;
 
 export type DraftPalette = { bg: string; ink: string; sub: string; accent: string; band: string; onBand: string };
@@ -124,7 +133,7 @@ export const PHOTO_LOOKS: readonly FullLook[] = ["owner", "free", "studio", "ble
 type TextColors = { pill: string; pillText: string; ink: string; sub: string };
 type BlockOpts = { x: number; y: number; align: "left" | "right" | "center"; maxW: number; pointsW: number; head: number; colors: TextColors };
 
-/** 머리글(알약) · 큰 제목 · 특징 묶음. 끝난 아래쪽 y 를 함께 돌려준다 */
+/** 머리글(알약) · 큰 제목 · 특징 묶음. 끝난 아래쪽 y 를 함께 돌려준다. W = 글자 크기 기준 (짧은 변) */
 function textBlock(d: DraftInput, W: number, measure: Measure, o: BlockOpts): { ops: DraftOp[]; bottom: number } {
   const ops: DraftOp[] = [];
   const left = (w: number) => (o.align === "left" ? o.x : o.align === "right" ? o.x - w : o.x - w / 2);
@@ -163,36 +172,38 @@ const shiftY = (ops: DraftOp[], dy: number): DraftOp[] => ops.map((o) => ({ ...o
 
 export function layoutDraft(d: DraftInput, aspect: DraftAspect, palette: DraftPalette, measure: Measure, layout: DraftLayout = "left"): { width: number; height: number; ops: DraftOp[] } {
   const { width: W, height: H } = DRAFT_SIZES[aspect];
-  const pad = Math.round(W * 0.075);
+  // 글자·여백·띠 크기는 짧은 변(U) 기준: 세로형·정사각은 U = 가로라 예전과 같고, 가로형(16:9)은 가로가 길다고 제목이 커져 세로로 넘치지 않는다
+  const U = Math.min(W, H);
+  const pad = Math.round(U * 0.075);
   const inner = W - pad * 2;
   const ops: DraftOp[] = [{ kind: "rect", x: 0, y: 0, w: W, h: H, color: palette.bg }];
-  const bandH = Math.round(W * 0.095);
+  const bandH = Math.round(U * 0.095);
   const by = H - bandH;
   const normal: TextColors = { pill: palette.accent, pillText: "#ffffff", ink: palette.ink, sub: palette.sub };
 
   if (layout === "left") {
-    ops.push(...textBlock(d, W, measure, { x: pad, y: pad, align: "left", maxW: inner, pointsW: inner * 0.62, head: W * 0.125, colors: normal }).ops);
+    ops.push(...textBlock(d, U, measure, { x: pad, y: pad, align: "left", maxW: inner, pointsW: inner * 0.62, head: U * 0.125, colors: normal }).ops);
   } else if (layout === "right") {
-    ops.push(...textBlock(d, W, measure, { x: W - pad, y: pad, align: "right", maxW: inner * 0.7, pointsW: inner * 0.55, head: W * 0.115, colors: normal }).ops);
+    ops.push(...textBlock(d, U, measure, { x: W - pad, y: pad, align: "right", maxW: inner * 0.7, pointsW: inner * 0.55, head: U * 0.115, colors: normal }).ops);
   } else if (layout === "center") {
-    ops.push(...textBlock(d, W, measure, { x: W / 2, y: pad, align: "center", maxW: inner, pointsW: inner, head: W * 0.12, colors: normal }).ops);
+    ops.push(...textBlock(d, U, measure, { x: W / 2, y: pad, align: "center", maxW: inner, pointsW: inner, head: U * 0.12, colors: normal }).ops);
   } else if (layout === "heroTop") {
     // 글 묶음을 띠 바로 위에 붙인다 (튀어나온 가격 자리만큼 띄움). 위쪽은 주인공 자리
-    const b = textBlock(d, W, measure, { x: pad, y: 0, align: "left", maxW: inner * 0.85, pointsW: inner * 0.7, head: W * 0.11, colors: normal });
-    ops.push(...shiftY(b.ops, by - Math.round(W * 0.075) - b.bottom));
+    const b = textBlock(d, U, measure, { x: pad, y: 0, align: "left", maxW: inner * 0.85, pointsW: inner * 0.7, head: U * 0.11, colors: normal });
+    ops.push(...shiftY(b.ops, by - Math.round(U * 0.075) - b.bottom));
   } else if (layout === "card") {
     // 흰 카드 (왼쪽 위). 장면·주인공은 화면 전체 바탕
     const cx = Math.round(pad * 0.6);
-    const cp = Math.round(W * 0.045);
+    const cp = Math.round(U * 0.045);
     const cardW = Math.round(W * 0.6);
-    const b = textBlock(d, W, measure, { x: cx + cp, y: cx + cp, align: "left", maxW: cardW - cp * 2, pointsW: cardW - cp * 2, head: W * 0.1, colors: normal });
-    ops.push({ kind: "rect", x: cx, y: cx, w: cardW, h: b.bottom - cx + cp * 0.6, color: "#ffffff", radius: Math.round(W * 0.03) }, ...b.ops);
+    const b = textBlock(d, U, measure, { x: cx + cp, y: cx + cp, align: "left", maxW: cardW - cp * 2, pointsW: cardW - cp * 2, head: U * 0.1, colors: normal });
+    ops.push({ kind: "rect", x: cx, y: cx, w: cardW, h: b.bottom - cx + cp * 0.6, color: "#ffffff", radius: Math.round(U * 0.03) }, ...b.ops);
   } else {
     // split: 왼쪽 절반 색 판(띠와 같은 색) 위에 흰 글, 오른쪽 절반은 장면
     const half = Math.round(W * 0.5);
     ops.push({ kind: "rect", x: 0, y: 0, w: half, h: by, color: palette.band });
     const colors: TextColors = { pill: palette.bg, pillText: palette.ink, ink: palette.onBand, sub: palette.onBand };
-    ops.push(...textBlock(d, W, measure, { x: pad, y: pad, align: "left", maxW: half - pad * 1.6, pointsW: half - pad * 1.6, head: W * 0.1, colors }).ops);
+    ops.push(...textBlock(d, U, measure, { x: pad, y: pad, align: "left", maxW: half - pad * 1.6, pointsW: half - pad * 1.6, head: U * 0.1, colors }).ops);
   }
 
   // 아래 띠: 왼쪽 가게 이름, 오른쪽 가격 (정가는 가격 왼쪽에 작게, 가운데 줄)
@@ -203,15 +214,15 @@ export function layoutDraft(d: DraftInput, aspect: DraftAspect, palette: DraftPa
   const price = d.price.trim();
   const was = d.was.trim();
   const shop = d.shop.trim();
-  let prs = Math.round(W * 0.125);
-  let ws = Math.round(W * 0.04);
-  let ss = Math.round(W * 0.036);
+  let prs = Math.round(U * 0.125);
+  let ws = Math.round(U * 0.04);
+  let ss = Math.round(U * 0.036);
   const need = () => measure(price, prs, 800) + (was ? measure(was, ws, 500) + ws * 0.8 : 0) + measure(shop, ss, 600) + pad;
   // 자리가 모자라면 정가·가게 이름부터 줄이고, 그래도 모자랄 때만 판매가를 줄인다 (판매가가 주인공)
   while (need() > inner) {
-    if (ws > W * 0.032) ws -= 1;
-    else if (ss > W * 0.03) ss -= 1;
-    else if (prs > W * 0.07) prs -= 2;
+    if (ws > U * 0.032) ws -= 1;
+    else if (ss > U * 0.03) ss -= 1;
+    else if (prs > U * 0.07) prs -= 2;
     else break;
   }
   const cy = by + bandH / 2;
