@@ -36,6 +36,8 @@ export type FullJob = {
   noMood: boolean;
   /** 상황 id (situations.ts, 2026-11-20). 서버가 주인공·규칙을 상황 표에서 읽는다 */
   situation?: string;
+  /** 사장님이 적은 줄 (그림에 한 번만, 서버 되풀이 검사) */
+  once?: string[];
   /** 사장님 상품 사진 (data URL) */
   photo: string | null;
   /** 무료 체험: 워터마크 + 긴 변 1600px */
@@ -145,7 +147,7 @@ export function FullResults({ job, saved, onCredits, onSaved, onProgress }: { jo
     try {
       const layout = slotLayout(i);
       const image = drafts.current[i] ?? (drafts.current[i] = await draftImage(job.draft, job.aspect, paletteFor(job.industry, i), layout));
-      const body = JSON.stringify({ ticket: job.ticket ?? undefined, image, texts: draftTexts(job.draft), look, aspect: job.aspect, layout, subject: job.subject, industry: job.industryEn, price: job.draft.price, was: job.draft.was, bigWord: job.bigWord, noMood: job.noMood, situation: job.situation ?? "", ...(job.photo ? { photo: job.photo } : {}) });
+      const body = JSON.stringify({ ticket: job.ticket ?? undefined, image, texts: draftTexts(job.draft), look, aspect: job.aspect, layout, subject: job.subject, industry: job.industryEn, price: job.draft.price, was: job.draft.was, bigWord: job.bigWord, noMood: job.noMood, situation: job.situation ?? "", once: job.once ?? [], ...(job.photo ? { photo: job.photo } : {}) });
       const send = () => fetch("/api/auto/full", { method: "POST", headers: { "content-type": "application/json" }, body });
       let res = await send();
       let data = (await res.json().catch(() => null)) as { ok?: boolean; image?: string; message?: string; credits?: number | null } | null;

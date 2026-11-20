@@ -3,7 +3,7 @@ import { DRAFT_PALETTES, draftTexts, layoutDraft } from "@/components/admin/full
 import { EMPTY_SHOP } from "./options";
 import { ownCopy, EMPTY_OWN } from "./brief";
 import { existsSync } from "node:fs";
-import { CUSTOMER_LOOKS, DEFAULT_LOOKS, INDUSTRY_LOOK_REFS, LOOK_INFO, draftFrom, isCustomerLook, isFullSize, lookImage, situationThumbs, slotLooks } from "./fullEngine";
+import { CUSTOMER_LOOKS, DEFAULT_LOOKS, INDUSTRY_LOOK_REFS, LOOK_INFO, draftFrom, isCustomerLook, isFullSize, lookImage, ownerLines, situationThumbs, slotLooks } from "./fullEngine";
 import { TECH_LOOKS } from "@/components/admin/fullDraft";
 
 /** 새 엔진 손님 화면 연결 (2026-11-19) */
@@ -44,9 +44,9 @@ describe("기법 채우기", () => {
 
 describe("밑그림 글", () => {
   const shop = { ...EMPTY_SHOP, name: "오후 세시 카페", benefit: "첫 방문 20% 할인", menus: [{ name: "생딸기 라떼", price: "6500" }] };
-  it("자동 생성: 머리글은 한국어 tag (영문 label 은 글자 검사가 못 읽어 쓰지 않음), 가격은 첫 메뉴 가격", () => {
+  it("자동 생성: 머리글은 한국어 tag (영문 label 은 글자 검사가 못 읽어 쓰지 않음), 가격은 첫 메뉴 가격, 적은 혜택이 특징 줄 맨 앞", () => {
     const d = draftFrom(shop, { label: "WINTER MENU", tag: "겨울 시즌 메뉴", titles: ["생딸기\\n라떼"], subs: [], points: ["논산 딸기 사용", "12월 한정 판매", "셋째"] }, "생딸기\\n라떼");
-    expect(d).toEqual({ shop: "오후 세시 카페", label: "겨울 시즌 메뉴", headline: "생딸기\n라떼", points: "논산 딸기 사용\n12월 한정 판매", price: "6,500원", was: "" });
+    expect(d).toEqual({ shop: "오후 세시 카페", label: "겨울 시즌 메뉴", headline: "생딸기\n라떼", points: "첫 방문 20% 할인\n논산 딸기 사용\n12월 한정 판매", price: "6,500원", was: "" });
   });
   it("직접 넣기: 적은 머리글 그대로, 메뉴 가격이 없으면 혜택", () => {
     const copy = ownCopy({ ...EMPTY_OWN, label: "이달의 이벤트", title: "첫 방문 혜택" });
@@ -124,5 +124,30 @@ describe("상황 카드 그림", () => {
     const t = situationThumbs("");
     expect(t[0].s.industry).toBe("etc");
     expect(t[0].img).toMatch(/^\/create\/looks\//);
+  });
+});
+
+/** 사장님이 적은 혜택·기간은 포스터에 반드시 (2026-11-20 상황별 시험: 신메뉴 할인에 "3,000원 할인"·"11월 30일까지"가 빠짐) */
+describe("혜택·기간은 밑그림 글로", () => {
+  const shop = { ...EMPTY_SHOP, name: "바삭공장 치킨", menus: [{ name: "마늘간장 치킨", price: "17900" }], benefit: "출시 기념 3,000원 할인", period: "11월 30일까지" };
+  const ai = { label: "", tag: "신메뉴 출시 기념", titles: ["마늘간장\n치킨 출시"], subs: [], points: ["국내산 닭 사용", "통마늘 소스"] };
+  it("메뉴 가격이 가격 자리, 혜택·기간은 특징 줄 앞자리 (세 줄까지)", () => {
+    const d = draftFrom(shop, ai, "마늘간장\n치킨 출시");
+    expect(d.price).toBe("17,900원");
+    expect(d.points).toBe("출시 기념 3,000원 할인\n11월 30일까지\n국내산 닭 사용");
+    expect(draftTexts(d)).toEqual(expect.arrayContaining(["출시 기념 3,000원 할인", "11월 30일까지"]));
+  });
+  it("메뉴 가격이 없으면 혜택이 가격 자리 (두 번 넣지 않음)", () => {
+    // 15자 넘는 혜택은 잘리지 않게 가격 자리 대신 특징 줄로
+    const long = draftFrom({ ...shop, menus: [] }, ai, "새 메뉴");
+    expect(long.price).toBe("");
+    expect(long.points.split("\n")[0]).toBe("출시 기념 3,000원 할인");
+    const d = draftFrom({ ...shop, menus: [], benefit: "3,000원 할인" }, ai, "새 메뉴");
+    expect(d.price).toBe("3,000원 할인");
+    expect(d.points.split("\n")).not.toContain("3,000원 할인");
+    expect(d.points.split("\n")[0]).toBe("11월 30일까지");
+  });
+  it("사장님이 적은 줄 목록 (같은 줄 되풀이 검사용)", () => {
+    expect(ownerLines(draftFrom(shop, ai, "새 메뉴"), shop, null)).toEqual(["출시 기념 3,000원 할인", "11월 30일까지"]);
   });
 });

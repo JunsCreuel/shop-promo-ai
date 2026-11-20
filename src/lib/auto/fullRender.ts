@@ -411,14 +411,21 @@ export function priceProblems(price: string, was: string, seen: string[]): strin
  * 같은 글 되풀이 검사 (2026-11-20 업종별 예시 시험: 헤어 풀 사진이 가게 이름 알약을 여섯 번 깔고, 미니멀이 머리글·문구를 두 번씩 씀).
  * 넣은 글 하나가 읽은 줄에 세 번 넘게 나오면 틀림 (가게 이름은 작은 서명으로 한 번 더 허용이라 두 번까지는 통과).
  */
-export function repeatProblems(texts: string[], seen: string[]): string[] {
+/**
+ * once = 사장님이 적은 줄 (상황 칸 값·혜택·기간): 한 번만 나와야 하고, 끝이 잘린 되풀이(앞 60% 가 같은 줄)도 센다
+ * (2026-11-20 상황별 시험: 휴무 날짜 줄이 두 번, 한 번은 끝이 잘림). 나머지 글은 가게 이름 서명처럼 두 번까지 괜찮다.
+ */
+export function repeatProblems(texts: string[], seen: string[], once: string[] = []): string[] {
   const lines = seen.map((s) => flat(s.replace(/^\s*~+/, "")));
+  const strict = new Set(once.map(flat));
   const out: string[] = [];
   for (const t of texts) {
     const f = flat(t);
     if (f.length < 2) continue;
-    const n = lines.filter((l) => l.includes(f)).length;
-    if (n > 2) out.push(`${t}가 ${n}번 나옴`);
+    const only = strict.has(f);
+    const head = only && f.length >= 8 ? f.slice(0, Math.ceil(f.length * 0.6)) : f;
+    const n = lines.filter((l) => l.includes(head)).length;
+    if (n > (only ? 1 : 2)) out.push(`${t}가 ${n}번 나옴`);
   }
   return out;
 }
@@ -542,7 +549,8 @@ async function upload(dataUrl: string): Promise<string> {
  * 밑그림(data URL) → 한 장 전체를 다시 그린 그림. 글자가 틀리면 한 번 더 그리고, 마지막 결과와 대조 내용을 돌려준다.
  * photo (B) = 주인공으로 쓸 진짜 사진: 서버가 누끼를 따서(약 25원) 둘째 그림으로 넘긴다.
  */
-export async function fullRender(input: FullPromptInput & { image: string; photo?: string }): Promise<FullResult & { prompt: string }> {
+/** once = 사장님이 적은 줄 (한 번만 나와야 함, repeatProblems) */
+export async function fullRender(input: FullPromptInput & { image: string; photo?: string; once?: string[] }): Promise<FullResult & { prompt: string }> {
   const look = input.look ?? "now";
   const usePhoto = Boolean(input.photo) && PHOTO_LOOKS.includes(look);
   const hero = usePhoto ? ((await removeBackground(input.photo as string)) ?? (input.photo as string)) : null;
@@ -560,7 +568,7 @@ export async function fullRender(input: FullPromptInput & { image: string; photo
     const seen = read.texts;
     const match = feedTextsMatch(input.texts, seen);
     // 가격 줄 문제 + 같은 글 되풀이 (둘 다 틀리면 한 번 더 그림)
-    const priceIssues = [...priceProblems(input.price ?? "", input.was ?? "", seen), ...repeatProblems(input.texts, seen)];
+    const priceIssues = [...priceProblems(input.price ?? "", input.was ?? "", seen), ...repeatProblems(input.texts, seen, input.once ?? [])];
     const ok = match.ok && priceIssues.length === 0;
     last = { image, tries, checked: true, textOk: ok, seen, missing: match.missing, extraNumbers: match.extraNumbers, priceIssues, ...extra };
     if (ok) break;

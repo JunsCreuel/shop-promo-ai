@@ -130,14 +130,18 @@ export function paletteFor(industry: IndustryId | "", i = 0): DraftPaletteId {
 export function draftFrom(shop: ShopInput, copy: AiCopy | null, title: string, sit?: SituationText | null): DraftInput {
   const lines = (t: string, n: number, max: number) => t.split("\n").map((l) => l.trim()).filter(Boolean).slice(0, n).map((l) => l.slice(0, max));
   const menu = shop.menus.find((m) => m.name.trim() && m.price.trim());
-  const price = menu ? formatPrice(menu.price) : shop.benefit.trim();
+  const benefit = shop.benefit.trim();
+  // 가격 자리 = 첫 메뉴 가격, 없으면 혜택 (14자 안일 때만 — 길면 잘리지 않게 특징 줄로)
+  const price = menu ? formatPrice(menu.price) : benefit.length <= 14 ? benefit : "";
+  // 사장님이 적은 줄 = 상황 칸 값 + 가격 자리에 못 들어간 혜택 + 기간 (2026-11-20 상황별 시험: 할인·기간이 포스터에서 빠짐) → 특징 줄 앞자리에 그대로
+  const own = [...(sit?.points ?? []), ...(benefit && benefit !== price ? [benefit] : []), shop.period.trim()].filter(Boolean).map((l) => l.slice(0, OWNER_LINE_MAX));
   return {
     shop: shop.name.trim().slice(0, 20) || "우리 가게",
     // 머리글은 한국어만 (영문은 글자 검사가 읽지 않아 늘 "빠진 글"이 됨): 직접 넣기면 적은 머리글, 자동이면 분석의 tag
     label: sit?.label || ((copy?.own ? copy.label : copy?.tag) ?? "").trim().slice(0, 16),
     headline: lines(title.replace(/\\n/g, "\n"), 2, 12).join("\n"),
-    // 상황 칸 값이 있으면 그 값이 먼저, 세 줄까지 (없으면 AI 특징 두 줄)
-    points: [...(sit?.points ?? []), ...(copy?.points ?? []).map((p) => p.trim()).filter(Boolean).map((p) => p.slice(0, 20))].slice(0, sit?.points.length ? 3 : 2).join("\n"),
+    // 사장님이 적은 줄이 먼저, 세 줄까지 (없으면 AI 특징 두 줄)
+    points: [...own, ...(copy?.points ?? []).map((p) => p.trim()).filter(Boolean).map((p) => p.slice(0, 20))].slice(0, own.length ? 3 : 2).join("\n"),
     price: price.slice(0, 14),
     was: "",
   };
@@ -166,4 +170,15 @@ export function fullCount(trial: boolean, situation?: Pick<Situation, "renders">
 }
 export function fullCost(trial: boolean, situation?: Pick<Situation, "renders">): number {
   return trial ? CREDIT_COST.fullTrial : situation?.renders === 2 ? CREDIT_COST.fullNotice : CREDIT_COST.full;
+}
+
+/** 사장님이 적은 줄 한 줄 최대 글자 수 (서버 글 한도 40 안) */
+export const OWNER_LINE_MAX = 40;
+/**
+ * 밑그림 특징 줄 가운데 사장님이 적은 줄 (상황 칸 값 · 혜택 · 기간). 서버의 같은 글 되풀이 검사가 이 줄은 한 번만 나오게 본다
+ * (2026-11-20 상황별 시험: 휴무 날짜 줄이 두 번, 한 번은 끝이 잘림).
+ */
+export function ownerLines(draft: DraftInput, shop: ShopInput, sit?: SituationText | null): string[] {
+  const mine = new Set([...(sit?.points ?? []), shop.benefit.trim(), shop.period.trim()].filter(Boolean).map((l) => l.slice(0, OWNER_LINE_MAX)));
+  return draft.points.split("\n").filter((l) => mine.has(l));
 }

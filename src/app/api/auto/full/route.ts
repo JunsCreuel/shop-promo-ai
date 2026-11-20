@@ -44,6 +44,8 @@ const bodySchema = z.object({
   noMood: z.boolean().default(false),
   /** 상황별 홍보물 (2026-11-20): 상황 id — 화면이 보낸 값은 id 만 믿고 주인공·규칙은 서버의 상황 표에서 읽는다 */
   situation: z.string().trim().max(40).default(""),
+  /** 사장님이 적은 줄 (상황 칸 값·혜택·기간) — 그림에 한 번만 나와야 한다. 넣을 글(texts) 안에 있는 것만 쓴다 */
+  once: z.array(z.string().trim().max(40)).max(6).default([]),
 });
 
 export const maxDuration = 240;
@@ -64,7 +66,7 @@ export async function POST(request: Request) {
 
     charge = await chargeCredits(user, "redraw", body.ticket);
     const photo = PHOTO_LOOKS.includes(body.look) ? body.photo : undefined;
-    const out = await fullRender({ image: body.image, texts: body.texts, art: "collage", subject: body.subject, industry: body.industry, aspect: body.aspect, layout: body.layout, price: body.price, was: body.was, look: body.look, photo, bigWord: body.look === "studio" || body.look === "retro" ? body.bigWord : "", noMood: body.noMood || Boolean(sit?.noMood), situation: sit ? { label: sit.label, hero: sit.hero } : undefined });
+    const out = await fullRender({ image: body.image, texts: body.texts, art: "collage", subject: body.subject, industry: body.industry, aspect: body.aspect, layout: body.layout, price: body.price, was: body.was, look: body.look, photo, bigWord: body.look === "studio" || body.look === "retro" ? body.bigWord : "", noMood: body.noMood || Boolean(sit?.noMood), situation: sit ? { label: sit.label, hero: sit.hero } : undefined, once: body.once.filter((t) => body.texts.includes(t)) });
     if (!out.checked || !out.textOk) {
       console.warn("[auto/full] 글자 검사 통과 못 함", body.look, out.readError ?? "", out.missing.join("/"), out.extraNumbers.join("/"), out.priceIssues.join("/"));
       await refundCredits(user, charge);
