@@ -410,3 +410,14 @@ describe("온라인 크기 지시문", () => {
     }
   });
 });
+
+/** 자유 디자인 (2026-11-20): 기법을 정해 주지 않고 업종 틀 안에서 AI 가 짜임을 고른다 */
+describe("자유 디자인 (fit)", () => {
+  it("업종 틀(어울림·피할 것)을 주고 기법 지시는 넣지 않는다", () => {
+    const p = fullPrompt({ texts: ["반반 치킨", "17,900원"], art: "collage", subject: "", industry: "fried chicken", aspect: "3:4", look: "fit", price: "17,900원" });
+    expect(p).toContain("There is NO template");
+    expect(p).toContain("Never use for this kind of shop");
+    expect(p).toContain('"반반 치킨"');
+    expect(p).not.toContain("full-bleed photograph covers the entire poster");
+  });
+});

@@ -3,6 +3,7 @@ import sharp from "sharp";
 import { falClient, removeBackground } from "./imageGen";
 import { AUTO_MODEL, getClient, isAiConfigured } from "./analyze";
 import { feedTextsMatch } from "@/lib/event/feedImage";
+import { fitDesign } from "./industryFit";
 import { FULL_LOOKS, PHOTO_LOOKS, TECH_LOOKS, type DraftLayout, type FullLook, MED_LOOKS } from "@/components/admin/fullDraft";
 
 /**
@@ -53,7 +54,7 @@ const PHOTO_HERO =
   "The hero is the object in the second image: a real photograph, already cut out. Place it large in the open area of the layout as a cut-out with a clean white sticker outline and a soft shadow. It must stay that real photograph: keep its exact shape, colors, textures and details; do not redraw, re-imagine, beautify, relight or add anything to it. It must not cover any text. Do not add any other hero object.";
 
 /** 밑그림에 묶이지 않고 새로 디자인하는 조건 (E·F·G) */
-export const FREE_LOOKS: readonly FullLook[] = ["free", "nodraft", "studio", "bleed", "block", "minimal", ...TECH_LOOKS, "retro", ...MED_LOOKS];
+export const FREE_LOOKS: readonly FullLook[] = ["free", "nodraft", "studio", "bleed", "block", "minimal", ...TECH_LOOKS, "retro", ...MED_LOOKS, "fit"];
 
 /**
  * G 스튜디오 톤온톤 (2026-11-19 사용자가 큰 카페 브랜드의 딸기 라떼 인스타 포스터를 보여 주며 "약간 저런 느낌을 원한다").
@@ -425,7 +426,7 @@ function freePrompt(input: FullPromptInput, look: FullLook, q: (t: string) => st
   return [
     opening,
     sit ? `This poster announces: ${q(clean(sit.label, 30))}.` : "",
-    ...(look === "studio" ? studioDesign(bigWord, q) : look === "retro" ? [...retroDesign(bigWord, q), ...TECH_COMMON] : isTech(look) ? [...TECH_DESIGNS[look](input.aspect), ...TECH_COMMON] : (LOOK_DESIGNS[look] ?? FREE_DESIGN)),
+    ...(look === "fit" ? fitDesign(industry) : look === "studio" ? studioDesign(bigWord, q) : look === "retro" ? [...retroDesign(bigWord, q), ...TECH_COMMON] : isTech(look) ? [...TECH_DESIGNS[look](input.aspect), ...TECH_COMMON] : (LOOK_DESIGNS[look] ?? FREE_DESIGN)),
     FORMAT_RULES[input.aspect] ?? "",
     hero,
     modelHero,

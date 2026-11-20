@@ -97,7 +97,7 @@ export const DRAFT_LAYOUT_IDS = Object.keys(DRAFT_LAYOUTS) as DraftLayout[];
 export const TECH_LOOKS = ["arch", "halves", "bento", "sticker", "annotate", "duotone", "receipt", "pattern"] as const;
 /** 의료 업종군 기법 (2026-11-20 P-029 사용자 "병원·약국은 아예 다른 분야", 병원 레퍼런스 5장의 원리만 — consultant-notes 6장) */
 export const MED_LOOKS = ["medgrid", "medchart", "mednotice", "medclean", "medprofile"] as const;
-export const FULL_LOOKS = ["now", "plain", "owner", "real", "free", "nodraft", "studio", "bleed", "block", "minimal", ...TECH_LOOKS, "retro", ...MED_LOOKS] as const;
+export const FULL_LOOKS = ["now", "plain", "owner", "real", "free", "nodraft", "studio", "bleed", "block", "minimal", ...TECH_LOOKS, "retro", ...MED_LOOKS, "fit"] as const;
 export type FullLook = (typeof FULL_LOOKS)[number];
 export const FULL_LOOK_LABELS: Record<FullLook, string> = {
   now: "지금 (비교용)",
@@ -110,6 +110,7 @@ export const FULL_LOOK_LABELS: Record<FullLook, string> = {
   bleed: "H 풀 사진",
   block: "I 컬러 블록",
   minimal: "J 미니멀",
+  fit: "K 자유 디자인 (업종 틀 안에서)",
   arch: "K 아치 프레임",
   halves: "L 스플릿",
   bento: "M 벤토 그리드",
@@ -128,7 +129,7 @@ export const FULL_LOOK_LABELS: Record<FullLook, string> = {
 /** 진짜 사진을 주인공으로 받는 조건 */
 /** 사장님 사진을 받는 조건: B(오려 붙임) · E·G(사진 속 상품을 그대로 다시 그림, 2026-11-19, 사진은 선택) */
 /** H·I·J (2026-11-20 새 손님 디자인) 도 사장님 사진 속 상품을 그대로 다시 그린다 */
-export const PHOTO_LOOKS: readonly FullLook[] = ["owner", "free", "studio", "bleed", "block", "minimal", ...TECH_LOOKS, "retro", ...MED_LOOKS];
+export const PHOTO_LOOKS: readonly FullLook[] = ["owner", "free", "studio", "bleed", "block", "minimal", ...TECH_LOOKS, "retro", ...MED_LOOKS, "fit"];
 
 type TextColors = { pill: string; pillText: string; ink: string; sub: string };
 type BlockOpts = { x: number; y: number; align: "left" | "right" | "center"; maxW: number; pointsW: number; head: number; colors: TextColors };
