@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { EMPTY_BRIEF, EMPTY_OWN, briefText, missingOf, ownCopy, type Brief } from "./brief";
+import { EMPTY_BRIEF, EMPTY_OWN, briefForm, briefSituationText, briefText, missingOf, ownCopy, type Brief } from "./brief";
 import { buildContent } from "./copy";
 import { DEFAULT_OPTIONS, EMPTY_SHOP } from "./options";
 
@@ -56,7 +56,7 @@ describe("상황", () => {
 });
 
 describe("상황별 칸", () => {
-  const staff: Brief = { ...EMPTY_BRIEF, industry: "hair", situation: "hair-staff", extra: { name: "김하늘", career: "경력 8년" } };
+  const staff: Brief = { ...EMPTY_BRIEF, industry: "hair", situation: "hair-staff", copyMode: "own", own: { ...EMPTY_OWN, title: "새 얼굴" }, extra: { name: "김하늘", career: "경력 8년" } };
   const withMenu = { ...shop, menus: [{ name: "커트", price: "20000" }], benefit: "첫 방문 10%" };
   it("필수 칸이 있는 상황은 그 칸이 빠진 칸, 알릴 내용은 선택", () => {
     expect(missingOf(shop, { ...staff, extra: {} }, 1)).toEqual(["이름"]);
@@ -69,5 +69,18 @@ describe("상황별 칸", () => {
     expect(t).not.toContain("커트");
     expect(t).not.toContain("첫 방문 10%");
     expect(briefText(withMenu, { ...staff, situation: "hair-sale" }, "event", "a2")).toContain("시술·가격: 커트 20000원");
+  });
+});
+
+/** 맡기기면 세부 칸을 묻지 않는다 (2026-11-20 사용자 "맡기기하면 맡기는 거니까 세부 사항을 안 물어봐야" → 선택 "필수 한 칸만") */
+describe("맡기기 · 상황 칸", () => {
+  const staff: Brief = { ...EMPTY_BRIEF, industry: "hair", situation: "hair-staff", extra: { name: "김하늘", career: "경력 8년", best: "레이어드 컷" } };
+  it("맡기기면 필수 칸만, 직접 쓰기면 전부", () => {
+    expect(briefForm(staff).extras.map((x) => x.key)).toEqual(["name"]);
+    expect(briefForm({ ...staff, copyMode: "own" }).extras.map((x) => x.key)).toEqual(["name", "career", "best"]);
+  });
+  it("맡기기면 숨긴 칸 값은 포스터 글·분석 글에 넣지 않는다", () => {
+    expect(briefSituationText(staff)?.points).toEqual(["김하늘"]);
+    expect(briefText(shop, staff, "open", "a2")).not.toContain("경력 8년");
   });
 });

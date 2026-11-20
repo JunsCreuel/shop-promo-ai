@@ -78,8 +78,13 @@ export function ownCopy(own: OwnCopy): AiCopy {
 const won = (p: string) => (/^\d[\d,]*$/.test(p.trim()) ? `${p.trim()}원` : p.trim());
 
 /** 지금 상황의 칸 모양 */
+/**
+ * 지금 상황의 칸 모양. 맡기기면 상황 칸은 필수 한 칸만 (이름·쉬는 날·질환 이름 — 포스터에 반드시 들어갈 것),
+ * 나머지는 직접 쓰기에서만 (2026-11-20 사용자 "맡기기하면 세부 사항을 안 물어봐야" → 선택 "필수 한 칸만").
+ */
 export function briefForm(b: Brief): SituationForm {
-  return formFor(situationById(b.situation), b.industry);
+  const f = formFor(situationById(b.situation), b.industry);
+  return b.copyMode === "own" ? f : { ...f, extras: f.extras.filter((x) => x.required) };
 }
 /** 상황 때문에 숨긴 칸(메뉴·가격, 혜택·기간)의 값을 뺀 가게 정보 — 숨긴 칸에 예전에 적은 값이 홍보물에 들어가지 않게 */
 export function shopForForm(shop: ShopInput, b: Brief): ShopInput {

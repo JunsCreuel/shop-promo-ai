@@ -4,9 +4,9 @@ import { useRef, useState, type ReactNode } from "react";
 import { PURPOSES, type MenuItem, type Purpose, type ShopInput } from "./options";
 import { exampleFor } from "./examples";
 import { CUSTOMER_LOOKS, LOOK_INFO, isFullSize, lookImage, situationThumbs, slotLooks, type CustomerLook } from "./fullEngine";
-import { formFor, situationById, type SituationHero } from "./situations";
+import { situationById, type SituationHero } from "./situations";
 import { LookSketch } from "./LookSketch";
-import { CONTENT_MAX, COPY_MODES, INDUSTRIES, MODEL_MAX, OWN_MAX, OWN_POINTS, OWN_TITLE_LINES, type Brief, type OwnCopy } from "./brief";
+import { CONTENT_MAX, COPY_MODES, INDUSTRIES, MODEL_MAX, OWN_MAX, OWN_POINTS, OWN_TITLE_LINES, briefForm, type Brief, type OwnCopy } from "./brief";
 
 /**
  * 만들기 고르는 화면 (2026-11-11 사용자 지시: "고르는 항목이 너무 AI 틱하다" → 인쇄 주문서처럼 그림을 보고 고르기).
@@ -177,7 +177,7 @@ export function BriefForm(p: Props) {
   const purpose = sit?.label ?? PURPOSES.find((x) => x.id === p.purpose)?.label;
   const person = sit?.hero === "person";
   // 상황에 맞는 칸만 (2026-11-20 C-2): 그 상황에만 있는 칸 · 메뉴 칸 이름 · 숨길 칸
-  const form = formFor(sit, p.brief.industry);
+  const form = briefForm(p.brief);
   const needExtra = form.extras.some((x) => x.required);
   const setExtra = (key: string, v: string) => p.onBrief({ extra: { ...p.brief.extra, [key]: v } });
   // 디자인은 "직접 고르기"로 접어 둔다 (상황에 맞춰 넷을 고르므로). 이미 고른 게 있으면 펴서 보여 준다
