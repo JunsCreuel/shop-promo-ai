@@ -97,7 +97,8 @@ const BLOCK_DESIGN = [
 /** J 미니멀: 넓은 여백 · 상품 하나 · 단정한 글자 */
 const MINIMAL_DESIGN = [
   "Style: a calm, premium minimalist print ad, like a high-end brand poster in a gallery: lots of empty space, restraint and elegance.",
-  "Background: a warm off-white or very light neutral paper tone (a light tint of the product's color is fine), clean and flat. No scenery, room, table or props.",
+  // 2026-11-20 업종별 예시: "paper tone" 을 종이 한 장으로 읽어 회색 바닥 위 종이 목업으로 그림 → 색만 말하고 화면 끝까지
+  "Background: ONE flat warm off-white or very light neutral color (a light tint of the product's color is fine) that fills the entire canvas to every edge. It is a color field, not an object: no sheet of paper, card, frame, border, margin or shadowed edge, and no second background color around it. No scenery, room, table or props.",
   "The product appears once as a refined studio photograph, either as a clean cut-out with a soft shadow (no white sticker outline) or inside a single neat rectangular photo frame, in the upper or middle part, about 45-55% of the poster's height (still the clear hero, never a small object lost in the space). Nothing else around it.",
   "Typography: small, refined and well spaced. The headline in an elegant modern Korean typeface (a refined serif or a light sans-serif), not heavy and not brush, with generous letter spacing. All texts centered or aligned on one clean axis below the product, with one thin hairline rule between the headline and the details. The price clear but understated. The shop name small at the bottom. At most two text colors (a dark ink and one muted accent).",
   "No pills, badges, stickers, doodles, sparkles or any other decoration.",

@@ -225,6 +225,7 @@ describe("디자인 기법 8가지", () => {
       expect(p).toContain("The product is the hero: make it big");
       // 버거 시험: 포스터를 목업으로 그리지 않게, 흐린 사람도 금지
       expect(p).toContain("Never show it as a mockup");
+      expect(fullPrompt({ ...base, look: "minimal" })).toContain("fills the entire canvas to every edge");
       expect(p).toContain("not even blurred in the background");
       // 밑그림 배치·붓글씨를 따라가지 않는다 (밑그림은 글 내용만)
       expect(p).toContain("Use it ONLY for its content");

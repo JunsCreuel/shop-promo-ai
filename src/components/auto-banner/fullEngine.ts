@@ -37,13 +37,13 @@ export const LOOK_INFO: Record<CustomerLook, { name: string; img: string | null 
   studio: { name: "매거진 커버", img: "/create/looks/food/studio.webp" },
   bleed: { name: "풀 사진", img: "/create/looks/food/bleed.webp" },
   block: { name: "컬러 블록", img: "/create/looks/food/block.webp" },
-  minimal: { name: "미니멀", img: null },
+  minimal: { name: "미니멀", img: "/create/looks/fitness/minimal.webp" },
   arch: { name: "아치 프레임", img: "/create/looks/food/arch.webp" },
   halves: { name: "스플릿", img: null },
   bento: { name: "벤토 그리드", img: null },
   sticker: { name: "스티커 배지", img: "/create/looks/food/sticker.webp" },
   annotate: { name: "손글씨 메모", img: "/create/looks/food/annotate.webp" },
-  duotone: { name: "듀오톤", img: "/create/looks/cafe/duotone.webp" },
+  duotone: { name: "듀오톤", img: "/create/looks/food/duotone.webp" },
   receipt: { name: "영수증", img: null },
   pattern: { name: "반복 패턴", img: "/create/looks/food/pattern.webp" },
   retro: { name: "레트로", img: "/create/looks/food/retro.webp" },
@@ -62,17 +62,17 @@ export function isCustomerLook(v: unknown): v is CustomerLook {
 export const INDUSTRY_LOOK_REFS: Partial<Record<IndustryId, readonly CustomerLook[]>> = {
   // 2026-11-20 업종별 예시 (실제 사이트 엔진, 가짜 가게, 디자인 8가지 × 7업종 — 사용자 "나머지 7개 업종도 완성시켜줘").
   // 헤어 = 얼굴이 보이는 모델 · 네일 = 시술 받은 손 (사용자 지적으로 다시 그림). 빠진 칸은 흠이 있어 뺀 것(짜임 그림으로 보임).
-  skin: ["studio", "retro", "arch", "sticker", "annotate", "pattern", "bleed", "block"],
-  nail: ["studio", "retro", "arch", "annotate", "bleed", "block"],
-  hair: ["studio", "retro", "arch", "sticker", "annotate", "bleed", "block"],
-  fitness: ["studio", "retro", "arch", "sticker", "annotate", "pattern", "bleed", "block"],
+  skin: ["studio", "retro", "arch", "sticker", "annotate", "duotone", "pattern", "bleed", "block"],
+  nail: ["studio", "retro", "arch", "sticker", "annotate", "duotone", "pattern", "bleed", "block"],
+  hair: ["studio", "retro", "arch", "sticker", "annotate", "duotone", "pattern", "bleed", "block", "minimal"],
+  fitness: ["studio", "retro", "arch", "sticker", "annotate", "duotone", "pattern", "bleed", "block", "minimal"],
   clinic: ["studio", "retro", "arch", "sticker", "pattern", "bleed", "block"],
-  academy: ["studio", "retro", "arch", "sticker", "annotate", "pattern", "bleed", "block"],
-  store: ["studio", "retro", "arch", "sticker", "annotate", "pattern", "bleed", "block"],
+  academy: ["studio", "retro", "arch", "sticker", "annotate", "duotone", "pattern", "bleed", "block", "minimal"],
+  store: ["studio", "retro", "arch", "sticker", "annotate", "duotone", "pattern", "bleed", "block"],
   // 2026-11-20 카페 시험 12장 중 9장 (스티커 배지 = 원 배지 아래 글자 뒤집힘 · 손글씨 메모 = 검사 탈락 · 미니멀 = 글 두 번 → 지시문 고친 뒤 다시)
   cafe: ["studio", "arch", "duotone", "pattern", "bleed", "block"],
   // 2026-11-20 버거 시험 10장 중 8장 (상품 크게 바꾼 뒤, 듀오톤·미니멀은 목업으로 그려져 뺌 → 지시문 고친 뒤 다시)
-  food: ["studio", "retro", "arch", "sticker", "annotate", "pattern", "bleed", "block"],
+  food: ["studio", "retro", "arch", "sticker", "annotate", "duotone", "pattern", "bleed", "block"],
 };
 
 /**
