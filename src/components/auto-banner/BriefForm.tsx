@@ -6,6 +6,7 @@ import { exampleFor } from "./examples";
 import { LOOK_INFO, briefLooks, isFullSize, lookChoices, lookImage, situationThumbs, type CustomerLook } from "./fullEngine";
 import { situationById, type SituationHero } from "./situations";
 import { LookSketch } from "./LookSketch";
+import { PhotoTools } from "./PhotoTools";
 import { CONTENT_MAX, COPY_MODES, INDUSTRIES, MODEL_MAX, OWN_MAX, OWN_POINTS, OWN_TITLE_LINES, briefForm, type Brief, type OwnCopy } from "./brief";
 
 /**
@@ -405,6 +406,11 @@ export function BriefForm(p: Props) {
           }} />
           <PhotoGroup title="메뉴판·가격표·전단" items={p.docs} max={3} onAdd={() => docRef.current?.click()} onRemove={p.onRemoveDoc} />
         </div>
+        {/* 사진 편집기 (2026-11-20 P-030). 사람 소개면 사진 속 인물을 다시 그리지 않게 스튜디오 사진은 뺌 */}
+        <PhotoTools photos={p.photos} noRedraw={person} onReplace={(i, src) => {
+          URL.revokeObjectURL(p.photos[i]);
+          p.onPhotos(p.photos.map((x, j) => (j === i ? src : x)));
+        }} />
         <input ref={photoRef} type="file" accept="image/*" multiple className="hidden" onChange={(e) => addPhotos(e.target.files)} />
         <input ref={docRef} type="file" accept="image/*" multiple className="hidden" onChange={(e) => p.onDocs(e.target.files)} />
         <div className="mt-3 flex flex-wrap items-center gap-3">

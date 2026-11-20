@@ -336,3 +336,17 @@ export async function callFill(text: string, images: string[]): Promise<{ kind: 
     return { kind: "error", message: "연결이 끊겼어요. 다시 시도해 주세요." };
   }
 }
+
+/** 사진 편집기 (2026-11-20 P-030): 사진 한 장 + 도구 → 바꾼 사진 data URL. 크레딧 알림은 reportCredits 로 */
+export type PhotoToolId = "cut" | "sharp" | "studio";
+export async function callPhoto(dataUrl: string, tool: PhotoToolId): Promise<{ ok: true; image: string } | { ok: false; message: string }> {
+  try {
+    const res = await fetch("/api/auto/photo", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ image: dataUrl, tool }) });
+    const data = (await res.json().catch(() => null)) as { ok?: boolean; image?: string; credits?: number | null; message?: string } | null;
+    reportCredits(res, data);
+    if (!res.ok || !data?.image) return { ok: false, message: typeof data?.message === "string" ? data.message.slice(0, 120) : "사진을 바꾸지 못했어요." };
+    return { ok: true, image: data.image };
+  } catch {
+    return { ok: false, message: "연결이 끊겼어요. 다시 시도해 주세요." };
+  }
+}

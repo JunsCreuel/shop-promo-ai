@@ -118,3 +118,14 @@ describe("안내문 홍보물 (2장)", () => {
     expect(CREDIT_USES.some((u) => u.credits === CREDIT_COST.fullNotice)).toBe(true);
   });
 });
+
+/** 사진 편집기 (2026-11-20 P-030) */
+describe("사진 편집기 크레딧", () => {
+  it("배경 지우기 50 · 선명하게 50 · 스튜디오 사진 200 (원가 ÷ 1.45 를 50 단위로 올림)", () => {
+    expect([CREDIT_COST.photoCut, CREDIT_COST.photoSharp, CREDIT_COST.photoStudio]).toEqual([50, 50, 200]);
+    for (const a of ["photoCut", "photoSharp", "photoStudio"] as const) expect(Math.ceil(ACTION_COST_WON[a] / 1.45 / 50) * 50, a).toBeLessThanOrEqual(CREDIT_COST[a]);
+  });
+  it("크레딧 쓰는 곳 표에 셋 다", () => {
+    for (const a of ["photoCut", "photoSharp", "photoStudio"] as const) expect(CREDIT_USES.some((u) => u.credits === CREDIT_COST[a] && u.label.includes("사진")), a).toBe(true);
+  });
+});
