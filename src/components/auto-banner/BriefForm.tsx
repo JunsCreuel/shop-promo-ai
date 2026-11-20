@@ -98,7 +98,7 @@ const GOODS: Good[] = [
   // 온라인 크기 (2026-11-20 P-031): 예시 그림 = 실제 사이트 시험 화면에서 카페 예시(가짜 가게)를 매거진 커버로 한 장씩 그린 것
   { id: "web", kind: "온라인", name: "블로그·웹 배너", spec: "가로 16:9", img: <Img src="/create/goods/web.webp" className={`w-[90%] ${shot}`} /> },
   { id: "story", kind: "온라인", name: "스토리·세로 배너", spec: "세로 9:16", img: <Img src="/create/goods/story.webp" className={`h-[86%] w-auto ${shot}`} /> },
-  // 블로그 사진 (2026-11-20 P-035): 누르면 따로 만드는 화면으로 (카드뉴스처럼). 예시 그림 = 실제 사이트에서 감자탕 예시 글로 그린 사진 두 장
+  // 블로그 사진 (2026-11-20 P-035): 누르면 따로 만드는 화면으로 (카드뉴스처럼). 예시 그림 = 실제 사이트에서 정보성 예시 글(집에서 라떼 만드는 법)로 그린 사진 두 장
   {
     id: "blogphoto",
     kind: "온라인",
@@ -106,8 +106,8 @@ const GOODS: Good[] = [
     spec: "정보성 글 · 사진 3~6장",
     img: (
       <>
-        <Img src="/create/goods/blogphoto-soup.webp" className={`absolute w-[66%] -translate-x-[12%] -translate-y-[20%] -rotate-[4deg] ${shot}`} />
-        <Img src="/create/goods/blogphoto-rice.webp" className={`absolute w-[66%] translate-x-[12%] translate-y-[20%] rotate-[3deg] ${shot}`} />
+        <Img src="/create/goods/blogphoto-latte.webp" className={`absolute w-[66%] -translate-x-[12%] -translate-y-[20%] -rotate-[4deg] ${shot}`} />
+        <Img src="/create/goods/blogphoto-grinder.webp" className={`absolute w-[66%] translate-x-[12%] translate-y-[20%] rotate-[3deg] ${shot}`} />
       </>
     ),
   },
