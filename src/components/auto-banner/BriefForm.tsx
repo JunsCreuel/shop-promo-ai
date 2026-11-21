@@ -252,8 +252,8 @@ export function BriefForm(p: Props) {
         <div className="grid grid-cols-5 gap-x-2 gap-y-4 lg:grid-cols-10 lg:gap-x-3 xl:grid-cols-5 2xl:grid-cols-10" role="group" aria-label="업종">
           {INDUSTRIES.map((i) => {
             const on = p.brief.industry === i.id;
-            // 닫힌 업종은 업데이트 예정 (2026-11-21 사용자 "병원 항목은 닫아줘"), 관리자는 고를 수 있음
-            const closed = CLOSED_INDUSTRIES.has(i.id) && !p.staff;
+            // 닫힌 업종은 업데이트 예정 (2026-11-21 사용자 "병원 항목은 닫아줘"). 관리자에게도 닫힌 모습 그대로 (사용자 "병원 한의원이 안 막혀 있어" — 관리자로 사이트를 보며 확인함)
+            const closed = CLOSED_INDUSTRIES.has(i.id);
             return (
               <button key={i.id} type="button" disabled={closed} onClick={() => p.onBrief({ industry: i.id, ...(situationById(p.brief.situation)?.industry === i.id ? {} : { situation: "" }) })} aria-pressed={on} aria-label={closed ? `${i.label} ${UPCOMING_LABEL}` : undefined} className="group min-w-0 self-start text-center disabled:cursor-not-allowed">
                 <span className={`relative block aspect-square overflow-hidden rounded-card border-2 transition-colors duration-150 ${closed ? "border-transparent bg-subtle opacity-40" : on ? "border-ink bg-white" : bad("업종") ? "border-danger/40 bg-subtle" : "border-transparent bg-subtle group-hover:border-line"}`}>
