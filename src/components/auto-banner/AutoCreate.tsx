@@ -166,7 +166,7 @@ export default function AutoCreate({ initialName = "", initialIndustry = "", per
       preset: "auto",
     };
   });
-  // 가게 이름은 가입 후 질문 답으로 미리 채운다
+  // 가게 이름은 미리 채우지 않는다 (2026-11-22 사용자 "여기에 내 이름이 왜 들어가 있지, 빼 줬으면": 가입 질문의 "이름이나 업장명" 답이 그대로 포스터 글이 됨). 업종만 미리 채운다
   const [shop, setShop] = useState<ShopInput>(() => ({ ...(first ? mergeShop(EMPTY_SHOP, first) : EMPTY_SHOP), ...(initialName && !first?.shop.name ? { name: initialName } : {}) }));
   const [parsed, setParsed] = useState<Parsed | null>(first);
   const [optionsOpen, setOptionsOpen] = useState(false);
