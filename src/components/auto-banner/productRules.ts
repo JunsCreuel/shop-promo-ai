@@ -18,6 +18,12 @@ export const MENU_OPEN = true; // 2026-11-21 사용자 "열어야 할 건 … �
  */
 export const CARDS_OPEN = false;
 
+/**
+ * 사진 포스터를 손님에게 열었는가 (2026-11-21 실제 음식 사진 누끼 + 메뉴 수별 구도, components/photo-poster).
+ * false = 관리자만 /create/photo-poster 주소로 (주문서에 입구 없음). 실제 사이트에서 확인한 뒤 어디에 입구를 둘지·크레딧을 정하고 연다.
+ */
+export const PHOTO_POSTER_OPEN = false;
+
 export type TextAmount = "full" | "few" | "three";
 export type ProductRule = {
   id: string;
