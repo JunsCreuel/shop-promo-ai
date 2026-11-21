@@ -72,7 +72,9 @@ function Sketch({ kind }: { kind: "detail" | "menu" | "coupon" }) {
  * (X배너 1:3 · 현수막 10:3 은 새 엔진에 없는 비율이라 가장 가까운 9:16 · 16:9). 전단지·X배너·현수막은 아직 예전 엔진으로 만들어져 카드와 결과가 다름 (사용자 수용, 새 엔진으로 옮기는 일은 업데이트 예정).
  */
 const GOODS: Good[] = [
-  { id: "a2", kind: "인쇄", name: "포스터", spec: "A2 · 420 × 594mm", img: <Img src="/create/looks/hair/block.webp" className={`h-[80%] w-auto ${shot}`} /> },
+  // 상품 목록 (2026-11-21 사용자 "포스터, 전단지, 웹 광고배너, 인스타 피드, 블로그 사진 자동제작, 카드뉴스, 상세페이지, 메뉴판, 쿠폰 — 열 것: 포스터·전단지·웹 광고배너·인스타 피드·블로그 사진·메뉴판, 닫을 것: 카드뉴스·상세페이지·쿠폰, 사진도 각 항목에 맞게").
+  // X배너·현수막·스토리 배너는 목록에서 뺌 (코드·크기는 그대로). 그림은 모두 새 엔진 결과물(가짜 가게).
+  { id: "a2", kind: "인쇄", name: "포스터", spec: "A2 · 420 × 594mm", img: <Img src="/create/looks/store/studio.webp" className={`h-[80%] w-auto ${shot}`} /> },
   {
     id: "a4",
     kind: "인쇄",
@@ -80,18 +82,14 @@ const GOODS: Good[] = [
     spec: "A4 · 210 × 297mm",
     img: (
       <>
-        <Img src="/create/looks/food/studio.webp" className={`absolute h-[58%] w-auto -translate-x-[14%] translate-y-[4%] -rotate-[6deg] ${shot}`} />
-        <Img src="/create/looks/academy/block.webp" className={`absolute h-[58%] w-auto translate-x-[14%] -translate-y-[4%] rotate-[3deg] ${shot}`} />
+        <Img src="/create/situations/cafe-order.webp" className={`absolute h-[58%] w-auto -translate-x-[14%] translate-y-[4%] -rotate-[6deg] ${shot}`} />
+        <Img src="/create/situations/hair-welcome.webp" className={`absolute h-[58%] w-auto translate-x-[14%] -translate-y-[4%] rotate-[3deg] ${shot}`} />
       </>
     ),
   },
-  { id: "xbanner", kind: "인쇄", name: "X배너", spec: "600 × 1800mm", img: <Img src="/create/goods/xbanner-flower.webp" className={`h-[86%] w-auto ${shot}`} /> },
-  { id: "banner3000", kind: "인쇄", name: "현수막", spec: "3000 × 900mm", img: <Img src="/create/goods/banner-nail.webp" className={`w-[90%] ${shot}`} /> },
-  { id: "sns", kind: "온라인", name: "SNS 피드", spec: "1080 × 1080px", img: <Img src="/create/goods/sns-grooming.webp" className={`w-[72%] ${shot}`} /> },
-  // 온라인 크기 (2026-11-20 P-031): 예시 그림 = 실제 사이트 시험 화면에서 카페 예시(가짜 가게)를 매거진 커버로 한 장씩 그린 것
-  { id: "web", kind: "온라인", name: "블로그·웹 배너", spec: "가로 16:9", img: <Img src="/create/goods/web.webp" className={`w-[90%] ${shot}`} /> },
-  { id: "story", kind: "온라인", name: "스토리·세로 배너", spec: "세로 9:16", img: <Img src="/create/goods/story.webp" className={`h-[86%] w-auto ${shot}`} /> },
-  // 블로그 사진 (2026-11-20 P-035): 누르면 따로 만드는 화면으로 (카드뉴스처럼). 예시 그림 = 실제 사이트에서 정보성 예시 글(집에서 라떼 만드는 법)로 그린 사진 두 장
+  { id: "web", kind: "온라인", name: "웹 광고배너", spec: "가로 16:9", img: <Img src="/create/goods/banner-nail.webp" className={`w-[90%] ${shot}`} /> },
+  { id: "sns", kind: "온라인", name: "인스타 피드", spec: "1080 × 1080px", img: <Img src="/create/goods/sns-grooming.webp" className={`w-[72%] ${shot}`} /> },
+  // 블로그 사진 (2026-11-20 P-035): 누르면 따로 만드는 화면으로. 그림 = 실제 사이트에서 정보성 예시 글(집에서 라떼 만드는 법)로 그린 사진 두 장
   {
     id: "blogphoto",
     kind: "온라인",
@@ -104,7 +102,21 @@ const GOODS: Good[] = [
       </>
     ),
   },
-  // 카드뉴스는 예전 방식이라 닫음 (2026-11-21 사용자 "카드뉴스도 막아주고", productRules CARDS_OPEN): 손님은 업데이트 예정, 관리자만 열림
+  // 메뉴판 (2026-11-21 열림, productRules MENU_OPEN): 그림 = 메뉴판 시험 결과 국밥 차림표 · 카페 격자형
+  {
+    id: "menu",
+    kind: "인쇄",
+    name: "메뉴판",
+    spec: "음식점 · 카페",
+    soon: true,
+    img: (
+      <>
+        <Img src="/create/goods/menu-food.webp" className={`absolute h-[62%] w-auto -translate-x-[14%] translate-y-[4%] -rotate-[5deg] ${shot}`} />
+        <Img src="/create/goods/menu-cafe.webp" className={`absolute h-[62%] w-auto translate-x-[14%] -translate-y-[4%] rotate-[3deg] ${shot}`} />
+      </>
+    ),
+  },
+  // 닫힌 상품 (업데이트 예정): 카드뉴스는 예전 방식이라 (productRules CARDS_OPEN, 관리자만), 상세페이지·쿠폰은 아직 없음
   {
     id: "cards",
     kind: "온라인",
@@ -119,7 +131,6 @@ const GOODS: Good[] = [
     ),
   },
   { id: "detail", kind: "온라인", name: "상세페이지", spec: "쇼핑몰 상품 상세", img: <Sketch kind="detail" />, soon: true },
-  { id: "menu", kind: "인쇄", name: "메뉴판", spec: "A4 · A3", img: <Sketch kind="menu" />, soon: true },
   { id: "coupon", kind: "인쇄", name: "쿠폰", spec: "명함 · 할인권", img: <Sketch kind="coupon" />, soon: true },
 ];
 

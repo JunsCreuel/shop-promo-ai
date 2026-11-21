@@ -218,6 +218,8 @@ export const CREDIT_USES: { label: string; credits: number }[] = [
   // 블로그 사진 (2026-11-20 P-035)
   { label: `블로그 사진 (정보성 글을 읽고 어울리는 사진 ${BLOG_PHOTOS_FREE}장까지, ${perkLabel("blogPhotos")})`, credits: CREDIT_COST.blogPhotos },
   { label: `블로그 사진 한 장 다시 그리기 (${BLOG_PHOTOS_FREE}장 다음부터)`, credits: CREDIT_COST.blogPhoto },
+  // 메뉴판 (2026-11-21 열림)
+  { label: "메뉴판 (음식점·카페, 글자 확인을 통과한 디자인 2장)", credits: CREDIT_COST.menu },
   { label: `시장 조사 (요청에 평균 가격·다른 가게 참고, ${perkLabel("research")})`, credits: CREDIT_COST.research },
   { label: "편집기에서 직접 고치기 · 이미지 저장", credits: 0 },
 ];

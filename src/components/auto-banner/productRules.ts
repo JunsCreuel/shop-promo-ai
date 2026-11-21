@@ -10,7 +10,7 @@ import type { IndustryId } from "./brief";
  * 메뉴판을 손님에게 열었는가 (2026-11-21 사용자 "메뉴판 주문서 상품 칸은 열되 아직 닫아 놔, 확실하게 방향이 정해지면 열게").
  * false = 손님 주문서에는 "업데이트 예정" 카드, /create/menu 와 /api/auto/menu 는 관리자만. 열 때 true 로 한 줄만 바꾼다.
  */
-export const MENU_OPEN = false;
+export const MENU_OPEN = true; // 2026-11-21 사용자 "열어야 할 건 … 메뉴판"
 
 /**
  * 카드뉴스를 손님에게 열었는가 (2026-11-21 사용자 "카드뉴스도 막아주고" — 아직 예전 방식이라).
