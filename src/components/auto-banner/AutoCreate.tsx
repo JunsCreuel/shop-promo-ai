@@ -18,9 +18,9 @@ import { STYLE_IDS, STYLE_PRESETS, orientationOf, type StyleId } from "./presets
 import { moodFrom, parsePrompt, type Parsed } from "./parse";
 import { clearPrompt, peekPrompt } from "./promptStore";
 import { BriefForm } from "./BriefForm";
-import { EMPTY_BRIEF, INDUSTRIES, briefSituationText, briefText, missingOf, ownCopy, shopForForm, type Brief } from "./brief";
+import { EMPTY_BRIEF, INDUSTRIES, briefSituationText, briefText, missingOf, ownCopy, shopForForm, type Brief, type IndustryId } from "./brief";
 import { FULL_SIZE_ASPECT, LOOK_INFO, briefLooks, draftFrom, fullCost, fullCount, isFullSize, ownerLines } from "./fullEngine";
-import { situationById } from "./situations";
+import { CLOSED_INDUSTRIES, situationById } from "./situations";
 import { MakeProgress } from "./MakeProgress";
 import { makeSteps, type SlotState } from "./makeSteps";
 import { FullResults, type FullJob } from "./FullResults";
@@ -174,7 +174,7 @@ export default function AutoCreate({ initialName = "", initialIndustry = "", per
   const [fontsTick, setFontsTick] = useState(0);
   const [ai, setAi] = useState<AiState>({ status: "idle" });
   // 입력 양식 (가게 이름·메뉴·혜택 등은 shop, 업종·알릴 내용·주소·등장 인물은 brief)
-  const [brief, setBrief] = useState<Brief>(() => ({ ...EMPTY_BRIEF, content: handoff?.text ?? "", industry: INDUSTRIES.some((i) => i.id === initialIndustry) ? (initialIndustry as Brief["industry"]) : "" }));
+  const [brief, setBrief] = useState<Brief>(() => ({ ...EMPTY_BRIEF, content: handoff?.text ?? "", industry: INDUSTRIES.some((i) => i.id === initialIndustry) && (initialCredits?.unlimited || !CLOSED_INDUSTRIES.has(initialIndustry as IndustryId)) ? (initialIndustry as Brief["industry"]) : "" }));
   const [missing, setMissing] = useState<string[]>([]);
   // 고르는 화면(넓은 주문서) → 만들기를 누르면 결과 화면. 내 디자인에서 열면 바로 결과 화면
   const [step, setStep] = useState<"form" | "result">(initialDesignId ? "result" : "form");
@@ -1078,6 +1078,7 @@ export default function AutoCreate({ initialName = "", initialIndustry = "", per
             }}
             menuOpen={MENU_OPEN || Boolean(initialCredits?.unlimited)}
             cardsOpen={CARDS_OPEN || Boolean(initialCredits?.unlimited)}
+            staff={Boolean(initialCredits?.unlimited)}
             sizeLock={(id) => {
               if (!initialCredits || initialCredits.unlimited) return null;
               if (id === "cards") return cardsAllowed(initialCredits.plan) ? null : perkLabel("cards");

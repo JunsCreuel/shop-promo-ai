@@ -4,7 +4,7 @@ import { useRef, useState, type ReactNode } from "react";
 import { PURPOSES, type MenuItem, type Purpose, type ShopInput } from "./options";
 import { exampleFor } from "./examples";
 import { LOOK_INFO, briefLooks, isFullSize, lookChoices, lookImage, situationThumbs, type CustomerLook } from "./fullEngine";
-import { kstMonth, monthPicks, situationById, type SituationHero } from "./situations";
+import { CLOSED_INDUSTRIES, kstMonth, monthPicks, situationById, type SituationHero } from "./situations";
 import { LookSketch } from "./LookSketch";
 import { PhotoTools } from "./PhotoTools";
 import { CREDIT_COST } from "@/lib/credits/plans";
@@ -156,6 +156,8 @@ type Props = {
   menuOpen?: boolean;
   /** 카드뉴스 카드를 열지 (손님에게 열렸거나 관리자) */
   cardsOpen?: boolean;
+  /** 관리자: 닫힌 업종(CLOSED_INDUSTRIES)도 고를 수 있음 */
+  staff?: boolean;
   photos: string[];
   onPhotos: (p: string[]) => void;
   docs: string[];
@@ -239,13 +241,16 @@ export function BriefForm(p: Props) {
         <div className="grid grid-cols-5 gap-x-2 gap-y-4 lg:grid-cols-10 lg:gap-x-3 xl:grid-cols-5 2xl:grid-cols-10" role="group" aria-label="업종">
           {INDUSTRIES.map((i) => {
             const on = p.brief.industry === i.id;
+            // 닫힌 업종은 업데이트 예정 (2026-11-21 사용자 "병원 항목은 닫아줘"), 관리자는 고를 수 있음
+            const closed = CLOSED_INDUSTRIES.has(i.id) && !p.staff;
             return (
-              <button key={i.id} type="button" onClick={() => p.onBrief({ industry: i.id, ...(situationById(p.brief.situation)?.industry === i.id ? {} : { situation: "" }) })} aria-pressed={on} className="group min-w-0 self-start text-center">
-                <span className={`relative block aspect-square overflow-hidden rounded-card border-2 transition-colors duration-150 ${on ? "border-ink bg-white" : bad("업종") ? "border-danger/40 bg-subtle" : "border-transparent bg-subtle group-hover:border-line"}`}>
+              <button key={i.id} type="button" disabled={closed} onClick={() => p.onBrief({ industry: i.id, ...(situationById(p.brief.situation)?.industry === i.id ? {} : { situation: "" }) })} aria-pressed={on} aria-label={closed ? `${i.label} ${UPCOMING_LABEL}` : undefined} className="group min-w-0 self-start text-center disabled:cursor-not-allowed">
+                <span className={`relative block aspect-square overflow-hidden rounded-card border-2 transition-colors duration-150 ${closed ? "border-transparent bg-subtle opacity-40" : on ? "border-ink bg-white" : bad("업종") ? "border-danger/40 bg-subtle" : "border-transparent bg-subtle group-hover:border-line"}`}>
                   <Img src={`/create/kinds/${i.id}.webp`} className="h-full w-full object-cover" />
                   {on && <Check small className="absolute right-1.5 top-1.5" />}
                 </span>
-                <span className={`mt-2 block break-keep text-xs leading-snug ${on ? "font-semibold text-ink" : "text-body"}`}>{i.label}</span>
+                <span className={`mt-2 block break-keep text-xs leading-snug ${on ? "font-semibold text-ink" : closed ? "text-muted" : "text-body"}`}>{i.label}</span>
+                {closed && <span className="mt-0.5 block text-xs text-muted">{UPCOMING_LABEL}</span>}
               </button>
             );
           })}

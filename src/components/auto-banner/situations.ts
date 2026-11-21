@@ -325,6 +325,11 @@ export function familyOf(industry: IndustryId | ""): IndustryFamily {
  * 주문서 맨 앞에 보이는 업종. 닫힌 업종도 코드·상황 표는 그대로 두고 "그 밖의 업종"으로 접어 고를 수는 있다.
  */
 export const OPEN_INDUSTRIES: ReadonlySet<IndustryId> = new Set(["skin", "hair", "food", "cafe"]);
+/**
+ * 닫힌 업종 (2026-11-21 사용자 "병원 항목은 닫아줘, 레퍼런스가 마음에 안 들어"): 주문서에서 "업데이트 예정"으로 보이고 손님은 못 고름 (관리자만).
+ * 코드·상황 표는 그대로. 열 때 여기서 빼면 된다.
+ */
+export const CLOSED_INDUSTRIES: ReadonlySet<IndustryId> = new Set(["clinic"]);
 export function isOpenIndustry(industry: IndustryId | ""): boolean {
   return Boolean(industry) && OPEN_INDUSTRIES.has(industry as IndustryId);
 }
