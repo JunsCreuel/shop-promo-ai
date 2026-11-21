@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { ImageLayer, Layer, ShapeLayer, TextLayer } from "../banner-editor/templates";
-import { POSTER_TONES, composePhotoPoster, type PhotoPosterInput, type PosterMenu } from "./composePhotoPoster";
+import { GAP, POSTER_TONES, ROW_GAP, composePhotoPoster, type PhotoPosterInput, type PosterMenu } from "./composePhotoPoster";
 
 const menu = (name: string, price: string, ratio: number, desc = "깊고 진한 육수에 직접 뽑은 면을 말아 내요"): PosterMenu => ({ name, price, desc, photo: { src: "data:image/webp;base64,AAAA", w: Math.round(1000 * ratio), h: 1000 } });
 const MENUS = [menu("진한 멸치 국수", "6500", 1.5), menu("어묵 우동", "7,000원", 1), menu("유부 김밥 한 줄", "4000", 0.7)];
@@ -43,7 +43,7 @@ describe("사진 포스터 배치", () => {
     const { layers } = composePhotoPoster(input(3));
     const all = texts(layers).map((t) => t.text);
     for (const p of ["6,500원", "7,000원", "4,000원"]) expect(all.filter((t) => t === p)).toHaveLength(1);
-    const badges = layers.filter((l): l is ShapeLayer => l.kind === "rect" && Boolean(l.group?.startsWith("price-")));
+    const badges = layers.filter((l): l is ShapeLayer => l.kind === "rect" && Boolean(l.group?.startsWith("menu-")));
     expect(badges).toHaveLength(3);
     expect(new Set(badges.map((b) => JSON.stringify(b.fill))).size).toBe(1);
   });
@@ -75,7 +75,7 @@ describe("사진 포스터 배치", () => {
   it("비운 칸은 그리지 않는다 (지어내지 않음)", () => {
     const { layers } = composePhotoPoster(input(2, { shop: "", sub: "", menus: [{ name: "국수", price: "", desc: "", photo: null }, { name: "", price: "", desc: "", photo: null }] }));
     expect(texts(layers).map((t) => t.text.replace(/\s/g, ""))).toEqual(["선선한바람이불면따끈한국물한그릇", "국수"]);
-    expect(layers.some((l) => l.group?.startsWith("price-"))).toBe(false);
+    expect(layers.some((l) => l.kind === "rect" && l.group?.startsWith("menu-"))).toBe(false);
     expect(images(layers)).toHaveLength(2);
   });
 
@@ -84,6 +84,45 @@ describe("사진 포스터 배치", () => {
     for (const t of POSTER_TONES) {
       const { size, layers } = composePhotoPoster(input(1, { tone: t.id }));
       expect(layers[0]).toMatchObject({ kind: "rect", x: 0, y: 0, width: size.width, height: size.height, fill: t.bg, locked: true });
+    }
+  });
+  // 2026-11-22 사용자 "텍스트와 사진 간격이 너무 멀고, 간격이 일정하지 않고 가지각색"
+  describe("간격은 사진 모양과 상관없이 늘 같다", () => {
+    const shapes = [[1.5, 1, 0.7], [2.2, 0.55, 1.3], [0.6, 0.6, 2]];
+    const K = 1080 / 625;
+    const boxOf = (L: Layer[]): Box => {
+      const bs = L.map((l) => (l.kind === "text" ? textBox(l) : { x: l.x, y: l.y, w: (l as ImageLayer).width, h: (l as ImageLayer).height }));
+      const x = Math.min(...bs.map((b) => b.x)), y = Math.min(...bs.map((b) => b.y));
+      return { x, y, w: Math.max(...bs.map((b) => b.x + b.w)) - x, h: Math.max(...bs.map((b) => b.y + b.h)) - y };
+    };
+    const parts = (layers: Layer[], i: number) => ({ photo: layers.find((l) => l.id === `photo-${i}`) as ImageLayer, cap: boxOf(layers.filter((l) => l.group === `menu-${i}`)) });
+
+    for (const n of [2, 3]) {
+      for (const ratios of shapes) {
+        it(`메뉴 ${n}개 (사진 비율 ${ratios.slice(0, n).join("·")}): 사진 ↔ 글 · 줄 ↔ 줄 간격이 같다`, () => {
+          const menus = ratios.slice(0, n).map((r, i) => menu(MENUS[i].name, MENUS[i].price, r));
+          const { layers } = composePhotoPoster(input(n, { menus }));
+          const rows = menus.map((_, i) => parts(layers, i));
+          for (const { photo, cap } of rows) {
+            const gap = cap.x > photo.x ? cap.x - (photo.x + photo.width) : photo.x - (cap.x + cap.w);
+            expect(gap / K).toBeGreaterThan(GAP - 4);
+            expect(gap / K).toBeLessThan(GAP + 1);
+          }
+          for (let i = 1; i < rows.length; i++) {
+            const prev = boxOf([rows[i - 1].photo, ...layers.filter((l) => l.group === `menu-${i - 1}`)]);
+            const next = boxOf([rows[i].photo, ...layers.filter((l) => l.group === `menu-${i}`)]);
+            expect(Math.abs((next.y - (prev.y + prev.h)) / K - ROW_GAP)).toBeLessThan(1.5);
+          }
+        });
+      }
+    }
+
+    for (const r of [2.2, 1, 0.6]) {
+      it(`메뉴 1개 (사진 비율 ${r}): 가격 바로 아래 같은 간격으로 사진`, () => {
+        const { layers } = composePhotoPoster(input(1, { menus: [menu("진한 멸치 국수", "6500", r)] }));
+        const { photo, cap } = parts(layers, 0);
+        expect(Math.abs((photo.y - (cap.y + cap.h)) / K - GAP)).toBeLessThan(1.5);
+      });
     }
   });
 });
