@@ -236,6 +236,35 @@ export function lookChoices(industry: IndustryId | "", situation?: Pick<Situatio
   return [...MEDICAL_LOOKS.filter((l) => l !== "medprofile" || situation?.hero === "person"), "minimal"];
 }
 
+/**
+ * 분위기 단어로 고르기 (2026-11-22 사용자 결정 14 ③ "분위기 단어를 기본으로, 기법은 직접 고르기로 접기", 리서치 5-5):
+ * 사장님은 기법 이름 대신 느낌으로 고르고, 단어마다 어울리는 디자인 묶음을 그린다. 업종에서 쓰면 안 되는 조합은 뺀다
+ * (음식·카페 = 듀오톤이면 음식 색이 죽음, 헤어·네일 = 시술 색이 실제와 달라 보임).
+ */
+export const MOODS = [
+  { id: "warm", name: "따뜻하게", looks: ["retro", "bleed", "annotate", "arch"] },
+  { id: "clean", name: "깔끔하게", looks: ["minimal", "arch", "studio", "duotone"] },
+  { id: "bold", name: "눈에 띄게", looks: ["block", "sticker", "studio", "pattern"] },
+  { id: "luxe", name: "고급스럽게", looks: ["minimal", "studio", "duotone", "arch"] },
+  { id: "fun", name: "재미있게", looks: ["sticker", "pattern", "annotate", "block"] },
+] as const satisfies readonly { id: string; name: string; looks: readonly CustomerLook[] }[];
+export type MoodId = (typeof MOODS)[number]["id"];
+const NO_DUOTONE: ReadonlySet<IndustryId> = new Set(["food", "cafe", "hair", "nail"]);
+/** 분위기 단어 → 그 업종에서 쓸 디자인 (빈 칸은 briefLooks 가 4칸 규칙으로 채움) */
+export function moodLooks(mood: MoodId, industry: IndustryId | "", situation?: Pick<Situation, "hero">): CustomerLook[] {
+  const choices = lookChoices(industry, situation);
+  const m = MOODS.find((x) => x.id === mood);
+  return (m?.looks ?? []).filter((l) => choices.includes(l) && !(l === "duotone" && industry && NO_DUOTONE.has(industry)));
+}
+/** 고른 디자인이 어느 분위기 단어 묶음과 같은지 (없으면 null) */
+export function moodOf(looks: readonly CustomerLook[], industry: IndustryId | "", situation?: Pick<Situation, "hero">): MoodId | null {
+  if (!looks.length) return null;
+  return MOODS.find((m) => {
+    const ml = moodLooks(m.id, industry, situation);
+    return ml.length === looks.length && ml.every((l, i) => l === looks[i]);
+  })?.id ?? null;
+}
+
 /** 의료 업종군에서 상황을 안 골랐을 때 그리는 넷 */
 const MEDICAL_DEFAULT: Pick<Situation, "looks"> = { looks: ["medclean", "medgrid", "medchart", "minimal"] };
 /**

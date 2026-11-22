@@ -3,8 +3,8 @@
 import { useRef, useState, type ReactNode } from "react";
 import { type MenuItem, type Purpose, type ShopInput } from "./options";
 import { exampleFor } from "./examples";
-import { LOOK_INFO, briefLooks, isFullSize, lookChoices, lookImage, situationThumbs, type CustomerLook } from "./fullEngine";
-import { CLOSED_INDUSTRIES, kstMonth, monthPicks, situationById, type SituationHero } from "./situations";
+import { LOOK_INFO, MOODS, briefLooks, isFullSize, lookChoices, lookImage, moodLooks, moodOf, situationThumbs, type CustomerLook } from "./fullEngine";
+import { CLOSED_INDUSTRIES, familyOf, kstMonth, monthPicks, situationById, type SituationHero } from "./situations";
 import { LookSketch } from "./LookSketch";
 import { PhotoTools } from "./PhotoTools";
 import { CREDIT_COST } from "@/lib/credits/plans";
@@ -243,7 +243,10 @@ export function BriefForm(p: Props) {
   const setExtra = (key: string, v: string) => p.onBrief({ extra: { ...p.brief.extra, [key]: v } });
   // 디자인은 "직접 고르기"로 접어 둔다 (상황에 맞춰 넷을 고르므로). 이미 고른 게 있으면 펴서 보여 준다
   const [lookOpen, setLookOpen] = useState(false);
-  const showLooks = lookOpen || p.brief.looks.length > 0;
+  // 분위기 단어로 고른 묶음이면 단어 줄을 그대로 보여 주고, 기법을 하나씩 고른 경우에만 기법 칸을 편다 (2026-11-22 결정 14)
+  const medical = familyOf(p.brief.industry) === "medical";
+  const mood = moodOf(p.brief.looks, p.brief.industry, sit);
+  const showLooks = lookOpen || (p.brief.looks.length > 0 && (medical || mood === null));
   // 업종은 모두 보인다 (2026-11-20 사용자 "그 밖의 업종으로 숨겨 놓은 것 다시 꺼내 줘"). 열린 업종은 이번 달 추천에만 쓴다
   // 이번 달 만들 것 (해자 2): 그 달 추천 상황을 맨 앞에, "○월 · 까닭" 표시
   const month = kstMonth();
@@ -550,13 +553,35 @@ export function BriefForm(p: Props) {
 
       {/* 디자인: 상황에 맞춰 넷을 고르고, 원하는 사람만 "직접 고르기" (2026-11-20) */}
       {isFullSize(p.size) && (
-        <Row title="디자인" optional count={showLooks ? `${p.brief.looks.length}/${maxLooks}` : undefined}>
+        <Row title="어떤 느낌으로 만들까요?" optional count={showLooks ? `${p.brief.looks.length}/${maxLooks}` : undefined}>
           {!showLooks ? (
-            <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
-              <p className="text-sm text-body">{briefLooks([], maxLooks, p.brief.industry, sit).map((l) => LOOK_INFO[l].name).join(" · ")}</p>
-              <button type="button" onClick={() => setLookOpen(true)} className="press h-10 rounded-btn border border-line bg-white px-4 text-sm font-medium text-ink hover:border-ink">
-                직접 고를게요
-              </button>
+            <div className="space-y-3">
+              {/* 분위기 단어 (2026-11-22 결정 14 ③): 기법 이름 대신 느낌으로. 의료는 의료 디자인만이라 단어 없음 */}
+              {!medical && (
+                <div className="flex flex-wrap gap-2" role="radiogroup" aria-label="느낌">
+                  {[{ id: null, name: "알아서" }, ...MOODS].map((m) => {
+                    const on = mood === m.id;
+                    return (
+                      <button
+                        key={m.id ?? "auto"}
+                        type="button"
+                        role="radio"
+                        aria-checked={on}
+                        onClick={() => p.onBrief({ looks: m.id ? moodLooks(m.id, p.brief.industry, sit).slice(0, maxLooks) : [] })}
+                        className={`press h-10 rounded-full border px-4 text-sm font-medium ${on ? "border-ink bg-ink text-white" : "border-line bg-white text-body hover:border-ink"}`}
+                      >
+                        {m.name}
+                      </button>
+                    );
+                  })}
+                </div>
+              )}
+              <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
+                <p className="text-sm text-muted">{briefLooks(p.brief.looks, maxLooks, p.brief.industry, sit).map((l) => LOOK_INFO[l].name).join(" · ")}</p>
+                <button type="button" onClick={() => setLookOpen(true)} className="press h-10 rounded-btn px-2 text-sm font-medium text-body underline underline-offset-4 hover:text-ink">
+                  직접 고를게요
+                </button>
+              </div>
             </div>
           ) : (
           <div className="grid grid-cols-3 gap-3 sm:grid-cols-4 sm:gap-4" role="group" aria-label="디자인">

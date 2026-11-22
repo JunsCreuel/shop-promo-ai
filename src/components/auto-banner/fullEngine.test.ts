@@ -3,7 +3,7 @@ import { DRAFT_PALETTES, draftTexts, layoutDraft } from "@/components/admin/full
 import { EMPTY_SHOP } from "./options";
 import { ownCopy, EMPTY_OWN } from "./brief";
 import { existsSync } from "node:fs";
-import { CUSTOMER_LOOKS, DEFAULT_LOOKS, FULL_SIZE_ASPECT, FULL_SIZE_IDS, INDUSTRY_LOOK_REFS, LOOK_INFO, draftFrom, isCustomerLook, isFullSize, lookImage, ownerLines, pickTitle, SITUATION_REFS, situationThumbs, slotLooks } from "./fullEngine";
+import { CUSTOMER_LOOKS, DEFAULT_LOOKS, FULL_SIZE_ASPECT, FULL_SIZE_IDS, INDUSTRY_LOOK_REFS, LOOK_INFO, draftFrom, isCustomerLook, isFullSize, lookImage, MOODS, moodLooks, moodOf, briefLooks, ownerLines, pickTitle, SITUATION_REFS, situationThumbs, slotLooks } from "./fullEngine";
 import { TECH_LOOKS } from "@/components/admin/fullDraft";
 import { DRAFT_SIZES } from "@/components/admin/fullDraft";
 import { sizeById } from "@/components/banner-editor/templates";
@@ -41,7 +41,7 @@ describe("기법 채우기", () => {
     for (const n of [2, 4]) expect(new Set(slotLooks(["sticker"], n)).size).toBe(n);
   });
   it("고를 수 있는 디자인이 칸보다 적을 때만 되풀이", () => {
-    expect(slotLooks([], 3, { looks: ["minimal"] }, ["minimal"])).toEqual(["minimal", "minimal", "minimal"]);
+    expect(slotLooks([], 3, { looks: ["minimal", "minimal", "minimal", "minimal"] }, ["minimal"])).toEqual(["minimal", "minimal", "minimal"]);
   });
   it("새 엔진 상품은 포스터 A2 · SNS 피드만", () => {
     expect(isFullSize("a2")).toBe(true);
@@ -221,5 +221,22 @@ describe("큰 제목 고르기", () => {
     expect(pickTitle(["겨울 굴국밥 출시", "따끈한 한 그릇"])).toBe("겨울 굴국밥 출시");
     expect(pickTitle(["휴무 안내"], "휴무 안내")).toBe("휴무 안내");
     expect(pickTitle([], "휴무 안내")).toBe("");
+  });
+});
+
+// 2026-11-22 사용자 결정 14 ③: 분위기 단어로 고르기
+describe("분위기 단어", () => {
+  it("단어마다 디자인 묶음, 음식·카페·헤어·네일은 듀오톤 빼기", () => {
+    expect(moodLooks("clean", "skin")).toContain("duotone");
+    for (const i of ["food", "cafe", "hair", "nail"] as const) expect(moodLooks("clean", i)).not.toContain("duotone");
+    for (const m of MOODS) expect(moodLooks(m.id, "food").length).toBeGreaterThanOrEqual(3);
+  });
+  it("고른 묶음이 어느 단어인지 되찾는다", () => {
+    expect(moodOf(moodLooks("warm", "food"), "food")).toBe("warm");
+    expect(moodOf(["studio"], "food")).toBeNull();
+    expect(moodOf([], "food")).toBeNull();
+  });
+  it("분위기 단어로 골라도 4칸은 서로 다른 디자인", () => {
+    for (const m of MOODS) expect(new Set(briefLooks(moodLooks(m.id, "food"), 4, "food")).size).toBe(4);
   });
 });
