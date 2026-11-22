@@ -39,7 +39,7 @@ export const MEDICAL_LOOKS = ["medgrid", "medchart", "mednotice", "medclean", "m
 export const ALL_CUSTOMER_LOOKS = [...CUSTOMER_LOOKS, ...LEGACY_LOOKS, ...MEDICAL_LOOKS] as const;
 /** img = 기본 레퍼런스 그림 (없으면 null → 짜임 그림 LookSketch, 배포 뒤 실제 결과로 채움) */
 export const LOOK_INFO: Record<CustomerLook, { name: string; img: string | null }> = {
-  // 기본 그림 (업종 안 고름·기타) = 음식점 예시 (2026-11-20 상품을 크게 바꾼 뒤 실제 엔진, 모퉁이 버거, 가짜 가게), 없는 것은 카페 예시
+  // 기본 그림 (업종 안 고름·기타) = 음식점 예시. 2026-11-22 버거 9장 → 한식 9가지(굴국밥·순대국·비빔밥·떡볶이·김치찌개·칼국수·만두·삼겹살·제육, 가짜 가게, 사용자 결정 9), 없는 것은 카페 예시
   studio: { name: "매거진 커버", img: "/create/looks/food/studio.webp" },
   bleed: { name: "풀 사진", img: "/create/looks/food/bleed.webp" },
   block: { name: "컬러 블록", img: "/create/looks/food/block.webp" },
