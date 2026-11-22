@@ -7,7 +7,7 @@ import { draftTexts, type DraftAspect, type DraftInput } from "@/components/admi
 import { pingFunnel } from "@/components/funnel/ping";
 import { useSaveFiles } from "@/components/ui/saveFiles";
 import { CREDIT_COST, fmtCredits } from "@/lib/credits/plans";
-import { LOOK_INFO, paletteFor, slotLayout, type CustomerLook } from "./fullEngine";
+import { LOOK_INFO, gridTexts, paletteFor, slotLayout, type CustomerLook, type GridCell } from "./fullEngine";
 import { saveDesign } from "./designsClient";
 import { fullDesignPayload } from "./fullSave";
 import { editPayload, type SplitResultLike } from "./splitEdit";
@@ -40,6 +40,8 @@ export type FullJob = {
   once?: string[];
   /** 사장님 상품 사진 (data URL) */
   photo: string | null;
+  /** 격자 카탈로그 칸 = 이름·가격을 적은 메뉴 (2026-11-22) */
+  items?: GridCell[];
   /** 무료 체험: 워터마크 + 긴 변 1600px */
   watermark: boolean;
   shopName: string;
@@ -151,7 +153,7 @@ export function FullResults({ job, saved, onCredits, onSaved, onProgress }: { jo
       const image = drafts.current[i] ?? (drafts.current[i] = await draftImage(job.draft, job.aspect, paletteFor(job.industry, i), layout));
       const variant = i + 4 * (tries.current[i] ?? 0);
       tries.current[i] = (tries.current[i] ?? 0) + 1;
-      const body = JSON.stringify({ ticket: job.ticket ?? undefined, image, industryId: job.industry || undefined, variant, texts: draftTexts(job.draft), look, aspect: job.aspect, layout, subject: job.subject, industry: job.industryEn, price: job.draft.price, was: job.draft.was, bigWord: job.bigWord, noMood: job.noMood, situation: job.situation ?? "", once: job.once ?? [], ...(job.photo ? { photo: job.photo } : {}) });
+      const body = JSON.stringify({ ticket: job.ticket ?? undefined, image, industryId: job.industry || undefined, variant, texts: look === "artgrid" ? gridTexts(job.draft, job.items ?? []) : draftTexts(job.draft), items: look === "artgrid" ? (job.items ?? []) : [], look, aspect: job.aspect, layout, subject: job.subject, industry: job.industryEn, price: job.draft.price, was: job.draft.was, bigWord: job.bigWord, noMood: job.noMood, situation: job.situation ?? "", once: job.once ?? [], ...(job.photo ? { photo: job.photo } : {}) });
       const send = () => fetch("/api/auto/full", { method: "POST", headers: { "content-type": "application/json" }, body });
       let res = await send();
       let data = (await res.json().catch(() => null)) as { ok?: boolean; image?: string; message?: string; credits?: number | null } | null;

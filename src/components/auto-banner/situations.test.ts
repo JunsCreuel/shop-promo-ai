@@ -145,7 +145,8 @@ describe("업종군 · 의료 기법", () => {
   it("의료진 프로필은 사람 소개에서만 고를 수 있다", () => {
     expect(lookChoices("clinic", situationById("clinic-staff"))).toContain("medprofile");
     expect(lookChoices("clinic", situationById("clinic-condition"))).not.toContain("medprofile");
-    expect(lookChoices("etc", undefined)).toEqual([...CUSTOMER_LOOKS]);
+    // 기타 업종 = 있던 디자인 10가지 + 업종 무관하게 쓰이는 레퍼런스 기법 셋 (2026-11-22)
+    expect(lookChoices("etc", undefined)).toEqual([...CUSTOMER_LOOKS, "serif", "lineart", "datebig"]);
   });
 });
 
@@ -155,7 +156,7 @@ describe("업종군 · 장마다 디자인", () => {
     expect(briefLooks(["studio", "retro"], 4, "clinic")).toEqual(["medclean", "medgrid", "medchart", "minimal"]);
     expect(briefLooks(["studio"], 2, "food")).toEqual(["studio", "bleed"]);
     // 2026-11-22 매거진 커버는 헤어·피부에서 뺌 → 무료 체험도 매거진 커버 없이
-    expect(briefLooks(["studio"], 2, "hair")).toEqual(["bleed", "minimal"]);
+    expect(briefLooks(["studio"], 2, "hair")).toEqual(["bleed", "serif"]);
     expect(briefLooks([], 2, "skin")).not.toContain("studio");
     for (const ind of ["skin", "hair"] as const) {
       expect(lookChoices(ind, undefined), ind).not.toContain("studio");

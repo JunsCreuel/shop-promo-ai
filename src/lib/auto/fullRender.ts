@@ -7,6 +7,7 @@ import { fitDesign } from "./industryFit";
 import { menuProblems, menuPrompt, type MenuBoardInput } from "./menuBoard";
 import { FULL_LOOKS, PHOTO_LOOKS, TECH_LOOKS, type DraftLayout, type FullLook, MED_LOOKS, RESEARCH_LOOKS } from "@/components/admin/fullDraft";
 import { industryLines, industryHasPerson } from "./industryDesign";
+import { OWN_FRAMING, WORD_LOOKS, isReferenceLook, referenceDesign, referenceGrain, type GridItem } from "./referenceLooks";
 import type { IndustryId } from "@/components/auto-banner/brief";
 
 /**
@@ -154,32 +155,10 @@ export function isMedicalIndustry(industry: string): boolean {
 export const MED_NO_PEOPLE =
   "This is a medical business and no real photo was given: never draw people of any kind (doctors, nurses, staff, patients, hands) and never draw photographic clinic interiors, treatment rooms, beds or medical equipment. Use only flat line icons, simple shapes, calm color panels and the texts.";
 
-/**
- * 리서치 새 기법 둘 (2026-11-22 밤샘 리서치 2-4-6, 음식점·카페 전용 — 고르는 칸은 fullEngine INDUSTRY_EXTRA).
- * 리서치가 적은 지시문 초안의 짜임 규칙(색 값·비율·개수·하지 말 것)만 옮긴다. 레퍼런스 가게의 그림·문구는 옮기지 않는다.
- */
-/** T 한상 다크: 아주 어두운 따뜻한 갈색 바탕 + 45도 그릇 + 붓글씨 제목 + 작은 빨간 가격표 */
-const DARKTABLE_DESIGN = [
-  "Technique: Korean dark table. The whole background is a very dark, warm brown (between #1E1712 and #2A1E16), like a dimly lit wooden table at night; no bright scenery, no other room.",
-  "The dish is the hero, photographed from a 45-degree front angle: the bowl or plate is about 70% of the poster's width, sits in the lower half and is cropped about 6% by the bottom edge, with the rim, the broth or sauce surface and real texture clearly visible. A gentle, thin wisp of steam rises from it, covering at most 15% of the poster. One warm, soft light falls on the food from above.",
-  "Typography: the headline large in the upper part in a Korean brush-calligraphy style display face, in a warm cream color (#E8D3A6); the other texts small in a clean Korean gothic in cream or white. The price sits inside one small square tag in deep red (#C8102E) with white numbers, near the dish. The shop name small, once.",
-  "No flames, fire, gold foil, glitter or sparkles. No badges, stickers or doodles. Only side dishes that really belong to this dish, and at most two of them.",
-  "Every number in these instructions (percentages, color codes) is a measurement for you, never text: do not print any of them on the poster.",
-];
-/** U 콜아웃 라벨: 위에서 본 상차림 사진 + 가는 선 라벨 3~5개 */
-const CALLOUT_DESIGN = [
-  "Technique: callout labels. A real overhead (top-down) photograph of the food or the table spread fills 70-85% of the poster, in soft natural light, with true-to-life colors.",
-  "Three to five short labels point to the items in the photo: each label is a small, clean Korean gothic text placed near the edge of the poster, connected to its item by one thin straight line (about 1.5px) that ends in a small solid dot (about 8px) on the item. Lines never cross the food's center or each other, and never cover the main dish. Use the given info lines and menu names as the labels; do not invent new ones.",
-  "The headline sits in the top 15% of the poster in a bold, modern Korean gothic, on a calm solid strip or the calmest area of the photo. The price clear and large near the main item or at the bottom. The shop name small, once.",
-  "No sparkles, emoji, stickers, badges, brand bottles or cans, and no readable text on packaging. Every number in these instructions is a measurement for you, never text.",
-];
-
 const LOOK_DESIGNS: Partial<Record<FullLook, string[]>> = {
   bleed: BLEED_DESIGN,
   block: BLOCK_DESIGN,
   minimal: MINIMAL_DESIGN,
-  darktable: DARKTABLE_DESIGN,
-  callout: CALLOUT_DESIGN,
   ...Object.fromEntries(MED_LOOKS.map((l) => [l, [...MED_DESIGNS[l], ...MED_COMMON]])),
 };
 
@@ -297,7 +276,7 @@ const isTech = (look: FullLook): look is (typeof TECH_LOOKS)[number] => (TECH_LO
 const TECH_ENGLISH: Partial<Record<FullLook, string>> = { receipt: "THANK YOU" };
 /** 필름 입자 세기: 실사 콜라주(D) 14, 레트로는 인쇄 느낌 10, 기법 8가지는 설명 묶음의 공통 마감 "아주 옅은 그레인" 8 */
 export function grainFor(look: FullLook): number {
-  return look === "real" ? 14 : look === "retro" ? 10 : isTech(look) ? 8 : 0;
+  return look === "real" ? 14 : look === "retro" ? 10 : isTech(look) ? 8 : isReferenceLook(look) ? referenceGrain(look) : 0;
 }
 
 
@@ -405,7 +384,7 @@ function priceLines(price: string, was: string, q: (t: string) => string): strin
   return out;
 }
 
-export type FullPromptInput = { texts: string[]; art: FullArt; subject: string; industry: string; aspect: FullAspect; layout?: DraftLayout; price?: string; was?: string; look?: FullLook; heroPhoto?: boolean; /** G 배경 큰 글자 (영어 한 단어, 비우면 안 넣음) */ bigWord?: string; /** 문구 직접 넣기 (2026-11-19): 감성 문구를 AI 가 더하지 않는다 */ noMood?: boolean; /** 상황별 홍보물 (2026-11-20) */ situation?: SituationHint; /** 주문서 업종 (2026-11-22 리서치 업종 규칙, industryDesign.ts) */ industryId?: IndustryId | ""; /** 몇 번째 칸 (다시 받기면 더 큼) — 칸마다 팔레트·사진 방향을 돌림 */ variant?: number };
+export type FullPromptInput = { texts: string[]; art: FullArt; subject: string; industry: string; aspect: FullAspect; layout?: DraftLayout; price?: string; was?: string; look?: FullLook; heroPhoto?: boolean; /** G 배경 큰 글자 (영어 한 단어, 비우면 안 넣음) */ bigWord?: string; /** 문구 직접 넣기 (2026-11-19): 감성 문구를 AI 가 더하지 않는다 */ noMood?: boolean; /** 상황별 홍보물 (2026-11-20) */ situation?: SituationHint; /** 주문서 업종 (2026-11-22 리서치 업종 규칙, industryDesign.ts) */ industryId?: IndustryId | ""; /** 몇 번째 칸 (다시 받기면 더 큼) — 칸마다 팔레트·사진 방향을 돌림 */ variant?: number; /** 격자 카탈로그 칸 (메뉴 이름·가격, 2026-11-22) */ items?: GridItem[] };
 
 export function fullPrompt(input: FullPromptInput): string {
   const q = (t: string) => `"${t.replace(/"/g, "'")}"`;
@@ -443,7 +422,7 @@ function freePrompt(input: FullPromptInput, look: FullLook, q: (t: string) => st
   const photo = Boolean(input.heroPhoto) && PHOTO_LOOKS.includes(look) && look !== "owner";
   // 배경 큰 글자는 영어 대문자 한 단어만 (글자 검사가 영어를 대조하지 않으므로 지시문에서만 막는다)
   // 영어 한 단어: 매거진 커버 = 배경 큰 글자, 레트로 = 제목 아래 작은 영어 (분석의 copy.word)
-  const bigWord = look === "studio" || look === "retro" ? (input.bigWord ?? "").replace(/[^A-Za-z]/g, "").toUpperCase().slice(0, 14) : "";
+  const bigWord = WORD_LOOKS.has(look) ? (input.bigWord ?? "").replace(/[^A-Za-z]/g, "").toUpperCase().slice(0, 14) : "";
   const english = TECH_ENGLISH[look] ?? "";
   const opening =
     look === "nodraft"
@@ -455,7 +434,8 @@ function freePrompt(input: FullPromptInput, look: FullLook, q: (t: string) => st
   // 의료 업종이면 기법과 상관없이(미니멀 등) 같은 규칙 (2026-11-22 사용자 결정 11 "AI 로 만든 인물·진료실 사진 막기": 한빛 내과 미니멀 결과에 AI 의사·진료실)
   const medIndustry = isMedicalIndustry(industry);
   const med = isMed(look) || medIndustry;
-  const hero = person || med
+  // 큰 날짜는 날짜가 주인공이라 상품 사진을 그리지 않는다 (2026-11-22 레퍼런스 기법)
+  const hero = person || med || look === "datebig"
     ? ""
     : photo
       ? PRODUCT_FROM_PHOTO
@@ -463,7 +443,7 @@ function freePrompt(input: FullPromptInput, look: FullLook, q: (t: string) => st
         ? `The product (hero): ${subject}. (A description of what to depict, not text to draw.)`
         : `Choose the one product this ${industry} sells that the texts are about, and make it the hero.`;
   // 업종 규칙 (2026-11-22 리서치): 주인공·각도·크기 · 팔레트 · 글꼴 · 상황별 크기 순서 · AI 티 피하기
-  const rules = industryLines(input.industryId, { situation: sit?.id, variant: input.variant, photo, person, info: sit?.hero === "info", medical: med });
+  const rules = industryLines(input.industryId, { situation: sit?.id, variant: input.variant, photo, person, info: sit?.hero === "info" || OWN_FRAMING.has(look), medical: med });
   // 사람 소개면 업종 모델(헤어 AI 모델 등)을 쓰지 않는다 — 사장님이 올린 그 사람만. 업종 규칙이 주인공을 정하면 그쪽을 쓴다
   const ruleHero = rules.length > 0 && !person && !photo && sit?.hero !== "info";
   const modelHero = person || ruleHero ? "" : industryHero(industry);
@@ -472,7 +452,7 @@ function freePrompt(input: FullPromptInput, look: FullLook, q: (t: string) => st
   return [
     opening,
     sit ? `This poster announces: ${q(clean(sit.label, 30))}.` : "",
-    ...(look === "fit" ? fitDesign(industry) : look === "studio" ? studioDesign(bigWord, q) : look === "retro" ? [...retroDesign(bigWord, q), ...TECH_COMMON] : isTech(look) ? [...TECH_DESIGNS[look](input.aspect), ...TECH_COMMON] : (LOOK_DESIGNS[look] ?? FREE_DESIGN)),
+    ...(look === "fit" ? fitDesign(industry) : look === "studio" ? studioDesign(bigWord, q) : look === "retro" ? [...retroDesign(bigWord, q), ...TECH_COMMON] : isReferenceLook(look) ? referenceDesign(look, { aspect: input.aspect, word: bigWord, items: input.items ?? [], q }) : isTech(look) ? [...TECH_DESIGNS[look](input.aspect), ...TECH_COMMON] : (LOOK_DESIGNS[look] ?? FREE_DESIGN)),
     FORMAT_RULES[input.aspect] ?? "",
     hero,
     modelHero,

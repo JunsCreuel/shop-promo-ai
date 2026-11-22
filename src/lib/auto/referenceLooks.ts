@@ -1,0 +1,162 @@
+import "server-only";
+import type { RESEARCH_LOOKS } from "@/components/admin/fullDraft";
+import type { FullAspect } from "./fullRender";
+
+/**
+ * 레퍼런스 기법 그림 지시 (2026-11-22 사용자 "레퍼런스를 하나하나 읽어 보고 디자인 기법을 정리해서 포스터 디자인이 더 다양해야").
+ * 목록·레퍼런스 번호·업종 = docs/design/reference-techniques.md. 레퍼런스의 짜임 규칙만 옮기고 그림·문구·가게 이름은 옮기지 않는다.
+ * 서버에만 둔다 (지시문은 손님 화면 코드에 나가지 않음).
+ */
+export type ResearchLook = (typeof RESEARCH_LOOKS)[number];
+/** 격자 카탈로그 칸 (메뉴·아트 이름 + 가격, 사장님이 적은 그대로) */
+export type GridItem = { name: string; price: string };
+type Ctx = { aspect: FullAspect; word: string; items: GridItem[]; q: (t: string) => string };
+
+const wide = (a: FullAspect) => a === "16:9";
+
+const DESIGNS: Record<ResearchLook, (c: Ctx) => string[]> = {
+  /** 한상 다크 (리서치 2-4-6, RS-04·RS-09·AR-39·AR-43) */
+  darktable: () => [
+    "Technique: Korean dark table. The whole background is a very dark, warm brown (between #1E1712 and #2A1E16), like a dimly lit wooden table at night; no bright scenery, no other room.",
+    "The dish is the hero, photographed from a 45-degree front angle: the bowl or plate is about 70% of the poster's width, sits in the lower half and is cropped about 6% by the bottom edge, with the rim, the broth or sauce surface and real texture clearly visible. A gentle, thin wisp of steam rises from it, covering at most 15% of the poster. One warm, soft light falls on the food from above.",
+    "Typography: the headline large in the upper part in a Korean brush-calligraphy style display face, in a warm cream color (#E8D3A6); the other texts small in a clean Korean gothic in cream or white. The price sits inside one small square tag in deep red (#C8102E) with white numbers, near the dish. The shop name small, once.",
+    "No flames, fire, gold foil, glitter or sparkles. No badges, stickers or doodles. Only side dishes that really belong to this dish, and at most two of them.",
+  ],
+  /** 콜아웃 라벨 (리서치 2-4-6, RS-02·RS-14·AR-45) */
+  callout: () => [
+    "Technique: callout labels. A real overhead (top-down) photograph of the food or the table spread fills 70-85% of the poster, in soft natural light, with true-to-life colors.",
+    "Three to five short labels point to the items in the photo: each label is a small, clean Korean gothic text placed near the edge of the poster, connected to its item by one thin straight line (about 1.5px) that ends in a small solid dot (about 8px) on the item. Lines never cross the food's center or each other, and never cover the main dish. Use the given info lines and menu names as the labels; do not invent new ones.",
+    "The headline sits in the top 15% of the poster in a bold, modern Korean gothic, on a calm solid strip or the calmest area of the photo. The price clear and large near the main item or at the bottom. The shop name small, once.",
+    "No sparkles, emoji, stickers, badges, brand bottles or cans, and no readable text on packaging.",
+  ],
+  /** 질감 접사 (SC-03: AR-01·AR-03·AR-05·AR-48·NL-14) */
+  macro: () => [
+    "Technique: texture macro. ONE extreme close-up photograph fills the whole poster: the texture of the product or the finished result itself is the hero (a drop of serum or cream on skin, the glossy surface of finished nails, the cut cross-section of a cake, the airy crumb of bread, the crema on coffee, the petals of a bouquet), so close that you can almost touch it. Real, tactile detail, soft directional light, shallow depth of field.",
+    "The texts are small and quiet: grouped in one corner or along one edge, on the calmest part of the photo (the headline is still clearly the largest text). Use a small solid panel behind them only if needed for legibility.",
+    "No frames, stickers, doodles, badges or extra props.",
+  ],
+  /** 부분 클로즈업 (SC-04: AR-64·AR-65·NL-16) */
+  bodycrop: () => [
+    "Technique: body-line crop. Instead of a whole person, ONE large crop of a body part fills about 60-70% of the poster, cropped boldly by the poster's edges: hands with finished nails, the shoulder and neckline, the line of the back, feet on a mat or a reformer, a hand on the cheek. No face is needed. Real skin texture, soft natural light, a calm plain background.",
+    "Wide, calm empty space around the crop holds the texts, small and orderly on one axis; the headline in an elegant typeface (a refined serif or a light gothic).",
+    "No props, frames, stickers or decorations.",
+  ],
+  /** 3단 나눔 (SC-07: AR-22·AR-67) */
+  triptych: (c) => [
+    `Technique: three-panel split. The poster is divided into three ${wide(c.aspect) ? "side-by-side" : "vertical"} bands of equal width with hard straight edges and no gaps or frames: a photograph, then a solid color panel, then a second photograph.`,
+    "The two photographs show the same subject in two different crops (one close-up, one wider) with the same light and tone, so they read as one shoot.",
+    "All the texts sit inside the middle solid color panel, stacked and centered: the headline, the info lines, the price and the shop name. The panel color comes from the palette and the photos.",
+    "No stickers, doodles or extra shapes.",
+  ],
+  /** 흑백 + 한 색 (SC-05: AR-08·AR-21·AR-62·AR-75·HR-13) */
+  mono: () => [
+    "Technique: black-and-white with one color. The photograph is black and white, with rich contrast and real film grain. Exactly ONE accent color from the palette is used, only for the headline or for one simple shape (a bar, a circle or an underline); everything else is black, white and grey.",
+    "The subject large and close. The headline in a bold sans-serif or a large serif, the other texts small and clean.",
+    "No other colors, gradients, stickers or doodles.",
+  ],
+  /** 세리프 화보 (SC-11: SK-07·HR-07·AR-07·AR-21·AR-48·AR-61·AR-76·AR-79·CF-01·CF-09) */
+  serif: (c) => [
+    c.word
+      ? `Technique: editorial serif. The English word ${c.q(c.word)} is set large across the top of the poster like a magazine masthead, in an elegant high-contrast serif (regular or medium weight, never heavy, never condensed), spelled exactly ${c.q(c.word)}. It does not hide behind the subject.`
+      : "Technique: editorial serif. The headline is set large across the top of the poster like a magazine masthead, in an elegant Korean serif (Myeongjo style, medium weight, never heavy).",
+    "Below it, one refined photograph of the hero, large, in soft natural or studio light, on a calm muted background from the palette.",
+    "The Korean texts are small, quiet and generously spaced, aligned to one clean axis, in a clean gothic or a refined Korean serif. Lots of air. At most three colors.",
+    "No stickers, badges, doodles, heavy shapes or glossy effects.",
+  ],
+  /** 큰 한 글자 (SC-08: AR-34·AR-37·SK-05·HR-09·ED-06) */
+  glyph: () => [
+    "Technique: giant single character. ONE Korean syllable taken from the headline or the menu name (the most meaningful one, such as the key syllable of the dish's name) is drawn enormous, taller than half of the poster, in a heavy brush-calligraphy style or an extra-bold gothic, as the main graphic. It must be a syllable that already appears in the given texts. If the texts contain a discount or a price, the giant element may instead be that number exactly as written.",
+    "The product photograph is large and overlaps part of the giant character, creating depth. Background: one bold solid color or a very dark tone.",
+    "The other texts are small and orderly next to the character; the headline is still written in full once.",
+    "No stickers, doodles or extra decorations.",
+  ],
+  /** 세로 붓글씨 (SC-09: RS-04·RS-13·AR-40·AR-42) */
+  brushv: () => [
+    "Technique: vertical brush title. The headline (or the dish name) is written VERTICALLY in Korean vertical writing, top to bottom, in a large brush-calligraphy style, as a tall column along one side of the poster (about a quarter of its width).",
+    "The dish photograph fills the rest of the poster, large, from a 45-degree angle, on warm cream paper or a dark wooden tone. One small red square seal-like accent at most.",
+    "The price is written horizontally, clearly readable near the dish. The other texts small and horizontal.",
+    "No stickers, doodles, flames or glitter.",
+  ],
+  /** 글자 꽉 채우기 (SC-12: AR-29·AR-45·AR-69·AR-77·AR-87·FL-01) */
+  typefill: () => [
+    "Technique: type fill. The headline is set in very tall, narrow, extra-bold condensed letters that fill most of the poster from edge to edge in tightly stacked lines, as the main graphic, in one strong color on a contrasting solid background.",
+    "Photographs of the product appear in the gaps between the lines or as small rectangular windows between letters, never hiding a letter's shape.",
+    "Two colors only, plus the photographs. The other texts small, at the bottom, in a clean gothic.",
+    "No stickers, doodles or gradients.",
+  ],
+  /** 선 드로잉 (SC-15: AR-30·NL-10·AR-19·AR-20·AR-63) */
+  lineart: () => [
+    "Technique: line drawing. A real, sharp photograph of the product is large in the middle. Around it, thin hand-drawn line illustrations of related things (its ingredients, tools, leaves, the outline of its shape) frame it like chalk or pen doodles: white lines on a plain dark background, or dark lines on a plain light background.",
+    "The lines are single continuous strokes of even width, with no fills, no shading and no words or numbers inside the drawings. They never cover the product or the texts.",
+    "The headline in a clean bold typeface or a hand-lettered pen style (spelled correctly); the other texts small and tidy.",
+  ],
+  /** 리소 그림 (SC-14: AR-52~AR-54·AR-56~AR-59) */
+  riso: () => [
+    "Technique: risograph illustration. The whole poster is a flat illustration printed in two or three spot colors from the palette on off-white paper: the product drawn as simple, flat, friendly shapes with no gradients, the color layers slightly off-register, with visible grain and halftone dots, like a riso print.",
+    "No photographs. The texts are part of the print in one of the spot colors, bold and clean.",
+    "At most three spot colors in total. No 3D, glow or glossy effects.",
+  ],
+  /** 다이너 (SC-17: AR-27·AR-55) */
+  diner: () => [
+    "Technique: diner sign. Two or three thick horizontal color bands run across the poster, one of them a simple checkerboard pattern. The headline is set in rounded, chunky, bold display letters like an old diner sign (in Korean), with a thin outline.",
+    "The product is a big, sharp cut-out photograph that overlaps the bands.",
+    "A warm, cheerful palette: a cream base plus a red and one more color. The price in a bold rounded label.",
+    "No neon glow, 3D effects or glitter.",
+  ],
+  /** 팝 콜라주 (SC-19: AR-28) */
+  popcollage: () => [
+    "Technique: pop collage. Three to five cut-out photographs (the same real product from different angles, plus one or two of its ingredients) are tilted at different angles and overlap like a collage, each with a thin white sticker outline.",
+    "A bright solid background with two or three simple primary-colored shapes (a circle, a squiggle, a star). Energetic but organized.",
+    "The headline big and bold in one clear block; the price in one bold label; the other texts grouped together.",
+    "Every cut-out shows the same real product; do not invent other products.",
+  ],
+  /** 스크랩북 (NL-12·AR-18) */
+  scrapbook: () => [
+    "Technique: scrapbook. Two or three instant-photo prints with white borders (the product or the finished result from different views) are slightly tilted and held with small pieces of masking tape on a plain paper background.",
+    "The headline in bold condensed letters; the info lines as small typed labels or one short handwritten-style note (only the given texts, spelled correctly).",
+    "A tidy, personal, editorial feel. No stickers, emoji or doodles.",
+  ],
+  /** 격자 카탈로그 = 이달의 아트 그리드 (리서치 2-2-6, SC-24: NL-01·NL-03·RS-06·AR-26·AR-31·HR-11) */
+  artgrid: (c) => {
+    const n = c.items.length;
+    const shape = n <= 3 ? "one row of three" : n === 4 ? "two rows of two" : "two rows of three";
+    if (n < 2)
+      return [
+        "Technique: grid catalog. Below a short headline block, three or four equal photo cells in a neat grid (all exactly the same size, evenly spaced, with arched or softly rounded top corners), each showing a different close view or variation of the product in the same style and light.",
+        "No captions under the cells. The price is shown once, below the grid. The shop name and the dates once in a thin footer band.",
+        "One soft background color, one decorative motif at most.",
+      ];
+    return [
+      `Technique: grid catalog. Below a short headline block, ${n} equal photo cells in a neat grid (${shape}), all exactly the same size and evenly spaced, each with arched or softly rounded top corners.`,
+      `Each cell shows its item as a real photograph (the same style, angle and light in every cell) and directly under it the item's name and its price, aligned identically in every cell, the prices in one accent color: ${c.items.map((it, i) => `cell ${i + 1} = ${c.q(it.name)} with ${c.q(it.price)}`).join("; ")}. Never swap names or prices between cells. If two cells have the same price, write it under each of them (the only allowed repetition).`,
+      "The shop name and the dates once in a thin footer band. One soft background color, one decorative motif at most. No stickers on the cells.",
+    ];
+  },
+  /** 큰 날짜 (SC-21·SC-25: AR-71·ED-05·MD-02) */
+  datebig: () => [
+    "Technique: big date. The date or time from the given texts is the largest element on the poster: huge, bold numerals written exactly as given. If the texts contain no date or time, the price or the main number becomes the big element; if there is no number at all, the headline does.",
+    "A pastel solid background with one or two simple flat illustrations related to the topic (no people's faces). The headline second in size, the other info lines small and orderly, the shop name once at the bottom.",
+    "No photographs, stickers or doodles.",
+  ],
+};
+
+/** 모든 레퍼런스 기법 공통 (리서치 1장 "상용 홍보물이 AI 결과물과 다른 점") */
+const COMMON = [
+  "Every number in these instructions (percentages, sizes, color codes) is a measurement for you, never text: do not print any of them on the poster.",
+  "Keep it like a real Korean shop poster: few words (about four to six text lines), three or four colors, one kind of decoration at most, the shop name once. Never break a Korean word across two lines.",
+];
+
+export function referenceDesign(look: ResearchLook, ctx: Ctx): string[] {
+  return [...DESIGNS[look](ctx), ...COMMON];
+}
+export function isReferenceLook(look: string): look is ResearchLook {
+  return look in DESIGNS;
+}
+/** 기법이 주인공 구도를 정하는 것 — 업종 규칙의 주인공·사진 방향 줄을 넣지 않는다 (예: 질감 접사인데 "얼굴 35~45%"가 덮지 않게) */
+export const OWN_FRAMING: ReadonlySet<string> = new Set<ResearchLook>(["macro", "bodycrop", "triptych", "glyph", "typefill", "riso", "popcollage", "scrapbook", "artgrid", "datebig", "callout"]);
+/** 영어 한 단어를 쓰는 기법 (분석의 copy.word) */
+export const WORD_LOOKS: ReadonlySet<string> = new Set(["studio", "retro", "serif"]);
+/** 필름·인쇄 입자 */
+export function referenceGrain(look: ResearchLook): number {
+  return look === "riso" ? 12 : look === "mono" ? 12 : look === "scrapbook" || look === "diner" ? 6 : 0;
+}

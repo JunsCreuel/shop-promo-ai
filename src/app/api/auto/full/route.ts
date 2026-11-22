@@ -8,6 +8,7 @@ import { clientIpFrom } from "@/lib/security/clientIp";
 import { rateLimit } from "@/lib/security/rateLimit";
 import { isImageConfigured } from "@/lib/auto/imageGen";
 import { FULL_ASPECTS, fullRender } from "@/lib/auto/fullRender";
+import { WORD_LOOKS } from "@/lib/auto/referenceLooks";
 import { DRAFT_LAYOUT_IDS, type DraftLayout } from "@/components/admin/fullDraft";
 import { ALL_CUSTOMER_LOOKS } from "@/components/auto-banner/fullEngine";
 import { PHOTO_LOOKS } from "@/components/admin/fullDraft";
@@ -29,7 +30,8 @@ const bodySchema = z.object({
   /** 새 홍보물 쿠폰 (분석 때 받은 것) */
   ticket: z.string().max(60).optional(),
   image: z.string().max(7_000_000).regex(IMAGE),
-  texts: z.array(z.string().trim().min(1).max(40)).min(1).max(10),
+  // 격자 카탈로그는 칸마다 이름·가격이 따로 들어가 글이 많다 (2026-11-22, 6칸 = 12줄 + 제목·가게)
+  texts: z.array(z.string().trim().min(1).max(40)).min(1).max(18),
   // 새 디자인 넷 + 예전 디자인 셋 (예전에 만든 것의 다른 디자인 받기)
   look: z.enum(ALL_CUSTOMER_LOOKS),
   aspect: z.enum(FULL_ASPECTS),
@@ -51,6 +53,8 @@ const bodySchema = z.object({
   industryId: z.enum(INDUSTRIES.map((i) => i.id) as [IndustryId, ...IndustryId[]]).optional(),
   /** 몇 번째 칸 (다시 받기면 더 큼) — 칸마다 팔레트·사진 방향을 돌림 */
   variant: z.number().int().min(0).max(999).default(0),
+  /** 격자 카탈로그 칸 (메뉴 이름·가격) — 넣을 글(texts)에 있는 것만 쓴다 */
+  items: z.array(z.object({ name: z.string().trim().min(1).max(24), price: z.string().trim().min(1).max(14) })).max(6).default([]),
 });
 
 export const maxDuration = 240;
@@ -71,7 +75,7 @@ export async function POST(request: Request) {
 
     charge = await chargeCredits(user, "redraw", body.ticket);
     const photo = PHOTO_LOOKS.includes(body.look) ? body.photo : undefined;
-    const out = await fullRender({ image: body.image, texts: body.texts, art: "collage", subject: body.subject, industry: body.industry, aspect: body.aspect, layout: body.layout, price: body.price, was: body.was, look: body.look, photo, bigWord: body.look === "studio" || body.look === "retro" ? body.bigWord : "", noMood: body.noMood || Boolean(sit?.noMood), situation: sit ? { id: sit.id, label: sit.label, hero: sit.hero } : undefined, industryId: body.industryId, variant: body.variant, once: body.once.filter((o) => body.texts.some((t) => t.includes(o))) });
+    const out = await fullRender({ image: body.image, texts: body.texts, art: "collage", subject: body.subject, industry: body.industry, aspect: body.aspect, layout: body.layout, price: body.price, was: body.was, look: body.look, photo, bigWord: WORD_LOOKS.has(body.look) ? body.bigWord : "", items: body.look === "artgrid" ? body.items.filter((it) => body.texts.includes(it.name) && body.texts.includes(it.price)) : [], noMood: body.noMood || Boolean(sit?.noMood), situation: sit ? { id: sit.id, label: sit.label, hero: sit.hero } : undefined, industryId: body.industryId, variant: body.variant, once: body.once.filter((o) => body.texts.some((t) => t.includes(o))) });
     if (!out.checked || !out.textOk) {
       console.warn("[auto/full] 글자 검사 통과 못 함", body.look, out.readError ?? "", out.missing.join("/"), out.extraNumbers.join("/"), out.priceIssues.join("/"));
       await refundCredits(user, charge);

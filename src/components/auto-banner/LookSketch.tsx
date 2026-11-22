@@ -173,6 +173,145 @@ export function LookSketch({ look }: { look: CustomerLook }) {
           </>
         )}
         {(look === "free" || look === "now" || look === "real") && <path d="M20 30h40M20 38h28" className={line} />}
+        {/* 2026-11-22 레퍼런스 기법 (docs/design/reference-techniques.md) */}
+        {look === "macro" && (
+          <>
+            {/* 화면 가득 질감 접사 (물결 결) · 구석에 작은 글 */}
+            <path d="M2 30c12-6 24 6 38 0s26-6 38 0M2 44c12-6 24 6 38 0s26-6 38 0M2 58c12-6 24 6 38 0s26-6 38 0M2 72c12-6 24 6 38 0s26-6 38 0" className={line} strokeWidth="0.8" />
+            <circle cx="46" cy="50" r="6" className={line} />
+            <path d="M10 84h22M10 90h14" className={line} strokeWidth="1.6" />
+          </>
+        )}
+        {look === "bodycrop" && (
+          <>
+            {/* 화면 끝에 잘린 손·어깨 선 · 넓은 여백의 작은 글 */}
+            <path d="M78 34c-14 4-24 14-30 30s-6 26-6 34M78 50c-8 4-14 12-16 24" className={line} />
+            <path d="M44 60c-6-2-10 0-12 4" className={line} />
+            <path d="M10 14h26M10 21h18M10 80h20" className={line} strokeWidth="1.6" />
+          </>
+        )}
+        {look === "triptych" && (
+          <>
+            {/* 세로 세 칸: 사진 · 색면(글) · 사진 */}
+            <path d="M27 2v96M53 2v96" className={line} />
+            <circle cx="14" cy="50" r="8" className={line} />
+            <rect x="60" y="40" width="12" height="22" rx="2" className={line} />
+            <path d="M32 40h16M34 47h12M32 58h16" className={line} strokeWidth="1.6" />
+          </>
+        )}
+        {look === "mono" && (
+          <>
+            {/* 흑백 사진(빗금) · 색 한 가지 막대 */}
+            <rect x="8" y="10" width="64" height="58" className={line} />
+            <path d="M8 30l20-20M8 50l40-40M18 68l54-54M38 68l34-34" className={line} strokeWidth="0.6" />
+            <rect x="8" y="74" width="40" height="7" className={line} strokeWidth="2" />
+            <path d="M8 88h26" className={line} />
+          </>
+        )}
+        {look === "serif" && (
+          <>
+            {/* 위를 가로지르는 큰 세리프 단어 · 아래 사진 · 작은 한글 */}
+            <path d="M8 12v12M8 12h8M8 18h6M22 12v12h8M34 12v12M34 12c6 0 6 6 0 6M34 18l6 6M44 12v12M52 12v12h8M64 12v12M64 12h8M64 18h6" className={line} strokeWidth="1" />
+            <rect x="14" y="32" width="52" height="44" rx="1" className={line} />
+            <path d="M28 84h24M32 90h16" className={line} strokeWidth="0.8" />
+          </>
+        )}
+        {look === "glyph" && (
+          <>
+            {/* 화면 절반이 넘는 한 글자 + 겹친 사진 */}
+            <path d="M14 16h30v22H14zM14 50h52M40 50v34M14 84h52" className={line} strokeWidth="4" />
+            <circle cx="56" cy="34" r="12" className={line} fill="var(--color-subtle)" />
+          </>
+        )}
+        {look === "brushv" && (
+          <>
+            {/* 한쪽 세로 붓글씨 기둥 · 45도 그릇 */}
+            <path d="M14 10c2 6-2 10 0 16M14 32c2 6-2 10 0 16M14 54c2 6-2 10 0 16" className={line} strokeWidth="3.2" />
+            <ellipse cx="50" cy="62" rx="22" ry="8" className={line} />
+            <path d="M28 62c0 12 44 12 44 0" className={line} />
+            <rect x="30" y="80" width="18" height="6" className={line} />
+          </>
+        )}
+        {look === "typefill" && (
+          <>
+            {/* 좁고 굵은 글자가 화면을 채움 · 글자 사이 사진 창 */}
+            {[8, 22, 36, 50, 64].map((x) => (
+              <path key={x} d={`M${x} 10v48M${x + 8} 10v48`} className={line} strokeWidth="2.6" />
+            ))}
+            <rect x="12" y="64" width="22" height="16" className={line} />
+            <rect x="44" y="64" width="22" height="16" className={line} />
+            <path d="M10 88h30" className={line} />
+          </>
+        )}
+        {look === "lineart" && (
+          <>
+            {/* 가운데 사진 · 둘레 가는 선 그림 */}
+            <rect x="26" y="34" width="28" height="34" rx="3" className={line} />
+            <path d="M10 40c4-8 10-8 12 0M12 70c6 4 10 2 12-4M58 30c6-4 12 0 12 6M60 72c4 6 12 6 14 0" className={line} strokeWidth="0.8" />
+            <path d="M14 12h40M20 19h28" className={line} strokeWidth="2" />
+          </>
+        )}
+        {look === "riso" && (
+          <>
+            {/* 평면 그림(어긋난 두 판) · 망점 */}
+            <circle cx="38" cy="50" r="18" className={line} />
+            <circle cx="42" cy="47" r="18" className={line} strokeDasharray="1.5 2" />
+            {[18, 24, 30].map((x) => <circle key={x} cx={x} cy="82" r="1.2" className="fill-current text-faint" />)}
+            <path d="M12 14h36M12 21h24" className={line} strokeWidth="2.4" />
+          </>
+        )}
+        {look === "diner" && (
+          <>
+            {/* 굵은 가로 띠 · 체크 띠 · 둥근 굵은 글자 · 누끼 상품 */}
+            <path d="M2 30h76M2 40h76M2 70h76" className={line} strokeWidth="1.6" />
+            {[2, 14, 26, 38, 50, 62].map((x) => <rect key={x} x={x} y="70" width="6" height="6" className={line} strokeWidth="0.6" />)}
+            <path d="M12 16h56" className={line} strokeWidth="5" strokeLinecap="round" />
+            <rect x="28" y="44" width="24" height="32" rx="6" className={line} fill="var(--color-subtle)" />
+          </>
+        )}
+        {look === "popcollage" && (
+          <>
+            {/* 비틀어 겹친 누끼 여러 장 · 원색 도형 */}
+            <rect x="14" y="36" width="22" height="28" rx="3" className={line} transform="rotate(-12 25 50)" />
+            <rect x="38" y="44" width="24" height="30" rx="3" className={line} transform="rotate(10 50 59)" />
+            <rect x="30" y="58" width="18" height="22" rx="3" className={line} transform="rotate(-4 39 69)" />
+            <circle cx="64" cy="26" r="7" className={line} />
+            <path d="M8 88c4-4 8 4 12 0s8 4 12 0" className={line} />
+            <path d="M12 14h34" className={line} strokeWidth="3" />
+          </>
+        )}
+        {look === "scrapbook" && (
+          <>
+            {/* 테이프로 붙인 인화 사진 둘 · 좁은 굵은 제목 */}
+            <rect x="10" y="28" width="30" height="34" className={line} transform="rotate(-6 25 45)" />
+            <rect x="40" y="40" width="30" height="34" className={line} transform="rotate(5 55 57)" />
+            <path d="M18 26l12 2M48 38l12 -1" className={line} strokeWidth="3" />
+            <path d="M12 12h40" className={line} strokeWidth="3" />
+            <path d="M14 86h28" className={line} />
+          </>
+        )}
+        {look === "artgrid" && (
+          <>
+            {/* 같은 크기 칸 (위만 둥글게) · 칸 아래 이름·가격 */}
+            <path d="M12 12h30M12 18h20" className={line} strokeWidth="2" />
+            {[12, 32, 52].map((x) => (
+              <g key={x}>
+                <path d={`M${x} 46v-14a8 8 0 0 1 16 0v14z`} className={line} />
+                <path d={`M${x + 2} 52h12M${x + 4} 57h8`} className={line} strokeWidth="1.4" />
+                <path d={`M${x} 82v-14a8 8 0 0 1 16 0v14z`} className={line} />
+                <path d={`M${x + 2} 88h12`} className={line} strokeWidth="1.4" />
+              </g>
+            ))}
+          </>
+        )}
+        {look === "datebig" && (
+          <>
+            {/* 가장 큰 날짜 숫자 · 평면 그림 하나 */}
+            <path d="M14 22h12v40M10 62h20M36 22h18l-14 40" className={line} strokeWidth="3.4" />
+            <circle cx="64" cy="70" r="8" className={line} />
+            <path d="M14 74h30M14 82h22" className={line} strokeWidth="1.4" />
+          </>
+        )}
         {/* 의료 디자인 (2026-11-20 P-029): 제목 · 내용 · 아래 기관 띠가 공통 */}
         {look.startsWith("med") && <rect x="2" y="86" width="76" height="12" className={line} />}
         {look.startsWith("med") && <path d="M12 12h16M12 20h44" className={line} strokeWidth="2" />}

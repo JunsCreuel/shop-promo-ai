@@ -19,7 +19,7 @@ import { moodFrom, parsePrompt, type Parsed } from "./parse";
 import { clearPrompt, peekPrompt } from "./promptStore";
 import { BriefForm } from "./BriefForm";
 import { EMPTY_BRIEF, INDUSTRIES, briefSituationText, briefText, missingOf, ownCopy, shopForForm, type Brief, type IndustryId } from "./brief";
-import { FULL_SIZE_ASPECT, LOOK_INFO, briefLooks, draftFrom, fullCost, fullCount, isFullSize, ownerLines, pickTitle } from "./fullEngine";
+import { FULL_SIZE_ASPECT, LOOK_INFO, briefLooks, draftFrom, fullCost, fullCount, gridItems, isFullSize, ownerLines, pickTitle } from "./fullEngine";
 import { CLOSED_INDUSTRIES, situationById } from "./situations";
 import { MakeProgress } from "./MakeProgress";
 import { makeSteps, type SlotState } from "./makeSteps";
@@ -319,6 +319,7 @@ export default function AutoCreate({ initialName = "", initialIndustry = "", per
         noMood: brief.copyMode === "own",
         situation: brief.situation,
         once: ownerLines(draft, shopNow, sitNow),
+        items: gridItems(shopNow),
         photo,
         watermark: trial,
         shopName: draft.shop,

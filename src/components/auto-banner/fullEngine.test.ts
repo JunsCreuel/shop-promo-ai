@@ -3,7 +3,7 @@ import { DRAFT_PALETTES, draftTexts, layoutDraft } from "@/components/admin/full
 import { EMPTY_SHOP } from "./options";
 import { ownCopy, EMPTY_OWN, INDUSTRIES } from "./brief";
 import { existsSync } from "node:fs";
-import { CUSTOMER_LOOKS, DEFAULT_LOOKS, FULL_SIZE_ASPECT, FULL_SIZE_IDS, INDUSTRY_AVOID, INDUSTRY_EXTRA, INDUSTRY_LOOK_REFS, INDUSTRY_PREFER, LOOK_INFO, lookChoices, draftFrom, isCustomerLook, isFullSize, lookImage, MOODS, moodLooks, moodOf, briefLooks, ownerLines, pickTitle, SITUATION_REFS, situationThumbs, slotLooks } from "./fullEngine";
+import { CUSTOMER_LOOKS, DEFAULT_LOOKS, FULL_SIZE_ASPECT, FULL_SIZE_IDS, EXTRA_LOOKS, INDUSTRY_AVOID, INDUSTRY_LOOKS, INDUSTRY_LOOK_REFS, INDUSTRY_PREFER, LOOK_FAMILY, LOOK_INFO, gridItems, gridTexts, lookChoices, draftFrom, isCustomerLook, isFullSize, lookImage, MOODS, moodLooks, moodOf, briefLooks, ownerLines, pickTitle, SITUATION_REFS, situationThumbs, slotLooks } from "./fullEngine";
 import { TECH_LOOKS } from "@/components/admin/fullDraft";
 import { DRAFT_SIZES } from "@/components/admin/fullDraft";
 import { sizeById } from "@/components/banner-editor/templates";
@@ -227,7 +227,7 @@ describe("큰 제목 고르기", () => {
 // 2026-11-22 사용자 결정 14 ③: 분위기 단어로 고르기
 describe("분위기 단어", () => {
   it("단어마다 디자인 묶음, 음식·카페·헤어·네일은 듀오톤 빼기", () => {
-    expect(moodLooks("clean", "academy")).toContain("duotone");
+    expect(moodLooks("clean", "academy")).toContain("minimal");
     // 2026-11-22 리서치 업종 규칙: 피부도 듀오톤을 피한다
     for (const i of ["food", "cafe", "hair", "nail", "skin"] as const) expect(moodLooks("clean", i)).not.toContain("duotone");
     for (const i of INDUSTRIES.map((x) => x.id).filter((x) => x !== "clinic")) for (const m of MOODS) expect(moodLooks(m.id, i).length, `${i} ${m.id}`).toBeGreaterThanOrEqual(2);
@@ -253,7 +253,27 @@ describe("업종별 디자인 규칙 (2026-11-22 밤샘 리서치)", () => {
     expect(lookChoices("cafe", undefined)).toContain("callout");
     expect(lookChoices("skin", undefined)).not.toContain("darktable");
     expect(lookChoices("etc", undefined)).not.toContain("callout");
-    for (const [ind, extra] of Object.entries(INDUSTRY_EXTRA)) for (const l of extra ?? []) expect(LOOK_INFO[l].name, `${ind} ${l}`).toBeTruthy();
+  });
+  // 2026-11-22 사용자 "레퍼런스를 하나하나 읽고 기법을 정리해서 포스터 디자인을 더 다양하게 · 업종마다 디자인 규칙이 정해져 있어야"
+  it("업종마다 정해 둔 디자인: 레퍼런스 기법이 모두 어느 업종엔가 나오고, 업종마다 네 계열 중 셋 이상", () => {
+    const used = new Set(Object.values(INDUSTRY_LOOKS).flat());
+    for (const l of EXTRA_LOOKS) {
+      expect(used.has(l), l).toBe(true);
+      expect(LOOK_INFO[l].name, l).toBeTruthy();
+    }
+    for (const [ind, looks] of Object.entries(INDUSTRY_LOOKS)) {
+      expect(new Set(looks).size, ind).toBe(looks?.length);
+      expect(new Set((looks ?? []).map((l) => LOOK_FAMILY[l])).size, ind).toBeGreaterThanOrEqual(3);
+      expect(looks?.length, ind).toBeGreaterThanOrEqual(10);
+    }
+    // 업종에 맞지 않는 새 기법은 그 업종에 안 나온다
+    expect(lookChoices("food", undefined)).not.toContain("riso");
+    expect(lookChoices("skin", undefined)).not.toContain("glyph");
+    expect(lookChoices("hair", undefined)).not.toContain("darktable");
+    expect(lookChoices("clinic", undefined)).not.toContain("artgrid");
+  });
+  it("알아서 4칸은 계열이 섞인다 (사진·글자·그래픽·정보 중 셋 이상)", () => {
+    for (const [ind, prefer] of Object.entries(INDUSTRY_PREFER)) expect(new Set((prefer ?? []).map((l) => LOOK_FAMILY[l])).size, ind).toBeGreaterThanOrEqual(3);
   });
   it("업종 추천 디자인은 그 업종에서 고를 수 있는 것, 상황 없이 4칸이면 추천 순서", () => {
     for (const [ind, prefer] of Object.entries(INDUSTRY_PREFER)) {
@@ -261,5 +281,31 @@ describe("업종별 디자인 규칙 (2026-11-22 밤샘 리서치)", () => {
       for (const l of prefer ?? []) expect(lookChoices(id, undefined), `${ind} ${l}`).toContain(l);
       expect(briefLooks([], 4, id)).toEqual([...(prefer ?? [])]);
     }
+  });
+});
+
+// 2026-11-22 이달의 아트 그리드 (리서치 2-2-6): 칸마다 이름·가격을 따로 넣어야 글자 검사가 맞게 본다
+describe("격자 카탈로그", () => {
+  const shop = { menus: [
+    { name: "레드 체크", price: "55000" },
+    { name: "누드 그라데이션", price: "45000" },
+    { name: "진주 포인트", price: "55000" },
+    { name: "가격 없음", price: "" },
+  ] };
+  it("이름과 가격을 둘 다 적은 메뉴만, 6칸까지", () => {
+    expect(gridItems(shop)).toEqual([
+      { name: "레드 체크", price: "55,000원" },
+      { name: "누드 그라데이션", price: "45,000원" },
+      { name: "진주 포인트", price: "55,000원" },
+    ]);
+    expect(gridItems({ menus: Array.from({ length: 9 }, (_, i) => ({ name: `메뉴${i}`, price: "1000" })) })).toHaveLength(6);
+  });
+  it("넣을 글: '이름 가격' 줄 대신 이름·가격을 따로, 같은 가격은 한 번", () => {
+    const d = { shop: "손끝 노트", label: "", headline: "이달의 아트", points: "레드 체크 55,000원\n누드 그라데이션 45,000원\n12월 31일까지", price: "", was: "" };
+    const t = gridTexts(d, gridItems(shop));
+    expect(t).not.toContain("레드 체크 55,000원");
+    expect(t).toEqual(expect.arrayContaining(["이달의 아트", "12월 31일까지", "레드 체크", "누드 그라데이션", "진주 포인트", "55,000원", "45,000원", "손끝 노트"]));
+    expect(t.filter((x) => x === "55,000원")).toHaveLength(1);
+    expect(gridTexts(d, [])).toContain("레드 체크 55,000원");
   });
 });
