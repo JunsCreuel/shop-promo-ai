@@ -237,9 +237,10 @@ const squash = (t: string) => t.replace(/[\s·,]/g, "");
  * AVOID = 그 업종에서 피할 디자인 (고르는 칸·4칸에서 뺌) · EXTRA = 그 업종 전용 새 디자인 · PREFER = 상황을 안 골랐을 때 먼저 그리는 넷 (TOP 3 + 업종 묶음)
  */
 export const INDUSTRY_AVOID: Partial<Record<IndustryId, readonly CustomerLook[]>> = {
-  skin: ["retro", "pattern", "duotone"], // 빈티지 질감은 피부의 깨끗함과 충돌 · 듀오톤은 피부색이 탁해짐
+  // 2026-11-22 사용자 "매거진 형식(매거진 커버)은 헤어·피부에 어울리지 않으니 빼, 식음료 쪽 디자인이야"
+  skin: ["retro", "pattern", "duotone", "studio"], // 빈티지 질감은 피부의 깨끗함과 충돌 · 듀오톤은 피부색이 탁해짐
   nail: ["duotone", "pattern"], // 네일 색이 바뀌면 결과물이 거짓
-  hair: ["pattern", "duotone", "block"], // 머리 색이 바뀜 · 컬러 블록은 머리 결이 묻힘
+  hair: ["pattern", "duotone", "block", "studio"], // 머리 색이 바뀜 · 컬러 블록은 머리 결이 묻힘
   food: ["duotone", "pattern", "arch"], // 음식이 맛없어 보임 · 아치는 음식이 작아짐
   cafe: ["pattern"],
   fitness: ["pattern"],
@@ -247,9 +248,9 @@ export const INDUSTRY_AVOID: Partial<Record<IndustryId, readonly CustomerLook[]>
 };
 export const INDUSTRY_EXTRA: Partial<Record<IndustryId, readonly CustomerLook[]>> = { food: ["darktable", "callout"], cafe: ["callout"] };
 export const INDUSTRY_PREFER: Partial<Record<IndustryId, readonly CustomerLook[]>> = {
-  skin: ["studio", "minimal", "arch", "bleed"],
+  skin: ["minimal", "arch", "bleed", "annotate"],
   nail: ["arch", "studio", "minimal", "sticker"],
-  hair: ["studio", "minimal", "annotate", "bleed"],
+  hair: ["bleed", "minimal", "annotate", "arch"],
   food: ["minimal", "block", "darktable", "callout"],
   cafe: ["minimal", "studio", "block", "callout"],
   fitness: ["studio", "block", "bleed", "minimal"],
@@ -278,7 +279,7 @@ export const MOODS = [
   // 맨 뒤 한상 다크·메뉴 라벨은 음식점·카페에서만 남는다 (INDUSTRY_EXTRA, 2026-11-22 리서치) — 다른 업종은 lookChoices 가 거름
   { id: "warm", name: "따뜻하게", looks: ["retro", "bleed", "annotate", "arch", "darktable"] },
   { id: "clean", name: "깔끔하게", looks: ["minimal", "arch", "studio", "duotone", "callout"] },
-  { id: "bold", name: "눈에 띄게", looks: ["block", "sticker", "studio", "pattern"] },
+  { id: "bold", name: "눈에 띄게", looks: ["block", "sticker", "studio", "pattern", "retro", "bleed"] },
   { id: "luxe", name: "고급스럽게", looks: ["minimal", "studio", "duotone", "arch", "darktable"] },
   { id: "fun", name: "재미있게", looks: ["sticker", "pattern", "annotate", "block"] },
 ] as const satisfies readonly { id: string; name: string; looks: readonly CustomerLook[] }[];
@@ -310,12 +311,13 @@ export function briefLooks(chosen: readonly CustomerLook[], count: number, indus
   const ok = chosen.filter((l) => choices.includes(l));
   const prefer = industry ? INDUSTRY_PREFER[industry] : undefined;
   // 상황 디자인도 업종 규칙으로 거른다 (예: 음식점 "신메뉴 출시"의 아치 → 빼고 업종 묶음으로 채움, 2026-11-22)
+  // 무료 체험(2장)·기본 넷도 업종 규칙으로 거른다 (2026-11-22 헤어·피부는 매거진 커버를 빼서 체험 기본 "매거진 커버 + 풀 사진"이 그대로면 안 됨)
   const base = situation
     ? { looks: situation.looks.filter((l) => choices.includes(l)) }
     : familyOf(industry) === "medical"
       ? MEDICAL_DEFAULT
       : count > 2 && prefer
         ? { looks: prefer }
-        : undefined;
+        : { looks: (count <= 2 ? TRIAL_LOOKS : DEFAULT_LOOKS).filter((l) => choices.includes(l)) };
   return slotLooks(ok, count, base, [...(prefer ?? []), ...choices]);
 }

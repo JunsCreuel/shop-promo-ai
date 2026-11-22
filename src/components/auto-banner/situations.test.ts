@@ -153,7 +153,14 @@ describe("업종군 · 장마다 디자인", () => {
   it("병원에서 상황을 안 고르면 의료 기본, 예전에 고른 일반 디자인은 무시", () => {
     expect(briefLooks([], 4, "clinic")).toEqual(["medclean", "medgrid", "medchart", "minimal"]);
     expect(briefLooks(["studio", "retro"], 4, "clinic")).toEqual(["medclean", "medgrid", "medchart", "minimal"]);
-    expect(briefLooks(["studio"], 2, "hair")).toEqual(["studio", "bleed"]);
+    expect(briefLooks(["studio"], 2, "food")).toEqual(["studio", "bleed"]);
+    // 2026-11-22 매거진 커버는 헤어·피부에서 뺌 → 무료 체험도 매거진 커버 없이
+    expect(briefLooks(["studio"], 2, "hair")).toEqual(["bleed", "minimal"]);
+    expect(briefLooks([], 2, "skin")).not.toContain("studio");
+    for (const ind of ["skin", "hair"] as const) {
+      expect(lookChoices(ind, undefined), ind).not.toContain("studio");
+      for (const s of situationsFor(ind)) expect(briefLooks([], 4, ind, s), s.id).not.toContain("studio");
+    }
   });
 });
 

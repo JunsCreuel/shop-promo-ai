@@ -43,19 +43,21 @@ const PRODUCT: Situation["looks"] = ["studio", "bleed", "arch", "minimal"];
 // 2026-11-22 밤샘 리서치 업종 규칙: 피부는 레트로·반복 패턴·듀오톤, 헤어는 반복 패턴·듀오톤·컬러 블록을 피한다 (fullEngine INDUSTRY_AVOID)
 const SOFT_NOTICE: Situation["looks"] = ["minimal", "annotate", "block", "arch"];
 const HAIR_NOTICE: Situation["looks"] = ["minimal", "annotate", "arch", "retro"];
+// 2026-11-22 사용자 "매거진 커버는 헤어·피부에 어울리지 않는다" → 피부·헤어 사람 소개는 매거진 커버 대신 손글씨 메모
+const BEAUTY_PERSON: Situation["looks"] = ["bleed", "arch", "minimal", "annotate"];
 
 const TABLE: Record<IndustryId, Row[]> = {
   skin: [
-    ["new", "신규 관리 출시", "product", ["minimal", "arch", "bleed", "studio"], "event"],
-    ["welcome", "첫 방문 할인", "number", ["block", "sticker", "minimal", "studio"], "welcome"],
-    ["season", "시즌 관리", "product", ["studio", "arch", "bleed", "annotate"], "event"],
-    ["membership", "회원권·패키지", "number", ["block", "studio", "minimal", "sticker"], "membership"],
+    ["new", "신규 관리 출시", "product", ["minimal", "arch", "bleed", "annotate"], "event"],
+    ["welcome", "첫 방문 할인", "number", ["block", "sticker", "minimal", "arch"], "welcome"],
+    ["season", "시즌 관리", "product", ["bleed", "arch", "annotate", "minimal"], "event"],
+    ["membership", "회원권·패키지", "number", ["block", "arch", "minimal", "sticker"], "membership"],
     ["price", "관리 가격표", "info", SOFT_NOTICE, "price"],
     // 2026-11-20 늘림 (situations.md 5장)
-    ["staff", "관리사 소개", "person", PERSON, "open"],
+    ["staff", "관리사 소개", "person", BEAUTY_PERSON, "open"],
     ["holiday", "휴무 안내", "info", SOFT_NOTICE, "holiday"],
-    ["move", "오픈·이전 안내", "number", ["block", "sticker", "arch", "studio"], "open"],
-    ["anniversary", "기념일 이벤트", "number", ["sticker", "block", "arch", "studio"], "event"],
+    ["move", "오픈·이전 안내", "number", ["block", "sticker", "arch", "minimal"], "open"],
+    ["anniversary", "기념일 이벤트", "number", ["sticker", "block", "arch", "bleed"], "event"],
   ],
   nail: [
     ["art", "이달의 아트", "product", ["studio", "minimal", "arch", "bleed"], "event"],
@@ -69,15 +71,15 @@ const TABLE: Record<IndustryId, Row[]> = {
     ["move", "오픈·이전 안내", "number", NUMBER, "open"],
   ],
   hair: [
-    ["staff", "새 디자이너 소개", "person", PERSON, "open"],
-    ["sale", "펌·염색 할인", "number", ["studio", "sticker", "retro", "minimal"], "event"],
-    ["new", "신규 시술", "product", ["studio", "bleed", "minimal", "arch"], "event"],
-    ["welcome", "첫 방문 할인", "number", ["sticker", "annotate", "minimal", "studio"], "welcome"],
+    ["staff", "새 디자이너 소개", "person", BEAUTY_PERSON, "open"],
+    ["sale", "펌·염색 할인", "number", ["sticker", "retro", "minimal", "bleed"], "event"],
+    ["new", "신규 시술", "product", ["bleed", "minimal", "arch", "annotate"], "event"],
+    ["welcome", "첫 방문 할인", "number", ["sticker", "annotate", "minimal", "bleed"], "welcome"],
     ["holiday", "휴무·영업시간 안내", "info", HAIR_NOTICE, "holiday"],
-    ["season", "시즌 스타일 제안", "product", ["bleed", "studio", "annotate", "arch"], "event"],
-    ["membership", "정액권", "number", ["studio", "retro", "minimal", "sticker"], "membership"],
+    ["season", "시즌 스타일 제안", "product", ["bleed", "minimal", "annotate", "arch"], "event"],
+    ["membership", "정액권", "number", ["arch", "retro", "minimal", "sticker"], "membership"],
     ["price", "가격표", "info", HAIR_NOTICE, "price"],
-    ["move", "오픈·이전 안내", "number", ["arch", "sticker", "retro", "studio"], "open"],
+    ["move", "오픈·이전 안내", "number", ["arch", "sticker", "retro", "minimal"], "open"],
   ],
   food: [
     ["new", "신메뉴 출시", "product", ["studio", "bleed", "retro", "darktable"], "event"],
