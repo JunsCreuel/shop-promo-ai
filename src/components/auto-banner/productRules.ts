@@ -24,6 +24,9 @@ export const CARDS_OPEN = false;
  */
 export const PHOTO_POSTER_OPEN = false;
 
+/** 쿠폰을 손님에게 열었는가 (2026-11-22 사용자 결정 1 ① "다음에 열 상품 = 쿠폰"). 닫으면 주문서 카드가 "업데이트 예정", /create/coupon 은 관리자만 */
+export const COUPON_OPEN = true;
+
 export type TextAmount = "full" | "few" | "three";
 export type ProductRule = {
   id: string;

@@ -116,7 +116,21 @@ const GOODS: Good[] = [
       </>
     ),
   },
-  // 닫힌 상품 (업데이트 예정): 카드뉴스는 예전 방식이라 (productRules CARDS_OPEN, 관리자만), 상세페이지·쿠폰은 아직 없음
+  // 쿠폰 (2026-11-22 열림, productRules COUPON_OPEN): 화면이 그리는 명함 크기 쿠폰, 그림 = 실제 쿠폰 화면 결과 (가짜 가게)
+  {
+    id: "coupon",
+    kind: "인쇄",
+    name: "쿠폰",
+    spec: "스탬프 카드 · 할인권",
+    soon: true,
+    img: (
+      <>
+        <Img src="/create/goods/coupon-stamp.webp" className={`absolute w-[74%] -translate-x-[8%] -translate-y-[16%] -rotate-[4deg] ${shot}`} />
+        <Img src="/create/goods/coupon-ticket.webp" className={`absolute w-[74%] translate-x-[8%] translate-y-[16%] rotate-[3deg] ${shot}`} />
+      </>
+    ),
+  },
+  // 닫힌 상품 (업데이트 예정): 카드뉴스는 예전 방식이라 (productRules CARDS_OPEN, 관리자만), 상세페이지는 아직 없음
   {
     id: "cards",
     kind: "온라인",
@@ -131,7 +145,6 @@ const GOODS: Good[] = [
     ),
   },
   { id: "detail", kind: "온라인", name: "상세페이지", spec: "쇼핑몰 상품 상세", img: <Sketch kind="detail" />, soon: true },
-  { id: "coupon", kind: "인쇄", name: "쿠폰", spec: "명함 · 할인권", img: <Sketch kind="coupon" />, soon: true },
 ];
 
 /** 직접 넣기 머리글 예시 (알릴 것마다) */
@@ -165,6 +178,7 @@ type Props = {
   sizeLock: (id: string) => string | null;
   /** 메뉴판 카드를 열지 (손님에게 열렸거나 관리자) */
   menuOpen?: boolean;
+  couponOpen?: boolean;
   /** 카드뉴스 카드를 열지 (손님에게 열렸거나 관리자) */
   cardsOpen?: boolean;
   /** 관리자: 닫힌 업종(CLOSED_INDUSTRIES)도 고를 수 있음 */
@@ -499,7 +513,7 @@ export function BriefForm(p: Props) {
           {GOODS.map((g) => {
             const on = p.size === g.id;
             // 메뉴판은 만들어 두었지만 닫힘 (productRules MENU_OPEN): 관리자에게만 열린 카드
-            const soon = g.soon && !((g.id === "menu" && p.menuOpen) || (g.id === "cards" && p.cardsOpen));
+            const soon = g.soon && !((g.id === "menu" && p.menuOpen) || (g.id === "cards" && p.cardsOpen) || (g.id === "coupon" && p.couponOpen));
             const lock = soon ? UPCOMING_LABEL : p.sizeLock(g.id);
             return (
               <button
@@ -518,7 +532,7 @@ export function BriefForm(p: Props) {
                 <span className="mt-3 block text-xs text-muted">{g.kind}</span>
                 <span className={`mt-0.5 block text-base font-semibold ${lock ? "text-muted" : "text-ink"}`}>{g.name}</span>
                 <span className="block text-sm tabular-nums text-muted">{g.spec}</span>
-                <span className={`mt-1.5 block text-sm tabular-nums ${lock ? "text-muted" : "font-bold text-ink"}`}>{lock ?? (g.id === "cards" ? `${p.cardsCost}크레딧~` : g.id === "blogphoto" ? `${CREDIT_COST.blogPhotos}크레딧` : g.id === "menu" ? `${CREDIT_COST.menu}크레딧` : `${isFullSize(g.id) ? p.fullCost : p.cost}크레딧`)}</span>
+                <span className={`mt-1.5 block text-sm tabular-nums ${lock ? "text-muted" : "font-bold text-ink"}`}>{lock ?? (g.id === "cards" ? `${p.cardsCost}크레딧~` : g.id === "blogphoto" ? `${CREDIT_COST.blogPhotos}크레딧` : g.id === "menu" ? `${CREDIT_COST.menu}크레딧` : g.id === "coupon" ? `${CREDIT_COST.coupon}크레딧` : `${isFullSize(g.id) ? p.fullCost : p.cost}크레딧`)}</span>
               </button>
             );
           })}

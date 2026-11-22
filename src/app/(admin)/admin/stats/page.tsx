@@ -37,6 +37,7 @@ const ACTION_LABEL: Record<string, string> = {
   fullNotice: "안내문 홍보물 (디자인 2개)",
   redraw: "다른 디자인 받기",
   split: "수정 화면 열기",
+  coupon: "쿠폰",
   detach: "수정 화면 이것도 떼기",
   photoCut: "사진 편집 · 배경 지우기",
   photoSharp: "사진 편집 · 선명하게",

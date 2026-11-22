@@ -1,6 +1,6 @@
 "use client";
 
-import { CARDS_OPEN, MENU_OPEN, fitDraft } from "./productRules";
+import { CARDS_OPEN, COUPON_OPEN, MENU_OPEN, fitDraft } from "./productRules";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { BANNER_SIZES, exportPixels, screenPixels } from "../banner-editor/templates";
@@ -1073,16 +1073,20 @@ export default function AutoCreate({ initialName = "", initialIndustry = "", per
               if (id === "blogphoto") return router.push("/create/blog-photos");
               // 메뉴판도 따로 만드는 화면으로 (메뉴 줄을 거기서 적음, 2026-11-21 — 닫혀 있는 동안 관리자만)
               if (id === "menu") return router.push("/create/menu");
+              // 쿠폰도 따로 만드는 화면으로 (2026-11-22, 화면이 그리는 명함 크기 쿠폰)
+              if (id === "coupon") return router.push("/create/coupon");
               touched.current.add("sizes");
               setOpt((o) => ({ ...o, sizes: [id], preset: o.preset === "shop" && id !== "xbanner" ? "auto" : o.preset }));
             }}
             menuOpen={MENU_OPEN || Boolean(initialCredits?.unlimited)}
+            couponOpen={COUPON_OPEN || Boolean(initialCredits?.unlimited)}
             cardsOpen={CARDS_OPEN || Boolean(initialCredits?.unlimited)}
             staff={Boolean(initialCredits?.unlimited)}
             sizeLock={(id) => {
               if (!initialCredits || initialCredits.unlimited) return null;
               if (id === "cards") return cardsAllowed(initialCredits.plan) ? null : perkLabel("cards");
               if (id === "blogphoto") return blogPhotosAllowed(initialCredits.plan) ? null : perkLabel("blogPhotos");
+              if (id === "coupon") return null;
               return sizeAllowed(initialCredits.plan, id) ? null : unlockLabel("size", id) || "유료 전용";
             }}
             photos={photos}
