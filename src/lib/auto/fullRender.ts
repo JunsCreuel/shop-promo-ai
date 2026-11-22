@@ -130,13 +130,22 @@ const MED_DESIGNS: Record<(typeof MED_LOOKS)[number], string[]> = {
     "Technique: date-card notice. Each info line that contains a date, day or time sits in its own card shaped like a simple calendar page (a colored top strip with two small binding rings and a white body), 2 or 3 cards side by side, large and easy to read. The lower part may hold one friendly, simple flat illustration that suits the season (no people). Other info lines go small below the cards.",
   ],
   medclean: [
-    "Technique: clean notice. The headline large at the top, one calm visual in the middle (a soft geometric shape, a simple flat line illustration, or a bright, empty, tidy clinic waiting room photo with no people and no readable signs), and the info lines centered below it, separated by thin divider lines.",
+    "Technique: clean notice. The headline large at the top, one calm visual in the middle (a soft geometric shape or a simple flat line illustration), and the info lines centered below it, separated by thin divider lines.",
   ],
   medprofile: [
     "Technique: staff profile. The person from the second image as a clean cut-out portrait filling most of the right half, in front of a solid panel of the main color that is split from a white area by one diagonal edge. On the left: the headline, then the info lines as a checklist with check marks, and at the bottom a rounded pill holding the contact line if one is given.",
   ],
 };
 const isMed = (look: FullLook): look is (typeof MED_LOOKS)[number] => (MED_LOOKS as readonly string[]).includes(look);
+/** 의료 업종 (분석이 정한 영어 업종 이름) */
+export const MEDICAL_INDUSTRY = /clinic|hospital|dental|dentist|medical|medicine|pharmacy|doctor|physician|한의원|병원|치과|약국|의원/i;
+/** 의료 업종에서 사장님 사진이 없을 때: 지어낸 사람·진료실을 그리지 않는다 (환자가 실제 모습으로 오해할 수 있음) */
+/** 피부관리실·네일 같은 뷰티 가게가 "skin care clinic" 처럼 불려도 의료로 보지 않는다 */
+export function isMedicalIndustry(industry: string): boolean {
+  return MEDICAL_INDUSTRY.test(industry) && !/spa|esthetic|aesthetic|beauty|salon|skin ?care|nail|lash|wax|에스테틱|피부관리/i.test(industry);
+}
+export const MED_NO_PEOPLE =
+  "This is a medical business and no real photo was given: never draw people of any kind (doctors, nurses, staff, patients, hands) and never draw photographic clinic interiors, treatment rooms, beds or medical equipment. Use only flat line icons, simple shapes, calm color panels and the texts.";
 
 const LOOK_DESIGNS: Partial<Record<FullLook, string[]>> = {
   bleed: BLEED_DESIGN,
@@ -414,7 +423,9 @@ function freePrompt(input: FullPromptInput, look: FullLook, q: (t: string) => st
   const sit = input.situation;
   const person = sit?.hero === "person";
   // 의료 기법은 상품 주인공이 없다 — 분석이 정한 주인공 설명(의사·환자 장면 등)도 쓰지 않는다
-  const med = isMed(look);
+  // 의료 업종이면 기법과 상관없이(미니멀 등) 같은 규칙 (2026-11-22 사용자 결정 11 "AI 로 만든 인물·진료실 사진 막기": 한빛 내과 미니멀 결과에 AI 의사·진료실)
+  const medIndustry = isMedicalIndustry(industry);
+  const med = isMed(look) || medIndustry;
   const hero = person || med
     ? ""
     : photo
@@ -424,6 +435,7 @@ function freePrompt(input: FullPromptInput, look: FullLook, q: (t: string) => st
         : `Choose the one product this ${industry} sells that the texts are about, and make it the hero.`;
   // 사람 소개면 업종 모델(헤어 AI 모델 등)을 쓰지 않는다 — 사장님이 올린 그 사람만
   const modelHero = person ? "" : industryHero(industry);
+  const medNoPeople = medIndustry && !photo ? MED_NO_PEOPLE : "";
   return [
     opening,
     sit ? `This poster announces: ${q(clean(sit.label, 30))}.` : "",
@@ -431,6 +443,7 @@ function freePrompt(input: FullPromptInput, look: FullLook, q: (t: string) => st
     FORMAT_RULES[input.aspect] ?? "",
     hero,
     modelHero,
+    medNoPeople,
     ...(sit ? situationLines(sit) : []),
     `The poster must contain these texts, each exactly once, with every Korean letter and number EXACTLY as given (same characters, same order, no translation, nothing added inside them): ${input.texts.map(q).join(", ")}. The shop name may also appear once more as a small signature. Never print any other text or phrase twice.`,
     price ? `Show ${q(price)} once, large and prominent.${was ? ` ${q(was)} is the original price: show it smaller with a strike-through line, and never draw a line through ${q(price)}.` : ` There is no original price: no strike-through line anywhere and no second price.`}` : "",

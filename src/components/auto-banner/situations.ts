@@ -170,8 +170,14 @@ export const SITUATIONS: readonly Situation[] = (Object.keys(TABLE) as IndustryI
   })),
 );
 
+/**
+ * 손님에게 닫은 상황 (표·칸은 그대로 두고 고르는 목록에서만 뺌, 예전 디자인 다시 열기는 그대로).
+ * 2026-11-22 사용자 결정 3 ① 병원은 "기본 정보형만": 진료 시간·휴진·의료진(실제 사진 필수)·오시는 길만 연다 — 질환·개원·검진·접종 안내는 효과·유인 문구 위험이라 닫음.
+ */
+export const CLOSED_SITUATIONS: ReadonlySet<string> = new Set(["clinic-condition", "clinic-open", "clinic-checkup", "clinic-vaccine"]);
+/** 그 업종에서 손님이 고르는 상황 (닫은 상황 뺌) */
 export function situationsFor(industry: IndustryId | ""): Situation[] {
-  return SITUATIONS.filter((s) => s.industry === (industry || "etc"));
+  return SITUATIONS.filter((s) => s.industry === (industry || "etc") && !CLOSED_SITUATIONS.has(s.id));
 }
 export function situationById(id: string | undefined): Situation | undefined {
   return id ? SITUATIONS.find((s) => s.id === id) : undefined;
@@ -329,7 +335,7 @@ export const OPEN_INDUSTRIES: ReadonlySet<IndustryId> = new Set(["skin", "hair",
  * 닫힌 업종 (2026-11-21 사용자 "병원 항목은 닫아줘, 레퍼런스가 마음에 안 들어"): 주문서에서 "업데이트 예정"으로 보이고 손님은 못 고름 (관리자만).
  * 코드·상황 표는 그대로. 열 때 여기서 빼면 된다.
  */
-export const CLOSED_INDUSTRIES: ReadonlySet<IndustryId> = new Set(["clinic"]);
+export const CLOSED_INDUSTRIES: ReadonlySet<IndustryId> = new Set([]); // 2026-11-22 병원 다시 엶 (결정 3 ① 기본 정보형만, CLOSED_SITUATIONS)
 export function isOpenIndustry(industry: IndustryId | ""): boolean {
   return Boolean(industry) && OPEN_INDUSTRIES.has(industry as IndustryId);
 }

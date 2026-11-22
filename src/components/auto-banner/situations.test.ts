@@ -1,13 +1,14 @@
 import { describe, expect, it } from "vitest";
 import { INDUSTRIES } from "./brief";
 import { CUSTOMER_LOOKS, MEDICAL_LOOKS, briefLooks, lookChoices, slotLooks } from "./fullEngine";
-import { SITUATIONS, familyOf, formFor, isOpenIndustry, monthPicks, situationById, situationText, situationsFor } from "./situations";
+import { CLOSED_INDUSTRIES, SITUATIONS, familyOf, formFor, isOpenIndustry, monthPicks, situationById, situationText, situationsFor } from "./situations";
 
 /** 상황 목록 (docs/agents/situations.md, 2026-11-20 사용자 확정) */
 describe("상황 목록", () => {
   it("업종마다 상황 8~10개 (2026-11-20 사용자 \"표대로 늘려\", situations.md 5장)", () => {
+    // 표에 있는 상황 수 (손님에게 닫은 상황 포함 — 병원은 2026-11-22 부터 4개만 열림, 아래 테스트)
     for (const { id } of INDUSTRIES) {
-      const n = situationsFor(id).length;
+      const n = SITUATIONS.filter((s) => s.industry === id).length;
       expect(n, id).toBeGreaterThanOrEqual(8);
       expect(n, id).toBeLessThanOrEqual(10);
     }
@@ -206,5 +207,19 @@ describe("이번 달 추천", () => {
   it("닫힌 업종·업종 없음은 추천 없음", () => {
     expect(monthPicks("clinic", 12)).toEqual([]);
     expect(monthPicks("", 12)).toEqual([]);
+  });
+});
+
+// 2026-11-22 사용자 결정 3 ① 병원은 기본 정보형만
+describe("병원 다시 열기 (기본 정보형만)", () => {
+  it("병원 업종이 열려 있고, 고르는 상황은 진료 시간·휴진·의료진·오시는 길 넷", () => {
+    expect(CLOSED_INDUSTRIES.has("clinic")).toBe(false);
+    expect(situationsFor("clinic").map((s) => s.id).sort()).toEqual(["clinic-holiday", "clinic-hours", "clinic-parking", "clinic-staff"]);
+  });
+  it("의료진 소개는 실제 사진이 꼭 있어야 한다", () => {
+    expect(situationById("clinic-staff")?.photoRequired).toBe(true);
+  });
+  it("닫은 상황도 예전 디자인 다시 열기용으로 찾을 수 있다", () => {
+    expect(situationById("clinic-checkup")?.label).toBe("건강검진 안내");
   });
 });
