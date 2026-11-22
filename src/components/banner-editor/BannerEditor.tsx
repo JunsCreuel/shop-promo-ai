@@ -748,7 +748,7 @@ export default function BannerEditor({
             {panel === "fix" && plate && (
               <div className="space-y-6">
                 <section className="space-y-3">
-                  <h3 className="text-sm font-bold">이것도 떼기</h3>
+                  <h3 className="text-sm font-bold">사진 속 물건 따로 옮기기</h3>
                   <button type="button" onClick={() => setFixTool((t) => (t === "pick" ? null : "pick"))} disabled={Boolean(fixBusy)} aria-pressed={fixTool === "pick"} className={`press w-full rounded-btn border px-3 py-2.5 text-sm ${fixTool === "pick" ? "border-ink bg-ink text-white" : "border-line hover:bg-subtle"}`}>
                     {fixBusy?.kind === "detach" ? `떼는 중 · ${elapsedLabel(fixNow - fixBusy.at)}` : fixTool === "pick" ? "뗄 물건을 누르세요" : `물건 고르기 ${fmtCredits(CREDIT_COST.detach)}`}
                   </button>

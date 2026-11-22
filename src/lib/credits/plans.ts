@@ -93,7 +93,7 @@ export function bundleCredits(b: Bundle): number {
   return b.cards * cardsCost(6) + b.promos * CREDIT_COST.full + b.edits * CREDIT_COST.redraw + (b.trial ?? 0) * CREDIT_COST.fullTrial;
 }
 export function bundleLines(b: Bundle): string[] {
-  return [b.trial && `홍보물 ${b.trial}장 (디자인 2개 중 고르기)`, b.cards && `인스타 카드뉴스 ${b.cards}세트`, b.promos && `홍보물 ${b.promos}장 (디자인 4개 중 고르기)`, b.edits && `다른 디자인 받기 ${b.edits}번`].filter((x): x is string => Boolean(x));
+  return [b.trial && `홍보물 ${b.trial}장 (디자인 2개 중 고르기)`, b.cards && `인스타 카드뉴스 ${b.cards}세트`, b.promos && `홍보물 ${b.promos}장 (디자인 4개 중 고르기)`, b.edits && `한 칸 다시 받기 ${b.edits}번`].filter((x): x is string => Boolean(x));
 }
 /** 요금제마다 켜지는 기능 */
 export type Perk = "cards" | "blog" | "research" | "printHq" | "blogPhotos";
@@ -168,8 +168,8 @@ export function lowestPaidPrice(): number {
  * 건당 구매 (구독 없이 한 번, 2026-11-18). 홍보물 1장 = 시안 4장 + 수정 몇 번. 결제는 아직 없음. 사면 그 크레딧을 받는다.
  */
 export const SINGLE_PURCHASES = [
-  { id: "single_screen", name: "홍보물 1장 · 화면용", price: 5900, credits: 800, lines: ["디자인 4개 중 고르기", "다른 디자인 받기 1번", "화면용"] },
-  { id: "single_print", name: "홍보물 1장 · 인쇄용", price: 8900, credits: 1050, lines: ["디자인 4개 중 고르기", "다른 디자인 받기 2번", "인쇄용 고화질"] },
+  { id: "single_screen", name: "홍보물 1장 · 화면용", price: 5900, credits: 800, lines: ["디자인 4개 중 고르기", "한 칸 다시 받기 1번", "화면용"] },
+  { id: "single_print", name: "홍보물 1장 · 인쇄용", price: 8900, credits: 1050, lines: ["디자인 4개 중 고르기", "한 칸 다시 받기 2번", "인쇄용 고화질"] },
   { id: "single_cards", name: "인스타 카드뉴스 1세트", price: 9900, credits: 900, lines: ["카드뉴스 6장", "수정 2번"] },
 ] as const;
 
@@ -198,9 +198,9 @@ export const CREDIT_USES: { label: string; credits: number }[] = [
   { label: "새 홍보물 · 포스터·SNS 피드 (서로 다른 디자인 4개 중 고르기)", credits: CREDIT_COST.full },
   { label: "안내문 홍보물 · 휴무·시간표·가격표 등 (디자인 2개 중 고르기)", credits: CREDIT_COST.fullNotice },
   { label: "무료 체험 홍보물 (디자인 2개 중 고르기, 무료 체험에만)", credits: CREDIT_COST.fullTrial },
-  { label: "다른 디자인 받기 (디자인 한 칸)", credits: CREDIT_COST.redraw },
-  { label: "수정 화면 열기 (한 장, 물건·글자를 따로 옮기고 고치기 · 한 번 연 장은 다시 무료)", credits: CREDIT_COST.split },
-  { label: "수정 화면 · 물건 하나 더 떼어 내기 (누른 물건을 따로 옮길 수 있게)", credits: CREDIT_COST.detach },
+  { label: "이 칸 다시 받기 (디자인 한 칸)", credits: CREDIT_COST.redraw },
+  { label: "글자·위치 고치기 (한 장, 물건·글자를 따로 옮기고 고치기 · 한 번 연 장은 다시 무료)", credits: CREDIT_COST.split },
+  { label: "고치기 화면 · 사진 속 물건 따로 옮기기 (누른 물건 하나)", credits: CREDIT_COST.detach },
   // 사진 편집기 (2026-11-20 P-030)
   { label: "사진 편집 · 배경 지우기 (상품만 오리기)", credits: CREDIT_COST.photoCut },
   { label: "사진 편집 · 선명하게 (화질 올리기)", credits: CREDIT_COST.photoSharp },

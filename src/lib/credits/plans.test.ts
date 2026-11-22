@@ -31,7 +31,7 @@ describe("요금제 표", () => {
 
   it("건당 구매 크레딧 = 홍보물 1장(또는 카드뉴스 한 세트) + 적힌 수정 횟수 (+ 인쇄용 고화질 한 번)", () => {
     for (const s of SINGLE_PURCHASES) {
-      const edits = Number(/(?:수정|다시 그리기|다른 디자인 받기) (\d+)번/.exec(s.lines.join(" "))?.[1] ?? 0);
+      const edits = Number(/(?:수정|다시 그리기|다른 디자인 받기|한 칸 다시 받기) (\d+)번/.exec(s.lines.join(" "))?.[1] ?? 0);
       const base = s.id === "single_cards" ? cardsCost(6) : CREDIT_COST.full;
       const upscale = s.id === "single_print" ? CREDIT_COST.upscale : 0;
       expect(s.credits).toBe(base + edits * (s.id === "single_cards" ? CREDIT_COST.edit : CREDIT_COST.redraw) + upscale);

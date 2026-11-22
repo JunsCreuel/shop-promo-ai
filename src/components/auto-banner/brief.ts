@@ -28,8 +28,8 @@ export type IndustryId = (typeof INDUSTRIES)[number]["id"];
  *   own  직접 넣기 = 사장님이 적은 문구만 그대로. 비운 칸은 규칙 문구·AI 문구로 채우지 않는다
  */
 export const COPY_MODES = [
-  { id: "auto", label: "맡기기", kind: "알릴 내용으로 씀" },
-  { id: "own", label: "직접 쓰기", kind: "적은 그대로" },
+  { id: "auto", label: "맡길게요", kind: "적어 주신 내용으로 문구를 써 드려요" },
+  { id: "own", label: "직접 쓸게요", kind: "쓰신 그대로 넣어요" },
 ] as const;
 export type CopyMode = (typeof COPY_MODES)[number]["id"];
 /** 직접 넣기 문구. points 는 줄마다 하나 */

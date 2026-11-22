@@ -7,7 +7,7 @@ import { draftTexts, type DraftInput } from "@/components/admin/fullDraft";
 import { briefSituationText, ownCopy, type Brief } from "./brief";
 import { draftFrom, FULL_SIZE_ASPECT, isFullSize, LOOK_INFO, lookImage, paletteFor, situationThumbs, type CustomerLook } from "./fullEngine";
 import { LookSketch } from "./LookSketch";
-import { PURPOSES, SIZE_SHORT, type Purpose, type ShopInput } from "./options";
+import { SIZE_SHORT, type Purpose, type ShopInput } from "./options";
 
 /**
  * 만들기 화면 오른쪽 실시간 미리보기 (2026-11-19 사용자 선택 "왼쪽 주문서 + 오른쪽 실시간 미리보기": 작업 화면이 첫 화면보다 단조롭다는 지적).
@@ -22,13 +22,16 @@ const SIZE_IMAGE: Record<string, string> = {
 };
 const ASPECT_CLASS = { "1:1": "aspect-square", "4:5": "aspect-[4/5]", "3:4": "aspect-[3/4]", "16:9": "aspect-video", "9:16": "aspect-[9/16]" } as const;
 
+/** 아직 제목을 안 적었을 때 밑그림에만 쓰는 자리 글 (들어갈 글 목록에는 안 나옴) */
+const TITLE_HOLDER = "큰 제목";
+
 /** 미리보기용 밑그림 글: 직접 넣기면 적은 문구, 자동이면 알릴 내용 첫 줄을 두 줄로 */
-function previewDraft(shop: ShopInput, brief: Brief, purpose: Purpose): DraftInput {
+function previewDraft(shop: ShopInput, brief: Brief): DraftInput {
   if (brief.copyMode === "own") {
     const c = ownCopy(brief.own);
-    return draftFrom(shop, c, c.titles[0] || "큰 제목", briefSituationText(brief));
+    return draftFrom(shop, c, c.titles[0] || TITLE_HOLDER, briefSituationText(brief));
   }
-  const first = brief.content.split(/[\n.!?]/)[0]?.trim().slice(0, 24) || "큰 제목";
+  const first = brief.content.split(/[\n.!?]/)[0]?.trim().slice(0, 24) || TITLE_HOLDER;
   const words = first.split(/\s+/);
   let a = "";
   let b = "";
@@ -36,13 +39,13 @@ function previewDraft(shop: ShopInput, brief: Brief, purpose: Purpose): DraftInp
     if (!b && (a + " " + w).trim().length <= 12) a = (a + " " + w).trim();
     else b = (b + " " + w).trim();
   }
-  const label = PURPOSES.find((p) => p.id === purpose)?.label ?? "";
-  return draftFrom(shop, { label: "", tag: label, titles: [], subs: [], points: [] }, [a, b.slice(0, 12)].filter(Boolean).join("\n"), briefSituationText(brief));
+  // 머리글은 고른 상황만 (기본 용도 "시즌 이벤트"는 포스터에 들어가지 않는 말, 2026-11-22 점검)
+  return draftFrom(shop, { label: "", tag: "", titles: [], subs: [], points: [] }, [a, b.slice(0, 12)].filter(Boolean).join("\n"), briefSituationText(brief));
 }
 
 export function LivePreview(p: { size: string; brief: Brief; shop: ShopInput; purpose: Purpose; looks: CustomerLook[]; cost: number; busy: boolean; onSubmit: () => void }) {
   const full = isFullSize(p.size);
-  const draft = useMemo(() => (full ? fitDraft(p.size, previewDraft(p.shop, p.brief, p.purpose), p.brief.industry) : null), [full, p.size, p.shop, p.brief, p.purpose]);
+  const draft = useMemo(() => (full ? fitDraft(p.size, previewDraft(p.shop, p.brief), p.brief.industry) : null), [full, p.size, p.shop, p.brief]);
   const aspect = full ? FULL_SIZE_ASPECT[p.size as keyof typeof FULL_SIZE_ASPECT] : "4:5";
   const [src, setSrc] = useState<string | null>(null);
   const key = draft ? JSON.stringify([draft, aspect, p.brief.industry]) : "";
@@ -69,7 +72,7 @@ export function LivePreview(p: { size: string; brief: Brief; shop: ShopInput; pu
   // 예시 그림은 모두 세로 포스터라, 가로(16:9)·세로 긴(9:16) 온라인 크기에서는 잘라 넣지 않고 적은 내용으로 그린 밑그림을 보여 준다 (P-031)
   const posterShaped = aspect === "3:4" || aspect === "4:5" || aspect === "1:1";
   const example = !posterShaped ? null : (p.brief.situation && situationThumbs(p.brief.industry).find((t) => t.s.id === p.brief.situation)?.img) || (unique[0] ? lookImage(unique[0], p.brief.industry) : null);
-  const texts = draft ? draftTexts(draft) : [];
+  const texts = draft ? draftTexts(draft).filter((t) => t !== TITLE_HOLDER) : [];
   return (
     <div className="flex min-h-full flex-col gap-6 px-8 py-8">
       <div className="flex items-baseline justify-between gap-3">

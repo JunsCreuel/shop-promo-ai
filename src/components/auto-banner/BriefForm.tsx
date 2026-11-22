@@ -159,10 +159,10 @@ const OWN_LABEL_EXAMPLE: Record<Purpose, string> = {
 
 /** 상황 카드 아래 짧은 분류: 무엇이 크게 그려지는지 (2026-11-20 상황별 홍보물) */
 const HERO_KIND: Record<SituationHero, string> = {
-  product: "메뉴·상품을 크게",
-  number: "가격·혜택을 크게",
-  person: "사진 속 인물 · 사진 필수",
-  info: "안내 글 중심",
+  product: "메뉴·상품 사진이 크게 들어가요",
+  number: "가격과 혜택이 먼저 보여요",
+  person: "소개할 분 사진이 꼭 필요해요",
+  info: "안내 문구 위주로 만들어요",
 };
 
 type Props = {
@@ -263,7 +263,7 @@ export function BriefForm(p: Props) {
       }}
       noValidate
     >
-      <Row title="업종" required error={bad("업종")}>
+      <Row title="어떤 가게인가요?" required error={bad("업종")}>
         <div className="grid grid-cols-5 gap-x-2 gap-y-4 lg:grid-cols-10 lg:gap-x-3 xl:grid-cols-5 2xl:grid-cols-10" role="group" aria-label="업종">
           {INDUSTRIES.map((i) => {
             const on = p.brief.industry === i.id;
@@ -284,7 +284,7 @@ export function BriefForm(p: Props) {
       </Row>
 
       {/* 알릴 것 = 업종별 상황 (2026-11-20 사용자 "물건 고르듯 디자인을 고르기보다 사장님의 니즈에 맞게", docs/agents/situations.md) */}
-      <Row title="알릴 것" error={bad("사진")}>
+      <Row title="무엇을 알릴까요?" error={bad("사진")}>
         <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 sm:gap-3" role="group" aria-label="알릴 것">
           {thumbs.map(({ s: x, img }) => {
             const on = p.brief.situation === x.id;
@@ -345,7 +345,7 @@ export function BriefForm(p: Props) {
         </Row>
       )}
 
-      <Row title={p.personal ? "이름·연락처" : "가게"} required error={bad("가게 이름")}>
+      <Row title={p.personal ? "이름·연락처" : "가게 정보"} required error={bad("가게 이름")}>
         <div className="grid gap-4 sm:grid-cols-2 sm:gap-x-6">
           <Label text={nameLabel} count={`${p.shop.name.length}/40`} error={bad("가게 이름")}>
             <input className={INPUT} value={p.shop.name} maxLength={40} onChange={(e) => p.onShop({ name: e.target.value })} placeholder={p.personal ? "예) 김지은 · 활동명" : `예) ${ex.name}`} aria-label={nameLabel} aria-invalid={bad("가게 이름")} />
@@ -361,7 +361,7 @@ export function BriefForm(p: Props) {
         </div>
       </Row>
 
-      <Row title="문구" required error={bad("큰 제목")}>
+      <Row title="홍보 문구는 누가 쓸까요?" required error={bad("큰 제목")}>
         <div className="grid grid-cols-2 gap-2 sm:gap-3" role="group" aria-label="문구">
           {COPY_MODES.map((x) => {
             const on = p.brief.copyMode === x.id;
@@ -414,7 +414,7 @@ export function BriefForm(p: Props) {
         )}
       </Row>
 
-      <Row title={needExtra ? "더 알릴 내용" : "알릴 내용"} required={p.brief.copyMode !== "own" && !needExtra} optional={p.brief.copyMode === "own" || needExtra} error={bad("알릴 내용")} count={`${p.brief.content.length}/${CONTENT_MAX}`}>
+      <Row title={needExtra ? "더 알릴 내용이 있나요?" : "어떤 내용인가요?"} required={p.brief.copyMode !== "own" && !needExtra} optional={p.brief.copyMode === "own" || needExtra} error={bad("알릴 내용")} count={`${p.brief.content.length}/${CONTENT_MAX}`}>
         <textarea
           value={p.brief.content}
           maxLength={CONTENT_MAX}
@@ -451,7 +451,7 @@ export function BriefForm(p: Props) {
       )}
 
       {form.offer && (
-      <Row title="혜택·기간">
+      <Row title="혜택과 기간">
         <div className="grid gap-4 sm:grid-cols-2 sm:gap-x-6">
           <Label text="혜택">
             <input className={INPUT} value={p.shop.benefit} maxLength={60} onChange={(e) => p.onShop({ benefit: e.target.value })} placeholder={ex.benefit ? `예) ${ex.benefit}` : undefined} aria-label="혜택" />
@@ -507,7 +507,7 @@ export function BriefForm(p: Props) {
       )}
 
       {/* 만들 것·디자인은 내용 아래로 (2026-11-20 사용자 선택 C-1: 사장님 생각 순서 = 업종 → 알릴 상황 → 내용 → 크기·디자인) */}
-      <Row title="만들 것">
+      <Row title="무엇으로 만들까요?">
         {/* 휴대폰·좁은 태블릿은 옆으로 넘기고, 넓은 화면은 칸으로. 업데이트 예정 상품은 맨 뒤에 누를 수 없는 카드로 */}
         <div className="-mx-5 flex snap-x scroll-px-5 gap-3 overflow-x-auto px-5 pb-1 lg:mx-0 lg:grid lg:scroll-px-0 lg:grid-cols-6 lg:gap-4 lg:overflow-visible lg:px-0 lg:pb-0 xl:grid-cols-3 2xl:grid-cols-6" role="group" aria-label="만들 것">
           {GOODS.map((g) => {
@@ -556,7 +556,7 @@ export function BriefForm(p: Props) {
             <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
               <p className="text-sm text-body">{briefLooks([], maxLooks, p.brief.industry, sit).map((l) => LOOK_INFO[l].name).join(" · ")}</p>
               <button type="button" onClick={() => setLookOpen(true)} className="press h-10 rounded-btn border border-line bg-white px-4 text-sm font-medium text-ink hover:border-ink">
-                직접 고르기
+                직접 고를게요
               </button>
             </div>
           ) : (
