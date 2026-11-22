@@ -72,7 +72,7 @@ describe("디자인을 안 고르면 상황에 어울리는 디자인", () => {
     expect(slotLooks([], 2, perm)).toEqual(perm.looks.slice(0, 2));
   });
   it("고른 디자인이 있으면 그것이 먼저", () => {
-    expect(slotLooks(["minimal"], 2, perm)).toEqual(["minimal", "minimal"]);
+    expect(slotLooks(["minimal"], 2, perm)).toEqual(["minimal", perm.looks.find((l) => l !== "minimal")]);
   });
 });
 
@@ -153,7 +153,7 @@ describe("업종군 · 장마다 디자인", () => {
   it("병원에서 상황을 안 고르면 의료 기본, 예전에 고른 일반 디자인은 무시", () => {
     expect(briefLooks([], 4, "clinic")).toEqual(["medclean", "medgrid", "medchart", "minimal"]);
     expect(briefLooks(["studio", "retro"], 4, "clinic")).toEqual(["medclean", "medgrid", "medchart", "minimal"]);
-    expect(briefLooks(["studio"], 2, "hair")).toEqual(["studio", "studio"]);
+    expect(briefLooks(["studio"], 2, "hair")).toEqual(["studio", "bleed"]);
   });
 });
 

@@ -105,9 +105,17 @@ export const TRIAL_LOOKS: readonly CustomerLook[] = ["studio", "bleed"];
  * 고른 기법으로 장수만큼 채운다 (고른 게 장수보다 적으면 돌아가며).
  * 안 고르면: 상황이 있으면 그 상황에 어울리는 넷(무료 체험은 앞 둘, 2026-11-20 상황별 홍보물), 없으면 기본 넷 · 무료 체험 매거진 커버 + 풀 사진.
  */
-export function slotLooks(chosen: readonly CustomerLook[], count: number, situation?: Pick<Situation, "looks">): CustomerLook[] {
-  const base = chosen.length ? [...chosen] : situation ? [...situation.looks] : count <= 2 ? [...TRIAL_LOOKS] : [...DEFAULT_LOOKS];
-  return Array.from({ length: count }, (_, i) => base[i % base.length]);
+/**
+ * 4칸 규칙 (2026-11-22 사용자 결정 13 ① "같은 기법으로 4칸을 채우지 않기", 리서치 5-4: 123국밥 결과가 4칸 모두 스티커 배지).
+ * 고른 디자인이 칸보다 적으면 되풀이하지 않고 상황(없으면 기본)의 디자인 → 그 업종에서 고를 수 있는 디자인 순서로 다른 것을 채운다.
+ * 고를 수 있는 디자인이 칸보다 적을 때만 되풀이한다.
+ */
+export function slotLooks(chosen: readonly CustomerLook[], count: number, situation?: Pick<Situation, "looks">, pool: readonly CustomerLook[] = []): CustomerLook[] {
+  const fill = situation ? situation.looks : count <= 2 ? TRIAL_LOOKS : DEFAULT_LOOKS;
+  const out: CustomerLook[] = [];
+  for (const l of [...chosen, ...fill, ...pool]) if (out.length < count && !out.includes(l)) out.push(l);
+  for (let i = 0; out.length < count && out.length > 0; i++) out.push(out[i]);
+  return out;
 }
 
 /** 밑그림 배치: 장마다 다르게 (콜라주·실사 콜라주는 밑그림 배치를 따라가므로 같은 기법이 두 번 나와도 다르게 보이게) */
@@ -237,5 +245,5 @@ const MEDICAL_DEFAULT: Pick<Situation, "looks"> = { looks: ["medclean", "medgrid
 export function briefLooks(chosen: readonly CustomerLook[], count: number, industry: IndustryId | "", situation?: Situation): CustomerLook[] {
   const choices = lookChoices(industry, situation);
   const ok = chosen.filter((l) => choices.includes(l));
-  return slotLooks(ok, count, situation ?? (familyOf(industry) === "medical" ? MEDICAL_DEFAULT : undefined));
+  return slotLooks(ok, count, situation ?? (familyOf(industry) === "medical" ? MEDICAL_DEFAULT : undefined), choices);
 }

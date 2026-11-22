@@ -34,9 +34,14 @@ describe("기법 채우기", () => {
     }
     expect(isCustomerLook("plain")).toBe(false);
   });
-  it("고른 게 장수보다 적으면 돌아가며 채운다", () => {
-    expect(slotLooks(["studio"], 4)).toEqual(["studio", "studio", "studio", "studio"]);
-    expect(slotLooks(["now", "real"], 4)).toEqual(["now", "real", "now", "real"]);
+  // 2026-11-22 사용자 결정 13 ① 4칸 규칙: 같은 디자인으로 칸을 채우지 않는다 (예전: 돌아가며 되풀이)
+  it("고른 게 장수보다 적으면 되풀이하지 않고 다른 디자인으로 채운다", () => {
+    expect(slotLooks(["studio"], 4)).toEqual(["studio", "retro", "arch", "sticker"]);
+    expect(slotLooks(["now", "real"], 4)).toEqual(["now", "real", "studio", "retro"]);
+    for (const n of [2, 4]) expect(new Set(slotLooks(["sticker"], n)).size).toBe(n);
+  });
+  it("고를 수 있는 디자인이 칸보다 적을 때만 되풀이", () => {
+    expect(slotLooks([], 3, { looks: ["minimal"] }, ["minimal"])).toEqual(["minimal", "minimal", "minimal"]);
   });
   it("새 엔진 상품은 포스터 A2 · SNS 피드만", () => {
     expect(isFullSize("a2")).toBe(true);
