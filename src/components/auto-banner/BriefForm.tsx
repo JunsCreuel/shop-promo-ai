@@ -9,6 +9,7 @@ import { LookSketch } from "./LookSketch";
 import { PhotoTools } from "./PhotoTools";
 import { CREDIT_COST } from "@/lib/credits/plans";
 import { UPCOMING_LABEL } from "@/config/site";
+import { Icon, type IconName } from "@/components/ui/Icon";
 import { CONTENT_MAX, COPY_MODES, INDUSTRIES, MODEL_MAX, OWN_MAX, OWN_POINTS, OWN_TITLE_LINES, briefForm, type Brief, type OwnCopy } from "./brief";
 
 /**
@@ -157,6 +158,9 @@ const OWN_LABEL_EXAMPLE: Record<Purpose, string> = {
   membership: "정기권 안내",
 };
 
+/** 상황 카드 아이콘: 무엇이 크게 들어가는지 (2026-11-22 결정 8) */
+const HERO_ICON: Record<SituationHero, IconName> = { product: "image", number: "card", person: "users", info: "info" };
+
 /** 상황 카드 아래 짧은 분류: 무엇이 크게 그려지는지 (2026-11-20 상황별 홍보물) */
 const HERO_KIND: Record<SituationHero, string> = {
   product: "메뉴·상품 사진이 크게 들어가요",
@@ -286,7 +290,7 @@ export function BriefForm(p: Props) {
       {/* 알릴 것 = 업종별 상황 (2026-11-20 사용자 "물건 고르듯 디자인을 고르기보다 사장님의 니즈에 맞게", docs/agents/situations.md) */}
       <Row title="무엇을 알릴까요?" error={bad("사진")}>
         <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 sm:gap-3" role="group" aria-label="알릴 것">
-          {thumbs.map(({ s: x, img }) => {
+          {thumbs.map(({ s: x }) => {
             const on = p.brief.situation === x.id;
             const why = picks.find((k) => k.id === x.id)?.why;
             return (
@@ -300,14 +304,9 @@ export function BriefForm(p: Props) {
                 aria-pressed={on}
                 className={`relative flex items-center gap-3 rounded-btn p-2.5 text-left transition-colors duration-150 ${on ? "border-2 border-ink p-[9px]" : "border border-line hover:border-ink"}`}
               >
-                {/* 상황 카드 그림 = 그 상황에 어울리는 디자인의 업종 예시 (2026-11-20 C-3, 우리 결과물만) */}
-                <span className="block w-12 shrink-0 overflow-hidden rounded-btn bg-subtle sm:w-14">
-                  {img ? (
-                    // eslint-disable-next-line @next/next/no-img-element -- 우리가 만든 예시 그림 (가짜 가게)
-                    <img src={img} alt="" width={112} height={140} loading="lazy" className="block aspect-[4/5] w-full object-cover" />
-                  ) : (
-                    <span className="block aspect-[4/5] w-full" />
-                  )}
+                {/* 상황 카드는 그림 대신 무엇이 크게 들어가는지 아이콘 (2026-11-22 사용자 결정 8 ②: 업종마다 같은 대표 상품 그림이 카드 6~9장에 되풀이돼 "다 똑같네"로 보임) */}
+                <span className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-full ${on ? "bg-ink text-white" : "bg-subtle text-body"}`}>
+                  <Icon name={HERO_ICON[x.hero]} />
                 </span>
                 <span className="min-w-0 pr-5">
                   {/* 이번 달 만들 것 (해자 2) */}
