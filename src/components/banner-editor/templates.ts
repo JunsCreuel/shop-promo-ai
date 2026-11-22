@@ -36,7 +36,8 @@ export const BANNER_SIZES: BannerSize[] = [
   printSize("a3", "포스터 A3 297×420mm", 297, 420, 300),
   printSize("a4", "A4 안내문 210×297mm", 210, 297, 300),
   printSize("pop", "테이블 POP A5 148×210mm", 148, 210, 300),
-  { id: "sns", group: "online", label: "SNS 피드 1:1", mm: null, dpi: 0, width: 1080, height: 1080 },
+  { id: "sns", group: "online", label: "인스타 피드 1:1", mm: null, dpi: 0, width: 1080, height: 1080 },
+  { id: "sns45", group: "online", label: "인스타 피드 4:5", mm: null, dpi: 0, width: 1080, height: 1350 },
   // 온라인 크기 (2026-11-20 P-031): 새 엔진으로만 만든다 (fullEngine FULL_SIZE_IDS)
   { id: "web", group: "online", label: "블로그·웹 배너 16:9", mm: null, dpi: 0, width: 1920, height: 1080 },
   { id: "story", group: "online", label: "스토리·세로 배너 9:16", mm: null, dpi: 0, width: 1080, height: 1920 },

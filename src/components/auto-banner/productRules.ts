@@ -46,7 +46,8 @@ export type ProductRule = {
 
 export const PRODUCT_RULES: readonly ProductRule[] = [
   { id: "a2", name: "포스터", built: true, text: "full", notes: ["기준 — 상황 표 그대로"] },
-  { id: "sns", name: "인스타 피드", built: true, text: "few", aspects: ["1:1", "4:5"], notes: ["게시글 본문 + 해시태그도 같이 (아직)", "한 장 + 2~3장 넘겨 보기 (아직)", "4:5 (아직)"] },
+  { id: "sns", name: "인스타 피드 1:1", built: true, text: "few", aspects: ["1:1"], notes: ["게시글 본문 + 해시태그도 같이 (아직)", "한 장 + 2~3장 넘겨 보기 (아직)"] },
+  { id: "sns45", name: "인스타 피드 4:5", built: true, text: "few", aspects: ["4:5"], notes: ["2026-11-22 추가 (실제 매장 피드는 4:5 가 더 많음)", "글 양은 1:1 과 같게"] },
   { id: "story", name: "스토리", built: true, text: "few", action: true, aspects: ["9:16"], notes: ["위아래 버튼 자리 비움"] },
   { id: "web", name: "블로그·웹 배너", built: true, text: "full", aspects: ["16:9"], notes: ["아직 질문 안 함"] },
   {

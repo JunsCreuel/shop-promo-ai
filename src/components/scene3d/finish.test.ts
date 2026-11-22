@@ -5,7 +5,8 @@ import { finishRegion, styleForFont } from "./finish";
 
 /** 3D 마무리 렌더: 이미지 AI 에 보내는 부분이 입체 제목·주인공을 다 담는지 */
 describe("마무리 렌더로 보내는 부분", () => {
-  for (const size of BANNER_SIZES) {
+  // 인스타 피드 4:5 는 새 엔진(전체 렌더)으로만 만든다 — 예전 3D 마무리로 보내지 않음 (2026-11-22)
+  for (const size of BANNER_SIZES.filter((s) => s.id !== "sns45")) {
     it(`${size.id}`, () => {
       const r = finishRegion(size);
       if (size.width / size.height > 1.6) return expect(r).toBeNull(); // 가로 현수막은 아직 밑그림 그대로

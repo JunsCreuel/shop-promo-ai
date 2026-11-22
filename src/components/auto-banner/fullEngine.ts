@@ -11,8 +11,9 @@ import { DRAFT_LAYOUT_IDS, type DraftAspect, type DraftInput, type DraftLayout, 
  * 화면·서버가 같이 쓴다 (순수 값·계산만).
  */
 // 온라인 크기 (2026-11-20 P-031, 상담 "온라인 수요가 더 클 것"): 블로그·웹 배너(가로 16:9) · 스토리·세로 배너(9:16)
-export const FULL_SIZE_IDS = ["a2", "sns", "web", "story"] as const;
-export const FULL_SIZE_ASPECT: Record<(typeof FULL_SIZE_IDS)[number], DraftAspect> = { a2: "3:4", sns: "1:1", web: "16:9", story: "9:16" };
+// 인스타 피드 4:5 (2026-11-22 사용자 결정 2 ② "1:1 유지 + 4:5 추가", 리서치: 실제 매장 피드는 4:5 가 더 많음)
+export const FULL_SIZE_IDS = ["a2", "sns", "sns45", "web", "story"] as const;
+export const FULL_SIZE_ASPECT: Record<(typeof FULL_SIZE_IDS)[number], DraftAspect> = { a2: "3:4", sns: "1:1", sns45: "4:5", web: "16:9", story: "9:16" };
 export function isFullSize(sizeId: string | undefined): sizeId is (typeof FULL_SIZE_IDS)[number] {
   return (FULL_SIZE_IDS as readonly string[]).includes(sizeId ?? "");
 }

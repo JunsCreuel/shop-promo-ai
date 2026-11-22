@@ -88,7 +88,7 @@ const GOODS: Good[] = [
     ),
   },
   { id: "web", kind: "온라인", name: "웹 광고배너", spec: "가로 16:9", img: <Img src="/create/goods/banner-nail.webp" className={`w-[90%] ${shot}`} /> },
-  { id: "sns", kind: "온라인", name: "인스타 피드", spec: "1080 × 1080px", img: <Img src="/create/goods/sns-grooming.webp" className={`w-[72%] ${shot}`} /> },
+  { id: "sns", kind: "온라인", name: "인스타 피드", spec: "1:1 · 4:5", img: <Img src="/create/goods/sns-grooming.webp" className={`w-[72%] ${shot}`} /> },
   // 블로그 사진 (2026-11-20 P-035): 누르면 따로 만드는 화면으로. 그림 = 실제 사이트에서 정보성 예시 글(집에서 라떼 만드는 법)로 그린 사진 두 장
   {
     id: "blogphoto",
@@ -227,7 +227,7 @@ export function BriefForm(p: Props) {
   };
   const setOwn = (patch: Partial<OwnCopy>) => p.onBrief({ own: { ...own, ...patch } });
   const setMenu = (i: number, patch: Partial<MenuItem>) => p.onShop({ menus: p.shop.menus.map((m, j) => (j === i ? { ...m, ...patch } : m)) });
-  const good = GOODS.find((g) => g.id === p.size && !g.soon) ?? GOODS[0];
+  const good = GOODS.find((g) => (g.id === p.size || (g.id === "sns" && p.size === "sns45")) && !g.soon) ?? GOODS[0];
   const industry = INDUSTRIES.find((i) => i.id === p.brief.industry)?.label;
   const sit = situationById(p.brief.situation);
   // 하단 요약은 고른 상황만 (2026-11-22 점검: 상황을 안 골랐는데 기본 용도 "시즌 이벤트"가 나옴)
@@ -511,7 +511,8 @@ export function BriefForm(p: Props) {
         {/* 휴대폰·좁은 태블릿은 옆으로 넘기고, 넓은 화면은 칸으로. 업데이트 예정 상품은 맨 뒤에 누를 수 없는 카드로 */}
         <div className="-mx-5 flex snap-x scroll-px-5 gap-3 overflow-x-auto px-5 pb-1 lg:mx-0 lg:grid lg:scroll-px-0 lg:grid-cols-6 lg:gap-4 lg:overflow-visible lg:px-0 lg:pb-0 xl:grid-cols-3 2xl:grid-cols-6" role="group" aria-label="만들 것">
           {GOODS.map((g) => {
-            const on = p.size === g.id;
+            // 인스타 피드는 카드 하나에 비율 둘 (1:1 · 4:5, 2026-11-22)
+            const on = p.size === g.id || (g.id === "sns" && p.size === "sns45");
             // 메뉴판은 만들어 두었지만 닫힘 (productRules MENU_OPEN): 관리자에게만 열린 카드
             const soon = g.soon && !((g.id === "menu" && p.menuOpen) || (g.id === "cards" && p.cardsOpen) || (g.id === "coupon" && p.couponOpen));
             const lock = soon ? UPCOMING_LABEL : p.sizeLock(g.id);
@@ -537,6 +538,15 @@ export function BriefForm(p: Props) {
             );
           })}
         </div>
+        {(p.size === "sns" || p.size === "sns45") && (
+          <div className="mt-4 flex gap-2" role="radiogroup" aria-label="인스타 피드 비율">
+            {([["sns", "정사각 1:1"], ["sns45", "세로 4:5"]] as const).map(([id, label]) => (
+              <button key={id} type="button" role="radio" aria-checked={p.size === id} onClick={() => p.onSize(id)} className={`press h-10 rounded-btn border px-4 text-sm font-medium ${p.size === id ? "border-ink text-ink" : "border-line text-body hover:border-ink"}`}>
+                {label}
+              </button>
+            ))}
+          </div>
+        )}
       </Row>
 
       {/* 디자인: 상황에 맞춰 넷을 고르고, 원하는 사람만 "직접 고르기" (2026-11-20) */}
@@ -592,7 +602,7 @@ export function BriefForm(p: Props) {
         <div className="flex items-center justify-between gap-4">
           <div className="min-w-0">
             <p className="truncate text-base font-semibold text-ink">
-              {good.name} <span className="hidden font-medium tabular-nums sm:inline">{good.spec}</span>
+              {good.name} <span className="hidden font-medium tabular-nums sm:inline">{p.size === "sns45" ? "4:5" : p.size === "sns" ? "1:1" : good.spec}</span>
             </p>
             <p className="truncate text-sm text-muted">{[industry, purpose].filter(Boolean).join(" · ")}</p>
           </div>
