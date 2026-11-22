@@ -98,7 +98,9 @@ const DESIGNS: Record<ResearchLook, (c: Ctx) => string[]> = {
   ],
   /** 다이너 (SC-17: AR-27·AR-55) */
   diner: () => [
-    "Technique: diner sign. Two or three thick horizontal color bands run across the poster, one of them a simple checkerboard pattern. The headline is set in rounded, chunky, bold display letters like an old diner sign (in Korean), with a thin outline.",
+    "Technique: diner sign. Two or three thick horizontal color bands run across the poster, one of them a simple checkerboard pattern. ONLY the headline is set in rounded, chunky, bold display letters like an old diner sign (in Korean), with a thin outline; keep every syllable's exact shape and spelling.",
+    // 2026-11-22 실제 사이트 카페 시험: 다이너 글씨를 가게 이름에도 써서 "볕드는 오후"의 "볕"이 "뵅"으로 그려짐 (두 번 다 글자 검사 탈락)
+    "Every other text, including the shop name and the price, is set in a plain, clean Korean gothic so every letter stays exactly as given.",
     "The product is a big, sharp cut-out photograph that overlaps the bands.",
     "A warm, cheerful palette: a cream base plus a red and one more color. The price in a bold rounded label.",
     "No neon glow, 3D effects or glitter.",
@@ -109,6 +111,8 @@ const DESIGNS: Record<ResearchLook, (c: Ctx) => string[]> = {
     "A bright solid background with two or three simple primary-colored shapes (a circle, a squiggle, a star). Energetic but organized.",
     "The headline big and bold in one clear block; the price in one bold label; the other texts grouped together.",
     "Every cut-out shows the same real product; do not invent other products.",
+    // 2026-11-22 실제 사이트 카페 시험: 누끼를 여러 장 되풀이하면서 글 덩어리까지 세 번씩 되풀이 (두 번 다 글자 검사 탈락)
+    "Only the photographs repeat. All the texts appear together in ONE block, each text exactly once; never put text on the cut-outs or copy a text block next to each cut-out.",
   ],
   /** 스크랩북 (NL-12·AR-18) */
   scrapbook: () => [
