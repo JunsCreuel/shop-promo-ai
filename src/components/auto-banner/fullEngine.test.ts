@@ -3,7 +3,7 @@ import { DRAFT_PALETTES, draftTexts, layoutDraft } from "@/components/admin/full
 import { EMPTY_SHOP } from "./options";
 import { ownCopy, EMPTY_OWN } from "./brief";
 import { existsSync } from "node:fs";
-import { CUSTOMER_LOOKS, DEFAULT_LOOKS, FULL_SIZE_ASPECT, FULL_SIZE_IDS, INDUSTRY_LOOK_REFS, LOOK_INFO, draftFrom, isCustomerLook, isFullSize, lookImage, ownerLines, SITUATION_REFS, situationThumbs, slotLooks } from "./fullEngine";
+import { CUSTOMER_LOOKS, DEFAULT_LOOKS, FULL_SIZE_ASPECT, FULL_SIZE_IDS, INDUSTRY_LOOK_REFS, LOOK_INFO, draftFrom, isCustomerLook, isFullSize, lookImage, ownerLines, pickTitle, SITUATION_REFS, situationThumbs, slotLooks } from "./fullEngine";
 import { TECH_LOOKS } from "@/components/admin/fullDraft";
 import { DRAFT_SIZES } from "@/components/admin/fullDraft";
 import { sizeById } from "@/components/banner-editor/templates";
@@ -203,5 +203,18 @@ describe("새 엔진 크기 (2026-11-20 P-031 온라인 크기)", () => {
       if (id !== "a2") expect(Math.abs(size!.width / size!.height - w / h), id).toBeLessThan(0.01); // 포스터 A2(종이 비율)는 3:4 로 그린다
       expect(FULL_ASPECTS as readonly string[], id).toContain(aspect);
     }
+  });
+});
+
+// 2026-11-22 사용자 결정 12 ①: 결과물 제목은 상황 이름이 아니라 내용에서
+describe("큰 제목 고르기", () => {
+  it("상황 이름과 같은 후보는 건너뛴다 (띄어쓰기·줄바꿈 무시)", () => {
+    expect(pickTitle(["첫 방문 할인", "처음 오신 날\n커트 5,000원 할인"], "첫 방문 할인")).toBe("처음 오신 날\n커트 5,000원 할인");
+    expect(pickTitle(["첫방문\n할인", "오늘만 커트 반값"], "첫 방문 할인")).toBe("오늘만 커트 반값");
+  });
+  it("상황이 없거나 모두 같으면 첫 후보", () => {
+    expect(pickTitle(["겨울 굴국밥 출시", "따끈한 한 그릇"])).toBe("겨울 굴국밥 출시");
+    expect(pickTitle(["휴무 안내"], "휴무 안내")).toBe("휴무 안내");
+    expect(pickTitle([], "휴무 안내")).toBe("");
   });
 });

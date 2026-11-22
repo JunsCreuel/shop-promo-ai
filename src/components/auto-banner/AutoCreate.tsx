@@ -19,7 +19,7 @@ import { moodFrom, parsePrompt, type Parsed } from "./parse";
 import { clearPrompt, peekPrompt } from "./promptStore";
 import { BriefForm } from "./BriefForm";
 import { EMPTY_BRIEF, INDUSTRIES, briefSituationText, briefText, missingOf, ownCopy, shopForForm, type Brief, type IndustryId } from "./brief";
-import { FULL_SIZE_ASPECT, LOOK_INFO, briefLooks, draftFrom, fullCost, fullCount, isFullSize, ownerLines } from "./fullEngine";
+import { FULL_SIZE_ASPECT, LOOK_INFO, briefLooks, draftFrom, fullCost, fullCount, isFullSize, ownerLines, pickTitle } from "./fullEngine";
 import { CLOSED_INDUSTRIES, situationById } from "./situations";
 import { MakeProgress } from "./MakeProgress";
 import { makeSteps, type SlotState } from "./makeSteps";
@@ -297,7 +297,7 @@ export default function AutoCreate({ initialName = "", initialIndustry = "", per
       // 상황 때문에 숨긴 칸(메뉴·혜택)은 AI 가 채운 것도 넣지 않는다 (2026-11-20 C-2)
       const shopNow = shopForForm(mergeAi({ ...shop, ...rule }, r.result.shop), brief);
       const sitNow = briefSituationText(brief);
-      const draft = fitDraft(fullSize, draftFrom(shopNow, copy, copy.titles[0] ?? "", sitNow), brief.industry);
+      const draft = fitDraft(fullSize, draftFrom(shopNow, copy, brief.copyMode === "own" ? (copy.titles[0] ?? "") : pickTitle(copy.titles, situationById(brief.situation)?.label), sitNow), brief.industry);
       const trial = Boolean(initialCredits && !initialCredits.unlimited && initialCredits.plan === "free");
       const photo = photosRef.current[0] ? await photoData(photosRef.current[0], 1600, 0.88).catch(() => null) : null;
       if (id !== req.current) return;

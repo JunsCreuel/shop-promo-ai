@@ -135,6 +135,16 @@ export function paletteFor(industry: IndustryId | "", i = 0): DraftPaletteId {
   return i < 4 ? base : "cream";
 }
 
+/**
+ * 큰 제목 고르기 (2026-11-22 사용자 결정 12 ① "결과물 제목은 내용에서"): 분석이 상황 이름("첫 방문 할인", "휴무 안내")을 제목으로 되풀이하면
+ * 결과가 다 같아 보인다 → 상황 이름과 같은 후보는 건너뛰고 다음 후보. 모두 같으면 첫 후보 그대로 (지어내지 않음).
+ */
+export function pickTitle(titles: readonly string[], situationLabel = ""): string {
+  const key = (t: string) => t.replace(/[\s·.,!?~\n]/g, "");
+  const sit = key(situationLabel);
+  return titles.find((t) => t.trim() && (!sit || key(t) !== sit)) ?? titles[0] ?? "";
+}
+
 /** 밑그림에 들어갈 글 (머리글 · 큰 제목 두 줄 · 특징 두 줄 · 가격 · 가게 이름). 가격은 첫 메뉴 가격, 없으면 혜택 */
 /** sit = 상황 칸에 적은 값 (situationText): 머리글과 특징 줄 앞자리에 그대로 넣어 글자 검사가 포스터에 있는지 확인하게 한다 (2026-11-20) */
 export function draftFrom(shop: ShopInput, copy: AiCopy | null, title: string, sit?: SituationText | null): DraftInput {
