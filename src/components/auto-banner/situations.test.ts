@@ -145,7 +145,7 @@ describe("업종군 · 의료 기법", () => {
   it("의료진 프로필은 사람 소개에서만 고를 수 있다", () => {
     expect(lookChoices("clinic", situationById("clinic-staff"))).toContain("medprofile");
     expect(lookChoices("clinic", situationById("clinic-condition"))).not.toContain("medprofile");
-    expect(lookChoices("hair", undefined)).toEqual([...CUSTOMER_LOOKS]);
+    expect(lookChoices("etc", undefined)).toEqual([...CUSTOMER_LOOKS]);
   });
 });
 

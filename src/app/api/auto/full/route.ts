@@ -12,6 +12,7 @@ import { DRAFT_LAYOUT_IDS, type DraftLayout } from "@/components/admin/fullDraft
 import { ALL_CUSTOMER_LOOKS } from "@/components/auto-banner/fullEngine";
 import { PHOTO_LOOKS } from "@/components/admin/fullDraft";
 import { situationById } from "@/components/auto-banner/situations";
+import { INDUSTRIES, type IndustryId } from "@/components/auto-banner/brief";
 
 /**
  * POST /api/auto/full — 손님 화면의 새 홍보물 한 장 (2026-11-19 사용자 결정 "테스트한 걸 소비자 화면으로").
@@ -46,6 +47,10 @@ const bodySchema = z.object({
   situation: z.string().trim().max(40).default(""),
   /** 사장님이 적은 줄 (상황 칸 값·혜택·기간) — 그림에 한 번만 나와야 한다. 넣을 글(texts) 안에 있는 것만 쓴다 */
   once: z.array(z.string().trim().max(40)).max(6).default([]),
+  /** 주문서 업종 (2026-11-22 리서치 업종 규칙: 주인공·팔레트·글꼴·크기 순서) */
+  industryId: z.enum(INDUSTRIES.map((i) => i.id) as [IndustryId, ...IndustryId[]]).optional(),
+  /** 몇 번째 칸 (다시 받기면 더 큼) — 칸마다 팔레트·사진 방향을 돌림 */
+  variant: z.number().int().min(0).max(999).default(0),
 });
 
 export const maxDuration = 240;
@@ -66,7 +71,7 @@ export async function POST(request: Request) {
 
     charge = await chargeCredits(user, "redraw", body.ticket);
     const photo = PHOTO_LOOKS.includes(body.look) ? body.photo : undefined;
-    const out = await fullRender({ image: body.image, texts: body.texts, art: "collage", subject: body.subject, industry: body.industry, aspect: body.aspect, layout: body.layout, price: body.price, was: body.was, look: body.look, photo, bigWord: body.look === "studio" || body.look === "retro" ? body.bigWord : "", noMood: body.noMood || Boolean(sit?.noMood), situation: sit ? { label: sit.label, hero: sit.hero } : undefined, once: body.once.filter((o) => body.texts.some((t) => t.includes(o))) });
+    const out = await fullRender({ image: body.image, texts: body.texts, art: "collage", subject: body.subject, industry: body.industry, aspect: body.aspect, layout: body.layout, price: body.price, was: body.was, look: body.look, photo, bigWord: body.look === "studio" || body.look === "retro" ? body.bigWord : "", noMood: body.noMood || Boolean(sit?.noMood), situation: sit ? { id: sit.id, label: sit.label, hero: sit.hero } : undefined, industryId: body.industryId, variant: body.variant, once: body.once.filter((o) => body.texts.some((t) => t.includes(o))) });
     if (!out.checked || !out.textOk) {
       console.warn("[auto/full] 글자 검사 통과 못 함", body.look, out.readError ?? "", out.missing.join("/"), out.extraNumbers.join("/"), out.priceIssues.join("/"));
       await refundCredits(user, charge);

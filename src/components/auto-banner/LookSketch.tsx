@@ -28,6 +28,31 @@ export function LookSketch({ look }: { look: CustomerLook }) {
             <rect x="10" y="86" width="20" height="6" rx="3" className={line} />
           </>
         )}
+        {look === "darktable" && (
+          <>
+            {/* 어두운 바탕(빗금) · 위 큰 붓글씨 제목 · 아래 45도 그릇이 바닥에 살짝 잘림 · 작은 네모 가격표 · 김 */}
+            <path d="M6 30l8-8M6 44l22-22M60 30l14-14M66 96l8-8" className={line} strokeWidth="0.6" />
+            <path d="M12 14c6-3 12 2 18-1s10 1 16-1M14 23c6-2 10 1 16 0" className={line} strokeWidth="2.6" />
+            <path d="M10 82c0 10 60 10 60 0" className={line} />
+            <ellipse cx="40" cy="82" rx="30" ry="8" className={line} />
+            <path d="M34 64c-3-4 3-6 0-10M44 66c-3-4 3-6 0-10" className={line} strokeWidth="0.8" />
+            <rect x="60" y="56" width="12" height="10" className={line} />
+          </>
+        )}
+        {look === "callout" && (
+          <>
+            {/* 위 제목 · 위에서 본 상차림(큰 접시 + 작은 접시) · 가는 선 + 점 라벨 */}
+            <path d="M10 10h40M10 16h24" className={line} strokeWidth="2.4" />
+            <circle cx="40" cy="58" r="16" className={line} />
+            <circle cx="20" cy="38" r="6" className={line} />
+            <circle cx="62" cy="80" r="7" className={line} />
+            <path d="M40 58L66 36M20 38L8 52M62 80L74 92M28 72L10 86" className={line} strokeWidth="0.7" />
+            <circle cx="40" cy="58" r="1.5" className="fill-current text-faint" />
+            <circle cx="20" cy="38" r="1.5" className="fill-current text-faint" />
+            <circle cx="62" cy="80" r="1.5" className="fill-current text-faint" />
+            <path d="M64 32h12M4 54h10M66 94h10M4 88h10" className={line} strokeWidth="1.8" />
+          </>
+        )}
         {look === "minimal" && (
           <>
             {/* 넓은 여백 · 가운데 작은 상품 · 가는 줄 */}

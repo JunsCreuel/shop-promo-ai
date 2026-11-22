@@ -1,0 +1,68 @@
+import { describe, expect, it } from "vitest";
+import { INDUSTRY_RULE_IDS, industryHasPerson, industryLines } from "./industryDesign";
+import { fullPrompt } from "./fullRender";
+
+// 2026-11-22 사용자 "구글 문서에 각 분야에 맞게 어떤 디자인이 나와야 하는지 정리해 뒀잖아, 그걸 프로모에 적용"
+describe("업종별 디자인 규칙 → 그림 지시", () => {
+  it("규칙이 있는 업종마다 주인공·사진 방향·팔레트·글꼴·AI 티 줄이 나온다", () => {
+    expect(INDUSTRY_RULE_IDS).toEqual(expect.arrayContaining(["skin", "nail", "hair", "food", "cafe", "fitness", "store"]));
+    for (const id of INDUSTRY_RULE_IDS) {
+      const lines = industryLines(id, {}).join("\n");
+      expect(lines, id).toMatch(/Hero for/);
+      expect(lines, id).toMatch(/Photo direction/);
+      expect(lines, id).toMatch(/Color palette/);
+      expect(lines, id).toMatch(/Avoid these signs of AI images/);
+    }
+  });
+  it("칸마다 팔레트·사진 방향이 돌아간다 (4칸이 서로 다르게)", () => {
+    const pal = (v: number) => industryLines("food", { variant: v }).find((l) => l.startsWith("Color palette"));
+    const pho = (v: number) => industryLines("food", { variant: v }).find((l) => l.startsWith("Photo direction"));
+    expect(pal(0)).not.toBe(pal(1));
+    expect(pal(1)).not.toBe(pal(2));
+    expect(pal(0)).toBe(pal(3));
+    expect(new Set([0, 1, 2, 3].map(pho)).size).toBe(4);
+  });
+  it("상황마다 크기 순서", () => {
+    expect(industryLines("skin", { situation: "skin-welcome" }).join("\n")).toMatch(/Size order, largest first: the discount rate/);
+    expect(industryLines("food", { situation: "food-lunch" }).join("\n")).toMatch(/serving hours/);
+    expect(industryLines("food", { situation: "food-holiday" }).join("\n")).not.toMatch(/Size order/);
+  });
+  it("사장님 사진·사람 소개·정보 안내면 주인공 줄을 넣지 않는다, 의료·업종 없음이면 아무것도 없음", () => {
+    for (const o of [{ photo: true }, { person: true }, { info: true }]) {
+      const lines = industryLines("hair", o).join("\n");
+      expect(lines).not.toMatch(/Hero for/);
+      expect(lines).not.toMatch(/Photo direction/);
+      expect(lines).toMatch(/Color palette/);
+    }
+    expect(industryLines("skin", { medical: true })).toEqual([]);
+    expect(industryLines("", {})).toEqual([]);
+    expect(industryLines("clinic", {})).toEqual([]);
+  });
+  it("사람이 주인공인 업종", () => {
+    expect(industryHasPerson("skin")).toBe(true);
+    expect(industryHasPerson("food")).toBe(false);
+    expect(industryHasPerson("")).toBe(false);
+  });
+});
+
+describe("그림 지시문에 업종 규칙이 붙는다", () => {
+  const base = { texts: ["순두부찌개", "9,000원"], art: "collage" as const, subject: "a bowl of soft tofu stew", industry: "korean restaurant", aspect: "3:4" as const, price: "9,000원" };
+  it("주문서 업종이 있으면 업종 규칙, 없으면 예전 그대로", () => {
+    expect(fullPrompt({ ...base, look: "minimal", industryId: "food" })).toMatch(/Hero for a restaurant/);
+    expect(fullPrompt({ ...base, look: "minimal" })).not.toMatch(/Industry rules/);
+  });
+  it("새 기법 한상 다크·메뉴 라벨 지시문", () => {
+    expect(fullPrompt({ ...base, look: "darktable", industryId: "food" })).toMatch(/Korean dark table/);
+    expect(fullPrompt({ ...base, look: "callout", industryId: "food" })).toMatch(/callout labels/);
+  });
+  it("업종 규칙이 사람을 주인공으로 하면 '다른 사람 금지', 음식이면 '사람 금지'", () => {
+    expect(fullPrompt({ ...base, industry: "skin care studio", look: "minimal", industryId: "skin" })).toMatch(/No other people/);
+    expect(fullPrompt({ ...base, look: "minimal", industryId: "food" })).toMatch(/No people, not even blurred/);
+  });
+  it("상황 줄(덮어쓰기)이 업종 규칙 뒤에 온다", () => {
+    const p = fullPrompt({ ...base, look: "block", industryId: "food", situation: { id: "food-sale", label: "신메뉴 할인", hero: "number" } });
+    expect(p.indexOf("Industry rules")).toBeGreaterThan(-1);
+    expect(p.indexOf("The offer is the hero")).toBeGreaterThan(p.indexOf("Industry rules"));
+    expect(p).toMatch(/Size order, largest first: the sale price/);
+  });
+});

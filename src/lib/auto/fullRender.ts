@@ -5,7 +5,9 @@ import { AUTO_MODEL, getClient, isAiConfigured } from "./analyze";
 import { feedTextsMatch } from "@/lib/event/feedImage";
 import { fitDesign } from "./industryFit";
 import { menuProblems, menuPrompt, type MenuBoardInput } from "./menuBoard";
-import { FULL_LOOKS, PHOTO_LOOKS, TECH_LOOKS, type DraftLayout, type FullLook, MED_LOOKS } from "@/components/admin/fullDraft";
+import { FULL_LOOKS, PHOTO_LOOKS, TECH_LOOKS, type DraftLayout, type FullLook, MED_LOOKS, RESEARCH_LOOKS } from "@/components/admin/fullDraft";
+import { industryLines, industryHasPerson } from "./industryDesign";
+import type { IndustryId } from "@/components/auto-banner/brief";
 
 /**
  * 전체 렌더 시험 (2026-11-17 사용자 지시 "코드 배치 말고 우리도 렌더 형식으로 한번 가 보자", 관리자 /admin/lab 에서만).
@@ -55,7 +57,7 @@ const PHOTO_HERO =
   "The hero is the object in the second image: a real photograph, already cut out. Place it large in the open area of the layout as a cut-out with a clean white sticker outline and a soft shadow. It must stay that real photograph: keep its exact shape, colors, textures and details; do not redraw, re-imagine, beautify, relight or add anything to it. It must not cover any text. Do not add any other hero object.";
 
 /** 밑그림에 묶이지 않고 새로 디자인하는 조건 (E·F·G) */
-export const FREE_LOOKS: readonly FullLook[] = ["free", "nodraft", "studio", "bleed", "block", "minimal", ...TECH_LOOKS, "retro", ...MED_LOOKS, "fit"];
+export const FREE_LOOKS: readonly FullLook[] = ["free", "nodraft", "studio", "bleed", "block", "minimal", ...TECH_LOOKS, "retro", ...MED_LOOKS, ...RESEARCH_LOOKS, "fit"];
 
 /**
  * G 스튜디오 톤온톤 (2026-11-19 사용자가 큰 카페 브랜드의 딸기 라떼 인스타 포스터를 보여 주며 "약간 저런 느낌을 원한다").
@@ -152,10 +154,32 @@ export function isMedicalIndustry(industry: string): boolean {
 export const MED_NO_PEOPLE =
   "This is a medical business and no real photo was given: never draw people of any kind (doctors, nurses, staff, patients, hands) and never draw photographic clinic interiors, treatment rooms, beds or medical equipment. Use only flat line icons, simple shapes, calm color panels and the texts.";
 
+/**
+ * 리서치 새 기법 둘 (2026-11-22 밤샘 리서치 2-4-6, 음식점·카페 전용 — 고르는 칸은 fullEngine INDUSTRY_EXTRA).
+ * 리서치가 적은 지시문 초안의 짜임 규칙(색 값·비율·개수·하지 말 것)만 옮긴다. 레퍼런스 가게의 그림·문구는 옮기지 않는다.
+ */
+/** T 한상 다크: 아주 어두운 따뜻한 갈색 바탕 + 45도 그릇 + 붓글씨 제목 + 작은 빨간 가격표 */
+const DARKTABLE_DESIGN = [
+  "Technique: Korean dark table. The whole background is a very dark, warm brown (between #1E1712 and #2A1E16), like a dimly lit wooden table at night; no bright scenery, no other room.",
+  "The dish is the hero, photographed from a 45-degree front angle: the bowl or plate is about 70% of the poster's width, sits in the lower half and is cropped about 6% by the bottom edge, with the rim, the broth or sauce surface and real texture clearly visible. A gentle, thin wisp of steam rises from it, covering at most 15% of the poster. One warm, soft light falls on the food from above.",
+  "Typography: the headline large in the upper part in a Korean brush-calligraphy style display face, in a warm cream color (#E8D3A6); the other texts small in a clean Korean gothic in cream or white. The price sits inside one small square tag in deep red (#C8102E) with white numbers, near the dish. The shop name small, once.",
+  "No flames, fire, gold foil, glitter or sparkles. No badges, stickers or doodles. Only side dishes that really belong to this dish, and at most two of them.",
+  "Every number in these instructions (percentages, color codes) is a measurement for you, never text: do not print any of them on the poster.",
+];
+/** U 콜아웃 라벨: 위에서 본 상차림 사진 + 가는 선 라벨 3~5개 */
+const CALLOUT_DESIGN = [
+  "Technique: callout labels. A real overhead (top-down) photograph of the food or the table spread fills 70-85% of the poster, in soft natural light, with true-to-life colors.",
+  "Three to five short labels point to the items in the photo: each label is a small, clean Korean gothic text placed near the edge of the poster, connected to its item by one thin straight line (about 1.5px) that ends in a small solid dot (about 8px) on the item. Lines never cross the food's center or each other, and never cover the main dish. Use the given info lines and menu names as the labels; do not invent new ones.",
+  "The headline sits in the top 15% of the poster in a bold, modern Korean gothic, on a calm solid strip or the calmest area of the photo. The price clear and large near the main item or at the bottom. The shop name small, once.",
+  "No sparkles, emoji, stickers, badges, brand bottles or cans, and no readable text on packaging. Every number in these instructions is a measurement for you, never text.",
+];
+
 const LOOK_DESIGNS: Partial<Record<FullLook, string[]>> = {
   bleed: BLEED_DESIGN,
   block: BLOCK_DESIGN,
   minimal: MINIMAL_DESIGN,
+  darktable: DARKTABLE_DESIGN,
+  callout: CALLOUT_DESIGN,
   ...Object.fromEntries(MED_LOOKS.map((l) => [l, [...MED_DESIGNS[l], ...MED_COMMON]])),
 };
 
@@ -307,7 +331,7 @@ export function industryHero(industry: string): string {
  * 상황별 주인공 (2026-11-20 상황별 홍보물, docs/agents/situations.md). 상품이 주인공이면 예전 지시문 그대로이고,
  * 숫자·사람·정보가 주인공이면 기법 설명의 "상품을 화면 높이 60~70%로" 같은 줄을 이 줄이 덮는다.
  */
-export type SituationHint = { label: string; hero: "product" | "number" | "person" | "info" };
+export type SituationHint = { /** 상황 id (예: skin-welcome) — 업종 규칙의 크기 순서를 고를 때 */ id?: string; label: string; hero: "product" | "number" | "person" | "info" };
 const OVERRIDE = "This situation overrides any earlier instruction about the product's size or role.";
 function situationLines(sit: SituationHint): string[] {
   if (sit.hero === "number")
@@ -381,7 +405,7 @@ function priceLines(price: string, was: string, q: (t: string) => string): strin
   return out;
 }
 
-export type FullPromptInput = { texts: string[]; art: FullArt; subject: string; industry: string; aspect: FullAspect; layout?: DraftLayout; price?: string; was?: string; look?: FullLook; heroPhoto?: boolean; /** G 배경 큰 글자 (영어 한 단어, 비우면 안 넣음) */ bigWord?: string; /** 문구 직접 넣기 (2026-11-19): 감성 문구를 AI 가 더하지 않는다 */ noMood?: boolean; /** 상황별 홍보물 (2026-11-20) */ situation?: SituationHint };
+export type FullPromptInput = { texts: string[]; art: FullArt; subject: string; industry: string; aspect: FullAspect; layout?: DraftLayout; price?: string; was?: string; look?: FullLook; heroPhoto?: boolean; /** G 배경 큰 글자 (영어 한 단어, 비우면 안 넣음) */ bigWord?: string; /** 문구 직접 넣기 (2026-11-19): 감성 문구를 AI 가 더하지 않는다 */ noMood?: boolean; /** 상황별 홍보물 (2026-11-20) */ situation?: SituationHint; /** 주문서 업종 (2026-11-22 리서치 업종 규칙, industryDesign.ts) */ industryId?: IndustryId | ""; /** 몇 번째 칸 (다시 받기면 더 큼) — 칸마다 팔레트·사진 방향을 돌림 */ variant?: number };
 
 export function fullPrompt(input: FullPromptInput): string {
   const q = (t: string) => `"${t.replace(/"/g, "'")}"`;
@@ -438,8 +462,12 @@ function freePrompt(input: FullPromptInput, look: FullLook, q: (t: string) => st
       : subject
         ? `The product (hero): ${subject}. (A description of what to depict, not text to draw.)`
         : `Choose the one product this ${industry} sells that the texts are about, and make it the hero.`;
-  // 사람 소개면 업종 모델(헤어 AI 모델 등)을 쓰지 않는다 — 사장님이 올린 그 사람만
-  const modelHero = person ? "" : industryHero(industry);
+  // 업종 규칙 (2026-11-22 리서치): 주인공·각도·크기 · 팔레트 · 글꼴 · 상황별 크기 순서 · AI 티 피하기
+  const rules = industryLines(input.industryId, { situation: sit?.id, variant: input.variant, photo, person, info: sit?.hero === "info", medical: med });
+  // 사람 소개면 업종 모델(헤어 AI 모델 등)을 쓰지 않는다 — 사장님이 올린 그 사람만. 업종 규칙이 주인공을 정하면 그쪽을 쓴다
+  const ruleHero = rules.length > 0 && !person && !photo && sit?.hero !== "info";
+  const modelHero = person || ruleHero ? "" : industryHero(industry);
+  const withPeople = Boolean(modelHero) || person || (ruleHero && industryHasPerson(input.industryId));
   const medNoPeople = medIndustry && !photo ? MED_NO_PEOPLE : "";
   return [
     opening,
@@ -449,6 +477,7 @@ function freePrompt(input: FullPromptInput, look: FullLook, q: (t: string) => st
     hero,
     modelHero,
     medNoPeople,
+    ...rules,
     ...(sit ? situationLines(sit) : []),
     `The poster must contain these texts, each exactly once, with every Korean letter and number EXACTLY as given (same characters, same order, no translation, nothing added inside them): ${input.texts.map(q).join(", ")}. The shop name may also appear once more as a small signature. Never print any other text or phrase twice.`,
     price ? `Show ${q(price)} once, large and prominent.${was ? ` ${q(was)} is the original price: show it smaller with a strike-through line, and never draw a line through ${q(price)}. ${STRIKE_RULE}` : ` There is no original price: no strike-through line anywhere and no second price.`}` : "",
@@ -456,7 +485,7 @@ function freePrompt(input: FullPromptInput, look: FullLook, q: (t: string) => st
     `Apart from the given texts${input.noMood ? "" : ", at most two emotional phrases"}${bigWord ? ` and the ${look === "studio" ? "background" : "English"} word ${q(bigWord)}` : ""}${english ? ` and the words ${q(english)}` : ""}, add no other words, numbers, prices, percentages, dates, logos or watermarks. ${bigWord || english ? "No other English words." : "Short English decoration words are not allowed either."}`,
     // 2026-11-20 버거 시험: 듀오톤·미니멀이 포스터를 벽에 붙인 목업 사진으로 그림 · 풀 사진 뒤에 흐린 사람
     "The poster design itself fills the whole image edge to edge. Never show it as a mockup: no printed sheet, paper edge, frame, wall, table or shadow around the poster.",
-    med && !person ? "No people at all, not even blurred in the background." : modelHero || person ? "No other people, not even blurred in the background." : "No people, not even blurred in the background, unless the product description asks for one.",
+    med && !person ? "No people at all, not even blurred in the background." : withPeople ? "No other people, not even blurred in the background." : "No people, not even blurred in the background, unless the product description asks for one.",
   ]
     .filter(Boolean)
     .join("\n");

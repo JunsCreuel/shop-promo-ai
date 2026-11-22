@@ -141,13 +141,17 @@ export function FullResults({ job, saved, onCredits, onSaved, onProgress }: { jo
   const { save, retry } = useSaveFiles();
   const live = useRef(job.id);
   const drafts = useRef<Record<number, string>>({});
+  /** 칸마다 몇 번 그렸는지 — 다시 받으면 다른 팔레트·사진 방향 (서버 업종 규칙 variant) */
+  const tries = useRef<Record<number, number>>({});
 
   async function draw(i: number, look: CustomerLook, first = false) {
     if (!first) setSlots((s) => s.map((x, j) => (j === i ? { look, status: "loading" } : x)));
     try {
       const layout = slotLayout(i);
       const image = drafts.current[i] ?? (drafts.current[i] = await draftImage(job.draft, job.aspect, paletteFor(job.industry, i), layout));
-      const body = JSON.stringify({ ticket: job.ticket ?? undefined, image, texts: draftTexts(job.draft), look, aspect: job.aspect, layout, subject: job.subject, industry: job.industryEn, price: job.draft.price, was: job.draft.was, bigWord: job.bigWord, noMood: job.noMood, situation: job.situation ?? "", once: job.once ?? [], ...(job.photo ? { photo: job.photo } : {}) });
+      const variant = i + 4 * (tries.current[i] ?? 0);
+      tries.current[i] = (tries.current[i] ?? 0) + 1;
+      const body = JSON.stringify({ ticket: job.ticket ?? undefined, image, industryId: job.industry || undefined, variant, texts: draftTexts(job.draft), look, aspect: job.aspect, layout, subject: job.subject, industry: job.industryEn, price: job.draft.price, was: job.draft.was, bigWord: job.bigWord, noMood: job.noMood, situation: job.situation ?? "", once: job.once ?? [], ...(job.photo ? { photo: job.photo } : {}) });
       const send = () => fetch("/api/auto/full", { method: "POST", headers: { "content-type": "application/json" }, body });
       let res = await send();
       let data = (await res.json().catch(() => null)) as { ok?: boolean; image?: string; message?: string; credits?: number | null } | null;

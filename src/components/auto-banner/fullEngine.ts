@@ -33,10 +33,12 @@ export const DEFAULT_LOOKS: readonly CustomerLook[] = ["studio", "retro", "arch"
  * 감성 사진·콜라주·사진 콜라주 (2026-11-19~20) · 스플릿·벤토 그리드·영수증 (2026-11-20 배포 ad65cac 에 잠깐 열렸다 뺌)
  */
 export const LEGACY_LOOKS = ["free", "now", "real", "halves", "bento", "receipt"] as const satisfies readonly FullLook[];
-export type CustomerLook = (typeof CUSTOMER_LOOKS)[number] | (typeof LEGACY_LOOKS)[number] | (typeof MEDICAL_LOOKS)[number];
+export type CustomerLook = (typeof CUSTOMER_LOOKS)[number] | (typeof LEGACY_LOOKS)[number] | (typeof MEDICAL_LOOKS)[number] | (typeof EXTRA_LOOKS)[number];
+/** 업종에만 나오는 디자인 (2026-11-22 밤샘 리서치 새 기법: 한상 다크 = 한식, 콜아웃 라벨 = 음식점·카페) */
+export const EXTRA_LOOKS = ["darktable", "callout"] as const satisfies readonly FullLook[];
 /** 의료 업종군(병원·한의원·치과) 디자인 (2026-11-20 P-029). 일반 디자인 10가지 대신 이것 + 미니멀 */
 export const MEDICAL_LOOKS = ["medgrid", "medchart", "mednotice", "medclean", "medprofile"] as const satisfies readonly FullLook[];
-export const ALL_CUSTOMER_LOOKS = [...CUSTOMER_LOOKS, ...LEGACY_LOOKS, ...MEDICAL_LOOKS] as const;
+export const ALL_CUSTOMER_LOOKS = [...CUSTOMER_LOOKS, ...LEGACY_LOOKS, ...MEDICAL_LOOKS, ...EXTRA_LOOKS] as const;
 /** img = 기본 레퍼런스 그림 (없으면 null → 짜임 그림 LookSketch, 배포 뒤 실제 결과로 채움) */
 export const LOOK_INFO: Record<CustomerLook, { name: string; img: string | null }> = {
   // 기본 그림 (업종 안 고름·기타) = 음식점 예시. 2026-11-22 버거 9장 → 한식 9가지(굴국밥·순대국·비빔밥·떡볶이·김치찌개·칼국수·만두·삼겹살·제육, 가짜 가게, 사용자 결정 9), 없는 것은 카페 예시
@@ -60,6 +62,8 @@ export const LOOK_INFO: Record<CustomerLook, { name: string; img: string | null 
   mednotice: { name: "날짜 카드", img: null },
   medclean: { name: "깔끔한 안내", img: null },
   medprofile: { name: "의료진 프로필", img: null },
+  darktable: { name: "한상 다크", img: null },
+  callout: { name: "메뉴 라벨", img: null },
   now: { name: "콜라주", img: "/create/looks/now.webp" },
   real: { name: "사진 콜라주", img: "/create/looks/real.webp" },
 };
@@ -110,7 +114,7 @@ export const TRIAL_LOOKS: readonly CustomerLook[] = ["studio", "bleed"];
  * 고른 디자인이 칸보다 적으면 되풀이하지 않고 상황(없으면 기본)의 디자인 → 그 업종에서 고를 수 있는 디자인 순서로 다른 것을 채운다.
  * 고를 수 있는 디자인이 칸보다 적을 때만 되풀이한다.
  */
-export function slotLooks(chosen: readonly CustomerLook[], count: number, situation?: Pick<Situation, "looks">, pool: readonly CustomerLook[] = []): CustomerLook[] {
+export function slotLooks(chosen: readonly CustomerLook[], count: number, situation?: { looks: readonly CustomerLook[] }, pool: readonly CustomerLook[] = []): CustomerLook[] {
   const fill = situation ? situation.looks : count <= 2 ? TRIAL_LOOKS : DEFAULT_LOOKS;
   const out: CustomerLook[] = [];
   for (const l of [...chosen, ...fill, ...pool]) if (out.length < count && !out.includes(l)) out.push(l);
@@ -228,11 +232,40 @@ export function ownerLines(draft: DraftInput, shop: ShopInput, sit?: SituationTe
 const squash = (t: string) => t.replace(/[\s·,]/g, "");
 
 /**
+ * 업종별 디자인 규칙 (2026-11-22 사용자 "구글 문서에 각 분야에 맞게 어떤 디자인이 나와야 하는지 정리해 뒀잖아, 그걸 프로모에 적용",
+ * 근거 = 밤샘 리서치 2-1-3 ~ 2-9 업종 규칙 · 5-6 업종별 카드 묶음). 그림 지시(주인공·색·글꼴·위계·사진 방향·AI 티)는 서버 lib/auto/industryDesign.ts.
+ * AVOID = 그 업종에서 피할 디자인 (고르는 칸·4칸에서 뺌) · EXTRA = 그 업종 전용 새 디자인 · PREFER = 상황을 안 골랐을 때 먼저 그리는 넷 (TOP 3 + 업종 묶음)
+ */
+export const INDUSTRY_AVOID: Partial<Record<IndustryId, readonly CustomerLook[]>> = {
+  skin: ["retro", "pattern", "duotone"], // 빈티지 질감은 피부의 깨끗함과 충돌 · 듀오톤은 피부색이 탁해짐
+  nail: ["duotone", "pattern"], // 네일 색이 바뀌면 결과물이 거짓
+  hair: ["pattern", "duotone", "block"], // 머리 색이 바뀜 · 컬러 블록은 머리 결이 묻힘
+  food: ["duotone", "pattern", "arch"], // 음식이 맛없어 보임 · 아치는 음식이 작아짐
+  cafe: ["pattern"],
+  fitness: ["pattern"],
+  store: ["duotone"],
+};
+export const INDUSTRY_EXTRA: Partial<Record<IndustryId, readonly CustomerLook[]>> = { food: ["darktable", "callout"], cafe: ["callout"] };
+export const INDUSTRY_PREFER: Partial<Record<IndustryId, readonly CustomerLook[]>> = {
+  skin: ["studio", "minimal", "arch", "bleed"],
+  nail: ["arch", "studio", "minimal", "sticker"],
+  hair: ["studio", "minimal", "annotate", "bleed"],
+  food: ["minimal", "block", "darktable", "callout"],
+  cafe: ["minimal", "studio", "block", "callout"],
+  fitness: ["studio", "block", "bleed", "minimal"],
+  store: ["bleed", "minimal", "studio", "sticker"],
+};
+
+/**
  * "직접 고르기"에 보일 디자인 (2026-11-20 P-029 업종군마다 따로): 의료 업종군은 의료 디자인 + 미니멀
  * (의료진 프로필은 사람 소개에서만 — 사진 속 인물이 있어야 그릴 수 있어서), 나머지는 일반 디자인 10가지.
  */
 export function lookChoices(industry: IndustryId | "", situation?: Pick<Situation, "hero">): CustomerLook[] {
-  if (familyOf(industry) !== "medical") return [...CUSTOMER_LOOKS];
+  if (familyOf(industry) !== "medical") {
+    // 업종 규칙 (2026-11-22 밤샘 리서치 2-x-3 "피할 기법" · 새 기법): 그 업종에 맞지 않는 디자인은 빼고, 그 업종 전용 디자인을 더한다
+    const avoid = (industry && INDUSTRY_AVOID[industry]) || [];
+    return [...CUSTOMER_LOOKS, ...((industry && INDUSTRY_EXTRA[industry]) || [])].filter((l) => !avoid.includes(l));
+  }
   return [...MEDICAL_LOOKS.filter((l) => l !== "medprofile" || situation?.hero === "person"), "minimal"];
 }
 
@@ -242,10 +275,11 @@ export function lookChoices(industry: IndustryId | "", situation?: Pick<Situatio
  * (음식·카페 = 듀오톤이면 음식 색이 죽음, 헤어·네일 = 시술 색이 실제와 달라 보임).
  */
 export const MOODS = [
-  { id: "warm", name: "따뜻하게", looks: ["retro", "bleed", "annotate", "arch"] },
-  { id: "clean", name: "깔끔하게", looks: ["minimal", "arch", "studio", "duotone"] },
+  // 맨 뒤 한상 다크·메뉴 라벨은 음식점·카페에서만 남는다 (INDUSTRY_EXTRA, 2026-11-22 리서치) — 다른 업종은 lookChoices 가 거름
+  { id: "warm", name: "따뜻하게", looks: ["retro", "bleed", "annotate", "arch", "darktable"] },
+  { id: "clean", name: "깔끔하게", looks: ["minimal", "arch", "studio", "duotone", "callout"] },
   { id: "bold", name: "눈에 띄게", looks: ["block", "sticker", "studio", "pattern"] },
-  { id: "luxe", name: "고급스럽게", looks: ["minimal", "studio", "duotone", "arch"] },
+  { id: "luxe", name: "고급스럽게", looks: ["minimal", "studio", "duotone", "arch", "darktable"] },
   { id: "fun", name: "재미있게", looks: ["sticker", "pattern", "annotate", "block"] },
 ] as const satisfies readonly { id: string; name: string; looks: readonly CustomerLook[] }[];
 export type MoodId = (typeof MOODS)[number]["id"];
@@ -254,7 +288,7 @@ const NO_DUOTONE: ReadonlySet<IndustryId> = new Set(["food", "cafe", "hair", "na
 export function moodLooks(mood: MoodId, industry: IndustryId | "", situation?: Pick<Situation, "hero">): CustomerLook[] {
   const choices = lookChoices(industry, situation);
   const m = MOODS.find((x) => x.id === mood);
-  return (m?.looks ?? []).filter((l) => choices.includes(l) && !(l === "duotone" && industry && NO_DUOTONE.has(industry)));
+  return (m?.looks ?? []).filter((l) => choices.includes(l) && !(l === "duotone" && industry && NO_DUOTONE.has(industry))).slice(0, 4);
 }
 /** 고른 디자인이 어느 분위기 단어 묶음과 같은지 (없으면 null) */
 export function moodOf(looks: readonly CustomerLook[], industry: IndustryId | "", situation?: Pick<Situation, "hero">): MoodId | null {
@@ -274,5 +308,14 @@ const MEDICAL_DEFAULT: Pick<Situation, "looks"> = { looks: ["medclean", "medgrid
 export function briefLooks(chosen: readonly CustomerLook[], count: number, industry: IndustryId | "", situation?: Situation): CustomerLook[] {
   const choices = lookChoices(industry, situation);
   const ok = chosen.filter((l) => choices.includes(l));
-  return slotLooks(ok, count, situation ?? (familyOf(industry) === "medical" ? MEDICAL_DEFAULT : undefined), choices);
+  const prefer = industry ? INDUSTRY_PREFER[industry] : undefined;
+  // 상황 디자인도 업종 규칙으로 거른다 (예: 음식점 "신메뉴 출시"의 아치 → 빼고 업종 묶음으로 채움, 2026-11-22)
+  const base = situation
+    ? { looks: situation.looks.filter((l) => choices.includes(l)) }
+    : familyOf(industry) === "medical"
+      ? MEDICAL_DEFAULT
+      : count > 2 && prefer
+        ? { looks: prefer }
+        : undefined;
+  return slotLooks(ok, count, base, [...(prefer ?? []), ...choices]);
 }

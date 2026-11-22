@@ -1,9 +1,9 @@
 import { describe, expect, it } from "vitest";
 import { DRAFT_PALETTES, draftTexts, layoutDraft } from "@/components/admin/fullDraft";
 import { EMPTY_SHOP } from "./options";
-import { ownCopy, EMPTY_OWN } from "./brief";
+import { ownCopy, EMPTY_OWN, INDUSTRIES } from "./brief";
 import { existsSync } from "node:fs";
-import { CUSTOMER_LOOKS, DEFAULT_LOOKS, FULL_SIZE_ASPECT, FULL_SIZE_IDS, INDUSTRY_LOOK_REFS, LOOK_INFO, draftFrom, isCustomerLook, isFullSize, lookImage, MOODS, moodLooks, moodOf, briefLooks, ownerLines, pickTitle, SITUATION_REFS, situationThumbs, slotLooks } from "./fullEngine";
+import { CUSTOMER_LOOKS, DEFAULT_LOOKS, FULL_SIZE_ASPECT, FULL_SIZE_IDS, INDUSTRY_AVOID, INDUSTRY_EXTRA, INDUSTRY_LOOK_REFS, INDUSTRY_PREFER, LOOK_INFO, lookChoices, draftFrom, isCustomerLook, isFullSize, lookImage, MOODS, moodLooks, moodOf, briefLooks, ownerLines, pickTitle, SITUATION_REFS, situationThumbs, slotLooks } from "./fullEngine";
 import { TECH_LOOKS } from "@/components/admin/fullDraft";
 import { DRAFT_SIZES } from "@/components/admin/fullDraft";
 import { sizeById } from "@/components/banner-editor/templates";
@@ -227,8 +227,10 @@ describe("큰 제목 고르기", () => {
 // 2026-11-22 사용자 결정 14 ③: 분위기 단어로 고르기
 describe("분위기 단어", () => {
   it("단어마다 디자인 묶음, 음식·카페·헤어·네일은 듀오톤 빼기", () => {
-    expect(moodLooks("clean", "skin")).toContain("duotone");
-    for (const i of ["food", "cafe", "hair", "nail"] as const) expect(moodLooks("clean", i)).not.toContain("duotone");
+    expect(moodLooks("clean", "academy")).toContain("duotone");
+    // 2026-11-22 리서치 업종 규칙: 피부도 듀오톤을 피한다
+    for (const i of ["food", "cafe", "hair", "nail", "skin"] as const) expect(moodLooks("clean", i)).not.toContain("duotone");
+    for (const i of INDUSTRIES.map((x) => x.id).filter((x) => x !== "clinic")) for (const m of MOODS) expect(moodLooks(m.id, i).length, `${i} ${m.id}`).toBeGreaterThanOrEqual(2);
     for (const m of MOODS) expect(moodLooks(m.id, "food").length).toBeGreaterThanOrEqual(3);
   });
   it("고른 묶음이 어느 단어인지 되찾는다", () => {
@@ -238,5 +240,26 @@ describe("분위기 단어", () => {
   });
   it("분위기 단어로 골라도 4칸은 서로 다른 디자인", () => {
     for (const m of MOODS) expect(new Set(briefLooks(moodLooks(m.id, "food"), 4, "food")).size).toBe(4);
+  });
+});
+
+describe("업종별 디자인 규칙 (2026-11-22 밤샘 리서치)", () => {
+  it("피할 기법은 고르는 칸에서 빠지고, 새 기법은 그 업종에만", () => {
+    for (const [ind, avoid] of Object.entries(INDUSTRY_AVOID)) {
+      const choices = lookChoices(ind as keyof typeof INDUSTRY_AVOID, undefined);
+      for (const l of avoid ?? []) expect(choices, `${ind} ${l}`).not.toContain(l);
+    }
+    expect(lookChoices("food", undefined)).toEqual(expect.arrayContaining(["darktable", "callout"]));
+    expect(lookChoices("cafe", undefined)).toContain("callout");
+    expect(lookChoices("skin", undefined)).not.toContain("darktable");
+    expect(lookChoices("etc", undefined)).not.toContain("callout");
+    for (const [ind, extra] of Object.entries(INDUSTRY_EXTRA)) for (const l of extra ?? []) expect(LOOK_INFO[l].name, `${ind} ${l}`).toBeTruthy();
+  });
+  it("업종 추천 디자인은 그 업종에서 고를 수 있는 것, 상황 없이 4칸이면 추천 순서", () => {
+    for (const [ind, prefer] of Object.entries(INDUSTRY_PREFER)) {
+      const id = ind as keyof typeof INDUSTRY_PREFER;
+      for (const l of prefer ?? []) expect(lookChoices(id, undefined), `${ind} ${l}`).toContain(l);
+      expect(briefLooks([], 4, id)).toEqual([...(prefer ?? [])]);
+    }
   });
 });
