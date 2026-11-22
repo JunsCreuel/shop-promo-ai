@@ -137,6 +137,11 @@ const MED_DESIGNS: Record<(typeof MED_LOOKS)[number], string[]> = {
   ],
 };
 const isMed = (look: FullLook): look is (typeof MED_LOOKS)[number] => (MED_LOOKS as readonly string[]).includes(look);
+/**
+ * 정가 줄 (2026-11-22 한식 예시 그림: 왕갈비탕 정가가 "~~13,000원~~" 처럼 물결표 글자로 그려짐 — 글자 검사는 줄을 "~" 로 읽어서 못 잡음).
+ * 줄은 숫자 위에 실제로 그은 선, 물결표·기호는 쓰지 않는다.
+ */
+export const STRIKE_RULE = "Draw the strike-through as a real thin line across the number itself; never write tilde (~) characters, dashes or any other symbols around a price.";
 /** 의료 업종 (분석이 정한 영어 업종 이름) */
 export const MEDICAL_INDUSTRY = /clinic|hospital|dental|dentist|medical|medicine|pharmacy|doctor|physician|한의원|병원|치과|약국|의원/i;
 /** 의료 업종에서 사장님 사진이 없을 때: 지어낸 사람·진료실을 그리지 않는다 (환자가 실제 모습으로 오해할 수 있음) */
@@ -371,7 +376,7 @@ function priceLines(price: string, was: string, q: (t: string) => string): strin
     "Keep the band at the bottom that holds the shop name and the price. The selling price is drawn bigger than the band and breaks out above the band's top edge, exactly as in the draft, so it pops out and catches the eye. Keep that.",
   ];
   if (!price) return out;
-  if (was) out.push(`Only ${q(was)} has a strike-through line: it is the original price, small, inside the band. ${q(price)} is the price the customer pays: never draw any line through it.`);
+  if (was) out.push(`Only ${q(was)} has a strike-through line: it is the original price, small, inside the band. ${q(price)} is the price the customer pays: never draw any line through it. ${STRIKE_RULE}`);
   else out.push(`There is no original price. Do not draw a strike-through line or any line through ${q(price)}, and do not draw ${q(price)} or any other price a second time.`);
   return out;
 }
@@ -446,7 +451,7 @@ function freePrompt(input: FullPromptInput, look: FullLook, q: (t: string) => st
     medNoPeople,
     ...(sit ? situationLines(sit) : []),
     `The poster must contain these texts, each exactly once, with every Korean letter and number EXACTLY as given (same characters, same order, no translation, nothing added inside them): ${input.texts.map(q).join(", ")}. The shop name may also appear once more as a small signature. Never print any other text or phrase twice.`,
-    price ? `Show ${q(price)} once, large and prominent.${was ? ` ${q(was)} is the original price: show it smaller with a strike-through line, and never draw a line through ${q(price)}.` : ` There is no original price: no strike-through line anywhere and no second price.`}` : "",
+    price ? `Show ${q(price)} once, large and prominent.${was ? ` ${q(was)} is the original price: show it smaller with a strike-through line, and never draw a line through ${q(price)}. ${STRIKE_RULE}` : ` There is no original price: no strike-through line anywhere and no second price.`}` : "",
     input.noMood ? "" : MOOD_COPY,
     `Apart from the given texts${input.noMood ? "" : ", at most two emotional phrases"}${bigWord ? ` and the ${look === "studio" ? "background" : "English"} word ${q(bigWord)}` : ""}${english ? ` and the words ${q(english)}` : ""}, add no other words, numbers, prices, percentages, dates, logos or watermarks. ${bigWord || english ? "No other English words." : "Short English decoration words are not allowed either."}`,
     // 2026-11-20 버거 시험: 듀오톤·미니멀이 포스터를 벽에 붙인 목업 사진으로 그림 · 풀 사진 뒤에 흐린 사람
