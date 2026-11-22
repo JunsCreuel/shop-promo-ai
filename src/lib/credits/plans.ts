@@ -200,7 +200,7 @@ export const CREDIT_USES: { label: string; credits: number }[] = [
   { label: "무료 체험 홍보물 (디자인 2개 중 고르기, 무료 체험에만)", credits: CREDIT_COST.fullTrial },
   { label: "다른 디자인 받기 (디자인 한 칸)", credits: CREDIT_COST.redraw },
   { label: "수정 화면 열기 (한 장, 물건·글자를 따로 옮기고 고치기 · 한 번 연 장은 다시 무료)", credits: CREDIT_COST.split },
-  { label: "수정 화면 이것도 떼기 (누른 물건을 따로 옮기게)", credits: CREDIT_COST.detach },
+  { label: "수정 화면 · 물건 하나 더 떼어 내기 (누른 물건을 따로 옮길 수 있게)", credits: CREDIT_COST.detach },
   // 사진 편집기 (2026-11-20 P-030)
   { label: "사진 편집 · 배경 지우기 (상품만 오리기)", credits: CREDIT_COST.photoCut },
   { label: "사진 편집 · 선명하게 (화질 올리기)", credits: CREDIT_COST.photoSharp },
@@ -208,7 +208,6 @@ export const CREDIT_USES: { label: string; credits: number }[] = [
   { label: "새 홍보물 · 전단지·X배너·현수막 (시안 4장 + 고른 시안 마무리 1번)", credits: CREDIT_COST.analyze },
   { label: "마무리 다시 (다른 시안·제목·글꼴로 바꾼 뒤)", credits: CREDIT_COST.finish },
   { label: "사진 다시 만들기 (시안 4장)", credits: CREDIT_COST.imageSet },
-  { label: "매장 배너형 다시 설계 (설계 + 사진 시안 4장)", credits: CREDIT_COST.design + CREDIT_COST.imageSet },
   { label: "말로 고치기 (글·색·위치)", credits: CREDIT_COST.edit },
   { label: "말로 고치기 + 새 사진", credits: CREDIT_COST.edit + CREDIT_COST.image },
   { label: "디자인 검수 (새 디자인마다 한 번은 무료, 다시 검수할 때)", credits: CREDIT_COST.review },

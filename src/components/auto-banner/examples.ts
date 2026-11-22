@@ -20,8 +20,8 @@ const DATA: Record<IndustryId, Industry> = {
     by: {
       open: { content: "1. 해운대에 새로 문 연 1인 피부관리실\n2. 1:1 프라이빗 룸, 100% 예약제", benefit: "오픈 기념 전 관리 30% 할인" },
       event: { content: "1. 가을 맞이 수분 관리 이벤트\n2. 1:1 프라이빗 룸, 100% 예약제", benefit: "수분 관리 2회 예약 시 1회 추가" },
-      welcome: { content: "1. 처음 오신 분께 피부 진단과 첫 관리 할인\n2. 상담 후 맞춤 관리, 주차 가능", benefit: "첫 방문 20% 할인" },
-      price: { content: "1. 관리 프로그램 가격 안내\n2. 모든 관리에 피부 진단 포함", benefit: "5회권 10% 할인" },
+      welcome: { content: "1. 처음 오신 분께 피부 상태 체크와 첫 관리 할인\n2. 상담 후 맞춤 관리, 주차 가능", benefit: "첫 방문 20% 할인" },
+      price: { content: "1. 관리 프로그램 가격 안내\n2. 모든 관리에 피부 상태 체크 포함", benefit: "5회권 10% 할인" },
       holiday: { content: "1. 추석 연휴 9.14~9.17 쉽니다\n2. 9.18부터 정상 영업, 예약은 카카오톡으로", benefit: "연휴 뒤 첫 주 예약 10% 할인" },
       membership: { content: "1. 수분 관리 10회 회원권\n2. 가족과 같이 쓸 수 있고 6개월 동안 사용", benefit: "10회권 결제 시 2회 추가" },
     },
@@ -40,7 +40,7 @@ const DATA: Record<IndustryId, Industry> = {
   hair: {
     name: "살롱 드 봄", menuName: "커트", menuPrice: "25000", model: "밝은 미용실에서 머리 손질을 받는 여성",
     by: {
-      open: { content: "1. 성수동에 새로 문 연 1인 미용실\n2. 예약제, 두피 진단 무료", benefit: "오픈 기념 펌·염색 30% 할인" },
+      open: { content: "1. 성수동에 새로 문 연 1인 미용실\n2. 예약제, 두피 체크 무료", benefit: "오픈 기념 펌·염색 30% 할인" },
       event: { content: "1. 봄맞이 염색 이벤트\n2. 손상 적은 약제, 클리닉 포함", benefit: "염색 시 클리닉 무료" },
       welcome: { content: "1. 첫 방문 손님 커트·펌 할인\n2. 상담 후 얼굴형에 맞게", benefit: "첫 방문 20% 할인" },
       price: { content: "1. 커트·펌·염색 가격 안내\n2. 기장 추가 요금 없음", benefit: "학생 커트 20% 할인" },

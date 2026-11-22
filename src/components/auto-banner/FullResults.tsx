@@ -225,7 +225,7 @@ export function FullResults({ job, saved, onCredits, onSaved, onProgress }: { jo
               {s.status !== "loading" && (
                 <button type="button" onClick={() => void draw(i, s.look)} className="press inline-flex h-9 items-center rounded-btn px-2 text-sm text-muted hover:bg-subtle hover:text-ink">
                   {/* 검사를 못 통과한 칸은 서버가 쿠폰을 돌려줘 무료, 다 그린 칸은 한 장 다시 그리기 크레딧 */}
-                  {s.status === "error" ? "다른 디자인 받기" : `다른 디자인 받기 ${fmtCredits(CREDIT_COST.redraw)}`}
+                  {s.status === "error" ? "다른 디자인 받기" : `다른 디자인 받기 ${fmtCredits(CREDIT_COST.redraw)}크레딧`}
                 </button>
               )}
             </div>
@@ -253,7 +253,7 @@ export function FullResults({ job, saved, onCredits, onSaved, onProgress }: { jo
                 ) : edits.current[picked] ? (
                   "수정하기"
                 ) : (
-                  `수정하기 ${fmtCredits(CREDIT_COST.split)}`
+                  `수정하기 ${fmtCredits(CREDIT_COST.split)}크레딧`
                 )}
               </button>
               <button type="button" onClick={() => void download(picked)} className="press inline-flex h-11 items-center rounded-btn bg-brand-700 px-5 text-sm font-medium text-white hover:bg-brand-800">

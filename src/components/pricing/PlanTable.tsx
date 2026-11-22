@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { UPCOMING_LABEL } from "@/config/site";
 import { useState, type ReactNode } from "react";
 import {
   ANNUAL_DISCOUNT,
@@ -298,8 +299,7 @@ export function PlanTable({ heading }: { heading?: ReactNode }) {
           {cycle === "year"
             ? "1년 요금을 한 번에 결제, 크레딧은 매달 채움"
             : "매달 자동 결제"}{" "}
-          · 크레딧은 꾸러미 안에서 바꿔 쓸 수 있음 · 상세페이지·메뉴판·쿠폰은 오픈
-          예정
+          · 한 달 크레딧은 어느 상품에나 나눠 쓸 수 있음 · 상세페이지·쿠폰은 {UPCOMING_LABEL}
         </p>
       </div>
 

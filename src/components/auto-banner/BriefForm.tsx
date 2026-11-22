@@ -1,7 +1,7 @@
 "use client";
 
 import { useRef, useState, type ReactNode } from "react";
-import { PURPOSES, type MenuItem, type Purpose, type ShopInput } from "./options";
+import { type MenuItem, type Purpose, type ShopInput } from "./options";
 import { exampleFor } from "./examples";
 import { LOOK_INFO, briefLooks, isFullSize, lookChoices, lookImage, situationThumbs, type CustomerLook } from "./fullEngine";
 import { CLOSED_INDUSTRIES, kstMonth, monthPicks, situationById, type SituationHero } from "./situations";
@@ -216,7 +216,8 @@ export function BriefForm(p: Props) {
   const good = GOODS.find((g) => g.id === p.size && !g.soon) ?? GOODS[0];
   const industry = INDUSTRIES.find((i) => i.id === p.brief.industry)?.label;
   const sit = situationById(p.brief.situation);
-  const purpose = sit?.label ?? PURPOSES.find((x) => x.id === p.purpose)?.label;
+  // 하단 요약은 고른 상황만 (2026-11-22 점검: 상황을 안 골랐는데 기본 용도 "시즌 이벤트"가 나옴)
+  const purpose = sit?.label;
   const person = sit?.hero === "person";
   // 상황에 맞는 칸만 (2026-11-20 C-2): 그 상황에만 있는 칸 · 메뉴 칸 이름 · 숨길 칸
   const form = briefForm(p.brief);
@@ -609,7 +610,7 @@ function Row({ title, required, optional, error, count, children }: { title: str
         <h2 className={`text-base font-bold ${error ? "text-danger" : "text-ink"}`}>
           {title}
           {required && <span className="ml-0.5 text-muted">*</span>}
-          {optional && <span className="ml-1.5 text-xs font-normal text-muted">선택</span>}
+          {optional && <span className="ml-1.5 text-xs font-normal text-muted"> (선택)</span>}
         </h2>
         {count && <p className="text-xs tabular-nums text-faint 2xl:mt-1">{count}</p>}
       </div>

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { fullDesignPayload, fullJobFromDesign, FULL_MODE } from "./fullSave";
+import { fullDesignPayload, fullJobFromDesign, fullTitle, FULL_MODE } from "./fullSave";
 import type { FullJob } from "./FullResults";
 
 /**
@@ -29,7 +29,7 @@ describe("새 홍보물 저장", () => {
     const p = fullDesignPayload(job, [IMG, null, IMG, IMG]);
     expect(p.mode).toBe(FULL_MODE);
     expect(p.sizeId).toBe("a2");
-    expect(p.title).toBe("온기 베이커리 · 새 홍보물");
+    expect(p.title).toBe("밤 크림 크루아상 · 온기 베이커리");
     expect(p.pages).toHaveLength(4);
     expect(p.pages?.[1].layers).toEqual([]);
     expect(p.pages?.[0].layers[0]).toMatchObject({ kind: "image", src: IMG, x: 0, y: 0, width: 1080, height: 1440 });
@@ -57,5 +57,12 @@ describe("새 홍보물 저장", () => {
   });
   it("예전 디자인(새 홍보물이 아닌 것)은 되살리지 않는다", () => {
     expect(fullJobFromDesign({ id: "d2", title: "", sizeId: "a2", style: "", mode: "", background: "#fff", layers: [] })).toBeNull();
+  });
+
+  // 2026-11-22 점검: 이름이 전부 "가게 · 새 홍보물"이라 구분이 안 됨
+  it("이름은 큰 제목 → 상황 → 새 홍보물 순서, 뒤에 가게 이름", () => {
+    expect(fullTitle({ ...job, draft: { ...job.draft, headline: "" }, situation: "cafe-new" })).toMatch(/^.+ · 온기 베이커리$/);
+    expect(fullTitle({ ...job, draft: { ...job.draft, headline: "" }, situation: "cafe-new" })).not.toContain("새 홍보물");
+    expect(fullTitle({ ...job, draft: { ...job.draft, headline: "" }, situation: undefined, shopName: "" })).toBe("새 홍보물 · 우리 가게");
   });
 });

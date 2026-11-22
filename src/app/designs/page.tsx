@@ -5,7 +5,7 @@ import { designHref } from "@/components/layout/designHref";
 import { redirect } from "next/navigation";
 import { getSessionUser } from "@/lib/auth/session";
 import { listDesigns } from "@/lib/designs/designs";
-import { SIZE_SHORT } from "@/components/auto-banner/options";
+import { sizeLabel } from "@/components/auto-banner/options";
 import { DeleteDesignButton, DesignItem } from "@/components/auto-banner/DeleteDesignButton";
 import { formatDateTime } from "@/lib/locale/format";
 
@@ -43,7 +43,7 @@ export default async function DesignsPage() {
                       // eslint-disable-next-line @next/next/no-img-element
                       <img src={d.thumb} alt="" className="max-h-full max-w-full object-contain" />
                     ) : (
-                      <span className="text-sm text-faint">{SIZE_SHORT[d.sizeId] ?? d.sizeId}</span>
+                      <span className="text-sm text-faint">{sizeLabel(d.sizeId)}</span>
                     )}
                   </span>
                 </Link>
@@ -51,7 +51,7 @@ export default async function DesignsPage() {
                   <div className="min-w-0">
                     <p className="truncate text-sm font-medium">{d.title || "디자인"}</p>
                     <p className="text-xs text-muted">
-                      {SIZE_SHORT[d.sizeId] ?? d.sizeId} · {date(d.updatedAt)}
+                      {sizeLabel(d.sizeId)} · {date(d.updatedAt)}
                     </p>
                   </div>
                   <DeleteDesignButton id={d.id} title={d.title} />

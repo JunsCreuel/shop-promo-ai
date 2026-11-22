@@ -4,6 +4,7 @@ import type { IndustryId } from "./brief";
 import type { SavePayload, SavedDesign } from "./designsClient";
 import type { FullJob } from "./FullResults";
 import { isCustomerLook, type CustomerLook } from "./fullEngine";
+import { situationById } from "./situations";
 
 /**
  * 새 홍보물(전체 렌더) 저장·되살리기 (2026-11-19 보안 점검 1번 "데이터 저장 위치"):
@@ -34,10 +35,19 @@ function imageLayer(src: string, aspect: DraftAspect): Layer {
   return { id: "full", kind: "image", src, x: 0, y: 0, width, height } as Layer;
 }
 
+/**
+ * 내 디자인 이름 (2026-11-22 점검 "이름이 전부 '가게 이름 · 새 홍보물'이라 구분이 안 됨"): 무엇을 알렸는지가 보이게.
+ * 큰 제목 → 고른 상황 → "새 홍보물" 순서, 뒤에 가게 이름. 크기·날짜는 목록 줄에 따로 나온다.
+ */
+export function fullTitle(job: Pick<FullJob, "draft" | "situation" | "shopName">): string {
+  const what = job.draft.headline.split("\n").map((l) => l.trim()).filter(Boolean).join(" ") || situationById(job.situation)?.label || "새 홍보물";
+  return `${what} · ${job.shopName || "우리 가게"}`.slice(0, 60);
+}
+
 export function fullDesignPayload(job: FullJob, images: (string | null)[], thumb?: string): SavePayload {
   const pages = images.map((src) => ({ background: "#ffffff", layers: src ? [imageLayer(src, job.aspect)] : [] }));
   const meta: FullMeta = { v: 1, looks: job.looks, aspect: job.aspect, draft: job.draft, industry: job.industry, industryEn: job.industryEn, subject: job.subject, bigWord: job.bigWord, noMood: job.noMood, watermark: job.watermark, shopName: job.shopName, ...(job.edits?.some(Boolean) ? { edits: job.edits.map((e) => e ?? null) } : {}) };
-  return { title: `${job.shopName || "우리 가게"} · 새 홍보물`.slice(0, 60), sizeId: job.sizeId, style: "", mode: FULL_MODE, background: "#ffffff", layers: pages[0]?.layers ?? [], pages, meta: { full: meta }, ...(thumb ? { thumb } : {}) };
+  return { title: fullTitle(job), sizeId: job.sizeId, style: "", mode: FULL_MODE, background: "#ffffff", layers: pages[0]?.layers ?? [], pages, meta: { full: meta }, ...(thumb ? { thumb } : {}) };
 }
 
 /** 내 디자인에서 다시 열 때: 저장된 그림과 다시 그리기용 정보 (새 홍보물이 아니면 null) */

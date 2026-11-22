@@ -32,7 +32,7 @@ export function HeroInput({ tone = "dark", className = "" }: { tone?: "dark" | "
         enterKeyHint="go"
         autoComplete="off"
         aria-label="알릴 내용"
-        placeholder="해운대 피부관리실, 가을 이벤트 첫 방문 20%"
+        placeholder="해운대 피부관리실, 첫 방문 20% 할인"
         // 전역 :focus-visible 테두리(네모)는 알약 모양 안에서 어색해서 끄고, 바깥 알약 테두리 색으로 포커스를 보여 준다
         style={{ outline: "none" }}
         className={`h-full min-w-0 flex-1 bg-transparent text-base md:text-lg ${tone === "light" ? "text-ink placeholder:text-muted" : "text-white placeholder:text-white/40"}`}

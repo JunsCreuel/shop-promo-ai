@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useState } from "react";
-import { SIZE_SHORT } from "@/components/auto-banner/options";
+import { sizeLabel } from "@/components/auto-banner/options";
 import { designHref } from "./designHref";
 
 type Summary = { id: string; title: string; sizeId: string; mode: string; thumb: string | null; updatedAt: string };
@@ -59,7 +59,7 @@ export function RecentWorks({ refresh, current, kind }: { refresh?: string | nul
                     // eslint-disable-next-line @next/next/no-img-element
                     <img src={d.thumb} alt="" className="max-h-full max-w-full object-contain" />
                   ) : (
-                    <span className="text-xs text-faint">{SIZE_SHORT[d.sizeId] ?? d.sizeId}</span>
+                    <span className="text-xs text-faint">{sizeLabel(d.sizeId)}</span>
                   )}
                 </span>
                 <span className="block truncate px-2 py-1.5 text-xs text-body">{d.title || "디자인"}</span>

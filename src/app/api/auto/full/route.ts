@@ -73,13 +73,14 @@ export async function POST(request: Request) {
       charge = null;
       // 관리자에게만 탈락 이유를 같이 준다 (2026-11-20 예시 그림 시험: 휴무 안내가 계속 떨어지는 이유를 보려고). 손님 화면에는 안 나감
       const detail = user.role === "manager" ? { detail: { readError: out.readError ?? "", missing: out.missing, extraNumbers: out.extraNumbers, priceIssues: out.priceIssues, seen: out.seen.slice(0, 30) } } : {};
-      return NextResponse.json({ ok: false, code: "text_check", message: "글자가 정확한 그림을 만들지 못했어요. 다시 그려 주세요.", ...detail }, { status: 422 });
+      return NextResponse.json({ ok: false, code: "text_check", message: "글자가 정확한 그림을 만들지 못했어요. 쓴 크레딧은 돌려드렸어요. 다른 디자인 받기로 다시 그려 주세요.", ...detail }, { status: 422 });
     }
     return NextResponse.json({ ok: true, image: out.image, ...creditsForResponse(charge) });
   } catch (err) {
+    const refunded = Boolean(charge);
     if (charge && !(user instanceof Error)) await refundCredits(user, charge);
     if (err instanceof HttpError) return handleRouteError(err);
     const code = String((err as { status?: unknown }).status ?? (err instanceof Error ? err.message.slice(0, 20) : "api"));
-    return handleRouteError(new HttpError(502, "internal_error", `그림을 만들지 못했어요.${errorNote("auto/full", code)}`));
+    return handleRouteError(new HttpError(502, "internal_error", `그림을 만들지 못했어요.${refunded ? " 쓴 크레딧은 돌려드렸어요." : ""}${errorNote("auto/full", code)}`));
   }
 }
