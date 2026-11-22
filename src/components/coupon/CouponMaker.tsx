@@ -10,6 +10,7 @@ import { exportPixels, screenPixels } from "@/components/banner-editor/templates
 import { addWatermark } from "@/components/banner-editor/watermark";
 import { CREDIT_COST, fmtCredits, watermarkOn, type CreditStatus } from "@/lib/credits/plans";
 import { POSTER_TONES, type PosterToneId } from "@/components/photo-poster/composePhotoPoster";
+import type { ShopProfile } from "@/lib/profile/types";
 import { COUPON_KINDS, STAMP_COUNTS, composeCoupon, couponKey, type CouponInput } from "./composeCoupon";
 
 /**
@@ -18,8 +19,9 @@ import { COUPON_KINDS, STAMP_COUNTS, composeCoupon, couponKey, type CouponInput 
  */
 const START: CouponInput = { kind: "stamp", shop: "", phone: "", tone: "cream", stamps: 10, reward: "", amount: "", target: "", condition: "", period: "" };
 
-export default function CouponMaker({ initialCredits }: { initialCredits: CreditStatus | null }) {
-  const [c, setC] = useState<CouponInput>(START);
+export default function CouponMaker({ initialCredits, initialShop }: { initialCredits: CreditStatus | null; initialShop?: ShopProfile }) {
+  // 마이페이지에서 저장한 가게 정보로 미리 채움 (2026-11-22 결정 15)
+  const [c, setC] = useState<CouponInput>(() => ({ ...START, shop: initialShop?.name ?? "", phone: initialShop?.phone ?? "" }));
   const [credits, setCredits] = useState(initialCredits);
   const [paid, setPaid] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);

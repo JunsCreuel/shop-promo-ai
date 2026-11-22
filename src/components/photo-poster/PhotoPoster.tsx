@@ -14,6 +14,7 @@ import { addWatermark } from "@/components/banner-editor/watermark";
 import { watermarkOn, type CreditStatus } from "@/lib/credits/plans";
 import { POSTER_MENU_MAX, POSTER_TONES, composePhotoPoster, type PosterMenu, type PosterToneId } from "./composePhotoPoster";
 import { trimCutout } from "./trimCutout";
+import type { ShopProfile } from "@/lib/profile/types";
 
 /**
  * 사진 포스터 화면 (2026-11-21): 메뉴 사진을 올리면 배경만 지워 그대로 놓고, 적은 글·가격을 메뉴 수에 맞는 구도로 그린다.
@@ -26,9 +27,9 @@ const row = (key: number): Row => ({ key, name: "", price: "", desc: "", photo: 
 
 const CUT_FAIL = "배경을 지우지 못했어요. 다른 사진으로 해 주세요.";
 
-export default function PhotoPoster({ initialCredits }: { initialCredits: CreditStatus | null }) {
+export default function PhotoPoster({ initialCredits, initialShop }: { initialCredits: CreditStatus | null; initialShop?: ShopProfile }) {
   const router = useRouter();
-  const [shop, setShop] = useState("");
+  const [shop, setShop] = useState(initialShop?.name ?? "");
   const [headline, setHeadline] = useState("");
   const [sub, setSub] = useState("");
   const [tone, setTone] = useState<PosterToneId>("butter");

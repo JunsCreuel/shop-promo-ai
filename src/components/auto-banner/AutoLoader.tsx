@@ -2,6 +2,7 @@
 
 import dynamic from "next/dynamic";
 import type { CreditStatus } from "@/lib/credits/plans";
+import type { ShopProfile } from "@/lib/profile/types";
 
 /** 캔버스(Konva)는 브라우저에서만 그린다 */
 const AutoCreate = dynamic(() => import("./AutoCreate"), {
@@ -9,6 +10,6 @@ const AutoCreate = dynamic(() => import("./AutoCreate"), {
   loading: () => <p className="py-20 text-center text-muted">자동 제작 화면을 불러오는 중이에요…</p>,
 });
 
-export default function AutoLoader({ initialName, initialIndustry, personal, initialCredits, initialDesignId }: { initialName?: string; initialIndustry?: string; personal?: boolean; initialCredits?: CreditStatus | null; initialDesignId?: string | null }) {
-  return <AutoCreate initialName={initialName} initialIndustry={initialIndustry} personal={personal} initialCredits={initialCredits} initialDesignId={initialDesignId} />;
+export default function AutoLoader({ initialName, initialIndustry, personal, initialCredits, initialDesignId, initialShop }: { initialName?: string; initialIndustry?: string; personal?: boolean; initialCredits?: CreditStatus | null; initialDesignId?: string | null; initialShop?: ShopProfile }) {
+  return <AutoCreate initialName={initialName} initialIndustry={initialIndustry} personal={personal} initialCredits={initialCredits} initialDesignId={initialDesignId} initialShop={initialShop} />;
 }

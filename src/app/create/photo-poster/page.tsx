@@ -5,6 +5,7 @@ import PhotoPoster from "@/components/photo-poster/PhotoPosterLoader";
 import { PHOTO_POSTER_OPEN } from "@/components/auto-banner/productRules";
 import { getSessionUser } from "@/lib/auth/session";
 import { getCreditStatus } from "@/lib/credits/credits";
+import { getProfile } from "@/lib/profile/store";
 
 export const metadata: Metadata = { title: "사진 포스터" };
 
@@ -12,10 +13,10 @@ export const metadata: Metadata = { title: "사진 포스터" };
 export default async function PhotoPosterPage() {
   const user = await getSessionUser();
   if (!PHOTO_POSTER_OPEN && user?.role !== "manager") redirect("/create");
-  const credits = user ? await getCreditStatus(user).catch(() => null) : null;
+  const [credits, shop] = user ? await Promise.all([getCreditStatus(user).catch(() => null), getProfile(user.uid).catch(() => null)]) : [null, null];
   return (
     <StudioShell admin={user?.role === "manager"}>
-      <PhotoPoster initialCredits={credits} />
+      <PhotoPoster initialCredits={credits} initialShop={shop ?? undefined} />
     </StudioShell>
   );
 }

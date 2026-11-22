@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { getOnboarding } from "@/lib/onboarding/store";
+import { getProfile } from "@/lib/profile/store";
 import { StudioShell } from "@/components/layout/StudioShell";
 import AutoLoader from "@/components/auto-banner/AutoLoader";
 import { getSessionUser } from "@/lib/auth/session";
@@ -20,17 +21,19 @@ export default async function CreatePage({ searchParams }: PageProps<"/create">)
   // 남은 크레딧 (처음이면 무료 체험 크레딧으로 만든다). Firestore 가 안 되면 숫자만 빼고 화면은 연다
   // 처음 온 원장님은 가입 후 질문부터 (답이나 건너뛰기 기록이 있으면 넘어감). Firestore 가 안 되면 질문 없이 연다
   // 가입 후 질문 답 · 남은 크레딧 · 관리자가 고친 문장을 동시에 읽는다 (차례로 읽으면 그만큼 화면이 늦게 뜬다)
-  const [profile, credits, content] = await Promise.all([
+  const [profile, credits, content, shopProfile] = await Promise.all([
     user && !isAdmin ? getOnboarding(user.uid).catch(() => undefined) : undefined,
     user ? getCreditStatus(user).catch(() => null) : null,
     getSiteContent(),
+    // 마이페이지에서 저장한 가게 정보 (2026-11-22 결정 15) — 관리자도 저장했으면 씀
+    user ? getProfile(user.uid).catch(() => null) : null,
   ]);
   if (user && !isAdmin && profile === null && !d) redirect("/create/welcome");
   return (
     <StudioShell admin={isAdmin}>
       <FunnelPing step="create" />
       <SiteTextProvider texts={{}} lists={content.lists} admin={false}>
-        <AutoLoader initialName={typeof name === "string" ? name.slice(0, 40) : ""} initialIndustry={profile?.industry ?? ""} personal={profile?.who === "personal"} initialCredits={credits} initialDesignId={typeof d === "string" ? d.slice(0, 40) : null} />
+        <AutoLoader initialName={typeof name === "string" ? name.slice(0, 40) : (shopProfile?.name ?? "")} initialShop={shopProfile ?? undefined} initialIndustry={profile?.industry ?? ""} personal={profile?.who === "personal"} initialCredits={credits} initialDesignId={typeof d === "string" ? d.slice(0, 40) : null} />
       </SiteTextProvider>
     </StudioShell>
   );

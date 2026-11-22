@@ -5,6 +5,7 @@ import CouponLoader from "@/components/coupon/CouponLoader";
 import { COUPON_OPEN } from "@/components/auto-banner/productRules";
 import { getSessionUser } from "@/lib/auth/session";
 import { getCreditStatus } from "@/lib/credits/credits";
+import { getProfile } from "@/lib/profile/store";
 
 export const metadata: Metadata = { title: "쿠폰" };
 
@@ -12,10 +13,10 @@ export const metadata: Metadata = { title: "쿠폰" };
 export default async function CouponPage() {
   const user = await getSessionUser();
   if (!COUPON_OPEN && user?.role !== "manager") redirect("/create");
-  const credits = user ? await getCreditStatus(user).catch(() => null) : null;
+  const [credits, shop] = user ? await Promise.all([getCreditStatus(user).catch(() => null), getProfile(user.uid).catch(() => null)]) : [null, null];
   return (
     <StudioShell admin={user?.role === "manager"}>
-      <CouponLoader initialCredits={credits} />
+      <CouponLoader initialCredits={credits} initialShop={shop ?? undefined} />
     </StudioShell>
   );
 }

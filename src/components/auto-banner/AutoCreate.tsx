@@ -34,6 +34,7 @@ import { applyEdit, callEdit, callReview, withPhoto, type EditResult } from "./a
 import { LiveCanvas } from "./LiveCanvas";
 import { loadDesign, saveDesign } from "./designsClient";
 import type { Layer } from "../banner-editor/templates";
+import type { ShopProfile } from "@/lib/profile/types";
 import { onCredits } from "./aiClient";
 import { RecentWorks } from "@/components/layout/RecentWorks";
 import { useSaveFiles } from "@/components/ui/saveFiles";
@@ -144,7 +145,7 @@ function mergeShop(prev: ShopInput, p: Parsed): ShopInput {
 /** 크기는 하나만: 문장·AI 가 여러 개를 말해도 첫 번째만 쓴다 */
 const one = (sizes: string[] | undefined) => (sizes?.length ? sizes.slice(0, 1) : undefined);
 
-export default function AutoCreate({ initialName = "", initialIndustry = "", personal = false, initialCredits, initialDesignId }: { initialName?: string; initialIndustry?: string; personal?: boolean; initialCredits?: CreditStatus | null; initialDesignId?: string | null }) {
+export default function AutoCreate({ initialName = "", initialIndustry = "", personal = false, initialCredits, initialDesignId, initialShop }: { initialName?: string; initialIndustry?: string; personal?: boolean; initialCredits?: CreditStatus | null; initialDesignId?: string | null; initialShop?: ShopProfile }) {
   const router = useRouter();
   // 첫 화면에서 넘어온 입력 (새로고침하면 없음)
   const [handoff] = useState(() => peekPrompt());
@@ -167,14 +168,15 @@ export default function AutoCreate({ initialName = "", initialIndustry = "", per
     };
   });
   // 가게 이름은 미리 채우지 않는다 (2026-11-22 사용자 "여기에 내 이름이 왜 들어가 있지, 빼 줬으면": 가입 질문의 "이름이나 업장명" 답이 그대로 포스터 글이 됨). 업종만 미리 채운다
-  const [shop, setShop] = useState<ShopInput>(() => ({ ...(first ? mergeShop(EMPTY_SHOP, first) : EMPTY_SHOP), ...(initialName && !first?.shop.name ? { name: initialName } : {}) }));
+  // 가게 이름·전화는 마이페이지에서 저장한 가게 정보로 미리 채운다 (2026-11-22 결정 15, 가입 질문 답은 쓰지 않음)
+  const [shop, setShop] = useState<ShopInput>(() => ({ ...(first ? mergeShop(EMPTY_SHOP, first) : EMPTY_SHOP), ...(initialName && !first?.shop.name ? { name: initialName } : {}), ...(initialShop?.phone && !first?.shop.phone ? { phone: initialShop.phone } : {}) }));
   const [parsed, setParsed] = useState<Parsed | null>(first);
   const [optionsOpen, setOptionsOpen] = useState(false);
   const [fontFamily] = useState(() => canvasSansFamily());
   const [fontsTick, setFontsTick] = useState(0);
   const [ai, setAi] = useState<AiState>({ status: "idle" });
   // 입력 양식 (가게 이름·메뉴·혜택 등은 shop, 업종·알릴 내용·주소·등장 인물은 brief)
-  const [brief, setBrief] = useState<Brief>(() => ({ ...EMPTY_BRIEF, content: handoff?.text ?? "", industry: INDUSTRIES.some((i) => i.id === initialIndustry) && !CLOSED_INDUSTRIES.has(initialIndustry as IndustryId) ? (initialIndustry as Brief["industry"]) : "" }));
+  const [brief, setBrief] = useState<Brief>(() => ({ ...EMPTY_BRIEF, address: initialShop?.address ?? "", content: handoff?.text ?? "", industry: INDUSTRIES.some((i) => i.id === initialIndustry) && !CLOSED_INDUSTRIES.has(initialIndustry as IndustryId) ? (initialIndustry as Brief["industry"]) : "" }));
   const [missing, setMissing] = useState<string[]>([]);
   // 고르는 화면(넓은 주문서) → 만들기를 누르면 결과 화면. 내 디자인에서 열면 바로 결과 화면
   const [step, setStep] = useState<"form" | "result">(initialDesignId ? "result" : "form");

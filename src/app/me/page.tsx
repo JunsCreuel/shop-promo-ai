@@ -10,6 +10,9 @@ import { getSessionUser } from "@/lib/auth/session";
 import { getCreditStatus } from "@/lib/credits/credits";
 import { fmtCredits, planCard } from "@/lib/credits/plans";
 import { getOnboarding } from "@/lib/onboarding/store";
+import { getProfile } from "@/lib/profile/store";
+import { EMPTY_PROFILE } from "@/lib/profile/types";
+import { ProfileForm } from "@/components/profile/ProfileForm";
 
 export const metadata: Metadata = { title: "마이페이지" };
 
@@ -21,7 +24,7 @@ export const metadata: Metadata = { title: "마이페이지" };
 export default async function MePage() {
   const user = await getSessionUser();
   if (!user) redirect("/login?next=/me");
-  const [credits, ob] = await Promise.all([getCreditStatus(user).catch(() => null), getOnboarding(user.uid).catch(() => null)]);
+  const [credits, ob, profile] = await Promise.all([getCreditStatus(user).catch(() => null), getOnboarding(user.uid).catch(() => null), getProfile(user.uid).catch(() => EMPTY_PROFILE)]);
   const plan = credits ? planCard(credits.plan) : null;
   const industry = INDUSTRIES.find((i) => i.id === ob?.industry)?.label ?? "";
 
@@ -54,12 +57,11 @@ export default async function MePage() {
             <Row label="남은 크레딧" value={credits ? (credits.unlimited ? "제한 없음" : `${fmtCredits(credits.balance)}크레딧`) : "—"} />
           </Section>
 
-          {ob && (ob.shopName || industry) && (
-            <Section title={ob.who === "personal" ? "이름·업장" : "가게"}>
-              <Row label={ob.who === "personal" ? "이름·업장명" : "가게 이름"} value={ob.shopName || "—"} />
-              <Row label="업종" value={industry || "—"} />
-            </Section>
-          )}
+          {/* 가게 정보 (2026-11-22 결정 15): 저장하면 만들기·쿠폰·사진 포스터에 미리 채워짐. 가입 질문 답은 미리 채우지 않음 */}
+          <Section title={ob?.who === "personal" ? "이름·연락처" : "가게 정보"}>
+            {industry && <Row label="업종" value={industry} />}
+            <ProfileForm initial={profile} personal={ob?.who === "personal"} />
+          </Section>
 
           <Section title="바로가기">
             <Shortcut href="/designs" label="내 디자인" />
