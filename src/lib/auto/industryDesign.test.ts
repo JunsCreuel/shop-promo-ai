@@ -38,6 +38,15 @@ describe("업종별 디자인 규칙 → 그림 지시", () => {
     expect(industryLines("", {})).toEqual([]);
     expect(industryLines("clinic", {})).toEqual([]);
   });
+  it("사람이 주인공인 업종은 칸마다 사진 방향에도 사람이 있다 (주인공 줄과 부딪히지 않게)", () => {
+    for (const id of INDUSTRY_RULE_IDS.filter(industryHasPerson))
+      for (let v = 0; v < 4; v++) expect(industryLines(id, { variant: v }).find((l) => l.startsWith("Photo direction")), `${id} ${v}`).not.toMatch(/no people|no faces|no people's faces/i);
+    // 피부 4칸은 구도가 서로 달라야 한다 (실제 사이트에서 4장이 같은 장면)
+    const skin = [0, 1, 2, 3].map((v) => industryLines("skin", { variant: v }).join(" "));
+    expect(skin[0]).toMatch(/3\/4 profile/);
+    expect(skin[1]).toMatch(/from directly above/);
+    expect(skin[0]).not.toMatch(/works best/);
+  });
   it("사람이 주인공인 업종", () => {
     expect(industryHasPerson("skin")).toBe(true);
     expect(industryHasPerson("food")).toBe(false);
