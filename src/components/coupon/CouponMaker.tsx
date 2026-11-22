@@ -56,7 +56,7 @@ export default function CouponMaker({ initialCredits, initialShop }: { initialCr
     setError("");
     try {
       if (paid !== key) {
-        const res = await fetch("/api/auto/coupon", { method: "POST" });
+        const res = await fetch("/api/auto/coupon", { method: "POST", headers: { "content-type": "application/json" }, body: "{}" });
         const data = (await res.json().catch(() => null)) as { ok?: boolean; credits?: number | null; message?: string } | null;
         reportCredits(res, data ?? {});
         if (!res.ok || !data?.ok) throw new Error(typeof data?.message === "string" ? data.message : "다운로드하지 못했어요. 잠시 뒤 다시 해 주세요.");
