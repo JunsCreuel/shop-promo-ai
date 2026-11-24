@@ -109,7 +109,7 @@ export const INDUSTRY_LOOK_REFS: Partial<Record<IndustryId, readonly CustomerLoo
   skin: ["studio", "retro", "arch", "sticker", "annotate", "duotone", "pattern", "bleed", "block", "macro", "bodycrop", "triptych", "serif", "infopanel", "minimal", "promohero", "promolist"],
   nail: ["studio", "retro", "arch", "sticker", "annotate", "duotone", "pattern", "bleed", "block", "macro"],
   hair: ["studio", "retro", "arch", "sticker", "annotate", "duotone", "pattern", "bleed", "block", "minimal", "serif"],
-  fitness: ["studio", "retro", "arch", "sticker", "annotate", "duotone", "pattern", "bleed", "block", "minimal", "bodycrop", "mono", "triptych"],
+  fitness: ["studio", "retro", "arch", "sticker", "annotate", "duotone", "pattern", "bleed", "block", "minimal", "bodycrop", "mono", "triptych", "infopanel", "promolist", "promoband"],
   clinic: ["studio", "retro", "arch", "sticker", "annotate", "duotone", "pattern", "bleed", "block"],
   academy: ["studio", "retro", "arch", "sticker", "annotate", "duotone", "pattern", "bleed", "block", "minimal"],
   store: ["studio", "retro", "arch", "sticker", "annotate", "duotone", "pattern", "bleed", "block"],

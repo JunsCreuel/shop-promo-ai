@@ -186,7 +186,9 @@ const DESIGNS: Record<ResearchLook, (c: Ctx) => string[]> = {
       f === "gym"
         ? "Headline in a huge extra-bold condensed Korean gothic, slanted, white with the key words in the accent color, with a rough grunge or brushed-metal texture; behind it only one effect: faint speed streaks or a few flying sparks."
         : "Headline in an extra-bold Korean gothic in the deep text color, two or three short lines, with one line reversed in white on a solid accent-colored box; a short sub line below it in a light gothic.",
-      "Offer block: the label text in a small slanted pill tag, then the main price (or the discount) very large in the accent color with its unit small, an original price small with a strike-through next to it if one is given; a limit or condition, if given, inside a round stamp-like badge.",
+      "Offer block: the label text in a small slanted pill tag, then the main price (or the discount) very large in the accent color with its unit small; a limit or condition, if given, inside a round stamp-like badge.",
+      // 2026-11-24 헬스 시험: 정가 "200,000원"·"선착순 마감" 배지를 지어내 탈락
+      "Never invent an original price, a discount, a deadline or a limit: draw a strike-through price or a stamp badge only when that exact text is among the given texts; otherwise leave them out.",
       itemRows(c, "Under the offer block, a compact price list"),
       "Benefit row: the remaining short info lines, each in its own small box or chip, side by side in one row (three or four), each with a small simple line icon or check mark — never step numbers like 01, 02.",
       CONTACT_FOOTER,
