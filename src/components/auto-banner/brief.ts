@@ -15,12 +15,30 @@ export const INDUSTRIES = [
   { id: "food", label: "음식점" },
   { id: "cafe", label: "카페·디저트·베이커리" },
   { id: "fitness", label: "헬스·필라테스·요가" },
-  { id: "clinic", label: "병원·한의원·치과" },
+  { id: "clinic", label: "병원" },
   { id: "academy", label: "학원·교육" },
   { id: "store", label: "꽃집·옷가게·소품" },
   { id: "etc", label: "기타" },
 ] as const;
 export type IndustryId = (typeof INDUSTRIES)[number]["id"];
+/**
+ * 주문서 업종 칸 (2026-11-24 사용자):
+ * - "헤어, 피부, 에스테틱 이 3가지도 묶어줘" · "병원 한의원 치과는 병원 하나로" · "기타 카테고리는 아예 삭제"(주문서에서만 — 예전 디자인용 값은 남김)
+ * - "네일, 속눈썹, 왁싱, 옷가게, 소품은 포스터나 홍보물을 많이 돌리는 업종이 아니니 따로 빼서 닫아 놓고 연하게 추후 업데이트" → later
+ * 묶은 칸은 안쪽 업종 규칙·상황 표(skin · hair, store)는 그대로 두고 칸만 하나 — 열 때 안에서 고르게 한다. img = public/create/kinds/{img}.webp
+ */
+export type IndustryTile = { key: string; id: IndustryId; label: string; members: readonly IndustryId[]; img: string; later?: boolean };
+export const INDUSTRY_TILES: readonly IndustryTile[] = [
+  { key: "food", id: "food", label: "음식점", members: ["food"], img: "food" },
+  { key: "cafe", id: "cafe", label: "카페·디저트·베이커리", members: ["cafe"], img: "cafe" },
+  { key: "fitness", id: "fitness", label: "헬스·필라테스·요가", members: ["fitness"], img: "fitness" },
+  { key: "beauty", id: "skin", label: "헤어·피부·에스테틱", members: ["skin", "hair"], img: "skin" },
+  { key: "clinic", id: "clinic", label: "병원", members: ["clinic"], img: "clinic" },
+  { key: "academy", id: "academy", label: "학원·교육", members: ["academy"], img: "academy" },
+  { key: "flower", id: "store", label: "꽃집", members: ["store"], img: "store" },
+  { key: "nail", id: "nail", label: "네일·속눈썹·왁싱", members: ["nail"], img: "nail", later: true },
+  { key: "goods", id: "store", label: "옷가게·소품", members: ["store"], img: "etc", later: true },
+];
 
 /**
  * 홍보물에 들어갈 문구 (2026-11-19 사용자 "자동 생성 또는 직접 넣기 두 가지 조건을 줘서 선택의 폭을 넓게"):

@@ -26,6 +26,8 @@ export const HOME_HREF = "/?home=1";
  * 무엇이 예정인지는 CLAUDE.md "업데이트 예정" 목록. 기능을 열면 버튼을 살리고 목록에서 뺀다.
  */
 export const UPCOMING_LABEL = "업데이트 예정";
+/** 주문서에서 따로 뺀 업종(네일·옷가게·소품) 표시 (2026-11-24 사용자 "연하게 추후 업데이트") */
+export const LATER_LABEL = "추후 업데이트";
 
 /**
  * 푸터 회사 정보 (통신판매업 표시, AGENT_SYNC P-002). 한 줄 = 칸 몇 개, " | " 로 이어 12px 로 보여 준다 (components/layout/SiteFooter).

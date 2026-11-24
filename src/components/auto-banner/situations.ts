@@ -339,12 +339,13 @@ export function familyOf(industry: IndustryId | ""): IndustryFamily {
  * 열린 업종 (해자 1, 2026-11-20 사용자 "식음료·피부·헤어 이쪽이 명확, 기능은 열고 닫으면 되니까"):
  * 주문서 맨 앞에 보이는 업종. 닫힌 업종도 코드·상황 표는 그대로 두고 "그 밖의 업종"으로 접어 고를 수는 있다.
  */
-export const OPEN_INDUSTRIES: ReadonlySet<IndustryId> = new Set(["skin", "hair", "food", "cafe"]);
+// 2026-11-24 사용자 "음식점, 카페·디저트·베이커리, 헬스·필라테스·요가 이외 것들은 일단 닫아" (지금 품질로 상업적 활용이 되는 셋)
+export const OPEN_INDUSTRIES: ReadonlySet<IndustryId> = new Set(["food", "cafe", "fitness"]);
 /**
  * 닫힌 업종 (2026-11-21 사용자 "병원 항목은 닫아줘, 레퍼런스가 마음에 안 들어"): 주문서에서 "업데이트 예정"으로 보이고 손님은 못 고름 (관리자만).
  * 코드·상황 표는 그대로. 열 때 여기서 빼면 된다.
  */
-export const CLOSED_INDUSTRIES: ReadonlySet<IndustryId> = new Set([]); // 2026-11-22 병원 다시 엶 (결정 3 ① 기본 정보형만, CLOSED_SITUATIONS)
+export const CLOSED_INDUSTRIES: ReadonlySet<IndustryId> = new Set(["skin", "hair", "nail", "clinic", "academy", "store", "etc"]); // 2026-11-24 열린 셋 말고 모두 닫음 (병원은 2026-11-22 기본 정보형으로 다시 열었던 것)
 export function isOpenIndustry(industry: IndustryId | ""): boolean {
   return Boolean(industry) && OPEN_INDUSTRIES.has(industry as IndustryId);
 }
@@ -410,6 +411,21 @@ const MONTHLY: Partial<Record<IndustryId, Pick[][]>> = {
     [["season", "가을 스타일"], ["membership", "가을 정액권"]],
     [["sale", "연말 펌"], ["staff", "새 디자이너"]],
     [["sale", "연말 모임 전 펌"], ["holiday", "연말 휴무"]],
+  ],
+  // 2026-11-24 헬스 열림: 새해·여름 전·연말이 회원권 성수기
+  fitness: [
+    [["membership", "새해 회원권"], ["pt", "새해 PT"]],
+    [["membership", "봄 준비 회원권"], ["challenge", "다이어트 챌린지"]],
+    [["class", "봄 신규 수업"], ["trial", "새 학기 체험"]],
+    [["challenge", "바디프로필 챌린지"], ["pt", "봄 PT"]],
+    [["trial", "가정의 달 체험"], ["pt", "여름 준비 PT"]],
+    [["challenge", "여름 다이어트"], ["membership", "여름 회원권"]],
+    [["pt", "휴가 전 PT"], ["challenge", "여름 챌린지"]],
+    [["holiday", "여름휴가"], ["timetable", "여름 시간표"]],
+    [["membership", "가을 회원권"], ["holiday", "추석 연휴"]],
+    [["class", "가을 신규 수업"], ["trial", "가을 체험"]],
+    [["membership", "연말 회원권"], ["pt", "연말 PT"]],
+    [["membership", "새해 미리 등록"], ["holiday", "연말 휴무"]],
   ],
 };
 export function monthPicks(industry: IndustryId | "", month: number): { id: string; why: string }[] {

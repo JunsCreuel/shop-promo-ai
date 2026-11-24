@@ -8,9 +8,9 @@ import { CLOSED_INDUSTRIES, familyOf, kstMonth, monthPicks, situationById, type 
 import { LookSketch } from "./LookSketch";
 import { PhotoTools } from "./PhotoTools";
 import { CREDIT_COST } from "@/lib/credits/plans";
-import { UPCOMING_LABEL } from "@/config/site";
+import { LATER_LABEL, UPCOMING_LABEL } from "@/config/site";
 import { Icon, type IconName } from "@/components/ui/Icon";
-import { CONTENT_MAX, COPY_MODES, INDUSTRIES, MODEL_MAX, OWN_MAX, OWN_POINTS, OWN_TITLE_LINES, briefForm, type Brief, type OwnCopy } from "./brief";
+import { CONTENT_MAX, COPY_MODES, INDUSTRIES, INDUSTRY_TILES, MODEL_MAX, OWN_MAX, OWN_POINTS, OWN_TITLE_LINES, briefForm, type Brief, type OwnCopy } from "./brief";
 
 /**
  * 만들기 고르는 화면 (2026-11-11 사용자 지시: "고르는 항목이 너무 AI 틱하다" → 인쇄 주문서처럼 그림을 보고 고르기).
@@ -28,7 +28,16 @@ const AREA = "w-full resize-none rounded-btn border border-line bg-white px-4 py
  * soon = 아직 없는 상품 (2026-11-18 주력 6가지 중 상세페이지·메뉴판·쿠폰): 보여 주되 고를 수 없게.
  * 2026-11-20 사용자 "업데이트할 것들은 버튼을 만들어 두되 클릭은 안 되게, 업데이트 예정으로 표시" → 한 줄 글 대신 다시 카드로, 이름표는 UPCOMING_LABEL (예전 "오픈 예정"·"곧 열림")
  */
-type Good = { id: string; kind: string; name: string; spec: string; img: ReactNode; soon?: boolean };
+type Good = {
+  id: string;
+  kind: string;
+  name: string;
+  spec: string;
+  img: ReactNode;
+  /** 업종을 고르면 그 업종 예시 그림 (2026-11-24 사용자 "음식점을 누르면 포스터·전단지 레퍼런스 사진을 관련된 것으로") */
+  imgFor?: Partial<Record<string, ReactNode>>;
+  soon?: boolean;
+};
 const shot = "rounded-[3px] shadow-float";
 
 /** 아직 없는 상품 자리 그림 (가는 선 그림, 예시 그림이 생기면 바꾼다) */
@@ -75,7 +84,18 @@ function Sketch({ kind }: { kind: "detail" | "menu" | "coupon" }) {
 const GOODS: Good[] = [
   // 상품 목록 (2026-11-21 사용자 "포스터, 전단지, 웹 광고배너, 인스타 피드, 블로그 사진 자동제작, 카드뉴스, 상세페이지, 메뉴판, 쿠폰 — 열 것: 포스터·전단지·웹 광고배너·인스타 피드·블로그 사진·메뉴판, 닫을 것: 카드뉴스·상세페이지·쿠폰, 사진도 각 항목에 맞게").
   // X배너·현수막·스토리 배너는 목록에서 뺌 (코드·크기는 그대로). 그림은 모두 새 엔진 결과물(가짜 가게).
-  { id: "a2", kind: "인쇄", name: "포스터", spec: "A2 · 420 × 594mm", img: <Img src="/create/looks/store/studio.webp" className={`h-[80%] w-auto ${shot}`} /> },
+  {
+    id: "a2",
+    kind: "인쇄",
+    name: "포스터",
+    spec: "A2 · 420 × 594mm",
+    img: <Img src="/create/looks/store/studio.webp" className={`h-[80%] w-auto ${shot}`} />,
+    imgFor: {
+      food: <Img src="/create/looks/food/darktable.webp" className={`h-[80%] w-auto ${shot}`} />,
+      cafe: <Img src="/create/looks/cafe/studio.webp" className={`h-[80%] w-auto ${shot}`} />,
+      fitness: <Img src="/create/looks/fitness/promolist.webp" className={`h-[80%] w-auto ${shot}`} />,
+    },
+  },
   {
     id: "a4",
     kind: "인쇄",
@@ -87,6 +107,11 @@ const GOODS: Good[] = [
         <Img src="/create/situations/hair-welcome.webp" className={`absolute h-[58%] w-auto translate-x-[14%] -translate-y-[4%] rotate-[3deg] ${shot}`} />
       </>
     ),
+    imgFor: {
+      food: <Pair a="/create/situations/food-sale.webp" b="/create/situations/food-price.webp" />,
+      cafe: <Pair a="/create/situations/cafe-order.webp" b="/create/situations/cafe-new.webp" />,
+      fitness: <Pair a="/create/looks/fitness/promoband.webp" b="/create/looks/fitness/infopanel.webp" />,
+    },
   },
   { id: "web", kind: "온라인", name: "웹 광고배너", spec: "가로 16:9", img: <Img src="/create/goods/banner-nail.webp" className={`w-[90%] ${shot}`} /> },
   { id: "sns", kind: "온라인", name: "인스타 피드", spec: "1:1 · 4:5", img: <Img src="/create/goods/sns-grooming.webp" className={`w-[72%] ${shot}`} /> },
@@ -116,6 +141,10 @@ const GOODS: Good[] = [
         <Img src="/create/goods/menu-cafe.webp" className={`absolute h-[62%] w-auto translate-x-[14%] -translate-y-[4%] rotate-[3deg] ${shot}`} />
       </>
     ),
+    imgFor: {
+      food: <Img src="/create/goods/menu-food.webp" className={`h-[80%] w-auto ${shot}`} />,
+      cafe: <Img src="/create/goods/menu-cafe.webp" className={`h-[80%] w-auto ${shot}`} />,
+    },
   },
   // 쿠폰 (2026-11-22 열림, productRules COUPON_OPEN): 화면이 그리는 명함 크기 쿠폰, 그림 = 실제 쿠폰 화면 결과 (가짜 가게)
   {
@@ -271,23 +300,27 @@ export function BriefForm(p: Props) {
       noValidate
     >
       <Row title="어떤 가게인가요?" required error={bad("업종")}>
-        <div className="grid grid-cols-5 gap-x-2 gap-y-4 lg:grid-cols-10 lg:gap-x-3 xl:grid-cols-5 2xl:grid-cols-10" role="group" aria-label="업종">
-          {INDUSTRIES.map((i) => {
-            const on = p.brief.industry === i.id;
-            // 닫힌 업종은 업데이트 예정 (2026-11-21 사용자 "병원 항목은 닫아줘"). 관리자에게도 닫힌 모습 그대로 (사용자 "병원 한의원이 안 막혀 있어" — 관리자로 사이트를 보며 확인함)
-            const closed = CLOSED_INDUSTRIES.has(i.id);
-            return (
-              <button key={i.id} type="button" disabled={closed} onClick={() => p.onBrief({ industry: i.id, ...(situationById(p.brief.situation)?.industry === i.id ? {} : { situation: "" }) })} aria-pressed={on} aria-label={closed ? `${i.label} ${UPCOMING_LABEL}` : undefined} className="group min-w-0 self-start text-center disabled:cursor-not-allowed">
-                <span className={`relative block aspect-square overflow-hidden rounded-card border-2 transition-colors duration-150 ${closed ? "border-transparent bg-subtle opacity-40" : on ? "border-ink bg-white" : bad("업종") ? "border-danger/40 bg-subtle" : "border-transparent bg-subtle group-hover:border-line"}`}>
-                  <Img src={`/create/kinds/${i.id}.webp`} className="h-full w-full object-cover" />
-                  {on && <Check small className="absolute right-1.5 top-1.5" />}
-                </span>
-                <span className={`mt-2 block break-keep text-xs leading-snug ${on ? "font-semibold text-ink" : closed ? "text-muted" : "text-body"}`}>{i.label}</span>
-                {closed && <span className="mt-0.5 block text-xs text-muted">{UPCOMING_LABEL}</span>}
-              </button>
-            );
-          })}
-        </div>
+        {([false, true] as const).map((later) => (
+          // 2026-11-24 사용자: 홍보물을 많이 돌리지 않는 업종(네일·옷가게·소품)은 따로 빼서 연하게 "추후 업데이트"
+          <div key={String(later)} className={`grid grid-cols-5 gap-x-2 gap-y-4 lg:grid-cols-10 lg:gap-x-3 xl:grid-cols-5 2xl:grid-cols-10 ${later ? "mt-6 border-t border-line pt-5 opacity-60" : ""}`} role="group" aria-label={later ? `업종 ${LATER_LABEL}` : "업종"}>
+            {INDUSTRY_TILES.filter((i) => Boolean(i.later) === later).map((i) => {
+              const on = !later && (i.members as readonly string[]).includes(p.brief.industry);
+              // 닫힌 업종은 업데이트 예정 (2026-11-21 사용자 "병원 항목은 닫아줘"). 관리자에게도 닫힌 모습 그대로 (사용자 "병원 한의원이 안 막혀 있어" — 관리자로 사이트를 보며 확인함)
+              const closed = later || i.members.every((m) => CLOSED_INDUSTRIES.has(m));
+              const note = later ? LATER_LABEL : UPCOMING_LABEL;
+              return (
+                <button key={i.key} type="button" disabled={closed} onClick={() => p.onBrief({ industry: i.id, ...(situationById(p.brief.situation)?.industry === i.id ? {} : { situation: "" }) })} aria-pressed={on} aria-label={closed ? `${i.label} ${note}` : undefined} className="group min-w-0 self-start text-center disabled:cursor-not-allowed">
+                  <span className={`relative block aspect-square overflow-hidden rounded-card border-2 transition-colors duration-150 ${closed ? "border-transparent bg-subtle opacity-40" : on ? "border-ink bg-white" : bad("업종") ? "border-danger/40 bg-subtle" : "border-transparent bg-subtle group-hover:border-line"}`}>
+                    <Img src={`/create/kinds/${i.img}.webp`} className="h-full w-full object-cover" />
+                    {on && <Check small className="absolute right-1.5 top-1.5" />}
+                  </span>
+                  <span className={`mt-2 block break-keep text-xs leading-snug ${on ? "font-semibold text-ink" : closed ? "text-muted" : "text-body"}`}>{i.label}</span>
+                  {closed && <span className="mt-0.5 block text-xs text-muted">{note}</span>}
+                </button>
+              );
+            })}
+          </div>
+        ))}
       </Row>
 
       {/* 알릴 것 = 업종별 상황 (2026-11-20 사용자 "물건 고르듯 디자인을 고르기보다 사장님의 니즈에 맞게", docs/agents/situations.md) */}
@@ -529,7 +562,7 @@ export function BriefForm(p: Props) {
                 className="group w-40 shrink-0 snap-start self-start text-left disabled:cursor-not-allowed lg:w-auto"
               >
                 <span className={`relative flex aspect-[4/5] items-center justify-center overflow-hidden rounded-card border-2 transition-colors duration-150 ${on ? "border-ink bg-white" : "border-transparent bg-subtle group-enabled:group-hover:border-line"} ${lock ? "opacity-40" : ""}`}>
-                  {g.img}
+                  {(p.brief.industry && g.imgFor?.[p.brief.industry]) || g.img}
                   {on && <Check className="absolute right-2.5 top-2.5" />}
                 </span>
                 <span className="mt-3 block text-xs text-muted">{g.kind}</span>
@@ -686,6 +719,16 @@ function Check({ small = false, className = "" }: { small?: boolean; className?:
         <path d="m5 12.5 4.5 4.5L19 7.5" />
       </svg>
     </span>
+  );
+}
+
+/** 두 장을 살짝 기울여 겹친 상품 칸 그림 (전단지 등) */
+function Pair({ a, b }: { a: string; b: string }) {
+  return (
+    <>
+      <Img src={a} className={`absolute h-[58%] w-auto -translate-x-[14%] translate-y-[4%] -rotate-[6deg] ${shot}`} />
+      <Img src={b} className={`absolute h-[58%] w-auto translate-x-[14%] -translate-y-[4%] rotate-[3deg] ${shot}`} />
+    </>
   );
 }
 

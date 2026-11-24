@@ -9,12 +9,14 @@ import { situationsFor } from "@/components/auto-banner/situations";
  * 상황 예시 그림이 늘면(fullEngine SITUATION_REFS) 여기도 저절로 는다.
  */
 
-/** 탭 순서·짧은 이름 (주문서 업종 이름은 길어서 탭에는 줄여 씀). 열린 업종(situations OPEN_INDUSTRIES)만 */
-export const GALLERY_TABS: readonly { id: IndustryId; label: string }[] = [
+/**
+ * 탭 순서·짧은 이름 (주문서 업종 이름은 길어서 탭에는 줄여 씀). 열린 업종(situations OPEN_INDUSTRIES)만 — 2026-11-24 음식점 · 카페 · 헬스.
+ * 상황 예시 그림이 두 장 넘게 생긴 업종만 탭으로 보인다 (헬스는 상황 예시가 모이면 저절로).
+ */
+const TAB_ORDER: readonly { id: IndustryId; label: string }[] = [
   { id: "food", label: "음식점" },
   { id: "cafe", label: "카페" },
-  { id: "skin", label: "피부관리" },
-  { id: "hair", label: "헤어" },
+  { id: "fitness", label: "헬스" },
 ];
 
 /** 한 탭에 보여 줄 최대 장수 (휴대폰 2열 · PC 3열로 두 줄) */
@@ -28,3 +30,5 @@ export function galleryFor(industry: IndustryId): GalleryItem[] {
     .slice(0, GALLERY_MAX)
     .map((s) => ({ id: s.id, label: s.label, src: `/create/situations/${s.id}.webp`, w: 394, h: 525 }));
 }
+
+export const GALLERY_TABS: readonly { id: IndustryId; label: string }[] = TAB_ORDER.filter((t) => galleryFor(t.id).length >= 2);
