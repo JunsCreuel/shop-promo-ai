@@ -36,6 +36,8 @@ type Good = {
   img: ReactNode;
   /** 업종을 고르면 그 업종 예시 그림 (2026-11-24 사용자 "음식점을 누르면 포스터·전단지 레퍼런스 사진을 관련된 것으로") */
   imgFor?: Partial<Record<string, ReactNode>>;
+  /** 이 업종을 고르면 칸을 숨김 */
+  hideFor?: readonly string[];
   soon?: boolean;
 };
 const shot = "rounded-[3px] shadow-float";
@@ -160,6 +162,8 @@ const GOODS: Good[] = [
     name: "메뉴판",
     spec: "음식점 · 카페",
     soon: true,
+    // 메뉴판 화면은 음식점 차림표 · 카페 메뉴판만 만듦 → 헬스를 고르면 칸을 숨김 (2026-11-24 사용자 "헬스는 메뉴판 칸 숨겨줘")
+    hideFor: ["fitness"],
     img: (
       <>
         <Img src="/create/goods/menu-food.webp" className={`absolute h-[62%] w-auto -translate-x-[14%] translate-y-[4%] -rotate-[5deg] ${shot}`} />
@@ -648,7 +652,7 @@ export function BriefForm(p: Props) {
         <Row title="무엇으로 만들까요?">
           {/* 휴대폰·좁은 태블릿은 옆으로 넘기고, 넓은 화면은 칸으로. 업데이트 예정 상품은 맨 뒤에 누를 수 없는 카드로 */}
           <div className="-mx-5 flex snap-x scroll-px-5 gap-3 overflow-x-auto px-5 pb-1 lg:mx-0 lg:grid lg:scroll-px-0 lg:grid-cols-6 lg:gap-4 lg:overflow-visible lg:px-0 lg:pb-0 xl:grid-cols-3 2xl:grid-cols-6" role="group" aria-label="만들 것">
-            {GOODS.map((g) => goodCard(g))}
+            {GOODS.filter((g) => !g.hideFor?.includes(p.brief.industry)).map((g) => goodCard(g))}
           </div>
           {snsRatio}
         </Row>
