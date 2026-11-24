@@ -40,7 +40,7 @@ export type CustomerLook = (typeof CUSTOMER_LOOKS)[number] | (typeof LEGACY_LOOK
  */
 export const EXTRA_LOOKS = ["darktable", "callout", "macro", "bodycrop", "triptych", "mono", "serif", "glyph", "brushv", "riso", "diner", "popcollage", "scrapbook", "datebig", "infopanel", "promohero", "promolist", "promoband"] as const satisfies readonly FullLook[];
 /** 메뉴 이름·가격을 칸·줄마다 따로 받는 기법 — 글은 gridTexts 로 이름·가격을 따로 넣고, 서버에 items 를 보낸다 */
-export const ITEM_LOOKS: ReadonlySet<string> = new Set(["infopanel", "promolist"]);
+export const ITEM_LOOKS: ReadonlySet<string> = new Set(["infopanel", "promohero", "promolist", "promoband"]);
 /** 상업 레이아웃 (2026-11-24 사용자 레퍼런스: 헬스장·피부 시장가 29,000~160,000원) — 아래 띠에 전화·주소를 넣는다 */
 export const CONTACT_LOOKS: ReadonlySet<string> = new Set(["infopanel", "promohero", "promolist", "promoband"]);
 /** 의료 업종군(병원·한의원·치과) 디자인 (2026-11-20 P-029). 일반 디자인 10가지 대신 이것 + 미니멀 */

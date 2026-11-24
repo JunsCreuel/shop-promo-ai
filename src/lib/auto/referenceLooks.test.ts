@@ -65,8 +65,14 @@ describe("레퍼런스 기법 + 업종 규칙", () => {
     expect(hero).toMatch(/phone number large with a small phone icon/);
     expect(hero).toMatch(/section labels without numbers/);
     expect(hero).not.toMatch(/about four to six text lines/);
-    const pilates = fullPrompt({ ...gymBase, industry: "pilates studio", look: "promohero" });
+    // 업종 설명에는 늘 pilates·yoga 가 들어 있으니(헬스·필라테스·요가) 사장님 글로만 가른다 (2026-11-24 헬스 시험)
+    expect(fullPrompt({ ...gymBase, industry: "fitness, pilates and yoga center", look: "promohero" })).toMatch(/text behind the subject/);
+    const pilates = fullPrompt({ ...gymBase, texts: [...gymBase.texts, "숨결 필라테스"], look: "promohero" });
     expect(pilates).not.toMatch(/text behind the subject/);
+    expect(pilates).toMatch(/pilates or yoga pose/);
+    // 상업 레이아웃은 분석의 주인공 설명(빈 헬스장 등) 대신 레이아웃이 정한 사람
+    expect(fullPrompt({ ...gymBase, subject: "a modern gym interior", look: "promoband" })).not.toMatch(/The product \(hero\)/);
+    expect(fullPrompt({ ...gymBase, look: "promohero", items: [{ name: "회원권 3개월", price: "159,000원" }, { name: "회원권 6개월", price: "279,000원" }] })).toContain('"회원권 6개월" "279,000원"');
     const skin = fullPrompt({ ...base, look: "promolist", industryId: "skin", items: [{ name: "수분 진정 관리", price: "59,000원" }, { name: "각질 정돈 케어", price: "45,000원" }, { name: "탄력 리프팅 관리", price: "89,000원" }] });
     expect(skin).toMatch(/three equal columns/);
     expect(skin).toContain('"탄력 리프팅 관리" "89,000원"');

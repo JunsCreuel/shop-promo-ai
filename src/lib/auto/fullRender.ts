@@ -435,7 +435,8 @@ function freePrompt(input: FullPromptInput, look: FullLook, q: (t: string) => st
   const medIndustry = isMedicalIndustry(industry);
   const med = isMed(look) || medIndustry;
   // 큰 날짜도 배경 사진이 있다 (2026-11-24 사용자) — 사진 속 상품 설명은 다른 기법과 같이 넣는다
-  const hero = person || med
+  // 상업 레이아웃은 주인공을 레이아웃이 정한다 (2026-11-24 헬스 시험: 분석의 "헬스장 내부" 설명을 따라 사람 없는 빈 헬스장)
+  const hero = person || med || (PROMO_LOOKS.has(look) && !photo)
     ? ""
     : photo
       ? PRODUCT_FROM_PHOTO
@@ -443,7 +444,8 @@ function freePrompt(input: FullPromptInput, look: FullLook, q: (t: string) => st
         ? `The product (hero): ${subject}. (A description of what to depict, not text to draw.)`
         : `Choose the one product this ${industry} sells that the texts are about, and make it the hero.`;
   // 업종 규칙 (2026-11-22 리서치): 주인공·각도·크기 · 팔레트 · 글꼴 · 상황별 크기 순서 · AI 티 피하기
-  const hint = [industry, ...input.texts].join(" ");
+  // 헬스장인지 필라테스·요가인지는 사장님 글(가게 이름·문구)로만 — 업종 설명은 "fitness, pilates and yoga"처럼 늘 둘 다 들어 있다 (2026-11-24 헬스 시험)
+  const hint = input.texts.join(" ");
   const rules = industryLines(input.industryId, { situation: sit?.id, variant: input.variant, photo, person, info: sit?.hero === "info" || OWN_FRAMING.has(look), medical: med, hint });
   // 상업 레이아웃 (2026-11-24): 레퍼런스처럼 "이벤트 혜택" "가격 안내" 같은 숫자 없는 구역 이름 두 개까지
   const sectionLabels = PROMO_LOOKS.has(look) ? ", at most two short generic section labels without numbers (such as 이벤트 혜택, 가격 안내, 상담 문의)" : "";
