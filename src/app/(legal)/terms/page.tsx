@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { SITE } from "@/config/site";
 import { CONSENT_VERSIONS } from "@/lib/security/consents";
-import { FIRST_PRICE, PLAN_CARDS, PRICE_ITEMS, SUB_EXTRAS, SUB_ITEM_DISCOUNT, SUB_PLANS, SUB_TERMS } from "@/lib/credits/plans";
+import { FIRST_PRICE, PLAN_CARDS, PRICE_ITEMS, SUB_EXTRAS, SUB_ITEM_DISCOUNT, SUB_PLANS, SUB_TERMS, subMonthly } from "@/lib/credits/plans";
 import { LegalTitle, List, Section, Table, Todo } from "../_components/Legal";
 
 export const metadata: Metadata = { title: "이용약관" };
@@ -78,9 +78,8 @@ export default function TermsPage() {
         <List
           items={[
             "월 구독 자동결제는 요금제 화면에서 언제든 해지할 수 있고, 이미 결제한 기간이 끝날 때까지 쓸 수 있습니다.",
-            <>
-              6개월·연간 선결제를 중간에 해지할 때의 환불: <Todo>(환불 정책 확인 필요 — 예: 쓴 달은 정가로 계산해 빼고 나머지를 돌려 드림)</Todo>
-            </>,
+            // 2026-11-24 사용자 결정 "환불은 쓴 달 정가로 빼줘" (연간 20% 할인은 그대로)
+            `6개월·연간 선결제를 중간에 해지하면, 이미 쓴 달(시작한 달 포함)은 할인 없는 월 정가로 계산해 결제한 금액에서 빼고 나머지를 돌려 드립니다. 뺀 금액이 결제한 금액보다 크면 돌려 드릴 금액은 없습니다. 예: ${SUB_PLANS[0].name} 연간 ${won(subMonthly(SUB_PLANS[0].price, 0.2) * 12)}을 결제하고 3개월 쓴 뒤 해지하면 ${won(subMonthly(SUB_PLANS[0].price, 0.2) * 12)} − ${won(SUB_PLANS[0].price)} × 3 = ${won(subMonthly(SUB_PLANS[0].price, 0.2) * 12 - SUB_PLANS[0].price * 3)}을 돌려 드립니다.`,
             <>
               환불 기준: <Todo>(환불 정책 확인 필요 — 예: 결제한 홍보물을 아직 만들지 않았으면 7일 이내 전액 환불)</Todo>
             </>,
