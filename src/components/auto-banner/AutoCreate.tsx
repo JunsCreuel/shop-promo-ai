@@ -320,14 +320,6 @@ export default function AutoCreate({ initialName = "", initialIndustry = "", per
         situation: brief.situation,
         once: ownerLines(draft, shopNow, sitNow),
         items: gridItems(shopNow),
-        // 코드 템플릿 칸(가격 카드·글 안내판·기장 가격표)이 쓰는 값: 상황 칸 줄(기장 추가 요금 줄은 따로) + 혜택 · 기간 · 연락처
-        code: {
-          lines: [...(sitNow?.points ?? []).filter((p) => !(brief.extra?.lengths ?? "").includes(p)), shopNow.benefit.trim()].filter(Boolean).slice(0, 5),
-          period: shopNow.period.trim(),
-          phone: shopNow.phone.trim(),
-          address: (brief.address ?? "").trim(),
-          extras: { ...(brief.extra ?? {}) },
-        },
         photo,
         watermark: trial,
         shopName: draft.shop,

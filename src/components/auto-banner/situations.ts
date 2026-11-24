@@ -39,23 +39,21 @@ const PERSON: Situation["looks"] = ["bleed", "arch", "minimal", "studio"];
 // 2026-11-20 예시 그림 시험: 휴무 안내가 손글씨 메모로 두 번 다 글자 검사에서 떨어짐 → 미니멀을 앞으로
 const NOTICE: Situation["looks"] = ["minimal", "annotate", "block", "retro"];
 // 2026-11-22 레퍼런스 기법: 휴무·영업시간은 날짜가 주인공 (SC-21·SC-25, MD-02) — 안내 상황은 앞 두 장만 그림
-// 2026-11-22 코드 템플릿: 휴무 안내 두 장 = 글 안내판(글자 그대로) + 큰 날짜(그림)
-const HOLIDAY: Situation["looks"] = ["notice", "datebig", "minimal", "annotate"];
+const HOLIDAY: Situation["looks"] = ["minimal", "datebig", "annotate", "block"];
 const NUMBER: Situation["looks"] = ["block", "sticker", "retro", "studio"];
 // 2026-11-22 밤샘 리서치 업종 규칙: 피부는 레트로·반복 패턴·듀오톤, 헤어는 반복 패턴·듀오톤·컬러 블록을 피한다 (fullEngine INDUSTRY_AVOID)
 const SOFT_NOTICE: Situation["looks"] = ["minimal", "annotate", "block", "arch"];
-const SOFT_HOLIDAY: Situation["looks"] = ["notice", "datebig", "minimal", "arch"];
-// 헤어 가격표 = 기장 가격표(코드 템플릿, 리서치 2-3-6) + 격자 카탈로그
-const HAIR_NOTICE: Situation["looks"] = ["lengthguide", "artgrid", "minimal", "annotate"];
+const SOFT_HOLIDAY: Situation["looks"] = ["minimal", "datebig", "annotate", "arch"];
+const HAIR_NOTICE: Situation["looks"] = ["minimal", "annotate", "arch", "retro"];
 // 2026-11-22 사용자 "매거진 커버는 헤어·피부에 어울리지 않는다" → 피부·헤어 사람 소개는 매거진 커버 대신 손글씨 메모
 const BEAUTY_PERSON: Situation["looks"] = ["bleed", "serif", "arch", "minimal"];
 
 const TABLE: Record<IndustryId, Row[]> = {
   skin: [
     ["new", "신규 관리 출시", "product", ["serif", "bleed", "macro", "arch"], "event"],
-    ["welcome", "첫 방문 할인", "number", ["pricetier", "block", "sticker", "arch"], "welcome"],
+    ["welcome", "첫 방문 할인", "number", ["block", "sticker", "minimal", "arch"], "welcome"],
     ["season", "시즌 관리", "product", ["macro", "serif", "arch", "triptych"], "event"],
-    ["membership", "회원권·패키지", "number", ["pricetier", "block", "arch", "minimal"], "membership"],
+    ["membership", "회원권·패키지", "number", ["block", "arch", "minimal", "sticker"], "membership"],
     ["price", "관리 가격표", "info", SOFT_NOTICE, "price"],
     // 2026-11-20 늘림 (situations.md 5장)
     ["staff", "관리사 소개", "person", BEAUTY_PERSON, "open"],
@@ -70,7 +68,7 @@ const TABLE: Record<IndustryId, Row[]> = {
     ["staff", "새 디자이너 소개", "person", PERSON, "open"],
     ["price", "가격표", "info", ["artgrid", "minimal", "annotate", "arch"], "price"],
     ["season", "시즌 컬러 출시", "product", ["macro", "serif", "arch", "scrapbook"], "event"],
-    ["membership", "정액권", "number", ["pricetier", "block", "retro", "sticker"], "membership"],
+    ["membership", "정액권", "number", ["block", "retro", "minimal", "sticker"], "membership"],
     ["holiday", "휴무 안내", "info", HOLIDAY, "holiday"],
     ["move", "오픈·이전 안내", "number", NUMBER, "open"],
   ],
@@ -79,9 +77,9 @@ const TABLE: Record<IndustryId, Row[]> = {
     ["sale", "펌·염색 할인", "number", ["typefill", "sticker", "serif", "bleed"], "event"],
     ["new", "신규 시술", "product", ["serif", "bleed", "mono", "annotate"], "event"],
     ["welcome", "첫 방문 할인", "number", ["sticker", "annotate", "minimal", "bleed"], "welcome"],
-    ["holiday", "휴무·영업시간 안내", "info", ["notice", "datebig", "minimal", "annotate"], "holiday"],
+    ["holiday", "휴무·영업시간 안내", "info", ["minimal", "datebig", "annotate", "arch"], "holiday"],
     ["season", "시즌 스타일 제안", "product", ["artgrid", "serif", "triptych", "bleed"], "event"],
-    ["membership", "정액권", "number", ["pricetier", "arch", "retro", "minimal"], "membership"],
+    ["membership", "정액권", "number", ["arch", "retro", "minimal", "sticker"], "membership"],
     ["price", "가격표", "info", HAIR_NOTICE, "price"],
     ["move", "오픈·이전 안내", "number", ["arch", "sticker", "retro", "minimal"], "open"],
   ],
@@ -103,17 +101,17 @@ const TABLE: Record<IndustryId, Row[]> = {
     ["open", "오픈 안내", "number", ["block", "diner", "riso", "studio"], "open"],
     ["order", "단체 주문·케이크 예약", "info", ["annotate", "minimal", "arch", "block"], "price"],
     ["goods", "원두·굿즈 판매", "product", ["riso", "bleed", "macro", "minimal"], "event"],
-    ["stamp", "스탬프·적립 안내", "number", ["notice", "sticker", "block", "minimal"], "membership"],
+    ["stamp", "스탬프·적립 안내", "number", ["sticker", "block", "minimal", "retro"], "membership"],
     ["price", "메뉴판·가격표", "info", ["artgrid", "callout", "minimal", "retro"], "price"],
     ["holiday", "휴무 안내", "info", HOLIDAY, "holiday"],
   ],
   fitness: [
-    ["membership", "회원권 할인", "number", ["pricetier", "block", "studio", "typefill"], "membership"],
+    ["membership", "회원권 할인", "number", ["block", "sticker", "studio", "typefill"], "membership"],
     // 2026-11-22 헬스·필라테스 규칙: 레트로·아치는 쓰지 않음 (레퍼런스 SC-16 · 업종 목록)
     ["staff", "새 강사·트레이너 소개", "person", ["bleed", "serif", "minimal", "studio"], "open"],
     ["class", "신규 수업 개설", "info", ["bodycrop", "bleed", "lineart", "datebig"], "event"],
     ["trial", "체험 수업", "number", ["bodycrop", "sticker", "block", "mono"], "welcome"],
-    ["timetable", "시간표", "info", ["notice", "minimal", "block", "datebig"], "price"],
+    ["timetable", "시간표", "info", ["minimal", "block", "annotate", "datebig"], "price"],
     ["pt", "PT 할인", "number", ["block", "sticker", "studio", "typefill"], "event"],
     ["challenge", "챌린지·이벤트 모집", "info", ["typefill", "block", "sticker", "bodycrop"], "event"],
     ["holiday", "휴무 안내", "info", HOLIDAY, "holiday"],
@@ -135,7 +133,7 @@ const TABLE: Record<IndustryId, Row[]> = {
     ["session", "설명회 안내", "info", ["datebig", "minimal", "block", "lineart"], "event"],
     ["staff", "강사 소개", "person", PERSON, "open"],
     ["trial", "체험·무료 상담", "number", ["sticker", "block", "annotate", "minimal"], "welcome"],
-    ["timetable", "시간표·수강료표", "info", ["notice", "minimal", "block", "annotate"], "price"],
+    ["timetable", "시간표·수강료표", "info", ["minimal", "block", "annotate", "retro"], "price"],
     ["holiday", "휴원 안내", "info", HOLIDAY, "holiday"],
     ["move", "개원·이전 안내", "number", NUMBER, "open"],
     ["consult", "상담 주간", "info", ["datebig", "block", "annotate", "minimal"], "event"],
@@ -149,7 +147,7 @@ const TABLE: Record<IndustryId, Row[]> = {
     ["holiday", "휴무 안내", "info", HOLIDAY, "holiday"],
     ["class", "원데이 클래스 모집", "info", ["datebig", "bleed", "riso", "annotate"], "event"],
     ["shipping", "포장·배송 안내", "info", ["annotate", "minimal", "block", "arch"], "event"],
-    ["membership", "적립·회원 혜택", "number", ["notice", "sticker", "block", "retro"], "membership"],
+    ["membership", "적립·회원 혜택", "number", ["sticker", "block", "retro", "minimal"], "membership"],
     ["price", "가격표", "info", NOTICE, "price"],
   ],
   etc: [
@@ -158,7 +156,7 @@ const TABLE: Record<IndustryId, Row[]> = {
     ["welcome", "첫 방문 혜택", "number", ["sticker", "block", "minimal", "studio"], "welcome"],
     ["price", "가격표", "info", NOTICE, "price"],
     ["holiday", "휴무 안내", "info", HOLIDAY, "holiday"],
-    ["membership", "회원권", "number", ["notice", "block", "retro", "sticker"], "membership"],
+    ["membership", "회원권", "number", ["block", "retro", "minimal", "sticker"], "membership"],
     ["staff", "사람 소개", "person", PERSON, "open"],
     ["notice", "안내문", "info", NOTICE, "event"],
     ["move", "이전 안내", "info", ["block", "minimal", "annotate", "retro"], "open"],
@@ -246,8 +244,6 @@ const X = {
   way: { key: "way", label: "오시는 길", placeholder: "예) 강남역 3번 출구 200m", required: true },
   parking: { key: "parking", label: "주차", placeholder: "예) 건물 지하 2시간 무료" },
   route: { key: "route", label: "노선·시간 (줄마다 하나)", placeholder: "예) 1호차 15:00 ○○초 정문\n2호차 15:20 ○○아파트", lines: 3, required: true },
-  // 2026-11-22 기장 안내 가격표 (리서치 2-3-6, 코드 템플릿 lengthGuide): 헤어 가격표에서만
-  lengths: { key: "lengths", label: "기장 추가 요금 (줄마다 하나)", placeholder: "예) 어깨 아래 +10,000\n가슴 아래 +20,000", lines: 4 },
 } satisfies Record<string, SituationExtra>;
 
 /** 상황 key 마다 칸 (없으면 메뉴·혜택 칸 그대로) */
@@ -268,7 +264,7 @@ const FORMS: Record<string, (i: IndustryId) => Partial<SituationForm>> = {
   group: () => ({ menus: "코스·가격", extras: [X.people, { ...X.how, required: true }] }),
   order: () => ({ offer: false, extras: [{ ...X.deadline, required: true }, X.how] }),
   occasion: () => ({ menus: "상품·가격대", extras: [{ ...X.deadline, required: true }] }),
-  price: (i) => (i === "hair" ? { offer: false, extras: [X.lengths] } : { offer: false }),
+  price: () => ({ offer: false }),
   notice: () => ({ menus: null, offer: false }),
   // 2026-11-20 상황 늘리기
   move: () => ({ menus: null, offer: true, extras: [X.moveDate, { ...X.newAddress, required: true }] }),
