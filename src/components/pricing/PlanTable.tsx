@@ -85,7 +85,7 @@ export function PlanTable({ heading }: { heading?: ReactNode }) {
             </button>
           </div>
         </div>
-        <p className="mt-3 text-xs text-muted">가격은 부가세 포함</p>
+        <p className="mt-3 text-xs text-muted">부가세가 포함된 가격입니다.</p>
       </div>
     </div>
   );
