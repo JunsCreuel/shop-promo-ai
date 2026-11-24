@@ -89,7 +89,8 @@ const GOODS: Good[] = [
     kind: "인쇄",
     name: "포스터",
     spec: "A2 · 420 × 594mm",
-    img: <Img src="/create/looks/store/studio.webp" className={`h-[80%] w-auto ${shot}`} />,
+    // 업종을 고르기 전 · 개인 탭 그림 = 열린 업종(음식점·카페) 예시 (2026-11-24 사용자 "미리보기에 맞지 않는 사진": 꽃집·헤어·네일·펫 미용이 나왔음)
+    img: <Img src="/create/looks/food/studio.webp" className={`h-[80%] w-auto ${shot}`} />,
     imgFor: {
       food: <Img src="/create/looks/food/darktable.webp" className={`h-[80%] w-auto ${shot}`} />,
       cafe: <Img src="/create/looks/cafe/studio.webp" className={`h-[80%] w-auto ${shot}`} />,
@@ -101,12 +102,7 @@ const GOODS: Good[] = [
     kind: "인쇄",
     name: "전단지",
     spec: "A4 · 210 × 297mm",
-    img: (
-      <>
-        <Img src="/create/situations/cafe-order.webp" className={`absolute h-[58%] w-auto -translate-x-[14%] translate-y-[4%] -rotate-[6deg] ${shot}`} />
-        <Img src="/create/situations/hair-welcome.webp" className={`absolute h-[58%] w-auto translate-x-[14%] -translate-y-[4%] rotate-[3deg] ${shot}`} />
-      </>
-    ),
+    img: <Pair a="/create/situations/cafe-order.webp" b="/create/situations/food-sale.webp" />,
     imgFor: {
       food: <Pair a="/create/situations/food-sale.webp" b="/create/situations/food-price.webp" />,
       cafe: <Pair a="/create/situations/cafe-order.webp" b="/create/situations/cafe-new.webp" />,
@@ -118,7 +114,7 @@ const GOODS: Good[] = [
     kind: "온라인",
     name: "웹 광고배너",
     spec: "가로 16:9",
-    img: <Img src="/create/goods/banner-nail.webp" className={`w-[90%] ${shot}`} />,
+    img: <Img src="/create/goods/web-cafe.webp" className={`w-[90%] ${shot}`} />,
     // 2026-11-24 업종별 예시 (실제 엔진, 가짜 가게): 음식점 매거진 커버 · 카페 매거진 커버 · 헬스 모델 크게
     imgFor: {
       food: <Img src="/create/goods/web-food.webp" className={`w-[90%] ${shot}`} />,
@@ -131,7 +127,7 @@ const GOODS: Good[] = [
     kind: "온라인",
     name: "인스타 피드",
     spec: "1:1 · 4:5",
-    img: <Img src="/create/goods/sns-grooming.webp" className={`w-[72%] ${shot}`} />,
+    img: <Img src="/create/goods/sns-food.webp" className={`w-[72%] ${shot}`} />,
     // 2026-11-24 업종별 예시: 음식점 한상 다크 · 카페 질감 접사 · 헬스 체크·가격 줄 (사용자가 고름)
     imgFor: {
       food: <Img src="/create/goods/sns-food.webp" className={`w-[72%] ${shot}`} />,
@@ -201,12 +197,8 @@ const GOODS: Good[] = [
     name: "카드뉴스",
     spec: "한 세트 5~8장",
     soon: true,
-    img: (
-      <>
-        <Img src="/create/goods/cards-hair.webp" className={`absolute w-[58%] -translate-x-[16%] -rotate-[5deg] ${shot}`} />
-        <Img src="/create/goods/cards-chicken.webp" className={`absolute w-[58%] translate-x-[16%] rotate-[4deg] ${shot}`} />
-      </>
-    ),
+    // 헤어(닫힌 업종) 카드는 뺌 (2026-11-24)
+    img: <Img src="/create/goods/cards-chicken.webp" className={`w-[72%] ${shot}`} />,
   },
   { id: "detail", kind: "온라인", name: "상세페이지", spec: "쇼핑몰 상품 상세", img: <Sketch kind="detail" />, soon: true },
 ];

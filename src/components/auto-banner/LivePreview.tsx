@@ -18,8 +18,16 @@ const SIZE_IMAGE: Record<string, string> = {
   a4: "/create/looks/food/studio.webp",
   xbanner: "/create/goods/xbanner-flower.webp",
   banner3000: "/create/goods/banner-nail.webp",
-  cards: "/create/goods/cards-hair.webp",
+  cards: "/create/goods/cards-chicken.webp",
 };
+/**
+ * 고른 업종의 상품 예시 (상품 칸 그림과 같은 것). 2026-11-24 사용자 "미리보기에 맞지 않는 사진":
+ * 전단지 미리보기가 어느 업종이든 국밥 포스터였음.
+ */
+const SIZE_IMAGE_FOR: Partial<Record<string, Partial<Record<string, string>>>> = {
+  a4: { food: "/create/situations/food-sale.webp", cafe: "/create/situations/cafe-order.webp", fitness: "/create/looks/fitness/promoband.webp" },
+};
+const sizeImage = (size: string, industry: string) => SIZE_IMAGE_FOR[size]?.[industry] ?? SIZE_IMAGE[size];
 const ASPECT_CLASS = { "1:1": "aspect-square", "4:5": "aspect-[4/5]", "3:4": "aspect-[3/4]", "16:9": "aspect-video", "9:16": "aspect-[9/16]" } as const;
 
 /** 아직 제목을 안 적었을 때 밑그림에만 쓰는 자리 글 (들어갈 글 목록에는 안 나옴) */
@@ -71,7 +79,10 @@ export function LivePreview(p: { size: string; brief: Brief; shop: ShopInput; pu
   // 고른 상황의 예시 그림 → 첫 디자인의 업종 예시 그림 → 없으면 예전처럼 밑그림. 적은 글은 그 아래 "들어갈 글"로 바로바로.
   // 예시 그림은 모두 세로 포스터라, 가로(16:9)·세로 긴(9:16) 온라인 크기에서는 잘라 넣지 않고 적은 내용으로 그린 밑그림을 보여 준다 (P-031)
   const posterShaped = aspect === "3:4" || aspect === "4:5" || aspect === "1:1";
-  const example = !posterShaped ? null : (p.brief.situation && situationThumbs(p.brief.industry).find((t) => t.s.id === p.brief.situation)?.img) || (unique[0] ? lookImage(unique[0], p.brief.industry) : null);
+  // 첫 디자인에 그 업종 예시 그림이 없으면 예시 그림이 있는 다음 디자인으로 (2026-11-24: 헬스 첫 디자인 "모델 크게"에 그림이 없어 빈 밑그림이 나왔음)
+  const sitImg = posterShaped && p.brief.situation ? (situationThumbs(p.brief.industry).find((t) => t.s.id === p.brief.situation)?.img ?? null) : null;
+  const shown = posterShaped && !sitImg ? unique.find((l) => lookImage(l, p.brief.industry)) : undefined;
+  const example = sitImg || (shown ? lookImage(shown, p.brief.industry) : null);
   const texts = draft ? draftTexts(draft).filter((t) => t !== TITLE_HOLDER) : [];
   return (
     <div className="flex min-h-full flex-col gap-6 px-8 py-8">
@@ -94,16 +105,16 @@ export function LivePreview(p: { size: string; brief: Brief; shop: ShopInput; pu
             )}
           </figure>
         ) : (
-          SIZE_IMAGE[p.size] && (
+          sizeImage(p.size, p.brief.industry) && (
             <figure className="mx-auto w-fit overflow-hidden rounded-btn bg-white p-2 shadow-object">
               {/* eslint-disable-next-line @next/next/no-img-element -- 상품 예시 그림 (X배너처럼 긴 그림은 높이에 맞춤) */}
-              <img src={SIZE_IMAGE[p.size]} alt="" className="block max-h-[56vh] w-auto max-w-full" />
+              <img src={sizeImage(p.size, p.brief.industry)} alt="" className="block max-h-[56vh] w-auto max-w-full" />
             </figure>
           )
         )}
       </div>
 
-      {full && <p className="-mt-3 text-center text-xs text-muted">{example ? `디자인 예시${unique[0] ? ` · ${LOOK_INFO[unique[0]].name}` : ""}` : p.brief.copyMode === "own" ? "미리보기" : "미리보기 · 임시 제목"}</p>}
+      {full && <p className="-mt-3 text-center text-xs text-muted">{example ? `디자인 예시${shown ? ` · ${LOOK_INFO[shown].name}` : ""}` : p.brief.copyMode === "own" ? "미리보기" : "미리보기 · 임시 제목"}</p>}
 
       {/* 적은 내용 중 포스터에 그대로 들어갈 글 (글자 검사가 확인하는 목록과 같음) */}
       {full && example && texts.length > 0 && (
