@@ -797,7 +797,7 @@ export default function BannerEditor({
                   aria-label="글꼴"
                   className="h-9 rounded-btn border border-line bg-white px-2 text-sm"
                 >
-                  {(["sans", "gothic", "suit", "wanted", "heavy", "bubble", "display", "serif", "round", "latin"] as const).map((f) => (
+                  {(["sans", "gothic", "neo", "suit", "wanted", "heavy", "bubble", "display", "maru", "serif", "round", "pen", "latin"] as const).map((f) => (
                     <option key={f} value={f}>
                       {FONT_LABELS[f]}
                     </option>
