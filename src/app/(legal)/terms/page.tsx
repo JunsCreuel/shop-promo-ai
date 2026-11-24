@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { SITE } from "@/config/site";
 import { CONSENT_VERSIONS } from "@/lib/security/consents";
-import { ANNUAL_DISCOUNT, CREDIT_USES, PLAN_CARDS, fmtCredits, type PlanCard } from "@/lib/credits/plans";
+import { BLOG_PLAN, FIRST_PRICE, PLAN_CARDS, PRICE_ITEMS } from "@/lib/credits/plans";
 import { LegalTitle, List, Section, Table, Todo } from "../_components/Legal";
 
 export const metadata: Metadata = { title: "이용약관" };
@@ -11,17 +11,13 @@ const won = (n: number) => `${n.toLocaleString("ko-KR")}원`;
 
 /**
  * 이용약관 (초안, 2026-10-21 AI 홍보물 셀프 사이트 기준으로 다시 씀).
- * 요금·크레딧 표는 lib/credits/plans.ts 를 그대로 보여 준다 (숫자를 따로 적지 않음).
+ * 요금 표는 lib/credits/plans.ts 를 그대로 보여 준다 (숫자를 따로 적지 않음, 2026-11-24 건당 가격표).
  * 환불 세부·사업자 정보·관할 법원은 아직 정하지 않아 <Todo> 로 둔다. 출시 전 법률 검토 필요.
  * 내용을 바꾸면 src/lib/security/consents.ts 의 CONSENT_VERSIONS.terms 를 올린다.
  */
 export default function TermsPage() {
-  const paid = PLAN_CARDS.filter((p) => p.price !== 0);
-  // 요금제 이름은 요금제 표에서 (2026-11-18 스타터·프로·울트라)
-  const names = (ps: readonly PlanCard[]) => ps.map((p) => p.name).join("·");
-  const rollover = names(PLAN_CARDS.filter((p) => p.rollover !== "—"));
-  const topUp = names(PLAN_CARDS.filter((p) => p.topUp));
-  const keep = PLAN_CARDS.map((p) => `${p.name} ${p.keep}`).join(", ");
+  // 2026-11-24 건당 가격표 (lib/credits/plans.ts PRICE_ITEMS · BLOG_PLAN): 홍보물은 한 개씩, 블로그는 월 요금
+  const free = PLAN_CARDS.find((p) => p.id === "free");
   return (
     <article>
       <LegalTitle title="이용약관" version={CONSENT_VERSIONS.terms} />
@@ -37,7 +33,6 @@ export default function TermsPage() {
         <List
           items={[
             "회원: 이 약관에 동의하고 구글 계정으로 가입한 사람(사장님)",
-            "크레딧: AI 디자인·사진·수정·시장 조사 같은 기능을 쓸 때 차감되는 서비스 안 단위",
             "결과물: 서비스로 만든 배너·포스터·현수막·SNS 이미지와 그 안의 문구·사진",
           ]}
         />
@@ -64,33 +59,28 @@ export default function TermsPage() {
         />
       </Section>
 
-      <Section title="제5조 (요금제·크레딧·결제)">
+      <Section title="제5조 (요금·결제)">
         <List
           items={[
-            "가입하면 무료 체험 크레딧을 한 번 드립니다. 무료 체험 결과물에는 워터마크가 들어가고, 미리보기 화질로 다운로드합니다.",
-            "유료 요금제는 매달 자동결제되며, 결제한 날 그달 크레딧이 채워집니다. 요금제 화면에 적힌 금액은 부가세가 포함된 실제 결제 금액입니다.",
-            `연간 결제를 고르면 1년 요금을 한 번에 결제하고(월간보다 ${Math.round(ANNUAL_DISCOUNT * 100)}% 할인), 크레딧은 월간과 같이 매달 채워집니다.`,
-            `${rollover} 요금제는 쓰지 않은 크레딧을 요금제 화면에 적힌 대로 이월할 수 있습니다. 그 밖의 요금제는 이월되지 않습니다.`,
-            `${topUp} 요금제는 크레딧이 모자라면 추가 크레딧을 살 수 있습니다(요금제마다 가격이 다릅니다). 울트라 요금제의 가격·크레딧은 따로 맺는 계약을 따릅니다.`,
-            "AI 처리에 실패한 작업은 크레딧을 차감하지 않거나 바로 돌려 드립니다.",
+            "가입하면 무료 체험을 한 번 드립니다. 무료 체험 결과물에는 워터마크가 들어가고, 미리보기 화질로 다운로드합니다.",
+            `홍보물은 필요할 때 한 개씩 결제합니다(기본·고급·프리미엄). 처음 사는 1개는 기본 단계를 ${won(FIRST_PRICE)}에 드립니다. 단계마다 주는 것은 아래 표와 요금제 화면에 적힌 대로입니다.`,
+            `${BLOG_PLAN.name} 월 요금은 매달 자동결제되며, 결제한 날 그달 쓸 수 있는 양이 채워집니다. 쓰지 않은 양은 다음 달로 넘어가지 않습니다.`,
+            "요금제 화면에 적힌 금액은 부가세가 포함된 실제 결제 금액입니다.",
+            "처리에 실패한 작업은 차감하지 않거나 바로 돌려 드립니다.",
             "결제는 결제대행사(토스페이먼츠 예정)를 통해 이뤄집니다.",
           ]}
         />
-        <Table
-          head={["요금제", "월 요금 (부가세 포함)", "월 크레딧"]}
-          rows={paid.map((p) => [p.name, p.price === null ? "별도 문의" : won(p.price), p.price === null ? "계약대로" : fmtCredits(p.credits)])}
-        />
-        <Table head={["쓰는 곳", "크레딧"]} rows={CREDIT_USES.map((u) => [u.label, u.credits ? fmtCredits(u.credits) : "무료"])} />
+        <Table head={["상품", "금액 (부가세 포함)", "주는 것"]} rows={[...PRICE_ITEMS.map((p) => [p.name, `한 개 ${won(p.price)}`, p.lines.join(", ")]), [BLOG_PLAN.name, `월 ${won(BLOG_PLAN.price)}`, [...BLOG_PLAN.lines, ...BLOG_PLAN.extras.map((x) => `${x.label} ${won(x.price)}`)].join(", ")]]} />
       </Section>
 
       <Section title="제6조 (해지와 환불)">
         <List
           items={[
-            "자동결제는 요금제 화면에서 언제든 해지할 수 있고, 이미 결제한 기간이 끝날 때까지 쓸 수 있습니다.",
+            `${BLOG_PLAN.name} 월 요금 자동결제는 요금제 화면에서 언제든 해지할 수 있고, 이미 결제한 기간이 끝날 때까지 쓸 수 있습니다.`,
             <>
-              환불 기준: <Todo>(환불 정책 확인 필요 — 예: 결제 후 7일 이내이고 그달 크레딧을 쓰지 않았으면 전액 환불)</Todo>
+              환불 기준: <Todo>(환불 정책 확인 필요 — 예: 결제한 홍보물을 아직 만들지 않았으면 7일 이내 전액 환불)</Todo>
             </>,
-            "크레딧은 현금으로 바꾸거나 다른 사람에게 넘길 수 없습니다.",
+            "결제한 홍보물·월 요금의 남은 양은 현금으로 바꾸거나 다른 사람에게 넘길 수 없습니다.",
             "결제에 실패하면 다시 결제를 시도하고, 그래도 실패하면 유료 기능 이용이 멈출 수 있습니다.",
           ]}
         />
@@ -113,7 +103,7 @@ export default function TermsPage() {
             "사장님이 올린 가게 정보·사진의 권리는 사장님께 있습니다. 회사는 결과물을 만들고 보관하는 데 필요한 범위에서만 씁니다.",
             "사장님은 만든 결과물을 가게 홍보에 자유롭게(인쇄·SNS·광고 포함) 쓸 수 있습니다.",
             "AI 가 만든 사진·문구는 법적으로 저작권 보호가 제한될 수 있고, 다른 회원도 비슷한 결과를 얻을 수 있습니다.",
-            `보관 기간: ${keep} (무제한은 계정을 유지하는 동안). 기간이 지난 디자인은 지워질 수 있습니다.`,
+            `보관 기간: ${free?.name ?? "무료 체험"} ${free?.keep ?? "7일"}, 결제한 홍보물은 계정을 유지하는 동안. 기간이 지난 디자인은 지워질 수 있습니다.`,
           ]}
         />
       </Section>

@@ -7,7 +7,7 @@
 
 export const CONSENT_VERSIONS = {
   /** 이용약관 (src/app/(legal)/terms) */
-  terms: "2026-11-18",
+  terms: "2026-11-24",
   /** 개인정보 수집·이용 동의 / 개인정보처리방침 (src/app/(legal)/privacy) */
   privacy: "2026-10-16",
   /** 마케팅 정보 수신 동의 (선택) */

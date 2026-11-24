@@ -6,11 +6,11 @@ import { Logo } from "@/components/ui/Logo";
 import Link from "next/link";
 import { HOME_HREF } from "@/config/site";
 import { INDUSTRIES } from "@/components/auto-banner/brief";
-import { ANNUAL_DISCOUNT, annualMonthlyPrice, fmtCredits, planCard } from "@/lib/credits/plans";
-import { SOURCES, VOLUMES, WHOS, recommendPlan, type Onboarding } from "./questions";
+import { FIRST_PRICE, PRICE_ITEMS, fmtWon } from "@/lib/credits/plans";
+import { SOURCES, VOLUMES, WHOS, recommendItem, type Onboarding } from "./questions";
 
 /**
- * 가입 후 질문 화면 (/create/welcome). 한 장에 질문 하나: 어떤 분(가게 사장님·개인) → 업종 → 가게 이름(개인은 이름·활동명) → 한 달에 필요한 양 → 알게 된 곳 → 추천 요금제.
+ * 가입 후 질문 화면 (/create/welcome). 한 장에 질문 하나: 어떤 분(가게 사장님·개인) → 업종 → 가게 이름(개인은 이름·활동명) → 한 달에 필요한 양 → 알게 된 곳 → 추천 상품 (2026-11-24 건당 가격표).
  * 개인을 고르면 업종·이름 질문의 말만 바뀐다 (답은 같은 칸에 저장돼 만들기 양식의 업종·가게 이름에 미리 채워짐).
  * 고르면 바로 다음 질문으로 넘어간다. 건너뛰면 빈 답으로 저장하고 작업 화면으로.
  */
@@ -46,7 +46,7 @@ export function Welcome() {
   }
 
   const personal = a.who === "personal";
-  const plan = planCard(recommendPlan(a.volume));
+  const item = PRICE_ITEMS.find((p) => p.id === recommendItem(a.volume)) ?? PRICE_ITEMS[0];
   const done = step >= STEPS;
 
   return (
@@ -109,22 +109,20 @@ export function Welcome() {
             </section>
           ) : (
             <section className="step-in" aria-live="polite">
-              <p className="text-sm font-medium text-brand-700">추천 요금제</p>
-              <h1 className="mt-2 text-3xl font-bold leading-snug">{plan.name}</h1>
+              <p className="text-sm font-medium text-brand-700">추천</p>
+              <h1 className="mt-2 text-3xl font-bold leading-snug">{item.name}</h1>
               <div className="mt-6 overflow-hidden rounded-panel border border-ink bg-white shadow-float">
                 <div className="flex items-baseline justify-between gap-3 bg-ink px-6 py-5 text-white">
-                  <span className="text-base font-medium text-white/80">매달 {fmtCredits(plan.credits)}크레딧</span>
+                  <span className="text-base font-medium text-white/80">홍보물 한 개</span>
                   <span className="tabular-nums">
-                    <b className="text-2xl font-bold">{(plan.price ?? 0).toLocaleString("ko-KR")}</b>
-                    <span className="ml-1 text-sm text-white/70">원 / 월</span>
+                    <b className="text-2xl font-bold">{fmtWon(item.price)}</b>
+                    <span className="ml-1 text-sm text-white/70">원</span>
                   </span>
                 </div>
                 <dl className="divide-y divide-line-soft px-6">
                   {[
-                    ["만들 수 있는 양", plan.example],
-                    ["연간 결제", `월 ${(annualMonthlyPrice(plan) ?? 0).toLocaleString("ko-KR")}원 (${Math.round(ANNUAL_DISCOUNT * 100)}% 할인)`],
-                    ["저장 화질", plan.quality],
-                    ["더 쓰는 기능", plan.extra],
+                    ["주는 것", item.lines.join(" · ")],
+                    ["처음 1개", `기본 ${fmtWon(FIRST_PRICE)}원`],
                   ].map(([k, v]) => (
                     <div key={k} className="flex items-start justify-between gap-4 py-3.5 text-sm">
                       <dt className="shrink-0 text-muted">{k}</dt>

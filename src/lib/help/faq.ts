@@ -4,7 +4,7 @@
  * 답변은 지금 실제로 되는 것만 쓴다 (요금·크레딧 숫자는 lib/credits/plans.ts 와 같게, 고칠 때 같이).
  * 손님 화면이라 "AI" 라는 말은 쓰지 않는다 (CLAUDE.md).
  */
-import { ANNUAL_DISCOUNT, BLOG_PHOTOS_FREE, CREDIT_COST, PLAN_CARDS, cardsCost, fmtCredits, perkLabel, planCard } from "@/lib/credits/plans";
+import { BLOG_PHOTOS_FREE, BLOG_PLAN, CREDIT_COST, FIRST_PRICE, PRICE_ITEMS, cardsCost, fmtCredits, fmtWon, perkLabel, planCard } from "@/lib/credits/plans";
 
 export type HelpSection = { title: string; body?: string[]; steps?: string[] };
 export type HelpArticle = { slug: string; cat: HelpCategoryId; q: string; updated: string; lead: string; sections: HelpSection[] };
@@ -24,6 +24,9 @@ const P = "2026.11.18";
 /** 새 엔진(포스터·SNS 피드 디자인 4개)이 손님 화면에 들어간 날 — 만드는 순서·고치기·무료 체험 답변 */
 const N = "2026.11.19";
 const FREE = planCard("free");
+/** 건당 가격표로 바꾼 날 (2026-11-24, lib/credits/plans.ts PRICE_ITEMS · BLOG_PLAN) */
+const R = "2026.11.24";
+const PRICE_LINE = PRICE_ITEMS.map((p) => `${p.name} ${fmtWon(p.price)}원`).join(" · ");
 
 export const HELP_ARTICLES: HelpArticle[] = [
   {
@@ -109,20 +112,24 @@ export const HELP_ARTICLES: HelpArticle[] = [
     slug: "free-trial",
     cat: "credit",
     q: "무료 체험에서는 무엇을 할 수 있나요?",
-    updated: N,
+    updated: R,
     lead: `가입하면 ${fmtCredits(FREE.credits)}크레딧을 한 번 드려요. 홍보물 하나를 만들어 볼 수 있어요. 포스터·SNS 피드는 디자인 2개, 전단지·X배너·현수막은 시안 4장이 나와요.`,
     sections: [
       { title: "무료 체험 범위", steps: ["크기: 카드뉴스 빼고 모든 크기 (포스터·X배너·현수막·A4·SNS)", "저장: 워터마크가 들어간 미리보기", `보관: ${FREE.keep}`] },
-      { title: "더 쓰려면", body: ["요금제마다 한 달 크레딧과 쓸 수 있는 크기·화질이 달라요. 첫 화면의 요금제 표에서 비교할 수 있어요."] },
+      { title: "더 쓰려면", body: [`홍보물은 필요할 때 한 개씩 사요: ${PRICE_LINE} (처음 1개는 ${fmtWon(FIRST_PRICE)}원). 요금제 화면에서 단계마다 주는 것을 비교할 수 있어요.`] },
     ],
   },
   {
     slug: "payment",
     cat: "credit",
     q: "결제는 어떻게 하나요?",
-    updated: P,
+    updated: R,
     lead: "결제는 지금 준비 중이에요.",
-    sections: [{ title: "준비되면", body: [`월 자동 결제, 1년 요금을 한 번에 내는 연간 결제(${Math.round(ANNUAL_DISCOUNT * 100)}% 할인), 건당 구매(홍보물 1장 · 카드뉴스 1세트)를 열 예정이에요. 열리면 요금제 화면에서 바로 결제할 수 있어요.`] }],
+    sections: [
+      { title: "홍보물", body: [`필요할 때 한 개씩 결제해요: ${PRICE_LINE}. 처음 1개는 ${fmtWon(FIRST_PRICE)}원이에요. 홍보물은 매달 빠져나가는 요금이 없어요.`] },
+      { title: "블로그 사진·웹배너", body: [`블로그를 자주 쓰면 ${BLOG_PLAN.name} 월 요금 ${fmtWon(BLOG_PLAN.price)}원 (${BLOG_PLAN.lines.slice(0, 2).join(" · ")}). 넘게 쓰면 ${BLOG_PLAN.extras.map((x) => `${x.label} ${fmtWon(x.price)}원`).join(" · ")}.`] },
+      { title: "준비되면", body: ["열리면 요금제 화면에서 바로 결제할 수 있어요."] },
+    ],
   },
   {
     slug: "print-shop",
@@ -151,9 +158,9 @@ export const HELP_ARTICLES: HelpArticle[] = [
     slug: "my-designs",
     cat: "print",
     q: "만든 디자인은 저장되나요?",
-    updated: P,
+    updated: R,
     lead: "내 디자인에 자동으로 저장되고, 언제든 다시 열어 고칠 수 있어요.",
-    sections: [{ title: "보관 기간", steps: PLAN_CARDS.map((p) => `${p.name}: ${p.keep}`) }],
+    sections: [{ title: "보관 기간", steps: [`${FREE.name}: ${FREE.keep}`, "결제한 홍보물: 내 디자인에 계속 보관"] }],
   },
   {
     slug: "sign-up",

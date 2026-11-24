@@ -1,5 +1,4 @@
 import { INDUSTRIES } from "@/components/auto-banner/brief";
-import type { CreditPlan } from "@/lib/credits/plans";
 
 /**
  * 가입 후 질문 (2026-10-27 사용자 지시: 후커블 가입 설문을 참고해 PROMO 식으로).
@@ -40,7 +39,10 @@ export const INDUSTRY_IDS = INDUSTRIES.map((i) => i.id) as string[];
 export const VOLUME_IDS = VOLUMES.map((v) => v.id) as string[];
 export const SOURCE_IDS = SOURCES.map((s) => s.id) as string[];
 
-/** 추천 요금제: 스타터가 주력, 한 달 10개 이상이면 프로 (2026-11-18 요금제를 스타터·프로·울트라로 바꾸면서. 울트라는 문의라 추천하지 않음) */
-export function recommendPlan(volume: string): Extract<CreditPlan, "starter" | "pro"> {
-  return volume === "10+" ? "pro" : "starter";
+/**
+ * 추천 상품 (2026-11-24 건당 가격표로 바꾸며, 예전 스타터·프로 추천을 대신함): 한 달 1개 이하면 기본, 그보다 많으면 고급
+ * (자주 만드는 가게는 인쇄까지 하는 경우가 많아서). 프리미엄·블로그 월 요금은 요금제 화면에서 고른다.
+ */
+export function recommendItem(volume: string): "basic" | "plus" {
+  return volume === "1" || !volume ? "basic" : "plus";
 }

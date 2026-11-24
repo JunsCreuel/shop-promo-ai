@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { ACTION_COST_WON, ANNUAL_LABEL, CREDIT_COST, CREDIT_USES, PLAN_CARDS, annualMonthlyPrice, annualPrice, SINGLE_PURCHASES, bundleCredits, cardsCost, lowestPaidPrice, parsePlan, perkLabel, perkLockedMessage, planCard, storedPlanIds, type CreditAction } from "./plans";
+import { BLOG_PLAN, FIRST_PRICE, PRICE_ITEMS, itemCostWon, ACTION_COST_WON, ANNUAL_LABEL, CREDIT_COST, CREDIT_USES, PLAN_CARDS, annualMonthlyPrice, annualPrice, SINGLE_PURCHASES, bundleCredits, cardsCost, lowestPaidPrice, parsePlan, perkLabel, perkLockedMessage, planCard, storedPlanIds, type CreditAction } from "./plans";
 
 /**
  * 요금제 표가 서로 맞는지 (2026-11-18 스타터·프로·울트라로 바꾸면서):
@@ -53,9 +53,8 @@ describe("요금제 표", () => {
     for (const s of SINGLE_PURCHASES) expect(worstMargin(s.price, s.credits)).toBeGreaterThanOrEqual(0.67);
   });
 
-  it("울트라는 가격을 적지 않는다 (별도 문의), 첫 화면 '월 ○원부터'는 가장 싼 유료 요금제", () => {
+  it("울트라는 가격을 적지 않는다 (별도 문의)", () => {
     expect(planCard("ultra").price).toBeNull();
-    expect(lowestPaidPrice()).toBe(planCard("starter").price);
   });
 });
 
@@ -127,5 +126,30 @@ describe("사진 편집기 크레딧", () => {
   });
   it("크레딧 쓰는 곳 표에 셋 다", () => {
     for (const a of ["photoCut", "photoSharp", "photoStudio"] as const) expect(CREDIT_USES.some((u) => u.credits === CREDIT_COST[a] && u.label.includes("사진")), a).toBe(true);
+  });
+});
+
+/** 새 가격표 (2026-11-24 사용자 결정 "최종안 요금제표로 가자"): 건당 기본·고급·프리미엄 + 블로그 월 요금 */
+describe("가격표 (건당 + 블로그 월 요금)", () => {
+  it("기본 6,900 (첫 1건 4,900) · 고급 11,900 · 프리미엄 17,900 · 블로그 월 12,900", () => {
+    expect(PRICE_ITEMS.map((p) => [p.id, p.price])).toEqual([
+      ["basic", 6900],
+      ["plus", 11900],
+      ["premium", 17900],
+    ]);
+    expect(FIRST_PRICE).toBe(4900);
+    expect(BLOG_PLAN.price).toBe(12900);
+    expect(BLOG_PLAN.extras.map((x) => x.price)).toEqual([1900, 2900]);
+  });
+  it("주는 것을 다 써도 마진 68% 이상 (그림 한 장 = 렌더 × 평균 시도)", () => {
+    for (const p of PRICE_ITEMS) expect(1 - itemCostWon(p) / net(p.price), p.id).toBeGreaterThanOrEqual(0.68);
+    expect(1 - itemCostWon(BLOG_PLAN) / net(BLOG_PLAN.price)).toBeGreaterThanOrEqual(0.68);
+    for (const x of BLOG_PLAN.extras) expect(1 - x.costWon / net(x.price), x.label).toBeGreaterThanOrEqual(0.68);
+  });
+  it("첫 1건 4,900원도 기본 원가를 넘는다 (마진 60% 이상)", () => {
+    expect(1 - itemCostWon(PRICE_ITEMS[0]) / net(FIRST_PRICE)).toBeGreaterThanOrEqual(0.6);
+  });
+  it("첫 화면 '한 개 ○원부터'는 기본 가격", () => {
+    expect(lowestPaidPrice()).toBe(6900);
   });
 });

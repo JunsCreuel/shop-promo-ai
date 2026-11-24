@@ -137,7 +137,7 @@ export default async function Home({ searchParams }: PageProps<"/">) {
                     <E k="plans.label" def="요금제" />
                   </p>
                   <h2 className="mt-3 font-display text-xl font-bold leading-snug md:text-2xl">
-                    <E k="plans.title" def="크레딧으로 만들고, 매달 자동 결제" />
+                    <E k="plans.title" def="필요할 때 한 개씩, 외주보다 빠르게" />
                   </h2>
                 </>
               }
