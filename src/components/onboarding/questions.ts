@@ -41,7 +41,7 @@ export const SOURCE_IDS = SOURCES.map((s) => s.id) as string[];
 
 /**
  * 추천 상품 (2026-11-24 건당 가격표로 바꾸며, 예전 스타터·프로 추천을 대신함): 한 달 1개 이하면 기본, 그보다 많으면 고급
- * (자주 만드는 가게는 인쇄까지 하는 경우가 많아서). 프리미엄·블로그 월 요금은 요금제 화면에서 고른다.
+ * (자주 만드는 가게는 인쇄까지 하는 경우가 많아서). 이벤트 세트·월 구독(라이트·스탠다드)은 요금제 화면에서 고른다.
  */
 export function recommendItem(volume: string): "basic" | "plus" {
   return volume === "1" || !volume ? "basic" : "plus";

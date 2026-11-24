@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { SITE } from "@/config/site";
 import { CONSENT_VERSIONS } from "@/lib/security/consents";
-import { BLOG_PLAN, FIRST_PRICE, PLAN_CARDS, PRICE_ITEMS } from "@/lib/credits/plans";
+import { FIRST_PRICE, PLAN_CARDS, PRICE_ITEMS, SUB_EXTRAS, SUB_ITEM_DISCOUNT, SUB_PLANS, SUB_TERMS } from "@/lib/credits/plans";
 import { LegalTitle, List, Section, Table, Todo } from "../_components/Legal";
 
 export const metadata: Metadata = { title: "이용약관" };
@@ -16,7 +16,7 @@ const won = (n: number) => `${n.toLocaleString("ko-KR")}원`;
  * 내용을 바꾸면 src/lib/security/consents.ts 의 CONSENT_VERSIONS.terms 를 올린다.
  */
 export default function TermsPage() {
-  // 2026-11-24 건당 가격표 (lib/credits/plans.ts PRICE_ITEMS · BLOG_PLAN): 홍보물은 한 개씩, 블로그는 월 요금
+  // 2026-11-24 건당 가격표 + 월 구독 (lib/credits/plans.ts PRICE_ITEMS · SUB_PLANS, 요금제·확장 전략): 홍보물은 한 개씩, 매주 올리는 것은 구독
   const free = PLAN_CARDS.find((p) => p.id === "free");
   return (
     <article>
@@ -63,20 +63,24 @@ export default function TermsPage() {
         <List
           items={[
             "가입하면 무료 체험을 한 번 드립니다. 무료 체험 결과물에는 워터마크가 들어가고, 미리보기 화질로 다운로드합니다.",
-            `홍보물은 필요할 때 한 개씩 결제합니다(기본·고급·프리미엄). 처음 사는 1개는 기본 단계를 ${won(FIRST_PRICE)}에 드립니다. 단계마다 주는 것은 아래 표와 요금제 화면에 적힌 대로입니다.`,
-            `${BLOG_PLAN.name} 월 요금은 매달 자동결제되며, 결제한 날 그달 쓸 수 있는 양이 채워집니다. 쓰지 않은 양은 다음 달로 넘어가지 않습니다.`,
+            `홍보물은 필요할 때 한 개씩 결제합니다(${PRICE_ITEMS.map((p) => p.name).join("·")}). 처음 사는 1개는 기본 단계를 ${won(FIRST_PRICE)}에 드립니다. 단계마다 주는 것은 아래 표와 요금제 화면에 적힌 대로입니다.`,
+            `월 구독(${SUB_PLANS.map((p) => p.name).join("·")})은 매달 자동결제되며, 결제한 날 그달 쓸 수 있는 양이 채워집니다. 쓰지 않은 양은 다음 달로 넘어가지 않습니다.`,
+            `월 구독은 ${SUB_TERMS.map((t) => `${t.months === 12 ? "연간" : `${t.months}개월`} 선결제 ${Math.round(t.discount * 100)}%`).join(", ")} 할인으로 한 번에 결제할 수도 있습니다. 스탠다드 구독 중에는 건당 홍보물을 ${Math.round(SUB_ITEM_DISCOUNT * 100)}% 할인합니다.`,
             "요금제 화면에 적힌 금액은 부가세가 포함된 실제 결제 금액입니다.",
             "처리에 실패한 작업은 차감하지 않거나 바로 돌려 드립니다.",
             "결제는 결제대행사(토스페이먼츠 예정)를 통해 이뤄집니다.",
           ]}
         />
-        <Table head={["상품", "금액 (부가세 포함)", "주는 것"]} rows={[...PRICE_ITEMS.map((p) => [p.name, `한 개 ${won(p.price)}`, p.lines.join(", ")]), [BLOG_PLAN.name, `월 ${won(BLOG_PLAN.price)}`, [...BLOG_PLAN.lines, ...BLOG_PLAN.extras.map((x) => `${x.label} ${won(x.price)}`)].join(", ")]]} />
+        <Table head={["상품", "금액 (부가세 포함)", "주는 것"]} rows={[...PRICE_ITEMS.map((p) => [p.name, `한 개 ${won(p.price)}`, p.lines.join(", ")]), ...SUB_PLANS.map((p) => [`구독 ${p.name}`, `월 ${won(p.price)}`, p.lines.join(", ")]), ["구독 중 더 쓰기", "한 번씩", SUB_EXTRAS.map((x) => `${x.label} ${won(x.price)}`).join(", ")]]} />
       </Section>
 
       <Section title="제6조 (해지와 환불)">
         <List
           items={[
-            `${BLOG_PLAN.name} 월 요금 자동결제는 요금제 화면에서 언제든 해지할 수 있고, 이미 결제한 기간이 끝날 때까지 쓸 수 있습니다.`,
+            "월 구독 자동결제는 요금제 화면에서 언제든 해지할 수 있고, 이미 결제한 기간이 끝날 때까지 쓸 수 있습니다.",
+            <>
+              6개월·연간 선결제를 중간에 해지할 때의 환불: <Todo>(환불 정책 확인 필요 — 예: 쓴 달은 정가로 계산해 빼고 나머지를 돌려 드림)</Todo>
+            </>,
             <>
               환불 기준: <Todo>(환불 정책 확인 필요 — 예: 결제한 홍보물을 아직 만들지 않았으면 7일 이내 전액 환불)</Todo>
             </>,

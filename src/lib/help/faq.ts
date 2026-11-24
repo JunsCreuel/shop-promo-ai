@@ -4,7 +4,7 @@
  * 답변은 지금 실제로 되는 것만 쓴다 (요금·크레딧 숫자는 lib/credits/plans.ts 와 같게, 고칠 때 같이).
  * 손님 화면이라 "AI" 라는 말은 쓰지 않는다 (CLAUDE.md).
  */
-import { BLOG_PHOTOS_FREE, BLOG_PLAN, CREDIT_COST, FIRST_PRICE, PRICE_ITEMS, cardsCost, fmtCredits, fmtWon, perkLabel, planCard } from "@/lib/credits/plans";
+import { BLOG_PHOTOS_FREE, CREDIT_COST, SUB_EXTRAS, SUB_PLANS, FIRST_PRICE, PRICE_ITEMS, cardsCost, fmtCredits, fmtWon, perkLabel, planCard } from "@/lib/credits/plans";
 
 export type HelpSection = { title: string; body?: string[]; steps?: string[] };
 export type HelpArticle = { slug: string; cat: HelpCategoryId; q: string; updated: string; lead: string; sections: HelpSection[] };
@@ -24,7 +24,7 @@ const P = "2026.11.18";
 /** 새 엔진(포스터·SNS 피드 디자인 4개)이 손님 화면에 들어간 날 — 만드는 순서·고치기·무료 체험 답변 */
 const N = "2026.11.19";
 const FREE = planCard("free");
-/** 건당 가격표로 바꾼 날 (2026-11-24, lib/credits/plans.ts PRICE_ITEMS · BLOG_PLAN) */
+/** 건당 가격표·월 구독으로 바꾼 날 (2026-11-24, lib/credits/plans.ts PRICE_ITEMS · SUB_PLANS) */
 const R = "2026.11.24";
 const PRICE_LINE = PRICE_ITEMS.map((p) => `${p.name} ${fmtWon(p.price)}원`).join(" · ");
 
@@ -127,7 +127,7 @@ export const HELP_ARTICLES: HelpArticle[] = [
     lead: "결제는 지금 준비 중이에요.",
     sections: [
       { title: "홍보물", body: [`필요할 때 한 개씩 결제해요: ${PRICE_LINE}. 처음 1개는 ${fmtWon(FIRST_PRICE)}원이에요. 홍보물은 매달 빠져나가는 요금이 없어요.`] },
-      { title: "블로그 사진·웹배너", body: [`블로그를 자주 쓰면 ${BLOG_PLAN.name} 월 요금 ${fmtWon(BLOG_PLAN.price)}원 (${BLOG_PLAN.lines.slice(0, 2).join(" · ")}). 넘게 쓰면 ${BLOG_PLAN.extras.map((x) => `${x.label} ${fmtWon(x.price)}원`).join(" · ")}.`] },
+      { title: "매주 올리는 홍보물", body: [`인스타 피드·블로그를 꾸준히 올리면 월 구독이 좋아요: ${SUB_PLANS.map((p) => `${p.name} 월 ${fmtWon(p.price)}원 (${p.lines.slice(0, 2).join(" · ")})`).join(" / ")}. 넘게 쓰면 ${SUB_EXTRAS.map((x) => `${x.label} ${fmtWon(x.price)}원`).join(" · ")}.`] },
       { title: "준비되면", body: ["열리면 요금제 화면에서 바로 결제할 수 있어요."] },
     ],
   },

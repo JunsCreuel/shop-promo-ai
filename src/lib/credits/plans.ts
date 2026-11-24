@@ -161,7 +161,7 @@ export const ANNUAL_LABEL = `연간 결제 ${Math.round(ANNUAL_DISCOUNT * 100)}%
 
 /**
  * 가격표 (2026-11-24 사용자 결정 "최종안 요금제표로 가자"): 손님에게 보이는 가격은 이것뿐.
- * 사장님 홍보물 = 한 개씩 사는 건당 3단계 (기본 · 고급 · 프리미엄), 자주 쓰는 블로그 사진·웹배너 = 블로그 월 요금.
+ * 사장님 홍보물 = 한 개씩 사는 건당 3단계 (기본 · 고급 · 이벤트 세트), 매주 올리는 인스타 피드·블로그 = 월 구독 (SUB_PLANS, 2026-11-24 요금제·확장 전략).
  * 까닭 (대화 기록): 월 요금이면 손님이 미리캔버스(월 14,900원 무제한)와 비교해 그림마다 원가가 드는 우리가 불리 → 외주(최저 약 9,900원, 기본 디자인 1개)와 비교되는 건당이 주력.
  * 스타터·프로 구독·연간 결제·추가 크레딧은 손님 화면에서 뺐다 (PLAN_CARDS 는 관리자가 주는 등급·기능 잠금용으로만 남음, 결제를 열 때 정리).
  * uses = 그 상품으로 받는 작업 (안쪽 크레딧·원가 계산). 크레딧은 결제를 열 때까지 안쪽 계산 단위로만 쓴다.
@@ -173,22 +173,38 @@ export type PriceItem = { id: string; name: string; price: number; lines: string
 export const PRICE_ITEMS: readonly PriceItem[] = [
   { id: "basic", name: "기본", price: 6900, lines: ["디자인 4개 중 고르기", "한 칸 다시 받기 1번", "글 수정 무제한", "화면용"], uses: { full: 1, redraw: 1 } },
   { id: "plus", name: "고급", price: 11900, lines: ["기본 전부", "인쇄용 고화질", "한 칸 다시 받기 3번", "같은 디자인으로 크기 하나 더"], uses: { full: 1, redraw: 4, upscale: 1 } },
-  { id: "premium", name: "프리미엄", price: 17900, lines: ["고급 전부", "한 칸 다시 받기 8번 (30일)", "크기 세트 3가지 (포스터·인스타·웹배너)", "물건 따로 옮기기"], uses: { full: 1, redraw: 10, upscale: 1, split: 1 } },
+  // 2026-11-24 요금제·확장 전략(docs/agents/strategy-2026-11-24-pricing-expansion.md): 이름 "프리미엄" → "이벤트 세트" (이벤트 한 번에 준비)
+  { id: "premium", name: "이벤트 세트", price: 17900, lines: ["고급 전부", "포스터·인스타·웹배너 3종 (같은 디자인)", "한 칸 다시 받기 8번 (30일)", "물건 따로 옮기기"], uses: { full: 1, redraw: 10, upscale: 1, split: 1 } },
 ];
 /** 처음 사는 1건 (기본) 가격 — 무료 체험 다음 문턱 낮추기 */
 export const FIRST_PRICE = 4900;
-/** 블로그 월 요금: 블로그 사진 6번 + 웹배너(2장) 1번, 넘게 쓰면 한 번씩 */
-export const BLOG_PLAN: PriceItem & { extras: { label: string; price: number; costWon: number }[] } = {
-  id: "blog",
-  name: "블로그",
-  price: 12900,
-  lines: [`블로그 사진 6번 (한 번에 사진 ${BLOG_PHOTOS_FREE}장까지)`, "웹배너 1번 (2장)", "화면용"],
-  uses: { blogPhotos: 6, fullNotice: 1 },
-  extras: [
-    { label: "블로그 사진 1번 더", price: 1900, costWon: ACTION_COST_WON.blogPhotos },
-    { label: "웹배너 1번 더", price: 2900, costWon: ACTION_COST_WON.fullNotice },
-  ],
-};
+/**
+ * 월 구독 2단계 (2026-11-24 요금제·확장 전략: 이벤트용은 건당, 매주 올리는 것은 구독 — 인스타 피드 중심).
+ * 전략 문서 제안 = 라이트 "인스타 피드 8장 + 블로그 사진 4번" 이지만 한도까지 다 쓰면 원가가 가격의 33~36%라
+ * 문서의 원가 규칙(가격의 30% 이하, 마진 68% 이상)에 맞게 블로그 사진을 2번으로 맞췄다 (문서도 "포함 수량은 제안값, 원가를 재고 확정").
+ * 인스타 피드 8장 = 한 번에 디자인 4장 × 2번 (지금 엔진 그대로). 스탠다드 = 라이트 + 인쇄용 포스터 월 1개 + 웹배너 2번 + 건당 30% 할인.
+ */
+export type SubPlan = PriceItem & { pick?: boolean; who: string };
+export const SUB_PLANS: readonly SubPlan[] = [
+  { id: "lite", name: "라이트", price: 12900, who: "꾸준히 올리는 가게", lines: ["인스타 피드 8장 (한 번에 4장씩 2번)", `블로그 사진 2번 (한 번에 ${BLOG_PHOTOS_FREE}장까지)`, "화면용"], uses: { full: 2, blogPhotos: 2 } },
+  { id: "standard", name: "스탠다드", price: 22900, who: "매달 이벤트를 하는 가게", lines: ["라이트 전부", "인쇄용 포스터 월 1개", "웹배너 2번 (한 번에 2장)", "건당 홍보물 30% 할인"], uses: { full: 3, blogPhotos: 2, upscale: 1, fullNotice: 2 } },
+];
+/** 구독자가 한도를 넘겨 더 쓸 때 (한 번씩) */
+export const SUB_EXTRAS: readonly { label: string; price: number; costWon: number }[] = [
+  { label: "블로그 사진 1번 더", price: 1900, costWon: ACTION_COST_WON.blogPhotos },
+  { label: "웹배너 1번 더", price: 2900, costWon: ACTION_COST_WON.fullNotice },
+];
+/** 구독자 건당 할인 (스탠다드) */
+export const SUB_ITEM_DISCOUNT = 0.3;
+/** 선결제 할인 — 6개월권이 주력, 연간은 보조 (연간 결제는 이탈을 약 40% 줄이지만 한 번에 내는 돈이 부담) */
+export const SUB_TERMS: readonly { months: number; discount: number; main?: boolean }[] = [
+  { months: 6, discount: 0.1, main: true },
+  { months: 12, discount: 0.2 },
+];
+/** 선결제 한 달 값 (원, 10원 단위 버림) */
+export function subMonthly(price: number, discount: number): number {
+  return Math.floor((price * (1 - discount)) / 10) * 10;
+}
 /** 상품 하나를 다 썼을 때 원가(원) */
 export function itemCostWon(p: Pick<PriceItem, "uses">): number {
   return (Object.entries(p.uses) as [CreditAction, number][]).reduce((s, [a, n]) => s + ACTION_COST_WON[a] * n, 0);

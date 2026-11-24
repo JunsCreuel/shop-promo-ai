@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { BLOG_PLAN, FIRST_PRICE, PRICE_ITEMS, itemCostWon, ACTION_COST_WON, ANNUAL_LABEL, CREDIT_COST, CREDIT_USES, PLAN_CARDS, annualMonthlyPrice, annualPrice, SINGLE_PURCHASES, bundleCredits, cardsCost, lowestPaidPrice, parsePlan, perkLabel, perkLockedMessage, planCard, storedPlanIds, type CreditAction } from "./plans";
+import { FIRST_PRICE, PRICE_ITEMS, SUB_EXTRAS, SUB_ITEM_DISCOUNT, SUB_PLANS, SUB_TERMS, subMonthly, itemCostWon, ACTION_COST_WON, ANNUAL_LABEL, CREDIT_COST, CREDIT_USES, PLAN_CARDS, annualMonthlyPrice, annualPrice, SINGLE_PURCHASES, bundleCredits, cardsCost, lowestPaidPrice, parsePlan, perkLabel, perkLockedMessage, planCard, storedPlanIds, type CreditAction } from "./plans";
 
 /**
  * 요금제 표가 서로 맞는지 (2026-11-18 스타터·프로·울트라로 바꾸면서):
@@ -129,22 +129,40 @@ describe("사진 편집기 크레딧", () => {
   });
 });
 
-/** 새 가격표 (2026-11-24 사용자 결정 "최종안 요금제표로 가자"): 건당 기본·고급·프리미엄 + 블로그 월 요금 */
-describe("가격표 (건당 + 블로그 월 요금)", () => {
-  it("기본 6,900 (첫 1건 4,900) · 고급 11,900 · 프리미엄 17,900 · 블로그 월 12,900", () => {
-    expect(PRICE_ITEMS.map((p) => [p.id, p.price])).toEqual([
-      ["basic", 6900],
-      ["plus", 11900],
-      ["premium", 17900],
+/** 가격표 (2026-11-24 사용자 결정 "최종안 요금제표로 가자" → 같은 날 요금제·확장 전략: 건당 기본·고급·이벤트 세트 + 월 구독 라이트·스탠다드) */
+describe("가격표 (건당 + 월 구독)", () => {
+  it("기본 6,900 (첫 1건 4,900) · 고급 11,900 · 이벤트 세트 17,900 · 구독 라이트 12,900 · 스탠다드 22,900", () => {
+    expect(PRICE_ITEMS.map((p) => [p.id, p.name, p.price])).toEqual([
+      ["basic", "기본", 6900],
+      ["plus", "고급", 11900],
+      ["premium", "이벤트 세트", 17900],
     ]);
     expect(FIRST_PRICE).toBe(4900);
-    expect(BLOG_PLAN.price).toBe(12900);
-    expect(BLOG_PLAN.extras.map((x) => x.price)).toEqual([1900, 2900]);
+    expect(SUB_PLANS.map((p) => [p.id, p.price])).toEqual([
+      ["lite", 12900],
+      ["standard", 22900],
+    ]);
+    expect(SUB_EXTRAS.map((x) => x.price)).toEqual([1900, 2900]);
+    expect(SUB_ITEM_DISCOUNT).toBe(0.3);
   });
-  it("주는 것을 다 써도 마진 68% 이상 (그림 한 장 = 렌더 × 평균 시도)", () => {
-    for (const p of PRICE_ITEMS) expect(1 - itemCostWon(p) / net(p.price), p.id).toBeGreaterThanOrEqual(0.68);
-    expect(1 - itemCostWon(BLOG_PLAN) / net(BLOG_PLAN.price)).toBeGreaterThanOrEqual(0.68);
-    for (const x of BLOG_PLAN.extras) expect(1 - x.costWon / net(x.price), x.label).toBeGreaterThanOrEqual(0.68);
+  it("주는 것을 다 써도 마진 68% 이상, 원가는 가격의 30% 이하 (그림 한 장 = 렌더 × 평균 시도)", () => {
+    for (const p of [...PRICE_ITEMS, ...SUB_PLANS]) {
+      expect(1 - itemCostWon(p) / net(p.price), p.id).toBeGreaterThanOrEqual(0.68);
+      expect(itemCostWon(p) / p.price, p.id).toBeLessThanOrEqual(0.3);
+    }
+    for (const x of SUB_EXTRAS) expect(1 - x.costWon / net(x.price), x.label).toBeGreaterThanOrEqual(0.68);
+  });
+  it("스탠다드는 라이트 + 건당 고급보다 싸다 (전략 문서: 12,900 + 11,900 = 24,800 > 22,900)", () => {
+    const [lite, standard] = SUB_PLANS;
+    expect(standard.price).toBeLessThan(lite.price + PRICE_ITEMS[1].price);
+  });
+  it("선결제: 6개월 10% (주력) · 연간 20%", () => {
+    expect(SUB_TERMS.map((t) => [t.months, t.discount, Boolean(t.main)])).toEqual([
+      [6, 0.1, true],
+      [12, 0.2, false],
+    ]);
+    expect(subMonthly(12900, 0.1)).toBe(11610);
+    expect(subMonthly(22900, 0.2)).toBe(18320);
   });
   it("첫 1건 4,900원도 기본 원가를 넘는다 (마진 60% 이상)", () => {
     expect(1 - itemCostWon(PRICE_ITEMS[0]) / net(FIRST_PRICE)).toBeGreaterThanOrEqual(0.6);
