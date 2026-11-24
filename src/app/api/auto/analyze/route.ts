@@ -17,6 +17,7 @@ import { HttpError, handleRouteError, jsonError, readJson } from "@/lib/http";
 import { clientIpFrom } from "@/lib/security/clientIp";
 import { rateLimit } from "@/lib/security/rateLimit";
 import { AnalyzeError, analyzeShop, isAiConfigured } from "@/lib/auto/analyze";
+import { meterSummary, newMeter, withMeter } from "@/lib/auto/costMeter";
 import { fetchPageText, isNaverPlace } from "@/lib/auto/fetchPage";
 import { tasteFor } from "@/lib/admin/ratings";
 import { INDUSTRIES } from "@/components/auto-banner/brief";
@@ -128,11 +129,13 @@ export async function POST(request: Request) {
     const t0 = Date.now();
     // 운영자가 평가한 그 업종의 좋았던 설계·피할 것 (평가가 적으면 빈 글)
     const taste = body.industry ? await tasteFor(body.industry, { sizeId: body.size, purpose: body.purpose }) : "";
-    const result = await analyzeShop({ text: href ? body.text.replace(m![0], " ").trim() : body.text, chosen: body.chosen, page, images, photos, taste });
+    // 실제 원가 계량 (관리자 응답에만, 2026-11-24)
+    const meter = newMeter();
+    const result = await withMeter(meter, () => analyzeShop({ text: href ? body.text.replace(m![0], " ").trim() : body.text, chosen: body.chosen, page, images, photos, taste }));
     await Promise.all([recordTime("analyze", Date.now() - t0), result.design.industry ? recordIndustry(user, result.design.industry) : null, recordFunnel("analyze", user)]);
     const payload = { ok: true, result, source, ticket: charge.newTicket ?? null };
     if (claimedKey) await finishOnce(firestoreOnceStore, user.uid, claimedKey, payload).catch(() => null);
-    return NextResponse.json({ ...payload, ...creditsForResponse(charge) });
+    return NextResponse.json({ ...payload, ...creditsForResponse(charge), ...(user.role === "manager" ? { cost: meterSummary(meter) } : {}) });
   } catch (err) {
     // AI 가 실패하면 뺀 크레딧을 돌려주고, 요청 키도 풀어 다시 시도할 수 있게 한다
     if (user && charge) await refundCredits(user, charge);

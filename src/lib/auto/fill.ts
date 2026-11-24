@@ -2,6 +2,7 @@ import "server-only";
 import Anthropic from "@anthropic-ai/sdk";
 import { z } from "zod";
 import { AUTO_MODEL, getClient } from "./analyze";
+import { meterClaude } from "./costMeter";
 import { INDUSTRIES } from "@/components/auto-banner/brief";
 
 /**
@@ -70,6 +71,7 @@ export async function fillBrief(input: { text: string; images: { mediaType: "ima
     console.warn("[auto/fill] API 오류", e instanceof Anthropic.APIError ? e.status : "network");
     throw new FillError("api");
   }
+  meterClaude(AUTO_MODEL, res.usage);
   const text = res.content.flatMap((b) => (b.type === "text" ? [b.text] : [])).join("");
   let json: unknown;
   try {

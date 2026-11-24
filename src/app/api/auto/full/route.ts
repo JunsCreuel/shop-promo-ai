@@ -8,6 +8,7 @@ import { clientIpFrom } from "@/lib/security/clientIp";
 import { rateLimit } from "@/lib/security/rateLimit";
 import { isImageConfigured } from "@/lib/auto/imageGen";
 import { FULL_ASPECTS, fullRender } from "@/lib/auto/fullRender";
+import { meterSummary, newMeter, withMeter } from "@/lib/auto/costMeter";
 import { WORD_LOOKS } from "@/lib/auto/referenceLooks";
 import { DRAFT_LAYOUT_IDS, type DraftLayout } from "@/components/admin/fullDraft";
 import { ALL_CUSTOMER_LOOKS, ITEM_LOOKS } from "@/components/auto-banner/fullEngine";
@@ -75,16 +76,19 @@ export async function POST(request: Request) {
 
     charge = await chargeCredits(user, "redraw", body.ticket);
     const photo = PHOTO_LOOKS.includes(body.look) ? body.photo : undefined;
-    const out = await fullRender({ image: body.image, texts: body.texts, art: "collage", subject: body.subject, industry: body.industry, aspect: body.aspect, layout: body.layout, price: body.price, was: body.was, look: body.look, photo, bigWord: WORD_LOOKS.has(body.look) ? body.bigWord : "", items: ITEM_LOOKS.has(body.look) ? body.items.filter((it) => body.texts.includes(it.name) && body.texts.includes(it.price)) : [], noMood: body.noMood || Boolean(sit?.noMood), situation: sit ? { id: sit.id, label: sit.label, hero: sit.hero } : undefined, industryId: body.industryId, variant: body.variant, once: body.once.filter((o) => body.texts.some((t) => t.includes(o))) });
+    // 실제 원가 계량 (관리자 응답에만, 2026-11-24): 글자 검사에서 떨어진 그림·다시 그린 그림도 센다
+    const meter = newMeter();
+    const out = await withMeter(meter, () => fullRender({ image: body.image, texts: body.texts, art: "collage", subject: body.subject, industry: body.industry, aspect: body.aspect, layout: body.layout, price: body.price, was: body.was, look: body.look, photo, bigWord: WORD_LOOKS.has(body.look) ? body.bigWord : "", items: ITEM_LOOKS.has(body.look) ? body.items.filter((it) => body.texts.includes(it.name) && body.texts.includes(it.price)) : [], noMood: body.noMood || Boolean(sit?.noMood), situation: sit ? { id: sit.id, label: sit.label, hero: sit.hero } : undefined, industryId: body.industryId, variant: body.variant, once: body.once.filter((o) => body.texts.some((t) => t.includes(o))) }));
+    const cost = user.role === "manager" ? { cost: meterSummary(meter) } : {};
     if (!out.checked || !out.textOk) {
       console.warn("[auto/full] 글자 검사 통과 못 함", body.look, out.readError ?? "", out.missing.join("/"), out.extraNumbers.join("/"), out.priceIssues.join("/"));
       await refundCredits(user, charge);
       charge = null;
       // 관리자에게만 탈락 이유를 같이 준다 (2026-11-20 예시 그림 시험: 휴무 안내가 계속 떨어지는 이유를 보려고). 손님 화면에는 안 나감
       const detail = user.role === "manager" ? { detail: { readError: out.readError ?? "", missing: out.missing, extraNumbers: out.extraNumbers, priceIssues: out.priceIssues, seen: out.seen.slice(0, 30) } } : {};
-      return NextResponse.json({ ok: false, code: "text_check", message: "이 칸은 만들지 못했어요. 크레딧은 돌려드렸어요.", ...detail }, { status: 422 });
+      return NextResponse.json({ ok: false, code: "text_check", message: "이 칸은 만들지 못했어요. 크레딧은 돌려드렸어요.", ...detail, ...cost }, { status: 422 });
     }
-    return NextResponse.json({ ok: true, image: out.image, ...creditsForResponse(charge) });
+    return NextResponse.json({ ok: true, image: out.image, ...creditsForResponse(charge), ...cost });
   } catch (err) {
     const refunded = Boolean(charge);
     if (charge && !(user instanceof Error)) await refundCredits(user, charge);

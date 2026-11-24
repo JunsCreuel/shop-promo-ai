@@ -4,6 +4,7 @@ import { newClaudeClient } from "@/lib/ai/claudeClient";
 import { claudeAuthMode } from "@/lib/env";
 import { z } from "zod";
 import { copyGuide } from "./references";
+import { meterClaude } from "./costMeter";
 import { PLAN_GUIDE, planJsonSchema } from "@/components/auto-banner/layoutPlan";
 import { getSiteContent } from "@/lib/content/store";
 
@@ -217,6 +218,7 @@ export async function analyzeShop(input: AnalyzeInput): Promise<AnalyzeResult> {
     console.warn("[auto/analyze] API 오류", e instanceof Anthropic.APIError ? e.status : "network");
     throw new AnalyzeError("api");
   }
+  meterClaude(AUTO_MODEL, res.usage);
   if (res.stop_reason === "refusal") throw new AnalyzeError("refusal");
   const text = res.content.flatMap((b) => (b.type === "text" ? [b.text] : [])).join("");
   let json: unknown;

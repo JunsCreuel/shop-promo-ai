@@ -2,6 +2,7 @@ import "server-only";
 import sharp from "sharp";
 import { falClient, removeBackground } from "./imageGen";
 import { AUTO_MODEL, getClient, isAiConfigured } from "./analyze";
+import { meterClaude, meterFal } from "./costMeter";
 import { feedTextsMatch } from "@/lib/event/feedImage";
 import { fitDesign } from "./industryFit";
 import { menuProblems, menuPrompt, type MenuBoardInput } from "./menuBoard";
@@ -576,6 +577,7 @@ async function readTexts(jpg: Buffer, limit = 30): Promise<ReadResult> {
       ],
       output_config: { effort: "low", format: { type: "json_schema", schema: { type: "object", additionalProperties: false, required: ["texts"], properties: { texts: { type: "array", items: { type: "string" } } } } } },
     });
+    meterClaude(AUTO_MODEL, res.usage);
     const raw = res.content.flatMap((b) => (b.type === "text" ? [b.text] : [])).join("");
     if (res.stop_reason === "refusal") return readFail(`refusal`);
     let json: { texts?: unknown };
@@ -613,6 +615,7 @@ export const FULL_TEXT_MODEL = "fal-ai/nano-banana-pro";
 async function render(prompt: string, srcs: string[], aspect: FullAspect | MenuAspect, grain: number): Promise<Buffer> {
   const base = { prompt, aspect_ratio: aspect, resolution: "2K" as const, num_images: 1, output_format: "jpeg" as const };
   const res = srcs.length ? await falClient().subscribe(FULL_MODEL, { input: { ...base, image_urls: srcs } }) : await falClient().subscribe(FULL_TEXT_MODEL, { input: base });
+  meterFal(srcs.length ? FULL_MODEL : FULL_TEXT_MODEL);
   const url = ((res.data as { images?: { url?: string }[] }).images ?? [])[0]?.url ?? "";
   if (!/^https:\/\//.test(url)) throw new Error("empty");
   const r = await fetch(url, { signal: AbortSignal.timeout(30_000) });
