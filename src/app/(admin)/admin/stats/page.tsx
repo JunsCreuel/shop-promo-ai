@@ -2,7 +2,10 @@ import type { Metadata } from "next";
 import { requireManager } from "@/lib/auth/guards";
 import { db } from "@/lib/firebase/admin";
 import { loadUsage, type DayUsage } from "@/lib/admin/usage";
-import { ACTION_COST_WON, PLAN_CARDS, storedPlanIds } from "@/lib/credits/plans";
+import { ACTION_COST_WON, PLAN_CARDS, RENDER_TRIES, RENDER_WON, storedPlanIds } from "@/lib/credits/plans";
+import { summarizeCost } from "@/lib/admin/costStats";
+import { USD_KRW } from "@/lib/auto/costMeter";
+import { LOOK_INFO } from "@/components/auto-banner/fullEngine";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { countOnboarding } from "@/lib/onboarding/store";
 import { SOURCES, SOURCE_IDS, VOLUMES, VOLUME_IDS, WHOS, WHO_IDS } from "@/components/onboarding/questions";
@@ -131,6 +134,21 @@ export default async function StatsPage() {
   const unit = (r: FunnelRow) => (r.unit === "hits" ? "회" : "명");
   const rate = (r: FunnelRow) => (r.rate === null ? "—" : `${r.rate}%`);
 
+  // 실제 원가 (원가 계량기, 2026-11-24 부터): 요금 계산 가정(plans.ts)과 나란히
+  const real30 = summarizeCost(usage, USD_KRW);
+  const real7 = summarizeCost(week, USD_KRW);
+  const pct = (r: number | null) => (r === null ? "—" : `${Math.round(r * 100)}%`);
+  const wonOr = (n: number | null) => (n === null ? "—" : won(n));
+  const lookName = (id: string) => (LOOK_INFO as Record<string, { name: string } | undefined>)[id]?.name ?? id;
+  const realRows: [string, string, string, string][] = [
+    ["주문 분석 1번", wonOr(real7.analyze.avgWon), wonOr(real30.analyze.avgWon), won(ACTION_COST_WON.analyze)],
+    ["한 칸에 그린 장수 (다시 그리기 포함)", real7.full.rendersPerCell === null ? "—" : `${real7.full.rendersPerCell.toFixed(2)}장`, real30.full.rendersPerCell === null ? "—" : `${real30.full.rendersPerCell.toFixed(2)}장`, `${RENDER_TRIES}장`],
+    ["글자 검사 통과율", pct(real7.full.passRate), pct(real30.full.passRate), "—"],
+    ["손님에게 간 그림 한 장", wonOr(real7.full.wonPerDelivered), wonOr(real30.full.wonPerDelivered), won(RENDER_WON * RENDER_TRIES)],
+    ["포스터·인스타 한 건 (분석 + 4장)", wonOr(real7.orderOf4Won), wonOr(real30.orderOf4Won), won(ACTION_COST_WON.full)],
+    ["실제 원가 합", won(real7.totalWon), won(real30.totalWon), "—"],
+  ];
+
   const tiles = [
     { label: "전체 가입자", value: num(usersAll), sub: `7일 +${num(users7)} · 30일 +${num(users30)}` },
     { label: "오늘 사용", value: num(total(today[0]?.actions ?? {})), sub: `손님 ${num(today[0]?.active ?? 0)}명` },
@@ -232,6 +250,61 @@ export default async function StatsPage() {
             </tbody>
           </table>
         </div>
+      </section>
+
+      <section>
+        <h2 className="text-lg font-bold">실제 원가</h2>
+        <p className="mt-1 text-sm text-muted tabular-nums">
+          {`2026-11-24 부터 쌓임 · Claude 실제 토큰 + fal 실제 장수 · 관리자 시험 포함 (30일 ${num(real30.staffN)}번) · 환율 ${num(USD_KRW)}원 · 30일 Claude ${won(real30.claudeWon)} · fal ${won(real30.falWon)}`}
+        </p>
+        <div className="mt-3 overflow-x-auto rounded-card border border-line">
+          <table className="w-full min-w-[560px] text-left text-sm">
+            <thead className="bg-subtle text-muted">
+              <tr>
+                <th className="px-4 py-2.5 font-medium">항목</th>
+                <th className="px-4 py-2.5 text-right font-medium">7일</th>
+                <th className="px-4 py-2.5 text-right font-medium">30일</th>
+                <th className="px-4 py-2.5 text-right font-medium">요금 계산 가정</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-line-soft tabular-nums">
+              {realRows.map(([label, v7, v30, guess]) => (
+                <tr key={label}>
+                  <th className="px-4 py-2.5 font-medium text-body">{label}</th>
+                  <td className="px-4 py-2.5 text-right">{v7}</td>
+                  <td className="px-4 py-2.5 text-right font-bold">{v30}</td>
+                  <td className="px-4 py-2.5 text-right text-muted">{guess}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+        {real30.looks.length ? (
+          <div className="mt-3 overflow-x-auto rounded-card border border-line">
+            <table className="w-full min-w-[560px] text-left text-sm">
+              <thead className="bg-subtle text-muted">
+                <tr>
+                  <th className="px-4 py-2.5 font-medium">디자인 (30일)</th>
+                  <th className="px-4 py-2.5 text-right font-medium">칸</th>
+                  <th className="px-4 py-2.5 text-right font-medium">통과율</th>
+                  <th className="px-4 py-2.5 text-right font-medium">칸당 그린 장수</th>
+                  <th className="px-4 py-2.5 text-right font-medium">그림 한 장 원가</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-line-soft tabular-nums">
+                {real30.looks.map((l) => (
+                  <tr key={l.look}>
+                    <th className="px-4 py-2.5 font-medium text-body">{lookName(l.look)}</th>
+                    <td className="px-4 py-2.5 text-right">{num(l.n)}</td>
+                    <td className={`px-4 py-2.5 text-right ${l.passRate !== null && l.passRate < 0.8 ? "font-bold text-danger" : ""}`}>{pct(l.passRate)}</td>
+                    <td className={`px-4 py-2.5 text-right ${l.rendersPerCell !== null && l.rendersPerCell > RENDER_TRIES ? "font-bold text-danger" : ""}`}>{l.rendersPerCell === null ? "—" : `${l.rendersPerCell.toFixed(2)}장`}</td>
+                    <td className="px-4 py-2.5 text-right">{wonOr(l.wonPerDelivered)}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        ) : null}
       </section>
 
       <section>

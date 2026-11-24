@@ -4,6 +4,8 @@ import { db } from "@/lib/firebase/admin";
 import { kstDate } from "@/lib/utils/time";
 import type { SessionUser } from "@/lib/types";
 import { ALL_STEPS, type FunnelDay, type FunnelStep } from "./funnelSteps";
+import { meterBucket, type CostBucket, type CostOutcome } from "./costStats";
+import type { Meter } from "@/lib/auto/costMeter";
 
 /**
  * 관리자 통계용 사용 기록 (2026-10-26). 하루 한 문서 usage/{YYYY-MM-DD, 한국 시간}:
@@ -12,6 +14,7 @@ import { ALL_STEPS, type FunnelDay, type FunnelStep } from "./funnelSteps";
  *   review.{ready|fix|unknown} 디자인 검수 판정 (받은 그림 그대로 상용 가능 / 손볼 곳 있음 / 판정 없음) · flaws.{종류} 검수가 찾은 문제 종류 (관리자 포함, 2026-11-12)
  *   ms.{작업} 걸린 시간 합(밀리초) · msN.{작업} 잰 횟수 (관리자 포함: 어느 단계가 느린지 실제 숫자로 보려고, 2026-11-10)
  *   funnelHits.{단계} 단계 횟수 · funnelUsers.{단계}.{uid} 그 단계를 지난 손님 (가입부터 다운로드까지, 2026-11-17 P-004, 단계는 funnelSteps.ts)
+ *   cost.{analyze|full}.{칸} · costLook.{디자인}.{칸} 실제 원가 (원가 계량기, 관리자 포함, 2026-11-24, 칸은 costStats.ts COST_FIELDS)
  * 기록이 실패해도 본 작업은 그대로 진행한다 (await 하지 않아도 되게 오류를 삼킨다).
  */
 
@@ -79,6 +82,20 @@ export async function recordIndustry(user: SessionUser, industry: string): Promi
   }
 }
 
+/**
+ * 실제 원가 한 요청 (분석 한 번 · 그림 한 칸). Claude·fal 을 한 번도 안 불렀으면 기록하지 않는다.
+ * 2초 넘게 걸리면 기다리지 않는다 (응답을 붙잡지 않게).
+ */
+export async function recordCost(user: { role: string } | null, kind: "analyze" | "full", m: Meter, outcome: CostOutcome, look?: string): Promise<void> {
+  if (!m.claude.calls && !m.fal.calls) return;
+  const inc = Object.fromEntries(Object.entries(meterBucket(m, outcome, user?.role === "manager")).map(([k, v]) => [k, FieldValue.increment(v)]));
+  const key = (look ?? "").replace(/[^A-Za-z0-9_-]/g, "").slice(0, 30);
+  const write = dayRef()
+    .set({ cost: { [kind]: inc }, ...(key ? { costLook: { [key]: inc } } : {}) }, { merge: true })
+    .catch((err) => console.warn("[usage] 원가 기록 실패", kind, err instanceof Error ? err.message : ""));
+  await Promise.race([write, new Promise((ok) => setTimeout(ok, FUNNEL_WAIT_MS))]);
+}
+
 /** 기다리는 시간 제한 (기록이 늦어도 로그인·만들기를 붙잡지 않게). 시간이 지나면 기록은 뒤에서 마저 하거나 버린다 */
 const FUNNEL_WAIT_MS = 2000;
 
@@ -105,6 +122,9 @@ export type DayUsage = {
   flaws: Record<string, number>;
   /** 퍼널 (그날 단계 횟수 · 단계를 지난 uid · 무언가를 한 uid) */
   funnel: FunnelDay;
+  /** 실제 원가 (2026-11-24 부터) */
+  cost: Record<string, CostBucket>;
+  costLook: Record<string, CostBucket>;
 };
 
 /** 최근 days 일 (오늘 포함, 오래된 날부터) */
@@ -112,12 +132,12 @@ export async function loadUsage(days: number): Promise<DayUsage[]> {
   const ids = Array.from({ length: days }, (_, i) => kstDate(new Date(Date.now() - (days - 1 - i) * 86_400_000)));
   const snaps = await db.getAll(...ids.map((id) => db.collection(USAGE).doc(id)));
   return snaps.map((s, i) => {
-    const d = (s.data() ?? {}) as Partial<{ actions: Record<string, number>; staff: Record<string, number>; refunds: Record<string, number>; credits: number; active: Record<string, boolean>; industries: Record<string, number>; ms: Record<string, number>; msN: Record<string, number>; review: Record<string, number>; flaws: Record<string, number>; funnelHits: Record<string, number>; funnelUsers: Record<string, Record<string, boolean>> }>;
+    const d = (s.data() ?? {}) as Partial<{ actions: Record<string, number>; staff: Record<string, number>; refunds: Record<string, number>; credits: number; active: Record<string, boolean>; industries: Record<string, number>; ms: Record<string, number>; msN: Record<string, number>; review: Record<string, number>; flaws: Record<string, number>; funnelHits: Record<string, number>; funnelUsers: Record<string, Record<string, boolean>>; cost: Record<string, CostBucket>; costLook: Record<string, CostBucket> }>;
     const funnel: FunnelDay = {
       hits: Object.fromEntries(ALL_STEPS.map((k) => [k, d.funnelHits?.[k] ?? 0])),
       users: Object.fromEntries(ALL_STEPS.map((k) => [k, Object.keys(d.funnelUsers?.[k] ?? {})])),
       active: Object.keys(d.active ?? {}),
     };
-    return { day: ids[i], actions: d.actions ?? {}, staff: d.staff ?? {}, refunds: d.refunds ?? {}, credits: d.credits ?? 0, active: Object.keys(d.active ?? {}).length, industries: d.industries ?? {}, ms: d.ms ?? {}, msN: d.msN ?? {}, review: d.review ?? {}, flaws: d.flaws ?? {}, funnel };
+    return { day: ids[i], actions: d.actions ?? {}, staff: d.staff ?? {}, refunds: d.refunds ?? {}, credits: d.credits ?? 0, active: Object.keys(d.active ?? {}).length, industries: d.industries ?? {}, ms: d.ms ?? {}, msN: d.msN ?? {}, review: d.review ?? {}, flaws: d.flaws ?? {}, funnel, cost: d.cost ?? {}, costLook: d.costLook ?? {} };
   });
 }

@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { requireApiUser } from "@/lib/auth/guards";
-import { recordFunnel, recordIndustry, recordTime } from "@/lib/admin/usage";
+import { recordCost, recordFunnel, recordIndustry, recordTime } from "@/lib/admin/usage";
 import { chargeCredits, creditsForResponse, getCreditStatus, refundCredits, type Charge } from "@/lib/credits/credits";
 import { isFullSize } from "@/components/auto-banner/fullEngine";
 import { REQUEST_KEY, claimOnce, finishOnce, releaseOnce, waitOnce } from "@/lib/credits/once";
@@ -73,6 +73,9 @@ export async function POST(request: Request) {
   let charge: Charge | null = null;
   // 이 요청이 요청 키를 새로 맡았는지 (실패하면 풀어 줘서 다시 시도할 수 있게)
   let claimedKey: string | null = null;
+  // 실제 원가 계량 (2026-11-24): 관리자 응답에 싣고, 통계에는 모두 저장 (오류 난 요청도)
+  const meter = newMeter();
+  let costDone = false;
   try {
     user = await requireApiUser();
     const body = await readJson(request, bodySchema);
@@ -129,15 +132,15 @@ export async function POST(request: Request) {
     const t0 = Date.now();
     // 운영자가 평가한 그 업종의 좋았던 설계·피할 것 (평가가 적으면 빈 글)
     const taste = body.industry ? await tasteFor(body.industry, { sizeId: body.size, purpose: body.purpose }) : "";
-    // 실제 원가 계량 (관리자 응답에만, 2026-11-24)
-    const meter = newMeter();
     const result = await withMeter(meter, () => analyzeShop({ text: href ? body.text.replace(m![0], " ").trim() : body.text, chosen: body.chosen, page, images, photos, taste }));
-    await Promise.all([recordTime("analyze", Date.now() - t0), result.design.industry ? recordIndustry(user, result.design.industry) : null, recordFunnel("analyze", user)]);
+    costDone = true;
+    await Promise.all([recordTime("analyze", Date.now() - t0), result.design.industry ? recordIndustry(user, result.design.industry) : null, recordFunnel("analyze", user), recordCost(user, "analyze", meter, "ok")]);
     const payload = { ok: true, result, source, ticket: charge.newTicket ?? null };
     if (claimedKey) await finishOnce(firestoreOnceStore, user.uid, claimedKey, payload).catch(() => null);
     return NextResponse.json({ ...payload, ...creditsForResponse(charge), ...(user.role === "manager" ? { cost: meterSummary(meter) } : {}) });
   } catch (err) {
     // AI 가 실패하면 뺀 크레딧을 돌려주고, 요청 키도 풀어 다시 시도할 수 있게 한다
+    if (!costDone) await recordCost(user, "analyze", meter, "err");
     if (user && charge) await refundCredits(user, charge);
     if (user && claimedKey) await releaseOnce(firestoreOnceStore, user.uid, claimedKey).catch(() => null);
     if (err instanceof AnalyzeError) {

@@ -9,6 +9,7 @@ import { rateLimit } from "@/lib/security/rateLimit";
 import { isImageConfigured } from "@/lib/auto/imageGen";
 import { FULL_ASPECTS, fullRender } from "@/lib/auto/fullRender";
 import { meterSummary, newMeter, withMeter } from "@/lib/auto/costMeter";
+import { recordCost } from "@/lib/admin/usage";
 import { WORD_LOOKS } from "@/lib/auto/referenceLooks";
 import { DRAFT_LAYOUT_IDS, type DraftLayout } from "@/components/admin/fullDraft";
 import { ALL_CUSTOMER_LOOKS, ITEM_LOOKS } from "@/components/auto-banner/fullEngine";
@@ -62,6 +63,10 @@ export const maxDuration = 240;
 
 export async function POST(request: Request) {
   let charge: Charge | null = null;
+  let look = "";
+  // 실제 원가 계량 (2026-11-24): 글자 검사에서 떨어진 그림·다시 그린 그림·오류 난 요청도 센다. 관리자 응답에 싣고, 통계에는 모두 저장
+  const meter = newMeter();
+  let costDone = false;
   const user = await requireApiUser().catch((e) => e as Error);
   try {
     if (user instanceof Error) throw user;
@@ -75,11 +80,12 @@ export async function POST(request: Request) {
     if (!perIp.ok || !global.ok) throw new HttpError(429, "quota_exceeded", "오늘 만들 수 있는 횟수를 다 썼어요. 내일 다시 해 주세요.");
 
     charge = await chargeCredits(user, "redraw", body.ticket);
+    look = body.look;
     const photo = PHOTO_LOOKS.includes(body.look) ? body.photo : undefined;
-    // 실제 원가 계량 (관리자 응답에만, 2026-11-24): 글자 검사에서 떨어진 그림·다시 그린 그림도 센다
-    const meter = newMeter();
     const out = await withMeter(meter, () => fullRender({ image: body.image, texts: body.texts, art: "collage", subject: body.subject, industry: body.industry, aspect: body.aspect, layout: body.layout, price: body.price, was: body.was, look: body.look, photo, bigWord: WORD_LOOKS.has(body.look) ? body.bigWord : "", items: ITEM_LOOKS.has(body.look) ? body.items.filter((it) => body.texts.includes(it.name) && body.texts.includes(it.price)) : [], noMood: body.noMood || Boolean(sit?.noMood), situation: sit ? { id: sit.id, label: sit.label, hero: sit.hero } : undefined, industryId: body.industryId, variant: body.variant, once: body.once.filter((o) => body.texts.some((t) => t.includes(o))) }));
     const cost = user.role === "manager" ? { cost: meterSummary(meter) } : {};
+    costDone = true;
+    await recordCost(user, "full", meter, !out.checked || !out.textOk ? "fail" : "ok", body.look);
     if (!out.checked || !out.textOk) {
       console.warn("[auto/full] 글자 검사 통과 못 함", body.look, out.readError ?? "", out.missing.join("/"), out.extraNumbers.join("/"), out.priceIssues.join("/"));
       await refundCredits(user, charge);
@@ -91,6 +97,7 @@ export async function POST(request: Request) {
     return NextResponse.json({ ok: true, image: out.image, ...creditsForResponse(charge), ...cost });
   } catch (err) {
     const refunded = Boolean(charge);
+    if (!costDone) await recordCost(user instanceof Error ? null : user, "full", meter, "err", look);
     if (charge && !(user instanceof Error)) await refundCredits(user, charge);
     if (err instanceof HttpError) return handleRouteError(err);
     const code = String((err as { status?: unknown }).status ?? (err instanceof Error ? err.message.slice(0, 20) : "api"));
