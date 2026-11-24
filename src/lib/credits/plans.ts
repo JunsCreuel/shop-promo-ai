@@ -53,8 +53,9 @@ export function storedPlanIds(plan: CreditPlan): string[] {
  *   만든 쿠폰으로 사진 6장까지(처음 사진 + 다시 그리기) 무료, 그 뒤 blogPhoto = 한 장 다시 그리기 50 (약 60원)
  * menu = 메뉴판 한 번 = 2장 350 (2026-11-21 사용자 답 "메뉴판 2장", 안내문과 같은 값. 원가 = 그림 2장 × 316 + 글자 읽기 2번 약 30원 ≈ 662원).
  *   상품 칸은 만들었지만 아직 닫힘 (productRules MENU_OPEN, 관리자만)
+ * feed = 구독 인스타 피드 1개 = 분석 + 디자인 1장 200 (2026-11-24 요금표 재구성: 구독은 게시물 수 중심, 원가 약 401원 → 크레딧당 2원으로 4장 건보다 싸지 않게)
  */
-export const CREDIT_COST = { analyze: 250, design: 100, image: 100, imageSet: 200, edit: 150, upscale: 100, research: 200, cards: 200, rewrite: 100, blog: 200, review: 100, finish: 150, full: 650, fullTrial: 300, fullNotice: 350, redraw: 150, split: 100, detach: 50, photoCut: 50, photoSharp: 50, photoStudio: 200, blogPhotos: 300, blogPhoto: 50, menu: 350, coupon: 100 } as const;
+export const CREDIT_COST = { analyze: 250, design: 100, image: 100, imageSet: 200, edit: 150, upscale: 100, research: 200, cards: 200, rewrite: 100, blog: 200, review: 100, finish: 150, full: 650, fullTrial: 300, fullNotice: 350, redraw: 150, split: 100, detach: 50, photoCut: 50, photoSharp: 50, photoStudio: 200, blogPhotos: 300, blogPhoto: 50, menu: 350, coupon: 100, feed: 200 } as const;
 export type CreditAction = keyof typeof CREDIT_COST;
 /** 블로그 사진 한 번에 무료로 그리는 장수 (처음 사진 + 다시 그리기, credits.ts 쿠폰) */
 export const BLOG_PHOTOS_FREE = 6;
@@ -66,12 +67,17 @@ export const BLOG_PHOTOS_FREE = 6;
 /**
  * 손님에게 나간 그림 한 장의 실제 원가 (2026-11-20 사용자 "제작 중 다시 그리는 비용도 요금제에 포함"):
  * 렌더 약 218원 × 평균 약 1.45번 (글자 검사에 걸리면 한 번 더 그림 · 두 번 다 떨어지면 크레딧은 돌려주지만 fal 값은 냄).
- * 1.45 는 2026-11-20 예시 그림 시험 약 60장에서 어림한 값 — 관리자 통계에 실제 비율이 쌓이면 다시 맞춘다.
+ * 1.45 는 2026-11-20 예시 그림 시험 약 60장에서 어림한 값 — 관리자 통계(실제 원가, 2026-11-24 부터)에 실제 비율이 쌓이면 다시 맞춘다.
+ * 2026-11-24 첫 실측(포스터 4장 건 1,189원): 그린 장마다 글자 읽기(Claude) 약 10원이 더 든다 → 한 번 그리기 = 218 + 10.
+ *   분석은 실측 54원이지만 사진·긴 글이 붙으면 늘어 70원 그대로. 실측 다시 그리기 비율은 1.25번(한 건)이라 1.45 그대로.
  */
 export const RENDER_WON = 218;
+export const TEXT_READ_WON = 10;
 export const RENDER_TRIES = 1.45;
-const DELIVERED = Math.round(RENDER_WON * RENDER_TRIES);
-export const ACTION_COST_WON: Readonly<Record<CreditAction | "clarify" | "fill", number>> = { clarify: 10, fill: 20, analyze: 70, design: 30, image: 100, imageSet: 250, edit: 30, upscale: 59, research: 150, cards: 70, rewrite: 15, blog: 110, finish: 220, review: 45, full: 70 + 4 * DELIVERED, fullTrial: 70 + 2 * DELIVERED, fullNotice: 70 + 2 * DELIVERED, redraw: DELIVERED, split: 110, detach: 63, photoCut: 25, photoSharp: 59, photoStudio: 218, blogPhotos: 25 + 6 * 60, blogPhoto: 60, menu: 2 * DELIVERED + 30, coupon: 0 };
+/** 손님에게 간 그림 한 장 (다시 그리기·글자 읽기 포함) = 331원 */
+export const DELIVERED_WON = Math.round((RENDER_WON + TEXT_READ_WON) * RENDER_TRIES);
+const DELIVERED = DELIVERED_WON;
+export const ACTION_COST_WON: Readonly<Record<CreditAction | "clarify" | "fill", number>> = { clarify: 10, fill: 20, analyze: 70, design: 30, image: 100, imageSet: 250, edit: 30, upscale: 59, research: 150, cards: 70, rewrite: 15, blog: 110, finish: 220, review: 45, full: 70 + 4 * DELIVERED, fullTrial: 70 + 2 * DELIVERED, fullNotice: 70 + 2 * DELIVERED, redraw: DELIVERED, split: 110, detach: 63, photoCut: 25, photoSharp: 59, photoStudio: 218, blogPhotos: 25 + 6 * 60, blogPhoto: 60, menu: 2 * DELIVERED + 30, coupon: 0, feed: 70 + DELIVERED };
 
 /** 크레딧 숫자 표시 (4000 → 4,000) */
 export function fmtCredits(n: number): string {
@@ -165,16 +171,35 @@ export const ANNUAL_LABEL = `연간 결제 ${Math.round(ANNUAL_DISCOUNT * 100)}%
  * 까닭 (대화 기록): 월 요금이면 손님이 미리캔버스(월 14,900원 무제한)와 비교해 그림마다 원가가 드는 우리가 불리 → 외주(최저 약 9,900원, 기본 디자인 1개)와 비교되는 건당이 주력.
  * 스타터·프로 구독·연간 결제·추가 크레딧은 손님 화면에서 뺐다 (PLAN_CARDS 는 관리자가 주는 등급·기능 잠금용으로만 남음, 결제를 열 때 정리).
  * uses = 그 상품으로 받는 작업 (안쪽 크레딧·원가 계산). 크레딧은 결제를 열 때까지 안쪽 계산 단위로만 쓴다.
- * 마진 = 주는 것을 다 썼을 때 68% 이상 (plans.test.ts), 광고는 넣지 않음 (사용자와 합의: 기다리는 화면에는 우리 업그레이드만).
+ * 마진 = 주는 것을 다 썼을 때 카드 수수료·서버·해외 결제 수수료까지 뺀 planMargin 65% 이상 (plans.test.ts, 2026-11-24 사용자 "65% 안"),
+ * 광고는 넣지 않음 (사용자와 합의: 기다리는 화면에는 우리 업그레이드만).
  * 아직 없는 기능이 들어 있음 — 결제를 열기 전에 만들 것: 크기 하나 더 · 크기 세트 3가지(같은 디자인으로 다른 크기) · 30일 기한 · 첫 1건 가격.
  */
+/**
+ * 요금제 마진 (2026-11-24 사용자 "카드 수수료·추후 붙을 세금까지 넣은 요금제인지 확인" → "65% 안으로"):
+ * 예전 계산(가격 ÷ 1.1 × (1 − 3.3%))은 카드 수수료를 부가세 뺀 금액에만 매기고 서버비·해외 결제 수수료를 빼지 않아 약 5%p 높게 나왔다.
+ * 부가세 뺀 매출 = 가격 ÷ 1.1 (요금은 부가세 포함 표기) · 카드 수수료 3.4% = 결제 금액 전체에 (토스페이먼츠 일반 카드, 수수료의 부가세는 공제)
+ * · 서버·저장소 = 결제 금액의 2% (전략 문서 가정) · AI 원가(fal·Anthropic, 해외 결제)에 카드 해외 이용 수수료 약 1.5% (추정).
+ * 마진 = 남는 돈 ÷ 부가세 뺀 매출. 법인세는 고정비(인건비 등)를 다 뺀 회사 이익에 매겨서 요금제마다 넣지 않는다 (전략 문서 매출 계산).
+ */
+export const VAT_RATE = 0.1;
+export const CARD_FEE = 0.034;
+export const SERVER_SHARE = 0.02;
+export const OVERSEAS_FEE = 0.015;
+/** 요금제마다 주는 것을 다 썼을 때 지킬 마진 (그림 다시 그리기 1.45번 기준) */
+export const MIN_PLAN_MARGIN = 0.65;
+export function planMargin(price: number, aiCostWon: number): number {
+  const sales = price / (1 + VAT_RATE);
+  return (sales - price * (CARD_FEE + SERVER_SHARE) - aiCostWon * (1 + OVERSEAS_FEE)) / sales;
+}
 export type PriceUses = Partial<Record<CreditAction, number>>;
 export type PriceItem = { id: string; name: string; price: number; lines: string[]; uses: PriceUses };
 export const PRICE_ITEMS: readonly PriceItem[] = [
   { id: "basic", name: "기본", price: 6900, lines: ["디자인 4개 중 고르기", "한 칸 다시 받기 1번", "글 수정 무제한", "화면용"], uses: { full: 1, redraw: 1 } },
   { id: "plus", name: "고급", price: 11900, lines: ["기본 전부", "인쇄용 고화질", "한 칸 다시 받기 3번", "같은 디자인으로 크기 하나 더"], uses: { full: 1, redraw: 4, upscale: 1 } },
   // 2026-11-24 요금제·확장 전략(docs/agents/strategy-2026-11-24-pricing-expansion.md): 이름 "프리미엄" → "이벤트 세트" (이벤트 한 번에 준비)
-  { id: "premium", name: "이벤트 세트", price: 17900, lines: ["고급 전부", "포스터·인스타·웹배너 3종 (같은 디자인)", "한 칸 다시 받기 8번 (30일)", "물건 따로 옮기기"], uses: { full: 1, redraw: 10, upscale: 1, split: 1 } },
+  // 2026-11-24 65% 안: 17,900 → 18,900 (카드 수수료·서버비를 넣으니 63.7%)
+  { id: "premium", name: "이벤트 세트", price: 18900, lines: ["고급 전부", "포스터·인스타·웹배너 3종 (같은 디자인)", "한 칸 다시 받기 8번 (30일)", "물건 따로 옮기기"], uses: { full: 1, redraw: 10, upscale: 1, split: 1 } },
 ];
 /** 처음 사는 1건 (기본) 가격 — 무료 체험 다음 문턱 낮추기 */
 export const FIRST_PRICE = 4900;
@@ -182,15 +207,21 @@ export const FIRST_PRICE = 4900;
  * 월 구독 2단계 (2026-11-24 요금제·확장 전략: 이벤트용은 건당, 매주 올리는 것은 구독 — 인스타 피드 중심).
  * 전략 문서 제안 = 라이트 "인스타 피드 8장 + 블로그 사진 4번" 이지만 한도까지 다 쓰면 원가가 가격의 33~36%라
  * 문서의 원가 규칙(가격의 30% 이하, 마진 68% 이상)에 맞게 블로그 사진을 2번으로 맞췄다 (문서도 "포함 수량은 제안값, 원가를 재고 확정").
- * 인스타 피드 8장 = 한 번에 디자인 4장 × 2번 (지금 엔진 그대로). 스탠다드 = 라이트 + 인쇄용 포스터 월 1개 + 웹배너 2번 + 건당 30% 할인.
+ * 2026-11-24 요금표 재구성 (사용자 "현재 기록을 바탕으로 제일 최적화된 요금표", 실측 원가): 예전 라이트 "피드 8장"은 내용 2개 × 디자인 4장이라
+ *   주 2회 올리는 가게에 필요한 "다른 게시물 8개"가 아니었다 → 게시물 8개 · 한 번에 디자인 1개(원가 약 401원, 4장 건의 3분의 1).
+ *   글자 읽기 원가를 넣으면 예전 스탠다드가 마진 67.9%로 68% 밑 → 웹배너 2번 → 1번. 계산 = docs/agents/strategy-2026-11-24-pricing-expansion.md "요금표 재구성".
+ *   한 번에 디자인 1개로 만드는 구독 피드는 결제를 열기 전에 만들 것 (지금 엔진은 4장·2장).
+ * 같은 날 65% 안 (카드 수수료·서버비·해외 결제 수수료를 넣은 planMargin): 라이트 12,900 → 13,900 · 스탠다드 22,900 → 23,900.
+ *   라이트는 미리캔버스 Pro(14,900)보다 싸고, 스탠다드는 라이트 + 고급(25,800)보다 싸다.
  */
 export type SubPlan = PriceItem & { pick?: boolean; who: string };
 export const SUB_PLANS: readonly SubPlan[] = [
-  { id: "lite", name: "라이트", price: 12900, who: "꾸준히 올리는 가게", lines: ["인스타 피드 8장 (한 번에 4장씩 2번)", `블로그 사진 2번 (한 번에 ${BLOG_PHOTOS_FREE}장까지)`, "화면용"], uses: { full: 2, blogPhotos: 2 } },
-  { id: "standard", name: "스탠다드", price: 22900, who: "매달 이벤트를 하는 가게", lines: ["라이트 전부", "인쇄용 포스터 월 1개", "웹배너 2번 (한 번에 2장)", "건당 홍보물 30% 할인"], uses: { full: 3, blogPhotos: 2, upscale: 1, fullNotice: 2 } },
+  { id: "lite", name: "라이트", price: 13900, who: "꾸준히 올리는 가게", lines: ["인스타 피드 8개 (주 2회, 한 번에 디자인 1개)", `블로그 사진 1번 (한 번에 ${BLOG_PHOTOS_FREE}장까지)`, "화면용"], uses: { feed: 8, blogPhotos: 1 } },
+  { id: "standard", name: "스탠다드", price: 23900, who: "매달 이벤트를 하는 가게", lines: ["라이트 전부 + 블로그 사진 1번 더", "인쇄용 포스터 월 1개 (디자인 4개 중 고르기)", "웹배너 1번 (디자인 2개 중 고르기)", "건당 홍보물 30% 할인"], uses: { feed: 8, blogPhotos: 2, full: 1, upscale: 1, fullNotice: 1 } },
 ];
 /** 구독자가 한도를 넘겨 더 쓸 때 (한 번씩) */
 export const SUB_EXTRAS: readonly { label: string; price: number; costWon: number }[] = [
+  { label: "피드 1개 더", price: 1900, costWon: ACTION_COST_WON.feed },
   { label: "블로그 사진 1번 더", price: 1900, costWon: ACTION_COST_WON.blogPhotos },
   { label: "웹배너 1번 더", price: 2900, costWon: ACTION_COST_WON.fullNotice },
 ];

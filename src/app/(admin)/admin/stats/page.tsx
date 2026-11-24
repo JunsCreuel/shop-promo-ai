@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { requireManager } from "@/lib/auth/guards";
 import { db } from "@/lib/firebase/admin";
 import { loadUsage, type DayUsage } from "@/lib/admin/usage";
-import { ACTION_COST_WON, PLAN_CARDS, RENDER_TRIES, RENDER_WON, storedPlanIds } from "@/lib/credits/plans";
+import { ACTION_COST_WON, DELIVERED_WON, PLAN_CARDS, RENDER_TRIES, storedPlanIds } from "@/lib/credits/plans";
 import { summarizeCost } from "@/lib/admin/costStats";
 import { USD_KRW } from "@/lib/auto/costMeter";
 import { LOOK_INFO } from "@/components/auto-banner/fullEngine";
@@ -144,7 +144,7 @@ export default async function StatsPage() {
     ["주문 분석 1번", wonOr(real7.analyze.avgWon), wonOr(real30.analyze.avgWon), won(ACTION_COST_WON.analyze)],
     ["한 칸에 그린 장수 (다시 그리기 포함)", real7.full.rendersPerCell === null ? "—" : `${real7.full.rendersPerCell.toFixed(2)}장`, real30.full.rendersPerCell === null ? "—" : `${real30.full.rendersPerCell.toFixed(2)}장`, `${RENDER_TRIES}장`],
     ["글자 검사 통과율", pct(real7.full.passRate), pct(real30.full.passRate), "—"],
-    ["손님에게 간 그림 한 장", wonOr(real7.full.wonPerDelivered), wonOr(real30.full.wonPerDelivered), won(RENDER_WON * RENDER_TRIES)],
+    ["손님에게 간 그림 한 장", wonOr(real7.full.wonPerDelivered), wonOr(real30.full.wonPerDelivered), won(DELIVERED_WON)],
     ["포스터·인스타 한 건 (분석 + 4장)", wonOr(real7.orderOf4Won), wonOr(real30.orderOf4Won), won(ACTION_COST_WON.full)],
     ["실제 원가 합", won(real7.totalWon), won(real30.totalWon), "—"],
   ];

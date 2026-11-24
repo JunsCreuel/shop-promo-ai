@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { FIRST_PRICE, PRICE_ITEMS, SUB_EXTRAS, SUB_ITEM_DISCOUNT, SUB_PLANS, SUB_TERMS, subMonthly, itemCostWon, ACTION_COST_WON, ANNUAL_LABEL, CREDIT_COST, CREDIT_USES, PLAN_CARDS, annualMonthlyPrice, annualPrice, SINGLE_PURCHASES, bundleCredits, cardsCost, lowestPaidPrice, parsePlan, perkLabel, perkLockedMessage, planCard, storedPlanIds, type CreditAction } from "./plans";
+import { FIRST_PRICE, MIN_PLAN_MARGIN, planMargin, PRICE_ITEMS, SUB_EXTRAS, SUB_ITEM_DISCOUNT, SUB_PLANS, SUB_TERMS, subMonthly, itemCostWon, ACTION_COST_WON, ANNUAL_LABEL, CREDIT_COST, CREDIT_USES, PLAN_CARDS, annualMonthlyPrice, annualPrice, SINGLE_PURCHASES, bundleCredits, cardsCost, lowestPaidPrice, parsePlan, perkLabel, perkLockedMessage, planCard, storedPlanIds, type CreditAction } from "./plans";
 
 /**
  * 요금제 표가 서로 맞는지 (2026-11-18 스타터·프로·울트라로 바꾸면서):
@@ -45,12 +45,14 @@ describe("요금제 표", () => {
     }
   });
 
-  it("다시 그리는 비용까지 넣어 크레딧을 가장 비싼 곳에 다 써도 마진 하한 이상 (요금제 68% · 추가 크레딧·건당 67%)", () => {
+  it("다시 그리는 비용까지 넣어 크레딧을 가장 비싼 곳에 다 써도 마진 하한 이상 (예전 크레딧 요금제 67% · 예전 건당 65%)", () => {
     // 2026-11-20 사용자 결정: 스타터 15,900 · 프로 49,900 (약 69%), 건당 5,900 · 8,900 (약 68 · 72%), 추가 1,000크레딧 둘 다 7,900 (약 70%)
+    // 2026-11-24 실측 원가에 글자 읽기(그린 장마다 약 10원)를 넣으니 다시 받기만 쓰면 스타터 67.6% — 스타터·프로·건당 구매·추가 크레딧은
+    // 같은 날부터 손님에게 팔지 않는다 (손님 가격 = PRICE_ITEMS · SUB_PLANS, 아래 "가격표" 테스트가 68% 를 지킴). 결제를 열 때 PLAN_CARDS 를 정리.
     expect(worstPerCredit).toBeGreaterThan(2); // 그림 한 장 = 렌더 × 평균 시도 횟수가 원가에 들어 있다
-    for (const p of paid) if (p.price) expect(worstMargin(p.price, p.credits)).toBeGreaterThanOrEqual(0.68);
+    for (const p of paid) if (p.price) expect(worstMargin(p.price, p.credits)).toBeGreaterThanOrEqual(0.67);
     for (const p of paid) if (p.topUp) expect(worstMargin(p.topUp, 1000)).toBeGreaterThanOrEqual(0.67);
-    for (const s of SINGLE_PURCHASES) expect(worstMargin(s.price, s.credits)).toBeGreaterThanOrEqual(0.67);
+    for (const s of SINGLE_PURCHASES) expect(worstMargin(s.price, s.credits)).toBeGreaterThanOrEqual(0.65); // 예전 건당 5,900 (66.0%), 지금 건당은 PRICE_ITEMS
   });
 
   it("울트라는 가격을 적지 않는다 (별도 문의)", () => {
@@ -97,12 +99,13 @@ describe("연간 결제", () => {
     expect(ANNUAL_LABEL).toBe("연간 결제 15% 할인");
   });
 
-  it("다시 그리는 비용까지 넣어 크레딧을 가장 비싼 곳에 다 써도 연간 마진 63% 이상 (2026-11-20 사용자 결정 \"15% 그대로\")", () => {
+  // 2026-11-24 글자 읽기 원가를 넣어 63% → 61% (예전 크레딧 요금제, 손님에게 팔지 않음 — 위 테스트 설명)
+  it("다시 그리는 비용까지 넣어 크레딧을 가장 비싼 곳에 다 써도 연간 마진 61% 이상 (2026-11-20 사용자 결정 \"15% 그대로\")", () => {
     for (const p of PLAN_CARDS) {
       const m = annualMonthlyPrice(p);
       if (!m) continue;
       expect(m).toBeLessThan(p.price as number);
-      expect(worstMargin(m, p.credits)).toBeGreaterThanOrEqual(0.63);
+      expect(worstMargin(m, p.credits)).toBeGreaterThanOrEqual(0.61);
     }
   });
 });
@@ -135,24 +138,35 @@ describe("가격표 (건당 + 월 구독)", () => {
     expect(PRICE_ITEMS.map((p) => [p.id, p.name, p.price])).toEqual([
       ["basic", "기본", 6900],
       ["plus", "고급", 11900],
-      ["premium", "이벤트 세트", 17900],
+      ["premium", "이벤트 세트", 18900],
     ]);
     expect(FIRST_PRICE).toBe(4900);
     expect(SUB_PLANS.map((p) => [p.id, p.price])).toEqual([
-      ["lite", 12900],
-      ["standard", 22900],
+      ["lite", 13900],
+      ["standard", 23900],
     ]);
-    expect(SUB_EXTRAS.map((x) => x.price)).toEqual([1900, 2900]);
+    expect(SUB_EXTRAS.map((x) => x.price)).toEqual([1900, 1900, 2900]);
     expect(SUB_ITEM_DISCOUNT).toBe(0.3);
   });
-  it("주는 것을 다 써도 마진 68% 이상, 원가는 가격의 30% 이하 (그림 한 장 = 렌더 × 평균 시도)", () => {
+  it("주는 것을 다 써도 카드 수수료·서버·해외 결제 수수료까지 뺀 마진 65% 이상, 원가는 가격의 30% 이하 (2026-11-24 사용자 \"65% 안\")", () => {
+    expect(MIN_PLAN_MARGIN).toBe(0.65);
     for (const p of [...PRICE_ITEMS, ...SUB_PLANS]) {
-      expect(1 - itemCostWon(p) / net(p.price), p.id).toBeGreaterThanOrEqual(0.68);
+      expect(planMargin(p.price, itemCostWon(p)), p.id).toBeGreaterThanOrEqual(MIN_PLAN_MARGIN);
       expect(itemCostWon(p) / p.price, p.id).toBeLessThanOrEqual(0.3);
     }
-    for (const x of SUB_EXTRAS) expect(1 - x.costWon / net(x.price), x.label).toBeGreaterThanOrEqual(0.68);
+    for (const x of SUB_EXTRAS) expect(planMargin(x.price, x.costWon), x.label).toBeGreaterThanOrEqual(MIN_PLAN_MARGIN);
   });
-  it("스탠다드는 라이트 + 건당 고급보다 싸다 (전략 문서: 12,900 + 11,900 = 24,800 > 22,900)", () => {
+  it("마진 계산 = 부가세 뺀 매출에서 카드 수수료 3.4%(결제 금액 전체)·서버 2%·AI 원가(해외 결제 수수료 1.5% 포함)를 뺀 비율", () => {
+    // 10,000원 결제, AI 원가 1,000원: 9,090.9 − 340 − 200 − 1,015 = 7,535.9 → 82.9%
+    expect(planMargin(10000, 1000)).toBeCloseTo(7535.9 / 9090.9, 3);
+  });
+  it("선결제도 다 써도 6개월 60% · 연간 57% 이상 (연간 20% 는 사용자 결정 \"연간은 20% 그대로\")", () => {
+    for (const p of SUB_PLANS) {
+      expect(planMargin(subMonthly(p.price, 0.1), itemCostWon(p)), `${p.id} 6개월`).toBeGreaterThanOrEqual(0.6);
+      expect(planMargin(subMonthly(p.price, 0.2), itemCostWon(p)), `${p.id} 연간`).toBeGreaterThanOrEqual(0.57);
+    }
+  });
+  it("스탠다드는 라이트 + 건당 고급보다 싸다 (13,900 + 11,900 = 25,800 > 23,900)", () => {
     const [lite, standard] = SUB_PLANS;
     expect(standard.price).toBeLessThan(lite.price + PRICE_ITEMS[1].price);
   });
@@ -164,8 +178,9 @@ describe("가격표 (건당 + 월 구독)", () => {
     expect(subMonthly(12900, 0.1)).toBe(11610);
     expect(subMonthly(22900, 0.2)).toBe(18320);
   });
-  it("첫 1건 4,900원도 기본 원가를 넘는다 (마진 60% 이상)", () => {
-    expect(1 - itemCostWon(PRICE_ITEMS[0]) / net(FIRST_PRICE)).toBeGreaterThanOrEqual(0.6);
+  // 2026-11-24 카드 수수료·서버비까지 넣은 마진 54.8% (실측 다시 그리기 1.25번이면 약 60%). 첫 구매는 손님을 데려오는 값이라 그대로 둠
+  it("첫 1건 4,900원도 기본 원가를 넘는다 (모든 변동비를 뺀 마진 54% 이상)", () => {
+    expect(planMargin(FIRST_PRICE, itemCostWon(PRICE_ITEMS[0]))).toBeGreaterThanOrEqual(0.54);
   });
   it("첫 화면 '한 개 ○원부터'는 기본 가격", () => {
     expect(lowestPaidPrice()).toBe(6900);
