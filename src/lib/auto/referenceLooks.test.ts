@@ -64,4 +64,20 @@ describe("레퍼런스 기법 + 업종 규칙", () => {
     const p = fullPrompt({ ...base, look: "artgrid", industryId: "nail", items: [{ name: "레드 체크", price: "55,000원" }, { name: "글리터", price: "60,000원" }] });
     expect(p).toContain('cell 2 = "글리터" with "60,000원"');
   });
+  // 2026-11-24 사용자 "코드 디자인은 빼고 모든 업종 전체 렌더" + 피부·헬스 프로모션 포스터 레퍼런스 (짜임만)
+  it("정보 패널: 업종 주인공 · 가격 줄 · 업종별 패널 재질, 네~여섯 줄 규칙은 빼고", () => {
+    const items = [{ name: "수분 진정 관리", price: "59,000원" }, { name: "탄력 리프팅 관리", price: "89,000원" }];
+    const skin = fullPrompt({ ...base, look: "infopanel", industryId: "skin", items });
+    expect(skin).toMatch(/promotion info board/);
+    expect(skin).toMatch(/a model's face, neck and bare shoulders/);
+    expect(skin).not.toMatch(/Hero for a skin-care studio/);
+    expect(skin).toContain('"탄력 리프팅 관리" "89,000원"');
+    expect(skin).toMatch(/translucent frosted white/);
+    expect(skin).not.toMatch(/about four to six text lines/);
+    const gym = referenceDesign("infopanel", { ...ctx, industry: "fitness" }).join("\n");
+    expect(gym).toMatch(/diagonal line/);
+    expect(gym).toMatch(/extra-bold italic/);
+    // 줄이 하나뿐이면 가격 줄을 지어내지 않는다
+    expect(referenceDesign("infopanel", { ...ctx, items: items.slice(0, 1) }).join("\n")).not.toContain("수분 진정 관리");
+  });
 });

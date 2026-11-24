@@ -452,7 +452,7 @@ function freePrompt(input: FullPromptInput, look: FullLook, q: (t: string) => st
   return [
     opening,
     sit ? `This poster announces: ${q(clean(sit.label, 30))}.` : "",
-    ...(look === "fit" ? fitDesign(industry) : look === "studio" ? studioDesign(bigWord, q) : look === "retro" ? [...retroDesign(bigWord, q), ...TECH_COMMON] : isReferenceLook(look) ? referenceDesign(look, { aspect: input.aspect, word: bigWord, items: input.items ?? [], q }) : isTech(look) ? [...TECH_DESIGNS[look](input.aspect), ...TECH_COMMON] : (LOOK_DESIGNS[look] ?? FREE_DESIGN)),
+    ...(look === "fit" ? fitDesign(industry) : look === "studio" ? studioDesign(bigWord, q) : look === "retro" ? [...retroDesign(bigWord, q), ...TECH_COMMON] : isReferenceLook(look) ? referenceDesign(look, { aspect: input.aspect, word: bigWord, items: input.items ?? [], q, industry: input.industryId ?? "" }) : isTech(look) ? [...TECH_DESIGNS[look](input.aspect), ...TECH_COMMON] : (LOOK_DESIGNS[look] ?? FREE_DESIGN)),
     FORMAT_RULES[input.aspect] ?? "",
     hero,
     modelHero,

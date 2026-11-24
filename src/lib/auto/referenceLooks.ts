@@ -10,9 +10,17 @@ import type { FullAspect } from "./fullRender";
 export type ResearchLook = (typeof RESEARCH_LOOKS)[number];
 /** 격자 카탈로그 칸 (메뉴·아트 이름 + 가격, 사장님이 적은 그대로) */
 export type GridItem = { name: string; price: string };
-type Ctx = { aspect: FullAspect; word: string; items: GridItem[]; q: (t: string) => string };
+type Ctx = { aspect: FullAspect; word: string; items: GridItem[]; q: (t: string) => string; /** 주문서 업종 id (정보 패널의 주인공·글꼴) */ industry?: string };
 
 const wide = (a: FullAspect) => a === "16:9";
+
+/** 정보 패널의 주인공 (업종마다) */
+const PANEL_HERO: Record<string, string> = {
+  skin: "a model's face, neck and bare shoulders in a soft 3/4 view, luminous but natural skin with real texture, a calm and confident expression",
+  nail: "a graceful hand, or two, showing the finished nails, softly lit, with the wrist and part of the forearm in frame",
+  hair: "a model's head and shoulders showing the finished hairstyle, its movement, volume and shine clearly visible",
+  fitness: "one athlete mid-movement (a dumbbell curl or a kettlebell swing, or a pilates or yoga pose on a light palette), fit and real rather than overly muscular, in strong directional side light; the face may be cropped by the top edge",
+};
 
 const DESIGNS: Record<ResearchLook, (c: Ctx) => string[]> = {
   /** 한상 다크 (리서치 2-4-6, RS-04·RS-09·AR-39·AR-43) */
@@ -144,22 +152,46 @@ const DESIGNS: Record<ResearchLook, (c: Ctx) => string[]> = {
     "A pastel solid background with one or two simple flat illustrations related to the topic (no people's faces). The headline second in size, the other info lines small and orderly, the shop name once at the bottom.",
     "No photographs, stickers or doodles.",
   ],
+  /**
+   * 정보 패널 (2026-11-24 사용자가 가져온 피부·제모·헬스 프로모션 포스터 3장의 짜임만 — 문구·숫자·그림·가게 이름은 옮기지 않음):
+   * 위 = 배경에 녹아든 주인공 + 굵기를 섞은 큰 제목, 아래 = 둥근 정보 패널 2~3개(가격 줄 · 체크 혜택), 맨 아래 = 연락처 띠.
+   * 사용자 "지금 같은 PPT 형식 말고" — 평평한 바탕에 흰 상자를 늘어놓지 않고 사진의 빛·재질 위에 패널을 얹는다.
+   */
+  infopanel: (c) => {
+    const ind = c.industry ?? "";
+    const gym = ind === "fitness";
+    const beauty = ind === "skin" || ind === "nail" || ind === "hair";
+    const rows = c.items.length >= 2 ? c.items : [];
+    return [
+      `Technique: promotion info board — a polished Korean commercial promotion poster finished by a professional designer, never a presentation slide. ${wide(c.aspect) ? "The hero stands large on the right half and the headline block sits on the left; the info panels run in one row across the lower third, under the headline." : "The upper half is the hero zone: the hero large on the right side, the headline block on the left over the calm background. The lower part is the info zone."}`,
+      `Hero: ${PANEL_HERO[ind] ?? "the person or the product the texts are about"} (if a photo of the shop's own work is given, that is the hero instead). Beautifully lit and cropped by the top or right edge, it blends into the background with no box, frame or hard photo edge: the background tone continues around it as a soft gradient with gentle light.`,
+      `Headline block: the dates, if given, as one small thin line on top; then the headline in two or three lines, very large, ${gym ? "in an extra-bold italic Korean gothic, white, with the key words in the accent color and a soft glow of that color" : beauty ? "in a thin, elegant face (a light Korean serif or a light gothic), with the key words in the accent color or in one heavier weight" : "in a bold modern Korean gothic mixing weights, with the key words in the accent color"}; then one short sub line, small.`,
+      rows.length
+        ? `Info zone: two or three rounded panels side by side on one grid with equal gaps (in two rows if there is no room). One panel lists these rows, each with the name on the left and the price on the right in the accent color, the rows separated by thin hairlines: ${rows.map((it) => `${c.q(it.name)} ${c.q(it.price)}`).join("; ")}. Never swap names and prices. Another panel holds the benefit or condition lines as a short list with small check marks, the key amount in each line in the accent color.`
+        : "Info zone: two or three rounded panels side by side on one grid with equal gaps: the treatment or program with its price large in the accent color in one, the benefit or condition lines as a short list with small check marks in another, the key amount in each line in the accent color.",
+      "A panel may carry a short title in a small tab-shaped label at its top edge, but only when one of the given texts works as that title; never invent panel titles.",
+      gym
+        ? "On a dark palette the panels are dark with thin glowing outlines in the accent color, and one bold diagonal line in the accent color slices between the hero zone and the info zone. On a light palette the panels are clean white with soft shadows."
+        : "The panels are translucent frosted white with very soft shadows and hairline borders, floating over the soft background (on a dark palette: dark translucent panels with thin light outlines).",
+      "Footer: a slim band at the very bottom with the shop name (and the address small, if given) on the left and the phone number (if given) larger in the accent color with a small phone icon on the right.",
+      "Not a slide: no plain white boxes on a flat background, no clip-art icons, no bullet points filling the poster, no stock-template look. Real photographic depth, light and material, generous margins.",
+    ];
+  },
 };
 
 /** 모든 레퍼런스 기법 공통 (리서치 1장 "상용 홍보물이 AI 결과물과 다른 점") */
-const COMMON = [
-  "Every number in these instructions (percentages, sizes, color codes) is a measurement for you, never text: do not print any of them on the poster.",
-  "Keep it like a real Korean shop poster: few words (about four to six text lines), three or four colors, one kind of decoration at most, the shop name once. Never break a Korean word across two lines.",
-];
+const COMMON_NUMBERS = "Every number in these instructions (percentages, sizes, color codes) is a measurement for you, never text: do not print any of them on the poster.";
+const COMMON_FEW = "Keep it like a real Korean shop poster: few words (about four to six text lines), three or four colors, one kind of decoration at most, the shop name once. Never break a Korean word across two lines.";
+// 정보 패널은 가격 줄·혜택 줄이 많아서 "네~여섯 줄" 대신 장식만 줄인다
+const COMMON_BOARD = "Keep it like a real Korean shop poster: three or four colors plus the photo, no decorations beyond the check marks, hairlines and the small phone icon (and the one diagonal line for a gym), the shop name once. Never break a Korean word across two lines.";
 
 export function referenceDesign(look: ResearchLook, ctx: Ctx): string[] {
-  return [...DESIGNS[look](ctx), ...COMMON];
-}
-export function isReferenceLook(look: string): look is ResearchLook {
+  return [...DESIGNS[look](ctx), COMMON_NUMBERS, look === "infopanel" ? COMMON_BOARD : COMMON_FEW];
+}export function isReferenceLook(look: string): look is ResearchLook {
   return look in DESIGNS;
 }
 /** 기법이 주인공 구도를 정하는 것 — 업종 규칙의 주인공·사진 방향 줄을 넣지 않는다 (예: 질감 접사인데 "얼굴 35~45%"가 덮지 않게) */
-export const OWN_FRAMING: ReadonlySet<string> = new Set<ResearchLook>(["macro", "bodycrop", "triptych", "glyph", "typefill", "riso", "popcollage", "scrapbook", "artgrid", "datebig", "callout"]);
+export const OWN_FRAMING: ReadonlySet<string> = new Set<ResearchLook>(["macro", "bodycrop", "triptych", "glyph", "typefill", "riso", "popcollage", "scrapbook", "artgrid", "datebig", "callout", "infopanel"]);
 /** 영어 한 단어를 쓰는 기법 (분석의 copy.word) */
 export const WORD_LOOKS: ReadonlySet<string> = new Set(["studio", "retro", "serif"]);
 /** 필름·인쇄 입자 */

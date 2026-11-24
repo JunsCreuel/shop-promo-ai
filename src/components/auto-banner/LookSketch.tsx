@@ -312,6 +312,17 @@ export function LookSketch({ look }: { look: CustomerLook }) {
             <path d="M14 74h30M14 82h22" className={line} strokeWidth="1.4" />
           </>
         )}
+        {look === "infopanel" && (
+          <>
+            {/* 오른쪽 주인공 · 왼쪽 큰 제목 · 아래 둥근 정보 패널 둘 · 맨 아래 연락처 띠 */}
+            <path d="M58 8a12 12 0 0 1 0 24 12 12 0 0 1 0-24M46 52c2-10 22-10 24 0" className={line} />
+            <path d="M8 14h28M8 22h34M8 30h22" className={line} strokeWidth="2.4" />
+            <rect x="6" y="58" width="32" height="26" rx="3" className={line} />
+            <rect x="42" y="58" width="32" height="26" rx="3" className={line} />
+            <path d="M10 66h24M10 72h24M10 78h24M46 66h22M46 72h22M46 78h22" className={line} strokeWidth="1" />
+            <path d="M8 92h18M50 92h22" className={line} strokeWidth="1.4" />
+          </>
+        )}
         {/* 의료 디자인 (2026-11-20 P-029): 제목 · 내용 · 아래 기관 띠가 공통 */}
         {look.startsWith("med") && <rect x="2" y="86" width="76" height="12" className={line} />}
         {look.startsWith("med") && <path d="M12 12h16M12 20h44" className={line} strokeWidth="2" />}
