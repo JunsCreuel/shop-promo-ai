@@ -94,12 +94,6 @@ const DESIGNS: Record<ResearchLook, (c: Ctx) => string[]> = {
     "Two colors only, plus the photographs. The other texts small, at the bottom, in a clean gothic.",
     "No stickers, doodles or gradients.",
   ],
-  /** 선 드로잉 (SC-15: AR-30·NL-10·AR-19·AR-20·AR-63) */
-  lineart: () => [
-    "Technique: line drawing. A real, sharp photograph of the product is large in the middle. Around it, thin hand-drawn line illustrations of related things (its ingredients, tools, leaves, the outline of its shape) frame it like chalk or pen doodles: white lines on a plain dark background, or dark lines on a plain light background.",
-    "The lines are single continuous strokes of even width, with no fills, no shading and no words or numbers inside the drawings. They never cover the product or the texts.",
-    "The headline in a clean bold typeface or a hand-lettered pen style (spelled correctly); the other texts small and tidy.",
-  ],
   /** 리소 그림 (SC-14: AR-52~AR-54·AR-56~AR-59) */
   riso: () => [
     "Technique: risograph illustration. The whole poster is a flat illustration printed in two or three spot colors from the palette on off-white paper: the product drawn as simple, flat, friendly shapes with no gradients, the color layers slightly off-register, with visible grain and halftone dots, like a riso print.",
@@ -146,11 +140,16 @@ const DESIGNS: Record<ResearchLook, (c: Ctx) => string[]> = {
       "The shop name and the dates once in a thin footer band. One soft background color, one decorative motif at most. No stickers on the cells.",
     ];
   },
-  /** 큰 날짜 (SC-21·SC-25: AR-71·ED-05·MD-02) */
+  /**
+   * 큰 날짜 (SC-21·SC-25: AR-71·ED-05·MD-02).
+   * 2026-11-24 사용자 "큰 날짜도 배경 사진이 있어야지" → 파스텔 단색 + 평면 그림 대신 사진 한 장을 배경으로, 그 위에 날짜를 크게.
+   * 같은 날 시험: 날짜가 없을 때 가격을 키워 한 번 더 씀(헬스) → 이미 다른 데 있는 숫자는 키우지 않는다
+   */
   datebig: () => [
-    "Technique: big date. The date or time from the given texts is the largest element on the poster: huge, bold numerals written exactly as given. If the texts contain no date or time, the price or the main number becomes the big element; if there is no number at all, the headline does.",
-    "A pastel solid background with one or two simple flat illustrations related to the topic (no people's faces). The headline second in size, the other info lines small and orderly, the shop name once at the bottom.",
-    "No photographs, stickers or doodles.",
+    "Technique: big date over a photo. One real photograph fills the whole poster as its background: the product, the treatment or the place this poster is about, in soft natural light, with a calm area for the text (a gentle darkening, a soft gradient or a slight blur behind the text is fine).",
+    "The date or time from the given texts is the largest element, set huge and bold directly over the photo (white or a light color on a dark area, dark on a light area), written exactly as given, once. If the texts contain no date or time, the headline becomes the large element instead. Never enlarge a price or any number that already appears in another line, and never write any text a second time to make it big.",
+    "The headline second in size, the other info lines small and orderly on one side, the shop name once at the bottom.",
+    "No flat illustrations, stickers, doodles or extra frames.",
   ],
   /**
    * 정보 패널 (2026-11-24 사용자가 가져온 피부·제모·헬스 프로모션 포스터 3장의 짜임만 — 문구·숫자·그림·가게 이름은 옮기지 않음):

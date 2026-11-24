@@ -89,7 +89,7 @@ const TABLE: Record<IndustryId, Row[]> = {
     ["lunch", "점심 특선·세트", "product", ["artgrid", "retro", "glyph", "block"], "price"],
     ["group", "단체·회식 예약", "info", ["callout", "retro", "bleed", "annotate"], "event"],
     ["open", "오픈 안내", "number", ["glyph", "block", "popcollage", "retro"], "open"],
-    ["season", "시즌 한정 메뉴", "product", ["darktable", "brushv", "bleed", "lineart"], "event"],
+    ["season", "시즌 한정 메뉴", "product", ["darktable", "brushv", "bleed", "studio"], "event"],
     ["delivery", "배달·포장 안내", "info", ["annotate", "block", "minimal", "retro"], "event"],
     ["price", "메뉴판·가격표", "info", ["artgrid", "callout", "retro", "minimal"], "price"],
     ["holiday", "휴무 안내", "info", HOLIDAY, "holiday"],
@@ -109,7 +109,7 @@ const TABLE: Record<IndustryId, Row[]> = {
     ["membership", "회원권 할인", "number", ["infopanel", "block", "sticker", "typefill"], "membership"],
     // 2026-11-22 헬스·필라테스 규칙: 레트로·아치는 쓰지 않음 (레퍼런스 SC-16 · 업종 목록)
     ["staff", "새 강사·트레이너 소개", "person", ["bleed", "serif", "minimal", "studio"], "open"],
-    ["class", "신규 수업 개설", "info", ["bodycrop", "bleed", "lineart", "datebig"], "event"],
+    ["class", "신규 수업 개설", "info", ["bodycrop", "bleed", "mono", "datebig"], "event"],
     ["trial", "체험 수업", "number", ["bodycrop", "sticker", "block", "mono"], "welcome"],
     ["timetable", "시간표", "info", ["minimal", "block", "annotate", "datebig"], "price"],
     ["pt", "PT 할인", "number", ["infopanel", "block", "sticker", "typefill"], "event"],
@@ -130,7 +130,7 @@ const TABLE: Record<IndustryId, Row[]> = {
   ],
   academy: [
     ["course", "신학기·방학 특강 모집", "info", ["glyph", "block", "datebig", "annotate"], "event"],
-    ["session", "설명회 안내", "info", ["datebig", "minimal", "block", "lineart"], "event"],
+    ["session", "설명회 안내", "info", ["datebig", "minimal", "block", "annotate"], "event"],
     ["staff", "강사 소개", "person", PERSON, "open"],
     ["trial", "체험·무료 상담", "number", ["sticker", "block", "annotate", "minimal"], "welcome"],
     ["timetable", "시간표·수강료표", "info", ["minimal", "block", "annotate", "retro"], "price"],

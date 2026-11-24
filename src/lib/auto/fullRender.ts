@@ -434,8 +434,8 @@ function freePrompt(input: FullPromptInput, look: FullLook, q: (t: string) => st
   // 의료 업종이면 기법과 상관없이(미니멀 등) 같은 규칙 (2026-11-22 사용자 결정 11 "AI 로 만든 인물·진료실 사진 막기": 한빛 내과 미니멀 결과에 AI 의사·진료실)
   const medIndustry = isMedicalIndustry(industry);
   const med = isMed(look) || medIndustry;
-  // 큰 날짜는 날짜가 주인공이라 상품 사진을 그리지 않는다 (2026-11-22 레퍼런스 기법)
-  const hero = person || med || look === "datebig"
+  // 큰 날짜도 배경 사진이 있다 (2026-11-24 사용자) — 사진 속 상품 설명은 다른 기법과 같이 넣는다
+  const hero = person || med
     ? ""
     : photo
       ? PRODUCT_FROM_PHOTO

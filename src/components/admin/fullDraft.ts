@@ -101,7 +101,7 @@ export const MED_LOOKS = ["medgrid", "medchart", "mednotice", "medclean", "medpr
  * 리서치 새 기법 (2026-11-22 밤샘 리서치 2-4-6 한상 다크·콜아웃 라벨 + 사용자 "레퍼런스를 하나하나 읽고 기법을 정리해서 포스터 디자인을 더 다양하게"):
  * 레퍼런스 213개에서 뽑은 기법 — 목록·근거 docs/design/reference-techniques.md, 그림 지시 lib/auto/referenceLooks.ts
  */
-export const RESEARCH_LOOKS = ["darktable", "callout", "macro", "bodycrop", "triptych", "mono", "serif", "glyph", "brushv", "typefill", "lineart", "riso", "diner", "popcollage", "scrapbook", "artgrid", "datebig", "infopanel"] as const;
+export const RESEARCH_LOOKS = ["darktable", "callout", "macro", "bodycrop", "triptych", "mono", "serif", "glyph", "brushv", "typefill", "riso", "diner", "popcollage", "scrapbook", "artgrid", "datebig", "infopanel"] as const;
 export const FULL_LOOKS = ["now", "plain", "owner", "real", "free", "nodraft", "studio", "bleed", "block", "minimal", ...TECH_LOOKS, "retro", ...MED_LOOKS, ...RESEARCH_LOOKS, "fit"] as const;
 export type FullLook = (typeof FULL_LOOKS)[number];
 export const FULL_LOOK_LABELS: Record<FullLook, string> = {
@@ -123,7 +123,6 @@ export const FULL_LOOK_LABELS: Record<FullLook, string> = {
   glyph: "AA 큰 한 글자",
   brushv: "AB 세로 붓글씨",
   typefill: "AC 글자 꽉 채우기",
-  lineart: "AD 선 드로잉",
   riso: "AE 리소 그림",
   diner: "AF 다이너",
   popcollage: "AG 팝 콜라주",
@@ -153,7 +152,7 @@ export const FULL_LOOK_LABELS: Record<FullLook, string> = {
 /** 사장님 사진을 받는 조건: B(오려 붙임) · E·G(사진 속 상품을 그대로 다시 그림, 2026-11-19, 사진은 선택) */
 /** H·I·J (2026-11-20 새 손님 디자인) 도 사장님 사진 속 상품을 그대로 다시 그린다 */
 // 2026-11-22 레퍼런스 기법 중 사장님 상품 사진을 그대로 다시 그릴 수 있는 것 (질감 접사·부분 클로즈업·리소 그림·격자·큰 날짜는 짜임이 달라 뺌)
-export const PHOTO_LOOKS: readonly FullLook[] = ["owner", "free", "studio", "bleed", "block", "minimal", ...TECH_LOOKS, "retro", ...MED_LOOKS, "fit", "darktable", "callout", "triptych", "mono", "serif", "glyph", "brushv", "typefill", "lineart", "diner", "popcollage", "scrapbook", "infopanel"];
+export const PHOTO_LOOKS: readonly FullLook[] = ["owner", "free", "studio", "bleed", "block", "minimal", ...TECH_LOOKS, "retro", ...MED_LOOKS, "fit", "darktable", "callout", "triptych", "mono", "serif", "glyph", "brushv", "typefill", "diner", "popcollage", "scrapbook", "infopanel", "datebig"];
 
 type TextColors = { pill: string; pillText: string; ink: string; sub: string };
 type BlockOpts = { x: number; y: number; align: "left" | "right" | "center"; maxW: number; pointsW: number; head: number; colors: TextColors };

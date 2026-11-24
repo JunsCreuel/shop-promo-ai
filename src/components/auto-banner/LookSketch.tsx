@@ -243,14 +243,6 @@ export function LookSketch({ look }: { look: CustomerLook }) {
             <path d="M10 88h30" className={line} />
           </>
         )}
-        {look === "lineart" && (
-          <>
-            {/* 가운데 사진 · 둘레 가는 선 그림 */}
-            <rect x="26" y="34" width="28" height="34" rx="3" className={line} />
-            <path d="M10 40c4-8 10-8 12 0M12 70c6 4 10 2 12-4M58 30c6-4 12 0 12 6M60 72c4 6 12 6 14 0" className={line} strokeWidth="0.8" />
-            <path d="M14 12h40M20 19h28" className={line} strokeWidth="2" />
-          </>
-        )}
         {look === "riso" && (
           <>
             {/* 평면 그림(어긋난 두 판) · 망점 */}
@@ -306,9 +298,9 @@ export function LookSketch({ look }: { look: CustomerLook }) {
         )}
         {look === "datebig" && (
           <>
-            {/* 가장 큰 날짜 숫자 · 평면 그림 하나 */}
+            {/* 배경 사진 한 장 · 그 위 가장 큰 날짜 숫자 */}
+            <rect x="2" y="2" width="76" height="96" rx="2" className={line} strokeDasharray="3 3" />
             <path d="M14 22h12v40M10 62h20M36 22h18l-14 40" className={line} strokeWidth="3.4" />
-            <circle cx="64" cy="70" r="8" className={line} />
             <path d="M14 74h30M14 82h22" className={line} strokeWidth="1.4" />
           </>
         )}

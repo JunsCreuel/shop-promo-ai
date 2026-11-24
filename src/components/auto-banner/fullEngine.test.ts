@@ -58,6 +58,14 @@ describe("밑그림 글", () => {
     const d = draftFrom(shop, { label: "WINTER MENU", tag: "겨울 시즌 메뉴", titles: ["생딸기\\n라떼"], subs: [], points: ["논산 딸기 사용", "12월 한정 판매", "셋째"] }, "생딸기\\n라떼");
     expect(d).toEqual({ shop: "오후 세시 카페", label: "겨울 시즌 메뉴", headline: "생딸기\n라떼", points: "첫 방문 20% 할인\n논산 딸기 사용\n12월 한정 판매", price: "6,500원", was: "" });
   });
+  // 2026-11-24 피부·헬스 시험: 메뉴 셋 + 혜택 + 기간이면 기간이 잘려 날짜가 포스터에서 빠짐
+  it("메뉴가 많아도 혜택·기간은 특징 줄에 남고, 메뉴 줄이 남은 자리만 (격자·정보 패널은 메뉴를 따로 받음)", () => {
+    const many = { ...shop, period: "12월 1일 ~ 12월 31일", menus: [{ name: "수분 진정 관리", price: "59000" }, { name: "각질 정돈 케어", price: "45000" }, { name: "탄력 리프팅 관리", price: "89000" }] };
+    const d = draftFrom(many, { label: "", tag: "첫 방문 혜택", titles: ["첫 방문이면"], subs: [], points: [] }, "첫 방문이면");
+    expect(d.points.split("\n")).toEqual(["수분 진정 관리 59,000원", "각질 정돈 케어 45,000원", "첫 방문 20% 할인", "12월 1일 ~ 12월 31일"]);
+    const t = gridTexts(d, gridItems(many));
+    for (const w of ["탄력 리프팅 관리", "89,000원", "12월 1일 ~ 12월 31일", "첫 방문 20% 할인"]) expect(t).toContain(w);
+  });
   it("직접 넣기: 적은 머리글 그대로, 메뉴 가격이 없으면 혜택", () => {
     const copy = ownCopy({ ...EMPTY_OWN, label: "이달의 이벤트", title: "첫 방문 혜택" });
     const d = draftFrom({ ...shop, menus: [] }, copy, copy.titles[0]);

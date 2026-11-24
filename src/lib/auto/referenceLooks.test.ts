@@ -39,9 +39,9 @@ describe("레퍼런스 기법 그림 지시", () => {
     expect(grainFor("mono")).toBeGreaterThan(0);
     expect(grainFor("serif")).toBe(0);
   });
-  it("질감 접사·격자·큰 날짜처럼 사장님 사진을 그대로 쓰기 어려운 기법은 사진 기법에서 뺌", () => {
-    for (const l of ["macro", "bodycrop", "riso", "artgrid", "datebig"] as const) expect(PHOTO_LOOKS, l).not.toContain(l);
-    for (const l of ["serif", "darktable", "glyph"] as const) expect(PHOTO_LOOKS, l).toContain(l);
+  it("질감 접사·격자처럼 사장님 사진을 그대로 쓰기 어려운 기법은 사진 기법에서 뺌 (큰 날짜는 2026-11-24부터 배경 사진이 있어 넣음)", () => {
+    for (const l of ["macro", "bodycrop", "riso", "artgrid"] as const) expect(PHOTO_LOOKS, l).not.toContain(l);
+    for (const l of ["serif", "darktable", "glyph", "datebig"] as const) expect(PHOTO_LOOKS, l).toContain(l);
   });
 });
 
@@ -57,8 +57,13 @@ describe("레퍼런스 기법 + 업종 규칙", () => {
     expect(serif).toMatch(/Hero for a skin-care studio/);
     expect(serif).toContain('"GLOW"');
   });
-  it("큰 날짜는 상품 주인공 줄 없이", () => {
-    expect(fullPrompt({ ...base, look: "datebig", industryId: "skin" })).not.toMatch(/The product \(hero\)/);
+  // 2026-11-24 사용자 "큰 날짜도 배경 사진이 있어야지"
+  it("큰 날짜는 배경 사진 위에 날짜, 평면 그림·사진 금지 줄은 없고, 가격을 한 번 더 키우지 않는다", () => {
+    const p = fullPrompt({ ...base, look: "datebig", industryId: "skin" });
+    expect(p).toMatch(/big date over a photo/);
+    expect(p).toMatch(/The product \(hero\)/);
+    expect(p).not.toMatch(/No photographs/);
+    expect(p).toMatch(/Never enlarge a price/);
   });
   it("격자 카탈로그 칸이 지시문에", () => {
     const p = fullPrompt({ ...base, look: "artgrid", industryId: "nail", items: [{ name: "레드 체크", price: "55,000원" }, { name: "글리터", price: "60,000원" }] });
