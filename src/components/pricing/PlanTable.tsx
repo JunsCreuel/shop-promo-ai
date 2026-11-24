@@ -41,7 +41,7 @@ export function PlanTable({ heading }: { heading?: ReactNode }) {
     <div className="space-y-16">
       <div>
         {heading && <div className="mb-10">{heading}</div>}
-        <h3 className="text-lg font-bold">홍보물 한 개씩</h3>
+        <h3 className="text-lg font-bold">홍보물 단일 결제 요금제</h3>
         <div className="mt-4 grid gap-4 md:grid-cols-4">
           <div className="flex flex-col rounded-card border border-line p-6">
             <p className="text-lg font-bold">{free.name}</p>
@@ -73,10 +73,11 @@ export function PlanTable({ heading }: { heading?: ReactNode }) {
       </div>
 
       <div>
-        <h3 className="text-lg font-bold">블로그를 자주 쓴다면</h3>
+        <h3 className="text-lg font-bold">개인 전용 요금제</h3>
         <div className="mt-4 grid gap-4 md:grid-cols-2">
           <div className="flex flex-col rounded-card border border-line p-6">
-            <p className="text-lg font-bold">{BLOG_PLAN.name}</p>
+            {/* 2026-11-24 사용자 지시: 구역 이름 "개인 전용 요금제", 카드 이름 "기본" */}
+            <p className="text-lg font-bold">기본</p>
             <Price price={BLOG_PLAN.price} unit="월" />
             <Lines lines={[...BLOG_PLAN.lines, ...BLOG_PLAN.extras.map((x) => `${x.label} ${fmtWon(x.price)}원`)]} />
             <button type="button" disabled className={`mt-6 h-12 text-base ${DISABLED_BTN}`}>
