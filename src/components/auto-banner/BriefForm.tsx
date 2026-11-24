@@ -132,7 +132,7 @@ const GOODS: Good[] = [
     name: "인스타 피드",
     spec: "1:1 · 4:5",
     img: <Img src="/create/goods/sns-grooming.webp" className={`w-[72%] ${shot}`} />,
-    // 2026-11-24 업종별 예시: 음식점 한상 다크 · 카페 질감 접사 · 헬스 사진 + 강조 띠
+    // 2026-11-24 업종별 예시: 음식점 한상 다크 · 카페 질감 접사 · 헬스 체크·가격 줄 (사용자가 고름)
     imgFor: {
       food: <Img src="/create/goods/sns-food.webp" className={`w-[72%] ${shot}`} />,
       cafe: <Img src="/create/goods/sns-cafe.webp" className={`w-[72%] ${shot}`} />,
