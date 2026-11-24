@@ -703,7 +703,7 @@ export function BriefForm(p: Props) {
         <div className="flex items-center justify-between gap-4">
           <div className="min-w-0">
             <p className="truncate text-base font-semibold text-ink">
-              {good.name} <span className="hidden font-medium tabular-nums sm:inline">{p.size === "sns45" ? "4:5" : p.size === "sns" ? "1:1" : good.spec}</span>
+              {(p.personal && PERSONAL_GOODS.find((x) => x.id === good.id)?.name) || good.name} <span className="hidden font-medium tabular-nums sm:inline">{p.size === "sns45" ? "4:5" : p.size === "sns" ? "1:1" : good.spec}</span>
             </p>
             <p className="truncate text-sm text-muted">{[industry, purpose].filter(Boolean).join(" · ")}</p>
           </div>
