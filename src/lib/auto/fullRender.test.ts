@@ -296,6 +296,8 @@ describe("같은 글 되풀이 검사", () => {
     const seen = ["회원권 등록하면", "PT 1회 무료", "회원권 3개월", "등록하면 PT 1회 무료", "단단 피트니스"];
     expect(repeatProblems(texts, seen, [b])).toEqual([]);
     expect(repeatProblems(texts, [...seen, "✓ 등록하면 PT 1회 무료"], [b])).toEqual([`${b}가 3번 나옴`]);
+    // 실제로는 큰 제목이 두 줄로 나뉘어 들어간다
+    expect(repeatProblems(["새해 회원권 안내", "회원권 등록하면", "PT 1회 무료", b, "단단 피트니스"], seen, [b])).toEqual([]);
   });
   // 2026-11-20 P-031 세로 시험: AI 감성 문구 "달콤한 겨울의 행복"이 제목 위·가격 옆에 두 번 (넣은 글이 아니라 예전 검사가 못 잡음)
   const latte = ["겨울 시즌 메뉴", "생딸기 라떼", "논산 딸기 사용", "12월 한정 판매", "6,500원", "오후 세시 카페"];
