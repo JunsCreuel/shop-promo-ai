@@ -6,8 +6,8 @@ import { feedTextsMatch } from "@/lib/event/feedImage";
 import { fitDesign } from "./industryFit";
 import { menuProblems, menuPrompt, type MenuBoardInput } from "./menuBoard";
 import { FULL_LOOKS, PHOTO_LOOKS, TECH_LOOKS, type DraftLayout, type FullLook, MED_LOOKS, RESEARCH_LOOKS } from "@/components/admin/fullDraft";
-import { industryLines, industryHasPerson } from "./industryDesign";
-import { OWN_FRAMING, WORD_LOOKS, isReferenceLook, referenceDesign, referenceGrain, type GridItem } from "./referenceLooks";
+import { fitnessKind, industryLines, industryHasPerson } from "./industryDesign";
+import { OWN_FRAMING, PROMO_LOOKS, WORD_LOOKS, isReferenceLook, referenceDesign, referenceGrain, type GridItem } from "./referenceLooks";
 import type { IndustryId } from "@/components/auto-banner/brief";
 
 /**
@@ -443,7 +443,10 @@ function freePrompt(input: FullPromptInput, look: FullLook, q: (t: string) => st
         ? `The product (hero): ${subject}. (A description of what to depict, not text to draw.)`
         : `Choose the one product this ${industry} sells that the texts are about, and make it the hero.`;
   // 업종 규칙 (2026-11-22 리서치): 주인공·각도·크기 · 팔레트 · 글꼴 · 상황별 크기 순서 · AI 티 피하기
-  const rules = industryLines(input.industryId, { situation: sit?.id, variant: input.variant, photo, person, info: sit?.hero === "info" || OWN_FRAMING.has(look), medical: med, hint: [industry, ...input.texts].join(" ") });
+  const hint = [industry, ...input.texts].join(" ");
+  const rules = industryLines(input.industryId, { situation: sit?.id, variant: input.variant, photo, person, info: sit?.hero === "info" || OWN_FRAMING.has(look), medical: med, hint });
+  // 상업 레이아웃 (2026-11-24): 레퍼런스처럼 "이벤트 혜택" "가격 안내" 같은 숫자 없는 구역 이름 두 개까지
+  const sectionLabels = PROMO_LOOKS.has(look) ? ", at most two short generic section labels without numbers (such as 이벤트 혜택, 가격 안내, 상담 문의)" : "";
   // 사람 소개면 업종 모델(헤어 AI 모델 등)을 쓰지 않는다 — 사장님이 올린 그 사람만. 업종 규칙이 주인공을 정하면 그쪽을 쓴다
   const ruleHero = rules.length > 0 && !person && !photo && sit?.hero !== "info";
   const modelHero = person || ruleHero ? "" : industryHero(industry);
@@ -452,7 +455,7 @@ function freePrompt(input: FullPromptInput, look: FullLook, q: (t: string) => st
   return [
     opening,
     sit ? `This poster announces: ${q(clean(sit.label, 30))}.` : "",
-    ...(look === "fit" ? fitDesign(industry) : look === "studio" ? studioDesign(bigWord, q) : look === "retro" ? [...retroDesign(bigWord, q), ...TECH_COMMON] : isReferenceLook(look) ? referenceDesign(look, { aspect: input.aspect, word: bigWord, items: input.items ?? [], q, industry: input.industryId ?? "" }) : isTech(look) ? [...TECH_DESIGNS[look](input.aspect), ...TECH_COMMON] : (LOOK_DESIGNS[look] ?? FREE_DESIGN)),
+    ...(look === "fit" ? fitDesign(industry) : look === "studio" ? studioDesign(bigWord, q) : look === "retro" ? [...retroDesign(bigWord, q), ...TECH_COMMON] : isReferenceLook(look) ? referenceDesign(look, { aspect: input.aspect, word: bigWord, items: input.items ?? [], q, industry: input.industryId ?? "", gym: fitnessKind(hint) === "gym" }) : isTech(look) ? [...TECH_DESIGNS[look](input.aspect), ...TECH_COMMON] : (LOOK_DESIGNS[look] ?? FREE_DESIGN)),
     FORMAT_RULES[input.aspect] ?? "",
     hero,
     modelHero,
@@ -462,7 +465,7 @@ function freePrompt(input: FullPromptInput, look: FullLook, q: (t: string) => st
     `The poster must contain these texts, each exactly once, with every Korean letter and number EXACTLY as given (same characters, same order, no translation, nothing added inside them): ${input.texts.map(q).join(", ")}. The shop name may also appear once more as a small signature. Never print any other text or phrase twice.`,
     price ? `Show ${q(price)} once, large and prominent.${was ? ` ${q(was)} is the original price: show it smaller with a strike-through line, and never draw a line through ${q(price)}. ${STRIKE_RULE}` : ` There is no original price: no strike-through line anywhere and no second price.`}` : "",
     input.noMood ? "" : MOOD_COPY,
-    `Apart from the given texts${input.noMood ? "" : ", at most two emotional phrases"}${bigWord ? ` and the ${look === "studio" ? "background" : "English"} word ${q(bigWord)}` : ""}${english ? ` and the words ${q(english)}` : ""}, add no other words, numbers, prices, percentages, dates, logos or watermarks. ${bigWord || english ? "No other English words." : "Short English decoration words are not allowed either."}`,
+    `Apart from the given texts${input.noMood ? "" : ", at most two emotional phrases"}${sectionLabels}${bigWord ? ` and the ${look === "studio" ? "background" : "English"} word ${q(bigWord)}` : ""}${english ? ` and the words ${q(english)}` : ""}, add no other words, numbers, prices, percentages, dates, logos or watermarks. ${bigWord || english ? "No other English words." : "Short English decoration words are not allowed either."}`,
     // 2026-11-20 버거 시험: 듀오톤·미니멀이 포스터를 벽에 붙인 목업 사진으로 그림 · 풀 사진 뒤에 흐린 사람
     "The poster design itself fills the whole image edge to edge. Never show it as a mockup: no printed sheet, paper edge, frame, wall, table or shadow around the poster.",
     med && !person ? "No people at all, not even blurred in the background." : withPeople ? "No other people, not even blurred in the background." : "No people, not even blurred in the background, unless the product description asks for one.",

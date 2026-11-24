@@ -43,6 +43,7 @@ const HOLIDAY: Situation["looks"] = ["minimal", "datebig", "annotate", "block"];
 const NUMBER: Situation["looks"] = ["block", "sticker", "retro", "studio"];
 // 2026-11-22 밤샘 리서치 업종 규칙: 피부는 레트로·반복 패턴·듀오톤, 헤어는 반복 패턴·듀오톤·컬러 블록을 피한다 (fullEngine INDUSTRY_AVOID)
 const SOFT_HOLIDAY: Situation["looks"] = ["minimal", "datebig", "annotate", "arch"];
+// 2026-11-24 헬스·피부의 가격·회원권·첫 방문 = 상업 레이아웃(모델 크게 · 체크·가격 줄 · 정보 패널 · 사진 + 강조 띠, 사용자 레퍼런스 짜임)
 // 2026-11-24 사용자 "코드 디자인은 빼고 모든 업종 전체 렌더" → 가격·회원권 상황은 정보 패널(전체 렌더)이 맨 앞
 const HAIR_NOTICE: Situation["looks"] = ["infopanel", "minimal", "annotate", "arch"];
 // 2026-11-22 사용자 "매거진 커버는 헤어·피부에 어울리지 않는다" → 피부·헤어 사람 소개는 매거진 커버 대신 손글씨 메모
@@ -51,15 +52,15 @@ const BEAUTY_PERSON: Situation["looks"] = ["bleed", "serif", "arch", "minimal"];
 const TABLE: Record<IndustryId, Row[]> = {
   skin: [
     ["new", "신규 관리 출시", "product", ["serif", "bleed", "macro", "arch"], "event"],
-    ["welcome", "첫 방문 할인", "number", ["infopanel", "block", "sticker", "arch"], "welcome"],
+    ["welcome", "첫 방문 할인", "number", ["promohero", "promolist", "infopanel", "promoband"], "welcome"],
     ["season", "시즌 관리", "product", ["macro", "serif", "arch", "triptych"], "event"],
-    ["membership", "회원권·패키지", "number", ["infopanel", "block", "arch", "minimal"], "membership"],
-    ["price", "관리 가격표", "info", ["infopanel", "minimal", "annotate", "arch"], "price"],
+    ["membership", "회원권·패키지", "number", ["promolist", "promohero", "infopanel", "promoband"], "membership"],
+    ["price", "관리 가격표", "info", ["promolist", "infopanel", "promohero", "minimal"], "price"],
     // 2026-11-20 늘림 (situations.md 5장)
     ["staff", "관리사 소개", "person", BEAUTY_PERSON, "open"],
     ["holiday", "휴무 안내", "info", SOFT_HOLIDAY, "holiday"],
     ["move", "오픈·이전 안내", "number", ["block", "sticker", "arch", "serif"], "open"],
-    ["anniversary", "기념일 이벤트", "number", ["sticker", "block", "arch", "bleed"], "event"],
+    ["anniversary", "기념일 이벤트", "number", ["promohero", "promoband", "infopanel", "arch"], "event"],
   ],
   nail: [
     ["art", "이달의 아트", "product", ["macro", "arch", "studio", "bleed"], "event"],
@@ -106,14 +107,14 @@ const TABLE: Record<IndustryId, Row[]> = {
     ["holiday", "휴무 안내", "info", HOLIDAY, "holiday"],
   ],
   fitness: [
-    ["membership", "회원권 할인", "number", ["infopanel", "block", "sticker", "studio"], "membership"],
+    ["membership", "회원권 할인", "number", ["promohero", "promolist", "infopanel", "promoband"], "membership"],
     // 2026-11-22 헬스·필라테스 규칙: 레트로·아치는 쓰지 않음 (레퍼런스 SC-16 · 업종 목록)
     ["staff", "새 강사·트레이너 소개", "person", ["bleed", "serif", "minimal", "studio"], "open"],
     ["class", "신규 수업 개설", "info", ["bodycrop", "bleed", "mono", "datebig"], "event"],
-    ["trial", "체험 수업", "number", ["bodycrop", "sticker", "block", "mono"], "welcome"],
+    ["trial", "체험 수업", "number", ["promoband", "promohero", "bodycrop", "infopanel"], "welcome"],
     ["timetable", "시간표", "info", ["minimal", "block", "annotate", "datebig"], "price"],
-    ["pt", "PT 할인", "number", ["infopanel", "block", "sticker", "studio"], "event"],
-    ["challenge", "챌린지·이벤트 모집", "info", ["block", "sticker", "bodycrop", "studio"], "event"],
+    ["pt", "PT 할인", "number", ["promohero", "promoband", "infopanel", "promolist"], "event"],
+    ["challenge", "챌린지·이벤트 모집", "info", ["promohero", "promoband", "block", "bodycrop"], "event"],
     ["holiday", "휴무 안내", "info", HOLIDAY, "holiday"],
     ["move", "오픈·이전 안내", "number", ["block", "sticker", "studio", "serif"], "open"],
   ],

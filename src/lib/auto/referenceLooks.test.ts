@@ -55,6 +55,24 @@ describe("레퍼런스 기법 + 업종 규칙", () => {
     expect(p).not.toMatch(/No photographs/);
     expect(p).toMatch(/Never enlarge a price/);
   });
+  // 2026-11-24 사용자 "난 이런 퀄리티를 원하는 게 아니야" → 헬스장·피부 레퍼런스 짜임의 상업 레이아웃
+  it("상업 레이아웃: 헬스장은 큰 글자 앞 사람·질감 제목, 필라테스·피부는 밝게, 연락처 띠·구역 이름 허용, 번호 금지", () => {
+    const gymBase = { texts: ["새해 회원권 안내", "회원권 3개월", "159,000원", "단단 피트니스", "02-000-0000"], art: "collage" as const, subject: "", industry: "gym", aspect: "3:4" as const, industryId: "fitness" as const };
+    const hero = fullPrompt({ ...gymBase, look: "promohero" });
+    expect(hero).toMatch(/text behind the subject/);
+    expect(hero).toMatch(/grunge or brushed-metal/);
+    expect(hero).toMatch(/never step numbers/);
+    expect(hero).toMatch(/phone number large with a small phone icon/);
+    expect(hero).toMatch(/section labels without numbers/);
+    expect(hero).not.toMatch(/about four to six text lines/);
+    const pilates = fullPrompt({ ...gymBase, industry: "pilates studio", look: "promohero" });
+    expect(pilates).not.toMatch(/text behind the subject/);
+    const skin = fullPrompt({ ...base, look: "promolist", industryId: "skin", items: [{ name: "수분 진정 관리", price: "59,000원" }, { name: "각질 정돈 케어", price: "45,000원" }, { name: "탄력 리프팅 관리", price: "89,000원" }] });
+    expect(skin).toMatch(/three equal columns/);
+    expect(skin).toContain('"탄력 리프팅 관리" "89,000원"');
+    expect(skin).toMatch(/small checkbox icon/);
+    expect(fullPrompt({ ...base, look: "minimal", industryId: "skin" })).not.toMatch(/section labels/);
+  });
   // 2026-11-24 사용자 "코드 디자인은 빼고 모든 업종 전체 렌더" + 피부·헬스 프로모션 포스터 레퍼런스 (짜임만)
   it("정보 패널: 업종 주인공 · 가격 줄 · 업종별 패널 재질, 네~여섯 줄 규칙은 빼고", () => {
     const items = [{ name: "수분 진정 관리", price: "59,000원" }, { name: "탄력 리프팅 관리", price: "89,000원" }];

@@ -3,7 +3,7 @@ import { DRAFT_PALETTES, draftTexts, layoutDraft } from "@/components/admin/full
 import { EMPTY_SHOP } from "./options";
 import { ownCopy, EMPTY_OWN, INDUSTRIES } from "./brief";
 import { existsSync } from "node:fs";
-import { CUSTOMER_LOOKS, DEFAULT_LOOKS, FULL_SIZE_ASPECT, FULL_SIZE_IDS, EXTRA_LOOKS, INDUSTRY_AVOID, INDUSTRY_LOOKS, INDUSTRY_LOOK_REFS, INDUSTRY_PREFER, LOOK_FAMILY, LOOK_INFO, gridItems, gridTexts, lookChoices, draftFrom, isCustomerLook, isFullSize, lookImage, MOODS, moodLooks, moodOf, briefLooks, ownerLines, pickTitle, SITUATION_REFS, situationThumbs, slotLooks } from "./fullEngine";
+import { CUSTOMER_LOOKS, DEFAULT_LOOKS, FULL_SIZE_ASPECT, FULL_SIZE_IDS, EXTRA_LOOKS, INDUSTRY_AVOID, INDUSTRY_LOOKS, INDUSTRY_LOOK_REFS, INDUSTRY_PREFER, LOOK_FAMILY, LOOK_INFO, gridItems, gridTexts, lookChoices, lookTexts, draftFrom, isCustomerLook, isFullSize, lookImage, MOODS, moodLooks, moodOf, briefLooks, ownerLines, pickTitle, SITUATION_REFS, situationThumbs, slotLooks } from "./fullEngine";
 import { TECH_LOOKS } from "@/components/admin/fullDraft";
 import { DRAFT_SIZES } from "@/components/admin/fullDraft";
 import { sizeById } from "@/components/banner-editor/templates";
@@ -73,6 +73,14 @@ describe("밑그림 글", () => {
     expect(d.points.split("\n")).toEqual(["레이어드 C컬 펌 89,000원", "뿌리 염색 55,000원", "12월 한 달"]);
     const gym = { ...shop, benefit: "등록하면 PT 1회 무료", menus: [] };
     expect(draftFrom(gym, { label: "", tag: "새해 회원권 안내", titles: [], subs: [], points: [] }, "회원권 등록하면\\nPT 1회 무료").points).not.toContain("등록하면 PT 1회 무료");
+  });
+  // 2026-11-24 상업 레이아웃: 레퍼런스처럼 아래 띠에 전화·주소
+  it("상업 레이아웃에만 전화·주소를 넣을 글에 더한다", () => {
+    const d = draftFrom(shop, { label: "", tag: "겨울 시즌 메뉴", titles: [], subs: [], points: [] }, "생딸기\\n라떼");
+    const contact = { phone: "02-000-0000", address: "연남동 2층" };
+    expect(lookTexts("promohero", d, [], contact)).toEqual([...draftTexts(d), "02-000-0000", "연남동 2층"]);
+    expect(lookTexts("minimal", d, [], contact)).toEqual(draftTexts(d));
+    expect(lookTexts("promoband", d, [], { phone: "", address: "" })).toEqual(draftTexts(d));
   });
   it("직접 넣기: 적은 머리글 그대로, 메뉴 가격이 없으면 혜택", () => {
     const copy = ownCopy({ ...EMPTY_OWN, label: "이달의 이벤트", title: "첫 방문 혜택" });

@@ -10,9 +10,24 @@ import type { FullAspect } from "./fullRender";
 export type ResearchLook = (typeof RESEARCH_LOOKS)[number];
 /** 격자 카탈로그 칸 (메뉴·아트 이름 + 가격, 사장님이 적은 그대로) */
 export type GridItem = { name: string; price: string };
-type Ctx = { aspect: FullAspect; word: string; items: GridItem[]; q: (t: string) => string; /** 주문서 업종 id (정보 패널의 주인공·글꼴) */ industry?: string };
+type Ctx = { aspect: FullAspect; word: string; items: GridItem[]; q: (t: string) => string; /** 주문서 업종 id (정보 패널의 주인공·글꼴) */ industry?: string; /** 헬스·필라테스·요가 가운데 헬스장 (industryDesign fitnessKind) */ gym?: boolean };
 
 const wide = (a: FullAspect) => a === "16:9";
+
+/**
+ * 상업 홍보물 레이아웃 (2026-11-24 사용자 "난 이런 퀄리티를 원하는 게 아니야" + 레퍼런스: 헬스장 6장(시장가 약 55,000원) · 피부 8장(29,000~160,000원)).
+ * 짜임만 옮긴다 (문구·숫자·가게 이름·그림은 옮기지 않음). 업종 결 = 헬스장(어둡고 강하게) · 뷰티(밝고 정돈) · 그 밖(깔끔한 상업형).
+ */
+type Flavor = "gym" | "beauty" | "plain";
+const flavorOf = (c: Ctx): Flavor => (c.industry === "fitness" && c.gym !== false ? "gym" : c.industry === "skin" || c.industry === "nail" || c.industry === "hair" ? "beauty" : "plain");
+const PROMO_HERO: Record<Flavor, string> = {
+  gym: "one fit, athletic adult with real, well-defined muscles and natural skin (never waxy or plastic), mid-exercise (a deadlift, a dumbbell curl or a kettlebell press) or standing confidently, under a hard spotlight in a dark, dim gym",
+  beauty: "a beauty portrait of a model: face, neck and bare shoulders, luminous natural skin with real texture, one hand lightly touching the cheek or the shoulder, calm and confident",
+  plain: "the product or the person the texts are about, beautifully lit",
+};
+const CONTACT_FOOTER =
+  "Footer: a solid band across the very bottom with the shop name on the left, and on the right the phone number large with a small phone icon and the address small with a small pin icon — only those that are among the given texts (never an empty icon or a placeholder number).";
+const PROMO_GRID = "Dense but orderly, like a professional Korean promo designer's work, never a presentation slide: every block aligned to one clear grid, strong size contrast between the headline, the price and the small text, the hero photographed with real light and depth.";
 
 /** 정보 패널의 주인공 (업종마다) */
 const PANEL_HERO: Record<string, string> = {
@@ -154,7 +169,57 @@ const DESIGNS: Record<ResearchLook, (c: Ctx) => string[]> = {
       "Not a slide: no plain white boxes on a flat background, no clip-art icons, no bullet points filling the poster, no stock-template look. Real photographic depth, light and material, generous margins.",
     ];
   },
+  /** 모델 크게 (헬스장 레퍼런스: 큰 글자 앞에 선 사람 + 가격 블록 + 혜택 칸 + 연락처 띠 / 피부: 왼쪽 모델 + 오른쪽 굵은 제목 + 반전 상자) */
+  promohero: (c) => {
+    const f = flavorOf(c);
+    return [
+      `Technique: commercial promotion poster with a big hero. ${wide(c.aspect) ? "The hero on the right half, the headline and the offer on the left, the benefit boxes and the footer along the bottom." : "The top 60% holds the hero and the headline; the bottom 40% holds the offer block, a row of benefit boxes and the footer."}`,
+      f === "gym"
+        ? `Hero: ${PROMO_HERO.gym}, cleanly cut out and standing in the middle in front of the headline: the headline is set so large, in two or three stacked lines, that the person overlaps part of the letters (text behind the subject), every letter still readable.`
+        : `Hero: ${PROMO_HERO[f]}, large on one side, blending into a soft light background with no box or frame${f === "beauty" ? ", two or three small four-point sparkles near the face" : ""}; the headline sits on the other side.`,
+      f === "gym"
+        ? "Headline in a huge extra-bold condensed Korean gothic, slanted, white with the key words in the accent color, with a rough grunge or brushed-metal texture; behind it only one effect: faint speed streaks or a few flying sparks."
+        : "Headline in an extra-bold Korean gothic in the deep text color, two or three short lines, with one line reversed in white on a solid accent-colored box; a short sub line below it in a light gothic.",
+      "Offer block: the label text in a small slanted pill tag, then the main price (or the discount) very large in the accent color with its unit small, an original price small with a strike-through next to it if one is given; a limit or condition, if given, inside a round stamp-like badge.",
+      "Benefit row: the remaining short info lines, each in its own small box or chip, side by side in one row (three or four), each with a small simple line icon or check mark — never step numbers like 01, 02.",
+      CONTACT_FOOTER,
+      PROMO_GRID,
+    ];
+  },
+  /** 체크·가격 줄 (피부 레퍼런스: 모델 + 굵은 제목 + 체크 상자 → 진한 혜택 띠 → 알약 가격 줄 / 16만 원 리플릿: 3단 칸 / 헬스장: 체크 리본 + 알약 줄 + 불빛) */
+  promolist: (c) => {
+    const f = flavorOf(c);
+    const rows = c.items.length >= 2 ? c.items : [];
+    const rowText = rows.map((it) => `${c.q(it.name)} ${c.q(it.price)}`).join("; ");
+    return [
+      "Technique: commercial checklist poster with clear information modules.",
+      f === "gym"
+        ? `Top half: the headline across the top in a huge slanted extra-bold Korean gothic with a metallic or cracked texture and a warm glow, under one or two hard spotlights; ${PROMO_HERO.gym} on the right; on the left two or three short info lines, each starting with a bold check-mark ribbon in the accent color.`
+        : `Top half: ${PROMO_HERO[f]} on one side in soft light; on the other side the headline in an extra-bold Korean gothic (one line reversed on a solid accent box), a short sub line, and a checklist of two or three short info lines, each with a small checkbox icon.`,
+      "Middle: a full-width band in the deep color with the label text in a small white pill and the main offer line next to it.",
+      rows.length
+        ? `Bottom: ${f === "gym" ? "dark pill-shaped rows with a thin accent outline and a small chevron" : rows.length === 3 && f === "beauty" ? "either three equal columns (the name in the accent color above the price) or three rounded pill-shaped rows" : "rounded pill-shaped rows on a soft accent background"}, one per item, the name bold on the left and the price large on the right in the accent color: ${rowText}. Never swap names and prices.`
+        : `Bottom: two or three ${f === "gym" ? "dark pill-shaped rows with a thin accent outline" : "rounded pill-shaped rows"} holding the remaining info lines, the key amount in each in the accent color.`,
+      f === "gym" ? "One effect only: a low orange glow or a few embers rising at the bottom edge." : "",
+      CONTACT_FOOTER,
+      PROMO_GRID,
+    ].filter(Boolean);
+  },
+  /** 사진 + 강조 띠 (헬스장 레퍼런스: 위 사진 2/3 + 세 줄 큰 제목, 가운데 줄은 색 상자 + 아래 진한 띠에 혜택·큰 전화 / 피부: 위 모델 · 아래 색 면) */
+  promoband: (c) => {
+    const f = flavorOf(c);
+    return [
+      "Technique: photo with a highlight band.",
+      `One photograph fills the top two thirds: ${f === "gym" ? "a muscular athlete seen from behind holding a kettlebell or a dumbbell, the back lit by a hard side light against a dark textured wall" : PROMO_HERO[f] + ", on a bright, clean background"}.`,
+      `Over the lower part of the photo, the headline in two or three short stacked lines, huge and centered, ${f === "gym" ? "in an extra-bold gothic, white and the accent color, the middle line in black on a solid accent-colored box" : "in an extra-bold gothic in the deep text color, one line reversed in white on a solid accent-colored box"}.`,
+      `The bottom third is a solid ${f === "gym" ? "near-black" : "deep accent-colored"} band: the offer and benefit lines (one to three) with the key words in the accent color${f === "gym" ? " and a thin underline" : " in white"}, then the shop name and the phone number large on one line with a small phone icon, the address small below — only those among the given texts.`,
+      "No other boxes, badges or decorations.",
+      PROMO_GRID,
+    ];
+  },
 };
+/** 상업 레이아웃 (정보 패널 포함) — 연락처를 아래 띠에 넣고, 숫자 없는 짧은 구역 이름 두 개까지 허용 */
+export const PROMO_LOOKS: ReadonlySet<string> = new Set(["infopanel", "promohero", "promolist", "promoband"]);
 
 /** 모든 레퍼런스 기법 공통 (리서치 1장 "상용 홍보물이 AI 결과물과 다른 점") */
 const COMMON_NUMBERS = "Every number in these instructions (percentages, sizes, color codes) is a measurement for you, never text: do not print any of them on the poster.";
@@ -162,13 +227,17 @@ const COMMON_FEW = "Keep it like a real Korean shop poster: few words (about fou
 // 정보 패널은 가격 줄·혜택 줄이 많아서 "네~여섯 줄" 대신 장식만 줄인다
 const COMMON_BOARD = "Keep it like a real Korean shop poster: three or four colors plus the photo, no decorations beyond the check marks and hairlines (and the one diagonal line for a gym), the shop name once. Never break a Korean word across two lines.";
 
+// 상업 레이아웃은 레퍼런스처럼 정보가 빽빽하다 — 줄 수를 줄이지 않고 효과·색만 묶는다
+const COMMON_PROMO = "Keep it like a real Korean commercial promo poster: three or four colors plus the photo, at most one kind of effect, the shop name only in the footer (and at most once more small at the top). Never break a Korean word across two lines.";
+
 export function referenceDesign(look: ResearchLook, ctx: Ctx): string[] {
-  return [...DESIGNS[look](ctx), COMMON_NUMBERS, look === "infopanel" ? COMMON_BOARD : COMMON_FEW];
-}export function isReferenceLook(look: string): look is ResearchLook {
+  return [...DESIGNS[look](ctx), COMMON_NUMBERS, look === "infopanel" ? COMMON_BOARD : PROMO_LOOKS.has(look) ? COMMON_PROMO : COMMON_FEW];
+}
+export function isReferenceLook(look: string): look is ResearchLook {
   return look in DESIGNS;
 }
 /** 기법이 주인공 구도를 정하는 것 — 업종 규칙의 주인공·사진 방향 줄을 넣지 않는다 (예: 질감 접사인데 "얼굴 35~45%"가 덮지 않게) */
-export const OWN_FRAMING: ReadonlySet<string> = new Set<ResearchLook>(["macro", "bodycrop", "triptych", "glyph", "riso", "popcollage", "scrapbook", "datebig", "callout", "infopanel"]);
+export const OWN_FRAMING: ReadonlySet<string> = new Set<ResearchLook>(["macro", "bodycrop", "triptych", "glyph", "riso", "popcollage", "scrapbook", "datebig", "callout", "infopanel", "promohero", "promolist", "promoband"]);
 /** 영어 한 단어를 쓰는 기법 (분석의 copy.word) */
 export const WORD_LOOKS: ReadonlySet<string> = new Set(["studio", "retro", "serif"]);
 /** 필름·인쇄 입자 */

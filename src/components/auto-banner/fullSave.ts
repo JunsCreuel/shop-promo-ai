@@ -3,7 +3,7 @@ import type { Layer } from "../banner-editor/templates";
 import type { IndustryId } from "./brief";
 import type { SavePayload, SavedDesign } from "./designsClient";
 import type { FullJob } from "./FullResults";
-import { isCustomerLook, type CustomerLook, type GridCell } from "./fullEngine";
+import { isCustomerLook, type Contact, type CustomerLook, type GridCell } from "./fullEngine";
 import { situationById } from "./situations";
 
 /**
@@ -28,8 +28,10 @@ type FullMeta = {
   shopName: string;
   /** 장마다 "수정"으로 연 편집 디자인 id (2026-11-19) */
   edits?: (string | null)[];
-  /** 격자 카탈로그 칸 (2026-11-22) */
+  /** 메뉴 이름·가격 (정보 패널·체크·가격 줄) */
   items?: GridCell[];
+  /** 상업 레이아웃 아래 띠의 전화·주소 (2026-11-24) */
+  contact?: Contact;
 };
 
 function imageLayer(src: string, aspect: DraftAspect): Layer {
@@ -48,7 +50,7 @@ export function fullTitle(job: Pick<FullJob, "draft" | "situation" | "shopName">
 
 export function fullDesignPayload(job: FullJob, images: (string | null)[], thumb?: string): SavePayload {
   const pages = images.map((src) => ({ background: "#ffffff", layers: src ? [imageLayer(src, job.aspect)] : [] }));
-  const meta: FullMeta = { v: 1, looks: job.looks, aspect: job.aspect, draft: job.draft, industry: job.industry, industryEn: job.industryEn, subject: job.subject, bigWord: job.bigWord, noMood: job.noMood, watermark: job.watermark, shopName: job.shopName, ...(job.items?.length ? { items: job.items } : {}), ...(job.edits?.some(Boolean) ? { edits: job.edits.map((e) => e ?? null) } : {}) };
+  const meta: FullMeta = { v: 1, looks: job.looks, aspect: job.aspect, draft: job.draft, industry: job.industry, industryEn: job.industryEn, subject: job.subject, bigWord: job.bigWord, noMood: job.noMood, watermark: job.watermark, shopName: job.shopName, ...(job.items?.length ? { items: job.items } : {}), ...(job.contact && (job.contact.phone || job.contact.address) ? { contact: job.contact } : {}), ...(job.edits?.some(Boolean) ? { edits: job.edits.map((e) => e ?? null) } : {}) };
   return { title: fullTitle(job), sizeId: job.sizeId, style: "", mode: FULL_MODE, background: "#ffffff", layers: pages[0]?.layers ?? [], pages, meta: { full: meta }, ...(thumb ? { thumb } : {}) };
 }
 
@@ -77,8 +79,9 @@ export function fullJobFromDesign(d: SavedDesign): { job: Omit<FullJob, "id">; s
       photo: null,
       watermark: Boolean(m.watermark),
       shopName: m.shopName ?? "",
-      // 격자 카탈로그 칸: 이름·가격 글만 (다시 열었을 때 다른 디자인 받기용)
+      // 메뉴 이름·가격 글만 (다시 열었을 때 다른 디자인 받기용)
       items: Array.isArray(m.items) ? m.items.filter((it) => typeof it?.name === "string" && typeof it?.price === "string").slice(0, 6).map((it) => ({ name: it.name.slice(0, 24), price: it.price.slice(0, 14) })) : [],
+      contact: m.contact && typeof m.contact === "object" ? { phone: String(m.contact.phone ?? "").slice(0, 40), address: String(m.contact.address ?? "").slice(0, 40) } : null,
       designId: d.id,
       edits: Array.isArray(m.edits) ? m.edits.map((e) => (typeof e === "string" && /^[A-Za-z0-9_-]{6,40}$/.test(e) ? e : null)) : [],
     },

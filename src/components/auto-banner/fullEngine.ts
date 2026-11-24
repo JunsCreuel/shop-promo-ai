@@ -38,9 +38,11 @@ export type CustomerLook = (typeof CUSTOMER_LOOKS)[number] | (typeof LEGACY_LOOK
  * 업종마다 정해 두는 디자인 (2026-11-22 밤샘 리서치 새 기법 + 사용자 "레퍼런스를 하나하나 읽고 기법을 정리해서 포스터 디자인을 더 다양하게"):
  * 레퍼런스 213개에서 뽑은 기법 — 근거·레퍼런스 번호 docs/design/reference-techniques.md. 어느 업종에 나오는지는 INDUSTRY_LOOKS.
  */
-export const EXTRA_LOOKS = ["darktable", "callout", "macro", "bodycrop", "triptych", "mono", "serif", "glyph", "brushv", "riso", "diner", "popcollage", "scrapbook", "datebig", "infopanel"] as const satisfies readonly FullLook[];
+export const EXTRA_LOOKS = ["darktable", "callout", "macro", "bodycrop", "triptych", "mono", "serif", "glyph", "brushv", "riso", "diner", "popcollage", "scrapbook", "datebig", "infopanel", "promohero", "promolist", "promoband"] as const satisfies readonly FullLook[];
 /** 메뉴 이름·가격을 칸·줄마다 따로 받는 기법 — 글은 gridTexts 로 이름·가격을 따로 넣고, 서버에 items 를 보낸다 */
-export const ITEM_LOOKS: ReadonlySet<string> = new Set(["infopanel"]);
+export const ITEM_LOOKS: ReadonlySet<string> = new Set(["infopanel", "promolist"]);
+/** 상업 레이아웃 (2026-11-24 사용자 레퍼런스: 헬스장·피부 시장가 29,000~160,000원) — 아래 띠에 전화·주소를 넣는다 */
+export const CONTACT_LOOKS: ReadonlySet<string> = new Set(["infopanel", "promohero", "promolist", "promoband"]);
 /** 의료 업종군(병원·한의원·치과) 디자인 (2026-11-20 P-029). 일반 디자인 10가지 대신 이것 + 미니멀 */
 export const MEDICAL_LOOKS = ["medgrid", "medchart", "mednotice", "medclean", "medprofile"] as const satisfies readonly FullLook[];
 export const ALL_CUSTOMER_LOOKS = [...CUSTOMER_LOOKS, ...LEGACY_LOOKS, ...MEDICAL_LOOKS, ...EXTRA_LOOKS] as const;
@@ -84,6 +86,10 @@ export const LOOK_INFO: Record<CustomerLook, { name: string; img: string | null 
   datebig: { name: "큰 날짜", img: null },
   // 2026-11-24 사용자가 가져온 피부·헬스 프로모션 포스터의 짜임 (위 주인공 + 큰 제목, 아래 정보 패널, 맨 아래 연락처 띠)
   infopanel: { name: "정보 패널", img: null },
+  // 2026-11-24 상업 레이아웃 (사용자 "난 이런 퀄리티를 원하는 게 아니야" → 헬스장·피부 레퍼런스 짜임)
+  promohero: { name: "모델 크게", img: null },
+  promolist: { name: "체크·가격 줄", img: null },
+  promoband: { name: "사진 + 강조 띠", img: null },
   now: { name: "콜라주", img: "/create/looks/now.webp" },
   real: { name: "사진 콜라주", img: "/create/looks/real.webp" },
 };
@@ -261,6 +267,14 @@ export function gridItems(shop: Pick<ShopInput, "menus">): GridCell[] {
  * 격자 카탈로그에 넣을 글: 칸마다 이름·가격이 따로 놓이므로 "이름 가격" 한 줄(메뉴 줄)은 빼고 이름과 가격을 따로 넣는다
  * (한 줄로 넣으면 글자 검사가 "빠진 글"로 봄). 같은 가격은 한 번만. 칸이 둘보다 적으면 보통 글 그대로.
  */
+export type Contact = { phone: string; address: string };
+/** 한 칸에 넣을 글: 메뉴 이름·가격을 따로 받는 기법은 gridTexts, 상업 레이아웃은 아래 띠의 전화·주소까지 (서버 한도 18줄·한 줄 40자) */
+export function lookTexts(look: string, d: DraftInput, items: readonly GridCell[], contact?: Contact | null): string[] {
+  const base = ITEM_LOOKS.has(look) ? gridTexts(d, items) : draftTexts(d);
+  if (!CONTACT_LOOKS.has(look) || !contact) return base;
+  const extra = [contact.phone, contact.address].map((t) => t.trim().slice(0, 40)).filter((t) => t && !base.includes(t));
+  return [...base, ...extra].slice(0, 18);
+}
 export function gridTexts(d: DraftInput, items: readonly GridCell[]): string[] {
   if (items.length < 2) return draftTexts(d);
   const isMenuLine = (l: string) => items.some((it) => l.trim().startsWith(it.name));
@@ -292,19 +306,19 @@ export const LOOK_FAMILY: Record<CustomerLook, "photo" | "type" | "graphic" | "i
   bleed: "photo", macro: "photo", bodycrop: "photo", triptych: "photo", mono: "photo", darktable: "photo", real: "photo", free: "photo",
   studio: "type", serif: "type", glyph: "type", brushv: "type", minimal: "type",
   arch: "graphic", sticker: "graphic", annotate: "graphic", duotone: "graphic", pattern: "graphic", block: "graphic", retro: "graphic", riso: "graphic", diner: "graphic", popcollage: "graphic", scrapbook: "graphic", now: "graphic", halves: "graphic", bento: "info", receipt: "info",
-  callout: "info", datebig: "info", infopanel: "info",
+  callout: "info", datebig: "info", infopanel: "info", promohero: "photo", promolist: "info", promoband: "graphic",
   medgrid: "info", medchart: "info", mednotice: "info", medclean: "info", medprofile: "photo",
 };
 const BASE_LOOKS: readonly CustomerLook[] = [...CUSTOMER_LOOKS, "serif", "datebig"];
 export const INDUSTRY_LOOKS: Partial<Record<IndustryId, readonly CustomerLook[]>> = {
   // 매거진 커버는 식음료 디자인이라 피부·헤어에서 뺌 (2026-11-22 사용자), 대신 굵지 않은 세리프 화보(SC-11)
   // 정보 패널(2026-11-24) = 피부·네일·헤어·헬스의 할인·회원권·가격표
-  skin: ["infopanel", "bleed", "macro", "bodycrop", "triptych", "serif", "minimal", "arch", "annotate", "sticker", "block", "datebig"],
+  skin: ["promohero", "promolist", "promoband", "infopanel", "bleed", "macro", "bodycrop", "triptych", "serif", "minimal", "arch", "annotate", "sticker", "block", "datebig"],
   nail: ["bleed", "macro", "bodycrop", "studio", "serif", "minimal", "arch", "sticker", "annotate", "scrapbook", "retro", "block", "infopanel", "datebig"],
   hair: ["bleed", "mono", "triptych", "serif", "minimal", "arch", "annotate", "sticker", "retro", "infopanel", "datebig"],
   food: ["bleed", "darktable", "studio", "glyph", "brushv", "minimal", "block", "retro", "sticker", "annotate", "diner", "popcollage", "callout", "datebig"],
   cafe: ["bleed", "macro", "studio", "serif", "minimal", "block", "arch", "sticker", "retro", "riso", "diner", "popcollage", "scrapbook", "annotate", "callout", "datebig"],
-  fitness: ["infopanel", "bleed", "bodycrop", "mono", "triptych", "studio", "serif", "minimal", "block", "sticker", "annotate", "datebig"],
+  fitness: ["promohero", "promolist", "promoband", "infopanel", "bleed", "bodycrop", "mono", "triptych", "studio", "serif", "minimal", "block", "sticker", "annotate", "datebig"],
   academy: ["bleed", "mono", "studio", "glyph", "minimal", "sticker", "annotate", "block", "retro", "arch", "duotone", "pattern", "datebig"],
   store: ["bleed", "macro", "studio", "serif", "minimal", "arch", "riso", "popcollage", "scrapbook", "sticker", "block", "retro", "pattern", "annotate", "datebig"],
 };
@@ -322,12 +336,12 @@ export const INDUSTRY_AVOID: Partial<Record<IndustryId, readonly CustomerLook[]>
 /** 상황 없이 "알아서"면 그리는 넷 — 계열이 서로 다르게 (리서치 5-5 4칸 규칙 1번) */
 export const INDUSTRY_PREFER: Partial<Record<IndustryId, readonly CustomerLook[]>> = {
   // 2026-11-24 사용자 레퍼런스 "이런 게 피부 에스테틱 쪽 세련된 디자인" → 정보 패널이 맨 앞
-  skin: ["infopanel", "serif", "bleed", "macro"],
+  skin: ["promohero", "promolist", "infopanel", "promoband"],
   nail: ["arch", "studio", "infopanel", "macro"],
   hair: ["serif", "bleed", "annotate", "infopanel"],
   food: ["minimal", "block", "darktable", "callout"],
   cafe: ["minimal", "block", "macro", "callout"],
-  fitness: ["infopanel", "bodycrop", "studio", "block"],
+  fitness: ["promohero", "promolist", "infopanel", "promoband"],
   academy: ["glyph", "mono", "sticker", "datebig"],
   store: ["serif", "bleed", "popcollage", "minimal"],
 };

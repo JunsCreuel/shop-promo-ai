@@ -279,6 +279,37 @@ export function LookSketch({ look }: { look: CustomerLook }) {
             <path d="M14 74h30M14 82h22" className={line} strokeWidth="1.4" />
           </>
         )}
+        {look === "promohero" && (
+          <>
+            {/* 큰 제목 앞에 선 사람 · 가격 블록 · 혜택 칸 넷 · 연락처 띠 */}
+            <path d="M8 12h64M8 22h64M8 32h50" className={line} strokeWidth="5" />
+            <path d="M40 14a7 7 0 0 1 0 14 7 7 0 0 1 0-14M28 58c2-16 22-16 24 0" className={line} />
+            <path d="M10 64h26M10 72h40" className={line} strokeWidth="2.4" />
+            {[8, 26, 44, 62].map((x) => <rect key={x} x={x} y="78" width="12" height="8" rx="1.5" className={line} />)}
+            <rect x="2" y="90" width="76" height="8" className={line} />
+          </>
+        )}
+        {look === "promolist" && (
+          <>
+            {/* 모델 · 굵은 제목 + 체크 · 진한 띠 · 알약 가격 줄 · 연락처 띠 */}
+            <path d="M18 10a9 9 0 0 1 0 18 9 9 0 0 1 0-18M6 44c3-12 21-12 24 0" className={line} />
+            <path d="M38 12h34M38 20h28" className={line} strokeWidth="3" />
+            <path d="M38 30h3v3h-3zM38 37h3v3h-3zM44 31h22M44 38h18" className={line} strokeWidth="1" />
+            <rect x="2" y="48" width="76" height="8" className={line} />
+            {[60, 70, 80].map((y) => <rect key={y} x="8" y={y} width="64" height="7" rx="3.5" className={line} />)}
+            <rect x="2" y="90" width="76" height="8" className={line} />
+          </>
+        )}
+        {look === "promoband" && (
+          <>
+            {/* 위 2/3 사진 · 세 줄 큰 제목(가운데 줄 색 상자) · 아래 진한 띠 */}
+            <rect x="2" y="2" width="76" height="64" className={line} strokeDasharray="3 3" />
+            <path d="M16 36h48M16 56h48" className={line} strokeWidth="4" />
+            <rect x="14" y="41" width="52" height="10" className={line} />
+            <rect x="2" y="68" width="76" height="30" className={line} />
+            <path d="M12 76h44M12 88h56" className={line} strokeWidth="1.6" />
+          </>
+        )}
         {look === "infopanel" && (
           <>
             {/* 오른쪽 주인공 · 왼쪽 큰 제목 · 아래 둥근 정보 패널 둘 · 맨 아래 연락처 띠 */}

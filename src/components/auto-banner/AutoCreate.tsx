@@ -320,6 +320,8 @@ export default function AutoCreate({ initialName = "", initialIndustry = "", per
         situation: brief.situation,
         once: ownerLines(draft, shopNow, sitNow),
         items: gridItems(shopNow),
+        // 상업 레이아웃의 아래 띠 (2026-11-24 사용자 레퍼런스: 모두 전화·주소가 있음)
+        contact: { phone: shopNow.phone.trim(), address: (brief.address ?? "").trim() },
         photo,
         watermark: trial,
         shopName: draft.shop,
