@@ -443,7 +443,7 @@ function freePrompt(input: FullPromptInput, look: FullLook, q: (t: string) => st
         ? `The product (hero): ${subject}. (A description of what to depict, not text to draw.)`
         : `Choose the one product this ${industry} sells that the texts are about, and make it the hero.`;
   // 업종 규칙 (2026-11-22 리서치): 주인공·각도·크기 · 팔레트 · 글꼴 · 상황별 크기 순서 · AI 티 피하기
-  const rules = industryLines(input.industryId, { situation: sit?.id, variant: input.variant, photo, person, info: sit?.hero === "info" || OWN_FRAMING.has(look), medical: med });
+  const rules = industryLines(input.industryId, { situation: sit?.id, variant: input.variant, photo, person, info: sit?.hero === "info" || OWN_FRAMING.has(look), medical: med, hint: [industry, ...input.texts].join(" ") });
   // 사람 소개면 업종 모델(헤어 AI 모델 등)을 쓰지 않는다 — 사장님이 올린 그 사람만. 업종 규칙이 주인공을 정하면 그쪽을 쓴다
   const ruleHero = rules.length > 0 && !person && !photo && sit?.hero !== "info";
   const modelHero = person || ruleHero ? "" : industryHero(industry);

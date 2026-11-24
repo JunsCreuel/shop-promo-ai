@@ -26,9 +26,11 @@ const RULES: Partial<Record<IndustryId, Rules>> = {
   skin: {
     hero: "Hero for a skin-care studio: a real-looking person receiving care, the face and neckline in a 3/4 profile or with eyes closed, cropped above the shoulders, visible natural skin texture (pores, fine hair), about 35-45% of the poster (up to 70% if the photo fills the poster). Never show devices, syringes or ampoule close-ups (they read as medical).",
     // 2026-11-22 실제 사이트 피부 4장이 모두 "눈 감은 얼굴 + 관리사 손" 같은 장면 → 칸마다 구도(거리·높이)가 확실히 다르게, 모두 사람이 주인공
-    photo: ["a 3/4 profile close-up of the face and neckline in soft window light, eyes closed, no hands in frame", "seen from directly above: the client lying on the bed, the therapist's hands resting lightly on her cheeks", "a macro close-up of the cheek and jawline with a little cream on the therapist's fingertips, the face partly out of frame", "a wider calm shot of the client resting under a folded towel with the soft treatment room behind (no devices)"],
-    palettes: ["nude beige: background #EADCCB, accent #B07A55, text #3B2B22, panels #FFFFFF", "ice blue (winter, moisture): background #D9E8F5, accent #2F4E86, text #1B2A3A, panels #FFFFFF", "sage (soothing, memberships): background #EEF0E8, accent #6E7A64, warm detail #C9B79C, text #2E2E2A"],
-    type: "Headline in an elegant Korean serif (Myeongjo, bold) or a refined English serif; body in a clean Korean gothic; prices and discount numbers in an extra-bold gothic. Handwriting only for one short decorative line.",
+    // 2026-11-24 사용자 피부 에스테틱 레퍼런스 5장(시장가 29,000~160,000원): 모델 상반신 뷰티 컷이 기본 — 첫 칸에
+    photo: ["a beauty portrait of the face, neck and bare shoulders, looking softly at the camera or slightly away, one hand lightly touching the cheek, luminous natural skin on a plain light background", "a 3/4 profile close-up of the face and neckline in soft window light, eyes closed, no hands in frame", "seen from directly above: the client lying on the bed, the therapist's hands resting lightly on her cheeks", "a macro close-up of the cheek and jawline with a little cream on the therapist's fingertips, the face partly out of frame", "a wider calm shot of the client resting under a folded towel with the soft treatment room behind (no devices)"],
+    // 같은 레퍼런스: 비쌀수록 색이 적다 (16만 원 = 피치 베이지 + 짙은 초록 하나). 버건디 로즈 = 굵은 제목 + 로즈 상자 반전 글씨 계열
+    palettes: ["nude beige: background #EADCCB, accent #B07A55, text #3B2B22, panels #FFFFFF", "peach beige with deep green (refined): background a soft gradient #F2E2D2 to #FBF6F1, accent #1F5A4A, text #2B2B2B, panels #FFFFFF", "ice blue (winter, moisture): background #D9E8F5, accent #2F4E86, text #1B2A3A, panels #FFFFFF", "burgundy rose: background #F6F2F1, accent #C0565B, deep burgundy #5A1F25 for the headline, text #2B1A1C, panels #FFFFFF"],
+    type: "Headline in an elegant Korean serif (Myeongjo, bold) or a refined English serif, or an extra-bold Korean gothic where the key words sit reversed in white on one small solid accent box (one box at most); body in a clean Korean gothic; prices and discount numbers in an extra-bold gothic. Price lists align like a designer's table: names left, prices right-aligned in one column, rows separated by thin lines or set as rounded pill-shaped rows, with a small grey note under a name only if it is given. Restraint looks expensive: few colors, strict alignment, generous margins. Handwriting only for one short decorative line.",
     tells: "plastic poreless skin or heavy gloss, laser lines or hologram grids over the face, floating 3D water drops or gel blobs, sparkles and glow on everything, a perfectly symmetric ageless average face, pink-to-mint rainbow gradients",
     hierarchy: {
       welcome: "the discount rate or discounted price → a short first-visit headline → the treatment name → the dates → the shop name once at the bottom",
@@ -138,6 +140,30 @@ const RULES: Partial<Record<IndustryId, Rules>> = {
   },
 };
 
+/**
+ * 헬스장·PT (2026-11-24 사용자 헬스장 레퍼런스 6장 "이런 게 헬스장 55,000원짜리 디자인" — 짜임만, 문구·숫자·이름·그림은 옮기지 않음).
+ * 같은 업종이라도 필라테스·요가는 위 fitness(밝고 차분), 그 밖의 헬스장은 이쪽(어두운 헬스장 + 극적인 빛 + 강조색 하나).
+ */
+const GYM: Rules = {
+  hero: "Hero for a gym or personal-training studio: one fit, athletic adult with real, well-defined muscles and natural skin texture (never waxy or plastic), mid-exercise (a deadlift, a dumbbell curl, a kettlebell press) or standing confidently, about 45-60% of the poster, lit by dramatic top light or rim light against a dark, dim gym; the person may stand in front of part of the big headline for depth.",
+  photo: ["a deadlift with the barbell just off the floor, low front angle, a hard spotlight from above", "a dumbbell curl in three-quarter view with strong side rim light", "seen from behind holding a kettlebell, the back lit by a hard side light", "standing confidently facing the camera in front of dim weight racks, light from above"],
+  palettes: ["black and red: background #0E0E0E, accent #E3262E, text #FFFFFF", "black and yellow: background #121212, accent #FFD21F, text #FFFFFF; one key line may sit in black on a solid yellow box", "charcoal and hot orange: background #16120F, accent #FF7A1A, text #FFFFFF, a warm glow rising from below"],
+  type: "Headline in a huge extra-bold condensed Korean gothic in short stacked lines, often slanted, white with the key words in the accent color; a rough grunge or brushed-metal texture is allowed on the biggest headline only. The main price very large in the accent color, an original price small with a strike-through. Body in a clean bold Korean gothic; short benefit lines may sit in small boxes or rows with check marks (never step numbers). A solid black footer band for the shop name.",
+  tells: "waxy plastic skin or impossible muscles, extra fingers, warped barbells, plates or dumbbells, before/after body comparisons, step numbers or badges with numbers that are not in the texts, piling up effects (use one: sparks, light streaks or a top spotlight), an overseas black-and-teal template look",
+  hierarchy: {
+    membership: "the main price (per month or for the period) → the headline → the benefits → the dates",
+    trial: "the trial price (or free) → the headline → how to sign up",
+    pt: "the discounted price → the headline → the benefits",
+    staff: "the photo → the name → qualifications",
+    challenge: "the headline → the dates and the reward",
+  },
+};
+/** 헬스·필라테스·요가 가운데 필라테스·요가 (업종 설명·넣을 글에 그 말이 있으면) — 아니면 헬스장 규칙 */
+const STUDIO_WORDS = /pilates|yoga|barre|필라테스|요가|바레/i;
+export function fitnessKind(hint: string): "studio" | "gym" {
+  return STUDIO_WORDS.test(hint) ? "studio" : "gym";
+}
+
 /** 모든 업종 공통 AI 티 (리서치 4장 · 5-4) */
 const COMMON_TELLS = "the same orange golden-hour light on everything, a perfectly centered symmetric layout, background blur for no reason, sparkles and lens glow everywhere";
 
@@ -152,8 +178,8 @@ export function industryHasPerson(industry: IndustryId | "" | undefined): boolea
  * 사장님 사진이 있거나 사람 소개면 주인공·사진 방향은 넣지 않는다 (그 사진·그 사람을 그대로 씀). 정보 안내면 주인공 줄 대신 상황 줄이 정한다.
  * 의료 업종은 따로 (의료 기법·MED_NO_PEOPLE).
  */
-export function industryLines(industry: IndustryId | "" | undefined, opts: { situation?: string; variant?: number; photo?: boolean; person?: boolean; info?: boolean; medical?: boolean }): string[] {
-  const r = industry ? RULES[industry] : undefined;
+export function industryLines(industry: IndustryId | "" | undefined, opts: { situation?: string; variant?: number; photo?: boolean; person?: boolean; info?: boolean; medical?: boolean; /** 업종 설명 + 넣을 글 (헬스장인지 필라테스·요가인지) */ hint?: string }): string[] {
+  const r = industry === "fitness" && fitnessKind(opts.hint ?? "") === "gym" ? GYM : industry ? RULES[industry] : undefined;
   if (!r || opts.medical) return [];
   const v = Math.max(0, Math.floor(opts.variant ?? 0));
   const key = opts.situation?.split("-").slice(1).join("-") ?? "";

@@ -19,7 +19,7 @@ const PANEL_HERO: Record<string, string> = {
   skin: "a model's face, neck and bare shoulders in a soft 3/4 view, luminous but natural skin with real texture, a calm and confident expression",
   nail: "a graceful hand, or two, showing the finished nails, softly lit, with the wrist and part of the forearm in frame",
   hair: "a model's head and shoulders showing the finished hairstyle, its movement, volume and shine clearly visible",
-  fitness: "one athlete mid-movement (a dumbbell curl or a kettlebell swing, or a pilates or yoga pose on a light palette), fit and real rather than overly muscular, in strong directional side light; the face may be cropped by the top edge",
+  fitness: "one athlete mid-movement (a dumbbell curl or a kettlebell swing on a dark palette, a pilates or yoga pose on a light palette), athletic with real muscle definition and natural skin (never plastic), in strong directional side light; the face may be cropped by the top edge",
 };
 
 const DESIGNS: Record<ResearchLook, (c: Ctx) => string[]> = {

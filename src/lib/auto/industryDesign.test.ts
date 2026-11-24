@@ -43,9 +43,25 @@ describe("업종별 디자인 규칙 → 그림 지시", () => {
       for (let v = 0; v < 4; v++) expect(industryLines(id, { variant: v }).find((l) => l.startsWith("Photo direction")), `${id} ${v}`).not.toMatch(/no people|no faces|no people's faces/i);
     // 피부 4칸은 구도가 서로 달라야 한다 (실제 사이트에서 4장이 같은 장면)
     const skin = [0, 1, 2, 3].map((v) => industryLines("skin", { variant: v }).join(" "));
-    expect(skin[0]).toMatch(/3\/4 profile/);
-    expect(skin[1]).toMatch(/from directly above/);
+    // 2026-11-24 사용자 피부 레퍼런스: 모델 상반신 뷰티 컷이 첫 칸
+    expect(skin[0]).toMatch(/beauty portrait/);
+    expect(skin[1]).toMatch(/3\/4 profile/);
+    expect(skin[2]).toMatch(/from directly above/);
     expect(skin[0]).not.toMatch(/works best/);
+    // 피부 팔레트 넷이 칸마다 다르게 (피치 베이지 + 짙은 초록 · 버건디 로즈 더함)
+    expect(new Set(skin.map((s) => s.match(/Color palette for this industry: ([^:]+):/)?.[1])).size).toBe(4);
+  });
+  // 2026-11-24 사용자 헬스장 레퍼런스 6장 "이런 게 헬스장 55,000원짜리 디자인"
+  it("헬스·필라테스·요가: 필라테스·요가 말이 있으면 밝고 차분하게, 아니면 헬스장 (어두운 바탕 + 강조색 하나 + 극적인 빛)", () => {
+    const gym = industryLines("fitness", { hint: "gym 단단 피트니스 회원권 3개월" }).join("\n");
+    expect(gym).toMatch(/Hero for a gym/);
+    expect(gym).toMatch(/black and red/);
+    expect(gym).toMatch(/never step numbers/);
+    const studio = industryLines("fitness", { hint: "pilates studio 숨결 필라테스" }).join("\n");
+    expect(studio).toMatch(/pilates or yoga studio/);
+    expect(studio).toMatch(/pilates beige/);
+    expect(industryLines("fitness", { hint: "요가원" }).join("\n")).toMatch(/pilates or yoga studio/);
+    expect(fullPrompt({ texts: ["회원권 할인", "단단 피트니스"], art: "collage", subject: "", industry: "gym", aspect: "3:4", look: "minimal", industryId: "fitness" })).toMatch(/Hero for a gym/);
   });
   it("사람이 주인공인 업종", () => {
     expect(industryHasPerson("skin")).toBe(true);
