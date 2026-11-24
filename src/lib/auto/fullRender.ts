@@ -526,7 +526,11 @@ export function repeatProblems(texts: string[], seen: string[], once: string[] =
     if (f.length < 2) continue;
     const head = f.length >= 8 ? f.slice(0, Math.ceil(f.length * 0.6)) : f;
     const n = Math.max(count(f, true), occurrences(head));
-    if (n > 1) out.push(`${o}가 ${n}번 나옴`);
+    // 넣은 글(큰 제목 등)이 이 줄을 품고 있으면 그만큼은 더 나와도 된다
+    // (2026-11-24 헬스 시험: 제목 "회원권 등록하면 PT 1회 무료" + 혜택 줄 "등록하면 PT 1회 무료" → 네 칸 모두 "2번 나옴"으로 떨어짐)
+    // 사장님 줄끼리(날짜 줄과 그 안의 날짜 값)는 세지 않는다 — 같은 값을 두 번 쓴 것이므로
+    const allowed = 1 + texts.map(flat).filter((t) => t !== f && !strict.has(t) && t.includes(head)).length;
+    if (n > allowed) out.push(`${o}가 ${n}번 나옴`);
   }
   // 넣지 않은 문구(AI 감성 문구 등)도 한 번만 (2026-11-20 P-031 세로 시험: "달콤한 겨울의 행복"이 제목 위·가격 옆에 두 번 — 넣은 글만 대조해 못 잡았음).
   // 넣은 글의 조각(꺾인 제목 등)·넣은 글을 품은 줄은 후보에서 빼고, 다른 글과 한 줄로 붙어 읽힌 것도 세려고 이어 붙인 데서 센다.
