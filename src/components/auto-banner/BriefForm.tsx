@@ -397,16 +397,17 @@ export function BriefForm(p: Props) {
         </Row>
       ) : (
       <Row title="어떤 가게인가요?" required error={bad("업종")}>
-        {([false, true] as const).map((later) => (
-          // 2026-11-24 사용자: 홍보물을 많이 돌리지 않는 업종(네일·옷가게·소품)은 따로 빼서 연하게 "추후 업데이트"
-          <div key={String(later)} className={`grid grid-cols-5 gap-x-2 gap-y-4 lg:grid-cols-10 lg:gap-x-3 xl:grid-cols-5 2xl:grid-cols-10 ${later ? "mt-6 border-t border-line pt-5 opacity-60" : ""}`} role="group" aria-label={later ? `업종 ${LATER_LABEL}` : "업종"}>
-            {INDUSTRY_TILES.filter((i) => Boolean(i.later) === later).map((i) => {
+        {/* 2026-11-24 사용자: 홍보물을 많이 돌리지 않는 업종(네일·옷가게·소품)은 연하게 "추후 업데이트" — 처음엔 줄을 따로 뺐다가
+            "세 번째 줄을 두 번째 줄로 올려도 될 듯"으로 같은 칸 묶음 맨 뒤에 이어 둠 */}
+        <div className="grid grid-cols-5 gap-x-2 gap-y-4 lg:grid-cols-10 lg:gap-x-3 xl:grid-cols-5 2xl:grid-cols-10" role="group" aria-label="업종">
+            {INDUSTRY_TILES.map((i) => {
+              const later = Boolean(i.later);
               const on = !later && (i.members as readonly string[]).includes(p.brief.industry);
               // 닫힌 업종은 업데이트 예정 (2026-11-21 사용자 "병원 항목은 닫아줘"). 관리자에게도 닫힌 모습 그대로 (사용자 "병원 한의원이 안 막혀 있어" — 관리자로 사이트를 보며 확인함)
               const closed = later || i.members.every((m) => CLOSED_INDUSTRIES.has(m));
               const note = later ? LATER_LABEL : UPCOMING_LABEL;
               return (
-                <button key={i.key} type="button" disabled={closed} onClick={() => p.onBrief({ industry: i.id, ...(situationById(p.brief.situation)?.industry === i.id ? {} : { situation: "" }) })} aria-pressed={on} aria-label={closed ? `${i.label} ${note}` : undefined} className="group min-w-0 self-start text-center disabled:cursor-not-allowed">
+                <button key={i.key} type="button" disabled={closed} onClick={() => p.onBrief({ industry: i.id, ...(situationById(p.brief.situation)?.industry === i.id ? {} : { situation: "" }) })} aria-pressed={on} aria-label={closed ? `${i.label} ${note}` : undefined} className={`group min-w-0 self-start text-center disabled:cursor-not-allowed ${later ? "opacity-60" : ""}`}>
                   <span className={`relative block aspect-square overflow-hidden rounded-card border-2 transition-colors duration-150 ${closed ? "border-transparent bg-subtle opacity-40" : on ? "border-ink bg-white" : bad("업종") ? "border-danger/40 bg-subtle" : "border-transparent bg-subtle group-hover:border-line"}`}>
                     <Img src={`/create/kinds/${i.img}.webp`} className="h-full w-full object-cover" />
                     {on && <Check small className="absolute right-1.5 top-1.5" />}
@@ -416,8 +417,7 @@ export function BriefForm(p: Props) {
                 </button>
               );
             })}
-          </div>
-        ))}
+        </div>
       </Row>
       )}
 
