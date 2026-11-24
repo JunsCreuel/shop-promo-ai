@@ -33,12 +33,22 @@ export const DEFAULT_LOOKS: readonly CustomerLook[] = ["studio", "retro", "arch"
  * 감성 사진·콜라주·사진 콜라주 (2026-11-19~20) · 스플릿·벤토 그리드·영수증 (2026-11-20 배포 ad65cac 에 잠깐 열렸다 뺌)
  */
 export const LEGACY_LOOKS = ["free", "now", "real", "halves", "bento", "receipt"] as const satisfies readonly FullLook[];
-export type CustomerLook = (typeof CUSTOMER_LOOKS)[number] | (typeof LEGACY_LOOKS)[number] | (typeof MEDICAL_LOOKS)[number] | (typeof EXTRA_LOOKS)[number];
+export type CustomerLook = (typeof CUSTOMER_LOOKS)[number] | (typeof LEGACY_LOOKS)[number] | (typeof MEDICAL_LOOKS)[number] | (typeof EXTRA_LOOKS)[number] | (typeof CODE_LOOKS)[number];
 /**
  * 업종마다 정해 두는 디자인 (2026-11-22 밤샘 리서치 새 기법 + 사용자 "레퍼런스를 하나하나 읽고 기법을 정리해서 포스터 디자인을 더 다양하게"):
  * 레퍼런스 213개에서 뽑은 기법 — 근거·레퍼런스 번호 docs/design/reference-techniques.md. 어느 업종에 나오는지는 INDUSTRY_LOOKS.
  */
 export const EXTRA_LOOKS = ["darktable", "callout", "macro", "bodycrop", "triptych", "mono", "serif", "glyph", "brushv", "typefill", "lineart", "riso", "diner", "popcollage", "scrapbook", "artgrid", "datebig"] as const satisfies readonly FullLook[];
+/**
+ * 코드 템플릿 디자인 (2026-11-22 리서치 새 기법 카드 2-1-6·2-3-6, 사용자 "숫자와 정보가 정확해야 하는 홍보물은 템플릿화가 낫다"):
+ * 가격 카드 · 글 안내판 · 기장 가격표. 그림 AI 없이 화면이 글과 도형으로 그린다(components/code-looks) — 글자가 적은 그대로라 글자 검사가 없다.
+ * 결과 칸 하나로 들어가고 서버로 보내지 않는다 (그래서 ALL_CUSTOMER_LOOKS 에 넣지 않음).
+ */
+export const CODE_LOOKS = ["pricetier", "notice", "lengthguide"] as const;
+export type CodeLook = (typeof CODE_LOOKS)[number];
+export function isCodeLook(v: unknown): v is CodeLook {
+  return typeof v === "string" && (CODE_LOOKS as readonly string[]).includes(v);
+}
 /** 의료 업종군(병원·한의원·치과) 디자인 (2026-11-20 P-029). 일반 디자인 10가지 대신 이것 + 미니멀 */
 export const MEDICAL_LOOKS = ["medgrid", "medchart", "mednotice", "medclean", "medprofile"] as const satisfies readonly FullLook[];
 export const ALL_CUSTOMER_LOOKS = [...CUSTOMER_LOOKS, ...LEGACY_LOOKS, ...MEDICAL_LOOKS, ...EXTRA_LOOKS] as const;
@@ -83,11 +93,15 @@ export const LOOK_INFO: Record<CustomerLook, { name: string; img: string | null 
   scrapbook: { name: "스크랩북", img: null },
   artgrid: { name: "격자 카탈로그", img: null },
   datebig: { name: "큰 날짜", img: null },
+  // 코드 템플릿 (글자가 적은 그대로)
+  pricetier: { name: "가격 카드", img: null },
+  notice: { name: "글 안내판", img: null },
+  lengthguide: { name: "기장 가격표", img: null },
   now: { name: "콜라주", img: "/create/looks/now.webp" },
   real: { name: "사진 콜라주", img: "/create/looks/real.webp" },
 };
 export function isCustomerLook(v: unknown): v is CustomerLook {
-  return typeof v === "string" && (ALL_CUSTOMER_LOOKS as readonly string[]).includes(v);
+  return typeof v === "string" && ((ALL_CUSTOMER_LOOKS as readonly string[]).includes(v) || isCodeLook(v));
 }
 /**
  * 업종별 레퍼런스 (2026-11-20 테스터 의견 "업종을 고르면 디자인을 고를 때 그 업종에서 쓴 레퍼런스가 보여야 하고 싶은 생각이 든다").
@@ -280,20 +294,22 @@ export const LOOK_FAMILY: Record<CustomerLook, "photo" | "type" | "graphic" | "i
   bleed: "photo", macro: "photo", bodycrop: "photo", triptych: "photo", mono: "photo", darktable: "photo", real: "photo", free: "photo",
   studio: "type", serif: "type", glyph: "type", brushv: "type", typefill: "type", minimal: "type",
   arch: "graphic", sticker: "graphic", annotate: "graphic", duotone: "graphic", pattern: "graphic", block: "graphic", retro: "graphic", lineart: "graphic", riso: "graphic", diner: "graphic", popcollage: "graphic", scrapbook: "graphic", now: "graphic", halves: "graphic", bento: "info", receipt: "info",
-  artgrid: "info", callout: "info", datebig: "info",
+  artgrid: "info", callout: "info", datebig: "info", pricetier: "info", notice: "info", lengthguide: "info",
   medgrid: "info", medchart: "info", mednotice: "info", medclean: "info", medprofile: "photo",
 };
-const BASE_LOOKS: readonly CustomerLook[] = [...CUSTOMER_LOOKS, "serif", "lineart", "datebig"];
+// 글 안내판(코드 템플릿)은 업종과 상관없이 휴무·적립·예약 안내에 쓴다 (리서치 SC-13 "모든 업종 공지")
+const BASE_LOOKS: readonly CustomerLook[] = [...CUSTOMER_LOOKS, "serif", "lineart", "datebig", "notice"];
 export const INDUSTRY_LOOKS: Partial<Record<IndustryId, readonly CustomerLook[]>> = {
   // 매거진 커버는 식음료 디자인이라 피부·헤어에서 뺌 (2026-11-22 사용자), 대신 굵지 않은 세리프 화보(SC-11)
-  skin: ["bleed", "macro", "bodycrop", "triptych", "serif", "minimal", "arch", "lineart", "annotate", "sticker", "block", "datebig"],
-  nail: ["bleed", "macro", "bodycrop", "studio", "serif", "minimal", "arch", "sticker", "annotate", "lineart", "scrapbook", "retro", "block", "artgrid", "datebig"],
-  hair: ["bleed", "mono", "triptych", "serif", "typefill", "minimal", "arch", "annotate", "lineart", "sticker", "retro", "artgrid", "datebig"],
-  food: ["bleed", "darktable", "studio", "glyph", "brushv", "minimal", "block", "retro", "sticker", "annotate", "lineart", "diner", "popcollage", "artgrid", "callout", "datebig"],
-  cafe: ["bleed", "macro", "studio", "serif", "typefill", "minimal", "block", "arch", "sticker", "retro", "riso", "diner", "popcollage", "scrapbook", "annotate", "artgrid", "callout", "datebig"],
-  fitness: ["bleed", "bodycrop", "mono", "triptych", "studio", "serif", "typefill", "minimal", "block", "lineart", "sticker", "annotate", "datebig"],
-  academy: ["bleed", "mono", "studio", "glyph", "minimal", "sticker", "annotate", "block", "lineart", "retro", "arch", "duotone", "pattern", "datebig"],
-  store: ["bleed", "macro", "studio", "serif", "typefill", "minimal", "arch", "riso", "popcollage", "scrapbook", "sticker", "block", "retro", "pattern", "annotate", "artgrid", "datebig"],
+  // 가격 카드(SC-22) = 피부·네일·헤어·헬스·학원 할인·회원권 · 기장 가격표 = 헤어 가격표만
+  skin: ["bleed", "macro", "bodycrop", "triptych", "serif", "minimal", "arch", "lineart", "annotate", "sticker", "block", "datebig", "pricetier", "notice"],
+  nail: ["bleed", "macro", "bodycrop", "studio", "serif", "minimal", "arch", "sticker", "annotate", "lineart", "scrapbook", "retro", "block", "artgrid", "datebig", "pricetier", "notice"],
+  hair: ["bleed", "mono", "triptych", "serif", "typefill", "minimal", "arch", "annotate", "lineart", "sticker", "retro", "artgrid", "datebig", "pricetier", "notice", "lengthguide"],
+  food: ["bleed", "darktable", "studio", "glyph", "brushv", "minimal", "block", "retro", "sticker", "annotate", "lineart", "diner", "popcollage", "artgrid", "callout", "datebig", "notice"],
+  cafe: ["bleed", "macro", "studio", "serif", "typefill", "minimal", "block", "arch", "sticker", "retro", "riso", "diner", "popcollage", "scrapbook", "annotate", "artgrid", "callout", "datebig", "notice"],
+  fitness: ["bleed", "bodycrop", "mono", "triptych", "studio", "serif", "typefill", "minimal", "block", "lineart", "sticker", "annotate", "datebig", "pricetier", "notice"],
+  academy: ["bleed", "mono", "studio", "glyph", "minimal", "sticker", "annotate", "block", "lineart", "retro", "arch", "duotone", "pattern", "datebig", "pricetier", "notice"],
+  store: ["bleed", "macro", "studio", "serif", "typefill", "minimal", "arch", "riso", "popcollage", "scrapbook", "sticker", "block", "retro", "pattern", "annotate", "artgrid", "datebig", "notice"],
 };
 /** 업종에서 뺀 디자인과 까닭 (기록·테스트용 — 실제로 고르는 칸은 INDUSTRY_LOOKS) */
 export const INDUSTRY_AVOID: Partial<Record<IndustryId, readonly CustomerLook[]>> = {

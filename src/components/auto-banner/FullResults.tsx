@@ -7,8 +7,12 @@ import { draftTexts, type DraftAspect, type DraftInput } from "@/components/admi
 import { pingFunnel } from "@/components/funnel/ping";
 import { useSaveFiles } from "@/components/ui/saveFiles";
 import { CREDIT_COST, fmtCredits } from "@/lib/credits/plans";
-import { LOOK_INFO, gridTexts, paletteFor, slotLayout, type CustomerLook, type GridCell } from "./fullEngine";
+import { LOOK_INFO, gridTexts, isCodeLook, paletteFor, slotLayout, type CustomerLook, type GridCell } from "./fullEngine";
 import { saveDesign } from "./designsClient";
+import { pxSizeId } from "@/components/banner-editor/templates";
+import { CodeSlot } from "@/components/code-looks/CodeSlot";
+import { codeInput, composeCode, type CodeJobData } from "@/components/code-looks";
+import type { SetItem } from "./compose";
 import { fullDesignPayload } from "./fullSave";
 import { editPayload, type SplitResultLike } from "./splitEdit";
 import { elapsedLabel } from "./makeSteps";
@@ -42,6 +46,8 @@ export type FullJob = {
   photo: string | null;
   /** 격자 카탈로그 칸 = 이름·가격을 적은 메뉴 (2026-11-22) */
   items?: GridCell[];
+  /** 코드 템플릿 칸이 쓰는 주문서 값 (2026-11-22 가격 카드·글 안내판·기장 가격표) */
+  code?: CodeJobData;
   /** 무료 체험: 워터마크 + 긴 변 1600px */
   watermark: boolean;
   shopName: string;
@@ -100,6 +106,11 @@ export function FullResults({ job, saved, onCredits, onSaved, onProgress }: { jo
   // 한 번 연 장은 저장된 편집 디자인을 바로 연다 (다시 나누지 않음). 나눈 뒤 저장만 실패하면 다시 눌렀을 때 나눈 것을 다시 쓴다 (크레딧 두 번 안 씀)
   const router = useRouter();
   const edits = useRef<(string | null)[]>(job.edits ? [...job.edits] : []);
+  /** 코드 템플릿 칸: 그릴 레이어(숨긴 판이 그림 파일로 뽑음) · 다 그린 레이어(편집기로 열 때) */
+  const [codeItems, setCodeItems] = useState<Record<number, { item: SetItem; n: number }>>({});
+  const codeLayers = useRef<Record<number, SetItem>>({});
+  /** 편집기로 바로 열 수 있는 코드 템플릿 칸 (화면 표시용) */
+  const [codeReady, setCodeReady] = useState<Record<number, boolean>>({});
   const splitCache = useRef<Record<number, SplitResultLike>>({});
   const [editing, setEditing] = useState<{ i: number; at: number } | null>(null);
   const [editMsg, setEditMsg] = useState<string | null>(null);
@@ -115,9 +126,27 @@ export function FullResults({ job, saved, onCredits, onSaved, onProgress }: { jo
     if (!s?.image || editing) return;
     const known = edits.current[i];
     if (known) return router.push(`/banner?d=${known}`);
-    setEditing({ i, at: Date.now() });
-    setNow(Date.now());
+    const at = clockNow();
+    setEditing({ i, at });
+    setNow(at);
     setEditMsg(null);
+    // 코드 템플릿 칸은 나누지 않고 그린 레이어 그대로 편집기로 (무료, 글자가 진짜 글자라 바로 고침)
+    const code = codeLayers.current[i];
+    if (code) {
+      try {
+        const saved = await saveDesign(null, { title: `${job.shopName.trim() || "우리 가게"} · 수정`.slice(0, 60), sizeId: pxSizeId(code.size.width, code.size.height), style: "", mode: "editor", background: code.background, layers: code.layers, meta: {} });
+        if (!saved) return setEditMsg("수정 화면을 저장하지 못했어요. 다시 눌러 주세요.");
+        edits.current[i] = saved.id;
+        persist();
+        await queue.current;
+        router.push(`/banner?d=${saved.id}`);
+      } catch {
+        setEditMsg("연결이 끊겼어요.");
+      } finally {
+        setEditing(null);
+      }
+      return;
+    }
     try {
       let split = splitCache.current[i];
       if (!split) {
@@ -146,8 +175,31 @@ export function FullResults({ job, saved, onCredits, onSaved, onProgress }: { jo
   /** 칸마다 몇 번 그렸는지 — 다시 받으면 다른 팔레트·사진 방향 (서버 업종 규칙 variant) */
   const tries = useRef<Record<number, number>>({});
 
+  function codeDone(i: number, item: SetItem, image: string) {
+    if (live.current !== job.id) return;
+    codeLayers.current[i] = item;
+    setCodeReady((m) => ({ ...m, [i]: true }));
+    setCodeItems(({ [i]: _drop, ...rest }) => rest);
+    setSlots((s) => s.map((x, j) => (j === i ? { look: x.look, status: "done", image } : x)));
+    persist();
+  }
+  function codeFail(i: number) {
+    setCodeItems(({ [i]: _drop, ...rest }) => rest);
+    setSlots((s) => s.map((x, j) => (j === i ? { look: x.look, status: "error", message: "이 칸은 만들지 못했어요." } : x)));
+  }
+
   async function draw(i: number, look: CustomerLook, first = false) {
     if (!first) setSlots((s) => s.map((x, j) => (j === i ? { look, status: "loading" } : x)));
+    // 코드 템플릿 (2026-11-22): 서버·그림 AI 없이 화면이 그린다 — 크레딧·쿠폰을 쓰지 않고, 다시 받으면 다음 색
+    if (isCodeLook(look)) {
+      const variant = i + 4 * (tries.current[i] ?? 0);
+      tries.current[i] = (tries.current[i] ?? 0) + 1;
+      delete codeLayers.current[i];
+      setCodeReady((m) => ({ ...m, [i]: false }));
+      const item = composeCode(look, codeInput(job.draft, job.items ?? [], job.code, job.industry, variant), job.aspect);
+      setCodeItems((m) => ({ ...m, [i]: { item, n: variant } }));
+      return;
+    }
     try {
       const layout = slotLayout(i);
       const image = drafts.current[i] ?? (drafts.current[i] = await draftImage(job.draft, job.aspect, paletteFor(job.industry, i), layout));
@@ -231,7 +283,7 @@ export function FullResults({ job, saved, onCredits, onSaved, onProgress }: { jo
               {s.status !== "loading" && (
                 <button type="button" onClick={() => void draw(i, s.look)} className="press inline-flex h-9 items-center rounded-btn px-2 text-sm text-muted hover:bg-subtle hover:text-ink">
                   {/* 검사를 못 통과한 칸은 서버가 쿠폰을 돌려줘 무료, 다 그린 칸은 한 장 다시 그리기 크레딧 */}
-                  {s.status === "error" ? "다시 받기" : `이 칸 다시 받기 · ${fmtCredits(CREDIT_COST.redraw)}크레딧`}
+                  {s.status === "error" ? "다시 받기" : isCodeLook(s.look) ? "다른 색으로 받기" : `이 칸 다시 받기 · ${fmtCredits(CREDIT_COST.redraw)}크레딧`}
                 </button>
               )}
             </div>
@@ -256,7 +308,7 @@ export function FullResults({ job, saved, onCredits, onSaved, onProgress }: { jo
                     <span className="inline-block h-4 w-4 animate-spin rounded-full border-2 border-line border-t-ink" aria-hidden />
                     {`수정 화면 준비 중 · ${elapsedLabel(now - editing.at)}`}
                   </>
-                ) : edits.current[picked] ? (
+                ) : edits.current[picked] || codeReady[picked] ? (
                   "글자·위치 고치기"
                 ) : (
                   `글자·위치 고치기 · ${fmtCredits(CREDIT_COST.split)}크레딧`
@@ -279,8 +331,17 @@ export function FullResults({ job, saved, onCredits, onSaved, onProgress }: { jo
           </div>
         </section>
       )}
+      {/* 코드 템플릿 칸을 그림 파일로 뽑는 숨긴 판 */}
+      {Object.entries(codeItems).map(([k, c]) => (
+        <CodeSlot key={`${k}-${c.n}`} item={c.item} onDone={(url) => codeDone(Number(k), c.item, url)} onFail={() => codeFail(Number(k))} />
+      ))}
     </div>
   );
+}
+
+/** 지금 시각 (누를 때만 부름 — 화면을 그리는 중에는 부르지 않는다) */
+function clockNow(): number {
+  return Date.now();
 }
 
 /** 무료 체험 미리보기 위 워터마크 (다운로드 파일에도 같은 글자를 그림) */

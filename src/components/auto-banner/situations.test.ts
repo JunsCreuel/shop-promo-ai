@@ -146,7 +146,7 @@ describe("업종군 · 의료 기법", () => {
     expect(lookChoices("clinic", situationById("clinic-staff"))).toContain("medprofile");
     expect(lookChoices("clinic", situationById("clinic-condition"))).not.toContain("medprofile");
     // 기타 업종 = 있던 디자인 10가지 + 업종 무관하게 쓰이는 레퍼런스 기법 셋 (2026-11-22)
-    expect(lookChoices("etc", undefined)).toEqual([...CUSTOMER_LOOKS, "serif", "lineart", "datebig"]);
+    expect(lookChoices("etc", undefined)).toEqual([...CUSTOMER_LOOKS, "serif", "lineart", "datebig", "notice"]);
   });
 });
 

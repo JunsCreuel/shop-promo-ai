@@ -304,6 +304,50 @@ export function LookSketch({ look }: { look: CustomerLook }) {
             ))}
           </>
         )}
+        {look === "pricetier" && (
+          <>
+            {/* 위 제목 · 가운데 조건 줄 · 아래 가격 카드 셋(가운데 강조 테두리) · 맨 아래 띠 */}
+            <path d="M10 12h34M10 20h26" className={line} strokeWidth="2.6" />
+            <path d="M10 34h40M10 41h32" className={line} strokeWidth="1" />
+            {[8, 30, 52].map((x) => (
+              <rect key={x} x={x} y="54" width="20" height="26" rx="3" className={line} strokeWidth={x === 30 ? 2 : 1.2} />
+            ))}
+            {[8, 30, 52].map((x) => (
+              <path key={`p${x}`} d={`M${x + 4} 61h12M${x + 4} 67h8M${x + 3} 74h14`} className={line} strokeWidth="1" />
+            ))}
+            <path d="M2 88h76" className={line} />
+          </>
+        )}
+        {look === "notice" && (
+          <>
+            {/* 작은 가게 이름 · 큰 제목 · 짧은 선 · 둥근 막대 넷 · 날짜 칩 */}
+            <path d="M34 12h12" className={line} />
+            <path d="M18 22h44M24 30h32" className={line} strokeWidth="2.6" />
+            <path d="M36 38h8" className={line} />
+            {[46, 56, 66, 76].map((y) => (
+              <rect key={y} x="12" y={y} width="56" height="7" rx="3.5" className={line} />
+            ))}
+            <rect x="28" y="88" width="24" height="6" rx="3" className={line} />
+          </>
+        )}
+        {look === "lengthguide" && (
+          <>
+            {/* 가게 이름 · 두 단 가격표(점선) · 아래 기장 실루엣 넷 */}
+            <path d="M32 10h16" className={line} />
+            {[22, 30, 38, 46].map((y) => (
+              <g key={y}>
+                <path d={`M8 ${y}h10M28 ${y}h7M44 ${y}h10M64 ${y}h7`} className={line} strokeWidth="1" />
+                <path d={`M19 ${y}h8M55 ${y}h8`} className={line} strokeWidth="0.8" strokeDasharray="1 1.5" />
+              </g>
+            ))}
+            {[16, 32, 48, 64].map((x, i) => (
+              <g key={x}>
+                <circle cx={x} cy="64" r="4" className={line} />
+                <path d={`M${x - 5} 64v${6 + i * 5}M${x + 5} 64v${6 + i * 5}`} className={line} strokeWidth="1" />
+              </g>
+            ))}
+          </>
+        )}
         {look === "datebig" && (
           <>
             {/* 가장 큰 날짜 숫자 · 평면 그림 하나 */}

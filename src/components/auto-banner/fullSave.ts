@@ -5,6 +5,16 @@ import type { SavePayload, SavedDesign } from "./designsClient";
 import type { FullJob } from "./FullResults";
 import { isCustomerLook, type CustomerLook, type GridCell } from "./fullEngine";
 import { situationById } from "./situations";
+import type { CodeJobData } from "@/components/code-looks";
+
+const str = (v: unknown, max: number) => (typeof v === "string" ? v.slice(0, max) : "");
+/** 저장된 코드 템플릿 값 되살리기 (모양이 틀리면 버림) */
+function codeOf(v: unknown): CodeJobData | undefined {
+  if (!v || typeof v !== "object") return undefined;
+  const o = v as Record<string, unknown>;
+  const extras = o.extras && typeof o.extras === "object" ? Object.fromEntries(Object.entries(o.extras as Record<string, unknown>).filter(([, x]) => typeof x === "string").map(([k, x]) => [k.slice(0, 20), (x as string).slice(0, 400)]).slice(0, 12)) : {};
+  return { lines: Array.isArray(o.lines) ? o.lines.filter((x): x is string => typeof x === "string").slice(0, 5).map((x) => x.slice(0, 60)) : [], period: str(o.period, 60), phone: str(o.phone, 30), address: str(o.address, 80), extras };
+}
 
 /**
  * 새 홍보물(전체 렌더) 저장·되살리기 (2026-11-19 보안 점검 1번 "데이터 저장 위치"):
@@ -30,6 +40,8 @@ type FullMeta = {
   edits?: (string | null)[];
   /** 격자 카탈로그 칸 (2026-11-22) */
   items?: GridCell[];
+  /** 코드 템플릿 칸 값 (2026-11-22, 다시 열어 다른 색으로 받기용) */
+  code?: CodeJobData;
 };
 
 function imageLayer(src: string, aspect: DraftAspect): Layer {
@@ -48,7 +60,7 @@ export function fullTitle(job: Pick<FullJob, "draft" | "situation" | "shopName">
 
 export function fullDesignPayload(job: FullJob, images: (string | null)[], thumb?: string): SavePayload {
   const pages = images.map((src) => ({ background: "#ffffff", layers: src ? [imageLayer(src, job.aspect)] : [] }));
-  const meta: FullMeta = { v: 1, looks: job.looks, aspect: job.aspect, draft: job.draft, industry: job.industry, industryEn: job.industryEn, subject: job.subject, bigWord: job.bigWord, noMood: job.noMood, watermark: job.watermark, shopName: job.shopName, ...(job.items?.length ? { items: job.items } : {}), ...(job.edits?.some(Boolean) ? { edits: job.edits.map((e) => e ?? null) } : {}) };
+  const meta: FullMeta = { v: 1, looks: job.looks, aspect: job.aspect, draft: job.draft, industry: job.industry, industryEn: job.industryEn, subject: job.subject, bigWord: job.bigWord, noMood: job.noMood, watermark: job.watermark, shopName: job.shopName, ...(job.items?.length ? { items: job.items } : {}), ...(job.code ? { code: job.code } : {}), ...(job.edits?.some(Boolean) ? { edits: job.edits.map((e) => e ?? null) } : {}) };
   return { title: fullTitle(job), sizeId: job.sizeId, style: "", mode: FULL_MODE, background: "#ffffff", layers: pages[0]?.layers ?? [], pages, meta: { full: meta }, ...(thumb ? { thumb } : {}) };
 }
 
@@ -79,6 +91,7 @@ export function fullJobFromDesign(d: SavedDesign): { job: Omit<FullJob, "id">; s
       shopName: m.shopName ?? "",
       // 격자 카탈로그 칸: 이름·가격 글만 (다시 열었을 때 다른 디자인 받기용)
       items: Array.isArray(m.items) ? m.items.filter((it) => typeof it?.name === "string" && typeof it?.price === "string").slice(0, 6).map((it) => ({ name: it.name.slice(0, 24), price: it.price.slice(0, 14) })) : [],
+      code: codeOf(m.code),
       designId: d.id,
       edits: Array.isArray(m.edits) ? m.edits.map((e) => (typeof e === "string" && /^[A-Za-z0-9_-]{6,40}$/.test(e) ? e : null)) : [],
     },
