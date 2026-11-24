@@ -109,19 +109,20 @@ export function isCustomerLook(v: unknown): v is CustomerLook {
  * 지금: 콜라주는 업종 예시 8개(시험 화면 콜라주), 매거진 커버·감성 사진·사진 콜라주는 기본 그림의 업종만 — 나머지는 새 엔진으로 만들어 채운다.
  */
 export const INDUSTRY_LOOK_REFS: Partial<Record<IndustryId, readonly CustomerLook[]>> = {
+  // 2026-11-22~24 레퍼런스 기법 예시 (실제 사이트 시험 결과, 가짜 가게): 음식점 한상 다크·세로 붓글씨·선 드로잉·큰 날짜 · 네일 격자 카탈로그·질감 접사 · 헤어 세리프 화보 · 헬스 부분 클로즈업·흑백·3단·글자 채우기 · 카페 리소·스크랩북·다이너·팝 콜라주
   // 2026-11-20 업종별 예시 (실제 사이트 엔진, 가짜 가게, 디자인 8가지 × 7업종 — 사용자 "나머지 7개 업종도 완성시켜줘").
   // 헤어 = 얼굴이 보이는 모델 · 네일 = 시술 받은 손 (사용자 지적으로 다시 그림). 빠진 칸은 흠이 있어 뺀 것(짜임 그림으로 보임).
   skin: ["studio", "retro", "arch", "sticker", "annotate", "duotone", "pattern", "bleed", "block"],
-  nail: ["studio", "retro", "arch", "sticker", "annotate", "duotone", "pattern", "bleed", "block"],
-  hair: ["studio", "retro", "arch", "sticker", "annotate", "duotone", "pattern", "bleed", "block", "minimal"],
-  fitness: ["studio", "retro", "arch", "sticker", "annotate", "duotone", "pattern", "bleed", "block", "minimal"],
+  nail: ["studio", "retro", "arch", "sticker", "annotate", "duotone", "pattern", "bleed", "block", "artgrid", "macro"],
+  hair: ["studio", "retro", "arch", "sticker", "annotate", "duotone", "pattern", "bleed", "block", "minimal", "serif"],
+  fitness: ["studio", "retro", "arch", "sticker", "annotate", "duotone", "pattern", "bleed", "block", "minimal", "bodycrop", "mono", "triptych", "typefill"],
   clinic: ["studio", "retro", "arch", "sticker", "annotate", "duotone", "pattern", "bleed", "block"],
   academy: ["studio", "retro", "arch", "sticker", "annotate", "duotone", "pattern", "bleed", "block", "minimal"],
   store: ["studio", "retro", "arch", "sticker", "annotate", "duotone", "pattern", "bleed", "block"],
   // 2026-11-20 카페 시험 12장 중 9장 (스티커 배지 = 원 배지 아래 글자 뒤집힘 · 손글씨 메모 = 검사 탈락 · 미니멀 = 글 두 번 → 지시문 고친 뒤 다시)
-  cafe: ["studio", "retro", "arch", "sticker", "duotone", "pattern", "bleed", "block"],
+  cafe: ["studio", "retro", "arch", "sticker", "duotone", "pattern", "bleed", "block", "riso", "scrapbook", "diner", "popcollage"],
   // 2026-11-20 버거 시험 10장 중 8장 (상품 크게 바꾼 뒤, 듀오톤·미니멀은 목업으로 그려져 뺌 → 지시문 고친 뒤 다시)
-  food: ["studio", "retro", "arch", "sticker", "annotate", "duotone", "pattern", "bleed", "block"],
+  food: ["studio", "retro", "arch", "sticker", "annotate", "duotone", "pattern", "bleed", "block", "darktable", "brushv", "lineart", "datebig"],
 };
 
 /**
