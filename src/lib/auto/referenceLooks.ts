@@ -218,7 +218,8 @@ const DESIGNS: Record<ResearchLook, (c: Ctx) => string[]> = {
     return [
       "Technique: photo with a highlight band.",
       `One photograph fills the top two thirds: ${f === "gym" ? "a muscular athlete seen from behind holding a kettlebell or a dumbbell, the back lit by a hard side light against a dark textured wall" : PROMO_HERO[f] + ", on a bright, clean background"}.`,
-      `Over the lower part of the photo, the headline in two or three short stacked lines, huge and centered, ${f === "gym" ? "in an extra-bold gothic, white and the accent color, the middle line in black on a solid accent-colored box" : "in an extra-bold gothic in the deep text color, one line reversed in white on a solid accent-colored box"}.`,
+      // 2026-11-24 피부 시험: 머리글 자리가 없어 머리글을 빼먹고 "빠진 글"로 탈락
+      `Over the lower part of the photo: the label text in a small pill, then the headline in two or three short stacked lines, huge and centered, ${f === "gym" ? "in an extra-bold gothic, white and the accent color, the middle line in black on a solid accent-colored box" : "in an extra-bold gothic in the deep text color, one line reversed in white on a solid accent-colored box"}.`,
       `The bottom third is a solid ${f === "gym" ? "near-black" : "deep accent-colored"} band: the offer and benefit lines (one to three) with the key words in the accent color${f === "gym" ? " and a thin underline" : " in white"}, then the shop name and the phone number large on one line with a small phone icon, the address small below — only those among the given texts.`,
       itemRows(c, "Inside the band, above the shop name, a compact price list"),
       "No other boxes, badges or decorations.",

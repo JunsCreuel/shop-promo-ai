@@ -106,7 +106,7 @@ export const INDUSTRY_LOOK_REFS: Partial<Record<IndustryId, readonly CustomerLoo
   // 2026-11-20 업종별 예시 (실제 사이트 엔진, 가짜 가게, 디자인 8가지 × 7업종 — 사용자 "나머지 7개 업종도 완성시켜줘").
   // 헤어 = 얼굴이 보이는 모델 · 네일 = 시술 받은 손 (사용자 지적으로 다시 그림). 빠진 칸은 흠이 있어 뺀 것(짜임 그림으로 보임).
   // 2026-11-24 피부 레퍼런스 기법 예시 7장 (실제 사이트, 가짜 가게 "결 스킨랩"·"온결 스킨")
-  skin: ["studio", "retro", "arch", "sticker", "annotate", "duotone", "pattern", "bleed", "block", "macro", "bodycrop", "triptych", "serif", "infopanel", "minimal"],
+  skin: ["studio", "retro", "arch", "sticker", "annotate", "duotone", "pattern", "bleed", "block", "macro", "bodycrop", "triptych", "serif", "infopanel", "minimal", "promohero", "promolist"],
   nail: ["studio", "retro", "arch", "sticker", "annotate", "duotone", "pattern", "bleed", "block", "macro"],
   hair: ["studio", "retro", "arch", "sticker", "annotate", "duotone", "pattern", "bleed", "block", "minimal", "serif"],
   fitness: ["studio", "retro", "arch", "sticker", "annotate", "duotone", "pattern", "bleed", "block", "minimal", "bodycrop", "mono", "triptych"],
