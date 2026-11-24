@@ -121,7 +121,7 @@ export default function TermsPage() {
 
       <Section title="제10조 (서비스 변경·중단)">
         <p>
-          점검, 장애, 외부 서비스(Google Firebase, Anthropic, fal.ai, 결제대행사 등) 문제로 서비스가 잠시 멈출 수 있습니다. 미리 알 수 있는
+          점검, 장애, 외부 클라우드·AI 서비스나 결제대행사 문제로 서비스가 잠시 멈출 수 있습니다. 미리 알 수 있는
           점검은 화면으로 알려 드립니다. 기능·요금제를 바꿀 때는 시행 전에 알려 드립니다.
         </p>
       </Section>
