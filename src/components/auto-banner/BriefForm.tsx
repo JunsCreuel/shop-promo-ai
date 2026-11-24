@@ -151,6 +151,11 @@ const GOODS: Good[] = [
         <Img src="/create/goods/blogphoto-grinder.webp" className={`absolute w-[66%] translate-x-[12%] translate-y-[20%] rotate-[3deg] ${shot}`} />
       </>
     ),
+    // 카페는 기본 그림(라떼·그라인더) 그대로, 음식점·헬스는 정보성 글로 그린 사진 두 장
+    imgFor: {
+      food: <BlogPair a="/create/goods/blogphoto-food-stew.webp" b="/create/goods/blogphoto-food-clam.webp" />,
+      fitness: <BlogPair a="/create/goods/blogphoto-fitness-dumbbell.webp" b="/create/goods/blogphoto-fitness-rack.webp" />,
+    },
   },
   // 메뉴판 (2026-11-21 열림, productRules MENU_OPEN): 그림 = 메뉴판 시험 결과 국밥 차림표 · 카페 격자형
   {
@@ -183,6 +188,11 @@ const GOODS: Good[] = [
         <Img src="/create/goods/coupon-ticket.webp" className={`absolute w-[74%] translate-x-[8%] translate-y-[16%] rotate-[3deg] ${shot}`} />
       </>
     ),
+    imgFor: {
+      food: <Img src="/create/goods/coupon-food.webp" className={`w-[86%] ${shot}`} />,
+      cafe: <Img src="/create/goods/coupon-cafe.webp" className={`w-[86%] ${shot}`} />,
+      fitness: <Img src="/create/goods/coupon-fitness.webp" className={`w-[86%] ${shot}`} />,
+    },
   },
   // 닫힌 상품 (업데이트 예정): 카드뉴스는 예전 방식이라 (productRules CARDS_OPEN, 관리자만), 상세페이지는 아직 없음
   {
@@ -796,6 +806,16 @@ function Pair({ a, b }: { a: string; b: string }) {
     <>
       <Img src={a} className={`absolute h-[58%] w-auto -translate-x-[14%] translate-y-[4%] -rotate-[6deg] ${shot}`} />
       <Img src={b} className={`absolute h-[58%] w-auto translate-x-[14%] -translate-y-[4%] rotate-[3deg] ${shot}`} />
+    </>
+  );
+}
+
+/** 블로그 사진 두 장 (가로 4:3, 기본 블로그 카드와 같은 겹침) */
+function BlogPair({ a, b }: { a: string; b: string }) {
+  return (
+    <>
+      <Img src={a} className={`absolute w-[66%] -translate-x-[12%] -translate-y-[20%] -rotate-[4deg] ${shot}`} />
+      <Img src={b} className={`absolute w-[66%] translate-x-[12%] translate-y-[20%] rotate-[3deg] ${shot}`} />
     </>
   );
 }
