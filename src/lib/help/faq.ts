@@ -34,10 +34,10 @@ export const HELP_ARTICLES: HelpArticle[] = [
     cat: "about",
     q: "PROMO는 어떤 서비스인가요?",
     updated: N,
-    lead: "가게 이름과 알릴 내용을 적으면 서로 다른 디자인 4개가 나오는 홍보물 제작 서비스예요. 가격·전화번호는 적은 그대로 들어가요.",
+    lead: "가게 이름과 알릴 내용을 적으면 서로 다른 디자인이 나오는 홍보물 제작 서비스예요. 가격·전화번호는 적은 그대로 들어가요.",
     sections: [
       { title: "만들 수 있는 것", body: ["포스터, 전단지, 웹 광고배너(가로 16:9), 인스타 피드(1:1), 메뉴판, 쿠폰(스탬프 적립 카드·할인권), 블로그 사진을 만들 수 있어요.", `인스타 카드뉴스 세트는 ${perkLabel("cards") === "유료 전용" ? "유료 요금제" : perkLabel("cards").replace(" 전용", "")}에서 만들 수 있어요.`] },
-      { title: "이렇게 진행돼요", steps: ["만들 것을 고르고 가게 이름·업종·알릴 내용을 적어요.", "만들기를 누르면 서로 다른 디자인 4개가 나와요.", "마음에 드는 디자인을 눌러 크게 보고 다운로드해요."] },
+      { title: "이렇게 진행돼요", steps: ["만들 것을 고르고 가게 이름·업종·알릴 내용을 적어요.", "만들기를 누르면 디자인 2개가 나오고, 원하면 2개를 더 받아요.", "마음에 드는 디자인을 눌러 크게 보고 다운로드해요."] },
     ],
   },
   {
@@ -45,9 +45,9 @@ export const HELP_ARTICLES: HelpArticle[] = [
     cat: "about",
     q: "디자인을 몰라도 쓸 수 있나요?",
     updated: N,
-    lead: "네. 배치·글꼴·색은 PROMO가 정해요. 사장님은 디자인 4개 중에서 고르기만 하면 돼요.",
+    lead: "네. 배치·글꼴·색은 PROMO가 정해요. 사장님은 나온 디자인 중에서 고르기만 하면 돼요.",
     sections: [
-      { title: "고르는 것", body: ["디자인 4개는 서로 다른 방향으로 나와요. 만들기 화면의 디자인 칸에서 원하는 느낌을 미리 고를 수도 있어요."] },
+      { title: "고르는 것", body: ["디자인은 서로 다른 방향으로 나와요. 만들기 화면의 디자인 칸에서 원하는 느낌을 2개까지 미리 고를 수도 있어요."] },
       { title: "고치는 것", body: ["마음에 안 드는 디자인은 그 칸만 다른 디자인으로 바꿀 수 있어요. 전단지·X배너·현수막은 말로 고치거나 편집기에서 글자를 눌러 바로 고칠 수 있어요."] },
     ],
   },
@@ -56,14 +56,14 @@ export const HELP_ARTICLES: HelpArticle[] = [
     cat: "make",
     q: "홍보물은 어떻게 만드나요?",
     updated: N,
-    lead: "만들기 화면에서 칸을 채우고 만들기를 누르면 디자인 4개가 나와요.",
+    lead: "만들기 화면에서 칸을 채우고 만들기를 누르면 디자인 2개가 나와요.",
     sections: [
       {
         title: "만드는 순서",
         steps: [
           "만들기 화면에서 만들 것(포스터·SNS 피드·전단지·X배너·현수막)을 골라요.",
           "가게 이름, 업종, 알릴 내용을 적어요. 메뉴·가격, 혜택·기간, 전화·주소는 있으면 적어요.",
-          "만들기를 누르면 서로 다른 디자인 4개가 하나씩 나와요. 전단지·X배너·현수막은 시안 4장 중 하나를 고르면 마무리돼요.",
+          "만들기를 누르면 디자인 2개가 하나씩 나오고, 디자인 2개 더 받기로 2개를 더 받아요. 전단지·X배너·현수막은 시안 4장 중 하나를 고르면 마무리돼요.",
           "마음에 드는 디자인을 눌러 크게 보고 다운로드해요.",
         ],
       },
@@ -99,11 +99,11 @@ export const HELP_ARTICLES: HelpArticle[] = [
     cat: "credit",
     q: "크레딧은 어떻게 쓰이나요?",
     updated: P,
-    lead: `포스터·SNS 피드는 새 홍보물 한 번(서로 다른 디자인 4개 중 고르기)에 ${fmtCredits(CREDIT_COST.full)}크레딧을 써요. 편집기에서 직접 고치고 다운로드하는 건 크레딧을 쓰지 않아요.`,
+    lead: `포스터·SNS 피드는 새 홍보물 한 번(디자인 2개 + 2개 더)에 ${fmtCredits(CREDIT_COST.full)}크레딧을 써요. 편집기에서 직접 고치고 다운로드하는 건 크레딧을 쓰지 않아요.`,
     sections: [
       {
         title: "크레딧을 쓰는 곳",
-        steps: [`포스터·SNS 피드 새 홍보물 (디자인 4개 중 고르기): ${fmtCredits(CREDIT_COST.full)}크레딧 · 휴무·시간표·가격표 같은 안내문은 디자인 2개 ${fmtCredits(CREDIT_COST.fullNotice)}크레딧 · 무료 체험은 디자인 2개 ${fmtCredits(CREDIT_COST.fullTrial)}크레딧`, `이 칸 다시 받기 (한 칸): ${fmtCredits(CREDIT_COST.redraw)}크레딧`, `글자·위치 고치기 (한 장, 한 번 연 장은 다시 무료): ${fmtCredits(CREDIT_COST.split)}크레딧`, `사진 속 물건 따로 옮기기 (한 번): ${fmtCredits(CREDIT_COST.detach)}크레딧`, `사진 편집 (한 번): 배경 지우기 ${fmtCredits(CREDIT_COST.photoCut)} · 선명하게 ${fmtCredits(CREDIT_COST.photoSharp)} · 스튜디오 사진으로 ${fmtCredits(CREDIT_COST.photoStudio)}크레딧`, `전단지·X배너·현수막 새 디자인 (시안 4장 + 고른 시안 마무리): ${fmtCredits(CREDIT_COST.analyze)}크레딧`, `말로 고치기: ${fmtCredits(CREDIT_COST.edit)}크레딧`, `인스타 카드뉴스 한 세트 (6장): ${fmtCredits(cardsCost(6))}크레딧`, `블로그 사진 (정보성 글을 읽고 어울리는 사진 ${BLOG_PHOTOS_FREE}장까지, 유료 요금제): ${fmtCredits(CREDIT_COST.blogPhotos)}크레딧 · 그 뒤 한 장 다시 그리기 ${fmtCredits(CREDIT_COST.blogPhoto)}크레딧`, `메뉴판 (음식점·카페, 디자인 2장): ${fmtCredits(CREDIT_COST.menu)}크레딧`, `쿠폰 (스탬프 적립 카드·할인권, 같은 쿠폰은 처음 다운로드 때 한 번만): ${fmtCredits(CREDIT_COST.coupon)}크레딧`, `인쇄용 고화질 (유료 요금제): 사진 1장 처음 한 번 ${fmtCredits(CREDIT_COST.upscale)}크레딧`, "편집기에서 직접 고치기·다운로드: 0크레딧"],
+        steps: [`포스터·SNS 피드 새 홍보물 (디자인 2개 + 2개 더): ${fmtCredits(CREDIT_COST.full)}크레딧 · 휴무·시간표·가격표 같은 안내문은 디자인 2개 ${fmtCredits(CREDIT_COST.fullNotice)}크레딧 · 무료 체험은 디자인 2개 ${fmtCredits(CREDIT_COST.fullTrial)}크레딧`, `이 칸 다시 받기 (한 칸): ${fmtCredits(CREDIT_COST.redraw)}크레딧`, `글자·위치 고치기 (한 장, 한 번 연 장은 다시 무료): ${fmtCredits(CREDIT_COST.split)}크레딧`, `사진 속 물건 따로 옮기기 (한 번): ${fmtCredits(CREDIT_COST.detach)}크레딧`, `사진 편집 (한 번): 배경 지우기 ${fmtCredits(CREDIT_COST.photoCut)} · 선명하게 ${fmtCredits(CREDIT_COST.photoSharp)} · 스튜디오 사진으로 ${fmtCredits(CREDIT_COST.photoStudio)}크레딧`, `전단지·X배너·현수막 새 디자인 (시안 4장 + 고른 시안 마무리): ${fmtCredits(CREDIT_COST.analyze)}크레딧`, `말로 고치기: ${fmtCredits(CREDIT_COST.edit)}크레딧`, `인스타 카드뉴스 한 세트 (6장): ${fmtCredits(cardsCost(6))}크레딧`, `블로그 사진 (정보성 글을 읽고 어울리는 사진 ${BLOG_PHOTOS_FREE}장까지, 유료 요금제): ${fmtCredits(CREDIT_COST.blogPhotos)}크레딧 · 그 뒤 한 장 다시 그리기 ${fmtCredits(CREDIT_COST.blogPhoto)}크레딧`, `메뉴판 (음식점·카페, 디자인 2장): ${fmtCredits(CREDIT_COST.menu)}크레딧`, `쿠폰 (스탬프 적립 카드·할인권, 같은 쿠폰은 처음 다운로드 때 한 번만): ${fmtCredits(CREDIT_COST.coupon)}크레딧`, `인쇄용 고화질 (유료 요금제): 사진 1장 처음 한 번 ${fmtCredits(CREDIT_COST.upscale)}크레딧`, "편집기에서 직접 고치기·다운로드: 0크레딧"],
       },
       { title: "실패했을 때", body: ["만들다가 실패하거나 글자 확인을 통과하지 못하면 그 몫의 크레딧을 돌려 드려요."] },
     ],

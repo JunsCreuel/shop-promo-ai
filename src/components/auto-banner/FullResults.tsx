@@ -9,13 +9,15 @@ import { useSaveFiles } from "@/components/ui/saveFiles";
 import { CREDIT_COST, fmtCredits } from "@/lib/credits/plans";
 import { ITEM_LOOKS, LOOK_INFO, lookTexts, paletteFor, slotLayout, type Contact, type CustomerLook, type GridCell } from "./fullEngine";
 import { saveDesign } from "./designsClient";
-import { fullDesignPayload } from "./fullSave";
+import { firstShown, fullDesignPayload } from "./fullSave";
 import { editPayload, type SplitResultLike } from "./splitEdit";
 import { elapsedLabel } from "./makeSteps";
 import type { IndustryId } from "./brief";
 
 /**
- * 새 홍보물 결과 (2026-11-19 손님 화면 연결): 서로 다른 기법 4장(무료 체험 2장)을 한꺼번에 그리고 오는 대로 보여 준다.
+ * 새 홍보물 결과 (2026-11-19 손님 화면 연결): 서로 다른 기법 4장(무료 체험 2장)을 그리고 오는 대로 보여 준다.
+ * ③ 2026-11-24 사용자 "디자인 2개 먼저, 2개는 원할 때": 4장짜리는 처음 2칸만 그리고, 나머지 2칸은 "디자인 2개 더 받기"로 같은 쿠폰을 써서 그린다.
+ *   쿠폰은 처음 그리는 칸 · 검사에서 떨어진 칸 · "2개 더"에만 쓴다 (다 그린 칸 다시 받기는 크레딧 — "2개 더" 몫을 몰래 쓰지 않게).
  * 하나를 누르면 크게 보고 다운로드 · 다시 그리기(쿠폰이 남으면 무료, 아니면 150크레딧).
  * 서버(/api/auto/full)가 글자 검사를 통과한 그림만 준다. 못 통과하면 그 칸은 "다시 그리기" (쓴 쿠폰·크레딧은 서버가 돌려줌).
  */
@@ -51,16 +53,22 @@ export type FullJob = {
   designId?: string | null;
   /** 장마다 "수정"으로 연 편집 디자인 (한 번 연 장은 다시 나누지 않고 그 디자인을 연다, 2026-11-19) */
   edits?: (string | null)[];
+  /** ③ 지금까지 보여 준 칸 수 (다시 열었을 때, 없으면 전부) */
+  shown?: number;
+  /** 쿠폰 기한 (지나면 "2개 더"가 크레딧) */
+  ticketUntil?: number;
 };
 
-type Slot = { look: CustomerLook; status: "loading" | "done" | "error"; image?: string; message?: string };
+/** wait = 아직 안 그린 칸 ("디자인 2개 더 받기"로 그림, 화면·진행 패널에 안 나옴) */
+type Slot = { look: CustomerLook; status: "loading" | "done" | "error" | "wait"; image?: string; message?: string };
 
 const ASPECT_CLASS: Record<DraftAspect, string> = { "1:1": "aspect-square", "4:5": "aspect-[4/5]", "3:4": "aspect-[3/4]", "16:9": "aspect-video", "9:16": "aspect-[9/16]" };
 
-export function FullResults({ job, saved, onCredits, onSaved, onProgress }: { job: FullJob; saved?: (string | null)[]; onCredits?: (credits: number | null) => void; onSaved?: (designId: string) => void; onProgress?: (states: Slot["status"][]) => void }) {
-  // 다시 열었으면 저장된 그림 그대로 (그리지 않음), 새로 만들면 장수만큼 "제작 중"
+export function FullResults({ job, saved, onCredits, onSaved, onProgress }: { job: FullJob; saved?: (string | null)[]; onCredits?: (credits: number | null) => void; onSaved?: (designId: string) => void; onProgress?: (states: ("loading" | "done" | "error")[]) => void }) {
+  // 다시 열었으면 저장된 그림 그대로 (그리지 않음), 새로 만들면 처음 칸만 "제작 중" (③ 4장짜리는 2칸)
+  const [firstCount] = useState(() => (saved ? Math.min(job.shown ?? job.looks.length, job.looks.length) : firstShown(job.looks.length)));
   const [slots, setSlotsState] = useState<Slot[]>(() =>
-    saved ? job.looks.map((look, i) => (saved[i] ? { look, status: "done", image: saved[i] as string } : { look, status: "error", message: "완성하지 못했어요." })) : job.looks.map((look) => ({ look, status: "loading" })),
+    job.looks.map((look, i): Slot => (i >= firstCount ? { look, status: "wait" } : saved ? (saved[i] ? { look, status: "done", image: saved[i] as string } : { look, status: "error", message: "완성하지 못했어요." }) : { look, status: "loading" })),
   );
   const slotsRef = useRef(slots);
   const setSlots = (f: (s: Slot[]) => Slot[]) =>
@@ -81,7 +89,7 @@ export function FullResults({ job, saved, onCredits, onSaved, onProgress }: { jo
       if (!images.some(Boolean)) return;
       const first = images.find(Boolean) as string;
       const thumb = await thumbOf(first).catch(() => undefined);
-      const res = await saveDesign(designId.current, fullDesignPayload({ ...job, edits: edits.current }, images, thumb));
+      const res = await saveDesign(designId.current, fullDesignPayload({ ...job, edits: edits.current, shown: cur.filter((x) => x.status !== "wait").length }, images, thumb));
       if (!res) return;
       designId.current = res.id;
       const pages = res.pages ?? [];
@@ -93,7 +101,7 @@ export function FullResults({ job, saved, onCredits, onSaved, onProgress }: { jo
   }
   // 만드는 과정 패널에 장마다 상태를 알린다 (2026-11-19 만드는 과정 보여 주기)
   useEffect(() => {
-    onProgress?.(slots.map((x) => x.status));
+    onProgress?.(slots.filter((x) => x.status !== "wait").map((x) => x.status as "loading" | "done" | "error"));
     // eslint-disable-next-line react-hooks/exhaustive-deps -- 상태가 바뀔 때만
   }, [slots]);
   const [picked, setPicked] = useState<number | null>(null);
@@ -148,14 +156,15 @@ export function FullResults({ job, saved, onCredits, onSaved, onProgress }: { jo
   /** 칸마다 몇 번 그렸는지 — 다시 받으면 다른 팔레트·사진 방향 (서버 업종 규칙 variant) */
   const tries = useRef<Record<number, number>>({});
 
-  async function draw(i: number, look: CustomerLook, first = false) {
+  /** useTicket = 쿠폰으로 (처음 칸 · 떨어진 칸 · "2개 더"). 다 그린 칸 다시 받기는 쿠폰 없이 크레딧 */
+  async function draw(i: number, look: CustomerLook, first = false, useTicket = true) {
     if (!first) setSlots((s) => s.map((x, j) => (j === i ? { look, status: "loading" } : x)));
     try {
       const layout = slotLayout(i);
       const image = drafts.current[i] ?? (drafts.current[i] = await draftImage(job.draft, job.aspect, paletteFor(job.industry, i), layout));
       const variant = i + 4 * (tries.current[i] ?? 0);
       tries.current[i] = (tries.current[i] ?? 0) + 1;
-      const body = JSON.stringify({ ticket: job.ticket ?? undefined, image, industryId: job.industry || undefined, variant, texts: lookTexts(look, job.draft, job.items ?? [], job.contact), items: ITEM_LOOKS.has(look) ? (job.items ?? []) : [], look, aspect: job.aspect, layout, subject: job.subject, industry: job.industryEn, price: job.draft.price, was: job.draft.was, bigWord: job.bigWord, noMood: job.noMood, situation: job.situation ?? "", once: job.once ?? [], ...(job.photo ? { photo: job.photo } : {}) });
+      const body = JSON.stringify({ ticket: useTicket ? (job.ticket ?? undefined) : undefined, image, industryId: job.industry || undefined, variant, texts: lookTexts(look, job.draft, job.items ?? [], job.contact), items: ITEM_LOOKS.has(look) ? (job.items ?? []) : [], look, aspect: job.aspect, layout, subject: job.subject, industry: job.industryEn, price: job.draft.price, was: job.draft.was, bigWord: job.bigWord, noMood: job.noMood, situation: job.situation ?? "", once: job.once ?? [], ...(job.photo ? { photo: job.photo } : {}) });
       const send = () => fetch("/api/auto/full", { method: "POST", headers: { "content-type": "application/json" }, body });
       let res = await send();
       let data = (await res.json().catch(() => null)) as { ok?: boolean; image?: string; message?: string; credits?: number | null } | null;
@@ -188,9 +197,17 @@ export function FullResults({ job, saved, onCredits, onSaved, onProgress }: { jo
     started.current = true;
     if (saved) return;
     live.current = job.id;
-    job.looks.forEach((look, i) => void draw(i, look, true));
+    job.looks.forEach((look, i) => i < firstCount && void draw(i, look, true));
     // eslint-disable-next-line react-hooks/exhaustive-deps -- 처음 한 번만
   }, []);
+
+  // "디자인 2개 더 받기": 남은 칸을 같은 쿠폰으로 (쿠폰 기한이 지났으면 칸마다 다시 받기 크레딧)
+  const waiting = slots.filter((x) => x.status === "wait").length;
+  const ticketLive = Boolean(job.ticket) && (job.ticketUntil ?? Infinity) > now;
+  function more() {
+    live.current = job.id;
+    slotsRef.current.forEach((x, i) => x.status === "wait" && void draw(i, x.look, false, true));
+  }
 
   function pick(i: number) {
     setPicked(i);
@@ -210,7 +227,8 @@ export function FullResults({ job, saved, onCredits, onSaved, onProgress }: { jo
     <div className="space-y-6">
       {/* 결과물을 종이처럼 (첫 화면 PrintObject 와 같은 그림자, 2026-11-19 작업 화면 단조롭다는 지적) */}
       <ul className="grid grid-cols-2 gap-4 rounded-panel bg-subtle p-4 sm:gap-6 sm:p-6">
-        {slots.map((s, i) => (
+        {slots.map((s, i) =>
+          s.status === "wait" ? null : (
           <li key={i}>
             <button
               type="button"
@@ -231,15 +249,21 @@ export function FullResults({ job, saved, onCredits, onSaved, onProgress }: { jo
             <div className="mt-2 flex items-center justify-between gap-2">
               <span className="text-sm font-medium text-ink">{LOOK_INFO[s.look].name}</span>
               {s.status !== "loading" && (
-                <button type="button" onClick={() => void draw(i, s.look)} className="press inline-flex h-9 items-center rounded-btn px-2 text-sm text-muted hover:bg-subtle hover:text-ink">
+                <button type="button" onClick={() => void draw(i, s.look, false, s.status === "error")} className="press inline-flex h-9 items-center rounded-btn px-2 text-sm text-muted hover:bg-subtle hover:text-ink">
                   {/* 검사를 못 통과한 칸은 서버가 쿠폰을 돌려줘 무료, 다 그린 칸은 한 장 다시 그리기 크레딧 */}
                   {s.status === "error" ? "다시 받기" : `이 칸 다시 받기 · ${fmtCredits(CREDIT_COST.redraw)}크레딧`}
                 </button>
               )}
             </div>
           </li>
-        ))}
+          ),
+        )}
       </ul>
+      {waiting > 0 && (
+        <button type="button" onClick={more} className="press h-12 w-full rounded-btn border border-line bg-white text-base font-medium text-ink hover:bg-subtle">
+          {`디자인 ${waiting}개 더 받기${ticketLive ? "" : ` · ${fmtCredits(CREDIT_COST.redraw * waiting)}크레딧`}`}
+        </button>
+      )}
 
       {sel?.image && picked !== null && (
         <section className="space-y-4 border-t border-line-soft pt-6">

@@ -5,7 +5,7 @@ import { FieldValue } from "firebase-admin/firestore";
 import { db } from "@/lib/firebase/admin";
 import { HttpError } from "@/lib/http";
 import type { SessionUser } from "@/lib/types";
-import { BLOG_PHOTOS_FREE, CREDIT_COST, parsePlan, planCard, type CreditAction, type CreditStatus } from "./plans";
+import { BLOG_PHOTOS_FREE, CREDIT_COST, FULL_TICKET_MS, parsePlan, planCard, type CreditAction, type CreditStatus } from "./plans";
 import { decideTrial, emptyGate, ipKey, outOfCreditsMessage, readGate } from "./trialGate";
 import { todayIn } from "@/lib/locale/format";
 
@@ -169,7 +169,8 @@ export async function chargeCredits(user: SessionUser, action: CreditAction, tic
   // 새 홍보물(전체 렌더)은 처음 그리는 장수만큼 다시 그리기 쿠폰을 준다 (4장, 무료 체험 2장)
   if (action === "full" || action === "fullTrial" || action === "fullNotice") {
     newTicket = randomBytes(18).toString("base64url");
-    await db.collection(TICKETS).doc(newTicket).set({ uid: user.uid, rendersLeft: action === "full" ? FULL_RENDERS : TRIAL_RENDERS, expiresAt: Date.now() + TICKET_MS });
+    // 7일 (2026-11-24 ③: 나머지 2장은 원할 때, 나중에 다시 열어도 무료)
+    await db.collection(TICKETS).doc(newTicket).set({ uid: user.uid, rendersLeft: action === "full" ? FULL_RENDERS : TRIAL_RENDERS, expiresAt: Date.now() + FULL_TICKET_MS });
   }
   // 블로그 사진 (2026-11-20 P-035): 사진 6장까지(처음 사진 + 다시 그리기) 무료 쿠폰, 블로그 사진에만 쓴다
   if (action === "blogPhotos") {

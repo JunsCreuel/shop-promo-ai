@@ -14,6 +14,17 @@ import { situationById } from "./situations";
  */
 export const FULL_MODE = "full";
 
+/**
+ * ③ 디자인 2개 먼저 (2026-11-24 사용자 "디자인 2개 먼저, 2개는 원할 때"): 4개짜리 주문은 처음에 2칸만 그리고
+ * 나머지 2칸은 "디자인 2개 더 받기"를 누를 때 같은 쿠폰으로 그린다 (원래 2개인 무료 체험·안내문은 그대로).
+ * 손님이 직접 고르는 디자인도 2개까지 (BriefForm maxLooks) — 고른 2개를 먼저, "2개 더"는 업종 추천으로 채운 나머지.
+ */
+export const FIRST_DESIGNS = 2;
+export function firstShown(total: number): number {
+  return Math.min(total, FIRST_DESIGNS);
+}
+const TICKET_RE = /^[A-Za-z0-9_-]{10,40}$/;
+
 type FullMeta = {
   v: 1;
   looks: CustomerLook[];
@@ -32,6 +43,11 @@ type FullMeta = {
   items?: GridCell[];
   /** 상업 레이아웃 아래 띠의 전화·주소 (2026-11-24) */
   contact?: Contact;
+  /** 지금까지 보여 준 칸 수 (③, 없으면 전부) — 나머지는 "디자인 2개 더 받기" */
+  shown?: number;
+  /** 나머지 칸을 무료로 그릴 쿠폰과 그 기한 (쿠폰은 내 uid 에만 쓰여 저장해도 남이 못 씀) */
+  ticket?: string;
+  ticketUntil?: number;
 };
 
 function imageLayer(src: string, aspect: DraftAspect): Layer {
@@ -50,12 +66,12 @@ export function fullTitle(job: Pick<FullJob, "draft" | "situation" | "shopName">
 
 export function fullDesignPayload(job: FullJob, images: (string | null)[], thumb?: string): SavePayload {
   const pages = images.map((src) => ({ background: "#ffffff", layers: src ? [imageLayer(src, job.aspect)] : [] }));
-  const meta: FullMeta = { v: 1, looks: job.looks, aspect: job.aspect, draft: job.draft, industry: job.industry, industryEn: job.industryEn, subject: job.subject, bigWord: job.bigWord, noMood: job.noMood, watermark: job.watermark, shopName: job.shopName, ...(job.items?.length ? { items: job.items } : {}), ...(job.contact && (job.contact.phone || job.contact.address) ? { contact: job.contact } : {}), ...(job.edits?.some(Boolean) ? { edits: job.edits.map((e) => e ?? null) } : {}) };
+  const meta: FullMeta = { v: 1, looks: job.looks, aspect: job.aspect, draft: job.draft, industry: job.industry, industryEn: job.industryEn, subject: job.subject, bigWord: job.bigWord, noMood: job.noMood, watermark: job.watermark, shopName: job.shopName, ...(job.items?.length ? { items: job.items } : {}), ...(job.contact && (job.contact.phone || job.contact.address) ? { contact: job.contact } : {}), ...(job.edits?.some(Boolean) ? { edits: job.edits.map((e) => e ?? null) } : {}), ...(job.shown !== undefined && job.shown < job.looks.length ? { shown: job.shown } : {}), ...(job.ticket && job.ticketUntil ? { ticket: job.ticket, ticketUntil: job.ticketUntil } : {}) };
   return { title: fullTitle(job), sizeId: job.sizeId, style: "", mode: FULL_MODE, background: "#ffffff", layers: pages[0]?.layers ?? [], pages, meta: { full: meta }, ...(thumb ? { thumb } : {}) };
 }
 
 /** 내 디자인에서 다시 열 때: 저장된 그림과 다시 그리기용 정보 (새 홍보물이 아니면 null) */
-export function fullJobFromDesign(d: SavedDesign): { job: Omit<FullJob, "id">; saved: (string | null)[] } | null {
+export function fullJobFromDesign(d: SavedDesign, now = Date.now()): { job: Omit<FullJob, "id">; saved: (string | null)[] } | null {
   const m = (d.meta as { full?: Partial<FullMeta> } | null | undefined)?.full;
   if (d.mode !== FULL_MODE || !m || !m.draft || !m.aspect || !(m.aspect in DRAFT_SIZES)) return null;
   const looks = (m.looks ?? []).filter(isCustomerLook);
@@ -64,9 +80,14 @@ export function fullJobFromDesign(d: SavedDesign): { job: Omit<FullJob, "id">; s
     const l = p.layers[0] as { src?: unknown } | undefined;
     return typeof l?.src === "string" ? l.src : null;
   });
+  // 쿠폰은 기한 안일 때만 되살린다 (지난 쿠폰으로 보내면 서버가 크레딧을 받으므로 화면도 크레딧으로 보여 줌)
+  const ticket = typeof m.ticket === "string" && TICKET_RE.test(m.ticket) && typeof m.ticketUntil === "number" && m.ticketUntil > now ? m.ticket : null;
+  const shown = typeof m.shown === "number" && Number.isInteger(m.shown) && m.shown >= 1 && m.shown < saved.length ? m.shown : undefined;
   return {
     job: {
-      ticket: null,
+      ticket,
+      ...(ticket ? { ticketUntil: m.ticketUntil } : {}),
+      ...(shown !== undefined ? { shown } : {}),
       sizeId: d.sizeId,
       draft: m.draft,
       aspect: m.aspect,

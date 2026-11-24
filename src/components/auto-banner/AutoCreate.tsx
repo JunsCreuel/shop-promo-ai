@@ -25,7 +25,7 @@ import { MakeProgress } from "./MakeProgress";
 import { makeSteps, type SlotState } from "./makeSteps";
 import { FullResults, type FullJob } from "./FullResults";
 import { LivePreview } from "./LivePreview";
-import { fullJobFromDesign } from "./fullSave";
+import { firstShown, fullJobFromDesign } from "./fullSave";
 import { OptionsPanel } from "./OptionsPanel";
 import { callAnalyze, callCutout, callFill, callDesign, callFinish, callHero, callImage, callResearch, photoData, researchBlock, shrinkForAi, sourceMessage, wantsResearch, type AiResult, type AiSource, type DesignHero, type ImageResponse, type MarketResearch } from "./aiClient";
 import type { BannerSpec } from "./bannerSpec";
@@ -43,7 +43,7 @@ import { lookFromText, type PhotoLook } from "./looks";
 import { SCENE_FONTS, SCENE_FONT_LABELS, buildScene, type SceneFont, type SceneSpec } from "../scene3d/spec";
 import { canRender3d, renderScene } from "../scene3d/render";
 import { finishRegion, keyVisual, mergeFinish, styleForFont } from "../scene3d/finish";
-import { blogPhotosAllowed, cardsAllowed, cardsCost, CREDIT_COST, fmtCredits, perkLabel, perkLockedMessage, researchAllowed, screenOnly, sizeAllowed, styleAllowed, unlockLabel, watermarkOn, type CreditStatus } from "@/lib/credits/plans";
+import { blogPhotosAllowed, cardsAllowed, cardsCost, CREDIT_COST, FULL_TICKET_MS, fmtCredits, perkLabel, perkLockedMessage, researchAllowed, screenOnly, sizeAllowed, styleAllowed, unlockLabel, watermarkOn, type CreditStatus } from "@/lib/credits/plans";
 
 /**
  * 자동 제작 화면 (/create). 입력창 하나 + 조건 설정 → 고른 크기·스타일로 디자인 1장.
@@ -311,6 +311,8 @@ export default function AutoCreate({ initialName = "", initialIndustry = "", per
       setFullJob({
         id: ++fullSeq.current,
         ticket: r.ticket ?? null,
+        // 서버 쿠폰 기한과 같게 (③ 나머지 2장을 나중에 받아도 무료, 조금 일찍 끝나게 1분 뺌)
+        ticketUntil: Date.now() + FULL_TICKET_MS - 60_000,
         sizeId: fullSize,
         draft,
         aspect: FULL_SIZE_ASPECT[fullSize],
@@ -1134,7 +1136,8 @@ export default function AutoCreate({ initialName = "", initialIndustry = "", per
             }}
             cost={CREDIT_COST.analyze}
             fullCost={fullCost(trial, situationById(brief.situation))}
-            maxLooks={fullCount(trial, situationById(brief.situation))}
+            // ③ 2026-11-24 사용자 "생성을 2가지로 줄여 선택도 2가지로": 먼저 그리는 2개만 고름 (나머지 2개는 "2개 더"에서 업종 추천으로)
+            maxLooks={firstShown(fullCount(trial, situationById(brief.situation)))}
             cardsCost={cardsCost(5)}
           />
           <div className="pb-24 pt-14">
@@ -1148,7 +1151,7 @@ export default function AutoCreate({ initialName = "", initialIndustry = "", per
           brief={brief}
           shop={shop}
           purpose={opt.purpose}
-          looks={briefLooks(brief.looks, fullCount(trial, situationById(brief.situation)), brief.industry, situationById(brief.situation))}
+          looks={briefLooks(brief.looks, fullCount(trial, situationById(brief.situation)), brief.industry, situationById(brief.situation)).slice(0, firstShown(fullCount(trial, situationById(brief.situation))))}
           cost={isFullSize(sizeNow) ? fullCost(trial, situationById(brief.situation)) : CREDIT_COST.analyze}
           busy={generating}
           onSubmit={submit}
@@ -1189,7 +1192,8 @@ export default function AutoCreate({ initialName = "", initialIndustry = "", per
               analyzing: ai.status === "loading",
               analyzed: ai.status === "done",
               planFailed: ai.status === "error" || ai.status === "off",
-              slots: fullJob ? fullJob.looks.map((look, i) => ({ name: LOOK_INFO[look].name, state: slotStates?.[i] ?? "loading" })) : null,
+              // ③ 처음 그리는 칸만 (나머지는 "2개 더"를 누를 때)
+              slots: fullJob ? fullJob.looks.slice(0, firstShown(fullJob.looks.length)).map((look, i) => ({ name: LOOK_INFO[look].name, state: slotStates?.[i] ?? "loading" })) : null,
             })}
           />
         )}

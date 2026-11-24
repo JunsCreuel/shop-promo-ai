@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { fullDesignPayload, fullJobFromDesign, fullTitle, FULL_MODE } from "./fullSave";
+import { firstShown, fullDesignPayload, fullJobFromDesign, fullTitle, FULL_MODE } from "./fullSave";
 import type { FullJob } from "./FullResults";
 
 /**
@@ -54,6 +54,28 @@ describe("새 홍보물 저장", () => {
     expect(fullJobFromDesign({ id: "d1", title: "", sizeId: p.sizeId, style: "", mode: p.mode, background: "#fff", layers: p.layers, pages: p.pages, meta: bad })?.job.edits).toEqual([null, null, "ok_123456"]);
     // 한 번도 안 열었으면 meta 에 남기지 않음
     expect(JSON.stringify(fullDesignPayload(job, [IMG]).meta)).not.toContain("edits");
+  });
+  // ③ 2026-11-24 사용자 "디자인 2개 먼저, 2개는 원할 때"
+  it("4개짜리는 처음 2칸만, 원래 2개(무료 체험·안내문)는 그대로", () => {
+    expect(firstShown(4)).toBe(2);
+    expect(firstShown(2)).toBe(2);
+    expect(firstShown(1)).toBe(1);
+  });
+  it("2칸만 보여 준 채 저장하면 다시 열어도 나머지는 '2개 더 받기' (쿠폰은 기한 안에서만 되살림)", () => {
+    const now = 1_000_000;
+    const t = "Ticket_abcdefghij";
+    const p = fullDesignPayload({ ...job, shown: 2, ticket: t, ticketUntil: now + 1000 }, [IMG, IMG, null, null]);
+    const back = (at: number) => fullJobFromDesign({ id: "d1", title: p.title, sizeId: p.sizeId, style: "", mode: p.mode, background: "#ffffff", layers: p.layers, pages: p.pages, meta: p.meta }, at);
+    expect(back(now)?.job).toMatchObject({ shown: 2, ticket: t, ticketUntil: now + 1000 });
+    expect(back(now + 2000)?.job.ticket).toBeNull();
+    expect(back(now + 2000)?.job.shown).toBe(2);
+    // 4칸 다 보여 줬으면 shown 을 남기지 않음 (예전 디자인과 같음)
+    expect(JSON.stringify(fullDesignPayload({ ...job, shown: 4 }, [IMG, IMG, IMG, IMG]).meta)).not.toContain("shown");
+    // 이상한 쿠폰 값은 버림
+    const bad = { ...p.meta, full: { ...(p.meta?.full as object), ticket: "../x", shown: 9 } };
+    const b = fullJobFromDesign({ id: "d1", title: "", sizeId: p.sizeId, style: "", mode: p.mode, background: "#fff", layers: p.layers, pages: p.pages, meta: bad }, now);
+    expect(b?.job.ticket).toBeNull();
+    expect(b?.job.shown).toBeUndefined();
   });
   it("예전 디자인(새 홍보물이 아닌 것)은 되살리지 않는다", () => {
     expect(fullJobFromDesign({ id: "d2", title: "", sizeId: "a2", style: "", mode: "", background: "#fff", layers: [] })).toBeNull();

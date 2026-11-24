@@ -5,7 +5,7 @@ import { useEffect, useMemo, useState } from "react";
 import { draftImage } from "@/components/admin/draftCanvas";
 import { draftTexts, type DraftInput } from "@/components/admin/fullDraft";
 import { briefSituationText, ownCopy, type Brief } from "./brief";
-import { draftFrom, FULL_SIZE_ASPECT, isFullSize, LOOK_INFO, lookImage, paletteFor, situationThumbs, type CustomerLook } from "./fullEngine";
+import { draftFrom, FULL_SIZE_ASPECT, isFullSize, LOOK_INFO, lookImage, paletteFor, type CustomerLook } from "./fullEngine";
 import { LookSketch } from "./LookSketch";
 import { SIZE_SHORT, type Purpose, type ShopInput } from "./options";
 
@@ -75,15 +75,19 @@ export function LivePreview(p: { size: string; brief: Brief; shop: ShopInput; pu
   }, [key]);
 
   const unique = [...new Set(p.looks)];
-  // 미리보기 큰 그림 = 그려질 디자인의 예시 (2026-11-20 사용자 "미리보기에 디자인이 출력되지 않는 오류": 밑그림만 보여 빈 상자처럼 보였음).
-  // 고른 상황의 예시 그림 → 첫 디자인의 업종 예시 그림 → 없으면 예전처럼 밑그림. 적은 글은 그 아래 "들어갈 글"로 바로바로.
-  // 예시 그림은 모두 세로 포스터라, 가로(16:9)·세로 긴(9:16) 온라인 크기에서는 잘라 넣지 않고 적은 내용으로 그린 밑그림을 보여 준다 (P-031)
+  // 미리보기 = 먼저 그려질 디자인 2개를 반씩 (2026-11-24 사용자 "디자인을 2가지 고르게 했으면 미리보기도 2분할로, 하나만 뜨는 게 이상해").
+  // 예시 그림은 모두 세로 포스터라, 가로(16:9)·세로 긴(9:16) 온라인 크기에서는 적은 내용으로 그린 밑그림 하나 + 아래 디자인 2개 (P-031)
   const posterShaped = aspect === "3:4" || aspect === "4:5" || aspect === "1:1";
-  // 첫 디자인에 그 업종 예시 그림이 없으면 예시 그림이 있는 다음 디자인으로 (2026-11-24: 헬스 첫 디자인 "모델 크게"에 그림이 없어 빈 밑그림이 나왔음)
-  const sitImg = posterShaped && p.brief.situation ? (situationThumbs(p.brief.industry).find((t) => t.s.id === p.brief.situation)?.img ?? null) : null;
-  const shown = posterShaped && !sitImg ? unique.find((l) => lookImage(l, p.brief.industry)) : undefined;
-  const example = sitImg || (shown ? lookImage(shown, p.brief.industry) : null);
   const texts = draft ? draftTexts(draft).filter((t) => t !== TITLE_HOLDER) : [];
+  const lookFigure = (id: CustomerLook, cls: string) =>
+    lookImage(id, p.brief.industry) ? (
+      // eslint-disable-next-line @next/next/no-img-element -- 우리가 만든 디자인 예시 (가짜 가게)
+      <img src={lookImage(id, p.brief.industry) ?? ""} alt={`${LOOK_INFO[id].name} 예시`} className={`block w-full object-cover ${cls}`} />
+    ) : (
+      <span className="block overflow-hidden">
+        <LookSketch look={id} />
+      </span>
+    );
   return (
     <div className="flex min-h-full flex-col gap-6 px-8 py-8">
       <div className="flex items-baseline justify-between gap-3">
@@ -91,33 +95,41 @@ export function LivePreview(p: { size: string; brief: Brief; shop: ShopInput; pu
         <span className="text-sm text-muted">{SIZE_SHORT[p.size] ?? ""}</span>
       </div>
 
-      <div className={`relative mx-auto w-full ${aspect === "9:16" ? "max-w-[240px]" : "max-w-[340px]"}`}>
-        {full ? (
-          <figure className={`relative overflow-hidden rounded-btn bg-white p-2 shadow-object`}>
-            {example ? (
-              // eslint-disable-next-line @next/next/no-img-element -- 우리가 만든 디자인 예시 (가짜 가게)
-              <img src={example} alt="디자인 예시" className={`block w-full ${ASPECT_CLASS[aspect]} object-cover`} />
-            ) : src ? (
-              // eslint-disable-next-line @next/next/no-img-element -- 브라우저가 그린 밑그림 (data URL)
-              <img src={src} alt="적은 내용으로 만든 미리보기" className={`block w-full ${ASPECT_CLASS[aspect]} object-cover`} />
-            ) : (
-              <span className={`block w-full ${ASPECT_CLASS[aspect]} animate-pulse bg-subtle`} />
-            )}
-          </figure>
-        ) : (
-          sizeImage(p.size, p.brief.industry) && (
-            <figure className="mx-auto w-fit overflow-hidden rounded-btn bg-white p-2 shadow-object">
-              {/* eslint-disable-next-line @next/next/no-img-element -- 상품 예시 그림 (X배너처럼 긴 그림은 높이에 맞춤) */}
-              <img src={sizeImage(p.size, p.brief.industry)} alt="" className="block max-h-[56vh] w-auto max-w-full" />
+      {full && posterShaped ? (
+        <ul className={`grid gap-3 ${unique.length > 1 ? "grid-cols-2" : "mx-auto w-full max-w-[340px] grid-cols-1"}`}>
+          {unique.map((id) => (
+            <li key={id}>
+              <figure className="overflow-hidden rounded-btn bg-white p-1.5 shadow-object">{lookFigure(id, "aspect-[4/5]")}</figure>
+              <span className="mt-1.5 block truncate text-center text-xs text-muted">{LOOK_INFO[id].name}</span>
+            </li>
+          ))}
+        </ul>
+      ) : (
+        <div className={`relative mx-auto w-full ${aspect === "9:16" ? "max-w-[240px]" : "max-w-[340px]"}`}>
+          {full ? (
+            <figure className="relative overflow-hidden rounded-btn bg-white p-2 shadow-object">
+              {src ? (
+                // eslint-disable-next-line @next/next/no-img-element -- 브라우저가 그린 밑그림 (data URL)
+                <img src={src} alt="적은 내용으로 만든 미리보기" className={`block w-full ${ASPECT_CLASS[aspect]} object-cover`} />
+              ) : (
+                <span className={`block w-full ${ASPECT_CLASS[aspect]} animate-pulse bg-subtle`} />
+              )}
             </figure>
-          )
-        )}
-      </div>
+          ) : (
+            sizeImage(p.size, p.brief.industry) && (
+              <figure className="mx-auto w-fit overflow-hidden rounded-btn bg-white p-2 shadow-object">
+                {/* eslint-disable-next-line @next/next/no-img-element -- 상품 예시 그림 (X배너처럼 긴 그림은 높이에 맞춤) */}
+                <img src={sizeImage(p.size, p.brief.industry)} alt="" className="block max-h-[56vh] w-auto max-w-full" />
+              </figure>
+            )
+          )}
+        </div>
+      )}
 
-      {full && <p className="-mt-3 text-center text-xs text-muted">{example ? `디자인 예시${shown ? ` · ${LOOK_INFO[shown].name}` : ""}` : p.brief.copyMode === "own" ? "미리보기" : "미리보기 · 임시 제목"}</p>}
+      {full && !posterShaped && <p className="-mt-3 text-center text-xs text-muted">{p.brief.copyMode === "own" ? "미리보기" : "미리보기 · 임시 제목"}</p>}
 
       {/* 적은 내용 중 포스터에 그대로 들어갈 글 (글자 검사가 확인하는 목록과 같음) */}
-      {full && example && texts.length > 0 && (
+      {full && posterShaped && texts.length > 0 && (
         <div>
           <p className="mb-2 text-sm font-medium text-ink">들어갈 글</p>
           <ul className="space-y-1 rounded-btn border border-line-soft bg-white px-3 py-2.5 text-sm text-body">
@@ -130,14 +142,13 @@ export function LivePreview(p: { size: string; brief: Brief; shop: ShopInput; pu
         </div>
       )}
 
-      {full && (
+      {full && !posterShaped && (
         <div>
-          <p className="mb-3 text-sm font-medium text-ink">디자인 {p.looks.length}장</p>
-          <ul className="grid grid-cols-4 gap-2">
+          <p className="mb-3 text-sm font-medium text-ink">디자인 {unique.length}장</p>
+          <ul className="grid grid-cols-2 gap-2">
             {unique.map((id) => (
               <li key={id}>
-                {/* eslint-disable-next-line @next/next/no-img-element -- 기법 레퍼런스 */}
-                {lookImage(id, p.brief.industry) ? <img src={lookImage(id, p.brief.industry) ?? ""} alt="" className="block aspect-[4/5] w-full rounded-btn object-cover shadow-float" /> : <span className="block overflow-hidden rounded-btn shadow-float"><LookSketch look={id} /></span>}
+                <span className="block overflow-hidden rounded-btn shadow-float">{lookFigure(id, "aspect-[4/5]")}</span>
                 <span className="mt-1.5 block truncate text-xs text-muted">{LOOK_INFO[id].name}</span>
               </li>
             ))}
