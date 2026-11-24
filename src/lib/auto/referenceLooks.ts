@@ -65,7 +65,9 @@ const DESIGNS: Record<ResearchLook, (c: Ctx) => string[]> = {
   ],
   /** 큰 한 글자 (SC-08: AR-34·AR-37·SK-05·HR-09·ED-06) */
   glyph: () => [
-    "Technique: giant single character. ONE Korean syllable taken from the headline or the menu name (the most meaningful one, such as the key syllable of the dish's name) is drawn enormous, taller than half of the poster, in a heavy brush-calligraphy style or an extra-bold gothic, as the main graphic. It must be a syllable that already appears in the given texts. If the texts contain a discount or a price, the giant element may instead be that number exactly as written.",
+    "Technique: giant single character. EXACTLY ONE Korean syllable taken from the headline or the menu name (the most meaningful one, such as the key syllable of the dish's name) is drawn enormous, taller than half of the poster, in a heavy brush-calligraphy style or an extra-bold gothic, as the main graphic. It must be a syllable that already appears in the given texts. If the texts contain a discount or a price, the giant element may instead be that number exactly as written.",
+    // 2026-11-22 실제 사이트 음식점 시험: "뚝배기 불고기"에서 "뚝"과 "기" 두 글자를 크게 그림
+    "Only one character is giant. Never enlarge a second character, never split the headline into giant characters at the top and bottom, and never stack several giant characters; every other text stays at its normal size.",
     "The product photograph is large and overlaps part of the giant character, creating depth. Background: one bold solid color or a very dark tone.",
     "The other texts are small and orderly next to the character; the headline is still written in full once.",
     "No stickers, doodles or extra decorations.",
