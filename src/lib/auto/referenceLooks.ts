@@ -169,11 +169,12 @@ const DESIGNS: Record<ResearchLook, (c: Ctx) => string[]> = {
       rows.length
         ? `Info zone: two or three rounded panels side by side on one grid with equal gaps (in two rows if there is no room). One panel lists these rows, each with the name on the left and the price on the right in the accent color, the rows separated by thin hairlines: ${rows.map((it) => `${c.q(it.name)} ${c.q(it.price)}`).join("; ")}. Never swap names and prices. Another panel holds the benefit or condition lines as a short list with small check marks, the key amount in each line in the accent color.`
         : "Info zone: two or three rounded panels side by side on one grid with equal gaps: the treatment or program with its price large in the accent color in one, the benefit or condition lines as a short list with small check marks in another, the key amount in each line in the accent color.",
-      "A panel may carry a short title in a small tab-shaped label at its top edge, but only when one of the given texts works as that title; never invent panel titles.",
+      "A panel may carry a short title in a small tab-shaped label at its top edge, but only when one of the given texts works as that title; never invent panel titles and never use the shop name as one.",
       gym
         ? "On a dark palette the panels are dark with thin glowing outlines in the accent color, and one bold diagonal line in the accent color slices between the hero zone and the info zone. On a light palette the panels are clean white with soft shadows."
         : "The panels are translucent frosted white with very soft shadows and hairline borders, floating over the soft background (on a dark palette: dark translucent panels with thin light outlines).",
-      "Footer: a slim band at the very bottom with the shop name (and the address small, if given) on the left and the phone number (if given) larger in the accent color with a small phone icon on the right.",
+      // 2026-11-24 실제 사이트 피부 시험: 전화번호는 글 목록에 없는데 빈 전화 아이콘만 그림
+      "Footer: a slim band at the very bottom with the shop name on the left. A phone number or an address goes on its right only if it is among the given texts (a small phone icon only right next to a given phone number); otherwise the footer holds the shop name alone. Never draw an empty icon or a placeholder number.",
       "Not a slide: no plain white boxes on a flat background, no clip-art icons, no bullet points filling the poster, no stock-template look. Real photographic depth, light and material, generous margins.",
     ];
   },
@@ -183,7 +184,7 @@ const DESIGNS: Record<ResearchLook, (c: Ctx) => string[]> = {
 const COMMON_NUMBERS = "Every number in these instructions (percentages, sizes, color codes) is a measurement for you, never text: do not print any of them on the poster.";
 const COMMON_FEW = "Keep it like a real Korean shop poster: few words (about four to six text lines), three or four colors, one kind of decoration at most, the shop name once. Never break a Korean word across two lines.";
 // 정보 패널은 가격 줄·혜택 줄이 많아서 "네~여섯 줄" 대신 장식만 줄인다
-const COMMON_BOARD = "Keep it like a real Korean shop poster: three or four colors plus the photo, no decorations beyond the check marks, hairlines and the small phone icon (and the one diagonal line for a gym), the shop name once. Never break a Korean word across two lines.";
+const COMMON_BOARD = "Keep it like a real Korean shop poster: three or four colors plus the photo, no decorations beyond the check marks and hairlines (and the one diagonal line for a gym), the shop name once. Never break a Korean word across two lines.";
 
 export function referenceDesign(look: ResearchLook, ctx: Ctx): string[] {
   return [...DESIGNS[look](ctx), COMMON_NUMBERS, look === "infopanel" ? COMMON_BOARD : COMMON_FEW];

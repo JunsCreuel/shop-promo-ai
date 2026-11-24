@@ -102,8 +102,8 @@ export const INDUSTRY_LOOK_REFS: Partial<Record<IndustryId, readonly CustomerLoo
   // 2026-11-22~24 레퍼런스 기법 예시 (실제 사이트 시험 결과, 가짜 가게): 음식점 한상 다크·세로 붓글씨·선 드로잉·큰 날짜 · 네일 격자 카탈로그·질감 접사 · 헤어 세리프 화보 · 헬스 부분 클로즈업·흑백·3단·글자 채우기 · 카페 리소·스크랩북·다이너·팝 콜라주
   // 2026-11-20 업종별 예시 (실제 사이트 엔진, 가짜 가게, 디자인 8가지 × 7업종 — 사용자 "나머지 7개 업종도 완성시켜줘").
   // 헤어 = 얼굴이 보이는 모델 · 네일 = 시술 받은 손 (사용자 지적으로 다시 그림). 빠진 칸은 흠이 있어 뺀 것(짜임 그림으로 보임).
-  // 2026-11-24 피부 레퍼런스 기법 예시 5장 (실제 사이트, 가짜 가게 "결 스킨랩"·"온결 스킨")
-  skin: ["studio", "retro", "arch", "sticker", "annotate", "duotone", "pattern", "bleed", "block", "macro", "bodycrop", "triptych", "serif", "lineart"],
+  // 2026-11-24 피부 레퍼런스 기법 예시 7장 (실제 사이트, 가짜 가게 "결 스킨랩"·"온결 스킨")
+  skin: ["studio", "retro", "arch", "sticker", "annotate", "duotone", "pattern", "bleed", "block", "macro", "bodycrop", "triptych", "serif", "lineart", "infopanel", "minimal"],
   nail: ["studio", "retro", "arch", "sticker", "annotate", "duotone", "pattern", "bleed", "block", "artgrid", "macro"],
   hair: ["studio", "retro", "arch", "sticker", "annotate", "duotone", "pattern", "bleed", "block", "minimal", "serif"],
   fitness: ["studio", "retro", "arch", "sticker", "annotate", "duotone", "pattern", "bleed", "block", "minimal", "bodycrop", "mono", "triptych", "typefill"],
