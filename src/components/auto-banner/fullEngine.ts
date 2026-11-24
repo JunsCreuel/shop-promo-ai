@@ -38,9 +38,9 @@ export type CustomerLook = (typeof CUSTOMER_LOOKS)[number] | (typeof LEGACY_LOOK
  * 업종마다 정해 두는 디자인 (2026-11-22 밤샘 리서치 새 기법 + 사용자 "레퍼런스를 하나하나 읽고 기법을 정리해서 포스터 디자인을 더 다양하게"):
  * 레퍼런스 213개에서 뽑은 기법 — 근거·레퍼런스 번호 docs/design/reference-techniques.md. 어느 업종에 나오는지는 INDUSTRY_LOOKS.
  */
-export const EXTRA_LOOKS = ["darktable", "callout", "macro", "bodycrop", "triptych", "mono", "serif", "glyph", "brushv", "typefill", "riso", "diner", "popcollage", "scrapbook", "artgrid", "datebig", "infopanel"] as const satisfies readonly FullLook[];
+export const EXTRA_LOOKS = ["darktable", "callout", "macro", "bodycrop", "triptych", "mono", "serif", "glyph", "brushv", "riso", "diner", "popcollage", "scrapbook", "datebig", "infopanel"] as const satisfies readonly FullLook[];
 /** 메뉴 이름·가격을 칸·줄마다 따로 받는 기법 — 글은 gridTexts 로 이름·가격을 따로 넣고, 서버에 items 를 보낸다 */
-export const ITEM_LOOKS: ReadonlySet<string> = new Set(["artgrid", "infopanel"]);
+export const ITEM_LOOKS: ReadonlySet<string> = new Set(["infopanel"]);
 /** 의료 업종군(병원·한의원·치과) 디자인 (2026-11-20 P-029). 일반 디자인 10가지 대신 이것 + 미니멀 */
 export const MEDICAL_LOOKS = ["medgrid", "medchart", "mednotice", "medclean", "medprofile"] as const satisfies readonly FullLook[];
 export const ALL_CUSTOMER_LOOKS = [...CUSTOMER_LOOKS, ...LEGACY_LOOKS, ...MEDICAL_LOOKS, ...EXTRA_LOOKS] as const;
@@ -77,12 +77,10 @@ export const LOOK_INFO: Record<CustomerLook, { name: string; img: string | null 
   serif: { name: "세리프 화보", img: null },
   glyph: { name: "큰 한 글자", img: null },
   brushv: { name: "세로 붓글씨", img: null },
-  typefill: { name: "글자 꽉 채우기", img: null },
   riso: { name: "리소 그림", img: null },
   diner: { name: "다이너", img: null },
   popcollage: { name: "팝 콜라주", img: null },
   scrapbook: { name: "스크랩북", img: null },
-  artgrid: { name: "격자 카탈로그", img: null },
   datebig: { name: "큰 날짜", img: null },
   // 2026-11-24 사용자가 가져온 피부·헬스 프로모션 포스터의 짜임 (위 주인공 + 큰 제목, 아래 정보 패널, 맨 아래 연락처 띠)
   infopanel: { name: "정보 패널", img: null },
@@ -98,14 +96,14 @@ export function isCustomerLook(v: unknown): v is CustomerLook {
  * 지금: 콜라주는 업종 예시 8개(시험 화면 콜라주), 매거진 커버·감성 사진·사진 콜라주는 기본 그림의 업종만 — 나머지는 새 엔진으로 만들어 채운다.
  */
 export const INDUSTRY_LOOK_REFS: Partial<Record<IndustryId, readonly CustomerLook[]>> = {
-  // 2026-11-22~24 레퍼런스 기법 예시 (실제 사이트 시험 결과, 가짜 가게): 음식점 한상 다크·세로 붓글씨 · 네일 격자 카탈로그·질감 접사 · 헤어 세리프 화보 · 헬스 부분 클로즈업·흑백·3단·글자 채우기 · 카페 리소·스크랩북·다이너·팝 콜라주
+  // 2026-11-22~24 레퍼런스 기법 예시 (실제 사이트 시험 결과, 가짜 가게): 음식점 한상 다크·세로 붓글씨 · 네일 질감 접사 · 헤어 세리프 화보 · 헬스 부분 클로즈업·흑백·3단·글자 채우기 · 카페 리소·스크랩북·다이너·팝 콜라주
   // 2026-11-20 업종별 예시 (실제 사이트 엔진, 가짜 가게, 디자인 8가지 × 7업종 — 사용자 "나머지 7개 업종도 완성시켜줘").
   // 헤어 = 얼굴이 보이는 모델 · 네일 = 시술 받은 손 (사용자 지적으로 다시 그림). 빠진 칸은 흠이 있어 뺀 것(짜임 그림으로 보임).
   // 2026-11-24 피부 레퍼런스 기법 예시 7장 (실제 사이트, 가짜 가게 "결 스킨랩"·"온결 스킨")
   skin: ["studio", "retro", "arch", "sticker", "annotate", "duotone", "pattern", "bleed", "block", "macro", "bodycrop", "triptych", "serif", "infopanel", "minimal"],
-  nail: ["studio", "retro", "arch", "sticker", "annotate", "duotone", "pattern", "bleed", "block", "artgrid", "macro"],
+  nail: ["studio", "retro", "arch", "sticker", "annotate", "duotone", "pattern", "bleed", "block", "macro"],
   hair: ["studio", "retro", "arch", "sticker", "annotate", "duotone", "pattern", "bleed", "block", "minimal", "serif"],
-  fitness: ["studio", "retro", "arch", "sticker", "annotate", "duotone", "pattern", "bleed", "block", "minimal", "bodycrop", "mono", "triptych", "typefill"],
+  fitness: ["studio", "retro", "arch", "sticker", "annotate", "duotone", "pattern", "bleed", "block", "minimal", "bodycrop", "mono", "triptych"],
   clinic: ["studio", "retro", "arch", "sticker", "annotate", "duotone", "pattern", "bleed", "block"],
   academy: ["studio", "retro", "arch", "sticker", "annotate", "duotone", "pattern", "bleed", "block", "minimal"],
   store: ["studio", "retro", "arch", "sticker", "annotate", "duotone", "pattern", "bleed", "block"],
@@ -195,14 +193,19 @@ export function draftFrom(shop: ShopInput, copy: AiCopy | null, title: string, s
   // 사장님이 적은 줄 = 상황 칸 값 + 메뉴 여러 개 + 가격 자리에 못 들어간 혜택 + 기간 (2026-11-20 상황별 시험: 할인·기간이 포스터에서 빠짐) → 특징 줄 앞자리에 그대로
   // 특징 줄은 네 줄까지라 혜택·기간이 먼저 자리를 잡고 메뉴 줄이 남은 자리만 (2026-11-24 피부·헬스 시험: 메뉴 셋 + 혜택 + 기간 = 다섯 줄이라 기간이 잘려
   // 날짜가 포스터에서 빠짐, 큰 날짜가 엉뚱한 숫자를 키움). 정보 패널·격자 카탈로그는 메뉴를 이름·가격으로 따로 받으니 메뉴가 빠지지 않는다 (gridItems)
-  const tail = [...(benefit && benefit !== price ? [benefit] : []), shop.period.trim()].filter(Boolean);
-  const room = Math.max(1, OWNER_LINES - (sit?.points.length ?? 0) - tail.length);
-  const own = [...(sit?.points ?? []), ...menuLines.slice(0, room), ...tail].filter(Boolean).map((l) => l.slice(0, OWNER_LINE_MAX));
+  const headline = lines(title.replace(/\\n/g, "\n"), 2, 12).join("\n");
+  // 큰 제목에 이미 들어간 사장님 줄은 특징 줄에 다시 넣지 않는다 (2026-11-24 헤어 시험: 제목 "펌·염색 / 20% 할인" 바로 밑에 혜택 줄 "펌·염색 20% 할인"이 또,
+  // 헬스 시험: 제목 "회원권 등록하면 / PT 1회 무료" + 혜택 줄 "등록하면 PT 1회 무료" → 글자 검사 "2번 나옴"으로 네 칸 모두 탈락)
+  const inHead = (l: string) => squash(l).length >= 4 && squash(headline).includes(squash(l));
+  const sitPts = (sit?.points ?? []).filter((l) => !inHead(l));
+  const tail = [...(benefit && benefit !== price ? [benefit] : []), shop.period.trim()].filter((l) => l && !inHead(l));
+  const room = Math.max(1, OWNER_LINES - sitPts.length - tail.length);
+  const own = [...sitPts, ...menuLines.filter((l) => !inHead(l)).slice(0, room), ...tail].filter(Boolean).map((l) => l.slice(0, OWNER_LINE_MAX));
   return {
     shop: shop.name.trim().slice(0, 20) || "우리 가게",
     // 머리글은 한국어만 (영문은 글자 검사가 읽지 않아 늘 "빠진 글"이 됨): 직접 넣기면 적은 머리글, 자동이면 분석의 tag
     label: sit?.label || ((copy?.own ? copy.label : copy?.tag) ?? "").trim().slice(0, 16),
-    headline: lines(title.replace(/\\n/g, "\n"), 2, 12).join("\n"),
+    headline,
     // 사장님이 적은 줄이 먼저, 세 줄까지 (없으면 AI 특징 두 줄)
     // AI 특징 가운데 사장님 줄에 이미 들어 있는 것은 뺀다 (2026-11-20 병원 시험: "국가 건강검진 · 위내시경" 다음 줄에 "국가 건강검진"이 또)
     points: [...own, ...(copy?.points ?? []).map((p) => p.trim()).filter((p) => p && !own.some((o) => squash(o).includes(squash(p)) || squash(p).includes(squash(o)))).map((p) => p.slice(0, 20))].slice(0, own.length ? Math.max(3, Math.min(own.length, OWNER_LINES)) : 2).join("\n"),
@@ -287,9 +290,9 @@ const squash = (t: string) => t.replace(/[\s·,]/g, "");
  */
 export const LOOK_FAMILY: Record<CustomerLook, "photo" | "type" | "graphic" | "info"> = {
   bleed: "photo", macro: "photo", bodycrop: "photo", triptych: "photo", mono: "photo", darktable: "photo", real: "photo", free: "photo",
-  studio: "type", serif: "type", glyph: "type", brushv: "type", typefill: "type", minimal: "type",
+  studio: "type", serif: "type", glyph: "type", brushv: "type", minimal: "type",
   arch: "graphic", sticker: "graphic", annotate: "graphic", duotone: "graphic", pattern: "graphic", block: "graphic", retro: "graphic", riso: "graphic", diner: "graphic", popcollage: "graphic", scrapbook: "graphic", now: "graphic", halves: "graphic", bento: "info", receipt: "info",
-  artgrid: "info", callout: "info", datebig: "info", infopanel: "info",
+  callout: "info", datebig: "info", infopanel: "info",
   medgrid: "info", medchart: "info", mednotice: "info", medclean: "info", medprofile: "photo",
 };
 const BASE_LOOKS: readonly CustomerLook[] = [...CUSTOMER_LOOKS, "serif", "datebig"];
@@ -297,13 +300,13 @@ export const INDUSTRY_LOOKS: Partial<Record<IndustryId, readonly CustomerLook[]>
   // 매거진 커버는 식음료 디자인이라 피부·헤어에서 뺌 (2026-11-22 사용자), 대신 굵지 않은 세리프 화보(SC-11)
   // 정보 패널(2026-11-24) = 피부·네일·헤어·헬스의 할인·회원권·가격표
   skin: ["infopanel", "bleed", "macro", "bodycrop", "triptych", "serif", "minimal", "arch", "annotate", "sticker", "block", "datebig"],
-  nail: ["bleed", "macro", "bodycrop", "studio", "serif", "minimal", "arch", "sticker", "annotate", "scrapbook", "retro", "block", "artgrid", "infopanel", "datebig"],
-  hair: ["bleed", "mono", "triptych", "serif", "typefill", "minimal", "arch", "annotate", "sticker", "retro", "artgrid", "infopanel", "datebig"],
-  food: ["bleed", "darktable", "studio", "glyph", "brushv", "minimal", "block", "retro", "sticker", "annotate", "diner", "popcollage", "artgrid", "callout", "datebig"],
-  cafe: ["bleed", "macro", "studio", "serif", "typefill", "minimal", "block", "arch", "sticker", "retro", "riso", "diner", "popcollage", "scrapbook", "annotate", "artgrid", "callout", "datebig"],
-  fitness: ["infopanel", "bleed", "bodycrop", "mono", "triptych", "studio", "serif", "typefill", "minimal", "block", "sticker", "annotate", "datebig"],
+  nail: ["bleed", "macro", "bodycrop", "studio", "serif", "minimal", "arch", "sticker", "annotate", "scrapbook", "retro", "block", "infopanel", "datebig"],
+  hair: ["bleed", "mono", "triptych", "serif", "minimal", "arch", "annotate", "sticker", "retro", "infopanel", "datebig"],
+  food: ["bleed", "darktable", "studio", "glyph", "brushv", "minimal", "block", "retro", "sticker", "annotate", "diner", "popcollage", "callout", "datebig"],
+  cafe: ["bleed", "macro", "studio", "serif", "minimal", "block", "arch", "sticker", "retro", "riso", "diner", "popcollage", "scrapbook", "annotate", "callout", "datebig"],
+  fitness: ["infopanel", "bleed", "bodycrop", "mono", "triptych", "studio", "serif", "minimal", "block", "sticker", "annotate", "datebig"],
   academy: ["bleed", "mono", "studio", "glyph", "minimal", "sticker", "annotate", "block", "retro", "arch", "duotone", "pattern", "datebig"],
-  store: ["bleed", "macro", "studio", "serif", "typefill", "minimal", "arch", "riso", "popcollage", "scrapbook", "sticker", "block", "retro", "pattern", "annotate", "artgrid", "datebig"],
+  store: ["bleed", "macro", "studio", "serif", "minimal", "arch", "riso", "popcollage", "scrapbook", "sticker", "block", "retro", "pattern", "annotate", "datebig"],
 };
 /** 업종에서 뺀 디자인과 까닭 (기록·테스트용 — 실제로 고르는 칸은 INDUSTRY_LOOKS) */
 export const INDUSTRY_AVOID: Partial<Record<IndustryId, readonly CustomerLook[]>> = {
@@ -320,13 +323,13 @@ export const INDUSTRY_AVOID: Partial<Record<IndustryId, readonly CustomerLook[]>
 export const INDUSTRY_PREFER: Partial<Record<IndustryId, readonly CustomerLook[]>> = {
   // 2026-11-24 사용자 레퍼런스 "이런 게 피부 에스테틱 쪽 세련된 디자인" → 정보 패널이 맨 앞
   skin: ["infopanel", "serif", "bleed", "macro"],
-  nail: ["arch", "studio", "artgrid", "macro"],
-  hair: ["serif", "bleed", "annotate", "artgrid"],
+  nail: ["arch", "studio", "infopanel", "macro"],
+  hair: ["serif", "bleed", "annotate", "infopanel"],
   food: ["minimal", "block", "darktable", "callout"],
   cafe: ["minimal", "block", "macro", "callout"],
   fitness: ["infopanel", "bodycrop", "studio", "block"],
   academy: ["glyph", "mono", "sticker", "datebig"],
-  store: ["serif", "bleed", "popcollage", "artgrid"],
+  store: ["serif", "bleed", "popcollage", "minimal"],
 };
 
 /**
@@ -348,7 +351,7 @@ export const MOODS = [
   // 2026-11-22 레퍼런스 기법을 단어마다 (리서치 5-5: 따뜻하게 SC-03·16·18 · 깔끔하게 SC-06·11·13 · 눈에 띄게 SC-08·10·19 · 고급스럽게 SC-05·07·11 · 재미있게 SC-17·20·21)
   { id: "warm", name: "따뜻하게", looks: ["retro", "bleed", "macro", "annotate", "brushv", "riso", "arch", "darktable", "scrapbook"] },
   { id: "clean", name: "깔끔하게", looks: ["minimal", "serif", "arch", "triptych", "studio", "callout", "datebig", "duotone"] },
-  { id: "bold", name: "눈에 띄게", looks: ["block", "glyph", "typefill", "popcollage", "sticker", "studio", "pattern", "retro", "bleed"] },
+  { id: "bold", name: "눈에 띄게", looks: ["block", "glyph", "popcollage", "sticker", "studio", "pattern", "retro", "bleed"] },
   { id: "luxe", name: "고급스럽게", looks: ["serif", "mono", "minimal", "triptych", "darktable", "studio", "bodycrop", "arch"] },
   { id: "fun", name: "재미있게", looks: ["sticker", "diner", "popcollage", "scrapbook", "datebig", "annotate", "pattern", "block"] },
 ] as const satisfies readonly { id: string; name: string; looks: readonly CustomerLook[] }[];

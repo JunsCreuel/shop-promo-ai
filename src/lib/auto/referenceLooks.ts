@@ -87,13 +87,6 @@ const DESIGNS: Record<ResearchLook, (c: Ctx) => string[]> = {
     "The price is written horizontally, clearly readable near the dish. The other texts small and horizontal.",
     "No stickers, doodles, flames or glitter.",
   ],
-  /** 글자 꽉 채우기 (SC-12: AR-29·AR-45·AR-69·AR-77·AR-87·FL-01) */
-  typefill: () => [
-    "Technique: type fill. The headline is set in very tall, narrow, extra-bold condensed letters that fill most of the poster from edge to edge in tightly stacked lines, as the main graphic, in one strong color on a contrasting solid background.",
-    "Photographs of the product appear in the gaps between the lines or as small rectangular windows between letters, never hiding a letter's shape.",
-    "Two colors only, plus the photographs. The other texts small, at the bottom, in a clean gothic.",
-    "No stickers, doodles or gradients.",
-  ],
   /** 리소 그림 (SC-14: AR-52~AR-54·AR-56~AR-59) */
   riso: () => [
     "Technique: risograph illustration. The whole poster is a flat illustration printed in two or three spot colors from the palette on off-white paper: the product drawn as simple, flat, friendly shapes with no gradients, the color layers slightly off-register, with visible grain and halftone dots, like a riso print.",
@@ -124,22 +117,6 @@ const DESIGNS: Record<ResearchLook, (c: Ctx) => string[]> = {
     "The headline in bold condensed letters; the info lines as small typed labels or one short handwritten-style note (only the given texts, spelled correctly).",
     "A tidy, personal, editorial feel. No stickers, emoji or doodles.",
   ],
-  /** 격자 카탈로그 = 이달의 아트 그리드 (리서치 2-2-6, SC-24: NL-01·NL-03·RS-06·AR-26·AR-31·HR-11) */
-  artgrid: (c) => {
-    const n = c.items.length;
-    const shape = n <= 3 ? "one row of three" : n === 4 ? "two rows of two" : "two rows of three";
-    if (n < 2)
-      return [
-        "Technique: grid catalog. Below a short headline block, three or four equal photo cells in a neat grid (all exactly the same size, evenly spaced, with arched or softly rounded top corners), each showing a different close view or variation of the product in the same style and light.",
-        "No captions under the cells. The price is shown once, below the grid. The shop name and the dates once in a thin footer band.",
-        "One soft background color, one decorative motif at most.",
-      ];
-    return [
-      `Technique: grid catalog. Below a short headline block, ${n} equal photo cells in a neat grid (${shape}), all exactly the same size and evenly spaced, each with arched or softly rounded top corners.`,
-      `Each cell shows its item as a real photograph (the same style, angle and light in every cell) and directly under it the item's name and its price, aligned identically in every cell, the prices in one accent color: ${c.items.map((it, i) => `cell ${i + 1} = ${c.q(it.name)} with ${c.q(it.price)}`).join("; ")}. Never swap names or prices between cells. If two cells have the same price, write it under each of them (the only allowed repetition).`,
-      "The shop name and the dates once in a thin footer band. One soft background color, one decorative motif at most. No stickers on the cells.",
-    ];
-  },
   /**
    * 큰 날짜 (SC-21·SC-25: AR-71·ED-05·MD-02).
    * 2026-11-24 사용자 "큰 날짜도 배경 사진이 있어야지" → 파스텔 단색 + 평면 그림 대신 사진 한 장을 배경으로, 그 위에 날짜를 크게.
@@ -191,7 +168,7 @@ export function referenceDesign(look: ResearchLook, ctx: Ctx): string[] {
   return look in DESIGNS;
 }
 /** 기법이 주인공 구도를 정하는 것 — 업종 규칙의 주인공·사진 방향 줄을 넣지 않는다 (예: 질감 접사인데 "얼굴 35~45%"가 덮지 않게) */
-export const OWN_FRAMING: ReadonlySet<string> = new Set<ResearchLook>(["macro", "bodycrop", "triptych", "glyph", "typefill", "riso", "popcollage", "scrapbook", "artgrid", "datebig", "callout", "infopanel"]);
+export const OWN_FRAMING: ReadonlySet<string> = new Set<ResearchLook>(["macro", "bodycrop", "triptych", "glyph", "riso", "popcollage", "scrapbook", "datebig", "callout", "infopanel"]);
 /** 영어 한 단어를 쓰는 기법 (분석의 copy.word) */
 export const WORD_LOOKS: ReadonlySet<string> = new Set(["studio", "retro", "serif"]);
 /** 필름·인쇄 입자 */

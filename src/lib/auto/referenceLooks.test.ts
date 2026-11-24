@@ -19,16 +19,6 @@ describe("레퍼런스 기법 그림 지시", () => {
     }
     expect([...RESEARCH_LOOKS].sort()).toEqual([...EXTRA_LOOKS].sort());
   });
-  it("격자 카탈로그: 칸마다 이름·가격을 그대로, 칸 수에 맞는 격자", () => {
-    const items = [{ name: "레드 체크", price: "55,000원" }, { name: "누드 그라데이션", price: "45,000원" }, { name: "진주 포인트", price: "55,000원" }, { name: "글리터", price: "60,000원" }];
-    const four = referenceDesign("artgrid", { ...ctx, items }).join("\n");
-    expect(four).toMatch(/two rows of two/);
-    expect(four).toContain('cell 1 = "레드 체크" with "55,000원"');
-    expect(four).toContain('cell 4 = "글리터" with "60,000원"');
-    expect(referenceDesign("artgrid", { ...ctx, items: items.slice(0, 3) }).join("\n")).toMatch(/one row of three/);
-    // 칸이 없으면 가격을 지어내지 않는다
-    expect(referenceDesign("artgrid", ctx).join("\n")).toMatch(/No captions under the cells/);
-  });
   it("세리프 화보는 영어 한 단어가 있으면 그 철자로, 없으면 한글 명조 제목", () => {
     expect(WORD_LOOKS.has("serif")).toBe(true);
     expect(referenceDesign("serif", { ...ctx, word: "GLOW" }).join("\n")).toContain('spelled exactly "GLOW"');
@@ -40,7 +30,7 @@ describe("레퍼런스 기법 그림 지시", () => {
     expect(grainFor("serif")).toBe(0);
   });
   it("질감 접사·격자처럼 사장님 사진을 그대로 쓰기 어려운 기법은 사진 기법에서 뺌 (큰 날짜는 2026-11-24부터 배경 사진이 있어 넣음)", () => {
-    for (const l of ["macro", "bodycrop", "riso", "artgrid"] as const) expect(PHOTO_LOOKS, l).not.toContain(l);
+    for (const l of ["macro", "bodycrop", "riso"] as const) expect(PHOTO_LOOKS, l).not.toContain(l);
     for (const l of ["serif", "darktable", "glyph", "datebig"] as const) expect(PHOTO_LOOKS, l).toContain(l);
   });
 });
@@ -64,10 +54,6 @@ describe("레퍼런스 기법 + 업종 규칙", () => {
     expect(p).toMatch(/The product \(hero\)/);
     expect(p).not.toMatch(/No photographs/);
     expect(p).toMatch(/Never enlarge a price/);
-  });
-  it("격자 카탈로그 칸이 지시문에", () => {
-    const p = fullPrompt({ ...base, look: "artgrid", industryId: "nail", items: [{ name: "레드 체크", price: "55,000원" }, { name: "글리터", price: "60,000원" }] });
-    expect(p).toContain('cell 2 = "글리터" with "60,000원"');
   });
   // 2026-11-24 사용자 "코드 디자인은 빼고 모든 업종 전체 렌더" + 피부·헬스 프로모션 포스터 레퍼런스 (짜임만)
   it("정보 패널: 업종 주인공 · 가격 줄 · 업종별 패널 재질, 네~여섯 줄 규칙은 빼고", () => {

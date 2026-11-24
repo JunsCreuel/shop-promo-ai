@@ -66,6 +66,14 @@ describe("밑그림 글", () => {
     const t = gridTexts(d, gridItems(many));
     for (const w of ["탄력 리프팅 관리", "89,000원", "12월 1일 ~ 12월 31일", "첫 방문 20% 할인"]) expect(t).toContain(w);
   });
+  // 2026-11-24 헤어·헬스 시험: 큰 제목이 혜택 줄을 그대로 품어 같은 글이 두 번
+  it("큰 제목에 이미 들어간 사장님 줄은 특징 줄에 다시 넣지 않는다", () => {
+    const hair = { ...shop, benefit: "펌·염색 20% 할인", period: "12월 한 달", menus: [{ name: "레이어드 C컬 펌", price: "89000" }, { name: "뿌리 염색", price: "55000" }] };
+    const d = draftFrom(hair, { label: "", tag: "겨울 시즌 이벤트", titles: [], subs: [], points: [] }, "펌·염색\\n20% 할인");
+    expect(d.points.split("\n")).toEqual(["레이어드 C컬 펌 89,000원", "뿌리 염색 55,000원", "12월 한 달"]);
+    const gym = { ...shop, benefit: "등록하면 PT 1회 무료", menus: [] };
+    expect(draftFrom(gym, { label: "", tag: "새해 회원권 안내", titles: [], subs: [], points: [] }, "회원권 등록하면\\nPT 1회 무료").points).not.toContain("등록하면 PT 1회 무료");
+  });
   it("직접 넣기: 적은 머리글 그대로, 메뉴 가격이 없으면 혜택", () => {
     const copy = ownCopy({ ...EMPTY_OWN, label: "이달의 이벤트", title: "첫 방문 혜택" });
     const d = draftFrom({ ...shop, menus: [] }, copy, copy.titles[0]);

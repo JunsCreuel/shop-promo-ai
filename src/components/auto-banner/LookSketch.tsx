@@ -232,17 +232,6 @@ export function LookSketch({ look }: { look: CustomerLook }) {
             <rect x="30" y="80" width="18" height="6" className={line} />
           </>
         )}
-        {look === "typefill" && (
-          <>
-            {/* 좁고 굵은 글자가 화면을 채움 · 글자 사이 사진 창 */}
-            {[8, 22, 36, 50, 64].map((x) => (
-              <path key={x} d={`M${x} 10v48M${x + 8} 10v48`} className={line} strokeWidth="2.6" />
-            ))}
-            <rect x="12" y="64" width="22" height="16" className={line} />
-            <rect x="44" y="64" width="22" height="16" className={line} />
-            <path d="M10 88h30" className={line} />
-          </>
-        )}
         {look === "riso" && (
           <>
             {/* 평면 그림(어긋난 두 판) · 망점 */}
@@ -280,20 +269,6 @@ export function LookSketch({ look }: { look: CustomerLook }) {
             <path d="M18 26l12 2M48 38l12 -1" className={line} strokeWidth="3" />
             <path d="M12 12h40" className={line} strokeWidth="3" />
             <path d="M14 86h28" className={line} />
-          </>
-        )}
-        {look === "artgrid" && (
-          <>
-            {/* 같은 크기 칸 (위만 둥글게) · 칸 아래 이름·가격 */}
-            <path d="M12 12h30M12 18h20" className={line} strokeWidth="2" />
-            {[12, 32, 52].map((x) => (
-              <g key={x}>
-                <path d={`M${x} 46v-14a8 8 0 0 1 16 0v14z`} className={line} />
-                <path d={`M${x + 2} 52h12M${x + 4} 57h8`} className={line} strokeWidth="1.4" />
-                <path d={`M${x} 82v-14a8 8 0 0 1 16 0v14z`} className={line} />
-                <path d={`M${x + 2} 88h12`} className={line} strokeWidth="1.4" />
-              </g>
-            ))}
           </>
         )}
         {look === "datebig" && (
