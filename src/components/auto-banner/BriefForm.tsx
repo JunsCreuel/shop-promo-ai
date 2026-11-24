@@ -177,6 +177,17 @@ const GOODS: Good[] = [
   { id: "detail", kind: "온라인", name: "상세페이지", spec: "쇼핑몰 상품 상세", img: <Sketch kind="detail" />, soon: true },
 ];
 
+/**
+ * 개인 탭의 만들 것 (2026-11-24 사용자 "개인일 때는 블로그 포스팅 사진, 웹 배너, 온라인 홍보물 이렇게 3개 카테고리만"):
+ * 업종 칸 대신 이 셋. 그림·값은 같은 상품 카드(GOODS) 것을 쓰고 이름만 개인에 맞게.
+ */
+const PERSONAL_GOODS: readonly { id: string; name: string; spec: string }[] = [
+  { id: "blogphoto", name: "블로그 포스팅 사진", spec: "정보성 글 · 사진 3~6장" },
+  { id: "web", name: "웹 배너", spec: "가로 16:9" },
+  { id: "sns", name: "온라인 홍보물", spec: "SNS 피드 1:1 · 4:5" },
+];
+export const PERSONAL_SIZES: readonly string[] = ["blogphoto", "web", "sns", "sns45"];
+
 /** 직접 넣기 머리글 예시 (알릴 것마다) */
 const OWN_LABEL_EXAMPLE: Record<Purpose, string> = {
   open: "오픈 기념",
@@ -238,6 +249,8 @@ type Props = {
   cardsCost: number;
   /** 가입 후 질문에서 "개인"을 골랐으면 가게 칸을 이름·활동명으로 보여 준다 (2026-11-18 사용자 선택, 저장되는 칸은 같음) */
   personal?: boolean;
+  /** 가게 ↔ 개인 전환 탭 (2026-11-24 사용자 "가게를 하지만 개인으로 만들고 싶은 사람도 있다") */
+  onMode?: (personal: boolean) => void;
   /** 새 엔진 상품에서 한 번에 그리는 장수 = 고를 수 있는 기법 수 (무료 체험 2) */
   maxLooks?: number;
 };
@@ -282,6 +295,44 @@ export function BriefForm(p: Props) {
   const picks = monthPicks(p.brief.industry, month);
   const thumbs = [...situationThumbs(p.brief.industry)].sort((a, b) => Number(picks.some((k) => k.id === b.s.id)) - Number(picks.some((k) => k.id === a.s.id)));
 
+  // 상품 카드 하나 (가게 탭 "무엇으로 만들까요?" · 개인 탭 "무엇을 만들까요?"가 같이 씀)
+  const goodCard = (g: Good, name = g.name, spec = g.spec) => {
+    // 인스타 피드는 카드 하나에 비율 둘 (1:1 · 4:5, 2026-11-22)
+    const on = p.size === g.id || (g.id === "sns" && p.size === "sns45");
+    // 메뉴판은 만들어 두었지만 닫힘 (productRules MENU_OPEN): 관리자에게만 열린 카드
+    const soon = g.soon && !((g.id === "menu" && p.menuOpen) || (g.id === "cards" && p.cardsOpen) || (g.id === "coupon" && p.couponOpen));
+    const lock = soon ? UPCOMING_LABEL : p.sizeLock(g.id);
+    return (
+      <button
+        key={g.id}
+        type="button"
+        onClick={() => p.onSize(g.id)}
+        disabled={Boolean(lock)}
+        aria-pressed={on}
+        aria-label={soon ? `${name} ${UPCOMING_LABEL}` : name}
+        className="group w-40 shrink-0 snap-start self-start text-left disabled:cursor-not-allowed lg:w-auto"
+      >
+        <span className={`relative flex aspect-[4/5] items-center justify-center overflow-hidden rounded-card border-2 transition-colors duration-150 ${on ? "border-ink bg-white" : "border-transparent bg-subtle group-enabled:group-hover:border-line"} ${lock ? "opacity-40" : ""}`}>
+          {(p.brief.industry && g.imgFor?.[p.brief.industry]) || g.img}
+          {on && <Check className="absolute right-2.5 top-2.5" />}
+        </span>
+        <span className="mt-3 block text-xs text-muted">{g.kind}</span>
+        <span className={`mt-0.5 block text-base font-semibold ${lock ? "text-muted" : "text-ink"}`}>{name}</span>
+        <span className="block text-sm tabular-nums text-muted">{spec}</span>
+        <span className={`mt-1.5 block text-sm tabular-nums ${lock ? "text-muted" : "font-bold text-ink"}`}>{lock ?? (g.id === "cards" ? `${p.cardsCost}크레딧~` : g.id === "blogphoto" ? `${CREDIT_COST.blogPhotos}크레딧` : g.id === "menu" ? `${CREDIT_COST.menu}크레딧` : g.id === "coupon" ? `${CREDIT_COST.coupon}크레딧` : `${isFullSize(g.id) ? p.fullCost : p.cost}크레딧`)}</span>
+      </button>
+    );
+  };
+  const snsRatio = (p.size === "sns" || p.size === "sns45") && (
+    <div className="mt-4 flex gap-2" role="radiogroup" aria-label="인스타 피드 비율">
+      {([["sns", "정사각 1:1"], ["sns45", "세로 4:5"]] as const).map(([id, label]) => (
+        <button key={id} type="button" role="radio" aria-checked={p.size === id} onClick={() => p.onSize(id)} className={`press h-10 rounded-btn border px-4 text-sm font-medium ${p.size === id ? "border-ink text-ink" : "border-line text-body hover:border-ink"}`}>
+          {label}
+        </button>
+      ))}
+    </div>
+  );
+
   function addPhotos(files: FileList | null) {
     if (!files) return;
     const urls = Array.from(files)
@@ -299,6 +350,28 @@ export function BriefForm(p: Props) {
       }}
       noValidate
     >
+      {/* 가게 ↔ 개인 (2026-11-24 사용자): 가게 = 업종 칸 · 상황 · 상품 9종, 개인 = 블로그 포스팅 사진 · 웹 배너 · 온라인 홍보물 */}
+      {p.onMode && (
+        <div className="mb-8 inline-flex gap-1 rounded-btn border border-line p-1" role="radiogroup" aria-label="만드는 사람">
+          {([[false, "가게"], [true, "개인"]] as const).map(([v, label]) => (
+            <button key={label} type="button" role="radio" aria-checked={Boolean(p.personal) === v} onClick={() => p.onMode?.(v)} className={`press h-9 rounded-btn px-6 text-sm font-semibold ${Boolean(p.personal) === v ? "bg-ink text-white" : "text-body hover:bg-subtle"}`}>
+              {label}
+            </button>
+          ))}
+        </div>
+      )}
+
+      {p.personal ? (
+        <Row title="무엇을 만들까요?" required>
+          <div className="-mx-5 flex snap-x scroll-px-5 gap-3 overflow-x-auto px-5 pb-1 lg:mx-0 lg:grid lg:scroll-px-0 lg:grid-cols-3 lg:gap-4 lg:overflow-visible lg:px-0 lg:pb-0" role="group" aria-label="만들 것">
+            {PERSONAL_GOODS.map((x) => {
+              const g = GOODS.find((y) => y.id === x.id);
+              return g ? goodCard(g, x.name, x.spec) : null;
+            })}
+          </div>
+          {snsRatio}
+        </Row>
+      ) : (
       <Row title="어떤 가게인가요?" required error={bad("업종")}>
         {([false, true] as const).map((later) => (
           // 2026-11-24 사용자: 홍보물을 많이 돌리지 않는 업종(네일·옷가게·소품)은 따로 빼서 연하게 "추후 업데이트"
@@ -322,8 +395,10 @@ export function BriefForm(p: Props) {
           </div>
         ))}
       </Row>
+      )}
 
-      {/* 알릴 것 = 업종별 상황 (2026-11-20 사용자 "물건 고르듯 디자인을 고르기보다 사장님의 니즈에 맞게", docs/agents/situations.md) */}
+      {/* 알릴 것 = 업종별 상황 (2026-11-20 사용자 "물건 고르듯 디자인을 고르기보다 사장님의 니즈에 맞게", docs/agents/situations.md). 개인 탭은 업종이 없어 숨김 */}
+      {!p.personal && (
       <Row title="무엇을 알릴까요?" error={bad("사진")}>
         <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 sm:gap-3" role="group" aria-label="알릴 것">
           {thumbs.map(({ s: x }) => {
@@ -356,6 +431,7 @@ export function BriefForm(p: Props) {
           })}
         </div>
       </Row>
+      )}
 
       {/* 고른 상황에만 있는 칸 (디자이너 소개 = 이름·경력·잘하는 시술, 휴무 = 쉬는 날 …) */}
       {sit && form.extras.length > 0 && (
@@ -542,47 +618,15 @@ export function BriefForm(p: Props) {
       )}
 
       {/* 만들 것·디자인은 내용 아래로 (2026-11-20 사용자 선택 C-1: 사장님 생각 순서 = 업종 → 알릴 상황 → 내용 → 크기·디자인) */}
-      <Row title="무엇으로 만들까요?">
-        {/* 휴대폰·좁은 태블릿은 옆으로 넘기고, 넓은 화면은 칸으로. 업데이트 예정 상품은 맨 뒤에 누를 수 없는 카드로 */}
-        <div className="-mx-5 flex snap-x scroll-px-5 gap-3 overflow-x-auto px-5 pb-1 lg:mx-0 lg:grid lg:scroll-px-0 lg:grid-cols-6 lg:gap-4 lg:overflow-visible lg:px-0 lg:pb-0 xl:grid-cols-3 2xl:grid-cols-6" role="group" aria-label="만들 것">
-          {GOODS.map((g) => {
-            // 인스타 피드는 카드 하나에 비율 둘 (1:1 · 4:5, 2026-11-22)
-            const on = p.size === g.id || (g.id === "sns" && p.size === "sns45");
-            // 메뉴판은 만들어 두었지만 닫힘 (productRules MENU_OPEN): 관리자에게만 열린 카드
-            const soon = g.soon && !((g.id === "menu" && p.menuOpen) || (g.id === "cards" && p.cardsOpen) || (g.id === "coupon" && p.couponOpen));
-            const lock = soon ? UPCOMING_LABEL : p.sizeLock(g.id);
-            return (
-              <button
-                key={g.id}
-                type="button"
-                onClick={() => p.onSize(g.id)}
-                disabled={Boolean(lock)}
-                aria-pressed={on}
-                aria-label={soon ? `${g.name} ${UPCOMING_LABEL}` : g.name}
-                className="group w-40 shrink-0 snap-start self-start text-left disabled:cursor-not-allowed lg:w-auto"
-              >
-                <span className={`relative flex aspect-[4/5] items-center justify-center overflow-hidden rounded-card border-2 transition-colors duration-150 ${on ? "border-ink bg-white" : "border-transparent bg-subtle group-enabled:group-hover:border-line"} ${lock ? "opacity-40" : ""}`}>
-                  {(p.brief.industry && g.imgFor?.[p.brief.industry]) || g.img}
-                  {on && <Check className="absolute right-2.5 top-2.5" />}
-                </span>
-                <span className="mt-3 block text-xs text-muted">{g.kind}</span>
-                <span className={`mt-0.5 block text-base font-semibold ${lock ? "text-muted" : "text-ink"}`}>{g.name}</span>
-                <span className="block text-sm tabular-nums text-muted">{g.spec}</span>
-                <span className={`mt-1.5 block text-sm tabular-nums ${lock ? "text-muted" : "font-bold text-ink"}`}>{lock ?? (g.id === "cards" ? `${p.cardsCost}크레딧~` : g.id === "blogphoto" ? `${CREDIT_COST.blogPhotos}크레딧` : g.id === "menu" ? `${CREDIT_COST.menu}크레딧` : g.id === "coupon" ? `${CREDIT_COST.coupon}크레딧` : `${isFullSize(g.id) ? p.fullCost : p.cost}크레딧`)}</span>
-              </button>
-            );
-          })}
-        </div>
-        {(p.size === "sns" || p.size === "sns45") && (
-          <div className="mt-4 flex gap-2" role="radiogroup" aria-label="인스타 피드 비율">
-            {([["sns", "정사각 1:1"], ["sns45", "세로 4:5"]] as const).map(([id, label]) => (
-              <button key={id} type="button" role="radio" aria-checked={p.size === id} onClick={() => p.onSize(id)} className={`press h-10 rounded-btn border px-4 text-sm font-medium ${p.size === id ? "border-ink text-ink" : "border-line text-body hover:border-ink"}`}>
-                {label}
-              </button>
-            ))}
+      {!p.personal && (
+        <Row title="무엇으로 만들까요?">
+          {/* 휴대폰·좁은 태블릿은 옆으로 넘기고, 넓은 화면은 칸으로. 업데이트 예정 상품은 맨 뒤에 누를 수 없는 카드로 */}
+          <div className="-mx-5 flex snap-x scroll-px-5 gap-3 overflow-x-auto px-5 pb-1 lg:mx-0 lg:grid lg:scroll-px-0 lg:grid-cols-6 lg:gap-4 lg:overflow-visible lg:px-0 lg:pb-0 xl:grid-cols-3 2xl:grid-cols-6" role="group" aria-label="만들 것">
+            {GOODS.map((g) => goodCard(g))}
           </div>
-        )}
-      </Row>
+          {snsRatio}
+        </Row>
+      )}
 
       {/* 디자인: 상황에 맞춰 넷을 고르고, 원하는 사람만 "직접 고르기" (2026-11-20) */}
       {isFullSize(p.size) && (

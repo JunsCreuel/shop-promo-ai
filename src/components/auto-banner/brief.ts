@@ -139,7 +139,8 @@ export function briefText(rawShop: ShopInput, b: Brief, purpose: Purpose, sizeId
 }
 
 /** 만들기 전에 꼭 있어야 하는 칸 (없으면 그 칸 이름) */
-export function missingOf(shop: ShopInput, b: Brief, photoCount = 0): string[] {
+/** personal = 개인 탭 (업종을 고르지 않는다, 2026-11-24) */
+export function missingOf(shop: ShopInput, b: Brief, photoCount = 0, personal = false): string[] {
   const out: string[] = [];
   // 사람 소개는 사장님 사진 필수 (2026-11-20 사용자 결정 — 지어낸 얼굴로 실제 사람을 소개하지 않게)
   if (situationById(b.situation)?.photoRequired && photoCount === 0) out.push("사진");
@@ -147,7 +148,7 @@ export function missingOf(shop: ShopInput, b: Brief, photoCount = 0): string[] {
   const need = briefForm(b).extras.filter((x) => x.required);
   for (const x of need) if (!(b.extra[x.key] ?? "").trim()) out.push(x.label);
   if (!shop.name.trim()) out.push("가게 이름");
-  if (!b.industry) out.push("업종");
+  if (!b.industry && !personal) out.push("업종");
   // 직접 넣기면 큰 제목이 꼭 있어야 하고, 알릴 내용은 선택 (문구가 곧 알릴 내용)
   if (b.copyMode === "own") {
     if (!b.own.title.trim()) out.push("큰 제목");

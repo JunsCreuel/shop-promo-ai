@@ -15,6 +15,12 @@ describe("빠진 칸", () => {
     expect(missingOf(shop, own({}))).toEqual(["큰 제목"]);
     expect(missingOf(shop, own({ title: "생딸기 라떼" }))).toEqual([]);
   });
+  // 2026-11-24 가게 ↔ 개인 탭: 개인은 업종을 고르지 않는다
+  it("개인 탭은 업종이 없어도 된다, 가게 탭은 업종이 꼭 있어야 한다", () => {
+    const b = { ...EMPTY_BRIEF, content: "주말 원데이 클래스" };
+    expect(missingOf(shop, b)).toContain("업종");
+    expect(missingOf(shop, b, 0, true)).not.toContain("업종");
+  });
 });
 
 describe("직접 넣기 문구", () => {

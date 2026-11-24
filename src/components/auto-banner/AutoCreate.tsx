@@ -17,7 +17,7 @@ import { PALETTES, withAccent } from "./palettes";
 import { STYLE_IDS, STYLE_PRESETS, orientationOf, type StyleId } from "./presets";
 import { moodFrom, parsePrompt, type Parsed } from "./parse";
 import { clearPrompt, peekPrompt } from "./promptStore";
-import { BriefForm } from "./BriefForm";
+import { BriefForm, PERSONAL_SIZES } from "./BriefForm";
 import { EMPTY_BRIEF, INDUSTRIES, briefSituationText, briefText, missingOf, ownCopy, shopForForm, type Brief, type IndustryId } from "./brief";
 import { FULL_SIZE_ASPECT, LOOK_INFO, briefLooks, draftFrom, fullCost, fullCount, gridItems, isFullSize, ownerLines, pickTitle } from "./fullEngine";
 import { CLOSED_INDUSTRIES, situationById } from "./situations";
@@ -160,9 +160,11 @@ export default function AutoCreate({ initialName = "", initialIndustry = "", per
     const sizes = one(merged.sizes) ?? DEFAULT_OPTIONS.sizes;
     // 요금제에서 못 쓰는 스타일·크기를 골라 왔으면 쓸 수 있는 것으로 바꾼다
     const plan = initialCredits && !initialCredits.unlimited ? initialCredits.plan : null;
+    const allowed = plan && !sizeAllowed(plan, sizes[0]) ? ["xbanner"] : sizes;
     return {
       ...merged,
-      sizes: plan && !sizeAllowed(plan, sizes[0]) ? ["xbanner"] : sizes,
+      // 개인으로 시작하면 개인 탭 상품(블로그 포스팅 사진 · 웹 배너 · 온라인 홍보물) 가운데서 (2026-11-24)
+      sizes: personal && !PERSONAL_SIZES.includes(allowed[0] ?? "") ? ["sns"] : allowed,
       // 스타일은 고르지 않는다: 시안 4장이 서로 다른 스타일로 나온다 (2026-10-27 사용자 지시)
       preset: "auto",
     };
@@ -178,6 +180,8 @@ export default function AutoCreate({ initialName = "", initialIndustry = "", per
   // 입력 양식 (가게 이름·메뉴·혜택 등은 shop, 업종·알릴 내용·주소·등장 인물은 brief)
   const [brief, setBrief] = useState<Brief>(() => ({ ...EMPTY_BRIEF, address: initialShop?.address ?? "", content: handoff?.text ?? "", industry: INDUSTRIES.some((i) => i.id === initialIndustry) && !CLOSED_INDUSTRIES.has(initialIndustry as IndustryId) ? (initialIndustry as Brief["industry"]) : "" }));
   const [missing, setMissing] = useState<string[]>([]);
+  // 가게 ↔ 개인 탭 (2026-11-24 사용자): 처음은 가입 질문의 답, 가게를 하는 사람도 개인으로 만들 수 있다
+  const [mode, setMode] = useState<"shop" | "personal">(personal ? "personal" : "shop");
   // 고르는 화면(넓은 주문서) → 만들기를 누르면 결과 화면. 내 디자인에서 열면 바로 결과 화면
   const [step, setStep] = useState<"form" | "result">(initialDesignId ? "result" : "form");
   const [fill, setFill] = useState<{ busy: boolean; msg: string | null }>({ busy: false, msg: null });
@@ -529,7 +533,7 @@ export default function AutoCreate({ initialName = "", initialIndustry = "", per
   function submit() {
     // 만드는 중에 조건 고치기로 왔으면 버튼은 만드는 중인 결과 화면으로 돌아가는 길
     if (generating) return setStep("result");
-    const miss = missingOf(shop, brief, photos.length);
+    const miss = missingOf(shop, brief, photos.length, mode === "personal");
     setMissing(miss);
     if (miss.length) return;
     // 고르는 화면 → 결과 화면
@@ -1118,7 +1122,16 @@ export default function AutoCreate({ initialName = "", initialIndustry = "", per
             onSubmit={submit}
             busy={generating}
             missing={missing}
-            personal={personal}
+            personal={mode === "personal"}
+            onMode={(on) => {
+              setMode(on ? "personal" : "shop");
+              setMissing([]);
+              // 개인 탭은 업종·상황 없이, 만들 것은 블로그 포스팅 사진 · 웹 배너 · 온라인 홍보물 셋
+              if (on) {
+                setBrief((x) => ({ ...x, industry: "", situation: "", extra: {} }));
+                setOpt((o) => (PERSONAL_SIZES.includes(o.sizes[0] ?? "") ? o : { ...o, sizes: ["sns"] }));
+              }
+            }}
             cost={CREDIT_COST.analyze}
             fullCost={fullCost(trial, situationById(brief.situation))}
             maxLooks={fullCount(trial, situationById(brief.situation))}
