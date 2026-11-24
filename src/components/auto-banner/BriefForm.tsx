@@ -113,8 +113,32 @@ const GOODS: Good[] = [
       fitness: <Pair a="/create/looks/fitness/promoband.webp" b="/create/looks/fitness/infopanel.webp" />,
     },
   },
-  { id: "web", kind: "온라인", name: "웹 광고배너", spec: "가로 16:9", img: <Img src="/create/goods/banner-nail.webp" className={`w-[90%] ${shot}`} /> },
-  { id: "sns", kind: "온라인", name: "인스타 피드", spec: "1:1 · 4:5", img: <Img src="/create/goods/sns-grooming.webp" className={`w-[72%] ${shot}`} /> },
+  {
+    id: "web",
+    kind: "온라인",
+    name: "웹 광고배너",
+    spec: "가로 16:9",
+    img: <Img src="/create/goods/banner-nail.webp" className={`w-[90%] ${shot}`} />,
+    // 2026-11-24 업종별 예시 (실제 엔진, 가짜 가게): 음식점 매거진 커버 · 카페 매거진 커버 · 헬스 모델 크게
+    imgFor: {
+      food: <Img src="/create/goods/web-food.webp" className={`w-[90%] ${shot}`} />,
+      cafe: <Img src="/create/goods/web-cafe.webp" className={`w-[90%] ${shot}`} />,
+      fitness: <Img src="/create/goods/web-fitness.webp" className={`w-[90%] ${shot}`} />,
+    },
+  },
+  {
+    id: "sns",
+    kind: "온라인",
+    name: "인스타 피드",
+    spec: "1:1 · 4:5",
+    img: <Img src="/create/goods/sns-grooming.webp" className={`w-[72%] ${shot}`} />,
+    // 2026-11-24 업종별 예시: 음식점 한상 다크 · 카페 질감 접사 · 헬스 사진 + 강조 띠
+    imgFor: {
+      food: <Img src="/create/goods/sns-food.webp" className={`w-[72%] ${shot}`} />,
+      cafe: <Img src="/create/goods/sns-cafe.webp" className={`w-[72%] ${shot}`} />,
+      fitness: <Img src="/create/goods/sns-fitness.webp" className={`w-[72%] ${shot}`} />,
+    },
+  },
   // 블로그 사진 (2026-11-20 P-035): 누르면 따로 만드는 화면으로. 그림 = 실제 사이트에서 정보성 예시 글(집에서 라떼 만드는 법)로 그린 사진 두 장
   {
     id: "blogphoto",
