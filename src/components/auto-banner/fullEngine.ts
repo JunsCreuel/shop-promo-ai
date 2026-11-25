@@ -185,10 +185,22 @@ export function pickTitle(titles: readonly string[], situationLabel = ""): strin
   return titles.find((t) => t.trim() && (!sit || key(t) !== sit)) ?? titles[0] ?? "";
 }
 
+/**
+ * 줄이 길면 띄어쓰기 자리에서만 자른다 (낱말·숫자 중간 금지). 띄어쓰기가 없으면 그대로 둔다 — 밑그림이 글자 크기를 줄여 맞춘다 (fullDraft).
+ * 2026-11-25 실제 사이트 닭볶음탕: 12자에서 잘라 "2인 한 냄비 29,0"이 되어 그림은 끝까지 그리고 글자 검사는 "빠진 글"로 탈락.
+ */
+export function clipWords(line: string, max: number): string {
+  if (line.length <= max) return line;
+  const cut = line.slice(0, max + 1).lastIndexOf(" ");
+  return cut > 0 ? line.slice(0, cut).trim() : line;
+}
+/** 큰 제목 한 줄 최대 글자 (밑그림이 가장 긴 줄에 맞춰 글자를 줄이므로 넉넉히) */
+const HEAD_LINE_MAX = 18;
+
 /** 밑그림에 들어갈 글 (머리글 · 큰 제목 두 줄 · 특징 두 줄 · 가격 · 가게 이름). 가격은 첫 메뉴 가격, 없으면 혜택 */
 /** sit = 상황 칸에 적은 값 (situationText): 머리글과 특징 줄 앞자리에 그대로 넣어 글자 검사가 포스터에 있는지 확인하게 한다 (2026-11-20) */
 export function draftFrom(shop: ShopInput, copy: AiCopy | null, title: string, sit?: SituationText | null): DraftInput {
-  const lines = (t: string, n: number, max: number) => t.split("\n").map((l) => l.trim()).filter(Boolean).slice(0, n).map((l) => l.slice(0, max));
+  const lines = (t: string, n: number, max: number) => t.split("\n").map((l) => l.trim()).filter(Boolean).slice(0, n).map((l) => clipWords(l, max));
   const priced = shop.menus.filter((m) => m.name.trim() && m.price.trim());
   // 메뉴가 둘 넘으면 가격 자리 대신 "이름 가격" 줄로 모두 (2026-11-20 메뉴판 예시: 메뉴 셋 중 첫 가격만 나옴)
   const menuLines = priced.length > 1 ? priced.slice(0, OWNER_LINES).map((m) => `${m.name.trim()} ${formatPrice(m.price)}`) : [];
@@ -199,7 +211,7 @@ export function draftFrom(shop: ShopInput, copy: AiCopy | null, title: string, s
   // 사장님이 적은 줄 = 상황 칸 값 + 메뉴 여러 개 + 가격 자리에 못 들어간 혜택 + 기간 (2026-11-20 상황별 시험: 할인·기간이 포스터에서 빠짐) → 특징 줄 앞자리에 그대로
   // 특징 줄은 네 줄까지라 혜택·기간이 먼저 자리를 잡고 메뉴 줄이 남은 자리만 (2026-11-24 피부·헬스 시험: 메뉴 셋 + 혜택 + 기간 = 다섯 줄이라 기간이 잘려
   // 날짜가 포스터에서 빠짐, 큰 날짜가 엉뚱한 숫자를 키움). 정보 패널·격자 카탈로그는 메뉴를 이름·가격으로 따로 받으니 메뉴가 빠지지 않는다 (gridItems)
-  const headline = lines(title.replace(/\\n/g, "\n"), 2, 12).join("\n");
+  const headline = lines(title.replace(/\\n/g, "\n"), 2, HEAD_LINE_MAX).join("\n");
   // 큰 제목에 이미 들어간 사장님 줄은 특징 줄에 다시 넣지 않는다 (2026-11-24 헤어 시험: 제목 "펌·염색 / 20% 할인" 바로 밑에 혜택 줄 "펌·염색 20% 할인"이 또,
   // 헬스 시험: 제목 "회원권 등록하면 / PT 1회 무료" + 혜택 줄 "등록하면 PT 1회 무료" → 글자 검사 "2번 나옴"으로 네 칸 모두 탈락)
   const inHead = (l: string) => squash(l).length >= 4 && squash(headline).includes(squash(l));
@@ -214,7 +226,7 @@ export function draftFrom(shop: ShopInput, copy: AiCopy | null, title: string, s
     headline,
     // 사장님이 적은 줄이 먼저, 세 줄까지 (없으면 AI 특징 두 줄)
     // AI 특징 가운데 사장님 줄에 이미 들어 있는 것은 뺀다 (2026-11-20 병원 시험: "국가 건강검진 · 위내시경" 다음 줄에 "국가 건강검진"이 또)
-    points: [...own, ...(copy?.points ?? []).map((p) => p.trim()).filter((p) => p && !own.some((o) => squash(o).includes(squash(p)) || squash(p).includes(squash(o)))).map((p) => p.slice(0, 20))].slice(0, own.length ? Math.max(3, Math.min(own.length, OWNER_LINES)) : 2).join("\n"),
+    points: [...own, ...(copy?.points ?? []).map((p) => p.trim()).filter((p) => p && !own.some((o) => squash(o).includes(squash(p)) || squash(p).includes(squash(o)))).map((p) => clipWords(p, 20))].slice(0, own.length ? Math.max(3, Math.min(own.length, OWNER_LINES)) : 2).join("\n"),
     price: price.slice(0, 14),
     was: "",
   };
