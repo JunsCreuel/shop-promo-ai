@@ -616,9 +616,10 @@ export const FULL_TEXT_MODEL = "fal-ai/nano-banana-pro";
  * 권한·API 꺼짐·모델 없음이면 10분 동안 구글을 건너뛴다 (콘솔 설정 전에는 기다리는 시간 없이 fal 로).
  */
 let googleOffUntil = 0;
+let googleOffReason = "";
 async function googleRaw(prompt: string, inputs: string[], aspect: string): Promise<Buffer | null> {
   if (Date.now() < googleOffUntil) {
-    meterGoogleFail("잠시 꺼 둠 (앞서 권한·API 실패)");
+    meterGoogleFail(`잠시 꺼 둠: ${googleOffReason}`);
     return null;
   }
   try {
@@ -627,7 +628,10 @@ async function googleRaw(prompt: string, inputs: string[], aspect: string): Prom
     return image;
   } catch (e) {
     const err = e as GoogleImageError;
-    if (err.lasting) googleOffUntil = Date.now() + 10 * 60_000;
+    if (err.lasting) {
+      googleOffUntil = Date.now() + 10 * 60_000;
+      googleOffReason = err.message;
+    }
     console.warn("[fullRender] 구글 그림 실패 → fal", err.message);
     meterGoogleFail(err.message);
     return null;

@@ -71,12 +71,13 @@ export function FullResults({ job, saved, onCredits, onSaved, onProgress }: { jo
     job.looks.map((look, i): Slot => (i >= firstCount ? { look, status: "wait" } : saved ? (saved[i] ? { look, status: "done", image: saved[i] as string } : { look, status: "error", message: "완성하지 못했어요." }) : { look, status: "loading" })),
   );
   const slotsRef = useRef(slots);
-  const setSlots = (f: (s: Slot[]) => Slot[]) =>
-    setSlotsState((s) => {
-      const next = f(s);
-      slotsRef.current = next;
-      return next;
-    });
+  // 2026-11-25 버그: 상태 함수 안에서 slotsRef 를 바꾸면 React 가 다음 그리기 때 계산해서, 바로 뒤 저장(persist)이 방금 끝난 칸을
+  // "그리는 중"으로 읽고 빈 쪽으로 저장했다 (마지막에 끝난 칸이 내 디자인에서 "완성하지 못했어요"). → 바꾸는 즉시 slotsRef 부터.
+  const setSlots = (f: (s: Slot[]) => Slot[]) => {
+    const next = f(slotsRef.current);
+    slotsRef.current = next;
+    setSlotsState(next);
+  };
 
   // 내 디자인 자동 저장 (2026-11-19 보안 점검 1번: 메모리에만 있어 새로고침하면 사라지던 것). 그림이 올 때마다 차례로 저장한다
   const designId = useRef<string | null>(job.designId ?? null);
