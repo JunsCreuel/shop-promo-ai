@@ -46,6 +46,11 @@ export function outOfCreditsMessage(trial: unknown): string {
   return trial === "waiting" ? "오늘 무료 체험이 마감됐어요." : "남은 횟수가 없어요.";
 }
 
+/** 크레딧 문서의 체험 상태 → 화면에 내려 줄 값 (P-008 팀장 결정 12-5 의 2: "다 씀"과 "하루 상한으로 대기"를 가르게) */
+export function trialStateOf(raw: unknown): "granted" | "waiting" | undefined {
+  return raw === "granted" || raw === "waiting" ? raw : undefined;
+}
+
 /** 관리자 통계: 오늘 받음 · 막힌 횟수(연결 · 마감) · 새 가입 · 같은 연결에서 2번 이상 가입한 곳 · 한 연결 최대 가입 */
 export function summarizeGate(s: GateState) {
   const counts = Object.values(s.ips).map((v) => v.s);

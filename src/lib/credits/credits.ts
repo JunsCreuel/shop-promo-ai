@@ -6,7 +6,7 @@ import { db } from "@/lib/firebase/admin";
 import { HttpError } from "@/lib/http";
 import type { SessionUser } from "@/lib/types";
 import { BLOG_PHOTOS_FREE, CREDIT_COST, FULL_TICKET_MS, parsePlan, planCard, type CreditAction, type CreditStatus } from "./plans";
-import { decideTrial, emptyGate, ipKey, outOfCreditsMessage, readGate } from "./trialGate";
+import { decideTrial, emptyGate, ipKey, outOfCreditsMessage, readGate, trialStateOf } from "./trialGate";
 import { rendersLeftOf, type RenderTicket } from "./rendersLeft";
 import { todayIn } from "@/lib/locale/format";
 
@@ -96,7 +96,7 @@ export async function getCreditStatus(user: SessionUser): Promise<CreditStatus> 
   const ref = db.collection(CREDITS).doc(user.uid);
   // 보통은 읽기 한 번이면 된다 (화면을 열 때마다 불리므로 빠르게). 문서가 없거나(처음) 예전 단위일 때만 거래로 만든다·바꾼다
   const cur = (await ref.get()).data() as CreditDoc | undefined;
-  if (cur && cur.unit === UNIT) return { plan: parsePlan(cur.plan), balance: cur.balance, unlimited: false };
+  if (cur && cur.unit === UNIT) return withTrial({ plan: parsePlan(cur.plan), balance: cur.balance, unlimited: false }, cur.trial);
   const doc = await db.runTransaction(async (tx) => {
     const snap = await tx.get(ref);
     if (snap.exists) return migrate(tx, ref, snap.data() as CreditDoc);
@@ -104,7 +104,13 @@ export async function getCreditStatus(user: SessionUser): Promise<CreditStatus> 
     tx.create(ref, d);
     return d;
   });
-  return { plan: parsePlan(doc.plan), balance: doc.balance, unlimited: false };
+  return withTrial({ plan: parsePlan(doc.plan), balance: doc.balance, unlimited: false }, (doc as CreditDoc).trial);
+}
+
+/** 체험 계정이면 체험 상태(받음 · 하루 상한으로 대기)를 같이 (P-008, 화면이 "다 씀"과 "대기"를 가르게) */
+function withTrial(s: CreditStatus, raw: unknown): CreditStatus {
+  const trial = s.plan === "free" ? trialStateOf(raw) : undefined;
+  return trial ? { ...s, trial } : s;
 }
 
 /** 이번 요청에서 뺀 것 (실패하면 refund 에 그대로 넘긴다) */

@@ -39,7 +39,7 @@ export default function CouponMaker({ initialCredits, initialShop }: { initialCr
   const mark = Boolean(credits && !credits.unlimited && watermarkOn(credits.plan));
   // 이용 횟수 표시 (usage.ts) · 무료 체험 잠금 (P-008 R1)
   const account = accountOf(credits);
-  const remain = remainLabel(account, credits?.balance ?? null);
+  const remain = remainLabel(account, credits?.balance ?? null, credits?.trial);
   const locked = Boolean(credits && trialLocked(credits));
   const ready = Boolean(c.shop.trim()) && (c.kind === "stamp" ? Boolean(c.reward.trim()) : Boolean(c.amount.trim()));
 

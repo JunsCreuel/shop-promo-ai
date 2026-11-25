@@ -104,7 +104,7 @@ export function BlogPhotos({ initialCredits }: { initialCredits: CreditStatus | 
 
   // 손님 화면 단위 = 이용 횟수 (팀장 결정, 요금제팀 P-003 7-4): 체험 "무료 체험 1건/다 씀" · 등급 "새 홍보물 n건" · 관리자 안 보임
   const account = accountOf(credits);
-  const remain = remainLabel(account, credits?.balance ?? null);
+  const remain = remainLabel(account, credits?.balance ?? null, credits?.trial);
   const credit = remain && <span className="text-sm tabular-nums text-body">{remain}</span>;
 
   if (plan && !editing) {

@@ -13,9 +13,13 @@ export function accountOf(c: { plan: string; unlimited: boolean } | null | undef
   return c.plan === "free" ? "trial" : "paid";
 }
 
-/** 만들기 위 남은 양: 체험 "무료 체험 1건" / 등급 "새 홍보물 n건" (관리자는 안 보임) */
-export function remainLabel(account: Account | null, balance: number | null): string | null {
+/**
+ * 만들기 위 남은 양: 체험 "무료 체험 1건" / 등급 "새 홍보물 n건" (관리자는 안 보임).
+ * trial = CreditStatus.trial — 하루 상한으로 체험을 못 받은 계정("waiting")은 "다 씀" 대신 마감 (P-008, 서버 402 "오늘 무료 체험이 마감됐어요."와 같은 뜻)
+ */
+export function remainLabel(account: Account | null, balance: number | null, trial?: "granted" | "waiting"): string | null {
   if (account === null || account === "admin" || balance === null) return null;
+  if (account === "trial" && trial === "waiting" && balance < CREDIT_COST.fullTrial) return "오늘 무료 체험 마감";
   if (account === "trial") return balance >= CREDIT_COST.fullTrial ? "무료 체험 1건" : "무료 체험 다 씀";
   return `새 홍보물 ${Math.floor(balance / CREDIT_COST.full)}건`;
 }

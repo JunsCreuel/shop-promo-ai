@@ -328,7 +328,8 @@ export const CREDIT_USES: { label: string; credits: number }[] = [
 ];
 
 /** 화면에 보내는 내 크레딧 상태 */
-export type CreditStatus = { plan: CreditPlan; balance: number; unlimited: boolean };
+/** trial = 무료 체험 상태 (받음 · 하루 상한으로 대기), 체험 계정만 — P-008 화면이 "다 씀"과 "대기"를 가르게 */
+export type CreditStatus = { plan: CreditPlan; balance: number; unlimited: boolean; trial?: "granted" | "waiting" };
 
 /** 요금제에서 고를 수 있는 디자인 스타일인지 (auto = 추천, shop = 매장 배너형, 나머지 = 가이드 스타일) */
 export function styleAllowed(plan: CreditPlan, preset: string): boolean {
