@@ -45,7 +45,8 @@ export async function generateMetadata(): Promise<Metadata> {
 }
 
 // 큰 한 문장 (2026-11-20 사용자 지시로 바꿈, 예전 = 스타터 꾸러미에서 만든 "한 달에 카드뉴스 한 세트, 홍보물 디자인 여덟 개.")
-const STATEMENT = "콘텐츠는 매달 새롭게, 디자인은 더 가볍게.".split(" ");
+// 2026-11-25 P-001 #3: "콘텐츠는 매달 새롭게, 디자인은 더 가볍게."는 어느 서비스에나 쓸 말 → 사장님이 실제로 알리는 일로
+const STATEMENT = "신메뉴도 점심 할인도 휴무 안내도, 적은 그대로 홍보물로.".split(" ");
 
 export default async function Home({ searchParams }: PageProps<"/">) {
   const [content, user, { home }] = await Promise.all([getSiteContent(), getSessionUser(), searchParams]);
@@ -123,7 +124,7 @@ export default async function Home({ searchParams }: PageProps<"/">) {
               <E k="situations.label" def="상황별 예시" />
             </p>
             <h2 className="mt-3 font-display text-xl font-bold leading-snug md:text-2xl">
-              <E k="situations.title" def="업종마다 다른 홍보물 간편제작" />
+              <E k="situations.title" def="같은 가게도 알릴 일마다 다른 홍보물" />
             </h2>
             <SituationGallery />
           </section>
@@ -132,14 +133,10 @@ export default async function Home({ searchParams }: PageProps<"/">) {
           <section id="plans" className="mx-auto max-w-[1120px] scroll-mt-24 px-5 py-16 md:py-24">
             <PlanTable
               heading={
-                <>
-                  <p className="text-sm font-medium text-brand-700">
-                    <E k="plans.label" def="요금제" />
-                  </p>
-                  <h2 className="mt-3 font-display text-xl font-bold leading-snug md:text-2xl">
-                    <E k="plans.title" def="필요할 때 한 개씩, 외주보다 빠르게" />
-                  </h2>
-                </>
+                // 2026-11-25 P-001 #4: 요금제 화면처럼 구역 제목만 (설명 부제 "필요할 때 한 개씩, 외주보다 빠르게"는 뺌)
+                <h2 className="font-display text-xl font-bold leading-snug md:text-2xl">
+                  <E k="plans.label" def="요금제" />
+                </h2>
               }
             />
           </section>

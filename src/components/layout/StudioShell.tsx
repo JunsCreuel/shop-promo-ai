@@ -24,6 +24,11 @@ const NAV: NavItem[] = [
 /** 내 정보 (2026-11-19 사용자 지시 "마이페이지에서 로그아웃") — PC 는 왼쪽 아래, 휴대폰은 메뉴 맨 끝 */
 // 2026-11-20 사용자 "마이페이지에 내 디자인 — 바로바로 작업물 확인" → 이름을 마이페이지로, 그 화면 맨 위에 최근 작업
 const ME: NavItem = { href: "/me", label: "마이페이지", icon: "users" };
+/** 요금제 · 자주 묻는 질문 (2026-11-25 P-001 #8: 휴대폰 메뉴에서 갈 길이 없었음, PC 는 요금제만 있었음) */
+const HELP_LINKS: NavItem[] = [
+  { href: "/pricing", label: "요금제", icon: "store" },
+  { href: "/help", label: "자주 묻는 질문", icon: "info" },
+];
 
 /**
  * 만들기 화면 틀 (수노 작업 화면처럼, 2026-10-24 사용자 지시).
@@ -44,7 +49,7 @@ export function StudioShell({ admin = false, children }: { admin?: boolean; chil
   return (
     <div className="min-h-screen bg-white text-ink md:flex md:h-screen md:overflow-hidden">
       <div className="md:hidden">
-        <AppHeader links={[...items, ME].filter((l) => l.href !== path)} />
+        <AppHeader links={[...items, ME, ...HELP_LINKS].filter((l) => l.href !== path)} />
       </div>
       <aside className="hidden w-56 shrink-0 flex-col border-r border-line-soft bg-white px-3 py-5 md:flex">
         <Link href={HOME_HREF} className="px-3 font-display text-lg font-bold" aria-label="PROMO 첫 화면">
@@ -71,10 +76,12 @@ export function StudioShell({ admin = false, children }: { admin?: boolean; chil
             <Icon name={ME.icon} className="h-[18px] w-[18px]" />
             {ME.label}
           </Link>
-          <Link href="/pricing" className="flex h-11 items-center gap-3 rounded-btn px-3 text-sm text-body hover:bg-subtle hover:text-ink">
-            <Icon name="store" className="h-[18px] w-[18px]" />
-            요금제
-          </Link>
+          {HELP_LINKS.map((l) => (
+            <Link key={l.href} href={l.href} className="flex h-11 items-center gap-3 rounded-btn px-3 text-sm text-body hover:bg-subtle hover:text-ink">
+              <Icon name={l.icon} className="h-[18px] w-[18px]" />
+              {l.label}
+            </Link>
+          ))}
           <LogoutButton className="h-11 justify-start gap-3 px-3" />
         </div>
       </aside>

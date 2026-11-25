@@ -16,7 +16,7 @@ import { situationsFor } from "@/components/auto-banner/situations";
 const TAB_ORDER: readonly { id: IndustryId; label: string }[] = [
   { id: "food", label: "음식점" },
   { id: "cafe", label: "카페" },
-  { id: "fitness", label: "헬스" },
+  { id: "fitness", label: "헬스·필라테스" },
 ];
 
 /** 한 탭에 보여 줄 최대 장수 (휴대폰 2열 · PC 3열로 두 줄) */
@@ -24,11 +24,26 @@ export const GALLERY_MAX = 6;
 
 export type GalleryItem = { id: string; label: string; src: string; w: number; h: number };
 
+/**
+ * 상황 예시 그림이 아직 없는 업종에서, 업종 예시 그림 가운데 그 상황을 그대로 그린 것 (2026-11-25 P-001 #5: 열린 업종 헬스만 탭이 없었음).
+ * 그림 속 문구가 상황 이름과 같은 것만: 헬스 "회원권 할인"(사진 + 강조 띠, 체크·가격 줄은 맨 위 회전목마에 있어 겹치지 않게) · "체험 수업"(1:1 체험 레슨, 풀 사진)
+ */
+const LOOK_AS_SITUATION: Partial<Record<string, string>> = {
+  "fitness-membership": "/create/looks/fitness/promoband.webp",
+  "fitness-trial": "/create/looks/fitness/bleed.webp",
+};
+
 export function galleryFor(industry: IndustryId): GalleryItem[] {
   return situationsFor(industry)
-    .filter((s) => SITUATION_REFS.has(s.id))
-    .slice(0, GALLERY_MAX)
-    .map((s) => ({ id: s.id, label: s.label, src: `/create/situations/${s.id}.webp`, w: 394, h: 525 }));
+    .map((s) =>
+      SITUATION_REFS.has(s.id)
+        ? { id: s.id, label: s.label, src: `/create/situations/${s.id}.webp`, w: 394, h: 525 }
+        : LOOK_AS_SITUATION[s.id]
+          ? { id: s.id, label: s.label, src: LOOK_AS_SITUATION[s.id] as string, w: 504, h: 672 }
+          : null,
+    )
+    .filter((x): x is GalleryItem => x !== null)
+    .slice(0, GALLERY_MAX);
 }
 
 export const GALLERY_TABS: readonly { id: IndustryId; label: string }[] = TAB_ORDER.filter((t) => galleryFor(t.id).length >= 2);

@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { HELP_CATEGORIES, articlesOf, questionLine } from "@/lib/help/faq";
+import { HELP_CATEGORIES, articlesOf } from "@/lib/help/faq";
 
 /**
  * 자주 묻는 질문 목록 (2026-11-17 사용자 지시: 크몽 고객센터 형식 — 분류 제목 20px 굵게, "[분류] 질문" 16px, "모두 보기" 14px, PC 두 줄).
@@ -18,7 +18,8 @@ export function HelpGrid({ limit }: { limit?: number }) {
               {shown.map((a) => (
                 <li key={a.slug}>
                   <Link href={`/help/${a.slug}`} className="text-base text-body underline-offset-4 hover:text-ink hover:underline">
-                    {questionLine(a)}
+                    {/* 분류 제목 바로 아래라 "[분류]"는 붙이지 않는다 (2026-11-25 P-001 #6) */}
+                    {a.q}
                   </Link>
                 </li>
               ))}

@@ -139,7 +139,8 @@ export function HeroScene({ children }: { children: ReactNode }) {
       ))}
       <div aria-hidden className="absolute inset-0 -z-10 bg-gradient-to-b from-white/30 via-white/60 to-white" />
       <div className="mx-auto grid max-w-[1120px] items-center gap-12 md:grid-cols-2">
-        <div>{children}</div>
+        {/* min-w-0: 칸이 글 길이만큼 넓어져 휴대폰에서 입력창 버튼이 화면 밖으로 잘렸음 (2026-11-25 P-001 #1, 버튼 끝 386px > 375px) */}
+        <div className="min-w-0">{children}</div>
         <div ref={stage} onPointerMove={move} onPointerLeave={leave} className="relative h-[400px] md:h-[560px]" style={{ perspective: "1600px" }}>
           {CARDS.map((x, i) => (
             <PrintObject
