@@ -17,6 +17,8 @@ import { PALETTES, withAccent } from "./palettes";
 import { STYLE_IDS, STYLE_PRESETS, orientationOf, type StyleId } from "./presets";
 import { moodFrom, parsePrompt, type Parsed } from "./parse";
 import { clearPrompt, peekPrompt } from "./promptStore";
+import { readFormDraft, saveFormDraft } from "./formDraft";
+import { menuHandoffQuery } from "@/components/menu-board/handoff";
 import { BriefForm, PERSONAL_SIZES } from "./BriefForm";
 import { EMPTY_BRIEF, INDUSTRIES, briefSituationText, briefText, missingOf, ownCopy, shopForForm, type Brief, type IndustryId } from "./brief";
 import { FULL_SIZE_ASPECT, LOOK_INFO, briefLooks, draftFrom, fullCost, fullCount, gridItems, isFullSize, ownerLines, pickTitle } from "./fullEngine";
@@ -149,6 +151,8 @@ export default function AutoCreate({ initialName = "", initialIndustry = "", per
   const router = useRouter();
   // 첫 화면에서 넘어온 입력 (새로고침하면 없음)
   const [handoff] = useState(() => peekPrompt());
+  // 같은 탭에서 쓰던 주문서 (메뉴판·쿠폰 등 다른 화면에 갔다가 뒤로 오면, 2026-11-25 컨설팅 P0-2). 첫 화면 문장이나 내 디자인으로 왔으면 새로
+  const [draft] = useState(() => (!handoff && !initialDesignId ? readFormDraft() : null));
   const [first] = useState(() => (handoff?.go ? parsePrompt(handoff.text) : null));
   const [text, setText] = useState(handoff?.text ?? "");
   const [photos, setPhotos] = useState<string[]>(handoff?.photos ?? []);
@@ -171,19 +175,23 @@ export default function AutoCreate({ initialName = "", initialIndustry = "", per
   });
   // 가게 이름은 미리 채우지 않는다 (2026-11-22 사용자 "여기에 내 이름이 왜 들어가 있지, 빼 줬으면": 가입 질문의 "이름이나 업장명" 답이 그대로 포스터 글이 됨). 업종만 미리 채운다
   // 가게 이름·전화는 마이페이지에서 저장한 가게 정보로 미리 채운다 (2026-11-22 결정 15, 가입 질문 답은 쓰지 않음)
-  const [shop, setShop] = useState<ShopInput>(() => ({ ...(first ? mergeShop(EMPTY_SHOP, first) : EMPTY_SHOP), ...(initialName && !first?.shop.name ? { name: initialName } : {}), ...(initialShop?.phone && !first?.shop.phone ? { phone: initialShop.phone } : {}) }));
+  const [shop, setShop] = useState<ShopInput>(() => draft?.shop ?? ({ ...(first ? mergeShop(EMPTY_SHOP, first) : EMPTY_SHOP), ...(initialName && !first?.shop.name ? { name: initialName } : {}), ...(initialShop?.phone && !first?.shop.phone ? { phone: initialShop.phone } : {}) }));
+
   const [parsed, setParsed] = useState<Parsed | null>(first);
   const [optionsOpen, setOptionsOpen] = useState(false);
   const [fontFamily] = useState(() => canvasSansFamily());
   const [fontsTick, setFontsTick] = useState(0);
   const [ai, setAi] = useState<AiState>({ status: "idle" });
   // 입력 양식 (가게 이름·메뉴·혜택 등은 shop, 업종·알릴 내용·주소·등장 인물은 brief)
-  const [brief, setBrief] = useState<Brief>(() => ({ ...EMPTY_BRIEF, address: initialShop?.address ?? "", content: handoff?.text ?? "", industry: INDUSTRIES.some((i) => i.id === initialIndustry) && !CLOSED_INDUSTRIES.has(initialIndustry as IndustryId) ? (initialIndustry as Brief["industry"]) : "" }));
+  const [brief, setBrief] = useState<Brief>(() => draft?.brief ?? ({ ...EMPTY_BRIEF, address: initialShop?.address ?? "", content: handoff?.text ?? "", industry: INDUSTRIES.some((i) => i.id === initialIndustry) && !CLOSED_INDUSTRIES.has(initialIndustry as IndustryId) ? (initialIndustry as Brief["industry"]) : "" }));
   const [missing, setMissing] = useState<string[]>([]);
   // 가게 ↔ 개인 탭 (2026-11-24 사용자): 처음은 가입 질문의 답, 가게를 하는 사람도 개인으로 만들 수 있다
-  const [mode, setMode] = useState<"shop" | "personal">(personal ? "personal" : "shop");
+  const [mode, setMode] = useState<"shop" | "personal">(draft?.mode ?? (personal ? "personal" : "shop"));
   // 고르는 화면(넓은 주문서) → 만들기를 누르면 결과 화면. 내 디자인에서 열면 바로 결과 화면
   const [step, setStep] = useState<"form" | "result">(initialDesignId ? "result" : "form");
+  useEffect(() => {
+    if (step === "form") saveFormDraft(shop, brief, mode);
+  }, [shop, brief, mode, step]);
   const [fill, setFill] = useState<{ busy: boolean; msg: string | null }>({ busy: false, msg: null });
   // 메뉴판·가격표·전단 사진 (AI 가 읽음, 배너에는 안 들어감)
   const [menuImages, setMenuImages] = useState<string[]>([]);
@@ -1106,7 +1114,8 @@ export default function AutoCreate({ initialName = "", initialIndustry = "", per
               // 블로그 사진도 따로 만드는 화면으로 (블로그 글을 거기서 붙여 넣음, 2026-11-20 P-035)
               if (id === "blogphoto") return router.push("/create/blog-photos");
               // 메뉴판도 따로 만드는 화면으로 (메뉴 줄을 거기서 적음, 2026-11-21 — 닫혀 있는 동안 관리자만)
-              if (id === "menu") return router.push("/create/menu");
+              // 2026-11-25 컨설팅 P0-2: 적은 상호·업종·메뉴를 메뉴판으로 넘긴다 (예전엔 빈 음식점 차림표로 열림)
+              if (id === "menu") return router.push(`/create/menu?${menuHandoffQuery({ kind: brief.industry === "cafe" ? "cafe" : "food", shop: shop.name, menus: shop.menus })}`);
               // 쿠폰도 따로 만드는 화면으로 (2026-11-22, 화면이 그리는 명함 크기 쿠폰)
               if (id === "coupon") return router.push("/create/coupon");
               touched.current.add("sizes");

@@ -6,6 +6,7 @@ import { useSaveFiles } from "@/components/ui/saveFiles";
 import { reportCredits } from "@/components/auto-banner/aiClient";
 import { CREDIT_COST, fmtCredits, type CreditStatus } from "@/lib/credits/plans";
 import { FOOTER_MAX, MENU_MAX, SIGNATURE_MAX, type MenuKind } from "@/lib/auto/menuBoard";
+import type { MenuHandoff } from "./handoff";
 
 /**
  * 메뉴판 화면 (2026-11-21, 답 = docs/agents/product-conditions.md 2·3회차 · 시험 2·3):
@@ -34,10 +35,18 @@ function price(raw: string): string {
   return /^[\d,\s]+원?$/.test(t) && n ? `${Number(n).toLocaleString("ko-KR")}원` : t;
 }
 
-export function MenuBoard({ initialCredits }: { initialCredits: CreditStatus | null }) {
-  const [kind, setKind] = useState<MenuKind>("food");
-  const [shop, setShop] = useState("");
-  const [rows, setRows] = useState<Row[]>(START.food);
+/** 주문서에서 넘어온 메뉴를 줄로 (분류는 그 업종 기본값, 줄이 넷보다 적으면 빈 줄로 채움) */
+function startRows(h: MenuHandoff | null): Row[] {
+  const base = START[h?.kind ?? "food"];
+  if (!h?.menus.length) return base;
+  const rows = h.menus.map((m, i) => ({ ...empty(base[Math.min(i, base.length - 1)].cat), name: m.name, price: m.price }));
+  return rows.length >= base.length ? rows : [...rows, ...base.slice(rows.length)];
+}
+
+export function MenuBoard({ initialCredits, initial = null }: { initialCredits: CreditStatus | null; initial?: MenuHandoff | null }) {
+  const [kind, setKind] = useState<MenuKind>(initial?.kind ?? "food");
+  const [shop, setShop] = useState(initial?.shop ?? "");
+  const [rows, setRows] = useState<Row[]>(() => startRows(initial));
   const [foot, setFoot] = useState<Foot[]>([]);
   const [credits, setCredits] = useState(initialCredits);
   const [busy, setBusy] = useState(false);
