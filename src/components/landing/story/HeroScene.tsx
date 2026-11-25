@@ -18,7 +18,7 @@ import { canHover, clamp, easeInOut, useInView, useReducedMotion } from "./motio
 
 // 세 장 모두 지금 엔진의 결과물 (2026-11-20 사용자 "회전목마 앞장도 최신 걸로" · "나머지 두 장도"): 매거진 커버 유자 에이드 · 듀오톤 네일 · 컬러 블록 피부관리.
 // 그 전 = 콜라주 생딸기 라떼 + 라온 에스테틱 분홍·먹색 포스터, 처음 = 흰 바탕 포스터 trend_clean
-const CARDS = [{ out: OUT.cafeCover }, { out: OUT.nailDuotone }, { out: OUT.skinBlock }];
+const CARDS = [{ out: OUT.foodBleed }, { out: OUT.cafeCover }, { out: OUT.fitnessList }];
 const STEP = 360 / CARDS.length;
 const HOLD_MS = 4200;
 const TURN_MS = 1100;

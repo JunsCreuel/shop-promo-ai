@@ -19,7 +19,7 @@ export const OUT = {
   // 맨 앞 장 = 지금 손님 엔진의 매거진 커버 예시 (2026-11-20 사용자 "회전목마 앞장도 최신 걸로", 예전 = 콜라주 생딸기 라떼 /examples/collage-cafe.jpg).
   // 상황별 예시(components/landing/situationExamples.ts)와 겹치지 않는 그림.
   cafeCover: { src: "/create/looks/cafe/studio.webp", w: 504, h: 672, alt: "달빛 카페 겨울 한정 유자 에이드 5,500원 포스터, 큰 YUZU 글자 앞에 유자 에이드 잔과 유자" },
-  // 회전목마 나머지 두 장 (2026-11-20 사용자 "나머지 두 장도 최신 걸로", 예전 = 라온 에스테틱 분홍·먹색 포스터 soft·premium)
-  nailDuotone: { src: "/create/looks/nail/duotone.webp", w: 504, h: 672, alt: "하루 네일 겨울 시즌 아트 자석 젤 네일 45,000원 포스터, 와인색 두 톤 사진의 손" },
-  skinBlock: { src: "/create/looks/skin/block.webp", w: 504, h: 672, alt: "결 피부관리실 12월 한정 수분 진정 관리 49,000원 포스터, 초록 바탕 아치 위로 튀어나온 크림과 앰플" },
+  // 회전목마 나머지 두 장 = 지금 열린 업종 (2026-11-25 컨설팅: 예전 네일·피부 두 장은 주문서에서 고를 수 없는 업종이었음)
+  foodBleed: { src: "/create/looks/food/bleed.webp", w: 504, h: 672, alt: "숯불 정육식당 생삼겹살 200g 15,000원 포스터, 숯불 석쇠 위 삼겹살과 쌈 채소" },
+  fitnessList: { src: "/create/looks/fitness/promolist.webp", w: 504, h: 672, alt: "단단 피트니스 새해 회원권 할인 포스터, 3개월 159,000원부터 회원권 가격 줄과 바벨을 든 모델" },
 } satisfies Record<string, Output>;

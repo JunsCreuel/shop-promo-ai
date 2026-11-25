@@ -32,15 +32,14 @@ export function HeroInput({ tone = "dark", className = "" }: { tone?: "dark" | "
         enterKeyHint="go"
         autoComplete="off"
         aria-label="알릴 내용"
-        placeholder="해운대 피부관리실, 첫 방문 20% 할인"
+        placeholder="해운대 국밥집, 점심 특선 9,000원"
         // 전역 :focus-visible 테두리(네모)는 알약 모양 안에서 어색해서 끄고, 바깥 알약 테두리 색으로 포커스를 보여 준다
         style={{ outline: "none" }}
         className={`h-full min-w-0 flex-1 bg-transparent text-base md:text-lg ${tone === "light" ? "text-ink placeholder:text-muted" : "text-white placeholder:text-white/40"}`}
       />
-      <button type="submit" aria-label="만들기 시작" className="press inline-flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-brand-700 text-white hover:bg-brand-800 active:bg-brand-900">
-        <svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
-          <path d="M4 10h12M11 5l5 5-5 5" />
-        </svg>
+      {/* 2026-11-25 컨설팅: 화살표만 있던 버튼 → 누르면 일어날 일을 글로 */}
+      <button type="submit" className="press inline-flex h-12 shrink-0 items-center justify-center whitespace-nowrap rounded-full bg-brand-700 px-4 text-sm font-semibold text-white hover:bg-brand-800 active:bg-brand-900 sm:px-5 sm:text-base">
+        이 내용으로 시작
       </button>
     </form>
   );
