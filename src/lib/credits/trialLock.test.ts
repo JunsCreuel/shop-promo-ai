@@ -9,9 +9,9 @@ describe("무료 체험 잠금", () => {
     expect(trialLocked({ plan: "starter", unlimited: false })).toBe(false);
   });
   it("잠금 표시와 문장", () => {
-    expect(TRIAL_LOCK_LABEL).toBe("화면용·인쇄용 전용");
-    expect(trialLockedMessage("사진 편집")).toBe("사진 편집은 화면용·인쇄용 전용이에요.");
-    expect(trialLockedMessage("쿠폰")).toBe("쿠폰은 화면용·인쇄용 전용이에요.");
-    expect(trialLockedMessage("배경 지우기")).toBe("배경 지우기는 화면용·인쇄용 전용이에요.");
+    expect(TRIAL_LOCK_LABEL).toBe("유료 전용");
+    expect(trialLockedMessage("사진 편집")).toBe("사진 편집은 유료 전용이에요.");
+    expect(trialLockedMessage("쿠폰")).toBe("쿠폰은 유료 전용이에요.");
+    expect(trialLockedMessage("배경 지우기")).toBe("배경 지우기는 유료 전용이에요.");
   });
 });

@@ -24,7 +24,7 @@ describe("POST /api/auto/coupon — 무료 체험 잠금", () => {
     vi.mocked(credits.getCreditStatus).mockResolvedValue({ plan: "free", balance: 300, unlimited: false });
     const res = await POST(request());
     expect(res.status).toBe(403);
-    expect((await res.json()).message).toContain("화면용·인쇄용 전용");
+    expect((await res.json()).message).toContain("유료 전용");
     expect(credits.chargeCredits).not.toHaveBeenCalled();
   });
 
