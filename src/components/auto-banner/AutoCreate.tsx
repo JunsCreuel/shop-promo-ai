@@ -1192,8 +1192,8 @@ export default function AutoCreate({ initialName = "", initialIndustry = "", per
               analyzing: ai.status === "loading",
               analyzed: ai.status === "done",
               planFailed: ai.status === "error" || ai.status === "off",
-              // ③ 처음 그리는 칸만 (나머지는 "2개 더"를 누를 때)
-              slots: fullJob ? fullJob.looks.slice(0, firstShown(fullJob.looks.length)).map((look, i) => ({ name: LOOK_INFO[look].name, state: slotStates?.[i] ?? "loading" })) : null,
+              // ③ 처음 그리는 칸만, "2개 더"를 누르면 그 칸까지
+              slots: fullJob ? fullJob.looks.slice(0, Math.max(firstShown(fullJob.looks.length), slotStates?.length ?? 0)).map((look, i) => ({ name: LOOK_INFO[look].name, state: slotStates?.[i] ?? "loading" })) : null,
             })}
           />
         )}
@@ -1207,9 +1207,15 @@ export default function AutoCreate({ initialName = "", initialIndustry = "", per
               onCredits={(c) => setCredits({ balance: c, out: false })}
               onSaved={(id) => setSavedId(id)}
               onProgress={(st) => {
-                if (makeDone.current) return;
+                const busy = st.includes("loading");
+                if (makeDone.current) {
+                  if (!busy) return;
+                  // 2026-11-25 닭볶음탕: 다 실패한 뒤 "다시 만들기"를 눌러도 패널이 "완성하지 못했어요"에 멈춰 있었다 → 다시 "만드는 중", 시간도 새로
+                  makeDone.current = false;
+                  setMake((m) => (m ? { ...m, at: Date.now() } : m));
+                }
                 setSlotStates(st);
-                if (!st.includes("loading")) makeDone.current = true;
+                if (!busy) makeDone.current = true;
               }}
             />
           </section>

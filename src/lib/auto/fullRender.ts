@@ -485,17 +485,20 @@ const flat = (t: string) => t.normalize("NFC").replace(/\s+/g, "");
 
 /**
  * 가격 줄 검사 (순수 계산): 읽은 글 중 "~" 가 붙은 것 = 가운데 줄이 그어진 글.
- * 판매가에 줄이 그어졌거나, 판매가가 두 번 나오거나, 정가에 줄이 없으면 틀림.
+ * 판매가에 줄이 그어졌거나, 판매가가 넣을 글보다 많이 나오거나, 정가에 줄이 없으면 틀림.
+ * texts = 넣을 글: 판매가가 다른 넣을 글 안에도 있으면(큰 가격 + "2인 29,000원" 줄) 그 수만큼은 나와도 된다 (2026-11-25 닭볶음탕).
  */
-export function priceProblems(price: string, was: string, seen: string[]): string[] {
+export function priceProblems(price: string, was: string, seen: string[], texts: string[] = []): string[] {
   const out: string[] = [];
   const p = flat(price);
   const w = flat(was);
   if (!p) return out;
+  const hasPrice = (t: string) => t.includes(p) && !(w && t.includes(w) && w.includes(p));
   const lines = seen.map((s) => ({ struck: /^\s*~/.test(s), text: flat(s.replace(/^\s*~+/, "")) }));
-  const withPrice = lines.filter((l) => l.text.includes(p) && !(w && l.text.includes(w) && w.includes(p)));
+  const withPrice = lines.filter((l) => hasPrice(l.text));
+  const allowed = Math.max(1, texts.map(flat).filter(hasPrice).length);
   if (withPrice.some((l) => l.struck)) out.push(`판매가 ${price}에 줄이 그어짐`);
-  if (withPrice.length > 1) out.push(`판매가 ${price}가 ${withPrice.length}번 나옴`);
+  if (withPrice.length > allowed) out.push(`판매가 ${price}가 ${withPrice.length}번 나옴`);
   if (w && !lines.some((l) => l.struck && l.text.includes(w))) out.push(`정가 ${was}에 줄이 없음`);
   return out;
 }
@@ -708,7 +711,7 @@ export async function fullRender(input: FullPromptInput & { image: string; photo
  */
 export async function checkTexts(input: { texts: string[]; price?: string; was?: string; once?: string[] }, seen: string[]): Promise<{ ok: boolean; missing: string[]; extraNumbers: string[]; issues: string[] }> {
   const match = feedTextsMatch(input.texts, seen);
-  const issues = [...priceProblems(input.price ?? "", input.was ?? "", seen), ...repeatProblems(input.texts, seen, input.once ?? [])];
+  const issues = [...priceProblems(input.price ?? "", input.was ?? "", seen, input.texts), ...repeatProblems(input.texts, seen, input.once ?? [])];
   if (match.ok && issues.length === 0) {
     const given = [...input.texts, ...(input.once ?? [])];
     issues.push(...(await strayProblems(given, strayLines(given, seen))));

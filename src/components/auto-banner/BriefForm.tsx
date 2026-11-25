@@ -5,6 +5,7 @@ import { type MenuItem, type Purpose, type ShopInput } from "./options";
 import { exampleFor } from "./examples";
 import { LOOK_INFO, MOODS, briefLooks, isFullSize, lookChoices, lookImage, moodLooks, moodOf, situationThumbs, type CustomerLook } from "./fullEngine";
 import { CLOSED_INDUSTRIES, familyOf, kstMonth, monthPicks, situationById, type SituationHero } from "./situations";
+import { withJosa } from "@/lib/shop/korean";
 import { LookSketch } from "./LookSketch";
 import { PhotoTools } from "./PhotoTools";
 import { CREDIT_COST } from "@/lib/credits/plans";
@@ -727,7 +728,7 @@ export function BriefForm(p: Props) {
       <div className="sticky bottom-0 z-10 -mx-5 border-t border-line bg-white px-5 py-3 sm:py-4 xl:hidden">
         {p.missing.length > 0 && (
           <p className="mb-2 text-sm text-danger" role="alert">
-            {p.missing.map(shown).join(" · ")}을(를) 채워 주세요
+            {withJosa(p.missing.map(shown).join(" · "), "을/를")} 채워 주세요
           </p>
         )}
         <div className="flex items-center justify-between gap-4">

@@ -209,6 +209,12 @@ export function FullResults({ job, saved, onCredits, onSaved, onProgress }: { jo
     live.current = job.id;
     slotsRef.current.forEach((x, i) => x.status === "wait" && void draw(i, x.look, false, true));
   }
+  const drawn = slots.filter((x) => x.status !== "wait");
+  const allFailed = drawn.length > 0 && drawn.every((x) => x.status === "error");
+  function retryFailed() {
+    live.current = job.id;
+    slotsRef.current.forEach((x, i) => x.status === "error" && void draw(i, x.look, false, true));
+  }
 
   function pick(i: number) {
     setPicked(i);
@@ -262,7 +268,12 @@ export function FullResults({ job, saved, onCredits, onSaved, onProgress }: { jo
           ),
         )}
       </ul>
-      {waiting > 0 && (
+      {/* 2026-11-25 닭볶음탕: 그린 칸이 모두 실패했으면 유료 "2개 더" 대신 떨어진 칸을 쿠폰으로 한 번에 다시 */}
+      {allFailed ? (
+        <button type="button" onClick={retryFailed} className="press h-12 w-full rounded-btn bg-brand-700 text-base font-medium text-white hover:bg-brand-800">
+          같은 내용으로 다시 만들기
+        </button>
+      ) : waiting > 0 && (
         <button type="button" onClick={more} className="press h-12 w-full rounded-btn border border-line bg-white text-base font-medium text-ink hover:bg-subtle">
           {`다른 시안 ${waiting}개 더 보기${ticketLive ? "" : ` · ${fmtCredits(CREDIT_COST.redraw * waiting)}크레딧`}`}
         </button>
