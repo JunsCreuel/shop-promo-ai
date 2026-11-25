@@ -91,6 +91,9 @@ describe("밑그림 글", () => {
     // 같은 날 실제 사이트 다시: "헬스·필라테스·요가 한곳에서" — 업종 칸 이름(여러 업종 묶음)을 이 가게가 다 하는 것처럼 씀 → 그 이름이 든 줄은 뺌
     const again = draftFrom(gym, { label: "", tag: "", titles: [], subs: [], points: ["헬스·필라테스·요가 한곳에서", "3개월 회원권 새해 할인"] }, "3개월 회원권\\n159,000원");
     expect(again.points.split("\n")).toEqual(["등록하면 PT 1회 무료", "3개월 회원권 새해 할인"]);
+    // 같은 날 실제 사이트 세 번째: 큰 제목 "3개월 회원권 / 159,000원" 아래 특징 줄에 "3개월 회원권"이 또 → 큰 제목에 이미 든 AI 줄도 뺌
+    const inTitle = draftFrom(gym, { label: "", tag: "", titles: [], subs: [], points: ["3개월 회원권", "락커·운동복 무료"] }, "3개월 회원권\\n159,000원");
+    expect(inTitle.points.split("\n")).toEqual(["등록하면 PT 1회 무료", "락커·운동복 무료"]);
     // 숫자가 다르면 비슷해도 다른 줄
     const two = draftFrom({ ...gym, benefit: "등록하면 PT 1회 무료" }, { label: "", tag: "", titles: [], subs: [], points: ["등록하면 PT 2회 무료"] }, "회원권 할인");
     expect(two.points.split("\n")).toContain("등록하면 PT 2회 무료");
