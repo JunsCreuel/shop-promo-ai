@@ -1,5 +1,5 @@
 import "server-only";
-import { randomBytes } from "node:crypto";
+import { createHash, randomBytes } from "node:crypto";
 import { z } from "zod";
 import { db, bucket } from "@/lib/firebase/admin";
 import { HttpError } from "@/lib/http";
@@ -41,7 +41,7 @@ export const designBodySchema = z.object({
 export type DesignBody = z.infer<typeof designBodySchema>;
 
 export type DesignSummary = { id: string; title: string; sizeId: string; mode: string; thumb: string | null; updatedAt: string };
-type DesignDoc = DesignBody & { uid: string; createdAt: string; updatedAt: string };
+type DesignDoc = DesignBody & { uid: string; createdAt: string; updatedAt: string; /** 인쇄용 고화질을 한 번 받음 (P-008, 다음부터 안 뺌) */ hqPaid?: boolean };
 
 function assetUrl(id: string, name: string) {
   return `/api/designs/${id}/asset/${name}`;
@@ -168,6 +168,27 @@ export async function readAsset(user: SessionUser, id: string, name: string): Pr
   if (!buf) return null;
   return { buf, type: name.endsWith(".png") ? "image/png" : name.endsWith(".webp") ? "image/webp" : "image/jpeg" };
 }
+/**
+ * 인쇄용 고화질 한 장 (P-008 2026-11-25 팀장 결정, 요금제팀 P-003 M12): 편집기가 지금 모습을 한 장으로 합쳐 보내면 그 한 장만 키운다.
+ * 파일 이름 = 합친 그림 내용으로 정한 16자리 + .hq.jpg (같은 그림이면 다시 키우지 않음). 차감은 디자인 하나에 한 번(hqPaid 표시).
+ */
+export function mergedHqName(buf: Buffer): string {
+  return `${createHash("sha256").update(buf).digest("hex").slice(0, 16)}.hq.jpg`;
+}
+export async function assetExists(user: SessionUser, id: string, name: string): Promise<boolean> {
+  const [ok] = await bucket.file(assetPath(user.uid, id, name)).exists();
+  return ok;
+}
+export async function saveMergedHq(user: SessionUser, id: string, name: string, buf: Buffer): Promise<string> {
+  await bucket.file(assetPath(user.uid, id, name)).save(buf, { contentType: "image/jpeg", resumable: false, metadata: { cacheControl: "private, max-age=31536000" } });
+  return `/api/designs/${id}/asset/${name}`;
+}
+/** 이 디자인으로 인쇄용 고화질을 한 번 받았다 (다음부터는 빼지 않음). 디자인 저장(update)은 이 값을 건드리지 않는다 */
+export async function markHqPaid(user: SessionUser, id: string): Promise<void> {
+  await ownDoc(user, id);
+  await db.collection(COL).doc(id).update({ hqPaid: true });
+}
+
 export async function saveHq(user: SessionUser, id: string, name: string, buf: Buffer, alpha = false): Promise<string> {
   const hq = hqName(name, alpha);
   await bucket.file(assetPath(user.uid, id, hq)).save(buf, { contentType: alpha ? "image/png" : "image/jpeg", resumable: false, metadata: { cacheControl: "private, max-age=31536000" } });

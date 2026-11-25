@@ -59,6 +59,16 @@ export function meterFal(model: string, images = 1): void {
   m.fal.usd += (FAL_USD_PER_IMAGE[model] ?? 0.15) * images;
 }
 
+/** 사진 키우기 (fal SeedVR2, 결과 메가픽셀당 $0.0025 — imageGen.ts upscaleImage 주석과 같은 값). P-008 2026-11-25: 인쇄용 고화질 원가 기록 */
+export const UPSCALE_USD_PER_MP = 0.0025;
+export function meterUpscale(width: number, height: number): void {
+  const m = store.getStore();
+  if (!m) return;
+  m.fal.calls += 1;
+  m.fal.images += 1;
+  m.fal.usd += ((width * height) / 1_000_000) * UPSCALE_USD_PER_MP;
+}
+
 /** 관리자 응답에 싣는 모양 (원 단위 반올림) */
 export function meterSummary(m: Meter) {
   const won = (usd: number) => Math.round(usd * USD_KRW);

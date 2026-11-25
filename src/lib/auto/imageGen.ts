@@ -3,6 +3,7 @@ import { createHmac, timingSafeEqual } from "node:crypto";
 import { createFalClient } from "@fal-ai/client";
 import sharp from "sharp";
 import { edgeColor } from "./splitTargets";
+import { meterUpscale } from "./costMeter";
 import { LOOK_PROMPT, type PhotoLook } from "@/components/auto-banner/looks";
 import { CARD_IMAGE_PRESETS, STYLE_PRESETS, type CardImageId, type Orientation, type StyleId } from "@/components/auto-banner/presets";
 
@@ -338,5 +339,9 @@ async function upscaleOpaque(buf: Buffer, type: string): Promise<{ buf: Buffer; 
     console.warn("[auto/upscale] 실패", fe.status ?? "network", (fe.message ?? "").slice(0, 200));
     throw new ImageGenError("api", String(fe.status ?? "net"));
   }
-  return downloadFal(url, 60_000_000);
+  const out = await downloadFal(url, 60_000_000);
+  // 원가 계량 (P-008 2026-11-25: 인쇄용 고화질 실제 원가를 통계에) — 결과 메가픽셀 기준
+  const meta = await sharp(out.buf).metadata().catch(() => null);
+  if (meta?.width && meta.height) meterUpscale(meta.width, meta.height);
+  return out;
 }
