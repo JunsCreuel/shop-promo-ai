@@ -12,7 +12,9 @@ vi.mock("@/lib/auto/imageGen", () => ({
   isImageConfigured: () => true,
   hasAlpha: vi.fn(async () => false),
   upscaleImage: vi.fn(async () => ({ buf: Buffer.from([1, 2, 3]), type: "image/jpeg" })),
+  capPixels: vi.fn(async (b: Buffer) => b),
 }));
+vi.mock("@/lib/security/rateLimit", () => ({ rateLimit: vi.fn(async () => ({ ok: true })) }));
 vi.mock("@/lib/admin/usage", () => ({ recordCost: vi.fn() }));
 vi.mock("@/lib/designs/designs", () => ({
   getDesign: vi.fn(),
@@ -23,7 +25,8 @@ vi.mock("@/lib/designs/designs", () => ({
   mergedHqName: vi.fn(() => "0123456789abcdef.hq.jpg"),
   assetExists: vi.fn(),
   saveMergedHq: vi.fn(async () => "/api/designs/d1/asset/0123456789abcdef.hq.jpg"),
-  markHqPaid: vi.fn(),
+  claimHqPaid: vi.fn(),
+  releaseHqPaid: vi.fn(),
 }));
 
 const guards = await import("@/lib/auth/guards");
@@ -31,6 +34,7 @@ const credits = await import("@/lib/credits/credits");
 const designs = await import("@/lib/designs/designs");
 const gen = await import("@/lib/auto/imageGen");
 const usage = await import("@/lib/admin/usage");
+const limits = await import("@/lib/security/rateLimit");
 const { POST } = await import("./route");
 
 const owner: SessionUser = { uid: "u1", role: "owner", name: "", email: "", phone: "", createdAt: "" };
@@ -51,7 +55,10 @@ beforeEach(() => {
   vi.mocked(credits.chargeCredits).mockReset().mockResolvedValue({ action: "upscale", credits: 100, status: { plan: "starter", balance: 900, unlimited: false } });
   vi.mocked(designs.getDesign).mockReset().mockResolvedValue({ id: "d1" } as never);
   vi.mocked(designs.assetExists).mockReset().mockResolvedValue(false);
-  vi.mocked(designs.markHqPaid).mockReset();
+  vi.mocked(designs.claimHqPaid).mockReset().mockResolvedValue(true);
+  vi.mocked(designs.releaseHqPaid).mockReset();
+  vi.mocked(limits.rateLimit).mockReset().mockResolvedValue({ ok: true } as never);
+  vi.mocked(gen.capPixels).mockClear();
   vi.mocked(gen.upscaleImage).mockClear();
   vi.mocked(usage.recordCost).mockReset();
 });
@@ -64,12 +71,12 @@ describe("POST /api/designs/{id}/upscale — 합친 한 장", () => {
     expect(credits.chargeCredits).toHaveBeenCalledTimes(1);
     expect(vi.mocked(credits.chargeCredits).mock.calls[0][1]).toBe("upscale");
     expect(gen.upscaleImage).toHaveBeenCalledTimes(1);
-    expect(designs.markHqPaid).toHaveBeenCalledWith(owner, "d1");
+    expect(designs.claimHqPaid).toHaveBeenCalledWith(owner, "d1");
     expect(vi.mocked(usage.recordCost).mock.calls[0][1]).toBe("upscale");
   });
 
   it("같은 디자인을 고친 뒤 다시: 키우기는 하되 빼지 않는다 (디자인 하나 = 1번)", async () => {
-    vi.mocked(designs.getDesign).mockResolvedValue({ id: "d1", hqPaid: true } as never);
+    vi.mocked(designs.claimHqPaid).mockResolvedValue(false); // 이미 받은 디자인 (거래로 확인)
     expect((await call()).status).toBe(200);
     expect(credits.chargeCredits).not.toHaveBeenCalled();
     expect(gen.upscaleImage).toHaveBeenCalledTimes(1);
@@ -86,6 +93,30 @@ describe("POST /api/designs/{id}/upscale — 합친 한 장", () => {
     vi.mocked(gen.upscaleImage).mockRejectedValueOnce(new gen.ImageGenError("api"));
     expect((await call()).status).toBe(502);
     expect(credits.refundCredits).toHaveBeenCalled();
-    expect(designs.markHqPaid).not.toHaveBeenCalled();
+    expect(designs.releaseHqPaid).toHaveBeenCalledWith(owner, "d1"); // 처음 받는 것이었으면 표시도 되돌림
+  });
+
+  /** 요금제팀 P-003 13-2 · 팀장 결정 13-4 */
+  it("P2: 사람마다 하루 20번 — 넘으면 429, 빼지도 키우지도 않음 (저장본 돌려주기는 세지 않음)", async () => {
+    vi.mocked(limits.rateLimit).mockResolvedValue({ ok: false } as never);
+    expect((await call()).status).toBe(429);
+    expect(credits.chargeCredits).not.toHaveBeenCalled();
+    expect(gen.upscaleImage).not.toHaveBeenCalled();
+    expect(vi.mocked(limits.rateLimit).mock.calls[0]).toEqual(["hq:uid:u1", 20, 86400]);
+    vi.mocked(designs.assetExists).mockResolvedValue(true);
+    vi.mocked(limits.rateLimit).mockClear();
+    expect((await call()).status).toBe(200);
+    expect(limits.rateLimit).not.toHaveBeenCalled();
+  });
+
+  it("P3: 합친 그림은 크기 상한(약 4.5MP)으로 줄인 뒤 키운다", async () => {
+    await call();
+    expect(vi.mocked(gen.capPixels).mock.calls[0][1]).toBe(4_500_000);
+  });
+
+  it("P4: '이미 받음'은 거래로 먼저 잡고 그 결과로만 뺀다 (동시에 두 번 와도 한 번)", async () => {
+    vi.mocked(designs.claimHqPaid).mockResolvedValueOnce(true).mockResolvedValueOnce(false);
+    await Promise.all([call(), call()]);
+    expect(credits.chargeCredits).toHaveBeenCalledTimes(1);
   });
 });
