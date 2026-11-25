@@ -201,7 +201,7 @@ export type PriceUses = Partial<Record<CreditAction, number>>;
 export type PriceItem = { id: string; name: string; price: number; lines: string[]; uses: PriceUses };
 export const PRICE_ITEMS: readonly PriceItem[] = [
   // 2026-11-25 컨설팅 → 사용자 "추천 순서대로 이름 바꾸기": 기본·고급 → 화면용·인쇄용 (손님이 "매장에 붙일 건가?"로 바로 고르게), 버튼 이름과 같은 말로
-  { id: "basic", name: "화면용", price: 6900, lines: ["시안 2개 + 다른 시안 2개 더 보기", "이 시안 다시 만들기 1번", "글 수정 무제한", "인스타·웹에 올리는 파일"], uses: { full: 1, redraw: 1 } },
+  { id: "basic", name: "화면용", price: 6900, lines: ["시안 2개 + 다른 시안 2개 만들기", "이 시안 다시 만들기 1번", "글 수정 무제한", "인스타·웹에 올리는 파일"], uses: { full: 1, redraw: 1 } },
   { id: "plus", name: "인쇄용", price: 11900, lines: ["화면용 전부", "인쇄용 고화질 파일", "이 시안 다시 만들기 3번", "같은 디자인으로 크기 하나 더"], uses: { full: 1, redraw: 4, upscale: 1 } },
   // 2026-11-24 요금제·확장 전략(docs/agents/strategy-2026-11-24-pricing-expansion.md): 이름 "프리미엄" → "이벤트 세트" (이벤트 한 번에 준비)
   // 2026-11-24 65% 안: 17,900 → 18,900 (카드 수수료·서버비를 넣으니 63.7%)
@@ -295,7 +295,7 @@ export function perkLockedMessage(perk: Perk): string {
 
 /** 크레딧 쓰는 곳 (요금제 화면 표). 블로그는 범위 밖이라 뺌 (2026-11-18) */
 export const CREDIT_USES: { label: string; credits: number }[] = [
-  { label: "새 홍보물 · 포스터·SNS 피드 (시안 2개 + 다른 시안 2개 더 보기)", credits: CREDIT_COST.full },
+  { label: "새 홍보물 · 포스터·SNS 피드 (시안 2개 + 다른 시안 2개 만들기)", credits: CREDIT_COST.full },
   { label: "안내문 홍보물 · 휴무·시간표·가격표 등 (디자인 2개 중 고르기)", credits: CREDIT_COST.fullNotice },
   { label: "무료 체험 홍보물 (디자인 2개 중 고르기, 무료 체험에만)", credits: CREDIT_COST.fullTrial },
   { label: "이 시안 다시 만들기 (한 장)", credits: CREDIT_COST.redraw },

@@ -105,7 +105,7 @@ export function FullResults({ job, saved, onCredits, onSaved, onProgress }: { jo
     onProgress?.(slots.filter((x) => x.status !== "wait").map((x) => x.status as "loading" | "done" | "error"));
     // eslint-disable-next-line react-hooks/exhaustive-deps -- 상태가 바뀔 때만
   }, [slots]);
-  const [picked, setPicked] = useState<number | null>(null);
+  const [chosen, setPicked] = useState<number | null>(null);
 
   // 수정 (2026-11-19 손님 화면 "수정" 버튼, 사용자 선택 100크레딧): 고른 장을 원본 크기로 나눠 편집기로 연다.
   // 한 번 연 장은 저장된 편집 디자인을 바로 연다 (다시 나누지 않음). 나눈 뒤 저장만 실패하면 다시 눌렀을 때 나눈 것을 다시 쓴다 (크레딧 두 번 안 씀)
@@ -211,6 +211,10 @@ export function FullResults({ job, saved, onCredits, onSaved, onProgress }: { jo
   }
   const drawn = slots.filter((x) => x.status !== "wait");
   const allFailed = drawn.length > 0 && drawn.every((x) => x.status === "error");
+  const busy = drawn.some((x) => x.status === "loading");
+  // 2026-11-25 컨설팅: 완성된 시안이 한 장뿐이면 처음부터 골라진 상태로 (한 번 더 눌러야 다운로드가 나오던 것). 손님이 고른 게 아니라 퍼널 "고름"은 세지 않음
+  const done = slots.flatMap((x, i) => (x.status === "done" ? [i] : []));
+  const picked = chosen ?? (!busy && done.length === 1 ? done[0] : null);
   function retryFailed() {
     live.current = job.id;
     slotsRef.current.forEach((x, i) => x.status === "error" && void draw(i, x.look, false, true));
@@ -259,7 +263,7 @@ export function FullResults({ job, saved, onCredits, onSaved, onProgress }: { jo
               {s.status !== "loading" && (
                 <button type="button" onClick={() => void draw(i, s.look, false, s.status === "error")} className="press inline-flex h-9 items-center rounded-btn px-2 text-sm text-muted hover:bg-subtle hover:text-ink">
                   {/* 검사를 못 통과한 칸은 서버가 쿠폰을 돌려줘 무료, 다 그린 칸은 한 장 다시 그리기 크레딧 */}
-                  {/* 2026-11-25 컨설팅 → 사용자: 버튼 이름을 하는 일대로 ("이 시안 다시 만들기" · "다른 시안 2개 더 보기" · "글자·위치 수정하기") */}
+                  {/* 2026-11-25 컨설팅 → 사용자: 버튼 이름을 하는 일대로 ("이 시안 다시 만들기" · "다른 시안 2개 만들기" · "글자·위치 수정하기") */}
                   {s.status === "error" ? "다시 만들기" : `이 시안 다시 만들기 · ${fmtCredits(CREDIT_COST.redraw)}크레딧`}
                 </button>
               )}
@@ -273,9 +277,9 @@ export function FullResults({ job, saved, onCredits, onSaved, onProgress }: { jo
         <button type="button" onClick={retryFailed} className="press h-12 w-full rounded-btn bg-brand-700 text-base font-medium text-white hover:bg-brand-800">
           같은 내용으로 다시 만들기
         </button>
-      ) : waiting > 0 && (
+      ) : waiting > 0 && !busy && (
         <button type="button" onClick={more} className="press h-12 w-full rounded-btn border border-line bg-white text-base font-medium text-ink hover:bg-subtle">
-          {`다른 시안 ${waiting}개 더 보기${ticketLive ? "" : ` · ${fmtCredits(CREDIT_COST.redraw * waiting)}크레딧`}`}
+          {`다른 시안 ${waiting}개 만들기${ticketLive ? "" : ` · ${fmtCredits(CREDIT_COST.redraw * waiting)}크레딧`}`}
         </button>
       )}
 

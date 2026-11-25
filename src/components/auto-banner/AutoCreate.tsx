@@ -1311,13 +1311,14 @@ function AiStatus({ ai, onRetry }: { ai: AiState; onRetry: () => void }) {
   const src = sourceMessage(ai.source ?? null);
   const found = [r.shop.name && `가게 ${r.shop.name}`, r.shop.category && r.shop.category, r.shop.phone && `전화 ${r.shop.phone}`, r.shop.benefit && `혜택 ${r.shop.benefit}`, r.shop.period && `기간 ${r.shop.period}`, r.shop.menus.length ? `메뉴 ${r.shop.menus.length}개` : ""].filter(Boolean) as string[];
   // 양식에 적은 것을 다시 늘어놓지 않고 한 줄로 (고르는 화면과 같은 회색 톤)
-  if (!r.design.reason && !src && !found.length && !r.notes) return null;
+  // 2026-11-25 컨설팅 "생성 중": 주문자가 말하지 않은 가게 성격·제작 의도를 길게 쓰던 디자인 이유(design.reason)는 보여 주지 않는다 (끝에 "}"가 붙던 흠도 여기)
+  if (!src && !found.length && !r.notes) return null;
   return (
     <div className="space-y-1 rounded-card bg-subtle px-4 py-3 text-sm text-body">
-      {r.design.reason && <p>{r.design.reason}</p>}
       {src && <p className="text-muted">{src}</p>}
       {found.length > 0 && <p className="text-muted">{found.join(" · ")}</p>}
-      {r.notes && <p className="text-muted">확인해 주세요: {r.notes}</p>}
+      {/* 글 AI 메모가 "확인해 주세요."로 끝나면 앞머리와 겹쳐 두 번 나왔다 (2026-11-25 닭볶음탕) */}
+      {r.notes && <p className="text-muted">확인해 주세요: {r.notes.replace(/\s*확인해\s*주세요[.!]?\s*$/, "")}</p>}
     </div>
   );
 }
