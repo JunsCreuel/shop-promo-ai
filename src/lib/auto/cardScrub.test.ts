@@ -46,6 +46,26 @@ describe("카드에서 빈칸 표시 지우기", () => {
     expect(out[2].body).toBe("");
   });
 
+  it("실제 세트 그대로: 절반 넘게 빈칸 표시였던 장은 뺀다 (혜택 장·대상·기간 장)", () => {
+    // 내 디자인 "카드뉴스 6장"(2026-11-24 헬스) 의 글 그대로
+    const out = scrubSlides([
+      slide({ kind: "cover", title: "이번 시즌,\n운동 시작할까요?", body: "시즌 이벤트 소식을 전해요" }),
+      slide({ title: "시즌 한정\n혜택을 준비했어요", body: "구체적인 혜택 내용은 사장님이 확정해 안내해 주세요.", points: ["혜택 내용 입력 필요", "수업 종류별 안내"] }),
+      slide({ title: "누가, 언제까지\n참여할 수 있나요?", body: "대상과 기간은 확정된 내용으로 안내할게요.", points: ["대상 | 확인 필요", "기간 | 확인 필요"] }),
+      slide({ title: "참여는\n이렇게 간단해요", body: "순서대로 따라 오시면 돼요.", points: ["1단계 문의·예약하기", "2단계 상담 받기", "3단계 수업 시작하기"] }),
+      slide({ title: "이런 분께\n추천해요", body: "운동이 처음이어도 부담 없이 시작할 수 있어요.", points: ["운동을 시작하고 싶은 분"] }),
+      slide({ kind: "cta", title: "우리 센터에서\n시즌을 시작해요", body: "지금 문의하고 이벤트 혜택 확인해 보세요." }),
+    ]);
+    expect(out.map((s) => s.title.split("\n")[0])).toEqual(["이번 시즌,", "참여는", "이런 분께", "우리 센터에서"]);
+    expect(out[3].body).toBe("지금 문의하고 이벤트 혜택 확인해 보세요.");
+  });
+
+  it("손님 안내로 쓰인 '확정되면 문자로 알려 드려요'는 그대로, '확정된 내용으로 안내할게요'·'확정되는 대로 안내'는 빈칸 표시", () => {
+    expect(hasPlaceholder("예약이 확정되면 문자로 알려 드려요")).toBe(false);
+    expect(hasPlaceholder("대상과 기간은 확정된 내용으로 안내할게요.")).toBe(true);
+    expect(hasPlaceholder("일정은 확정되는 대로 안내드릴게요")).toBe(true);
+  });
+
   it("빈칸 표시가 없으면 그대로 (같은 내용)", () => {
     const s = [slide({ kind: "cover" }), slide({ title: "꿀팁", body: "물은 하루 2L.", points: ["아침 한 잔"] }), slide({ kind: "cta" })];
     expect(scrubSlides(s)).toEqual(s);
