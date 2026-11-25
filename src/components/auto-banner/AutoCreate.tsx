@@ -573,6 +573,7 @@ export default function AutoCreate({ initialName = "", initialIndustry = "", per
       toTop();
       return;
     }
+    if (makeLocked) return;
     const miss = missingOf(shop, brief, photos.length, mode === "personal");
     setMissing(miss);
     if (miss.length) {
@@ -1075,8 +1076,12 @@ export default function AutoCreate({ initialName = "", initialIndustry = "", per
   // 손님 화면 단위 = 이용 횟수 (2026-11-25 팀장 결정, P-003 7장): 남은 양 · 만들기 옆 · 버튼 꼬리
   const account = accountOf(initialCredits);
   // 시장 조사가 같이 돌면 만들기 옆에 미리 (P-003 M9: 버튼 없이 200크레딧이 같이 빠졌음)
-  const researchOn = Boolean(initialCredits && !initialCredits.unlimited && researchAllowed(initialCredits.plan) && wantsResearch(brief.content));
-  const makeUse = makeUseLabel(account, researchOn);
+  // F1 (요금제팀 P-003 12장): 만들기가 시장 조사를 거는 글(runAi 의 briefText — 혜택·기간·추가 칸·메뉴까지)과 같은 글로 판단
+  const researchOn = Boolean(initialCredits && !initialCredits.unlimited && researchAllowed(initialCredits.plan) && wantsResearch(briefText(shop, brief, opt.purpose, opt.sizes[0] ?? "xbanner")));
+  // F2: 무료 체험을 다 쓴 계정은 만들기를 누르기 전에 잠금 ("유료 전용", 팀장 결정 — 누르면 "남은 횟수가 없어요."가 나왔음)
+  const sizeForCost = opt.sizes[0] ?? "xbanner";
+  const makeLocked = account === "trial" && (credits.balance ?? 0) < (isFullSize(sizeForCost) ? CREDIT_COST.fullTrial : CREDIT_COST.analyze);
+  const makeUse = makeLocked ? "유료 전용" : makeUseLabel(account, researchOn);
   const credit =
     credits.balance !== null && remainLabel(account, credits.balance) ? (
       <div className="flex items-center gap-3 text-sm">
@@ -1210,6 +1215,7 @@ export default function AutoCreate({ initialName = "", initialIndustry = "", per
               }
             }}
             useLabel={makeUse}
+            locked={makeLocked}
             // ③ 2026-11-24 사용자 "생성을 2가지로 줄여 선택도 2가지로": 먼저 그리는 2개만 고름 (나머지 2개는 "2개 더"에서 업종 추천으로)
             maxLooks={firstShown(fullCount(trial, situationById(brief.situation)))}
           />
@@ -1226,6 +1232,7 @@ export default function AutoCreate({ initialName = "", initialIndustry = "", per
           purpose={opt.purpose}
           looks={briefLooks(brief.looks, fullCount(trial, situationById(brief.situation)), brief.industry, situationById(brief.situation)).slice(0, firstShown(fullCount(trial, situationById(brief.situation))))}
           useLabel={formStep === 1 ? null : makeUse}
+          locked={makeLocked}
           busy={generating}
           label={formStep === 1 ? "다음" : "만들기"}
           onSubmit={submit}
@@ -1617,11 +1624,11 @@ function ResultCard({
         />
         <button
           type="submit"
-          disabled={(!ask.trim() && !askPhoto) || state.editing}
+          disabled={(!ask.trim() && !askPhoto) || state.editing || account === "trial"}
           className="press inline-flex h-10 shrink-0 items-center gap-2 rounded-full bg-ink px-5 text-sm font-medium text-white disabled:opacity-40"
         >
           {state.editing && <span className="inline-block h-4 w-4 animate-spin rounded-full border-2 border-white/40 border-t-white" aria-hidden />}
-          수정 요청<span className="ml-1.5 text-white/60">{usedTail(account, "수정 1번")}</span>
+          수정 요청<span className="ml-1.5 text-white/60">{account === "trial" ? " · 유료 전용" : usedTail(account, "수정 1번")}</span>
         </button>
       </form>
       {state.spec?.name && <p className="text-base font-bold">{state.spec.name}</p>}
@@ -1640,10 +1647,10 @@ function ResultCard({
           <button
           type="button"
           onClick={onRegen}
-          disabled={busy}
+          disabled={busy || account === "trial"}
           className="press inline-flex h-11 items-center rounded-full border border-line bg-white px-4 text-sm font-medium hover:bg-subtle disabled:cursor-not-allowed disabled:opacity-50"
         >
-          {state.mode === "shop" ? "다른 디자인으로 다시 만들기" : "사진 다시 만들기"} <span className="ml-1.5 text-muted">{usedTail(account, "다시 만들기 1번")}</span>
+          {state.mode === "shop" ? "다른 디자인으로 다시 만들기" : "사진 다시 만들기"} <span className="ml-1.5 text-muted">{account === "trial" ? " · 유료 전용" : usedTail(account, "다시 만들기 1번")}</span>
           </button>
         )}
       </div>
@@ -1664,8 +1671,8 @@ function ResultCard({
               PROMO가 마무리 중…
             </p>
           ) : (
-            <button type="button" onClick={onFinish} disabled={busy || state.editing} className="press inline-flex h-9 items-center rounded-full border border-line bg-white px-4 text-sm font-medium hover:bg-subtle disabled:opacity-50">
-              3D 마무리<span className="ml-1.5 text-muted">{usedTail(account, "1번")}</span>
+            <button type="button" onClick={onFinish} disabled={busy || state.editing || account === "trial"} className="press inline-flex h-9 items-center rounded-full border border-line bg-white px-4 text-sm font-medium hover:bg-subtle disabled:opacity-50">
+              3D 마무리<span className="ml-1.5 text-muted">{account === "trial" ? " · 유료 전용" : usedTail(account, "1번")}</span>
             </button>
           )}
           {state.finishStatus === "error" && state.finishMsg && <span className="text-sm text-danger">{state.finishMsg}</span>}
@@ -1678,8 +1685,8 @@ function ResultCard({
             PROMO가 검수 중…
           </p>
         ) : (
-          <button type="button" onClick={onReview} disabled={busy || state.editing} className="press inline-flex h-9 items-center rounded-full border border-line bg-white px-4 text-sm font-medium hover:bg-subtle disabled:opacity-50">
-            디자인 검수<span className="ml-1.5 text-muted">{usedTail(account, "1번")}</span>
+          <button type="button" onClick={onReview} disabled={busy || state.editing || account === "trial"} className="press inline-flex h-9 items-center rounded-full border border-line bg-white px-4 text-sm font-medium hover:bg-subtle disabled:opacity-50">
+            디자인 검수<span className="ml-1.5 text-muted">{account === "trial" ? " · 유료 전용" : usedTail(account, "1번")}</span>
           </button>
         )}
         {state.review !== "loading" && state.reviewMsg && <span className={`text-sm ${state.review === "error" ? "text-danger" : "text-muted"}`}>{state.reviewMsg}</span>}

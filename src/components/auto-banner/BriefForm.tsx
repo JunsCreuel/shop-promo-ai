@@ -304,6 +304,8 @@ type Props = {
   missing: string[];
   /** 2단계 만들기 옆 "새 홍보물 1건 사용" (관리자 null). 손님 화면 단위 = 이용 횟수 (2026-11-25 팀장 결정, usage.ts) */
   useLabel: string | null;
+  /** 2단계 만들기를 누르기 전에 잠금 (무료 체험을 다 쓴 계정, useLabel = "유료 전용") */
+  locked?: boolean;
   /** 가입 후 질문에서 "개인"을 골랐으면 가게 칸을 이름·활동명으로 보여 준다 (2026-11-18 사용자 선택, 저장되는 칸은 같음) */
   personal?: boolean;
   /** 가게 ↔ 개인 전환 탭 (2026-11-24 사용자 "가게를 하지만 개인으로 만들고 싶은 사람도 있다") */
@@ -877,6 +879,7 @@ export function BriefForm(p: Props) {
           <div className="flex shrink-0 items-center gap-4 sm:gap-5">
             <button
               type="submit"
+              disabled={p.step === 2 && p.locked}
               aria-busy={p.busy}
               aria-label={p.busy ? "만드는 중인 결과 보기" : undefined}
               className="press inline-flex h-12 items-center justify-center gap-2 rounded-btn bg-brand-700 px-7 text-base font-bold text-white hover:bg-brand-800 active:bg-brand-900 disabled:cursor-not-allowed disabled:bg-brand-300 sm:px-11"
