@@ -62,7 +62,8 @@ export type FullJob = {
 };
 
 /** wait = 아직 안 그린 칸 ("디자인 2개 더 받기"로 그림, 화면·진행 패널에 안 나옴) */
-type Slot = { look: CustomerLook; status: "loading" | "done" | "error" | "wait"; image?: string; message?: string };
+/** pay = 쿠폰 칸이 없어 다시 만들면 1번 쓰는 칸 (P-008 R3: 서버가 ticketOnly 에 409 를 준 칸) */
+type Slot = { look: CustomerLook; status: "loading" | "done" | "error" | "wait"; image?: string; message?: string; pay?: boolean };
 
 const ASPECT_CLASS: Record<DraftAspect, string> = { "1:1": "aspect-square", "4:5": "aspect-[4/5]", "3:4": "aspect-[3/4]", "16:9": "aspect-video", "9:16": "aspect-[9/16]" };
 
@@ -160,19 +161,26 @@ export function FullResults({ job, saved, unlimited = false, onCredits, onSaved,
   const drafts = useRef<Record<number, string>>({});
   /** 칸마다 몇 번 그렸는지 — 다시 받으면 다른 팔레트·사진 방향 (서버 업종 규칙 variant) */
   const tries = useRef<Record<number, number>>({});
+  /** 새 홍보물 쿠폰의 남은 칸 수 (서버 응답 rendersLeft, 모르면 null — P-008 R3) */
+  const [left, setLeft] = useState<number | null>(null);
 
-  /** useTicket = 쿠폰으로 (처음 칸 · 떨어진 칸 · "2개 더"). 다 그린 칸 다시 받기는 쿠폰 없이 크레딧 */
-  async function draw(i: number, look: CustomerLook, first = false, useTicket = true) {
+  /**
+   * useTicket = 쿠폰으로 (처음 칸 · 떨어진 칸 · "2개 더"). 다 그린 칸 다시 받기는 쿠폰 없이 크레딧.
+   * P-008 R3 (2026-11-25): 쿠폰으로 보내는 그리기는 ticketOnly — 쿠폰 칸이 없으면 서버가 빼지 않고 409 → 그 칸에 "1번 사용"을 붙여
+   * 사장님이 다시 누를 때만 쓴다 (예전엔 표시 없이 150 이 빠졌다). pay = 사장님이 "1번 사용"을 보고 누른 것
+   */
+  async function draw(i: number, look: CustomerLook, first = false, useTicket = true, pay = false) {
     if (!first) setSlots((s) => s.map((x, j) => (j === i ? { look, status: "loading" } : x)));
     try {
       const layout = slotLayout(i);
       const image = drafts.current[i] ?? (drafts.current[i] = await draftImage(job.draft, job.aspect, paletteFor(job.industry, i), layout));
       const variant = i + 4 * (tries.current[i] ?? 0);
       tries.current[i] = (tries.current[i] ?? 0) + 1;
-      const body = JSON.stringify({ ticket: useTicket ? (job.ticket ?? undefined) : undefined, image, industryId: job.industry || undefined, variant, texts: lookTexts(look, job.draft, job.items ?? [], job.contact), items: ITEM_LOOKS.has(look) ? (job.items ?? []) : [], look, aspect: job.aspect, layout, subject: job.subject, industry: job.industryEn, price: job.draft.price, was: job.draft.was, bigWord: job.bigWord, noMood: job.noMood, situation: job.situation ?? "", once: job.once ?? [], ...(job.photo ? { photo: job.photo, ...(job.photoScene ? { photoScene: true } : {}) } : {}) });
+      const ticketOnly = useTicket && !pay && !unlimited;
+      const body = JSON.stringify({ ticket: useTicket ? (job.ticket ?? undefined) : undefined, ...(ticketOnly ? { ticketOnly: true } : {}), image, industryId: job.industry || undefined, variant, texts: lookTexts(look, job.draft, job.items ?? [], job.contact), items: ITEM_LOOKS.has(look) ? (job.items ?? []) : [], look, aspect: job.aspect, layout, subject: job.subject, industry: job.industryEn, price: job.draft.price, was: job.draft.was, bigWord: job.bigWord, noMood: job.noMood, situation: job.situation ?? "", once: job.once ?? [], ...(job.photo ? { photo: job.photo, ...(job.photoScene ? { photoScene: true } : {}) } : {}) });
       const send = () => fetch("/api/auto/full", { method: "POST", headers: { "content-type": "application/json" }, body });
       let res = await send();
-      let data = (await res.json().catch(() => null)) as { ok?: boolean; image?: string; message?: string; credits?: number | null } | null;
+      let data = (await res.json().catch(() => null)) as { ok?: boolean; image?: string; message?: string; credits?: number | null; rendersLeft?: number | null } | null;
       // 2026-11-19 실제 사이트: 동시에 보낸 4장 중 1장이 우리 앱에 닿기 전 앞단(App Hosting → Cloud Run)에서 401(HTML)로 막힘.
       // 앱이 처리하지 않은 요청이라(크레딧·쿠폰 안 씀) 한 번 더 보낸다. 앱이 보낸 401 은 JSON 이라 다시 보내지 않음.
       if (!data && (res.status === 401 || res.status === 403 || res.status === 502 || res.status === 503)) {
@@ -182,6 +190,13 @@ export function FullResults({ job, saved, unlimited = false, onCredits, onSaved,
       }
       if (live.current !== job.id) return;
       if (data && "credits" in data) onCredits?.(data.credits ?? null);
+      if (typeof data?.rendersLeft === "number") setLeft(data.rendersLeft);
+      // 쿠폰 칸이 없음 (ticketOnly → 409): 빼지 않았다. 이 칸은 "다시 만들기 · 1번 사용"으로
+      if (res.status === 409 && ticketOnly) {
+        setLeft(0);
+        setSlots((s) => s.map((x, j) => (j === i ? { look, status: "error", message: "무료로 다시 만들 수 있는 횟수를 다 썼어요.", pay: true } : x)));
+        return;
+      }
       if (!res.ok || !data?.ok || !data.image) {
         setSlots((s) => s.map((x, j) => (j === i ? { look, status: "error", message: data?.message ?? "이 칸은 만들지 못했어요." } : x)));
         return;
@@ -209,9 +224,11 @@ export function FullResults({ job, saved, unlimited = false, onCredits, onSaved,
   // "디자인 2개 더 받기": 남은 칸을 같은 쿠폰으로 (쿠폰 기한이 지났으면 칸마다 다시 받기 크레딧)
   const waiting = slots.filter((x) => x.status === "wait").length;
   const ticketLive = Boolean(job.ticket) && (job.ticketUntil ?? Infinity) > now;
+  // 쿠폰 칸이 없다고 알고 있으면(기한 지남 · 남은 칸 0) 누르기 전에 "N번 사용"을 보이고, 누르면 그대로 쓴다 (P-008 R3)
+  const noFree = !ticketLive || left === 0;
   function more() {
     live.current = job.id;
-    slotsRef.current.forEach((x, i) => x.status === "wait" && void draw(i, x.look, false, true));
+    slotsRef.current.forEach((x, i) => x.status === "wait" && void draw(i, x.look, false, true, noFree));
   }
   const drawn = slots.filter((x) => x.status !== "wait");
   const allFailed = drawn.length > 0 && drawn.every((x) => x.status === "error");
@@ -224,9 +241,10 @@ export function FullResults({ job, saved, unlimited = false, onCredits, onSaved,
   // 무료 체험은 체험 한 건 뒤 남는 몫이 없어 누르기 전에 잠금 (P-003 5장 4)
   const trial = job.watermark && !unlimited;
   const tail = (what: string) => (unlimited ? "" : ` · ${what} 사용`);
+  const failedPay = drawn.filter((x) => x.status === "error" && (x.pay || noFree)).length;
   function retryFailed() {
     live.current = job.id;
-    slotsRef.current.forEach((x, i) => x.status === "error" && void draw(i, x.look, false, true));
+    slotsRef.current.forEach((x, i) => x.status === "error" && void draw(i, x.look, false, true, Boolean(x.pay) || noFree));
   }
 
   function pick(i: number) {
@@ -271,13 +289,13 @@ export function FullResults({ job, saved, unlimited = false, onCredits, onSaved,
             <div className="mt-2">
               <p className="truncate text-sm font-medium text-ink">{LOOK_INFO[s.look].name}</p>
               {s.status !== "loading" &&
-                (trial && s.status !== "error" ? (
-                  <span className="mt-0.5 block text-sm text-muted">이 시안 다시 만들기 · 유료 전용</span>
+                (trial && (s.status !== "error" || s.pay || noFree) ? (
+                  <span className="mt-0.5 block text-sm text-muted">{s.status === "error" ? "다시 만들기" : "이 시안 다시 만들기"} · 유료 전용</span>
                 ) : (
-                  <button type="button" onClick={() => void draw(i, s.look, false, s.status === "error")} className="press -ml-1 mt-0.5 inline-flex min-h-9 items-center break-keep rounded-btn px-1 text-left text-sm text-muted hover:bg-subtle hover:text-ink">
-                    {/* 검사를 못 통과한 칸은 서버가 쿠폰을 돌려줘 무료, 다 그린 칸은 한 장 다시 그리기 */}
+                  <button type="button" onClick={() => void draw(i, s.look, false, s.status === "error", s.status === "error" && (Boolean(s.pay) || noFree))} className="press -ml-1 mt-0.5 inline-flex min-h-9 items-center break-keep rounded-btn px-1 text-left text-sm text-muted hover:bg-subtle hover:text-ink">
+                    {/* 검사를 못 통과한 칸은 서버가 쿠폰을 돌려줘 무료, 다 그린 칸은 한 장 다시 그리기. 쿠폰 칸이 없으면 "1번 사용" (P-008 R3) */}
                     {/* 2026-11-25 컨설팅 → 사용자: 버튼 이름을 하는 일대로 ("이 시안 다시 만들기" · "다른 시안 2개 만들기" · "글자·위치 수정하기") */}
-                    {s.status === "error" ? "다시 만들기" : `이 시안 다시 만들기${tail("1번")}`}
+                    {s.status === "error" ? `다시 만들기${s.pay || noFree ? tail("1번") : ""}` : `이 시안 다시 만들기${tail("1번")}`}
                   </button>
                 ))}
             </div>
@@ -287,12 +305,16 @@ export function FullResults({ job, saved, unlimited = false, onCredits, onSaved,
       </ul>
       {/* 2026-11-25 닭볶음탕: 그린 칸이 모두 실패했으면 유료 "2개 더" 대신 떨어진 칸을 쿠폰으로 한 번에 다시 */}
       {allFailed ? (
-        <button type="button" onClick={retryFailed} className="press h-12 w-full rounded-btn bg-brand-700 text-base font-medium text-white hover:bg-brand-800">
-          같은 내용으로 다시 만들기
-        </button>
+        trial && failedPay > 0 ? (
+          <p className="text-center text-sm text-muted">같은 내용으로 다시 만들기 · 유료 전용</p>
+        ) : (
+          <button type="button" onClick={retryFailed} className="press h-12 w-full rounded-btn bg-brand-700 text-base font-medium text-white hover:bg-brand-800">
+            {`같은 내용으로 다시 만들기${failedPay ? tail(`${failedPay}번`) : ""}`}
+          </button>
+        )
       ) : waiting > 0 && !busy && (
         <button type="button" onClick={more} className="press h-12 w-full rounded-btn border border-line bg-white text-base font-medium text-ink hover:bg-subtle">
-          {`다른 시안 ${waiting}개 만들기${ticketLive ? "" : tail(`다시 만들기 ${waiting}번`)}`}
+          {`다른 시안 ${waiting}개 만들기${noFree ? tail(`다시 만들기 ${waiting}번`) : ""}`}
         </button>
       )}
 
