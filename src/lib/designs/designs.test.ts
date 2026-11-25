@@ -18,3 +18,14 @@ describe("인쇄용 고화질 파일 이름", () => {
     expect(hqName("0123456789abcdef.png", true)).toBe("0123456789abcdef.hq.png");
   });
 });
+
+/** P-008 인쇄용 고화질 한 장: 합친 그림 내용으로 이름을 정한다 (같은 그림이면 다시 키우지 않음) */
+describe("합친 고화질 파일 이름", () => {
+  it("내용이 같으면 같은 이름, 다르면 다른 이름 (16자리 + .hq.jpg, 사진 주소 규칙에 맞음)", async () => {
+    const { mergedHqName } = await import("./designs");
+    const a = mergedHqName(Buffer.from("same"));
+    expect(a).toMatch(/^[a-f0-9]{16}\.hq\.jpg$/);
+    expect(mergedHqName(Buffer.from("same"))).toBe(a);
+    expect(mergedHqName(Buffer.from("other"))).not.toBe(a);
+  });
+});
