@@ -41,8 +41,8 @@ export function PlanTable({ heading }: { heading?: ReactNode }) {
   const free = planCard("free");
   return (
     <div className="space-y-16">
-      {/* 제목과 첫 구역 사이는 예전처럼 2.5rem (space-y-16 4rem − 1.5rem) */}
-      {heading && <div className="-mb-6">{heading}</div>}
+      {/* 제목과 첫 구역 사이는 예전처럼 mb-10 (Tailwind v4 space-y 는 아래 여백으로 줘서, 자식의 mb-10 이 그 값을 대신함 — 음수 여백은 겹침) */}
+      {heading && <div className="mb-10">{heading}</div>}
       {SUBS_SHOWN && (
       <div>
         {/* 2026-11-24 사용자: 월 구독을 위로, 단일 결제는 아래로. 구역 밑 설명 줄·"구독 중 더 쓰기" 줄은 뺌 ("AI 같은 어투, 스스로 추가하지 마") */}
