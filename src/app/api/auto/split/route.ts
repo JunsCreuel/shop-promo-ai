@@ -20,6 +20,8 @@ const DAY = 24 * 60 * 60;
 
 const bodySchema = z.object({
   image: z.string().max(9_000_000).regex(/^data:image\/(?:jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/),
+  // 사진 먼저로 고른 글자 없는 사진 (2026-11-25 수정 화면 깨끗한 음식 층) — 물건 층을 이 사진에서 오린다
+  photo: z.string().max(7_000_000).regex(/^data:image\/(?:jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/).optional(),
 });
 
 export const maxDuration = 240;
@@ -35,7 +37,8 @@ export async function POST(request: Request) {
     const [perIp, global] = await Promise.all([rateLimit(`autosplit:ip:${ip}`, PER_IP_PER_DAY, DAY), rateLimit("autosplit:global", GLOBAL_PER_DAY, DAY)]);
     if (!perIp.ok || !global.ok) throw new HttpError(429, "quota_exceeded", "오늘 열 수 있는 횟수를 다 썼어요. 내일 다시 해 주세요.");
     charge = await chargeCredits(user, "split");
-    const out = await splitFullRes({ image: body.image });
+    const out = await splitFullRes({ image: body.image, photo: body.photo });
+    if (body.photo) console.info("[auto/split] 깨끗한 사진 층", `${out.cleaned}/${out.layers.filter((l) => l.kind === "object").length}`);
     return NextResponse.json({ ok: true, w: out.w, h: out.h, plate: out.plate, layers: out.layers, ...creditsForResponse(charge) });
   } catch (err) {
     if (charge && !(user instanceof Error)) await refundCredits(user, charge);

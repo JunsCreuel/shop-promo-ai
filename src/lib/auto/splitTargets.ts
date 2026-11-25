@@ -174,3 +174,28 @@ export function toPixelBox(box: SplitTarget["box"], w: number, h: number, pad: n
   const clamp = (v: number, max: number) => Math.min(max, Math.max(0, Math.round(v)));
   return { x0: clamp(x0 - px, w), y0: clamp(y0 - py, h), x1: clamp(x1 + px, w), y1: clamp(y1 + py, h) };
 }
+
+export type Rect = { x: number; y: number; w: number; h: number };
+export type Size = { w: number; h: number };
+
+/**
+ * 수정 화면 깨끗한 음식 층 (2026-11-25 사용자 "음식사진이랑 배경을 먼저 놓고 텍스트 작업이 들어가니까 오브젝트 별로 누끼를 따놓고 수정모드에서"):
+ * 완성 포스터에서 오린 음식(poster)에는 위에 얹힌 글자 자국이 딸려 온다 → 사진 먼저로 고른 글자 없는 사진에서 오린 같은 음식(clean)을
+ * 포스터 음식 자리 가운데에, 사진 비율 그대로 넓이가 같게 놓는다.
+ * 포스터는 그 사진을 꽉 채워 쓴 것(가장자리만 잘림)이라 사진 → 포스터 배율은 거의 max(가로 배율, 세로 배율)이어야 한다.
+ * 모양이 20% 넘게 다르거나 · 배율이 25% 넘게 벗어나거나 · 가운데가 짧은 변의 15% 넘게 어긋나면 다른 것을 잡은 것 → null (예전처럼 포스터에서 오린 것)
+ */
+export function fitClean(poster: Rect, posterSize: Size, clean: Rect, cleanSize: Size): Rect | null {
+  if (Math.min(poster.w, poster.h, clean.w, clean.h, posterSize.w, posterSize.h, cleanSize.w, cleanSize.h) <= 0) return null;
+  const shape = poster.w / poster.h / (clean.w / clean.h);
+  if (shape < 0.8 || shape > 1.25) return null;
+  const s = Math.sqrt((poster.w * poster.h) / (clean.w * clean.h));
+  const cover = Math.max(posterSize.w / cleanSize.w, posterSize.h / cleanSize.h);
+  if (s / cover < 0.75 || s / cover > 1.33) return null;
+  const ox = (posterSize.w - cleanSize.w * cover) / 2, oy = (posterSize.h - cleanSize.h * cover) / 2;
+  const pcx = poster.x + poster.w / 2, pcy = poster.y + poster.h / 2;
+  const ccx = (clean.x + clean.w / 2) * cover + ox, ccy = (clean.y + clean.h / 2) * cover + oy;
+  if (Math.hypot(ccx - pcx, ccy - pcy) > Math.min(posterSize.w, posterSize.h) * 0.15) return null;
+  const w = Math.round(clean.w * s), h = Math.round(clean.h * s);
+  return { x: Math.round(pcx - w / 2), y: Math.round(pcy - h / 2), w, h };
+}

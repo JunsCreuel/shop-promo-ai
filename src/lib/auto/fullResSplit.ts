@@ -2,7 +2,7 @@ import "server-only";
 import sharp from "sharp";
 import { falClient } from "./imageGen";
 import { AUTO_MODEL, getClient } from "./analyze";
-import { blendPlate, boxMask, knockOutBackground, parseTargets, softenMask, toPixelBox, type SplitKind, type SplitTarget } from "./splitTargets";
+import { blendPlate, boxMask, fitClean, knockOutBackground, parseTargets, softenMask, toPixelBox, type SplitKind, type SplitTarget } from "./splitTargets";
 
 /**
  * 원본 크기로 나누기 시험 (2026-11-19 사용자 "포토샵 느낌으로 오브제를 집어 옮기고, 글자도 넣고 지우되 화질이 깨지면 안 된다").
@@ -25,6 +25,8 @@ const PLATE_PROMPT =
 const POINT_MODEL = "fal-ai/sam2/image";
 /** 오릴 때 고른 네모 바깥으로 이만큼(네모 크기 비율)까지만 인정한다 — 엉뚱한 곳을 같이 오리지 않게 */
 const BOX_PAD = 0.08;
+/** 깨끗한 사진에서 오릴 때는 넉넉히 — 포스터가 사진 가장자리를 조금 잘라 같은 음식이 조금 옮겨 있다 */
+const CLEAN_PAD = 0.2;
 
 const PICK = `This image is a finished promotional poster. The shop owner wants to edit it like in Photoshop: pick up separate elements and move them around.
 List the separate elements worth moving, at most 6, most important first.
@@ -34,7 +36,7 @@ Do not list the background, the room or scene, or large color panels and bands.
 For each element give: label = a short Korean name (for example "치킨 바구니", "큰 제목", "가격"), kind, prompt = a short English noun phrase a segmentation model can find (use "text" for text), box = [x0, y0, x1, y1] the tight bounding box in 0-1000 coordinates of the image width and height.`;
 
 export type FullResLayer = { label: string; kind: SplitKind; image: string; x: number; y: number; w: number; h: number; cover: number };
-export type FullResResult = { w: number; h: number; plate: string; plateNative: { w: number; h: number }; layers: FullResLayer[]; misses: string[]; ms: number; plateAi?: string; plateAiNative?: { w: number; h: number }; aiMs?: number };
+export type FullResResult = { w: number; h: number; plate: string; plateNative: { w: number; h: number }; layers: FullResLayer[]; misses: string[]; ms: number; /** 깨끗한 사진에서 바꿔 넣은 물건 수 */ cleaned: number; plateAi?: string; plateAiNative?: { w: number; h: number }; aiMs?: number };
 /** 배경 만들기: 지우개 모델(지금) · AI 다시 그리기 · 둘 다 (A 비교 시험, 관리자만) */
 export type PlateMode = "eraser" | "ai" | "both";
 
@@ -90,7 +92,7 @@ async function download(url: string): Promise<Buffer> {
 }
 
 /** SAM 3 마스크 → 원본 크기 한 채널(0~255), 고른 네모 바깥은 지우고 가장자리를 다듬는다 (0·255 두 단계라 계단처럼 보이던 것) */
-async function maskFor(imageUrl: string, t: SplitTarget, w: number, h: number): Promise<Uint8Array | null> {
+async function maskFor(imageUrl: string, t: SplitTarget, w: number, h: number, pad = BOX_PAD): Promise<Uint8Array | null> {
   const pb = toPixelBox(t.box, w, h, 0);
   const res = await falClient().subscribe(SAM_MODEL, {
     input: { image_url: imageUrl, prompt: t.prompt, box_prompts: [{ x_min: pb.x0, y_min: pb.y0, x_max: pb.x1, y_max: pb.y1 }], apply_mask: false, output_format: "png" },
@@ -98,7 +100,7 @@ async function maskFor(imageUrl: string, t: SplitTarget, w: number, h: number): 
   const url = (res.data as { masks?: { url?: string }[] }).masks?.[0]?.url ?? "";
   if (!/^https:\/\//.test(url)) return null;
   const { data } = await sharp(await download(url)).resize(w, h, { fit: "fill" }).ensureAlpha().raw().toBuffer({ resolveWithObject: true });
-  const keep = toPixelBox(t.box, w, h, BOX_PAD);
+  const keep = toPixelBox(t.box, w, h, pad);
   const m = new Uint8Array(w * h);
   for (let y = keep.y0; y < keep.y1; y++) {
     for (let x = keep.x0; x < keep.x1; x++) {
@@ -182,7 +184,8 @@ async function aiPlate(imageUrl: string, rgb: Buffer, w: number, h: number, mask
 }
 
 /** data URL → 원본 RGB · 크기 · fal 에 올린 주소 */
-async function loadImage(dataUrl: string): Promise<{ rgb: Buffer; w: number; h: number; url: string; jpg: Buffer }> {
+type Loaded = { rgb: Buffer; w: number; h: number; url: string; jpg: Buffer };
+async function loadImage(dataUrl: string): Promise<Loaded> {
   const m = /^data:image\/(?:jpeg|png|webp);base64,(.+)$/.exec(dataUrl);
   if (!m) throw new Error("image");
   const src = sharp(Buffer.from(m[1], "base64")).removeAlpha();
@@ -190,6 +193,21 @@ async function loadImage(dataUrl: string): Promise<{ rgb: Buffer; w: number; h: 
   const jpg = await src.clone().jpeg({ quality: 95 }).toBuffer();
   const url = await falClient().storage.upload(new Blob([new Uint8Array(jpg)], { type: "image/jpeg" }));
   return { rgb, w: info.width, h: info.height, url, jpg };
+}
+
+/**
+ * 수정 화면 깨끗한 음식 층 (2026-11-25 사용자 "음식사진이랑 배경을 먼저 놓고 텍스트 작업이 들어가니까 오브젝트 별로 누끼를 따놓고 수정모드에서"):
+ * 포스터에서 오린 물건에는 위에 얹힌 글자 자국이 딸려 온다 → 사진 먼저로 고른 글자 없는 사진(같은 장면)에서 같은 네모·같은 말로 다시 오려
+ * 포스터 물건 자리에 맞춘다 (splitTargets fitClean). 못 오리거나 못 맞추면 null — 포스터에서 오린 것 그대로.
+ */
+async function cleanLayer(clean: Loaded, t: SplitTarget, poster: Omit<FullResLayer, "label" | "kind">, w: number, h: number): Promise<Omit<FullResLayer, "label" | "kind"> | null> {
+  const mask = await maskFor(clean.url, t, clean.w, clean.h, CLEAN_PAD);
+  const cut = mask ? await cutout(clean.rgb, mask, clean.w, clean.h, "object") : null;
+  const fit = cut ? fitClean(poster, { w, h }, cut, { w: clean.w, h: clean.h }) : null;
+  if (!cut || !fit) return null;
+  const src = Buffer.from(cut.image.slice(cut.image.indexOf(",") + 1), "base64");
+  const webp = fit.w === cut.w && fit.h === cut.h ? src : await sharp(src).resize(fit.w, fit.h, { fit: "fill" }).webp({ lossless: true }).toBuffer();
+  return { image: `data:image/webp;base64,${webp.toString("base64")}`, x: fit.x, y: fit.y, w: fit.w, h: fit.h, cover: poster.cover };
 }
 
 /**
@@ -217,7 +235,7 @@ export async function detachAt(input: { image: string; x: number; y: number }): 
   return { layer, plate: `data:image/webp;base64,${plate.toString("base64")}`, w: img.w, h: img.h };
 }
 
-export async function splitFullRes(input: { image: string; hint?: string; plate?: PlateMode }): Promise<FullResResult> {
+export async function splitFullRes(input: { image: string; hint?: string; plate?: PlateMode; /** 사진 먼저로 고른 글자 없는 사진 (같은 장면) */ photo?: string }): Promise<FullResResult> {
   const t0 = Date.now();
   const m = /^data:image\/(?:jpeg|png|webp);base64,(.+)$/.exec(input.image);
   if (!m) throw new Error("image");
@@ -225,7 +243,11 @@ export async function splitFullRes(input: { image: string; hint?: string; plate?
   const { data: rgb, info } = await src.clone().raw().toBuffer({ resolveWithObject: true });
   const w = info.width, h = info.height;
   const jpg = await src.clone().jpeg({ quality: 95 }).toBuffer();
-  const [targets, imageUrl] = await Promise.all([pickTargets(jpg, input.hint?.trim() ?? ""), falClient().storage.upload(new Blob([new Uint8Array(jpg)], { type: "image/jpeg" }))]);
+  const [targets, imageUrl, clean] = await Promise.all([
+    pickTargets(jpg, input.hint?.trim() ?? ""),
+    falClient().storage.upload(new Blob([new Uint8Array(jpg)], { type: "image/jpeg" })),
+    input.photo ? loadImage(input.photo).catch(() => null) : null,
+  ]);
   if (!targets.length) throw new Error("no-targets");
 
   const misses: string[] = [];
@@ -234,8 +256,13 @@ export async function splitFullRes(input: { image: string; hint?: string; plate?
       try {
         const mask = await maskFor(imageUrl, t, w, h);
         const layer = mask ? await cutout(rgb, mask, w, h, t.kind) : null;
-        if (!layer || !mask) misses.push(t.label);
-        return layer && mask ? { t, mask, layer } : null;
+        if (!layer || !mask) {
+          misses.push(t.label);
+          return null;
+        }
+        // 지울 자리는 포스터에서 오린 마스크 그대로, 올려 놓는 물건만 깨끗한 사진에서
+        const fresh = clean && t.kind === "object" ? await cleanLayer(clean, t, layer, w, h).catch(() => null) : null;
+        return { t, mask, layer: fresh ?? layer, cleaned: Boolean(fresh) };
       } catch {
         misses.push(t.label);
         return null;
@@ -271,5 +298,6 @@ export async function splitFullRes(input: { image: string; hint?: string; plate?
     layers: got.map((g) => ({ label: g.t.label, kind: g.t.kind, ...g.layer })),
     misses,
     ms: Date.now() - t0,
+    cleaned: got.filter((g) => g.cleaned).length,
   };
 }
