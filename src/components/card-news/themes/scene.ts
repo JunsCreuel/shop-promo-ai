@@ -1,4 +1,5 @@
 import { ORDINALS, isPriceItem, makeKit, pageNo, splitPrice, type CardTheme, type Kit } from "../kit";
+import { stickerText } from "../stickerText";
 
 /**
  * 포토 엽서 (2026-10-23 사용자 레퍼런스: 해외 여행 준비물 체크리스트, 여름방학 여행지).
@@ -120,7 +121,9 @@ export const THEME: CardTheme = {
         const cx = box.x + box.w - d * 0.42;
         const cy = y + d * 0.32;
         k.icon("burst", "burst", cx - d / 2, cy - d / 2, d, YELLOW, 0);
-        const two = shop.benefit.length > 6 ? shop.benefit.replace(/^(.{2,8}?)\s/, "$1\n") : shop.benefit;
+        // 스티커에는 혜택의 핵심만 (P-006 2차: 전체를 넣어 안 읽힐 만큼 작았다)
+        const label = stickerText(shop.benefit);
+        const two = label.length > 6 ? label.replace(/^(.{2,8}?)\s/, "$1\n") : label;
         const n = two.split("\n").length;
         const bf = k.fit(two, d * 0.6, d * 0.19, "bubble", "400");
         k.text("benefit", two, cx - d * 0.36, cy - (n * bf * 1.1) / 2, d * 0.72, bf, NAVY, { font: "bubble", align: "center", lineHeight: 1.1 });

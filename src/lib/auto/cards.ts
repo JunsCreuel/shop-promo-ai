@@ -59,7 +59,7 @@ const SCHEMA = {
     style: { type: "string", enum: CARD_STYLES, description: "가게·내용에 가장 어울리는 카드 스타일 하나" },
     mood: { type: "string", enum: MOODS },
     industry: { type: "string", description: "업종을 짧은 영어 명사구로 (영문만, 40자 이내)" },
-    subject: { type: "string", description: "표지 사진의 주인공을 짧은 영어 명사구로 (영문·숫자·쉼표만, 80자 이내). 가게가 실제로 파는 것" },
+    subject: { type: "string", description: "표지 사진의 주인공을 짧은 영어 명사구로 (영문·숫자·쉼표만, 80자 이내). 가게가 실제로 파는 것. 사장님 글에 행사·대표 메뉴가 있으면 그 메뉴를 그대로 영어로 (예: 얼큰 소고기국밥 → spicy Korean beef and radish soup with rice)" },
     label: { type: "string", description: "표지 위 작은 영문 머리글 (대문자, 16자 이내)" },
     hooks: {
       type: "array",
@@ -89,7 +89,7 @@ const SCHEMA = {
           title: { type: "string", description: "카드 제목. 2줄 이내, 한 줄 11자 이내, 줄바꿈은 \\n" },
           body: { type: "string", description: "설명 1~2문장, 70자 이내. cover 는 한 줄 부제(24자 이내)" },
           points: { type: "array", items: str, description: "짧은 항목 0~4개, 각 16자 이내 (예: 1인 프라이빗 룸). 메뉴·가격을 보여 줄 때는 '이름 | 가격' 모양" },
-          subject: { type: "string", description: "이 장에 사진을 넣는다면 보여 줄 장면을 짧은 영어 명사구로 (영문·숫자·쉼표만, 80자 이내). 이 장 내용과 가게 업종에 딱 맞는 실제 장면. cta 는 빈 문자열" },
+          subject: { type: "string", description: "이 장에 사진을 넣는다면 보여 줄 장면을 짧은 영어 명사구로 (영문·숫자·쉼표만, 80자 이내). 이 장 내용과 가게 업종에 딱 맞는 실제 장면. 음식 사진이면 사장님이 적은 메뉴(행사 메뉴)를 그대로 영어로 — 다른 음식으로 바꾸지 않는다. cta 는 빈 문자열" },
         },
       },
     },

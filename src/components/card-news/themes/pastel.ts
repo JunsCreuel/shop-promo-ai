@@ -1,6 +1,7 @@
 import { ORDINALS, isPriceItem, makeKit, pageNo, splitPrice } from "../kit";
 import type { CardTheme, ThemeInput, ThemeOutput } from "../kit";
 import type { FontKey } from "../../banner-editor/templates";
+import { stickerText } from "../stickerText";
 
 /**
  * 파스텔 프레임 (레퍼런스: "반려동물에게 위험한 음식은?").
@@ -326,7 +327,8 @@ function compose(input: ThemeInput): ThemeOutput {
           // 1~3줄 중 글자가 가장 커지는 쪽 (별 안쪽 지름 약 0.62d)
           const tw = d * 0.64;
           const opts = [1, 2, 3].map((nl) => {
-            const t = splitLines(benefit, nl);
+            // 스티커에는 혜택의 핵심만 (P-006 2차: 전체를 넣어 안 읽힐 만큼 작았다)
+            const t = splitLines(stickerText(benefit), nl);
             const n = t.split("\n").length;
             return { t, n, f: Math.min(d * 0.2, k.fit(t, tw * 0.94, d * 0.2, "bubble"), (d * 0.56) / (n * 1.15)) };
           });

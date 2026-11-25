@@ -1,5 +1,6 @@
 import type { FontKey, PathLayer } from "../../banner-editor/templates";
 import { ORDINALS, isPriceItem, makeKit, pageNo, splitPrice, type CardTheme, type Kit, type ThemeInput, type ThemeOutput } from "../kit";
+import { stickerText } from "../stickerText";
 
 /**
  * 꿀팁 메모장: 모든 장에 같은 부드러운 사진 배경(크림색 막을 덮음) + 위에 스프링이 달린 메모지.
@@ -443,9 +444,11 @@ function closing(k: Kit, input: ThemeInput, sq: boolean) {
     k.ellipse("offer-bg", cx - d / 2, cy - d / 2, d, d, ACCENT, { shadow: { color: "rgba(74,52,38,0.25)", blur: k.r(20 * u), y: k.r(8 * u) } });
     const di = d * 0.86;
     k.ellipse("offer-ring", cx - di / 2, cy - di / 2, di, di, CLEAR, { stroke: "rgba(255,255,255,0.85)", strokeWidth: k.r(3 * u), dash: [k.r(8 * u), k.r(6 * u)] });
-    const words = benefit.split(" ");
-    let two = benefit;
-    if (words.length > 1 && benefit.length > 5) {
+    // 도장에는 혜택의 핵심만 (P-006 2차: 전체를 넣어 안 읽힐 만큼 작았다)
+    const label = stickerText(benefit);
+    const words = label.split(" ");
+    let two = label;
+    if (words.length > 1 && label.length > 5) {
       let best = 1;
       let bestD = Infinity;
       for (let i = 1; i < words.length; i++) {
