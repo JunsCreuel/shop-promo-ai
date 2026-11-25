@@ -240,6 +240,40 @@ const HERO_KIND: Record<SituationHero, string> = {
   info: "안내 문구 위주로 만들어요",
 };
 
+/**
+ * 상황 카드 아래 예시 한 줄 (2026-11-25 컨설팅: 오픈·할인·첫 방문 카드가 모두 "가격과 혜택이 먼저 보여요"라 읽지 않으면 차이가 안 보임).
+ * 열린 업종만 상황마다 다른 예시, 나머지는 예전처럼 무엇이 크게 들어가는지 (HERO_KIND).
+ */
+const SITUATION_EXAMPLE: Record<string, string> = {
+  "food-new": "감자 닭볶음탕 새로 나왔어요",
+  "food-sale": "신메뉴 첫 주 20% 할인",
+  "food-lunch": "평일 점심 정식 9,000원",
+  "food-group": "회식 20명까지 예약 받아요",
+  "food-open": "11월 30일 새로 열어요",
+  "food-season": "겨울 한정 굴국밥",
+  "food-delivery": "배달·포장 주문 받아요",
+  "food-price": "메뉴와 가격을 한 장에",
+  "food-holiday": "12월 24일~26일 쉬어요",
+  "cafe-new": "겨울 한정 유자 에이드",
+  "cafe-limited": "주말에만 굽는 치즈케이크",
+  "cafe-sale": "아메리카노 1+1",
+  "cafe-open": "12월 1일 새로 열어요",
+  "cafe-order": "크리스마스 케이크 예약",
+  "cafe-goods": "원두 200g 판매해요",
+  "cafe-stamp": "10잔 마시면 1잔 무료",
+  "cafe-price": "메뉴와 가격을 한 장에",
+  "cafe-holiday": "12월 24일~26일 쉬어요",
+  "fitness-membership": "3개월 회원권 할인",
+  "fitness-staff": "새 트레이너를 소개해요",
+  "fitness-class": "저녁 필라테스반 열어요",
+  "fitness-trial": "체험 수업 1회 무료",
+  "fitness-timetable": "요일별 수업 시간",
+  "fitness-pt": "PT 10회 첫 달 할인",
+  "fitness-challenge": "30일 챌린지 모집",
+  "fitness-holiday": "12월 24일~26일 쉬어요",
+  "fitness-move": "새 자리로 옮겨요",
+};
+
 type Props = {
   shop: ShopInput;
   onShop: (patch: Partial<ShopInput>) => void;
@@ -454,7 +488,7 @@ export function BriefForm(p: Props) {
                   {/* 이번 달 만들 것 (해자 2) */}
                   {why && <span className="block text-xs font-semibold text-brand-700">{`${month}월 · ${why}`}</span>}
                   <span className="block break-keep text-sm font-semibold leading-snug text-ink sm:text-base">{x.label}</span>
-                  <span className="mt-0.5 block text-xs text-muted">{HERO_KIND[x.hero]}</span>
+                  <span className="mt-0.5 block text-xs text-muted">{SITUATION_EXAMPLE[x.id] ?? HERO_KIND[x.hero]}</span>
                 </span>
                 {on && <Check small className="absolute right-2.5 top-2.5" />}
               </button>
@@ -667,7 +701,7 @@ export function BriefForm(p: Props) {
               {/* 분위기 단어 (2026-11-22 결정 14 ③): 기법 이름 대신 느낌으로. 의료는 의료 디자인만이라 단어 없음 */}
               {!medical && (
                 <div className="flex flex-wrap gap-2" role="radiogroup" aria-label="느낌">
-                  {[{ id: null, name: "알아서" }, ...MOODS].map((m) => {
+                  {[{ id: null, name: "추천 디자인" }, ...MOODS].map((m) => {
                     const on = mood === m.id;
                     return (
                       <button
@@ -687,7 +721,7 @@ export function BriefForm(p: Props) {
               <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
                 <p className="text-sm text-muted">{briefLooks(p.brief.looks, maxLooks, p.brief.industry, sit).map((l) => LOOK_INFO[l].name).join(" · ")}</p>
                 <button type="button" onClick={() => setLookOpen(true)} className="press h-10 rounded-btn px-2 text-sm font-medium text-body underline underline-offset-4 hover:text-ink">
-                  직접 고를게요
+                  직접 선택
                 </button>
               </div>
             </div>
@@ -761,7 +795,8 @@ export function BriefForm(p: Props) {
 /** 한 줄: 왼쪽 항목 이름, 오른쪽 선택지 (넓은 화면). 좁은 화면은 이름이 위 */
 function Row({ title, required, optional, error, count, children }: { title: string; required?: boolean; optional?: boolean; error?: boolean; count?: string; children: ReactNode }) {
   return (
-    <section className="grid gap-4 border-t border-line-soft py-7 first:border-t-0 first:pt-0 2xl:grid-cols-[140px_1fr] 2xl:gap-8 2xl:py-8 2xl:first:pt-0">
+    // data-missing: 만들기를 눌렀을 때 첫 빠진 칸으로 옮겨 가는 표시 (AutoCreate submit, 2026-11-25 컨설팅)
+    <section data-missing={error ? "" : undefined} className="grid gap-4 border-t border-line-soft py-7 first:border-t-0 first:pt-0 2xl:grid-cols-[140px_1fr] 2xl:gap-8 2xl:py-8 2xl:first:pt-0">
       <div className="flex items-baseline justify-between gap-2 2xl:block">
         <h2 className={`text-base font-bold ${error ? "text-danger" : "text-ink"}`}>
           {title}

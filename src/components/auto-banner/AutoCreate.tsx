@@ -537,7 +537,15 @@ export default function AutoCreate({ initialName = "", initialIndustry = "", per
     if (generating) return setStep("result");
     const miss = missingOf(shop, brief, photos.length, mode === "personal");
     setMissing(miss);
-    if (miss.length) return;
+    if (miss.length) {
+      // 2026-11-25 컨설팅 "입력 오류": 휴대폰에서는 빠진 칸이 화면 위쪽에 있어 안 보였다 → 첫 빠진 칸으로 옮기고 입력에 커서
+      window.setTimeout(() => {
+        const row = document.querySelector<HTMLElement>("[data-missing]");
+        row?.scrollIntoView({ behavior: "smooth", block: "center" });
+        row?.querySelector<HTMLElement>("input, textarea, button")?.focus({ preventScroll: true });
+      }, 0);
+      return;
+    }
     // 고르는 화면 → 결과 화면
     setStep("result");
     const sizeId = opt.sizes[0] ?? "xbanner";
