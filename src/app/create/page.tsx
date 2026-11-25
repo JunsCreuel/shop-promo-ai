@@ -34,7 +34,7 @@ export default async function CreatePage({ searchParams }: PageProps<"/create">)
       <FunnelPing step="create" />
       <SiteTextProvider texts={{}} lists={content.lists} admin={false}>
         {/* key: 같은 화면에서 최근 작업을 눌러 ?d= 가 바뀌면 새로 열어 그 저장본을 보여 준다 (2026-11-25 컨설팅 P0-2: 쓰던 주문서가 남아 있었음) */}
-        <AutoLoader key={typeof d === "string" ? d : "new"} initialName={typeof name === "string" ? name.slice(0, 40) : (shopProfile?.name ?? "")} initialShop={shopProfile ?? undefined} initialIndustry={profile?.industry ?? ""} personal={profile?.who === "personal"} initialCredits={credits} initialDesignId={typeof d === "string" ? d.slice(0, 40) : null} />
+        <AutoLoader key={typeof d === "string" ? d : "new"} initialName={typeof name === "string" ? name.slice(0, 40) : (shopProfile?.name ?? "")} initialShop={shopProfile ?? undefined} initialIndustry={profile?.industry ?? ""} personal={profile?.who === "personal"} initialCredits={credits} initialDesignId={typeof d === "string" ? d.slice(0, 40) : null} owner={user?.uid ?? ""} />
       </SiteTextProvider>
     </StudioShell>
   );

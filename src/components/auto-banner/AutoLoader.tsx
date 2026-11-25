@@ -10,6 +10,6 @@ const AutoCreate = dynamic(() => import("./AutoCreate"), {
   loading: () => <p className="py-20 text-center text-muted">자동 제작 화면을 불러오는 중이에요…</p>,
 });
 
-export default function AutoLoader({ initialName, initialIndustry, personal, initialCredits, initialDesignId, initialShop }: { initialName?: string; initialIndustry?: string; personal?: boolean; initialCredits?: CreditStatus | null; initialDesignId?: string | null; initialShop?: ShopProfile }) {
-  return <AutoCreate initialName={initialName} initialIndustry={initialIndustry} personal={personal} initialCredits={initialCredits} initialDesignId={initialDesignId} initialShop={initialShop} />;
+export default function AutoLoader({ initialName, initialIndustry, personal, initialCredits, initialDesignId, initialShop, owner }: { initialName?: string; initialIndustry?: string; personal?: boolean; initialCredits?: CreditStatus | null; initialDesignId?: string | null; initialShop?: ShopProfile; owner?: string }) {
+  return <AutoCreate initialName={initialName} initialIndustry={initialIndustry} personal={personal} initialCredits={initialCredits} initialDesignId={initialDesignId} initialShop={initialShop} owner={owner} />;
 }

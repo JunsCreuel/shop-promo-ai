@@ -18,6 +18,7 @@ import { STYLE_IDS, STYLE_PRESETS, orientationOf, type StyleId } from "./presets
 import { moodFrom, parsePrompt, type Parsed } from "./parse";
 import { clearPrompt, peekPrompt } from "./promptStore";
 import { readFormDraft, saveFormDraft } from "./formDraft";
+import { clearPendingOrder, readPendingOrder, savePendingOrder } from "./pendingOrder";
 import { PhotoFirst } from "./PhotoFirst";
 import { menuHandoffQuery } from "@/components/menu-board/handoff";
 import { BriefForm, PERSONAL_SIZES } from "./BriefForm";
@@ -150,12 +151,14 @@ function mergeShop(prev: ShopInput, p: Parsed): ShopInput {
 /** 크기는 하나만: 문장·AI 가 여러 개를 말해도 첫 번째만 쓴다 */
 const one = (sizes: string[] | undefined) => (sizes?.length ? sizes.slice(0, 1) : undefined);
 
-export default function AutoCreate({ initialName = "", initialIndustry = "", personal = false, initialCredits, initialDesignId, initialShop }: { initialName?: string; initialIndustry?: string; personal?: boolean; initialCredits?: CreditStatus | null; initialDesignId?: string | null; initialShop?: ShopProfile }) {
+export default function AutoCreate({ initialName = "", initialIndustry = "", personal = false, initialCredits, initialDesignId, initialShop, owner = "" }: { initialName?: string; initialIndustry?: string; personal?: boolean; initialCredits?: CreditStatus | null; initialDesignId?: string | null; initialShop?: ShopProfile; /** 로그인한 계정 (3단계 이어서 하기를 계정별로, P-008 R2) */ owner?: string }) {
   const router = useRouter();
   // 첫 화면에서 넘어온 입력 (새로고침하면 없음)
   const [handoff] = useState(() => peekPrompt());
   // 같은 탭에서 쓰던 주문서 (메뉴판·쿠폰 등 다른 화면에 갔다가 뒤로 오면, 2026-11-25 컨설팅 P0-2). 첫 화면 문장이나 내 디자인으로 왔으면 새로
   const [draft] = useState(() => (!handoff && !initialDesignId ? readFormDraft() : null));
+  // 3단계(사진·글 확인)에서 나갔다 온 주문 — 같은 계정·쿠폰 기한 안이면 3단계부터 다시 (P-008 R2 2026-11-25, 차감은 이미 2단계에서 됨)
+  const [resume] = useState(() => (!handoff && !initialDesignId && owner ? readPendingOrder(owner) : null));
   const [first] = useState(() => (handoff?.go ? parsePrompt(handoff.text) : null));
   const [text, setText] = useState(handoff?.text ?? "");
   const [photos, setPhotos] = useState<string[]>(handoff?.photos ?? []);
@@ -191,7 +194,7 @@ export default function AutoCreate({ initialName = "", initialIndustry = "", per
   // 가게 ↔ 개인 탭 (2026-11-24 사용자): 처음은 가입 질문의 답, 가게를 하는 사람도 개인으로 만들 수 있다
   const [mode, setMode] = useState<"shop" | "personal">(draft?.mode ?? (personal ? "personal" : "shop"));
   // 고르는 화면(넓은 주문서) → 만들기를 누르면 결과 화면. 내 디자인에서 열면 바로 결과 화면
-  const [step, setStep] = useState<"form" | "result">(initialDesignId ? "result" : "form");
+  const [step, setStep] = useState<"form" | "result">(initialDesignId || resume ? "result" : "form");
   // 주문서 1 무엇을 만들까요 · 2 무엇을 알릴까요 (2026-11-25 사용자 "지금 바로 3단계로", 3 = 만들기 뒤 사진·글 확인)
   const [formStep, setFormStep] = useState<1 | 2>(1);
   const toTop = () => {
@@ -221,7 +224,7 @@ export default function AutoCreate({ initialName = "", initialIndustry = "", per
   // 새 엔진(전체 렌더) 결과 — 포스터·SNS 피드 (2026-11-19)
   const [fullJob, setFullJob] = useState<FullJob | null>(null);
   // 사진 먼저 단계에 있는 작업 (사진·글을 고르면 fullJob 으로 넘어가 그리기 시작)
-  const [photoPrep, setPhotoPrep] = useState<{ job: FullJob; photos: boolean } | null>(null);
+  const [photoPrep, setPhotoPrep] = useState<{ job: FullJob; photos: boolean } | null>(() => (resume ? { job: resume.job, photos: resume.photos } : null));
   // 만드는 과정 보여 주기 (2026-11-19): 만들기를 누른 때·넣은 사진 장수·위에 보일 한 줄, 장마다 상태. 처음 만들기가 끝나면 멈춘다 (다시 그리기는 칸에서)
   const [make, setMake] = useState<{ at: number; photos: number; summary: string } | null>(null);
   const [slotStates, setSlotStates] = useState<SlotState[] | null>(null);
@@ -278,6 +281,8 @@ export default function AutoCreate({ initialName = "", initialIndustry = "", per
     setResult(null);
     setFullJob(null);
     setPhotoPrep(null);
+    // 새 주문 → 예전 3단계 주문은 이어서 하지 않는다 (P-008 R2)
+    clearPendingOrder();
     setResearch(null);
     researchRef.current = "";
     if (wantsResearch(t)) {
@@ -360,6 +365,8 @@ export default function AutoCreate({ initialName = "", initialIndustry = "", per
       else {
         setFullJob(null);
         setPhotoPrep({ job, photos: photoFirst });
+        // 나갔다 와도 이 단계부터 (P-008 R2)
+        if (owner) savePendingOrder(owner, job, photoFirst);
       }
       return;
     }
@@ -1068,7 +1075,7 @@ export default function AutoCreate({ initialName = "", initialIndustry = "", per
   }
 
   // 고르는 화면 ↔ 결과 화면 (결과 화면인데 보여 줄 것이 없으면 고르는 화면)
-  const onResult = step === "result" && Boolean(result || fullJob || ai.status !== "idle" || research);
+  const onResult = step === "result" && Boolean(result || fullJob || photoPrep || ai.status !== "idle" || research);
   // 화면이 바뀌면 맨 위부터 (휴대폰은 창 전체가, 태블릿은 오른쪽 칸이 스크롤된다)
   useEffect(() => {
     topRef.current?.scrollIntoView({ block: "start" });
@@ -1287,6 +1294,8 @@ export default function AutoCreate({ initialName = "", initialIndustry = "", per
             withPhotos={photoPrep.photos}
             onDone={(j) => {
               setPhotoPrep(null);
+              // 그리기 시작 → 이어서 할 주문은 지운다 (그린 것은 내 디자인에 저장됨)
+              clearPendingOrder();
               // 그리기 시간은 사진·글을 고른 뒤부터
               setMake((m) => (m ? { ...m, at: Date.now() } : m));
               setFullJob(j);
