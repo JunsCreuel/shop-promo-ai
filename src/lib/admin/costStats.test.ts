@@ -60,3 +60,16 @@ describe("summarizeCost", () => {
     expect(s.orderOf4Won).toBeNull();
   });
 });
+
+/** P-008 (요금제팀 13-2): 인쇄용 고화질 실제 원가(cost.upscale)도 합계에 — 인쇄용 마진(처음 포함 3번 무료)을 실측으로 보려고 */
+describe("인쇄용 고화질 원가", () => {
+  it("받은 횟수 · 실패 · 한 번 평균 원, 전체 합계·fal 합계에 더함", () => {
+    const s = summarizeCost([{ cost: { upscale: { n: 4, ok: 3, err: 1, falImages: 4, falUsd: 0.16 } }, costLook: {} }], 1450);
+    expect(s.upscale).toEqual({ n: 4, ok: 3, err: 1, wonPerUse: 58 });
+    expect(s.totalWon).toBe(232);
+    expect(s.falWon).toBe(232);
+  });
+  it("기록이 없으면 0 과 null", () => {
+    expect(summarizeCost([{ cost: {}, costLook: {} }], 1450).upscale).toEqual({ n: 0, ok: 0, err: 0, wonPerUse: null });
+  });
+});
