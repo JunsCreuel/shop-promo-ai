@@ -110,7 +110,8 @@ export const INDUSTRY_LOOK_REFS: Partial<Record<IndustryId, readonly CustomerLoo
   nail: ["studio", "retro", "arch", "sticker", "annotate", "duotone", "pattern", "bleed", "block", "macro"],
   hair: ["studio", "retro", "arch", "sticker", "annotate", "duotone", "pattern", "bleed", "block", "minimal", "serif"],
   // 2026-11-25 P-002 팀장 결정 ④: 헬스 칸에 필라테스 그림(1:1 체험 레슨) 13장이 섞여 헬스장 사장님에게 용도와 안 맞았음 → 헬스장 그림 3장만, 나머지는 짜임 그림
-  fitness: ["infopanel", "promolist", "promoband"],
+  // 같은 날 헬스장 규칙으로 풀 사진·컬러 블록 2장을 새로 그림 (관리자 한 칸 모드, 가짜 가게 단단 피트니스)
+  fitness: ["infopanel", "promolist", "promoband", "bleed", "block"],
   clinic: ["studio", "retro", "arch", "sticker", "annotate", "duotone", "pattern", "bleed", "block"],
   academy: ["studio", "retro", "arch", "sticker", "annotate", "duotone", "pattern", "bleed", "block", "minimal"],
   store: ["studio", "retro", "arch", "sticker", "annotate", "duotone", "pattern", "bleed", "block"],
