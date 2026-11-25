@@ -30,6 +30,18 @@ describe("buildCsp", () => {
     expect(csp).toContain("https://js.tosspayments.com");
     expect(csp).toContain("https://static.toss.im");
   });
+  /**
+   * P-005 (2026-11-25 서비스기획팀 재현): 블로그 사진 "다운로드"가 파일을 하나도 못 받음 — 화면이 그림(data: URL)을 fetch 로 파일로 바꾸는데
+   * connect-src 에 data: 가 없어 막힘 (실제 사이트 콘솔 "Connecting to 'data:image/…' violates … connect-src", blob: 도 같음).
+   * 페이지 안에 이미 있는 그림이라 밖으로 나가는 주소가 늘지 않는다. 다른 바깥 주소는 여전히 막는다.
+   */
+  it("페이지 안 그림(data:·blob:)은 fetch 로 읽을 수 있다", () => {
+    const csp = buildCsp({ nonce: "abc", isDev: false, useEmulators: false });
+    const connect = csp.split(";").map((s) => s.trim()).find((s) => s.startsWith("connect-src")) ?? "";
+    expect(connect.split(/\s+/)).toEqual(expect.arrayContaining(["data:", "blob:"]));
+    expect(connect).not.toContain("*.fal.media");
+    expect(connect).not.toMatch(/(^|\s)(https:|\*)(\s|$)/);
+  });
 });
 
 describe("staticSecurityHeaders", () => {
