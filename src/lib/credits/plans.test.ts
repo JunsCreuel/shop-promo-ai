@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { FIRST_PRICE, MIN_PLAN_MARGIN, planMargin, PRICE_ITEMS, SUB_EXTRAS, SUB_ITEM_DISCOUNT, SUB_PLANS, SUB_TERMS, subMonthly, itemCostWon, ACTION_COST_WON, ANNUAL_LABEL, CREDIT_COST, CREDIT_USES, PLAN_CARDS, annualMonthlyPrice, annualPrice, SINGLE_PURCHASES, bundleCredits, cardsCost, lowestPaidPrice, parsePlan, perkLabel, perkLockedMessage, planCard, storedPlanIds, type CreditAction } from "./plans";
+import { FIRST_PRICE, MIN_PLAN_MARGIN, planMargin, PRICE_ITEMS, SHOWN_PRICE_ITEMS, SUBS_SHOWN, SUB_EXTRAS, SUB_ITEM_DISCOUNT, SUB_PLANS, SUB_TERMS, subMonthly, itemCostWon, ACTION_COST_WON, ANNUAL_LABEL, CREDIT_COST, CREDIT_USES, PLAN_CARDS, annualMonthlyPrice, annualPrice, SINGLE_PURCHASES, bundleCredits, cardsCost, lowestPaidPrice, parsePlan, perkLabel, perkLockedMessage, planCard, storedPlanIds, type CreditAction } from "./plans";
 
 /**
  * 요금제 표가 서로 맞는지 (2026-11-18 스타터·프로·울트라로 바꾸면서):
@@ -181,6 +181,11 @@ describe("가격표 (건당 + 월 구독)", () => {
   // 2026-11-24 카드 수수료·서버비까지 넣은 마진 54.8% (실측 다시 그리기 1.25번이면 약 60%). 첫 구매는 손님을 데려오는 값이라 그대로 둠
   it("첫 1건 4,900원도 기본 원가를 넘는다 (모든 변동비를 뺀 마진 54% 이상)", () => {
     expect(planMargin(FIRST_PRICE, itemCostWon(PRICE_ITEMS[0]))).toBeGreaterThanOrEqual(0.54);
+  });
+  // 2026-11-25 사용자 "이벤트 세트랑 구독 숨기고": 첫 유료 출시는 화면용·인쇄용 둘만 보여 줌 (상품 정보·마진은 그대로)
+  it("손님 화면에 보여 줄 상품은 화면용·인쇄용, 구독은 숨김", () => {
+    expect(SHOWN_PRICE_ITEMS.map((p) => p.name)).toEqual(["화면용", "인쇄용"]);
+    expect(SUBS_SHOWN).toBe(false);
   });
   it("첫 화면 '한 개 ○원부터'는 기본 가격", () => {
     expect(lowestPaidPrice()).toBe(6900);

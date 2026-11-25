@@ -207,6 +207,14 @@ export const PRICE_ITEMS: readonly PriceItem[] = [
   // 2026-11-24 65% 안: 17,900 → 18,900 (카드 수수료·서버비를 넣으니 63.7%)
   { id: "premium", name: "이벤트 세트", price: 18900, lines: ["인쇄용 전부", "포스터·인스타·웹배너 3종 (같은 디자인)", "이 시안 다시 만들기 8번 (30일)", "물건 따로 옮기기"], uses: { full: 1, redraw: 10, upscale: 1, split: 1 } },
 ];
+/**
+ * 손님 화면(요금제·첫 화면 요금표·자주 묻는 질문)에 보여 줄 상품 (2026-11-25 컨설팅 → 사용자 "이벤트 세트랑 구독 숨기고 진행"):
+ * 첫 유료 출시는 화면용·인쇄용 둘만 고르게 하고, 이벤트 세트·구독은 실제로 살 수 있을 때 연다 (출시 단계 결제 2차).
+ * 상품 정보(가격·원가·마진 테스트)는 그대로 두고 보여 주기만 끈다. 약관은 그대로.
+ */
+export const SHOWN_ITEM_IDS: readonly string[] = ["basic", "plus"];
+export const SUBS_SHOWN = false;
+export const SHOWN_PRICE_ITEMS: readonly PriceItem[] = PRICE_ITEMS.filter((p) => SHOWN_ITEM_IDS.includes(p.id));
 /** 처음 사는 1건 (기본) 가격 — 무료 체험 다음 문턱 낮추기 */
 export const FIRST_PRICE = 4900;
 /**

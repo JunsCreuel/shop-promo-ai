@@ -1,11 +1,12 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
-import { FIRST_PRICE, PRICE_ITEMS, SUB_PLANS, SUB_TERMS, fmtWon, planCard, subMonthly } from "@/lib/credits/plans";
+import { FIRST_PRICE, SHOWN_PRICE_ITEMS, SUBS_SHOWN, SUB_PLANS, SUB_TERMS, fmtWon, planCard, subMonthly } from "@/lib/credits/plans";
 
 /**
  * 요금제 화면·첫 화면이 같이 쓰는 가격표 (2026-11-24 사용자 결정 "최종안 요금제표로 가자", 숫자는 lib/credits/plans.ts PRICE_ITEMS · SUB_PLANS 한 곳).
  * 사장님 홍보물 = 한 개씩 사는 기본 · 고급 · 이벤트 세트, 매주 올리는 것 = 월 구독 라이트 · 스탠다드 (2026-11-24 요금제·확장 전략,
  * docs/agents/strategy-2026-11-24-pricing-expansion.md). 월 구독이 위, 단일 결제가 아래 (2026-11-24 사용자). 크레딧 표는 손님 화면에서 뺐다.
+ * 2026-11-25 사용자 "이벤트 세트랑 구독 숨기고": 보여 줄 상품은 plans.ts SHOWN_PRICE_ITEMS · SUBS_SHOWN (지금은 화면용·인쇄용만).
  * 결제는 아직 없어서 버튼은 "결제 준비 중" (누를 수 없는 회색). 추천 표시는 고급 (가게는 결국 인쇄하니까 가장 많이 고를 가운데 칸).
  */
 
@@ -40,8 +41,10 @@ export function PlanTable({ heading }: { heading?: ReactNode }) {
   const free = planCard("free");
   return (
     <div className="space-y-16">
+      {/* 제목과 첫 구역 사이는 예전처럼 2.5rem (space-y-16 4rem − 1.5rem) */}
+      {heading && <div className="-mb-6">{heading}</div>}
+      {SUBS_SHOWN && (
       <div>
-        {heading && <div className="mb-10">{heading}</div>}
         {/* 2026-11-24 사용자: 월 구독을 위로, 단일 결제는 아래로. 구역 밑 설명 줄·"구독 중 더 쓰기" 줄은 뺌 ("AI 같은 어투, 스스로 추가하지 마") */}
         <h3 className="text-lg font-bold">월 구독 요금제</h3>
         <div className="mt-4 grid gap-4 md:grid-cols-2">
@@ -61,10 +64,11 @@ export function PlanTable({ heading }: { heading?: ReactNode }) {
           ))}
         </div>
       </div>
+      )}
 
       <div>
         <h3 className="text-lg font-bold">홍보물 단일 결제 요금제</h3>
-        <div className="mt-4 grid gap-4 md:grid-cols-4">
+        <div className={`mt-4 grid gap-4 ${SHOWN_PRICE_ITEMS.length === 2 ? "md:grid-cols-3" : "md:grid-cols-4"}`}>
           <div className="flex flex-col rounded-card border border-line p-6">
             <p className="text-lg font-bold">{free.name}</p>
             <p className="mt-1 text-sm text-muted">처음 써 보는 분</p>
@@ -74,7 +78,7 @@ export function PlanTable({ heading }: { heading?: ReactNode }) {
               시작하기
             </Link>
           </div>
-          {PRICE_ITEMS.map((p) => {
+          {SHOWN_PRICE_ITEMS.map((p) => {
             const pick = p.id === PICK;
             return (
               <div key={p.id} className={`flex flex-col rounded-card p-6 ${pick ? "border-2 border-brand-500" : "border border-line"}`}>
