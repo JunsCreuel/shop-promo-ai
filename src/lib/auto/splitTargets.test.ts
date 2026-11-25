@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { MAX_TARGETS, blendPlate, boxMask, fillHoles, fitClean, knockOutBackground, medianGap, parseTargets, softenMask, toPixelBox, trimEdges } from "./splitTargets";
+import { MAX_TARGETS, blendPlate, boxMask, fillHoles, fitClean, knockOutBackground, medianGap, parseTargets, softenMask, toPixelBox, dropSpecks, trimEdges } from "./splitTargets";
 
 /**
  * 원본 크기로 나누기 시험 (2026-11-19 사용자 "포토샵 느낌으로 옮기고 고치되 화질이 깨지면 안 된다"):
@@ -374,5 +374,36 @@ describe("물건 층 가장자리의 배경 조각 지우기", () => {
     const l = layer();
     trimEdges(l, LW, LH, OX, OY, plate(), W, H, { band: 6, tol: 14 });
     expect(a(l, 2, 12)).toBe(255);
+  });
+});
+
+/**
+ * P-004 (A) 이어서: 팬처럼 오리는 모델이 물건 둘레의 배경을 조각조각 같이 잡으면(실제 사이트 제육볶음: 고기 아래 팬 조각 여러 개)
+ * 가장 큰 덩어리와 떨어진 작은 조각은 지운다. 큰 덩어리에 붙은 것(파·고추 등)은 그대로.
+ */
+describe("물건 층의 떨어진 작은 조각 지우기", () => {
+  const W = 40, H = 30;
+  const put = (l: Uint8Array, x0: number, y0: number, x1: number, y1: number) => {
+    for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) l.set([200, 60, 40, 255], (y * W + x) * 4);
+  };
+  const a = (l: Uint8Array, x: number, y: number) => l[(y * W + x) * 4 + 3];
+
+  it("큰 덩어리(20×20)와 떨어진 2×2 조각은 지우고, 붙은 작은 돌기는 남긴다", () => {
+    const l = new Uint8Array(W * H * 4);
+    put(l, 2, 2, 21, 21); // 큰 덩어리 400칸
+    put(l, 22, 10, 23, 11); // 붙은 돌기
+    put(l, 30, 25, 31, 26); // 떨어진 조각 4칸 (1%)
+    const out = dropSpecks(l, W, H, 0.05);
+    expect(a(out, 10, 10)).toBe(255);
+    expect(a(out, 23, 11)).toBe(255);
+    expect(a(out, 30, 25)).toBe(0);
+  });
+
+  it("떨어져 있어도 충분히 크면(큰 덩어리의 5% 이상) 남긴다 — 두 접시처럼", () => {
+    const l = new Uint8Array(W * H * 4);
+    put(l, 2, 2, 21, 21);
+    put(l, 28, 2, 35, 9); // 64칸 = 16%
+    const out = dropSpecks(l, W, H, 0.05);
+    expect(a(out, 30, 5)).toBe(255);
   });
 });
