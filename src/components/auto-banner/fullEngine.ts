@@ -223,7 +223,7 @@ export function draftFrom(shop: ShopInput, copy: AiCopy | null, title: string, s
   const own = [...ownSub, ...sitPts, ...menuLines.filter((l) => !inHead(l)).slice(0, room), ...tail].filter(Boolean).map((l) => l.slice(0, OWNER_LINE_MAX));
   // AI 특징: 사장님 줄이나 앞 줄과 거의 같은 줄 · 업종 이름만 있는 줄은 뺀다 (2026-11-25 실제 사이트 헬스: "등록하면 PT 1회 무료" 다음에 "등록 시 PT 1회 무료", 그리고 "헬스·필라테스·요가")
   const aiPoints: string[] = [];
-  for (const p of (copy?.points ?? []).map((t) => t.trim())) if (p && !mentionsIndustry(p) && !own.some((o) => nearSame(o, p)) && !aiPoints.some((q) => nearSame(q, p))) aiPoints.push(p);
+  for (const p of (copy?.points ?? []).map((t) => t.trim())) if (p && !mentionsIndustry(p) && !inHead(p) && !own.some((o) => nearSame(o, p)) && !aiPoints.some((q) => nearSame(q, p))) aiPoints.push(p);
   // 큰 제목에 이미 있는 가격은 가격 칸에 또 넣지 않는다 (같은 날 헬스: 제목 "3개월 회원권 / 159,000원" + 가격 159,000원)
   const priceShown = price && squash(headline).includes(squash(price)) ? "" : price;
   return {
