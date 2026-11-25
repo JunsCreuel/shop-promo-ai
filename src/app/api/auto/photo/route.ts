@@ -1,7 +1,8 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { requireApiUser } from "@/lib/auth/guards";
-import { chargeCredits, creditsForResponse, refundCredits, type Charge } from "@/lib/credits/credits";
+import { chargeCredits, creditsForResponse, getCreditStatus, refundCredits, type Charge } from "@/lib/credits/credits";
+import { trialLocked, trialLockedMessage } from "@/lib/credits/trialLock";
 import { HttpError, handleRouteError, jsonError, readJson } from "@/lib/http";
 import { errorNote } from "@/lib/errorRef";
 import { clientIpFrom } from "@/lib/security/clientIp";
@@ -32,6 +33,8 @@ export async function POST(request: Request) {
   try {
     if (user instanceof Error) throw user;
     const body = await readJson(request, bodySchema);
+    // P-008 R1: 무료 체험은 홍보물 하나 — 사진 편집이 체험 몫을 먹지 않게 막는다 (크레딧 빼기 전)
+    if (trialLocked(await getCreditStatus(user))) throw new HttpError(403, "plan_not_allowed", trialLockedMessage("사진 편집"));
     if (!isImageConfigured()) return jsonError(503, "not_implemented", "사진 편집이 아직 연결되지 않았어요.");
     const ip = clientIpFrom(request.headers);
     const [perIp, global] = await Promise.all([rateLimit(`autophoto:ip:${ip}`, PER_IP_PER_DAY, DAY), rateLimit("autophoto:global", GLOBAL_PER_DAY, DAY)]);
