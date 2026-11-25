@@ -46,8 +46,20 @@ export const AUTO_SIZE_IDS = ["xbanner", "banner3000", "a2", "a3", "a4", "sns"] 
 export const SIZE_SHORT: Record<string, string> = { xbanner: "X배너", banner3000: "현수막", a2: "포스터 A2", a3: "포스터 A3", a4: "전단지 A4", sns: "인스타 피드 1:1", sns45: "인스타 피드 4:5", web: "웹 광고배너", story: "스토리·세로 배너", blog: "블로그 글" };
 /** 내 디자인·최근 작업에 보이는 크기 이름. 수정 화면 디자인(원본 크기 "px-가로x세로")은 개발용 이름 대신 "수정 디자인" (2026-11-22 점검) */
 export function sizeLabel(id: string): string {
-  return SIZE_SHORT[id] ?? (id.startsWith("px-") ? "수정 디자인" : id);
+  return SIZE_SHORT[id] ?? SAVED_SIZE_NAME[id] ?? (id.startsWith("px-") ? "수정 디자인" : "홍보물");
 }
+/** 내 디자인에만 나오는 안쪽 규격 이름을 손님 말로 (2026-11-25 컨설팅: 카드뉴스가 "card45"로 보였음). 모르는 이름은 "홍보물" */
+const SAVED_SIZE_NAME: Record<string, string> = {
+  card45: "카드뉴스 · 인스타 세로 4:5",
+  card11: "카드뉴스 · 인스타 1:1",
+  cards: "카드뉴스",
+  banner5000: "현수막",
+  blogphoto: "블로그 사진",
+  coupon: "쿠폰",
+  stamp: "스탬프 카드",
+  ticket: "할인권",
+  menu: "메뉴판",
+};
 /** 기본으로 골라 둔 상품: 포스터 (2026-11-18 주력 6가지로 바뀌며 X배너 → 포스터, 배너는 "그 밖에") */
 export const DEFAULT_SIZES = ["a2"];
 
