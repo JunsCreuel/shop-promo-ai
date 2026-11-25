@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { MAX_TARGETS, blendPlate, boxMask, knockOutBackground, parseTargets, softenMask, toPixelBox } from "./splitTargets";
+import { MAX_TARGETS, blendPlate, boxMask, fitClean, knockOutBackground, parseTargets, softenMask, toPixelBox } from "./splitTargets";
 
 /**
  * 원본 크기로 나누기 시험 (2026-11-19 사용자 "포토샵 느낌으로 옮기고 고치되 화질이 깨지면 안 된다"):
@@ -190,5 +190,47 @@ describe("글자 덩어리는 네모 칸으로 지우기", () => {
     edge[0] = 255;
     edge[W * H - 1] = 255;
     expect(boxMask(edge, W, H, 0.5).every((v) => v === 255)).toBe(true);
+  });
+});
+
+/**
+ * 수정 화면 깨끗한 음식 층 (2026-11-25 사용자 "음식사진이랑 배경을 먼저 놓고 텍스트 작업이 들어가니까 오브젝트 별로 누끼를 따놓고 수정모드에서"):
+ * 완성 포스터에서 오린 음식에는 위에 얹힌 글자가 같이 딸려 온다 → 사진 먼저로 고른 글자 없는 사진에서 같은 음식을 오려
+ * 포스터 속 음식 자리(네모)에 맞춰 놓는다. 사진과 포스터는 같은 장면이라 크기 비율이 거의 같아야 한다 — 많이 다르면 다른 것을 잡은 것(예전처럼 포스터에서 오린 것).
+ */
+describe("깨끗한 사진의 음식을 포스터 음식 자리에 맞추기", () => {
+  const poster = { w: 1536, h: 2048 };
+
+  it("같은 크기 사진: 포스터 음식 네모 가운데에, 넓이가 같게 (비율은 사진 그대로)", () => {
+    const fit = fitClean({ x: 300, y: 900, w: 900, h: 700 }, poster, { x: 290, y: 880, w: 920, h: 690 }, poster);
+    expect(fit).not.toBeNull();
+    const f = fit!;
+    // 가운데 = 포스터 음식 가운데 (750, 1250)
+    expect(Math.abs(f.x + f.w / 2 - 750)).toBeLessThanOrEqual(1);
+    expect(Math.abs(f.y + f.h / 2 - 1250)).toBeLessThanOrEqual(1);
+    // 사진 비율 유지
+    expect(f.w / f.h).toBeCloseTo(920 / 690, 2);
+    // 넓이 ≈ 포스터 음식 넓이
+    expect((f.w * f.h) / (900 * 700)).toBeGreaterThan(0.97);
+    expect((f.w * f.h) / (900 * 700)).toBeLessThan(1.03);
+  });
+
+  it("사진이 절반 크기면 두 배로 키워 놓는다", () => {
+    const fit = fitClean({ x: 300, y: 900, w: 900, h: 700 }, poster, { x: 150, y: 450, w: 450, h: 350 }, { w: 768, h: 1024 });
+    expect(fit).not.toBeNull();
+    expect(fit!.w).toBeCloseTo(900, -1);
+    expect(fit!.h).toBeCloseTo(700, -1);
+  });
+
+  it("모양이 많이 다르면(포스터는 넓적, 사진은 길쭉) 맞추지 않는다", () => {
+    expect(fitClean({ x: 300, y: 900, w: 900, h: 500 }, poster, { x: 300, y: 800, w: 500, h: 900 }, poster)).toBeNull();
+  });
+
+  it("같은 장면인데 크기가 많이 다르면(사진에서 곁들임 하나만 잡음) 맞추지 않는다", () => {
+    expect(fitClean({ x: 300, y: 900, w: 900, h: 700 }, poster, { x: 600, y: 1100, w: 300, h: 230 }, poster)).toBeNull();
+  });
+
+  it("가운데가 많이 어긋나도(다른 접시를 잡음) 맞추지 않는다", () => {
+    expect(fitClean({ x: 100, y: 1200, w: 600, h: 500 }, poster, { x: 850, y: 300, w: 600, h: 500 }, poster)).toBeNull();
   });
 });
