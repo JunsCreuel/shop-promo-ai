@@ -266,3 +266,115 @@ export function medianGap(layer: Uint8Array, lw: number, lh: number, ox: number,
   for (let v = 0; v < 256; v++) if ((seen += hist[v]) * 2 >= n) return v;
   return 255;
 }
+
+export type TrimOptions = { /** 가장자리에서 몇 픽셀 안까지 볼지 (254 까지) */ band: number; /** 이 차이 이하는 지움, 두 배까지는 반쯤 */ tol: number };
+
+/**
+ * P-004 (A) 떼어낸 물체 가장자리에 원래 배경이 남는 현상 (2026-11-25 실제 사이트 담솥한상 제육볶음: 공깃밥 왼쪽에 검은 탁자 조각, 고기 둘레에 팬 조각).
+ * 오리는 모델(SAM)이 가장자리 바깥 배경을 같이 잡는다 → 가장자리 띠(band) 안에서 물건을 지운 배경(plate, 같은 자리)과 색이 거의 같은 픽셀은 투명하게.
+ * layer = 물건 층 RGBA (lw×lh, 포스터 좌표 ox·oy), plate = 물건을 지운 배경 RGB (w×h). 가장자리에서 먼 안쪽은 건드리지 않는다. 원본은 그대로 두고 새 배열.
+ */
+export function trimEdges(layer: Uint8Array, lw: number, lh: number, ox: number, oy: number, plate: Uint8Array, w: number, h: number, { band, tol }: TrimOptions): Uint8Array {
+  const out = layer.slice();
+  const n = lw * lh;
+  const limit = Math.min(254, Math.max(1, Math.round(band)));
+  const dist = new Uint8Array(n).fill(255);
+  const queue = new Int32Array(n);
+  let head = 0, tail = 0;
+  const solid = (i: number) => layer[i * 4 + 3] > 0;
+  for (let y = 0; y < lh; y++) {
+    for (let x = 0; x < lw; x++) {
+      const i = y * lw + x;
+      if (!solid(i)) continue;
+      if (x === 0 || y === 0 || x === lw - 1 || y === lh - 1 || !solid(i - 1) || !solid(i + 1) || !solid(i - lw) || !solid(i + lw)) {
+        dist[i] = 1;
+        queue[tail++] = i;
+      }
+    }
+  }
+  while (head < tail) {
+    const i = queue[head++], d = dist[i];
+    if (d >= limit) continue;
+    const x = i % lw;
+    for (const j of [x > 0 ? i - 1 : -1, x < lw - 1 ? i + 1 : -1, i - lw, i + lw]) {
+      if (j < 0 || j >= n || !solid(j) || dist[j] <= d + 1) continue;
+      dist[j] = d + 1;
+      queue[tail++] = j;
+    }
+  }
+  for (let i = 0; i < n; i++) {
+    if (dist[i] > limit) continue;
+    const X = ox + (i % lw), Y = oy + Math.floor(i / lw);
+    if (X < 0 || Y < 0 || X >= w || Y >= h) continue;
+    const s = i * 4, p = (Y * w + X) * 3;
+    const diff = (Math.abs(layer[s] - plate[p]) + Math.abs(layer[s + 1] - plate[p + 1]) + Math.abs(layer[s + 2] - plate[p + 2])) / 3;
+    if (diff <= tol) out[s + 3] = 0;
+    else if (diff < 2 * tol) out[s + 3] = Math.round(layer[s + 3] * ((diff - tol) / tol));
+  }
+  return out;
+}
+
+/**
+ * P-004 (A) 이어서: 물건 층(RGBA)에서 가장 큰 덩어리와 떨어진 작은 조각(가장 큰 덩어리의 minFrac 보다 작은 것)을 투명하게.
+ * 덩어리 = 알파 16 넘는 픽셀이 8방향으로 이어진 것. 원본은 그대로 두고 새 배열.
+ */
+export function dropSpecks(layer: Uint8Array, w: number, h: number, minFrac: number): Uint8Array {
+  const out = layer.slice();
+  const n = w * h;
+  const label = new Int32Array(n).fill(-1);
+  const queue = new Int32Array(n);
+  const sizes: number[] = [];
+  for (let s = 0; s < n; s++) {
+    if (label[s] >= 0 || layer[s * 4 + 3] <= 16) continue;
+    const id = sizes.length;
+    let head = 0, tail = 0, size = 0;
+    label[s] = id;
+    queue[tail++] = s;
+    while (head < tail) {
+      const i = queue[head++], x = i % w, y = (i - x) / w;
+      size++;
+      for (let dy = -1; dy <= 1; dy++) {
+        const yy = y + dy;
+        if (yy < 0 || yy >= h) continue;
+        for (let dx = -1; dx <= 1; dx++) {
+          const xx = x + dx;
+          if (xx < 0 || xx >= w || (dx === 0 && dy === 0)) continue;
+          const j = yy * w + xx;
+          if (label[j] >= 0 || layer[j * 4 + 3] <= 16) continue;
+          label[j] = id;
+          queue[tail++] = j;
+        }
+      }
+    }
+    sizes.push(size);
+  }
+  if (sizes.length < 2) return out;
+  const keep = Math.max(...sizes) * minFrac;
+  for (let i = 0; i < n; i++) if (label[i] >= 0 && sizes[label[i]] < keep) out[i * 4 + 3] = 0;
+  return out;
+}
+
+/**
+ * P-004 (B) 지우개 모델(fal-ai/bria/eraser) 입력. mask_type 기본값은 "manual"(사람이 붓으로 칠한 마스크)인데 우리 마스크는 SAM 이 만든 것 →
+ * 문서대로 "automatic" (fal.ai/models/fal-ai/bria/eraser/api). 2026-11-25 실제 사이트: 공깃밥을 옮긴 자리에 유리 같은 그릇 윤곽이 남음.
+ */
+export function eraserInput(image_url: string, mask_url: string): { image_url: string; mask_url: string; mask_type: "automatic" } {
+  return { image_url, mask_url, mask_type: "automatic" };
+}
+
+/** 투명 층(RGBA)의 가장자리 색 = 투명한 곳(알파 128 미만)과 맞닿은 불투명 픽셀들의 평균. 없으면 회색 (P-004 인쇄용 고화질에서 투명한 곳을 채울 색) */
+export function edgeColor(rgba: Uint8Array, w: number, h: number): { r: number; g: number; b: number } {
+  let r = 0, g = 0, b = 0, n = 0;
+  const solid = (x: number, y: number) => x >= 0 && y >= 0 && x < w && y < h && rgba[(y * w + x) * 4 + 3] >= 128;
+  for (let y = 0; y < h; y++) {
+    for (let x = 0; x < w; x++) {
+      if (!solid(x, y) || (solid(x - 1, y) && solid(x + 1, y) && solid(x, y - 1) && solid(x, y + 1))) continue;
+      const i = (y * w + x) * 4;
+      r += rgba[i];
+      g += rgba[i + 1];
+      b += rgba[i + 2];
+      n++;
+    }
+  }
+  return n ? { r: Math.round(r / n), g: Math.round(g / n), b: Math.round(b / n) } : { r: 128, g: 128, b: 128 };
+}

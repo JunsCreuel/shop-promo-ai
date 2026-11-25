@@ -2,6 +2,7 @@ import "server-only";
 import { createHmac, timingSafeEqual } from "node:crypto";
 import { createFalClient } from "@fal-ai/client";
 import sharp from "sharp";
+import { edgeColor } from "./splitTargets";
 import { LOOK_PROMPT, type PhotoLook } from "@/components/auto-banner/looks";
 import { CARD_IMAGE_PRESETS, STYLE_PRESETS, type CardImageId, type Orientation, type StyleId } from "@/components/auto-banner/presets";
 
@@ -292,7 +293,38 @@ async function downloadFal(url: string, maxBytes: number): Promise<{ buf: Buffer
  * 결과는 JPEG. 사진 원본은 data URI 로 넘긴다 (fal 이 받아서 처리).
  */
 const UPSCALE_MODEL = "fal-ai/seedvr/upscale/image/seamless";
+/** 사진에 투명한 곳이 있는지 (나누기의 누끼 층 WebP) */
+export async function hasAlpha(buf: Buffer): Promise<boolean> {
+  return Boolean((await sharp(buf).metadata()).hasAlpha);
+}
+/**
+ * P-004 다운로드 합성 (2026-11-25): 키우는 모델은 JPEG 만 돌려줘서 누끼 층의 투명이 사라지고 네모 상자가 됐다.
+ * 투명한 사진은 투명한 곳을 물건 가장자리 색으로 채워 키운 뒤(검은색으로 채우면 가장자리가 어두워짐), 원래 알파를 같은 크기로 키워 다시 붙여 PNG 로.
+ */
 export async function upscaleImage(buf: Buffer, type: string): Promise<{ buf: Buffer; type: string }> {
+  if (!(await hasAlpha(buf))) return upscaleOpaque(buf, type);
+  const prep = await flattenForUpscale(buf);
+  const up = await upscaleOpaque(prep.flat, "image/png");
+  return { buf: await reattachAlpha(up.buf, prep.alpha), type: "image/png" };
+}
+export type AlphaPlane = { data: Buffer; w: number; h: number };
+/** 투명한 곳을 물건 가장자리 색으로 채운 불투명 PNG + 원래 알파 (키우는 모델에 보낼 것) */
+export async function flattenForUpscale(buf: Buffer): Promise<{ flat: Buffer; alpha: AlphaPlane }> {
+  const { data, info } = await sharp(buf).ensureAlpha().raw().toBuffer({ resolveWithObject: true });
+  const flat = await sharp(buf).flatten({ background: edgeColor(data, info.width, info.height) }).png().toBuffer();
+  const alpha = await sharp(data, { raw: { width: info.width, height: info.height, channels: 4 } }).extractChannel(3).raw().toBuffer();
+  return { flat, alpha: { data: alpha, w: info.width, h: info.height } };
+}
+/** 키운 불투명 그림(JPEG)에 원래 알파를 같은 크기로 키워 다시 붙인 PNG */
+export async function reattachAlpha(upscaled: Buffer, alpha: AlphaPlane): Promise<Buffer> {
+  const meta = await sharp(upscaled).metadata();
+  const W = meta.width ?? alpha.w * 2, H = meta.height ?? alpha.h * 2;
+  const a = await sharp(alpha.data, { raw: { width: alpha.w, height: alpha.h, channels: 1 } }).resize(W, H, { fit: "fill", kernel: "lanczos3" }).extractChannel(0).raw().toBuffer();
+  // RGB 로 먼저 풀고 알파를 붙인다 (한 줄로 removeAlpha().joinChannel() 하면 sharp 가 붙인 알파까지 지움 — 시험에서 3채널)
+  const rgb = await sharp(upscaled).removeAlpha().raw().toBuffer();
+  return sharp(rgb, { raw: { width: W, height: H, channels: 3 } }).joinChannel(a, { raw: { width: W, height: H, channels: 1 } }).png().toBuffer();
+}
+async function upscaleOpaque(buf: Buffer, type: string): Promise<{ buf: Buffer; type: string }> {
   let url = "";
   try {
     const res = await fal().subscribe(UPSCALE_MODEL, {

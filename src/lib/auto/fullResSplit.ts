@@ -2,7 +2,7 @@ import "server-only";
 import sharp from "sharp";
 import { falClient } from "./imageGen";
 import { AUTO_MODEL, getClient } from "./analyze";
-import { blendPlate, boxMask, fillHoles, fitClean, knockOutBackground, medianGap, parseTargets, softenMask, toPixelBox, type SplitKind, type SplitTarget } from "./splitTargets";
+import { blendPlate, boxMask, dropSpecks, eraserInput, fillHoles, fitClean, knockOutBackground, medianGap, parseTargets, trimEdges, softenMask, toPixelBox, type SplitKind, type SplitTarget } from "./splitTargets";
 
 /**
  * 원본 크기로 나누기 시험 (2026-11-19 사용자 "포토샵 느낌으로 오브제를 집어 옮기고, 글자도 넣고 지우되 화질이 깨지면 안 된다").
@@ -139,11 +139,12 @@ async function cutout(rgb: Buffer, mask: Uint8Array, w: number, h: number, kind:
  * 마스크 자리를 지우고 메운다 (Bria Eraser), 원본 크기 그대로. grow = 마스크를 넓히는 정도(흐림 시그마).
  * 지우는 모델은 그림 전체를 다시 만들어 남겨 둔 곳도 미세하게 바뀐다 → 지운 자리만 쓰고 나머지는 원본 픽셀 그대로 (경계는 몇 픽셀 섞음), 무손실 WebP
  */
-async function eraseAndBlend(imageUrl: string, rgb: Buffer, w: number, h: number, mask: Uint8Array, grow: number): Promise<{ plate: Buffer; native: { w: number; h: number } }> {
+async function eraseAndBlend(imageUrl: string, rgb: Buffer, w: number, h: number, mask: Uint8Array, grow: number): Promise<{ plate: Buffer; native: { w: number; h: number }; rgb: Uint8Array }> {
   const dilated = await sharp(Buffer.from(mask.buffer, mask.byteOffset, mask.byteLength), { raw: { width: w, height: h, channels: 1 } }).blur(Math.max(0.3, grow)).threshold(16).extractChannel(0).raw().toBuffer();
   const maskPng = await sharp(dilated, { raw: { width: w, height: h, channels: 1 } }).png().toBuffer();
   const maskUrl = await falClient().storage.upload(new Blob([new Uint8Array(maskPng)], { type: "image/png" }));
-  const er = await falClient().subscribe(ERASE_MODEL, { input: { image_url: imageUrl, mask_url: maskUrl } });
+  // P-004 (B): SAM 이 만든 마스크라 mask_type automatic (기본 manual 은 붓으로 칠한 마스크용 — 옮긴 자리에 그릇 윤곽이 남음)
+  const er = await falClient().subscribe(ERASE_MODEL, { input: eraserInput(imageUrl, maskUrl) });
   const plateUrl = (er.data as { image?: { url?: string } }).image?.url ?? "";
   if (!/^https:\/\//.test(plateUrl)) throw new Error("erase");
   const plateBuf = await download(plateUrl);
@@ -156,7 +157,23 @@ async function eraseAndBlend(imageUrl: string, rgb: Buffer, w: number, h: number
   const weight = await sharp(reach, { raw: { width: w, height: h, channels: 1 } }).blur(6).extractChannel(0).raw().toBuffer();
   const mixed = blendPlate(rgb, erased, weight, w, h);
   const plate = await sharp(Buffer.from(mixed.buffer, mixed.byteOffset, mixed.byteLength), { raw: { width: w, height: h, channels: 3 } }).webp({ lossless: true }).toBuffer();
-  return { plate, native: { w: meta.width ?? 0, h: meta.height ?? 0 } };
+  return { plate, native: { w: meta.width ?? 0, h: meta.height ?? 0 }, rgb: mixed };
+}
+
+/**
+ * P-004 (A) 떼어낸 물체 가장자리에 원래 배경이 남는 현상 (2026-11-25 실제 사이트 담솥한상: 공깃밥 왼쪽 탁자 조각, 고기 둘레 팬 조각):
+ * 물건 층 가장자리 띠(짧은 변의 약 1%)에서 물건을 지운 배경(plate 같은 자리)과 색이 거의 같은 픽셀을 지우고, 가장 큰 덩어리와 떨어진 작은 조각을 지운다.
+ * 못 하면 그대로.
+ */
+const EDGE_TOL = 14;
+const SPECK_FRAC = 0.05;
+async function cleanEdges(layer: Omit<FullResLayer, "label" | "kind">, plateRgb: Uint8Array, w: number, h: number): Promise<Omit<FullResLayer, "label" | "kind">> {
+  const src = Buffer.from(layer.image.slice(layer.image.indexOf(",") + 1), "base64");
+  const { data, info } = await sharp(src).ensureAlpha().raw().toBuffer({ resolveWithObject: true });
+  const band = Math.max(6, Math.round(Math.min(w, h) / 96));
+  const px = dropSpecks(trimEdges(data, info.width, info.height, layer.x, layer.y, plateRgb, w, h, { band, tol: EDGE_TOL }), info.width, info.height, SPECK_FRAC);
+  const webp = await sharp(Buffer.from(px.buffer, px.byteOffset, px.byteLength), { raw: { width: info.width, height: info.height, channels: 4 } }).webp({ lossless: true }).toBuffer();
+  return { ...layer, image: `data:image/webp;base64,${webp.toString("base64")}` };
 }
 
 /**
@@ -164,7 +181,7 @@ async function eraseAndBlend(imageUrl: string, rgb: Buffer, w: number, h: number
  * → 원본 + 지울 곳 표시 그림을 이미지 AI(Nano Banana Pro edit)에 주고 물건을 그림자까지 지운 같은 장면을 받는다 (약 218원).
  * AI 는 그림 전체를 다시 그리므로 물건 둘레 넉넉한 범위(짧은 변의 약 4%)만 쓰고 나머지는 원본 픽셀 그대로.
  */
-async function aiPlate(imageUrl: string, rgb: Buffer, w: number, h: number, mask: Uint8Array): Promise<{ plate: Buffer; native: { w: number; h: number } }> {
+async function aiPlate(imageUrl: string, rgb: Buffer, w: number, h: number, mask: Uint8Array): Promise<{ plate: Buffer; native: { w: number; h: number }; rgb: Uint8Array }> {
   const solid = await sharp(Buffer.from(mask.buffer, mask.byteOffset, mask.byteLength), { raw: { width: w, height: h, channels: 1 } }).blur(4).threshold(16).extractChannel(0).raw().toBuffer();
   const maskPng = await sharp(solid, { raw: { width: w, height: h, channels: 1 } }).png().toBuffer();
   const maskUrl = await falClient().storage.upload(new Blob([new Uint8Array(maskPng)], { type: "image/png" }));
@@ -182,7 +199,7 @@ async function aiPlate(imageUrl: string, rgb: Buffer, w: number, h: number, mask
   const weight = await sharp(near, { raw: { width: w, height: h, channels: 1 } }).blur(3).extractChannel(0).raw().toBuffer();
   const mixed = blendPlate(rgb, drawn, weight, w, h);
   const plate = await sharp(Buffer.from(mixed.buffer, mixed.byteOffset, mixed.byteLength), { raw: { width: w, height: h, channels: 3 } }).webp({ lossless: true }).toBuffer();
-  return { plate, native: { w: meta.width ?? 0, h: meta.height ?? 0 } };
+  return { plate, native: { w: meta.width ?? 0, h: meta.height ?? 0 }, rgb: mixed };
 }
 
 /** data URL → 원본 RGB · 크기 · fal 에 올린 주소 */
@@ -238,8 +255,9 @@ export async function detachAt(input: { image: string; x: number; y: number }): 
   const mask = softenMask(raw, img.w, img.h);
   const layer = await cutout(img.rgb, mask, img.w, img.h, "object");
   if (!layer || layer.cover > 0.6) throw new Error("not-found");
-  const { plate } = await eraseAndBlend(img.url, img.rgb, img.w, img.h, mask, 7);
-  return { layer, plate: `data:image/webp;base64,${plate.toString("base64")}`, w: img.w, h: img.h };
+  const { plate, rgb: plateRgb } = await eraseAndBlend(img.url, img.rgb, img.w, img.h, mask, 7);
+  const clean = await cleanEdges(layer, plateRgb, img.w, img.h).catch(() => layer);
+  return { layer: clean, plate: `data:image/webp;base64,${plate.toString("base64")}`, w: img.w, h: img.h };
 }
 
 export async function splitFullRes(input: { image: string; hint?: string; plate?: PlateMode; /** 사진 먼저로 고른 글자 없는 사진 (같은 장면) */ photo?: string }): Promise<FullResResult> {
@@ -310,6 +328,8 @@ export async function splitFullRes(input: { image: string; hint?: string; plate?
   const first = er ?? ai;
   if (!first) throw new Error("plate");
   const extra = er && ai ? { plateAi: `data:image/webp;base64,${ai.plate.toString("base64")}`, plateAiNative: ai.native, aiMs: ai.ms } : {};
+  // P-004 (A): 물건 층 가장자리의 배경 조각 지우기 (배경이 다 만들어진 뒤, 하나씩)
+  for (const g of got) if (g.t.kind === "object") g.layer = await cleanEdges(g.layer, first.rgb, w, h).catch(() => g.layer);
 
   return {
     w,

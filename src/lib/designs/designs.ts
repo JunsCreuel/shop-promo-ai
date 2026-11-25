@@ -153,12 +153,13 @@ async function trimForPlan(user: SessionUser): Promise<void> {
 /**
  * 인쇄용 고화질: 이 디자인의 사진(name)을 2배로 키운 파일을 만들어 주소를 돌려준다.
  * 한 번 만든 것은 Storage 에 두고 다시 쓴다 (크레딧은 처음 한 번만). 크레딧·요금제 확인은 API 가 한다.
+ * 투명한 사진(나누기의 누끼 층 WebP)은 .hq.png 로 투명을 지킨다 (P-004 2026-11-25: 늘 .hq.jpg 라 누끼가 네모 상자가 됐다. 예전 .hq.jpg 는 다시 쓰지 않음).
  */
-export function hqName(name: string): string {
-  return name.replace(/\.(jpg|png|webp)$/, ".hq.jpg");
+export function hqName(name: string, alpha = false): string {
+  return name.replace(/\.(jpg|png|webp)$/, alpha ? ".hq.png" : ".hq.jpg");
 }
-export async function hqExists(user: SessionUser, id: string, name: string): Promise<boolean> {
-  const [ok] = await bucket.file(assetPath(user.uid, id, hqName(name))).exists();
+export async function hqExists(user: SessionUser, id: string, name: string, alpha = false): Promise<boolean> {
+  const [ok] = await bucket.file(assetPath(user.uid, id, hqName(name, alpha))).exists();
   return ok;
 }
 export async function readAsset(user: SessionUser, id: string, name: string): Promise<{ buf: Buffer; type: string } | null> {
@@ -167,8 +168,8 @@ export async function readAsset(user: SessionUser, id: string, name: string): Pr
   if (!buf) return null;
   return { buf, type: name.endsWith(".png") ? "image/png" : name.endsWith(".webp") ? "image/webp" : "image/jpeg" };
 }
-export async function saveHq(user: SessionUser, id: string, name: string, buf: Buffer): Promise<string> {
-  const hq = hqName(name);
-  await bucket.file(assetPath(user.uid, id, hq)).save(buf, { contentType: "image/jpeg", resumable: false, metadata: { cacheControl: "private, max-age=31536000" } });
+export async function saveHq(user: SessionUser, id: string, name: string, buf: Buffer, alpha = false): Promise<string> {
+  const hq = hqName(name, alpha);
+  await bucket.file(assetPath(user.uid, id, hq)).save(buf, { contentType: alpha ? "image/png" : "image/jpeg", resumable: false, metadata: { cacheControl: "private, max-age=31536000" } });
   return `/api/designs/${id}/asset/${hq}`;
 }

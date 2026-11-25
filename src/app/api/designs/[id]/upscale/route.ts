@@ -3,7 +3,7 @@ import { errorNote } from "@/lib/errorRef";
 import { z } from "zod";
 import { requireApiUser } from "@/lib/auth/guards";
 import { HttpError, handleRouteError, jsonError, readJson } from "@/lib/http";
-import { ImageGenError, isImageConfigured, upscaleImage } from "@/lib/auto/imageGen";
+import { ImageGenError, hasAlpha, isImageConfigured, upscaleImage } from "@/lib/auto/imageGen";
 import { chargeCredits, creditsForResponse, getCreditStatus, refundCredits, type Charge } from "@/lib/credits/credits";
 import { perkLockedMessage, printHqAllowed } from "@/lib/credits/plans";
 import { getDesign, hqExists, hqName, readAsset, saveHq } from "@/lib/designs/designs";
@@ -28,14 +28,18 @@ export async function POST(request: Request, ctx: { params: Promise<{ id: string
     await getDesign(user, id);
     const status = await getCreditStatus(user);
     if (!status.unlimited && !printHqAllowed(status.plan)) throw new HttpError(403, "plan_not_allowed", perkLockedMessage("printHq"));
-    if (await hqExists(user, id, name)) return NextResponse.json({ ok: true, url: `/api/designs/${id}/asset/${hqName(name)}`, credits: status.unlimited ? null : status.balance });
+    // 투명할 수 있는 사진(PNG·WebP, 나누기의 누끼 층)은 먼저 읽어 투명한지 본다 — 투명하면 .hq.png (P-004 2026-11-25)
+    const early = name.endsWith(".jpg") ? null : await readAsset(user, id, name);
+    if (!name.endsWith(".jpg") && !early) throw new HttpError(404, "not_found", "사진을 찾을 수 없어요.");
+    const alpha = early ? await hasAlpha(early.buf) : false;
+    if (await hqExists(user, id, name, alpha)) return NextResponse.json({ ok: true, url: `/api/designs/${id}/asset/${hqName(name, alpha)}`, credits: status.unlimited ? null : status.balance });
     if (!isImageConfigured()) return jsonError(503, "not_implemented", "고화질 기능이 아직 연결되지 않았어요.");
-    const src = await readAsset(user, id, name);
+    const src = early ?? (await readAsset(user, id, name));
     if (!src) throw new HttpError(404, "not_found", "사진을 찾을 수 없어요.");
 
     charge = await chargeCredits(user, "upscale");
     const out = await upscaleImage(src.buf, src.type);
-    const url = await saveHq(user, id, name, out.buf);
+    const url = await saveHq(user, id, name, out.buf, out.type === "image/png");
     return NextResponse.json({ ok: true, url, ...creditsForResponse(charge) });
   } catch (err) {
     if (user && charge) await refundCredits(user, charge);
