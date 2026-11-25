@@ -6,7 +6,8 @@ import { HttpError, handleRouteError, jsonError, readJson } from "@/lib/http";
 import { ImageGenError, capPixels, hasAlpha, isImageConfigured, upscaleImage } from "@/lib/auto/imageGen";
 import { chargeCredits, creditsForResponse, getCreditStatus, refundCredits, type Charge } from "@/lib/credits/credits";
 import { perkLockedMessage, printHqAllowed } from "@/lib/credits/plans";
-import { assetExists, claimHqPaid, getDesign, hqExists, hqName, mergedHqName, readAsset, releaseHqPaid, saveHq, saveMergedHq } from "@/lib/designs/designs";
+import { assetExists, claimHqUse, getDesign, hqExists, hqName, hqUsesOf, mergedHqName, readAsset, releaseHqUse, saveHq, saveMergedHq } from "@/lib/designs/designs";
+import { hqFreeLeft } from "@/lib/designs/hqUses";
 import { rateLimit } from "@/lib/security/rateLimit";
 import { newMeter, withMeter } from "@/lib/auto/costMeter";
 import { recordCost } from "@/lib/admin/usage";
@@ -51,7 +52,7 @@ export async function POST(request: Request, ctx: { params: Promise<{ id: string
     const { id } = await ctx.params;
     designId = id;
     const body = await readJson(request, bodySchema);
-    await getDesign(user, id);
+    const design = await getDesign(user, id);
     const status = await getCreditStatus(user);
     if (!status.unlimited && !printHqAllowed(status.plan)) throw new HttpError(403, "plan_not_allowed", perkLockedMessage("printHq"));
     const balance = { credits: status.unlimited ? null : status.balance };
@@ -60,19 +61,21 @@ export async function POST(request: Request, ctx: { params: Promise<{ id: string
       const m = IMAGE.exec(body.image) as RegExpExecArray;
       const buf = Buffer.from(m[2], "base64");
       const name = mergedHqName(buf);
-      if (await assetExists(user, id, name)) return NextResponse.json({ ok: true, url: `/api/designs/${id}/asset/${name}`, ...balance });
+      // 같은 그림이면 저장한 것 (세지 않음)
+      if (await assetExists(user, id, name)) return NextResponse.json({ ok: true, url: `/api/designs/${id}/asset/${name}`, ...balance, hqFreeLeft: hqFreeLeft(hqUsesOf(design)) });
       if (!isImageConfigured()) return jsonError(503, "not_implemented", "고화질 기능이 아직 연결되지 않았어요.");
       await dailyLimit(user);
-      // 디자인 하나에 한 번만 뺀다 — "처음"은 거래로 먼저 잡는다 (동시에 두 번 와도 한 번, P4)
-      claimed = await claimHqPaid(user, id);
-      if (claimed) charge = await chargeCredits(user, "upscale");
+      // 디자인 하나에 처음 포함 3번마다 1번 뺀다 (대표 승인 c3be324) — 차례는 거래로 먼저 센다 (동시에 두 번 와도 겹치지 않음, P4)
+      const step = await claimHqUse(user, id);
+      claimed = true;
+      if (step.charge) charge = await chargeCredits(user, "upscale");
       const u = user;
       // 크기 상한 (P3): 인쇄 크기로 보내도 약 4.5MP 로 줄여 키운다
       const src = await capPixels(buf, HQ_MAX_PIXELS);
       const out = await withMeter(meter, () => upscaleImage(src, src === buf ? `image/${m[1]}` : "image/jpeg"));
       const url = await saveMergedHq(u, id, name, out.buf);
       await recordCost(u, "upscale", meter, "ok");
-      return NextResponse.json({ ok: true, url, ...(charge ? creditsForResponse(charge) : balance) });
+      return NextResponse.json({ ok: true, url, ...(charge ? creditsForResponse(charge) : balance), hqFreeLeft: step.freeLeft });
     }
 
     const { name } = body;
@@ -95,7 +98,7 @@ export async function POST(request: Request, ctx: { params: Promise<{ id: string
     if (user && charge) await refundCredits(user, charge);
     if (user && claimed && designId) {
       try {
-        await releaseHqPaid(user, designId);
+        await releaseHqUse(user, designId);
       } catch {
         // 되돌리기 실패 = 다음 번이 무료가 될 뿐 (손님 손해 없음)
       }

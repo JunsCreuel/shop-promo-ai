@@ -4,7 +4,7 @@ import type { Layer } from "../banner-editor/templates";
 
 export type Page = { background: string; layers: Layer[] };
 export type SavePayload = { title: string; sizeId: string; style: string; mode: string; background: string; layers: Layer[]; thumb?: string; pages?: Page[]; meta?: Record<string, unknown> };
-export type SavedDesign = { id: string; title: string; sizeId: string; style: string; mode: string; background: string; layers: Layer[]; pages?: Page[] | null; meta?: Record<string, unknown> | null; /** 인쇄용 고화질을 이미 한 번 받음 (P-008) */ hqPaid?: boolean };
+export type SavedDesign = { id: string; title: string; sizeId: string; style: string; mode: string; background: string; layers: Layer[]; pages?: Page[] | null; meta?: Record<string, unknown> | null; /** 다음 인쇄용 고화질이 무료인 횟수 (0 이면 "1번 사용", P-008) */ hqFreeLeft?: number };
 
 export async function saveDesign(id: string | null, body: SavePayload): Promise<{ id: string; layers: Layer[]; pages?: Page[] } | null> {
   try {

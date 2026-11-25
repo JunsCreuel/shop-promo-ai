@@ -26,6 +26,7 @@ vi.mock("@/lib/designs/designs", () => ({
   assetExists: vi.fn(),
   saveMergedHq: vi.fn(async () => "/api/designs/d1/asset/0123456789abcdef.hq.jpg"),
   claimHqUse: vi.fn(),
+  hqUsesOf: vi.fn(() => 0),
   releaseHqUse: vi.fn(),
 }));
 

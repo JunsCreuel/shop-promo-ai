@@ -149,8 +149,8 @@ export default function BannerEditor({
   const [background, setBackground] = useState(draft?.background ?? BANNER_TEMPLATES[0].background);
   const [layers, setLayers] = useState<Layer[]>(() => draft?.layers ?? (initialDesignId ? [] : layoutFor(BANNER_TEMPLATES[0], DEFAULT_SIZE)));
   const [saving, setSaving] = useState(false);
-  // 이 디자인으로 인쇄용 고화질을 이미 받았는지 (디자인 하나에 한 번 차감, 다음부터 "사용" 표시 없음 — P-008)
-  const [hqPaid, setHqPaid] = useState(false);
+  // 다음 인쇄용 고화질이 무료인 횟수 (0 이면 "1번 사용" — 디자인 하나에 처음 포함 3번마다 1번, 대표 승인 c3be324 · P-008)
+  const [hqFree, setHqFree] = useState(0);
   const [selectedId, setSelectedId] = useState<string | null>(null);
   // 그 자리에서 고치는 중인 글
   const [editing, setEditing] = useState<string | null>(null);
@@ -454,9 +454,9 @@ export default function BannerEditor({
       const merged = (await stage.toBlob({ pixelRatio: 1 / scale, mimeType: "image/jpeg", quality: 0.95 })) as Blob | null;
       if (!merged) throw new Error("고화질로 만들지 못했어요.");
       const res = await fetch(`/api/designs/${saved.id}/upscale`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ image: await blobToDataUrl(merged) }) });
-      const data = (await res.json().catch(() => null)) as { ok?: boolean; url?: string; message?: string } | null;
+      const data = (await res.json().catch(() => null)) as { ok?: boolean; url?: string; message?: string; hqFreeLeft?: number } | null;
       if (!res.ok || !data?.url) throw new Error(data?.message ?? "고화질로 만들지 못했어요.");
-      setHqPaid(true);
+      if (typeof data.hqFreeLeft === "number") setHqFree(data.hqFreeLeft);
       const file = await toSize(await blobFrom(data.url), out.w, out.h);
       await saveImages([{ blob: file, name: `banner-${size.id}-${out.w}x${out.h}-hq.jpg` }]);
     } catch (e) {
@@ -603,7 +603,7 @@ export default function BannerEditor({
       setBackground(d.background);
       setLayers(d.layers);
       setTitle(d.title || "디자인");
-      setHqPaid(Boolean(d.hqPaid));
+      setHqFree(d.hqFreeLeft ?? 0);
       setPanel(null);
       setSaveState("saved");
     });
@@ -717,7 +717,7 @@ export default function BannerEditor({
             hq={hq}
             screenOnly={screenOnly}
             info={screenOnly ? `화면용 · ${out.w}×${out.h}px` : size.mm ? `${size.mm.w}×${size.mm.h}mm · ${out.w}×${out.h}px (${out.dpi}dpi)` : `${out.w}×${out.h}px`}
-            useTail={hqPaid ? "" : usedTail("1번")}
+            useTail={unlimited ? "" : hqFree > 0 ? ` · 무료 ${hqFree}번 남음` : usedTail("1번")}
             onPick={(k) => void download(k)}
           />
         </div>
