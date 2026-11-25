@@ -456,7 +456,7 @@ function freePrompt(input: FullPromptInput, look: FullLook, q: (t: string) => st
   // 업종 규칙 (2026-11-22 리서치): 주인공·각도·크기 · 팔레트 · 글꼴 · 상황별 크기 순서 · AI 티 피하기
   // 헬스장인지 필라테스·요가인지는 사장님 글(가게 이름·문구)로만 — 업종 설명은 "fitness, pilates and yoga"처럼 늘 둘 다 들어 있다 (2026-11-24 헬스 시험)
   const hint = input.texts.join(" ");
-  const rules = industryLines(input.industryId, { situation: sit?.id, variant: input.variant, photo, person, info: sit?.hero === "info" || OWN_FRAMING.has(look), medical: med, hint });
+  const rules = industryLines(input.industryId, { situation: sit?.id, variant: input.variant, photo, person, info: sit?.hero === "info" || OWN_FRAMING.has(look), medical: med, hint, subject: input.subject });
   // 상업 레이아웃 (2026-11-24): 레퍼런스처럼 "이벤트 혜택" "가격 안내" 같은 숫자 없는 구역 이름 두 개까지
   const sectionLabels = PROMO_LOOKS.has(look) ? ", at most two short generic section labels without numbers (such as 이벤트 혜택, 가격 안내, 상담 문의)" : "";
   // 사람 소개면 업종 모델(헤어 AI 모델 등)을 쓰지 않는다 — 사장님이 올린 그 사람만. 업종 규칙이 주인공을 정하면 그쪽을 쓴다

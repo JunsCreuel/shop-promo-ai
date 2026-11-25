@@ -73,11 +73,12 @@ const RULES: Partial<Record<IndustryId, Rules>> = {
     },
   },
   food: {
-    hero: "Hero for a restaurant: the real dish, large — at least half of the poster for a single menu item, and it may be cropped 5-10% by the bottom edge. Choose the camera angle from the dish's shape: deep soups, stews and rice bowls at a 45-degree front angle showing the bowl rim and the broth level with a little gentle steam; flat dishes (bibimbap, platters, a full table spread) from directly above; tall items (burgers, sandwiches, drinks) at eye level. Only side dishes and garnish that really belong to this dish.",
-    photo: ["a 45-degree view of the bowl with the broth surface and a little steam", "an overhead view of the dish with a few real side dishes around it", "a close-up of the texture (the grain of the meat, noodles lifted, melting cheese)", "a hand lifting a bite with chopsticks or a spoon above the bowl"],
+    hero: "Hero for a restaurant: the real dish, large — at least half of the poster for a single menu item, and it may be cropped 5-10% by the bottom edge. Choose the camera angle from the dish's shape: deep soups, stews and rice bowls at a 45-degree front angle showing the bowl rim and the broth level (no steam, or only a faint wisp); flat dishes (bibimbap, platters, a full table spread) from directly above; tall items (burgers, sandwiches, drinks) at eye level. Only side dishes and garnish that really belong to this dish.",
+    // 2026-11-25 실제 자영업자 피드백 "튀김·라멘 국물이 너무 AI 같다": 김·녹는 치즈를 시키지 않고, 실제 식당 사진처럼
+    photo: ["a 45-degree view of the bowl showing the real broth surface with a thin film of fat, no steam", "an overhead view of the dish with a few real side dishes around it", "a close-up of the real texture (the grain and fat of the meat, uneven noodle strands, crumbs of the batter)", "a hand lifting a bite with chopsticks or a spoon above the bowl"],
     palettes: ["Korean dark: background #2A1E16, warm cream text #E8D3A6, red price accent #C8102E, white details", "warm solid for soups and noodles: background #F6D7C3 or #E8A54B, text #3A1F1A, white panels", "brick block for stir-fries and spicy food: background #B23A1E, text #FFFFFF, yellow accent #F5C518"],
     type: "For Korean food, a brush-calligraphy style or heavy Korean display headline with a clean Korean gothic body; for western or brunch dishes, an elegant Korean serif with a clean gothic. Price numbers in an extra-bold gothic.",
-    tells: "side dishes or garnish that do not exist, odd chopstick counts or directions, food edges melting or blurry, every dish lit with the same orange golden-hour light, steam billowing like smoke, real brand bottles or cans, menu boards filled with fake Korean letters, an overseas black-and-orange flyer look with a 50% badge",
+    tells: "side dishes or garnish that do not exist, odd chopstick counts or directions, food edges melting or blurry, every dish lit with the same orange golden-hour light, steam billowing like smoke, real brand bottles or cans, menu boards filled with fake Korean letters, an overseas black-and-orange flyer look with a 50% badge, fried pieces that are all the same perfect golden color and shape with spiky coral-like batter and a wet lacquered oil shine, a paint-like opaque or glossy broth, plastic chashu or meat with no fibers, neon-orange egg yolks, perfectly uniform noodles, a food-model or 3D-render look",
     hierarchy: {
       new: "the dish photo → the menu name → the price → a short description → the shop name",
       sale: "the sale price with the original price struck through → the dish photo → the menu name → the dates",
@@ -164,6 +165,20 @@ export function fitnessKind(hint: string): "studio" | "gym" {
   return STUDIO_WORDS.test(hint) ? "studio" : "gym";
 }
 
+/**
+ * 음식은 실제 식당 사진처럼 (2026-11-25 실제 자영업자 피드백 "튀김·라멘 국물이 너무 AI 같다").
+ * 튀김·국물은 메뉴 말(사장님 글 + 분석의 주인공 설명)로 알아보고 한 줄씩 더한다 — 이 두 가지가 AI 티가 가장 크게 남.
+ */
+const FOOD_REAL = "Make the dish look like a real photo taken in this restaurant by a food photographer, not a 3D render, a plastic food model or a too-perfect composite: true-to-life colors (not over-saturated), soft natural or warm shop light, a real table and real tableware, and small natural imperfections (a drip of sauce, a few crumbs, slightly uneven cuts).";
+// 영어 "fried" 는 튀긴 것만 (볶음밥 fried rice · 볶음 stir-fried 는 빼고)
+const FRIED_WORDS = /튀김|돈까스|돈가스|까스|치킨|가라아게|텐동|탕수육|후라이드|고로케|deep[- ]?fried|(?<!stir[- ])fried (?:chicken|shrimp|squid|fish|pork|dumplings?)|tempura|katsu|cutlet|karaage|croquette/i;
+const FRIED_REAL = "Fried food: a crisp, dry, uneven golden-brown batter with small crumbs and slightly darker edges, every piece a little different in shape and size, only a little natural oil shine (never wet, glossy or lacquered), a few loose crumbs on the paper or plate.";
+const BROTH_WORDS = /라멘|라면|우동|소바|국밥|국수|칼국수|쌀국수|탕|찌개|전골|짬뽕|ramen|udon|soba|pho|soup|broth|stew|noodle|hot ?pot/i;
+const BROTH_REAL = "Soup and noodles: a natural broth color with a thin film of fat and small oil droplets on the surface (never paint-like or glossy), toppings sliced unevenly with real fibers and fat in the meat, noodles in natural irregular strands, a natural orange egg yolk, no steam or only a faint wisp, a real bowl.";
+function foodRealLines(text: string): string[] {
+  return [FOOD_REAL, FRIED_WORDS.test(text) ? FRIED_REAL : "", BROTH_WORDS.test(text) ? BROTH_REAL : ""].filter(Boolean);
+}
+
 /** 모든 업종 공통 AI 티 (리서치 4장 · 5-4) */
 const COMMON_TELLS = "the same orange golden-hour light on everything, a perfectly centered symmetric layout, background blur for no reason, sparkles and lens glow everywhere";
 
@@ -178,7 +193,7 @@ export function industryHasPerson(industry: IndustryId | "" | undefined): boolea
  * 사장님 사진이 있거나 사람 소개면 주인공·사진 방향은 넣지 않는다 (그 사진·그 사람을 그대로 씀). 정보 안내면 주인공 줄 대신 상황 줄이 정한다.
  * 의료 업종은 따로 (의료 기법·MED_NO_PEOPLE).
  */
-export function industryLines(industry: IndustryId | "" | undefined, opts: { situation?: string; variant?: number; photo?: boolean; person?: boolean; info?: boolean; medical?: boolean; /** 업종 설명 + 넣을 글 (헬스장인지 필라테스·요가인지) */ hint?: string }): string[] {
+export function industryLines(industry: IndustryId | "" | undefined, opts: { situation?: string; variant?: number; photo?: boolean; person?: boolean; info?: boolean; medical?: boolean; /** 업종 설명 + 넣을 글 (헬스장인지 필라테스·요가인지) */ hint?: string; /** 분석이 쓴 주인공 설명 (음식이 튀김·국물인지) */ subject?: string }): string[] {
   const r = industry === "fitness" && fitnessKind(opts.hint ?? "") === "gym" ? GYM : industry ? RULES[industry] : undefined;
   if (!r || opts.medical) return [];
   const v = Math.max(0, Math.floor(opts.variant ?? 0));
@@ -190,6 +205,7 @@ export function industryLines(industry: IndustryId | "" | undefined, opts: { sit
     ownHero ? r.hero : "",
     ownHero ? `Photo direction for this poster: ${r.photo[v % r.photo.length]}.` : "",
     `Color palette for this industry: ${r.palettes[v % r.palettes.length]}. Use these tones wherever the technique asks for a background, panel or text color taken from the product, unless they clash with the product; if the technique names its own fixed colors, keep the technique's. Three or four colors in total; the product keeps its real colors.`,
+    ...(industry === "food" ? foodRealLines(`${opts.hint ?? ""} ${opts.subject ?? ""}`) : []),
     `Type: ${r.type}`,
     order ? `Size order, largest first: ${order}.` : "",
     `Avoid these signs of AI images: ${r.tells}, ${COMMON_TELLS}.`,

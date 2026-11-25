@@ -22,6 +22,24 @@ describe("업종별 디자인 규칙 → 그림 지시", () => {
     expect(pal(0)).toBe(pal(3));
     expect(new Set([0, 1, 2, 3].map(pho)).size).toBe(4);
   });
+  // 2026-11-25 실제 자영업자 피드백 "튀김·라멘 국물이 너무 AI 같다"
+  const BR = String.fromCharCode(10);
+  it("음식: 실제 식당 사진처럼 (김·녹는 치즈를 시키지 않음), 튀김·국물은 메뉴 말로 실사 지시를 더함", () => {
+    const all = [0, 1, 2, 3].map((v) => industryLines("food", { variant: v }).join(BR)).join(BR);
+    expect(all).toMatch(/real photo taken in this restaurant/);
+    expect(all).not.toMatch(/a little (gentle )?steam|melting cheese/);
+    expect(all).toMatch(/lacquered|paint-like broth|plastic chashu/);
+    const fried = industryLines("food", { hint: "바삭 돈까스 정식 9,000원" }).join(BR);
+    expect(fried).toMatch(/Fried food/);
+    expect(fried).not.toMatch(/Soup and noodles/);
+    const broth = industryLines("food", { hint: "진한 돈코츠 라멘" }).join(BR);
+    expect(broth).toMatch(/Soup and noodles/);
+    expect(industryLines("food", { hint: "x", subject: "crispy shrimp tempura and udon" }).join(BR)).toMatch(/Fried food[\s\S]*Soup and noodles/);
+    // 볶음밥·볶음은 튀김이 아님
+    expect(industryLines("food", { hint: "x", subject: "kimchi fried rice and stir-fried pork" }).join(BR)).not.toMatch(/Fried food/);
+    // 다른 업종에는 붙지 않음
+    expect(industryLines("cafe", { hint: "치킨 라멘" }).join(BR)).not.toMatch(/Fried food|Soup and noodles|real photo taken in this restaurant/);
+  });
   it("상황마다 크기 순서", () => {
     expect(industryLines("skin", { situation: "skin-welcome" }).join("\n")).toMatch(/Size order, largest first: the discount rate/);
     expect(industryLines("food", { situation: "food-lunch" }).join("\n")).toMatch(/serving hours/);
