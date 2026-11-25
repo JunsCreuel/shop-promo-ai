@@ -200,11 +200,12 @@ export function planMargin(price: number, aiCostWon: number): number {
 export type PriceUses = Partial<Record<CreditAction, number>>;
 export type PriceItem = { id: string; name: string; price: number; lines: string[]; uses: PriceUses };
 export const PRICE_ITEMS: readonly PriceItem[] = [
-  { id: "basic", name: "기본", price: 6900, lines: ["디자인 2개 + 2개 더 받기", "한 칸 다시 받기 1번", "글 수정 무제한", "화면용"], uses: { full: 1, redraw: 1 } },
-  { id: "plus", name: "고급", price: 11900, lines: ["기본 전부", "인쇄용 고화질", "한 칸 다시 받기 3번", "같은 디자인으로 크기 하나 더"], uses: { full: 1, redraw: 4, upscale: 1 } },
+  // 2026-11-25 컨설팅 → 사용자 "추천 순서대로 이름 바꾸기": 기본·고급 → 화면용·인쇄용 (손님이 "매장에 붙일 건가?"로 바로 고르게), 버튼 이름과 같은 말로
+  { id: "basic", name: "화면용", price: 6900, lines: ["시안 2개 + 다른 시안 2개 더 보기", "이 시안 다시 만들기 1번", "글 수정 무제한", "인스타·웹에 올리는 파일"], uses: { full: 1, redraw: 1 } },
+  { id: "plus", name: "인쇄용", price: 11900, lines: ["화면용 전부", "인쇄용 고화질 파일", "이 시안 다시 만들기 3번", "같은 디자인으로 크기 하나 더"], uses: { full: 1, redraw: 4, upscale: 1 } },
   // 2026-11-24 요금제·확장 전략(docs/agents/strategy-2026-11-24-pricing-expansion.md): 이름 "프리미엄" → "이벤트 세트" (이벤트 한 번에 준비)
   // 2026-11-24 65% 안: 17,900 → 18,900 (카드 수수료·서버비를 넣으니 63.7%)
-  { id: "premium", name: "이벤트 세트", price: 18900, lines: ["고급 전부", "포스터·인스타·웹배너 3종 (같은 디자인)", "한 칸 다시 받기 8번 (30일)", "물건 따로 옮기기"], uses: { full: 1, redraw: 10, upscale: 1, split: 1 } },
+  { id: "premium", name: "이벤트 세트", price: 18900, lines: ["인쇄용 전부", "포스터·인스타·웹배너 3종 (같은 디자인)", "이 시안 다시 만들기 8번 (30일)", "물건 따로 옮기기"], uses: { full: 1, redraw: 10, upscale: 1, split: 1 } },
 ];
 /** 처음 사는 1건 (기본) 가격 — 무료 체험 다음 문턱 낮추기 */
 export const FIRST_PRICE = 4900;
@@ -222,7 +223,7 @@ export const FIRST_PRICE = 4900;
 export type SubPlan = PriceItem & { pick?: boolean; who: string };
 export const SUB_PLANS: readonly SubPlan[] = [
   { id: "lite", name: "라이트", price: 13900, who: "꾸준히 올리는 가게", lines: ["인스타 피드 8개 (주 2회, 한 번에 디자인 1개)", `블로그 사진 1번 (한 번에 ${BLOG_PHOTOS_FREE}장까지)`, "화면용"], uses: { feed: 8, blogPhotos: 1 } },
-  { id: "standard", name: "스탠다드", price: 23900, who: "매달 이벤트를 하는 가게", lines: ["라이트 전부 + 블로그 사진 1번 더", "인쇄용 포스터 월 1개 (디자인 2개 + 2개 더)", "웹배너 1번 (디자인 2개 중 고르기)", "건당 홍보물 30% 할인"], uses: { feed: 8, blogPhotos: 2, full: 1, upscale: 1, fullNotice: 1 } },
+  { id: "standard", name: "스탠다드", price: 23900, who: "매달 이벤트를 하는 가게", lines: ["라이트 전부 + 블로그 사진 1번 더", "인쇄용 포스터 월 1개 (시안 2개 + 2개 더)", "웹배너 1번 (디자인 2개 중 고르기)", "건당 홍보물 30% 할인"], uses: { feed: 8, blogPhotos: 2, full: 1, upscale: 1, fullNotice: 1 } },
 ];
 /** 구독자가 한도를 넘겨 더 쓸 때 (한 번씩) */
 export const SUB_EXTRAS: readonly { label: string; price: number; costWon: number }[] = [
@@ -286,11 +287,11 @@ export function perkLockedMessage(perk: Perk): string {
 
 /** 크레딧 쓰는 곳 (요금제 화면 표). 블로그는 범위 밖이라 뺌 (2026-11-18) */
 export const CREDIT_USES: { label: string; credits: number }[] = [
-  { label: "새 홍보물 · 포스터·SNS 피드 (디자인 2개 + 2개 더 받기)", credits: CREDIT_COST.full },
+  { label: "새 홍보물 · 포스터·SNS 피드 (시안 2개 + 다른 시안 2개 더 보기)", credits: CREDIT_COST.full },
   { label: "안내문 홍보물 · 휴무·시간표·가격표 등 (디자인 2개 중 고르기)", credits: CREDIT_COST.fullNotice },
   { label: "무료 체험 홍보물 (디자인 2개 중 고르기, 무료 체험에만)", credits: CREDIT_COST.fullTrial },
-  { label: "이 칸 다시 받기 (디자인 한 칸)", credits: CREDIT_COST.redraw },
-  { label: "글자·위치 고치기 (한 장, 물건·글자를 따로 옮기고 고치기 · 한 번 연 장은 다시 무료)", credits: CREDIT_COST.split },
+  { label: "이 시안 다시 만들기 (한 장)", credits: CREDIT_COST.redraw },
+  { label: "글자·위치 수정하기 (한 장, 물건·글자를 따로 옮기고 고치기 · 한 번 연 장은 다시 무료)", credits: CREDIT_COST.split },
   { label: "고치기 화면 · 사진 속 물건 따로 옮기기 (누른 물건 하나)", credits: CREDIT_COST.detach },
   // 사진 편집기 (2026-11-20 P-030)
   { label: "사진 편집 · 배경 지우기 (상품만 오리기)", credits: CREDIT_COST.photoCut },

@@ -253,7 +253,8 @@ export function FullResults({ job, saved, onCredits, onSaved, onProgress }: { jo
               {s.status !== "loading" && (
                 <button type="button" onClick={() => void draw(i, s.look, false, s.status === "error")} className="press inline-flex h-9 items-center rounded-btn px-2 text-sm text-muted hover:bg-subtle hover:text-ink">
                   {/* 검사를 못 통과한 칸은 서버가 쿠폰을 돌려줘 무료, 다 그린 칸은 한 장 다시 그리기 크레딧 */}
-                  {s.status === "error" ? "다시 받기" : `이 칸 다시 받기 · ${fmtCredits(CREDIT_COST.redraw)}크레딧`}
+                  {/* 2026-11-25 컨설팅 → 사용자: 버튼 이름을 하는 일대로 ("이 시안 다시 만들기" · "다른 시안 2개 더 보기" · "글자·위치 수정하기") */}
+                  {s.status === "error" ? "다시 만들기" : `이 시안 다시 만들기 · ${fmtCredits(CREDIT_COST.redraw)}크레딧`}
                 </button>
               )}
             </div>
@@ -263,7 +264,7 @@ export function FullResults({ job, saved, onCredits, onSaved, onProgress }: { jo
       </ul>
       {waiting > 0 && (
         <button type="button" onClick={more} className="press h-12 w-full rounded-btn border border-line bg-white text-base font-medium text-ink hover:bg-subtle">
-          {`디자인 ${waiting}개 더 받기${ticketLive ? "" : ` · ${fmtCredits(CREDIT_COST.redraw * waiting)}크레딧`}`}
+          {`다른 시안 ${waiting}개 더 보기${ticketLive ? "" : ` · ${fmtCredits(CREDIT_COST.redraw * waiting)}크레딧`}`}
         </button>
       )}
 
@@ -285,9 +286,9 @@ export function FullResults({ job, saved, onCredits, onSaved, onProgress }: { jo
                     {`수정 화면 준비 중 · ${elapsedLabel(now - editing.at)}`}
                   </>
                 ) : edits.current[picked] ? (
-                  "글자·위치 고치기"
+                  "글자·위치 수정하기"
                 ) : (
-                  `글자·위치 고치기 · ${fmtCredits(CREDIT_COST.split)}크레딧`
+                  `글자·위치 수정하기 · ${fmtCredits(CREDIT_COST.split)}크레딧`
                 )}
               </button>
               <button type="button" onClick={() => void download(picked)} className="press inline-flex h-11 items-center rounded-btn bg-brand-700 px-5 text-sm font-medium text-white hover:bg-brand-800">
