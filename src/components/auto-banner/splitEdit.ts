@@ -7,6 +7,13 @@ import type { SavePayload } from "./designsClient";
  * 판 = 원본 크기 그대로(px-가로x세로), 맨 아래 = 물건을 지운 배경(잠금), 그 위 = 물건, 맨 위 = 글자 덩어리.
  * 오린 레이어는 원본 자리·크기 그대로 둔다 (늘리거나 줄이면 화질이 바뀜). 그림은 저장할 때 서버가 비공개 저장소로 올린다.
  */
+/**
+ * 수정 화면 깨끗한 음식 층 (사진 먼저 사진에서 물건 층 오리기) 켜기.
+ * 2026-11-25 잠시 끔: 실제 사이트에서 켤 때마다(3번 중 3번) 서버 메모리 512MB 를 넘겨 서버가 다시 켜졌다 (같이 돌던 다른 요청도 끊김).
+ * 서버 메모리를 늘리는 결정(비용)이 나면 true 로.
+ */
+export const CLEAN_SPLIT_ON: boolean = false;
+
 export type SplitLayerLike = { label: string; kind: "object" | "text"; image: string; x: number; y: number; w: number; h: number };
 export type SplitResultLike = { w: number; h: number; plate: string; layers: SplitLayerLike[] };
 

@@ -10,7 +10,7 @@ import { CREDIT_COST, fmtCredits } from "@/lib/credits/plans";
 import { ITEM_LOOKS, LOOK_FAMILY, LOOK_INFO, lookTexts, paletteFor, slotLayout, type Contact, type CustomerLook, type GridCell } from "./fullEngine";
 import { saveDesign } from "./designsClient";
 import { firstShown, fullDesignPayload } from "./fullSave";
-import { editPayload, type SplitResultLike } from "./splitEdit";
+import { CLEAN_SPLIT_ON, editPayload, type SplitResultLike } from "./splitEdit";
 import { elapsedLabel } from "./makeSteps";
 import type { IndustryId } from "./brief";
 
@@ -136,7 +136,7 @@ export function FullResults({ job, saved, onCredits, onSaved, onProgress }: { jo
       if (!split) {
         const image = await blobToDataUrl(await (await fetch(s.image)).blob());
         // 사진 먼저 + 사진 디자인(고른 사진이 그대로 장면) → 물건 층은 글자 없는 그 사진에서 오린다 (2026-11-25 수정 화면 깨끗한 음식 층)
-        const photo = job.photoScene && job.photo && LOOK_FAMILY[s.look] === "photo" ? job.photo : undefined;
+        const photo = CLEAN_SPLIT_ON && job.photoScene && job.photo && LOOK_FAMILY[s.look] === "photo" ? job.photo : undefined;
         const res = await fetch("/api/auto/split", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ image, ...(photo ? { photo } : {}) }) });
         const data = (await res.json().catch(() => null)) as (SplitResultLike & { ok?: boolean; message?: string; credits?: number | null }) | null;
         if (data && "credits" in data) onCredits?.(data.credits ?? null);
