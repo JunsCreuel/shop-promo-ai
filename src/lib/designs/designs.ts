@@ -183,10 +183,24 @@ export async function saveMergedHq(user: SessionUser, id: string, name: string, 
   await bucket.file(assetPath(user.uid, id, name)).save(buf, { contentType: "image/jpeg", resumable: false, metadata: { cacheControl: "private, max-age=31536000" } });
   return `/api/designs/${id}/asset/${name}`;
 }
-/** 이 디자인으로 인쇄용 고화질을 한 번 받았다 (다음부터는 빼지 않음). 디자인 저장(update)은 이 값을 건드리지 않는다 */
-export async function markHqPaid(user: SessionUser, id: string): Promise<void> {
+/**
+ * 이 디자인의 인쇄용 고화질 "처음 한 번"을 잡는다 — 거래로 hqPaid 를 켜고, 이번 요청이 켰으면 true(빼야 함), 이미 켜져 있었으면 false.
+ * 두 요청이 거의 동시에 와도 한쪽만 true (P-008 P4, 요금제팀 13-2). 디자인 저장(update)은 이 값을 건드리지 않는다.
+ */
+export async function claimHqPaid(user: SessionUser, id: string): Promise<boolean> {
+  const ref = db.collection(COL).doc(id);
+  return db.runTransaction(async (tx) => {
+    const d = (await tx.get(ref)).data() as DesignDoc | undefined;
+    if (!d || d.uid !== user.uid) throw new HttpError(404, "not_found", "디자인을 찾을 수 없어요.");
+    if (d.hqPaid) return false;
+    tx.update(ref, { hqPaid: true });
+    return true;
+  });
+}
+/** 처음 한 번을 잡았는데 키우기가 실패하면 되돌린다 (돌려준 차감과 함께) */
+export async function releaseHqPaid(user: SessionUser, id: string): Promise<void> {
   await ownDoc(user, id);
-  await db.collection(COL).doc(id).update({ hqPaid: true });
+  await db.collection(COL).doc(id).update({ hqPaid: false });
 }
 
 export async function saveHq(user: SessionUser, id: string, name: string, buf: Buffer, alpha = false): Promise<string> {

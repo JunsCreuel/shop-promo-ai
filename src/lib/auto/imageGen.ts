@@ -296,6 +296,18 @@ async function downloadFal(url: string, maxBytes: number): Promise<{ buf: Buffer
  * 결과는 JPEG. 사진 원본은 data URI 로 넘긴다 (fal 이 받아서 처리).
  */
 const UPSCALE_MODEL = "fal-ai/seedvr/upscale/image/seamless";
+/**
+ * 키우기 전 크기 상한 (P-008 P3, 요금제팀 13-2 · 팀장 13-4): 편집기가 인쇄 크기(A2 300dpi ≈ 35MP)로 합쳐 보내면 키운 결과가 139MP·한 번에 약 505원.
+ * maxPixels 를 넘으면 비율을 지켜 줄인 JPEG, 안이면 그대로 (같은 버퍼).
+ */
+export async function capPixels(buf: Buffer, maxPixels: number): Promise<Buffer> {
+  const m = await sharp(buf).metadata();
+  const w = m.width ?? 0, h = m.height ?? 0;
+  if (!w || !h || w * h <= maxPixels) return buf;
+  const k = Math.sqrt(maxPixels / (w * h));
+  return sharp(buf).resize(Math.floor(w * k), Math.floor(h * k), { fit: "fill" }).jpeg({ quality: 95 }).toBuffer();
+}
+
 /** 사진에 투명한 곳이 있는지 (나누기의 누끼 층 WebP) */
 export async function hasAlpha(buf: Buffer): Promise<boolean> {
   return Boolean((await sharp(buf).metadata()).hasAlpha);
