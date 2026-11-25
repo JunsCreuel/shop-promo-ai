@@ -54,7 +54,8 @@ export function buildCsp({ nonce, isDev, useEmulators, payments = PAYMENTS_OPEN 
     "style-src": ["'self'", "'unsafe-inline'", ...TOSS_STATIC],
     "img-src": ["'self'", "data:", "blob:", ...IMAGE_ORIGINS, ...TOSS_STATIC, ...emulator],
     "font-src": ["'self'", "data:", ...TOSS_STATIC],
-    "connect-src": ["'self'", ...FIREBASE_AUTH_ORIGINS, ...TOSS, ...emulator, ...(isDev ? ["ws:", "wss:"] : [])],
+    // data:·blob: = 화면이 이미 가진 그림을 fetch 로 파일로 바꿀 때 (P-005 2026-11-25: 블로그 사진·메뉴판 등 다운로드가 막혔다). 밖으로 나가는 주소는 늘지 않는다
+    "connect-src": ["'self'", "data:", "blob:", ...FIREBASE_AUTH_ORIGINS, ...TOSS, ...emulator, ...(isDev ? ["ws:", "wss:"] : [])],
     "frame-src": ["'self'", ...TOSS, "https://*.firebaseapp.com", ...GOOGLE_SIGNIN_ORIGINS],
     "object-src": ["'none'"],
     "base-uri": ["'self'"],
