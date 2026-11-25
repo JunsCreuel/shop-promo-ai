@@ -6,7 +6,6 @@ import { draftImage } from "@/components/admin/draftCanvas";
 import { draftTexts, type DraftInput } from "@/components/admin/fullDraft";
 import { briefSituationText, ownCopy, type Brief } from "./brief";
 import { draftFrom, FULL_SIZE_ASPECT, isFullSize, LOOK_INFO, lookImage, paletteFor, type CustomerLook } from "./fullEngine";
-import { LookSketch } from "./LookSketch";
 import { SIZE_SHORT, type Purpose, type ShopInput } from "./options";
 
 /**
@@ -74,20 +73,17 @@ export function LivePreview(p: { size: string; brief: Brief; shop: ShopInput; pu
     // eslint-disable-next-line react-hooks/exhaustive-deps -- key 가 밑그림 내용 전체
   }, [key]);
 
-  const unique = [...new Set(p.looks)];
+  // 예시 그림이 있는 디자인만 (2026-11-25 컨설팅: 예시가 없는 디자인은 회색 자리표시가 보였음)
+  const unique = [...new Set(p.looks)].filter((id) => lookImage(id, p.brief.industry));
   // 미리보기 = 먼저 그려질 디자인 2개를 반씩 (2026-11-24 사용자 "디자인을 2가지 고르게 했으면 미리보기도 2분할로, 하나만 뜨는 게 이상해").
   // 예시 그림은 모두 세로 포스터라, 가로(16:9)·세로 긴(9:16) 온라인 크기에서는 적은 내용으로 그린 밑그림 하나 + 아래 디자인 2개 (P-031)
-  const posterShaped = aspect === "3:4" || aspect === "4:5" || aspect === "1:1";
+  // 고른 비율로 잘라 보여 준다 (2026-11-25 컨설팅: 인스타 1:1 을 골라도 세로 포스터로 보였음). 예시가 하나도 없으면 밑그림
+  const posterShaped = (aspect === "3:4" || aspect === "4:5" || aspect === "1:1") && unique.length > 0;
   const texts = draft ? draftTexts(draft).filter((t) => t !== TITLE_HOLDER) : [];
-  const lookFigure = (id: CustomerLook, cls: string) =>
-    lookImage(id, p.brief.industry) ? (
-      // eslint-disable-next-line @next/next/no-img-element -- 우리가 만든 디자인 예시 (가짜 가게)
-      <img src={lookImage(id, p.brief.industry) ?? ""} alt={`${LOOK_INFO[id].name} 예시`} className={`block w-full object-cover ${cls}`} />
-    ) : (
-      <span className="block overflow-hidden">
-        <LookSketch look={id} />
-      </span>
-    );
+  const lookFigure = (id: CustomerLook, cls: string) => (
+    // eslint-disable-next-line @next/next/no-img-element -- 우리가 만든 디자인 예시 (가짜 가게)
+    <img src={lookImage(id, p.brief.industry) ?? ""} alt={`${LOOK_INFO[id].name} 예시`} className={`block w-full object-cover object-top ${cls}`} />
+  );
   return (
     <div className="flex min-h-full flex-col gap-6 px-8 py-8">
       <div className="flex items-baseline justify-between gap-3">
@@ -99,7 +95,7 @@ export function LivePreview(p: { size: string; brief: Brief; shop: ShopInput; pu
         <ul className={`grid gap-3 ${unique.length > 1 ? "grid-cols-2" : "mx-auto w-full max-w-[340px] grid-cols-1"}`}>
           {unique.map((id) => (
             <li key={id}>
-              <figure className="overflow-hidden rounded-btn bg-white p-1.5 shadow-object">{lookFigure(id, "aspect-[4/5]")}</figure>
+              <figure className="overflow-hidden rounded-btn bg-white p-1.5 shadow-object">{lookFigure(id, ASPECT_CLASS[aspect])}</figure>
               <span className="mt-1.5 block truncate text-center text-xs text-muted">{LOOK_INFO[id].name}</span>
             </li>
           ))}
@@ -142,7 +138,7 @@ export function LivePreview(p: { size: string; brief: Brief; shop: ShopInput; pu
         </div>
       )}
 
-      {full && !posterShaped && (
+      {full && !posterShaped && unique.length > 0 && (
         <div>
           <p className="mb-3 text-sm font-medium text-ink">디자인 {unique.length}장</p>
           <ul className="grid grid-cols-2 gap-2">
