@@ -199,3 +199,60 @@ export function fitClean(poster: Rect, posterSize: Size, clean: Rect, cleanSize:
   const w = Math.round(clean.w * s), h = Math.round(clean.h * s);
   return { x: Math.round(pcx - w / 2), y: Math.round(pcy - h / 2), w, h };
 }
+
+/**
+ * 물건 마스크 안쪽 구멍 채우기 (2026-11-25 실제 사이트 솥밭식당): 오리는 모델이 밥알 사이·뚝배기 속 찌개를 빈칸으로 남겨
+ * 물건 층에 구멍이 나고 배경에는 찌개가 남아 유령 그릇이 그려졌다. 그림 가장자리에서 빈칸(8 이하)으로 이어 갈 수 없는 빈칸 = 둘러싸인 구멍 → 255.
+ */
+export function fillHoles(mask: Uint8Array, w: number, h: number): Uint8Array {
+  const outside = new Uint8Array(w * h);
+  const queue = new Int32Array(w * h);
+  let head = 0, tail = 0;
+  const push = (i: number) => {
+    if (outside[i] || mask[i] > 8) return;
+    outside[i] = 1;
+    queue[tail++] = i;
+  };
+  for (let x = 0; x < w; x++) {
+    push(x);
+    push((h - 1) * w + x);
+  }
+  for (let y = 0; y < h; y++) {
+    push(y * w);
+    push(y * w + w - 1);
+  }
+  while (head < tail) {
+    const i = queue[head++], x = i % w;
+    if (x > 0) push(i - 1);
+    if (x < w - 1) push(i + 1);
+    if (i >= w) push(i - w);
+    if (i < (h - 1) * w) push(i + w);
+  }
+  const out = mask.slice();
+  for (let i = 0; i < out.length; i++) if (!outside[i] && out[i] <= 8) out[i] = 255;
+  return out;
+}
+
+/**
+ * 깨끗한 층(RGBA, lw×lh, 포스터 좌표 ox·oy 에 놓임)과 포스터 같은 자리(RGB, w×h) 색 차이의 가운데 값 (0~255, 셀 것이 없으면 255).
+ * 실제 사이트 (2026-11-25): 같은 음식 6~7, 사진에 없는 배지 자리 82. 가운데 값이라 음식 위 일부에 글자가 얹혀 있어도 흔들리지 않는다.
+ */
+export function medianGap(layer: Uint8Array, lw: number, lh: number, ox: number, oy: number, rgb: Uint8Array, w: number, h: number): number {
+  const hist = new Uint32Array(256);
+  let n = 0;
+  for (let y = 0; y < lh; y++) {
+    const Y = oy + y;
+    if (Y < 0 || Y >= h) continue;
+    for (let x = 0; x < lw; x++) {
+      const X = ox + x, i = (y * lw + x) * 4;
+      if (X < 0 || X >= w || layer[i + 3] < 200) continue;
+      const j = (Y * w + X) * 3;
+      hist[Math.round((Math.abs(layer[i] - rgb[j]) + Math.abs(layer[i + 1] - rgb[j + 1]) + Math.abs(layer[i + 2] - rgb[j + 2])) / 3)]++;
+      n++;
+    }
+  }
+  if (!n) return 255;
+  let seen = 0;
+  for (let v = 0; v < 256; v++) if ((seen += hist[v]) * 2 >= n) return v;
+  return 255;
+}

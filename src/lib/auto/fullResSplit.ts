@@ -2,7 +2,7 @@ import "server-only";
 import sharp from "sharp";
 import { falClient } from "./imageGen";
 import { AUTO_MODEL, getClient } from "./analyze";
-import { blendPlate, boxMask, fitClean, knockOutBackground, parseTargets, softenMask, toPixelBox, type SplitKind, type SplitTarget } from "./splitTargets";
+import { blendPlate, boxMask, fillHoles, fitClean, knockOutBackground, medianGap, parseTargets, softenMask, toPixelBox, type SplitKind, type SplitTarget } from "./splitTargets";
 
 /**
  * 원본 크기로 나누기 시험 (2026-11-19 사용자 "포토샵 느낌으로 오브제를 집어 옮기고, 글자도 넣고 지우되 화질이 깨지면 안 된다").
@@ -27,6 +27,8 @@ const POINT_MODEL = "fal-ai/sam2/image";
 const BOX_PAD = 0.08;
 /** 깨끗한 사진에서 오릴 때는 넉넉히 — 포스터가 사진 가장자리를 조금 잘라 같은 음식이 조금 옮겨 있다 */
 const CLEAN_PAD = 0.2;
+/** 깨끗한 층과 포스터 같은 자리 색 차이(가운데 값)가 이보다 크면 다른 것을 잡은 것 — 실제 사이트 같은 음식 6~7, 사진에 없는 배지 82 */
+const CLEAN_GAP = 30;
 
 const PICK = `This image is a finished promotional poster. The shop owner wants to edit it like in Photoshop: pick up separate elements and move them around.
 List the separate elements worth moving, at most 6, most important first.
@@ -200,13 +202,18 @@ async function loadImage(dataUrl: string): Promise<Loaded> {
  * 포스터에서 오린 물건에는 위에 얹힌 글자 자국이 딸려 온다 → 사진 먼저로 고른 글자 없는 사진(같은 장면)에서 같은 네모·같은 말로 다시 오려
  * 포스터 물건 자리에 맞춘다 (splitTargets fitClean). 못 오리거나 못 맞추면 null — 포스터에서 오린 것 그대로.
  */
-async function cleanLayer(clean: Loaded, t: SplitTarget, poster: Omit<FullResLayer, "label" | "kind">, w: number, h: number): Promise<Omit<FullResLayer, "label" | "kind"> | null> {
-  const mask = await maskFor(clean.url, t, clean.w, clean.h, CLEAN_PAD);
-  const cut = mask ? await cutout(clean.rgb, mask, clean.w, clean.h, "object") : null;
+async function cleanLayer(clean: Loaded, t: SplitTarget, poster: Omit<FullResLayer, "label" | "kind">, rgb: Buffer, w: number, h: number): Promise<Omit<FullResLayer, "label" | "kind"> | null> {
+  const raw = await maskFor(clean.url, t, clean.w, clean.h, CLEAN_PAD);
+  const cut = raw ? await cutout(clean.rgb, fillHoles(raw, clean.w, clean.h), clean.w, clean.h, "object") : null;
   const fit = cut ? fitClean(poster, { w, h }, cut, { w: clean.w, h: clean.h }) : null;
   if (!cut || !fit) return null;
   const src = Buffer.from(cut.image.slice(cut.image.indexOf(",") + 1), "base64");
-  const webp = fit.w === cut.w && fit.h === cut.h ? src : await sharp(src).resize(fit.w, fit.h, { fit: "fill" }).webp({ lossless: true }).toBuffer();
+  const px = await sharp(src).resize(fit.w, fit.h, { fit: "fill" }).ensureAlpha().raw().toBuffer();
+  // 사진에 없는 것(포스터에만 그린 배지 등)을 같은 네모로 잡았는지: 포스터 같은 자리 색과 비교 (2026-11-25 실제 사이트 배지 자리에 벽 얼룩)
+  const gap = medianGap(px, fit.w, fit.h, fit.x, fit.y, rgb, w, h);
+  console.info("[auto/split] 깨끗한 층", t.label, `차이 ${gap}`);
+  if (gap > CLEAN_GAP) return null;
+  const webp = await sharp(px, { raw: { width: fit.w, height: fit.h, channels: 4 } }).webp({ lossless: true }).toBuffer();
   return { image: `data:image/webp;base64,${webp.toString("base64")}`, x: fit.x, y: fit.y, w: fit.w, h: fit.h, cover: poster.cover };
 }
 
@@ -254,14 +261,17 @@ export async function splitFullRes(input: { image: string; hint?: string; plate?
   const cut = await Promise.all(
     targets.map(async (t) => {
       try {
-        const mask = await maskFor(imageUrl, t, w, h);
+        const raw = await maskFor(imageUrl, t, w, h);
+        // 깨끗한 사진이 있으면 물건 안쪽 구멍도 지운다 — 뚝배기 속 찌개가 배경에 남아 유령 그릇이 그려졌다 (2026-11-25 실제 사이트).
+        // 사진이 없는 예전 포스터는 그대로 (구멍 자리에 글자가 얹혀 있을 수 있어 채우면 글자 자국이 층에 딸려 온다)
+        const mask = raw && clean && t.kind === "object" ? fillHoles(raw, w, h) : raw;
         const layer = mask ? await cutout(rgb, mask, w, h, t.kind) : null;
         if (!layer || !mask) {
           misses.push(t.label);
           return null;
         }
-        // 지울 자리는 포스터에서 오린 마스크 그대로, 올려 놓는 물건만 깨끗한 사진에서
-        const fresh = clean && t.kind === "object" ? await cleanLayer(clean, t, layer, w, h).catch(() => null) : null;
+        // 지울 자리는 포스터에서 오린 마스크, 올려 놓는 물건만 깨끗한 사진에서
+        const fresh = clean && t.kind === "object" ? await cleanLayer(clean, t, layer, rgb, w, h).catch(() => null) : null;
         return { t, mask, layer: fresh ?? layer, cleaned: Boolean(fresh) };
       } catch {
         misses.push(t.label);
