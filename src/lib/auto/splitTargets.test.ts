@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { MAX_TARGETS, blendPlate, boxMask, fillHoles, fitClean, knockOutBackground, medianGap, parseTargets, softenMask, toPixelBox } from "./splitTargets";
+import { MAX_TARGETS, blendPlate, boxMask, fillHoles, fitClean, knockOutBackground, medianGap, parseTargets, softenMask, toPixelBox, trimEdges } from "./splitTargets";
 
 /**
  * 원본 크기로 나누기 시험 (2026-11-19 사용자 "포토샵 느낌으로 옮기고 고치되 화질이 깨지면 안 된다"):
@@ -321,5 +321,58 @@ describe("구멍 채우기는 물건 네모 둘레만 본다 (2026-11-25 서버 
     expect(out[6 * W + 24]).toBe(0); // 트인 컵 안
     expect(out[17 * W + 5]).toBe(0); // 그릇 아래 바깥
     expect(out[3 * W + 14]).toBe(0); // 두 물건 사이
+  });
+});
+
+/**
+ * P-004 (A) 떼어낸 물체 가장자리에 원래 배경이 남는 현상 (2026-11-25 실제 사이트 담솥한상 제육볶음: 공깃밥 왼쪽 가장자리에 검은 탁자 조각,
+ * 팬 고기 둘레에 팬 조각). 오리는 모델이 가장자리 바깥 배경을 같이 잡는다 → 가장자리 띠 안에서 "물건을 지운 배경과 같은 색"인 픽셀은 지운다.
+ */
+describe("물건 층 가장자리의 배경 조각 지우기", () => {
+  const LW = 30, LH = 30, W = 40, H = 40, OX = 5, OY = 5;
+  const BG: [number, number, number] = [40, 28, 22]; // 어두운 탁자
+  const RED: [number, number, number] = [200, 60, 40];
+  const plate = () => {
+    const p = new Uint8Array(W * H * 3);
+    for (let i = 0; i < W * H; i++) p.set(BG, i * 3);
+    return p;
+  };
+  const layer = () => {
+    const l = new Uint8Array(LW * LH * 4);
+    // 빨간 물건 x 5~24, y 5~24
+    for (let y = 5; y < 25; y++) for (let x = 5; x < 25; x++) l.set([...RED, 255], (y * LW + x) * 4);
+    // 왼쪽에 붙은 탁자 조각 x 1~4, y 10~15 (배경색, 불투명)
+    for (let y = 10; y < 16; y++) for (let x = 1; x < 5; x++) l.set([...BG, 255], (y * LW + x) * 4);
+    return l;
+  };
+  const a = (l: Uint8Array, x: number, y: number) => l[(y * LW + x) * 4 + 3];
+
+  it("가장자리에 붙은 배경색 조각은 투명하게, 물건은 그대로", () => {
+    const out = trimEdges(layer(), LW, LH, OX, OY, plate(), W, H, { band: 6, tol: 14 });
+    expect(a(out, 2, 12)).toBe(0); // 탁자 조각
+    expect(a(out, 4, 12)).toBe(0);
+    expect(a(out, 5, 12)).toBe(255); // 물건 가장자리
+    expect(a(out, 15, 15)).toBe(255); // 물건 안
+  });
+
+  it("가장자리에서 먼 안쪽은 배경색과 같아도 지우지 않는다 (물건 무늬)", () => {
+    const l = layer();
+    l.set([...BG, 255], (15 * LW + 15) * 4); // 물건 한가운데 어두운 점
+    const out = trimEdges(l, LW, LH, OX, OY, plate(), W, H, { band: 6, tol: 14 });
+    expect(a(out, 15, 15)).toBe(255);
+  });
+
+  it("배경과 조금 다른 색(차이가 tol~2tol)은 반쯤 투명하게", () => {
+    const l = layer();
+    l.set([BG[0] + 21, BG[1] + 21, BG[2] + 21, 255], (12 * LW + 2) * 4); // 차이 21 → (21-14)/14 = 50%
+    const out = trimEdges(l, LW, LH, OX, OY, plate(), W, H, { band: 6, tol: 14 });
+    expect(a(out, 2, 12)).toBeGreaterThan(100);
+    expect(a(out, 2, 12)).toBeLessThan(155);
+  });
+
+  it("원본은 바꾸지 않는다", () => {
+    const l = layer();
+    trimEdges(l, LW, LH, OX, OY, plate(), W, H, { band: 6, tol: 14 });
+    expect(a(l, 2, 12)).toBe(255);
   });
 });
