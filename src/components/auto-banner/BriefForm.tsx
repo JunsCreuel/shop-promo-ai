@@ -348,6 +348,8 @@ export function BriefForm(p: Props) {
   // 1단계: 고른 묶음은 한 줄로 접고 다음 묶음을 연다 (2026-11-25 P-002 측정: 한 화면에 세 묶음을 쌓아 휴대폰 3.2화면, 고른 뒤 어디로 가는지 안 보였음).
   // 가입 질문에서 고른 업종·이어 쓰던 상황은 처음부터 접어 둔다. 상품은 포스터가 미리 골라져 있어도 사장님이 누르기 전까지 펴 둔다
   const [folded, setFolded] = useState<Record<Part, boolean>>(() => ({ industry: Boolean(p.brief.industry), goods: false, situation: Boolean(p.brief.situation) }));
+  // 1단계 마지막 묶음을 고르면 고른 표시를 잠깐 보인 뒤 2단계로 (AutoCreate submit 이 업종 확인 · 맨 위로)
+  const advance = () => window.setTimeout(p.onSubmit, 250);
   const fold = (part: Part, on: boolean) => {
     setFolded((f) => ({ ...f, [part]: on }));
     if (!on) return;
@@ -382,7 +384,11 @@ export function BriefForm(p: Props) {
         onClick={() => {
           p.onSize(g.id);
           // 인스타 피드는 비율을 마저 고르도록 펴 둔다
-          if (g.id !== "sns") fold("goods", true);
+          if (g.id !== "sns") {
+            fold("goods", true);
+            // 개인 탭은 상품이 마지막 묶음 → 바로 2단계로
+            if (p.personal) advance();
+          }
         }}
         disabled={Boolean(lock)}
         aria-pressed={on}
@@ -412,6 +418,7 @@ export function BriefForm(p: Props) {
           onClick={() => {
             p.onSize(id);
             fold("goods", true);
+            if (p.personal) advance();
           }}
           className={`press h-10 rounded-btn border px-4 text-sm font-medium ${p.size === id ? "border-ink text-ink" : "border-line text-body hover:border-ink"}`}>
           {label}
@@ -634,6 +641,9 @@ export function BriefForm(p: Props) {
                               p.onBrief({ situation: on ? "" : x.id });
                               if (!on) p.onPurpose(x.purpose);
                               fold("situation", !on);
+                              // 마지막 묶음을 고르면 바로 2단계로 (2026-11-25 P-002 팀장 결정 ⑥: 누름 5 → 4, 상품은 미리 접지 않음).
+                              // 넓은 화면에서 상품을 아직 안 골랐으면 넘기지 않는다 (오른쪽 미리보기의 다음으로)
+                              if (!on && folded.goods) advance();
                             }}
                             aria-pressed={on}
                             className={`relative flex items-center gap-3 rounded-btn text-left transition-colors duration-150 ${on ? "border-2 border-ink px-[11px] py-[9px]" : "border border-line px-3 py-2.5 hover:border-ink"}`}
