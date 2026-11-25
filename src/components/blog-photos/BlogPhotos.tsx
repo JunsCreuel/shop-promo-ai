@@ -4,7 +4,8 @@ import { useState } from "react";
 import { Textarea } from "@/components/ui/Textarea";
 import { useSaveFiles, type SaveFile } from "@/components/ui/saveFiles";
 import { reportCredits } from "@/components/auto-banner/aiClient";
-import { BLOG_PHOTOS_FREE, CREDIT_COST, blogPhotosAllowed, fmtCredits, perkLabel, type CreditStatus } from "@/lib/credits/plans";
+import { BLOG_PHOTOS_FREE, blogPhotosAllowed, fmtCredits, perkLabel, type CreditStatus } from "@/lib/credits/plans";
+import { accountOf, remainLabel, usedTail } from "@/components/auto-banner/usage";
 import { BLOG_TEXT_MAX, type BlogSpot } from "./paragraphs";
 import { UPCOMING_LABEL } from "@/config/site";
 import { blobFrom } from "@/lib/blobFrom";
@@ -101,15 +102,15 @@ export function BlogPhotos({ initialCredits }: { initialCredits: CreditStatus | 
     return out;
   }
 
-  const credit = credits && !credits.unlimited && (
-    <span className="text-sm tabular-nums text-body">
-      크레딧 <b className="font-bold text-ink">{fmtCredits(credits.balance)}</b>
-    </span>
-  );
+  // 손님 화면 단위 = 이용 횟수 (팀장 결정, 요금제팀 P-003 7-4): 체험 "무료 체험 1건/다 씀" · 등급 "새 홍보물 n건" · 관리자 안 보임
+  const account = accountOf(credits);
+  const remain = remainLabel(account, credits?.balance ?? null);
+  const credit = remain && <span className="text-sm tabular-nums text-body">{remain}</span>;
 
   if (plan && !editing) {
     const done = plan.spots.filter((s) => photos[s.after]?.status === "done").length;
-    const redrawCost = unlimited || freeLeft > 0 ? "" : ` ${CREDIT_COST.blogPhoto}`;
+    // 무료 다시 그리기(쿠폰 6장)를 다 쓰면 "· 1번 사용"
+    const redrawCost = unlimited || freeLeft > 0 ? "" : usedTail(account, "1번");
     return (
       <div className="mx-auto max-w-[720px] px-5 pb-16 pt-8">
         <div className="flex flex-wrap items-center justify-between gap-3">
@@ -204,11 +205,7 @@ export function BlogPhotos({ initialCredits }: { initialCredits: CreditStatus | 
             {locked} · 요금제
           </a>
         ) : (
-          !unlimited && (
-            <span className="text-sm tabular-nums text-body">
-              <b className="mr-0.5 text-lg font-bold text-ink">{fmtCredits(CREDIT_COST.blogPhotos)}</b>크레딧
-            </span>
-          )
+          !unlimited && <span className="text-sm text-body">블로그 사진 1번 사용</span>
         )}
         <button
           type="button"

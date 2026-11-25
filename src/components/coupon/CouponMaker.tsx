@@ -8,7 +8,9 @@ import { reportCredits } from "@/components/auto-banner/aiClient";
 import { canvasSansFamily, loadCanvasSans, loadFontFor } from "@/components/banner-editor/fonts";
 import { exportPixels, screenPixels } from "@/components/banner-editor/templates";
 import { addWatermark } from "@/components/banner-editor/watermark";
-import { CREDIT_COST, fmtCredits, watermarkOn, type CreditStatus } from "@/lib/credits/plans";
+import { watermarkOn, type CreditStatus } from "@/lib/credits/plans";
+import { TRIAL_LOCK_LABEL, trialLocked } from "@/lib/credits/trialLock";
+import { accountOf, remainLabel, usedTail } from "@/components/auto-banner/usage";
 import { POSTER_TONES, type PosterToneId } from "@/components/photo-poster/composePhotoPoster";
 import type { ShopProfile } from "@/lib/profile/types";
 import { COUPON_KINDS, STAMP_COUNTS, composeCoupon, couponKey, type CouponInput } from "./composeCoupon";
@@ -34,8 +36,11 @@ export default function CouponMaker({ initialCredits, initialShop }: { initialCr
   const set = (patch: Partial<CouponInput>) => setC((x) => ({ ...x, ...patch }));
   const item = useMemo(() => composeCoupon(c), [c]);
   const key = couponKey(c);
-  const unlimited = !credits || credits.unlimited;
   const mark = Boolean(credits && !credits.unlimited && watermarkOn(credits.plan));
+  // 이용 횟수 표시 (usage.ts) · 무료 체험 잠금 (P-008 R1)
+  const account = accountOf(credits);
+  const remain = remainLabel(account, credits?.balance ?? null);
+  const locked = Boolean(credits && trialLocked(credits));
   const ready = Boolean(c.shop.trim()) && (c.kind === "stamp" ? Boolean(c.reward.trim()) : Boolean(c.amount.trim()));
 
   const fontKey = item.layers.map((l) => (l.kind === "text" ? `${l.fontWeight}${l.text}` : "")).join("");
@@ -79,11 +84,8 @@ export default function CouponMaker({ initialCredits, initialShop }: { initialCr
     <div className="mx-auto max-w-[1120px] px-5 pb-16 pt-8">
       <div className="flex items-center justify-between gap-3">
         <h1 className="font-display text-xl font-bold xl:text-2xl">쿠폰</h1>
-        {credits && !credits.unlimited && (
-          <span className="text-sm tabular-nums text-body">
-            크레딧 <b className="font-bold text-ink">{fmtCredits(credits.balance)}</b>
-          </span>
-        )}
+        {/* 손님 화면 단위 = 이용 횟수 (팀장 결정, 요금제팀 P-003 7-4): 체험 "무료 체험 1건/다 씀" · 등급 "새 홍보물 n건" · 관리자 안 보임 */}
+        {remain && <span className="text-sm tabular-nums text-body">{remain}</span>}
       </div>
       <div className="mt-8 grid grid-cols-[minmax(0,1fr)] gap-10 lg:grid-cols-[minmax(0,1fr)_minmax(0,480px)]">
         <div className="space-y-7">
@@ -176,8 +178,9 @@ export default function CouponMaker({ initialCredits, initialShop }: { initialCr
           )}
           <div className="mt-5 flex flex-wrap items-center justify-end gap-3">
             {retry}
-            <button type="button" disabled={!ready || busy} onClick={() => void download()} className="press h-11 rounded-btn bg-brand-700 px-6 text-sm font-medium text-white hover:bg-brand-800 active:bg-brand-900 disabled:opacity-40">
-              {busy ? "준비 중…" : unlimited || paid === key ? "다운로드" : `다운로드 · ${fmtCredits(CREDIT_COST.coupon)}크레딧`}
+            {/* 무료 체험은 쿠폰이 체험 몫을 먹지 않게 잠금 (P-008 R1, 서버도 막음) */}
+            <button type="button" disabled={!ready || busy || locked} onClick={() => void download()} className="press h-11 rounded-btn bg-brand-700 px-6 text-sm font-medium text-white hover:bg-brand-800 active:bg-brand-900 disabled:opacity-40">
+              {busy ? "준비 중…" : locked ? `다운로드 · ${TRIAL_LOCK_LABEL}` : paid === key ? "다운로드" : `다운로드${usedTail(account, "쿠폰 1건")}`}
             </button>
           </div>
         </div>
