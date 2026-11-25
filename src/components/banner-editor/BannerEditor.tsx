@@ -1000,6 +1000,8 @@ export default function BannerEditor({
               </Stage>
               {watermark && <div aria-hidden className="pointer-events-none absolute inset-0" style={{ backgroundImage: WATERMARK_BG }} />}
               <FixOverlay tool={tool} w={size.width} h={size.height} scale={scale} onPick={(x, y) => void detachNow(x, y)} />
+              {/* 내 디자인을 읽는 동안 (빈 판 대신) */}
+              {!ready && <span className="absolute inset-0 flex items-center justify-center bg-white text-sm text-muted">불러오는 중…</span>}
               {/* 누른 자리 표시 (떼어 옮길 물건) */}
               {pickAt && !selected && (
                 <span
