@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import { errorNote } from "@/lib/errorRef";
 import { z } from "zod";
 import { requireApiUser } from "@/lib/auth/guards";
-import { chargeCredits, creditsForResponse, refundCredits, type Charge } from "@/lib/credits/credits";
+import { chargeCredits, creditsForResponse, refundCredits, ticketRendersLeft, type Charge } from "@/lib/credits/credits";
 import { HttpError, handleRouteError, jsonError, readJson } from "@/lib/http";
 import { clientIpFrom } from "@/lib/security/clientIp";
 import { rateLimit } from "@/lib/security/rateLimit";
@@ -32,6 +32,11 @@ const IMAGE = /^data:image\/(?:jpeg|png);base64,[A-Za-z0-9+/=]+$/;
 const bodySchema = z.object({
   /** 새 홍보물 쿠폰 (분석 때 받은 것) */
   ticket: z.string().max(60).optional(),
+  /**
+   * 쿠폰 칸으로 무료일 때만 그린다 (P-008 R3 2026-11-25): 칸이 0 이면 크레딧을 빼지 않고 409 + rendersLeft 0.
+   * 화면은 "다시 만들기" 등을 먼저 이렇게 보내고, 409 면 버튼에 "1번 사용"을 붙여 다시 누르게 한다 (표시 없이 150 이 빠지던 것)
+   */
+  ticketOnly: z.boolean().default(false),
   image: z.string().max(7_000_000).regex(IMAGE),
   // 격자 카탈로그는 칸마다 이름·가격이 따로 들어가 글이 많다 (2026-11-22, 6칸 = 12줄 + 제목·가게)
   texts: z.array(z.string().trim().min(1).max(40)).min(1).max(18),
@@ -70,7 +75,10 @@ export async function POST(request: Request) {
   // 실제 원가 계량 (2026-11-24): 글자 검사에서 떨어진 그림·다시 그린 그림·오류 난 요청도 센다. 관리자 응답에 싣고, 통계에는 모두 저장
   const meter = newMeter();
   let costDone = false;
+  let ticket: string | undefined;
   const user = await requireApiUser().catch((e) => e as Error);
+  // 남은 쿠폰 칸 수를 응답에 싣는다 (P-008 R3: 화면이 "다시 만들기"에 "1번 사용"을 미리 붙이려고). 못 읽으면 null
+  const left = async () => ({ rendersLeft: user instanceof Error ? null : await ticketRendersLeft(user, ticket).catch(() => null) });
   try {
     if (user instanceof Error) throw user;
     const body = await readJson(request, bodySchema);
@@ -82,7 +90,8 @@ export async function POST(request: Request) {
     const [perIp, global] = await Promise.all([rateLimit(`autofull:ip:${ip}`, PER_IP_PER_DAY, DAY), rateLimit("autofull:global", GLOBAL_PER_DAY, DAY)]);
     if (!perIp.ok || !global.ok) throw new HttpError(429, "quota_exceeded", "오늘 만들 수 있는 횟수를 다 썼어요. 내일 다시 해 주세요.");
 
-    charge = await chargeCredits(user, "redraw", body.ticket);
+    ticket = body.ticket;
+    charge = await chargeCredits(user, "redraw", body.ticket, { ticketOnly: body.ticketOnly });
     look = body.look;
     const photo = PHOTO_LOOKS.includes(body.look) ? body.photo : undefined;
     const out = await withMeter(meter, () => fullRender({ image: body.image, texts: body.texts, art: "collage", subject: body.subject, industry: body.industry, aspect: body.aspect, layout: body.layout, price: body.price, was: body.was, look: body.look, photo, /* 큰 배경 영문은 카페 매거진 커버에만 (2026-11-25 사용자 "장식 영문은 기본으로 빼") */ bigWord: body.look === "studio" && body.industryId === "cafe" ? body.bigWord : "", items: ITEM_LOOKS.has(body.look) ? body.items.filter((it) => body.texts.includes(it.name) && body.texts.includes(it.price)) : [], noMood: body.noMood || Boolean(sit?.noMood), situation: sit ? { id: sit.id, label: sit.label, hero: sit.hero } : undefined, photoScene: Boolean(photo) && body.photoScene && LOOK_FAMILY[body.look] === "photo", industryId: body.industryId, variant: body.variant, once: body.once.filter((o) => body.texts.some((t) => t.includes(o))) }));
@@ -95,18 +104,20 @@ export async function POST(request: Request) {
       charge = null;
       // 관리자에게만 탈락 이유를 같이 준다 (2026-11-20 예시 그림 시험: 휴무 안내가 계속 떨어지는 이유를 보려고). 손님 화면에는 안 나감
       const detail = user.role === "manager" ? { detail: { readError: out.readError ?? "", missing: out.missing, extraNumbers: out.extraNumbers, priceIssues: out.priceIssues, seen: out.seen.slice(0, 30) } } : {};
-      return NextResponse.json({ ok: false, code: "text_check", message: "이 칸은 만들지 못했어요. 쓴 횟수는 돌려드렸어요.", ...detail, ...cost }, { status: 422 });
+      return NextResponse.json({ ok: false, code: "text_check", message: "이 칸은 만들지 못했어요. 쓴 횟수는 돌려드렸어요.", ...detail, ...cost, ...(await left()) }, { status: 422 });
     }
     // 무료 체험은 서버가 표시를 박아서 준다 (2026-11-25: 긴 변 1600 · 가운데 PROMO. — 깨끗한 원본은 무료 체험에 나가지 않음)
     const free = !charge.status.unlimited && watermarkOn(charge.status.plan);
     const image = free ? await freeMark(out.image) : out.image;
-    return NextResponse.json({ ok: true, image, ...(free ? { marked: true } : {}), ...creditsForResponse(charge), ...cost });
+    return NextResponse.json({ ok: true, image, ...(free ? { marked: true } : {}), ...creditsForResponse(charge), ...cost, ...(await left()) });
   } catch (err) {
+    // ticketOnly 인데 쿠폰 칸이 없음 (P-008 R3): 그리지도 빼지도 않았다 → 원가 기록 없이 409 + 남은 칸 0
+    if (err instanceof HttpError && err.status === 409 && !charge) return NextResponse.json({ ok: false, code: err.code, message: err.message, rendersLeft: 0 }, { status: 409 });
     const refunded = Boolean(charge);
     if (!costDone) await recordCost(user instanceof Error ? null : user, "full", meter, "err", look);
     if (charge && !(user instanceof Error)) await refundCredits(user, charge);
     if (err instanceof HttpError) return handleRouteError(err);
     const code = String((err as { status?: unknown }).status ?? (err instanceof Error ? err.message.slice(0, 20) : "api"));
-    return handleRouteError(new HttpError(502, "internal_error", `이 칸은 만들지 못했어요.${refunded ? " 쓴 횟수는 돌려드렸어요." : ""}${errorNote("auto/full", code)}`));
+    return NextResponse.json({ ok: false, code: "internal_error", message: `이 칸은 만들지 못했어요.${refunded ? " 쓴 횟수는 돌려드렸어요." : ""}${errorNote("auto/full", code)}`, ...(await left()) }, { status: 502 });
   }
 }

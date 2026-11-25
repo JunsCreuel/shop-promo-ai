@@ -7,6 +7,7 @@ import { HttpError } from "@/lib/http";
 import type { SessionUser } from "@/lib/types";
 import { BLOG_PHOTOS_FREE, CREDIT_COST, FULL_TICKET_MS, parsePlan, planCard, type CreditAction, type CreditStatus } from "./plans";
 import { decideTrial, emptyGate, ipKey, outOfCreditsMessage, readGate } from "./trialGate";
+import { rendersLeftOf, type RenderTicket } from "./rendersLeft";
 import { todayIn } from "@/lib/locale/format";
 
 /**
@@ -234,4 +235,11 @@ export async function refundCredits(user: SessionUser, charge: Charge): Promise<
 /** 응답에 실을 남은 크레딧 (화면 위 숫자를 바꾸려고) */
 export function creditsForResponse(c: Charge): { credits: number | null } {
   return { credits: c.status.unlimited ? null : c.status.balance };
+}
+
+/** 새 홍보물 쿠폰의 남은 칸 수 (P-008 R3, rendersLeft.ts). 관리자·쿠폰 없음 = null (화면이 "사용"을 붙이지 않음/모름) */
+export async function ticketRendersLeft(user: SessionUser, ticketId?: string): Promise<number | null> {
+  if (isUnlimited(user) || !ticketId || !/^[A-Za-z0-9_-]{10,40}$/.test(ticketId)) return null;
+  const t = (await db.collection(TICKETS).doc(ticketId).get()).data() as RenderTicket | undefined;
+  return rendersLeftOf(t, user.uid, Date.now());
 }
