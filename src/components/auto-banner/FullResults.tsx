@@ -41,6 +41,8 @@ export type FullJob = {
   /** 사장님이 적은 줄 (그림에 한 번만, 서버 되풀이 검사) */
   once?: string[];
   /** 사장님 상품 사진 (data URL) */
+  /** 사진 먼저로 고른 장면 사진이면 true — 사진 계열 디자인은 배경째 그대로 (2026-11-25) */
+  photoScene?: boolean;
   photo: string | null;
   /** 메뉴 이름·가격 (정보 패널·체크·가격 줄이 따로 받음) */
   items?: GridCell[];
@@ -165,7 +167,7 @@ export function FullResults({ job, saved, onCredits, onSaved, onProgress }: { jo
       const image = drafts.current[i] ?? (drafts.current[i] = await draftImage(job.draft, job.aspect, paletteFor(job.industry, i), layout));
       const variant = i + 4 * (tries.current[i] ?? 0);
       tries.current[i] = (tries.current[i] ?? 0) + 1;
-      const body = JSON.stringify({ ticket: useTicket ? (job.ticket ?? undefined) : undefined, image, industryId: job.industry || undefined, variant, texts: lookTexts(look, job.draft, job.items ?? [], job.contact), items: ITEM_LOOKS.has(look) ? (job.items ?? []) : [], look, aspect: job.aspect, layout, subject: job.subject, industry: job.industryEn, price: job.draft.price, was: job.draft.was, bigWord: job.bigWord, noMood: job.noMood, situation: job.situation ?? "", once: job.once ?? [], ...(job.photo ? { photo: job.photo } : {}) });
+      const body = JSON.stringify({ ticket: useTicket ? (job.ticket ?? undefined) : undefined, image, industryId: job.industry || undefined, variant, texts: lookTexts(look, job.draft, job.items ?? [], job.contact), items: ITEM_LOOKS.has(look) ? (job.items ?? []) : [], look, aspect: job.aspect, layout, subject: job.subject, industry: job.industryEn, price: job.draft.price, was: job.draft.was, bigWord: job.bigWord, noMood: job.noMood, situation: job.situation ?? "", once: job.once ?? [], ...(job.photo ? { photo: job.photo, ...(job.photoScene ? { photoScene: true } : {}) } : {}) });
       const send = () => fetch("/api/auto/full", { method: "POST", headers: { "content-type": "application/json" }, body });
       let res = await send();
       let data = (await res.json().catch(() => null)) as { ok?: boolean; image?: string; message?: string; credits?: number | null } | null;

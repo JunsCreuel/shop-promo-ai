@@ -22,7 +22,7 @@ import { PhotoFirst } from "./PhotoFirst";
 import { menuHandoffQuery } from "@/components/menu-board/handoff";
 import { BriefForm, PERSONAL_SIZES } from "./BriefForm";
 import { EMPTY_BRIEF, INDUSTRIES, briefSituationText, briefText, missingOf, ownCopy, shopForForm, type Brief, type IndustryId } from "./brief";
-import { FULL_SIZE_ASPECT, LOOK_INFO, briefLooks, draftFrom, fullCost, fullCount, gridItems, isFullSize, ownerLines, pickTitle } from "./fullEngine";
+import { FULL_SIZE_ASPECT, LOOK_INFO, briefLooks, draftFrom, fullCost, fullCount, gridItems, isFullSize, ownerLines, photoFirstLooks, pickTitle, type CustomerLook } from "./fullEngine";
 import { CLOSED_INDUSTRIES, situationById } from "./situations";
 import { MakeProgress } from "./MakeProgress";
 import { makeSteps, type SlotState } from "./makeSteps";
@@ -332,7 +332,7 @@ export default function AutoCreate({ initialName = "", initialIndustry = "", per
         draft,
         aspect: FULL_SIZE_ASPECT[fullSize],
         // 관리자 예시 그림용 (2026-11-20 상황별 예시): 주소에 ?one=1 이면 첫 디자인 한 장만 그린다 (관리자만, 손님 흐름은 그대로)
-        looks: briefLooks(brief.looks, fullCount(trial, situationById(brief.situation)), brief.industry, situationById(brief.situation)).slice(0, initialCredits?.unlimited && new URLSearchParams(window.location.search).has("one") ? 1 : 4),
+        looks: ((l: CustomerLook[]) => (photoFirst ? photoFirstLooks(l, brief.industry) : l))(briefLooks(brief.looks, fullCount(trial, situationById(brief.situation)), brief.industry, situationById(brief.situation)).slice(0, initialCredits?.unlimited && new URLSearchParams(window.location.search).has("one") ? 1 : 4)),
         industry: brief.industry,
         industryEn: r.result.design.industry ?? "",
         subject: r.result.design.subject,

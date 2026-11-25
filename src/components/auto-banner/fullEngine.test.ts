@@ -3,7 +3,7 @@ import { DRAFT_PALETTES, draftTexts, layoutDraft } from "@/components/admin/full
 import { EMPTY_SHOP } from "./options";
 import { ownCopy, EMPTY_OWN, INDUSTRIES } from "./brief";
 import { existsSync } from "node:fs";
-import { CUSTOMER_LOOKS, DEFAULT_LOOKS, FULL_SIZE_ASPECT, FULL_SIZE_IDS, EXTRA_LOOKS, INDUSTRY_AVOID, INDUSTRY_LOOKS, INDUSTRY_LOOK_REFS, INDUSTRY_PREFER, LOOK_FAMILY, LOOK_INFO, gridItems, gridTexts, lookChoices, lookTexts, draftFrom, isCustomerLook, isFullSize, lookImage, MOODS, moodLooks, moodOf, briefLooks, ownerLines, pickTitle, SITUATION_REFS, situationThumbs, slotLooks } from "./fullEngine";
+import { photoFirstLooks, CUSTOMER_LOOKS, DEFAULT_LOOKS, FULL_SIZE_ASPECT, FULL_SIZE_IDS, EXTRA_LOOKS, INDUSTRY_AVOID, INDUSTRY_LOOKS, INDUSTRY_LOOK_REFS, INDUSTRY_PREFER, LOOK_FAMILY, LOOK_INFO, gridItems, gridTexts, lookChoices, lookTexts, draftFrom, isCustomerLook, isFullSize, lookImage, MOODS, moodLooks, moodOf, briefLooks, ownerLines, pickTitle, SITUATION_REFS, situationThumbs, slotLooks } from "./fullEngine";
 import { TECH_LOOKS } from "@/components/admin/fullDraft";
 import { DRAFT_SIZES } from "@/components/admin/fullDraft";
 import { sizeById } from "@/components/banner-editor/templates";
@@ -264,6 +264,15 @@ describe("큰 제목 고르기", () => {
 });
 
 // 2026-11-22 사용자 결정 14 ③: 분위기 단어로 고르기
+// 2026-11-25 실제 사이트 사진 먼저 두 번 다: 미니멀 + 고른 사진이면 글을 하나도 그리지 않아 탈락 (머리글·제목·특징·가게 이름 모두 빠짐)
+describe("사진 먼저 디자인", () => {
+  it("미니멀은 그 업종의 다른 디자인으로 바꾸고 나머지는 그대로", () => {
+    expect(photoFirstLooks(["minimal", "bleed"], "food")).toEqual(["block", "bleed"]);
+    expect(photoFirstLooks(["studio", "macro"], "cafe")).toEqual(["studio", "macro"]);
+    expect(photoFirstLooks(["minimal", "block", "darktable", "callout"], "food")).not.toContain("minimal");
+  });
+});
+
 describe("분위기 단어", () => {
   it("단어마다 디자인 묶음, 음식·카페·헤어·네일은 듀오톤 빼기", () => {
     expect(moodLooks("clean", "academy")).toContain("minimal");

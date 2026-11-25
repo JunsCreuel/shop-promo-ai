@@ -292,6 +292,12 @@ const FREE_DESIGN = [
   "Reading order, so a passer-by gets it in two seconds: the headline at the top; the product big in the middle; the price large right next to or just below the product; the short info lines grouped together as one label, tag or badge (not scattered); the shop name once, small and centered at the top or the bottom. The texts sit directly on the photograph in its calmer areas; keep them readable with a soft natural shade or light gradient in the photo behind them or a gentle text shadow, not with solid boxes. At most three decorations in total, matching the season and theme.",
   "Photography: a real, appetizing commercial photograph with soft natural light and one cohesive palette with rich, saturated product colors; the setting stays calm and slightly out of focus so the product and texts stand out. No readable signs, menus, packaging text or brand names in the scene.",
 ];
+/**
+ * 사진 먼저로 고른 장면 사진 (2026-11-25 실제 사이트: 위에서 내려다본 돌판 사진을 골랐는데 배경을 지우고 나무 탁자 위로 옮겨 그림 → 사장님이 고른 사진이 바뀜).
+ * 사진 계열 디자인(풀 사진 등)은 배경을 지우지 않고 그 사진 그대로 쓴다. 오려 붙이는 디자인(매거진 커버·컬러 블록 등)은 예전처럼 상품만.
+ */
+const SCENE_FROM_PHOTO =
+  "The second image is the finished photograph the shop owner chose for this poster. Use it as the poster's photograph exactly as it is: the same dish, camera angle, setting, background, light and colors. Do not re-stage it, move the dish to another place, change the angle or swap the background. Fill the photo area of the layout with it (for a full-photo design, the whole poster, cropping only at the edges), and place the texts over its calmest area with strong contrast (a soft shade behind the text is fine).";
 /** E + 사장님 사진: 사진 속 상품을 그대로 다시 그린다 (2026-11-19 사용자 "실제 사진을 주면 최대한 비슷하게") */
 const PRODUCT_FROM_PHOTO =
   "The product is the one in the second image, a real photo of the shop's actual product. Recreate THAT exact product faithfully as the hero: the same container or plate shape and size ratio, the same colors, layers, toppings, garnish and details. Do not swap it for a prettier generic version. You may give it the poster's lighting and a clean new setting, but it must look like the same item a customer will receive.";
@@ -386,7 +392,7 @@ function priceLines(price: string, was: string, q: (t: string) => string): strin
   return out;
 }
 
-export type FullPromptInput = { texts: string[]; art: FullArt; subject: string; industry: string; aspect: FullAspect; layout?: DraftLayout; price?: string; was?: string; look?: FullLook; heroPhoto?: boolean; /** G 배경 큰 글자 (영어 한 단어, 비우면 안 넣음) */ bigWord?: string; /** 문구 직접 넣기 (2026-11-19): 감성 문구를 AI 가 더하지 않는다 */ noMood?: boolean; /** 상황별 홍보물 (2026-11-20) */ situation?: SituationHint; /** 주문서 업종 (2026-11-22 리서치 업종 규칙, industryDesign.ts) */ industryId?: IndustryId | ""; /** 몇 번째 칸 (다시 받기면 더 큼) — 칸마다 팔레트·사진 방향을 돌림 */ variant?: number; /** 격자 카탈로그 칸 (메뉴 이름·가격, 2026-11-22) */ items?: GridItem[] };
+export type FullPromptInput = { texts: string[]; art: FullArt; subject: string; industry: string; aspect: FullAspect; layout?: DraftLayout; price?: string; was?: string; look?: FullLook; heroPhoto?: boolean; /** 사진 먼저로 고른 장면 사진 그대로 (배경을 지우지 않음, 2026-11-25) */ photoScene?: boolean; /** G 배경 큰 글자 (영어 한 단어, 비우면 안 넣음) */ bigWord?: string; /** 문구 직접 넣기 (2026-11-19): 감성 문구를 AI 가 더하지 않는다 */ noMood?: boolean; /** 상황별 홍보물 (2026-11-20) */ situation?: SituationHint; /** 주문서 업종 (2026-11-22 리서치 업종 규칙, industryDesign.ts) */ industryId?: IndustryId | ""; /** 몇 번째 칸 (다시 받기면 더 큼) — 칸마다 팔레트·사진 방향을 돌림 */ variant?: number; /** 격자 카탈로그 칸 (메뉴 이름·가격, 2026-11-22) */ items?: GridItem[] };
 
 export function fullPrompt(input: FullPromptInput): string {
   const q = (t: string) => `"${t.replace(/"/g, "'")}"`;
@@ -441,7 +447,9 @@ function freePrompt(input: FullPromptInput, look: FullLook, q: (t: string) => st
   const hero = person || med || (PROMO_LOOKS.has(look) && !photo)
     ? ""
     : photo
-      ? PRODUCT_FROM_PHOTO
+      ? input.photoScene
+        ? SCENE_FROM_PHOTO
+        : PRODUCT_FROM_PHOTO
       : subject
         ? `The product (hero): ${subject}. (A description of what to depict, not text to draw.)`
         : `Choose the one product this ${industry} sells that the texts are about, and make it the hero.`;
@@ -684,7 +692,8 @@ async function upload(dataUrl: string): Promise<string> {
 export async function fullRender(input: FullPromptInput & { image: string; photo?: string; once?: string[] }): Promise<FullResult & { prompt: string }> {
   const look = input.look ?? "now";
   const usePhoto = Boolean(input.photo) && PHOTO_LOOKS.includes(look);
-  const hero = usePhoto ? ((await removeBackground(input.photo as string)) ?? (input.photo as string)) : null;
+  // 사진 먼저 장면 사진은 배경을 지우지 않는다 (2026-11-25)
+  const hero = usePhoto ? (input.photoScene ? (input.photo as string) : ((await removeBackground(input.photo as string)) ?? (input.photo as string))) : null;
   // F(밑그림 없이)는 그림을 넘기지 않는다
   const srcs = look === "nodraft" ? [] : await Promise.all([upload(input.image), ...(hero ? [upload(hero)] : [])]);
   const prompt = fullPrompt({ ...input, heroPhoto: Boolean(hero) });

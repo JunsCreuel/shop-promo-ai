@@ -101,6 +101,14 @@ describe("전체 렌더 지시문", () => {
 describe("사진 조건 지시문", () => {
   const base = { texts: ["생딸기 라떼", "6,500원", "오후 세시 카페"], art: "collage" as const, subject: "strawberry latte", industry: "cafe", aspect: "1:1" as const, price: "6,500원" };
 
+  // 2026-11-25 실제 사이트: 사진 먼저로 고른 돌판 사진을 나무 탁자 위로 옮겨 그림 → 장면 사진이면 그 사진 그대로 (배경을 바꾸지 않음)
+  it("사진 먼저 장면 사진은 그대로, 사장님 상품 사진은 상품만 다시 그림", () => {
+    const scene = fullPrompt({ ...base, look: "bleed", heroPhoto: true, photoScene: true });
+    expect(scene).toContain("exactly as it is");
+    expect(scene).not.toContain("clean new setting");
+    expect(fullPrompt({ ...base, look: "bleed", heroPhoto: true })).toContain("clean new setting");
+  });
+
   it("지금(now)은 예전 콜라주 지시문 그대로", () => {
     const now = fullPrompt(base);
     expect(now).toContain(FULL_ARTS.collage);

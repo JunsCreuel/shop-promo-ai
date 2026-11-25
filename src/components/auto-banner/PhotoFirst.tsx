@@ -59,6 +59,7 @@ export function PhotoFirst({ job, onDone }: { job: FullJob; onDone: (job: FullJo
       // 사장님이 적은 줄 중 지운 줄은 "한 번만" 검사에서도 뺀다
       once: (job.once ?? []).filter((l) => lines.has(l)),
       photo: withPhoto && chosen ? chosen : job.photo,
+      photoScene: Boolean(withPhoto && chosen),
     });
   }
 

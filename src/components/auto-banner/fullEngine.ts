@@ -372,6 +372,21 @@ export function lookChoices(industry: IndustryId | "", situation?: Pick<Situatio
 }
 
 /**
+ * 사진 먼저 작업의 디자인 (2026-11-25 실제 사이트 두 번 다: 미니멀 + 고른 사진이면 글을 하나도 그리지 않아 글자 검사 탈락).
+ * 미니멀만 그 업종의 추천 → 고를 수 있는 디자인 순서에서 아직 없는 것으로 바꾼다. 원인(지시문)은 따로 찾는다.
+ */
+const PHOTO_FIRST_AVOID: ReadonlySet<CustomerLook> = new Set(["minimal"]);
+export function photoFirstLooks(looks: readonly CustomerLook[], industry: IndustryId | ""): CustomerLook[] {
+  const pool = [...((industry && INDUSTRY_PREFER[industry]) || []), ...lookChoices(industry)].filter((l) => !PHOTO_FIRST_AVOID.has(l));
+  const out: CustomerLook[] = [];
+  for (const l of looks) {
+    const pick = PHOTO_FIRST_AVOID.has(l) ? pool.find((p) => !looks.includes(p) && !out.includes(p)) : l;
+    if (pick && !out.includes(pick)) out.push(pick);
+  }
+  return out.length ? out : [...looks];
+}
+
+/**
  * 분위기 단어로 고르기 (2026-11-22 사용자 결정 14 ③ "분위기 단어를 기본으로, 기법은 직접 고르기로 접기", 리서치 5-5):
  * 사장님은 기법 이름 대신 느낌으로 고르고, 단어마다 어울리는 디자인 묶음을 그린다. 업종에서 쓰면 안 되는 조합은 뺀다
  * (음식·카페 = 듀오톤이면 음식 색이 죽음, 헤어·네일 = 시술 색이 실제와 달라 보임).
