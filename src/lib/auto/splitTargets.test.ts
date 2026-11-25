@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { MAX_TARGETS, blendPlate, boxMask, fitClean, knockOutBackground, parseTargets, softenMask, toPixelBox } from "./splitTargets";
+import { MAX_TARGETS, blendPlate, boxMask, fillHoles, fitClean, knockOutBackground, medianGap, parseTargets, softenMask, toPixelBox } from "./splitTargets";
 
 /**
  * 원본 크기로 나누기 시험 (2026-11-19 사용자 "포토샵 느낌으로 옮기고 고치되 화질이 깨지면 안 된다"):
@@ -232,5 +232,76 @@ describe("깨끗한 사진의 음식을 포스터 음식 자리에 맞추기", (
 
   it("가운데가 많이 어긋나도(다른 접시를 잡음) 맞추지 않는다", () => {
     expect(fitClean({ x: 100, y: 1200, w: 600, h: 500 }, poster, { x: 850, y: 300, w: 600, h: 500 }, poster)).toBeNull();
+  });
+});
+
+/**
+ * 실제 사이트 시험 (2026-11-25 솥밭식당 된장찌개 풀 사진): 오리는 모델이 공깃밥 밥알 사이·뚝배기 속 찌개를 빈칸으로 남겨
+ * 물건 층에 구멍이 나고(밑의 지운 배경이 비침), 배경에는 찌개가 남아 유령 그릇이 그려졌다 → 물건 마스크 안쪽 구멍은 채운다.
+ */
+describe("물건 마스크 안쪽 구멍 채우기", () => {
+  const W = 20, H = 20;
+  it("테두리에 둘러싸인 빈칸은 채우고, 바깥과 이어진 빈칸은 그대로", () => {
+    const m = new Uint8Array(W * H);
+    // 그릇 테두리 x 4~15, y 4~15 의 네 변
+    for (let i = 4; i <= 15; i++) {
+      m[4 * W + i] = m[15 * W + i] = m[i * W + 4] = m[i * W + 15] = 255;
+    }
+    // 안쪽 일부는 원래 채워져 있음 (밥알)
+    m[8 * W + 8] = 200;
+    const out = fillHoles(m, W, H);
+    expect(out[10 * W + 10]).toBe(255); // 안쪽 빈칸 → 채움
+    expect(out[8 * W + 8]).toBe(200); // 원래 값은 그대로
+    expect(out[4 * W + 4]).toBe(255);
+    expect(out[2 * W + 2]).toBe(0); // 바깥
+    expect(out[10 * W + 17]).toBe(0);
+  });
+
+  it("한쪽이 열린 모양(위가 트인 컵)은 안을 채우지 않는다", () => {
+    const m = new Uint8Array(W * H);
+    for (let i = 4; i <= 15; i++) {
+      m[15 * W + i] = m[i * W + 4] = m[i * W + 15] = 255; // 윗변 없음
+    }
+    const out = fillHoles(m, W, H);
+    expect(out[10 * W + 10]).toBe(0);
+  });
+});
+
+/**
+ * 실제 사이트 시험 (2026-11-25 솥밭식당 된장찌개 풀 사진): "신메뉴 배지"는 사진에 없는 것인데 같은 네모를 주고 오리니
+ * 그 자리 벽이 배지 모양·크기로 잡혀 바뀌어 들어갔다 (편집기에 갈색 얼룩). 포스터 같은 자리 색과 비교한 차이(가운데 값):
+ * 뚝배기 7 · 공깃밥 6 · 배지 82 → 차이가 크면 다른 것을 잡은 것. 가운데 값이라 음식 위에 글자가 일부 얹혀 있어도 흔들리지 않는다.
+ */
+describe("깨끗한 층과 포스터 같은 자리 색 차이 (가운데 값)", () => {
+  const W = 10, H = 10;
+  const poster = (rgb: [number, number, number]) => {
+    const p = new Uint8Array(W * H * 3);
+    for (let i = 0; i < W * H; i++) p.set(rgb, i * 3);
+    return p;
+  };
+  const layer = (lw: number, lh: number, rgb: [number, number, number], alpha = 255) => {
+    const l = new Uint8Array(lw * lh * 4);
+    for (let i = 0; i < lw * lh; i++) l.set([...rgb, alpha], i * 4);
+    return l;
+  };
+
+  it("같은 음식이면 차이가 작다", () => {
+    expect(medianGap(layer(4, 4, [120, 80, 50]), 4, 4, 2, 3, poster([124, 78, 54]), W, H)).toBeLessThanOrEqual(5);
+  });
+
+  it("다른 것(빨간 배지 자리에 갈색 벽)이면 차이가 크다", () => {
+    expect(medianGap(layer(4, 4, [120, 80, 50]), 4, 4, 2, 3, poster([210, 40, 40]), W, H)).toBeGreaterThan(40);
+  });
+
+  it("음식 위 일부(절반 미만)에 글자가 얹혀 있어도 작게 나온다", () => {
+    const p = poster([124, 78, 54]);
+    // 층이 놓이는 x 2~5, y 3~6 중 위 한 줄(4칸 = 16칸 중 25%)은 흰 글자
+    for (let x = 2; x < 6; x++) p.set([255, 255, 255], (3 * W + x) * 3);
+    expect(medianGap(layer(4, 4, [120, 80, 50]), 4, 4, 2, 3, p, W, H)).toBeLessThanOrEqual(5);
+  });
+
+  it("거의 투명한 층·그림 밖은 세지 않고, 셀 것이 없으면 255", () => {
+    expect(medianGap(layer(4, 4, [120, 80, 50], 10), 4, 4, 2, 3, poster([0, 0, 0]), W, H)).toBe(255);
+    expect(medianGap(layer(4, 4, [120, 80, 50]), 4, 4, 50, 50, poster([0, 0, 0]), W, H)).toBe(255);
   });
 });
