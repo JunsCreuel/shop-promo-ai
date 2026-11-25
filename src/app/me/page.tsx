@@ -8,11 +8,12 @@ import { LogoutButton } from "@/components/auth/LogoutButton";
 import { INDUSTRIES } from "@/components/auto-banner/brief";
 import { getSessionUser } from "@/lib/auth/session";
 import { getCreditStatus } from "@/lib/credits/credits";
-import { fmtCredits, planCard } from "@/lib/credits/plans";
+import { planCard } from "@/lib/credits/plans";
 import { getOnboarding } from "@/lib/onboarding/store";
 import { getProfile } from "@/lib/profile/store";
 import { EMPTY_PROFILE } from "@/lib/profile/types";
 import { ProfileForm } from "@/components/profile/ProfileForm";
+import { accountOf, remainLabel } from "@/components/auto-banner/usage";
 
 export const metadata: Metadata = { title: "마이페이지" };
 
@@ -54,7 +55,8 @@ export default async function MePage() {
             }
           >
             <Row label="지금 요금제" value={credits?.unlimited ? "관리자" : (plan?.name ?? "—")} />
-            <Row label="남은 크레딧" value={credits ? (credits.unlimited ? "제한 없음" : `${fmtCredits(credits.balance)}크레딧`) : "—"} />
+            {/* 남은 양 = 이용 횟수 (2026-11-25 팀장 결정, usage.ts) */}
+            <Row label="남은 횟수" value={credits ? (credits.unlimited ? "제한 없음" : (remainLabel(accountOf(credits), credits.balance) ?? "—")) : "—"} />
           </Section>
 
           {/* 가게 정보 (2026-11-22 결정 15): 저장하면 만들기·쿠폰·사진 포스터에 미리 채워짐. 가입 질문 답은 미리 채우지 않음 */}

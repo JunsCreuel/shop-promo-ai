@@ -47,13 +47,14 @@ export default async function DesignsPage() {
                     )}
                   </span>
                 </Link>
-                <div className="mt-2 flex items-center justify-between gap-1">
-                  <div className="min-w-0">
-                    <p className="truncate text-sm font-medium">{d.title || "디자인"}</p>
+                <div className="mt-2 flex items-start justify-between gap-1">
+                  {/* 제목을 눌러도 열림 · 제목은 두 줄까지 (2026-11-25 P-001 #27·#28: 그림만 눌렸고 "제육볶음 정식 9,5…"처럼 잘렸음) */}
+                  <Link href={designHref(d)} className="min-w-0 py-1 hover:underline">
+                    <p className="line-clamp-2 break-keep text-sm font-medium">{d.title || "디자인"}</p>
                     <p className="text-xs text-muted">
                       {sizeLabel(d.sizeId)} · {date(d.updatedAt)}
                     </p>
-                  </div>
+                  </Link>
                   <DeleteDesignButton id={d.id} title={d.title} />
                 </div>
               </DesignItem>

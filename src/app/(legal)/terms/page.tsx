@@ -63,7 +63,7 @@ export default function TermsPage() {
         <List
           items={[
             "가입하면 무료 체험을 한 번 드립니다. 무료 체험 결과물에는 워터마크가 들어가고, 미리보기 화질로 다운로드합니다.",
-            `홍보물은 필요할 때 한 개씩 결제합니다(${PRICE_ITEMS.map((p) => p.name).join("·")}). 처음 사는 1개는 기본 단계를 ${won(FIRST_PRICE)}에 드립니다. 단계마다 주는 것은 아래 표와 요금제 화면에 적힌 대로입니다.`,
+            `홍보물은 필요할 때 한 개씩 결제합니다(${PRICE_ITEMS.map((p) => p.name).join("·")}). 처음 사는 1개는 화면용을 ${won(FIRST_PRICE)}에 드립니다. 단계마다 주는 것은 아래 표와 요금제 화면에 적힌 대로입니다.`,
             `월 구독(${SUB_PLANS.map((p) => p.name).join("·")})은 매달 자동결제되며, 결제한 날 그달 쓸 수 있는 양이 채워집니다. 쓰지 않은 양은 다음 달로 넘어가지 않습니다.`,
             `월 구독은 ${SUB_TERMS.map((t) => `${t.months === 12 ? "연간" : `${t.months}개월`} 선결제 ${Math.round(t.discount * 100)}%`).join(", ")} 할인으로 한 번에 결제할 수도 있습니다. 스탠다드 구독 중에는 건당 홍보물을 ${Math.round(SUB_ITEM_DISCOUNT * 100)}% 할인합니다.`,
             "요금제 화면에 적힌 금액은 부가세가 포함된 실제 결제 금액입니다.",

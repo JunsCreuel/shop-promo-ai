@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { sizeLabel } from "./options";
 import { accountOf, makeUseLabel, remainLabel, usedTail } from "./usage";
 
 /** 손님 화면 단위 = 이용 횟수 (2026-11-25 팀장 결정, P-003 7장 대안 A) */
@@ -23,5 +24,16 @@ describe("이용 횟수 표시", () => {
     expect(usedTail("paid", "수정 1번")).toBe(" · 수정 1번 사용");
     expect(usedTail("admin", "수정 1번")).toBe("");
     for (const s of [makeUseLabel("paid", true), usedTail("trial", "1번"), remainLabel("paid", 650)]) expect(s).not.toMatch(/크레딧|\d{3}/);
+  });
+});
+
+/** 2026-11-25 P-001 #28: 내 디자인에서 고친 디자인이 무엇을 고친 것인지 */
+describe("고친 디자인 이름", () => {
+  it("원본 비율로 상품 이름 + 고친 것", () => {
+    expect(sizeLabel("px-1536x2048")).toBe("포스터 · 고친 것");
+    expect(sizeLabel("px-2048x2048")).toBe("인스타 피드 · 고친 것");
+    expect(sizeLabel("px-2048x1152")).toBe("웹 광고배너 · 고친 것");
+    expect(sizeLabel("px-1000x300")).toBe("고친 디자인");
+    expect(sizeLabel("a2")).toBe("포스터");
   });
 });

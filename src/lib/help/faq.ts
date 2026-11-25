@@ -4,7 +4,7 @@
  * 답변은 지금 실제로 되는 것만 쓴다 (요금·크레딧 숫자는 lib/credits/plans.ts 와 같게, 고칠 때 같이).
  * 손님 화면이라 "AI" 라는 말은 쓰지 않는다 (CLAUDE.md).
  */
-import { BLOG_PHOTOS_FREE, CREDIT_COST, SUB_EXTRAS, SUB_PLANS, SUBS_SHOWN, FIRST_PRICE, SHOWN_PRICE_ITEMS, cardsCost, fmtCredits, fmtWon, perkLabel, planCard } from "@/lib/credits/plans";
+import { BLOG_PHOTOS_FREE, SUB_EXTRAS, SUB_PLANS, SUBS_SHOWN, FIRST_PRICE, SHOWN_PRICE_ITEMS, fmtWon, perkLabel, planCard } from "@/lib/credits/plans";
 
 export type HelpSection = { title: string; body?: string[]; steps?: string[] };
 export type HelpArticle = { slug: string; cat: HelpCategoryId; q: string; updated: string; lead: string; sections: HelpSection[] };
@@ -12,7 +12,7 @@ export type HelpArticle = { slug: string; cat: HelpCategoryId; q: string; update
 export const HELP_CATEGORIES = [
   { id: "about", label: "서비스 소개" },
   { id: "make", label: "만들기" },
-  { id: "credit", label: "크레딧·요금제" },
+  { id: "credit", label: "요금제·이용 횟수" },
   { id: "print", label: "다운로드·인쇄" },
   { id: "account", label: "계정" },
 ] as const;
@@ -67,7 +67,7 @@ export const HELP_ARTICLES: HelpArticle[] = [
           "마음에 드는 디자인을 눌러 크게 보고 다운로드해요.",
         ],
       },
-      { title: "사진으로 내용 채우기", body: ["메뉴판·가격표·전단 사진을 올리고 “사진으로 내용 채우기”를 누르면 보이는 메뉴와 가격이 빈 칸에 채워져요. 크레딧은 쓰지 않아요."] },
+      { title: "사진으로 내용 채우기", body: ["메뉴판·가격표·전단 사진을 올리고 “사진으로 내용 채우기”를 누르면 보이는 메뉴와 가격이 빈 칸에 채워져요. 횟수는 줄지 않아요."] },
     ],
   },
   {
@@ -77,9 +77,9 @@ export const HELP_ARTICLES: HelpArticle[] = [
     updated: N,
     lead: "포스터·SNS 피드는 마음에 안 드는 디자인을 다른 디자인으로 바꾸고, 전단지·X배너·현수막은 말로 고치거나 직접 고쳐요.",
     sections: [
-      { title: "이 시안 다시 만들기 (포스터·인스타 피드)", body: ["시안마다 있는 “이 시안 다시 만들기”를 누르면 그 시안만 새로 나와요. 나머지 디자인은 그대로예요.", `한 번에 ${fmtCredits(CREDIT_COST.redraw)}크레딧을 써요.`] },
-      { title: "말로 고치기 (전단지·X배너·현수막)", body: ["“제목 더 크게, 색은 따뜻하게”처럼 적으면 고친 새 버전이 나와요. 원본은 그대로 남아요.", `한 번에 ${fmtCredits(CREDIT_COST.edit)}크레딧을 써요.`] },
-      { title: "직접 고치기 (전단지·X배너·현수막)", body: ["편집기에서 글자를 눌러 내용·크기·색·위치를 바로 바꿀 수 있어요. 크레딧을 쓰지 않아요."] },
+      { title: "이 시안 다시 만들기 (포스터·인스타 피드)", body: ["시안마다 있는 “이 시안 다시 만들기”를 누르면 그 시안만 새로 나와요. 나머지 디자인은 그대로예요.", "한 장에 다시 만들기 1번이 줄어요."] },
+      { title: "말로 고치기 (전단지·X배너·현수막)", body: ["“제목 더 크게, 색은 따뜻하게”처럼 적으면 고친 새 버전이 나와요. 원본은 그대로 남아요.", "한 번에 수정 1번이 줄어요."] },
+      { title: "직접 고치기 (전단지·X배너·현수막)", body: ["편집기에서 글자를 눌러 내용·크기·색·위치를 바로 바꿀 수 있어요. 횟수는 줄지 않아요."] },
     ],
   },
   {
@@ -97,15 +97,16 @@ export const HELP_ARTICLES: HelpArticle[] = [
   {
     slug: "credits",
     cat: "credit",
-    q: "크레딧은 어떻게 쓰이나요?",
+    // 2026-11-25 팀장 결정: 손님 화면 단위 = 이용 횟수 (크레딧 숫자는 안쪽 계산 단위로만, P-003 7장)
+    q: "이용 횟수는 어떻게 세나요?",
     updated: P,
-    lead: `포스터·SNS 피드는 새 홍보물 한 번(디자인 2개 + 2개 더)에 ${fmtCredits(CREDIT_COST.full)}크레딧을 써요. 편집기에서 직접 고치고 다운로드하는 건 크레딧을 쓰지 않아요.`,
+    lead: "포스터·인스타 피드·웹 광고배너는 새 홍보물 1건에 시안 2개가 나오고, 원하면 2개를 더 받아요. 편집기에서 직접 고치고 다운로드하는 건 횟수가 줄지 않아요.",
     sections: [
       {
-        title: "크레딧을 쓰는 곳",
-        steps: [`포스터·SNS 피드 새 홍보물 (디자인 2개 + 2개 더): ${fmtCredits(CREDIT_COST.full)}크레딧 · 휴무·시간표·가격표 같은 안내문은 디자인 2개 ${fmtCredits(CREDIT_COST.fullNotice)}크레딧 · 무료 체험은 디자인 2개 ${fmtCredits(CREDIT_COST.fullTrial)}크레딧`, `이 시안 다시 만들기 (한 장): ${fmtCredits(CREDIT_COST.redraw)}크레딧`, `글자·위치 수정하기 (한 장, 한 번 연 장은 다시 무료): ${fmtCredits(CREDIT_COST.split)}크레딧`, `사진 속 물건 따로 옮기기 (한 번): ${fmtCredits(CREDIT_COST.detach)}크레딧`, `사진 편집 (한 번): 배경 지우기 ${fmtCredits(CREDIT_COST.photoCut)} · 선명하게 ${fmtCredits(CREDIT_COST.photoSharp)} · 스튜디오 사진으로 ${fmtCredits(CREDIT_COST.photoStudio)}크레딧`, `전단지·X배너·현수막 새 디자인 (시안 4장 + 고른 시안 마무리): ${fmtCredits(CREDIT_COST.analyze)}크레딧`, `말로 고치기: ${fmtCredits(CREDIT_COST.edit)}크레딧`, `인스타 카드뉴스 한 세트 (6장): ${fmtCredits(cardsCost(6))}크레딧`, `블로그 사진 (정보성 글을 읽고 어울리는 사진 ${BLOG_PHOTOS_FREE}장까지, 유료 요금제): ${fmtCredits(CREDIT_COST.blogPhotos)}크레딧 · 그 뒤 한 장 다시 그리기 ${fmtCredits(CREDIT_COST.blogPhoto)}크레딧`, `메뉴판 (음식점·카페, 디자인 2장): ${fmtCredits(CREDIT_COST.menu)}크레딧`, `쿠폰 (스탬프 적립 카드·할인권, 같은 쿠폰은 처음 다운로드 때 한 번만): ${fmtCredits(CREDIT_COST.coupon)}크레딧`, `인쇄용 고화질 (유료 요금제): 사진 1장 처음 한 번 ${fmtCredits(CREDIT_COST.upscale)}크레딧`, "편집기에서 직접 고치기·다운로드: 0크레딧"],
+        title: "줄어드는 곳",
+        steps: ["새 홍보물 1건: 포스터·인스타 피드·웹 광고배너 (시안 2개 + 2개 더) · 휴무·시간표·가격표 같은 안내문 (시안 2개) · 전단지 (시안 4장 + 고른 시안 마무리)", "이 시안 다시 만들기: 한 장에 다시 만들기 1번", "글자·위치 수정하기: 한 장에 수정 1번 (한 번 연 장은 다시 열어도 줄지 않아요)", "말로 고치기 (전단지): 수정 1번", "사진 속 물건 따로 옮기기 · 사진 편집(배경 지우기 · 선명하게 · 스튜디오 사진으로): 한 번에 1번", `메뉴판 (음식점·카페, 시안 2개) · 쿠폰 (같은 쿠폰은 처음 다운로드 때 한 번만) · 블로그 사진 (정보성 글을 읽고 사진 ${BLOG_PHOTOS_FREE}장까지): 1번`, "인쇄용 고화질: 사진 1장 처음 한 번 1번", "편집기에서 직접 고치기·다운로드: 줄지 않아요"],
       },
-      { title: "실패했을 때", body: ["만들다가 실패하거나 글자 확인을 통과하지 못하면 그 몫의 크레딧을 돌려 드려요."] },
+      { title: "실패했을 때", body: ["만들다가 실패하거나 글자 확인을 통과하지 못하면 그 몫의 횟수를 돌려 드려요."] },
     ],
   },
   {
@@ -113,9 +114,9 @@ export const HELP_ARTICLES: HelpArticle[] = [
     cat: "credit",
     q: "무료 체험에서는 무엇을 할 수 있나요?",
     updated: R,
-    lead: `가입하면 ${fmtCredits(FREE.credits)}크레딧을 한 번 드려요. 홍보물 하나를 만들어 볼 수 있어요. 포스터·SNS 피드는 디자인 2개, 전단지·X배너·현수막은 시안 4장이 나와요.`,
+    lead: "가입하면 홍보물 1건을 무료로 만들어 볼 수 있어요. 포스터·인스타 피드·웹 광고배너는 시안 2개, 전단지는 시안 4장이 나와요.",
     sections: [
-      { title: "무료 체험 범위", steps: ["크기: 카드뉴스 빼고 모든 크기 (포스터·X배너·현수막·A4·SNS)", "저장: 워터마크가 들어간 미리보기", `보관: ${FREE.keep}`] },
+      { title: "무료 체험 범위", steps: ["만들 것: 포스터 · 전단지 · 인스타 피드 · 웹 광고배너 중 1건", "저장: 워터마크가 들어간 미리보기", `보관: ${FREE.keep}`] },
       { title: "더 쓰려면", body: [`홍보물은 필요할 때 한 개씩 사요: ${PRICE_LINE} (처음 1개는 ${fmtWon(FIRST_PRICE)}원). 요금제 화면에서 단계마다 주는 것을 비교할 수 있어요.`] },
     ],
   },
