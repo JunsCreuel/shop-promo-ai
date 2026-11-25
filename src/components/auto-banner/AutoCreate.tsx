@@ -184,12 +184,18 @@ export default function AutoCreate({ initialName = "", initialIndustry = "", per
   const [fontsTick, setFontsTick] = useState(0);
   const [ai, setAi] = useState<AiState>({ status: "idle" });
   // 입력 양식 (가게 이름·메뉴·혜택 등은 shop, 업종·알릴 내용·주소·등장 인물은 brief)
-  const [brief, setBrief] = useState<Brief>(() => draft?.brief ?? ({ ...EMPTY_BRIEF, address: initialShop?.address ?? "", content: handoff?.text ?? "", industry: INDUSTRIES.some((i) => i.id === initialIndustry) && !CLOSED_INDUSTRIES.has(initialIndustry as IndustryId) ? (initialIndustry as Brief["industry"]) : "" }));
+  const [brief, setBrief] = useState<Brief>(() => (draft?.brief ? { ...draft.brief, copyMode: "auto" } : null) ?? ({ ...EMPTY_BRIEF, address: initialShop?.address ?? "", content: handoff?.text ?? "", industry: INDUSTRIES.some((i) => i.id === initialIndustry) && !CLOSED_INDUSTRIES.has(initialIndustry as IndustryId) ? (initialIndustry as Brief["industry"]) : "" }));
   const [missing, setMissing] = useState<string[]>([]);
   // 가게 ↔ 개인 탭 (2026-11-24 사용자): 처음은 가입 질문의 답, 가게를 하는 사람도 개인으로 만들 수 있다
   const [mode, setMode] = useState<"shop" | "personal">(draft?.mode ?? (personal ? "personal" : "shop"));
   // 고르는 화면(넓은 주문서) → 만들기를 누르면 결과 화면. 내 디자인에서 열면 바로 결과 화면
   const [step, setStep] = useState<"form" | "result">(initialDesignId ? "result" : "form");
+  // 주문서 1 무엇을 만들까요 · 2 무엇을 알릴까요 (2026-11-25 사용자 "지금 바로 3단계로", 3 = 만들기 뒤 사진·글 확인)
+  const [formStep, setFormStep] = useState<1 | 2>(1);
+  const toTop = () => {
+    topRef.current?.scrollTo?.({ top: 0 });
+    window.scrollTo({ top: 0 });
+  };
   useEffect(() => {
     if (step === "form") saveFormDraft(shop, brief, mode);
   }, [shop, brief, mode, step]);
@@ -213,7 +219,7 @@ export default function AutoCreate({ initialName = "", initialIndustry = "", per
   // 새 엔진(전체 렌더) 결과 — 포스터·SNS 피드 (2026-11-19)
   const [fullJob, setFullJob] = useState<FullJob | null>(null);
   // 사진 먼저 단계에 있는 작업 (사진·글을 고르면 fullJob 으로 넘어가 그리기 시작)
-  const [photoPrep, setPhotoPrep] = useState<FullJob | null>(null);
+  const [photoPrep, setPhotoPrep] = useState<{ job: FullJob; photos: boolean } | null>(null);
   // 만드는 과정 보여 주기 (2026-11-19): 만들기를 누른 때·넣은 사진 장수·위에 보일 한 줄, 장마다 상태. 처음 만들기가 끝나면 멈춘다 (다시 그리기는 칸에서)
   const [make, setMake] = useState<{ at: number; photos: number; summary: string } | null>(null);
   const [slotStates, setSlotStates] = useState<SlotState[] | null>(null);
@@ -347,10 +353,12 @@ export default function AutoCreate({ initialName = "", initialIndustry = "", per
         watermark: trial,
         shopName: draft.shop,
       };
-      if (photoFirst) {
+      // 3단계: 그리기 전에 들어갈 글 확인 (음식점·카페는 사진 고르기부터). 관리자 예시 그림(?one=1)은 바로 그린다
+      if (initialCredits?.unlimited && new URLSearchParams(window.location.search).has("one")) setFullJob(job);
+      else {
         setFullJob(null);
-        setPhotoPrep(job);
-      } else setFullJob(job);
+        setPhotoPrep({ job, photos: photoFirst });
+      }
       return;
     }
     const plan = planOf(next, r.result);
@@ -554,6 +562,15 @@ export default function AutoCreate({ initialName = "", initialIndustry = "", per
   function submit() {
     // 만드는 중에 조건 고치기로 왔으면 버튼은 만드는 중인 결과 화면으로 돌아가는 길
     if (generating) return setStep("result");
+    // 1단계 → 2단계: 가게 탭은 업종을 골라야 넘어간다
+    if (formStep === 1) {
+      const need = mode === "personal" || brief.industry ? [] : ["업종"];
+      setMissing(need);
+      if (need.length) return;
+      setFormStep(2);
+      toTop();
+      return;
+    }
     const miss = missingOf(shop, brief, photos.length, mode === "personal");
     setMissing(miss);
     if (miss.length) {
@@ -1098,9 +1115,12 @@ export default function AutoCreate({ initialName = "", initialIndustry = "", per
             <button
               type="button"
               onClick={() => {
-                const el = document.querySelector<HTMLTextAreaElement>('textarea[aria-label="알릴 내용"]');
-                el?.scrollIntoView({ behavior: "smooth", block: "center" });
-                el?.focus({ preventScroll: true });
+                setFormStep(2);
+                window.setTimeout(() => {
+                  const el = document.querySelector<HTMLTextAreaElement>('textarea[aria-label="알릴 내용"]');
+                  el?.scrollIntoView({ behavior: "smooth", block: "center" });
+                  el?.focus({ preventScroll: true });
+                }, 0);
               }}
               className="press mb-6 block w-full rounded-card border border-line bg-subtle px-4 py-3 text-left hover:border-ink"
             >
@@ -1109,6 +1129,12 @@ export default function AutoCreate({ initialName = "", initialIndustry = "", per
             </button>
           )}
           <BriefForm
+            step={formStep}
+            onStep={(n) => {
+              setFormStep(n);
+              setMissing([]);
+              toTop();
+            }}
             shop={shop}
             onShop={(patch) => setShop((x) => ({ ...x, ...patch }))}
             brief={brief}
@@ -1197,6 +1223,7 @@ export default function AutoCreate({ initialName = "", initialIndustry = "", per
           looks={briefLooks(brief.looks, fullCount(trial, situationById(brief.situation)), brief.industry, situationById(brief.situation)).slice(0, firstShown(fullCount(trial, situationById(brief.situation))))}
           cost={isFullSize(sizeNow) ? fullCost(trial, situationById(brief.situation)) : CREDIT_COST.analyze}
           busy={generating}
+          label={formStep === 1 ? "다음" : "만들기"}
           onSubmit={submit}
         />
       </aside>
@@ -1242,8 +1269,9 @@ export default function AutoCreate({ initialName = "", initialIndustry = "", per
         )}
         {photoPrep && !fullJob && (
           <PhotoFirst
-            key={photoPrep.id}
-            job={photoPrep}
+            key={photoPrep.job.id}
+            job={photoPrep.job}
+            withPhotos={photoPrep.photos}
             onDone={(j) => {
               setPhotoPrep(null);
               // 그리기 시간은 사진·글을 고른 뒤부터

@@ -94,11 +94,15 @@ test.describe("시험 계정으로", () => {
     expect(res.status(), `시험 로그인 실패: ${JSON.stringify(body)}`).toBe(200);
   });
 
+  // 2026-11-25 3단계: 1 무엇을 만들까요(업종·상품·상황, 다음) → 2 무엇을 알릴까요(가게 이름·알릴 내용, 만들기)
   test("홍보물 만들기 화면 (입력 양식)", async ({ page }) => {
     await open(page, "/create");
     await expect(page).toHaveURL(/\/create(\?|$)/);
+    await expect(page.getByRole("heading", { name: /어떤 가게인가요/ })).toBeVisible();
+    await page.getByRole("button", { name: /^음식점/ }).first().click();
+    await page.getByRole("button", { name: /^다음/ }).first().click();
     await expect(page.getByLabel("가게 이름")).toBeVisible();
-    await expect(page.getByRole("button", { name: /^만들기/ })).toBeVisible();
+    await expect(page.getByRole("button", { name: /^만들기/ }).first()).toBeVisible();
   });
 
   test("내 디자인", async ({ page }) => {

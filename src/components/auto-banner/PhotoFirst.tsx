@@ -6,6 +6,7 @@ import type { FullJob } from "./FullResults";
 /**
  * 사진 먼저 (2026-11-25 사용자 "음식 먼저 렌더해서 배경에 넣고 문구를 묻는 단계" → 시험 6칸 중 5칸 첫 시도 통과 → "650크레딧 안에 넣고 만들어 줘").
  * ① 글자 없는 사진 2장 중 하나 고르기 (사진 없이도 됨) → ② 들어갈 글 확인·고치기 → 고른 사진이 "사장님 사진"처럼 완성 포스터의 주인공이 된다.
+ * 사진 먼저가 아닌 주문(헬스·무료 체험·안내문 등)은 ②만 — 예전 "내가 쓴 문구"를 이 확인 화면이 대신한다.
  * 사진은 새 홍보물 쿠폰의 사진 한 벌로 (크레딧을 따로 빼지 않음). 쿠폰이 없으면(예전 쿠폰 등) 사진 없이 글 확인으로 바로.
  */
 const INPUT = "h-12 w-full rounded-btn border border-line bg-white px-4 text-base outline-none focus:border-2 focus:border-ink";
@@ -14,15 +15,16 @@ const ASPECT_CLASS: Record<FullJob["aspect"], string> = { "1:1": "aspect-square"
 
 type PhotoState = { status: "loading" } | { status: "done"; photos: (string | null)[] } | { status: "skip" } | { status: "error"; message: string };
 
-export function PhotoFirst({ job, onDone }: { job: FullJob; onDone: (job: FullJob) => void }) {
-  const [state, setState] = useState<PhotoState>({ status: "loading" });
+/** withPhotos = 사진 고르기부터 (음식점·카페), 아니면 글 확인만 (2026-11-25 3단계: 모든 새 홍보물이 그리기 전에 글을 확인) */
+export function PhotoFirst({ job, withPhotos = true, onDone }: { job: FullJob; withPhotos?: boolean; onDone: (job: FullJob) => void }) {
+  const [state, setState] = useState<PhotoState>(withPhotos ? { status: "loading" } : { status: "skip" });
   const [picked, setPicked] = useState<number | null>(null);
-  const [step, setStep] = useState<"photo" | "copy">("photo");
+  const [step, setStep] = useState<"photo" | "copy">(withPhotos ? "photo" : "copy");
   const [draft, setDraft] = useState(job.draft);
   const asked = useRef(false);
 
   useEffect(() => {
-    if (asked.current) return;
+    if (asked.current || !withPhotos) return;
     asked.current = true;
     void (async () => {
       try {
@@ -45,7 +47,7 @@ export function PhotoFirst({ job, onDone }: { job: FullJob; onDone: (job: FullJo
         setState({ status: "error", message: "연결이 끊겼어요." });
       }
     })();
-  }, [job]);
+  }, [job, withPhotos]);
 
   const photos = state.status === "done" ? state.photos : [];
   const chosen = picked !== null ? (photos[picked] ?? null) : null;

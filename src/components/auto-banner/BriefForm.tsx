@@ -11,7 +11,7 @@ import { PhotoTools } from "./PhotoTools";
 import { CREDIT_COST } from "@/lib/credits/plans";
 import { LATER_LABEL, UPCOMING_LABEL } from "@/config/site";
 import { Icon, type IconName } from "@/components/ui/Icon";
-import { CONTENT_MAX, COPY_MODES, INDUSTRIES, INDUSTRY_TILES, MODEL_MAX, OWN_MAX, OWN_POINTS, OWN_TITLE_LINES, briefForm, type Brief, type OwnCopy } from "./brief";
+import { CONTENT_MAX, INDUSTRIES, INDUSTRY_TILES, MODEL_MAX, briefForm, type Brief } from "./brief";
 
 /**
  * 만들기 고르는 화면 (2026-11-11 사용자 지시: "고르는 항목이 너무 AI 틱하다" → 인쇄 주문서처럼 그림을 보고 고르기).
@@ -221,15 +221,6 @@ const PERSONAL_GOODS: readonly { id: string; name: string; spec: string }[] = [
 export const PERSONAL_SIZES: readonly string[] = ["blogphoto", "web", "sns", "sns45"];
 
 /** 직접 넣기 머리글 예시 (알릴 것마다) */
-const OWN_LABEL_EXAMPLE: Record<Purpose, string> = {
-  open: "오픈 기념",
-  event: "이달의 이벤트",
-  welcome: "첫 방문 혜택",
-  price: "가격 안내",
-  holiday: "휴무 안내",
-  membership: "정기권 안내",
-};
-
 /** 상황 카드 아이콘: 무엇이 크게 들어가는지 (2026-11-22 결정 8) */
 const HERO_ICON: Record<SituationHero, IconName> = { product: "image", number: "card", person: "users", info: "info" };
 
@@ -319,6 +310,9 @@ type Props = {
   onMode?: (personal: boolean) => void;
   /** 새 엔진 상품에서 한 번에 그리는 장수 = 고를 수 있는 기법 수 (무료 체험 2) */
   maxLooks?: number;
+  /** 1 무엇을 만들까요 · 2 무엇을 알릴까요 (2026-11-25 3단계) */
+  step: 1 | 2;
+  onStep: (step: 1 | 2) => void;
 };
 
 export function BriefForm(p: Props) {
@@ -330,14 +324,12 @@ export function BriefForm(p: Props) {
   const shown = (label: string) => (label === "가게 이름" ? nameLabel : label);
   // 회색 예시글은 고른 업종·알릴 것에 맞춰 바뀐다
   const ex = exampleFor(p.brief.industry, p.purpose);
-  const own = p.brief.own;
   const maxLooks = p.maxLooks ?? 4;
   const toggleLook = (id: CustomerLook) => {
     const on = p.brief.looks.includes(id);
     if (on) return p.onBrief({ looks: p.brief.looks.filter((x) => x !== id) });
     p.onBrief({ looks: [...p.brief.looks, id].slice(-maxLooks) });
   };
-  const setOwn = (patch: Partial<OwnCopy>) => p.onBrief({ own: { ...own, ...patch } });
   const setMenu = (i: number, patch: Partial<MenuItem>) => p.onShop({ menus: p.shop.menus.map((m, j) => (j === i ? { ...m, ...patch } : m)) });
   const good = GOODS.find((g) => (g.id === p.size || (g.id === "sns" && p.size === "sns45")) && !g.soon) ?? GOODS[0];
   const industry = INDUSTRIES.find((i) => i.id === p.brief.industry)?.label;
@@ -351,6 +343,8 @@ export function BriefForm(p: Props) {
   const setExtra = (key: string, v: string) => p.onBrief({ extra: { ...p.brief.extra, [key]: v } });
   // 디자인은 "직접 고르기"로 접어 둔다 (상황에 맞춰 넷을 고르므로). 이미 고른 게 있으면 펴서 보여 준다
   const [lookOpen, setLookOpen] = useState(false);
+  // 2단계 "더 넣기" (혜택·기간 · 전화·주소 · 사진 · 크게 그릴 것 · 느낌)
+  const [more, setMore] = useState(false);
   // 분위기 단어로 고른 묶음이면 단어 줄을 그대로 보여 주고, 기법을 하나씩 고른 경우에만 기법 칸을 편다 (2026-11-22 결정 14)
   const medical = familyOf(p.brief.industry) === "medical";
   const mood = moodOf(p.brief.looks, p.brief.industry, sit);
@@ -408,6 +402,44 @@ export function BriefForm(p: Props) {
     p.onPhotos([...p.photos, ...urls]);
   }
 
+  // 2026-11-25 사용자 "지금은 너무 뒤죽박죽 어려워" → "지금 바로 3단계로": 1 무엇을 만들까요 (업종·상품·상황) → 2 무엇을 알릴까요 (가게 이름·알릴 내용·메뉴, 나머지는 "더 넣기") → 3 만들기 뒤 사진·글 확인 (PhotoFirst)
+  // "누가 쓸까요?"는 뺌: 문구는 늘 추천받고 3단계 "이 글로 만들까요?"에서 고친다
+  const summary = [industry, (p.personal && PERSONAL_GOODS.find((x) => x.id === good.id)?.name) || good.name, purpose].filter(Boolean).join(" · ");
+  const photoRow = (
+    <>
+      <div className="grid gap-3 sm:grid-cols-2">
+        <PhotoGroup title={person ? "소개할 분 사진" : "배너에 넣을 사진"} items={p.photos} max={3} onAdd={() => photoRef.current?.click()} onRemove={(i) => {
+          URL.revokeObjectURL(p.photos[i]);
+          p.onPhotos(p.photos.filter((_, j) => j !== i));
+        }} />
+        <PhotoGroup title="메뉴판·가격표·전단" items={p.docs} max={3} onAdd={() => docRef.current?.click()} onRemove={p.onRemoveDoc} />
+      </div>
+      {/* 사진 편집기 (2026-11-20 P-030). 사람 소개면 사진 속 인물을 다시 그리지 않게 스튜디오 사진은 뺌 */}
+      <PhotoTools photos={p.photos} noRedraw={person} onReplace={(i, src) => {
+        URL.revokeObjectURL(p.photos[i]);
+        p.onPhotos(p.photos.map((x, j) => (j === i ? src : x)));
+      }} />
+      <input ref={photoRef} type="file" accept="image/*" multiple className="hidden" onChange={(e) => addPhotos(e.target.files)} />
+      <input ref={docRef} type="file" accept="image/*" multiple className="hidden" onChange={(e) => p.onDocs(e.target.files)} />
+      <div className="mt-3 flex flex-wrap items-center gap-3">
+        <button
+          type="button"
+          onClick={p.onFill}
+          disabled={p.filling || p.photos.length + p.docs.length === 0}
+          className="press inline-flex h-10 items-center gap-2 rounded-btn border border-line bg-white px-4 text-sm font-medium text-ink hover:border-ink disabled:cursor-not-allowed disabled:opacity-40"
+        >
+          {p.filling && <span className="inline-block h-3.5 w-3.5 animate-spin rounded-full border-2 border-line border-t-ink" aria-hidden />}
+          사진으로 내용 채우기
+        </button>
+        {p.fillMsg && (
+          <p className="text-sm text-danger" role="alert">
+            {p.fillMsg}
+          </p>
+        )}
+      </div>
+    </>
+  );
+
   return (
     <form
       onSubmit={(e) => {
@@ -416,350 +448,287 @@ export function BriefForm(p: Props) {
       }}
       noValidate
     >
-      {/* 가게 ↔ 개인 (2026-11-24 사용자): 가게 = 업종 칸 · 상황 · 상품 9종, 개인 = 블로그 포스팅 사진 · 웹 배너 · 온라인 홍보물 */}
-      {p.onMode && (
-        <div className="mb-8 inline-flex gap-1 rounded-btn border border-line p-1" role="radiogroup" aria-label="만드는 사람">
-          {([[false, "가게"], [true, "개인"]] as const).map(([v, label]) => (
-            <button key={label} type="button" role="radio" aria-checked={Boolean(p.personal) === v} onClick={() => p.onMode?.(v)} className={`press h-9 rounded-btn px-6 text-sm font-semibold ${Boolean(p.personal) === v ? "bg-ink text-white" : "text-body hover:bg-subtle"}`}>
-              {label}
-            </button>
-          ))}
-        </div>
-      )}
-
-      {p.personal ? (
-        <Row title="무엇을 만들까요?" required>
-          <div className="-mx-5 flex snap-x scroll-px-5 gap-3 overflow-x-auto px-5 pb-1 lg:mx-0 lg:grid lg:scroll-px-0 lg:grid-cols-3 lg:gap-4 lg:overflow-visible lg:px-0 lg:pb-0" role="group" aria-label="만들 것">
-            {PERSONAL_GOODS.map((x) => {
-              const g = GOODS.find((y) => y.id === x.id);
-              return g ? goodCard(g, x.name, x.spec) : null;
-            })}
-          </div>
-          {snsRatio}
-        </Row>
-      ) : (
-      <Row title="어떤 가게인가요?" required error={bad("업종")}>
-        {/* 2026-11-24 사용자: 홍보물을 많이 돌리지 않는 업종(네일·옷가게·소품)은 연하게 "추후 업데이트" — 처음엔 줄을 따로 뺐다가
-            "세 번째 줄을 두 번째 줄로 올려도 될 듯"으로 같은 칸 묶음 맨 뒤에 이어 둠 */}
-        <div className="grid grid-cols-5 gap-x-2 gap-y-4 lg:grid-cols-10 lg:gap-x-3 xl:grid-cols-5 2xl:grid-cols-10" role="group" aria-label="업종">
-            {INDUSTRY_TILES.map((i) => {
-              const later = Boolean(i.later);
-              const on = !later && (i.members as readonly string[]).includes(p.brief.industry);
-              // 닫힌 업종은 업데이트 예정 (2026-11-21 사용자 "병원 항목은 닫아줘"). 관리자에게도 닫힌 모습 그대로 (사용자 "병원 한의원이 안 막혀 있어" — 관리자로 사이트를 보며 확인함)
-              const closed = later || i.members.every((m) => CLOSED_INDUSTRIES.has(m));
-              const note = later ? LATER_LABEL : UPCOMING_LABEL;
-              return (
-                <button key={i.key} type="button" disabled={closed} onClick={() => p.onBrief({ industry: i.id, ...(situationById(p.brief.situation)?.industry === i.id ? {} : { situation: "" }) })} aria-pressed={on} aria-label={closed ? `${i.label} ${note}` : undefined} className={`group min-w-0 self-start text-center disabled:cursor-not-allowed ${later ? "opacity-60" : ""}`}>
-                  <span className={`relative block aspect-square overflow-hidden rounded-card border-2 transition-colors duration-150 ${closed ? "border-transparent bg-subtle opacity-40" : on ? "border-ink bg-white" : bad("업종") ? "border-danger/40 bg-subtle" : "border-transparent bg-subtle group-hover:border-line"}`}>
-                    <Img src={`/create/kinds/${i.img}.webp`} className="h-full w-full object-cover" />
-                    {on && <Check small className="absolute right-1.5 top-1.5" />}
-                  </span>
-                  <span className={`mt-2 block break-keep text-xs leading-snug ${on ? "font-semibold text-ink" : closed ? "text-muted" : "text-body"}`}>{i.label}</span>
-                  {closed && <span className="mt-0.5 block text-xs text-muted">{note}</span>}
+      {p.step === 1 ? (
+        <>
+          {/* 가게 ↔ 개인 (2026-11-24 사용자): 가게 = 업종 칸 · 상황 · 상품, 개인 = 블로그 포스팅 사진 · 웹 배너 · 온라인 홍보물 */}
+          {p.onMode && (
+            <div className="mb-8 inline-flex gap-1 rounded-btn border border-line p-1" role="radiogroup" aria-label="만드는 사람">
+              {([[false, "가게"], [true, "개인"]] as const).map(([v, label]) => (
+                <button key={label} type="button" role="radio" aria-checked={Boolean(p.personal) === v} onClick={() => p.onMode?.(v)} className={`press h-9 rounded-btn px-6 text-sm font-semibold ${Boolean(p.personal) === v ? "bg-ink text-white" : "text-body hover:bg-subtle"}`}>
+                  {label}
                 </button>
-              );
-            })}
-        </div>
-      </Row>
-      )}
-
-      {/* 알릴 것 = 업종별 상황 (2026-11-20 사용자 "물건 고르듯 디자인을 고르기보다 사장님의 니즈에 맞게", docs/agents/situations.md). 개인 탭은 업종이 없어 숨김 */}
-      {!p.personal && (
-      <Row title="무엇을 알릴까요?" error={bad("사진")}>
-        <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 sm:gap-3" role="group" aria-label="알릴 것">
-          {thumbs.map(({ s: x }) => {
-            const on = p.brief.situation === x.id;
-            const why = picks.find((k) => k.id === x.id)?.why;
-            return (
-              <button
-                key={x.id}
-                type="button"
-                onClick={() => {
-                  p.onBrief({ situation: on ? "" : x.id });
-                  if (!on) p.onPurpose(x.purpose);
-                }}
-                aria-pressed={on}
-                className={`relative flex items-center gap-3 rounded-btn p-2.5 text-left transition-colors duration-150 ${on ? "border-2 border-ink p-[9px]" : "border border-line hover:border-ink"}`}
-              >
-                {/* 상황 카드는 그림 대신 무엇이 크게 들어가는지 아이콘 (2026-11-22 사용자 결정 8 ②: 업종마다 같은 대표 상품 그림이 카드 6~9장에 되풀이돼 "다 똑같네"로 보임) */}
-                <span className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-full ${on ? "bg-ink text-white" : "bg-subtle text-body"}`}>
-                  <Icon name={HERO_ICON[x.hero]} />
-                </span>
-                <span className="min-w-0 pr-5">
-                  {/* 이번 달 만들 것 (해자 2) */}
-                  {why && <span className="block text-xs font-semibold text-brand-700">{`${month}월 · ${why}`}</span>}
-                  <span className="block break-keep text-sm font-semibold leading-snug text-ink sm:text-base">{x.label}</span>
-                  <span className="mt-0.5 block text-xs text-muted">{SITUATION_EXAMPLE[x.id] ?? HERO_KIND[x.hero]}</span>
-                </span>
-                {on && <Check small className="absolute right-2.5 top-2.5" />}
-              </button>
-            );
-          })}
-        </div>
-      </Row>
-      )}
-
-      {/* 고른 상황에만 있는 칸 (디자이너 소개 = 이름·경력·잘하는 시술, 휴무 = 쉬는 날 …) */}
-      {sit && form.extras.length > 0 && (
-        <Row title={sit.label} required={needExtra} error={form.extras.some((x) => bad(x.label))}>
-          <div className="grid gap-4 sm:grid-cols-2 sm:gap-x-6">
-            {form.extras.map((x) => {
-              const v = p.brief.extra[x.key] ?? "";
-              const err = bad(x.label);
-              return (
-                <div key={x.key} className={x.lines ? "sm:col-span-2" : undefined}>
-                  <Label text={`${x.label}${x.required ? " *" : ""}`} error={err}>
-                    {x.lines ? (
-                      <textarea value={v} maxLength={200} rows={x.lines} onChange={(e) => setExtra(x.key, e.target.value.split(/\r?\n/).slice(0, x.lines).join("\n"))} placeholder={x.placeholder} aria-label={x.label} aria-invalid={err} className={AREA} />
-                    ) : (
-                      <input className={INPUT} value={v} maxLength={60} onChange={(e) => setExtra(x.key, e.target.value)} placeholder={x.placeholder} aria-label={x.label} aria-invalid={err} />
-                    )}
-                  </Label>
-                </div>
-              );
-            })}
-          </div>
-        </Row>
-      )}
-
-      <Row title={p.personal ? "이름·연락처" : "가게 정보"} required error={bad("가게 이름")}>
-        <div className="grid gap-4 sm:grid-cols-2 sm:gap-x-6">
-          <Label text={nameLabel} count={`${p.shop.name.length}/40`} error={bad("가게 이름")}>
-            <input className={INPUT} value={p.shop.name} maxLength={40} onChange={(e) => p.onShop({ name: e.target.value })} placeholder={p.personal ? "예) 김지은 · 활동명" : `예) ${ex.name}`} aria-label={nameLabel} aria-invalid={bad("가게 이름")} />
-          </Label>
-          <Label text="전화">
-            <input className={INPUT} value={p.shop.phone} maxLength={30} onChange={(e) => p.onShop({ phone: e.target.value })} placeholder="예) 02-123-4567" inputMode="tel" aria-label="전화" />
-          </Label>
-          <div className="sm:col-span-2">
-            <Label text="주소">
-              <input className={INPUT} value={p.brief.address} maxLength={80} onChange={(e) => p.onBrief({ address: e.target.value })} placeholder="예) 강남구 테헤란로 12, 2층" aria-label="주소" />
-            </Label>
-          </div>
-        </div>
-      </Row>
-
-      <Row title="홍보 문구는 누가 쓸까요?" required error={bad("큰 제목")}>
-        <div className="grid grid-cols-2 gap-2 sm:gap-3" role="group" aria-label="문구">
-          {COPY_MODES.map((x) => {
-            const on = p.brief.copyMode === x.id;
-            return (
-              <button
-                key={x.id}
-                type="button"
-                onClick={() => p.onBrief({ copyMode: x.id })}
-                aria-pressed={on}
-                className={`relative rounded-btn px-4 py-3.5 text-left transition-colors duration-150 ${on ? "border-2 border-ink px-[15px] py-[13px]" : "border border-line hover:border-ink"}`}
-              >
-                <span className="block pr-6 text-base font-semibold text-ink">{x.label}</span>
-                <span className="mt-0.5 block text-xs text-muted sm:text-sm">{x.kind}</span>
-                {on && <Check small className="absolute right-3 top-3.5" />}
-              </button>
-            );
-          })}
-        </div>
-        {p.brief.copyMode === "own" && (
-          <div className="mt-5 grid gap-4 sm:grid-cols-2 sm:gap-x-6">
-            <Label text="머리글" count={`${own.label.length}/${OWN_MAX.label}`}>
-              <input className={INPUT} value={own.label} maxLength={OWN_MAX.label} onChange={(e) => setOwn({ label: e.target.value })} placeholder={`예) ${OWN_LABEL_EXAMPLE[p.purpose]}`} aria-label="머리글" />
-            </Label>
-            <Label text="큰 제목 (두 줄까지)" count={`${own.title.length}/${OWN_MAX.title}`} error={bad("큰 제목")}>
-              <textarea
-                value={own.title}
-                maxLength={OWN_MAX.title}
-                rows={2}
-                onChange={(e) => setOwn({ title: e.target.value.split("\n").slice(0, OWN_TITLE_LINES).join("\n") })}
-                placeholder={`예) ${ex.menuName}`}
-                aria-label="큰 제목"
-                aria-invalid={bad("큰 제목")}
-                className={AREA}
-              />
-            </Label>
-            <Label text="부제" count={`${own.sub.length}/${OWN_MAX.sub}`}>
-              <input className={INPUT} value={own.sub} maxLength={OWN_MAX.sub} onChange={(e) => setOwn({ sub: e.target.value })} placeholder={ex.benefit ? `예) ${ex.benefit}` : undefined} aria-label="부제" />
-            </Label>
-            <Label text="특징 (줄마다 하나)" count={`${own.points.split("\n").filter((l) => l.trim()).length}/${OWN_POINTS}`}>
-              <textarea
-                value={own.points}
-                maxLength={OWN_MAX.points}
-                rows={2}
-                onChange={(e) => setOwn({ points: e.target.value.split("\n").slice(0, OWN_POINTS).join("\n") })}
-                aria-label="특징"
-                className={AREA}
-              />
-            </Label>
-          </div>
-        )}
-      </Row>
-
-      <Row title={needExtra ? "더 알릴 내용이 있나요?" : "어떤 내용인가요?"} required={p.brief.copyMode !== "own" && !needExtra} optional={p.brief.copyMode === "own" || needExtra} error={bad("알릴 내용")} count={`${p.brief.content.length}/${CONTENT_MAX}`}>
-        <textarea
-          value={p.brief.content}
-          maxLength={CONTENT_MAX}
-          onChange={(e) => p.onBrief({ content: e.target.value })}
-          rows={4}
-          placeholder={ex.content}
-          aria-label="알릴 내용"
-          aria-invalid={bad("알릴 내용")}
-          className="w-full resize-y rounded-btn border border-line bg-white px-4 py-3 text-base leading-relaxed outline-none placeholder:text-faint focus:border-2 focus:border-ink aria-[invalid=true]:border-danger"
-        />
-      </Row>
-
-      {form.menus && (
-      <Row title={form.menus} count={`${p.shop.menus.filter((m) => m.name.trim()).length}/8`}>
-        <div className="space-y-2">
-          {p.shop.menus.map((m, i) => (
-            <div key={i} className="flex gap-2">
-              <input className={`${INPUT} min-w-0 flex-1`} value={m.name} onChange={(e) => setMenu(i, { name: e.target.value })} placeholder={`예) ${ex.menuName}`} aria-label={`메뉴 ${i + 1} 이름`} />
-              <input className={`${INPUT} !w-32 shrink-0 sm:!w-40`} value={m.price} onChange={(e) => setMenu(i, { price: e.target.value })} placeholder={ex.menuPrice} inputMode="numeric" aria-label={`메뉴 ${i + 1} 가격`} />
-              {p.shop.menus.length > 1 && (
-                <button type="button" onClick={() => p.onShop({ menus: p.shop.menus.filter((_, j) => j !== i) })} className="press h-12 w-12 shrink-0 rounded-btn border border-line text-muted hover:border-ink hover:text-ink" aria-label="이 줄 지우기">
-                  ×
-                </button>
-              )}
+              ))}
             </div>
-          ))}
-          {p.shop.menus.length < 8 && (
-            <button type="button" onClick={() => p.onShop({ menus: [...p.shop.menus, { name: "", price: "" }] })} className="press h-10 rounded-btn px-1 text-sm font-medium text-body hover:text-ink">
-              + 추가
-            </button>
           )}
-        </div>
-      </Row>
-      )}
 
-      {form.offer && (
-      <Row title="혜택과 기간">
-        <div className="grid gap-4 sm:grid-cols-2 sm:gap-x-6">
-          <Label text="혜택">
-            <input className={INPUT} value={p.shop.benefit} maxLength={60} onChange={(e) => p.onShop({ benefit: e.target.value })} placeholder={ex.benefit ? `예) ${ex.benefit}` : undefined} aria-label="혜택" />
-          </Label>
-          <Label text="기간">
-            <input className={INPUT} value={p.shop.period} maxLength={40} onChange={(e) => p.onShop({ period: e.target.value })} placeholder={`예) ${ex.period}`} aria-label="기간" />
-          </Label>
-        </div>
-      </Row>
-      )}
-
-      {/* 문구를 맡기면 알릴 내용 · 메뉴·가격 · 혜택·기간만 남긴다 (2026-11-20 사용자 지시: 나머지는 PROMO 가 정함) */}
-      {(p.brief.copyMode === "own" || person) && (
-      <Row title="사진" required={person} error={bad("사진")} count={`${p.photos.length + p.docs.length}/6`}>
-        <div className="grid gap-3 sm:grid-cols-2">
-          <PhotoGroup title={person ? "소개할 분 사진" : "배너에 넣을 사진"} items={p.photos} max={3} onAdd={() => photoRef.current?.click()} onRemove={(i) => {
-            URL.revokeObjectURL(p.photos[i]);
-            p.onPhotos(p.photos.filter((_, j) => j !== i));
-          }} />
-          <PhotoGroup title="메뉴판·가격표·전단" items={p.docs} max={3} onAdd={() => docRef.current?.click()} onRemove={p.onRemoveDoc} />
-        </div>
-        {/* 사진 편집기 (2026-11-20 P-030). 사람 소개면 사진 속 인물을 다시 그리지 않게 스튜디오 사진은 뺌 */}
-        <PhotoTools photos={p.photos} noRedraw={person} onReplace={(i, src) => {
-          URL.revokeObjectURL(p.photos[i]);
-          p.onPhotos(p.photos.map((x, j) => (j === i ? src : x)));
-        }} />
-        <input ref={photoRef} type="file" accept="image/*" multiple className="hidden" onChange={(e) => addPhotos(e.target.files)} />
-        <input ref={docRef} type="file" accept="image/*" multiple className="hidden" onChange={(e) => p.onDocs(e.target.files)} />
-        <div className="mt-3 flex flex-wrap items-center gap-3">
-          <button
-            type="button"
-            onClick={p.onFill}
-            disabled={p.filling || p.photos.length + p.docs.length === 0}
-            className="press inline-flex h-10 items-center gap-2 rounded-btn border border-line bg-white px-4 text-sm font-medium text-ink hover:border-ink disabled:cursor-not-allowed disabled:opacity-40"
-          >
-            {p.filling && <span className="inline-block h-3.5 w-3.5 animate-spin rounded-full border-2 border-line border-t-ink" aria-hidden />}
-            사진으로 내용 채우기
-          </button>
-          {p.fillMsg && (
-            <p className="text-sm text-danger" role="alert">
-              {p.fillMsg}
-            </p>
-          )}
-        </div>
-      </Row>
-      )}
-
-      {/* "넣고 싶은 것"이 무엇을 쓰는 칸인지 모르겠다는 의견 (2026-11-20) → 직접 쓰기에서만, 그림 한가운데 크게 그릴 것이라고 이름에 */}
-      {p.brief.copyMode === "own" && (
-        <Row title="크게 그릴 것" optional count={`${p.brief.model.length}/${MODEL_MAX}`}>
-          <input className={INPUT} value={p.brief.model} maxLength={MODEL_MAX} onChange={(e) => p.onBrief({ model: e.target.value })} placeholder={`예) ${ex.model}`} aria-label="크게 그릴 것" />
-        </Row>
-      )}
-
-      {/* 만들 것·디자인은 내용 아래로 (2026-11-20 사용자 선택 C-1: 사장님 생각 순서 = 업종 → 알릴 상황 → 내용 → 크기·디자인) */}
-      {!p.personal && (
-        <Row title="무엇으로 만들까요?">
-          {/* 휴대폰·좁은 태블릿은 옆으로 넘기고, 넓은 화면은 칸으로. 업데이트 예정 상품은 맨 뒤에 누를 수 없는 카드로 */}
-          <div className="-mx-5 flex snap-x scroll-px-5 gap-3 overflow-x-auto px-5 pb-1 lg:mx-0 lg:grid lg:scroll-px-0 lg:grid-cols-6 lg:gap-4 lg:overflow-visible lg:px-0 lg:pb-0 xl:grid-cols-3 2xl:grid-cols-6" role="group" aria-label="만들 것">
-            {GOODS.filter((g) => !g.hideFor?.includes(p.brief.industry)).map((g) => goodCard(g))}
-          </div>
-          {snsRatio}
-        </Row>
-      )}
-
-      {/* 디자인: 상황에 맞춰 넷을 고르고, 원하는 사람만 "직접 고르기" (2026-11-20) */}
-      {isFullSize(p.size) && (
-        <Row title="어떤 느낌으로 만들까요?" optional count={showLooks ? `${p.brief.looks.length}/${maxLooks}` : undefined}>
-          {!showLooks ? (
-            <div className="space-y-3">
-              {/* 분위기 단어 (2026-11-22 결정 14 ③): 기법 이름 대신 느낌으로. 의료는 의료 디자인만이라 단어 없음 */}
-              {!medical && (
-                <div className="flex flex-wrap gap-2" role="radiogroup" aria-label="느낌">
-                  {[{ id: null, name: "추천 디자인" }, ...MOODS].map((m) => {
-                    const on = mood === m.id;
+          {p.personal ? (
+            <Row title="무엇을 만들까요?" required>
+              <div className="-mx-5 flex snap-x scroll-px-5 gap-3 overflow-x-auto px-5 pb-1 lg:mx-0 lg:grid lg:scroll-px-0 lg:grid-cols-3 lg:gap-4 lg:overflow-visible lg:px-0 lg:pb-0" role="group" aria-label="만들 것">
+                {PERSONAL_GOODS.map((x) => {
+                  const g = GOODS.find((y) => y.id === x.id);
+                  return g ? goodCard(g, x.name, x.spec) : null;
+                })}
+              </div>
+              {snsRatio}
+            </Row>
+          ) : (
+            <>
+              <Row title="어떤 가게인가요?" required error={bad("업종")}>
+                {/* 2026-11-24 사용자: 홍보물을 많이 돌리지 않는 업종(네일·옷가게·소품)은 연하게 "추후 업데이트", 같은 칸 묶음 맨 뒤 */}
+                <div className="grid grid-cols-5 gap-x-2 gap-y-4 lg:grid-cols-10 lg:gap-x-3 xl:grid-cols-5 2xl:grid-cols-10" role="group" aria-label="업종">
+                  {INDUSTRY_TILES.map((i) => {
+                    const later = Boolean(i.later);
+                    const on = !later && (i.members as readonly string[]).includes(p.brief.industry);
+                    // 닫힌 업종은 업데이트 예정 (2026-11-21 사용자 "병원 항목은 닫아줘"). 관리자에게도 닫힌 모습 그대로
+                    const closed = later || i.members.every((m) => CLOSED_INDUSTRIES.has(m));
+                    const note = later ? LATER_LABEL : UPCOMING_LABEL;
                     return (
-                      <button
-                        key={m.id ?? "auto"}
-                        type="button"
-                        role="radio"
-                        aria-checked={on}
-                        onClick={() => p.onBrief({ looks: m.id ? moodLooks(m.id, p.brief.industry, sit).slice(0, maxLooks) : [] })}
-                        className={`press h-10 rounded-full border px-4 text-sm font-medium ${on ? "border-ink bg-ink text-white" : "border-line bg-white text-body hover:border-ink"}`}
-                      >
-                        {m.name}
+                      <button key={i.key} type="button" disabled={closed} onClick={() => p.onBrief({ industry: i.id, ...(situationById(p.brief.situation)?.industry === i.id ? {} : { situation: "" }) })} aria-pressed={on} aria-label={closed ? `${i.label} ${note}` : undefined} className={`group min-w-0 self-start text-center disabled:cursor-not-allowed ${later ? "opacity-60" : ""}`}>
+                        <span className={`relative block aspect-square overflow-hidden rounded-card border-2 transition-colors duration-150 ${closed ? "border-transparent bg-subtle opacity-40" : on ? "border-ink bg-white" : bad("업종") ? "border-danger/40 bg-subtle" : "border-transparent bg-subtle group-hover:border-line"}`}>
+                          <Img src={`/create/kinds/${i.img}.webp`} className="h-full w-full object-cover" />
+                          {on && <Check small className="absolute right-1.5 top-1.5" />}
+                        </span>
+                        <span className={`mt-2 block break-keep text-xs leading-snug ${on ? "font-semibold text-ink" : closed ? "text-muted" : "text-body"}`}>{i.label}</span>
+                        {closed && <span className="mt-0.5 block text-xs text-muted">{note}</span>}
                       </button>
                     );
                   })}
                 </div>
-              )}
-              <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
-                <p className="text-sm text-muted">{briefLooks(p.brief.looks, maxLooks, p.brief.industry, sit).map((l) => LOOK_INFO[l].name).join(" · ")}</p>
-                <button type="button" onClick={() => setLookOpen(true)} className="press h-10 rounded-btn px-2 text-sm font-medium text-body underline underline-offset-4 hover:text-ink">
-                  직접 선택
-                </button>
-              </div>
-            </div>
-          ) : (
-          <div className="grid grid-cols-3 gap-3 sm:grid-cols-4 sm:gap-4" role="group" aria-label="디자인">
-            {lookChoices(p.brief.industry, sit).map((id) => {
-              const on = p.brief.looks.includes(id);
-              return (
-                <button key={id} type="button" onClick={() => toggleLook(id)} aria-pressed={on} className="group text-left">
-                  <span className={`relative block overflow-hidden rounded-card bg-subtle ${on ? "ring-2 ring-ink ring-offset-2" : "ring-1 ring-line group-hover:ring-ink"}`}>
-                    {/* eslint-disable-next-line @next/next/no-img-element -- 우리가 만든 기법 레퍼런스 (가짜 가게) */}
-                    {lookImage(id, p.brief.industry) ? <img src={lookImage(id, p.brief.industry) ?? ""} alt="" width={536} height={665} loading="lazy" className="block aspect-[4/5] w-full object-cover" /> : <LookSketch look={id} />}
-                    {on && <Check small className="absolute right-2.5 top-2.5" />}
-                  </span>
-                  <span className={`mt-2 block text-sm ${on ? "font-semibold text-ink" : "font-medium text-body"}`}>{LOOK_INFO[id].name}</span>
-                </button>
-              );
-            })}
-          </div>
+              </Row>
+
+              {/* 무엇으로 = 사용처 먼저 (2026-11-25 컨설팅 P1-1: 예전엔 내용 칸 아래 6번째 화면에 있었음) */}
+              <Row title="무엇으로 만들까요?">
+                {/* 휴대폰·좁은 태블릿은 옆으로 넘기고, 넓은 화면은 칸으로. 업데이트 예정 상품은 맨 뒤에 누를 수 없는 카드로 */}
+                <div className="-mx-5 flex snap-x scroll-px-5 gap-3 overflow-x-auto px-5 pb-1 lg:mx-0 lg:grid lg:scroll-px-0 lg:grid-cols-6 lg:gap-4 lg:overflow-visible lg:px-0 lg:pb-0 xl:grid-cols-3 2xl:grid-cols-6" role="group" aria-label="만들 것">
+                  {GOODS.filter((g) => !g.hideFor?.includes(p.brief.industry)).map((g) => goodCard(g))}
+                </div>
+                {snsRatio}
+              </Row>
+
+              {/* 알릴 것 = 업종별 상황 (2026-11-20 사용자 "사장님의 니즈에 맞게", docs/agents/situations.md) */}
+              <Row title="무엇을 알릴까요?">
+                <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 sm:gap-3" role="group" aria-label="알릴 것">
+                  {thumbs.map(({ s: x }) => {
+                    const on = p.brief.situation === x.id;
+                    const why = picks.find((k) => k.id === x.id)?.why;
+                    return (
+                      <button
+                        key={x.id}
+                        type="button"
+                        onClick={() => {
+                          p.onBrief({ situation: on ? "" : x.id });
+                          if (!on) p.onPurpose(x.purpose);
+                        }}
+                        aria-pressed={on}
+                        className={`relative flex items-center gap-3 rounded-btn p-2.5 text-left transition-colors duration-150 ${on ? "border-2 border-ink p-[9px]" : "border border-line hover:border-ink"}`}
+                      >
+                        {/* 상황 카드는 그림 대신 무엇이 크게 들어가는지 아이콘 (2026-11-22 사용자 결정 8 ②) */}
+                        <span className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-full ${on ? "bg-ink text-white" : "bg-subtle text-body"}`}>
+                          <Icon name={HERO_ICON[x.hero]} />
+                        </span>
+                        <span className="min-w-0 pr-5">
+                          {/* 이번 달 만들 것 (해자 2) */}
+                          {why && <span className="block text-xs font-semibold text-brand-700">{`${month}월 · ${why}`}</span>}
+                          <span className="block break-keep text-sm font-semibold leading-snug text-ink sm:text-base">{x.label}</span>
+                          <span className="mt-0.5 block text-xs text-muted">{SITUATION_EXAMPLE[x.id] ?? HERO_KIND[x.hero]}</span>
+                        </span>
+                        {on && <Check small className="absolute right-2.5 top-2.5" />}
+                      </button>
+                    );
+                  })}
+                </div>
+              </Row>
+            </>
           )}
-        </Row>
+        </>
+      ) : (
+        <>
+          {/* 1단계로: 고른 것 한 줄 */}
+          <button type="button" onClick={() => p.onStep(1)} className="press -ml-1 mb-6 inline-flex h-10 max-w-full items-center gap-1.5 rounded-btn px-1 text-sm font-medium text-body hover:text-ink">
+            <span aria-hidden className="text-lg leading-none">‹</span>
+            <span className="truncate">{summary}</span>
+          </button>
+
+          {/* 고른 상황에만 있는 칸 (디자이너 소개 = 이름·경력·잘하는 시술, 휴무 = 쉬는 날 …) */}
+          {sit && form.extras.length > 0 && (
+            <Row title={sit.label} required={needExtra} error={form.extras.some((x) => bad(x.label))}>
+              <div className="grid gap-4 sm:grid-cols-2 sm:gap-x-6">
+                {form.extras.map((x) => {
+                  const v = p.brief.extra[x.key] ?? "";
+                  const err = bad(x.label);
+                  return (
+                    <div key={x.key} className={x.lines ? "sm:col-span-2" : undefined}>
+                      <Label text={`${x.label}${x.required ? " *" : ""}`} error={err}>
+                        {x.lines ? (
+                          <textarea value={v} maxLength={200} rows={x.lines} onChange={(e) => setExtra(x.key, e.target.value.split(/\r?\n/).slice(0, x.lines).join("\n"))} placeholder={x.placeholder} aria-label={x.label} aria-invalid={err} className={AREA} />
+                        ) : (
+                          <input className={INPUT} value={v} maxLength={60} onChange={(e) => setExtra(x.key, e.target.value)} placeholder={x.placeholder} aria-label={x.label} aria-invalid={err} />
+                        )}
+                      </Label>
+                    </div>
+                  );
+                })}
+              </div>
+            </Row>
+          )}
+
+          <Row title={nameLabel} required error={bad("가게 이름")} count={`${p.shop.name.length}/40`}>
+            <input className={INPUT} value={p.shop.name} maxLength={40} onChange={(e) => p.onShop({ name: e.target.value })} placeholder={p.personal ? "예) 김지은 · 활동명" : `예) ${ex.name}`} aria-label={nameLabel} aria-invalid={bad("가게 이름")} />
+          </Row>
+
+          <Row title={needExtra ? "더 알릴 내용이 있나요?" : "무엇을 알릴까요?"} required={!needExtra} optional={needExtra} error={bad("알릴 내용")} count={`${p.brief.content.length}/${CONTENT_MAX}`}>
+            <textarea
+              value={p.brief.content}
+              maxLength={CONTENT_MAX}
+              onChange={(e) => p.onBrief({ content: e.target.value })}
+              rows={4}
+              placeholder={ex.content}
+              aria-label="알릴 내용"
+              aria-invalid={bad("알릴 내용")}
+              className="w-full resize-y rounded-btn border border-line bg-white px-4 py-3 text-base leading-relaxed outline-none placeholder:text-faint focus:border-2 focus:border-ink aria-[invalid=true]:border-danger"
+            />
+          </Row>
+
+          {form.menus && (
+            <Row title={form.menus} count={`${p.shop.menus.filter((m) => m.name.trim()).length}/8`}>
+              <div className="space-y-2">
+                {p.shop.menus.map((m, i) => (
+                  <div key={i} className="flex gap-2">
+                    <input className={`${INPUT} min-w-0 flex-1`} value={m.name} onChange={(e) => setMenu(i, { name: e.target.value })} placeholder={`예) ${ex.menuName}`} aria-label={`메뉴 ${i + 1} 이름`} />
+                    <input className={`${INPUT} !w-32 shrink-0 sm:!w-40`} value={m.price} onChange={(e) => setMenu(i, { price: e.target.value })} placeholder={ex.menuPrice} inputMode="numeric" aria-label={`메뉴 ${i + 1} 가격`} />
+                    {p.shop.menus.length > 1 && (
+                      <button type="button" onClick={() => p.onShop({ menus: p.shop.menus.filter((_, j) => j !== i) })} className="press h-12 w-12 shrink-0 rounded-btn border border-line text-muted hover:border-ink hover:text-ink" aria-label="이 줄 지우기">
+                        ×
+                      </button>
+                    )}
+                  </div>
+                ))}
+                {p.shop.menus.length < 8 && (
+                  <button type="button" onClick={() => p.onShop({ menus: [...p.shop.menus, { name: "", price: "" }] })} className="press h-10 rounded-btn px-1 text-sm font-medium text-body hover:text-ink">
+                    + 추가
+                  </button>
+                )}
+              </div>
+            </Row>
+          )}
+
+          {/* 사람 소개는 사진이 꼭 있어야 해서 접지 않는다 */}
+          {person && (
+            <Row title="사진" required error={bad("사진")} count={`${p.photos.length + p.docs.length}/6`}>
+              {photoRow}
+            </Row>
+          )}
+
+          {/* 나머지는 접어 둔다 (2026-11-25 컨설팅 "필요할 때 연다") */}
+          <section className="border-t border-line-soft py-5">
+            <button type="button" onClick={() => setMore((v) => !v)} aria-expanded={more} className="press flex h-12 w-full items-center justify-between rounded-btn border border-line bg-white px-4 text-left text-sm font-medium text-body hover:border-ink">
+              <span className="truncate">더 넣기</span>
+              <span className={`ml-3 text-lg leading-none text-muted transition-transform duration-200 ease-out ${more ? "rotate-45" : ""}`} aria-hidden>
+                +
+              </span>
+            </button>
+          </section>
+          {more && (
+            <>
+              {form.offer && (
+                <Row title="혜택과 기간" optional>
+                  <div className="grid gap-4 sm:grid-cols-2 sm:gap-x-6">
+                    <Label text="혜택">
+                      <input className={INPUT} value={p.shop.benefit} maxLength={60} onChange={(e) => p.onShop({ benefit: e.target.value })} placeholder={ex.benefit ? `예) ${ex.benefit}` : undefined} aria-label="혜택" />
+                    </Label>
+                    <Label text="기간">
+                      <input className={INPUT} value={p.shop.period} maxLength={40} onChange={(e) => p.onShop({ period: e.target.value })} placeholder={`예) ${ex.period}`} aria-label="기간" />
+                    </Label>
+                  </div>
+                </Row>
+              )}
+              <Row title="전화·주소" optional>
+                <div className="grid gap-4 sm:grid-cols-2 sm:gap-x-6">
+                  <Label text="전화">
+                    <input className={INPUT} value={p.shop.phone} maxLength={30} onChange={(e) => p.onShop({ phone: e.target.value })} placeholder="예) 02-123-4567" inputMode="tel" aria-label="전화" />
+                  </Label>
+                  <Label text="주소">
+                    <input className={INPUT} value={p.brief.address} maxLength={80} onChange={(e) => p.onBrief({ address: e.target.value })} placeholder="예) 강남구 테헤란로 12, 2층" aria-label="주소" />
+                  </Label>
+                </div>
+              </Row>
+              {!person && (
+                <Row title="사진" optional count={`${p.photos.length + p.docs.length}/6`}>
+                  {photoRow}
+                </Row>
+              )}
+              <Row title="크게 그릴 것" optional count={`${p.brief.model.length}/${MODEL_MAX}`}>
+                <input className={INPUT} value={p.brief.model} maxLength={MODEL_MAX} onChange={(e) => p.onBrief({ model: e.target.value })} placeholder={`예) ${ex.model}`} aria-label="크게 그릴 것" />
+              </Row>
+              {/* 디자인: 상황에 맞춰 고르고, 원하는 사람만 "직접 선택" (2026-11-20) */}
+              {isFullSize(p.size) && (
+                <Row title="어떤 느낌으로 만들까요?" optional count={showLooks ? `${p.brief.looks.length}/${maxLooks}` : undefined}>
+                  {!showLooks ? (
+                    <div className="space-y-3">
+                      {/* 분위기 단어 (2026-11-22 결정 14 ③): 기법 이름 대신 느낌으로. 의료는 의료 디자인만이라 단어 없음 */}
+                      {!medical && (
+                        <div className="flex flex-wrap gap-2" role="radiogroup" aria-label="느낌">
+                          {[{ id: null, name: "추천 디자인" }, ...MOODS].map((m) => {
+                            const on = mood === m.id;
+                            return (
+                              <button
+                                key={m.id ?? "auto"}
+                                type="button"
+                                role="radio"
+                                aria-checked={on}
+                                onClick={() => p.onBrief({ looks: m.id ? moodLooks(m.id, p.brief.industry, sit).slice(0, maxLooks) : [] })}
+                                className={`press h-10 rounded-full border px-4 text-sm font-medium ${on ? "border-ink bg-ink text-white" : "border-line bg-white text-body hover:border-ink"}`}
+                              >
+                                {m.name}
+                              </button>
+                            );
+                          })}
+                        </div>
+                      )}
+                      <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
+                        <p className="text-sm text-muted">{briefLooks(p.brief.looks, maxLooks, p.brief.industry, sit).map((l) => LOOK_INFO[l].name).join(" · ")}</p>
+                        <button type="button" onClick={() => setLookOpen(true)} className="press h-10 rounded-btn px-2 text-sm font-medium text-body underline underline-offset-4 hover:text-ink">
+                          직접 선택
+                        </button>
+                      </div>
+                    </div>
+                  ) : (
+                    <div className="grid grid-cols-3 gap-3 sm:grid-cols-4 sm:gap-4" role="group" aria-label="디자인">
+                      {lookChoices(p.brief.industry, sit).map((id) => {
+                        const on = p.brief.looks.includes(id);
+                        return (
+                          <button key={id} type="button" onClick={() => toggleLook(id)} aria-pressed={on} className="group text-left">
+                            <span className={`relative block overflow-hidden rounded-card bg-subtle ${on ? "ring-2 ring-ink ring-offset-2" : "ring-1 ring-line group-hover:ring-ink"}`}>
+                              {/* eslint-disable-next-line @next/next/no-img-element -- 우리가 만든 기법 레퍼런스 (가짜 가게) */}
+                              {lookImage(id, p.brief.industry) ? <img src={lookImage(id, p.brief.industry) ?? ""} alt="" width={536} height={665} loading="lazy" className="block aspect-[4/5] w-full object-cover" /> : <LookSketch look={id} />}
+                              {on && <Check small className="absolute right-2.5 top-2.5" />}
+                            </span>
+                            <span className={`mt-2 block text-sm ${on ? "font-semibold text-ink" : "font-medium text-body"}`}>{LOOK_INFO[id].name}</span>
+                          </button>
+                        );
+                      })}
+                    </div>
+                  )}
+                </Row>
+              )}
+              {/* 세부 설정(사진 느낌·색·말투…)은 예전 방식(전단지·X배너·현수막)에만 */}
+              {!isFullSize(p.size) && (
+                <Row title="세부 설정" optional>
+                  <button type="button" onClick={p.onToggleOptions} aria-expanded={p.optionsOpen} className="press flex h-12 w-full items-center justify-between rounded-btn border border-line bg-white px-4 text-left text-sm text-body hover:border-ink">
+                    <span className="truncate">사진 느낌 · 주 색 · 손님층 · 말투 · 글자 크기 · 장식</span>
+                    <span className={`ml-3 text-lg leading-none text-muted transition-transform duration-200 ease-out ${p.optionsOpen ? "rotate-45" : ""}`} aria-hidden>
+                      +
+                    </span>
+                  </button>
+                  {p.optionsOpen && <div className="mt-3">{p.options}</div>}
+                </Row>
+              )}
+            </>
+          )}
+        </>
       )}
 
-      {/* 세부 설정(사진 느낌·색·말투…)은 예전 방식(전단지·X배너·현수막)에만 쓰여 새 홍보물(포스터·SNS)에서는 뺌, 맡기기면 뺌 */}
-      {p.brief.copyMode === "own" && !isFullSize(p.size) && (
-      <Row title="세부 설정" optional>
-        <button type="button" onClick={p.onToggleOptions} aria-expanded={p.optionsOpen} className="press flex h-12 w-full items-center justify-between rounded-btn border border-line bg-white px-4 text-left text-sm text-body hover:border-ink">
-          <span className="truncate">사진 느낌 · 주 색 · 손님층 · 말투 · 글자 크기 · 장식</span>
-          <span className={`ml-3 text-lg leading-none text-muted transition-transform duration-200 ease-out ${p.optionsOpen ? "rotate-45" : ""}`} aria-hidden>
-            +
-          </span>
-        </button>
-        {p.optionsOpen && <div className="mt-3">{p.options}</div>}
-      </Row>
-      )}
-
-      {/* 아래 고정 주문 띠: 고른 내용 · 크레딧 · 만들기 (주황은 이 버튼 하나) */}
+      {/* 아래 고정 주문 띠: 고른 내용 · 크레딧 · 다음/만들기 (주황은 이 버튼 하나) */}
       <div className="sticky bottom-0 z-10 -mx-5 border-t border-line bg-white px-5 py-3 sm:py-4 xl:hidden">
         {p.missing.length > 0 && (
           <p className="mb-2 text-sm text-danger" role="alert">
@@ -784,7 +753,7 @@ export function BriefForm(p: Props) {
               className="press inline-flex h-12 items-center justify-center gap-2 rounded-btn bg-brand-700 px-7 text-base font-bold text-white hover:bg-brand-800 active:bg-brand-900 disabled:cursor-not-allowed disabled:bg-brand-300 sm:px-11"
             >
               {p.busy && <span className="inline-block h-4 w-4 animate-spin rounded-full border-2 border-white/40 border-t-white" aria-hidden />}
-              {p.busy ? "제작 중" : "만들기"}
+              {p.busy ? "제작 중" : p.step === 1 ? "다음" : "만들기"}
             </button>
           </div>
         </div>
