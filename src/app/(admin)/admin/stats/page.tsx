@@ -255,7 +255,7 @@ export default async function StatsPage() {
       <section>
         <h2 className="text-lg font-bold">실제 원가</h2>
         <p className="mt-1 text-sm text-muted tabular-nums">
-          {`2026-11-24 부터 쌓임 · Claude·구글 실제 토큰 + fal 실제 장수 · 관리자 시험 포함 (30일 ${num(real30.staffN)}번) · 환율 ${num(USD_KRW)}원 · 30일 Claude ${won(real30.claudeWon)} · 그림 AI ${won(real30.falWon)} (구글 직접 ${num(real30.googleImages)}장)`}
+          {`2026-11-24 부터 쌓임 · Claude 실제 토큰 + fal 실제 장수 · 관리자 시험 포함 (30일 ${num(real30.staffN)}번) · 환율 ${num(USD_KRW)}원 · 30일 Claude ${won(real30.claudeWon)} · fal ${won(real30.falWon)}`}
         </p>
         <div className="mt-3 overflow-x-auto rounded-card border border-line">
           <table className="w-full min-w-[560px] text-left text-sm">
