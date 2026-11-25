@@ -4,6 +4,7 @@ import { z } from "zod";
 import { copyGuide } from "./references";
 import { AUTO_MODEL, getClient } from "./analyze";
 import { getSiteContent } from "@/lib/content/store";
+import { hasPlaceholder, scrubSlides } from "./cardScrub";
 
 /**
  * 인스타 카드뉴스 "AI 담당자": 사장님 글을 읽고 5~8장 카드 흐름(표지 → 내용 → 마지막 장)과
@@ -160,6 +161,7 @@ ${CARD_PURPOSES.map((p) => `- ${p}: ${PURPOSE_TEXT[p]}`).join("\n")}
 
 규칙:
 - 가게 정보(이름·전화·주소·혜택·기간·메뉴)는 글에 실제로 있는 값만 씁니다. 가격·할인율·기간·전화번호는 절대 추측하지 않습니다.
+- 카드·표지 후보·인스타 본문은 손님이 그대로 보는 글입니다. 글에 없는 정보 자리에 "입력 필요", "확인 필요", "미정", "○○", "사장님이 확정해 안내해 주세요" 같은 빈칸 표시나 사장님께 하는 말을 쓰지 않습니다. 모르는 정보는 그 줄·그 장을 빼고 다른 쓸모 있는 이야기로 채우며, 사장님이 확인할 것은 notes 에만 씁니다.
 - 효과·효능을 단정하거나 과장하는 표현(주름 제거, 피부 재생, 100% 효과, 살 안 찌는, 병이 낫는)은 쓰지 않습니다. 관리샵은 의료 낱말(치료·진료·처방)을 쓰지 않습니다.
 - 자료에 없는 후기·수상·인증을 지어내지 않습니다.
 - 말투는 사장님이 고른 말투를 따릅니다. 고르지 않았으면 인스타 피드답게 짧고 친근하게, 사장님이 존댓말을 쓰면 존댓말로.
@@ -216,10 +218,14 @@ export async function writeCards(input: { text: string; style: string; count: nu
   const r = parsed.data;
   // 첫 장은 표지, 마지막 장은 마무리로 맞춘다
   r.slides[0].kind = "cover";
-  // 표지는 첫 번째 훅으로 맞춘다
+  // 표지는 첫 번째 훅으로 맞춘다 (빈칸 표시가 든 후보는 먼저 뺀다, P-006)
+  r.hooks = r.hooks.filter((h) => !hasPlaceholder(h.title) && !hasPlaceholder(h.body));
   if (r.hooks[0]) r.slides[0] = { ...r.slides[0], title: r.hooks[0].title, body: r.hooks[0].body };
   r.slides[r.slides.length - 1].kind = "cta";
   for (let i = 1; i < r.slides.length - 1; i++) r.slides[i].kind = "content";
+  // P-006 (2026-11-25 헬스 세트 "혜택 내용 입력 필요"·"대상 확인 필요"가 카드에 그려짐): 손님이 보는 글에서 빈칸 표시를 지운다
+  r.slides = scrubSlides(r.slides);
+  r.caption = r.caption.split("\n").filter((l) => !hasPlaceholder(l)).join("\n");
   return r;
 }
 
@@ -290,10 +296,12 @@ export async function rewriteSlide(input: { slide: SlideText & { kind: "cover" |
   const safe = (t: string) => [...numbers(t)].every((n) => known.has(n));
   // 메뉴·가격 항목은 원래 그대로, 그 밖의 항목만 새 글로
   const menus = slide.points.filter((p) => p.includes("|"));
-  const others = out.points.filter((p) => !p.includes("|") && safe(p));
+  // P-006: 빈칸 표시("입력 필요" 등)가 든 새 글은 쓰지 않는다
+  const others = out.points.filter((p) => !p.includes("|") && safe(p) && !hasPlaceholder(p));
+  const ok = (t: string) => safe(t) && !hasPlaceholder(t);
   return {
-    title: safe(out.title) ? out.title : slide.title,
-    body: safe(out.body) ? out.body : slide.body,
+    title: ok(out.title) ? out.title : slide.title,
+    body: ok(out.body) ? out.body : slide.body,
     points: [...menus, ...others].slice(0, 6),
   };
 }
