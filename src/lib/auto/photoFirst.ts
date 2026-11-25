@@ -1,6 +1,7 @@
 import "server-only";
 import { meterFal } from "./costMeter";
 import { FULL_TEXT_MODEL, sceneRender, type SceneAspect } from "./fullRender";
+import { foodRealLines } from "./industryDesign";
 
 /**
  * 사진 먼저 (2026-11-25 사용자 "음식 먼저 렌더해서 배경에 넣고 문구를 묻는 단계" → 시험 6칸 중 5칸 첫 시도 통과 → "650크레딧 안에 넣고 만들어 줘").
@@ -15,7 +16,8 @@ const NO_TEXT =
 
 const SCENES: Record<PhotoIndustry, readonly [string, string]> = {
   food: [
-    "three-quarter angle on a rustic dark wooden table, warm side light, gentle steam if it is hot, shallow depth of field, calm empty background in the upper third",
+    // 2026-11-25 실제 자영업자 "튀김·라멘 국물이 너무 AI 같다": 김·얕은 초점은 AI 티 → 빼고 실사 줄(foodRealLines)을 붙임
+    "three-quarter angle on a rustic dark wooden table, warm side light, the whole dish in natural focus, calm empty background in the upper third",
     "overhead top-down view on a deep charcoal stone surface, dramatic warm light, the dish fills the lower two thirds, plain dark space above",
   ],
   cafe: [
@@ -28,7 +30,8 @@ const SCENES: Record<PhotoIndustry, readonly [string, string]> = {
 export function photoPrompt(industry: PhotoIndustry, subject: string, variant: 0 | 1): string {
   const what = subject.trim() || (industry === "cafe" ? "the signature drink of a Korean cafe" : "the signature dish of a Korean restaurant");
   const kind = industry === "cafe" ? "cafe drink and dessert" : "Korean restaurant food";
-  return `Professional commercial ${kind} photograph for a shop poster. The subject: ${what}. (This describes what to photograph, not text to draw.) Make it look delicious and real, ${SCENES[industry][variant]}.${NO_TEXT}`;
+  const real = industry === "food" ? ` ${foodRealLines(what).join(" ")}` : "";
+  return `Professional commercial ${kind} photograph for a shop poster. The subject: ${what}. (This describes what to photograph, not text to draw.) Make it look delicious and real, ${SCENES[industry][variant]}.${real}${NO_TEXT}`;
 }
 
 /** 두 장을 함께 그린다. 실패한 장은 null (둘 다 실패면 부르는 쪽이 쿠폰을 돌려준다) */

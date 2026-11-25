@@ -13,6 +13,17 @@ describe("사진 먼저 지시문", () => {
     expect(p).toContain("Absolutely no text");
     expect(p).toContain("No rice bowls, side dishes");
   });
+  // 2026-11-25 실제 자영업자 "튀김·라멘 국물이 너무 AI 같다" — 포스터 업종 규칙과 같은 실사 줄
+  it("음식 사진: 김·얕은 초점을 시키지 않고 실제 식당 사진처럼, 튀김·국물은 실사 줄", () => {
+    for (const v of [0, 1] as const) {
+      const p = photoPrompt("food", "thick crispy pork loin cutlet", v);
+      expect(p).not.toMatch(/gentle steam|shallow depth of field/);
+      expect(p).toMatch(/real photo taken in this restaurant/);
+      expect(p).toMatch(/Fried food/);
+    }
+    expect(photoPrompt("food", "rich tonkotsu ramen with chashu", 0)).toMatch(/Soup and noodles/);
+    expect(photoPrompt("cafe", "yuzu ade", 0)).not.toMatch(/real photo taken in this restaurant/);
+  });
   it("두 장은 다른 장면", () => {
     expect(photoPrompt("cafe", "yuzu ade", 0)).not.toBe(photoPrompt("cafe", "yuzu ade", 1));
     expect(photoPrompt("food", "", 1)).toContain("signature dish");
