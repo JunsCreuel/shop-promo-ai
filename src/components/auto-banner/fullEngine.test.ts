@@ -74,6 +74,14 @@ describe("밑그림 글", () => {
     const gym = { ...shop, benefit: "등록하면 PT 1회 무료", menus: [] };
     expect(draftFrom(gym, { label: "", tag: "새해 회원권 안내", titles: [], subs: [], points: [] }, "회원권 등록하면\\nPT 1회 무료").points).not.toContain("등록하면 PT 1회 무료");
   });
+  // 2026-11-25 실제 사이트 닭볶음탕: 큰 제목 둘째 줄 "2인 한 냄비 29,000원"이 12자에서 잘려 "2인 한 냄비 29,0" → 그림은 끝까지 그려 "빠진 글"로 탈락
+  it("큰 제목·특징 줄을 낱말·숫자 중간에서 자르지 않는다", () => {
+    const dak = { ...shop, name: "골목솥 닭볶음탕", benefit: "", menus: [{ name: "감자 닭볶음탕", price: "29000" }] };
+    expect(draftFrom(dak, { label: "", tag: "신메뉴", titles: [], subs: [], points: [] }, "감자 닭볶음탕\\n2인 한 냄비 29,000원").headline).toBe("감자 닭볶음탕\n2인 한 냄비 29,000원");
+    const long = draftFrom(dak, { label: "", tag: "", titles: [], subs: [], points: ["저녁 5시부터 하루 15냄비 한정 판매해요"] }, "주말에만 굽는 바스크 치즈케이크 한정 판매 시작");
+    expect(long.headline).toBe("주말에만 굽는 바스크 치즈케이크");
+    expect(long.points).toContain("저녁 5시부터 하루 15냄비 한정");
+  });
   // 2026-11-24 상업 레이아웃: 레퍼런스처럼 아래 띠에 전화·주소
   it("상업 레이아웃에만 전화·주소를 넣을 글에 더한다", () => {
     const d = draftFrom(shop, { label: "", tag: "겨울 시즌 메뉴", titles: [], subs: [], points: [] }, "생딸기\\n라떼");
