@@ -223,7 +223,7 @@ export function draftFrom(shop: ShopInput, copy: AiCopy | null, title: string, s
   const own = [...ownSub, ...sitPts, ...menuLines.filter((l) => !inHead(l)).slice(0, room), ...tail].filter(Boolean).map((l) => l.slice(0, OWNER_LINE_MAX));
   // AI 특징: 사장님 줄이나 앞 줄과 거의 같은 줄 · 업종 이름만 있는 줄은 뺀다 (2026-11-25 실제 사이트 헬스: "등록하면 PT 1회 무료" 다음에 "등록 시 PT 1회 무료", 그리고 "헬스·필라테스·요가")
   const aiPoints: string[] = [];
-  for (const p of (copy?.points ?? []).map((t) => t.trim())) if (p && !INDUSTRY_NAMES.has(squash(p)) && !own.some((o) => nearSame(o, p)) && !aiPoints.some((q) => nearSame(q, p))) aiPoints.push(p);
+  for (const p of (copy?.points ?? []).map((t) => t.trim())) if (p && !mentionsIndustry(p) && !own.some((o) => nearSame(o, p)) && !aiPoints.some((q) => nearSame(q, p))) aiPoints.push(p);
   // 큰 제목에 이미 있는 가격은 가격 칸에 또 넣지 않는다 (같은 날 헬스: 제목 "3개월 회원권 / 159,000원" + 가격 159,000원)
   const priceShown = price && squash(headline).includes(squash(price)) ? "" : price;
   return {
@@ -316,7 +316,11 @@ export function ownerLines(draft: DraftInput, shop: ShopInput, sit?: SituationTe
 }
 const squash = (t: string) => t.replace(/[\s·,]/g, "");
 /** 업종 이름만 있는 줄 (특징 줄에서 뺌) */
-const INDUSTRY_NAMES: ReadonlySet<string> = new Set([...INDUSTRIES.map((i) => i.label), ...INDUSTRY_TILES.map((t) => t.label)].map(squash));
+const INDUSTRY_LABELS = [...INDUSTRIES.map((i) => i.label), ...INDUSTRY_TILES.map((t) => t.label)];
+const INDUSTRY_NAMES: ReadonlySet<string> = new Set(INDUSTRY_LABELS.map(squash));
+/** 여러 업종을 묶은 칸 이름 ("헬스·필라테스·요가") — 이 이름이 든 줄은 가게가 셋 다 하는 것처럼 읽혀 뺀다 (2026-11-25 "헬스·필라테스·요가 한곳에서") */
+const INDUSTRY_GROUPS = INDUSTRY_LABELS.filter((l) => l.includes("·")).map(squash);
+const mentionsIndustry = (line: string) => INDUSTRY_NAMES.has(squash(line)) || INDUSTRY_GROUPS.some((g) => squash(line).includes(g));
 /**
  * 거의 같은 줄 (2026-11-25 "등록하면 PT 1회 무료" ≈ "등록 시 PT 1회 무료"): 한쪽이 다른 쪽을 품거나,
  * 숫자가 같고 두 글자씩 묶음이 70% 넘게 겹치면 ("AI 특징 하나"·"AI 특징 둘"은 67%라 다른 줄). 숫자가 다르면 비슷해도 다른 줄 (1회 ≠ 2회).
