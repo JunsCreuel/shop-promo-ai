@@ -1,6 +1,6 @@
 import { formatPrice, type AiCopy } from "./copy";
 import { CREDIT_COST } from "@/lib/credits/plans";
-import type { IndustryId } from "./brief";
+import { INDUSTRIES, INDUSTRY_TILES, type IndustryId } from "./brief";
 import type { ShopInput } from "./options";
 import { OWNER_LINES, familyOf, situationsFor, type Situation, type SituationText } from "./situations";
 import { DRAFT_LAYOUT_IDS, draftTexts, type DraftAspect, type DraftInput, type DraftLayout, type DraftPaletteId, type FullLook } from "@/components/admin/fullDraft";
@@ -221,6 +221,11 @@ export function draftFrom(shop: ShopInput, copy: AiCopy | null, title: string, s
   // 내가 쓴 문구의 부제 = 사장님이 확인한 글 → 특징 줄 맨 앞에 그대로 (2026-11-25 사진 먼저 시험: 밑그림이 부제를 받지 않아 "2인 한 냄비"가 포스터에서 빠졌고 글자 검사도 몰랐음)
   const ownSub = copy?.own ? copy.subs.map((s) => s.trim()).filter((s) => s && !inHead(s)) : [];
   const own = [...ownSub, ...sitPts, ...menuLines.filter((l) => !inHead(l)).slice(0, room), ...tail].filter(Boolean).map((l) => l.slice(0, OWNER_LINE_MAX));
+  // AI 특징: 사장님 줄이나 앞 줄과 거의 같은 줄 · 업종 이름만 있는 줄은 뺀다 (2026-11-25 실제 사이트 헬스: "등록하면 PT 1회 무료" 다음에 "등록 시 PT 1회 무료", 그리고 "헬스·필라테스·요가")
+  const aiPoints: string[] = [];
+  for (const p of (copy?.points ?? []).map((t) => t.trim())) if (p && !INDUSTRY_NAMES.has(squash(p)) && !own.some((o) => nearSame(o, p)) && !aiPoints.some((q) => nearSame(q, p))) aiPoints.push(p);
+  // 큰 제목에 이미 있는 가격은 가격 칸에 또 넣지 않는다 (같은 날 헬스: 제목 "3개월 회원권 / 159,000원" + 가격 159,000원)
+  const priceShown = price && squash(headline).includes(squash(price)) ? "" : price;
   return {
     shop: shop.name.trim().slice(0, 20) || "우리 가게",
     // 머리글은 한국어만 (영문은 글자 검사가 읽지 않아 늘 "빠진 글"이 됨): 직접 넣기면 적은 머리글, 자동이면 분석의 tag
@@ -228,8 +233,8 @@ export function draftFrom(shop: ShopInput, copy: AiCopy | null, title: string, s
     headline,
     // 사장님이 적은 줄이 먼저, 세 줄까지 (없으면 AI 특징 두 줄)
     // AI 특징 가운데 사장님 줄에 이미 들어 있는 것은 뺀다 (2026-11-20 병원 시험: "국가 건강검진 · 위내시경" 다음 줄에 "국가 건강검진"이 또)
-    points: [...own, ...(copy?.points ?? []).map((p) => p.trim()).filter((p) => p && !own.some((o) => squash(o).includes(squash(p)) || squash(p).includes(squash(o)))).map((p) => clipWords(p, 20))].slice(0, own.length ? Math.max(3, Math.min(own.length, OWNER_LINES)) : 2).join("\n"),
-    price: price.slice(0, 14),
+    points: [...own, ...aiPoints.map((p) => clipWords(p, 20))].slice(0, own.length ? Math.max(3, Math.min(own.length, OWNER_LINES)) : 2).join("\n"),
+    price: priceShown.slice(0, 14),
     was: "",
   };
 }
@@ -310,6 +315,34 @@ export function ownerLines(draft: DraftInput, shop: ShopInput, sit?: SituationTe
   return [...lines, ...values];
 }
 const squash = (t: string) => t.replace(/[\s·,]/g, "");
+/** 업종 이름만 있는 줄 (특징 줄에서 뺌) */
+const INDUSTRY_NAMES: ReadonlySet<string> = new Set([...INDUSTRIES.map((i) => i.label), ...INDUSTRY_TILES.map((t) => t.label)].map(squash));
+/**
+ * 거의 같은 줄 (2026-11-25 "등록하면 PT 1회 무료" ≈ "등록 시 PT 1회 무료"): 한쪽이 다른 쪽을 품거나,
+ * 숫자가 같고 두 글자씩 묶음이 70% 넘게 겹치면 ("AI 특징 하나"·"AI 특징 둘"은 67%라 다른 줄). 숫자가 다르면 비슷해도 다른 줄 (1회 ≠ 2회).
+ */
+export function nearSame(a: string, b: string): boolean {
+  const x = squash(a);
+  const y = squash(b);
+  if (!x || !y) return false;
+  if (x.includes(y) || y.includes(x)) return true;
+  const nums = (t: string) => (t.match(/\d+/g) ?? []).join(",");
+  if (nums(x) !== nums(y)) return false;
+  const grams = (t: string) => Array.from({ length: Math.max(0, t.length - 1) }, (_, i) => t.slice(i, i + 2));
+  const gx = grams(x);
+  const pool = grams(y);
+  if (!gx.length || !pool.length) return false;
+  const total = gx.length + pool.length;
+  let hit = 0;
+  for (const g of gx) {
+    const j = pool.indexOf(g);
+    if (j >= 0) {
+      hit++;
+      pool.splice(j, 1);
+    }
+  }
+  return (2 * hit) / total >= 0.7;
+}
 
 /**
  * 업종별 디자인 규칙 (2026-11-22 밤샘 리서치 2-x-3 · 5-6 스타일 카드 업종 묶음 + 사용자 "업종마다의 디자인 규칙이 정해져 있어야").
