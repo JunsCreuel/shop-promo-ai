@@ -5,7 +5,7 @@ import { HttpError, handleRouteError, jsonError, readJson } from "@/lib/http";
 import { rateLimit } from "@/lib/security/rateLimit";
 import { isImageConfigured } from "@/lib/auto/imageGen";
 import { LAB_MODELS, labPrompt, runLab, type LabModel } from "@/lib/auto/posterLab";
-import { FULL_ARTS, FULL_ASPECTS, FULL_LOOKS, PHOTO_LOOKS, SCENE_ASPECTS, fullRender, sceneRender, menuRender, MENU_ASPECTS, type FullArt } from "@/lib/auto/fullRender";
+import { FULL_ARTS, FULL_ASPECTS, FULL_LOOKS, PHOTO_LOOKS, SCENE_ASPECTS, checkTexts, fullRender, sceneRender, menuRender, MENU_ASPECTS, type FullArt } from "@/lib/auto/fullRender";
 import { DRAFT_LAYOUT_IDS, type DraftLayout } from "@/components/admin/fullDraft";
 import { CAFE_STYLES } from "@/lib/auto/menuBoard";
 import { LAYER_COUNTS, splitLayers } from "@/lib/auto/layerSplit";
@@ -103,6 +103,19 @@ const markSchema = z.object({
   image: z.string().max(9_000_000).regex(/^data:image\/(?:jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/),
 });
 
+/**
+ * mode "check": 그림 없이 읽은 글만으로 글자 검사를 다시 돌려 보기 (2026-11-25 글자 검사 보강, 그림 AI 를 부르지 않음 — 글 AI 한 번).
+ * 실패 기록의 읽은 글(seen)을 넣어 검사가 무엇을 잡고 놓치는지 본다.
+ */
+const checkSchema = z.object({
+  mode: z.literal("check"),
+  texts: z.array(z.string().trim().min(1).max(40)).min(1).max(18),
+  seen: z.array(z.string().max(80)).max(60),
+  once: z.array(z.string().trim().max(40)).max(10).default([]),
+  price: s(14),
+  was: s(14),
+});
+
 const fullResSchema = z.object({
   mode: z.literal("fullres"),
   image: z.string().max(9_000_000).regex(/^data:image\/(?:jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/),
@@ -120,9 +133,13 @@ const LAB_DAILY = 300;
 export async function POST(request: Request) {
   try {
     const user = await requireApiUser("manager");
-    const body = await readJson(request, z.union([markSchema, fullSchema, menuSchema, sceneSchema, layersSchema, fullResSchema, bodySchema]));
+    const body = await readJson(request, z.union([markSchema, checkSchema, fullSchema, menuSchema, sceneSchema, layersSchema, fullResSchema, bodySchema]));
     if ("mode" in body && body.mode === "mark") {
       return NextResponse.json({ ok: true, image: await freeMark(body.image, baseFromHeaders(request.headers) ?? new URL(request.url).origin) });
+    }
+    if ("mode" in body && body.mode === "check") {
+      const c = await checkTexts(body, body.seen);
+      return NextResponse.json({ ok: true, textOk: c.ok, missing: c.missing, extraNumbers: c.extraNumbers, issues: c.issues });
     }
     if (!isImageConfigured()) return jsonError(503, "not_implemented", "사진 기능이 아직 연결되지 않았어요.");
     // 나누기 시험은 포스터 그리기 시험과 따로 센다 (2026-11-19: 그리기 시험으로 30번을 다 써 나누기 비교를 못 하던 것)

@@ -1,9 +1,35 @@
 import { describe, expect, it, vi } from "vitest";
 
+const create = vi.hoisted(() => vi.fn());
 vi.mock("./imageGen", () => ({ falClient: () => ({}), removeBackground: async () => null }));
-vi.mock("./analyze", () => ({ AUTO_MODEL: "test", getClient: () => ({}), isAiConfigured: () => false }));
+vi.mock("./analyze", () => ({ AUTO_MODEL: "test", getClient: () => ({ messages: { create } }), isAiConfigured: () => false }));
 
-import { FULL_ARTS, FULL_LAYOUT_HINTS, fullPrompt, grainFor, priceProblems, repeatProblems } from "./fullRender";
+import { FULL_ARTS, FULL_LAYOUT_HINTS, checkTexts, fullPrompt, grainFor, priceProblems, repeatProblems } from "./fullRender";
+
+/** 2026-11-25 글자 검사 보강: 숫자 없는 엉터리 줄 · 지어낸 주소 (strayLines.ts) */
+describe("글자 검사: 사장님이 적지 않은 줄", () => {
+  const texts = ["회원권 할인", "159,000원", "단단 피트니스"];
+  const judged = (bad: { line: number; kind: string }[]) => ({ content: [{ type: "text", text: JSON.stringify({ bad }) }], stop_reason: "end_turn", usage: null });
+
+  it("엉터리 줄이 있으면 탈락", async () => {
+    create.mockReset().mockResolvedValue(judged([{ line: 1, kind: "garbled" }]));
+    const out = await checkTexts({ texts }, ["회원권 할인", "부록하면 토링히", "159,000원", "단단 피트니스"]);
+    expect(out.ok).toBe(false);
+    expect(out.issues).toEqual(["엉터리 줄: 부록하면 토링히"]);
+  });
+
+  it("감성 문구뿐이면 통과", async () => {
+    create.mockReset().mockResolvedValue(judged([]));
+    expect((await checkTexts({ texts }, ["새해엔 단단하게", "회원권 할인", "159,000원", "단단 피트니스"])).ok).toBe(true);
+  });
+
+  it("다른 검사에서 이미 틀렸으면 글 AI 를 부르지 않는다", async () => {
+    create.mockReset();
+    const out = await checkTexts({ texts }, ["회원권 할인", "부록하면 토링히", "단단 피트니스"]);
+    expect(out.missing).toEqual(["159,000원"]);
+    expect(create).not.toHaveBeenCalled();
+  });
+});
 
 /** 가격 줄 (2026-11-17 시험: 정가 없는 판매가에 줄 · 같은 가격을 줄 그어 하나 더) */
 describe("가격 줄 지시·검사", () => {

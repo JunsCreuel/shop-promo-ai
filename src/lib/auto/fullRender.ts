@@ -6,6 +6,7 @@ import { meterClaude, meterFal } from "./costMeter";
 import { feedTextsMatch } from "@/lib/event/feedImage";
 import { fitDesign } from "./industryFit";
 import { menuProblems, menuPrompt, type MenuBoardInput } from "./menuBoard";
+import { strayLines, strayProblems } from "./strayLines";
 import { FULL_LOOKS, PHOTO_LOOKS, TECH_LOOKS, type DraftLayout, type FullLook, MED_LOOKS, RESEARCH_LOOKS } from "@/components/admin/fullDraft";
 import { fitnessKind, industryLines, industryHasPerson } from "./industryDesign";
 import { OWN_FRAMING, PROMO_LOOKS, WORD_LOOKS, isReferenceLook, referenceDesign, referenceGrain, type GridItem } from "./referenceLooks";
@@ -693,14 +694,26 @@ export async function fullRender(input: FullPromptInput & { image: string; photo
     const read: ReadResult = canCheck ? await readTexts(jpg) : { error: "AI 키 없음" };
     if (!read.texts) return { image, tries, checked: false, textOk: null, seen: [], missing: [], extraNumbers: [], priceIssues: [], readError: read.error, ...extra, prompt };
     const seen = read.texts;
-    const match = feedTextsMatch(input.texts, seen);
-    // 가격 줄 문제 + 같은 글 되풀이 (둘 다 틀리면 한 번 더 그림)
-    const priceIssues = [...priceProblems(input.price ?? "", input.was ?? "", seen), ...repeatProblems(input.texts, seen, input.once ?? [])];
-    const ok = match.ok && priceIssues.length === 0;
-    last = { image, tries, checked: true, textOk: ok, seen, missing: match.missing, extraNumbers: match.extraNumbers, priceIssues, ...extra };
-    if (ok) break;
+    const check = await checkTexts(input, seen);
+    last = { image, tries, checked: true, textOk: check.ok, seen, missing: check.missing, extraNumbers: check.extraNumbers, priceIssues: check.issues, ...extra };
+    if (check.ok) break;
   }
   return { ...(last as FullResult), prompt };
+}
+
+/**
+ * 그림에서 읽은 글 대조 (fullRender · 관리자 시험 "검사만"): 넣은 글이 다 있고 · 새 숫자가 없고 · 가격 줄 · 되풀이 ·
+ * 사장님이 적지 않은 줄(엉터리 줄·지어낸 정보, strayLines.ts). 하나라도 틀리면 한 번 더 그림.
+ * 적지 않은 줄 판단은 글 AI 를 부르므로 다른 검사를 다 통과했을 때만 (어차피 다시 그릴 그림에 쓰지 않게).
+ */
+export async function checkTexts(input: { texts: string[]; price?: string; was?: string; once?: string[] }, seen: string[]): Promise<{ ok: boolean; missing: string[]; extraNumbers: string[]; issues: string[] }> {
+  const match = feedTextsMatch(input.texts, seen);
+  const issues = [...priceProblems(input.price ?? "", input.was ?? "", seen), ...repeatProblems(input.texts, seen, input.once ?? [])];
+  if (match.ok && issues.length === 0) {
+    const given = [...input.texts, ...(input.once ?? [])];
+    issues.push(...(await strayProblems(given, strayLines(given, seen))));
+  }
+  return { ok: match.ok && issues.length === 0, missing: match.missing, extraNumbers: match.extraNumbers, issues };
 }
 
 /**
