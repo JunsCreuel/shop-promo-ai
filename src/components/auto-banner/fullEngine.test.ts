@@ -96,6 +96,13 @@ describe("밑그림 글", () => {
     expect(d.label).toBe("이달의 이벤트");
     expect(d.price).toBe("첫 방문 20% 할인");
   });
+  // 2026-11-25 사진 먼저 시험: 내가 쓴 문구의 부제 "2인 한 냄비 29,000원"이 포스터에서 빠짐 (새 엔진 밑그림이 부제를 받지 않았음 — 글자 검사도 모름)
+  it("직접 넣기: 사장님이 쓴 부제가 들어갈 글에 그대로 (특징 줄 맨 앞)", () => {
+    const copy = ownCopy({ ...EMPTY_OWN, label: "저녁 5시부터", title: "감자 닭볶음탕", sub: "2인 한 냄비 29,000원", points: "하루 15냄비 한정" });
+    const d = draftFrom({ ...shop, name: "골목솥 닭볶음탕", benefit: "", menus: [] }, copy, copy.titles[0]);
+    expect(d.points.split("\n").slice(0, 2)).toEqual(["2인 한 냄비 29,000원", "하루 15냄비 한정"]);
+    expect(draftTexts(d)).toContain("2인 한 냄비 29,000원");
+  });
   it("포스터 3:4 밑그림은 가격이 비어도 그릴 수 있고 글이 화면 안에 있다", () => {
     const d = draftFrom({ ...shop, menus: [], benefit: "" }, ownCopy({ ...EMPTY_OWN, title: "가을 신메뉴" }), "가을 신메뉴");
     const out = layoutDraft(d, "3:4", DRAFT_PALETTES.berry, (t, size) => t.length * size * 0.9, "right");
