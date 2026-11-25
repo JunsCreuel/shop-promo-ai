@@ -4,7 +4,8 @@ import { useState } from "react";
 import { Input } from "@/components/ui/Input";
 import { useSaveFiles } from "@/components/ui/saveFiles";
 import { reportCredits } from "@/components/auto-banner/aiClient";
-import { CREDIT_COST, fmtCredits, type CreditStatus } from "@/lib/credits/plans";
+import { type CreditStatus } from "@/lib/credits/plans";
+import { accountOf, remainLabel } from "@/components/auto-banner/usage";
 import { FOOTER_MAX, MENU_MAX, SIGNATURE_MAX, type MenuKind } from "@/lib/auto/menuBoard";
 import type { MenuHandoff } from "./handoff";
 import { blobFrom } from "@/lib/blobFrom";
@@ -107,9 +108,8 @@ export function MenuBoard({ initialCredits, initial = null }: { initialCredits: 
       <div className="flex items-center justify-between gap-3">
         <h1 className="font-display text-xl font-bold xl:text-2xl">메뉴판</h1>
         {credits && !credits.unlimited && (
-          <span className="text-sm tabular-nums text-body">
-            크레딧 <b className="font-bold text-ink">{fmtCredits(credits.balance)}</b>
-          </span>
+          // 남은 양 = 이용 횟수 (2026-11-25 팀장 결정, usage.ts)
+          <span className="text-sm font-semibold tabular-nums text-ink">{remainLabel(accountOf(credits), credits.balance)}</span>
         )}
       </div>
 
@@ -216,11 +216,10 @@ export function MenuBoard({ initialCredits, initial = null }: { initialCredits: 
         <div className="flex items-center justify-end gap-4">
           <span className="mr-auto text-sm text-muted">A4 세로 · 2장</span>
           {!unlimited && (
-            <span className="text-sm tabular-nums text-body">
-              <b className="mr-0.5 text-lg font-bold text-ink">{fmtCredits(CREDIT_COST.menu)}</b>크레딧
-            </span>
+            // 무료 체험(300)으로는 메뉴판(350)을 만들 수 없어 누르기 전에 잠금 표시 (P-003 7-3 15번)
+            <span className="text-sm text-muted">{accountOf(credits) === "trial" ? "유료 전용" : "메뉴판 1건 사용"}</span>
           )}
-          <button type="button" onClick={() => void make()} disabled={!ready} className="press h-12 rounded-btn bg-brand-700 px-8 text-base font-medium text-white hover:bg-brand-800 active:bg-brand-900 disabled:opacity-40">
+          <button type="button" onClick={() => void make()} disabled={!ready || accountOf(credits) === "trial"} className="press h-12 rounded-btn bg-brand-700 px-8 text-base font-medium text-white hover:bg-brand-800 active:bg-brand-900 disabled:opacity-40">
             {busy ? "만드는 중…" : "만들기"}
           </button>
         </div>
