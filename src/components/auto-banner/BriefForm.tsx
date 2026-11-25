@@ -8,7 +8,6 @@ import { CLOSED_INDUSTRIES, familyOf, kstMonth, monthPicks, situationById, type 
 import { withJosa } from "@/lib/shop/korean";
 import { LookSketch } from "./LookSketch";
 import { PhotoTools } from "./PhotoTools";
-import { CREDIT_COST } from "@/lib/credits/plans";
 import { LATER_LABEL, UPCOMING_LABEL } from "@/config/site";
 import { Icon, type IconName } from "@/components/ui/Icon";
 import { CONTENT_MAX, INDUSTRIES, INDUSTRY_TILES, MODEL_MAX, briefForm, type Brief } from "./brief";
@@ -303,12 +302,8 @@ type Props = {
   onSubmit: () => void;
   busy: boolean;
   missing: string[];
-  /** 예전 엔진 새 디자인 크레딧 (전단지·X배너·현수막, 예: 250) */
-  cost: number;
-  /** 새 엔진 새 홍보물 크레딧 (포스터·SNS 피드, 예: 650 · 무료 체험 300) — 2026-11-19 */
-  fullCost: number;
-  /** 카드뉴스 한 세트 가장 적은 크레딧 (예: 500) */
-  cardsCost: number;
+  /** 2단계 만들기 옆 "새 홍보물 1건 사용" (관리자 null). 손님 화면 단위 = 이용 횟수 (2026-11-25 팀장 결정, usage.ts) */
+  useLabel: string | null;
   /** 가입 후 질문에서 "개인"을 골랐으면 가게 칸을 이름·활동명으로 보여 준다 (2026-11-18 사용자 선택, 저장되는 칸은 같음) */
   personal?: boolean;
   /** 가게 ↔ 개인 전환 탭 (2026-11-24 사용자 "가게를 하지만 개인으로 만들고 싶은 사람도 있다") */
@@ -400,7 +395,8 @@ export function BriefForm(p: Props) {
         </span>
         <span className={`mt-2.5 block text-base font-semibold ${lock ? "text-muted" : "text-ink"}`}>{name}</span>
         <span className="block break-keep text-sm tabular-nums text-muted">{spec}</span>
-        <span className={`mt-1 block text-sm tabular-nums ${lock ? "text-muted" : "font-bold text-ink"}`}>{lock ?? (g.id === "cards" ? `${p.cardsCost}크레딧~` : g.id === "blogphoto" ? `${CREDIT_COST.blogPhotos}크레딧` : g.id === "menu" ? `${CREDIT_COST.menu}크레딧` : g.id === "coupon" ? `${CREDIT_COST.coupon}크레딧` : `${isFullSize(g.id) ? p.fullCost : p.cost}크레딧`)}</span>
+        {/* 크레딧 숫자는 뺌 (2026-11-25 팀장 결정: 손님 화면은 이용 횟수, 상품마다 모두 "1건"이라 칸에는 숫자 없이). 잠긴 칸만 "○○ 전용" */}
+        {lock && <span className="mt-1 block text-sm text-muted">{lock}</span>}
       </button>
     );
   };
@@ -865,15 +861,10 @@ export function BriefForm(p: Props) {
             <p className="truncate text-base font-semibold text-ink">
               {goodName} <span className="hidden font-medium tabular-nums sm:inline">{goodSpec}</span>
             </p>
-            <p className="truncate text-sm text-muted">{[industry, purpose].filter(Boolean).join(" · ")}</p>
+            {/* 1단계 = 고른 업종·홍보, 2단계 = "만들기"로 무엇이 한 번 줄어드는지 (P-003 M10: "다음"은 쓰지 않는데 650크레딧이 보였음 · 단위는 이용 횟수) */}
+            <p className="truncate text-sm text-muted">{p.step === 2 && p.useLabel ? p.useLabel : [industry, purpose].filter(Boolean).join(" · ")}</p>
           </div>
           <div className="flex shrink-0 items-center gap-4 sm:gap-5">
-            {/* 크레딧은 실제로 쓰는 "만들기" 옆에만 (2026-11-25 P-003 M10: "다음"은 쓰지 않는데 650크레딧이 보였음) */}
-            {p.step === 2 && (
-              <span className="text-sm text-muted">
-                <b className="mr-0.5 text-lg font-bold tabular-nums text-ink sm:text-xl">{isFullSize(p.size) ? p.fullCost : p.cost}</b>크레딧
-              </span>
-            )}
             <button
               type="submit"
               aria-busy={p.busy}

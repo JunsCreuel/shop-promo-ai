@@ -6,14 +6,13 @@ import { draftImage } from "@/components/admin/draftCanvas";
 import type { DraftAspect, DraftInput } from "@/components/admin/fullDraft";
 import { pingFunnel } from "@/components/funnel/ping";
 import { useSaveFiles } from "@/components/ui/saveFiles";
-import { CREDIT_COST, fmtCredits } from "@/lib/credits/plans";
 import { ITEM_LOOKS, LOOK_FAMILY, LOOK_INFO, lookTexts, paletteFor, slotLayout, type Contact, type CustomerLook, type GridCell } from "./fullEngine";
 import { saveDesign } from "./designsClient";
 import { firstShown, fullDesignPayload } from "./fullSave";
 import { CLEAN_SPLIT_ON, editPayload, type SplitResultLike } from "./splitEdit";
 import { elapsedLabel } from "./makeSteps";
-import { blobFrom } from "@/lib/blobFrom";
 import type { IndustryId } from "./brief";
+import { blobFrom } from "@/lib/blobFrom";
 
 /**
  * 새 홍보물 결과 (2026-11-19 손님 화면 연결): 서로 다른 기법 4장(무료 체험 2장)을 그리고 오는 대로 보여 준다.
@@ -67,7 +66,7 @@ type Slot = { look: CustomerLook; status: "loading" | "done" | "error" | "wait";
 
 const ASPECT_CLASS: Record<DraftAspect, string> = { "1:1": "aspect-square", "4:5": "aspect-[4/5]", "3:4": "aspect-[3/4]", "16:9": "aspect-video", "9:16": "aspect-[9/16]" };
 
-export function FullResults({ job, saved, onCredits, onSaved, onProgress }: { job: FullJob; saved?: (string | null)[]; onCredits?: (credits: number | null) => void; onSaved?: (designId: string) => void; onProgress?: (states: ("loading" | "done" | "error")[]) => void }) {
+export function FullResults({ job, saved, unlimited = false, onCredits, onSaved, onProgress }: { job: FullJob; saved?: (string | null)[]; /** 관리자 (세지 않음 → 버튼에 "사용"을 붙이지 않음) */ unlimited?: boolean; onCredits?: (credits: number | null) => void; onSaved?: (designId: string) => void; onProgress?: (states: ("loading" | "done" | "error")[]) => void }) {
   // 다시 열었으면 저장된 그림 그대로 (그리지 않음), 새로 만들면 처음 칸만 "제작 중" (③ 4장짜리는 2칸)
   const [firstCount] = useState(() => (saved ? Math.min(job.shown ?? job.looks.length, job.looks.length) : firstShown(job.looks.length)));
   const [slots, setSlotsState] = useState<Slot[]>(() =>
@@ -219,7 +218,12 @@ export function FullResults({ job, saved, onCredits, onSaved, onProgress }: { jo
   const busy = drawn.some((x) => x.status === "loading");
   // 2026-11-25 컨설팅: 완성된 시안이 한 장뿐이면 처음부터 골라진 상태로 (한 번 더 눌러야 다운로드가 나오던 것). 손님이 고른 게 아니라 퍼널 "고름"은 세지 않음
   const done = slots.flatMap((x, i) => (x.status === "done" ? [i] : []));
-  const picked = chosen ?? (!busy && done.length === 1 ? done[0] : null);
+  // 2026-11-25 P-001 #19: 둘 다 완성돼도 처음 화면엔 다운로드가 없어 "골라서 다운로드"인 줄 몰랐다 → 다 그려지면 첫 완성 칸을 골라 둔다 (다른 칸을 누르면 바뀜)
+  const picked = chosen ?? (!busy && done.length > 0 ? done[0] : null);
+  // 손님 화면 단위 = 이용 횟수 (2026-11-25 팀장 결정, P-003 7장 대안 A): 버튼에 "· N번 사용", 관리자는 붙이지 않음.
+  // 무료 체험은 체험 한 건 뒤 남는 몫이 없어 누르기 전에 잠금 (P-003 5장 4)
+  const trial = job.watermark && !unlimited;
+  const tail = (what: string) => (unlimited ? "" : ` · ${what} 사용`);
   function retryFailed() {
     live.current = job.id;
     slotsRef.current.forEach((x, i) => x.status === "error" && void draw(i, x.look, false, true));
@@ -263,15 +267,19 @@ export function FullResults({ job, saved, onCredits, onSaved, onProgress }: { jo
                 <span className={`flex w-full ${ASPECT_CLASS[job.aspect]} items-center justify-center bg-subtle px-3 text-center text-sm text-muted`}>{s.message}</span>
               )}
             </button>
-            <div className="mt-2 flex items-center justify-between gap-2">
-              <span className="text-sm font-medium text-ink">{LOOK_INFO[s.look].name}</span>
-              {s.status !== "loading" && (
-                <button type="button" onClick={() => void draw(i, s.look, false, s.status === "error")} className="press inline-flex h-9 items-center rounded-btn px-2 text-sm text-muted hover:bg-subtle hover:text-ink">
-                  {/* 검사를 못 통과한 칸은 서버가 쿠폰을 돌려줘 무료, 다 그린 칸은 한 장 다시 그리기 크레딧 */}
-                  {/* 2026-11-25 컨설팅 → 사용자: 버튼 이름을 하는 일대로 ("이 시안 다시 만들기" · "다른 시안 2개 만들기" · "글자·위치 수정하기") */}
-                  {s.status === "error" ? "다시 만들기" : `이 시안 다시 만들기 · ${fmtCredits(CREDIT_COST.redraw)}크레딧`}
-                </button>
-              )}
+            {/* 이름 한 줄 + 버튼 한 줄 (2026-11-25 P-001 #18: 휴대폰 2칸에서 한 줄에 같이 두어 "풀/사/진"처럼 한 글자씩 끊겼음) */}
+            <div className="mt-2">
+              <p className="truncate text-sm font-medium text-ink">{LOOK_INFO[s.look].name}</p>
+              {s.status !== "loading" &&
+                (trial && s.status !== "error" ? (
+                  <span className="mt-0.5 block text-sm text-muted">이 시안 다시 만들기 · 유료 전용</span>
+                ) : (
+                  <button type="button" onClick={() => void draw(i, s.look, false, s.status === "error")} className="press -ml-1 mt-0.5 inline-flex min-h-9 items-center break-keep rounded-btn px-1 text-left text-sm text-muted hover:bg-subtle hover:text-ink">
+                    {/* 검사를 못 통과한 칸은 서버가 쿠폰을 돌려줘 무료, 다 그린 칸은 한 장 다시 그리기 */}
+                    {/* 2026-11-25 컨설팅 → 사용자: 버튼 이름을 하는 일대로 ("이 시안 다시 만들기" · "다른 시안 2개 만들기" · "글자·위치 수정하기") */}
+                    {s.status === "error" ? "다시 만들기" : `이 시안 다시 만들기${tail("1번")}`}
+                  </button>
+                ))}
             </div>
           </li>
           ),
@@ -284,7 +292,7 @@ export function FullResults({ job, saved, onCredits, onSaved, onProgress }: { jo
         </button>
       ) : waiting > 0 && !busy && (
         <button type="button" onClick={more} className="press h-12 w-full rounded-btn border border-line bg-white text-base font-medium text-ink hover:bg-subtle">
-          {`다른 시안 ${waiting}개 만들기${ticketLive ? "" : ` · ${fmtCredits(CREDIT_COST.redraw * waiting)}크레딧`}`}
+          {`다른 시안 ${waiting}개 만들기${ticketLive ? "" : tail(`다시 만들기 ${waiting}번`)}`}
         </button>
       )}
 
@@ -292,12 +300,12 @@ export function FullResults({ job, saved, onCredits, onSaved, onProgress }: { jo
         <section className="space-y-4 border-t border-line-soft pt-6">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <h3 className="text-lg font-bold">{LOOK_INFO[sel.look].name}</h3>
-            <div className="flex items-center gap-2">
+            <div className="flex flex-wrap items-center gap-2">
               {retry}
               <button
                 type="button"
                 onClick={() => void openEdit(picked)}
-                disabled={editing !== null}
+                disabled={editing !== null || (trial && !edits.current[picked])}
                 className="press inline-flex h-11 items-center gap-2 rounded-btn border border-line bg-white px-4 text-sm font-medium text-ink hover:bg-subtle disabled:text-muted"
               >
                 {editing?.i === picked ? (
@@ -307,8 +315,10 @@ export function FullResults({ job, saved, onCredits, onSaved, onProgress }: { jo
                   </>
                 ) : edits.current[picked] ? (
                   "글자·위치 수정하기"
+                ) : trial ? (
+                  "글자·위치 수정하기 · 유료 전용"
                 ) : (
-                  `글자·위치 수정하기 · ${fmtCredits(CREDIT_COST.split)}크레딧`
+                  `글자·위치 수정하기${tail("수정 1번")}`
                 )}
               </button>
               <button type="button" onClick={() => void download(picked)} className="press inline-flex h-11 items-center rounded-btn bg-brand-700 px-5 text-sm font-medium text-white hover:bg-brand-800">

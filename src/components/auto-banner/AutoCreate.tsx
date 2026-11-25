@@ -29,6 +29,7 @@ import { makeSteps, type SlotState } from "./makeSteps";
 import { FullResults, type FullJob } from "./FullResults";
 import { LivePreview } from "./LivePreview";
 import { StepBar } from "./StepBar";
+import { accountOf, makeUseLabel, remainLabel, usedTail, type Account } from "./usage";
 import { firstShown, fullJobFromDesign } from "./fullSave";
 import { OptionsPanel } from "./OptionsPanel";
 import { callAnalyze, callCutout, callFill, callDesign, callFinish, callHero, callImage, callResearch, photoData, researchBlock, shrinkForAi, sourceMessage, wantsResearch, type AiResult, type AiSource, type DesignHero, type ImageResponse, type MarketResearch } from "./aiClient";
@@ -47,7 +48,7 @@ import { lookFromText, type PhotoLook } from "./looks";
 import { SCENE_FONTS, SCENE_FONT_LABELS, buildScene, type SceneFont, type SceneSpec } from "../scene3d/spec";
 import { canRender3d, renderScene } from "../scene3d/render";
 import { finishRegion, keyVisual, mergeFinish, styleForFont } from "../scene3d/finish";
-import { blogPhotosAllowed, cardsAllowed, cardsCost, CREDIT_COST, FULL_TICKET_MS, fmtCredits, perkLabel, perkLockedMessage, researchAllowed, screenOnly, sizeAllowed, styleAllowed, unlockLabel, watermarkOn, type CreditStatus } from "@/lib/credits/plans";
+import { blogPhotosAllowed, cardsAllowed, CREDIT_COST, FULL_TICKET_MS, perkLabel, perkLockedMessage, researchAllowed, screenOnly, sizeAllowed, styleAllowed, unlockLabel, watermarkOn, type CreditStatus } from "@/lib/credits/plans";
 
 /**
  * 자동 제작 화면 (/create). 입력창 하나 + 조건 설정 → 고른 크기·스타일로 디자인 1장.
@@ -1071,12 +1072,16 @@ export default function AutoCreate({ initialName = "", initialIndustry = "", per
   useEffect(() => {
     topRef.current?.scrollIntoView({ block: "start" });
   }, [onResult]);
+  // 손님 화면 단위 = 이용 횟수 (2026-11-25 팀장 결정, P-003 7장): 남은 양 · 만들기 옆 · 버튼 꼬리
+  const account = accountOf(initialCredits);
+  // 시장 조사가 같이 돌면 만들기 옆에 미리 (P-003 M9: 버튼 없이 200크레딧이 같이 빠졌음)
+  const researchOn = Boolean(initialCredits && !initialCredits.unlimited && researchAllowed(initialCredits.plan) && wantsResearch(brief.content));
+  const makeUse = makeUseLabel(account, researchOn);
   const credit =
-    credits.balance !== null ? (
+    credits.balance !== null && remainLabel(account, credits.balance) ? (
       <div className="flex items-center gap-3 text-sm">
-        <span className="tabular-nums text-body">
-          크레딧 <b className="font-bold text-ink">{fmtCredits(credits.balance)}</b>
-        </span>
+        {/* 남은 양도 이용 횟수로 (2026-11-25 팀장 결정, usage.ts) */}
+        <span className="tabular-nums font-semibold text-ink">{remainLabel(account, credits.balance)}</span>
         <a href="/pricing" className="text-body underline underline-offset-4 hover:text-ink">
           요금제
         </a>
@@ -1084,7 +1089,7 @@ export default function AutoCreate({ initialName = "", initialIndustry = "", per
     ) : null;
   const outOfCredits = credits.out ? (
     <div className="flex flex-wrap items-center justify-between gap-2 rounded-card bg-subtle px-4 py-3 text-sm text-body" role="alert">
-      <span>{credits.outMsg ?? "크레딧이 부족해요."}</span>
+      <span>{credits.outMsg ?? "남은 횟수가 없어요."}</span>
       <a href="/pricing" className="press inline-flex h-10 items-center rounded-btn bg-brand-700 px-4 font-medium text-white hover:bg-brand-800">
         요금제 보기
       </a>
@@ -1204,11 +1209,9 @@ export default function AutoCreate({ initialName = "", initialIndustry = "", per
                 setOpt((o) => (PERSONAL_SIZES.includes(o.sizes[0] ?? "") ? o : { ...o, sizes: ["sns"] }));
               }
             }}
-            cost={CREDIT_COST.analyze}
-            fullCost={fullCost(trial, situationById(brief.situation))}
+            useLabel={makeUse}
             // ③ 2026-11-24 사용자 "생성을 2가지로 줄여 선택도 2가지로": 먼저 그리는 2개만 고름 (나머지 2개는 "2개 더"에서 업종 추천으로)
             maxLooks={firstShown(fullCount(trial, situationById(brief.situation)))}
-            cardsCost={cardsCost(5)}
           />
           <div className="pb-24 pt-14">
             <RecentWorks refresh={savedId} current={savedId ?? initialDesignId} kind="banner" />
@@ -1222,7 +1225,7 @@ export default function AutoCreate({ initialName = "", initialIndustry = "", per
           shop={shop}
           purpose={opt.purpose}
           looks={briefLooks(brief.looks, fullCount(trial, situationById(brief.situation)), brief.industry, situationById(brief.situation)).slice(0, firstShown(fullCount(trial, situationById(brief.situation))))}
-          cost={formStep === 1 ? null : isFullSize(sizeNow) ? fullCost(trial, situationById(brief.situation)) : CREDIT_COST.analyze}
+          useLabel={formStep === 1 ? null : makeUse}
           busy={generating}
           label={formStep === 1 ? "다음" : "만들기"}
           onSubmit={submit}
@@ -1290,6 +1293,7 @@ export default function AutoCreate({ initialName = "", initialIndustry = "", per
               key={fullJob.id}
               job={fullJob}
               saved={fullSaved}
+              unlimited={Boolean(initialCredits?.unlimited)}
               onCredits={(c) => setCredits({ balance: c, out: false })}
               onSaved={(id) => setSavedId(id)}
               onProgress={(st) => {
@@ -1339,6 +1343,7 @@ export default function AutoCreate({ initialName = "", initialIndustry = "", per
                   <Drafts key={`d-${result.regen}-${fontsTick}`} items={drafts} fontFamily={fontFamily} onPick={(i) => void pickVariant(i)} busy={result.photoStatus === "loading" && !result.pending} pending={result.pending} note={result.photoStatus === "off" ? "사진 기능이 아직 연결되지 않았어요." : result.photoStatus === "error" ? (result.photoMsg ?? "") : ""} watermark={Boolean(initialCredits && !initialCredits.unlimited && watermarkOn(initialCredits.plan))} />
                 ) : (
                   <ResultCard
+                    account={account}
                     key={`${result.sizeId}-${result.style}-${result.regen}-${fontsTick}`}
                     state={result}
                     item={shown}
@@ -1501,7 +1506,10 @@ function ResultCard({
   exportRef,
   watermark,
   copy,
+  account,
 }: {
+  /** 버튼 꼬리 "· 1번 사용" (관리자는 안 붙임, usage.ts) */
+  account: Account | null;
   state: Result;
   item: SetItem | null;
   fontFamily: string;
@@ -1613,7 +1621,7 @@ function ResultCard({
           className="press inline-flex h-10 shrink-0 items-center gap-2 rounded-full bg-ink px-5 text-sm font-medium text-white disabled:opacity-40"
         >
           {state.editing && <span className="inline-block h-4 w-4 animate-spin rounded-full border-2 border-white/40 border-t-white" aria-hidden />}
-          수정 요청<span className="ml-1.5 text-white/60">{fmtCredits(CREDIT_COST.edit)}크레딧</span>
+          수정 요청<span className="ml-1.5 text-white/60">{usedTail(account, "수정 1번")}</span>
         </button>
       </form>
       {state.spec?.name && <p className="text-base font-bold">{state.spec.name}</p>}
@@ -1635,7 +1643,7 @@ function ResultCard({
           disabled={busy}
           className="press inline-flex h-11 items-center rounded-full border border-line bg-white px-4 text-sm font-medium hover:bg-subtle disabled:cursor-not-allowed disabled:opacity-50"
         >
-          {state.mode === "shop" ? "다른 디자인으로 다시 만들기" : "사진 다시 만들기"} <span className="ml-1.5 text-muted">{fmtCredits(state.mode === "shop" ? CREDIT_COST.design + CREDIT_COST.imageSet : CREDIT_COST.imageSet)}크레딧</span>
+          {state.mode === "shop" ? "다른 디자인으로 다시 만들기" : "사진 다시 만들기"} <span className="ml-1.5 text-muted">{usedTail(account, "다시 만들기 1번")}</span>
           </button>
         )}
       </div>
@@ -1657,7 +1665,7 @@ function ResultCard({
             </p>
           ) : (
             <button type="button" onClick={onFinish} disabled={busy || state.editing} className="press inline-flex h-9 items-center rounded-full border border-line bg-white px-4 text-sm font-medium hover:bg-subtle disabled:opacity-50">
-              3D 마무리<span className="ml-1.5 text-muted">{fmtCredits(CREDIT_COST.finish)}크레딧</span>
+              3D 마무리<span className="ml-1.5 text-muted">{usedTail(account, "1번")}</span>
             </button>
           )}
           {state.finishStatus === "error" && state.finishMsg && <span className="text-sm text-danger">{state.finishMsg}</span>}
@@ -1671,7 +1679,7 @@ function ResultCard({
           </p>
         ) : (
           <button type="button" onClick={onReview} disabled={busy || state.editing} className="press inline-flex h-9 items-center rounded-full border border-line bg-white px-4 text-sm font-medium hover:bg-subtle disabled:opacity-50">
-            디자인 검수<span className="ml-1.5 text-muted">{fmtCredits(CREDIT_COST.review)}크레딧</span>
+            디자인 검수<span className="ml-1.5 text-muted">{usedTail(account, "1번")}</span>
           </button>
         )}
         {state.review !== "loading" && state.reviewMsg && <span className={`text-sm ${state.review === "error" ? "text-danger" : "text-muted"}`}>{state.reviewMsg}</span>}
