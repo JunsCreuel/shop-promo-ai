@@ -27,7 +27,7 @@ import { Logo } from "@/components/ui/Logo";
 import { loadDesign, saveDesign } from "../auto-banner/designsClient";
 import { WATERMARK_BG, addWatermark } from "./watermark";
 import { InlineText } from "../auto-banner/LiveCanvas";
-import { CREDIT_COST, fmtCredits, perkLabel } from "@/lib/credits/plans";
+import { perkLabel } from "@/lib/credits/plans";
 import { useSaveFiles } from "@/components/ui/saveFiles";
 import { FixOverlay, type FixTool } from "./FixTools";
 import { elapsedLabel } from "../auto-banner/makeSteps";
@@ -68,10 +68,14 @@ const PANELS: { id: Panel; label: string; icon: React.ReactNode }[] = [
   { id: "background", label: "배경", icon: <svg viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth={1.7} strokeLinecap="round" strokeLinejoin="round" aria-hidden><circle cx="12" cy="12" r="8.5" /><path d="M12 3.5v17A8.5 8.5 0 0 0 12 3.5Z" fill="currentColor" /></svg> },
   { id: "size", label: "크기", icon: <svg viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth={1.7} strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d="M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7" /></svg> },
 ];
+/** 나눈 디자인의 크기 패널에서 뺄 크기 (주문서 목록에서 뺀 X배너·현수막) */
+const SPLIT_HIDDEN_SIZES: ReadonlySet<string> = new Set(["xbanner", "banner3000", "banner5000"]);
+
 /** 고치기 (원본 크기로 나눈 디자인에만, 2026-11-19 이것도 떼기 · 지우개는 2026-11-20 사용자 지시로 뺌) */
 const FIX_PANEL: { id: Panel; label: string; icon: React.ReactNode } = {
   id: "fix",
-  label: "고치기",
+  // 2026-11-25 P-001 #24: "고치기"는 하는 일이 안 보였음 (안에는 물건 떼기 하나)
+  label: "물건 떼기",
   icon: <svg viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth={1.7} strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d="m15 5 4 4L9 19H5v-4L15 5Z" /><path d="M13 7l4 4" /></svg>,
 };
 
@@ -96,8 +100,11 @@ export default function BannerEditor({
   hq = false,
   watermark = false,
   screenOnly = false,
+  unlimited = false,
 }: {
   designId?: string | null;
+  /** 관리자 (세지 않음 → 버튼에 "사용"을 붙이지 않음, 2026-11-25 이용 횟수 표시) */
+  unlimited?: boolean;
   hq?: boolean;
   watermark?: boolean;
   /** 화면용 PNG 만 (긴 변 2000px) — 2026-11-18 요금제부터는 이런 요금제가 없음 */
@@ -105,7 +112,9 @@ export default function BannerEditor({
 }) {
   // 자동 제작에서 고른 시안이 있으면 그걸로 시작한다
   const [draft] = useState(() => peekDraft());
-  const [panel, setPanel] = useState<Panel | null>(draft ? null : "template");
+  // 내 디자인을 여는 중이면 템플릿 패널·템플릿 틀을 먼저 보이지 않는다 (2026-11-25 P-001 #23: 3~4초 동안 남의 피부 관리 틀이 보였음)
+  const [panel, setPanel] = useState<Panel | null>(draft || initialDesignId ? null : "template");
+  const [ready, setReady] = useState(() => Boolean(draft) || !initialDesignId);
   const [title, setTitle] = useState(draft?.title ?? "새 디자인");
   const [zoom, setZoom] = useState<number | null>(null); // null 이면 화면에 맞춤
   const designIdRef = useRef<string | null>(draft?.designId ?? initialDesignId);
@@ -117,7 +126,7 @@ export default function BannerEditor({
   const [template, setTemplate] = useState<BannerTemplate | null>(draft ? null : BANNER_TEMPLATES[0]);
   const [size, setSize] = useState<BannerSize>(draft?.size ?? DEFAULT_SIZE);
   const [background, setBackground] = useState(draft?.background ?? BANNER_TEMPLATES[0].background);
-  const [layers, setLayers] = useState<Layer[]>(() => draft?.layers ?? layoutFor(BANNER_TEMPLATES[0], DEFAULT_SIZE));
+  const [layers, setLayers] = useState<Layer[]>(() => draft?.layers ?? (initialDesignId ? [] : layoutFor(BANNER_TEMPLATES[0], DEFAULT_SIZE)));
   const [saving, setSaving] = useState(false);
   const [selectedId, setSelectedId] = useState<string | null>(null);
   // 그 자리에서 고치는 중인 글
@@ -475,14 +484,31 @@ export default function BannerEditor({
     else setBackground(color);
   }
 
+  /** 누른 레이어 고르기. 나눈 디자인의 배경 판은 고르지 않고 누른 자리를 기억한다 → 위 도구 줄 "여기 물건 떼어 옮기기" */
+  function selectLayer(id: string) {
+    if (id === "plate" && plate) {
+      setSelectedId(null);
+      setPickAt(fixBusy ? null : (stageRef.current?.getRelativePointerPosition() ?? null));
+      return;
+    }
+    setSelectedId(id);
+  }
   const canvas = layers.map((l) => (
-    <LayerNode key={l.id} layer={editing === l.id ? { ...l, opacity: 0 } : l} fontFamily={fontFamily} onSelect={() => setSelectedId(l.id)} onChange={(patch) => update(l.id, patch)} />
+    <LayerNode key={l.id} layer={editing === l.id ? { ...l, opacity: 0 } : l} fontFamily={fontFamily} onSelect={() => selectLayer(l.id)} onChange={(patch) => update(l.id, patch)} />
   ));
   const editLayer = layers.find((l) => l.id === editing && l.kind === "text") as TextLayer | undefined;
 
   // ── 고치기: 이것도 떼기 (원본 크기로 나눈 디자인의 배경 판 "plate" 에만, 지우개는 2026-11-20 사용자 지시 "지우개는 없애고 오브제를 이동하는 정도로만"으로 뺌) ──
   const plate = layers.find((l) => l.id === "plate" && l.kind === "image" && l.locked) as (Layer & { kind: "image"; src: string | null }) | undefined;
-  const panels = plate ? [...PANELS, FIX_PANEL] : PANELS;
+  // 나눈 디자인(그림 AI 로 그린 새 홍보물)에는 코드 템플릿을 보이지 않는다 — 고르면 그린 디자인이 코드 틀로 바뀜 (2026-11-25 팀장 결정, P-001 #25)
+  const panels = plate ? [...PANELS.filter((p) => p.id !== "template"), FIX_PANEL] : PANELS;
+  // 버튼 꼬리 "· 1번 사용" (손님 화면 단위 = 이용 횟수, 관리자는 안 붙임)
+  const usedTail = (what: string) => (unlimited ? "" : ` · ${what} 사용`);
+  // 배경 판을 누른 자리: "여기 물건 떼어 옮기기"를 위 도구 줄에 (2026-11-25 P-004: 물건을 눌러도 아무 일이 없고, 떼기는 왼쪽 "고치기" 안에 숨어 있었음)
+  const [pickAt, setPickAt] = useState<{ x: number; y: number } | null>(null);
+  useEffect(() => {
+    if (selectedId) setPickAt(null);
+  }, [selectedId]);
   const [fixTool, setFixTool] = useState<FixTool>(null);
   const [fixBusy, setFixBusy] = useState<{ kind: "detach"; at: number } | null>(null);
   const [fixMsg, setFixMsg] = useState<string | null>(null);
@@ -547,7 +573,10 @@ export default function BannerEditor({
     if (draft || !initialDesignId) return;
     let alive = true;
     void loadDesign(initialDesignId).then((d) => {
-      if (!alive || !d) return;
+      if (!alive) return;
+      setReady(true);
+      // 못 읽으면 예전처럼 첫 템플릿으로
+      if (!d) return setLayers(layoutFor(BANNER_TEMPLATES[0], DEFAULT_SIZE));
       // 원본 크기 판(px-가로x세로, 손님 화면 "수정")도 그 크기 그대로 연다
       const s = sizeById(d.sizeId) ?? DEFAULT_SIZE;
       hist.current.skip = true;
@@ -603,12 +632,13 @@ export default function BannerEditor({
 
   // 내 디자인 자동 저장: 처음 고친 뒤부터, 2초 동안 더 고치지 않으면 저장
   useEffect(() => {
+    if (!ready) return; // 내 디자인을 다 읽기 전에는 저장하지 않는다 (빈 판으로 덮어쓰지 않게)
     if (!designIdRef.current && !canUndo.undo) return; // 아직 아무것도 안 고친 새 템플릿은 저장하지 않는다
     if (saving) return; // 고화질 내려받는 동안 잠깐 바꿔 끼운 사진은 저장하지 않는다
     const t = window.setTimeout(() => void saveNow(), 2000);
     return () => window.clearTimeout(t);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [layers, background, size, title, canUndo.undo, saving]);
+  }, [layers, background, size, title, canUndo.undo, saving, ready]);
 
   // 글자에 쓴 글꼴(명조·둥근 등)을 미리 받아 둔다
   const textKey = layers.map((l) => (l.kind === "text" ? `${l.font}${l.fontWeight}${l.text}` : "")).join("");
@@ -628,28 +658,36 @@ export default function BannerEditor({
     <div className="flex h-dvh flex-col bg-white text-ink">
       {/* 위쪽 바 */}
       <header className="flex h-14 shrink-0 items-center gap-2 border-b border-line-soft px-3">
-        <Link href={HOME_HREF} className="press inline-flex h-10 items-center rounded-btn px-2 font-display text-base font-bold" aria-label="PROMO 첫 화면">
+        {/* 휴대폰은 로고를 빼고 자리를 다운로드·되돌리기에 (2026-11-25 P-001 #21: 다운로드 버튼이 44px 로 눌려 "운/로") */}
+        <Link href={HOME_HREF} className="press hidden h-10 items-center rounded-btn px-2 font-display text-base font-bold sm:inline-flex" aria-label="PROMO 첫 화면">
           <Logo />
         </Link>
-        <Link href="/create" className="press inline-flex h-10 items-center rounded-btn px-3 text-sm text-body hover:bg-subtle" title="홍보물 만들기">
+        <Link href="/create" className="press inline-flex h-10 shrink-0 items-center rounded-btn px-2 text-sm text-body hover:bg-subtle sm:px-3" title="홍보물 만들기" aria-label="홍보물 만들기로">
           ←
         </Link>
         <input
           value={title}
           onChange={(e) => setTitle(e.target.value.slice(0, 60))}
           aria-label="디자인 이름"
-          className="h-10 w-40 min-w-0 rounded-btn border border-transparent bg-transparent px-2 text-sm font-medium outline-none hover:border-line focus:border-ink sm:w-60"
+          className="h-10 w-24 min-w-0 flex-1 rounded-btn border border-transparent bg-transparent px-2 text-sm font-medium outline-none hover:border-line focus:border-ink sm:w-60 sm:flex-none"
         />
-        <span className={`hidden text-xs sm:inline ${saveState === "error" ? "text-danger" : "text-muted"}`}>{saveText}</span>
-        <div className="ml-2 flex items-center">
-          <IconButton label="되돌리기 (Ctrl+Z)" onClick={undo} disabled={!canUndo.undo}>
-            ↶
-          </IconButton>
-          <IconButton label="다시하기 (Ctrl+Shift+Z)" onClick={redo} disabled={!canUndo.redo}>
-            ↷
-          </IconButton>
+        {/* 휴대폰에도 저장 상태 (P-001 #22: PC 에만 "내 디자인에 저장됨"이 보였음) — 휴대폰은 짧게 */}
+        <span className={`shrink-0 text-xs ${saveState === "error" ? "text-danger" : "text-muted"}`} role="status">
+          <span className="sm:hidden">{saveState === "saved" ? "저장됨" : saveText}</span>
+          <span className="hidden sm:inline">{saveText}</span>
+        </span>
+        {/* 되돌리기는 글자와 같이 (P-001 동작 이름 표: 화살표만 있었음) */}
+        <div className="flex shrink-0 items-center sm:ml-2">
+          <button type="button" onClick={undo} disabled={!canUndo.undo} title="되돌리기 (Ctrl+Z)" className="press inline-flex h-10 items-center gap-1 rounded-btn px-2 text-sm text-ink hover:bg-subtle disabled:text-faint">
+            <span aria-hidden>↶</span>
+            되돌리기
+          </button>
+          <button type="button" onClick={redo} disabled={!canUndo.redo} title="다시 하기 (Ctrl+Shift+Z)" aria-label="다시 하기" className="press inline-flex h-10 items-center gap-1 rounded-btn px-2 text-sm text-ink hover:bg-subtle disabled:text-faint">
+            <span aria-hidden>↷</span>
+            <span className="hidden sm:inline">다시 하기</span>
+          </button>
         </div>
-        <div className="ml-auto flex items-center gap-2">
+        <div className="ml-auto flex shrink-0 items-center gap-2">
           <Link href="/designs" className="hidden h-10 items-center rounded-btn px-3 text-sm text-body hover:bg-subtle sm:inline-flex">
             내 디자인
           </Link>
@@ -661,6 +699,7 @@ export default function BannerEditor({
             hq={hq}
             screenOnly={screenOnly}
             info={screenOnly ? `화면용 · ${out.w}×${out.h}px` : size.mm ? `${size.mm.w}×${size.mm.h}mm · ${out.w}×${out.h}px (${out.dpi}dpi)` : `${out.w}×${out.h}px`}
+            useTail={usedTail("사진마다 처음 1번")}
             onPick={(k) => void download(k)}
           />
         </div>
@@ -751,7 +790,7 @@ export default function BannerEditor({
                 <section className="space-y-3">
                   <h3 className="text-sm font-bold">사진 속 물건 따로 옮기기</h3>
                   <button type="button" onClick={() => setFixTool((t) => (t === "pick" ? null : "pick"))} disabled={Boolean(fixBusy)} aria-pressed={fixTool === "pick"} className={`press w-full rounded-btn border px-3 py-2.5 text-sm ${fixTool === "pick" ? "border-ink bg-ink text-white" : "border-line hover:bg-subtle"}`}>
-                    {fixBusy?.kind === "detach" ? `떼는 중 · ${elapsedLabel(fixNow - fixBusy.at)}` : fixTool === "pick" ? "뗄 물건을 누르세요" : `물건 고르기 ${fmtCredits(CREDIT_COST.detach)}`}
+                    {fixBusy?.kind === "detach" ? `떼는 중 · ${elapsedLabel(fixNow - fixBusy.at)}` : fixTool === "pick" ? "뗄 물건을 누르세요" : `물건 고르기${usedTail("1번")}`}
                   </button>
                 </section>
                 {fixMsg && (
@@ -767,7 +806,8 @@ export default function BannerEditor({
                   <div key={g}>
                     <p className="mb-1.5 text-xs text-muted">{g === "print" ? "인쇄용" : "온라인용"}</p>
                     <div className="space-y-1.5">
-                      {BANNER_SIZES.filter((sz) => sz.group === g).map((sz) => (
+                      {/* 나눈 디자인은 손님이 고를 수 없는 X배너·현수막 크기를 빼고 (P-001 #25) */}
+                      {BANNER_SIZES.filter((sz) => sz.group === g && !(plate && SPLIT_HIDDEN_SIZES.has(sz.id))).map((sz) => (
                         <button
                           key={sz.id}
                           onClick={() => (template ? applyTemplate(template, sz) : resizeDraft(sz))}
@@ -857,7 +897,7 @@ export default function BannerEditor({
                 <button onClick={() => fileRef.current?.click()} className="press h-9 rounded-btn border border-line px-3 text-sm hover:bg-subtle">
                   {selected.src ? "사진 바꾸기" : "사진 넣기"}
                 </button>
-                {selected.savedFrame ? (
+                {plate ? null : selected.savedFrame ? (
                   <button onClick={() => restoreFrame(selected)} className="press h-9 rounded-btn border border-line px-3 text-sm hover:bg-subtle">
                     원래 틀로
                   </button>
@@ -876,22 +916,34 @@ export default function BannerEditor({
                 {selected.src && <ZoomInline value={selected.zoom ?? 1} onChange={(z) => update(selected.id, { zoom: z } as Partial<Layer>)} />}
               </>
             )}
+            {/* 고른 것에 할 수 있는 일을 글자로 (2026-11-25 P-004: 아이콘만 있어 휴대폰에서 무엇인지 몰랐음, 동작 이름 표 "삭제") */}
             {selected && (
-              <div className="ml-auto flex items-center">
-                <IconButton label="맨 앞으로" onClick={() => arrange("front")}>
-                  ⤒
-                </IconButton>
-                <IconButton label="맨 뒤로" onClick={() => arrange("back")}>
-                  ⤓
-                </IconButton>
-                <IconButton label="복제 (Ctrl+D)" onClick={duplicate}>
-                  ⧉
-                </IconButton>
-                <IconButton label="지우기 (Delete)" onClick={removeSelected}>
-                  ✕
-                </IconButton>
+              <div className="ml-auto flex shrink-0 items-center gap-1">
+                {[
+                  { label: "앞으로", title: "맨 앞으로", on: () => arrange("front") },
+                  { label: "뒤로", title: "맨 뒤로", on: () => arrange("back") },
+                  { label: "복제", title: "복제 (Ctrl+D)", on: duplicate },
+                  { label: "삭제", title: "삭제 (Delete)", on: removeSelected },
+                ].map((b) => (
+                  <button key={b.label} type="button" onClick={b.on} title={b.title} className="press h-9 shrink-0 whitespace-nowrap rounded-btn px-2.5 text-sm text-ink hover:bg-subtle">
+                    {b.label}
+                  </button>
+                ))}
               </div>
             )}
+            {/* 배경 판을 누른 자리: 그 물건을 떼어 따로 옮기기 (누르기 전에 무엇이 줄어드는지) */}
+            {!selected && pickAt && plate && (
+              <div className="flex shrink-0 items-center gap-2">
+                <button type="button" onClick={() => { const p = pickAt; setPickAt(null); void detachNow(p.x, p.y); }} className="press h-9 shrink-0 whitespace-nowrap rounded-btn bg-ink px-3 text-sm font-medium text-white hover:bg-ink/90">
+                  {`여기 물건 떼어 옮기기${usedTail("1번")}`}
+                </button>
+                <button type="button" onClick={() => setPickAt(null)} className="press h-9 shrink-0 rounded-btn px-2.5 text-sm text-body hover:bg-subtle">
+                  취소
+                </button>
+              </div>
+            )}
+            {!selected && fixBusy && <span className="shrink-0 text-sm text-muted">{`떼는 중 · ${elapsedLabel(fixNow - fixBusy.at)}`}</span>}
+            {!selected && fixMsg && <span className="shrink-0 text-sm text-danger">{fixMsg}</span>}
           </div>
 
           <div
@@ -918,7 +970,21 @@ export default function BannerEditor({
                 }}
               >
                 <SharpLayer key={fontTick}>
-                  <Rect x={0} y={0} width={size.width} height={size.height} fill={background} onClick={() => setSelectedId(null)} onTap={() => setSelectedId(null)} />
+                  <Rect
+                    x={0}
+                    y={0}
+                    width={size.width}
+                    height={size.height}
+                    fill={background}
+                    onClick={() => {
+                      setSelectedId(null);
+                      setPickAt(null);
+                    }}
+                    onTap={() => {
+                      setSelectedId(null);
+                      setPickAt(null);
+                    }}
+                  />
                   {canvas}
                   <Transformer
                     ref={trRef}
@@ -934,6 +1000,14 @@ export default function BannerEditor({
               </Stage>
               {watermark && <div aria-hidden className="pointer-events-none absolute inset-0" style={{ backgroundImage: WATERMARK_BG }} />}
               <FixOverlay tool={tool} w={size.width} h={size.height} scale={scale} onPick={(x, y) => void detachNow(x, y)} />
+              {/* 누른 자리 표시 (떼어 옮길 물건) */}
+              {pickAt && !selected && (
+                <span
+                  aria-hidden
+                  className="pointer-events-none absolute h-7 w-7 -translate-x-1/2 -translate-y-1/2 rounded-full border-[3px] border-white bg-ink/30 shadow-object"
+                  style={{ left: pickAt.x * scale, top: pickAt.y * scale }}
+                />
+              )}
               {editLayer && (
                 <InlineText
                   key={editLayer.id}
@@ -1033,6 +1107,7 @@ function DownloadMenu({
   saving,
   print,
   hq,
+  useTail,
   screenOnly,
   info,
   onPick,
@@ -1040,6 +1115,8 @@ function DownloadMenu({
   saving: boolean;
   print: boolean;
   hq: boolean;
+  /** "· 사진마다 처음 1번 사용" (관리자 빈 글) — 나눈 디자인은 층마다 키워 층 수만큼 줄어든다 (P-003 11장 M12) */
+  useTail: string;
   screenOnly: boolean;
   info: string;
   onPick: (f: "jpg" | "png" | "hq") => void;
@@ -1047,7 +1124,7 @@ function DownloadMenu({
   const [open, setOpen] = useState(false);
   return (
     <div className="relative">
-      <button type="button" onClick={() => setOpen((v) => !v)} disabled={saving} className="press inline-flex h-10 items-center rounded-btn bg-brand-700 px-4 text-sm font-medium text-white hover:bg-brand-800 disabled:opacity-60">
+      <button type="button" onClick={() => setOpen((v) => !v)} disabled={saving} className="press inline-flex h-10 shrink-0 items-center whitespace-nowrap rounded-btn bg-brand-700 px-3 text-sm sm:px-4 font-medium text-white hover:bg-brand-800 disabled:opacity-60">
         {saving ? "만드는 중…" : "다운로드"}
       </button>
       {open && (
@@ -1079,7 +1156,7 @@ function DownloadMenu({
               className="press flex w-full items-center justify-between rounded-btn px-2 py-2.5 text-left text-sm hover:bg-subtle disabled:cursor-not-allowed disabled:opacity-50"
             >
               인쇄용 고화질 JPG
-              <span className="text-xs text-muted">{hq ? `사진 2배 · 처음 ${fmtCredits(CREDIT_COST.upscale)}크레딧` : perkLabel("printHq")}</span>
+              <span className="text-xs text-muted">{hq ? `사진 2배${useTail}` : perkLabel("printHq")}</span>
             </button>
           )}
         </div>
