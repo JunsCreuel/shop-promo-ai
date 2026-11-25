@@ -1074,6 +1074,21 @@ export default function AutoCreate({ initialName = "", initialIndustry = "", per
             </div>
           </div>
           {outOfCredits && <div className="mb-6">{outOfCredits}</div>}
+          {/* 2026-11-25 컨설팅: 첫 화면에서 쓴 문장이 주문서 아래쪽 "알릴 내용" 칸에만 들어가 이어진 걸 몰랐다 → 맨 위에 그대로, 누르면 그 칸으로 */}
+          {handoff?.text && brief.content.trim() && (
+            <button
+              type="button"
+              onClick={() => {
+                const el = document.querySelector<HTMLTextAreaElement>('textarea[aria-label="알릴 내용"]');
+                el?.scrollIntoView({ behavior: "smooth", block: "center" });
+                el?.focus({ preventScroll: true });
+              }}
+              className="press mb-6 block w-full rounded-card border border-line bg-subtle px-4 py-3 text-left hover:border-ink"
+            >
+              <span className="block text-xs text-muted">알릴 내용</span>
+              <span className="mt-0.5 line-clamp-2 block break-keep text-base font-semibold text-ink">{brief.content}</span>
+            </button>
+          )}
           <BriefForm
             shop={shop}
             onShop={(patch) => setShop((x) => ({ ...x, ...patch }))}
