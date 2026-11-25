@@ -14,6 +14,8 @@ describe("카드뉴스 사진 지시문: 글자·간판 금지", () => {
     expect(p).toMatch(/no signboards/i);
     expect(p).toMatch(/no menu boards/i);
     expect(p).toMatch(/no letters or numbers in any language/i);
+    // 2차 세트: 사진 속 X배너 거치대에 가짜 영문("SBAUIDE Sentlaut")
+    expect(p).toMatch(/no banner stands/i);
   });
 
   it("카드뉴스가 아닌 배경 사진은 그대로 (이 문장을 넣지 않음)", () => {
