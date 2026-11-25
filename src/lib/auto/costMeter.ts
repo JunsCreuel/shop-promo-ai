@@ -21,13 +21,15 @@ const FAL_USD_PER_IMAGE: Readonly<Record<string, number>> = {
 export type Meter = {
   claude: { calls: number; input: number; output: number; cacheRead: number; cacheWrite: number; usd: number };
   fal: { calls: number; images: number; usd: number };
+  /** 구글 직접 (Vertex AI 나노 바나나 프로, 2026-11-25) — 토큰으로 계산한 실제 값 */
+  google: { calls: number; images: number; usd: number; error?: string };
 };
 type ClaudeUsage = { input_tokens: number; output_tokens: number; cache_read_input_tokens?: number | null; cache_creation_input_tokens?: number | null };
 
 const store = new AsyncLocalStorage<Meter>();
 
 export function newMeter(): Meter {
-  return { claude: { calls: 0, input: 0, output: 0, cacheRead: 0, cacheWrite: 0, usd: 0 }, fal: { calls: 0, images: 0, usd: 0 } };
+  return { claude: { calls: 0, input: 0, output: 0, cacheRead: 0, cacheWrite: 0, usd: 0 }, fal: { calls: 0, images: 0, usd: 0 }, google: { calls: 0, images: 0, usd: 0 } };
 }
 
 /** fn 안에서 일어난 호출을 m 에 센다 */
@@ -59,14 +61,31 @@ export function meterFal(model: string, images = 1): void {
   m.fal.usd += (FAL_USD_PER_IMAGE[model] ?? 0.15) * images;
 }
 
+/** 구글 그림 한 장 (계량기 밖이면 아무것도 안 함). usd = 응답 토큰으로 계산한 값 (googleImageCostUsd) */
+export function meterGoogle(usd: number): void {
+  const m = store.getStore();
+  if (!m) return;
+  m.google.calls += 1;
+  m.google.images += 1;
+  m.google.usd += usd;
+}
+
+/** 구글 그림 실패 이유 (관리자 응답에서 연결 상태를 보려고, 마지막 것만) */
+export function meterGoogleFail(reason: string): void {
+  const m = store.getStore();
+  if (m) m.google.error = reason.slice(0, 160);
+}
+
 /** 관리자 응답에 싣는 모양 (원 단위 반올림) */
 export function meterSummary(m: Meter) {
   const won = (usd: number) => Math.round(usd * USD_KRW);
   return {
-    won: won(m.claude.usd + m.fal.usd),
+    won: won(m.claude.usd + m.fal.usd + m.google.usd),
     claudeWon: won(m.claude.usd),
     falWon: won(m.fal.usd),
+    googleWon: won(m.google.usd),
     claude: { ...m.claude, usd: Number(m.claude.usd.toFixed(5)) },
     fal: { ...m.fal, usd: Number(m.fal.usd.toFixed(4)) },
+    google: { ...m.google, usd: Number(m.google.usd.toFixed(4)) },
   };
 }

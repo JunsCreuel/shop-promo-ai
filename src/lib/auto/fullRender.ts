@@ -2,7 +2,8 @@ import "server-only";
 import sharp from "sharp";
 import { falClient, removeBackground } from "./imageGen";
 import { AUTO_MODEL, getClient, isAiConfigured } from "./analyze";
-import { meterClaude, meterFal } from "./costMeter";
+import { meterClaude, meterFal, meterGoogle, meterGoogleFail } from "./costMeter";
+import { googleImage, googleImageCostUsd, GoogleImageError } from "./googleImage";
 import { feedTextsMatch } from "@/lib/event/feedImage";
 import { fitDesign } from "./industryFit";
 import { menuProblems, menuPrompt, type MenuBoardInput } from "./menuBoard";
@@ -610,17 +611,44 @@ export async function addGrain(jpg: Buffer, amp = 14): Promise<Buffer> {
 /** 밑그림 없이 통째로 그릴 때(F)의 모델: Nano Banana Pro 글→그림 (edit 와 같은 값, 장당 $0.15) */
 export const FULL_TEXT_MODEL = "fal-ai/nano-banana-pro";
 
-/** srcs 가 비면 밑그림 없이 글→그림(F), 있으면 그림 고치기(edit) */
-/** grain = 필름 입자 세기 (0 이면 없음, grainFor) */
-async function render(prompt: string, srcs: string[], aspect: FullAspect | MenuAspect, grain: number): Promise<Buffer> {
+/**
+ * 그림 AI 한 장. 구글(Vertex AI, 같은 나노 바나나 프로)을 먼저, 안 되면 fal (2026-11-25 사용자 "구글 직접 연결").
+ * 권한·API 꺼짐·모델 없음이면 10분 동안 구글을 건너뛴다 (콘솔 설정 전에는 기다리는 시간 없이 fal 로).
+ */
+let googleOffUntil = 0;
+async function googleRaw(prompt: string, inputs: string[], aspect: string): Promise<Buffer | null> {
+  if (Date.now() < googleOffUntil) {
+    meterGoogleFail("잠시 꺼 둠 (앞서 권한·API 실패)");
+    return null;
+  }
+  try {
+    const { image, usage } = await googleImage(prompt, inputs, aspect);
+    meterGoogle(googleImageCostUsd(usage));
+    return image;
+  } catch (e) {
+    const err = e as GoogleImageError;
+    if (err.lasting) googleOffUntil = Date.now() + 10 * 60_000;
+    console.warn("[fullRender] 구글 그림 실패 → fal", err.message);
+    meterGoogleFail(err.message);
+    return null;
+  }
+}
+async function falRaw(prompt: string, srcs: () => Promise<string[]>, aspect: FullAspect | MenuAspect): Promise<Buffer> {
   const base = { prompt, aspect_ratio: aspect, resolution: "2K" as const, num_images: 1, output_format: "jpeg" as const };
-  const res = srcs.length ? await falClient().subscribe(FULL_MODEL, { input: { ...base, image_urls: srcs } }) : await falClient().subscribe(FULL_TEXT_MODEL, { input: base });
-  meterFal(srcs.length ? FULL_MODEL : FULL_TEXT_MODEL);
+  const urls = await srcs();
+  const res = urls.length ? await falClient().subscribe(FULL_MODEL, { input: { ...base, image_urls: urls } }) : await falClient().subscribe(FULL_TEXT_MODEL, { input: base });
+  meterFal(urls.length ? FULL_MODEL : FULL_TEXT_MODEL);
   const url = ((res.data as { images?: { url?: string }[] }).images ?? [])[0]?.url ?? "";
   if (!/^https:\/\//.test(url)) throw new Error("empty");
   const r = await fetch(url, { signal: AbortSignal.timeout(30_000) });
   if (!r.ok) throw new Error("download");
-  const jpg = await sharp(Buffer.from(await r.arrayBuffer())).resize({ width: 2048, height: 2048, fit: "inside", withoutEnlargement: true }).jpeg({ quality: 88 }).toBuffer();
+  return Buffer.from(await r.arrayBuffer());
+}
+/** inputs 가 비면 밑그림 없이 글→그림(F), 있으면 그림 고치기(edit). inputs = data URL (fal 로 갈 때만 fal 저장소에 한 번 올림) */
+/** grain = 필름 입자 세기 (0 이면 없음, grainFor) */
+async function render(prompt: string, inputs: string[], aspect: FullAspect | MenuAspect, grain: number, falSrcs?: () => Promise<string[]>): Promise<Buffer> {
+  const raw = (await googleRaw(prompt, inputs, aspect)) ?? (await falRaw(prompt, falSrcs ?? (() => Promise.all(inputs.map(upload))), aspect));
+  const jpg = await sharp(raw).resize({ width: 2048, height: 2048, fit: "inside", withoutEnlargement: true }).jpeg({ quality: 88 }).toBuffer();
   return grain ? addGrain(jpg, grain) : jpg;
 }
 
@@ -681,14 +709,16 @@ export async function fullRender(input: FullPromptInput & { image: string; photo
   const look = input.look ?? "now";
   const usePhoto = Boolean(input.photo) && PHOTO_LOOKS.includes(look);
   const hero = usePhoto ? ((await removeBackground(input.photo as string)) ?? (input.photo as string)) : null;
-  // F(밑그림 없이)는 그림을 넘기지 않는다
-  const srcs = look === "nodraft" ? [] : await Promise.all([upload(input.image), ...(hero ? [upload(hero)] : [])]);
+  // F(밑그림 없이)는 그림을 넘기지 않는다. fal 저장소에는 fal 로 그릴 때만 한 번 올린다 (다시 그려도 같은 주소)
+  const inputs = look === "nodraft" ? [] : [input.image, ...(hero ? [hero] : [])];
+  let uploaded: Promise<string[]> | null = null;
+  const falSrcs = () => (uploaded ??= Promise.all(inputs.map(upload)));
   const prompt = fullPrompt({ ...input, heroPhoto: Boolean(hero) });
   const canCheck = isAiConfigured();
   const extra = hero ? { heroUsed: hero } : {};
   let last: FullResult | null = null;
   for (let tries = 1; tries <= 2; tries++) {
-    const jpg = await render(prompt, srcs, input.aspect, grainFor(look));
+    const jpg = await render(prompt, inputs, input.aspect, grainFor(look), falSrcs);
     const image = `data:image/jpeg;base64,${jpg.toString("base64")}`;
     const read: ReadResult = canCheck ? await readTexts(jpg) : { error: "AI 키 없음" };
     if (!read.texts) return { image, tries, checked: false, textOk: null, seen: [], missing: [], extraNumbers: [], priceIssues: [], readError: read.error, ...extra, prompt };

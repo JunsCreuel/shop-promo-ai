@@ -4,7 +4,8 @@
  * 관리자 요청도 같이 센다 — 시험이어도 돈은 똑같이 나가고, 다시 그리기 비율은 누가 눌렀든 같은 표본이라서 (staff 칸에 따로 셈).
  * 이 파일은 저장소를 모르는 순수 계산 (테스트용).
  */
-export const COST_FIELDS = ["n", "staff", "ok", "fail", "err", "falImages", "claudeCalls", "claudeIn", "claudeOut", "claudeUsd", "falUsd"] as const;
+/** falImages·falUsd = 그림 AI 전체 (fal + 구글 직접, 칸 이름은 2026-11-24 그대로) · googleImages = 그중 구글 직접 */
+export const COST_FIELDS = ["n", "staff", "ok", "fail", "err", "falImages", "googleImages", "claudeCalls", "claudeIn", "claudeOut", "claudeUsd", "falUsd"] as const;
 export type CostField = (typeof COST_FIELDS)[number];
 export type CostBucket = Partial<Record<CostField, number>>;
 export type CostDay = { cost: Record<string, CostBucket>; costLook: Record<string, CostBucket> };
@@ -14,6 +15,7 @@ export type CostOutcome = "ok" | "fail" | "err";
 type MeterLike = {
   claude: { calls: number; input: number; output: number; usd: number };
   fal: { images: number; usd: number };
+  google?: { images: number; usd: number };
 };
 
 /** 요청 하나 → 더할 칸 (0 인 칸은 뺌) */
@@ -22,12 +24,13 @@ export function meterBucket(m: MeterLike, outcome: CostOutcome, staff: boolean):
     n: 1,
     staff: staff ? 1 : 0,
     [outcome]: 1,
-    falImages: m.fal.images,
+    falImages: m.fal.images + (m.google?.images ?? 0),
+    googleImages: m.google?.images ?? 0,
     claudeCalls: m.claude.calls,
     claudeIn: m.claude.input,
     claudeOut: m.claude.output,
     claudeUsd: m.claude.usd,
-    falUsd: m.fal.usd,
+    falUsd: m.fal.usd + (m.google?.usd ?? 0),
   };
   return Object.fromEntries(Object.entries(all).filter(([, v]) => v)) as CostBucket;
 }
@@ -62,6 +65,7 @@ export function summarizeCost(days: CostDay[], usdKrw: number) {
     claudeWon: Math.round((a.claudeUsd + f.claudeUsd) * usdKrw),
     falWon: Math.round((a.falUsd + f.falUsd) * usdKrw),
     staffN: a.staff + f.staff,
+    googleImages: f.googleImages,
     analyze: { n: a.n, avgWon: avgAnalyze === null ? null : Math.round(avgAnalyze), avgIn: ratio(a.claudeIn, a.claudeCalls), avgOut: ratio(a.claudeOut, a.claudeCalls) },
     full: {
       n: f.n,
