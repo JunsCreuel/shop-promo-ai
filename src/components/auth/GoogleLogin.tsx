@@ -2,13 +2,17 @@
 
 import { GoogleAuthProvider, signInWithPopup, signOut } from "firebase/auth";
 import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { useState, useSyncExternalStore } from "react";
 import { getClientAuth } from "@/lib/firebase/client";
 import { authErrorCode, authErrorMessage } from "@/lib/auth/errors";
 import { Button } from "@/components/ui/Button";
 import { Checkbox } from "@/components/ui/Checkbox";
 import { Notice } from "@/components/ui/Notice";
 import { startServerSession } from "./sessionClient";
+import { externalUrl, inAppOf, osOf, type InApp } from "./inAppBrowser";
+
+const APP_NAME: Record<InApp, string> = { kakao: "카카오톡", instagram: "인스타그램", facebook: "페이스북", naver: "네이버 앱", line: "라인" };
+const noSubscribe = () => () => {};
 
 /**
  * 구글 로그인 (회원가입 겸용).
@@ -25,6 +29,7 @@ export function GoogleLogin({ next }: { next?: string | null }) {
   const [terms, setTerms] = useState(false);
   const [privacy, setPrivacy] = useState(false);
   const [marketing, setMarketing] = useState(false);
+  const inApp = useSyncExternalStore(noSubscribe, () => inAppOf(navigator.userAgent), () => null);
 
   async function send(idToken: string, consents?: { terms: boolean; privacy: boolean; marketing: boolean }) {
     const result = await startServerSession(idToken, { next, consents });
@@ -117,6 +122,9 @@ export function GoogleLogin({ next }: { next?: string | null }) {
       </div>
     );
 
+  // 앱 안 브라우저면 구글이 로그인을 막는다 → 로그인 버튼 자리에 "다른 브라우저로 열기" (2026-11-25 P-010). 서버 그림·일반 브라우저는 그대로
+  if (inApp) return <OpenOutside app={inApp} />;
+
   return (
     <div className="space-y-4">
       {error && <Notice tone="danger">{error}</Notice>}
@@ -129,6 +137,35 @@ export function GoogleLogin({ next }: { next?: string | null }) {
         <GoogleMark />
         {pending ? "로그인하는 중…" : "Google 계정으로 계속하기"}
       </button>
+    </div>
+  );
+}
+
+/** 앱 안 브라우저: 바깥 브라우저로 여는 버튼, 방법이 없으면(아이폰 인스타·페이스북·네이버) 주소 복사 */
+function OpenOutside({ app }: { app: InApp }) {
+  const [copied, setCopied] = useState(false);
+  const href = typeof window === "undefined" ? null : externalUrl(app, osOf(navigator.userAgent), window.location.href);
+  async function copy() {
+    try {
+      await navigator.clipboard.writeText(window.location.href);
+      setCopied(true);
+    } catch {
+      window.prompt("주소", window.location.href);
+    }
+  }
+  const btn = "press flex h-12 w-full items-center justify-center rounded-btn bg-brand-700 text-base font-semibold text-white hover:bg-brand-800";
+  return (
+    <div className="space-y-3">
+      {href ? (
+        <a href={href} className={btn}>
+          다른 브라우저로 열기
+        </a>
+      ) : (
+        <button type="button" onClick={() => void copy()} className={btn}>
+          {copied ? "주소를 복사했어요" : "주소 복사하기"}
+        </button>
+      )}
+      <p className="break-keep text-center text-sm text-muted">{href ? `${APP_NAME[app]} 안에서는 구글 로그인이 막혀 있어요.` : `${APP_NAME[app]} 안에서는 구글 로그인이 막혀 있어요. 복사한 주소를 사파리에서 열어 주세요.`}</p>
     </div>
   );
 }
