@@ -45,8 +45,11 @@ export function summarizeCost(days: CostDay[], usdKrw: number) {
   const wonOf = (b: Record<CostField, number>) => (b.claudeUsd + b.falUsd) * usdKrw;
   const a = add(days.map((d) => d.cost.analyze));
   const f = add(days.map((d) => d.cost.full));
+  // 인쇄용 고화질 (P-008 2026-11-25, 요금제팀 13-2: 인쇄용 마진을 실측으로)
+  const up = add(days.map((d) => d.cost.upscale));
   const analyzeWon = wonOf(a);
   const fullWon = wonOf(f);
+  const upscaleWon = wonOf(up);
   const avgAnalyze = ratio(analyzeWon, a.n);
   const perDelivered = ratio(fullWon, f.ok);
   const lookKeys = [...new Set(days.flatMap((d) => Object.keys(d.costLook)))];
@@ -58,9 +61,10 @@ export function summarizeCost(days: CostDay[], usdKrw: number) {
     })
     .sort((x, y) => y.n - x.n);
   return {
-    totalWon: Math.round(analyzeWon + fullWon),
-    claudeWon: Math.round((a.claudeUsd + f.claudeUsd) * usdKrw),
-    falWon: Math.round((a.falUsd + f.falUsd) * usdKrw),
+    totalWon: Math.round(analyzeWon + fullWon + upscaleWon),
+    claudeWon: Math.round((a.claudeUsd + f.claudeUsd + up.claudeUsd) * usdKrw),
+    falWon: Math.round((a.falUsd + f.falUsd + up.falUsd) * usdKrw),
+    upscale: { n: up.n, ok: up.ok, err: up.err, wonPerUse: up.n ? Math.round(upscaleWon / up.n) : null },
     staffN: a.staff + f.staff,
     analyze: { n: a.n, avgWon: avgAnalyze === null ? null : Math.round(avgAnalyze), avgIn: ratio(a.claudeIn, a.claudeCalls), avgOut: ratio(a.claudeOut, a.claudeCalls) },
     full: {

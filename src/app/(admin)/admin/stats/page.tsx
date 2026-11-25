@@ -146,6 +146,9 @@ export default async function StatsPage() {
     ["글자 검사 통과율", pct(real7.full.passRate), pct(real30.full.passRate), "—"],
     ["손님에게 간 그림 한 장", wonOr(real7.full.wonPerDelivered), wonOr(real30.full.wonPerDelivered), won(DELIVERED_WON)],
     ["포스터·인스타 한 건 (분석 + 4장)", wonOr(real7.orderOf4Won), wonOr(real30.orderOf4Won), won(ACTION_COST_WON.full)],
+    // 인쇄용 고화질 (P-008, 요금제팀 13-2: 처음 포함 3번 무료의 마진을 실측으로)
+    ["인쇄용 고화질 한 번 (키우기)", wonOr(real7.upscale.wonPerUse), wonOr(real30.upscale.wonPerUse), "—"],
+    ["인쇄용 고화질 받은 횟수", `${num(real7.upscale.n)}번`, `${num(real30.upscale.n)}번`, "—"],
     ["실제 원가 합", won(real7.totalWon), won(real30.totalWon), "—"],
   ];
 
