@@ -38,6 +38,8 @@ export function BlogPhotos({ initialCredits }: { initialCredits: CreditStatus | 
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [plan, setPlan] = useState<Plan | null>(null);
+  // "← 글 고치기"를 눌러도 만든 사진은 남긴다 (P-005 2026-11-25: 누르면 5장이 사라져 다시 볼 길이 없었다). 새로 만들 때만 바뀜
+  const [editing, setEditing] = useState(false);
   const [photos, setPhotos] = useState<Record<number, Photo>>({});
   const [freeUsed, setFreeUsed] = useState(0);
   const { save, retry } = useSaveFiles();
@@ -74,6 +76,7 @@ export function BlogPhotos({ initialCredits }: { initialCredits: CreditStatus | 
       if (!res.ok || !Array.isArray(data?.paragraphs) || !Array.isArray(data?.spots)) throw new Error(message(data, "글을 읽지 못했어요. 잠시 뒤 다시 해 주세요."));
       const next: Plan = { paragraphs: data.paragraphs as string[], spots: data.spots as Spot[], ticket: typeof data.ticket === "string" ? data.ticket : null };
       setPlan(next);
+      setEditing(false);
       setFreeUsed(0);
       setPhotos(Object.fromEntries(next.spots.map((s) => [s.after, { status: "loading" } as Photo])));
       window.scrollTo({ top: 0 });
@@ -103,13 +106,13 @@ export function BlogPhotos({ initialCredits }: { initialCredits: CreditStatus | 
     </span>
   );
 
-  if (plan) {
+  if (plan && !editing) {
     const done = plan.spots.filter((s) => photos[s.after]?.status === "done").length;
     const redrawCost = unlimited || freeLeft > 0 ? "" : ` ${CREDIT_COST.blogPhoto}`;
     return (
       <div className="mx-auto max-w-[720px] px-5 pb-16 pt-8">
         <div className="flex flex-wrap items-center justify-between gap-3">
-          <button type="button" onClick={() => setPlan(null)} className="press inline-flex h-10 items-center text-sm text-body hover:text-ink">
+          <button type="button" onClick={() => setEditing(true)} className="press inline-flex h-10 items-center text-sm text-body hover:text-ink">
             ← 글 고치기
           </button>
           <div className="flex flex-wrap items-center justify-end gap-3">
@@ -189,7 +192,12 @@ export function BlogPhotos({ initialCredits }: { initialCredits: CreditStatus | 
           {error}
         </p>
       )}
-      <div className="mt-6 flex items-center justify-end gap-4">
+      <div className="mt-6 flex flex-wrap items-center justify-end gap-4">
+        {plan && (
+          <button type="button" onClick={() => setEditing(false)} className="press h-12 rounded-btn border border-line px-5 text-base text-ink hover:bg-subtle">
+            만든 사진 보기
+          </button>
+        )}
         {locked ? (
           <a href="/pricing" className="text-sm text-body underline underline-offset-4 hover:text-ink">
             {locked} · 요금제
