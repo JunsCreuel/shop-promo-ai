@@ -6,6 +6,9 @@ describe("업종별 어울림 기준", () => {
   it("업종 이름(영어·한글)으로 묶음을 찾는다", () => {
     expect(industryFit("korean bbq restaurant").id).toBe("food");
     expect(industryFit("fried chicken").id).toBe("food");
+    // 2026-11-25 버그: "bar" 단어 경계 자리에 백스페이스 문자가 들어가 술집을 못 알아봄 (11-20 부터)
+    expect(industryFit("cocktail bar").id).toBe("food");
+    expect(industryFit("barbecue").id).not.toBe("hair");
     expect(industryFit("카페").id).toBe("cafe");
     expect(industryFit("bakery").id).toBe("cafe");
     expect(industryFit("skin care aesthetic").id).toBe("beauty");

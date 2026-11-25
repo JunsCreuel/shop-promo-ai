@@ -16,8 +16,9 @@ const FITS: IndustryFit[] = [
   },
   {
     id: "food",
-    match: /restaurant|food|chicken|burger|pizza|bbq|korean|noodle|soup|gukbap|pub|bar|식당|음식|치킨|버거|피자|고기|국밥|분식|주점/,
-    suits: ["appetizing, generous, energetic moods", "steam, sizzle and glossy close-ups of the dish", "warm saturated reds, oranges, yellows or deep wood tones", "a bold, heavy headline that reads from across the street", "the dish very large, near the viewer"],
+    // 2026-11-25 실제 자영업자 "튀김·국물이 너무 AI 같다": 예전 "steam, sizzle and glossy close-ups" → 실제 식당 사진 같은 질감
+    match: /restaurant|food|chicken|burger|pizza|bbq|korean|noodle|soup|gukbap|pub|\bbar\b|식당|음식|치킨|버거|피자|고기|국밥|분식|주점/,
+    suits: ["appetizing, generous, energetic moods", "real, appetizing close-ups of the dish's texture, like a photo taken in the restaurant (no billowing steam or wet glossy shine)", "warm saturated reds, oranges, yellows or deep wood tones", "a bold, heavy headline that reads from across the street", "the dish very large, near the viewer"],
     avoid: ["cold blue or grey palettes", "pastel, dreamy or luxury-cosmetic styling", "tiny food lost in empty space", "thin delicate serif headlines"],
   },
   {
