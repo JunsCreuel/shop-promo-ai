@@ -203,33 +203,43 @@ export function fitClean(poster: Rect, posterSize: Size, clean: Rect, cleanSize:
 /**
  * 물건 마스크 안쪽 구멍 채우기 (2026-11-25 실제 사이트 솥밭식당): 오리는 모델이 밥알 사이·뚝배기 속 찌개를 빈칸으로 남겨
  * 물건 층에 구멍이 나고 배경에는 찌개가 남아 유령 그릇이 그려졌다. 그림 가장자리에서 빈칸(8 이하)으로 이어 갈 수 없는 빈칸 = 둘러싸인 구멍 → 255.
+ * 물건 네모 한 칸 바깥까지만 본다 (네모 밖은 모두 바깥) — 그림 전체를 보면 2K 그림 한 장에 약 15MB 를 더 써서
+ * 서버 메모리 512MB 를 넘겼다 (2026-11-25 실제 사이트 "Memory limit of 512 MiB exceeded").
  */
 export function fillHoles(mask: Uint8Array, w: number, h: number): Uint8Array {
-  const outside = new Uint8Array(w * h);
-  const queue = new Int32Array(w * h);
+  let x0 = w, y0 = h, x1 = -1, y1 = -1;
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) if (mask[y * w + x] > 8) { if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; }
+  const out = mask.slice();
+  if (x1 < 0) return out;
+  const ax = Math.max(0, x0 - 1), ay = Math.max(0, y0 - 1), bx = Math.min(w - 1, x1 + 1), by = Math.min(h - 1, y1 + 1);
+  const rw = bx - ax + 1, rh = by - ay + 1;
+  const outside = new Uint8Array(rw * rh);
+  const queue = new Int32Array(rw * rh);
   let head = 0, tail = 0;
-  const push = (i: number) => {
-    if (outside[i] || mask[i] > 8) return;
-    outside[i] = 1;
-    queue[tail++] = i;
+  const push = (r: number) => {
+    if (outside[r] || mask[(ay + Math.floor(r / rw)) * w + ax + (r % rw)] > 8) return;
+    outside[r] = 1;
+    queue[tail++] = r;
   };
-  for (let x = 0; x < w; x++) {
+  for (let x = 0; x < rw; x++) {
     push(x);
-    push((h - 1) * w + x);
+    push((rh - 1) * rw + x);
   }
-  for (let y = 0; y < h; y++) {
-    push(y * w);
-    push(y * w + w - 1);
+  for (let y = 0; y < rh; y++) {
+    push(y * rw);
+    push(y * rw + rw - 1);
   }
   while (head < tail) {
-    const i = queue[head++], x = i % w;
-    if (x > 0) push(i - 1);
-    if (x < w - 1) push(i + 1);
-    if (i >= w) push(i - w);
-    if (i < (h - 1) * w) push(i + w);
+    const r = queue[head++], x = r % rw;
+    if (x > 0) push(r - 1);
+    if (x < rw - 1) push(r + 1);
+    if (r >= rw) push(r - rw);
+    if (r < (rh - 1) * rw) push(r + rw);
   }
-  const out = mask.slice();
-  for (let i = 0; i < out.length; i++) if (!outside[i] && out[i] <= 8) out[i] = 255;
+  for (let r = 0; r < outside.length; r++) {
+    const i = (ay + Math.floor(r / rw)) * w + ax + (r % rw);
+    if (!outside[r] && out[i] <= 8) out[i] = 255;
+  }
   return out;
 }
 

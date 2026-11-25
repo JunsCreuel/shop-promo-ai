@@ -270,9 +270,7 @@ export async function splitFullRes(input: { image: string; hint?: string; plate?
           misses.push(t.label);
           return null;
         }
-        // 지울 자리는 포스터에서 오린 마스크, 올려 놓는 물건만 깨끗한 사진에서
-        const fresh = clean && t.kind === "object" ? await cleanLayer(clean, t, layer, rgb, w, h).catch(() => null) : null;
-        return { t, mask, layer: fresh ?? layer, cleaned: Boolean(fresh) };
+        return { t, mask, layer, cleaned: false as boolean };
       } catch {
         misses.push(t.label);
         return null;
@@ -289,11 +287,25 @@ export async function splitFullRes(input: { image: string; hint?: string; plate?
     const area = g.t.kind === "text" ? boxMask(g.mask, w, h, 0.04) : g.mask;
     for (let i = 0; i < union.length; i++) if (area[i] > union[i]) union[i] = area[i];
   }
+  // 지울 자리는 포스터에서 오린 마스크, 올려 놓는 물건만 깨끗한 사진에서 — 하나씩 (2026-11-25 실제 사이트: 포스터 자르기와 한꺼번에 돌리니
+  // 서버 메모리 512MB 를 넘겨 서버가 다시 켜졌다). 배경 지우기는 거의 기다리는 시간이라 그동안 같이 한다
+  const swapClean = async () => {
+    if (!clean) return;
+    for (const g of got) {
+      if (g.t.kind !== "object") continue;
+      const fresh = await cleanLayer(clean, g.t, g.layer, rgb, w, h).catch(() => null);
+      if (fresh) {
+        g.layer = fresh;
+        g.cleaned = true;
+      }
+    }
+  };
   const mode = input.plate ?? "eraser";
   const t1 = Date.now();
   const [er, ai] = await Promise.all([
     mode !== "ai" ? eraseAndBlend(imageUrl, rgb, w, h, union, 7) : null,
     mode !== "eraser" ? aiPlate(imageUrl, rgb, w, h, union).then((r) => ({ ...r, ms: Date.now() - t1 })) : null,
+    swapClean(),
   ]);
   const first = er ?? ai;
   if (!first) throw new Error("plate");

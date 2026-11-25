@@ -305,3 +305,21 @@ describe("깨끗한 층과 포스터 같은 자리 색 차이 (가운데 값)", 
     expect(medianGap(layer(4, 4, [120, 80, 50]), 4, 4, 50, 50, poster([0, 0, 0]), W, H)).toBe(255);
   });
 });
+
+describe("구멍 채우기는 물건 네모 둘레만 본다 (2026-11-25 서버 메모리 512MB 넘침)", () => {
+  const W = 30, H = 20;
+  it("그림 가장자리에 붙은 그릇도 안쪽 구멍은 채우고, 가장자리로 트인 홈은 그대로", () => {
+    const m = new Uint8Array(W * H);
+    // 왼쪽 가장자리(x 0)에 붙은 그릇: x 0~9, y 5~14 테두리, 안은 비어 있음
+    for (let i = 0; i <= 9; i++) m[5 * W + i] = m[14 * W + i] = 255;
+    for (let y = 5; y <= 14; y++) m[y * W + 0] = m[y * W + 9] = 255;
+    // 오른쪽 물건(x 20~27, y 2~10)은 위가 트인 컵
+    for (let y = 2; y <= 10; y++) m[y * W + 20] = m[y * W + 27] = 255;
+    for (let x = 20; x <= 27; x++) m[10 * W + x] = 255;
+    const out = fillHoles(m, W, H);
+    expect(out[10 * W + 5]).toBe(255); // 그릇 안
+    expect(out[6 * W + 24]).toBe(0); // 트인 컵 안
+    expect(out[17 * W + 5]).toBe(0); // 그릇 아래 바깥
+    expect(out[3 * W + 14]).toBe(0); // 두 물건 사이
+  });
+});
