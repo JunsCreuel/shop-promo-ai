@@ -63,10 +63,10 @@ const DEFAULT_SIZE = BANNER_SIZES.find((s) => s.id === "a3") ?? BANNER_SIZES[0];
 type Panel = "template" | "text" | "photo" | "background" | "size" | "fix";
 const PANELS: { id: Panel; label: string; icon: React.ReactNode }[] = [
   { id: "template", label: "템플릿", icon: <svg viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth={1.7} strokeLinecap="round" strokeLinejoin="round" aria-hidden><rect x="3" y="3" width="7" height="9" rx="1.5" /><rect x="14" y="3" width="7" height="5" rx="1.5" /><rect x="14" y="12" width="7" height="9" rx="1.5" /><rect x="3" y="16" width="7" height="5" rx="1.5" /></svg> },
-  { id: "text", label: "글자", icon: <svg viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth={1.7} strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d="M5 6V4h14v2M12 4v16M9 20h6" /></svg> },
+  { id: "text", label: "글자 넣기", icon: <svg viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth={1.7} strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d="M5 6V4h14v2M12 4v16M9 20h6" /></svg> },
   { id: "photo", label: "사진", icon: <svg viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth={1.7} strokeLinecap="round" strokeLinejoin="round" aria-hidden><rect x="3" y="4" width="18" height="16" rx="2" /><circle cx="9" cy="10" r="2" /><path d="m21 16-5-5-9 9" /></svg> },
   { id: "background", label: "배경", icon: <svg viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth={1.7} strokeLinecap="round" strokeLinejoin="round" aria-hidden><circle cx="12" cy="12" r="8.5" /><path d="M12 3.5v17A8.5 8.5 0 0 0 12 3.5Z" fill="currentColor" /></svg> },
-  { id: "size", label: "크기", icon: <svg viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth={1.7} strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d="M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7" /></svg> },
+  { id: "size", label: "크기 바꾸기", icon: <svg viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth={1.7} strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d="M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7" /></svg> },
 ];
 /** 나눈 디자인의 크기 패널에서 뺄 크기 (주문서 목록에서 뺀 X배너·현수막) */
 const SPLIT_HIDDEN_SIZES: ReadonlySet<string> = new Set(["xbanner", "banner3000", "banner5000"]);
@@ -110,9 +110,9 @@ async function toSize(b: Blob, w: number, h: number): Promise<Blob> {
 }
 
 const TEXT_PRESETS: { label: string; layer: Partial<TextLayer> }[] = [
-  { label: "제목 추가", layer: { text: "제목을 입력하세요", fontSize: 96, fontWeight: "800" } },
-  { label: "부제 추가", layer: { text: "부제를 입력하세요", fontSize: 56, fontWeight: "500" } },
-  { label: "본문 추가", layer: { text: "본문을 입력하세요", fontSize: 36, fontWeight: "400" } },
+  { label: "제목", layer: { text: "제목을 입력하세요", fontSize: 96, fontWeight: "800" } },
+  { label: "작은 제목", layer: { text: "부제를 입력하세요", fontSize: 56, fontWeight: "500" } },
+  { label: "본문", layer: { text: "본문을 입력하세요", fontSize: 36, fontWeight: "400" } },
 ];
 
 /** hq: 인쇄용 고화질을 쓸 수 있는지 (유료 요금제·관리자). 못 쓰면 메뉴에 perkLabel("printHq") */
@@ -732,7 +732,7 @@ export default function BannerEditor({
               type="button"
               onClick={() => setPanel((cur) => (cur === pn.id ? null : pn.id))}
               aria-pressed={panel === pn.id}
-              className={`press flex h-14 w-14 flex-col items-center justify-center gap-0.5 rounded-btn text-[11px] ${panel === pn.id ? "bg-brand-50 font-medium text-brand-700" : "text-body hover:bg-subtle"}`}
+              className={`press flex h-14 w-14 flex-col items-center justify-center gap-0.5 break-keep rounded-btn text-center text-[11px] leading-tight ${panel === pn.id ? "bg-brand-50 font-medium text-brand-700" : "text-body hover:bg-subtle"}`}
             >
               {pn.icon}
               {pn.label}
