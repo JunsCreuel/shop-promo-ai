@@ -23,6 +23,10 @@ describe("사진 먼저 지시문", () => {
     }
     expect(photoPrompt("food", "rich tonkotsu ramen with chashu", 0)).toMatch(/Soup and noodles/);
     expect(photoPrompt("cafe", "yuzu ade", 0)).not.toMatch(/real photo taken in this restaurant/);
+    // 분석이 쓴 "김이 나는" 말은 뺀다 (라멘 시험에서 김이 남음)
+    const ramen = photoPrompt("food", "steaming bowl of rich tonkotsu ramen with pork slices and egg", 0);
+    expect(ramen).toContain("bowl of rich tonkotsu ramen with pork slices and egg");
+    expect(ramen).not.toMatch(/steaming/i);
   });
   it("두 장은 다른 장면", () => {
     expect(photoPrompt("cafe", "yuzu ade", 0)).not.toBe(photoPrompt("cafe", "yuzu ade", 1));

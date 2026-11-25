@@ -1,7 +1,7 @@
 import "server-only";
 import { meterFal } from "./costMeter";
 import { FULL_TEXT_MODEL, sceneRender, type SceneAspect } from "./fullRender";
-import { foodRealLines } from "./industryDesign";
+import { foodRealLines, plainFoodSubject } from "./industryDesign";
 
 /**
  * 사진 먼저 (2026-11-25 사용자 "음식 먼저 렌더해서 배경에 넣고 문구를 묻는 단계" → 시험 6칸 중 5칸 첫 시도 통과 → "650크레딧 안에 넣고 만들어 줘").
@@ -28,7 +28,8 @@ const SCENES: Record<PhotoIndustry, readonly [string, string]> = {
 
 /** 사진 한 장 지시문 (variant 0·1 = 각도·배경이 다른 두 장) */
 export function photoPrompt(industry: PhotoIndustry, subject: string, variant: 0 | 1): string {
-  const what = subject.trim() || (industry === "cafe" ? "the signature drink of a Korean cafe" : "the signature dish of a Korean restaurant");
+  const plain = industry === "food" ? plainFoodSubject(subject) : subject.trim();
+  const what = plain || (industry === "cafe" ? "the signature drink of a Korean cafe" : "the signature dish of a Korean restaurant");
   const kind = industry === "cafe" ? "cafe drink and dessert" : "Korean restaurant food";
   const real = industry === "food" ? ` ${foodRealLines(what).join(" ")}` : "";
   return `Professional commercial ${kind} photograph for a shop poster. The subject: ${what}. (This describes what to photograph, not text to draw.) Make it look delicious and real, ${SCENES[industry][variant]}.${real}${NO_TEXT}`;

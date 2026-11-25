@@ -175,6 +175,13 @@ const FRIED_WORDS = /튀김|돈까스|돈가스|까스|치킨|가라아게|텐�
 const FRIED_REAL = "Fried food: a crisp, dry, uneven golden-brown batter with small crumbs and slightly darker edges, every piece a little different in shape and size, only a little natural oil shine (never wet, glossy or lacquered), a few loose crumbs on the paper or plate.";
 const BROTH_WORDS = /라멘|라면|우동|소바|국밥|국수|칼국수|쌀국수|탕|찌개|전골|짬뽕|ramen|udon|soba|pho|soup|broth|stew|noodle|hot ?pot/i;
 const BROTH_REAL = "Soup and noodles: a natural broth color with a thin film of fat and small oil droplets on the surface (never paint-like or glossy), toppings sliced unevenly with real fibers and fat in the meat, noodles in natural irregular strands, a natural orange egg yolk, no steam or only a faint wisp, a real bowl.";
+/**
+ * 음식 주인공 설명에서 김 말을 뺀다 (2026-11-25 라멘 시험: 분석이 "steaming bowl of ramen" 이라 써서 "김 없이" 줄과 부딪혀 김이 남음).
+ */
+export function plainFoodSubject(subject: string): string {
+  return subject.replace(/\b(?:steaming|steamy|piping[- ]hot|smoking[- ]hot)\b[\s,]*/gi, "").replace(/\s{2,}/g, " ").trim();
+}
+
 /** 음식 실사 줄 (포스터 업종 규칙 · 사진 먼저 단계가 같이 씀) */
 export function foodRealLines(text: string): string[] {
   return [FOOD_REAL, FRIED_WORDS.test(text) ? FRIED_REAL : "", BROTH_WORDS.test(text) ? BROTH_REAL : ""].filter(Boolean);

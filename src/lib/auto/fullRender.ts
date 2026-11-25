@@ -8,7 +8,7 @@ import { fitDesign } from "./industryFit";
 import { menuProblems, menuPrompt, type MenuBoardInput } from "./menuBoard";
 import { strayLines, strayProblems } from "./strayLines";
 import { FULL_LOOKS, PHOTO_LOOKS, TECH_LOOKS, type DraftLayout, type FullLook, MED_LOOKS, RESEARCH_LOOKS } from "@/components/admin/fullDraft";
-import { fitnessKind, industryLines, industryHasPerson } from "./industryDesign";
+import { fitnessKind, industryLines, industryHasPerson, plainFoodSubject } from "./industryDesign";
 import { OWN_FRAMING, PROMO_LOOKS, WORD_LOOKS, isReferenceLook, referenceDesign, referenceGrain, type GridItem } from "./referenceLooks";
 import type { IndustryId } from "@/components/auto-banner/brief";
 
@@ -396,7 +396,8 @@ export type FullPromptInput = { texts: string[]; art: FullArt; subject: string; 
 
 export function fullPrompt(input: FullPromptInput): string {
   const q = (t: string) => `"${t.replace(/"/g, "'")}"`;
-  const subject = clean(input.subject, 200);
+  // 음식이면 주인공 설명의 김 말을 뺀다 (2026-11-25 "라멘 국물이 너무 AI 같다")
+  const subject = input.industryId === "food" ? plainFoodSubject(clean(input.subject, 200)) : clean(input.subject, 200);
   const industry = clean(input.industry, 60) || "local shop";
   const look = input.look ?? "now";
   const photo = Boolean(input.heroPhoto) && PHOTO_LOOKS.includes(look);
