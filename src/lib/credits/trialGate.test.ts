@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { TRIAL_PER_DAY, TRIAL_PER_IP_PER_DAY, decideTrial, emptyGate, ipKey, outOfCreditsMessage, summarizeGate, type GateState } from "./trialGate";
+import { TRIAL_PER_DAY, TRIAL_PER_IP_PER_DAY, decideTrial, emptyGate, ipKey, outOfCreditsMessage, summarizeGate, trialStateOf, type GateState } from "./trialGate";
 
 /**
  * 무료 체험 반복 막기 (2026-11-19 보안 점검, 사용자 선택 ①+②):
@@ -72,5 +72,15 @@ describe("무료 체험 문", () => {
     expect(outOfCreditsMessage("waiting")).toBe("오늘 무료 체험이 마감됐어요.");
     expect(outOfCreditsMessage("granted")).toBe("남은 횟수가 없어요.");
     expect(outOfCreditsMessage(undefined)).toBe("남은 횟수가 없어요.");
+  });
+});
+
+/** P-008 (팀장 결정 12-5 의 2): 화면이 "무료 체험 다 씀"과 "하루 상한으로 대기"를 가를 수 있게 CreditStatus 에 체험 상태를 내려 준다 */
+describe("체험 상태 읽기", () => {
+  it("받음 · 대기만 알아보고 나머지는 없음", () => {
+    expect(trialStateOf("granted")).toBe("granted");
+    expect(trialStateOf("waiting")).toBe("waiting");
+    expect(trialStateOf(undefined)).toBeUndefined();
+    expect(trialStateOf("이상한 값")).toBeUndefined();
   });
 });

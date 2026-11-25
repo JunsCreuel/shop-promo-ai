@@ -37,3 +37,13 @@ describe("고친 디자인 이름", () => {
     expect(sizeLabel("a2")).toBe("포스터");
   });
 });
+
+/** P-008: 하루 상한으로 체험을 못 받은 계정(trial "waiting")은 "다 씀"이 아니라 마감으로 */
+describe("체험 대기 표시", () => {
+  it("대기 계정은 '오늘 무료 체험 마감', 받은 계정은 그대로", () => {
+    expect(remainLabel("trial", 0, "waiting")).toBe("오늘 무료 체험 마감");
+    expect(remainLabel("trial", 0, "granted")).toBe("무료 체험 다 씀");
+    expect(remainLabel("trial", 300, "granted")).toBe("무료 체험 1건");
+    expect(remainLabel("paid", 1400, "waiting")).toBe("새 홍보물 2건");
+  });
+});
