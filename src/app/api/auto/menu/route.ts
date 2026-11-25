@@ -53,13 +53,13 @@ export async function POST(request: Request) {
     if (!images.length) {
       await refundCredits(user, charge);
       charge = null;
-      throw new HttpError(422, "invalid_request", "메뉴 글자가 정확하게 그려지지 않았어요. 크레딧은 돌려드렸어요. 다시 해 주세요.");
+      throw new HttpError(422, "invalid_request", "메뉴 글자가 정확하게 그려지지 않았어요. 쓴 횟수는 돌려드렸어요. 다시 해 주세요.");
     }
     return NextResponse.json({ ok: true, images, ...creditsForResponse(charge) });
   } catch (err) {
     if (charge && !(user instanceof Error)) await refundCredits(user, charge);
     if (err instanceof HttpError) return handleRouteError(err);
     const code = String((err as { status?: unknown }).status ?? "api");
-    return handleRouteError(new HttpError(502, "internal_error", `메뉴판을 만들지 못했어요.${charge ? " 크레딧은 돌려드렸어요." : ""}${errorNote("auto/menu", code)}`));
+    return handleRouteError(new HttpError(502, "internal_error", `메뉴판을 만들지 못했어요.${charge ? " 쓴 횟수는 돌려드렸어요." : ""}${errorNote("auto/menu", code)}`));
   }
 }

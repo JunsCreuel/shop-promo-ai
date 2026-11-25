@@ -21,7 +21,7 @@ import { BLOG_TEXT_MAX, splitParagraphs } from "@/components/blog-photos/paragra
 const bodySchema = z.object({ text: z.string().max(BLOG_TEXT_MAX + 200) });
 
 /** 가게·음식 소개 글 (2026-11-20 대표 "음식 글은 보통 사진이 필요 없다, 정보성 글일 때 생성"): 그린 사진은 실제 음식·매장과 달라 오해를 부른다 */
-const STORE_POST_MESSAGE = "가게 음식·메뉴를 소개하는 글은 실제 사진을 써 주세요. 사진은 정보성 글에서 만들어요. 크레딧은 쓰지 않았어요.";
+const STORE_POST_MESSAGE = "가게 음식·메뉴를 소개하는 글은 실제 사진을 써 주세요. 사진은 정보성 글에서 만들어요. 횟수는 쓰지 않았어요.";
 
 const PER_IP_PER_DAY = 30;
 const GLOBAL_PER_DAY = 1000;
@@ -54,6 +54,6 @@ export async function POST(request: Request) {
     if (charge && !(user instanceof Error)) await refundCredits(user, charge);
     if (err instanceof HttpError) return handleRouteError(err);
     const code = err instanceof BlogPhotosError ? err.message : String((err as { status?: unknown }).status ?? "api");
-    return handleRouteError(new HttpError(502, "internal_error", `글을 읽지 못했어요.${charge ? " 크레딧은 돌려드렸어요." : ""}${errorNote("auto/blog-photos", code)}`));
+    return handleRouteError(new HttpError(502, "internal_error", `글을 읽지 못했어요.${charge ? " 쓴 횟수는 돌려드렸어요." : ""}${errorNote("auto/blog-photos", code)}`));
   }
 }

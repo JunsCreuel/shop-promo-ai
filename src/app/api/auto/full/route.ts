@@ -95,7 +95,7 @@ export async function POST(request: Request) {
       charge = null;
       // 관리자에게만 탈락 이유를 같이 준다 (2026-11-20 예시 그림 시험: 휴무 안내가 계속 떨어지는 이유를 보려고). 손님 화면에는 안 나감
       const detail = user.role === "manager" ? { detail: { readError: out.readError ?? "", missing: out.missing, extraNumbers: out.extraNumbers, priceIssues: out.priceIssues, seen: out.seen.slice(0, 30) } } : {};
-      return NextResponse.json({ ok: false, code: "text_check", message: "이 칸은 만들지 못했어요. 크레딧은 돌려드렸어요.", ...detail, ...cost }, { status: 422 });
+      return NextResponse.json({ ok: false, code: "text_check", message: "이 칸은 만들지 못했어요. 쓴 횟수는 돌려드렸어요.", ...detail, ...cost }, { status: 422 });
     }
     // 무료 체험은 서버가 표시를 박아서 준다 (2026-11-25: 긴 변 1600 · 가운데 PROMO. — 깨끗한 원본은 무료 체험에 나가지 않음)
     const free = !charge.status.unlimited && watermarkOn(charge.status.plan);
@@ -107,6 +107,6 @@ export async function POST(request: Request) {
     if (charge && !(user instanceof Error)) await refundCredits(user, charge);
     if (err instanceof HttpError) return handleRouteError(err);
     const code = String((err as { status?: unknown }).status ?? (err instanceof Error ? err.message.slice(0, 20) : "api"));
-    return handleRouteError(new HttpError(502, "internal_error", `이 칸은 만들지 못했어요.${refunded ? " 크레딧은 돌려드렸어요." : ""}${errorNote("auto/full", code)}`));
+    return handleRouteError(new HttpError(502, "internal_error", `이 칸은 만들지 못했어요.${refunded ? " 쓴 횟수는 돌려드렸어요." : ""}${errorNote("auto/full", code)}`));
   }
 }

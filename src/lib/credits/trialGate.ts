@@ -43,7 +43,7 @@ export function decideTrial(state: GateState, key: string, signup: boolean): Tri
 
 /** 크레딧이 모자랄 때 손님에게 보일 문구 (체험을 기다리는 계정이면 마감) */
 export function outOfCreditsMessage(trial: unknown): string {
-  return trial === "waiting" ? "오늘 무료 체험이 마감됐어요." : "크레딧이 부족해요.";
+  return trial === "waiting" ? "오늘 무료 체험이 마감됐어요." : "남은 횟수가 없어요.";
 }
 
 /** 관리자 통계: 오늘 받음 · 막힌 횟수(연결 · 마감) · 새 가입 · 같은 연결에서 2번 이상 가입한 곳 · 한 연결 최대 가입 */

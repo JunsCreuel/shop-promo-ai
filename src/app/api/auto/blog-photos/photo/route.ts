@@ -48,6 +48,6 @@ export async function POST(request: Request) {
     if (charge && !(user instanceof Error)) await refundCredits(user, charge);
     if (err instanceof HttpError) return handleRouteError(err);
     const code = String((err as { status?: unknown; code?: unknown }).code ?? (err as { status?: unknown }).status ?? "api");
-    return handleRouteError(new HttpError(502, "internal_error", `사진을 그리지 못했어요. 크레딧은 돌려드렸어요.${errorNote("auto/blog-photos/photo", code)}`));
+    return handleRouteError(new HttpError(502, "internal_error", `사진을 그리지 못했어요. 쓴 횟수는 돌려드렸어요.${errorNote("auto/blog-photos/photo", code)}`));
   }
 }
