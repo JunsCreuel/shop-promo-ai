@@ -12,6 +12,10 @@ import { CREDIT_COST } from "@/lib/credits/plans";
 import { LATER_LABEL, UPCOMING_LABEL } from "@/config/site";
 import { Icon, type IconName } from "@/components/ui/Icon";
 import { CONTENT_MAX, INDUSTRIES, INDUSTRY_TILES, MODEL_MAX, briefForm, type Brief } from "./brief";
+import { StepBar } from "./StepBar";
+
+/** 1단계 고를 것 세 묶음. 고르면 한 줄 요약 + "바꾸기"로 접힌다 (2026-11-25 P-002) */
+type Part = "industry" | "goods" | "situation";
 
 /**
  * 만들기 고르는 화면 (2026-11-11 사용자 지시: "고르는 항목이 너무 AI 틱하다" → 인쇄 주문서처럼 그림을 보고 고르기).
@@ -239,7 +243,8 @@ const HERO_KIND: Record<SituationHero, string> = {
 const SITUATION_EXAMPLE: Record<string, string> = {
   "food-new": "감자 닭볶음탕 새로 나왔어요",
   "food-sale": "신메뉴 첫 주 20% 할인",
-  "food-lunch": "평일 점심 정식 9,000원",
+  // 2026-11-25 P-002 측정: "점심 할인"을 만들려는 사장님이 할인이라는 말이 있는 "신메뉴 할인"과 사이에서 멈칫 → 예시에 할인이 보이게
+  "food-lunch": "평일 점심 정식 9,000원 → 8,000원",
   "food-group": "회식 20명까지 예약 받아요",
   "food-open": "11월 30일 새로 열어요",
   "food-season": "겨울 한정 굴국밥",
@@ -343,8 +348,20 @@ export function BriefForm(p: Props) {
   const setExtra = (key: string, v: string) => p.onBrief({ extra: { ...p.brief.extra, [key]: v } });
   // 디자인은 "직접 고르기"로 접어 둔다 (상황에 맞춰 넷을 고르므로). 이미 고른 게 있으면 펴서 보여 준다
   const [lookOpen, setLookOpen] = useState(false);
-  // 2단계 "더 넣기" (혜택·기간 · 전화·주소 · 사진 · 크게 그릴 것 · 느낌)
+  // 2단계 "더 넣기" (전화·주소 · 사진 · 크게 그릴 것 · 느낌)
   const [more, setMore] = useState(false);
+  // 1단계: 고른 묶음은 한 줄로 접고 다음 묶음을 연다 (2026-11-25 P-002 측정: 한 화면에 세 묶음을 쌓아 휴대폰 3.2화면, 고른 뒤 어디로 가는지 안 보였음).
+  // 가입 질문에서 고른 업종·이어 쓰던 상황은 처음부터 접어 둔다. 상품은 포스터가 미리 골라져 있어도 사장님이 누르기 전까지 펴 둔다
+  const [folded, setFolded] = useState<Record<Part, boolean>>(() => ({ industry: Boolean(p.brief.industry), goods: false, situation: Boolean(p.brief.situation) }));
+  const fold = (part: Part, on: boolean) => {
+    setFolded((f) => ({ ...f, [part]: on }));
+    if (!on) return;
+    // 접혀서 화면이 줄면 다음 묶음이 화면 위로 올라가 있을 수 있다 → 다음 묶음 첫머리로
+    window.setTimeout(() => {
+      const next = document.querySelector<HTMLElement>(`[data-part="${part}"] ~ [data-part]`);
+      if (next && next.getBoundingClientRect().top < 0) next.scrollIntoView({ behavior: "smooth", block: "start" });
+    }, 0);
+  };
   // 분위기 단어로 고른 묶음이면 단어 줄을 그대로 보여 주고, 기법을 하나씩 고른 경우에만 기법 칸을 편다 (2026-11-22 결정 14)
   const medical = familyOf(p.brief.industry) === "medical";
   const mood = moodOf(p.brief.looks, p.brief.industry, sit);
@@ -355,38 +372,52 @@ export function BriefForm(p: Props) {
   const picks = monthPicks(p.brief.industry, month);
   const thumbs = [...situationThumbs(p.brief.industry)].sort((a, b) => Number(picks.some((k) => k.id === b.s.id)) - Number(picks.some((k) => k.id === a.s.id)));
 
+  // 메뉴판·쿠폰·카드뉴스는 만들어 두었지만 닫힐 수 있음 (productRules): 관리자에게만 열린 카드
+  const isSoon = (g: Good) => Boolean(g.soon) && !((g.id === "menu" && p.menuOpen) || (g.id === "cards" && p.cardsOpen) || (g.id === "coupon" && p.couponOpen));
   // 상품 카드 하나 (가게 탭 "무엇으로 만들까요?" · 개인 탭 "무엇을 만들까요?"가 같이 씀)
+  // 휴대폰은 2칸 격자 (2026-11-25 P-002 측정: 옆으로 넘기는 줄에서 포스터·전단지 두 칸만 보이고 나머지는 밀어야 보였음)
   const goodCard = (g: Good, name = g.name, spec = g.spec) => {
     // 인스타 피드는 카드 하나에 비율 둘 (1:1 · 4:5, 2026-11-22)
     const on = p.size === g.id || (g.id === "sns" && p.size === "sns45");
-    // 메뉴판은 만들어 두었지만 닫힘 (productRules MENU_OPEN): 관리자에게만 열린 카드
-    const soon = g.soon && !((g.id === "menu" && p.menuOpen) || (g.id === "cards" && p.cardsOpen) || (g.id === "coupon" && p.couponOpen));
-    const lock = soon ? UPCOMING_LABEL : p.sizeLock(g.id);
+    const lock = p.sizeLock(g.id);
     return (
       <button
         key={g.id}
         type="button"
-        onClick={() => p.onSize(g.id)}
+        onClick={() => {
+          p.onSize(g.id);
+          // 인스타 피드는 비율을 마저 고르도록 펴 둔다
+          if (g.id !== "sns") fold("goods", true);
+        }}
         disabled={Boolean(lock)}
         aria-pressed={on}
-        aria-label={soon ? `${name} ${UPCOMING_LABEL}` : name}
-        className="group w-40 shrink-0 snap-start self-start text-left disabled:cursor-not-allowed lg:w-auto"
+        aria-label={lock ? `${name} ${lock}` : name}
+        className="group min-w-0 self-start text-left disabled:cursor-not-allowed"
       >
-        <span className={`relative flex aspect-[4/5] items-center justify-center overflow-hidden rounded-card border-2 transition-colors duration-150 ${on ? "border-ink bg-white" : "border-transparent bg-subtle group-enabled:group-hover:border-line"} ${lock ? "opacity-40" : ""}`}>
+        <span className={`relative flex aspect-square items-center justify-center overflow-hidden rounded-card border-2 transition-colors duration-150 ${on ? "border-ink bg-white" : "border-transparent bg-subtle group-enabled:group-hover:border-line"} ${lock ? "opacity-40" : ""}`}>
           {(p.brief.industry && g.imgFor?.[p.brief.industry]) || g.img}
           {on && <Check className="absolute right-2.5 top-2.5" />}
         </span>
-        <span className="mt-3 block text-xs text-muted">{g.kind}</span>
-        <span className={`mt-0.5 block text-base font-semibold ${lock ? "text-muted" : "text-ink"}`}>{name}</span>
-        <span className="block text-sm tabular-nums text-muted">{spec}</span>
-        <span className={`mt-1.5 block text-sm tabular-nums ${lock ? "text-muted" : "font-bold text-ink"}`}>{lock ?? (g.id === "cards" ? `${p.cardsCost}크레딧~` : g.id === "blogphoto" ? `${CREDIT_COST.blogPhotos}크레딧` : g.id === "menu" ? `${CREDIT_COST.menu}크레딧` : g.id === "coupon" ? `${CREDIT_COST.coupon}크레딧` : `${isFullSize(g.id) ? p.fullCost : p.cost}크레딧`)}</span>
+        <span className={`mt-2.5 block text-base font-semibold ${lock ? "text-muted" : "text-ink"}`}>{name}</span>
+        <span className="block break-keep text-sm tabular-nums text-muted">{spec}</span>
+        <span className={`mt-1 block text-sm tabular-nums ${lock ? "text-muted" : "font-bold text-ink"}`}>{lock ?? (g.id === "cards" ? `${p.cardsCost}크레딧~` : g.id === "blogphoto" ? `${CREDIT_COST.blogPhotos}크레딧` : g.id === "menu" ? `${CREDIT_COST.menu}크레딧` : g.id === "coupon" ? `${CREDIT_COST.coupon}크레딧` : `${isFullSize(g.id) ? p.fullCost : p.cost}크레딧`)}</span>
       </button>
     );
   };
+  const GOODS_GRID = "grid grid-cols-2 gap-x-3 gap-y-5 sm:grid-cols-3 lg:grid-cols-4 lg:gap-x-4 xl:grid-cols-3 2xl:grid-cols-4";
   const snsRatio = (p.size === "sns" || p.size === "sns45") && (
     <div className="mt-4 flex gap-2" role="radiogroup" aria-label="인스타 피드 비율">
       {([["sns", "정사각 1:1"], ["sns45", "세로 4:5"]] as const).map(([id, label]) => (
-        <button key={id} type="button" role="radio" aria-checked={p.size === id} onClick={() => p.onSize(id)} className={`press h-10 rounded-btn border px-4 text-sm font-medium ${p.size === id ? "border-ink text-ink" : "border-line text-body hover:border-ink"}`}>
+        <button
+          key={id}
+          type="button"
+          role="radio"
+          aria-checked={p.size === id}
+          onClick={() => {
+            p.onSize(id);
+            fold("goods", true);
+          }}
+          className={`press h-10 rounded-btn border px-4 text-sm font-medium ${p.size === id ? "border-ink text-ink" : "border-line text-body hover:border-ink"}`}>
           {label}
         </button>
       ))}
@@ -404,11 +435,26 @@ export function BriefForm(p: Props) {
 
   // 2026-11-25 사용자 "지금은 너무 뒤죽박죽 어려워" → "지금 바로 3단계로": 1 무엇을 만들까요 (업종·상품·상황) → 2 무엇을 알릴까요 (가게 이름·알릴 내용·메뉴, 나머지는 "더 넣기") → 3 만들기 뒤 사진·글 확인 (PhotoFirst)
   // "누가 쓸까요?"는 뺌: 문구는 늘 추천받고 3단계 "이 글로 만들까요?"에서 고친다
-  const summary = [industry, (p.personal && PERSONAL_GOODS.find((x) => x.id === good.id)?.name) || good.name, purpose].filter(Boolean).join(" · ");
+  const goodName = (p.personal && PERSONAL_GOODS.find((x) => x.id === good.id)?.name) || good.name;
+  const goodSpec = p.size === "sns45" ? "4:5" : p.size === "sns" ? "1:1" : ((p.personal && PERSONAL_GOODS.find((x) => x.id === good.id)?.spec) || good.spec);
+  const summary = [industry, goodName, purpose].filter(Boolean).join(" · ");
+  const goodValue = (
+    <span className="min-w-0 break-keep text-base font-semibold text-ink">
+      {goodName} <span className="font-medium tabular-nums text-muted">{goodSpec}</span>
+    </span>
+  );
+  // 업종 칸: 열린 업종(OPEN) 크게, 닫힌 업종은 이름만
+  const isClosedTile = (i: (typeof INDUSTRY_TILES)[number]) => Boolean(i.later) || i.members.every((m) => CLOSED_INDUSTRIES.has(m));
+  const openTiles = INDUSTRY_TILES.filter((i) => !isClosedTile(i));
+  const upcomingTiles = INDUSTRY_TILES.filter((i) => isClosedTile(i) && !i.later);
+  const laterTiles = INDUSTRY_TILES.filter((i) => i.later);
+  // 고른 업종의 칸 (가입 질문에서 닫힌 업종을 골랐어도 예전처럼 그 업종으로 이어 간다)
+  const tile = INDUSTRY_TILES.find((i) => !i.later && (i.members as readonly string[]).includes(p.brief.industry));
+  const soonGoods = GOODS.filter((g) => isSoon(g) && !g.hideFor?.includes(p.brief.industry));
   const photoRow = (
     <>
       <div className="grid gap-3 sm:grid-cols-2">
-        <PhotoGroup title={person ? "소개할 분 사진" : "배너에 넣을 사진"} items={p.photos} max={3} onAdd={() => photoRef.current?.click()} onRemove={(i) => {
+        <PhotoGroup title={person ? "소개할 분 사진" : `${goodName}에 넣을 사진`} items={p.photos} max={3} onAdd={() => photoRef.current?.click()} onRemove={(i) => {
           URL.revokeObjectURL(p.photos[i]);
           p.onPhotos(p.photos.filter((_, j) => j !== i));
         }} />
@@ -444,17 +490,22 @@ export function BriefForm(p: Props) {
     <form
       onSubmit={(e) => {
         e.preventDefault();
+        // 휴대폰 1단계: 상품 칸이 펴져 있으면 "다음" = 골라 둔 상품(처음엔 포스터)으로 접고 어떤 홍보인지 묻기
+        if (p.step === 1 && !p.personal && p.brief.industry && !folded.goods) return fold("goods", true);
         p.onSubmit();
       }}
       noValidate
     >
+      <div className="mb-8">
+        <StepBar now={p.step} total={isFullSize(p.size) ? 3 : 2} />
+      </div>
       {p.step === 1 ? (
         <>
           {/* 가게 ↔ 개인 (2026-11-24 사용자): 가게 = 업종 칸 · 상황 · 상품, 개인 = 블로그 포스팅 사진 · 웹 배너 · 온라인 홍보물 */}
           {p.onMode && (
             <div className="mb-8 inline-flex gap-1 rounded-btn border border-line p-1" role="radiogroup" aria-label="만드는 사람">
               {([[false, "가게"], [true, "개인"]] as const).map(([v, label]) => (
-                <button key={label} type="button" role="radio" aria-checked={Boolean(p.personal) === v} onClick={() => p.onMode?.(v)} className={`press h-9 rounded-btn px-6 text-sm font-semibold ${Boolean(p.personal) === v ? "bg-ink text-white" : "text-body hover:bg-subtle"}`}>
+                <button key={label} type="button" role="radio" aria-checked={Boolean(p.personal) === v} onClick={() => p.onMode?.(v)} className={`press h-10 rounded-btn px-6 text-sm font-semibold ${Boolean(p.personal) === v ? "bg-ink text-white" : "text-body hover:bg-subtle"}`}>
                   {label}
                 </button>
               ))}
@@ -462,92 +513,164 @@ export function BriefForm(p: Props) {
           )}
 
           {p.personal ? (
-            <Row title="무엇을 만들까요?" required>
-              <div className="-mx-5 flex snap-x scroll-px-5 gap-3 overflow-x-auto px-5 pb-1 lg:mx-0 lg:grid lg:scroll-px-0 lg:grid-cols-3 lg:gap-4 lg:overflow-visible lg:px-0 lg:pb-0" role="group" aria-label="만들 것">
-                {PERSONAL_GOODS.map((x) => {
-                  const g = GOODS.find((y) => y.id === x.id);
-                  return g ? goodCard(g, x.name, x.spec) : null;
-                })}
-              </div>
-              {snsRatio}
-            </Row>
-          ) : (
-            <>
-              <Row title="어떤 가게인가요?" required error={bad("업종")}>
-                {/* 2026-11-24 사용자: 홍보물을 많이 돌리지 않는 업종(네일·옷가게·소품)은 연하게 "추후 업데이트", 같은 칸 묶음 맨 뒤 */}
-                <div className="grid grid-cols-5 gap-x-2 gap-y-4 lg:grid-cols-10 lg:gap-x-3 xl:grid-cols-5 2xl:grid-cols-10" role="group" aria-label="업종">
-                  {INDUSTRY_TILES.map((i) => {
-                    const later = Boolean(i.later);
-                    const on = !later && (i.members as readonly string[]).includes(p.brief.industry);
-                    // 닫힌 업종은 업데이트 예정 (2026-11-21 사용자 "병원 항목은 닫아줘"). 관리자에게도 닫힌 모습 그대로
-                    const closed = later || i.members.every((m) => CLOSED_INDUSTRIES.has(m));
-                    const note = later ? LATER_LABEL : UPCOMING_LABEL;
-                    return (
-                      <button key={i.key} type="button" disabled={closed} onClick={() => p.onBrief({ industry: i.id, ...(situationById(p.brief.situation)?.industry === i.id ? {} : { situation: "" }) })} aria-pressed={on} aria-label={closed ? `${i.label} ${note}` : undefined} className={`group min-w-0 self-start text-center disabled:cursor-not-allowed ${later ? "opacity-60" : ""}`}>
-                        <span className={`relative block aspect-square overflow-hidden rounded-card border-2 transition-colors duration-150 ${closed ? "border-transparent bg-subtle opacity-40" : on ? "border-ink bg-white" : bad("업종") ? "border-danger/40 bg-subtle" : "border-transparent bg-subtle group-hover:border-line"}`}>
-                          <Img src={`/create/kinds/${i.img}.webp`} className="h-full w-full object-cover" />
-                          {on && <Check small className="absolute right-1.5 top-1.5" />}
-                        </span>
-                        <span className={`mt-2 block break-keep text-xs leading-snug ${on ? "font-semibold text-ink" : closed ? "text-muted" : "text-body"}`}>{i.label}</span>
-                        {closed && <span className="mt-0.5 block text-xs text-muted">{note}</span>}
-                      </button>
-                    );
+            folded.goods ? (
+              <Picked part="goods" title="무엇을 만들까요?" value={goodValue} onChange={() => fold("goods", false)}>
+                {snsRatio}
+              </Picked>
+            ) : (
+              <Row part="goods" title="무엇을 만들까요?" required>
+                <div className={GOODS_GRID} role="group" aria-label="만들 것">
+                  {PERSONAL_GOODS.map((x) => {
+                    const g = GOODS.find((y) => y.id === x.id);
+                    return g ? goodCard(g, x.name, x.spec) : null;
                   })}
-                </div>
-              </Row>
-
-              {/* 무엇으로 = 사용처 먼저 (2026-11-25 컨설팅 P1-1: 예전엔 내용 칸 아래 6번째 화면에 있었음) */}
-              <Row title="무엇으로 만들까요?">
-                {/* 휴대폰·좁은 태블릿은 옆으로 넘기고, 넓은 화면은 칸으로. 업데이트 예정 상품은 맨 뒤에 누를 수 없는 카드로 */}
-                <div className="-mx-5 flex snap-x scroll-px-5 gap-3 overflow-x-auto px-5 pb-1 lg:mx-0 lg:grid lg:scroll-px-0 lg:grid-cols-6 lg:gap-4 lg:overflow-visible lg:px-0 lg:pb-0 xl:grid-cols-3 2xl:grid-cols-6" role="group" aria-label="만들 것">
-                  {GOODS.filter((g) => !g.hideFor?.includes(p.brief.industry)).map((g) => goodCard(g))}
                 </div>
                 {snsRatio}
               </Row>
+            )
+          ) : (
+            <>
+              {folded.industry && tile && !bad("업종") ? (
+                <Picked
+                  part="industry"
+                  title="어떤 가게인가요?"
+                  value={
+                    <>
+                      <Img src={`/create/kinds/${tile.img}.webp`} className="h-11 w-11 shrink-0 rounded-btn object-cover" />
+                      <span className="min-w-0 break-keep text-base font-semibold text-ink">{tile.label}</span>
+                    </>
+                  }
+                  onChange={() => fold("industry", false)}
+                />
+              ) : (
+                <Row part="industry" title="어떤 가게인가요?" required error={bad("업종")}>
+                  {/* 열린 업종만 크게 (2026-11-25 P-002 측정: 9칸 중 6칸이 닫힌 칸으로 같은 크기로 섞여 열린 3개를 찾는 데 눈이 감). 닫힌 업종은 아래 한 줄 */}
+                  <div className="grid max-w-[520px] grid-cols-3 gap-3" role="group" aria-label="업종">
+                    {openTiles.map((i) => {
+                      const on = (i.members as readonly string[]).includes(p.brief.industry);
+                      return (
+                        <button
+                          key={i.key}
+                          type="button"
+                          onClick={() => {
+                            p.onBrief({ industry: i.id, ...(situationById(p.brief.situation)?.industry === i.id ? {} : { situation: "" }) });
+                            fold("industry", true);
+                          }}
+                          aria-pressed={on}
+                          className="group min-w-0 self-start text-center"
+                        >
+                          <span className={`relative block aspect-square overflow-hidden rounded-card border-2 transition-colors duration-150 ${on ? "border-ink bg-white" : bad("업종") ? "border-danger/40 bg-subtle" : "border-transparent bg-subtle group-hover:border-line"}`}>
+                            <Img src={`/create/kinds/${i.img}.webp`} className="h-full w-full object-cover" />
+                            {on && <Check small className="absolute right-1.5 top-1.5" />}
+                          </span>
+                          <span className={`mt-2 block break-keep text-sm leading-snug ${on ? "font-semibold text-ink" : "font-medium text-body"}`}>{i.label}</span>
+                        </button>
+                      );
+                    })}
+                  </div>
+                  {/* 닫힌 업종 (업데이트 예정 · 홍보물을 많이 돌리지 않는 업종은 추후 업데이트, 2026-11-24 사용자) */}
+                  <div className="mt-5 space-y-1 break-keep text-sm text-muted">
+                    {upcomingTiles.length > 0 && (
+                      <p>
+                        <span className="mr-1.5 font-semibold text-body">{UPCOMING_LABEL}</span>
+                        {upcomingTiles.map((i) => i.label).join(", ")}
+                      </p>
+                    )}
+                    {laterTiles.length > 0 && (
+                      <p>
+                        <span className="mr-1.5 font-semibold text-body">{LATER_LABEL}</span>
+                        {laterTiles.map((i) => i.label).join(", ")}
+                      </p>
+                    )}
+                  </div>
+                </Row>
+              )}
 
-              {/* 알릴 것 = 업종별 상황 (2026-11-20 사용자 "사장님의 니즈에 맞게", docs/agents/situations.md) */}
-              <Row title="무엇을 알릴까요?">
-                <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 sm:gap-3" role="group" aria-label="알릴 것">
-                  {thumbs.map(({ s: x }) => {
-                    const on = p.brief.situation === x.id;
-                    const why = picks.find((k) => k.id === x.id)?.why;
-                    return (
-                      <button
-                        key={x.id}
-                        type="button"
-                        onClick={() => {
-                          p.onBrief({ situation: on ? "" : x.id });
-                          if (!on) p.onPurpose(x.purpose);
-                        }}
-                        aria-pressed={on}
-                        className={`relative flex items-center gap-3 rounded-btn p-2.5 text-left transition-colors duration-150 ${on ? "border-2 border-ink p-[9px]" : "border border-line hover:border-ink"}`}
-                      >
-                        {/* 상황 카드는 그림 대신 무엇이 크게 들어가는지 아이콘 (2026-11-22 사용자 결정 8 ②) */}
-                        <span className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-full ${on ? "bg-ink text-white" : "bg-subtle text-body"}`}>
-                          <Icon name={HERO_ICON[x.hero]} />
-                        </span>
-                        <span className="min-w-0 pr-5">
-                          {/* 이번 달 만들 것 (해자 2) */}
-                          {why && <span className="block text-xs font-semibold text-brand-700">{`${month}월 · ${why}`}</span>}
-                          <span className="block break-keep text-sm font-semibold leading-snug text-ink sm:text-base">{x.label}</span>
-                          <span className="mt-0.5 block text-xs text-muted">{SITUATION_EXAMPLE[x.id] ?? HERO_KIND[x.hero]}</span>
-                        </span>
-                        {on && <Check small className="absolute right-2.5 top-2.5" />}
-                      </button>
-                    );
-                  })}
-                </div>
-              </Row>
+              {/* 무엇으로 = 사용처 먼저 (2026-11-25 컨설팅 P1-1). 업종을 고른 뒤에 연다 (그림이 업종 예시라서) */}
+              {p.brief.industry &&
+                (folded.goods ? (
+                  <Picked part="goods" title="무엇으로 만들까요?" value={goodValue} onChange={() => fold("goods", false)}>
+                    {snsRatio}
+                  </Picked>
+                ) : (
+                  <Row part="goods" title="무엇으로 만들까요?">
+                    <div className={GOODS_GRID} role="group" aria-label="만들 것">
+                      {GOODS.filter((g) => !g.hideFor?.includes(p.brief.industry) && !isSoon(g)).map((g) => goodCard(g))}
+                    </div>
+                    {snsRatio}
+                    {soonGoods.length > 0 && (
+                      <p className="mt-5 text-sm text-muted">
+                        <span className="mr-1.5 font-semibold text-body">{UPCOMING_LABEL}</span>
+                        {soonGoods.map((g) => g.name).join(", ")}
+                      </p>
+                    )}
+                  </Row>
+                ))}
+
+              {/* 어떤 홍보 = 업종별 상황 (2026-11-20 사용자 "사장님의 니즈에 맞게", docs/agents/situations.md).
+                  2026-11-25 P-002 측정: 2단계 입력 칸과 같은 "무엇을 알릴까요?"라 이미 골랐는데 또 묻는 것처럼 보였음 → 이름을 바꿈 */}
+              {/* 휴대폰은 한 번에 한 묶음: 상품을 고르거나(접힘) "다음"을 누르면 연다. 넓은 화면(xl, 오른쪽 미리보기에 다음 버튼)은 다 보인다 */}
+              {p.brief.industry &&
+                (folded.situation && sit ? (
+                  <Picked
+                    part="situation"
+                    title="어떤 홍보인가요?"
+                    value={
+                      <span className="min-w-0">
+                        <span className="block break-keep text-base font-semibold text-ink">{sit.label}</span>
+                        <span className="block truncate text-sm text-muted">{SITUATION_EXAMPLE[sit.id] ?? HERO_KIND[sit.hero]}</span>
+                      </span>
+                    }
+                    onChange={() => fold("situation", false)}
+                  />
+                ) : (
+                  <Row part="situation" title="어떤 홍보인가요?" className={folded.goods || sit ? undefined : "max-xl:hidden"}>
+                    {/* 휴대폰은 한 줄에 하나 (같은 측정: 2칸에 글이 3~4줄로 끊겨 읽기 힘들었음) */}
+                    <div className="grid gap-2 sm:grid-cols-2 sm:gap-3 lg:grid-cols-3" role="group" aria-label="홍보">
+                      {thumbs.map(({ s: x }) => {
+                        const on = p.brief.situation === x.id;
+                        const why = picks.find((k) => k.id === x.id)?.why;
+                        return (
+                          <button
+                            key={x.id}
+                            type="button"
+                            onClick={() => {
+                              p.onBrief({ situation: on ? "" : x.id });
+                              if (!on) p.onPurpose(x.purpose);
+                              fold("situation", !on);
+                            }}
+                            aria-pressed={on}
+                            className={`relative flex items-center gap-3 rounded-btn text-left transition-colors duration-150 ${on ? "border-2 border-ink px-[11px] py-[9px]" : "border border-line px-3 py-2.5 hover:border-ink"}`}
+                          >
+                            {/* 상황 카드는 그림 대신 무엇이 크게 들어가는지 아이콘 (2026-11-22 사용자 결정 8 ②) */}
+                            <span className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-full ${on ? "bg-ink text-white" : "bg-subtle text-body"}`}>
+                              <Icon name={HERO_ICON[x.hero]} />
+                            </span>
+                            <span className="min-w-0 flex-1 pr-6">
+                              {/* 이번 달 만들 것 (해자 2) */}
+                              {why && <span className="block text-xs font-semibold text-brand-700">{`${month}월 · ${why}`}</span>}
+                              <span className="block break-keep text-base font-semibold leading-snug text-ink">{x.label}</span>
+                              <span className="block break-keep text-sm text-muted">{SITUATION_EXAMPLE[x.id] ?? HERO_KIND[x.hero]}</span>
+                            </span>
+                            {on && <Check small className="absolute right-3 top-1/2 -translate-y-1/2" />}
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </Row>
+                ))}
             </>
           )}
         </>
       ) : (
         <>
-          {/* 1단계로: 고른 것 한 줄 */}
-          <button type="button" onClick={() => p.onStep(1)} className="press -ml-1 mb-6 inline-flex h-10 max-w-full items-center gap-1.5 rounded-btn px-1 text-sm font-medium text-body hover:text-ink">
-            <span aria-hidden className="text-lg leading-none">‹</span>
-            <span className="truncate">{summary}</span>
-          </button>
+          {/* 1단계에서 고른 것 + 바꾸기 (2026-11-25 P-002: 작은 "‹ 글씨"는 되돌아가는 길로 잘 안 보였음) */}
+          <div className="mb-6 flex items-center justify-between gap-3 rounded-card bg-subtle px-4 py-3">
+            <p className="min-w-0 break-keep text-sm font-semibold text-ink">{summary}</p>
+            <button type="button" onClick={() => p.onStep(1)} className="press h-10 shrink-0 rounded-btn border border-line bg-white px-4 text-sm font-medium text-ink hover:border-ink">
+              바꾸기
+            </button>
+          </div>
 
           {/* 고른 상황에만 있는 칸 (디자이너 소개 = 이름·경력·잘하는 시술, 휴무 = 쉬는 날 …) */}
           {sit && form.extras.length > 0 && (
@@ -619,6 +742,20 @@ export function BriefForm(p: Props) {
             </Row>
           )}
 
+          {/* 혜택·기간은 접지 않는다 (2026-11-25 P-002 측정: 점심 할인 포스터의 핵심인 할인 칸이 "더 넣기" 안에 숨어 있었음) */}
+          {form.offer && (
+            <Row title="혜택과 기간" optional>
+              <div className="grid gap-4 sm:grid-cols-2 sm:gap-x-6">
+                <Label text="혜택">
+                  <input className={INPUT} value={p.shop.benefit} maxLength={60} onChange={(e) => p.onShop({ benefit: e.target.value })} placeholder={ex.benefit ? `예) ${ex.benefit}` : undefined} aria-label="혜택" />
+                </Label>
+                <Label text="기간">
+                  <input className={INPUT} value={p.shop.period} maxLength={40} onChange={(e) => p.onShop({ period: e.target.value })} placeholder={`예) ${ex.period}`} aria-label="기간" />
+                </Label>
+              </div>
+            </Row>
+          )}
+
           {/* 나머지는 접어 둔다 (2026-11-25 컨설팅 "필요할 때 연다") */}
           <section className="border-t border-line-soft py-5">
             <button type="button" onClick={() => setMore((v) => !v)} aria-expanded={more} className="press flex h-12 w-full items-center justify-between rounded-btn border border-line bg-white px-4 text-left text-sm font-medium text-body hover:border-ink">
@@ -630,18 +767,6 @@ export function BriefForm(p: Props) {
           </section>
           {more && (
             <>
-              {form.offer && (
-                <Row title="혜택과 기간" optional>
-                  <div className="grid gap-4 sm:grid-cols-2 sm:gap-x-6">
-                    <Label text="혜택">
-                      <input className={INPUT} value={p.shop.benefit} maxLength={60} onChange={(e) => p.onShop({ benefit: e.target.value })} placeholder={ex.benefit ? `예) ${ex.benefit}` : undefined} aria-label="혜택" />
-                    </Label>
-                    <Label text="기간">
-                      <input className={INPUT} value={p.shop.period} maxLength={40} onChange={(e) => p.onShop({ period: e.target.value })} placeholder={`예) ${ex.period}`} aria-label="기간" />
-                    </Label>
-                  </div>
-                </Row>
-              )}
               <Row title="전화·주소" optional>
                 <div className="grid gap-4 sm:grid-cols-2 sm:gap-x-6">
                   <Label text="전화">
@@ -738,14 +863,17 @@ export function BriefForm(p: Props) {
         <div className="flex items-center justify-between gap-4">
           <div className="min-w-0">
             <p className="truncate text-base font-semibold text-ink">
-              {(p.personal && PERSONAL_GOODS.find((x) => x.id === good.id)?.name) || good.name} <span className="hidden font-medium tabular-nums sm:inline">{p.size === "sns45" ? "4:5" : p.size === "sns" ? "1:1" : good.spec}</span>
+              {goodName} <span className="hidden font-medium tabular-nums sm:inline">{goodSpec}</span>
             </p>
             <p className="truncate text-sm text-muted">{[industry, purpose].filter(Boolean).join(" · ")}</p>
           </div>
           <div className="flex shrink-0 items-center gap-4 sm:gap-5">
-            <span className="text-sm text-muted">
-              <b className="mr-0.5 text-lg font-bold tabular-nums text-ink sm:text-xl">{isFullSize(p.size) ? p.fullCost : p.cost}</b>크레딧
-            </span>
+            {/* 크레딧은 실제로 쓰는 "만들기" 옆에만 (2026-11-25 P-003 M10: "다음"은 쓰지 않는데 650크레딧이 보였음) */}
+            {p.step === 2 && (
+              <span className="text-sm text-muted">
+                <b className="mr-0.5 text-lg font-bold tabular-nums text-ink sm:text-xl">{isFullSize(p.size) ? p.fullCost : p.cost}</b>크레딧
+              </span>
+            )}
             <button
               type="submit"
               aria-busy={p.busy}
@@ -762,11 +890,32 @@ export function BriefForm(p: Props) {
   );
 }
 
+/**
+ * 1단계에서 고른 묶음 한 줄: 무엇을 골랐는지 + "바꾸기" (2026-11-25 P-002 "고른 값이 보이고 바꿀 수 있게").
+ * children = 접힌 뒤에도 바로 고칠 작은 선택 (인스타 피드 비율)
+ */
+function Picked({ part, title, value, onChange, children }: { part: Part; title: string; value: ReactNode; onChange: () => void; children?: ReactNode }) {
+  return (
+    <section data-part={part} className="scroll-mt-20 border-t border-line-soft py-5 first:border-t-0 first:pt-0 2xl:grid 2xl:grid-cols-[140px_1fr] 2xl:gap-8">
+      <h2 className="text-sm font-medium text-muted 2xl:pt-3">{title}</h2>
+      <div className="min-w-0">
+        <div className="mt-2 flex items-center justify-between gap-3 2xl:mt-0">
+          <div className="flex min-w-0 items-center gap-3">{value}</div>
+          <button type="button" onClick={onChange} className="press h-10 shrink-0 rounded-btn border border-line bg-white px-4 text-sm font-medium text-ink hover:border-ink">
+            바꾸기
+          </button>
+        </div>
+        {children}
+      </div>
+    </section>
+  );
+}
+
 /** 한 줄: 왼쪽 항목 이름, 오른쪽 선택지 (넓은 화면). 좁은 화면은 이름이 위 */
-function Row({ title, required, optional, error, count, children }: { title: string; required?: boolean; optional?: boolean; error?: boolean; count?: string; children: ReactNode }) {
+function Row({ part, title, required, optional, error, count, className = "", children }: { part?: Part; title: string; required?: boolean; optional?: boolean; error?: boolean; count?: string; className?: string; children: ReactNode }) {
   return (
     // data-missing: 만들기를 눌렀을 때 첫 빠진 칸으로 옮겨 가는 표시 (AutoCreate submit, 2026-11-25 컨설팅)
-    <section data-missing={error ? "" : undefined} className="grid gap-4 border-t border-line-soft py-7 first:border-t-0 first:pt-0 2xl:grid-cols-[140px_1fr] 2xl:gap-8 2xl:py-8 2xl:first:pt-0">
+    <section data-part={part} data-missing={error ? "" : undefined} className={`grid scroll-mt-20 gap-4 border-t border-line-soft py-7 first:border-t-0 first:pt-0 2xl:grid-cols-[140px_1fr] 2xl:gap-8 2xl:py-8 2xl:first:pt-0 ${className}`}>
       <div className="flex items-baseline justify-between gap-2 2xl:block">
         <h2 className={`text-base font-bold ${error ? "text-danger" : "text-ink"}`}>
           {title}

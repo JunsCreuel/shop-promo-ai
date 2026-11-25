@@ -50,7 +50,7 @@ function previewDraft(shop: ShopInput, brief: Brief): DraftInput {
   return draftFrom(shop, { label: "", tag: "", titles: [], subs: [], points: [] }, [a, b.slice(0, 12)].filter(Boolean).join("\n"), briefSituationText(brief));
 }
 
-export function LivePreview(p: { size: string; brief: Brief; shop: ShopInput; purpose: Purpose; looks: CustomerLook[]; cost: number; busy: boolean; /** 다음 · 만들기 (2026-11-25 3단계) */ label?: string; onSubmit: () => void }) {
+export function LivePreview(p: { size: string; brief: Brief; shop: ShopInput; purpose: Purpose; looks: CustomerLook[]; /** null = 1단계 (다음은 쓰지 않음) */ cost: number | null; busy: boolean; /** 다음 · 만들기 (2026-11-25 3단계) */ label?: string; onSubmit: () => void }) {
   const full = isFullSize(p.size);
   const draft = useMemo(() => (full ? fitDraft(p.size, previewDraft(p.shop, p.brief), p.brief.industry) : null), [full, p.size, p.shop, p.brief]);
   const aspect = full ? FULL_SIZE_ASPECT[p.size as keyof typeof FULL_SIZE_ASPECT] : "4:5";
@@ -155,9 +155,11 @@ export function LivePreview(p: { size: string; brief: Brief; shop: ShopInput; pu
       <div className="mt-auto space-y-3 border-t border-line pt-5">
         <div className="flex items-baseline justify-between">
           <span className="text-sm text-muted">{p.shop.name.trim() || "가게 이름"}</span>
-          <span className="text-sm text-muted">
-            <b className="mr-0.5 text-xl font-bold tabular-nums text-ink">{p.cost}</b>크레딧
-          </span>
+          {p.cost !== null && (
+            <span className="text-sm text-muted">
+              <b className="mr-0.5 text-xl font-bold tabular-nums text-ink">{p.cost}</b>크레딧
+            </span>
+          )}
         </div>
         <button type="button" onClick={p.onSubmit} disabled={p.busy} className="press h-14 w-full rounded-btn bg-brand-700 text-base font-semibold text-white hover:bg-brand-800 disabled:opacity-60">
           {p.busy ? "만드는 중…" : (p.label ?? "만들기")}

@@ -28,6 +28,7 @@ import { MakeProgress } from "./MakeProgress";
 import { makeSteps, type SlotState } from "./makeSteps";
 import { FullResults, type FullJob } from "./FullResults";
 import { LivePreview } from "./LivePreview";
+import { StepBar } from "./StepBar";
 import { firstShown, fullJobFromDesign } from "./fullSave";
 import { OptionsPanel } from "./OptionsPanel";
 import { callAnalyze, callCutout, callFill, callDesign, callFinish, callHero, callImage, callResearch, photoData, researchBlock, shrinkForAi, sourceMessage, wantsResearch, type AiResult, type AiSource, type DesignHero, type ImageResponse, type MarketResearch } from "./aiClient";
@@ -1221,7 +1222,7 @@ export default function AutoCreate({ initialName = "", initialIndustry = "", per
           shop={shop}
           purpose={opt.purpose}
           looks={briefLooks(brief.looks, fullCount(trial, situationById(brief.situation)), brief.industry, situationById(brief.situation)).slice(0, firstShown(fullCount(trial, situationById(brief.situation))))}
-          cost={isFullSize(sizeNow) ? fullCost(trial, situationById(brief.situation)) : CREDIT_COST.analyze}
+          cost={formStep === 1 ? null : isFullSize(sizeNow) ? fullCost(trial, situationById(brief.situation)) : CREDIT_COST.analyze}
           busy={generating}
           label={formStep === 1 ? "다음" : "만들기"}
           onSubmit={submit}
@@ -1267,6 +1268,8 @@ export default function AutoCreate({ initialName = "", initialIndustry = "", per
             })}
           />
         )}
+        {/* 3 확인 (사진·글 고르기) — 주문서의 1 고르기 · 2 내용 적기에 이어서 (2026-11-25 P-002) */}
+        {photoPrep && !fullJob && <StepBar now={3} total={3} />}
         {photoPrep && !fullJob && (
           <PhotoFirst
             key={photoPrep.job.id}
