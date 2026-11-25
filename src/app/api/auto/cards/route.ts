@@ -9,6 +9,8 @@ import { clientIpFrom } from "@/lib/security/clientIp";
 import { rateLimit } from "@/lib/security/rateLimit";
 import { isAiConfigured } from "@/lib/auto/analyze";
 import { CARD_PURPOSES, CARD_STYLES, CARD_TONES, CardsError, writeCards } from "@/lib/auto/cards";
+import { fillShopFromProfile } from "@/lib/auto/cardShop";
+import { getProfile } from "@/lib/profile/store";
 
 /**
  * POST /api/auto/cards — 인스타 카드뉴스 한 세트의 글(5~8장 + 본문·해시태그)과 표지 사진 소재.
@@ -43,7 +45,9 @@ export async function POST(request: Request) {
     if (!perIp.ok || !global.ok) throw new HttpError(429, "quota_exceeded", "오늘 만들 수 있는 카드뉴스 횟수를 다 썼어요. 내일 다시 써 주세요.");
 
     charge = await chargeCredits(user, "cards");
-    const result = await writeCards(body);
+    const [written, profile] = await Promise.all([writeCards(body), getProfile(user.uid).catch(() => null)]);
+    // 마지막 장 가게 이름·연락처: 글에 없으면 마이페이지 가게 정보로 빈 칸만 (P-006 2026-11-25)
+    const result = { ...written, shop: fillShopFromProfile(written.shop, profile) };
     return NextResponse.json({ ok: true, result, ticket: charge.newTicket ?? null, ...creditsForResponse(charge) });
   } catch (err) {
     if (user && charge) await refundCredits(user, charge);
