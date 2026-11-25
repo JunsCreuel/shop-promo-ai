@@ -29,6 +29,8 @@ const TICKET_IMAGES = 4;
 /** 새 홍보물(전체 렌더) 쿠폰으로 무료로 그리는 장수: 서로 다른 기법 4장, 무료 체험은 2장 (2026-11-19 사용자 결정) */
 export const FULL_RENDERS = 4;
 export const TRIAL_RENDERS = 2;
+/** 사진 먼저 (2026-11-25 사용자 "650크레딧 안에 넣고"): 새 홍보물 쿠폰 하나에 글자 없는 사진 한 벌(2장). 무료 체험·안내문 쿠폰에는 없음 */
+export const FULL_PHOTO_SETS = 1;
 
 /** plan 은 저장된 값 그대로 (예전 이름 lite·standard 일 수 있음) — 밖으로 내보낼 때 parsePlan 으로 읽는다 */
 type CreditDoc = { plan: unknown; balance: number; unit?: number; trial?: string };
@@ -170,7 +172,7 @@ export async function chargeCredits(user: SessionUser, action: CreditAction, tic
   if (action === "full" || action === "fullTrial" || action === "fullNotice") {
     newTicket = randomBytes(18).toString("base64url");
     // 7일 (2026-11-24 ③: 나머지 2장은 원할 때, 나중에 다시 열어도 무료)
-    await db.collection(TICKETS).doc(newTicket).set({ uid: user.uid, rendersLeft: action === "full" ? FULL_RENDERS : TRIAL_RENDERS, expiresAt: Date.now() + FULL_TICKET_MS });
+    await db.collection(TICKETS).doc(newTicket).set({ uid: user.uid, rendersLeft: action === "full" ? FULL_RENDERS : TRIAL_RENDERS, ...(action === "full" ? { photoSets: FULL_PHOTO_SETS } : {}), expiresAt: Date.now() + FULL_TICKET_MS });
   }
   // 블로그 사진 (2026-11-20 P-035): 사진 6장까지(처음 사진 + 다시 그리기) 무료 쿠폰, 블로그 사진에만 쓴다
   if (action === "blogPhotos") {
@@ -184,6 +186,34 @@ export async function chargeCredits(user: SessionUser, action: CreditAction, tic
   }
   await recordUsage(user, action, cost);
   return { action, credits: cost, status, newTicket };
+}
+
+/**
+ * 사진 먼저 사진 한 벌을 쿠폰에서 쓴다 (2026-11-25). 관리자는 세지 않음. 쿠폰이 없거나 다 썼으면 ok false (화면은 사진 없이 이어 간다).
+ * ticket = 돌려줄 때 쓸 쿠폰 id (관리자는 null)
+ */
+export async function spendPhotoSet(user: SessionUser, ticketId?: string): Promise<{ ok: true; ticket: string | null } | { ok: false }> {
+  if (isUnlimited(user)) return { ok: true, ticket: null };
+  if (!ticketId || !/^[A-Za-z0-9_-]{10,40}$/.test(ticketId)) return { ok: false };
+  const ref = db.collection(TICKETS).doc(ticketId);
+  const ok = await db.runTransaction(async (tx) => {
+    const t = (await tx.get(ref)).data() as { uid?: string; photoSets?: number; use?: string; expiresAt?: number } | undefined;
+    if (!t || t.uid !== user.uid || (t.expiresAt ?? 0) < Date.now() || (t.use ?? "full") !== "full") return false;
+    if (typeof t.photoSets !== "number" || t.photoSets <= 0) return false;
+    tx.update(ref, { photoSets: t.photoSets - 1 });
+    return true;
+  });
+  return ok ? { ok: true, ticket: ticketId } : { ok: false };
+}
+
+/** 사진 한 벌이 다 실패했을 때 쿠폰에 되돌린다 */
+export async function refundPhotoSet(ticketId: string | null): Promise<void> {
+  if (!ticketId) return;
+  await db
+    .collection(TICKETS)
+    .doc(ticketId)
+    .update({ photoSets: FieldValue.increment(1) })
+    .catch((err) => console.error("[credits] 사진 한 벌 돌려주기 실패", err instanceof Error ? err.message : ""));
 }
 
 /** AI 호출이 실패했을 때 돌려준다 (뺀 크레딧·쓴 쿠폰) */

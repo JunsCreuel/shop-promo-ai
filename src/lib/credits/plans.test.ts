@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { FIRST_PRICE, MIN_PLAN_MARGIN, planMargin, PRICE_ITEMS, SHOWN_PRICE_ITEMS, SUBS_SHOWN, SUB_EXTRAS, SUB_ITEM_DISCOUNT, SUB_PLANS, SUB_TERMS, subMonthly, itemCostWon, ACTION_COST_WON, ANNUAL_LABEL, CREDIT_COST, CREDIT_USES, PLAN_CARDS, annualMonthlyPrice, annualPrice, SINGLE_PURCHASES, bundleCredits, cardsCost, lowestPaidPrice, parsePlan, perkLabel, perkLockedMessage, planCard, storedPlanIds, type CreditAction } from "./plans";
+import { FIRST_PRICE, PHOTO_SET_WON, MIN_PLAN_MARGIN, planMargin, PRICE_ITEMS, SHOWN_PRICE_ITEMS, SUBS_SHOWN, SUB_EXTRAS, SUB_ITEM_DISCOUNT, SUB_PLANS, SUB_TERMS, subMonthly, itemCostWon, ACTION_COST_WON, ANNUAL_LABEL, CREDIT_COST, CREDIT_USES, PLAN_CARDS, annualMonthlyPrice, annualPrice, SINGLE_PURCHASES, bundleCredits, cardsCost, lowestPaidPrice, parsePlan, perkLabel, perkLockedMessage, planCard, storedPlanIds, type CreditAction } from "./plans";
 
 /**
  * 요금제 표가 서로 맞는지 (2026-11-18 스타터·프로·울트라로 바꾸면서):
@@ -13,7 +13,13 @@ const net = (price: number) => (price / 1.1) * (1 - 0.033);
 const perCredit = (a: CreditAction) => (a === "analyze" ? ACTION_COST_WON.analyze + ACTION_COST_WON.finish + ACTION_COST_WON.review : a === "cards" ? ACTION_COST_WON.cards + ACTION_COST_WON.image : ACTION_COST_WON[a]) / CREDIT_COST[a];
 /** 무료 체험 2장(fullTrial)은 무료 체험에만 있어 유료 요금제 마진 계산에서 뺀다 (2026-11-19) */
 const worstPerCredit = Math.max(...(Object.keys(CREDIT_COST) as CreditAction[]).filter((a) => a !== "fullTrial").map(perCredit));
-const worstMargin = (price: number, credits: number) => 1 - (credits * worstPerCredit) / net(price);
+/**
+ * 예전 크레딧 요금제(스타터·프로·건당 구매·추가 크레딧)용: 2026-11-24 부터 팔지 않고, 2026-11-25 사진 먼저(사진 2장 436원)는
+ * 지금 가격표(PRICE_ITEMS · SUB_PLANS, 아래 65% 테스트)에만 넣었다 → 예전 요금제 검사는 사진 한 벌을 뺀 원가로 (결제를 열 때 PLAN_CARDS 정리)
+ */
+const legacyPerCredit = (a: CreditAction) => (a === "full" ? (ACTION_COST_WON.full - PHOTO_SET_WON) / CREDIT_COST.full : perCredit(a));
+const legacyWorstPerCredit = Math.max(...(Object.keys(CREDIT_COST) as CreditAction[]).filter((a) => a !== "fullTrial").map(legacyPerCredit));
+const worstMargin = (price: number, credits: number) => 1 - (credits * legacyWorstPerCredit) / net(price);
 
 describe("요금제 표", () => {
   const paid = PLAN_CARDS.filter((p) => p.price);
@@ -134,16 +140,17 @@ describe("사진 편집기 크레딧", () => {
 
 /** 가격표 (2026-11-24 사용자 결정 "최종안 요금제표로 가자" → 같은 날 요금제·확장 전략: 건당 기본·고급·이벤트 세트 + 월 구독 라이트·스탠다드) */
 describe("가격표 (건당 + 월 구독)", () => {
-  it("기본 6,900 (첫 1건 4,900) · 고급 11,900 · 이벤트 세트 17,900 · 구독 라이트 12,900 · 스탠다드 22,900", () => {
+  // 2026-11-25 사용자 "사진 먼저를 650크레딧 안에" → "가격 모두 올리기": 사진 2장(약 436원)이 새 홍보물마다 붙어 65%·54% 하한을 지키는 가격으로
+  it("화면용 8,900 (첫 1건 6,500) · 인쇄용 12,900 · 이벤트 세트 20,900 · 구독 라이트 13,900 · 스탠다드 25,900", () => {
     expect(PRICE_ITEMS.map((p) => [p.id, p.name, p.price])).toEqual([
-      ["basic", "화면용", 6900],
-      ["plus", "인쇄용", 11900],
-      ["premium", "이벤트 세트", 18900],
+      ["basic", "화면용", 8900],
+      ["plus", "인쇄용", 12900],
+      ["premium", "이벤트 세트", 20900],
     ]);
-    expect(FIRST_PRICE).toBe(4900);
+    expect(FIRST_PRICE).toBe(6500);
     expect(SUB_PLANS.map((p) => [p.id, p.price])).toEqual([
       ["lite", 13900],
-      ["standard", 23900],
+      ["standard", 25900],
     ]);
     expect(SUB_EXTRAS.map((x) => x.price)).toEqual([1900, 1900, 2900]);
     expect(SUB_ITEM_DISCOUNT).toBe(0.3);
@@ -179,7 +186,7 @@ describe("가격표 (건당 + 월 구독)", () => {
     expect(subMonthly(22900, 0.2)).toBe(18320);
   });
   // 2026-11-24 카드 수수료·서버비까지 넣은 마진 54.8% (실측 다시 그리기 1.25번이면 약 60%). 첫 구매는 손님을 데려오는 값이라 그대로 둠
-  it("첫 1건 4,900원도 기본 원가를 넘는다 (모든 변동비를 뺀 마진 54% 이상)", () => {
+  it("첫 1건(6,500원)도 기본 원가를 넘는다 (모든 변동비를 뺀 마진 54% 이상)", () => {
     expect(planMargin(FIRST_PRICE, itemCostWon(PRICE_ITEMS[0]))).toBeGreaterThanOrEqual(0.54);
   });
   // 2026-11-25 사용자 "이벤트 세트랑 구독 숨기고": 첫 유료 출시는 화면용·인쇄용 둘만 보여 줌 (상품 정보·마진은 그대로)
@@ -188,6 +195,6 @@ describe("가격표 (건당 + 월 구독)", () => {
     expect(SUBS_SHOWN).toBe(false);
   });
   it("첫 화면 '한 개 ○원부터'는 기본 가격", () => {
-    expect(lowestPaidPrice()).toBe(6900);
+    expect(lowestPaidPrice()).toBe(8900);
   });
 });

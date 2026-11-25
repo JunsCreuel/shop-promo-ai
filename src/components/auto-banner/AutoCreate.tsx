@@ -18,6 +18,7 @@ import { STYLE_IDS, STYLE_PRESETS, orientationOf, type StyleId } from "./presets
 import { moodFrom, parsePrompt, type Parsed } from "./parse";
 import { clearPrompt, peekPrompt } from "./promptStore";
 import { readFormDraft, saveFormDraft } from "./formDraft";
+import { PhotoFirst } from "./PhotoFirst";
 import { menuHandoffQuery } from "@/components/menu-board/handoff";
 import { BriefForm, PERSONAL_SIZES } from "./BriefForm";
 import { EMPTY_BRIEF, INDUSTRIES, briefSituationText, briefText, missingOf, ownCopy, shopForForm, type Brief, type IndustryId } from "./brief";
@@ -211,6 +212,8 @@ export default function AutoCreate({ initialName = "", initialIndustry = "", per
   const [savedId, setSavedId] = useState<string | null>(null);
   // 새 엔진(전체 렌더) 결과 — 포스터·SNS 피드 (2026-11-19)
   const [fullJob, setFullJob] = useState<FullJob | null>(null);
+  // 사진 먼저 단계에 있는 작업 (사진·글을 고르면 fullJob 으로 넘어가 그리기 시작)
+  const [photoPrep, setPhotoPrep] = useState<FullJob | null>(null);
   // 만드는 과정 보여 주기 (2026-11-19): 만들기를 누른 때·넣은 사진 장수·위에 보일 한 줄, 장마다 상태. 처음 만들기가 끝나면 멈춘다 (다시 그리기는 칸에서)
   const [make, setMake] = useState<{ at: number; photos: number; summary: string } | null>(null);
   const [slotStates, setSlotStates] = useState<SlotState[] | null>(null);
@@ -266,6 +269,7 @@ export default function AutoCreate({ initialName = "", initialIndustry = "", per
     setSavedId(null);
     setResult(null);
     setFullJob(null);
+    setPhotoPrep(null);
     setResearch(null);
     researchRef.current = "";
     if (wantsResearch(t)) {
@@ -316,7 +320,10 @@ export default function AutoCreate({ initialName = "", initialIndustry = "", per
       const photo = photosRef.current[0] ? await photoData(photosRef.current[0], 1600, 0.88).catch(() => null) : null;
       if (id !== req.current) return;
       setFullSaved(undefined);
-      setFullJob({
+      const sitNowRow = situationById(brief.situation);
+      // 사진 먼저 (2026-11-25): 음식점·카페 · 사장님 사진 없음 · 상품·가격 상황 · 유료 → 글자 없는 사진 2장 고르기 → 글 확인 → 그리기
+      const photoFirst = !trial && !photo && (brief.industry === "food" || brief.industry === "cafe") && (!sitNowRow || sitNowRow.hero === "product" || sitNowRow.hero === "number");
+      const job: FullJob = {
         id: ++fullSeq.current,
         ticket: r.ticket ?? null,
         // 서버 쿠폰 기한과 같게 (③ 나머지 2장을 나중에 받아도 무료, 조금 일찍 끝나게 1분 뺌)
@@ -339,7 +346,11 @@ export default function AutoCreate({ initialName = "", initialIndustry = "", per
         photo,
         watermark: trial,
         shopName: draft.shop,
-      });
+      };
+      if (photoFirst) {
+        setFullJob(null);
+        setPhotoPrep(job);
+      } else setFullJob(job);
       return;
     }
     const plan = planOf(next, r.result);
@@ -1227,6 +1238,18 @@ export default function AutoCreate({ initialName = "", initialIndustry = "", per
               // ③ 처음 그리는 칸만, "2개 더"를 누르면 그 칸까지
               slots: fullJob ? fullJob.looks.slice(0, Math.max(firstShown(fullJob.looks.length), slotStates?.length ?? 0)).map((look, i) => ({ name: LOOK_INFO[look].name, state: slotStates?.[i] ?? "loading" })) : null,
             })}
+          />
+        )}
+        {photoPrep && !fullJob && (
+          <PhotoFirst
+            key={photoPrep.id}
+            job={photoPrep}
+            onDone={(j) => {
+              setPhotoPrep(null);
+              // 그리기 시간은 사진·글을 고른 뒤부터
+              setMake((m) => (m ? { ...m, at: Date.now() } : m));
+              setFullJob(j);
+            }}
           />
         )}
         {fullJob && (
