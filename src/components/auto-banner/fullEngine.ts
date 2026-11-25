@@ -218,7 +218,9 @@ export function draftFrom(shop: ShopInput, copy: AiCopy | null, title: string, s
   const sitPts = (sit?.points ?? []).filter((l) => !inHead(l));
   const tail = [...(benefit && benefit !== price ? [benefit] : []), shop.period.trim()].filter((l) => l && !inHead(l));
   const room = Math.max(1, OWNER_LINES - sitPts.length - tail.length);
-  const own = [...sitPts, ...menuLines.filter((l) => !inHead(l)).slice(0, room), ...tail].filter(Boolean).map((l) => l.slice(0, OWNER_LINE_MAX));
+  // 내가 쓴 문구의 부제 = 사장님이 확인한 글 → 특징 줄 맨 앞에 그대로 (2026-11-25 사진 먼저 시험: 밑그림이 부제를 받지 않아 "2인 한 냄비"가 포스터에서 빠졌고 글자 검사도 몰랐음)
+  const ownSub = copy?.own ? copy.subs.map((s) => s.trim()).filter((s) => s && !inHead(s)) : [];
+  const own = [...ownSub, ...sitPts, ...menuLines.filter((l) => !inHead(l)).slice(0, room), ...tail].filter(Boolean).map((l) => l.slice(0, OWNER_LINE_MAX));
   return {
     shop: shop.name.trim().slice(0, 20) || "우리 가게",
     // 머리글은 한국어만 (영문은 글자 검사가 읽지 않아 늘 "빠진 글"이 됨): 직접 넣기면 적은 머리글, 자동이면 분석의 tag
