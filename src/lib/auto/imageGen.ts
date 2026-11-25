@@ -93,7 +93,8 @@ export function buildPrompt(style: StyleId | CardImageId, orientation: Orientati
   // 가이드 스타일(사진을 배경 전체로 까는 것)은 사진 한 장이 아니라 "완성된 광고 키 비주얼"로 연출하게 한다
   const art = !card && !(p as { layout?: string }).layout ? ` ${POSTER_ART}` : "";
   // 카드뉴스 사진은 여러 장의 배경으로 깔린다 — 간판·메뉴판의 가짜 글자가 모든 장에 보였다 (P-006 2차 2026-11-25 "잘욱 아감")
-  const noText = card ? " Absolutely no text anywhere in the picture: no signboards or shop signs, no menu boards, no posters, no labels or packaging text, no letters or numbers in any language." : "";
+  // 2차 세트: 사진 속 X배너 거치대에 가짜 영문("SBAUIDE Sentlaut") → 배너 거치대·입간판도 이름으로 막는다
+  const noText = card ? " Absolutely no text anywhere in the picture: no signboards or shop signs, no menu boards, no posters, no banner stands or standing signs, no labels or packaging text, no letters or numbers in any language." : "";
   return withLook(v.look, `${body}${art}${noText} Format: ${format}. Visual mood: ${v.mood}. ${COMMON_TAIL} ${COMMON_AVOID}, ${p.avoid}.`);
 }
 
