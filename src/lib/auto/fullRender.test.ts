@@ -58,6 +58,14 @@ describe("가격 줄 지시·검사", () => {
     expect(priceProblems("39,000원", "", ["모노 플라워", "39,000원", "~39,000원"])).toEqual(["판매가 39,000원에 줄이 그어짐", "판매가 39,000원가 2번 나옴"]);
   });
 
+  // 2026-11-25 실제 사이트 닭볶음탕: 넣을 글에 큰 가격과 "2인 29,000원" 줄이 함께 있어 그림이 둘 다 그리면 "2번 나옴"으로 6번 모두 탈락
+  it("판매가가 다른 넣을 글 안에도 있으면 그 수만큼은 통과", async () => {
+    const dak = ["감자 닭볶음탕", "29,000원", "2인 29,000원", "골목솥 닭볶음탕"];
+    create.mockReset().mockResolvedValue({ content: [{ type: "text", text: JSON.stringify({ bad: [] }) }], stop_reason: "end_turn", usage: null });
+    expect((await checkTexts({ texts: dak, price: "29,000원" }, dak)).ok).toBe(true);
+    expect(priceProblems("29,000원", "", [...dak, "29,000원"], dak)).toEqual(["판매가 29,000원가 3번 나옴"]);
+  });
+
   it("정가에 줄이 없으면 틀림, 제대로면 통과 (정가가 판매가를 품고 있어도 따로 셈)", () => {
     expect(priceProblems("9,000원", "19,000원", ["9,000원", "19,000원"])).toEqual(["정가 19,000원에 줄이 없음"]);
     expect(priceProblems("9,000원", "19,000원", ["~19,000원", "9,000원"])).toEqual([]);
