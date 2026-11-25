@@ -14,7 +14,7 @@ import { SIZE_SHORT, type Purpose, type ShopInput } from "./options";
  * 자동 생성이면 제목 자리에 알릴 내용 첫 줄을 임시로 넣는다 (실제 제목은 만들 때 분석이 씀).
  */
 const SIZE_IMAGE: Record<string, string> = {
-  a4: "/create/looks/food/studio.webp",
+  a4: "/create/looks/food/bleed.webp",
   xbanner: "/create/goods/xbanner-flower.webp",
   banner3000: "/create/goods/banner-nail.webp",
   cards: "/create/goods/cards-chicken.webp",

@@ -49,7 +49,7 @@ export const ALL_CUSTOMER_LOOKS = [...CUSTOMER_LOOKS, ...LEGACY_LOOKS, ...MEDICA
 /** img = 기본 레퍼런스 그림 (없으면 null → 짜임 그림 LookSketch, 배포 뒤 실제 결과로 채움) */
 export const LOOK_INFO: Record<CustomerLook, { name: string; img: string | null }> = {
   // 기본 그림 (업종 안 고름·기타) = 음식점 예시. 2026-11-22 버거 9장 → 한식 9가지(굴국밥·순대국·비빔밥·떡볶이·김치찌개·칼국수·만두·삼겹살·제육, 가짜 가게, 사용자 결정 9), 없는 것은 카페 예시
-  studio: { name: "매거진 커버", img: "/create/looks/food/studio.webp" },
+  studio: { name: "매거진 커버", img: "/create/looks/cafe/studio.webp" },
   bleed: { name: "풀 사진", img: "/create/looks/food/bleed.webp" },
   block: { name: "컬러 블록", img: "/create/looks/food/block.webp" },
   minimal: { name: "미니멀", img: "/create/looks/fitness/minimal.webp" },
@@ -325,33 +325,34 @@ export const LOOK_FAMILY: Record<CustomerLook, "photo" | "type" | "graphic" | "i
 };
 const BASE_LOOKS: readonly CustomerLook[] = [...CUSTOMER_LOOKS, "serif", "datebig"];
 export const INDUSTRY_LOOKS: Partial<Record<IndustryId, readonly CustomerLook[]>> = {
-  // 매거진 커버는 식음료 디자인이라 피부·헤어에서 뺌 (2026-11-22 사용자), 대신 굵지 않은 세리프 화보(SC-11)
+  // 매거진 커버(큰 배경 영문)는 카페에만 (2026-11-25 사용자 "CHICKEN 같은 장식 영문은 기본으로 빼, 백그라운드 매거진은 카페에 어울리는 기법"),
+  // 예전 2026-11-22 = 식음료 디자인이라 피부·헤어에서 뺌. 대신 굵지 않은 세리프 화보(SC-11)
   // 정보 패널(2026-11-24) = 피부·네일·헤어·헬스의 할인·회원권·가격표
   skin: ["promohero", "promolist", "promoband", "infopanel", "bleed", "macro", "bodycrop", "triptych", "serif", "minimal", "arch", "annotate", "sticker", "block", "datebig"],
-  nail: ["bleed", "macro", "bodycrop", "studio", "serif", "minimal", "arch", "sticker", "annotate", "scrapbook", "retro", "block", "infopanel", "datebig"],
+  nail: ["bleed", "macro", "bodycrop", "serif", "minimal", "arch", "sticker", "annotate", "scrapbook", "retro", "block", "infopanel", "datebig"],
   hair: ["bleed", "mono", "triptych", "serif", "minimal", "arch", "annotate", "sticker", "retro", "infopanel", "datebig"],
-  food: ["bleed", "darktable", "studio", "glyph", "brushv", "minimal", "block", "retro", "sticker", "annotate", "diner", "popcollage", "callout", "datebig"],
+  food: ["bleed", "darktable", "glyph", "brushv", "minimal", "block", "retro", "sticker", "annotate", "diner", "popcollage", "callout", "datebig"],
   cafe: ["bleed", "macro", "studio", "serif", "minimal", "block", "arch", "sticker", "retro", "riso", "diner", "popcollage", "scrapbook", "annotate", "callout", "datebig"],
-  fitness: ["promohero", "promolist", "promoband", "infopanel", "bleed", "bodycrop", "mono", "triptych", "studio", "serif", "minimal", "block", "sticker", "annotate", "datebig"],
-  academy: ["bleed", "mono", "studio", "glyph", "minimal", "sticker", "annotate", "block", "retro", "arch", "duotone", "pattern", "datebig"],
-  store: ["bleed", "macro", "studio", "serif", "minimal", "arch", "riso", "popcollage", "scrapbook", "sticker", "block", "retro", "pattern", "annotate", "datebig"],
+  fitness: ["promohero", "promolist", "promoband", "infopanel", "bleed", "bodycrop", "mono", "triptych", "serif", "minimal", "block", "sticker", "annotate", "datebig"],
+  academy: ["bleed", "mono", "glyph", "minimal", "sticker", "annotate", "block", "retro", "arch", "duotone", "pattern", "datebig"],
+  store: ["bleed", "macro", "serif", "minimal", "arch", "riso", "popcollage", "scrapbook", "sticker", "block", "retro", "pattern", "annotate", "datebig"],
 };
 /** 업종에서 뺀 디자인과 까닭 (기록·테스트용 — 실제로 고르는 칸은 INDUSTRY_LOOKS) */
 export const INDUSTRY_AVOID: Partial<Record<IndustryId, readonly CustomerLook[]>> = {
   // 2026-11-22 사용자 "매거진 형식(매거진 커버)은 헤어·피부에 어울리지 않으니 빼, 식음료 쪽 디자인이야"
   skin: ["retro", "pattern", "duotone", "studio", "riso", "popcollage"], // 빈티지 질감은 피부의 깨끗함과 충돌 · 듀오톤은 피부색이 탁해짐 · 리소·팝 콜라주는 고급 피부와 안 맞음
-  nail: ["duotone", "pattern"], // 네일 색이 바뀌면 결과물이 거짓
+  nail: ["duotone", "pattern", "studio"], // 네일 색이 바뀌면 결과물이 거짓 · 매거진 커버는 카페에만 (2026-11-25)
   hair: ["pattern", "duotone", "block", "studio"], // 머리 색이 바뀜 · 컬러 블록은 머리 결이 묻힘
-  food: ["duotone", "pattern", "arch", "mono"], // 음식이 맛없어 보임 · 아치는 음식이 작아짐
+  food: ["duotone", "pattern", "arch", "mono", "studio"], // 음식이 맛없어 보임 · 아치는 음식이 작아짐 · 매거진 커버(큰 영문 CHICKEN 등)는 카페에만 (2026-11-25)
   cafe: ["pattern", "duotone", "mono"], // 음료 색이 죽음
-  fitness: ["pattern", "retro"], // 레트로 종이는 필라테스와 안 맞음 (SC-16)
-  store: ["duotone"],
+  fitness: ["pattern", "retro", "studio"], // 레트로 종이는 필라테스와 안 맞음 (SC-16) · 매거진 커버는 카페에만 (2026-11-25)
+  store: ["duotone", "studio"],
 };
 /** 상황 없이 "알아서"면 그리는 넷 — 계열이 서로 다르게 (리서치 5-5 4칸 규칙 1번) */
 export const INDUSTRY_PREFER: Partial<Record<IndustryId, readonly CustomerLook[]>> = {
   // 2026-11-24 사용자 레퍼런스 "이런 게 피부 에스테틱 쪽 세련된 디자인" → 정보 패널이 맨 앞
   skin: ["promohero", "promolist", "infopanel", "promoband"],
-  nail: ["arch", "studio", "infopanel", "macro"],
+  nail: ["arch", "bleed", "infopanel", "macro"],
   hair: ["serif", "bleed", "annotate", "infopanel"],
   food: ["minimal", "block", "darktable", "callout"],
   cafe: ["minimal", "block", "macro", "callout"],
@@ -380,7 +381,7 @@ export const MOODS = [
   { id: "warm", name: "따뜻하게", looks: ["retro", "bleed", "macro", "annotate", "brushv", "riso", "arch", "darktable", "scrapbook"] },
   { id: "clean", name: "깔끔하게", looks: ["minimal", "serif", "arch", "triptych", "studio", "callout", "datebig", "duotone"] },
   { id: "bold", name: "눈에 띄게", looks: ["block", "glyph", "popcollage", "sticker", "studio", "pattern", "retro", "bleed"] },
-  { id: "luxe", name: "고급스럽게", looks: ["serif", "mono", "minimal", "triptych", "darktable", "studio", "bodycrop", "arch"] },
+  { id: "luxe", name: "고급스럽게", looks: ["serif", "mono", "minimal", "triptych", "darktable", "studio", "bodycrop", "arch", "bleed"] },
   { id: "fun", name: "재미있게", looks: ["sticker", "diner", "popcollage", "scrapbook", "datebig", "annotate", "pattern", "block"] },
 ] as const satisfies readonly { id: string; name: string; looks: readonly CustomerLook[] }[];
 export type MoodId = (typeof MOODS)[number]["id"];

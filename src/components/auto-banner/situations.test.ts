@@ -154,7 +154,9 @@ describe("업종군 · 장마다 디자인", () => {
   it("병원에서 상황을 안 고르면 의료 기본, 예전에 고른 일반 디자인은 무시", () => {
     expect(briefLooks([], 4, "clinic")).toEqual(["medclean", "medgrid", "medchart", "minimal"]);
     expect(briefLooks(["studio", "retro"], 4, "clinic")).toEqual(["medclean", "medgrid", "medchart", "minimal"]);
-    expect(briefLooks(["studio"], 2, "food")).toEqual(["studio", "bleed"]);
+    // 2026-11-25 매거진 커버(큰 배경 영문)는 카페에만 → 음식점은 골라도 빠지고 풀 사진부터, 카페는 그대로
+    expect(briefLooks(["studio"], 2, "food")).toEqual(["bleed", "minimal"]);
+    expect(briefLooks(["studio"], 2, "cafe")).toEqual(["studio", "bleed"]);
     // 2026-11-22 매거진 커버는 헤어·피부에서 뺌 → 무료 체험도 매거진 커버 없이
     expect(briefLooks(["studio"], 2, "hair")).toEqual(["bleed", "serif"]);
     expect(briefLooks([], 2, "skin")).not.toContain("studio");

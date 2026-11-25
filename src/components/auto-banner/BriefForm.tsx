@@ -94,7 +94,7 @@ const GOODS: Good[] = [
     // 2026-11-25 컨설팅 P0-4: 바로 받는 파일은 화면용 크기라 "A2 420×594mm"는 과장 (실제 인쇄 크기는 편집기의 인쇄용 고화질) → 실제 비율만
     spec: "세로 3:4",
     // 업종을 고르기 전 · 개인 탭 그림 = 열린 업종(음식점·카페) 예시 (2026-11-24 사용자 "미리보기에 맞지 않는 사진": 꽃집·헤어·네일·펫 미용이 나왔음)
-    img: <Img src="/create/looks/food/studio.webp" className={`h-[80%] w-auto ${shot}`} />,
+    img: <Img src="/create/looks/food/bleed.webp" className={`h-[80%] w-auto ${shot}`} />,
     imgFor: {
       food: <Img src="/create/looks/food/darktable.webp" className={`h-[80%] w-auto ${shot}`} />,
       cafe: <Img src="/create/looks/cafe/studio.webp" className={`h-[80%] w-auto ${shot}`} />,

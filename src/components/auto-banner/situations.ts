@@ -165,13 +165,32 @@ const TABLE: Record<IndustryId, Row[]> = {
   ],
 };
 
+/**
+ * 매거진 커버(큰 배경 영문)는 카페에만 (2026-11-25 사용자 "CHICKEN 같은 장식 영문은 기본으로 빼, 백그라운드 매거진은 카페에 어울리는 기법").
+ * 표는 그대로 두고, 카페가 아닌 업종의 상황에서는 그 업종에 어울리는 다른 디자인으로 바꾼다 (fullEngine INDUSTRY_LOOKS 안에서).
+ */
+const STUDIO_SWAP: Partial<Record<IndustryId, readonly CustomerLook[]>> = {
+  food: ["darktable", "bleed", "brushv", "minimal", "block", "glyph"],
+  fitness: ["bleed", "minimal", "serif", "block"],
+  nail: ["bleed", "macro", "serif", "arch"],
+  hair: ["bleed", "serif", "minimal", "arch"],
+  store: ["bleed", "serif", "minimal", "block"],
+  academy: ["glyph", "mono", "minimal", "block"],
+};
+function withoutStudio(industry: IndustryId, looks: Situation["looks"]): Situation["looks"] {
+  const swap = STUDIO_SWAP[industry];
+  if (!swap || !looks.includes("studio")) return looks;
+  const pick = swap.find((l) => !looks.includes(l)) ?? looks[0];
+  return looks.map((l) => (l === "studio" ? pick : l)) as unknown as Situation["looks"];
+}
+
 export const SITUATIONS: readonly Situation[] = (Object.keys(TABLE) as IndustryId[]).flatMap((industry) =>
   TABLE[industry].map(([key, label, hero, looks, purpose]) => ({
     id: `${industry}-${key}`,
     industry,
     label,
     hero,
-    looks,
+    looks: withoutStudio(industry, looks),
     purpose,
     ...(hero === "person" ? { photoRequired: true } : {}),
     ...(industry === "clinic" ? { noMood: true } : {}),
