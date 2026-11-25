@@ -14,16 +14,20 @@ export const FUNNEL_STEPS = [
   { id: "download", label: "다운로드", unit: "users" },
 ] as const;
 /** 줄 밖에서 따로 보는 단계 */
-export const SIDE_STEPS = [{ id: "pricing", label: "요금제 화면", unit: "hits" }] as const;
+export const SIDE_STEPS = [
+  { id: "pricing", label: "요금제 화면", unit: "hits" },
+  // 무료 결과물의 QR 로 첫 화면에 온 횟수 (2026-11-25, lib/auto/freeMarkLayout.ts QR_PATH)
+  { id: "qr", label: "QR로 들어옴", unit: "hits" },
+] as const;
 
 export type FunnelStep = (typeof FUNNEL_STEPS)[number]["id"] | (typeof SIDE_STEPS)[number]["id"];
 export const ALL_STEPS = [...FUNNEL_STEPS, ...SIDE_STEPS].map((s) => s.id) as FunnelStep[];
 
 /** 화면이 알리는 단계 (가입·만들기 누름은 서버가 직접 기록) */
-export const CLIENT_STEPS = ["landing", "login", "pricing", "create", "pick", "download"] as const satisfies readonly FunnelStep[];
+export const CLIENT_STEPS = ["landing", "login", "pricing", "qr", "create", "pick", "download"] as const satisfies readonly FunnelStep[];
 export type ClientStep = (typeof CLIENT_STEPS)[number];
 /** 로그인하지 않아도 알릴 수 있는 단계 */
-export const ANON_STEPS: readonly ClientStep[] = ["landing", "login", "pricing"];
+export const ANON_STEPS: readonly ClientStep[] = ["landing", "login", "pricing", "qr"];
 
 export type FunnelDay = { hits: Partial<Record<FunnelStep, number>>; users: Partial<Record<FunnelStep, string[]>>; active: string[] };
 export type FunnelRow = { id: FunnelStep; label: string; unit: "hits" | "users"; value: number; rate: number | null };

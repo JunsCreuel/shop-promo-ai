@@ -16,6 +16,9 @@ import { ALL_CUSTOMER_LOOKS, ITEM_LOOKS } from "@/components/auto-banner/fullEng
 import { PHOTO_LOOKS } from "@/components/admin/fullDraft";
 import { situationById } from "@/components/auto-banner/situations";
 import { INDUSTRIES, type IndustryId } from "@/components/auto-banner/brief";
+import { watermarkOn } from "@/lib/credits/plans";
+import { freeMark } from "@/lib/auto/freeMark";
+import { baseFromHeaders } from "@/lib/og";
 
 /**
  * POST /api/auto/full — 손님 화면의 새 홍보물 한 장 (2026-11-19 사용자 결정 "테스트한 걸 소비자 화면으로").
@@ -94,7 +97,10 @@ export async function POST(request: Request) {
       const detail = user.role === "manager" ? { detail: { readError: out.readError ?? "", missing: out.missing, extraNumbers: out.extraNumbers, priceIssues: out.priceIssues, seen: out.seen.slice(0, 30) } } : {};
       return NextResponse.json({ ok: false, code: "text_check", message: "이 칸은 만들지 못했어요. 크레딧은 돌려드렸어요.", ...detail, ...cost }, { status: 422 });
     }
-    return NextResponse.json({ ok: true, image: out.image, ...creditsForResponse(charge), ...cost });
+    // 무료 체험은 서버가 표시를 박아서 준다 (2026-11-25: 긴 변 1600 · 가운데 PROMO. · QR 배지 — 깨끗한 원본은 무료 체험에 나가지 않음)
+    const free = !charge.status.unlimited && watermarkOn(charge.status.plan);
+    const image = free ? await freeMark(out.image, baseFromHeaders(request.headers) ?? new URL(request.url).origin) : out.image;
+    return NextResponse.json({ ok: true, image, ...(free ? { marked: true } : {}), ...creditsForResponse(charge), ...cost });
   } catch (err) {
     const refunded = Boolean(charge);
     if (!costDone) await recordCost(user instanceof Error ? null : user, "full", meter, "err", look);

@@ -47,6 +47,9 @@ const nextConfig: NextConfig = {
       "./node_modules/pretendard/dist/public/static/Pretendard-Bold.otf",
       "./node_modules/pretendard/dist/public/static/Pretendard-Regular.otf",
     ],
+    // 무료 체험 표시 (lib/auto/freeMark.tsx, 2026-11-25): 배지 글자 · PROMO. 로고
+    "/api/auto/full": ["./node_modules/pretendard/dist/public/static/Pretendard-Bold.otf", "./src/app/fonts/GmarketSansBold.woff"],
+    "/api/admin/lab": ["./node_modules/pretendard/dist/public/static/Pretendard-Bold.otf", "./src/app/fonts/GmarketSansBold.woff"],
   },
   // 보안 헤더 (모든 응답). 화면의 Content-Security-Policy 는 src/proxy.ts 가 요청마다 붙인다.
   async headers() {

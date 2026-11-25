@@ -48,13 +48,15 @@ export async function generateMetadata(): Promise<Metadata> {
 const STATEMENT = "콘텐츠는 매달 새롭게, 디자인은 더 가볍게.".split(" ");
 
 export default async function Home({ searchParams }: PageProps<"/">) {
-  const [content, user, { home }] = await Promise.all([getSiteContent(), getSessionUser(), searchParams]);
+  const [content, user, { home, from }] = await Promise.all([getSiteContent(), getSessionUser(), searchParams]);
   // 로그인했으면 첫 화면 대신 작업 화면으로 (관리자는 ?home=1 로 첫 화면 글자를 고치러 들어온다)
   if (user && home !== "1") redirect("/create");
   return (
     <SiteTextProvider texts={content.texts} lists={content.lists} admin={user?.role === "manager"}>
       <div className="bg-white text-ink">
         <FunnelPing step="landing" />
+        {/* 무료 결과물 QR 로 온 사람 (2026-11-25) */}
+        {from === "qr" && <FunnelPing step="qr" />}
         {/* 1. 떠 있는 알약 메뉴 */}
         <header className="sticky top-0 z-30 px-4 pt-3">
           <div className="relative mx-auto flex h-16 max-w-[1120px] items-center justify-between rounded-full border border-line-soft bg-white/85 pl-6 pr-2 shadow-float backdrop-blur">

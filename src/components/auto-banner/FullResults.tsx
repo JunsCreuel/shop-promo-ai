@@ -46,7 +46,7 @@ export type FullJob = {
   items?: GridCell[];
   /** 상업 레이아웃 아래 띠의 전화·주소 (2026-11-24) */
   contact?: Contact | null;
-  /** 무료 체험: 워터마크 + 긴 변 1600px */
+  /** 무료 체험 (2026-11-25 부터 서버가 그림에 표시를 박아서 줌 — 긴 변 1600 · PROMO. · QR 배지, lib/auto/freeMark.tsx) */
   watermark: boolean;
   shopName: string;
   /** 내 디자인에 저장된 디자인 (다시 열었을 때) */
@@ -218,8 +218,9 @@ export function FullResults({ job, saved, onCredits, onSaved, onProgress }: { jo
   async function download(i: number) {
     const s = slots[i];
     if (!s?.image) return;
-    const blob = job.watermark ? await watermarked(s.image) : await (await fetch(s.image)).blob();
-    const name = `${job.shopName || "promo"}-${LOOK_INFO[s.look].name}.${job.watermark ? "png" : "jpg"}`.replace(/\s+/g, "-");
+    // 무료 체험 그림은 서버가 이미 표시를 박았다 (화면에서 다시 얹지 않음)
+    const blob = await (await fetch(s.image)).blob();
+    const name = `${job.shopName || "promo"}-${LOOK_INFO[s.look].name}${job.watermark ? "-preview" : ""}.jpg`.replace(/\s+/g, "-");
     await save([{ blob, name }]);
   }
 
@@ -302,20 +303,10 @@ export function FullResults({ job, saved, onCredits, onSaved, onProgress }: { jo
           <div className="relative mx-auto max-w-[520px] overflow-hidden rounded-btn bg-white p-2 shadow-object">
             {/* eslint-disable-next-line @next/next/no-img-element -- 고른 그림 크게 */}
             <img src={sel.image} alt={`${LOOK_INFO[sel.look].name} 디자인 크게 보기`} className="block w-full" />
-            {job.watermark && <WatermarkOverlay />}
           </div>
         </section>
       )}
     </div>
-  );
-}
-
-/** 무료 체험 미리보기 위 워터마크 (다운로드 파일에도 같은 글자를 그림) */
-function WatermarkOverlay() {
-  return (
-    <span aria-hidden className="pointer-events-none absolute inset-0 flex items-center justify-center">
-      <span className="rotate-[-24deg] select-none font-logo text-5xl font-bold text-white/45 [text-shadow:0_1px_6px_rgb(0_0_0/0.25)]">PROMO.</span>
-    </span>
   );
 }
 
@@ -339,29 +330,4 @@ async function thumbOf(src: string): Promise<string> {
   c.height = Math.round(img.height * s);
   c.getContext("2d")?.drawImage(img, 0, 0, c.width, c.height);
   return c.toDataURL("image/jpeg", 0.8);
-}
-
-async function watermarked(dataUrl: string): Promise<Blob> {
-  const img = new Image();
-  img.src = dataUrl;
-  await img.decode();
-  const s = Math.min(1, 1600 / Math.max(img.width, img.height));
-  const c = document.createElement("canvas");
-  c.width = Math.round(img.width * s);
-  c.height = Math.round(img.height * s);
-  const ctx = c.getContext("2d");
-  if (!ctx) throw new Error("canvas");
-  ctx.drawImage(img, 0, 0, c.width, c.height);
-  ctx.save();
-  ctx.translate(c.width / 2, c.height / 2);
-  ctx.rotate((-24 * Math.PI) / 180);
-  ctx.font = `700 ${Math.round(c.width * 0.14)}px "Gmarket Sans", "Pretendard Variable", sans-serif`;
-  ctx.textAlign = "center";
-  ctx.textBaseline = "middle";
-  ctx.fillStyle = "rgba(255,255,255,0.45)";
-  ctx.shadowColor = "rgba(0,0,0,0.25)";
-  ctx.shadowBlur = 8;
-  ctx.fillText("PROMO.", 0, 0);
-  ctx.restore();
-  return new Promise((resolve, reject) => c.toBlob((b) => (b ? resolve(b) : reject(new Error("blob"))), "image/png"));
 }

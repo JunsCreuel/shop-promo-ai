@@ -10,6 +10,8 @@ import { DRAFT_LAYOUT_IDS, type DraftLayout } from "@/components/admin/fullDraft
 import { CAFE_STYLES } from "@/lib/auto/menuBoard";
 import { LAYER_COUNTS, splitLayers } from "@/lib/auto/layerSplit";
 import { splitFullRes } from "@/lib/auto/fullResSplit";
+import { freeMark } from "@/lib/auto/freeMark";
+import { baseFromHeaders } from "@/lib/og";
 
 /**
  * POST /api/admin/lab — 포스터 시험 (관리자만, 크레딧 없음, 하루 300번 — LAB_DAILY)
@@ -95,6 +97,12 @@ const layersSchema = z.object({
   caption: z.string().trim().max(300).optional(),
 });
 
+/** mode "mark": 이미 있는 그림에 무료 체험 표시만 박아 보기 (2026-11-25, 그림 AI 를 부르지 않음 — 비용 없음) */
+const markSchema = z.object({
+  mode: z.literal("mark"),
+  image: z.string().max(9_000_000).regex(/^data:image\/(?:jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/),
+});
+
 const fullResSchema = z.object({
   mode: z.literal("fullres"),
   image: z.string().max(9_000_000).regex(/^data:image\/(?:jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/),
@@ -112,7 +120,10 @@ const LAB_DAILY = 300;
 export async function POST(request: Request) {
   try {
     const user = await requireApiUser("manager");
-    const body = await readJson(request, z.union([fullSchema, menuSchema, sceneSchema, layersSchema, fullResSchema, bodySchema]));
+    const body = await readJson(request, z.union([markSchema, fullSchema, menuSchema, sceneSchema, layersSchema, fullResSchema, bodySchema]));
+    if ("mode" in body && body.mode === "mark") {
+      return NextResponse.json({ ok: true, image: await freeMark(body.image, baseFromHeaders(request.headers) ?? new URL(request.url).origin) });
+    }
     if (!isImageConfigured()) return jsonError(503, "not_implemented", "사진 기능이 아직 연결되지 않았어요.");
     // 나누기 시험은 포스터 그리기 시험과 따로 센다 (2026-11-19: 그리기 시험으로 30번을 다 써 나누기 비교를 못 하던 것)
     const splitTest = "mode" in body && (body.mode === "fullres" || body.mode === "layers");
