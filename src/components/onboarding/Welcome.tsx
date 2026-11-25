@@ -6,11 +6,11 @@ import { Logo } from "@/components/ui/Logo";
 import Link from "next/link";
 import { HOME_HREF } from "@/config/site";
 import { INDUSTRIES } from "@/components/auto-banner/brief";
-import { FIRST_PRICE, PRICE_ITEMS, fmtWon } from "@/lib/credits/plans";
-import { SOURCES, VOLUMES, WHOS, recommendItem, type Onboarding } from "./questions";
+import { SOURCES, VOLUMES, WHOS, type Onboarding } from "./questions";
 
 /**
- * 가입 후 질문 화면 (/create/welcome). 한 장에 질문 하나: 어떤 분(가게 사장님·개인) → 업종 → 가게 이름(개인은 이름·활동명) → 한 달에 필요한 양 → 알게 된 곳 → 추천 상품 (2026-11-24 건당 가격표).
+ * 가입 후 질문 화면 (/create/welcome). 한 장에 질문 하나: 어떤 분(가게 사장님·개인) → 업종 → 가게 이름(개인은 이름·활동명) → 한 달에 필요한 양 → 알게 된 곳 → 바로 만들기 화면.
+ * 끝에 있던 추천 상품 카드("추천 인쇄용 12,900원")는 뺌 (2026-11-25 대표 "이 화면 아예 가입 화면에서 제외").
  * 개인을 고르면 업종·이름 질문의 말만 바뀐다 (답은 같은 칸에 저장돼 만들기 양식의 업종·가게 이름에 미리 채워짐).
  * 고르면 바로 다음 질문으로 넘어간다. 건너뛰면 빈 답으로 저장하고 작업 화면으로.
  */
@@ -35,7 +35,10 @@ export function Welcome() {
     setA(next);
     // 고른 표시가 잠깐 보이고 넘어가게
     window.setTimeout(() => {
-      if (step === STEPS - 1) void save(next);
+      if (step === STEPS - 1) {
+        void save(next).then(() => router.replace("/create"));
+        return;
+      }
       setStep((s) => s + 1);
     }, 180);
   }
@@ -46,8 +49,6 @@ export function Welcome() {
   }
 
   const personal = a.who === "personal";
-  const item = PRICE_ITEMS.find((p) => p.id === recommendItem(a.volume)) ?? PRICE_ITEMS[0];
-  const done = step >= STEPS;
 
   return (
     <div className="relative min-h-screen overflow-hidden bg-white">
@@ -60,11 +61,9 @@ export function Welcome() {
           <Link href={HOME_HREF} aria-label="PROMO 첫 화면">
             <Logo className="text-2xl" />
           </Link>
-          {!done && (
-            <button type="button" onClick={() => void skip()} disabled={saving} className="press min-h-11 px-2 text-sm text-muted hover:text-ink">
-              건너뛰기
-            </button>
-          )}
+          <button type="button" onClick={() => void skip()} disabled={saving} className="press min-h-11 px-2 text-sm text-muted hover:text-ink">
+            건너뛰기
+          </button>
         </div>
 
         <div className="mt-10 flex gap-1.5" aria-hidden>
@@ -74,76 +73,41 @@ export function Welcome() {
         </div>
 
         <div className="mt-8 flex-1">
-          {!done ? (
-            <section key={step} className="step-in rounded-panel border border-line-soft bg-white/90 p-6 shadow-float backdrop-blur md:p-8" aria-live="polite">
-              <p className="text-sm font-medium tabular-nums text-brand-700">
-                {String(step + 1).padStart(2, "0")} <span className="text-faint">/ {String(STEPS).padStart(2, "0")}</span>
-              </p>
-              {step === 0 && <Choice title="어떤 분이세요?" items={WHOS as unknown as Opt[]} value={a.who} onPick={(v) => pick({ who: v })} />}
-              {step === 1 && <Choice title={personal ? "어떤 분야에서 활동하세요?" : "어떤 가게를 운영하세요?"} items={INDUSTRIES as unknown as Opt[]} value={a.industry} onPick={(v) => pick({ industry: v })} cols />}
-              {step === 2 && (
-                <form
-                  onSubmit={(e) => {
-                    e.preventDefault();
-                    setStep(3);
-                  }}
-                >
-                  {/* 2026-11-19 사용자 지시: 개인 쪽 질문 "이름이나 활동명을 알려 주세요" → "이름이나 운영하고 계신 업장명을 입력해주세요" */}
-                  <h1 className="mt-3 text-xl font-bold leading-snug md:text-2xl">{personal ? "이름이나 운영하고 계신 업장명을 입력해주세요" : "가게 이름을 알려 주세요"}</h1>
-                  <input
-                    autoFocus
-                    value={a.shopName}
-                    maxLength={40}
-                    onChange={(e) => setA({ ...a, shopName: e.target.value })}
-                    placeholder={personal ? "예) 김지은 필라테스" : "예) 라온 에스테틱"}
-                    aria-label={personal ? "이름이나 업장명" : "가게 이름"}
-                    className="mt-6 h-14 w-full rounded-card border border-line bg-white px-5 text-lg outline-none placeholder:text-faint focus:border-2 focus:border-ink"
-                  />
-                  <button type="submit" className="press mt-4 h-12 w-full rounded-full bg-ink text-base font-bold text-white hover:bg-ink/90">
-                    다음
-                  </button>
-                </form>
-              )}
-              {step === 3 && <Choice title="한 달에 홍보물이 몇 개 정도 필요하세요?" items={VOLUMES as unknown as Opt[]} value={a.volume} onPick={(v) => pick({ volume: v })} />}
-              {step === 4 && <Choice title="PROMO를 어떻게 알게 되셨나요?" items={SOURCES as unknown as Opt[]} value={a.source} onPick={(v) => pick({ source: v })} cols />}
-            </section>
-          ) : (
-            <section className="step-in" aria-live="polite">
-              <p className="text-sm font-medium text-brand-700">추천</p>
-              <h1 className="mt-2 text-3xl font-bold leading-snug">{item.name}</h1>
-              <div className="mt-6 overflow-hidden rounded-panel border border-ink bg-white shadow-float">
-                <div className="flex items-baseline justify-between gap-3 bg-ink px-6 py-5 text-white">
-                  <span className="text-base font-medium text-white/80">홍보물 한 개</span>
-                  <span className="tabular-nums">
-                    <b className="text-2xl font-bold">{fmtWon(item.price)}</b>
-                    <span className="ml-1 text-sm text-white/70">원</span>
-                  </span>
-                </div>
-                <dl className="divide-y divide-line-soft px-6">
-                  {[
-                    ["주는 것", item.lines.join(" · ")],
-                    ["처음 1개", `기본 ${fmtWon(FIRST_PRICE)}원`],
-                  ].map(([k, v]) => (
-                    <div key={k} className="flex items-start justify-between gap-4 py-3.5 text-sm">
-                      <dt className="shrink-0 text-muted">{k}</dt>
-                      <dd className="text-right font-medium text-ink">{v}</dd>
-                    </div>
-                  ))}
-                </dl>
-              </div>
-              <div className="mt-6 grid gap-3 sm:grid-cols-2">
-                <a href="/pricing" className="press inline-flex h-12 items-center justify-center rounded-full border border-line bg-white text-base font-medium text-ink hover:border-ink">
-                  요금제 보기
-                </a>
-                <button type="button" onClick={() => router.replace("/create")} className="press inline-flex h-12 items-center justify-center rounded-full bg-brand-700 text-base font-bold text-white hover:bg-brand-800">
-                  무료로 만들어 보기
+          <section key={step} className="step-in rounded-panel border border-line-soft bg-white/90 p-6 shadow-float backdrop-blur md:p-8" aria-live="polite">
+            <p className="text-sm font-medium tabular-nums text-brand-700">
+              {String(step + 1).padStart(2, "0")} <span className="text-faint">/ {String(STEPS).padStart(2, "0")}</span>
+            </p>
+            {step === 0 && <Choice title="어떤 분이세요?" items={WHOS as unknown as Opt[]} value={a.who} onPick={(v) => pick({ who: v })} />}
+            {step === 1 && <Choice title={personal ? "어떤 분야에서 활동하세요?" : "어떤 가게를 운영하세요?"} items={INDUSTRIES as unknown as Opt[]} value={a.industry} onPick={(v) => pick({ industry: v })} cols />}
+            {step === 2 && (
+              <form
+                onSubmit={(e) => {
+                  e.preventDefault();
+                  setStep(3);
+                }}
+              >
+                {/* 2026-11-19 사용자 지시: 개인 쪽 질문 "이름이나 활동명을 알려 주세요" → "이름이나 운영하고 계신 업장명을 입력해주세요" */}
+                <h1 className="mt-3 text-xl font-bold leading-snug md:text-2xl">{personal ? "이름이나 운영하고 계신 업장명을 입력해주세요" : "가게 이름을 알려 주세요"}</h1>
+                <input
+                  autoFocus
+                  value={a.shopName}
+                  maxLength={40}
+                  onChange={(e) => setA({ ...a, shopName: e.target.value })}
+                  placeholder={personal ? "예) 김지은 필라테스" : "예) 라온 에스테틱"}
+                  aria-label={personal ? "이름이나 업장명" : "가게 이름"}
+                  className="mt-6 h-14 w-full rounded-card border border-line bg-white px-5 text-lg outline-none placeholder:text-faint focus:border-2 focus:border-ink"
+                />
+                <button type="submit" className="press mt-4 h-12 w-full rounded-full bg-ink text-base font-bold text-white hover:bg-ink/90">
+                  다음
                 </button>
-              </div>
-            </section>
-          )}
+              </form>
+            )}
+            {step === 3 && <Choice title="한 달에 홍보물이 몇 개 정도 필요하세요?" items={VOLUMES as unknown as Opt[]} value={a.volume} onPick={(v) => pick({ volume: v })} />}
+            {step === 4 && <Choice title="PROMO를 어떻게 알게 되셨나요?" items={SOURCES as unknown as Opt[]} value={a.source} onPick={(v) => pick({ source: v })} cols />}
+          </section>
         </div>
 
-        {step > 0 && !done && (
+        {step > 0 && (
           <button type="button" onClick={() => setStep((s) => s - 1)} className="press mt-6 min-h-11 self-start px-1 text-sm text-muted hover:text-ink">
             ← 이전
           </button>
