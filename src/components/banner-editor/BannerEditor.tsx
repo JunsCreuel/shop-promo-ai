@@ -88,6 +88,27 @@ function blobToDataUrl(b: Blob): Promise<string> {
   });
 }
 
+/** 그림을 정해진 크기(인쇄 픽셀)의 JPEG 로 (인쇄용 고화질 파일 크기를 예전과 같게, P-008) */
+async function toSize(b: Blob, w: number, h: number): Promise<Blob> {
+  const url = URL.createObjectURL(b);
+  try {
+    const img = new window.Image();
+    img.src = url;
+    await img.decode();
+    if (img.naturalWidth === w && img.naturalHeight === h) return b;
+    const c = document.createElement("canvas");
+    c.width = w;
+    c.height = h;
+    const x = c.getContext("2d");
+    if (!x) return b;
+    x.imageSmoothingQuality = "high";
+    x.drawImage(img, 0, 0, w, h);
+    return (await new Promise<Blob | null>((r) => c.toBlob(r, "image/jpeg", 0.95))) ?? b;
+  } finally {
+    URL.revokeObjectURL(url);
+  }
+}
+
 const TEXT_PRESETS: { label: string; layer: Partial<TextLayer> }[] = [
   { label: "제목 추가", layer: { text: "제목을 입력하세요", fontSize: 96, fontWeight: "800" } },
   { label: "부제 추가", layer: { text: "부제를 입력하세요", fontSize: 56, fontWeight: "500" } },
@@ -128,6 +149,8 @@ export default function BannerEditor({
   const [background, setBackground] = useState(draft?.background ?? BANNER_TEMPLATES[0].background);
   const [layers, setLayers] = useState<Layer[]>(() => draft?.layers ?? (initialDesignId ? [] : layoutFor(BANNER_TEMPLATES[0], DEFAULT_SIZE)));
   const [saving, setSaving] = useState(false);
+  // 이 디자인으로 인쇄용 고화질을 이미 받았는지 (디자인 하나에 한 번 차감, 다음부터 "사용" 표시 없음 — P-008)
+  const [hqPaid, setHqPaid] = useState(false);
   const [selectedId, setSelectedId] = useState<string | null>(null);
   // 그 자리에서 고치는 중인 글
   const [editing, setEditing] = useState<string | null>(null);
@@ -420,28 +443,22 @@ export default function BannerEditor({
     setDlMsg(null);
     try {
       if (kind !== "hq") return await exportImage(kind);
-      // 1) 지금 모습을 저장해 사진 주소를 받고 2) 사진마다 2배로 키운 파일을 받아 3) 잠깐 바꿔 끼워 그린 뒤 되돌린다
+      // 인쇄용 고화질 한 장 (P-008 2026-11-25 팀장 결정, 요금제팀 P-003 M12): 예전엔 사진(층)마다 키워 나누기 디자인은 처음에 700이 빠졌다.
+      // 1) 지금 모습을 저장하고 2) 선택 상자 없이 디자인 원래 크기로 한 장 합쳐 3) 서버가 그 한 장만 키움 (디자인 하나에 한 번 차감) 4) 인쇄 크기로 저장
       const saved = await saveNow();
       if (!saved) throw new Error("저장하지 못했어요. 잠시 후 다시 시도해 주세요.");
-      const map = new Map<string, string>();
-      for (const l of saved.layers) {
-        if (l.kind !== "image" || !l.src) continue;
-        // 누끼(투명 PNG)는 키우면 JPEG 이 돼 배경이 생기므로 그대로 둔다
-        const m = l.src.match(/^\/api\/designs\/([^/]+)\/asset\/([a-f0-9]{16}\.(?:jpg|webp))$/);
-        if (!m || map.has(l.src)) continue;
-        const res = await fetch(`/api/designs/${m[1]}/upscale`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ name: m[2] }) });
-        const data = (await res.json().catch(() => null)) as { ok?: boolean; url?: string; message?: string } | null;
-        if (!res.ok || !data?.url) throw new Error(data?.message ?? "고화질로 만들지 못했어요.");
-        map.set(l.src, data.url);
-      }
-      await Promise.all([...map.values()].map((u) => new Promise((r) => { const i = new window.Image(); i.onload = i.onerror = r; i.src = u; })));
-      const before = layers;
-      hist.current.skip = true;
-      setLayers(saved.layers.map((l) => (l.kind === "image" && l.src && map.has(l.src) ? ({ ...l, src: map.get(l.src)! } as Layer) : l)));
-      await new Promise((r) => setTimeout(r, 700));
-      await exportImage("jpg", "-hq");
-      hist.current.skip = true;
-      setLayers(before);
+      setSelectedId(null);
+      await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
+      const stage = stageRef.current;
+      if (!stage) return;
+      const merged = (await stage.toBlob({ pixelRatio: 1 / scale, mimeType: "image/jpeg", quality: 0.95 })) as Blob | null;
+      if (!merged) throw new Error("고화질로 만들지 못했어요.");
+      const res = await fetch(`/api/designs/${saved.id}/upscale`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ image: await blobToDataUrl(merged) }) });
+      const data = (await res.json().catch(() => null)) as { ok?: boolean; url?: string; message?: string } | null;
+      if (!res.ok || !data?.url) throw new Error(data?.message ?? "고화질로 만들지 못했어요.");
+      setHqPaid(true);
+      const file = await toSize(await blobFrom(data.url), out.w, out.h);
+      await saveImages([{ blob: file, name: `banner-${size.id}-${out.w}x${out.h}-hq.jpg` }]);
     } catch (e) {
       setDlMsg(e instanceof Error ? e.message : "다운로드하지 못했어요.");
     } finally {
@@ -586,6 +603,7 @@ export default function BannerEditor({
       setBackground(d.background);
       setLayers(d.layers);
       setTitle(d.title || "디자인");
+      setHqPaid(Boolean(d.hqPaid));
       setPanel(null);
       setSaveState("saved");
     });
@@ -699,7 +717,7 @@ export default function BannerEditor({
             hq={hq}
             screenOnly={screenOnly}
             info={screenOnly ? `화면용 · ${out.w}×${out.h}px` : size.mm ? `${size.mm.w}×${size.mm.h}mm · ${out.w}×${out.h}px (${out.dpi}dpi)` : `${out.w}×${out.h}px`}
-            useTail={usedTail("사진마다 처음 1번")}
+            useTail={hqPaid ? "" : usedTail("1번")}
             onPick={(k) => void download(k)}
           />
         </div>

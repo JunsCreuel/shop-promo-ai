@@ -10,7 +10,8 @@ export async function GET(_request: Request, ctx: { params: Promise<{ id: string
     const user = await requireApiUser();
     const { id } = await ctx.params;
     const d = await getDesign(user, id);
-    return NextResponse.json({ ok: true, design: { id: d.id, title: d.title, sizeId: d.sizeId, style: d.style, mode: d.mode, background: d.background, layers: d.layers, pages: d.pages ?? null, meta: d.meta ?? null } });
+    // hqPaid: 인쇄용 고화질을 이미 한 번 받은 디자인 (편집기 버튼에 "1번 사용"을 붙일지, P-008 2026-11-25)
+    return NextResponse.json({ ok: true, design: { id: d.id, title: d.title, sizeId: d.sizeId, style: d.style, mode: d.mode, background: d.background, layers: d.layers, pages: d.pages ?? null, meta: d.meta ?? null, hqPaid: Boolean(d.hqPaid) } });
   } catch (err) {
     return handleRouteError(err);
   }
