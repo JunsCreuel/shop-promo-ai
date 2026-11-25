@@ -11,7 +11,6 @@ import { CAFE_STYLES } from "@/lib/auto/menuBoard";
 import { LAYER_COUNTS, splitLayers } from "@/lib/auto/layerSplit";
 import { splitFullRes } from "@/lib/auto/fullResSplit";
 import { freeMark } from "@/lib/auto/freeMark";
-import { baseFromHeaders } from "@/lib/og";
 
 /**
  * POST /api/admin/lab — 포스터 시험 (관리자만, 크레딧 없음, 하루 300번 — LAB_DAILY)
@@ -135,7 +134,7 @@ export async function POST(request: Request) {
     const user = await requireApiUser("manager");
     const body = await readJson(request, z.union([markSchema, checkSchema, fullSchema, menuSchema, sceneSchema, layersSchema, fullResSchema, bodySchema]));
     if ("mode" in body && body.mode === "mark") {
-      return NextResponse.json({ ok: true, image: await freeMark(body.image, baseFromHeaders(request.headers) ?? new URL(request.url).origin) });
+      return NextResponse.json({ ok: true, image: await freeMark(body.image) });
     }
     if ("mode" in body && body.mode === "check") {
       const c = await checkTexts(body, body.seen);
