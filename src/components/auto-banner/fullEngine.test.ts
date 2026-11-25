@@ -82,6 +82,17 @@ describe("밑그림 글", () => {
     expect(long.headline).toBe("주말에만 굽는 바스크 치즈케이크");
     expect(long.points).toContain("저녁 5시부터 하루 15냄비 한정");
   });
+  // 2026-11-25 실제 사이트 3단계 확인 화면 (헬스 "새해 회원권 할인, 등록하면 PT 1회 무료"): 특징에 거의 같은 줄 두 개 · 업종 이름 줄 · 큰 제목과 가격 칸에 같은 가격
+  it("거의 같은 특징 줄·업종 이름 줄은 빼고, 큰 제목에 있는 가격은 가격 칸에 또 넣지 않는다", () => {
+    const gym = { ...EMPTY_SHOP, name: "단단 피트니스", benefit: "등록하면 PT 1회 무료", menus: [{ name: "3개월 회원권", price: "159000" }] };
+    const d = draftFrom(gym, { label: "", tag: "새해 회원권 안내", titles: [], subs: [], points: ["등록 시 PT 1회 무료", "헬스·필라테스·요가", "락커·운동복 무료"] }, "3개월 회원권\\n159,000원");
+    expect(d.points.split("\n")).toEqual(["등록하면 PT 1회 무료", "락커·운동복 무료"]);
+    expect(d.price).toBe("");
+    // 숫자가 다르면 비슷해도 다른 줄
+    const two = draftFrom({ ...gym, benefit: "등록하면 PT 1회 무료" }, { label: "", tag: "", titles: [], subs: [], points: ["등록하면 PT 2회 무료"] }, "회원권 할인");
+    expect(two.points.split("\n")).toContain("등록하면 PT 2회 무료");
+    expect(two.price).toBe("159,000원");
+  });
   // 2026-11-24 상업 레이아웃: 레퍼런스처럼 아래 띠에 전화·주소
   it("상업 레이아웃에만 전화·주소를 넣을 글에 더한다", () => {
     const d = draftFrom(shop, { label: "", tag: "겨울 시즌 메뉴", titles: [], subs: [], points: [] }, "생딸기\\n라떼");
