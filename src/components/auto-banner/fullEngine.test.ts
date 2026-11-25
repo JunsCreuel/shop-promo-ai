@@ -88,6 +88,9 @@ describe("밑그림 글", () => {
     const d = draftFrom(gym, { label: "", tag: "새해 회원권 안내", titles: [], subs: [], points: ["등록 시 PT 1회 무료", "헬스·필라테스·요가", "락커·운동복 무료"] }, "3개월 회원권\\n159,000원");
     expect(d.points.split("\n")).toEqual(["등록하면 PT 1회 무료", "락커·운동복 무료"]);
     expect(d.price).toBe("");
+    // 같은 날 실제 사이트 다시: "헬스·필라테스·요가 한곳에서" — 업종 칸 이름(여러 업종 묶음)을 이 가게가 다 하는 것처럼 씀 → 그 이름이 든 줄은 뺌
+    const again = draftFrom(gym, { label: "", tag: "", titles: [], subs: [], points: ["헬스·필라테스·요가 한곳에서", "3개월 회원권 새해 할인"] }, "3개월 회원권\\n159,000원");
+    expect(again.points.split("\n")).toEqual(["등록하면 PT 1회 무료", "3개월 회원권 새해 할인"]);
     // 숫자가 다르면 비슷해도 다른 줄
     const two = draftFrom({ ...gym, benefit: "등록하면 PT 1회 무료" }, { label: "", tag: "", titles: [], subs: [], points: ["등록하면 PT 2회 무료"] }, "회원권 할인");
     expect(two.points.split("\n")).toContain("등록하면 PT 2회 무료");
