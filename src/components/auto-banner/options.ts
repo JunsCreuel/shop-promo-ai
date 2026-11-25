@@ -43,7 +43,7 @@ export const TONES: { id: Tone; label: string }[] = [
 
 /** 자동 제작에서 고를 수 있는 크기 (templates.ts BANNER_SIZES 의 id) */
 export const AUTO_SIZE_IDS = ["xbanner", "banner3000", "a2", "a3", "a4", "sns"] as const;
-export const SIZE_SHORT: Record<string, string> = { xbanner: "X배너", banner3000: "현수막", a2: "포스터 A2", a3: "포스터 A3", a4: "전단지 A4", sns: "인스타 피드 1:1", sns45: "인스타 피드 4:5", web: "웹 광고배너", story: "스토리·세로 배너", blog: "블로그 글" };
+export const SIZE_SHORT: Record<string, string> = { xbanner: "X배너", banner3000: "현수막", a2: "포스터", a3: "포스터 A3", a4: "전단지 A4", sns: "인스타 피드 1:1", sns45: "인스타 피드 4:5", web: "웹 광고배너", story: "스토리·세로 배너", blog: "블로그 글" };
 /** 내 디자인·최근 작업에 보이는 크기 이름. 수정 화면 디자인(원본 크기 "px-가로x세로")은 개발용 이름 대신 "수정 디자인" (2026-11-22 점검) */
 export function sizeLabel(id: string): string {
   return SIZE_SHORT[id] ?? SAVED_SIZE_NAME[id] ?? (id.startsWith("px-") ? "수정 디자인" : "홍보물");
