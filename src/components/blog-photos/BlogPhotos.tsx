@@ -7,6 +7,7 @@ import { reportCredits } from "@/components/auto-banner/aiClient";
 import { BLOG_PHOTOS_FREE, CREDIT_COST, blogPhotosAllowed, fmtCredits, perkLabel, type CreditStatus } from "@/lib/credits/plans";
 import { BLOG_TEXT_MAX, type BlogSpot } from "./paragraphs";
 import { UPCOMING_LABEL } from "@/config/site";
+import { blobFrom } from "@/lib/blobFrom";
 
 /**
  * 블로그 사진 화면 (2026-11-20 P-035, 대표 "블로그 포스트용 일반 사진, 그 내용에 어울리는", 추천안대로):
@@ -95,7 +96,7 @@ export function BlogPhotos({ initialCredits }: { initialCredits: CreditStatus | 
     for (const { s, i } of list) {
       const p = photos[s.after];
       if (p?.status !== "done") continue;
-      out.push({ blob: await (await fetch(p.src)).blob(), name: `blog-photo-${i + 1}.jpg` });
+      out.push({ blob: await blobFrom(p.src), name: `blog-photo-${i + 1}.jpg` });
     }
     return out;
   }

@@ -5,6 +5,7 @@ import { Button } from "@/components/ui";
 import { useSaveFiles } from "@/components/ui/saveFiles";
 import { FEED_FONT, FEED_SIZE, feedFileName, layoutFeedImage, paletteFor, type FeedLayout } from "@/lib/event/feedImage";
 import type { EventFacts } from "@/lib/event/schema";
+import { blobFrom } from "@/lib/blobFrom";
 
 /**
  * ③-2 인스타 피드 이미지. 배치는 lib/event/feedImage.ts, 여기서는 Canvas 로 글자·색 밑그림을 그리고(입력값 그대로),
@@ -96,7 +97,7 @@ export function FeedImage({ facts, headline, seed, eventId, admin = false }: { f
       const res = await fetch("/api/event/image", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ eventId, image }) });
       const body = (await res.json().catch(() => ({}))) as { ok?: boolean; image?: string };
       if (!res.ok || !body.ok || !body.image) throw new Error("finish");
-      const b = await (await fetch(body.image)).blob();
+      const b = await blobFrom(body.image);
       setFinished(body.image);
       setShown("idle");
       setBlob(b);

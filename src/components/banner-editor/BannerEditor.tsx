@@ -31,6 +31,7 @@ import { CREDIT_COST, fmtCredits, perkLabel } from "@/lib/credits/plans";
 import { useSaveFiles } from "@/components/ui/saveFiles";
 import { FixOverlay, type FixTool } from "./FixTools";
 import { elapsedLabel } from "../auto-banner/makeSteps";
+import { blobFrom } from "@/lib/blobFrom";
 
 /** 그라데이션 글자를 처음 켤 때 끝 색 (브랜드 주황, 칸에서 바로 바꿀 수 있다) */
 const GRADIENT_TO = "#f37021";
@@ -495,7 +496,7 @@ export default function BannerEditor({
 
   async function plateData(): Promise<string | null> {
     if (!plate?.src) return null;
-    return blobToDataUrl(await (await fetch(plate.src)).blob());
+    return blobToDataUrl(await blobFrom(plate.src));
   }
 
   async function detachNow(x: number, y: number) {

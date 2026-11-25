@@ -12,6 +12,7 @@ import { saveDesign } from "./designsClient";
 import { firstShown, fullDesignPayload } from "./fullSave";
 import { CLEAN_SPLIT_ON, editPayload, type SplitResultLike } from "./splitEdit";
 import { elapsedLabel } from "./makeSteps";
+import { blobFrom } from "@/lib/blobFrom";
 import type { IndustryId } from "./brief";
 
 /**
@@ -134,7 +135,7 @@ export function FullResults({ job, saved, onCredits, onSaved, onProgress }: { jo
     try {
       let split = splitCache.current[i];
       if (!split) {
-        const image = await blobToDataUrl(await (await fetch(s.image)).blob());
+        const image = await blobToDataUrl(await blobFrom(s.image));
         // 사진 먼저 + 사진 디자인(고른 사진이 그대로 장면) → 물건 층은 글자 없는 그 사진에서 오린다 (2026-11-25 수정 화면 깨끗한 음식 층)
         const photo = CLEAN_SPLIT_ON && job.photoScene && job.photo && LOOK_FAMILY[s.look] === "photo" ? job.photo : undefined;
         const res = await fetch("/api/auto/split", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ image, ...(photo ? { photo } : {}) }) });
@@ -233,7 +234,7 @@ export function FullResults({ job, saved, onCredits, onSaved, onProgress }: { jo
     const s = slots[i];
     if (!s?.image) return;
     // 무료 체험 그림은 서버가 이미 표시를 박았다 (화면에서 다시 얹지 않음)
-    const blob = await (await fetch(s.image)).blob();
+    const blob = await blobFrom(s.image);
     const name = `${job.shopName || "promo"}-${LOOK_INFO[s.look].name}${job.watermark ? "-preview" : ""}.jpg`.replace(/\s+/g, "-");
     await save([{ blob, name }]);
   }

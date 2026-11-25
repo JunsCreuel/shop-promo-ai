@@ -7,6 +7,7 @@ import { reportCredits } from "@/components/auto-banner/aiClient";
 import { CREDIT_COST, fmtCredits, type CreditStatus } from "@/lib/credits/plans";
 import { FOOTER_MAX, MENU_MAX, SIGNATURE_MAX, type MenuKind } from "@/lib/auto/menuBoard";
 import type { MenuHandoff } from "./handoff";
+import { blobFrom } from "@/lib/blobFrom";
 
 /**
  * 메뉴판 화면 (2026-11-21, 답 = docs/agents/product-conditions.md 2·3회차 · 시험 2·3):
@@ -92,7 +93,7 @@ export function MenuBoard({ initialCredits, initial = null }: { initialCredits: 
   }
 
   async function download(r: Result, i: number) {
-    await save([{ blob: await (await fetch(r.image)).blob(), name: `menu-${i + 1}.jpg` }]);
+    await save([{ blob: await blobFrom(r.image), name: `menu-${i + 1}.jpg` }]);
   }
 
   const tab = (k: MenuKind, label: string) => (

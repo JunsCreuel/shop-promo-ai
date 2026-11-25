@@ -4,6 +4,7 @@ import { useState } from "react";
 import { CREDIT_COST } from "@/lib/credits/plans";
 import { callPhoto, photoData, type PhotoToolId } from "./aiClient";
 import { saveFiles } from "../ui/saveFiles";
+import { blobFrom } from "@/lib/blobFrom";
 
 /**
  * 사진 편집기 (2026-11-20 P-030 사용자 "폰카메라로 찍어서 마음에 안 들면 편집할 수 있는 사진 편집기"):
@@ -31,7 +32,7 @@ export function PhotoTools({ photos, onReplace, noRedraw }: { photos: string[]; 
       const src = await photoData(photos[i], 2048, 0.9);
       const r = await callPhoto(src, tool);
       if (!r.ok) return setMsg(r.message);
-      const blob = await (await fetch(r.image)).blob();
+      const blob = await blobFrom(r.image);
       const url = URL.createObjectURL(blob);
       setEdited((e) => ({ ...e, [i]: r.image }));
       onReplace(i, url);
@@ -45,7 +46,7 @@ export function PhotoTools({ photos, onReplace, noRedraw }: { photos: string[]; 
   async function download() {
     const data = edited[i];
     if (!data) return;
-    const blob = await (await fetch(data)).blob();
+    const blob = await blobFrom(data);
     const ext = blob.type === "image/png" ? "png" : "jpg";
     await saveFiles([{ blob, name: `promo-photo-${i + 1}.${ext}` }]);
   }
