@@ -6,6 +6,8 @@ runConfig:
   # 서버 한 대를 늘 켜 둬서 첫 접속이 몇 초씩 걸리지 않게 (2026-10-26 사용자 결정)
   minInstances: 1
   maxInstances: 2
+  # 서버 메모리 512MB → 1GB (2026-11-25 대표 승인): 수정 화면 나누기가 512MB 를 넘겨 서버가 다시 켜지고, 같이 돌던 요청까지 끊겼다
+  memoryMiB: 1024
 
 env:
   - variable: NEXT_PUBLIC_USE_EMULATORS
