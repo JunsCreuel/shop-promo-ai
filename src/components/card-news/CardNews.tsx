@@ -20,7 +20,8 @@ import { Icon } from "@/components/ui/Icon";
 import { RecentWorks } from "@/components/layout/RecentWorks";
 import { useSaveFiles, type SaveFile } from "@/components/ui/saveFiles";
 import { PHOTO_LOOKS, lookFromText, type PhotoLook } from "../auto-banner/looks";
-import { cardsAllowed, cardsCost, CREDIT_COST, fmtCredits, perkLockedMessage, type CreditStatus } from "@/lib/credits/plans";
+import { cardsAllowed, cardsCost, perkLockedMessage, type CreditStatus } from "@/lib/credits/plans";
+import { accountOf, remainLabel, usedTail } from "../auto-banner/usage";
 
 /**
  * 인스타 카드뉴스 (/create/cards, 유료 요금제 전용).
@@ -114,7 +115,7 @@ export default function CardNews({ initialCredits, initialDesignId, initialText 
   useEffect(
     () =>
       onCredits((e) => {
-        if ("out" in e) setRun((r) => (r.status === "done" ? r : { status: "error", message: "크레딧이 부족해요." }));
+        if ("out" in e) setRun((r) => (r.status === "done" ? r : { status: "error", message: "남은 횟수가 없어요." }));
         else if (e.balance !== null) setCredits((c) => (c ? { ...c, balance: e.balance as number } : c));
       }),
     [],
@@ -144,6 +145,8 @@ export default function CardNews({ initialCredits, initialDesignId, initialText 
   const busy = Object.values(photos).some((p) => p.status === "loading");
   const cost = cardsCost(count);
   const short = Boolean(credits && !credits.unlimited && credits.balance < cost);
+  // 손님 화면 단위 = 이용 횟수 (2026-11-25 팀장 결정, usage.ts)
+  const account = accountOf(credits);
   // 글 고치기 칸이 열린 장
   const [textOpen, setTextOpen] = useState<number | null>(null);
 
@@ -347,9 +350,7 @@ export default function CardNews({ initialCredits, initialDesignId, initialText 
         <div className="flex items-center justify-between gap-3">
           <h1 className="text-xl font-bold">인스타 카드뉴스</h1>
           {credits && !credits.unlimited && (
-            <span className="text-sm tabular-nums text-body">
-              크레딧 <b className="font-bold text-ink">{fmtCredits(credits.balance)}</b>
-            </span>
+            <span className="text-sm font-semibold tabular-nums text-ink">{remainLabel(account, credits.balance, credits.trial)}</span>
           )}
         </div>
         <Textarea rows={4} value={text} onChange={(e) => setText(e.target.value)} placeholder="예) 가을 수분 관리 이벤트 카드뉴스, 첫 방문 20% 할인, 수분 관리 7만원 리프팅 9만원, 02-123-4567" maxLength={1600} aria-label="카드뉴스 내용" />
@@ -402,10 +403,8 @@ export default function CardNews({ initialCredits, initialDesignId, initialText 
           </div>
         </div>
         <Button className="w-full" onClick={() => void make()} loading={run.status === "loading" || busy} disabled={!text.trim() || short}>
-              {short ? "크레딧 부족" : "카드뉴스 만들기"}
-          <span className="ml-1.5 text-white/70">
-            {count}장 · {fmtCredits(cost)}크레딧
-          </span>
+              {short ? "남은 횟수 없음" : "카드뉴스 만들기"}
+          <span className="ml-1.5 text-white/70">{`${count}장${usedTail(account, "카드뉴스 1세트")}`}</span>
         </Button>
       </div>
 
@@ -445,43 +444,42 @@ export default function CardNews({ initialCredits, initialDesignId, initialText 
                 return (
                   <div key={`${i}-${run.shape}`} className="w-[300px] shrink-0 snap-start space-y-2">
                     <LiveCanvas item={it} fontFamily={fontFamily} maxH={run.shape === "portrait" ? 375 : 300} onChange={(layers) => onEdit(i, layers)} exportRef={exportRefs[i]} snapshotRef={i === 0 ? coverSnap : undefined} />
-                    <div className="flex flex-wrap items-center gap-1">
+                    {/* 장마다 버튼 둘: 다운로드 · 고치기 (2026-11-26 P-006 서비스기획팀 제안: 8개는 40~50대에게 많음). 고치기를 펴면 사진 다시 · 문구 다시 · 글 고치기 · 편집기 */}
+                    <div className="flex items-center gap-1">
                       <span className="mr-auto text-xs text-muted">{String(i + 1).padStart(2, "0")}</span>
-                      {kind === "content" && (
-                        <Button variant="ghost" size="sm" loading={ph?.status === "loading"} onClick={() => void photoFor(run.ai, i, null)}>
-                          {ph?.status === "ok" || it.layers.some((l) => l.kind === "image") ? "사진 다시" : "사진 넣기"}
-                          <span className="ml-1 text-muted">{fmtCredits(CREDIT_COST.image)}</span>
-                        </Button>
-                      )}
-                      {kind === "cover" && ph?.status === "error" && (
-                        <Button variant="ghost" size="sm" onClick={() => void photoFor(run.ai, 0, null)}>
-                          사진 다시<span className="ml-1 text-muted">{fmtCredits(CREDIT_COST.image)}</span>
-                        </Button>
-                      )}
-                      <Button variant="ghost" size="sm" onClick={() => openEditor(i)}>
-                        편집기
-                      </Button>
                       <Button variant="ghost" size="sm" onClick={() => void download(i)}>
                         다운로드
                       </Button>
+                      <Button variant="secondary" size="sm" aria-expanded={textOpen === i} onClick={() => setTextOpen(textOpen === i ? null : i)}>
+                        {textOpen === i ? "고치기 닫기" : "고치기"}
+                      </Button>
                     </div>
                     {ph?.status === "error" && <p className="text-xs text-red-700">사진을 만들지 못했어요.</p>}
-                    <div className="flex items-center gap-1">
-                      <span className="mr-1 text-xs text-muted">문구 {fmtCredits(CREDIT_COST.rewrite)}</span>
-                      {MODES.map((m) => (
-                        <Button key={m.id} variant="secondary" size="sm" className="h-8 px-2.5 text-xs" loading={rewriting[i] === m.id} disabled={Boolean(rewriting[i])} onClick={() => void rewrite(i, m.id)}>
-                          {m.label}
-                        </Button>
-                      ))}
-                    </div>
                     {rewriteErr[i] && <p className="text-xs text-red-700">{rewriteErr[i]}</p>}
-                    {run.ai.slides[i] && (
-                      <>
-                        <Button variant="secondary" size="sm" className="h-8 w-full text-xs" aria-expanded={textOpen === i} onClick={() => setTextOpen(textOpen === i ? null : i)}>
-                          {textOpen === i ? "글 고치기 닫기" : "글 고치기"}
-                        </Button>
-                        {textOpen === i && <SlideText key={`${i}-${run.ai.slides[i].title}`} slide={run.ai.slides[i]} onApply={(patch) => redraw(i, patch)} />}
-                      </>
+                    {textOpen === i && (
+                      <div className="space-y-3 rounded-card border border-line-soft bg-white p-3">
+                        <div className="flex flex-wrap items-center gap-1">
+                          {(kind === "content" || (kind === "cover" && ph?.status === "error")) && (
+                            <Button variant="secondary" size="sm" className="h-8 px-2.5 text-xs" loading={ph?.status === "loading"} onClick={() => void photoFor(run.ai, i, null)}>
+                              {`${ph?.status === "ok" || it.layers.some((l) => l.kind === "image") ? "사진 다시" : "사진 넣기"}${usedTail(account, "1번")}`}
+                            </Button>
+                          )}
+                          <Button variant="secondary" size="sm" className="h-8 px-2.5 text-xs" onClick={() => openEditor(i)}>
+                            편집기에서 고치기
+                          </Button>
+                        </div>
+                        <div>
+                          <p className="mb-1 text-xs text-muted">{`문구 다시 쓰기${usedTail(account, "1번")}`}</p>
+                          <div className="flex items-center gap-1">
+                            {MODES.map((m) => (
+                              <Button key={m.id} variant="secondary" size="sm" className="h-8 px-2.5 text-xs" loading={rewriting[i] === m.id} disabled={Boolean(rewriting[i])} onClick={() => void rewrite(i, m.id)}>
+                                {m.label}
+                              </Button>
+                            ))}
+                          </div>
+                        </div>
+                        {run.ai.slides[i] && <SlideText key={`${i}-${run.ai.slides[i].title}`} slide={run.ai.slides[i]} onApply={(patch) => redraw(i, patch)} />}
+                      </div>
                     )}
                     {kind === "cover" && (run.ai.hooks?.length ?? 0) > 1 && (
                       <div className="space-y-1.5" role="radiogroup" aria-label="표지 제목">
