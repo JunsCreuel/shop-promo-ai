@@ -261,103 +261,145 @@ export function FullResults({ job, saved, unlimited = false, onCredits, onSaved,
     await save([{ blob, name }]);
   }
 
-  const sel = picked !== null ? slots[picked] : null;
+  // 크게 보는 칸 = 고른 칸, 없으면 첫 완성 칸, 그것도 없으면 처음 그리는 칸 (P-013 ⑤ 결과 화면 6-3: 큰 그림이 먼저)
+  const firstDrawn = slots.findIndex((x) => x.status !== "wait");
+  const view = picked ?? done[0] ?? (firstDrawn >= 0 ? firstDrawn : null);
+  const sel = view !== null ? slots[view] : null;
+  const ready = Boolean(sel?.image && sel.status === "done");
+  /** 고른 칸의 "다시 만들기" (예전 칸마다 아래 글자 버튼과 같은 동작·차감) */
+  const redo =
+    sel && view !== null && sel.status !== "loading" ? (
+      trial && (sel.status !== "error" || sel.pay || noFree) ? (
+        <span className="block text-sm text-muted">{sel.status === "error" ? "다시 만들기" : "이 시안 다시 만들기"} · 유료 전용</span>
+      ) : (
+        <button
+          type="button"
+          onClick={() => void draw(view, sel.look, false, sel.status === "error", sel.status === "error" && (Boolean(sel.pay) || noFree))}
+          className="press -ml-1 inline-flex min-h-11 items-center break-keep rounded-btn px-1 text-left text-sm font-semibold text-body hover:text-ink"
+        >
+          {/* 검사를 못 통과한 칸은 서버가 쿠폰을 돌려줘 무료, 다 그린 칸은 한 장 다시 그리기. 쿠폰 칸이 없으면 "1번 사용" (P-008 R3) */}
+          {sel.status === "error" ? `다시 만들기${sel.pay || noFree ? tail("1번") : ""}` : `이 시안 다시 만들기${tail("1번")}`}
+        </button>
+      )
+    ) : null;
+  const moreLabel = `다른 시안 ${waiting}개 만들기`;
+  const moreTail = noFree ? tail(`다시 만들기 ${waiting}번`) : "";
+
   return (
-    <div className="space-y-6">
-      {/* 결과물을 종이처럼 (첫 화면 PrintObject 와 같은 그림자, 2026-11-19 작업 화면 단조롭다는 지적) */}
-      <ul className="grid grid-cols-2 gap-4 rounded-panel bg-subtle p-4 sm:gap-6 sm:p-6">
-        {slots.map((s, i) =>
-          s.status === "wait" ? null : (
-          <li key={i}>
-            <button
-              type="button"
-              disabled={s.status !== "done"}
-              onClick={() => pick(i)}
-              aria-pressed={picked === i}
-              className={`relative block w-full overflow-hidden rounded-btn bg-white p-1.5 shadow-object transition-transform duration-200 ${s.status === "done" ? "hover:-translate-y-1" : ""} ${picked === i ? "ring-2 ring-ink ring-offset-2 ring-offset-subtle" : ""}`}
-            >
-              {s.status === "done" && s.image ? (
-                // eslint-disable-next-line @next/next/no-img-element -- 서버가 준 그림 (data URL)
-                <img src={s.image} alt={`${LOOK_INFO[s.look].name} 디자인`} className={`block w-full ${ASPECT_CLASS[job.aspect]} object-cover`} />
-              ) : s.status === "loading" ? (
-                <span className={`flex w-full ${ASPECT_CLASS[job.aspect]} animate-pulse items-center justify-center bg-subtle text-sm text-muted`}>{`${LOOK_INFO[s.look].name} 작업 중…`}</span>
-              ) : (
-                <span className={`flex w-full ${ASPECT_CLASS[job.aspect]} items-center justify-center bg-subtle px-3 text-center text-sm text-muted`}>{s.message}</span>
-              )}
-            </button>
-            {/* 이름 한 줄 + 버튼 한 줄 (2026-11-25 P-001 #18: 휴대폰 2칸에서 한 줄에 같이 두어 "풀/사/진"처럼 한 글자씩 끊겼음) */}
-            <div className="mt-2">
-              <p className="truncate text-sm font-semibold text-ink">{LOOK_INFO[s.look].name}</p>
-              {s.status !== "loading" &&
-                (trial && (s.status !== "error" || s.pay || noFree) ? (
-                  <span className="mt-0.5 block text-sm text-muted">{s.status === "error" ? "다시 만들기" : "이 시안 다시 만들기"} · 유료 전용</span>
-                ) : (
-                  <button type="button" onClick={() => void draw(i, s.look, false, s.status === "error", s.status === "error" && (Boolean(s.pay) || noFree))} className="press -ml-1 mt-0.5 inline-flex min-h-9 items-center break-keep rounded-btn px-1 text-left text-sm text-muted hover:bg-subtle hover:text-ink">
-                    {/* 검사를 못 통과한 칸은 서버가 쿠폰을 돌려줘 무료, 다 그린 칸은 한 장 다시 그리기. 쿠폰 칸이 없으면 "1번 사용" (P-008 R3) */}
-                    {/* 2026-11-25 컨설팅 → 사용자: 버튼 이름을 하는 일대로 ("이 시안 다시 만들기" · "다른 시안 2개 만들기" · "글자·위치 수정하기") */}
-                    {s.status === "error" ? `다시 만들기${s.pay || noFree ? tail("1번") : ""}` : `이 시안 다시 만들기${tail("1번")}`}
-                  </button>
-                ))}
-            </div>
-          </li>
-          ),
+    <div className="space-y-5">
+      {/* 결과물 무대 (DESIGN.md: subtle 위 종이 처리 · 기울이지 않음). 큰 그림 → 작은 시안 줄 */}
+      <div className="rounded-panel bg-subtle p-4 sm:p-6">
+        {sel && (
+          <div className="mx-auto max-w-[440px]">
+            {ready ? (
+              // eslint-disable-next-line @next/next/no-img-element -- 서버가 준 그림 (data URL), 고른 시안 크게
+              <img src={sel.image ?? ""} alt={`${LOOK_INFO[sel.look].name} 디자인 크게 보기`} className="block w-full rounded-print bg-white shadow-object" />
+            ) : sel.status === "loading" ? (
+              <span className={`flex w-full ${ASPECT_CLASS[job.aspect]} animate-pulse items-center justify-center rounded-print bg-white text-sm text-muted shadow-object`}>{`${LOOK_INFO[sel.look].name} 작업 중…`}</span>
+            ) : (
+              <span className={`flex w-full ${ASPECT_CLASS[job.aspect]} items-center justify-center rounded-print bg-white px-6 text-center text-sm text-muted shadow-object`}>{sel.message}</span>
+            )}
+          </div>
         )}
-      </ul>
+        {/* 작은 시안: 누르면 위 큰 그림이 바뀜 (고른 것 ink 2px). 세 번째 자리 = "다른 시안 2개 만들기" */}
+        <ul className="mx-auto mt-4 grid max-w-[440px] grid-cols-3 gap-3">
+          {slots.map((s, i) =>
+            s.status === "wait" ? null : (
+              <li key={i}>
+                <button
+                  type="button"
+                  disabled={s.status === "loading"}
+                  // 완성 칸을 고르면 퍼널 "고름", 떨어진 칸은 다시 만들기를 보려고 고르는 것이라 세지 않음
+                  onClick={() => (s.status === "done" ? pick(i) : setPicked(i))}
+                  aria-pressed={view === i}
+                  aria-label={`${LOOK_INFO[s.look].name} 크게 보기`}
+                  className={`relative block w-full overflow-hidden rounded-print bg-white transition-shadow duration-200 ${view === i ? "ring-2 ring-ink ring-offset-2 ring-offset-subtle" : "hover:ring-1 hover:ring-line"}`}
+                >
+                  {s.status === "done" && s.image ? (
+                    // eslint-disable-next-line @next/next/no-img-element -- 서버가 준 그림 (data URL)
+                    <img src={s.image} alt="" className={`block w-full ${ASPECT_CLASS[job.aspect]} object-cover`} />
+                  ) : s.status === "loading" ? (
+                    <span className={`block w-full ${ASPECT_CLASS[job.aspect]} animate-pulse bg-line-soft`} />
+                  ) : (
+                    <span className={`flex w-full ${ASPECT_CLASS[job.aspect]} items-center justify-center bg-white text-lg font-bold text-danger`} aria-hidden>
+                      !
+                    </span>
+                  )}
+                </button>
+              </li>
+            ),
+          )}
+          {!allFailed && waiting > 0 && !busy && (
+            <li>
+              <button
+                type="button"
+                onClick={more}
+                aria-label={`${moreLabel}${moreTail}`}
+                className={`press flex w-full ${ASPECT_CLASS[job.aspect]} flex-col items-center justify-center gap-1 rounded-print border border-dashed border-line bg-white px-2 text-center hover:border-ink`}
+              >
+                <span className="text-2xl leading-none text-ink" aria-hidden>
+                  +
+                </span>
+                <span className="break-keep text-sm font-semibold leading-snug text-ink">{moreLabel}</span>
+                {moreTail && <span className="break-keep text-xs leading-snug text-muted">{moreTail.replace(/^ · /, "")}</span>}
+              </button>
+            </li>
+          )}
+        </ul>
+      </div>
+
       {/* 2026-11-25 닭볶음탕: 그린 칸이 모두 실패했으면 유료 "2개 더" 대신 떨어진 칸을 쿠폰으로 한 번에 다시 */}
-      {allFailed ? (
-        trial && failedPay > 0 ? (
+      {allFailed &&
+        (trial && failedPay > 0 ? (
           <p className="text-center text-sm text-muted">같은 내용으로 다시 만들기 · 유료 전용</p>
         ) : (
           <button type="button" onClick={retryFailed} className="press h-12 w-full rounded-btn bg-brand-700 text-base font-semibold text-white hover:bg-brand-800">
             {`같은 내용으로 다시 만들기${failedPay ? tail(`${failedPay}번`) : ""}`}
           </button>
-        )
-      ) : waiting > 0 && !busy && (
-        <button type="button" onClick={more} className="press h-12 w-full rounded-btn border border-line bg-white text-base font-semibold text-ink hover:bg-subtle">
-          {`다른 시안 ${waiting}개 만들기${noFree ? tail(`다시 만들기 ${waiting}번`) : ""}`}
-        </button>
-      )}
+        ))}
 
-      {sel?.image && picked !== null && (
-        <section className="space-y-4 border-t border-line-soft pt-6">
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            <h3 className="text-lg font-bold">{LOOK_INFO[sel.look].name}</h3>
-            <div className="flex flex-wrap items-center gap-2">
-              {retry}
-              <button
-                type="button"
-                onClick={() => void openEdit(picked)}
-                disabled={editing !== null || (trial && !edits.current[picked])}
-                className="press inline-flex h-11 items-center gap-2 rounded-btn border border-line bg-white px-4 text-sm font-semibold text-ink hover:bg-subtle disabled:text-muted"
-              >
-                {editing?.i === picked ? (
-                  <>
-                    <span className="inline-block h-4 w-4 animate-spin rounded-full border-2 border-line border-t-ink" aria-hidden />
-                    {`수정 화면 준비 중 · ${elapsedLabel(now - editing.at)}`}
-                  </>
-                ) : edits.current[picked] ? (
-                  "글자·위치 수정하기"
-                ) : trial ? (
-                  "글자·위치 수정하기 · 유료 전용"
-                ) : (
-                  `글자·위치 수정하기${tail("수정 1번")}`
-                )}
-              </button>
-              <button type="button" onClick={() => void download(picked)} className="press inline-flex h-11 items-center rounded-btn bg-brand-700 px-5 text-sm font-semibold text-white hover:bg-brand-800">
-                다운로드
-              </button>
-            </div>
-          </div>
+      {/* 고른 시안: 이름 → 글자·위치 수정하기(보조) → 이 시안 다시 만들기(글자 버튼). 다운로드는 아래 띠 하나 */}
+      {sel && !allFailed && (
+        <section className="space-y-3">
+          <p className="text-base font-semibold text-ink">{LOOK_INFO[sel.look].name}</p>
+          {ready && view !== null && (
+            <button
+              type="button"
+              onClick={() => void openEdit(view)}
+              disabled={editing !== null || (trial && !edits.current[view])}
+              className="press inline-flex h-12 w-full items-center justify-center gap-2 rounded-btn border border-line bg-white px-4 text-base font-semibold text-ink hover:bg-subtle disabled:text-muted sm:w-auto"
+            >
+              {editing?.i === view ? (
+                <>
+                  <span className="inline-block h-4 w-4 animate-spin rounded-full border-2 border-line border-t-ink" aria-hidden />
+                  {`수정 화면 준비 중 · ${elapsedLabel(now - editing.at)}`}
+                </>
+              ) : edits.current[view] ? (
+                "글자·위치 수정하기"
+              ) : trial ? (
+                "글자·위치 수정하기 · 유료 전용"
+              ) : (
+                `글자·위치 수정하기${tail("수정 1번")}`
+              )}
+            </button>
+          )}
           {editMsg && (
             <p className="text-sm text-danger" role="alert">
               {editMsg}
             </p>
           )}
-          <div className="relative mx-auto max-w-[520px] overflow-hidden rounded-btn bg-white p-2 shadow-object">
-            {/* eslint-disable-next-line @next/next/no-img-element -- 고른 그림 크게 */}
-            <img src={sel.image} alt={`${LOOK_INFO[sel.look].name} 디자인 크게 보기`} className="block w-full" />
-          </div>
+          {redo}
         </section>
+      )}
+
+      {/* 다운로드 = 주 버튼 하나. 휴대폰은 늘 화면 바닥 (만들기 1단계 띠와 같은 자리), 넓으면 이 자리 */}
+      {ready && view !== null && (
+        <div className="fixed inset-x-0 bottom-0 z-10 flex items-center gap-3 border-t border-line bg-white px-5 pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-3 md:static md:border-0 md:p-0">
+          {retry}
+          <button type="button" onClick={() => void download(view)} className="press inline-flex h-12 flex-1 items-center justify-center rounded-btn bg-brand-700 px-6 text-base font-semibold text-white hover:bg-brand-800 active:bg-brand-900 md:flex-none">
+            다운로드
+          </button>
+        </div>
       )}
     </div>
   );
