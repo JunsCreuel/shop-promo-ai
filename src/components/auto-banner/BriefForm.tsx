@@ -99,11 +99,11 @@ const GOODS: Good[] = [
     // 2026-11-25 컨설팅 P0-4: 바로 받는 파일은 화면용 크기라 "A2 420×594mm"는 과장 (실제 인쇄 크기는 편집기의 인쇄용 고화질) → 실제 비율만
     spec: "세로 3:4",
     // 업종을 고르기 전 · 개인 탭 그림 = 열린 업종(음식점·카페) 예시 (2026-11-24 사용자 "미리보기에 맞지 않는 사진": 꽃집·헤어·네일·펫 미용이 나왔음)
-    img: <Img src="/create/looks/food/bleed.webp" className={`h-[84%] w-auto ${shot}`} />,
+    img: <OnWall src="/create/looks/food/bleed.webp" />,
     imgFor: {
-      food: <Img src="/create/looks/food/darktable.webp" className={`h-[84%] w-auto ${shot}`} />,
-      cafe: <Img src="/create/looks/cafe/studio.webp" className={`h-[84%] w-auto ${shot}`} />,
-      fitness: <Img src="/create/looks/fitness/promolist.webp" className={`h-[84%] w-auto ${shot}`} />,
+      food: <OnWall src="/create/looks/food/darktable.webp" />,
+      cafe: <OnWall src="/create/looks/cafe/studio.webp" />,
+      fitness: <OnWall src="/create/looks/fitness/promolist.webp" />,
     },
   },
   {
@@ -123,12 +123,12 @@ const GOODS: Good[] = [
     kind: "온라인",
     name: "웹 광고배너",
     spec: "가로 16:9",
-    img: <Img src="/create/goods/web-cafe.webp" className={`w-[90%] ${shot}`} />,
+    img: <InBrowser src="/create/goods/web-cafe.webp" />,
     // 2026-11-24 업종별 예시 (실제 엔진, 가짜 가게): 음식점 매거진 커버 · 카페 매거진 커버 · 헬스 모델 크게
     imgFor: {
-      food: <Img src="/create/goods/web-food.webp" className={`w-[90%] ${shot}`} />,
-      cafe: <Img src="/create/goods/web-cafe.webp" className={`w-[90%] ${shot}`} />,
-      fitness: <Img src="/create/goods/web-fitness.webp" className={`w-[90%] ${shot}`} />,
+      food: <InBrowser src="/create/goods/web-food.webp" />,
+      cafe: <InBrowser src="/create/goods/web-cafe.webp" />,
+      fitness: <InBrowser src="/create/goods/web-fitness.webp" />,
     },
   },
   {
@@ -136,12 +136,12 @@ const GOODS: Good[] = [
     kind: "온라인",
     name: "인스타 피드",
     spec: "1:1 · 4:5",
-    img: <Img src="/create/goods/sns-food.webp" className={`w-[80%] ${shot}`} />,
+    img: <InPhone src="/create/goods/sns-food.webp" />,
     // 2026-11-24 업종별 예시: 음식점 한상 다크 · 카페 질감 접사 · 헬스 체크·가격 줄 (사용자가 고름)
     imgFor: {
-      food: <Img src="/create/goods/sns-food.webp" className={`w-[80%] ${shot}`} />,
-      cafe: <Img src="/create/goods/sns-cafe.webp" className={`w-[80%] ${shot}`} />,
-      fitness: <Img src="/create/goods/sns-fitness.webp" className={`w-[80%] ${shot}`} />,
+      food: <InPhone src="/create/goods/sns-food.webp" />,
+      cafe: <InPhone src="/create/goods/sns-cafe.webp" />,
+      fitness: <InPhone src="/create/goods/sns-fitness.webp" />,
     },
   },
   // 블로그 사진 (2026-11-20 P-035): 누르면 따로 만드는 화면으로. 그림 = 실제 사이트에서 정보성 예시 글(집에서 라떼 만드는 법)로 그린 사진 두 장
@@ -150,16 +150,11 @@ const GOODS: Good[] = [
     kind: "온라인",
     name: "블로그 사진",
     spec: "정보성 글 · 사진 3~6장",
-    img: (
-      <>
-        <Img src="/create/goods/blogphoto-latte.webp" className={`absolute w-[70%] -translate-x-[10%] -translate-y-[18%] ${shot}`} />
-        <Img src="/create/goods/blogphoto-grinder.webp" className={`absolute w-[70%] translate-x-[10%] translate-y-[18%] ${shot}`} />
-      </>
-    ),
+    img: <InPhone blog src="/create/goods/blogphoto-latte.webp" />,
     // 카페는 기본 그림(라떼·그라인더) 그대로, 음식점·헬스는 정보성 글로 그린 사진 두 장
     imgFor: {
-      food: <BlogPair a="/create/goods/blogphoto-food-stew.webp" b="/create/goods/blogphoto-food-clam.webp" />,
-      fitness: <BlogPair a="/create/goods/blogphoto-fitness-dumbbell.webp" b="/create/goods/blogphoto-fitness-rack.webp" />,
+      food: <InPhone blog src="/create/goods/blogphoto-food-stew.webp" />,
+      fitness: <InPhone blog src="/create/goods/blogphoto-fitness-dumbbell.webp" />,
     },
   },
   // 메뉴판 (2026-11-21 열림, productRules MENU_OPEN): 그림 = 메뉴판 시험 결과 국밥 차림표 · 카페 격자형
@@ -1019,13 +1014,71 @@ function Pair({ a, b }: { a: string; b: string }) {
   );
 }
 
-/** 블로그 사진 두 장 (가로 4:3, 기본 블로그 카드와 같은 겹침) */
-function BlogPair({ a, b }: { a: string; b: string }) {
+/*
+ * 상품 칸 표지 = "쓰이는 모습" 틀 (P-013 점검 4-3 A안, 그림 0장): 지금 업종 예시 그림을 화면 코드로 벽·휴대폰·브라우저 틀에 넣는다.
+ * 무엇이 나오는지(우리 결과물)와 어디에 쓰는지(벽·휴대폰·노트북)를 한 칸에. 틀은 모두 ink·line 무채색, 기울이지 않음.
+ */
+/** 포스터 = 벽에 붙인 종이 (위 가운데 테이프 한 줄) */
+function OnWall({ src }: { src: string }) {
   return (
-    <>
-      <Img src={a} className={`absolute w-[70%] -translate-x-[10%] -translate-y-[18%] ${shot}`} />
-      <Img src={b} className={`absolute w-[70%] translate-x-[10%] translate-y-[18%] ${shot}`} />
-    </>
+    <span className="relative block h-[82%]">
+      <Img src={src} className={`h-full w-auto ${shot}`} />
+      <span className="absolute -top-1.5 left-1/2 h-3 w-10 -translate-x-1/2 border border-line-soft bg-white/80" aria-hidden />
+    </span>
+  );
+}
+
+/** 인스타 피드 · 블로그 = 휴대폰 화면 (아래는 칸 밖으로 잘림). feed = 프로필 줄 + 정사각 그림 + 아이콘 줄, blog = 글 줄 + 그림 + 글 줄 */
+function InPhone({ src, blog = false }: { src: string; blog?: boolean }) {
+  const line = (w: string) => <span className={`block h-1.5 rounded-full bg-line ${w}`} />;
+  return (
+    <span className="absolute left-1/2 top-[7%] block w-[72%] -translate-x-1/2 overflow-hidden rounded-panel border-4 border-ink bg-white">
+      {blog ? (
+        <span className="block space-y-1.5 px-2.5 pb-2 pt-3">
+          {line("w-4/5 bg-ink/70")}
+          {line("w-full")}
+          {line("w-3/4")}
+        </span>
+      ) : (
+        <span className="flex items-center gap-1.5 px-2 py-1.5">
+          <span className="h-3.5 w-3.5 shrink-0 rounded-full bg-line" />
+          {line("w-10")}
+        </span>
+      )}
+      <Img src={src} className={`block w-full object-cover ${blog ? "aspect-[4/3]" : "aspect-square"}`} />
+      {blog ? (
+        <span className="block space-y-1.5 px-2.5 pb-10 pt-2">
+          {line("w-full")}
+          {line("w-5/6")}
+          {line("w-2/3")}
+        </span>
+      ) : (
+        <span className="flex gap-2 px-2 pb-10 pt-1.5 text-ink" aria-hidden>
+          <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2"><path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z" /></svg>
+          <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2"><path d="M20 12a8 8 0 0 1-11.6 7.1L4 20l1-4.2A8 8 0 1 1 20 12z" /></svg>
+          <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2"><path d="M21 3 10 14M21 3l-7 18-4-7-7-4z" /></svg>
+        </span>
+      )}
+    </span>
+  );
+}
+
+/** 웹 광고배너 = 브라우저 창 (위 점 세 개 막대 + 배너 + 아래 글 줄) */
+function InBrowser({ src }: { src: string }) {
+  return (
+    <span className="block w-[92%] overflow-hidden rounded-btn border border-line bg-white shadow-object">
+      <span className="flex items-center gap-1 border-b border-line-soft px-2 py-1.5">
+        <span className="h-1.5 w-1.5 rounded-full bg-line" />
+        <span className="h-1.5 w-1.5 rounded-full bg-line" />
+        <span className="h-1.5 w-1.5 rounded-full bg-line" />
+        <span className="ml-1.5 h-2 flex-1 rounded-full bg-subtle" />
+      </span>
+      <Img src={src} className="block w-full" />
+      <span className="block space-y-1.5 p-2.5">
+        <span className="block h-1.5 w-2/3 rounded-full bg-line-soft" />
+        <span className="block h-1.5 w-1/2 rounded-full bg-line-soft" />
+      </span>
+    </span>
   );
 }
 
