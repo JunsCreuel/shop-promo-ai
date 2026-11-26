@@ -1271,13 +1271,17 @@ export default function AutoCreate({ initialName = "", initialIndustry = "", per
             {/* 새 엔진 상품은 만드는 과정 패널이 "찾는 중·만드는 중"을 보여 주므로 여기서는 결과만 */}
             {!(make && research?.status === "loading") && <ResearchStatus state={research} />}
             {/* 분석이 실패하면 진행 패널만 멈춰 있고 이유가 안 보였음 (2026-11-20) → 실패·꺼짐은 늘 보여 주고 다시 시도 */}
-            {!(make && ai.status === "loading") && <AiStatus ai={ai} onRetry={submit} />}
+            {/* 새 엔진 상품(make)은 분석 실패·꺼짐을 진행 패널이 "디자인을 시작하지 못했어요 · 다시 시도"로 보인다
+                (P-013 점검: 여기 "기본 배치로 만들었어요"·"간단 읽기로 만든 시안"은 새 엔진에선 아무것도 안 그려져 틀린 말이었음) */}
+            {!(make && (ai.status === "loading" || ai.status === "off" || ai.status === "error")) && <AiStatus ai={ai} onRetry={submit} />}
           </div>
         )}
         {make && (
           <MakeProgress
             summary={make.summary}
             startedAt={make.at}
+            onRetry={submit}
+            failMsg={ai.status === "error" ? ai.message : undefined}
             steps={makeSteps({
               photos: make.photos,
               research: research?.status ?? null,

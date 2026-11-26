@@ -29,8 +29,10 @@ function Mark({ state }: { state: Step["state"] }) {
 
 const TEXT: Record<Step["state"], string> = { done: "text-body", doing: "font-semibold text-ink", wait: "text-faint", fail: "text-danger" };
 
-export function MakeProgress({ summary, startedAt, steps }: { summary: string; startedAt: number; steps: Step[] }) {
+/** onRetry: 문구·배치를 정하지 못해 그리기를 시작하지 못했을 때 "다시 시도" (P-013 점검: 시간이 0:00 에서 멈추고 다음 길이 없었음) */
+export function MakeProgress({ summary, startedAt, steps, onRetry, failMsg }: { summary: string; startedAt: number; steps: Step[]; onRetry?: () => void; failMsg?: string }) {
   const running = steps.some((s) => s.state === "doing" || s.sub?.some((x) => x.state === "doing"));
+  const planFailed = steps.some((s) => s.id === "plan" && s.state === "fail");
   const [now, setNow] = useState(() => Date.now());
   useEffect(() => {
     if (!running) return;
@@ -46,16 +48,28 @@ export function MakeProgress({ summary, startedAt, steps }: { summary: string; s
           <span className={`h-2 w-2 shrink-0 rounded-full ${running ? "animate-pulse bg-brand-500" : "bg-ink"}`} aria-hidden />
           <span className="truncate">{summary}</span>
         </span>
-        <span className="text-sm text-muted tabular-nums">
+        <span className={`text-sm tabular-nums ${planFailed && !running ? "text-danger" : "text-muted"}`}>
           {running ? (
             <>
               만드는 중 · <b className="font-semibold text-ink">{elapsedLabel(now - startedAt)}</b>
             </>
+          ) : planFailed ? (
+            // 시작도 못 했으면 걸린 시간(0:00)은 뜻이 없어 빼고 무엇이 안 됐는지만
+            last.label
           ) : (
             `${last.label} · ${elapsedLabel(now - startedAt)}`
           )}
         </span>
       </div>
+      {!running && planFailed && onRetry && (
+        <div className="flex flex-wrap items-center justify-between gap-3 border-t border-line-soft px-4 py-3">
+          {/* 서버가 알려 준 까닭이 있으면 (예: 남은 횟수) 그대로 한 줄 */}
+          {failMsg && <p className="min-w-0 break-keep text-sm text-body">{failMsg}</p>}
+          <button type="button" onClick={onRetry} className="press inline-flex h-11 items-center rounded-btn border border-line bg-white px-4 text-sm font-semibold text-ink hover:bg-subtle">
+            다시 시도
+          </button>
+        </div>
+      )}
       {running && (
         <ol className="space-y-0 border-t border-line-soft px-4 py-3">
           {steps.map((s, i) => (

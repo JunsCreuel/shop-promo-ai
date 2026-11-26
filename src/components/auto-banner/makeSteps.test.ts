@@ -41,6 +41,10 @@ describe("만드는 과정 단계", () => {
     expect(states(makeSteps({ ...base, analyzing: false, planFailed: true }))[1]).toBe("fail:문구와 배치를 정하지 못했어요");
   });
 
+  it("문구·배치를 정하지 못하면 디자인도 대기가 아니라 실패로 끝난다 (멈춘 것처럼 보이지 않게)", () => {
+    expect(states(makeSteps({ ...base, analyzing: false, planFailed: true })).at(-1)).toBe("fail:디자인을 시작하지 못했어요");
+  });
+
   it("걸린 시간 표시", () => {
     expect(elapsedLabel(0)).toBe("0:00");
     expect(elapsedLabel(12_400)).toBe("0:12");

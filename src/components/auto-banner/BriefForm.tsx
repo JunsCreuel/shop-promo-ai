@@ -389,12 +389,11 @@ export function BriefForm(p: Props) {
         type="button"
         onClick={() => {
           p.onSize(g.id);
-          // 인스타 피드는 비율을 마저 고르도록 펴 둔다
-          if (g.id !== "sns") {
-            fold("goods", true);
-            // 개인 탭은 상품이 마지막 묶음 → 바로 2단계로
-            if (p.personal) advance();
-          }
+          // 고르면 한 줄로 접는다. 인스타 피드는 접힌 줄 바로 아래 비율(1:1·4:5)을 보여 주고 거기서 마저 고름
+          // (P-013 점검: 예전엔 칸 격자 맨 아래에 비율 버튼이 나와 휴대폰에서 아래 띠 뒤에 숨어 안 보였음)
+          fold("goods", true);
+          // 개인 탭은 상품이 마지막 묶음 → 바로 2단계로 (인스타는 비율을 고르면 넘어감)
+          if (p.personal && g.id !== "sns") advance();
         }}
         disabled={Boolean(lock)}
         aria-pressed={on}
@@ -448,6 +447,9 @@ export function BriefForm(p: Props) {
   const goodName = (p.personal && PERSONAL_GOODS.find((x) => x.id === good.id)?.name) || good.name;
   const goodSpec = p.size === "sns45" ? "4:5" : p.size === "sns" ? "1:1" : ((p.personal && PERSONAL_GOODS.find((x) => x.id === good.id)?.spec) || good.spec);
   const summary = [industry, goodName, purpose].filter(Boolean).join(" · ");
+  // 아래 띠: 상품을 고른 뒤(1단계에서 접힘 · 2단계)에만 상품 이름 · 업종을 고르기 전 1단계는 "다음" 잠금
+  const goodsChosen = p.step === 2 || folded.goods;
+  const needIndustry = p.step === 1 && !p.personal && !p.brief.industry;
   const goodValue = (
     <span className="min-w-0 break-keep text-base font-semibold text-ink">
       {goodName} <span className="font-semibold tabular-nums text-muted">{goodSpec}</span>
@@ -477,38 +479,55 @@ export function BriefForm(p: Props) {
         </svg>
       </button>
     ) : null;
+  // 사진 칸 조각 (P-013 점검: 사장님 사진이 "더 넣기" 안 2화면 아래에 숨어 있었음 → 넣을 사진은 "무엇을 알릴까요?" 바로 아래, 메뉴판·전단 사진과 "사진으로 내용 채우기"는 더 넣기)
+  const ownPhotoGroup = (
+    <PhotoGroup title={person ? "소개할 분 사진" : `${goodName}에 넣을 사진`} items={p.photos} max={3} onAdd={() => photoRef.current?.click()} onRemove={(i) => {
+      URL.revokeObjectURL(p.photos[i]);
+      p.onPhotos(p.photos.filter((_, j) => j !== i));
+    }} />
+  );
+  const docPhotoGroup = <PhotoGroup title="메뉴판·가격표·전단" items={p.docs} max={3} onAdd={() => docRef.current?.click()} onRemove={p.onRemoveDoc} />;
+  // 사진 편집기 (2026-11-20 P-030). 사람 소개면 사진 속 인물을 다시 그리지 않게 스튜디오 사진은 뺌. 사진을 넣어야 보인다
+  const photoTools = (
+    <PhotoTools photos={p.photos} account={p.account ?? null} noRedraw={person} onReplace={(i, src) => {
+      URL.revokeObjectURL(p.photos[i]);
+      p.onPhotos(p.photos.map((x, j) => (j === i ? src : x)));
+    }} />
+  );
+  const fillRow = (
+    <div className="mt-3 flex flex-wrap items-center gap-3">
+      <button
+        type="button"
+        onClick={p.onFill}
+        disabled={p.filling || p.photos.length + p.docs.length === 0}
+        className="press inline-flex h-10 items-center gap-2 rounded-btn border border-line bg-white px-4 text-sm font-semibold text-ink hover:border-ink disabled:cursor-not-allowed disabled:opacity-40"
+      >
+        {p.filling && <span className="inline-block h-3.5 w-3.5 animate-spin rounded-full border-2 border-line border-t-ink" aria-hidden />}
+        사진으로 내용 채우기
+      </button>
+      {p.fillMsg && (
+        <p className="text-sm text-danger" role="alert">
+          {p.fillMsg}
+        </p>
+      )}
+    </div>
+  );
+  // 파일 고르기 칸은 늘 하나씩 (사진 칸이 더 넣기에 접혀 있어도 버튼이 동작하게)
+  const fileInputs = (
+    <>
+      <input ref={photoRef} type="file" accept="image/*" multiple className="hidden" onChange={(e) => addPhotos(e.target.files)} />
+      <input ref={docRef} type="file" accept="image/*" multiple className="hidden" onChange={(e) => p.onDocs(e.target.files)} />
+    </>
+  );
+  // 사람 소개(사진 꼭 필요)는 예전처럼 한 묶음
   const photoRow = (
     <>
       <div className="grid gap-3 sm:grid-cols-2">
-        <PhotoGroup title={person ? "소개할 분 사진" : `${goodName}에 넣을 사진`} items={p.photos} max={3} onAdd={() => photoRef.current?.click()} onRemove={(i) => {
-          URL.revokeObjectURL(p.photos[i]);
-          p.onPhotos(p.photos.filter((_, j) => j !== i));
-        }} />
-        <PhotoGroup title="메뉴판·가격표·전단" items={p.docs} max={3} onAdd={() => docRef.current?.click()} onRemove={p.onRemoveDoc} />
+        {ownPhotoGroup}
+        {docPhotoGroup}
       </div>
-      {/* 사진 편집기 (2026-11-20 P-030). 사람 소개면 사진 속 인물을 다시 그리지 않게 스튜디오 사진은 뺌 */}
-      <PhotoTools photos={p.photos} account={p.account ?? null} noRedraw={person} onReplace={(i, src) => {
-        URL.revokeObjectURL(p.photos[i]);
-        p.onPhotos(p.photos.map((x, j) => (j === i ? src : x)));
-      }} />
-      <input ref={photoRef} type="file" accept="image/*" multiple className="hidden" onChange={(e) => addPhotos(e.target.files)} />
-      <input ref={docRef} type="file" accept="image/*" multiple className="hidden" onChange={(e) => p.onDocs(e.target.files)} />
-      <div className="mt-3 flex flex-wrap items-center gap-3">
-        <button
-          type="button"
-          onClick={p.onFill}
-          disabled={p.filling || p.photos.length + p.docs.length === 0}
-          className="press inline-flex h-10 items-center gap-2 rounded-btn border border-line bg-white px-4 text-sm font-semibold text-ink hover:border-ink disabled:cursor-not-allowed disabled:opacity-40"
-        >
-          {p.filling && <span className="inline-block h-3.5 w-3.5 animate-spin rounded-full border-2 border-line border-t-ink" aria-hidden />}
-          사진으로 내용 채우기
-        </button>
-        {p.fillMsg && (
-          <p className="text-sm text-danger" role="alert">
-            {p.fillMsg}
-          </p>
-        )}
-      </div>
+      {photoTools}
+      {fillRow}
     </>
   );
 
@@ -557,7 +576,6 @@ export function BriefForm(p: Props) {
                     return g ? goodCard(g, x.name, x.spec) : null;
                   })}
                 </div>
-                {snsRatio}
               </Row>
             )
           ) : (
@@ -617,7 +635,6 @@ export function BriefForm(p: Props) {
                     <div className={GOODS_GRID} role="group" aria-label="만들 것">
                       {GOODS.filter((g) => !g.hideFor?.includes(p.brief.industry) && !isSoon(g)).map((g) => goodCard(g))}
                     </div>
-                    {snsRatio}
                     {soonGoods.length > 0 && (
                       <p className="mt-5 text-sm text-muted">
                         <span className="mr-1.5 font-semibold text-body">{UPCOMING_LABEL}</span>
@@ -728,12 +745,21 @@ export function BriefForm(p: Props) {
               maxLength={CONTENT_MAX}
               onChange={(e) => p.onBrief({ content: e.target.value })}
               rows={4}
-              placeholder={ex.content}
+              // 자리 글 = 1단계에서 고른 상황의 예시 (P-013 점검: 업종 공통 예시라 "신메뉴 출시"를 골라도 "얼큰 순두부 정식"이 보였음)
+              placeholder={sit && SITUATION_EXAMPLE[sit.id] ? `예) ${SITUATION_EXAMPLE[sit.id]}` : ex.content}
               aria-label="알릴 내용"
               aria-invalid={bad("알릴 내용")}
               className="w-full resize-y rounded-btn border border-line bg-white px-4 py-3 text-base leading-relaxed outline-none placeholder:text-faint focus:border-2 focus:border-ink aria-[invalid=true]:border-danger"
             />
           </Row>
+
+          {/* 넣을 사진은 알릴 내용 바로 아래 (P-013). 사람 소개는 아래 필수 사진 묶음으로 */}
+          {!person && (
+            <Row title="사진" optional count={`${p.photos.length}/3`}>
+              <div className="grid gap-3 sm:grid-cols-2">{ownPhotoGroup}</div>
+              {photoTools}
+            </Row>
+          )}
 
           {form.menus && (
             <Row title={form.menus} count={`${p.shop.menus.filter((m) => m.name.trim()).length}/8`}>
@@ -779,6 +805,7 @@ export function BriefForm(p: Props) {
             </Row>
           )}
 
+          {fileInputs}
           {/* 나머지는 접어 둔다 (2026-11-25 컨설팅 "필요할 때 연다") */}
           <section className="border-t border-line-soft py-5">
             <button type="button" onClick={() => setMore((v) => !v)} aria-expanded={more} className="press flex h-12 w-full items-center justify-between rounded-btn border border-line bg-white px-4 text-left text-sm font-semibold text-body hover:border-ink">
@@ -801,8 +828,9 @@ export function BriefForm(p: Props) {
                 </div>
               </Row>
               {!person && (
-                <Row title="사진" optional count={`${p.photos.length + p.docs.length}/6`}>
-                  {photoRow}
+                <Row title="메뉴판·가격표·전단" optional count={`${p.docs.length}/3`}>
+                  <div className="grid gap-3 sm:grid-cols-2">{docPhotoGroup}</div>
+                  {fillRow}
                 </Row>
               )}
               <Row title="크게 그릴 것" optional count={`${p.brief.model.length}/${MODEL_MAX}`}>
@@ -886,16 +914,24 @@ export function BriefForm(p: Props) {
         )}
         <div className="flex items-center justify-between gap-4">
           <div className="min-w-0">
+            {/* 상품을 고르기 전에는 미리 골라 둔 "포스터"를 보이지 않는다 (P-013 점검: 업종을 묻는 첫 화면부터 띠에 포스터가 보여 헷갈렸음) */}
             <p className="truncate text-base font-semibold text-ink">
-              {goodName} <span className="hidden font-semibold tabular-nums sm:inline">{goodSpec}</span>
+              {goodsChosen ? (
+                <>
+                  {goodName} <span className="hidden font-semibold tabular-nums sm:inline">{goodSpec}</span>
+                </>
+              ) : (
+                industry
+              )}
             </p>
             {/* 1단계 = 고른 업종·홍보, 2단계 = "만들기"로 무엇이 한 번 줄어드는지 (P-003 M10: "다음"은 쓰지 않는데 650크레딧이 보였음 · 단위는 이용 횟수) */}
-            <p className="truncate text-sm text-muted">{p.step === 2 && p.useLabel ? p.useLabel : [industry, purpose].filter(Boolean).join(" · ")}</p>
+            <p className="truncate text-sm text-muted">{p.step === 2 && p.useLabel ? p.useLabel : [goodsChosen ? industry : null, purpose].filter(Boolean).join(" · ")}</p>
           </div>
           <div className="flex shrink-0 items-center gap-4 sm:gap-5">
             <button
               type="submit"
-              disabled={p.step === 2 && p.locked}
+              // 업종을 고르기 전에는 "다음"을 누를 수 없다 (P-013 점검: 눌리고 나서 오류가 났음)
+              disabled={(p.step === 2 && p.locked) || needIndustry}
               aria-busy={p.busy}
               aria-label={p.busy ? "만드는 중인 결과 보기" : undefined}
               className="press inline-flex h-12 items-center justify-center gap-2 rounded-btn bg-brand-700 px-7 text-base font-bold text-white hover:bg-brand-800 active:bg-brand-900 disabled:cursor-not-allowed disabled:bg-brand-300 sm:px-11"
