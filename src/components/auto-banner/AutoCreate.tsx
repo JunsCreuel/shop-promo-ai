@@ -17,7 +17,7 @@ import { PALETTES, withAccent } from "./palettes";
 import { STYLE_IDS, STYLE_PRESETS, orientationOf, type StyleId } from "./presets";
 import { moodFrom, parsePrompt, type Parsed } from "./parse";
 import { clearPrompt, peekPrompt } from "./promptStore";
-import { clearLoginReturn, markLoginReturn, peekLoginReturn, readFormDraft, saveFormDraft } from "./formDraft";
+import { clearLoginReturn, clearOrderDraft, markLoginReturn, peekLoginReturn, readFormDraft, readOrderDraft, saveFormDraft, saveOrderDraft } from "./formDraft";
 import { LOGIN_PATH } from "@/lib/auth/constants";
 import { clearPendingOrder, readPendingOrder, savePendingOrder } from "./pendingOrder";
 import { PhotoFirst } from "./PhotoFirst";
@@ -153,12 +153,14 @@ function mergeShop(prev: ShopInput, p: Parsed): ShopInput {
 /** 크기는 하나만: 문장·AI 가 여러 개를 말해도 첫 번째만 쓴다 */
 const one = (sizes: string[] | undefined) => (sizes?.length ? sizes.slice(0, 1) : undefined);
 
-export default function AutoCreate({ initialName = "", initialIndustry = "", personal = false, initialCredits, initialDesignId, initialShop, owner = "" }: { initialName?: string; initialIndustry?: string; personal?: boolean; initialCredits?: CreditStatus | null; initialDesignId?: string | null; initialShop?: ShopProfile; /** 로그인한 계정 (3단계 이어서 하기를 계정별로, P-008 R2) */ owner?: string }) {
+export default function AutoCreate({ initialName = "", initialIndustry = "", personal = false, initialCredits, initialDesignId, initialShop, owner = "", resumeDraft = false }: { initialName?: string; initialIndustry?: string; personal?: boolean; initialCredits?: CreditStatus | null; initialDesignId?: string | null; initialShop?: ShopProfile; /** 로그인한 계정 (3단계 이어서 하기를 계정별로, P-008 R2) */ owner?: string; /** 내 디자인·메뉴의 "이어서 만들기"로 옴 (?draft=1, P-013 ②) */ resumeDraft?: boolean }) {
   const router = useRouter();
   // 첫 화면에서 넘어온 입력 (새로고침하면 없음)
   const [handoff] = useState(() => peekPrompt());
   // 같은 탭에서 쓰던 주문서 (메뉴판·쿠폰 등 다른 화면에 갔다가 뒤로 오면, 2026-11-25 컨설팅 P0-2). 첫 화면 문장이나 내 디자인으로 왔으면 새로
-  const [draft] = useState(() => (!handoff && !initialDesignId ? readFormDraft() : null));
+  // 이어서 만들기 (P-013 ②): 탭을 닫았다 와도 이 계정이 2단계까지 적던 주문서 (7일, 전화·주소는 마이페이지 가게 정보로 다시 채움)
+  const [saved] = useState(() => (!handoff && !initialDesignId && resumeDraft ? readOrderDraft(owner) : null));
+  const [draft] = useState(() => saved ?? (!handoff && !initialDesignId ? readFormDraft() : null));
   // 로그인 전 "만들기"를 누르고 로그인하고 돌아옴 (P-013 ①): 적은 것 그대로 2단계부터, 넣은 사진도 (같은 탭 메모리)
   const [loginBack] = useState(() => (draft && owner ? peekLoginReturn() : null));
   // 3단계(사진·글 확인)에서 나갔다 온 주문 — 같은 계정·쿠폰 기한 안이면 3단계부터 다시 (P-008 R2 2026-11-25, 차감은 이미 2단계에서 됨)
@@ -166,11 +168,15 @@ export default function AutoCreate({ initialName = "", initialIndustry = "", per
   const [first] = useState(() => (handoff?.go ? parsePrompt(handoff.text) : null));
   const [text, setText] = useState(handoff?.text ?? "");
   const [photos, setPhotos] = useState<string[]>(handoff?.photos ?? loginBack?.photos ?? []);
+  // 초안이 있으면 그 탭(가게/개인)으로, 없으면 가입 질문의 답
+  const personalNow = draft ? draft.mode === "personal" : personal;
   const [opt, setOpt] = useState<AutoOptions>(() => {
     const base = { ...DEFAULT_OPTIONS, ...(handoff?.opt ?? {}) };
     // 첫 화면에서 직접 고른 값이 문장보다 먼저
     const fromText = Object.fromEntries(Object.entries(first?.opt ?? {}).filter(([k]) => !handoff?.touched.includes(k as keyof AutoOptions)));
-    const merged = { ...base, ...fromText };
+    // 초안에 남은 상품·목적 (상황을 고를 때 골라 둔 것, P-013)
+    const fromDraft = { ...(draft?.purpose ? { purpose: draft.purpose } : {}), ...(draft?.size && BANNER_SIZES.some((b) => b.id === draft.size) ? { sizes: [draft.size] } : {}) };
+    const merged = { ...base, ...fromText, ...fromDraft };
     const sizes = one(merged.sizes) ?? DEFAULT_OPTIONS.sizes;
     // 요금제에서 못 쓰는 스타일·크기를 골라 왔으면 쓸 수 있는 것으로 바꾼다
     const plan = initialCredits && !initialCredits.unlimited ? initialCredits.plan : null;
@@ -178,14 +184,14 @@ export default function AutoCreate({ initialName = "", initialIndustry = "", per
     return {
       ...merged,
       // 개인으로 시작하면 개인 탭 상품(블로그 포스팅 사진 · 웹 배너 · 온라인 홍보물) 가운데서 (2026-11-24)
-      sizes: personal && !PERSONAL_SIZES.includes(allowed[0] ?? "") ? ["sns"] : allowed,
+      sizes: personalNow && !PERSONAL_SIZES.includes(allowed[0] ?? "") ? ["sns"] : allowed,
       // 스타일은 고르지 않는다: 시안 4장이 서로 다른 스타일로 나온다 (2026-10-27 사용자 지시)
       preset: "auto",
     };
   });
   // 가게 이름은 미리 채우지 않는다 (2026-11-22 사용자 "여기에 내 이름이 왜 들어가 있지, 빼 줬으면": 가입 질문의 "이름이나 업장명" 답이 그대로 포스터 글이 됨). 업종만 미리 채운다
   // 가게 이름·전화는 마이페이지에서 저장한 가게 정보로 미리 채운다 (2026-11-22 결정 15, 가입 질문 답은 쓰지 않음)
-  const [shop, setShop] = useState<ShopInput>(() => draft?.shop ?? ({ ...(first ? mergeShop(EMPTY_SHOP, first) : EMPTY_SHOP), ...(initialName && !first?.shop.name ? { name: initialName } : {}), ...(initialShop?.phone && !first?.shop.phone ? { phone: initialShop.phone } : {}) }));
+  const [shop, setShop] = useState<ShopInput>(() => (draft ? { ...draft.shop, phone: draft.shop.phone || initialShop?.phone || "" } : null) ?? ({ ...(first ? mergeShop(EMPTY_SHOP, first) : EMPTY_SHOP), ...(initialName && !first?.shop.name ? { name: initialName } : {}), ...(initialShop?.phone && !first?.shop.phone ? { phone: initialShop.phone } : {}) }));
 
   const [parsed, setParsed] = useState<Parsed | null>(first);
   const [optionsOpen, setOptionsOpen] = useState(false);
@@ -193,14 +199,14 @@ export default function AutoCreate({ initialName = "", initialIndustry = "", per
   const [fontsTick, setFontsTick] = useState(0);
   const [ai, setAi] = useState<AiState>({ status: "idle" });
   // 입력 양식 (가게 이름·메뉴·혜택 등은 shop, 업종·알릴 내용·주소·등장 인물은 brief)
-  const [brief, setBrief] = useState<Brief>(() => (draft?.brief ? { ...draft.brief, copyMode: "auto" } : null) ?? ({ ...EMPTY_BRIEF, address: initialShop?.address ?? "", content: handoff?.text ?? "", industry: INDUSTRIES.some((i) => i.id === initialIndustry) && !CLOSED_INDUSTRIES.has(initialIndustry as IndustryId) ? (initialIndustry as Brief["industry"]) : "" }));
+  const [brief, setBrief] = useState<Brief>(() => (draft?.brief ? { ...draft.brief, copyMode: "auto", address: draft.brief.address || initialShop?.address || "" } : null) ?? ({ ...EMPTY_BRIEF, address: initialShop?.address ?? "", content: handoff?.text ?? "", industry: INDUSTRIES.some((i) => i.id === initialIndustry) && !CLOSED_INDUSTRIES.has(initialIndustry as IndustryId) ? (initialIndustry as Brief["industry"]) : "" }));
   const [missing, setMissing] = useState<string[]>([]);
   // 가게 ↔ 개인 탭 (2026-11-24 사용자): 처음은 가입 질문의 답, 가게를 하는 사람도 개인으로 만들 수 있다
   const [mode, setMode] = useState<"shop" | "personal">(draft?.mode ?? (personal ? "personal" : "shop"));
   // 고르는 화면(넓은 주문서) → 만들기를 누르면 결과 화면. 내 디자인에서 열면 바로 결과 화면
   const [step, setStep] = useState<"form" | "result">(initialDesignId || resume ? "result" : "form");
   // 주문서 1 무엇을 만들까요 · 2 무엇을 알릴까요 (2026-11-25 사용자 "지금 바로 3단계로", 3 = 만들기 뒤 사진·글 확인)
-  const [formStep, setFormStep] = useState<1 | 2>(loginBack ? 2 : 1);
+  const [formStep, setFormStep] = useState<1 | 2>(loginBack || saved ? 2 : 1);
   useEffect(() => {
     if (loginBack) clearLoginReturn();
   }, [loginBack]);
@@ -209,8 +215,12 @@ export default function AutoCreate({ initialName = "", initialIndustry = "", per
     window.scrollTo({ top: 0 });
   };
   useEffect(() => {
-    if (step === "form") saveFormDraft(shop, brief, mode);
-  }, [shop, brief, mode, step]);
+    if (step !== "form") return;
+    const d = { shop, brief, mode, size: opt.sizes[0], purpose: opt.purpose };
+    saveFormDraft(d);
+    // 이어서 만들기 (P-013 ②): 2단계까지 왔고 이 화면에서 아직 주문하지 않았으면 이 기기에 계정별로 (주문하면 runAi 가 지움)
+    if (owner && formStep === 2 && ai.status === "idle") saveOrderDraft(owner, d);
+  }, [shop, brief, mode, step, opt.sizes, opt.purpose, owner, formStep, ai.status]);
   const [fill, setFill] = useState<{ busy: boolean; msg: string | null }>({ busy: false, msg: null });
   // 메뉴판·가격표·전단 사진 (AI 가 읽음, 배너에는 안 들어감)
   const [menuImages, setMenuImages] = useState<string[]>(() => loginBack?.docs ?? []);
@@ -323,6 +333,8 @@ export default function AutoCreate({ initialName = "", initialIndustry = "", per
       if (plan.mode === "style") void start(id, { ...plan, status: "done", photoStatus: "idle", regen: 0 }, o);
       return;
     }
+    // 주문이 들어갔다 → 이어서 만들기 초안은 지운다 (3단계부터는 P-008 R2 이어서 하기가 맡음)
+    clearOrderDraft();
     const next = mergeOpt(o, r.result, ruleSizes);
     setShop((s) => mergeAi(s, r.result.shop));
     setOpt(next);
@@ -580,7 +592,7 @@ export default function AutoCreate({ initialName = "", initialIndustry = "", per
    * (로그인 전엔 "무료 체험 1건 사용" 같은 꼬리가 없어서, 무엇이 줄어드는지 보고 한 번 더 누르게).
    */
   function toLogin() {
-    saveFormDraft(shop, brief, mode);
+    saveFormDraft({ shop, brief, mode, size: opt.sizes[0], purpose: opt.purpose });
     markLoginReturn(photos, menuImages);
     router.push(`${LOGIN_PATH}?next=${encodeURIComponent("/create")}`);
   }

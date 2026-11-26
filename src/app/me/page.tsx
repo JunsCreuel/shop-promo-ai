@@ -28,7 +28,7 @@ export default async function MePage() {
   const industry = INDUSTRIES.find((i) => i.id === ob?.industry)?.label ?? "";
 
   return (
-    <StudioShell admin={user.role === "manager"}>
+    <StudioShell admin={user.role === "manager"} owner={user.uid}>
       <div className="lg:h-full lg:overflow-y-auto">
         <div className="mx-auto max-w-[640px] space-y-6 px-5 py-12">
           <h1 className="text-2xl font-bold">마이페이지</h1>

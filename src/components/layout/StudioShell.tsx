@@ -8,6 +8,7 @@ import { HOME_HREF } from "@/config/site";
 import { Icon } from "@/components/ui/Icon";
 import { LogoutButton } from "@/components/auth/LogoutButton";
 import { AppHeader } from "./AppHeader";
+import { RESUME_HREF, useOrderDraftName } from "@/components/auto-banner/ResumeDraft";
 
 type IconName = ComponentProps<typeof Icon>["name"];
 type NavItem = { href: string; label: string; icon: IconName; accent?: boolean };
@@ -37,9 +38,10 @@ const HELP_LINKS: NavItem[] = [
  * 태블릿·PC(md 이상) = 왼쪽 메뉴 막대 + 오른쪽 작업 칸(화면 높이에 고정, 칸마다 따로 스크롤).
  * 휴대폰·태블릿 = 위 머리줄(메뉴 버튼) + 아래로 이어지는 한 줄.
  */
-export function StudioShell({ admin = false, signedIn = true, children }: { admin?: boolean; /** 로그인 전 /create (P-013 ①): 마이페이지·로그아웃 자리에 로그인 */ signedIn?: boolean; children: ReactNode }) {
+export function StudioShell({ admin = false, signedIn = true, owner, children }: { admin?: boolean; /** 로그인 전 /create (P-013 ①): 마이페이지·로그아웃 자리에 로그인 */ signedIn?: boolean; /** 로그인한 계정: 이 기기에 적던 주문서가 있으면 휴대폰 메뉴 맨 위에 "이어서 만들기" (P-013 ②) */ owner?: string; children: ReactNode }) {
   const path = usePathname();
   const me = signedIn ? ME : LOGIN;
+  const resume: NavItem[] = useOrderDraftName(owner) !== null ? [{ href: RESUME_HREF, label: "이어서 만들기", icon: "plus" }] : [];
   const items: NavItem[] = [
     ...NAV,
     ...(admin
@@ -52,7 +54,7 @@ export function StudioShell({ admin = false, signedIn = true, children }: { admi
   return (
     <div className="min-h-screen bg-white text-ink md:flex md:h-screen md:overflow-hidden">
       <div className="md:hidden">
-        <AppHeader links={[...items, me, ...HELP_LINKS].filter((l) => l.href !== path)} logout={signedIn} />
+        <AppHeader links={[...resume, ...items, me, ...HELP_LINKS].filter((l) => l.href !== path)} logout={signedIn} />
       </div>
       <aside className="hidden w-56 shrink-0 flex-col border-r border-line-soft bg-white px-3 py-5 md:flex">
         <Link href={HOME_HREF} className="px-3 font-display text-lg font-bold" aria-label="PROMO 첫 화면">

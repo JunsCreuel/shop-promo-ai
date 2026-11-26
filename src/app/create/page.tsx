@@ -19,7 +19,7 @@ export const metadata: Metadata = { title: "홍보물 만들기" };
  * 분석·그림 API 는 그대로 로그인 필요. 저장본(?d=)은 로그인해야 연다.
  */
 export default async function CreatePage({ searchParams }: PageProps<"/create">) {
-  const { name, d } = await searchParams;
+  const { name, d, draft } = await searchParams;
   // 관리자(매니저) 계정에만 관리 탭을 보여 준다. 실제 권한은 /admin 쪽에서 다시 확인한다
   const user = await getSessionUser();
   if (!user && typeof d === "string") redirect(`${LOGIN_PATH}?next=${encodeURIComponent(`/create?d=${d.slice(0, 40)}`)}`);
@@ -36,11 +36,11 @@ export default async function CreatePage({ searchParams }: PageProps<"/create">)
   ]);
   if (user && !isAdmin && profile === null && !d) redirect("/create/welcome");
   return (
-    <StudioShell admin={isAdmin} signedIn={Boolean(user)}>
+    <StudioShell admin={isAdmin} signedIn={Boolean(user)} owner={user?.uid}>
       <FunnelPing step="create" />
       <SiteTextProvider texts={{}} lists={content.lists} admin={false}>
         {/* key: 같은 화면에서 최근 작업을 눌러 ?d= 가 바뀌면 새로 열어 그 저장본을 보여 준다 (2026-11-25 컨설팅 P0-2: 쓰던 주문서가 남아 있었음) */}
-        <AutoLoader key={typeof d === "string" ? d : "new"} initialName={typeof name === "string" ? name.slice(0, 40) : (shopProfile?.name ?? "")} initialShop={shopProfile ?? undefined} initialIndustry={profile?.industry ?? ""} personal={profile?.who === "personal"} initialCredits={credits} initialDesignId={typeof d === "string" ? d.slice(0, 40) : null} owner={user?.uid ?? ""} />
+        <AutoLoader key={typeof d === "string" ? d : draft ? "draft" : "new"} initialName={typeof name === "string" ? name.slice(0, 40) : (shopProfile?.name ?? "")} initialShop={shopProfile ?? undefined} initialIndustry={profile?.industry ?? ""} personal={profile?.who === "personal"} initialCredits={credits} initialDesignId={typeof d === "string" ? d.slice(0, 40) : null} owner={user?.uid ?? ""} resumeDraft={draft === "1"} />
       </SiteTextProvider>
     </StudioShell>
   );

@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { StudioShell } from "@/components/layout/StudioShell";
+import { ResumeDraftRow } from "@/components/auto-banner/ResumeDraft";
 import { designHref } from "@/components/layout/designHref";
 import { redirect } from "next/navigation";
 import { getSessionUser } from "@/lib/auth/session";
@@ -20,7 +21,7 @@ export default async function DesignsPage() {
   const date = (iso: string) => formatDateTime(iso);
 
   return (
-    <StudioShell admin={user.role === "manager"}>
+    <StudioShell admin={user.role === "manager"} owner={user.uid}>
       <div className="lg:h-full lg:overflow-y-auto">
       <div className="mx-auto max-w-[1120px] px-5 py-12">
         <div className="flex items-end justify-between gap-4">
@@ -32,6 +33,8 @@ export default async function DesignsPage() {
             </Link>
           )}
         </div>
+        {/* 탭을 닫았다 와도 적던 주문서 (P-013 ②, 이 기기·이 계정에 초안이 있을 때만) */}
+        <ResumeDraftRow owner={user.uid} />
         {designs === null ? (
           <p className="mt-10 text-sm text-danger">목록을 불러오지 못했어요.</p>
         ) : designs.length === 0 ? (

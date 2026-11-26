@@ -4,6 +4,7 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { cn } from "@/lib/utils/cn";
 import { Icon } from "@/components/ui/Icon";
+import { clearOrderDraft } from "@/components/auto-banner/formDraft";
 
 /** 로그아웃: 서버 세션 쿠키를 지우고 첫 화면(검색창 메인)으로 */
 export function LogoutButton({ className }: { className?: string }) {
@@ -12,6 +13,8 @@ export function LogoutButton({ className }: { className?: string }) {
 
   async function logout() {
     setPending(true);
+    // 이어서 만들기 초안(이 기기 보관함, P-013 ②)은 로그아웃하면 지운다 — 같이 쓰는 PC 에 남지 않게
+    clearOrderDraft();
     await fetch("/api/auth/session", { method: "DELETE" }).catch(() => null);
     router.replace("/");
     router.refresh();
