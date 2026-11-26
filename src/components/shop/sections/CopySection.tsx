@@ -103,8 +103,8 @@ export function CopySection({ shopId, saved, onSaved, onDirtyChange }: SectionPr
                         onClick={() => setFact(fact.key, fact.multi ? toggleInList(value, choice) : selected ? "" : choice)}
                         className={
                           selected
-                            ? "min-h-9 rounded-full border border-brand-600 bg-brand-50 px-3 py-1 text-sm font-medium text-brand-800"
-                            : "min-h-9 rounded-full border border-line bg-surface px-3 py-1 text-sm font-medium text-ink hover:bg-subtle"
+                            ? "min-h-9 rounded-full border border-brand-600 bg-brand-50 px-3 py-1 text-sm font-semibold text-brand-800"
+                            : "min-h-9 rounded-full border border-line bg-surface px-3 py-1 text-sm font-semibold text-ink hover:bg-subtle"
                         }
                       >
                         {choice}

@@ -90,7 +90,7 @@ function EditToggle() {
         type="button"
         onClick={() => c.setEditing(!c.editing)}
         aria-pressed={c.editing}
-        className={`press inline-flex h-9 items-center rounded-full px-4 font-medium ${c.editing ? "bg-brand-500 text-white" : "bg-white text-ink"}`}
+        className={`press inline-flex h-9 items-center rounded-full px-4 font-semibold ${c.editing ? "bg-brand-500 text-white" : "bg-white text-ink"}`}
       >
         {c.editing ? "수정 끝" : "수정"}
       </button>

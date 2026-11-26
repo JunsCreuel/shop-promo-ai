@@ -27,7 +27,7 @@ export default async function DesignsPage() {
           <h1 className="text-2xl font-bold">내 디자인</h1>
           {/* 빈 상태에서는 아래 큰 버튼 하나만 (주 버튼은 한 화면에 하나) */}
           {designs?.length !== 0 && (
-            <Link href="/create" className="press inline-flex h-11 items-center rounded-full bg-brand-700 px-5 text-sm font-medium text-white hover:bg-brand-800">
+            <Link href="/create" className="press inline-flex h-11 items-center rounded-btn bg-brand-700 px-5 text-sm font-semibold text-white hover:bg-brand-800">
               새로 만들기
             </Link>
           )}
@@ -38,7 +38,7 @@ export default async function DesignsPage() {
           // 빈 상태 (P-012 C): 회색 무대 위 예시 결과물 한 장(종이 처리: 모서리 2 · shadow-object · 기울이지 않음) + 주 버튼 하나
           <div className="mt-8 flex flex-col items-center rounded-panel bg-subtle px-5 py-12 md:py-16">
             {/* eslint-disable-next-line @next/next/no-img-element -- 우리가 만든 예시 (가짜 가게) */}
-            <img src="/create/looks/food/bleed.webp" alt="" aria-hidden width={504} height={672} className="w-[180px] rounded-[2px] shadow-object md:w-[220px]" />
+            <img src="/create/looks/food/bleed.webp" alt="" aria-hidden width={504} height={672} className="w-[180px] rounded-print shadow-object md:w-[220px]" />
             <p className="mt-8 text-base text-muted">아직 만든 디자인이 없어요.</p>
             <Link href="/create" className="press mt-4 inline-flex h-12 items-center rounded-btn bg-brand-700 px-8 text-base font-semibold text-white hover:bg-brand-800 active:bg-brand-900">
               첫 홍보물 만들기
@@ -61,7 +61,7 @@ export default async function DesignsPage() {
                 <div className="mt-2 flex items-start justify-between gap-1">
                   {/* 제목을 눌러도 열림 · 제목은 두 줄까지 (2026-11-25 P-001 #27·#28: 그림만 눌렸고 "제육볶음 정식 9,5…"처럼 잘렸음) */}
                   <Link href={designHref(d)} className="min-w-0 py-1 hover:underline">
-                    <p className="line-clamp-2 break-keep text-sm font-medium">{d.title || "디자인"}</p>
+                    <p className="line-clamp-2 break-keep text-sm font-semibold">{d.title || "디자인"}</p>
                     <p className="text-xs text-muted">
                       {sizeLabel(d.sizeId)} · {date(d.updatedAt)}
                     </p>

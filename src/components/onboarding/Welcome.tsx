@@ -74,7 +74,7 @@ export function Welcome() {
 
         <div className="mt-8 flex-1">
           <section key={step} className="step-in rounded-panel border border-line-soft bg-white/90 p-6 shadow-float backdrop-blur md:p-8" aria-live="polite">
-            <p className="text-sm font-medium tabular-nums text-brand-700">
+            <p className="text-sm font-semibold tabular-nums text-brand-700">
               {String(step + 1).padStart(2, "0")} <span className="text-faint">/ {String(STEPS).padStart(2, "0")}</span>
             </p>
             {step === 0 && <Choice title="어떤 분이세요?" items={WHOS as unknown as Opt[]} value={a.who} onPick={(v) => pick({ who: v })} />}
@@ -97,7 +97,7 @@ export function Welcome() {
                   aria-label={personal ? "이름이나 업장명" : "가게 이름"}
                   className="mt-6 h-14 w-full rounded-card border border-line bg-white px-5 text-lg outline-none placeholder:text-faint focus:border-2 focus:border-ink"
                 />
-                <button type="submit" className="press mt-4 h-12 w-full rounded-full bg-ink text-base font-bold text-white hover:bg-ink/90">
+                <button type="submit" className="press mt-4 h-12 w-full rounded-btn bg-ink text-base font-bold text-white hover:bg-ink/90">
                   다음
                 </button>
               </form>
@@ -136,7 +136,7 @@ function Choice({ title, items, value, onPick, cols = false }: { title: string; 
               <span className={`flex h-5 w-5 shrink-0 items-center justify-center rounded-full border-2 transition-colors ${on ? "border-brand-600" : "border-line group-hover:border-muted"}`} aria-hidden>
                 <span className={`h-2.5 w-2.5 rounded-full bg-brand-600 transition-transform duration-150 ${on ? "scale-100" : "scale-0"}`} />
               </span>
-              <span className="text-base font-medium text-ink">
+              <span className="text-base font-semibold text-ink">
                 {it.label}
                 {it.sub && <span className="ml-2 text-sm font-normal text-muted">{it.sub}</span>}
               </span>

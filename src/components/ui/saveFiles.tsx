@@ -68,7 +68,7 @@ export function useSaveFiles() {
     <button
       type="button"
       onClick={() => void save(pending)}
-      className="press inline-flex h-9 items-center rounded-full bg-brand-700 px-4 text-sm font-medium text-white hover:bg-brand-800"
+      className="press inline-flex h-9 items-center rounded-btn bg-brand-700 px-4 text-sm font-semibold text-white hover:bg-brand-800"
     >
       사진 저장{pending.length > 1 ? ` (${pending.length}장)` : ""}
     </button>

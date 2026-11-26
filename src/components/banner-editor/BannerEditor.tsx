@@ -687,7 +687,7 @@ export default function BannerEditor({
           value={title}
           onChange={(e) => setTitle(e.target.value.slice(0, 60))}
           aria-label="디자인 이름"
-          className="h-10 w-24 min-w-0 flex-1 rounded-btn border border-transparent bg-transparent px-2 text-sm font-medium outline-none hover:border-line focus:border-ink sm:w-60 sm:flex-none"
+          className="h-10 w-24 min-w-0 flex-1 rounded-btn border border-transparent bg-transparent px-2 text-sm font-semibold outline-none hover:border-line focus:border-ink sm:w-60 sm:flex-none"
         />
         {/* 휴대폰에도 저장 상태 (P-001 #22: PC 에만 "내 디자인에 저장됨"이 보였음) — 휴대폰은 짧게 */}
         <span className={`shrink-0 text-xs ${saveState === "error" ? "text-danger" : "text-muted"}`} role="status">
@@ -732,7 +732,7 @@ export default function BannerEditor({
               type="button"
               onClick={() => setPanel((cur) => (cur === pn.id ? null : pn.id))}
               aria-pressed={panel === pn.id}
-              className={`press flex h-14 w-14 flex-col items-center justify-center gap-0.5 break-keep rounded-btn text-center text-[11px] leading-tight ${panel === pn.id ? "bg-brand-50 font-medium text-brand-700" : "text-body hover:bg-subtle"}`}
+              className={`press flex h-14 w-14 flex-col items-center justify-center gap-0.5 break-keep rounded-btn text-center text-[11px] leading-tight ${panel === pn.id ? "bg-brand-50 font-semibold text-brand-700" : "text-body hover:bg-subtle"}`}
             >
               {pn.icon}
               {pn.label}
@@ -763,7 +763,7 @@ export default function BannerEditor({
                   <button
                     key={tp.label}
                     onClick={() => addTextPreset(tp.layer)}
-                    className={`press w-full rounded-btn border border-line-soft px-4 py-3 text-left hover:border-line ${i === 0 ? "text-xl font-bold" : i === 1 ? "text-base font-medium" : "text-sm"}`}
+                    className={`press w-full rounded-btn border border-line-soft px-4 py-3 text-left hover:border-line ${i === 0 ? "text-xl font-bold" : i === 1 ? "text-base font-semibold" : "text-sm"}`}
                   >
                     {tp.label}
                   </button>
@@ -772,7 +772,7 @@ export default function BannerEditor({
             )}
             {panel === "photo" && (
               <div className="space-y-3">
-                <button onClick={() => fileRef.current?.click()} className="press w-full rounded-btn bg-brand-700 py-3 text-sm font-medium text-white hover:bg-brand-800">
+                <button onClick={() => fileRef.current?.click()} className="press w-full rounded-btn bg-brand-700 py-3 text-sm font-semibold text-white hover:bg-brand-800">
                   사진 올리기
                 </button>
                 <div className="grid grid-cols-2 gap-2">
@@ -952,7 +952,7 @@ export default function BannerEditor({
             {/* 배경 판을 누른 자리: 그 물건을 떼어 따로 옮기기 (누르기 전에 무엇이 줄어드는지) */}
             {!selected && pickAt && plate && (
               <div className="flex shrink-0 items-center gap-2">
-                <button type="button" onClick={() => { const p = pickAt; setPickAt(null); void detachNow(p.x, p.y); }} className="press h-9 shrink-0 whitespace-nowrap rounded-btn bg-ink px-3 text-sm font-medium text-white hover:bg-ink/90">
+                <button type="button" onClick={() => { const p = pickAt; setPickAt(null); void detachNow(p.x, p.y); }} className="press h-9 shrink-0 whitespace-nowrap rounded-btn bg-ink px-3 text-sm font-semibold text-white hover:bg-ink/90">
                   {`여기 물건 떼어 옮기기${usedTail("1번")}`}
                 </button>
                 <button type="button" onClick={() => setPickAt(null)} className="press h-9 shrink-0 rounded-btn px-2.5 text-sm text-body hover:bg-subtle">
@@ -1145,7 +1145,7 @@ function DownloadMenu({
   const [open, setOpen] = useState(false);
   return (
     <div className="relative">
-      <button type="button" onClick={() => setOpen((v) => !v)} disabled={saving} className="press inline-flex h-10 shrink-0 items-center whitespace-nowrap rounded-btn bg-brand-700 px-3 text-sm sm:px-4 font-medium text-white hover:bg-brand-800 disabled:opacity-60">
+      <button type="button" onClick={() => setOpen((v) => !v)} disabled={saving} className="press inline-flex h-10 shrink-0 items-center whitespace-nowrap rounded-btn bg-brand-700 px-3 text-sm sm:px-4 font-semibold text-white hover:bg-brand-800 disabled:opacity-60">
         {saving ? "만드는 중…" : "다운로드"}
       </button>
       {open && (

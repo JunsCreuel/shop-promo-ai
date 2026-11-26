@@ -12,7 +12,7 @@ export function HelpHeader() {
             <Logo />
           </Link>
           <span aria-hidden className="h-4 w-px bg-line" />
-          <Link href="/help" className="text-base font-medium text-ink">
+          <Link href="/help" className="text-base font-semibold text-ink">
             고객센터
           </Link>
         </div>

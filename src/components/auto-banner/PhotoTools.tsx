@@ -69,14 +69,14 @@ export function PhotoTools({ photos, onReplace, noRedraw, account = null }: { ph
       )}
       <div className="mt-2 flex flex-wrap gap-2">
         {TOOLS.filter((t) => !(noRedraw && t.id === "studio")).map((t) => (
-          <button key={t.id} type="button" onClick={() => run(t.id)} disabled={Boolean(busy) || locked} className="press inline-flex h-10 items-center gap-1.5 rounded-btn border border-line bg-white px-3 text-sm font-medium text-ink hover:border-ink disabled:cursor-not-allowed disabled:opacity-40">
+          <button key={t.id} type="button" onClick={() => run(t.id)} disabled={Boolean(busy) || locked} className="press inline-flex h-10 items-center gap-1.5 rounded-btn border border-line bg-white px-3 text-sm font-semibold text-ink hover:border-ink disabled:cursor-not-allowed disabled:opacity-40">
             {busy === t.id && <span className="inline-block h-3.5 w-3.5 animate-spin rounded-full border-2 border-line border-t-ink" aria-hidden />}
             {t.name}
             <span className="text-muted">{locked ? ` · ${TRIAL_LOCK_LABEL}` : usedTail(account, "1번")}</span>
           </button>
         ))}
         {edited[i] && (
-          <button type="button" onClick={download} className="press h-10 rounded-btn px-2 text-sm font-medium text-body hover:text-ink">
+          <button type="button" onClick={download} className="press h-10 rounded-btn px-2 text-sm font-semibold text-body hover:text-ink">
             다운로드
           </button>
         )}

@@ -289,7 +289,7 @@ export function ChoiceChips({
             aria-pressed={selected}
             onClick={() => onPick(option)}
             className={cn(
-              "min-h-9 rounded-full border px-3 py-1 text-sm font-medium transition-colors",
+              "min-h-9 rounded-full border px-3 py-1 text-sm font-semibold transition-colors",
               selected ? "border-brand-600 bg-brand-50 text-brand-800" : "border-line bg-surface text-ink hover:bg-subtle",
             )}
           >

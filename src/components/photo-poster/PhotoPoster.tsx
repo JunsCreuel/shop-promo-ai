@@ -150,7 +150,7 @@ export default function PhotoPoster({ initialCredits, initialShop }: { initialCr
           ))}
 
           {rows.length < POSTER_MENU_MAX && (
-            <button type="button" onClick={() => setRows((rs) => [...rs, row(nextKey.current++)])} className="press h-11 w-full rounded-btn border border-line text-sm font-medium text-ink hover:border-ink">
+            <button type="button" onClick={() => setRows((rs) => [...rs, row(nextKey.current++)])} className="press h-11 w-full rounded-btn border border-line text-sm font-semibold text-ink hover:border-ink">
               메뉴 추가
             </button>
           )}
@@ -180,10 +180,10 @@ export default function PhotoPoster({ initialCredits, initialShop }: { initialCr
           </div>
           <div className="mt-5 flex flex-wrap items-center justify-end gap-3">
             {retry}
-            <button type="button" disabled={!ready} onClick={openEditor} className="press h-11 rounded-btn border border-line px-5 text-sm font-medium text-ink hover:border-ink disabled:opacity-40">
+            <button type="button" disabled={!ready} onClick={openEditor} className="press h-11 rounded-btn border border-line px-5 text-sm font-semibold text-ink hover:border-ink disabled:opacity-40">
               편집기에서 열기
             </button>
-            <button type="button" disabled={!ready || saving} onClick={() => void download()} className="press h-11 rounded-btn bg-brand-700 px-6 text-sm font-medium text-white hover:bg-brand-800 active:bg-brand-900 disabled:opacity-40">
+            <button type="button" disabled={!ready || saving} onClick={() => void download()} className="press h-11 rounded-btn bg-brand-700 px-6 text-sm font-semibold text-white hover:bg-brand-800 active:bg-brand-900 disabled:opacity-40">
               다운로드
             </button>
           </div>

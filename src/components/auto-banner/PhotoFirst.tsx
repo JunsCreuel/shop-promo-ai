@@ -94,7 +94,7 @@ export function PhotoFirst({ job, withPhotos = true, onDone }: { job: FullJob; w
           <button type="button" disabled={!chosen} onClick={() => setStep("copy")} className="press h-12 flex-1 rounded-btn bg-brand-700 text-base font-semibold text-white hover:bg-brand-800 disabled:opacity-50">
             이 사진으로
           </button>
-          <button type="button" disabled={state.status === "loading"} onClick={() => (setPicked(null), setStep("copy"))} className="press h-12 flex-1 rounded-btn border border-line bg-white text-base font-medium text-ink hover:bg-subtle disabled:opacity-50">
+          <button type="button" disabled={state.status === "loading"} onClick={() => (setPicked(null), setStep("copy"))} className="press h-12 flex-1 rounded-btn border border-line bg-white text-base font-semibold text-ink hover:bg-subtle disabled:opacity-50">
             사진 없이 만들기
           </button>
         </div>

@@ -230,7 +230,7 @@ export default function EventForm({ initialStore, savedTreatments = [], admin = 
                         type="button"
                         disabled={used || (event.treatments.every((t) => t.name.trim()) && event.treatments.length >= LIMITS.treatments)}
                         onClick={() => loadSaved(st)}
-                        className="h-9 rounded-full border border-line bg-white px-3.5 text-sm text-body hover:bg-subtle disabled:opacity-40"
+                        className="h-9 rounded-btn border border-line bg-white px-3.5 text-sm text-body hover:bg-subtle disabled:opacity-40"
                       >
                         {st.name}
                       </button>
@@ -271,7 +271,7 @@ export default function EventForm({ initialStore, savedTreatments = [], admin = 
                       type="button"
                       aria-expanded={Boolean(careOpen[i])}
                       onClick={() => setCareOpen((o) => ({ ...o, [i]: !o[i] }))}
-                      className="flex h-11 w-full items-center justify-between px-3.5 text-[15px] font-medium text-ink"
+                      className="flex h-11 w-full items-center justify-between px-3.5 text-[15px] font-semibold text-ink"
                     >
                       관리 정보 <span className="text-sm font-normal text-muted">{careOpen[i] ? "접기" : RICH_HINT}</span>
                     </button>

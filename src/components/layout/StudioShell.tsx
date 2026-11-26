@@ -63,7 +63,7 @@ export function StudioShell({ admin = false, children }: { admin?: boolean; chil
                 key={l.href}
                 href={l.href}
                 aria-current={on ? "page" : undefined}
-                className={`flex h-11 items-center gap-3 rounded-btn px-3 text-sm transition-colors ${on ? "bg-subtle font-semibold text-ink" : l.accent ? "font-medium text-brand-700 hover:bg-brand-50" : "text-body hover:bg-subtle hover:text-ink"}`}
+                className={`flex h-11 items-center gap-3 rounded-btn px-3 text-sm transition-colors ${on ? "bg-subtle font-semibold text-ink" : l.accent ? "font-semibold text-brand-700 hover:bg-brand-50" : "text-body hover:bg-subtle hover:text-ink"}`}
               >
                 <Icon name={l.icon} className="h-[18px] w-[18px]" />
                 {l.label}

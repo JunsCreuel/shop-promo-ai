@@ -64,7 +64,7 @@ export function SaveBar({
         </div>
       </div>
       {error && (
-        <p role="alert" className="mt-2 text-sm font-medium text-red-700">
+        <p role="alert" className="mt-2 text-sm font-semibold text-red-700">
           {error}
         </p>
       )}

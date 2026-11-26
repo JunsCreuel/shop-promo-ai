@@ -76,7 +76,7 @@ export default function InfoTemplates() {
       <div className="mx-auto mb-6 grid max-w-[720px] gap-3 sm:grid-cols-2">
         {FIELDS.map((f) => (
           <label key={f.key} className={f.key === "address" ? "sm:col-span-2" : ""}>
-            <span className="mb-1.5 block text-sm font-medium text-body">{f.label}</span>
+            <span className="mb-1.5 block text-sm font-semibold text-body">{f.label}</span>
             <input
               value={shop[f.key]}
               onChange={(e) => setShop((s) => ({ ...s, [f.key]: e.target.value.slice(0, f.key === "address" ? 60 : 30) }))}
@@ -87,7 +87,7 @@ export default function InfoTemplates() {
         ))}
       </div>
       <label className="mx-auto block max-w-[720px]">
-        <span className="mb-2 block text-sm font-medium text-body">네이버 예약 주소 (QR)</span>
+        <span className="mb-2 block text-sm font-semibold text-body">네이버 예약 주소 (QR)</span>
         <input value={qrUrl} onChange={(e) => setQrUrl(e.target.value)} placeholder="https://m.booking.naver.com/..." className="h-12 w-full rounded-btn border border-line bg-white px-4 text-base outline-none focus:border-2 focus:border-ink" />
       </label>
       <div className="mt-10 grid gap-8 md:grid-cols-3">
@@ -126,7 +126,7 @@ function Card({ name, desc, layers, fontFamily, onPick }: { name: string; desc: 
       </div>
       <p className="text-base font-bold">{name}</p>
       {desc && <p className="text-sm text-muted">{desc}</p>}
-      <button type="button" onClick={onPick} className="press inline-flex h-11 items-center rounded-full bg-brand-700 px-5 text-sm font-medium text-white hover:bg-brand-800 active:bg-brand-900">
+      <button type="button" onClick={onPick} className="press inline-flex h-11 items-center rounded-btn bg-brand-700 px-5 text-sm font-semibold text-white hover:bg-brand-800 active:bg-brand-900">
         사진 넣고 편집하기
       </button>
     </div>

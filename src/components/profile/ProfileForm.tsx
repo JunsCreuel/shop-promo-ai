@@ -42,7 +42,7 @@ export function ProfileForm({ initial, personal = false }: { initial: ShopProfil
       <div className="flex items-center justify-end gap-3">
         {state === "saved" && <span className="text-sm text-body" role="status">저장했어요</span>}
         {state === "error" && <span className="text-sm text-danger" role="alert">저장하지 못했어요. 다시 눌러 주세요.</span>}
-        <button type="submit" disabled={state === "saving"} className="press h-11 rounded-btn bg-ink px-5 text-sm font-medium text-white hover:bg-ink/90 disabled:opacity-40">
+        <button type="submit" disabled={state === "saving"} className="press h-11 rounded-btn bg-ink px-5 text-sm font-semibold text-white hover:bg-ink/90 disabled:opacity-40">
           {state === "saving" ? "저장 중…" : "저장"}
         </button>
       </div>

@@ -25,7 +25,7 @@ export function SideNav({ items, exactHrefs = [] }: { items: NavItem[]; exactHre
               href={item.href}
               aria-current={active ? "page" : undefined}
               className={cn(
-                "flex items-center gap-2.5 rounded-xl px-3 py-2.5 text-[15px] font-medium transition-colors",
+                "flex items-center gap-2.5 rounded-xl px-3 py-2.5 text-[15px] font-semibold transition-colors",
                 active ? "bg-brand-50 text-brand-800" : "text-ink/80 hover:bg-subtle",
               )}
             >
@@ -71,7 +71,7 @@ export function BottomNav({ items, exactHrefs = [] }: { items: NavItem[]; exactH
                 href={item.href}
                 aria-current={active ? "page" : undefined}
                 className={cn(
-                  "flex flex-col items-center gap-0.5 py-2 text-[11px] font-medium",
+                  "flex flex-col items-center gap-0.5 py-2 text-[11px] font-semibold",
                   active ? "text-brand-700" : "text-muted",
                 )}
               >

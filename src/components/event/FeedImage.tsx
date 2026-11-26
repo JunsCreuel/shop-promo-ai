@@ -133,7 +133,7 @@ export function FeedImage({ facts, headline, seed, eventId, admin = false }: { f
         <div className="relative h-full w-full">
           {url && <img src={url} alt="인스타 피드 이미지" className="h-full w-full" />}
           {stage === "finishing" && (
-            <div className="absolute inset-x-0 bottom-0 bg-ink/70 px-4 py-3 text-center text-sm font-medium text-white">PROMO가 마무리 중…</div>
+            <div className="absolute inset-x-0 bottom-0 bg-ink/70 px-4 py-3 text-center text-sm font-semibold text-white">PROMO가 마무리 중…</div>
           )}
         </div>
       </div>

@@ -29,7 +29,7 @@ export function SituationGallery() {
               aria-selected={on}
               aria-controls="sg-panel"
               onClick={() => setActive(t.id)}
-              className={`-mb-px min-h-11 whitespace-nowrap border-b-2 text-base transition-colors ${on ? "border-ink font-medium text-ink" : "border-transparent text-muted hover:text-ink"}`}
+              className={`-mb-px min-h-11 whitespace-nowrap border-b-2 text-base transition-colors ${on ? "border-ink font-semibold text-ink" : "border-transparent text-muted hover:text-ink"}`}
             >
               {t.label}
             </button>
@@ -40,7 +40,7 @@ export function SituationGallery() {
         {items.map((it) => (
           <li key={it.id}>
             <PrintObject out={{ src: it.src, w: it.w, h: it.h, alt: `${tabLabel} ${it.label} 포스터 예시` }} sheen={false} />
-            <p className="mt-4 text-sm font-medium text-ink md:text-base">{it.label}</p>
+            <p className="mt-4 text-sm font-semibold text-ink md:text-base">{it.label}</p>
           </li>
         ))}
       </ul>

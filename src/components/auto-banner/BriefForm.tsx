@@ -425,7 +425,7 @@ export function BriefForm(p: Props) {
             fold("goods", true);
             if (p.personal) advance();
           }}
-          className={`press h-10 rounded-btn border px-4 text-sm font-medium ${p.size === id ? "border-ink text-ink" : "border-line text-body hover:border-ink"}`}>
+          className={`press h-10 rounded-btn border px-4 text-sm font-semibold ${p.size === id ? "border-ink text-ink" : "border-line text-body hover:border-ink"}`}>
           {label}
         </button>
       ))}
@@ -448,7 +448,7 @@ export function BriefForm(p: Props) {
   const summary = [industry, goodName, purpose].filter(Boolean).join(" · ");
   const goodValue = (
     <span className="min-w-0 break-keep text-base font-semibold text-ink">
-      {goodName} <span className="font-medium tabular-nums text-muted">{goodSpec}</span>
+      {goodName} <span className="font-semibold tabular-nums text-muted">{goodSpec}</span>
     </span>
   );
   // 업종 칸: 열린 업종(OPEN) 크게, 닫힌 업종은 이름만
@@ -480,7 +480,7 @@ export function BriefForm(p: Props) {
           type="button"
           onClick={p.onFill}
           disabled={p.filling || p.photos.length + p.docs.length === 0}
-          className="press inline-flex h-10 items-center gap-2 rounded-btn border border-line bg-white px-4 text-sm font-medium text-ink hover:border-ink disabled:cursor-not-allowed disabled:opacity-40"
+          className="press inline-flex h-10 items-center gap-2 rounded-btn border border-line bg-white px-4 text-sm font-semibold text-ink hover:border-ink disabled:cursor-not-allowed disabled:opacity-40"
         >
           {p.filling && <span className="inline-block h-3.5 w-3.5 animate-spin rounded-full border-2 border-line border-t-ink" aria-hidden />}
           사진으로 내용 채우기
@@ -571,7 +571,7 @@ export function BriefForm(p: Props) {
                             <Img src={`/create/kinds/${i.img}.webp`} className="h-full w-full object-cover" />
                             {on && <Check small className="absolute right-1.5 top-1.5" />}
                           </span>
-                          <span className={`mt-2 block break-keep text-sm leading-snug ${on ? "font-semibold text-ink" : "font-medium text-body"}`}>{i.label}</span>
+                          <span className={`mt-2 block break-keep text-sm leading-snug ${on ? "font-semibold text-ink" : "font-normal text-body"}`}>{i.label}</span>
                         </button>
                       );
                     })}
@@ -678,7 +678,7 @@ export function BriefForm(p: Props) {
           {/* 1단계에서 고른 것 + 바꾸기 (2026-11-25 P-002: 작은 "‹ 글씨"는 되돌아가는 길로 잘 안 보였음) */}
           <div className="mb-6 flex items-center justify-between gap-3 rounded-card bg-subtle px-4 py-3">
             <p className="min-w-0 break-keep text-sm font-semibold text-ink">{summary}</p>
-            <button type="button" onClick={() => p.onStep(1)} className="press h-10 shrink-0 rounded-btn border border-line bg-white px-4 text-sm font-medium text-ink hover:border-ink">
+            <button type="button" onClick={() => p.onStep(1)} className="press h-10 shrink-0 rounded-btn border border-line bg-white px-4 text-sm font-semibold text-ink hover:border-ink">
               바꾸기
             </button>
           </div>
@@ -738,7 +738,7 @@ export function BriefForm(p: Props) {
                   </div>
                 ))}
                 {p.shop.menus.length < 8 && (
-                  <button type="button" onClick={() => p.onShop({ menus: [...p.shop.menus, { name: "", price: "" }] })} className="press h-10 rounded-btn px-1 text-sm font-medium text-body hover:text-ink">
+                  <button type="button" onClick={() => p.onShop({ menus: [...p.shop.menus, { name: "", price: "" }] })} className="press h-10 rounded-btn px-1 text-sm font-semibold text-body hover:text-ink">
                     + 추가
                   </button>
                 )}
@@ -769,7 +769,7 @@ export function BriefForm(p: Props) {
 
           {/* 나머지는 접어 둔다 (2026-11-25 컨설팅 "필요할 때 연다") */}
           <section className="border-t border-line-soft py-5">
-            <button type="button" onClick={() => setMore((v) => !v)} aria-expanded={more} className="press flex h-12 w-full items-center justify-between rounded-btn border border-line bg-white px-4 text-left text-sm font-medium text-body hover:border-ink">
+            <button type="button" onClick={() => setMore((v) => !v)} aria-expanded={more} className="press flex h-12 w-full items-center justify-between rounded-btn border border-line bg-white px-4 text-left text-sm font-semibold text-body hover:border-ink">
               <span className="truncate">더 넣기</span>
               <span className={`ml-3 text-lg leading-none text-muted transition-transform duration-200 ease-out ${more ? "rotate-45" : ""}`} aria-hidden>
                 +
@@ -813,7 +813,7 @@ export function BriefForm(p: Props) {
                                 role="radio"
                                 aria-checked={on}
                                 onClick={() => p.onBrief({ looks: m.id ? moodLooks(m.id, p.brief.industry, sit).slice(0, maxLooks) : [] })}
-                                className={`press h-10 rounded-full border px-4 text-sm font-medium ${on ? "border-ink bg-ink text-white" : "border-line bg-white text-body hover:border-ink"}`}
+                                className={`press h-10 rounded-full border px-4 text-sm font-semibold ${on ? "border-ink bg-ink text-white" : "border-line bg-white text-body hover:border-ink"}`}
                               >
                                 {m.name}
                               </button>
@@ -823,7 +823,7 @@ export function BriefForm(p: Props) {
                       )}
                       <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
                         <p className="text-sm text-muted">{briefLooks(p.brief.looks, maxLooks, p.brief.industry, sit).map((l) => LOOK_INFO[l].name).join(" · ")}</p>
-                        <button type="button" onClick={() => setLookOpen(true)} className="press h-10 rounded-btn px-2 text-sm font-medium text-body underline underline-offset-4 hover:text-ink">
+                        <button type="button" onClick={() => setLookOpen(true)} className="press h-10 rounded-btn px-2 text-sm font-semibold text-body underline underline-offset-4 hover:text-ink">
                           직접 선택
                         </button>
                       </div>
@@ -839,7 +839,7 @@ export function BriefForm(p: Props) {
                               {lookImage(id, p.brief.industry) ? <img src={lookImage(id, p.brief.industry) ?? ""} alt="" width={536} height={665} loading="lazy" className="block aspect-[4/5] w-full object-cover" /> : <LookSketch look={id} />}
                               {on && <Check small className="absolute right-2.5 top-2.5" />}
                             </span>
-                            <span className={`mt-2 block text-sm ${on ? "font-semibold text-ink" : "font-medium text-body"}`}>{LOOK_INFO[id].name}</span>
+                            <span className={`mt-2 block text-sm ${on ? "font-semibold text-ink" : "font-normal text-body"}`}>{LOOK_INFO[id].name}</span>
                           </button>
                         );
                       })}
@@ -875,7 +875,7 @@ export function BriefForm(p: Props) {
         <div className="flex items-center justify-between gap-4">
           <div className="min-w-0">
             <p className="truncate text-base font-semibold text-ink">
-              {goodName} <span className="hidden font-medium tabular-nums sm:inline">{goodSpec}</span>
+              {goodName} <span className="hidden font-semibold tabular-nums sm:inline">{goodSpec}</span>
             </p>
             {/* 1단계 = 고른 업종·홍보, 2단계 = "만들기"로 무엇이 한 번 줄어드는지 (P-003 M10: "다음"은 쓰지 않는데 650크레딧이 보였음 · 단위는 이용 횟수) */}
             <p className="truncate text-sm text-muted">{p.step === 2 && p.useLabel ? p.useLabel : [industry, purpose].filter(Boolean).join(" · ")}</p>
@@ -905,11 +905,11 @@ export function BriefForm(p: Props) {
 function Picked({ part, title, value, onChange, children }: { part: Part; title: string; value: ReactNode; onChange: () => void; children?: ReactNode }) {
   return (
     <section data-part={part} className="scroll-mt-20 border-t border-line-soft py-5 first:border-t-0 first:pt-0 2xl:grid 2xl:grid-cols-[140px_1fr] 2xl:gap-8">
-      <h2 className="text-sm font-medium text-muted 2xl:pt-3">{title}</h2>
+      <h2 className="text-sm font-semibold text-muted 2xl:pt-3">{title}</h2>
       <div className="min-w-0">
         <div className="mt-2 flex items-center justify-between gap-3 2xl:mt-0">
           <div className="flex min-w-0 items-center gap-3">{value}</div>
-          <button type="button" onClick={onChange} className="press h-10 shrink-0 rounded-btn border border-line bg-white px-4 text-sm font-medium text-ink hover:border-ink">
+          <button type="button" onClick={onChange} className="press h-10 shrink-0 rounded-btn border border-line bg-white px-4 text-sm font-semibold text-ink hover:border-ink">
             바꾸기
           </button>
         </div>

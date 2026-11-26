@@ -25,7 +25,7 @@ export function AppHeader({ links, logout = true }: { links: AppLink[]; logout?:
             <Link
               key={l.href}
               href={l.href}
-              className={`inline-flex h-11 items-center whitespace-nowrap rounded-btn px-3 text-sm ${l.accent ? "font-medium text-brand-700 hover:bg-brand-50" : "text-body hover:bg-subtle"}`}
+              className={`inline-flex h-11 items-center whitespace-nowrap rounded-btn px-3 text-sm ${l.accent ? "font-semibold text-brand-700 hover:bg-brand-50" : "text-body hover:bg-subtle"}`}
             >
               {l.label}
             </Link>
@@ -57,7 +57,7 @@ export function AppHeader({ links, logout = true }: { links: AppLink[]; logout?:
             key={l.href}
             href={l.href}
             onClick={() => setOpen(false)}
-            className={`flex h-12 items-center border-b border-line-soft text-base ${l.accent ? "font-medium text-brand-700" : "text-ink"}`}
+            className={`flex h-12 items-center border-b border-line-soft text-base ${l.accent ? "font-semibold text-brand-700" : "text-ink"}`}
           >
             {l.label}
           </Link>

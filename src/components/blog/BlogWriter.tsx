@@ -300,7 +300,7 @@ export default function BlogWriter({ initialCredits, initialDesignId }: { initia
                       onClick={() => edit({ pick: i })}
                       className={cn("flex w-full items-start gap-2 rounded-xl border px-3 py-2.5 text-left text-sm transition-colors", on ? "border-brand-700 bg-brand-50 text-ink" : "border-line bg-surface text-body hover:bg-subtle")}
                     >
-                      <span className={cn("shrink-0 rounded-full px-2 py-0.5 text-xs font-medium", on ? "bg-brand-700 text-white" : "bg-subtle text-muted")}>제목 {i + 1}</span>
+                      <span className={cn("shrink-0 rounded-full px-2 py-0.5 text-xs font-semibold", on ? "bg-brand-700 text-white" : "bg-subtle text-muted")}>제목 {i + 1}</span>
                       <span className="leading-snug">{t}</span>
                     </button>
                   );
@@ -309,7 +309,7 @@ export default function BlogWriter({ initialCredits, initialDesignId }: { initia
               {(run.blog.keyword || run.blog.subKeywords.length > 0) && (
                 <div className="flex flex-wrap gap-2">
                   {[run.blog.keyword, ...run.blog.subKeywords].filter(Boolean).map((k, i) => (
-                    <span key={k} className={cn("rounded-full px-3 py-1 text-sm", i === 0 ? "bg-brand-50 font-medium text-brand-800" : "bg-subtle text-body")}>
+                    <span key={k} className={cn("rounded-full px-3 py-1 text-sm", i === 0 ? "bg-brand-50 font-semibold text-brand-800" : "bg-subtle text-body")}>
                       {k}
                     </span>
                   ))}
@@ -350,7 +350,7 @@ export default function BlogWriter({ initialCredits, initialDesignId }: { initia
 
 function Chip({ on, onClick, children }: { on: boolean; onClick: () => void; children: React.ReactNode }) {
   return (
-    <button type="button" role="radio" aria-checked={on} onClick={onClick} className={cn("h-10 rounded-full border px-4 text-sm transition-colors", on ? "border-brand-700 bg-brand-50 font-medium text-brand-800" : "border-line bg-surface text-body hover:bg-subtle")}>
+    <button type="button" role="radio" aria-checked={on} onClick={onClick} className={cn("h-10 rounded-full border px-4 text-sm transition-colors", on ? "border-brand-700 bg-brand-50 font-semibold text-brand-800" : "border-line bg-surface text-body hover:bg-subtle")}>
       {children}
     </button>
   );
@@ -358,7 +358,7 @@ function Chip({ on, onClick, children }: { on: boolean; onClick: () => void; chi
 
 function Seg({ on, onClick, children }: { on: boolean; onClick: () => void; children: React.ReactNode }) {
   return (
-    <button type="button" role="radio" aria-checked={on} onClick={onClick} className={cn("h-9 rounded-lg px-3 text-sm transition-colors", on ? "bg-surface font-medium text-ink shadow-sm" : "text-muted hover:text-ink")}>
+    <button type="button" role="radio" aria-checked={on} onClick={onClick} className={cn("h-9 rounded-lg px-3 text-sm transition-colors", on ? "bg-surface font-semibold text-ink shadow-sm" : "text-muted hover:text-ink")}>
       {children}
     </button>
   );

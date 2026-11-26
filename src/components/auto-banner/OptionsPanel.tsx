@@ -85,7 +85,7 @@ export function OptionsPanel({ opt, onChange, plan, inForm = false }: { opt: Aut
             type="button"
             onClick={() => onChange({ color: null })}
             aria-pressed={!opt.color}
-            className={`press inline-flex h-11 items-center rounded-full border px-3 text-sm ${!opt.color ? "border-ink bg-ink font-medium text-white" : "border-line bg-white text-body hover:bg-subtle"}`}
+            className={`press inline-flex h-11 items-center rounded-full border px-3 text-sm ${!opt.color ? "border-ink bg-ink font-semibold text-white" : "border-line bg-white text-body hover:bg-subtle"}`}
           >
             스타일에 맞춰 자동
           </button>
@@ -146,7 +146,7 @@ function Segmented<T extends string>({ items, value, onChange }: { items: { id: 
           onClick={() => onChange(it.id)}
           disabled={it.disabled}
           aria-pressed={value === it.id}
-          className={`press inline-flex h-11 items-center rounded-full border px-3 text-sm ${value === it.id ? "border-ink bg-ink font-medium text-white" : "border-line bg-white text-body hover:bg-subtle"} disabled:cursor-not-allowed disabled:opacity-40`}
+          className={`press inline-flex h-11 items-center rounded-full border px-3 text-sm ${value === it.id ? "border-ink bg-ink font-semibold text-white" : "border-line bg-white text-body hover:bg-subtle"} disabled:cursor-not-allowed disabled:opacity-40`}
         >
           {it.label}
         </button>

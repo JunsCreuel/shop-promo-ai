@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { HelpHeader } from "@/components/help/HelpHeader";
+import { SiteHeader } from "@/components/layout/SiteHeader";
 import { SiteFooter } from "@/components/layout/SiteFooter";
 import { HELP_ARTICLES, articlesOf, categoryLabel, findArticle, questionLine } from "@/lib/help/faq";
 import { configuredBase, ogFor } from "@/lib/og";
@@ -29,7 +29,7 @@ export default async function HelpArticlePage({ params }: PageProps<"/help/[slug
   const same = articlesOf(a.cat);
   return (
     <div className="min-h-screen bg-white text-ink">
-      <HelpHeader />
+      <SiteHeader />
       <main className="mx-auto max-w-[1120px] px-5 pb-24 pt-10">
         <p className="text-base text-muted">
           <Link href="/help" className="hover:text-ink">
@@ -84,7 +84,7 @@ export default async function HelpArticlePage({ params }: PageProps<"/help/[slug
                   <Link
                     href={`/help/${x.slug}`}
                     aria-current={x.slug === a.slug ? "page" : undefined}
-                    className={`text-base underline-offset-4 hover:underline ${x.slug === a.slug ? "font-medium text-brand-700" : "text-body"}`}
+                    className={`text-base underline-offset-4 hover:underline ${x.slug === a.slug ? "font-semibold text-brand-700" : "text-body"}`}
                   >
                     {questionLine(x)}
                   </Link>

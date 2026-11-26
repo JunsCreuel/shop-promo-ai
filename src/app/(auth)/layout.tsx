@@ -27,7 +27,7 @@ export default function AuthLayout({ children }: { children: ReactNode }) {
           <div className="absolute inset-x-0 bottom-0 h-3/5 bg-gradient-to-t from-ink/85 via-ink/40 to-transparent" />
           <ul className="absolute inset-x-0 bottom-0 space-y-3 p-9">
             {POINTS.map((p) => (
-              <li key={p} className="flex items-center gap-3 text-base font-medium text-white">
+              <li key={p} className="flex items-center gap-3 text-base font-semibold text-white">
                 <svg width="16" height="16" viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="shrink-0 text-white/75">
                   <path d="M4 10.5l4 4 8-9" />
                 </svg>

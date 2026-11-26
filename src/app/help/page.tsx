@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { HelpHeader } from "@/components/help/HelpHeader";
+import { SiteHeader } from "@/components/layout/SiteHeader";
 import { HelpGrid } from "@/components/help/HelpGrid";
 import { SiteFooter } from "@/components/layout/SiteFooter";
 
@@ -10,7 +10,7 @@ export const metadata: Metadata = { title: "자주 묻는 질문" };
 export default function HelpPage() {
   return (
     <div className="min-h-screen bg-white text-ink">
-      <HelpHeader />
+      <SiteHeader />
       <main className="mx-auto max-w-[1120px] px-5 pb-24 pt-10">
         <p className="text-base text-muted">
           <Link href="/help" className="hover:text-ink">

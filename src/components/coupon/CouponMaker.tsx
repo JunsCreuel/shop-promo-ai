@@ -97,7 +97,7 @@ export default function CouponMaker({ initialCredits, initialShop }: { initialCr
                 role="radio"
                 aria-checked={c.kind === k.id}
                 onClick={() => set({ kind: k.id })}
-                className={`press h-12 rounded-btn border text-base font-medium ${c.kind === k.id ? "border-ink text-ink" : "border-line text-body hover:border-ink"}`}
+                className={`press h-12 rounded-btn border text-base font-semibold ${c.kind === k.id ? "border-ink text-ink" : "border-line text-body hover:border-ink"}`}
               >
                 {k.name}
               </button>
@@ -114,7 +114,7 @@ export default function CouponMaker({ initialCredits, initialShop }: { initialCr
                 <p className="mb-2 text-base font-bold text-ink">도장 칸</p>
                 <div className="flex gap-3" role="radiogroup" aria-label="도장 칸 수">
                   {STAMP_COUNTS.map((n) => (
-                    <button key={n} type="button" role="radio" aria-checked={c.stamps === n} onClick={() => set({ stamps: n })} className={`press h-11 w-20 rounded-btn border text-sm font-medium ${c.stamps === n ? "border-ink text-ink" : "border-line text-body hover:border-ink"}`}>
+                    <button key={n} type="button" role="radio" aria-checked={c.stamps === n} onClick={() => set({ stamps: n })} className={`press h-11 w-20 rounded-btn border text-sm font-semibold ${c.stamps === n ? "border-ink text-ink" : "border-line text-body hover:border-ink"}`}>
                       {n}칸
                     </button>
                   ))}
@@ -179,7 +179,7 @@ export default function CouponMaker({ initialCredits, initialShop }: { initialCr
           <div className="mt-5 flex flex-wrap items-center justify-end gap-3">
             {retry}
             {/* 무료 체험은 쿠폰이 체험 몫을 먹지 않게 잠금 (P-008 R1, 서버도 막음) */}
-            <button type="button" disabled={!ready || busy || locked} onClick={() => void download()} className="press h-11 rounded-btn bg-brand-700 px-6 text-sm font-medium text-white hover:bg-brand-800 active:bg-brand-900 disabled:opacity-40">
+            <button type="button" disabled={!ready || busy || locked} onClick={() => void download()} className="press h-11 rounded-btn bg-brand-700 px-6 text-sm font-semibold text-white hover:bg-brand-800 active:bg-brand-900 disabled:opacity-40">
               {busy ? "준비 중…" : locked ? `다운로드 · ${TRIAL_LOCK_LABEL}` : paid === key ? "다운로드" : `다운로드${usedTail(account, "쿠폰 1건")}`}
             </button>
           </div>

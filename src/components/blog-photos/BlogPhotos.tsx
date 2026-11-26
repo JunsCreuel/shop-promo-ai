@@ -128,7 +128,7 @@ export function BlogPhotos({ initialCredits }: { initialCredits: CreditStatus | 
               type="button"
               disabled={done === 0}
               onClick={async () => void save(await files())}
-              className="press h-10 rounded-btn bg-brand-700 px-4 text-sm font-medium text-white hover:bg-brand-800 disabled:opacity-40"
+              className="press h-10 rounded-btn bg-brand-700 px-4 text-sm font-semibold text-white hover:bg-brand-800 disabled:opacity-40"
             >
               사진 모두 다운로드{done ? ` (${done}장)` : ""}
             </button>
@@ -211,7 +211,7 @@ export function BlogPhotos({ initialCredits }: { initialCredits: CreditStatus | 
           type="button"
           onClick={() => void make()}
           disabled={busy || Boolean(locked) || !text.trim()}
-          className="press h-12 rounded-btn bg-brand-700 px-8 text-base font-medium text-white hover:bg-brand-800 active:bg-brand-900 disabled:opacity-40"
+          className="press h-12 rounded-btn bg-brand-700 px-8 text-base font-semibold text-white hover:bg-brand-800 active:bg-brand-900 disabled:opacity-40"
         >
           {busy ? "PROMO가 글을 읽는 중…" : "사진 만들기"}
         </button>

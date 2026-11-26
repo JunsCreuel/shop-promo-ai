@@ -2,17 +2,15 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
-import { Logo } from "@/components/ui/Logo";
-import { HOME_HREF, SITE } from "@/config/site";
+import { SITE } from "@/config/site";
 import { baseFromHeaders, ogFor } from "@/lib/og";
-import { MobileMenu } from "@/components/landing/MobileMenu";
+import { SiteHeader } from "@/components/layout/SiteHeader";
 import { HeroInput } from "@/components/landing/HeroInput";
 import { SituationGallery } from "@/components/landing/SituationGallery";
 import { HeroScene } from "@/components/landing/story/HeroScene";
 import { RevealWords } from "@/components/landing/story/RevealWords";
 import { PlanTable } from "@/components/pricing/PlanTable";
 import { Editable as E, SiteTextProvider } from "@/components/content/SiteText";
-import { LogoutButton } from "@/components/auth/LogoutButton";
 import { getSessionUser } from "@/lib/auth/session";
 import { getSiteContent } from "@/lib/content/store";
 import { HelpGrid } from "@/components/help/HelpGrid";
@@ -25,7 +23,7 @@ import { FunnelPing } from "@/components/funnel/FunnelPing";
  * 페이지 안 체험(01 적기), 큰 두 줄 제목(둘째 줄만 주황). 디자인 규칙: DESIGN.md (6장 "첫 화면 히어로").
  *
  * 구성
- * 1. 떠 있는 알약 메뉴
+ * 1. 머리줄 (SiteHeader — 요금제·자주 묻는 질문 화면과 같은 하나, 2026-11-26 P-012. 예전 = 떠 있는 알약 메뉴)
  * 2. 첫 화면 — 왼쪽 제목·설명·입력창만 (알약 머리글·점 세 개 특징은 2026-11-17 사용자 지시로 없앰), 오른쪽 결과물 3장. 뒤에 앞 결과물을 흐리게 깔아 밝게 녹임
  * 3. 큰 한 문장
  * 4. 상황별 예시 (업종 탭 → 상황 포스터). 예전 "히어로 바로 아래 흐르는 예시 띠"는 캠펭과 자리·모양이 같아 2026-11-20 사용자 지적으로 뺌
@@ -56,46 +54,8 @@ export default async function Home({ searchParams }: PageProps<"/">) {
     <SiteTextProvider texts={content.texts} lists={content.lists} admin={user?.role === "manager"}>
       <div className="bg-white text-ink">
         <FunnelPing step="landing" />
-        {/* 1. 떠 있는 알약 메뉴 */}
-        <header className="sticky top-0 z-30 px-4 pt-3">
-          <div className="relative mx-auto flex h-16 max-w-[1120px] items-center justify-between rounded-full border border-line-soft bg-white/85 pl-6 pr-2 shadow-float backdrop-blur">
-            <Link href={HOME_HREF} className="whitespace-nowrap text-lg" aria-label="PROMO 첫 화면">
-              <Logo />
-            </Link>
-            <nav className="hidden items-center gap-8 text-base text-body md:flex">
-              <a href="#plans" className="hover:text-ink">
-                요금제
-              </a>
-              <a href="#faq" className="hover:text-ink">
-                자주 묻는 질문
-              </a>
-            </nav>
-            <div className="flex items-center gap-1">
-              {user ? (
-                <>
-                  {/* 휴대폰에서는 메뉴 안에 (cn 이 클래스를 합치지 않아 hidden 이 안 먹고 "로그 / 아웃" 두 줄로 보이던 것, 2026-11-20) */}
-                  <span className="hidden sm:inline-flex">
-                    <LogoutButton className="h-11 whitespace-nowrap px-3" />
-                  </span>
-                  <Link href="/create" className="press inline-flex h-11 items-center whitespace-nowrap rounded-full bg-brand-700 px-5 text-sm font-medium text-white hover:bg-brand-800 active:bg-brand-900">
-                    홍보물 만들기
-                  </Link>
-                </>
-              ) : (
-                <>
-                  <Link href="/login" className="press hidden h-11 items-center whitespace-nowrap rounded-full px-4 text-sm text-body hover:bg-subtle active:bg-line-soft sm:inline-flex">
-                    로그인
-                  </Link>
-                  {/* 글자 버튼 (P-012 F: 주황 주 버튼은 입력창 쪽 하나만) */}
-                  <Link href="/login" className="press inline-flex h-11 items-center whitespace-nowrap rounded-full px-4 text-sm font-semibold text-ink hover:bg-subtle active:bg-line-soft">
-                    시작하기
-                  </Link>
-                </>
-              )}
-              <MobileMenu signedIn={Boolean(user)} admin={user?.role === "manager"} />
-            </div>
-          </div>
-        </header>
+        {/* 1. 머리줄 — 요금제·자주 묻는 질문과 같은 하나 (P-012, 예전 = 떠 있는 알약 + 흐림). 주황 주 버튼은 입력창 하나 */}
+        <SiteHeader signedIn={Boolean(user)} admin={user?.role === "manager"} onHome />
 
         <main>
           {/* 2. 첫 화면: 결과물 회전목마 + 뒤 배경 + 맥락 쪽지 (HeroScene), 왼쪽 글은 여기서 그려 넘긴다 */}
@@ -121,7 +81,8 @@ export default async function Home({ searchParams }: PageProps<"/">) {
 
           {/* 4. 상황별 예시: 업종 탭 → 그 업종의 상황 포스터 (멈춘 채) */}
           <section className="mx-auto max-w-[1000px] px-5 pb-16 md:pb-24">
-            <p className="text-sm font-medium text-brand-700">
+            {/* 구역 라벨은 주황 대신 muted (P-012: 주황은 누를 곳·고른 표시만) */}
+            <p className="text-sm font-semibold text-muted">
               <E k="situations.label" def="상황별 예시" />
             </p>
             <h2 className="mt-3 font-display text-xl font-bold leading-snug md:text-2xl">
@@ -159,13 +120,13 @@ export default async function Home({ searchParams }: PageProps<"/">) {
             </div>
           </section>
 
-          {/* 8. 마지막 안내 */}
+          {/* 8. 마지막 안내: ink 면 + 주황 주 버튼 (P-012, 예전 = 주황 면 + 흰 버튼) */}
           <section className="mx-auto max-w-[1120px] px-5 py-16 md:py-24">
-            <div className="flex flex-col items-start gap-8 rounded-panel bg-brand-500 p-8 text-white md:flex-row md:items-center md:justify-between md:p-12">
+            <div className="flex flex-col items-start gap-8 rounded-panel bg-ink p-8 text-white md:flex-row md:items-center md:justify-between md:p-12">
               <h2 className="font-display text-xl font-bold leading-snug md:text-2xl">
                 <E k="cta.title" def={"가격이 바뀐 날,\n홍보물도 그날 바꾸세요"} />
               </h2>
-              <Link href="/create" className="press inline-flex h-12 shrink-0 items-center rounded-btn bg-white px-6 text-base font-medium text-brand-700 hover:bg-brand-50 active:bg-brand-100">
+              <Link href="/create" className="press inline-flex h-12 shrink-0 items-center rounded-btn bg-brand-700 px-6 text-base font-semibold text-white hover:bg-brand-800 active:bg-brand-900">
                 <E k="cta.button" def="무료로 만들어 보기" />
               </Link>
             </div>

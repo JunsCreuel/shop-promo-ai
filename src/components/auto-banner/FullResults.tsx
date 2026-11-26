@@ -287,7 +287,7 @@ export function FullResults({ job, saved, unlimited = false, onCredits, onSaved,
             </button>
             {/* 이름 한 줄 + 버튼 한 줄 (2026-11-25 P-001 #18: 휴대폰 2칸에서 한 줄에 같이 두어 "풀/사/진"처럼 한 글자씩 끊겼음) */}
             <div className="mt-2">
-              <p className="truncate text-sm font-medium text-ink">{LOOK_INFO[s.look].name}</p>
+              <p className="truncate text-sm font-semibold text-ink">{LOOK_INFO[s.look].name}</p>
               {s.status !== "loading" &&
                 (trial && (s.status !== "error" || s.pay || noFree) ? (
                   <span className="mt-0.5 block text-sm text-muted">{s.status === "error" ? "다시 만들기" : "이 시안 다시 만들기"} · 유료 전용</span>
@@ -308,12 +308,12 @@ export function FullResults({ job, saved, unlimited = false, onCredits, onSaved,
         trial && failedPay > 0 ? (
           <p className="text-center text-sm text-muted">같은 내용으로 다시 만들기 · 유료 전용</p>
         ) : (
-          <button type="button" onClick={retryFailed} className="press h-12 w-full rounded-btn bg-brand-700 text-base font-medium text-white hover:bg-brand-800">
+          <button type="button" onClick={retryFailed} className="press h-12 w-full rounded-btn bg-brand-700 text-base font-semibold text-white hover:bg-brand-800">
             {`같은 내용으로 다시 만들기${failedPay ? tail(`${failedPay}번`) : ""}`}
           </button>
         )
       ) : waiting > 0 && !busy && (
-        <button type="button" onClick={more} className="press h-12 w-full rounded-btn border border-line bg-white text-base font-medium text-ink hover:bg-subtle">
+        <button type="button" onClick={more} className="press h-12 w-full rounded-btn border border-line bg-white text-base font-semibold text-ink hover:bg-subtle">
           {`다른 시안 ${waiting}개 만들기${noFree ? tail(`다시 만들기 ${waiting}번`) : ""}`}
         </button>
       )}
@@ -328,7 +328,7 @@ export function FullResults({ job, saved, unlimited = false, onCredits, onSaved,
                 type="button"
                 onClick={() => void openEdit(picked)}
                 disabled={editing !== null || (trial && !edits.current[picked])}
-                className="press inline-flex h-11 items-center gap-2 rounded-btn border border-line bg-white px-4 text-sm font-medium text-ink hover:bg-subtle disabled:text-muted"
+                className="press inline-flex h-11 items-center gap-2 rounded-btn border border-line bg-white px-4 text-sm font-semibold text-ink hover:bg-subtle disabled:text-muted"
               >
                 {editing?.i === picked ? (
                   <>
@@ -343,7 +343,7 @@ export function FullResults({ job, saved, unlimited = false, onCredits, onSaved,
                   `글자·위치 수정하기${tail("수정 1번")}`
                 )}
               </button>
-              <button type="button" onClick={() => void download(picked)} className="press inline-flex h-11 items-center rounded-btn bg-brand-700 px-5 text-sm font-medium text-white hover:bg-brand-800">
+              <button type="button" onClick={() => void download(picked)} className="press inline-flex h-11 items-center rounded-btn bg-brand-700 px-5 text-sm font-semibold text-white hover:bg-brand-800">
                 다운로드
               </button>
             </div>

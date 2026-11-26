@@ -4,18 +4,16 @@ import Link from "next/link";
 import { useState } from "react";
 import { LogoutButton } from "@/components/auth/LogoutButton";
 
-const GUEST = [
-  { href: "/create", label: "홍보물 만들기" },
-  { href: "#plans", label: "요금제" },
-  { href: "#faq", label: "자주 묻는 질문" },
-  { href: "/login", label: "로그인" },
-];
-const SIGNED_IN = [
+// 요금제·질문은 첫 화면이면 같은 화면 안 구역, 다른 화면(요금제·자주 묻는 질문)이면 그 화면으로 (P-012 머리줄 하나)
+const PLANS = (onHome: boolean) => ({ href: onHome ? "#plans" : "/pricing", label: "요금제" });
+const FAQ = (onHome: boolean) => ({ href: onHome ? "#faq" : "/help", label: "자주 묻는 질문" });
+const GUEST = (onHome: boolean) => [{ href: "/create", label: "홍보물 만들기" }, PLANS(onHome), FAQ(onHome), { href: "/login", label: "로그인" }];
+const SIGNED_IN = (onHome: boolean) => [
   { href: "/create", label: "홍보물 만들기" },
   { href: "/designs", label: "내 디자인" },
   { href: "/me", label: "마이페이지" },
-  { href: "#plans", label: "요금제" },
-  { href: "#faq", label: "자주 묻는 질문" },
+  PLANS(onHome),
+  FAQ(onHome),
 ];
 const ADMIN = [{ href: "/admin/stats", label: "관리자 화면" }];
 
@@ -23,9 +21,9 @@ const ADMIN = [{ href: "/admin/stats", label: "관리자 화면" }];
  * 모바일 상단 메뉴 (md 이상에서는 숨김). 항목을 누르면 닫힌다.
  * 2026-11-20 사용자 지적 "관리자 계정 로그인 상태인데 메뉴에 로그인이라고 뜬다" → 로그인했으면 내 디자인·내 정보·로그아웃, 관리자면 관리자 화면.
  */
-export function MobileMenu({ signedIn = false, admin = false }: { signedIn?: boolean; admin?: boolean }) {
+export function MobileMenu({ signedIn = false, admin = false, onHome = true }: { signedIn?: boolean; admin?: boolean; onHome?: boolean }) {
   const [open, setOpen] = useState(false);
-  const links = signedIn ? [...SIGNED_IN, ...(admin ? ADMIN : [])] : GUEST;
+  const links = signedIn ? [...SIGNED_IN(onHome), ...(admin ? ADMIN : [])] : GUEST(onHome);
   return (
     <div className="md:hidden">
       <button
@@ -52,7 +50,7 @@ export function MobileMenu({ signedIn = false, admin = false }: { signedIn?: boo
             key={l.href}
             href={l.href}
             onClick={() => setOpen(false)}
-            className={`flex h-12 items-center border-b border-line-soft text-base last:border-b-0 ${l.href.startsWith("/admin") ? "font-medium text-brand-700" : "text-ink"}`}
+            className={`flex h-12 items-center border-b border-line-soft text-base last:border-b-0 ${l.href.startsWith("/admin") ? "font-semibold text-brand-700" : "text-ink"}`}
           >
             {l.label}
           </Link>

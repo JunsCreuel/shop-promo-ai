@@ -127,7 +127,7 @@ export function LivePreview(p: { size: string; brief: Brief; shop: ShopInput; pu
       {/* 적은 내용 중 포스터에 그대로 들어갈 글 (글자 검사가 확인하는 목록과 같음) */}
       {full && posterShaped && texts.length > 0 && (
         <div>
-          <p className="mb-2 text-sm font-medium text-ink">들어갈 글</p>
+          <p className="mb-2 text-sm font-semibold text-ink">들어갈 글</p>
           <ul className="space-y-1 rounded-btn border border-line-soft bg-white px-3 py-2.5 text-sm text-body">
             {texts.map((t, i) => (
               <li key={i} className="truncate">
@@ -140,7 +140,7 @@ export function LivePreview(p: { size: string; brief: Brief; shop: ShopInput; pu
 
       {full && !posterShaped && unique.length > 0 && (
         <div>
-          <p className="mb-3 text-sm font-medium text-ink">디자인 {unique.length}장</p>
+          <p className="mb-3 text-sm font-semibold text-ink">디자인 {unique.length}장</p>
           <ul className="grid grid-cols-2 gap-2">
             {unique.map((id) => (
               <li key={id}>

@@ -19,7 +19,7 @@ type SelectProps = ComponentProps<"select"> & {
 /** 고르기 (휴대폰 기본 선택창을 그대로 씀) */
 export function Select({ invalid, className, options, placeholder, children, ...rest }: SelectProps) {
   return (
-    <select className={cn(fieldClasses(invalid), "h-11 appearance-auto", className)} aria-invalid={invalid || undefined} {...rest}>
+    <select className={cn(fieldClasses(invalid), "h-12 appearance-auto", className)} aria-invalid={invalid || undefined} {...rest}>
       {placeholder !== undefined && (
         <option value="" disabled>
           {placeholder}

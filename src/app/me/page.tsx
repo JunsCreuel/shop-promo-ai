@@ -48,7 +48,7 @@ export default async function MePage() {
           <Section
             title="요금제"
             action={
-              <Link href="/pricing" className="press inline-flex h-10 items-center rounded-btn border border-line px-4 text-sm font-medium text-ink hover:bg-subtle">
+              <Link href="/pricing" className="press inline-flex h-10 items-center rounded-btn border border-line px-4 text-sm font-semibold text-ink hover:bg-subtle">
                 요금제 보기
               </Link>
             }
@@ -72,7 +72,7 @@ export default async function MePage() {
             <Shortcut href="/privacy" label="개인정보처리방침" />
           </Section>
 
-          <LogoutButton className="h-12 w-full justify-center gap-2 rounded-btn border border-line text-base font-medium text-ink hover:bg-subtle" />
+          <LogoutButton className="h-12 w-full justify-center gap-2 rounded-btn border border-line text-base font-semibold text-ink hover:bg-subtle" />
         </div>
       </div>
     </StudioShell>
@@ -95,7 +95,7 @@ function Row({ label, value }: { label: string; value: string }) {
   return (
     <div className="flex items-center justify-between gap-4 py-3 text-sm">
       <span className="shrink-0 text-muted">{label}</span>
-      <span className="min-w-0 truncate text-right font-medium text-ink">{value}</span>
+      <span className="min-w-0 truncate text-right font-semibold text-ink">{value}</span>
     </div>
   );
 }

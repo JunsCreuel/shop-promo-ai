@@ -98,7 +98,7 @@ export function MenuBoard({ initialCredits, initial = null }: { initialCredits: 
   }
 
   const tab = (k: MenuKind, label: string) => (
-    <button type="button" aria-pressed={kind === k} onClick={() => pickKind(k)} className={`press h-10 rounded-btn border-2 px-5 text-sm font-medium ${kind === k ? "border-ink text-ink" : "border-line text-body hover:text-ink"}`}>
+    <button type="button" aria-pressed={kind === k} onClick={() => pickKind(k)} className={`press h-10 rounded-btn border-2 px-5 text-sm font-semibold ${kind === k ? "border-ink text-ink" : "border-line text-body hover:text-ink"}`}>
       {label}
     </button>
   );
@@ -219,7 +219,7 @@ export function MenuBoard({ initialCredits, initial = null }: { initialCredits: 
             // 무료 체험(300)으로는 메뉴판(350)을 만들 수 없어 누르기 전에 잠금 표시 (P-003 7-3 15번)
             <span className="text-sm text-muted">{accountOf(credits) === "trial" ? "유료 전용" : "메뉴판 1건 사용"}</span>
           )}
-          <button type="button" onClick={() => void make()} disabled={!ready || accountOf(credits) === "trial"} className="press h-12 rounded-btn bg-brand-700 px-8 text-base font-medium text-white hover:bg-brand-800 active:bg-brand-900 disabled:opacity-40">
+          <button type="button" onClick={() => void make()} disabled={!ready || accountOf(credits) === "trial"} className="press h-12 rounded-btn bg-brand-700 px-8 text-base font-semibold text-white hover:bg-brand-800 active:bg-brand-900 disabled:opacity-40">
             {busy ? "만드는 중…" : "만들기"}
           </button>
         </div>

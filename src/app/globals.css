@@ -74,6 +74,7 @@
   --text-4xl--line-height: 1.1;
 
   /* 모서리 */
+  --radius-print: 2px; /* 결과물 그림(포스터·피드·배너)을 종이처럼 (P-012) */
   --radius-btn: 8px; /* 버튼·입력칸 */
   --radius-card: 14px; /* 카드·사진 */
   --radius-panel: 20px; /* 큰 묶음 구역 */

@@ -134,7 +134,7 @@ export function GoogleLogin({ next }: { next?: string | null }) {
         type="button"
         onClick={() => void google()}
         disabled={pending}
-        className="press flex h-12 w-full items-center justify-center gap-3 rounded-btn border border-line bg-white text-base font-medium text-ink hover:bg-subtle disabled:opacity-60"
+        className="press flex h-12 w-full items-center justify-center gap-3 rounded-btn border border-line bg-white text-base font-semibold text-ink hover:bg-subtle disabled:opacity-60"
       >
         <GoogleMark />
         {pending ? "로그인하는 중…" : "Google 계정으로 계속하기"}

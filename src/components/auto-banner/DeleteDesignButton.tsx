@@ -67,10 +67,10 @@ export function DeleteDesignButton({ id, title }: { id: string; title?: string }
             <p className="mt-2 truncate text-sm text-muted">{title || "디자인"}</p>
             {failed && <p className="mt-3 text-sm text-danger">지우지 못했어요. 다시 눌러 주세요.</p>}
             <div className="mt-6 grid grid-cols-2 gap-2">
-              <button ref={cancelRef} type="button" onClick={() => setOpen(false)} disabled={pending} className="press h-11 rounded-btn border border-line text-sm font-medium text-ink hover:bg-subtle disabled:opacity-60">
+              <button ref={cancelRef} type="button" onClick={() => setOpen(false)} disabled={pending} className="press h-11 rounded-btn border border-line text-sm font-semibold text-ink hover:bg-subtle disabled:opacity-60">
                 취소
               </button>
-              <button type="button" onClick={() => void confirm()} disabled={pending} className="press h-11 rounded-btn bg-danger text-sm font-medium text-white hover:opacity-90 disabled:opacity-60">
+              <button type="button" onClick={() => void confirm()} disabled={pending} className="press h-11 rounded-btn bg-danger text-sm font-semibold text-white hover:opacity-90 disabled:opacity-60">
                 {pending ? "지우는 중…" : "지우기"}
               </button>
             </div>

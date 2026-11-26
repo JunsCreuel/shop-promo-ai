@@ -494,7 +494,7 @@ export default function CardNews({ initialCredits, initialDesignId, initialText 
                               onClick={() => pickHook(h)}
                               className={cn("flex w-full items-start gap-2 rounded-xl border px-3 py-2 text-left text-sm transition-colors", on ? "border-brand-700 bg-brand-50 text-ink" : "border-line bg-surface text-body hover:bg-subtle")}
                             >
-                              <span className={cn("shrink-0 rounded-full px-2 py-0.5 text-xs font-medium", on ? "bg-brand-700 text-white" : "bg-subtle text-muted")}>{HOOK_LABEL[h.type]}</span>
+                              <span className={cn("shrink-0 rounded-full px-2 py-0.5 text-xs font-semibold", on ? "bg-brand-700 text-white" : "bg-subtle text-muted")}>{HOOK_LABEL[h.type]}</span>
                               <span className="whitespace-pre-line leading-snug">{h.title}</span>
                             </button>
                           );
@@ -536,15 +536,15 @@ function SlideText({ slide, onApply }: { slide: CardsAi["slides"][number]; onApp
         onApply({ title: title.trim(), body: body.trim(), points: points.split("\n").map((p) => p.trim()).filter(Boolean).slice(0, 8) });
       }}
     >
-      <label className="block text-xs font-medium text-muted">
+      <label className="block text-xs font-semibold text-muted">
         제목
         <textarea rows={2} value={title} onChange={(e) => setTitle(e.target.value)} maxLength={80} className={cn(field, "mt-1 resize-none")} />
       </label>
-      <label className="block text-xs font-medium text-muted">
+      <label className="block text-xs font-semibold text-muted">
         설명
         <textarea rows={3} value={body} onChange={(e) => setBody(e.target.value)} maxLength={300} className={cn(field, "mt-1 resize-none")} />
       </label>
-      <label className="block text-xs font-medium text-muted">
+      <label className="block text-xs font-semibold text-muted">
         항목 (한 줄에 하나, 가격은 이름 | 가격)
         <textarea rows={4} value={points} onChange={(e) => setPoints(e.target.value)} maxLength={600} className={cn(field, "mt-1 resize-none")} />
       </label>
@@ -557,7 +557,7 @@ function SlideText({ slide, onApply }: { slide: CardsAi["slides"][number]; onApp
 
 function Chip({ on, onClick, children }: { on: boolean; onClick: () => void; children: React.ReactNode }) {
   return (
-    <button type="button" role="radio" aria-checked={on} onClick={onClick} className={cn("h-10 rounded-full border px-4 text-sm transition-colors", on ? "border-brand-700 bg-brand-50 font-medium text-brand-800" : "border-line bg-surface text-body hover:bg-subtle")}>
+    <button type="button" role="radio" aria-checked={on} onClick={onClick} className={cn("h-10 rounded-full border px-4 text-sm transition-colors", on ? "border-brand-700 bg-brand-50 font-semibold text-brand-800" : "border-line bg-surface text-body hover:bg-subtle")}>
       {children}
     </button>
   );
@@ -565,7 +565,7 @@ function Chip({ on, onClick, children }: { on: boolean; onClick: () => void; chi
 
 function Seg({ on, onClick, children }: { on: boolean; onClick: () => void; children: React.ReactNode }) {
   return (
-    <button type="button" role="radio" aria-checked={on} onClick={onClick} className={cn("h-9 rounded-lg px-3 text-sm transition-colors", on ? "bg-surface font-medium text-ink shadow-sm" : "text-muted hover:text-ink")}>
+    <button type="button" role="radio" aria-checked={on} onClick={onClick} className={cn("h-9 rounded-lg px-3 text-sm transition-colors", on ? "bg-surface font-semibold text-ink shadow-sm" : "text-muted hover:text-ink")}>
       {children}
     </button>
   );

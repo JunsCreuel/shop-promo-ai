@@ -7,7 +7,7 @@ import { FIRST_PRICE, SHOWN_PRICE_ITEMS, SUBS_SHOWN, SUB_PLANS, SUB_TERMS, fmtWo
  * 사장님 홍보물 = 한 개씩 사는 기본 · 고급 · 이벤트 세트, 매주 올리는 것 = 월 구독 라이트 · 스탠다드 (2026-11-24 요금제·확장 전략,
  * docs/agents/strategy-2026-11-24-pricing-expansion.md). 월 구독이 위, 단일 결제가 아래 (2026-11-24 사용자). 크레딧 표는 손님 화면에서 뺐다.
  * 2026-11-25 사용자 "이벤트 세트랑 구독 숨기고": 보여 줄 상품은 plans.ts SHOWN_PRICE_ITEMS · SUBS_SHOWN (지금은 화면용·인쇄용만).
- * 결제는 아직 없어서 유료 카드에는 "결제 준비 중" 작은 회색 글자, 버튼은 카드 묶음 아래 "무료로 먼저 만들어 보기" 하나 (P-012). 추천 표시는 고급 (가게는 결국 인쇄하니까 가장 많이 고를 가운데 칸).
+ * 결제는 아직 없어서 유료 카드에는 "결제 준비 중" 작은 회색 글자, 버튼은 카드 묶음 아래 "무료로 먼저 만들어 보기" 하나 (P-012). 추천 표시는 고급 (가게는 결국 인쇄하니까 가장 많이 고를 가운데 칸) — 1px ink 테두리 + "추천" 글자, 목록 점도 ink (P-012: 주황은 누를 곳·고른 표시만).
  */
 
 const PICK = "plus";
@@ -17,7 +17,7 @@ function Lines({ lines }: { lines: readonly string[] }) {
     <ul className="mt-5 flex-1 space-y-2.5 border-t border-line-soft pt-5 text-sm text-body">
       {lines.map((l) => (
         <li key={l} className="flex items-start gap-2">
-          <span className="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-brand-500" aria-hidden />
+          <span className="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-ink" aria-hidden />
           {l}
         </li>
       ))}
@@ -34,7 +34,7 @@ function Price({ price, unit }: { price: number; unit: string }) {
   return (
     <p className="mt-4">
       <span className="text-2xl font-bold tabular-nums">{fmtWon(price)}</span>
-      <span className="text-sm font-medium">원</span>
+      <span className="text-sm font-semibold">원</span>
       <span className="ml-1 text-sm text-muted">/ {unit}</span>
     </p>
   );
@@ -57,7 +57,7 @@ export function PlanTable({ heading }: { heading?: ReactNode }) {
               <p className="text-lg font-bold">{p.name}</p>
               <p className="mt-1 text-sm text-muted">{p.who}</p>
               <Price price={p.price} unit="월" />
-              <p className="mt-1 text-sm font-medium text-brand-700 tabular-nums">
+              <p className="mt-1 text-sm font-semibold text-ink tabular-nums">
                 {SUB_TERMS.map((t) => `${t.months === 12 ? "연간" : `${t.months}개월`} 결제 월 ${fmtWon(subMonthly(p.price, t.discount))}원`).join(" · ")}
               </p>
               <Lines lines={p.lines} />
@@ -80,13 +80,13 @@ export function PlanTable({ heading }: { heading?: ReactNode }) {
           {SHOWN_PRICE_ITEMS.map((p) => {
             const pick = p.id === PICK;
             return (
-              <div key={p.id} className={`flex flex-col rounded-card p-6 ${pick ? "border-2 border-brand-500" : "border border-line"}`}>
+              <div key={p.id} className={`flex flex-col rounded-card p-6 ${pick ? "border border-ink" : "border border-line"}`}>
                 <div className="flex items-center gap-2">
                   <p className="text-lg font-bold">{p.name}</p>
-                  {pick && <span className="rounded-full bg-brand-100 px-2.5 py-0.5 text-xs font-medium text-brand-700">추천</span>}
+                  {pick && <span className="text-sm font-semibold text-ink">추천</span>}
                 </div>
                 <Price price={p.price} unit="한 개" />
-                {p.id === "basic" && <p className="mt-1 text-sm font-medium text-brand-700 tabular-nums">처음 1개는 {fmtWon(FIRST_PRICE)}원</p>}
+                {p.id === "basic" && <p className="mt-1 text-sm font-semibold text-ink tabular-nums">처음 1개는 {fmtWon(FIRST_PRICE)}원</p>}
                 <Lines lines={p.lines} />
                 <Pending />
               </div>
