@@ -65,6 +65,11 @@ export type FullJob = {
 /** pay = 쿠폰 칸이 없어 다시 만들면 1번 쓰는 칸 (P-008 R3: 서버가 ticketOnly 에 409 를 준 칸) */
 type Slot = { look: CustomerLook; status: "loading" | "done" | "error" | "wait"; image?: string; message?: string; pay?: boolean };
 
+/** 다운로드·수정을 누를 때 퍼널 "고름"을 셀지: 손님이 직접 고른 칸이 없고(크게 보이던 첫 칸) 그 칸이 완성일 때만. 떨어진 칸은 세지 않음 */
+export function countPickOnUse(chosen: number | null, status: string | undefined): boolean {
+  return chosen === null && status === "done";
+}
+
 const ASPECT_CLASS: Record<DraftAspect, string> = { "1:1": "aspect-square", "4:5": "aspect-[4/5]", "3:4": "aspect-[3/4]", "16:9": "aspect-video", "9:16": "aspect-[9/16]" };
 
 export function FullResults({ job, saved, unlimited = false, onCredits, onSaved, onProgress }: { job: FullJob; saved?: (string | null)[]; /** 관리자 (세지 않음 → 버튼에 "사용"을 붙이지 않음) */ unlimited?: boolean; onCredits?: (credits: number | null) => void; onSaved?: (designId: string) => void; onProgress?: (states: ("loading" | "done" | "error")[]) => void }) {
@@ -251,6 +256,10 @@ export function FullResults({ job, saved, unlimited = false, onCredits, onSaved,
     setPicked(i);
     pingFunnel("pick");
   }
+  /** 칸을 누르지 않고 크게 보이던 첫 완성 칸을 바로 받거나 고치면 그때 "고름"으로 센다 (팀장 P-013 ⑤: 가입→다운로드 퍼널의 "고름"이 비지 않게) */
+  function countView(i: number) {
+    if (countPickOnUse(chosen, slots[i]?.status)) pick(i);
+  }
 
   async function download(i: number) {
     const s = slots[i];
@@ -365,7 +374,10 @@ export function FullResults({ job, saved, unlimited = false, onCredits, onSaved,
           {ready && view !== null && (
             <button
               type="button"
-              onClick={() => void openEdit(view)}
+              onClick={() => {
+                countView(view);
+                void openEdit(view);
+              }}
               disabled={editing !== null || (trial && !edits.current[view])}
               className="press inline-flex h-12 w-full items-center justify-center gap-2 rounded-btn border border-line bg-white px-4 text-base font-semibold text-ink hover:bg-subtle disabled:text-muted sm:w-auto"
             >
@@ -396,7 +408,13 @@ export function FullResults({ job, saved, unlimited = false, onCredits, onSaved,
       {ready && view !== null && (
         <div className="fixed inset-x-0 bottom-0 z-10 flex items-center gap-3 border-t border-line bg-white px-5 pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-3 md:static md:border-0 md:p-0">
           {retry}
-          <button type="button" onClick={() => void download(view)} className="press inline-flex h-12 flex-1 items-center justify-center rounded-btn bg-brand-700 px-6 text-base font-semibold text-white hover:bg-brand-800 active:bg-brand-900 md:flex-none">
+          <button
+            type="button"
+            onClick={() => {
+              countView(view);
+              void download(view);
+            }}
+            className="press inline-flex h-12 flex-1 items-center justify-center rounded-btn bg-brand-700 px-6 text-base font-semibold text-white hover:bg-brand-800 active:bg-brand-900 md:flex-none">
             다운로드
           </button>
         </div>
