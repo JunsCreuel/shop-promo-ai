@@ -7,7 +7,7 @@ import { FIRST_PRICE, SHOWN_PRICE_ITEMS, SUBS_SHOWN, SUB_PLANS, SUB_TERMS, fmtWo
  * 사장님 홍보물 = 한 개씩 사는 기본 · 고급 · 이벤트 세트, 매주 올리는 것 = 월 구독 라이트 · 스탠다드 (2026-11-24 요금제·확장 전략,
  * docs/agents/strategy-2026-11-24-pricing-expansion.md). 월 구독이 위, 단일 결제가 아래 (2026-11-24 사용자). 크레딧 표는 손님 화면에서 뺐다.
  * 2026-11-25 사용자 "이벤트 세트랑 구독 숨기고": 보여 줄 상품은 plans.ts SHOWN_PRICE_ITEMS · SUBS_SHOWN (지금은 화면용·인쇄용만).
- * 결제는 아직 없어서 유료 카드에는 "결제 준비 중" 작은 회색 글자, 버튼은 카드 묶음 아래 "무료로 먼저 만들어 보기" 하나 (P-012). 추천 표시는 고급 (가게는 결국 인쇄하니까 가장 많이 고를 가운데 칸) — 1px ink 테두리 + "추천" 글자, 목록 점도 ink (P-012: 주황은 누를 곳·고른 표시만).
+ * 결제는 아직 없어서 유료 카드에는 "결제 준비 중" 작은 회색 글자, 버튼은 카드 묶음 아래 "무료로 만들어 보기" 하나 (버튼 말은 사이트 전체 하나, 2026-11-26 대표) (P-012). 추천 표시는 고급 (가게는 결국 인쇄하니까 가장 많이 고를 가운데 칸) — 1px ink 테두리 + "추천" 글자, 목록 점도 ink (P-012: 주황은 누를 곳·고른 표시만).
  */
 
 const PICK = "plus";
@@ -97,7 +97,7 @@ export function PlanTable({ heading }: { heading?: ReactNode }) {
         {/* 카드 안 버튼 대신 카드 묶음 아래 주 버튼 하나 (P-012 F, design-opinion 1장 6번). 결제를 열면 카드마다 버튼을 다시 넣는다 */}
         <div className="mt-8 flex justify-center">
           <Link href="/create" className="press inline-flex h-12 w-full items-center justify-center rounded-btn bg-brand-700 px-10 text-base font-semibold text-white hover:bg-brand-800 active:bg-brand-900 sm:w-auto">
-            무료로 먼저 만들어 보기
+            무료로 만들어 보기
           </Link>
         </div>
       </div>

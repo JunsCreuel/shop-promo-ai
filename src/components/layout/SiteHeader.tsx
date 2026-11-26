@@ -38,7 +38,7 @@ export async function SiteHeader({ signedIn, admin = false, onHome = false }: { 
             )}
           </nav>
           <Link href="/create" className={`${buttonClasses({ variant: "secondary", size: "sm" })} ml-1 whitespace-nowrap`}>
-            {on ? "홍보물 만들기" : "무료로 시작"}
+            {on ? "홍보물 만들기" : "무료로 만들어 보기"}
           </Link>
           <MobileMenu signedIn={on} admin={admin} onHome={onHome} />
         </div>

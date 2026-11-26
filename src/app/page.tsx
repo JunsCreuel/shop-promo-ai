@@ -86,7 +86,8 @@ export default async function Home({ searchParams }: PageProps<"/">) {
               <E k="situations.label" def="상황별 예시" />
             </p>
             <h2 className="mt-3 font-display text-xl font-bold leading-snug md:text-2xl">
-              <E k="situations.title" def="같은 가게도 알릴 일마다 다른 홍보물" />
+              {/* 2026-11-26 대표 선택 (아임웹 참고 문구 점검: 구역 제목 두 줄 짧게). 새 키 — 예전 키에 관리자가 고친 글이 남아 있어도 새 글이 보이게 */}
+              <E k="situations.title2" def={"손쉽고 간편한\n홍보물 제작"} />
             </h2>
             <SituationGallery />
           </section>

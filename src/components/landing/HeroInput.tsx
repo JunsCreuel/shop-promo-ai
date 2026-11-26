@@ -37,9 +37,9 @@ export function HeroInput({ tone = "dark", className = "" }: { tone?: "dark" | "
         style={{ outline: "none" }}
         className={`h-full min-w-0 flex-1 bg-transparent text-base md:text-lg ${tone === "light" ? "text-ink placeholder:text-muted" : "text-white placeholder:text-white/40"}`}
       />
-      {/* 2026-11-25 컨설팅: 화살표만 있던 버튼 → 누르면 일어날 일을 글로 */}
+      {/* 2026-11-25 컨설팅: 화살표만 있던 버튼 → 누르면 일어날 일을 글로. 2026-11-26 대표: 버튼 말은 사이트 전체 "무료로 만들어 보기" 하나 */}
       <button type="submit" className="press inline-flex h-12 shrink-0 items-center justify-center whitespace-nowrap rounded-full bg-brand-700 px-4 text-sm font-semibold text-white hover:bg-brand-800 active:bg-brand-900 sm:px-5 sm:text-base">
-        이 내용으로 시작
+        무료로 만들어 보기
       </button>
     </form>
   );
