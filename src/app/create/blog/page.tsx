@@ -12,7 +12,7 @@ export default async function BlogPage({ searchParams }: PageProps<"/create/blog
   const user = await getSessionUser();
   const credits = user ? await getCreditStatus(user).catch(() => null) : null;
   return (
-    <StudioShell admin={user?.role === "manager"}>
+    <StudioShell admin={user?.role === "manager"} owner={user?.uid}>
       <BlogWriter initialCredits={credits} initialDesignId={typeof d === "string" ? d.slice(0, 40) : null} />
     </StudioShell>
   );

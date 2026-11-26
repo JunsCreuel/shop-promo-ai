@@ -15,7 +15,7 @@ export default async function MenuBoardPage({ searchParams }: PageProps<"/create
   if (!MENU_OPEN && user?.role !== "manager") redirect("/create");
   const credits = user ? await getCreditStatus(user).catch(() => null) : null;
   return (
-    <StudioShell admin={user?.role === "manager"}>
+    <StudioShell admin={user?.role === "manager"} owner={user?.uid}>
       {/* 주문서에서 왔으면 상호·업종·메뉴를 채워서 (2026-11-25 컨설팅 P0-2) */}
       <MenuBoard initialCredits={credits} initial={readMenuHandoff(q)} />
     </StudioShell>

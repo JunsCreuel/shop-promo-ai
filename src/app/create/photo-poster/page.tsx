@@ -15,7 +15,7 @@ export default async function PhotoPosterPage() {
   if (!PHOTO_POSTER_OPEN && user?.role !== "manager") redirect("/create");
   const [credits, shop] = user ? await Promise.all([getCreditStatus(user).catch(() => null), getProfile(user.uid).catch(() => null)]) : [null, null];
   return (
-    <StudioShell admin={user?.role === "manager"}>
+    <StudioShell admin={user?.role === "manager"} owner={user?.uid}>
       <PhotoPoster initialCredits={credits} initialShop={shop ?? undefined} />
     </StudioShell>
   );

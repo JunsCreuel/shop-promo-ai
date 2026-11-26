@@ -11,7 +11,7 @@ export default async function BlogPhotosPage() {
   const user = await getSessionUser();
   const credits = user ? await getCreditStatus(user).catch(() => null) : null;
   return (
-    <StudioShell admin={user?.role === "manager"}>
+    <StudioShell admin={user?.role === "manager"} owner={user?.uid}>
       <BlogPhotos initialCredits={credits} />
     </StudioShell>
   );

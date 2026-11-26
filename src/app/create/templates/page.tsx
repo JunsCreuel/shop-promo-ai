@@ -9,7 +9,7 @@ export const metadata: Metadata = { title: "정보형 X배너 템플릿" };
 export default async function InfoTemplatesPage() {
   const user = await getSessionUser();
   return (
-    <StudioShell admin={user?.role === "manager"}>
+    <StudioShell admin={user?.role === "manager"} owner={user?.uid}>
       <div className="lg:h-full lg:overflow-y-auto">
       <div className="mx-auto max-w-[800px] px-5 pb-8 pt-12 text-center">
         <h1 className="text-xl font-bold md:text-2xl">정보형 X배너 템플릿</h1>

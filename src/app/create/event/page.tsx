@@ -15,7 +15,7 @@ export default async function EventPage() {
   const store = user ? await findStoreForUser(user.uid).catch(() => null) : null;
   const saved = store ? await listTreatments(store.id).catch(() => []) : [];
   return (
-    <StudioShell admin={user?.role === "manager"}>
+    <StudioShell admin={user?.role === "manager"} owner={user?.uid}>
       <EventForm admin={user?.role === "manager"} initialStore={store ? storeToForm(store) : null} savedTreatments={saved.map(({ name, regularPrice, durationMin, steps, recommend }) => ({ name, regularPrice, durationMin, steps, recommend }))} />
     </StudioShell>
   );
