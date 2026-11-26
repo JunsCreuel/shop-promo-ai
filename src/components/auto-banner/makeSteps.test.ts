@@ -18,6 +18,15 @@ describe("만드는 과정 단계", () => {
     expect(states(s)).toEqual(["done:주문서와 사진 1장 확인", "doing:주변 시세를 찾는 중", "wait:문구와 배치 정하기", "wait:디자인 작업"]);
   });
 
+  // P-013 기다림: 사진 먼저는 분석 → 사진 2장을 같은 패널에서 이어 보인다 (병렬 없이)
+  it("사진 먼저: 문구·배치 다음에 사진 2장 단계가 이어진다", () => {
+    const at = (photoSet: MakeInput["photoSet"]) => states(makeSteps({ ...base, analyzing: false, analyzed: true, photoSet }));
+    expect(at("loading")).toEqual(["done:주문서 확인", "done:문구와 배치를 정했어요", "doing:사진 2장 만드는 중", "wait:디자인 작업"]);
+    expect(at("done")).toEqual(["done:주문서 확인", "done:문구와 배치를 정했어요", "done:사진 2장 완성", "wait:디자인 작업"]);
+    expect(at("error")[2]).toBe("fail:사진을 만들지 못했어요");
+    expect(at(null)).toEqual(["done:주문서 확인", "done:문구와 배치를 정했어요", "wait:디자인 작업"]);
+  });
+
   it("그리는 중에는 장마다 상태와 진행 수", () => {
     const s = makeSteps({ ...base, analyzing: false, analyzed: true, slots: [{ name: "매거진 커버", state: "done" }, { name: "감성 사진", state: "loading" }, { name: "콜라주", state: "error" }, { name: "사진 콜라주", state: "loading" }] });
     expect(states(s)).toEqual(["done:주문서 확인", "done:문구와 배치를 정했어요", "doing:디자인 4가지 작업 중 (1/4)"]);

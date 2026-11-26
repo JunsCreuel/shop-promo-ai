@@ -5,6 +5,7 @@
 export type StepState = "done" | "doing" | "wait" | "fail";
 export type Step = { id: string; label: string; state: StepState; sub?: Step[] };
 export type SlotState = "loading" | "done" | "error";
+export type PhotoSetState = "loading" | "done" | "error";
 export type MakeInput = {
   /** 사장님이 넣은 사진 장수 */
   photos: number;
@@ -13,6 +14,8 @@ export type MakeInput = {
   analyzed: boolean;
   /** 분석이 실패함 (새 엔진은 분석이 있어야 그린다) */
   planFailed?: boolean;
+  /** 사진 먼저 (음식점·카페 유료): 분석 뒤 글자 없는 사진 2장 — 같은 패널·같은 시계로 이어 보인다 (P-013 기다림, 병렬 없이 화면만). 사진 먼저가 아니면 null */
+  photoSet?: PhotoSetState | null;
   /** 장마다 기법 이름과 상태 (그리기 전이면 null) */
   slots: { name: string; state: SlotState }[] | null;
 };
@@ -23,6 +26,9 @@ export function makeSteps(p: MakeInput): Step[] {
   else if (p.research === "done") steps.push({ id: "research", label: "주변 시세를 찾았어요", state: "done" });
   else if (p.research === "error") steps.push({ id: "research", label: "주변 시세를 찾지 못했어요", state: "fail" });
   steps.push(p.analyzed ? { id: "plan", label: "문구와 배치를 정했어요", state: "done" } : p.planFailed ? { id: "plan", label: "문구와 배치를 정하지 못했어요", state: "fail" } : p.analyzing ? { id: "plan", label: "문구와 배치를 정하는 중", state: "doing" } : { id: "plan", label: "문구와 배치 정하기", state: "wait" });
+  if (p.photoSet === "loading") steps.push({ id: "photo", label: "사진 2장 만드는 중", state: "doing" });
+  else if (p.photoSet === "done") steps.push({ id: "photo", label: "사진 2장 완성", state: "done" });
+  else if (p.photoSet === "error") steps.push({ id: "photo", label: "사진을 만들지 못했어요", state: "fail" });
   if (!p.slots) {
     // 분석이 실패하면 새 엔진은 그리기를 시작하지 않는다 → "대기"로 남기지 않고 실패로 (P-013 점검: "디자인 작업 · 0:00"에서 멈춰 보였음)
     steps.push(p.planFailed ? { id: "draw", label: "디자인을 시작하지 못했어요", state: "fail" } : { id: "draw", label: "디자인 작업", state: "wait" });

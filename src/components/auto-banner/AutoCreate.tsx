@@ -27,7 +27,7 @@ import { EMPTY_BRIEF, INDUSTRIES, briefSituationText, briefText, missingOf, ownC
 import { FULL_SIZE_ASPECT, LOOK_INFO, briefLooks, draftFrom, fullCost, fullCount, gridItems, isFullSize, ownerLines, photoFirstLooks, pickTitle, type CustomerLook } from "./fullEngine";
 import { CLOSED_INDUSTRIES, situationById } from "./situations";
 import { MakeProgress } from "./MakeProgress";
-import { makeSteps, type SlotState } from "./makeSteps";
+import { makeSteps, type PhotoSetState, type SlotState } from "./makeSteps";
 import { FullResults, type FullJob } from "./FullResults";
 import { LivePreview } from "./LivePreview";
 import { StepBar } from "./StepBar";
@@ -245,6 +245,8 @@ export default function AutoCreate({ initialName = "", initialIndustry = "", per
   // 만드는 과정 보여 주기 (2026-11-19): 만들기를 누른 때·넣은 사진 장수·위에 보일 한 줄, 장마다 상태. 처음 만들기가 끝나면 멈춘다 (다시 그리기는 칸에서)
   const [make, setMake] = useState<{ at: number; photos: number; summary: string } | null>(null);
   const [slotStates, setSlotStates] = useState<SlotState[] | null>(null);
+  // 사진 먼저의 사진 2장 (분석과 같은 패널·같은 시계로 이어 보임, P-013 기다림 — 병렬 없이 화면만, 차감 그대로)
+  const [photoSet, setPhotoSet] = useState<PhotoSetState | null>(null);
   const makeDone = useRef(false);
   // 내 디자인에서 다시 연 새 홍보물의 저장된 그림 (2026-11-19 보안 점검 1번)
   const [fullSaved, setFullSaved] = useState<(string | null)[] | undefined>(undefined);
@@ -384,6 +386,7 @@ export default function AutoCreate({ initialName = "", initialIndustry = "", per
       else {
         setFullJob(null);
         setPhotoPrep({ job, photos: photoFirst });
+        setPhotoSet(photoFirst ? "loading" : null);
         // 나갔다 와도 이 단계부터 (P-008 R2)
         if (owner) savePendingOrder(owner, job, photoFirst);
       }
@@ -644,6 +647,7 @@ export default function AutoCreate({ initialName = "", initialIndustry = "", per
     const size = nextOpt.sizes[0];
     makeDone.current = false;
     setSlotStates(null);
+    setPhotoSet(null);
     setMake(
       isFullSize(size)
         ? { at: Date.now(), photos: photosRef.current.length, summary: [shop.name.trim(), INDUSTRIES.find((i) => i.id === brief.industry)?.label, SIZE_SHORT[size]].filter(Boolean).join(" · ") }
@@ -1321,6 +1325,7 @@ export default function AutoCreate({ initialName = "", initialIndustry = "", per
               analyzing: ai.status === "loading",
               analyzed: ai.status === "done",
               planFailed: ai.status === "error" || ai.status === "off",
+              photoSet,
               // ③ 처음 그리는 칸만, "2개 더"를 누르면 그 칸까지
               slots: fullJob ? fullJob.looks.slice(0, Math.max(firstShown(fullJob.looks.length), slotStates?.length ?? 0)).map((look, i) => ({ name: LOOK_INFO[look].name, state: slotStates?.[i] ?? "loading" })) : null,
             })}
@@ -1333,6 +1338,7 @@ export default function AutoCreate({ initialName = "", initialIndustry = "", per
             key={photoPrep.job.id}
             job={photoPrep.job}
             withPhotos={photoPrep.photos}
+            onPhotoState={(s) => setPhotoSet(s === "skip" ? null : s)}
             onDone={(j) => {
               setPhotoPrep(null);
               // 그리기 시작 → 이어서 할 주문은 지운다 (그린 것은 내 디자인에 저장됨)

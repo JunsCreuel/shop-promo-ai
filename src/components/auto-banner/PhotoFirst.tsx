@@ -16,7 +16,8 @@ const ASPECT_CLASS: Record<FullJob["aspect"], string> = { "1:1": "aspect-square"
 type PhotoState = { status: "loading" } | { status: "done"; photos: (string | null)[] } | { status: "skip" } | { status: "error"; message: string };
 
 /** withPhotos = 사진 고르기부터 (음식점·카페), 아니면 글 확인만 (2026-11-25 3단계: 모든 새 홍보물이 그리기 전에 글을 확인) */
-export function PhotoFirst({ job, withPhotos = true, onDone }: { job: FullJob; withPhotos?: boolean; onDone: (job: FullJob) => void }) {
+/** onPhotoState: 사진 2장이 끝났는지 만드는 과정 패널에 알린다 (분석과 같은 패널·같은 시계, P-013 기다림) */
+export function PhotoFirst({ job, withPhotos = true, onDone, onPhotoState }: { job: FullJob; withPhotos?: boolean; onDone: (job: FullJob) => void; onPhotoState?: (s: "done" | "error" | "skip") => void }) {
   const [state, setState] = useState<PhotoState>(withPhotos ? { status: "loading" } : { status: "skip" });
   const [picked, setPicked] = useState<number | null>(null);
   const [step, setStep] = useState<"photo" | "copy">(withPhotos ? "photo" : "copy");
@@ -38,15 +39,23 @@ export function PhotoFirst({ job, withPhotos = true, onDone }: { job: FullJob; w
           // 사진 한 벌을 줄 수 없는 쿠폰 → 사진 없이 글 확인으로
           setState({ status: "skip" });
           setStep("copy");
+          onPhotoState?.("skip");
           return;
         }
-        if (!res.ok || !data?.ok || !data.photos?.some(Boolean)) return setState({ status: "error", message: data?.message ?? "사진을 만들지 못했어요." });
+        if (!res.ok || !data?.ok || !data.photos?.some(Boolean)) {
+          onPhotoState?.("error");
+          return setState({ status: "error", message: data?.message ?? "사진을 만들지 못했어요." });
+        }
         setState({ status: "done", photos: data.photos });
         setPicked(data.photos.findIndex(Boolean));
+        onPhotoState?.("done");
       } catch {
         setState({ status: "error", message: "연결이 끊겼어요." });
+        onPhotoState?.("error");
       }
     })();
+    // 한 번만 부른다 (asked) — 알림 함수가 바뀌어도 다시 부르지 않음
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [job, withPhotos]);
 
   const photos = state.status === "done" ? state.photos : [];
