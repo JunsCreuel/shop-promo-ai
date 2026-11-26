@@ -87,7 +87,7 @@ export function LivePreview(p: { size: string; brief: Brief; shop: ShopInput; pu
   return (
     <div className="flex min-h-full flex-col gap-6 px-8 py-8">
       <div className="flex items-baseline justify-between gap-3">
-        <h2 className="text-base font-bold text-ink">미리보기</h2>
+        <h2 className="text-lg font-bold text-ink">미리보기</h2>
         <span className="text-sm text-muted">{SIZE_SHORT[p.size] ?? ""}</span>
       </div>
 

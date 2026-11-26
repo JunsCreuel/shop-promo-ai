@@ -966,7 +966,8 @@ export default function BannerEditor({
 
           <div
             ref={wrapRef}
-            className="relative flex min-h-0 flex-1 items-center justify-center overflow-auto bg-[#eef0f3] p-8"
+            // 작업판 = 결과물 무대와 같은 subtle (P-012: 토큰 밖 #eef0f3 이었음)
+            className="relative flex min-h-0 flex-1 items-center justify-center overflow-auto bg-subtle p-8"
             onMouseDown={(e) => e.target === e.currentTarget && setSelectedId(null)}
           >
             <div className="relative shadow-xl">

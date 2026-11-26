@@ -33,8 +33,9 @@ export default async function MePage() {
         <div className="mx-auto max-w-[640px] space-y-6 px-5 py-12">
           <h1 className="text-2xl font-bold">마이페이지</h1>
 
-          {/* 내 디자인 (2026-11-20 사용자 "마이페이지에 내 디자인, 바로바로 작업물 확인") — 최근 작업 + 전체 보기 */}
-          <section className="rounded-card border border-line-soft px-5 py-4">
+          {/* 내 디자인 (2026-11-20 사용자 "마이페이지에 내 디자인, 바로바로 작업물 확인") — 최근 작업 + 전체 보기.
+              작업이 없으면 RecentWorks 가 아무것도 그리지 않으니 빈 테두리 카드도 숨김 (P-012 C) */}
+          <section className="rounded-card border border-line-soft px-5 py-4 empty:hidden">
             <RecentWorks />
           </section>
 
@@ -82,7 +83,7 @@ function Section({ title, action, children }: { title: string; action?: ReactNod
   return (
     <section className="rounded-card border border-line-soft px-5 py-4">
       <div className="flex items-center justify-between gap-3 pb-2">
-        <h2 className="text-base font-bold text-ink">{title}</h2>
+        <h2 className="text-lg font-bold text-ink">{title}</h2>
         {action}
       </div>
       <div className="divide-y divide-line-soft">{children}</div>

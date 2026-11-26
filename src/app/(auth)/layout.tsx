@@ -16,7 +16,10 @@ const POINTS = ["카드뉴스 · 포스터 · 전단지 · 배너를 한곳에�
 
 export default function AuthLayout({ children }: { children: ReactNode }) {
   return (
-    <div className="flex min-h-screen items-center justify-center bg-ink/45 px-4 py-10">
+    // 휴대폰 (P-012 C): 같은 장면 사진을 화면 뒤에 깔고 카드는 아래로 — 회색 빈 면 대신 "무엇을 만들러 들어가는지"가 위에 보이게
+    <div className="relative flex min-h-screen items-end justify-center bg-ink/45 px-4 pb-[max(1rem,env(safe-area-inset-bottom))] pt-10 md:items-center md:py-10">
+      {/* eslint-disable-next-line @next/next/no-img-element -- 아래 PC 판과 같은 사진 (한 번만 받음) */}
+      <img src="/auth/login-scene.webp" alt="" aria-hidden width={880} height={1179} className="absolute inset-0 h-full w-full object-cover object-top md:hidden" />
       <div className="relative grid w-full max-w-[440px] overflow-hidden rounded-panel bg-white shadow-float md:max-w-[880px] md:grid-cols-2">
         <div className="relative hidden overflow-hidden bg-ink md:block" aria-hidden>
           {/* eslint-disable-next-line @next/next/no-img-element -- 우리가 만든 장면 사진 (정적, 판을 가득) */}

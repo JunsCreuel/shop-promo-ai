@@ -34,7 +34,7 @@ export function RecentWorks({ refresh, current, kind }: { refresh?: string | nul
   return (
     <section aria-label="최근 작업">
       <div className="flex items-baseline justify-between">
-        <h2 className="text-base font-bold">최근 작업</h2>
+        <h2 className="text-lg font-bold">최근 작업</h2>
         <Link href="/designs" className="text-sm text-muted underline-offset-4 hover:text-ink hover:underline">
           전체 보기
         </Link>

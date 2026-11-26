@@ -864,8 +864,9 @@ export function BriefForm(p: Props) {
         </>
       )}
 
-      {/* 아래 고정 주문 띠: 고른 내용 · 크레딧 · 다음/만들기 (주황은 이 버튼 하나) */}
-      <div className="sticky bottom-0 z-10 -mx-5 border-t border-line bg-white px-5 py-3 sm:py-4 xl:hidden">
+      {/* 아래 고정 주문 띠: 고른 내용 · 크레딧 · 다음/만들기 (주황은 이 버튼 하나).
+          휴대폰은 늘 화면 바닥 (P-012 C: sticky 는 내용이 짧으면 내용 바로 밑에 떠 있었음). 띠에 가리는 자리는 AutoCreate 의 아래 여백(pt-14 · pb-24)이 받음 */}
+      <div className="fixed inset-x-0 bottom-0 z-10 border-t border-line bg-white px-5 pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-3 md:sticky md:-mx-5 md:py-4 xl:hidden">
         {p.missing.length > 0 && (
           <p className="mb-2 text-sm text-danger" role="alert">
             {withJosa(p.missing.map(shown).join(" · "), "을/를")} 채워 주세요
@@ -924,7 +925,8 @@ function Row({ part, title, required, optional, error, count, className = "", ch
     // data-missing: 만들기를 눌렀을 때 첫 빠진 칸으로 옮겨 가는 표시 (AutoCreate submit, 2026-11-25 컨설팅)
     <section data-part={part} data-missing={error ? "" : undefined} className={`grid scroll-mt-20 gap-4 border-t border-line-soft py-7 first:border-t-0 first:pt-0 2xl:grid-cols-[140px_1fr] 2xl:gap-8 2xl:py-8 2xl:first:pt-0 ${className}`}>
       <div className="flex items-baseline justify-between gap-2 2xl:block">
-        <h2 className={`text-base font-bold ${error ? "text-danger" : "text-ink"}`}>
+        {/* 묶음 제목 20/700 (P-012 G: 16 이면 입력칸 글자와 같아 위계가 약했음) */}
+        <h2 className={`text-lg font-bold ${error ? "text-danger" : "text-ink"}`}>
           {title}
           {required && <span className="ml-0.5 text-muted">*</span>}
           {optional && <span className="ml-1.5 text-xs font-normal text-muted"> (선택)</span>}

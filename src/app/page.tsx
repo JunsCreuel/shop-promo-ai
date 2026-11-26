@@ -86,7 +86,8 @@ export default async function Home({ searchParams }: PageProps<"/">) {
                   <Link href="/login" className="press hidden h-11 items-center whitespace-nowrap rounded-full px-4 text-sm text-body hover:bg-subtle active:bg-line-soft sm:inline-flex">
                     로그인
                   </Link>
-                  <Link href="/login" className="press inline-flex h-11 items-center whitespace-nowrap rounded-full bg-brand-700 px-5 text-sm font-medium text-white hover:bg-brand-800 active:bg-brand-900">
+                  {/* 글자 버튼 (P-012 F: 주황 주 버튼은 입력창 쪽 하나만) */}
+                  <Link href="/login" className="press inline-flex h-11 items-center whitespace-nowrap rounded-full px-4 text-sm font-semibold text-ink hover:bg-subtle active:bg-line-soft">
                     시작하기
                   </Link>
                 </>

@@ -25,14 +25,25 @@ export default async function DesignsPage() {
       <div className="mx-auto max-w-[1120px] px-5 py-12">
         <div className="flex items-end justify-between gap-4">
           <h1 className="text-2xl font-bold">내 디자인</h1>
-          <Link href="/create" className="press inline-flex h-11 items-center rounded-full bg-brand-700 px-5 text-sm font-medium text-white hover:bg-brand-800">
-            새로 만들기
-          </Link>
+          {/* 빈 상태에서는 아래 큰 버튼 하나만 (주 버튼은 한 화면에 하나) */}
+          {designs?.length !== 0 && (
+            <Link href="/create" className="press inline-flex h-11 items-center rounded-full bg-brand-700 px-5 text-sm font-medium text-white hover:bg-brand-800">
+              새로 만들기
+            </Link>
+          )}
         </div>
         {designs === null ? (
           <p className="mt-10 text-sm text-danger">목록을 불러오지 못했어요.</p>
         ) : designs.length === 0 ? (
-          <p className="mt-10 text-sm text-muted">아직 만든 디자인이 없어요.</p>
+          // 빈 상태 (P-012 C): 회색 무대 위 예시 결과물 한 장(종이 처리: 모서리 2 · shadow-object · 기울이지 않음) + 주 버튼 하나
+          <div className="mt-8 flex flex-col items-center rounded-panel bg-subtle px-5 py-12 md:py-16">
+            {/* eslint-disable-next-line @next/next/no-img-element -- 우리가 만든 예시 (가짜 가게) */}
+            <img src="/create/looks/food/bleed.webp" alt="" aria-hidden width={504} height={672} className="w-[180px] rounded-[2px] shadow-object md:w-[220px]" />
+            <p className="mt-8 text-base text-muted">아직 만든 디자인이 없어요.</p>
+            <Link href="/create" className="press mt-4 inline-flex h-12 items-center rounded-btn bg-brand-700 px-8 text-base font-semibold text-white hover:bg-brand-800 active:bg-brand-900">
+              첫 홍보물 만들기
+            </Link>
+          </div>
         ) : (
           <ul className="mt-8 grid grid-cols-2 gap-5 sm:grid-cols-3 lg:grid-cols-5">
             {designs.map((d) => (

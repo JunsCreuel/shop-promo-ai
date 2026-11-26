@@ -7,10 +7,9 @@ import { FIRST_PRICE, SHOWN_PRICE_ITEMS, SUBS_SHOWN, SUB_PLANS, SUB_TERMS, fmtWo
  * 사장님 홍보물 = 한 개씩 사는 기본 · 고급 · 이벤트 세트, 매주 올리는 것 = 월 구독 라이트 · 스탠다드 (2026-11-24 요금제·확장 전략,
  * docs/agents/strategy-2026-11-24-pricing-expansion.md). 월 구독이 위, 단일 결제가 아래 (2026-11-24 사용자). 크레딧 표는 손님 화면에서 뺐다.
  * 2026-11-25 사용자 "이벤트 세트랑 구독 숨기고": 보여 줄 상품은 plans.ts SHOWN_PRICE_ITEMS · SUBS_SHOWN (지금은 화면용·인쇄용만).
- * 결제는 아직 없어서 버튼은 "결제 준비 중" (누를 수 없는 회색). 추천 표시는 고급 (가게는 결국 인쇄하니까 가장 많이 고를 가운데 칸).
+ * 결제는 아직 없어서 유료 카드에는 "결제 준비 중" 작은 회색 글자, 버튼은 카드 묶음 아래 "무료로 먼저 만들어 보기" 하나 (P-012). 추천 표시는 고급 (가게는 결국 인쇄하니까 가장 많이 고를 가운데 칸).
  */
 
-const DISABLED_BTN = "inline-flex items-center justify-center rounded-btn border border-line bg-subtle font-medium text-muted";
 const PICK = "plus";
 
 function Lines({ lines }: { lines: readonly string[] }) {
@@ -24,6 +23,11 @@ function Lines({ lines }: { lines: readonly string[] }) {
       ))}
     </ul>
   );
+}
+
+/** 유료 카드 맨 아래: 누를 것처럼 보이지 않게 작은 회색 글자만 (예전 = 회색 "결제 준비 중" 버튼이 카드에서 가장 큰 덩어리였음) */
+function Pending() {
+  return <p className="mt-6 text-sm text-muted">결제 준비 중</p>;
 }
 
 function Price({ price, unit }: { price: number; unit: string }) {
@@ -57,9 +61,7 @@ export function PlanTable({ heading }: { heading?: ReactNode }) {
                 {SUB_TERMS.map((t) => `${t.months === 12 ? "연간" : `${t.months}개월`} 결제 월 ${fmtWon(subMonthly(p.price, t.discount))}원`).join(" · ")}
               </p>
               <Lines lines={p.lines} />
-              <button type="button" disabled className={`mt-6 h-12 text-base ${DISABLED_BTN}`}>
-                결제 준비 중
-              </button>
+              <Pending />
             </div>
           ))}
         </div>
@@ -74,9 +76,6 @@ export function PlanTable({ heading }: { heading?: ReactNode }) {
             <p className="mt-1 text-sm text-muted">처음 써 보는 분</p>
             <p className="mt-4 text-2xl font-bold">무료</p>
             <Lines lines={["홍보물 1개 (디자인 2개 중 고르기)", "가입 때 한 번", "워터마크 미리보기"]} />
-            <Link href="/login" className="press mt-6 inline-flex h-12 items-center justify-center rounded-btn border border-line bg-white text-base font-medium text-ink hover:bg-subtle">
-              시작하기
-            </Link>
           </div>
           {SHOWN_PRICE_ITEMS.map((p) => {
             const pick = p.id === PICK;
@@ -89,14 +88,18 @@ export function PlanTable({ heading }: { heading?: ReactNode }) {
                 <Price price={p.price} unit="한 개" />
                 {p.id === "basic" && <p className="mt-1 text-sm font-medium text-brand-700 tabular-nums">처음 1개는 {fmtWon(FIRST_PRICE)}원</p>}
                 <Lines lines={p.lines} />
-                <button type="button" disabled className={`mt-6 h-12 text-base ${DISABLED_BTN}`}>
-                  결제 준비 중
-                </button>
+                <Pending />
               </div>
             );
           })}
         </div>
         <p className="mt-3 text-xs text-muted">부가세가 포함된 가격입니다.</p>
+        {/* 카드 안 버튼 대신 카드 묶음 아래 주 버튼 하나 (P-012 F, design-opinion 1장 6번). 결제를 열면 카드마다 버튼을 다시 넣는다 */}
+        <div className="mt-8 flex justify-center">
+          <Link href="/create" className="press inline-flex h-12 w-full items-center justify-center rounded-btn bg-brand-700 px-10 text-base font-semibold text-white hover:bg-brand-800 active:bg-brand-900 sm:w-auto">
+            무료로 먼저 만들어 보기
+          </Link>
+        </div>
       </div>
     </div>
   );
