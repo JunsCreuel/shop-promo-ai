@@ -29,10 +29,12 @@ export function GoogleLogin({ next }: { next?: string | null }) {
   const [terms, setTerms] = useState(false);
   const [privacy, setPrivacy] = useState(false);
   const [marketing, setMarketing] = useState(false);
+  // 로그인 상태 유지 (2026-11-25 대표 승인 P-011, 최대 14일). 기본은 꺼짐 — 공용 PC 에서 남지 않게
+  const [remember, setRemember] = useState(false);
   const inApp = useSyncExternalStore(noSubscribe, () => inAppOf(navigator.userAgent), () => null);
 
   async function send(idToken: string, consents?: { terms: boolean; privacy: boolean; marketing: boolean }) {
-    const result = await startServerSession(idToken, { next, consents });
+    const result = await startServerSession(idToken, { next, consents, remember });
     if (result.ok) {
       router.replace(result.redirectTo ?? "/create");
       router.refresh();
@@ -137,6 +139,7 @@ export function GoogleLogin({ next }: { next?: string | null }) {
         <GoogleMark />
         {pending ? "로그인하는 중…" : "Google 계정으로 계속하기"}
       </button>
+      <Checkbox id="remember-login" label="로그인 상태 유지" checked={remember} onChange={(e) => setRemember(e.target.checked)} />
     </div>
   );
 }
