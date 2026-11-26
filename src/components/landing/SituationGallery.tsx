@@ -16,7 +16,7 @@ export function SituationGallery() {
   const items = galleryFor(active);
   const tabLabel = tabs.find((t) => t.id === active)?.label ?? "";
   return (
-    <div className="mt-8 md:mt-10">
+    <div className="mt-6 md:mt-8">
       <div role="tablist" aria-label="업종" className="flex gap-6 border-b border-line-soft">
         {tabs.map((t) => {
           const on = t.id === active;
@@ -36,11 +36,17 @@ export function SituationGallery() {
           );
         })}
       </div>
-      <ul id="sg-panel" role="tabpanel" aria-labelledby={`sg-tab-${active}`} className="mt-8 grid grid-cols-2 gap-x-4 gap-y-8 md:mt-10 md:grid-cols-3 md:gap-x-8 md:gap-y-12">
+      {/* 결과물 무대 = subtle (P-012 묶음 4). 휴대폰은 한 장 75% 씩 옆으로 넘기고(다음 장이 살짝), PC 는 3칸 (DESIGN.md 결과물 무대) */}
+      <ul
+        id="sg-panel"
+        role="tabpanel"
+        aria-labelledby={`sg-tab-${active}`}
+        className="-mx-5 mt-6 flex snap-x snap-mandatory scroll-px-5 gap-4 overflow-x-auto bg-subtle px-5 pb-16 pt-8 [scrollbar-width:none] md:mx-0 md:mt-8 md:grid md:grid-cols-3 md:gap-x-8 md:gap-y-12 md:overflow-visible md:rounded-panel md:p-12 [&::-webkit-scrollbar]:hidden"
+      >
         {items.map((it) => (
-          <li key={it.id}>
-            <PrintObject out={{ src: it.src, w: it.w, h: it.h, alt: `${tabLabel} ${it.label} 포스터 예시` }} sheen={false} />
-            <p className="mt-4 text-sm font-semibold text-ink md:text-base">{it.label}</p>
+          <li key={it.id} className="w-[75%] shrink-0 snap-start md:w-auto">
+            <PrintObject out={{ src: it.src, w: it.w, h: it.h, alt: `${tabLabel} ${it.label} 포스터 예시` }} />
+            <p className="mt-4 text-base font-semibold text-ink">{it.label}</p>
           </li>
         ))}
       </ul>

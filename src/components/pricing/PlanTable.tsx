@@ -11,6 +11,7 @@ import { FIRST_PRICE, SHOWN_PRICE_ITEMS, SUBS_SHOWN, SUB_PLANS, SUB_TERMS, fmtWo
  */
 
 const PICK = "plus";
+const CARD_W = "w-[85%] shrink-0 snap-start md:w-auto";
 
 function Lines({ lines }: { lines: readonly string[] }) {
   return (
@@ -69,9 +70,11 @@ export function PlanTable({ heading }: { heading?: ReactNode }) {
       )}
 
       <div>
-        <h3 className="text-lg font-bold">홍보물 단일 결제 요금제</h3>
-        <div className={`mt-4 grid gap-4 ${SHOWN_PRICE_ITEMS.length === 2 ? "md:grid-cols-3" : "md:grid-cols-4"}`}>
-          <div className="flex flex-col rounded-card border border-line p-6">
+        {/* 구독 구역이 숨어 있으면 구역 이름이 제목 "요금제"와 겹쳐 뺌 (2026-11-26 대표: 가격 구역 제목은 "요금제" 그대로, 겹치는 소제목만 뺌) */}
+        {SUBS_SHOWN && <h3 className="mb-4 text-lg font-bold">홍보물 단일 결제 요금제</h3>}
+        {/* 휴대폰은 카드 한 장 85% 씩 옆으로 넘김 (2026-11-26 P-012 묶음 4, 아임웹 요금 화면 원리: 세 장을 쌓으면 휴대폰 홈이 1,350px 길어졌음). 넓으면 칸 */}
+        <div className={`-mx-5 flex snap-x snap-mandatory scroll-px-5 gap-4 overflow-x-auto px-5 pb-2 [scrollbar-width:none] md:mx-0 md:grid md:overflow-visible md:px-0 md:pb-0 [&::-webkit-scrollbar]:hidden ${SHOWN_PRICE_ITEMS.length === 2 ? "md:grid-cols-3" : "md:grid-cols-4"}`}>
+          <div className={`${CARD_W} flex flex-col rounded-card border border-line p-6`}>
             <p className="text-lg font-bold">{free.name}</p>
             <p className="mt-1 text-sm text-muted">처음 써 보는 분</p>
             <p className="mt-4 text-2xl font-bold">무료</p>
@@ -80,7 +83,7 @@ export function PlanTable({ heading }: { heading?: ReactNode }) {
           {SHOWN_PRICE_ITEMS.map((p) => {
             const pick = p.id === PICK;
             return (
-              <div key={p.id} className={`flex flex-col rounded-card p-6 ${pick ? "border border-ink" : "border border-line"}`}>
+              <div key={p.id} className={`${CARD_W} flex flex-col rounded-card p-6 ${pick ? "border border-ink" : "border border-line"}`}>
                 <div className="flex items-center gap-2">
                   <p className="text-lg font-bold">{p.name}</p>
                   {pick && <span className="text-sm font-semibold text-ink">추천</span>}

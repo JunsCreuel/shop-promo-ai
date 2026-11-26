@@ -1,0 +1,32 @@
+import { PrintObject } from "./story/PrintObject";
+
+/**
+ * 첫 화면 ④ 정확성 (2026-11-26 P-012 묶음 4, 구역 제목 "글자 하나까지 확인해요" — 대표 선택):
+ * 사장님이 적은 숫자 · 날짜 · 전화번호가 포스터에 그대로 들어간 것을 줄마다 체크로. 설명 문장은 넣지 않는다.
+ * 예시는 지금 엔진으로 그린 가짜 가게 그림(public/create/looks/fitness/infopanel.webp)이고, 줄은 그 그림 속 글 그대로.
+ */
+
+const ROWS = ["단단 피트니스", "1월 2일 ~ 1월 31일", "회원권 3개월 159,000원", "회원권 6개월 279,000원", "회원권 12개월 499,000원", "02-000-0000"];
+const POSTER = { src: "/create/looks/fitness/infopanel.webp", w: 504, h: 672, alt: "단단 피트니스 새해 회원권 안내 포스터, 3개월 159,000원 · 6개월 279,000원 · 12개월 499,000원" };
+
+export function TextCheck({ className = "" }: { className?: string }) {
+  return (
+    <div className={`grid items-center gap-8 rounded-panel bg-subtle p-5 md:grid-cols-2 md:gap-12 md:p-12 ${className}`}>
+      <div className="mx-auto w-[70%] max-w-[320px] md:order-2">
+        <PrintObject out={POSTER} />
+      </div>
+      <ul className="space-y-2 md:order-1">
+        {ROWS.map((r) => (
+          <li key={r} className="flex items-center gap-3 rounded-btn bg-white px-4 py-3 text-base font-semibold tabular-nums text-ink">
+            <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-ink text-white" aria-hidden>
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3.2" strokeLinecap="round" strokeLinejoin="round">
+                <path d="m5 12.5 4.5 4.5L19 7.5" />
+              </svg>
+            </span>
+            {r}
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
+}
