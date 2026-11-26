@@ -1,22 +1,25 @@
 "use client";
 
 import { useState } from "react";
-import { CREDIT_COST } from "@/lib/credits/plans";
 import { callPhoto, photoData, type PhotoToolId } from "./aiClient";
 import { saveFiles } from "../ui/saveFiles";
 import { blobFrom } from "@/lib/blobFrom";
+import { TRIAL_LOCK_LABEL } from "@/lib/credits/trialLock";
+import { usedTail, type Account } from "./usage";
 
 /**
  * 사진 편집기 (2026-11-20 P-030 사용자 "폰카메라로 찍어서 마음에 안 들면 편집할 수 있는 사진 편집기"):
  * 올린 사진 하나를 골라 배경 지우기 · 선명하게 · 스튜디오 사진으로. 바꾼 사진이 그 자리를 대신해 포스터에 그대로 쓰이고, 다운로드도 된다.
  */
-const TOOLS: { id: PhotoToolId; name: string; credits: number }[] = [
-  { id: "cut", name: "배경 지우기", credits: CREDIT_COST.photoCut },
-  { id: "sharp", name: "선명하게", credits: CREDIT_COST.photoSharp },
-  { id: "studio", name: "스튜디오 사진으로", credits: CREDIT_COST.photoStudio },
+// 버튼 꼬리는 이용 횟수 "· 1번 사용", 체험은 "유료 전용" 잠금 (2026-11-25 팀장 결정 H2, 요금제팀 P-003 15-1 — 숫자 50·50·200 이 남아 있었음)
+const TOOLS: { id: PhotoToolId; name: string }[] = [
+  { id: "cut", name: "배경 지우기" },
+  { id: "sharp", name: "선명하게" },
+  { id: "studio", name: "스튜디오 사진으로" },
 ];
 
-export function PhotoTools({ photos, onReplace, noRedraw }: { photos: string[]; onReplace: (i: number, src: string) => void; noRedraw?: boolean }) {
+export function PhotoTools({ photos, onReplace, noRedraw, account = null }: { photos: string[]; onReplace: (i: number, src: string) => void; noRedraw?: boolean; account?: Account | null }) {
+  const locked = account === "trial";
   const [pick, setPick] = useState(0);
   const [busy, setBusy] = useState<PhotoToolId | null>(null);
   const [msg, setMsg] = useState<string | null>(null);
@@ -66,9 +69,10 @@ export function PhotoTools({ photos, onReplace, noRedraw }: { photos: string[]; 
       )}
       <div className="mt-2 flex flex-wrap gap-2">
         {TOOLS.filter((t) => !(noRedraw && t.id === "studio")).map((t) => (
-          <button key={t.id} type="button" onClick={() => run(t.id)} disabled={Boolean(busy)} className="press inline-flex h-10 items-center gap-1.5 rounded-btn border border-line bg-white px-3 text-sm font-medium text-ink hover:border-ink disabled:cursor-not-allowed disabled:opacity-40">
+          <button key={t.id} type="button" onClick={() => run(t.id)} disabled={Boolean(busy) || locked} className="press inline-flex h-10 items-center gap-1.5 rounded-btn border border-line bg-white px-3 text-sm font-medium text-ink hover:border-ink disabled:cursor-not-allowed disabled:opacity-40">
             {busy === t.id && <span className="inline-block h-3.5 w-3.5 animate-spin rounded-full border-2 border-line border-t-ink" aria-hidden />}
-            {t.name} <span className="tabular-nums text-muted">{t.credits}</span>
+            {t.name}
+            <span className="text-muted">{locked ? ` · ${TRIAL_LOCK_LABEL}` : usedTail(account, "1번")}</span>
           </button>
         ))}
         {edited[i] && (

@@ -12,6 +12,7 @@ import { LATER_LABEL, UPCOMING_LABEL } from "@/config/site";
 import { Icon, type IconName } from "@/components/ui/Icon";
 import { CONTENT_MAX, INDUSTRIES, INDUSTRY_TILES, MODEL_MAX, briefForm, type Brief } from "./brief";
 import { StepBar } from "./StepBar";
+import type { Account } from "./usage";
 
 /** 1단계 고를 것 세 묶음. 고르면 한 줄 요약 + "바꾸기"로 접힌다 (2026-11-25 P-002) */
 type Part = "industry" | "goods" | "situation";
@@ -306,6 +307,8 @@ type Props = {
   useLabel: string | null;
   /** 2단계 만들기를 누르기 전에 잠금 (무료 체험을 다 쓴 계정, useLabel = "유료 전용") */
   locked?: boolean;
+  /** 사진 다듬기 버튼 꼬리 · 체험 잠금 (usage.ts) */
+  account?: Account | null;
   /** 가입 후 질문에서 "개인"을 골랐으면 가게 칸을 이름·활동명으로 보여 준다 (2026-11-18 사용자 선택, 저장되는 칸은 같음) */
   personal?: boolean;
   /** 가게 ↔ 개인 전환 탭 (2026-11-24 사용자 "가게를 하지만 개인으로 만들고 싶은 사람도 있다") */
@@ -466,7 +469,7 @@ export function BriefForm(p: Props) {
         <PhotoGroup title="메뉴판·가격표·전단" items={p.docs} max={3} onAdd={() => docRef.current?.click()} onRemove={p.onRemoveDoc} />
       </div>
       {/* 사진 편집기 (2026-11-20 P-030). 사람 소개면 사진 속 인물을 다시 그리지 않게 스튜디오 사진은 뺌 */}
-      <PhotoTools photos={p.photos} noRedraw={person} onReplace={(i, src) => {
+      <PhotoTools photos={p.photos} account={p.account ?? null} noRedraw={person} onReplace={(i, src) => {
         URL.revokeObjectURL(p.photos[i]);
         p.onPhotos(p.photos.map((x, j) => (j === i ? src : x)));
       }} />

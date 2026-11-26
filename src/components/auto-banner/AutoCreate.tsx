@@ -31,6 +31,7 @@ import { FullResults, type FullJob } from "./FullResults";
 import { LivePreview } from "./LivePreview";
 import { StepBar } from "./StepBar";
 import { accountOf, makeUseLabel, remainLabel, usedTail, type Account } from "./usage";
+import { TRIAL_LOCK_LABEL, trialLocked } from "@/lib/credits/trialLock";
 import { firstShown, fullJobFromDesign } from "./fullSave";
 import { OptionsPanel } from "./OptionsPanel";
 import { callAnalyze, callCutout, callFill, callDesign, callFinish, callHero, callImage, callResearch, photoData, researchBlock, shrinkForAi, sourceMessage, wantsResearch, type AiResult, type AiSource, type DesignHero, type ImageResponse, type MarketResearch } from "./aiClient";
@@ -1090,10 +1091,10 @@ export default function AutoCreate({ initialName = "", initialIndustry = "", per
   const makeLocked = account === "trial" && (credits.balance ?? 0) < (isFullSize(sizeForCost) ? CREDIT_COST.fullTrial : CREDIT_COST.analyze);
   const makeUse = makeLocked ? "유료 전용" : makeUseLabel(account, researchOn);
   const credit =
-    credits.balance !== null && remainLabel(account, credits.balance) ? (
+    credits.balance !== null && remainLabel(account, credits.balance, initialCredits?.trial) ? (
       <div className="flex items-center gap-3 text-sm">
         {/* 남은 양도 이용 횟수로 (2026-11-25 팀장 결정, usage.ts) */}
-        <span className="tabular-nums font-semibold text-ink">{remainLabel(account, credits.balance)}</span>
+        <span className="tabular-nums font-semibold text-ink">{remainLabel(account, credits.balance, initialCredits?.trial)}</span>
         <a href="/pricing" className="text-body underline underline-offset-4 hover:text-ink">
           요금제
         </a>
@@ -1184,6 +1185,8 @@ export default function AutoCreate({ initialName = "", initialIndustry = "", per
               if (!initialCredits || initialCredits.unlimited) return null;
               if (id === "cards") return cardsAllowed(initialCredits.plan) ? null : perkLabel("cards");
               if (id === "blogphoto") return blogPhotosAllowed(initialCredits.plan) ? null : perkLabel("blogPhotos");
+              // 메뉴판·쿠폰도 체험은 고르기 전에 잠금 (2026-11-25 팀장 결정 L1, 요금제팀 P-003 12-7: 고른 뒤에야 막혔음)
+              if ((id === "menu" || id === "coupon") && trialLocked(initialCredits)) return TRIAL_LOCK_LABEL;
               if (id === "coupon") return null;
               return sizeAllowed(initialCredits.plan, id) ? null : unlockLabel("size", id) || "유료 전용";
             }}
@@ -1223,6 +1226,7 @@ export default function AutoCreate({ initialName = "", initialIndustry = "", per
             }}
             useLabel={makeUse}
             locked={makeLocked}
+            account={account}
             // ③ 2026-11-24 사용자 "생성을 2가지로 줄여 선택도 2가지로": 먼저 그리는 2개만 고름 (나머지 2개는 "2개 더"에서 업종 추천으로)
             maxLooks={firstShown(fullCount(trial, situationById(brief.situation)))}
           />

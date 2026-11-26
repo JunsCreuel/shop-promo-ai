@@ -109,7 +109,7 @@ export function MenuBoard({ initialCredits, initial = null }: { initialCredits: 
         <h1 className="font-display text-xl font-bold xl:text-2xl">메뉴판</h1>
         {credits && !credits.unlimited && (
           // 남은 양 = 이용 횟수 (2026-11-25 팀장 결정, usage.ts)
-          <span className="text-sm font-semibold tabular-nums text-ink">{remainLabel(accountOf(credits), credits.balance)}</span>
+          <span className="text-sm font-semibold tabular-nums text-ink">{remainLabel(accountOf(credits), credits.balance, credits.trial)}</span>
         )}
       </div>
 
