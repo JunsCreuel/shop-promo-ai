@@ -17,7 +17,8 @@ import { PALETTES, withAccent } from "./palettes";
 import { STYLE_IDS, STYLE_PRESETS, orientationOf, type StyleId } from "./presets";
 import { moodFrom, parsePrompt, type Parsed } from "./parse";
 import { clearPrompt, peekPrompt } from "./promptStore";
-import { readFormDraft, saveFormDraft } from "./formDraft";
+import { clearLoginReturn, markLoginReturn, peekLoginReturn, readFormDraft, saveFormDraft } from "./formDraft";
+import { LOGIN_PATH } from "@/lib/auth/constants";
 import { clearPendingOrder, readPendingOrder, savePendingOrder } from "./pendingOrder";
 import { PhotoFirst } from "./PhotoFirst";
 import { menuHandoffQuery } from "@/components/menu-board/handoff";
@@ -158,11 +159,13 @@ export default function AutoCreate({ initialName = "", initialIndustry = "", per
   const [handoff] = useState(() => peekPrompt());
   // 같은 탭에서 쓰던 주문서 (메뉴판·쿠폰 등 다른 화면에 갔다가 뒤로 오면, 2026-11-25 컨설팅 P0-2). 첫 화면 문장이나 내 디자인으로 왔으면 새로
   const [draft] = useState(() => (!handoff && !initialDesignId ? readFormDraft() : null));
+  // 로그인 전 "만들기"를 누르고 로그인하고 돌아옴 (P-013 ①): 적은 것 그대로 2단계부터, 넣은 사진도 (같은 탭 메모리)
+  const [loginBack] = useState(() => (draft && owner ? peekLoginReturn() : null));
   // 3단계(사진·글 확인)에서 나갔다 온 주문 — 같은 계정·쿠폰 기한 안이면 3단계부터 다시 (P-008 R2 2026-11-25, 차감은 이미 2단계에서 됨)
   const [resume] = useState(() => (!handoff && !initialDesignId && owner ? readPendingOrder(owner) : null));
   const [first] = useState(() => (handoff?.go ? parsePrompt(handoff.text) : null));
   const [text, setText] = useState(handoff?.text ?? "");
-  const [photos, setPhotos] = useState<string[]>(handoff?.photos ?? []);
+  const [photos, setPhotos] = useState<string[]>(handoff?.photos ?? loginBack?.photos ?? []);
   const [opt, setOpt] = useState<AutoOptions>(() => {
     const base = { ...DEFAULT_OPTIONS, ...(handoff?.opt ?? {}) };
     // 첫 화면에서 직접 고른 값이 문장보다 먼저
@@ -197,7 +200,10 @@ export default function AutoCreate({ initialName = "", initialIndustry = "", per
   // 고르는 화면(넓은 주문서) → 만들기를 누르면 결과 화면. 내 디자인에서 열면 바로 결과 화면
   const [step, setStep] = useState<"form" | "result">(initialDesignId || resume ? "result" : "form");
   // 주문서 1 무엇을 만들까요 · 2 무엇을 알릴까요 (2026-11-25 사용자 "지금 바로 3단계로", 3 = 만들기 뒤 사진·글 확인)
-  const [formStep, setFormStep] = useState<1 | 2>(1);
+  const [formStep, setFormStep] = useState<1 | 2>(loginBack ? 2 : 1);
+  useEffect(() => {
+    if (loginBack) clearLoginReturn();
+  }, [loginBack]);
   const toTop = () => {
     topRef.current?.scrollTo?.({ top: 0 });
     window.scrollTo({ top: 0 });
@@ -207,7 +213,7 @@ export default function AutoCreate({ initialName = "", initialIndustry = "", per
   }, [shop, brief, mode, step]);
   const [fill, setFill] = useState<{ busy: boolean; msg: string | null }>({ busy: false, msg: null });
   // 메뉴판·가격표·전단 사진 (AI 가 읽음, 배너에는 안 들어감)
-  const [menuImages, setMenuImages] = useState<string[]>([]);
+  const [menuImages, setMenuImages] = useState<string[]>(() => loginBack?.docs ?? []);
   // 원장님이 조건 설정에서 직접 바꾼 항목 (AI 가 덮어쓰지 않음)
   const touched = useRef(new Set<keyof AutoOptions>(handoff?.touched ?? []));
   const req = useRef(0);
@@ -568,6 +574,17 @@ export default function AutoCreate({ initialName = "", initialIndustry = "", per
   const resultRef = useRef<HTMLElement>(null);
   const topRef = useRef<HTMLDivElement>(null);
 
+  /**
+   * 로그인 전 (P-013 ①, 2026-11-26 대표 승인 P-012 ③): 1·2단계는 로그인 없이 적고, 서버(분석·그림·사진 읽기)가 필요한 버튼에서 로그인으로.
+   * 초안은 탭 보관함, 사진은 같은 탭 메모리에 두고 돌아오면 2단계부터 — 자동으로 만들지는 않는다
+   * (로그인 전엔 "무료 체험 1건 사용" 같은 꼬리가 없어서, 무엇이 줄어드는지 보고 한 번 더 누르게).
+   */
+  function toLogin() {
+    saveFormDraft(shop, brief, mode);
+    markLoginReturn(photos, menuImages);
+    router.push(`${LOGIN_PATH}?next=${encodeURIComponent("/create")}`);
+  }
+
   /** 만들기: 양식을 정리한 글로 분석 → 디자인 (빠진 필수 칸이 있으면 그 칸을 알려 준다) */
   function submit() {
     // 만드는 중에 조건 고치기로 왔으면 버튼은 만드는 중인 결과 화면으로 돌아가는 길
@@ -593,6 +610,8 @@ export default function AutoCreate({ initialName = "", initialIndustry = "", per
       }, 0);
       return;
     }
+    // 로그인 전이면 여기서 로그인으로 (빠진 칸은 먼저 채우게 한 뒤)
+    if (!owner) return toLogin();
     // 고르는 화면 → 결과 화면
     setStep("result");
     const sizeId = opt.sizes[0] ?? "xbanner";
@@ -637,6 +656,7 @@ export default function AutoCreate({ initialName = "", initialIndustry = "", per
   /** 사진으로 내용 채우기 (크레딧 없음): 빈 칸만 채운다 */
   async function fillFromPhotos() {
     if (fill.busy) return;
+    if (!owner) return toLogin();
     setFill({ busy: true, msg: null });
     const own = await Promise.all(photos.slice(0, 2).map((src) => photoData(src, 1600, 0.85).catch(() => null)));
     const images = [...own.filter((x): x is string => Boolean(x)), ...menuImages].slice(0, 4);
@@ -1227,11 +1247,12 @@ export default function AutoCreate({ initialName = "", initialIndustry = "", per
             useLabel={makeUse}
             locked={makeLocked}
             account={account}
+            onLogin={owner ? undefined : toLogin}
             // ③ 2026-11-24 사용자 "생성을 2가지로 줄여 선택도 2가지로": 먼저 그리는 2개만 고름 (나머지 2개는 "2개 더"에서 업종 추천으로)
             maxLooks={firstShown(fullCount(trial, situationById(brief.situation)))}
           />
           <div className="pb-24 pt-14">
-            <RecentWorks refresh={savedId} current={savedId ?? initialDesignId} kind="banner" />
+            {owner && <RecentWorks refresh={savedId} current={savedId ?? initialDesignId} kind="banner" />}
           </div>
         </div>
       </div>

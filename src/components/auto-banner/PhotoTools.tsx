@@ -18,7 +18,7 @@ const TOOLS: { id: PhotoToolId; name: string }[] = [
   { id: "studio", name: "스튜디오 사진으로" },
 ];
 
-export function PhotoTools({ photos, onReplace, noRedraw, account = null }: { photos: string[]; onReplace: (i: number, src: string) => void; noRedraw?: boolean; account?: Account | null }) {
+export function PhotoTools({ photos, onReplace, noRedraw, account = null, onLogin }: { photos: string[]; onReplace: (i: number, src: string) => void; noRedraw?: boolean; account?: Account | null; /** 로그인 전 (P-013 ①): 누르면 로그인으로 */ onLogin?: () => void }) {
   const locked = account === "trial";
   const [pick, setPick] = useState(0);
   const [busy, setBusy] = useState<PhotoToolId | null>(null);
@@ -29,6 +29,7 @@ export function PhotoTools({ photos, onReplace, noRedraw, account = null }: { ph
 
   async function run(tool: PhotoToolId) {
     if (busy) return;
+    if (onLogin) return onLogin();
     setBusy(tool);
     setMsg(null);
     try {

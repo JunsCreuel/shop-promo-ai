@@ -9,14 +9,20 @@ import { getCreditStatus } from "@/lib/credits/credits";
 import { getSiteContent } from "@/lib/content/store";
 import { SiteTextProvider } from "@/components/content/SiteText";
 import { FunnelPing } from "@/components/funnel/FunnelPing";
+import { LOGIN_PATH } from "@/lib/auth/constants";
 
 export const metadata: Metadata = { title: "홍보물 만들기" };
 
-/** 배너 자동 제작 ( /create ). 수노 같은 작업 화면 (왼쪽 메뉴 · 만들기 칸 · 결과와 최근 작업). 로그인해야 들어온다 (proxy.ts) */
+/**
+ * 배너 자동 제작 ( /create ). 수노 같은 작업 화면 (왼쪽 메뉴 · 만들기 칸 · 결과와 최근 작업).
+ * 로그인 없이도 1·2단계를 본다 (2026-11-26 대표 승인 P-012 ③, P-013 ①): "만들기"를 누르면 로그인으로 (AutoCreate toLogin).
+ * 분석·그림 API 는 그대로 로그인 필요. 저장본(?d=)은 로그인해야 연다.
+ */
 export default async function CreatePage({ searchParams }: PageProps<"/create">) {
   const { name, d } = await searchParams;
   // 관리자(매니저) 계정에만 관리 탭을 보여 준다. 실제 권한은 /admin 쪽에서 다시 확인한다
   const user = await getSessionUser();
+  if (!user && typeof d === "string") redirect(`${LOGIN_PATH}?next=${encodeURIComponent(`/create?d=${d.slice(0, 40)}`)}`);
   const isAdmin = user?.role === "manager";
   // 남은 크레딧 (처음이면 무료 체험 크레딧으로 만든다). Firestore 가 안 되면 숫자만 빼고 화면은 연다
   // 처음 온 원장님은 가입 후 질문부터 (답이나 건너뛰기 기록이 있으면 넘어감). Firestore 가 안 되면 질문 없이 연다
@@ -30,7 +36,7 @@ export default async function CreatePage({ searchParams }: PageProps<"/create">)
   ]);
   if (user && !isAdmin && profile === null && !d) redirect("/create/welcome");
   return (
-    <StudioShell admin={isAdmin}>
+    <StudioShell admin={isAdmin} signedIn={Boolean(user)}>
       <FunnelPing step="create" />
       <SiteTextProvider texts={{}} lists={content.lists} admin={false}>
         {/* key: 같은 화면에서 최근 작업을 눌러 ?d= 가 바뀌면 새로 열어 그 저장본을 보여 준다 (2026-11-25 컨설팅 P0-2: 쓰던 주문서가 남아 있었음) */}

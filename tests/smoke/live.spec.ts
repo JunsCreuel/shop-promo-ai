@@ -35,7 +35,14 @@ test.describe("로그인 없이", () => {
     expect(img.status()).toBe(200);
   });
 
-  for (const path of ["/create", "/designs", "/me", "/create/cards", "/create/blog", "/create/blog-photos", "/create/menu", "/create/photo-poster", "/create/coupon", "/create/event", "/banner", "/admin/stats", "/admin/rate", "/admin/event-eval", "/admin/showcase"]) {
+  // P-013 ① (2026-11-26 대표 승인 P-012 ③): 만들기 1·2단계는 로그인 없이, "만들기"를 누를 때 로그인
+  test("만들기 화면은 로그인 없이 1단계가 열림", async ({ page }) => {
+    await open(page, "/create");
+    await expect(page).toHaveURL(/\/create(\?|$)/);
+    await expect(page.getByRole("heading", { name: /어떤 가게인가요|어떤 홍보인가요|무엇을 만들까요/ }).first()).toBeVisible();
+  });
+
+  for (const path of ["/designs", "/me", "/create/cards", "/create/blog", "/create/blog-photos", "/create/menu", "/create/photo-poster", "/create/coupon", "/create/event", "/banner", "/admin/stats", "/admin/rate", "/admin/event-eval", "/admin/showcase"]) {
     test(`로그인 필요 화면 ${path} → 로그인으로`, async ({ page }) => {
       await open(page, path);
       await expect(page).toHaveURL(/\/login/);
@@ -45,6 +52,10 @@ test.describe("로그인 없이", () => {
   const apis: [string, string][] = [
     ["GET", "/api/designs"],
     ["POST", "/api/auto/analyze"],
+    ["POST", "/api/auto/design"],
+    ["POST", "/api/auto/photos"],
+    ["POST", "/api/auto/research"],
+    ["POST", "/api/auto/cutout"],
     ["POST", "/api/auto/image"],
     ["POST", "/api/auto/finish"],
     ["POST", "/api/auto/full"],
