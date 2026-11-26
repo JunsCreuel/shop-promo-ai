@@ -45,7 +45,8 @@ type Good = {
   hideFor?: readonly string[];
   soon?: boolean;
 };
-const shot = "rounded-[3px] shadow-float";
+// 결과물 예시 = 종이 처리 (DESIGN.md 결과물 무대, P-012 묶음 3): 모서리 2 · shadow-object · 기울이지 않음
+const shot = "rounded-print shadow-object";
 
 /** 아직 없는 상품 자리 그림 (가는 선 그림, 예시 그림이 생기면 바꾼다) */
 function Sketch({ kind }: { kind: "detail" | "menu" | "coupon" }) {
@@ -98,11 +99,11 @@ const GOODS: Good[] = [
     // 2026-11-25 컨설팅 P0-4: 바로 받는 파일은 화면용 크기라 "A2 420×594mm"는 과장 (실제 인쇄 크기는 편집기의 인쇄용 고화질) → 실제 비율만
     spec: "세로 3:4",
     // 업종을 고르기 전 · 개인 탭 그림 = 열린 업종(음식점·카페) 예시 (2026-11-24 사용자 "미리보기에 맞지 않는 사진": 꽃집·헤어·네일·펫 미용이 나왔음)
-    img: <Img src="/create/looks/food/bleed.webp" className={`h-[80%] w-auto ${shot}`} />,
+    img: <Img src="/create/looks/food/bleed.webp" className={`h-[84%] w-auto ${shot}`} />,
     imgFor: {
-      food: <Img src="/create/looks/food/darktable.webp" className={`h-[80%] w-auto ${shot}`} />,
-      cafe: <Img src="/create/looks/cafe/studio.webp" className={`h-[80%] w-auto ${shot}`} />,
-      fitness: <Img src="/create/looks/fitness/promolist.webp" className={`h-[80%] w-auto ${shot}`} />,
+      food: <Img src="/create/looks/food/darktable.webp" className={`h-[84%] w-auto ${shot}`} />,
+      cafe: <Img src="/create/looks/cafe/studio.webp" className={`h-[84%] w-auto ${shot}`} />,
+      fitness: <Img src="/create/looks/fitness/promolist.webp" className={`h-[84%] w-auto ${shot}`} />,
     },
   },
   {
@@ -135,12 +136,12 @@ const GOODS: Good[] = [
     kind: "온라인",
     name: "인스타 피드",
     spec: "1:1 · 4:5",
-    img: <Img src="/create/goods/sns-food.webp" className={`w-[72%] ${shot}`} />,
+    img: <Img src="/create/goods/sns-food.webp" className={`w-[80%] ${shot}`} />,
     // 2026-11-24 업종별 예시: 음식점 한상 다크 · 카페 질감 접사 · 헬스 체크·가격 줄 (사용자가 고름)
     imgFor: {
-      food: <Img src="/create/goods/sns-food.webp" className={`w-[72%] ${shot}`} />,
-      cafe: <Img src="/create/goods/sns-cafe.webp" className={`w-[72%] ${shot}`} />,
-      fitness: <Img src="/create/goods/sns-fitness.webp" className={`w-[72%] ${shot}`} />,
+      food: <Img src="/create/goods/sns-food.webp" className={`w-[80%] ${shot}`} />,
+      cafe: <Img src="/create/goods/sns-cafe.webp" className={`w-[80%] ${shot}`} />,
+      fitness: <Img src="/create/goods/sns-fitness.webp" className={`w-[80%] ${shot}`} />,
     },
   },
   // 블로그 사진 (2026-11-20 P-035): 누르면 따로 만드는 화면으로. 그림 = 실제 사이트에서 정보성 예시 글(집에서 라떼 만드는 법)로 그린 사진 두 장
@@ -151,8 +152,8 @@ const GOODS: Good[] = [
     spec: "정보성 글 · 사진 3~6장",
     img: (
       <>
-        <Img src="/create/goods/blogphoto-latte.webp" className={`absolute w-[66%] -translate-x-[12%] -translate-y-[20%] -rotate-[4deg] ${shot}`} />
-        <Img src="/create/goods/blogphoto-grinder.webp" className={`absolute w-[66%] translate-x-[12%] translate-y-[20%] rotate-[3deg] ${shot}`} />
+        <Img src="/create/goods/blogphoto-latte.webp" className={`absolute w-[70%] -translate-x-[10%] -translate-y-[18%] ${shot}`} />
+        <Img src="/create/goods/blogphoto-grinder.webp" className={`absolute w-[70%] translate-x-[10%] translate-y-[18%] ${shot}`} />
       </>
     ),
     // 카페는 기본 그림(라떼·그라인더) 그대로, 음식점·헬스는 정보성 글로 그린 사진 두 장
@@ -172,13 +173,13 @@ const GOODS: Good[] = [
     hideFor: ["fitness"],
     img: (
       <>
-        <Img src="/create/goods/menu-food.webp" className={`absolute h-[62%] w-auto -translate-x-[14%] translate-y-[4%] -rotate-[5deg] ${shot}`} />
-        <Img src="/create/goods/menu-cafe.webp" className={`absolute h-[62%] w-auto translate-x-[14%] -translate-y-[4%] rotate-[3deg] ${shot}`} />
+        <Img src="/create/goods/menu-food.webp" className={`absolute h-[66%] w-auto -translate-x-[16%] translate-y-[6%] ${shot}`} />
+        <Img src="/create/goods/menu-cafe.webp" className={`absolute h-[66%] w-auto translate-x-[16%] -translate-y-[6%] ${shot}`} />
       </>
     ),
     imgFor: {
-      food: <Img src="/create/goods/menu-food.webp" className={`h-[80%] w-auto ${shot}`} />,
-      cafe: <Img src="/create/goods/menu-cafe.webp" className={`h-[80%] w-auto ${shot}`} />,
+      food: <Img src="/create/goods/menu-food.webp" className={`h-[84%] w-auto ${shot}`} />,
+      cafe: <Img src="/create/goods/menu-cafe.webp" className={`h-[84%] w-auto ${shot}`} />,
     },
   },
   // 쿠폰 (2026-11-22 열림, productRules COUPON_OPEN): 화면이 그리는 명함 크기 쿠폰, 그림 = 실제 쿠폰 화면 결과 (가짜 가게)
@@ -190,14 +191,14 @@ const GOODS: Good[] = [
     soon: true,
     img: (
       <>
-        <Img src="/create/goods/coupon-stamp.webp" className={`absolute w-[74%] -translate-x-[8%] -translate-y-[16%] -rotate-[4deg] ${shot}`} />
-        <Img src="/create/goods/coupon-ticket.webp" className={`absolute w-[74%] translate-x-[8%] translate-y-[16%] rotate-[3deg] ${shot}`} />
+        <Img src="/create/goods/coupon-stamp.webp" className={`absolute w-[78%] -translate-x-[8%] -translate-y-[18%] ${shot}`} />
+        <Img src="/create/goods/coupon-ticket.webp" className={`absolute w-[78%] translate-x-[8%] translate-y-[18%] ${shot}`} />
       </>
     ),
     imgFor: {
-      food: <Img src="/create/goods/coupon-food.webp" className={`w-[86%] ${shot}`} />,
-      cafe: <Img src="/create/goods/coupon-cafe.webp" className={`w-[86%] ${shot}`} />,
-      fitness: <Img src="/create/goods/coupon-fitness.webp" className={`w-[86%] ${shot}`} />,
+      food: <Img src="/create/goods/coupon-food.webp" className={`w-[88%] ${shot}`} />,
+      cafe: <Img src="/create/goods/coupon-cafe.webp" className={`w-[88%] ${shot}`} />,
+      fitness: <Img src="/create/goods/coupon-fitness.webp" className={`w-[88%] ${shot}`} />,
     },
   },
   // 닫힌 상품 (업데이트 예정): 카드뉴스는 예전 방식이라 (productRules CARDS_OPEN, 관리자만), 상세페이지는 아직 없음
@@ -208,7 +209,7 @@ const GOODS: Good[] = [
     spec: "한 세트 5~8장",
     soon: true,
     // 헤어(닫힌 업종) 카드는 뺌 (2026-11-24)
-    img: <Img src="/create/goods/cards-chicken.webp" className={`w-[72%] ${shot}`} />,
+    img: <Img src="/create/goods/cards-chicken.webp" className={`w-[80%] ${shot}`} />,
   },
   { id: "detail", kind: "온라인", name: "상세페이지", spec: "쇼핑몰 상품 상세", img: <Sketch kind="detail" />, soon: true },
 ];
@@ -376,7 +377,7 @@ export function BriefForm(p: Props) {
 
   // 메뉴판·쿠폰·카드뉴스는 만들어 두었지만 닫힐 수 있음 (productRules): 관리자에게만 열린 카드
   const isSoon = (g: Good) => Boolean(g.soon) && !((g.id === "menu" && p.menuOpen) || (g.id === "cards" && p.cardsOpen) || (g.id === "coupon" && p.couponOpen));
-  // 상품 카드 하나 (가게 탭 "무엇으로 만들까요?" · 개인 탭 "무엇을 만들까요?"가 같이 씀)
+  // 상품 카드 하나 (가게 탭 · 개인 탭 "무엇을 만들까요?"가 같이 씀, 2026-11-26 P-012 묶음 3 에서 가게 탭도 같은 질문으로)
   // 휴대폰은 2칸 격자 (2026-11-25 P-002 측정: 옆으로 넘기는 줄에서 포스터·전단지 두 칸만 보이고 나머지는 밀어야 보였음)
   const goodCard = (g: Good, name = g.name, spec = g.spec) => {
     // 인스타 피드는 카드 하나에 비율 둘 (1:1 · 4:5, 2026-11-22)
@@ -400,7 +401,8 @@ export function BriefForm(p: Props) {
         aria-label={lock ? `${name} ${lock}` : name}
         className="group min-w-0 self-start text-left disabled:cursor-not-allowed"
       >
-        <span className={`relative flex aspect-square items-center justify-center overflow-hidden rounded-card border-2 transition-colors duration-150 ${on ? "border-ink bg-white" : "border-transparent bg-subtle group-enabled:group-hover:border-line"} ${lock ? "opacity-40" : ""}`}>
+        {/* 4:5 타일 = 회색 무대 위 예시 결과물 (P-012 묶음 3, 예전 = 정사각 안 작은 그림). 고르면 ink 2px + 체크 */}
+        <span className={`relative flex aspect-[4/5] items-center justify-center overflow-hidden rounded-card border-2 bg-subtle transition-colors duration-150 ${on ? "border-ink" : "border-transparent group-enabled:group-hover:border-line"} ${lock ? "opacity-40" : ""}`}>
           {(p.brief.industry && g.imgFor?.[p.brief.industry]) || g.img}
           {on && <Check className="absolute right-2.5 top-2.5" />}
         </span>
@@ -459,6 +461,22 @@ export function BriefForm(p: Props) {
   // 고른 업종의 칸 (가입 질문에서 닫힌 업종을 골랐어도 예전처럼 그 업종으로 이어 간다)
   const tile = INDUSTRY_TILES.find((i) => !i.later && (i.members as readonly string[]).includes(p.brief.industry));
   const soonGoods = GOODS.filter((g) => isSoon(g) && !g.hideFor?.includes(p.brief.industry));
+  // 고른 업종 = 맨 위 칩 하나 (예전 = "어떤 가게인가요?" 한 줄 묶음 + 바꾸기). 고르는 칩이라 알약 (DESIGN.md 칩)
+  const industryChip =
+    !p.personal && folded.industry && tile && !bad("업종") ? (
+      <button
+        type="button"
+        onClick={() => fold("industry", false)}
+        aria-label={`업종 ${tile.label} 바꾸기`}
+        className="press inline-flex h-10 items-center gap-2 rounded-full border border-line bg-white pl-1.5 pr-3.5 text-sm font-semibold text-ink hover:border-ink"
+      >
+        <Img src={`/create/kinds/${tile.img}.webp`} className="h-7 w-7 shrink-0 rounded-full object-cover" />
+        {tile.label}
+        <svg width="14" height="14" viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="text-muted" aria-hidden>
+          <path d="M5 8l5 5 5-5" />
+        </svg>
+      </button>
+    ) : null;
   const photoRow = (
     <>
       <div className="grid gap-3 sm:grid-cols-2">
@@ -509,14 +527,20 @@ export function BriefForm(p: Props) {
       </div>
       {p.step === 1 ? (
         <>
-          {/* 가게 ↔ 개인 (2026-11-24 사용자): 가게 = 업종 칸 · 상황 · 상품, 개인 = 블로그 포스팅 사진 · 웹 배너 · 온라인 홍보물 */}
-          {p.onMode && (
-            <div className="mb-8 inline-flex gap-1 rounded-btn border border-line p-1" role="radiogroup" aria-label="만드는 사람">
-              {([[false, "가게"], [true, "개인"]] as const).map(([v, label]) => (
-                <button key={label} type="button" role="radio" aria-checked={Boolean(p.personal) === v} onClick={() => p.onMode?.(v)} className={`press h-10 rounded-btn px-6 text-sm font-semibold ${Boolean(p.personal) === v ? "bg-ink text-white" : "text-body hover:bg-subtle"}`}>
-                  {label}
-                </button>
-              ))}
+          {/* 맨 위 한 줄: 가게 ↔ 개인 (2026-11-24 사용자: 가게 = 업종 칸 · 상황 · 상품, 개인 = 블로그 포스팅 사진 · 웹 배너 · 온라인 홍보물)
+              + 고른 업종 칩 (P-012 묶음 3: 업종은 가입 질문에서 대부분 정해져 큰 묶음 대신 칩 하나, 누르면 업종 칸이 다시 열림) */}
+          {(p.onMode || industryChip) && (
+            <div className="mb-8 flex flex-wrap items-center gap-3">
+              {p.onMode && (
+                <div className="inline-flex gap-1 rounded-btn border border-line p-1" role="radiogroup" aria-label="만드는 사람">
+                  {([[false, "가게"], [true, "개인"]] as const).map(([v, label]) => (
+                    <button key={label} type="button" role="radio" aria-checked={Boolean(p.personal) === v} onClick={() => p.onMode?.(v)} className={`press h-10 rounded-btn px-6 text-sm font-semibold ${Boolean(p.personal) === v ? "bg-ink text-white" : "text-body hover:bg-subtle"}`}>
+                      {label}
+                    </button>
+                  ))}
+                </div>
+              )}
+              {industryChip}
             </div>
           )}
 
@@ -526,7 +550,7 @@ export function BriefForm(p: Props) {
                 {snsRatio}
               </Picked>
             ) : (
-              <Row part="goods" title="무엇을 만들까요?" required>
+              <Row part="goods" title="무엇을 만들까요?" required big>
                 <div className={GOODS_GRID} role="group" aria-label="만들 것">
                   {PERSONAL_GOODS.map((x) => {
                     const g = GOODS.find((y) => y.id === x.id);
@@ -538,20 +562,8 @@ export function BriefForm(p: Props) {
             )
           ) : (
             <>
-              {folded.industry && tile && !bad("업종") ? (
-                <Picked
-                  part="industry"
-                  title="어떤 가게인가요?"
-                  value={
-                    <>
-                      <Img src={`/create/kinds/${tile.img}.webp`} className="h-11 w-11 shrink-0 rounded-btn object-cover" />
-                      <span className="min-w-0 break-keep text-base font-semibold text-ink">{tile.label}</span>
-                    </>
-                  }
-                  onChange={() => fold("industry", false)}
-                />
-              ) : (
-                <Row part="industry" title="어떤 가게인가요?" required error={bad("업종")}>
+              {industryChip ? null : (
+                <Row part="industry" title="어떤 가게인가요?" required big error={bad("업종")}>
                   {/* 열린 업종만 크게 (2026-11-25 P-002 측정: 9칸 중 6칸이 닫힌 칸으로 같은 크기로 섞여 열린 3개를 찾는 데 눈이 감). 닫힌 업종은 아래 한 줄 */}
                   <div className="grid max-w-[520px] grid-cols-3 gap-3" role="group" aria-label="업종">
                     {openTiles.map((i) => {
@@ -597,11 +609,11 @@ export function BriefForm(p: Props) {
               {/* 무엇으로 = 사용처 먼저 (2026-11-25 컨설팅 P1-1). 업종을 고른 뒤에 연다 (그림이 업종 예시라서) */}
               {p.brief.industry &&
                 (folded.goods ? (
-                  <Picked part="goods" title="무엇으로 만들까요?" value={goodValue} onChange={() => fold("goods", false)}>
+                  <Picked part="goods" title="무엇을 만들까요?" value={goodValue} onChange={() => fold("goods", false)}>
                     {snsRatio}
                   </Picked>
                 ) : (
-                  <Row part="goods" title="무엇으로 만들까요?">
+                  <Row part="goods" title="무엇을 만들까요?" big>
                     <div className={GOODS_GRID} role="group" aria-label="만들 것">
                       {GOODS.filter((g) => !g.hideFor?.includes(p.brief.industry) && !isSoon(g)).map((g) => goodCard(g))}
                     </div>
@@ -632,7 +644,7 @@ export function BriefForm(p: Props) {
                     onChange={() => fold("situation", false)}
                   />
                 ) : (
-                  <Row part="situation" title="어떤 홍보인가요?" className={folded.goods || sit ? undefined : "max-xl:hidden"}>
+                  <Row part="situation" title="어떤 홍보인가요?" big className={folded.goods || sit ? undefined : "max-xl:hidden"}>
                     {/* 휴대폰은 한 줄에 하나 (같은 측정: 2칸에 글이 3~4줄로 끊겨 읽기 힘들었음) */}
                     <div className="grid gap-2 sm:grid-cols-2 sm:gap-3 lg:grid-cols-3" role="group" aria-label="홍보">
                       {thumbs.map(({ s: x }) => {
@@ -920,13 +932,14 @@ function Picked({ part, title, value, onChange, children }: { part: Part; title:
 }
 
 /** 한 줄: 왼쪽 항목 이름, 오른쪽 선택지 (넓은 화면). 좁은 화면은 이름이 위 */
-function Row({ part, title, required, optional, error, count, className = "", children }: { part?: Part; title: string; required?: boolean; optional?: boolean; error?: boolean; count?: string; className?: string; children: ReactNode }) {
+// big = 1단계에서 지금 고르는 묶음의 질문: 휴대폰·태블릿은 큰 질문 하나 32/700 (P-012 묶음 3), 넓은 화면(xl, 묶음을 다 펼쳐 보여 줌)은 20
+function Row({ part, title, required, optional, error, count, big, className = "", children }: { part?: Part; title: string; required?: boolean; optional?: boolean; error?: boolean; count?: string; big?: boolean; className?: string; children: ReactNode }) {
   return (
     // data-missing: 만들기를 눌렀을 때 첫 빠진 칸으로 옮겨 가는 표시 (AutoCreate submit, 2026-11-25 컨설팅)
     <section data-part={part} data-missing={error ? "" : undefined} className={`grid scroll-mt-20 gap-4 border-t border-line-soft py-7 first:border-t-0 first:pt-0 2xl:grid-cols-[140px_1fr] 2xl:gap-8 2xl:py-8 2xl:first:pt-0 ${className}`}>
       <div className="flex items-baseline justify-between gap-2 2xl:block">
         {/* 묶음 제목 20/700 (P-012 G: 16 이면 입력칸 글자와 같아 위계가 약했음) */}
-        <h2 className={`text-lg font-bold ${error ? "text-danger" : "text-ink"}`}>
+        <h2 className={`${big ? "text-2xl xl:text-lg" : "text-lg"} font-bold ${error ? "text-danger" : "text-ink"}`}>
           {title}
           {required && <span className="ml-0.5 text-muted">*</span>}
           {optional && <span className="ml-1.5 text-xs font-normal text-muted"> (선택)</span>}
@@ -964,8 +977,8 @@ function Check({ small = false, className = "" }: { small?: boolean; className?:
 function Pair({ a, b }: { a: string; b: string }) {
   return (
     <>
-      <Img src={a} className={`absolute h-[58%] w-auto -translate-x-[14%] translate-y-[4%] -rotate-[6deg] ${shot}`} />
-      <Img src={b} className={`absolute h-[58%] w-auto translate-x-[14%] -translate-y-[4%] rotate-[3deg] ${shot}`} />
+      <Img src={a} className={`absolute h-[64%] w-auto -translate-x-[16%] translate-y-[6%] ${shot}`} />
+      <Img src={b} className={`absolute h-[64%] w-auto translate-x-[16%] -translate-y-[6%] ${shot}`} />
     </>
   );
 }
@@ -974,8 +987,8 @@ function Pair({ a, b }: { a: string; b: string }) {
 function BlogPair({ a, b }: { a: string; b: string }) {
   return (
     <>
-      <Img src={a} className={`absolute w-[66%] -translate-x-[12%] -translate-y-[20%] -rotate-[4deg] ${shot}`} />
-      <Img src={b} className={`absolute w-[66%] translate-x-[12%] translate-y-[20%] rotate-[3deg] ${shot}`} />
+      <Img src={a} className={`absolute w-[70%] -translate-x-[10%] -translate-y-[18%] ${shot}`} />
+      <Img src={b} className={`absolute w-[70%] translate-x-[10%] translate-y-[18%] ${shot}`} />
     </>
   );
 }

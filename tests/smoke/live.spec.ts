@@ -99,7 +99,8 @@ test.describe("시험 계정으로", () => {
   test("홍보물 만들기 화면 (입력 양식)", async ({ page }) => {
     await open(page, "/create");
     await expect(page).toHaveURL(/\/create(\?|$)/);
-    await expect(page.getByRole("heading", { name: /어떤 가게인가요/ })).toBeVisible();
+    // P-012 묶음 3: 업종을 이미 골랐으면 맨 위 칩("업종 ○○ 바꾸기")이고 큰 질문은 "무엇을 만들까요?"
+    await expect(page.getByRole("heading", { name: /어떤 가게인가요|무엇을 만들까요/ }).first()).toBeVisible();
     const food = page.getByRole("button", { name: /^음식점/ });
     if (await food.count()) await food.first().click();
     await expect(page.getByRole("button", { name: "바꾸기" }).first()).toBeVisible();
