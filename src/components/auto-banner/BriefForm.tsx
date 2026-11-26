@@ -4,7 +4,7 @@ import { useRef, useState, type ReactNode } from "react";
 import { type MenuItem, type Purpose, type ShopInput } from "./options";
 import { exampleFor } from "./examples";
 import { LOOK_INFO, MOODS, briefLooks, isFullSize, lookChoices, lookImage, moodLooks, moodOf, situationThumbs, type CustomerLook } from "./fullEngine";
-import { CLOSED_INDUSTRIES, familyOf, kstMonth, monthPicks, situationById, type SituationHero } from "./situations";
+import { CLOSED_INDUSTRIES, familyOf, kstMonth, monthPicks, situationById, situationGoods, type Situation, type SituationHero } from "./situations";
 import { withJosa } from "@/lib/shop/korean";
 import { LookSketch } from "./LookSketch";
 import { PhotoTools } from "./PhotoTools";
@@ -235,37 +235,45 @@ const HERO_KIND: Record<SituationHero, string> = {
 /**
  * 상황 카드 아래 예시 한 줄 (2026-11-25 컨설팅: 오픈·할인·첫 방문 카드가 모두 "가격과 혜택이 먼저 보여요"라 읽지 않으면 차이가 안 보임).
  * 열린 업종만 상황마다 다른 예시, 나머지는 예전처럼 무엇이 크게 들어가는지 (HERO_KIND).
+ * [ ] = 사장님이 바꿀 낱말 (메뉴 · 가격 · 날짜). 2026-11-26 대표 승인 빈칸 채우기 (P-013 묶음 D, create-flow-audit 4-4):
+ * 상황을 고르면 이 줄이 2단계 "알릴 내용"에 미리 들어가고, 바꿀 낱말은 칸 아래 칩으로 보여 누르면 그 부분만 골라진다. 보일 때는 fillOf 로 [ ] 를 뺀다.
  */
 const SITUATION_EXAMPLE: Record<string, string> = {
-  "food-new": "감자 닭볶음탕 새로 나왔어요",
-  "food-sale": "신메뉴 첫 주 20% 할인",
+  "food-new": "[감자 닭볶음탕] 새로 나왔어요",
+  "food-sale": "[신메뉴] 첫 주 [20%] 할인",
   // 2026-11-25 P-002 측정: "점심 할인"을 만들려는 사장님이 할인이라는 말이 있는 "신메뉴 할인"과 사이에서 멈칫 → 예시에 할인이 보이게
-  "food-lunch": "평일 점심 정식 9,000원 → 8,000원",
-  "food-group": "회식 20명까지 예약 받아요",
-  "food-open": "11월 30일 새로 열어요",
-  "food-season": "겨울 한정 굴국밥",
+  "food-lunch": "평일 점심 [정식] [9,000원] → [8,000원]",
+  "food-group": "회식 [20명]까지 예약 받아요",
+  "food-open": "[11월 30일] 새로 열어요",
+  "food-season": "겨울 한정 [굴국밥]",
   "food-delivery": "배달·포장 주문 받아요",
   "food-price": "메뉴와 가격을 한 장에",
-  "food-holiday": "12월 24일~26일 쉬어요",
-  "cafe-new": "겨울 한정 유자 에이드",
-  "cafe-limited": "주말에만 굽는 치즈케이크",
-  "cafe-sale": "아메리카노 1+1",
-  "cafe-open": "12월 1일 새로 열어요",
-  "cafe-order": "크리스마스 케이크 예약",
-  "cafe-goods": "원두 200g 판매해요",
-  "cafe-stamp": "10잔 마시면 1잔 무료",
+  "food-holiday": "[12월 24일~26일] 쉬어요",
+  "cafe-new": "겨울 한정 [유자 에이드]",
+  "cafe-limited": "주말에만 굽는 [치즈케이크]",
+  "cafe-sale": "[아메리카노] 1+1",
+  "cafe-open": "[12월 1일] 새로 열어요",
+  "cafe-order": "[크리스마스 케이크] 예약",
+  "cafe-goods": "[원두 200g] 판매해요",
+  "cafe-stamp": "[10잔] 마시면 [1잔] 무료",
   "cafe-price": "메뉴와 가격을 한 장에",
-  "cafe-holiday": "12월 24일~26일 쉬어요",
-  "fitness-membership": "3개월 회원권 할인",
+  "cafe-holiday": "[12월 24일~26일] 쉬어요",
+  "fitness-membership": "[3개월] 회원권 할인",
   "fitness-staff": "새 트레이너를 소개해요",
-  "fitness-class": "저녁 필라테스반 열어요",
-  "fitness-trial": "체험 수업 1회 무료",
+  "fitness-class": "저녁 [필라테스반] 열어요",
+  "fitness-trial": "체험 수업 [1회] 무료",
   "fitness-timetable": "요일별 수업 시간",
-  "fitness-pt": "PT 10회 첫 달 할인",
-  "fitness-challenge": "30일 챌린지 모집",
-  "fitness-holiday": "12월 24일~26일 쉬어요",
+  "fitness-pt": "PT [10회] 첫 달 할인",
+  "fitness-challenge": "[30일] 챌린지 모집",
+  "fitness-holiday": "[12월 24일~26일] 쉬어요",
   "fitness-move": "새 자리로 옮겨요",
 };
+
+/** 예시 한 줄 → 보이는 글(text)과 바꿀 낱말(words). 예시가 없는 상황이면 빈 글 */
+function fillOf(id: string | undefined): { text: string; words: string[] } {
+  const raw = (id && SITUATION_EXAMPLE[id]) || "";
+  return { text: raw.replace(/[[\]]/g, ""), words: Array.from(raw.matchAll(/\[([^\]]+)\]/g), (m) => m[1]) };
+}
 
 type Props = {
   shop: ShopInput;
@@ -348,7 +356,13 @@ export function BriefForm(p: Props) {
   const [more, setMore] = useState(false);
   // 1단계: 고른 묶음은 한 줄로 접고 다음 묶음을 연다 (2026-11-25 P-002 측정: 한 화면에 세 묶음을 쌓아 휴대폰 3.2화면, 고른 뒤 어디로 가는지 안 보였음).
   // 가입 질문에서 고른 업종·이어 쓰던 상황은 처음부터 접어 둔다. 상품은 포스터가 미리 골라져 있어도 사장님이 누르기 전까지 펴 둔다
-  const [folded, setFolded] = useState<Record<Part, boolean>>(() => ({ industry: Boolean(p.brief.industry), goods: false, situation: Boolean(p.brief.situation) }));
+  // 2026-11-26 상황 먼저 (P-013 묶음 D): 가게 탭은 상황을 고르면 상품이 "이렇게 만들어요" 한 줄로 골라져 접혀 있다 (이어 쓰던 상황이 있으면 처음부터 접힘)
+  const [folded, setFolded] = useState<Record<Part, boolean>>(() => ({ industry: Boolean(p.brief.industry), goods: !p.personal && Boolean(p.brief.situation), situation: Boolean(p.brief.situation) }));
+  // 손님이 상품 칸을 직접 고른 적이 있으면 상황을 바꿔도 상품을 다시 골라 두지 않는다
+  const [goodsTouched, setGoodsTouched] = useState(false);
+  // 빈칸 채우기: 바꿀 낱말을 하나도 안 고치고 "만들기"를 누르면 알릴 내용 칸을 한 번 짚는다 (안내 문장 없이 빨간 테두리)
+  const [nudged, setNudged] = useState(false);
+  const contentRef = useRef<HTMLTextAreaElement>(null);
   // 1단계 마지막 묶음을 고르면 고른 표시를 잠깐 보인 뒤 2단계로 (AutoCreate submit 이 업종 확인 · 맨 위로)
   const advance = () => window.setTimeout(p.onSubmit, 250);
   const fold = (part: Part, on: boolean) => {
@@ -384,6 +398,7 @@ export function BriefForm(p: Props) {
         type="button"
         onClick={() => {
           p.onSize(g.id);
+          if (!p.personal) setGoodsTouched(true);
           // 고르면 한 줄로 접는다. 인스타 피드는 접힌 줄 바로 아래 비율(1:1·4:5)을 보여 주고 거기서 마저 고름
           // (P-013 점검: 예전엔 칸 격자 맨 아래에 비율 버튼이 나와 휴대폰에서 아래 띠 뒤에 숨어 안 보였음)
           fold("goods", true);
@@ -458,6 +473,35 @@ export function BriefForm(p: Props) {
   // 고른 업종의 칸 (가입 질문에서 닫힌 업종을 골랐어도 예전처럼 그 업종으로 이어 간다)
   const tile = INDUSTRY_TILES.find((i) => !i.later && (i.members as readonly string[]).includes(p.brief.industry));
   const soonGoods = GOODS.filter((g) => isSoon(g) && !g.hideFor?.includes(p.brief.industry));
+  // 빈칸 채우기 (P-013 묶음 D): 고른 상황 예시의 바꿀 낱말 · 알릴 내용에 아직 남은 낱말 · 하나도 안 고쳤는지
+  const fill = fillOf(sit?.id);
+  const leftWords = fill.words.filter((w) => p.brief.content.includes(w));
+  const untouchedFill = fill.words.length > 0 && leftWords.length === fill.words.length;
+  /** 칩을 누르면 알릴 내용 칸에서 그 낱말만 골라진다 (바로 덮어 적게) */
+  const selectWord = (w: string | undefined) => {
+    const el = contentRef.current;
+    const i = w && el ? el.value.indexOf(w) : -1;
+    if (!el || !w || i < 0) return;
+    el.focus({ preventScroll: true });
+    el.setSelectionRange(i, i + w.length);
+  };
+  // 상품 "메뉴판"(따로 만드는 화면)은 "메뉴판·가격표" 상황에서만 (상황과 상품이 겹치지 않게 하나로, P-013 묶음 D)
+  const menuHere = Boolean(sit?.id.endsWith("-price"));
+  /** 상황 고르기: 접고 · 어울리는 상품 하나를 골라 두고(직접 고른 적 없으면, 잠긴 상품이면 포스터) · 알릴 내용에 예시를 넣는다(비었거나 예전 예시 그대로일 때만 — 첫 화면에서 적어 온 글·손님이 쓴 글은 덮지 않음) */
+  const pickSituation = (x: Situation, on: boolean) => {
+    const before = sit ? fillOf(sit.id).text : "";
+    const fill = fillOf(x.id).text;
+    const canFill = !on && Boolean(fill) && (!p.brief.content.trim() || p.brief.content === before);
+    p.onBrief({ situation: on ? "" : x.id, ...(canFill ? { content: fill } : {}) });
+    fold("situation", !on);
+    if (on) return;
+    p.onPurpose(x.purpose);
+    if (!goodsTouched) {
+      const rec = situationGoods(x.id);
+      p.onSize(p.sizeLock(rec) ? "a2" : rec);
+    }
+    fold("goods", true);
+  };
   // 고른 업종 = 맨 위 칩 하나 (예전 = "어떤 가게인가요?" 한 줄 묶음 + 바꾸기). 고르는 칩이라 알약 (DESIGN.md 칩)
   const industryChip =
     !p.personal && folded.industry && tile && !bad("업종") ? (
@@ -530,8 +574,15 @@ export function BriefForm(p: Props) {
     <form
       onSubmit={(e) => {
         e.preventDefault();
-        // 휴대폰 1단계: 상품 칸이 펴져 있으면 "다음" = 골라 둔 상품(처음엔 포스터)으로 접고 어떤 홍보인지 묻기
-        if (p.step === 1 && !p.personal && p.brief.industry && !folded.goods) return fold("goods", true);
+        // 1단계: "다른 것으로"로 상품 칸을 펴 둔 채 "다음"이면 골라 둔 상품으로 다시 접기 (상황 먼저, P-013 묶음 D)
+        if (p.step === 1 && !p.personal && sit && !folded.goods) return fold("goods", true);
+        // 2단계: 예시의 바꿀 낱말을 하나도 안 고쳤으면 한 번만 그 칸을 짚는다 (예시 그대로 홍보물이 나가지 않게, 두 번째는 그대로 만든다)
+        if (p.step === 2 && untouchedFill && !nudged) {
+          setNudged(true);
+          contentRef.current?.scrollIntoView({ behavior: "smooth", block: "center" });
+          selectWord(fill.words[0]);
+          return;
+        }
         p.onSubmit();
       }}
       noValidate
@@ -619,29 +670,8 @@ export function BriefForm(p: Props) {
                 </Row>
               )}
 
-              {/* 무엇으로 = 사용처 먼저 (2026-11-25 컨설팅 P1-1). 업종을 고른 뒤에 연다 (그림이 업종 예시라서) */}
-              {p.brief.industry &&
-                (folded.goods ? (
-                  <Picked part="goods" title="무엇을 만들까요?" value={goodValue} onChange={() => fold("goods", false)}>
-                    {snsRatio}
-                  </Picked>
-                ) : (
-                  <Row part="goods" title="무엇을 만들까요?" big>
-                    <div className={GOODS_GRID} role="group" aria-label="만들 것">
-                      {GOODS.filter((g) => !g.hideFor?.includes(p.brief.industry) && !isSoon(g)).map((g) => goodCard(g))}
-                    </div>
-                    {soonGoods.length > 0 && (
-                      <p className="mt-5 text-sm text-muted">
-                        <span className="mr-1.5 font-semibold text-body">{UPCOMING_LABEL}</span>
-                        {soonGoods.map((g) => g.name).join(", ")}
-                      </p>
-                    )}
-                  </Row>
-                ))}
-
               {/* 어떤 홍보 = 업종별 상황 (2026-11-20 사용자 "사장님의 니즈에 맞게", docs/agents/situations.md).
-                  2026-11-25 P-002 측정: 2단계 입력 칸과 같은 "무엇을 알릴까요?"라 이미 골랐는데 또 묻는 것처럼 보였음 → 이름을 바꿈 */}
-              {/* 휴대폰은 한 번에 한 묶음: 상품을 고르거나(접힘) "다음"을 누르면 연다. 넓은 화면(xl, 오른쪽 미리보기에 다음 버튼)은 다 보인다 */}
+                  2026-11-26 대표 승인 "상황 먼저" (P-013 묶음 D, create-flow-audit 4-2): 업종 → 상황 → 어울리는 상품 하나가 골라져 있음. 이번 달 추천이 위 */}
               {p.brief.industry &&
                 (folded.situation && sit ? (
                   <Picked
@@ -650,13 +680,13 @@ export function BriefForm(p: Props) {
                     value={
                       <span className="min-w-0">
                         <span className="block break-keep text-base font-semibold text-ink">{sit.label}</span>
-                        <span className="block truncate text-sm text-muted">{SITUATION_EXAMPLE[sit.id] ?? HERO_KIND[sit.hero]}</span>
+                        <span className="block truncate text-sm text-muted">{fillOf(sit.id).text || HERO_KIND[sit.hero]}</span>
                       </span>
                     }
                     onChange={() => fold("situation", false)}
                   />
                 ) : (
-                  <Row part="situation" title="어떤 홍보인가요?" big className={folded.goods || sit ? undefined : "max-xl:hidden"}>
+                  <Row part="situation" title="어떤 홍보인가요?" big>
                     {/* 휴대폰은 한 줄에 하나 (같은 측정: 2칸에 글이 3~4줄로 끊겨 읽기 힘들었음) */}
                     <div className="grid gap-2 sm:grid-cols-2 sm:gap-3 lg:grid-cols-3" role="group" aria-label="홍보">
                       {thumbs.map(({ s: x }) => {
@@ -666,14 +696,7 @@ export function BriefForm(p: Props) {
                           <button
                             key={x.id}
                             type="button"
-                            onClick={() => {
-                              p.onBrief({ situation: on ? "" : x.id });
-                              if (!on) p.onPurpose(x.purpose);
-                              fold("situation", !on);
-                              // 마지막 묶음을 고르면 바로 2단계로 (2026-11-25 P-002 팀장 결정 ⑥: 누름 5 → 4, 상품은 미리 접지 않음).
-                              // 넓은 화면에서 상품을 아직 안 골랐으면 넘기지 않는다 (오른쪽 미리보기의 다음으로)
-                              if (!on && folded.goods) advance();
-                            }}
+                            onClick={() => pickSituation(x, on)}
                             aria-pressed={on}
                             className={`relative flex items-center gap-3 rounded-btn text-left transition-colors duration-150 ${on ? "border-2 border-ink px-[11px] py-[9px]" : "border border-line px-3 py-2.5 hover:border-ink"}`}
                           >
@@ -685,13 +708,52 @@ export function BriefForm(p: Props) {
                               {/* 이번 달 만들 것 (해자 2) */}
                               {why && <span className="block text-xs font-semibold text-brand-700">{`${month}월 · ${why}`}</span>}
                               <span className="block break-keep text-base font-semibold leading-snug text-ink">{x.label}</span>
-                              <span className="block break-keep text-sm text-muted">{SITUATION_EXAMPLE[x.id] ?? HERO_KIND[x.hero]}</span>
+                              <span className="block break-keep text-sm text-muted">{fillOf(x.id).text || HERO_KIND[x.hero]}</span>
                             </span>
                             {on && <Check small className="absolute right-3 top-1/2 -translate-y-1/2" />}
                           </button>
                         );
                       })}
                     </div>
+                  </Row>
+                ))}
+
+              {/* 이렇게 만들어요 = 상황에 어울리는 상품 하나 (쓰이는 틀 표지). "다른 것으로"를 누르면 상품 칸 격자 */}
+              {p.brief.industry &&
+                sit &&
+                (folded.goods ? (
+                  <section data-part="goods" className="scroll-mt-20 border-t border-line-soft py-7 2xl:grid 2xl:grid-cols-[140px_1fr] 2xl:gap-8">
+                    <h2 className="text-lg font-bold text-ink">이렇게 만들어요</h2>
+                    <div className="min-w-0">
+                      <div className="mt-4 flex items-start gap-4 2xl:mt-0">
+                        <span className="relative flex aspect-[4/5] w-[42%] max-w-[180px] shrink-0 items-center justify-center overflow-hidden rounded-card bg-subtle">
+                          {(p.brief.industry && good.imgFor?.[p.brief.industry]) || good.img}
+                        </span>
+                        <div className="min-w-0 pt-1">
+                          <p className="break-keep text-base font-semibold text-ink">{goodName}</p>
+                          <p className="break-keep text-sm tabular-nums text-muted">{goodSpec}</p>
+                          <button type="button" onClick={() => fold("goods", false)} className="press mt-3 inline-flex h-10 items-center gap-1.5 rounded-btn border border-line bg-white px-4 text-sm font-semibold text-ink hover:border-ink">
+                            다른 것으로
+                            <svg width="14" height="14" viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="text-muted" aria-hidden>
+                              <path d="M5 8l5 5 5-5" />
+                            </svg>
+                          </button>
+                        </div>
+                      </div>
+                      {snsRatio}
+                    </div>
+                  </section>
+                ) : (
+                  <Row part="goods" title="무엇을 만들까요?" big>
+                    <div className={GOODS_GRID} role="group" aria-label="만들 것">
+                      {GOODS.filter((g) => !g.hideFor?.includes(p.brief.industry) && !isSoon(g) && (g.id !== "menu" || menuHere)).map((g) => goodCard(g))}
+                    </div>
+                    {soonGoods.length > 0 && (
+                      <p className="mt-5 text-sm text-muted">
+                        <span className="mr-1.5 font-semibold text-body">{UPCOMING_LABEL}</span>
+                        {soonGoods.map((g) => g.name).join(", ")}
+                      </p>
+                    )}
                   </Row>
                 ))}
             </>
@@ -736,16 +798,27 @@ export function BriefForm(p: Props) {
 
           <Row title={needExtra ? "더 알릴 내용이 있나요?" : "무엇을 알릴까요?"} required={!needExtra} optional={needExtra} error={bad("알릴 내용")} count={`${p.brief.content.length}/${CONTENT_MAX}`}>
             <textarea
+              ref={contentRef}
               value={p.brief.content}
               maxLength={CONTENT_MAX}
               onChange={(e) => p.onBrief({ content: e.target.value })}
               rows={4}
               // 자리 글 = 1단계에서 고른 상황의 예시 (P-013 점검: 업종 공통 예시라 "신메뉴 출시"를 골라도 "얼큰 순두부 정식"이 보였음)
-              placeholder={sit && SITUATION_EXAMPLE[sit.id] ? `예) ${SITUATION_EXAMPLE[sit.id]}` : ex.content}
+              placeholder={fill.text ? `예) ${fill.text}` : ex.content}
               aria-label="알릴 내용"
-              aria-invalid={bad("알릴 내용")}
+              aria-invalid={bad("알릴 내용") || (nudged && untouchedFill)}
               className="w-full resize-y rounded-btn border border-line bg-white px-4 py-3 text-base leading-relaxed outline-none placeholder:text-faint focus:border-2 focus:border-ink aria-[invalid=true]:border-danger"
             />
+            {/* 바꿀 낱말 (메뉴 · 가격 · 날짜): 아직 칸에 남아 있는 것만 칩으로, 누르면 그 부분만 골라짐 (안내 문장 없음) */}
+            {leftWords.length > 0 && (
+              <div className="mt-3 flex flex-wrap gap-2" role="group" aria-label="바꿀 낱말">
+                {leftWords.map((w) => (
+                  <button key={w} type="button" onClick={() => selectWord(w)} className="press inline-flex h-10 items-center rounded-full border border-dashed border-line bg-white px-4 text-sm font-semibold text-ink hover:border-ink">
+                    {w}
+                  </button>
+                ))}
+              </div>
+            )}
           </Row>
 
           {/* 넣을 사진은 알릴 내용 바로 아래 (P-013). 사람 소개는 아래 필수 사진 묶음으로 */}

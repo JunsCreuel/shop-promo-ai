@@ -211,6 +211,34 @@ export function situationById(id: string | undefined): Situation | undefined {
   return id ? SITUATIONS.find((s) => s.id === id) : undefined;
 }
 
+/** 상황을 먼저 고르면 골라 두는 상품 (만들기 화면에서 바로 만드는 넷만: 메뉴판·쿠폰·블로그 사진은 다른 화면으로 가서 추천하지 않음) */
+export type SituationGoods = "a2" | "a4" | "web" | "sns";
+/**
+ * 상황 → 어울리는 상품 하나 (2026-11-26 대표 승인 "상황 먼저", P-013 묶음 D · create-flow-audit 4-2). 손님 화면에서만 쓴다 (서버는 읽지 않음).
+ * 가게에 붙이는 안내(신메뉴·휴무·점심·가격표)는 포스터, 오픈·배달·이전처럼 돌리는 것은 전단지, 매주 올리는 할인·음료·수업은 인스타 피드.
+ * 없으면 포스터. 상품 "메뉴판"(따로 만드는 화면)은 "메뉴판·가격표" 상황에서 "다른 것으로"를 눌러야 보인다 (상황과 겹치지 않게).
+ */
+const SITUATION_GOODS: Readonly<Record<string, SituationGoods>> = {
+  "food-sale": "sns",
+  "food-open": "a4",
+  "food-delivery": "a4",
+  "cafe-new": "sns",
+  "cafe-limited": "sns",
+  "cafe-sale": "sns",
+  "cafe-open": "a4",
+  "cafe-goods": "sns",
+  "fitness-membership": "sns",
+  "fitness-staff": "sns",
+  "fitness-class": "sns",
+  "fitness-trial": "sns",
+  "fitness-pt": "sns",
+  "fitness-challenge": "sns",
+  "fitness-move": "a4",
+};
+export function situationGoods(id: string | undefined): SituationGoods {
+  return (id && SITUATION_GOODS[id]) || "a2";
+}
+
 /**
  * 상황에 맞는 칸만 (2026-11-20 사용자 선택 C-2 "상황을 골라도 아래 칸이 그대로 — 디자이너를 소개하는데 메뉴·가격 칸이 나온다").
  * menus = 메뉴·가격 칸 이름 (null 이면 숨김) · offer = 혜택·기간 칸 · extras = 그 상황에만 있는 짧은 칸 (Brief.extra[key]).
