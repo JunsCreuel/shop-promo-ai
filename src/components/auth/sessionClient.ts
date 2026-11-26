@@ -15,12 +15,13 @@ export interface SessionResponse {
 
 export async function startServerSession(
   idToken: string,
-  options: { profile?: { name: string; phone: string }; next?: string | null; consents?: { terms: boolean; privacy: boolean; marketing: boolean } } = {},
+  /** remember = "로그인 상태 유지"를 고름 (P-011, 14일). 없으면 브라우저를 닫으면 로그아웃 */
+  options: { profile?: { name: string; phone: string }; next?: string | null; consents?: { terms: boolean; privacy: boolean; marketing: boolean }; remember?: boolean } = {},
 ): Promise<SessionResponse> {
   const res = await fetch("/api/auth/session", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ idToken, profile: options.profile, next: options.next ?? undefined, consents: options.consents }),
+    body: JSON.stringify({ idToken, profile: options.profile, next: options.next ?? undefined, consents: options.consents, ...(options.remember ? { remember: true } : {}) }),
   });
   const data = (await res.json().catch(() => ({}))) as SessionResponse;
   if (!res.ok) return { ok: false, code: data.code, message: data.message ?? "로그인하지 못했어요. 다시 시도해 주세요." };

@@ -5,7 +5,8 @@ import { auth } from "@/lib/firebase/admin";
 import { getUser } from "@/lib/db/users";
 import { HttpError } from "@/lib/http";
 import type { SessionUser } from "@/lib/types";
-import { SESSION_COOKIE_NAME, SESSION_MAX_AGE_SECONDS } from "./constants";
+import { SESSION_COOKIE_NAME } from "./constants";
+import { sessionCookieSettings, sessionExpiresInMs } from "./sessionCookie";
 
 /**
  * 로그인 세션 (서버 전용).
@@ -27,8 +28,8 @@ export interface CreatedSession {
   provider: string;
 }
 
-/** ID 토큰을 확인하고 세션 쿠키 값을 만든다. */
-export async function createSessionFromIdToken(idToken: string): Promise<CreatedSession> {
+/** ID 토큰을 확인하고 세션 쿠키 값을 만든다. remember = 손님이 "로그인 상태 유지"를 고름 (P-011, 14일) */
+export async function createSessionFromIdToken(idToken: string, remember = false): Promise<CreatedSession> {
   let decoded;
   try {
     decoded = await auth.verifyIdToken(idToken);
@@ -40,7 +41,7 @@ export async function createSessionFromIdToken(idToken: string): Promise<Created
   if (secondsSinceLogin > 5 * 60) {
     throw new HttpError(401, "unauthorized", "다시 로그인해 주세요.");
   }
-  const sessionCookie = await auth.createSessionCookie(idToken, { expiresIn: SESSION_MAX_AGE_SECONDS * 1000 });
+  const sessionCookie = await auth.createSessionCookie(idToken, { expiresIn: sessionExpiresInMs(remember) });
   return {
     sessionCookie,
     uid: decoded.uid,
@@ -76,16 +77,12 @@ export async function revokeAllSessions(uid: string): Promise<void> {
 
 /**
  * 세션 쿠키 설정값. 자바스크립트에서 읽을 수 없는(httpOnly) 쿠키다.
- * 기간(maxAge)을 주지 않는 "브라우저 세션 쿠키"라 브라우저를 닫으면 사라진다
+ * 기본은 기간(maxAge)을 주지 않는 "브라우저 세션 쿠키"라 브라우저를 닫으면 사라진다
  * (2026-10-24 사용자 지시: 나갔다 들어오면 다시 로그인). 서버 쪽 세션도 최대 SESSION_MAX_AGE_SECONDS 뒤에 끝난다.
+ * remember = 손님이 "로그인 상태 유지"를 고름 → 쿠키·서버 세션 14일 (P-011 2026-11-25 대표 승인, sessionCookie.ts).
  */
-export function sessionCookieOptions() {
-  return {
-    httpOnly: true,
-    secure: process.env.NODE_ENV === "production",
-    sameSite: "lax" as const,
-    path: "/",
-  };
+export function sessionCookieOptions(remember = false) {
+  return sessionCookieSettings(remember, process.env.NODE_ENV === "production");
 }
 
 /**

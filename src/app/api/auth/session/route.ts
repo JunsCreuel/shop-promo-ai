@@ -19,7 +19,8 @@ import type { AppUser } from "@/lib/types";
 
 /**
  * POST /api/auth/session — 로그인: ID 토큰 → 세션 쿠키
- *   body: { idToken, profile?: { name, phone }, next?, consents? }
+ *   body: { idToken, profile?: { name, phone }, next?, consents?, remember? }
+ *   - remember (P-011): 로그인 상태 유지를 고르면 세션·쿠키 14일, 아니면 브라우저 세션 쿠키 (lib/auth/sessionCookie.ts)
  *   - IP 당 속도 제한 (무차별 시도 방지)
  *   - 방금(5분 안) 로그인한 토큰만 받는다 (createSessionFromIdToken 의 auth_time 확인)
  *   - users/{uid} 문서가 없을 때:
@@ -43,6 +44,8 @@ const bodySchema = z.object({
   profile: z.object({ name: z.string().max(50), phone: z.string().max(30) }).optional(),
   next: z.string().max(300).optional(),
   consents: z.object({ terms: z.literal(true), privacy: z.literal(true), marketing: z.boolean().default(false) }).optional(),
+  /** 로그인 상태 유지 (P-011 2026-11-25 대표 승인): true 면 14일, 없거나 false 면 브라우저를 닫으면 로그아웃 (예전 그대로) */
+  remember: z.boolean().default(false),
 });
 
 /**
@@ -98,7 +101,7 @@ export async function POST(request: Request) {
     const body = await readJson(request, bodySchema);
     const ip = clientIpFrom(await headers());
     await assertRateLimit("sessionPerIp", ip);
-    const { sessionCookie, uid, email, emailVerified, provider } = await createSessionFromIdToken(body.idToken);
+    const { sessionCookie, uid, email, emailVerified, provider } = await createSessionFromIdToken(body.idToken, body.remember);
 
     const { user, created } = await findOrCreateUser({ uid, email, emailVerified, profile: body.profile, consents: body.consents, google: provider === "google.com" });
     await settleTrialOnLogin(user, ip, created).catch((e) => console.error("[auth/session] 무료 체험 문", e instanceof Error ? e.message.slice(0, 200) : ""));
@@ -106,7 +109,7 @@ export async function POST(request: Request) {
     const redirectTo = safeNextPath(body.next) ?? homePathFor();
 
     const cookieStore = await cookies();
-    cookieStore.set(SESSION_COOKIE_NAME, sessionCookie, sessionCookieOptions());
+    cookieStore.set(SESSION_COOKIE_NAME, sessionCookie, sessionCookieOptions(body.remember));
     cookieStore.delete(ACTING_SHOP_COOKIE_NAME);
 
     return NextResponse.json({ ok: true, role: user.role, redirectTo });
