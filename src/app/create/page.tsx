@@ -37,7 +37,8 @@ export default async function CreatePage({ searchParams }: PageProps<"/create">)
   if (user && !isAdmin && profile === null && !d) redirect("/create/welcome");
   return (
     <StudioShell admin={isAdmin} signedIn={Boolean(user)} owner={user?.uid}>
-      <FunnelPing step="create" />
+      {/* 퍼널(가입→다운로드)의 "만들기 화면"은 로그인한 손님만 센다 — 로그인 전 /create(P-013 ①)는 보내지 않음 (서버가 401, 운영 콘솔 오류였음) */}
+      {user && <FunnelPing step="create" />}
       <SiteTextProvider texts={{}} lists={content.lists} admin={false}>
         {/* key: 같은 화면에서 최근 작업을 눌러 ?d= 가 바뀌면 새로 열어 그 저장본을 보여 준다 (2026-11-25 컨설팅 P0-2: 쓰던 주문서가 남아 있었음) */}
         <AutoLoader key={typeof d === "string" ? d : draft ? "draft" : "new"} initialName={typeof name === "string" ? name.slice(0, 40) : (shopProfile?.name ?? "")} initialShop={shopProfile ?? undefined} initialIndustry={profile?.industry ?? ""} personal={profile?.who === "personal"} initialCredits={credits} initialDesignId={typeof d === "string" ? d.slice(0, 40) : null} owner={user?.uid ?? ""} resumeDraft={draft === "1"} />
