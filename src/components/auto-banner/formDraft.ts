@@ -82,18 +82,21 @@ export function saveOrderDraft(owner: string, d: DraftInput, now = Date.now()): 
   }
 }
 
-/** 이 계정의 이어서 만들기 초안 (없거나 다른 계정 것이면 null, 기한이 지났으면 지운다) */
+/**
+ * 이 계정의 이어서 만들기 초안 (없으면 null). 기한이 지났거나 다른 계정 것이면 그 자리에서 지운다
+ * (2026-11-26 팀장: 공용 PC 에서 다른 계정으로 로그인하면 이전 계정 초안이 남지 않게). 로그인 전(owner 없음)은 읽지도 지우지도 않는다
+ */
 export function readOrderDraft(owner: string, now = Date.now()): FormDraft | null {
   if (!owner) return null;
   try {
     const raw = device()?.getItem(ORDER_KEY);
     if (!raw) return null;
     const o = JSON.parse(raw) as Partial<SavedOrder>;
-    if (typeof o.until !== "number" || o.until <= now) {
+    if (typeof o.until !== "number" || o.until <= now || o.owner !== owner) {
       clearOrderDraft();
       return null;
     }
-    return o.owner === owner ? parse(raw) : null;
+    return parse(raw);
   } catch {
     return null;
   }

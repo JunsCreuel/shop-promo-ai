@@ -82,11 +82,21 @@ describe("이어서 만들기", () => {
     expect(orderDraftName("u1", NOW)).toBe("소금길 빵집");
   });
 
-  it("다른 계정에는 안 보이고, 7일이 지나면 지운다", () => {
+  it("로그인 전 화면은 보지도 지우지도 않는다", () => {
     saveOrderDraft("u1", { shop, brief, mode: "shop" }, NOW);
-    expect(readOrderDraft("u2", NOW)).toBeNull();
-    expect(orderDraftName("u2", NOW)).toBeNull();
     expect(orderDraftName("", NOW)).toBeNull();
+    expect(readOrderDraft("u1", NOW)?.shop.name).toBe("소금길 빵집");
+  });
+
+  it("다른 계정으로 로그인하면 이전 계정 초안을 그 자리에서 지운다 (공용 PC)", () => {
+    saveOrderDraft("u1", { shop, brief, mode: "shop" }, NOW);
+    expect(orderDraftName("u2", NOW)).toBeNull();
+    expect(deviceMem.size).toBe(0);
+    expect(readOrderDraft("u1", NOW)).toBeNull();
+  });
+
+  it("7일이 지나면 지운다", () => {
+    saveOrderDraft("u1", { shop, brief, mode: "shop" }, NOW);
     expect(readOrderDraft("u1", NOW + ORDER_DRAFT_MS)).toBeNull();
     expect(deviceMem.size).toBe(0);
   });
