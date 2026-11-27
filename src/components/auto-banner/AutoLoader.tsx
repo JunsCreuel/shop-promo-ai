@@ -7,7 +7,7 @@ import type { ShopProfile } from "@/lib/profile/types";
 /** 캔버스(Konva)는 브라우저에서만 그린다 */
 const AutoCreate = dynamic(() => import("./AutoCreate"), {
   ssr: false,
-  loading: () => <p className="py-20 text-center text-muted">자동 제작 화면을 불러오는 중이에요…</p>,
+  loading: () => <p className="py-20 text-center text-muted">홍보물 만들기 화면을 불러오는 중이에요…</p>,
 });
 
 export default function AutoLoader({ initialName, initialIndustry, personal, initialCredits, initialDesignId, initialShop, owner, resumeDraft }: { initialName?: string; initialIndustry?: string; personal?: boolean; initialCredits?: CreditStatus | null; initialDesignId?: string | null; initialShop?: ShopProfile; owner?: string; resumeDraft?: boolean }) {

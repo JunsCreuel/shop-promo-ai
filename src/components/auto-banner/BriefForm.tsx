@@ -277,9 +277,12 @@ function fillOf(id: string | undefined): { text: string; words: string[] } {
   return { text: raw.replace(/[[\]]/g, ""), words: Array.from(raw.matchAll(/\[([^\]]+)\]/g), (m) => m[1]) };
 }
 
+/** 예시 표에 있는 상황인가 (빈 글 "" 이어도 표에 있으면 true — 열린 업종) */
+const inExamples = (id: string | undefined) => id !== undefined && Object.prototype.hasOwnProperty.call(SITUATION_EXAMPLE, id);
+
 /** 상황 카드 둘째 줄: 예시 표에 있으면 예시(빈 글이면 줄 없음), 없으면 무엇이 크게 들어가는지 */
 function situationLine(s: Situation): string {
-  return Object.prototype.hasOwnProperty.call(SITUATION_EXAMPLE, s.id) ? fillOf(s.id).text : HERO_KIND[s.hero];
+  return inExamples(s.id) ? fillOf(s.id).text : HERO_KIND[s.hero];
 }
 
 type Props = {
@@ -806,8 +809,9 @@ export function BriefForm(p: Props) {
               maxLength={CONTENT_MAX}
               onChange={(e) => p.onBrief({ content: e.target.value })}
               rows={4}
-              // 자리 글 = 1단계에서 고른 상황의 예시 (P-013 점검: 업종 공통 예시라 "신메뉴 출시"를 골라도 "얼큰 순두부 정식"이 보였음)
-              placeholder={fill.text ? `예) ${fill.text}` : ex.content}
+              // 자리 글 = 1단계에서 고른 상황의 예시 (P-013 점검: 업종 공통 예시라 "신메뉴 출시"를 골라도 "얼큰 순두부 정식"이 보였음).
+              // 예시를 비운 상황(배달·가격표·시간표·이전)은 자리 글도 없음 — 업종 공통 예시(신메뉴)가 엉뚱하게 보였음 (P-014 다음 묶음)
+              placeholder={fill.text ? `예) ${fill.text}` : inExamples(sit?.id) ? undefined : ex.content}
               aria-label="알릴 내용"
               aria-invalid={bad("알릴 내용") || (nudged && untouchedFill)}
               className="w-full resize-y rounded-btn border border-line bg-white px-4 py-3 text-base leading-relaxed outline-none placeholder:text-faint focus:border-2 focus:border-ink aria-[invalid=true]:border-danger"

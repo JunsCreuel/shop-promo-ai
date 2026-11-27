@@ -1451,11 +1451,11 @@ function AiStatus({ ai, onRetry }: { ai: AiState; onRetry: () => void }) {
         PROMO가 제작 중…
       </p>
     );
-  if (ai.status === "off") return <p className="rounded-card bg-subtle px-4 py-3 text-sm text-muted">기본 배치로 만들었어요.</p>;
+  if (ai.status === "off") return <p className="rounded-card bg-subtle px-4 py-3 text-sm text-muted">문구 추천 없이 적은 글로 만들었어요.</p>;
   if (ai.status === "error")
     return (
       <div className="flex flex-wrap items-center justify-between gap-2 rounded-card bg-subtle px-4 py-3 text-sm text-body">
-        <span>{ai.message} 지금은 간단 읽기로 만든 시안이에요.</span>
+        <span>{ai.message} 문구 추천 없이 적은 글로 만든 시안이에요.</span>
         <button type="button" onClick={onRetry} className="press inline-flex h-11 items-center rounded-btn border border-line bg-white px-4 font-semibold hover:bg-subtle">
           다시 시도
         </button>
@@ -1485,7 +1485,7 @@ function ResearchStatus({ state }: { state: ResearchState }) {
     return (
       <p className="flex items-center gap-2 rounded-card bg-brand-50 px-4 py-3 text-sm text-body" role="status">
         <span className="inline-block h-4 w-4 animate-spin rounded-full border-2 border-brand-300 border-t-brand-700" aria-hidden />
-        PROMO가 시장 조사 중… (30초~1분)
+        PROMO가 시장 조사 중…
       </p>
     );
   if (state.status === "locked")
@@ -1615,7 +1615,7 @@ function ResultCard({
         {busy && (
           <div className="pointer-events-none absolute inset-2 flex flex-col items-center justify-center gap-3 rounded-card bg-white/70 text-sm font-semibold text-body backdrop-blur-sm" role="status">
             <span className="inline-block h-6 w-6 animate-spin rounded-full border-2 border-brand-300 border-t-brand-700" aria-hidden />
-            PROMO가 사진 시안 제작 중… (20~40초)
+            PROMO가 사진 시안 제작 중…
           </div>
         )}
       </div>

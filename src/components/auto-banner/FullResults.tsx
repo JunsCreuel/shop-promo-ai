@@ -203,7 +203,7 @@ export function FullResults({ job, saved, unlimited = false, onCredits, onSaved,
         return;
       }
       if (!res.ok || !data?.ok || !data.image) {
-        setSlots((s) => s.map((x, j) => (j === i ? { look, status: "error", message: data?.message ?? "이 칸은 만들지 못했어요." } : x)));
+        setSlots((s) => s.map((x, j) => (j === i ? { look, status: "error", message: data?.message ?? "이 시안은 만들지 못했어요." } : x)));
         return;
       }
       setSlots((s) => s.map((x, j) => (j === i ? { look, status: "done", image: data.image } : x)));
