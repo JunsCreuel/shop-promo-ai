@@ -20,6 +20,8 @@ export const OUT = {
   // 상황별 예시(components/landing/situationExamples.ts)와 겹치지 않는 그림.
   cafeCover: { src: "/create/looks/cafe/studio.webp", w: 504, h: 672, alt: "달빛 카페 겨울 한정 유자 에이드 5,500원 포스터, 큰 YUZU 글자 앞에 유자 에이드 잔과 유자" },
   // 회전목마 나머지 두 장 = 지금 열린 업종 (2026-11-25 컨설팅: 예전 네일·피부 두 장은 주문서에서 고를 수 없는 업종이었음)
-  foodBleed: { src: "/create/looks/food/bleed.webp", w: 504, h: 672, alt: "숯불 정육식당 생삼겹살 200g 15,000원 포스터, 숯불 석쇠 위 삼겹살과 쌈 채소" },
+  // 음식점 = 스티커 배지 치즈 떡볶이 (2026-11-27 카피·디자인 기준집 P-014: 예전 삼겹살 풀 사진의 "신선함이 살아있는, 완벽한 한 끼"는 어느 음식에도 통하는 칭찬 줄이라 삭제 판정 —
+  // 그림 속 글이라 이미 있는 예시로 바꿔 끼움. 이 장은 메뉴명 · 6,000원 · 2인분이 함께 읽힘)
+  foodSticker: { src: "/create/looks/food/sticker.webp", w: 504, h: 672, alt: "골목 분식 치즈 떡볶이 6,000원 포스터, 2인분 모짜렐라 치즈 떡볶이와 새로 나왔어요 배지" },
   fitnessList: { src: "/create/looks/fitness/promolist.webp", w: 504, h: 672, alt: "단단 피트니스 새해 회원권 할인 포스터, 3개월 159,000원부터 회원권 가격 줄과 바벨을 든 모델" },
 } satisfies Record<string, Output>;

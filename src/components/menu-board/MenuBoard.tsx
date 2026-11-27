@@ -6,7 +6,7 @@ import { useSaveFiles } from "@/components/ui/saveFiles";
 import { reportCredits } from "@/components/auto-banner/aiClient";
 import { type CreditStatus } from "@/lib/credits/plans";
 import { accountOf, remainLabel } from "@/components/auto-banner/usage";
-import { FOOTER_MAX, MENU_MAX, SIGNATURE_MAX, type MenuKind } from "@/lib/auto/menuBoard";
+import { FOOTER_MAX, MENU_MAX, SIGNATURE_MAX, menuStyles, type MenuKind } from "@/lib/auto/menuBoard";
 import type { MenuHandoff } from "./handoff";
 import { blobFrom } from "@/lib/blobFrom";
 
@@ -58,6 +58,8 @@ export function MenuBoard({ initialCredits, initial = null }: { initialCredits: 
 
   const filled = rows.filter((r) => r.name.trim() && r.price.trim());
   const sigCount = rows.filter((r) => r.sig).length;
+  // 한 번에 그리는 장 수 = 서버와 같은 계산 (보내는 signatures 와 같은 조건)
+  const sheets = menuStyles(kind, filled.some((r) => r.sig)).length;
   const unlimited = !credits || credits.unlimited;
   const ready = shop.trim() && filled.length > 0 && !busy;
 
@@ -195,7 +197,7 @@ export function MenuBoard({ initialCredits, initial = null }: { initialCredits: 
           </div>
           <div className="grid gap-6 sm:grid-cols-2">
             {busy
-              ? [0, 1].map((i) => <div key={i} className="aspect-[2/3] animate-pulse rounded-card bg-subtle" />)
+              ? Array.from({ length: sheets }, (_, i) => <div key={i} className="aspect-[2/3] animate-pulse rounded-card bg-subtle" />)
               : results?.map((r, i) => (
                   <figure key={i}>
                     {/* eslint-disable-next-line @next/next/no-img-element -- 서버가 보낸 그림 (data URL) */}
@@ -214,7 +216,7 @@ export function MenuBoard({ initialCredits, initial = null }: { initialCredits: 
 
       <div className="sticky bottom-0 z-10 -mx-5 mt-10 border-t border-line bg-white px-5 pb-[max(12px,env(safe-area-inset-bottom))] pt-3">
         <div className="flex items-center justify-end gap-4">
-          <span className="mr-auto text-sm text-muted">A4 세로 · 2장</span>
+          <span className="mr-auto text-sm text-muted tabular-nums">{`A4 세로 · ${sheets}장`}</span>
           {!unlimited && (
             // 무료 체험(300)으로는 메뉴판(350)을 만들 수 없어 누르기 전에 잠금 표시 (P-003 7-3 15번)
             <span className="text-sm text-muted">{accountOf(credits) === "trial" ? "유료 전용" : "메뉴판 1건 사용"}</span>

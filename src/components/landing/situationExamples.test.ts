@@ -22,7 +22,7 @@ describe("첫 화면 상황별 예시", () => {
 
   it("맨 위 회전목마 세 장 그림이 있고, 상황별 예시와 겹치지 않는다", () => {
     const gallery = GALLERY_TABS.flatMap((t) => galleryFor(t.id).map((x) => x.src));
-    for (const o of [OUT.foodBleed, OUT.cafeCover, OUT.fitnessList]) {
+    for (const o of [OUT.foodSticker, OUT.cafeCover, OUT.fitnessList]) {
       expect(existsSync(file(o.src)), o.src).toBe(true);
       expect(gallery).not.toContain(o.src);
     }

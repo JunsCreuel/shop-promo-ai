@@ -10,7 +10,6 @@ import { SituationGallery } from "@/components/landing/SituationGallery";
 import { HeroScene } from "@/components/landing/story/HeroScene";
 import { BeforeAfter } from "@/components/landing/BeforeAfter";
 import { TextCheck } from "@/components/landing/TextCheck";
-import { fmtWon, lowestPaidPrice } from "@/lib/credits/plans";
 import { PlanTable } from "@/components/pricing/PlanTable";
 import { Editable as E, SiteTextProvider } from "@/components/content/SiteText";
 import { getSessionUser } from "@/lib/auth/session";
@@ -23,12 +22,13 @@ import { FunnelPing } from "@/components/funnel/FunnelPing";
  * 서비스 소개 화면 ( / ). 2026-11-17 처음 만듦(Trek 밝게) → 2026-11-26 P-012 묶음 4 로 다시 짬:
  * 대표 승인 "홈 6구역" + 대표 결정 "아임웹식 가운데 첫 화면"(원리만, docs/design/ux-review-2026-11-26/imweb.md).
  *
- * 구성 (구역 제목은 한 줄 7자 안 두 줄 · 32/48 · 800, 설명 문장 없음 — 문구는 대표가 고름)
+ * 구성 (구역 제목은 한두 줄 · 32/48 · 800, 설명 문장 없음 — 문구는 대표가 고름. 2026-11-27 카피·디자인 기준집 docs/design/copy-standard.md 적용, P-014)
  * 머리줄 SiteHeader (요금제·자주 묻는 질문 화면과 같은 하나)
- * ① 첫 화면: 가운데 큰 제목 → 큰 입력 상자 → 꼬리표 셋 → 결과물 줄 (휴대폰 한 장씩 넘기기, PC 가운데 크게)
- * ② 전후 한 쌍 "저렴하게 홍보물을": 적은 글 → 포스터 4초 시연 (홈에서 허락한 움직임 하나)
- * ③ 업종 예시 "손쉽고 간편한 / 홍보물 제작": 업종 탭 → 상황 포스터
- * ④ 정확성 "글자 하나까지 / 확인해요": 적은 숫자 줄마다 체크 + 그 포스터
+ * ① 첫 화면: 가운데 큰 제목 → 큰 입력 상자 → 결과물 줄 (휴대폰 한 장씩 넘기기, PC 가운데 크게).
+ *    예전 꼬리표 셋(무료 체험 1건 · 글자 검사 · 8,900원부터)은 기준집 4장대로 뺌: 검사 범위는 ④ 제목, 가격은 ⑤ 요금제, 무료 조건은 대표가 문구를 고르면 버튼 곁에
+ * ② 전후 한 쌍 (제목 없음 — 기준집: "저렴하게 홍보물을" 삭제, 가게명·예약 마감일·가격이 붙은 시연을 바로): 적은 글 → 포스터 4초 시연 (홈에서 허락한 움직임 하나)
+ * ③ 업종 예시 "업종별 홍보물 예시": 업종 탭 → 상황 포스터
+ * ④ 정확성 "입력한 가격과 날짜를 / 시안과 대조해요" (글 AI 가 그림 속 글자를 읽어 적은 글과 대조): 적은 숫자 줄마다 체크 + 그 포스터
  * ⑤ 요금제 · ⑥ 자주 묻는 질문 3 + 마지막 ink 면 · 공용 푸터
  * 회색(subtle)은 결과물 무대(②③④)에만. 예전 큰 한 문장(낱말 하나씩 진해짐)·회전목마·기울이기는 장식 움직임이라 뺌.
  * 사장님 후기·사용자 수 같은 숫자는 실제로 모이기 전 넣지 않는다. 글자는 <E k="…"> 로 관리자가 그 자리에서 고친다.
@@ -43,8 +43,6 @@ export async function generateMetadata(): Promise<Metadata> {
 
 const SECTION = "mx-auto max-w-[1120px] px-5 py-16 md:py-24";
 const SECTION_TITLE = "whitespace-pre-line font-display text-2xl font-extrabold leading-tight tracking-tight md:text-3xl";
-/** 첫 화면 입력 상자 아래 꼬리표 셋 (2026-11-26 대표 선택). 가격은 요금표 한 곳에서 */
-const HERO_TAGS = ["무료 체험 1건", "글자 검사", `${fmtWon(lowestPaidPrice())}원부터`];
 /** 첫 화면 질문 3 (만들기 · 무료 체험 · 인쇄). 나머지는 "전체 보기" → /help */
 const HOME_FAQ = ["how-to-make", "free-trial", "print-shop"].map(findArticle).filter((a): a is HelpArticle => Boolean(a));
 
@@ -60,7 +58,7 @@ export default async function Home({ searchParams }: PageProps<"/">) {
         <SiteHeader signedIn={Boolean(user)} admin={user?.role === "manager"} onHome />
 
         <main>
-          {/* ① 첫 화면 (아임웹식 가운데, 2026-11-26 대표): 큰 제목 → 큰 입력 상자 → 꼬리표 셋 → 아래 결과물 줄 (HeroScene) */}
+          {/* ① 첫 화면 (아임웹식 가운데, 2026-11-26 대표): 큰 제목 → 큰 입력 상자 → 아래 결과물 줄 (HeroScene) */}
           <HeroScene>
             <h1 className="font-display text-3xl font-extrabold leading-tight tracking-tight md:text-4xl">
               <span className="block">
@@ -71,32 +69,18 @@ export default async function Home({ searchParams }: PageProps<"/">) {
               </span>
             </h1>
             <HeroInput tone="light" className="mx-auto mt-10" />
-            {/* 설명 문장 대신 꼬리표 셋 (2026-11-26 대표 선택, 아임웹 참고). 가격은 요금표(plans.ts)에서 */}
-            <ul className="mt-5 flex flex-wrap justify-center gap-x-5 gap-y-2 text-sm font-semibold text-body">
-              {HERO_TAGS.map((t) => (
-                <li key={t} className="inline-flex items-center gap-1.5">
-                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" className="text-ink" aria-hidden>
-                    <path d="m5 12.5 4.5 4.5L19 7.5" />
-                  </svg>
-                  {t}
-                </li>
-              ))}
-            </ul>
           </HeroScene>
 
-          {/* ② 전후 한 쌍: 적은 글 → 포스터 (홈에서 허락한 움직임 하나, 4초 되풀이) */}
-          <section className={SECTION}>
-            <h2 className={SECTION_TITLE}>
-              <E k="home3.before.title" def="저렴하게 홍보물을" />
-            </h2>
-            <BeforeAfter className="mt-8 md:mt-12" />
+          {/* ② 전후 한 쌍: 적은 글 → 포스터 (홈에서 허락한 움직임 하나, 4초 되풀이). 제목 없이 시연부터 (기준집 3장, 2026-11-27) */}
+          <section className={SECTION} aria-label="적은 글로 만든 포스터">
+            <BeforeAfter />
           </section>
 
           {/* ③ 업종 예시: 업종 탭 → 상황 포스터 (휴대폰 한 장씩 넘기기, PC 3칸) */}
           <section className={SECTION}>
             <h2 className={SECTION_TITLE}>
-              {/* 2026-11-26 대표 선택 (아임웹 참고 문구 점검). 새 키 — 예전 키에 관리자가 고친 글이 남아 있어도 새 글이 보이게 */}
-              <E k="situations.title2" def={"손쉽고 간편한\n홍보물 제작"} />
+              {/* 2026-11-27 카피·디자인 기준집 (예전 "손쉽고 간편한 홍보물 제작" = 뜻 중복). 새 키 — 예전 키에 관리자가 고친 글이 남아 있어도 새 글이 보이게 */}
+              <E k="situations.title3" def="업종별 홍보물 예시" />
             </h2>
             <SituationGallery />
           </section>
@@ -104,7 +88,8 @@ export default async function Home({ searchParams }: PageProps<"/">) {
           {/* ④ 정확성: 적은 숫자·날짜·전화번호가 그대로 (글자 검사를 통과한 그림만 드림) */}
           <section className={SECTION}>
             <h2 className={SECTION_TITLE}>
-              <E k="home3.check.title" def={"글자 하나까지\n확인해요"} />
+              {/* 2026-11-27 기준집 (예전 "글자 하나까지 확인해요" = 넘치는 약속, 숫자 없는 엉터리 줄은 못 잡음). 새 키 */}
+              <E k="home3.check.title2" def={"입력한 가격과 날짜를\n시안과 대조해요"} />
             </h2>
             <TextCheck className="mt-8 md:mt-12" />
           </section>

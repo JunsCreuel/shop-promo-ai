@@ -15,6 +15,13 @@ export type MenuItem = { cat?: string; name: string; desc?: string; price: strin
  */
 export const CAFE_STYLES = ["list", "grid"] as const;
 export type CafeStyle = (typeof CAFE_STYLES)[number];
+/**
+ * 한 번에 그리는 장 (서버 api/auto/menu 와 화면 아래 띠 "A4 세로 · N장"이 같이 씀 — 2026-11-27 카피·디자인 기준집 4장:
+ * 비용이 드는 버튼의 수량은 화면에 박지 않고 실제 주문 조건에서). 카페에 대표 메뉴가 있으면 목록형 + 격자형, 아니면 목록형 두 장
+ */
+export function menuStyles(kind: MenuKind, hasSignature: boolean): CafeStyle[] {
+  return kind === "cafe" && hasSignature ? ["list", "grid"] : ["list", "list"];
+}
 export type MenuFooter = { label: string; value: string };
 export const SIGNATURE_MAX = 4;
 export const FOOTER_MAX = 3;

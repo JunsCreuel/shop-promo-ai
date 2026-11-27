@@ -8,7 +8,7 @@ import { CLOSED_INDUSTRIES, familyOf, kstMonth, monthPicks, situationById, situa
 import { withJosa } from "@/lib/shop/korean";
 import { LookSketch } from "./LookSketch";
 import { PhotoTools } from "./PhotoTools";
-import { LATER_LABEL, UPCOMING_LABEL } from "@/config/site";
+import { INDUSTRY_SOON_LABEL, UPCOMING_LABEL } from "@/config/site";
 import { Icon, type IconName } from "@/components/ui/Icon";
 import { CONTENT_MAX, INDUSTRIES, INDUSTRY_TILES, MODEL_MAX, briefForm, type Brief } from "./brief";
 import { StepBar } from "./StepBar";
@@ -237,6 +237,8 @@ const HERO_KIND: Record<SituationHero, string> = {
  * 열린 업종만 상황마다 다른 예시, 나머지는 예전처럼 무엇이 크게 들어가는지 (HERO_KIND).
  * [ ] = 사장님이 바꿀 낱말 (메뉴 · 가격 · 날짜). 2026-11-26 대표 승인 빈칸 채우기 (P-013 묶음 D, create-flow-audit 4-4):
  * 상황을 고르면 이 줄이 2단계 "알릴 내용"에 미리 들어가고, 바꿀 낱말은 칸 아래 칩으로 보여 누르면 그 부분만 골라진다. 보일 때는 fillOf 로 [ ] 를 뺀다.
+ * 빈 글("") = 카드는 상황 이름만, 미리 채우지 않음 (2026-11-27 카피·디자인 기준집 3장: 상황 이름을 풀어 읽기만 하는 줄은 삭제 —
+ * 그 상황의 핵심 정보는 2단계 상황 칸(주문 방법 · 요일·시간 · 새 주소, situations.ts FORMS)이 따로 묻는다). 표에 없는 상황 = 무엇이 크게 들어가는지(HERO_KIND)
  */
 const SITUATION_EXAMPLE: Record<string, string> = {
   "food-new": "[감자 닭볶음탕] 새로 나왔어요",
@@ -246,8 +248,8 @@ const SITUATION_EXAMPLE: Record<string, string> = {
   "food-group": "회식 [20명]까지 예약 받아요",
   "food-open": "[11월 30일] 새로 열어요",
   "food-season": "겨울 한정 [굴국밥]",
-  "food-delivery": "배달·포장 주문 받아요",
-  "food-price": "메뉴와 가격을 한 장에",
+  "food-delivery": "",
+  "food-price": "",
   "food-holiday": "[12월 24일~26일] 쉬어요",
   "cafe-new": "겨울 한정 [유자 에이드]",
   "cafe-limited": "주말에만 굽는 [치즈케이크]",
@@ -256,23 +258,28 @@ const SITUATION_EXAMPLE: Record<string, string> = {
   "cafe-order": "[크리스마스 케이크] 예약",
   "cafe-goods": "[원두 200g] 판매해요",
   "cafe-stamp": "[10잔] 마시면 [1잔] 무료",
-  "cafe-price": "메뉴와 가격을 한 장에",
+  "cafe-price": "",
   "cafe-holiday": "[12월 24일~26일] 쉬어요",
   "fitness-membership": "[3개월] 회원권 할인",
-  "fitness-staff": "새 트레이너를 소개해요",
+  // 사람 소개는 예시 대신 "소개할 분 사진이 꼭 필요해요"(HERO_KIND) — 누르기 전에 알아야 할 조건이라
   "fitness-class": "저녁 [필라테스반] 열어요",
   "fitness-trial": "체험 수업 [1회] 무료",
-  "fitness-timetable": "요일별 수업 시간",
+  "fitness-timetable": "",
   "fitness-pt": "PT [10회] 첫 달 할인",
   "fitness-challenge": "[30일] 챌린지 모집",
   "fitness-holiday": "[12월 24일~26일] 쉬어요",
-  "fitness-move": "새 자리로 옮겨요",
+  "fitness-move": "",
 };
 
 /** 예시 한 줄 → 보이는 글(text)과 바꿀 낱말(words). 예시가 없는 상황이면 빈 글 */
 function fillOf(id: string | undefined): { text: string; words: string[] } {
   const raw = (id && SITUATION_EXAMPLE[id]) || "";
   return { text: raw.replace(/[[\]]/g, ""), words: Array.from(raw.matchAll(/\[([^\]]+)\]/g), (m) => m[1]) };
+}
+
+/** 상황 카드 둘째 줄: 예시 표에 있으면 예시(빈 글이면 줄 없음), 없으면 무엇이 크게 들어가는지 */
+function situationLine(s: Situation): string {
+  return Object.prototype.hasOwnProperty.call(SITUATION_EXAMPLE, s.id) ? fillOf(s.id).text : HERO_KIND[s.hero];
 }
 
 type Props = {
@@ -470,8 +477,7 @@ export function BriefForm(p: Props) {
   // 업종 칸: 열린 업종(OPEN) 크게, 닫힌 업종은 이름만
   const isClosedTile = (i: (typeof INDUSTRY_TILES)[number]) => Boolean(i.later) || i.members.every((m) => CLOSED_INDUSTRIES.has(m));
   const openTiles = INDUSTRY_TILES.filter((i) => !isClosedTile(i));
-  const upcomingTiles = INDUSTRY_TILES.filter((i) => isClosedTile(i) && !i.later);
-  const laterTiles = INDUSTRY_TILES.filter((i) => i.later);
+  const soonTiles = INDUSTRY_TILES.filter(isClosedTile);
   // 고른 업종의 칸 (가입 질문에서 닫힌 업종을 골랐어도 예전처럼 그 업종으로 이어 간다)
   const tile = INDUSTRY_TILES.find((i) => !i.later && (i.members as readonly string[]).includes(p.brief.industry));
   const soonGoods = GOODS.filter((g) => isSoon(g) && !g.hideFor?.includes(p.brief.industry));
@@ -489,11 +495,14 @@ export function BriefForm(p: Props) {
   };
   // 상품 "메뉴판"(따로 만드는 화면)은 "메뉴판·가격표" 상황에서만 (상황과 상품이 겹치지 않게 하나로, P-013 묶음 D)
   const menuHere = Boolean(sit?.id.endsWith("-price"));
-  /** 상황 고르기: 접고 · 어울리는 상품 하나를 골라 두고(직접 고른 적 없으면, 잠긴 상품이면 포스터) · 알릴 내용에 예시를 넣는다(비었거나 예전 예시 그대로일 때만 — 첫 화면에서 적어 온 글·손님이 쓴 글은 덮지 않음) */
+  /**
+   * 상황 고르기: 접고 · 어울리는 상품 하나를 골라 두고(직접 고른 적 없으면, 잠긴 상품이면 포스터) · 알릴 내용에 예시를 넣는다(비었거나 예전 예시 그대로일 때만 — 첫 화면에서 적어 온 글·손님이 쓴 글은 덮지 않음).
+   * 예시가 없는 상황으로 바꾸면 손대지 않은 예전 예시는 비운다 (다른 상황의 예시가 홍보물에 들어가지 않게, P-014)
+   */
   const pickSituation = (x: Situation, on: boolean) => {
     const before = sit ? fillOf(sit.id).text : "";
     const fill = fillOf(x.id).text;
-    const canFill = !on && Boolean(fill) && (!p.brief.content.trim() || p.brief.content === before);
+    const canFill = !on && (!p.brief.content.trim() || p.brief.content === before);
     p.onBrief({ situation: on ? "" : x.id, ...(canFill ? { content: fill } : {}) });
     fold("situation", !on);
     if (on) return;
@@ -654,21 +663,13 @@ export function BriefForm(p: Props) {
                       );
                     })}
                   </div>
-                  {/* 닫힌 업종 (업데이트 예정 · 홍보물을 많이 돌리지 않는 업종은 추후 업데이트, 2026-11-24 사용자) */}
-                  <div className="mt-5 space-y-1 break-keep text-sm text-muted">
-                    {upcomingTiles.length > 0 && (
-                      <p>
-                        <span className="mr-1.5 font-semibold text-body">{UPCOMING_LABEL}</span>
-                        {upcomingTiles.map((i) => i.label).join(", ")}
-                      </p>
-                    )}
-                    {laterTiles.length > 0 && (
-                      <p>
-                        <span className="mr-1.5 font-semibold text-body">{LATER_LABEL}</span>
-                        {laterTiles.map((i) => i.label).join(", ")}
-                      </p>
-                    )}
-                  </div>
+                  {/* 닫힌 업종 한 줄 (2026-11-27 카피·디자인 기준집: 예전 "업데이트 예정" · "추후 업데이트" 두 줄 → "준비 중인 업종") */}
+                  {soonTiles.length > 0 && (
+                    <p className="mt-5 break-keep text-sm text-muted">
+                      <span className="mr-1.5 font-semibold text-body">{INDUSTRY_SOON_LABEL}</span>
+                      {soonTiles.map((i) => i.label).join(", ")}
+                    </p>
+                  )}
                 </Row>
               )}
 
@@ -682,7 +683,7 @@ export function BriefForm(p: Props) {
                     value={
                       <span className="min-w-0">
                         <span className="block break-keep text-base font-semibold text-ink">{sit.label}</span>
-                        <span className="block truncate text-sm text-muted">{fillOf(sit.id).text || HERO_KIND[sit.hero]}</span>
+                        {situationLine(sit) && <span className="block truncate text-sm text-muted">{situationLine(sit)}</span>}
                       </span>
                     }
                     onChange={() => fold("situation", false)}
@@ -710,7 +711,7 @@ export function BriefForm(p: Props) {
                               {/* 이번 달 만들 것 (해자 2) */}
                               {why && <span className="block text-xs font-semibold text-brand-700">{`${month}월 · ${why}`}</span>}
                               <span className="block break-keep text-base font-semibold leading-snug text-ink">{x.label}</span>
-                              <span className="block break-keep text-sm text-muted">{fillOf(x.id).text || HERO_KIND[x.hero]}</span>
+                              {situationLine(x) && <span className="block break-keep text-sm text-muted">{situationLine(x)}</span>}
                             </span>
                             {on && <Check small className="absolute right-3 top-1/2 -translate-y-1/2" />}
                           </button>

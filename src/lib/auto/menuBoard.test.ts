@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { MENU_MAX, menuPrompt, menuTexts, menuProblems, signatureItems, type MenuBoardInput } from "./menuBoard";
+import { MENU_MAX, menuPrompt, menuStyles, menuTexts, menuProblems, signatureItems, type MenuBoardInput } from "./menuBoard";
 
 const food: MenuBoardInput = {
   kind: "food",
@@ -82,5 +82,13 @@ describe("카페 grid 짜임 (2026-11-20 레퍼런스의 짜임만: 대표 메�
   });
   it("list 짜임(기본)은 대표 메뉴 줄이 없다", () => {
     expect(signatureItems({ ...grid, style: "list" })).toEqual([]);
+  });
+});
+
+describe("한 번에 그리는 장 (서버와 화면 아래 띠 \"A4 세로 · N장\"이 같이 씀, 2026-11-27 P-014)", () => {
+  it("카페 + 대표 메뉴 = 목록형 + 격자형, 나머지 = 목록형 두 장", () => {
+    expect(menuStyles("cafe", true)).toEqual(["list", "grid"]);
+    expect(menuStyles("cafe", false)).toEqual(["list", "list"]);
+    expect(menuStyles("food", true)).toEqual(["list", "list"]);
   });
 });

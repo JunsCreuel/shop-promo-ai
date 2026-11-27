@@ -8,7 +8,7 @@ import { clientIpFrom } from "@/lib/security/clientIp";
 import { rateLimit } from "@/lib/security/rateLimit";
 import { isImageConfigured } from "@/lib/auto/imageGen";
 import { menuRender } from "@/lib/auto/fullRender";
-import { MENU_MAX, FOOTER_MAX, SIGNATURE_MAX, type CafeStyle } from "@/lib/auto/menuBoard";
+import { MENU_MAX, FOOTER_MAX, SIGNATURE_MAX, menuStyles } from "@/lib/auto/menuBoard";
 import { MENU_OPEN } from "@/components/auto-banner/productRules";
 
 /**
@@ -46,7 +46,7 @@ export async function POST(request: Request) {
     if (!perIp.ok || !global.ok) throw new HttpError(429, "quota_exceeded", "오늘 만들 수 있는 메뉴판 횟수를 다 썼어요. 내일 다시 해 주세요.");
 
     charge = await chargeCredits(user, "menu");
-    const styles: CafeStyle[] = body.kind === "cafe" && body.signatures.some(Boolean) ? ["list", "grid"] : ["list", "list"];
+    const styles = menuStyles(body.kind, body.signatures.some(Boolean));
     const base = { kind: body.kind, shop: body.shop, title: body.title, items: body.items, signatures: body.signatures.filter(Boolean), footer: body.footer, aspect: "2:3" as const };
     const outs = await Promise.all(styles.map((style) => menuRender({ ...base, style, signature: body.signatures.find(Boolean) }).catch(() => null)));
     const images = outs.flatMap((o, i) => (o && o.checked && o.textOk ? [{ image: o.image, style: styles[i] }] : []));

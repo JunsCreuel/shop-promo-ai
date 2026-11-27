@@ -4,14 +4,14 @@ import { OUT } from "./outputs";
 
 /**
  * 첫 화면 (2026-11-26 P-012 묶음 4, 대표 결정 "아임웹식 가운데" — docs/design/ux-review-2026-11-26/imweb.md):
- * 가운데 큰 제목 → 큰 입력 상자 → 꼬리표 셋 (서버가 그려 children 으로 받음) → 아래 결과물 줄.
+ * 가운데 큰 제목 → 큰 입력 상자 (서버가 그려 children 으로 받음) → 아래 결과물 줄.
  * 결과물은 종이 처리(rounded-print · shadow-object) · 기울이지 않음 (DESIGN.md 결과물 무대).
  * 휴대폰 = 한 장 75% + 다음 장이 옆에 살짝 (손가락으로 넘김), PC = 가운데 한 장 크게 + 양옆 한 장씩.
  * 예전(2026-11-17) 회전목마 · 마우스 기울이기 · 흐린 배경 · 반짝임은 장식 움직임이라 뺐다 (DESIGN.md 움직임).
  */
 
 // 앞 장 = 휴대폰 첫 장 · PC 가운데 큰 장. 모두 지금 엔진 결과물 (가짜 가게)
-const CARDS = [OUT.foodBleed, OUT.cafeCover, OUT.fitnessList];
+const CARDS = [OUT.foodSticker, OUT.cafeCover, OUT.fitnessList];
 const PC_PLACE = ["md:order-2 md:w-[340px]", "md:order-1 md:w-[260px]", "md:order-3 md:w-[260px]"];
 
 export function HeroScene({ children }: { children: ReactNode }) {
