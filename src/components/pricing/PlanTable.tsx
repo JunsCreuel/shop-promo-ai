@@ -78,7 +78,7 @@ export function PlanTable({ heading }: { heading?: ReactNode }) {
             <p className="text-lg font-bold">{free.name}</p>
             <p className="mt-1 text-sm text-muted">처음 써 보는 분</p>
             <p className="mt-4 text-2xl font-bold">무료</p>
-            <Lines lines={["홍보물 1개 (디자인 2개 중 고르기)", "가입 때 한 번", "워터마크 미리보기"]} />
+            <Lines lines={["홍보물 1개 (시안 2개 중 고르기)", "가입 때 한 번", "워터마크 미리보기"]} />
           </div>
           {SHOWN_PRICE_ITEMS.map((p) => {
             const pick = p.id === PICK;

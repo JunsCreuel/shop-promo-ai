@@ -85,7 +85,7 @@ describe("카페 grid 짜임 (2026-11-20 레퍼런스의 짜임만: 대표 메�
   });
 });
 
-describe("한 번에 그리는 장 (서버와 화면 아래 띠 \"A4 세로 · N장\"이 같이 씀, 2026-11-27 P-014)", () => {
+describe("한 번에 그리는 장 (서버와 화면 아래 띠 \"세로 2:3 · N장\"이 같이 씀, 2026-11-27 P-014)", () => {
   it("카페 + 대표 메뉴 = 목록형 + 격자형, 나머지 = 목록형 두 장", () => {
     expect(menuStyles("cafe", true)).toEqual(["list", "grid"]);
     expect(menuStyles("cafe", false)).toEqual(["list", "list"]);

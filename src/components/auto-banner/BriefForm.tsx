@@ -4,11 +4,11 @@ import { useRef, useState, type ReactNode } from "react";
 import { type MenuItem, type Purpose, type ShopInput } from "./options";
 import { exampleFor } from "./examples";
 import { LOOK_INFO, MOODS, briefLooks, isFullSize, lookChoices, lookImage, moodLooks, moodOf, situationThumbs, type CustomerLook } from "./fullEngine";
-import { CLOSED_INDUSTRIES, familyOf, kstMonth, monthPicks, situationById, situationGoods, type Situation, type SituationHero } from "./situations";
+import { CLOSED_INDUSTRIES, familyOf, formFor, kstMonth, monthPicks, situationById, situationGoods, type Situation, type SituationHero } from "./situations";
 import { withJosa } from "@/lib/shop/korean";
 import { LookSketch } from "./LookSketch";
 import { PhotoTools } from "./PhotoTools";
-import { INDUSTRY_SOON_LABEL, UPCOMING_LABEL } from "@/config/site";
+import { GOODS_SOON_LABEL, INDUSTRY_SOON_LABEL } from "@/config/site";
 import { Icon, type IconName } from "@/components/ui/Icon";
 import { CONTENT_MAX, INDUSTRIES, INDUSTRY_TILES, MODEL_MAX, briefForm, type Brief } from "./brief";
 import { StepBar } from "./StepBar";
@@ -285,6 +285,15 @@ function situationLine(s: Situation): string {
   return inExamples(s.id) ? fillOf(s.id).text : HERO_KIND[s.hero];
 }
 
+/**
+ * 2단계 "알릴 내용"에 미리 넣을 예시. 필수 상황 칸(오픈 날짜 · 쉬는 날 · 주문 방법 · 요일·시간 …)이 있는 상황은 넣지 않는다 —
+ * 예시 날짜와 필수 칸 날짜가 따로 놀아 다른 날짜 둘이 홍보물에 들어갈 수 있어서 (2026-11-27 P-014 팀장 결정, 대표에게 물을 것 #8 ①).
+ * 그런 상황도 카드 둘째 줄과 자리 글에는 예시가 그대로 보인다.
+ */
+function prefillOf(s: Situation): string {
+  return formFor(s, s.industry).extras.some((x) => x.required) ? "" : fillOf(s.id).text;
+}
+
 type Props = {
   shop: ShopInput;
   onShop: (patch: Partial<ShopInput>) => void;
@@ -500,11 +509,11 @@ export function BriefForm(p: Props) {
   const menuHere = Boolean(sit?.id.endsWith("-price"));
   /**
    * 상황 고르기: 접고 · 어울리는 상품 하나를 골라 두고(직접 고른 적 없으면, 잠긴 상품이면 포스터) · 알릴 내용에 예시를 넣는다(비었거나 예전 예시 그대로일 때만 — 첫 화면에서 적어 온 글·손님이 쓴 글은 덮지 않음).
-   * 예시가 없는 상황으로 바꾸면 손대지 않은 예전 예시는 비운다 (다른 상황의 예시가 홍보물에 들어가지 않게, P-014)
+   * 예시가 없는(또는 미리 넣지 않는) 상황으로 바꾸면 손대지 않은 예전 예시는 비운다 (다른 상황의 예시가 홍보물에 들어가지 않게, P-014)
    */
   const pickSituation = (x: Situation, on: boolean) => {
-    const before = sit ? fillOf(sit.id).text : "";
-    const fill = fillOf(x.id).text;
+    const before = sit ? prefillOf(sit) : "";
+    const fill = prefillOf(x);
     const canFill = !on && (!p.brief.content.trim() || p.brief.content === before);
     p.onBrief({ situation: on ? "" : x.id, ...(canFill ? { content: fill } : {}) });
     fold("situation", !on);
@@ -756,7 +765,7 @@ export function BriefForm(p: Props) {
                     </div>
                     {soonGoods.length > 0 && (
                       <p className="mt-5 text-sm text-muted">
-                        <span className="mr-1.5 font-semibold text-body">{UPCOMING_LABEL}</span>
+                        <span className="mr-1.5 font-semibold text-body">{GOODS_SOON_LABEL}</span>
                         {soonGoods.map((g) => g.name).join(", ")}
                       </p>
                     )}

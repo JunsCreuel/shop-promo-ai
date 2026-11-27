@@ -216,7 +216,7 @@ export function MenuBoard({ initialCredits, initial = null }: { initialCredits: 
 
       <div className="sticky bottom-0 z-10 -mx-5 mt-10 border-t border-line bg-white px-5 pb-[max(12px,env(safe-area-inset-bottom))] pt-3">
         <div className="flex items-center justify-end gap-4">
-          <span className="mr-auto text-sm text-muted tabular-nums">{`A4 세로 · ${sheets}장`}</span>
+          <span className="mr-auto text-sm text-muted tabular-nums">{`세로 2:3 · ${sheets}장`}</span>
           {!unlimited && (
             // 무료 체험(300)으로는 메뉴판(350)을 만들 수 없어 누르기 전에 잠금 표시 (P-003 7-3 15번)
             <span className="text-sm text-muted">{accountOf(credits) === "trial" ? "유료 전용" : "메뉴판 1건 사용"}</span>

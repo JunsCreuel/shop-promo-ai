@@ -38,7 +38,7 @@ export async function POST(request: Request) {
   const user = await requireApiUser().catch((e) => e as Error);
   try {
     if (user instanceof Error) throw user;
-    if (!MENU_OPEN && user.role !== "manager") throw new HttpError(403, "forbidden", "메뉴판은 업데이트 예정이에요.");
+    if (!MENU_OPEN && user.role !== "manager") throw new HttpError(403, "forbidden", "메뉴판은 준비 중이에요.");
     const body = await readJson(request, bodySchema);
     if (!isImageConfigured()) return jsonError(503, "not_implemented", "사진 기능이 아직 연결되지 않았어요.");
     const ip = clientIpFrom(request.headers);
