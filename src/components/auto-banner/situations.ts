@@ -244,7 +244,7 @@ export function situationGoods(id: string | undefined): SituationGoods {
  * menus = 메뉴·가격 칸 이름 (null 이면 숨김) · offer = 혜택·기간 칸 · extras = 그 상황에만 있는 짧은 칸 (Brief.extra[key]).
  * 숨긴 칸에 예전에 적은 값은 분석 AI 에게 보내지 않는다 (brief.ts shopForForm).
  */
-export type SituationExtra = { key: string; label: string; placeholder: string; required?: boolean; /** 줄 수 (있으면 여러 줄 칸) */ lines?: number };
+export type SituationExtra = { key: string; label: string; placeholder: string; required?: boolean; /** 줄 수 (있으면 여러 줄 칸) */ lines?: number; /** 날짜를 적는 칸 (예시 날짜와 겹치는지 볼 때, exampleDateClash) */ date?: true };
 export type SituationForm = { menus: string | null; offer: boolean; extras: SituationExtra[] };
 
 const MENU_LABEL: Record<IndustryId, string> = {
@@ -265,30 +265,30 @@ const X = {
   name: { key: "name", label: "이름", placeholder: "예) 김하늘", required: true },
   career: { key: "career", label: "경력·자격", placeholder: "예) 경력 8년" },
   best: { key: "best", label: "잘하는 것", placeholder: "예) 레이어드 컷, 뿌리 염색" },
-  off: { key: "off", label: "쉬는 날", placeholder: "예) 12월 24일(수) ~ 26일(금)", required: true },
-  reopen: { key: "reopen", label: "다시 여는 날", placeholder: "예) 12월 27일(토)" },
+  off: { key: "off", label: "쉬는 날", placeholder: "예) 12월 24일(수) ~ 26일(금)", required: true, date: true },
+  reopen: { key: "reopen", label: "다시 여는 날", placeholder: "예) 12월 27일(토)", date: true },
   reason: { key: "reason", label: "사유", placeholder: "예) 내부 공사" },
   condition: { key: "condition", label: "질환·증상 이름", placeholder: "예) 역류성 식도염", required: true },
   symptoms: { key: "symptoms", label: "증상 (줄마다 하나, 3개까지)", placeholder: "예) 속쓰림\n신물이 올라옴\n잦은 트림", lines: 3 },
   dept: { key: "dept", label: "진료 과목", placeholder: "예) 내과 · 위내시경" },
   hours: { key: "hours", label: "진료 시간", placeholder: "예) 평일 9:00~18:00\n토 9:00~13:00", lines: 3 },
-  openDate: { key: "openDate", label: "오픈 날짜", placeholder: "예) 12월 1일(월)", required: true },
-  when: { key: "when", label: "일시", placeholder: "예) 12월 6일(토) 오후 2시", required: true },
+  openDate: { key: "openDate", label: "오픈 날짜", placeholder: "예) 12월 1일(월)", required: true, date: true },
+  when: { key: "when", label: "일시", placeholder: "예) 12월 6일(토) 오후 2시", required: true, date: true },
   place: { key: "place", label: "장소", placeholder: "예) 2층 세미나실" },
   how: { key: "how", label: "신청·예약 방법", placeholder: "예) 전화 · 네이버 예약" },
   target: { key: "target", label: "대상", placeholder: "예) 초등 5~6학년" },
   schedule: { key: "schedule", label: "요일·시간", placeholder: "예) 월수금 19:00 필라테스\n화목 20:00 요가", lines: 4, required: true },
-  deadline: { key: "deadline", label: "예약 마감", placeholder: "예) 5월 6일까지" },
+  deadline: { key: "deadline", label: "예약 마감", placeholder: "예) 5월 6일까지", date: true },
   people: { key: "people", label: "인원", placeholder: "예) 10~30명" },
   // 2026-11-20 상황 늘리기
-  moveDate: { key: "moveDate", label: "날짜", placeholder: "예) 12월 1일(월)", required: true },
+  moveDate: { key: "moveDate", label: "날짜", placeholder: "예) 12월 1일(월)", required: true, date: true },
   newAddress: { key: "newAddress", label: "새 주소", placeholder: "예) 강남구 테헤란로 12, 2층" },
   order: { key: "order", label: "주문 방법", placeholder: "예) 전화 · 배달앱 · 네이버 주문", required: true },
   area: { key: "area", label: "배달·배송 지역", placeholder: "예) 반경 3km" },
   orderTime: { key: "orderTime", label: "주문 시간", placeholder: "예) 오전 11시 ~ 밤 9시" },
   checkup: { key: "checkup", label: "검진 항목", placeholder: "예) 국가 건강검진 · 위내시경", required: true },
   vaccine: { key: "vaccine", label: "접종 종류", placeholder: "예) 독감 예방접종", required: true },
-  period: { key: "period", label: "기간", placeholder: "예) 10월 ~ 12월" },
+  period: { key: "period", label: "기간", placeholder: "예) 10월 ~ 12월", date: true },
   way: { key: "way", label: "오시는 길", placeholder: "예) 강남역 3번 출구 200m", required: true },
   parking: { key: "parking", label: "주차", placeholder: "예) 건물 지하 2시간 무료" },
   route: { key: "route", label: "노선·시간 (줄마다 하나)", placeholder: "예) 1호차 15:00 ○○초 정문\n2호차 15:20 ○○아파트", lines: 3, required: true },
@@ -325,6 +325,17 @@ const FORMS: Record<string, (i: IndustryId) => Partial<SituationForm>> = {
   consult: () => ({ menus: null, offer: false, extras: [X.when, X.place, X.how] }),
   challenge: () => ({ extras: [{ ...X.schedule, label: "요일·시간" }, X.target] }),
 };
+
+/** 날짜 꼴 낱말 ("12월 24일~26일" · "11월 30일"). "30일"처럼 기간만 있는 낱말은 아님 */
+const MONTH_DAY = /\d{1,2}\s*월\s*\d{1,2}\s*일/;
+/**
+ * 상황 예시의 바꿀 낱말에 날짜가 있고, 그 상황에 필수 날짜 칸(오픈 날짜 · 쉬는 날 …)도 있는가 (2026-11-27 P-014 #8 팀장 결정).
+ * 그러면 만들기 화면이 예시를 "알릴 내용"에 미리 넣지 않는다 — 같은 날짜를 두 곳에 적다 한쪽만 고치면 다른 날짜 둘이 홍보물에 들어가서.
+ * 겹치지 않는 상황(단체·회식 · 케이크 예약 · 수업 개설 · 챌린지 "[30일]")은 예전처럼 미리 채운다 (빈칸 채우기, 대표 승인 P-013 4-4).
+ */
+export function exampleDateClash(sit: Situation, words: readonly string[]): boolean {
+  return formFor(sit, sit.industry).extras.some((x) => x.required && x.date) && words.some((w) => MONTH_DAY.test(w));
+}
 
 export function formFor(sit: Situation | undefined, industry: IndustryId | ""): SituationForm {
   const ind: IndustryId = industry || "etc";

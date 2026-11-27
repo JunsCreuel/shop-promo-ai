@@ -4,7 +4,7 @@ import { useRef, useState, type ReactNode } from "react";
 import { type MenuItem, type Purpose, type ShopInput } from "./options";
 import { exampleFor } from "./examples";
 import { LOOK_INFO, MOODS, briefLooks, isFullSize, lookChoices, lookImage, moodLooks, moodOf, situationThumbs, type CustomerLook } from "./fullEngine";
-import { CLOSED_INDUSTRIES, familyOf, formFor, kstMonth, monthPicks, situationById, situationGoods, type Situation, type SituationHero } from "./situations";
+import { CLOSED_INDUSTRIES, exampleDateClash, familyOf, kstMonth, monthPicks, situationById, situationGoods, type Situation, type SituationHero } from "./situations";
 import { withJosa } from "@/lib/shop/korean";
 import { LookSketch } from "./LookSketch";
 import { PhotoTools } from "./PhotoTools";
@@ -286,12 +286,13 @@ function situationLine(s: Situation): string {
 }
 
 /**
- * 2단계 "알릴 내용"에 미리 넣을 예시. 필수 상황 칸(오픈 날짜 · 쉬는 날 · 주문 방법 · 요일·시간 …)이 있는 상황은 넣지 않는다 —
- * 예시 날짜와 필수 칸 날짜가 따로 놀아 다른 날짜 둘이 홍보물에 들어갈 수 있어서 (2026-11-27 P-014 팀장 결정, 대표에게 물을 것 #8 ①).
+ * 2단계 "알릴 내용"에 미리 넣을 예시. 예시 날짜가 필수 날짜 칸(오픈 날짜 · 쉬는 날)과 겹치는 상황만 넣지 않는다 —
+ * 한쪽만 고치면 다른 날짜 둘이 홍보물에 들어가서 (2026-11-27 P-014 #8 팀장 결정, situations.ts exampleDateClash).
  * 그런 상황도 카드 둘째 줄과 자리 글에는 예시가 그대로 보인다.
  */
 function prefillOf(s: Situation): string {
-  return formFor(s, s.industry).extras.some((x) => x.required) ? "" : fillOf(s.id).text;
+  const f = fillOf(s.id);
+  return exampleDateClash(s, f.words) ? "" : f.text;
 }
 
 type Props = {

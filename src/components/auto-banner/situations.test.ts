@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { INDUSTRIES } from "./brief";
 import { CUSTOMER_LOOKS, MEDICAL_LOOKS, briefLooks, lookChoices, slotLooks } from "./fullEngine";
-import { CLOSED_INDUSTRIES, SITUATIONS, familyOf, formFor, isOpenIndustry, monthPicks, situationById, situationText, situationsFor } from "./situations";
+import { CLOSED_INDUSTRIES, SITUATIONS, exampleDateClash, familyOf, formFor, isOpenIndustry, monthPicks, situationById, situationText, situationsFor } from "./situations";
 
 /** 상황 목록 (docs/agents/situations.md, 2026-11-20 사용자 확정) */
 describe("상황 목록", () => {
@@ -233,5 +233,24 @@ describe("병원 다시 열기 (기본 정보형만)", () => {
   });
   it("닫은 상황도 예전 디자인 다시 열기용으로 찾을 수 있다", () => {
     expect(situationById("clinic-checkup")?.label).toBe("건강검진 안내");
+  });
+});
+
+describe("빈칸 채우기 미리 채움 — 예시 날짜가 필수 날짜 칸과 겹칠 때만 뺌 (2026-11-27 P-014 #8)", () => {
+  const sit = (id: string) => {
+    const x = situationById(id);
+    if (!x) throw new Error(id);
+    return x;
+  };
+  it("오픈 · 휴무 = 필수 날짜 칸 + 예시에 날짜 → 겹침", () => {
+    expect(exampleDateClash(sit("food-open"), ["11월 30일"])).toBe(true);
+    expect(exampleDateClash(sit("cafe-holiday"), ["12월 24일~26일"])).toBe(true);
+  });
+  it("기간(30일) · 인원 · 품목 · 날짜 칸 없는 상황은 예전처럼 채움", () => {
+    expect(exampleDateClash(sit("fitness-challenge"), ["30일"])).toBe(false);
+    expect(exampleDateClash(sit("food-group"), ["20명"])).toBe(false);
+    expect(exampleDateClash(sit("cafe-order"), ["크리스마스 케이크"])).toBe(false);
+    expect(exampleDateClash(sit("fitness-class"), ["필라테스반"])).toBe(false);
+    expect(exampleDateClash(sit("food-new"), ["감자 닭볶음탕"])).toBe(false);
   });
 });
