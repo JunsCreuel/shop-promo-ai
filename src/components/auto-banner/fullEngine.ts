@@ -422,6 +422,12 @@ export const LOOK_FAMILY: Record<CustomerLook, "photo" | "type" | "graphic" | "i
   callout: "info", datebig: "info", infopanel: "info", promohero: "photo", promolist: "info", promoband: "graphic",
   medgrid: "info", medchart: "info", mednotice: "info", medclean: "info", medprofile: "photo",
 };
+/**
+ * 두 시안 합치기에서 바탕(A)으로 쓸 수 있는 디자인 (P-024, 2026-11-29 대표 "추천대로 합치기도 진행해", 약속 docs/agents/round1/P-024-merge.md).
+ * 사진 한 장이 바탕인 짜임만 — 시험에서 사진 바탕 + 다른 시안 글자는 됐고, 글자가 박힌 컬러 바탕은 그 시안을 거의 그대로 다시 그리며 옛 글까지 복사했다.
+ * 3단 나눔(사진 셋)·모델 크게·사람 소개는 바탕 하나로 보기 어려워 뺀다.
+ */
+export const MERGE_BG_LOOKS: ReadonlySet<string> = new Set<CustomerLook>(["bleed", "darktable", "macro", "mono", "bodycrop"]);
 const BASE_LOOKS: readonly CustomerLook[] = [...CUSTOMER_LOOKS, "serif", "datebig"];
 export const INDUSTRY_LOOKS: Partial<Record<IndustryId, readonly CustomerLook[]>> = {
   // 매거진 커버(큰 배경 영문)는 카페에만 (2026-11-25 사용자 "CHICKEN 같은 장식 영문은 기본으로 빼, 백그라운드 매거진은 카페에 어울리는 기법"),

@@ -4,7 +4,7 @@ const create = vi.hoisted(() => vi.fn());
 vi.mock("./imageGen", () => ({ falClient: () => ({}), removeBackground: async () => null }));
 vi.mock("./analyze", () => ({ AUTO_MODEL: "test", getClient: () => ({ messages: { create } }), isAiConfigured: () => false }));
 
-import { FREE_LOOKS, FULL_ARTS, FULL_LAYOUT_HINTS, FULL_LOOKS, NO_OWN_COPY, amountProblems, checkTexts, fullPrompt, grainFor, priceProblems, repeatProblems, revisePrompt } from "./fullRender";
+import { FREE_LOOKS, FULL_ARTS, FULL_LAYOUT_HINTS, FULL_LOOKS, NO_OWN_COPY, amountProblems, checkTexts, mergePrompt, fullPrompt, grainFor, priceProblems, repeatProblems, revisePrompt } from "./fullRender";
 
 /** 2026-11-25 글자 검사 보강: 숫자 없는 엉터리 줄 · 지어낸 주소 (strayLines.ts) */
 describe("글자 검사: 사장님이 적지 않은 줄", () => {
@@ -596,5 +596,30 @@ describe("고쳐 그리기 지시문", () => {
   });
   it("띄어쓰기만 다른 글은 바뀐 글로 보지 않는다", () => {
     expect(revisePrompt({ texts: ["신메뉴 출시기념", "돈코츠 라멘", "10,000원", "온면당 라멘"], aspect: "3:4", revise: prev })).toContain("Do not change any text.");
+  });
+});
+
+/** P-024 (2026-11-29 대표 "추천대로 합치기도 진행해"): 두 시안 합치기 · 따라 그리기 지시문 */
+describe("합치기 · 따라 그리기 지시문 (P-024)", () => {
+  const texts = ["동네 신장개업 · 맛보기", "쯔유 오뎅탕 2,000원", "새로 나왔어요", "모밀 9,500원", "즈유"];
+  it("합치기: 첫째 = 새 글 밑그림, 둘째 = 바탕만, 셋째 = 글자 짜임만 — 두 시안 안의 글은 버리고 넣을 글만", () => {
+    const p = mergePrompt({ texts, aspect: "3:4", price: "", was: "" });
+    expect(p).toContain("The first image is a rough draft");
+    expect(p).toContain("The second image is a finished poster: keep its background exactly");
+    expect(p).toContain("The third image is another finished poster: copy only its typography");
+    expect(p).toContain("Never keep a text from the second or third image that is not among the given texts.");
+    expect(p).toContain('"쯔유 오뎅탕 2,000원"');
+    expect(p).toContain(NO_OWN_COPY);
+    expect(p).toContain("There is no separate price");
+    expect(mergePrompt({ texts: [...texts, "9,000원"], aspect: "3:4", price: "9,000원", was: "" })).toContain('Show "9,000원" exactly once on the whole poster');
+  });
+  it("따라 그리기: 배경이 좋아 = 참고 그림 한 줄(사진이 있으면 셋째), 색이 좋아 = 뽑은 색을 업종 팔레트 대신", () => {
+    const base = { texts, art: "collage" as const, subject: "", industry: "Korean restaurant", aspect: "3:4" as const, look: "block" as const, price: "", was: "", industryId: "food" as const };
+    expect(fullPrompt({ ...base, prefer: { image: "x" } })).toContain("The second image is a poster the owner liked. Take only its background and scene");
+    expect(fullPrompt({ ...base, look: "bleed", heroPhoto: true, prefer: { image: "x" } })).toContain("The third image is a poster the owner liked.");
+    const c = fullPrompt({ ...base, prefer: { colors: ["#AA2211", "#F2E8D5"] } });
+    expect(c).toContain("Color palette the owner chose (from a poster they liked): #AA2211, #F2E8D5.");
+    expect(c.indexOf("Color palette the owner chose")).toBeGreaterThan(c.indexOf("Color palette for this industry"));
+    expect(fullPrompt(base)).not.toContain("owner liked");
   });
 });

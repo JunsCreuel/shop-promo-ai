@@ -7,11 +7,12 @@ import { HttpError, handleRouteError, jsonError, readJson } from "@/lib/http";
 import { clientIpFrom } from "@/lib/security/clientIp";
 import { rateLimit } from "@/lib/security/rateLimit";
 import { isImageConfigured } from "@/lib/auto/imageGen";
-import { FULL_ASPECTS, fullRender } from "@/lib/auto/fullRender";
+import { FULL_ASPECTS, fullRender, type Merge, type Prefer } from "@/lib/auto/fullRender";
+import { topColors } from "@/lib/auto/palette";
 import { meterSummary, newMeter, withMeter } from "@/lib/auto/costMeter";
 import { recordCost } from "@/lib/admin/usage";
 import { DRAFT_LAYOUT_IDS, type DraftLayout } from "@/components/admin/fullDraft";
-import { ALL_CUSTOMER_LOOKS, ITEM_LOOKS, LOOK_FAMILY } from "@/components/auto-banner/fullEngine";
+import { ALL_CUSTOMER_LOOKS, ITEM_LOOKS, LOOK_FAMILY, MERGE_BG_LOOKS } from "@/components/auto-banner/fullEngine";
 import { PHOTO_LOOKS } from "@/components/admin/fullDraft";
 import { situationById } from "@/components/auto-banner/situations";
 import { INDUSTRIES, type IndustryId } from "@/components/auto-banner/brief";
@@ -19,7 +20,8 @@ import { perkLockedMessage, printHqAllowed, watermarkOn } from "@/lib/credits/pl
 import { freeMark } from "@/lib/auto/freeMark";
 import { failReasons } from "./reasons";
 import { failLog } from "./failLog";
-import { setSlotSize, slotImage } from "@/lib/designs/designs";
+import { setSlotSize, slotImage, slotLook } from "@/lib/designs/designs";
+import type { SessionUser } from "@/lib/types";
 
 /**
  * POST /api/auto/full — 손님 화면의 새 홍보물 한 장 (2026-11-19 사용자 결정 "테스트한 걸 소비자 화면으로").
@@ -83,7 +85,54 @@ const bodySchema = z.object({
       aspect: z.enum(FULL_ASPECTS).optional(),
     })
     .optional(),
+  /**
+   * 두 시안 합치기 (P-024, 약속 docs/agents/round1/P-024-merge.md): 같은 디자인의 bgSlot 시안 = 바탕, textSlot 시안 = 글자 짜임.
+   * 그림은 서버가 두 칸에서 읽는다(revise 처럼). 바탕 칸은 MERGE_BG_LOOKS 디자인만, 무료 체험은 안 됨 — 둘 다 빼기 전에 거절
+   */
+  merge: z
+    .object({
+      designId: z.string().regex(/^[A-Za-z0-9_-]{6,40}$/),
+      bgSlot: z.number().int().min(0).max(9),
+      textSlot: z.number().int().min(0).max(9),
+    })
+    .optional(),
+  /** 따라 그리기 (P-024): "다른 시안 2개"가 고른 시안의 배경(bg, 그림을 참고로) · 색(color, 뽑은 색만)을 따름. 못 읽으면 · 무료 체험이면 말없이 무시 */
+  prefer: z
+    .object({
+      designId: z.string().regex(/^[A-Za-z0-9_-]{6,40}$/),
+      slot: z.number().int().min(0).max(9),
+      aspects: z.array(z.enum(["bg", "color"])).min(1).max(2),
+    })
+    .optional(),
 });
+
+const asDataUrl = (img: { buf: Buffer; type: string }) => `data:${img.type};base64,${img.buf.toString("base64")}`;
+
+/** 합치기 두 칸 그림 — 빼기 전에 확인 (무료 체험 · 같은 칸 · 바탕 디자인 · 그림 없음) */
+async function mergeSources(user: SessionUser, m: { designId: string; bgSlot: number; textSlot: number }): Promise<Merge> {
+  const status = await getCreditStatus(user);
+  if (!status.unlimited && watermarkOn(status.plan)) throw new HttpError(403, "plan_not_allowed", "합치기는 유료 전용이에요.");
+  if (m.bgSlot === m.textSlot) throw new HttpError(400, "invalid_request", "서로 다른 두 시안을 골라 주세요.");
+  const look = await slotLook(user, m.designId, m.bgSlot);
+  if (!look || !MERGE_BG_LOOKS.has(look)) throw new HttpError(400, "invalid_request", "사진 디자인 시안만 배경으로 쓸 수 있어요.");
+  const [bg, text] = await Promise.all([slotImage(user, m.designId, m.bgSlot), slotImage(user, m.designId, m.textSlot)]);
+  if (!bg || !text) throw new HttpError(404, "not_found", "이 시안을 찾을 수 없어요.");
+  return { bg: asDataUrl(bg), text: asDataUrl(text) };
+}
+
+/**
+ * 따라 그리기 참고 — 그 칸을 못 읽으면(남의 디자인 · 그림 없음) 보통처럼 그린다.
+ * "배경이 좋아"는 사진 디자인을 그릴 때만: 단색 바탕 디자인(컬러 블록 · 미니멀 등)은 기법 배경이 이긴다 (2026-11-28 cea0fce 와 같은 부딪힘)
+ */
+async function preferSource(user: SessionUser, p: { designId: string; slot: number; aspects: ("bg" | "color")[] }, look: string): Promise<Prefer | undefined> {
+  const bg = p.aspects.includes("bg") && LOOK_FAMILY[look as keyof typeof LOOK_FAMILY] === "photo";
+  if (!bg && !p.aspects.includes("color")) return undefined;
+  const img = await slotImage(user, p.designId, p.slot).catch(() => null);
+  if (!img) return undefined;
+  const colors = p.aspects.includes("color") ? await topColors(img.buf).catch(() => []) : [];
+  const out: Prefer = { ...(bg ? { image: asDataUrl(img) } : {}), ...(colors.length ? { colors } : {}) };
+  return out.image || out.colors ? out : undefined;
+}
 
 export const maxDuration = 240;
 
@@ -115,6 +164,8 @@ export async function POST(request: Request) {
       const status = await getCreditStatus(user);
       if (!status.unlimited && !printHqAllowed(status.plan)) throw new HttpError(403, "plan_not_allowed", perkLockedMessage("printHq"));
     }
+    // 합치기는 빼기 전에 확인하고 두 칸 그림을 읽어 둔다 (P-024)
+    const merge = body.merge ? await mergeSources(user, body.merge) : undefined;
     ticket = body.ticket;
     charge = await chargeCredits(user, "redraw", body.ticket, { ticketOnly: body.ticketOnly });
     look = body.look;
@@ -123,9 +174,10 @@ export async function POST(request: Request) {
     const trialPlan = !charge.status.unlimited && watermarkOn(charge.status.plan);
     const prev = body.revise && !trialPlan ? await slotImage(user, body.revise.designId, body.revise.slot) : null;
     const revise = body.revise && prev ? { image: `data:${prev.type};base64,${prev.buf.toString("base64")}`, texts: body.revise.texts, aspect: body.revise.aspect } : undefined;
+    const prefer = body.prefer && !trialPlan && !merge ? await preferSource(user, body.prefer, body.look) : undefined;
     aspect = body.aspect;
     revised = Boolean(revise);
-    const out = await withMeter(meter, () => fullRender({ image: body.image, texts: body.texts, art: "collage", subject: body.subject, industry: body.industry, aspect: body.aspect, layout: body.layout, price: body.price, was: body.was, look: body.look, photo, /* 큰 배경 영문은 카페 매거진 커버에만 (2026-11-25 사용자 "장식 영문은 기본으로 빼") */ bigWord: body.look === "studio" && body.industryId === "cafe" ? body.bigWord : "", items: ITEM_LOOKS.has(body.look) ? body.items.filter((it) => body.texts.includes(it.name) && body.texts.includes(it.price)) : [], situation: sit ? { id: sit.id, label: sit.label, hero: sit.hero } : undefined, photoScene: Boolean(photo) && body.photoScene && LOOK_FAMILY[body.look] === "photo", industryId: body.industryId, variant: body.variant, once: body.once.filter((o) => body.texts.some((t) => t.includes(o))), revise }));
+    const out = await withMeter(meter, () => fullRender({ image: body.image, texts: body.texts, art: "collage", subject: body.subject, industry: body.industry, aspect: body.aspect, layout: body.layout, price: body.price, was: body.was, look: body.look, photo, /* 큰 배경 영문은 카페 매거진 커버에만 (2026-11-25 사용자 "장식 영문은 기본으로 빼") */ bigWord: body.look === "studio" && body.industryId === "cafe" ? body.bigWord : "", items: ITEM_LOOKS.has(body.look) ? body.items.filter((it) => body.texts.includes(it.name) && body.texts.includes(it.price)) : [], situation: sit ? { id: sit.id, label: sit.label, hero: sit.hero } : undefined, photoScene: Boolean(photo) && body.photoScene && LOOK_FAMILY[body.look] === "photo", industryId: body.industryId, variant: body.variant, once: body.once.filter((o) => body.texts.some((t) => t.includes(o))), revise, merge, prefer }));
     const cost = user.role === "manager" ? { cost: meterSummary(meter) } : {};
     costDone = true;
     await recordCost(user, "full", meter, !out.checked || !out.textOk ? "fail" : "ok", body.look);

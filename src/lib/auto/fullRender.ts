@@ -402,7 +402,30 @@ function priceLines(price: string, was: string, q: (t: string) => string): strin
   return out;
 }
 
-export type FullPromptInput = { texts: string[]; art: FullArt; subject: string; industry: string; aspect: FullAspect; layout?: DraftLayout; price?: string; was?: string; look?: FullLook; heroPhoto?: boolean; /** 사진 먼저로 고른 장면 사진 그대로 (배경을 지우지 않음, 2026-11-25) */ photoScene?: boolean; /** G 배경 큰 글자 (영어 한 단어, 비우면 안 넣음) */ bigWord?: string; /** 상황별 홍보물 (2026-11-20) */ situation?: SituationHint; /** 주문서 업종 (2026-11-22 리서치 업종 규칙, industryDesign.ts) */ industryId?: IndustryId | ""; /** 몇 번째 칸 (다시 받기면 더 큼) — 칸마다 팔레트·사진 방향을 돌림 */ variant?: number; /** 격자 카탈로그 칸 (메뉴 이름·가격, 2026-11-22) */ items?: GridItem[] };
+/** 넣을 글 줄 (새 디자인 · 합치기가 같이 씀) */
+function mustTextsLine(texts: string[], q: (t: string) => string): string {
+  return `The poster must contain these texts, each exactly once, with every Korean letter and number EXACTLY as given (same characters, same order, no translation, nothing added inside them): ${texts.map(q).join(", ")}. The shop name may also appear once more as a small signature. Never print any other text or phrase twice.`;
+}
+/** 가격 줄 (2026-11-28 가격 두 번: 기법 · 상황 · 업종 줄이 가격에 자리를 따로 줄 수 있어 한 자리만 고르게 · 가격 칸이 비면 NO_PRICE) */
+function priceOnceLine(price: string, was: string, q: (t: string) => string): string {
+  if (!price) return NO_PRICE;
+  return `Show ${q(price)} exactly once on the whole poster, large and prominent, in one place only: if the lines above give the price more than one spot (under the headline, beside the product, in a band, pill or badge), use just one of them.${was ? ` ${q(was)} is the original price: show it smaller with a strike-through line, and never draw a line through ${q(price)}. ${STRIKE_RULE}` : ` There is no original price: no strike-through line anywhere and no second price.`}`;
+}
+
+/**
+ * 따라 그리기 (P-024, 2026-11-29): 사장님이 고른 시안의 배경(그림을 참고로) · 색(그 그림에서 뽑은 색만).
+ * 그림은 밑그림(첫째) · 사장님 사진(있으면 둘째) 뒤에 붙는다. 색은 업종 팔레트 줄보다 뒤에 두어 그것을 이긴다.
+ */
+export type Prefer = { image?: string; colors?: string[] };
+function preferLines(p: Prefer | undefined, afterPhoto: boolean): string[] {
+  if (!p) return [];
+  return [
+    p.image ? `The ${afterPhoto ? "third" : "second"} image is a poster the owner liked. Take only its background and scene from it (the kind of setting, surface, light and photographic mood); lay out the texts and the product as this technique says, and ignore every text, number, badge and logo in that image.` : "",
+    p.colors?.length ? `Color palette the owner chose (from a poster they liked): ${p.colors.join(", ")}. Use these for the background, panels and text colors instead of any palette named above; the product keeps its real colors.` : "",
+  ].filter(Boolean);
+}
+
+export type FullPromptInput = { /** 따라 그리기 (P-024) */ prefer?: Prefer; texts: string[]; art: FullArt; subject: string; industry: string; aspect: FullAspect; layout?: DraftLayout; price?: string; was?: string; look?: FullLook; heroPhoto?: boolean; /** 사진 먼저로 고른 장면 사진 그대로 (배경을 지우지 않음, 2026-11-25) */ photoScene?: boolean; /** G 배경 큰 글자 (영어 한 단어, 비우면 안 넣음) */ bigWord?: string; /** 상황별 홍보물 (2026-11-20) */ situation?: SituationHint; /** 주문서 업종 (2026-11-22 리서치 업종 규칙, industryDesign.ts) */ industryId?: IndustryId | ""; /** 몇 번째 칸 (다시 받기면 더 큼) — 칸마다 팔레트·사진 방향을 돌림 */ variant?: number; /** 격자 카탈로그 칸 (메뉴 이름·가격, 2026-11-22) */ items?: GridItem[] };
 
 export function fullPrompt(input: FullPromptInput): string {
   const q = (t: string) => `"${t.replace(/"/g, "'")}"`;
@@ -486,9 +509,9 @@ function freePrompt(input: FullPromptInput, look: FullLook, q: (t: string) => st
     medNoPeople,
     ...rules,
     ...(sit ? situationLines(sit) : []),
-    `The poster must contain these texts, each exactly once, with every Korean letter and number EXACTLY as given (same characters, same order, no translation, nothing added inside them): ${input.texts.map(q).join(", ")}. The shop name may also appear once more as a small signature. Never print any other text or phrase twice.`,
-    // 2026-11-28 가격 두 번 (닭볶음탕 29,000원 제목 아래 + 상품 옆): 기법 · 상황 · 업종 줄이 가격에 자리를 따로 줄 수 있어 한 자리만 고르게
-    price ? `Show ${q(price)} exactly once on the whole poster, large and prominent, in one place only: if the lines above give the price more than one spot (under the headline, beside the product, in a band, pill or badge), use just one of them.${was ? ` ${q(was)} is the original price: show it smaller with a strike-through line, and never draw a line through ${q(price)}. ${STRIKE_RULE}` : ` There is no original price: no strike-through line anywhere and no second price.`}` : NO_PRICE,
+    ...preferLines(input.prefer, look !== "nodraft" && Boolean(input.heroPhoto)),
+    mustTextsLine(input.texts, q),
+    priceOnceLine(price, was, q),
     NO_OWN_COPY,
     `Apart from the given texts${sectionLabels}${bigWord ? ` and the ${look === "studio" ? "background" : "English"} word ${q(bigWord)}` : ""}${english ? ` and the words ${q(english)}` : ""}, add no other words, numbers, prices, percentages, dates, logos or watermarks. ${bigWord || english ? "No other English words." : "Short English decoration words are not allowed either."}`,
     // 2026-11-20 버거 시험: 듀오톤·미니멀이 포스터를 벽에 붙인 목업 사진으로 그림 · 풀 사진 뒤에 흐린 사람
@@ -758,17 +781,52 @@ export function revisePrompt(input: { texts: string[]; aspect: FullAspect; price
     .join("\n");
 }
 
+/**
+ * 두 시안 합치기 (P-024, 2026-11-29 대표 "추천대로 합치기도 진행해"): bg = 바탕(사진·장면·색)을 빌릴 시안, text = 글자 짜임을 빌릴 시안.
+ * 둘 다 서버가 그 손님 디자인 칸에서 읽은 그림. 시험(docs/presentation/flow-history/2026-11-29-p024): 사진 바탕 + 다른 시안 글자는 됨,
+ * 두 시안 안의 옛 글을 끌고 올 수 있어 "넣을 글만"을 거듭 적고 글자 검사는 그대로.
+ */
+export type Merge = { bg: string; text: string };
+
+/** 합치기 지시문 (순수 계산): 첫째 = 새 글 밑그림 · 둘째 = 바탕만 · 셋째 = 글자 짜임만 */
+export function mergePrompt(input: { texts: string[]; aspect: FullAspect; price?: string; was?: string }): string {
+  const q = (t: string) => `"${t.replace(/"/g, "'")}"`;
+  return [
+    `The first image is a rough draft of ${FORMAT[input.aspect]} Korean promotional poster. Use it ONLY for its content (which texts); do not copy its layout, fonts, colors, boxes or band.`,
+    "The second image is a finished poster: keep its background exactly — the same photograph, scene, product and food, light and colors, edge to edge. Ignore every text, number, badge and logo in it.",
+    "The third image is another finished poster: copy only its typography — the text layout and hierarchy, the typefaces and weights, the text sizes and colors, and how the label and the price are styled. Ignore its background, its product and every text in it.",
+    "Set the new texts on the second image's background in the third image's typography, over the calmest areas of the photo with strong contrast. Do not add, remove or move any food, object or decoration of the second image's scene.",
+    FORMAT_RULES[input.aspect] ?? "",
+    mustTextsLine(input.texts, q),
+    priceOnceLine((input.price ?? "").trim(), (input.was ?? "").trim(), q),
+    NO_OWN_COPY,
+    "Apart from the given texts, add no other words, numbers, prices, percentages, dates, logos or watermarks. Never keep a text from the second or third image that is not among the given texts.",
+    "The poster design itself fills the whole image edge to edge. Never show it as a mockup: no printed sheet, paper edge, frame, wall, table or shadow around the poster.",
+  ]
+    .filter(Boolean)
+    .join("\n");
+}
+
 /** once = 사장님이 적은 줄 (한 번만 나와야 함, repeatProblems) */
 /** oneTry = 검사에서 떨어져도 다시 그리지 않는다 (관리자 시험에서 장수를 정확히 세려고, 2026-11-28 P-017) */
 /** revise = 고쳐 그리기 (P-018 C13): 새 밑그림·사진 대신 그 시안의 예전 그림을 고친다 */
-export async function fullRender(input: FullPromptInput & { image: string; photo?: string; once?: string[]; oneTry?: boolean; revise?: Revise }): Promise<FullResult & { prompt: string }> {
+export async function fullRender(input: FullPromptInput & { image: string; photo?: string; once?: string[]; oneTry?: boolean; revise?: Revise; merge?: Merge }): Promise<FullResult & { prompt: string }> {
   const look = input.look ?? "now";
-  const usePhoto = !input.revise && Boolean(input.photo) && PHOTO_LOOKS.includes(look);
+  const usePhoto = !input.revise && !input.merge && Boolean(input.photo) && PHOTO_LOOKS.includes(look);
   // 사진 먼저 장면 사진은 배경을 지우지 않는다 (2026-11-25)
   const hero = usePhoto ? (input.photoScene ? (input.photo as string) : ((await removeBackground(input.photo as string)) ?? (input.photo as string))) : null;
-  // F(밑그림 없이)는 그림을 넘기지 않는다 · 고쳐 그리기는 예전 그림 한 장만
-  const srcs = input.revise ? [await upload(input.revise.image)] : look === "nodraft" ? [] : await Promise.all([upload(input.image), ...(hero ? [upload(hero)] : [])]);
-  const prompt = input.revise ? revisePrompt({ ...input, revise: input.revise }) : fullPrompt({ ...input, heroPhoto: Boolean(hero) });
+  // 따라 그리기의 "배경이 좋아" 그림은 밑그림 · 사장님 사진 뒤 (F 밑그림 없이는 그림 순서가 달라 넘기지 않음)
+  const liked = !input.revise && !input.merge && look !== "nodraft" ? input.prefer?.image : undefined;
+  // F(밑그림 없이)는 그림을 넘기지 않는다 · 고쳐 그리기는 예전 그림 한 장만 · 합치기는 밑그림 · 바탕 · 글자 짜임 세 장
+  const srcs = input.revise
+    ? [await upload(input.revise.image)]
+    : input.merge
+      ? await Promise.all([upload(input.image), upload(input.merge.bg), upload(input.merge.text)])
+      : look === "nodraft"
+        ? []
+        : await Promise.all([upload(input.image), ...(hero ? [upload(hero)] : []), ...(liked ? [upload(liked)] : [])]);
+  const prefer = input.prefer ? { colors: input.prefer.colors, image: liked } : undefined;
+  const prompt = input.revise ? revisePrompt({ ...input, revise: input.revise }) : input.merge ? mergePrompt(input) : fullPrompt({ ...input, heroPhoto: Boolean(hero), prefer });
   const canCheck = isAiConfigured();
   const extra = hero ? { heroUsed: hero } : {};
   let last: FullResult | null = null;

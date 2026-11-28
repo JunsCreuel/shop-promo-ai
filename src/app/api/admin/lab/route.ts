@@ -13,6 +13,7 @@ import { splitFullRes } from "@/lib/auto/fullResSplit";
 import { freeMark } from "@/lib/auto/freeMark";
 import { INDUSTRIES, type IndustryId } from "@/components/auto-banner/brief";
 import { situationById } from "@/components/auto-banner/situations";
+import { topColors } from "@/lib/auto/palette";
 
 /**
  * POST /api/admin/lab — 포스터 시험 (관리자만, 크레딧 없음, 하루 300번 — LAB_DAILY)
@@ -69,6 +70,10 @@ const fullSchema = z.object({
   oneTry: z.boolean().default(false),
   /** 상황 (손님 화면과 같은 상황 줄 · 크기 순서, 2026-11-28 P-018 가격 두 번 시험) */
   situation: z.string().trim().max(40).default(""),
+  /** 두 시안 합치기 시험 (P-024): 바탕 시안 · 글자 짜임 시안 그림 (손님 쪽은 서버가 디자인 칸에서 읽음, 시험 화면은 관리자가 직접 넘김) */
+  merge: z.object({ bg: z.string().max(7_000_000).regex(/^data:image\/(?:jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/), text: z.string().max(7_000_000).regex(/^data:image\/(?:jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/) }).optional(),
+  /** 따라 그리기 시험 (P-024): 고른 시안 그림 + 배경 · 색 */
+  prefer: z.object({ image: z.string().max(7_000_000).regex(/^data:image\/(?:jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/), aspects: z.array(z.enum(["bg", "color"])).min(1).max(2) }).optional(),
   /** 고쳐 그리기 (2026-11-28 P-018 C13): 예전 결과 그림 + 그때 글·비율 */
   revise: z
     .object({
@@ -200,7 +205,10 @@ export async function POST(request: Request) {
       const photo = PHOTO_LOOKS.includes(body.look) ? body.photo : undefined;
       try {
         const sit = situationById(body.situation);
-        const out = await fullRender({ image: body.image, texts: body.texts, art: body.art, subject: body.subject, industry: body.industry, aspect: body.aspect, layout: body.layout, price: body.price, was: body.was, look: body.look, photo, bigWord: body.bigWord, industryId: body.industryId, situation: sit ? { id: sit.id, label: sit.label, hero: sit.hero } : undefined, oneTry: body.oneTry, revise: body.revise });
+        const liked = body.prefer;
+        const colors = liked?.aspects.includes("color") ? await topColors(Buffer.from(liked.image.split(",")[1] ?? "", "base64")).catch(() => []) : [];
+        const prefer = liked ? { ...(liked.aspects.includes("bg") ? { image: liked.image } : {}), ...(colors.length ? { colors } : {}) } : undefined;
+        const out = await fullRender({ image: body.image, texts: body.texts, art: body.art, subject: body.subject, industry: body.industry, aspect: body.aspect, layout: body.layout, price: body.price, was: body.was, look: body.look, photo, bigWord: body.bigWord, industryId: body.industryId, situation: sit ? { id: sit.id, label: sit.label, hero: sit.hero } : undefined, oneTry: body.oneTry, revise: body.revise, merge: body.merge, prefer });
         return NextResponse.json({ ok: true, ...out });
       } catch (e) {
         const code = String((e as { status?: unknown }).status ?? (e instanceof Error ? e.message.slice(0, 20) : "api"));

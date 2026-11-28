@@ -13,7 +13,8 @@ vi.mock("@/lib/auto/imageGen", () => ({ isImageConfigured: () => true }));
 vi.mock("@/lib/auto/fullRender", () => ({ FULL_ASPECTS: ["1:1", "4:5", "3:4", "16:9", "9:16"], fullRender: vi.fn() }));
 vi.mock("@/lib/admin/usage", () => ({ recordCost: vi.fn() }));
 vi.mock("@/lib/auto/freeMark", () => ({ freeMark: vi.fn(async (x: string) => x) }));
-vi.mock("@/lib/designs/designs", () => ({ slotImage: vi.fn(), setSlotSize: vi.fn(async () => "/api/designs/design123/asset/0123456789abcdef.jpg") }));
+vi.mock("@/lib/designs/designs", () => ({ slotImage: vi.fn(), slotLook: vi.fn(), setSlotSize: vi.fn(async () => "/api/designs/design123/asset/0123456789abcdef.jpg") }));
+vi.mock("@/lib/auto/palette", () => ({ topColors: vi.fn(async () => ["#AA2211", "#F2E8D5", "#1E1A17"]) }));
 
 const guards = await import("@/lib/auth/guards");
 const credits = await import("@/lib/credits/credits");
@@ -153,5 +154,87 @@ describe("POST /api/auto/full — 다른 크기 결과 남기기", () => {
     vi.mocked(designs.setSlotSize).mockClear();
     await POST(request({ ticket: undefined, revise }));
     expect(designs.setSlotSize).not.toHaveBeenCalled();
+  });
+});
+
+/** P-024 (2026-11-29 대표 "추천대로 합치기도 진행해"): 두 시안 합치기 · 고른 시안 따라 그리기 — 그림은 서버가 디자인 칸에서 읽음 */
+describe("POST /api/auto/full — 합치기 (P-024)", () => {
+  const merge = { designId: "design123", bgSlot: 0, textSlot: 1 };
+  const paid = { action: "redraw", credits: 150, status: { plan: "starter", balance: 150, unlimited: false } } as never;
+  const img = (s: string) => ({ buf: Buffer.from(s), type: "image/jpeg" });
+  beforeEach(() => {
+    vi.mocked(credits.getCreditStatus).mockReset().mockResolvedValue({ plan: "starter", balance: 150, unlimited: false } as never);
+    vi.mocked(designs.slotLook).mockReset().mockResolvedValue("bleed");
+    vi.mocked(designs.slotImage).mockReset().mockImplementation(async (_u, _id, slot) => img(slot === 0 ? "bg" : "text"));
+  });
+
+  it("두 칸 그림을 서버가 읽어 바탕 · 글자 짜임으로 fullRender 에 넘기고, 다시 만들기처럼 1번 차감", async () => {
+    vi.mocked(credits.chargeCredits).mockResolvedValue(paid);
+    const res = await POST(request({ ticket: undefined, look: "block", merge }));
+    expect(res.status).toBe(200);
+    expect(designs.slotLook).toHaveBeenCalledWith(owner, "design123", 0);
+    expect(vi.mocked(credits.chargeCredits).mock.calls[0][1]).toBe("redraw");
+    const arg = vi.mocked(render.fullRender).mock.calls[0][0];
+    expect(arg.merge).toEqual({ bg: `data:image/jpeg;base64,${Buffer.from("bg").toString("base64")}`, text: `data:image/jpeg;base64,${Buffer.from("text").toString("base64")}` });
+  });
+
+  it("무료 체험이면 403 — 빼지도 읽지도 그리지도 않음", async () => {
+    vi.mocked(credits.getCreditStatus).mockResolvedValue({ plan: "free", balance: 0, unlimited: false } as never);
+    const res = await POST(request({ ticket: undefined, look: "block", merge }));
+    expect(res.status).toBe(403);
+    expect((await res.json()).message).toBe("합치기는 유료 전용이에요.");
+    expect(credits.chargeCredits).not.toHaveBeenCalled();
+    expect(render.fullRender).not.toHaveBeenCalled();
+  });
+
+  it("바탕 칸이 사진 디자인이 아니면 400, 같은 칸이면 400, 그림이 없으면 404 — 모두 빼기 전에", async () => {
+    vi.mocked(designs.slotLook).mockResolvedValue("block");
+    let res = await POST(request({ ticket: undefined, look: "bleed", merge }));
+    expect(res.status).toBe(400);
+    expect((await res.json()).message).toBe("사진 디자인 시안만 배경으로 쓸 수 있어요.");
+    vi.mocked(designs.slotLook).mockResolvedValue("darktable");
+    res = await POST(request({ ticket: undefined, look: "bleed", merge: { ...merge, textSlot: 0 } }));
+    expect(res.status).toBe(400);
+    expect((await res.json()).message).toBe("서로 다른 두 시안을 골라 주세요.");
+    vi.mocked(designs.slotImage).mockResolvedValue(null);
+    res = await POST(request({ ticket: undefined, look: "bleed", merge }));
+    expect(res.status).toBe(404);
+    expect(credits.chargeCredits).not.toHaveBeenCalled();
+    expect(render.fullRender).not.toHaveBeenCalled();
+  });
+});
+
+describe("POST /api/auto/full — 따라 그리기 (P-024)", () => {
+  const paid = { action: "redraw", credits: 0, ticket: { id: TICKET, kind: "render" }, status: { plan: "starter", balance: 150, unlimited: false } } as never;
+  beforeEach(() => {
+    vi.mocked(designs.slotImage).mockReset().mockResolvedValue({ buf: Buffer.from("liked"), type: "image/jpeg" });
+  });
+
+  it("배경이 좋아 = 그 칸 그림을 참고 그림으로, 색이 좋아 = 그 칸에서 뽑은 색만", async () => {
+    vi.mocked(credits.chargeCredits).mockResolvedValue(paid);
+    await POST(request({ prefer: { designId: "design123", slot: 2, aspects: ["bg"] } }));
+    expect(vi.mocked(render.fullRender).mock.calls[0][0].prefer).toEqual({ image: `data:image/jpeg;base64,${Buffer.from("liked").toString("base64")}` });
+    await POST(request({ prefer: { designId: "design123", slot: 2, aspects: ["color"] } }));
+    expect(vi.mocked(render.fullRender).mock.calls[1][0].prefer).toEqual({ colors: ["#AA2211", "#F2E8D5", "#1E1A17"] });
+  });
+
+  it("배경이 좋아는 사진 디자인을 그릴 때만 (단색 바탕 디자인은 기법 배경이 이김) — 색은 어느 디자인이든", async () => {
+    vi.mocked(credits.chargeCredits).mockResolvedValue(paid);
+    await POST(request({ look: "block", prefer: { designId: "design123", slot: 2, aspects: ["bg", "color"] } }));
+    expect(vi.mocked(render.fullRender).mock.calls[0][0].prefer).toEqual({ colors: ["#AA2211", "#F2E8D5", "#1E1A17"] });
+    await POST(request({ look: "block", prefer: { designId: "design123", slot: 2, aspects: ["bg"] } }));
+    expect(vi.mocked(render.fullRender).mock.calls[1][0].prefer).toBeUndefined();
+  });
+
+  it("무료 체험이거나 칸 그림이 없으면 말없이 보통처럼 그린다", async () => {
+    vi.mocked(credits.chargeCredits).mockResolvedValue({ action: "redraw", credits: 0, status: { plan: "free", balance: 0, unlimited: false } } as never);
+    let res = await POST(request({ prefer: { designId: "design123", slot: 2, aspects: ["bg", "color"] } }));
+    expect(res.status).toBe(200);
+    expect(vi.mocked(render.fullRender).mock.calls[0][0].prefer).toBeUndefined();
+    vi.mocked(credits.chargeCredits).mockResolvedValue(paid);
+    vi.mocked(designs.slotImage).mockResolvedValue(null);
+    res = await POST(request({ prefer: { designId: "design123", slot: 2, aspects: ["bg"] } }));
+    expect(res.status).toBe(200);
+    expect(vi.mocked(render.fullRender).mock.calls[1][0].prefer).toBeUndefined();
   });
 });
