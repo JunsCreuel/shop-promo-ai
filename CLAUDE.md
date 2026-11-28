@@ -72,6 +72,6 @@
 
 - Firebase 프로젝트 promo-511816 (App Hosting, 브랜치 main, 서버 asia-east1 · Firestore 서울, minInstances 1). 관리자 = 환경 변수 MANAGER_EMAILS. 구글 로그인만. 로그인 화면 "로그인 상태 유지" 체크 상자(기본 꺼짐): 고르면 최대 14일, 안 고르면 브라우저 닫으면 로그아웃 (P-011, 2026-11-25 대표 승인, 2026-11-26 배포 9f47b1b — 14일 유지는 대표 계정으로 운영 확인 전). 로고는 어디서든 첫 화면(`/?home=1`). 카카오톡 앱 안 브라우저로 열리면, 무엇을 적기 전 첫 화면에서 한 번 바깥 브라우저(사파리·크롬)로 넘긴다(`KakaoOut`, P-015 2026-11-28 대표 "카톡을 거쳐도 다른 사이트처럼 돼야 정상"). 카톡 안에서 구글 로그인을 시작하면 "missing initial state"로 끊기기 때문이다. 운영 서버는 user-agent 로 카톡을 알아보지 못해서, 감지는 화면에서만 한다.
 - Claude 인증 = ID 페더레이션(`lib/ai/claudeClient.ts`, API 키 없음). 그림 = fal (`FAL_KEY`). **구글 직접 연결(Vertex AI, 그림 한 장 약 10% 절감)은 2026-11-25 만들었다가 사용자 "원래대로 냅두자"로 되돌림** — 다시 하려면 커밋 c826ab8 되살리기 + 콘솔에서 Agent Platform API(예전 Vertex AI API) 켜기.
-- 회귀 테스트: CI(타입·코드 검사·단위 테스트) + 실서버 점검(`tests/smoke/live.spec.ts`). 서버 파일이 "use client" 파일의 함수를 불러 쓰면 실패(client-boundary 테스트).
+- 회귀 테스트: CI(타입·코드 검사·단위 테스트) + 실서버 점검(`tests/smoke/live.spec.ts`). 서버 파일이 "use client" 파일의 함수를 불러 쓰면 실패(client-boundary 테스트). **src 안 시험 파일에서 `next.config` 를 정적 import 하지 않는다** — App Hosting 이 빌드 때 next.config 를 바꿔 끼워 next build 타입 검사가 깨진다(2026-11-28 빌드 009~011 실패, 로컬 tsc 는 통과해서 못 잡음). 배포 뒤 빌드가 안 바뀌면 롤아웃 실패부터 의심한다.
 - 관리자 시험 화면 `/admin/lab`(기법별 시험, 하루 300번), 통계 `/admin/stats`(가입→다운로드 퍼널), 회원 관리 `/admin/members`(등급 직접 지급, 기록 남김).
 - 정리할 옛 코드: 예전 `shops` 컬렉션을 읽는 화면·API(/dashboard 등), 행사 홍보 세트(/create/event 등 — 멈춤, 지우려면 먼저 묻기).
