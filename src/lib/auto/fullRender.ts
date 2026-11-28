@@ -470,7 +470,8 @@ function freePrompt(input: FullPromptInput, look: FullLook, q: (t: string) => st
   const medNoPeople = medIndustry && !photo ? MED_NO_PEOPLE : "";
   return [
     opening,
-    sit ? `This poster announces: ${q(clean(sit.label, 30))}.` : "",
+    // 상황 이름은 넣을 글에 있을 때만 (2026-11-28: 없는데 따옴표로 넘기면 그림 AI 가 가장 큰 제목으로 찍음 — 상황 칸을 비우면 머리글이 분석 꼬리표 · C12 가 머리글을 뺌 · 사장님이 고침)
+    sit && input.texts.some((t) => flat(t).includes(flat(clean(sit.label, 30)))) ? `This poster announces: ${q(clean(sit.label, 30))}.` : "",
     ...(look === "fit" ? fitDesign(industry) : look === "studio" ? studioDesign(bigWord, q) : look === "retro" ? [...retroDesign(bigWord, q), ...TECH_COMMON] : isReferenceLook(look) ? referenceDesign(look, { aspect: input.aspect, word: bigWord, items: input.items ?? [], q, industry: input.industryId ?? "", gym: fitnessKind(hint) === "gym" }) : isTech(look) ? [...TECH_DESIGNS[look](input.aspect), ...TECH_COMMON] : (LOOK_DESIGNS[look] ?? FREE_DESIGN)),
     FORMAT_RULES[input.aspect] ?? "",
     hero,

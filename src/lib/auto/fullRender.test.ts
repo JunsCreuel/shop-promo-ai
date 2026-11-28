@@ -450,8 +450,18 @@ describe("상황별 주인공", () => {
 
   it("상품이 주인공이거나 상황이 없으면 예전 지시문 그대로", () => {
     const plain = fullPrompt(base);
-    expect(fullPrompt({ ...base, situation: { label: "신규 시술", hero: "product" } })).toBe(`${plain.split("\n")[0]}\n${'This poster announces: "신규 시술".'}\n${plain.split("\n").slice(1).join("\n")}`);
+    expect(fullPrompt({ ...base, situation: { label: "새 디자이너 소개", hero: "product" } })).toBe(`${plain.split("\n")[0]}\n${'This poster announces: "새 디자이너 소개".'}\n${plain.split("\n").slice(1).join("\n")}`);
     expect(plain).not.toContain("This poster announces");
+  });
+
+  // 2026-11-28 1fd39a0 시험: 상황 이름 "신메뉴 출시"가 넣을 글에 없는데 따옴표로 넘겨져 가장 큰 제목으로 찍힘 (글자 검사 통과).
+  // 손님 흐름도 상황 칸을 비워 머리글이 분석 꼬리표가 될 때 · C12 가 머리글을 뺄 때 · 사장님이 머리글을 고칠 때 같은 일
+  it("상황 이름이 넣을 글에 없으면 지시문에 넘기지 않는다 (있으면 그대로)", () => {
+    const dak = { texts: ["얼큰 닭볶음탕", "2인 한 냄비", "29,000원", "골목집"], art: "collage" as const, subject: "", industry: "Korean restaurant", aspect: "3:4" as const, price: "29,000원", industryId: "food" as const };
+    const sit = { id: "food-new", label: "신메뉴 출시", hero: "product" as const };
+    for (const look of FREE_LOOKS) expect(fullPrompt({ ...dak, look, situation: sit }), look).not.toContain("신메뉴 출시");
+    expect(fullPrompt({ ...dak, texts: ["신메뉴 출시", ...dak.texts], look: "block", situation: sit })).toContain('This poster announces: "신메뉴 출시".');
+    expect(fullPrompt({ ...dak, texts: ["신메뉴출시", ...dak.texts], look: "block", situation: sit })).toContain('This poster announces: "신메뉴 출시".');
   });
 });
 
