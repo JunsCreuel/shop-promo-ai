@@ -55,12 +55,6 @@
   --color-subtle: #f7f7f7; /* 옅은 배경 */
   --color-danger: #c13515; /* 삭제 등 위험한 동작 표시에만 */
 
-  /* 상품 아이콘 색 (P-020, DESIGN.md 1장 "상품 아이콘"): 만들기 첫 화면 상품 아이콘 다섯 개의 선 색에만. 글자·면·테두리에는 쓰지 않는다 */
-  --color-goods-poster: #d0453a;
-  --color-goods-flyer: #2f8558;
-  --color-goods-web: #3563c4;
-  --color-goods-feed: #b8397a;
-  --color-goods-blog: #1d8a80;
 
   /* 글자 크기 단계 (이 밖의 크기는 쓰지 않는다) */
   --text-xs: 12px;

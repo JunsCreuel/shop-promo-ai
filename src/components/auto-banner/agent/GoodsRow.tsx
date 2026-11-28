@@ -8,12 +8,11 @@ import { CHAT_GOODS, goodPreviews } from "./goods";
 export type RowGood = { id: string; name: string; /** 휴대폰 칸에 들어가는 짧은 이름 (한 줄, 2026-11-28 팀장 "인스타 / 피드 두 줄") */ short?: string; spec: string; soon: boolean; lock: string | null };
 
 /**
- * 상품 아이콘 (P-020 A, 대표 문서 5 "상품 다섯 개만 한 색씩, 나머지는 회색 선"). 색은 DESIGN.md 1장 "상품 아이콘" · globals.css --color-goods-*.
+ * 상품 아이콘 (P-020 A). 색은 PROMO 색만 (2026-11-28 대표 "색깔은 기존 우리 프로모 색깔"): 선 = ink, 고른 것 = brand-500, 준비 중 = faint.
  * 준비 중 · 잠긴 상품은 회색(faint) 선.
  */
-const ICONS: Record<string, { color: string; path: ReactNode }> = {
+const ICONS: Record<string, { path: ReactNode }> = {
   a2: {
-    color: "text-goods-poster",
     path: (
       <>
         <rect x="5.5" y="3" width="13" height="18" rx="1.5" />
@@ -23,7 +22,6 @@ const ICONS: Record<string, { color: string; path: ReactNode }> = {
     ),
   },
   a4: {
-    color: "text-goods-flyer",
     path: (
       <>
         <path d="M6 3h8l4 4v14H6z" />
@@ -33,7 +31,6 @@ const ICONS: Record<string, { color: string; path: ReactNode }> = {
     ),
   },
   web: {
-    color: "text-goods-web",
     path: (
       <>
         <rect x="2.5" y="5" width="19" height="14" rx="1.5" />
@@ -43,7 +40,6 @@ const ICONS: Record<string, { color: string; path: ReactNode }> = {
     ),
   },
   sns: {
-    color: "text-goods-feed",
     path: (
       <>
         <rect x="4" y="4" width="16" height="16" rx="4.5" />
@@ -53,7 +49,6 @@ const ICONS: Record<string, { color: string; path: ReactNode }> = {
     ),
   },
   blogphoto: {
-    color: "text-goods-blog",
     path: (
       <>
         <rect x="3" y="5" width="18" height="14" rx="1.5" />
@@ -63,7 +58,6 @@ const ICONS: Record<string, { color: string; path: ReactNode }> = {
     ),
   },
   cards: {
-    color: "text-goods-feed",
     path: (
       <>
         <rect x="8" y="3" width="13" height="13" rx="2" />
@@ -109,7 +103,7 @@ export function GoodsRow({ goods, chosen, industry, onPick, onPreview }: { goods
                 className={`group flex w-full flex-col items-center gap-2 rounded-btn py-1 ${g.soon ? "cursor-default" : ""}`}
               >
                 <span className={`relative flex h-14 w-14 items-center justify-center rounded-card border bg-white transition-colors duration-200 ease-out ${on ? "border-ink ring-1 ring-ink" : g.soon ? "border-line-soft" : "border-line-soft group-hover:border-line"}`}>
-                  <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" className={off ? "text-faint" : icon.color} aria-hidden>
+                  <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" className={off ? "text-faint" : on ? "text-brand-500" : "text-ink"} aria-hidden>
                     {icon.path}
                   </svg>
                   {(g.soon || g.lock) && <span className="absolute -top-2.5 left-1/2 -translate-x-1/2 whitespace-nowrap rounded-btn border border-line-soft bg-white px-1.5 text-xs leading-5 text-muted">{g.soon ? "준비 중" : g.lock}</span>}
