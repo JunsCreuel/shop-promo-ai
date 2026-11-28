@@ -54,7 +54,6 @@ describe("상황 목록", () => {
     for (const s of clinic) {
       expect(s.hero, s.id).not.toBe("number");
       expect(s.label, s.id).not.toMatch(/할인|이벤트|무료/);
-      expect(s.noMood, s.id).toBe(true);
     }
   });
 

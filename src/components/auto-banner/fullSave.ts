@@ -34,7 +34,6 @@ type FullMeta = {
   industryEn: string;
   subject: string;
   bigWord: string;
-  noMood: boolean;
   watermark: boolean;
   shopName: string;
   /** 장마다 "수정"으로 연 편집 디자인 id (2026-11-19) */
@@ -66,7 +65,7 @@ export function fullTitle(job: Pick<FullJob, "draft" | "situation" | "shopName">
 
 export function fullDesignPayload(job: FullJob, images: (string | null)[], thumb?: string): SavePayload {
   const pages = images.map((src) => ({ background: "#ffffff", layers: src ? [imageLayer(src, job.aspect)] : [] }));
-  const meta: FullMeta = { v: 1, looks: job.looks, aspect: job.aspect, draft: job.draft, industry: job.industry, industryEn: job.industryEn, subject: job.subject, bigWord: job.bigWord, noMood: job.noMood, watermark: job.watermark, shopName: job.shopName, ...(job.items?.length ? { items: job.items } : {}), ...(job.contact && (job.contact.phone || job.contact.address) ? { contact: job.contact } : {}), ...(job.edits?.some(Boolean) ? { edits: job.edits.map((e) => e ?? null) } : {}), ...(job.shown !== undefined && job.shown < job.looks.length ? { shown: job.shown } : {}), ...(job.ticket && job.ticketUntil ? { ticket: job.ticket, ticketUntil: job.ticketUntil } : {}) };
+  const meta: FullMeta = { v: 1, looks: job.looks, aspect: job.aspect, draft: job.draft, industry: job.industry, industryEn: job.industryEn, subject: job.subject, bigWord: job.bigWord, watermark: job.watermark, shopName: job.shopName, ...(job.items?.length ? { items: job.items } : {}), ...(job.contact && (job.contact.phone || job.contact.address) ? { contact: job.contact } : {}), ...(job.edits?.some(Boolean) ? { edits: job.edits.map((e) => e ?? null) } : {}), ...(job.shown !== undefined && job.shown < job.looks.length ? { shown: job.shown } : {}), ...(job.ticket && job.ticketUntil ? { ticket: job.ticket, ticketUntil: job.ticketUntil } : {}) };
   return { title: fullTitle(job), sizeId: job.sizeId, style: "", mode: FULL_MODE, background: "#ffffff", layers: pages[0]?.layers ?? [], pages, meta: { full: meta }, ...(thumb ? { thumb } : {}) };
 }
 
@@ -96,7 +95,6 @@ export function fullJobFromDesign(d: SavedDesign, now = Date.now()): { job: Omit
       industryEn: m.industryEn ?? "",
       subject: m.subject ?? "",
       bigWord: m.bigWord ?? "",
-      noMood: Boolean(m.noMood),
       photo: null,
       watermark: Boolean(m.watermark),
       shopName: m.shopName ?? "",

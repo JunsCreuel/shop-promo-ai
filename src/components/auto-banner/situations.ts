@@ -21,8 +21,6 @@ export type Situation = {
   purpose: Purpose;
   /** 사람 소개: 사장님 사진이 없으면 만들지 않는다 (지어낸 얼굴로 실제 사람을 소개하지 않게) */
   photoRequired?: boolean;
-  /** 감성 문구를 AI 가 더하지 않는다 (병원: 효과로 읽힐 수 있는 말을 막으려고) */
-  noMood?: boolean;
   /**
    * 한 번 만들기에 그리는 장수 = 원가 (2026-11-20 사용자 "원가도 같이 정해"): 안내문(휴무·시간표·가격표·진료 시간·오시는 길·셔틀·배달·배송)은
    * 디자인을 고르는 일보다 정보를 정확히 전하는 일이라 2장(크레딧 fullNotice), 나머지는 4장(full). 무료 체험은 어느 상황이든 2장.
@@ -193,7 +191,6 @@ export const SITUATIONS: readonly Situation[] = (Object.keys(TABLE) as IndustryI
     looks: withoutStudio(industry, looks),
     purpose,
     ...(hero === "person" ? { photoRequired: true } : {}),
-    ...(industry === "clinic" ? { noMood: true } : {}),
     renders: NOTICE_KEYS.has(key) ? 2 : 4,
   })),
 );

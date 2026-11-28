@@ -13,7 +13,7 @@ beforeEach(() => {
 });
 afterEach(() => vi.unstubAllGlobals());
 
-const job = (over: Partial<FullJob> = {}): FullJob => ({ id: 3, ticket: "abcdefghijklmnop", ticketUntil: 10_000, sizeId: "poster", draft: { label: "", shop: "온기 국밥집", headline: "국밥", points: "", price: "", was: "" }, aspect: "3:4", looks: ["bleed"], industry: "food", industryEn: "", subject: "", bigWord: "", noMood: false, watermark: false, shopName: "온기 국밥집", ...over }) as FullJob;
+const job = (over: Partial<FullJob> = {}): FullJob => ({ id: 3, ticket: "abcdefghijklmnop", ticketUntil: 10_000, sizeId: "poster", draft: { label: "", shop: "온기 국밥집", headline: "국밥", points: "", price: "", was: "" }, aspect: "3:4", looks: ["bleed"], industry: "food", industryEn: "", subject: "", bigWord: "", watermark: false, shopName: "온기 국밥집", ...over }) as FullJob;
 
 describe("3단계 주문 이어서 하기", () => {
   it("저장한 계정 · 쿠폰 기한 안이면 돌려준다", () => {

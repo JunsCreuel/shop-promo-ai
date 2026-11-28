@@ -5,7 +5,9 @@ import { meterClaude } from "./costMeter";
 /**
  * 사장님이 적지 않은 줄 검사 (2026-11-25 사용자 "엉터리·지어낸 정보만 탈락").
  * 넣은 글·숫자 대조만으로는 숫자 없는 엉터리 줄("부록하면 토링히")·지어낸 주소("서울 강남구 테헤란로")가 통과했다 (2026-11-24 헬스 시험).
- * 감성 문구·구역 이름은 지시문이 허용하므로, 사장님이 적지 않은 줄만 골라 글 AI 가 말이 되는지·적지 않은 가게 정보인지 판단한다.
+ * 사장님이 적지 않은 줄만 골라 글 AI 가 말이 되는지 · 적지 않은 가게 정보인지 · 어느 가게에나 붙는 칭찬·분위기 줄인지 판단한다.
+ * 칭찬·분위기 줄과 원산지·만드는 방식·시설 주장은 2026-11-28 P-017 부터 떨어뜨린다 (카피·디자인 기준집 3장 "가게 고유 정보 없음" · 5장).
+ * 사장님이 직접 쓴 글은 감성 문구여도 strayLines 가 먼저 빼므로 판단에 가지 않는다. 숫자 없는 구역 이름은 상업 레이아웃 지시문이 허용한다.
  */
 
 /** 비교 열쇠: 한글·영문·숫자만 (띄어쓰기·체크 기호·쉼표·물결은 그림마다 달라짐) */
@@ -32,12 +34,17 @@ export function strayLines(given: string[], seen: string[]): string[] {
   return out;
 }
 
+/** 문제 줄 종류: 엉터리 줄 · 적지 않은 정보 · 어느 가게에나 붙는 칭찬·분위기 줄 (P-017) */
+const KINDS = ["garbled", "fact", "filler"] as const;
+const KIND_LABEL: Record<(typeof KINDS)[number], string> = { garbled: "엉터리 줄", fact: "넣지 않은 정보", filler: "지어 넣은 문구" };
+
 const JUDGE = (given: string[], lines: string[]) =>
   [
-    "홍보물 그림에서 읽은 글 가운데 사장님이 적어 준 글이 아닌 줄들이에요. 그림을 그린 쪽이 지어 넣은 줄이라, 아래 두 가지에 해당하는 줄을 찾아 주세요.",
+    "홍보물 그림에서 읽은 글 가운데 사장님이 적어 준 글이 아닌 줄들이에요. 그림을 그린 쪽이 지어 넣은 줄이라, 아래 세 가지에 해당하는 줄을 찾아 주세요.",
     "- garbled: 한국어로 뜻이 통하지 않는 줄. 없는 낱말, 글자가 깨지거나 뒤섞인 말, 철자가 틀린 낱말 (띄어쓰기는 보지 않아요).",
-    "- fact: 사장님이 적지 않은 가게 정보나 사실. 주소·지역·건물 이름, 전화, 누리집·SNS 계정, 영업·운영 시간, 날짜, 가격·할인, 인원·수량 제한.",
-    "고르지 않을 것: 짧은 감성 문구(예: 따뜻한 한 끼, 겨울을 담은 한 잔), 숫자 없는 구역 이름(예: 가격 안내, 이벤트 혜택, 상담 문의), 영어 장식 낱말, 사장님이 적은 정보를 줄이거나 조금 다르게 쓴 것.",
+    "- fact: 사장님이 적지 않은 가게 정보나 사실. 주소·지역·건물 이름, 전화, 누리집·SNS 계정, 영업·운영 시간, 날짜, 가격·할인, 인원·수량 제한, 원산지·재료·만드는 방식(예: 국내산, 직접 만든, 매일 끓이는), 시설·품질 주장(예: 최고급 시설, 최고의 맛).",
+    "- filler: 가게 이름이나 메뉴를 바꿔도 뜻이 같은 칭찬·분위기 줄 (예: 따뜻한 한 끼, 입안 가득 상큼함, 오늘부터 달라지는 나, 마음을 울리는 깊은 맛).",
+    "고르지 않을 것: 숫자 없는 구역 이름(예: 가격 안내, 이벤트 혜택, 상담 문의), 영어 장식 낱말, 사장님이 적은 정보를 줄이거나 조금 다르게 쓴 것.",
     "한 문구가 두 줄로 나뉘어 있을 수 있으니 앞뒤 줄과 이어서 읽어 보고 판단해요.",
     "",
     "사장님이 적은 글:",
@@ -56,7 +63,7 @@ const SCHEMA = {
   properties: {
     bad: {
       type: "array",
-      items: { type: "object", additionalProperties: false, required: ["line", "kind"], properties: { line: { type: "integer" }, kind: { type: "string", enum: ["garbled", "fact"] } } },
+      items: { type: "object", additionalProperties: false, required: ["line", "kind"], properties: { line: { type: "integer" }, kind: { type: "string", enum: KINDS } } },
     },
   },
 } as const;
@@ -64,7 +71,7 @@ const SCHEMA = {
 const FAILED = "적지 않은 줄을 검사하지 못함";
 
 /**
- * 적지 않은 줄 판단 (글 AI 한 번, 그림은 보내지 않음). 문제 줄마다 "엉터리 줄: …" · "넣지 않은 정보: …".
+ * 적지 않은 줄 판단 (글 AI 한 번, 그림은 보내지 않음). 문제 줄마다 "엉터리 줄: …" · "넣지 않은 정보: …" · "지어 넣은 문구: …".
  * 판단하지 못하면 통과시키지 않는다 (2026-11-19 사용자 "검사 있이 통과").
  */
 export async function strayProblems(given: string[], lines: string[]): Promise<string[]> {
@@ -84,8 +91,9 @@ export async function strayProblems(given: string[], lines: string[]): Promise<s
     const out: string[] = [];
     for (const b of bad as { line?: unknown; kind?: unknown }[]) {
       const line = typeof b.line === "number" ? lines[b.line - 1] : undefined;
-      if (!line) continue;
-      const msg = `${b.kind === "garbled" ? "엉터리 줄" : "넣지 않은 정보"}: ${line}`;
+      const kind = KINDS.find((k) => k === b.kind);
+      if (!line || !kind) continue;
+      const msg = `${KIND_LABEL[kind]}: ${line}`;
       if (!out.includes(msg)) out.push(msg);
     }
     return out;

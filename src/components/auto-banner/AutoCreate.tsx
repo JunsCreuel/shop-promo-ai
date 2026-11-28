@@ -371,7 +371,6 @@ export default function AutoCreate({ initialName = "", initialIndustry = "", per
         industryEn: r.result.design.industry ?? "",
         subject: r.result.design.subject,
         bigWord: (r.result.copy.word ?? "").replace(/[^A-Za-z]/g, "").toUpperCase().slice(0, 14),
-        noMood: brief.copyMode === "own",
         situation: brief.situation,
         once: ownerLines(draft, shopNow, sitNow),
         items: gridItems(shopNow),

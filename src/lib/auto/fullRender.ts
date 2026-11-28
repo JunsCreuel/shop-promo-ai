@@ -49,7 +49,7 @@ export type FullArt = keyof typeof FULL_ARTS;
  * 대신 "한정판때" 오타와 지어낸 문구) → 사용자 "감성 문구 허용하고 세 가지 시험":
  *   free    E 밑그림은 글 내용만 쓰고 배치·글씨체를 AI 가 새로 디자인 (손글씨 제목 허용, 상품은 스티커 말고 장면 안에)
  *   nodraft F 밑그림 없이 글 목록만 주고 통째로 그림 (text-to-image)
- *   둘 다 짧은 감성 문구 두 개까지 허용 (숫자·가격·날짜·원산지·효과 약속 금지). 글자 검사는 그대로: 넣은 글이 다 있고 새 숫자가 없어야 통과 */
+ *   둘 다 짧은 감성 문구 두 개까지 허용했다가 2026-11-28 P-017 기준집으로 뺌 (NO_OWN_COPY). 글자 검사는 그대로: 넣은 글이 다 있고 새 숫자가 없어야 통과 */
 export { FULL_LOOKS, PHOTO_LOOKS, type FullLook };
 
 const PLAIN_ART =
@@ -218,7 +218,7 @@ const STICKER_DESIGN = () => [
 const ANNOTATE_DESIGN = () => [
   "Technique: hand-drawn annotations, as if the owner wrote on the poster with a pen.",
   "Base: a warm, plain paper-colored background. In the middle, the product as a real photograph, very large and clear (about 55-65% of the poster's height): a cut-out with a soft contact shadow, or inside one neat rectangular photo area. The headline at the top in a clean bold modern Korean gothic; its one key word gets a yellow highlighter stroke that covers only the lower half of the letters.",
-  "Handwritten notes: write the info lines (and any emotional phrase) as two or three short notes in a casual Korean pen-script handwriting, all in ONE pen color (a warm red around #E2483D, or a dark brown), each tilted slightly, alternating directions (a small tilt only). From each note a hand-drawn curved arrow with a short hooked tip points to a DIFFERENT part of the product and stops at the product's edge, never crossing over it. Every handwritten Korean letter must still be correct and readable.",
+  "Handwritten notes: write the info lines as two or three short notes in a casual Korean pen-script handwriting, all in ONE pen color (a warm red around #E2483D, or a dark brown), each tilted slightly, alternating directions (a small tilt only). From each note a hand-drawn curved arrow with a short hooked tip points to a DIFFERENT part of the product and stops at the product's edge, never crossing over it. Every handwritten Korean letter must still be correct and readable.",
   "Draw one hand-drawn wobbly circle around the price (its start and end slightly overlap, not a perfect circle); the price itself stays in clean gothic type. If there is no price, circle the most important given info line instead and never invent a price-like phrase. Add two or three tiny hand-drawn sparkles or plus marks in empty space. Hand-drawn lines are naturally a little shaky, never ruler-straight.",
   "Handwriting is only for the notes: the headline, price and shop name stay in clean gothic type. At most five hand-drawn marks in total (arrows, circle and sparkles). The shop name small at the bottom.",
 ];
@@ -341,9 +341,12 @@ function situationLines(sit: SituationHint): string[] {
   return [];
 }
 
-/** 감성 문구 허용 (2026-11-19 사용자 "감성 문구 허용") — 숫자·근거가 필요한 말은 금지 */
-const MOOD_COPY =
-  "You may add at most two short emotional Korean phrases of your own (each under 20 characters), such as a tagline above the headline, that fit the season and the product. They must not contain any number, price, date, percentage, place of origin, ingredient claim, health or effect claim, ranking or promise. Spell every Korean word correctly.";
+/**
+ * 지어 넣는 문구 금지 (2026-11-28 P-017, 카피·디자인 기준집 3장 "가게 고유 정보 없음" · 5장 "주문에 없는 원산지를 추가하지 마세요").
+ * 예전(2026-11-19 "감성 문구 허용")에는 감성 문구 두 개를 허용해 "몸과 마음을 녹이는 한 그릇" 같은 어느 가게에나 붙는 줄이 손님 홍보물에 들어갔다.
+ */
+export const NO_OWN_COPY =
+  "Write no slogans, taglines, praise or mood lines of your own: every Korean word on the poster comes from the given texts. Never add a place of origin, ingredient, recipe, freshness, facility or quality claim that is not in the given texts.";
 
 /** 조건마다 그림 방향 한 줄 */
 function artFor(look: FullLook, art: FullArt): string {
@@ -392,7 +395,7 @@ function priceLines(price: string, was: string, q: (t: string) => string): strin
   return out;
 }
 
-export type FullPromptInput = { texts: string[]; art: FullArt; subject: string; industry: string; aspect: FullAspect; layout?: DraftLayout; price?: string; was?: string; look?: FullLook; heroPhoto?: boolean; /** 사진 먼저로 고른 장면 사진 그대로 (배경을 지우지 않음, 2026-11-25) */ photoScene?: boolean; /** G 배경 큰 글자 (영어 한 단어, 비우면 안 넣음) */ bigWord?: string; /** 문구 직접 넣기 (2026-11-19): 감성 문구를 AI 가 더하지 않는다 */ noMood?: boolean; /** 상황별 홍보물 (2026-11-20) */ situation?: SituationHint; /** 주문서 업종 (2026-11-22 리서치 업종 규칙, industryDesign.ts) */ industryId?: IndustryId | ""; /** 몇 번째 칸 (다시 받기면 더 큼) — 칸마다 팔레트·사진 방향을 돌림 */ variant?: number; /** 격자 카탈로그 칸 (메뉴 이름·가격, 2026-11-22) */ items?: GridItem[] };
+export type FullPromptInput = { texts: string[]; art: FullArt; subject: string; industry: string; aspect: FullAspect; layout?: DraftLayout; price?: string; was?: string; look?: FullLook; heroPhoto?: boolean; /** 사진 먼저로 고른 장면 사진 그대로 (배경을 지우지 않음, 2026-11-25) */ photoScene?: boolean; /** G 배경 큰 글자 (영어 한 단어, 비우면 안 넣음) */ bigWord?: string; /** 상황별 홍보물 (2026-11-20) */ situation?: SituationHint; /** 주문서 업종 (2026-11-22 리서치 업종 규칙, industryDesign.ts) */ industryId?: IndustryId | ""; /** 몇 번째 칸 (다시 받기면 더 큼) — 칸마다 팔레트·사진 방향을 돌림 */ variant?: number; /** 격자 카탈로그 칸 (메뉴 이름·가격, 2026-11-22) */ items?: GridItem[] };
 
 export function fullPrompt(input: FullPromptInput): string {
   const q = (t: string) => `"${t.replace(/"/g, "'")}"`;
@@ -477,8 +480,8 @@ function freePrompt(input: FullPromptInput, look: FullLook, q: (t: string) => st
     ...(sit ? situationLines(sit) : []),
     `The poster must contain these texts, each exactly once, with every Korean letter and number EXACTLY as given (same characters, same order, no translation, nothing added inside them): ${input.texts.map(q).join(", ")}. The shop name may also appear once more as a small signature. Never print any other text or phrase twice.`,
     price ? `Show ${q(price)} once, large and prominent.${was ? ` ${q(was)} is the original price: show it smaller with a strike-through line, and never draw a line through ${q(price)}. ${STRIKE_RULE}` : ` There is no original price: no strike-through line anywhere and no second price.`}` : "",
-    input.noMood ? "" : MOOD_COPY,
-    `Apart from the given texts${input.noMood ? "" : ", at most two emotional phrases"}${sectionLabels}${bigWord ? ` and the ${look === "studio" ? "background" : "English"} word ${q(bigWord)}` : ""}${english ? ` and the words ${q(english)}` : ""}, add no other words, numbers, prices, percentages, dates, logos or watermarks. ${bigWord || english ? "No other English words." : "Short English decoration words are not allowed either."}`,
+    NO_OWN_COPY,
+    `Apart from the given texts${sectionLabels}${bigWord ? ` and the ${look === "studio" ? "background" : "English"} word ${q(bigWord)}` : ""}${english ? ` and the words ${q(english)}` : ""}, add no other words, numbers, prices, percentages, dates, logos or watermarks. ${bigWord || english ? "No other English words." : "Short English decoration words are not allowed either."}`,
     // 2026-11-20 버거 시험: 듀오톤·미니멀이 포스터를 벽에 붙인 목업 사진으로 그림 · 풀 사진 뒤에 흐린 사람
     "The poster design itself fills the whole image edge to edge. Never show it as a mockup: no printed sheet, paper edge, frame, wall, table or shadow around the poster.",
     med && !person ? "No people at all, not even blurred in the background." : withPeople ? "No other people, not even blurred in the background." : "No people, not even blurred in the background, unless the product description asks for one.",

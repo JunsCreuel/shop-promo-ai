@@ -53,8 +53,6 @@ const bodySchema = z.object({
   /** 사진 먼저로 고른 장면 사진 (2026-11-25): 사진 계열 디자인은 배경을 지우지 않고 그대로 */
   photoScene: z.boolean().default(false),
   bigWord: z.string().trim().max(14).regex(/^[A-Za-z]*$/).default(""),
-  /** 문구 직접 넣기면 감성 문구를 더하지 않는다 */
-  noMood: z.boolean().default(false),
   /** 상황별 홍보물 (2026-11-20): 상황 id — 화면이 보낸 값은 id 만 믿고 주인공·규칙은 서버의 상황 표에서 읽는다 */
   situation: z.string().trim().max(40).default(""),
   /** 사장님이 적은 줄 (상황 칸 값·혜택·기간) — 그림에 한 번만 나와야 한다. 넣을 글(texts) 안에 있는 것만 쓴다 */
@@ -94,7 +92,7 @@ export async function POST(request: Request) {
     charge = await chargeCredits(user, "redraw", body.ticket, { ticketOnly: body.ticketOnly });
     look = body.look;
     const photo = PHOTO_LOOKS.includes(body.look) ? body.photo : undefined;
-    const out = await withMeter(meter, () => fullRender({ image: body.image, texts: body.texts, art: "collage", subject: body.subject, industry: body.industry, aspect: body.aspect, layout: body.layout, price: body.price, was: body.was, look: body.look, photo, /* 큰 배경 영문은 카페 매거진 커버에만 (2026-11-25 사용자 "장식 영문은 기본으로 빼") */ bigWord: body.look === "studio" && body.industryId === "cafe" ? body.bigWord : "", items: ITEM_LOOKS.has(body.look) ? body.items.filter((it) => body.texts.includes(it.name) && body.texts.includes(it.price)) : [], noMood: body.noMood || Boolean(sit?.noMood), situation: sit ? { id: sit.id, label: sit.label, hero: sit.hero } : undefined, photoScene: Boolean(photo) && body.photoScene && LOOK_FAMILY[body.look] === "photo", industryId: body.industryId, variant: body.variant, once: body.once.filter((o) => body.texts.some((t) => t.includes(o))) }));
+    const out = await withMeter(meter, () => fullRender({ image: body.image, texts: body.texts, art: "collage", subject: body.subject, industry: body.industry, aspect: body.aspect, layout: body.layout, price: body.price, was: body.was, look: body.look, photo, /* 큰 배경 영문은 카페 매거진 커버에만 (2026-11-25 사용자 "장식 영문은 기본으로 빼") */ bigWord: body.look === "studio" && body.industryId === "cafe" ? body.bigWord : "", items: ITEM_LOOKS.has(body.look) ? body.items.filter((it) => body.texts.includes(it.name) && body.texts.includes(it.price)) : [], situation: sit ? { id: sit.id, label: sit.label, hero: sit.hero } : undefined, photoScene: Boolean(photo) && body.photoScene && LOOK_FAMILY[body.look] === "photo", industryId: body.industryId, variant: body.variant, once: body.once.filter((o) => body.texts.some((t) => t.includes(o))) }));
     const cost = user.role === "manager" ? { cost: meterSummary(meter) } : {};
     costDone = true;
     await recordCost(user, "full", meter, !out.checked || !out.textOk ? "fail" : "ok", body.look);

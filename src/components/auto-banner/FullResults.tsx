@@ -35,7 +35,6 @@ export type FullJob = {
   industryEn: string;
   subject: string;
   bigWord: string;
-  noMood: boolean;
   /** 상황 id (situations.ts, 2026-11-20). 서버가 주인공·규칙을 상황 표에서 읽는다 */
   situation?: string;
   /** 사장님이 적은 줄 (그림에 한 번만, 서버 되풀이 검사) */
@@ -182,7 +181,7 @@ export function FullResults({ job, saved, unlimited = false, onCredits, onSaved,
       const variant = i + 4 * (tries.current[i] ?? 0);
       tries.current[i] = (tries.current[i] ?? 0) + 1;
       const ticketOnly = useTicket && !pay && !unlimited;
-      const body = JSON.stringify({ ticket: useTicket ? (job.ticket ?? undefined) : undefined, ...(ticketOnly ? { ticketOnly: true } : {}), image, industryId: job.industry || undefined, variant, texts: lookTexts(look, job.draft, job.items ?? [], job.contact), items: ITEM_LOOKS.has(look) ? (job.items ?? []) : [], look, aspect: job.aspect, layout, subject: job.subject, industry: job.industryEn, price: job.draft.price, was: job.draft.was, bigWord: job.bigWord, noMood: job.noMood, situation: job.situation ?? "", once: job.once ?? [], ...(job.photo ? { photo: job.photo, ...(job.photoScene ? { photoScene: true } : {}) } : {}) });
+      const body = JSON.stringify({ ticket: useTicket ? (job.ticket ?? undefined) : undefined, ...(ticketOnly ? { ticketOnly: true } : {}), image, industryId: job.industry || undefined, variant, texts: lookTexts(look, job.draft, job.items ?? [], job.contact), items: ITEM_LOOKS.has(look) ? (job.items ?? []) : [], look, aspect: job.aspect, layout, subject: job.subject, industry: job.industryEn, price: job.draft.price, was: job.draft.was, bigWord: job.bigWord, situation: job.situation ?? "", once: job.once ?? [], ...(job.photo ? { photo: job.photo, ...(job.photoScene ? { photoScene: true } : {}) } : {}) });
       const send = () => fetch("/api/auto/full", { method: "POST", headers: { "content-type": "application/json" }, body });
       let res = await send();
       let data = (await res.json().catch(() => null)) as { ok?: boolean; image?: string; message?: string; credits?: number | null; rendersLeft?: number | null } | null;

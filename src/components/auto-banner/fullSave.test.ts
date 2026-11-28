@@ -17,7 +17,6 @@ const job: FullJob = {
   industryEn: "bakery",
   subject: "croissant",
   bigWord: "CROISSANT",
-  noMood: false,
   photo: "data:image/jpeg;base64,AAAA",
   watermark: false,
   shopName: "온기 베이커리",

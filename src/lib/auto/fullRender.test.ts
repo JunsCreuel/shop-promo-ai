@@ -4,7 +4,7 @@ const create = vi.hoisted(() => vi.fn());
 vi.mock("./imageGen", () => ({ falClient: () => ({}), removeBackground: async () => null }));
 vi.mock("./analyze", () => ({ AUTO_MODEL: "test", getClient: () => ({ messages: { create } }), isAiConfigured: () => false }));
 
-import { FULL_ARTS, FULL_LAYOUT_HINTS, checkTexts, fullPrompt, grainFor, priceProblems, repeatProblems } from "./fullRender";
+import { FULL_ARTS, FULL_LAYOUT_HINTS, FULL_LOOKS, NO_OWN_COPY, checkTexts, fullPrompt, grainFor, priceProblems, repeatProblems } from "./fullRender";
 
 /** 2026-11-25 글자 검사 보강: 숫자 없는 엉터리 줄 · 지어낸 주소 (strayLines.ts) */
 describe("글자 검사: 사장님이 적지 않은 줄", () => {
@@ -18,9 +18,16 @@ describe("글자 검사: 사장님이 적지 않은 줄", () => {
     expect(out.issues).toEqual(["엉터리 줄: 부록하면 토링히"]);
   });
 
-  it("감성 문구뿐이면 통과", async () => {
+  it("구역 이름뿐이면 통과", async () => {
     create.mockReset().mockResolvedValue(judged([]));
-    expect((await checkTexts({ texts }, ["새해엔 단단하게", "회원권 할인", "159,000원", "단단 피트니스"])).ok).toBe(true);
+    expect((await checkTexts({ texts }, ["이벤트 혜택", "회원권 할인", "159,000원", "단단 피트니스"])).ok).toBe(true);
+  });
+
+  it("지어 넣은 칭찬 줄이 있으면 탈락 (P-017)", async () => {
+    create.mockReset().mockResolvedValue(judged([{ line: 1, kind: "filler" }]));
+    const out = await checkTexts({ texts }, ["새해엔 단단하게", "회원권 할인", "159,000원", "단단 피트니스"]);
+    expect(out.ok).toBe(false);
+    expect(out.issues).toEqual(["지어 넣은 문구: 새해엔 단단하게"]);
   });
 
   it("다른 검사에서 이미 틀렸으면 글 AI 를 부르지 않는다", async () => {
@@ -163,12 +170,10 @@ describe("필름 입자 (D)", () => {
 describe("밑그림에 묶이지 않는 조건 E·F", () => {
   const base = { texts: ["겨울 시즌 메뉴", "생딸기", "라떼", "논산 딸기 사용", "12월 한정 판매", "6,500원", "오후 세시 카페"], art: "collage" as const, subject: "strawberry latte", industry: "dessert cafe", aspect: "4:5" as const, price: "6,500원" };
 
-  it("E 는 밑그림을 내용으로만 쓰고 배치·글씨를 새로 디자인, 감성 문구 두 개까지 (숫자 금지)", () => {
+  it("E 는 밑그림을 내용으로만 쓰고 배치·글씨를 새로 디자인", () => {
     const e = fullPrompt({ ...base, look: "free" });
     expect(e).toContain("Use it ONLY for its content");
     expect(e).toContain("hand-lettering or brush calligraphy");
-    expect(e).toContain("at most two short emotional Korean phrases");
-    expect(e).toContain("must not contain any number, price, date");
     expect(e).toContain('"12월 한정 판매"');
     expect(e).not.toContain("roughly the same position");
     expect(e).not.toContain("breaks out above the band");
@@ -230,13 +235,22 @@ describe("G 스튜디오 톤온톤 (2026-11-19)", () => {
   });
 });
 
-describe("문구 직접 넣기면 감성 문구 없음 (2026-11-19)", () => {
-  const base = { texts: ["생딸기", "라떼", "6,500원", "오후 세시 카페"], art: "collage" as const, subject: "strawberry latte", industry: "cafe", aspect: "3:4" as const, price: "6,500원" };
-  it("noMood 면 감성 문구 허용 문장이 빠지고, 아니면 들어간다", () => {
-    expect(fullPrompt({ ...base, look: "free", noMood: true })).not.toContain("emotional");
-    expect(fullPrompt({ ...base, look: "studio", noMood: true, bigWord: "STRAWBERRY" })).not.toContain("emotional");
-    expect(fullPrompt({ ...base, look: "free" })).toContain("at most two short emotional Korean phrases");
-    expect(fullPrompt({ ...base, look: "free" })).toContain("a vertical poster (3:4)");
+/** P-017 (2026-11-28 카피·디자인 기준집): 어느 가게에나 붙는 칭찬·분위기 줄과 주문에 없는 원산지·품질 주장을 그림 AI 가 지어 넣지 않는다 */
+describe("지어 넣는 문구 금지 (P-017)", () => {
+  const base = { texts: ["왕갈비탕", "10,000원", "온기 국밥"], art: "collage" as const, subject: "galbitang", industry: "Korean restaurant", aspect: "3:4" as const, price: "10,000원" };
+  it("모든 디자인 · 업종에서 감성 문구 허용이 없고 금지 문장이 들어간다", () => {
+    for (const look of FULL_LOOKS) {
+      for (const industryId of ["food", "cafe", "fitness"] as const) {
+        const p = fullPrompt({ ...base, look, industryId });
+        // 예전 사진 기법(now·plain·owner·real)은 처음부터 "다른 글은 넣지 않는다"만 있는 다른 지시문 길
+        expect(p.includes(NO_OWN_COPY) || p.includes("Do not add any other text"), `${look} ${industryId}`).toBe(true);
+        expect(p, `${look} ${industryId}`).not.toMatch(/emotional (Korean )?phrase/);
+      }
+    }
+  });
+  it("금지 문장은 원산지·재료·품질 주장까지 막는다", () => {
+    expect(NO_OWN_COPY).toMatch(/no slogans, taglines, praise or mood lines/);
+    expect(NO_OWN_COPY).toMatch(/place of origin, ingredient, recipe, freshness, facility or quality claim/);
   });
 });
 

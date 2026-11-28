@@ -15,6 +15,11 @@ describe("사장님이 적지 않은 줄 고르기", () => {
     expect(strayLines(GYM, seen)).toEqual(["✓ 부록하면 토링히", "이벤트 혜택", "서울 강남구 테헤란로"]);
   });
 
+  it("사장님이 직접 쓴 감성 문구는 고르지 않는다 (판단에 보내지 않음)", () => {
+    const own = ["몸과 마음을 녹이는 한 그릇", "왕갈비탕", "10,000원", "온기 국밥"];
+    expect(strayLines(own, ["몸과 마음을 녹이는", "한 그릇", "왕갈비탕", "10,000원", "깊고 진한 맛의 위로", "온기 국밥"])).toEqual(["깊고 진한 맛의 위로"]);
+  });
+
   it("두 줄로 꺾인 글 · 띄어쓰기가 다른 글 · 기호만 붙은 글 · 취소선 표시는 사장님 글", () => {
     const seen = ["✓ 등록하면 PT", "1회 무료", "1월 2일~1월 31일", "단단피트니스", "~279,000원", "☎ 02-000-0000"];
     expect(strayLines(GYM, seen)).toEqual([]);
@@ -43,9 +48,35 @@ describe("적지 않은 줄 판단", () => {
     expect(await strayProblems(GYM, ["✓ 부록하면 토링히", "이벤트 혜택", "서울 강남구 테헤란로"])).toEqual(["엉터리 줄: ✓ 부록하면 토링히", "넣지 않은 정보: 서울 강남구 테헤란로"]);
   });
 
-  it("감성 문구 · 구역 이름뿐이면 통과", async () => {
+  it("구역 이름뿐이면 통과", async () => {
     create.mockResolvedValue(reply([]));
-    expect(await strayProblems(GYM, ["새해엔 단단하게", "이벤트 혜택"])).toEqual([]);
+    expect(await strayProblems(GYM, ["이벤트 혜택"])).toEqual([]);
+  });
+
+  /** P-017 (2026-11-28 카피·디자인 기준집 3장 · 5장): 어느 가게에나 붙는 칭찬 줄 · 주문에 없는 원산지·품질 주장 */
+  it("지어 넣은 칭찬 줄 · 지어낸 원산지·시설 주장을 문제로 돌려준다", async () => {
+    create.mockResolvedValue(reply([{ line: 1, kind: "filler" }, { line: 2, kind: "fact" }, { line: 3, kind: "fact" }]));
+    expect(await strayProblems(GYM, ["오늘부터 달라지는 나", "국내산 장비만 사용", "최고급 운동 시설 완비", "이벤트 혜택"])).toEqual([
+      "지어 넣은 문구: 오늘부터 달라지는 나",
+      "넣지 않은 정보: 국내산 장비만 사용",
+      "넣지 않은 정보: 최고급 운동 시설 완비",
+    ]);
+  });
+
+  it("판단 지시문이 칭찬·분위기 줄과 원산지·만드는 방식·시설 주장을 고르게 하고, 감성 문구를 봐주지 않는다", async () => {
+    create.mockResolvedValue(reply([]));
+    await strayProblems(GYM, ["이벤트 혜택"]);
+    const prompt = create.mock.calls[0][0].messages[0].content as string;
+    expect(prompt).toContain("- filler:");
+    expect(prompt).toMatch(/원산지·재료·만드는 방식/);
+    expect(prompt).toMatch(/시설·품질 주장/);
+    expect(prompt).not.toContain("짧은 감성 문구");
+    expect(create.mock.calls[0][0].output_config.format.schema.properties.bad.items.properties.kind.enum).toEqual(["garbled", "fact", "filler"]);
+  });
+
+  it("모르는 종류는 버린다", async () => {
+    create.mockResolvedValue(reply([{ line: 1, kind: "mood" }]));
+    expect(await strayProblems(GYM, ["이벤트 혜택"])).toEqual([]);
   });
 
   it("판단하지 못하면 통과시키지 않는다 (글자 검사 없이 통과 금지)", async () => {
