@@ -37,9 +37,23 @@ export const PRAISE_SAMPLES: Readonly<Record<string, string>> = {
   "/create/goods/sns-fitness.webp": "체계적인 개인 맞춤 지도 · 최고급 운동 시설 완비",
 };
 
-/** 목록에 보여도 되는 견본인가 (그림이 없으면 짜임 그림이라 해당 없음) */
+/**
+ * 그림 속에 문장(새로 나왔어요 · ~해요)이 든 견본 (P-026, 2026-11-29 대표 "포스터에는 문장을 넣지 마" → 팀장 "미리보기 · 홈에서 빼고 다른 깨끗한 견본으로").
+ * 값 = 그림 속 문장 그대로 (posterLine isSentence 로 문장인지 시험). 디자인 목록 칸은 짜임 그림, 미리보기 · 홈 · 내 디자인 빈 화면은 다른 견본. 그림 0장.
+ */
+export const SENTENCE_SAMPLES: Readonly<Record<string, string>> = {
+  "/create/looks/food/sticker.webp": "새로 나왔어요",
+  "/create/situations/food-new.webp": "새로 나왔어요",
+};
+
+const has = (table: Readonly<Record<string, string>>, src: string) => Object.prototype.hasOwnProperty.call(table, src);
+/** 문장이 든 견본이 아닌가 (홈 상황 갤러리처럼 칭찬 줄 표와 따로 거를 때) */
+export function noSentence(src: string | null | undefined): boolean {
+  return !src || !has(SENTENCE_SAMPLES, src);
+}
+/** 목록에 보여도 되는 견본인가 — 칭찬 줄 · 문장이 없을 때만 (그림이 없으면 짜임 그림이라 해당 없음) */
 export function cleanSample(src: string | null | undefined): boolean {
-  return !src || !Object.prototype.hasOwnProperty.call(PRAISE_SAMPLES, src);
+  return !src || (!has(PRAISE_SAMPLES, src) && !has(SENTENCE_SAMPLES, src));
 }
 
 /**

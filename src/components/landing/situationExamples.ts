@@ -1,6 +1,7 @@
 import type { IndustryId } from "@/components/auto-banner/brief";
 import { SITUATION_REFS } from "@/components/auto-banner/fullEngine";
 import { situationsFor } from "@/components/auto-banner/situations";
+import { noSentence } from "@/components/auto-banner/agent/sampleCopy";
 
 /**
  * 첫 화면 "상황별 예시" (2026-11-20 사용자 지적 "레퍼런스 띠 위치가 캠펭과 너무 같아 베꼈다는 느낌" → 흐르는 띠 대신).
@@ -43,7 +44,8 @@ export function galleryFor(industry: IndustryId): GalleryItem[] {
           ? { id: s.id, label: s.label, src: LOOK_AS_SITUATION[s.id] as string, w: 504, h: 672 }
           : null,
     )
-    .filter((x): x is GalleryItem => x !== null)
+    // 그림 속에 문장이 든 견본은 빼기 (P-026 "포스터에는 문장을 넣지 마", sampleCopy SENTENCE_SAMPLES)
+    .filter((x): x is GalleryItem => x !== null && noSentence(x.src))
     .slice(0, GALLERY_MAX);
 }
 

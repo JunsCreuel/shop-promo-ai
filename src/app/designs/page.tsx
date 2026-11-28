@@ -42,7 +42,8 @@ export default async function DesignsPage() {
           <div className="mt-8 flex flex-col items-center rounded-panel bg-subtle px-5 py-12 md:py-16">
             {/* 예시 = 첫 화면 음식점 장과 같은 치즈 떡볶이 (2026-11-27 P-014: 예전 삼겹살 그림 속 칭찬 줄 "신선함이 살아있는, 완벽한 한 끼"는 삭제 판정) */}
             {/* eslint-disable-next-line @next/next/no-img-element -- 우리가 만든 예시 (가짜 가게) */}
-            <img src="/create/looks/food/sticker.webp" alt="" aria-hidden width={504} height={672} className="w-[180px] rounded-print shadow-object md:w-[220px]" />
+            {/* 2026-11-29 P-026: 치즈 떡볶이 그림의 "새로 나왔어요" 배지가 문장이라 첫 화면과 같은 치즈버거 견본으로 */}
+            <img src="/create/looks/food/diner.webp" alt="" aria-hidden width={504} height={672} className="w-[180px] rounded-print shadow-object md:w-[220px]" />
             <p className="mt-8 text-base text-muted">아직 만든 디자인이 없어요.</p>
             <Link href="/create" className="press mt-4 inline-flex h-12 items-center rounded-btn bg-brand-700 px-8 text-base font-semibold text-white hover:bg-brand-800 active:bg-brand-900">
               첫 홍보물 만들기

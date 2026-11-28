@@ -23,8 +23,8 @@ export type ChatGood = {
 
 export const CHAT_GOODS: readonly ChatGood[] = [
   // 2026-11-25 컨설팅 P0-4: 바로 받는 파일은 화면용 크기라 실제 비율만
-  { id: "a2", name: "포스터", spec: "세로 3:4", thumb: "/create/looks/food/bleed.webp", thumbFor: { food: "/create/looks/food/darktable.webp", cafe: "/create/looks/cafe/studio.webp", fitness: "/create/looks/fitness/promolist.webp" }, cleanFor: { default: "/create/looks/food/sticker.webp", food: "/create/looks/food/sticker.webp", cafe: "/create/looks/cafe/riso.webp" }, aspect: "aspect-[3/4]" },
-  { id: "a4", name: "전단지", spec: "A4 · 210 × 297mm", thumb: "/create/situations/cafe-order.webp", thumbFor: { food: "/create/situations/food-sale.webp", cafe: "/create/situations/cafe-order.webp", fitness: "/create/looks/fitness/promoband.webp" }, cleanFor: { food: "/create/situations/food-new.webp" }, aspect: "aspect-[210/297]" },
+  { id: "a2", name: "포스터", spec: "세로 3:4", thumb: "/create/looks/food/bleed.webp", thumbFor: { food: "/create/looks/food/darktable.webp", cafe: "/create/looks/cafe/studio.webp", fitness: "/create/looks/fitness/promolist.webp" }, cleanFor: { default: "/create/looks/food/darktable.webp", food: "/create/looks/food/darktable.webp", cafe: "/create/looks/cafe/riso.webp" }, aspect: "aspect-[3/4]" },
+  { id: "a4", name: "전단지", spec: "A4 · 210 × 297mm", thumb: "/create/situations/cafe-order.webp", thumbFor: { food: "/create/situations/food-sale.webp", cafe: "/create/situations/cafe-order.webp", fitness: "/create/looks/fitness/promoband.webp" }, cleanFor: { food: "/create/looks/food/retro.webp" }, aspect: "aspect-[210/297]" },
   { id: "web", name: "웹 광고배너", spec: "가로 16:9", thumb: "/create/goods/web-cafe.webp", thumbFor: { food: "/create/goods/web-food.webp", cafe: "/create/goods/web-cafe.webp", fitness: "/create/goods/web-fitness.webp" }, aspect: "aspect-video" },
   { id: "sns", name: "인스타 피드", spec: "1:1 · 4:5", thumb: "/create/goods/sns-food.webp", thumbFor: { food: "/create/goods/sns-food.webp", cafe: "/create/goods/sns-cafe.webp", fitness: "/create/goods/sns-fitness.webp" }, aspect: "aspect-square" },
   // 블로그 사진은 준비 중 (2026-11-28 대표 "블로그 포스팅은 추후 업데이팅, 블로그 글 자동작성부터 사진 자동생성까지 한 번에 묶어서") — /create/blog · /create/blog-photos 화면은 그대로, 입구만 닫음
@@ -83,7 +83,8 @@ const PREVIEWS: Readonly<Record<string, readonly Preview[]>> = {
     { src: "/create/looks/fitness/triptych.webp", industry: "fitness" },
   ],
   a4: [
-    { src: "/create/situations/food-new.webp", industry: "food" },
+    // 음식점 전단지 = 점심 특선 짜장면 + 탕수육 (예전 신메뉴 해물 순두부찌개 그림은 "새로 나왔어요" 문장이 있어 뺌, P-026)
+    { src: "/create/looks/food/retro.webp", industry: "food" },
     { src: "/create/situations/cafe-order.webp", industry: "cafe" },
     { src: "/create/looks/fitness/promoband.webp", industry: "fitness" },
   ],

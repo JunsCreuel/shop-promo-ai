@@ -1,10 +1,13 @@
 import { existsSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
-import { PRAISE_SAMPLES, sampleImage } from "./sampleCopy";
+import { PRAISE_SAMPLES, SENTENCE_SAMPLES, sampleImage } from "./sampleCopy";
 import { CHAT_GOODS, STARTER_GOODS, goodPreviews, goodThumb } from "./goods";
 import { INDUSTRY_PREFER, briefLooks, lookChoices } from "../fullEngine";
 import { situationById } from "../situations";
+import { isSentence } from "../posterLine";
+import { OUT } from "@/components/landing/story/outputs";
+import { GALLERY_TABS, galleryFor } from "@/components/landing/situationExamples";
 
 const good = (id: string) => CHAT_GOODS.find((g) => g.id === id)!;
 
@@ -18,7 +21,8 @@ describe("칭찬 줄 있는 견본 (sampleCopy)", () => {
     expect(sampleImage("arch", "food")).toBeNull();
     expect(sampleImage("diner", "cafe")).toBeNull();
     expect(sampleImage("minimal", "fitness")).toBeNull();
-    expect(sampleImage("sticker", "food")).toBe("/create/looks/food/sticker.webp");
+    // 스티커 배지 음식점 그림은 "새로 나왔어요" 문장이 있어 짜임 그림 (P-026)
+    expect(sampleImage("sticker", "food")).toBeNull();
     expect(sampleImage("riso", "cafe")).toBe("/create/looks/cafe/riso.webp");
     expect(sampleImage("infopanel", "fitness")).toBe("/create/looks/fitness/infopanel.webp");
   });
@@ -29,7 +33,7 @@ describe("칭찬 줄 있는 견본 (sampleCopy)", () => {
     expect(goodThumb(good("a2"), "cafe")).toBe("/create/looks/cafe/studio.webp");
     expect(goodThumb(good("a2"), "fitness")).toBe("/create/looks/fitness/promolist.webp");
     expect(goodThumb(good("a2"), "")).toBe("/create/looks/food/bleed.webp");
-    expect(goodThumb(good("a4"), "food")).toBe("/create/situations/food-new.webp");
+    expect(goodThumb(good("a4"), "food")).toBe("/create/looks/food/retro.webp");
     expect(goodThumb(good("web"), "cafe")).toBe("");
     expect(goodThumb(good("web"), "fitness")).toBe("/create/goods/web-fitness.webp");
     expect(goodThumb(good("sns"), "food")).toBe("");
@@ -74,7 +78,7 @@ describe("웹 광고배너 16:9 · 준비 중 상품", () => {
     expect(sampleImage("promohero", "fitness", "web")).toBe("/create/goods/web-fitness.webp");
     expect(sampleImage("infopanel", "fitness", "web")).toBeNull();
     expect(sampleImage("sticker", "food", "web")).toBeNull();
-    expect(sampleImage("sticker", "food", "a2")).toBe("/create/looks/food/sticker.webp");
+    expect(sampleImage("darktable", "food", "a2")).toBe("/create/looks/food/darktable.webp");
   });
 
   it("블로그 사진 · 인스타 카드배너는 준비 중", () => {
@@ -105,5 +109,28 @@ describe("상품 아이콘 미리보기 (goodPreviews)", () => {
     expect(goodPreviews("a2", "").map((s) => s.split("/")[3])).toEqual(["food", "cafe", "fitness"]);
     expect(goodPreviews("a2", "").length).toBeLessThanOrEqual(3);
     expect(goodPreviews("sns45", "cafe")[0]).toBe("/create/goods/sns-cafe.webp");
+  });
+});
+
+/** P-026 (2026-11-29 대표 "포스터에는 문장을 넣지 마" → 팀장 "문장 든 견본은 미리보기 · 홈에서 빼기"): 그림 속 문장 표에 있는 견본은 어디에도 안 보인다 */
+describe("문장 든 견본은 미리보기 금지 (SENTENCE_SAMPLES)", () => {
+  const banned = new Set(Object.keys(SENTENCE_SAMPLES));
+  const industries = ["", "food", "cafe", "fitness"] as const;
+  it("표의 그림은 실제 파일이고, 적힌 줄은 정말 문장이다 (isSentence)", () => {
+    for (const [src, line] of Object.entries(SENTENCE_SAMPLES)) {
+      expect(existsSync(join(process.cwd(), "public", src)), src).toBe(true);
+      expect(isSentence(line), line).toBe(true);
+    }
+  });
+  it("상품 아이콘 미리보기 · 상품 칸 견본 · 디자인 목록 견본에 없다", () => {
+    for (const ind of industries) {
+      for (const id of STARTER_GOODS) for (const src of goodPreviews(id, ind)) expect(banned.has(src), `${id} ${ind} ${src}`).toBe(false);
+      for (const g of CHAT_GOODS) expect(banned.has(goodThumb(g, ind)), `${g.id} ${ind}`).toBe(false);
+      for (const look of lookChoices(ind)) expect(banned.has(sampleImage(look, ind) ?? ""), `${look} ${ind}`).toBe(false);
+    }
+  });
+  it("홈 히어로 · 홈 상황 갤러리에 없다", () => {
+    for (const o of Object.values(OUT)) expect(banned.has(o.src), o.src).toBe(false);
+    for (const t of GALLERY_TABS) for (const g of galleryFor(t.id)) expect(banned.has(g.src), g.src).toBe(false);
   });
 });
