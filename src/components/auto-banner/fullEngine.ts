@@ -225,13 +225,17 @@ export function draftFrom(shop: ShopInput, copy: AiCopy | null, title: string, s
   const own = [...ownSub, ...sitPts, ...menuLines.filter((l) => !inHead(l)).slice(0, room), ...tail].filter(Boolean).map((l) => l.slice(0, OWNER_LINE_MAX));
   // AI 특징: 사장님 줄이나 앞 줄과 거의 같은 줄 · 업종 이름만 있는 줄은 뺀다 (2026-11-25 실제 사이트 헬스: "등록하면 PT 1회 무료" 다음에 "등록 시 PT 1회 무료", 그리고 "헬스·필라테스·요가")
   const aiPoints: string[] = [];
-  for (const p of (copy?.points ?? []).map((t) => t.trim())) if (p && !mentionsIndustry(p) && !inHead(p) && !own.some((o) => nearSame(o, p)) && !aiPoints.some((q) => nearSame(q, p))) aiPoints.push(p);
+  // 머리글: 사장님이 쓴 머리글이 아니면, 큰 제목과 같은 뜻만 되풀이할 때 뺀다 (2026-11-28 P-018 C12 "시즌 신메뉴" 위에 "새로 나왔어요")
+  const rawLabel = sit?.label || ((copy?.own ? copy.label : copy?.tag) ?? "").trim().slice(0, 16);
+  const label = !sit?.label && copy?.own ? rawLabel : addsNothing(rawLabel, [headline]) ? "" : rawLabel;
+  // AI 특징: 큰 제목·머리글에 없는 정보만 (같은 날 "감자 닭볶음탕 신메뉴" — 제목·머리글을 다시 읽는 줄)
+  for (const p of (copy?.points ?? []).map((t) => t.trim())) if (p && !mentionsIndustry(p) && !inHead(p) && !addsNothing(p, [headline, label]) && !own.some((o) => nearSame(o, p)) && !aiPoints.some((q) => nearSame(q, p))) aiPoints.push(p);
   // 큰 제목에 이미 있는 가격은 가격 칸에 또 넣지 않는다 (같은 날 헬스: 제목 "3개월 회원권 / 159,000원" + 가격 159,000원)
   const priceShown = price && squash(headline).includes(squash(price)) ? "" : price;
   return {
     shop: shop.name.trim().slice(0, 20) || "우리 가게",
     // 머리글은 한국어만 (영문은 글자 검사가 읽지 않아 늘 "빠진 글"이 됨): 직접 넣기면 적은 머리글, 자동이면 분석의 tag
-    label: sit?.label || ((copy?.own ? copy.label : copy?.tag) ?? "").trim().slice(0, 16),
+    label,
     headline,
     // 사장님이 적은 줄이 먼저, 세 줄까지 (없으면 AI 특징 두 줄)
     // AI 특징 가운데 사장님 줄에 이미 들어 있는 것은 뺀다 (2026-11-20 병원 시험: "국가 건강검진 · 위내시경" 다음 줄에 "국가 건강검진"이 또)
@@ -323,6 +327,32 @@ const INDUSTRY_NAMES: ReadonlySet<string> = new Set(INDUSTRY_LABELS.map(squash))
 /** 여러 업종을 묶은 칸 이름 ("헬스·필라테스·요가") — 이 이름이 든 줄은 가게가 셋 다 하는 것처럼 읽혀 뺀다 (2026-11-25 "헬스·필라테스·요가 한곳에서") */
 const INDUSTRY_GROUPS = INDUSTRY_LABELS.filter((l) => l.includes("·")).map(squash);
 const mentionsIndustry = (line: string) => INDUSTRY_NAMES.has(squash(line)) || INDUSTRY_GROUPS.some((g) => squash(line).includes(g));
+/**
+ * 같은 뜻 묶음 (2026-11-28 P-018 C12, 카피·디자인 기준집 3장 "뜻 중복": 머리글 "시즌 신메뉴" · 제목 "감자 닭볶음탕 / 새로 나왔어요" · 특징 "감자 닭볶음탕 신메뉴").
+ * 띄어쓰기를 뺀 낱말로 찾는다.
+ */
+const SAME_MEANING: readonly (readonly string[])[] = [
+  ["신메뉴", "새메뉴", "새로나왔", "출시", "신상"],
+  ["할인", "특가", "세일"],
+  ["오픈", "개업", "새로열"],
+  ["휴무", "휴진", "쉬어요", "쉽니다"],
+];
+/** 머리글에 흔히 붙는 빈 말 — 이것만 남으면 더하는 정보가 없다 */
+const EMPTY_WORDS = ["시즌", "기념", "안내", "소식", "알림", "이벤트"];
+/**
+ * 이 줄이 다른 줄(큰 제목 등)에 없는 정보를 더하는지: 다른 줄에 있는 낱말(두 자 넘게) · 다른 줄에 나온 뜻 묶음의 말 · 빈 말을 빼고
+ * 한글·영문·숫자가 두 자 안 남으면 더하는 것이 없다 ("배달·포장 안내" / "배달·포장 주문 받아요" → 뺌, "단체·회식 예약" / "회식 20명까지 예약 받아요" → 남김).
+ */
+export function addsNothing(line: string, others: string[]): boolean {
+  const other = squash(others.join(" "));
+  let rest = squash(line);
+  if (!rest) return false;
+  for (const g of SAME_MEANING) if (g.some((w) => other.includes(w))) for (const w of g) rest = rest.split(w).join("");
+  const words = others.flatMap((o) => o.split(/[\s·,/]+/)).map(squash).filter((w) => w.length >= 2).sort((a, b) => b.length - a.length);
+  for (const w of [...words, ...EMPTY_WORDS]) rest = rest.split(w).join("");
+  return rest.replace(/[^가-힣A-Za-z0-9]/g, "").length < 2;
+}
+
 /**
  * 거의 같은 줄 (2026-11-25 "등록하면 PT 1회 무료" ≈ "등록 시 PT 1회 무료"): 한쪽이 다른 쪽을 품거나,
  * 숫자가 같고 두 글자씩 묶음이 70% 넘게 겹치면 ("AI 특징 하나"·"AI 특징 둘"은 67%라 다른 줄). 숫자가 다르면 비슷해도 다른 줄 (1회 ≠ 2회).

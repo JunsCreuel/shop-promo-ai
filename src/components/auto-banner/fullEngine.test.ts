@@ -3,7 +3,7 @@ import { DRAFT_PALETTES, draftTexts, layoutDraft } from "@/components/admin/full
 import { EMPTY_SHOP } from "./options";
 import { ownCopy, EMPTY_OWN, INDUSTRIES } from "./brief";
 import { existsSync } from "node:fs";
-import { photoFirstLooks, CUSTOMER_LOOKS, DEFAULT_LOOKS, FULL_SIZE_ASPECT, FULL_SIZE_IDS, EXTRA_LOOKS, INDUSTRY_AVOID, INDUSTRY_LOOKS, INDUSTRY_LOOK_REFS, INDUSTRY_PREFER, LOOK_FAMILY, LOOK_INFO, gridItems, gridTexts, lookChoices, lookTexts, draftFrom, isCustomerLook, isFullSize, lookImage, MOODS, moodLooks, moodOf, briefLooks, ownerLines, pickTitle, SITUATION_REFS, situationThumbs, slotLooks } from "./fullEngine";
+import { addsNothing, photoFirstLooks, CUSTOMER_LOOKS, DEFAULT_LOOKS, FULL_SIZE_ASPECT, FULL_SIZE_IDS, EXTRA_LOOKS, INDUSTRY_AVOID, INDUSTRY_LOOKS, INDUSTRY_LOOK_REFS, INDUSTRY_PREFER, LOOK_FAMILY, LOOK_INFO, gridItems, gridTexts, lookChoices, lookTexts, draftFrom, isCustomerLook, isFullSize, lookImage, MOODS, moodLooks, moodOf, briefLooks, ownerLines, pickTitle, SITUATION_REFS, situationThumbs, slotLooks } from "./fullEngine";
 import { TECH_LOOKS } from "@/components/admin/fullDraft";
 import { DRAFT_SIZES } from "@/components/admin/fullDraft";
 import { sizeById } from "@/components/banner-editor/templates";
@@ -372,5 +372,33 @@ describe("격자 카탈로그", () => {
     expect(t).toEqual(expect.arrayContaining(["이달의 아트", "12월 31일까지", "레드 체크", "누드 그라데이션", "진주 포인트", "55,000원", "45,000원", "손끝 노트"]));
     expect(t.filter((x) => x === "55,000원")).toHaveLength(1);
     expect(gridTexts(d, [])).toContain("레드 체크 55,000원");
+  });
+});
+
+/** P-018 C12 (2026-11-28 팀장 점검, 기준집 3장 "뜻 중복"): 머리글 · 큰 제목 · 특징이 같은 뜻("신메뉴")을 세 번 */
+describe("머리글·제목·특징이 같은 뜻을 되풀이하지 않는다", () => {
+  const shop = { ...EMPTY_SHOP, name: "골목솥", menus: [{ name: "감자 닭볶음탕", price: "29000" }] };
+  it("분석 머리글 '시즌 신메뉴' · 특징 '감자 닭볶음탕 신메뉴'는 제목 '새로 나왔어요'와 같은 뜻이라 빼고, 새 정보 줄은 남긴다", () => {
+    const d = draftFrom(shop, { label: "", tag: "시즌 신메뉴", titles: ["감자 닭볶음탕\n새로 나왔어요"], subs: [], points: ["감자 닭볶음탕 신메뉴", "2인 기준 한 냄비"] }, "감자 닭볶음탕\n새로 나왔어요");
+    expect(d.label).toBe("");
+    expect(d.headline).toBe("감자 닭볶음탕\n새로 나왔어요");
+    expect(d.points).toBe("2인 기준 한 냄비");
+    expect(draftTexts(d).join(" ").match(/신메뉴|새로 나왔/g)).toHaveLength(1);
+  });
+  it("상황 이름 머리글도 제목과 같은 뜻이면 빼고, 다른 정보가 있으면 남긴다", () => {
+    const sit = (label: string) => ({ label, points: [], values: [] });
+    expect(draftFrom(shop, null, "감자 닭볶음탕\n새로 나왔어요", sit("신메뉴 출시")).label).toBe("");
+    expect(draftFrom(shop, null, "감자 닭볶음탕\n3,000원 할인", sit("신메뉴 할인")).label).toBe("신메뉴 할인");
+  });
+  it("기준집 예시: 둘째 줄이 첫 줄을 다시 읽으면 더하는 것 없음, 새 정보(수용 인원)가 있으면 남김", () => {
+    expect(addsNothing("배달·포장 안내", ["배달·포장 주문 받아요"])).toBe(true);
+    expect(addsNothing("단체·회식 예약", ["회식 20명까지 예약 받아요"])).toBe(false);
+    expect(addsNothing("2인 기준 한 냄비", ["감자 닭볶음탕 새로 나왔어요"])).toBe(false);
+    expect(addsNothing("12월 한정", ["생딸기 라떼"])).toBe(false);
+    expect(addsNothing("", ["생딸기 라떼"])).toBe(false);
+  });
+  it("사장님이 직접 쓴 머리글은 제목과 같은 뜻이어도 그대로", () => {
+    const own = ownCopy({ ...EMPTY_OWN, label: "신메뉴", title: "감자 닭볶음탕\n새로 나왔어요" });
+    expect(draftFrom(shop, own, own.titles[0] ?? "").label).toBe("신메뉴");
   });
 });
