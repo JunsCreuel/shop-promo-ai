@@ -12,6 +12,7 @@ import { detachAt } from "@/lib/auto/fullResSplit";
 /**
  * POST /api/auto/detach — 편집기 "고치기 · 이것도 떼기" (2026-11-19, 50크레딧 사용자 선택).
  * 배경 그림 + 누른 자리(원본 좌표) → 그 물건을 원본 크기로 오린 새 레이어 + 그 자리를 지우고 메운 배경. 물건을 못 찾거나 실패하면 돌려준다.
+ * 2026-11-28 대표 결정(P-016) "물건 떼기 그냥 없애": 손님 화면에서 뺐고 이 API 는 관리자만 (지우기는 따로 여쭘, 목록 docs/agents/round1/P-016-edit-mode.md).
  */
 const PER_IP_PER_DAY = 150;
 const GLOBAL_PER_DAY = 4000;
@@ -27,7 +28,7 @@ export const maxDuration = 120;
 
 export async function POST(request: Request) {
   let charge: Charge | null = null;
-  const user = await requireApiUser().catch((e) => e as Error);
+  const user = await requireApiUser("manager").catch((e) => e as Error);
   try {
     if (user instanceof Error) throw user;
     const body = await readJson(request, bodySchema);

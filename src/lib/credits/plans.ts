@@ -302,7 +302,7 @@ export const CREDIT_USES: { label: string; credits: number }[] = [
   { label: "무료 체험 홍보물 (디자인 2개 중 고르기, 무료 체험에만)", credits: CREDIT_COST.fullTrial },
   { label: "이 시안 다시 만들기 (한 장)", credits: CREDIT_COST.redraw },
   { label: "글자·위치 수정하기 (한 장, 물건·글자를 따로 옮기고 고치기 · 한 번 연 장은 다시 무료)", credits: CREDIT_COST.split },
-  { label: "고치기 화면 · 사진 속 물건 따로 옮기기 (누른 물건 하나)", credits: CREDIT_COST.detach },
+  // "고치기 화면 · 사진 속 물건 따로 옮기기"(detach)는 2026-11-28 대표 결정으로 뺌 (P-016, 손님 화면에 없음)
   // 사진 편집기 (2026-11-20 P-030)
   { label: "사진 편집 · 배경 지우기 (상품만 오리기)", credits: CREDIT_COST.photoCut },
   { label: "사진 편집 · 선명하게 (화질 올리기)", credits: CREDIT_COST.photoSharp },

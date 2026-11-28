@@ -29,8 +29,6 @@ import { WATERMARK_BG, addWatermark } from "./watermark";
 import { InlineText } from "../auto-banner/LiveCanvas";
 import { perkLabel } from "@/lib/credits/plans";
 import { useSaveFiles } from "@/components/ui/saveFiles";
-import { FixOverlay, type FixTool } from "./FixTools";
-import { elapsedLabel } from "../auto-banner/makeSteps";
 import { blobFrom } from "@/lib/blobFrom";
 
 /** 그라데이션 글자를 처음 켤 때 끝 색 (브랜드 주황, 칸에서 바로 바꿀 수 있다) */
@@ -60,7 +58,7 @@ const FRAME_SHAPES = [
 ] as const;
 
 const DEFAULT_SIZE = BANNER_SIZES.find((s) => s.id === "a3") ?? BANNER_SIZES[0];
-type Panel = "template" | "text" | "photo" | "background" | "size" | "fix";
+type Panel = "template" | "text" | "photo" | "background" | "size";
 const PANELS: { id: Panel; label: string; icon: React.ReactNode }[] = [
   { id: "template", label: "템플릿", icon: <svg viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth={1.7} strokeLinecap="round" strokeLinejoin="round" aria-hidden><rect x="3" y="3" width="7" height="9" rx="1.5" /><rect x="14" y="3" width="7" height="5" rx="1.5" /><rect x="14" y="12" width="7" height="9" rx="1.5" /><rect x="3" y="16" width="7" height="5" rx="1.5" /></svg> },
   { id: "text", label: "글자 넣기", icon: <svg viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth={1.7} strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d="M5 6V4h14v2M12 4v16M9 20h6" /></svg> },
@@ -71,13 +69,6 @@ const PANELS: { id: Panel; label: string; icon: React.ReactNode }[] = [
 /** 나눈 디자인의 크기 패널에서 뺄 크기 (주문서 목록에서 뺀 X배너·현수막) */
 const SPLIT_HIDDEN_SIZES: ReadonlySet<string> = new Set(["xbanner", "banner3000", "banner5000"]);
 
-/** 고치기 (원본 크기로 나눈 디자인에만, 2026-11-19 이것도 떼기 · 지우개는 2026-11-20 사용자 지시로 뺌) */
-const FIX_PANEL: { id: Panel; label: string; icon: React.ReactNode } = {
-  id: "fix",
-  // 2026-11-25 P-001 #24: "고치기"는 하는 일이 안 보였음 (안에는 물건 떼기 하나)
-  label: "물건 떼기",
-  icon: <svg viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth={1.7} strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d="m15 5 4 4L9 19H5v-4L15 5Z" /><path d="M13 7l4 4" /></svg>,
-};
 
 function blobToDataUrl(b: Blob): Promise<string> {
   return new Promise((resolve, reject) => {
@@ -501,11 +492,10 @@ export default function BannerEditor({
     else setBackground(color);
   }
 
-  /** 누른 레이어 고르기. 나눈 디자인의 배경 판은 고르지 않고 누른 자리를 기억한다 → 위 도구 줄 "여기 물건 떼어 옮기기" */
+  /** 누른 레이어 고르기. 나눈 디자인의 배경 판(잠김)은 고르지 않는다 (P-016 2026-11-28 대표: 물건 떼기 없앰) */
   function selectLayer(id: string) {
     if (id === "plate" && plate) {
       setSelectedId(null);
-      setPickAt(fixBusy ? null : (stageRef.current?.getRelativePointerPosition() ?? null));
       return;
     }
     setSelectedId(id);
@@ -515,63 +505,12 @@ export default function BannerEditor({
   ));
   const editLayer = layers.find((l) => l.id === editing && l.kind === "text") as TextLayer | undefined;
 
-  // ── 고치기: 이것도 떼기 (원본 크기로 나눈 디자인의 배경 판 "plate" 에만, 지우개는 2026-11-20 사용자 지시 "지우개는 없애고 오브제를 이동하는 정도로만"으로 뺌) ──
+  // 원본 크기로 나눈 디자인의 배경 판 (수정 화면). 물건 떼기는 2026-11-28 대표 결정으로 손님 화면에서 뺌 (P-016, 서버 /api/auto/detach 는 관리자만)
   const plate = layers.find((l) => l.id === "plate" && l.kind === "image" && l.locked) as (Layer & { kind: "image"; src: string | null }) | undefined;
   // 나눈 디자인(그림 AI 로 그린 새 홍보물)에는 코드 템플릿을 보이지 않는다 — 고르면 그린 디자인이 코드 틀로 바뀜 (2026-11-25 팀장 결정, P-001 #25)
-  const panels = plate ? [...PANELS.filter((p) => p.id !== "template"), FIX_PANEL] : PANELS;
+  const panels = plate ? PANELS.filter((p) => p.id !== "template") : PANELS;
   // 버튼 꼬리 "· 1번 사용" (손님 화면 단위 = 이용 횟수, 관리자는 안 붙임)
   const usedTail = (what: string) => (unlimited ? "" : ` · ${what} 사용`);
-  // 배경 판을 누른 자리: "여기 물건 떼어 옮기기"를 위 도구 줄에 (2026-11-25 P-004: 물건을 눌러도 아무 일이 없고, 떼기는 왼쪽 "고치기" 안에 숨어 있었음)
-  const [pickAt, setPickAt] = useState<{ x: number; y: number } | null>(null);
-  useEffect(() => {
-    if (selectedId) setPickAt(null);
-  }, [selectedId]);
-  const [fixTool, setFixTool] = useState<FixTool>(null);
-  const [fixBusy, setFixBusy] = useState<{ kind: "detach"; at: number } | null>(null);
-  const [fixMsg, setFixMsg] = useState<string | null>(null);
-  const [fixNow, setFixNow] = useState(() => Date.now());
-  useEffect(() => {
-    if (!fixBusy) return;
-    const t = window.setInterval(() => setFixNow(Date.now()), 1000);
-    return () => window.clearInterval(t);
-  }, [fixBusy]);
-  const tool: FixTool = panel === "fix" && !fixBusy ? fixTool : null;
-
-  async function plateData(): Promise<string | null> {
-    if (!plate?.src) return null;
-    return blobToDataUrl(await blobFrom(plate.src));
-  }
-
-  async function detachNow(x: number, y: number) {
-    if (!plate || fixBusy) return;
-    setFixBusy({ kind: "detach", at: Date.now() });
-    setFixNow(Date.now());
-    setFixMsg(null);
-    try {
-      const image = await plateData();
-      if (!image) return;
-      const res = await fetch("/api/auto/detach", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ image, x: Math.round(x), y: Math.round(y) }) });
-      const data = (await res.json().catch(() => null)) as { ok?: boolean; plate?: string; layer?: { image: string; x: number; y: number; w: number; h: number }; message?: string } | null;
-      if (!res.ok || !data?.ok || !data.plate || !data.layer) return setFixMsg(data?.message ?? "떼지 못했어요.");
-      const { layer, plate: nextPlate } = data;
-      flushHistory();
-      const id = `obj-d${Date.now()}`;
-      // 새 레이어는 배경 바로 위 (다른 물건·글자 아래), 배경 판은 뗀 자리를 메운 것으로
-      setLayers((prev) => {
-        const i = prev.findIndex((l) => l.id === "plate");
-        const next = prev.map((l) => (l.id === "plate" ? ({ ...l, src: nextPlate } as Layer) : l));
-        next.splice(i + 1, 0, { id, kind: "image", src: layer.image, x: layer.x, y: layer.y, width: layer.w, height: layer.h } as Layer);
-        return next;
-      });
-      setFixTool(null);
-      setSelectedId(id);
-    } catch {
-      setFixMsg("연결이 끊겼어요.");
-    } finally {
-      setFixBusy(null);
-    }
-  }
-
   function addTextPreset(p: Partial<TextLayer>) {
     flushHistory();
     const id = `text-${Date.now()}`;
@@ -803,21 +742,6 @@ export default function BannerEditor({
                 <ColorRow value={bgColor} onChange={setBg} />
               </div>
             )}
-            {panel === "fix" && plate && (
-              <div className="space-y-6">
-                <section className="space-y-3">
-                  <h3 className="text-sm font-bold">사진 속 물건 따로 옮기기</h3>
-                  <button type="button" onClick={() => setFixTool((t) => (t === "pick" ? null : "pick"))} disabled={Boolean(fixBusy)} aria-pressed={fixTool === "pick"} className={`press w-full rounded-btn border px-3 py-2.5 text-sm ${fixTool === "pick" ? "border-ink bg-ink text-white" : "border-line hover:bg-subtle"}`}>
-                    {fixBusy?.kind === "detach" ? `떼는 중 · ${elapsedLabel(fixNow - fixBusy.at)}` : fixTool === "pick" ? "뗄 물건을 누르세요" : `물건 고르기${usedTail("1번")}`}
-                  </button>
-                </section>
-                {fixMsg && (
-                  <p className="text-sm text-danger" role="alert">
-                    {fixMsg}
-                  </p>
-                )}
-              </div>
-            )}
             {panel === "size" && (
               <div className="space-y-4">
                 {(["print", "online"] as const).map((g) => (
@@ -949,19 +873,6 @@ export default function BannerEditor({
                 ))}
               </div>
             )}
-            {/* 배경 판을 누른 자리: 그 물건을 떼어 따로 옮기기 (누르기 전에 무엇이 줄어드는지) */}
-            {!selected && pickAt && plate && (
-              <div className="flex shrink-0 items-center gap-2">
-                <button type="button" onClick={() => { const p = pickAt; setPickAt(null); void detachNow(p.x, p.y); }} className="press h-9 shrink-0 whitespace-nowrap rounded-btn bg-ink px-3 text-sm font-semibold text-white hover:bg-ink/90">
-                  {`여기 물건 떼어 옮기기${usedTail("1번")}`}
-                </button>
-                <button type="button" onClick={() => setPickAt(null)} className="press h-9 shrink-0 rounded-btn px-2.5 text-sm text-body hover:bg-subtle">
-                  취소
-                </button>
-              </div>
-            )}
-            {!selected && fixBusy && <span className="shrink-0 text-sm text-muted">{`떼는 중 · ${elapsedLabel(fixNow - fixBusy.at)}`}</span>}
-            {!selected && fixMsg && <span className="shrink-0 text-sm text-danger">{fixMsg}</span>}
           </div>
 
           <div
@@ -995,14 +906,8 @@ export default function BannerEditor({
                     width={size.width}
                     height={size.height}
                     fill={background}
-                    onClick={() => {
-                      setSelectedId(null);
-                      setPickAt(null);
-                    }}
-                    onTap={() => {
-                      setSelectedId(null);
-                      setPickAt(null);
-                    }}
+                    onClick={() => setSelectedId(null)}
+                    onTap={() => setSelectedId(null)}
                   />
                   {canvas}
                   <Transformer
@@ -1018,17 +923,8 @@ export default function BannerEditor({
                 </SharpLayer>
               </Stage>
               {watermark && <div aria-hidden className="pointer-events-none absolute inset-0" style={{ backgroundImage: WATERMARK_BG }} />}
-              <FixOverlay tool={tool} w={size.width} h={size.height} scale={scale} onPick={(x, y) => void detachNow(x, y)} />
               {/* 내 디자인을 읽는 동안 (빈 판 대신) */}
               {!ready && <span className="absolute inset-0 flex items-center justify-center bg-white text-sm text-muted">불러오는 중…</span>}
-              {/* 누른 자리 표시 (떼어 옮길 물건) */}
-              {pickAt && !selected && (
-                <span
-                  aria-hidden
-                  className="pointer-events-none absolute h-7 w-7 -translate-x-1/2 -translate-y-1/2 rounded-full border-[3px] border-white bg-ink/30 shadow-object"
-                  style={{ left: pickAt.x * scale, top: pickAt.y * scale }}
-                />
-              )}
               {editLayer && (
                 <InlineText
                   key={editLayer.id}
