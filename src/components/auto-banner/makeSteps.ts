@@ -51,6 +51,41 @@ export function makeSteps(p: MakeInput): Step[] {
   return steps;
 }
 
+/**
+ * 기다리는 화면 위 세 칸 (P-020 B, 대표 문서 3 "글 쓰는 중 → 그림 그리는 중 → 검사 중"): 아래 단계 목록을 셋으로 묶은 것 — 따로 시간을 재지 않는다.
+ * 그리기와 가격·글자 검사는 서버 한 번(/api/auto/full)이라 화면이 따로 알 수 없어서, 검사를 통과한 첫 장이 오면 "검사 중", 다 오면 "검사 통과".
+ * 손님이 고를 차례면 그 칸이 ask (글만 고르면 글 칸, 사진과 글을 고르면 그림 칸).
+ */
+export type Stage = { id: "write" | "draw" | "check"; label: string; state: StepState };
+export function makeStages(steps: readonly Step[]): Stage[] {
+  const get = (id: string) => steps.find((s) => s.id === id);
+  const plan = get("plan");
+  const research = get("research");
+  const photo = get("photo");
+  const pick = get("pick");
+  const draw = get("draw");
+  const pickingCopy = pick?.label.startsWith("들어갈 글");
+  const writeState: StepState = pick && pickingCopy ? "ask" : plan?.state === "fail" ? "fail" : plan?.state === "done" ? "done" : research?.state === "doing" || plan?.state === "doing" ? "doing" : "wait";
+  const slots = draw?.sub ?? null;
+  const ok = slots?.filter((x) => x.state === "done").length ?? 0;
+  const busy = Boolean(slots?.some((x) => x.state === "doing"));
+  const drawState: StepState =
+    pick && !pickingCopy ? "ask" : draw?.state === "fail" || (photo?.state === "fail" && !slots) ? "fail" : slots ? (busy ? "doing" : "done") : photo?.state === "doing" ? "doing" : photo?.state === "done" && !pick ? "doing" : "wait";
+  const checkState: StepState = !slots ? (draw?.state === "fail" ? "fail" : "wait") : busy ? (ok > 0 ? "doing" : "wait") : ok > 0 ? "done" : "fail";
+  const LABEL: Record<Stage["id"], Partial<Record<StepState, string>> & { base: string }> = {
+    write: { base: "글 쓰기", doing: "글 쓰는 중", done: "글 완성", ask: "글 고르는 중" },
+    draw: { base: "그림 그리기", doing: "그림 그리는 중", done: "그림 완성", ask: "사진 고르는 중" },
+    check: { base: "가격·글자 검사", doing: "검사 중", done: "검사 통과" },
+  };
+  return (
+    [
+      ["write", writeState],
+      ["draw", drawState],
+      ["check", checkState],
+    ] as const
+  ).map(([id, state]) => ({ id, state, label: LABEL[id][state] ?? LABEL[id].base }));
+}
+
 /** 걸린 시간 "0:12" · "1:05" */
 export function elapsedLabel(ms: number): string {
   const s = Math.max(0, Math.floor(ms / 1000));

@@ -14,6 +14,7 @@ import type { IndustryId } from "./brief";
 import { blobFrom } from "@/lib/blobFrom";
 import { PhotoFirst } from "./PhotoFirst";
 import { fullRenderBody } from "./fullBody";
+import { ResultSteps } from "./ResultSteps";
 
 /**
  * 새 홍보물 결과 (2026-11-19 손님 화면 연결): 서로 다른 기법 4장(무료 체험 2장)을 그리고 오는 대로 보여 준다.
@@ -220,6 +221,11 @@ export function FullResults({ job, saved, unlimited = false, initialFix, onCredi
   // 화면에 보이는 글 고치기 칸용 (그리기·저장은 위 ref 를 읽는다)
   const [textNow, setTextNow] = useState(text.current);
   const [fixing, setFixing] = useState(() => initialFix !== undefined && Boolean(saved?.[initialFix]));
+  // 결과 화면 위 세 칸 (P-020 B 디자인·UX팀, 팀장 승인 범위): 다운로드를 한 번 눌렀는지 + 누르면 갈 자리 셋 (그리기·저장·차감과 무관)
+  const [downloaded, setDownloaded] = useState(false);
+  const stageRef = useRef<HTMLDivElement>(null);
+  const actionsRef = useRef<HTMLElement>(null);
+  const downloadRef = useRef<HTMLDivElement>(null);
   // 무엇을 고칠까요? → 글 고치기로 왔으면 글 칸을 화면에 (휴대폰은 큰 그림 아래라 안 보였음, P-016 구조 5 W6)
   const fixRef = useRef<HTMLDivElement>(null);
   useEffect(() => {
@@ -317,6 +323,12 @@ export function FullResults({ job, saved, unlimited = false, initialFix, onCredi
   const done = slots.flatMap((x, i) => (x.status === "done" ? [i] : []));
   // 2026-11-25 P-001 #19: 둘 다 완성돼도 처음 화면엔 다운로드가 없어 "골라서 다운로드"인 줄 몰랐다 → 다 그려지면 첫 완성 칸을 골라 둔다 (다른 칸을 누르면 바뀜)
   const picked = chosen ?? (!busy && done.length > 0 ? done[0] : null);
+  // 0 시안 고르기(아직 손님이 고르지 않음) · 1 고치기(고름 · 글 고치기 열림) · 2 다운로드(한 번 받음)
+  const stage: 0 | 1 | 2 = downloaded ? 2 : chosen !== null || fixing ? 1 : 0;
+  function goStep(i: 0 | 1 | 2) {
+    const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    [stageRef, actionsRef, downloadRef][i].current?.scrollIntoView({ behavior: reduce ? "auto" : "smooth", block: "center" });
+  }
   // 손님 화면 단위 = 이용 횟수 (2026-11-25 팀장 결정, P-003 7장 대안 A): 버튼에 "· N번 사용", 관리자는 붙이지 않음.
   // 무료 체험은 체험 한 건 뒤 남는 몫이 없어 누르기 전에 잠금 (P-003 5장 4)
   const trial = job.watermark && !unlimited;
@@ -359,12 +371,14 @@ export function FullResults({ job, saved, unlimited = false, initialFix, onCredi
 
   /** 그 칸의 다른 크기 결과 받기 */
   async function downloadSize(i: number, aspect: string, url: string) {
+    setDownloaded(true);
     countView(i);
     const name = `${job.shopName || "promo"}-${LOOK_INFO[slots[i].look].name}-${aspect.replace(":", "x")}${job.watermark ? "-preview" : ""}.jpg`.replace(/\s+/g, "-");
     await save([{ blob: await blobFrom(url), name }]);
   }
 
   async function download(i: number) {
+    setDownloaded(true);
     const s = slots[i];
     if (!s?.image) return;
     // 무료 체험 그림은 서버가 이미 표시를 박았다 (화면에서 다시 얹지 않음). 고친 모습이 있으면 그것을
@@ -399,8 +413,9 @@ export function FullResults({ job, saved, unlimited = false, initialFix, onCredi
 
   return (
     <div className="space-y-5">
+      <ResultSteps stage={stage} onGo={goStep} />
       {/* 결과물 무대 (DESIGN.md: subtle 위 종이 처리 · 기울이지 않음). 큰 그림 → 작은 시안 줄 */}
-      <div className="rounded-panel bg-subtle p-4 sm:p-6">
+      <div ref={stageRef} className="scroll-mt-20 rounded-panel bg-subtle p-4 sm:p-6">
         {sel && (
           <div className="mx-auto max-w-[440px]">
             {ready ? (
@@ -481,7 +496,7 @@ export function FullResults({ job, saved, unlimited = false, initialFix, onCredi
 
       {/* 고른 시안: 이름 → 글 고치기 · 수정하기(보조) → 이 시안 다시 만들기(글자 버튼). 다운로드는 아래 띠 하나. 이름은 디자인·UX팀 p016-structure.md 이름 표(W2·W4·W6)와 같게 */}
       {sel && !allFailed && (
-        <section className="space-y-3">
+        <section ref={actionsRef} className="space-y-3">
           <p className="text-base font-semibold text-ink">{LOOK_INFO[sel.look].name}</p>
           {/* 글 고치기 (P-016 2026-11-28 대표 승인): "이 글로 만들까요?" 칸을 그 자리에 열고, 고친 글로 이 시안을 다시 그린다 — 이 시안 다시 만들기와 같은 1번 */}
           {ready && view !== null && !fixing && (
@@ -566,7 +581,7 @@ export function FullResults({ job, saved, unlimited = false, initialFix, onCredi
 
       {/* 다운로드 = 주 버튼 하나. 휴대폰은 늘 화면 바닥 (만들기 1단계 띠와 같은 자리), 넓으면 이 자리 */}
       {ready && view !== null && (
-        <div className="fixed inset-x-0 bottom-0 z-10 flex items-center gap-3 border-t border-line bg-white px-5 pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-3 md:static md:border-0 md:p-0">
+        <div ref={downloadRef} className="fixed inset-x-0 bottom-0 z-10 flex items-center gap-3 border-t border-line bg-white px-5 pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-3 md:static md:border-0 md:p-0">
           {retry}
           <button
             type="button"

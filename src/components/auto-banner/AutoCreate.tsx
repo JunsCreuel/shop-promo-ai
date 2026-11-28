@@ -32,6 +32,7 @@ import { MakeProgress } from "./MakeProgress";
 import { makeSteps, type PhotoSetState, type SlotState } from "./makeSteps";
 import { FullResults, type FullJob } from "./FullResults";
 import { DesignPanel } from "./agent/DesignPanel";
+import { OrderSummary } from "./agent/OrderSummary";
 import { accountOf, makeUseLabel, remainLabel, usedTail, type Account } from "./usage";
 import { TRIAL_LOCK_LABEL, trialLocked } from "@/lib/credits/trialLock";
 import { firstShown, fullJobFromDesign } from "./fullSave";
@@ -1272,155 +1273,165 @@ export default function AutoCreate({ initialName = "", initialIndustry = "", per
   }
 
   return (
-    <div key="result" ref={topRef} className="lg:h-full lg:overflow-y-auto">
-      <div className="mx-auto max-w-[880px] space-y-8 px-5 pb-24 pt-6 xl:pt-8">
-        <div className="flex items-center justify-between gap-3">
-          <button type="button" onClick={() => setStep("form")} className="press -ml-2 inline-flex h-10 items-center gap-1 rounded-btn pl-1 pr-3 text-sm font-semibold text-body hover:bg-subtle hover:text-ink">
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
-              <path d="m15 18-6-6 6-6" />
-            </svg>
-            내용 고치기
-          </button>
-          {credit}
-        </div>
-        {outOfCredits}
-        {parsed && (research || ai.status !== "idle") && (
-          <div className="space-y-3">
-            {/* 새 엔진 상품은 만드는 과정 패널이 "찾는 중·만드는 중"을 보여 주므로 여기서는 결과만 */}
-            {!(make && research?.status === "loading") && <ResearchStatus state={research} />}
-            {/* 분석이 실패하면 진행 패널만 멈춰 있고 이유가 안 보였음 (2026-11-20) → 실패·꺼짐은 늘 보여 주고 다시 시도 */}
-            {/* 새 엔진 상품(make)은 분석 실패·꺼짐을 진행 패널이 "디자인을 시작하지 못했어요 · 다시 시도"로 보인다
-                (P-013 점검: 여기 "기본 배치로 만들었어요"·"간단 읽기로 만든 시안"은 새 엔진에선 아무것도 안 그려져 틀린 말이었음) */}
-            {!(make && (ai.status === "loading" || ai.status === "off" || ai.status === "error")) && <AiStatus ai={ai} onRetry={submit} />}
+    <div key="result" ref={topRef} className="lg:h-full lg:overflow-y-auto xl:flex xl:overflow-hidden">
+      {/* P-020 B · P-019 ③ (대표 문서 3 "결과물을 작업 화면 안에 — 왼쪽 작은 설정 · 가운데 큰 시안"): 넓은 화면 = 왼쪽 좁은 칸(적은 내용 · 만드는 과정) + 오른쪽 넓은 작업 칸(시안). 휴대폰은 위아래 한 줄 */}
+      <div className="xl:h-full xl:w-[400px] xl:shrink-0 xl:overflow-y-auto xl:border-r xl:border-line-soft 2xl:w-[440px]">
+        <div className="mx-auto max-w-[880px] space-y-8 px-5 pt-6 xl:space-y-6 xl:px-6 xl:pb-10 xl:pt-8">
+          <div className="flex items-center justify-between gap-3">
+            <button type="button" onClick={() => setStep("form")} className="press -ml-2 inline-flex h-10 items-center gap-1 rounded-btn pl-1 pr-3 text-sm font-semibold text-body hover:bg-subtle hover:text-ink">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+                <path d="m15 18-6-6 6-6" />
+              </svg>
+              내용 고치기
+            </button>
+            {credit}
           </div>
-        )}
-        {make && (
-          <MakeProgress
-            summary={make.summary}
-            startedAt={make.at}
-            pausedAt={make.pausedAt}
-            onRetry={submit}
-            failMsg={ai.status === "error" ? ai.message : undefined}
-            steps={makeSteps({
-              photos: make.photos,
-              research: research?.status ?? null,
-              analyzing: ai.status === "loading",
-              analyzed: ai.status === "done",
-              planFailed: ai.status === "error" || ai.status === "off",
-              photoSet,
-              picking: make.pausedAt ? (photoPrep?.photos ? "photo" : "copy") : null,
-              // ③ 처음 그리는 칸만, "2개 더"를 누르면 그 칸까지
-              slots: fullJob ? fullJob.looks.slice(0, Math.max(firstShown(fullJob.looks.length), slotStates?.length ?? 0)).map((look, i) => ({ name: LOOK_INFO[look].name, state: slotStates?.[i] ?? "loading" })) : null,
-            })}
-          />
-        )}
-        {/* 3 확인 (사진·글 고르기) — 주문서의 1 고르기 · 2 내용 적기에 이어서 (2026-11-25 P-002) */}
-        {photoPrep && !fullJob && (
-          <PhotoFirst
-            key={photoPrep.job.id}
-            job={photoPrep.job}
-            withPhotos={photoPrep.photos}
-            onPhotoState={(s) => {
-              setPhotoSet(s === "skip" ? null : s);
-              // 사진 2장이 나오면 손님이 고를 차례 → 시계를 멈춰 둔다 (B9)
-              if (s !== "skip") setMake((m) => (m && !m.pausedAt ? { ...m, pausedAt: Date.now() } : m));
-            }}
-            onDone={(j) => {
-              setPhotoPrep(null);
-              // 그리기 시작 → 이어서 할 주문은 지운다 (그린 것은 내 디자인에 저장됨)
-              clearPendingOrder();
-              // 한 시계 (B9): 고르는 동안 멈춘 만큼 시작 시각을 늦춰, 멈춘 자리부터 이어 센다 (예전 = 여기서 0 부터 다시)
-              setMake((m) => (m ? { ...m, at: m.at + (m.pausedAt ? Date.now() - m.pausedAt : 0), pausedAt: undefined } : m));
-              setFullJob(j);
-            }}
-          />
-        )}
-        {fullJob && (
-          <section className="space-y-4">
-            <h2 className="text-xl font-bold">{SIZE_SHORT[fullJob.sizeId] ?? ""}</h2>
-            <FullResults
-              key={fullJob.id}
-              job={fullJob}
-              saved={fullSaved}
-              unlimited={Boolean(initialCredits?.unlimited)}
-              onCredits={(c) => setCredits({ balance: c, out: false })}
-              onSaved={(id) => setSavedId(id)}
-              onProgress={(st) => {
-                const busy = st.includes("loading");
-                if (makeDone.current) {
-                  if (!busy) return;
-                  // 2026-11-25 닭볶음탕: 다 실패한 뒤 "다시 만들기"를 눌러도 패널이 "완성하지 못했어요"에 멈춰 있었다 → 다시 "만드는 중", 시간도 새로
-                  makeDone.current = false;
-                  setMake((m) => (m ? { ...m, at: Date.now() } : m));
-                }
-                setSlotStates(st);
-                if (!busy) makeDone.current = true;
+          {outOfCredits}
+          <div className="hidden xl:block">
+            <OrderSummary brief={brief} shopName={shop.name} size={opt.sizes[0] ?? "xbanner"} personal={mode === "personal"} />
+          </div>
+          {parsed && (research || ai.status !== "idle") && (
+            <div className="space-y-3">
+              {/* 새 엔진 상품은 만드는 과정 패널이 "찾는 중·만드는 중"을 보여 주므로 여기서는 결과만 */}
+              {!(make && research?.status === "loading") && <ResearchStatus state={research} />}
+              {/* 분석이 실패하면 진행 패널만 멈춰 있고 이유가 안 보였음 (2026-11-20) → 실패·꺼짐은 늘 보여 주고 다시 시도 */}
+              {/* 새 엔진 상품(make)은 분석 실패·꺼짐을 진행 패널이 "디자인을 시작하지 못했어요 · 다시 시도"로 보인다
+                  (P-013 점검: 여기 "기본 배치로 만들었어요"·"간단 읽기로 만든 시안"은 새 엔진에선 아무것도 안 그려져 틀린 말이었음) */}
+              {!(make && (ai.status === "loading" || ai.status === "off" || ai.status === "error")) && <AiStatus ai={ai} onRetry={submit} />}
+            </div>
+          )}
+          {make && (
+            <MakeProgress
+              summary={make.summary}
+              startedAt={make.at}
+              pausedAt={make.pausedAt}
+              onRetry={submit}
+              failMsg={ai.status === "error" ? ai.message : undefined}
+              steps={makeSteps({
+                photos: make.photos,
+                research: research?.status ?? null,
+                analyzing: ai.status === "loading",
+                analyzed: ai.status === "done",
+                planFailed: ai.status === "error" || ai.status === "off",
+                photoSet,
+                picking: make.pausedAt ? (photoPrep?.photos ? "photo" : "copy") : null,
+                // ③ 처음 그리는 칸만, "2개 더"를 누르면 그 칸까지
+                slots: fullJob ? fullJob.looks.slice(0, Math.max(firstShown(fullJob.looks.length), slotStates?.length ?? 0)).map((look, i) => ({ name: LOOK_INFO[look].name, state: slotStates?.[i] ?? "loading" })) : null,
+              })}
+            />
+          )}
+        </div>
+      </div>
+      <div className="xl:h-full xl:min-w-0 xl:flex-1 xl:overflow-y-auto">
+        <div className="mx-auto max-w-[880px] space-y-8 px-5 pb-24 pt-8">
+          {/* 3 확인 (사진·글 고르기) — 주문서의 1 고르기 · 2 내용 적기에 이어서 (2026-11-25 P-002) */}
+          {photoPrep && !fullJob && (
+            <PhotoFirst
+              key={photoPrep.job.id}
+              job={photoPrep.job}
+              withPhotos={photoPrep.photos}
+              onPhotoState={(s) => {
+                setPhotoSet(s === "skip" ? null : s);
+                // 사진 2장이 나오면 손님이 고를 차례 → 시계를 멈춰 둔다 (B9)
+                if (s !== "skip") setMake((m) => (m && !m.pausedAt ? { ...m, pausedAt: Date.now() } : m));
+              }}
+              onDone={(j) => {
+                setPhotoPrep(null);
+                // 그리기 시작 → 이어서 할 주문은 지운다 (그린 것은 내 디자인에 저장됨)
+                clearPendingOrder();
+                // 한 시계 (B9): 고르는 동안 멈춘 만큼 시작 시각을 늦춰, 멈춘 자리부터 이어 센다 (예전 = 여기서 0 부터 다시)
+                setMake((m) => (m ? { ...m, at: m.at + (m.pausedAt ? Date.now() - m.pausedAt : 0), pausedAt: undefined } : m));
+                setFullJob(j);
               }}
             />
-          </section>
-        )}
-        {!fullJob && !isFullSize(opt.sizes[0]) && (result || ai.status === "loading") && (
-          <section ref={resultRef} className="scroll-mt-6">
-            <div className="flex flex-wrap items-baseline justify-between gap-2">
-              <h2 className="text-xl font-bold">
-                {SIZE_SHORT[result?.sizeId ?? opt.sizes[0]] ?? ""}
-                {result && !result.loaded && !drafts && <span className="ml-2 text-sm font-semibold text-muted">{result.mode === "shop" ? "매장 배너형" : result.plan ? "맞춤 디자인" : STYLE_PRESETS[result.style].name}</span>}
-              </h2>
-              <div className="flex items-center gap-3">
-                {savedId && (
-                  <Link href="/designs" className="text-sm text-muted underline-offset-4 hover:text-ink hover:underline">
-                    내 디자인에 저장됨
-                  </Link>
-                )}
-                {result?.status === "done" && shown && !drafts && (
-                  <button
-                    type="button"
-                    onClick={() => void downloadResult()}
-                    disabled={downloading}
-                    className="press inline-flex h-9 items-center gap-1.5 rounded-btn bg-ink px-4 text-sm font-semibold text-white disabled:opacity-50"
-                  >
-                    {downloading && <span className="inline-block h-3.5 w-3.5 animate-spin rounded-full border-2 border-white/40 border-t-white" aria-hidden />}
-                    다운로드
-                  </button>
-                )}
-                {saveRetry}
+          )}
+          {fullJob && (
+            <section className="space-y-4">
+              <h2 className="text-xl font-bold">{SIZE_SHORT[fullJob.sizeId] ?? ""}</h2>
+              <FullResults
+                key={fullJob.id}
+                job={fullJob}
+                saved={fullSaved}
+                unlimited={Boolean(initialCredits?.unlimited)}
+                onCredits={(c) => setCredits({ balance: c, out: false })}
+                onSaved={(id) => setSavedId(id)}
+                onProgress={(st) => {
+                  const busy = st.includes("loading");
+                  if (makeDone.current) {
+                    if (!busy) return;
+                    // 2026-11-25 닭볶음탕: 다 실패한 뒤 "다시 만들기"를 눌러도 패널이 "완성하지 못했어요"에 멈춰 있었다 → 다시 "만드는 중", 시간도 새로
+                    makeDone.current = false;
+                    setMake((m) => (m ? { ...m, at: Date.now() } : m));
+                  }
+                  setSlotStates(st);
+                  if (!busy) makeDone.current = true;
+                }}
+              />
+            </section>
+          )}
+          {!fullJob && !isFullSize(opt.sizes[0]) && (result || ai.status === "loading") && (
+            <section ref={resultRef} className="scroll-mt-6">
+              <div className="flex flex-wrap items-baseline justify-between gap-2">
+                <h2 className="text-xl font-bold">
+                  {SIZE_SHORT[result?.sizeId ?? opt.sizes[0]] ?? ""}
+                  {result && !result.loaded && !drafts && <span className="ml-2 text-sm font-semibold text-muted">{result.mode === "shop" ? "매장 배너형" : result.plan ? "맞춤 디자인" : STYLE_PRESETS[result.style].name}</span>}
+                </h2>
+                <div className="flex items-center gap-3">
+                  {savedId && (
+                    <Link href="/designs" className="text-sm text-muted underline-offset-4 hover:text-ink hover:underline">
+                      내 디자인에 저장됨
+                    </Link>
+                  )}
+                  {result?.status === "done" && shown && !drafts && (
+                    <button
+                      type="button"
+                      onClick={() => void downloadResult()}
+                      disabled={downloading}
+                      className="press inline-flex h-9 items-center gap-1.5 rounded-btn bg-ink px-4 text-sm font-semibold text-white disabled:opacity-50"
+                    >
+                      {downloading && <span className="inline-block h-3.5 w-3.5 animate-spin rounded-full border-2 border-white/40 border-t-white" aria-hidden />}
+                      다운로드
+                    </button>
+                  )}
+                  {saveRetry}
+                </div>
               </div>
-            </div>
-            <div className="mt-6">
-              {result ? (
-                drafts ? (
-                  <Drafts key={`d-${result.regen}-${fontsTick}`} items={drafts} fontFamily={fontFamily} onPick={(i) => void pickVariant(i)} busy={result.photoStatus === "loading" && !result.pending} pending={result.pending} note={result.photoStatus === "off" ? "사진 기능이 아직 연결되지 않았어요." : result.photoStatus === "error" ? (result.photoMsg ?? "") : ""} watermark={Boolean(initialCredits && !initialCredits.unlimited && watermarkOn(initialCredits.plan))} />
+              <div className="mt-6">
+                {result ? (
+                  drafts ? (
+                    <Drafts key={`d-${result.regen}-${fontsTick}`} items={drafts} fontFamily={fontFamily} onPick={(i) => void pickVariant(i)} busy={result.photoStatus === "loading" && !result.pending} pending={result.pending} note={result.photoStatus === "off" ? "사진 기능이 아직 연결되지 않았어요." : result.photoStatus === "error" ? (result.photoMsg ?? "") : ""} watermark={Boolean(initialCredits && !initialCredits.unlimited && watermarkOn(initialCredits.plan))} />
+                  ) : (
+                    <ResultCard
+                      account={account}
+                      key={`${result.sizeId}-${result.style}-${result.regen}-${fontsTick}`}
+                      state={result}
+                      item={shown}
+                      fontFamily={fontFamily}
+                      onRegen={regenerate}
+                      onPick={openInEditor}
+                      onEdit={(t, p) => void editWith(t, p)}
+                      onManual={manualEdit}
+                      snapshotRef={snapshotRef}
+                      exportRef={exportRef}
+                      onView={(v) => setResult((x) => (x ? { ...x, view: v } : x))}
+                      onReview={() => void runReview()}
+                      onDrafts={() => setResult((x) => (x ? { ...x, picked: false } : x))}
+                      onSceneFont={(f) => setResult((x) => (x ? { ...x, sceneFont: f } : x))}
+                      onFinish={() => void runFinish(false)}
+                      finish={canFinish ? (finished ? "done" : "ready") : "none"}
+                      copy={copyChoice}
+                      watermark={Boolean(initialCredits && !initialCredits.unlimited && watermarkOn(initialCredits.plan))}
+                    />
+                  )
                 ) : (
-                  <ResultCard
-                    account={account}
-                    key={`${result.sizeId}-${result.style}-${result.regen}-${fontsTick}`}
-                    state={result}
-                    item={shown}
-                    fontFamily={fontFamily}
-                    onRegen={regenerate}
-                    onPick={openInEditor}
-                    onEdit={(t, p) => void editWith(t, p)}
-                    onManual={manualEdit}
-                    snapshotRef={snapshotRef}
-                    exportRef={exportRef}
-                    onView={(v) => setResult((x) => (x ? { ...x, view: v } : x))}
-                    onReview={() => void runReview()}
-                    onDrafts={() => setResult((x) => (x ? { ...x, picked: false } : x))}
-                    onSceneFont={(f) => setResult((x) => (x ? { ...x, sceneFont: f } : x))}
-                    onFinish={() => void runFinish(false)}
-                    finish={canFinish ? (finished ? "done" : "ready") : "none"}
-                    copy={copyChoice}
-                    watermark={Boolean(initialCredits && !initialCredits.unlimited && watermarkOn(initialCredits.plan))}
-                  />
-                )
-              ) : (
-                <Waiting text="PROMO가 제작 중…" />
-              )}
-            </div>
-          </section>
-        )}
-        <div className="pt-6">
-          <RecentWorks refresh={savedId} current={savedId ?? initialDesignId} kind="banner" />
+                  <Waiting text="PROMO가 제작 중…" />
+                )}
+              </div>
+            </section>
+          )}
+          <div className="pt-6">
+            <RecentWorks refresh={savedId} current={savedId ?? initialDesignId} kind="banner" />
+          </div>
         </div>
       </div>
     </div>

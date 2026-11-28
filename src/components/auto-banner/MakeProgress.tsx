@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { elapsedLabel, type Step } from "./makeSteps";
+import { elapsedLabel, makeStages, type Step } from "./makeSteps";
 
 /**
  * 만드는 과정 보여 주기 (2026-11-19 사용자 지시): 만들기를 누른 뒤 "PROMO가 제작 중…" 한 줄 대신
@@ -43,6 +43,9 @@ export function MakeProgress({ summary, startedAt, pausedAt, steps, onRetry, fai
   const running = !paused && steps.some((s) => s.state === "doing" || s.sub?.some((x) => x.state === "doing"));
   const planFailed = steps.some((s) => s.id === "plan" && s.state === "fail");
   const [now, setNow] = useState(() => Date.now());
+  // 자세한 단계 목록은 접어 두고 위 세 칸만 (P-020 B, 대표 문서 "젠스파크처럼 깔끔하게")
+  const [open, setOpen] = useState(false);
+  const stages = makeStages(steps);
   useEffect(() => {
     if (!running) return;
     const t = window.setInterval(() => setNow(Date.now()), 1000);
@@ -84,7 +87,31 @@ export function MakeProgress({ summary, startedAt, pausedAt, steps, onRetry, fai
         </div>
       )}
       {(running || paused) && (
-        <ol className="space-y-0 border-t border-line-soft px-4 py-3">
+        // 세 칸 (P-020 B): 글 쓰기 → 그림 그리기 → 가격·글자 검사. 동그라미 사이 선, 지금 칸은 굵게
+        <ol className="grid grid-cols-3 border-t border-line-soft px-2 pb-3 pt-4" aria-label="만드는 단계">
+          {stages.map((x, i) => (
+            <li key={x.id} className="relative flex flex-col items-center gap-2 px-1 text-center">
+              {i < stages.length - 1 && <span className={`absolute left-1/2 top-[9px] h-px w-full ${x.state === "done" ? "bg-ink" : "bg-line"}`} aria-hidden />}
+              <span className="relative flex rounded-full bg-white">
+                <Mark state={x.state} />
+              </span>
+              <span className={`break-keep text-sm leading-snug ${x.state === "wait" ? "text-muted" : TEXT[x.state]}`}>{x.label}</span>
+            </li>
+          ))}
+        </ol>
+      )}
+      {(running || paused) && (
+        <div className="border-t border-line-soft">
+          <button type="button" onClick={() => setOpen((v) => !v)} aria-expanded={open} className="press flex h-11 w-full items-center justify-between px-4 text-sm font-semibold text-body hover:text-ink">
+            자세히
+            <svg width="16" height="16" viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={`text-muted transition-transform duration-200 ease-out motion-reduce:transition-none ${open ? "rotate-180" : ""}`} aria-hidden>
+              <path d="M5 8l5 5 5-5" />
+            </svg>
+          </button>
+        </div>
+      )}
+      {(running || paused) && open && (
+        <ol className="space-y-0 px-4 pb-3">
           {steps.map((s, i) => (
             <li key={s.id} className="relative pb-3 last:pb-0">
               {i < steps.length - 1 && <span className="absolute left-[9px] top-6 h-[calc(100%-18px)] w-px bg-line" aria-hidden />}

@@ -5,7 +5,7 @@ import type { IndustryId } from "../brief";
 import { CHAT_GOODS, goodPreviews } from "./goods";
 
 /** 아이콘 줄에 놓이는 상품 (이름은 가게/개인 탭에 따라, soon = 준비 중, lock = "○○ 전용") */
-export type RowGood = { id: string; name: string; spec: string; soon: boolean; lock: string | null };
+export type RowGood = { id: string; name: string; /** 휴대폰 칸에 들어가는 짧은 이름 (한 줄, 2026-11-28 팀장 "인스타 / 피드 두 줄") */ short?: string; spec: string; soon: boolean; lock: string | null };
 
 /**
  * 상품 아이콘 (P-020 A, 대표 문서 5 "상품 다섯 개만 한 색씩, 나머지는 회색 선"). 색은 DESIGN.md 1장 "상품 아이콘" · globals.css --color-goods-*.
@@ -81,7 +81,7 @@ function canHover(): boolean {
 /**
  * 만들기 첫 화면 상품 아이콘 한 줄 (P-020 A, 대표 문서 1·2, 젠스파크 홈 아이콘 줄 짜임).
  * PC = 마우스를 올리면 아래에 업종별 실제 결과물 카드(GoodsPreview), 누르면 그 상품으로. 휴대폰 = 누르면 그 상품으로 + 아래 판에 같은 카드(onPreview).
- * 준비 중은 누를 수 없고 이름 아래 "준비 중", 잠긴 상품은 미리보기만 (고르지 않음).
+ * 이름은 한 줄 (휴대폰은 짧은 이름). 준비 중 · 잠금은 아이콘 칸 위 작은 표시 — 준비 중은 누를 수 없고, 잠긴 상품은 미리보기만 (고르지 않음).
  */
 export function GoodsRow({ goods, chosen, industry, onPick, onPreview }: { goods: readonly RowGood[]; chosen: string; industry: IndustryId | ""; onPick: (id: string) => void; onPreview: (id: string) => void }) {
   const [hover, setHover] = useState<string | null>(null);
@@ -94,7 +94,7 @@ export function GoodsRow({ goods, chosen, industry, onPick, onPreview }: { goods
           const off = g.soon || Boolean(g.lock);
           const icon = ICONS[g.id] ?? ICONS.a2;
           return (
-            <li key={g.id} className="w-16 sm:w-20">
+            <li key={g.id} className="w-16 sm:w-auto sm:min-w-20">
               <button
                 type="button"
                 aria-pressed={on}
@@ -108,13 +108,16 @@ export function GoodsRow({ goods, chosen, industry, onPick, onPreview }: { goods
                 }}
                 className={`group flex w-full flex-col items-center gap-2 rounded-btn py-1 ${g.soon ? "cursor-default" : ""}`}
               >
-                <span className={`flex h-14 w-14 items-center justify-center rounded-card border bg-white transition-colors duration-200 ease-out ${on ? "border-ink ring-1 ring-ink" : g.soon ? "border-line-soft" : "border-line-soft group-hover:border-line"}`}>
+                <span className={`relative flex h-14 w-14 items-center justify-center rounded-card border bg-white transition-colors duration-200 ease-out ${on ? "border-ink ring-1 ring-ink" : g.soon ? "border-line-soft" : "border-line-soft group-hover:border-line"}`}>
                   <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" className={off ? "text-faint" : icon.color} aria-hidden>
                     {icon.path}
                   </svg>
+                  {(g.soon || g.lock) && <span className="absolute -top-2.5 left-1/2 -translate-x-1/2 whitespace-nowrap rounded-btn border border-line-soft bg-white px-1.5 text-xs leading-5 text-muted">{g.soon ? "준비 중" : g.lock}</span>}
                 </span>
-                <span className={`w-14 break-keep text-center sm:w-20 text-sm leading-snug ${on ? "font-semibold text-ink" : off ? "text-muted" : "text-body"}`}>{g.name}</span>
-                {(g.soon || g.lock) && <span className="-mt-1.5 w-14 break-keep sm:w-20 text-center text-sm leading-snug text-muted">{g.soon ? "준비 중" : g.lock}</span>}
+                <span className={`whitespace-nowrap text-center text-sm leading-snug ${on ? "font-semibold text-ink" : off ? "text-muted" : "text-body"}`}>
+                  <span className="sm:hidden">{g.short ?? g.name}</span>
+                  <span className="hidden sm:inline">{g.name}</span>
+                </span>
               </button>
             </li>
           );

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { elapsedLabel, makeSteps, type MakeInput } from "./makeSteps";
+import { elapsedLabel, makeStages, makeSteps, type MakeInput } from "./makeSteps";
 
 /**
  * 만드는 과정 보여 주기 (2026-11-19 사용자 "사진을 생성하는 과정이 직관적으로 보였으면, 소비자를 남게 하는 요소"):
@@ -65,5 +65,29 @@ describe("만드는 과정 단계", () => {
     expect(elapsedLabel(0)).toBe("0:00");
     expect(elapsedLabel(12_400)).toBe("0:12");
     expect(elapsedLabel(65_000)).toBe("1:05");
+  });
+});
+
+/** P-020 B: 기다리는 화면 위 세 칸 = 아래 단계를 셋으로 묶은 것 (따로 시간을 재지 않음) */
+describe("기다리는 화면 세 칸 (글 쓰기 → 그림 그리기 → 가격·글자 검사)", () => {
+  const stages = (i: MakeInput) => makeStages(makeSteps(i)).map((x) => `${x.state}:${x.label}`);
+  it("누른 직후 = 글 쓰는 중, 나머지 대기", () => {
+    expect(stages(base)).toEqual(["doing:글 쓰는 중", "wait:그림 그리기", "wait:가격·글자 검사"]);
+  });
+  it("사진 먼저: 사진 만드는 동안 그림 그리는 중, 고를 차례면 그 칸이 ask", () => {
+    const a = { ...base, analyzing: false, analyzed: true };
+    expect(stages({ ...a, photoSet: "loading" })[1]).toBe("doing:그림 그리는 중");
+    expect(stages({ ...a, photoSet: "done", picking: "photo" })[1]).toBe("ask:사진 고르는 중");
+    expect(stages({ ...a, picking: "copy" })[0]).toBe("ask:글 고르는 중");
+  });
+  it("그리는 동안: 첫 장이 검사를 통과해 오기 전엔 검사 대기, 오면 검사 중, 다 오면 검사 통과", () => {
+    const a = { ...base, analyzing: false, analyzed: true };
+    expect(stages({ ...a, slots: [{ name: "A", state: "loading" }, { name: "B", state: "loading" }] })).toEqual(["done:글 완성", "doing:그림 그리는 중", "wait:가격·글자 검사"]);
+    expect(stages({ ...a, slots: [{ name: "A", state: "done" }, { name: "B", state: "loading" }] })[2]).toBe("doing:검사 중");
+    expect(stages({ ...a, slots: [{ name: "A", state: "done" }, { name: "B", state: "error" }] })).toEqual(["done:글 완성", "done:그림 완성", "done:검사 통과"]);
+    expect(stages({ ...a, slots: [{ name: "A", state: "error" }, { name: "B", state: "error" }] }).map((x) => x.split(":")[0])).toEqual(["done", "fail", "fail"]);
+  });
+  it("글을 정하지 못하면 글 칸 실패, 뒤 칸은 시작하지 못함", () => {
+    expect(stages({ ...base, analyzing: false, planFailed: true }).map((x) => x.split(":")[0])).toEqual(["fail", "fail", "fail"]);
   });
 });

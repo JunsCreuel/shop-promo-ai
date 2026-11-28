@@ -73,8 +73,10 @@ type Props = {
 
 type SheetKind = "design" | "goods" | "plus" | "preview" | null;
 
-/** 아이콘 줄은 칸이 좁아 짧은 이름 (목록 · 칩은 원래 이름) */
+/** 아이콘 줄은 칸이 좁아 짧은 이름 (목록 · 칩은 원래 이름). ROW_SHORT = 휴대폰 칸 한 줄 (2026-11-28 팀장 "글자가 줄바꿈돼요") */
 const ROW_NAMES: Readonly<Record<string, string>> = { web: "웹배너" };
+const ROW_SHORT: Readonly<Record<string, string>> = { sns: "인스타", blogphoto: "블로그" };
+const PERSONAL_SHORT: Readonly<Record<string, string>> = { blogphoto: "블로그", sns: "SNS 피드", cards: "카드배너" };
 
 export function CreateChat(p: Props) {
   const photoRef = useRef<HTMLInputElement>(null);
@@ -326,10 +328,10 @@ export function CreateChat(p: Props) {
 
   // 첫 화면 상품 아이콘 한 줄 (P-020 A): 가게 = 포스터 · 전단지 · 웹배너 · 인스타 피드 · 블로그 사진, 개인 = 개인 탭 상품. 준비 중 · 잠금 표시는 상품 목록과 같게
   const rowGoods: RowGood[] = p.personal
-    ? personalGoods.map(({ g, name, spec }) => ({ id: g.id, name, spec, soon: isSoon(g), lock: isSoon(g) ? null : p.sizeLock(g.id) }))
+    ? personalGoods.map(({ g, name, spec }) => ({ id: g.id, name, short: PERSONAL_SHORT[g.id], spec, soon: isSoon(g), lock: isSoon(g) ? null : p.sizeLock(g.id) }))
     : STARTER_GOODS.flatMap((id) => {
         const g = CHAT_GOODS.find((x) => x.id === id);
-        return g ? [{ id, name: ROW_NAMES[id] ?? g.name, spec: g.spec, soon: isSoon(g), lock: isSoon(g) ? null : p.sizeLock(id) }] : [];
+        return g ? [{ id, name: ROW_NAMES[id] ?? g.name, short: ROW_SHORT[id], spec: g.spec, soon: isSoon(g), lock: isSoon(g) ? null : p.sizeLock(id) }] : [];
       });
   const pickGoods = (id: string) => {
     setGoodsTouched(true);
