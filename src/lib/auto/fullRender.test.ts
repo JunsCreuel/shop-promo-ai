@@ -119,6 +119,12 @@ describe("가격 줄 지시·검사", () => {
     expect(amountProblems(["반반 치킨", "17,900원"], ["17,900원", "17,900원"], "17,900원", "")).toEqual([]);
   });
 
+  // P-024 운영 시험 ①: 합치기가 옛 줄 "오뎅탕 2000원"을 끌고 왔는데 판매가 "2,000원"과 쉼표만 달라 세지 못해 통과
+  it("판매가는 쉼표가 달라도 같은 금액으로 센다", () => {
+    expect(priceProblems("2,000원", "", ["2,000원", "오뎅탕 2000원"], ["오픈이벤트 오뎅탕 맛보기", "2,000원"])).toEqual(["판매가 2,000원가 2번 나옴"]);
+    expect(priceProblems("2,000원", "", ["2000원"], ["2,000원"])).toEqual([]);
+  });
+
   it("판매가에 줄이 그어지면 틀림 (영어학원 사례)", () => {
     expect(priceProblems("180,000원", "", ["다온 영어학원", "~180,000원"])).toEqual(["판매가 180,000원에 줄이 그어짐"]);
   });
@@ -602,12 +608,15 @@ describe("고쳐 그리기 지시문", () => {
 /** P-024 (2026-11-29 대표 "추천대로 합치기도 진행해"): 두 시안 합치기 · 따라 그리기 지시문 */
 describe("합치기 · 따라 그리기 지시문 (P-024)", () => {
   const texts = ["동네 신장개업 · 맛보기", "쯔유 오뎅탕 2,000원", "새로 나왔어요", "모밀 9,500원", "즈유"];
-  it("합치기: 첫째 = 새 글 밑그림, 둘째 = 바탕만, 셋째 = 글자 짜임만 — 두 시안 안의 글은 버리고 넣을 글만", () => {
+  // 2026-11-29 운영 시험 ①: 밑그림 · 바탕 · 글자 짜임 세 장으로 넘기니 바탕 사진 대신 글자 시안의 냄비(달걀 든 누끼)와 옛 줄을 가져옴
+  // → 고쳐 그리기(장면 0.71%만 바뀜)처럼 바탕 시안을 "고칠 그림" 첫째로, 글자 시안은 글자 짜임 참고로만 둘째, 넣을 글은 글로
+  it("합치기: 첫째 = 고칠 바탕 시안(사진 그대로), 둘째 = 글자 짜임 참고만 — 두 시안 안의 글은 버리고 넣을 글만", () => {
     const p = mergePrompt({ texts, aspect: "3:4", price: "", was: "" });
-    expect(p).toContain("The first image is a rough draft");
-    expect(p).toContain("The second image is a finished poster: keep its background exactly");
-    expect(p).toContain("The third image is another finished poster: copy only its typography");
-    expect(p).toContain("Never keep a text from the second or third image that is not among the given texts.");
+    expect(p).toContain("The first image is a finished Korean promotional poster. Edit it: keep its photograph exactly");
+    expect(p).toContain("The second image is another poster for the same shop: use it ONLY as a typography reference");
+    expect(p).toContain("not its product or food");
+    expect(p).not.toContain("rough draft");
+    expect(p).toContain("Never keep a text from either image that is not among the given texts.");
     expect(p).toContain('"쯔유 오뎅탕 2,000원"');
     expect(p).toContain(NO_OWN_COPY);
     expect(p).toContain("There is no separate price");
@@ -619,6 +628,8 @@ describe("합치기 · 따라 그리기 지시문 (P-024)", () => {
     expect(fullPrompt({ ...base, look: "bleed", heroPhoto: true, prefer: { image: "x" } })).toContain("The third image is a poster the owner liked.");
     const c = fullPrompt({ ...base, prefer: { colors: ["#AA2211", "#F2E8D5"] } });
     expect(c).toContain("Color palette the owner chose (from a poster they liked): #AA2211, #F2E8D5.");
+    // 운영 시험 ②: 컬러 블록 기법 줄 "ONE strong, saturated solid color taken from the product"가 고른 색을 이김 → 기법 색 줄보다 우선이라고 적음
+    expect(c).toContain("this overrides every color rule above, including the technique's own background color");
     expect(c.indexOf("Color palette the owner chose")).toBeGreaterThan(c.indexOf("Color palette for this industry"));
     expect(fullPrompt(base)).not.toContain("owner liked");
   });

@@ -432,7 +432,7 @@ function preferLines(p: Prefer | undefined, afterPhoto: boolean): string[] {
   if (!p) return [];
   return [
     p.image ? `The ${afterPhoto ? "third" : "second"} image is a poster the owner liked. Take only its background and scene from it (the kind of setting, surface, light and photographic mood); lay out the texts and the product as this technique says, and ignore every text, number, badge and logo in that image.` : "",
-    p.colors?.length ? `Color palette the owner chose (from a poster they liked): ${p.colors.join(", ")}. Use these for the background, panels and text colors instead of any palette named above; the product keeps its real colors.` : "",
+    p.colors?.length ? `Color palette the owner chose (from a poster they liked): ${p.colors.join(", ")}. Use these for the background, panels and text colors (one of the first two as the main background color) — this overrides every color rule above, including the technique's own background color; the product keeps its real colors.` : "",
   ].filter(Boolean);
 }
 
@@ -567,13 +567,15 @@ export function amountProblems(texts: string[], seen: string[], price: string, w
  */
 export function priceProblems(price: string, was: string, seen: string[], texts: string[] = []): string[] {
   const out: string[] = [];
-  const p = flat(price);
-  const w = flat(was);
+  // 금액은 쉼표 없이 견줌 (P-024 운영 시험: 옛 줄 "오뎅탕 2000원"이 판매가 "2,000원"과 쉼표만 달라 세지 못함)
+  const num = (t: string) => flat(t).replace(/(\d),(?=\d)/g, "$1");
+  const p = num(price);
+  const w = num(was);
   if (!p) return out;
   const hasPrice = (t: string) => t.includes(p) && !(w && t.includes(w) && w.includes(p));
-  const lines = seen.map((s) => ({ struck: /^\s*~/.test(s), text: flat(s.replace(/^\s*~+/, "")) }));
+  const lines = seen.map((s) => ({ struck: /^\s*~/.test(s), text: num(s.replace(/^\s*~+/, "")) }));
   const withPrice = lines.filter((l) => hasPrice(l.text));
-  const allowed = Math.max(1, texts.map(flat).filter(hasPrice).length);
+  const allowed = Math.max(1, texts.map(num).filter(hasPrice).length);
   if (withPrice.some((l) => l.struck)) out.push(`판매가 ${price}에 줄이 그어짐`);
   if (withPrice.length > allowed) out.push(`판매가 ${price}가 ${withPrice.length}번 나옴`);
   if (w && !lines.some((l) => l.struck && l.text.includes(w))) out.push(`정가 ${was}에 줄이 없음`);
@@ -794,24 +796,23 @@ export function revisePrompt(input: { texts: string[]; aspect: FullAspect; price
 
 /**
  * 두 시안 합치기 (P-024, 2026-11-29 대표 "추천대로 합치기도 진행해"): bg = 바탕(사진·장면·색)을 빌릴 시안, text = 글자 짜임을 빌릴 시안.
- * 둘 다 서버가 그 손님 디자인 칸에서 읽은 그림. 시험(docs/presentation/flow-history/2026-11-29-p024): 사진 바탕 + 다른 시안 글자는 됨,
- * 두 시안 안의 옛 글을 끌고 올 수 있어 "넣을 글만"을 거듭 적고 글자 검사는 그대로.
+ * 둘 다 서버가 그 손님 디자인 칸에서 읽은 그림. 사전 시험(한 장에 나란히): 사진 바탕 + 다른 시안 글자는 됨.
+ * 운영 시험 ①(2026-11-29, 밑그림 · 바탕 · 글자 짜임 세 장): 바탕 사진 대신 글자 시안의 냄비(누끼)와 옛 줄을 가져옴 →
+ * 고쳐 그리기(장면 0.71%만 바뀜)처럼 바탕 시안을 "고칠 그림"(첫째)으로, 글자 시안은 글자 짜임 참고로만(둘째), 넣을 글은 글로. 글자 검사는 그대로.
  */
 export type Merge = { bg: string; text: string };
 
-/** 합치기 지시문 (순수 계산): 첫째 = 새 글 밑그림 · 둘째 = 바탕만 · 셋째 = 글자 짜임만 */
+/** 합치기 지시문 (순수 계산): 첫째 = 고칠 바탕 시안(사진·장면 그대로) · 둘째 = 글자 짜임 참고만 */
 export function mergePrompt(input: { texts: string[]; aspect: FullAspect; price?: string; was?: string }): string {
   const q = (t: string) => `"${t.replace(/"/g, "'")}"`;
   return [
-    `The first image is a rough draft of ${FORMAT[input.aspect]} Korean promotional poster. Use it ONLY for its content (which texts); do not copy its layout, fonts, colors, boxes or band.`,
-    "The second image is a finished poster: keep its background exactly — the same photograph, scene, product and food, light and colors, edge to edge. Ignore every text, number, badge and logo in it.",
-    "The third image is another finished poster: copy only its typography — the text layout and hierarchy, the typefaces and weights, the text sizes and colors, and how the label and the price are styled. Ignore its background, its product and every text in it.",
-    "Set the new texts on the second image's background in the third image's typography, over the calmest areas of the photo with strong contrast. Do not add, remove or move any food, object or decoration of the second image's scene.",
-    FORMAT_RULES[input.aspect] ?? "",
+    "The first image is a finished Korean promotional poster. Edit it: keep its photograph exactly — the same scene, food and product, their positions, the light and the colors, edge to edge. Change only the text design. Keep the canvas and the framing the same.",
+    "The second image is another poster for the same shop: use it ONLY as a typography reference — the text layout and hierarchy, the typefaces and weights, the text sizes and colors, and how the label and the price are styled. Take nothing else from it: not its background, not its product or food, not its decorations and none of its texts.",
+    "Remove every text of the first image and set the new texts in the second image's typography, over the calmest areas of the first image's photo with strong contrast. Do not add, remove or move any food, object or decoration of the first image.",
     mustTextsLine(input.texts, q),
     priceOnceLine((input.price ?? "").trim(), (input.was ?? "").trim(), q),
     NO_OWN_COPY,
-    "Apart from the given texts, add no other words, numbers, prices, percentages, dates, logos or watermarks. Never keep a text from the second or third image that is not among the given texts.",
+    "Apart from the given texts, add no other words, numbers, prices, percentages, dates, logos or watermarks. Never keep a text from either image that is not among the given texts.",
     "The poster design itself fills the whole image edge to edge. Never show it as a mockup: no printed sheet, paper edge, frame, wall, table or shadow around the poster.",
   ]
     .filter(Boolean)
@@ -828,11 +829,11 @@ export async function fullRender(input: FullPromptInput & { image: string; photo
   const hero = usePhoto ? (input.photoScene ? (input.photo as string) : ((await removeBackground(input.photo as string)) ?? (input.photo as string))) : null;
   // 따라 그리기의 "배경이 좋아" 그림은 밑그림 · 사장님 사진 뒤 (F 밑그림 없이는 그림 순서가 달라 넘기지 않음)
   const liked = !input.revise && !input.merge && look !== "nodraft" ? input.prefer?.image : undefined;
-  // F(밑그림 없이)는 그림을 넘기지 않는다 · 고쳐 그리기는 예전 그림 한 장만 · 합치기는 밑그림 · 바탕 · 글자 짜임 세 장
+  // F(밑그림 없이)는 그림을 넘기지 않는다 · 고쳐 그리기는 예전 그림 한 장만 · 합치기는 바탕(고칠 그림) · 글자 짜임 두 장
   const srcs = input.revise
     ? [await upload(input.revise.image)]
     : input.merge
-      ? await Promise.all([upload(input.image), upload(input.merge.bg), upload(input.merge.text)])
+      ? await Promise.all([upload(input.merge.bg), upload(input.merge.text)])
       : look === "nodraft"
         ? []
         : await Promise.all([upload(input.image), ...(hero ? [upload(hero)] : []), ...(liked ? [upload(liked)] : [])]);
