@@ -3,7 +3,7 @@ import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { PRAISE_SAMPLES, sampleImage } from "./sampleCopy";
 import { CHAT_GOODS, STARTER_GOODS, goodPreviews, goodThumb } from "./goods";
-import { briefLooks, lookChoices } from "../fullEngine";
+import { INDUSTRY_PREFER, briefLooks, lookChoices } from "../fullEngine";
 import { situationById } from "../situations";
 
 const good = (id: string) => CHAT_GOODS.find((g) => g.id === id)!;
@@ -15,25 +15,46 @@ describe("칭찬 줄 있는 견본 (sampleCopy)", () => {
   });
 
   it("디자인 목록: 칭찬 줄 있는 그림은 짜임 그림(null), 깨끗한 그림은 그대로", () => {
-    expect(sampleImage("darktable", "food")).toBeNull();
-    expect(sampleImage("studio", "cafe")).toBeNull();
-    expect(sampleImage("bleed", "fitness")).toBeNull();
+    expect(sampleImage("arch", "food")).toBeNull();
+    expect(sampleImage("diner", "cafe")).toBeNull();
+    expect(sampleImage("minimal", "fitness")).toBeNull();
     expect(sampleImage("sticker", "food")).toBe("/create/looks/food/sticker.webp");
     expect(sampleImage("riso", "cafe")).toBe("/create/looks/cafe/riso.webp");
     expect(sampleImage("infopanel", "fitness")).toBe("/create/looks/fitness/infopanel.webp");
   });
 
   it("상품 칸: 같은 업종의 깨끗한 그림으로, 없으면 비율 칸(빈 글)", () => {
-    expect(goodThumb(good("a2"), "food")).toBe("/create/looks/food/sticker.webp");
-    expect(goodThumb(good("a2"), "cafe")).toBe("/create/looks/cafe/riso.webp");
+    // P-021 (2026-11-29) 새 견본으로 원래 그림(한상 다크 · 매거진 커버 · 풀 사진)이 다시 깨끗해짐
+    expect(goodThumb(good("a2"), "food")).toBe("/create/looks/food/darktable.webp");
+    expect(goodThumb(good("a2"), "cafe")).toBe("/create/looks/cafe/studio.webp");
     expect(goodThumb(good("a2"), "fitness")).toBe("/create/looks/fitness/promolist.webp");
-    expect(goodThumb(good("a2"), "")).toBe("/create/looks/food/sticker.webp");
+    expect(goodThumb(good("a2"), "")).toBe("/create/looks/food/bleed.webp");
     expect(goodThumb(good("a4"), "food")).toBe("/create/situations/food-new.webp");
     expect(goodThumb(good("web"), "cafe")).toBe("");
     expect(goodThumb(good("web"), "fitness")).toBe("/create/goods/web-fitness.webp");
     expect(goodThumb(good("sns"), "food")).toBe("");
     expect(goodThumb(good("sns"), "fitness")).toBe("");
     expect(goodThumb(good("sns"), "cafe")).toBe("/create/goods/sns-cafe.webp");
+  });
+});
+
+/** P-021 (2026-11-29 대표 "디자인 목록 견본 그림 더 채우는 거 진행해줘"): 지금 엔진으로 새로 그린 견본 24장 (가짜 가게, 글자 검사 통과) */
+describe("디자인 목록 견본 (P-021)", () => {
+  it("열린 업종의 추천 디자인은 모두 깨끗한 견본 — 헬스 모델 크게만 짜임 그림 (두 번 다 탈락)", () => {
+    for (const industry of ["food", "cafe", "fitness"] as const)
+      for (const look of INDUSTRY_PREFER[industry] ?? []) {
+        if (industry === "fitness" && look === "promohero") expect(sampleImage(look, industry)).toBeNull();
+        else expect(sampleImage(look, industry), `${industry}:${look}`).toBe(`/create/looks/${industry}/${look}.webp`);
+      }
+  });
+  it("새 견본은 칭찬 줄 표에서 빠지고 디자인 목록에 그림으로 보인다", () => {
+    const fresh = { food: ["bleed", "darktable", "glyph", "brushv", "minimal", "block", "retro", "annotate", "diner", "callout"], cafe: ["bleed", "macro", "studio", "serif", "minimal", "block", "arch", "sticker", "callout"], fitness: ["bleed", "bodycrop", "mono", "triptych", "block"] } as const;
+    for (const [industry, looks] of Object.entries(fresh))
+      for (const look of looks) {
+        const src = `/create/looks/${industry}/${look}.webp`;
+        expect(Object.keys(PRAISE_SAMPLES), src).not.toContain(src);
+        expect(sampleImage(look, industry as "food"), src).toBe(src);
+      }
   });
 });
 

@@ -111,14 +111,17 @@ export const INDUSTRY_LOOK_REFS: Partial<Record<IndustryId, readonly CustomerLoo
   hair: ["studio", "retro", "arch", "sticker", "annotate", "duotone", "pattern", "bleed", "block", "minimal", "serif"],
   // 2026-11-25 P-002 팀장 결정 ④: 헬스 칸에 필라테스 그림(1:1 체험 레슨) 13장이 섞여 헬스장 사장님에게 용도와 안 맞았음 → 헬스장 그림 3장만, 나머지는 짜임 그림
   // 같은 날 헬스장 규칙으로 풀 사진·컬러 블록 2장을 새로 그림 (관리자 한 칸 모드, 가짜 가게 단단 피트니스)
-  fitness: ["infopanel", "promolist", "promoband", "bleed", "block"],
+  // 2026-11-29 P-021 견본 채우기 (대표 "디자인 목록 견본 그림 더 채우는 거 진행해줘", 관리자 시험 화면 · 업종 규칙 · 상황 · 한 번만, 가짜 가게 단단 피트니스): 풀 사진·컬러 블록 다시 · 부분 클로즈업 · 흑백 · 3단 (예전 필라테스 그림 자리)
+  fitness: ["infopanel", "promolist", "promoband", "bleed", "block", "bodycrop", "mono", "triptych"],
   clinic: ["studio", "retro", "arch", "sticker", "annotate", "duotone", "pattern", "bleed", "block"],
   academy: ["studio", "retro", "arch", "sticker", "annotate", "duotone", "pattern", "bleed", "block", "minimal"],
   store: ["studio", "retro", "arch", "sticker", "annotate", "duotone", "pattern", "bleed", "block"],
   // 2026-11-20 카페 시험 12장 중 9장 (스티커 배지 = 원 배지 아래 글자 뒤집힘 · 손글씨 메모 = 검사 탈락 · 미니멀 = 글 두 번 → 지시문 고친 뒤 다시)
-  cafe: ["studio", "retro", "arch", "sticker", "duotone", "pattern", "bleed", "block", "riso", "scrapbook", "diner", "popcollage"],
+  // 2026-11-29 P-021: 매거진 커버·풀 사진·컬러 블록·아치·스티커 다시 + 미니멀·질감 접사·콜아웃·세리프 화보 (칭찬 줄 없는 새 그림)
+  cafe: ["studio", "retro", "arch", "sticker", "duotone", "pattern", "bleed", "block", "riso", "scrapbook", "diner", "popcollage", "minimal", "macro", "callout", "serif"],
   // 2026-11-20 버거 시험 10장 중 8장 (상품 크게 바꾼 뒤, 듀오톤·미니멀은 목업으로 그려져 뺌 → 지시문 고친 뒤 다시)
-  food: ["studio", "retro", "arch", "sticker", "annotate", "duotone", "pattern", "bleed", "block", "darktable", "brushv"],
+  // 2026-11-29 P-021: 풀 사진·한상 다크·세로 붓글씨·컬러 블록·레트로·손글씨 메모 다시 + 미니멀·큰 한 글자·콜아웃·다이너 (칭찬 줄 없는 새 그림)
+  food: ["studio", "retro", "arch", "sticker", "annotate", "duotone", "pattern", "bleed", "block", "darktable", "brushv", "minimal", "glyph", "callout", "diner"],
 };
 
 /**

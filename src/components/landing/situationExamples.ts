@@ -30,7 +30,8 @@ export type GalleryItem = { id: string; label: string; src: string; w: number; h
  */
 const LOOK_AS_SITUATION: Partial<Record<string, string>> = {
   "fitness-membership": "/create/looks/fitness/promoband.webp",
-  "fitness-trial": "/create/looks/fitness/bleed.webp",
+  // 2026-11-29 P-021: 풀 사진 견본이 "회원권 할인"으로 바뀌어 체험 수업은 3단 나눔 견본("체험 수업 · PT 체험 1회")으로
+  "fitness-trial": "/create/looks/fitness/triptych.webp",
 };
 
 export function galleryFor(industry: IndustryId): GalleryItem[] {
