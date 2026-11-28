@@ -5,14 +5,13 @@ import { useRouter } from "next/navigation";
 import type { DraftAspect, DraftInput } from "@/components/admin/fullDraft";
 import { pingFunnel } from "@/components/funnel/ping";
 import { useSaveFiles } from "@/components/ui/saveFiles";
-import { LOOK_FAMILY, LOOK_INFO, lookTexts, type Contact, type CustomerLook, type GridCell } from "./fullEngine";
+import { LOOK_FAMILY, LOOK_INFO, type Contact, type CustomerLook, type GridCell } from "./fullEngine";
 import { saveDesign } from "./designsClient";
 import { firstShown, fullDesignPayload } from "./fullSave";
 import { CLEAN_SPLIT_ON, editPayload, type SplitResultLike } from "./splitEdit";
 import { elapsedLabel } from "./makeSteps";
 import type { IndustryId } from "./brief";
 import { blobFrom } from "@/lib/blobFrom";
-import { PhotoFirst } from "./PhotoFirst";
 import { fullRenderBody } from "./fullBody";
 import { ResultSteps } from "./ResultSteps";
 import { NO_PICK, canBeBg, keepDone, mergePair, tasteOf, toggleRole, type MergePick, type MergeRole } from "./mergePick";
@@ -92,7 +91,7 @@ const SIZE_NAME: Record<string, string> = { "1:1": "인스타 피드 1:1", "4:5"
 
 const ASPECT_CLASS: Record<DraftAspect, string> = { "1:1": "aspect-square", "4:5": "aspect-[4/5]", "3:4": "aspect-[3/4]", "16:9": "aspect-video", "9:16": "aspect-[9/16]" };
 
-export function FullResults({ job, saved, unlimited = false, initialFix, onCredits, onSaved, onProgress }: { job: FullJob; saved?: (string | null)[]; /** 관리자 (세지 않음 → 버튼에 "사용"을 붙이지 않음) */ unlimited?: boolean; /** 이 시안의 글 고치기 칸을 연 채로 (수정 모드 "무엇을 고칠까요?" → 글 고치기, P-016 구조 4) */ initialFix?: number; onCredits?: (credits: number | null) => void; onSaved?: (designId: string) => void; onProgress?: (states: ("loading" | "done" | "error")[]) => void }) {
+export function FullResults({ job, saved, unlimited = false, onCredits, onSaved, onProgress }: { job: FullJob; saved?: (string | null)[]; /** 관리자 (세지 않음 → 버튼에 "사용"을 붙이지 않음) */ unlimited?: boolean; onCredits?: (credits: number | null) => void; onSaved?: (designId: string) => void; onProgress?: (states: ("loading" | "done" | "error")[]) => void }) {
   // 다시 열었으면 저장된 그림 그대로 (그리지 않음), 새로 만들면 처음 칸만 "제작 중" (③ 4장짜리는 2칸)
   // 합친 칸(P-024)은 처음 칸들 뒤에 붙고 "2개 더"의 wait 와 상관없다 — 보여 준 칸 수는 처음 칸들만 센다
   const [base] = useState(() => job.looks.filter((_, i) => !job.merged?.[i]).length);
@@ -150,7 +149,7 @@ export function FullResults({ job, saved, unlimited = false, initialFix, onCredi
     onProgress?.(slots.filter((x) => x.status !== "wait").map((x) => x.status as "loading" | "done" | "error"));
     // eslint-disable-next-line react-hooks/exhaustive-deps -- 상태가 바뀔 때만
   }, [slots]);
-  const [chosen, setPicked] = useState<number | null>(() => (initialFix !== undefined && saved?.[initialFix] ? initialFix : null));
+  const [chosen, setPicked] = useState<number | null>(null);
 
   // 수정 (2026-11-19 손님 화면 "수정" 버튼, 사용자 선택 100크레딧): 고른 장을 원본 크기로 나눠 편집기로 연다.
   // 한 번 연 장은 저장된 편집 디자인을 바로 연다 (다시 나누지 않음). 나눈 뒤 저장만 실패하면 다시 눌렀을 때 나눈 것을 다시 쓴다 (크레딧 두 번 안 씀)
@@ -169,7 +168,9 @@ export function FullResults({ job, saved, unlimited = false, initialFix, onCredi
     setEditedState(next);
   };
   // 수정 1번을 이미 받은 칸 (서버 장부와 같게, 버튼 꼬리 "수정 1번 사용"을 붙일지만 정함 — 빼는 건 서버가 정한다)
-  const splitPaid = useRef(new Set<number>([...(job.splitPaid ?? []), ...(job.edits ?? []).flatMap((e, i) => (e ? [i] : []))]));
+  // 그리는 중에 읽으므로 상태로 (ref 를 그리는 중에 읽지 않게)
+  const [opened, setOpened] = useState(() => new Set<number>([...(job.splitPaid ?? []), ...(job.edits ?? []).flatMap((e, i) => (e ? [i] : []))]));
+  const markOpened = (i: number) => setOpened((s) => (s.has(i) ? s : new Set(s).add(i)));
   const splitCache = useRef<Record<number, SplitResultLike>>({});
   const [editing, setEditing] = useState<{ i: number; at: number } | null>(null);
   const [editMsg, setEditMsg] = useState<string | null>(null);
@@ -195,7 +196,7 @@ export function FullResults({ job, saved, unlimited = false, initialFix, onCredi
         const data = (await res.json().catch(() => null)) as { ok?: boolean; id?: string; message?: string; credits?: number | null } | null;
         if (data && "credits" in data) onCredits?.(data.credits ?? null);
         if (!res.ok || !data?.ok || !data.id) return setEditMsg(data?.message ?? "수정 화면을 준비하지 못했어요.");
-        splitPaid.current.add(i);
+        markOpened(i);
         edits.current[i] = data.id;
         return router.push(`/banner?d=${data.id}`);
       }
@@ -216,6 +217,7 @@ export function FullResults({ job, saved, unlimited = false, initialFix, onCredi
       const saved = await saveDesign(null, editPayload(split, job.shopName, designId.current ? { designId: designId.current, slot: i } : null));
       if (!saved) return setEditMsg("수정 화면을 저장하지 못했어요. 다시 눌러 주세요.");
       edits.current[i] = saved.id;
+      markOpened(i);
       persist();
       await queue.current;
       router.push(`/banner?d=${saved.id}`);
@@ -228,25 +230,13 @@ export function FullResults({ job, saved, unlimited = false, initialFix, onCredi
   const { save, retry } = useSaveFiles();
   const live = useRef(job.id);
   const drafts = useRef<Record<number, string>>({});
-  /**
-   * 지금 글 (P-016 2026-11-28 대표 승인: 글 고치기는 수정 화면에서 약속하지 않고 "이 글로 만들까요?"로 돌아가 다시 그린다).
-   * 고치면 이 시안 다시 그리기 · "2개 더" · 내 디자인 저장이 모두 고친 글을 쓴다
-   */
+  /** 이 주문의 글 (그리기 · "2개 더" · 내 디자인 저장). 글 고치기는 수정 모드 "글자 수정 · 추가"에서 (P-025 — 예전 "이 글로 다시 만들기" 칸은 없앰) */
   const text = useRef<{ draft: DraftInput; once: string[] | undefined }>({ draft: job.draft, once: job.once });
-  // 화면에 보이는 글 고치기 칸용 (그리기·저장은 위 ref 를 읽는다)
-  const [textNow, setTextNow] = useState(text.current);
-  const [fixing, setFixing] = useState(() => initialFix !== undefined && Boolean(saved?.[initialFix]));
   // 결과 화면 위 세 칸 (P-020 B 디자인·UX팀, 팀장 승인 범위): 다운로드를 한 번 눌렀는지 + 누르면 갈 자리 셋 (그리기·저장·차감과 무관)
   const [downloaded, setDownloaded] = useState(false);
   const stageRef = useRef<HTMLDivElement>(null);
   const actionsRef = useRef<HTMLElement>(null);
   const downloadRef = useRef<HTMLDivElement>(null);
-  // 무엇을 고칠까요? → 글 고치기로 왔으면 글 칸을 화면에 (휴대폰은 큰 그림 아래라 안 보였음, P-016 구조 5 W6)
-  const fixRef = useRef<HTMLDivElement>(null);
-  useEffect(() => {
-    if (initialFix !== undefined) fixRef.current?.scrollIntoView({ block: "start" });
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- 처음 한 번
-  }, []);
   /** 칸마다 몇 번 그렸는지 — 다시 받으면 다른 팔레트·사진 방향 (서버 업종 규칙 variant) */
   const tries = useRef<Record<number, number>>({});
   /** 새 홍보물 쿠폰의 남은 칸 수 (서버 응답 rendersLeft, 모르면 null — P-008 R3) */
@@ -379,7 +369,7 @@ export function FullResults({ job, saved, unlimited = false, initialFix, onCredi
     void draw(i, look, true, false);
   }
   // 0 시안 고르기(아직 손님이 고르지 않음) · 1 고치기(고름 · 글 고치기 열림) · 2 다운로드(한 번 받음)
-  const stage: 0 | 1 | 2 = downloaded ? 2 : chosen !== null || fixing ? 1 : 0;
+  const stage: 0 | 1 | 2 = downloaded ? 2 : chosen !== null ? 1 : 0;
   function goStep(i: 0 | 1 | 2) {
     const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     [stageRef, actionsRef, downloadRef][i].current?.scrollIntoView({ behavior: reduce ? "auto" : "smooth", block: "center" });
@@ -399,19 +389,6 @@ export function FullResults({ job, saved, unlimited = false, initialFix, onCredi
     pingFunnel("pick");
   }
   /** 칸을 누르지 않고 크게 보이던 첫 완성 칸을 바로 받거나 고치면 그때 "고름"으로 센다 (팀장 P-013 ⑤: 가입→다운로드 퍼널의 "고름"이 비지 않게) */
-  /** 고친 글로 이 시안 다시 그리기: 글과 "한 번만" 검사 줄만 받는다 (사진·장면 설정은 처음 주문 그대로). 비용 = 이 시안 다시 만들기 1번 */
-  function redrawWithText(i: number, look: CustomerLook, j: FullJob) {
-    // 그 칸 그림을 만든 글 (저장된 것, 없으면 고치기 전 글) — 고쳐 그리기가 바뀐 줄만 바꾸게 (P-018 C13)
-    const before = drawnTexts.current[i] ?? lookTexts(look, text.current.draft, job.items ?? [], job.contact);
-    const stored = Boolean(designId.current && slotsRef.current[i]?.image?.startsWith(`/api/designs/${designId.current}/asset/`));
-    text.current = { draft: j.draft, once: j.once };
-    setTextNow(text.current);
-    // 밑그림도 고친 글로 다시
-    drafts.current = {};
-    setFixing(false);
-    countView(i);
-    void draw(i, look, false, false, false, stored && !trial ? { texts: before } : undefined);
-  }
 
   async function restoreFirst(i: number) {
     if (!designId.current) return;
@@ -588,22 +565,8 @@ export function FullResults({ job, saved, unlimited = false, initialFix, onCredi
       {sel && !allFailed && (
         <section ref={actionsRef} className="space-y-3">
           <p className="text-base font-semibold text-ink">{sel.merged ? "합친 시안" : LOOK_INFO[sel.look].name}</p>
-          {/* 글 고치기 단추는 뺌 (P-025 2026-11-29 대표 "글 고치기 말고 수정 모드로 통합해"): 글자 수정은 수정하기(편집기) 안에서. 예전 주소 ?fix= 로 오면 아래 칸만 열린다 */}
-          {ready && view !== null && fixing && (
-            <div ref={fixRef} className="scroll-mt-4 space-y-3 rounded-card border border-line bg-white p-4">
-              <PhotoFirst
-                key={`fix-${view}`}
-                job={{ ...job, draft: textNow.draft, once: textNow.once }}
-                withPhotos={false}
-                submitLabel={`이 글로 다시 만들기${tail("1번")}`}
-                onDone={(j) => redrawWithText(view, sel.look, j)}
-              />
-              <button type="button" onClick={() => setFixing(false)} className="press h-11 w-full rounded-btn text-sm font-semibold text-body hover:bg-subtle">
-                취소
-              </button>
-            </div>
-          )}
-          {ready && view !== null && !fixing && (
+          {/* 글 고치기는 수정하기(편집기) "글자 수정 · 추가" 안에서 (P-025 2026-11-29 대표 "글 고치기 말고 수정 모드로 통합해") */}
+          {ready && view !== null && (
             <button
               type="button"
               onClick={() => {
@@ -611,7 +574,7 @@ export function FullResults({ job, saved, unlimited = false, initialFix, onCredi
                 // 곧장 편집기 하나로 (P-025 2026-11-29 대표 "수정 모드로 통합해" — 예전 "무엇을 고칠까요?" 다섯 갈래를 거치지 않음). 처음 여는 시안만 수정 1번
                 void openEdit(view);
               }}
-              disabled={editing !== null || (trial && !edits.current[view] && !splitPaid.current.has(view))}
+              disabled={editing !== null || (trial && !opened.has(view))}
               className="press inline-flex h-12 w-full items-center justify-center gap-2 rounded-btn border border-line bg-white px-4 text-base font-semibold text-ink hover:bg-subtle disabled:text-muted sm:w-auto"
             >
               {editing?.i === view ? (
@@ -619,7 +582,7 @@ export function FullResults({ job, saved, unlimited = false, initialFix, onCredi
                   <span className="inline-block h-4 w-4 animate-spin rounded-full border-2 border-line border-t-ink" aria-hidden />
                   {`수정 화면 준비 중 · ${elapsedLabel(now - editing.at)}`}
                 </>
-              ) : edits.current[view] || splitPaid.current.has(view) ? (
+              ) : opened.has(view) ? (
                 "수정하기"
               ) : trial ? (
                 "수정하기 · 유료 전용"
@@ -634,7 +597,7 @@ export function FullResults({ job, saved, unlimited = false, initialFix, onCredi
             </p>
           )}
           {/* 다른 크기 결과 (수정 화면 "이 크기로 다시 그리기"로 받은 것 — 디자인 하나 안에 모음, 2026-11-28 팀장) */}
-          {ready && view !== null && !fixing && Object.keys(job.sizes?.[view] ?? {}).length > 0 && (
+          {ready && view !== null && Object.keys(job.sizes?.[view] ?? {}).length > 0 && (
             <div className="space-y-2">
               <p className="text-sm font-semibold text-ink">다른 크기</p>
               <ul className="divide-y divide-line-soft rounded-card border border-line bg-white">
@@ -650,7 +613,7 @@ export function FullResults({ job, saved, unlimited = false, initialFix, onCredi
             </div>
           )}
           {/* 고친 모습이면 처음 그림으로 되돌리기 (고친 사본은 남아 다시 수정하기로 이어 고칠 수 있음) */}
-          {ready && view !== null && edited[view] && !fixing && (
+          {ready && view !== null && edited[view] && (
             <button type="button" onClick={() => void restoreFirst(view)} className="press -ml-1 inline-flex min-h-11 items-center rounded-btn px-1 text-left text-sm font-semibold text-body hover:text-ink">
               처음 그림으로
             </button>

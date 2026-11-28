@@ -20,6 +20,7 @@ export function EditStart({
   edits,
   paid,
   slot: first,
+  tool = null,
   unlimited,
   trial,
 }: {
@@ -29,6 +30,8 @@ export function EditStart({
   edits: (string | null)[];
   paid: number[];
   slot: number;
+  /** 편집기에서 펼친 채로 열 도구 (예전 ?fix= → text) */
+  tool?: "text" | "photo" | "size" | "move" | null;
   unlimited: boolean;
   trial: boolean;
 }) {
@@ -56,7 +59,7 @@ export function EditStart({
       const res = await fetch(`/api/designs/${id}/edit`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ slot }) });
       const data = (await res.json().catch(() => null)) as { ok?: boolean; id?: string; message?: string } | null;
       if (!res.ok || !data?.ok || !data.id) return setMsg(data?.message ?? "수정 화면을 준비하지 못했어요.");
-      router.push(`/banner?d=${data.id}`);
+      router.push(`/banner?d=${data.id}${tool ? `&tool=${tool}` : ""}`);
     } catch {
       setMsg("연결이 끊겼어요.");
     } finally {

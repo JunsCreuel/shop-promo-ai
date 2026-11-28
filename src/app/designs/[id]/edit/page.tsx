@@ -19,14 +19,17 @@ export const metadata: Metadata = { title: "디자인 수정" };
  */
 export default async function DesignEditPage({ params, searchParams }: PageProps<"/designs/[id]/edit">) {
   const { id } = await params;
-  const { slot } = await searchParams;
+  const { slot, tool } = await searchParams;
+  // 펼친 채로 열 도구 (?tool=, 예전 ?fix= 는 text)
+  const pickTool = tool === "text" || tool === "photo" || tool === "size" || tool === "move" ? tool : null;
+  const toolQ = pickTool ? `&tool=${pickTool}` : "";
   const user = await getSessionUser();
   if (!user) redirect(`${LOGIN_PATH}?next=${encodeURIComponent(`/designs/${id.slice(0, 40)}/edit`)}`);
   const d = await getDesign(user, id).catch(() => null);
   if (!d) notFound();
   if (d.mode === "cards") redirect(`/create/cards?d=${d.id}`);
   if (d.mode === "blog") redirect(`/create/blog?d=${d.id}`);
-  if (d.mode !== "full") redirect(`/banner?d=${d.id}`);
+  if (d.mode !== "full") redirect(`/banner?d=${d.id}${toolQ}`);
   const full = (d.meta as { full?: { edits?: unknown; edited?: unknown; aspect?: unknown } } | undefined)?.full ?? {};
   const pages = d.pages?.length ? d.pages : [{ background: d.background, layers: d.layers }];
   const own = (src: unknown) => (typeof src === "string" && src.startsWith(`/api/designs/${d.id}/asset/`) ? src : null);
@@ -39,12 +42,12 @@ export default async function DesignEditPage({ params, searchParams }: PageProps
   // 이미 연 시안: 사본이 살아 있고 그 칸 비율 그대로면 곧장 편집기 (다른 비율로 다시 그린 사본이면 아래 "수정하기"가 서버에서 새로 나눔 · 무료)
   const known = edits[pick];
   const copy = known ? await getDesign(user, known).catch(() => null) : null;
-  if (known && copy && copyMatchesSlot(copy.layers, full.aspect)) redirect(`/banner?d=${known}`);
+  if (known && copy && copyMatchesSlot(copy.layers, full.aspect)) redirect(`/banner?d=${known}${toolQ}`);
   const credits = await getCreditStatus(user).catch(() => null);
   const unlimited = Boolean(credits?.unlimited);
   return (
     <StudioShell admin={user.role === "manager"} owner={user.uid}>
-      <EditStart id={d.id} title={d.title} images={images} edits={edits} paid={splitSlotsOf(d)} slot={pick} unlimited={unlimited} trial={Boolean(credits && !unlimited && watermarkOn(credits.plan))} />
+      <EditStart id={d.id} title={d.title} images={images} edits={edits} paid={splitSlotsOf(d)} slot={pick} tool={pickTool} unlimited={unlimited} trial={Boolean(credits && !unlimited && watermarkOn(credits.plan))} />
     </StudioShell>
   );
 }

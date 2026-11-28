@@ -22,6 +22,8 @@ export default async function DesignPage({ params, searchParams }: PageProps<"/d
   const { id } = await params;
   const { fix } = await searchParams;
   const fixSlot = Number(typeof fix === "string" ? fix : NaN);
+  // 예전 "글 고치기" 주소 ?fix=칸 → 그 시안 수정 모드의 글자 수정 (P-025 2026-11-29 팀장: "이 글로 다시 만들기" 칸은 없앰)
+  if (Number.isInteger(fixSlot) && fixSlot >= 0 && fixSlot <= 9) redirect(`/designs/${encodeURIComponent(id.slice(0, 40))}/edit?slot=${fixSlot}&tool=text`);
   const user = await getSessionUser();
   if (!user) redirect(`${LOGIN_PATH}?next=${encodeURIComponent(`/designs/${id.slice(0, 40)}`)}`);
   const d = await getDesign(user, id).catch(() => null);
@@ -50,7 +52,6 @@ export default async function DesignPage({ params, searchParams }: PageProps<"/d
         unlimited={unlimited}
         watermark={Boolean(credits && !unlimited && watermarkOn(credits.plan))}
         screenOnly={Boolean(credits && !unlimited && screenOnly(credits.plan))}
-        fix={Number.isInteger(fixSlot) && fixSlot >= 0 ? fixSlot : undefined}
       />
     </StudioShell>
   );
