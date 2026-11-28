@@ -84,6 +84,18 @@ describe("밑그림 글", () => {
     const more = draftFrom({ ...oden, benefit: "오픈이벤트 맛보기 오뎅탕 2000원 선착순" }, { label: "", tag: "", titles: [], subs: [], points: [] }, "오픈이벤트 오뎅탕 맛보기\\n2,000원");
     expect(more.points).toContain("오픈이벤트 맛보기 오뎅탕 2000원 선착순");
   });
+  // P-023 1단계 뒤 사장님 글이 한 줄 제목으로 들어옴 → "쯔유 오뎅탕 2,000원 새로" 로 잘려 "나왔어요"가 빠졌음 (2026-11-29 팀장 "다른 게 실행되는 것")
+  it("18자 넘는 한 줄 제목은 낱말 사이에서 두 줄로, 두 줄로도 안 들어가면 그때만 둘째 줄을 낱말 끝에서 자른다", () => {
+    const copy = { label: "", tag: "", titles: [], subs: [], points: [] };
+    const oden = { ...shop, name: "즈유", benefit: "", menus: [{ name: "쯔유 오뎅탕", price: "2000" }] };
+    expect(draftFrom(oden, copy, "쯔유 오뎅탕 2,000원 새로 나왔어요").headline).toBe("쯔유 오뎅탕 2,000원\n새로 나왔어요");
+    expect(draftFrom(oden, copy, "쯔유 오뎅탕 2,000원").headline).toBe("쯔유 오뎅탕 2,000원");
+    const tooLong = draftFrom(oden, copy, "동네 신장개업 기념 쯔유 오뎅탕 맛보기 2,000원 이번 주 금요일까지만 드려요").headline.split("\n");
+    expect(tooLong).toHaveLength(2);
+    for (const l of tooLong) expect(l.length).toBeLessThanOrEqual(18);
+    expect(tooLong.join(" ")).toMatch(/^동네 신장개업 기념 쯔유 오뎅탕 맛보기 2,000원/);
+  });
+
   // P-023 1단계 (2026-11-29): "무엇을 알릴까요?"의 메뉴·가격이 메뉴 칸으로 옮겨짐 → 제목 "쯔유 오뎅탕 2,000원 새로 나왔어요" + 메뉴 "쯔유 오뎅탕 2000"
   it("제목과 메뉴 칸·혜택 줄에 같은 가격이 있어도 넣을 글에 그 금액은 한 번 (쉼표·'원'·낱말 순서 무시)", () => {
     const amount2000 = (d: { label: string; headline: string; points: string; price: string; was: string }) => ([d.label, d.headline, d.points, d.price, d.was].join("\n").match(/2,?000/g) ?? []).length;
@@ -102,7 +114,8 @@ describe("밑그림 글", () => {
     const dak = { ...shop, name: "골목솥 닭볶음탕", benefit: "", menus: [{ name: "감자 닭볶음탕", price: "29000" }] };
     expect(draftFrom(dak, { label: "", tag: "신메뉴", titles: [], subs: [], points: [] }, "감자 닭볶음탕\\n2인 한 냄비 29,000원").headline).toBe("감자 닭볶음탕\n2인 한 냄비 29,000원");
     const long = draftFrom(dak, { label: "", tag: "", titles: [], subs: [], points: ["저녁 5시부터 하루 15냄비 한정 판매해요"] }, "주말에만 굽는 바스크 치즈케이크 한정 판매 시작");
-    expect(long.headline).toBe("주말에만 굽는 바스크 치즈케이크");
+    // 2026-11-29 팀장 결정: 18자 넘는 한 줄은 낱말 사이에서 두 줄로 (예전엔 첫 18자만 남기고 "한정 판매 시작"이 말없이 빠짐)
+    expect(long.headline).toBe("주말에만 굽는 바스크 치즈케이크\n한정 판매 시작");
     expect(long.points).toContain("저녁 5시부터 하루 15냄비 한정");
   });
   // 2026-11-25 실제 사이트 3단계 확인 화면 (헬스 "새해 회원권 할인, 등록하면 PT 1회 무료"): 특징에 거의 같은 줄 두 개 · 업종 이름 줄 · 큰 제목과 가격 칸에 같은 가격

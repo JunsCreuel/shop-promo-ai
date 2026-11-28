@@ -199,13 +199,30 @@ export function clipWords(line: string, max: number): string {
   const cut = line.slice(0, max + 1).lastIndexOf(" ");
   return cut > 0 ? line.slice(0, cut).trim() : line;
 }
+/**
+ * 큰 제목 두 줄 (2026-11-29 팀장 "사장님 글의 낱말이 말없이 빠지는 건 다른 게 실행되는 것"): 줄바꿈이 있으면 두 줄까지 그대로,
+ * 너무 긴 한 줄은 낱말 사이에서 두 줄로 — 두 줄 다 들어가는 자리 가운데 첫 줄이 둘째 줄보다 짧지 않고 길이가 가장 비슷한 곳
+ * ("쯔유 오뎅탕 2,000원 / 새로 나왔어요" · "주말에만 굽는 바스크 치즈케이크 / 한정 판매 시작"). 두 줄로도 안 들어가면 그때만 둘째 줄을 낱말 끝에서 자른다.
+ */
+export function headLines(title: string, max: number): string[] {
+  const rows = title.split("\n").map((l) => l.trim()).filter(Boolean);
+  if (rows.length !== 1 || rows[0].length <= max) return rows.slice(0, 2).map((l) => clipWords(l, max));
+  const line = rows[0];
+  const splits = [...line.matchAll(/ +/g)].map((m) => [line.slice(0, m.index).trim(), line.slice((m.index ?? 0) + m[0].length).trim()] as const);
+  const fits = splits.filter(([a, b]) => a && b && a.length <= max && b.length <= max);
+  const gap = ([a, b]: readonly [string, string]) => Math.abs(a.length - b.length);
+  const pick = fits.filter(([a, b]) => a.length >= b.length).sort((x, y) => gap(x) - gap(y))[0] ?? [...fits].sort((x, y) => Math.max(x[0].length, x[1].length) - Math.max(y[0].length, y[1].length))[0];
+  if (pick) return [pick[0], pick[1]];
+  const first = clipWords(line, max);
+  const rest = line.slice(first.length).trim();
+  return rest ? [first, clipWords(rest, max)] : [first];
+}
 /** 큰 제목 한 줄 최대 글자 (밑그림이 가장 긴 줄에 맞춰 글자를 줄이므로 넉넉히) */
 const HEAD_LINE_MAX = 18;
 
 /** 밑그림에 들어갈 글 (머리글 · 큰 제목 두 줄 · 특징 두 줄 · 가격 · 가게 이름). 가격은 첫 메뉴 가격, 없으면 혜택 */
 /** sit = 상황 칸에 적은 값 (situationText): 머리글과 특징 줄 앞자리에 그대로 넣어 글자 검사가 포스터에 있는지 확인하게 한다 (2026-11-20) */
 export function draftFrom(shop: ShopInput, copy: AiCopy | null, title: string, sit?: SituationText | null): DraftInput {
-  const lines = (t: string, n: number, max: number) => t.split("\n").map((l) => l.trim()).filter(Boolean).slice(0, n).map((l) => clipWords(l, max));
   const priced = shop.menus.filter((m) => m.name.trim() && m.price.trim());
   // 메뉴가 둘 넘으면 가격 자리 대신 "이름 가격" 줄로 모두 (2026-11-20 메뉴판 예시: 메뉴 셋 중 첫 가격만 나옴)
   const menuLines = priced.length > 1 ? priced.slice(0, OWNER_LINES).map((m) => `${m.name.trim()} ${formatPrice(m.price)}`) : [];
@@ -216,7 +233,7 @@ export function draftFrom(shop: ShopInput, copy: AiCopy | null, title: string, s
   // 사장님이 적은 줄 = 상황 칸 값 + 메뉴 여러 개 + 가격 자리에 못 들어간 혜택 + 기간 (2026-11-20 상황별 시험: 할인·기간이 포스터에서 빠짐) → 특징 줄 앞자리에 그대로
   // 특징 줄은 네 줄까지라 혜택·기간이 먼저 자리를 잡고 메뉴 줄이 남은 자리만 (2026-11-24 피부·헬스 시험: 메뉴 셋 + 혜택 + 기간 = 다섯 줄이라 기간이 잘려
   // 날짜가 포스터에서 빠짐, 큰 날짜가 엉뚱한 숫자를 키움). 정보 패널·격자 카탈로그는 메뉴를 이름·가격으로 따로 받으니 메뉴가 빠지지 않는다 (gridItems)
-  const headline = lines(title.replace(/\\n/g, "\n"), 2, HEAD_LINE_MAX).join("\n");
+  const headline = headLines(title.replace(/\\n/g, "\n"), HEAD_LINE_MAX).join("\n");
   // 큰 제목에 이미 들어간 사장님 줄은 특징 줄에 다시 넣지 않는다 (2026-11-24 헤어 시험: 제목 "펌·염색 / 20% 할인" 바로 밑에 혜택 줄 "펌·염색 20% 할인"이 또,
   // 헬스 시험: 제목 "회원권 등록하면 / PT 1회 무료" + 혜택 줄 "등록하면 PT 1회 무료" → 글자 검사 "2번 나옴"으로 네 칸 모두 탈락)
   // 낱말 순서만 바꾼 줄도 (P-022 2026-11-29 "즈유": 제목 "오픈이벤트 오뎅탕 맛보기 / 2,000원" + 혜택 "오픈이벤트 맛보기 오뎅탕 2000원" → 2,000원이 두 번).
