@@ -69,6 +69,11 @@ export function untouchedWord(situationId: string | undefined, content: string):
   return words.length > 0 && words.every((w) => content.includes(w)) ? words[0] : null;
 }
 
+/** 그 상황 예시의 메뉴 [이름, 가격] (없으면 undefined) — 예시 줄 빈칸이 메뉴 이름인지 볼 때 (P-023 carryOver) */
+export function exampleMenuOf(situationId: string | undefined): readonly [string, string] | undefined {
+  return situationId ? EXAMPLES[situationId]?.menu : undefined;
+}
+
 /** 메뉴 칸 자리 글: 고른 상황의 예시 음식 · 가격, 없으면 업종 공통 예시 (P-018 D1) */
 export function menuExample(situationId: string | undefined, industry: IndustryId | "", purpose: Purpose): { name: string; price: string } {
   const m = situationId ? EXAMPLES[situationId]?.menu : undefined;

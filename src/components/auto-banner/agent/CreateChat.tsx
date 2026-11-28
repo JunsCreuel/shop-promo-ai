@@ -16,6 +16,7 @@ import { CHAT_GOODS, PERSONAL_GOODS, STARTER_GOODS, goodLabel, goodThumb, type C
 import { GoodsPreview, GoodsRow, type RowGood } from "./GoodsRow";
 import { LookGrid, nextLooks } from "./LookGrid";
 import { DESIGN_PANEL_ID, wideScreen } from "./DesignPanel";
+import { carryFrom, mergeCarry, priceText, syncContent, type BoundKey, type Carry } from "./carryOver";
 import { askOf, chatTurns, contentOptional, currentTurn, exampleRows, guessSituation, situationChips, startExamples, type ChatState, type Turn, type TurnId } from "./chatFlow";
 
 /**
@@ -97,6 +98,10 @@ export function CreateChat(p: Props) {
   const [nudged, setNudged] = useState(false);
   const [nudgeOn, setNudgeOn] = useState(false);
   const selectAfter = useRef<string | null>(null);
+  // 같은 것을 두 번 묻지 않기 (P-023 1단계): 알릴 내용에서 옮겨 둔 값 — 뒤 칸을 고치면 글의 같은 낱말도 바꾼다
+  const carried = useRef<Carry>({});
+  // 알릴 내용과 묶인 칸: 칸 값(value) · 글 속 낱말(text). 칸을 고치면 글의 그 낱말도 바꾼다 (한 곳으로 묶기)
+  const bound = useRef<Partial<Record<BoundKey, { value: string; text: string }>>>({});
 
   const sit = situationById(p.brief.situation);
   const state: ChatState = { personal: p.personal, brief: p.brief, name: p.shop.name, photoCount: p.photos.length, skipped };
@@ -157,6 +162,31 @@ export function CreateChat(p: Props) {
   const skip = (id: TurnId) => setSkipped((s) => new Set(s).add(id));
   const done = () => setEditing(null);
 
+  /** 알릴 내용의 메뉴 · 가격 · 날짜 · 혜택 · 인원을 뒤 칸에 채워 둔다 (이미 적은 칸은 그대로, carryOver.ts) */
+  function applyCarry(content: string, situationId: string | undefined, industry: IndustryId | "") {
+    if (!content.trim()) return;
+    const c = carryFrom(situationId, content);
+    const m = mergeCarry(c, carried.current, p.shop, p.brief.extra, formFor(situationById(situationId), industry));
+    carried.current = c;
+    for (const f of m.filled) {
+      const pair: Record<BoundKey, [string | undefined, string | undefined]> = { name: [c.menuName, c.menuName === c.nameText ? c.nameText : undefined], price: [c.price, c.priceText], benefit: [c.benefit, c.benefit], period: [c.date, c.date], date: [c.date, c.date], people: [c.people, c.people] };
+      const [value, text] = pair[f];
+      bound.current[f] = value !== undefined && text ? { value, text } : undefined;
+    }
+    if (Object.keys(m.shop).length) p.onShop(m.shop);
+    if (m.extra) p.onBrief({ extra: m.extra });
+  }
+  /** 묶인 칸을 고치면 알릴 내용의 같은 낱말도 바꾼다. cur = 고치기 전 칸 값 (옮겨 온 값 그대로일 때만), toText = 칸 값 → 글 꼴 */
+  function editBound(key: BoundKey, cur: string, value: string, toText: (v: string) => string = (v) => v) {
+    const b = bound.current[key];
+    if (!b || b.value !== cur) return;
+    const t = toText(value);
+    const next = t.trim() ? syncContent(p.brief.content, b.text, t) : p.brief.content;
+    if (next !== p.brief.content) p.onBrief({ content: next });
+    // 칸을 비우면 값만 따라가고 글 속 낱말은 남겨 둔다 (다시 적으면 그 자리를 바꿈)
+    bound.current[key] = next !== p.brief.content ? { value, text: t } : { ...b, value };
+  }
+
   /** 상황 고르기: 목적 · 어울리는 상품 하나 (직접 고른 적 없으면, 잠긴 상품이면 포스터) — 예전 주문서 pickSituation 과 같음 */
   function pickSituation(x: Situation) {
     // 같은 홍보를 다시 고르면 아무것도 바꾸지 않는다 (P-019 ② 점검: 고친 차례에서 같은 홍보를 누르면 고른 전단지가 포스터로 돌아갔음)
@@ -167,6 +197,7 @@ export function CreateChat(p: Props) {
     const before = sit ? recGoods(sit.id) : null;
     const picked = goodsTouched || (before !== null && (p.size === "sns45" ? "sns" : p.size) !== before);
     if (!picked) p.onSize(recGoods(x.id));
+    applyCarry(p.brief.content, x.id, p.brief.industry || x.industry);
   }
   /** 홍보에 어울리는 상품 (잠긴 상품이면 포스터) */
   function recGoods(id: string): string {
@@ -203,10 +234,16 @@ export function CreateChat(p: Props) {
         return;
       }
       p.onBrief({ content: text });
+      applyCarry(text, p.brief.situation, p.brief.industry);
       return done();
     }
     if (!text) return;
-    if ("extra" in cur) p.onBrief({ extra: { ...p.brief.extra, [cur.extra.key]: text } });
+    if ("extra" in cur) {
+      // 알릴 내용에서 옮겨 온 날짜 · 인원을 고치면 글의 같은 낱말도 (두 날짜가 홍보물에 들어가지 않게)
+      const old = p.brief.extra[cur.extra.key] ?? "";
+      editBound(cur.extra.key === "people" ? "people" : "date", old, text);
+      p.onBrief({ extra: { ...p.brief.extra, [cur.extra.key]: text } });
+    }
     else if (cur.id === "name") p.onShop({ name: text.slice(0, 40) });
     done();
   }
@@ -310,7 +347,19 @@ export function CreateChat(p: Props) {
   const placeholder = "extra" in cur ? cur.extra.placeholder : cur.id === "name" ? (p.personal ? "예) 김지은 · 활동명" : `예) ${ex.name}`) : cur.id === "content" ? "알릴 내용" : "";
   const form = formFor(sit, p.brief.industry);
   const menuEx = menuExample(p.brief.situation, p.brief.industry, p.purpose);
-  const setMenu = (i: number, patch: Partial<MenuItem>) => p.onShop({ menus: p.shop.menus.map((m, j) => (j === i ? { ...m, ...patch } : m)) });
+  const setMenu = (i: number, patch: Partial<MenuItem>) => {
+    p.onShop({ menus: p.shop.menus.map((m, j) => (j === i ? { ...m, ...patch } : m)) });
+    // 첫 줄이 알릴 내용에서 옮겨 온 메뉴면 글의 같은 낱말도 (P-023 한 곳으로 묶기 — 손님이 따로 적은 줄이면 글은 그대로)
+    const row = p.shop.menus[0];
+    if (i !== 0 || !row) return;
+    if (patch.price !== undefined) editBound("price", row.price, patch.price, priceText);
+    if (patch.name !== undefined) editBound("name", row.name, patch.name);
+  };
+  /** 혜택 · 기간 칸도 알릴 내용에서 옮겨 온 값이면 글과 같이 */
+  const setOffer = (key: "benefit" | "period", v: string) => {
+    p.onShop({ [key]: v });
+    editBound(key, p.shop[key], v);
+  };
   const person = sit?.hero === "person";
 
   // 가게 ↔ 개인 (2026-11-24 사용자): 가게 = 업종 · 상황, 개인 = 블로그 포스팅 사진 · 웹 배너 · 온라인 홍보물 · 고른 쪽 주황 (2026-11-29 대표 "가게 개인 여기를 주황 버튼으로")
@@ -624,8 +673,8 @@ export function CreateChat(p: Props) {
                   {form.offer && (
                     <Field title="혜택과 기간">
                       <div className="grid gap-2 sm:grid-cols-2">
-                        <input className={INPUT} value={p.shop.benefit} maxLength={60} onChange={(e) => p.onShop({ benefit: e.target.value })} placeholder={ex.benefit ? `예) ${ex.benefit}` : "혜택"} aria-label="혜택" />
-                        <input className={INPUT} value={p.shop.period} maxLength={40} onChange={(e) => p.onShop({ period: e.target.value })} placeholder={`예) ${ex.period}`} aria-label="기간" />
+                        <input className={INPUT} value={p.shop.benefit} maxLength={60} onChange={(e) => setOffer("benefit", e.target.value)} placeholder={ex.benefit ? `예) ${ex.benefit}` : "혜택"} aria-label="혜택" />
+                        <input className={INPUT} value={p.shop.period} maxLength={40} onChange={(e) => setOffer("period", e.target.value)} placeholder={`예) ${ex.period}`} aria-label="기간" />
                       </div>
                     </Field>
                   )}
