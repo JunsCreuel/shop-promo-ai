@@ -259,7 +259,10 @@ export function CreateChat(p: Props) {
 
   // 디자인 칩: 그 업종 · 그 상황에서 고를 수 있는 기법 (INDUSTRY_LOOKS · INDUSTRY_AVOID 는 lookChoices 가 거름)
   const choices = lookChoices(p.brief.industry, sit);
-  const toggleLook = (id: CustomerLook) => p.onBrief({ looks: nextLooks(p.brief.looks, id, p.maxLooks) });
+  // 고른 디자인은 지금 업종에서 고를 수 있는 것만 센다 (업종을 바꾸면 앞 업종 기법은 그리지 않는다 — briefLooks 와 같은 거름, 오른쪽 패널 n/2 와 같게).
+  // 예전 업종 기법이 남아 칸을 차지하면 새로 고를 때 보이는 것이 빠졌음 (P-019 점검: 음식점 → 카페)
+  const pickedLooks = p.brief.looks.filter((l) => choices.includes(l));
+  const toggleLook = (id: CustomerLook) => p.onBrief({ looks: nextLooks(pickedLooks, id, p.maxLooks) });
   const openDesign = () => {
     // 넓은 화면은 오른쪽 디자인 예시 패널이 늘 펼쳐져 있다 → 판을 열지 않고 패널로 (P-019 ②)
     const panel = wideScreen() ? document.getElementById(DESIGN_PANEL_ID) : null;
@@ -271,7 +274,7 @@ export function CreateChat(p: Props) {
     setDesignOrder([...p.brief.looks.filter((l) => choices.includes(l)), ...choices.filter((l) => !p.brief.looks.includes(l))]);
     setSheet("design");
   };
-  const designLabel = full ? (p.brief.looks.length ? p.brief.looks.map((l) => LOOK_INFO[l].name).join(" · ") : "디자인: 추천") : "세부 설정";
+  const designLabel = full ? (pickedLooks.length ? pickedLooks.map((l) => LOOK_INFO[l].name).join(" · ") : "디자인: 추천") : "세부 설정";
   const goodName = goodLabel(p.size, p.personal);
 
   // 상품 목록 (예전 주문서와 같은 거름: 업종에 안 맞는 칸 · 닫힌 상품 · 메뉴판은 "메뉴판·가격표" 상황에서만)
@@ -585,17 +588,17 @@ export function CreateChat(p: Props) {
       </div>
 
       {sheet === "design" && (
-        <Sheet title={full ? "디자인" : "세부 설정"} aside={full ? <span className="text-sm tabular-nums text-muted">{`${p.brief.looks.length}/${p.maxLooks}`}</span> : null} onClose={() => setSheet(null)}>
+        <Sheet title={full ? "디자인" : "세부 설정"} aside={full ? <span className="text-sm tabular-nums text-muted">{`${pickedLooks.length}/${p.maxLooks}`}</span> : null} onClose={() => setSheet(null)}>
           {full ? (
             <>
               <div className="flex flex-wrap gap-2">
-                <Chip on={p.brief.looks.length === 0} onClick={() => p.onBrief({ looks: [] })}>
+                <Chip on={pickedLooks.length === 0} onClick={() => p.onBrief({ looks: [] })}>
                   추천 디자인
                 </Chip>
               </div>
-              {p.brief.looks.length === 0 && <p className="mt-3 text-sm text-muted">{briefLooks([], p.maxLooks, p.brief.industry, sit).map((l) => LOOK_INFO[l].name).join(" · ")}</p>}
+              {pickedLooks.length === 0 && <p className="mt-3 text-sm text-muted">{briefLooks([], p.maxLooks, p.brief.industry, sit).map((l) => LOOK_INFO[l].name).join(" · ")}</p>}
               <div className="mt-5">
-                <LookGrid looks={designOrder} chosen={p.brief.looks} industry={p.brief.industry} onToggle={toggleLook} label="디자인" />
+                <LookGrid looks={designOrder} chosen={pickedLooks} industry={p.brief.industry} onToggle={toggleLook} label="디자인" />
               </div>
             </>
           ) : (
@@ -627,7 +630,7 @@ export function CreateChat(p: Props) {
                   >
                     <span className="flex h-16 w-14 shrink-0 items-center justify-center overflow-hidden rounded-print bg-subtle">
                       {/* eslint-disable-next-line @next/next/no-img-element -- 상품 견본 (우리 결과물) */}
-                      {thumb && <img src={thumb} alt="" loading="lazy" className="h-full w-full object-cover" />}
+                      {thumb ? <img src={thumb} alt="" loading="lazy" className="h-full w-full object-cover" /> : <span className={`block w-9 rounded-print border border-line bg-white ${g.aspect}`} aria-hidden />}
                     </span>
                     <span className="min-w-0 flex-1">
                       <span className="block text-base font-semibold text-ink">{name}</span>

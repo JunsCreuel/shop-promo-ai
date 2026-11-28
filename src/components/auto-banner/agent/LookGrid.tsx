@@ -1,6 +1,7 @@
 "use client";
 
-import { LOOK_INFO, lookImage, type CustomerLook } from "../fullEngine";
+import { LOOK_INFO, type CustomerLook } from "../fullEngine";
+import { sampleImage } from "./sampleCopy";
 import { LookSketch } from "../LookSketch";
 import type { IndustryId } from "../brief";
 
@@ -11,14 +12,14 @@ export function nextLooks(looks: readonly CustomerLook[], id: CustomerLook, max:
 
 /**
  * 디자인 견본 격자 (P-019): 휴대폰 아래 판 · PC 오른쪽 디자인 예시 패널이 같이 쓴다.
- * 그림 = 그 업종의 그 기법 견본(우리 결과물, 가짜 가게 — public/create/looks), 없으면 짜임 그림. 고르면 ink 2px 고리 + 체크.
+ * 그림 = 그 업종의 그 기법 견본(우리 결과물, 가짜 가게 — public/create/looks), 없거나 칭찬 줄이 있으면 짜임 그림 (sampleCopy.ts, 대표 결정 ①). 고르면 ink 2px 고리 + 체크.
  */
 export function LookGrid({ looks, chosen, industry, onToggle, label, className = "grid-cols-2 sm:grid-cols-3" }: { looks: readonly CustomerLook[]; chosen: readonly CustomerLook[]; industry: IndustryId | ""; onToggle: (id: CustomerLook) => void; label: string; className?: string }) {
   return (
     <div className={`grid gap-3 ${className}`} role="group" aria-label={label}>
       {looks.map((id) => {
         const on = chosen.includes(id);
-        const img = lookImage(id, industry);
+        const img = sampleImage(id, industry);
         return (
           <button key={id} type="button" onClick={() => onToggle(id)} aria-pressed={on} className="group min-w-0 text-left">
             <span className={`relative block overflow-hidden rounded-print bg-white ${on ? "ring-2 ring-ink ring-offset-2" : "ring-1 ring-line-soft group-hover:ring-ink"}`}>

@@ -1,0 +1,53 @@
+import type { IndustryId } from "../brief";
+import { lookImage, type CustomerLook } from "../fullEngine";
+
+/**
+ * 그림 속에 가게 고유 정보 없는 칭찬·분위기 줄이 있는 견본 (2026-11-28 대표 "견본 칭찬 줄 있는 건 목록에서 빼", 카피 기준집 3장 "가게 고유 정보 없음").
+ * 값 = 걸린 줄 (그림 속 글 그대로). 대표 결정 ① (2026-11-28): 기법은 디자인 목록(휴대폰 아래 판 · PC 오른쪽 패널)에 그대로 두고 이 그림 자리에만 짜임 그림(LookSketch),
+ * 상품 칸 견본은 같은 업종의 깨끗한 그림으로 바꾸고 없으면 비율 칸만 (goods.ts goodThumb).
+ * 기법 자체는 추천 디자인에서 계속 쓴다 (엔진 · INDUSTRY_LOOKS 는 그대로). 깨끗한 그림이 생기면 그 줄만 지우면 다시 나온다.
+ * 판정 근거 = docs/design/copy-audit-2026-11-27.md 1장 · 141~150줄 + 2026-11-28 디자인·UX팀이 목록에 나오는 견본을 모두 열어 봄 (그림 AI 0장).
+ */
+export const PRAISE_SAMPLES: Readonly<Record<string, string>> = {
+  // 음식점 기법 견본
+  "/create/looks/food/bleed.webp": "신선함이 살아있는, 완벽한 한 끼",
+  "/create/looks/food/darktable.webp": "뜨끈한 한 그릇으로 마음까지 따뜻하게",
+  "/create/looks/food/brushv.webp": "따뜻한 한 끼의 행복 · 겨울철 특별한 맛",
+  "/create/looks/food/block.webp": "든든한 한 끼, 행복한 맛",
+  "/create/looks/food/retro.webp": "따뜻한 국물에 든든한 한 끼",
+  "/create/looks/food/annotate.webp": "따뜻한 집밥의 맛!",
+  "/create/looks/food/arch.webp": "봄내음 가득한 산채의 향연 · 매일 신선하게 준비하는 건강한 한 끼",
+  "/create/looks/food/duotone.webp": "시원하고 진한 바다의 맛",
+  "/create/looks/food/pattern.webp": "정성 담은 손맛",
+  // 카페 기법 견본
+  "/create/looks/cafe/studio.webp": "따뜻한 햇살을 담아 · 상큼한 유자의 선물",
+  "/create/looks/cafe/bleed.webp": "상큼한 겨울의 한 모금 · 따뜻한 햇살 아래",
+  "/create/looks/cafe/block.webp": "햇살 가득한 맛, 상큼한 활력 충전",
+  "/create/looks/cafe/arch.webp": "따뜻한 햇살을 머금은 상큼함 · 향긋한 휴식",
+  "/create/looks/cafe/sticker.webp": "상큼한 겨울의 맛",
+  "/create/looks/cafe/retro.webp": "따뜻한 마음 한 잔 · 달콤한 겨울의 맛",
+  "/create/looks/cafe/diner.webp": "달콤한 봄의 맛",
+  "/create/looks/cafe/popcollage.webp": "상큼한 봄날의 맛 · 달콤한 휴식",
+  "/create/looks/cafe/scrapbook.webp": "달콤한 행복, 봄날의 설렘",
+  // 헬스·필라테스 기법 견본
+  "/create/looks/fitness/bleed.webp": "오늘부터 달라지는 나 · 체험으로 시작하는 변화",
+  "/create/looks/fitness/block.webp": "지금, 변화를 시작하세요 · 건강한 삶을 위한 투자",
+  "/create/looks/fitness/minimal.webp": "내 몸을 위한 고요한 시간",
+  // 상품 칸 견본
+  "/create/situations/food-sale.webp": "깊고 진한 맛의 위로 · 몸과 마음을 녹이는 한 그릇",
+  "/create/goods/web-food.webp": "바다의 깊은 맛을 담다 · 뜨끈한 뚝배기 한 그릇",
+  "/create/goods/web-cafe.webp": "설레는 첫 딸기, 달콤한 겨울의 시작",
+  "/create/goods/sns-food.webp": "깊고 진한 맛의 감동 · 추운 날, 따뜻한 한 끼",
+  "/create/goods/sns-fitness.webp": "체계적인 개인 맞춤 지도 · 최고급 운동 시설 완비",
+};
+
+/** 목록에 보여도 되는 견본인가 (그림이 없으면 짜임 그림이라 해당 없음) */
+export function cleanSample(src: string | null | undefined): boolean {
+  return !src || !Object.prototype.hasOwnProperty.call(PRAISE_SAMPLES, src);
+}
+
+/** 디자인 목록에 보일 견본 그림: 그 업종의 그 기법 그림이 깨끗하면 그 그림, 칭찬 줄이 있거나 없으면 null (짜임 그림) */
+export function sampleImage(look: CustomerLook, industry: IndustryId | ""): string | null {
+  const img = lookImage(look, industry);
+  return cleanSample(img) ? img : null;
+}
