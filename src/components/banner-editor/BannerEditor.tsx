@@ -29,6 +29,7 @@ import { elapsedLabel } from "../auto-banner/makeSteps";
 import { clearDraft, peekDraft } from "./draft";
 import { FONT_LABELS, canvasSansFamily, fontFamilyOf, loadCanvasSans, loadFontFor } from "./fonts";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { HOME_HREF } from "@/config/site";
 import { Logo } from "@/components/ui/Logo";
 import { loadDesign, saveDesign } from "../auto-banner/designsClient";
@@ -168,8 +169,11 @@ export default function BannerEditor({
   watermark = false,
   screenOnly = false,
   unlimited = false,
+  tool = null,
 }: {
   designId?: string | null;
+  /** 수정 모드 "무엇을 고칠까요?"에서 고른 도구 (P-016 구조 4 W5): 그 칸을 펼친 채로 연다 */
+  tool?: "text" | "photo" | "size" | null;
   /** 관리자 (세지 않음 → 버튼에 "사용"을 붙이지 않음, 2026-11-25 이용 횟수 표시) */
   unlimited?: boolean;
   hq?: boolean;
@@ -178,6 +182,7 @@ export default function BannerEditor({
   screenOnly?: boolean;
 }) {
   // 자동 제작에서 고른 시안이 있으면 그걸로 시작한다
+  const router = useRouter();
   const [draft] = useState(() => peekDraft());
   // 내 디자인을 여는 중이면 템플릿 패널·템플릿 틀을 먼저 보이지 않는다 (2026-11-25 P-001 #23: 3~4초 동안 남의 피부 관리 틀이 보였음)
   const [panel, setPanel] = useState<Panel | null>(draft || initialDesignId ? null : "template");
@@ -254,7 +259,11 @@ export default function BannerEditor({
   useEffect(() => {
     const el = wrapRef.current;
     if (!el) return;
-    const ro = new ResizeObserver(() => setBox({ w: Math.max(200, el.clientWidth - 64), h: Math.max(200, el.clientHeight - 64) }));
+    // 둘레 여백 (휴대폰 p-4, PC p-8) 만큼 빼고 맞춘다
+    const ro = new ResizeObserver(() => {
+      const pad = el.clientWidth < 700 ? 32 : 64;
+      setBox({ w: Math.max(120, el.clientWidth - pad), h: Math.max(120, el.clientHeight - pad) });
+    });
     ro.observe(el);
     return () => ro.disconnect();
   }, []);
@@ -677,7 +686,7 @@ export default function BannerEditor({
       const src = (d.meta as { source?: Partial<SplitSource> } | null | undefined)?.source;
       setSource(typeof src?.designId === "string" && Number.isInteger(src.slot) && (src.slot ?? -1) >= 0 ? { designId: src.designId, slot: src.slot as number } : null);
       setOrigin(originOf(d.meta, s, d.layers));
-      setPanel(null);
+      setPanel(tool);
       setSaveState("saved");
     });
     return () => {
@@ -745,8 +754,15 @@ export default function BannerEditor({
   }, [textKey]);
 
   const bgColor = bgLayer && "fill" in bgLayer ? solidOf(bgLayer.fill as never) : background;
+  // ← = 무엇을 고칠까요?(W4), [완료] = 저장하고 디자인 화면(W2) (P-016 구조 4 W5). 수정 사본은 원본 디자인의 그 시안으로
   const backId = source?.designId ?? designIdRef.current;
-  const backHref = backId ? `/designs/${backId}` : "/designs";
+  const backHref = backId ? `/designs/${backId}/edit${source ? `?slot=${source.slot}` : ""}` : "/designs";
+  const doneHref = backId ? `/designs/${backId}` : "/designs";
+  async function finish() {
+    if (saveState === "saving" || saving) return;
+    const r = await saveNow();
+    if (r || !designIdRef.current) router.push(doneHref);
+  }
   const saveText = saveState === "saving" ? "저장 중…" : saveState === "saved" ? "내 디자인에 저장됨" : saveState === "error" ? "저장하지 못했어요" : "";
 
   return (
@@ -758,14 +774,14 @@ export default function BannerEditor({
           <Logo />
         </Link>
         {/* ← = 그 디자인의 디자인 화면 (P-018 B6 · P-016 구조 3: 예전엔 새로 만들기로 갔다). 수정 사본은 원본 디자인으로, 아직 저장 전이면 내 디자인 */}
-        <Link href={backHref} className="press inline-flex h-10 shrink-0 items-center rounded-btn px-2 text-sm text-body hover:bg-subtle sm:px-3" title="디자인 화면" aria-label="디자인 화면으로">
+        <Link href={backHref} className="press inline-flex h-10 shrink-0 items-center rounded-btn px-2 text-sm text-body hover:bg-subtle sm:px-3" title="무엇을 고칠까요?" aria-label="무엇을 고칠까요?로">
           ←
         </Link>
         <input
           value={title}
           onChange={(e) => setTitle(e.target.value.slice(0, 60))}
           aria-label="디자인 이름"
-          className="h-10 w-24 min-w-0 flex-1 rounded-btn border border-transparent bg-transparent px-2 text-sm font-semibold outline-none hover:border-line focus:border-ink sm:w-60 sm:flex-none"
+          className="hidden h-10 w-24 min-w-0 flex-1 rounded-btn border border-transparent bg-transparent px-2 text-sm font-semibold outline-none hover:border-line focus:border-ink sm:block sm:w-60 sm:flex-none"
         />
         {/* 휴대폰에도 저장 상태 (P-001 #22: PC 에만 "내 디자인에 저장됨"이 보였음) — 휴대폰은 짧게 */}
         <span className={`shrink-0 text-xs ${saveState === "error" ? "text-danger" : "text-muted"}`} role="status">
@@ -789,6 +805,11 @@ export default function BannerEditor({
           </Link>
           {dlMsg && <span className="hidden text-xs text-danger md:inline">{dlMsg}</span>}
           {saveRetry}
+          {(designIdRef.current || canUndo.undo) && (
+            <button type="button" onClick={() => void finish()} disabled={saveState === "saving" || saving} className="press inline-flex h-10 shrink-0 items-center whitespace-nowrap rounded-btn border border-line px-3 text-sm font-semibold text-ink hover:bg-subtle disabled:text-muted">
+              완료
+            </button>
+          )}
           <DownloadMenu
             saving={saving}
             hq={hq}
@@ -802,9 +823,10 @@ export default function BannerEditor({
         </div>
       </header>
 
-      <div className="flex min-h-0 flex-1">
-        {/* 왼쪽 아이콘 메뉴 */}
-        <nav className="flex w-16 shrink-0 flex-col items-center gap-1 border-r border-line-soft py-3" aria-label="편집 메뉴">
+      {/* 휴대폰 (P-018 B8 · P-016 W5): 옆 아이콘 줄·펼친 칸(64 + 288px)이 그림을 다 가렸다 → 그림 · 도구 칸(아래 판) · 도구 줄을 위에서 아래로 */}
+      <div className="flex min-h-0 flex-1 flex-col md:flex-row">
+        {/* 왼쪽 아이콘 메뉴 (PC) */}
+        <nav className="hidden w-16 shrink-0 flex-col items-center gap-1 border-r border-line-soft py-3 md:flex" aria-label="편집 메뉴">
           {panels.map((pn) => (
             <button
               key={pn.id}
@@ -819,9 +841,15 @@ export default function BannerEditor({
           ))}
         </nav>
 
-        {/* 펼침 패널 */}
+        {/* 펼침 패널: PC 는 왼쪽 칸, 휴대폰은 그림 아래 판 */}
         {panel && (
-          <aside className="w-72 shrink-0 overflow-y-auto border-r border-line-soft p-4">
+          <aside className="order-2 max-h-[40dvh] shrink-0 overflow-y-auto border-t border-line-soft p-4 md:order-none md:max-h-none md:w-72 md:border-r md:border-t-0">
+            <div className="mb-3 flex items-center justify-between md:hidden">
+              <p className="text-sm font-semibold text-ink">{panels.find((pn) => pn.id === panel)?.label}</p>
+              <button type="button" onClick={() => setPanel(null)} className="press h-9 rounded-btn px-2 text-sm text-body hover:bg-subtle">
+                닫기
+              </button>
+            </div>
             {panel === "template" && (
               <div className="grid grid-cols-2 gap-2">
                 {BANNER_TEMPLATES.map((t) => (
@@ -972,7 +1000,7 @@ export default function BannerEditor({
         )}
 
         {/* 가운데: 선택 도구 줄 + 캔버스 */}
-        <main className="flex min-w-0 flex-1 flex-col">
+        <main className="order-1 flex min-h-0 min-w-0 flex-1 flex-col md:order-none">
           <div className="flex h-12 shrink-0 items-center gap-1 overflow-x-auto border-b border-line-soft px-3">
             {selected?.kind === "text" && (
               <>
@@ -1083,7 +1111,7 @@ export default function BannerEditor({
           <div
             ref={wrapRef}
             // 작업판 = 결과물 무대와 같은 subtle (P-012: 토큰 밖 #eef0f3 이었음)
-            className="relative flex min-h-0 flex-1 items-center justify-center overflow-auto bg-subtle p-8"
+            className="relative flex min-h-0 flex-1 items-center justify-center overflow-auto bg-subtle p-4 md:p-8"
             onMouseDown={(e) => e.target === e.currentTarget && setSelectedId(null)}
           >
             <div className="relative shadow-xl">
@@ -1157,6 +1185,21 @@ export default function BannerEditor({
             </div>
           </div>
         </main>
+        {/* 휴대폰 도구 줄 (맨 아래) */}
+        <nav className="order-3 flex shrink-0 border-t border-line-soft md:hidden" aria-label="편집 메뉴">
+          {panels.map((pn) => (
+            <button
+              key={pn.id}
+              type="button"
+              onClick={() => setPanel((cur) => (cur === pn.id ? null : pn.id))}
+              aria-pressed={panel === pn.id}
+              className={`press flex h-14 flex-1 flex-col items-center justify-center gap-0.5 break-keep text-[11px] leading-tight ${panel === pn.id ? "font-semibold text-brand-700" : "text-body"}`}
+            >
+              {pn.icon}
+              {pn.label}
+            </button>
+          ))}
+        </nav>
       </div>
       <input ref={fileRef} type="file" accept="image/*" hidden onChange={(e) => e.target.files?.[0] && addPhoto(e.target.files[0])} />
     </div>

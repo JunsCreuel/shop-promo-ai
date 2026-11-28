@@ -9,11 +9,13 @@ export const metadata: Metadata = { title: "디자인 수정" };
 
 /** 배너 편집기 ( /banner ). 로그인해야 들어온다 (proxy.ts). ?d=… 이면 내 디자인을 연다 */
 export default async function BannerPage({ searchParams }: PageProps<"/banner">) {
-  const { d } = await searchParams;
+  const { d, tool } = await searchParams;
+  // 수정 모드 "무엇을 고칠까요?"에서 고른 도구 (P-016 구조 4 W5)
+  const pick = tool === "text" || tool === "photo" || tool === "size" ? tool : null;
   const user = await getSessionUser();
   const credits = user ? await getCreditStatus(user).catch(() => null) : null;
   const hq = Boolean(credits && (credits.unlimited || printHqAllowed(credits.plan)));
   const watermark = Boolean(credits && !credits.unlimited && watermarkOn(credits.plan));
   const screen = Boolean(credits && !credits.unlimited && screenOnly(credits.plan));
-  return <EditorLoader designId={typeof d === "string" ? d.slice(0, 40) : null} hq={hq} watermark={watermark} screenOnly={screen} unlimited={Boolean(credits?.unlimited)} />;
+  return <EditorLoader designId={typeof d === "string" ? d.slice(0, 40) : null} hq={hq} watermark={watermark} screenOnly={screen} unlimited={Boolean(credits?.unlimited)} tool={pick} />;
 }

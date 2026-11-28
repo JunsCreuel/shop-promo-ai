@@ -18,8 +18,10 @@ export const metadata: Metadata = { title: "디자인" };
  * 새 홍보물(full) = 시안 줄 · 다운로드 · 글 고치기 · 수정하기 (결과 화면과 같은 FullResults), 그 밖 = 저장된 그림 한 장 · 다운로드 · 수정하기.
  * 카드뉴스·블로그 글(손님에게 닫힌 상품)은 예전 화면 그대로.
  */
-export default async function DesignPage({ params }: PageProps<"/designs/[id]">) {
+export default async function DesignPage({ params, searchParams }: PageProps<"/designs/[id]">) {
   const { id } = await params;
+  const { fix } = await searchParams;
+  const fixSlot = Number(typeof fix === "string" ? fix : NaN);
   const user = await getSessionUser();
   if (!user) redirect(`${LOGIN_PATH}?next=${encodeURIComponent(`/designs/${id.slice(0, 40)}`)}`);
   const d = await getDesign(user, id).catch(() => null);
@@ -48,6 +50,7 @@ export default async function DesignPage({ params }: PageProps<"/designs/[id]">)
         unlimited={unlimited}
         watermark={Boolean(credits && !unlimited && watermarkOn(credits.plan))}
         screenOnly={Boolean(credits && !unlimited && screenOnly(credits.plan))}
+        fix={Number.isInteger(fixSlot) && fixSlot >= 0 ? fixSlot : undefined}
       />
     </StudioShell>
   );

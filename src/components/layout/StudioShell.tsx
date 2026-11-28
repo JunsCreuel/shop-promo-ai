@@ -20,6 +20,8 @@ type NavItem = { href: string; label: string; icon: IconName; accent?: boolean }
 const NAV: NavItem[] = [
   { href: "/create", label: "홍보물 만들기", icon: "plus" },
   { href: "/designs", label: "내 디자인", icon: "image" },
+  // 수정 모드 입구 W3 (P-016 구조 4, 2026-11-28 대표 승인: 왼쪽 메뉴 탭 + 디자인 화면 [수정하기] 둘 다)
+  { href: "/designs/edit", label: "디자인 수정", icon: "edit" },
 ];
 
 /** 내 정보 (2026-11-19 사용자 지시 "마이페이지에서 로그아웃") — PC 는 왼쪽 아래, 휴대폰은 메뉴 맨 끝 */

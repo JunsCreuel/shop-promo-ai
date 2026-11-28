@@ -75,7 +75,7 @@ export function countPickOnUse(chosen: number | null, status: string | undefined
 
 const ASPECT_CLASS: Record<DraftAspect, string> = { "1:1": "aspect-square", "4:5": "aspect-[4/5]", "3:4": "aspect-[3/4]", "16:9": "aspect-video", "9:16": "aspect-[9/16]" };
 
-export function FullResults({ job, saved, unlimited = false, onCredits, onSaved, onProgress }: { job: FullJob; saved?: (string | null)[]; /** 관리자 (세지 않음 → 버튼에 "사용"을 붙이지 않음) */ unlimited?: boolean; onCredits?: (credits: number | null) => void; onSaved?: (designId: string) => void; onProgress?: (states: ("loading" | "done" | "error")[]) => void }) {
+export function FullResults({ job, saved, unlimited = false, initialFix, onCredits, onSaved, onProgress }: { job: FullJob; saved?: (string | null)[]; /** 관리자 (세지 않음 → 버튼에 "사용"을 붙이지 않음) */ unlimited?: boolean; /** 이 시안의 글 고치기 칸을 연 채로 (수정 모드 "무엇을 고칠까요?" → 글 고치기, P-016 구조 4) */ initialFix?: number; onCredits?: (credits: number | null) => void; onSaved?: (designId: string) => void; onProgress?: (states: ("loading" | "done" | "error")[]) => void }) {
   // 다시 열었으면 저장된 그림 그대로 (그리지 않음), 새로 만들면 처음 칸만 "제작 중" (③ 4장짜리는 2칸)
   const [firstCount] = useState(() => (saved ? Math.min(job.shown ?? job.looks.length, job.looks.length) : firstShown(job.looks.length)));
   const [slots, setSlotsState] = useState<Slot[]>(() =>
@@ -126,7 +126,7 @@ export function FullResults({ job, saved, unlimited = false, onCredits, onSaved,
     onProgress?.(slots.filter((x) => x.status !== "wait").map((x) => x.status as "loading" | "done" | "error"));
     // eslint-disable-next-line react-hooks/exhaustive-deps -- 상태가 바뀔 때만
   }, [slots]);
-  const [chosen, setPicked] = useState<number | null>(null);
+  const [chosen, setPicked] = useState<number | null>(() => (initialFix !== undefined && saved?.[initialFix] ? initialFix : null));
 
   // 수정 (2026-11-19 손님 화면 "수정" 버튼, 사용자 선택 100크레딧): 고른 장을 원본 크기로 나눠 편집기로 연다.
   // 한 번 연 장은 저장된 편집 디자인을 바로 연다 (다시 나누지 않음). 나눈 뒤 저장만 실패하면 다시 눌렀을 때 나눈 것을 다시 쓴다 (크레딧 두 번 안 씀)
@@ -153,20 +153,27 @@ export function FullResults({ job, saved, unlimited = false, onCredits, onSaved,
     setNow(Date.now());
     setEditMsg(null);
     try {
+      // 그 칸이 내 디자인에 저장되면 서버가 저장된 시안을 나눠 사본을 만들고 원본에 적는다 — 칸마다 한 번만 받는다 (P-016 구조 4 · P-018 A2·C15)
+      await queue.current;
+      const cur = slotsRef.current[i];
+      if (designId.current && cur?.image?.startsWith(`/api/designs/${designId.current}/asset/`)) {
+        const res = await fetch(`/api/designs/${designId.current}/edit`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ slot: i }) });
+        const data = (await res.json().catch(() => null)) as { ok?: boolean; id?: string; message?: string; credits?: number | null } | null;
+        if (data && "credits" in data) onCredits?.(data.credits ?? null);
+        if (!res.ok || !data?.ok || !data.id) return setEditMsg(data?.message ?? "수정 화면을 준비하지 못했어요.");
+        splitPaid.current.add(i);
+        edits.current[i] = data.id;
+        return router.push(`/banner?d=${data.id}`);
+      }
+      // 아직 저장 전인 그림 (예전 방식): 화면이 그림을 보내 나누고 사본을 저장한다 — 매번 1번
       let split = splitCache.current[i];
       if (!split) {
-        // 그 칸이 내 디자인에 저장되면 서버가 저장된 그림을 읽어 나눈다 — 시안 칸마다 한 번만 받고, 큰 그림을 올리지 않는다 (P-018 A2·C15)
-        await queue.current;
-        const cur = slotsRef.current[i];
-        const stored = Boolean(designId.current && cur?.image?.startsWith(`/api/designs/${designId.current}/asset/`));
         // 사진 먼저 + 사진 디자인(고른 사진이 그대로 장면) → 물건 층은 글자 없는 그 사진에서 오린다 (2026-11-25 수정 화면 깨끗한 음식 층)
         const photo = CLEAN_SPLIT_ON && job.photoScene && job.photo && LOOK_FAMILY[s.look] === "photo" ? job.photo : undefined;
-        const from = stored ? { designId: designId.current, slot: i } : { image: await blobToDataUrl(await blobFrom(cur?.image ?? s.image)) };
-        const res = await fetch("/api/auto/split", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ ...from, ...(photo ? { photo } : {}) }) });
+        const res = await fetch("/api/auto/split", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ image: await blobToDataUrl(await blobFrom(cur?.image ?? s.image)), ...(photo ? { photo } : {}) }) });
         const data = (await res.json().catch(() => null)) as (SplitResultLike & { ok?: boolean; message?: string; credits?: number | null }) | null;
         if (data && "credits" in data) onCredits?.(data.credits ?? null);
         if (!res.ok || !data?.ok) return setEditMsg(data?.message ?? "수정 화면을 준비하지 못했어요.");
-        if (stored) splitPaid.current.add(i);
         split = splitCache.current[i] = { w: data.w, h: data.h, plate: data.plate, layers: data.layers };
       }
       const saved = await saveDesign(null, editPayload(split, job.shopName, designId.current ? { designId: designId.current, slot: i } : null));
@@ -191,7 +198,7 @@ export function FullResults({ job, saved, unlimited = false, onCredits, onSaved,
   const text = useRef<{ draft: DraftInput; once: string[] | undefined }>({ draft: job.draft, once: job.once });
   // 화면에 보이는 글 고치기 칸용 (그리기·저장은 위 ref 를 읽는다)
   const [textNow, setTextNow] = useState(text.current);
-  const [fixing, setFixing] = useState(false);
+  const [fixing, setFixing] = useState(() => initialFix !== undefined && Boolean(saved?.[initialFix]));
   /** 칸마다 몇 번 그렸는지 — 다시 받으면 다른 팔레트·사진 방향 (서버 업종 규칙 variant) */
   const tries = useRef<Record<number, number>>({});
   /** 새 홍보물 쿠폰의 남은 칸 수 (서버 응답 rendersLeft, 모르면 null — P-008 R3) */
@@ -454,9 +461,11 @@ export function FullResults({ job, saved, unlimited = false, onCredits, onSaved,
               type="button"
               onClick={() => {
                 countView(view);
+                // 저장된 디자인이면 수정 모드 "무엇을 고칠까요?"로 (P-016 구조 4: 비용은 거기서 줄마다). 아직 저장 전이면 바로 나눈다
+                if (designId.current) return router.push(`/designs/${designId.current}/edit?slot=${view}`);
                 void openEdit(view);
               }}
-              disabled={editing !== null || (trial && !edits.current[view] && !splitPaid.current.has(view))}
+              disabled={editing !== null || (!designId.current && trial && !edits.current[view] && !splitPaid.current.has(view))}
               className="press inline-flex h-12 w-full items-center justify-center gap-2 rounded-btn border border-line bg-white px-4 text-base font-semibold text-ink hover:bg-subtle disabled:text-muted sm:w-auto"
             >
               {editing?.i === view ? (
@@ -464,7 +473,7 @@ export function FullResults({ job, saved, unlimited = false, onCredits, onSaved,
                   <span className="inline-block h-4 w-4 animate-spin rounded-full border-2 border-line border-t-ink" aria-hidden />
                   {`수정 화면 준비 중 · ${elapsedLabel(now - editing.at)}`}
                 </>
-              ) : edits.current[view] || splitPaid.current.has(view) ? (
+              ) : designId.current || edits.current[view] || splitPaid.current.has(view) ? (
                 "수정하기"
               ) : trial ? (
                 "수정하기 · 유료 전용"
