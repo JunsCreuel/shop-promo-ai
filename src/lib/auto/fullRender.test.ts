@@ -4,7 +4,7 @@ const create = vi.hoisted(() => vi.fn());
 vi.mock("./imageGen", () => ({ falClient: () => ({}), removeBackground: async () => null }));
 vi.mock("./analyze", () => ({ AUTO_MODEL: "test", getClient: () => ({ messages: { create } }), isAiConfigured: () => false }));
 
-import { FREE_LOOKS, FULL_ARTS, FULL_LAYOUT_HINTS, FULL_LOOKS, NO_OWN_COPY, checkTexts, fullPrompt, grainFor, priceProblems, repeatProblems, revisePrompt } from "./fullRender";
+import { FREE_LOOKS, FULL_ARTS, FULL_LAYOUT_HINTS, FULL_LOOKS, NO_OWN_COPY, amountProblems, checkTexts, fullPrompt, grainFor, priceProblems, repeatProblems, revisePrompt } from "./fullRender";
 
 /** 2026-11-25 글자 검사 보강: 숫자 없는 엉터리 줄 · 지어낸 주소 (strayLines.ts) */
 describe("글자 검사: 사장님이 적지 않은 줄", () => {
@@ -74,6 +74,17 @@ describe("가격 줄 지시·검사", () => {
     }
   });
 
+  // P-022 (2026-11-29 대표 "원형칸을 씌워서 쯔유 15000원 이런 식으로 표현 안 했잖아"): 풀 사진 · 컬러 블록 · 매거진 커버의 "Short info lines … pills in one row"(2026-11-20)
+  // 가 메뉴 줄(이름 + 가격)을 알약 한 줄로 깔았음 → 정보 줄은 글자 묶음 안의 보통 줄, 알약은 큰 가격 하나(컬러 블록)만
+  it("메뉴·정보 줄은 알약·원형 칸 없이 보통 줄로 (풀 사진 · 컬러 블록 · 매거진 커버)", () => {
+    for (const look of ["bleed", "block", "studio"] as const) {
+      const p = fullPrompt({ ...dak, look });
+      expect(p, look).not.toMatch(/info lines (become|as) small[^.]*pills/i);
+      expect(p, look).toContain("never inside pills, circles or boxes");
+    }
+    expect(fullPrompt({ ...dak, look: "block" })).toContain("The price in a bold rounded pill");
+  });
+
   it("글 묶음 줄이 가격까지 한곳에 모으지 않는다 (풀 사진 · 사진 먼저 장면 · 스튜디오)", () => {
     const bleed = fullPrompt({ ...dak, look: "bleed", heroPhoto: true, photoScene: true });
     expect(bleed).not.toContain("The texts sit directly on the photograph");
@@ -85,6 +96,16 @@ describe("가격 줄 지시·검사", () => {
   it("배치마다 주인공 자리를 알려 준다 (없으면 왼쪽 글)", () => {
     expect(fullPrompt({ texts, art: "collage", subject: "", industry: "", aspect: "1:1", layout: "split" })).toContain(FULL_LAYOUT_HINTS.split);
     expect(fullPrompt({ texts, art: "collage", subject: "", industry: "", aspect: "1:1" })).toContain(FULL_LAYOUT_HINTS.left);
+  });
+
+  // P-022 (2026-11-29): 가격 칸이 비면 판매가 검사가 금액을 세지 않아, 넣은 글보다 많이 그린 금액이 통과할 수 있음
+  it("같은 금액을 넣은 글보다 많이 그리면 틀림 (쉼표 무시, 판매가·정가는 판매가 검사가 맡음)", () => {
+    const texts = ["오픈이벤트 오뎅탕 맛보기", "쯔유 15,000원", "오뎅탕 8,900원", "오픈이벤트 맛보기 오뎅탕 2000원", "즈유"];
+    expect(amountProblems(texts, ["오픈이벤트 오뎅탕 맛보기", "2,000원", "쯔유 15,000원", "오뎅탕 8,900원", "오픈이벤트 맛보기 오뎅탕 2000원", "즈유"], "", "")).toEqual(["2,000원 금액이 2번 나옴"]);
+    expect(amountProblems(texts, ["오픈이벤트 오뎅탕 맛보기", "쯔유 15,000원", "오뎅탕", "8,900원", "오픈이벤트 맛보기 오뎅탕 2,000원", "즈유"], "", "")).toEqual([]);
+    // 넣은 글에 두 번 있으면 두 번까지는 통과 · 판매가는 여기서 세지 않음
+    expect(amountProblems(["2,000원", "맛보기 2000원"], ["2,000원", "맛보기 2,000원"], "", "")).toEqual([]);
+    expect(amountProblems(["반반 치킨", "17,900원"], ["17,900원", "17,900원"], "17,900원", "")).toEqual([]);
   });
 
   it("판매가에 줄이 그어지면 틀림 (영어학원 사례)", () => {

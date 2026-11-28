@@ -77,7 +77,7 @@ function studioDesign(bigWord: string, q: (t: string) => string): string[] {
       : "",
     // 2026-11-20 테스터 의견 "1번은 사진을 딴(누끼) 버전, 2번은 사진이 배경으로 덮인 버전처럼 다양했으면" → 매거진 커버 = 누끼
     "Make the product the hero as a clean cut-out (like a professionally masked product photo): crisp, precise edges, isolated on the seamless backdrop with only a soft contact shadow under it. No table, counter, tray, cloth, board or any surface or scenery under or behind it; keep only its own cup, plate or container if it has one. Very large: about 60-70% of the poster's height, standing in the lower part, lit with soft studio light. Around its base at most a few fresh ingredients that are really in it (for example whole and halved strawberries, a mint leaf), also cleanly isolated. No other props.",
-    "Typography: the headline in a clean, bold, modern Korean sans-serif (not brush, calligraphy or hand-lettering); the other texts in the same family, smaller. Put the label, headline and short line together as one block in the calm empty area (usually the top-left): a small rounded pill label on top, then the headline, then one short line in which one or two key words are in the accent color. The price is large and clean, close to the text block or the product. Short info lines become small pills in one row. No round badges, stamps or seals.",
+    "Typography: the headline in a clean, bold, modern Korean sans-serif (not brush, calligraphy or hand-lettering); the other texts in the same family, smaller. Put the label, headline and short line together as one block in the calm empty area (usually the top-left): a small rounded pill label on top, then the headline, then one short line in which one or two key words are in the accent color. The price is large and clean, close to the text block or the product. The other info lines (menu names with prices, dates, conditions) are plain short text lines in the text block, one per line, never inside pills, circles or boxes. No round badges, stamps or seals.",
     "Generous calm empty space. At most two small decorations, or none. The shop name small, once.",
   ].filter(Boolean);
 }
@@ -91,7 +91,7 @@ function studioDesign(bigWord: string, q: (t: string) => string): string[] {
 const BLEED_DESIGN = [
   "Style: a premium lifestyle advertising photograph used as a poster. ONE full-bleed photograph covers the entire poster from edge to edge: no color panels, frames, borders, bands or plain empty areas.",
   "Scene: the product in a real, inviting setting that suits the shop (a cafe table by a window, a restaurant table, a salon station, a flower shop counter…), natural light, shallow depth of field, a calm background and rich, true-to-life colors. The product is the hero: very large and close, about 60-70% of the poster's height, part of the photograph (not a cut-out sticker).",
-  "Typography: a clean, bold, modern Korean sans-serif (not brush, calligraphy or hand-lettering). The headline group sits directly on the photograph in its calmest area (usually the top third): a small rounded pill label, then the large headline, then one short line. Keep them readable with a soft natural shade or light gradient in the photo behind them, never with solid boxes or panels. The price is not in that group: it appears only once, large and clean near the product. Short info lines become small translucent pills in one row. The shop name small, once.",
+  "Typography: a clean, bold, modern Korean sans-serif (not brush, calligraphy or hand-lettering). The headline group sits directly on the photograph in its calmest area (usually the top third): a small rounded pill label, then the large headline, then one short line. Keep them readable with a soft natural shade or light gradient in the photo behind them, never with solid boxes or panels. The price is not in that group: it appears only once, large and clean near the product. The other info lines (menu names with prices, dates, conditions) are plain short text lines in the text block, one per line, never inside pills, circles or boxes. The shop name small, once.",
   "No stickers, doodles, sparkles, badges, stamps or cut-paper shapes. At most one subtle decoration, or none.",
 ];
 /** I 컬러 블록: 진한 단색 바탕 + 큰 도형 + 도형 밖으로 튀어나온 누끼 상품 */
@@ -99,7 +99,7 @@ const BLOCK_DESIGN = [
   "Style: a bold, modern graphic poster like a top Korean food and lifestyle brand's Instagram post: flat, confident and high-contrast.",
   "Color: the whole background is ONE strong, saturated solid color taken from the product (for example a deep berry red for strawberry, a warm amber for fried chicken, a calm sage green for skincare), with one large simple geometric shape behind the product, a big circle or an arch, in a lighter tint of the same color. No photographed scenery, room, table or surface.",
   "Make the product the hero as a clean cut-out photograph standing in front of that shape and breaking out of it: part of the product extends beyond the shape's edge (frame-breaking), with a soft shadow. Very large: about 60-70% of the poster's height. Nothing else around it: no separate ingredients, toppings or props beside it or floating in the air.",
-  "Typography: a huge, heavy, modern Korean sans-serif headline in two stacked lines at the top-left, in white or a very dark tone of the same color for strong contrast; a small rounded pill label above it and one short line below it. The price in a bold rounded pill in a contrasting color near the product. Short info lines as small pills in one row. The shop name small, once, at the bottom.",
+  "Typography: a huge, heavy, modern Korean sans-serif headline in two stacked lines at the top-left, in white or a very dark tone of the same color for strong contrast; a small rounded pill label above it and one short line below it. The price in a bold rounded pill in a contrasting color near the product. The other info lines (menu names with prices, dates, conditions) are plain short text lines in the text block, one per line, never inside pills, circles or boxes. The shop name small, once, at the bottom.",
   "A flat graphic finish: no gradients or glow, no doodles, no stickers other than the product, no round badges or stamps. At most two small simple shapes (dots or a short line) as accents.",
 ];
 /** J 미니멀: 넓은 여백 · 상품 하나 · 단정한 글자 */
@@ -498,6 +498,28 @@ const READ =
 const flat = (t: string) => t.normalize("NFC").replace(/\s+/g, "");
 
 /**
+ * 금액 검사 (순수 계산, P-022 2026-11-29): 넣은 글보다 많이 그린 금액은 틀림. 가격 칸이 비면 판매가 검사가 세지 않아
+ * "오픈이벤트 맛보기 오뎅탕 2000원" 줄 + 큰 "2,000원"처럼 같은 금액을 두 번 그려도 통과할 수 있었다.
+ * 쉼표·띄어쓰기는 무시. 넣은 글에 없는 금액은 "새 숫자" 검사가, 판매가·정가는 priceProblems 가 맡는다.
+ */
+export function amountProblems(texts: string[], seen: string[], price: string, was: string): string[] {
+  const amounts = (t: string) => (t.replace(/~/g, "").match(/\d[\d,]*\s*원/g) ?? []).map((a) => a.replace(/[,\s]/g, ""));
+  const tally = (list: string[]) => {
+    const m = new Map<string, number>();
+    for (const t of list) for (const a of amounts(t)) m.set(a, (m.get(a) ?? 0) + 1);
+    return m;
+  };
+  const skip = new Set([...amounts(price), ...amounts(was)]);
+  const given = tally(texts);
+  const out: string[] = [];
+  for (const [a, n] of tally(seen)) {
+    const g = given.get(a) ?? 0;
+    if (g > 0 && n > g && !skip.has(a)) out.push(`${Number(a.slice(0, -1)).toLocaleString("ko-KR")}원 금액이 ${n}번 나옴`);
+  }
+  return out;
+}
+
+/**
  * 가격 줄 검사 (순수 계산): 읽은 글 중 "~" 가 붙은 것 = 가운데 줄이 그어진 글.
  * 판매가에 줄이 그어졌거나, 판매가가 넣을 글보다 많이 나오거나, 정가에 줄이 없으면 틀림.
  * texts = 넣을 글: 판매가가 다른 넣을 글 안에도 있으면(큰 가격 + "2인 29,000원" 줄) 그 수만큼은 나와도 된다 (2026-11-25 닭볶음탕).
@@ -763,7 +785,7 @@ export async function fullRender(input: FullPromptInput & { image: string; photo
  */
 export async function checkTexts(input: { texts: string[]; price?: string; was?: string; once?: string[] }, seen: string[]): Promise<{ ok: boolean; missing: string[]; extraNumbers: string[]; issues: string[] }> {
   const match = feedTextsMatch(input.texts, seen);
-  const issues = [...priceProblems(input.price ?? "", input.was ?? "", seen, input.texts), ...repeatProblems(input.texts, seen, input.once ?? [])];
+  const issues = [...priceProblems(input.price ?? "", input.was ?? "", seen, input.texts), ...repeatProblems(input.texts, seen, input.once ?? []), ...amountProblems(input.texts, seen, input.price ?? "", input.was ?? "")];
   if (match.ok && issues.length === 0) {
     const given = [...input.texts, ...(input.once ?? [])];
     issues.push(...(await strayProblems(given, strayLines(given, seen))));

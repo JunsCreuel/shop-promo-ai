@@ -219,7 +219,14 @@ export function draftFrom(shop: ShopInput, copy: AiCopy | null, title: string, s
   const headline = lines(title.replace(/\\n/g, "\n"), 2, HEAD_LINE_MAX).join("\n");
   // 큰 제목에 이미 들어간 사장님 줄은 특징 줄에 다시 넣지 않는다 (2026-11-24 헤어 시험: 제목 "펌·염색 / 20% 할인" 바로 밑에 혜택 줄 "펌·염색 20% 할인"이 또,
   // 헬스 시험: 제목 "회원권 등록하면 / PT 1회 무료" + 혜택 줄 "등록하면 PT 1회 무료" → 글자 검사 "2번 나옴"으로 네 칸 모두 탈락)
-  const inHead = (l: string) => squash(l).length >= 4 && squash(headline).includes(squash(l));
+  // 낱말 순서만 바꾼 줄도 (P-022 2026-11-29 "즈유": 제목 "오픈이벤트 오뎅탕 맛보기 / 2,000원" + 혜택 "오픈이벤트 맛보기 오뎅탕 2000원" → 2,000원이 두 번).
+  // 낱말은 통째로 견줌 ("12월 한 달"의 "한"이 제목 "한정"에 걸리지 않게), 쉼표·가운뎃점은 squash 가 지움
+  const headWords = new Set(headline.split(/[\s·]+/).map(squash).filter(Boolean));
+  const inHead = (l: string) => {
+    if (squash(l).length >= 4 && squash(headline).includes(squash(l))) return true;
+    const words = l.split(/[\s·]+/).map(squash).filter(Boolean);
+    return words.length >= 2 && words.every((w) => headWords.has(w));
+  };
   const sitPts = (sit?.points ?? []).filter((l) => !inHead(l));
   const tail = [...(benefit && benefit !== price ? [benefit] : []), shop.period.trim()].filter((l) => l && !inHead(l));
   const room = Math.max(1, OWNER_LINES - sitPts.length - tail.length);

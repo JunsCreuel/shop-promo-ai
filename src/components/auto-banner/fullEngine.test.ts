@@ -74,6 +74,16 @@ describe("밑그림 글", () => {
     const gym = { ...shop, benefit: "등록하면 PT 1회 무료", menus: [] };
     expect(draftFrom(gym, { label: "", tag: "새해 회원권 안내", titles: [], subs: [], points: [] }, "회원권 등록하면\\nPT 1회 무료").points).not.toContain("등록하면 PT 1회 무료");
   });
+  // P-022 (2026-11-29 대표 운영 디자인 "즈유"): 큰 제목 "오픈이벤트 오뎅탕 맛보기 / 2,000원" + 혜택 줄 "오픈이벤트 맛보기 오뎅탕 2000원" →
+  // 낱말 순서·쉼표만 달라 위 규칙을 빠져나가 2,000원이 두 번 그려짐 (넣을 글에 두 번이라 글자 검사도 통과)
+  it("낱말·금액이 모두 큰 제목에 있는 줄은 순서·쉼표가 달라도 특징 줄에 다시 넣지 않는다", () => {
+    const oden = { ...shop, name: "즈유", benefit: "오픈이벤트 맛보기 오뎅탕 2000원", period: "2주동안", menus: [{ name: "쯔유", price: "15000" }, { name: "오뎅탕", price: "8900" }] };
+    const d = draftFrom(oden, { label: "", tag: "동네 신장개업 · 맛보기", titles: [], subs: [], points: [] }, "오픈이벤트 오뎅탕 맛보기\\n2,000원");
+    expect(d.points.split("\n")).toEqual(["쯔유 15,000원", "오뎅탕 8,900원", "2주동안"]);
+    // 큰 제목에 없는 낱말이 하나라도 있으면 그대로 (사장님 정보)
+    const more = draftFrom({ ...oden, benefit: "오픈이벤트 맛보기 오뎅탕 2000원 선착순" }, { label: "", tag: "", titles: [], subs: [], points: [] }, "오픈이벤트 오뎅탕 맛보기\\n2,000원");
+    expect(more.points).toContain("오픈이벤트 맛보기 오뎅탕 2000원 선착순");
+  });
   // 2026-11-25 실제 사이트 닭볶음탕: 큰 제목 둘째 줄 "2인 한 냄비 29,000원"이 12자에서 잘려 "2인 한 냄비 29,0" → 그림은 끝까지 그려 "빠진 글"로 탈락
   it("큰 제목·특징 줄을 낱말·숫자 중간에서 자르지 않는다", () => {
     const dak = { ...shop, name: "골목솥 닭볶음탕", benefit: "", menus: [{ name: "감자 닭볶음탕", price: "29000" }] };
