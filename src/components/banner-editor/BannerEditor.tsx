@@ -1112,7 +1112,8 @@ export default function BannerEditor({
                 <IconButton label="굵게" active={Number(selected.fontWeight) >= 700} onClick={() => update(selected.id, { fontWeight: Number(selected.fontWeight) >= 700 ? "400" : "700" } as Partial<Layer>)}>
                   <b>B</b>
                 </IconButton>
-                <ColorDot value={selected.fill} onChange={(fill) => update(selected.id, { fill } as Partial<Layer>)} label="글자색" />
+                {/* 그라데이션 글자는 시작 색으로 칠해서 글자색이 그 시작 색도 바꾼다 (P-022: 바꿔도 글자가 그대로였다) */}
+                <ColorDot value={selected.fill} onChange={(fill) => update(selected.id, (selected.gradient ? { fill, gradient: { ...selected.gradient, from: fill } } : { fill }) as Partial<Layer>)} label="글자색" />
                 <Sep />
                 {/* 글자 효과: 테두리 · 그라데이션 · 빛 번짐 · 그림자 (누르면 켜고 다시 누르면 끔) */}
                 <IconButton label="테두리" active={Boolean(selected.stroke)} onClick={() => update(selected.id, (selected.stroke ? { stroke: undefined, strokeWidth: undefined } : { stroke: isDark(selected.fill) ? "#ffffff" : "#111111", strokeWidth: Math.max(2, Math.round(selected.fontSize * 0.06)) }) as Partial<Layer>)}>
@@ -1293,21 +1294,38 @@ function Sep() {
   return <span className="mx-1 h-6 w-px shrink-0 bg-line-soft" />;
 }
 
-/** 색 동그라미 하나: 누르면 자주 쓰는 색 + 직접 고르기가 펼쳐진다 */
+/** 색 판 폭 (w-60) */
+const COLOR_POP_W = 240;
+
+/**
+ * 색 동그라미 하나: 누르면 자주 쓰는 색 + 직접 고르기가 펼쳐진다.
+ * 판은 화면 기준(fixed)으로 단추 바로 아래에 — 위 도구 줄이 가로 스크롤 상자(overflow-x-auto → 세로도 auto)라
+ * 그 안에 absolute 로 두면 48px 줄 밖이 잘려 판이 보이지 않았다 (P-022 2026-11-29 대표 "수정 모드에서 글꼴 색깔 바꾸기 안 됨")
+ */
 function ColorDot({ value, onChange, label }: { value: string; onChange: (v: string) => void; label: string }) {
-  const [open, setOpen] = useState(false);
+  const [at, setAt] = useState<{ left: number; top: number } | null>(null);
   return (
     <div className="relative">
-      <button type="button" onClick={() => setOpen((v) => !v)} aria-label={label} title={label} className="press flex h-9 w-9 items-center justify-center rounded-btn hover:bg-subtle">
+      <button
+        type="button"
+        onClick={(e) => {
+          if (at) return setAt(null);
+          const r = e.currentTarget.getBoundingClientRect();
+          setAt({ left: Math.max(8, Math.min(r.left, window.innerWidth - COLOR_POP_W - 8)), top: r.bottom + 8 });
+        }}
+        aria-label={label}
+        title={label}
+        className="press flex h-9 w-9 items-center justify-center rounded-btn hover:bg-subtle"
+      >
         <span className="h-6 w-6 rounded-full border border-black/15" style={{ background: value }} />
       </button>
-      {open && (
-        <div className="absolute left-0 top-11 z-30 w-60 rounded-card border border-line bg-white p-3 shadow-xl" onMouseLeave={() => setOpen(false)}>
+      {at && (
+        <div className="fixed z-30 w-60 rounded-card border border-line bg-white p-3 shadow-xl" style={{ left: at.left, top: at.top }} onMouseLeave={() => setAt(null)}>
           <ColorRow
             value={value}
             onChange={(v) => {
               onChange(v);
-              setOpen(false);
+              setAt(null);
             }}
           />
         </div>

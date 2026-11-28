@@ -179,18 +179,29 @@ test.describe("시험 계정으로", () => {
     await open(page, "/banner");
     await page.getByRole("button", { name: "글자 넣기" }).filter({ visible: true }).first().click();
     await page.getByRole("button", { name: "제목", exact: true }).click();
-    await page.getByRole("button", { name: "글자색" }).click();
-    const swatch = page.getByRole("button", { name: "색 #e85d75" });
-    await expect(swatch).toBeVisible();
-    const at = await swatch.evaluate((el) => {
-      const r = el.getBoundingClientRect();
-      const x = r.left + r.width / 2;
-      const y = r.top + r.height / 2;
-      return { x, y, onTop: document.elementFromPoint(x, y) === el };
-    });
-    expect(at.onTop, "글자색 판이 다른 것에 가려짐").toBe(true);
-    await page.mouse.click(at.x, at.y);
+    const pick = async (hex: string) => {
+      await page.getByRole("button", { name: "글자색" }).click();
+      const swatch = page.getByRole("button", { name: `색 ${hex}` });
+      await expect(swatch).toBeVisible();
+      const at = await swatch.evaluate((el) => {
+        const r = el.getBoundingClientRect();
+        const x = r.left + r.width / 2;
+        const y = r.top + r.height / 2;
+        return { x, y, onTop: document.elementFromPoint(x, y) === el };
+      });
+      expect(at.onTop, "글자색 판이 다른 것에 가려짐").toBe(true);
+      await page.mouse.click(at.x, at.y);
+    };
+    await pick("#e85d75");
     await expect(page.getByRole("button", { name: "글자색" }).locator("span")).toHaveCSS("background-color", "rgb(232, 93, 117)");
+    // 그라데이션 글자는 시작 색으로 칠한다 — 글자색을 바꾸면 그 시작 색도 바뀌어야 한다
+    await page.getByRole("button", { name: "그라데이션" }).click();
+    await pick("#3182f6");
+    const from = await page.evaluate(() => {
+      const k = (window as unknown as { Konva?: { stages: { find: (s: string) => { text: () => string; fillLinearGradientColorStops: () => (number | string)[] }[] }[] } }).Konva;
+      return k?.stages[0]?.find("Text").find((t) => t.text().startsWith("제목을"))?.fillLinearGradientColorStops()?.[1];
+    });
+    expect(from, "그라데이션 글자의 시작 색").toBe("#3182f6");
   });
 
   test("가입 후 질문은 이미 답한 계정이면 작업 화면으로", async ({ page }) => {
