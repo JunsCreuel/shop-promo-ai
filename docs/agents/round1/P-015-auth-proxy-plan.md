@@ -6,7 +6,11 @@
 
 - 오류 "missing initial state"는 Firebase 처리 화면(`<authDomain>/__/auth/handler`)이 구글에서 돌아왔는데, 떠나기 전 같은 탭 sessionStorage 에 남긴 시작 기록이 없을 때만 나온다.
   - 근거: Firebase 가 내려 주는 handler.js. 시작 기록이 없는 새 탭에서 돌아온 모양의 주소를 열어 같은 문구를 재현했다.
-- 283dce3 로 카톡 안에서 시작하는 길(A)은 막았다(첫 화면에서 바깥 브라우저로, 로그인 화면에 구글 버튼 없음).
+- 283dce3 로 카톡 안에서 시작하는 길(A)은 막았다(첫 화면에서 바깥 브라우저로 = KakaoOut).
+- 283dce3 에 같이 넣은 "로그인 화면을 서버가 그릴 때 사용자 에이전트로 카톡 알아보기"는 되돌렸다. 근거 두 가지:
+  - 운영(App Hosting)에서는 안 된다. 카톡 사용자 에이전트로 /login 을 받아도 서버가 계산한 값이 inApp:null 이었다(응답은 private·no-store, CDN miss).
+  - 막으려던 틈도 재현되지 않았다. 화면 스크립트가 뜨기 전에 누른 것은 사라지고, 다 뜬 뒤에는 화면 감지가 "다른 브라우저로 열기"로 바꾼다(Edge, 카톡 사용자 에이전트, 5가지 시점).
+  → 카톡 감지는 화면(브라우저)에서만 한다.
 - 그래도 사파리에서 같은 오류가 나면 C다. 팝업 탭이 구글 쪽에서 다른 탭·앱을 거쳐 돌아오는 경우.
   - 이때 팝업 대신 **우리 주소 한 탭 안에서 끝나는 리디렉트**로 바꾼다.
   - Firebase 문서 Option 3(프록시)을 쓴다: https://firebase.google.com/docs/auth/web/redirect-best-practices

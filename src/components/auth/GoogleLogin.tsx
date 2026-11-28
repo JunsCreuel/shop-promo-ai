@@ -21,8 +21,7 @@ const noSubscribe = () => () => {};
  *    (토큰은 로그인 5분 안에만 받으므로, 늦으면 구글 로그인부터 다시).
  * 브라우저 쪽 로그인 상태는 남기지 않는다 (세션은 서버 쿠키로).
  */
-/** inApp = 서버가 요청의 사용자 에이전트로 알아본 앱 안 브라우저 (첫 그림부터 같은 화면, P-015) */
-export function GoogleLogin({ next, inApp: serverInApp = null }: { next?: string | null; inApp?: InApp | null }) {
+export function GoogleLogin({ next }: { next?: string | null }) {
   const router = useRouter();
   const [error, setError] = useState<string | null>(null);
   const [pending, setPending] = useState(false);
@@ -32,7 +31,10 @@ export function GoogleLogin({ next, inApp: serverInApp = null }: { next?: string
   const [marketing, setMarketing] = useState(false);
   // 로그인 상태 유지 (2026-11-25 대표 승인 P-011, 최대 14일). 기본은 꺼짐 — 공용 PC 에서 남지 않게
   const [remember, setRemember] = useState(false);
-  const inApp = useSyncExternalStore(noSubscribe, () => inAppOf(navigator.userAgent), () => serverInApp);
+  // 앱 안 브라우저 감지는 화면(브라우저)에서만. 서버에서 사용자 에이전트로 알아보는 것은 운영(App Hosting)에서 안 된다 —
+  // 2026-11-28 P-015 확인: 카톡 사용자 에이전트로 /login 을 받아도 서버가 받은 값으로는 카톡이 아니었음(캐시 아님). 그래서 되돌림.
+  // 화면이 뜨기 전에 누른 것은 아무 일도 없고(재현 시험 5가지), 카톡은 첫 화면에서 바깥 브라우저로 넘긴다(KakaoOut).
+  const inApp = useSyncExternalStore(noSubscribe, () => inAppOf(navigator.userAgent), () => null);
 
   async function send(idToken: string, consents?: { terms: boolean; privacy: boolean; marketing: boolean }) {
     const result = await startServerSession(idToken, { next, consents, remember });

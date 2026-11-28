@@ -1,10 +1,8 @@
 import type { Metadata } from "next";
-import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { homePathFor, safeNextPath } from "@/lib/auth/roles";
 import { getSessionUser } from "@/lib/auth/session";
 import { GoogleLogin } from "@/components/auth/GoogleLogin";
-import { inAppOf } from "@/components/auth/inAppBrowser";
 import { Notice } from "@/components/ui/Notice";
 import { FunnelPing } from "@/components/funnel/FunnelPing";
 
@@ -34,8 +32,7 @@ export default async function LoginPage({ searchParams }: PageProps<"/login">) {
           탈퇴가 끝났어요. 그동안 이용해 주셔서 감사합니다.
         </Notice>
       )}
-      {/* 앱 안 브라우저는 서버가 그릴 때부터 알아본다 (P-015: 예전엔 화면 스크립트가 뜨기 전 잠깐 구글 버튼이 보여, 카톡 안에서 눌리면 로그인이 끊겼음) */}
-      <GoogleLogin next={next} inApp={inAppOf((await headers()).get("user-agent") ?? "")} />
+      <GoogleLogin next={next} />
       <FunnelPing step="login" />
     </>
   );
