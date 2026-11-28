@@ -1,7 +1,7 @@
 import type { IndustryId } from "@/components/auto-banner/brief";
 import { SITUATION_REFS } from "@/components/auto-banner/fullEngine";
 import { situationsFor } from "@/components/auto-banner/situations";
-import { noSentence } from "@/components/auto-banner/agent/sampleCopy";
+import { cleanSample } from "@/components/auto-banner/agent/sampleCopy";
 
 /**
  * 첫 화면 "상황별 예시" (2026-11-20 사용자 지적 "레퍼런스 띠 위치가 캠펭과 너무 같아 베꼈다는 느낌" → 흐르는 띠 대신).
@@ -30,6 +30,15 @@ export type GalleryItem = { id: string; label: string; src: string; w: number; h
  * 그림 속 문구가 상황 이름과 같은 것만: 헬스 "회원권 할인"(사진 + 강조 띠, 체크·가격 줄은 맨 위 회전목마에 있어 겹치지 않게) · "체험 수업"(1:1 체험 레슨, 풀 사진)
  */
 const LOOK_AS_SITUATION: Partial<Record<string, string>> = {
+  // 2026-11-29 대표 "칭찬 줄 든 견본도 홈에서 같이 빼 줘": 상황 그림에 칭찬 줄 · 문장이 있으면 그림 속 홍보 이름이 같은 깨끗한 견본으로 (P-021 새 견본, 디자인·UX팀이 열어 봄, 그림 0장)
+  "food-new": "/create/looks/food/callout.webp", // 신메뉴 출시 · 치즈 돈가스
+  "food-sale": "/create/looks/food/block.webp", // 신메뉴 할인 · 제육 덮밥
+  "food-lunch": "/create/looks/food/darktable.webp", // 점심 특선·세트 · 고등어 구이 정식
+  "food-open": "/create/looks/food/glyph.webp", // 오픈 안내 · 냄비 우동
+  "food-season": "/create/looks/food/bleed.webp", // 시즌 한정 메뉴 · 굴국밥
+  "cafe-new": "/create/looks/cafe/minimal.webp", // 신메뉴·시즌 음료 · 흑임자 라떼
+  "cafe-limited": "/create/looks/cafe/serif.webp", // 한정 디저트 · 얼그레이 케이크
+  "cafe-goods": "/create/looks/cafe/bleed.webp", // 원두·굿즈 판매 · 에티오피아 원두
   "fitness-membership": "/create/looks/fitness/promoband.webp",
   // 2026-11-29 P-021: 풀 사진 견본이 "회원권 할인"으로 바뀌어 체험 수업은 3단 나눔 견본("체험 수업 · PT 체험 1회")으로
   "fitness-trial": "/create/looks/fitness/triptych.webp",
@@ -37,15 +46,14 @@ const LOOK_AS_SITUATION: Partial<Record<string, string>> = {
 
 export function galleryFor(industry: IndustryId): GalleryItem[] {
   return situationsFor(industry)
-    .map((s) =>
-      SITUATION_REFS.has(s.id)
-        ? { id: s.id, label: s.label, src: `/create/situations/${s.id}.webp`, w: 394, h: 525 }
-        : LOOK_AS_SITUATION[s.id]
-          ? { id: s.id, label: s.label, src: LOOK_AS_SITUATION[s.id] as string, w: 504, h: 672 }
-          : null,
-    )
-    // 그림 속에 문장이 든 견본은 빼기 (P-026 "포스터에는 문장을 넣지 마", sampleCopy SENTENCE_SAMPLES)
-    .filter((x): x is GalleryItem => x !== null && noSentence(x.src))
+    .map((s): GalleryItem | null => {
+      // 상황 그림 → 칭찬 줄 · 문장이 있으면(sampleCopy PRAISE_SAMPLES · SENTENCE_SAMPLES) 같은 홍보의 깨끗한 견본 → 그것도 없으면 뺌
+      const own = SITUATION_REFS.has(s.id) ? `/create/situations/${s.id}.webp` : null;
+      if (own && cleanSample(own)) return { id: s.id, label: s.label, src: own, w: 394, h: 525 };
+      const look = LOOK_AS_SITUATION[s.id];
+      return look && cleanSample(look) ? { id: s.id, label: s.label, src: look, w: 504, h: 672 } : null;
+    })
+    .filter((x): x is GalleryItem => x !== null)
     .slice(0, GALLERY_MAX);
 }
 

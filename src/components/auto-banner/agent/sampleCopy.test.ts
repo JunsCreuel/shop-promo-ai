@@ -133,4 +133,10 @@ describe("문장 든 견본은 미리보기 금지 (SENTENCE_SAMPLES)", () => {
     for (const o of Object.values(OUT)) expect(banned.has(o.src), o.src).toBe(false);
     for (const t of GALLERY_TABS) for (const g of galleryFor(t.id)) expect(banned.has(g.src), g.src).toBe(false);
   });
+  // 2026-11-29 대표 "칭찬 줄 든 견본도 홈에서 같이 빼 줘"
+  it("홈 히어로 · 홈 상황 갤러리에 칭찬 줄 견본도 없다, 음식점 · 카페 탭은 그대로 보인다", () => {
+    for (const o of [OUT.foodSticker, OUT.cafeCover, OUT.fitnessList]) expect(Object.keys(PRAISE_SAMPLES), o.src).not.toContain(o.src);
+    for (const t of GALLERY_TABS) for (const g of galleryFor(t.id)) expect(Object.keys(PRAISE_SAMPLES), g.src).not.toContain(g.src);
+    expect(GALLERY_TABS.map((t) => t.id)).toEqual(expect.arrayContaining(["food", "cafe"]));
+  });
 });
