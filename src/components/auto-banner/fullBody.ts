@@ -28,6 +28,7 @@ export async function fullRenderBody(
       industry: job.industryEn,
       price: o.draft.price,
       was: o.draft.was,
+      shop: o.draft.shop,
       bigWord: job.bigWord,
       situation: job.situation ?? "",
       once: o.once ?? [],

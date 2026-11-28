@@ -463,8 +463,9 @@ export default function BannerEditor({
       const { body } = await fullRenderBody(job, { slot: source.slot, look, aspect, draft: job.draft, variant: source.slot });
       // resize = 서버도 인쇄용 등급만 받는다 (P-018 A1)
       const res = await fetch("/api/auto/full", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ ...body, resize: true }) });
-      const data = (await res.json().catch(() => null)) as { ok?: boolean; image?: string; message?: string } | null;
-      if (!res.ok || !data?.ok || !data.image) return setRedrawMsg(data?.message ?? "다시 그리지 못했어요.");
+      const data = (await res.json().catch(() => null)) as { ok?: boolean; image?: string; message?: string; reasons?: string[] } | null;
+      // 글자 검사에서 떨어졌으면 까닭 종류도 (P-018 B10)
+      if (!res.ok || !data?.ok || !data.image) return setRedrawMsg([data?.message ?? "다시 그리지 못했어요.", ...(Array.isArray(data?.reasons) ? data.reasons.slice(0, 2) : [])].join(" · "));
       // 새 그림 한 장 = 새 판. 그린 비율 그대로 한 덩어리로 넣는다 (A 계열은 3:4 라 얇은 여백을 이어 칠함)
       const [aw, ah] = ASPECT_WH[aspect];
       const w = 1080 * aw;

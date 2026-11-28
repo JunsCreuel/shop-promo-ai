@@ -65,7 +65,8 @@ export type FullJob = {
 
 /** wait = 아직 안 그린 칸 ("디자인 2개 더 받기"로 그림, 화면·진행 패널에 안 나옴) */
 /** pay = 쿠폰 칸이 없어 다시 만들면 1번 쓰는 칸 (P-008 R3: 서버가 ticketOnly 에 409 를 준 칸) */
-type Slot = { look: CustomerLook; status: "loading" | "done" | "error" | "wait"; image?: string; message?: string; pay?: boolean };
+/** reasons = 글자 검사에서 떨어진 까닭 종류 (서버 422, P-018 B10) */
+type Slot = { look: CustomerLook; status: "loading" | "done" | "error" | "wait"; image?: string; message?: string; reasons?: string[]; pay?: boolean };
 
 /** 다운로드·수정을 누를 때 퍼널 "고름"을 셀지: 손님이 직접 고른 칸이 없고(크게 보이던 첫 칸) 그 칸이 완성일 때만. 떨어진 칸은 세지 않음 */
 export function countPickOnUse(chosen: number | null, status: string | undefined): boolean {
@@ -103,12 +104,22 @@ export function FullResults({ job, saved, unlimited = false, onCredits, onSaved,
       const res = await saveDesign(designId.current, fullDesignPayload({ ...job, draft: text.current.draft, edits: edits.current, shown: cur.filter((x) => x.status !== "wait").length }, images, thumb));
       if (!res) return;
       designId.current = res.id;
+      rememberShop();
       const pages = res.pages ?? [];
       // 저장소 주소로 바뀐 그림을 화면에도 쓴다 (다음 저장 때 같은 그림을 다시 올리지 않게)
       const urls = pages.map((p) => ((p.layers[0] as { src?: unknown } | undefined)?.src as string | undefined) ?? null);
       setSlots((s) => s.map((x, i) => (x.status === "done" && urls[i] && x.image === images[i] ? { ...x, image: urls[i] as string } : x)));
       onSaved?.(res.id);
     });
+  }
+  // 만들기에서 적은 가게 이름·전화·주소를 마이페이지 가게 정보에 남긴다 — 새 주문의 첫 저장 때 한 번 (P-018 B11, 다시 연 디자인은 안 함)
+  const shopKept = useRef(Boolean(saved));
+  function rememberShop() {
+    if (shopKept.current) return;
+    shopKept.current = true;
+    const p = { name: job.shopName.trim().slice(0, 40), phone: (job.contact?.phone ?? "").trim().slice(0, 30), address: (job.contact?.address ?? "").trim().slice(0, 80) };
+    if (!p.name && !p.phone && !p.address) return;
+    void fetch("/api/profile", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ ...p, merge: true }) }).catch(() => null);
   }
   // 만드는 과정 패널에 장마다 상태를 알린다 (2026-11-19 만드는 과정 보여 주기)
   useEffect(() => {
@@ -203,7 +214,7 @@ export function FullResults({ job, saved, unlimited = false, onCredits, onSaved,
       const body = JSON.stringify({ ticket: useTicket ? (job.ticket ?? undefined) : undefined, ...(ticketOnly ? { ticketOnly: true } : {}), ...core });
       const send = () => fetch("/api/auto/full", { method: "POST", headers: { "content-type": "application/json" }, body });
       let res = await send();
-      let data = (await res.json().catch(() => null)) as { ok?: boolean; image?: string; message?: string; credits?: number | null; rendersLeft?: number | null } | null;
+      let data = (await res.json().catch(() => null)) as { ok?: boolean; image?: string; message?: string; reasons?: string[]; credits?: number | null; rendersLeft?: number | null } | null;
       // 2026-11-19 실제 사이트: 동시에 보낸 4장 중 1장이 우리 앱에 닿기 전 앞단(App Hosting → Cloud Run)에서 401(HTML)로 막힘.
       // 앱이 처리하지 않은 요청이라(크레딧·쿠폰 안 씀) 한 번 더 보낸다. 앱이 보낸 401 은 JSON 이라 다시 보내지 않음.
       if (!data && (res.status === 401 || res.status === 403 || res.status === 502 || res.status === 503)) {
@@ -221,7 +232,8 @@ export function FullResults({ job, saved, unlimited = false, onCredits, onSaved,
         return;
       }
       if (!res.ok || !data?.ok || !data.image) {
-        setSlots((s) => s.map((x, j) => (j === i ? { look, status: "error", message: data?.message ?? "이 시안은 만들지 못했어요." } : x)));
+        const reasons = Array.isArray(data?.reasons) ? data.reasons.filter((r): r is string => typeof r === "string").slice(0, 2) : undefined;
+        setSlots((s) => s.map((x, j) => (j === i ? { look, status: "error", message: data?.message ?? "이 시안은 만들지 못했어요.", reasons } : x)));
         return;
       }
       setSlots((s) => s.map((x, j) => (j === i ? { look, status: "done", image: data.image } : x)));
@@ -339,7 +351,16 @@ export function FullResults({ job, saved, unlimited = false, onCredits, onSaved,
             ) : sel.status === "loading" ? (
               <span className={`flex w-full ${ASPECT_CLASS[job.aspect]} animate-pulse items-center justify-center rounded-print bg-white text-sm text-muted shadow-object`}>{`${LOOK_INFO[sel.look].name} 작업 중…`}</span>
             ) : (
-              <span className={`flex w-full ${ASPECT_CLASS[job.aspect]} items-center justify-center rounded-print bg-white px-6 text-center text-sm text-muted shadow-object`}>{sel.message}</span>
+              <span className={`flex w-full ${ASPECT_CLASS[job.aspect]} flex-col items-center justify-center gap-3 rounded-print bg-white px-6 text-center text-sm text-muted shadow-object`}>
+                {sel.message}
+                {sel.reasons?.length ? (
+                  <span className="flex flex-col gap-1 text-sm font-semibold text-ink">
+                    {sel.reasons.map((r) => (
+                      <span key={r}>{r}</span>
+                    ))}
+                  </span>
+                ) : null}
+              </span>
             )}
           </div>
         )}

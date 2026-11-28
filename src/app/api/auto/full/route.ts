@@ -17,6 +17,7 @@ import { situationById } from "@/components/auto-banner/situations";
 import { INDUSTRIES, type IndustryId } from "@/components/auto-banner/brief";
 import { perkLockedMessage, printHqAllowed, watermarkOn } from "@/lib/credits/plans";
 import { freeMark } from "@/lib/auto/freeMark";
+import { failReasons } from "./reasons";
 
 /**
  * POST /api/auto/full — 손님 화면의 새 홍보물 한 장 (2026-11-19 사용자 결정 "테스트한 걸 소비자 화면으로").
@@ -65,6 +66,8 @@ const bodySchema = z.object({
   items: z.array(z.object({ name: z.string().trim().min(1).max(24), price: z.string().trim().min(1).max(14) })).max(6).default([]),
   /** 수정 화면 "이 크기로 다시 그리기" (P-016) — 결제 전엔 인쇄용 고화질을 쓸 수 있는 등급만 (P-018 A1: 예전엔 화면에서만 잠금) */
   resize: z.boolean().default(false),
+  /** 가게 이름 (글자 검사에서 떨어진 까닭을 "가게 이름 글자가 다르게 나왔어요"로 알려 주려고, P-018 B10) */
+  shop: z.string().trim().max(40).default(""),
 });
 
 export const maxDuration = 240;
@@ -108,7 +111,9 @@ export async function POST(request: Request) {
       charge = null;
       // 관리자에게만 탈락 이유를 같이 준다 (2026-11-20 예시 그림 시험: 휴무 안내가 계속 떨어지는 이유를 보려고). 손님 화면에는 안 나감
       const detail = user.role === "manager" ? { detail: { readError: out.readError ?? "", missing: out.missing, extraNumbers: out.extraNumbers, priceIssues: out.priceIssues, seen: out.seen.slice(0, 30) } } : {};
-      return NextResponse.json({ ok: false, code: "text_check", message: "이 시안은 만들지 못했어요. 쓴 횟수는 돌려드렸어요.", ...detail, ...cost, ...(await left()) }, { status: 422 });
+      // 손님에게도 짧은 까닭 종류 (P-018 B10). 읽은 글·검사 줄 전체(detail)는 위처럼 관리자에게만
+      const reasons = failReasons(out, { shop: body.shop, price: body.price });
+      return NextResponse.json({ ok: false, code: "text_check", message: "이 시안은 만들지 못했어요. 쓴 횟수는 돌려드렸어요.", reasons, ...detail, ...cost, ...(await left()) }, { status: 422 });
     }
     // 무료 체험은 서버가 표시를 박아서 준다 (2026-11-25: 긴 변 1600 · 가운데 PROMO. — 깨끗한 원본은 무료 체험에 나가지 않음)
     const free = !charge.status.unlimited && watermarkOn(charge.status.plan);

@@ -6,3 +6,8 @@
 export type ShopProfile = { name: string; phone: string; address: string };
 export const EMPTY_PROFILE: ShopProfile = { name: "", phone: "", address: "" };
 export const PROFILE_MAX = { name: 40, phone: 30, address: 80 } as const;
+
+/** 만들기에서 적은 칸만 덮어쓴다 (빈 칸은 있던 값 그대로, P-018 B11) */
+export function mergedProfile(cur: ShopProfile, typed: Partial<ShopProfile>): ShopProfile {
+  return { name: typed.name || cur.name, phone: typed.phone || cur.phone, address: typed.address || cur.address };
+}
