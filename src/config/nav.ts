@@ -44,6 +44,8 @@ export const DASHBOARD_NAV: NavItem[] = [
 export const ADMIN_NAV: NavItem[] = [
   { href: "/admin/stats", label: "통계", icon: "chart", mobile: true },
   { href: "/admin/members", label: "회원 관리", icon: "users", mobile: true },
+  // 예전 수정 사본 정리 (P-016 구조 5-2, 2026-11-28 대표 "웅" = 대표가 직접 누르는 버튼)
+  { href: "/admin/design-copies", label: "수정 사본 정리", icon: "copy", mobile: true },
   { href: "/admin", label: "가게 목록", icon: "users", mobile: true },
   { href: "/admin/content", label: "화면·AI 데이터", icon: "edit", mobile: true },
   { href: "/admin/references", label: "배너 레퍼런스", icon: "image", mobile: true },

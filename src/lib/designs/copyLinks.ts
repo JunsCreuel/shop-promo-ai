@@ -57,3 +57,9 @@ export function planCopyLinks(fulls: FullRow[], editors: EditorRow[]): CopyPlan 
   const unknownParent = editors.filter((e) => typeof e.parent !== "string" && !links.has(e.id) && typeof e.title === "string" && e.title.endsWith("· 수정")).length;
   return { fullDesigns: fulls.length, fullWithEdits, links: [...links.values()], alreadyLinked, missingCopies, otherOwner, unknownParent };
 }
+
+/** 화면·API 에 내보낼 숫자만 (사본 id 는 내보내지 않음) */
+export type CopySummary = { fullDesigns: number; fullWithEdits: number; toLink: number; alreadyLinked: number; missingCopies: number; otherOwner: number; unknownParent: number };
+export function copySummary(p: CopyPlan): CopySummary {
+  return { fullDesigns: p.fullDesigns, fullWithEdits: p.fullWithEdits, toLink: p.links.length, alreadyLinked: p.alreadyLinked, missingCopies: p.missingCopies, otherOwner: p.otherOwner, unknownParent: p.unknownParent };
+}
