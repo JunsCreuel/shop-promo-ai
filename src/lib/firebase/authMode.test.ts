@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { authProxyDestination, googleAuthMode } from "./authMode";
+import { googleAuthMode } from "./authMode";
+import { authProxyDestination } from "./authProxyRules";
 
 /** P-015 (2026-11-28 팀장 결정): 한 탭 리디렉트는 authDomain 이 우리 주소일 때만 — 콘솔을 바꾸기 전에는 예전 팝업 그대로 */
 describe("구글 로그인 방식", () => {

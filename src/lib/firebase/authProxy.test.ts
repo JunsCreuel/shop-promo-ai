@@ -1,10 +1,9 @@
-import type { NextConfig } from "next";
-import { afterEach, describe, expect, it } from "vitest";
+import { describe, expect, it } from "vitest";
 import { config } from "@/proxy";
+import { authProxyRewrites, withAuthProxyHeaders } from "./authProxyRules";
 
-// next.config 는 타입 없이 불러온다 (2026-11-28 빌드 009~011 실패): App Hosting 은 빌드 때 next.config 를 자기 것으로 바꿔 끼워
-// `import nextConfig from "../../../next.config"` 가 next build 타입 검사에서 "no default export" 로 깨졌다. 로컬 tsc 는 통과해서 못 잡았음.
-const nextConfig = ((await import("../../../next.config")) as unknown as { default: NextConfig }).default;
+// next.config 는 시험에서 import 하지 않는다 (2026-11-28 빌드 009~011 실패: App Hosting 이 빌드 때 next.config 를 바꿔 끼워 타입 검사가 깨짐).
+// next.config 가 쓰는 규칙(authProxyRules.ts)을 바로 시험한다.
 
 /**
  * P-015 (2026-11-28 팀장 결정): 구글 로그인 처리 화면을 우리 주소 /__/auth/* 로 프록시할 때 함정 둘.
@@ -19,15 +18,12 @@ describe("proxy.ts 는 /__/auth 를 건드리지 않는다", () => {
   });
 });
 
-describe("next.config — /__/auth 프록시와 화면 넣기", () => {
-  const saved = process.env.NEXT_PUBLIC_FIREBASE_PROJECT_ID;
-  afterEach(() => {
-    if (saved === undefined) delete process.env.NEXT_PUBLIC_FIREBASE_PROJECT_ID;
-    else process.env.NEXT_PUBLIC_FIREBASE_PROJECT_ID = saved;
-  });
-
-  it("/__/auth/* 는 같은 주소 안에서만 넣기 허용 (모든 응답의 DENY 뒤에 와서 덮음)", async () => {
-    const rules = await nextConfig.headers!();
+describe("next.config 규칙 — /__/auth 프록시와 화면 넣기 (authProxyRules.ts)", () => {
+  it("/__/auth/* 는 같은 주소 안에서만 넣기 허용 (모든 응답의 DENY 뒤에 와서 덮음)", () => {
+    const rules = withAuthProxyHeaders([
+      { source: "/:path*", headers: [{ key: "X-Frame-Options", value: "DENY" }] },
+      { source: "/api/:path*", headers: [] },
+    ]);
     const all = rules.findIndex((r) => r.source === "/:path*");
     const auth = rules.findIndex((r) => r.source === "/__/auth/:path*");
     expect(all).toBeGreaterThanOrEqual(0);
@@ -35,9 +31,8 @@ describe("next.config — /__/auth 프록시와 화면 넣기", () => {
     expect(rules[auth].headers).toContainEqual({ key: "X-Frame-Options", value: "SAMEORIGIN" });
   });
 
-  it("프로젝트 id 로 /__/auth/* → firebaseapp.com 투명 프록시 (302 아님)", async () => {
-    process.env.NEXT_PUBLIC_FIREBASE_PROJECT_ID = "demo-project-123";
-    const rw = await nextConfig.rewrites!();
-    expect(rw).toEqual([{ source: "/__/auth/:path*", destination: "https://demo-project-123.firebaseapp.com/__/auth/:path*" }]);
+  it("프로젝트 id 로 /__/auth/* → firebaseapp.com 투명 프록시 (302 아님), 이상한 id 면 없음", () => {
+    expect(authProxyRewrites("demo-project-123")).toEqual([{ source: "/__/auth/:path*", destination: "https://demo-project-123.firebaseapp.com/__/auth/:path*" }]);
+    expect(authProxyRewrites("evil.com/x")).toEqual([]);
   });
 });

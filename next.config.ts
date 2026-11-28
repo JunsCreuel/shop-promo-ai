@@ -1,6 +1,6 @@
 import type { NextConfig } from "next";
 import { API_CSP, staticSecurityHeaders } from "./src/lib/security/csp";
-import { authProxyDestination } from "./src/lib/firebase/authMode";
+import { authProxyRewrites, withAuthProxyHeaders } from "./src/lib/firebase/authProxyRules";
 
 // 에뮬레이터(내 컴퓨터)에서 돌릴 때만 true. 사진 주소가 127.0.0.1 이라서 이미지 최적화가 막히지 않게 한다.
 const useEmulators = process.env.NEXT_PUBLIC_USE_EMULATORS === "true";
@@ -54,18 +54,16 @@ const nextConfig: NextConfig = {
   },
   // 보안 헤더 (모든 응답). 화면의 Content-Security-Policy 는 src/proxy.ts 가 요청마다 붙인다.
   async headers() {
-    return [
+    // 구글 로그인 처리 화면(우리 주소 프록시, P-015)의 SAMEORIGIN 은 맨 뒤에 붙는다 (src/lib/firebase/authProxyRules.ts)
+    return withAuthProxyHeaders([
       { source: "/:path*", headers: staticSecurityHeaders(process.env.NODE_ENV === "production") },
       { source: "/api/:path*", headers: [{ key: "Content-Security-Policy", value: API_CSP }] },
-      // 구글 로그인 처리 화면(우리 주소 프록시, P-015): SDK 가 우리 화면 안에 /__/auth/iframe 을 넣어 쓴다 → 같은 주소 안에서만 넣기 허용
-      { source: "/__/auth/:path*", headers: [{ key: "X-Frame-Options", value: "SAMEORIGIN" }] },
-    ];
+    ]);
   },
   // 구글 로그인 처리 화면을 우리 주소로 (P-015, Firebase 문서 redirect-best-practices Option 3): /__/auth/* → <프로젝트>.firebaseapp.com/__/auth/*
   // 302 가 아니라 서버가 대신 받아 오는 투명 프록시. 목적지는 프로젝트 id 환경 변수로 만든다(값은 저장소에 없음). authDomain 을 우리 주소로 바꿀 때까지는 아무도 안 씀
   async rewrites() {
-    const destination = authProxyDestination(firebaseWebEnv().NEXT_PUBLIC_FIREBASE_PROJECT_ID);
-    return destination ? [{ source: "/__/auth/:path*", destination }] : [];
+    return authProxyRewrites(firebaseWebEnv().NEXT_PUBLIC_FIREBASE_PROJECT_ID);
   },
   // 응답에 "X-Powered-By: Next.js" 를 붙이지 않는다 (쓰는 기술을 굳이 알리지 않기)
   poweredByHeader: false,

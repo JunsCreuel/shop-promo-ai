@@ -14,8 +14,4 @@ export function googleAuthMode(authDomain: string | undefined | null, host: stri
   return a && a === host.trim().toLowerCase() ? "redirect" : "popup";
 }
 
-/** /__/auth 프록시 목적지 (next.config rewrites). 프로젝트 id 가 이상하면 null (프록시 없음) */
-export function authProxyDestination(projectId: string | undefined | null): string | null {
-  const id = (projectId ?? "").trim();
-  return /^[a-z0-9][a-z0-9-]{3,38}[a-z0-9]$/.test(id) ? `https://${id}.firebaseapp.com/__/auth/:path*` : null;
-}
+// /__/auth 프록시 목적지·규칙은 authProxyRules.ts (next.config 와 시험이 같이 씀)
