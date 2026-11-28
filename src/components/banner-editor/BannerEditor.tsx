@@ -745,6 +745,8 @@ export default function BannerEditor({
   }, [textKey]);
 
   const bgColor = bgLayer && "fill" in bgLayer ? solidOf(bgLayer.fill as never) : background;
+  const backId = source?.designId ?? designIdRef.current;
+  const backHref = backId ? `/designs/${backId}` : "/designs";
   const saveText = saveState === "saving" ? "저장 중…" : saveState === "saved" ? "내 디자인에 저장됨" : saveState === "error" ? "저장하지 못했어요" : "";
 
   return (
@@ -755,8 +757,8 @@ export default function BannerEditor({
         <Link href={HOME_HREF} className="press hidden h-10 items-center rounded-btn px-2 font-display text-base font-bold sm:inline-flex" aria-label="PROMO 첫 화면">
           <Logo />
         </Link>
-        {/* ← = 내 디자인 (P-018 B6: 예전엔 새로 만들기로 갔다. 디자인 화면 /designs/{id} 가 생기면 그 화면으로) */}
-        <Link href="/designs" className="press inline-flex h-10 shrink-0 items-center rounded-btn px-2 text-sm text-body hover:bg-subtle sm:px-3" title="내 디자인" aria-label="내 디자인으로">
+        {/* ← = 그 디자인의 디자인 화면 (P-018 B6 · P-016 구조 3: 예전엔 새로 만들기로 갔다). 수정 사본은 원본 디자인으로, 아직 저장 전이면 내 디자인 */}
+        <Link href={backHref} className="press inline-flex h-10 shrink-0 items-center rounded-btn px-2 text-sm text-body hover:bg-subtle sm:px-3" title="디자인 화면" aria-label="디자인 화면으로">
           ←
         </Link>
         <input
