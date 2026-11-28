@@ -99,7 +99,9 @@ describe("상품 아이콘 미리보기 (goodPreviews)", () => {
   });
   it("고른 업종 그림이 앞, 업종을 모르면 업종이 섞이게, 최대 3장", () => {
     expect(goodPreviews("a2", "fitness")[0]).toContain("/fitness/");
-    expect(goodPreviews("a2", "cafe")[0]).toBe("/create/looks/cafe/riso.webp");
+    expect(goodPreviews("a2", "cafe")[0]).toBe("/create/looks/cafe/bleed.webp");
+    // P-021: 포스터는 업종을 고르면 그 업종 견본 3장이 다 찬다
+    for (const k of ["food", "cafe", "fitness"] as const) expect(goodPreviews("a2", k).every((s) => s.includes(`/${k}/`)), k).toBe(true);
     expect(goodPreviews("a2", "").map((s) => s.split("/")[3])).toEqual(["food", "cafe", "fitness"]);
     expect(goodPreviews("a2", "").length).toBeLessThanOrEqual(3);
     expect(goodPreviews("sns45", "cafe")[0]).toBe("/create/goods/sns-cafe.webp");

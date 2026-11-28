@@ -67,14 +67,20 @@ type Preview = { src: string; industry: "food" | "cafe" | "fitness" };
 /**
  * 상품 아이콘 미리보기 (P-020 A, 대표 문서 2 "아이콘에 올리면 업종별 실제 결과물 3장"): 지금 있는 우리 결과물(가짜 가게) 중 칭찬 줄 없는 것만, 새로 그리지 않음 (그림 0장).
  * 2026-11-28 디자인·UX팀이 public/create 그림을 모두 열어 봄 — 칭찬 줄이 있는 것은 sampleCopy.ts PRAISE_SAMPLES 에 적고 여기 넣지 않는다.
- * 깨끗한 웹배너(16:9)는 헬스 한 장, 인스타 피드는 두 장뿐이라 그만큼만 보인다. 깨끗한 그림이 생기면 이 표에 한 줄.
+ * 포스터는 업종마다 3장. 깨끗한 웹배너(16:9)는 헬스 한 장, 인스타 피드는 두 장뿐이라 그만큼만 보인다. 깨끗한 그림이 생기면 이 표에 한 줄.
  */
 const PREVIEWS: Readonly<Record<string, readonly Preview[]>> = {
+  // 포스터는 업종마다 3장 (P-021, 2026-11-29 포스터 디자인팀 새 견본 24장 2a9fd8f — 디자인·UX팀이 열어 보고 고름, 칭찬 줄 없음)
   a2: [
-    { src: "/create/looks/food/sticker.webp", industry: "food" },
-    { src: "/create/looks/cafe/riso.webp", industry: "cafe" },
+    { src: "/create/looks/food/darktable.webp", industry: "food" },
+    { src: "/create/looks/food/bleed.webp", industry: "food" },
+    { src: "/create/looks/food/callout.webp", industry: "food" },
+    { src: "/create/looks/cafe/bleed.webp", industry: "cafe" },
+    { src: "/create/looks/cafe/macro.webp", industry: "cafe" },
+    { src: "/create/looks/cafe/studio.webp", industry: "cafe" },
     { src: "/create/looks/fitness/promolist.webp", industry: "fitness" },
-    { src: "/create/looks/fitness/infopanel.webp", industry: "fitness" },
+    { src: "/create/looks/fitness/bleed.webp", industry: "fitness" },
+    { src: "/create/looks/fitness/triptych.webp", industry: "fitness" },
   ],
   a4: [
     { src: "/create/situations/food-new.webp", industry: "food" },
