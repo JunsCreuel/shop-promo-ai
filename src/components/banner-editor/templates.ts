@@ -497,5 +497,28 @@ export function fitLayers(layout: Layout, size: BannerSize): Layer[] {
   });
 }
 
-/** 편집기 "크기 바꾸기" (자동 제작 시안·수정 화면 디자인) — P-016: 지금은 템플릿과 같은 fitLayers */
-export const fitDraft = fitLayers;
+/**
+ * 편집기 "크기 바꾸기" (자동 제작 시안·수정 화면 디자인).
+ * 판(맨 아래 잠긴 원본 그림, id "plate")이 있는 디자인 = 수정 화면에서 나눈 한 장 → 판과 그 위 조각을 한 덩어리로
+ * 같은 비율로 줄이거나 늘려 새 크기 안에 가운데 둔다. 남는 곳은 바탕색 (P-016, 2026-11-28 대표 제보: 예전엔 위치는 가로·세로 따로,
+ * 크기는 짧은 쪽 비율로 옮겨 조각이 판 위에서 미끄러지고 제목이 판 밖으로 잘렸다).
+ * 덩어리 = 지금 판의 자리·크기라서 여러 번 바꿔도 여백이 쌓이지 않고, A 계열끼리(같은 비율)는 배치가 그대로다.
+ * 판이 없는 예전 시안(글자·도형으로 그린 것)은 템플릿과 같은 fitLayers.
+ */
+export function fitDraft(layout: Layout, size: BannerSize): Layer[] {
+  const plate = layout.layers.find((l): l is ImageLayer => l.id === "plate" && l.kind === "image" && Boolean(l.locked));
+  if (!plate) return fitLayers(layout, size);
+  const pw = plate.width;
+  const ph = plate.height;
+  const s = Math.min(size.width / pw, size.height / ph);
+  const ox = (size.width - pw * s) / 2 - plate.x * s;
+  const oy = (size.height - ph * s) / 2 - plate.y * s;
+  const scaleR = (r: number | number[] | undefined) => (Array.isArray(r) ? r.map((v) => v * s) : r === undefined ? r : r * s);
+  return layout.layers.map((l) => {
+    const moved = { ...l, x: Math.round(ox + l.x * s), y: Math.round(oy + l.y * s), width: Math.round(l.width * s) };
+    if (l.kind === "text") return { ...moved, fontSize: Math.round(l.fontSize * s), letterSpacing: l.letterSpacing ? l.letterSpacing * s : undefined } as Layer;
+    if (l.kind === "path") return { ...moved, height: Math.round(l.height * s) } as Layer;
+    // 사진·도형: 모서리·테두리도 같은 비율
+    return { ...moved, height: Math.round(l.height * s), cornerRadius: scaleR(l.cornerRadius), strokeWidth: l.strokeWidth ? l.strokeWidth * s : undefined } as Layer;
+  });
+}
