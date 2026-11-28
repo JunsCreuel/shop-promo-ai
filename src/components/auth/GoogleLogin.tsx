@@ -1,8 +1,9 @@
 "use client";
 
-import { GoogleAuthProvider, signInWithPopup, signOut } from "firebase/auth";
+import { GoogleAuthProvider, getRedirectResult, signInWithPopup, signInWithRedirect, signOut } from "firebase/auth";
 import { useRouter } from "next/navigation";
-import { useState, useSyncExternalStore } from "react";
+import { useEffect, useState, useSyncExternalStore } from "react";
+import { googleAuthMode } from "@/lib/firebase/authMode";
 import { getClientAuth } from "@/lib/firebase/client";
 import { authErrorCode, authErrorMessage } from "@/lib/auth/errors";
 import { Button } from "@/components/ui/Button";
@@ -13,6 +14,11 @@ import { externalUrl, inAppOf, osOf, type InApp } from "./inAppBrowser";
 
 const APP_NAME: Record<InApp, string> = { kakao: "카카오톡", instagram: "인스타그램", facebook: "페이스북", naver: "네이버 앱", line: "라인" };
 const noSubscribe = () => () => {};
+/**
+ * 한 탭 리디렉트로 구글에 다녀오는 중 (P-015): 떠나기 전에 적고, 돌아와 결과를 읽으면 지운다. 값 = "로그인 상태 유지" 고름(remember) 여부.
+ * 탭 보관함이라 같은 탭에서만, 로그인 전에 적던 주문서(formDraft)도 같은 탭 보관함이라 그대로 남는다.
+ */
+const REDIRECT_KEY = "promo:login-redirect";
 
 /**
  * 구글 로그인 (회원가입 겸용).
@@ -36,8 +42,9 @@ export function GoogleLogin({ next }: { next?: string | null }) {
   // 화면이 뜨기 전에 누른 것은 아무 일도 없고(재현 시험 5가지), 카톡은 첫 화면에서 바깥 브라우저로 넘긴다(KakaoOut).
   const inApp = useSyncExternalStore(noSubscribe, () => inAppOf(navigator.userAgent), () => null);
 
-  async function send(idToken: string, consents?: { terms: boolean; privacy: boolean; marketing: boolean }) {
-    const result = await startServerSession(idToken, { next, consents, remember });
+  /** keep = "로그인 상태 유지" (리디렉트로 돌아온 직후엔 화면 상태가 아직 안 바뀌어 직접 넘긴다) */
+  async function send(idToken: string, consents?: { terms: boolean; privacy: boolean; marketing: boolean }, keep = remember) {
+    const result = await startServerSession(idToken, { next, consents, remember: keep });
     if (result.ok) {
       router.replace(result.redirectTo ?? "/create");
       router.refresh();
@@ -51,11 +58,59 @@ export function GoogleLogin({ next }: { next?: string | null }) {
     setPending(false);
   }
 
+  // 한 탭 리디렉트에서 돌아옴: 결과(구글 토큰)를 읽어 지금과 같은 서버 세션 → (처음이면) 약관 동의로 (P-015)
+  useEffect(() => {
+    let flag: string | null = null;
+    try {
+      flag = sessionStorage.getItem(REDIRECT_KEY);
+      sessionStorage.removeItem(REDIRECT_KEY);
+    } catch {
+      flag = null;
+    }
+    if (!flag) return;
+    const keep = flag === "remember";
+    let alive = true;
+    void (async () => {
+      await Promise.resolve();
+      if (!alive) return;
+      setRemember(keep);
+      setPending(true);
+      try {
+        const auth = getClientAuth();
+        const credential = await getRedirectResult(auth);
+        if (!credential) return setPending(false);
+        const idToken = await credential.user.getIdToken();
+        await signOut(auth);
+        await send(idToken, undefined, keep);
+      } catch (err) {
+        const code = authErrorCode(err);
+        console.warn("[login] 구글 로그인(리디렉트) 실패", code);
+        setError(authErrorMessage(code));
+        setPending(false);
+      }
+    })();
+    return () => {
+      alive = false;
+    };
+    // 열 때 한 번만
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
   async function google() {
     setError(null);
     setPending(true);
     try {
       const auth = getClientAuth();
+      // authDomain 이 우리 주소면(콘솔 3단계 뒤) 한 탭 리디렉트, 아니면 예전 팝업 (P-015 스위치 — lib/firebase/authMode.ts)
+      if (googleAuthMode(process.env.NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN, window.location.host) === "redirect") {
+        try {
+          sessionStorage.setItem(REDIRECT_KEY, remember ? "remember" : "1");
+        } catch {
+          // 막혀 있으면 돌아와서 "로그인 상태 유지"만 꺼진 채로
+        }
+        await signInWithRedirect(auth, new GoogleAuthProvider());
+        return;
+      }
       const credential = await signInWithPopup(auth, new GoogleAuthProvider());
       const idToken = await credential.user.getIdToken();
       await signOut(auth);

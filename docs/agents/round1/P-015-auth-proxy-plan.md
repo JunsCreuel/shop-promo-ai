@@ -16,7 +16,21 @@
   - Firebase 문서 Option 3(프록시)을 쓴다: https://firebase.google.com/docs/auth/web/redirect-best-practices
 - 한계: 구글 단계에서 손님이 아예 다른 앱으로 갔다 오면 웹 코드로는 못 막는다. 그 경우는 이 안으로도 안 고쳐진다. 이 안이 줄이는 것은 "팝업 탭"이 끼는 경우다.
 
-## 1. 바꿀 파일 (코드는 답 뒤에)
+## 0-1. 구현함 (2026-11-28 팀장 결정 — C 경로 확인)
+
+- 근거 하나 더: 대표가 PC Claude 앱 안 브라우저에서도 같은 오류를 봤다.
+  - 팝업이 popup-1·2(구글 비밀번호 화면에서 멈춤)와 popup-3(처리 화면 오류)로 갈라졌다.
+  - 즉 카톡과 상관없이 팝업 길은 깨질 수 있다 → **모든 기기에서 한 탭 리디렉트**.
+- 스위치(`lib/firebase/authMode.ts` googleAuthMode): authDomain 이 지금 사이트 주소일 때만 리디렉트, 아니면 예전 팝업이다. 그래서 코드만 배포해서는 아무것도 바뀌지 않고, 콘솔 3단계 ③을 해야 켜진다.
+- 프록시는 늘 켜져 있다(next.config rewrites, 목적지 = 프로젝트 id 환경 변수). 로컬에서 `/__/auth/handler`·`/__/auth/iframe` 200 을 확인했고, 우리 CSP·DENY 가 붙지 않았다.
+  - Next 는 외부로 넘기는 응답에 headers() 를 붙이지 않는다. SAMEORIGIN 줄은 그런 경우를 대비한 안전망이다.
+- 로그인 버튼(GoogleLogin):
+  - 리디렉트로 떠나기 전 "로그인 상태 유지" 선택을 탭 보관함(`promo:login-redirect`)에 적는다.
+  - 돌아오면 getRedirectResult → 지금과 같은 서버 세션 → 처음이면 약관 동의.
+  - 로그인 전에 적던 주문서(formDraft)는 같은 탭 보관함이라 그대로 남는다. 넣은 사진(같은 탭 메모리)은 페이지가 새로 열려 다시 넣어야 한다.
+- 시험: `authMode.test.ts`(스위치·목적지) · `authProxy.test.ts`(proxy.ts 가 /__/auth 를 건너뜀 · SAMEORIGIN · 프록시 규칙) · live.spec `/__/auth/handler` 200 + DENY 아님.
+
+## 1. 바꿀 파일 (구현 전 정리, 위 0-1 로 구현됨)
 
 | 파일 | 바꿀 것 |
 |---|---|
@@ -24,7 +38,7 @@
 | `next.config.ts` `headers()` | `/:path*` 의 `X-Frame-Options: DENY` 가 `/__/auth/*` 에도 붙는다 → SDK 가 우리 화면 안에 넣는 `/__/auth/iframe` 이 막힘. `/__/auth/*` 는 빼거나 SAMEORIGIN |
 | `src/proxy.ts` `config.matcher` | `/__/` 를 빼기. 지금은 `/__/auth/handler` 에도 우리 CSP(요청마다 다른 nonce)를 덮어써서, Firebase 처리 화면의 `nonce="firebase-auth-helper"` 스크립트가 막힌다 |
 | `src/lib/security/csp.ts` | `frame-src` 에 `'self'` 는 이미 있음. 바꿀 것 없을 가능성 큼(확인만) |
-| `src/components/auth/GoogleLogin.tsx` | 휴대폰(아이폰·안드로이드)은 `signInWithRedirect` + 로그인 화면이 다시 뜰 때 `getRedirectResult` 로 토큰 → 지금과 같은 `startServerSession`(약관 동의 단계 그대로). PC 는 팝업 그대로 |
+| `src/components/auth/GoogleLogin.tsx` | **모든 기기** `signInWithRedirect` + 로그인 화면이 다시 뜰 때 `getRedirectResult` 로 토큰 → 지금과 같은 `startServerSession`(약관 동의 단계 그대로). 2026-11-28 팀장 결정으로 PC 도 리디렉트 |
 | `src/lib/firebase/client.ts` | 바꿀 것 없음 (`authDomain` 은 환경 변수) |
 | 시험 | 휴대폰/PC 어느 방식인지 고르는 함수 단위 시험 · `tests/smoke/live.spec.ts` 에 `GET /__/auth/handler` 가 200(프록시 살아 있음) 한 줄 |
 

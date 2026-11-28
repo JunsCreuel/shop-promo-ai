@@ -90,6 +90,14 @@ test.describe("로그인 없이", () => {
     });
   }
 
+  // P-015 (2026-11-28): 구글 로그인 처리 화면을 우리 주소로 프록시 (한 탭 리디렉트용). 우리 화면 넣기 금지(DENY)가 붙으면 안 됨
+  test("구글 로그인 처리 화면이 우리 주소로 열림 (/__/auth/handler 200)", async ({ request }) => {
+    const res = await request.get("/__/auth/handler");
+    expect(res.status()).toBe(200);
+    expect(res.headers()["x-frame-options"] ?? "").not.toBe("DENY");
+    expect(await res.text()).toContain("handler.js");
+  });
+
   test("시험 로그인은 키가 틀리면 404", async ({ request }) => {
     const res = await request.post("/api/test/login", { headers: { "x-smoke-key": "wrong-key-wrong-key-wrong-key" } });
     expect(res.status()).toBe(404);

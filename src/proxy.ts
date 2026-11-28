@@ -80,7 +80,8 @@ export const config = {
   matcher: [
     // API 는 언제나 (CSRF 확인)
     "/api/:path*",
-    // 정적 파일(_next/static, 이미지 최적화, 파비콘, 확장자가 있는 파일)은 건너뛴다
-    "/((?!_next/static|_next/image|favicon\\.ico|.*\\.(?:png|jpg|jpeg|gif|svg|webp|avif|ico|woff|woff2|otf|ttf|css|js|map|txt|xml)$).*)",
+    // 정적 파일(_next/static, 이미지 최적화, 파비콘, 확장자가 있는 파일)과 구글 로그인 처리 화면(/__/auth, Firebase 것을 그대로 프록시 —
+    // 우리 CSP 를 덮어쓰면 그 화면의 nonce="firebase-auth-helper" 스크립트가 막힘, P-015)은 건너뛴다
+    "/((?!__/|_next/static|_next/image|favicon\\.ico|.*\\.(?:png|jpg|jpeg|gif|svg|webp|avif|ico|woff|woff2|otf|ttf|css|js|map|txt|xml)$).*)",
   ],
 };
