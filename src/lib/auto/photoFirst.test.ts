@@ -28,6 +28,15 @@ describe("사진 먼저 지시문", () => {
     expect(ramen).toContain("bowl of rich tonkotsu ramen with pork slices and egg");
     expect(ramen).not.toMatch(/steaming/i);
   });
+  /** P-017 ③ (2026-11-28 팀장 점검): 감자 닭볶음탕 사진 2장 중 1장에 반숙 달걀 */
+  it("설명에 없는 토핑·고명을 넣지 않고, 달걀을 시키지 않는다", () => {
+    for (const v of [0, 1] as const) {
+      const p = photoPrompt("food", "a pot of Korean spicy braised chicken stew (dakbokkeumtang) with potatoes", v);
+      expect(p).toContain("no toppings or garnish that the description does not name");
+      expect(p).not.toMatch(/egg|yolk/i);
+    }
+    expect(photoPrompt("cafe", "yuzu ade", 0)).toContain("no toppings or garnish that the description does not name");
+  });
   it("두 장은 다른 장면", () => {
     expect(photoPrompt("cafe", "yuzu ade", 0)).not.toBe(photoPrompt("cafe", "yuzu ade", 1));
     expect(photoPrompt("food", "", 1)).toContain("signature dish");

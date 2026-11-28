@@ -26,8 +26,12 @@ type Rules = {
  * 음식점: 주문한 음식만 그린다 (2026-11-28 대표 "닭볶음탕집에 단무지가 나오나? 굳이 없어도 될 오브제" · 라멘 고기·달걀이 그릇 밖 숟가락 위에 · 된장찌개 둘레에 고추가 둥둥).
  * 반찬은 제공 품목이라 주문에 없으면 그리지 않는다 (카피·디자인 기준집 5장 "주문에 없는 제공 품목을 추가하지 마세요"). 정식·백반·한상·세트만 밥과 반찬 몇 개.
  */
+/** 사진 먼저 사진 · 사장님 사진이 주인공일 때 (2026-11-28 팀장 점검: 달걀 없는 사진을 골랐는데 포스터에 노른자가 생김) */
+export const FOOD_PHOTO_ONLY =
+  "Show only the food that is in the given photo: add no topping, garnish, side dish or other food that is not in it, nothing scattered around the dish and nothing floating in the air.";
+
 export const FOOD_ONLY_ORDERED =
-  "Draw only the dish the texts are about, served in its own bowl or plate. No side dishes, rice, drinks, sauces or other food unless the texts name them, or the menu is a set meal (정식, 백반, 한상, 세트) — then only a bowl of rice and two or three small side dishes usually served with that meal in Korea. Every topping and garnish stays in the bowl or on the plate: nothing is taken out of the dish and laid on a spoon, chopsticks or the table, nothing is scattered around the dish, and nothing floats in the air.";
+  "Draw only the dish the texts are about, served in its own bowl or plate. No side dishes, rice, drinks, sauces or other food unless the texts name them, or the menu is a set meal (정식, 백반, 한상, 세트) — then only a bowl of rice and two or three small side dishes usually served with that meal in Korea. No toppings or garnish that neither the texts nor the dish description name. Every topping and garnish stays in the bowl or on the plate: nothing is taken out of the dish and laid on a spoon, chopsticks or the table, nothing is scattered around the dish, and nothing floats in the air.";
 
 const RULES: Partial<Record<IndustryId, Rules>> = {
   skin: {
@@ -86,7 +90,7 @@ const RULES: Partial<Record<IndustryId, Rules>> = {
     photo: ["a 45-degree view of the bowl showing the real broth surface with a thin film of fat, no steam", "an overhead view of the dish on a plain table", "a close-up of the real texture (the grain and fat of the meat, uneven noodle strands, crumbs of the batter)", "a hand lifting one bite with chopsticks straight out of the bowl, held just above it"],
     palettes: ["Korean dark: background #2A1E16, warm cream text #E8D3A6, red price accent #C8102E, white details", "warm solid for soups and noodles: background #F6D7C3 or #E8A54B, text #3A1F1A, white panels", "brick block for stir-fries and spicy food: background #B23A1E, text #FFFFFF, yellow accent #F5C518"],
     type: "For Korean food, a brush-calligraphy style or heavy Korean display headline with a clean Korean gothic body; for western or brunch dishes, an elegant Korean serif with a clean gothic. Price numbers in an extra-bold gothic.",
-    tells: "side dishes or garnish that do not exist, odd chopstick counts or directions, food edges melting or blurry, every dish lit with the same orange golden-hour light, steam billowing like smoke, real brand bottles or cans, menu boards filled with fake Korean letters, an overseas black-and-orange flyer look with a 50% badge, fried pieces that are all the same perfect golden color and shape with spiky coral-like batter and a wet lacquered oil shine, a paint-like opaque or glossy broth, plastic chashu or meat with no fibers, neon-orange egg yolks, perfectly uniform noodles, a food-model or 3D-render look",
+    tells: "side dishes or garnish that do not exist, odd chopstick counts or directions, food edges melting or blurry, every dish lit with the same orange golden-hour light, steam billowing like smoke, real brand bottles or cans, menu boards filled with fake Korean letters, an overseas black-and-orange flyer look with a 50% badge, fried pieces that are all the same perfect golden color and shape with spiky coral-like batter and a wet lacquered oil shine, a paint-like opaque or glossy broth, plastic chashu or meat with no fibers, neon-colored toppings, perfectly uniform noodles, a food-model or 3D-render look",
     hierarchy: {
       new: "the dish photo → the menu name → the price → a short description → the shop name",
       sale: "the sale price with the original price struck through → the dish photo → the menu name → the dates",
@@ -182,7 +186,7 @@ const FOOD_REAL = "Make the dish look like a real photo taken in this restaurant
 const FRIED_WORDS = /튀김|돈까스|돈가스|까스|치킨|가라아게|텐동|탕수육|후라이드|고로케|deep[- ]?fried|(?<!stir[- ])fried (?:chicken|shrimp|squid|fish|pork|dumplings?)|tempura|katsu|cutlet|karaage|croquette/i;
 const FRIED_REAL = "Fried food: a crisp, dry, uneven golden-brown batter with small crumbs and slightly darker edges, every piece a little different in shape and size, only a little natural oil shine (never wet, glossy or lacquered), a few loose crumbs on the paper or plate.";
 const BROTH_WORDS = /라멘|라면|우동|소바|국밥|국수|칼국수|쌀국수|탕|찌개|전골|짬뽕|ramen|udon|soba|pho|soup|broth|stew|noodle|hot ?pot/i;
-const BROTH_REAL = "Soup and noodles: a natural broth color with a thin film of fat and small oil droplets on the surface (never paint-like or glossy), toppings sliced unevenly with real fibers and fat in the meat, noodles in natural irregular strands, a natural orange egg yolk, no steam or only a faint wisp, a real bowl.";
+const BROTH_REAL = "Soup and noodles: a natural broth color with a thin film of fat and small oil droplets on the surface (never paint-like or glossy), toppings sliced unevenly with real fibers and fat in the meat, noodles in natural irregular strands, no steam or only a faint wisp, a real bowl.";
 /**
  * 음식 주인공 설명에서 김 말을 뺀다 (2026-11-25 라멘 시험: 분석이 "steaming bowl of ramen" 이라 써서 "김 없이" 줄과 부딪혀 김이 남음).
  */
@@ -221,8 +225,8 @@ export function industryLines(industry: IndustryId | "" | undefined, opts: { sit
     ownHero ? r.hero : "",
     ownHero ? `Photo direction for this poster: ${r.photo[v % r.photo.length]}.` : "",
     `Color palette for this industry: ${r.palettes[v % r.palettes.length]}. Use these tones wherever the technique asks for a background, panel or text color taken from the product, unless they clash with the product; if the technique names its own fixed colors, keep the technique's. Three or four colors in total; the product keeps its real colors.`,
-    // 주문한 음식만 (2026-11-28 대표) — 주인공 줄이 없는 짜임(정보형·글자형)에도. 사장님 사진이 있으면 그 사진 속 상차림을 그대로 따른다
-    industry === "food" && !opts.photo ? FOOD_ONLY_ORDERED : "",
+    // 주문한 음식만 (2026-11-28 대표) — 주인공 줄이 없는 짜임(정보형·글자형)에도. 사장님 사진(사진 먼저 사진 포함)이 있으면 그 사진에 있는 음식만
+    industry === "food" ? (opts.photo ? FOOD_PHOTO_ONLY : FOOD_ONLY_ORDERED) : "",
     ...(industry === "food" ? foodRealLines(`${opts.hint ?? ""} ${opts.subject ?? ""}`) : []),
     `Type: ${r.type}`,
     order ? `Size order, largest first: ${order}.` : "",

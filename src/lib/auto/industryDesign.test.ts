@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { FOOD_ONLY_ORDERED, INDUSTRY_RULE_IDS, industryHasPerson, industryLines } from "./industryDesign";
+import { FOOD_ONLY_ORDERED, FOOD_PHOTO_ONLY, INDUSTRY_RULE_IDS, industryHasPerson, industryLines } from "./industryDesign";
 import { fullPrompt } from "./fullRender";
 
 // 2026-11-22 사용자 "구글 문서에 각 분야에 맞게 어떤 디자인이 나와야 하는지 정리해 뒀잖아, 그걸 프로모에 적용"
@@ -124,9 +124,28 @@ describe("음식점: 주문에 없는 반찬·소품·떠 있는 재료 금지",
       }
     }
   });
-  it("사장님 사진이 있으면 그 사진의 상차림을 따른다 (규칙을 붙이지 않음)", () => {
-    expect(industryLines("food", { photo: true }).join(BR)).not.toContain(FOOD_ONLY_ORDERED);
+  it("사장님 사진(사진 먼저 사진 포함)이 있으면 '사진에 있는 음식만, 토핑을 더하지 않음'", () => {
+    const lines = industryLines("food", { photo: true }).join(BR);
+    expect(lines).toContain(FOOD_PHOTO_ONLY);
+    expect(lines).not.toContain(FOOD_ONLY_ORDERED);
     expect(industryLines("cafe", {}).join(BR)).not.toContain(FOOD_ONLY_ORDERED);
+    expect(industryLines("cafe", { photo: true }).join(BR)).not.toContain(FOOD_PHOTO_ONLY);
+  });
+
+  /** P-017 ③ (2026-11-28 팀장 점검): 감자 닭볶음탕 사진 먼저 사진에 반숙 달걀, 달걀 없는 사진을 골라도 포스터에 노른자 — 국물 실사 줄이 노른자를 시켰음 */
+  it("주문에 없는 달걀을 시키지 않는다: 국물·찌개·탕·라멘 실사 줄과 사진 주인공 포스터 모두", () => {
+    for (const menu of ["감자 닭볶음탕", "차돌 된장찌개", "돈코츠 라멘", "Korean spicy braised chicken stew with potatoes"]) {
+      expect(industryLines("food", { hint: menu }).join(BR), menu).not.toMatch(/egg|yolk/i);
+      expect(industryLines("food", { hint: menu, photo: true }).join(BR), menu).not.toMatch(/egg|yolk/i);
+    }
+    for (const look of ["bleed", "block", "darktable"] as const) {
+      const p = fullPrompt({ ...food, texts: ["감자 닭볶음탕", "2인", "29,000원", "골목솥"], subject: "Korean spicy braised chicken with potatoes", look, industryId: "food", heroPhoto: true });
+      expect(p, look).toContain(FOOD_PHOTO_ONLY);
+      expect(p, look).not.toMatch(/egg|yolk/i);
+    }
+  });
+  it("사진이 없을 때도 글·음식 설명에 없는 토핑은 금지", () => {
+    expect(FOOD_ONLY_ORDERED).toMatch(/No toppings or garnish that neither the texts nor the dish description name/);
   });
   it("반찬은 정식·백반·한상·세트일 때만, 토핑을 꺼내 숟가락·젓가락·식탁에 두지 않는다", () => {
     expect(FOOD_ONLY_ORDERED).toMatch(/No side dishes, rice, drinks, sauces or other food unless the texts name them/);

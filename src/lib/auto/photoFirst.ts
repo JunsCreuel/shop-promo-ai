@@ -12,7 +12,7 @@ export const PHOTO_INDUSTRIES = ["food", "cafe"] as const;
 export type PhotoIndustry = (typeof PHOTO_INDUSTRIES)[number];
 
 const NO_TEXT =
-  " Absolutely no text, letters, numbers, logos, labels, menus, price tags or signs anywhere in the image. No rice bowls, side dishes, extra drinks or any food that is not described. No people unless described.";
+  " Absolutely no text, letters, numbers, logos, labels, menus, price tags or signs anywhere in the image. No rice bowls, side dishes, extra drinks or any food that is not described, and no toppings or garnish that the description does not name. No people unless described.";
 
 const SCENES: Record<PhotoIndustry, readonly [string, string]> = {
   food: [
