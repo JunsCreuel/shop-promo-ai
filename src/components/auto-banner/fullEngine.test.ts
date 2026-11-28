@@ -88,12 +88,26 @@ describe("밑그림 글", () => {
   it("18자 넘는 한 줄 제목은 낱말 사이에서 두 줄로, 두 줄로도 안 들어가면 그때만 둘째 줄을 낱말 끝에서 자른다", () => {
     const copy = { label: "", tag: "", titles: [], subs: [], points: [] };
     const oden = { ...shop, name: "즈유", benefit: "", menus: [{ name: "쯔유 오뎅탕", price: "2000" }] };
-    expect(draftFrom(oden, copy, "쯔유 오뎅탕 2,000원 새로 나왔어요").headline).toBe("쯔유 오뎅탕 2,000원\n새로 나왔어요");
+    expect(draftFrom(oden, copy, "겨울 한정 쯔유 오뎅탕 2,000원 모밀 세트").headline).toBe("겨울 한정 쯔유 오뎅탕\n2,000원 모밀 세트");
+    // P-026: 문장 끝맺음은 이름꼴로 바뀐 뒤 나눔 ("…새로 나왔어요" → "신메뉴 …", 18자라 한 줄)
+    expect(draftFrom(oden, copy, "쯔유 오뎅탕 2,000원 새로 나왔어요").headline).toBe("신메뉴 쯔유 오뎅탕 2,000원");
     expect(draftFrom(oden, copy, "쯔유 오뎅탕 2,000원").headline).toBe("쯔유 오뎅탕 2,000원");
     const tooLong = draftFrom(oden, copy, "동네 신장개업 기념 쯔유 오뎅탕 맛보기 2,000원 이번 주 금요일까지만 드려요").headline.split("\n");
     expect(tooLong).toHaveLength(2);
     for (const l of tooLong) expect(l.length).toBeLessThanOrEqual(18);
     expect(tooLong.join(" ")).toMatch(/^동네 신장개업 기념 쯔유 오뎅탕 맛보기 2,000원/);
+  });
+
+  // P-026 (2026-11-29 대표 "포스터에는 문장을 넣지 마"): 사장님이 적은 제목 · 혜택 · 기간 · 상황 칸 · 직접 쓴 머리글·부제의 끝맺음을 이름꼴로
+  it("사장님 문장이 그대로 포스터 글이 될 때 끝맺음은 이름꼴로 — 넣을 글 · 사장님 줄(once) 모두", () => {
+    const own = { label: "맛보기 행사해요", tag: "", titles: [], subs: ["회식 20명까지 예약 받아요"], points: [], own: true };
+    const s = { ...shop, name: "즈유", benefit: "포장하면 2,000원 할인해 드려요", period: "12월 31일까지예요", menus: [] };
+    const d = draftFrom(s, own, "12월 1일 오픈해요");
+    expect(d.headline).toBe("12월 1일 오픈");
+    expect(d.label).toBe("맛보기 행사");
+    expect(d.points.split("\n")).toEqual(expect.arrayContaining(["회식 20명까지 예약 가능", "12월 31일까지"]));
+    expect(`${d.headline}\n${d.points}\n${d.price}`).not.toMatch(/(요|니다)(\n|$)/);
+    expect(ownerLines(d, s)).toEqual(expect.arrayContaining(["12월 31일까지"]));
   });
 
   // P-023 1단계 (2026-11-29): "무엇을 알릴까요?"의 메뉴·가격이 메뉴 칸으로 옮겨짐 → 제목 "쯔유 오뎅탕 2,000원 새로 나왔어요" + 메뉴 "쯔유 오뎅탕 2000"

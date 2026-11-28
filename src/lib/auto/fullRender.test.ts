@@ -4,7 +4,7 @@ const create = vi.hoisted(() => vi.fn());
 vi.mock("./imageGen", () => ({ falClient: () => ({}), removeBackground: async () => null }));
 vi.mock("./analyze", () => ({ AUTO_MODEL: "test", getClient: () => ({ messages: { create } }), isAiConfigured: () => false }));
 
-import { FREE_LOOKS, FULL_ARTS, FULL_LAYOUT_HINTS, FULL_LOOKS, NO_OWN_COPY, amountProblems, checkTexts, mergePrompt, fullPrompt, grainFor, priceProblems, repeatProblems, revisePrompt } from "./fullRender";
+import { FREE_LOOKS, FULL_ARTS, FULL_LAYOUT_HINTS, FULL_LOOKS, NO_OWN_COPY, amountProblems, checkTexts, mergePrompt, sentenceProblems, fullPrompt, grainFor, priceProblems, repeatProblems, revisePrompt } from "./fullRender";
 
 /** 2026-11-25 글자 검사 보강: 숫자 없는 엉터리 줄 · 지어낸 주소 (strayLines.ts) */
 describe("글자 검사: 사장님이 적지 않은 줄", () => {
@@ -621,5 +621,19 @@ describe("합치기 · 따라 그리기 지시문 (P-024)", () => {
     expect(c).toContain("Color palette the owner chose (from a poster they liked): #AA2211, #F2E8D5.");
     expect(c.indexOf("Color palette the owner chose")).toBeGreaterThan(c.indexOf("Color palette for this industry"));
     expect(fullPrompt(base)).not.toContain("owner liked");
+  });
+});
+
+/** P-026 (2026-11-29 대표 "포스터에는 문장을 넣지 마"): 그림 지시문 · 글자 검사 */
+describe("포스터 글에 문장 끝맺음 넣지 않기 (P-026)", () => {
+  it("지시문: 넣을 글을 문장으로 바꾸거나 끝맺음 · 마침표를 붙이지 않게", () => {
+    expect(NO_OWN_COPY).toContain("no sentence endings");
+  });
+  it("검사: 넣은 글에 없는 문장 끝맺음 줄이 그림에 생기면 탈락, 사장님이 일부러 적은 문장은 통과", () => {
+    const texts = ["신메뉴 쯔유 오뎅탕", "2,000원", "즈유"];
+    expect(sentenceProblems(texts, ["신메뉴 쯔유 오뎅탕", "새로 나왔어요.", "2,000원", "즈유"])).toEqual(["문장 끝맺음 줄: 새로 나왔어요."]);
+    expect(sentenceProblems(texts, ["신메뉴 쯔유 오뎅탕 출시했어요", "2,000원", "즈유"])).toEqual(["문장 끝맺음 줄: 신메뉴 쯔유 오뎅탕 출시했어요"]);
+    expect(sentenceProblems(texts, texts)).toEqual([]);
+    expect(sentenceProblems(["쯔유 오뎅탕", "새로 나왔어요", "즈유"], ["쯔유 오뎅탕", "새로 나왔어요.", "즈유"])).toEqual([]);
   });
 });

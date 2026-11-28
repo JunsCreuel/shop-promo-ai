@@ -7,6 +7,7 @@ import { feedTextsMatch } from "@/lib/event/feedImage";
 import { fitDesign } from "./industryFit";
 import { menuProblems, menuPrompt, type MenuBoardInput } from "./menuBoard";
 import { strayLines, strayProblems } from "./strayLines";
+import { endsSentence } from "./posterWording";
 import { FULL_LOOKS, PHOTO_LOOKS, TECH_LOOKS, type DraftLayout, type FullLook, MED_LOOKS, RESEARCH_LOOKS } from "@/components/admin/fullDraft";
 import { fitnessKind, industryLines, industryHasPerson, plainFoodSubject } from "./industryDesign";
 import { OWN_FRAMING, PROMO_LOOKS, WORD_LOOKS, isReferenceLook, referenceDesign, referenceGrain, type GridItem } from "./referenceLooks";
@@ -346,7 +347,17 @@ function situationLines(sit: SituationHint): string[] {
  * 예전(2026-11-19 "감성 문구 허용")에는 감성 문구 두 개를 허용해 "몸과 마음을 녹이는 한 그릇" 같은 어느 가게에나 붙는 줄이 손님 홍보물에 들어갔다.
  */
 export const NO_OWN_COPY =
-  "Write no slogans, taglines, praise or mood lines of your own: every Korean word on the poster comes from the given texts. Never add a place of origin, ingredient, recipe, freshness, facility or quality claim that is not in the given texts.";
+  "Write no slogans, taglines, praise or mood lines of your own: every Korean word on the poster comes from the given texts. Never add a place of origin, ingredient, recipe, freshness, facility or quality claim that is not in the given texts. Print every text exactly as given, never turned into a sentence: no sentence endings (such as ~요 or ~다) and no final period added.";
+
+/**
+ * 문장 끝맺음 검사 (순수 계산, P-026 2026-11-29 대표 "포스터에는 문장을 넣지 마"): 넣은 글에 없는 문장 끝맺음 줄이 그림에 생기면 틀림
+ * (넣은 글에 끝맺음을 붙인 줄 포함). 사장님이 "이 글로 만들까요?"에서 일부러 남긴 문장은 넣은 글에 있으므로 통과.
+ */
+export function sentenceProblems(texts: string[], seen: string[]): string[] {
+  const core = (t: string) => flat(t.replace(/^\s*~+/, "").replace(/[.!~?]+$/, ""));
+  const given = texts.filter(endsSentence).map(core);
+  return seen.filter((l) => endsSentence(l.replace(/^\s*~+/, "")) && !given.some((g) => g.includes(core(l)) || core(l).includes(g))).map((l) => `문장 끝맺음 줄: ${l}`);
+}
 
 /**
  * 가격 칸이 빈 주문 (P-022 운영 시험 2026-11-29: 제목 "쯔유 오뎅탕 2,000원 / 새로 나왔어요"에 금액이 있고 가격 칸은 빔 →
@@ -850,7 +861,7 @@ export async function fullRender(input: FullPromptInput & { image: string; photo
  */
 export async function checkTexts(input: { texts: string[]; price?: string; was?: string; once?: string[] }, seen: string[]): Promise<{ ok: boolean; missing: string[]; extraNumbers: string[]; issues: string[] }> {
   const match = feedTextsMatch(input.texts, seen);
-  const issues = [...priceProblems(input.price ?? "", input.was ?? "", seen, input.texts), ...repeatProblems(input.texts, seen, input.once ?? []), ...amountProblems(input.texts, seen, input.price ?? "", input.was ?? "")];
+  const issues = [...priceProblems(input.price ?? "", input.was ?? "", seen, input.texts), ...repeatProblems(input.texts, seen, input.once ?? []), ...amountProblems(input.texts, seen, input.price ?? "", input.was ?? ""), ...sentenceProblems(input.texts, seen)];
   if (match.ok && issues.length === 0) {
     const given = [...input.texts, ...(input.once ?? [])];
     issues.push(...(await strayProblems(given, strayLines(given, seen))));
