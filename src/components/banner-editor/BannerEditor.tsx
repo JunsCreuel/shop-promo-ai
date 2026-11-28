@@ -208,6 +208,8 @@ export default function BannerEditor({
   const [source, setSource] = useState<SplitSource | null>(null);
   // 나눈 디자인의 처음 크기 (크기 목록 맨 위 "처음 크기", P-018 B7 — 예전엔 돌아갈 길이 되돌리기뿐)
   const [origin, setOrigin] = useState<BannerSize | null>(null);
+  // 이 시안 칸에서 이미 다시 그린 다른 크기 { 비율: 그림 주소 } — 같은 크기를 또 누르면 다시 그리지 않고 그 그림을 쓴다 (무료, 2026-11-28 팀장)
+  const [sizeResults, setSizeResults] = useState<Record<string, string>>({});
   // "이 크기로 다시 그리기" 확인 한 번 (P-018 A1 — 예전엔 줄을 한 번 누르면 바로 1번이 들었다)
   const [confirmSize, setConfirmSize] = useState<BannerSize | null>(null);
   const [selectedId, setSelectedId] = useState<string | null>(null);
@@ -459,6 +461,14 @@ export default function BannerEditor({
     const t = window.setInterval(() => setRedrawNow(Date.now()), 1000);
     return () => window.clearInterval(t);
   }, [redraw]);
+  /** 그 비율 그림 한 장을 새 판으로 (다시 그린 결과 · 이미 받은 다른 크기). A 계열은 3:4 라 얇은 여백을 이어 칠함 */
+  function placePicture(src: string, aspect: DraftAspect, s: BannerSize) {
+    const [aw, ah] = ASPECT_WH[aspect];
+    const w = 1080 * aw;
+    const h = 1080 * ah;
+    placeWhole(fitDraft({ w, h, layers: [{ id: "plate", kind: "image", src, x: 0, y: 0, width: w, height: h, locked: true } as Layer] }, s), s);
+  }
+
   async function redrawAt(s: BannerSize) {
     const aspect = REDRAW_ASPECT[s.id];
     if (!source || !aspect || redraw) return;
@@ -480,11 +490,9 @@ export default function BannerEditor({
       const data = (await res.json().catch(() => null)) as { ok?: boolean; image?: string; message?: string; reasons?: string[] } | null;
       // 글자 검사에서 떨어졌으면 까닭 종류도 (P-018 B10)
       if (!res.ok || !data?.ok || !data.image) return setRedrawMsg([data?.message ?? "다시 그리지 못했어요.", ...(Array.isArray(data?.reasons) ? data.reasons.slice(0, 2) : [])].join(" · "));
-      // 새 그림 한 장 = 새 판. 그린 비율 그대로 한 덩어리로 넣는다 (A 계열은 3:4 라 얇은 여백을 이어 칠함)
-      const [aw, ah] = ASPECT_WH[aspect];
-      const w = 1080 * aw;
-      const h = 1080 * ah;
-      placeWhole(fitDraft({ w, h, layers: [{ id: "plate", kind: "image", src: data.image, x: 0, y: 0, width: w, height: h, locked: true } as Layer] }, s), s);
+      // 새 그림 한 장 = 새 판 (서버가 원본 디자인의 "다른 크기"에도 남김)
+      placePicture(data.image, aspect, s);
+      setSizeResults((r) => ({ ...r, [aspect]: data.image as string }));
     } catch {
       setRedrawMsg("연결이 끊겼어요.");
     } finally {
@@ -693,9 +701,13 @@ export default function BannerEditor({
       const sid = (d.meta as { source?: { designId?: unknown } } | null | undefined)?.source?.designId;
       if (typeof sid === "string")
         void loadDesign(sid).then((p) => {
-          const a = (p?.meta as { full?: { aspect?: unknown } } | null | undefined)?.full?.aspect;
+          const pf = (p?.meta as { full?: { aspect?: unknown; sizes?: unknown } } | null | undefined)?.full;
+          const a = pf?.aspect;
           const px = typeof a === "string" && a in DRAFT_SIZES ? DRAFT_SIZES[a as DraftAspect] : null;
           if (alive && px) setOrigin(sizeById(pxSizeId(px.width, px.height)));
+          const slot = (d.meta as { source?: { slot?: unknown } } | null | undefined)?.source?.slot;
+          const got = Array.isArray(pf?.sizes) && typeof slot === "number" ? (pf.sizes as unknown[])[slot] : null;
+          if (alive && got && typeof got === "object") setSizeResults(Object.fromEntries(Object.entries(got as Record<string, unknown>).filter(([, u]) => typeof u === "string" && u.startsWith(`/api/designs/${sid}/asset/`)) as [string, string][]));
         });
       setPanel(tool);
       setSaveState("saved");
@@ -782,6 +794,8 @@ export default function BannerEditor({
   const backId = source?.designId ?? designIdRef.current;
   const backHref = backId ? `/designs/${backId}/edit${source ? `?slot=${source.slot}` : ""}` : "/designs";
   const doneHref = backId ? `/designs/${backId}` : "/designs";
+  // 시안 칸 비율 (처음 크기에서) — 이 비율 말고 다른 비율로 다시 그린 것만 "다른 크기"
+  const slotAspect = origin ? (Object.keys(ASPECT_WH) as DraftAspect[]).find((a) => ratioGap(origin, { width: ASPECT_WH[a][0], height: ASPECT_WH[a][1] }) < 0.01) : undefined;
   const [finishing, setFinishing] = useState(false);
   async function finish() {
     if (saveState === "saving" || saving || finishing) return;
@@ -790,7 +804,18 @@ export default function BannerEditor({
       const r = await saveNow();
       if (!r && designIdRef.current) return;
       // 새 홍보물 시안의 사본이면 고친 모습을 원본 시안 칸에 (P-016 구조 4 · 2-2 안 A). 다른 크기로 바꿨으면 칸 비율과 달라 사본에만 둔다
-      if (source && plate && origin && ratioGap(size, origin) < 0.01) {
+      // 다른 크기 판(1:1 등)이면 원본 디자인의 그 칸 "다른 크기"를 고친 모습으로
+      const otherAspect = source && plate ? (Object.keys(ASPECT_WH) as DraftAspect[]).find((a) => a !== slotAspect && ratioGap(size, { width: ASPECT_WH[a][0], height: ASPECT_WH[a][1] }) < 0.01 && ratioGap(plate, size) < 0.01) : undefined;
+      if (source && plate && otherAspect && origin && ratioGap(size, origin) >= 0.01) {
+        setSelectedId(null);
+        await new Promise((res) => requestAnimationFrame(() => requestAnimationFrame(res)));
+        const stage = stageRef.current;
+        const blob = stage ? ((await stage.toBlob({ pixelRatio: 1 / scale, mimeType: "image/jpeg", quality: 0.92 })) as Blob | null) : null;
+        if (blob) {
+          const res = await fetch(`/api/designs/${source.designId}/edited`, { method: "PUT", headers: { "content-type": "application/json" }, body: JSON.stringify({ slot: source.slot, image: await blobToDataUrl(blob), aspect: otherAspect }) }).catch(() => null);
+          if (!res?.ok) return setDlMsg("고친 모습을 저장하지 못했어요. 다시 눌러 주세요.");
+        }
+      } else if (source && plate && origin && ratioGap(size, origin) < 0.01) {
         setSelectedId(null);
         await new Promise((res) => requestAnimationFrame(() => requestAnimationFrame(res)));
         const stage = stageRef.current;
@@ -974,7 +999,13 @@ export default function BannerEditor({
                       {BANNER_SIZES.filter((sz) => sz.group === g && !(plate && SPLIT_HIDDEN_SIZES.has(sz.id))).map((sz) => (
                         // 판 있는 디자인 + 비율이 크게 다른 크기 + 처음 결과 디자인을 앎 → "이 크기로 다시 그리기" (누르기 전에 1번 · 인쇄용 등급에만)
                         plate && sz.id !== size.id && source && REDRAW_ASPECT[sz.id] && ratioGap(plate, sz) >= SMALL_RATIO_GAP ? (
-                          confirmSize?.id === sz.id && !redraw ? (
+                          sizeResults[REDRAW_ASPECT[sz.id]] && REDRAW_ASPECT[sz.id] !== slotAspect ? (
+                            // 이미 다시 그린 크기: 또 그리지 않고 그 그림으로 (무료)
+                            <button key={sz.id} type="button" onClick={() => placePicture(sizeResults[REDRAW_ASPECT[sz.id]], REDRAW_ASPECT[sz.id], sz)} disabled={Boolean(redraw)} className="press w-full rounded-btn border border-line-soft px-3 py-2 text-left text-sm hover:border-line">
+                              <span className="block">{sz.label}</span>
+                              <span className="block text-xs text-muted">다시 그린 그림</span>
+                            </button>
+                          ) : confirmSize?.id === sz.id && !redraw ? (
                             // 누르면 바로 그리지 않고 한 번 묻는다 (P-018 A1, 기준집 4장: 비용 드는 버튼은 대상·수량을 보이고)
                             <div key={sz.id} className="space-y-2 rounded-btn border border-ink p-3" role="group" aria-label="다시 그리기 확인">
                               <p className="break-keep text-sm font-semibold text-ink">{`${sz.label} 크기로 다시 그릴까요?${usedTail("1번")}`}</p>

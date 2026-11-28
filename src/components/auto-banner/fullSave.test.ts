@@ -63,6 +63,15 @@ describe("새 홍보물 저장", () => {
     const bad = { ...p.meta, full: { ...(p.meta?.full as object), drawn: [[1, 2], "x", []] } };
     expect(fullJobFromDesign({ id: "d1", title: "", sizeId: p.sizeId, style: "", mode: p.mode, background: "#fff", layers: p.layers, pages: p.pages, meta: bad })?.job.drawn).toEqual([null, null, null]);
   });
+  // 2026-11-28 팀장: 다른 크기 결과를 디자인 하나 안에
+  it("칸마다 다른 크기 결과를 기억한다, 이 디자인 저장소 주소 · 비율 이름만", () => {
+    const own = "/api/designs/d1/asset/0123456789abcdef.jpg";
+    const p = fullDesignPayload({ ...job, sizes: [null, { "1:1": own }] }, [IMG, IMG]);
+    const back = fullJobFromDesign({ id: "d1", title: p.title, sizeId: p.sizeId, style: "", mode: p.mode, background: "#ffffff", layers: p.layers, pages: p.pages, meta: p.meta });
+    expect(back?.job.sizes).toEqual([null, { "1:1": own }]);
+    const bad = { ...p.meta, full: { ...(p.meta?.full as object), sizes: [{ "1:1": "https://evil.example/x.jpg", "<b>": own }] } };
+    expect(fullJobFromDesign({ id: "d1", title: "", sizeId: p.sizeId, style: "", mode: p.mode, background: "#fff", layers: p.layers, pages: p.pages, meta: bad })?.job.sizes).toEqual([{}]);
+  });
   it("수정으로 연 편집 디자인을 장마다 기억한다 (다시 열어도 다시 나누지 않게), 이상한 값은 버림", () => {
     const p = fullDesignPayload({ ...job, edits: [null, "editAbc123", null, null] }, [IMG, IMG, IMG, IMG]);
     const back = fullJobFromDesign({ id: "d1", title: p.title, sizeId: p.sizeId, style: "", mode: p.mode, background: "#ffffff", layers: p.layers, pages: p.pages, meta: p.meta });

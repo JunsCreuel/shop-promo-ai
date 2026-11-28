@@ -19,7 +19,7 @@ import { perkLockedMessage, printHqAllowed, watermarkOn } from "@/lib/credits/pl
 import { freeMark } from "@/lib/auto/freeMark";
 import { failReasons } from "./reasons";
 import { failLog } from "./failLog";
-import { slotImage } from "@/lib/designs/designs";
+import { setSlotSize, slotImage } from "@/lib/designs/designs";
 
 /**
  * POST /api/auto/full — 손님 화면의 새 홍보물 한 장 (2026-11-19 사용자 결정 "테스트한 걸 소비자 화면으로").
@@ -143,6 +143,11 @@ export async function POST(request: Request) {
     // 무료 체험은 서버가 표시를 박아서 준다 (2026-11-25: 긴 변 1600 · 가운데 PROMO. — 깨끗한 원본은 무료 체험에 나가지 않음)
     const free = !charge.status.unlimited && watermarkOn(charge.status.plan);
     const image = free ? await freeMark(out.image) : out.image;
+    // 이 크기로 다시 그리기(돈 낸 다른 크기)는 원본 디자인의 그 칸에 바로 남긴다 — 수정 화면을 [완료] 없이 떠나도 디자인 화면 "다른 크기"에서 찾게 (2026-11-28 팀장)
+    if (body.resize && body.revise && !free) {
+      const m = /^data:image\/[a-z]+;base64,([A-Za-z0-9+/=]+)$/.exec(image);
+      if (m) await setSlotSize(user, body.revise.designId, body.revise.slot, body.aspect, Buffer.from(m[1], "base64")).catch((e) => console.warn("[auto/full] 다른 크기 저장 못 함", e instanceof Error ? e.constructor.name : "error"));
+    }
     return NextResponse.json({ ok: true, image, ...(free ? { marked: true } : {}), ...creditsForResponse(charge), ...cost, ...(await left()) });
   } catch (err) {
     // ticketOnly 인데 쿠폰 칸이 없음 (P-008 R3): 그리지도 빼지도 않았다 → 원가 기록 없이 409 + 남은 칸 0

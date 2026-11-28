@@ -61,6 +61,8 @@ export type FullJob = {
   edited?: (string | null)[];
   /** 칸마다 그 그림을 그린 글 (고쳐 그리기가 "무엇을 바꿀지" 알려고, P-018 C13) */
   drawn?: (string[] | null)[];
+  /** 칸마다 다른 크기 결과 { 비율: 그림 주소 } (수정 화면 "이 크기로 다시 그리기", 서버가 원본 디자인에 남김) */
+  sizes?: (Record<string, string> | null)[];
   /** ③ 지금까지 보여 준 칸 수 (다시 열었을 때, 없으면 전부) */
   shown?: number;
   /** 쿠폰 기한 (지나면 "2개 더"가 크레딧) */
@@ -76,6 +78,9 @@ type Slot = { look: CustomerLook; status: "loading" | "done" | "error" | "wait";
 export function countPickOnUse(chosen: number | null, status: string | undefined): boolean {
   return chosen === null && status === "done";
 }
+
+/** 다른 크기 이름 (수정 화면 크기 목록과 같은 말, banner-editor/templates.ts BANNER_SIZES) */
+const SIZE_NAME: Record<string, string> = { "1:1": "인스타 피드 1:1", "4:5": "인스타 피드 4:5", "16:9": "블로그·웹 배너 16:9", "9:16": "스토리·세로 배너 9:16", "3:4": "세로 3:4" };
 
 const ASPECT_CLASS: Record<DraftAspect, string> = { "1:1": "aspect-square", "4:5": "aspect-[4/5]", "3:4": "aspect-[3/4]", "16:9": "aspect-video", "9:16": "aspect-[9/16]" };
 
@@ -105,7 +110,7 @@ export function FullResults({ job, saved, unlimited = false, initialFix, onCredi
       if (!images.some(Boolean)) return;
       const first = images.find(Boolean) as string;
       const thumb = await thumbOf(first).catch(() => undefined);
-      const res = await saveDesign(designId.current, fullDesignPayload({ ...job, draft: text.current.draft, edits: edits.current, edited: editedRef.current, drawn: drawnTexts.current, shown: cur.filter((x) => x.status !== "wait").length }, images, thumb));
+      const res = await saveDesign(designId.current, fullDesignPayload({ ...job, draft: text.current.draft, edits: edits.current, edited: editedRef.current, drawn: drawnTexts.current, sizes: job.sizes, shown: cur.filter((x) => x.status !== "wait").length }, images, thumb));
       if (!res) return;
       designId.current = res.id;
       rememberShop();
@@ -352,6 +357,13 @@ export function FullResults({ job, saved, unlimited = false, initialFix, onCredi
     if (countPickOnUse(chosen, slots[i]?.status)) pick(i);
   }
 
+  /** 그 칸의 다른 크기 결과 받기 */
+  async function downloadSize(i: number, aspect: string, url: string) {
+    countView(i);
+    const name = `${job.shopName || "promo"}-${LOOK_INFO[slots[i].look].name}-${aspect.replace(":", "x")}${job.watermark ? "-preview" : ""}.jpg`.replace(/\s+/g, "-");
+    await save([{ blob: await blobFrom(url), name }]);
+  }
+
   async function download(i: number) {
     const s = slots[i];
     if (!s?.image) return;
@@ -525,6 +537,22 @@ export function FullResults({ job, saved, unlimited = false, initialFix, onCredi
             <p className="text-sm text-danger" role="alert">
               {editMsg}
             </p>
+          )}
+          {/* 다른 크기 결과 (수정 화면 "이 크기로 다시 그리기"로 받은 것 — 디자인 하나 안에 모음, 2026-11-28 팀장) */}
+          {ready && view !== null && !fixing && Object.keys(job.sizes?.[view] ?? {}).length > 0 && (
+            <div className="space-y-2">
+              <p className="text-sm font-semibold text-ink">다른 크기</p>
+              <ul className="divide-y divide-line-soft rounded-card border border-line bg-white">
+                {Object.entries(job.sizes?.[view] ?? {}).map(([aspect, url]) => (
+                  <li key={aspect} className="flex items-center justify-between gap-3 px-4 py-2.5">
+                    <span className="text-sm text-ink">{SIZE_NAME[aspect] ?? aspect}</span>
+                    <button type="button" onClick={() => void downloadSize(view, aspect, url)} className="press inline-flex h-10 items-center rounded-btn border border-line px-3 text-sm font-semibold text-ink hover:bg-subtle">
+                      다운로드
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            </div>
           )}
           {/* 고친 모습이면 처음 그림으로 되돌리기 (고친 사본은 남아 다시 수정하기로 이어 고칠 수 있음) */}
           {ready && view !== null && edited[view] && !fixing && (

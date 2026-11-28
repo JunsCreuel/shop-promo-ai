@@ -326,6 +326,29 @@ export async function setSlotEdited(user: SessionUser, id: string, slot: number,
   return url;
 }
 
+/**
+ * 시안 칸의 다른 크기 결과 (2026-11-28 팀장: 수정 화면 "이 크기로 다시 그리기"로 돈 내고 받은 1:1 등이 숨은 사본에만 있어 다시 찾을 길이 없었다).
+ * 원본 디자인 저장소에 두고 meta.full.sizes[칸][비율] = 주소. 같은 칸 · 같은 비율이면 새 그림으로 바꾼다 (디자인 하나 안에 크기별 결과가 모임)
+ */
+export async function setSlotSize(user: SessionUser, id: string, slot: number, aspect: string, buf: Buffer): Promise<string> {
+  const d = await ownDoc(user, id);
+  if (d.mode !== "full") throw new HttpError(400, "invalid_request", "새 홍보물에서만 쓸 수 있어요.");
+  if (!/^\d{1,2}:\d{1,2}$/.test(aspect)) throw new HttpError(400, "invalid_request", "크기를 알 수 없어요.");
+  if (buf.length > MAX_ASSET_BYTES) throw new HttpError(413, "invalid_request", "그림이 너무 커요.");
+  const name = `${createHash("sha256").update(buf).digest("hex").slice(0, 16)}.jpg`;
+  await bucket.file(assetPath(user.uid, id, name)).save(buf, { contentType: "image/jpeg", resumable: false, metadata: { cacheControl: "private, max-age=31536000" } });
+  const url = assetUrl(id, name);
+  const ref = db.collection(COL).doc(id);
+  await db.runTransaction(async (tx) => {
+    const cur = (await tx.get(ref)).get("meta.full.sizes");
+    const sizes: (Record<string, string> | null)[] = Array.isArray(cur) ? cur.map((e) => (e && typeof e === "object" ? { ...(e as Record<string, string>) } : null)) : [];
+    while (sizes.length <= slot) sizes.push(null);
+    sizes[slot] = { ...(sizes[slot] ?? {}), [aspect]: url };
+    tx.update(ref, { "meta.full.sizes": sizes, updatedAt: new Date().toISOString() });
+  });
+  return url;
+}
+
 export async function saveHq(user: SessionUser, id: string, name: string, buf: Buffer, alpha = false): Promise<string> {
   const hq = hqName(name, alpha);
   await bucket.file(assetPath(user.uid, id, hq)).save(buf, { contentType: alpha ? "image/png" : "image/jpeg", resumable: false, metadata: { cacheControl: "private, max-age=31536000" } });

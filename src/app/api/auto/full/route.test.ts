@@ -13,7 +13,7 @@ vi.mock("@/lib/auto/imageGen", () => ({ isImageConfigured: () => true }));
 vi.mock("@/lib/auto/fullRender", () => ({ FULL_ASPECTS: ["1:1", "4:5", "3:4", "16:9", "9:16"], fullRender: vi.fn() }));
 vi.mock("@/lib/admin/usage", () => ({ recordCost: vi.fn() }));
 vi.mock("@/lib/auto/freeMark", () => ({ freeMark: vi.fn(async (x: string) => x) }));
-vi.mock("@/lib/designs/designs", () => ({ slotImage: vi.fn() }));
+vi.mock("@/lib/designs/designs", () => ({ slotImage: vi.fn(), setSlotSize: vi.fn(async () => "/api/designs/design123/asset/0123456789abcdef.jpg") }));
 
 const guards = await import("@/lib/auth/guards");
 const credits = await import("@/lib/credits/credits");
@@ -132,5 +132,26 @@ describe("POST /api/auto/full — 고쳐 그리기 (C13)", () => {
     vi.mocked(designs.slotImage).mockReset().mockResolvedValue({ buf: Buffer.from("x"), type: "image/jpeg" });
     await POST(request({ ticket: undefined, revise: { ...revise, image: "https://evil.example/x.jpg" } }));
     expect(vi.mocked(render.fullRender).mock.calls[0][0].revise?.image).toBe(`data:image/jpeg;base64,${Buffer.from("x").toString("base64")}`);
+  });
+});
+
+// 2026-11-28 팀장: 돈 내고 받은 다른 크기(1:1 등)가 숨은 사본에만 있어 다시 찾을 길이 없었다 → 원본 디자인의 그 칸에 바로 남김
+describe("POST /api/auto/full — 다른 크기 결과 남기기", () => {
+  const revise = { designId: "design123", slot: 1, texts: ["제육볶음 정식"], aspect: "3:4" };
+  it("이 크기로 다시 그리기가 통과하면 원본 디자인 그 칸 · 그 비율에 남긴다", async () => {
+    vi.mocked(credits.getCreditStatus).mockResolvedValue({ plan: "starter", balance: 300, unlimited: false } as never);
+    vi.mocked(credits.chargeCredits).mockResolvedValue({ action: "redraw", credits: 150, status: { plan: "starter", balance: 150, unlimited: false } } as never);
+    vi.mocked(designs.slotImage).mockReset().mockResolvedValue(null);
+    vi.mocked(designs.setSlotSize).mockClear();
+    const res = await POST(request({ ticket: undefined, resize: true, aspect: "1:1", revise }));
+    expect(res.status).toBe(200);
+    expect(vi.mocked(designs.setSlotSize).mock.calls[0].slice(1, 4)).toEqual(["design123", 1, "1:1"]);
+  });
+  it("결과 화면 글 고치기(resize 아님)는 다른 크기로 남기지 않는다", async () => {
+    vi.mocked(credits.chargeCredits).mockResolvedValue({ action: "redraw", credits: 150, status: { plan: "starter", balance: 150, unlimited: false } } as never);
+    vi.mocked(designs.slotImage).mockReset().mockResolvedValue(null);
+    vi.mocked(designs.setSlotSize).mockClear();
+    await POST(request({ ticket: undefined, revise }));
+    expect(designs.setSlotSize).not.toHaveBeenCalled();
   });
 });
