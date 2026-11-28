@@ -15,6 +15,7 @@ import { blobFrom } from "@/lib/blobFrom";
 import { PhotoFirst } from "./PhotoFirst";
 import { fullRenderBody } from "./fullBody";
 import { ResultSteps } from "./ResultSteps";
+import { NO_PICK, canBeBg, keepDone, mergePair, tasteOf, toggleRole, type MergePick, type MergeRole } from "./mergePick";
 
 /**
  * 새 홍보물 결과 (2026-11-19 손님 화면 연결): 서로 다른 기법 4장(무료 체험 2장)을 그리고 오는 대로 보여 준다.
@@ -64,6 +65,8 @@ export type FullJob = {
   drawn?: (string[] | null)[];
   /** 칸마다 다른 크기 결과 { 비율: 그림 주소 } (수정 화면 "이 크기로 다시 그리기", 서버가 원본 디자인에 남김) */
   sizes?: (Record<string, string> | null)[];
+  /** 칸마다 두 시안을 합친 칸이면 { 배경 칸, 글자 칸 } (P-024). 합친 칸은 처음 칸들 뒤에 붙고 "2개 더"의 wait 칸과 상관없다 */
+  merged?: ({ bg: number; text: number } | null)[];
   /** ③ 지금까지 보여 준 칸 수 (다시 열었을 때, 없으면 전부) */
   shown?: number;
   /** 쿠폰 기한 (지나면 "2개 더"가 크레딧) */
@@ -73,7 +76,11 @@ export type FullJob = {
 /** wait = 아직 안 그린 칸 ("디자인 2개 더 받기"로 그림, 화면·진행 패널에 안 나옴) */
 /** pay = 쿠폰 칸이 없어 다시 만들면 1번 쓰는 칸 (P-008 R3: 서버가 ticketOnly 에 409 를 준 칸) */
 /** reasons = 글자 검사에서 떨어진 까닭 종류 (서버 422, P-018 B10) */
-type Slot = { look: CustomerLook; status: "loading" | "done" | "error" | "wait"; image?: string; message?: string; reasons?: string[]; pay?: boolean };
+/** merged = 두 시안을 합친 칸 { 배경 칸, 글자 칸 } (P-024) — 다시 만들기도 같은 두 칸을 다시 합친다 */
+type Slot = { look: CustomerLook; status: "loading" | "done" | "error" | "wait"; image?: string; message?: string; reasons?: string[]; pay?: boolean; merged?: { bg: number; text: number } };
+
+/** 디자인 한 기록의 칸 수 상한 (서버 designBodySchema pages 10) */
+const MAX_SLOTS = 10;
 
 /** 다운로드·수정을 누를 때 퍼널 "고름"을 셀지: 손님이 직접 고른 칸이 없고(크게 보이던 첫 칸) 그 칸이 완성일 때만. 떨어진 칸은 세지 않음 */
 export function countPickOnUse(chosen: number | null, status: string | undefined): boolean {
@@ -87,9 +94,16 @@ const ASPECT_CLASS: Record<DraftAspect, string> = { "1:1": "aspect-square", "4:5
 
 export function FullResults({ job, saved, unlimited = false, initialFix, onCredits, onSaved, onProgress }: { job: FullJob; saved?: (string | null)[]; /** 관리자 (세지 않음 → 버튼에 "사용"을 붙이지 않음) */ unlimited?: boolean; /** 이 시안의 글 고치기 칸을 연 채로 (수정 모드 "무엇을 고칠까요?" → 글 고치기, P-016 구조 4) */ initialFix?: number; onCredits?: (credits: number | null) => void; onSaved?: (designId: string) => void; onProgress?: (states: ("loading" | "done" | "error")[]) => void }) {
   // 다시 열었으면 저장된 그림 그대로 (그리지 않음), 새로 만들면 처음 칸만 "제작 중" (③ 4장짜리는 2칸)
-  const [firstCount] = useState(() => (saved ? Math.min(job.shown ?? job.looks.length, job.looks.length) : firstShown(job.looks.length)));
+  // 합친 칸(P-024)은 처음 칸들 뒤에 붙고 "2개 더"의 wait 와 상관없다 — 보여 준 칸 수는 처음 칸들만 센다
+  const [base] = useState(() => job.looks.filter((_, i) => !job.merged?.[i]).length);
+  const [firstCount] = useState(() => (saved ? Math.min(job.shown ?? base, base) : firstShown(base)));
   const [slots, setSlotsState] = useState<Slot[]>(() =>
-    job.looks.map((look, i): Slot => (i >= firstCount ? { look, status: "wait" } : saved ? (saved[i] ? { look, status: "done", image: saved[i] as string } : { look, status: "error", message: "완성하지 못했어요." }) : { look, status: "loading" })),
+    job.looks.map((look, i): Slot => {
+      const merged = job.merged?.[i] ?? undefined;
+      if (!merged && i >= firstCount) return { look, status: "wait" };
+      const s: Slot = saved ? (saved[i] ? { look, status: "done", image: saved[i] as string } : { look, status: "error", message: "완성하지 못했어요." }) : { look, status: "loading" };
+      return merged ? { ...s, merged } : s;
+    }),
   );
   const slotsRef = useRef(slots);
   // 2026-11-25 버그: 상태 함수 안에서 slotsRef 를 바꾸면 React 가 다음 그리기 때 계산해서, 바로 뒤 저장(persist)이 방금 끝난 칸을
@@ -111,7 +125,7 @@ export function FullResults({ job, saved, unlimited = false, initialFix, onCredi
       if (!images.some(Boolean)) return;
       const first = images.find(Boolean) as string;
       const thumb = await thumbOf(first).catch(() => undefined);
-      const res = await saveDesign(designId.current, fullDesignPayload({ ...job, draft: text.current.draft, edits: edits.current, edited: editedRef.current, drawn: drawnTexts.current, sizes: job.sizes, shown: cur.filter((x) => x.status !== "wait").length }, images, thumb));
+      const res = await saveDesign(designId.current, fullDesignPayload({ ...job, looks: cur.map((x) => x.look), merged: cur.map((x) => x.merged ?? null), draft: text.current.draft, edits: edits.current, edited: editedRef.current, drawn: drawnTexts.current, sizes: job.sizes, shown: cur.filter((x) => x.status !== "wait" && !x.merged).length }, images, thumb));
       if (!res) return;
       designId.current = res.id;
       rememberShop();
@@ -243,18 +257,25 @@ export function FullResults({ job, saved, unlimited = false, initialFix, onCredi
    * 사장님이 다시 누를 때만 쓴다 (예전엔 표시 없이 150 이 빠졌다). pay = 사장님이 "1번 사용"을 보고 누른 것
    */
   /** revise = 그 칸의 지금 그림을 고쳐 그린다 (글 고치기, P-018 C13). 새 시안 · 다른 시안 · 이 시안 다시 만들기는 새로 그린다 */
-  async function draw(i: number, look: CustomerLook, first = false, useTicket = true, pay = false, revise?: { texts: string[] }) {
-    if (!first) setSlots((s) => s.map((x, j) => (j === i ? { look, status: "loading" } : x)));
+  /** prefer = "다른 시안" 그리기가 고른 시안의 배경·색을 따름 (P-024 2장) */
+  async function draw(i: number, look: CustomerLook, first = false, useTicket = true, pay = false, revise?: { texts: string[] }, prefer?: { designId: string; slot: number; aspects: ("bg" | "color")[] }) {
+    // 칸 상태만 바꾸고 합친 칸 표시는 그대로 둔다
+    const put = (next: Omit<Slot, "merged">) => setSlots((s) => s.map((x, j) => (j === i ? { ...next, ...(x.merged ? { merged: x.merged } : {}) } : x)));
+    if (!first) put({ look, status: "loading" });
     try {
       const { draft, once } = text.current;
       const variant = i + 4 * (tries.current[i] ?? 0);
       tries.current[i] = (tries.current[i] ?? 0) + 1;
-      const { sketch, body: core } = await fullRenderBody(job, { slot: i, look, aspect: job.aspect, draft, once, variant, sketch: drafts.current[i] });
+      // 합친 칸의 글 밑그림은 글자 쪽 시안(B)의 배치·색으로 (그 시안의 글자 짜임을 따르게)
+      const merging = slotsRef.current[i]?.merged;
+      const { sketch, body: core } = await fullRenderBody(job, { slot: merging && !revise ? merging.text : i, look, aspect: job.aspect, draft, once, variant, sketch: drafts.current[i] });
       drafts.current[i] = sketch;
       const ticketOnly = useTicket && !pay && !unlimited;
       // 고쳐 그리기는 내 디자인에 저장된 그 칸 그림을 서버가 읽는다 (그림은 보내지 않음)
       const rev = revise && designId.current ? { revise: { designId: designId.current, slot: i, texts: revise.texts.slice(0, 18), aspect: job.aspect } } : {};
-      const body = JSON.stringify({ ticket: useTicket ? (job.ticket ?? undefined) : undefined, ...(ticketOnly ? { ticketOnly: true } : {}), ...core, ...rev });
+      // 합친 칸은 그리기(처음 · 다시 만들기 · 떨어진 칸)마다 같은 두 칸을 서버가 읽어 다시 합친다 (글 고치기는 이 칸 그림을 고쳐 그림)
+      const mergeBody = merging && !revise && designId.current ? { merge: { designId: designId.current, bgSlot: merging.bg, textSlot: merging.text } } : {};
+      const body = JSON.stringify({ ticket: useTicket ? (job.ticket ?? undefined) : undefined, ...(ticketOnly ? { ticketOnly: true } : {}), ...core, ...rev, ...mergeBody, ...(prefer ? { prefer } : {}) });
       const send = () => fetch("/api/auto/full", { method: "POST", headers: { "content-type": "application/json" }, body });
       let res = await send();
       let data = (await res.json().catch(() => null)) as { ok?: boolean; image?: string; message?: string; reasons?: string[]; credits?: number | null; rendersLeft?: number | null } | null;
@@ -271,15 +292,15 @@ export function FullResults({ job, saved, unlimited = false, initialFix, onCredi
       // 쿠폰 칸이 없음 (ticketOnly → 409): 빼지 않았다. 이 칸은 "다시 만들기 · 1번 사용"으로
       if (res.status === 409 && ticketOnly) {
         setLeft(0);
-        setSlots((s) => s.map((x, j) => (j === i ? { look, status: "error", message: "무료로 다시 만들 수 있는 횟수를 다 썼어요.", pay: true } : x)));
+        put({ look, status: "error", message: "무료로 다시 만들 수 있는 횟수를 다 썼어요.", pay: true });
         return;
       }
       if (!res.ok || !data?.ok || !data.image) {
         const reasons = Array.isArray(data?.reasons) ? data.reasons.filter((r): r is string => typeof r === "string").slice(0, 2) : undefined;
-        setSlots((s) => s.map((x, j) => (j === i ? { look, status: "error", message: data?.message ?? "이 시안은 만들지 못했어요.", reasons } : x)));
+        put({ look, status: "error", message: data?.message ?? "이 시안은 만들지 못했어요.", reasons });
         return;
       }
-      setSlots((s) => s.map((x, j) => (j === i ? { look, status: "done", image: data.image } : x)));
+      put({ look, status: "done", image: data.image });
       while (drawnTexts.current.length <= i) drawnTexts.current.push(null);
       drawnTexts.current[i] = Array.isArray(core.texts) ? (core.texts as string[]) : null;
       if (!first && edits.current[i]) {
@@ -291,7 +312,7 @@ export function FullResults({ job, saved, unlimited = false, initialFix, onCredi
       persist();
     } catch {
       if (live.current !== job.id) return;
-      setSlots((s) => s.map((x, j) => (j === i ? { look, status: "error", message: "연결이 끊겼어요." } : x)));
+      put({ look, status: "error", message: "연결이 끊겼어요." });
     }
   }
 
@@ -314,7 +335,8 @@ export function FullResults({ job, saved, unlimited = false, initialFix, onCredi
   const noFree = !ticketLive || left === 0;
   function more() {
     live.current = job.id;
-    slotsRef.current.forEach((x, i) => x.status === "wait" && void draw(i, x.look, false, true, noFree));
+    const p = preferNow();
+    slotsRef.current.forEach((x, i) => x.status === "wait" && void draw(i, x.look, false, true, noFree, undefined, p));
   }
   const drawn = slots.filter((x) => x.status !== "wait");
   const allFailed = drawn.length > 0 && drawn.every((x) => x.status === "error");
@@ -323,6 +345,38 @@ export function FullResults({ job, saved, unlimited = false, initialFix, onCredi
   const done = slots.flatMap((x, i) => (x.status === "done" ? [i] : []));
   // 2026-11-25 P-001 #19: 둘 다 완성돼도 처음 화면엔 다운로드가 없어 "골라서 다운로드"인 줄 몰랐다 → 다 그려지면 첫 완성 칸을 골라 둔다 (다른 칸을 누르면 바뀜)
   const picked = chosen ?? (!busy && done.length > 0 ? done[0] : null);
+  // 두 시안 합치기 (P-024): 고른 칸이 다시 그리는 중이거나 떨어지면 그 고르기는 저절로 빠진다
+  const [mixRaw, setMix] = useState<MergePick>(NO_PICK);
+  const mix = keepDone(mixRaw, (i) => slots[i]?.status === "done");
+  const pair = mergePair(mix);
+  const [mergeMsg, setMergeMsg] = useState<string | null>(null);
+  // 칩은 쓸 곳이 있을 때만: 완성 시안이 둘 이상(합치기)이거나, 하나라도 있고 "다른 시안"이 남았을 때(따라 그리기)
+  const chipsOn = done.length >= 2 || (done.length >= 1 && waiting > 0);
+  function choose(role: MergeRole, i: number) {
+    setMergeMsg(null);
+    setMix(toggleRole(mix, role, i));
+  }
+  /** 한쪽만 골랐으면 "다른 시안" 그리기가 그 배경·색을 따른다 ("글자 이걸로"만 고른 것은 합치기에만, 약속 2장) */
+  function preferNow(): { designId: string; slot: number; aspects: ("bg" | "color")[] } | undefined {
+    const t = tasteOf(mix);
+    return t?.keep === "bg" && designId.current && !trial ? { designId: designId.current, slot: t.slot, aspects: ["bg", "color"] } : undefined;
+  }
+  /** 두 칸을 서버가 저장된 그림에서 읽어 합친 한 장을 새 칸으로 (같은 디자인 기록 안). 비용 = 이 시안 다시 만들기와 같은 1번 */
+  async function mergeNow(p: { bg: number; text: number }) {
+    setMergeMsg(null);
+    if (slotsRef.current.length >= MAX_SLOTS) return setMergeMsg("시안이 가득 찼어요.");
+    await queue.current;
+    const id = designId.current;
+    const stored = (k: number) => Boolean(id && slotsRef.current[k]?.image?.startsWith(`/api/designs/${id}/asset/`));
+    if (!stored(p.bg) || !stored(p.text)) return setMergeMsg("시안을 저장하는 중이에요. 잠시 뒤 다시 눌러 주세요.");
+    const i = slotsRef.current.length;
+    const look = slotsRef.current[p.text].look;
+    setSlots((s) => [...s, { look, status: "loading", merged: p }]);
+    setMix(NO_PICK);
+    setPicked(i);
+    live.current = job.id;
+    void draw(i, look, true, false);
+  }
   // 0 시안 고르기(아직 손님이 고르지 않음) · 1 고치기(고름 · 글 고치기 열림) · 2 다운로드(한 번 받음)
   const stage: 0 | 1 | 2 = downloaded ? 2 : chosen !== null || fixing ? 1 : 0;
   function goStep(i: 0 | 1 | 2) {
@@ -422,7 +476,7 @@ export function FullResults({ job, saved, unlimited = false, initialFix, onCredi
               // eslint-disable-next-line @next/next/no-img-element -- 서버가 준 그림 (data URL), 고른 시안 크게
               <img src={(view !== null ? edited[view] : null) ?? sel.image ?? ""} alt={`${LOOK_INFO[sel.look].name} 디자인 크게 보기`} className="block w-full rounded-print bg-white shadow-object" />
             ) : sel.status === "loading" ? (
-              <span className={`flex w-full ${ASPECT_CLASS[job.aspect]} animate-pulse items-center justify-center rounded-print bg-white text-sm text-muted shadow-object`}>{`${LOOK_INFO[sel.look].name} 작업 중…`}</span>
+              <span className={`flex w-full ${ASPECT_CLASS[job.aspect]} animate-pulse items-center justify-center rounded-print bg-white text-sm text-muted shadow-object`}>{sel.merged ? "두 시안 합치는 중…" : `${LOOK_INFO[sel.look].name} 작업 중…`}</span>
             ) : (
               <span className={`flex w-full ${ASPECT_CLASS[job.aspect]} flex-col items-center justify-center gap-3 rounded-print bg-white px-6 text-center text-sm text-muted shadow-object`}>
                 {sel.message}
@@ -441,7 +495,7 @@ export function FullResults({ job, saved, unlimited = false, initialFix, onCredi
         <ul className="mx-auto mt-4 grid max-w-[440px] grid-cols-3 gap-3">
           {slots.map((s, i) =>
             s.status === "wait" ? null : (
-              <li key={i}>
+              <li key={i} className="space-y-1.5">
                 <button
                   type="button"
                   disabled={s.status === "loading"}
@@ -462,6 +516,23 @@ export function FullResults({ job, saved, unlimited = false, initialFix, onCredi
                     </span>
                   )}
                 </button>
+                {/* 두 시안 합치기 칩 (P-024): 배경 · 글자를 서로 다른 시안에서 하나씩. 배경은 사진 디자인 시안만 */}
+                {chipsOn && s.status === "done" && (
+                  <div className="flex flex-col gap-1.5">
+                    {canBeBg(s.look) ? (
+                      <MixChip on={mix.bg === i} onClick={() => choose("bg", i)} label={`${LOOK_INFO[s.look].name} 배경 이걸로`}>
+                        배경 이걸로
+                      </MixChip>
+                    ) : (
+                      <MixChip on={false} disabled label={`${LOOK_INFO[s.look].name} 배경은 사진 시안만`}>
+                        배경은 사진만
+                      </MixChip>
+                    )}
+                    <MixChip on={mix.text === i} onClick={() => choose("text", i)} label={`${LOOK_INFO[s.look].name} 글자 이걸로`}>
+                      글자 이걸로
+                    </MixChip>
+                  </div>
+                )}
               </li>
             ),
           )}
@@ -470,18 +541,36 @@ export function FullResults({ job, saved, unlimited = false, initialFix, onCredi
               <button
                 type="button"
                 onClick={more}
-                aria-label={`${moreLabel}${moreTail}`}
+                aria-label={`${moreLabel}${mix.bg !== null && mix.text === null && !trial ? " · 고른 배경으로" : ""}${moreTail}`}
                 className={`press flex w-full ${ASPECT_CLASS[job.aspect]} flex-col items-center justify-center gap-1 rounded-print border border-dashed border-line bg-white px-2 text-center hover:border-ink`}
               >
                 <span className="text-2xl leading-none text-ink" aria-hidden>
                   +
                 </span>
                 <span className="break-keep text-sm font-semibold leading-snug text-ink">{moreLabel}</span>
+                {mix.bg !== null && mix.text === null && !trial && <span className="break-keep text-xs font-semibold leading-snug text-brand-700">고른 배경으로</span>}
                 {moreTail && <span className="break-keep text-xs leading-snug text-muted">{moreTail.replace(/^ · /, "")}</span>}
               </button>
             </li>
           )}
         </ul>
+        {/* 서로 다른 두 시안에서 배경 · 글자를 하나씩 골랐으면 합치기 (주 버튼 — 그동안 아래 다운로드는 보조 모양) */}
+        {pair && (
+          <div className="mx-auto mt-4 max-w-[440px] space-y-2">
+            {trial ? (
+              <p className="text-center text-sm text-muted">두 시안 합치기 · 유료 전용</p>
+            ) : (
+              <button type="button" onClick={() => void mergeNow(pair)} className="press inline-flex h-12 w-full items-center justify-center rounded-btn bg-brand-700 px-4 text-base font-semibold text-white hover:bg-brand-800 active:bg-brand-900">
+                {`두 시안 합치기${tail("1번")}`}
+              </button>
+            )}
+          </div>
+        )}
+        {mergeMsg && (
+          <p className="mx-auto mt-3 max-w-[440px] text-sm text-danger" role="alert">
+            {mergeMsg}
+          </p>
+        )}
       </div>
 
       {/* 2026-11-25 닭볶음탕: 그린 칸이 모두 실패했으면 유료 "2개 더" 대신 떨어진 칸을 쿠폰으로 한 번에 다시 */}
@@ -497,7 +586,7 @@ export function FullResults({ job, saved, unlimited = false, initialFix, onCredi
       {/* 고른 시안: 이름 → 글 고치기 · 수정하기(보조) → 이 시안 다시 만들기(글자 버튼). 다운로드는 아래 띠 하나. 이름은 디자인·UX팀 p016-structure.md 이름 표(W2·W4·W6)와 같게 */}
       {sel && !allFailed && (
         <section ref={actionsRef} className="space-y-3">
-          <p className="text-base font-semibold text-ink">{LOOK_INFO[sel.look].name}</p>
+          <p className="text-base font-semibold text-ink">{sel.merged ? "합친 시안" : LOOK_INFO[sel.look].name}</p>
           {/* 글 고치기 (P-016 2026-11-28 대표 승인): "이 글로 만들까요?" 칸을 그 자리에 열고, 고친 글로 이 시안을 다시 그린다 — 이 시안 다시 만들기와 같은 1번 */}
           {ready && view !== null && !fixing && (
             trial ? (
@@ -589,12 +678,33 @@ export function FullResults({ job, saved, unlimited = false, initialFix, onCredi
               countView(view);
               void download(view);
             }}
-            className="press inline-flex h-12 flex-1 items-center justify-center rounded-btn bg-brand-700 px-6 text-base font-semibold text-white hover:bg-brand-800 active:bg-brand-900 md:flex-none">
+            className={`press inline-flex h-12 flex-1 items-center justify-center rounded-btn px-6 text-base font-semibold md:flex-none ${pair && !trial ? "border border-line bg-white text-ink hover:bg-subtle" : "bg-brand-700 text-white hover:bg-brand-800 active:bg-brand-900"}`}>
             다운로드
           </button>
         </div>
       )}
     </div>
+  );
+}
+
+/** 합치기 칩 (DESIGN.md 고르는 칩 = 알약, 고르면 brand-500 테두리 + brand-50 + ink 글자). 좁은 칸이라 높이 36 · 글 13 */
+function MixChip({ on, disabled = false, onClick, label, children }: { on: boolean; disabled?: boolean; onClick?: () => void; label: string; children: string }) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      disabled={disabled}
+      aria-pressed={disabled ? undefined : on}
+      aria-label={label}
+      className={`press inline-flex h-9 w-full items-center justify-center gap-1 whitespace-nowrap rounded-full border px-1.5 text-[13px] font-semibold ${on ? "border-brand-500 bg-brand-50 text-ink" : "border-line bg-white text-body hover:border-ink"} disabled:cursor-not-allowed disabled:border-line-soft disabled:font-normal disabled:text-muted disabled:hover:border-line-soft`}
+    >
+      {on && (
+        <svg viewBox="0 0 16 16" className="h-3.5 w-3.5 shrink-0 text-brand-700" fill="none" stroke="currentColor" strokeWidth={2.2} strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+          <path d="m3.5 8.5 3 3 6-7" />
+        </svg>
+      )}
+      {children}
+    </button>
   );
 }
 

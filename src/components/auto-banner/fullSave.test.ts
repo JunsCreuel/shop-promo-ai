@@ -72,6 +72,16 @@ describe("새 홍보물 저장", () => {
     const bad = { ...p.meta, full: { ...(p.meta?.full as object), sizes: [{ "1:1": "https://evil.example/x.jpg", "<b>": own }] } };
     expect(fullJobFromDesign({ id: "d1", title: "", sizeId: p.sizeId, style: "", mode: p.mode, background: "#fff", layers: p.layers, pages: p.pages, meta: bad })?.job.sizes).toEqual([{}]);
   });
+  // P-024 두 시안 합치기: 합친 칸은 처음 칸들 뒤에 붙고, 다시 열어도 어느 두 칸을 합쳤는지 안다
+  it("합친 칸을 기억한다, 이 디자인 안의 서로 다른 두 칸만", () => {
+    const p = fullDesignPayload({ ...job, looks: ["studio", "free", "now", "real", "free"], merged: [null, null, null, null, { bg: 1, text: 0 }], shown: 2 }, [IMG, IMG, null, null, IMG]);
+    const back = fullJobFromDesign({ id: "d1", title: p.title, sizeId: p.sizeId, style: "", mode: p.mode, background: "#ffffff", layers: p.layers, pages: p.pages, meta: p.meta });
+    expect(back?.job.merged).toEqual([null, null, null, null, { bg: 1, text: 0 }]);
+    expect(back?.job.shown).toBe(2);
+    const bad = { ...p.meta, full: { ...(p.meta?.full as object), merged: [{ bg: 0, text: 0 }, { bg: 9, text: 1 }, { bg: "0", text: 1 }, "x"] } };
+    expect(fullJobFromDesign({ id: "d1", title: "", sizeId: p.sizeId, style: "", mode: p.mode, background: "#fff", layers: p.layers, pages: p.pages, meta: bad })?.job.merged).toEqual([null, null, null, null]);
+    expect(JSON.stringify(fullDesignPayload(job, [IMG]).meta)).not.toContain("merged");
+  });
   it("수정으로 연 편집 디자인을 장마다 기억한다 (다시 열어도 다시 나누지 않게), 이상한 값은 버림", () => {
     const p = fullDesignPayload({ ...job, edits: [null, "editAbc123", null, null] }, [IMG, IMG, IMG, IMG]);
     const back = fullJobFromDesign({ id: "d1", title: p.title, sizeId: p.sizeId, style: "", mode: p.mode, background: "#ffffff", layers: p.layers, pages: p.pages, meta: p.meta });

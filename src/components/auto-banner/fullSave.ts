@@ -44,6 +44,8 @@ type FullMeta = {
   drawn?: (string[] | null)[];
   /** 장마다 다른 크기 결과 { 비율: 그림 주소 } (수정 화면 "이 크기로 다시 그리기") */
   sizes?: (Record<string, string> | null)[];
+  /** 장마다 두 시안을 합친 칸이면 { 배경 칸, 글자 칸 } (P-024). 합친 칸은 처음 칸들 뒤에 붙는다 */
+  merged?: ({ bg: number; text: number } | null)[];
   /** 메뉴 이름·가격 (정보 패널·체크·가격 줄) */
   items?: GridCell[];
   /** 상업 레이아웃 아래 띠의 전화·주소 (2026-11-24) */
@@ -71,7 +73,7 @@ export function fullTitle(job: Pick<FullJob, "draft" | "situation" | "shopName">
 
 export function fullDesignPayload(job: FullJob, images: (string | null)[], thumb?: string): SavePayload {
   const pages = images.map((src) => ({ background: "#ffffff", layers: src ? [imageLayer(src, job.aspect)] : [] }));
-  const meta: FullMeta = { v: 1, looks: job.looks, aspect: job.aspect, draft: job.draft, industry: job.industry, industryEn: job.industryEn, subject: job.subject, bigWord: job.bigWord, watermark: job.watermark, shopName: job.shopName, ...(job.items?.length ? { items: job.items } : {}), ...(job.contact && (job.contact.phone || job.contact.address) ? { contact: job.contact } : {}), ...(job.edits?.some(Boolean) ? { edits: job.edits.map((e) => e ?? null) } : {}), ...(job.edited?.some(Boolean) ? { edited: job.edited.map((e) => e ?? null) } : {}), ...(job.drawn?.some(Boolean) ? { drawn: job.drawn.map((t) => t ?? null) } : {}), ...(job.sizes?.some((x) => x && Object.keys(x).length) ? { sizes: job.sizes.map((x) => x ?? null) } : {}), ...(job.shown !== undefined && job.shown < job.looks.length ? { shown: job.shown } : {}), ...(job.ticket && job.ticketUntil ? { ticket: job.ticket, ticketUntil: job.ticketUntil } : {}) };
+  const meta: FullMeta = { v: 1, looks: job.looks, aspect: job.aspect, draft: job.draft, industry: job.industry, industryEn: job.industryEn, subject: job.subject, bigWord: job.bigWord, watermark: job.watermark, shopName: job.shopName, ...(job.items?.length ? { items: job.items } : {}), ...(job.contact && (job.contact.phone || job.contact.address) ? { contact: job.contact } : {}), ...(job.edits?.some(Boolean) ? { edits: job.edits.map((e) => e ?? null) } : {}), ...(job.edited?.some(Boolean) ? { edited: job.edited.map((e) => e ?? null) } : {}), ...(job.drawn?.some(Boolean) ? { drawn: job.drawn.map((t) => t ?? null) } : {}), ...(job.sizes?.some((x) => x && Object.keys(x).length) ? { sizes: job.sizes.map((x) => x ?? null) } : {}), ...(job.merged?.some(Boolean) ? { merged: job.merged.map((x) => x ?? null) } : {}), ...(job.shown !== undefined && job.shown < job.looks.length ? { shown: job.shown } : {}), ...(job.ticket && job.ticketUntil ? { ticket: job.ticket, ticketUntil: job.ticketUntil } : {}) };
   return { title: fullTitle(job), sizeId: job.sizeId, style: "", mode: FULL_MODE, background: "#ffffff", layers: pages[0]?.layers ?? [], pages, meta: { full: meta }, ...(thumb ? { thumb } : {}) };
 }
 
@@ -114,6 +116,8 @@ export function fullJobFromDesign(d: SavedDesign, now = Date.now()): { job: Omit
       edited: Array.isArray(m.edited) ? m.edited.map((e) => (typeof e === "string" && e.startsWith(`/api/designs/${d.id}/asset/`) ? e : null)) : [],
       // 다른 크기: 이 디자인 저장소 주소 · 아는 비율만
       sizes: Array.isArray(m.sizes) ? m.sizes.map((x) => (x && typeof x === "object" ? Object.fromEntries(Object.entries(x as Record<string, unknown>).filter(([a, u]) => /^\d{1,2}:\d{1,2}$/.test(a) && typeof u === "string" && u.startsWith(`/api/designs/${d.id}/asset/`)) as [string, string][]) : null)) : [],
+      // 합친 칸: 이 디자인 안의 서로 다른 두 칸만
+      merged: Array.isArray(m.merged) ? m.merged.map((x) => (x && typeof x === "object" && Number.isInteger(x.bg) && Number.isInteger(x.text) && x.bg !== x.text && [x.bg, x.text].every((n) => n >= 0 && n < saved.length) ? { bg: x.bg, text: x.text } : null)) : [],
       drawn: Array.isArray(m.drawn) ? m.drawn.map((t) => (Array.isArray(t) && t.length && t.every((x) => typeof x === "string") ? (t as string[]).slice(0, 18).map((x) => x.slice(0, 40)) : null)) : [],
     },
     saved,
