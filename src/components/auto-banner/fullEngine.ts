@@ -434,10 +434,23 @@ export const INDUSTRY_PREFER: Partial<Record<IndustryId, readonly CustomerLook[]
  * "직접 고르기"에 보일 디자인 (2026-11-20 P-029 업종군마다 따로): 의료 업종군은 의료 디자인 + 미니멀
  * (의료진 프로필은 사람 소개에서만 — 사진 속 인물이 있어야 그릴 수 있어서), 나머지는 일반 디자인 10가지.
  */
-export function lookChoices(industry: IndustryId | "", situation?: Pick<Situation, "hero">): CustomerLook[] {
+export function lookChoices(industry: IndustryId | "", situation?: Pick<Situation, "hero">, size?: string): CustomerLook[] {
   // 업종별 디자인 규칙 (2026-11-22): 업종마다 정해 둔 목록, 없으면 기본
-  if (familyOf(industry) !== "medical") return [...((industry && INDUSTRY_LOOKS[industry]) || BASE_LOOKS)];
-  return [...MEDICAL_LOOKS.filter((l) => l !== "medprofile" || situation?.hero === "person"), "minimal"];
+  const all: CustomerLook[] = familyOf(industry) !== "medical" ? [...((industry && INDUSTRY_LOOKS[industry]) || BASE_LOOKS)] : [...MEDICAL_LOOKS.filter((l) => l !== "medprofile" || situation?.hero === "person"), "minimal" as const];
+  return isWideSize(size) ? all.filter((l) => !WIDE_AVOID.has(l)) : all;
+}
+
+/**
+ * 웹 광고배너(가로 16:9)에서 빼는 기법 (2026-11-28 대표 "웹배너는 웹배너 사이즈에 맞게 나온 디자인이 '디자인: 추천' 해서 떠야"):
+ * 세로로만 서는 짜임 — 세로 붓글씨(제목을 세로 글 기둥으로, lib/auto/referenceLooks brushv) · 큰 한 글자(포스터 높이 절반보다 큰 글자 하나, glyph).
+ * 나머지는 그리는 쪽이 16:9 를 받아 옆으로 다시 짠다 (fullRender FORMAT_RULES "16:9" = 상품과 글을 옆으로 나란히 · 틀·아치는 높이에 맞게,
+ * triptych · infopanel · promohero 는 가로 짜임을 따로 가짐). 고르는 목록(디자인 칩 · 아래 판 · PC 패널)과 추천으로 그리는 칸(briefLooks)이 같이 쓴다.
+ * 인스타(1:1 · 4:5)는 견본이 4:5 라 그대로.
+ */
+export const WIDE_AVOID: ReadonlySet<CustomerLook> = new Set<CustomerLook>(["brushv", "glyph"]);
+/** 가로 16:9 상품인가 (웹 광고배너) */
+export function isWideSize(size: string | undefined): boolean {
+  return isFullSize(size) && FULL_SIZE_ASPECT[size] === "16:9";
 }
 
 /**
@@ -445,8 +458,9 @@ export function lookChoices(industry: IndustryId | "", situation?: Pick<Situatio
  * 미니멀만 그 업종의 추천 → 고를 수 있는 디자인 순서에서 아직 없는 것으로 바꾼다. 원인(지시문)은 따로 찾는다.
  */
 const PHOTO_FIRST_AVOID: ReadonlySet<CustomerLook> = new Set(["minimal"]);
-export function photoFirstLooks(looks: readonly CustomerLook[], industry: IndustryId | ""): CustomerLook[] {
-  const pool = [...((industry && INDUSTRY_PREFER[industry]) || []), ...lookChoices(industry)].filter((l) => !PHOTO_FIRST_AVOID.has(l));
+export function photoFirstLooks(looks: readonly CustomerLook[], industry: IndustryId | "", size?: string): CustomerLook[] {
+  const choices = lookChoices(industry, undefined, size);
+  const pool = [...((industry && INDUSTRY_PREFER[industry]) || []).filter((l) => choices.includes(l)), ...choices].filter((l) => !PHOTO_FIRST_AVOID.has(l));
   const out: CustomerLook[] = [];
   for (const l of looks) {
     const pick = PHOTO_FIRST_AVOID.has(l) ? pool.find((p) => !looks.includes(p) && !out.includes(p)) : l;
@@ -491,10 +505,11 @@ const MEDICAL_DEFAULT: Pick<Situation, "looks"> = { looks: ["medclean", "medgrid
  * 주문서 값으로 장마다 디자인 정하기 (2026-11-20 P-029): 고른 디자인 중 이 업종군에서 쓸 수 있는 것만,
  * 안 고르면 상황의 넷, 상황도 없으면 업종군 기본(의료면 MEDICAL_DEFAULT).
  */
-export function briefLooks(chosen: readonly CustomerLook[], count: number, industry: IndustryId | "", situation?: Situation): CustomerLook[] {
-  const choices = lookChoices(industry, situation);
+export function briefLooks(chosen: readonly CustomerLook[], count: number, industry: IndustryId | "", situation?: Situation, size?: string): CustomerLook[] {
+  const choices = lookChoices(industry, situation, size);
   const ok = chosen.filter((l) => choices.includes(l));
-  const prefer = industry ? INDUSTRY_PREFER[industry] : undefined;
+  // 업종 추천 넷도 고를 수 있는 것만 (웹배너면 세로 짜임이 빠짐 — 다른 크기는 모두 목록 안이라 그대로)
+  const prefer = industry ? INDUSTRY_PREFER[industry]?.filter((l) => choices.includes(l)) : undefined;
   // 상황 디자인도 업종 규칙으로 거른다 (예: 음식점 "신메뉴 출시"의 아치 → 빼고 업종 묶음으로 채움, 2026-11-22)
   // 무료 체험(2장)·기본 넷도 업종 규칙으로 거른다 (2026-11-22 헤어·피부는 매거진 커버를 빼서 체험 기본 "매거진 커버 + 풀 사진"이 그대로면 안 됨)
   const base = situation

@@ -1,6 +1,6 @@
 "use client";
 
-import { LOOK_INFO, type CustomerLook } from "../fullEngine";
+import { LOOK_INFO, isWideSize, type CustomerLook } from "../fullEngine";
 import { sampleImage } from "./sampleCopy";
 import { LookSketch } from "../LookSketch";
 import type { IndustryId } from "../brief";
@@ -14,17 +14,18 @@ export function nextLooks(looks: readonly CustomerLook[], id: CustomerLook, max:
  * 디자인 견본 격자 (P-019): 휴대폰 아래 판 · PC 오른쪽 디자인 예시 패널이 같이 쓴다.
  * 그림 = 그 업종의 그 기법 견본(우리 결과물, 가짜 가게 — public/create/looks), 없거나 칭찬 줄이 있으면 짜임 그림 (sampleCopy.ts, 대표 결정 ①). 고르면 ink 2px 고리 + 체크.
  */
-export function LookGrid({ looks, chosen, industry, onToggle, label, className = "grid-cols-2 sm:grid-cols-3" }: { looks: readonly CustomerLook[]; chosen: readonly CustomerLook[]; industry: IndustryId | ""; onToggle: (id: CustomerLook) => void; label: string; className?: string }) {
+export function LookGrid({ looks, chosen, industry, size, onToggle, label, className = "grid-cols-2 sm:grid-cols-3" }: { looks: readonly CustomerLook[]; chosen: readonly CustomerLook[]; industry: IndustryId | ""; /** 고른 상품 — 웹 광고배너면 16:9 견본 · 16:9 짜임 그림 */ size?: string; onToggle: (id: CustomerLook) => void; label: string; className?: string }) {
+  const wide = isWideSize(size);
   return (
     <div className={`grid gap-3 ${className}`} role="group" aria-label={label}>
       {looks.map((id) => {
         const on = chosen.includes(id);
-        const img = sampleImage(id, industry);
+        const img = sampleImage(id, industry, size);
         return (
           <button key={id} type="button" onClick={() => onToggle(id)} aria-pressed={on} className="group min-w-0 text-left">
             <span className={`relative block overflow-hidden rounded-print bg-white ${on ? "ring-2 ring-ink ring-offset-2" : "ring-1 ring-line-soft group-hover:ring-ink"}`}>
               {/* eslint-disable-next-line @next/next/no-img-element -- 우리가 만든 기법 견본 (가짜 가게) */}
-              {img ? <img src={img} alt="" width={536} height={665} loading="lazy" decoding="async" className="block aspect-[4/5] w-full object-cover" /> : <LookSketch look={id} />}
+              {img ? <img src={img} alt="" width={wide ? 640 : 536} height={wide ? 360 : 665} loading="lazy" decoding="async" className={`block w-full object-cover ${wide ? "aspect-video" : "aspect-[4/5]"}`} /> : <LookSketch look={id} wide={wide} />}
               {on && (
                 <span className="absolute right-2 top-2 flex h-6 w-6 items-center justify-center rounded-full bg-ink text-white" aria-hidden>
                   <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3.2" strokeLinecap="round" strokeLinejoin="round">

@@ -4,12 +4,10 @@ import type { CustomerLook } from "./fullEngine";
  * 레퍼런스 그림이 아직 없는 디자인의 짜임 그림 (가는 선, 주문서 "오픈 예정" 그림과 같은 방식).
  * 2026-11-20 새 디자인(풀 사진·컬러 블록·미니멀)을 만들었지만 그날 그림 시험 횟수를 다 써 실제 결과를 못 그렸다 → 배포 뒤 실제 결과로 바꾼다.
  */
-export function LookSketch({ look }: { look: CustomerLook }) {
+export function LookSketch({ look, wide = false }: { look: CustomerLook; /** 웹 광고배너(가로 16:9) 짜임: 왼쪽 글 무리 + 오른쪽에 그 기법 그림 (P-019, 그리는 쪽 16:9 규칙 "상품과 글을 옆으로 나란히") */ wide?: boolean }) {
   const line = "stroke-current text-faint";
-  return (
-    <span className="flex aspect-[4/5] w-full items-center justify-center bg-subtle" aria-hidden>
-      <svg viewBox="0 0 80 100" className="h-[82%] w-auto" fill="none" strokeWidth="1.4">
-        <rect x="2" y="2" width="76" height="96" rx="2" className={line} />
+  const motif = (
+    <>
         {look === "bleed" && (
           <>
             {/* 사진이 화면 가득: 탁자 선 · 접시 · 위쪽 글 */}
@@ -369,6 +367,25 @@ export function LookSketch({ look }: { look: CustomerLook }) {
             <path d="M12 40l2 2 4-4M20 40h10M12 50l2 2 4-4M20 50h12M12 60l2 2 4-4M20 60h8" className={line} />
           </>
         )}
+    </>
+  );
+  if (wide)
+    return (
+      <span className="flex aspect-video w-full items-center justify-center bg-subtle" aria-hidden>
+        <svg viewBox="0 0 160 90" className="h-[82%] w-auto" fill="none" strokeWidth="1.4">
+          <rect x="2" y="2" width="156" height="86" rx="2" className={line} />
+          <path d="M12 30h44M12 39h52M12 47h36M12 55h26" className={line} strokeWidth="2" />
+          <svg x="80" y="6" width="70" height="78" viewBox="0 0 80 100">
+            {motif}
+          </svg>
+        </svg>
+      </span>
+    );
+  return (
+    <span className="flex aspect-[4/5] w-full items-center justify-center bg-subtle" aria-hidden>
+      <svg viewBox="0 0 80 100" className="h-[82%] w-auto" fill="none" strokeWidth="1.4">
+        <rect x="2" y="2" width="76" height="96" rx="2" className={line} />
+        {motif}
       </svg>
     </span>
   );

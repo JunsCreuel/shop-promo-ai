@@ -3,6 +3,8 @@ import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { PRAISE_SAMPLES, sampleImage } from "./sampleCopy";
 import { CHAT_GOODS, goodThumb } from "./goods";
+import { briefLooks, lookChoices } from "../fullEngine";
+import { situationById } from "../situations";
 
 const good = (id: string) => CHAT_GOODS.find((g) => g.id === id)!;
 
@@ -32,5 +34,30 @@ describe("칭찬 줄 있는 견본 (sampleCopy)", () => {
     expect(goodThumb(good("sns"), "food")).toBe("");
     expect(goodThumb(good("sns"), "fitness")).toBe("");
     expect(goodThumb(good("sns"), "cafe")).toBe("/create/goods/sns-cafe.webp");
+  });
+});
+
+/** 2026-11-28 대표 "웹배너는 웹배너 사이즈에 맞게 나온 디자인이 추천으로" · "블로그 포스팅은 추후" · "인스타 카드배너 항목 추가" */
+describe("웹 광고배너 16:9 · 준비 중 상품", () => {
+  it("웹배너는 세로 짜임(세로 붓글씨 · 큰 한 글자)을 고르는 목록과 추천 칸에서 뺀다, 포스터는 그대로", () => {
+    expect(lookChoices("food", undefined, "web")).not.toEqual(expect.arrayContaining(["brushv"]));
+    expect(lookChoices("food", undefined, "web")).not.toContain("glyph");
+    expect(lookChoices("food", undefined, "a2")).toEqual(expect.arrayContaining(["brushv", "glyph"]));
+    const sit = situationById("food-new");
+    expect(briefLooks([], 2, "food", sit, "web")).not.toContain("brushv");
+    expect(briefLooks([], 2, "food", sit, "a2")).toEqual(briefLooks([], 2, "food", sit));
+    expect(briefLooks(["brushv"], 2, "food", sit, "web")).not.toContain("brushv");
+  });
+
+  it("웹배너 견본은 16:9 그림만 (없으면 짜임 그림), 포스터 견본을 쓰지 않는다", () => {
+    expect(sampleImage("promohero", "fitness", "web")).toBe("/create/goods/web-fitness.webp");
+    expect(sampleImage("infopanel", "fitness", "web")).toBeNull();
+    expect(sampleImage("sticker", "food", "web")).toBeNull();
+    expect(sampleImage("sticker", "food", "a2")).toBe("/create/looks/food/sticker.webp");
+  });
+
+  it("블로그 사진 · 인스타 카드배너는 준비 중", () => {
+    expect(good("blogphoto").soon).toBe(true);
+    expect(good("cardbanner")).toMatchObject({ name: "인스타 카드배너", soon: true });
   });
 });

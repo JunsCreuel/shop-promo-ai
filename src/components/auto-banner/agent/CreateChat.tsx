@@ -258,7 +258,7 @@ export function CreateChat(p: Props) {
   }
 
   // 디자인 칩: 그 업종 · 그 상황에서 고를 수 있는 기법 (INDUSTRY_LOOKS · INDUSTRY_AVOID 는 lookChoices 가 거름)
-  const choices = lookChoices(p.brief.industry, sit);
+  const choices = lookChoices(p.brief.industry, sit, p.size);
   // 고른 디자인은 지금 업종에서 고를 수 있는 것만 센다 (업종을 바꾸면 앞 업종 기법은 그리지 않는다 — briefLooks 와 같은 거름, 오른쪽 패널 n/2 와 같게).
   // 예전 업종 기법이 남아 칸을 차지하면 새로 고를 때 보이는 것이 빠졌음 (P-019 점검: 음식점 → 카페)
   const pickedLooks = p.brief.looks.filter((l) => choices.includes(l));
@@ -280,13 +280,15 @@ export function CreateChat(p: Props) {
   // 상품 목록 (예전 주문서와 같은 거름: 업종에 안 맞는 칸 · 닫힌 상품 · 메뉴판은 "메뉴판·가격표" 상황에서만)
   const isSoon = (g: ChatGood) => Boolean(g.soon) && !((g.id === "menu" && p.menuOpen) || (g.id === "cards" && p.cardsOpen) || (g.id === "coupon" && p.couponOpen));
   const menuHere = Boolean(sit?.id.endsWith("-price"));
+  // 개인 탭은 이름만 개인에 맞게 (준비 중인 것은 아래 한 줄로 — 블로그 포스팅 사진 · 인스타 카드배너, 2026-11-28 대표)
+  const personalGoods = PERSONAL_GOODS.flatMap((x) => {
+    const g = CHAT_GOODS.find((y) => y.id === x.id);
+    return g ? [{ g, name: x.name, spec: x.spec }] : [];
+  });
   const goodsList: { g: ChatGood; name: string; spec: string }[] = p.personal
-    ? PERSONAL_GOODS.flatMap((x) => {
-        const g = CHAT_GOODS.find((y) => y.id === x.id);
-        return g ? [{ g, name: x.name, spec: x.spec }] : [];
-      })
+    ? personalGoods.filter(({ g }) => !isSoon(g))
     : CHAT_GOODS.filter((g) => !(p.brief.industry && g.hideFor?.includes(p.brief.industry as IndustryId)) && !isSoon(g) && (g.id !== "menu" || menuHere)).map((g) => ({ g, name: g.name, spec: g.spec }));
-  const soonGoods = p.personal ? [] : CHAT_GOODS.filter((g) => isSoon(g) && !(p.brief.industry && g.hideFor?.includes(p.brief.industry as IndustryId)));
+  const soonGoods: { name: string }[] = p.personal ? personalGoods.filter(({ g }) => isSoon(g)) : CHAT_GOODS.filter((g) => isSoon(g) && !(p.brief.industry && g.hideFor?.includes(p.brief.industry as IndustryId)));
 
   const confirm = cur.id === "confirm";
   const leftWords = cur.id === "content" ? fillOf(p.brief.situation).words.filter((w) => draft.includes(w)) : [];
@@ -596,9 +598,9 @@ export function CreateChat(p: Props) {
                   추천 디자인
                 </Chip>
               </div>
-              {pickedLooks.length === 0 && <p className="mt-3 text-sm text-muted">{briefLooks([], p.maxLooks, p.brief.industry, sit).map((l) => LOOK_INFO[l].name).join(" · ")}</p>}
+              {pickedLooks.length === 0 && <p className="mt-3 text-sm text-muted">{briefLooks([], p.maxLooks, p.brief.industry, sit, p.size).map((l) => LOOK_INFO[l].name).join(" · ")}</p>}
               <div className="mt-5">
-                <LookGrid looks={designOrder} chosen={pickedLooks} industry={p.brief.industry} onToggle={toggleLook} label="디자인" />
+                <LookGrid looks={designOrder} chosen={pickedLooks} industry={p.brief.industry} size={p.size} onToggle={toggleLook} label="디자인" />
               </div>
             </>
           ) : (
@@ -658,7 +660,7 @@ export function CreateChat(p: Props) {
           {soonGoods.length > 0 && (
             <p className="mt-5 text-sm text-muted">
               <span className="mr-1.5 font-semibold text-body">{GOODS_SOON_LABEL}</span>
-              {soonGoods.map((g) => g.name).join(", ")}
+              {soonGoods.map((x) => x.name).join(", ")}
             </p>
           )}
         </Sheet>

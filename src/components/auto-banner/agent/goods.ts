@@ -27,19 +27,26 @@ export const CHAT_GOODS: readonly ChatGood[] = [
   { id: "a4", name: "전단지", spec: "A4 · 210 × 297mm", thumb: "/create/situations/cafe-order.webp", thumbFor: { food: "/create/situations/food-sale.webp", cafe: "/create/situations/cafe-order.webp", fitness: "/create/looks/fitness/promoband.webp" }, aspect: "aspect-[210/297]" },
   { id: "web", name: "웹 광고배너", spec: "가로 16:9", thumb: "/create/goods/web-cafe.webp", thumbFor: { food: "/create/goods/web-food.webp", cafe: "/create/goods/web-cafe.webp", fitness: "/create/goods/web-fitness.webp" }, aspect: "aspect-video" },
   { id: "sns", name: "인스타 피드", spec: "1:1 · 4:5", thumb: "/create/goods/sns-food.webp", thumbFor: { food: "/create/goods/sns-food.webp", cafe: "/create/goods/sns-cafe.webp", fitness: "/create/goods/sns-fitness.webp" }, aspect: "aspect-square" },
-  { id: "blogphoto", name: "블로그 사진", spec: "정보성 글 · 사진 3~6장", thumb: "/create/goods/blogphoto-latte.webp", thumbFor: { food: "/create/goods/blogphoto-food-stew.webp", fitness: "/create/goods/blogphoto-fitness-dumbbell.webp" }, aspect: "aspect-[4/3]" },
+  // 블로그 사진은 준비 중 (2026-11-28 대표 "블로그 포스팅은 추후 업데이팅, 블로그 글 자동작성부터 사진 자동생성까지 한 번에 묶어서") — /create/blog · /create/blog-photos 화면은 그대로, 입구만 닫음
+  { id: "blogphoto", name: "블로그 사진", spec: "정보성 글 · 사진 3~6장", thumb: "/create/goods/blogphoto-latte.webp", thumbFor: { food: "/create/goods/blogphoto-food-stew.webp", fitness: "/create/goods/blogphoto-fitness-dumbbell.webp" }, aspect: "aspect-[4/3]", soon: true },
   // 메뉴판은 음식점 차림표 · 카페 메뉴판만 (2026-11-24 사용자 "헬스는 메뉴판 칸 숨겨줘")
   { id: "menu", name: "메뉴판", spec: "음식점 · 카페", thumb: "/create/goods/menu-food.webp", thumbFor: { cafe: "/create/goods/menu-cafe.webp" }, hideFor: ["fitness"], aspect: "aspect-[3/4]", soon: true },
   { id: "coupon", name: "쿠폰", spec: "스탬프 카드 · 할인권", thumb: "/create/goods/coupon-stamp.webp", thumbFor: { food: "/create/goods/coupon-food.webp", cafe: "/create/goods/coupon-cafe.webp", fitness: "/create/goods/coupon-fitness.webp" }, aspect: "aspect-[9/5]", soon: true },
   { id: "cards", name: "카드뉴스", spec: "한 세트 5~8장", thumb: "/create/goods/cards-chicken.webp", aspect: "aspect-square", soon: true },
+  // 인스타 카드배너 (2026-11-28 대표 "인스타 카드배너 항목도 추가해 줘, 추후 업데이팅") — 준비 중. 카드뉴스와 같은 것인지는 팀장이 대표께 여쭘 (같으면 이름만 합침)
+  { id: "cardbanner", name: "인스타 카드배너", spec: "1:1 · 4:5 카드 여러 장", thumb: "", aspect: "aspect-square", soon: true },
   { id: "detail", name: "상세페이지", spec: "쇼핑몰 상품 상세", thumb: "", aspect: "aspect-[3/5]", soon: true },
 ];
 
-/** 개인 탭의 만들 것 (2026-11-24 사용자 "개인일 때는 블로그 포스팅 사진, 웹 배너, 온라인 홍보물 이렇게 3개 카테고리만") — 그림·값은 같은 상품, 이름만 개인에 맞게 */
+/**
+ * 개인 탭의 만들 것 (2026-11-24 사용자 "개인일 때는 블로그 포스팅 사진, 웹 배너, 온라인 홍보물 이렇게 3개 카테고리만") — 그림·값은 같은 상품, 이름만 개인에 맞게.
+ * 블로그 포스팅 사진 · 인스타 카드배너는 준비 중 (2026-11-28 대표) — 목록 아래 "준비 중인 상품" 줄에 이름만.
+ */
 export const PERSONAL_GOODS: readonly { id: string; name: string; spec: string }[] = [
   { id: "blogphoto", name: "블로그 포스팅 사진", spec: "정보성 글 · 사진 3~6장" },
   { id: "web", name: "웹 배너", spec: "가로 16:9" },
   { id: "sns", name: "온라인 홍보물", spec: "SNS 피드 1:1 · 4:5" },
+  { id: "cardbanner", name: "인스타 카드배너", spec: "1:1 · 4:5 카드 여러 장" },
 ];
 export const PERSONAL_SIZES: readonly string[] = ["blogphoto", "web", "sns", "sns45"];
 

@@ -1,5 +1,5 @@
 import type { IndustryId } from "../brief";
-import { lookImage, type CustomerLook } from "../fullEngine";
+import { isWideSize, lookImage, type CustomerLook } from "../fullEngine";
 
 /**
  * 그림 속에 가게 고유 정보 없는 칭찬·분위기 줄이 있는 견본 (2026-11-28 대표 "견본 칭찬 줄 있는 건 목록에서 빼", 카피 기준집 3장 "가게 고유 정보 없음").
@@ -46,8 +46,16 @@ export function cleanSample(src: string | null | undefined): boolean {
   return !src || !Object.prototype.hasOwnProperty.call(PRAISE_SAMPLES, src);
 }
 
-/** 디자인 목록에 보일 견본 그림: 그 업종의 그 기법 그림이 깨끗하면 그 그림, 칭찬 줄이 있거나 없으면 null (짜임 그림) */
-export function sampleImage(look: CustomerLook, industry: IndustryId | ""): string | null {
-  const img = lookImage(look, industry);
+/**
+ * 웹 광고배너(16:9) 견본: 실제 16:9 로 그린 우리 결과물만 (2026-11-28 대표 "웹배너 사이즈에 맞게 나온 디자인", 포스터 3:4 견본은 쓰지 않음).
+ * 키 = "업종:기법". 없으면 16:9 짜임 그림 (LookSketch wide). 지금 깨끗한 16:9 그림은 헬스 "모델 크게" 하나 (web-food · web-cafe 는 칭찬 줄).
+ */
+const WIDE_SAMPLES: Readonly<Record<string, string>> = {
+  "fitness:promohero": "/create/goods/web-fitness.webp",
+};
+
+/** 디자인 목록에 보일 견본 그림: 그 업종의 그 기법 그림이 깨끗하면 그 그림, 칭찬 줄이 있거나 없으면 null (짜임 그림). 웹 광고배너는 16:9 견본만 */
+export function sampleImage(look: CustomerLook, industry: IndustryId | "", size?: string): string | null {
+  const img = isWideSize(size) ? (WIDE_SAMPLES[`${industry}:${look}`] ?? null) : lookImage(look, industry);
   return cleanSample(img) ? img : null;
 }

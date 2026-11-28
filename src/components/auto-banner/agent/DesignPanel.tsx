@@ -24,7 +24,7 @@ export function wideScreen(): boolean {
 export function DesignPanel({ brief, onBrief, size, personal, maxLooks, options }: { brief: Brief; onBrief: (patch: Partial<Brief>) => void; size: string; personal: boolean; maxLooks: number; options: ReactNode }) {
   const sit = situationById(brief.situation);
   const full = isFullSize(size);
-  const choices = lookChoices(brief.industry, sit);
+  const choices = lookChoices(brief.industry, sit, size);
   const chosen = brief.looks.filter((l) => choices.includes(l));
   const rest = choices.filter((l) => !chosen.includes(l));
   const industry = INDUSTRY_TILES.find((i) => !i.later && (i.members as readonly string[]).includes(brief.industry))?.label ?? INDUSTRIES.find((i) => i.id === brief.industry)?.label;
@@ -46,17 +46,17 @@ export function DesignPanel({ brief, onBrief, size, personal, maxLooks, options 
             <button type="button" onClick={() => onBrief({ looks: [] })} aria-pressed={auto} className={`press inline-flex h-10 items-center rounded-full border px-4 text-sm font-semibold ${auto ? "border-ink bg-ink text-white" : "border-line bg-white text-body hover:border-ink"}`}>
               추천 디자인
             </button>
-            {auto && <p className="mt-2 text-sm text-muted">{briefLooks([], maxLooks, brief.industry, sit).map((l) => LOOK_INFO[l].name).join(" · ")}</p>}
+            {auto && <p className="mt-2 text-sm text-muted">{briefLooks([], maxLooks, brief.industry, sit, size).map((l) => LOOK_INFO[l].name).join(" · ")}</p>}
           </div>
           {chosen.length > 0 && (
             <div className="mt-6">
               <p className="mb-3 text-sm font-semibold text-ink">고른 디자인</p>
-              <LookGrid looks={chosen} chosen={chosen} industry={brief.industry} onToggle={toggle} label="고른 디자인" className="grid-cols-2" />
+              <LookGrid looks={chosen} chosen={chosen} industry={brief.industry} size={size} onToggle={toggle} label="고른 디자인" className="grid-cols-2" />
             </div>
           )}
           <div className="mt-6">
             {chosen.length > 0 && <p className="mb-3 text-sm font-semibold text-ink">다른 디자인</p>}
-            <LookGrid looks={rest} chosen={chosen} industry={brief.industry} onToggle={toggle} label="디자인" className="grid-cols-2" />
+            <LookGrid looks={rest} chosen={chosen} industry={brief.industry} size={size} onToggle={toggle} label="디자인" className="grid-cols-2" />
           </div>
         </>
       ) : (
