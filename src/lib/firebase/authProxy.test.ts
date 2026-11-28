@@ -1,6 +1,10 @@
+import type { NextConfig } from "next";
 import { afterEach, describe, expect, it } from "vitest";
 import { config } from "@/proxy";
-import nextConfig from "../../../next.config";
+
+// next.config 는 타입 없이 불러온다 (2026-11-28 빌드 009~011 실패): App Hosting 은 빌드 때 next.config 를 자기 것으로 바꿔 끼워
+// `import nextConfig from "../../../next.config"` 가 next build 타입 검사에서 "no default export" 로 깨졌다. 로컬 tsc 는 통과해서 못 잡았음.
+const nextConfig = ((await import("../../../next.config")) as unknown as { default: NextConfig }).default;
 
 /**
  * P-015 (2026-11-28 팀장 결정): 구글 로그인 처리 화면을 우리 주소 /__/auth/* 로 프록시할 때 함정 둘.
