@@ -496,3 +496,6 @@ export function fitLayers(layout: Layout, size: BannerSize): Layer[] {
     return { ...moved, height: Math.round(l.height * k), cornerRadius: scaleR(l.cornerRadius), strokeWidth: l.strokeWidth ? l.strokeWidth * k : undefined } as Layer;
   });
 }
+
+/** 편집기 "크기 바꾸기" (자동 제작 시안·수정 화면 디자인) — P-016: 지금은 템플릿과 같은 fitLayers */
+export const fitDraft = fitLayers;

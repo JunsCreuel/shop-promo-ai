@@ -10,7 +10,7 @@ import {
   exportPixels,
   sizeById,
   screenPixels,
-  fitLayers,
+  fitDraft,
   layoutFor,
   type BannerSize,
   type BannerTemplate,
@@ -358,7 +358,7 @@ export default function BannerEditor({
   /** 자동 제작 시안은 템플릿이 없으므로 지금 배치를 새 크기에 맞춰 늘이고 줄인다 */
   function resizeDraft(s: BannerSize) {
     flushHistory();
-    setLayers((prev) => fitLayers({ w: size.width, h: size.height, layers: prev }, s));
+    setLayers((prev) => fitDraft({ w: size.width, h: size.height, layers: prev }, s));
     setSize(s);
     setSelectedId(null);
   }
