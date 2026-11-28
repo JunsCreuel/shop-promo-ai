@@ -391,17 +391,17 @@ export function FullResults({ job, saved, unlimited = false, onCredits, onSaved,
           </button>
         ))}
 
-      {/* 고른 시안: 이름 → 글 고쳐 다시 그리기 · 수정 화면 열기(보조) → 이 시안 다시 만들기(글자 버튼). 다운로드는 아래 띠 하나 */}
+      {/* 고른 시안: 이름 → 글 고치기 · 수정하기(보조) → 이 시안 다시 만들기(글자 버튼). 다운로드는 아래 띠 하나. 이름은 디자인·UX팀 p016-structure.md 이름 표(W2·W4·W6)와 같게 */}
       {sel && !allFailed && (
         <section className="space-y-3">
           <p className="text-base font-semibold text-ink">{LOOK_INFO[sel.look].name}</p>
           {/* 글 고치기 (P-016 2026-11-28 대표 승인): "이 글로 만들까요?" 칸을 그 자리에 열고, 고친 글로 이 시안을 다시 그린다 — 이 시안 다시 만들기와 같은 1번 */}
           {ready && view !== null && !fixing && (
             trial ? (
-              <span className="block text-sm text-muted">글 고쳐 다시 그리기 · 유료 전용</span>
+              <span className="block text-sm text-muted">글 고치기 · 유료 전용</span>
             ) : (
               <button type="button" onClick={() => setFixing(true)} disabled={editing !== null} className="press inline-flex h-12 w-full items-center justify-center rounded-btn border border-line bg-white px-4 text-base font-semibold text-ink hover:bg-subtle disabled:text-muted sm:w-auto">
-                {`글 고쳐 다시 그리기${tail("1번")}`}
+                글 고치기
               </button>
             )
           )}
@@ -411,7 +411,7 @@ export function FullResults({ job, saved, unlimited = false, onCredits, onSaved,
                 key={`fix-${view}`}
                 job={{ ...job, draft: textNow.draft, once: textNow.once }}
                 withPhotos={false}
-                submitLabel={`이 글로 다시 그리기${tail("1번")}`}
+                submitLabel={`이 글로 다시 만들기${tail("1번")}`}
                 onDone={(j) => redrawWithText(view, sel.look, j)}
               />
               <button type="button" onClick={() => setFixing(false)} className="press h-11 w-full rounded-btn text-sm font-semibold text-body hover:bg-subtle">
@@ -435,11 +435,11 @@ export function FullResults({ job, saved, unlimited = false, onCredits, onSaved,
                   {`수정 화면 준비 중 · ${elapsedLabel(now - editing.at)}`}
                 </>
               ) : edits.current[view] ? (
-                "수정 화면 열기"
+                "수정하기"
               ) : trial ? (
-                "수정 화면 열기 · 유료 전용"
+                "수정하기 · 유료 전용"
               ) : (
-                `수정 화면 열기${tail("수정 1번")}`
+                `수정하기${tail("수정 1번")}`
               )}
             </button>
           )}

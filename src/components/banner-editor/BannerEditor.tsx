@@ -610,6 +610,8 @@ export default function BannerEditor({
   // 나눈 디자인(그림 AI 로 그린 새 홍보물)에는 코드 템플릿을 보이지 않는다 — 고르면 그린 디자인이 코드 틀로 바뀜 (2026-11-25 팀장 결정, P-001 #25)
   // 판 있는 디자인의 수정 메뉴 = 글자 넣기 · 사진 더 넣기 · 크기 바꾸기 셋 (P-016 2026-11-28 대표 승인 "추천대로").
   // 템플릿은 그린 디자인을 코드 틀로 바꿔서(P-001 #25), 배경 색은 판에 가려 여백에서만 보여서 뺌
+  // 크기를 바꿔 남는 곳을 칠한 레이어 (크기 칸의 "여백 색")
+  const edgeLayers = layers.filter((l) => l.id.startsWith(EDGE_PREFIX));
   const panels = plate ? PANELS.filter((p) => p.id !== "template" && p.id !== "background").map((p) => (p.id === "photo" ? { ...p, label: "사진 더 넣기" } : p)) : PANELS;
   // 버튼 꼬리 "· 1번 사용" (손님 화면 단위 = 이용 횟수, 관리자는 안 붙임)
   const usedTail = (what: string) => (unlimited ? "" : ` · ${what} 사용`);
@@ -882,6 +884,13 @@ export default function BannerEditor({
                     </div>
                   </div>
                 ))}
+                {/* 여백 색 (판 있는 디자인, 크기를 바꿔 남는 곳이 있을 때): 저절로 이어 칠한 가장자리 색을 바꾼다 — 배경 메뉴 대신 (P-016) */}
+                {plate && edgeLayers.length > 0 && (
+                  <div className="space-y-1.5">
+                    <p className="text-xs text-muted">여백 색</p>
+                    <ColorRow value={String((edgeLayers[0] as { fill?: unknown }).fill ?? "#ffffff")} onChange={(c) => edgeLayers.forEach((e) => update(e.id, { fill: c } as Partial<Layer>))} />
+                  </div>
+                )}
                 {redrawMsg && (
                   <p className="text-sm text-danger" role="alert">
                     {redrawMsg}
