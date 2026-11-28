@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { externalUrl, inAppOf, osOf } from "./inAppBrowser";
+import { externalUrl, inAppOf, kakaoHandoffUrl, osOf } from "./inAppBrowser";
 
 /** P-010: 구글이 막는 앱 안 브라우저 알아보기 (대표 사용자 에이전트 문자열) */
 const UA = {
@@ -38,5 +38,21 @@ describe("앱 안 브라우저 알아보기", () => {
     // 아이폰 인스타·페이스북은 공식 방법이 없어 주소 복사
     expect(externalUrl("instagram", osOf(UA.instaIos), url)).toBeNull();
     expect(externalUrl("facebook", osOf(UA.facebookIos), url)).toBeNull();
+  });
+
+  // P-015 (2026-11-28 대표 "카톡을 거쳐도 다른 사이트처럼 돼야 정상"): 카톡 안이면 첫 화면에서 한 번 바깥 브라우저로
+  it("카카오톡 안이면 첫 화면에서 한 번 바깥 브라우저로 넘긴다 (아이폰·안드로이드)", () => {
+    const url = "https://example.test/create?draft=1";
+    const out = `kakaotalk://web/openExternal?url=${encodeURIComponent(url)}`;
+    expect(kakaoHandoffUrl(UA.kakaoIos, url, false)).toBe(out);
+    expect(kakaoHandoffUrl(UA.kakaoAndroid, url, false)).toBe(out);
+  });
+  it("이미 한 번 넘겼으면 다시 넘기지 않는다 (고리 없음)", () => {
+    expect(kakaoHandoffUrl(UA.kakaoIos, "https://example.test/", true)).toBeNull();
+  });
+  it("바깥 브라우저(사파리·크롬)와 다른 앱 안 브라우저는 그대로", () => {
+    for (const ua of [UA.safariIos, UA.chromeAndroid, UA.samsungInternet, UA.desktopChrome, UA.instaIos, UA.instaAndroid, UA.naverAndroid, UA.facebookIos, UA.lineIos]) {
+      expect(kakaoHandoffUrl(ua, "https://example.test/", false)).toBeNull();
+    }
   });
 });

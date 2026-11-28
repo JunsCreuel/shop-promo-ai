@@ -21,7 +21,8 @@ const noSubscribe = () => () => {};
  *    (토큰은 로그인 5분 안에만 받으므로, 늦으면 구글 로그인부터 다시).
  * 브라우저 쪽 로그인 상태는 남기지 않는다 (세션은 서버 쿠키로).
  */
-export function GoogleLogin({ next }: { next?: string | null }) {
+/** inApp = 서버가 요청의 사용자 에이전트로 알아본 앱 안 브라우저 (첫 그림부터 같은 화면, P-015) */
+export function GoogleLogin({ next, inApp: serverInApp = null }: { next?: string | null; inApp?: InApp | null }) {
   const router = useRouter();
   const [error, setError] = useState<string | null>(null);
   const [pending, setPending] = useState(false);
@@ -31,7 +32,7 @@ export function GoogleLogin({ next }: { next?: string | null }) {
   const [marketing, setMarketing] = useState(false);
   // 로그인 상태 유지 (2026-11-25 대표 승인 P-011, 최대 14일). 기본은 꺼짐 — 공용 PC 에서 남지 않게
   const [remember, setRemember] = useState(false);
-  const inApp = useSyncExternalStore(noSubscribe, () => inAppOf(navigator.userAgent), () => null);
+  const inApp = useSyncExternalStore(noSubscribe, () => inAppOf(navigator.userAgent), () => serverInApp);
 
   async function send(idToken: string, consents?: { terms: boolean; privacy: boolean; marketing: boolean }) {
     const result = await startServerSession(idToken, { next, consents, remember });
@@ -147,7 +148,8 @@ export function GoogleLogin({ next }: { next?: string | null }) {
 /** 앱 안 브라우저: 바깥 브라우저로 여는 버튼, 방법이 없으면(아이폰 인스타·페이스북·네이버) 주소 복사 */
 function OpenOutside({ app }: { app: InApp }) {
   const [copied, setCopied] = useState(false);
-  const href = typeof window === "undefined" ? null : externalUrl(app, osOf(navigator.userAgent), window.location.href);
+  // 서버 그림에는 주소가 없어 null → 화면 스크립트가 뜨면 바로 바깥 브라우저 주소 (서버와 첫 그림이 같아야 해서 useSyncExternalStore)
+  const href = useSyncExternalStore(noSubscribe, () => externalUrl(app, osOf(navigator.userAgent), window.location.href), () => null);
   async function copy() {
     try {
       await navigator.clipboard.writeText(window.location.href);

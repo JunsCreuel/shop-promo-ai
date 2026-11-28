@@ -18,6 +18,7 @@ import "wanted-sans/fonts/webfonts/variable/split/WantedSansVariable.css";
 import localFont from "next/font/local";
 import "./globals.css";
 import { ToastProvider } from "@/components/ui/Toast";
+import { KakaoOut } from "@/components/auth/KakaoOut";
 import { SITE } from "@/config/site";
 import { configuredBase, ogFor } from "@/lib/og";
 
@@ -54,6 +55,8 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html lang="ko" className={`h-full ${gmarketSans.variable}`}>
       <body className="min-h-full antialiased">
+        {/* 카카오톡 안 브라우저면 첫 화면에서 바깥 브라우저로 (P-015: 카톡 안에서 구글 로그인을 시작하면 끊김) */}
+        <KakaoOut />
         <ToastProvider>{children}</ToastProvider>
       </body>
     </html>

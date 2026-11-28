@@ -23,6 +23,18 @@ export function osOf(ua: string): Os {
 }
 
 /**
+ * 카카오톡 안 브라우저면 첫 화면에서 한 번 바깥 브라우저(아이폰 사파리 · 안드로이드 기본 브라우저)로 넘길 주소, 아니면 null (P-015, 2026-11-28).
+ * 카톡 안에서 구글 로그인을 시작하면 시작 기록은 카톡 쪽에 남고 구글 화면은 사파리로 넘어가, 돌아온 Firebase 처리 화면이
+ * "missing initial state"로 끊긴다. 로그인 버튼에서 넘기면 그동안 적은 주문서(탭·기기 보관함)가 카톡 쪽에 남아 잃는다 → 무엇을 적기 전에 넘긴다.
+ * tried = 이 카톡 창에서 이미 한 번 넘겼음 → 다시 넘기지 않는다 (카톡으로 돌아와 다시 눌러도 고리 없이, 그때는 로그인 화면의 "다른 브라우저로 열기").
+ * 인스타·네이버 등 다른 앱은 이번 범위 밖 (로그인 화면에서 그대로).
+ */
+export function kakaoHandoffUrl(ua: string, href: string, tried: boolean): string | null {
+  if (tried || inAppOf(ua) !== "kakao") return null;
+  return externalUrl("kakao", osOf(ua), href);
+}
+
+/**
  * 바깥 브라우저로 여는 주소. 없으면 null (그때는 주소 복사).
  * - 카카오톡: kakaotalk://web/openExternal?url=… (안드로이드·아이폰 모두)
  * - 라인: 주소에 openExternalBrowser=1
