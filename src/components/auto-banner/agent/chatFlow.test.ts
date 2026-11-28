@@ -1,0 +1,92 @@
+import { describe, expect, it } from "vitest";
+import { askOf, chatTurns, currentTurn, exampleRows, guessSituation, situationChips, type ChatState } from "./chatFlow";
+import { fillOf, menuExample, untouchedWord } from "../situationExamples";
+
+const base: ChatState = { personal: false, brief: { industry: "", situation: "", content: "", extra: {} }, name: "", photoCount: 0, skipped: new Set() };
+const at = (s: ChatState) => currentTurn(chatTurns(s), s, null).id;
+
+describe("대화 차례 (P-019)", () => {
+  it("처음은 무엇을 알릴까요 → 업종 → 홍보 → 가게 이름 → 확인", () => {
+    expect(at(base)).toBe("content");
+    const wrote = { ...base, brief: { ...base.brief, content: "해물 순두부찌개 새로 나왔어요" } };
+    expect(at(wrote)).toBe("industry");
+    const food = { ...wrote, brief: { ...wrote.brief, industry: "food" as const } };
+    expect(at(food)).toBe("situation");
+    const sit = { ...food, brief: { ...food.brief, situation: "food-new" } };
+    expect(at(sit)).toBe("name");
+    expect(at({ ...sit, name: "든든 국밥" })).toBe("confirm");
+  });
+
+  it("가입 때 고른 업종 · 저장한 가게 이름은 묻지 않고 넘어간다 (이어서 만들기도 멈춘 차례부터)", () => {
+    const known = { ...base, name: "든든 국밥", brief: { ...base.brief, industry: "food" as const, content: "점심 정식 8,000원" } };
+    expect(at(known)).toBe("situation");
+  });
+
+  it("꼭 적을 상황 칸이 있으면 그 칸을 하나씩 묻고, 알릴 내용은 선택", () => {
+    const s = { ...base, name: "든든 국밥", brief: { ...base.brief, industry: "food" as const, situation: "food-holiday" } };
+    // 알릴 내용을 "따로 없어요"로 넘기면 쉬는 날을 묻는다
+    const skipped = { ...s, skipped: new Set(["content" as const]) };
+    expect(at(skipped)).toBe("extra:off");
+    expect(askOf(currentTurn(chatTurns(skipped), skipped, null), skipped)).toBe("쉬는 날은 언제인가요?");
+    expect(askOf({ id: "content" }, s)).toBe("더 알릴 내용이 있나요?");
+    expect(at({ ...skipped, brief: { ...skipped.brief, extra: { off: "12월 24일" } } })).toBe("confirm");
+  });
+
+  it("사람 소개는 사진을 묻는다", () => {
+    const s = { ...base, name: "핏업 짐", brief: { ...base.brief, industry: "fitness" as const, situation: "fitness-staff", content: "새 트레이너" } };
+    expect(chatTurns(s).map((t) => t.id)).toContain("photo");
+    expect(at(s)).not.toBe("confirm");
+    expect(at({ ...s, photoCount: 1, brief: { ...s.brief, extra: { name: "김하늘" } } })).toBe("confirm");
+  });
+
+  it("개인은 업종 · 홍보 없이 알릴 내용 → 이름 → 확인", () => {
+    const p = { ...base, personal: true };
+    expect(chatTurns(p).map((t) => t.id)).toEqual(["content", "name", "confirm"]);
+    expect(askOf({ id: "name" }, p)).toBe("이름이나 활동명은 무엇인가요?");
+  });
+
+  it("고치는 차례(바꾸기)가 있으면 그 차례가 지금 차례", () => {
+    const done = { ...base, name: "든든 국밥", brief: { ...base.brief, industry: "food" as const, situation: "food-new", content: "해물 순두부찌개" } };
+    expect(currentTurn(chatTurns(done), done, "industry").id).toBe("industry");
+  });
+});
+
+describe("예시 줄 · 상황 칩", () => {
+  it("업종을 알면 그 업종 예시만, 이번 달 추천부터, 예시 글이 있는 상황만", () => {
+    const rows = exampleRows("food", 11);
+    expect(rows.length).toBeGreaterThan(0);
+    expect(rows.every((r) => r.situation.industry === "food" && r.text)).toBe(true);
+  });
+  it("업종을 모르면 열린 업종 예시 (누르면 업종도 골라짐)", () => {
+    const rows = exampleRows("", 11);
+    expect(new Set(rows.map((r) => r.situation.industry)).size).toBe(rows.length);
+  });
+  it("상황 칩은 이번 달 추천이 앞", () => {
+    const chips = situationChips("food", 12);
+    expect(chips[0].why).toBeTruthy();
+  });
+  it("적은 글로 상황을 짐작만 한다", () => {
+    expect(guessSituation("food", "12월 24일~26일 쉬어요")).toBe("food-holiday");
+    expect(guessSituation("food", "회식 20명 예약 받아요")).toBe("food-group");
+    expect(guessSituation("cafe", "크리스마스 케이크 예약")).toBe("cafe-order");
+    expect(guessSituation("food", "")).toBeNull();
+    expect(guessSituation("", "쉬어요")).toBeNull();
+  });
+});
+
+describe("빈칸 채우기 (P-018 D1 · D2 · D3)", () => {
+  it("신메뉴 예시 음식 = 상품 칸 견본 그림과 같은 해물 순두부찌개", () => {
+    expect(fillOf("food-new").text).toContain("해물 순두부찌개");
+  });
+  it("메뉴 칸 자리 글은 고른 상황 예시, 없으면 업종 공통", () => {
+    expect(menuExample("food-new", "food", "event")).toEqual({ name: "해물 순두부찌개", price: "9000" });
+    expect(menuExample("food-season", "food", "event").name).toBe("굴국밥");
+    expect(menuExample(undefined, "food", "event").name).toBe("돼지국밥");
+  });
+  it("예시 낱말을 하나도 안 고쳤으면 첫 낱말을 짚고, 고쳤으면 넘어간다", () => {
+    expect(untouchedWord("food-new", "해물 순두부찌개 새로 나왔어요")).toBe("해물 순두부찌개");
+    expect(untouchedWord("food-new", "감자 닭볶음탕 새로 나왔어요")).toBeNull();
+    expect(untouchedWord("food-lunch", "평일 점심 정식 9,000원 → 7,500원")).toBeNull();
+    expect(untouchedWord("food-delivery", "배달 돼요")).toBeNull();
+  });
+});

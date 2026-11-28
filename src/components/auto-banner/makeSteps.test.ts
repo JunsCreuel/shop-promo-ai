@@ -27,6 +27,13 @@ describe("만드는 과정 단계", () => {
     expect(at(null)).toEqual(["done:주문서 확인", "done:문구와 배치를 정했어요", "wait:디자인 작업"]);
   });
 
+  // P-018 B9: 손님이 사진·글을 고르는 동안은 "고르는 중" 차례 (시계는 MakeProgress 가 멈춰 둔다)
+  it("고르는 중: 사진 다음에 손님 차례가 보이고, 그리기는 대기", () => {
+    const s = states(makeSteps({ ...base, analyzing: false, analyzed: true, photoSet: "done", picking: "photo" }));
+    expect(s).toEqual(["done:주문서 확인", "done:문구와 배치를 정했어요", "done:사진 2장 완성", "ask:사진과 글 고르는 중", "wait:디자인 작업"]);
+    expect(states(makeSteps({ ...base, analyzing: false, analyzed: true, picking: "copy" }))[2]).toBe("ask:들어갈 글 고르는 중");
+  });
+
   it("그리는 중에는 장마다 상태와 진행 수", () => {
     const s = makeSteps({ ...base, analyzing: false, analyzed: true, slots: [{ name: "매거진 커버", state: "done" }, { name: "감성 사진", state: "loading" }, { name: "콜라주", state: "error" }, { name: "사진 콜라주", state: "loading" }] });
     expect(states(s)).toEqual(["done:주문서 확인", "done:문구와 배치를 정했어요", "doing:디자인 4가지 작업 중 (1/4)"]);

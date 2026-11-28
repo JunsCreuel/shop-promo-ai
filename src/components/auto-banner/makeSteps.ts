@@ -2,7 +2,8 @@
  * 만드는 과정 보여 주기 (2026-11-19 사용자 "사진을 생성하는 과정이 직관적으로 보였으면, 소비자를 남게 하는 요소가 될 수 있다").
  * 정해진 시간에 넘어가는 가짜 체크가 아니라, 화면이 실제로 받은 상태(분석 끝, 장마다 그림 도착·글자 검사 통과)로만 단계를 그린다.
  */
-export type StepState = "done" | "doing" | "wait" | "fail";
+/** ask = 손님이 고를 차례 (사진·글 고르기, B9 — 시계는 멈춰 있음) */
+export type StepState = "done" | "doing" | "wait" | "fail" | "ask";
 export type Step = { id: string; label: string; state: StepState; sub?: Step[] };
 export type SlotState = "loading" | "done" | "error";
 export type PhotoSetState = "loading" | "done" | "error";
@@ -16,6 +17,8 @@ export type MakeInput = {
   planFailed?: boolean;
   /** 사진 먼저 (음식점·카페 유료): 분석 뒤 글자 없는 사진 2장 — 같은 패널·같은 시계로 이어 보인다 (P-013 기다림, 병렬 없이 화면만). 사진 먼저가 아니면 null */
   photoSet?: PhotoSetState | null;
+  /** 손님이 고르는 중 (P-018 B9): photo = 사진과 글, copy = 들어갈 글. 고르는 동안은 시계를 멈춘다 */
+  picking?: "photo" | "copy" | null;
   /** 장마다 기법 이름과 상태 (그리기 전이면 null) */
   slots: { name: string; state: SlotState }[] | null;
 };
@@ -29,6 +32,7 @@ export function makeSteps(p: MakeInput): Step[] {
   if (p.photoSet === "loading") steps.push({ id: "photo", label: "사진 2장 만드는 중", state: "doing" });
   else if (p.photoSet === "done") steps.push({ id: "photo", label: "사진 2장 완성", state: "done" });
   else if (p.photoSet === "error") steps.push({ id: "photo", label: "사진을 만들지 못했어요", state: "fail" });
+  if (p.picking) steps.push({ id: "pick", label: p.picking === "photo" ? "사진과 글 고르는 중" : "들어갈 글 고르는 중", state: "ask" });
   if (!p.slots) {
     // 분석이 실패하면 새 엔진은 그리기를 시작하지 않는다 → "대기"로 남기지 않고 실패로 (P-013 점검: "디자인 작업 · 0:00"에서 멈춰 보였음)
     steps.push(p.planFailed ? { id: "draw", label: "디자인을 시작하지 못했어요", state: "fail" } : { id: "draw", label: "디자인 작업", state: "wait" });

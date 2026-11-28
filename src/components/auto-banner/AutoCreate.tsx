@@ -22,7 +22,8 @@ import { LOGIN_PATH } from "@/lib/auth/constants";
 import { clearPendingOrder, readPendingOrder, savePendingOrder } from "./pendingOrder";
 import { PhotoFirst } from "./PhotoFirst";
 import { menuHandoffQuery } from "@/components/menu-board/handoff";
-import { BriefForm, PERSONAL_SIZES } from "./BriefForm";
+import { CreateChat } from "./agent/CreateChat";
+import { PERSONAL_SIZES } from "./agent/goods";
 import { EMPTY_BRIEF, INDUSTRIES, briefSituationText, briefText, missingOf, ownCopy, shopForForm, type Brief, type IndustryId } from "./brief";
 import { FULL_SIZE_ASPECT, LOOK_INFO, briefLooks, draftFrom, fullCost, fullCount, gridItems, isFullSize, ownerLines, photoFirstLooks, pickTitle, type CustomerLook } from "./fullEngine";
 import { CLOSED_INDUSTRIES, situationById } from "./situations";
@@ -30,7 +31,6 @@ import { MakeProgress } from "./MakeProgress";
 import { makeSteps, type PhotoSetState, type SlotState } from "./makeSteps";
 import { FullResults, type FullJob } from "./FullResults";
 import { LivePreview } from "./LivePreview";
-import { StepBar } from "./StepBar";
 import { accountOf, makeUseLabel, remainLabel, usedTail, type Account } from "./usage";
 import { TRIAL_LOCK_LABEL, trialLocked } from "@/lib/credits/trialLock";
 import { firstShown, fullJobFromDesign } from "./fullSave";
@@ -194,7 +194,6 @@ export default function AutoCreate({ initialName = "", initialIndustry = "", per
   const [shop, setShop] = useState<ShopInput>(() => (draft ? { ...draft.shop, phone: draft.shop.phone || initialShop?.phone || "" } : null) ?? ({ ...(first ? mergeShop(EMPTY_SHOP, first) : EMPTY_SHOP), ...(initialName && !first?.shop.name ? { name: initialName } : {}), ...(initialShop?.phone && !first?.shop.phone ? { phone: initialShop.phone } : {}) }));
 
   const [parsed, setParsed] = useState<Parsed | null>(first);
-  const [optionsOpen, setOptionsOpen] = useState(false);
   const [fontFamily] = useState(() => canvasSansFamily());
   const [fontsTick, setFontsTick] = useState(0);
   const [ai, setAi] = useState<AiState>({ status: "idle" });
@@ -205,22 +204,30 @@ export default function AutoCreate({ initialName = "", initialIndustry = "", per
   const [mode, setMode] = useState<"shop" | "personal">(draft?.mode ?? (personal ? "personal" : "shop"));
   // 고르는 화면(넓은 주문서) → 만들기를 누르면 결과 화면. 내 디자인에서 열면 바로 결과 화면
   const [step, setStep] = useState<"form" | "result">(initialDesignId || resume ? "result" : "form");
-  // 주문서 1 무엇을 만들까요 · 2 무엇을 알릴까요 (2026-11-25 사용자 "지금 바로 3단계로", 3 = 만들기 뒤 사진·글 확인)
-  const [formStep, setFormStep] = useState<1 | 2>(loginBack || saved ? 2 : 1);
+  // 대화형 만들기 (P-019): 예전 1·2단계 대신 대화 차례 — 차례는 주문서 값에서 계산하므로 따로 두지 않는다. 새로 만들기를 누르면 key 로 대화를 새로
+  const [chatKey, setChatKey] = useState(0);
   useEffect(() => {
     if (loginBack) clearLoginReturn();
   }, [loginBack]);
-  const toTop = () => {
+  /** 새로 만들기: 적던 대화를 비운다 (가입 때 고른 업종 · 가게 이름 · 전화 · 주소는 그대로) */
+  function resetChat() {
+    setBrief((b) => ({ ...EMPTY_BRIEF, industry: b.industry, address: b.address }));
+    setShop((x) => ({ ...EMPTY_SHOP, name: x.name, phone: x.phone }));
+    setPhotos([]);
+    setMenuImages([]);
+    setMissing([]);
+    clearOrderDraft();
+    setChatKey((k) => k + 1);
     topRef.current?.scrollTo?.({ top: 0 });
     window.scrollTo({ top: 0 });
-  };
+  }
   useEffect(() => {
     if (step !== "form") return;
     const d = { shop, brief, mode, size: opt.sizes[0], purpose: opt.purpose };
     saveFormDraft(d);
-    // 이어서 만들기 (P-013 ②): 2단계까지 왔고 이 화면에서 아직 주문하지 않았으면 이 기기에 계정별로 (주문하면 runAi 가 지움)
-    if (owner && formStep === 2 && ai.status === "idle") saveOrderDraft(owner, d);
-  }, [shop, brief, mode, step, opt.sizes, opt.purpose, owner, formStep, ai.status]);
+    // 이어서 만들기 (P-013 ②): 대화를 시작했고(알릴 내용이나 홍보를 고름) 이 화면에서 아직 주문하지 않았으면 이 기기에 계정별로 (주문하면 runAi 가 지움)
+    if (owner && (brief.content.trim() || brief.situation) && ai.status === "idle") saveOrderDraft(owner, d);
+  }, [shop, brief, mode, step, opt.sizes, opt.purpose, owner, ai.status]);
   const [fill, setFill] = useState<{ busy: boolean; msg: string | null }>({ busy: false, msg: null });
   // 메뉴판·가격표·전단 사진 (AI 가 읽음, 배너에는 안 들어감)
   const [menuImages, setMenuImages] = useState<string[]>(() => loginBack?.docs ?? []);
@@ -243,7 +250,9 @@ export default function AutoCreate({ initialName = "", initialIndustry = "", per
   // 사진 먼저 단계에 있는 작업 (사진·글을 고르면 fullJob 으로 넘어가 그리기 시작)
   const [photoPrep, setPhotoPrep] = useState<{ job: FullJob; photos: boolean } | null>(() => (resume ? { job: resume.job, photos: resume.photos } : null));
   // 만드는 과정 보여 주기 (2026-11-19): 만들기를 누른 때·넣은 사진 장수·위에 보일 한 줄, 장마다 상태. 처음 만들기가 끝나면 멈춘다 (다시 그리기는 칸에서)
-  const [make, setMake] = useState<{ at: number; photos: number; summary: string } | null>(null);
+  // B9 (P-018, 2026-11-28 팀장 "사진 고르기에서 0:41 로 멈췄다가 디자인 단계에서 0부터 다시 셈"): 분석 → 사진 → 디자인을 한 시계로.
+  // 손님이 사진·글을 고르는 동안(pausedAt)은 "고르는 중"으로 멈춰 두고, 다 고르면 멈춘 자리부터 이어 센다
+  const [make, setMake] = useState<{ at: number; photos: number; summary: string; pausedAt?: number } | null>(null);
   const [slotStates, setSlotStates] = useState<SlotState[] | null>(null);
   // 사진 먼저의 사진 2장 (분석과 같은 패널·같은 시계로 이어 보임, P-013 기다림 — 병렬 없이 화면만, 차감 그대로)
   const [photoSet, setPhotoSet] = useState<PhotoSetState | null>(null);
@@ -386,6 +395,8 @@ export default function AutoCreate({ initialName = "", initialIndustry = "", per
         setFullJob(null);
         setPhotoPrep({ job, photos: photoFirst });
         setPhotoSet(photoFirst ? "loading" : null);
+        // 사진 먼저가 아니면 바로 "이 글로 만들까요?" = 손님 차례 → 시계를 멈춰 둔다 (B9)
+        if (!photoFirst) setMake((m) => (m ? { ...m, pausedAt: Date.now() } : m));
         // 나갔다 와도 이 단계부터 (P-008 R2)
         if (owner) savePendingOrder(owner, job, photoFirst);
       }
@@ -603,15 +614,6 @@ export default function AutoCreate({ initialName = "", initialIndustry = "", per
   function submit() {
     // 만드는 중에 조건 고치기로 왔으면 버튼은 만드는 중인 결과 화면으로 돌아가는 길
     if (generating) return setStep("result");
-    // 1단계 → 2단계: 가게 탭은 업종을 골라야 넘어간다
-    if (formStep === 1) {
-      const need = mode === "personal" || brief.industry ? [] : ["업종"];
-      setMissing(need);
-      if (need.length) return;
-      setFormStep(2);
-      toTop();
-      return;
-    }
     if (makeLocked) return;
     const miss = missingOf(shop, brief, photos.length, mode === "personal");
     setMissing(miss);
@@ -1148,47 +1150,30 @@ export default function AutoCreate({ initialName = "", initialIndustry = "", per
     const trial = Boolean(initialCredits && !initialCredits.unlimited && initialCredits.plan === "free");
     const sizeNow = opt.sizes[0] ?? "a2";
     return (
-      // 넓은 화면은 왼쪽 주문서 + 오른쪽 실시간 미리보기 (2026-11-19 사용자 선택)
+      // 대화형 만들기 (P-019 ①): 왼쪽(휴대폰은 전체) PROMO 대화 + 바닥 입력창. 넓은 화면 오른쪽은 아직 실시간 미리보기 (② 에서 디자인 예시 패널로)
       <div key="form" className="lg:h-full xl:flex">
-      <div ref={topRef} className="lg:h-full lg:overflow-y-auto xl:min-w-0 xl:flex-1">
-        <div className="mx-auto max-w-[1200px] px-5 pt-8 xl:px-10 xl:pt-10">
-          <div className="mb-8 flex flex-wrap items-end justify-between gap-3">
-            <h1 className="font-display text-xl font-bold xl:text-2xl">홍보물 만들기</h1>
-            <div className="flex items-center gap-4">
-              {(result || ai.status !== "idle" || research) && (
-                <button type="button" onClick={() => setStep("result")} className="text-sm font-semibold text-ink underline underline-offset-4">
-                  만든 결과 보기
-                </button>
-              )}
-              {credit}
-            </div>
-          </div>
-          {outOfCredits && <div className="mb-6">{outOfCredits}</div>}
-          {/* 2026-11-25 컨설팅: 첫 화면에서 쓴 문장이 주문서 아래쪽 "알릴 내용" 칸에만 들어가 이어진 걸 몰랐다 → 맨 위에 그대로, 누르면 그 칸으로 */}
-          {handoff?.text && brief.content.trim() && (
-            <button
-              type="button"
-              onClick={() => {
-                setFormStep(2);
-                window.setTimeout(() => {
-                  const el = document.querySelector<HTMLTextAreaElement>('textarea[aria-label="알릴 내용"]');
-                  el?.scrollIntoView({ behavior: "smooth", block: "center" });
-                  el?.focus({ preventScroll: true });
-                }, 0);
-              }}
-              className="press mb-6 block w-full rounded-card border border-line bg-subtle px-4 py-3 text-left hover:border-ink"
-            >
-              <span className="block text-xs text-muted">알릴 내용</span>
-              <span className="mt-0.5 line-clamp-2 block break-keep text-base font-semibold text-ink">{brief.content}</span>
-            </button>
-          )}
-          <BriefForm
-            step={formStep}
-            onStep={(n) => {
-              setFormStep(n);
-              setMissing([]);
-              toTop();
-            }}
+        <div ref={topRef} className="lg:h-full lg:overflow-y-auto xl:min-w-0 xl:flex-1">
+          <CreateChat
+            key={chatKey}
+            head={
+              <>
+                <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
+                  <h1 className="font-display text-xl font-bold xl:text-2xl">홍보물 만들기</h1>
+                  <div className="flex items-center gap-4">
+                    {(result || ai.status !== "idle" || research) && (
+                      <button type="button" onClick={() => setStep("result")} className="text-sm font-semibold text-ink underline underline-offset-4">
+                        만든 결과 보기
+                      </button>
+                    )}
+                    {credit}
+                    <button type="button" onClick={resetChat} className="press -mr-2 inline-flex h-11 items-center rounded-btn px-2 text-sm font-semibold text-body hover:bg-subtle hover:text-ink">
+                      새로 만들기
+                    </button>
+                  </div>
+                </div>
+                {outOfCredits && <div className="mb-6">{outOfCredits}</div>}
+              </>
+            }
             shop={shop}
             onShop={(patch) => setShop((x) => ({ ...x, ...patch }))}
             brief={brief}
@@ -1215,7 +1200,6 @@ export default function AutoCreate({ initialName = "", initialIndustry = "", per
             menuOpen={MENU_OPEN || Boolean(initialCredits?.unlimited)}
             couponOpen={COUPON_OPEN || Boolean(initialCredits?.unlimited)}
             cardsOpen={CARDS_OPEN || Boolean(initialCredits?.unlimited)}
-            staff={Boolean(initialCredits?.unlimited)}
             sizeLock={(id) => {
               if (!initialCredits || initialCredits.unlimited) return null;
               if (id === "cards") return cardsAllowed(initialCredits.plan) ? null : perkLabel("cards");
@@ -1233,8 +1217,6 @@ export default function AutoCreate({ initialName = "", initialIndustry = "", per
             onFill={() => void fillFromPhotos()}
             filling={fill.busy}
             fillMsg={fill.msg}
-            optionsOpen={optionsOpen}
-            onToggleOptions={() => setOptionsOpen((v) => !v)}
             options={
               <OptionsPanel
                 opt={opt}
@@ -1266,25 +1248,19 @@ export default function AutoCreate({ initialName = "", initialIndustry = "", per
             // ③ 2026-11-24 사용자 "생성을 2가지로 줄여 선택도 2가지로": 먼저 그리는 2개만 고름 (나머지 2개는 "2개 더"에서 업종 추천으로)
             maxLooks={firstShown(fullCount(trial, situationById(brief.situation)))}
           />
-          <div className="pb-24 pt-14">
-            {owner && <RecentWorks refresh={savedId} current={savedId ?? initialDesignId} kind="banner" />}
-          </div>
         </div>
-      </div>
-      <aside className="hidden border-l border-line-soft bg-subtle xl:block xl:h-full xl:w-[400px] xl:shrink-0 xl:overflow-y-auto 2xl:w-[460px]" aria-label="미리보기">
-        <LivePreview
-          size={sizeNow}
-          brief={brief}
-          shop={shop}
-          purpose={opt.purpose}
-          looks={briefLooks(brief.looks, fullCount(trial, situationById(brief.situation)), brief.industry, situationById(brief.situation)).slice(0, firstShown(fullCount(trial, situationById(brief.situation))))}
-          useLabel={formStep === 1 ? null : makeUse}
-          locked={makeLocked}
-          busy={generating}
-          label={formStep === 1 ? "다음" : "만들기"}
-          onSubmit={submit}
-        />
-      </aside>
+        <aside className="hidden border-l border-line-soft bg-subtle xl:block xl:h-full xl:w-[400px] xl:shrink-0 xl:overflow-y-auto 2xl:w-[460px]" aria-label="미리보기">
+          <LivePreview
+            size={sizeNow}
+            brief={brief}
+            shop={shop}
+            purpose={opt.purpose}
+            looks={briefLooks(brief.looks, fullCount(trial, situationById(brief.situation)), brief.industry, situationById(brief.situation)).slice(0, firstShown(fullCount(trial, situationById(brief.situation))))}
+            useLabel={makeUse}
+            locked={makeLocked}
+            busy={generating}
+          />
+        </aside>
       </div>
     );
   }
@@ -1316,6 +1292,7 @@ export default function AutoCreate({ initialName = "", initialIndustry = "", per
           <MakeProgress
             summary={make.summary}
             startedAt={make.at}
+            pausedAt={make.pausedAt}
             onRetry={submit}
             failMsg={ai.status === "error" ? ai.message : undefined}
             steps={makeSteps({
@@ -1325,25 +1302,29 @@ export default function AutoCreate({ initialName = "", initialIndustry = "", per
               analyzed: ai.status === "done",
               planFailed: ai.status === "error" || ai.status === "off",
               photoSet,
+              picking: make.pausedAt ? (photoPrep?.photos ? "photo" : "copy") : null,
               // ③ 처음 그리는 칸만, "2개 더"를 누르면 그 칸까지
               slots: fullJob ? fullJob.looks.slice(0, Math.max(firstShown(fullJob.looks.length), slotStates?.length ?? 0)).map((look, i) => ({ name: LOOK_INFO[look].name, state: slotStates?.[i] ?? "loading" })) : null,
             })}
           />
         )}
         {/* 3 확인 (사진·글 고르기) — 주문서의 1 고르기 · 2 내용 적기에 이어서 (2026-11-25 P-002) */}
-        {photoPrep && !fullJob && <StepBar now={3} total={3} />}
         {photoPrep && !fullJob && (
           <PhotoFirst
             key={photoPrep.job.id}
             job={photoPrep.job}
             withPhotos={photoPrep.photos}
-            onPhotoState={(s) => setPhotoSet(s === "skip" ? null : s)}
+            onPhotoState={(s) => {
+              setPhotoSet(s === "skip" ? null : s);
+              // 사진 2장이 나오면 손님이 고를 차례 → 시계를 멈춰 둔다 (B9)
+              if (s !== "skip") setMake((m) => (m && !m.pausedAt ? { ...m, pausedAt: Date.now() } : m));
+            }}
             onDone={(j) => {
               setPhotoPrep(null);
               // 그리기 시작 → 이어서 할 주문은 지운다 (그린 것은 내 디자인에 저장됨)
               clearPendingOrder();
-              // 그리기 시간은 사진·글을 고른 뒤부터
-              setMake((m) => (m ? { ...m, at: Date.now() } : m));
+              // 한 시계 (B9): 고르는 동안 멈춘 만큼 시작 시각을 늦춰, 멈춘 자리부터 이어 센다 (예전 = 여기서 0 부터 다시)
+              setMake((m) => (m ? { ...m, at: m.at + (m.pausedAt ? Date.now() - m.pausedAt : 0), pausedAt: undefined } : m));
               setFullJob(j);
             }}
           />

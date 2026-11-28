@@ -24,14 +24,23 @@ function Mark({ state }: { state: Step["state"] }) {
         !
       </span>
     );
+  // 손님 차례: 도는 표시 대신 가운데 점 (기다리는 게 아니라 고를 차례)
+  if (state === "ask")
+    return (
+      <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full border-2 border-ink" aria-hidden>
+        <span className="h-2 w-2 rounded-full bg-ink" />
+      </span>
+    );
   return <span className="h-5 w-5 shrink-0 rounded-full border-2 border-line" aria-hidden />;
 }
 
-const TEXT: Record<Step["state"], string> = { done: "text-body", doing: "font-semibold text-ink", wait: "text-faint", fail: "text-danger" };
+const TEXT: Record<Step["state"], string> = { done: "text-body", doing: "font-semibold text-ink", wait: "text-faint", fail: "text-danger", ask: "font-semibold text-ink" };
 
 /** onRetry: 문구·배치를 정하지 못해 그리기를 시작하지 못했을 때 "다시 시도" (P-013 점검: 시간이 0:00 에서 멈추고 다음 길이 없었음) */
-export function MakeProgress({ summary, startedAt, steps, onRetry, failMsg }: { summary: string; startedAt: number; steps: Step[]; onRetry?: () => void; failMsg?: string }) {
-  const running = steps.some((s) => s.state === "doing" || s.sub?.some((x) => x.state === "doing"));
+/** pausedAt: 손님이 사진·글을 고르는 동안 시계를 멈춘 시각 (P-018 B9: 분석 → 사진 → 디자인을 한 시계로, 고른 뒤에는 멈춘 자리부터) */
+export function MakeProgress({ summary, startedAt, pausedAt, steps, onRetry, failMsg }: { summary: string; startedAt: number; pausedAt?: number; steps: Step[]; onRetry?: () => void; failMsg?: string }) {
+  const paused = pausedAt !== undefined;
+  const running = !paused && steps.some((s) => s.state === "doing" || s.sub?.some((x) => x.state === "doing"));
   const planFailed = steps.some((s) => s.id === "plan" && s.state === "fail");
   const [now, setNow] = useState(() => Date.now());
   useEffect(() => {
@@ -49,7 +58,11 @@ export function MakeProgress({ summary, startedAt, steps, onRetry, failMsg }: { 
           <span className="truncate">{summary}</span>
         </span>
         <span className={`text-sm tabular-nums ${planFailed && !running ? "text-danger" : "text-muted"}`}>
-          {running ? (
+          {paused ? (
+            <>
+              고르는 중 · <b className="font-semibold text-ink">{elapsedLabel(pausedAt - startedAt)}</b>
+            </>
+          ) : running ? (
             <>
               만드는 중 · <b className="font-semibold text-ink">{elapsedLabel(now - startedAt)}</b>
             </>
@@ -70,7 +83,7 @@ export function MakeProgress({ summary, startedAt, steps, onRetry, failMsg }: { 
           </button>
         </div>
       )}
-      {running && (
+      {(running || paused) && (
         <ol className="space-y-0 border-t border-line-soft px-4 py-3">
           {steps.map((s, i) => (
             <li key={s.id} className="relative pb-3 last:pb-0">

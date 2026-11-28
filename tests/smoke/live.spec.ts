@@ -39,7 +39,9 @@ test.describe("로그인 없이", () => {
   test("만들기 화면은 로그인 없이 1단계가 열림", async ({ page }) => {
     await open(page, "/create");
     await expect(page).toHaveURL(/\/create(\?|$)/);
-    await expect(page.getByRole("heading", { name: /어떤 가게인가요|어떤 홍보인가요|무엇을 만들까요/ }).first()).toBeVisible();
+    // P-019 대화형 만들기: 첫 질문 + 바닥 입력창의 상품 · 디자인 칩
+    await expect(page.getByRole("heading", { name: /무엇을 알릴까요|어떤 가게인가요|어떤 홍보인가요|가게 이름은|이 내용으로 만들까요/ }).first()).toBeVisible();
+    await expect(page.getByRole("button", { name: /^상품 / })).toBeVisible();
   });
 
   for (const path of ["/designs", "/designs/abcdef123456", "/me", "/create/cards", "/create/blog", "/create/blog-photos", "/create/menu", "/create/photo-poster", "/create/coupon", "/create/event", "/banner", "/admin/stats", "/admin/rate", "/admin/event-eval", "/admin/showcase"]) {
@@ -113,19 +115,16 @@ test.describe("시험 계정으로", () => {
     expect(res.status(), `시험 로그인 실패: ${JSON.stringify(body)}`).toBe(200);
   });
 
-  // 2026-11-25 3단계: 1 고르기(업종·상품·홍보, 다음) → 2 내용 적기(가게 이름·알릴 내용, 만들기) → 3 확인.
-  // P-002: 고른 묶음은 한 줄 + "바꾸기"로 접힌다 (가입 질문에서 업종을 골랐으면 처음부터 접혀 있음)
-  test("홍보물 만들기 화면 (입력 양식)", async ({ page }) => {
+  // P-019 대화형 만들기 (2026-11-28): 무엇을 알릴까요 → 업종 → 홍보 → 가게 이름 → 확인. 보낸 답은 말풍선, 누르면 그 차례로 (만들기는 누르지 않음 — 그림 비용)
+  test("홍보물 만들기 화면 (대화)", async ({ page }) => {
     await open(page, "/create");
     await expect(page).toHaveURL(/\/create(\?|$)/);
-    // P-012 묶음 3 · P-013 묶음 D(상황 먼저): 업종을 이미 골랐으면 맨 위 칩("업종 ○○ 바꾸기")이고 큰 질문은 "어떤 홍보인가요?"
-    await expect(page.getByRole("heading", { name: /어떤 가게인가요|어떤 홍보인가요|무엇을 만들까요/ }).first()).toBeVisible();
-    const food = page.getByRole("button", { name: /^음식점/ });
-    if (await food.count()) await food.first().click();
-    await expect(page.getByRole("button", { name: "바꾸기" }).first()).toBeVisible();
-    await page.getByRole("button", { name: /^다음/ }).first().click();
-    await expect(page.getByLabel("가게 이름")).toBeVisible();
-    await expect(page.getByRole("button", { name: /^만들기/ }).first()).toBeVisible();
+    await expect(page.getByRole("heading", { name: "무엇을 알릴까요?" })).toBeVisible();
+    await page.getByLabel("알릴 내용").fill("점검 문구 평일 점심 정식 7,000원");
+    await page.getByRole("button", { name: "보내기" }).click();
+    await expect(page.getByRole("button", { name: /점검 문구 .* 바꾸기/ })).toBeVisible();
+    await expect(page.getByRole("heading", { name: /어떤 가게인가요|어떤 홍보인가요|가게 이름은|이 내용으로 만들까요/ })).toBeVisible();
+    await expect(page.getByRole("button", { name: /^상품 / })).toBeVisible();
   });
 
   test("내 디자인", async ({ page }) => {

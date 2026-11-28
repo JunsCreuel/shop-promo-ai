@@ -50,7 +50,7 @@ function previewDraft(shop: ShopInput, brief: Brief): DraftInput {
   return draftFrom(shop, { label: "", tag: "", titles: [], subs: [], points: [] }, [a, b.slice(0, 12)].filter(Boolean).join("\n"), briefSituationText(brief));
 }
 
-export function LivePreview(p: { size: string; brief: Brief; shop: ShopInput; purpose: Purpose; looks: CustomerLook[]; /** 만들기로 무엇이 한 번 줄어드는지 ("새 홍보물 1건 사용"). null = 1단계(다음은 쓰지 않음) · 관리자 */ useLabel: string | null; busy: boolean; /** 만들기를 누르기 전에 잠금 (무료 체험을 다 씀) */ locked?: boolean; /** 다음 · 만들기 (2026-11-25 3단계) */ label?: string; onSubmit: () => void }) {
+export function LivePreview(p: { size: string; brief: Brief; shop: ShopInput; purpose: Purpose; looks: CustomerLook[]; /** 만들기로 무엇이 한 번 줄어드는지 ("새 홍보물 1건 사용"). null = 1단계(다음은 쓰지 않음) · 관리자 */ useLabel: string | null; busy: boolean; /** 만들기를 누르기 전에 잠금 (무료 체험을 다 씀) */ locked?: boolean; /** 다음 · 만들기 (2026-11-25 3단계) */ label?: string; /** 없으면 만들기 버튼 없음 — 대화형 만들기(P-019)는 입력창의 만들기 하나 (주황 버튼은 한 화면에 하나) */ onSubmit?: () => void }) {
   const full = isFullSize(p.size);
   const draft = useMemo(() => (full ? fitDraft(p.size, previewDraft(p.shop, p.brief), p.brief.industry) : null), [full, p.size, p.shop, p.brief]);
   const aspect = full ? FULL_SIZE_ASPECT[p.size as keyof typeof FULL_SIZE_ASPECT] : "4:5";
@@ -157,9 +157,11 @@ export function LivePreview(p: { size: string; brief: Brief; shop: ShopInput; pu
           <span className="text-sm text-muted">{p.shop.name.trim() || "가게 이름"}</span>
           {p.useLabel && <span className="text-sm text-muted">{p.useLabel}</span>}
         </div>
-        <button type="button" onClick={p.onSubmit} disabled={p.busy || (p.locked && p.label !== "다음")} className="press h-14 w-full rounded-btn bg-brand-700 text-base font-semibold text-white hover:bg-brand-800 disabled:opacity-60">
-          {p.busy ? "만드는 중…" : (p.label ?? "만들기")}
-        </button>
+        {p.onSubmit && (
+          <button type="button" onClick={p.onSubmit} disabled={p.busy || (p.locked && p.label !== "다음")} className="press h-14 w-full rounded-btn bg-brand-700 text-base font-semibold text-white hover:bg-brand-800 disabled:opacity-60">
+            {p.busy ? "만드는 중…" : (p.label ?? "만들기")}
+          </button>
+        )}
       </div>
     </div>
   );

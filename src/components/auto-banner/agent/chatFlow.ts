@@ -1,0 +1,154 @@
+import type { Brief, IndustryId } from "../brief";
+import { formFor, monthPicks, situationById, situationsFor, type Situation, type SituationExtra } from "../situations";
+import { fillOf, inExamples } from "../situationExamples";
+import { withJosa } from "@/lib/shop/korean";
+
+/**
+ * 대화형 만들기의 차례 (P-019, 2026-11-28 대표 "Genspark 디자인 에이전트 같은 느낌", 안 = docs/design/ux-review-2026-11-26/agent-create.md 3장).
+ * 정해진 질문 순서 + 칩 (6장 질문 1 팀장 결정): 말은 우리가 쓴 문장, 대화마다 글 AI 를 부르지 않는다.
+ *
+ * 대화 기록은 따로 저장하지 않고 주문서 값에서 계산한다 — 차례 = 아직 안 채운 첫 칸.
+ * 그래서 "이어서 만들기"(P-013 ②)는 저장된 주문서만으로 멈춘 차례부터 열리고, 가입 질문에서 고른 업종 · 마이페이지 가게 이름은 묻지 않고 넘어간다.
+ * 글 칸은 입력창에서 보내야 주문서에 들어가서(보내기 전에는 입력창만 바뀜) 적는 도중에 차례가 넘어가지 않는다.
+ */
+export type TurnId = "content" | "industry" | "situation" | "photo" | "name" | "confirm" | `extra:${string}`;
+export type Turn = { id: Exclude<TurnId, `extra:${string}`> } | { id: `extra:${string}`; extra: SituationExtra };
+
+export type ChatState = {
+  personal: boolean;
+  brief: Pick<Brief, "industry" | "situation" | "content" | "extra">;
+  name: string;
+  photoCount: number;
+  /** 손님이 "따로 없어요" · "그 밖의 홍보"로 넘긴 차례 (이 화면에서만) */
+  skipped: ReadonlySet<TurnId>;
+};
+
+/** 고른 상황에만 있는 꼭 적을 칸 (brief.ts briefForm · missingOf 와 같은 칸) */
+function requiredExtras(b: ChatState["brief"]): SituationExtra[] {
+  return formFor(situationById(b.situation), b.industry).extras.filter((x) => x.required);
+}
+/** 꼭 적을 칸이 있으면 알릴 내용은 선택 (missingOf 와 같은 규칙) */
+export function contentOptional(b: ChatState["brief"]): boolean {
+  return requiredExtras(b).length > 0;
+}
+
+/** 이 주문에서 묻는 차례 (순서대로). 가게 = 알릴 내용 → 업종 → 상황 → (사람 소개) 사진 → 상황 칸 → 가게 이름 → 확인, 개인 = 알릴 내용 → 이름 → 확인 */
+export function chatTurns(s: ChatState): Turn[] {
+  if (s.personal) return [{ id: "content" }, { id: "name" }, { id: "confirm" }];
+  const sit = situationById(s.brief.situation);
+  const extras = requiredExtras(s.brief);
+  return [
+    { id: "content" },
+    { id: "industry" },
+    { id: "situation" },
+    ...(sit?.photoRequired ? [{ id: "photo" as const }] : []),
+    ...extras.map((x) => ({ id: `extra:${x.key}` as const, extra: x })),
+    { id: "name" },
+    { id: "confirm" },
+  ];
+}
+
+/** 그 차례를 채웠는지 (확인 차례는 늘 열려 있음) */
+export function turnFilled(t: Turn, s: ChatState): boolean {
+  if (s.skipped.has(t.id)) return true;
+  if ("extra" in t) return Boolean((s.brief.extra[t.extra.key] ?? "").trim());
+  switch (t.id) {
+    case "content":
+      return Boolean(s.brief.content.trim());
+    case "industry":
+      return Boolean(s.brief.industry);
+    case "situation":
+      return Boolean(s.brief.situation);
+    case "photo":
+      return s.photoCount > 0;
+    case "name":
+      return Boolean(s.name.trim());
+    case "confirm":
+      return false;
+  }
+}
+
+/** 지금 차례: 다시 고치는 차례(editing)가 있으면 그것, 아니면 안 채운 첫 차례 */
+export function currentTurn(turns: readonly Turn[], s: ChatState, editing: TurnId | null): Turn {
+  return (editing && turns.find((t) => t.id === editing)) || turns.find((t) => !turnFilled(t, s)) || turns[turns.length - 1];
+}
+
+/** PROMO 가 묻는 말 (한 번에 하나, 질문형 · 해요체, 설명 문장 없음 — CLAUDE.md 디자인 기준 · 카피 기준집) */
+export function askOf(t: Turn, s: ChatState): string {
+  if ("extra" in t) {
+    const label = t.extra.label.replace(/\s*\(.*\)$/, "");
+    return t.extra.date ? `${withJosa(label, "은/는")} 언제인가요?` : `${withJosa(label, "은/는")} 어떻게 되나요?`;
+  }
+  switch (t.id) {
+    case "content":
+      return s.brief.situation && contentOptional(s.brief) ? "더 알릴 내용이 있나요?" : "무엇을 알릴까요?";
+    case "industry":
+      return "어떤 가게인가요?";
+    case "situation":
+      return "어떤 홍보인가요?";
+    case "photo":
+      return "소개할 분 사진을 넣어 주세요";
+    case "name":
+      return s.personal ? "이름이나 활동명은 무엇인가요?" : "가게 이름은 무엇인가요?";
+    case "confirm":
+      return "이 내용으로 만들까요?";
+  }
+}
+
+/** 업종을 모를 때 첫 차례 예시 (열린 업종 하나씩 — 누르면 업종과 상황이 같이 골라짐) */
+const OPEN_EXAMPLES = ["food-lunch", "cafe-order", "fitness-trial"] as const;
+
+/** 첫 차례 "무엇을 알릴까요?" 아래 예시 줄: 그 업종의 이번 달 추천 상황부터, 예시 글이 있는 상황만 (빈칸 채우기 P-013) */
+export function exampleRows(industry: IndustryId | "", month: number, max = 3): { situation: Situation; text: string }[] {
+  const pool = industry
+    ? [...monthPicks(industry, month).map((p) => situationById(p.id)), ...situationsFor(industry)]
+    : OPEN_EXAMPLES.map((id) => situationById(id));
+  const out: { situation: Situation; text: string }[] = [];
+  for (const s of pool) {
+    if (!s || !inExamples(s.id) || out.some((x) => x.situation.id === s.id)) continue;
+    const text = fillOf(s.id).text;
+    if (text) out.push({ situation: s, text });
+    if (out.length >= max) break;
+  }
+  return out;
+}
+
+/** 상황 칩 순서: 이번 달 추천이 앞 (해자 2 "이번 달 만들 것"), 그다음 상황 표 순서 */
+export function situationChips(industry: IndustryId | "", month: number): { situation: Situation; why?: string }[] {
+  const picks = monthPicks(industry, month);
+  const all = situationsFor(industry);
+  return [...all].sort((a, b) => Number(picks.some((k) => k.id === b.id)) - Number(picks.some((k) => k.id === a.id))).map((x) => ({ situation: x, why: picks.find((k) => k.id === x.id)?.why }));
+}
+
+/**
+ * 적은 글로 상황 짐작 (agent-create.md 3장 "적은 글에 휴무 · 오픈 등이 있으면 골라 둔 채 보여 줌"). 골라 두기만 하고 정하지는 않는다.
+ * 순서 = 먼저 맞는 것 (회식 예약이 케이크 예약보다 앞, 휴무가 할인보다 앞).
+ */
+const GUESS: readonly [key: string, re: RegExp][] = [
+  ["holiday", /휴무|휴업|쉬어요|쉽니다|쉬는 날/],
+  ["move", /이전|옮겨/],
+  ["open", /오픈|새로 열|개업|문을 열|문 열/],
+  ["group", /회식|단체/],
+  ["order", /예약/],
+  ["delivery", /배달|포장/],
+  ["lunch", /점심|런치/],
+  ["stamp", /스탬프|도장|적립/],
+  ["membership", /회원권/],
+  ["pt", /PT|피티/i],
+  ["trial", /체험/],
+  ["challenge", /챌린지/],
+  ["timetable", /시간표/],
+  ["price", /가격표|메뉴판|가격 안내/],
+  ["sale", /할인|1\+1|%|세일|반값/],
+  ["limited", /한정/],
+  ["season", /한정|시즌|겨울|여름/],
+  ["new", /신메뉴|새로 나왔|출시|새 메뉴|시즌 음료/],
+  ["class", /수업|클래스|반 열|반을 열/],
+  ["goods", /원두|판매/],
+];
+export function guessSituation(industry: IndustryId | "", text: string): string | null {
+  if (!industry || !text.trim()) return null;
+  const ids = new Set(situationsFor(industry).map((s) => s.id));
+  for (const [key, re] of GUESS) if (re.test(text) && ids.has(`${industry}-${key}`)) return `${industry}-${key}`;
+  return null;
+}
