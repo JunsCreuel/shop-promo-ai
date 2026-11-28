@@ -313,12 +313,12 @@ export function CreateChat(p: Props) {
   const setMenu = (i: number, patch: Partial<MenuItem>) => p.onShop({ menus: p.shop.menus.map((m, j) => (j === i ? { ...m, ...patch } : m)) });
   const person = sit?.hero === "person";
 
-  // 가게 ↔ 개인 (2026-11-24 사용자): 가게 = 업종 · 상황, 개인 = 블로그 포스팅 사진 · 웹 배너 · 온라인 홍보물
+  // 가게 ↔ 개인 (2026-11-24 사용자): 가게 = 업종 · 상황, 개인 = 블로그 포스팅 사진 · 웹 배너 · 온라인 홍보물 · 고른 쪽 주황 (2026-11-29 대표 "가게 개인 여기를 주황 버튼으로")
   const toggle = p.onMode && (
     <div className={`mb-8 flex ${start ? "justify-center" : ""}`}>
       <div className="inline-flex gap-1 rounded-btn border border-line p-1" role="radiogroup" aria-label="만드는 사람">
         {([[false, "가게"], [true, "개인"]] as const).map(([v, label]) => (
-          <button key={label} type="button" role="radio" aria-checked={p.personal === v} onClick={() => p.onMode?.(v)} className={`press h-10 rounded-btn px-6 text-sm font-semibold ${p.personal === v ? "bg-ink text-white" : "text-body hover:bg-subtle"}`}>
+          <button key={label} type="button" role="radio" aria-checked={p.personal === v} onClick={() => p.onMode?.(v)} className={`press h-10 rounded-btn px-6 text-sm font-semibold ${p.personal === v ? "bg-brand-700 text-white" : "text-body hover:bg-subtle"}`}>
             {label}
           </button>
         ))}
