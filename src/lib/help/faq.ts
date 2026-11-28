@@ -4,7 +4,7 @@
  * 답변은 지금 실제로 되는 것만 쓴다 (요금·크레딧 숫자는 lib/credits/plans.ts 와 같게, 고칠 때 같이).
  * 손님 화면이라 "AI" 라는 말은 쓰지 않는다 (CLAUDE.md).
  */
-import { BLOG_PHOTOS_FREE, SUB_EXTRAS, SUB_PLANS, SUBS_SHOWN, FIRST_PRICE, SHOWN_PRICE_ITEMS, fmtWon, perkLabel, planCard } from "@/lib/credits/plans";
+import { SUB_EXTRAS, SUB_PLANS, SUBS_SHOWN, FIRST_PRICE, SHOWN_PRICE_ITEMS, fmtWon, planCard } from "@/lib/credits/plans";
 
 export type HelpSection = { title: string; body?: string[]; steps?: string[] };
 export type HelpArticle = { slug: string; cat: HelpCategoryId; q: string; updated: string; lead: string; sections: HelpSection[] };
@@ -36,7 +36,7 @@ export const HELP_ARTICLES: HelpArticle[] = [
     updated: N,
     lead: "가게 이름과 알릴 내용을 적으면 서로 다른 디자인이 나오는 홍보물 제작 서비스예요. 가격·전화번호는 적은 그대로 들어가요.",
     sections: [
-      { title: "만들 수 있는 것", body: ["포스터, 전단지, 웹 광고배너(가로 16:9), 인스타 피드(1:1), 메뉴판, 쿠폰(스탬프 적립 카드·할인권), 블로그 사진을 만들 수 있어요.", `인스타 카드뉴스 세트는 ${perkLabel("cards") === "유료 전용" ? "유료 요금제" : perkLabel("cards").replace(" 전용", "")}에서 만들 수 있어요.`] },
+      { title: "만들 수 있는 것", body: ["포스터, 전단지, 웹 광고배너(가로 16:9), 인스타 피드(1:1), 메뉴판, 쿠폰(스탬프 적립 카드·할인권)을 만들 수 있어요.", "블로그 사진과 인스타 카드배너는 준비 중이에요."] },
       { title: "이렇게 진행돼요", steps: ["만들 것을 고르고 가게 이름·업종·알릴 내용을 적어요.", "만들기를 누르면 디자인 2개가 나오고, 원하면 2개를 더 받아요.", "마음에 드는 디자인을 눌러 크게 보고 다운로드해요."] },
     ],
   },
@@ -104,7 +104,7 @@ export const HELP_ARTICLES: HelpArticle[] = [
     sections: [
       {
         title: "줄어드는 곳",
-        steps: ["새 홍보물 1건: 포스터·인스타 피드·웹 광고배너 (시안 2개 + 2개 더) · 휴무·시간표·가격표 같은 안내문 (시안 2개) · 전단지 (시안 4장 + 고른 시안 마무리)", "이 시안 다시 만들기: 한 장에 다시 만들기 1번", "글자·위치 수정하기: 한 장에 수정 1번 (한 번 연 장은 다시 열어도 줄지 않아요)", "말로 고치기 (전단지): 수정 1번", "사진 편집(배경 지우기 · 선명하게 · 스튜디오 사진으로): 한 번에 1번", `메뉴판 (음식점·카페, 시안 2개) · 쿠폰 (같은 쿠폰은 처음 다운로드 때 한 번만) · 블로그 사진 (정보성 글을 읽고 사진 ${BLOG_PHOTOS_FREE}장까지): 1번`, "인쇄용 고화질: 디자인 하나에 1번으로 3번까지 받아요 (그 뒤 한 번에 1번)", "편집기에서 직접 고치기·다운로드: 줄지 않아요"],
+        steps: ["새 홍보물 1건: 포스터·인스타 피드·웹 광고배너 (시안 2개 + 2개 더) · 휴무·시간표·가격표 같은 안내문 (시안 2개) · 전단지 (시안 4장 + 고른 시안 마무리)", "이 시안 다시 만들기: 한 장에 다시 만들기 1번", "글자·위치 수정하기: 한 장에 수정 1번 (한 번 연 장은 다시 열어도 줄지 않아요)", "말로 고치기 (전단지): 수정 1번", "사진 편집(배경 지우기 · 선명하게 · 스튜디오 사진으로): 한 번에 1번", `메뉴판 (음식점·카페, 시안 2개) · 쿠폰 (같은 쿠폰은 처음 다운로드 때 한 번만): 1번`, "인쇄용 고화질: 디자인 하나에 1번으로 3번까지 받아요 (그 뒤 한 번에 1번)", "편집기에서 직접 고치기·다운로드: 줄지 않아요"],
       },
       { title: "실패했을 때", body: ["만들다가 실패하거나 글자 확인을 통과하지 못하면 그 몫의 횟수를 돌려 드려요."] },
     ],

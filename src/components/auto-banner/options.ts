@@ -61,9 +61,9 @@ function editedName(id: string): string {
 }
 /** 내 디자인에만 나오는 안쪽 규격 이름을 손님 말로 (2026-11-25 컨설팅: 카드뉴스가 "card45"로 보였음). 모르는 이름은 "홍보물" */
 const SAVED_SIZE_NAME: Record<string, string> = {
-  card45: "카드뉴스 · 인스타 세로 4:5",
-  card11: "카드뉴스 · 인스타 1:1",
-  cards: "카드뉴스",
+  card45: "인스타 카드배너 · 세로 4:5",
+  card11: "인스타 카드배너 · 1:1",
+  cards: "인스타 카드배너",
   banner5000: "현수막",
   blogphoto: "블로그 사진",
   coupon: "쿠폰",
