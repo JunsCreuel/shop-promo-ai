@@ -18,6 +18,8 @@ import { LookGrid, nextLooks } from "./LookGrid";
 import { DESIGN_PANEL_ID, wideScreen } from "./DesignPanel";
 import { carryFrom, mergeCarry, priceLiteral, priceText, syncContent, type BoundKey, type Carry } from "./carryOver";
 import { UNDERSTAND_MAX, type Understood } from "./understandCheck";
+import { autoPlan, autoResult, wantsAuto } from "./autoFill";
+import { toPosterLine } from "../posterLine";
 import { askOf, chatTurns, contentOptional, currentTurn, exampleRows, guessSituation, situationChips, startExamples, type ChatState, type Turn, type TurnId } from "./chatFlow";
 
 /**
@@ -99,6 +101,8 @@ export function CreateChat(p: Props) {
   const [reading, setReading] = useState(false);
   const [fixes, setFixes] = useState<{ from: string; to: string }[]>([]);
   const [openRow, setOpenRow] = useState<string | null>(null);
+  // "알아서 정해 주세요" (P-023): 업종 · 홍보를 고르면 표의 틀을 보여 주고(ok 전) 사실만 하나씩 묻는다(answers)
+  const [auto, setAuto] = useState<{ on: boolean; ok: boolean; answers: Record<string, string> }>({ on: false, ok: false, answers: {} });
   // 글 AI 답이 온 뒤에는 그때의 주문서 값으로 채운다 (기다리는 동안 바뀐 값을 덮지 않게)
   const latest = useRef(p);
   useEffect(() => {
@@ -116,6 +120,9 @@ export function CreateChat(p: Props) {
   const bound = useRef<Partial<Record<BoundKey, { value: string; text: string }>>>({});
 
   const sit = situationById(p.brief.situation);
+  const plan = auto.on && sit ? autoPlan(sit.id, sit.label, p.brief.industry || sit.industry, formFor(sit, p.brief.industry || sit.industry)) : null;
+  const autoPropose = plan !== null && !auto.ok;
+  const autoAsk = plan && auto.ok ? (plan.asks.find((a) => !(a.id in auto.answers)) ?? null) : null;
   const state: ChatState = { personal: p.personal, brief: p.brief, name: p.shop.name, photoCount: p.photos.length, skipped };
   const turns = chatTurns(state);
   const cur = currentTurn(turns, state, editing);
@@ -130,11 +137,11 @@ export function CreateChat(p: Props) {
   // 고른 예시는 줄에 남겨 둔다 (예시를 누르면 업종이 정해져 줄이 그 업종 예시로 바뀌어도 고른 것이 보이게)
   const rows = p.personal ? [] : withChosen(exampleRows(p.brief.industry, month), sit);
   const optional = !p.personal && Boolean(sit) && contentOptional(p.brief);
-  const isText = !reading && fixes.length === 0 && (cur.id === "content" || cur.id === "name" || "extra" in cur);
+  const isText = !reading && fixes.length === 0 && !autoPropose && (autoAsk !== null || cur.id === "content" || cur.id === "name" || "extra" in cur);
 
   // 입력창 글은 차례마다 새로 (보내기 전에는 주문서에 들어가지 않음 — 적는 도중에 차례가 넘어가지 않게)
-  const turnKey = `${cur.id}|${editing ?? ""}`;
-  const initialDraft = () => ("extra" in cur ? (p.brief.extra[cur.extra.key] ?? "") : cur.id === "content" ? p.brief.content || (sit ? prefillOf(sit) : "") : cur.id === "name" ? p.shop.name : "");
+  const turnKey = `${cur.id}|${editing ?? ""}|${autoPropose ? "propose" : (autoAsk?.id ?? "")}`;
+  const initialDraft = () => (autoAsk ? "" : "extra" in cur ? (p.brief.extra[cur.extra.key] ?? "") : cur.id === "content" ? p.brief.content || (sit ? prefillOf(sit) : "") : cur.id === "name" ? p.shop.name : "");
   const [draftKey, setDraftKey] = useState(turnKey);
   const [draft, setDraft] = useState(initialDraft);
   if (draftKey !== turnKey) {
@@ -177,7 +184,10 @@ export function CreateChat(p: Props) {
   /** 알릴 내용의 메뉴 · 가격 · 날짜 · 혜택 · 인원을 뒤 칸에 채워 둔다 (이미 적은 칸은 그대로, carryOver.ts) */
   function applyCarry(content: string, situationId: string | undefined, industry: IndustryId | "") {
     if (!content.trim()) return;
-    const c = carryFrom(situationId, content);
+    fillWith(carryFrom(situationId, content), situationId, industry);
+  }
+  /** 옮길 값(c)을 뒤 칸에 채우고 알릴 내용과 묶는다 (이미 적은 칸은 그대로) */
+  function fillWith(c: Carry, situationId: string | undefined, industry: IndustryId | "") {
     const m = mergeCarry(c, carried.current, p.shop, p.brief.extra, formFor(situationById(situationId), industry));
     carried.current = c;
     bindFilled(m.filled, c);
@@ -256,6 +266,41 @@ export function CreateChat(p: Props) {
     if (Object.keys(shopPatch).length) q.onShop(shopPatch);
     if (u.fixes?.length) setFixes(u.fixes);
   }
+  /** "알아서 정해 주세요" 시작: 알릴 내용은 비워 두고 업종 · 홍보로 */
+  function startAuto() {
+    setAuto({ on: true, ok: false, answers: {} });
+    skip("content");
+    setDraft("");
+    done();
+  }
+  /** 직접 쓸게요 · 홍보를 안 고름: 알릴 내용 차례로 돌아감 */
+  function stopAuto() {
+    setAuto({ on: false, ok: false, answers: {} });
+    setSkipped((v) => {
+      const n = new Set(v);
+      n.delete("content");
+      return n;
+    });
+  }
+  function answerAuto(id: string, value: string) {
+    const answers = { ...auto.answers, [id]: value };
+    if (!plan || plan.asks.some((a) => !(a.id in answers))) return setAuto({ ...auto, answers });
+    // 다 받음: 틀에 답을 넣은 한 줄 = 알릴 내용, 메뉴 · 혜택 칸도 (지어 넣은 것 없음 — 모두 손님 답)
+    const r = autoResult(plan, answers);
+    p.onBrief({ content: r.content });
+    stopAuto();
+    // 답한 메뉴 · 가격 · 혜택을 같은 규칙으로 뒤 칸에 (글 속 낱말과 묶기 포함)
+    fillWith(
+      {
+        ...carryFrom(p.brief.situation, r.content),
+        ...(r.menu?.name ? { menuName: r.menu.name, nameText: r.menu.name } : {}),
+        ...(r.menu?.price ? { price: r.menu.price, priceText: priceLiteral(r.content, r.menu.price) } : {}),
+        ...(r.benefit ? { benefit: r.benefit } : {}),
+      },
+      p.brief.situation,
+      p.brief.industry,
+    );
+  }
   /** 오타 확인 ("혹시 '쯔유'인가요?"): 맞아요 = 글 · 가게 이름 · 메뉴 이름의 그 낱말을 바꿈, 그대로 = 두기. 손님이 고른 값만 쓴다 */
   function resolveFix(ok: boolean) {
     const f = fixes[0];
@@ -317,7 +362,17 @@ export function CreateChat(p: Props) {
 
   function send() {
     const text = draft.trim();
+    if (autoAsk) {
+      if (text) answerAuto(autoAsk.id, text);
+      return;
+    }
     if (cur.id === "content") {
+      // "모르겠어 · 알아서 해 줘": 글은 넣지 않고 업종 · 홍보부터 (그 글에 업종이 있으면 문답 읽기로 채움)
+      if (p.understand && text && wantsAuto(text)) {
+        startAuto();
+        void readText(text);
+        return;
+      }
       if (!text) {
         if (!optional) return;
         skip("content");
@@ -389,7 +444,7 @@ export function CreateChat(p: Props) {
   const industryLabel = INDUSTRY_TILES.find((i) => !i.later && (i.members as readonly string[]).includes(p.brief.industry))?.label ?? INDUSTRIES.find((i) => i.id === p.brief.industry)?.label ?? "";
 
   function answerOf(t: Turn): string {
-    if (skipped.has(t.id)) return t.id === "situation" ? "그 밖의 홍보" : "따로 없어요";
+    if (skipped.has(t.id)) return t.id === "situation" ? "그 밖의 홍보" : t.id === "content" && auto.on ? "알아서 정해 주세요" : "따로 없어요";
     if ("extra" in t) return p.brief.extra[t.extra.key] ?? "";
     switch (t.id) {
       case "content":
@@ -441,9 +496,10 @@ export function CreateChat(p: Props) {
   const soonGoods: { name: string }[] = p.personal ? personalGoods.filter(({ g }) => isSoon(g)) : CHAT_GOODS.filter((g) => isSoon(g) && !(p.brief.industry && g.hideFor?.includes(p.brief.industry as IndustryId)));
 
   const confirm = cur.id === "confirm";
-  const leftWords = cur.id === "content" ? fillOf(p.brief.situation).words.filter((w) => draft.includes(w)) : [];
-  const canSend = cur.id === "content" ? Boolean(draft.trim()) || optional : Boolean(draft.trim());
-  const placeholder = "extra" in cur ? cur.extra.placeholder : cur.id === "name" ? (p.personal ? "예) 김지은 · 활동명" : `예) ${ex.name}`) : cur.id === "content" ? "알릴 내용" : "";
+  const overlay = reading || fixes.length > 0 || autoPropose || autoAsk !== null;
+  const leftWords = cur.id === "content" && !autoAsk ? fillOf(p.brief.situation).words.filter((w) => draft.includes(w)) : [];
+  const canSend = autoAsk ? Boolean(draft.trim()) : cur.id === "content" ? Boolean(draft.trim()) || optional : Boolean(draft.trim());
+  const placeholder = autoAsk ? autoAsk.placeholder : "extra" in cur ? cur.extra.placeholder : cur.id === "name" ? (p.personal ? "예) 김지은 · 활동명" : `예) ${ex.name}`) : cur.id === "content" ? "알릴 내용" : "";
   const form = formFor(sit, p.brief.industry);
   const menuEx = menuExample(p.brief.situation, p.brief.industry, p.purpose);
   const setMenu = (i: number, patch: Partial<MenuItem>) => {
@@ -561,7 +617,8 @@ export function CreateChat(p: Props) {
   const cardRows: { key: string; label: string; value: string; onClick: () => void; open?: boolean; body?: ReactNode }[] = [
     { key: "goods", label: "만들 것", value: goodName, onClick: () => setSheet("goods") },
     ...(p.personal ? [] : [{ key: "situation", label: "홍보", value: sit?.label ?? (skipped.has("situation") ? "그 밖의 홍보" : ""), onClick: () => setEditing("situation") }]),
-    { key: "content", label: "알릴 내용", value: p.brief.content, onClick: () => setEditing("content") },
+    // 포스터에는 문장을 넣지 않는다 (P-026): 사장님이 문장으로 적어도 카드에는 들어갈 이름꼴로 (그림 쪽도 같은 toPosterLine)
+    { key: "content", label: "넣을 글", value: toPosterLine(p.brief.content), onClick: () => setEditing("content") },
     ...form.extras
       .filter((x) => x.required || (p.brief.extra[x.key] ?? "").trim())
       .map((x) => ({
@@ -652,10 +709,10 @@ export function CreateChat(p: Props) {
                 setNudgeOn(false);
               }}
               onKeyDown={onKey}
-              rows={start ? 3 : cur.id === "content" || ("extra" in cur && cur.extra.lines) ? 2 : 1}
+              rows={start ? 3 : !autoAsk && (cur.id === "content" || ("extra" in cur && cur.extra.lines)) ? 2 : 1}
               maxLength={cur.id === "name" ? 40 : "extra" in cur ? 200 : 800}
               placeholder={placeholder}
-              aria-label={"extra" in cur ? cur.extra.label : cur.id === "name" ? (p.personal ? "이름·활동명" : "가게 이름") : "알릴 내용"}
+              aria-label={autoAsk ? autoAsk.ask : "extra" in cur ? cur.extra.label : cur.id === "name" ? (p.personal ? "이름·활동명" : "가게 이름") : "알릴 내용"}
               aria-invalid={nudgeOn && cur.id === "content"}
               // 포커스는 입력창 테두리(ink)가 보여 준다 — 전역 :focus-visible 주황 외곽선이 겹치지 않게
               style={{ outline: "none" }}
@@ -682,7 +739,8 @@ export function CreateChat(p: Props) {
           </div>
         </div>
         {/* 확인 차례: 누르기 전에 무엇이 한 번 줄어드는지 (카피 기준집 4장 "비용 드는 버튼은 누르기 전 대상·수량·추가 비용") */}
-        {confirm && (
+        {/* 글 읽는 중 · 오타 확인 · "이렇게 넣을까요?" · 빈칸 묻는 동안에는 만들기를 숨김 (주황 버튼은 한 차례에 하나) */}
+        {confirm && !overlay && (
           <div className="flex items-center justify-between gap-3 border-t border-line-soft px-3 py-3">
             <p className="min-w-0 truncate text-sm text-muted">{[goodName, p.useLabel].filter(Boolean).join(" · ")}</p>
             <button
@@ -716,14 +774,22 @@ export function CreateChat(p: Props) {
               <GoodsRow goods={rowGoods} chosen={p.size} industry={p.brief.industry} onPick={pickGoods} onPreview={(id) => { setPreview(id); setSheet("preview"); }} />
             </div>
             {startCards}
-            {optional && (
-              <div className="mt-6 flex justify-center">
-                <Chip on={false} onClick={() => {
-                    skip("content");
-                    done();
-                  }}>
-                  따로 없어요
-                </Chip>
+            {(optional || (p.understand && !p.personal)) && (
+              <div className="mt-6 flex flex-wrap justify-center gap-2">
+                {optional && (
+                  <Chip on={false} onClick={() => {
+                      skip("content");
+                      done();
+                    }}>
+                    따로 없어요
+                  </Chip>
+                )}
+                {/* "알아서 정해 주세요" (P-023): 넣을 글 틀은 PROMO 가 표에서 고르고, 사실만 묻는다 */}
+                {p.understand && !p.personal && (
+                  <Chip on={false} onClick={startAuto}>
+                    알아서 정해 주세요
+                  </Chip>
+                )}
               </div>
             )}
           </section>
@@ -765,6 +831,60 @@ export function CreateChat(p: Props) {
                 <span className="inline-block h-4 w-4 animate-spin rounded-full border-2 border-brand-100 border-t-brand-500" aria-hidden />
                 PROMO가 읽는 중
               </p>
+            ) : autoPropose && plan ? (
+              // "이렇게 넣을까요?" (P-023 알아서 정해 주세요): 표의 틀 — 빈칸은 손님에게 물을 사실
+              <section ref={curRef} key="auto-propose" className="scroll-mt-20 pt-10" aria-live="polite">
+                <h2 className="font-display text-xl font-bold leading-snug text-ink xl:text-2xl">이렇게 넣을까요?</h2>
+                {/* 줄마다: 큰 글(표의 틀) · 메뉴(메뉴 칸이 있는 홍보) · 혜택(있으면). 빈칸 = 물어볼 사실 */}
+                <dl className="mt-6 divide-y divide-line-soft rounded-card border border-line-soft bg-white">
+                  <div className="px-4 py-3">
+                    <dt className="text-sm text-muted">큰 글</dt>
+                    <dd className="mt-1 flex flex-wrap items-center gap-x-1.5 gap-y-2 text-lg font-bold text-ink">
+                      {plan.parts.map((part, i) => (typeof part === "string" ? <span key={i}>{part.trim()}</span> : <Blank key={i}>{part.blank}</Blank>))}
+                    </dd>
+                  </div>
+                  {plan.menuPrice && (
+                    <div className="px-4 py-3">
+                      <dt className="text-sm text-muted">{formFor(sit, p.brief.industry).menus ?? "메뉴"}</dt>
+                      <dd className="mt-1 flex flex-wrap items-center gap-2">
+                        <Blank>{plan.parts.find((x): x is { blank: string; ask: string } => typeof x !== "string")?.blank ?? "메뉴 이름"}</Blank>
+                        <Blank>가격</Blank>
+                      </dd>
+                    </div>
+                  )}
+                  {plan.asks.some((a) => a.kind === "benefit") && (
+                    <div className="px-4 py-3">
+                      <dt className="text-sm text-muted">혜택</dt>
+                      <dd className="mt-1 flex flex-wrap items-center gap-2">
+                        <Blank>있으면</Blank>
+                      </dd>
+                    </div>
+                  )}
+                </dl>
+                <div className="mt-6 flex flex-wrap gap-2">
+                  <Chip on={false} onClick={() => setAuto({ ...auto, ok: true })}>
+                    좋아요
+                  </Chip>
+                  <Chip on={false} onClick={() => {
+                      stopAuto();
+                      setEditing("content");
+                    }}>
+                    직접 쓸게요
+                  </Chip>
+                </div>
+              </section>
+            ) : autoAsk ? (
+              // 빈칸 사실 묻기 — 답은 바닥 입력창으로
+              <section ref={curRef} key={`auto-${autoAsk.id}`} className="scroll-mt-20 pt-10" aria-live="polite">
+                <h2 className="font-display text-xl font-bold leading-snug text-ink xl:text-2xl">{autoAsk.ask}</h2>
+                {autoAsk.optional && (
+                  <div className="mt-6">
+                    <Chip on={false} onClick={() => answerAuto(autoAsk.id, "")}>
+                      따로 없어요
+                    </Chip>
+                  </div>
+                )}
+              </section>
             ) : fixes.length > 0 ? (
               // 오타 확인 (P-023): 말없이 고치지 않고 묻는다
               <section className="pt-10" aria-live="polite">
@@ -848,6 +968,7 @@ export function CreateChat(p: Props) {
                   }}
                   onNone={() => {
                     skip("situation");
+                    if (auto.on) stopAuto();
                     done();
                   }} />}
 
@@ -1040,6 +1161,11 @@ function SituationPick({ industry, month, chosen, guess, onPick, onNone }: { ind
       </div>
     </div>
   );
+}
+
+/** "이렇게 넣을까요?"의 빈칸 (물어볼 사실): 점선 알약 · muted 글자 — 바꿀 낱말 칩과 같은 꼴 */
+function Blank({ children }: { children: ReactNode }) {
+  return <span className="inline-flex h-9 items-center rounded-full border border-dashed border-line bg-white px-3 text-sm font-semibold text-muted">{children}</span>;
 }
 
 /** 고르는 칩 (DESIGN.md 칩: 알약 · 높이 40 · 고르면 ink 바탕) */

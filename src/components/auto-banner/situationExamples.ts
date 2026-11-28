@@ -10,35 +10,36 @@ import { exampleDateClash, type Situation } from "./situations";
  * menu = 그 상황에 맞는 메뉴 칸 자리 글 [이름, 가격] (P-018 D1: 업종 공통 "돼지국밥 9000"이 고른 상황과 안 맞았음). 없으면 업종 공통 예시.
  * 음식점 신메뉴는 상품 칸 견본 그림(looks/food/darktable · situations/food-new = 해물 순두부찌개 9,000원)과 같은 음식 (P-018 D2).
  * 예시 숫자는 예시일 뿐이라 주문에 그대로 옮기지 않는다 (untouchedWord 로 한 번 짚는다).
+ * 줄은 문장이 아니라 포스터에 들어갈 이름꼴로 (P-026, 2026-11-29 대표 "포스터에는 문장을 넣지 마 — 새로 나왔어요 · ~해요 · ~에요"): "신메뉴 [해물 순두부찌개]" · "[11월 30일] 오픈" · "[12월 24일~26일] 휴무".
  */
 const EXAMPLES: Readonly<Record<string, { line: string; menu?: readonly [string, string] }>> = {
-  "food-new": { line: "[해물 순두부찌개] 새로 나왔어요", menu: ["해물 순두부찌개", "9000"] },
+  "food-new": { line: "신메뉴 [해물 순두부찌개]", menu: ["해물 순두부찌개", "9000"] },
   "food-sale": { line: "[신메뉴] 첫 주 [20%] 할인", menu: ["해물 순두부찌개", "9000"] },
   // 2026-11-25 P-002 측정: "점심 할인"을 만들려는 사장님이 할인이라는 말이 있는 "신메뉴 할인"과 사이에서 멈칫 → 예시에 할인이 보이게
   "food-lunch": { line: "평일 점심 [정식] [9,000원] → [8,000원]", menu: ["점심 정식", "8000"] },
-  "food-group": { line: "회식 [20명]까지 예약 받아요", menu: ["회식 코스", "35000"] },
-  "food-open": { line: "[11월 30일] 새로 열어요" },
+  "food-group": { line: "회식 [20명]까지 예약 가능", menu: ["회식 코스", "35000"] },
+  "food-open": { line: "[11월 30일] 오픈" },
   "food-season": { line: "겨울 한정 [굴국밥]", menu: ["굴국밥", "11000"] },
   "food-delivery": { line: "" },
   "food-price": { line: "" },
-  "food-holiday": { line: "[12월 24일~26일] 쉬어요" },
+  "food-holiday": { line: "[12월 24일~26일] 휴무" },
   "cafe-new": { line: "겨울 한정 [유자 에이드]", menu: ["유자 에이드", "6000"] },
-  "cafe-limited": { line: "주말에만 굽는 [치즈케이크]", menu: ["치즈케이크", "6500"] },
+  "cafe-limited": { line: "주말 한정 [치즈케이크]", menu: ["치즈케이크", "6500"] },
   "cafe-sale": { line: "[아메리카노] 1+1", menu: ["아메리카노", "4500"] },
-  "cafe-open": { line: "[12월 1일] 새로 열어요" },
+  "cafe-open": { line: "[12월 1일] 오픈" },
   "cafe-order": { line: "[크리스마스 케이크] 예약", menu: ["크리스마스 케이크", "38000"] },
-  "cafe-goods": { line: "[원두 200g] 판매해요", menu: ["원두 200g", "15000"] },
-  "cafe-stamp": { line: "[10잔] 마시면 [1잔] 무료" },
+  "cafe-goods": { line: "[원두 200g] 판매", menu: ["원두 200g", "15000"] },
+  "cafe-stamp": { line: "[10잔] 적립 시 [1잔] 무료" },
   "cafe-price": { line: "" },
-  "cafe-holiday": { line: "[12월 24일~26일] 쉬어요" },
+  "cafe-holiday": { line: "[12월 24일~26일] 휴무" },
   "fitness-membership": { line: "[3개월] 회원권 할인", menu: ["3개월 회원권", "180000"] },
   // 사람 소개는 예시 대신 "소개할 분 사진이 꼭 필요해요" — 누르기 전에 알아야 할 조건이라
-  "fitness-class": { line: "저녁 [필라테스반] 열어요", menu: ["필라테스반 주 2회", "160000"] },
+  "fitness-class": { line: "저녁 [필라테스반] 개설", menu: ["필라테스반 주 2회", "160000"] },
   "fitness-trial": { line: "체험 수업 [1회] 무료", menu: ["1개월 회원권", "70000"] },
   "fitness-timetable": { line: "" },
   "fitness-pt": { line: "PT [10회] 첫 달 할인", menu: ["PT 10회", "500000"] },
   "fitness-challenge": { line: "[30일] 챌린지 모집", menu: ["30일 챌린지", "99000"] },
-  "fitness-holiday": { line: "[12월 24일~26일] 쉬어요" },
+  "fitness-holiday": { line: "[12월 24일~26일] 휴무" },
   "fitness-move": { line: "" },
 };
 

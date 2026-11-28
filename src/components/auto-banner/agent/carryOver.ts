@@ -1,11 +1,12 @@
 import type { MenuItem, ShopInput } from "../options";
 import type { SituationForm } from "../situations";
 import { exampleMenuOf, fillOf } from "../situationExamples";
+import { toPosterLine } from "../posterLine";
 
 /**
  * 같은 것을 두 번 묻지 않기 (P-023 1단계, 2026-11-29 대표 "처음부터 메뉴 가격 떠서 가격을 적었어. 근데 나중에 상세 제작 들어가서도 또 가격 칸이 떠 있고 … 헷갈려").
  * "무엇을 알릴까요?"에 적은 글에서 메뉴 · 가격 · 날짜 · 혜택 · 인원을 읽어, 뒤 차례(상황 칸 · 확인 차례의 메뉴 · 혜택 칸)에 채워 둔다.
- * - 고른 상황의 예시 줄(빈칸 채우기)이 있으면 그 틀로 빈칸 값을 읽는다: "[해물 순두부찌개] 새로 나왔어요" → 메뉴 이름.
+ * - 고른 상황의 예시 줄(빈칸 채우기)이 있으면 그 틀로 빈칸 값을 읽는다: "신메뉴 [해물 순두부찌개]" → 메뉴 이름 (문장으로 적었으면 이름꼴로 바꿔 맞춰 봄).
  * - 틀과 다르게 적었으면 글에서 가격("9,000원") · 날짜("12월 24일~26일") · 할인("20%") · 인원("20명")만 찾는다.
  * 지어 넣지 않는다 — 글에 있는 낱말만 옮긴다. 채울 칸이 이미 손님이 적은 값이면 건드리지 않는다 (mergeCarry).
  */
@@ -58,7 +59,8 @@ export function carryFrom(situationId: string | undefined, content: string): Car
   const text = content.trim();
   if (!text) return {};
   const out: Carry = {};
-  const slots = slotsOf(situationId, text);
+  // 문장으로 적어도 포스터 이름꼴로 바꿔 틀에 맞춰 본다 ("쯔유 오뎅탕 새로 나왔어요" → "신메뉴 쯔유 오뎅탕", P-026)
+  const slots = slotsOf(situationId, text) ?? slotsOf(situationId, toPosterLine(text));
   if (slots) {
     const menuEx = exampleMenuOf(situationId)?.[0];
     const { text: line } = fillOf(situationId);
