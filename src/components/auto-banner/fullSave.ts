@@ -40,6 +40,8 @@ type FullMeta = {
   edits?: (string | null)[];
   /** 장마다 고친 모습 그림 주소 (수정 화면 [완료], P-016 구조 4 — 처음 그림은 pages 에 그대로) */
   edited?: (string | null)[];
+  /** 장마다 그 그림을 그린 글 (고쳐 그리기, P-018 C13) */
+  drawn?: (string[] | null)[];
   /** 메뉴 이름·가격 (정보 패널·체크·가격 줄) */
   items?: GridCell[];
   /** 상업 레이아웃 아래 띠의 전화·주소 (2026-11-24) */
@@ -67,7 +69,7 @@ export function fullTitle(job: Pick<FullJob, "draft" | "situation" | "shopName">
 
 export function fullDesignPayload(job: FullJob, images: (string | null)[], thumb?: string): SavePayload {
   const pages = images.map((src) => ({ background: "#ffffff", layers: src ? [imageLayer(src, job.aspect)] : [] }));
-  const meta: FullMeta = { v: 1, looks: job.looks, aspect: job.aspect, draft: job.draft, industry: job.industry, industryEn: job.industryEn, subject: job.subject, bigWord: job.bigWord, watermark: job.watermark, shopName: job.shopName, ...(job.items?.length ? { items: job.items } : {}), ...(job.contact && (job.contact.phone || job.contact.address) ? { contact: job.contact } : {}), ...(job.edits?.some(Boolean) ? { edits: job.edits.map((e) => e ?? null) } : {}), ...(job.edited?.some(Boolean) ? { edited: job.edited.map((e) => e ?? null) } : {}), ...(job.shown !== undefined && job.shown < job.looks.length ? { shown: job.shown } : {}), ...(job.ticket && job.ticketUntil ? { ticket: job.ticket, ticketUntil: job.ticketUntil } : {}) };
+  const meta: FullMeta = { v: 1, looks: job.looks, aspect: job.aspect, draft: job.draft, industry: job.industry, industryEn: job.industryEn, subject: job.subject, bigWord: job.bigWord, watermark: job.watermark, shopName: job.shopName, ...(job.items?.length ? { items: job.items } : {}), ...(job.contact && (job.contact.phone || job.contact.address) ? { contact: job.contact } : {}), ...(job.edits?.some(Boolean) ? { edits: job.edits.map((e) => e ?? null) } : {}), ...(job.edited?.some(Boolean) ? { edited: job.edited.map((e) => e ?? null) } : {}), ...(job.drawn?.some(Boolean) ? { drawn: job.drawn.map((t) => t ?? null) } : {}), ...(job.shown !== undefined && job.shown < job.looks.length ? { shown: job.shown } : {}), ...(job.ticket && job.ticketUntil ? { ticket: job.ticket, ticketUntil: job.ticketUntil } : {}) };
   return { title: fullTitle(job), sizeId: job.sizeId, style: "", mode: FULL_MODE, background: "#ffffff", layers: pages[0]?.layers ?? [], pages, meta: { full: meta }, ...(thumb ? { thumb } : {}) };
 }
 
@@ -108,6 +110,7 @@ export function fullJobFromDesign(d: SavedDesign, now = Date.now()): { job: Omit
       splitPaid: Array.isArray(d.splitPaid) ? d.splitPaid.filter((n) => Number.isInteger(n) && n >= 0) : [],
       // 고친 모습은 이 디자인 저장소 주소만 (남의 주소를 끼워 넣지 못하게)
       edited: Array.isArray(m.edited) ? m.edited.map((e) => (typeof e === "string" && e.startsWith(`/api/designs/${d.id}/asset/`) ? e : null)) : [],
+      drawn: Array.isArray(m.drawn) ? m.drawn.map((t) => (Array.isArray(t) && t.length && t.every((x) => typeof x === "string") ? (t as string[]).slice(0, 18).map((x) => x.slice(0, 40)) : null)) : [],
     },
     saved,
   };

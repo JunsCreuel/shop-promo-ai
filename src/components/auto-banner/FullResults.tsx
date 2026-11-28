@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import type { DraftAspect, DraftInput } from "@/components/admin/fullDraft";
 import { pingFunnel } from "@/components/funnel/ping";
 import { useSaveFiles } from "@/components/ui/saveFiles";
-import { LOOK_FAMILY, LOOK_INFO, type Contact, type CustomerLook, type GridCell } from "./fullEngine";
+import { LOOK_FAMILY, LOOK_INFO, lookTexts, type Contact, type CustomerLook, type GridCell } from "./fullEngine";
 import { saveDesign } from "./designsClient";
 import { firstShown, fullDesignPayload } from "./fullSave";
 import { CLEAN_SPLIT_ON, editPayload, type SplitResultLike } from "./splitEdit";
@@ -59,6 +59,8 @@ export type FullJob = {
   splitPaid?: number[];
   /** 칸마다 고친 모습 그림 (수정 화면 [완료], P-016 구조 4). 있으면 그 칸은 고친 모습으로 보이고 받아진다 */
   edited?: (string | null)[];
+  /** 칸마다 그 그림을 그린 글 (고쳐 그리기가 "무엇을 바꿀지" 알려고, P-018 C13) */
+  drawn?: (string[] | null)[];
   /** ③ 지금까지 보여 준 칸 수 (다시 열었을 때, 없으면 전부) */
   shown?: number;
   /** 쿠폰 기한 (지나면 "2개 더"가 크레딧) */
@@ -103,7 +105,7 @@ export function FullResults({ job, saved, unlimited = false, initialFix, onCredi
       if (!images.some(Boolean)) return;
       const first = images.find(Boolean) as string;
       const thumb = await thumbOf(first).catch(() => undefined);
-      const res = await saveDesign(designId.current, fullDesignPayload({ ...job, draft: text.current.draft, edits: edits.current, edited: editedRef.current, shown: cur.filter((x) => x.status !== "wait").length }, images, thumb));
+      const res = await saveDesign(designId.current, fullDesignPayload({ ...job, draft: text.current.draft, edits: edits.current, edited: editedRef.current, drawn: drawnTexts.current, shown: cur.filter((x) => x.status !== "wait").length }, images, thumb));
       if (!res) return;
       designId.current = res.id;
       rememberShop();
@@ -134,6 +136,8 @@ export function FullResults({ job, saved, unlimited = false, initialFix, onCredi
   // 한 번 연 장은 저장된 편집 디자인을 바로 연다 (다시 나누지 않음). 나눈 뒤 저장만 실패하면 다시 눌렀을 때 나눈 것을 다시 쓴다 (크레딧 두 번 안 씀)
   const router = useRouter();
   const edits = useRef<(string | null)[]>(job.edits ? [...job.edits] : []);
+  // 칸마다 그린 글 (P-018 C13 고쳐 그리기)
+  const drawnTexts = useRef<(string[] | null)[]>(job.drawn ? [...job.drawn] : []);
   // 고친 모습 (수정 화면 [완료]). 화면에 보이는 그림 = 고친 모습이 있으면 그것, 없으면 처음 그림 (P-016 구조 4 · 2-2 안 A)
   const [edited, setEditedState] = useState<(string | null)[]>(() => [...(job.edited ?? [])]);
   const editedRef = useRef(edited);
@@ -227,7 +231,8 @@ export function FullResults({ job, saved, unlimited = false, initialFix, onCredi
    * P-008 R3 (2026-11-25): 쿠폰으로 보내는 그리기는 ticketOnly — 쿠폰 칸이 없으면 서버가 빼지 않고 409 → 그 칸에 "1번 사용"을 붙여
    * 사장님이 다시 누를 때만 쓴다 (예전엔 표시 없이 150 이 빠졌다). pay = 사장님이 "1번 사용"을 보고 누른 것
    */
-  async function draw(i: number, look: CustomerLook, first = false, useTicket = true, pay = false) {
+  /** revise = 그 칸의 지금 그림을 고쳐 그린다 (글 고치기, P-018 C13). 새 시안 · 다른 시안 · 이 시안 다시 만들기는 새로 그린다 */
+  async function draw(i: number, look: CustomerLook, first = false, useTicket = true, pay = false, revise?: { texts: string[] }) {
     if (!first) setSlots((s) => s.map((x, j) => (j === i ? { look, status: "loading" } : x)));
     try {
       const { draft, once } = text.current;
@@ -236,7 +241,9 @@ export function FullResults({ job, saved, unlimited = false, initialFix, onCredi
       const { sketch, body: core } = await fullRenderBody(job, { slot: i, look, aspect: job.aspect, draft, once, variant, sketch: drafts.current[i] });
       drafts.current[i] = sketch;
       const ticketOnly = useTicket && !pay && !unlimited;
-      const body = JSON.stringify({ ticket: useTicket ? (job.ticket ?? undefined) : undefined, ...(ticketOnly ? { ticketOnly: true } : {}), ...core });
+      // 고쳐 그리기는 내 디자인에 저장된 그 칸 그림을 서버가 읽는다 (그림은 보내지 않음)
+      const rev = revise && designId.current ? { revise: { designId: designId.current, slot: i, texts: revise.texts.slice(0, 18), aspect: job.aspect } } : {};
+      const body = JSON.stringify({ ticket: useTicket ? (job.ticket ?? undefined) : undefined, ...(ticketOnly ? { ticketOnly: true } : {}), ...core, ...rev });
       const send = () => fetch("/api/auto/full", { method: "POST", headers: { "content-type": "application/json" }, body });
       let res = await send();
       let data = (await res.json().catch(() => null)) as { ok?: boolean; image?: string; message?: string; reasons?: string[]; credits?: number | null; rendersLeft?: number | null } | null;
@@ -262,6 +269,8 @@ export function FullResults({ job, saved, unlimited = false, initialFix, onCredi
         return;
       }
       setSlots((s) => s.map((x, j) => (j === i ? { look, status: "done", image: data.image } : x)));
+      while (drawnTexts.current.length <= i) drawnTexts.current.push(null);
+      drawnTexts.current[i] = Array.isArray(core.texts) ? (core.texts as string[]) : null;
       if (!first && edits.current[i]) {
         edits.current[i] = null;
         delete splitCache.current[i];
@@ -320,13 +329,16 @@ export function FullResults({ job, saved, unlimited = false, initialFix, onCredi
   /** 칸을 누르지 않고 크게 보이던 첫 완성 칸을 바로 받거나 고치면 그때 "고름"으로 센다 (팀장 P-013 ⑤: 가입→다운로드 퍼널의 "고름"이 비지 않게) */
   /** 고친 글로 이 시안 다시 그리기: 글과 "한 번만" 검사 줄만 받는다 (사진·장면 설정은 처음 주문 그대로). 비용 = 이 시안 다시 만들기 1번 */
   function redrawWithText(i: number, look: CustomerLook, j: FullJob) {
+    // 그 칸 그림을 만든 글 (저장된 것, 없으면 고치기 전 글) — 고쳐 그리기가 바뀐 줄만 바꾸게 (P-018 C13)
+    const before = drawnTexts.current[i] ?? lookTexts(look, text.current.draft, job.items ?? [], job.contact);
+    const stored = Boolean(designId.current && slotsRef.current[i]?.image?.startsWith(`/api/designs/${designId.current}/asset/`));
     text.current = { draft: j.draft, once: j.once };
     setTextNow(text.current);
     // 밑그림도 고친 글로 다시
     drafts.current = {};
     setFixing(false);
     countView(i);
-    void draw(i, look, false, false, false);
+    void draw(i, look, false, false, false, stored && !trial ? { texts: before } : undefined);
   }
 
   async function restoreFirst(i: number) {

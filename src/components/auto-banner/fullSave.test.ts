@@ -55,6 +55,14 @@ describe("새 홍보물 저장", () => {
     expect(fullJobFromDesign({ id: "d1", title: "", sizeId: p.sizeId, style: "", mode: p.mode, background: "#fff", layers: p.layers, pages: p.pages, meta: bad })?.job.edited).toEqual([null, null]);
     expect(JSON.stringify(fullDesignPayload(job, [IMG]).meta)).not.toContain("edited");
   });
+  // P-018 C13: 고쳐 그리기가 "무엇을 바꿀지" 알게 칸마다 그린 글
+  it("칸마다 그린 글을 기억한다, 이상한 값은 버림", () => {
+    const p = fullDesignPayload({ ...job, drawn: [["가게", "9,000원"], null] }, [IMG, IMG]);
+    const back = fullJobFromDesign({ id: "d1", title: p.title, sizeId: p.sizeId, style: "", mode: p.mode, background: "#ffffff", layers: p.layers, pages: p.pages, meta: p.meta });
+    expect(back?.job.drawn).toEqual([["가게", "9,000원"], null]);
+    const bad = { ...p.meta, full: { ...(p.meta?.full as object), drawn: [[1, 2], "x", []] } };
+    expect(fullJobFromDesign({ id: "d1", title: "", sizeId: p.sizeId, style: "", mode: p.mode, background: "#fff", layers: p.layers, pages: p.pages, meta: bad })?.job.drawn).toEqual([null, null, null]);
+  });
   it("수정으로 연 편집 디자인을 장마다 기억한다 (다시 열어도 다시 나누지 않게), 이상한 값은 버림", () => {
     const p = fullDesignPayload({ ...job, edits: [null, "editAbc123", null, null] }, [IMG, IMG, IMG, IMG]);
     const back = fullJobFromDesign({ id: "d1", title: p.title, sizeId: p.sizeId, style: "", mode: p.mode, background: "#ffffff", layers: p.layers, pages: p.pages, meta: p.meta });

@@ -13,11 +13,13 @@ vi.mock("@/lib/auto/imageGen", () => ({ isImageConfigured: () => true }));
 vi.mock("@/lib/auto/fullRender", () => ({ FULL_ASPECTS: ["1:1", "4:5", "3:4", "16:9", "9:16"], fullRender: vi.fn() }));
 vi.mock("@/lib/admin/usage", () => ({ recordCost: vi.fn() }));
 vi.mock("@/lib/auto/freeMark", () => ({ freeMark: vi.fn(async (x: string) => x) }));
+vi.mock("@/lib/designs/designs", () => ({ slotImage: vi.fn() }));
 
 const guards = await import("@/lib/auth/guards");
 const credits = await import("@/lib/credits/credits");
 const render = await import("@/lib/auto/fullRender");
 const usage = await import("@/lib/admin/usage");
+const designs = await import("@/lib/designs/designs");
 const { POST } = await import("./route");
 
 const owner: SessionUser = { uid: "u1", role: "owner", name: "", email: "", phone: "", createdAt: "" };
@@ -85,5 +87,42 @@ describe("POST /api/auto/full — 이 크기로 다시 그리기 등급 잠금 (
     vi.mocked(credits.chargeCredits).mockResolvedValue({ action: "redraw", credits: 150, status: { plan: "starter", balance: 150, unlimited: false } });
     const res = await POST(request({ ticket: undefined, resize: true }));
     expect(res.status).toBe(200);
+  });
+});
+
+// P-018 C13 (2026-11-28 팀장): 글 고치기 · 이 크기로 다시 그리기는 그 시안의 지금 그림을 고쳐 그린다. 그림은 서버가 손님 디자인에서 읽는다
+describe("POST /api/auto/full — 고쳐 그리기 (C13)", () => {
+  const revise = { designId: "design123", slot: 1, texts: ["제육볶음 정식", "9,000원"], aspect: "3:4" };
+  const paid = { action: "redraw", credits: 150, status: { plan: "starter", balance: 150, unlimited: false } } as never;
+
+  it("저장된 시안 그림을 서버가 읽어 fullRender 에 넘긴다", async () => {
+    vi.mocked(credits.chargeCredits).mockResolvedValue(paid);
+    vi.mocked(designs.slotImage).mockReset().mockResolvedValue({ buf: Buffer.from("x"), type: "image/jpeg" });
+    const res = await POST(request({ ticket: undefined, revise }));
+    expect(res.status).toBe(200);
+    expect(designs.slotImage).toHaveBeenCalledWith(owner, "design123", 1);
+    expect(vi.mocked(render.fullRender).mock.calls[0][0].revise).toEqual({ image: `data:image/jpeg;base64,${Buffer.from("x").toString("base64")}`, texts: revise.texts, aspect: "3:4" });
+  });
+
+  it("무료 체험이면 고쳐 그리기를 쓰지 않는다 (그림도 읽지 않음)", async () => {
+    vi.mocked(credits.chargeCredits).mockResolvedValue({ action: "redraw", credits: 0, status: { plan: "free", balance: 0, unlimited: false } } as never);
+    vi.mocked(designs.slotImage).mockReset();
+    await POST(request({ ticket: undefined, revise }));
+    expect(designs.slotImage).not.toHaveBeenCalled();
+    expect(vi.mocked(render.fullRender).mock.calls[0][0].revise).toBeUndefined();
+  });
+
+  it("저장된 그림이 없으면 예전처럼 새로 그린다", async () => {
+    vi.mocked(credits.chargeCredits).mockResolvedValue(paid);
+    vi.mocked(designs.slotImage).mockReset().mockResolvedValue(null);
+    await POST(request({ ticket: undefined, revise }));
+    expect(vi.mocked(render.fullRender).mock.calls[0][0].revise).toBeUndefined();
+  });
+
+  it("화면이 그림 주소를 보내도 쓰지 않는다 — 그림은 서버가 읽은 것만 (SSRF 막기)", async () => {
+    vi.mocked(credits.chargeCredits).mockResolvedValue(paid);
+    vi.mocked(designs.slotImage).mockReset().mockResolvedValue({ buf: Buffer.from("x"), type: "image/jpeg" });
+    await POST(request({ ticket: undefined, revise: { ...revise, image: "https://evil.example/x.jpg" } }));
+    expect(vi.mocked(render.fullRender).mock.calls[0][0].revise?.image).toBe(`data:image/jpeg;base64,${Buffer.from("x").toString("base64")}`);
   });
 });

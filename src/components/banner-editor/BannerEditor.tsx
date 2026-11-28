@@ -472,8 +472,11 @@ export default function BannerEditor({
       const job = from.job;
       const look = job.looks[source.slot] ?? job.looks[0];
       const { body } = await fullRenderBody(job, { slot: source.slot, look, aspect, draft: job.draft, variant: source.slot });
-      // resize = 서버도 인쇄용 등급만 받는다 (P-018 A1)
-      const res = await fetch("/api/auto/full", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ ...body, resize: true }) });
+      // resize = 서버도 인쇄용 등급만 받는다 (P-018 A1).
+      // revise = 그 시안의 지금 그림을 새 비율로 고쳐 그린다 — 장면·글꼴·배치가 바뀌지 않게 (P-018 C13, 그림은 서버가 원본 디자인에서 읽음)
+      const texts = job.drawn?.[source.slot] ?? (Array.isArray(body.texts) ? (body.texts as string[]) : []);
+      const revise = texts.length ? { designId: source.designId, slot: source.slot, texts: texts.slice(0, 18), aspect: job.aspect } : undefined;
+      const res = await fetch("/api/auto/full", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ ...body, resize: true, ...(revise ? { revise } : {}) }) });
       const data = (await res.json().catch(() => null)) as { ok?: boolean; image?: string; message?: string; reasons?: string[] } | null;
       // 글자 검사에서 떨어졌으면 까닭 종류도 (P-018 B10)
       if (!res.ok || !data?.ok || !data.image) return setRedrawMsg([data?.message ?? "다시 그리지 못했어요.", ...(Array.isArray(data?.reasons) ? data.reasons.slice(0, 2) : [])].join(" · "));

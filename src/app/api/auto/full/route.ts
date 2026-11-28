@@ -18,6 +18,7 @@ import { INDUSTRIES, type IndustryId } from "@/components/auto-banner/brief";
 import { perkLockedMessage, printHqAllowed, watermarkOn } from "@/lib/credits/plans";
 import { freeMark } from "@/lib/auto/freeMark";
 import { failReasons } from "./reasons";
+import { slotImage } from "@/lib/designs/designs";
 
 /**
  * POST /api/auto/full — 손님 화면의 새 홍보물 한 장 (2026-11-19 사용자 결정 "테스트한 걸 소비자 화면으로").
@@ -68,6 +69,19 @@ const bodySchema = z.object({
   resize: z.boolean().default(false),
   /** 가게 이름 (글자 검사에서 떨어진 까닭을 "가게 이름 글자가 다르게 나왔어요"로 알려 주려고, P-018 B10) */
   shop: z.string().trim().max(40).default(""),
+  /**
+   * 고쳐 그리기 (P-018 C13): 글 고치기 · 이 크기로 다시 그리기가 그 시안의 지금 그림을 고친다 (새로 디자인하지 않음).
+   * 그림은 화면이 보내지 않는다 — 서버가 그 손님 디자인의 시안 칸에서 읽는다 (아무 주소나 내려받지 않게 · 주인 확인, 팀장 결정).
+   * texts = 그 그림을 만든 글, aspect = 그 그림의 비율. 무료 체험이면 무시하고 새로 그린다
+   */
+  revise: z
+    .object({
+      designId: z.string().regex(/^[A-Za-z0-9_-]{6,40}$/),
+      slot: z.number().int().min(0).max(9),
+      texts: z.array(z.string().trim().min(1).max(40)).min(1).max(18),
+      aspect: z.enum(FULL_ASPECTS).optional(),
+    })
+    .optional(),
 });
 
 export const maxDuration = 240;
@@ -101,7 +115,11 @@ export async function POST(request: Request) {
     charge = await chargeCredits(user, "redraw", body.ticket, { ticketOnly: body.ticketOnly });
     look = body.look;
     const photo = PHOTO_LOOKS.includes(body.look) ? body.photo : undefined;
-    const out = await withMeter(meter, () => fullRender({ image: body.image, texts: body.texts, art: "collage", subject: body.subject, industry: body.industry, aspect: body.aspect, layout: body.layout, price: body.price, was: body.was, look: body.look, photo, /* 큰 배경 영문은 카페 매거진 커버에만 (2026-11-25 사용자 "장식 영문은 기본으로 빼") */ bigWord: body.look === "studio" && body.industryId === "cafe" ? body.bigWord : "", items: ITEM_LOOKS.has(body.look) ? body.items.filter((it) => body.texts.includes(it.name) && body.texts.includes(it.price)) : [], situation: sit ? { id: sit.id, label: sit.label, hero: sit.hero } : undefined, photoScene: Boolean(photo) && body.photoScene && LOOK_FAMILY[body.look] === "photo", industryId: body.industryId, variant: body.variant, once: body.once.filter((o) => body.texts.some((t) => t.includes(o))) }));
+    // 고쳐 그리기: 무료 체험(표시 박힌 그림)은 쓰지 않는다 · 저장된 그림이 없으면 예전처럼 새로 (주인이 아니면 slotImage 가 404 → 돌려줌)
+    const trialPlan = !charge.status.unlimited && watermarkOn(charge.status.plan);
+    const prev = body.revise && !trialPlan ? await slotImage(user, body.revise.designId, body.revise.slot) : null;
+    const revise = body.revise && prev ? { image: `data:${prev.type};base64,${prev.buf.toString("base64")}`, texts: body.revise.texts, aspect: body.revise.aspect } : undefined;
+    const out = await withMeter(meter, () => fullRender({ image: body.image, texts: body.texts, art: "collage", subject: body.subject, industry: body.industry, aspect: body.aspect, layout: body.layout, price: body.price, was: body.was, look: body.look, photo, /* 큰 배경 영문은 카페 매거진 커버에만 (2026-11-25 사용자 "장식 영문은 기본으로 빼") */ bigWord: body.look === "studio" && body.industryId === "cafe" ? body.bigWord : "", items: ITEM_LOOKS.has(body.look) ? body.items.filter((it) => body.texts.includes(it.name) && body.texts.includes(it.price)) : [], situation: sit ? { id: sit.id, label: sit.label, hero: sit.hero } : undefined, photoScene: Boolean(photo) && body.photoScene && LOOK_FAMILY[body.look] === "photo", industryId: body.industryId, variant: body.variant, once: body.once.filter((o) => body.texts.some((t) => t.includes(o))), revise }));
     const cost = user.role === "manager" ? { cost: meterSummary(meter) } : {};
     costDone = true;
     await recordCost(user, "full", meter, !out.checked || !out.textOk ? "fail" : "ok", body.look);
