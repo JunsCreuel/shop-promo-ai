@@ -38,10 +38,19 @@ export const designBodySchema = z.object({
     .record(z.string(), z.unknown())
     .refine((m) => JSON.stringify(m).length <= 60_000)
     .optional(),
+  // 수정 화면 사본이면 원본 디자인과 시안 번호 (P-016 구조 2: 디자인 하나 = 목록 카드 하나). 처음 만들 때만 받는다
+  parent: z.string().regex(/^[A-Za-z0-9_-]{6,40}$/).optional(),
+  slot: z.number().int().min(0).max(9).optional(),
 });
 export type DesignBody = z.infer<typeof designBodySchema>;
 
 export type DesignSummary = { id: string; title: string; sizeId: string; mode: string; thumb: string | null; updatedAt: string };
+
+/**
+ * 원본 디자인을 지우면 그 수정 사본도 같이 지울지 (P-016 구조 5-3). 데이터를 지우는 일이라 대표 확인 전까지 끔 —
+ * 끈 동안 원본이 지워진 사본은 목록에 따로 한 장으로 다시 보인다
+ */
+export const DELETE_COPIES_WITH_PARENT: boolean = false;
 type DesignDoc = DesignBody & {
   uid: string;
   createdAt: string;
@@ -95,6 +104,11 @@ async function storeBody(uid: string, id: string, body: DesignBody): Promise<{ l
 }
 
 export async function createDesign(user: SessionUser, body: DesignBody): Promise<{ id: string; layers: DesignBody["layers"]; pages?: DesignBody["pages"] }> {
+  // 원본이 내 디자인일 때만 사본 표시를 남긴다 (남의 id 를 적으면 표시 없이 한 장으로)
+  if (body.parent) {
+    const own = await ownDoc(user, body.parent).then(() => true).catch(() => false);
+    if (!own) body = { ...body, parent: undefined, slot: undefined };
+  }
   const ref = db.collection(COL).doc();
   const stored = await storeBody(user.uid, ref.id, body);
   const now = new Date().toISOString();
@@ -104,9 +118,13 @@ export async function createDesign(user: SessionUser, body: DesignBody): Promise
 }
 
 export async function updateDesign(user: SessionUser, id: string, body: DesignBody): Promise<{ layers: DesignBody["layers"]; pages?: DesignBody["pages"] }> {
-  await ownDoc(user, id);
+  const cur = await ownDoc(user, id);
   const stored = await storeBody(user.uid, id, body);
-  await db.collection(COL).doc(id).update(stripUndefined({ ...body, ...stored, updatedAt: new Date().toISOString() }));
+  const now = new Date().toISOString();
+  // 사본 표시는 처음 만들 때만 (고쳐 저장하며 바꾸지 않음)
+  await db.collection(COL).doc(id).update(stripUndefined({ ...body, parent: undefined, slot: undefined, ...stored, updatedAt: now }));
+  // 사본을 고치면 원본의 목록 그림도 고친 모습으로 (P-016 구조 2-2 안 A). 원본이 없으면 그냥 둔다
+  if (cur.parent && body.thumb) await db.collection(COL).doc(cur.parent).update({ thumb: body.thumb, updatedAt: now }).catch(() => null);
   return stored;
 }
 
@@ -123,18 +141,31 @@ export async function deleteDesign(user: SessionUser, id: string): Promise<void>
   await ownDoc(user, id);
   await db.collection(COL).doc(id).delete();
   await bucket.deleteFiles({ prefix: `designs/${user.uid}/${id}/` }).catch(() => null);
+  if (!DELETE_COPIES_WITH_PARENT) return;
+  const copies = await db.collection(COL).where("uid", "==", user.uid).where("parent", "==", id).select().get();
+  await Promise.all(
+    copies.docs.map(async (c) => {
+      await c.ref.delete();
+      await bucket.deleteFiles({ prefix: `designs/${user.uid}/${c.id}/` }).catch(() => null);
+    }),
+  );
 }
 
-/** 내 디자인 목록 (최근 고친 순). 요금제 보관 기간이 지난 것은 지운다 */
+/** 내 디자인 목록 (최근 고친 순). 요금제 보관 기간이 지난 것은 지운다. 원본이 있는 수정 사본은 원본 카드 하나로 (P-016 구조 2) */
 export async function listDesigns(user: SessionUser): Promise<DesignSummary[]> {
   await trimForPlan(user);
-  const snap = await db.collection(COL).where("uid", "==", user.uid).select("title", "sizeId", "mode", "thumb", "updatedAt").limit(500).get();
-  return snap.docs
-    .map((d) => {
-      const v = d.data() as Partial<DesignDoc>;
-      return { id: d.id, title: v.title ?? "", sizeId: v.sizeId ?? "", mode: v.mode ?? "", thumb: v.thumb ?? null, updatedAt: v.updatedAt ?? "" };
-    })
-    .sort((a, b) => b.updatedAt.localeCompare(a.updatedAt));
+  const snap = await db.collection(COL).where("uid", "==", user.uid).select("title", "sizeId", "mode", "thumb", "updatedAt", "parent").limit(500).get();
+  const rows = snap.docs.map((d) => {
+    const v = d.data() as Partial<DesignDoc>;
+    return { id: d.id, parent: v.parent, title: v.title ?? "", sizeId: v.sizeId ?? "", mode: v.mode ?? "", thumb: v.thumb ?? null, updatedAt: v.updatedAt ?? "" };
+  });
+  return visibleDesigns(rows).sort((a, b) => b.updatedAt.localeCompare(a.updatedAt));
+}
+
+/** 원본이 목록에 있는 사본은 숨긴다 (원본이 지워진 사본은 따로 한 장으로 보임) */
+export function visibleDesigns<T extends { id: string; parent?: string }>(rows: T[]): Omit<T, "parent">[] {
+  const ids = new Set(rows.map((r) => r.id));
+  return rows.filter((r) => !(r.parent && ids.has(r.parent))).map(({ parent: _parent, ...r }) => r);
 }
 
 /** 무료 체험 7일, 최근 n개만 남기는 요금제는 그만큼만 (관리자·무제한 요금제는 그대로) */

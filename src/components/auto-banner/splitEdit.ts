@@ -34,5 +34,7 @@ export function editPayload(split: SplitResultLike, shopName: string, source?: S
     layers: [plate, ...layers],
     // origin = 처음 크기 (수정 화면 크기 목록 맨 위 "처음 크기", P-018 B7)
     meta: { split: { labels: Object.fromEntries(order.map(({ l, i }) => [`obj-${i}`, l.label])), origin: { w: split.w, h: split.h } }, ...(source ? { source } : {}) },
+    // 원본에 붙은 사본 → 내 디자인 목록에는 원본 카드 하나 (P-016 구조 2)
+    ...(source ? { parent: source.designId, slot: source.slot } : {}),
   };
 }

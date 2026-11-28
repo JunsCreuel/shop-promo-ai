@@ -185,6 +185,8 @@ export default function BannerEditor({
   const [title, setTitle] = useState(draft?.title ?? "새 디자인");
   const [zoom, setZoom] = useState<number | null>(null); // null 이면 화면에 맞춤
   const designIdRef = useRef<string | null>(draft?.designId ?? initialDesignId);
+  // 이 디자인의 종류 (P-016 구조 1: 저장할 때 덮어쓰지 않는다 — 예전엔 늘 "editor"로 바꿔 내 디자인에서 결과 화면 대신 수정 화면으로 열렸다). 새 빈 디자인만 "editor"
+  const modeRef = useRef<string | null>(null);
   const uploaded = useRef(new Map<string, string>());
   const lastSaved = useRef("");
   const [saveState, setSaveState] = useState<"idle" | "saving" | "saved" | "error">(draft?.designId ? "saved" : "idle");
@@ -670,6 +672,7 @@ export default function BannerEditor({
       setBackground(d.background);
       setLayers(d.layers);
       setTitle(d.title || "디자인");
+      modeRef.current = d.mode || "editor";
       setHqFree(d.hqFreeLeft ?? 0);
       const src = (d.meta as { source?: Partial<SplitSource> } | null | undefined)?.source;
       setSource(typeof src?.designId === "string" && Number.isInteger(src.slot) && (src.slot ?? -1) >= 0 ? { designId: src.designId, slot: src.slot as number } : null);
@@ -702,7 +705,9 @@ export default function BannerEditor({
       } finally {
         tr?.nodes(keep);
       }
-      const r = await saveDesign(designIdRef.current, { title: title.slice(0, 60), sizeId: size.id, style: "", mode: "editor", background, layers: ls, thumb });
+      // 만들기에서 "편집하기"로 넘어온 디자인은 처음 저장 전에 그 종류를 읽어 둔다
+      if (!modeRef.current) modeRef.current = (designIdRef.current ? (await loadDesign(designIdRef.current))?.mode : null) || "editor";
+      const r = await saveDesign(designIdRef.current, { title: title.slice(0, 60), sizeId: size.id, style: "", mode: modeRef.current, background, layers: ls, thumb });
       if (!r) {
         setSaveState("error");
         return null;
