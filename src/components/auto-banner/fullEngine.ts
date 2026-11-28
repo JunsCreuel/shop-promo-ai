@@ -221,10 +221,12 @@ export function draftFrom(shop: ShopInput, copy: AiCopy | null, title: string, s
   // 헬스 시험: 제목 "회원권 등록하면 / PT 1회 무료" + 혜택 줄 "등록하면 PT 1회 무료" → 글자 검사 "2번 나옴"으로 네 칸 모두 탈락)
   // 낱말 순서만 바꾼 줄도 (P-022 2026-11-29 "즈유": 제목 "오픈이벤트 오뎅탕 맛보기 / 2,000원" + 혜택 "오픈이벤트 맛보기 오뎅탕 2000원" → 2,000원이 두 번).
   // 낱말은 통째로 견줌 ("12월 한 달"의 "한"이 제목 "한정"에 걸리지 않게), 쉼표·가운뎃점은 squash 가 지움
-  const headWords = new Set(headline.split(/[\s·]+/).map(squash).filter(Boolean));
+  // 금액 낱말은 숫자만 견줌 ("2000" = "2,000원", P-023 1단계 메뉴 칸 "쯔유 오뎅탕 2000" ↔ 제목 "쯔유 오뎅탕 2,000원")
+  const word = (w: string) => (/^\d+원?$/.test(w) ? w.replace(/원$/, "") : w);
+  const headWords = new Set(headline.split(/[\s·]+/).map(squash).filter(Boolean).map(word));
   const inHead = (l: string) => {
     if (squash(l).length >= 4 && squash(headline).includes(squash(l))) return true;
-    const words = l.split(/[\s·]+/).map(squash).filter(Boolean);
+    const words = l.split(/[\s·]+/).map(squash).filter(Boolean).map(word);
     return words.length >= 2 && words.every((w) => headWords.has(w));
   };
   const sitPts = (sit?.points ?? []).filter((l) => !inHead(l));
@@ -241,7 +243,8 @@ export function draftFrom(shop: ShopInput, copy: AiCopy | null, title: string, s
   // AI 특징: 큰 제목·머리글에 없는 정보만 (같은 날 "감자 닭볶음탕 신메뉴" — 제목·머리글을 다시 읽는 줄)
   for (const p of (copy?.points ?? []).map((t) => t.trim())) if (p && !mentionsIndustry(p) && !inHead(p) && !addsNothing(p, [headline, label]) && !own.some((o) => nearSame(o, p)) && !aiPoints.some((q) => nearSame(q, p))) aiPoints.push(p);
   // 큰 제목에 이미 있는 가격은 가격 칸에 또 넣지 않는다 (같은 날 헬스: 제목 "3개월 회원권 / 159,000원" + 가격 159,000원)
-  const priceShown = price && squash(headline).includes(squash(price)) ? "" : price;
+  // 가격 칸에 들어간 짧은 혜택 줄도 낱말·금액이 모두 제목에 있으면 뺌 (같은 날 "2000 쯔유 오뎅탕")
+  const priceShown = price && (squash(headline).includes(squash(price)) || inHead(price)) ? "" : price;
   return {
     shop: shop.name.trim().slice(0, 20) || "우리 가게",
     // 머리글은 한국어만 (영문은 글자 검사가 읽지 않아 늘 "빠진 글"이 됨): 직접 넣기면 적은 머리글, 자동이면 분석의 tag

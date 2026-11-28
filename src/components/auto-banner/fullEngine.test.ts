@@ -84,6 +84,19 @@ describe("밑그림 글", () => {
     const more = draftFrom({ ...oden, benefit: "오픈이벤트 맛보기 오뎅탕 2000원 선착순" }, { label: "", tag: "", titles: [], subs: [], points: [] }, "오픈이벤트 오뎅탕 맛보기\\n2,000원");
     expect(more.points).toContain("오픈이벤트 맛보기 오뎅탕 2000원 선착순");
   });
+  // P-023 1단계 (2026-11-29): "무엇을 알릴까요?"의 메뉴·가격이 메뉴 칸으로 옮겨짐 → 제목 "쯔유 오뎅탕 2,000원 새로 나왔어요" + 메뉴 "쯔유 오뎅탕 2000"
+  it("제목과 메뉴 칸·혜택 줄에 같은 가격이 있어도 넣을 글에 그 금액은 한 번 (쉼표·'원'·낱말 순서 무시)", () => {
+    const amount2000 = (d: { label: string; headline: string; points: string; price: string; was: string }) => ([d.label, d.headline, d.points, d.price, d.was].join("\n").match(/2,?000/g) ?? []).length;
+    const copy = { label: "", tag: "", titles: [], subs: [], points: [] };
+    const title = "쯔유 오뎅탕 2,000원\\n새로 나왔어요";
+    for (const menus of [[{ name: "쯔유 오뎅탕", price: "2000" }], [{ name: "쯔유 오뎅탕", price: "2000" }, { name: "모밀", price: "9500" }]]) {
+      const d = draftFrom({ ...shop, name: "즈유", benefit: "", menus }, copy, title);
+      expect(amount2000(d), JSON.stringify(d)).toBe(1);
+    }
+    // 혜택 줄을 순서 바꾸고 '원' 없이 적어도
+    const d = draftFrom({ ...shop, name: "즈유", benefit: "2000 쯔유 오뎅탕", menus: [] }, copy, title);
+    expect(amount2000(d), JSON.stringify(d)).toBe(1);
+  });
   // 2026-11-25 실제 사이트 닭볶음탕: 큰 제목 둘째 줄 "2인 한 냄비 29,000원"이 12자에서 잘려 "2인 한 냄비 29,0" → 그림은 끝까지 그려 "빠진 글"로 탈락
   it("큰 제목·특징 줄을 낱말·숫자 중간에서 자르지 않는다", () => {
     const dak = { ...shop, name: "골목솥 닭볶음탕", benefit: "", menus: [{ name: "감자 닭볶음탕", price: "29000" }] };
