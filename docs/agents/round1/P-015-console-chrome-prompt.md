@@ -30,9 +30,10 @@ PROMO 웹사이트의 구글 로그인 설정을 바꾸려고 해. Firebase 프�
 - 없으면 더하기 전에 나에게 먼저 물어봐.
 
 **3. 환경 변수 바꾸고 다시 빌드 (Firebase 콘솔 App Hosting)**
-- App Hosting → 백엔드(`shop-promo-ai`) → 설정 → 환경 변수에서 `NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN` 을 찾아.
-- **바꾸기 전 지금 값을 나에게 먼저 알려 줘.** 되돌릴 때 써.
-- 값을 사이트 주소로 바꿔. `https://` 없이 도메인만 넣어.
+- 진행 중인 롤아웃이 있으면 다 끝날 때까지 기다려.
+- App Hosting → 백엔드(`shop-promo-ai`) → 설정 → 환경 변수에 `NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN` 을 **새로 더해**. 원래 콘솔에도 저장소(apphosting.yaml)에도 없는 게 맞아. 지금 값은 App Hosting 이 웹 앱 설정(FIREBASE_WEBAPP_CONFIG)에서 자동으로 넣는 firebaseapp.com 주소고, 콘솔 값이 있으면 그게 이겨.
+- 값은 사이트 주소. `https://` 없이 도메인만 넣어. Secret 이 아니라 일반 값이고, 쓰는 곳을 고를 수 있으면 빌드·실행 둘 다.
+- 되돌릴 때는 이 변수를 지우고 다시 롤아웃하면 돼.
 - 다른 환경 변수와 Secret 은 건드리지 마.
 - 저장 전에 나에게 보여 주고 "응"을 받아.
 - 그다음 새 롤아웃(다시 빌드)을 시작해. 롤아웃 버튼도 누르기 전에 물어봐.
@@ -41,7 +42,7 @@ PROMO 웹사이트의 구글 로그인 설정을 바꾸려고 해. Firebase 프�
 **4. 끝나면 알려 줄 것**
 - 1에서 더한 URI 줄
 - 2의 확인 결과
-- 3의 바꾸기 전 값 · 바꾼 값 · 롤아웃 결과
+- 3에서 더한 값 · 롤아웃 결과
 
 키나 Secret 값은 보여 주지 마.
 
