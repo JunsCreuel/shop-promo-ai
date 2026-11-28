@@ -132,6 +132,15 @@ describe("음식점: 주문에 없는 반찬·소품·떠 있는 재료 금지",
     expect(industryLines("cafe", { photo: true }).join(BR)).not.toContain(FOOD_PHOTO_ONLY);
   });
 
+  // 2026-11-28 닭볶음탕 풀 사진 시험: 식탁에 소스 방울·부스러기 — 실사 줄 "a drip of sauce, a few crumbs"가 "nothing scattered around the dish"와 부딪힘
+  it("실사 줄이 접시 밖에 흘린 것·부스러기를 시키지 않는다 (사진 있을 때·없을 때 · 튀김·국물)", () => {
+    for (const photo of [false, true]) for (const subject of ["닭볶음탕", "후라이드 치킨", "돈코츠 라멘"]) {
+      const lines = industryLines("food", { photo, subject }).join(BR);
+      expect(lines, `${photo} ${subject}`).not.toMatch(/a drip of sauce|a few crumbs/);
+      expect(lines, `${photo} ${subject}`).toContain("the table around the dish stays clean");
+    }
+  });
+
   /** P-017 ③ (2026-11-28 팀장 점검): 감자 닭볶음탕 사진 먼저 사진에 반숙 달걀, 달걀 없는 사진을 골라도 포스터에 노른자 — 국물 실사 줄이 노른자를 시켰음 */
   it("주문에 없는 달걀을 시키지 않는다: 국물·찌개·탕·라멘 실사 줄과 사진 주인공 포스터 모두", () => {
     for (const menu of ["감자 닭볶음탕", "차돌 된장찌개", "돈코츠 라멘", "Korean spicy braised chicken stew with potatoes"]) {

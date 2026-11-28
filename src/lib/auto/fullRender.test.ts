@@ -4,7 +4,7 @@ const create = vi.hoisted(() => vi.fn());
 vi.mock("./imageGen", () => ({ falClient: () => ({}), removeBackground: async () => null }));
 vi.mock("./analyze", () => ({ AUTO_MODEL: "test", getClient: () => ({ messages: { create } }), isAiConfigured: () => false }));
 
-import { FULL_ARTS, FULL_LAYOUT_HINTS, FULL_LOOKS, NO_OWN_COPY, checkTexts, fullPrompt, grainFor, priceProblems, repeatProblems, revisePrompt } from "./fullRender";
+import { FREE_LOOKS, FULL_ARTS, FULL_LAYOUT_HINTS, FULL_LOOKS, NO_OWN_COPY, checkTexts, fullPrompt, grainFor, priceProblems, repeatProblems, revisePrompt } from "./fullRender";
 
 /** 2026-11-25 글자 검사 보강: 숫자 없는 엉터리 줄 · 지어낸 주소 (strayLines.ts) */
 describe("글자 검사: 사장님이 적지 않은 줄", () => {
@@ -52,10 +52,23 @@ describe("가격 줄 지시·검사", () => {
     expect(noWas).toContain("breaks out above the band's top edge");
   });
 
-  it("풀 사진은 가격 자리를 한 곳만 준다: 위 글 묶음에 가격을 넣지 않음 (2026-11-28 닭볶음탕 29,000원 두 번)", () => {
-    const p = fullPrompt({ texts: ["얼큰 닭볶음탕", "2인 한 냄비", "29,000원", "골목집"], art: "collage", subject: "", industry: "Korean restaurant", aspect: "3:4", look: "bleed", price: "29,000원", was: "" });
-    expect(p).not.toContain("The texts sit directly on the photograph");
-    expect(p).toContain("The price is not in that group: it appears only once, large and clean near the product.");
+  // 2026-11-28 닭볶음탕 29,000원이 제목 아래 + 상품 옆 두 번 (풀 사진 시험 · 팀장 손님 흐름 컬러 블록 두 번): 글 묶음 줄 · 상황 줄 · 기법 줄이 가격에 자리를 따로 줌
+  const dak = { texts: ["얼큰 닭볶음탕", "2인 한 냄비", "29,000원", "골목집"], art: "collage" as const, subject: "", industry: "Korean restaurant", aspect: "3:4" as const, price: "29,000원", was: "", industryId: "food" as const };
+  it("가격 자리는 한 곳만: 모든 새 디자인 · 상황에 '한 자리만 고름' 줄 (2026-11-28 가격 두 번)", () => {
+    const sits = [undefined, { id: "food-new", label: "신메뉴 출시", hero: "product" as const }, { id: "food-sale", label: "신메뉴 할인", hero: "number" as const }];
+    for (const look of FREE_LOOKS) for (const situation of sits) {
+      const p = fullPrompt({ ...dak, look, situation });
+      expect(p, `${look} ${situation?.id}`).toContain('Show "29,000원" exactly once on the whole poster');
+      expect(p, `${look} ${situation?.id}`).toContain("use just one of them");
+    }
+  });
+
+  it("글 묶음 줄이 가격까지 한곳에 모으지 않는다 (풀 사진 · 사진 먼저 장면 · 스튜디오)", () => {
+    const bleed = fullPrompt({ ...dak, look: "bleed", heroPhoto: true, photoScene: true });
+    expect(bleed).not.toContain("The texts sit directly on the photograph");
+    expect(bleed).not.toContain("place the texts over its calmest area");
+    expect(bleed).toContain("The price is not in that group");
+    expect(fullPrompt({ ...dak, look: "studio" })).not.toContain("Put the texts together as one block");
   });
 
   it("배치마다 주인공 자리를 알려 준다 (없으면 왼쪽 글)", () => {

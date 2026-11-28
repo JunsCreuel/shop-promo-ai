@@ -77,7 +77,7 @@ function studioDesign(bigWord: string, q: (t: string) => string): string[] {
       : "",
     // 2026-11-20 테스터 의견 "1번은 사진을 딴(누끼) 버전, 2번은 사진이 배경으로 덮인 버전처럼 다양했으면" → 매거진 커버 = 누끼
     "Make the product the hero as a clean cut-out (like a professionally masked product photo): crisp, precise edges, isolated on the seamless backdrop with only a soft contact shadow under it. No table, counter, tray, cloth, board or any surface or scenery under or behind it; keep only its own cup, plate or container if it has one. Very large: about 60-70% of the poster's height, standing in the lower part, lit with soft studio light. Around its base at most a few fresh ingredients that are really in it (for example whole and halved strawberries, a mint leaf), also cleanly isolated. No other props.",
-    "Typography: the headline in a clean, bold, modern Korean sans-serif (not brush, calligraphy or hand-lettering); the other texts in the same family, smaller. Put the texts together as one block in the calm empty area (usually the top-left): a small rounded pill label on top, then the headline, then one short line in which one or two key words are in the accent color. The price is large and clean, close to the text block or the product. Short info lines become small pills in one row. No round badges, stamps or seals.",
+    "Typography: the headline in a clean, bold, modern Korean sans-serif (not brush, calligraphy or hand-lettering); the other texts in the same family, smaller. Put the label, headline and short line together as one block in the calm empty area (usually the top-left): a small rounded pill label on top, then the headline, then one short line in which one or two key words are in the accent color. The price is large and clean, close to the text block or the product. Short info lines become small pills in one row. No round badges, stamps or seals.",
     "Generous calm empty space. At most two small decorations, or none. The shop name small, once.",
   ].filter(Boolean);
 }
@@ -297,7 +297,7 @@ const FREE_DESIGN = [
  * 사진 계열 디자인(풀 사진 등)은 배경을 지우지 않고 그 사진 그대로 쓴다. 오려 붙이는 디자인(매거진 커버·컬러 블록 등)은 예전처럼 상품만.
  */
 const SCENE_FROM_PHOTO =
-  "The second image is the finished photograph the shop owner chose for this poster. Use it as the poster's photograph exactly as it is: the same dish, camera angle, setting, background, light and colors. Do not re-stage it, move the dish to another place, change the angle or swap the background. Fill the photo area of the layout with it (for a full-photo design, the whole poster, cropping only at the edges), and place the texts over its calmest area with strong contrast (a soft shade behind the text is fine).";
+  "The second image is the finished photograph the shop owner chose for this poster. Use it as the poster's photograph exactly as it is: the same dish, camera angle, setting, background, light and colors. Do not re-stage it, move the dish to another place, change the angle or swap the background. Fill the photo area of the layout with it (for a full-photo design, the whole poster, cropping only at the edges), and keep each text over a calm part of the photo with strong contrast (a soft shade behind the text is fine).";
 /** E + 사장님 사진: 사진 속 상품을 그대로 다시 그린다 (2026-11-19 사용자 "실제 사진을 주면 최대한 비슷하게") */
 const PRODUCT_FROM_PHOTO =
   "The product is the one in the second image, a real photo of the shop's actual product. Recreate THAT exact product faithfully as the hero: the same container or plate shape and size ratio, the same colors, layers, toppings, garnish and details. Do not swap it for a prettier generic version. You may give it the poster's lighting and a clean new setting, but it must look like the same item a customer will receive.";
@@ -479,7 +479,8 @@ function freePrompt(input: FullPromptInput, look: FullLook, q: (t: string) => st
     ...rules,
     ...(sit ? situationLines(sit) : []),
     `The poster must contain these texts, each exactly once, with every Korean letter and number EXACTLY as given (same characters, same order, no translation, nothing added inside them): ${input.texts.map(q).join(", ")}. The shop name may also appear once more as a small signature. Never print any other text or phrase twice.`,
-    price ? `Show ${q(price)} once, large and prominent.${was ? ` ${q(was)} is the original price: show it smaller with a strike-through line, and never draw a line through ${q(price)}. ${STRIKE_RULE}` : ` There is no original price: no strike-through line anywhere and no second price.`}` : "",
+    // 2026-11-28 가격 두 번 (닭볶음탕 29,000원 제목 아래 + 상품 옆): 기법 · 상황 · 업종 줄이 가격에 자리를 따로 줄 수 있어 한 자리만 고르게
+    price ? `Show ${q(price)} exactly once on the whole poster, large and prominent, in one place only: if the lines above give the price more than one spot (under the headline, beside the product, in a band, pill or badge), use just one of them.${was ? ` ${q(was)} is the original price: show it smaller with a strike-through line, and never draw a line through ${q(price)}. ${STRIKE_RULE}` : ` There is no original price: no strike-through line anywhere and no second price.`}` : "",
     NO_OWN_COPY,
     `Apart from the given texts${sectionLabels}${bigWord ? ` and the ${look === "studio" ? "background" : "English"} word ${q(bigWord)}` : ""}${english ? ` and the words ${q(english)}` : ""}, add no other words, numbers, prices, percentages, dates, logos or watermarks. ${bigWord || english ? "No other English words." : "Short English decoration words are not allowed either."}`,
     // 2026-11-20 버거 시험: 듀오톤·미니멀이 포스터를 벽에 붙인 목업 사진으로 그림 · 풀 사진 뒤에 흐린 사람
