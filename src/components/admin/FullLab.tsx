@@ -5,6 +5,7 @@ import { drawCraft, type CraftAssets } from "./craftDraw";
 import { DRAFT_FONT, DRAFT_LAYOUTS, DRAFT_LAYOUT_IDS, DRAFT_PALETTES, FULL_LOOKS, FULL_LOOK_LABELS, PHOTO_LOOKS, draftMissing, draftTexts, layoutDraft, type DraftAspect, type DraftInput, type DraftLayout, type DraftOp, type DraftPaletteId, type FullLook } from "./fullDraft";
 import { FULL_PRESETS, type FullPreset } from "./fullPresets";
 import { drawOps, loadDraftFonts } from "./draftCanvas";
+import { INDUSTRIES, type IndustryId } from "@/components/auto-banner/brief";
 
 /** 올린 사진을 긴 변 2000px JPEG 로 줄인다 (서버 한도 안으로) */
 async function shrinkPhoto(url: string): Promise<string | null> {
@@ -56,6 +57,9 @@ export function FullLab() {
   const [d, setD] = useState<DraftInput>({ shop: "라온 베이커리", label: "매일 아침 8시", headline: "갓 구운\n소금빵", points: "프랑스산 버터\n하루 60개 한정", price: "3,500원", was: "4,200원" });
   const [subject, setSubject] = useState("나무 도마 위에 놓인 갓 구운 소금빵 두 개, 옆에 작은 버터 조각");
   const [industry, setIndustry] = useState("bakery");
+  // 손님 화면과 같은 업종 규칙 · 한 번만 그리기 (2026-11-28 P-017: 시험 장수를 정확히)
+  const [industryId, setIndustryId] = useState<IndustryId | "">("");
+  const [oneTry, setOneTry] = useState(false);
   const [palette, setPalette] = useState<DraftPaletteId>("cream");
   const [aspect, setAspect] = useState<DraftAspect>("1:1");
   const [layout, setLayout] = useState<DraftLayout>("left");
@@ -141,7 +145,7 @@ export function FullLab() {
       await draw();
       const image = canvas.current!.toDataURL("image/jpeg", 0.92);
       const extra = { ...(PHOTO_LOOKS.includes(look) && photo ? { photo } : {}), ...(look === "studio" ? { bigWord: bigWord.trim() } : {}) };
-      const res = await fetch("/api/admin/lab", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ mode: "full", image, texts: draftTexts(d), art: "collage", aspect, layout, subject, industry, price: d.price.trim(), was: d.was.trim(), look, ...extra }) });
+      const res = await fetch("/api/admin/lab", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ mode: "full", image, texts: draftTexts(d), art: "collage", aspect, layout, subject, industry, price: d.price.trim(), was: d.was.trim(), look, ...(industryId ? { industryId } : {}), oneTry, ...extra }) });
       const data = (await res.json().catch(() => null)) as ({ ok?: boolean; message?: string } & Partial<Result>) | null;
       if (!res.ok || !data?.ok || !data.image) return setMsg(data?.message ?? "만들지 못했어요.");
       setResult(data as Result);
@@ -197,6 +201,21 @@ export function FullLab() {
         <label className="text-sm text-muted">
           업종 (영어)
           <input value={industry} onChange={(e) => setIndustry(e.target.value)} maxLength={60} className={INPUT} />
+        </label>
+        <label className="text-sm text-muted">
+          업종 규칙
+          <select value={industryId} onChange={(e) => setIndustryId(e.target.value as IndustryId | "")} className={INPUT}>
+            <option value="">없음</option>
+            {INDUSTRIES.map((i) => (
+              <option key={i.id} value={i.id}>
+                {i.label}
+              </option>
+            ))}
+          </select>
+        </label>
+        <label className="flex items-center gap-2 text-sm text-muted">
+          <input type="checkbox" checked={oneTry} onChange={(e) => setOneTry(e.target.checked)} />
+          한 번만 그리기
         </label>
         <label className="text-sm text-muted">
           기법 배치: 주인공 그림 (투명 배경 PNG)

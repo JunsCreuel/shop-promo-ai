@@ -693,7 +693,8 @@ async function upload(dataUrl: string): Promise<string> {
  * photo (B) = 주인공으로 쓸 진짜 사진: 서버가 누끼를 따서(약 25원) 둘째 그림으로 넘긴다.
  */
 /** once = 사장님이 적은 줄 (한 번만 나와야 함, repeatProblems) */
-export async function fullRender(input: FullPromptInput & { image: string; photo?: string; once?: string[] }): Promise<FullResult & { prompt: string }> {
+/** oneTry = 검사에서 떨어져도 다시 그리지 않는다 (관리자 시험에서 장수를 정확히 세려고, 2026-11-28 P-017) */
+export async function fullRender(input: FullPromptInput & { image: string; photo?: string; once?: string[]; oneTry?: boolean }): Promise<FullResult & { prompt: string }> {
   const look = input.look ?? "now";
   const usePhoto = Boolean(input.photo) && PHOTO_LOOKS.includes(look);
   // 사진 먼저 장면 사진은 배경을 지우지 않는다 (2026-11-25)
@@ -704,7 +705,7 @@ export async function fullRender(input: FullPromptInput & { image: string; photo
   const canCheck = isAiConfigured();
   const extra = hero ? { heroUsed: hero } : {};
   let last: FullResult | null = null;
-  for (let tries = 1; tries <= 2; tries++) {
+  for (let tries = 1; tries <= (input.oneTry ? 1 : 2); tries++) {
     const jpg = await render(prompt, srcs, input.aspect, grainFor(look));
     const image = `data:image/jpeg;base64,${jpg.toString("base64")}`;
     const read: ReadResult = canCheck ? await readTexts(jpg) : { error: "AI 키 없음" };
