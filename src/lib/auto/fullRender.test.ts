@@ -98,6 +98,17 @@ describe("가격 줄 지시·검사", () => {
     expect(fullPrompt({ texts, art: "collage", subject: "", industry: "", aspect: "1:1" })).toContain(FULL_LAYOUT_HINTS.left);
   });
 
+  // P-022 운영 시험 (2026-11-29): 가격 칸이 비고 금액이 제목 안에 있는 주문("쯔유 오뎅탕 2,000원 / 새로 나왔어요") → 컬러 블록이
+  // 기법 줄 "The price in a bold rounded pill"을 따라 제목의 2,000원을 알약으로 하나 더 그림 (금액 검사가 잡아 탈락)
+  it("가격 칸이 비면 따로 가격 칸·알약을 만들지 말고 금액은 넣은 줄 안에서만 한 번", () => {
+    const oden = { texts: ["쯔유 오뎅탕 2,000원", "새로 나왔어요", "모밀 9,500원", "즈유"], art: "collage" as const, subject: "", industry: "Korean restaurant", aspect: "3:4" as const, industryId: "food" as const };
+    for (const look of FREE_LOOKS) {
+      const p = fullPrompt({ ...oden, look, price: "", was: "" });
+      expect(p, look).toContain("There is no separate price: every amount appears only inside its given text, once");
+    }
+    expect(fullPrompt({ ...oden, look: "block", price: "2,000원", was: "" })).not.toContain("There is no separate price");
+  });
+
   // P-022 (2026-11-29): 가격 칸이 비면 판매가 검사가 금액을 세지 않아, 넣은 글보다 많이 그린 금액이 통과할 수 있음
   it("같은 금액을 넣은 글보다 많이 그리면 틀림 (쉼표 무시, 판매가·정가는 판매가 검사가 맡음)", () => {
     const texts = ["오픈이벤트 오뎅탕 맛보기", "쯔유 15,000원", "오뎅탕 8,900원", "오픈이벤트 맛보기 오뎅탕 2000원", "즈유"];

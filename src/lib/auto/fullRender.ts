@@ -348,6 +348,13 @@ function situationLines(sit: SituationHint): string[] {
 export const NO_OWN_COPY =
   "Write no slogans, taglines, praise or mood lines of your own: every Korean word on the poster comes from the given texts. Never add a place of origin, ingredient, recipe, freshness, facility or quality claim that is not in the given texts.";
 
+/**
+ * 가격 칸이 빈 주문 (P-022 운영 시험 2026-11-29: 제목 "쯔유 오뎅탕 2,000원 / 새로 나왔어요"에 금액이 있고 가격 칸은 빔 →
+ * 컬러 블록이 기법 줄 "The price in a bold rounded pill"대로 제목의 2,000원을 알약으로 하나 더 그림). 기법 줄의 가격 자리는 이때 쓰지 않는다.
+ */
+export const NO_PRICE =
+  "There is no separate price: every amount appears only inside its given text, once. Do not add a price pill, badge, circle or band, and never repeat an amount from the headline or another line.";
+
 /** 조건마다 그림 방향 한 줄 */
 function artFor(look: FullLook, art: FullArt): string {
   if (look === "plain" || look === "owner") return PLAIN_ART;
@@ -481,7 +488,7 @@ function freePrompt(input: FullPromptInput, look: FullLook, q: (t: string) => st
     ...(sit ? situationLines(sit) : []),
     `The poster must contain these texts, each exactly once, with every Korean letter and number EXACTLY as given (same characters, same order, no translation, nothing added inside them): ${input.texts.map(q).join(", ")}. The shop name may also appear once more as a small signature. Never print any other text or phrase twice.`,
     // 2026-11-28 가격 두 번 (닭볶음탕 29,000원 제목 아래 + 상품 옆): 기법 · 상황 · 업종 줄이 가격에 자리를 따로 줄 수 있어 한 자리만 고르게
-    price ? `Show ${q(price)} exactly once on the whole poster, large and prominent, in one place only: if the lines above give the price more than one spot (under the headline, beside the product, in a band, pill or badge), use just one of them.${was ? ` ${q(was)} is the original price: show it smaller with a strike-through line, and never draw a line through ${q(price)}. ${STRIKE_RULE}` : ` There is no original price: no strike-through line anywhere and no second price.`}` : "",
+    price ? `Show ${q(price)} exactly once on the whole poster, large and prominent, in one place only: if the lines above give the price more than one spot (under the headline, beside the product, in a band, pill or badge), use just one of them.${was ? ` ${q(was)} is the original price: show it smaller with a strike-through line, and never draw a line through ${q(price)}. ${STRIKE_RULE}` : ` There is no original price: no strike-through line anywhere and no second price.`}` : NO_PRICE,
     NO_OWN_COPY,
     `Apart from the given texts${sectionLabels}${bigWord ? ` and the ${look === "studio" ? "background" : "English"} word ${q(bigWord)}` : ""}${english ? ` and the words ${q(english)}` : ""}, add no other words, numbers, prices, percentages, dates, logos or watermarks. ${bigWord || english ? "No other English words." : "Short English decoration words are not allowed either."}`,
     // 2026-11-20 버거 시험: 듀오톤·미니멀이 포스터를 벽에 붙인 목업 사진으로 그림 · 풀 사진 뒤에 흐린 사람
