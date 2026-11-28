@@ -2,6 +2,7 @@
 
 import { CARDS_OPEN, COUPON_OPEN, MENU_OPEN, fitDraft } from "./productRules";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { BANNER_SIZES, exportPixels, screenPixels } from "../banner-editor/templates";
 import { addWatermark } from "../banner-editor/watermark";
@@ -1381,9 +1382,9 @@ export default function AutoCreate({ initialName = "", initialIndustry = "", per
               </h2>
               <div className="flex items-center gap-3">
                 {savedId && (
-                  <a href="/designs" className="text-sm text-muted underline-offset-4 hover:text-ink hover:underline">
+                  <Link href="/designs" className="text-sm text-muted underline-offset-4 hover:text-ink hover:underline">
                     내 디자인에 저장됨
-                  </a>
+                  </Link>
                 )}
                 {result?.status === "done" && shown && !drafts && (
                   <button
