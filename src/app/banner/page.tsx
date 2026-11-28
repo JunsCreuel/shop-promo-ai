@@ -10,8 +10,8 @@ export const metadata: Metadata = { title: "디자인 수정" };
 /** 배너 편집기 ( /banner ). 로그인해야 들어온다 (proxy.ts). ?d=… 이면 내 디자인을 연다 */
 export default async function BannerPage({ searchParams }: PageProps<"/banner">) {
   const { d, tool } = await searchParams;
-  // 수정 모드 "무엇을 고칠까요?"에서 고른 도구 (P-016 구조 4 W5)
-  const pick = tool === "text" || tool === "photo" || tool === "size" ? tool : null;
+  // 펼친 채로 열 도구 (?tool=, P-016 구조 4 W5 · P-025 위치 옮기기·지우기)
+  const pick = tool === "text" || tool === "photo" || tool === "size" || tool === "move" ? tool : null;
   const user = await getSessionUser();
   const credits = user ? await getCreditStatus(user).catch(() => null) : null;
   const hq = Boolean(credits && (credits.unlimited || printHqAllowed(credits.plan)));

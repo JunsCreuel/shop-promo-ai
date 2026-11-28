@@ -175,9 +175,9 @@ test.describe("시험 계정으로", () => {
 
   // P-022 (2026-11-29 대표 "수정 모드에서 글꼴 색깔 바꾸기 안 됨"): 글자색 판이 위 도구 줄(가로 스크롤 상자) 안에서 잘려 보이지 않았다.
   // 스크롤하지 않고 판이 그려진 자리를 누르면 그 색이 눌리고 글자색이 바뀌어야 한다 (Playwright 의 click 은 상자를 스크롤해 버려 못 잡음)
-  test("편집기 · 글자 넣기 → 글자색 바꾸기", async ({ page }) => {
+  test("편집기 · 글자 수정 · 추가 → 글자색 바꾸기", async ({ page }) => {
     await open(page, "/banner");
-    await page.getByRole("button", { name: "글자 넣기" }).filter({ visible: true }).first().click();
+    await page.getByRole("button", { name: "글자 수정 · 추가" }).filter({ visible: true }).first().click();
     await page.getByRole("button", { name: "제목", exact: true }).click();
     const pick = async (hex: string) => {
       await page.getByRole("button", { name: "글자색" }).click();

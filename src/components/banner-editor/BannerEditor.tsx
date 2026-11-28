@@ -70,13 +70,15 @@ const FRAME_SHAPES = [
 ] as const;
 
 const DEFAULT_SIZE = BANNER_SIZES.find((s) => s.id === "a3") ?? BANNER_SIZES[0];
-type Panel = "template" | "text" | "photo" | "background" | "size";
+type Panel = "template" | "text" | "photo" | "background" | "size" | "move";
+/** 수정 모드 도구 이름 (P-025 2026-11-29 대표 말 그대로: "글자 수정 · 추가" · "사진 추가" · "크기 변경" · "위치 옮기기·지우기") */
 const PANELS: { id: Panel; label: string; icon: React.ReactNode }[] = [
   { id: "template", label: "템플릿", icon: <svg viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth={1.7} strokeLinecap="round" strokeLinejoin="round" aria-hidden><rect x="3" y="3" width="7" height="9" rx="1.5" /><rect x="14" y="3" width="7" height="5" rx="1.5" /><rect x="14" y="12" width="7" height="9" rx="1.5" /><rect x="3" y="16" width="7" height="5" rx="1.5" /></svg> },
-  { id: "text", label: "글자 넣기", icon: <svg viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth={1.7} strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d="M5 6V4h14v2M12 4v16M9 20h6" /></svg> },
+  { id: "text", label: "글자 수정 · 추가", icon: <svg viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth={1.7} strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d="M5 6V4h14v2M12 4v16M9 20h6" /></svg> },
   { id: "photo", label: "사진", icon: <svg viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth={1.7} strokeLinecap="round" strokeLinejoin="round" aria-hidden><rect x="3" y="4" width="18" height="16" rx="2" /><circle cx="9" cy="10" r="2" /><path d="m21 16-5-5-9 9" /></svg> },
   { id: "background", label: "배경", icon: <svg viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth={1.7} strokeLinecap="round" strokeLinejoin="round" aria-hidden><circle cx="12" cy="12" r="8.5" /><path d="M12 3.5v17A8.5 8.5 0 0 0 12 3.5Z" fill="currentColor" /></svg> },
-  { id: "size", label: "크기 바꾸기", icon: <svg viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth={1.7} strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d="M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7" /></svg> },
+  { id: "size", label: "크기 변경", icon: <svg viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth={1.7} strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d="M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7" /></svg> },
+  { id: "move", label: "위치 옮기기·지우기", icon: <svg viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth={1.7} strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d="M12 3v18M3 12h18M12 3 9.5 5.5M12 3l2.5 2.5M12 21l-2.5-2.5M12 21l2.5-2.5M3 12l2.5-2.5M3 12l2.5 2.5M21 12l-2.5-2.5M21 12l-2.5 2.5" /></svg> },
 ];
 /** 다시 그리기로 갈 수 있는 크기 → 그림 엔진 비율 (P-016: 1:1 · 16:9 · 9:16 처럼 판과 비율이 크게 다른 크기) */
 // A 계열(1:√2)은 엔진에 그 비율이 없어 3:4 로 그리고 남는 얇은 곳은 이어 칠한다
@@ -172,8 +174,8 @@ export default function BannerEditor({
   tool = null,
 }: {
   designId?: string | null;
-  /** 수정 모드 "무엇을 고칠까요?"에서 고른 도구 (P-016 구조 4 W5): 그 칸을 펼친 채로 연다 */
-  tool?: "text" | "photo" | "size" | null;
+  /** 그 칸을 펼친 채로 연다 (P-016 구조 4 W5 ?tool=) */
+  tool?: "text" | "photo" | "size" | "move" | null;
   /** 관리자 (세지 않음 → 버튼에 "사용"을 붙이지 않음, 2026-11-25 이용 횟수 표시) */
   unlimited?: boolean;
   hq?: boolean;
@@ -206,6 +208,9 @@ export default function BannerEditor({
   const [hqFree, setHqFree] = useState(0);
   // 처음 결과 디자인과 시안 번호 (수정 화면 "이 크기로 다시 그리기", P-016). 없으면(예전 수정 화면) 여백 칠만
   const [source, setSource] = useState<SplitSource | null>(null);
+  // 나눈 조각 이름 (meta.split.labels) · 같은 디자인의 다른 시안 칸 (P-025)
+  const [pieceNames, setPieceNames] = useState<Record<string, string>>({});
+  const [siblings, setSiblings] = useState<number[]>([]);
   // 나눈 디자인의 처음 크기 (크기 목록 맨 위 "처음 크기", P-018 B7 — 예전엔 돌아갈 길이 되돌리기뿐)
   const [origin, setOrigin] = useState<BannerSize | null>(null);
   // 이 시안 칸에서 이미 다시 그린 다른 크기 { 비율: 그림 주소 } — 같은 크기를 또 누르면 다시 그리지 않고 그 그림을 쓴다 (무료, 2026-11-28 팀장)
@@ -540,6 +545,13 @@ export default function BannerEditor({
     setSelectedId(null);
   }
 
+  /** "위치 옮기기·지우기" 목록의 지우기 (P-025) */
+  function removeLayer(id: string) {
+    flushHistory();
+    setLayers((prev) => prev.filter((l) => l.id !== id));
+    if (selectedId === id) setSelectedId(null);
+  }
+
   /** 레이어 순서 바꾸기: front=맨 앞, forward=한 칸 앞, backward=한 칸 뒤, back=맨 뒤 */
   function arrange(to: "front" | "forward" | "backward" | "back") {
     flushHistory(); // 이 동작은 따로 한 단계로 되돌릴 수 있게
@@ -658,7 +670,11 @@ export default function BannerEditor({
   // 템플릿은 그린 디자인을 코드 틀로 바꿔서(P-001 #25), 배경 색은 판에 가려 여백에서만 보여서 뺌
   // 크기를 바꿔 남는 곳을 칠한 레이어 (크기 칸의 "여백 색")
   const edgeLayers = layers.filter((l) => l.id.startsWith(EDGE_PREFIX));
-  const panels = plate ? PANELS.filter((p) => p.id !== "template" && p.id !== "background").map((p) => (p.id === "photo" ? { ...p, label: "사진 더 넣기" } : p)) : PANELS;
+  // 판 있는 디자인(새 홍보물 시안의 수정 모드) = 글자 수정 · 추가 · 사진 추가 · 크기 변경 · 위치 옮기기·지우기 (P-025). 템플릿 디자인은 예전 칸 그대로
+  const panels = plate ? PANELS.filter((p) => p.id !== "template" && p.id !== "background").map((p) => (p.id === "photo" ? { ...p, label: "사진 추가" } : p)) : PANELS.filter((p) => p.id !== "move");
+  // 옮기거나 지울 것: 맨 위에 있는 것부터 (판 · 여백 칠 · 잠긴 것은 빼고)
+  const pieces = layers.filter((l) => l.id !== "plate" && !l.id.startsWith(EDGE_PREFIX) && !l.locked).reverse();
+  const pieceName = (l: Layer) => pieceNames[l.id] ?? (l.kind === "text" ? l.text.split("\n")[0].trim() || "글자" : l.kind === "image" ? "사진" : "도형");
   // 버튼 꼬리 "· 1번 사용" (손님 화면 단위 = 이용 횟수, 관리자는 안 붙임)
   const usedTail = (what: string) => (unlimited ? "" : ` · ${what} 사용`);
   function addTextPreset(p: Partial<TextLayer>) {
@@ -697,11 +713,16 @@ export default function BannerEditor({
       const src = (d.meta as { source?: Partial<SplitSource> } | null | undefined)?.source;
       setSource(typeof src?.designId === "string" && Number.isInteger(src.slot) && (src.slot ?? -1) >= 0 ? { designId: src.designId, slot: src.slot as number } : null);
       setOrigin(originOf(d.meta, s, d.layers));
+      // 나눈 조각 이름 ("큰 제목" · "가격" · "치킨 바구니") — "위치 옮기기·지우기" 목록에
+      const names = (d.meta as { split?: { labels?: unknown } } | null | undefined)?.split?.labels;
+      if (names && typeof names === "object") setPieceNames(Object.fromEntries(Object.entries(names as Record<string, unknown>).flatMap(([k, v]) => (typeof v === "string" && v.trim() ? [[k, v.trim().slice(0, 20)]] : []))));
       // 시안 칸의 사본이면 처음 크기 = 원본 디자인의 그 칸 비율 (판을 다른 비율로 다시 그렸어도 틀리지 않게, 2026-11-28 팀장 점검)
       const sid = (d.meta as { source?: { designId?: unknown } } | null | undefined)?.source?.designId;
       if (typeof sid === "string")
         void loadDesign(sid).then((p) => {
           const pf = (p?.meta as { full?: { aspect?: unknown; sizes?: unknown } } | null | undefined)?.full;
+          // 같은 디자인의 다른 시안 (편집기 위 "시안 1 · 시안 2", P-025)
+          if (alive) setSiblings((p?.pages ?? []).flatMap((pg, i) => (typeof (pg.layers?.[0] as { src?: unknown } | undefined)?.src === "string" ? [i] : [])));
           const a = pf?.aspect;
           const px = typeof a === "string" && a in DRAFT_SIZES ? DRAFT_SIZES[a as DraftAspect] : null;
           if (alive && px) setOrigin(sizeById(pxSizeId(px.width, px.height)));
@@ -790,14 +811,15 @@ export default function BannerEditor({
       </IconButton>
     </>
   );
-  // ← = 무엇을 고칠까요?(W4), [완료] = 저장하고 디자인 화면(W2) (P-016 구조 4 W5). 수정 사본은 원본 디자인의 그 시안으로
+  // ← · [완료] = 디자인 화면(W2). 수정 사본은 원본 디자인으로 (P-025: 예전 ← 는 "무엇을 고칠까요?" — 이제 그 주소가 곧장 편집기로 와서 제자리를 돈다)
   const backId = source?.designId ?? designIdRef.current;
-  const backHref = backId ? `/designs/${backId}/edit${source ? `?slot=${source.slot}` : ""}` : "/designs";
   const doneHref = backId ? `/designs/${backId}` : "/designs";
+  const backHref = doneHref;
   // 시안 칸 비율 (처음 크기에서) — 이 비율 말고 다른 비율로 다시 그린 것만 "다른 크기"
   const slotAspect = origin ? (Object.keys(ASPECT_WH) as DraftAspect[]).find((a) => ratioGap(origin, { width: ASPECT_WH[a][0], height: ASPECT_WH[a][1] }) < 0.01) : undefined;
   const [finishing, setFinishing] = useState(false);
-  async function finish() {
+  /** next = 다 저장한 뒤 갈 곳 (없으면 디자인 화면). 다른 시안으로 갈 때도 고친 모습을 먼저 원본 칸에 남긴다 */
+  async function finish(next?: string) {
     if (saveState === "saving" || saving || finishing) return;
     setFinishing(true);
     try {
@@ -825,10 +847,17 @@ export default function BannerEditor({
           if (!res?.ok) return setDlMsg("고친 모습을 저장하지 못했어요. 다시 눌러 주세요.");
         }
       }
-      router.push(doneHref);
+      router.push(next ?? doneHref);
     } finally {
       setFinishing(false);
     }
+  }
+  /** 편집기 위 시안 칩: 고친 게 있으면 [완료]처럼 남기고 그 시안으로 (처음 여는 시안이면 그 화면에서 "수정 1번 사용"을 보고 누름) */
+  function goSlot(k: number) {
+    if (!source) return;
+    const to = `/designs/${source.designId}/edit?slot=${k}`;
+    if (canUndo.undo) return void finish(to);
+    router.push(to);
   }
   const saveText = saveState === "saving" ? "저장 중…" : saveState === "saved" ? "내 디자인에 저장됨" : saveState === "error" ? "저장하지 못했어요" : "";
 
@@ -841,7 +870,7 @@ export default function BannerEditor({
           <Logo />
         </Link>
         {/* ← = 그 디자인의 디자인 화면 (P-018 B6 · P-016 구조 3: 예전엔 새로 만들기로 갔다). 수정 사본은 원본 디자인으로, 아직 저장 전이면 내 디자인 */}
-        <Link href={backHref} className="press inline-flex h-10 shrink-0 items-center rounded-btn px-2 text-sm text-body hover:bg-subtle sm:px-3" title="무엇을 고칠까요?" aria-label="무엇을 고칠까요?로">
+        <Link href={backHref} className="press inline-flex h-10 shrink-0 items-center rounded-btn px-2 text-sm text-body hover:bg-subtle sm:px-3" title="디자인으로" aria-label="디자인으로">
           ←
         </Link>
         <input
@@ -890,6 +919,23 @@ export default function BannerEditor({
         </div>
       </header>
 
+      {/* 같은 디자인의 다른 시안 (P-025 "시안 고르기는 편집기 위에 작게") */}
+      {source && siblings.length > 1 && (
+        <div className="flex h-11 shrink-0 items-center gap-1.5 overflow-x-auto border-b border-line-soft px-3" role="group" aria-label="시안">
+          {siblings.map((k, n) => (
+            <button
+              key={k}
+              type="button"
+              onClick={() => goSlot(k)}
+              disabled={k === source.slot || finishing}
+              aria-pressed={k === source.slot}
+              className={`press h-8 shrink-0 whitespace-nowrap rounded-full border px-3 text-sm ${k === source.slot ? "border-brand-500 bg-brand-50 font-semibold text-ink" : "border-line text-body hover:border-ink"}`}
+            >
+              {`시안 ${n + 1}`}
+            </button>
+          ))}
+        </div>
+      )}
       {/* 휴대폰 (P-018 B8 · P-016 W5): 옆 아이콘 줄·펼친 칸(64 + 288px)이 그림을 다 가렸다 → 그림 · 도구 칸(아래 판) · 도구 줄을 위에서 아래로 */}
       <div className="flex min-h-0 flex-1 flex-col md:flex-row">
         {/* 왼쪽 아이콘 메뉴 (PC) */}
@@ -1069,12 +1115,40 @@ export default function BannerEditor({
                 )}
               </div>
             )}
+            {/* 위치 옮기기·지우기 (P-025): 누르면 그림에서 골라지고(끌어서 옮김), 줄마다 지우기. 작은 조각도 휴대폰에서 고르기 쉽게 */}
+            {panel === "move" && (
+              <ul className="space-y-1.5" aria-label="옮기거나 지울 것">
+                {pieces.map((l) => (
+                  <li key={l.id} className={`flex items-center gap-2 rounded-btn border px-2 ${selectedId === l.id ? "border-brand-500 bg-brand-50" : "border-line-soft"}`}>
+                    <button type="button" onClick={() => setSelectedId(l.id)} aria-pressed={selectedId === l.id} className="press flex min-h-12 min-w-0 flex-1 items-center gap-3 py-1 text-left">
+                      <span className="flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded-btn bg-subtle">
+                        {l.kind === "image" && l.src ? (
+                          // eslint-disable-next-line @next/next/no-img-element -- 이 디자인 조각
+                          <img src={l.src} alt="" className="max-h-full max-w-full object-contain" />
+                        ) : l.kind === "text" ? (
+                          <span className="text-sm font-bold text-ink" aria-hidden>
+                            가
+                          </span>
+                        ) : (
+                          <span className="h-5 w-5 rounded-full" style={{ background: "fill" in l ? solidOf(l.fill as never) : "#d1d6db" }} aria-hidden />
+                        )}
+                      </span>
+                      <span className="truncate text-sm text-ink">{pieceName(l)}</span>
+                    </button>
+                    <button type="button" onClick={() => removeLayer(l.id)} aria-label={`${pieceName(l)} 지우기`} className="press h-10 shrink-0 rounded-btn px-3 text-sm text-ink hover:bg-subtle">
+                      지우기
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            )}
           </aside>
         )}
 
         {/* 가운데: 선택 도구 줄 + 캔버스 */}
         <main className="order-1 flex min-h-0 min-w-0 flex-1 flex-col md:order-none">
-          <div className="flex h-12 shrink-0 items-center gap-1 overflow-x-auto border-b border-line-soft px-3">
+          {/* 줄 안 단추는 줄어들지 않고 가로로 넘긴다 (P-025: 휴대폰에서 "사진 바꾸기"·"글 고치기" 글자가 세로로 접혔음) */}
+          <div className="flex h-12 shrink-0 items-center gap-1 overflow-x-auto whitespace-nowrap border-b border-line-soft px-3 [&>*]:shrink-0">
             {/* 휴대폰 확대·축소: 고른 것이 없을 때 이 줄 오른쪽에 (그림 위에 겹치지 않게) */}
             {!selected && <div className="ml-auto flex items-center gap-1 text-sm md:hidden">{zoomControls}</div>}
             {selected?.kind === "text" && (

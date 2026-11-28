@@ -183,8 +183,6 @@ export function FullResults({ job, saved, unlimited = false, initialFix, onCredi
   async function openEdit(i: number) {
     const s = slots[i];
     if (!s?.image || editing) return;
-    const known = edits.current[i];
-    if (known) return router.push(`/banner?d=${known}`);
     setEditing({ i, at: Date.now() });
     setNow(Date.now());
     setEditMsg(null);
@@ -201,6 +199,9 @@ export function FullResults({ job, saved, unlimited = false, initialFix, onCredi
         edits.current[i] = data.id;
         return router.push(`/banner?d=${data.id}`);
       }
+      // 아직 저장 전인 그림을 한 번 연 칸은 그 사본을 그대로
+      const known = edits.current[i];
+      if (known) return router.push(`/banner?d=${known}`);
       // 아직 저장 전인 그림 (예전 방식): 화면이 그림을 보내 나누고 사본을 저장한다 — 매번 1번
       let split = splitCache.current[i];
       if (!split) {
@@ -587,16 +588,7 @@ export function FullResults({ job, saved, unlimited = false, initialFix, onCredi
       {sel && !allFailed && (
         <section ref={actionsRef} className="space-y-3">
           <p className="text-base font-semibold text-ink">{sel.merged ? "합친 시안" : LOOK_INFO[sel.look].name}</p>
-          {/* 글 고치기 (P-016 2026-11-28 대표 승인): "이 글로 만들까요?" 칸을 그 자리에 열고, 고친 글로 이 시안을 다시 그린다 — 이 시안 다시 만들기와 같은 1번 */}
-          {ready && view !== null && !fixing && (
-            trial ? (
-              <span className="block text-sm text-muted">글 고치기 · 유료 전용</span>
-            ) : (
-              <button type="button" onClick={() => setFixing(true)} disabled={editing !== null} className="press inline-flex h-12 w-full items-center justify-center rounded-btn border border-line bg-white px-4 text-base font-semibold text-ink hover:bg-subtle disabled:text-muted sm:w-auto">
-                글 고치기
-              </button>
-            )
-          )}
+          {/* 글 고치기 단추는 뺌 (P-025 2026-11-29 대표 "글 고치기 말고 수정 모드로 통합해"): 글자 수정은 수정하기(편집기) 안에서. 예전 주소 ?fix= 로 오면 아래 칸만 열린다 */}
           {ready && view !== null && fixing && (
             <div ref={fixRef} className="scroll-mt-4 space-y-3 rounded-card border border-line bg-white p-4">
               <PhotoFirst
@@ -616,11 +608,10 @@ export function FullResults({ job, saved, unlimited = false, initialFix, onCredi
               type="button"
               onClick={() => {
                 countView(view);
-                // 저장된 디자인이면 수정 모드 "무엇을 고칠까요?"로 (P-016 구조 4: 비용은 거기서 줄마다). 아직 저장 전이면 바로 나눈다
-                if (designId.current) return router.push(`/designs/${designId.current}/edit?slot=${view}`);
+                // 곧장 편집기 하나로 (P-025 2026-11-29 대표 "수정 모드로 통합해" — 예전 "무엇을 고칠까요?" 다섯 갈래를 거치지 않음). 처음 여는 시안만 수정 1번
                 void openEdit(view);
               }}
-              disabled={editing !== null || (!designId.current && trial && !edits.current[view] && !splitPaid.current.has(view))}
+              disabled={editing !== null || (trial && !edits.current[view] && !splitPaid.current.has(view))}
               className="press inline-flex h-12 w-full items-center justify-center gap-2 rounded-btn border border-line bg-white px-4 text-base font-semibold text-ink hover:bg-subtle disabled:text-muted sm:w-auto"
             >
               {editing?.i === view ? (
@@ -628,7 +619,7 @@ export function FullResults({ job, saved, unlimited = false, initialFix, onCredi
                   <span className="inline-block h-4 w-4 animate-spin rounded-full border-2 border-line border-t-ink" aria-hidden />
                   {`수정 화면 준비 중 · ${elapsedLabel(now - editing.at)}`}
                 </>
-              ) : designId.current || edits.current[view] || splitPaid.current.has(view) ? (
+              ) : edits.current[view] || splitPaid.current.has(view) ? (
                 "수정하기"
               ) : trial ? (
                 "수정하기 · 유료 전용"

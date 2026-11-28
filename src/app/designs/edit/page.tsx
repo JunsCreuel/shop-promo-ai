@@ -11,7 +11,7 @@ export const metadata: Metadata = { title: "디자인 수정" };
 
 /**
  * 수정 모드 입구 W3 ( /designs/edit ) — P-016 구조 4 (2026-11-28 대표 승인: 왼쪽 메뉴 "디자인 수정" 탭 + 디자인 화면 [수정하기] 둘 다).
- * 내 디자인과 같은 목록, 누르면 "무엇을 고칠까요?"(W4). 카드뉴스·블로그 글은 그 화면에서 고쳐서 뺀다
+ * 내 디자인과 같은 목록, 누르면 곧장 편집기 (P-025 — 처음 여는 새 홍보물 시안만 "수정하기 · 수정 1번 사용"). 카드뉴스·블로그 글은 그 화면에서 고쳐서 뺀다
  */
 export default async function DesignEditPickPage() {
   const user = await getSessionUser();

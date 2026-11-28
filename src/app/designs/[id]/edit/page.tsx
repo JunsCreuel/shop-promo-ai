@@ -1,16 +1,22 @@
 import type { Metadata } from "next";
 import { notFound, redirect } from "next/navigation";
 import { StudioShell } from "@/components/layout/StudioShell";
-import { EditMenu } from "@/components/design/EditMenu";
+import { EditStart } from "@/components/design/EditStart";
 import { getSessionUser } from "@/lib/auth/session";
 import { LOGIN_PATH } from "@/lib/auth/constants";
 import { getCreditStatus } from "@/lib/credits/credits";
 import { watermarkOn } from "@/lib/credits/plans";
 import { getDesign, splitSlotsOf } from "@/lib/designs/designs";
+import { copyMatchesSlot } from "@/lib/designs/slotEdit";
 
 export const metadata: Metadata = { title: "디자인 수정" };
 
-/** 무엇을 고칠까요? W4 ( /designs/{id}/edit?slot=… ) — P-016 구조 4. 고르면 그 도구만 열린 수정 화면(W5) 또는 글 고치기 */
+/**
+ * 수정 모드 ( /designs/{id}/edit?slot=… ) — P-025 2026-11-29 대표 "수정 모드로 통합해": 예전 "무엇을 고칠까요?" 다섯 갈래 대신 곧장 편집기 하나.
+ * - 새 홍보물이 아니면 그 디자인을 편집기로 (비용 없음)
+ * - 새 홍보물이고 그 시안을 이미 열었으면(사본이 그 칸 비율 그대로) 그 사본을 편집기로 (무료)
+ * - 처음 여는 시안이면 시안 고르기 + "수정하기 · 수정 1번 사용" (누르기 전에 비용, 기준집)
+ */
 export default async function DesignEditPage({ params, searchParams }: PageProps<"/designs/[id]/edit">) {
   const { id } = await params;
   const { slot } = await searchParams;
@@ -20,26 +26,25 @@ export default async function DesignEditPage({ params, searchParams }: PageProps
   if (!d) notFound();
   if (d.mode === "cards") redirect(`/create/cards?d=${d.id}`);
   if (d.mode === "blog") redirect(`/create/blog?d=${d.id}`);
-  const credits = await getCreditStatus(user).catch(() => null);
-  const unlimited = Boolean(credits?.unlimited);
-  const full = d.mode === "full" ? ((d.meta as { full?: { edits?: unknown; edited?: unknown } } | undefined)?.full ?? {}) : null;
+  if (d.mode !== "full") redirect(`/banner?d=${d.id}`);
+  const full = (d.meta as { full?: { edits?: unknown; edited?: unknown; aspect?: unknown } } | undefined)?.full ?? {};
   const pages = d.pages?.length ? d.pages : [{ background: d.background, layers: d.layers }];
   const own = (src: unknown) => (typeof src === "string" && src.startsWith(`/api/designs/${d.id}/asset/`) ? src : null);
   // 고친 모습이 있으면 그 그림 (P-016 구조 4)
-  const edited = full && Array.isArray(full.edited) ? full.edited : [];
+  const edited = Array.isArray(full.edited) ? full.edited : [];
   const images = pages.map((p, i) => own(edited[i]) ?? own((p.layers[0] as { src?: unknown } | undefined)?.src));
-  const edits = full && Array.isArray(full.edits) ? full.edits.map((e) => (typeof e === "string" ? e : null)) : [];
+  const edits = Array.isArray(full.edits) ? full.edits.map((e) => (typeof e === "string" && /^[A-Za-z0-9_-]{6,40}$/.test(e) ? e : null)) : [];
   const want = Number(typeof slot === "string" ? slot : NaN);
+  const pick = Number.isInteger(want) && images[want] ? want : Math.max(0, images.findIndex(Boolean));
+  // 이미 연 시안: 사본이 살아 있고 그 칸 비율 그대로면 곧장 편집기 (다른 비율로 다시 그린 사본이면 아래 "수정하기"가 서버에서 새로 나눔 · 무료)
+  const known = edits[pick];
+  const copy = known ? await getDesign(user, known).catch(() => null) : null;
+  if (known && copy && copyMatchesSlot(copy.layers, full.aspect)) redirect(`/banner?d=${known}`);
+  const credits = await getCreditStatus(user).catch(() => null);
+  const unlimited = Boolean(credits?.unlimited);
   return (
     <StudioShell admin={user.role === "manager"} owner={user.uid}>
-      <EditMenu
-        id={d.id}
-        title={d.title}
-        thumb={d.thumb ?? null}
-        full={full ? { images, edits, paid: splitSlotsOf(d), slot: Number.isInteger(want) && images[want] ? want : Math.max(0, images.findIndex(Boolean)) } : null}
-        unlimited={unlimited}
-        trial={Boolean(credits && !unlimited && watermarkOn(credits.plan))}
-      />
+      <EditStart id={d.id} title={d.title} images={images} edits={edits} paid={splitSlotsOf(d)} slot={pick} unlimited={unlimited} trial={Boolean(credits && !unlimited && watermarkOn(credits.plan))} />
     </StudioShell>
   );
 }
