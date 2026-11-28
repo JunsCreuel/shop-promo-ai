@@ -159,13 +159,15 @@ export async function listDesigns(user: SessionUser): Promise<DesignSummary[]> {
     const v = d.data() as Partial<DesignDoc>;
     return { id: d.id, parent: v.parent, title: v.title ?? "", sizeId: v.sizeId ?? "", mode: v.mode ?? "", thumb: v.thumb ?? null, updatedAt: v.updatedAt ?? "" };
   });
-  return visibleDesigns(rows).sort((a, b) => b.updatedAt.localeCompare(a.updatedAt));
+  return visibleDesigns(rows)
+    .map((r): DesignSummary => ({ id: r.id, title: r.title, sizeId: r.sizeId, mode: r.mode, thumb: r.thumb, updatedAt: r.updatedAt }))
+    .sort((a, b) => b.updatedAt.localeCompare(a.updatedAt));
 }
 
 /** 원본이 목록에 있는 사본은 숨긴다 (원본이 지워진 사본은 따로 한 장으로 보임) */
-export function visibleDesigns<T extends { id: string; parent?: string }>(rows: T[]): Omit<T, "parent">[] {
+export function visibleDesigns<T extends { id: string; parent?: string }>(rows: T[]): T[] {
   const ids = new Set(rows.map((r) => r.id));
-  return rows.filter((r) => !(r.parent && ids.has(r.parent))).map(({ parent: _parent, ...r }) => r);
+  return rows.filter((r) => !(r.parent && ids.has(r.parent)));
 }
 
 /** 무료 체험 7일, 최근 n개만 남기는 요금제는 그만큼만 (관리자·무제한 요금제는 그대로) */

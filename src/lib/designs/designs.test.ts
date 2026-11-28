@@ -36,6 +36,5 @@ describe("내 디자인 목록 — 사본 숨기기", () => {
     const { visibleDesigns } = await import("./designs");
     const rows = [{ id: "orig01" }, { id: "copy01", parent: "orig01" }, { id: "copy02", parent: "gone01" }];
     expect(visibleDesigns(rows).map((r) => r.id)).toEqual(["orig01", "copy02"]);
-    expect(visibleDesigns(rows).some((r) => "parent" in r)).toBe(false);
   });
 });
