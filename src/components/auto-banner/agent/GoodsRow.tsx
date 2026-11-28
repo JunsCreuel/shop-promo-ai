@@ -102,7 +102,7 @@ export function GoodsRow({ goods, chosen, industry, onPick, onPreview }: { goods
                 }}
                 className={`group flex w-full flex-col items-center gap-2 rounded-btn py-1 ${g.soon ? "cursor-default" : ""}`}
               >
-                <span className={`relative flex h-14 w-14 items-center justify-center rounded-card border bg-white transition-colors duration-200 ease-out ${on ? "border-ink ring-1 ring-ink" : g.soon ? "border-line-soft" : "border-line-soft group-hover:border-line"}`}>
+                <span className={`relative flex h-14 w-14 items-center justify-center rounded-card border bg-white transition-colors duration-200 ease-out ${on ? "border-brand-500 ring-1 ring-brand-500" : g.soon ? "border-line-soft" : "border-line-soft group-hover:border-line"}`}>
                   <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" className={off ? "text-faint" : on ? "text-brand-500" : "text-ink"} aria-hidden>
                     {icon.path}
                   </svg>

@@ -43,7 +43,7 @@ export function DesignPanel({ brief, onBrief, size, personal, maxLooks, options 
       {full ? (
         <>
           <div className="mt-5">
-            <button type="button" onClick={() => onBrief({ looks: [] })} aria-pressed={auto} className={`press inline-flex h-10 items-center rounded-full border px-4 text-sm font-semibold ${auto ? "border-ink bg-ink text-white" : "border-line bg-white text-body hover:border-ink"}`}>
+            <button type="button" onClick={() => onBrief({ looks: [] })} aria-pressed={auto} className={`press inline-flex h-10 items-center rounded-full border px-4 text-sm font-semibold ${auto ? "border-brand-500 bg-brand-50 text-ink" : "border-line bg-white text-body hover:border-ink"}`}>
               추천 디자인
             </button>
             {auto && <p className="mt-2 text-sm text-muted">{briefLooks([], maxLooks, brief.industry, sit, size).map((l) => LOOK_INFO[l].name).join(" · ")}</p>}

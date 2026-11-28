@@ -23,11 +23,11 @@ export function LookGrid({ looks, chosen, industry, size, onToggle, label, class
         const img = sampleImage(id, industry, size);
         return (
           <button key={id} type="button" onClick={() => onToggle(id)} aria-pressed={on} className="group min-w-0 text-left">
-            <span className={`relative block overflow-hidden rounded-print bg-white ${on ? "ring-2 ring-ink ring-offset-2" : "ring-1 ring-line-soft group-hover:ring-ink"}`}>
+            <span className={`relative block overflow-hidden rounded-print bg-white ${on ? "ring-2 ring-brand-500 ring-offset-2" : "ring-1 ring-line-soft group-hover:ring-ink"}`}>
               {/* eslint-disable-next-line @next/next/no-img-element -- 우리가 만든 기법 견본 (가짜 가게) */}
               {img ? <img src={img} alt="" width={wide ? 640 : 536} height={wide ? 360 : 665} loading="lazy" decoding="async" className={`block w-full object-cover ${wide ? "aspect-video" : "aspect-[4/5]"}`} /> : <LookSketch look={id} wide={wide} />}
               {on && (
-                <span className="absolute right-2 top-2 flex h-6 w-6 items-center justify-center rounded-full bg-ink text-white" aria-hidden>
+                <span className="absolute right-2 top-2 flex h-6 w-6 items-center justify-center rounded-full bg-brand-700 text-white" aria-hidden>
                   <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3.2" strokeLinecap="round" strokeLinejoin="round">
                     <path d="m5 12.5 4.5 4.5L19 7.5" />
                   </svg>

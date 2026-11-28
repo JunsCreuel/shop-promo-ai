@@ -348,7 +348,7 @@ export function CreateChat(p: Props) {
         const on = p.brief.situation === x.id;
         return (
           <li key={x.id} className={i >= 4 ? "hidden sm:block" : ""}>
-            <button type="button" onClick={() => pickExample(x)} aria-pressed={on} className={`press flex h-full w-full flex-col items-start gap-1 rounded-card border bg-white p-4 text-left transition-shadow duration-200 ease-out hover:shadow-float ${on ? "border-ink" : "border-line-soft"}`}>
+            <button type="button" onClick={() => pickExample(x)} aria-pressed={on} className={`press flex h-full w-full flex-col items-start gap-1 rounded-card border bg-white p-4 text-left transition-shadow duration-200 ease-out hover:shadow-float ${on ? "border-brand-500 ring-2 ring-brand-100" : "border-line-soft"}`}>
               <span className="text-sm text-muted">{p.brief.industry ? x.label : [tileName(x.industry), x.label].filter(Boolean).join(" · ")}</span>
               <span className="break-keep text-base text-ink">{text}</span>
             </button>
@@ -416,7 +416,7 @@ export function CreateChat(p: Props) {
               style={{ outline: "none" }}
               className={`block max-h-40 min-w-0 flex-1 resize-none bg-transparent text-base leading-relaxed text-ink outline-none [field-sizing:content] placeholder:text-faint ${start ? "min-h-24 py-4 pl-5" : "py-3 pl-4"}`}
             />
-            <button type="button" onClick={send} disabled={!canSend} aria-label="보내기" className="press mb-1.5 inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-ink text-white hover:bg-body disabled:cursor-not-allowed disabled:bg-line">
+            <button type="button" onClick={send} disabled={!canSend} aria-label="보내기" className="press mb-1.5 inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-brand-700 text-white hover:bg-brand-800 active:bg-brand-900 disabled:cursor-not-allowed disabled:bg-line">
               <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
                 <path d="M12 19V5M5 12l7-7 7 7" />
               </svg>
@@ -428,10 +428,10 @@ export function CreateChat(p: Props) {
             <Icon name="plus" className="h-5 w-5" />
           </button>
           <div className="flex min-w-0 flex-1 gap-2">
-            <ChipButton onClick={() => setSheet("goods")} label={`상품 ${goodName}`}>
+            <ChipButton onClick={() => setSheet("goods")} label={`상품 ${goodName}`} on>
               {goodName}
             </ChipButton>
-            <ChipButton onClick={openDesign} label={designLabel}>
+            <ChipButton onClick={openDesign} label={designLabel} on={full && pickedLooks.length > 0}>
               {designLabel}
             </ChipButton>
           </div>
@@ -502,7 +502,7 @@ export function CreateChat(p: Props) {
                           type="button"
                           onClick={() => setEditing(t.id)}
                           aria-label={`${a} 바꾸기`}
-                          className="press flex max-w-[85%] items-start gap-2 rounded-card border border-line bg-white px-4 py-3 text-left hover:border-ink"
+                          className="press flex max-w-[85%] items-start gap-2 rounded-card border border-brand-100 bg-brand-50 px-4 py-3 text-left hover:border-brand-500"
                         >
                           <span className="min-w-0 whitespace-pre-line break-keep text-base text-ink">{a}</span>
                           <Icon name="edit" className="mt-0.5 h-4 w-4 shrink-0 text-muted" />
@@ -524,7 +524,7 @@ export function CreateChat(p: Props) {
                   <ul className="mt-2 space-y-2">
                     {rows.map(({ situation: x, text }) => (
                       <li key={x.id}>
-                        <button type="button" onClick={() => pickExample(x)} aria-pressed={p.brief.situation === x.id} className={`press flex min-h-12 w-full items-center justify-between gap-3 rounded-btn border bg-white px-4 py-3 text-left hover:border-ink ${p.brief.situation === x.id ? "border-ink" : "border-line"}`}>
+                        <button type="button" onClick={() => pickExample(x)} aria-pressed={p.brief.situation === x.id} className={`press flex min-h-12 w-full items-center justify-between gap-3 rounded-btn border bg-white px-4 py-3 text-left hover:border-ink ${p.brief.situation === x.id ? "border-brand-500 ring-2 ring-brand-100" : "border-line"}`}>
                           <span className="min-w-0 break-keep text-base text-ink">{text}</span>
                           <svg width="16" height="16" viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="shrink-0 text-muted" aria-hidden>
                             <path d="m8 5 5 5-5 5" />
@@ -560,7 +560,7 @@ export function CreateChat(p: Props) {
                             p.onBrief({ industry: i.id, ...(sit?.industry === i.id ? {} : { situation: "" }) });
                             done();
                           }}
-                          className={`press inline-flex h-12 items-center gap-2 rounded-full border pl-1.5 pr-4 text-base font-semibold ${on ? "border-ink bg-ink text-white" : "border-line bg-white text-ink hover:border-ink"}`}
+                          className={`press inline-flex h-12 items-center gap-2 rounded-full border pl-1.5 pr-4 text-base font-semibold ${on ? "border-brand-500 bg-brand-50 text-ink" : "border-line bg-white text-ink hover:border-ink"}`}
                         >
                           {/* eslint-disable-next-line @next/next/no-img-element -- 업종 사진 (public 고정 파일) */}
                           <img src={`/create/kinds/${i.img}.webp`} alt="" className="h-9 w-9 shrink-0 rounded-full object-cover" />
@@ -710,7 +710,7 @@ export function CreateChat(p: Props) {
                       p.onSize(g.id);
                       if (g.id !== "sns") setSheet(null);
                     }}
-                    className={`press flex w-full items-center gap-4 rounded-card border bg-white p-3 text-left disabled:cursor-not-allowed ${on ? "border-ink" : "border-line-soft enabled:hover:border-ink"} ${lock ? "opacity-50" : ""}`}
+                    className={`press flex w-full items-center gap-4 rounded-card border bg-white p-3 text-left disabled:cursor-not-allowed ${on ? "border-brand-500 ring-2 ring-brand-100" : "border-line-soft enabled:hover:border-ink"} ${lock ? "opacity-50" : ""}`}
                   >
                     <span className="flex h-16 w-14 shrink-0 items-center justify-center overflow-hidden rounded-print bg-subtle">
                       {/* eslint-disable-next-line @next/next/no-img-element -- 상품 견본 (우리 결과물) */}
@@ -729,7 +729,7 @@ export function CreateChat(p: Props) {
                         <button key={id} type="button" role="radio" aria-checked={p.size === id} onClick={() => {
                             p.onSize(id);
                             setSheet(null);
-                          }} className={`press h-10 rounded-btn border px-4 text-sm font-semibold ${p.size === id ? "border-ink text-ink" : "border-line text-body hover:border-ink"}`}>
+                          }} className={`press h-10 rounded-btn border px-4 text-sm font-semibold ${p.size === id ? "border-brand-500 bg-brand-50 text-ink" : "border-line text-body hover:border-ink"}`}>
                           {label}
                         </button>
                       ))}
@@ -805,7 +805,7 @@ function SituationPick({ industry, month, chosen, guess, onPick, onNone }: { ind
           const line = fillOf(x.id).text;
           return (
             <li key={x.id}>
-              <button type="button" onClick={() => onPick(x)} aria-pressed={on} className={`press flex min-h-12 w-full flex-col justify-center rounded-btn bg-white px-4 py-2.5 text-left ${on ? "border-2 border-ink px-[15px] py-[9px]" : "border border-line hover:border-ink"}`}>
+              <button type="button" onClick={() => onPick(x)} aria-pressed={on} className={`press flex min-h-12 w-full flex-col justify-center rounded-btn bg-white px-4 py-2.5 text-left ${on ? "border-2 border-brand-500 px-[15px] py-[9px]" : "border border-line hover:border-ink"}`}>
                 {why && <span className="text-xs font-semibold text-brand-700">{`${month}월 · ${why}`}</span>}
                 <span className="break-keep text-base font-semibold leading-snug text-ink">{x.label}</span>
                 {line && <span className="break-keep text-sm text-muted">{line}</span>}
@@ -826,16 +826,16 @@ function SituationPick({ industry, month, chosen, guess, onPick, onNone }: { ind
 /** 고르는 칩 (DESIGN.md 칩: 알약 · 높이 40 · 고르면 ink 바탕) */
 function Chip({ on, onClick, children }: { on: boolean; onClick: () => void; children: ReactNode }) {
   return (
-    <button type="button" onClick={onClick} aria-pressed={on} className={`press inline-flex h-10 items-center rounded-full border px-4 text-sm font-semibold ${on ? "border-ink bg-ink text-white" : "border-line bg-white text-body hover:border-ink"}`}>
+    <button type="button" onClick={onClick} aria-pressed={on} className={`press inline-flex h-10 items-center rounded-full border px-4 text-sm font-semibold ${on ? "border-brand-500 bg-brand-50 text-ink" : "border-line bg-white text-body hover:border-ink"}`}>
       {children}
     </button>
   );
 }
 
 /** 입력창 안 설정 칩 (누르면 아래 판): 알약 · 높이 40 · 끝에 ▾ */
-function ChipButton({ onClick, label, children }: { onClick: () => void; label: string; children: ReactNode }) {
+function ChipButton({ onClick, label, on = false, children }: { onClick: () => void; label: string; /** 손님이 고른 값을 담은 칩 = 주황 테두리 (P-020 D) */ on?: boolean; children: ReactNode }) {
   return (
-    <button type="button" onClick={onClick} aria-label={label} aria-haspopup="dialog" className="press inline-flex h-10 min-w-0 max-w-[11rem] items-center gap-1 rounded-full border border-line bg-white pl-3.5 pr-2.5 text-sm font-semibold text-ink hover:border-ink">
+    <button type="button" onClick={onClick} aria-label={label} aria-haspopup="dialog" className={`press inline-flex h-10 min-w-0 max-w-[11rem] items-center gap-1 rounded-full border bg-white pl-3.5 pr-2.5 text-sm font-semibold text-ink ${on ? "border-brand-500 bg-brand-50" : "border-line hover:border-ink"}`}>
       <span className="truncate">{children}</span>
       <svg width="14" height="14" viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="shrink-0 text-muted" aria-hidden>
         <path d="M5 8l5 5 5-5" />
@@ -855,7 +855,7 @@ function Field({ title, children }: { title: string; children: ReactNode }) {
 
 function Check({ className = "" }: { className?: string }) {
   return (
-    <span className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-ink text-white ${className}`} aria-hidden>
+    <span className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-brand-700 text-white ${className}`} aria-hidden>
       <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3.2" strokeLinecap="round" strokeLinejoin="round">
         <path d="m5 12.5 4.5 4.5L19 7.5" />
       </svg>

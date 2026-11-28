@@ -8,7 +8,7 @@ import { elapsedLabel, makeStages, type Step } from "./makeSteps";
  * 위에 적은 내용 한 줄 + 흐르는 시간, 아래에 실제로 끝난 단계만 체크되는 목록 (단계 계산은 makeSteps.ts).
  * 다 끝나면 한 줄로 접히고 걸린 시간에서 멈춘다.
  */
-function Mark({ state }: { state: Step["state"] }) {
+function Mark({ state, accent = false }: { state: Step["state"]; /** 위 세 칸의 지금 단계 = 주황 (P-020 D) */ accent?: boolean }) {
   if (state === "done")
     return (
       <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-ink text-white" aria-hidden>
@@ -17,7 +17,7 @@ function Mark({ state }: { state: Step["state"] }) {
         </svg>
       </span>
     );
-  if (state === "doing") return <span className="inline-block h-5 w-5 shrink-0 animate-spin rounded-full border-2 border-line border-t-ink" aria-hidden />;
+  if (state === "doing") return <span className={`inline-block h-5 w-5 shrink-0 animate-spin rounded-full border-2 ${accent ? "border-brand-100 border-t-brand-500" : "border-line border-t-ink"}`} aria-hidden />;
   if (state === "fail")
     return (
       <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-danger/10 text-xs font-bold text-danger" aria-hidden>
@@ -27,8 +27,8 @@ function Mark({ state }: { state: Step["state"] }) {
   // 손님 차례: 도는 표시 대신 가운데 점 (기다리는 게 아니라 고를 차례)
   if (state === "ask")
     return (
-      <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full border-2 border-ink" aria-hidden>
-        <span className="h-2 w-2 rounded-full bg-ink" />
+      <span className={`flex h-5 w-5 shrink-0 items-center justify-center rounded-full border-2 ${accent ? "border-brand-500" : "border-ink"}`} aria-hidden>
+        <span className={`h-2 w-2 rounded-full ${accent ? "bg-brand-500" : "bg-ink"}`} />
       </span>
     );
   return <span className="h-5 w-5 shrink-0 rounded-full border-2 border-line" aria-hidden />;
@@ -93,7 +93,7 @@ export function MakeProgress({ summary, startedAt, pausedAt, steps, onRetry, fai
             <li key={x.id} className="relative flex flex-col items-center gap-2 px-1 text-center">
               {i < stages.length - 1 && <span className={`absolute left-1/2 top-[9px] h-px w-full ${x.state === "done" ? "bg-ink" : "bg-line"}`} aria-hidden />}
               <span className="relative flex rounded-full bg-white">
-                <Mark state={x.state} />
+                <Mark state={x.state} accent />
               </span>
               <span className={`break-keep text-sm leading-snug ${x.state === "wait" ? "text-muted" : TEXT[x.state]}`}>{x.label}</span>
             </li>

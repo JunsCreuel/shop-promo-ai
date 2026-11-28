@@ -123,7 +123,7 @@ export function StudioShell({ admin = false, signedIn = true, owner, children }:
               const on = activeOf(path, l.href);
               return (
                 <li key={l.href}>
-                  <Link href={l.href} aria-current={on ? "page" : undefined} className={`flex h-full flex-col items-center justify-center gap-1 text-xs ${on ? "font-semibold text-ink" : "text-muted"}`}>
+                  <Link href={l.href} aria-current={on ? "page" : undefined} className={`flex h-full flex-col items-center justify-center gap-1 text-xs ${on ? "font-semibold text-brand-700" : "text-muted"}`}>
                     <Icon name={l.icon} className="h-[22px] w-[22px]" />
                     {l.label}
                   </Link>
@@ -131,7 +131,7 @@ export function StudioShell({ admin = false, signedIn = true, owner, children }:
               );
             })}
             <li>
-              <button type="button" onClick={() => setMore(true)} aria-haspopup="dialog" className={`flex h-full w-full flex-col items-center justify-center gap-1 text-xs ${moreItems.some((x) => x.href === path) ? "font-semibold text-ink" : "text-muted"}`}>
+              <button type="button" onClick={() => setMore(true)} aria-haspopup="dialog" className={`flex h-full w-full flex-col items-center justify-center gap-1 text-xs ${moreItems.some((x) => x.href === path) ? "font-semibold text-brand-700" : "text-muted"}`}>
                 <Icon name="menu" className="h-[22px] w-[22px]" />
                 더보기
               </button>
@@ -144,14 +144,14 @@ export function StudioShell({ admin = false, signedIn = true, owner, children }:
   );
 }
 
-/** 띠 한 칸: 아이콘 22 위 · 이름 12 아래 (DESIGN.md 6 "아이콘 띠"). 지금 화면은 아이콘 칸 subtle + 이름 600 ink */
+/** 띠 한 칸: 아이콘 22 위 · 이름 12 아래 (DESIGN.md 6 "아이콘 띠"). 지금 화면은 아이콘 칸 brand-50 + 아이콘 · 이름 brand-700 (P-020 D, 고른 상태 작은 표시) */
 function RailLink({ item, on }: { item: NavItem; on: boolean }) {
   return (
     <Link href={item.href} aria-current={on ? "page" : undefined} className="group flex flex-col items-center gap-1 rounded-btn py-1.5 text-center">
-      <span className={`flex h-9 w-12 items-center justify-center rounded-btn transition-colors duration-200 ease-out ${on ? "bg-subtle text-ink" : "text-body group-hover:bg-subtle group-hover:text-ink"}`}>
+      <span className={`flex h-9 w-12 items-center justify-center rounded-btn transition-colors duration-200 ease-out ${on ? "bg-brand-50 text-brand-700" : "text-body group-hover:bg-subtle group-hover:text-ink"}`}>
         <Icon name={item.icon} className="h-[22px] w-[22px]" />
       </span>
-      <span className={`break-keep text-xs leading-snug ${on ? "font-semibold text-ink" : "text-muted group-hover:text-ink"}`}>{item.label}</span>
+      <span className={`break-keep text-xs leading-snug ${on ? "font-semibold text-brand-700" : "text-muted group-hover:text-ink"}`}>{item.label}</span>
     </Link>
   );
 }
@@ -174,10 +174,10 @@ function MoreButton({ open, onToggle, onClose, items, path, signedIn }: { open: 
   return (
     <div ref={ref} className="relative">
       <button type="button" onClick={onToggle} aria-expanded={open} className="group flex w-full flex-col items-center gap-1 rounded-btn py-1.5">
-        <span className={`flex h-9 w-12 items-center justify-center rounded-btn transition-colors duration-200 ease-out ${on || open ? "bg-subtle text-ink" : "text-body group-hover:bg-subtle group-hover:text-ink"}`}>
+        <span className={`flex h-9 w-12 items-center justify-center rounded-btn transition-colors duration-200 ease-out ${on ? "bg-brand-50 text-brand-700" : open ? "bg-subtle text-ink" : "text-body group-hover:bg-subtle group-hover:text-ink"}`}>
           <Icon name="menu" className="h-[22px] w-[22px]" />
         </span>
-        <span className={`text-xs leading-snug ${on ? "font-semibold text-ink" : "text-muted group-hover:text-ink"}`}>더보기</span>
+        <span className={`text-xs leading-snug ${on ? "font-semibold text-brand-700" : "text-muted group-hover:text-ink"}`}>더보기</span>
       </button>
       {open && (
         <div className="absolute left-full top-0 z-40 ml-3 w-56 rounded-card border border-line-soft bg-white p-2 shadow-float">
