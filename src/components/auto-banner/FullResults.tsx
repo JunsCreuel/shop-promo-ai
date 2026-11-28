@@ -13,6 +13,7 @@ import { CLEAN_SPLIT_ON, editPayload, type SplitResultLike } from "./splitEdit";
 import { elapsedLabel } from "./makeSteps";
 import type { IndustryId } from "./brief";
 import { blobFrom } from "@/lib/blobFrom";
+import { PhotoFirst } from "./PhotoFirst";
 
 /**
  * 새 홍보물 결과 (2026-11-19 손님 화면 연결): 서로 다른 기법 4장(무료 체험 2장)을 그리고 오는 대로 보여 준다.
@@ -97,7 +98,7 @@ export function FullResults({ job, saved, unlimited = false, onCredits, onSaved,
       if (!images.some(Boolean)) return;
       const first = images.find(Boolean) as string;
       const thumb = await thumbOf(first).catch(() => undefined);
-      const res = await saveDesign(designId.current, fullDesignPayload({ ...job, edits: edits.current, shown: cur.filter((x) => x.status !== "wait").length }, images, thumb));
+      const res = await saveDesign(designId.current, fullDesignPayload({ ...job, draft: text.current.draft, edits: edits.current, shown: cur.filter((x) => x.status !== "wait").length }, images, thumb));
       if (!res) return;
       designId.current = res.id;
       const pages = res.pages ?? [];
@@ -163,6 +164,14 @@ export function FullResults({ job, saved, unlimited = false, onCredits, onSaved,
   const { save, retry } = useSaveFiles();
   const live = useRef(job.id);
   const drafts = useRef<Record<number, string>>({});
+  /**
+   * 지금 글 (P-016 2026-11-28 대표 승인: 글 고치기는 수정 화면에서 약속하지 않고 "이 글로 만들까요?"로 돌아가 다시 그린다).
+   * 고치면 이 시안 다시 그리기 · "2개 더" · 내 디자인 저장이 모두 고친 글을 쓴다
+   */
+  const text = useRef<{ draft: DraftInput; once: string[] | undefined }>({ draft: job.draft, once: job.once });
+  // 화면에 보이는 글 고치기 칸용 (그리기·저장은 위 ref 를 읽는다)
+  const [textNow, setTextNow] = useState(text.current);
+  const [fixing, setFixing] = useState(false);
   /** 칸마다 몇 번 그렸는지 — 다시 받으면 다른 팔레트·사진 방향 (서버 업종 규칙 variant) */
   const tries = useRef<Record<number, number>>({});
   /** 새 홍보물 쿠폰의 남은 칸 수 (서버 응답 rendersLeft, 모르면 null — P-008 R3) */
@@ -177,11 +186,12 @@ export function FullResults({ job, saved, unlimited = false, onCredits, onSaved,
     if (!first) setSlots((s) => s.map((x, j) => (j === i ? { look, status: "loading" } : x)));
     try {
       const layout = slotLayout(i);
-      const image = drafts.current[i] ?? (drafts.current[i] = await draftImage(job.draft, job.aspect, paletteFor(job.industry, i), layout));
+      const { draft, once } = text.current;
+      const image = drafts.current[i] ?? (drafts.current[i] = await draftImage(draft, job.aspect, paletteFor(job.industry, i), layout));
       const variant = i + 4 * (tries.current[i] ?? 0);
       tries.current[i] = (tries.current[i] ?? 0) + 1;
       const ticketOnly = useTicket && !pay && !unlimited;
-      const body = JSON.stringify({ ticket: useTicket ? (job.ticket ?? undefined) : undefined, ...(ticketOnly ? { ticketOnly: true } : {}), image, industryId: job.industry || undefined, variant, texts: lookTexts(look, job.draft, job.items ?? [], job.contact), items: ITEM_LOOKS.has(look) ? (job.items ?? []) : [], look, aspect: job.aspect, layout, subject: job.subject, industry: job.industryEn, price: job.draft.price, was: job.draft.was, bigWord: job.bigWord, situation: job.situation ?? "", once: job.once ?? [], ...(job.photo ? { photo: job.photo, ...(job.photoScene ? { photoScene: true } : {}) } : {}) });
+      const body = JSON.stringify({ ticket: useTicket ? (job.ticket ?? undefined) : undefined, ...(ticketOnly ? { ticketOnly: true } : {}), image, industryId: job.industry || undefined, variant, texts: lookTexts(look, draft, job.items ?? [], job.contact), items: ITEM_LOOKS.has(look) ? (job.items ?? []) : [], look, aspect: job.aspect, layout, subject: job.subject, industry: job.industryEn, price: draft.price, was: draft.was, bigWord: job.bigWord, situation: job.situation ?? "", once: once ?? [], ...(job.photo ? { photo: job.photo, ...(job.photoScene ? { photoScene: true } : {}) } : {}) });
       const send = () => fetch("/api/auto/full", { method: "POST", headers: { "content-type": "application/json" }, body });
       let res = await send();
       let data = (await res.json().catch(() => null)) as { ok?: boolean; image?: string; message?: string; credits?: number | null; rendersLeft?: number | null } | null;
@@ -206,6 +216,10 @@ export function FullResults({ job, saved, unlimited = false, onCredits, onSaved,
         return;
       }
       setSlots((s) => s.map((x, j) => (j === i ? { look, status: "done", image: data.image } : x)));
+      if (!first && edits.current[i]) {
+        edits.current[i] = null;
+        delete splitCache.current[i];
+      }
       persist();
     } catch {
       if (live.current !== job.id) return;
@@ -256,6 +270,17 @@ export function FullResults({ job, saved, unlimited = false, onCredits, onSaved,
     pingFunnel("pick");
   }
   /** 칸을 누르지 않고 크게 보이던 첫 완성 칸을 바로 받거나 고치면 그때 "고름"으로 센다 (팀장 P-013 ⑤: 가입→다운로드 퍼널의 "고름"이 비지 않게) */
+  /** 고친 글로 이 시안 다시 그리기: 글과 "한 번만" 검사 줄만 받는다 (사진·장면 설정은 처음 주문 그대로). 비용 = 이 시안 다시 만들기 1번 */
+  function redrawWithText(i: number, look: CustomerLook, j: FullJob) {
+    text.current = { draft: j.draft, once: j.once };
+    setTextNow(text.current);
+    // 밑그림도 고친 글로 다시
+    drafts.current = {};
+    setFixing(false);
+    countView(i);
+    void draw(i, look, false, false, false);
+  }
+
   function countView(i: number) {
     if (countPickOnUse(chosen, slots[i]?.status)) pick(i);
   }
@@ -366,11 +391,35 @@ export function FullResults({ job, saved, unlimited = false, onCredits, onSaved,
           </button>
         ))}
 
-      {/* 고른 시안: 이름 → 글자·위치 수정하기(보조) → 이 시안 다시 만들기(글자 버튼). 다운로드는 아래 띠 하나 */}
+      {/* 고른 시안: 이름 → 글 고쳐 다시 그리기 · 수정 화면 열기(보조) → 이 시안 다시 만들기(글자 버튼). 다운로드는 아래 띠 하나 */}
       {sel && !allFailed && (
         <section className="space-y-3">
           <p className="text-base font-semibold text-ink">{LOOK_INFO[sel.look].name}</p>
-          {ready && view !== null && (
+          {/* 글 고치기 (P-016 2026-11-28 대표 승인): "이 글로 만들까요?" 칸을 그 자리에 열고, 고친 글로 이 시안을 다시 그린다 — 이 시안 다시 만들기와 같은 1번 */}
+          {ready && view !== null && !fixing && (
+            trial ? (
+              <span className="block text-sm text-muted">글 고쳐 다시 그리기 · 유료 전용</span>
+            ) : (
+              <button type="button" onClick={() => setFixing(true)} disabled={editing !== null} className="press inline-flex h-12 w-full items-center justify-center rounded-btn border border-line bg-white px-4 text-base font-semibold text-ink hover:bg-subtle disabled:text-muted sm:w-auto">
+                {`글 고쳐 다시 그리기${tail("1번")}`}
+              </button>
+            )
+          )}
+          {ready && view !== null && fixing && (
+            <div className="space-y-3 rounded-card border border-line bg-white p-4">
+              <PhotoFirst
+                key={`fix-${view}`}
+                job={{ ...job, draft: textNow.draft, once: textNow.once }}
+                withPhotos={false}
+                submitLabel={`이 글로 다시 그리기${tail("1번")}`}
+                onDone={(j) => redrawWithText(view, sel.look, j)}
+              />
+              <button type="button" onClick={() => setFixing(false)} className="press h-11 w-full rounded-btn text-sm font-semibold text-body hover:bg-subtle">
+                취소
+              </button>
+            </div>
+          )}
+          {ready && view !== null && !fixing && (
             <button
               type="button"
               onClick={() => {
@@ -386,11 +435,11 @@ export function FullResults({ job, saved, unlimited = false, onCredits, onSaved,
                   {`수정 화면 준비 중 · ${elapsedLabel(now - editing.at)}`}
                 </>
               ) : edits.current[view] ? (
-                "글자·위치 수정하기"
+                "수정 화면 열기"
               ) : trial ? (
-                "글자·위치 수정하기 · 유료 전용"
+                "수정 화면 열기 · 유료 전용"
               ) : (
-                `글자·위치 수정하기${tail("수정 1번")}`
+                `수정 화면 열기${tail("수정 1번")}`
               )}
             </button>
           )}

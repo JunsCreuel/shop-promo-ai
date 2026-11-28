@@ -16,8 +16,11 @@ const ASPECT_CLASS: Record<FullJob["aspect"], string> = { "1:1": "aspect-square"
 type PhotoState = { status: "loading" } | { status: "done"; photos: (string | null)[] } | { status: "skip" } | { status: "error"; message: string };
 
 /** withPhotos = 사진 고르기부터 (음식점·카페), 아니면 글 확인만 (2026-11-25 3단계: 모든 새 홍보물이 그리기 전에 글을 확인) */
-/** onPhotoState: 사진 2장이 끝났는지 만드는 과정 패널에 알린다 (분석과 같은 패널·같은 시계, P-013 기다림) */
-export function PhotoFirst({ job, withPhotos = true, onDone, onPhotoState }: { job: FullJob; withPhotos?: boolean; onDone: (job: FullJob) => void; onPhotoState?: (s: "done" | "error" | "skip") => void }) {
+/**
+ * onPhotoState: 사진 2장이 끝났는지 만드는 과정 패널에 알린다 (분석과 같은 패널·같은 시계, P-013 기다림)
+ * submitLabel: 마지막 버튼 말 (결과 화면에서 글만 고쳐 다시 그릴 때 "이 글로 다시 그리기 · 1번 사용", P-016)
+ */
+export function PhotoFirst({ job, withPhotos = true, onDone, onPhotoState, submitLabel = "이 글로 만들기" }: { job: FullJob; withPhotos?: boolean; onDone: (job: FullJob) => void; onPhotoState?: (s: "done" | "error" | "skip") => void; submitLabel?: string }) {
   const [state, setState] = useState<PhotoState>(withPhotos ? { status: "loading" } : { status: "skip" });
   const [picked, setPicked] = useState<number | null>(null);
   const [step, setStep] = useState<"photo" | "copy">(withPhotos ? "photo" : "copy");
@@ -136,7 +139,7 @@ export function PhotoFirst({ job, withPhotos = true, onDone, onPhotoState }: { j
         </Field>
       </div>
       <button type="button" disabled={!draft.headline.trim()} onClick={() => finish(true)} className="press h-12 w-full rounded-btn bg-brand-700 text-base font-semibold text-white hover:bg-brand-800 disabled:opacity-50">
-        이 글로 만들기
+        {submitLabel}
       </button>
     </section>
   );
