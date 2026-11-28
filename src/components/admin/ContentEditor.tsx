@@ -92,8 +92,8 @@ export function ContentEditor({ lists, defaults, ai: initialAi, aiDefault }: { l
 
       <Card title="AI 데이터">
         <div className="space-y-4">
-          <Field label="광고 멘트 (멘트 | 업종)">
-            <Textarea rows={8} value={copies} onChange={(e) => setCopies(e.target.value)} placeholder="얼마나 味쳤는지 감도안옴 | 고깃집" />
+          <Field label="광고 멘트 (멘트 | 업종, 숫자가 있는 줄만 씀)">
+            <Textarea rows={8} value={copies} onChange={(e) => setCopies(e.target.value)} placeholder="오늘 단 30그릇, 다 팔리면 끝 | 음식점" />
           </Field>
           <Field label="공통 원칙">
             <Textarea rows={7} value={fromLines(ai.principles)} onChange={(e) => setAi((a) => ({ ...a, principles: toLines(e.target.value) }))} />

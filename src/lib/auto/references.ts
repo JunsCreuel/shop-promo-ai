@@ -521,11 +521,15 @@ export function trendGuide(d: AiData = DEFAULT_AI_DATA): string {
   return `\n\n## 2026 디자인 트렌드 (가게 업종·분위기에 맞는 것 하나만 골라 묶음 원칙 위에 얹습니다. 억지로 넣지 않습니다)\n${bullets(d.trends)}`;
 }
 
-/** 광고 멘트 예시 (없으면 빈 글) */
+/**
+ * 광고 멘트 예시 (없으면 빈 글). 숫자(양·시간·가격·날짜)가 없는 예시는 넣지 않는다 — 가게 고유 정보 없는 칭찬·분위기 줄이라
+ * 분석이 따라 쓰면 추천 문구가 되고, "이 글로 만들까요?"를 거치면 사장님 글이 되어 글자 검사도 못 잡는다 (2026-11-28 P-018, 기준집 3장).
+ */
 export function copyGuide(d: AiData = DEFAULT_AI_DATA): string {
-  if (!d.copies.length) return "";
-  const lines = d.copies.map((c) => `- ${c.text}${c.tag ? ` (${c.tag})` : ""}`).join("\n");
-  return `\n\n## 요즘 광고 말투 예시 (그대로 쓰지 않고 말투·말장난 방식만 빌려 이 가게에 맞게 새로 씁니다. 업종이 맞는 것 위주로)\n${lines}`;
+  const facts = d.copies.filter((c) => /\d/.test(c.text));
+  if (!facts.length) return "";
+  const lines = facts.map((c) => `- ${c.text}${c.tag ? ` (${c.tag})` : ""}`).join("\n");
+  return `\n\n## 요즘 광고 말투 예시 (말투와 길이만 참고합니다. 예시를 그대로 쓰지 않고, 가게 고유 정보 없는 칭찬·분위기 문장은 따라 쓰지 않고 제목·부제·장점에는 사장님이 적은 사실만 씁니다. 업종이 맞는 것 위주로)\n${lines}`;
 }
 
 /** 말로 고치기에 넣을 원칙 (공통 원칙 + 기법 + 묶음별 원칙) */
