@@ -139,11 +139,12 @@ describe("음식점: 주문에 없는 반찬·소품·떠 있는 재료 금지",
   });
 
   // 2026-11-28 닭볶음탕 풀 사진 시험: 식탁에 소스 방울·부스러기 — 실사 줄 "a drip of sauce, a few crumbs"가 "nothing scattered around the dish"와 부딪힘
-  it("실사 줄이 접시 밖에 흘린 것·부스러기를 시키지 않는다 (사진 있을 때·없을 때 · 튀김·국물)", () => {
+  // 같은 날 시험 2장: "no drips, crumbs"로 막아도 방울이 남음 → 그림 AI 는 금지 말 속 낱말도 그리기 쉬워 방울·부스러기라는 말을 아예 쓰지 않고 깨끗한 모습만
+  it("실사 줄이 접시 밖에 흘린 것·부스러기를 시키지도, 이름을 대지도 않는다 (사진 있을 때·없을 때 · 튀김·국물)", () => {
     for (const photo of [false, true]) for (const subject of ["닭볶음탕", "후라이드 치킨", "돈코츠 라멘"]) {
       const lines = industryLines("food", { photo, subject }).join(BR);
-      expect(lines, `${photo} ${subject}`).not.toMatch(/a drip of sauce|a few crumbs/);
-      expect(lines, `${photo} ${subject}`).toContain("the table around the dish stays clean");
+      expect(lines, `${photo} ${subject}`).not.toMatch(/a drip of sauce|a few crumbs|drips/);
+      expect(lines, `${photo} ${subject}`).toContain("Around the dish everything is clean, dry and plain.");
     }
   });
 

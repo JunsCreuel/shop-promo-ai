@@ -63,6 +63,17 @@ describe("가격 줄 지시·검사", () => {
     }
   });
 
+  // 2026-11-28 시험 ②: 컬러 블록 + 사진 주인공인데 아래에 나무 식탁 — 사진 주인공 줄 "a clean new setting" · 음식 실사 줄 "a real table" 이 기법의 "No … table or surface"와 부딪힘
+  it("사진 주인공이어도 기법의 배경 규칙이 이긴다 (식탁·장면을 금지한 그래픽 기법 전부)", () => {
+    for (const look of ["studio", "block", "minimal", "arch"] as const) {
+      const p = fullPrompt({ ...dak, look, heroPhoto: true });
+      expect(p, look).not.toContain("You may give it the poster's lighting and a clean new setting,");
+      expect(p, look).toContain("keep that background and show the product as a clean cut-out with no table, surface or scenery");
+      expect(p, look).not.toContain("a real table");
+      expect(p, look).toContain("leave out any table, surface or setting named below");
+    }
+  });
+
   it("글 묶음 줄이 가격까지 한곳에 모으지 않는다 (풀 사진 · 사진 먼저 장면 · 스튜디오)", () => {
     const bleed = fullPrompt({ ...dak, look: "bleed", heroPhoto: true, photoScene: true });
     expect(bleed).not.toContain("The texts sit directly on the photograph");

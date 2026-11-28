@@ -181,7 +181,7 @@ export function fitnessKind(hint: string): "studio" | "gym" {
  * 음식은 실제 식당 사진처럼 (2026-11-25 실제 자영업자 피드백 "튀김·라멘 국물이 너무 AI 같다").
  * 튀김·국물은 메뉴 말(사장님 글 + 분석의 주인공 설명)로 알아보고 한 줄씩 더한다 — 이 두 가지가 AI 티가 가장 크게 남.
  */
-const FOOD_REAL = "Make the dish look like a real photo taken in this restaurant by a food photographer, not a 3D render, a plastic food model or a too-perfect composite: true-to-life colors (not over-saturated), soft natural or warm shop light, a real table and real tableware, and small natural imperfections in the food itself (slightly uneven cuts and pieces), while the table around the dish stays clean: no drips, crumbs or loose bits on it.";
+const FOOD_REAL = "Make the dish look like a real photo taken in this restaurant by a food photographer, not a 3D render, a plastic food model or a too-perfect composite: true-to-life colors (not over-saturated), soft natural or warm shop light, real tableware, and small natural imperfections in the food itself (slightly uneven cuts and pieces). Around the dish everything is clean, dry and plain.";
 // 영어 "fried" 는 튀긴 것만 (볶음밥 fried rice · 볶음 stir-fried 는 빼고)
 const FRIED_WORDS = /튀김|돈까스|돈가스|까스|치킨|가라아게|텐동|탕수육|후라이드|고로케|deep[- ]?fried|(?<!stir[- ])fried (?:chicken|shrimp|squid|fish|pork|dumplings?)|tempura|katsu|cutlet|karaage|croquette/i;
 const FRIED_REAL = "Fried food: a crisp, dry, uneven golden-brown batter with small crumbs and slightly darker edges, every piece a little different in shape and size, only a little natural oil shine (never wet, glossy or lacquered), a few loose crumbs on the paper or plate.";
@@ -221,7 +221,7 @@ export function industryLines(industry: IndustryId | "" | undefined, opts: { sit
   const order = key ? r.hierarchy[key] : undefined;
   const ownHero = !opts.person && !opts.photo && !opts.info;
   return [
-    "Industry rules, from research on real Korean shop posters in this industry. Where they differ from the earlier lines about how the hero is shown (what, angle, size), follow these; keep the technique's own layout.",
+    "Industry rules, from research on real Korean shop posters in this industry. Where they differ from the earlier lines about how the hero is shown (what, angle, size), follow these; keep the technique's own layout and background: if the technique asks for a plain, studio or flat color background with no scenery, leave out any table, surface or setting named below.",
     ownHero ? r.hero : "",
     ownHero ? `Photo direction for this poster: ${r.photo[v % r.photo.length]}.` : "",
     `Color palette for this industry: ${r.palettes[v % r.palettes.length]}. Use these tones wherever the technique asks for a background, panel or text color taken from the product, unless they clash with the product; if the technique names its own fixed colors, keep the technique's. Three or four colors in total; the product keeps its real colors.`,
