@@ -30,10 +30,13 @@ export async function openSlotEdit(user: SessionUser, id: string, slot: number):
   const pay = await claimSplitSlot(user, id, slot);
   try {
     if (pay) charge = await chargeCredits(user, "split");
+    const t0 = Date.now();
     const out = await splitFullRes({ image: `data:${saved.type};base64,${saved.buf.toString("base64")}` });
     const body = designBodySchema.parse(editPayload(out, typeof full?.shopName === "string" ? full.shopName : "", { designId: id, slot }));
     const copy = await createDesign(user, body);
     await linkEdit(id, slot, copy.id);
+    // 수정 화면 준비 시간 (P-018 C15): 나누기(모델 호출 사슬) · 저장 — 운영 로그에서 어디가 긴지 본다
+    console.info("[designs/edit] 준비 ms", { split: out.ms, save: Date.now() - t0 - out.ms, layers: out.layers.length, misses: out.misses.length });
     return { copyId: copy.id, charge, split: true };
   } catch (err) {
     if (charge) await refundCredits(user, charge);

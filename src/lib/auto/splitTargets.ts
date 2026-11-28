@@ -76,11 +76,14 @@ export function softenMask(mask: Uint8Array, w: number, h: number): Uint8Array {
  *    — 붓글씨처럼 글자 안쪽 색이 조금씩 달라도 비지 않고, 반쯤 섞인 가장자리만 반투명
  * 3) 반투명 칸은 바탕색을 덜어 낸 글자색으로 (c - (1-k)·bg) / k — 어두운 곳에서 흰빛 테두리가 안 남게
  * 4) 글자색이 바탕과 비슷해 85% 넘게 지워질 것 같으면 그대로
+ * 5) outside = 레이어 바로 바깥(원본 그림) 색. 테두리 색이 바깥과 다르면 그 색은 바탕이 아니라 글자를 받친 배지·띠라 그대로 둔다
+ *    (P-018 C14 2026-11-28 팀장 점검: "2인 기준 한 냄비" 배지 글자 층에 갈색 얼룩 — 배지 바탕을 지우면서 배지와 사진이 섞인 가장자리가
+ *    반쯤 남아 갈색으로 보였다. 배지째 옮기는 게 사장님이 기대하는 것)
  * rgba = 잘라낸 레이어 (w×h, 4채널). 새 배열을 돌려준다.
  */
 const BG_TOL = 36;
 
-export function knockOutBackground(rgba: Uint8Array, w: number, h: number): Uint8Array {
+export function knockOutBackground(rgba: Uint8Array, w: number, h: number, outside?: readonly number[] | null): Uint8Array {
   const n = w * h;
   const on = (x: number, y: number) => x >= 0 && y >= 0 && x < w && y < h && rgba[(y * w + x) * 4 + 3] > 8;
   const rim: number[][] = [[], [], []];
@@ -102,6 +105,7 @@ export function knockOutBackground(rgba: Uint8Array, w: number, h: number): Uint
   let near = 0;
   for (let k = 0; k < rim[0].length; k++) if (dist(rim[0][k], rim[1][k], rim[2][k]) < BG_TOL) near++;
   if (near < rim[0].length * 0.6) return rgba;
+  if (outside && dist(outside[0], outside[1], outside[2]) >= BG_TOL) return rgba;
 
   const d = new Float32Array(n);
   for (let p = 0; p < n; p++) d[p] = rgba[p * 4 + 3] > 8 ? dist(rgba[p * 4], rgba[p * 4 + 1], rgba[p * 4 + 2]) : 0;

@@ -113,6 +113,25 @@ async function maskFor(imageUrl: string, t: SplitTarget, w: number, h: number, p
   return softenMask(m, w, h);
 }
 
+/**
+ * 레이어 바로 바깥 색 (P-018 C14): 마스크 네모를 6칸 넓힌 안에서 마스크 밖인 원본 칸의 중앙값. 적으면 null (모름 → 예전대로).
+ * 글자 층 테두리 색이 이 색과 같으면 그 색은 그림 바탕, 다르면 글자를 받친 배지·띠 (knockOutBackground)
+ */
+function outsideColor(rgb: Buffer, mask: Uint8Array, w: number, h: number, x0: number, y0: number, x1: number, y1: number): number[] | null {
+  const R = 6;
+  const ch: number[][] = [[], [], []];
+  for (let y = Math.max(0, y0 - R); y <= Math.min(h - 1, y1 + R); y++)
+    for (let x = Math.max(0, x0 - R); x <= Math.min(w - 1, x1 + R); x++) {
+      if (mask[y * w + x] > 8) continue;
+      const s = (y * w + x) * 3;
+      ch[0].push(rgb[s]);
+      ch[1].push(rgb[s + 1]);
+      ch[2].push(rgb[s + 2]);
+    }
+  if (ch[0].length < 20) return null;
+  return ch.map((a) => a.sort((p, q) => p - q)[a.length >> 1]);
+}
+
 /** 원본 RGB + 마스크 → 마스크가 차지한 네모만 잘라낸 투명 WebP (무손실). 글자는 같이 오려진 바탕색을 빼 흰 테두리가 안 남게 */
 async function cutout(rgb: Buffer, mask: Uint8Array, w: number, h: number, kind: SplitKind): Promise<Omit<FullResLayer, "label" | "kind"> | null> {
   let x0 = w, y0 = h, x1 = -1, y1 = -1, n = 0;
@@ -130,7 +149,7 @@ async function cutout(rgb: Buffer, mask: Uint8Array, w: number, h: number, kind:
       out[d + 3] = mask[(y0 + y) * w + (x0 + x)];
     }
   }
-  const px = kind === "text" ? knockOutBackground(out, bw, bh) : out;
+  const px = kind === "text" ? knockOutBackground(out, bw, bh, outsideColor(rgb, mask, w, h, x0, y0, x1, y1)) : out;
   const webp = await sharp(Buffer.from(px.buffer, px.byteOffset, px.byteLength), { raw: { width: bw, height: bh, channels: 4 } }).webp({ lossless: true }).toBuffer();
   return { image: `data:image/webp;base64,${webp.toString("base64")}`, x: x0, y: y0, w: bw, h: bh, cover: Math.round((n / (w * h)) * 1000) / 1000 };
 }

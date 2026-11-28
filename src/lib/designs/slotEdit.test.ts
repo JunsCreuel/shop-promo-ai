@@ -38,7 +38,7 @@ const fullDesign = (edits: (string | null)[]) => ({ id: "full01", uid: "u1", mod
 beforeEach(() => {
   vi.mocked(credits.chargeCredits).mockReset().mockResolvedValue({ action: "split", credits: 100, status: { plan: "starter", balance: 100, unlimited: false } } as never);
   vi.mocked(credits.refundCredits).mockReset();
-  vi.mocked(split.splitFullRes).mockReset().mockResolvedValue({ w: 1080, h: 1440, plate: "data:image/png;base64,AA", layers: [], cleaned: 0 } as never);
+  vi.mocked(split.splitFullRes).mockReset().mockResolvedValue({ w: 1080, h: 1440, plate: "data:image/png;base64,AA", layers: [], misses: [], ms: 1, cleaned: 0 } as never);
   vi.mocked(designs.createDesign).mockClear();
   txUpdate.mockReset();
   copyExists.mockReset().mockReturnValue(true);

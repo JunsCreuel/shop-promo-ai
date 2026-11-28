@@ -137,6 +137,16 @@ describe("글자 흰 테두리 빼기", () => {
     expect(knockOutBackground(busy, W, H)).toEqual(busy);
   });
 
+  // P-018 C14 (2026-11-28 팀장 점검): 배지 위 글자("2인 기준 한 냄비")는 배지 바탕을 지우면 배지·사진이 섞인 가장자리가 갈색 얼룩으로 남았다
+  it("테두리 색이 레이어 바깥 색과 다르면(배지·띠) 그대로 둔다", () => {
+    const badge = card([200, 30, 30]);
+    expect(knockOutBackground(badge, W, H, [110, 70, 40])).toEqual(badge);
+  });
+  it("바깥도 같은 색이면(그림 바탕 위 글자) 예전처럼 바탕을 뺀다", () => {
+    const flat = card([200, 30, 30]);
+    expect(A(knockOutBackground(flat, W, H, [205, 32, 28]), 3, 3)).toBe(0);
+  });
+
   it("글자색이 바탕과 비슷해 거의 다 지워질 것 같으면 건드리지 않는다", () => {
     const a = card();
     for (let i = 0; i < a.length; i += 4) if (a[i + 3]) { a[i] = 245; a[i + 1] = 245; a[i + 2] = 245; }

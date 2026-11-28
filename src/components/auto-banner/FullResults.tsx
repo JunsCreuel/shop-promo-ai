@@ -211,6 +211,12 @@ export function FullResults({ job, saved, unlimited = false, initialFix, onCredi
   // 화면에 보이는 글 고치기 칸용 (그리기·저장은 위 ref 를 읽는다)
   const [textNow, setTextNow] = useState(text.current);
   const [fixing, setFixing] = useState(() => initialFix !== undefined && Boolean(saved?.[initialFix]));
+  // 무엇을 고칠까요? → 글 고치기로 왔으면 글 칸을 화면에 (휴대폰은 큰 그림 아래라 안 보였음, P-016 구조 5 W6)
+  const fixRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (initialFix !== undefined) fixRef.current?.scrollIntoView({ block: "start" });
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- 처음 한 번
+  }, []);
   /** 칸마다 몇 번 그렸는지 — 다시 받으면 다른 팔레트·사진 방향 (서버 업종 규칙 variant) */
   const tries = useRef<Record<number, number>>({});
   /** 새 홍보물 쿠폰의 남은 칸 수 (서버 응답 rendersLeft, 모르면 null — P-008 R3) */
@@ -464,7 +470,7 @@ export function FullResults({ job, saved, unlimited = false, initialFix, onCredi
             )
           )}
           {ready && view !== null && fixing && (
-            <div className="space-y-3 rounded-card border border-line bg-white p-4">
+            <div ref={fixRef} className="scroll-mt-4 space-y-3 rounded-card border border-line bg-white p-4">
               <PhotoFirst
                 key={`fix-${view}`}
                 job={{ ...job, draft: textNow.draft, once: textNow.once }}
