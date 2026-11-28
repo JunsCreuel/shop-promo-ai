@@ -12,6 +12,10 @@ import {
   screenPixels,
   fitDraft,
   layoutFor,
+  marginRects,
+  ratioGap,
+  EDGE_PREFIX,
+  SMALL_RATIO_GAP,
   type BannerSize,
   type BannerTemplate,
   type ImageLayer,
@@ -19,12 +23,17 @@ import {
   type TextLayer,
 } from "./templates";
 import { LayerNode, solidOf } from "./nodes";
+import { elapsedLabel } from "../auto-banner/makeSteps";
 import { clearDraft, peekDraft } from "./draft";
 import { FONT_LABELS, canvasSansFamily, fontFamilyOf, loadCanvasSans, loadFontFor } from "./fonts";
 import Link from "next/link";
 import { HOME_HREF } from "@/config/site";
 import { Logo } from "@/components/ui/Logo";
 import { loadDesign, saveDesign } from "../auto-banner/designsClient";
+import { fullJobFromDesign } from "../auto-banner/fullSave";
+import { fullRenderBody } from "../auto-banner/fullBody";
+import type { SplitSource } from "../auto-banner/splitEdit";
+import type { DraftAspect } from "@/components/admin/fullDraft";
 import { WATERMARK_BG, addWatermark } from "./watermark";
 import { InlineText } from "../auto-banner/LiveCanvas";
 import { perkLabel } from "@/lib/credits/plans";
@@ -66,6 +75,36 @@ const PANELS: { id: Panel; label: string; icon: React.ReactNode }[] = [
   { id: "background", label: "배경", icon: <svg viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth={1.7} strokeLinecap="round" strokeLinejoin="round" aria-hidden><circle cx="12" cy="12" r="8.5" /><path d="M12 3.5v17A8.5 8.5 0 0 0 12 3.5Z" fill="currentColor" /></svg> },
   { id: "size", label: "크기 바꾸기", icon: <svg viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth={1.7} strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d="M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7" /></svg> },
 ];
+/** 다시 그리기로 갈 수 있는 크기 → 그림 엔진 비율 (P-016: 1:1 · 16:9 · 9:16 처럼 판과 비율이 크게 다른 크기) */
+// A 계열(1:√2)은 엔진에 그 비율이 없어 3:4 로 그리고 남는 얇은 곳은 이어 칠한다
+const REDRAW_ASPECT: Readonly<Record<string, DraftAspect>> = { sns: "1:1", sns45: "4:5", web: "16:9", story: "9:16", a2: "3:4", a3: "3:4", a4: "3:4", pop: "3:4" };
+const ASPECT_WH: Readonly<Record<DraftAspect, [number, number]>> = { "1:1": [1, 1], "4:5": [4, 5], "3:4": [3, 4], "16:9": [16, 9], "9:16": [9, 16] };
+
+/** 판 가장자리 한 줄의 평균 색 (여백을 이어 칠할 색) */
+async function edgeColor(src: string, side: "top" | "bottom" | "left" | "right"): Promise<string | null> {
+  try {
+    const bmp = await createImageBitmap(await blobFrom(src));
+    const c = document.createElement("canvas");
+    c.width = 64;
+    c.height = 64;
+    const x = c.getContext("2d", { willReadFrequently: true });
+    if (!x) return null;
+    x.drawImage(bmp, 0, 0, 64, 64);
+    const d = side === "top" ? x.getImageData(0, 0, 64, 2) : side === "bottom" ? x.getImageData(0, 62, 64, 2) : side === "left" ? x.getImageData(0, 0, 2, 64) : x.getImageData(62, 0, 2, 64);
+    let r = 0, g = 0, b = 0;
+    const n = d.data.length / 4;
+    for (let i = 0; i < d.data.length; i += 4) {
+      r += d.data[i];
+      g += d.data[i + 1];
+      b += d.data[i + 2];
+    }
+    const hex = (v: number) => Math.round(v / n).toString(16).padStart(2, "0");
+    return `#${hex(r)}${hex(g)}${hex(b)}`;
+  } catch {
+    return null;
+  }
+}
+
 /** 나눈 디자인의 크기 패널에서 뺄 크기 (주문서 목록에서 뺀 X배너·현수막) */
 const SPLIT_HIDDEN_SIZES: ReadonlySet<string> = new Set(["xbanner", "banner3000", "banner5000"]);
 
@@ -142,6 +181,8 @@ export default function BannerEditor({
   const [saving, setSaving] = useState(false);
   // 다음 인쇄용 고화질이 무료인 횟수 (0 이면 "1번 사용" — 디자인 하나에 처음 포함 3번마다 1번, 대표 승인 c3be324 · P-008)
   const [hqFree, setHqFree] = useState(0);
+  // 처음 결과 디자인과 시안 번호 (수정 화면 "이 크기로 다시 그리기", P-016). 없으면(예전 수정 화면) 여백 칠만
+  const [source, setSource] = useState<SplitSource | null>(null);
   const [selectedId, setSelectedId] = useState<string | null>(null);
   // 그 자리에서 고치는 중인 글
   const [editing, setEditing] = useState<string | null>(null);
@@ -346,12 +387,71 @@ export default function BannerEditor({
     setSelectedId(null);
   }
 
-  /** 자동 제작 시안은 템플릿이 없으므로 지금 배치를 새 크기에 맞춰 늘이고 줄인다 */
+  /**
+   * 자동 제작 시안은 템플릿이 없으므로 지금 배치를 새 크기에 맞춰 늘이고 줄인다.
+   * 판 있는 디자인은 한 덩어리로 넣고, 남는 곳은 판 가장자리 색으로 이어 칠한다 (P-016 2026-11-28 대표 승인 "추천대로")
+   */
   function resizeDraft(s: BannerSize) {
+    placeWhole(fitDraft({ w: size.width, h: size.height, layers }, s), s);
+  }
+
+  /** 새 크기의 레이어를 놓고, 판이 있으면 남는 곳을 판 가장자리 색으로 이어 칠한다 (크기 바꾸기 · 이 크기로 다시 그리기가 같이 씀) */
+  function placeWhole(next: Layer[], s: BannerSize) {
     flushHistory();
-    setLayers((prev) => fitDraft({ w: size.width, h: size.height, layers: prev }, s));
+    setLayers(next);
     setSize(s);
     setSelectedId(null);
+    const p = next.find((l) => l.id === "plate" && l.kind === "image" && l.locked) as ImageLayer | undefined;
+    const rects = p?.src ? marginRects(p, s) : [];
+    if (!p?.src || !rects.length) return;
+    const src = p.src;
+    void Promise.all(rects.map((r) => edgeColor(src, r.side))).then((colors) => {
+      const edges = rects.flatMap((r, i) => (colors[i] ? [{ id: r.id, kind: "rect", x: r.x, y: r.y, width: r.width, height: r.height, fill: colors[i], locked: true } as Layer] : []));
+      if (!edges.length) return;
+      // 판 바로 아래(맨 뒤)에, 되돌리기 기록 없이 (크기 바꾸기와 한 걸음). 그사이 크기를 또 바꿨으면 그 판에는 붙이지 않는다
+      setLayers((cur) => {
+        if (!cur.some((l) => l.id === "plate" && l.kind === "image" && l.x === p.x && l.y === p.y && l.width === p.width)) return cur;
+        hist.current.skip = true;
+        return [...edges, ...cur.filter((l) => !l.id.startsWith(EDGE_PREFIX))];
+      });
+    });
+  }
+
+  /** 이 크기로 다시 그리기 (판과 비율이 크게 다른 크기): 처음 결과 디자인의 같은 글·기법으로 그 비율의 새 그림 한 장 → 새 판. 다시 만들기 1번, 실패하면 서버가 돌려준다 */
+  const [redraw, setRedraw] = useState<{ id: string; at: number } | null>(null);
+  const [redrawMsg, setRedrawMsg] = useState<string | null>(null);
+  const [redrawNow, setRedrawNow] = useState(() => Date.now());
+  useEffect(() => {
+    if (!redraw) return;
+    const t = window.setInterval(() => setRedrawNow(Date.now()), 1000);
+    return () => window.clearInterval(t);
+  }, [redraw]);
+  async function redrawAt(s: BannerSize) {
+    const aspect = REDRAW_ASPECT[s.id];
+    if (!source || !aspect || redraw) return;
+    setRedraw({ id: s.id, at: Date.now() });
+    setRedrawNow(Date.now());
+    setRedrawMsg(null);
+    try {
+      const d = await loadDesign(source.designId);
+      const from = d ? fullJobFromDesign(d) : null;
+      if (!from) return setRedrawMsg("처음 디자인을 찾지 못했어요.");
+      const job = from.job;
+      const look = job.looks[source.slot] ?? job.looks[0];
+      const { body } = await fullRenderBody(job, { slot: source.slot, look, aspect, draft: job.draft, variant: source.slot });
+      const res = await fetch("/api/auto/full", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body) });
+      const data = (await res.json().catch(() => null)) as { ok?: boolean; image?: string; message?: string } | null;
+      if (!res.ok || !data?.ok || !data.image) return setRedrawMsg(data?.message ?? "다시 그리지 못했어요.");
+      // 새 그림 한 장 = 새 판. 그린 비율 그대로 한 덩어리로 넣는다 (A 계열은 3:4 라 얇은 여백을 이어 칠함)
+      const [aw, ah] = ASPECT_WH[aspect];
+      const w = 1080 * aw;
+      const h = 1080 * ah;
+      placeWhole(fitDraft({ w, h, layers: [{ id: "plate", kind: "image", src: data.image, x: 0, y: 0, width: w, height: h, locked: true } as Layer] }, s), s);
+    } catch {
+      setRedrawMsg("연결이 끊겼어요.");
+    } finally {
+      setRedraw(null);
+    }
   }
 
   function update(id: string, patch: Partial<Layer>) {
@@ -545,6 +645,8 @@ export default function BannerEditor({
       setLayers(d.layers);
       setTitle(d.title || "디자인");
       setHqFree(d.hqFreeLeft ?? 0);
+      const src = (d.meta as { source?: Partial<SplitSource> } | null | undefined)?.source;
+      setSource(typeof src?.designId === "string" && Number.isInteger(src.slot) && (src.slot ?? -1) >= 0 ? { designId: src.designId, slot: src.slot as number } : null);
       setPanel(null);
       setSaveState("saved");
     });
@@ -753,17 +855,38 @@ export default function BannerEditor({
                     <div className="space-y-1.5">
                       {/* 나눈 디자인은 손님이 고를 수 없는 X배너·현수막 크기를 빼고 (P-001 #25) */}
                       {BANNER_SIZES.filter((sz) => sz.group === g && !(plate && SPLIT_HIDDEN_SIZES.has(sz.id))).map((sz) => (
-                        <button
-                          key={sz.id}
-                          onClick={() => (template ? applyTemplate(template, sz) : resizeDraft(sz))}
-                          className={`press w-full rounded-btn border px-3 py-2 text-left text-sm ${sz.id === size.id ? "border-brand-500 bg-brand-50 font-bold" : "border-line-soft hover:border-line"}`}
-                        >
-                          {sz.label}
-                        </button>
+                        // 판 있는 디자인 + 비율이 크게 다른 크기 + 처음 결과 디자인을 앎 → "이 크기로 다시 그리기" (누르기 전에 1번 · 인쇄용 등급에만)
+                        plate && sz.id !== size.id && source && REDRAW_ASPECT[sz.id] && ratioGap(plate, sz) >= SMALL_RATIO_GAP ? (
+                          <button
+                            key={sz.id}
+                            onClick={() => void redrawAt(sz)}
+                            disabled={!hq || Boolean(redraw)}
+                            className="press w-full rounded-btn border border-line-soft px-3 py-2 text-left text-sm hover:border-line disabled:text-muted"
+                          >
+                            <span className="block">{sz.label}</span>
+                            <span className="block text-xs text-muted">
+                              {redraw?.id === sz.id ? `다시 그리는 중 · ${elapsedLabel(redrawNow - redraw.at)}` : hq ? `이 크기로 다시 그리기${usedTail("1번")}` : `이 크기로 다시 그리기 · ${perkLabel("printHq")}`}
+                            </span>
+                          </button>
+                        ) : (
+                          <button
+                            key={sz.id}
+                            onClick={() => (template ? applyTemplate(template, sz) : resizeDraft(sz))}
+                            disabled={Boolean(redraw)}
+                            className={`press w-full rounded-btn border px-3 py-2 text-left text-sm ${sz.id === size.id ? "border-brand-500 bg-brand-50 font-bold" : "border-line-soft hover:border-line"}`}
+                          >
+                            {sz.label}
+                          </button>
+                        )
                       ))}
                     </div>
                   </div>
                 ))}
+                {redrawMsg && (
+                  <p className="text-sm text-danger" role="alert">
+                    {redrawMsg}
+                  </p>
+                )}
               </div>
             )}
           </aside>

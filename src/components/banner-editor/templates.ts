@@ -508,6 +508,8 @@ export function fitLayers(layout: Layout, size: BannerSize): Layer[] {
 export function fitDraft(layout: Layout, size: BannerSize): Layer[] {
   const plate = layout.layers.find((l): l is ImageLayer => l.id === "plate" && l.kind === "image" && Boolean(l.locked));
   if (!plate) return fitLayers(layout, size);
+  // 예전 크기의 여백 칠(edge-)은 버린다 — 새 크기에서 부르는 쪽이 marginRects 로 다시 칠한다
+  layout = { ...layout, layers: layout.layers.filter((l) => !l.id.startsWith(EDGE_PREFIX)) };
   const pw = plate.width;
   const ph = plate.height;
   const s = Math.min(size.width / pw, size.height / ph);
@@ -521,4 +523,39 @@ export function fitDraft(layout: Layout, size: BannerSize): Layer[] {
     // 사진·도형: 모서리·테두리도 같은 비율
     return { ...moved, height: Math.round(l.height * s), cornerRadius: scaleR(l.cornerRadius), strokeWidth: l.strokeWidth ? l.strokeWidth * s : undefined } as Layer;
   });
+}
+
+/** 크기 바꾸기 여백 칠 레이어 id 머리 (판 뒤, 잠김) */
+export const EDGE_PREFIX = "edge-";
+
+/** 비율 차이 (0 = 같음). 3:4 ↔ A 계열·4:5 는 약 0.06, 3:4 ↔ 1:1·9:16 은 약 0.29, 16:9 는 약 0.86 */
+export function ratioGap(a: { width: number; height: number }, b: { width: number; height: number }): number {
+  return Math.abs(Math.log(a.width / a.height / (b.width / b.height)));
+}
+
+/**
+ * 판 있는 디자인 크기 바꾸기 (P-016 2026-11-28 대표 승인 "추천대로"): 비율 차이가 이보다 작으면 판을 같은 비율로 넣고 여백을 가장자리 색으로 이어 칠하고,
+ * 크거나 같으면 그 크기 줄을 "이 크기로 다시 그리기"(그림 1장)로 바꾼다.
+ */
+export const SMALL_RATIO_GAP = 0.15;
+
+/** 판 둘레의 여백 두 칸 (위·아래 또는 왼쪽·오른쪽). 여백이 없으면 빈 목록. a = 위/왼쪽, b = 아래/오른쪽 */
+export function marginRects(plate: { x: number; y: number; width: number; height: number }, size: { width: number; height: number }): { id: string; side: "top" | "bottom" | "left" | "right"; x: number; y: number; width: number; height: number }[] {
+  const top = plate.y;
+  const bottom = size.height - (plate.y + plate.height);
+  const left = plate.x;
+  const right = size.width - (plate.x + plate.width);
+  if (top >= 1 || bottom >= 1) {
+    return [
+      { id: `${EDGE_PREFIX}a`, side: "top" as const, x: 0, y: 0, width: size.width, height: Math.max(0, Math.ceil(top) + 1) },
+      { id: `${EDGE_PREFIX}b`, side: "bottom" as const, x: 0, y: Math.floor(plate.y + plate.height) - 1, width: size.width, height: Math.max(0, Math.ceil(bottom) + 1) },
+    ].filter((r) => r.height > 1);
+  }
+  if (left >= 1 || right >= 1) {
+    return [
+      { id: `${EDGE_PREFIX}a`, side: "left" as const, x: 0, y: 0, width: Math.max(0, Math.ceil(left) + 1), height: size.height },
+      { id: `${EDGE_PREFIX}b`, side: "right" as const, x: Math.floor(plate.x + plate.width) - 1, y: 0, width: Math.max(0, Math.ceil(right) + 1), height: size.height },
+    ].filter((r) => r.width > 1);
+  }
+  return [];
 }

@@ -17,7 +17,10 @@ export const CLEAN_SPLIT_ON: boolean = false;
 export type SplitLayerLike = { label: string; kind: "object" | "text"; image: string; x: number; y: number; w: number; h: number };
 export type SplitResultLike = { w: number; h: number; plate: string; layers: SplitLayerLike[] };
 
-export function editPayload(split: SplitResultLike, shopName: string): SavePayload {
+/** source = 처음 결과 디자인과 시안 번호 (수정 화면 "이 크기로 다시 그리기"가 같은 글·기법으로 다시 그릴 때, P-016) */
+export type SplitSource = { designId: string; slot: number };
+
+export function editPayload(split: SplitResultLike, shopName: string, source?: SplitSource | null): SavePayload {
   const plate = { id: "plate", kind: "image", src: split.plate, x: 0, y: 0, width: split.w, height: split.h, locked: true } as Layer;
   const parts = split.layers.map((l, i) => ({ l, i }));
   const order = [...parts.filter((p) => p.l.kind === "object"), ...parts.filter((p) => p.l.kind === "text")];
@@ -29,6 +32,6 @@ export function editPayload(split: SplitResultLike, shopName: string): SavePaylo
     mode: "editor",
     background: "#ffffff",
     layers: [plate, ...layers],
-    meta: { split: { labels: Object.fromEntries(order.map(({ l, i }) => [`obj-${i}`, l.label])) } },
+    meta: { split: { labels: Object.fromEntries(order.map(({ l, i }) => [`obj-${i}`, l.label])) }, ...(source ? { source } : {}) },
   };
 }

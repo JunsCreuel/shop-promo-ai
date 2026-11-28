@@ -46,4 +46,11 @@ describe("나눈 결과 → 편집 디자인", () => {
     expect(editPayload(split, "달빛 카페").title).toBe("달빛 카페 · 수정");
     expect(editPayload(split, "").title).toBe("우리 가게 · 수정");
   });
+
+  // P-016: 수정 화면 "이 크기로 다시 그리기"가 같은 글·기법으로 그리게 처음 결과 디자인과 시안 번호를 남긴다
+  it("처음 결과 디자인과 시안 번호를 남긴다 (없으면 안 남김)", () => {
+    expect(editPayload(split, "달빛 카페", { designId: "d1", slot: 2 }).meta).toMatchObject({ source: { designId: "d1", slot: 2 } });
+    expect(editPayload(split, "달빛 카페").meta).not.toHaveProperty("source");
+    expect(editPayload(split, "달빛 카페", null).meta).not.toHaveProperty("source");
+  });
 });

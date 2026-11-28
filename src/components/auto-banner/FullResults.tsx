@@ -2,11 +2,10 @@
 
 import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
-import { draftImage } from "@/components/admin/draftCanvas";
 import type { DraftAspect, DraftInput } from "@/components/admin/fullDraft";
 import { pingFunnel } from "@/components/funnel/ping";
 import { useSaveFiles } from "@/components/ui/saveFiles";
-import { ITEM_LOOKS, LOOK_FAMILY, LOOK_INFO, lookTexts, paletteFor, slotLayout, type Contact, type CustomerLook, type GridCell } from "./fullEngine";
+import { LOOK_FAMILY, LOOK_INFO, type Contact, type CustomerLook, type GridCell } from "./fullEngine";
 import { saveDesign } from "./designsClient";
 import { firstShown, fullDesignPayload } from "./fullSave";
 import { CLEAN_SPLIT_ON, editPayload, type SplitResultLike } from "./splitEdit";
@@ -14,6 +13,7 @@ import { elapsedLabel } from "./makeSteps";
 import type { IndustryId } from "./brief";
 import { blobFrom } from "@/lib/blobFrom";
 import { PhotoFirst } from "./PhotoFirst";
+import { fullRenderBody } from "./fullBody";
 
 /**
  * 새 홍보물 결과 (2026-11-19 손님 화면 연결): 서로 다른 기법 4장(무료 체험 2장)을 그리고 오는 대로 보여 준다.
@@ -149,7 +149,7 @@ export function FullResults({ job, saved, unlimited = false, onCredits, onSaved,
         if (!res.ok || !data?.ok) return setEditMsg(data?.message ?? "수정 화면을 준비하지 못했어요.");
         split = splitCache.current[i] = { w: data.w, h: data.h, plate: data.plate, layers: data.layers };
       }
-      const saved = await saveDesign(null, editPayload(split, job.shopName));
+      const saved = await saveDesign(null, editPayload(split, job.shopName, designId.current ? { designId: designId.current, slot: i } : null));
       if (!saved) return setEditMsg("수정 화면을 저장하지 못했어요. 다시 눌러 주세요.");
       edits.current[i] = saved.id;
       persist();
@@ -185,13 +185,13 @@ export function FullResults({ job, saved, unlimited = false, onCredits, onSaved,
   async function draw(i: number, look: CustomerLook, first = false, useTicket = true, pay = false) {
     if (!first) setSlots((s) => s.map((x, j) => (j === i ? { look, status: "loading" } : x)));
     try {
-      const layout = slotLayout(i);
       const { draft, once } = text.current;
-      const image = drafts.current[i] ?? (drafts.current[i] = await draftImage(draft, job.aspect, paletteFor(job.industry, i), layout));
       const variant = i + 4 * (tries.current[i] ?? 0);
       tries.current[i] = (tries.current[i] ?? 0) + 1;
+      const { sketch, body: core } = await fullRenderBody(job, { slot: i, look, aspect: job.aspect, draft, once, variant, sketch: drafts.current[i] });
+      drafts.current[i] = sketch;
       const ticketOnly = useTicket && !pay && !unlimited;
-      const body = JSON.stringify({ ticket: useTicket ? (job.ticket ?? undefined) : undefined, ...(ticketOnly ? { ticketOnly: true } : {}), image, industryId: job.industry || undefined, variant, texts: lookTexts(look, draft, job.items ?? [], job.contact), items: ITEM_LOOKS.has(look) ? (job.items ?? []) : [], look, aspect: job.aspect, layout, subject: job.subject, industry: job.industryEn, price: draft.price, was: draft.was, bigWord: job.bigWord, situation: job.situation ?? "", once: once ?? [], ...(job.photo ? { photo: job.photo, ...(job.photoScene ? { photoScene: true } : {}) } : {}) });
+      const body = JSON.stringify({ ticket: useTicket ? (job.ticket ?? undefined) : undefined, ...(ticketOnly ? { ticketOnly: true } : {}), ...core });
       const send = () => fetch("/api/auto/full", { method: "POST", headers: { "content-type": "application/json" }, body });
       let res = await send();
       let data = (await res.json().catch(() => null)) as { ok?: boolean; image?: string; message?: string; credits?: number | null; rendersLeft?: number | null } | null;
