@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { askOf, chatTurns, currentTurn, exampleRows, guessSituation, situationChips, type ChatState } from "./chatFlow";
+import { askOf, chatTurns, currentTurn, exampleRows, guessSituation, situationChips, startExamples, type ChatState } from "./chatFlow";
 import { fillOf, menuExample, untouchedWord } from "../situationExamples";
 
 const base: ChatState = { personal: false, brief: { industry: "", situation: "", content: "", extra: {} }, name: "", photoCount: 0, skipped: new Set() };
@@ -88,5 +88,19 @@ describe("빈칸 채우기 (P-018 D1 · D2 · D3)", () => {
     expect(untouchedWord("food-new", "감자 닭볶음탕 새로 나왔어요")).toBeNull();
     expect(untouchedWord("food-lunch", "평일 점심 정식 9,000원 → 7,500원")).toBeNull();
     expect(untouchedWord("food-delivery", "배달 돼요")).toBeNull();
+  });
+});
+
+describe("만들기 첫 화면 예시 문장 카드 (P-020 A)", () => {
+  it("업종을 모르면 음식점 · 카페 · 헬스가 번갈아 6개", () => {
+    const rows = startExamples("", 12);
+    expect(rows).toHaveLength(6);
+    expect(rows.slice(0, 3).map((r) => r.situation.industry)).toEqual(["food", "cafe", "fitness"]);
+    expect(new Set(rows.map((r) => r.situation.id)).size).toBe(6);
+  });
+  it("업종을 알면 그 업종만, 예시 글이 있는 상황만", () => {
+    const rows = startExamples("cafe", 12);
+    expect(rows.length).toBeGreaterThanOrEqual(4);
+    expect(rows.every((r) => r.situation.industry === "cafe" && r.text.length > 0)).toBe(true);
   });
 });

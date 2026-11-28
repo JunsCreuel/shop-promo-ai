@@ -33,6 +33,14 @@ export const PRAISE_SAMPLES: Readonly<Record<string, string>> = {
   "/create/looks/fitness/bleed.webp": "오늘부터 달라지는 나 · 체험으로 시작하는 변화",
   "/create/looks/fitness/block.webp": "지금, 변화를 시작하세요 · 건강한 삶을 위한 투자",
   "/create/looks/fitness/minimal.webp": "내 몸을 위한 고요한 시간",
+  // 첫 화면 미리보기 후보를 고르다 찾은 것 (P-020, 목록에는 안 나오던 그림 — 다시 쓰이지 않게)
+  "/create/looks/food/studio.webp": "마음을 녹이는 한 그릇",
+  "/create/looks/cafe/duotone.webp": "따뜻한 겨울의 맛 · 향긋한 유자의 품",
+  "/create/looks/cafe/pattern.webp": "상큼함으로 겨울을 녹여요.",
+  "/create/situations/food-price.webp": "추억 속의 맛, 오늘 만나는 따뜻함",
+  "/create/situations/cafe-new.webp": "달콤한 겨울의 맛 · 입안 가득 상큼함",
+  "/create/goods/web.webp": "상큼한 딸기, 행복한 순간",
+  "/create/goods/sns-grooming.webp": "우리 아이를 위한 특별한 하루",
   // 상품 칸 견본
   "/create/situations/food-sale.webp": "깊고 진한 맛의 위로 · 몸과 마음을 녹이는 한 그릇",
   "/create/goods/web-food.webp": "바다의 깊은 맛을 담다 · 뜨끈한 뚝배기 한 그릇",

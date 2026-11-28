@@ -12,10 +12,11 @@ import type { Account } from "../usage";
 import { GOODS_SOON_LABEL, INDUSTRY_SOON_LABEL } from "@/config/site";
 import { withJosa } from "@/lib/shop/korean";
 import { Icon } from "@/components/ui/Icon";
-import { CHAT_GOODS, PERSONAL_GOODS, goodLabel, goodThumb, type ChatGood } from "./goods";
+import { CHAT_GOODS, PERSONAL_GOODS, STARTER_GOODS, goodLabel, goodThumb, type ChatGood } from "./goods";
+import { GoodsPreview, GoodsRow, type RowGood } from "./GoodsRow";
 import { LookGrid, nextLooks } from "./LookGrid";
 import { DESIGN_PANEL_ID, wideScreen } from "./DesignPanel";
-import { askOf, chatTurns, contentOptional, currentTurn, exampleRows, guessSituation, situationChips, type ChatState, type Turn, type TurnId } from "./chatFlow";
+import { askOf, chatTurns, contentOptional, currentTurn, exampleRows, guessSituation, situationChips, startExamples, type ChatState, type Turn, type TurnId } from "./chatFlow";
 
 /**
  * 대화형 만들기 (P-019, 2026-11-28 대표 "Genspark 디자인 에이전트 같은 느낌 — 왼쪽 대화, 채팅 치는 곳에서 우리 디자인 스킬을 고르게").
@@ -66,9 +67,14 @@ type Props = {
   maxLooks: number;
   /** 맨 위 줄 (제목 · 남은 횟수 · 새로 만들기) */
   head: ReactNode;
+  /** 첫 화면(가운데 입력창)인지 알림 — 넓은 화면 오른쪽 디자인 패널은 입력한 뒤에 (P-020 A) */
+  onStart?: (start: boolean) => void;
 };
 
-type SheetKind = "design" | "goods" | "plus" | null;
+type SheetKind = "design" | "goods" | "plus" | "preview" | null;
+
+/** 아이콘 줄은 칸이 좁아 짧은 이름 (목록 · 칩은 원래 이름) */
+const ROW_NAMES: Readonly<Record<string, string>> = { web: "웹배너" };
 
 export function CreateChat(p: Props) {
   const photoRef = useRef<HTMLInputElement>(null);
@@ -78,6 +84,8 @@ export function CreateChat(p: Props) {
   const [skipped, setSkipped] = useState<ReadonlySet<TurnId>>(() => new Set());
   const [editing, setEditing] = useState<TurnId | null>(null);
   const [sheet, setSheet] = useState<SheetKind>(null);
+  // 휴대폰에서 누른 상품 아이콘 (아래 판에 결과물 카드, P-020 A)
+  const [preview, setPreview] = useState<string | null>(null);
   // 디자인 판 순서는 열 때 한 번 정한다 (고른 것이 앞, 고르는 동안 칸이 움직이지 않게)
   const [designOrder, setDesignOrder] = useState<CustomerLook[]>([]);
   const [more, setMore] = useState(false);
@@ -93,6 +101,10 @@ export function CreateChat(p: Props) {
   const turns = chatTurns(state);
   const cur = currentTurn(turns, state, editing);
   const history = turns.slice(0, turns.findIndex((t) => t.id === cur.id));
+  // 첫 화면 = 아직 알릴 내용을 안 보낸 첫 차례 (말풍선을 눌러 고치러 돌아온 것은 대화 모양 그대로)
+  const start = cur.id === "content" && editing === null;
+  const onStart = p.onStart;
+  useEffect(() => onStart?.(start), [onStart, start]);
   const month = kstMonth();
   const full = isFullSize(p.size);
   const ex = exampleFor(p.brief.industry, p.purpose);
@@ -299,187 +311,353 @@ export function CreateChat(p: Props) {
   const setMenu = (i: number, patch: Partial<MenuItem>) => p.onShop({ menus: p.shop.menus.map((m, j) => (j === i ? { ...m, ...patch } : m)) });
   const person = sit?.hero === "person";
 
-  return (
-    <div className="flex min-h-[calc(100dvh-4rem)] flex-col md:min-h-screen">
-      <div className="mx-auto w-full max-w-[720px] flex-1 px-5 pb-10 pt-6 xl:pt-10">
-        {p.head}
-        {/* 가게 ↔ 개인 (2026-11-24 사용자): 가게 = 업종 · 상황, 개인 = 블로그 포스팅 사진 · 웹 배너 · 온라인 홍보물 */}
-        {p.onMode && (
-          <div className="mb-8 inline-flex gap-1 rounded-btn border border-line p-1" role="radiogroup" aria-label="만드는 사람">
-            {([[false, "가게"], [true, "개인"]] as const).map(([v, label]) => (
-              <button key={label} type="button" role="radio" aria-checked={p.personal === v} onClick={() => p.onMode?.(v)} className={`press h-10 rounded-btn px-6 text-sm font-semibold ${p.personal === v ? "bg-ink text-white" : "text-body hover:bg-subtle"}`}>
-                {label}
+  // 가게 ↔ 개인 (2026-11-24 사용자): 가게 = 업종 · 상황, 개인 = 블로그 포스팅 사진 · 웹 배너 · 온라인 홍보물
+  const toggle = p.onMode && (
+    <div className={`mb-8 flex ${start ? "justify-center" : ""}`}>
+      <div className="inline-flex gap-1 rounded-btn border border-line p-1" role="radiogroup" aria-label="만드는 사람">
+        {([[false, "가게"], [true, "개인"]] as const).map(([v, label]) => (
+          <button key={label} type="button" role="radio" aria-checked={p.personal === v} onClick={() => p.onMode?.(v)} className={`press h-10 rounded-btn px-6 text-sm font-semibold ${p.personal === v ? "bg-ink text-white" : "text-body hover:bg-subtle"}`}>
+            {label}
+          </button>
+        ))}
+      </div>
+    </div>
+  );
+
+  // 첫 화면 상품 아이콘 한 줄 (P-020 A): 가게 = 포스터 · 전단지 · 웹배너 · 인스타 피드 · 블로그 사진, 개인 = 개인 탭 상품. 준비 중 · 잠금 표시는 상품 목록과 같게
+  const rowGoods: RowGood[] = p.personal
+    ? personalGoods.map(({ g, name, spec }) => ({ id: g.id, name, spec, soon: isSoon(g), lock: isSoon(g) ? null : p.sizeLock(g.id) }))
+    : STARTER_GOODS.flatMap((id) => {
+        const g = CHAT_GOODS.find((x) => x.id === id);
+        return g ? [{ id, name: ROW_NAMES[id] ?? g.name, spec: g.spec, soon: isSoon(g), lock: isSoon(g) ? null : p.sizeLock(id) }] : [];
+      });
+  const pickGoods = (id: string) => {
+    setGoodsTouched(true);
+    p.onSize(id);
+  };
+  const previewGood = rowGoods.find((g) => g.id === preview);
+
+  // 첫 화면 예시 문장 카드 (P-020 A, 대표 문서 3): 업종을 알면 그 업종 6개, 모르면 음식점 · 카페 · 헬스 번갈아. 휴대폰은 4개
+  const startRows = p.personal ? [] : withChosen(startExamples(p.brief.industry, month), sit);
+  const tileName = (id: string) => INDUSTRY_TILES.find((i) => !i.later && (i.members as readonly string[]).includes(id))?.label ?? "";
+  const startCards = startRows.length > 0 && (
+    <ul className="mt-10 grid gap-3 sm:grid-cols-2" aria-label="예시">
+      {startRows.map(({ situation: x, text }, i) => {
+        const on = p.brief.situation === x.id;
+        return (
+          <li key={x.id} className={i >= 4 ? "hidden sm:block" : ""}>
+            <button type="button" onClick={() => pickExample(x)} aria-pressed={on} className={`press flex h-full w-full flex-col items-start gap-1 rounded-card border bg-white p-4 text-left transition-shadow duration-200 ease-out hover:shadow-float ${on ? "border-ink" : "border-line-soft"}`}>
+              <span className="text-sm text-muted">{p.brief.industry ? x.label : [tileName(x.industry), x.label].filter(Boolean).join(" · ")}</span>
+              <span className="break-keep text-base text-ink">{text}</span>
+            </button>
+          </li>
+        );
+      })}
+    </ul>
+  );
+
+  // 입력창 (Genspark 짜임: 입력창 하나 안에 사진 + · 설정 칩 · 보내기). 첫 화면은 가운데 큰 상자(P-020 A), 그 뒤 차례는 화면 바닥에 붙음
+  const composer = (
+    <>
+      {full && !start && (
+        <button type="button" onClick={openDesign} className="press mb-2 inline-flex h-10 items-center gap-2 rounded-btn px-2 text-sm font-semibold text-body hover:bg-subtle hover:text-ink xl:hidden">
+          <Icon name="layout" className="h-4 w-4" />
+          <span className="tabular-nums">{`디자인 예시 보기 · ${choices.length}`}</span>
+        </button>
+      )}
+      {p.missing.length > 0 && (
+        <p className="mb-2 text-sm text-danger" role="alert">
+          {withJosa(p.missing.map((m) => (m === "가게 이름" && p.personal ? "이름·활동명" : m)).join(" · "), "을/를")} 채워 주세요
+        </p>
+      )}
+      <div className={`border bg-white ${start ? "rounded-panel shadow-float" : "rounded-card"} ${nudgeOn && cur.id === "content" ? "border-danger" : "border-line focus-within:border-ink focus-within:ring-1 focus-within:ring-ink"}`}>
+        {p.photos.length > 0 && (
+          <ul className="flex flex-wrap gap-2 px-3 pt-3" aria-label="넣은 사진">
+            {p.photos.map((src, i) => (
+              <li key={src.slice(-40) + i} className="relative">
+                {/* eslint-disable-next-line @next/next/no-img-element -- 브라우저 안 사진 미리보기 */}
+                <img src={src} alt={`넣은 사진 ${i + 1}`} className="h-12 w-12 rounded-btn object-cover" />
+                <button type="button" onClick={() => removePhoto(i)} aria-label="이 사진 빼기" className="absolute -right-2 -top-2 inline-flex h-6 w-6 items-center justify-center rounded-full bg-ink text-xs text-white">
+                  ×
+                </button>
+              </li>
+            ))}
+          </ul>
+        )}
+        {/* 바꿀 낱말 (메뉴 · 가격 · 날짜): 아직 남은 것만, 누르면 그 부분만 골라짐 (빈칸 채우기, 안내 문장 없음) */}
+        {leftWords.length > 0 && (
+          <div className="flex flex-wrap gap-2 px-3 pt-3" role="group" aria-label="바꿀 낱말">
+            {leftWords.map((w) => (
+              <button key={w} type="button" onClick={() => areaRef.current && selectIn(areaRef.current, w)} className={`press inline-flex h-9 items-center rounded-full border border-dashed bg-white px-3 text-sm font-semibold text-ink hover:border-ink ${nudgeOn ? "border-danger" : "border-line"}`}>
+                {w}
               </button>
             ))}
           </div>
         )}
-
-        {/* 지나온 차례: PROMO 질문(작게) + 사장님 답(오른쪽 말풍선). 말풍선을 누르면 그 차례로 돌아가 고친다 */}
-        {history.length > 0 && (
-          <ol className="space-y-5" aria-label="적은 내용">
-            {history.map((t) => {
-              const a = answerOf(t);
-              if (!a) return null;
-              return (
-                <li key={t.id}>
-                  <p className="text-sm text-muted">{askOf(t, state)}</p>
-                  <div className="mt-2 flex justify-end">
-                    <button
-                      type="button"
-                      onClick={() => setEditing(t.id)}
-                      aria-label={`${a} 바꾸기`}
-                      className="press flex max-w-[85%] items-start gap-2 rounded-card border border-line bg-white px-4 py-3 text-left hover:border-ink"
-                    >
-                      <span className="min-w-0 whitespace-pre-line break-keep text-base text-ink">{a}</span>
-                      <Icon name="edit" className="mt-0.5 h-4 w-4 shrink-0 text-muted" />
-                    </button>
-                  </div>
-                </li>
-              );
-            })}
-          </ol>
+        {/* 글 칸 + 보내기 (보내기는 글 칸이 있는 차례에만 — 칩 줄을 넓게 써서 휴대폰에서 상품 · 디자인 이름이 잘리지 않게) */}
+        {isText && (
+          <div className="flex items-end gap-2 pr-2">
+            <textarea
+              ref={areaRef}
+              value={draft}
+              onChange={(e) => {
+                setDraft(e.target.value);
+                setNudgeOn(false);
+              }}
+              onKeyDown={onKey}
+              rows={start ? 3 : cur.id === "content" || ("extra" in cur && cur.extra.lines) ? 2 : 1}
+              maxLength={cur.id === "name" ? 40 : "extra" in cur ? 200 : 800}
+              placeholder={placeholder}
+              aria-label={"extra" in cur ? cur.extra.label : cur.id === "name" ? (p.personal ? "이름·활동명" : "가게 이름") : "알릴 내용"}
+              aria-invalid={nudgeOn && cur.id === "content"}
+              // 포커스는 입력창 테두리(ink)가 보여 준다 — 전역 :focus-visible 주황 외곽선이 겹치지 않게
+              style={{ outline: "none" }}
+              className={`block max-h-40 min-w-0 flex-1 resize-none bg-transparent text-base leading-relaxed text-ink outline-none [field-sizing:content] placeholder:text-faint ${start ? "min-h-24 py-4 pl-5" : "py-3 pl-4"}`}
+            />
+            <button type="button" onClick={send} disabled={!canSend} aria-label="보내기" className="press mb-1.5 inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-ink text-white hover:bg-body disabled:cursor-not-allowed disabled:bg-line">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+                <path d="M12 19V5M5 12l7-7 7 7" />
+              </svg>
+            </button>
+          </div>
         )}
+        <div className="flex items-center gap-2 p-2">
+          <button type="button" onClick={() => setSheet("plus")} aria-label="사진 넣기" className="press inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-line bg-white text-ink hover:border-ink">
+            <Icon name="plus" className="h-5 w-5" />
+          </button>
+          <div className="flex min-w-0 flex-1 gap-2">
+            <ChipButton onClick={() => setSheet("goods")} label={`상품 ${goodName}`}>
+              {goodName}
+            </ChipButton>
+            <ChipButton onClick={openDesign} label={designLabel}>
+              {designLabel}
+            </ChipButton>
+          </div>
+        </div>
+        {/* 확인 차례: 누르기 전에 무엇이 한 번 줄어드는지 (카피 기준집 4장 "비용 드는 버튼은 누르기 전 대상·수량·추가 비용") */}
+        {confirm && (
+          <div className="flex items-center justify-between gap-3 border-t border-line-soft px-3 py-3">
+            <p className="min-w-0 truncate text-sm text-muted">{[goodName, p.useLabel].filter(Boolean).join(" · ")}</p>
+            <button
+              type="button"
+              onClick={make}
+              disabled={p.locked && !p.busy}
+              aria-busy={p.busy}
+              aria-label={p.busy ? "만드는 중인 결과 보기" : undefined}
+              className="press inline-flex h-12 shrink-0 items-center justify-center gap-2 rounded-btn bg-brand-700 px-8 text-base font-semibold text-white hover:bg-brand-800 active:bg-brand-900 disabled:cursor-not-allowed disabled:bg-brand-300"
+            >
+              {p.busy && <span className="inline-block h-4 w-4 animate-spin rounded-full border-2 border-white/40 border-t-white" aria-hidden />}
+              {p.busy ? "제작 중" : "만들기"}
+            </button>
+          </div>
+        )}
+      </div>
+    </>
+  );
 
-        {/* 지금 차례: 큰 질문 하나 + 고를 것 */}
-        <section ref={curRef} key={cur.id} className={`scroll-mt-20 ${history.length ? "pt-10" : ""}`} aria-live="polite">
-          <h2 className="font-display text-xl font-bold leading-snug text-ink xl:text-2xl">{askOf(cur, state)}</h2>
-
-          {cur.id === "content" && rows.length > 0 && (
-            <div className="mt-6">
-              <p className="text-sm text-muted">예시</p>
-              <ul className="mt-2 space-y-2">
-                {rows.map(({ situation: x, text }) => (
-                  <li key={x.id}>
-                    <button type="button" onClick={() => pickExample(x)} aria-pressed={p.brief.situation === x.id} className={`press flex min-h-12 w-full items-center justify-between gap-3 rounded-btn border bg-white px-4 py-3 text-left hover:border-ink ${p.brief.situation === x.id ? "border-ink" : "border-line"}`}>
-                      <span className="min-w-0 break-keep text-base text-ink">{text}</span>
-                      <svg width="16" height="16" viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="shrink-0 text-muted" aria-hidden>
-                        <path d="m8 5 5 5-5 5" />
-                      </svg>
-                    </button>
-                  </li>
-                ))}
-              </ul>
+  return (
+    <div className="flex min-h-[calc(100dvh-4rem)] flex-col md:min-h-screen">
+      {start ? (
+        // 만들기 첫 화면 (P-020 A, 대표 문서 1·2·3 — 젠스파크 홈 짜임): 가운데 질문 + 큰 입력창 + 상품 아이콘 한 줄 + 예시 문장 카드. 디자인 고르기는 입력한 뒤(오른쪽 패널 · 칩)
+        <div className="mx-auto w-full max-w-[760px] flex-1 px-5 pb-16 pt-6 xl:pt-10">
+          {p.head}
+          <section ref={curRef} key="start" className="pt-4 sm:pt-10" aria-live="polite">
+            {toggle}
+            <h2 className="text-center font-display text-2xl font-bold leading-snug text-ink xl:text-3xl">{askOf(cur, state)}</h2>
+            <div className="mt-6 sm:mt-8">{composer}</div>
+            <div className="mt-8">
+              <GoodsRow goods={rowGoods} chosen={p.size} industry={p.brief.industry} onPick={pickGoods} onPreview={(id) => { setPreview(id); setSheet("preview"); }} />
             </div>
-          )}
-          {cur.id === "content" && optional && (
-            <div className="mt-6">
-              <Chip on={false} onClick={() => {
-                  skip("content");
-                  done();
-                }}>
-                따로 없어요
-              </Chip>
-            </div>
-          )}
-
-          {cur.id === "industry" && (
-            <div className="mt-6">
-              <div className="flex flex-wrap gap-2" role="group" aria-label="업종">
-                {openTiles.map((i) => {
-                  const on = (i.members as readonly string[]).includes(p.brief.industry);
+            {startCards}
+            {optional && (
+              <div className="mt-6 flex justify-center">
+                <Chip on={false} onClick={() => {
+                    skip("content");
+                    done();
+                  }}>
+                  따로 없어요
+                </Chip>
+              </div>
+            )}
+          </section>
+        </div>
+      ) : (
+        <>
+          <div className="mx-auto w-full max-w-[720px] flex-1 px-5 pb-10 pt-6 xl:pt-10">
+            {p.head}
+            {toggle}
+            {/* 지나온 차례: PROMO 질문(작게) + 사장님 답(오른쪽 말풍선). 말풍선을 누르면 그 차례로 돌아가 고친다 */}
+            {history.length > 0 && (
+              <ol className="space-y-5" aria-label="적은 내용">
+                {history.map((t) => {
+                  const a = answerOf(t);
+                  if (!a) return null;
                   return (
-                    <button
-                      key={i.key}
-                      type="button"
-                      aria-pressed={on}
-                      onClick={() => {
-                        p.onBrief({ industry: i.id, ...(sit?.industry === i.id ? {} : { situation: "" }) });
-                        done();
-                      }}
-                      className={`press inline-flex h-12 items-center gap-2 rounded-full border pl-1.5 pr-4 text-base font-semibold ${on ? "border-ink bg-ink text-white" : "border-line bg-white text-ink hover:border-ink"}`}
-                    >
-                      {/* eslint-disable-next-line @next/next/no-img-element -- 업종 사진 (public 고정 파일) */}
-                      <img src={`/create/kinds/${i.img}.webp`} alt="" className="h-9 w-9 shrink-0 rounded-full object-cover" />
-                      {i.label}
-                    </button>
+                    <li key={t.id}>
+                      <p className="text-sm text-muted">{askOf(t, state)}</p>
+                      <div className="mt-2 flex justify-end">
+                        <button
+                          type="button"
+                          onClick={() => setEditing(t.id)}
+                          aria-label={`${a} 바꾸기`}
+                          className="press flex max-w-[85%] items-start gap-2 rounded-card border border-line bg-white px-4 py-3 text-left hover:border-ink"
+                        >
+                          <span className="min-w-0 whitespace-pre-line break-keep text-base text-ink">{a}</span>
+                          <Icon name="edit" className="mt-0.5 h-4 w-4 shrink-0 text-muted" />
+                        </button>
+                      </div>
+                    </li>
                   );
                 })}
-              </div>
-              {soonTiles.length > 0 && (
-                <p className="mt-5 break-keep text-sm text-muted">
-                  <span className="mr-1.5 font-semibold text-body">{INDUSTRY_SOON_LABEL}</span>
-                  {soonTiles.map((i) => i.label).join(", ")}
-                </p>
+              </ol>
+            )}
+
+            {/* 지금 차례: 큰 질문 하나 + 고를 것 */}
+            <section ref={curRef} key={cur.id} className={`scroll-mt-20 ${history.length ? "pt-10" : ""}`} aria-live="polite">
+              <h2 className="font-display text-xl font-bold leading-snug text-ink xl:text-2xl">{askOf(cur, state)}</h2>
+
+              {cur.id === "content" && rows.length > 0 && (
+                <div className="mt-6">
+                  <p className="text-sm text-muted">예시</p>
+                  <ul className="mt-2 space-y-2">
+                    {rows.map(({ situation: x, text }) => (
+                      <li key={x.id}>
+                        <button type="button" onClick={() => pickExample(x)} aria-pressed={p.brief.situation === x.id} className={`press flex min-h-12 w-full items-center justify-between gap-3 rounded-btn border bg-white px-4 py-3 text-left hover:border-ink ${p.brief.situation === x.id ? "border-ink" : "border-line"}`}>
+                          <span className="min-w-0 break-keep text-base text-ink">{text}</span>
+                          <svg width="16" height="16" viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="shrink-0 text-muted" aria-hidden>
+                            <path d="m8 5 5 5-5 5" />
+                          </svg>
+                        </button>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
               )}
-            </div>
-          )}
+              {cur.id === "content" && optional && (
+                <div className="mt-6">
+                  <Chip on={false} onClick={() => {
+                      skip("content");
+                      done();
+                    }}>
+                    따로 없어요
+                  </Chip>
+                </div>
+              )}
 
-          {cur.id === "situation" && <SituationPick industry={p.brief.industry} month={month} chosen={p.brief.situation} guess={guessSituation(p.brief.industry, p.brief.content)} onPick={(x) => {
-                pickSituation(x);
-                done();
-              }}
-              onNone={() => {
-                skip("situation");
-                done();
-              }} />}
+              {cur.id === "industry" && (
+                <div className="mt-6">
+                  <div className="flex flex-wrap gap-2" role="group" aria-label="업종">
+                    {openTiles.map((i) => {
+                      const on = (i.members as readonly string[]).includes(p.brief.industry);
+                      return (
+                        <button
+                          key={i.key}
+                          type="button"
+                          aria-pressed={on}
+                          onClick={() => {
+                            p.onBrief({ industry: i.id, ...(sit?.industry === i.id ? {} : { situation: "" }) });
+                            done();
+                          }}
+                          className={`press inline-flex h-12 items-center gap-2 rounded-full border pl-1.5 pr-4 text-base font-semibold ${on ? "border-ink bg-ink text-white" : "border-line bg-white text-ink hover:border-ink"}`}
+                        >
+                          {/* eslint-disable-next-line @next/next/no-img-element -- 업종 사진 (public 고정 파일) */}
+                          <img src={`/create/kinds/${i.img}.webp`} alt="" className="h-9 w-9 shrink-0 rounded-full object-cover" />
+                          {i.label}
+                        </button>
+                      );
+                    })}
+                  </div>
+                  {soonTiles.length > 0 && (
+                    <p className="mt-5 break-keep text-sm text-muted">
+                      <span className="mr-1.5 font-semibold text-body">{INDUSTRY_SOON_LABEL}</span>
+                      {soonTiles.map((i) => i.label).join(", ")}
+                    </p>
+                  )}
+                </div>
+              )}
 
-          {cur.id === "photo" && (
-            <div className="mt-6 flex flex-wrap items-center gap-3">
-              <button type="button" onClick={() => photoRef.current?.click()} className="press inline-flex h-12 items-center gap-2 rounded-btn border border-line bg-white px-5 text-base font-semibold text-ink hover:bg-subtle">
-                <Icon name="image" className="h-5 w-5" />
-                사진 넣기
-              </button>
-            </div>
-          )}
+              {cur.id === "situation" && <SituationPick industry={p.brief.industry} month={month} chosen={p.brief.situation} guess={guessSituation(p.brief.industry, p.brief.content)} onPick={(x) => {
+                    pickSituation(x);
+                    done();
+                  }}
+                  onNone={() => {
+                    skip("situation");
+                    done();
+                  }} />}
 
-          {confirm && (
-            <div className="mt-6 space-y-6">
-              {form.menus && (
-                <Field title={form.menus}>
-                  <div className="space-y-2">
-                    {p.shop.menus.map((m, i) => (
-                      <div key={i} className="flex gap-2">
-                        <input className={`${INPUT} min-w-0 flex-1`} value={m.name} onChange={(e) => setMenu(i, { name: e.target.value })} placeholder={`예) ${menuEx.name}`} aria-label={`메뉴 ${i + 1} 이름`} />
-                        <input className={`${INPUT} !w-32 shrink-0 sm:!w-40`} value={m.price} onChange={(e) => setMenu(i, { price: e.target.value })} placeholder={menuEx.price} inputMode="numeric" aria-label={`메뉴 ${i + 1} 가격`} />
-                        {p.shop.menus.length > 1 && (
-                          <button type="button" onClick={() => p.onShop({ menus: p.shop.menus.filter((_, j) => j !== i) })} className="press h-12 w-12 shrink-0 rounded-btn border border-line text-muted hover:border-ink hover:text-ink" aria-label="이 줄 지우기">
-                            ×
+              {cur.id === "photo" && (
+                <div className="mt-6 flex flex-wrap items-center gap-3">
+                  <button type="button" onClick={() => photoRef.current?.click()} className="press inline-flex h-12 items-center gap-2 rounded-btn border border-line bg-white px-5 text-base font-semibold text-ink hover:bg-subtle">
+                    <Icon name="image" className="h-5 w-5" />
+                    사진 넣기
+                  </button>
+                </div>
+              )}
+
+              {confirm && (
+                <div className="mt-6 space-y-6">
+                  {form.menus && (
+                    <Field title={form.menus}>
+                      <div className="space-y-2">
+                        {p.shop.menus.map((m, i) => (
+                          <div key={i} className="flex gap-2">
+                            <input className={`${INPUT} min-w-0 flex-1`} value={m.name} onChange={(e) => setMenu(i, { name: e.target.value })} placeholder={`예) ${menuEx.name}`} aria-label={`메뉴 ${i + 1} 이름`} />
+                            <input className={`${INPUT} !w-32 shrink-0 sm:!w-40`} value={m.price} onChange={(e) => setMenu(i, { price: e.target.value })} placeholder={menuEx.price} inputMode="numeric" aria-label={`메뉴 ${i + 1} 가격`} />
+                            {p.shop.menus.length > 1 && (
+                              <button type="button" onClick={() => p.onShop({ menus: p.shop.menus.filter((_, j) => j !== i) })} className="press h-12 w-12 shrink-0 rounded-btn border border-line text-muted hover:border-ink hover:text-ink" aria-label="이 줄 지우기">
+                                ×
+                              </button>
+                            )}
+                          </div>
+                        ))}
+                        {p.shop.menus.length < 8 && (
+                          <button type="button" onClick={() => p.onShop({ menus: [...p.shop.menus, { name: "", price: "" }] })} className="press h-11 rounded-btn px-1 text-sm font-semibold text-body hover:text-ink">
+                            + 추가
                           </button>
                         )}
                       </div>
-                    ))}
-                    {p.shop.menus.length < 8 && (
-                      <button type="button" onClick={() => p.onShop({ menus: [...p.shop.menus, { name: "", price: "" }] })} className="press h-11 rounded-btn px-1 text-sm font-semibold text-body hover:text-ink">
-                        + 추가
-                      </button>
-                    )}
-                  </div>
-                </Field>
-              )}
-              {/* 혜택·기간은 접지 않는다 (2026-11-25 P-002 측정: 할인 칸이 "더 넣기" 안에 숨어 있었음) */}
-              {form.offer && (
-                <Field title="혜택과 기간">
-                  <div className="grid gap-2 sm:grid-cols-2">
-                    <input className={INPUT} value={p.shop.benefit} maxLength={60} onChange={(e) => p.onShop({ benefit: e.target.value })} placeholder={ex.benefit ? `예) ${ex.benefit}` : "혜택"} aria-label="혜택" />
-                    <input className={INPUT} value={p.shop.period} maxLength={40} onChange={(e) => p.onShop({ period: e.target.value })} placeholder={`예) ${ex.period}`} aria-label="기간" />
-                  </div>
-                </Field>
-              )}
-              <div>
-                <button type="button" onClick={() => setMore((v) => !v)} aria-expanded={more} className="press flex h-12 w-full items-center justify-between rounded-btn border border-line bg-white px-4 text-left text-sm font-semibold text-body hover:border-ink">
-                  <span>더 넣기</span>
-                  <span className={`ml-3 text-lg leading-none text-muted transition-transform duration-200 ease-out motion-reduce:transition-none ${more ? "rotate-45" : ""}`} aria-hidden>
-                    +
-                  </span>
-                </button>
-                {more && (
-                  <div className="mt-4 space-y-6">
-                    <Field title="전화·주소">
+                    </Field>
+                  )}
+                  {/* 혜택·기간은 접지 않는다 (2026-11-25 P-002 측정: 할인 칸이 "더 넣기" 안에 숨어 있었음) */}
+                  {form.offer && (
+                    <Field title="혜택과 기간">
                       <div className="grid gap-2 sm:grid-cols-2">
-                        <input className={INPUT} value={p.shop.phone} maxLength={30} onChange={(e) => p.onShop({ phone: e.target.value })} placeholder="예) 02-123-4567" inputMode="tel" aria-label="전화" />
-                        <input className={INPUT} value={p.brief.address} maxLength={80} onChange={(e) => p.onBrief({ address: e.target.value })} placeholder="예) 강남구 테헤란로 12, 2층" aria-label="주소" />
+                        <input className={INPUT} value={p.shop.benefit} maxLength={60} onChange={(e) => p.onShop({ benefit: e.target.value })} placeholder={ex.benefit ? `예) ${ex.benefit}` : "혜택"} aria-label="혜택" />
+                        <input className={INPUT} value={p.shop.period} maxLength={40} onChange={(e) => p.onShop({ period: e.target.value })} placeholder={`예) ${ex.period}`} aria-label="기간" />
                       </div>
                     </Field>
-                    <Field title="크게 그릴 것">
-                      <input className={INPUT} value={p.brief.model} maxLength={MODEL_MAX} onChange={(e) => p.onBrief({ model: e.target.value })} placeholder={`예) ${ex.model}`} aria-label="크게 그릴 것" />
-                    </Field>
+                  )}
+                  <div>
+                    <button type="button" onClick={() => setMore((v) => !v)} aria-expanded={more} className="press flex h-12 w-full items-center justify-between rounded-btn border border-line bg-white px-4 text-left text-sm font-semibold text-body hover:border-ink">
+                      <span>더 넣기</span>
+                      <span className={`ml-3 text-lg leading-none text-muted transition-transform duration-200 ease-out motion-reduce:transition-none ${more ? "rotate-45" : ""}`} aria-hidden>
+                        +
+                      </span>
+                    </button>
+                    {more && (
+                      <div className="mt-4 space-y-6">
+                        <Field title="전화·주소">
+                          <div className="grid gap-2 sm:grid-cols-2">
+                            <input className={INPUT} value={p.shop.phone} maxLength={30} onChange={(e) => p.onShop({ phone: e.target.value })} placeholder="예) 02-123-4567" inputMode="tel" aria-label="전화" />
+                            <input className={INPUT} value={p.brief.address} maxLength={80} onChange={(e) => p.onBrief({ address: e.target.value })} placeholder="예) 강남구 테헤란로 12, 2층" aria-label="주소" />
+                          </div>
+                        </Field>
+                        <Field title="크게 그릴 것">
+                          <input className={INPUT} value={p.brief.model} maxLength={MODEL_MAX} onChange={(e) => p.onBrief({ model: e.target.value })} placeholder={`예) ${ex.model}`} aria-label="크게 그릴 것" />
+                        </Field>
+                      </div>
+                    )}
                   </div>
-                )}
-              </div>
-            </div>
-          )}
-        </section>
-      </div>
+                </div>
+              )}
+            </section>
+          </div>
+
+          <div className="sticky bottom-0 z-20 border-t border-line-soft bg-white px-5 pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-3">
+            <div className="mx-auto max-w-[680px]">{composer}</div>
+          </div>
+        </>
+      )}
 
       <input ref={photoRef} type="file" accept="image/*" multiple className="hidden" onChange={(e) => {
           addPhotos(e.target.files);
@@ -489,105 +667,6 @@ export function CreateChat(p: Props) {
           p.onDocs(e.target.files);
           e.target.value = "";
         }} />
-
-      {/* 바닥 입력창 (Genspark 짜임: 입력창 하나 안에 사진 + · 설정 칩 · 보내기). 휴대폰은 화면 바닥에 붙어 있다 */}
-      <div className="sticky bottom-0 z-20 border-t border-line-soft bg-white px-5 pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-3">
-        <div className="mx-auto max-w-[680px]">
-          {full && (
-            <button type="button" onClick={openDesign} className="press mb-2 inline-flex h-10 items-center gap-2 rounded-btn px-2 text-sm font-semibold text-body hover:bg-subtle hover:text-ink xl:hidden">
-              <Icon name="layout" className="h-4 w-4" />
-              <span className="tabular-nums">{`디자인 예시 보기 · ${choices.length}`}</span>
-            </button>
-          )}
-          {p.missing.length > 0 && (
-            <p className="mb-2 text-sm text-danger" role="alert">
-              {withJosa(p.missing.map((m) => (m === "가게 이름" && p.personal ? "이름·활동명" : m)).join(" · "), "을/를")} 채워 주세요
-            </p>
-          )}
-          <div className={`rounded-card border bg-white ${nudgeOn && cur.id === "content" ? "border-danger" : "border-line focus-within:border-ink focus-within:ring-1 focus-within:ring-ink"}`}>
-            {p.photos.length > 0 && (
-              <ul className="flex flex-wrap gap-2 px-3 pt-3" aria-label="넣은 사진">
-                {p.photos.map((src, i) => (
-                  <li key={src.slice(-40) + i} className="relative">
-                    {/* eslint-disable-next-line @next/next/no-img-element -- 브라우저 안 사진 미리보기 */}
-                    <img src={src} alt={`넣은 사진 ${i + 1}`} className="h-12 w-12 rounded-btn object-cover" />
-                    <button type="button" onClick={() => removePhoto(i)} aria-label="이 사진 빼기" className="absolute -right-2 -top-2 inline-flex h-6 w-6 items-center justify-center rounded-full bg-ink text-xs text-white">
-                      ×
-                    </button>
-                  </li>
-                ))}
-              </ul>
-            )}
-            {/* 바꿀 낱말 (메뉴 · 가격 · 날짜): 아직 남은 것만, 누르면 그 부분만 골라짐 (빈칸 채우기, 안내 문장 없음) */}
-            {leftWords.length > 0 && (
-              <div className="flex flex-wrap gap-2 px-3 pt-3" role="group" aria-label="바꿀 낱말">
-                {leftWords.map((w) => (
-                  <button key={w} type="button" onClick={() => areaRef.current && selectIn(areaRef.current, w)} className={`press inline-flex h-9 items-center rounded-full border border-dashed bg-white px-3 text-sm font-semibold text-ink hover:border-ink ${nudgeOn ? "border-danger" : "border-line"}`}>
-                    {w}
-                  </button>
-                ))}
-              </div>
-            )}
-            {/* 글 칸 + 보내기 (보내기는 글 칸이 있는 차례에만 — 칩 줄을 넓게 써서 휴대폰에서 상품 · 디자인 이름이 잘리지 않게) */}
-            {isText && (
-              <div className="flex items-end gap-2 pr-2">
-                <textarea
-                  ref={areaRef}
-                  value={draft}
-                  onChange={(e) => {
-                    setDraft(e.target.value);
-                    setNudgeOn(false);
-                  }}
-                  onKeyDown={onKey}
-                  rows={cur.id === "content" || ("extra" in cur && cur.extra.lines) ? 2 : 1}
-                  maxLength={cur.id === "name" ? 40 : "extra" in cur ? 200 : 800}
-                  placeholder={placeholder}
-                  aria-label={"extra" in cur ? cur.extra.label : cur.id === "name" ? (p.personal ? "이름·활동명" : "가게 이름") : "알릴 내용"}
-                  aria-invalid={nudgeOn && cur.id === "content"}
-                  // 포커스는 입력창 테두리(ink)가 보여 준다 — 전역 :focus-visible 주황 외곽선이 겹치지 않게
-                  style={{ outline: "none" }}
-                  className="block max-h-40 min-w-0 flex-1 resize-none bg-transparent py-3 pl-4 text-base leading-relaxed text-ink outline-none [field-sizing:content] placeholder:text-faint"
-                />
-                <button type="button" onClick={send} disabled={!canSend} aria-label="보내기" className="press mb-1.5 inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-ink text-white hover:bg-body disabled:cursor-not-allowed disabled:bg-line">
-                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
-                    <path d="M12 19V5M5 12l7-7 7 7" />
-                  </svg>
-                </button>
-              </div>
-            )}
-            <div className="flex items-center gap-2 p-2">
-              <button type="button" onClick={() => setSheet("plus")} aria-label="사진 넣기" className="press inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-line bg-white text-ink hover:border-ink">
-                <Icon name="plus" className="h-5 w-5" />
-              </button>
-              <div className="flex min-w-0 flex-1 gap-2">
-                <ChipButton onClick={() => setSheet("goods")} label={`상품 ${goodName}`}>
-                  {goodName}
-                </ChipButton>
-                <ChipButton onClick={openDesign} label={designLabel}>
-                  {designLabel}
-                </ChipButton>
-              </div>
-            </div>
-            {/* 확인 차례: 누르기 전에 무엇이 한 번 줄어드는지 (카피 기준집 4장 "비용 드는 버튼은 누르기 전 대상·수량·추가 비용") */}
-            {confirm && (
-              <div className="flex items-center justify-between gap-3 border-t border-line-soft px-3 py-3">
-                <p className="min-w-0 truncate text-sm text-muted">{[goodName, p.useLabel].filter(Boolean).join(" · ")}</p>
-                <button
-                  type="button"
-                  onClick={make}
-                  disabled={p.locked && !p.busy}
-                  aria-busy={p.busy}
-                  aria-label={p.busy ? "만드는 중인 결과 보기" : undefined}
-                  className="press inline-flex h-12 shrink-0 items-center justify-center gap-2 rounded-btn bg-brand-700 px-8 text-base font-semibold text-white hover:bg-brand-800 active:bg-brand-900 disabled:cursor-not-allowed disabled:bg-brand-300"
-                >
-                  {p.busy && <span className="inline-block h-4 w-4 animate-spin rounded-full border-2 border-white/40 border-t-white" aria-hidden />}
-                  {p.busy ? "제작 중" : "만들기"}
-                </button>
-              </div>
-            )}
-          </div>
-        </div>
-      </div>
 
       {sheet === "design" && (
         <Sheet title={full ? "디자인" : "세부 설정"} aside={full ? <span className="text-sm tabular-nums text-muted">{`${pickedLooks.length}/${p.maxLooks}`}</span> : null} onClose={() => setSheet(null)}>
@@ -663,6 +742,12 @@ export function CreateChat(p: Props) {
               {soonGoods.map((x) => x.name).join(", ")}
             </p>
           )}
+        </Sheet>
+      )}
+
+      {sheet === "preview" && previewGood && (
+        <Sheet title={previewGood.name} compact onClose={() => setSheet(null)}>
+          <GoodsPreview id={previewGood.id} name={previewGood.name} spec={previewGood.spec} industry={p.brief.industry} bare />
         </Sheet>
       )}
 
@@ -802,7 +887,7 @@ function Thumbs({ items, max, label, onAdd, onRemove }: { items: string[]; max: 
  * 아래 판 (6장 질문 3: 휴대폰 디자인 예시 자리 = 입력창 위 한 줄 → 아래 판, 화면 높이 80%). 브라우저 dialog 라 Esc · 바깥 누르기로 닫힌다.
  * DESIGN.md 6 "아래 판": 위 모서리 rounded-panel 20 · 흰 바탕 · 머리 64 (제목 20/700 + 닫기) · 넓은 화면은 가운데 폭 720.
  */
-function Sheet({ title, aside, onClose, children }: { title: string; aside?: ReactNode; onClose: () => void; children: ReactNode }) {
+function Sheet({ title, aside, compact = false, onClose, children }: { title: string; aside?: ReactNode; /** 내용만큼 높이 (80% 까지) — 상품 미리보기 */ compact?: boolean; onClose: () => void; children: ReactNode }) {
   const ref = useRef<HTMLDialogElement>(null);
   useEffect(() => {
     const d = ref.current;
@@ -819,7 +904,7 @@ function Sheet({ title, aside, onClose, children }: { title: string; aside?: Rea
       onClick={(e) => {
         if (e.target === e.currentTarget) onClose();
       }}
-      className="m-0 mx-auto mt-auto h-[80dvh] max-h-none w-full max-w-[720px] rounded-t-panel bg-white p-0 text-ink backdrop:bg-ink/40"
+      className={`m-0 mx-auto mt-auto w-full max-w-[720px] rounded-t-panel bg-white p-0 text-ink backdrop:bg-ink/40 ${compact ? "top-auto bottom-0 h-auto max-h-[80dvh]" : "h-[80dvh] max-h-none"}`}
     >
       <div className="flex h-full flex-col">
         <div className="flex h-16 shrink-0 items-center justify-between gap-3 border-b border-line-soft px-5">
@@ -831,7 +916,7 @@ function Sheet({ title, aside, onClose, children }: { title: string; aside?: Rea
             </button>
           </div>
         </div>
-        <div className="min-h-0 flex-1 overflow-y-auto px-5 py-5">{children}</div>
+        <div className="min-h-0 flex-1 overflow-y-auto px-5 pb-[max(1.25rem,env(safe-area-inset-bottom))] pt-5">{children}</div>
       </div>
     </dialog>
   );

@@ -2,7 +2,7 @@ import { existsSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { PRAISE_SAMPLES, sampleImage } from "./sampleCopy";
-import { CHAT_GOODS, goodThumb } from "./goods";
+import { CHAT_GOODS, STARTER_GOODS, goodPreviews, goodThumb } from "./goods";
 import { briefLooks, lookChoices } from "../fullEngine";
 import { situationById } from "../situations";
 
@@ -28,7 +28,7 @@ describe("칭찬 줄 있는 견본 (sampleCopy)", () => {
     expect(goodThumb(good("a2"), "cafe")).toBe("/create/looks/cafe/riso.webp");
     expect(goodThumb(good("a2"), "fitness")).toBe("/create/looks/fitness/promolist.webp");
     expect(goodThumb(good("a2"), "")).toBe("/create/looks/food/sticker.webp");
-    expect(goodThumb(good("a4"), "food")).toBe("");
+    expect(goodThumb(good("a4"), "food")).toBe("/create/situations/food-new.webp");
     expect(goodThumb(good("web"), "cafe")).toBe("");
     expect(goodThumb(good("web"), "fitness")).toBe("/create/goods/web-fitness.webp");
     expect(goodThumb(good("sns"), "food")).toBe("");
@@ -61,5 +61,26 @@ describe("웹 광고배너 16:9 · 준비 중 상품", () => {
     // 카드뉴스와 하나로 (대표): 이름만 인스타 카드배너, id cards 그대로
     expect(good("cards")).toMatchObject({ name: "인스타 카드배너", soon: true });
     expect(CHAT_GOODS.filter((g) => g.name.includes("카드"))).toHaveLength(1);
+  });
+});
+
+/** P-020 A: 첫 화면 상품 아이콘 미리보기 = 지금 있는 우리 결과물 중 칭찬 줄 없는 것만 (그림 0장) */
+describe("상품 아이콘 미리보기 (goodPreviews)", () => {
+  it("미리보기 그림은 모두 실제 파일이고 칭찬 줄 표에 없다, 열린 상품은 한 장 이상", () => {
+    for (const id of STARTER_GOODS) {
+      const imgs = goodPreviews(id, "");
+      if (!good(id).soon) expect(imgs.length, id).toBeGreaterThan(0);
+      for (const src of imgs) {
+        expect(existsSync(join(process.cwd(), "public", src)), src).toBe(true);
+        expect(Object.keys(PRAISE_SAMPLES)).not.toContain(src);
+      }
+    }
+  });
+  it("고른 업종 그림이 앞, 업종을 모르면 업종이 섞이게, 최대 3장", () => {
+    expect(goodPreviews("a2", "fitness")[0]).toContain("/fitness/");
+    expect(goodPreviews("a2", "cafe")[0]).toBe("/create/looks/cafe/riso.webp");
+    expect(goodPreviews("a2", "").map((s) => s.split("/")[3])).toEqual(["food", "cafe", "fitness"]);
+    expect(goodPreviews("a2", "").length).toBeLessThanOrEqual(3);
+    expect(goodPreviews("sns45", "cafe")[0]).toBe("/create/goods/sns-cafe.webp");
   });
 });

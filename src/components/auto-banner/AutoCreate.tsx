@@ -207,6 +207,8 @@ export default function AutoCreate({ initialName = "", initialIndustry = "", per
   const [step, setStep] = useState<"form" | "result">(initialDesignId || resume ? "result" : "form");
   // 대화형 만들기 (P-019): 예전 1·2단계 대신 대화 차례 — 차례는 주문서 값에서 계산하므로 따로 두지 않는다. 새로 만들기를 누르면 key 로 대화를 새로
   const [chatKey, setChatKey] = useState(0);
+  // 만들기 첫 화면(가운데 입력창)인 동안은 오른쪽 디자인 패널을 펴지 않는다 (P-020 A, 대표 문서 1 "디자인 고르기는 입력한 뒤")
+  const [chatStart, setChatStart] = useState(true);
   useEffect(() => {
     if (loginBack) clearLoginReturn();
   }, [loginBack]);
@@ -1249,19 +1251,22 @@ export default function AutoCreate({ initialName = "", initialIndustry = "", per
             onLogin={owner ? undefined : toLogin}
             // ③ 2026-11-24 사용자 "생성을 2가지로 줄여 선택도 2가지로": 먼저 그리는 2개만 고름 (나머지 2개는 "2개 더"에서 업종 추천으로)
             maxLooks={firstShown(fullCount(trial, situationById(brief.situation)))}
+            onStart={setChatStart}
           />
         </div>
-        {/* P-019 ②: 넓은 화면 오른쪽 = 디자인 예시 패널 (예전 실시간 미리보기 자리, 결과는 ③에서) */}
-        <aside className="hidden border-l border-line-soft bg-subtle xl:block xl:h-full xl:w-[400px] xl:shrink-0 xl:overflow-y-auto 2xl:w-[460px]">
-          <DesignPanel
-            brief={brief}
-            onBrief={(patch) => setBrief((x) => ({ ...x, ...patch }))}
-            size={opt.sizes[0] ?? "xbanner"}
-            personal={mode === "personal"}
-            maxLooks={firstShown(fullCount(trial, situationById(brief.situation)))}
-            options={optionsPanel}
-          />
-        </aside>
+        {/* P-019 ②: 넓은 화면 오른쪽 = 디자인 예시 패널. P-020 A: 첫 화면에서는 펴지 않고(입력한 뒤에), 회색 판을 흰 바탕으로 줄임 */}
+        {!chatStart && (
+          <aside className="hidden border-l border-line-soft bg-white xl:block xl:h-full xl:w-[400px] xl:shrink-0 xl:overflow-y-auto 2xl:w-[460px]">
+            <DesignPanel
+              brief={brief}
+              onBrief={(patch) => setBrief((x) => ({ ...x, ...patch }))}
+              size={opt.sizes[0] ?? "xbanner"}
+              personal={mode === "personal"}
+              maxLooks={firstShown(fullCount(trial, situationById(brief.situation)))}
+              options={optionsPanel}
+            />
+          </aside>
+        )}
       </div>
     );
   }

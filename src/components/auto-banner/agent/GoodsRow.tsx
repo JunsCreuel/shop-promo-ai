@@ -1,0 +1,157 @@
+"use client";
+
+import { useState, type ReactNode } from "react";
+import type { IndustryId } from "../brief";
+import { CHAT_GOODS, goodPreviews } from "./goods";
+
+/** 아이콘 줄에 놓이는 상품 (이름은 가게/개인 탭에 따라, soon = 준비 중, lock = "○○ 전용") */
+export type RowGood = { id: string; name: string; spec: string; soon: boolean; lock: string | null };
+
+/**
+ * 상품 아이콘 (P-020 A, 대표 문서 5 "상품 다섯 개만 한 색씩, 나머지는 회색 선"). 색은 DESIGN.md 1장 "상품 아이콘" · globals.css --color-goods-*.
+ * 준비 중 · 잠긴 상품은 회색(faint) 선.
+ */
+const ICONS: Record<string, { color: string; path: ReactNode }> = {
+  a2: {
+    color: "text-goods-poster",
+    path: (
+      <>
+        <rect x="5.5" y="3" width="13" height="18" rx="1.5" />
+        <path d="M8.5 7h7M8.5 10h4.5" />
+        <path d="m5.5 17.5 4-4 3 3 2-2 4 4" />
+      </>
+    ),
+  },
+  a4: {
+    color: "text-goods-flyer",
+    path: (
+      <>
+        <path d="M6 3h8l4 4v14H6z" />
+        <path d="M14 3v4h4" />
+        <path d="M9 11h6M9 14h6M9 17h4" />
+      </>
+    ),
+  },
+  web: {
+    color: "text-goods-web",
+    path: (
+      <>
+        <rect x="2.5" y="5" width="19" height="14" rx="1.5" />
+        <path d="M2.5 8.5h19" />
+        <path d="M6 12.5h6M6 15.5h4" />
+      </>
+    ),
+  },
+  sns: {
+    color: "text-goods-feed",
+    path: (
+      <>
+        <rect x="4" y="4" width="16" height="16" rx="4.5" />
+        <circle cx="12" cy="12" r="3.5" />
+        <path d="M16.5 7.5h.01" />
+      </>
+    ),
+  },
+  blogphoto: {
+    color: "text-goods-blog",
+    path: (
+      <>
+        <rect x="3" y="5" width="18" height="14" rx="1.5" />
+        <circle cx="8.5" cy="10" r="1.5" />
+        <path d="m21 15.5-5-5-9 8.5" />
+      </>
+    ),
+  },
+  cards: {
+    color: "text-goods-feed",
+    path: (
+      <>
+        <rect x="8" y="3" width="13" height="13" rx="2" />
+        <path d="M4.5 7.5V18a2 2 0 0 0 2 2H17" />
+      </>
+    ),
+  },
+};
+
+/** 마우스로 올려 볼 수 있는 화면인가 (휴대폰 · 태블릿은 누르면 아래 판) */
+function canHover(): boolean {
+  return typeof window !== "undefined" && window.matchMedia("(hover: hover) and (pointer: fine)").matches;
+}
+
+/**
+ * 만들기 첫 화면 상품 아이콘 한 줄 (P-020 A, 대표 문서 1·2, 젠스파크 홈 아이콘 줄 짜임).
+ * PC = 마우스를 올리면 아래에 업종별 실제 결과물 카드(GoodsPreview), 누르면 그 상품으로. 휴대폰 = 누르면 그 상품으로 + 아래 판에 같은 카드(onPreview).
+ * 준비 중은 누를 수 없고 이름 아래 "준비 중", 잠긴 상품은 미리보기만 (고르지 않음).
+ */
+export function GoodsRow({ goods, chosen, industry, onPick, onPreview }: { goods: readonly RowGood[]; chosen: string; industry: IndustryId | ""; onPick: (id: string) => void; onPreview: (id: string) => void }) {
+  const [hover, setHover] = useState<string | null>(null);
+  const shown = goods.find((g) => g.id === hover);
+  return (
+    <div className="relative" onMouseLeave={() => setHover(null)}>
+      <ul className="flex justify-center gap-1 sm:gap-3" role="group" aria-label="만들 것">
+        {goods.map((g) => {
+          const on = chosen === g.id || (g.id === "sns" && chosen === "sns45");
+          const off = g.soon || Boolean(g.lock);
+          const icon = ICONS[g.id] ?? ICONS.a2;
+          return (
+            <li key={g.id} className="w-16 sm:w-20">
+              <button
+                type="button"
+                aria-pressed={on}
+                aria-disabled={g.soon || undefined}
+                aria-label={g.soon ? `${g.name} 준비 중` : g.lock ? `${g.name} ${g.lock}` : g.name}
+                onMouseEnter={() => canHover() && !g.soon && setHover(g.id)}
+                onClick={() => {
+                  if (g.soon) return;
+                  if (!canHover()) onPreview(g.id);
+                  if (!g.lock) onPick(g.id);
+                }}
+                className={`group flex w-full flex-col items-center gap-2 rounded-btn py-1 ${g.soon ? "cursor-default" : ""}`}
+              >
+                <span className={`flex h-14 w-14 items-center justify-center rounded-card border bg-white transition-colors duration-200 ease-out ${on ? "border-ink ring-1 ring-ink" : g.soon ? "border-line-soft" : "border-line-soft group-hover:border-line"}`}>
+                  <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" className={off ? "text-faint" : icon.color} aria-hidden>
+                    {icon.path}
+                  </svg>
+                </span>
+                <span className={`w-14 break-keep text-center sm:w-20 text-sm leading-snug ${on ? "font-semibold text-ink" : off ? "text-muted" : "text-body"}`}>{g.name}</span>
+                {(g.soon || g.lock) && <span className="-mt-1.5 w-14 break-keep sm:w-20 text-center text-sm leading-snug text-muted">{g.soon ? "준비 중" : g.lock}</span>}
+              </button>
+            </li>
+          );
+        })}
+      </ul>
+      {/* 올려 본 상품의 결과물 카드: 줄 바로 아래에 떠서 예시 카드를 덮는다 (pt 로 띄워 줄과 카드 사이에서 마우스가 빠지지 않게) */}
+      {shown && (
+        <div className="absolute left-1/2 top-full z-30 w-[min(30rem,calc(100vw-2.5rem))] -translate-x-1/2 pt-3">
+          <div className="step-in rounded-card border border-line-soft bg-white p-4 shadow-float">
+            <GoodsPreview id={shown.id} name={shown.name} spec={shown.spec} industry={industry} />
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
+
+/** 상품 미리보기 카드 안쪽: 이름 · 규격 + 지금 있는 우리 결과물 (업종 그림이 앞, 최대 3장, 웹배너는 넓게 한 장) */
+export function GoodsPreview({ id, name, spec, industry, bare = false }: { id: string; name: string; spec: string; industry: IndustryId | ""; /** 아래 판처럼 제목이 따로 있으면 이름 없이 규격만 */ bare?: boolean }) {
+  const imgs = goodPreviews(id, industry);
+  const aspect = CHAT_GOODS.find((x) => x.id === (id === "sns45" ? "sns" : id))?.aspect ?? "aspect-[3/4]";
+  return (
+    <div>
+      <p className="flex flex-wrap items-baseline gap-x-2">
+        {!bare && <span className="text-base font-semibold text-ink">{name}</span>}
+        <span className="text-sm tabular-nums text-muted">{spec}</span>
+      </p>
+      {imgs.length > 0 && (
+        <div className="mt-3 flex justify-center gap-3">
+          {imgs.map((src) => (
+            <div key={src} className={`min-w-0 flex-1 overflow-hidden rounded-print bg-subtle ${imgs.length >= 3 ? "max-w-[calc((100%-1.5rem)/3)]" : imgs.length === 2 ? "max-w-[calc((100%-0.75rem)/2)]" : id === "web" ? "" : "max-w-[calc((100%-1.5rem)/3)]"}`}>
+              {/* eslint-disable-next-line @next/next/no-img-element -- 우리 결과물 견본 (가짜 가게) */}
+              <img src={src} alt="" loading="lazy" decoding="async" className={`block w-full object-cover ${aspect}`} />
+            </div>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}

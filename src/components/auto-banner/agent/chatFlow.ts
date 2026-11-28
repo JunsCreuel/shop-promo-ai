@@ -113,6 +113,18 @@ export function exampleRows(industry: IndustryId | "", month: number, max = 3): 
   return out;
 }
 
+/**
+ * 만들기 첫 화면 예시 문장 카드 (P-020 A, 대표 문서 3 "입력창 아래 카드 4~6개, 업종에 따라 바뀜"): 업종을 알면 그 업종 6개(이번 달 추천부터),
+ * 모르면 열린 업종(음식점 · 카페 · 헬스)이 번갈아 2개씩. 누르면 업종 · 상황이 같이 골라진다.
+ */
+export function startExamples(industry: IndustryId | "", month: number, max = 6): { situation: Situation; text: string }[] {
+  if (industry) return exampleRows(industry, month, max);
+  const per = (["food", "cafe", "fitness"] as const).map((k) => exampleRows(k, month, Math.ceil(max / 3)));
+  const out: { situation: Situation; text: string }[] = [];
+  for (let i = 0; i < Math.ceil(max / 3); i++) for (const rows of per) if (rows[i] && out.length < max) out.push(rows[i]);
+  return out;
+}
+
 /** 상황 칩 순서: 이번 달 추천이 앞 (해자 2 "이번 달 만들 것"), 그다음 상황 표 순서 */
 export function situationChips(industry: IndustryId | "", month: number): { situation: Situation; why?: string }[] {
   const picks = monthPicks(industry, month);
