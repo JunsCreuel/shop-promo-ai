@@ -1,13 +1,7 @@
 /**
  * 포스터 글은 문장이 아니라 이름꼴 (P-026, 2026-11-29 대표 "포스터에는 문장을 넣지 마 (새로 나왔어요. ~했어요. ~에요. 이런 거 넣지 마)").
- * 분석(글 AI)이 쓰는 제목·줄 지시(analyze.ts) · 그림 지시문(fullRender NO_OWN_COPY) · 글자 검사(sentenceProblems)가 같이 쓴다.
- * 사장님이 적은 문장을 바꾸는 쪽은 components/auto-banner/nounForm.ts.
+ * 분석(글 AI)이 쓰는 제목·줄 지시(analyze.ts)에 넣는 규칙. 사장님이 적은 문장을 바꾸는 쪽 · 그림 글자 검사의 문장 판별은
+ * 디자인·UX팀과 같이 쓰는 components/auto-banner/posterLine.ts (toPosterLine · isSentence).
  */
 export const NOUN_FORM_RULE =
   '포스터에 들어가는 글(머리글 · 제목 · 부제 · 장점)은 문장으로 끝맺지 않고 이름꼴로 씁니다(~요 · ~다 · ~니다 · ~어요 · ~예요 · ~했어요 금지). 예: "쯔유 오뎅탕 2,000원 새로 나왔어요" → 제목 "신메뉴 쯔유 오뎅탕" + "2,000원", "회식 20명까지 예약 받아요" → "회식 예약 20명까지", "12월 1일 오픈해요" → "12월 1일 오픈". 사장님이 적은 숫자 · 이름 · 날짜는 한 글자도 바꾸지 않고, 말뜻도 바꾸지 않습니다.';
-
-/** 문장 끝맺음으로 끝나는 줄인가 (끝 문장부호는 뗌). "필요 · 주요 · 바다"처럼 이름말로 끝나는 줄은 아님 */
-export function endsSentence(line: string): boolean {
-  const t = line.trim().replace(/[.!~?]+$/, "").trim();
-  return /(?:[어아에예해세돼워와줘봐래네군든지]요|니다|[었았했한이있없좋]다|죠)$/.test(t);
-}

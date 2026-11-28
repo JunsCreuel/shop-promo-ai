@@ -7,7 +7,7 @@ import { feedTextsMatch } from "@/lib/event/feedImage";
 import { fitDesign } from "./industryFit";
 import { menuProblems, menuPrompt, type MenuBoardInput } from "./menuBoard";
 import { strayLines, strayProblems } from "./strayLines";
-import { endsSentence } from "./posterWording";
+import { isSentence } from "@/components/auto-banner/posterLine";
 import { FULL_LOOKS, PHOTO_LOOKS, TECH_LOOKS, type DraftLayout, type FullLook, MED_LOOKS, RESEARCH_LOOKS } from "@/components/admin/fullDraft";
 import { fitnessKind, industryLines, industryHasPerson, plainFoodSubject } from "./industryDesign";
 import { OWN_FRAMING, PROMO_LOOKS, WORD_LOOKS, isReferenceLook, referenceDesign, referenceGrain, type GridItem } from "./referenceLooks";
@@ -355,8 +355,8 @@ export const NO_OWN_COPY =
  */
 export function sentenceProblems(texts: string[], seen: string[]): string[] {
   const core = (t: string) => flat(t.replace(/^\s*~+/, "").replace(/[.!~?]+$/, ""));
-  const given = texts.filter(endsSentence).map(core);
-  return seen.filter((l) => endsSentence(l.replace(/^\s*~+/, "")) && !given.some((g) => g.includes(core(l)) || core(l).includes(g))).map((l) => `문장 끝맺음 줄: ${l}`);
+  const given = texts.filter(isSentence).map(core);
+  return seen.filter((l) => isSentence(l.replace(/^\s*~+/, "")) && !given.some((g) => g.includes(core(l)) || core(l).includes(g))).map((l) => `문장 끝맺음 줄: ${l}`);
 }
 
 /**

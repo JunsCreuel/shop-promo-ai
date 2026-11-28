@@ -101,7 +101,7 @@ describe("밑그림 글", () => {
   // P-026 (2026-11-29 대표 "포스터에는 문장을 넣지 마"): 사장님이 적은 제목 · 혜택 · 기간 · 상황 칸 · 직접 쓴 머리글·부제의 끝맺음을 이름꼴로
   it("사장님 문장이 그대로 포스터 글이 될 때 끝맺음은 이름꼴로 — 넣을 글 · 사장님 줄(once) 모두", () => {
     const own = { label: "맛보기 행사해요", tag: "", titles: [], subs: ["회식 20명까지 예약 받아요"], points: [], own: true };
-    const s = { ...shop, name: "즈유", benefit: "포장하면 2,000원 할인해 드려요", period: "12월 31일까지예요", menus: [] };
+    const s = { ...shop, name: "즈유", benefit: "포장하면 2,000원 할인해요", period: "12월 31일까지예요", menus: [] };
     const d = draftFrom(s, own, "12월 1일 오픈해요");
     expect(d.headline).toBe("12월 1일 오픈");
     expect(d.label).toBe("맛보기 행사");
