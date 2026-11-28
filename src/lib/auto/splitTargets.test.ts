@@ -24,6 +24,22 @@ describe("옮길 것 목록 정리", () => {
     expect(t[1].kind).toBe("text");
   });
 
+  // P-025 ③: 글 조각은 글 내용 · 글씨 모양도 (수정 화면에서 고칠 수 있는 글자 층으로 바꿀 때). 물건에는 붙이지 않음
+  it("글 조각의 글 내용 · 글씨 모양만 받는다", () => {
+    const t = parseTargets({
+      targets: [
+        { label: "큰 제목", kind: "text", prompt: "text", box: [100, 100, 900, 300], text: " 점심 정식 \r\n 7,000원 ", style: "bold" },
+        { label: "가게 이름", kind: "text", prompt: "text", box: [100, 800, 900, 900], text: "솥골식당", style: "comic" },
+        { label: "국밥", kind: "object", prompt: "soup bowl", box: [100, 400, 900, 700], text: "뭔가", style: "serif" },
+      ],
+    });
+    expect(t[0]).toMatchObject({ text: "점심 정식\n7,000원", style: "bold" });
+    expect(t[1].text).toBe("솥골식당");
+    expect(t[1].style).toBeUndefined();
+    expect(t[2].text).toBeUndefined();
+    expect(t[2].style).toBeUndefined();
+  });
+
   it(`최대 ${MAX_TARGETS}개, 이름·오릴 말 길이 제한`, () => {
     const many = Array.from({ length: 12 }, (_, i) => ({ label: `물건${i}`.repeat(10), kind: "object", prompt: "thing ".repeat(40), box: [0, 0, 500, 500] }));
     const t = parseTargets({ targets: many });

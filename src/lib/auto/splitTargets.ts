@@ -2,19 +2,22 @@
  * 원본 크기로 나누기 시험 (2026-11-19 사용자 "포토샵 느낌으로 옮기고 고치되 화질이 깨지면 안 된다") — 계산만.
  * 그림을 읽는 쪽(Claude)이 고른 "옮길 것" 목록을 너그럽게 받아 정리하고, 0~1000 네모를 원본 픽셀 네모로 바꾼다.
  */
+import { isPieceStyle, type PieceStyle } from "@/components/banner-editor/pieceText";
+
 export const MAX_TARGETS = 6;
 /** 0~1000 기준으로 이보다 작은 네모는 버린다 (점·찌꺼기) */
 const MIN_SIDE = 15;
 
 export type SplitKind = "object" | "text";
-export type SplitTarget = { label: string; kind: SplitKind; prompt: string; box: [number, number, number, number] };
+/** text · style = 글 조각의 글 내용과 글씨 모양 (P-025 ③: 수정 화면에서 그 조각을 고칠 수 있는 글자 층으로 바꿀 때) */
+export type SplitTarget = { label: string; kind: SplitKind; prompt: string; box: [number, number, number, number]; text?: string; style?: PieceStyle };
 
 export function parseTargets(raw: unknown): SplitTarget[] {
   const list = (raw as { targets?: unknown })?.targets;
   if (!Array.isArray(list)) return [];
   const out: SplitTarget[] = [];
   for (const t of list) {
-    const o = t as { label?: unknown; kind?: unknown; prompt?: unknown; box?: unknown };
+    const o = t as { label?: unknown; kind?: unknown; prompt?: unknown; box?: unknown; text?: unknown; style?: unknown };
     const label = typeof o.label === "string" ? o.label.trim().slice(0, 20) : "";
     const prompt = typeof o.prompt === "string" ? o.prompt.trim().slice(0, 60).trim() : "";
     if (!label || !prompt || (o.kind !== "object" && o.kind !== "text")) continue;
@@ -22,7 +25,9 @@ export function parseTargets(raw: unknown): SplitTarget[] {
     const [a, b, c, d] = (o.box as number[]).map((n) => Math.min(1000, Math.max(0, n)));
     const box: SplitTarget["box"] = [Math.min(a, c), Math.min(b, d), Math.max(a, c), Math.max(b, d)];
     if (box[2] - box[0] < MIN_SIDE || box[3] - box[1] < MIN_SIDE) continue;
-    out.push({ label, kind: o.kind, prompt, box });
+    // 글 조각만 글 내용 (줄은 \n, 한 조각 120자까지) · 글씨 모양
+    const text = o.kind === "text" && typeof o.text === "string" ? o.text.replace(/\r/g, "").split("\n").map((s) => s.trim()).filter(Boolean).join("\n").slice(0, 120) : "";
+    out.push({ label, kind: o.kind, prompt, box, ...(text ? { text } : {}), ...(o.kind === "text" && isPieceStyle(o.style) ? { style: o.style } : {}) });
     if (out.length >= MAX_TARGETS) break;
   }
   return out;

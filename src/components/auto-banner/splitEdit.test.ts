@@ -42,6 +42,13 @@ describe("나눈 결과 → 편집 디자인", () => {
     expect(p.layers[2]).toMatchObject({ x: 300, y: 80, width: 954, height: 452 });
   });
 
+  // P-025 ③: 수정 화면 "글자 수정"이 쓸 조각 종류 · 글 내용 · 글씨 모양
+  it("조각 종류 · 글 조각의 글 내용 · 글씨 모양을 남긴다", () => {
+    const withText: SplitResultLike = { ...split, layers: [{ ...split.layers[0], text: "유자\n에이드", style: "round" }, split.layers[1]] };
+    expect(editPayload(withText, "달빛 카페").meta).toMatchObject({ split: { kinds: { "obj-0": "text", "obj-1": "object" }, texts: { "obj-0": "유자\n에이드" }, styles: { "obj-0": "round" } } });
+    expect(editPayload(split, "달빛 카페").meta).toMatchObject({ split: { texts: {}, styles: {} } });
+  });
+
   it("제목은 가게 이름 · 수정, 빈 이름이면 우리 가게", () => {
     expect(editPayload(split, "달빛 카페").title).toBe("달빛 카페 · 수정");
     expect(editPayload(split, "").title).toBe("우리 가게 · 수정");

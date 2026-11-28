@@ -2,6 +2,7 @@ import "server-only";
 import sharp from "sharp";
 import { falClient } from "./imageGen";
 import { AUTO_MODEL, getClient } from "./analyze";
+import { PIECE_STYLES } from "@/components/banner-editor/pieceText";
 import { blendPlate, boxMask, dropSpecks, eraserInput, fillHoles, fitClean, knockOutBackground, medianGap, parseTargets, trimEdges, softenMask, toPixelBox, type SplitKind, type SplitTarget } from "./splitTargets";
 
 /**
@@ -35,9 +36,11 @@ List the separate elements worth moving, at most 6, most important first.
 - kind "object": products, food, drinks, props, stickers, badges, a hand holding a product. One entry per physically separate thing (a product together with its own plate or basket counts as one).
 - kind "text": blocks of text that belong together (for example the big title lines together, the price line, the shop name). Skip tiny text.
 Do not list the background, the room or scene, or large color panels and bands.
-For each element give: label = a short Korean name (for example "치킨 바구니", "큰 제목", "가격"), kind, prompt = a short English noun phrase a segmentation model can find (use "text" for text), box = [x0, y0, x1, y1] the tight bounding box in 0-1000 coordinates of the image width and height.`;
+For each element give: label = a short Korean name (for example "치킨 바구니", "큰 제목", "가격"), kind, prompt = a short English noun phrase a segmentation model can find (use "text" for text), box = [x0, y0, x1, y1] the tight bounding box in 0-1000 coordinates of the image width and height.
+For kind "text" also give text = the exact words printed in that block, one printed line per line (separate lines with \n), with the same spelling, numbers and symbols, nothing added, fixed or translated; and style = the lettering look: "sans" (plain gothic), "bold" (very heavy or black gothic), "serif" (serif or myeongjo), "round" (rounded), "hand" (brush or handwriting), "display" (decorative). For kind "object" give text "" and style "".`;
 
-export type FullResLayer = { label: string; kind: SplitKind; image: string; x: number; y: number; w: number; h: number; cover: number };
+/** text · style = 글 조각의 글 내용 · 글씨 모양 (P-025 ③, 같은 고르기 호출에서 — 원가 그대로) */
+export type FullResLayer = { label: string; kind: SplitKind; image: string; x: number; y: number; w: number; h: number; cover: number; text?: string; style?: string };
 export type FullResResult = { w: number; h: number; plate: string; plateNative: { w: number; h: number }; layers: FullResLayer[]; misses: string[]; ms: number; /** 깨끗한 사진에서 바꿔 넣은 물건 수 */ cleaned: number; plateAi?: string; plateAiNative?: { w: number; h: number }; aiMs?: number };
 /** 배경 만들기: 지우개 모델(지금) · AI 다시 그리기 · 둘 다 (A 비교 시험, 관리자만) */
 export type PlateMode = "eraser" | "ai" | "both";
@@ -70,8 +73,8 @@ async function pickTargets(jpg: Buffer, hint: string): Promise<SplitTarget[]> {
               items: {
                 type: "object",
                 additionalProperties: false,
-                required: ["label", "kind", "prompt", "box"],
-                properties: { label: { type: "string" }, kind: { type: "string", enum: ["object", "text"] }, prompt: { type: "string" }, box: { type: "array", items: { type: "number" } } },
+                required: ["label", "kind", "prompt", "box", "text", "style"],
+                properties: { label: { type: "string" }, kind: { type: "string", enum: ["object", "text"] }, prompt: { type: "string" }, box: { type: "array", items: { type: "number" } }, text: { type: "string" }, style: { type: "string", enum: ["", ...PIECE_STYLES] } },
               },
             },
           },
@@ -356,7 +359,7 @@ export async function splitFullRes(input: { image: string; hint?: string; plate?
     plate: `data:image/webp;base64,${first.plate.toString("base64")}`,
     plateNative: first.native,
     ...extra,
-    layers: got.map((g) => ({ label: g.t.label, kind: g.t.kind, ...g.layer })),
+    layers: got.map((g) => ({ label: g.t.label, kind: g.t.kind, ...g.layer, ...(g.t.text ? { text: g.t.text } : {}), ...(g.t.style ? { style: g.t.style } : {}) })),
     misses,
     ms: Date.now() - t0,
     cleaned: got.filter((g) => g.cleaned).length,

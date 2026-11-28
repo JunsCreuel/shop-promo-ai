@@ -33,6 +33,7 @@ import { useRouter } from "next/navigation";
 import { HOME_HREF } from "@/config/site";
 import { Logo } from "@/components/ui/Logo";
 import { loadDesign, saveDesign } from "../auto-banner/designsClient";
+import { PIECE_LINE_HEIGHT, fontForStyle, fontSizeFor, inkOf, isPieceStyle, replaceTexts, swapField, textWidthFor, weightFor, type PieceStyle } from "./pieceText";
 import { fullJobFromDesign } from "../auto-banner/fullSave";
 import { fullRenderBody } from "../auto-banner/fullBody";
 import type { SplitSource } from "../auto-banner/splitEdit";
@@ -210,6 +211,11 @@ export default function BannerEditor({
   const [source, setSource] = useState<SplitSource | null>(null);
   // 나눈 조각 이름 (meta.split.labels) · 같은 디자인의 다른 시안 칸 (P-025)
   const [pieceNames, setPieceNames] = useState<Record<string, string>>({});
+  // 조각 종류 (새 사본만) · 글 조각의 글 내용 · 글씨 모양 (P-025 ③ 그림 속 글자 고치기)
+  const [pieceKinds, setPieceKinds] = useState<Record<string, string>>({});
+  const [pieceTexts, setPieceTexts] = useState<Record<string, { text: string; style: PieceStyle | null }>>({});
+  const [converting, setConverting] = useState<string | null>(null);
+  const [textMsg, setTextMsg] = useState<string | null>(null);
   const [siblings, setSiblings] = useState<number[]>([]);
   // 나눈 디자인의 처음 크기 (크기 목록 맨 위 "처음 크기", P-018 B7 — 예전엔 돌아갈 길이 되돌리기뿐)
   const [origin, setOrigin] = useState<BannerSize | null>(null);
@@ -474,6 +480,101 @@ export default function BannerEditor({
     placeWhole(fitDraft({ w, h, layers: [{ id: "plate", kind: "image", src, x: 0, y: 0, width: w, height: h, locked: true } as Layer] }, s), s);
   }
 
+  /** 나눈 조각 중 그림 속 글자 (새 사본은 kinds 로, 예전 사본은 읽어 보기 전까지 모든 조각 — 읽어서 글자가 없으면 뺌) */
+  function isTextPiece(l: Layer): boolean {
+    if (l.kind !== "image" || !/^obj-\d+$/.test(l.id)) return false;
+    if (Object.keys(pieceKinds).length) return pieceKinds[l.id] === "text" && pieceTexts[l.id]?.text !== "";
+    return pieceTexts[l.id]?.text !== "";
+  }
+
+  /** 조각 그림의 글자색 · 굵기 (긴 변 200px 로 줄여 셈) */
+  async function inkFromImage(src: string): Promise<{ color: string; density: number }> {
+    const bmp = await createImageBitmap(await blobFrom(src));
+    const k = Math.min(1, 200 / Math.max(bmp.width, bmp.height));
+    const c = document.createElement("canvas");
+    c.width = Math.max(1, Math.round(bmp.width * k));
+    c.height = Math.max(1, Math.round(bmp.height * k));
+    const ctx = c.getContext("2d");
+    if (!ctx) throw new Error("canvas");
+    ctx.drawImage(bmp, 0, 0, c.width, c.height);
+    return inkOf(ctx.getImageData(0, 0, c.width, c.height).data);
+  }
+
+  /**
+   * 그림 속 글자 → 고칠 수 있는 글자 층 (P-025 ③, 2026-11-29 팀장 결정): 그 조각 자리에 같은 글 · 가장 가까운 글꼴 · 색 · 크기로 넣고 조각은 뺀다.
+   * 밑 바탕은 나누기 때 이미 지워져 있다. 비용 없음 (예전 사본은 처음 한 번 글을 읽어 남김)
+   */
+  async function toText(id: string) {
+    const l = layers.find((x) => x.id === id);
+    if (!l || l.kind !== "image" || !l.src || converting) return;
+    setTextMsg(null);
+    let info = pieceTexts[id];
+    if (!info) {
+      if (!designIdRef.current) return;
+      setConverting(id);
+      try {
+        const res = await fetch(`/api/designs/${designIdRef.current}/piece-text`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ layer: id }) });
+        const data = (await res.json().catch(() => null)) as { ok?: boolean; text?: unknown; style?: unknown; message?: string } | null;
+        if (!res.ok || !data?.ok) return setTextMsg(data?.message ?? "글자를 읽지 못했어요. 다시 눌러 주세요.");
+        const got = { text: typeof data.text === "string" ? data.text : "", style: isPieceStyle(data.style) ? data.style : null };
+        info = got;
+        setPieceTexts((p) => ({ ...p, [id]: got }));
+      } catch {
+        return setTextMsg("연결이 끊겼어요.");
+      } finally {
+        setConverting(null);
+      }
+    }
+    if (!info.text) return setTextMsg("이 조각에서 글자를 찾지 못했어요.");
+    const ink = await inkFromImage(l.src).catch(() => ({ color: "#191f28", density: 0.3 }));
+    const fs = fontSizeFor(l.height, info.text.split("\n").length);
+    const w = Math.max(Math.round(l.width), textWidthFor(info.text, fs));
+    const tid = `text-${Date.now()}`;
+    const t: TextLayer = { id: tid, kind: "text", text: info.text, x: Math.round(l.x + l.width / 2 - w / 2), y: Math.round(l.y), width: w, fontSize: fs, fontWeight: weightFor(ink.density), fill: ink.color, align: "center", font: fontForStyle(info.style ?? undefined), lineHeight: PIECE_LINE_HEIGHT, ...(l.rotation ? { rotation: l.rotation } : {}), from: { piece: id, text: info.text } };
+    flushHistory();
+    setLayers((prev) => prev.map((x) => (x.id === id ? t : x)));
+    setSelectedId(tid);
+    setEditing(tid);
+  }
+
+  /** 글을 바꾼 그림 속 글자 (원래 글씨 모양으로 다시 그릴 것) */
+  const changedTexts = layers.flatMap((l) => (l.kind === "text" && l.from && l.text.trim() !== l.from.text.trim() ? [{ old: l.from.text, now: l.text }] : []));
+  const trialPlan = watermark && !unlimited;
+
+  /**
+   * 원래 글씨 모양으로 다시 그리기 · 1번 사용 (P-025 ③ ①): 바꾼 글만 바꿔 그 시안 그림을 고쳐 그린다 (revise — 장면 · 글씨 모양 그대로, 그림은 서버가 원본에서 읽음).
+   * 새 그림 한 장 = 새 판. 나눈 조각 · 바꾼 글자 층은 그림에 들어갔으니 빼고, 사장님이 더한 사진 · 글자만 위에 남긴다
+   */
+  async function redrawTexts() {
+    if (!source || redraw || !changedTexts.length) return;
+    setRedraw({ id: "__text", at: Date.now() });
+    setRedrawNow(Date.now());
+    setTextMsg(null);
+    try {
+      const d = await loadDesign(source.designId);
+      const from = d ? fullJobFromDesign(d) : null;
+      if (!from) return setTextMsg("처음 디자인을 찾지 못했어요.");
+      const job = from.job;
+      const look = job.looks[source.slot] ?? job.looks[0];
+      const { body } = await fullRenderBody(job, { slot: source.slot, look, aspect: job.aspect, draft: job.draft, variant: source.slot });
+      const before = job.drawn?.[source.slot] ?? (Array.isArray(body.texts) ? (body.texts as string[]) : []);
+      const { texts, missed } = replaceTexts(before, changedTexts);
+      if (!before.length || missed === changedTexts.length) return setTextMsg("바꾼 글을 원래 그림에서 찾지 못했어요.");
+      // 가격 · 정가 · 가게 이름 칸도 바꾼 글로 (글자 검사가 예전 값을 찾지 않게)
+      const swap = (v: unknown) => (typeof v === "string" ? swapField(v, changedTexts) : v);
+      const res = await fetch("/api/auto/full", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ ...body, texts, price: swap(body.price), was: swap(body.was), shop: swap(body.shop), revise: { designId: source.designId, slot: source.slot, texts: before.slice(0, 18), aspect: job.aspect } }) });
+      const data = (await res.json().catch(() => null)) as { ok?: boolean; image?: string; message?: string; reasons?: string[] } | null;
+      if (!res.ok || !data?.ok || !data.image) return setTextMsg([data?.message ?? "다시 그리지 못했어요.", ...(Array.isArray(data?.reasons) ? data.reasons.slice(0, 2) : [])].join(" · "));
+      const keep = layers.filter((l) => l.id !== "plate" && !l.id.startsWith(EDGE_PREFIX) && !/^obj-\d+$/.test(l.id) && !(l.kind === "text" && l.from));
+      placePicture(data.image, job.aspect, size);
+      setLayers((prev) => [...prev, ...keep]);
+    } catch {
+      setTextMsg("연결이 끊겼어요.");
+    } finally {
+      setRedraw(null);
+    }
+  }
+
   async function redrawAt(s: BannerSize) {
     const aspect = REDRAW_ASPECT[s.id];
     if (!source || !aspect || redraw) return;
@@ -715,6 +816,11 @@ export default function BannerEditor({
       setOrigin(originOf(d.meta, s, d.layers));
       // 나눈 조각 이름 ("큰 제목" · "가격" · "치킨 바구니") — "위치 옮기기·지우기" 목록에
       const names = (d.meta as { split?: { labels?: unknown } } | null | undefined)?.split?.labels;
+      const sp = (d.meta as { split?: { kinds?: unknown; texts?: unknown; styles?: unknown } } | null | undefined)?.split;
+      const strMap = (v: unknown) => (v && typeof v === "object" ? Object.fromEntries(Object.entries(v as Record<string, unknown>).filter(([, x]) => typeof x === "string")) as Record<string, string> : {});
+      setPieceKinds(strMap(sp?.kinds));
+      const styles = strMap(sp?.styles);
+      setPieceTexts(Object.fromEntries(Object.entries(strMap(sp?.texts)).map(([k, t]) => [k, { text: t, style: isPieceStyle(styles[k]) ? styles[k] : null }])));
       if (names && typeof names === "object") setPieceNames(Object.fromEntries(Object.entries(names as Record<string, unknown>).flatMap(([k, v]) => (typeof v === "string" && v.trim() ? [[k, v.trim().slice(0, 20)]] : []))));
       // 시안 칸의 사본이면 처음 크기 = 원본 디자인의 그 칸 비율 (판을 다른 비율로 다시 그렸어도 틀리지 않게, 2026-11-28 팀장 점검)
       const sid = (d.meta as { source?: { designId?: unknown } } | null | undefined)?.source?.designId;
@@ -979,6 +1085,49 @@ export default function BannerEditor({
             )}
             {panel === "text" && (
               <div className="space-y-2">
+                {/* 그림 속 글자 (P-025 ③): 누르면 그 자리에서 고칠 수 있는 글자로, 바꾼 글은 원래 글씨 모양으로 다시 그릴 수도 */}
+                {(pieces.some(isTextPiece) || layers.some((l) => l.kind === "text" && l.from)) && (
+                  <div className="space-y-1.5 pb-2">
+                    <p className="text-xs text-muted">그림 속 글자</p>
+                    <ul className="space-y-1.5">
+                      {[...layers]
+                        .reverse()
+                        .filter((l) => isTextPiece(l) || (l.kind === "text" && l.from))
+                        .map((l) => (
+                          <li key={l.id} className={`flex items-center gap-2 rounded-btn border px-2 ${selectedId === l.id ? "border-brand-500 bg-brand-50" : "border-line-soft"}`}>
+                            <button type="button" onClick={() => setSelectedId(l.id)} aria-pressed={selectedId === l.id} className="press flex min-h-12 min-w-0 flex-1 items-center gap-3 py-1 text-left">
+                              <span className="flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded-btn bg-subtle">
+                                {l.kind === "image" && l.src ? (
+                                  // eslint-disable-next-line @next/next/no-img-element -- 이 디자인 조각
+                                  <img src={l.src} alt="" className="max-h-full max-w-full object-contain" />
+                                ) : (
+                                  <span className="text-sm font-bold text-ink" aria-hidden>
+                                    가
+                                  </span>
+                                )}
+                              </span>
+                              <span className="truncate text-sm text-ink">{l.kind === "text" ? l.text.split("\n")[0] || pieceName(l) : pieceName(l)}</span>
+                            </button>
+                            {l.kind === "image" ? (
+                              <button type="button" onClick={() => void toText(l.id)} disabled={converting !== null} aria-label={`${pieceName(l)} 글자 수정`} className="press h-10 shrink-0 rounded-btn px-3 text-sm font-semibold text-ink hover:bg-subtle disabled:text-muted">
+                                {converting === l.id ? "읽는 중…" : "글자 수정"}
+                              </button>
+                            ) : (
+                              <button type="button" onClick={() => { setSelectedId(l.id); setEditing(l.id); }} aria-label={`${pieceName(l)} 글 고치기`} className="press h-10 shrink-0 rounded-btn px-3 text-sm text-ink hover:bg-subtle">
+                                글 고치기
+                              </button>
+                            )}
+                          </li>
+                        ))}
+                    </ul>
+                    {source && changedTexts.length > 0 && <RetextButton busy={redraw?.id === "__text" ? redrawNow - redraw.at : null} locked={trialPlan} tail={usedTail("1번")} disabled={Boolean(redraw)} onClick={() => void redrawTexts()} wide />}
+                    {textMsg && (
+                      <p className="text-sm text-danger" role="alert">
+                        {textMsg}
+                      </p>
+                    )}
+                  </div>
+                )}
                 {TEXT_PRESETS.map((tp, i) => (
                   <button
                     key={tp.label}
@@ -1156,6 +1305,7 @@ export default function BannerEditor({
                 <button onClick={() => setEditing(selected.id)} className="press h-9 rounded-btn border border-line px-3 text-sm hover:bg-subtle">
                   글 고치기
                 </button>
+                {selected.from && source && changedTexts.length > 0 && <RetextButton busy={redraw?.id === "__text" ? redrawNow - redraw.at : null} locked={trialPlan} tail={usedTail("1번")} disabled={Boolean(redraw)} onClick={() => void redrawTexts()} />}
                 <select
                   value={selected.font ?? "sans"}
                   onChange={(e) => update(selected.id, { font: e.target.value as TextLayer["font"] } as Partial<Layer>)}
@@ -1219,6 +1369,12 @@ export default function BannerEditor({
             )}
             {selected?.kind === "image" && (
               <>
+                {/* 그림 속 글자 → 고칠 수 있는 글자 층 (P-025 ③, 비용 없음) */}
+                {isTextPiece(selected) && (
+                  <button type="button" onClick={() => void toText(selected.id)} disabled={converting !== null} className="press h-9 rounded-btn border border-line px-3 text-sm font-semibold hover:bg-subtle disabled:text-muted">
+                    {converting === selected.id ? "글자 읽는 중…" : "글자 수정"}
+                  </button>
+                )}
                 <button onClick={() => fileRef.current?.click()} className="press h-9 rounded-btn border border-line px-3 text-sm hover:bg-subtle">
                   {selected.src ? "사진 바꾸기" : "사진 넣기"}
                 </button>
@@ -1258,6 +1414,11 @@ export default function BannerEditor({
             )}
           </div>
 
+          {textMsg && (
+            <p className="shrink-0 border-b border-line-soft px-3 py-1.5 text-sm text-danger" role="alert">
+              {textMsg}
+            </p>
+          )}
           <div
             ref={wrapRef}
             // 작업판 = 결과물 무대와 같은 subtle (P-012: 토큰 밖 #eef0f3 이었음)
@@ -1276,10 +1437,12 @@ export default function BannerEditor({
                 onDblClick={(e) => {
                   const l = layers.find((x) => x.id === e.target.id());
                   if (l?.kind === "text") setEditing(l.id);
+                  else if (l && isTextPiece(l)) void toText(l.id);
                 }}
                 onDblTap={(e) => {
                   const l = layers.find((x) => x.id === e.target.id());
                   if (l?.kind === "text") setEditing(l.id);
+                  else if (l && isTextPiece(l)) void toText(l.id);
                 }}
               >
                 <SharpLayer key={fontTick}>
@@ -1360,6 +1523,20 @@ function IconButton({ label, onClick, disabled, active, children }: { label: str
       className={`press inline-flex h-9 min-w-9 items-center justify-center rounded-btn px-2 text-base disabled:opacity-30 ${active ? "bg-ink text-white" : "text-ink hover:bg-subtle"}`}
     >
       {children}
+    </button>
+  );
+}
+
+/** 원래 글씨 모양으로 다시 그리기 · 1번 사용 (P-025 ③ ①, 이름은 팀장 결정 그대로 · 누르기 전에 비용) */
+function RetextButton({ busy, locked, tail, disabled, onClick, wide = false }: { busy: number | null; locked: boolean; tail: string; disabled: boolean; onClick: () => void; wide?: boolean }) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      disabled={disabled || locked}
+      className={`press h-9 rounded-btn border border-line px-3 text-sm font-semibold text-ink hover:bg-subtle disabled:text-muted ${wide ? "h-11 w-full whitespace-normal break-keep" : ""}`}
+    >
+      {busy !== null ? `다시 그리는 중 · ${elapsedLabel(busy)}` : locked ? "원래 글씨 모양으로 다시 그리기 · 유료 전용" : `원래 글씨 모양으로 다시 그리기${tail}`}
     </button>
   );
 }

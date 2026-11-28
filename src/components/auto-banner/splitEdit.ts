@@ -14,7 +14,8 @@ import type { SavePayload } from "./designsClient";
  */
 export const CLEAN_SPLIT_ON: boolean = false;
 
-export type SplitLayerLike = { label: string; kind: "object" | "text"; image: string; x: number; y: number; w: number; h: number };
+/** text · style = 글 조각의 글 내용 · 글씨 모양 (P-025 ③, 나누기 때 Claude 가 적음 — 예전 사본은 없음) */
+export type SplitLayerLike = { label: string; kind: "object" | "text"; image: string; x: number; y: number; w: number; h: number; text?: string; style?: string };
 export type SplitResultLike = { w: number; h: number; plate: string; layers: SplitLayerLike[] };
 
 /** source = 처음 결과 디자인과 시안 번호 (수정 화면 "이 크기로 다시 그리기"가 같은 글·기법으로 다시 그릴 때, P-016) */
@@ -33,7 +34,17 @@ export function editPayload(split: SplitResultLike, shopName: string, source?: S
     background: "#ffffff",
     layers: [plate, ...layers],
     // origin = 처음 크기 (수정 화면 크기 목록 맨 위 "처음 크기", P-018 B7)
-    meta: { split: { labels: Object.fromEntries(order.map(({ l, i }) => [`obj-${i}`, l.label])), origin: { w: split.w, h: split.h } }, ...(source ? { source } : {}) },
+    // kinds · texts · styles = 수정 화면 "글자 수정"이 글 조각을 고칠 수 있는 글자 층으로 바꿀 때 (P-025 ③)
+    meta: {
+      split: {
+        labels: Object.fromEntries(order.map(({ l, i }) => [`obj-${i}`, l.label])),
+        kinds: Object.fromEntries(order.map(({ l, i }) => [`obj-${i}`, l.kind])),
+        texts: Object.fromEntries(order.flatMap(({ l, i }) => (l.kind === "text" && l.text ? [[`obj-${i}`, l.text]] : []))),
+        styles: Object.fromEntries(order.flatMap(({ l, i }) => (l.kind === "text" && l.style ? [[`obj-${i}`, l.style]] : []))),
+        origin: { w: split.w, h: split.h },
+      },
+      ...(source ? { source } : {}),
+    },
     // 원본에 붙은 사본 → 내 디자인 목록에는 원본 카드 하나 (P-016 구조 2)
     ...(source ? { parent: source.designId, slot: source.slot } : {}),
   };

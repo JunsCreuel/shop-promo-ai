@@ -139,6 +139,8 @@ export type TextLayer = Base & {
   hollow?: boolean;
   /** 그라데이션 글자 (위→아래 또는 왼→오른). 있으면 fill 대신 쓴다 */
   gradient?: { from: string; to: string; dir?: "vertical" | "horizontal" };
+  /** 수정 화면의 그림 글 조각에서 바꾼 글자 층 (P-025 ③): 처음 조각 id 와 그때 글 — "원래 글씨 모양으로 다시 그리기"가 바뀐 줄을 찾는다 */
+  from?: { piece: string; text: string };
 };
 
 export type ShapeLayer = Base & {
