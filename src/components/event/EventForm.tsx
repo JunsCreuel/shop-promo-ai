@@ -417,7 +417,7 @@ export default function EventForm({ initialStore, savedTreatments = [], admin = 
           </section>
         )}
 
-        <div className="sticky bottom-0 z-10 -mx-4 mt-8 border-t border-line bg-white px-4 pb-[max(12px,env(safe-area-inset-bottom))] pt-3 sm:-mx-6 sm:px-6">
+        <div className="sticky bottom-[var(--tabbar,0px)] z-10 -mx-4 mt-8 border-t border-line bg-white px-4 pb-[max(12px,env(safe-area-inset-bottom))] pt-3 sm:-mx-6 sm:px-6">
           {failMsg && (
             <p role="alert" className="mb-2 text-sm text-red-600">
               {failMsg}

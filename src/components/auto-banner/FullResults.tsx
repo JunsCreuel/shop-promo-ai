@@ -581,7 +581,7 @@ export function FullResults({ job, saved, unlimited = false, initialFix, onCredi
 
       {/* 다운로드 = 주 버튼 하나. 휴대폰은 늘 화면 바닥 (만들기 1단계 띠와 같은 자리), 넓으면 이 자리 */}
       {ready && view !== null && (
-        <div ref={downloadRef} className="fixed inset-x-0 bottom-0 z-10 flex items-center gap-3 border-t border-line bg-white px-5 pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-3 md:static md:border-0 md:p-0">
+        <div ref={downloadRef} className="fixed inset-x-0 bottom-[var(--tabbar,0px)] z-10 flex items-center gap-3 border-t border-line bg-white px-5 pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-3 md:static md:border-0 md:p-0">
           {retry}
           <button
             type="button"

@@ -86,7 +86,7 @@ export default function CanvasDesign({ design, watermark, screenOnly }: { design
       <Link href={`/banner?d=${design.id}`} className="press inline-flex h-12 w-full items-center justify-center rounded-btn border border-line bg-white px-4 text-base font-semibold text-ink hover:bg-subtle sm:w-auto">
         수정하기
       </Link>
-      <div className="fixed inset-x-0 bottom-0 z-10 flex items-center gap-3 border-t border-line bg-white px-5 pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-3 md:static md:border-0 md:p-0">
+      <div className="fixed inset-x-0 bottom-[var(--tabbar,0px)] z-10 flex items-center gap-3 border-t border-line bg-white px-5 pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-3 md:static md:border-0 md:p-0">
         {retry}
         <button type="button" onClick={() => void download()} disabled={busy} className="press inline-flex h-12 flex-1 items-center justify-center rounded-btn bg-brand-700 px-6 text-base font-semibold text-white hover:bg-brand-800 active:bg-brand-900 disabled:opacity-60 md:flex-none">
           {busy ? "만드는 중…" : "다운로드"}

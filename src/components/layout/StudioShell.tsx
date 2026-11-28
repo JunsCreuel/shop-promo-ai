@@ -2,97 +2,245 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import type { ComponentProps, ReactNode } from "react";
+import { useEffect, useRef, useState, type ComponentProps, type ReactNode } from "react";
 import { Logo } from "@/components/ui/Logo";
 import { HOME_HREF } from "@/config/site";
 import { Icon } from "@/components/ui/Icon";
 import { LogoutButton } from "@/components/auth/LogoutButton";
-import { AppHeader } from "./AppHeader";
 import { RESUME_HREF, useOrderDraftName } from "@/components/auto-banner/ResumeDraft";
 
 type IconName = ComponentProps<typeof Icon>["name"];
-type NavItem = { href: string; label: string; icon: IconName; accent?: boolean };
+type NavItem = { href: string; label: string; icon: IconName };
 
 /**
- * 손님 메뉴 = 지금 실제로 쓸 수 있는 것만 (2026-11-20 사용자 "구현한 단계의 버튼만 나타내자"):
- * 카드뉴스(예전 방식, 새 엔진으로 다시 만들면 되살림) · 블로그 글(범위 밖 P-011) · 정보형 X배너(기법 미적용) · 직접 만들기(빈 편집기)는 메뉴에서만 뺌 — 화면은 주소로 그대로 열림.
+ * 손님 메뉴 = 아이콘 띠 다섯 (P-020 C, 2026-11-28 대표 문서 4 "왼쪽 메뉴는 아이콘에 작은 글자를 단 좁은 띠" · 팀장 결정 "만들기 · 내 디자인 · 디자인 수정 · 요금제 · 더보기").
+ * 디자인 수정 = 수정 모드 입구 W3 (P-016 구조 4, 2026-11-28 대표 "따로 두라"). 그 밖(마이페이지 · 자주 묻는 질문 · 이어서 만들기 · 로그아웃)은 더보기 안.
+ * 예전부터 메뉴에서만 뺀 화면(카드뉴스 · 블로그 글 · 직접 만들기)은 주소로 그대로 열림 (2026-11-20 사용자 "구현한 단계의 버튼만").
  */
 const NAV: NavItem[] = [
-  { href: "/create", label: "홍보물 만들기", icon: "plus" },
+  { href: "/create", label: "만들기", icon: "plus" },
   { href: "/designs", label: "내 디자인", icon: "image" },
-  // 수정 모드 입구 W3 (P-016 구조 4, 2026-11-28 대표 승인: 왼쪽 메뉴 탭 + 디자인 화면 [수정하기] 둘 다)
   { href: "/designs/edit", label: "디자인 수정", icon: "edit" },
+  { href: "/pricing", label: "요금제", icon: "card" },
 ];
-
-/** 내 정보 (2026-11-19 사용자 지시 "마이페이지에서 로그아웃") — PC 는 왼쪽 아래, 휴대폰은 메뉴 맨 끝 */
-// 2026-11-20 사용자 "마이페이지에 내 디자인 — 바로바로 작업물 확인" → 이름을 마이페이지로, 그 화면 맨 위에 최근 작업
+/** 관리자 메뉴는 손님 메뉴와 따로 묶고 회색 (P-020 C, 대표 문서 5 "주황이 들어간 관리자 메뉴 글자는 회색으로") */
+const ADMIN: NavItem[] = [
+  { href: "/admin/stats", label: "관리", icon: "chart" },
+  { href: "/?home=1", label: "첫 화면 수정", icon: "home" },
+];
+/** 마이페이지 (2026-11-20 사용자 "마이페이지에서 로그아웃" · "마이페이지에 내 디자인") / 로그인 전 /create 에서는 로그인 (돌아오면 만들기 화면, 적은 초안은 탭에 남음) */
 const ME: NavItem = { href: "/me", label: "마이페이지", icon: "users" };
-/** 로그인 전 /create 에서 마이페이지 자리 (돌아오면 만들기 화면, 적은 초안은 탭에 남음) */
 const LOGIN: NavItem = { href: "/login?next=%2Fcreate", label: "로그인", icon: "users" };
-/** 요금제 · 자주 묻는 질문 (2026-11-25 P-001 #8: 휴대폰 메뉴에서 갈 길이 없었음, PC 는 요금제만 있었음) */
-const HELP_LINKS: NavItem[] = [
-  { href: "/pricing", label: "요금제", icon: "store" },
-  { href: "/help", label: "자주 묻는 질문", icon: "info" },
-];
+const HELP: NavItem = { href: "/help", label: "자주 묻는 질문", icon: "info" };
+
+/** 지금 화면이 그 메뉴인가: 내 디자인(/designs · /designs/{id}) 과 디자인 수정(/designs/edit · /designs/{id}/edit) 을 가른다 */
+function activeOf(path: string, href: string): boolean {
+  const edit = path === "/designs/edit" || /^\/designs\/[^/]+\/edit$/.test(path);
+  if (href === "/designs/edit") return edit;
+  if (href === "/designs") return !edit && (path === "/designs" || path.startsWith("/designs/"));
+  return path === href || path.startsWith(`${href}/`);
+}
+
+/** 휴대폰에서 글 칸을 누르면 자판이 올라와 아래 탭이 입력창을 가린다 → 적는 동안 아래 탭을 숨김 */
+function useTyping(): boolean {
+  const [typing, setTyping] = useState(false);
+  useEffect(() => {
+    let t = 0;
+    const isField = (el: EventTarget | null) => el instanceof HTMLTextAreaElement || el instanceof HTMLSelectElement || (el instanceof HTMLInputElement && !["checkbox", "radio", "file", "button", "submit", "range", "color"].includes(el.type)) || (el instanceof HTMLElement && el.isContentEditable);
+    const on = (e: FocusEvent) => {
+      if (!isField(e.target)) return;
+      window.clearTimeout(t);
+      setTyping(true);
+    };
+    // 칸에서 칸으로 옮길 때 깜빡이지 않게 잠깐 기다림
+    const off = () => {
+      window.clearTimeout(t);
+      t = window.setTimeout(() => setTyping(isField(document.activeElement)), 120);
+    };
+    document.addEventListener("focusin", on);
+    document.addEventListener("focusout", off);
+    return () => {
+      window.clearTimeout(t);
+      document.removeEventListener("focusin", on);
+      document.removeEventListener("focusout", off);
+    };
+  }, []);
+  return typing;
+}
 
 /**
- * 만들기 화면 틀 (수노 작업 화면처럼, 2026-10-24 사용자 지시).
- * 태블릿·PC(md 이상) = 왼쪽 메뉴 막대 + 오른쪽 작업 칸(화면 높이에 고정, 칸마다 따로 스크롤).
- * 휴대폰·태블릿 = 위 머리줄(메뉴 버튼) + 아래로 이어지는 한 줄.
+ * 만들기 화면 틀 (2026-10-24 사용자 지시 "수노 작업 화면처럼" → P-020 C 아이콘 띠).
+ * PC·태블릿(md 이상) = 왼쪽 좁은 아이콘 띠(폭 88) + 오른쪽 작업 칸(화면 높이에 고정, 칸마다 따로 스크롤). 더보기는 띠 옆에 펼침 목록, 관리자 메뉴는 아래에 따로.
+ * 휴대폰 = 위 로고 띠 + 화면 아래 같은 다섯 탭 (더보기 = 아래 판). 아래 탭 높이는 CSS 변수 --tabbar 로 내려 보내 화면 바닥에 붙는 띠가 그 위에 앉는다.
+ * 수정 화면(/designs/{id}/edit)은 자기 아래 도구 줄이 있어 아래 탭 없이, 글 칸에 적는 동안에도 숨김.
  */
-export function StudioShell({ admin = false, signedIn = true, owner, children }: { admin?: boolean; /** 로그인 전 /create (P-013 ①): 마이페이지·로그아웃 자리에 로그인 */ signedIn?: boolean; /** 로그인한 계정: 이 기기에 적던 주문서가 있으면 휴대폰 메뉴 맨 위에 "이어서 만들기" (P-013 ②) */ owner?: string; children: ReactNode }) {
-  const path = usePathname();
+export function StudioShell({ admin = false, signedIn = true, owner, children }: { admin?: boolean; /** 로그인 전 /create (P-013 ①): 마이페이지·로그아웃 자리에 로그인 */ signedIn?: boolean; /** 로그인한 계정: 이 기기에 적던 주문서가 있으면 더보기 맨 위에 "이어서 만들기" (P-013 ②) */ owner?: string; children: ReactNode }) {
+  const path = usePathname() ?? "";
   const me = signedIn ? ME : LOGIN;
-  const resume: NavItem[] = useOrderDraftName(owner) !== null ? [{ href: RESUME_HREF, label: "이어서 만들기", icon: "plus" }] : [];
-  const items: NavItem[] = [
-    ...NAV,
-    ...(admin
-      ? [
-          { href: "/admin/stats", label: "관리", icon: "chart" as IconName, accent: true },
-          { href: "/?home=1", label: "첫 화면 수정", icon: "home" as IconName, accent: true },
-        ]
-      : []),
-  ];
+  const resume = useOrderDraftName(owner) !== null;
+  const typing = useTyping();
+  const editor = /^\/designs\/[^/]+\/edit$/.test(path);
+  const tabs = !editor && !typing;
+  const [more, setMore] = useState(false);
+  const moreItems: NavItem[] = [...(resume ? [{ href: RESUME_HREF, label: "이어서 만들기", icon: "plus" as IconName }] : []), me, HELP];
+
   return (
-    <div className="min-h-screen bg-white text-ink md:flex md:h-screen md:overflow-hidden">
-      <div className="md:hidden">
-        <AppHeader links={[...resume, ...items, me, ...HELP_LINKS].filter((l) => l.href !== path)} logout={signedIn} />
-      </div>
-      <aside className="hidden w-56 shrink-0 flex-col border-r border-line-soft bg-white px-3 py-5 md:flex">
-        <Link href={HOME_HREF} className="px-3 font-display text-lg font-bold" aria-label="PROMO 첫 화면">
+    <div className={`min-h-screen bg-white text-ink md:flex md:h-screen md:overflow-hidden md:[--tabbar:0px] ${tabs ? "[--tabbar:calc(3.5rem+env(safe-area-inset-bottom))]" : "[--tabbar:0px]"}`}>
+      {/* 휴대폰 위 로고 띠 (메뉴는 아래 탭) */}
+      <header className="flex h-16 items-center border-b border-line-soft bg-white px-5 md:hidden">
+        <Link href={HOME_HREF} className="font-display text-lg font-bold" aria-label="PROMO 첫 화면">
           <Logo />
         </Link>
-        <nav className="mt-8 flex flex-col gap-0.5">
-          {items.map((l) => {
-            const on = l.href === path;
-            return (
-              <Link
-                key={l.href}
-                href={l.href}
-                aria-current={on ? "page" : undefined}
-                className={`flex h-11 items-center gap-3 rounded-btn px-3 text-sm transition-colors ${on ? "bg-subtle font-semibold text-ink" : l.accent ? "font-semibold text-brand-700 hover:bg-brand-50" : "text-body hover:bg-subtle hover:text-ink"}`}
-              >
-                <Icon name={l.icon} className="h-[18px] w-[18px]" />
-                {l.label}
-              </Link>
-            );
-          })}
+      </header>
+
+      {/* PC 왼쪽 아이콘 띠 */}
+      <aside className="relative hidden w-[88px] shrink-0 flex-col items-center border-r border-line-soft bg-white py-5 md:flex">
+        <Link href={HOME_HREF} className="flex h-10 items-center font-display text-sm font-bold" aria-label="PROMO 첫 화면">
+          <Logo />
+        </Link>
+        <nav aria-label="메뉴" className="mt-6 flex w-full flex-col gap-1 px-2">
+          {NAV.map((l) => (
+            <RailLink key={l.href} item={l} on={activeOf(path, l.href)} />
+          ))}
+          <MoreButton open={more} onToggle={() => setMore((v) => !v)} onClose={() => setMore(false)} items={moreItems} path={path} signedIn={signedIn} />
         </nav>
-        <div className="mt-auto flex flex-col gap-0.5 border-t border-line-soft pt-3">
-          <Link href={me.href} aria-current={path === me.href ? "page" : undefined} className={`flex h-11 items-center gap-3 rounded-btn px-3 text-sm ${path === me.href ? "bg-subtle font-semibold text-ink" : "text-body hover:bg-subtle hover:text-ink"}`}>
-            <Icon name={me.icon} className="h-[18px] w-[18px]" />
-            {me.label}
-          </Link>
-          {HELP_LINKS.map((l) => (
-            <Link key={l.href} href={l.href} className="flex h-11 items-center gap-3 rounded-btn px-3 text-sm text-body hover:bg-subtle hover:text-ink">
+        {admin && (
+          <nav aria-label="관리자 메뉴" className="mt-auto flex w-full flex-col gap-1 border-t border-line-soft px-2 pt-4">
+            {ADMIN.map((l) => (
+              <RailLink key={l.href} item={l} on={l.href === path} />
+            ))}
+          </nav>
+        )}
+      </aside>
+
+      <main className="min-w-0 flex-1 pb-(--tabbar) md:overflow-y-auto md:pb-0 lg:overflow-hidden">{children}</main>
+
+      {/* 휴대폰 아래 탭 (같은 다섯) */}
+      {tabs && (
+        <nav aria-label="메뉴" className="fixed inset-x-0 bottom-0 z-30 border-t border-line-soft bg-white pb-[env(safe-area-inset-bottom)] md:hidden">
+          <ul className="grid h-14 grid-cols-5">
+            {NAV.map((l) => {
+              const on = activeOf(path, l.href);
+              return (
+                <li key={l.href}>
+                  <Link href={l.href} aria-current={on ? "page" : undefined} className={`flex h-full flex-col items-center justify-center gap-1 text-xs ${on ? "font-semibold text-ink" : "text-muted"}`}>
+                    <Icon name={l.icon} className="h-[22px] w-[22px]" />
+                    {l.label}
+                  </Link>
+                </li>
+              );
+            })}
+            <li>
+              <button type="button" onClick={() => setMore(true)} aria-haspopup="dialog" className={`flex h-full w-full flex-col items-center justify-center gap-1 text-xs ${moreItems.some((x) => x.href === path) ? "font-semibold text-ink" : "text-muted"}`}>
+                <Icon name="menu" className="h-[22px] w-[22px]" />
+                더보기
+              </button>
+            </li>
+          </ul>
+        </nav>
+      )}
+      {more && <MoreSheet items={moreItems} admin={admin} signedIn={signedIn} path={path} onClose={() => setMore(false)} />}
+    </div>
+  );
+}
+
+/** 띠 한 칸: 아이콘 22 위 · 이름 12 아래 (DESIGN.md 6 "아이콘 띠"). 지금 화면은 아이콘 칸 subtle + 이름 600 ink */
+function RailLink({ item, on }: { item: NavItem; on: boolean }) {
+  return (
+    <Link href={item.href} aria-current={on ? "page" : undefined} className="group flex flex-col items-center gap-1 rounded-btn py-1.5 text-center">
+      <span className={`flex h-9 w-12 items-center justify-center rounded-btn transition-colors duration-200 ease-out ${on ? "bg-subtle text-ink" : "text-body group-hover:bg-subtle group-hover:text-ink"}`}>
+        <Icon name={item.icon} className="h-[22px] w-[22px]" />
+      </span>
+      <span className={`break-keep text-xs leading-snug ${on ? "font-semibold text-ink" : "text-muted group-hover:text-ink"}`}>{item.label}</span>
+    </Link>
+  );
+}
+
+/** PC 더보기: 띠 오른쪽에 펼침 목록 (바깥을 누르거나 Esc 로 닫힘). 휴대폰은 MoreSheet (아래 판) — 휴대폰에서는 이 버튼이 숨어 있음 */
+function MoreButton({ open, onToggle, onClose, items, path, signedIn }: { open: boolean; onToggle: () => void; onClose: () => void; items: NavItem[]; path: string; signedIn: boolean }) {
+  const ref = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (!open) return;
+    const down = (e: PointerEvent) => !ref.current?.contains(e.target as Node) && onClose();
+    const key = (e: KeyboardEvent) => e.key === "Escape" && onClose();
+    document.addEventListener("pointerdown", down);
+    document.addEventListener("keydown", key);
+    return () => {
+      document.removeEventListener("pointerdown", down);
+      document.removeEventListener("keydown", key);
+    };
+  }, [open, onClose]);
+  const on = items.some((x) => x.href === path);
+  return (
+    <div ref={ref} className="relative">
+      <button type="button" onClick={onToggle} aria-expanded={open} className="group flex w-full flex-col items-center gap-1 rounded-btn py-1.5">
+        <span className={`flex h-9 w-12 items-center justify-center rounded-btn transition-colors duration-200 ease-out ${on || open ? "bg-subtle text-ink" : "text-body group-hover:bg-subtle group-hover:text-ink"}`}>
+          <Icon name="menu" className="h-[22px] w-[22px]" />
+        </span>
+        <span className={`text-xs leading-snug ${on ? "font-semibold text-ink" : "text-muted group-hover:text-ink"}`}>더보기</span>
+      </button>
+      {open && (
+        <div className="absolute left-full top-0 z-40 ml-3 w-56 rounded-card border border-line-soft bg-white p-2 shadow-float">
+          {items.map((l) => (
+            <Link key={l.href} href={l.href} onClick={onClose} aria-current={l.href === path ? "page" : undefined} className={`flex h-11 items-center gap-3 rounded-btn px-3 text-sm ${l.href === path ? "bg-subtle font-semibold text-ink" : "text-body hover:bg-subtle hover:text-ink"}`}>
               <Icon name={l.icon} className="h-[18px] w-[18px]" />
               {l.label}
             </Link>
           ))}
-          {signedIn && <LogoutButton className="h-11 justify-start gap-3 px-3" />}
+          {signedIn && <LogoutButton className="h-11 w-full justify-start gap-3 px-3" />}
         </div>
-      </aside>
-      <main className="min-w-0 flex-1 md:overflow-y-auto lg:overflow-hidden">{children}</main>
+      )}
     </div>
+  );
+}
+
+/** 휴대폰 더보기 = 아래 판 (내용만큼 높이, Esc · 바깥 누르기로 닫힘). 관리자 메뉴는 "관리자" 묶음으로 따로 */
+function MoreSheet({ items, admin, signedIn, path, onClose }: { items: NavItem[]; admin: boolean; signedIn: boolean; path: string; onClose: () => void }) {
+  const ref = useRef<HTMLDialogElement>(null);
+  useEffect(() => {
+    const d = ref.current;
+    // PC 에서는 띠 옆 목록을 쓰므로 판을 열지 않는다
+    if (d && !d.open && !window.matchMedia("(min-width: 768px)").matches) d.showModal();
+  }, []);
+  const row = (l: NavItem) => (
+    <Link key={l.href} href={l.href} onClick={onClose} aria-current={l.href === path ? "page" : undefined} className={`flex h-12 items-center gap-3 rounded-btn px-3 text-base ${l.href === path ? "font-semibold text-ink" : "text-ink"} hover:bg-subtle`}>
+      <Icon name={l.icon} className="h-5 w-5 text-body" />
+      {l.label}
+    </Link>
+  );
+  return (
+    <dialog
+      ref={ref}
+      aria-label="더보기"
+      onCancel={(e) => {
+        e.preventDefault();
+        onClose();
+      }}
+      onClick={(e) => {
+        if (e.target === e.currentTarget) onClose();
+      }}
+      className="bottom-0 top-auto m-0 mt-auto h-auto max-h-[80dvh] w-full max-w-none rounded-t-panel bg-white p-0 text-ink backdrop:bg-ink/40 md:hidden"
+    >
+      <div className="flex h-16 items-center justify-between border-b border-line-soft px-5">
+        <h2 className="text-lg font-bold">더보기</h2>
+        <button type="button" onClick={onClose} aria-label="닫기" className="press -mr-2 inline-flex h-11 w-11 items-center justify-center rounded-full text-muted hover:bg-subtle hover:text-ink">
+          <Icon name="x" />
+        </button>
+      </div>
+      <div className="px-3 pb-[max(1rem,env(safe-area-inset-bottom))] pt-2">
+        {items.map(row)}
+        {admin && (
+          <div className="mt-2 border-t border-line-soft pt-2">
+            <p className="px-3 py-2 text-sm text-muted">관리자</p>
+            {ADMIN.map(row)}
+          </div>
+        )}
+        {signedIn && (
+          <div className="mt-2 border-t border-line-soft pt-2">
+            <LogoutButton className="h-12 w-full justify-start gap-3 px-3 text-base" />
+          </div>
+        )}
+      </div>
+    </dialog>
   );
 }

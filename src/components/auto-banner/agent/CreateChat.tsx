@@ -458,7 +458,7 @@ export function CreateChat(p: Props) {
   );
 
   return (
-    <div className="flex min-h-[calc(100dvh-4rem)] flex-col md:min-h-screen">
+    <div className="flex min-h-[calc(100dvh-4rem-var(--tabbar,0px))] flex-col md:min-h-screen">
       {start ? (
         // 만들기 첫 화면 (P-020 A, 대표 문서 1·2·3 — 젠스파크 홈 짜임): 가운데 질문 + 큰 입력창 + 상품 아이콘 한 줄 + 예시 문장 카드. 디자인 고르기는 입력한 뒤(오른쪽 패널 · 칩)
         <div className="mx-auto w-full max-w-[760px] flex-1 px-5 pb-16 pt-6 xl:pt-10">
@@ -655,7 +655,8 @@ export function CreateChat(p: Props) {
             </section>
           </div>
 
-          <div className="sticky bottom-0 z-20 border-t border-line-soft bg-white px-5 pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-3">
+          {/* 휴대폰 아래 탭(StudioShell --tabbar) 바로 위에 붙음 (P-020 C) */}
+          <div className="sticky bottom-[var(--tabbar,0px)] z-20 border-t border-line-soft bg-white px-5 pb-[max(0.75rem,calc(env(safe-area-inset-bottom)-var(--tabbar,0px)))] pt-3">
             <div className="mx-auto max-w-[680px]">{composer}</div>
           </div>
         </>

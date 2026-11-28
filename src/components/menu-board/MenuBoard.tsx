@@ -214,7 +214,7 @@ export function MenuBoard({ initialCredits, initial = null }: { initialCredits: 
         </section>
       )}
 
-      <div className="sticky bottom-0 z-10 -mx-5 mt-10 border-t border-line bg-white px-5 pb-[max(12px,env(safe-area-inset-bottom))] pt-3">
+      <div className="sticky bottom-[var(--tabbar,0px)] z-10 -mx-5 mt-10 border-t border-line bg-white px-5 pb-[max(12px,env(safe-area-inset-bottom))] pt-3">
         <div className="flex items-center justify-end gap-4">
           <span className="mr-auto text-sm text-muted tabular-nums">{`세로 2:3 · ${sheets}장`}</span>
           {!unlimited && (

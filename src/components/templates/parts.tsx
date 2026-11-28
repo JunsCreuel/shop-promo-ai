@@ -268,7 +268,7 @@ export function StickyCta({ view, className }: { view: LandingView; className?: 
     <div
       data-sticky-cta
       className={cn(
-        "sticky bottom-0 z-10 flex gap-2 border-t border-(--tpl-line) bg-(--tpl-surface)/95 px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] backdrop-blur @3xl:hidden",
+        "sticky bottom-[var(--tabbar,0px)] z-10 flex gap-2 border-t border-(--tpl-line) bg-(--tpl-surface)/95 px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] backdrop-blur @3xl:hidden",
         className,
       )}
     >
