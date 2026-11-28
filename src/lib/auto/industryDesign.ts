@@ -22,6 +22,13 @@ type Rules = {
   hierarchy: Record<string, string>;
 };
 
+/**
+ * 음식점: 주문한 음식만 그린다 (2026-11-28 대표 "닭볶음탕집에 단무지가 나오나? 굳이 없어도 될 오브제" · 라멘 고기·달걀이 그릇 밖 숟가락 위에 · 된장찌개 둘레에 고추가 둥둥).
+ * 반찬은 제공 품목이라 주문에 없으면 그리지 않는다 (카피·디자인 기준집 5장 "주문에 없는 제공 품목을 추가하지 마세요"). 정식·백반·한상·세트만 밥과 반찬 몇 개.
+ */
+export const FOOD_ONLY_ORDERED =
+  "Draw only the dish the texts are about, served in its own bowl or plate. No side dishes, rice, drinks, sauces or other food unless the texts name them, or the menu is a set meal (정식, 백반, 한상, 세트) — then only a bowl of rice and two or three small side dishes usually served with that meal in Korea. Every topping and garnish stays in the bowl or on the plate: nothing is taken out of the dish and laid on a spoon, chopsticks or the table, nothing is scattered around the dish, and nothing floats in the air.";
+
 const RULES: Partial<Record<IndustryId, Rules>> = {
   skin: {
     hero: "Hero for a skin-care studio: a real-looking person receiving care, the face and neckline in a 3/4 profile or with eyes closed, cropped above the shoulders, visible natural skin texture (pores, fine hair), about 35-45% of the poster (up to 70% if the photo fills the poster). Never show devices, syringes or ampoule close-ups (they read as medical).",
@@ -73,9 +80,10 @@ const RULES: Partial<Record<IndustryId, Rules>> = {
     },
   },
   food: {
-    hero: "Hero for a restaurant: the real dish, large — at least half of the poster for a single menu item, and it may be cropped 5-10% by the bottom edge. Choose the camera angle from the dish's shape: deep soups, stews and rice bowls at a 45-degree front angle showing the bowl rim and the broth level (no steam, or only a faint wisp); flat dishes (bibimbap, platters, a full table spread) from directly above; tall items (burgers, sandwiches, drinks) at eye level. Only side dishes and garnish that really belong to this dish.",
+    // 2026-11-28 대표 "닭볶음탕집에 단무지가 나오나? 굳이 없어도 될 오브제" · "라멘 고기·달걀이 그릇 밖 숟가락 위에" · "된장찌개 둘레에 고추가 둥둥"
+    hero: "Hero for a restaurant: the real dish, large — at least half of the poster for a single menu item, and it may be cropped 5-10% by the bottom edge. Choose the camera angle from the dish's shape: deep soups, stews and rice bowls at a 45-degree front angle showing the bowl rim and the broth level (no steam, or only a faint wisp); flat dishes (bibimbap, platters, a full table spread) from directly above; tall items (burgers, sandwiches, drinks) at eye level.",
     // 2026-11-25 실제 자영업자 피드백 "튀김·라멘 국물이 너무 AI 같다": 김·녹는 치즈를 시키지 않고, 실제 식당 사진처럼
-    photo: ["a 45-degree view of the bowl showing the real broth surface with a thin film of fat, no steam", "an overhead view of the dish with a few real side dishes around it", "a close-up of the real texture (the grain and fat of the meat, uneven noodle strands, crumbs of the batter)", "a hand lifting a bite with chopsticks or a spoon above the bowl"],
+    photo: ["a 45-degree view of the bowl showing the real broth surface with a thin film of fat, no steam", "an overhead view of the dish on a plain table", "a close-up of the real texture (the grain and fat of the meat, uneven noodle strands, crumbs of the batter)", "a hand lifting one bite with chopsticks straight out of the bowl, held just above it"],
     palettes: ["Korean dark: background #2A1E16, warm cream text #E8D3A6, red price accent #C8102E, white details", "warm solid for soups and noodles: background #F6D7C3 or #E8A54B, text #3A1F1A, white panels", "brick block for stir-fries and spicy food: background #B23A1E, text #FFFFFF, yellow accent #F5C518"],
     type: "For Korean food, a brush-calligraphy style or heavy Korean display headline with a clean Korean gothic body; for western or brunch dishes, an elegant Korean serif with a clean gothic. Price numbers in an extra-bold gothic.",
     tells: "side dishes or garnish that do not exist, odd chopstick counts or directions, food edges melting or blurry, every dish lit with the same orange golden-hour light, steam billowing like smoke, real brand bottles or cans, menu boards filled with fake Korean letters, an overseas black-and-orange flyer look with a 50% badge, fried pieces that are all the same perfect golden color and shape with spiky coral-like batter and a wet lacquered oil shine, a paint-like opaque or glossy broth, plastic chashu or meat with no fibers, neon-orange egg yolks, perfectly uniform noodles, a food-model or 3D-render look",
@@ -213,6 +221,8 @@ export function industryLines(industry: IndustryId | "" | undefined, opts: { sit
     ownHero ? r.hero : "",
     ownHero ? `Photo direction for this poster: ${r.photo[v % r.photo.length]}.` : "",
     `Color palette for this industry: ${r.palettes[v % r.palettes.length]}. Use these tones wherever the technique asks for a background, panel or text color taken from the product, unless they clash with the product; if the technique names its own fixed colors, keep the technique's. Three or four colors in total; the product keeps its real colors.`,
+    // 주문한 음식만 (2026-11-28 대표) — 주인공 줄이 없는 짜임(정보형·글자형)에도. 사장님 사진이 있으면 그 사진 속 상차림을 그대로 따른다
+    industry === "food" && !opts.photo ? FOOD_ONLY_ORDERED : "",
     ...(industry === "food" ? foodRealLines(`${opts.hint ?? ""} ${opts.subject ?? ""}`) : []),
     `Type: ${r.type}`,
     order ? `Size order, largest first: ${order}.` : "",

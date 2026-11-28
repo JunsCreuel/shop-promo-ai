@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { INDUSTRY_RULE_IDS, industryHasPerson, industryLines } from "./industryDesign";
+import { FOOD_ONLY_ORDERED, INDUSTRY_RULE_IDS, industryHasPerson, industryLines } from "./industryDesign";
 import { fullPrompt } from "./fullRender";
 
 // 2026-11-22 사용자 "구글 문서에 각 분야에 맞게 어떤 디자인이 나와야 하는지 정리해 뒀잖아, 그걸 프로모에 적용"
@@ -107,5 +107,36 @@ describe("그림 지시문에 업종 규칙이 붙는다", () => {
     expect(p.indexOf("Industry rules")).toBeGreaterThan(-1);
     expect(p.indexOf("The offer is the hero")).toBeGreaterThan(p.indexOf("Industry rules"));
     expect(p).toMatch(/Size order, largest first: the sale price/);
+  });
+});
+
+/** 2026-11-28 대표: 닭볶음탕 옆 단무지 · 라멘 고기·달걀이 그릇 밖 숟가락 위에 · 된장찌개 둘레에 떠 있는 고추 → 주문한 음식만, 재료는 그릇 안에 */
+describe("음식점: 주문에 없는 반찬·소품·떠 있는 재료 금지", () => {
+  const BR = String.fromCharCode(10);
+  const food = { texts: ["닭볶음탕", "29,000원", "골목솥 닭볶음탕"], art: "collage" as const, subject: "Korean spicy braised chicken", industry: "Korean restaurant", aspect: "3:4" as const, price: "29,000원" };
+  const FOOD_LOOKS = ["bleed", "darktable", "glyph", "brushv", "minimal", "block", "retro", "sticker", "annotate", "diner", "popcollage", "callout", "datebig"] as const;
+  it("음식점 디자인마다 '주문한 음식만 · 재료는 그릇 안에 · 떠 있는 것 없음' 규칙이 들어간다", () => {
+    for (const look of FOOD_LOOKS) {
+      for (const variant of [0, 1, 2, 3]) {
+        const p = fullPrompt({ ...food, look, industryId: "food", variant });
+        expect(p, `${look} ${variant}`).toContain(FOOD_ONLY_ORDERED);
+        expect(p, `${look} ${variant}`).not.toMatch(/fresh ingredients as small clean cut-outs|related props such as its fresh ingredients|a few real side dishes around it|side dishes that really belong/);
+      }
+    }
+  });
+  it("사장님 사진이 있으면 그 사진의 상차림을 따른다 (규칙을 붙이지 않음)", () => {
+    expect(industryLines("food", { photo: true }).join(BR)).not.toContain(FOOD_ONLY_ORDERED);
+    expect(industryLines("cafe", {}).join(BR)).not.toContain(FOOD_ONLY_ORDERED);
+  });
+  it("반찬은 정식·백반·한상·세트일 때만, 토핑을 꺼내 숟가락·젓가락·식탁에 두지 않는다", () => {
+    expect(FOOD_ONLY_ORDERED).toMatch(/No side dishes, rice, drinks, sauces or other food unless the texts name them/);
+    expect(FOOD_ONLY_ORDERED).toMatch(/정식, 백반, 한상, 세트/);
+    expect(FOOD_ONLY_ORDERED).toMatch(/nothing is taken out of the dish and laid on a spoon, chopsticks or the table/);
+    expect(FOOD_ONLY_ORDERED).toMatch(/nothing floats in the air/);
+  });
+  it("팝 콜라주는 음식점이면 재료 누끼 없이 같은 음식만, 카페는 예전처럼 재료 한두 개", () => {
+    expect(fullPrompt({ ...food, look: "popcollage", industryId: "food" })).toMatch(/the whole dish each time, never a topping or ingredient on its own/);
+    expect(fullPrompt({ ...food, look: "popcollage", industryId: "food" })).not.toMatch(/plus one or two of its ingredients/);
+    expect(fullPrompt({ ...food, industry: "cafe", look: "popcollage", industryId: "cafe" })).toMatch(/plus one or two of its ingredients/);
   });
 });

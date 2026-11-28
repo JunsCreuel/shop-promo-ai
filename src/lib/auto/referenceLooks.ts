@@ -49,7 +49,7 @@ const DESIGNS: Record<ResearchLook, (c: Ctx) => string[]> = {
     "Technique: Korean dark table. The whole background is a very dark, warm brown (between #1E1712 and #2A1E16), like a dimly lit wooden table at night; no bright scenery, no other room.",
     "The dish is the hero, photographed from a 45-degree front angle: the bowl or plate is about 70% of the poster's width, sits in the lower half and is cropped about 6% by the bottom edge, with the rim, the broth or sauce surface and real texture clearly visible. A gentle, thin wisp of steam rises from it, covering at most 15% of the poster. One warm, soft light falls on the food from above.",
     "Typography: the headline large in the upper part in a Korean brush-calligraphy style display face, in a warm cream color (#E8D3A6); the other texts small in a clean Korean gothic in cream or white. The price sits inside one small square tag in deep red (#C8102E) with white numbers, near the dish. The shop name small, once.",
-    "No flames, fire, gold foil, glitter or sparkles. No badges, stickers or doodles. Only side dishes that really belong to this dish, and at most two of them.",
+    "No flames, fire, gold foil, glitter or sparkles. No badges, stickers or doodles. Side dishes only when the texts name them or the menu is a set meal. No loose garnish scattered on the table or floating in the air.",
   ],
   /** 콜아웃 라벨 (리서치 2-4-6, RS-02·RS-14·AR-45) */
   callout: () => [
@@ -124,8 +124,9 @@ const DESIGNS: Record<ResearchLook, (c: Ctx) => string[]> = {
     "No neon glow, 3D effects or glitter.",
   ],
   /** 팝 콜라주 (SC-19: AR-28) */
-  popcollage: () => [
-    "Technique: pop collage. Three to five cut-out photographs (the same real product from different angles, plus one or two of its ingredients) are tilted at different angles and overlap like a collage, each with a thin white sticker outline.",
+  // 음식점은 재료 누끼를 빼고 같은 음식만 (2026-11-28 대표 "라멘 고기·달걀이 그릇 밖에" — 음식에서 꺼낸 재료가 따로 놓이면 실제 상차림처럼 안 보임)
+  popcollage: (c) => [
+    `Technique: pop collage. Three to five cut-out photographs (the same real product from different angles${c.industry === "food" ? ", the whole dish each time, never a topping or ingredient on its own" : ", plus one or two of its ingredients"}) are tilted at different angles and overlap like a collage, each with a thin white sticker outline.`,
     "A bright solid background with two or three simple primary-colored shapes (a circle, a squiggle, a star). Energetic but organized.",
     "The headline big and bold in one clear block; the price in one bold label; the other texts grouped together.",
     "Every cut-out shows the same real product; do not invent other products.",
