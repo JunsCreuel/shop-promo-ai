@@ -223,8 +223,8 @@ export async function refundPhotoSet(ticketId: string | null): Promise<void> {
     .catch((err) => console.error("[credits] 사진 한 벌 돌려주기 실패", err instanceof Error ? err.message : ""));
 }
 
-/** AI 호출이 실패했을 때 돌려준다 (뺀 크레딧·쓴 쿠폰) */
-export async function refundCredits(user: SessionUser, charge: Charge): Promise<void> {
+/** AI 호출이 실패했을 때 돌려준다 (뺀 크레딧·쓴 쿠폰). 실제로 돌려줬으면 true (로그용, 실패해도 던지지 않음) */
+export async function refundCredits(user: SessionUser, charge: Charge): Promise<boolean> {
   if (charge.action) await recordRefund(user, charge.action, charge.credits);
   try {
     if (charge.credits > 0) {
@@ -233,8 +233,10 @@ export async function refundCredits(user: SessionUser, charge: Charge): Promise<
     if (charge.ticket?.kind === "image") await db.collection(TICKETS).doc(charge.ticket.id).update({ image: true, imagesLeft: FieldValue.increment(1) });
     else if (charge.ticket?.kind === "render") await db.collection(TICKETS).doc(charge.ticket.id).update({ rendersLeft: FieldValue.increment(1) });
     else if (charge.ticket) await db.collection(TICKETS).doc(charge.ticket.id).update({ [charge.ticket.kind]: true });
+    return true;
   } catch (err) {
     console.error("[credits] 돌려주기 실패", user.uid, charge.credits, err instanceof Error ? err.message : "");
+    return false;
   }
 }
 

@@ -67,8 +67,16 @@ describe("POST /api/auto/full — 표시 없는 차감 막기 (R3)", () => {
     vi.mocked(render.fullRender).mockResolvedValue({ image: "", checked: true, textOk: false, missing: ["x"], extraNumbers: [], priceIssues: [], seen: [] } as never);
     vi.mocked(credits.ticketRendersLeft).mockResolvedValue(2);
     const res = await POST(request());
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    const res2 = await POST(request());
     expect(res.status).toBe(422);
     expect(await res.json()).toMatchObject({ ok: false, code: "text_check", rendersLeft: 2 });
+    // 한 줄 로그: 종류·개수만, 사장님이 적은 글은 없음 (P-018)
+    expect(res2.status).toBe(422);
+    const line = warn.mock.calls.map((c) => c.join(" ")).find((t) => t.includes("[auto/full] 422")) ?? "";
+    expect(line).toContain('"missing":1');
+    expect(line).not.toContain("제육볶음");
+    warn.mockRestore();
   });
 });
 

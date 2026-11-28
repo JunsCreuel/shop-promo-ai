@@ -18,6 +18,7 @@ import { INDUSTRIES, type IndustryId } from "@/components/auto-banner/brief";
 import { perkLockedMessage, printHqAllowed, watermarkOn } from "@/lib/credits/plans";
 import { freeMark } from "@/lib/auto/freeMark";
 import { failReasons } from "./reasons";
+import { failLog } from "./failLog";
 import { slotImage } from "@/lib/designs/designs";
 
 /**
@@ -93,6 +94,9 @@ export async function POST(request: Request) {
   const meter = newMeter();
   let costDone = false;
   let ticket: string | undefined;
+  // 422·오류 한 줄 로그용 (값 없이 종류·개수만, failLog.ts)
+  let aspect = "";
+  let revised = false;
   const user = await requireApiUser().catch((e) => e as Error);
   // 남은 쿠폰 칸 수를 응답에 싣는다 (P-008 R3: 화면이 "다시 만들기"에 "1번 사용"을 미리 붙이려고). 못 읽으면 null
   const left = async () => ({ rendersLeft: user instanceof Error ? null : await ticketRendersLeft(user, ticket).catch(() => null) });
@@ -119,13 +123,16 @@ export async function POST(request: Request) {
     const trialPlan = !charge.status.unlimited && watermarkOn(charge.status.plan);
     const prev = body.revise && !trialPlan ? await slotImage(user, body.revise.designId, body.revise.slot) : null;
     const revise = body.revise && prev ? { image: `data:${prev.type};base64,${prev.buf.toString("base64")}`, texts: body.revise.texts, aspect: body.revise.aspect } : undefined;
+    aspect = body.aspect;
+    revised = Boolean(revise);
     const out = await withMeter(meter, () => fullRender({ image: body.image, texts: body.texts, art: "collage", subject: body.subject, industry: body.industry, aspect: body.aspect, layout: body.layout, price: body.price, was: body.was, look: body.look, photo, /* 큰 배경 영문은 카페 매거진 커버에만 (2026-11-25 사용자 "장식 영문은 기본으로 빼") */ bigWord: body.look === "studio" && body.industryId === "cafe" ? body.bigWord : "", items: ITEM_LOOKS.has(body.look) ? body.items.filter((it) => body.texts.includes(it.name) && body.texts.includes(it.price)) : [], situation: sit ? { id: sit.id, label: sit.label, hero: sit.hero } : undefined, photoScene: Boolean(photo) && body.photoScene && LOOK_FAMILY[body.look] === "photo", industryId: body.industryId, variant: body.variant, once: body.once.filter((o) => body.texts.some((t) => t.includes(o))), revise }));
     const cost = user.role === "manager" ? { cost: meterSummary(meter) } : {};
     costDone = true;
     await recordCost(user, "full", meter, !out.checked || !out.textOk ? "fail" : "ok", body.look);
     if (!out.checked || !out.textOk) {
-      console.warn("[auto/full] 글자 검사 통과 못 함", body.look, out.readError ?? "", out.missing.join("/"), out.extraNumbers.join("/"), out.priceIssues.join("/"));
-      await refundCredits(user, charge);
+      const refund = { credits: charge.credits, ticket: Boolean(charge.ticket) };
+      const refunded = await refundCredits(user, charge);
+      console.warn("[auto/full] 422", JSON.stringify(failLog({ stage: "text_check", uid: user.uid, look: body.look, aspect, revise: revised, tries: out.tries, checked: out.checked, missing: out.missing, extraNumbers: out.extraNumbers, priceIssues: out.priceIssues, readError: out.readError, refunded, refund })));
       charge = null;
       // 관리자에게만 탈락 이유를 같이 준다 (2026-11-20 예시 그림 시험: 휴무 안내가 계속 떨어지는 이유를 보려고). 손님 화면에는 안 나감
       const detail = user.role === "manager" ? { detail: { readError: out.readError ?? "", missing: out.missing, extraNumbers: out.extraNumbers, priceIssues: out.priceIssues, seen: out.seen.slice(0, 30) } } : {};
@@ -142,7 +149,9 @@ export async function POST(request: Request) {
     if (err instanceof HttpError && err.status === 409 && !charge) return NextResponse.json({ ok: false, code: err.code, message: err.message, rendersLeft: 0 }, { status: 409 });
     const refunded = Boolean(charge);
     if (!costDone) await recordCost(user instanceof Error ? null : user, "full", meter, "err", look);
-    if (charge && !(user instanceof Error)) await refundCredits(user, charge);
+    const refundOk = charge && !(user instanceof Error) ? await refundCredits(user, charge) : null;
+    // 오류 한 줄 (쿠폰 없음 409 는 위에서 끝남). 손님 탓 오류(4xx HttpError)는 남기지 않는다
+    if (!(err instanceof HttpError && err.status < 500)) console.warn("[auto/full] error", JSON.stringify(failLog({ stage: "error", uid: user instanceof Error ? null : user.uid, look, aspect, revise: revised, err, refunded: refundOk, refund: charge ? { credits: charge.credits, ticket: Boolean(charge.ticket) } : null })));
     if (err instanceof HttpError) return handleRouteError(err);
     const code = String((err as { status?: unknown }).status ?? (err instanceof Error ? err.message.slice(0, 20) : "api"));
     return NextResponse.json({ ok: false, code: "internal_error", message: `이 시안은 만들지 못했어요.${refunded ? " 쓴 횟수는 돌려드렸어요." : ""}${errorNote("auto/full", code)}`, ...(await left()) }, { status: 502 });
