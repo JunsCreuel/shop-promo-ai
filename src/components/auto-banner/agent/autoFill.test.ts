@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { autoPlan, autoResult, normalizeAnswer, wantsAuto } from "./autoFill";
+import { autoPlan, autoResult, normalizeAnswer, prefillAnswers, wantsAuto } from "./autoFill";
 import { formFor, situationById } from "../situations";
 
 const plan = (id: string) => {
@@ -42,5 +42,16 @@ describe("알아서 정해 주세요 (autoFill)", () => {
 
   it("예시 줄이 없는 홍보는 홍보 이름 한 줄", () => {
     expect(plan("food-delivery").parts).toEqual([situationById("food-delivery")!.label]);
+  });
+});
+
+describe("알아들은 사실로 빈칸 먼저 채우기 (prefillAnswers)", () => {
+  it("오픈 부탁 글: 날짜는 채우고, 없는 것은 비워 둔다 (지어 넣지 않음)", () => {
+    const p = plan("food-open");
+    expect(prefillAnswers(p, { date: "12월 1일", menuName: "오뎅탕", price: "2000" })).toEqual({ w0: "12월 1일" });
+    expect(autoResult(p, prefillAnswers(p, { date: "12월 1일" })).content).toBe("12월 1일 오픈");
+    const n = plan("food-new");
+    expect(prefillAnswers(n, { menuName: "쯔유 오뎅탕", price: "2000" })).toEqual({ w0: "쯔유 오뎅탕", price: "2000" });
+    expect(prefillAnswers(plan("food-sale"), { benefit: "30% 할인" })).toMatchObject({ w1: "30%" });
   });
 });

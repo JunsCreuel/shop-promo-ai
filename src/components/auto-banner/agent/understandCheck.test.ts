@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { UNDERSTAND_OPEN, candidateTable, checkUnderstood, type UnderstandRaw } from "./understandCheck";
+import { UNDERSTAND_OPEN, candidateTable, checkUnderstood, goodsIn, isRequest, type UnderstandRaw } from "./understandCheck";
 
 const raw = (o: Partial<UnderstandRaw>): UnderstandRaw => ({ industry: "", situation: "", goods: "", shopName: "", menuName: "", price: "", date: "", benefit: "", people: "", extra: [], fixes: [], ...o });
 const none = { industry: "" as const, situation: "" };
@@ -19,7 +19,8 @@ describe("문답 칸 검사 (understandCheck)", () => {
   it("지어낸 숫자 · 표에 없는 id · 글에 없는 이름은 버린다", () => {
     const text = "오픈 이벤트 포스터 만들고 싶어";
     const u = checkUnderstood(raw({ industry: "bakery", situation: "food-grand", goods: "flyer", price: "9900", benefit: "20% 할인", date: "12월 1일", menuName: "크루아상", extra: [{ key: "openDate", value: "12월 1일" }, { key: "nope", value: "x" }] }), text, none);
-    expect(u).toEqual({});
+    // 글에 있는 "포스터"만 남는다 (상품은 글 낱말로)
+    expect(u).toEqual({ goods: "a2" });
   });
 
   it("이미 정한 업종 · 상황은 바꾸지 않고 그 상황 칸만 받는다", () => {
@@ -42,5 +43,21 @@ describe("문답 칸 검사 (understandCheck)", () => {
     expect(t).toContain("openDate=오픈 날짜(날짜)");
     expect(t).toContain("# cafe");
     expect(candidateTable("fitness")).not.toContain("# food");
+  });
+});
+
+/** 2026-11-29 운영 시험(관리자 1건)에서 찾은 것 */
+describe("부탁 글 · 만들 것 (운영 시험)", () => {
+  it("글 AI 가 상품을 빠뜨려도 글에 '포스터'가 있으면 포스터 (오픈 안내 추천 전단지로 바뀌지 않게)", () => {
+    expect(goodsIn("오픈 이벤트 포스터 만들고 싶어")).toBe("a2");
+    expect(goodsIn("전단지랑 포스터")).toBe("a4");
+    expect(goodsIn("인스타에 올릴 거")).toBe("sns");
+    expect(goodsIn("오뎅탕 2,000원")).toBeUndefined();
+    expect(checkUnderstood(raw({}), "12월 1일 오픈 포스터 만들고 싶어", none).goods).toBe("a2");
+  });
+  it("부탁 글은 홍보물에 넣을 글이 아니다 (그대로 넣으면 포스터에 '만들고 싶어'가 찍힘)", () => {
+    expect(isRequest("12월 1일 오픈하는 쯔위 오뎅바예요. 오픈 이벤트 포스터 만들고 싶어, 오뎅탕 2,000원")).toBe(true);
+    expect(isRequest("알아서 해줘")).toBe(true);
+    expect(isRequest("겨울 한정 굴국밥 11,000원")).toBe(false);
   });
 });

@@ -61,6 +61,17 @@ export function autoPlan(situationId: string, label: string, industry: IndustryI
 
 const digits = (s: string) => s.replace(/[^\d]/g, "");
 
+/** 이미 알아들은 사실로 채울 수 있는 빈칸 (문답 읽기 결과 — 글에 있던 값만). 횟수 · 개수는 채우지 않고 묻는다 */
+export function prefillAnswers(plan: AutoPlan, facts: { menuName?: string; price?: string; date?: string; benefit?: string; people?: string }): Record<string, string> {
+  const out: Record<string, string> = {};
+  for (const a of plan.asks) {
+    const v =
+      a.kind === "menu" ? facts.menuName : a.kind === "price" ? facts.price : a.kind === "date" ? facts.date : a.kind === "people" ? facts.people : a.kind === "benefit" ? facts.benefit : a.kind === "percent" ? /\d{1,2}\s*%/.exec(facts.benefit ?? "")?.[0] : undefined;
+    if (v?.trim()) out[a.id] = v.trim();
+  }
+  return out;
+}
+
 /** 답을 틀에 넣는 꼴로 ("8000" → "8,000원", "20" → "20%", "3" → "3개월") — 숫자만 적었을 때만 단위를 붙인다 */
 export function normalizeAnswer(kind: AutoKind, ex: string, v: string): string {
   const t = v.trim();

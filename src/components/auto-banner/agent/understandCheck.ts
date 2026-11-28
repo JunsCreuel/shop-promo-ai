@@ -72,6 +72,27 @@ function numbersIn(value: string, text: string): boolean {
 /** 이름 · 낱말이 사장님 글에 그대로 있나 (띄어쓰기는 무시) */
 const wordIn = (value: string, text: string) => squash(text).includes(squash(value));
 
+/** 글에 만들 것을 말했나 (글 AI 가 빠뜨려도 규칙으로 — 2026-11-29 운영 시험: "포스터 만들고 싶어"인데 상품이 비어 오픈 안내 추천인 전단지로 바뀜) */
+export function goodsIn(text: string): UnderstandGoods | undefined {
+  const hits: [number, UnderstandGoods][] = (
+    [
+      [/포스터/, "a2"],
+      [/전단/, "a4"],
+      [/웹\s*배너|배너/, "web"],
+      [/인스타|피드|sns/i, "sns"],
+    ] as const
+  ).flatMap(([re, g]) => {
+    const i = text.search(re);
+    return i >= 0 ? [[i, g] as [number, UnderstandGoods]] : [];
+  });
+  return hits.sort((a, b) => a[0] - b[0])[0]?.[1];
+}
+
+/** 홍보물에 넣을 글이 아니라 만들어 달라는 부탁인가 ("오픈 이벤트 포스터 만들고 싶어") — 그러면 글을 그대로 넣지 않고 표의 틀로 짠다 */
+export function isRequest(text: string): boolean {
+  return /(만들고\s*싶|만들어\s*(줘|주세요|주실|주라)|만들래|만들어야|만들려고|부탁|해\s*줘|해\s*주세요)/.test(text) || goodsIn(text) !== undefined;
+}
+
 export function checkUnderstood(raw: UnderstandRaw, text: string, current: { industry: IndustryId | ""; situation: string }): Understood {
   const out: Understood = {};
   const t = text.slice(0, UNDERSTAND_MAX);
@@ -80,6 +101,7 @@ export function checkUnderstood(raw: UnderstandRaw, text: string, current: { ind
   const sitId = current.situation || raw.situation;
   if (!current.situation && situationsFor(ind).some((s) => s.id === raw.situation)) out.situation = raw.situation;
   if (GOODS.includes(raw.goods as UnderstandGoods)) out.goods = raw.goods as UnderstandGoods;
+  else if (goodsIn(t)) out.goods = goodsIn(t);
   const s = (v: string, max: number) => v.trim().slice(0, max);
   if (raw.shopName.trim() && wordIn(raw.shopName, t)) out.shopName = s(raw.shopName, 40);
   if (raw.menuName.trim() && wordIn(raw.menuName, t)) out.menuName = s(raw.menuName, 40);

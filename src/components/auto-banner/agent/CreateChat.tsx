@@ -17,8 +17,8 @@ import { GoodsPreview, GoodsRow, type RowGood } from "./GoodsRow";
 import { LookGrid, nextLooks } from "./LookGrid";
 import { DESIGN_PANEL_ID, wideScreen } from "./DesignPanel";
 import { carryFrom, mergeCarry, priceLiteral, priceText, syncContent, type BoundKey, type Carry } from "./carryOver";
-import { UNDERSTAND_MAX, type Understood } from "./understandCheck";
-import { autoPlan, autoResult, wantsAuto } from "./autoFill";
+import { UNDERSTAND_MAX, isRequest, type Understood } from "./understandCheck";
+import { autoPlan, autoResult, normalizeAnswer, prefillAnswers, wantsAuto } from "./autoFill";
 import { toPosterLine } from "../posterLine";
 import { askOf, chatTurns, contentOptional, currentTurn, exampleRows, guessSituation, situationChips, startExamples, type ChatState, type Turn, type TurnId } from "./chatFlow";
 
@@ -79,6 +79,10 @@ type Props = {
 
 type SheetKind = "design" | "goods" | "plus" | "preview" | null;
 
+type Facts = { menuName?: string; price?: string; date?: string; benefit?: string; people?: string };
+type AutoState = { on: boolean; ok: boolean; answers: Record<string, string>; facts?: Facts; request?: string };
+const AUTO_OFF: AutoState = { on: false, ok: false, answers: {} };
+
 /** 아이콘 줄은 칸이 좁아 짧은 이름 (목록 · 칩은 원래 이름). ROW_SHORT = 휴대폰 칸 한 줄 (2026-11-28 팀장 "글자가 줄바꿈돼요") */
 const ROW_NAMES: Readonly<Record<string, string>> = { web: "웹배너" };
 const ROW_SHORT: Readonly<Record<string, string>> = { sns: "인스타", blogphoto: "블로그" };
@@ -102,7 +106,8 @@ export function CreateChat(p: Props) {
   const [fixes, setFixes] = useState<{ from: string; to: string }[]>([]);
   const [openRow, setOpenRow] = useState<string | null>(null);
   // "알아서 정해 주세요" (P-023): 업종 · 홍보를 고르면 표의 틀을 보여 주고(ok 전) 사실만 하나씩 묻는다(answers)
-  const [auto, setAuto] = useState<{ on: boolean; ok: boolean; answers: Record<string, string> }>({ on: false, ok: false, answers: {} });
+  // facts = 문답 읽기가 알아들은 사실 (빈칸을 미리 채움), request = 사장님이 적은 부탁 글 (말풍선에 그대로 보임)
+  const [auto, setAuto] = useState<AutoState>(AUTO_OFF);
   // 글 AI 답이 온 뒤에는 그때의 주문서 값으로 채운다 (기다리는 동안 바뀐 값을 덮지 않게)
   const latest = useRef(p);
   useEffect(() => {
@@ -122,7 +127,9 @@ export function CreateChat(p: Props) {
   const sit = situationById(p.brief.situation);
   const plan = auto.on && sit ? autoPlan(sit.id, sit.label, p.brief.industry || sit.industry, formFor(sit, p.brief.industry || sit.industry)) : null;
   const autoPropose = plan !== null && !auto.ok;
-  const autoAsk = plan && auto.ok ? (plan.asks.find((a) => !(a.id in auto.answers)) ?? null) : null;
+  // 알아들은 사실로 먼저 채운 빈칸 + 손님 답
+  const autoAnswers: Record<string, string> = plan ? { ...prefillAnswers(plan, auto.facts ?? {}), ...auto.answers } : auto.answers;
+  const autoAsk = plan && auto.ok ? (plan.asks.find((a) => !(a.id in autoAnswers)) ?? null) : null;
   const state: ChatState = { personal: p.personal, brief: p.brief, name: p.shop.name, photoCount: p.photos.length, skipped };
   const turns = chatTurns(state);
   const cur = currentTurn(turns, state, editing);
@@ -188,6 +195,8 @@ export function CreateChat(p: Props) {
   }
   /** 옮길 값(c)을 뒤 칸에 채우고 알릴 내용과 묶는다 (이미 적은 칸은 그대로) */
   function fillWith(c: Carry, situationId: string | undefined, industry: IndustryId | "") {
+    // 홍보를 알기 전에는 채우지 않는다 (2026-11-29 운영 시험: 홍보를 모를 때 날짜가 혜택·기간의 기간으로 들어갔음) — 홍보를 고를 때 다시 채움
+    if (!situationId) return;
     const m = mergeCarry(c, carried.current, p.shop, p.brief.extra, formFor(situationById(situationId), industry));
     carried.current = c;
     bindFilled(m.filled, c);
@@ -261,21 +270,28 @@ export function CreateChat(p: Props) {
       extraTouched = true;
     }
     if (extraTouched) briefPatch.extra = extra;
-    const shopPatch: Partial<ShopInput> = { ...m.shop, ...(u.shopName && !q.shop.name.trim() ? { name: u.shopName } : {}) };
+    // 이번 글에 적은 가게 이름이 먼저 (예전 프로필 이름보다)
+    const shopPatch: Partial<ShopInput> = { ...m.shop, ...(u.shopName ? { name: u.shopName } : {}) };
+    // 홍보물에 넣을 글이 아니라 부탁("오픈 이벤트 포스터 만들고 싶어")이면 그 글을 넣지 않는다 → 표의 틀("[날짜] 오픈")을 알아들은 사실로 채워 "이렇게 넣을까요?" (2026-11-29 운영 시험: 부탁 글이 그대로 알릴 내용이 됐음)
+    if (isRequest(text)) {
+      briefPatch.content = "";
+      setAuto({ on: true, ok: false, answers: {}, request: text, facts: { menuName: u.menuName, price: u.price, date: u.date ?? Object.values(u.extra ?? {}).find((v) => /\d{1,2}\s*월/.test(v)), benefit: u.benefit, people: u.people } });
+      skip("content");
+    }
     if (Object.keys(briefPatch).length) q.onBrief(briefPatch);
     if (Object.keys(shopPatch).length) q.onShop(shopPatch);
     if (u.fixes?.length) setFixes(u.fixes);
   }
   /** "알아서 정해 주세요" 시작: 알릴 내용은 비워 두고 업종 · 홍보로 */
   function startAuto() {
-    setAuto({ on: true, ok: false, answers: {} });
+    setAuto({ ...AUTO_OFF, on: true });
     skip("content");
     setDraft("");
     done();
   }
   /** 직접 쓸게요 · 홍보를 안 고름: 알릴 내용 차례로 돌아감 */
   function stopAuto() {
-    setAuto({ on: false, ok: false, answers: {} });
+    setAuto(AUTO_OFF);
     setSkipped((v) => {
       const n = new Set(v);
       n.delete("content");
@@ -283,9 +299,13 @@ export function CreateChat(p: Props) {
     });
   }
   function answerAuto(id: string, value: string) {
-    const answers = { ...auto.answers, [id]: value };
-    if (!plan || plan.asks.some((a) => !(a.id in answers))) return setAuto({ ...auto, answers });
-    // 다 받음: 틀에 답을 넣은 한 줄 = 알릴 내용, 메뉴 · 혜택 칸도 (지어 넣은 것 없음 — 모두 손님 답)
+    const answers = { ...autoAnswers, [id]: value };
+    if (!plan || plan.asks.some((a) => !(a.id in answers))) return setAuto({ ...auto, answers: { ...auto.answers, [id]: value } });
+    finishAuto(answers);
+  }
+  /** 빈칸을 다 채움: 틀에 넣은 한 줄 = 알릴 내용, 메뉴 · 혜택 칸도 (지어 넣은 것 없음 — 손님 글 · 답만) */
+  function finishAuto(answers: Record<string, string>) {
+    if (!plan) return;
     const r = autoResult(plan, answers);
     p.onBrief({ content: r.content });
     stopAuto();
@@ -444,7 +464,7 @@ export function CreateChat(p: Props) {
   const industryLabel = INDUSTRY_TILES.find((i) => !i.later && (i.members as readonly string[]).includes(p.brief.industry))?.label ?? INDUSTRIES.find((i) => i.id === p.brief.industry)?.label ?? "";
 
   function answerOf(t: Turn): string {
-    if (skipped.has(t.id)) return t.id === "situation" ? "그 밖의 홍보" : t.id === "content" && auto.on ? "알아서 정해 주세요" : "따로 없어요";
+    if (skipped.has(t.id)) return t.id === "situation" ? "그 밖의 홍보" : t.id === "content" && auto.on ? (auto.request ?? "알아서 정해 주세요") : "따로 없어요";
     if ("extra" in t) return p.brief.extra[t.extra.key] ?? "";
     switch (t.id) {
       case "content":
@@ -840,7 +860,15 @@ export function CreateChat(p: Props) {
                   <div className="px-4 py-3">
                     <dt className="text-sm text-muted">큰 글</dt>
                     <dd className="mt-1 flex flex-wrap items-center gap-x-1.5 gap-y-2 text-lg font-bold text-ink">
-                      {plan.parts.map((part, i) => (typeof part === "string" ? <span key={i}>{part.trim()}</span> : <Blank key={i}>{part.blank}</Blank>))}
+                      {(() => {
+                        let n = 0;
+                        return plan.parts.map((part, i) => {
+                          if (typeof part === "string") return <span key={i}>{part.trim()}</span>;
+                          const a = plan.asks[n++];
+                          const v = a && autoAnswers[a.id];
+                          return v ? <span key={i}>{normalizeAnswer(a.kind, a.placeholder, v)}</span> : <Blank key={i}>{part.blank}</Blank>;
+                        });
+                      })()}
                     </dd>
                   </div>
                   {plan.menuPrice && (
@@ -862,7 +890,7 @@ export function CreateChat(p: Props) {
                   )}
                 </dl>
                 <div className="mt-6 flex flex-wrap gap-2">
-                  <Chip on={false} onClick={() => setAuto({ ...auto, ok: true })}>
+                  <Chip on={false} onClick={() => (plan.asks.every((a) => a.optional || a.id in autoAnswers) ? finishAuto(autoAnswers) : setAuto({ ...auto, ok: true }))}>
                     좋아요
                   </Chip>
                   <Chip on={false} onClick={() => {
@@ -889,6 +917,10 @@ export function CreateChat(p: Props) {
               // 오타 확인 (P-023): 말없이 고치지 않고 묻는다
               <section className="pt-10" aria-live="polite">
                 <h2 className="font-display text-xl font-bold leading-snug text-ink xl:text-2xl">{`혹시 '${fixes[0].to}'인가요?`}</h2>
+                {/* 어느 낱말인지 (설명 문장 없이 바뀌는 모양만) */}
+                <p className="mt-2 text-base text-muted">
+                  <span className="line-through">{fixes[0].from}</span> → <span className="font-semibold text-ink">{fixes[0].to}</span>
+                </p>
                 <div className="mt-6 flex flex-wrap gap-2">
                   <Chip on={false} onClick={() => resolveFix(true)}>
                     맞아요
