@@ -62,6 +62,13 @@ export function sizeById(id: string): BannerSize | null {
   return { id, group: "online", label: `원본 크기 ${w}×${h}`, mm: null, dpi: 0, width: w, height: h };
 }
 
+/** 처음 크기 줄 이름 (P-018 B7): "처음 크기 · 세로 3:4" */
+export function originLabel(w: number, h: number): string {
+  const shape = w === h ? "정사각" : h > w ? "세로" : "가로";
+  const hit = ([[1, 1], [3, 4], [4, 3], [4, 5], [5, 4], [9, 16], [16, 9], [2, 3], [3, 2]] as const).find(([a, b]) => Math.abs(w / h - a / b) < 0.01);
+  return `처음 크기 · ${shape} ${hit ? `${hit[0]}:${hit[1]}` : `${w}×${h}`}`;
+}
+
 /** 브라우저가 한 번에 만들 수 있는 이미지 크기 한계 (약 1,600만 화소, 휴대폰 사파리 기준) */
 const MAX_PIXELS = 16_000_000;
 

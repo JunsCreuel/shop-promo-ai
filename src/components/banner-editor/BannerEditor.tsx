@@ -9,6 +9,8 @@ import {
   BANNER_TEMPLATES,
   exportPixels,
   sizeById,
+  pxSizeId,
+  originLabel,
   screenPixels,
   fitDraft,
   layoutFor,
@@ -145,6 +147,20 @@ const TEXT_PRESETS: { label: string; layer: Partial<TextLayer> }[] = [
   { label: "본문", layer: { text: "본문을 입력하세요", fontSize: 36, fontWeight: "400" } },
 ];
 
+/**
+ * 나눈 디자인의 처음 크기 (P-018 B7): 나눌 때 남긴 meta.split.origin → 아직 원본 크기 판(px-…)이면 그 크기 → 판 비율(짧은 변 1080).
+ * 판이 없으면(템플릿 디자인) null — 그 크기는 목록에 이미 있다
+ */
+function originOf(meta: unknown, s: BannerSize, layers: Layer[]): BannerSize | null {
+  const o = (meta as { split?: { origin?: { w?: unknown; h?: unknown } } } | null | undefined)?.split?.origin;
+  if (typeof o?.w === "number" && typeof o?.h === "number") return sizeById(pxSizeId(o.w, o.h));
+  if (s.id.startsWith("px-")) return s;
+  const p = layers.find((l): l is ImageLayer => l.id === "plate" && l.kind === "image" && Boolean(l.locked));
+  if (!p || p.width <= 0 || p.height <= 0) return null;
+  const k = 1080 / Math.min(p.width, p.height);
+  return sizeById(pxSizeId(p.width * k, p.height * k));
+}
+
 /** hq: 인쇄용 고화질을 쓸 수 있는지 (유료 요금제·관리자). 못 쓰면 메뉴에 perkLabel("printHq") */
 export default function BannerEditor({
   designId: initialDesignId = null,
@@ -183,6 +199,10 @@ export default function BannerEditor({
   const [hqFree, setHqFree] = useState(0);
   // 처음 결과 디자인과 시안 번호 (수정 화면 "이 크기로 다시 그리기", P-016). 없으면(예전 수정 화면) 여백 칠만
   const [source, setSource] = useState<SplitSource | null>(null);
+  // 나눈 디자인의 처음 크기 (크기 목록 맨 위 "처음 크기", P-018 B7 — 예전엔 돌아갈 길이 되돌리기뿐)
+  const [origin, setOrigin] = useState<BannerSize | null>(null);
+  // "이 크기로 다시 그리기" 확인 한 번 (P-018 A1 — 예전엔 줄을 한 번 누르면 바로 1번이 들었다)
+  const [confirmSize, setConfirmSize] = useState<BannerSize | null>(null);
   const [selectedId, setSelectedId] = useState<string | null>(null);
   // 그 자리에서 고치는 중인 글
   const [editing, setEditing] = useState<string | null>(null);
@@ -212,6 +232,8 @@ export default function BannerEditor({
   const fit = Math.min(box.w / size.width, box.h / size.height);
   const scale = zoom ?? fit;
   const out = screenOnly ? screenPixels(size) : exportPixels(size);
+  // 인쇄용 고화질 크기: 인쇄 크기는 그 dpi 그대로, 화면 크기는 2배 (P-018 A3 — 예전엔 인쇄 크기에서만 메뉴에 나왔다)
+  const hqOut = size.mm ? out : { w: size.width * 2, h: size.height * 2, dpi: 0 };
   const selected = layers.find((l) => l.id === selectedId) ?? null;
 
   useEffect(() => {
@@ -439,7 +461,8 @@ export default function BannerEditor({
       const job = from.job;
       const look = job.looks[source.slot] ?? job.looks[0];
       const { body } = await fullRenderBody(job, { slot: source.slot, look, aspect, draft: job.draft, variant: source.slot });
-      const res = await fetch("/api/auto/full", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body) });
+      // resize = 서버도 인쇄용 등급만 받는다 (P-018 A1)
+      const res = await fetch("/api/auto/full", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ ...body, resize: true }) });
       const data = (await res.json().catch(() => null)) as { ok?: boolean; image?: string; message?: string } | null;
       if (!res.ok || !data?.ok || !data.image) return setRedrawMsg(data?.message ?? "다시 그리지 못했어요.");
       // 새 그림 한 장 = 새 판. 그린 비율 그대로 한 덩어리로 넣는다 (A 계열은 3:4 라 얇은 여백을 이어 칠함)
@@ -548,8 +571,8 @@ export default function BannerEditor({
       const data = (await res.json().catch(() => null)) as { ok?: boolean; url?: string; message?: string; hqFreeLeft?: number } | null;
       if (!res.ok || !data?.url) throw new Error(data?.message ?? "고화질로 만들지 못했어요.");
       if (typeof data.hqFreeLeft === "number") setHqFree(data.hqFreeLeft);
-      const file = await toSize(await blobFrom(data.url), out.w, out.h);
-      await saveImages([{ blob: file, name: `banner-${size.id}-${out.w}x${out.h}-hq.jpg` }]);
+      const file = await toSize(await blobFrom(data.url), hqOut.w, hqOut.h);
+      await saveImages([{ blob: file, name: `banner-${size.id}-${hqOut.w}x${hqOut.h}-hq.jpg` }]);
     } catch (e) {
       setDlMsg(e instanceof Error ? e.message : "다운로드하지 못했어요.");
     } finally {
@@ -649,6 +672,7 @@ export default function BannerEditor({
       setHqFree(d.hqFreeLeft ?? 0);
       const src = (d.meta as { source?: Partial<SplitSource> } | null | undefined)?.source;
       setSource(typeof src?.designId === "string" && Number.isInteger(src.slot) && (src.slot ?? -1) >= 0 ? { designId: src.designId, slot: src.slot as number } : null);
+      setOrigin(originOf(d.meta, s, d.layers));
       setPanel(null);
       setSaveState("saved");
     });
@@ -725,7 +749,8 @@ export default function BannerEditor({
         <Link href={HOME_HREF} className="press hidden h-10 items-center rounded-btn px-2 font-display text-base font-bold sm:inline-flex" aria-label="PROMO 첫 화면">
           <Logo />
         </Link>
-        <Link href="/create" className="press inline-flex h-10 shrink-0 items-center rounded-btn px-2 text-sm text-body hover:bg-subtle sm:px-3" title="홍보물 만들기" aria-label="홍보물 만들기로">
+        {/* ← = 내 디자인 (P-018 B6: 예전엔 새로 만들기로 갔다. 디자인 화면 /designs/{id} 가 생기면 그 화면으로) */}
+        <Link href="/designs" className="press inline-flex h-10 shrink-0 items-center rounded-btn px-2 text-sm text-body hover:bg-subtle sm:px-3" title="내 디자인" aria-label="내 디자인으로">
           ←
         </Link>
         <input
@@ -758,10 +783,11 @@ export default function BannerEditor({
           {saveRetry}
           <DownloadMenu
             saving={saving}
-            print={Boolean(size.mm)}
             hq={hq}
             screenOnly={screenOnly}
-            info={screenOnly ? `화면용 · ${out.w}×${out.h}px` : size.mm ? `${size.mm.w}×${size.mm.h}mm · ${out.w}×${out.h}px (${out.dpi}dpi)` : `${out.w}×${out.h}px`}
+            info={screenOnly ? "화면용" : size.mm ? `${size.mm.w}×${size.mm.h}mm · ${out.dpi}dpi` : ""}
+            px={`${out.w}×${out.h}px`}
+            hqPx={`${hqOut.w}×${hqOut.h}px`}
             useTail={unlimited ? "" : hqFree > 0 ? ` · 무료 ${hqFree}번 남음` : usedTail("1번")}
             onPick={(k) => void download(k)}
           />
@@ -851,6 +877,17 @@ export default function BannerEditor({
             )}
             {panel === "size" && (
               <div className="space-y-4">
+                {/* 처음 크기 (나눈 디자인): 맨 위에 두어 돌아갈 길이 되돌리기뿐이 아니게 (P-018 B7) */}
+                {plate && origin && (
+                  <button
+                    type="button"
+                    onClick={() => resizeDraft(origin)}
+                    disabled={Boolean(redraw)}
+                    className={`press w-full rounded-btn border px-3 py-2 text-left text-sm ${origin.id === size.id ? "border-brand-500 bg-brand-50 font-bold" : "border-line-soft hover:border-line"}`}
+                  >
+                    {originLabel(origin.width, origin.height)}
+                  </button>
+                )}
                 {(["print", "online"] as const).map((g) => (
                   <div key={g}>
                     <p className="mb-1.5 text-xs text-muted">{g === "print" ? "인쇄용" : "온라인용"}</p>
@@ -859,9 +896,33 @@ export default function BannerEditor({
                       {BANNER_SIZES.filter((sz) => sz.group === g && !(plate && SPLIT_HIDDEN_SIZES.has(sz.id))).map((sz) => (
                         // 판 있는 디자인 + 비율이 크게 다른 크기 + 처음 결과 디자인을 앎 → "이 크기로 다시 그리기" (누르기 전에 1번 · 인쇄용 등급에만)
                         plate && sz.id !== size.id && source && REDRAW_ASPECT[sz.id] && ratioGap(plate, sz) >= SMALL_RATIO_GAP ? (
+                          confirmSize?.id === sz.id && !redraw ? (
+                            // 누르면 바로 그리지 않고 한 번 묻는다 (P-018 A1, 기준집 4장: 비용 드는 버튼은 대상·수량을 보이고)
+                            <div key={sz.id} className="space-y-2 rounded-btn border border-ink p-3" role="group" aria-label="다시 그리기 확인">
+                              <p className="break-keep text-sm font-semibold text-ink">{`${sz.label} 크기로 다시 그릴까요?${usedTail("1번")}`}</p>
+                              <div className="flex gap-2">
+                                <button
+                                  type="button"
+                                  onClick={() => {
+                                    setConfirmSize(null);
+                                    void redrawAt(sz);
+                                  }}
+                                  className="press h-10 flex-1 rounded-btn bg-ink text-sm font-semibold text-white"
+                                >
+                                  다시 그리기
+                                </button>
+                                <button type="button" onClick={() => setConfirmSize(null)} className="press h-10 flex-1 rounded-btn border border-line text-sm font-semibold text-ink hover:bg-subtle">
+                                  취소
+                                </button>
+                              </div>
+                            </div>
+                          ) : (
                           <button
                             key={sz.id}
-                            onClick={() => void redrawAt(sz)}
+                            onClick={() => {
+                              setRedrawMsg(null);
+                              setConfirmSize(sz);
+                            }}
                             disabled={!hq || Boolean(redraw)}
                             className="press w-full rounded-btn border border-line-soft px-3 py-2 text-left text-sm hover:border-line disabled:text-muted"
                           >
@@ -870,6 +931,7 @@ export default function BannerEditor({
                               {redraw?.id === sz.id ? `다시 그리는 중 · ${elapsedLabel(redrawNow - redraw.at)}` : hq ? `이 크기로 다시 그리기${usedTail("1번")}` : `이 크기로 다시 그리기 · ${perkLabel("printHq")}`}
                             </span>
                           </button>
+                          )
                         ) : (
                           <button
                             key={sz.id}
@@ -1154,34 +1216,41 @@ function ZoomInline({ value, onChange }: { value: number; onChange: (v: number) 
   );
 }
 
-/** 내려받기 (인쇄용 JPG · 투명 PNG) */
+/**
+ * 내려받기. 줄마다 실제 파일 크기 (P-018 A3 2026-11-28 팀장 점검: 1080px JPG 에 "인쇄소용", 배경이 꽉 찬 PNG 에 "투명 배경"이 붙어 사실과 달랐다).
+ * 인쇄용 고화질은 크기와 상관없이 늘 보인다 — 쓸 수 있으면 실제 크기와 횟수, 못 쓰면 "○○ 전용"
+ */
 function DownloadMenu({
   saving,
-  print,
   hq,
   useTail,
   screenOnly,
   info,
+  px,
+  hqPx,
   onPick,
 }: {
   saving: boolean;
-  print: boolean;
   hq: boolean;
-  /** "· 사진마다 처음 1번 사용" (관리자 빈 글) — 나눈 디자인은 층마다 키워 층 수만큼 줄어든다 (P-003 11장 M12) */
+  /** "· 무료 2번 남음" · "· 1번 사용" (관리자 빈 글) */
   useTail: string;
   screenOnly: boolean;
+  /** 인쇄 크기면 "420×594mm · 300dpi", 아니면 빈 글 */
   info: string;
+  px: string;
+  hqPx: string;
   onPick: (f: "jpg" | "png" | "hq") => void;
 }) {
   const [open, setOpen] = useState(false);
+  const row = "press flex w-full items-center justify-between gap-3 rounded-btn px-2 py-2.5 text-left text-sm hover:bg-subtle disabled:cursor-not-allowed disabled:opacity-50";
   return (
     <div className="relative">
       <button type="button" onClick={() => setOpen((v) => !v)} disabled={saving} className="press inline-flex h-10 shrink-0 items-center whitespace-nowrap rounded-btn bg-brand-700 px-3 text-sm sm:px-4 font-semibold text-white hover:bg-brand-800 disabled:opacity-60">
         {saving ? "만드는 중…" : "다운로드"}
       </button>
       {open && (
-        <div className="absolute right-0 top-12 z-30 w-64 rounded-card border border-line bg-white p-2 shadow-xl" onMouseLeave={() => setOpen(false)}>
-          <p className="px-2 py-1.5 text-xs text-muted">{info}</p>
+        <div className="absolute right-0 top-12 z-30 w-72 max-w-[calc(100vw-1.5rem)] rounded-card border border-line bg-white p-2 shadow-xl" onMouseLeave={() => setOpen(false)}>
+          {info && <p className="px-2 py-1.5 text-xs text-muted">{info}</p>}
           {(["jpg", "png"] as const).map((f) => (
             <button
               key={f}
@@ -1191,26 +1260,24 @@ function DownloadMenu({
                 setOpen(false);
                 onPick(f);
               }}
-              className="press flex w-full items-center justify-between rounded-btn px-2 py-2.5 text-left text-sm hover:bg-subtle disabled:cursor-not-allowed disabled:opacity-50"
+              className={row}
             >
-              {f === "jpg" ? (print ? "인쇄용 JPG" : "JPG") : screenOnly ? "화면용 PNG" : "PNG"}
-              <span className="text-xs text-muted">{f === "jpg" ? (screenOnly ? perkLabel("printHq") : "인쇄소용") : "투명 배경"}</span>
+              {f === "jpg" ? "JPG" : "PNG"}
+              <span className="text-xs text-muted">{screenOnly && f === "jpg" ? perkLabel("printHq") : px}</span>
             </button>
           ))}
-          {print && (
-            <button
-              type="button"
-              disabled={!hq}
-              onClick={() => {
-                setOpen(false);
-                onPick("hq");
-              }}
-              className="press flex w-full items-center justify-between rounded-btn px-2 py-2.5 text-left text-sm hover:bg-subtle disabled:cursor-not-allowed disabled:opacity-50"
-            >
-              인쇄용 고화질 JPG
-              <span className="text-xs text-muted">{hq ? `사진 2배${useTail}` : perkLabel("printHq")}</span>
-            </button>
-          )}
+          <button
+            type="button"
+            disabled={!hq || screenOnly}
+            onClick={() => {
+              setOpen(false);
+              onPick("hq");
+            }}
+            className={row}
+          >
+            인쇄용 고화질 JPG
+            <span className="text-right text-xs text-muted">{hq && !screenOnly ? `${hqPx}${useTail}` : perkLabel("printHq")}</span>
+          </button>
         </div>
       )}
     </div>

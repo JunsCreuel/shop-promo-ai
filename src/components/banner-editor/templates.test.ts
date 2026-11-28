@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { BANNER_SIZES, SMALL_RATIO_GAP, fitDraft, marginRects, ratioGap, type Layer, type Layout } from "./templates";
+import { BANNER_SIZES, SMALL_RATIO_GAP, fitDraft, marginRects, originLabel, ratioGap, type Layer, type Layout } from "./templates";
 
 /**
  * P-016 (2026-11-28 대표 제보 "크기 바꾸기 → A4 를 눌렀으면 전체가 그 크기에 맞게 줄고 늘어야 하는데, 칸만 줄어 사진은 크게 붙고 제목이 잘린다"):
@@ -106,5 +106,17 @@ describe("크기 바꾸기 — 여백 칠과 다시 그리기 나누기", () => 
     const back = fitDraft({ w: size("a4").width, h: size("a4").height, layers: withEdges }, size("a3"));
     expect(back.some((l) => l.id.startsWith("edge-"))).toBe(false);
     expect(back).toEqual(fitDraft(split, size("a3")));
+  });
+});
+
+// P-018 B7 (2026-11-28 팀장 점검): 크기 목록에 처음 크기가 없어 돌아갈 길이 되돌리기뿐이었다
+describe("처음 크기 줄 이름", () => {
+  it("비율 이름으로", () => {
+    expect(originLabel(1080, 1440)).toBe("처음 크기 · 세로 3:4");
+    expect(originLabel(1080, 1080)).toBe("처음 크기 · 정사각 1:1");
+    expect(originLabel(1920, 1080)).toBe("처음 크기 · 가로 16:9");
+  });
+  it("모르는 비율은 픽셀로", () => {
+    expect(originLabel(1000, 1700)).toBe("처음 크기 · 세로 1000×1700");
   });
 });

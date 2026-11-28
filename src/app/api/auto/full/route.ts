@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import { errorNote } from "@/lib/errorRef";
 import { z } from "zod";
 import { requireApiUser } from "@/lib/auth/guards";
-import { chargeCredits, creditsForResponse, refundCredits, ticketRendersLeft, type Charge } from "@/lib/credits/credits";
+import { chargeCredits, creditsForResponse, getCreditStatus, refundCredits, ticketRendersLeft, type Charge } from "@/lib/credits/credits";
 import { HttpError, handleRouteError, jsonError, readJson } from "@/lib/http";
 import { clientIpFrom } from "@/lib/security/clientIp";
 import { rateLimit } from "@/lib/security/rateLimit";
@@ -15,7 +15,7 @@ import { ALL_CUSTOMER_LOOKS, ITEM_LOOKS, LOOK_FAMILY } from "@/components/auto-b
 import { PHOTO_LOOKS } from "@/components/admin/fullDraft";
 import { situationById } from "@/components/auto-banner/situations";
 import { INDUSTRIES, type IndustryId } from "@/components/auto-banner/brief";
-import { watermarkOn } from "@/lib/credits/plans";
+import { perkLockedMessage, printHqAllowed, watermarkOn } from "@/lib/credits/plans";
 import { freeMark } from "@/lib/auto/freeMark";
 
 /**
@@ -63,6 +63,8 @@ const bodySchema = z.object({
   variant: z.number().int().min(0).max(999).default(0),
   /** 격자 카탈로그 칸 (메뉴 이름·가격) — 넣을 글(texts)에 있는 것만 쓴다 */
   items: z.array(z.object({ name: z.string().trim().min(1).max(24), price: z.string().trim().min(1).max(14) })).max(6).default([]),
+  /** 수정 화면 "이 크기로 다시 그리기" (P-016) — 결제 전엔 인쇄용 고화질을 쓸 수 있는 등급만 (P-018 A1: 예전엔 화면에서만 잠금) */
+  resize: z.boolean().default(false),
 });
 
 export const maxDuration = 240;
@@ -88,6 +90,10 @@ export async function POST(request: Request) {
     const [perIp, global] = await Promise.all([rateLimit(`autofull:ip:${ip}`, PER_IP_PER_DAY, DAY), rateLimit("autofull:global", GLOBAL_PER_DAY, DAY)]);
     if (!perIp.ok || !global.ok) throw new HttpError(429, "quota_exceeded", "오늘 만들 수 있는 횟수를 다 썼어요. 내일 다시 해 주세요.");
 
+    if (body.resize) {
+      const status = await getCreditStatus(user);
+      if (!status.unlimited && !printHqAllowed(status.plan)) throw new HttpError(403, "plan_not_allowed", perkLockedMessage("printHq"));
+    }
     ticket = body.ticket;
     charge = await chargeCredits(user, "redraw", body.ticket, { ticketOnly: body.ticketOnly });
     look = body.look;

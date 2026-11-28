@@ -42,7 +42,14 @@ export const designBodySchema = z.object({
 export type DesignBody = z.infer<typeof designBodySchema>;
 
 export type DesignSummary = { id: string; title: string; sizeId: string; mode: string; thumb: string | null; updatedAt: string };
-type DesignDoc = DesignBody & { uid: string; createdAt: string; updatedAt: string; /** 인쇄용 고화질을 받은 적 있음 (P-008) */ hqPaid?: boolean; /** 인쇄용 고화질을 받은 횟수 (처음 포함 3번마다 1번 사용, hqUses.ts) */ hqUses?: number };
+type DesignDoc = DesignBody & {
+  uid: string;
+  createdAt: string;
+  updatedAt: string;
+  /** 인쇄용 고화질을 받은 적 있음 (P-008) */ hqPaid?: boolean;
+  /** 인쇄용 고화질을 받은 횟수 (처음 포함 3번마다 1번 사용, hqUses.ts) */ hqUses?: number;
+  /** 수정 1번을 이미 받은 시안 칸 번호 (P-018 A2: 시안을 다시 그려도 같은 칸을 다시 나누는 건 무료). 디자인 저장(update)은 건드리지 않음 */ splitSlots?: number[];
+};
 
 function assetUrl(id: string, name: string) {
   return `/api/designs/${id}/asset/${name}`;
@@ -211,6 +218,52 @@ export async function releaseHqUse(user: SessionUser, id: string): Promise<void>
     const uses = Math.max(0, hqUsesOf(d) - 1);
     tx.update(ref, { hqUses: uses, hqPaid: uses > 0 });
   });
+}
+
+/** 이 디자인에서 수정 1번을 이미 받은 시안 칸 */
+export function splitSlotsOf(d: Pick<DesignDoc, "splitSlots">): number[] {
+  return Array.isArray(d.splitSlots) ? d.splitSlots.filter((n) => Number.isInteger(n) && n >= 0) : [];
+}
+
+/**
+ * 시안 칸 하나를 나눌 차례를 센다 (P-018 A2): 처음이면 장부에 적고 true(1번 사용), 이미 받은 칸이면 false(무료).
+ * 거래로 세서 두 요청이 거의 동시에 와도 두 번 빼지 않는다.
+ */
+export async function claimSplitSlot(user: SessionUser, id: string, slot: number): Promise<boolean> {
+  const ref = db.collection(COL).doc(id);
+  return db.runTransaction(async (tx) => {
+    const d = (await tx.get(ref)).data() as DesignDoc | undefined;
+    if (!d || d.uid !== user.uid) throw new HttpError(404, "not_found", "디자인을 찾을 수 없어요.");
+    const slots = splitSlotsOf(d);
+    if (slots.includes(slot)) return false;
+    tx.update(ref, { splitSlots: [...slots, slot].sort((a, b) => a - b) });
+    return true;
+  });
+}
+
+/** 센 뒤 나누기가 실패하면 그 칸을 장부에서 뺀다 (돌려준 차감과 함께) */
+export async function releaseSplitSlot(user: SessionUser, id: string, slot: number): Promise<void> {
+  const ref = db.collection(COL).doc(id);
+  await db.runTransaction(async (tx) => {
+    const d = (await tx.get(ref)).data() as DesignDoc | undefined;
+    if (!d || d.uid !== user.uid) return;
+    tx.update(ref, { splitSlots: splitSlotsOf(d).filter((n) => n !== slot) });
+  });
+}
+
+/**
+ * 저장된 시안 칸 그림 (P-018 A2): 수정 화면 나누기는 화면이 보낸 그림이 아니라 그 디자인에 저장된 시안 그림을 쓴다
+ * (무료로 다시 나누는 칸에 다른 그림을 끼워 넣지 못하게 · 휴대폰에서 큰 그림을 올리지 않게). 없으면 null
+ */
+export async function slotImage(user: SessionUser, id: string, slot: number): Promise<{ buf: Buffer; type: string } | null> {
+  const d = await ownDoc(user, id);
+  const page = d.pages?.[slot] ?? (slot === 0 && !d.pages?.length ? { layers: d.layers } : null);
+  const src = (page?.layers[0] as { src?: unknown } | undefined)?.src;
+  const prefix = `/api/designs/${id}/asset/`;
+  if (typeof src !== "string" || !src.startsWith(prefix)) return null;
+  const name = src.slice(prefix.length);
+  if (!/^[a-f0-9]{16}\.(jpg|png|webp)$/.test(name)) return null;
+  return readAsset(user, id, name);
 }
 
 export async function saveHq(user: SessionUser, id: string, name: string, buf: Buffer, alpha = false): Promise<string> {

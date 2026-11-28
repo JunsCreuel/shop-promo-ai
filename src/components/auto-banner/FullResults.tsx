@@ -55,6 +55,8 @@ export type FullJob = {
   designId?: string | null;
   /** 장마다 "수정"으로 연 편집 디자인 (한 번 연 장은 다시 나누지 않고 그 디자인을 연다, 2026-11-19) */
   edits?: (string | null)[];
+  /** 수정 1번을 이미 받은 시안 칸 (서버 장부, 다시 그린 칸을 다시 나눠도 무료 — P-018 A2) */
+  splitPaid?: number[];
   /** ③ 지금까지 보여 준 칸 수 (다시 열었을 때, 없으면 전부) */
   shown?: number;
   /** 쿠폰 기한 (지나면 "2개 더"가 크레딧) */
@@ -119,6 +121,8 @@ export function FullResults({ job, saved, unlimited = false, onCredits, onSaved,
   // 한 번 연 장은 저장된 편집 디자인을 바로 연다 (다시 나누지 않음). 나눈 뒤 저장만 실패하면 다시 눌렀을 때 나눈 것을 다시 쓴다 (크레딧 두 번 안 씀)
   const router = useRouter();
   const edits = useRef<(string | null)[]>(job.edits ? [...job.edits] : []);
+  // 수정 1번을 이미 받은 칸 (서버 장부와 같게, 버튼 꼬리 "수정 1번 사용"을 붙일지만 정함 — 빼는 건 서버가 정한다)
+  const splitPaid = useRef(new Set<number>([...(job.splitPaid ?? []), ...(job.edits ?? []).flatMap((e, i) => (e ? [i] : []))]));
   const splitCache = useRef<Record<number, SplitResultLike>>({});
   const [editing, setEditing] = useState<{ i: number; at: number } | null>(null);
   const [editMsg, setEditMsg] = useState<string | null>(null);
@@ -140,13 +144,18 @@ export function FullResults({ job, saved, unlimited = false, onCredits, onSaved,
     try {
       let split = splitCache.current[i];
       if (!split) {
-        const image = await blobToDataUrl(await blobFrom(s.image));
+        // 그 칸이 내 디자인에 저장되면 서버가 저장된 그림을 읽어 나눈다 — 시안 칸마다 한 번만 받고, 큰 그림을 올리지 않는다 (P-018 A2·C15)
+        await queue.current;
+        const cur = slotsRef.current[i];
+        const stored = Boolean(designId.current && cur?.image?.startsWith(`/api/designs/${designId.current}/asset/`));
         // 사진 먼저 + 사진 디자인(고른 사진이 그대로 장면) → 물건 층은 글자 없는 그 사진에서 오린다 (2026-11-25 수정 화면 깨끗한 음식 층)
         const photo = CLEAN_SPLIT_ON && job.photoScene && job.photo && LOOK_FAMILY[s.look] === "photo" ? job.photo : undefined;
-        const res = await fetch("/api/auto/split", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ image, ...(photo ? { photo } : {}) }) });
+        const from = stored ? { designId: designId.current, slot: i } : { image: await blobToDataUrl(await blobFrom(cur?.image ?? s.image)) };
+        const res = await fetch("/api/auto/split", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ ...from, ...(photo ? { photo } : {}) }) });
         const data = (await res.json().catch(() => null)) as (SplitResultLike & { ok?: boolean; message?: string; credits?: number | null }) | null;
         if (data && "credits" in data) onCredits?.(data.credits ?? null);
         if (!res.ok || !data?.ok) return setEditMsg(data?.message ?? "수정 화면을 준비하지 못했어요.");
+        if (stored) splitPaid.current.add(i);
         split = splitCache.current[i] = { w: data.w, h: data.h, plate: data.plate, layers: data.layers };
       }
       const saved = await saveDesign(null, editPayload(split, job.shopName, designId.current ? { designId: designId.current, slot: i } : null));
@@ -426,7 +435,7 @@ export function FullResults({ job, saved, unlimited = false, onCredits, onSaved,
                 countView(view);
                 void openEdit(view);
               }}
-              disabled={editing !== null || (trial && !edits.current[view])}
+              disabled={editing !== null || (trial && !edits.current[view] && !splitPaid.current.has(view))}
               className="press inline-flex h-12 w-full items-center justify-center gap-2 rounded-btn border border-line bg-white px-4 text-base font-semibold text-ink hover:bg-subtle disabled:text-muted sm:w-auto"
             >
               {editing?.i === view ? (
@@ -434,7 +443,7 @@ export function FullResults({ job, saved, unlimited = false, onCredits, onSaved,
                   <span className="inline-block h-4 w-4 animate-spin rounded-full border-2 border-line border-t-ink" aria-hidden />
                   {`수정 화면 준비 중 · ${elapsedLabel(now - editing.at)}`}
                 </>
-              ) : edits.current[view] ? (
+              ) : edits.current[view] || splitPaid.current.has(view) ? (
                 "수정하기"
               ) : trial ? (
                 "수정하기 · 유료 전용"

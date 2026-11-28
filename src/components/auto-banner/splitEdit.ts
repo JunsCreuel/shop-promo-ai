@@ -32,6 +32,7 @@ export function editPayload(split: SplitResultLike, shopName: string, source?: S
     mode: "editor",
     background: "#ffffff",
     layers: [plate, ...layers],
-    meta: { split: { labels: Object.fromEntries(order.map(({ l, i }) => [`obj-${i}`, l.label])) }, ...(source ? { source } : {}) },
+    // origin = 처음 크기 (수정 화면 크기 목록 맨 위 "처음 크기", P-018 B7)
+    meta: { split: { labels: Object.fromEntries(order.map(({ l, i }) => [`obj-${i}`, l.label])), origin: { w: split.w, h: split.h } }, ...(source ? { source } : {}) },
   };
 }

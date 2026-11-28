@@ -7,7 +7,7 @@ import type { SessionUser } from "@/lib/types";
  * ① ticketOnly 로 보내면 쿠폰이 없을 때 크레딧을 빼지 않고 409 (남은 칸 0) ② 응답마다 남은 칸 수(rendersLeft)를 싣는다.
  */
 vi.mock("@/lib/auth/guards", () => ({ requireApiUser: vi.fn() }));
-vi.mock("@/lib/credits/credits", () => ({ chargeCredits: vi.fn(), refundCredits: vi.fn(), creditsForResponse: vi.fn(() => ({ credits: 100 })), ticketRendersLeft: vi.fn() }));
+vi.mock("@/lib/credits/credits", () => ({ chargeCredits: vi.fn(), refundCredits: vi.fn(), creditsForResponse: vi.fn(() => ({ credits: 100 })), ticketRendersLeft: vi.fn(), getCreditStatus: vi.fn() }));
 vi.mock("@/lib/security/rateLimit", () => ({ rateLimit: vi.fn(async () => ({ ok: true })) }));
 vi.mock("@/lib/auto/imageGen", () => ({ isImageConfigured: () => true }));
 vi.mock("@/lib/auto/fullRender", () => ({ FULL_ASPECTS: ["1:1", "4:5", "3:4", "16:9", "9:16"], fullRender: vi.fn() }));
@@ -67,5 +67,23 @@ describe("POST /api/auto/full — 표시 없는 차감 막기 (R3)", () => {
     const res = await POST(request());
     expect(res.status).toBe(422);
     expect(await res.json()).toMatchObject({ ok: false, code: "text_check", rendersLeft: 2 });
+  });
+});
+
+// P-018 A1 (2026-11-28 팀장 점검): 수정 화면 "이 크기로 다시 그리기"의 인쇄용 등급 잠금이 화면에만 있었다
+describe("POST /api/auto/full — 이 크기로 다시 그리기 등급 잠금 (A1)", () => {
+  it("인쇄용 고화질을 못 쓰는 등급이면 403, 빼지도 그리지도 않음", async () => {
+    vi.mocked(credits.getCreditStatus).mockResolvedValue({ plan: "free", balance: 300, unlimited: false } as never);
+    const res = await POST(request({ ticket: undefined, resize: true }));
+    expect(res.status).toBe(403);
+    expect(credits.chargeCredits).not.toHaveBeenCalled();
+    expect(render.fullRender).not.toHaveBeenCalled();
+  });
+
+  it("쓸 수 있는 등급이면 그린다", async () => {
+    vi.mocked(credits.getCreditStatus).mockResolvedValue({ plan: "starter", balance: 300, unlimited: false } as never);
+    vi.mocked(credits.chargeCredits).mockResolvedValue({ action: "redraw", credits: 150, status: { plan: "starter", balance: 150, unlimited: false } });
+    const res = await POST(request({ ticket: undefined, resize: true }));
+    expect(res.status).toBe(200);
   });
 });

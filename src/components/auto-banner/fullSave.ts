@@ -103,6 +103,7 @@ export function fullJobFromDesign(d: SavedDesign, now = Date.now()): { job: Omit
       contact: m.contact && typeof m.contact === "object" ? { phone: String(m.contact.phone ?? "").slice(0, 40), address: String(m.contact.address ?? "").slice(0, 40) } : null,
       designId: d.id,
       edits: Array.isArray(m.edits) ? m.edits.map((e) => (typeof e === "string" && /^[A-Za-z0-9_-]{6,40}$/.test(e) ? e : null)) : [],
+      splitPaid: Array.isArray(d.splitPaid) ? d.splitPaid.filter((n) => Number.isInteger(n) && n >= 0) : [],
     },
     saved,
   };
