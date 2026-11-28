@@ -12,6 +12,7 @@ import { LAYER_COUNTS, splitLayers } from "@/lib/auto/layerSplit";
 import { splitFullRes } from "@/lib/auto/fullResSplit";
 import { freeMark } from "@/lib/auto/freeMark";
 import { INDUSTRIES, type IndustryId } from "@/components/auto-banner/brief";
+import { situationById } from "@/components/auto-banner/situations";
 
 /**
  * POST /api/admin/lab — 포스터 시험 (관리자만, 크레딧 없음, 하루 300번 — LAB_DAILY)
@@ -66,6 +67,8 @@ const fullSchema = z.object({
   /** 업종 규칙 (손님 화면처럼 industryDesign 규칙을 붙인다) · 한 번만 그리기 (떨어져도 다시 그리지 않음) — 2026-11-28 P-017 시험 그림 3장 */
   industryId: z.enum(INDUSTRIES.map((i) => i.id) as [IndustryId, ...IndustryId[]]).optional(),
   oneTry: z.boolean().default(false),
+  /** 상황 (손님 화면과 같은 상황 줄 · 크기 순서, 2026-11-28 P-018 가격 두 번 시험) */
+  situation: z.string().trim().max(40).default(""),
   /** 고쳐 그리기 (2026-11-28 P-018 C13): 예전 결과 그림 + 그때 글·비율 */
   revise: z
     .object({
@@ -196,7 +199,8 @@ export async function POST(request: Request) {
       if (body.look === "owner" && !body.photo) throw new HttpError(400, "invalid_request", "주인공으로 쓸 사진을 먼저 올려 주세요.");
       const photo = PHOTO_LOOKS.includes(body.look) ? body.photo : undefined;
       try {
-        const out = await fullRender({ image: body.image, texts: body.texts, art: body.art, subject: body.subject, industry: body.industry, aspect: body.aspect, layout: body.layout, price: body.price, was: body.was, look: body.look, photo, bigWord: body.bigWord, industryId: body.industryId, oneTry: body.oneTry, revise: body.revise });
+        const sit = situationById(body.situation);
+        const out = await fullRender({ image: body.image, texts: body.texts, art: body.art, subject: body.subject, industry: body.industry, aspect: body.aspect, layout: body.layout, price: body.price, was: body.was, look: body.look, photo, bigWord: body.bigWord, industryId: body.industryId, situation: sit ? { id: sit.id, label: sit.label, hero: sit.hero } : undefined, oneTry: body.oneTry, revise: body.revise });
         return NextResponse.json({ ok: true, ...out });
       } catch (e) {
         const code = String((e as { status?: unknown }).status ?? (e instanceof Error ? e.message.slice(0, 20) : "api"));

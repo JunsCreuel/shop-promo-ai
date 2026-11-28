@@ -229,7 +229,8 @@ export function industryLines(industry: IndustryId | "" | undefined, opts: { sit
     industry === "food" ? (opts.photo ? FOOD_PHOTO_ONLY : FOOD_ONLY_ORDERED) : "",
     ...(industry === "food" ? foodRealLines(`${opts.hint ?? ""} ${opts.subject ?? ""}`) : []),
     `Type: ${r.type}`,
-    order ? `Size order, largest first: ${order}.` : "",
+    // 크기만 (2026-11-28 신메뉴 컬러 블록 "메뉴 이름 → 가격" 순서대로 제목 밑에 가격을 또 그림)
+    order ? `Size order, largest first: ${order}. These are sizes only, not positions: every text still appears once, where the technique places it.` : "",
     `Avoid these signs of AI images: ${r.tells}, ${COMMON_TELLS}.`,
   ].filter(Boolean);
 }

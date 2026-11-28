@@ -45,6 +45,12 @@ describe("업종별 디자인 규칙 → 그림 지시", () => {
     expect(industryLines("food", { situation: "food-lunch" }).join("\n")).toMatch(/serving hours/);
     expect(industryLines("food", { situation: "food-holiday" }).join("\n")).not.toMatch(/Size order/);
   });
+  // 2026-11-28 팀장 점검 (신메뉴 출시 · 감자 닭볶음탕 29,000원 · 컬러 블록 두 번 다 "판매가 2번"): 시험 화면(상황 없음)과 다른 가격 줄은 크기 순서 "the menu name → the price → …" 하나뿐
+  it("크기 순서는 크기만, 자리가 아님 — 가격을 제목 밑에 또 두지 않게", () => {
+    const line = industryLines("food", { situation: "food-new", photo: true }).find((l) => l.startsWith("Size order"));
+    expect(line).toContain("the menu name → the price");
+    expect(line).toContain("These are sizes only, not positions: every text still appears once, where the technique places it.");
+  });
   it("사장님 사진·사람 소개·정보 안내면 주인공 줄을 넣지 않는다, 의료·업종 없음이면 아무것도 없음", () => {
     for (const o of [{ photo: true }, { person: true }, { info: true }]) {
       const lines = industryLines("hair", o).join("\n");

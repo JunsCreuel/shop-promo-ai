@@ -6,6 +6,7 @@ import { DRAFT_FONT, DRAFT_LAYOUTS, DRAFT_LAYOUT_IDS, DRAFT_PALETTES, FULL_LOOKS
 import { FULL_PRESETS, type FullPreset } from "./fullPresets";
 import { drawOps, loadDraftFonts } from "./draftCanvas";
 import { INDUSTRIES, type IndustryId } from "@/components/auto-banner/brief";
+import { situationsFor } from "@/components/auto-banner/situations";
 
 /** 올린 사진을 긴 변 2000px JPEG 로 줄인다 (서버 한도 안으로) */
 async function shrinkPhoto(url: string): Promise<string | null> {
@@ -60,6 +61,8 @@ export function FullLab() {
   // 손님 화면과 같은 업종 규칙 · 한 번만 그리기 (2026-11-28 P-017: 시험 장수를 정확히)
   const [industryId, setIndustryId] = useState<IndustryId | "">("");
   const [oneTry, setOneTry] = useState(false);
+  // 손님 화면과 같은 상황 줄 (2026-11-28 P-018: 신메뉴 출시 컬러 블록의 가격 두 번을 시험 화면에서 그대로)
+  const [situation, setSituation] = useState("");
   // 고쳐 그리기 (2026-11-28 P-018 C13): 지금 결과 그림 + 그때 글·비율을 넘겨, 글·비율만 바꾸고 장면·글꼴·배치는 그대로
   const [reviseOn, setReviseOn] = useState(false);
   const [lastRun, setLastRun] = useState<{ image: string; texts: string[]; aspect: DraftAspect } | null>(null);
@@ -149,7 +152,7 @@ export function FullLab() {
       await draw();
       const image = canvas.current!.toDataURL("image/jpeg", 0.92);
       const extra = { ...(PHOTO_LOOKS.includes(look) && photo ? { photo } : {}), ...(look === "studio" ? { bigWord: bigWord.trim() } : {}) };
-      const res = await fetch("/api/admin/lab", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ mode: "full", image, texts: draftTexts(d), art: "collage", aspect, layout, subject, industry, price: d.price.trim(), was: d.was.trim(), look, ...(industryId ? { industryId } : {}), oneTry, ...revise, ...extra }) });
+      const res = await fetch("/api/admin/lab", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ mode: "full", image, texts: draftTexts(d), art: "collage", aspect, layout, subject, industry, price: d.price.trim(), was: d.was.trim(), look, ...(industryId ? { industryId } : {}), ...(situation ? { situation } : {}), oneTry, ...revise, ...extra }) });
       const data = (await res.json().catch(() => null)) as ({ ok?: boolean; message?: string } & Partial<Result>) | null;
       if (!res.ok || !data?.ok || !data.image) return setMsg(data?.message ?? "만들지 못했어요.");
       setResult(data as Result);
@@ -209,11 +212,29 @@ export function FullLab() {
         </label>
         <label className="text-sm text-muted">
           업종 규칙
-          <select value={industryId} onChange={(e) => setIndustryId(e.target.value as IndustryId | "")} className={INPUT}>
+          <select
+            value={industryId}
+            onChange={(e) => {
+              setIndustryId(e.target.value as IndustryId | "");
+              setSituation("");
+            }}
+            className={INPUT}
+          >
             <option value="">없음</option>
             {INDUSTRIES.map((i) => (
               <option key={i.id} value={i.id}>
                 {i.label}
+              </option>
+            ))}
+          </select>
+        </label>
+        <label className="text-sm text-muted">
+          상황
+          <select value={situation} onChange={(e) => setSituation(e.target.value)} disabled={!industryId} className={INPUT}>
+            <option value="">없음</option>
+            {situationsFor(industryId).map((s) => (
+              <option key={s.id} value={s.id}>
+                {s.label}
               </option>
             ))}
           </select>
