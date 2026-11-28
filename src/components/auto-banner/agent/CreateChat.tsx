@@ -3,17 +3,18 @@
 import { useEffect, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
 import type { MenuItem, Purpose, ShopInput } from "../options";
 import { INDUSTRIES, INDUSTRY_TILES, MODEL_MAX, type Brief, type IndustryId } from "../brief";
-import { LOOK_INFO, briefLooks, isFullSize, lookChoices, lookImage, type CustomerLook } from "../fullEngine";
+import { LOOK_INFO, briefLooks, isFullSize, lookChoices, type CustomerLook } from "../fullEngine";
 import { CLOSED_INDUSTRIES, formFor, kstMonth, situationById, situationGoods, type Situation } from "../situations";
 import { fillOf, menuExample, prefillOf, untouchedWord } from "../situationExamples";
 import { exampleFor } from "../examples";
-import { LookSketch } from "../LookSketch";
 import { PhotoTools } from "../PhotoTools";
 import type { Account } from "../usage";
 import { GOODS_SOON_LABEL, INDUSTRY_SOON_LABEL } from "@/config/site";
 import { withJosa } from "@/lib/shop/korean";
 import { Icon } from "@/components/ui/Icon";
 import { CHAT_GOODS, PERSONAL_GOODS, goodLabel, goodThumb, type ChatGood } from "./goods";
+import { LookGrid, nextLooks } from "./LookGrid";
+import { DESIGN_PANEL_ID, wideScreen } from "./DesignPanel";
 import { askOf, chatTurns, contentOptional, currentTurn, exampleRows, guessSituation, situationChips, type ChatState, type Turn, type TurnId } from "./chatFlow";
 
 /**
@@ -144,12 +145,19 @@ export function CreateChat(p: Props) {
 
   /** 상황 고르기: 목적 · 어울리는 상품 하나 (직접 고른 적 없으면, 잠긴 상품이면 포스터) — 예전 주문서 pickSituation 과 같음 */
   function pickSituation(x: Situation) {
+    // 같은 홍보를 다시 고르면 아무것도 바꾸지 않는다 (P-019 ② 점검: 고친 차례에서 같은 홍보를 누르면 고른 전단지가 포스터로 돌아갔음)
+    if (x.id === p.brief.situation) return;
     p.onBrief({ situation: x.id, ...(p.brief.industry ? {} : { industry: x.industry }) });
     p.onPurpose(x.purpose);
-    if (!goodsTouched) {
-      const rec = situationGoods(x.id);
-      p.onSize(p.sizeLock(rec) ? "a2" : rec);
-    }
+    // 손님이 고른 상품은 그대로: 이 화면에서 고른 적이 있거나, 지금 상품이 앞 홍보의 추천과 다르면 (새로 불러와도 알 수 있게 값으로 판단)
+    const before = sit ? recGoods(sit.id) : null;
+    const picked = goodsTouched || (before !== null && (p.size === "sns45" ? "sns" : p.size) !== before);
+    if (!picked) p.onSize(recGoods(x.id));
+  }
+  /** 홍보에 어울리는 상품 (잠긴 상품이면 포스터) */
+  function recGoods(id: string): string {
+    const rec = situationGoods(id);
+    return p.sizeLock(rec) ? "a2" : rec;
   }
   /** 첫 차례 예시 줄: 상황이 골라지고 입력창에 예시가 들어간다 (바꿀 낱말은 칩, 빈칸 채우기). 예시를 넣지 않는 상황(날짜가 겹침)은 알릴 내용을 넘긴다 */
   function pickExample(x: Situation) {
@@ -251,11 +259,15 @@ export function CreateChat(p: Props) {
 
   // 디자인 칩: 그 업종 · 그 상황에서 고를 수 있는 기법 (INDUSTRY_LOOKS · INDUSTRY_AVOID 는 lookChoices 가 거름)
   const choices = lookChoices(p.brief.industry, sit);
-  const toggleLook = (id: CustomerLook) => {
-    const on = p.brief.looks.includes(id);
-    p.onBrief({ looks: on ? p.brief.looks.filter((x) => x !== id) : [...p.brief.looks, id].slice(-p.maxLooks) });
-  };
+  const toggleLook = (id: CustomerLook) => p.onBrief({ looks: nextLooks(p.brief.looks, id, p.maxLooks) });
   const openDesign = () => {
+    // 넓은 화면은 오른쪽 디자인 예시 패널이 늘 펼쳐져 있다 → 판을 열지 않고 패널로 (P-019 ②)
+    const panel = wideScreen() ? document.getElementById(DESIGN_PANEL_ID) : null;
+    if (panel) {
+      panel.scrollIntoView({ block: "start" });
+      panel.focus({ preventScroll: true });
+      return;
+    }
     setDesignOrder([...p.brief.looks.filter((l) => choices.includes(l)), ...choices.filter((l) => !p.brief.looks.includes(l))]);
     setSheet("design");
   };
@@ -477,7 +489,7 @@ export function CreateChat(p: Props) {
       <div className="sticky bottom-0 z-20 border-t border-line-soft bg-white px-5 pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-3">
         <div className="mx-auto max-w-[680px]">
           {full && (
-            <button type="button" onClick={openDesign} className="press mb-2 inline-flex h-10 items-center gap-2 rounded-btn px-2 text-sm font-semibold text-body hover:bg-subtle hover:text-ink">
+            <button type="button" onClick={openDesign} className="press mb-2 inline-flex h-10 items-center gap-2 rounded-btn px-2 text-sm font-semibold text-body hover:bg-subtle hover:text-ink xl:hidden">
               <Icon name="layout" className="h-4 w-4" />
               <span className="tabular-nums">{`디자인 예시 보기 · ${choices.length}`}</span>
             </button>
@@ -582,21 +594,8 @@ export function CreateChat(p: Props) {
                 </Chip>
               </div>
               {p.brief.looks.length === 0 && <p className="mt-3 text-sm text-muted">{briefLooks([], p.maxLooks, p.brief.industry, sit).map((l) => LOOK_INFO[l].name).join(" · ")}</p>}
-              <div className="mt-5 grid grid-cols-2 gap-3 sm:grid-cols-3" role="group" aria-label="디자인">
-                {designOrder.map((id) => {
-                  const on = p.brief.looks.includes(id);
-                  const img = lookImage(id, p.brief.industry);
-                  return (
-                    <button key={id} type="button" onClick={() => toggleLook(id)} aria-pressed={on} className="group text-left">
-                      <span className={`relative block overflow-hidden rounded-print bg-subtle ${on ? "ring-2 ring-ink ring-offset-2" : "ring-1 ring-line-soft group-hover:ring-ink"}`}>
-                        {/* eslint-disable-next-line @next/next/no-img-element -- 우리가 만든 기법 견본 (가짜 가게) */}
-                        {img ? <img src={img} alt="" width={536} height={665} loading="lazy" className="block aspect-[4/5] w-full object-cover" /> : <LookSketch look={id} />}
-                        {on && <Check className="absolute right-2 top-2" />}
-                      </span>
-                      <span className={`mt-2 block text-sm ${on ? "font-semibold text-ink" : "text-body"}`}>{LOOK_INFO[id].name}</span>
-                    </button>
-                  );
-                })}
+              <div className="mt-5">
+                <LookGrid looks={designOrder} chosen={p.brief.looks} industry={p.brief.industry} onToggle={toggleLook} label="디자인" />
               </div>
             </>
           ) : (

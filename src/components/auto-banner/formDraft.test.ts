@@ -73,6 +73,8 @@ describe("이어서 만들기", () => {
     expect(d?.shop.name).toBe("소금길 빵집");
     expect(d?.brief.content).toBe("겨울 한정 유자 에이드");
     expect(d?.size).toBe("a2");
+    // P-019 ② 팀장 점검: 대화형 확인 차례의 메뉴·가격도 이어서 만들기에 남는다
+    expect(d?.shop.menus).toEqual([{ name: "아메리카노", price: "4500" }]);
     expect(d?.shop.phone).toBe("");
     expect(d?.brief.address).toBe("");
     expect(d?.shop.photo).toBeNull();

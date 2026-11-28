@@ -50,6 +50,8 @@ test.describe("로그인 없이", () => {
     // P-019 대화형 만들기: 첫 질문 + 바닥 입력창의 상품 · 디자인 칩
     await expect(page.getByRole("heading", { name: /무엇을 알릴까요|어떤 가게인가요|어떤 홍보인가요|가게 이름은|이 내용으로 만들까요/ }).first()).toBeVisible();
     await expect(page.getByRole("button", { name: /^상품 / })).toBeVisible();
+    // P-019 ②: 넓은 화면(1280 이상) 오른쪽은 디자인 예시 패널
+    if ((page.viewportSize()?.width ?? 0) >= 1280) await expect(page.getByRole("region", { name: "디자인 예시" })).toBeVisible();
   });
 
   for (const path of ["/designs", "/designs/abcdef123456", "/designs/edit", "/designs/abcdef123456/edit", "/me", "/create/cards", "/create/blog", "/create/blog-photos", "/create/menu", "/create/photo-poster", "/create/coupon", "/create/event", "/banner", "/admin/stats", "/admin/design-copies", "/admin/rate", "/admin/event-eval", "/admin/showcase"]) {

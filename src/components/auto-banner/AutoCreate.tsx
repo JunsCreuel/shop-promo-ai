@@ -31,7 +31,7 @@ import { CLOSED_INDUSTRIES, situationById } from "./situations";
 import { MakeProgress } from "./MakeProgress";
 import { makeSteps, type PhotoSetState, type SlotState } from "./makeSteps";
 import { FullResults, type FullJob } from "./FullResults";
-import { LivePreview } from "./LivePreview";
+import { DesignPanel } from "./agent/DesignPanel";
 import { accountOf, makeUseLabel, remainLabel, usedTail, type Account } from "./usage";
 import { TRIAL_LOCK_LABEL, trialLocked } from "@/lib/credits/trialLock";
 import { firstShown, fullJobFromDesign } from "./fullSave";
@@ -1149,7 +1149,18 @@ export default function AutoCreate({ initialName = "", initialIndustry = "", per
 
   if (!onResult) {
     const trial = Boolean(initialCredits && !initialCredits.unlimited && initialCredits.plan === "free");
-    const sizeNow = opt.sizes[0] ?? "a2";
+    // 예전 엔진 상품(전단지)의 세부 설정 — 휴대폰은 디자인 칩의 아래 판, 넓은 화면은 오른쪽 패널 (6장 질문 4)
+    const optionsPanel = (
+      <OptionsPanel
+        opt={opt}
+        inForm
+        plan={initialCredits && !initialCredits.unlimited ? initialCredits.plan : null}
+        onChange={(patch) => {
+          for (const k of Object.keys(patch) as (keyof AutoOptions)[]) touched.current.add(k);
+          setOpt((o) => ({ ...o, ...patch }));
+        }}
+      />
+    );
     return (
       // 대화형 만들기 (P-019 ①): 왼쪽(휴대폰은 전체) PROMO 대화 + 바닥 입력창. 넓은 화면 오른쪽은 아직 실시간 미리보기 (② 에서 디자인 예시 패널로)
       <div key="form" className="lg:h-full xl:flex">
@@ -1218,17 +1229,7 @@ export default function AutoCreate({ initialName = "", initialIndustry = "", per
             onFill={() => void fillFromPhotos()}
             filling={fill.busy}
             fillMsg={fill.msg}
-            options={
-              <OptionsPanel
-                opt={opt}
-                inForm
-                plan={initialCredits && !initialCredits.unlimited ? initialCredits.plan : null}
-                onChange={(patch) => {
-                  for (const k of Object.keys(patch) as (keyof AutoOptions)[]) touched.current.add(k);
-                  setOpt((o) => ({ ...o, ...patch }));
-                }}
-              />
-            }
+            options={optionsPanel}
             onSubmit={submit}
             busy={generating}
             missing={missing}
@@ -1250,16 +1251,15 @@ export default function AutoCreate({ initialName = "", initialIndustry = "", per
             maxLooks={firstShown(fullCount(trial, situationById(brief.situation)))}
           />
         </div>
-        <aside className="hidden border-l border-line-soft bg-subtle xl:block xl:h-full xl:w-[400px] xl:shrink-0 xl:overflow-y-auto 2xl:w-[460px]" aria-label="미리보기">
-          <LivePreview
-            size={sizeNow}
+        {/* P-019 ②: 넓은 화면 오른쪽 = 디자인 예시 패널 (예전 실시간 미리보기 자리, 결과는 ③에서) */}
+        <aside className="hidden border-l border-line-soft bg-subtle xl:block xl:h-full xl:w-[400px] xl:shrink-0 xl:overflow-y-auto 2xl:w-[460px]">
+          <DesignPanel
             brief={brief}
-            shop={shop}
-            purpose={opt.purpose}
-            looks={briefLooks(brief.looks, fullCount(trial, situationById(brief.situation)), brief.industry, situationById(brief.situation)).slice(0, firstShown(fullCount(trial, situationById(brief.situation))))}
-            useLabel={makeUse}
-            locked={makeLocked}
-            busy={generating}
+            onBrief={(patch) => setBrief((x) => ({ ...x, ...patch }))}
+            size={opt.sizes[0] ?? "xbanner"}
+            personal={mode === "personal"}
+            maxLooks={firstShown(fullCount(trial, situationById(brief.situation)))}
+            options={optionsPanel}
           />
         </aside>
       </div>
