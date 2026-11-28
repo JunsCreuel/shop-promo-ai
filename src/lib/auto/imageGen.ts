@@ -3,6 +3,7 @@ import { createHmac, timingSafeEqual } from "node:crypto";
 import { createFalClient } from "@fal-ai/client";
 import sharp from "sharp";
 import { edgeColor } from "./splitTargets";
+import { clearHiddenPixels } from "./cutoutClean";
 import { meterUpscale } from "./costMeter";
 import { LOOK_PROMPT, type PhotoLook } from "@/components/auto-banner/looks";
 import { CARD_IMAGE_PRESETS, STYLE_PRESETS, type CardImageId, type Orientation, type StyleId } from "@/components/auto-banner/presets";
@@ -142,7 +143,9 @@ export async function removeBackground(falUrl: string): Promise<string | null> {
     if (!url) return null;
     const { buf, type } = await downloadFal(url, MAX_IMAGE_BYTES);
     if (type !== "image/png" && type !== "image/webp") return null;
-    return `data:${type};base64,${buf.toString("base64")}`;
+    // 투명한 곳에 남은 원래 장면(식탁·소스 방울)을 지운다 — 알파를 무시하는 그림 AI 가 다시 그리지 않게 (2026-11-28)
+    const clean = await clearHiddenPixels(buf).catch(() => null);
+    return clean ? `data:image/png;base64,${clean.toString("base64")}` : `data:${type};base64,${buf.toString("base64")}`;
   } catch (e) {
     const fe = e as { status?: number; message?: string };
     console.warn("[auto/cutout] 실패", fe.status ?? "network", (fe.message ?? "").slice(0, 120));
