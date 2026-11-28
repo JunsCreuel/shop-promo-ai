@@ -7,9 +7,11 @@ import type { SessionUser } from "@/lib/types";
  */
 const copyExists = vi.fn();
 const txUpdate = vi.fn();
+// 사본 판 (기본 = 3:4 그대로)
+let copyLayers: unknown = [{ id: "plate", width: 1080, height: 1440 }];
 vi.mock("@/lib/firebase/admin", () => ({
   db: {
-    collection: () => ({ doc: (id: string) => ({ id, get: async () => ({ exists: copyExists(id), get: () => "u1" }) }) }),
+    collection: () => ({ doc: (id: string) => ({ id, get: async () => ({ exists: copyExists(id), get: (f: string) => (f === "layers" ? copyLayers : "u1") }) }) }),
     runTransaction: async (fn: (tx: unknown) => Promise<unknown>) => fn({ get: async () => ({ get: () => [null] }), update: txUpdate }),
   },
 }));
@@ -30,10 +32,10 @@ vi.mock("./designs", async () => {
 const credits = await import("@/lib/credits/credits");
 const split = await import("@/lib/auto/fullResSplit");
 const designs = await import("./designs");
-const { openSlotEdit } = await import("./slotEdit");
+const { copyMatchesSlot, openSlotEdit } = await import("./slotEdit");
 
 const user: SessionUser = { uid: "u1", role: "owner", name: "", email: "", phone: "", createdAt: "" };
-const fullDesign = (edits: (string | null)[]) => ({ id: "full01", uid: "u1", mode: "full", meta: { full: { edits, shopName: "솥골식당" } } }) as never;
+const fullDesign = (edits: (string | null)[]) => ({ id: "full01", uid: "u1", mode: "full", meta: { full: { edits, shopName: "솥골식당", aspect: "3:4" } } }) as never;
 
 beforeEach(() => {
   vi.mocked(credits.chargeCredits).mockReset().mockResolvedValue({ action: "split", credits: 100, status: { plan: "starter", balance: 100, unlimited: false } } as never);
@@ -42,6 +44,7 @@ beforeEach(() => {
   vi.mocked(designs.createDesign).mockClear();
   txUpdate.mockReset();
   copyExists.mockReset().mockReturnValue(true);
+  copyLayers = [{ id: "plate", width: 1080, height: 1440 }];
 });
 
 describe("openSlotEdit", () => {
@@ -77,5 +80,24 @@ describe("openSlotEdit", () => {
     await expect(openSlotEdit(user, "full01", 0)).rejects.toThrow("boom");
     expect(credits.refundCredits).toHaveBeenCalled();
     expect(designs.releaseSplitSlot).toHaveBeenCalledWith(user, "full01", 0);
+  });
+});
+
+// 2026-11-28 팀장 점검: 3:4 시안의 사본이 1:1 로 다시 그려져 있으면 무엇을 고칠까요?에서 "처음 크기 · 정사각 1:1"로 열렸다
+describe("다른 비율로 다시 그린 사본", () => {
+  it("판 비율이 시안 비율과 같은지", () => {
+    expect(copyMatchesSlot([{ id: "plate", width: 1080, height: 1440 }], "3:4")).toBe(true);
+    expect(copyMatchesSlot([{ id: "plate", width: 1080, height: 1080 }], "3:4")).toBe(false);
+    expect(copyMatchesSlot([], "3:4")).toBe(true);
+  });
+
+  it("다른 비율 사본이면 그 칸 처음 그림으로 새로 나누고, 이미 받은 칸이라 빼지 않는다", async () => {
+    copyLayers = [{ id: "plate", width: 1080, height: 1080 }];
+    vi.mocked(designs.getDesign).mockResolvedValue(fullDesign(["copy01"]));
+    vi.mocked(designs.claimSplitSlot).mockResolvedValue(true); // 장부가 생기기 전 사본이라 장부엔 없음
+    const r = await openSlotEdit(user, "full01", 0);
+    expect(r).toMatchObject({ copyId: "copy99", split: true });
+    expect(split.splitFullRes).toHaveBeenCalled();
+    expect(credits.chargeCredits).not.toHaveBeenCalled();
   });
 });

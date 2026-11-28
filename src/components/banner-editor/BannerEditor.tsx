@@ -36,7 +36,7 @@ import { loadDesign, saveDesign } from "../auto-banner/designsClient";
 import { fullJobFromDesign } from "../auto-banner/fullSave";
 import { fullRenderBody } from "../auto-banner/fullBody";
 import type { SplitSource } from "../auto-banner/splitEdit";
-import type { DraftAspect } from "@/components/admin/fullDraft";
+import { DRAFT_SIZES, type DraftAspect } from "@/components/admin/fullDraft";
 import { WATERMARK_BG, addWatermark } from "./watermark";
 import { InlineText } from "../auto-banner/LiveCanvas";
 import { perkLabel } from "@/lib/credits/plans";
@@ -689,6 +689,14 @@ export default function BannerEditor({
       const src = (d.meta as { source?: Partial<SplitSource> } | null | undefined)?.source;
       setSource(typeof src?.designId === "string" && Number.isInteger(src.slot) && (src.slot ?? -1) >= 0 ? { designId: src.designId, slot: src.slot as number } : null);
       setOrigin(originOf(d.meta, s, d.layers));
+      // 시안 칸의 사본이면 처음 크기 = 원본 디자인의 그 칸 비율 (판을 다른 비율로 다시 그렸어도 틀리지 않게, 2026-11-28 팀장 점검)
+      const sid = (d.meta as { source?: { designId?: unknown } } | null | undefined)?.source?.designId;
+      if (typeof sid === "string")
+        void loadDesign(sid).then((p) => {
+          const a = (p?.meta as { full?: { aspect?: unknown } } | null | undefined)?.full?.aspect;
+          const px = typeof a === "string" && a in DRAFT_SIZES ? DRAFT_SIZES[a as DraftAspect] : null;
+          if (alive && px) setOrigin(sizeById(pxSizeId(px.width, px.height)));
+        });
       setPanel(tool);
       setSaveState("saved");
     });
@@ -757,6 +765,19 @@ export default function BannerEditor({
   }, [textKey]);
 
   const bgColor = bgLayer && "fill" in bgLayer ? solidOf(bgLayer.fill as never) : background;
+  const zoomControls = (
+    <>
+      <IconButton label="축소" onClick={() => setZoom(Math.max(0.05, scale * 0.8))}>
+        −
+      </IconButton>
+      <button type="button" onClick={() => setZoom(null)} className="press h-8 min-w-14 rounded-full px-2 tabular-nums hover:bg-subtle" title="화면에 맞추기">
+        {Math.round((scale / fit) * 100)}%
+      </button>
+      <IconButton label="확대" onClick={() => setZoom(Math.min(fit * 4, scale * 1.25))}>
+        +
+      </IconButton>
+    </>
+  );
   // ← = 무엇을 고칠까요?(W4), [완료] = 저장하고 디자인 화면(W2) (P-016 구조 4 W5). 수정 사본은 원본 디자인의 그 시안으로
   const backId = source?.designId ?? designIdRef.current;
   const backHref = backId ? `/designs/${backId}/edit${source ? `?slot=${source.slot}` : ""}` : "/designs";
@@ -1023,6 +1044,8 @@ export default function BannerEditor({
         {/* 가운데: 선택 도구 줄 + 캔버스 */}
         <main className="order-1 flex min-h-0 min-w-0 flex-1 flex-col md:order-none">
           <div className="flex h-12 shrink-0 items-center gap-1 overflow-x-auto border-b border-line-soft px-3">
+            {/* 휴대폰 확대·축소: 고른 것이 없을 때 이 줄 오른쪽에 (그림 위에 겹치지 않게) */}
+            {!selected && <div className="ml-auto flex items-center gap-1 text-sm md:hidden">{zoomControls}</div>}
             {selected?.kind === "text" && (
               <>
                 <button onClick={() => setEditing(selected.id)} className="press h-9 rounded-btn border border-line px-3 text-sm hover:bg-subtle">
@@ -1192,17 +1215,9 @@ export default function BannerEditor({
                 />
               )}
             </div>
-            {/* 확대·축소 */}
-            <div className="absolute bottom-4 right-4 flex items-center gap-1 rounded-full border border-line bg-white px-2 py-1 text-sm shadow-sm">
-              <IconButton label="축소" onClick={() => setZoom(Math.max(0.05, scale * 0.8))}>
-                −
-              </IconButton>
-              <button type="button" onClick={() => setZoom(null)} className="press h-8 min-w-14 rounded-full px-2 tabular-nums hover:bg-subtle" title="화면에 맞추기">
-                {Math.round((scale / fit) * 100)}%
-              </button>
-              <IconButton label="확대" onClick={() => setZoom(Math.min(fit * 4, scale * 1.25))}>
-                +
-              </IconButton>
+            {/* 확대·축소 (PC). 휴대폰은 위 도구 줄 — 아래 판이 열리면 그림 아래쪽 가격 자리를 덮었다 (2026-11-28 팀장 점검) */}
+            <div className="absolute bottom-4 right-4 hidden items-center gap-1 rounded-full border border-line bg-white px-2 py-1 text-sm shadow-sm md:flex">
+              {zoomControls}
             </div>
           </div>
         </main>

@@ -56,8 +56,7 @@ export function EditMenu({
   async function open(row: string, tool?: Tool) {
     const q = tool ? `&tool=${tool}` : "";
     if (!full) return router.push(`/banner?d=${id}${q}`);
-    const known = full.edits[slot];
-    if (known) return router.push(`/banner?d=${known}${q}`);
+    // 이미 나눈 칸도 서버에 묻는다 — 다른 비율로 다시 그린 사본이면 서버가 그 칸 처음 그림으로 새로 나눈다 (무료, 2026-11-28 팀장 점검)
     const at = clock();
     setBusy({ row, at });
     setNow(at);

@@ -7,6 +7,25 @@ import { splitFullRes } from "@/lib/auto/fullResSplit";
 import { editPayload } from "@/components/auto-banner/splitEdit";
 import { claimSplitSlot, createDesign, designBodySchema, getDesign, releaseSplitSlot, slotImage } from "./designs";
 
+/** 시안 비율 ("3:4") → 가로/세로. 모르면 null */
+function aspectRatio(a: unknown): number | null {
+  const m = typeof a === "string" ? /^(\d{1,2}):(\d{1,2})$/.exec(a) : null;
+  return m ? Number(m[1]) / Number(m[2]) : null;
+}
+
+/**
+ * 사본이 아직 그 시안 칸 모습인지 (P-018 2026-11-28 팀장 점검): 수정 화면 "이 크기로 다시 그리기"로 판을 1:1 등으로 새로 그린 사본은
+ * 조각 없이 다른 비율 판 한 장이라, 무엇을 고칠까요?에서 3:4 시안을 고치러 들어오면 "처음 크기 · 정사각 1:1"로 열렸다.
+ * 판 비율이 시안 비율과 다르면 그 칸 처음 그림으로 새로 나눈다. 판이 없거나 비율을 모르면 그대로 쓴다
+ */
+export function copyMatchesSlot(layers: unknown, slotAspect: unknown): boolean {
+  const want = aspectRatio(slotAspect);
+  const plate = Array.isArray(layers) ? (layers as { id?: unknown; width?: unknown; height?: unknown }[]).find((l) => l?.id === "plate") : undefined;
+  const w = Number(plate?.width), h = Number(plate?.height);
+  if (!want || !(w > 0) || !(h > 0)) return true;
+  return Math.abs(Math.log(w / h / want)) < 0.02;
+}
+
 /**
  * 시안 칸 하나의 수정 화면 열기 (P-016 구조 4, 2026-11-28 대표 승인): 수정 모드 "무엇을 고칠까요?"와 디자인 화면 "수정하기"가 같이 쓴다.
  * - 이미 나눈 칸(원본 meta.full.edits[칸] 의 사본이 살아 있음) → 그 사본을 그대로 (나누지 않음, 무료)
@@ -17,17 +36,23 @@ import { claimSplitSlot, createDesign, designBodySchema, getDesign, releaseSplit
 export async function openSlotEdit(user: SessionUser, id: string, slot: number): Promise<{ copyId: string; charge: Charge | null; split: boolean }> {
   const d = await getDesign(user, id);
   if (d.mode !== "full") throw new HttpError(400, "invalid_request", "이 디자인은 수정 화면에서 바로 고쳐요.");
-  const full = (d.meta as { full?: { edits?: unknown; shopName?: unknown } } | undefined)?.full;
+  const full = (d.meta as { full?: { edits?: unknown; shopName?: unknown; aspect?: unknown } } | undefined)?.full;
   const edits = Array.isArray(full?.edits) ? [...(full.edits as unknown[])] : [];
   const known = edits[slot];
+  // 이미 나눈 칸: 사본이 아직 그 칸 모습이면 그대로, 다른 비율로 다시 그린 사본이면 처음 그림으로 새로 (이미 받은 칸이라 무료)
+  let stale = false;
   if (typeof known === "string" && /^[A-Za-z0-9_-]{6,40}$/.test(known)) {
     const snap = await db.collection("designs").doc(known).get();
-    if (snap.exists && snap.get("uid") === user.uid) return { copyId: known, charge: null, split: false };
+    if (snap.exists && snap.get("uid") === user.uid) {
+      if (copyMatchesSlot(snap.get("layers"), full?.aspect)) return { copyId: known, charge: null, split: false };
+      stale = true;
+    }
   }
   const saved = await slotImage(user, id, slot);
   if (!saved) throw new HttpError(404, "not_found", "이 시안 그림을 찾지 못했어요.");
   let charge: Charge | null = null;
-  const pay = await claimSplitSlot(user, id, slot);
+  // 칸마다 한 번 (splitSlots). 예전 사본이 있던 칸은 장부가 생기기 전에 받은 칸이어도 다시 받지 않는다
+  const pay = (await claimSplitSlot(user, id, slot)) && !stale;
   try {
     if (pay) charge = await chargeCredits(user, "split");
     const t0 = Date.now();
