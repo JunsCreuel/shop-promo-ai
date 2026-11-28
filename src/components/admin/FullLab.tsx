@@ -60,6 +60,9 @@ export function FullLab() {
   // 손님 화면과 같은 업종 규칙 · 한 번만 그리기 (2026-11-28 P-017: 시험 장수를 정확히)
   const [industryId, setIndustryId] = useState<IndustryId | "">("");
   const [oneTry, setOneTry] = useState(false);
+  // 고쳐 그리기 (2026-11-28 P-018 C13): 지금 결과 그림 + 그때 글·비율을 넘겨, 글·비율만 바꾸고 장면·글꼴·배치는 그대로
+  const [reviseOn, setReviseOn] = useState(false);
+  const [lastRun, setLastRun] = useState<{ image: string; texts: string[]; aspect: DraftAspect } | null>(null);
   const [palette, setPalette] = useState<DraftPaletteId>("cream");
   const [aspect, setAspect] = useState<DraftAspect>("1:1");
   const [layout, setLayout] = useState<DraftLayout>("left");
@@ -141,14 +144,16 @@ export function FullLab() {
     setBusy(true);
     setMsg(null);
     setResult(null);
+    const revise = reviseOn && lastRun ? { revise: lastRun } : {};
     try {
       await draw();
       const image = canvas.current!.toDataURL("image/jpeg", 0.92);
       const extra = { ...(PHOTO_LOOKS.includes(look) && photo ? { photo } : {}), ...(look === "studio" ? { bigWord: bigWord.trim() } : {}) };
-      const res = await fetch("/api/admin/lab", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ mode: "full", image, texts: draftTexts(d), art: "collage", aspect, layout, subject, industry, price: d.price.trim(), was: d.was.trim(), look, ...(industryId ? { industryId } : {}), oneTry, ...extra }) });
+      const res = await fetch("/api/admin/lab", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ mode: "full", image, texts: draftTexts(d), art: "collage", aspect, layout, subject, industry, price: d.price.trim(), was: d.was.trim(), look, ...(industryId ? { industryId } : {}), oneTry, ...revise, ...extra }) });
       const data = (await res.json().catch(() => null)) as ({ ok?: boolean; message?: string } & Partial<Result>) | null;
       if (!res.ok || !data?.ok || !data.image) return setMsg(data?.message ?? "만들지 못했어요.");
       setResult(data as Result);
+      setLastRun({ image: data.image, texts: draftTexts(d), aspect });
     } catch {
       setMsg("연결이 끊겼어요.");
     } finally {
@@ -216,6 +221,10 @@ export function FullLab() {
         <label className="flex items-center gap-2 text-sm text-muted">
           <input type="checkbox" checked={oneTry} onChange={(e) => setOneTry(e.target.checked)} />
           한 번만 그리기
+        </label>
+        <label className="flex items-center gap-2 text-sm text-muted">
+          <input type="checkbox" checked={reviseOn} disabled={!lastRun} onChange={(e) => setReviseOn(e.target.checked)} />
+          지금 결과를 고쳐 그리기 (글·비율만 바꿈)
         </label>
         <label className="text-sm text-muted">
           기법 배치: 주인공 그림 (투명 배경 PNG)

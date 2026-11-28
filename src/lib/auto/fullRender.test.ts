@@ -4,7 +4,7 @@ const create = vi.hoisted(() => vi.fn());
 vi.mock("./imageGen", () => ({ falClient: () => ({}), removeBackground: async () => null }));
 vi.mock("./analyze", () => ({ AUTO_MODEL: "test", getClient: () => ({ messages: { create } }), isAiConfigured: () => false }));
 
-import { FULL_ARTS, FULL_LAYOUT_HINTS, FULL_LOOKS, NO_OWN_COPY, checkTexts, fullPrompt, grainFor, priceProblems, repeatProblems } from "./fullRender";
+import { FULL_ARTS, FULL_LAYOUT_HINTS, FULL_LOOKS, NO_OWN_COPY, checkTexts, fullPrompt, grainFor, priceProblems, repeatProblems, revisePrompt } from "./fullRender";
 
 /** 2026-11-25 글자 검사 보강: 숫자 없는 엉터리 줄 · 지어낸 주소 (strayLines.ts) */
 describe("글자 검사: 사장님이 적지 않은 줄", () => {
@@ -500,5 +500,29 @@ describe("자유 디자인 (fit)", () => {
     expect(p).toContain("Never use for this kind of shop");
     expect(p).toContain('"반반 치킨"');
     expect(p).not.toContain("full-bleed photograph covers the entire poster");
+  });
+});
+
+/** P-018 C13 (2026-11-28 팀장 점검): 글 고치기 · 이 크기로 다시 그리기가 장면·글꼴·배치를 다 바꿈 → 예전 그림을 고쳐 그린다 */
+describe("고쳐 그리기 지시문", () => {
+  const prev = { image: "data:image/jpeg;base64,AAAA", texts: ["신메뉴 출시 기념", "돈코츠 라멘", "10,000원", "온면당 라멘"], aspect: "3:4" as const };
+  it("가격만 바꾸면: 다시 디자인하지 않고 바뀐 글만, 판·구도 그대로", () => {
+    const p = revisePrompt({ texts: ["신메뉴 출시 기념", "돈코츠 라멘", "9,000원", "온면당 라멘"], aspect: "3:4", price: "9,000원", revise: prev });
+    expect(p).toContain("Edit it, do not redesign it");
+    expect(p).toContain('Take out: "10,000원". Put in: "9,000원".');
+    expect(p).toContain("Keep the canvas and the framing exactly the same.");
+    expect(p).toContain('"9,000원" is the price. There is no original price');
+    expect(p).toContain(NO_OWN_COPY);
+    expect(p).toContain("do not add, remove or move any object, food, person or decoration");
+    expect(p).not.toMatch(/rough draft/);
+  });
+  it("비율만 바꾸면: 글은 그대로, 새 판에 맞춰 배경을 늘리고 글 덩어리만 조금 옮김", () => {
+    const p = revisePrompt({ texts: prev.texts, aspect: "1:1", price: "10,000원", revise: prev });
+    expect(p).toContain("Re-frame it for a square (1:1) canvas");
+    expect(p).toContain("Do not change any text.");
+    expect(revisePrompt({ texts: prev.texts, aspect: "16:9", revise: prev })).toContain("horizontal (16:9)");
+  });
+  it("띄어쓰기만 다른 글은 바뀐 글로 보지 않는다", () => {
+    expect(revisePrompt({ texts: ["신메뉴 출시기념", "돈코츠 라멘", "10,000원", "온면당 라멘"], aspect: "3:4", revise: prev })).toContain("Do not change any text.");
   });
 });

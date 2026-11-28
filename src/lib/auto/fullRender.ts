@@ -692,16 +692,52 @@ async function upload(dataUrl: string): Promise<string> {
  * 밑그림(data URL) → 한 장 전체를 다시 그린 그림. 글자가 틀리면 한 번 더 그리고, 마지막 결과와 대조 내용을 돌려준다.
  * photo (B) = 주인공으로 쓸 진짜 사진: 서버가 누끼를 따서(약 25원) 둘째 그림으로 넘긴다.
  */
+/**
+ * 고쳐 그리기 (2026-11-28 P-018 C13, 팀장 점검 "글 고치기 · 이 크기로 다시 그리기가 장면·글꼴·배치를 다 바꿈 — 가격만 바꾼 사장님은 그림이 바뀌었다고 느낌"):
+ * 그 시안의 예전 완성 그림과 그때 넣은 글. 있으면 새 밑그림 대신 예전 그림을 고친다 (그림 모델 요금은 결과 한 장 기준이라 원가 같음).
+ */
+export type Revise = { image: string; texts: string[]; aspect?: FullAspect };
+
+/** 고쳐 그리기 지시문 (순수 계산): 다시 디자인하지 않고 바뀐 글 · 비율만 바꾼다. 글자 검사는 새 글로 그대로 */
+export function revisePrompt(input: { texts: string[]; aspect: FullAspect; price?: string; was?: string; revise: Revise }): string {
+  const q = (t: string) => `"${t.replace(/"/g, "'")}"`;
+  const key = (t: string) => t.replace(/\s+/g, "");
+  const nextKeys = new Set(input.texts.map(key));
+  const prevKeys = new Set(input.revise.texts.map(key));
+  const gone = input.revise.texts.filter((t) => !nextKeys.has(key(t)));
+  const added = input.texts.filter((t) => !prevKeys.has(key(t)));
+  const reframe = Boolean(input.revise.aspect) && input.revise.aspect !== input.aspect;
+  const orient = (a: FullAspect) => (a === "16:9" ? "horizontal" : a === "1:1" ? "square" : "vertical");
+  const price = input.price ?? "";
+  const was = input.was ?? "";
+  return [
+    "The image is a finished Korean promotional poster. Edit it, do not redesign it: keep the same photograph and scene, the same hero product and its position, the same colors, the same typography (typefaces, weights, sizes, effects) and the same layout and decorations.",
+    reframe
+      ? `Re-frame it for a ${orient(input.aspect)} (${input.aspect}) canvas: keep every element and its look the same; extend the background naturally and move the text blocks only as much as needed so nothing is cropped, squeezed or stretched. ${FORMAT_RULES[input.aspect] ?? ""}`.trim()
+      : "Keep the canvas and the framing exactly the same.",
+    gone.length || added.length
+      ? `Change only these texts. Take out: ${gone.length ? gone.map(q).join(", ") : "nothing"}. Put in: ${added.length ? added.map(q).join(", ") : "nothing"}. Each new text goes where the text it replaces was, in the same typeface, size and color.`
+      : "Do not change any text.",
+    `The poster must contain these texts, each exactly once, with every Korean letter and number EXACTLY as given: ${input.texts.map(q).join(", ")}. Never print any other text or phrase twice.`,
+    price ? `${q(price)} is the price.${was ? ` ${q(was)} is the original price, shown smaller with a strike-through line; never draw a line through ${q(price)}. ${STRIKE_RULE}` : " There is no original price: no strike-through line anywhere and no second price."}` : "",
+    NO_OWN_COPY,
+    "Change nothing else: do not add, remove or move any object, food, person or decoration, and add no other words, numbers, logos or watermarks.",
+  ]
+    .filter(Boolean)
+    .join("\n");
+}
+
 /** once = 사장님이 적은 줄 (한 번만 나와야 함, repeatProblems) */
 /** oneTry = 검사에서 떨어져도 다시 그리지 않는다 (관리자 시험에서 장수를 정확히 세려고, 2026-11-28 P-017) */
-export async function fullRender(input: FullPromptInput & { image: string; photo?: string; once?: string[]; oneTry?: boolean }): Promise<FullResult & { prompt: string }> {
+/** revise = 고쳐 그리기 (P-018 C13): 새 밑그림·사진 대신 그 시안의 예전 그림을 고친다 */
+export async function fullRender(input: FullPromptInput & { image: string; photo?: string; once?: string[]; oneTry?: boolean; revise?: Revise }): Promise<FullResult & { prompt: string }> {
   const look = input.look ?? "now";
-  const usePhoto = Boolean(input.photo) && PHOTO_LOOKS.includes(look);
+  const usePhoto = !input.revise && Boolean(input.photo) && PHOTO_LOOKS.includes(look);
   // 사진 먼저 장면 사진은 배경을 지우지 않는다 (2026-11-25)
   const hero = usePhoto ? (input.photoScene ? (input.photo as string) : ((await removeBackground(input.photo as string)) ?? (input.photo as string))) : null;
-  // F(밑그림 없이)는 그림을 넘기지 않는다
-  const srcs = look === "nodraft" ? [] : await Promise.all([upload(input.image), ...(hero ? [upload(hero)] : [])]);
-  const prompt = fullPrompt({ ...input, heroPhoto: Boolean(hero) });
+  // F(밑그림 없이)는 그림을 넘기지 않는다 · 고쳐 그리기는 예전 그림 한 장만
+  const srcs = input.revise ? [await upload(input.revise.image)] : look === "nodraft" ? [] : await Promise.all([upload(input.image), ...(hero ? [upload(hero)] : [])]);
+  const prompt = input.revise ? revisePrompt({ ...input, revise: input.revise }) : fullPrompt({ ...input, heroPhoto: Boolean(hero) });
   const canCheck = isAiConfigured();
   const extra = hero ? { heroUsed: hero } : {};
   let last: FullResult | null = null;
