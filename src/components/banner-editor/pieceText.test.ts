@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { fontForStyle, fontSizeFor, inkOf, isPieceStyle, replaceTexts, swapField, textWidthFor, weightFor } from "./pieceText";
+import { fontForStyle, fontSizeFor, inkOf, isPieceStyle, replaceTexts, snapToDrawn, swapField, textWidthFor, weightFor } from "./pieceText";
 
 // P-025 ③ 그림 속 글자 → 고칠 수 있는 글자 층
 describe("pieceText", () => {
@@ -53,6 +53,20 @@ describe("pieceText", () => {
     expect(swapField("7,000원", [{ old: "점심 특가 7,000원", now: "점심 특가 6,500원" }])).toBe("6,500원");
     expect(swapField("솥골식당", changes)).toBe("솥골식당");
     expect(swapField("", changes)).toBe("");
+  });
+
+  // 2026-11-29 운영 확인: 예전 사본 글 읽기가 "오뎅탕"을 "오뎀탕"으로 읽었다
+  it("읽은 글을 그 시안을 그린 글에 맞춤: 잘못 읽은 글자 · 줄 바꿈", () => {
+    const drawn = ["동네 신장개업 · 맛보기", "오픈이벤트", "오뎅탕 맛보기", "2,000원", "즈유"];
+    expect(snapToDrawn("오픈이벤트 오뎀탕 맛보기", drawn)).toBe("오픈이벤트\n오뎅탕 맛보기");
+    expect(snapToDrawn("오픈이벤트\n오뎀탕 맛보기", drawn)).toBe("오픈이벤트\n오뎅탕 맛보기");
+    expect(snapToDrawn("동네 신장개업·맛보기", drawn)).toBe("동네 신장개업 · 맛보기");
+  });
+
+  it("숫자가 다르거나 많이 다르면 맞추지 않음", () => {
+    expect(snapToDrawn("3,000원", ["2,000원", "15,000원"])).toBe("3,000원");
+    expect(snapToDrawn("전혀 다른 글", ["오뎅탕 맛보기"])).toBe("전혀 다른 글");
+    expect(snapToDrawn("오뎅탕 맛보기", [])).toBe("오뎅탕 맛보기");
   });
 
   it("다시 그릴 글: 못 찾은 조각은 넣지 않고 세기만, 안 바뀐 조각은 그대로", () => {

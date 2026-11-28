@@ -70,6 +70,54 @@ export function weightFor(density: number): "400" | "700" | "800" {
 
 const norm = (s: string) => s.replace(/\s+/g, "");
 
+/** 두 글이 얼마나 같은지 (0~1, 띄어쓰기 빼고 편집 거리) */
+function likeness(a: string, b: string): number {
+  const x = [...norm(a)];
+  const y = [...norm(b)];
+  if (!x.length || !y.length) return 0;
+  let prev = Array.from({ length: y.length + 1 }, (_, j) => j);
+  for (let i = 1; i <= x.length; i++) {
+    const cur = [i];
+    for (let j = 1; j <= y.length; j++) cur[j] = Math.min(prev[j] + 1, cur[j - 1] + 1, prev[j - 1] + (x[i - 1] === y[j - 1] ? 0 : 1));
+    prev = cur;
+  }
+  return 1 - prev[y.length] / Math.max(x.length, y.length);
+}
+const digits = (s: string) => s.replace(/\D/g, "");
+/** 이만큼 같으면 그린 글로 맞춘다 (한 글자 잘못 읽은 것 · 띄어쓰기 · 줄 바꿈) */
+const SNAP_LIKENESS = 0.75;
+
+/**
+ * 읽은 글을 그 시안을 그린 글(meta.full.drawn)에 맞춘다 (P-025 2026-11-29 운영 확인: 예전 사본 글 읽기가 "오뎅탕"을 "오뎀탕"으로 읽었다 —
+ * 사장님 글을 우리가 틀리게 넣으면 안 된다). 그림은 글자 검사를 통과했으니 그린 글이 그림 속 글과 같다.
+ * 1) 조각 글 전체 ≈ 그린 글의 이어진 1~3줄 → 그 줄들 (줄 바꿈도 그린 글대로) 2) 아니면 줄마다 가장 가까운 그린 줄.
+ * 숫자가 다르면 맞추지 않는다 (가격을 다른 줄 값으로 바꾸지 않게). 못 맞추면 읽은 그대로
+ */
+export function snapToDrawn(text: string, drawn: string[]): string {
+  const lines = drawn.map((s) => s.trim()).filter(Boolean);
+  if (!text.trim() || !lines.length) return text;
+  const fits = (a: string, b: string) => digits(a) === digits(b) && likeness(a, b) >= SNAP_LIKENESS;
+  let best: { score: number; out: string } | null = null;
+  for (let i = 0; i < lines.length; i++) {
+    for (let k = 1; k <= 3 && i + k <= lines.length; k++) {
+      const win = lines.slice(i, i + k);
+      const joined = win.join("\n");
+      if (!fits(text, joined)) continue;
+      const score = likeness(text, joined);
+      if (!best || score > best.score) best = { score, out: joined };
+    }
+  }
+  if (best) return best.out;
+  return text
+    .split("\n")
+    .map((ln) => {
+      let pick: { score: number; line: string } | null = null;
+      for (const d of lines) if (fits(ln, d) && (!pick || likeness(ln, d) > pick.score)) pick = { score: likeness(ln, d), line: d };
+      return pick ? pick.line : ln;
+    })
+    .join("\n");
+}
+
 /**
  * 주문 칸 값(가격 · 정가 · 가게 이름)을 바꾼 글에 맞춰 (글자 검사가 예전 값을 찾지 않게).
  * 조각 글의 같은 줄끼리 짝지어: 그 줄이 값과 같으면 바뀐 줄, 값이 줄 안에 있으면 앞뒤 글을 떼고 남은 부분. 못 찾으면 그대로

@@ -33,7 +33,7 @@ import { useRouter } from "next/navigation";
 import { HOME_HREF } from "@/config/site";
 import { Logo } from "@/components/ui/Logo";
 import { loadDesign, saveDesign } from "../auto-banner/designsClient";
-import { PIECE_LINE_HEIGHT, fontForStyle, fontSizeFor, inkOf, isPieceStyle, replaceTexts, swapField, textWidthFor, weightFor, type PieceStyle } from "./pieceText";
+import { PIECE_LINE_HEIGHT, fontForStyle, fontSizeFor, inkOf, isPieceStyle, replaceTexts, snapToDrawn, swapField, textWidthFor, weightFor, type PieceStyle } from "./pieceText";
 import { fullJobFromDesign } from "../auto-banner/fullSave";
 import { fullRenderBody } from "../auto-banner/fullBody";
 import type { SplitSource } from "../auto-banner/splitEdit";
@@ -216,6 +216,8 @@ export default function BannerEditor({
   const [pieceTexts, setPieceTexts] = useState<Record<string, { text: string; style: PieceStyle | null }>>({});
   const [converting, setConverting] = useState<string | null>(null);
   const [textMsg, setTextMsg] = useState<string | null>(null);
+  // 그 시안을 그린 글 (원본 meta.full.drawn[칸]) — 읽은 글을 맞출 기준
+  const [drawnLines, setDrawnLines] = useState<string[]>([]);
   const [siblings, setSiblings] = useState<number[]>([]);
   // 나눈 디자인의 처음 크기 (크기 목록 맨 위 "처음 크기", P-018 B7 — 예전엔 돌아갈 길이 되돌리기뿐)
   const [origin, setOrigin] = useState<BannerSize | null>(null);
@@ -526,11 +528,13 @@ export default function BannerEditor({
       }
     }
     if (!info.text) return setTextMsg("이 조각에서 글자를 찾지 못했어요.");
+    // 읽은 글을 그 시안을 그린 글에 맞춘다 (운영 확인: "오뎅탕"을 "오뎀탕"으로 읽었다 — 사장님 글을 틀리게 넣지 않게)
+    const text = snapToDrawn(info.text, drawnLines);
     const ink = await inkFromImage(l.src).catch(() => ({ color: "#191f28", density: 0.3 }));
-    const fs = fontSizeFor(l.height, info.text.split("\n").length);
-    const w = Math.max(Math.round(l.width), textWidthFor(info.text, fs));
+    const fs = fontSizeFor(l.height, text.split("\n").length);
+    const w = Math.max(Math.round(l.width), textWidthFor(text, fs));
     const tid = `text-${Date.now()}`;
-    const t: TextLayer = { id: tid, kind: "text", text: info.text, x: Math.round(l.x + l.width / 2 - w / 2), y: Math.round(l.y), width: w, fontSize: fs, fontWeight: weightFor(ink.density), fill: ink.color, align: "center", font: fontForStyle(info.style ?? undefined), lineHeight: PIECE_LINE_HEIGHT, ...(l.rotation ? { rotation: l.rotation } : {}), from: { piece: id, text: info.text } };
+    const t: TextLayer = { id: tid, kind: "text", text, x: Math.round(l.x + l.width / 2 - w / 2), y: Math.round(l.y), width: w, fontSize: fs, fontWeight: weightFor(ink.density), fill: ink.color, align: "center", font: fontForStyle(info.style ?? undefined), lineHeight: PIECE_LINE_HEIGHT, ...(l.rotation ? { rotation: l.rotation } : {}), from: { piece: id, text } };
     flushHistory();
     setLayers((prev) => prev.map((x) => (x.id === id ? t : x)));
     setSelectedId(tid);
@@ -826,7 +830,11 @@ export default function BannerEditor({
       const sid = (d.meta as { source?: { designId?: unknown } } | null | undefined)?.source?.designId;
       if (typeof sid === "string")
         void loadDesign(sid).then((p) => {
-          const pf = (p?.meta as { full?: { aspect?: unknown; sizes?: unknown } } | null | undefined)?.full;
+          const pf = (p?.meta as { full?: { aspect?: unknown; sizes?: unknown; drawn?: unknown } } | null | undefined)?.full;
+          // 그 시안을 그린 글 (그림 속 글자를 읽은 글을 맞출 기준, P-025)
+          const drawnSlot = (d.meta as { source?: { slot?: unknown } } | null | undefined)?.source?.slot;
+          const dl = Array.isArray(pf?.drawn) && typeof drawnSlot === "number" ? (pf.drawn as unknown[])[drawnSlot] : null;
+          if (alive && Array.isArray(dl)) setDrawnLines(dl.filter((x): x is string => typeof x === "string").slice(0, 18));
           // 같은 디자인의 다른 시안 (편집기 위 "시안 1 · 시안 2", P-025)
           if (alive) setSiblings((p?.pages ?? []).flatMap((pg, i) => (typeof (pg.layers?.[0] as { src?: unknown } | undefined)?.src === "string" ? [i] : [])));
           const a = pf?.aspect;
