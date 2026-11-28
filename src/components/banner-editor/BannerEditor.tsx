@@ -508,7 +508,9 @@ export default function BannerEditor({
   // 원본 크기로 나눈 디자인의 배경 판 (수정 화면). 물건 떼기는 2026-11-28 대표 결정으로 손님 화면에서 뺌 (P-016, 서버 /api/auto/detach 는 관리자만)
   const plate = layers.find((l) => l.id === "plate" && l.kind === "image" && l.locked) as (Layer & { kind: "image"; src: string | null }) | undefined;
   // 나눈 디자인(그림 AI 로 그린 새 홍보물)에는 코드 템플릿을 보이지 않는다 — 고르면 그린 디자인이 코드 틀로 바뀜 (2026-11-25 팀장 결정, P-001 #25)
-  const panels = plate ? PANELS.filter((p) => p.id !== "template") : PANELS;
+  // 판 있는 디자인의 수정 메뉴 = 글자 넣기 · 사진 더 넣기 · 크기 바꾸기 셋 (P-016 2026-11-28 대표 승인 "추천대로").
+  // 템플릿은 그린 디자인을 코드 틀로 바꿔서(P-001 #25), 배경 색은 판에 가려 여백에서만 보여서 뺌
+  const panels = plate ? PANELS.filter((p) => p.id !== "template" && p.id !== "background").map((p) => (p.id === "photo" ? { ...p, label: "사진 더 넣기" } : p)) : PANELS;
   // 버튼 꼬리 "· 1번 사용" (손님 화면 단위 = 이용 횟수, 관리자는 안 붙임)
   const usedTail = (what: string) => (unlimited ? "" : ` · ${what} 사용`);
   function addTextPreset(p: Partial<TextLayer>) {
@@ -715,7 +717,8 @@ export default function BannerEditor({
                   사진 올리기
                 </button>
                 <div className="grid grid-cols-2 gap-2">
-                  {[...new Set(layers.flatMap((l) => (l.kind === "image" && l.src ? [l.src] : [])))].map((src) => (
+                  {/* 판 있는 디자인은 판·나눈 조각(obj-)을 빼고 올린 사진만 */}
+                  {[...new Set(layers.flatMap((l) => (l.kind === "image" && l.src && !(plate && (l.id === "plate" || l.id.startsWith("obj-"))) ? [l.src] : [])))].map((src) => (
                     <button
                       key={src.slice(-40)}
                       onClick={() => {
