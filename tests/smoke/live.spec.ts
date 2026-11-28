@@ -35,6 +35,14 @@ test.describe("로그인 없이", () => {
     expect(img.status()).toBe(200);
   });
 
+  // 2026-11-28 대표 목록: 탭 아이콘 · 검색 로봇 안내가 404 였음
+  test("탭 아이콘 · robots.txt", async ({ request }) => {
+    for (const p of ["/favicon.ico", "/icon.png"]) expect((await request.get(p)).status(), p).toBe(200);
+    const robots = await request.get("/robots.txt");
+    expect(robots.status()).toBe(200);
+    expect(await robots.text()).toContain("Disallow: /admin");
+  });
+
   // P-013 ① (2026-11-26 대표 승인 P-012 ③): 만들기 1·2단계는 로그인 없이, "만들기"를 누를 때 로그인
   test("만들기 화면은 로그인 없이 1단계가 열림", async ({ page }) => {
     await open(page, "/create");
