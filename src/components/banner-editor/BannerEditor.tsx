@@ -758,10 +758,28 @@ export default function BannerEditor({
   const backId = source?.designId ?? designIdRef.current;
   const backHref = backId ? `/designs/${backId}/edit${source ? `?slot=${source.slot}` : ""}` : "/designs";
   const doneHref = backId ? `/designs/${backId}` : "/designs";
+  const [finishing, setFinishing] = useState(false);
   async function finish() {
-    if (saveState === "saving" || saving) return;
-    const r = await saveNow();
-    if (r || !designIdRef.current) router.push(doneHref);
+    if (saveState === "saving" || saving || finishing) return;
+    setFinishing(true);
+    try {
+      const r = await saveNow();
+      if (!r && designIdRef.current) return;
+      // 새 홍보물 시안의 사본이면 고친 모습을 원본 시안 칸에 (P-016 구조 4 · 2-2 안 A). 다른 크기로 바꿨으면 칸 비율과 달라 사본에만 둔다
+      if (source && plate && origin && ratioGap(size, origin) < 0.01) {
+        setSelectedId(null);
+        await new Promise((res) => requestAnimationFrame(() => requestAnimationFrame(res)));
+        const stage = stageRef.current;
+        const blob = stage ? ((await stage.toBlob({ pixelRatio: 1 / scale, mimeType: "image/jpeg", quality: 0.92 })) as Blob | null) : null;
+        if (blob) {
+          const res = await fetch(`/api/designs/${source.designId}/edited`, { method: "PUT", headers: { "content-type": "application/json" }, body: JSON.stringify({ slot: source.slot, image: await blobToDataUrl(blob) }) }).catch(() => null);
+          if (!res?.ok) return setDlMsg("고친 모습을 저장하지 못했어요. 다시 눌러 주세요.");
+        }
+      }
+      router.push(doneHref);
+    } finally {
+      setFinishing(false);
+    }
   }
   const saveText = saveState === "saving" ? "저장 중…" : saveState === "saved" ? "내 디자인에 저장됨" : saveState === "error" ? "저장하지 못했어요" : "";
 
@@ -806,8 +824,8 @@ export default function BannerEditor({
           {dlMsg && <span className="hidden text-xs text-danger md:inline">{dlMsg}</span>}
           {saveRetry}
           {(designIdRef.current || canUndo.undo) && (
-            <button type="button" onClick={() => void finish()} disabled={saveState === "saving" || saving} className="press inline-flex h-10 shrink-0 items-center whitespace-nowrap rounded-btn border border-line px-3 text-sm font-semibold text-ink hover:bg-subtle disabled:text-muted">
-              완료
+            <button type="button" onClick={() => void finish()} disabled={saveState === "saving" || saving || finishing} className="press inline-flex h-10 shrink-0 items-center whitespace-nowrap rounded-btn border border-line px-3 text-sm font-semibold text-ink hover:bg-subtle disabled:text-muted">
+              {finishing ? "저장 중…" : "완료"}
             </button>
           )}
           <DownloadMenu

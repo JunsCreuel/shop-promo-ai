@@ -57,6 +57,8 @@ export type FullJob = {
   edits?: (string | null)[];
   /** 수정 1번을 이미 받은 시안 칸 (서버 장부, 다시 그린 칸을 다시 나눠도 무료 — P-018 A2) */
   splitPaid?: number[];
+  /** 칸마다 고친 모습 그림 (수정 화면 [완료], P-016 구조 4). 있으면 그 칸은 고친 모습으로 보이고 받아진다 */
+  edited?: (string | null)[];
   /** ③ 지금까지 보여 준 칸 수 (다시 열었을 때, 없으면 전부) */
   shown?: number;
   /** 쿠폰 기한 (지나면 "2개 더"가 크레딧) */
@@ -101,7 +103,7 @@ export function FullResults({ job, saved, unlimited = false, initialFix, onCredi
       if (!images.some(Boolean)) return;
       const first = images.find(Boolean) as string;
       const thumb = await thumbOf(first).catch(() => undefined);
-      const res = await saveDesign(designId.current, fullDesignPayload({ ...job, draft: text.current.draft, edits: edits.current, shown: cur.filter((x) => x.status !== "wait").length }, images, thumb));
+      const res = await saveDesign(designId.current, fullDesignPayload({ ...job, draft: text.current.draft, edits: edits.current, edited: editedRef.current, shown: cur.filter((x) => x.status !== "wait").length }, images, thumb));
       if (!res) return;
       designId.current = res.id;
       rememberShop();
@@ -132,6 +134,16 @@ export function FullResults({ job, saved, unlimited = false, initialFix, onCredi
   // 한 번 연 장은 저장된 편집 디자인을 바로 연다 (다시 나누지 않음). 나눈 뒤 저장만 실패하면 다시 눌렀을 때 나눈 것을 다시 쓴다 (크레딧 두 번 안 씀)
   const router = useRouter();
   const edits = useRef<(string | null)[]>(job.edits ? [...job.edits] : []);
+  // 고친 모습 (수정 화면 [완료]). 화면에 보이는 그림 = 고친 모습이 있으면 그것, 없으면 처음 그림 (P-016 구조 4 · 2-2 안 A)
+  const [edited, setEditedState] = useState<(string | null)[]>(() => [...(job.edited ?? [])]);
+  const editedRef = useRef(edited);
+  const setEdited = (i: number, v: string | null) => {
+    const next = [...editedRef.current];
+    while (next.length <= i) next.push(null);
+    next[i] = v;
+    editedRef.current = next;
+    setEditedState(next);
+  };
   // 수정 1번을 이미 받은 칸 (서버 장부와 같게, 버튼 꼬리 "수정 1번 사용"을 붙일지만 정함 — 빼는 건 서버가 정한다)
   const splitPaid = useRef(new Set<number>([...(job.splitPaid ?? []), ...(job.edits ?? []).flatMap((e, i) => (e ? [i] : []))]));
   const splitCache = useRef<Record<number, SplitResultLike>>({});
@@ -248,6 +260,8 @@ export function FullResults({ job, saved, unlimited = false, initialFix, onCredi
         edits.current[i] = null;
         delete splitCache.current[i];
       }
+      // 새 그림이면 예전 그림을 고친 모습은 버린다
+      if (!first && editedRef.current[i]) setEdited(i, null);
       persist();
     } catch {
       if (live.current !== job.id) return;
@@ -309,6 +323,13 @@ export function FullResults({ job, saved, unlimited = false, initialFix, onCredi
     void draw(i, look, false, false, false);
   }
 
+  async function restoreFirst(i: number) {
+    if (!designId.current) return;
+    const res = await fetch(`/api/designs/${designId.current}/edited`, { method: "PUT", headers: { "content-type": "application/json" }, body: JSON.stringify({ slot: i, clear: true }) }).catch(() => null);
+    if (!res?.ok) return setEditMsg("되돌리지 못했어요. 다시 눌러 주세요.");
+    setEdited(i, null);
+  }
+
   function countView(i: number) {
     if (countPickOnUse(chosen, slots[i]?.status)) pick(i);
   }
@@ -316,8 +337,8 @@ export function FullResults({ job, saved, unlimited = false, initialFix, onCredi
   async function download(i: number) {
     const s = slots[i];
     if (!s?.image) return;
-    // 무료 체험 그림은 서버가 이미 표시를 박았다 (화면에서 다시 얹지 않음)
-    const blob = await blobFrom(s.image);
+    // 무료 체험 그림은 서버가 이미 표시를 박았다 (화면에서 다시 얹지 않음). 고친 모습이 있으면 그것을
+    const blob = await blobFrom(edited[i] ?? s.image);
     const name = `${job.shopName || "promo"}-${LOOK_INFO[s.look].name}${job.watermark ? "-preview" : ""}.jpg`.replace(/\s+/g, "-");
     await save([{ blob, name }]);
   }
@@ -354,7 +375,7 @@ export function FullResults({ job, saved, unlimited = false, initialFix, onCredi
           <div className="mx-auto max-w-[440px]">
             {ready ? (
               // eslint-disable-next-line @next/next/no-img-element -- 서버가 준 그림 (data URL), 고른 시안 크게
-              <img src={sel.image ?? ""} alt={`${LOOK_INFO[sel.look].name} 디자인 크게 보기`} className="block w-full rounded-print bg-white shadow-object" />
+              <img src={(view !== null ? edited[view] : null) ?? sel.image ?? ""} alt={`${LOOK_INFO[sel.look].name} 디자인 크게 보기`} className="block w-full rounded-print bg-white shadow-object" />
             ) : sel.status === "loading" ? (
               <span className={`flex w-full ${ASPECT_CLASS[job.aspect]} animate-pulse items-center justify-center rounded-print bg-white text-sm text-muted shadow-object`}>{`${LOOK_INFO[sel.look].name} 작업 중…`}</span>
             ) : (
@@ -387,7 +408,7 @@ export function FullResults({ job, saved, unlimited = false, initialFix, onCredi
                 >
                   {s.status === "done" && s.image ? (
                     // eslint-disable-next-line @next/next/no-img-element -- 서버가 준 그림 (data URL)
-                    <img src={s.image} alt="" className={`block w-full ${ASPECT_CLASS[job.aspect]} object-cover`} />
+                    <img src={edited[i] ?? s.image} alt="" className={`block w-full ${ASPECT_CLASS[job.aspect]} object-cover`} />
                   ) : s.status === "loading" ? (
                     <span className={`block w-full ${ASPECT_CLASS[job.aspect]} animate-pulse bg-line-soft`} />
                   ) : (
@@ -486,6 +507,12 @@ export function FullResults({ job, saved, unlimited = false, initialFix, onCredi
             <p className="text-sm text-danger" role="alert">
               {editMsg}
             </p>
+          )}
+          {/* 고친 모습이면 처음 그림으로 되돌리기 (고친 사본은 남아 다시 수정하기로 이어 고칠 수 있음) */}
+          {ready && view !== null && edited[view] && !fixing && (
+            <button type="button" onClick={() => void restoreFirst(view)} className="press -ml-1 inline-flex min-h-11 items-center rounded-btn px-1 text-left text-sm font-semibold text-body hover:text-ink">
+              처음 그림으로
+            </button>
           )}
           {redo}
         </section>

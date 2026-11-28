@@ -299,6 +299,33 @@ export async function slotImage(user: SessionUser, id: string, slot: number): Pr
   return readAsset(user, id, name);
 }
 
+/**
+ * 고친 시안 그림 (P-016 구조 4 · 2-2 안 A, 2026-11-28 대표 승인 "원본 시안 칸을 고친 모습으로"): 수정 화면 [완료] 때 그 사본을 한 장으로 합친 그림을
+ * 원본 디자인의 저장소에 두고 meta.full.edited[칸] 에 주소를 적는다. 처음 그림(pages[칸])은 그대로 두어 "처음 그림으로" 되돌릴 수 있다.
+ * buf 가 null 이면 그 칸을 처음 그림으로 (주소만 지움).
+ */
+export async function setSlotEdited(user: SessionUser, id: string, slot: number, buf: Buffer | null): Promise<string | null> {
+  const d = await ownDoc(user, id);
+  if (d.mode !== "full") throw new HttpError(400, "invalid_request", "새 홍보물에서만 쓸 수 있어요.");
+  if (!(d.pages?.[slot] ?? (slot === 0 ? d.layers : null))) throw new HttpError(404, "not_found", "이 시안을 찾을 수 없어요.");
+  let url: string | null = null;
+  if (buf) {
+    if (buf.length > MAX_ASSET_BYTES) throw new HttpError(413, "invalid_request", "그림이 너무 커요.");
+    const name = `${createHash("sha256").update(buf).digest("hex").slice(0, 16)}.jpg`;
+    await bucket.file(assetPath(user.uid, id, name)).save(buf, { contentType: "image/jpeg", resumable: false, metadata: { cacheControl: "private, max-age=31536000" } });
+    url = assetUrl(id, name);
+  }
+  const ref = db.collection(COL).doc(id);
+  await db.runTransaction(async (tx) => {
+    const cur = (await tx.get(ref)).get("meta.full.edited");
+    const edited: (string | null)[] = Array.isArray(cur) ? cur.map((e) => (typeof e === "string" ? e : null)) : [];
+    while (edited.length <= slot) edited.push(null);
+    edited[slot] = url;
+    tx.update(ref, { "meta.full.edited": edited, updatedAt: new Date().toISOString() });
+  });
+  return url;
+}
+
 export async function saveHq(user: SessionUser, id: string, name: string, buf: Buffer, alpha = false): Promise<string> {
   const hq = hqName(name, alpha);
   await bucket.file(assetPath(user.uid, id, hq)).save(buf, { contentType: alpha ? "image/png" : "image/jpeg", resumable: false, metadata: { cacheControl: "private, max-age=31536000" } });

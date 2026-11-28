@@ -45,6 +45,16 @@ describe("새 홍보물 저장", () => {
     expect(back?.saved).toEqual([IMG, null, IMG, IMG]);
     expect(back?.job).toMatchObject({ sizeId: "a2", aspect: "3:4", looks: job.looks, draft: job.draft, bigWord: "CROISSANT", ticket: null, photo: null, designId: "d1" });
   });
+  // P-016 구조 4 (2026-11-28 대표 승인 "원본 시안 칸을 고친 모습으로"): 수정 화면 [완료] 때 고친 모습을 칸마다
+  it("고친 모습을 칸마다 기억한다, 이 디자인 저장소 주소만", () => {
+    const own = "/api/designs/d1/asset/0123456789abcdef.jpg";
+    const p = fullDesignPayload({ ...job, edited: [null, own] }, [IMG, IMG]);
+    const back = fullJobFromDesign({ id: "d1", title: p.title, sizeId: p.sizeId, style: "", mode: p.mode, background: "#ffffff", layers: p.layers, pages: p.pages, meta: p.meta });
+    expect(back?.job.edited).toEqual([null, own]);
+    const bad = { ...p.meta, full: { ...(p.meta?.full as object), edited: ["/api/designs/other/asset/0123456789abcdef.jpg", "https://evil.example/x.jpg"] } };
+    expect(fullJobFromDesign({ id: "d1", title: "", sizeId: p.sizeId, style: "", mode: p.mode, background: "#fff", layers: p.layers, pages: p.pages, meta: bad })?.job.edited).toEqual([null, null]);
+    expect(JSON.stringify(fullDesignPayload(job, [IMG]).meta)).not.toContain("edited");
+  });
   it("수정으로 연 편집 디자인을 장마다 기억한다 (다시 열어도 다시 나누지 않게), 이상한 값은 버림", () => {
     const p = fullDesignPayload({ ...job, edits: [null, "editAbc123", null, null] }, [IMG, IMG, IMG, IMG]);
     const back = fullJobFromDesign({ id: "d1", title: p.title, sizeId: p.sizeId, style: "", mode: p.mode, background: "#ffffff", layers: p.layers, pages: p.pages, meta: p.meta });

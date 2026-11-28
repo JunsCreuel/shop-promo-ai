@@ -22,12 +22,12 @@ export default async function DesignEditPage({ params, searchParams }: PageProps
   if (d.mode === "blog") redirect(`/create/blog?d=${d.id}`);
   const credits = await getCreditStatus(user).catch(() => null);
   const unlimited = Boolean(credits?.unlimited);
-  const full = d.mode === "full" ? ((d.meta as { full?: { edits?: unknown } } | undefined)?.full ?? {}) : null;
+  const full = d.mode === "full" ? ((d.meta as { full?: { edits?: unknown; edited?: unknown } } | undefined)?.full ?? {}) : null;
   const pages = d.pages?.length ? d.pages : [{ background: d.background, layers: d.layers }];
-  const images = pages.map((p) => {
-    const src = (p.layers[0] as { src?: unknown } | undefined)?.src;
-    return typeof src === "string" && src.startsWith(`/api/designs/${d.id}/asset/`) ? src : null;
-  });
+  const own = (src: unknown) => (typeof src === "string" && src.startsWith(`/api/designs/${d.id}/asset/`) ? src : null);
+  // 고친 모습이 있으면 그 그림 (P-016 구조 4)
+  const edited = full && Array.isArray(full.edited) ? full.edited : [];
+  const images = pages.map((p, i) => own(edited[i]) ?? own((p.layers[0] as { src?: unknown } | undefined)?.src));
   const edits = full && Array.isArray(full.edits) ? full.edits.map((e) => (typeof e === "string" ? e : null)) : [];
   const want = Number(typeof slot === "string" ? slot : NaN);
   return (
