@@ -52,6 +52,12 @@ describe("가격 줄 지시·검사", () => {
     expect(noWas).toContain("breaks out above the band's top edge");
   });
 
+  it("풀 사진은 가격 자리를 한 곳만 준다: 위 글 묶음에 가격을 넣지 않음 (2026-11-28 닭볶음탕 29,000원 두 번)", () => {
+    const p = fullPrompt({ texts: ["얼큰 닭볶음탕", "2인 한 냄비", "29,000원", "골목집"], art: "collage", subject: "", industry: "Korean restaurant", aspect: "3:4", look: "bleed", price: "29,000원", was: "" });
+    expect(p).not.toContain("The texts sit directly on the photograph");
+    expect(p).toContain("The price is not in that group: it appears only once, large and clean near the product.");
+  });
+
   it("배치마다 주인공 자리를 알려 준다 (없으면 왼쪽 글)", () => {
     expect(fullPrompt({ texts, art: "collage", subject: "", industry: "", aspect: "1:1", layout: "split" })).toContain(FULL_LAYOUT_HINTS.split);
     expect(fullPrompt({ texts, art: "collage", subject: "", industry: "", aspect: "1:1" })).toContain(FULL_LAYOUT_HINTS.left);
