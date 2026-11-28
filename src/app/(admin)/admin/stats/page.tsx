@@ -23,6 +23,7 @@ export const dynamic = "force-dynamic";
 
 const ACTION_LABEL: Record<string, string> = {
   clarify: "비서 질문",
+  understand: "문답 읽기",
   fill: "사진으로 내용 채우기",
   analyze: "새 디자인",
   design: "매장 배너형 설계",
@@ -148,6 +149,8 @@ export default async function StatsPage() {
     ["포스터·인스타 한 건 (분석 + 4장)", wonOr(real7.orderOf4Won), wonOr(real30.orderOf4Won), won(ACTION_COST_WON.full)],
     // 인쇄용 고화질 (P-008, 요금제팀 13-2: 처음 포함 3번 무료의 마진을 실측으로)
     ["인쇄용 고화질 한 번 (키우기)", wonOr(real7.upscale.wonPerUse), wonOr(real30.upscale.wonPerUse), "—"],
+    // 문답 읽기 (P-023 2단계, 자유 글을 칸에 나눠 넣기 · haiku): 1원 아래라 소수 한 자리
+    ["문답 읽기 한 번", real7.understand.wonPerUse === null ? "—" : `${real7.understand.wonPerUse}원`, real30.understand.wonPerUse === null ? "—" : `${real30.understand.wonPerUse}원`, "약 0.6원"],
     ["인쇄용 고화질 받은 횟수", `${num(real7.upscale.n)}번`, `${num(real30.upscale.n)}번`, "—"],
     ["실제 원가 합", won(real7.totalWon), won(real30.totalWon), "—"],
   ];

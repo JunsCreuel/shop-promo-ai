@@ -16,7 +16,8 @@ import { CHAT_GOODS, PERSONAL_GOODS, STARTER_GOODS, goodLabel, goodThumb, type C
 import { GoodsPreview, GoodsRow, type RowGood } from "./GoodsRow";
 import { LookGrid, nextLooks } from "./LookGrid";
 import { DESIGN_PANEL_ID, wideScreen } from "./DesignPanel";
-import { carryFrom, mergeCarry, priceText, syncContent, type BoundKey, type Carry } from "./carryOver";
+import { carryFrom, mergeCarry, priceLiteral, priceText, syncContent, type BoundKey, type Carry } from "./carryOver";
+import { UNDERSTAND_MAX, type Understood } from "./understandCheck";
 import { askOf, chatTurns, contentOptional, currentTurn, exampleRows, guessSituation, situationChips, startExamples, type ChatState, type Turn, type TurnId } from "./chatFlow";
 
 /**
@@ -70,6 +71,8 @@ type Props = {
   head: ReactNode;
   /** 첫 화면(가운데 입력창)인지 알림 — 넓은 화면 오른쪽 디자인 패널은 입력한 뒤에 (P-020 A) */
   onStart?: (start: boolean) => void;
+  /** 진짜 문답 (P-023 2단계): 자유 글을 글 AI 로 칸에 나눠 넣고 확인 차례는 "이렇게 만들게요" 카드. 지금은 관리자만 (understandCheck UNDERSTAND_OPEN) */
+  understand?: boolean;
 };
 
 type SheetKind = "design" | "goods" | "plus" | "preview" | null;
@@ -92,6 +95,15 @@ export function CreateChat(p: Props) {
   // 디자인 판 순서는 열 때 한 번 정한다 (고른 것이 앞, 고르는 동안 칸이 움직이지 않게)
   const [designOrder, setDesignOrder] = useState<CustomerLook[]>([]);
   const [more, setMore] = useState(false);
+  // 진짜 문답 (P-023 2단계): 글을 읽는 동안 · 오타 확인 질문 · 카드에서 펼친 줄
+  const [reading, setReading] = useState(false);
+  const [fixes, setFixes] = useState<{ from: string; to: string }[]>([]);
+  const [openRow, setOpenRow] = useState<string | null>(null);
+  // 글 AI 답이 온 뒤에는 그때의 주문서 값으로 채운다 (기다리는 동안 바뀐 값을 덮지 않게)
+  const latest = useRef(p);
+  useEffect(() => {
+    latest.current = p;
+  });
   // 손님이 상품을 직접 고른 적이 있으면 상황을 바꿔도 상품을 다시 골라 두지 않는다
   const [goodsTouched, setGoodsTouched] = useState(false);
   // 빈칸 채우기: 예시 낱말을 하나도 안 고치고 보내거나 만들기를 누르면 한 번만 짚는다 (두 번째는 그대로, P-013 · P-018 D3)
@@ -118,7 +130,7 @@ export function CreateChat(p: Props) {
   // 고른 예시는 줄에 남겨 둔다 (예시를 누르면 업종이 정해져 줄이 그 업종 예시로 바뀌어도 고른 것이 보이게)
   const rows = p.personal ? [] : withChosen(exampleRows(p.brief.industry, month), sit);
   const optional = !p.personal && Boolean(sit) && contentOptional(p.brief);
-  const isText = cur.id === "content" || cur.id === "name" || "extra" in cur;
+  const isText = !reading && fixes.length === 0 && (cur.id === "content" || cur.id === "name" || "extra" in cur);
 
   // 입력창 글은 차례마다 새로 (보내기 전에는 주문서에 들어가지 않음 — 적는 도중에 차례가 넘어가지 않게)
   const turnKey = `${cur.id}|${editing ?? ""}`;
@@ -168,13 +180,98 @@ export function CreateChat(p: Props) {
     const c = carryFrom(situationId, content);
     const m = mergeCarry(c, carried.current, p.shop, p.brief.extra, formFor(situationById(situationId), industry));
     carried.current = c;
-    for (const f of m.filled) {
+    bindFilled(m.filled, c);
+    if (Object.keys(m.shop).length) p.onShop(m.shop);
+    if (m.extra) p.onBrief({ extra: m.extra });
+  }
+  /** 채운 칸을 알릴 내용의 낱말과 묶어 둔다 (칸을 고치면 글도 — editBound) */
+  function bindFilled(filled: readonly BoundKey[], c: Carry) {
+    for (const f of filled) {
       const pair: Record<BoundKey, [string | undefined, string | undefined]> = { name: [c.menuName, c.menuName === c.nameText ? c.nameText : undefined], price: [c.price, c.priceText], benefit: [c.benefit, c.benefit], period: [c.date, c.date], date: [c.date, c.date], people: [c.people, c.people] };
       const [value, text] = pair[f];
       bound.current[f] = value !== undefined && text ? { value, text } : undefined;
     }
-    if (Object.keys(m.shop).length) p.onShop(m.shop);
-    if (m.extra) p.onBrief({ extra: m.extra });
+  }
+
+  /** 진짜 문답 (P-023 2단계): 자유 글을 글 AI 로 칸에 나눠 넣는다. 안 되면 조용히 지금 규칙 흐름 (보낼 때 applyCarry 로 이미 채움) */
+  async function readText(text: string) {
+    setReading(true);
+    const ctrl = new AbortController();
+    const timer = window.setTimeout(() => ctrl.abort(), 12_000);
+    let u: Understood | null = null;
+    try {
+      const res = await fetch("/api/auto/understand", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ text: text.slice(0, UNDERSTAND_MAX), industry: p.brief.industry, situation: p.brief.situation }), signal: ctrl.signal });
+      const j = res.ok ? ((await res.json()) as { result?: Understood | null }) : null;
+      u = j?.result ?? null;
+    } catch {
+      u = null;
+    } finally {
+      window.clearTimeout(timer);
+      setReading(false);
+    }
+    if (u) applyUnderstood(u, text);
+  }
+  function applyUnderstood(u: Understood, text: string) {
+    const q = latest.current;
+    const briefPatch: Partial<Brief> = {};
+    let industry: IndustryId | "" = q.brief.industry;
+    if (!industry && u.industry) industry = briefPatch.industry = u.industry;
+    let sitId = q.brief.situation;
+    const x = !sitId && u.situation ? situationById(u.situation) : undefined;
+    if (x && (!industry || x.industry === industry)) {
+      sitId = briefPatch.situation = x.id;
+      if (!industry) industry = briefPatch.industry = x.industry;
+      q.onPurpose(x.purpose);
+      if (!u.goods && !goodsTouched) {
+        const rec = situationGoods(x.id);
+        q.onSize(q.sizeLock(rec) ? "a2" : rec);
+      }
+    }
+    if (u.goods && !q.sizeLock(u.goods)) {
+      setGoodsTouched(true);
+      q.onSize(u.goods);
+    }
+    // 규칙으로 읽은 값 위에 글 AI 값 — 같은 규칙(이미 적은 칸은 그대로 · 알릴 내용과 묶기)
+    const c: Carry = {
+      ...carryFrom(sitId, text),
+      ...(u.menuName ? { menuName: u.menuName, nameText: u.menuName } : {}),
+      ...(u.price ? { price: u.price, priceText: priceLiteral(text, u.price) } : {}),
+      ...(u.benefit ? { benefit: u.benefit } : {}),
+      ...(u.date ? { date: u.date } : {}),
+      ...(u.people ? { people: u.people } : {}),
+    };
+    const m = mergeCarry(c, carried.current, q.shop, q.brief.extra, formFor(situationById(sitId), industry));
+    carried.current = c;
+    bindFilled(m.filled, c);
+    const extra = { ...(m.extra ?? q.brief.extra) };
+    let extraTouched = Boolean(m.extra);
+    for (const [k, v] of Object.entries(u.extra ?? {})) {
+      if ((extra[k] ?? "").trim()) continue;
+      extra[k] = v;
+      extraTouched = true;
+    }
+    if (extraTouched) briefPatch.extra = extra;
+    const shopPatch: Partial<ShopInput> = { ...m.shop, ...(u.shopName && !q.shop.name.trim() ? { name: u.shopName } : {}) };
+    if (Object.keys(briefPatch).length) q.onBrief(briefPatch);
+    if (Object.keys(shopPatch).length) q.onShop(shopPatch);
+    if (u.fixes?.length) setFixes(u.fixes);
+  }
+  /** 오타 확인 ("혹시 '쯔유'인가요?"): 맞아요 = 글 · 가게 이름 · 메뉴 이름의 그 낱말을 바꿈, 그대로 = 두기. 손님이 고른 값만 쓴다 */
+  function resolveFix(ok: boolean) {
+    const f = fixes[0];
+    setFixes((v) => v.slice(1));
+    if (!ok || !f) return;
+    const q = latest.current;
+    const swap = (v: string) => v.split(f.from).join(f.to);
+    if (q.brief.content.includes(f.from)) q.onBrief({ content: swap(q.brief.content) });
+    const shopPatch: Partial<ShopInput> = {};
+    if (q.shop.name.includes(f.from)) shopPatch.name = swap(q.shop.name);
+    if (q.shop.menus.some((m) => m.name.includes(f.from))) shopPatch.menus = q.shop.menus.map((m) => ({ ...m, name: swap(m.name) }));
+    if (Object.keys(shopPatch).length) q.onShop(shopPatch);
+    const b = bound.current.name;
+    if (b) bound.current.name = { value: swap(b.value), text: swap(b.text) };
+    const c = carried.current;
+    carried.current = { ...c, ...(c.menuName ? { menuName: swap(c.menuName) } : {}), ...(c.nameText ? { nameText: swap(c.nameText) } : {}) };
   }
   /** 묶인 칸을 고치면 알릴 내용의 같은 낱말도 바꾼다. cur = 고치기 전 칸 값 (옮겨 온 값 그대로일 때만), toText = 칸 값 → 글 꼴 */
   function editBound(key: BoundKey, cur: string, value: string, toText: (v: string) => string = (v) => v) {
@@ -235,7 +332,9 @@ export function CreateChat(p: Props) {
       }
       p.onBrief({ content: text });
       applyCarry(text, p.brief.situation, p.brief.industry);
-      return done();
+      done();
+      if (p.understand) void readText(text);
+      return;
     }
     if (!text) return;
     if ("extra" in cur) {
@@ -407,6 +506,103 @@ export function CreateChat(p: Props) {
     </ul>
   );
 
+  // 확인 차례 칸들 (P-023: 예전 확인 차례와 "이렇게 만들게요" 카드가 같이 씀)
+  const menusInputs = (
+        <div className="space-y-2">
+          {p.shop.menus.map((m, i) => (
+            <div key={i} className="flex gap-2">
+              <input className={`${INPUT} min-w-0 flex-1`} value={m.name} onChange={(e) => setMenu(i, { name: e.target.value })} placeholder={`예) ${menuEx.name}`} aria-label={`메뉴 ${i + 1} 이름`} />
+              <input className={`${INPUT} !w-32 shrink-0 sm:!w-40`} value={m.price} onChange={(e) => setMenu(i, { price: e.target.value })} placeholder={menuEx.price} inputMode="numeric" aria-label={`메뉴 ${i + 1} 가격`} />
+              {p.shop.menus.length > 1 && (
+                <button type="button" onClick={() => p.onShop({ menus: p.shop.menus.filter((_, j) => j !== i) })} className="press h-12 w-12 shrink-0 rounded-btn border border-line text-muted hover:border-ink hover:text-ink" aria-label="이 줄 지우기">
+                  ×
+                </button>
+              )}
+            </div>
+          ))}
+          {p.shop.menus.length < 8 && (
+            <button type="button" onClick={() => p.onShop({ menus: [...p.shop.menus, { name: "", price: "" }] })} className="press h-11 rounded-btn px-1 text-sm font-semibold text-body hover:text-ink">
+              + 추가
+            </button>
+          )}
+        </div>
+  );
+  const offerInputs = (
+        <div className="grid gap-2 sm:grid-cols-2">
+          <input className={INPUT} value={p.shop.benefit} maxLength={60} onChange={(e) => setOffer("benefit", e.target.value)} placeholder={ex.benefit ? `예) ${ex.benefit}` : "혜택"} aria-label="혜택" />
+          <input className={INPUT} value={p.shop.period} maxLength={40} onChange={(e) => setOffer("period", e.target.value)} placeholder={`예) ${ex.period}`} aria-label="기간" />
+        </div>
+  );
+  const moreBlock = (
+        <div>
+          <button type="button" onClick={() => setMore((v) => !v)} aria-expanded={more} className="press flex h-12 w-full items-center justify-between rounded-btn border border-line bg-white px-4 text-left text-sm font-semibold text-body hover:border-ink">
+            <span>더 넣기</span>
+            <span className={`ml-3 text-lg leading-none text-muted transition-transform duration-200 ease-out motion-reduce:transition-none ${more ? "rotate-45" : ""}`} aria-hidden>
+              +
+            </span>
+          </button>
+          {more && (
+            <div className="mt-4 space-y-6">
+              <Field title="전화·주소">
+                <div className="grid gap-2 sm:grid-cols-2">
+                  <input className={INPUT} value={p.shop.phone} maxLength={30} onChange={(e) => p.onShop({ phone: e.target.value })} placeholder="예) 02-123-4567" inputMode="tel" aria-label="전화" />
+                  <input className={INPUT} value={p.brief.address} maxLength={80} onChange={(e) => p.onBrief({ address: e.target.value })} placeholder="예) 강남구 테헤란로 12, 2층" aria-label="주소" />
+                </div>
+              </Field>
+              <Field title="크게 그릴 것">
+                <input className={INPUT} value={p.brief.model} maxLength={MODEL_MAX} onChange={(e) => p.onBrief({ model: e.target.value })} placeholder={`예) ${ex.model}`} aria-label="크게 그릴 것" />
+              </Field>
+            </div>
+          )}
+        </div>
+  );
+  const toggleRow = (k: string) => setOpenRow((v) => (v === k ? null : k));
+  const setExtra = (key: string, v: string) => p.onBrief({ extra: { ...p.brief.extra, [key]: v } });
+  const cardRows: { key: string; label: string; value: string; onClick: () => void; open?: boolean; body?: ReactNode }[] = [
+    { key: "goods", label: "만들 것", value: goodName, onClick: () => setSheet("goods") },
+    ...(p.personal ? [] : [{ key: "situation", label: "홍보", value: sit?.label ?? (skipped.has("situation") ? "그 밖의 홍보" : ""), onClick: () => setEditing("situation") }]),
+    { key: "content", label: "알릴 내용", value: p.brief.content, onClick: () => setEditing("content") },
+    ...form.extras
+      .filter((x) => x.required || (p.brief.extra[x.key] ?? "").trim())
+      .map((x) => ({
+        key: `x:${x.key}`,
+        label: x.label.replace(/\s*\(.*\)$/, ""),
+        value: p.brief.extra[x.key] ?? "",
+        onClick: () => (x.required ? setEditing(`extra:${x.key}`) : toggleRow(`x:${x.key}`)),
+        open: openRow === `x:${x.key}`,
+        body: x.lines ? (
+          <textarea className="block w-full rounded-btn border border-line bg-white px-4 py-3 text-base outline-none placeholder:text-faint focus:border-2 focus:border-ink" rows={x.lines} maxLength={200} value={p.brief.extra[x.key] ?? ""} onChange={(e) => setExtra(x.key, e.target.value)} placeholder={x.placeholder} aria-label={x.label} />
+        ) : (
+          <input className={INPUT} maxLength={200} value={p.brief.extra[x.key] ?? ""} onChange={(e) => setExtra(x.key, e.target.value)} placeholder={x.placeholder} aria-label={x.label} />
+        ),
+      })),
+    ...(form.menus
+      ? [{ key: "menus", label: form.menus, value: p.shop.menus.filter((m) => m.name.trim() || m.price.trim()).map((m) => [m.name.trim(), m.price.trim() ? priceText(m.price) : ""].filter(Boolean).join(" · ")).join("\n"), onClick: () => toggleRow("menus"), open: openRow === "menus", body: menusInputs }]
+      : []),
+    ...(form.offer ? [{ key: "offer", label: "혜택과 기간", value: [p.shop.benefit, p.shop.period].filter((v) => v.trim()).join(" · "), onClick: () => toggleRow("offer"), open: openRow === "offer", body: offerInputs }] : []),
+    { key: "name", label: p.personal ? "이름·활동명" : "가게 이름", value: p.shop.name, onClick: () => setEditing("name") },
+    ...(full ? [{ key: "design", label: "디자인", value: pickedLooks.length ? pickedLooks.map((l) => LOOK_INFO[l].name).join(" · ") : "추천 디자인", onClick: openDesign }] : []),
+  ];
+  const makeCard = (
+    <div className="mt-6 space-y-6">
+      <ul className="divide-y divide-line-soft rounded-card border border-line-soft bg-white" aria-label="만들 내용">
+        {cardRows.map((r) => (
+          <li key={r.key}>
+            <button type="button" onClick={r.onClick} aria-expanded={r.body ? Boolean(r.open) : undefined} className="press flex w-full items-start justify-between gap-3 rounded-card px-4 py-3 text-left hover:bg-subtle">
+              <span className="min-w-0">
+                <span className="block text-sm text-muted">{r.label}</span>
+                <span className={`block whitespace-pre-line break-keep text-base ${r.value ? "text-ink" : "text-muted"}`}>{r.value || "+ 추가"}</span>
+              </span>
+              <Icon name="edit" className="mt-1 h-4 w-4 shrink-0 text-muted" />
+            </button>
+            {r.open && r.body && <div className="px-4 pb-4">{r.body}</div>}
+          </li>
+        ))}
+      </ul>
+      {moreBlock}
+    </div>
+  );
+
   // 입력창 (Genspark 짜임: 입력창 하나 안에 사진 + · 설정 칩 · 보내기). 첫 화면은 가운데 큰 상자(P-020 A), 그 뒤 차례는 화면 바닥에 붙음
   const composer = (
     <>
@@ -564,8 +760,27 @@ export function CreateChat(p: Props) {
             )}
 
             {/* 지금 차례: 큰 질문 하나 + 고를 것 */}
+            {reading ? (
+              <p className="flex items-center gap-2 pt-10 text-sm text-muted" role="status">
+                <span className="inline-block h-4 w-4 animate-spin rounded-full border-2 border-brand-100 border-t-brand-500" aria-hidden />
+                PROMO가 읽는 중
+              </p>
+            ) : fixes.length > 0 ? (
+              // 오타 확인 (P-023): 말없이 고치지 않고 묻는다
+              <section className="pt-10" aria-live="polite">
+                <h2 className="font-display text-xl font-bold leading-snug text-ink xl:text-2xl">{`혹시 '${fixes[0].to}'인가요?`}</h2>
+                <div className="mt-6 flex flex-wrap gap-2">
+                  <Chip on={false} onClick={() => resolveFix(true)}>
+                    맞아요
+                  </Chip>
+                  <Chip on={false} onClick={() => resolveFix(false)}>
+                    그대로
+                  </Chip>
+                </div>
+              </section>
+            ) : (
             <section ref={curRef} key={cur.id} className={`scroll-mt-20 ${history.length ? "pt-10" : ""}`} aria-live="polite">
-              <h2 className="font-display text-xl font-bold leading-snug text-ink xl:text-2xl">{askOf(cur, state)}</h2>
+              <h2 className="font-display text-xl font-bold leading-snug text-ink xl:text-2xl">{p.understand && confirm ? "이렇게 만들게요" : askOf(cur, state)}</h2>
 
               {cur.id === "content" && rows.length > 0 && (
                 <div className="mt-6">
@@ -645,63 +860,18 @@ export function CreateChat(p: Props) {
                 </div>
               )}
 
-              {confirm && (
+              {confirm && !p.understand && (
                 <div className="mt-6 space-y-6">
-                  {form.menus && (
-                    <Field title={form.menus}>
-                      <div className="space-y-2">
-                        {p.shop.menus.map((m, i) => (
-                          <div key={i} className="flex gap-2">
-                            <input className={`${INPUT} min-w-0 flex-1`} value={m.name} onChange={(e) => setMenu(i, { name: e.target.value })} placeholder={`예) ${menuEx.name}`} aria-label={`메뉴 ${i + 1} 이름`} />
-                            <input className={`${INPUT} !w-32 shrink-0 sm:!w-40`} value={m.price} onChange={(e) => setMenu(i, { price: e.target.value })} placeholder={menuEx.price} inputMode="numeric" aria-label={`메뉴 ${i + 1} 가격`} />
-                            {p.shop.menus.length > 1 && (
-                              <button type="button" onClick={() => p.onShop({ menus: p.shop.menus.filter((_, j) => j !== i) })} className="press h-12 w-12 shrink-0 rounded-btn border border-line text-muted hover:border-ink hover:text-ink" aria-label="이 줄 지우기">
-                                ×
-                              </button>
-                            )}
-                          </div>
-                        ))}
-                        {p.shop.menus.length < 8 && (
-                          <button type="button" onClick={() => p.onShop({ menus: [...p.shop.menus, { name: "", price: "" }] })} className="press h-11 rounded-btn px-1 text-sm font-semibold text-body hover:text-ink">
-                            + 추가
-                          </button>
-                        )}
-                      </div>
-                    </Field>
-                  )}
+                  {form.menus && <Field title={form.menus}>{menusInputs}</Field>}
                   {/* 혜택·기간은 접지 않는다 (2026-11-25 P-002 측정: 할인 칸이 "더 넣기" 안에 숨어 있었음) */}
-                  {form.offer && (
-                    <Field title="혜택과 기간">
-                      <div className="grid gap-2 sm:grid-cols-2">
-                        <input className={INPUT} value={p.shop.benefit} maxLength={60} onChange={(e) => setOffer("benefit", e.target.value)} placeholder={ex.benefit ? `예) ${ex.benefit}` : "혜택"} aria-label="혜택" />
-                        <input className={INPUT} value={p.shop.period} maxLength={40} onChange={(e) => setOffer("period", e.target.value)} placeholder={`예) ${ex.period}`} aria-label="기간" />
-                      </div>
-                    </Field>
-                  )}
-                  <div>
-                    <button type="button" onClick={() => setMore((v) => !v)} aria-expanded={more} className="press flex h-12 w-full items-center justify-between rounded-btn border border-line bg-white px-4 text-left text-sm font-semibold text-body hover:border-ink">
-                      <span>더 넣기</span>
-                      <span className={`ml-3 text-lg leading-none text-muted transition-transform duration-200 ease-out motion-reduce:transition-none ${more ? "rotate-45" : ""}`} aria-hidden>
-                        +
-                      </span>
-                    </button>
-                    {more && (
-                      <div className="mt-4 space-y-6">
-                        <Field title="전화·주소">
-                          <div className="grid gap-2 sm:grid-cols-2">
-                            <input className={INPUT} value={p.shop.phone} maxLength={30} onChange={(e) => p.onShop({ phone: e.target.value })} placeholder="예) 02-123-4567" inputMode="tel" aria-label="전화" />
-                            <input className={INPUT} value={p.brief.address} maxLength={80} onChange={(e) => p.onBrief({ address: e.target.value })} placeholder="예) 강남구 테헤란로 12, 2층" aria-label="주소" />
-                          </div>
-                        </Field>
-                        <Field title="크게 그릴 것">
-                          <input className={INPUT} value={p.brief.model} maxLength={MODEL_MAX} onChange={(e) => p.onBrief({ model: e.target.value })} placeholder={`예) ${ex.model}`} aria-label="크게 그릴 것" />
-                        </Field>
-                      </div>
-                    )}
-                  </div>
+                  {form.offer && <Field title="혜택과 기간">{offerInputs}</Field>}
+                  {moreBlock}
                 </div>
               )}
+              {/* 진짜 문답 (P-023 2단계): 확인 차례 = "이렇게 만들게요" 카드 — 만들 내용을 줄마다, 누르면 그 질문으로 돌아가거나 그 자리에서 고침 */}
+              {confirm && p.understand && makeCard}
             </section>
+            )}
           </div>
 
           {/* 휴대폰 아래 탭(StudioShell --tabbar) 바로 위에 붙음 (P-020 C) */}

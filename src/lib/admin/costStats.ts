@@ -47,9 +47,12 @@ export function summarizeCost(days: CostDay[], usdKrw: number) {
   const f = add(days.map((d) => d.cost.full));
   // 인쇄용 고화질 (P-008 2026-11-25, 요금제팀 13-2: 인쇄용 마진을 실측으로)
   const up = add(days.map((d) => d.cost.upscale));
+  // 문답 칸 채우기 (P-023 2단계, haiku) — 자유 글이 들어올 때만
+  const un = add(days.map((d) => d.cost.understand));
   const analyzeWon = wonOf(a);
   const fullWon = wonOf(f);
   const upscaleWon = wonOf(up);
+  const understandWon = wonOf(un);
   const avgAnalyze = ratio(analyzeWon, a.n);
   const perDelivered = ratio(fullWon, f.ok);
   const lookKeys = [...new Set(days.flatMap((d) => Object.keys(d.costLook)))];
@@ -61,10 +64,12 @@ export function summarizeCost(days: CostDay[], usdKrw: number) {
     })
     .sort((x, y) => y.n - x.n);
   return {
-    totalWon: Math.round(analyzeWon + fullWon + upscaleWon),
-    claudeWon: Math.round((a.claudeUsd + f.claudeUsd + up.claudeUsd) * usdKrw),
+    totalWon: Math.round(analyzeWon + fullWon + upscaleWon + understandWon),
+    claudeWon: Math.round((a.claudeUsd + f.claudeUsd + up.claudeUsd + un.claudeUsd) * usdKrw),
     falWon: Math.round((a.falUsd + f.falUsd + up.falUsd) * usdKrw),
     upscale: { n: up.n, ok: up.ok, err: up.err, wonPerUse: up.n ? Math.round(upscaleWon / up.n) : null },
+    /** 문답 읽기 한 번 원가 (원, 소수 한 자리 — 1원 아래라서) */
+    understand: { n: un.n, err: un.err, wonPerUse: un.n ? Math.round((understandWon / un.n) * 10) / 10 : null },
     staffN: a.staff + f.staff,
     analyze: { n: a.n, avgWon: avgAnalyze === null ? null : Math.round(avgAnalyze), avgIn: ratio(a.claudeIn, a.claudeCalls), avgOut: ratio(a.claudeOut, a.claudeCalls) },
     full: {

@@ -86,7 +86,7 @@ export async function recordIndustry(user: SessionUser, industry: string): Promi
  * 실제 원가 한 요청 (분석 한 번 · 그림 한 칸). Claude·fal 을 한 번도 안 불렀으면 기록하지 않는다.
  * 2초 넘게 걸리면 기다리지 않는다 (응답을 붙잡지 않게).
  */
-export async function recordCost(user: { role: string } | null, kind: "analyze" | "full" | "upscale", m: Meter, outcome: CostOutcome, look?: string): Promise<void> {
+export async function recordCost(user: { role: string } | null, kind: "analyze" | "full" | "upscale" | "understand", m: Meter, outcome: CostOutcome, look?: string): Promise<void> {
   if (!m.claude.calls && !m.fal.calls) return;
   const inc = Object.fromEntries(Object.entries(meterBucket(m, outcome, user?.role === "manager")).map(([k, v]) => [k, FieldValue.increment(v)]));
   const key = (look ?? "").replace(/[^A-Za-z0-9_-]/g, "").slice(0, 30);

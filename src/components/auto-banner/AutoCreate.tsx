@@ -33,6 +33,7 @@ import { makeSteps, type PhotoSetState, type SlotState } from "./makeSteps";
 import { FullResults, type FullJob } from "./FullResults";
 import { DesignPanel } from "./agent/DesignPanel";
 import { OrderSummary } from "./agent/OrderSummary";
+import { UNDERSTAND_OPEN } from "./agent/understandCheck";
 import { accountOf, makeUseLabel, remainLabel, usedTail, type Account } from "./usage";
 import { TRIAL_LOCK_LABEL, trialLocked } from "@/lib/credits/trialLock";
 import { firstShown, fullJobFromDesign } from "./fullSave";
@@ -1253,6 +1254,8 @@ export default function AutoCreate({ initialName = "", initialIndustry = "", per
             // ③ 2026-11-24 사용자 "생성을 2가지로 줄여 선택도 2가지로": 먼저 그리는 2개만 고름 (나머지 2개는 "2개 더"에서 업종 추천으로)
             maxLooks={firstShown(fullCount(trial, situationById(brief.situation)))}
             onStart={setChatStart}
+            // 진짜 문답 (P-023 2단계): 손님에게 열기 전에는 관리자만 (서버도 관리자 확인)
+            understand={UNDERSTAND_OPEN || Boolean(initialCredits?.unlimited)}
           />
         </div>
         {/* P-019 ②: 넓은 화면 오른쪽 = 디자인 예시 패널. P-020 A: 첫 화면에서는 펴지 않고(입력한 뒤에), 회색 판을 흰 바탕으로 줄임 */}

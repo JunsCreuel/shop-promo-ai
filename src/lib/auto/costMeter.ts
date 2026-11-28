@@ -12,6 +12,8 @@ export const USD_KRW = 1450;
 
 const CLAUDE_USD_PER_MTOK: Readonly<Record<string, { input: number; output: number; cacheRead: number; cacheWrite: number }>> = {
   "claude-sonnet-5-5": { input: 2, output: 10, cacheRead: 0.1, cacheWrite: 2.5 },
+  // 문답 칸 채우기 (P-023 2단계, /api/auto/understand)
+  "claude-haiku-5-5": { input: 0.1, output: 0.5, cacheRead: 0.01, cacheWrite: 0.125 },
 };
 const FAL_USD_PER_IMAGE: Readonly<Record<string, number>> = {
   "fal-ai/nano-banana-pro/edit": 0.15,

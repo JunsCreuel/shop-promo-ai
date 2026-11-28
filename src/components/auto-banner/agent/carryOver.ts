@@ -161,6 +161,11 @@ export function syncContent(content: string, before: string | undefined, after: 
   return content.replace(before, after);
 }
 
+/** 글 속에서 그 가격이 적힌 그대로 ("8000" → 글의 "8,000원"), 없으면 undefined — 칸과 글을 묶을 때 */
+export function priceLiteral(text: string, price: string): string | undefined {
+  return Array.from(text.matchAll(PRICE)).find((m) => digits(m[1]) === digits(price))?.[0];
+}
+
 /** 가격 칸 값(숫자) → 글에 쓰는 꼴 ("8500" → "8,500원") */
 export function priceText(price: string): string {
   const d = digits(price);
