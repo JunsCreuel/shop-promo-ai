@@ -36,7 +36,9 @@ const LOOK_AS_SITUATION: Partial<Record<string, string>> = {
   "food-lunch": "/create/looks/food/darktable.webp", // 점심 특선·세트 · 고등어 구이 정식
   "food-open": "/create/looks/food/glyph.webp", // 오픈 안내 · 냄비 우동
   "food-season": "/create/looks/food/bleed.webp", // 시즌 한정 메뉴 · 굴국밥
-  "cafe-new": "/create/looks/cafe/minimal.webp", // 신메뉴·시즌 음료 · 흑임자 라떼
+  // 대표 선택 (2026-11-29 "그 카페는 매거진 커버 예전에 했던 거"): 11-20 매거진 커버 유자 에이드를 기록에서 되살림 (예전 looks/cafe/studio.webp, 2a9fd8f 전).
+  // 그림 속 "따뜻한 햇살을 담아 상큼한 유자의 선물" 줄이 있지만 대표가 보고 고른 것 — 칭찬 줄 표(PRAISE_SAMPLES)에는 넣지 않는다
+  "cafe-new": "/create/looks/cafe/studio-yuja.webp", // 신메뉴·시즌 음료 · 유자 에이드 (YUZU)
   "cafe-limited": "/create/looks/cafe/serif.webp", // 한정 디저트 · 얼그레이 케이크
   "cafe-goods": "/create/looks/cafe/bleed.webp", // 원두·굿즈 판매 · 에티오피아 원두
   "fitness-membership": "/create/looks/fitness/promoband.webp",

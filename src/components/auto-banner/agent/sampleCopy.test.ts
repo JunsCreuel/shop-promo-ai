@@ -138,5 +138,7 @@ describe("문장 든 견본은 미리보기 금지 (SENTENCE_SAMPLES)", () => {
     for (const o of [OUT.foodSticker, OUT.cafeCover, OUT.fitnessList]) expect(Object.keys(PRAISE_SAMPLES), o.src).not.toContain(o.src);
     for (const t of GALLERY_TABS) for (const g of galleryFor(t.id)) expect(Object.keys(PRAISE_SAMPLES), g.src).not.toContain(g.src);
     expect(GALLERY_TABS.map((t) => t.id)).toEqual(expect.arrayContaining(["food", "cafe"]));
+    // 대표가 고른 카페 신메뉴 칸 = 예전 매거진 커버 유자 에이드 (2026-11-29)
+    expect(galleryFor("cafe")[0]).toMatchObject({ id: "cafe-new", src: "/create/looks/cafe/studio-yuja.webp" });
   });
 });
