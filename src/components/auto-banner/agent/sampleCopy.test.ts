@@ -58,6 +58,8 @@ describe("웹 광고배너 16:9 · 준비 중 상품", () => {
 
   it("블로그 사진 · 인스타 카드배너는 준비 중", () => {
     expect(good("blogphoto").soon).toBe(true);
-    expect(good("cardbanner")).toMatchObject({ name: "인스타 카드배너", soon: true });
+    // 카드뉴스와 하나로 (대표): 이름만 인스타 카드배너, id cards 그대로
+    expect(good("cards")).toMatchObject({ name: "인스타 카드배너", soon: true });
+    expect(CHAT_GOODS.filter((g) => g.name.includes("카드"))).toHaveLength(1);
   });
 });
