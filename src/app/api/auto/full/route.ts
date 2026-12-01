@@ -18,6 +18,7 @@ import { situationById } from "@/components/auto-banner/situations";
 import { WEB_EVENT_LOOK_SWAP, isWebEventId, webEventHint } from "@/components/auto-banner/webEvents";
 import { WEB_PLACES, placeAllows, placeRoom, webPlaceById } from "@/components/auto-banner/webPlaces";
 import { widenDataUrl } from "@/lib/auto/widen";
+import { isWebLook } from "@/lib/auto/webBanner";
 import { INDUSTRIES, type IndustryId } from "@/components/auto-banner/brief";
 import { perkLockedMessage, printHqAllowed, watermarkOn } from "@/lib/credits/plans";
 import { freeMark } from "@/lib/auto/freeMark";
@@ -142,6 +143,19 @@ async function preferSource(user: SessionUser, p: { designId: string; slot: numb
   return out.image || out.colors ? out : undefined;
 }
 
+/**
+ * 한 번만 나와야 하는 줄 (repeatProblems once): 화면이 보낸 사장님 줄 가운데 넣을 글에 있는 것.
+ * 웹배너 틀은 가게 이름 서명도 다시 넣지 않으니 가게 이름을 뺀 모든 줄 (P-027 시험 2026-12-01: 날짜 줄이 두 번 나와도 통과했음)
+ */
+function onceLines(body: { texts: string[]; once: string[]; look: string; shop: string }): string[] {
+  const given = body.once.filter((o) => body.texts.some((t) => t.includes(o)));
+  if (!isWebLook(body.look)) return given;
+  // 다른 줄이 품고 있거나 다른 줄을 품은 줄("1+1" ↔ "머그컵 1+1")은 빼야 한 번만 쓴 것을 두 번으로 세지 않는다
+  const flat = (t: string) => t.replace(/\s+/g, "");
+  const alone = body.texts.filter((t) => t.trim() !== body.shop.trim() && !body.texts.some((o) => o !== t && (flat(o).includes(flat(t)) || flat(t).includes(flat(o)))));
+  return [...new Set([...given, ...alone])].slice(0, 12);
+}
+
 export const maxDuration = 240;
 
 export async function POST(request: Request) {
@@ -190,7 +204,7 @@ export async function POST(request: Request) {
     const prefer = body.prefer && !trialPlan && !merge ? await preferSource(user, body.prefer, body.look) : undefined;
     aspect = drawAspect;
     revised = Boolean(revise);
-    const out = await withMeter(meter, () => fullRender({ image: body.image, texts: body.texts, art: "collage", subject: body.subject, industry: body.industry, aspect: drawAspect, room: placeRoom(place), layout: body.layout, price: body.price, was: body.was, look: body.look, photo, /* 큰 배경 영문은 카페 매거진 커버에만 (2026-11-25 사용자 "장식 영문은 기본으로 빼") */ bigWord: body.look === "studio" && body.industryId === "cafe" ? body.bigWord : "", items: ITEM_LOOKS.has(body.look) ? body.items.filter((it) => body.texts.includes(it.name) && body.texts.includes(it.price)) : [], situation: sit ? { id: sit.id, label: sit.label, hero: sit.hero } : webEventHint(body.situation), photoScene: Boolean(photo) && body.photoScene && LOOK_FAMILY[body.look] === "photo", industryId: body.industryId, variant: body.variant, once: body.once.filter((o) => body.texts.some((t) => t.includes(o))), revise, merge, prefer }));
+    const out = await withMeter(meter, () => fullRender({ image: body.image, texts: body.texts, art: "collage", subject: body.subject, industry: body.industry, aspect: drawAspect, room: placeRoom(place), layout: body.layout, price: body.price, was: body.was, look: body.look, photo, /* 큰 배경 영문은 카페 매거진 커버에만 (2026-11-25 사용자 "장식 영문은 기본으로 빼") */ bigWord: body.look === "studio" && body.industryId === "cafe" ? body.bigWord : "", items: ITEM_LOOKS.has(body.look) ? body.items.filter((it) => body.texts.includes(it.name) && body.texts.includes(it.price)) : [], situation: sit ? { id: sit.id, label: sit.label, hero: sit.hero } : webEventHint(body.situation), photoScene: Boolean(photo) && body.photoScene && LOOK_FAMILY[body.look] === "photo", industryId: body.industryId, variant: body.variant, once: onceLines(body), revise, merge, prefer }));
     const cost = user.role === "manager" ? { cost: meterSummary(meter) } : {};
     costDone = true;
     await recordCost(user, "full", meter, !out.checked || !out.textOk ? "fail" : "ok", body.look);

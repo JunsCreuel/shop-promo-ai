@@ -94,7 +94,10 @@ describe("웹배너 디자인 틀 셋", () => {
   it("할인 크게 · 기획전 띠 · 배달앱 띠: 혜택 물건(3D) 없이 실물 사진, 틀마다 짜임", () => {
     const big = fullPrompt({ ...sale, look: "wbsale", subject: "skincare bottles" });
     expect(big).toMatch(/huge discount number/);
-    expect(big).toMatch(/only the digits extremely large/);
+    expect(big).toMatch(/its digits extremely large/);
+    // 2026-12-01 R2: "~20%" 를 "20~ %" 로 그림 → 물결표를 따로 짚지 않고 글자 순서 그대로
+    expect(big).toMatch(/keeping every character of the line in its given order/);
+    expect(big).not.toMatch(/leading ~/);
     expect(big).toMatch(/real product photography/);
     expect(big).not.toMatch(/instead of a product/);
     const week = fullPrompt({ ...base, look: "wbweek", aspect: "21:9", texts: ["스킨케어 위크", "수분 앰플 50ml", "32,000원", "45,000원", "온유 뷰티"], price: "32,000원", was: "45,000원", situation: webEventHint("web-sale") });

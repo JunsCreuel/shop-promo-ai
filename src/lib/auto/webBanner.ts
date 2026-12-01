@@ -119,7 +119,7 @@ const DESIGNS: Record<WebLook, (texts: string[], q: Q) => string[]> = {
   wbsale: () => [
     "Technique: web sale banner with a huge discount number.",
     "Background: white or a very light neutral, with one bold color shape cutting in from one side: a diagonal color plane, a large half circle or one arch (only one shape).",
-    "One side (about 45% of the width): the text group, left-aligned — the label text small on top like an event name, then the line that holds the percentage or amount with only the digits extremely large in an extra-bold sans (a leading ~ and the % sign much smaller, right beside the digits; the words of that line small next to or above the number), then the other short lines small. The store name small in a top corner.",
+    "One side (about 45% of the width): the text group, left-aligned — the label text small on top like an event name, then the line that holds the percentage or amount with its digits extremely large in an extra-bold sans and the rest of that line (words, signs) smaller, keeping every character of the line in its given order, then the other short lines small. The store name small in a top corner.",
     "Other side: the product as a neat group of the actual items as clean cut-outs, large, standing on or overlapping the color shape and reaching close to the edge.",
     REAL_PRODUCT,
     "If no given text holds a percentage or an amount, the headline takes the place of the big number.",

@@ -295,4 +295,13 @@ describe("웹배너 올릴 곳 크기", () => {
     await POST(request({ look: "sticker", aspect: "1:1", situation: "cafe-stamp" }));
     expect(vi.mocked(render.fullRender).mock.calls[1][0].look).toBe("sticker");
   });
+  // 2026-12-01 R1: 날짜 줄이 두 번 나와도 통과 → 웹배너 틀은 가게 이름 뺀 줄을 모두 한 번만 (서로 품은 줄은 빼고)
+  it("웹배너 틀은 가게 이름 · 서로 품은 줄을 뺀 넣을 글을 모두 once 로", async () => {
+    vi.mocked(credits.chargeCredits).mockResolvedValue(paidNow);
+    await POST(request({ look: "wbsale", aspect: "16:9", situation: "web-sale", shop: "온유 뷰티", texts: ["봄 뷰티 위크", "스킨케어 최대 33%", "3월 4일~3월 10일", "1+1", "머그컵 1+1", "온유 뷰티"] }));
+    expect(vi.mocked(render.fullRender).mock.calls[0][0].once).toEqual(["봄 뷰티 위크", "스킨케어 최대 33%", "3월 4일~3월 10일"]);
+    await POST(request({ look: "block", aspect: "16:9", shop: "온유 뷰티", texts: ["봄 뷰티 위크", "온유 뷰티"] }));
+    expect(vi.mocked(render.fullRender).mock.calls[1][0].once).toEqual([]);
+  });
 });
+
