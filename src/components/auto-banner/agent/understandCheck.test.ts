@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { UNDERSTAND_OPEN, candidateTable, checkUnderstood, goodsIn, isRequest, type UnderstandRaw } from "./understandCheck";
+import { UNDERSTAND_OPEN, candidateTable, checkUnderstood, fakesDiscount, goodsIn, isRequest, type UnderstandRaw } from "./understandCheck";
 
 const raw = (o: Partial<UnderstandRaw>): UnderstandRaw => ({ industry: "", situation: "", goods: "", shopName: "", menuName: "", price: "", date: "", benefit: "", people: "", extra: [], fixes: [], ...o });
 const none = { industry: "" as const, situation: "" };
@@ -72,7 +72,21 @@ describe("글에서 읽은 업종 (P-029 A)", () => {
     expect(t).toContain("fitness-pt");
   });
   it("글에 그 업종 낱말이 있으면 업종 · 상황을 바꾼다", () => {
-    const u = checkUnderstood(raw({ industry: "fitness", situation: "fitness-pt" }), "PT 10회 등록하면 2회 더 드려요", { industry: "cafe", situation: "cafe-new" });
+    const u = checkUnderstood(raw({ industry: "fitness", situation: "fitness-pt" }), "PT 10회 등록하면 첫 달 20% 할인", { industry: "cafe", situation: "cafe-new" });
     expect(u).toMatchObject({ industry: "fitness", situation: "fitness-pt" });
+  });
+});
+
+/** P-029 A 후속 1 (2026-12-01 운영 시험 "신규 등록하면 PT 2회 무료"가 "회원권 할인"으로 잡혀 지어낸 할인이 붙음) */
+describe("할인을 말하지 않은 글 (P-029 A 후속)", () => {
+  it("글에 할인 낱말이 없으면 할인 상황(회원권 할인 · PT 할인)을 고르지 않는다", () => {
+    const text = "힘난짐 헬스장 12월 신규 등록하면 PT 2회 무료 포스터 만들어 주세요";
+    expect(checkUnderstood(raw({ industry: "fitness", situation: "fitness-membership" }), text, none).situation).toBeUndefined();
+    expect(checkUnderstood(raw({ industry: "fitness", situation: "fitness-pt" }), text, none).situation).toBeUndefined();
+    expect(fakesDiscount("fitness-membership", text)).toBe(true);
+    // 할인을 적었으면 그대로
+    expect(checkUnderstood(raw({ industry: "fitness", situation: "fitness-membership" }), "3개월 회원권 20% 할인", none).situation).toBe("fitness-membership");
+    expect(fakesDiscount("cafe-sale", "아메리카노 1+1")).toBe(false);
+    expect(fakesDiscount("fitness-trial", text)).toBe(false);
   });
 });

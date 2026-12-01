@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { EMPTY_BRIEF } from "../brief";
 import { EMPTY_SHOP } from "../options";
-import { freshStart, goodsAfterPick, planUnderstood, type UnderstandCtx } from "./chatApply";
+import { contentBubble, freshStart, goodsAfterPick, planUnderstood, type UnderstandCtx } from "./chatApply";
 import { carryFrom, mergeCarry } from "./carryOver";
 import { formFor, situationById } from "../situations";
 
@@ -88,5 +88,26 @@ describe("P-029 A 5: 상품이 말없이 바뀌지 않게", () => {
     expect(goodsAfterPick("food-new", "food-open", "sns", false, open)).toBeNull();
     // 잠긴 상품이면 포스터
     expect(goodsAfterPick(undefined, "food-open", "sns", false, (id) => (id === "a4" ? "유료 전용" : null))).toBe("a2");
+  });
+});
+
+describe("P-029 A 후속 (2026-12-01 운영 시험)", () => {
+  it("'알아서' 틀로 넣을 글을 채워도 첫 말풍선은 손님이 처음 쓴 글", () => {
+    const req = "힘난짐 헬스장 12월 신규 등록하면 PT 2회 무료 포스터 만들어 주세요";
+    expect(contentBubble({ content: "3개월 회원권", skipped: false, autoOn: false, firstWords: req })).toBe(req);
+    expect(contentBubble({ content: "", skipped: true, autoOn: true, request: req })).toBe(req);
+    expect(contentBubble({ content: "", skipped: true, autoOn: false, webAsk: "배민 배너 만들어 줘" })).toBe("배민 배너 만들어 줘");
+    expect(contentBubble({ content: "", skipped: true, autoOn: false })).toBe("따로 없어요");
+    expect(contentBubble({ content: "신메뉴 오뎅탕", skipped: false, autoOn: false })).toBe("신메뉴 오뎅탕");
+  });
+
+  it("웹배너 글에 음식 이름이 있으면 파는 상품에 미리 채우고 확인만 받는다", () => {
+    const p = planUnderstood({ goods: "web", shopName: "엄마떡볶이", benefit: "3,000원 쿠폰" }, "배민에 올릴 배너 만들어 주세요. 엄마떡볶이 처음 주문 3,000원 쿠폰", ctx());
+    expect(p.brief.extra?.webItem).toBe("떡볶이");
+    expect(p.itemGuess).toBe("떡볶이");
+    // 글 AI 가 상품 이름을 읽었으면 그것 (확인 없이)
+    const q = planUnderstood({ goods: "web", menuName: "로제 떡볶이" }, "로제 떡볶이 쿠폰 배너 만들어 줘", ctx());
+    expect(q.brief.extra?.webItem).toBe("로제 떡볶이");
+    expect(q.itemGuess).toBeUndefined();
   });
 });

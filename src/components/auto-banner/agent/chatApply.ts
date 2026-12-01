@@ -4,7 +4,7 @@ import { formFor, situationById, situationGoods } from "../situations";
 import { isWebEventId } from "../webEvents";
 import { carryFrom, mergeCarry, priceLiteral, type BoundKey, type Carry } from "./carryOver";
 import { isRequest, type Understood } from "./understandCheck";
-import { isWebGoods, webGuess } from "./webFlow";
+import { isWebGoods, webGuess, webItemGuess } from "./webFlow";
 
 /**
  * 대화형 만들기에서 값이 바뀌는 판단 (P-029 A, 2026-12-01 손님 시험 10가지에서 찾은 결함 1~5).
@@ -74,7 +74,18 @@ export type UnderstandPlan = {
   facts?: Facts;
   /** 글에 가게 이름을 적음 (그 이름은 확인을 다시 묻지 않음) */
   nameSaid: boolean;
+  /** 웹배너 파는 상품을 글 낱말로 짐작해 채움 — 화면은 "○○ 맞나요?"로 확인 (P-029 A 후속) */
+  itemGuess?: string;
 };
+
+/**
+ * 첫 말풍선("무엇을 알릴까요?"의 답) — 손님이 처음 쓴 글 그대로 (P-029 A 후속, 2026-12-01 운영 시험: "알아서" 틀 답을 받으면 첫 말풍선이 "3개월 회원권 할인"으로 덮임).
+ * firstWords = 부탁 글을 틀로 채워 넣을 글이 바뀌었을 때 손님이 처음 쓴 글.
+ */
+export function contentBubble(s: { content: string; skipped: boolean; autoOn: boolean; request?: string; webAsk?: string | null; firstWords?: string | null }): string {
+  if (s.skipped) return s.autoOn ? (s.request ?? "알아서 정해 주세요") : (s.webAsk ?? "따로 없어요");
+  return s.firstWords ?? s.content;
+}
 
 /** 글 AI 가 읽은 값(u)을 주문서 변경분으로 — 이미 적은 칸은 그대로, 지어 넣지 않음 */
 export function planUnderstood(u: Understood, text: string, q: UnderstandCtx): UnderstandPlan {
@@ -127,11 +138,15 @@ export function planUnderstood(u: Understood, text: string, q: UnderstandCtx): U
     extra[k] = v;
     extraTouched = true;
   }
+  let itemGuess: string | undefined;
   if (webNext) {
-    // 글에 적은 상품 이름 = 파는 상품 (두 번 묻지 않기)
-    if (u.menuName && !(extra[WEB_KEYS.item] ?? "").trim()) {
-      extra[WEB_KEYS.item] = u.menuName.slice(0, 40);
-      extraTouched = true;
+    // 글에 적은 상품 이름 = 파는 상품 (두 번 묻지 않기). 글 AI 가 못 읽었으면 글 낱말로 짐작해 채우고 확인만 (P-029 A 후속)
+    if (!(extra[WEB_KEYS.item] ?? "").trim()) {
+      const item = u.menuName?.slice(0, 40) || (itemGuess = webItemGuess(text));
+      if (item) {
+        extra[WEB_KEYS.item] = item;
+        extraTouched = true;
+      }
     }
     // 올릴 곳 · 이벤트 낱말 (P-029 A 3)
     const g = webGuess(text);
@@ -149,5 +164,5 @@ export function planUnderstood(u: Understood, text: string, q: UnderstandCtx): U
   if (request) brief.content = "";
   const facts: Facts | undefined =
     request === "auto" ? { menuName: u.menuName, price: u.price, date: u.date ?? Object.values(u.extra ?? {}).find((v) => /\d{1,2}\s*월/.test(v)), benefit: u.benefit, people: u.people } : undefined;
-  return { brief, shop, purpose, size, goodsSaid, goodsSwap, carry, heard, merged: m ? { filled: m.filled } : null, request, facts, nameSaid: Boolean(u.shopName) };
+  return { brief, shop, purpose, size, goodsSaid, goodsSwap, carry, heard, merged: m ? { filled: m.filled } : null, request, facts, nameSaid: Boolean(u.shopName), itemGuess };
 }

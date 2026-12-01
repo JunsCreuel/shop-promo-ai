@@ -123,3 +123,10 @@ describe("가게 이름 확인 · 원래 가격 (P-029 A)", () => {
     expect(at({ ...s, offer: { benefit: "음료 증정", period: "" } })).toBe("confirm");
   });
 });
+
+describe("할인 짐작 (P-029 A 후속)", () => {
+  it("글에 할인이 없으면 PT 할인을 골라 두지 않는다", () => {
+    expect(guessSituation("fitness", "신규 등록하면 PT 2회 무료")).not.toBe("fitness-pt");
+    expect(guessSituation("fitness", "PT 10회 30% 할인")).toBe("fitness-pt");
+  });
+});

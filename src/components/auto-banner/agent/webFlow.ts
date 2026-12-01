@@ -39,6 +39,20 @@ export function webGuess(text: string): { place?: WebPlaceId; event?: WebEventId
   return { ...(place ? { place } : {}), ...(event ? { event } : {}) };
 }
 
+/**
+ * 웹배너 파는 상품 낱말 (P-029 A 후속, 2026-12-01 운영 시험: "엄마떡볶이 처음 주문 3,000원 쿠폰"인데 "어떤 상품을 파세요?"를 다시 물음).
+ * 글(가게 이름 속 포함)에서 먼저 나온 음식 · 음료 이름 — 짐작이라 화면은 "○○ 맞나요?"로 확인만 받는다.
+ */
+const ITEM_WORDS = ["떡볶이", "김밥", "순대", "튀김", "라면", "라멘", "우동", "국밥", "쌀국수", "국수", "냉면", "마라탕", "짜장면", "짬뽕", "탕수육", "닭갈비", "찜닭", "치킨", "피자", "햄버거", "버거", "족발", "보쌈", "돈가스", "돈까스", "초밥", "삼겹살", "갈비", "곱창", "샐러드", "샌드위치", "도시락", "아메리카노", "커피", "라떼", "케이크", "마카롱", "베이글", "도넛", "쿠키", "빙수", "와플", "크로플", "빵"];
+export function webItemGuess(text: string): string | undefined {
+  let best: { at: number; w: string } | undefined;
+  for (const w of ITEM_WORDS) {
+    const at = text.indexOf(w);
+    if (at >= 0 && (!best || at < best.at || (at === best.at && w.length > best.w.length))) best = { at, w };
+  }
+  return best?.w;
+}
+
 /** 이 상품이 웹배너 문답인가 */
 export function isWebGoods(size: string | undefined): boolean {
   return size === "web";

@@ -17,7 +17,7 @@ import { GoodsPreview, GoodsRow, type RowGood } from "./GoodsRow";
 import { DESIGN_PANEL_ID, flashPanel, wideScreen } from "./DesignPanel";
 import { DesignGallery, type Suggestion } from "./DesignGallery";
 import { carryFrom, mergeCarry, priceLiteral, priceText, rebind, type BoundKey, type BoundPair, type Carry } from "./carryOver";
-import { goodsAfterPick, planUnderstood, type Facts } from "./chatApply";
+import { contentBubble, goodsAfterPick, planUnderstood, type Facts } from "./chatApply";
 import { UNDERSTAND_MAX, type Understood } from "./understandCheck";
 import { autoPlan, autoResult, normalizeAnswer, prefillAnswers, wantsAuto } from "./autoFill";
 import { toPosterLine } from "../posterLine";
@@ -141,6 +141,10 @@ export function CreateChat(p: Props) {
   // "직접 쓸게요" 뒤 입력창에 둘 손님 글 · 그 뒤 보낸 글은 부탁 글로 보지 않음
   const [seed, setSeed] = useState<string | null>(null);
   const [ownWords, setOwnWords] = useState(false);
+  // "알아서" 틀로 넣을 글을 채운 뒤에도 첫 말풍선은 손님이 처음 쓴 글 (P-029 A 후속)
+  const [firstWords, setFirstWords] = useState<string | null>(null);
+  // 웹배너 파는 상품을 글 낱말로 짐작해 채운 값 — 확인 전이면 "○○ 맞나요?" (P-029 A 후속)
+  const [itemCheck, setItemCheck] = useState<string | null>(null);
 
   const sit = situationById(p.brief.situation);
   // 웹배너 문답 (P-028 C, 2026-12-01 대표 "업종 대신 이벤트 종류"): 업종 · 홍보 대신 올릴 곳 · 파는 상품 · 이벤트 · 혜택 · 기간 · 조건 (webFlow.ts)
@@ -153,7 +157,8 @@ export function CreateChat(p: Props) {
   const autoAnswers: Record<string, string> = plan ? { ...prefillAnswers(plan, auto.facts ?? {}), ...auto.answers } : auto.answers;
   const autoAsk = plan && auto.ok && editing === null ? (plan.asks.find((a) => !(a.id in autoAnswers)) ?? null) : null;
   const nameOk = nameConfirmed || !p.profileName?.trim() || p.shop.name.trim() !== p.profileName.trim();
-  const state: ChatState = { personal: p.personal, web, brief: p.brief, name: p.shop.name, nameOk, menu: p.shop.menus[0], photoCount: p.photos.length, offer: { benefit: p.shop.benefit, period: p.shop.period }, skipped };
+  const itemOk = !itemCheck || (p.brief.extra[WEB_KEYS.item] ?? "") !== itemCheck;
+  const state: ChatState = { personal: p.personal, web, brief: p.brief, name: p.shop.name, nameOk, itemOk, menu: p.shop.menus[0], photoCount: p.photos.length, offer: { benefit: p.shop.benefit, period: p.shop.period }, skipped };
   const turns = chatTurns(state);
   const cur = currentTurn(turns, state, editing);
   const history = turns.slice(0, turns.findIndex((t) => t.id === cur.id));
@@ -271,6 +276,7 @@ export function CreateChat(p: Props) {
       bindFilled(r.merged.filled, r.carry);
     }
     if (r.nameSaid) setNameConfirmed(true);
+    if (r.itemGuess) setItemCheck(r.itemGuess);
     if (r.request === "web") {
       // 웹배너 부탁 글 ("배민 쿠폰 배너 만들어 줘"): 글은 넣지 않고 웹배너 차례로 — 말풍선에는 손님 글 그대로
       setWebAsk(text);
@@ -311,6 +317,7 @@ export function CreateChat(p: Props) {
   function finishAuto(answers: Record<string, string>) {
     if (!plan) return;
     const r = autoResult(plan, answers, auto.facts);
+    if (auto.request) setFirstWords(auto.request);
     p.onBrief({ content: r.content });
     stopAuto();
     // 답한 메뉴 · 가격 · 혜택을 같은 규칙으로 뒤 칸에 (글 속 낱말과 묶기 포함)
@@ -414,6 +421,7 @@ export function CreateChat(p: Props) {
         unskip("content");
       }
       setSeed(null);
+      setFirstWords(null);
       p.onBrief({ content: text });
       applyCarry(text, p.brief.situation, p.brief.industry);
       done();
@@ -430,7 +438,10 @@ export function CreateChat(p: Props) {
       setNameConfirmed(true);
     }
     else if (cur.id === "price") setMenu(0, { price: text.replace(/[^\d]/g, "") });
-    else if (cur.id === "item" || cur.id === "cond") p.onBrief({ extra: { ...p.brief.extra, [WEB_KEYS[cur.id]]: text.slice(0, WEB_MAX[cur.id]) } });
+    else if (cur.id === "item" || cur.id === "cond") {
+      if (cur.id === "item") setItemCheck(null);
+      p.onBrief({ extra: { ...p.brief.extra, [WEB_KEYS[cur.id]]: text.slice(0, WEB_MAX[cur.id]) } });
+    }
     else if (cur.id === "benefit" || cur.id === "period") setOffer(cur.id, text.slice(0, WEB_MAX[cur.id]));
     done();
   }
@@ -477,11 +488,10 @@ export function CreateChat(p: Props) {
   const industryLabel = INDUSTRY_TILES.find((i) => !i.later && (i.members as readonly string[]).includes(p.brief.industry))?.label ?? INDUSTRIES.find((i) => i.id === p.brief.industry)?.label ?? "";
 
   function answerOf(t: Turn): string {
-    if (skipped.has(t.id)) return t.id === "situation" ? "그 밖의 홍보" : t.id === "event" ? "그 밖의 이벤트" : t.id === "content" && auto.on ? (auto.request ?? "알아서 정해 주세요") : t.id === "content" && webAsk ? webAsk : "따로 없어요";
+    if (t.id === "content") return contentBubble({ content: p.brief.content, skipped: skipped.has("content"), autoOn: auto.on, request: auto.request, webAsk, firstWords });
+    if (skipped.has(t.id)) return t.id === "situation" ? "그 밖의 홍보" : t.id === "event" ? "그 밖의 이벤트" : "따로 없어요";
     if ("extra" in t) return p.brief.extra[t.extra.key] ?? "";
     switch (t.id) {
-      case "content":
-        return p.brief.content;
       case "industry":
         return industryLabel;
       case "situation":
@@ -1140,6 +1150,17 @@ export function CreateChat(p: Props) {
                 <div className="mt-6">
                   <Chip on={false} onClick={() => {
                       setNameConfirmed(true);
+                      done();
+                    }}>
+                    맞아요
+                  </Chip>
+                </div>
+              )}
+              {/* 웹배너 파는 상품 짐작 확인 (P-029 A 후속): 맞으면 그대로, 아니면 입력창에 */}
+              {cur.id === "item" && !itemOk && (
+                <div className="mt-6">
+                  <Chip on={false} onClick={() => {
+                      setItemCheck(null);
                       done();
                     }}>
                     맞아요

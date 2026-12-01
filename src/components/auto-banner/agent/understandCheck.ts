@@ -1,5 +1,6 @@
 import { INDUSTRIES, type IndustryId } from "../brief";
 import { OPEN_INDUSTRIES, formFor, situationById, situationsFor } from "../situations";
+import { fillOf } from "../situationExamples";
 
 /**
  * 진짜 문답 (P-023 2단계, 2026-11-29 대표 "오픈 이벤트 포스터 만들고 싶어라고 하면 문답을 해 주면서", 안 = docs/design/ux-review-2026-11-26/agent-qa.md).
@@ -106,6 +107,19 @@ export function industryIn(industry: string, text: string): boolean {
   return Boolean(INDUSTRY_WORDS[industry as IndustryId]?.test(text));
 }
 
+/** 손님이 할인을 말했나 */
+const DISCOUNT_SAID = /할인|%|세일|반값|1\s*\+\s*1|원\s*플러스\s*원|off/i;
+/**
+ * 그 상황을 고르면 손님이 말하지 않은 할인이 붙나 (P-029 A 후속, 2026-12-01 운영 시험: "신규 등록하면 PT 2회 무료"가 "회원권 할인"으로 잡혀 넣을 글이 "3개월 회원권 할인"이 됨).
+ * 상황 이름(머리글)이나 예시 틀에 할인 · 1+1 이 있는데 글에 할인 낱말이 없으면 true — 그 상황은 고르지 않고 손님에게 묻는다.
+ */
+export function fakesDiscount(situationId: string, text: string): boolean {
+  const s = situationById(situationId);
+  if (!s) return false;
+  const claims = /할인|1\+1/.test(s.label) || /할인|%|1\+1/.test(fillOf(s.id).text);
+  return claims && !DISCOUNT_SAID.test(text);
+}
+
 export function checkUnderstood(raw: UnderstandRaw, text: string, current: { industry: IndustryId | ""; situation: string }): Understood {
   const out: Understood = {};
   const t = text.slice(0, UNDERSTAND_MAX);
@@ -116,7 +130,7 @@ export function checkUnderstood(raw: UnderstandRaw, text: string, current: { ind
   const ind = (out.industry || current.industry || raw.industry) as IndustryId;
   const curSit = switched ? "" : current.situation;
   const sitId = curSit || raw.situation;
-  if (!curSit && situationsFor(ind).some((s) => s.id === raw.situation)) out.situation = raw.situation;
+  if (!curSit && situationsFor(ind).some((s) => s.id === raw.situation) && !fakesDiscount(raw.situation, t)) out.situation = raw.situation;
   if (GOODS.includes(raw.goods as UnderstandGoods)) out.goods = raw.goods as UnderstandGoods;
   else if (goodsIn(t)) out.goods = goodsIn(t);
   const s = (v: string, max: number) => v.trim().slice(0, max);

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { askOf, chatTurns, currentTurn, type ChatState, type TurnId } from "./chatFlow";
-import { PLACE_BOX_RATIO, benefitExample, eventSafe, eventSafeSlots, placeBoxClass, webChoices, webGuess, webLooks, webSituationText } from "./webFlow";
+import { PLACE_BOX_RATIO, benefitExample, eventSafe, eventSafeSlots, placeBoxClass, webChoices, webGuess, webItemGuess, webLooks, webSituationText } from "./webFlow";
 import { lookChoices } from "../fullEngine";
 import { WEB_PLACES, placeRatio } from "../webPlaces";
 import { EMPTY_BRIEF, briefText, missingOf } from "../brief";
@@ -128,5 +128,19 @@ describe("웹배너 부탁 글 낱말 (P-029 A)", () => {
     expect(webGuess("스마트스토어 겨울 세일 배너")).toEqual({ event: "web-sale" });
     expect(webGuess("신상 입고 배너")).toEqual({ event: "web-new" });
     expect(webGuess("배너 만들어 줘")).toEqual({});
+  });
+});
+
+describe("웹배너 파는 상품 낱말 (P-029 A 후속)", () => {
+  it("가게 이름 속 음식 이름도 상품으로 (엄마떡볶이 → 떡볶이), 없으면 없음", () => {
+    expect(webItemGuess("엄마떡볶이 처음 주문 3,000원 쿠폰")).toBe("떡볶이");
+    expect(webItemGuess("치킨 배달 쿠폰")).toBe("치킨");
+    expect(webItemGuess("겨울 세일 배너")).toBeUndefined();
+  });
+  it("미리 채운 상품은 '○○ 맞나요?'로 확인만", () => {
+    const s = { ...skip(base, "content"), brief: { ...base.brief, extra: { webPlace: "delivery", webItem: "떡볶이" } }, itemOk: false };
+    expect(at(s)).toBe("item");
+    expect(askOf({ id: "item" }, s)).toBe("떡볶이 맞나요?");
+    expect(at({ ...s, itemOk: true })).not.toBe("item");
   });
 });

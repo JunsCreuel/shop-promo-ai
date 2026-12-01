@@ -3,6 +3,7 @@ import { formFor, monthPicks, situationById, situationsFor, type Situation, type
 import { fillOf, inExamples } from "../situationExamples";
 import { withJosa } from "@/lib/shop/korean";
 import { isWebEventId } from "../webEvents";
+import { fakesDiscount } from "./understandCheck";
 
 /**
  * 대화형 만들기의 차례 (P-019, 2026-11-28 대표 "Genspark 디자인 에이전트 같은 느낌", 안 = docs/design/ux-review-2026-11-26/agent-create.md 3장).
@@ -30,6 +31,8 @@ export type ChatState = {
    * 없으면 정한 것으로 본다.
    */
   nameOk?: boolean;
+  /** 웹배너 파는 상품을 글 낱말로 미리 채웠고 아직 확인 전이면 false → "○○ 맞나요?" (P-029 A 후속) */
+  itemOk?: boolean;
   /** 메뉴 칸 첫 줄 (할인 홍보의 원래 가격을 물을 때) */
   menu?: { name: string; price: string };
   photoCount: number;
@@ -97,7 +100,7 @@ export function turnFilled(t: Turn, s: ChatState): boolean {
     case "place":
       return Boolean(s.brief.extra[WEB_KEYS.place]);
     case "item":
-      return Boolean((s.brief.extra[WEB_KEYS.item] ?? "").trim());
+      return Boolean((s.brief.extra[WEB_KEYS.item] ?? "").trim()) && s.itemOk !== false;
     case "event":
       return isWebEventId(s.brief.situation);
     case "benefit":
@@ -138,8 +141,10 @@ export function askOf(t: Turn, s: ChatState): string {
       return "이 내용으로 만들까요?";
     case "place":
       return "어디에 올리실 거예요?";
-    case "item":
-      return "어떤 상품을 파세요?";
+    case "item": {
+      const item = (s.brief.extra[WEB_KEYS.item] ?? "").trim();
+      return item && s.itemOk === false ? `${item} 맞나요?` : "어떤 상품을 파세요?";
+    }
     case "event":
       return "어떤 이벤트인가요?";
     case "benefit":
@@ -217,6 +222,7 @@ const GUESS: readonly [key: string, re: RegExp][] = [
 export function guessSituation(industry: IndustryId | "", text: string): string | null {
   if (!industry || !text.trim()) return null;
   const ids = new Set(situationsFor(industry).map((s) => s.id));
-  for (const [key, re] of GUESS) if (re.test(text) && ids.has(`${industry}-${key}`)) return `${industry}-${key}`;
+  // 글에 할인이 없으면 할인 상황은 골라 두지 않는다 (P-029 A 후속 — 지어낸 할인)
+  for (const [key, re] of GUESS) if (re.test(text) && ids.has(`${industry}-${key}`) && !fakesDiscount(`${industry}-${key}`, text)) return `${industry}-${key}`;
   return null;
 }
