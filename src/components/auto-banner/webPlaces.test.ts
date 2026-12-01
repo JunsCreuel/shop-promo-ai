@@ -24,9 +24,13 @@ describe("웹배너 올릴 곳 크기", () => {
     expect(placeLooks("mallpc", "web-coupon", 4)).toEqual(["wbcenter", "wbside", "block", "minimal"]);
     expect(placeLooks("web", "web-coupon", 2)).toEqual(["wbcenter", "wbsplit"]);
     // 배달앱 가게 배너는 배달앱 띠가 먼저, 기획전 띠는 늘리는 크기에서 뺌 (2026-12-01)
-    expect(placeLooks("delivery", "web-sale", 2)).toEqual(["wbdeliver", "wbcenter"]);
+    expect(placeLooks("delivery", "web-sale", 2)).toEqual(["wbdeliver", "wbsale"]);
+    // 늘리는 크기에서는 새 틀 가운데 늘릴 수 없는 것(문양 · 사진 가득 · 질감 · 사선 색면)을 건너뜀 (2026-12-01)
+    expect(placeLooks("mallpc", "web-sale", 4)).toEqual(["wbside", "wbcenter", "block", "minimal"]);
+    expect(placeLooks("kakao", "web-new", 2)).toEqual(["wbside", "wbcenter"]);
+    expect(placeLooks("web", "web-new", 2)).toEqual(["wbmotif", "wbphoto"]);
     expect(placeAllows(webPlaceById("kakao"), "wbweek")).toBe(false);
-    for (const l of ["wbmotif", "wbphoto", "wbcircle"] as const) expect(placeAllows(webPlaceById("mallpc"), l), l).toBe(false);
+    for (const l of ["wbmotif", "wbphoto", "wbcircle", "wbsale"] as const) expect(placeAllows(webPlaceById("mallpc"), l), l).toBe(false);
     expect(placeAllows(webPlaceById("mallpc"), "wbglow")).toBe(true);
   });
 });

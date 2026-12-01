@@ -13,18 +13,20 @@ export type WebEvent = {
   label: string;
   /** 주인공: 혜택 숫자 · 상품 · 글(기간 · 받는 것). 숫자도 넣을 글에 있을 때만 크게 그림 */
   hero: "number" | "product" | "info";
-  /** 기본 디자인 틀 (앞이 먼저) */
+  /** 기본 디자인 틀 (앞이 먼저) — WEB_LOOKS · WEB_REAL_LOOKS 가운데 */
   looks: readonly WebLook[];
 };
 
+// 기본 틀 순서 (2026-12-01 운영 시험 8장 뒤 팀장 "알아서 기본 순서를 새 틀 쪽으로"): 할인 = 할인 크게 → 원형 사진 · 신상품 = 문양 바탕 → 사진 + 붓글씨 ·
+// 브랜드데이 = 사진 + 붓글씨 → 문양 바탕 · 1+1 = 할인 크게(큰 숫자 자리에 "1+1") → 원형 사진. 쿠폰 · 적립 · 출석 · 가입은 3D 혜택 물건 틀 그대로
 export const WEB_EVENTS = [
-  { id: "web-sale", label: "할인 · 기획전", hero: "number", looks: ["wbcenter", "wbside"] },
-  { id: "web-1plus1", label: "1+1", hero: "number", looks: ["wbcenter", "wbside"] },
+  { id: "web-sale", label: "할인 · 기획전", hero: "number", looks: ["wbsale", "wbcircle"] },
+  { id: "web-1plus1", label: "1+1", hero: "number", looks: ["wbsale", "wbcircle"] },
   { id: "web-coupon", label: "쿠폰", hero: "number", looks: ["wbcenter", "wbsplit"] },
   { id: "web-point", label: "적립 · 포인트", hero: "number", looks: ["wbcenter"] },
   { id: "web-attend", label: "출석 이벤트", hero: "info", looks: ["wbcenter"] },
-  { id: "web-new", label: "신상품 · 입고", hero: "product", looks: ["wbside", "wbsplit"] },
-  { id: "web-brand", label: "브랜드데이", hero: "product", looks: ["wbside", "wbcenter"] },
+  { id: "web-new", label: "신상품 · 입고", hero: "product", looks: ["wbmotif", "wbphoto"] },
+  { id: "web-brand", label: "브랜드데이", hero: "product", looks: ["wbphoto", "wbmotif"] },
   { id: "web-signup", label: "회원가입 혜택", hero: "number", looks: ["wbcenter", "wbsplit"] },
 ] as const satisfies readonly WebEvent[];
 export type WebEventId = (typeof WEB_EVENTS)[number]["id"];

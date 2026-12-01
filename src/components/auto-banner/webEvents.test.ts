@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { WEB_LOOKS } from "@/components/admin/fullDraft";
+import { WEB_LOOKS, WEB_REAL_LOOKS } from "@/components/admin/fullDraft";
 import { situationById } from "./situations";
 import { WEB_EVENTS, isWebEventId, webEventById, webEventHint, webEventLooks } from "./webEvents";
 
@@ -17,10 +17,14 @@ describe("웹배너 이벤트 표", () => {
       ["web-signup", "회원가입 혜택", "number"],
     ]);
   });
-  it("기본 디자인 틀은 웹배너 틀만, 앞이 먼저", () => {
-    expect(webEventById("web-sale")?.looks).toEqual(["wbcenter", "wbside"]);
-    expect(webEventById("web-new")?.looks).toEqual(["wbside", "wbsplit"]);
-    for (const e of WEB_EVENTS) for (const l of e.looks) expect(WEB_LOOKS, `${e.id} ${l}`).toContain(l);
+  // 2026-12-01 운영 시험 8장 뒤 팀장 "알아서 기본 순서를 새 틀 쪽으로"
+  it("기본 디자인 틀은 웹배너 틀만, 앞이 먼저 (할인 = 할인 크게 → 원형 사진 · 신상품 = 문양 바탕 → 사진 + 붓글씨)", () => {
+    expect(webEventById("web-sale")?.looks).toEqual(["wbsale", "wbcircle"]);
+    expect(webEventById("web-new")?.looks).toEqual(["wbmotif", "wbphoto"]);
+    expect(webEventById("web-coupon")?.looks).toEqual(["wbcenter", "wbsplit"]);
+    for (const e of WEB_EVENTS) for (const l of e.looks) expect([...WEB_LOOKS, ...WEB_REAL_LOOKS], `${e.id} ${l}`).toContain(l);
+    // 빛나는 숫자는 아직 손님 목록 밖이라 기본 틀에 없음
+    expect(WEB_EVENTS.some((e) => (e.looks as readonly string[]).includes("wbglow"))).toBe(false);
   });
   it("가게 상황 id 와 겹치지 않고, 모르는 id 는 없음", () => {
     for (const e of WEB_EVENTS) {
@@ -36,7 +40,8 @@ describe("웹배너 이벤트 표", () => {
     expect(webEventHint("x")).toBeUndefined();
   });
   it("알아서 n칸: 이벤트 기본 틀 → 남은 웹배너 틀 → 예전 가로 디자인, 같은 틀 두 칸 없음", () => {
-    expect(webEventLooks("web-sale", 2)).toEqual(["wbcenter", "wbside"]);
+    expect(webEventLooks("web-sale", 2)).toEqual(["wbsale", "wbcircle"]);
+    expect(webEventLooks("web-sale", 4)).toEqual(["wbsale", "wbcircle", "wbside", "wbcenter"]);
     expect(webEventLooks("web-point", 2)).toEqual(["wbcenter", "wbside"]);
     const four = webEventLooks("web-coupon", 4);
     expect(four.slice(0, 2)).toEqual(["wbcenter", "wbsplit"]);

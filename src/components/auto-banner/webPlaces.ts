@@ -49,7 +49,8 @@ export function placeRoom(p: WebPlace | undefined): "x" | "y" | null {
 /** 바탕이 사진이라 이어 늘리면 이음매가 보이는 디자인 — 늘리는 크기에서 뺀다 (팀장 "반반 틀은 띠 크기에서 뺌") */
 // 기획전 띠는 사진이 아래 가장자리까지 닿는 짜임이라 같이 뺌 (2026-12-01)
 // 문양 · 사진 가득 · 어두운 질감 바탕도 줄마다 이어 칠하면 줄무늬가 생겨 뺌 (2026-12-01 레퍼런스 12 · 13 틀)
-const SEAM_LOOKS: ReadonlySet<string> = new Set(["wbsplit", "bleed", "wbweek", "wbmotif", "wbphoto", "wbcircle"]);
+// 할인 크게는 사선 색면이 가장자리까지 닿는 짜임이라 늘리면 색면이 가로 줄로 번짐 — 같이 뺌 (2026-12-01 기본 순서를 새 틀로 바꿀 때)
+const SEAM_LOOKS: ReadonlySet<string> = new Set(["wbsplit", "bleed", "wbweek", "wbmotif", "wbphoto", "wbcircle", "wbsale"]);
 /** 그 크기에서 고를 수 있는 디자인인가 */
 export function placeAllows(p: WebPlace | undefined, look: FullLook): boolean {
   return !placeRoom(p) || !SEAM_LOOKS.has(look);
