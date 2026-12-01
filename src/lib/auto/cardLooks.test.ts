@@ -23,7 +23,7 @@ describe("인스타 카드배너 새 엔진 짜임", () => {
       cncover: /fills the whole card edge to edge.*lower 35-40% darkens/,
       cnproduct: /Top center: the label text small as a kicker/,
       cnbenefit: /on its own white rounded card, stacked vertically/,
-      cninner: /inner page.*Left-aligned/s,
+      cninner: /inner page[\s\S]*Left-aligned/,
     };
     for (const [look, re] of Object.entries(want)) expect(fullPrompt({ ...base, texts, look: look as "cncover" }), look).toMatch(re);
   });
