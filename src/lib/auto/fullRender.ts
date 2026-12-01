@@ -13,7 +13,7 @@ import { webEventById } from "@/components/auto-banner/webEvents";
 import { WEB_PHOTO_ONLY, isWebLook, roomLine, webDesign, webEventLines, webModel } from "./webBanner";
 import { webGoodsKind } from "@/components/auto-banner/webGoods";
 import { cardDesign, isCardLook } from "./cardLooks";
-import { fitnessKind, foodRealLines, industryLines, industryHasPerson, plainFoodSubject } from "./industryDesign";
+import { FOOD_ONLY_ORDERED, FOOD_PHOTO_ONLY, fitnessKind, foodRealLines, industryLines, industryHasPerson, plainFoodSubject } from "./industryDesign";
 import { OWN_FRAMING, PROMO_LOOKS, WORD_LOOKS, isReferenceLook, referenceDesign, referenceGrain, type GridItem } from "./referenceLooks";
 import type { IndustryId } from "@/components/auto-banner/brief";
 
@@ -530,7 +530,7 @@ function freePrompt(input: FullPromptInput, look: FullLook, q: (t: string) => st
     opening,
     // 상황 이름은 넣을 글에 있을 때만 (2026-11-28: 없는데 따옴표로 넘기면 그림 AI 가 가장 큰 제목으로 찍음 — 상황 칸을 비우면 머리글이 분석 꼬리표 · C12 가 머리글을 뺌 · 사장님이 고침)
     sit && input.texts.some((t) => flat(t).includes(flat(clean(sit.label, 30)))) ? `This poster announces: ${q(clean(sit.label, 30))}.` : "",
-    ...(look === "fit" ? fitDesign(industry) : look === "studio" ? studioDesign(bigWord, q) : look === "retro" ? [...retroDesign(bigWord, q), ...TECH_COMMON] : web ? webDesign(look, input.texts, q, { photo, subject: input.subject, kind, aspect: input.aspect }) : card ? [...cardDesign(look, input.texts, q), ...(input.industryId === "food" ? foodRealLines(`${input.subject} ${input.texts.join(" ")}`) : [])] : isReferenceLook(look) ? referenceDesign(look, { aspect: input.aspect, word: bigWord, items: input.items ?? [], q, industry: input.industryId ?? "", gym: fitnessKind(hint) === "gym" }) : isTech(look) ? [...TECH_DESIGNS[look](input.aspect), ...TECH_COMMON] : (LOOK_DESIGNS[look] ?? FREE_DESIGN)),
+    ...(look === "fit" ? fitDesign(industry) : look === "studio" ? studioDesign(bigWord, q) : look === "retro" ? [...retroDesign(bigWord, q), ...TECH_COMMON] : web ? webDesign(look, input.texts, q, { photo, subject: input.subject, kind, aspect: input.aspect }) : /* 음식 카드는 음식 실사 줄 + 주문한 것만 (P-030 카드 시험 CN1: 찌개 표지에 주문에 없는 반찬 · 밥) */ card ? [...cardDesign(look, input.texts, q), ...(input.industryId === "food" ? [...foodRealLines(`${input.subject} ${input.texts.join(" ")}`), photo ? FOOD_PHOTO_ONLY : FOOD_ONLY_ORDERED] : [])] : isReferenceLook(look) ? referenceDesign(look, { aspect: input.aspect, word: bigWord, items: input.items ?? [], q, industry: input.industryId ?? "", gym: fitnessKind(hint) === "gym" }) : isTech(look) ? [...TECH_DESIGNS[look](input.aspect), ...TECH_COMMON] : (LOOK_DESIGNS[look] ?? FREE_DESIGN)),
     web || card ? "" : (FORMAT_RULES[input.aspect] ?? ""),
     hero,
     web && photo ? WEB_PHOTO_ONLY : "",

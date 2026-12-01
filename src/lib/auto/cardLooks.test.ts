@@ -33,8 +33,10 @@ describe("인스타 카드배너 새 엔진 짜임", () => {
     expect(p).not.toMatch(/once more as a small signature/);
     expect(p).toMatch(/Never: glossy or clay-like 3D objects/);
     expect(p).toMatch(/Products, packages and labels carry no readable words/);
-    // 음식 실사 줄은 붙음 (업종 규칙 대신)
+    // 음식 실사 줄 · 주문한 것만 줄은 붙음 (업종 규칙 대신, 카드 시험 CN1: 찌개 표지에 주문에 없는 반찬 · 밥)
     expect(p).toMatch(/real photography/);
+    expect(p).toMatch(/Draw only the dish the texts are about/);
+    expect(fullPrompt({ ...base, texts, look: "cncover", industryId: "cafe" })).not.toMatch(/Draw only the dish the texts are about/);
   });
   it("안쪽 장 번호는 넣을 글에 있을 때만 (글자 검사 새 숫자)", () => {
     expect(fullPrompt({ ...base, texts, look: "cninner" })).toMatch(/use a number only if it is in the given text/);
