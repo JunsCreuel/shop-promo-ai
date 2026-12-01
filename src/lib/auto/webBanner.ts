@@ -131,6 +131,8 @@ const DESIGNS: Record<WebLook, (texts: string[], q: Q) => string[]> = {
     "Left side (about 55% of the width), left-aligned: the label text small, then the product or service name bold and large, then any short composition line small, then the price large in the accent color with the original price small and struck through beside it (only when both are given).",
     "Right side: a real photograph of the product (or of a person using it, only if the product description is about a person or a treatment) as a clean cut-out on the pastel color, large, reaching the bottom edge.",
     "If one given text holds a percentage, put that text in one small round badge in the top right corner (only once on the whole banner). No large background words or letters.",
+    // 2026-12-01 S7: 가게 이름이 이름과 가격 사이에 끼어 순서가 어색함
+    "The store name small at the very bottom of the text group or in a top corner, never between the product name and the price.",
     REAL_PRODUCT,
   ],
   /** 배달앱 띠 (레퍼런스 10 배달앱 소재: 진한 단색 + 음식 사진이 아래 가장자리로 잘려 들어옴 + 굵은 제목 한 낱말 형광 상자) */
@@ -169,6 +171,8 @@ const DESIGNS: Record<WebLook, (texts: string[], q: Q) => string[]> = {
     "Background: very light, almost white, with a soft pearl gradient.",
     "The line that holds the percentage or amount: its digits very large with a glossy holographic or metallic gradient fill (soft iridescent mint, silver and pink tones) and one soft lens-flare light at the edge of the number; the rest of that line smaller beside it, keeping every character of the line in its given order. If no given text holds a percentage or an amount, the headline takes this place.",
     "Other side: the remaining short lines small and thin in a muted color, neatly aligned; plenty of empty space. No product, or at most one small product photo.",
+    // 2026-12-01 S4: 작은 상품 사진 병에 지어낸 영문 상표가 찍힘 (글자 검사는 영문을 대조하지 않음)
+    REAL_PRODUCT,
   ],
 };
 

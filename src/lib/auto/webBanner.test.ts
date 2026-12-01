@@ -132,5 +132,10 @@ describe("웹배너 디자인 틀 셋", () => {
     }
     expect(fullPrompt({ ...sale, look: "wbmotif" })).toMatch(/seal mark \(a plain stamp shape with no letters\)/);
   });
+  // 2026-12-01 시험 8장: 빛나는 숫자 작은 상품에 지어낸 상표 · 기획전 띠 가게 이름 자리
+  it("빛나는 숫자의 상품은 상표 글씨 없이, 기획전 띠 가게 이름은 이름과 가격 사이에 두지 않음", () => {
+    expect(fullPrompt({ ...sale, look: "wbglow" })).toMatch(/labels kept blank or abstract/);
+    expect(fullPrompt({ ...sale, look: "wbweek" })).toMatch(/never between the product name and the price/);
+  });
 });
 
