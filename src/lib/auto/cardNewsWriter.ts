@@ -94,7 +94,7 @@ const understandOut = z.object({ category: z.enum(CATEGORIES), topic: z.string()
 export async function understand(input: { text: string }): Promise<{ category: Category; topic: string; known: Answers }> {
   const table = CATEGORIES.map((c) => `${c}: ${QUESTIONS[c].map((q) => `${q.id}(${q.q})`).join(" · ")}`).join("\n");
   const out = await ask(UNDERSTAND_SCHEMA, `${CATEGORY_HINT}\n\n분야별 질문:\n${table}\n\n<text>\n${input.text}\n</text>\n\n이 글로 만들 카드뉴스의 분야 · 주제와, 글에 이미 답이 들어 있는 질문만 알려 주세요.`, understandOut, 800);
-  const ids = new Set(QUESTIONS[out.category].map((q) => q.id));
+  const ids = new Set(QUESTIONS[out.category].filter((q) => !q.photos).map((q) => q.id));
   const known: Answers = {};
   for (const k of out.known) if (ids.has(k.id) && k.value.trim()) known[k.id] = k.value.trim();
   return { category: out.category, topic: out.topic, known };

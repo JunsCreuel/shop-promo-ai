@@ -16,7 +16,9 @@ export const CATEGORY_LABEL: Record<Category, string> = {
 };
 
 /** 분야마다 에이전트가 묻는 것 (빠진 것만 묻는다). chips = 고르는 답 (없으면 직접 쓰기), optional = "따로 없어요"로 넘길 수 있음 */
-export type Question = { id: string; q: string; placeholder?: string; chips?: string[]; optional?: boolean };
+export type Question = { id: string; q: string; placeholder?: string; chips?: string[]; optional?: boolean; /** 사진 올리기 질문 (여러 장) */ photos?: boolean };
+/** 장소 · 가게 · 제품 정보 장은 실제 사진만 (2026-12-01 대표 "실제 장소 사진이어야 신뢰도가 높잖아" — 공공 관광 사진은 상업용 금지라 사용자 사진이 기본) */
+const PHOTOS = (q: string): Question => ({ id: "photos", q, photos: true, optional: true });
 const TONE: Question = { id: "tone", q: "말투는 어떻게 할까요?", chips: ["친근하게", "정보 위주로", "전문가처럼"] };
 const ACCOUNT: Question = { id: "account", q: "마지막 장에 넣을 계정 이름이 있나요?", placeholder: "예) @my_account", optional: true };
 export const QUESTIONS: Record<Category, Question[]> = {
@@ -29,6 +31,7 @@ export const QUESTIONS: Record<Category, Question[]> = {
   travel: [
     { id: "where", q: "어디 여행인가요?", placeholder: "예) 강릉 1박 2일" },
     { id: "spots", q: "들른 곳을 알려 주세요. 한 줄에 한 곳씩, 이름과 한 줄 느낌이면 돼요.", placeholder: "예) 안목해변 — 노을이 예뻐요" },
+    PHOTOS("그곳에서 찍은 사진도 올려 주세요. 여러 장 한 번에 올려도 돼요."),
     { id: "tips", q: "위치 · 시간 · 팁처럼 꼭 넣을 정보가 있나요?", placeholder: "예) 안목해변은 오후 5시쯤 가세요", optional: true },
     { id: "event", q: "참여 이벤트 장도 넣을까요?", chips: ["넣지 않아요"], placeholder: "넣는다면 참여 방법과 경품을 적어 주세요", optional: true },
     ACCOUNT,
@@ -37,6 +40,7 @@ export const QUESTIONS: Record<Category, Question[]> = {
     { id: "place", q: "어느 가게, 어느 동네인가요?", placeholder: "예) 성수동 ○○파스타" },
     { id: "menu", q: "먹은 메뉴와 가격을 알려 주세요.", placeholder: "예) 트러플 크림 파스타 18,000원" },
     { id: "good", q: "좋았던 점은요?", placeholder: "예) 면이 쫄깃하고 창가 자리가 좋아요" },
+    PHOTOS("가게 · 메뉴 사진을 올려 주세요. 여러 장 한 번에 올려도 돼요."),
     { id: "info", q: "웨이팅 · 주차 · 영업시간처럼 알려 줄 정보가 있나요?", placeholder: "예) 주말 점심 30분 웨이팅", optional: true },
     ACCOUNT,
   ],
@@ -44,6 +48,7 @@ export const QUESTIONS: Record<Category, Question[]> = {
     { id: "product", q: "어떤 제품인가요?", placeholder: "예) 저자극 수분 크림" },
     { id: "points", q: "특징을 알려 주세요. 한 줄에 하나씩요.", placeholder: "예) 끈적임 없이 흡수돼요" },
     { id: "howto", q: "쓰는 법이 있나요?", placeholder: "예) 세안 후 콩알만큼", optional: true },
+    PHOTOS("제품 사진을 올려 주세요. 여러 장 한 번에 올려도 돼요."),
     { id: "price", q: "가격과 살 수 있는 곳을 알려 주세요.", placeholder: "예) 32,000원 · 스마트스토어", optional: true },
     ACCOUNT,
   ],
@@ -52,6 +57,7 @@ export const QUESTIONS: Record<Category, Question[]> = {
     { id: "period", q: "얼마나 써 봤어요?", placeholder: "예) 3개월", optional: true },
     { id: "good", q: "좋았던 점은요?" },
     { id: "bad", q: "아쉬웠던 점은요?", optional: true },
+    PHOTOS("직접 찍은 사진이 있으면 올려 주세요."),
     { id: "score", q: "별점을 준다면요?", chips: ["5점", "4점", "3점"], optional: true },
     ACCOUNT,
   ],

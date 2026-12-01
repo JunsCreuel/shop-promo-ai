@@ -6,6 +6,7 @@ import { Input } from "@/components/ui/Input";
 import { saveFiles } from "@/components/ui/saveFiles";
 import { cn } from "@/lib/utils/cn";
 import { CATEGORIES, CATEGORY_LABEL, INNER_LOOKS, INNER_MAX, LINE_MAX, LOOK_LABEL, QUESTIONS, type CardLookId, type Category, type Question } from "./cardNewsShape";
+import { composeInfoCard, loadImage } from "./composeInfoCard";
 
 /**
  * 카드뉴스 에이전트 (2026-12-01 대표 "카드뉴스는 홍보물이랑 다른 접근방식" · "에이전트화는 모든 부분에" · "에이전트 만들어").
@@ -14,8 +15,55 @@ import { CATEGORIES, CATEGORY_LABEL, INNER_LOOKS, INNER_MAX, LINE_MAX, LOOK_LABE
  * 가게 · 업종 · 할인 질문은 하지 않는다. 글 = /api/auto/cardnews, 그림 = 관리자 시험 엔진(/api/admin/lab) — 손님에게 열기 전이라 관리자만.
  */
 
-type Page = { look: CardLookId; texts: string[]; scene: string };
+/**
+ * 장마다 사진 (2026-12-01 대표 "사진이 있으면 넣을 수 있게, 없으면 자동 생성 · 원가 안 잃는 쪽" · "장소 정보 사진은 실제 사진이어야 신뢰도").
+ * mine = 올린 사진 번호 · ai = AI 분위기 사진(약 220원, "예시 이미지" 표기, 장소 · 가게 장엔 권하지 않음) · none = 사진 없이(글 중심 바탕)
+ */
+type Pick = { kind: "mine"; i: number } | { kind: "ai" } | { kind: "none" };
+type Page = { look: CardLookId; texts: string[]; scene: string; photo?: Pick; extra?: number[]; aiPhoto?: string };
 type Shot = { status: "wait" | "drawing" | "done" | "error"; image?: string; textOk?: boolean; message?: string };
+/** 실제 사진만 써야 하는 장 (장소 · 가게 · 제품 정보) */
+const REAL_ONLY: readonly CardLookId[] = ["cnspot", "cnduo"];
+
+/** 올린 사진을 장에 차례로 나눠 준다: 표지(+ 콜라주 둘) → 이름표 줄 · 두 곳 장 → 나머지. 모자라면 사진 없이 */
+function assignPhotos(ps: Page[], n: number): Page[] {
+  let k = 0;
+  const take = () => (k < n ? k++ : -1);
+  const order = [...ps.keys()].sort((a, b) => Number(!REAL_ONLY.includes(ps[a].look) && a !== 0) - Number(!REAL_ONLY.includes(ps[b].look) && b !== 0) || a - b);
+  const out = ps.map((p) => ({ ...p, photo: { kind: "none" } as Pick, extra: [] as number[] }));
+  for (const i of order) {
+    const p = out[i];
+    if (p.look === "cnduo") {
+      const a = take();
+      const b = take();
+      p.extra = [a, b].filter((x) => x >= 0);
+      if (a >= 0) p.photo = { kind: "mine", i: a };
+      continue;
+    }
+    const j = take();
+    if (j >= 0) p.photo = { kind: "mine", i: j };
+  }
+  // 표지 콜라주 = 다른 장에 쓴 사진 중 둘 (새 사진을 쓰지 않음)
+  const used = out.flatMap((p) => (p.photo?.kind === "mine" ? [p.photo.i] : [])).filter((i) => i !== (out[0].photo?.kind === "mine" ? out[0].photo.i : -1));
+  if (out[0].look === "cnbigcover") out[0].extra = used.slice(0, 2);
+  return out;
+}
+
+/** 올린 사진을 긴 변 1600 JPEG 로 줄인다 */
+async function shrink(file: File): Promise<string> {
+  const url = URL.createObjectURL(file);
+  try {
+    const img = await loadImage(url);
+    const sc = Math.min(1, 1600 / Math.max(img.naturalWidth, img.naturalHeight));
+    const c = document.createElement("canvas");
+    c.width = Math.round(img.naturalWidth * sc);
+    c.height = Math.round(img.naturalHeight * sc);
+    c.getContext("2d")!.drawImage(img, 0, 0, c.width, c.height);
+    return c.toDataURL("image/jpeg", 0.88);
+  } finally {
+    URL.revokeObjectURL(url);
+  }
+}
 type Msg = { who: "bot" | "me"; text: string };
 type Ask = (Question & { kind: "q" }) | { kind: "topic" } | { kind: "pages" } | { kind: "start" };
 type Mode = "longer" | "shorter" | "easier";
@@ -36,19 +84,6 @@ function renumber(ps: Page[]): Page[] {
     const [head = "", ...rest] = p.texts;
     return { ...p, texts: [`${String(n).padStart(2, "0")}. ${head.replace(/^\d{1,2}\.\s*/, "")}`.slice(0, 40), ...rest] };
   });
-}
-
-function draft(texts: string[]): string {
-  const c = document.createElement("canvas");
-  c.width = 800;
-  c.height = 1000;
-  const g = c.getContext("2d")!;
-  g.fillStyle = "#fff";
-  g.fillRect(0, 0, 800, 1000);
-  g.fillStyle = "#000";
-  g.font = "bold 34px sans-serif";
-  texts.forEach((t, i) => g.fillText(t, 40, 110 + i * 64));
-  return c.toDataURL("image/jpeg", 0.8);
 }
 
 async function post<T>(url: string, body: unknown): Promise<T> {
@@ -85,6 +120,7 @@ export default function CardNewsMaker({ initialTopic = "" }: { initialShop?: str
   const [count, setCount] = useState<4 | 6 | 8>(6);
   const [aspect, setAspect] = useState<"4:5" | "1:1">("4:5");
   const [pages, setPages] = useState<Page[]>([]);
+  const [photos, setPhotos] = useState<string[]>([]);
   const [shots, setShots] = useState<Shot[]>([]);
   const [input, setInput] = useState(initialTopic);
   const [busy, setBusy] = useState("");
@@ -167,7 +203,7 @@ export default function CardNewsMaker({ initialTopic = "" }: { initialShop?: str
 
   function answer(value: string) {
     if (ask.kind !== "q" || !category) return;
-    say("me", value || "따로 없어요");
+    say("me", value || (ask.photos ? "사진 없어요" : "따로 없어요"));
     const ans = { ...answers, [ask.id]: value };
     setAnswers(ans);
     next(queue, category, topic, ans);
@@ -181,9 +217,9 @@ export default function CardNewsMaker({ initialTopic = "" }: { initialShop?: str
     setBusy("write");
     try {
       const j = await post<{ pages: Page[] }>("/api/auto/cardnews", { action: "write", category, topic, answers, account: answers.account ?? "", pages: n });
-      setPages(j.pages);
+      setPages(assignPhotos(j.pages, photos.length));
       setShots([]);
-      say("bot", "이렇게 만들게요. 바꿀 곳은 말로 하거나 바로 고쳐 주세요.");
+      say("bot", "이렇게 만들게요. 바꿀 곳은 말로 하거나 바로 고쳐 주세요. 장마다 사진도 바꿀 수 있어요.");
     } catch (e) {
       fail(e);
       setAsk({ kind: "pages" });
@@ -197,8 +233,10 @@ export default function CardNewsMaker({ initialTopic = "" }: { initialShop?: str
     say("me", text);
     setBusy("revise");
     try {
-      const j = await post<{ pages: Page[]; reply: string }>("/api/auto/cardnews", { action: "revise", category, topic, answers, pages, instruction: text });
-      const nextPages = renumber(j.pages);
+      const j = await post<{ pages: Page[]; reply: string }>("/api/auto/cardnews", { action: "revise", category, topic, answers, pages: pages.map(({ look, texts, scene }) => ({ look, texts, scene })), instruction: text });
+      // 고친 장 목록에 사진을 다시 나눠 주되, 같은 자리 · 같은 짜임이면 고른 사진을 그대로 둔다
+      const fresh = assignPhotos(j.pages, photos.length);
+      const nextPages = renumber(fresh.map((p, i) => (pages[i] && pages[i].look === p.look ? { ...p, photo: pages[i].photo, extra: pages[i].extra, aiPhoto: pages[i].aiPhoto } : p)));
       // 그린 뒤라면 글이 바뀐 장만 다시 그리게 표시
       setShots((s) => (s.length ? nextPages.map((p, i) => (s[i] && JSON.stringify(pages[i]) === JSON.stringify(p) ? s[i] : { status: "wait" })) : s));
       setPages(nextPages);
@@ -274,51 +312,57 @@ export default function CardNewsMaker({ initialTopic = "" }: { initialShop?: str
     }
   }
 
-  // ── 그리기 ──
-  async function drawOne(i: number, page: Page, cover?: string): Promise<string | undefined> {
+  // ── 그리기: 사진 위에 글을 코드로 얹는다 (그림 AI 0원 · 글자 검사 없음). AI 분위기 사진을 고른 장만 사진 한 장을 만든다 ──
+  async function aiPhoto(page: Page): Promise<string> {
+    const j = await post<{ image: string }>("/api/admin/lab", {
+      mode: "scene",
+      aspect,
+      prompt: `A natural, real-looking photograph for an Instagram card-news page: ${page.scene || topic}. A generic scene, not a specific famous landmark, shop or brand. No text, letters, signs, logos or watermarks. Soft natural light.`,
+    });
+    return j.image;
+  }
+  async function drawOne(i: number, page: Page): Promise<void> {
     setShots((s) => s.map((x, k) => (k === i ? { status: "drawing" } : x)));
     try {
-      const texts = page.texts.map((t) => t.trim()).filter(Boolean);
-      const j = await post<{ image: string; textOk: boolean }>("/api/admin/lab", {
-        mode: "full",
-        image: draft(texts),
-        texts,
-        art: "collage",
-        aspect,
-        look: page.look,
-        subject: (page.scene || topic).slice(0, 200),
-        industry: "",
-        ...(cover ? { series: { image: cover } } : {}),
-      });
-      setShots((s) => s.map((x, k) => (k === i ? { status: "done", image: j.image, textOk: j.textOk } : x)));
-      return j.image;
+      const pick = page.photo ?? { kind: "none" };
+      let mainSrc: string | undefined;
+      if (pick.kind === "mine") mainSrc = photos[pick.i];
+      if (pick.kind === "ai") {
+        mainSrc = page.aiPhoto ?? (await aiPhoto(page));
+        setPages((ps) => ps.map((p, k) => (k === i ? { ...p, aiPhoto: mainSrc } : p)));
+      }
+      const main = mainSrc ? await loadImage(mainSrc) : null;
+      const extra = await Promise.all((page.extra ?? []).filter((x) => photos[x]).map((x) => loadImage(photos[x])));
+      const image = await composeInfoCard(page.look, page.texts.map((t) => t.trim()).filter(Boolean), { main, extra }, { aspect, sample: pick.kind === "ai" });
+      setShots((s) => s.map((x, k) => (k === i ? { status: "done", image } : x)));
     } catch (e) {
       setShots((s) => s.map((x, k) => (k === i ? { status: "error", message: e instanceof Error ? e.message : String(e) } : x)));
-      return undefined;
     }
   }
-  async function drawPages(idx: number[], base: Shot[]) {
+  async function drawPages(idx: number[]) {
     setBusy("draw");
-    let cover = base[0]?.image;
-    if (idx.includes(0) || !cover) {
-      cover = await drawOne(0, pages[0]);
-      if (!cover) {
-        say("bot", "표지를 그리지 못해서 멈췄어요. 표지 아래 \"다시 그리기\"를 눌러 주세요.");
-        setBusy("");
-        return;
-      }
-    }
-    const rest = idx.filter((i) => i > 0);
-    for (let k = 0; k < rest.length; k += 2) await Promise.all(rest.slice(k, k + 2).map((i) => drawOne(i, pages[i], cover)));
+    for (const i of idx) await drawOne(i, pages[i]);
     setBusy("");
+  }
+  function setPick(pi: number, pick: Pick) {
+    setPages((ps) => ps.map((p, i) => (i === pi ? { ...p, photo: pick } : p)));
+    setShots((s) => s.map((x, i) => (i === pi ? { status: "wait" } : x)));
+  }
+  async function addPhotos(files: FileList | null, pi?: number) {
+    if (!files?.length) return;
+    const added = await Promise.all([...files].slice(0, 12).map(shrink));
+    const start = photos.length;
+    setPhotos((ph) => [...ph, ...added]);
+    if (pi !== undefined) setPick(pi, { kind: "mine", i: start });
+    return added.length;
   }
   function drawAll() {
     const base = pages.map((): Shot => ({ status: "wait" }));
     setShots(base);
-    void drawPages(pages.map((_, i) => i), base);
+    void drawPages(pages.map((_, i) => i));
   }
   function drawChanged() {
-    void drawPages(shots.map((s, i) => (s.status === "wait" ? i : -1)).filter((i) => i >= 0), shots);
+    void drawPages(shots.map((s, i) => (s.status === "wait" ? i : -1)).filter((i) => i >= 0));
   }
   async function saveAll() {
     const files = await Promise.all(shots.map(async (s, i) => (s.image ? { blob: await (await fetch(s.image)).blob(), name: `카드뉴스-${String(i + 1).padStart(2, "0")}.jpg` } : null)));
@@ -367,7 +411,25 @@ export default function CardNewsMaker({ initialTopic = "" }: { initialShop?: str
             {!topics.length && <Chip onClick={() => void suggest(input)}>알아서 골라 주세요</Chip>}
           </div>
         )}
-        {ask.kind === "q" && !busy && (ask.chips?.length || ask.optional) && (
+        {ask.kind === "q" && ask.photos && !busy && (
+          <div className="flex flex-wrap items-center gap-2">
+            <label className="press inline-flex h-12 cursor-pointer items-center gap-2 rounded-btn border border-line bg-white px-5 text-base font-semibold text-ink hover:bg-subtle">
+              사진 올리기
+              <input
+                type="file"
+                accept="image/*"
+                multiple
+                className="sr-only"
+                onChange={async (e) => {
+                  const n = await addPhotos(e.target.files);
+                  if (n) answer(`사진 ${n}장`);
+                }}
+              />
+            </label>
+            <Chip onClick={() => answer("")}>사진 없어요</Chip>
+          </div>
+        )}
+        {ask.kind === "q" && !ask.photos && !busy && (ask.chips?.length || ask.optional) && (
           <div className="flex flex-wrap gap-2">
             {ask.chips?.map((c) => (
               <Chip key={c} onClick={() => answer(c)}>
@@ -410,6 +472,32 @@ export default function CardNewsMaker({ initialTopic = "" }: { initialShop?: str
                         ✕
                       </IconBtn>
                     </div>
+                  )}
+                </div>
+                <div className="flex flex-wrap items-center gap-2" role="radiogroup" aria-label={`${pi + 1}장 사진`}>
+                  {photos.map((src, k) => (
+                    <button
+                      key={k}
+                      type="button"
+                      aria-pressed={p.photo?.kind === "mine" && p.photo.i === k}
+                      aria-label={`사진 ${k + 1}`}
+                      onClick={() => setPick(pi, { kind: "mine", i: k })}
+                      className={cn("press h-14 w-14 shrink-0 overflow-hidden rounded-btn border-2", p.photo?.kind === "mine" && p.photo.i === k ? "border-brand-500" : "border-transparent")}
+                    >
+                      <img src={src} alt="" className="h-full w-full object-cover" />
+                    </button>
+                  ))}
+                  <label className="press inline-flex h-14 w-14 shrink-0 cursor-pointer items-center justify-center rounded-btn border border-dashed border-line text-xl text-muted hover:border-ink hover:text-ink" title="사진 올리기">
+                    +
+                    <input type="file" accept="image/*" multiple className="sr-only" onChange={(e) => void addPhotos(e.target.files, pi)} />
+                  </label>
+                  <Chip on={p.photo?.kind === "none"} onClick={() => setPick(pi, { kind: "none" })}>
+                    사진 없이
+                  </Chip>
+                  {!REAL_ONLY.includes(p.look) && (
+                    <Chip on={p.photo?.kind === "ai"} onClick={() => setPick(pi, { kind: "ai" })}>
+                      AI 분위기 사진
+                    </Chip>
                   )}
                 </div>
                 {NUMBERED(p.look) && (
@@ -486,7 +574,7 @@ export default function CardNewsMaker({ initialTopic = "" }: { initialShop?: str
                     {s.status === "done" && s.textOk === false ? " · 글자 확인 필요" : ""}
                   </span>
                   {(s.status === "done" || s.status === "error") && (
-                    <button type="button" className="font-semibold text-ink underline" onClick={() => void drawPages([i], shots)} disabled={Boolean(busy)}>
+                    <button type="button" className="font-semibold text-ink underline" onClick={() => void drawPages([i])} disabled={Boolean(busy)}>
                       다시 그리기
                     </button>
                   )}
