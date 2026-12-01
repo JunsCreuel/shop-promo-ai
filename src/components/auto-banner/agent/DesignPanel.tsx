@@ -5,6 +5,7 @@ import { INDUSTRIES, INDUSTRY_TILES, type Brief } from "../brief";
 import { LOOK_INFO, briefLooks, isFullSize, lookChoices } from "../fullEngine";
 import { situationById } from "../situations";
 import { LookGrid, nextLooks } from "./LookGrid";
+import { sampleImage } from "./sampleCopy";
 import { goodLabel } from "./goods";
 import { WEB_KEYS, isWebGoods, webChoices, webLooks } from "./webFlow";
 
@@ -14,6 +15,12 @@ export const DESIGN_PANEL_ID = "design-panel";
 /** 넓은 화면(xl)인지 — 이때는 디자인 예시가 오른쪽 패널에 늘 보인다 */
 export function wideScreen(): boolean {
   return typeof window !== "undefined" && window.matchMedia("(min-width: 1280px)").matches;
+}
+
+/** 디자인 칩을 누르면 패널을 잠깐 짚는다 (P-028 D "판 맨 위로 · 살짝 강조"): 안쪽 2px ink 테두리 0.9초 */
+export function flashPanel(el: HTMLElement): void {
+  el.setAttribute("data-flash", "");
+  window.setTimeout(() => el.removeAttribute("data-flash"), 900);
 }
 
 /**
@@ -32,13 +39,17 @@ export function DesignPanel({ brief, onBrief, size, personal, maxLooks, options 
   const lookIndustry = web ? "" : brief.industry;
   const chosen = brief.looks.filter((l) => choices.includes(l));
   const rest = choices.filter((l) => !chosen.includes(l));
+  // 실제 견본 그림이 먼저 크게, 짜임 그림(회색 선)만 있는 칸은 뒤에 작게 (P-028 D 대표 "젠스파크처럼 우측에 크게")
+  const real = (l: (typeof choices)[number]) => Boolean(sampleImage(l, lookIndustry, size, personal));
+  const restReal = rest.filter(real);
+  const restSketch = rest.filter((l) => !real(l));
   const industry = INDUSTRY_TILES.find((i) => !i.later && (i.members as readonly string[]).includes(brief.industry))?.label ?? INDUSTRIES.find((i) => i.id === brief.industry)?.label;
   const head = [personal || web ? null : industry, goodLabel(size, personal)].filter(Boolean).join(" · ");
   const toggle = (id: (typeof choices)[number]) => onBrief({ looks: nextLooks(chosen, id, maxLooks) });
   const auto = chosen.length === 0;
 
   return (
-    <section id={DESIGN_PANEL_ID} tabIndex={-1} aria-label="디자인 예시" className="px-6 py-8 outline-none 2xl:px-10">
+    <section id={DESIGN_PANEL_ID} tabIndex={-1} aria-label="디자인 예시" className="min-h-full px-6 py-8 outline-none transition-shadow duration-300 ease-out data-[flash]:shadow-[inset_0_0_0_2px_var(--color-ink)] motion-reduce:transition-none 2xl:px-10">
       <div className="flex items-baseline justify-between gap-3">
         <h2 className="text-lg font-bold text-ink">{full ? "디자인" : "세부 설정"}</h2>
         {full && <span className="text-sm tabular-nums text-muted">{`${chosen.length}/${maxLooks}`}</span>}
@@ -61,7 +72,11 @@ export function DesignPanel({ brief, onBrief, size, personal, maxLooks, options 
           )}
           <div className="mt-6">
             {chosen.length > 0 && <p className="mb-3 text-sm font-semibold text-ink">다른 디자인</p>}
-            <LookGrid looks={rest} chosen={chosen} industry={lookIndustry} size={size} personal={personal} onToggle={toggle} label="디자인" className="grid-cols-2" />
+            {restReal.length > 0 && <LookGrid looks={restReal} chosen={chosen} industry={lookIndustry} size={size} personal={personal} onToggle={toggle} label="디자인" className="grid-cols-2" />}
+            {/* 짜임 그림만 있는 칸: 뒤에 작게 (견본 그림이 하나도 없는 상품이면 이것만 — "견본 준비 중" 같은 말 없이) */}
+            {restSketch.length > 0 && (
+              <LookGrid looks={restSketch} chosen={chosen} industry={lookIndustry} size={size} personal={personal} onToggle={toggle} label={restReal.length ? "다른 짜임" : "디자인"} className={`grid-cols-3 2xl:grid-cols-4 ${restReal.length ? "mt-8" : ""}`} />
+            )}
           </div>
         </>
       ) : (

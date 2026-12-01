@@ -212,7 +212,6 @@ export default function AutoCreate({ initialName = "", initialIndustry = "", per
   // 대화형 만들기 (P-019): 예전 1·2단계 대신 대화 차례 — 차례는 주문서 값에서 계산하므로 따로 두지 않는다. 새로 만들기를 누르면 key 로 대화를 새로
   const [chatKey, setChatKey] = useState(0);
   // 만들기 첫 화면(가운데 입력창)인 동안은 오른쪽 디자인 패널을 펴지 않는다 (P-020 A, 대표 문서 1 "디자인 고르기는 입력한 뒤")
-  const [chatStart, setChatStart] = useState(true);
   useEffect(() => {
     if (loginBack) clearLoginReturn();
   }, [loginBack]);
@@ -1267,25 +1266,23 @@ export default function AutoCreate({ initialName = "", initialIndustry = "", per
             onLogin={owner ? undefined : toLogin}
             // ③ 2026-11-24 사용자 "생성을 2가지로 줄여 선택도 2가지로": 먼저 그리는 2개만 고름 (나머지 2개는 "2개 더"에서 업종 추천으로)
             maxLooks={firstShown(fullCount(trial, situationById(brief.situation)))}
-            onStart={setChatStart}
             // 진짜 문답 (P-023 2단계): 2026-12-01 대표 "손님이 문답하는 형식" — 손님에게 엶 (로그인 전에도, 횟수 제한은 서버)
             understand={UNDERSTAND_OPEN || Boolean(initialCredits?.unlimited)}
           />
         </div>
-        {/* P-019 ②: 넓은 화면 오른쪽 = 디자인 예시 패널. P-020 A: 첫 화면에서는 펴지 않고(입력한 뒤에), 회색 판을 흰 바탕으로 줄임 */}
-        {!chatStart && (
-          <aside className="hidden border-l border-line-soft bg-white xl:block xl:h-full xl:w-1/2 xl:shrink-0 xl:overflow-y-auto">
-            {/* P-028 (2026-12-01 대표 "오른쪽 부분에 크게 레퍼런스를 확인할 수 있고 선택이 됐으면"): 패널을 화면 절반으로 — 견본 카드를 크게 */}
-            <DesignPanel
-              brief={brief}
-              onBrief={(patch) => setBrief((x) => ({ ...x, ...patch }))}
-              size={opt.sizes[0] ?? "xbanner"}
-              personal={mode === "personal"}
-              maxLooks={firstShown(fullCount(trial, situationById(brief.situation)))}
-              options={optionsPanel}
-            />
-          </aside>
-        )}
+        {/* P-019 ②: 넓은 화면 오른쪽 = 디자인 예시 패널 (회색 판 대신 흰 바탕, P-020 A).
+            P-028 (2026-12-01 대표 "오른쪽 부분에 크게 레퍼런스를 확인할 수 있고 선택이 됐으면"): 패널을 화면 절반으로 — 견본 카드를 크게.
+            P-028 D (같은 날 대표 "디자인이 이렇게 뜨잖아, 내 말은 젠스파크처럼 우측에 크게"): 첫 화면부터 늘 편다 (예전 P-020 A 는 입력한 뒤에만 — 그래서 첫 화면 디자인 칩이 가운데 판을 열었음) */}
+        <aside className="hidden border-l border-line-soft bg-white xl:block xl:h-full xl:w-1/2 xl:shrink-0 xl:overflow-y-auto">
+          <DesignPanel
+            brief={brief}
+            onBrief={(patch) => setBrief((x) => ({ ...x, ...patch }))}
+            size={opt.sizes[0] ?? "xbanner"}
+            personal={mode === "personal"}
+            maxLooks={firstShown(fullCount(trial, situationById(brief.situation)))}
+            options={optionsPanel}
+          />
+        </aside>
       </div>
     );
   }

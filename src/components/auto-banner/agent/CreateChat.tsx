@@ -15,7 +15,8 @@ import { Icon } from "@/components/ui/Icon";
 import { CHAT_GOODS, PERSONAL_GOODS, STARTER_GOODS, goodLabel, goodThumb, type ChatGood } from "./goods";
 import { GoodsPreview, GoodsRow, type RowGood } from "./GoodsRow";
 import { LookGrid, nextLooks } from "./LookGrid";
-import { DESIGN_PANEL_ID, wideScreen } from "./DesignPanel";
+import { DESIGN_PANEL_ID, flashPanel, wideScreen } from "./DesignPanel";
+import { sampleImage } from "./sampleCopy";
 import { carryFrom, mergeCarry, priceLiteral, priceText, syncContent, type BoundKey, type Carry } from "./carryOver";
 import { UNDERSTAND_MAX, isRequest, type Understood } from "./understandCheck";
 import { autoPlan, autoResult, normalizeAnswer, prefillAnswers, wantsAuto } from "./autoFill";
@@ -74,8 +75,6 @@ type Props = {
   maxLooks: number;
   /** 맨 위 줄 (제목 · 남은 횟수 · 새로 만들기) */
   head: ReactNode;
-  /** 첫 화면(가운데 입력창)인지 알림 — 넓은 화면 오른쪽 디자인 패널은 입력한 뒤에 (P-020 A) */
-  onStart?: (start: boolean) => void;
   /** 진짜 문답 (P-023 2단계): 자유 글을 글 AI 로 칸에 나눠 넣고 확인 차례는 "이렇게 만들게요" 카드. 2026-12-01 손님에게 엶 (understandCheck UNDERSTAND_OPEN) */
   understand?: boolean;
 };
@@ -145,8 +144,6 @@ export function CreateChat(p: Props) {
   const history = turns.slice(0, turns.findIndex((t) => t.id === cur.id));
   // 첫 화면 = 아직 알릴 내용을 안 보낸 첫 차례 (말풍선을 눌러 고치러 돌아온 것은 대화 모양 그대로)
   const start = cur.id === "content" && editing === null;
-  const onStart = p.onStart;
-  useEffect(() => onStart?.(start), [onStart, start]);
   const month = kstMonth();
   const full = isFullSize(p.size);
   const ex = exampleFor(p.brief.industry, p.purpose);
@@ -533,14 +530,20 @@ export function CreateChat(p: Props) {
   const pickedLooks = p.brief.looks.filter((l) => choices.includes(l));
   const toggleLook = (id: CustomerLook) => p.onBrief({ looks: nextLooks(pickedLooks, id, p.maxLooks) });
   const openDesign = () => {
-    // 넓은 화면은 오른쪽 디자인 예시 패널이 늘 펼쳐져 있다 → 판을 열지 않고 패널로 (P-019 ②)
+    // 넓은 화면은 오른쪽 디자인 예시 패널이 첫 화면부터 늘 펼쳐져 있다 → 판을 열지 않고 패널 맨 위로 + 잠깐 테두리 (P-019 ② · P-028 D)
     const panel = wideScreen() ? document.getElementById(DESIGN_PANEL_ID) : null;
     if (panel) {
-      panel.scrollIntoView({ block: "start" });
+      const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+      // 포커스를 먼저 (스크롤 뒤에 포커스를 옮기면 부드러운 스크롤이 멈췄음)
       panel.focus({ preventScroll: true });
+      panel.parentElement?.scrollTo({ top: 0, behavior: reduce ? "auto" : "smooth" });
+      flashPanel(panel);
       return;
     }
-    setDesignOrder([...p.brief.looks.filter((l) => choices.includes(l)), ...choices.filter((l) => !p.brief.looks.includes(l))]);
+    // 휴대폰 · 태블릿 아래 판: 고른 것 → 실제 견본 그림 → 짜임 그림만 있는 칸 (P-028 D "실제 그림이 먼저")
+    const rest = choices.filter((l) => !p.brief.looks.includes(l));
+    const real = (l: CustomerLook) => Boolean(sampleImage(l, lookIndustry, p.size, p.personal));
+    setDesignOrder([...p.brief.looks.filter((l) => choices.includes(l)), ...rest.filter(real), ...rest.filter((l) => !real(l))]);
     setSheet("design");
   };
   const designLabel = full ? (pickedLooks.length ? pickedLooks.map((l) => LOOK_INFO[l].name).join(" · ") : "디자인: 추천") : "세부 설정";
