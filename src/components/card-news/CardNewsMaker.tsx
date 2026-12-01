@@ -321,7 +321,9 @@ export default function CardNewsMaker({ initialTopic = "" }: { initialShop?: str
     const j = await post<{ image: string }>("/api/admin/lab", {
       mode: "scene",
       aspect,
-      prompt: `A natural, real-looking photograph for an Instagram card-news page: ${page.scene || topic}. A generic scene, not a specific famous landmark, shop or brand. No text, letters, signs, logos or watermarks. Soft natural light.`,
+      // 간판 · 메뉴판 · 포장지 글자를 AI 가 지어 그리지 않게 (대표 "포개착닭맛 같은 글자 거슬려") — 서버가 글자를 읽어 보이면 한 번 다시 그림
+      prompt: `A natural, real-looking photograph for an Instagram card-news page: ${page.scene || topic}. A generic scene, not a specific famous landmark, shop or brand. Framed close on the subject with a soft, shallow-focus background. No signboards, menus, packaging labels, text, letters, logos or watermarks anywhere. Soft natural light.`,
+      noText: true,
     });
     return j.image;
   }

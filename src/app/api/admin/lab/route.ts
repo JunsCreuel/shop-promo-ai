@@ -109,6 +109,8 @@ const sceneSchema = z.object({
   /** 장면 안에 넣을 우리 홍보물 그림 (선택) */
   image: z.string().max(7_000_000).regex(/^data:image\/(?:jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/).optional(),
   aspect: z.enum(SCENE_ASPECTS),
+  /** 글자 없는 사진 (카드뉴스 AI 분위기 사진, 2026-12-01 대표 "닭강정 간판 글자가 포개착닭맛처럼 이상하게 되는 게 거슬려"): 만든 뒤 글자를 읽어 보이면 한 번 다시 그림 */
+  noText: z.boolean().default(false),
 });
 
 const layersSchema = z.object({
@@ -200,7 +202,15 @@ export async function POST(request: Request) {
     }
     if ("mode" in body && body.mode === "scene") {
       try {
-        return NextResponse.json({ ok: true, image: await sceneRender({ prompt: body.prompt, image: body.image, aspect: body.aspect }) });
+        let image = await sceneRender({ prompt: body.prompt, image: body.image, aspect: body.aspect });
+        if (!body.noText) return NextResponse.json({ ok: true, image });
+        const hasText = async (img: string) => ((await readImageTexts(img)).texts ?? []).some((t) => /[가-힣A-Za-z]{2,}/.test(t));
+        let retried = false;
+        if (await hasText(image)) {
+          retried = true;
+          image = await sceneRender({ prompt: `${body.prompt} Absolutely no signboards, menus, labels or any readable letters anywhere in the frame; frame it close so no signs are visible.`, image: body.image, aspect: body.aspect });
+        }
+        return NextResponse.json({ ok: true, image, retried });
       } catch (e) {
         const code = String((e as { status?: unknown }).status ?? (e instanceof Error ? e.message.slice(0, 20) : "api"));
         throw new HttpError(502, "internal_error", `만들지 못했어요 (원인 코드 ${code})`);
