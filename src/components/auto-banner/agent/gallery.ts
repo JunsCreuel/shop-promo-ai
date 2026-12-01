@@ -90,12 +90,19 @@ const WEB_SAMPLES: readonly GalleryCard[] = [
   { src: "/create/web/sale-wbsale-21x9.webp", goods: "web", look: "wbsale", situation: "web-sale", ratio: "21:9" },
   { src: "/create/web/week-wbweek-21x9.webp", goods: "web", look: "wbweek", situation: "web-sale", ratio: "21:9" },
   { src: "/create/web/deliver-wbdeliver.webp", goods: "web", look: "wbdeliver", situation: "web-sale", ratio: "16:7" },
-  // 가운데 제목은 손맛 그림으로 바꿈 (예전 sale-wbcenter.webp 대신)
-  { src: "/create/web/sale-wbcenter-craft.webp", goods: "web", look: "wbcenter", situation: "web-sale" },
-  { src: "/create/web/coupon-wbsplit.webp", goods: "web", look: "wbsplit", situation: "web-coupon" },
-  { src: "/create/web/point-wbcenter.webp", goods: "web", look: "wbcenter", situation: "web-point" },
+  // P-032 ① (2026-12-01 팀장): 3D 혜택 물건 견본(쇼핑백 · 쿠폰 · 동전 · 리본 — 예전 sale-wbcenter-craft · coupon-wbsplit · point-wbcenter · coupon-wbcenter-21x9)은
+  // 목록에서 빼고 P-030 실사 통과본으로 (원본 docs/presentation/flow-history/2026-12-01-web-banner/P30-*-pass.jpg, 가게 이름은 모두 가짜). 예전 파일은 지우지 않음.
+  // 1:1 · 4:5 통과본(P30-6 · P30-7)은 아직 그 크기로 올릴 곳이 없어 넣지 않음
+  { src: "/create/web/sale-wbside-beauty.webp", goods: "web", look: "wbside", situation: "web-sale" },
+  { src: "/create/web/new-wbsplit-fashion.webp", goods: "web", look: "wbsplit", situation: "web-new" },
+  { src: "/create/web/coupon-wbcenter-food.webp", goods: "web", look: "wbcenter", situation: "web-coupon" },
+  { src: "/create/web/1plus1-wbsale-cafe.webp", goods: "web", look: "wbsale", situation: "web-1plus1" },
   { src: "/create/web/brand-wbsplit.webp", goods: "web", look: "wbsplit", situation: "web-brand" },
-  { src: "/create/web/coupon-wbcenter-21x9.webp", goods: "web", look: "wbcenter", situation: "web-coupon", ratio: "21:9" },
+  { src: "/create/web/point-wbcenter-21x9-living.webp", goods: "web", look: "wbcenter", situation: "web-point", ratio: "21:9" },
+  // 양쪽 글 + 가운데 상품 (P-032 ②): 상품 사진이 있을 때 맞는 틀이라 맨 뒤 (사진이 있으면 "알아서" 순서가 앞으로 당김)
+  { src: "/create/web/new-wbbridge-cafe.webp", goods: "web", look: "wbbridge", situation: "web-new" },
+  { src: "/create/web/brand-wbbridge-living.webp", goods: "web", look: "wbbridge", situation: "web-brand" },
+  { src: "/create/web/new-wbbridge-beauty.webp", goods: "web", look: "wbbridge", situation: "web-new" },
 ];
 
 function posterCards(): GalleryCard[] {
@@ -159,7 +166,8 @@ export function tabCards(tab: Exclude<GalleryTab, "mine">, c: GalleryContext): {
   const all = GALLERY.filter(
     (x) =>
       x.goods === goods &&
-      (c.personal ? !x.industry : !c.industry || x.industry === c.industry) &&
+      // 웹배너 견본은 업종이 없다 (업종 대신 이벤트) — 업종을 고른 가게 탭에서도 거르지 않는다 (P-032 ①)
+      (goods === "web" || (c.personal ? !x.industry : !c.industry || x.industry === c.industry)) &&
       (!x.look || c.choicesFor(goods, c.industry || x.industry || "").includes(x.look)) &&
       (goods !== "web" || !c.webDraw || drawOf(x) === c.webDraw),
   );

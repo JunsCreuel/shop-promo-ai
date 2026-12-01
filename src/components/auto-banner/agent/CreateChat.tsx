@@ -545,7 +545,7 @@ export function CreateChat(p: Props) {
   // 디자인 칩: 그 업종 · 그 상황에서 고를 수 있는 기법 (INDUSTRY_LOOKS · INDUSTRY_AVOID 는 lookChoices 가 거름)
   // 웹배너 = 웹배너 틀 셋 (예전 음식점 · 카페 · 헬스 디자인은 뺌, 포스터 디자인팀 메모 1)
   // 개인 탭(온라인 피드) · 웹배너 이벤트면 이벤트에 안 맞는 틀(스티커)을 뺌 (포스터 디자인팀 edb2f2a)
-  const choices = web ? webChoices(place) : eventSafe(lookChoices(p.brief.industry, sit, p.size), { personal: p.personal, situation: p.brief.situation });
+  const choices = web ? webChoices(place, p.photos.length > 0) : eventSafe(lookChoices(p.brief.industry, sit, p.size), { personal: p.personal, situation: p.brief.situation });
   // 고른 디자인은 지금 업종에서 고를 수 있는 것만 센다 (업종을 바꾸면 앞 업종 기법은 그리지 않는다 — briefLooks 와 같은 거름, 오른쪽 패널 n/2 와 같게).
   // 예전 업종 기법이 남아 칸을 차지하면 새로 고를 때 보이는 것이 빠졌음 (P-019 점검: 음식점 → 카페)
   const pickedLooks = p.brief.looks.filter((l) => choices.includes(l));
@@ -1249,7 +1249,7 @@ export function CreateChat(p: Props) {
       {sheet === "design" && (
         <Sheet title="디자인" aside={full ? <span className="text-sm tabular-nums text-muted">{`${pickedLooks.length}/${p.maxLooks}`}</span> : null} onClose={() => setSheet(null)}>
           {/* P-028 E: 갈래 탭 + 큰 카드 갤러리 (PC 오른쪽 판과 같은 부품). 예전 엔진 상품(전단지)은 아래 세부 설정 */}
-          <DesignGallery brief={p.brief} size={p.size} personal={p.personal} maxLooks={p.maxLooks} locked={(g) => Boolean(p.sizeLock(g))} onBrief={p.onBrief} onGoods={pickGoods} onSuggest={takeSuggestion} />
+          <DesignGallery brief={p.brief} size={p.size} personal={p.personal} maxLooks={p.maxLooks} locked={(g) => Boolean(p.sizeLock(g))} onBrief={p.onBrief} onGoods={pickGoods} onSuggest={takeSuggestion} photo={p.photos.length > 0} />
           {!full && (
             <div className="mt-10">
               <p className="mb-3 text-sm font-semibold text-ink">세부 설정</p>

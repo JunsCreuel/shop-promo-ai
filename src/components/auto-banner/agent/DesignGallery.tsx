@@ -42,6 +42,7 @@ export function DesignGallery({
   onGoods,
   onSuggest,
   wide = false,
+  photo = false,
 }: {
   brief: Brief;
   size: string;
@@ -56,6 +57,8 @@ export function DesignGallery({
   onSuggest: (s: Suggestion) => void;
   /** PC 오른쪽 판 (넓으면 3칸) */
   wide?: boolean;
+  /** 사장님 상품 사진을 넣었나 (웹배너 양쪽 글 + 가운데 상품을 앞으로, P-032 ②) */
+  photo?: boolean;
 }) {
   const [tab, setTab] = useState<GalleryTab>("rec");
   const [mine, setMine] = useState<Mine[]>([]);
@@ -73,10 +76,10 @@ export function DesignGallery({
   const place = brief.extra[WEB_KEYS.place];
   const industry = isWebGoods(size) ? "" : brief.industry;
   const safe = { personal, situation: brief.situation };
-  const choicesFor = (g: GalleryGoods, ind: IndustryId | "" = industry): CustomerLook[] => (g === "web" ? webChoices(place) : eventSafe(shopChoices(g, ind), safe));
+  const choicesFor = (g: GalleryGoods, ind: IndustryId | "" = industry): CustomerLook[] => (g === "web" ? webChoices(place, photo) : eventSafe(shopChoices(g, ind), safe));
   const current = goodsTab(size);
   const sit = situationById(brief.situation);
-  const autoLooks = isWebGoods(size) ? webLooks([], maxLooks, brief.situation, place, brief.extra[WEB_KEYS.item]) : eventSafe(briefLooks([], maxLooks, industry, sit, size), safe);
+  const autoLooks = isWebGoods(size) ? webLooks([], maxLooks, brief.situation, place, brief.extra[WEB_KEYS.item], photo) : eventSafe(briefLooks([], maxLooks, industry, sit, size), safe);
   const tabs = galleryTabs({ personal, mine: mine.length > 0, locked });
   const active: GalleryTab = tabs.includes(tab) ? tab : "rec";
   const ctx = { size, industry, situation: brief.situation, personal, choicesFor, autoLooks, webDraw: webPlaceById(place)?.draw };

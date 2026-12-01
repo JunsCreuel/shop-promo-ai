@@ -50,7 +50,9 @@ describe("웹배너 차례", () => {
 describe("웹배너 디자인", () => {
   it("고르는 목록 = 웹배너 틀 셋뿐 (음식점 · 카페 · 헬스 디자인 없음), 늘리는 크기는 반반을 뺌", () => {
     // P-028 F: 새 틀 여섯이 앞, 빛나는 숫자는 아직 없음
-    expect(webChoices(undefined)).toEqual(["wbmotif", "wbphoto", "wbcircle", "wbsale", "wbweek", "wbdeliver", "wbside", "wbcenter", "wbsplit"]);
+    // P-032 ②: 양쪽 글 + 가운데 상품은 사진이 없으면 맨 뒤, 사진이 있으면 둘째 (설명 문장 없이 순서로)
+    expect(webChoices(undefined)).toEqual(["wbmotif", "wbphoto", "wbcircle", "wbsale", "wbweek", "wbdeliver", "wbside", "wbcenter", "wbsplit", "wbbridge"]);
+    expect(webChoices(undefined, true).slice(0, 2)).toEqual(["wbmotif", "wbbridge"]);
     expect(webChoices(undefined)).not.toContain("wbglow");
     expect(webChoices("mallpc")).not.toContain("wbsplit");
   });
@@ -64,7 +66,7 @@ describe("웹배너 디자인", () => {
     expect(webLooks([], 2, "web-new", "web")).toEqual(["wbmotif", "wbphoto"]);
     // 사장님 상품 사진이 있으면 병 · 용기 상품은 양쪽 글 + 가운데 상품이 둘째 칸 (P-030, 고르는 목록에는 시험 뒤)
     expect(webLooks([], 2, "web-sale", "web", "수분크림", true)).toEqual(["wbsale", "wbbridge"]);
-    expect(webChoices(undefined)).not.toContain("wbbridge");
+    expect(webChoices(undefined)).toContain("wbbridge");
     expect(webLooks(["studio", "wbsplit"], 2, "web-coupon", "mallpc")).toEqual(["wbcenter", "wbside"]);
   });
 });

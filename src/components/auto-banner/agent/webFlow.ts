@@ -66,13 +66,19 @@ const isCustomerLook = (l: string): l is CustomerLook => (ALL_CUSTOMER_LOOKS as 
  * 새 틀 여섯이 앞 (P-028 F, 포스터 디자인팀 시험 8장 통과 — 대표 "PPT 템플릿 같다" → 디자인 손맛 + 레퍼런스 10~13) → 예전 틀 셋.
  * 빛나는 숫자(wbglow)는 아직 손님 목록에 없음. 늘리는 크기에서는 이음매가 보이는 바탕 틀을 뺌 (webPlaces placeAllows).
  */
-// 양쪽 글 + 가운데 상품(P-030)은 시험 뒤 목록에 — 그 전엔 알아서 칸(사장님 사진 있을 때)만
-const WEB_HIDDEN: ReadonlySet<string> = new Set(["wbglow", "wbbridge"]);
+const WEB_HIDDEN: ReadonlySet<string> = new Set(["wbglow"]);
 const WEB_ORDER: readonly CustomerLook[] = ["wbmotif", "wbphoto", "wbcircle", "wbsale", "wbweek", "wbdeliver", ...WEB_LOOKS];
-export function webChoices(place: string | undefined): CustomerLook[] {
+/**
+ * 양쪽 글 + 가운데 상품 (P-030 WB11, P-032 ② 2026-12-01 손님 목록에 엶): 상품 사진이 있을 때 맞는 틀 — 설명 문장 대신 순서로,
+ * 사진이 없으면 맨 뒤 · 있으면 둘째 (webEventLooks 의 "알아서" 둘째 칸과 같은 자리).
+ */
+const PHOTO_LOOK: CustomerLook = "wbbridge";
+export function webChoices(place: string | undefined, photo = false): CustomerLook[] {
   const p = webPlaceById(place);
-  const all = [...WEB_ORDER, ...WEB_REAL_LOOKS.filter((l) => !WEB_ORDER.includes(l))];
-  return all.filter((l) => !WEB_HIDDEN.has(l) && placeAllows(p, l));
+  const all = [...WEB_ORDER, ...WEB_REAL_LOOKS.filter((l) => !WEB_ORDER.includes(l))].filter((l) => !WEB_HIDDEN.has(l) && placeAllows(p, l));
+  if (!all.includes(PHOTO_LOOK)) return all;
+  const rest = all.filter((l) => l !== PHOTO_LOOK);
+  return photo ? [rest[0], PHOTO_LOOK, ...rest.slice(1)].filter(Boolean) : [...rest, PHOTO_LOOK];
 }
 
 /**

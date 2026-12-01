@@ -27,9 +27,9 @@ export function flashPanel(el: HTMLElement): void {
  * P-028 E (2026-12-01 대표 Genspark 갤러리 "이런 식으로 세분화"): 갈래 탭 + 큰 카드 갤러리 (DesignGallery). 누르면 입력창 디자인 칩에 골라진다 (2개까지).
  * 전단지 같은 예전 엔진 상품은 갤러리 아래 세부 설정 (6장 질문 4).
  */
-export function DesignPanel({ brief, onBrief, size, personal, maxLooks, options, onGoods, onSuggest, locked }: { brief: Brief; onBrief: (patch: Partial<Brief>) => void; size: string; personal: boolean; maxLooks: number; options: ReactNode; onGoods: (id: GalleryGoods) => void; onSuggest: (s: Suggestion) => void; locked: (id: GalleryGoods) => boolean }) {
+export function DesignPanel({ brief, onBrief, size, personal, maxLooks, options, onGoods, onSuggest, locked, photo = false }: { brief: Brief; onBrief: (patch: Partial<Brief>) => void; size: string; personal: boolean; maxLooks: number; options: ReactNode; onGoods: (id: GalleryGoods) => void; onSuggest: (s: Suggestion) => void; locked: (id: GalleryGoods) => boolean; /** 상품 사진을 넣었나 (P-032 ②) */ photo?: boolean }) {
   const full = isFullSize(size);
-  const choices = isWebGoods(size) ? webChoices(brief.extra[WEB_KEYS.place]) : eventSafe(lookChoices(brief.industry, situationById(brief.situation), size), { personal, situation: brief.situation });
+  const choices = isWebGoods(size) ? webChoices(brief.extra[WEB_KEYS.place], photo) : eventSafe(lookChoices(brief.industry, situationById(brief.situation), size), { personal, situation: brief.situation });
   const chosen = brief.looks.filter((l) => choices.includes(l));
 
   return (
@@ -38,7 +38,7 @@ export function DesignPanel({ brief, onBrief, size, personal, maxLooks, options,
         <h2 className="text-lg font-bold text-ink">디자인</h2>
         {full && <span className="text-sm tabular-nums text-muted">{`${chosen.length}/${maxLooks}`}</span>}
       </div>
-      <DesignGallery brief={brief} size={size} personal={personal} maxLooks={maxLooks} locked={locked} onBrief={onBrief} onGoods={onGoods} onSuggest={onSuggest} wide />
+      <DesignGallery brief={brief} size={size} personal={personal} maxLooks={maxLooks} locked={locked} onBrief={onBrief} onGoods={onGoods} onSuggest={onSuggest} wide photo={photo} />
       {!full && (
         <div className="mt-10">
           <p className="mb-3 text-sm font-semibold text-ink">세부 설정</p>

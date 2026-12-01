@@ -1310,6 +1310,7 @@ export default function AutoCreate({ initialName = "", initialIndustry = "", per
             onGoods={changeSize}
             onSuggest={takeSuggestion}
             locked={(g) => Boolean(goodsLock(g))}
+            photo={photos.length > 0}
           />
         </aside>
       </div>
