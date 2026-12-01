@@ -50,7 +50,9 @@ export const PERSONAL_GOODS: readonly { id: string; name: string; spec: string }
 export const PERSONAL_SIZES: readonly string[] = ["blogphoto", "web", "sns", "sns45"];
 
 /** 상품 칸 견본: 그 업종 그림 → 칭찬 줄이 있으면 같은 업종의 깨끗한 그림 → 그것도 없으면 "" (비율 칸만) */
-export function goodThumb(g: ChatGood, industry: IndustryId | ""): string {
+export function goodThumb(g: ChatGood, industry: IndustryId | "", personal = false): string {
+  // 개인 탭 = 업종 견본(음식점 · 카페 · 헬스)과 관계없음 → 비움 (P-028 2026-12-01 대표 "개인으로 바꾸고 들어갔을 때 관계없는 레퍼런스들은 일단 다 빼")
+  if (personal) return "";
   const first = (industry && g.thumbFor?.[industry]) || g.thumb;
   if (cleanSample(first)) return first;
   const alt = g.cleanFor?.[industry || "default"];
@@ -96,7 +98,9 @@ const PREVIEWS: Readonly<Record<string, readonly Preview[]>> = {
 };
 
 /** 미리보기 그림: 고른 업종 그림이 앞, 업종을 모르면 음식점 · 카페 · 헬스가 고루 섞이게. 칭찬 줄 있는 그림은 거름 */
-export function goodPreviews(id: string, industry: IndustryId | "", n = 3): string[] {
+export function goodPreviews(id: string, industry: IndustryId | "", n = 3, personal = false): string[] {
+  // 개인 탭 = 업종 견본(음식점 · 카페 · 헬스)과 관계없음 → 비움 (P-028 2026-12-01 대표 "개인으로 바꾸고 들어갔을 때 관계없는 레퍼런스들은 일단 다 빼")
+  if (personal) return [];
   const list = (PREVIEWS[id === "sns45" ? "sns" : id] ?? []).filter((x) => cleanSample(x.src));
   const mine = list.filter((x) => x.industry === industry);
   const ordered = mine.length ? [...mine, ...list.filter((x) => x.industry !== industry)] : roundRobin(list);

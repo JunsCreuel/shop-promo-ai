@@ -1260,7 +1260,8 @@ export default function AutoCreate({ initialName = "", initialIndustry = "", per
         </div>
         {/* P-019 ②: 넓은 화면 오른쪽 = 디자인 예시 패널. P-020 A: 첫 화면에서는 펴지 않고(입력한 뒤에), 회색 판을 흰 바탕으로 줄임 */}
         {!chatStart && (
-          <aside className="hidden border-l border-line-soft bg-white xl:block xl:h-full xl:w-[400px] xl:shrink-0 xl:overflow-y-auto 2xl:w-[460px]">
+          <aside className="hidden border-l border-line-soft bg-white xl:block xl:h-full xl:w-1/2 xl:shrink-0 xl:overflow-y-auto">
+            {/* P-028 (2026-12-01 대표 "오른쪽 부분에 크게 레퍼런스를 확인할 수 있고 선택이 됐으면"): 패널을 화면 절반으로 — 견본 카드를 크게 */}
             <DesignPanel
               brief={brief}
               onBrief={(patch) => setBrief((x) => ({ ...x, ...patch }))}

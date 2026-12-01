@@ -33,7 +33,7 @@ export function DesignPanel({ brief, onBrief, size, personal, maxLooks, options 
   const auto = chosen.length === 0;
 
   return (
-    <section id={DESIGN_PANEL_ID} tabIndex={-1} aria-label="디자인 예시" className="px-6 py-8 outline-none">
+    <section id={DESIGN_PANEL_ID} tabIndex={-1} aria-label="디자인 예시" className="px-6 py-8 outline-none 2xl:px-10">
       <div className="flex items-baseline justify-between gap-3">
         <h2 className="text-lg font-bold text-ink">{full ? "디자인" : "세부 설정"}</h2>
         {full && <span className="text-sm tabular-nums text-muted">{`${chosen.length}/${maxLooks}`}</span>}
@@ -51,12 +51,12 @@ export function DesignPanel({ brief, onBrief, size, personal, maxLooks, options 
           {chosen.length > 0 && (
             <div className="mt-6">
               <p className="mb-3 text-sm font-semibold text-ink">고른 디자인</p>
-              <LookGrid looks={chosen} chosen={chosen} industry={brief.industry} size={size} onToggle={toggle} label="고른 디자인" className="grid-cols-2" />
+              <LookGrid looks={chosen} chosen={chosen} industry={brief.industry} size={size} personal={personal} onToggle={toggle} label="고른 디자인" className="grid-cols-2" />
             </div>
           )}
           <div className="mt-6">
             {chosen.length > 0 && <p className="mb-3 text-sm font-semibold text-ink">다른 디자인</p>}
-            <LookGrid looks={rest} chosen={chosen} industry={brief.industry} size={size} onToggle={toggle} label="디자인" className="grid-cols-2" />
+            <LookGrid looks={rest} chosen={chosen} industry={brief.industry} size={size} personal={personal} onToggle={toggle} label="디자인" className="grid-cols-2" />
           </div>
         </>
       ) : (

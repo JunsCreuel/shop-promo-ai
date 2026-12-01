@@ -65,7 +65,9 @@ const WIDE_SAMPLES: Readonly<Record<string, string>> = {
 };
 
 /** 디자인 목록에 보일 견본 그림: 그 업종의 그 기법 그림이 깨끗하면 그 그림, 칭찬 줄이 있거나 없으면 null (짜임 그림). 웹 광고배너는 16:9 견본만 */
-export function sampleImage(look: CustomerLook, industry: IndustryId | "", size?: string): string | null {
+export function sampleImage(look: CustomerLook, industry: IndustryId | "", size?: string, personal = false): string | null {
+  // 개인 탭 = 업종 견본(음식점 · 카페 · 헬스)과 관계없음 → 비움 (P-028 2026-12-01 대표 "개인으로 바꾸고 들어갔을 때 관계없는 레퍼런스들은 일단 다 빼") — 짜임 그림만
+  if (personal) return null;
   const img = isWideSize(size) ? (WIDE_SAMPLES[`${industry}:${look}`] ?? null) : lookImage(look, industry);
   return cleanSample(img) ? img : null;
 }

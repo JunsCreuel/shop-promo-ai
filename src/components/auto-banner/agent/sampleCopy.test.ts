@@ -142,3 +142,14 @@ describe("문장 든 견본은 미리보기 금지 (SENTENCE_SAMPLES)", () => {
     expect(galleryFor("cafe")[0]).toMatchObject({ id: "cafe-new", src: "/create/looks/cafe/studio-yuja.webp" });
   });
 });
+
+/** P-028 (2026-12-01 대표 "개인으로 바꾸고 홍보물 만들기 탭 들어갔을 때 뜨는 레퍼런스들 관계없는 것들은 일단 다 빼") */
+describe("개인 탭은 업종 견본 없음", () => {
+  it("상품 미리보기 · 상품 칸 · 디자인 목록 모두 비움 (짜임 그림만)", () => {
+    for (const id of [...STARTER_GOODS, "cards"]) expect(goodPreviews(id, "", 3, true), id).toEqual([]);
+    for (const g of CHAT_GOODS) expect(goodThumb(g, "", true), g.id).toBe("");
+    for (const look of lookChoices("")) for (const size of ["a2", "web", "sns"]) expect(sampleImage(look, "", size, true), `${look} ${size}`).toBeNull();
+    // 가게 탭은 그대로
+    expect(goodPreviews("a2", "").length).toBeGreaterThan(0);
+  });
+});

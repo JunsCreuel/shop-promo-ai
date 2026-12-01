@@ -791,7 +791,7 @@ export function CreateChat(p: Props) {
             <h2 className="text-center font-display text-2xl font-bold leading-snug text-ink xl:text-3xl">{askOf(cur, state)}</h2>
             <div className="mt-6 sm:mt-8">{composer}</div>
             <div className="mt-8">
-              <GoodsRow goods={rowGoods} chosen={p.size} industry={p.brief.industry} onPick={pickGoods} onPreview={(id) => { setPreview(id); setSheet("preview"); }} />
+              <GoodsRow goods={rowGoods} chosen={p.size} industry={p.brief.industry} personal={p.personal} onPick={pickGoods} onPreview={(id) => { setPreview(id); setSheet("preview"); }} />
             </div>
             {startCards}
             {(optional || (p.understand && !p.personal)) && (
@@ -1054,7 +1054,7 @@ export function CreateChat(p: Props) {
               </div>
               {pickedLooks.length === 0 && <p className="mt-3 text-sm text-muted">{briefLooks([], p.maxLooks, p.brief.industry, sit, p.size).map((l) => LOOK_INFO[l].name).join(" · ")}</p>}
               <div className="mt-5">
-                <LookGrid looks={designOrder} chosen={pickedLooks} industry={p.brief.industry} size={p.size} onToggle={toggleLook} label="디자인" />
+                <LookGrid looks={designOrder} chosen={pickedLooks} industry={p.brief.industry} size={p.size} personal={p.personal} onToggle={toggleLook} label="디자인" />
               </div>
             </>
           ) : (
@@ -1069,7 +1069,7 @@ export function CreateChat(p: Props) {
             {goodsList.map(({ g, name, spec }) => {
               const on = p.size === g.id || (g.id === "sns" && p.size === "sns45");
               const lock = p.sizeLock(g.id);
-              const thumb = goodThumb(g, p.brief.industry);
+              const thumb = goodThumb(g, p.brief.industry, p.personal);
               return (
                 <li key={g.id}>
                   <button

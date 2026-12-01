@@ -77,7 +77,7 @@ function canHover(): boolean {
  * PC = 마우스를 올리면 아래에 업종별 실제 결과물 카드(GoodsPreview), 누르면 그 상품으로. 휴대폰 = 누르면 그 상품으로 + 아래 판에 같은 카드(onPreview).
  * 이름은 한 줄 (휴대폰은 짧은 이름). 준비 중 · 잠금은 아이콘 칸 위 작은 표시 — 준비 중은 누를 수 없고, 잠긴 상품은 미리보기만 (고르지 않음).
  */
-export function GoodsRow({ goods, chosen, industry, onPick, onPreview }: { goods: readonly RowGood[]; chosen: string; industry: IndustryId | ""; onPick: (id: string) => void; onPreview: (id: string) => void }) {
+export function GoodsRow({ goods, chosen, industry, personal = false, onPick, onPreview }: { goods: readonly RowGood[]; chosen: string; industry: IndustryId | ""; /** 개인 탭: 맞는 견본이 없어 미리보기 카드 없이 고르기만 (P-028) */ personal?: boolean; onPick: (id: string) => void; onPreview: (id: string) => void }) {
   const [hover, setHover] = useState<string | null>(null);
   const shown = goods.find((g) => g.id === hover);
   return (
@@ -94,10 +94,10 @@ export function GoodsRow({ goods, chosen, industry, onPick, onPreview }: { goods
                 aria-pressed={on}
                 aria-disabled={g.soon || undefined}
                 aria-label={g.soon ? `${g.name} 준비 중` : g.lock ? `${g.name} ${g.lock}` : g.name}
-                onMouseEnter={() => canHover() && !g.soon && setHover(g.id)}
+                onMouseEnter={() => canHover() && !g.soon && goodPreviews(g.id, industry, 3, personal).length > 0 && setHover(g.id)}
                 onClick={() => {
                   if (g.soon) return;
-                  if (!canHover()) onPreview(g.id);
+                  if (!canHover() && goodPreviews(g.id, industry, 3, personal).length > 0) onPreview(g.id);
                   if (!g.lock) onPick(g.id);
                 }}
                 className={`group flex w-full flex-col items-center gap-2 rounded-btn py-1 ${g.soon ? "cursor-default" : ""}`}
