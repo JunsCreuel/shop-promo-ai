@@ -687,6 +687,10 @@ export function repeatProblems(texts: string[], seen: string[], once: string[] =
  * 못 읽으면 error 에 원인 (2026-11-19: E·F 시험에서 두 번 연속 "읽지 못함"인데 원인을 버리고 있어서, 원인을 남겨 서버 기록·시험 화면에 보이게 함)
  */
 export type ReadResult = { texts: string[]; error?: undefined } | { texts?: undefined; error: string };
+/** 관리자 시험 "검사만" + 그림 (P-031 ②): 예전 통과 그림의 글을 다시 읽어 지금 검사로 돌려 보기 */
+export async function readImageTexts(dataUrl: string): Promise<ReadResult> {
+  return readTexts(Buffer.from(dataUrl.split(",")[1] ?? "", "base64"));
+}
 async function readTexts(jpg: Buffer, limit = 30): Promise<ReadResult> {
   try {
     const small = await sharp(jpg).resize({ width: 1568, height: 1568, fit: "inside", withoutEnlargement: true }).jpeg({ quality: 85 }).toBuffer();
@@ -889,13 +893,16 @@ export async function fullRender(input: FullPromptInput & { image: string; photo
   const canCheck = isAiConfigured();
   const extra = hero ? { heroUsed: hero } : {};
   let last: FullResult | null = null;
+  // 사장님 상품 사진 속 글 (원래 라벨) — 적지 않은 줄이 나왔을 때 한 번만 읽는다 (P-031 ②)
+  let photoRead: Promise<string[]> | null = null;
+  const photoTexts = hero ? () => (photoRead ??= readTexts(Buffer.from((input.photo as string).split(",")[1] ?? "", "base64")).then((r) => r.texts ?? [])) : undefined;
   for (let tries = 1; tries <= (input.oneTry ? 1 : 2); tries++) {
     const jpg = await render(prompt, srcs, input.aspect, grainFor(look));
     const image = `data:image/jpeg;base64,${jpg.toString("base64")}`;
     const read: ReadResult = canCheck ? await readTexts(jpg) : { error: "AI 키 없음" };
     if (!read.texts) return { image, tries, checked: false, textOk: null, seen: [], missing: [], extraNumbers: [], priceIssues: [], readError: read.error, ...extra, prompt };
     const seen = read.texts;
-    const check = await checkTexts(input, seen);
+    const check = await checkTexts(input, seen, photoTexts);
     last = { image, tries, checked: true, textOk: check.ok, seen, missing: check.missing, extraNumbers: check.extraNumbers, priceIssues: check.issues, ...extra };
     if (check.ok) break;
   }
@@ -907,12 +914,20 @@ export async function fullRender(input: FullPromptInput & { image: string; photo
  * 사장님이 적지 않은 줄(엉터리 줄·지어낸 정보, strayLines.ts). 하나라도 틀리면 한 번 더 그림.
  * 적지 않은 줄 판단은 글 AI 를 부르므로 다른 검사를 다 통과했을 때만 (어차피 다시 그릴 그림에 쓰지 않게).
  */
-export async function checkTexts(input: { texts: string[]; price?: string; was?: string; once?: string[] }, seen: string[]): Promise<{ ok: boolean; missing: string[]; extraNumbers: string[]; issues: string[] }> {
+/**
+ * photoTexts = 사장님 상품 사진 속 글 (P-031 ②: 원래 라벨 · 상표는 지어 넣은 낱말이 아님). 적지 않은 줄이 있을 때만 부른다 (사진 한 번 읽기 약 10원)
+ */
+export async function checkTexts(input: { texts: string[]; price?: string; was?: string; once?: string[] }, seen: string[], photoTexts?: () => Promise<string[]>): Promise<{ ok: boolean; missing: string[]; extraNumbers: string[]; issues: string[] }> {
   const match = feedTextsMatch(input.texts, seen);
   const issues = [...priceProblems(input.price ?? "", input.was ?? "", seen, input.texts), ...repeatProblems(input.texts, seen, input.once ?? []), ...amountProblems(input.texts, seen, input.price ?? "", input.was ?? ""), ...sentenceProblems(input.texts, seen)];
   if (match.ok && issues.length === 0) {
-    const given = [...input.texts, ...(input.once ?? [])];
-    issues.push(...(await strayProblems(given, strayLines(given, seen))));
+    let given = [...input.texts, ...(input.once ?? [])];
+    let stray = strayLines(given, seen);
+    if (stray.length && photoTexts) {
+      given = [...given, ...(await photoTexts().catch(() => []))];
+      stray = strayLines(given, seen);
+    }
+    issues.push(...(await strayProblems(given, stray)));
   }
   return { ok: match.ok && issues.length === 0, missing: match.missing, extraNumbers: match.extraNumbers, issues };
 }

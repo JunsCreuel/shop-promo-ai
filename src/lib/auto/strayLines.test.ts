@@ -71,7 +71,18 @@ describe("적지 않은 줄 판단", () => {
     expect(prompt).toMatch(/원산지·재료·만드는 방식/);
     expect(prompt).toMatch(/시설·품질 주장/);
     expect(prompt).not.toContain("짧은 감성 문구");
-    expect(create.mock.calls[0][0].output_config.format.schema.properties.bad.items.properties.kind.enum).toEqual(["garbled", "fact", "filler"]);
+    expect(create.mock.calls[0][0].output_config.format.schema.properties.bad.items.properties.kind.enum).toEqual(["garbled", "fact", "filler", "added"]);
+  });
+
+  /** P-031 ② (2026-12-01): 웹배너 B3 제목 "피부에 닿는 첫 비타민" 옆 빈칸에 지어 넣은 "세럼"이 세 종류 어디에도 안 들어 통과 */
+  it("지어 넣은 낱말 · 상품 이름은 고를 줄에 들어가고, 판단이 added 면 문제로 돌려준다", async () => {
+    const given = ["신제품 출시", "피부에 닿는 첫 비타민", "온유 뷰티"];
+    expect(strayLines(given, ["온유 뷰티", "피부에", "닿는", "첫 비타민", "세럼", "신제품 출시"])).toEqual(["세럼"]);
+    create.mockResolvedValue(reply([{ line: 1, kind: "added" }]));
+    expect(await strayProblems(given, ["세럼"])).toEqual(["지어 넣은 낱말: 세럼"]);
+    const prompt = create.mock.calls[0][0].messages[0].content as string;
+    expect(prompt).toContain("- added:");
+    expect(prompt).toMatch(/띄어쓰기만 다르게 쓴 것/);
   });
 
   it("모르는 종류는 버린다", async () => {

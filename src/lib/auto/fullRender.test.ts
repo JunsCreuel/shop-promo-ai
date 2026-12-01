@@ -30,6 +30,19 @@ describe("글자 검사: 사장님이 적지 않은 줄", () => {
     expect(out.issues).toEqual(["지어 넣은 문구: 새해엔 단단하게"]);
   });
 
+  // P-031 ② (2026-12-01): 사장님 상품 사진 속 원래 라벨 글은 지어 넣은 낱말이 아님 — 적지 않은 줄이 있을 때만 사진을 읽음
+  it("사장님 사진 속 라벨 글은 적지 않은 줄에서 빼고, 적지 않은 줄이 없으면 사진을 읽지 않는다", async () => {
+    create.mockReset().mockResolvedValue(judged([]));
+    const photo = vi.fn(async () => ["온담 장독대", "매실 고추장"]);
+    const out = await checkTexts({ texts }, ["회원권 할인", "159,000원", "단단 피트니스", "매실 고추장"], photo);
+    expect(out.ok).toBe(true);
+    expect(photo).toHaveBeenCalledTimes(1);
+    expect(create).not.toHaveBeenCalled();
+    const none = vi.fn(async () => []);
+    await checkTexts({ texts }, ["회원권 할인", "159,000원", "단단 피트니스"], none);
+    expect(none).not.toHaveBeenCalled();
+  });
+
   it("다른 검사에서 이미 틀렸으면 글 AI 를 부르지 않는다", async () => {
     create.mockReset();
     const out = await checkTexts({ texts }, ["회원권 할인", "부록하면 토링히", "단단 피트니스"]);
