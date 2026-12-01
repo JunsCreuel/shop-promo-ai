@@ -5,6 +5,7 @@ import { isWebEventId } from "../webEvents";
 import { carryFrom, mergeCarry, priceLiteral, type BoundKey, type Carry } from "./carryOver";
 import { isRequest, type Understood } from "./understandCheck";
 import { isWebGoods, webGuess, webItemGuess } from "./webFlow";
+import { wantsAuto } from "./autoFill";
 
 /**
  * 대화형 만들기에서 값이 바뀌는 판단 (P-029 A, 2026-12-01 손님 시험 10가지에서 찾은 결함 1~5).
@@ -39,6 +40,20 @@ export function goodsAfterPick(prevSituation: string | undefined, nextSituation:
  */
 export function freshStart(brief: Brief, shop: ShopInput, profileName: string): { brief: Brief; shop: ShopInput } {
   return { brief: { ...EMPTY_BRIEF, address: brief.address }, shop: { ...EMPTY_SHOP, name: profileName.trim(), phone: shop.phone } };
+}
+
+/** 부탁 말 ("포스터 만들어 주세요" · "배너 만들어 줘") — 만들 것 낱말까지 (문장 끝에서만) */
+const ASK = /\s*(?:(?:포스터|전단지?|웹\s*배너|배너|인스타(?:\s*피드)?|피드|홍보물)(?:\s*(?:를|을|로|으로))?\s*)?(?:하나\s*)?(?:만들고\s*싶어요?|만들어\s*(?:줘|주세요|주실래요?|주라)|만들래요?|부탁(?:해요|합니다|드려요)?)\s*(?=[.!?~\n]|$)/g;
+/**
+ * 부탁 글을 넣을 글로 (P-029 A 후속 2, 2026-12-01 운영 시험: 부탁 글 뒤 "그 밖의 홍보"를 고르면 넣을 글이 없어 대화가 빈 첫 화면으로 돌아감).
+ * 표의 틀이 없으니 손님 글에서 부탁 말 · 가게 이름(따로 칸이 있음)만 빼고 그대로 쓴다 — 지어 넣지 않음.
+ */
+export function requestBody(text: string, shopName: string): string {
+  if (wantsAuto(text)) return "";
+  let t = text.replace(ASK, "");
+  const name = shopName.trim();
+  if (name) t = t.split(name).join(" ");
+  return t.replace(/\s{2,}/g, " ").replace(/^[\s.,!~]+|[\s.,!~]+$/g, "").trim();
 }
 
 export type UnderstandCtx = {

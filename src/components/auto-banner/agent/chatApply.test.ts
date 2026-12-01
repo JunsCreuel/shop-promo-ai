@@ -1,7 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { EMPTY_BRIEF } from "../brief";
 import { EMPTY_SHOP } from "../options";
-import { contentBubble, freshStart, goodsAfterPick, planUnderstood, type UnderstandCtx } from "./chatApply";
+import { contentBubble, freshStart, goodsAfterPick, planUnderstood, requestBody, type UnderstandCtx } from "./chatApply";
+import { chatTurns, currentTurn, type ChatState } from "./chatFlow";
 import { carryFrom, mergeCarry } from "./carryOver";
 import { formFor, situationById } from "../situations";
 
@@ -109,5 +110,24 @@ describe("P-029 A 후속 (2026-12-01 운영 시험)", () => {
     const q = planUnderstood({ goods: "web", menuName: "로제 떡볶이" }, "로제 떡볶이 쿠폰 배너 만들어 줘", ctx());
     expect(q.brief.extra?.webItem).toBe("로제 떡볶이");
     expect(q.itemGuess).toBeUndefined();
+  });
+});
+
+describe("부탁 글 + 그 밖의 홍보 (P-029 A 후속 2, 2026-12-01 운영 시험: 대화가 빈 첫 화면으로 돌아감)", () => {
+  const req = "힘난짐 헬스장 12월 신규 등록하면 PT 2회 무료 포스터 만들어 주세요";
+  it("넣을 글 = 손님 글에서 부탁 말과 가게 이름만 뺀 것 (지어 넣지 않음)", () => {
+    expect(requestBody(req, "힘난짐 헬스장")).toBe("12월 신규 등록하면 PT 2회 무료");
+    expect(requestBody("배민 쿠폰 배너 만들어 줘", "")).toBe("배민 쿠폰");
+    expect(requestBody("겨울 한정 굴국밥 11,000원", "")).toBe("겨울 한정 굴국밥 11,000원");
+    // "알아서 해 줘"류는 넣을 글이 없음 (대화 안에서 알릴 내용을 물음)
+    expect(requestBody("모르겠어 그냥 알아서 해줘", "")).toBe("");
+  });
+  it("그 밖의 홍보를 고르면 첫 화면이 아니라 다음 차례(가게 이름 확인)로", () => {
+    const s: ChatState = { personal: false, brief: { industry: "fitness", situation: "", content: requestBody(req, "힘난짐 헬스장"), extra: {} }, name: "힘난짐 헬스장", nameOk: false, photoCount: 0, skipped: new Set(["situation"]) };
+    expect(currentTurn(chatTurns(s), s, null).id).toBe("name");
+  });
+  it("홍보가 정해지면(그 밖의 홍보 포함) 들은 혜택을 혜택 칸에", () => {
+    const m = mergeCarry({ benefit: "PT 2회 무료" }, {}, { menus: [], benefit: "", period: "" }, {}, formFor(undefined, "fitness"));
+    expect(m.shop.benefit).toBe("PT 2회 무료");
   });
 });

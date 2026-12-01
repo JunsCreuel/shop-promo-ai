@@ -17,7 +17,7 @@ import { GoodsPreview, GoodsRow, type RowGood } from "./GoodsRow";
 import { DESIGN_PANEL_ID, flashPanel, wideScreen } from "./DesignPanel";
 import { DesignGallery, type Suggestion } from "./DesignGallery";
 import { carryFrom, mergeCarry, priceLiteral, priceText, rebind, type BoundKey, type BoundPair, type Carry } from "./carryOver";
-import { contentBubble, goodsAfterPick, planUnderstood, type Facts } from "./chatApply";
+import { contentBubble, goodsAfterPick, planUnderstood, requestBody, type Facts } from "./chatApply";
 import { UNDERSTAND_MAX, type Understood } from "./understandCheck";
 import { autoPlan, autoResult, normalizeAnswer, prefillAnswers, wantsAuto } from "./autoFill";
 import { toPosterLine } from "../posterLine";
@@ -219,16 +219,17 @@ export function CreateChat(p: Props) {
   const done = () => setEditing(null);
 
   /** 알릴 내용의 메뉴 · 가격 · 날짜 · 혜택 · 인원을 뒤 칸에 채워 둔다 (이미 적은 칸은 그대로, carryOver.ts) */
-  function applyCarry(content: string, situationId: string | undefined, industry: IndustryId | "") {
+  function applyCarry(content: string, situationId: string | undefined, industry: IndustryId | "", decided = false) {
     if (!content.trim()) return;
     const h = heard.current?.text === content ? heard.current.carry : {};
-    fillWith({ ...carryFrom(situationId, content), ...h }, situationId, industry);
+    fillWith({ ...carryFrom(situationId, content), ...h }, situationId, industry, web, decided);
   }
   /** 옮길 값(c)을 뒤 칸에 채우고 알릴 내용과 묶는다 (이미 적은 칸은 그대로) */
-  function fillWith(c: Carry, situationId: string | undefined, industry: IndustryId | "", asWeb = web) {
+  /** decided = 홍보를 "그 밖의 홍보"로 정함 (홍보 없이 기본 칸에 채움) */
+  function fillWith(c: Carry, situationId: string | undefined, industry: IndustryId | "", asWeb = web, decided = false) {
     // 홍보를 알기 전에는 채우지 않는다 (2026-11-29 운영 시험: 홍보를 모를 때 날짜가 혜택·기간의 기간으로 들어갔음) — 홍보를 고를 때 다시 채움
     // 웹배너는 날짜 = 기간이 맞는 자리라 이벤트를 고르기 전에도 채운다 (혜택 · 기간 차례를 두 번 묻지 않게)
-    if (!situationId && !asWeb) return;
+    if (!situationId && !asWeb && !decided) return;
     const m = mergeCarry(c, carried.current, p.shop, p.brief.extra, asWeb ? formFor(undefined, "") : formFor(situationById(situationId), industry));
     carried.current = c;
     bindFilled(m.filled, c);
@@ -369,6 +370,30 @@ export function CreateChat(p: Props) {
       setGoodsSwap({ from: p.size, to: next });
     }
     applyCarry(p.brief.content, x.id, p.brief.industry || x.industry);
+  }
+  /**
+   * "그 밖의 홍보" (P-029 A 후속 2, 2026-12-01 운영 시험: 부탁 글 뒤 이걸 누르면 대화가 빈 첫 화면으로 돌아감 — 3686902 전부터 있던 결함).
+   * 부탁 글이면 표의 틀 대신 손님 글(부탁 말 · 가게 이름만 뺌)을 넣을 글로 하고 다음 차례로. 첫 말풍선은 손님 글 그대로.
+   * 홍보가 정해졌으니 들은 혜택 · 날짜를 기본 칸(혜택 · 기간)에 채운다.
+   */
+  function pickNone() {
+    skip("situation");
+    const request = auto.on ? auto.request : undefined;
+    const body = request ? requestBody(request, p.shop.name) : "";
+    if (auto.on) setAuto(AUTO_OFF);
+    if (auto.on && !body) {
+      // 넣을 글이 없으면 알릴 내용을 대화 안에서 묻는다 (첫 화면으로 돌아가지 않게)
+      unskip("content");
+      return setEditing("content");
+    }
+    if (request) {
+      setFirstWords(request);
+      unskip("content");
+      p.onBrief({ content: body });
+      const h = heard.current?.text === request ? heard.current.carry : {};
+      fillWith({ ...carryFrom(undefined, body), ...h }, undefined, p.brief.industry, false, true);
+    } else applyCarry(p.brief.content, undefined, p.brief.industry, true);
+    done();
   }
   /** 첫 차례 예시 줄: 상황이 골라지고 입력창에 예시가 들어간다 (바꿀 낱말은 칩, 빈칸 채우기). 예시를 넣지 않는 상황(날짜가 겹침)은 알릴 내용을 넘긴다 */
   function pickExample(x: Situation) {
@@ -1080,11 +1105,7 @@ export function CreateChat(p: Props) {
                     pickSituation(x);
                     done();
                   }}
-                  onNone={() => {
-                    skip("situation");
-                    if (auto.on) stopAuto();
-                    done();
-                  }} />}
+                  onNone={pickNone} />}
 
               {cur.id === "photo" && (
                 <div className="mt-6 flex flex-wrap items-center gap-3">
