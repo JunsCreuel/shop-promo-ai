@@ -90,4 +90,22 @@ describe("웹배너 디자인 틀 셋", () => {
     expect(fullPrompt({ ...sale, look: "wbcenter", room: "y" })).toMatch(/top and bottom 8% empty: the very same background/);
     expect(fullPrompt({ ...sale, look: "wbside" })).not.toMatch(/will later be extended/);
   });
+  // 2026-12-01 대표 레퍼런스 10 · 11 "이런 게 웹배너 광고야": 3D 소품 없이 실물 사진이 품질 기준
+  it("할인 크게 · 기획전 띠 · 배달앱 띠: 혜택 물건(3D) 없이 실물 사진, 틀마다 짜임", () => {
+    const big = fullPrompt({ ...sale, look: "wbsale", subject: "skincare bottles" });
+    expect(big).toMatch(/huge discount number/);
+    expect(big).toMatch(/only the digits extremely large/);
+    expect(big).toMatch(/real product photography/);
+    expect(big).not.toMatch(/instead of a product/);
+    const week = fullPrompt({ ...base, look: "wbweek", aspect: "21:9", texts: ["스킨케어 위크", "수분 앰플 50ml", "32,000원", "45,000원", "온유 뷰티"], price: "32,000원", was: "45,000원", situation: webEventHint("web-sale") });
+    expect(week).toMatch(/One soft pastel background color/);
+    expect(week).toMatch(/strike-through/);
+    expect(week).not.toMatch(/instead of a product/);
+    const food = fullPrompt({ ...base, look: "wbdeliver", subject: "spicy tteokbokki with fish cakes", texts: ["배달 주문 이벤트", "떡볶이 세트 3,000원 할인", "온기 분식"], situation: webEventHint("web-sale") });
+    expect(food).toMatch(/delivery-app shop banner/);
+    expect(food).toMatch(/cropped by the bottom edge/);
+    expect(food).toMatch(/not a 3D render, a plastic food model/);
+    expect(food).toMatch(/Draw only the dish the texts are about/);
+    expect(fullPrompt({ ...base, look: "wbdeliver", subject: "tteokbokki", texts: ["떡볶이", "온기 분식"], heroPhoto: true })).toMatch(/Show only the food that is in the given photo/);
+  });
 });

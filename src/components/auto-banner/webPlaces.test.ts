@@ -23,5 +23,8 @@ describe("웹배너 올릴 곳 크기", () => {
     expect(placeAllows(webPlaceById("delivery"), "wbsplit")).toBe(true);
     expect(placeLooks("mallpc", "web-coupon", 4)).toEqual(["wbcenter", "wbside", "block", "minimal"]);
     expect(placeLooks("web", "web-coupon", 2)).toEqual(["wbcenter", "wbsplit"]);
+    // 배달앱 가게 배너는 배달앱 띠가 먼저, 기획전 띠는 늘리는 크기에서 뺌 (2026-12-01)
+    expect(placeLooks("delivery", "web-sale", 2)).toEqual(["wbdeliver", "wbcenter"]);
+    expect(placeAllows(webPlaceById("kakao"), "wbweek")).toBe(false);
   });
 });

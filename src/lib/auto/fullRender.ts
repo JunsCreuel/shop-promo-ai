@@ -8,9 +8,9 @@ import { fitDesign } from "./industryFit";
 import { menuProblems, menuPrompt, type MenuBoardInput } from "./menuBoard";
 import { strayLines, strayProblems } from "./strayLines";
 import { isSentence } from "@/components/auto-banner/posterLine";
-import { FULL_LOOKS, PHOTO_LOOKS, TECH_LOOKS, type DraftLayout, type FullLook, MED_LOOKS, RESEARCH_LOOKS, WEB_LOOKS } from "@/components/admin/fullDraft";
+import { FULL_LOOKS, PHOTO_LOOKS, TECH_LOOKS, type DraftLayout, type FullLook, MED_LOOKS, RESEARCH_LOOKS, WEB_LOOKS, WEB_REAL_LOOKS } from "@/components/admin/fullDraft";
 import { webEventById } from "@/components/auto-banner/webEvents";
-import { WEB_PHOTO_ONLY, isWebLook, roomLine, webDesign, webEventLines, webProps, webPropsLine } from "./webBanner";
+import { REAL_PHOTO_LOOKS, WEB_PHOTO_ONLY, isWebLook, roomLine, webDesign, webEventLines, webProps, webPropsLine } from "./webBanner";
 import { fitnessKind, industryLines, industryHasPerson, plainFoodSubject } from "./industryDesign";
 import { OWN_FRAMING, PROMO_LOOKS, WORD_LOOKS, isReferenceLook, referenceDesign, referenceGrain, type GridItem } from "./referenceLooks";
 import type { IndustryId } from "@/components/auto-banner/brief";
@@ -66,7 +66,7 @@ const PHOTO_HERO =
   "The hero is the object in the second image: a real photograph, already cut out. Place it large in the open area of the layout as a cut-out with a clean white sticker outline and a soft shadow. It must stay that real photograph: keep its exact shape, colors, textures and details; do not redraw, re-imagine, beautify, relight or add anything to it. It must not cover any text. Do not add any other hero object.";
 
 /** 밑그림에 묶이지 않고 새로 디자인하는 조건 (E·F·G) */
-export const FREE_LOOKS: readonly FullLook[] = ["free", "nodraft", "studio", "bleed", "block", "minimal", ...TECH_LOOKS, "retro", ...MED_LOOKS, ...RESEARCH_LOOKS, ...WEB_LOOKS, "fit"];
+export const FREE_LOOKS: readonly FullLook[] = ["free", "nodraft", "studio", "bleed", "block", "minimal", ...TECH_LOOKS, "retro", ...MED_LOOKS, ...RESEARCH_LOOKS, ...WEB_LOOKS, ...WEB_REAL_LOOKS, "fit"];
 
 /**
  * G 스튜디오 톤온톤 (2026-11-19 사용자가 큰 카페 브랜드의 딸기 라떼 인스타 포스터를 보여 주며 "약간 저런 느낌을 원한다").
@@ -494,7 +494,8 @@ function freePrompt(input: FullPromptInput, look: FullLook, q: (t: string) => st
   // 웹배너 (P-027): 이벤트 종류가 주인공 줄을 정하고, 웹배너 틀은 업종 규칙 · 업종 모델 · 16:9 공통 줄 없이 자기 가로 짜임
   const web = isWebLook(look);
   const ev = webEventById(sit?.id);
-  const props = ev ? webProps(ev, input.texts, { photo, subject }) : "";
+  // 실물 사진 틀(할인 크게 · 기획전 띠 · 배달앱 띠)은 3D 혜택 물건을 그리지 않는다 (대표 레퍼런스 10 · 11)
+  const props = ev && !REAL_PHOTO_LOOKS.has(look) ? webProps(ev, input.texts, { photo, subject }) : "";
   // 의료 기법은 상품 주인공이 없다 — 분석이 정한 주인공 설명(의사·환자 장면 등)도 쓰지 않는다
   // 의료 업종이면 기법과 상관없이(미니멀 등) 같은 규칙 (2026-11-22 사용자 결정 11 "AI 로 만든 인물·진료실 사진 막기": 한빛 내과 미니멀 결과에 AI 의사·진료실)
   const medIndustry = isMedicalIndustry(industry);
@@ -525,7 +526,7 @@ function freePrompt(input: FullPromptInput, look: FullLook, q: (t: string) => st
     opening,
     // 상황 이름은 넣을 글에 있을 때만 (2026-11-28: 없는데 따옴표로 넘기면 그림 AI 가 가장 큰 제목으로 찍음 — 상황 칸을 비우면 머리글이 분석 꼬리표 · C12 가 머리글을 뺌 · 사장님이 고침)
     sit && input.texts.some((t) => flat(t).includes(flat(clean(sit.label, 30)))) ? `This poster announces: ${q(clean(sit.label, 30))}.` : "",
-    ...(look === "fit" ? fitDesign(industry) : look === "studio" ? studioDesign(bigWord, q) : look === "retro" ? [...retroDesign(bigWord, q), ...TECH_COMMON] : web ? webDesign(look, input.texts, q) : isReferenceLook(look) ? referenceDesign(look, { aspect: input.aspect, word: bigWord, items: input.items ?? [], q, industry: input.industryId ?? "", gym: fitnessKind(hint) === "gym" }) : isTech(look) ? [...TECH_DESIGNS[look](input.aspect), ...TECH_COMMON] : (LOOK_DESIGNS[look] ?? FREE_DESIGN)),
+    ...(look === "fit" ? fitDesign(industry) : look === "studio" ? studioDesign(bigWord, q) : look === "retro" ? [...retroDesign(bigWord, q), ...TECH_COMMON] : web ? webDesign(look, input.texts, q, { photo, subject: input.subject }) : isReferenceLook(look) ? referenceDesign(look, { aspect: input.aspect, word: bigWord, items: input.items ?? [], q, industry: input.industryId ?? "", gym: fitnessKind(hint) === "gym" }) : isTech(look) ? [...TECH_DESIGNS[look](input.aspect), ...TECH_COMMON] : (LOOK_DESIGNS[look] ?? FREE_DESIGN)),
     web ? "" : (FORMAT_RULES[input.aspect] ?? ""),
     hero,
     web && photo ? WEB_PHOTO_ONLY : "",

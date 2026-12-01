@@ -1,6 +1,7 @@
 import "server-only";
-import { WEB_LOOKS } from "@/components/admin/fullDraft";
+import { WEB_LOOKS, WEB_REAL_LOOKS } from "@/components/admin/fullDraft";
 import type { WebEvent, WebEventId, WebLook } from "@/components/auto-banner/webEvents";
+import { FOOD_ONLY_ORDERED, FOOD_PHOTO_ONLY, foodRealLines } from "./industryDesign";
 
 /**
  * 웹배너 그림 지시 (P-027, 2026-12-01 대표 "보통 웹배너라 하면 이벤트, 온라인 사업자, 쇼핑몰 광고").
@@ -11,7 +12,7 @@ import type { WebEvent, WebEventId, WebLook } from "@/components/auto-banner/web
 type Q = (t: string) => string;
 
 export function isWebLook(look: string | undefined): look is WebLook {
-  return (WEB_LOOKS as readonly string[]).includes(look ?? "");
+  return ([...WEB_LOOKS, ...WEB_REAL_LOOKS] as readonly string[]).includes(look ?? "");
 }
 
 /** 혜택 물건 (상품 사진이 없을 때, 레퍼런스 05 · 08 묶음의 3D 물건) — 글자 · 숫자 없는 물건만 */
@@ -80,6 +81,13 @@ function ctaLine(texts: string[], q: Q): string {
 const BG = "One solid background color, or a soft gradient of that same color, across the whole banner; no scenery, room, table or floor.";
 const BADGE = "If one given info line holds the benefit number, it may sit inside one round badge instead of in the list (still only once on the whole banner).";
 
+/**
+ * 실물 사진 틀 (2026-12-01 대표 레퍼런스 10 · 11 "이런 게 웹배너 광고야" — 3D 소품 없이 실물 사진 누끼가 품질 기준):
+ * 혜택 물건(3D 쇼핑백 · 쿠폰 등)을 그리지 않고 상품 · 음식을 실제 사진처럼.
+ */
+export const REAL_PHOTO_LOOKS: ReadonlySet<string> = new Set<WebLook>(["wbsale", "wbweek", "wbdeliver"]);
+const REAL_PRODUCT = "The product is real product photography (true-to-life materials, labels kept blank or abstract, soft studio light), never a 3D render, a toy-like model or an illustration.";
+
 const DESIGNS: Record<WebLook, (texts: string[], q: Q) => string[]> = {
   /** 글 + 상품 한쪽 (레퍼런스 06-1 · 06-2 · 06-5) */
   wbside: () => [
@@ -107,6 +115,30 @@ const DESIGNS: Record<WebLook, (texts: string[], q: Q) => string[]> = {
       coupons.length >= 2 ? `Show ${coupons.map(q).join(" and ")} each on its own coupon card (a rounded ticket with a small half-circle cutout on both sides), side by side in the text panel.` : "",
     ].filter(Boolean);
   },
+  /** 할인 크게 (레퍼런스 10 쇼핑몰 소재: "~15%" · "UP TO 44% OFF" — 숫자만 아주 크게, 실물 상품 누끼 묶음, 흰 바탕 + 사선 색면 하나) */
+  wbsale: () => [
+    "Technique: web sale banner with a huge discount number.",
+    "Background: white or a very light neutral, with one bold color shape cutting in from one side: a diagonal color plane, a large half circle or one arch (only one shape).",
+    "One side (about 45% of the width): the text group, left-aligned — the label text small on top like an event name, then the line that holds the percentage or amount with only the digits extremely large in an extra-bold sans (a leading ~ and the % sign much smaller, right beside the digits; the words of that line small next to or above the number), then the other short lines small. The store name small in a top corner.",
+    "Other side: the product as a neat group of the actual items as clean cut-outs, large, standing on or overlapping the color shape and reaching close to the edge.",
+    REAL_PRODUCT,
+    "If no given text holds a percentage or an amount, the headline takes the place of the big number.",
+  ],
+  /** 기획전 띠 (레퍼런스 11 뷰티 WEEK 띠: 파스텔 단색, 왼쪽 머리글 → 굵은 이름 → 판매가 + 정가 줄, 오른쪽 사진, 원형 % 배지 하나 — 뒤 큰 영문은 지어 넣는 영문이라 뺌) */
+  wbweek: () => [
+    "Technique: event week strip banner. One soft pastel background color across the whole banner, plain and flat, no scenery.",
+    "Left side (about 55% of the width), left-aligned: the label text small, then the product or service name bold and large, then any short composition line small, then the price large in the accent color with the original price small and struck through beside it (only when both are given).",
+    "Right side: a real photograph of the product (or of a person using it, only if the product description is about a person or a treatment) as a clean cut-out on the pastel color, large, reaching the bottom edge.",
+    "If one given text holds a percentage, put that text in one small round badge in the top right corner (only once on the whole banner). No large background words or letters.",
+    REAL_PRODUCT,
+  ],
+  /** 배달앱 띠 (레퍼런스 10 배달앱 소재: 진한 단색 + 음식 사진이 아래 가장자리로 잘려 들어옴 + 굵은 제목 한 낱말 형광 상자) */
+  wbdeliver: () => [
+    "Technique: delivery-app shop banner. One deep, rich solid background color (a deep red, dark green, deep navy or near-black) across the whole banner.",
+    "The dish is a real food photograph seen from a 45-degree angle, large and in the lower part of the banner, cropped by the bottom edge so only its upper part shows.",
+    "Text above or beside the dish: the label text small, then the headline bold in two or three short lines in white, with exactly one key word of it set inside a solid bright yellow or neon box with dark text, then the other short lines small.",
+    "No 3D objects, cartoon characters, mascots or stickers.",
+  ],
 };
 
 /** 사장님 사진에서 상품만 (P-027 시험 2026-12-01: 그라인더 사진 속 손 · 나무 탁자까지 그대로 따라옴) */
@@ -128,6 +160,8 @@ export function roomLine(room: "x" | "y" | null | undefined): string {
 const WEB_COMMON =
   "Like a real Korean online shopping mall event banner: bright, clean and bold, few words, two or three colors plus the hero, one kind of decoration at most, the store name small and once. Keep every text well inside the edges. Never break a Korean word across two lines. Every number in these instructions (percentages, sizes) is a measurement for you, never text.";
 
-export function webDesign(look: WebLook, texts: string[], q: Q): string[] {
-  return [...DESIGNS[look](texts, q), ctaLine(texts, q), WEB_COMMON];
+export function webDesign(look: WebLook, texts: string[], q: Q, o: { photo?: boolean; subject?: string } = {}): string[] {
+  // 배달앱 띠는 음식 실사 줄 (업종 규칙을 쓰지 않는 웹배너라 여기서, industryDesign 과 같은 줄)
+  const food = look === "wbdeliver" ? [...foodRealLines(`${o.subject ?? ""} ${texts.join(" ")}`), o.photo ? FOOD_PHOTO_ONLY : FOOD_ONLY_ORDERED] : [];
+  return [...DESIGNS[look](texts, q), ...food, ctaLine(texts, q), WEB_COMMON];
 }

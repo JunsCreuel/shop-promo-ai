@@ -1,4 +1,4 @@
-import { WEB_LOOKS, type FullLook } from "@/components/admin/fullDraft";
+import { WEB_LOOKS, type FullLook, type WEB_REAL_LOOKS } from "@/components/admin/fullDraft";
 
 /**
  * 웹배너 이벤트 표 (P-027, 2026-12-01 대표 "웹배너에 들어가는 업종은 너무 여러 개야 … 보통 웹배너라 하면은 이벤트, 온라인 사업자, 쇼핑몰 이런 광고가 들어가지").
@@ -6,7 +6,7 @@ import { WEB_LOOKS, type FullLook } from "@/components/admin/fullDraft";
  * 약속 = docs/agents/round1/P-027-web-banner.md, 짜임 근거 = docs/design/web-banner-refs/README.md.
  * 화면(만들기 대화 "어떤 이벤트인가요?")과 서버(/api/auto/full situation)가 같이 쓴다 — 순수 값만. 그림 지시문(영어)은 서버 lib/auto/webBanner.ts.
  */
-export type WebLook = (typeof WEB_LOOKS)[number];
+export type WebLook = (typeof WEB_LOOKS)[number] | (typeof WEB_REAL_LOOKS)[number];
 export type WebEvent = {
   id: string;
   /** 칩 이름 */
@@ -41,6 +41,11 @@ export function webEventHint(id: string | undefined): { id: string; label: strin
   return e ? { id: e.id, label: e.label, hero: e.hero } : undefined;
 }
 
+/**
+ * "알아서"에 쓰는 웹배너 틀. 실물 사진 틀(할인 크게 · 기획전 띠 · 배달앱 띠, 2026-12-01 대표 레퍼런스 10 · 11)은 시험 그림을 본 뒤 넣는다 —
+ * 배달앱 띠는 올릴 곳(배달앱 가게 배너)에서만 먼저 (webPlaces looks)
+ */
+const AUTO_WEB_LOOKS: readonly WebLook[] = WEB_LOOKS;
 /** 웹배너 틀이 모자랄 때 채우는 예전 가로 디자인 (업종 결이 없는 것만 — 사진 가득 · 단색 블록 · 여백) */
 const WEB_FALLBACK = ["block", "minimal", "bleed"] as const satisfies readonly FullLook[];
 /**
@@ -49,7 +54,7 @@ const WEB_FALLBACK = ["block", "minimal", "bleed"] as const satisfies readonly F
  */
 export function webEventLooks(id: string | undefined, n: number): (WebLook | (typeof WEB_FALLBACK)[number])[] {
   const first = webEventById(id)?.looks ?? [];
-  const all = [...new Set([...first, ...WEB_LOOKS, ...WEB_FALLBACK])];
+  const all = [...new Set([...first, ...AUTO_WEB_LOOKS, ...WEB_FALLBACK])];
   return all.slice(0, Math.max(0, n));
 }
 

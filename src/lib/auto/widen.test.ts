@@ -91,5 +91,22 @@ describe("바탕색으로 이어 늘리기 (widen)", () => {
     const padL = Math.floor((Math.round(H * 4) - W) / 2) * (m.width! / Math.round(H * 4));
     expect(near(await px(out, Math.round(padL + 60 * (m.width! / Math.round(H * 4))), Math.round(170 * (m.height! / H))), [0, 0, 0], 40)).toBe(true);
   });
+  it("비율 차이가 5% 아래면 잘라 맞춘다 (아래 가장자리까지 닿은 음식이 번지지 않게)", async () => {
+    // 21:9 그림 아래 10% 가 빨강 (가장자리까지 닿은 음식 자리)
+    const W = 840, H = 360;
+    const raw = Buffer.alloc(W * H * 3);
+    for (let y = 0; y < H; y++)
+      for (let x = 0; x < W; x++) {
+        const i = (y * W + x) * 3;
+        const c = y >= H * 0.9 ? [220, 30, 30] : [20, 40, 90];
+        raw[i] = c[0]; raw[i + 1] = c[1]; raw[i + 2] = c[2];
+      }
+    const src = await sharp(raw, { raw: { width: W, height: H, channels: 3 } }).jpeg({ quality: 95 }).toBuffer();
+    const out = await widen(src, { width: 1280, height: 560 });
+    const m = await sharp(out).metadata();
+    expect([m.width, m.height]).toEqual([1280, 560]);
+    expect(near(await px(out, 640, 556), [220, 30, 30], 30)).toBe(true);
+    expect(near(await px(out, 640, 4), [20, 40, 90], 20)).toBe(true);
+  });
 });
 

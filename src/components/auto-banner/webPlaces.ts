@@ -1,5 +1,5 @@
 import type { FullLook } from "@/components/admin/fullDraft";
-import { webEventLooks } from "./webEvents";
+import { webEventLooks, type WebLook } from "./webEvents";
 
 /**
  * 웹배너를 올릴 곳 크기 (P-027, 2026-12-01 대표 "추천대로": 손님 = 온라인 판매자 · 이벤트 + 배달앱 가게 배너, 크기 = "어디에 올리실 거예요?" → 그 자리 크기).
@@ -14,11 +14,14 @@ export type WebPlace = {
   draw: "16:9" | "21:9";
   /** 다 그린 뒤 늘릴 크기 (없으면 그대로) */
   out?: { ratio: number } | { width: number; height: number };
+  /** 이 곳에서 먼저 그릴 디자인 (이벤트 기본 틀보다 앞) */
+  looks?: readonly WebLook[];
 };
 export const WEB_PLACES = [
   { id: "web", name: "웹배너 16:9", draw: "16:9" },
   { id: "mallmobile", name: "쇼핑몰 모바일 메인", draw: "16:9", out: { ratio: 1.5 } },
-  { id: "delivery", name: "배달앱 가게 배너", draw: "21:9", out: { width: 1280, height: 560 } },
+  // 배달앱 = 진한 단색 + 아래로 잘린 음식 사진이 기본 (2026-12-01 대표 레퍼런스 10, 팀장 "배달앱 가게 배너는 ② 원리를 기본으로")
+  { id: "delivery", name: "배달앱 가게 배너", draw: "21:9", out: { width: 1280, height: 560 }, looks: ["wbdeliver"] },
   { id: "kakao", name: "카카오 광고 배너", draw: "21:9", out: { width: 960, height: 300 } },
   { id: "mallpc", name: "쇼핑몰 PC 메인", draw: "21:9", out: { ratio: 4 } },
 ] as const satisfies readonly WebPlace[];
@@ -44,15 +47,16 @@ export function placeRoom(p: WebPlace | undefined): "x" | "y" | null {
   return r > drawn ? "x" : "y";
 }
 /** 바탕이 사진이라 이어 늘리면 이음매가 보이는 디자인 — 늘리는 크기에서 뺀다 (팀장 "반반 틀은 띠 크기에서 뺌") */
-const SEAM_LOOKS: ReadonlySet<string> = new Set(["wbsplit", "bleed"]);
+// 기획전 띠는 사진이 아래 가장자리까지 닿는 짜임이라 같이 뺌 (2026-12-01)
+const SEAM_LOOKS: ReadonlySet<string> = new Set(["wbsplit", "bleed", "wbweek"]);
 /** 그 크기에서 고를 수 있는 디자인인가 */
 export function placeAllows(p: WebPlace | undefined, look: FullLook): boolean {
   return !placeRoom(p) || !SEAM_LOOKS.has(look);
 }
-/** "알아서" n칸 (이벤트 기본 틀 순서에서 그 크기에 맞는 것만) */
+/** "알아서" n칸 (그 곳의 디자인 → 이벤트 기본 틀 순서에서 그 크기에 맞는 것만) */
 export function placeLooks(placeId: string | undefined, eventId: string | undefined, n: number): FullLook[] {
   const p = webPlaceById(placeId);
-  return webEventLooks(eventId, 99)
+  return [...new Set<FullLook>([...(p?.looks ?? []), ...webEventLooks(eventId, 99)])]
     .filter((l) => placeAllows(p, l))
     .slice(0, Math.max(0, n));
 }
