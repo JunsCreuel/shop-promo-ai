@@ -66,7 +66,8 @@ const isCustomerLook = (l: string): l is CustomerLook => (ALL_CUSTOMER_LOOKS as 
  * 새 틀 여섯이 앞 (P-028 F, 포스터 디자인팀 시험 8장 통과 — 대표 "PPT 템플릿 같다" → 디자인 손맛 + 레퍼런스 10~13) → 예전 틀 셋.
  * 빛나는 숫자(wbglow)는 아직 손님 목록에 없음. 늘리는 크기에서는 이음매가 보이는 바탕 틀을 뺌 (webPlaces placeAllows).
  */
-const WEB_HIDDEN: ReadonlySet<string> = new Set(["wbglow"]);
+// 양쪽 글 + 가운데 상품(P-030)은 시험 뒤 목록에 — 그 전엔 알아서 칸(사장님 사진 있을 때)만
+const WEB_HIDDEN: ReadonlySet<string> = new Set(["wbglow", "wbbridge"]);
 const WEB_ORDER: readonly CustomerLook[] = ["wbmotif", "wbphoto", "wbcircle", "wbsale", "wbweek", "wbdeliver", ...WEB_LOOKS];
 export function webChoices(place: string | undefined): CustomerLook[] {
   const p = webPlaceById(place);
@@ -76,12 +77,13 @@ export function webChoices(place: string | undefined): CustomerLook[] {
 
 /**
  * 그릴 칸: 고른 디자인이 먼저, 남은 칸은 이벤트 · 크기 추천 (webPlaces placeLooks — 이벤트 기본 틀 → 남은 웹배너 틀 → 업종 결 없는 가로 디자인).
- * item = 파는 상품 (brief.extra[WEB_KEYS.item]) — 상품 종류에 안 맞는 틀을 알아서 칸에서 뺀다 (포스터 디자인팀 P-030 webGoods)
+ * item = 파는 상품 (brief.extra[WEB_KEYS.item]) — 상품 종류에 안 맞는 틀을 알아서 칸에서 뺀다 (포스터 디자인팀 P-030 webGoods).
+ * photo = 사장님 상품 사진이 있음 — 병 · 용기 상품이면 양쪽 글 + 가운데 상품을 둘째 칸에
  */
-export function webLooks(chosen: readonly CustomerLook[], count: number, event: string | undefined, place: string | undefined, item = ""): CustomerLook[] {
+export function webLooks(chosen: readonly CustomerLook[], count: number, event: string | undefined, place: string | undefined, item = "", photo = false): CustomerLook[] {
   const choices = webChoices(place);
   const ok = chosen.filter((l) => choices.includes(l)).slice(0, count);
-  const fill = placeLooks(place, event, count + ok.length, webGoodsKind(item)).filter(isCustomerLook).filter((l) => !ok.includes(l));
+  const fill = placeLooks(place, event, count + ok.length, webGoodsKind(item), photo).filter(isCustomerLook).filter((l) => !ok.includes(l));
   return [...ok, ...fill].slice(0, count);
 }
 

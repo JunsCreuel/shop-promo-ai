@@ -185,5 +185,16 @@ describe("웹배너 디자인 틀 셋", () => {
     const fashion = fullPrompt({ ...base, look: "wbsplit", subject: "린넨 셔츠", texts: ["봄 신상 입고", "린넨 셔츠", "결 스튜디오"], situation: webEventHint("web-new") });
     expect(fashion).toMatch(/overrides the typeface and any accent-word color, underline or highlight named above/);
   });
+  // P-030 2026-12-01 대표 레퍼런스 "요런 디자인은 못 따라 하나?"
+  it("양쪽 글 + 가운데 상품: 진한 단색 · 기울인 상품 하나 · 줄마다 왼쪽 → 오른쪽으로 읽히는 두 열 · 가는 선, 종류의 파스텔 · 묶음 줄 없음", () => {
+    const p = fullPrompt({ ...sale, look: "wbbridge", subject: "수분크림" });
+    expect(p).toMatch(/one deep, rich solid color/);
+    expect(p).toMatch(/tilted about 15 degrees/);
+    expect(p).toMatch(/reading each row from left to right, top to bottom, gives the headline in its exact order/);
+    expect(p).toMatch(/rows sit at exactly the same heights/);
+    expect(p).toMatch(/Thin white horizontal lines, one per row/);
+    expect(p).not.toMatch(/one soft pastel family|a small group of two or three/);
+    expect(p).toMatch(/real product photography/);
+  });
 });
 

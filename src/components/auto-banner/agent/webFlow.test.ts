@@ -62,6 +62,9 @@ describe("웹배너 디자인", () => {
     // 파는 상품 종류 (포스터 디자인팀 P-030 webGoods): 패션 신상품은 문양 바탕 · 붓글씨 대신 반반 · 글 + 상품
     expect(webLooks([], 2, "web-new", "web", "린넨 셔츠")).toEqual(["wbsplit", "wbside"]);
     expect(webLooks([], 2, "web-new", "web")).toEqual(["wbmotif", "wbphoto"]);
+    // 사장님 상품 사진이 있으면 병 · 용기 상품은 양쪽 글 + 가운데 상품이 둘째 칸 (P-030, 고르는 목록에는 시험 뒤)
+    expect(webLooks([], 2, "web-sale", "web", "수분크림", true)).toEqual(["wbsale", "wbbridge"]);
+    expect(webChoices(undefined)).not.toContain("wbbridge");
     expect(webLooks(["studio", "wbsplit"], 2, "web-coupon", "mallpc")).toEqual(["wbcenter", "wbside"]);
   });
 });

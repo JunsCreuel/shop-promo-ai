@@ -1,5 +1,5 @@
 import { WEB_LOOKS, type FullLook, type WEB_REAL_LOOKS } from "@/components/admin/fullDraft";
-import { GOODS_AVOID, GOODS_PREFER, type WebGoods } from "./webGoods";
+import { GOODS_AVOID, GOODS_PREFER, PHOTO_BRIDGE_GOODS, type WebGoods } from "./webGoods";
 
 /**
  * 웹배너 이벤트 표 (P-027, 2026-12-01 대표 "웹배너에 들어가는 업종은 너무 여러 개야 … 보통 웹배너라 하면은 이벤트, 온라인 사업자, 쇼핑몰 이런 광고가 들어가지").
@@ -55,12 +55,14 @@ const WEB_FALLBACK = ["block", "minimal", "bleed"] as const satisfies readonly F
 /**
  * "알아서" n칸: 이벤트 기본 틀 → (상품 종류를 알면) 그 종류에 먼저 쓸 틀 → 남은 웹배너 틀 → 예전 가로 디자인. 같은 틀 두 칸 없음 (한 번 만들기 = 서로 다른 디자인).
  * 모르는 이벤트면 웹배너 틀 순서대로 (글 + 상품 한쪽이 가장 흔한 짜임 — 레퍼런스 06 · 08 묶음).
- * 상품 종류에 안 맞는 틀은 뺀다 (P-030: 패션 신상품에 전통 문양 · 붓글씨가 먼저 나오던 것, webGoods GOODS_AVOID)
+ * 상품 종류에 안 맞는 틀은 뺀다 (P-030: 패션 신상품에 전통 문양 · 붓글씨가 먼저 나오던 것, webGoods GOODS_AVOID).
+ * 사장님 상품 사진이 있고 병 · 용기 상품이면 양쪽 글 + 가운데 상품을 둘째 칸에 (webGoods PHOTO_BRIDGE_GOODS)
  */
-export function webEventLooks(id: string | undefined, n: number, kind?: WebGoods): (WebLook | (typeof WEB_FALLBACK)[number])[] {
+export function webEventLooks(id: string | undefined, n: number, kind?: WebGoods, photo = false): (WebLook | (typeof WEB_FALLBACK)[number])[] {
   const first = webEventById(id)?.looks ?? [];
   const avoid: readonly string[] = kind ? GOODS_AVOID[kind] : [];
-  const all = [...new Set([...first, ...(kind ? GOODS_PREFER[kind] : []), ...AUTO_WEB_LOOKS, ...WEB_FALLBACK])].filter((l) => !avoid.includes(l));
+  const all: (WebLook | (typeof WEB_FALLBACK)[number])[] = [...new Set([...first, ...(kind ? GOODS_PREFER[kind] : []), ...AUTO_WEB_LOOKS, ...WEB_FALLBACK])].filter((l) => !avoid.includes(l));
+  if (photo && kind && PHOTO_BRIDGE_GOODS.includes(kind)) all.splice(1, 0, "wbbridge");
   return all.slice(0, Math.max(0, n));
 }
 

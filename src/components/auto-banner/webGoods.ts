@@ -56,12 +56,17 @@ export function webGoodsKind(subject: string, texts: readonly string[] = [], ind
  * — 패션 · 뷰티 · 생활에 붙으면 상품과 따로 놂. 손님이 직접 고르면 그대로 그린다.
  */
 export const GOODS_AVOID: Readonly<Record<WebGoods, readonly WebLook[]>> = {
-  fashion: ["wbmotif", "wbphoto", "wbcircle", "wbdeliver", "wbglow"],
+  fashion: ["wbmotif", "wbphoto", "wbcircle", "wbdeliver", "wbglow", "wbbridge"],
   beauty: ["wbmotif", "wbphoto", "wbcircle", "wbdeliver"],
   living: ["wbmotif", "wbphoto", "wbcircle", "wbdeliver"],
   cafe: ["wbmotif"],
   food: [],
 };
+/**
+ * 사장님 상품 사진이 있을 때만 알아서 둘째 칸에 넣는 틀 (P-030 2026-12-01 대표 레퍼런스 "요런 디자인은 못 따라 하나?" → 팀장 "병 · 용기 상품에 잘 맞음"):
+ * 양쪽 글 + 가운데 상품 — 상품 한 개 누끼가 주인공이라 실제 상품 사진이 있어야 산다
+ */
+export const PHOTO_BRIDGE_GOODS: readonly WebGoods[] = ["beauty", "food", "living", "cafe"];
 /** 이 종류에 먼저 쓸 틀 (레퍼런스: 패션 = W2 반분할 · 뷰티 = W1 단색 + 누끼 · 식품 = 사진 가득 · 카페 = W1 음료 나란히 · 생활 = W1) */
 export const GOODS_PREFER: Readonly<Record<WebGoods, readonly WebLook[]>> = {
   fashion: ["wbsplit", "wbside", "wbcenter"],

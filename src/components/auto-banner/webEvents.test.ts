@@ -56,4 +56,11 @@ describe("웹배너 이벤트 표", () => {
     expect(webEventLooks("web-sale", 2)).toEqual(["wbsale", "wbcircle"]);
     expect(new Set(webEventLooks("web-coupon", 5, "living")).size).toBe(5);
   });
+  // P-030 2026-12-01 대표 레퍼런스 "요런 디자인은 못 따라 하나?" → 팀장 "상품 사진이 있을 때만 알아서 후보에"
+  it("양쪽 글 + 가운데 상품은 사장님 사진이 있고 병 · 용기 상품일 때만 둘째 칸", () => {
+    expect(webEventLooks("web-sale", 2, "beauty", true)).toEqual(["wbsale", "wbbridge"]);
+    expect(webEventLooks("web-sale", 2, "beauty")).toEqual(["wbsale", "wbside"]);
+    expect(webEventLooks("web-new", 3, "fashion", true)).not.toContain("wbbridge");
+    expect(webEventLooks("web-sale", 3, undefined, true)).not.toContain("wbbridge");
+  });
 });

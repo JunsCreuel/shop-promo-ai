@@ -107,6 +107,8 @@ export const LOOK_INFO: Record<CustomerLook, { name: string; img: string | null 
   wbphoto: { name: "사진 + 붓글씨", img: null },
   wbcircle: { name: "원형 사진", img: null },
   wbglow: { name: "빛나는 숫자", img: null },
+  // P-030 2026-12-01 대표 레퍼런스: 진한 단색 · 가운데 기울인 상품 · 양쪽 두 열 큰 글 · 가는 선
+  wbbridge: { name: "양쪽 글 + 가운데 상품", img: null },
   now: { name: "콜라주", img: "/create/looks/now.webp" },
   real: { name: "사진 콜라주", img: "/create/looks/real.webp" },
 };
@@ -492,7 +494,7 @@ export const LOOK_FAMILY: Record<CustomerLook, "photo" | "type" | "graphic" | "i
   studio: "type", serif: "type", glyph: "type", brushv: "type", minimal: "type",
   arch: "graphic", sticker: "graphic", annotate: "graphic", duotone: "graphic", pattern: "graphic", block: "graphic", retro: "graphic", riso: "graphic", diner: "graphic", popcollage: "graphic", scrapbook: "graphic", now: "graphic", halves: "graphic", bento: "info", receipt: "info",
   callout: "info", datebig: "info", infopanel: "info", promohero: "photo", promolist: "info", promoband: "graphic",
-  wbside: "graphic", wbcenter: "graphic", wbsplit: "photo", wbsale: "type", wbweek: "photo", wbdeliver: "photo", wbmotif: "graphic", wbphoto: "photo", wbcircle: "photo", wbglow: "type",
+  wbside: "graphic", wbcenter: "graphic", wbsplit: "photo", wbsale: "type", wbweek: "photo", wbdeliver: "photo", wbmotif: "graphic", wbphoto: "photo", wbcircle: "photo", wbglow: "type", wbbridge: "type",
   medgrid: "info", medchart: "info", mednotice: "info", medclean: "info", medprofile: "photo",
 };
 /**

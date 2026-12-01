@@ -139,6 +139,20 @@ const DESIGNS: Record<WebLook, (texts: string[], q: Q) => string[]> = {
     // 2026-12-01 S4: 작은 상품 사진 병에 지어낸 영문 상표가 찍힘 (글자 검사는 영문을 대조하지 않음)
     REAL_PRODUCT,
   ],
+  /**
+   * 양쪽 글 + 가운데 상품 (P-030 2026-12-01 대표 레퍼런스 "요런 디자인은 못 따라 하나?"): 진한 단색 · 가운데 상품 누끼 15도 기울임 ·
+   * 큰 제목을 양쪽 두 열로 쪼개 줄마다 왼쪽 → 오른쪽으로 읽힘(글자 검사가 위에서 아래 줄 순서로 읽으므로 줄 단위 순서) · 두 톤 · 가는 흰 선이 두 열을 이음
+   */
+  wbbridge: () => [
+    "Technique: bold split-type banner with the product in the middle.",
+    "Background: one deep, rich solid color across the whole banner (such as deep teal, navy, forest green, burgundy or charcoal, chosen to suit the product), with no pattern, scenery or decoration.",
+    "Center: one single product as a real photography cut-out, large (about 70% of the banner's height), tilted about 15 degrees, with a soft shadow below it.",
+    "The headline is set very large in an extra-bold Korean gothic and split into short pieces of whole words placed in two columns, one on each side of the product, filled row by row: row 1 left, row 1 right, row 2 left, row 2 right (and row 3 left, row 3 right when needed), so that reading each row from left to right, top to bottom, gives the headline in its exact order. Both columns use the same type size and line height, and their rows sit at exactly the same heights. Never split a word.",
+    "Two tones in the headline: the one or two key words in white, every other headline word in a slightly lighter tint of the background color, so it melts into the background.",
+    "Thin white horizontal lines, one per row, run from the end of each left piece across the product (passing behind it) to the start of the right piece, tying the two columns together.",
+    "The store name small at the top-left. Every other given text small at the bottom center in the tint color, in one or two lines.",
+    REAL_PRODUCT,
+  ],
 };
 
 /** 사장님 사진에서 상품만 (P-027 시험 2026-12-01: 그라인더 사진 속 손 · 나무 탁자까지 그대로 따라옴) */
@@ -184,6 +198,7 @@ const CRAFT: Record<WebLook, string[]> = {
   wbphoto: ["Craft: cinematic light in the photograph (warm golden or deep night tones) and a gentle gradient for text contrast."],
   wbcircle: ["Craft: the circles cast soft shadows on the textured surface; a short thin accent-color line under the script word."],
   wbglow: ["Craft: a soft glow around the number and one faint diagonal light sweep across the background."],
+  wbbridge: ["Craft: soft studio light on the product with one clean highlight; the background very slightly brighter right behind the product. Nothing else decorates the banner."],
 };
 const CRAFT_COMMON =
   "This must look like a professional Korean e-commerce banner made in Photoshop by a commerce designer, never a flat presentation slide or a template: real depth (light, shadow, elements overlapping each other in layers), strong size contrast, a lively composition. Use only the craft elements listed above; nothing covers any letter, and decorations never contain letters or numbers.";
@@ -252,6 +267,8 @@ const GOODS_TAKES: Record<WebLook, readonly (keyof GoodsLines)[]> = {
   wbphoto: ["hero"],
   wbcircle: ["hero"],
   wbglow: [],
+  // 한 상품 · 진한 단색 · 장식 없음이 틀의 얼굴 (종류 주인공 줄의 "두세 개 묶음" · 파스텔이 부딪힘)
+  wbbridge: [],
 };
 /** 패션은 모델이 입은 사진 (사장님 사진이 없을 때) — 지시문 끝 "사람 없음" 줄 대신 (fullRender) */
 export function webModel(kind: WebGoods | undefined, photo: boolean): boolean {

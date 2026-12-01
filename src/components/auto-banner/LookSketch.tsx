@@ -480,6 +480,17 @@ export function LookSketch({ look, wide = false }: { look: CustomerLook; /** 웹
               <circle cx="144" cy="68" r="12" className={line} strokeWidth="2.5" />
             </>
           )}
+          {look === "wbbridge" && (
+            <>
+              {/* 진한 단색(빗금) · 가운데 기울인 병 · 양쪽 두 열 큰 글 세 줄 · 가는 선이 병 뒤로 두 열을 이음 */}
+              <path d="M6 84l8-8M146 14l8-8" className={line} strokeWidth="0.5" />
+              <path d="M10 10h16" className={line} strokeWidth="0.8" />
+              <path d="M12 30h40M12 46h34M12 62h40M108 30h40M114 46h34M108 62h40" className={line} strokeWidth="3.5" />
+              <path d="M54 30h52M50 46h62M54 62h52" className={line} strokeWidth="0.5" />
+              <path d="M74 16l14 4-8 56-14-4z" className={line} />
+              <path d="M58 82h44" className={line} strokeWidth="0.8" />
+            </>
+          )}
           {look === "wbglow" && (
             <>
               {/* 연한 바탕 · 왼쪽 아주 큰 광택 숫자 + 작은 % · 빛 번짐 · 오른쪽 가는 글 묶음 */}
