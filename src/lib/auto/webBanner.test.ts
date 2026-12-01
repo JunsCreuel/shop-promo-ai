@@ -27,11 +27,15 @@ describe("웹배너 디자인 틀 셋", () => {
     expect(p).toContain('The event benefit "전 상품 최대 30% 할인" is the hero');
     expect(p).toContain(NO_PRICE);
   });
-  it("상품 사진이 없으면 혜택 물건(글자 · 숫자 없음), 혜택 글이 없으면 물건도 숫자도 지어 넣지 않음", () => {
-    const p = fullPrompt({ ...sale, look: "wbcenter" });
-    expect(p).toMatch(/instead of a product, show a shopping bag and a blank price tag/);
-    expect(p).toMatch(/carry no letters, numbers/);
-    expect(p).not.toMatch(/Choose the one product/);
+  // P-030 (2026-12-01 레퍼런스 세트 웹배너 203장에 3D 물건 0장 · "만들지 말 것"에 광택 3D): 예전 3D 혜택 물건(쇼핑백 · 쿠폰 · 동전)을 없앰
+  it("상품 사진이 없어도 3D 혜택 물건 대신 상품 실사, 혜택 글이 없으면 숫자를 지어 넣지 않음", () => {
+    for (const look of ["wbside", "wbcenter", "wbsplit"] as const) {
+      const p = fullPrompt({ ...sale, look });
+      expect(p, look).not.toMatch(/instead of a product|shopping bag|gold coins|glossy 3D shapes/);
+      expect(p, look).toMatch(/Choose the one product this online shop sells/);
+      expect(p, look).toMatch(/real product photography .* never a 3D render/);
+      expect(p, look).toMatch(/Never: clay-like or glossy 3D objects/);
+    }
     const none = fullPrompt({ ...base, look: "wbcenter", texts: ["주말 특별전", "온유 스토어"], situation: webEventHint("web-1plus1") });
     expect(none).not.toMatch(/instead of a product/);
     expect(none).toMatch(/do not draw any percentage, amount or 1\+1 of your own/);
@@ -79,7 +83,7 @@ describe("웹배너 디자인 틀 셋", () => {
   it("웹배너 틀은 가게 이름 서명을 다시 넣지 않고, 사진이면 상품만, 리본은 나비 리본", () => {
     const p = fullPrompt({ ...sale, look: "wbcenter" });
     expect(p).not.toMatch(/once more as a small signature/);
-    expect(p).toMatch(/a tied bow/);
+    expect(p).toMatch(/the same product from another angle or a few of its real props/);
     expect(fullPrompt({ ...sale, look: "block" })).toMatch(/once more as a small signature/);
     expect(fullPrompt({ ...sale, look: "wbside", heroPhoto: true })).toMatch(/use only the product itself: leave out hands/);
     expect(fullPrompt({ ...sale, look: "wbside" })).not.toMatch(/use only the product itself/);
@@ -113,7 +117,7 @@ describe("웹배너 디자인 틀 셋", () => {
   });
   // 2026-12-01 대표 "웹배너도 초기 포스터처럼 ppt 템플릿처럼 나오고 있어 — 디자인적 요소를 가미"
   it("모든 웹배너 틀에 디자인 손맛 줄 (평평한 슬라이드 금지 · 틀마다 다른 기법), 바탕은 평평한 한 색이 아님", () => {
-    const craft: Record<string, RegExp> = { wbside: /podium or round plinth/, wbcenter: /different depths/, wbsplit: /large soft circle/, wbsale: /two-tone fill/, wbweek: /organic blob/, wbdeliver: /soft spotlight falls on the dish/ };
+    const craft: Record<string, RegExp> = { wbside: /podium or round plinth/, wbcenter: /different depths/, wbsplit: /large soft circle/, wbsale: /two-tone fill/, wbweek: /large soft circle in a lighter or deeper tint of the pastel/, wbdeliver: /soft spotlight falls on the dish/ };
     for (const [look, re] of Object.entries(craft)) {
       const p = fullPrompt({ ...sale, look: look as "wbside" });
       expect(p, look).toMatch(re);
@@ -136,6 +140,44 @@ describe("웹배너 디자인 틀 셋", () => {
   it("빛나는 숫자의 상품은 상표 글씨 없이, 기획전 띠 가게 이름은 이름과 가격 사이에 두지 않음", () => {
     expect(fullPrompt({ ...sale, look: "wbglow" })).toMatch(/labels kept blank or abstract/);
     expect(fullPrompt({ ...sale, look: "wbweek" })).toMatch(/never between the product name and the price/);
+  });
+  // P-030 레퍼런스 세트 (2026-12-01 대표 "웹배너 카드뉴스 레퍼런스 — 학습을 통해서 기능 구현", 근거 docs/design/web-banner-refs/README.md P-030 장)
+  it("상품 종류를 알면 종류의 주인공 · 소품 · 색 · 글꼴 줄 (틀의 얼굴인 바탕 · 글꼴은 그대로)", () => {
+    const beauty = fullPrompt({ ...sale, look: "wbside", subject: "수분크림" });
+    expect(beauty).toMatch(/Beauty product: the bottles, tubes or jars/);
+    expect(beauty).toMatch(/real natural props that show what is inside it/);
+    expect(beauty).toMatch(/one soft pastel family/);
+    expect(beauty).toMatch(/Typeface \(this overrides the typeface named above\): the headline in an extra-bold clean Korean gothic/);
+    // 문양 바탕은 주인공 줄만 (명조 · 낙관 · 문양 바탕이 틀의 얼굴)
+    const motif = fullPrompt({ ...sale, look: "wbmotif", subject: "고추장" });
+    expect(motif).toMatch(/Food product: real food photography/);
+    expect(motif).not.toMatch(/Typeface \(this overrides/);
+    expect(motif).not.toMatch(/Colors: warm and appetizing/);
+    // 종류를 모르면 종류 줄 없음
+    expect(fullPrompt({ ...sale, look: "wbside" })).not.toMatch(/Typeface \(this overrides|Beauty product|Fashion item/);
+  });
+  it("패션은 모델 착용 사진 (사장님 사진이 없을 때만), 다른 사람은 없음", () => {
+    const p = fullPrompt({ ...base, look: "wbsplit", subject: "린넨 셔츠", texts: ["봄 신상 입고", "린넨 셔츠", "온유 스토어"], situation: webEventHint("web-new") });
+    expect(p).toMatch(/Fashion item: show it worn by one model/);
+    expect(p).toMatch(/No other people besides the one model wearing the product/);
+    const own = fullPrompt({ ...base, look: "wbsplit", subject: "린넨 셔츠", texts: ["봄 신상 입고", "린넨 셔츠", "온유 스토어"], situation: webEventHint("web-new"), heroPhoto: true });
+    expect(own).not.toMatch(/worn by one model/);
+    expect(own).toMatch(/Recreate THAT exact product/);
+    expect(own).toMatch(/Colors: muted, refined fashion tones/);
+  });
+  it("식품은 음식 실사 줄 · 주문한 것만 (배달앱 띠가 아니어도)", () => {
+    const p = fullPrompt({ ...base, look: "wbside", subject: "떡볶이 밀키트", texts: ["첫 주문 쿠폰", "3,000원 쿠폰", "온기 분식"], situation: webEventHint("web-coupon") });
+    expect(p).toMatch(/Draw only the dish the texts are about/);
+    expect(p).toMatch(/A cooked dish has nothing around it/);
+  });
+  it("세로 · 정사각이면 틀 줄의 왼쪽 · 오른쪽 자리를 바꾸는 줄, 가로는 없음", () => {
+    expect(fullPrompt({ ...sale, look: "wbside", aspect: "4:5" })).toMatch(/Vertical format \(this overrides the left and right placement above\)/);
+    expect(fullPrompt({ ...sale, look: "wbcenter", aspect: "1:1" })).toMatch(/Square format/);
+    expect(fullPrompt({ ...sale, look: "wbside" })).not.toMatch(/Vertical format|Square format/);
+    expect(fullPrompt({ ...sale, look: "wbside", aspect: "21:9" })).not.toMatch(/Vertical format|Square format/);
+  });
+  it("아치 · 형광펜 상자 · 유기 곡선을 틀 줄에서 뺌 (레퍼런스 X · 대표 아치 금지)", () => {
+    for (const look of ["wbside", "wbsale", "wbweek"] as const) expect(fullPrompt({ ...sale, look }), look).not.toMatch(/\barch\b(?!-shaped)|organic blob|marker-like/);
   });
 });
 

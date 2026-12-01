@@ -48,4 +48,12 @@ describe("웹배너 이벤트 표", () => {
     expect(new Set(four).size).toBe(4);
     expect(webEventLooks("모름", 2)).toEqual(["wbside", "wbcenter"]);
   });
+  // P-030 (2026-12-01 레퍼런스 세트): 패션 신상품에 전통 문양 · 붓글씨가 먼저 나오던 것
+  it("상품 종류를 알면 안 맞는 틀을 빼고 그 종류에 먼저 쓸 틀을 이벤트 틀 뒤에", () => {
+    expect(webEventLooks("web-new", 2, "fashion")).toEqual(["wbsplit", "wbside"]);
+    expect(webEventLooks("web-sale", 3, "beauty")).toEqual(["wbsale", "wbside", "wbweek"]);
+    expect(webEventLooks("web-new", 2, "food")).toEqual(["wbmotif", "wbphoto"]);
+    expect(webEventLooks("web-sale", 2)).toEqual(["wbsale", "wbcircle"]);
+    expect(new Set(webEventLooks("web-coupon", 5, "living")).size).toBe(5);
+  });
 });

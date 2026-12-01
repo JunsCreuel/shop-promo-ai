@@ -10,7 +10,8 @@ import { strayLines, strayProblems } from "./strayLines";
 import { isSentence } from "@/components/auto-banner/posterLine";
 import { FULL_LOOKS, PHOTO_LOOKS, TECH_LOOKS, type DraftLayout, type FullLook, MED_LOOKS, RESEARCH_LOOKS, WEB_LOOKS, WEB_REAL_LOOKS } from "@/components/admin/fullDraft";
 import { webEventById } from "@/components/auto-banner/webEvents";
-import { REAL_PHOTO_LOOKS, WEB_PHOTO_ONLY, isWebLook, roomLine, webDesign, webEventLines, webProps, webPropsLine } from "./webBanner";
+import { WEB_PHOTO_ONLY, isWebLook, roomLine, webDesign, webEventLines, webModel } from "./webBanner";
+import { webGoodsKind } from "@/components/auto-banner/webGoods";
 import { fitnessKind, industryLines, industryHasPerson, plainFoodSubject } from "./industryDesign";
 import { OWN_FRAMING, PROMO_LOOKS, WORD_LOOKS, isReferenceLook, referenceDesign, referenceGrain, type GridItem } from "./referenceLooks";
 import type { IndustryId } from "@/components/auto-banner/brief";
@@ -494,15 +495,15 @@ function freePrompt(input: FullPromptInput, look: FullLook, q: (t: string) => st
   // 웹배너 (P-027): 이벤트 종류가 주인공 줄을 정하고, 웹배너 틀은 업종 규칙 · 업종 모델 · 16:9 공통 줄 없이 자기 가로 짜임
   const web = isWebLook(look);
   const ev = webEventById(sit?.id);
-  // 실물 사진 틀(할인 크게 · 기획전 띠 · 배달앱 띠)은 3D 혜택 물건을 그리지 않는다 (대표 레퍼런스 10 · 11)
-  const props = ev && !REAL_PHOTO_LOOKS.has(look) ? webProps(ev, input.texts, { photo, subject }) : "";
+  // 상품 종류 (P-030 레퍼런스 세트): 사장님이 적은 상품 → 넣을 글 → 업종. 3D 혜택 물건은 없앰 — 상품은 늘 실사
+  const kind = web ? webGoodsKind(input.subject, input.texts, input.industryId) : undefined;
   // 의료 기법은 상품 주인공이 없다 — 분석이 정한 주인공 설명(의사·환자 장면 등)도 쓰지 않는다
   // 의료 업종이면 기법과 상관없이(미니멀 등) 같은 규칙 (2026-11-22 사용자 결정 11 "AI 로 만든 인물·진료실 사진 막기": 한빛 내과 미니멀 결과에 AI 의사·진료실)
   const medIndustry = isMedicalIndustry(industry);
   const med = isMed(look) || medIndustry;
   // 큰 날짜도 배경 사진이 있다 (2026-11-24 사용자) — 사진 속 상품 설명은 다른 기법과 같이 넣는다
   // 상업 레이아웃은 주인공을 레이아웃이 정한다 (2026-11-24 헬스 시험: 분석의 "헬스장 내부" 설명을 따라 사람 없는 빈 헬스장)
-  const hero = person || med || props || (PROMO_LOOKS.has(look) && !photo)
+  const hero = person || med || (PROMO_LOOKS.has(look) && !photo)
     ? ""
     : photo
       ? input.photoScene
@@ -526,11 +527,10 @@ function freePrompt(input: FullPromptInput, look: FullLook, q: (t: string) => st
     opening,
     // 상황 이름은 넣을 글에 있을 때만 (2026-11-28: 없는데 따옴표로 넘기면 그림 AI 가 가장 큰 제목으로 찍음 — 상황 칸을 비우면 머리글이 분석 꼬리표 · C12 가 머리글을 뺌 · 사장님이 고침)
     sit && input.texts.some((t) => flat(t).includes(flat(clean(sit.label, 30)))) ? `This poster announces: ${q(clean(sit.label, 30))}.` : "",
-    ...(look === "fit" ? fitDesign(industry) : look === "studio" ? studioDesign(bigWord, q) : look === "retro" ? [...retroDesign(bigWord, q), ...TECH_COMMON] : web ? webDesign(look, input.texts, q, { photo, subject: input.subject }) : isReferenceLook(look) ? referenceDesign(look, { aspect: input.aspect, word: bigWord, items: input.items ?? [], q, industry: input.industryId ?? "", gym: fitnessKind(hint) === "gym" }) : isTech(look) ? [...TECH_DESIGNS[look](input.aspect), ...TECH_COMMON] : (LOOK_DESIGNS[look] ?? FREE_DESIGN)),
+    ...(look === "fit" ? fitDesign(industry) : look === "studio" ? studioDesign(bigWord, q) : look === "retro" ? [...retroDesign(bigWord, q), ...TECH_COMMON] : web ? webDesign(look, input.texts, q, { photo, subject: input.subject, kind, aspect: input.aspect }) : isReferenceLook(look) ? referenceDesign(look, { aspect: input.aspect, word: bigWord, items: input.items ?? [], q, industry: input.industryId ?? "", gym: fitnessKind(hint) === "gym" }) : isTech(look) ? [...TECH_DESIGNS[look](input.aspect), ...TECH_COMMON] : (LOOK_DESIGNS[look] ?? FREE_DESIGN)),
     web ? "" : (FORMAT_RULES[input.aspect] ?? ""),
     hero,
     web && photo ? WEB_PHOTO_ONLY : "",
-    props ? webPropsLine(props) : "",
     roomLine(input.room),
     modelHero,
     medNoPeople,
@@ -544,7 +544,13 @@ function freePrompt(input: FullPromptInput, look: FullLook, q: (t: string) => st
     `Apart from the given texts${sectionLabels}${bigWord ? ` and the ${look === "studio" ? "background" : "English"} word ${q(bigWord)}` : ""}${english ? ` and the words ${q(english)}` : ""}, add no other words, numbers, prices, percentages, dates, logos or watermarks. ${bigWord || english ? "No other English words." : "Short English decoration words are not allowed either."}`,
     // 2026-11-20 버거 시험: 듀오톤·미니멀이 포스터를 벽에 붙인 목업 사진으로 그림 · 풀 사진 뒤에 흐린 사람
     "The poster design itself fills the whole image edge to edge. Never show it as a mockup: no printed sheet, paper edge, frame, wall, table or shadow around the poster.",
-    med && !person ? "No people at all, not even blurred in the background." : withPeople ? "No other people, not even blurred in the background." : "No people, not even blurred in the background, unless the product description asks for one.",
+    med && !person
+      ? "No people at all, not even blurred in the background."
+      : withPeople
+        ? "No other people, not even blurred in the background."
+        : webModel(kind, photo)
+          ? "No other people besides the one model wearing the product, not even blurred in the background."
+          : "No people, not even blurred in the background, unless the product description asks for one.",
   ]
     .filter(Boolean)
     .join("\n");

@@ -29,6 +29,8 @@ describe("웹배너 올릴 곳 크기", () => {
     expect(placeLooks("mallpc", "web-sale", 4)).toEqual(["wbside", "wbcenter", "block", "minimal"]);
     expect(placeLooks("kakao", "web-new", 2)).toEqual(["wbside", "wbcenter"]);
     expect(placeLooks("web", "web-new", 2)).toEqual(["wbmotif", "wbphoto"]);
+    // 상품 종류 (P-030): 패션 신상품은 반반 · 글 + 상품 먼저
+    expect(placeLooks("web", "web-new", 2, "fashion")).toEqual(["wbsplit", "wbside"]);
     expect(placeAllows(webPlaceById("kakao"), "wbweek")).toBe(false);
     for (const l of ["wbmotif", "wbphoto", "wbcircle", "wbsale"] as const) expect(placeAllows(webPlaceById("mallpc"), l), l).toBe(false);
     expect(placeAllows(webPlaceById("mallpc"), "wbglow")).toBe(true);

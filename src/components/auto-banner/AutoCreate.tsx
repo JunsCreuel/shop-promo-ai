@@ -395,7 +395,7 @@ export default function AutoCreate({ initialName = "", initialIndustry = "", per
         // 웹배너 = 웹배너 틀 셋에서 (고른 것 먼저, 남은 칸은 이벤트 · 올릴 곳 추천 — webFlow webLooks)
         looks: ((l: CustomerLook[]) => (photoFirst ? photoFirstLooks(l, brief.industry, fullSize) : l))(
           (web
-            ? webLooks(brief.looks, fullCount(trial), brief.situation, brief.extra[WEB_KEYS.place])
+            ? webLooks(brief.looks, fullCount(trial), brief.situation, brief.extra[WEB_KEYS.place], brief.extra[WEB_KEYS.item])
             : // 개인 탭(온라인 피드) · 웹배너 이벤트면 스티커 → 컬러 블록 (서버 WEB_EVENT_LOOK_SWAP 과 같게, 목록에서도 뺌)
               eventSafeSlots(briefLooks(brief.looks, fullCount(trial, situationById(brief.situation)), brief.industry, situationById(brief.situation), fullSize), { personal: mode === "personal", situation: brief.situation }, lookChoices(brief.industry, situationById(brief.situation), fullSize))
           ).slice(0, initialCredits?.unlimited && new URLSearchParams(window.location.search).has("one") ? 1 : 4),

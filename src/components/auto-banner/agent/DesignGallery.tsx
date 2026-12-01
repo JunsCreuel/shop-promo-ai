@@ -76,7 +76,7 @@ export function DesignGallery({
   const choicesFor = (g: GalleryGoods, ind: IndustryId | "" = industry): CustomerLook[] => (g === "web" ? webChoices(place) : eventSafe(shopChoices(g, ind), safe));
   const current = goodsTab(size);
   const sit = situationById(brief.situation);
-  const autoLooks = isWebGoods(size) ? webLooks([], maxLooks, brief.situation, place) : eventSafe(briefLooks([], maxLooks, industry, sit, size), safe);
+  const autoLooks = isWebGoods(size) ? webLooks([], maxLooks, brief.situation, place, brief.extra[WEB_KEYS.item]) : eventSafe(briefLooks([], maxLooks, industry, sit, size), safe);
   const tabs = galleryTabs({ personal, mine: mine.length > 0, locked });
   const active: GalleryTab = tabs.includes(tab) ? tab : "rec";
   const ctx = { size, industry, situation: brief.situation, personal, choicesFor, autoLooks, webDraw: webPlaceById(place)?.draw };

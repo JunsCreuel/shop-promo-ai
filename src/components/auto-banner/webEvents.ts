@@ -1,4 +1,5 @@
 import { WEB_LOOKS, type FullLook, type WEB_REAL_LOOKS } from "@/components/admin/fullDraft";
+import { GOODS_AVOID, GOODS_PREFER, type WebGoods } from "./webGoods";
 
 /**
  * 웹배너 이벤트 표 (P-027, 2026-12-01 대표 "웹배너에 들어가는 업종은 너무 여러 개야 … 보통 웹배너라 하면은 이벤트, 온라인 사업자, 쇼핑몰 이런 광고가 들어가지").
@@ -18,7 +19,8 @@ export type WebEvent = {
 };
 
 // 기본 틀 순서 (2026-12-01 운영 시험 8장 뒤 팀장 "알아서 기본 순서를 새 틀 쪽으로"): 할인 = 할인 크게 → 원형 사진 · 신상품 = 문양 바탕 → 사진 + 붓글씨 ·
-// 브랜드데이 = 사진 + 붓글씨 → 문양 바탕 · 1+1 = 할인 크게(큰 숫자 자리에 "1+1") → 원형 사진. 쿠폰 · 적립 · 출석 · 가입은 3D 혜택 물건 틀 그대로
+// 브랜드데이 = 사진 + 붓글씨 → 문양 바탕 · 1+1 = 할인 크게(큰 숫자 자리에 "1+1") → 원형 사진. 쿠폰 · 적립 · 출석 · 가입은 가운데 제목 · 반반
+// (P-030 2026-12-01 레퍼런스 세트: 3D 혜택 물건은 그리지 않고 상품 실사 — lib/auto/webBanner.ts)
 export const WEB_EVENTS = [
   { id: "web-sale", label: "할인 · 기획전", hero: "number", looks: ["wbsale", "wbcircle"] },
   { id: "web-1plus1", label: "1+1", hero: "number", looks: ["wbsale", "wbcircle"] },
@@ -51,12 +53,14 @@ const AUTO_WEB_LOOKS: readonly WebLook[] = WEB_LOOKS;
 /** 웹배너 틀이 모자랄 때 채우는 예전 가로 디자인 (업종 결이 없는 것만 — 사진 가득 · 단색 블록 · 여백) */
 const WEB_FALLBACK = ["block", "minimal", "bleed"] as const satisfies readonly FullLook[];
 /**
- * "알아서" n칸: 이벤트 기본 틀 → 남은 웹배너 틀 → 예전 가로 디자인. 같은 틀 두 칸 없음 (한 번 만들기 = 서로 다른 디자인).
+ * "알아서" n칸: 이벤트 기본 틀 → (상품 종류를 알면) 그 종류에 먼저 쓸 틀 → 남은 웹배너 틀 → 예전 가로 디자인. 같은 틀 두 칸 없음 (한 번 만들기 = 서로 다른 디자인).
  * 모르는 이벤트면 웹배너 틀 순서대로 (글 + 상품 한쪽이 가장 흔한 짜임 — 레퍼런스 06 · 08 묶음).
+ * 상품 종류에 안 맞는 틀은 뺀다 (P-030: 패션 신상품에 전통 문양 · 붓글씨가 먼저 나오던 것, webGoods GOODS_AVOID)
  */
-export function webEventLooks(id: string | undefined, n: number): (WebLook | (typeof WEB_FALLBACK)[number])[] {
+export function webEventLooks(id: string | undefined, n: number, kind?: WebGoods): (WebLook | (typeof WEB_FALLBACK)[number])[] {
   const first = webEventById(id)?.looks ?? [];
-  const all = [...new Set([...first, ...AUTO_WEB_LOOKS, ...WEB_FALLBACK])];
+  const avoid: readonly string[] = kind ? GOODS_AVOID[kind] : [];
+  const all = [...new Set([...first, ...(kind ? GOODS_PREFER[kind] : []), ...AUTO_WEB_LOOKS, ...WEB_FALLBACK])].filter((l) => !avoid.includes(l));
   return all.slice(0, Math.max(0, n));
 }
 

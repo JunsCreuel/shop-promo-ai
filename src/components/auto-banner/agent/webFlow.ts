@@ -4,6 +4,7 @@ import { ALL_CUSTOMER_LOOKS, type CustomerLook } from "../fullEngine";
 import type { SituationText } from "../situations";
 import { WEB_EVENT_LOOK_SWAP, isWebEventId, webEventById, type WebEventId } from "../webEvents";
 import { placeAllows, placeLooks, webPlaceById, type WebPlaceId } from "../webPlaces";
+import { webGoodsKind } from "../webGoods";
 
 /**
  * 웹배너 문답 (P-028 C, 2026-12-01 대표 "웹배너 = 추천대로: 손님은 온라인 판매자 · 이벤트 중심 + 배달앱 가게 배너, 업종 대신 이벤트 종류").
@@ -73,11 +74,14 @@ export function webChoices(place: string | undefined): CustomerLook[] {
   return all.filter((l) => !WEB_HIDDEN.has(l) && placeAllows(p, l));
 }
 
-/** 그릴 칸: 고른 디자인이 먼저, 남은 칸은 이벤트 · 크기 추천 (webPlaces placeLooks — 이벤트 기본 틀 → 남은 웹배너 틀 → 업종 결 없는 가로 디자인) */
-export function webLooks(chosen: readonly CustomerLook[], count: number, event: string | undefined, place: string | undefined): CustomerLook[] {
+/**
+ * 그릴 칸: 고른 디자인이 먼저, 남은 칸은 이벤트 · 크기 추천 (webPlaces placeLooks — 이벤트 기본 틀 → 남은 웹배너 틀 → 업종 결 없는 가로 디자인).
+ * item = 파는 상품 (brief.extra[WEB_KEYS.item]) — 상품 종류에 안 맞는 틀을 알아서 칸에서 뺀다 (포스터 디자인팀 P-030 webGoods)
+ */
+export function webLooks(chosen: readonly CustomerLook[], count: number, event: string | undefined, place: string | undefined, item = ""): CustomerLook[] {
   const choices = webChoices(place);
   const ok = chosen.filter((l) => choices.includes(l)).slice(0, count);
-  const fill = placeLooks(place, event, count + ok.length).filter(isCustomerLook).filter((l) => !ok.includes(l));
+  const fill = placeLooks(place, event, count + ok.length, webGoodsKind(item)).filter(isCustomerLook).filter((l) => !ok.includes(l));
   return [...ok, ...fill].slice(0, count);
 }
 

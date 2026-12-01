@@ -59,6 +59,9 @@ describe("웹배너 디자인", () => {
     expect(four[0]).toBe("wbcenter");
     expect(new Set(four).size).toBe(4);
     expect(webLooks(["wbsplit"], 2, "web-coupon", "web")).toEqual(["wbsplit", "wbcenter"]);
+    // 파는 상품 종류 (포스터 디자인팀 P-030 webGoods): 패션 신상품은 문양 바탕 · 붓글씨 대신 반반 · 글 + 상품
+    expect(webLooks([], 2, "web-new", "web", "린넨 셔츠")).toEqual(["wbsplit", "wbside"]);
+    expect(webLooks([], 2, "web-new", "web")).toEqual(["wbmotif", "wbphoto"]);
     expect(webLooks(["studio", "wbsplit"], 2, "web-coupon", "mallpc")).toEqual(["wbcenter", "wbside"]);
   });
 });

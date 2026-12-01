@@ -1,11 +1,14 @@
 import "server-only";
 import { WEB_LOOKS, WEB_REAL_LOOKS } from "@/components/admin/fullDraft";
-import type { WebEvent, WebEventId, WebLook } from "@/components/auto-banner/webEvents";
+import type { WebEvent, WebLook } from "@/components/auto-banner/webEvents";
+import type { WebGoods } from "@/components/auto-banner/webGoods";
 import { FOOD_ONLY_ORDERED, FOOD_PHOTO_ONLY, foodRealLines } from "./industryDesign";
 
 /**
  * 웹배너 그림 지시 (P-027, 2026-12-01 대표 "보통 웹배너라 하면 이벤트, 온라인 사업자, 쇼핑몰 광고").
- * 디자인 틀 셋(16:9 전용) · 이벤트마다 주인공 줄 · 상품 사진이 없을 때 3D 혜택 물건. 업종 규칙은 쓰지 않는다.
+ * 디자인 틀 · 이벤트마다 주인공 줄 · 상품 종류(패션 · 뷰티 · 식품 · 카페 · 생활)마다 주인공 · 소품 · 색 · 글꼴. 업종 규칙은 쓰지 않는다.
+ * P-030 (2026-12-01 대표 레퍼런스 세트 웹배너 203장 · "포스터는 상용화 수준인데 웹배너는 왜 이래?"): 3D 혜택 물건을 없애고 상품은 늘 실사 —
+ * 레퍼런스에 3D 물건은 0장, "만들지 말 것"(X)에 광택 3D. 근거 = docs/design/web-banner-refs/README.md "P-030 레퍼런스 세트" 장.
  * 짜임 근거 = docs/design/web-banner-refs/README.md (대표 레퍼런스 9장, 문구 · 브랜드 · 숫자는 옮기지 않음), 약속 = docs/agents/round1/P-027-web-banner.md.
  * 서버에만 둔다 (지시문은 손님 화면 코드에 나가지 않음).
  */
@@ -13,43 +16,6 @@ type Q = (t: string) => string;
 
 export function isWebLook(look: string | undefined): look is WebLook {
   return ([...WEB_LOOKS, ...WEB_REAL_LOOKS] as readonly string[]).includes(look ?? "");
-}
-
-/** 혜택 물건 (상품 사진이 없을 때, 레퍼런스 05 · 08 묶음의 3D 물건) — 글자 · 숫자 없는 물건만 */
-const PROPS: Record<WebEventId, string> = {
-  "web-sale": "a shopping bag and a blank price tag",
-  "web-1plus1": "two identical gift boxes side by side",
-  "web-coupon": "one or two coupon tickets (rounded tickets with a small half-circle cutout on both sides)",
-  "web-point": "a small stack of gold coins",
-  "web-attend": "a desk calendar with one day circled, and a round stamp",
-  "web-new": "a gift box with a ribbon",
-  "web-brand": "a shopping bag",
-  "web-signup": "a gift box and a coupon ticket",
-};
-/** 넣을 글에 이 혜택이 있어야 혜택 물건을 그린다 (약속 3장 "넣을 글에 그 혜택(쿠폰 · 적립 · %)이 있을 때만") */
-const BENEFIT: Record<WebEventId, RegExp> = {
-  "web-sale": /\d\s*%|할인|세일|특가|기획전|sale/i,
-  "web-1plus1": /\d\s*\+\s*\d/,
-  "web-coupon": /쿠폰/,
-  "web-point": /적립|포인트|\d\s*P\b/,
-  "web-attend": /출석/,
-  "web-new": /신상|신제품|입고|출시|new/i,
-  "web-brand": /브랜드/,
-  "web-signup": /가입/,
-};
-
-/**
- * 상품 사진이 없을 때 그릴 혜택 물건 (없으면 ""). 숫자 · 글이 주인공인 이벤트는 사진이 없으면 물건으로,
- * 상품이 주인공인 이벤트(신상품 · 브랜드데이)는 "어떤 상품을 파세요?" 답이 있으면 그 상품을 그린다.
- */
-export function webProps(ev: WebEvent | undefined, texts: string[], o: { photo: boolean; subject: string }): string {
-  if (!ev || o.photo) return "";
-  if (ev.hero === "product" && o.subject.trim()) return "";
-  const id = ev.id as WebEventId;
-  return BENEFIT[id]?.test(texts.join(" ")) ? PROPS[id] : "";
-}
-export function webPropsLine(props: string): string {
-  return `There is no product photo: instead of a product, show ${props} as clean, glossy 3D objects (a soft studio render with soft shadows) in the banner's colors, placed where the technique puts the product. The objects carry no letters, numbers, percentages or logos.`;
 }
 
 /** 혜택 숫자 줄 찾기: %, N+N, 쿠폰 · 적립 금액 (판매가 · 정가 줄은 빼고) */
@@ -83,10 +49,9 @@ const BG = "One background color family across the whole banner, never a flat fi
 const BADGE = "If one given info line holds the benefit number, it may sit inside one round badge instead of in the list (still only once on the whole banner).";
 
 /**
- * 실물 사진 틀 (2026-12-01 대표 레퍼런스 10 · 11 "이런 게 웹배너 광고야" — 3D 소품 없이 실물 사진 누끼가 품질 기준):
- * 혜택 물건(3D 쇼핑백 · 쿠폰 등)을 그리지 않고 상품 · 음식을 실제 사진처럼.
+ * 상품은 늘 실물 사진 (2026-12-01 대표 레퍼런스 10 · 11 "이런 게 웹배너 광고야" → P-030 레퍼런스 세트: 모든 웹배너 틀).
+ * 예전 3D 혜택 물건(쇼핑백 · 선물상자 · 쿠폰 · 동전)은 그리지 않는다.
  */
-export const REAL_PHOTO_LOOKS: ReadonlySet<string> = new Set<WebLook>(["wbsale", "wbweek", "wbdeliver", "wbmotif", "wbphoto", "wbcircle", "wbglow"]);
 const REAL_PRODUCT = "The product is real product photography (true-to-life materials, labels kept blank or abstract, soft studio light), never a 3D render, a toy-like model or an illustration.";
 
 const DESIGNS: Record<WebLook, (texts: string[], q: Q) => string[]> = {
@@ -103,7 +68,7 @@ const DESIGNS: Record<WebLook, (texts: string[], q: Q) => string[]> = {
     "Technique: web event banner with a centered title.",
     BG,
     "Middle (about the central 50% of the width): the text group centered — the label text in a small rounded pill, then the headline huge in an extra-bold Korean gothic in two short stacked lines with one key word in the accent color, then one or two short info lines small below.",
-    "Left and right of the text group sit the visuals: the hero on one side (or split across both sides when it is a set of objects), and one or two simple glossy 3D shapes in the accent color (a tied bow, a sphere, a gift box) on the other side if it is empty. Never a second, different product.",
+    "Left and right of the text group sit the visuals: the hero on one side (or split across both sides when it is a set of products), and on the other side, if it is empty, the same product from another angle or a few of its real props. Never a second, different product.",
     `${BADGE} The period (dates) may sit inside one star-shaped sticker.`,
   ],
   /** 반반 (레퍼런스 06-3 · 06-4 · 09-2) */
@@ -119,7 +84,7 @@ const DESIGNS: Record<WebLook, (texts: string[], q: Q) => string[]> = {
   /** 할인 크게 (레퍼런스 10 쇼핑몰 소재: "~15%" · "UP TO 44% OFF" — 숫자만 아주 크게, 실물 상품 누끼 묶음, 흰 바탕 + 사선 색면 하나) */
   wbsale: () => [
     "Technique: web sale banner with a huge discount number.",
-    "Background: white or a very light neutral, with one bold color shape cutting in from one side: a diagonal color plane, a large half circle or one arch (only one shape).",
+    "Background: white or a very light neutral, with one bold color shape cutting in from one side: a diagonal color plane or a large half circle (only one shape).",
     "One side (about 45% of the width): the text group, left-aligned — the label text small on top like an event name, then the line that holds the percentage or amount with its digits extremely large in an extra-bold sans and the rest of that line (words, signs) smaller, keeping every character of the line in its given order, then the other short lines small. The store name small in a top corner.",
     "Other side: the product as a neat group of the actual items as clean cut-outs, large, standing on or overlapping the color shape and reaching close to the edge.",
     REAL_PRODUCT,
@@ -198,7 +163,7 @@ export function roomLine(room: "x" | "y" | null | undefined): string {
  */
 const CRAFT: Record<WebLook, string[]> = {
   wbside: [
-    "Craft: the hero stands on a simple low podium or round plinth in a tint of the background color and casts a real soft contact shadow; one large diagonal band or arch shape in a lighter tint sits behind the hero and runs partly behind the text group, so the layers overlap; the one accent word of the headline has a marker-like brush highlight behind it.",
+    "Craft: the hero stands on a simple low podium or round plinth in a tint of the background color and casts a real soft contact shadow; one large diagonal band or soft circle in a lighter tint sits behind the hero and runs partly behind the text group, so the layers overlap.",
   ],
   wbcenter: [
     "Craft: the objects on the two sides sit at different depths (one large and crisp in front, one smaller and slightly soft behind it), as in a real photo; a soft radial light glow sits behind the headline; five to eight small confetti pieces or tiny sparkles in the accent color float in the empty areas, never on letters.",
@@ -210,7 +175,7 @@ const CRAFT: Record<WebLook, string[]> = {
     "Craft: the products stand on the color shape and cast real soft shadows on it, grouped with a little overlap like a real product shoot; the big number has depth (a two-tone fill or a thin offset shadow in a darker tint); one short brush stroke or two small sparkle marks near the number.",
   ],
   wbweek: [
-    "Craft: one large soft circle or organic blob in a lighter or deeper tint of the pastel sits behind the photo; the photo has a gentle soft shadow and a soft rim light; a short thin accent line sits between the label and the product name.",
+    "Craft: one large soft circle in a lighter or deeper tint of the pastel sits behind the photo; the photo has a gentle soft shadow and a soft rim light; a short thin accent line sits between the label and the product name.",
   ],
   wbdeliver: [
     "Craft: a soft spotlight falls on the dish while the background darkens gently toward the corners; the neon keyword box is tilted slightly (about 3 degrees); a fine, subtle print grain over the background.",
@@ -226,8 +191,91 @@ const CRAFT_COMMON =
 const WEB_COMMON =
   "Like a real Korean online shopping mall event banner: bright, clean and bold, few words, two or three colors plus the hero, one kind of decoration at most, the store name small and once. Keep every text well inside the edges. Never break a Korean word across two lines. Every number in these instructions (percentages, sizes) is a measurement for you, never text.";
 
-export function webDesign(look: WebLook, texts: string[], q: Q, o: { photo?: boolean; subject?: string } = {}): string[] {
-  // 배달앱 띠는 음식 실사 줄 (업종 규칙을 쓰지 않는 웹배너라 여기서, industryDesign 과 같은 줄)
-  const food = look === "wbdeliver" ? [...foodRealLines(`${o.subject ?? ""} ${texts.join(" ")}`), o.photo ? FOOD_PHOTO_ONLY : FOOD_ONLY_ORDERED] : [];
-  return [...DESIGNS[look](texts, q), ...CRAFT[look], CRAFT_COMMON, ...food, ctaLine(texts, q), WEB_COMMON];
+/** 레퍼런스 세트 "만들지 말 것"(X 24장: 점토 · 광택 3D, 아치 · 유기 곡선 사진 마스크, 자막형 외곽선 글자, 캐릭터, 과밀 정보) */
+const WEB_NEVER =
+  "Never: clay-like or glossy 3D objects, 3D characters or mascots, arch-shaped or wavy organic photo masks, subtitle-style outlined letters, or crowded information with many small boxes.";
+
+/**
+ * 상품 종류마다 (P-030 레퍼런스 세트 웹배너 203장 분포, webGoods.ts):
+ * 패션 = 반분할 · 사진 가득 · 모델 착용 · 세리프 작게 · 차분한 색 / 뷰티 = 단색 + 제품 누끼 2~3개 · 원료 소품 · 파스텔 · 굵은 고딕 /
+ * 식품 = 실사 정물 · 원재료(포장 식품만) · 따뜻한 색 · 굵은 명조 / 카페 = 음료 · 디저트 나란히 · 원두 · 얼음 · 베이지 · 갈색 · 세리프 /
+ * 생활 = 4분의 3 각도 실사 · 쓰는 곳 소품 하나 · 밝고 차분한 색
+ */
+type GoodsLines = { hero: string; props: string; palette: string; type: string };
+const GOODS: Record<WebGoods, GoodsLines> = {
+  fashion: {
+    hero: "Fashion item: show it worn by one model in a real editorial fashion photograph (natural pose and light; the face may be partly cropped by the frame or turned away), or, for bags, shoes and accessories, as a styled real still-life photograph; true fabric texture, drape and fit.",
+    props: "No decorative props: the photograph and the empty space do the work.",
+    palette: "Colors: muted, refined fashion tones (ivory, beige, sand, warm grey, soft black or one deep seasonal color taken from the clothes); never neon or candy colors.",
+    type: "Typeface (this overrides the typeface named above): the headline in an elegant Korean serif (Myeongjo) or a refined thin gothic with generous letter spacing, medium size rather than huge, with no colored key word and no highlight box; a benefit number, if any, may be large in a bold display face; the other lines small and quiet.",
+  },
+  beauty: {
+    hero: "Beauty product: the bottles, tubes or jars as real product photography, a small group of two or three from the same line, slightly overlapping or on a gentle diagonal, with clean glossy highlights on the containers.",
+    props: "Around the product, one or two real natural props that show what is inside it (a botanical leaf or flower, fresh water drops, a swirl of the cream's texture, a slice of the fruit it contains), photographed in the same light.",
+    palette: "Colors: one soft pastel family that matches the product (mint, baby pink, sky blue, beige, lilac or pale green), with a slightly deeper tint of it for depth.",
+    type: "Typeface (this overrides the typeface named above): the headline in an extra-bold clean Korean gothic in near-black (or white on a deep color), two short lines; at most one key word in one accent color.",
+  },
+  food: {
+    hero: "Food product: real food photography that makes it look delicious, natural light, true colors and textures; a packaged food is shown together with the food itself, opened or served beside the package.",
+    props: "Only for a packaged food (a jar, bottle, pouch or box): a few of its real raw ingredients may lie naturally on the surface beside it. A cooked dish has nothing around it.",
+    palette: "Colors: warm and appetizing (deep red, warm beige, fresh green, wood or cream tones).",
+    type: "Typeface (this overrides the typeface named above): the headline in a bold Korean Myeongjo (serif) display face or a strong brush-style face, short and confident; the other lines in a clean gothic.",
+  },
+  cafe: {
+    hero: "Cafe menu: the drinks or desserts as real photography, two or three cups or plates in a neat row or a gentle step (or one large), with true details: condensation on cold glasses, crema or latte art, flaky crumbs.",
+    props: "A few real coffee beans, ice cubes, fruit slices or crumbs that belong to the menu lie around the base; nothing floats in the air.",
+    palette: "Colors: cafe tones (warm beige, cream, caramel brown, olive green or one soft fruit color from the menu).",
+    type: "Typeface (this overrides the typeface named above): the headline in a refined Korean serif or a bold condensed display face with calm spacing.",
+  },
+  living: {
+    hero: "Everyday product: real product photography at a flattering three-quarter angle with crisp edges and true materials (matte, glossy, wood, fabric, metal or glass); one item large, or a neat set of the same line.",
+    props: "At most one or two simple real objects that show where it is used (a folded linen cloth, a green leaf, a wooden tray, a smooth stone), photographed with it.",
+    palette: "Colors: clean and calm (white, light grey, sand or sage) with one clear accent color.",
+    type: "Typeface (this overrides the typeface named above): the headline in an extra-bold clean Korean gothic, two short lines; at most one key word in the accent color.",
+  },
+};
+/** 틀마다 받는 종류 줄: 바탕 · 글꼴이 틀의 얼굴인 것(문양 · 붓글씨 · 원형 사진 · 배달앱 · 빛나는 숫자)은 주인공 줄만 */
+const GOODS_TAKES: Record<WebLook, readonly (keyof GoodsLines)[]> = {
+  wbside: ["hero", "props", "palette", "type"],
+  wbcenter: ["hero", "props", "palette", "type"],
+  wbsplit: ["hero", "props", "palette", "type"],
+  wbsale: ["hero", "props"],
+  wbweek: ["hero", "props", "type"],
+  wbdeliver: [],
+  wbmotif: ["hero"],
+  wbphoto: ["hero"],
+  wbcircle: ["hero"],
+  wbglow: [],
+};
+/** 패션은 모델이 입은 사진 (사장님 사진이 없을 때) — 지시문 끝 "사람 없음" 줄 대신 (fullRender) */
+export function webModel(kind: WebGoods | undefined, photo: boolean): boolean {
+  return kind === "fashion" && !photo;
+}
+
+/**
+ * 세로 · 정사각 (레퍼런스 세트: 세로 이벤트 51장 = 위 제목 + 아래 정물(V1) · 사진 가득 + 위 1/3 제목(V2), 정사각 22장 = 왼쪽 위 제목 + 아래 상품).
+ * 틀 줄의 왼쪽 · 오른쪽 자리를 바꾼다. 가로(16:9 · 21:9)는 틀 줄 그대로. 손님 올릴 곳에는 아직 세로 · 정사각이 없다 (관리자 시험만)
+ */
+export function webShapeLines(aspect: string | undefined): string[] {
+  if (aspect === "4:5" || aspect === "3:4" || aspect === "9:16")
+    return [
+      "Vertical format (this overrides the left and right placement above): the text group sits in the upper third, centered or aligned to the top-left; the product stands large in the lower half on the surface or a low podium, its base near the bottom edge; a split becomes a photo on top and the text panel below. The same background, colors and typeface as described above.",
+    ];
+  if (aspect === "1:1")
+    return [
+      "Square format (this overrides the left and right placement above): the headline at the top-left in two or three short lines with the other lines under it, and the product large in the lower right half; a split becomes a photo on top and the text panel below.",
+    ];
+  return [];
+}
+
+export function webDesign(look: WebLook, texts: string[], q: Q, o: { photo?: boolean; subject?: string; kind?: WebGoods; aspect?: string } = {}): string[] {
+  const design = DESIGNS[look](texts, q);
+  const goods = o.kind ? GOODS[o.kind] : undefined;
+  // 사장님 사진이면 주인공은 그 사진 (종류의 그리는 법 줄은 빼고 소품 · 색 · 글꼴만)
+  const kindLines = goods ? GOODS_TAKES[look].filter((k) => !(o.photo && k === "hero")).map((k) => goods[k]) : [];
+  // 배달앱 띠 · 식품은 음식 실사 줄 (업종 규칙을 쓰지 않는 웹배너라 여기서, industryDesign 과 같은 줄)
+  const food = look === "wbdeliver" || o.kind === "food" ? [...foodRealLines(`${o.subject ?? ""} ${texts.join(" ")}`), o.photo ? FOOD_PHOTO_ONLY : FOOD_ONLY_ORDERED] : [];
+  // 글 + 상품 · 가운데 제목 · 반반은 틀 줄에 실사 줄이 없었다 (예전 3D 혜택 물건 자리). 사진 가득 · 배달앱은 자기 실사 줄
+  const real = design.includes(REAL_PRODUCT) || look === "wbphoto" || look === "wbdeliver" ? [] : [REAL_PRODUCT];
+  return [...design, ...real, ...kindLines, ...CRAFT[look], CRAFT_COMMON, ...food, ...webShapeLines(o.aspect), ctaLine(texts, q), WEB_COMMON, WEB_NEVER];
 }

@@ -1,5 +1,6 @@
 import type { FullLook } from "@/components/admin/fullDraft";
 import { webEventLooks, type WebLook } from "./webEvents";
+import type { WebGoods } from "./webGoods";
 
 /**
  * 웹배너를 올릴 곳 크기 (P-027, 2026-12-01 대표 "추천대로": 손님 = 온라인 판매자 · 이벤트 + 배달앱 가게 배너, 크기 = "어디에 올리실 거예요?" → 그 자리 크기).
@@ -55,10 +56,10 @@ const SEAM_LOOKS: ReadonlySet<string> = new Set(["wbsplit", "bleed", "wbweek", "
 export function placeAllows(p: WebPlace | undefined, look: FullLook): boolean {
   return !placeRoom(p) || !SEAM_LOOKS.has(look);
 }
-/** "알아서" n칸 (그 곳의 디자인 → 이벤트 기본 틀 순서에서 그 크기에 맞는 것만) */
-export function placeLooks(placeId: string | undefined, eventId: string | undefined, n: number): FullLook[] {
+/** "알아서" n칸 (그 곳의 디자인 → 이벤트 기본 틀 순서(상품 종류를 알면 그 종류에 맞게, P-030)에서 그 크기에 맞는 것만) */
+export function placeLooks(placeId: string | undefined, eventId: string | undefined, n: number, kind?: WebGoods): FullLook[] {
   const p = webPlaceById(placeId);
-  return [...new Set<FullLook>([...(p?.looks ?? []), ...webEventLooks(eventId, 99)])]
+  return [...new Set<FullLook>([...(p?.looks ?? []), ...webEventLooks(eventId, 99, kind)])]
     .filter((l) => placeAllows(p, l))
     .slice(0, Math.max(0, n));
 }
