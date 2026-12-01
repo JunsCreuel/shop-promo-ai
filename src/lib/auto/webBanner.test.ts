@@ -200,12 +200,15 @@ describe("웹배너 디자인 틀 셋", () => {
   it("양쪽 글 두 열은 코드가 쪼갠다: 제목 = 낱말 둘 이상 가장 긴 글, 한 글자 낱말은 이웃과, 줄마다 왼쪽 → 오른쪽", () => {
     expect(bridgeRows(["시그니처 메뉴", "부드러운 라떼 한 잔의 여유", "마루 커피"])).toEqual({ headline: "부드러운 라떼 한 잔의 여유", rows: [["부드러운", "라떼"], ["한 잔의", "여유"]] });
     expect(bridgeRows(["브랜드데이", "매일 아침 갓 간 커피 향", "3월 15일 하루", "마루 키친"])?.rows).toEqual([["매일", "아침"], ["갓 간", "커피 향"]]);
-    expect(bridgeRows(["신제품 출시", "피부에 닿는 첫 비타민", "온유 뷰티"])?.rows).toEqual([["피부에", "닿는"], ["첫 비타민", undefined]]);
+    // 홀수 조각은 짧은 이웃끼리 합쳐 빈칸을 없앰 (시험 B3: 빈 오른쪽 칸에 상품 이름 "세럼"을 지어 넣음)
+    expect(bridgeRows(["신제품 출시", "피부에 닿는 첫 비타민", "온유 뷰티"])?.rows).toEqual([["피부에 닿는", "첫 비타민"]]);
+    for (const t of ["하나 둘 셋 넷 다섯", "봄 햇살 가득한 오후 세 시의 커피"]) for (const [l, r] of bridgeRows([t])?.rows ?? []) expect(l && r, t).toBeTruthy();
     expect(bridgeRows(["가 나 다 라 마 바 사 아 자 차 카 타"])?.rows.length).toBeLessThanOrEqual(3);
     expect(bridgeRows(["세일"])).toBeUndefined();
     const p = fullPrompt({ ...base, look: "wbbridge", subject: "카페 라떼", texts: ["시그니처 메뉴", "부드러운 라떼 한 잔의 여유", "마루 커피"], situation: webEventHint("web-new") });
     expect(p).toContain('row 1: left "부드러운", right "라떼"; row 2: left "한 잔의", right "여유"');
-    expect(p).toMatch(/never put the label, the store name or any other text there, never repeat a piece/);
+    expect(p).toMatch(/never put the label, the store name, the product's name or any other word there, and never repeat a piece/);
+    expect(p).toMatch(/the product never covers or touches any letter/);
     expect(p).toMatch(/The store name exactly once, small at the top-left/);
   });
 });

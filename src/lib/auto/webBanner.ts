@@ -145,13 +145,13 @@ const DESIGNS: Record<WebLook, (texts: string[], q: Q) => string[]> = {
    */
   wbbridge: (texts, q) => {
     const b = bridgeRows(texts);
-    const rows = b ? b.rows.map(([l, r], i) => `row ${i + 1}: left ${q(l)}${r ? `, right ${q(r)}` : ", right empty"}`).join("; ") : "";
+    const rows = b ? b.rows.map(([l, r], i) => `row ${i + 1}: left ${q(l)}, right ${q(r)}`).join("; ") : "";
     return [
       "Technique: bold split-type banner with the product in the middle.",
       "Background: one deep, rich solid color across the whole banner (such as deep teal, navy, forest green, burgundy or charcoal, chosen to suit the product), with no pattern, scenery or decoration.",
       "Center: one single product as a real photography cut-out, large (about 70% of the banner's height), tilted about 15 degrees, with a soft shadow below it.",
       b
-        ? `The headline ${q(b.headline)} is set very large in an extra-bold Korean gothic, split into two columns, one on each side of the product, exactly like this — ${rows} — so that reading each row from left to right, top to bottom, gives the headline in its exact order. Both columns use the same type size and line height, and each row's left and right pieces sit at exactly the same height. These pieces are the only words in the two columns: never put the label, the store name or any other text there, never repeat a piece, and leave a cell empty rather than filling it.`
+        ? `The headline ${q(b.headline)} is set very large in an extra-bold Korean gothic, split into two columns, one on each side of the product, exactly like this — ${rows} — so that reading each row from left to right, top to bottom, gives the headline in its exact order. Both columns use the same type size and line height, and each row's left and right pieces sit at exactly the same height. These pieces are the only words in the two columns: never put the label, the store name, the product's name or any other word there, and never repeat a piece. Keep a clear gap between each column and the product: the product never covers or touches any letter.`
         : "The headline is set very large in an extra-bold Korean gothic, split into whole-word pieces in two columns, one on each side of the product, row by row, so that reading each row from left to right gives the headline in its exact order; both columns share one line height and their rows line up.",
       "Two tones in the headline: the one or two key words in white, every other headline word in a slightly lighter tint of the background color, so it melts into the background.",
       "Thin white horizontal lines, one per row, run from the end of each left piece across the product (passing behind it) to the start of the right piece, tying the two columns together.",
@@ -166,7 +166,7 @@ const DESIGNS: Record<WebLook, (texts: string[], q: Q) => string[]> = {
  * 제목 = 낱말이 둘 이상인 가장 긴 글(숫자 없는 것 먼저 — 넣을 글 순서는 머리글이 비면 달라져서 자리로 못 고름).
  * 조각 = 낱말, 한 글자 낱말(한 · 첫 · 갓 · 향)은 이웃과 붙임, 여섯 조각을 넘으면 짧은 이웃끼리 합침. 줄 = 왼쪽 · 오른쪽 차례 (글자 검사가 줄마다 이어 읽음)
  */
-export function bridgeRows(texts: readonly string[]): { headline: string; rows: [string, string | undefined][] } | undefined {
+export function bridgeRows(texts: readonly string[]): { headline: string; rows: [string, string][] } | undefined {
   const words = (t: string) => t.trim().split(/\s+/).filter(Boolean);
   const multi = texts.filter((t) => words(t).length >= 2);
   const longest = (list: string[]) => [...list].sort((a, b) => b.length - a.length)[0];
@@ -180,13 +180,14 @@ export function bridgeRows(texts: readonly string[]): { headline: string; rows: 
     else pieces.push(w);
   }
   if (pieces.length > 1 && pieces[pieces.length - 1].length === 1) pieces.splice(-2, 2, `${pieces[pieces.length - 2]} ${pieces[pieces.length - 1]}`);
-  while (pieces.length > 6) {
+  // 여섯 조각을 넘거나 홀수면 짧은 이웃끼리 합친다 — 빈칸이 있으면 그림이 상품 이름을 지어 채움 (P-030 시험 B3: 빈 오른쪽 칸에 "세럼", 글자 검사는 숫자 없는 낱말을 못 잡음)
+  while (pieces.length > 6 || (pieces.length > 2 && pieces.length % 2 === 1)) {
     let at = 0;
     for (let i = 1; i < pieces.length - 1; i++) if (pieces[i].length + pieces[i + 1].length < pieces[at].length + pieces[at + 1].length) at = i;
     pieces.splice(at, 2, `${pieces[at]} ${pieces[at + 1]}`);
   }
   if (pieces.length < 2) return undefined;
-  const rows: [string, string | undefined][] = [];
+  const rows: [string, string][] = [];
   for (let i = 0; i < pieces.length; i += 2) rows.push([pieces[i], pieces[i + 1]]);
   return { headline, rows };
 }
