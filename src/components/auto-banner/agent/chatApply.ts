@@ -1,0 +1,153 @@
+import { EMPTY_BRIEF, WEB_KEYS, type Brief, type IndustryId } from "../brief";
+import { EMPTY_SHOP, type Purpose, type ShopInput } from "../options";
+import { formFor, situationById, situationGoods } from "../situations";
+import { isWebEventId } from "../webEvents";
+import { carryFrom, mergeCarry, priceLiteral, type BoundKey, type Carry } from "./carryOver";
+import { isRequest, type Understood } from "./understandCheck";
+import { isWebGoods, webGuess } from "./webFlow";
+
+/**
+ * 대화형 만들기에서 값이 바뀌는 판단 (P-029 A, 2026-12-01 손님 시험 10가지에서 찾은 결함 1~5).
+ * 화면(CreateChat)은 이 결과를 주문서에 넣기만 한다 — 판단을 여기 모아 시험으로 지킨다.
+ */
+
+/** "알아서 정해 주세요"에서 빈칸을 먼저 채울 사실 (글에 있던 값만) */
+export type Facts = { menuName?: string; price?: string; date?: string; benefit?: string; people?: string };
+
+/** 홍보에 어울리는 상품 (잠긴 상품이면 포스터) */
+export function recGoods(situationId: string, sizeLock: (id: string) => string | null): string {
+  const rec = situationGoods(situationId);
+  return sizeLock(rec) ? "a2" : rec;
+}
+const sameGoods = (size: string) => (size === "sns45" ? "sns" : size);
+
+/**
+ * 홍보를 고른 뒤 상품 (P-029 A 5): 바꿀 때만 새 상품, 아니면 null.
+ * 손님이 고른 상품은 그대로 — 이 화면에서 고른 적이 있거나(touched), 지금 상품이 앞 홍보의 추천과 다르면 (새로 불러와도 알 수 있게 값으로 판단).
+ * 바꾸면 화면은 무엇에서 무엇으로 바꿨는지 보여 준다 (말없이 바꾸지 않음).
+ */
+export function goodsAfterPick(prevSituation: string | undefined, nextSituation: string, size: string, touched: boolean, sizeLock: (id: string) => string | null): string | null {
+  if (touched) return null;
+  if (prevSituation && sameGoods(size) !== recGoods(prevSituation, sizeLock)) return null;
+  const rec = recGoods(nextSituation, sizeLock);
+  return rec === sameGoods(size) ? null : rec;
+}
+
+/**
+ * 새로 만들기 (P-029 A 1): 업종 · 홍보 · 적은 값 · 가게 이름을 비운다. 주소 · 전화는 그대로,
+ * 가게 이름은 마이페이지 이름으로 돌아가고 대화에서 "○○ 맞나요?"로 다시 확인받는다 (chatFlow nameOk).
+ */
+export function freshStart(brief: Brief, shop: ShopInput, profileName: string): { brief: Brief; shop: ShopInput } {
+  return { brief: { ...EMPTY_BRIEF, address: brief.address }, shop: { ...EMPTY_SHOP, name: profileName.trim(), phone: shop.phone } };
+}
+
+export type UnderstandCtx = {
+  brief: Pick<Brief, "industry" | "situation" | "extra">;
+  shop: Pick<ShopInput, "menus" | "benefit" | "period">;
+  size: string;
+  sizeLock: (id: string) => string | null;
+  goodsTouched: boolean;
+  /** 앞서 뒤 칸에 옮겨 둔 값 (mergeCarry prev) */
+  carried: Carry;
+  /** 손님이 "직접 쓸게요"로 쓴 글 — 부탁 글로 보지 않는다 */
+  ownWords?: boolean;
+};
+
+export type UnderstandPlan = {
+  brief: Partial<Brief>;
+  shop: Partial<ShopInput>;
+  purpose?: Purpose;
+  /** 바꿀 상품 */
+  size?: string;
+  /** 손님이 글에 상품을 말함 (그 뒤로는 홍보를 바꿔도 상품을 다시 고르지 않음) */
+  goodsSaid: boolean;
+  /** 추천으로 바꾼 상품 — 화면에 보인다 */
+  goodsSwap?: { from: string; to: string };
+  /** 규칙 + 글 AI 값 */
+  carry: Carry;
+  /** 글 AI 만 들은 값 — 홍보를 아직 모르면 채우지 않고 들고 있다가 홍보를 고를 때 규칙 값 위에 얹는다 */
+  heard: Carry;
+  /** 이번에 뒤 칸에 채웠으면 그 결과 (홍보를 모르면 null) */
+  merged: { filled: BoundKey[] } | null;
+  /** 홍보물에 넣을 글이 아니라 부탁: web = 웹배너 차례로, auto = 표의 틀로 ("알아서 정해 주세요"와 같은 길) */
+  request: "web" | "auto" | null;
+  facts?: Facts;
+  /** 글에 가게 이름을 적음 (그 이름은 확인을 다시 묻지 않음) */
+  nameSaid: boolean;
+};
+
+/** 글 AI 가 읽은 값(u)을 주문서 변경분으로 — 이미 적은 칸은 그대로, 지어 넣지 않음 */
+export function planUnderstood(u: Understood, text: string, q: UnderstandCtx): UnderstandPlan {
+  const brief: Partial<Brief> = {};
+  const goodsSaid = Boolean(u.goods && !q.sizeLock(u.goods));
+  // 웹배너면 업종 · 가게 홍보는 넣지 않는다 (이벤트는 웹배너 차례에서 고름, P-028 C)
+  const webNext = isWebGoods(goodsSaid ? u.goods : q.size);
+  let industry: IndustryId | "" = q.brief.industry;
+  let sitId = webNext ? "" : q.brief.situation;
+  // 글에서 읽은 업종이 지금 업종을 이긴다 (P-029 A 1 — 서버가 글에 그 업종 낱말이 있을 때만 바꿔 보냄). 앞 업종의 홍보는 비운다
+  if (!webNext && u.industry && u.industry !== industry) {
+    industry = brief.industry = u.industry;
+    if (sitId && situationById(sitId)?.industry !== industry) sitId = brief.situation = "";
+  }
+  let purpose: Purpose | undefined;
+  let size: string | undefined;
+  let goodsSwap: UnderstandPlan["goodsSwap"];
+  const x = !webNext && !sitId && u.situation ? situationById(u.situation) : undefined;
+  if (x && (!industry || x.industry === industry)) {
+    sitId = brief.situation = x.id;
+    if (!industry) industry = brief.industry = x.industry;
+    purpose = x.purpose;
+    const next = goodsSaid ? null : goodsAfterPick(undefined, x.id, q.size, q.goodsTouched, q.sizeLock);
+    if (next) {
+      size = next;
+      goodsSwap = { from: q.size, to: next };
+    }
+  }
+  if (goodsSaid) size = u.goods;
+
+  const form = webNext ? formFor(undefined, "") : formFor(situationById(sitId), industry);
+  // 글 AI 가 날짜 · 인원을 상황 칸으로만 줘도 날짜 · 인원으로 (글과 묶이게 — P-029 A 4: "다음 주 월요일"을 고쳐도 글이 그대로였음)
+  const dateField = form.extras.find((f) => f.date && f.required) ?? form.extras.find((f) => f.date);
+  const heard: Carry = {
+    ...(u.menuName ? { menuName: u.menuName, nameText: u.menuName } : {}),
+    ...(u.price ? { price: u.price, priceText: priceLiteral(text, u.price) } : {}),
+    ...(u.benefit ? { benefit: u.benefit } : {}),
+    ...(u.date ? { date: u.date } : dateField && u.extra?.[dateField.key] ? { date: u.extra[dateField.key] } : {}),
+    ...(u.people ? { people: u.people } : u.extra?.people ? { people: u.extra.people } : {}),
+  };
+  // 규칙으로 읽은 값 위에 글 AI 값 — 같은 규칙(이미 적은 칸은 그대로 · 알릴 내용과 묶기)
+  const carry: Carry = { ...carryFrom(sitId || undefined, text), ...heard };
+  // 홍보를 알기 전에는 채우지 않는다 (fillWith 와 같은 규칙 — 날짜가 혜택·기간의 기간으로 들어가지 않게). 웹배너는 날짜 = 기간이라 채움
+  const canFill = webNext || Boolean(sitId);
+  const m = canFill ? mergeCarry(carry, q.carried, q.shop, q.brief.extra, form) : null;
+  const extra = { ...(m?.extra ?? q.brief.extra) };
+  let extraTouched = Boolean(m?.extra);
+  for (const [k, v] of Object.entries(canFill && !webNext ? (u.extra ?? {}) : {})) {
+    if ((extra[k] ?? "").trim()) continue;
+    extra[k] = v;
+    extraTouched = true;
+  }
+  if (webNext) {
+    // 글에 적은 상품 이름 = 파는 상품 (두 번 묻지 않기)
+    if (u.menuName && !(extra[WEB_KEYS.item] ?? "").trim()) {
+      extra[WEB_KEYS.item] = u.menuName.slice(0, 40);
+      extraTouched = true;
+    }
+    // 올릴 곳 · 이벤트 낱말 (P-029 A 3)
+    const g = webGuess(text);
+    if (g.place && !extra[WEB_KEYS.place]) {
+      extra[WEB_KEYS.place] = g.place;
+      extraTouched = true;
+    }
+    if (g.event && !isWebEventId(q.brief.situation)) brief.situation = g.event;
+  }
+  if (extraTouched) brief.extra = extra;
+  // 이번 글에 적은 가게 이름이 먼저 (예전 프로필 이름보다)
+  const shop: Partial<ShopInput> = { ...(m?.shop ?? {}), ...(u.shopName ? { name: u.shopName } : {}) };
+  // 홍보물에 넣을 글이 아니라 부탁("오픈 이벤트 포스터 만들고 싶어")이면 그 글을 넣지 않는다 (2026-11-29 운영 시험: 부탁 글이 그대로 알릴 내용이 됐음)
+  const request = !q.ownWords && isRequest(text) ? (webNext ? "web" : "auto") : null;
+  if (request) brief.content = "";
+  const facts: Facts | undefined =
+    request === "auto" ? { menuName: u.menuName, price: u.price, date: u.date ?? Object.values(u.extra ?? {}).find((v) => /\d{1,2}\s*월/.test(v)), benefit: u.benefit, people: u.people } : undefined;
+  return { brief, shop, purpose, size, goodsSaid, goodsSwap, carry, heard, merged: m ? { filled: m.filled } : null, request, facts, nameSaid: Boolean(u.shopName) };
+}

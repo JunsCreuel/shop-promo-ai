@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { askOf, chatTurns, currentTurn, type ChatState, type TurnId } from "./chatFlow";
-import { PLACE_BOX_RATIO, benefitExample, eventSafe, eventSafeSlots, placeBoxClass, webChoices, webLooks, webSituationText } from "./webFlow";
+import { PLACE_BOX_RATIO, benefitExample, eventSafe, eventSafeSlots, placeBoxClass, webChoices, webGuess, webLooks, webSituationText } from "./webFlow";
 import { lookChoices } from "../fullEngine";
 import { WEB_PLACES, placeRatio } from "../webPlaces";
 import { EMPTY_BRIEF, briefText, missingOf } from "../brief";
@@ -117,5 +117,16 @@ describe("웹배너 주문서", () => {
     expect(webSituationText(brief)?.points).toEqual(["5만 원 이상 구매 시"]);
     expect(webSituationText({ extra: {} })).toBeNull();
     expect(benefitExample("web-coupon")).toBe("5,000원 할인 쿠폰");
+  });
+});
+
+/** P-029 A 3 (2026-12-01 손님 시험): 웹배너 부탁 글의 올릴 곳 · 이벤트 낱말 */
+describe("웹배너 부탁 글 낱말 (P-029 A)", () => {
+  it("분명한 낱말만 고른다 (스마트스토어처럼 크기가 갈리는 곳은 묻는다)", () => {
+    expect(webGuess("배민 가게 배너 쿠폰 이벤트")).toEqual({ place: "delivery", event: "web-coupon" });
+    expect(webGuess("카카오 광고 1+1")).toEqual({ place: "kakao", event: "web-1plus1" });
+    expect(webGuess("스마트스토어 겨울 세일 배너")).toEqual({ event: "web-sale" });
+    expect(webGuess("신상 입고 배너")).toEqual({ event: "web-new" });
+    expect(webGuess("배너 만들어 줘")).toEqual({});
   });
 });

@@ -24,6 +24,7 @@ import { clearPendingOrder, readPendingOrder, savePendingOrder } from "./pending
 import { PhotoFirst } from "./PhotoFirst";
 import { menuHandoffQuery } from "@/components/menu-board/handoff";
 import { CreateChat } from "./agent/CreateChat";
+import { freshStart } from "./agent/chatApply";
 import { PERSONAL_SIZES } from "./agent/goods";
 import { EMPTY_BRIEF, INDUSTRIES, briefSituationText, briefText, missingOf, ownCopy, shopForForm, type Brief, type IndustryId } from "./brief";
 import { isWebEventId } from "./webEvents";
@@ -215,10 +216,16 @@ export default function AutoCreate({ initialName = "", initialIndustry = "", per
   useEffect(() => {
     if (loginBack) clearLoginReturn();
   }, [loginBack]);
-  /** 새로 만들기: 적던 대화를 비운다 (가입 때 고른 업종 · 가게 이름 · 전화 · 주소는 그대로) */
+  /**
+   * 새로 만들기: 적던 대화를 비운다 — 업종 · 홍보 · 가게 이름 · 상품까지 (P-029 A 1, 2026-12-01 손님 시험: 앞 대화의 업종 · 이름 · 전단지가 남아 묻지 않고 넘어갔음).
+   * 전화 · 주소는 그대로, 가게 이름은 마이페이지 이름으로 돌아가 대화에서 "○○ 맞나요?"로 다시 확인받는다 (chatApply.freshStart).
+   */
   function resetChat() {
-    setBrief((b) => ({ ...EMPTY_BRIEF, industry: b.industry, address: b.address }));
-    setShop((x) => ({ ...EMPTY_SHOP, name: x.name, phone: x.phone }));
+    const f = freshStart(brief, shop, initialName);
+    setBrief(f.brief);
+    setShop(f.shop);
+    touched.current.delete("sizes");
+    setOpt((o) => ({ ...o, sizes: mode === "personal" ? ["sns"] : DEFAULT_OPTIONS.sizes }));
     setPhotos([]);
     setMenuImages([]);
     setMissing([]);
@@ -1285,6 +1292,7 @@ export default function AutoCreate({ initialName = "", initialIndustry = "", per
             maxLooks={firstShown(fullCount(trial, situationById(brief.situation)))}
             // 진짜 문답 (P-023 2단계): 2026-12-01 대표 "손님이 문답하는 형식" — 손님에게 엶 (로그인 전에도, 횟수 제한은 서버)
             understand={UNDERSTAND_OPEN || Boolean(initialCredits?.unlimited)}
+            profileName={initialName}
           />
         </div>
         {/* P-019 ②: 넓은 화면 오른쪽 = 디자인 예시 패널 (회색 판 대신 흰 바탕, P-020 A).

@@ -48,9 +48,12 @@ export type Understood = {
   fixes?: { from: string; to: string }[];
 };
 
-/** 글 AI 에게 줄 표: 열린 업종과 그 상황 · 상황마다 칸 (짧은 줄로) */
+/**
+ * 글 AI 에게 줄 표: 열린 업종과 그 상황 · 상황마다 칸 (짧은 줄로).
+ * 업종이 정해져 있어도 열린 업종 전부 (그 업종이 먼저) — 글에 다른 업종이 적혀 있으면 글이 이긴다 (P-029 A 1, 2026-12-01 손님 시험: 카페로 정해진 채 헬스 글을 쓰면 카페 상황만 골랐음)
+ */
 export function candidateTable(industry: IndustryId | ""): string {
-  const inds = industry && OPEN_INDUSTRIES.has(industry) ? [industry] : [...OPEN_INDUSTRIES];
+  const inds = [...OPEN_INDUSTRIES].sort((a, b) => Number(b === industry) - Number(a === industry));
   const lines: string[] = [];
   for (const ind of inds) {
     lines.push(`# ${ind} (${INDUSTRIES.find((i) => i.id === ind)?.label ?? ind})`);
@@ -93,13 +96,27 @@ export function isRequest(text: string): boolean {
   return /(만들고\s*싶|만들어\s*(줘|주세요|주실|주라)|만들래|만들어야|만들려고|부탁|해\s*줘|해\s*주세요)/.test(text) || goodsIn(text) !== undefined;
 }
 
+/** 업종이 글에 분명히 적혔나 (정해진 업종을 글 AI 짐작만으로 바꾸지 않게 — 낱말이 있을 때만 바꾼다) */
+const INDUSTRY_WORDS: Partial<Record<IndustryId, RegExp>> = {
+  fitness: /헬스|PT|피티|필라테스|요가|짐|gym|운동|트레이너|회원권|바디\s*프로필|크로스핏|스피닝/i,
+  cafe: /카페|커피|아메리카노|라떼|음료|디저트|베이커리|빵|케이크|쿠키|마카롱|베이글|크루아상|원두|브런치|스무디|에이드/,
+  food: /식당|음식점|밥집|국밥|찌개|탕|정식|백반|고기|치킨|피자|분식|라멘|국수|냉면|족발|보쌈|횟집|회식|술집|포차|오뎅|김밥|떡볶이|돈가스|짜장|짬뽕|덮밥|갈비|삼겹살|파스타|한식|중식|일식/,
+};
+export function industryIn(industry: string, text: string): boolean {
+  return Boolean(INDUSTRY_WORDS[industry as IndustryId]?.test(text));
+}
+
 export function checkUnderstood(raw: UnderstandRaw, text: string, current: { industry: IndustryId | ""; situation: string }): Understood {
   const out: Understood = {};
   const t = text.slice(0, UNDERSTAND_MAX);
-  const ind = (current.industry || raw.industry) as IndustryId;
-  if (!current.industry && OPEN_INDUSTRIES.has(raw.industry as IndustryId)) out.industry = raw.industry as IndustryId;
-  const sitId = current.situation || raw.situation;
-  if (!current.situation && situationsFor(ind).some((s) => s.id === raw.situation)) out.situation = raw.situation;
+  const open = OPEN_INDUSTRIES.has(raw.industry as IndustryId);
+  // 글에서 읽은 업종이 지금 업종을 이긴다 — 업종이 비었거나, 글에 그 업종 낱말이 분명할 때 (P-029 A 1)
+  const switched = open && Boolean(current.industry) && raw.industry !== current.industry && industryIn(raw.industry, t);
+  if (open && (!current.industry || switched)) out.industry = raw.industry as IndustryId;
+  const ind = (out.industry || current.industry || raw.industry) as IndustryId;
+  const curSit = switched ? "" : current.situation;
+  const sitId = curSit || raw.situation;
+  if (!curSit && situationsFor(ind).some((s) => s.id === raw.situation)) out.situation = raw.situation;
   if (GOODS.includes(raw.goods as UnderstandGoods)) out.goods = raw.goods as UnderstandGoods;
   else if (goodsIn(t)) out.goods = goodsIn(t);
   const s = (v: string, max: number) => v.trim().slice(0, max);

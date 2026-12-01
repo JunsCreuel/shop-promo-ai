@@ -55,3 +55,14 @@ describe("알아들은 사실로 빈칸 먼저 채우기 (prefillAnswers)", () =
     expect(prefillAnswers(plan("food-sale"), { benefit: "30% 할인" })).toMatchObject({ w1: "30%" });
   });
 });
+
+/** P-029 A 3 (2026-12-01 손님 시험 "PT 2회 무료"가 빠짐): 틀에 무료 · 할인이 있어도 글에서 들은 혜택은 버리지 않는다 */
+describe("들은 혜택 (P-029 A)", () => {
+  it("틀이 혜택을 묻지 않아도 글에서 들은 혜택은 혜택 칸으로", () => {
+    const p = plan("fitness-trial");
+    expect(p.asks.some((a) => a.kind === "benefit")).toBe(false);
+    expect(autoResult(p, { w0: "1회" }, { benefit: "PT 2회 무료" }).benefit).toBe("PT 2회 무료");
+    // 이미 넣을 글에 들어간 혜택은 두 번 넣지 않음
+    expect(autoResult(plan("food-sale"), { w0: "오뎅탕", w1: "30%" }, { benefit: "30%" }).benefit).toBeUndefined();
+  });
+});

@@ -60,6 +60,7 @@ export function autoPlan(situationId: string, label: string, industry: IndustryI
 }
 
 const digits = (s: string) => s.replace(/[^\d]/g, "");
+const squash = (s: string) => s.replace(/\s+/g, "");
 
 /** 이미 알아들은 사실로 채울 수 있는 빈칸 (문답 읽기 결과 — 글에 있던 값만). 횟수 · 개수는 채우지 않고 묻는다 */
 export function prefillAnswers(plan: AutoPlan, facts: { menuName?: string; price?: string; date?: string; benefit?: string; people?: string }): Record<string, string> {
@@ -85,8 +86,11 @@ export function normalizeAnswer(kind: AutoKind, ex: string, v: string): string {
   return t;
 }
 
-/** 모든 답을 받은 뒤: 넣을 글 한 줄 + 메뉴 칸 · 혜택 칸 */
-export function autoResult(plan: AutoPlan, answers: Readonly<Record<string, string>>): { content: string; menu?: { name: string; price: string }; benefit?: string } {
+/**
+ * 모든 답을 받은 뒤: 넣을 글 한 줄 + 메뉴 칸 · 혜택 칸.
+ * heard = 글에서 들은 사실 — 틀에 무료 · 할인이 있어 혜택을 묻지 않았어도 들은 혜택은 버리지 않는다 (P-029 A 3, 2026-12-01 손님 시험 "PT 2회 무료"가 빠짐)
+ */
+export function autoResult(plan: AutoPlan, answers: Readonly<Record<string, string>>, heard: { benefit?: string } = {}): { content: string; menu?: { name: string; price: string }; benefit?: string } {
   let i = 0;
   const content = plan.parts
     .map((p) => {
@@ -101,7 +105,8 @@ export function autoResult(plan: AutoPlan, answers: Readonly<Record<string, stri
   const priceAsk = plan.asks.find((a) => a.kind === "price");
   const name = menuAsk ? (answers[menuAsk.id] ?? "").trim() : "";
   const price = priceAsk ? digits(answers[priceAsk.id] ?? "") : "";
-  const benefit = (answers.benefit ?? "").trim();
+  const said = (heard.benefit ?? "").trim();
+  const benefit = (answers.benefit ?? "").trim() || (said && !squash(content).includes(squash(said)) ? said : "");
   return { content, ...(name || price ? { menu: { name, price } } : {}), ...(benefit ? { benefit } : {}) };
 }
 

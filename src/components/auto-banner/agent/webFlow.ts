@@ -3,7 +3,7 @@ import { WEB_KEYS, type Brief } from "../brief";
 import { ALL_CUSTOMER_LOOKS, type CustomerLook } from "../fullEngine";
 import type { SituationText } from "../situations";
 import { WEB_EVENT_LOOK_SWAP, isWebEventId, webEventById, type WebEventId } from "../webEvents";
-import { placeAllows, placeLooks, webPlaceById } from "../webPlaces";
+import { placeAllows, placeLooks, webPlaceById, type WebPlaceId } from "../webPlaces";
 
 /**
  * 웹배너 문답 (P-028 C, 2026-12-01 대표 "웹배너 = 추천대로: 손님은 온라인 판매자 · 이벤트 중심 + 배달앱 가게 배너, 업종 대신 이벤트 종류").
@@ -12,6 +12,32 @@ import { placeAllows, placeLooks, webPlaceById } from "../webPlaces";
  * 값은 주문서에 둔다: 이벤트 id = brief.situation (서버까지 그대로), 혜택 · 기간 = 가게 칸 benefit · period, 나머지 = brief.extra 아래 열쇠.
  */
 export { WEB_KEYS };
+
+/**
+ * 웹배너 부탁 글의 올릴 곳 · 이벤트 낱말 (P-029 A 3, 2026-12-01 손님 시험: "배민 쿠폰 웹배너 만들어 줘"가 말풍선 "따로 없어요"가 되고 다시 물었음).
+ * 분명한 낱말만 — 스마트스토어 · 쇼핑몰처럼 크기가 갈리는 곳은 "어디에 올리실 거예요?"로 묻는다. 순서 = 먼저 맞는 것 (1+1 · 쿠폰이 할인보다 앞).
+ */
+const PLACE_WORDS: readonly [WebPlaceId, RegExp][] = [
+  ["delivery", /배민|배달의\s*민족|배달\s*앱|요기요|쿠팡\s*이츠|땡겨요/],
+  ["kakao", /카카오|카톡/],
+  ["mallmobile", /모바일\s*메인/],
+  ["mallpc", /PC\s*메인|피씨\s*메인/i],
+];
+const EVENT_WORDS: readonly [WebEventId, RegExp][] = [
+  ["web-1plus1", /1\s*\+\s*1|원\s*플러스\s*원/],
+  ["web-coupon", /쿠폰/],
+  ["web-point", /적립|포인트/],
+  ["web-attend", /출석/],
+  ["web-signup", /회원\s*가입|가입\s*혜택/],
+  ["web-brand", /브랜드\s*데이/],
+  ["web-new", /신상|입고|신제품|새\s*상품|출시/],
+  ["web-sale", /할인|세일|기획전|%|반값/],
+];
+export function webGuess(text: string): { place?: WebPlaceId; event?: WebEventId } {
+  const place = PLACE_WORDS.find(([, re]) => re.test(text))?.[0];
+  const event = EVENT_WORDS.find(([, re]) => re.test(text))?.[0];
+  return { ...(place ? { place } : {}), ...(event ? { event } : {}) };
+}
 
 /** 이 상품이 웹배너 문답인가 */
 export function isWebGoods(size: string | undefined): boolean {

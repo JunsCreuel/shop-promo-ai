@@ -4,7 +4,7 @@ import { useEffect, useRef, useState, type KeyboardEvent, type ReactNode } from 
 import type { MenuItem, Purpose, ShopInput } from "../options";
 import { INDUSTRIES, INDUSTRY_TILES, MODEL_MAX, type Brief, type IndustryId } from "../brief";
 import { LOOK_INFO, isFullSize, lookChoices } from "../fullEngine";
-import { CLOSED_INDUSTRIES, formFor, kstMonth, situationById, situationGoods, type Situation } from "../situations";
+import { CLOSED_INDUSTRIES, formFor, kstMonth, situationById, type Situation } from "../situations";
 import { fillOf, menuExample, prefillOf, untouchedWord } from "../situationExamples";
 import { exampleFor } from "../examples";
 import { PhotoTools } from "../PhotoTools";
@@ -16,14 +16,16 @@ import { CHAT_GOODS, PERSONAL_GOODS, STARTER_GOODS, goodLabel, goodThumb, type C
 import { GoodsPreview, GoodsRow, type RowGood } from "./GoodsRow";
 import { DESIGN_PANEL_ID, flashPanel, wideScreen } from "./DesignPanel";
 import { DesignGallery, type Suggestion } from "./DesignGallery";
-import { carryFrom, mergeCarry, priceLiteral, priceText, syncContent, type BoundKey, type Carry } from "./carryOver";
-import { UNDERSTAND_MAX, isRequest, type Understood } from "./understandCheck";
+import { carryFrom, mergeCarry, priceLiteral, priceText, rebind, type BoundKey, type BoundPair, type Carry } from "./carryOver";
+import { goodsAfterPick, planUnderstood, type Facts } from "./chatApply";
+import { UNDERSTAND_MAX, type Understood } from "./understandCheck";
 import { autoPlan, autoResult, normalizeAnswer, prefillAnswers, wantsAuto } from "./autoFill";
 import { toPosterLine } from "../posterLine";
 import { WEB_EVENTS, webEventById } from "../webEvents";
 import { WEB_PLACES } from "../webPlaces";
 import { WEB_KEYS, benefitExample, eventSafe, isWebGoods, webChoices } from "./webFlow";
 import { askOf, chatTurns, contentOptional, currentTurn, exampleRows, guessSituation, situationChips, startExamples, type ChatState, type Turn, type TurnId } from "./chatFlow";
+import type { SituationExtra } from "../situations";
 
 /**
  * 대화형 만들기 (P-019, 2026-11-28 대표 "Genspark 디자인 에이전트 같은 느낌 — 왼쪽 대화, 채팅 치는 곳에서 우리 디자인 스킬을 고르게").
@@ -76,11 +78,12 @@ type Props = {
   head: ReactNode;
   /** 진짜 문답 (P-023 2단계): 자유 글을 글 AI 로 칸에 나눠 넣고 확인 차례는 "이렇게 만들게요" 카드. 2026-12-01 손님에게 엶 (understandCheck UNDERSTAND_OPEN) */
   understand?: boolean;
+  /** 마이페이지 가게 이름 — 이 이름 그대로면 넘기지 않고 "○○ 맞나요?"로 묻는다 (P-029 A 1) */
+  profileName?: string;
 };
 
 type SheetKind = "design" | "goods" | "plus" | "preview" | null;
 
-type Facts = { menuName?: string; price?: string; date?: string; benefit?: string; people?: string };
 type AutoState = { on: boolean; ok: boolean; answers: Record<string, string>; facts?: Facts; request?: string };
 const AUTO_OFF: AutoState = { on: false, ok: false, answers: {} };
 
@@ -91,6 +94,8 @@ const PERSONAL_SHORT: Readonly<Record<string, string>> = { blogphoto: "블로그
 /** 웹배너 글 차례 (P-028 C): 칸 이름 · 글자 수 */
 const WEB_LABEL = { item: "파는 상품", benefit: "혜택", period: "기간", cond: "조건" } as const;
 const WEB_MAX = { item: 40, benefit: 60, period: 40, cond: 60 } as const;
+/** 알릴 내용과 묶이는 상황 칸 (날짜 칸 · 인원) — 그 밖의 칸은 묶지 않음 */
+const boundOf = (x: SituationExtra): BoundKey | null => (x.key === "people" ? "people" : x.date ? "date" : null);
 
 export function CreateChat(p: Props) {
   const photoRef = useRef<HTMLInputElement>(null);
@@ -124,18 +129,31 @@ export function CreateChat(p: Props) {
   // 같은 것을 두 번 묻지 않기 (P-023 1단계): 알릴 내용에서 옮겨 둔 값 — 뒤 칸을 고치면 글의 같은 낱말도 바꾼다
   const carried = useRef<Carry>({});
   // 알릴 내용과 묶인 칸: 칸 값(value) · 글 속 낱말(text). 칸을 고치면 글의 그 낱말도 바꾼다 (한 곳으로 묶기)
-  const bound = useRef<Partial<Record<BoundKey, { value: string; text: string }>>>({});
+  const bound = useRef<Partial<Record<BoundKey, BoundPair>>>({});
+  // 글 AI 가 들은 값 (글 그대로일 때만) — 홍보를 아직 모를 때 채우지 않고 들고 있다가 홍보를 고르면 규칙 값 위에 (P-029 A 4)
+  const heard = useRef<{ text: string; carry: Carry } | null>(null);
+  // 가게 이름: 손님이 이 대화에서 정했나 (마이페이지 이름 그대로면 "○○ 맞나요?", P-029 A 1)
+  const [nameConfirmed, setNameConfirmed] = useState(false);
+  // 추천으로 바꾼 상품 (홍보 말풍선 아래에 보임 — 말없이 바꾸지 않기, P-029 A 5)
+  const [goodsSwap, setGoodsSwap] = useState<{ from: string; to: string } | null>(null);
+  // 부탁 글 (웹배너 "배민 쿠폰 배너 만들어 줘") — 넣을 글은 아니지만 말풍선에는 그대로 (P-029 A 3)
+  const [webAsk, setWebAsk] = useState<string | null>(null);
+  // "직접 쓸게요" 뒤 입력창에 둘 손님 글 · 그 뒤 보낸 글은 부탁 글로 보지 않음
+  const [seed, setSeed] = useState<string | null>(null);
+  const [ownWords, setOwnWords] = useState(false);
 
   const sit = situationById(p.brief.situation);
   // 웹배너 문답 (P-028 C, 2026-12-01 대표 "업종 대신 이벤트 종류"): 업종 · 홍보 대신 올릴 곳 · 파는 상품 · 이벤트 · 혜택 · 기간 · 조건 (webFlow.ts)
   const web = isWebGoods(p.size);
   const place = p.brief.extra[WEB_KEYS.place];
   const plan = !web && auto.on && sit ? autoPlan(sit.id, sit.label, p.brief.industry || sit.industry, formFor(sit, p.brief.industry || sit.industry)) : null;
-  const autoPropose = plan !== null && !auto.ok;
+  // 말풍선을 눌러 고치는 동안은 그 질문이 먼저 (P-029 A 4: 빈칸 묻기 · "이렇게 넣을까요?"가 가려 말풍선이 안 열렸음)
+  const autoPropose = plan !== null && !auto.ok && editing === null;
   // 알아들은 사실로 먼저 채운 빈칸 + 손님 답
   const autoAnswers: Record<string, string> = plan ? { ...prefillAnswers(plan, auto.facts ?? {}), ...auto.answers } : auto.answers;
-  const autoAsk = plan && auto.ok ? (plan.asks.find((a) => !(a.id in autoAnswers)) ?? null) : null;
-  const state: ChatState = { personal: p.personal, web, brief: p.brief, name: p.shop.name, photoCount: p.photos.length, offer: { benefit: p.shop.benefit, period: p.shop.period }, skipped };
+  const autoAsk = plan && auto.ok && editing === null ? (plan.asks.find((a) => !(a.id in autoAnswers)) ?? null) : null;
+  const nameOk = nameConfirmed || !p.profileName?.trim() || p.shop.name.trim() !== p.profileName.trim();
+  const state: ChatState = { personal: p.personal, web, brief: p.brief, name: p.shop.name, nameOk, menu: p.shop.menus[0], photoCount: p.photos.length, offer: { benefit: p.shop.benefit, period: p.shop.period }, skipped };
   const turns = chatTurns(state);
   const cur = currentTurn(turns, state, editing);
   const history = turns.slice(0, turns.findIndex((t) => t.id === cur.id));
@@ -150,12 +168,12 @@ export function CreateChat(p: Props) {
   // 웹배너는 알릴 내용이 선택 (이벤트 · 혜택 · 기간을 차례로 물음)
   const optional = web || (!p.personal && Boolean(sit) && contentOptional(p.brief));
   const webText = cur.id === "item" || cur.id === "benefit" || cur.id === "period" || cur.id === "cond";
-  const isText = !reading && fixes.length === 0 && !autoPropose && (autoAsk !== null || cur.id === "content" || cur.id === "name" || webText || "extra" in cur);
+  const isText = !reading && fixes.length === 0 && !autoPropose && (autoAsk !== null || cur.id === "content" || cur.id === "name" || cur.id === "price" || webText || "extra" in cur);
 
   // 입력창 글은 차례마다 새로 (보내기 전에는 주문서에 들어가지 않음 — 적는 도중에 차례가 넘어가지 않게)
   const turnKey = `${cur.id}|${editing ?? ""}|${autoPropose ? "propose" : (autoAsk?.id ?? "")}`;
   const webValue = (id: TurnId): string => (id === "item" ? (p.brief.extra[WEB_KEYS.item] ?? "") : id === "cond" ? (p.brief.extra[WEB_KEYS.cond] ?? "") : id === "benefit" ? p.shop.benefit : id === "period" ? p.shop.period : "");
-  const initialDraft = () => (autoAsk ? "" : "extra" in cur ? (p.brief.extra[cur.extra.key] ?? "") : cur.id === "content" ? p.brief.content || (sit ? prefillOf(sit) : "") : cur.id === "name" ? p.shop.name : webValue(cur.id));
+  const initialDraft = () => (autoAsk ? "" : "extra" in cur ? (p.brief.extra[cur.extra.key] ?? "") : cur.id === "content" ? p.brief.content || seed || (sit ? prefillOf(sit) : "") : cur.id === "name" ? p.shop.name : cur.id === "price" ? (p.shop.menus[0]?.price ?? "") : webValue(cur.id));
   const [draftKey, setDraftKey] = useState(turnKey);
   const [draft, setDraft] = useState(initialDraft);
   if (draftKey !== turnKey) {
@@ -198,7 +216,8 @@ export function CreateChat(p: Props) {
   /** 알릴 내용의 메뉴 · 가격 · 날짜 · 혜택 · 인원을 뒤 칸에 채워 둔다 (이미 적은 칸은 그대로, carryOver.ts) */
   function applyCarry(content: string, situationId: string | undefined, industry: IndustryId | "") {
     if (!content.trim()) return;
-    fillWith(carryFrom(situationId, content), situationId, industry);
+    const h = heard.current?.text === content ? heard.current.carry : {};
+    fillWith({ ...carryFrom(situationId, content), ...h }, situationId, industry);
   }
   /** 옮길 값(c)을 뒤 칸에 채우고 알릴 내용과 묶는다 (이미 적은 칸은 그대로) */
   function fillWith(c: Carry, situationId: string | undefined, industry: IndustryId | "", asWeb = web) {
@@ -238,67 +257,30 @@ export function CreateChat(p: Props) {
     }
     if (u) applyUnderstood(u, text);
   }
+  /** 글 AI 가 읽은 값을 주문서에 (판단은 chatApply.planUnderstood — 이미 적은 칸은 그대로, 지어 넣지 않음) */
   function applyUnderstood(u: Understood, text: string) {
     const q = latest.current;
-    const briefPatch: Partial<Brief> = {};
-    // 웹배너면 업종 · 가게 홍보는 넣지 않는다 (이벤트는 웹배너 차례에서 고름, P-028 C)
-    const webNext = isWebGoods(u.goods && !q.sizeLock(u.goods) ? u.goods : q.size);
-    let industry: IndustryId | "" = q.brief.industry;
-    if (!webNext && !industry && u.industry) industry = briefPatch.industry = u.industry;
-    let sitId = webNext ? "" : q.brief.situation;
-    const x = !webNext && !sitId && u.situation ? situationById(u.situation) : undefined;
-    if (x && (!industry || x.industry === industry)) {
-      sitId = briefPatch.situation = x.id;
-      if (!industry) industry = briefPatch.industry = x.industry;
-      q.onPurpose(x.purpose);
-      if (!u.goods && !goodsTouched) {
-        const rec = situationGoods(x.id);
-        q.onSize(q.sizeLock(rec) ? "a2" : rec);
-      }
+    const r = planUnderstood(u, text, { brief: q.brief, shop: q.shop, size: q.size, sizeLock: q.sizeLock, goodsTouched, carried: carried.current, ownWords });
+    heard.current = { text, carry: r.heard };
+    if (r.purpose) q.onPurpose(r.purpose);
+    if (r.goodsSaid) setGoodsTouched(true);
+    if (r.size) q.onSize(r.size);
+    setGoodsSwap(r.goodsSwap ?? null);
+    if (r.merged) {
+      carried.current = r.carry;
+      bindFilled(r.merged.filled, r.carry);
     }
-    if (u.goods && !q.sizeLock(u.goods)) {
-      setGoodsTouched(true);
-      q.onSize(u.goods);
-    }
-    // 규칙으로 읽은 값 위에 글 AI 값 — 같은 규칙(이미 적은 칸은 그대로 · 알릴 내용과 묶기)
-    const c: Carry = {
-      ...carryFrom(sitId || undefined, text),
-      ...(u.menuName ? { menuName: u.menuName, nameText: u.menuName } : {}),
-      ...(u.price ? { price: u.price, priceText: priceLiteral(text, u.price) } : {}),
-      ...(u.benefit ? { benefit: u.benefit } : {}),
-      ...(u.date ? { date: u.date } : {}),
-      ...(u.people ? { people: u.people } : {}),
-    };
-    const m = mergeCarry(c, carried.current, q.shop, q.brief.extra, webNext ? formFor(undefined, "") : formFor(situationById(sitId), industry));
-    carried.current = c;
-    bindFilled(m.filled, c);
-    const extra = { ...(m.extra ?? q.brief.extra) };
-    let extraTouched = Boolean(m.extra);
-    for (const [k, v] of Object.entries(webNext ? {} : (u.extra ?? {}))) {
-      if ((extra[k] ?? "").trim()) continue;
-      extra[k] = v;
-      extraTouched = true;
-    }
-    // 웹배너: 글에 적은 상품 이름 = 파는 상품 (두 번 묻지 않기)
-    if (webNext && u.menuName && !(extra[WEB_KEYS.item] ?? "").trim()) {
-      extra[WEB_KEYS.item] = u.menuName.slice(0, 40);
-      extraTouched = true;
-    }
-    if (extraTouched) briefPatch.extra = extra;
-    // 이번 글에 적은 가게 이름이 먼저 (예전 프로필 이름보다)
-    const shopPatch: Partial<ShopInput> = { ...m.shop, ...(u.shopName ? { name: u.shopName } : {}) };
-    // 홍보물에 넣을 글이 아니라 부탁("오픈 이벤트 포스터 만들고 싶어")이면 그 글을 넣지 않는다 → 표의 틀("[날짜] 오픈")을 알아들은 사실로 채워 "이렇게 넣을까요?" (2026-11-29 운영 시험: 부탁 글이 그대로 알릴 내용이 됐음)
-    if (isRequest(text) && webNext) {
-      // 웹배너 부탁 글 ("웹배너 만들어 줘"): 글은 넣지 않고 웹배너 차례로 (알아낸 혜택 · 기간은 위에서 칸에 채움)
-      briefPatch.content = "";
+    if (r.nameSaid) setNameConfirmed(true);
+    if (r.request === "web") {
+      // 웹배너 부탁 글 ("배민 쿠폰 배너 만들어 줘"): 글은 넣지 않고 웹배너 차례로 — 말풍선에는 손님 글 그대로
+      setWebAsk(text);
       skip("content");
-    } else if (isRequest(text)) {
-      briefPatch.content = "";
-      setAuto({ on: true, ok: false, answers: {}, request: text, facts: { menuName: u.menuName, price: u.price, date: u.date ?? Object.values(u.extra ?? {}).find((v) => /\d{1,2}\s*월/.test(v)), benefit: u.benefit, people: u.people } });
+    } else if (r.request === "auto") {
+      setAuto({ on: true, ok: false, answers: {}, request: text, facts: r.facts });
       skip("content");
     }
-    if (Object.keys(briefPatch).length) q.onBrief(briefPatch);
-    if (Object.keys(shopPatch).length) q.onShop(shopPatch);
+    if (Object.keys(r.brief).length) q.onBrief(r.brief);
+    if (Object.keys(r.shop).length) q.onShop(r.shop);
     if (u.fixes?.length) setFixes(u.fixes);
   }
   /** "알아서 정해 주세요" 시작: 알릴 내용은 비워 두고 업종 · 홍보로 */
@@ -311,9 +293,12 @@ export function CreateChat(p: Props) {
   /** 직접 쓸게요 · 홍보를 안 고름: 알릴 내용 차례로 돌아감 */
   function stopAuto() {
     setAuto(AUTO_OFF);
+    unskip("content");
+  }
+  function unskip(id: TurnId) {
     setSkipped((v) => {
       const n = new Set(v);
-      n.delete("content");
+      n.delete(id);
       return n;
     });
   }
@@ -325,7 +310,7 @@ export function CreateChat(p: Props) {
   /** 빈칸을 다 채움: 틀에 넣은 한 줄 = 알릴 내용, 메뉴 · 혜택 칸도 (지어 넣은 것 없음 — 손님 글 · 답만) */
   function finishAuto(answers: Record<string, string>) {
     if (!plan) return;
-    const r = autoResult(plan, answers);
+    const r = autoResult(plan, answers, auto.facts);
     p.onBrief({ content: r.content });
     stopAuto();
     // 답한 메뉴 · 가격 · 혜택을 같은 규칙으로 뒤 칸에 (글 속 낱말과 묶기 포함)
@@ -357,15 +342,11 @@ export function CreateChat(p: Props) {
     const c = carried.current;
     carried.current = { ...c, ...(c.menuName ? { menuName: swap(c.menuName) } : {}), ...(c.nameText ? { nameText: swap(c.nameText) } : {}) };
   }
-  /** 묶인 칸을 고치면 알릴 내용의 같은 낱말도 바꾼다. cur = 고치기 전 칸 값 (옮겨 온 값 그대로일 때만), toText = 칸 값 → 글 꼴 */
-  function editBound(key: BoundKey, cur: string, value: string, toText: (v: string) => string = (v) => v) {
-    const b = bound.current[key];
-    if (!b || b.value !== cur) return;
-    const t = toText(value);
-    const next = t.trim() ? syncContent(p.brief.content, b.text, t) : p.brief.content;
-    if (next !== p.brief.content) p.onBrief({ content: next });
-    // 칸을 비우면 값만 따라가고 글 속 낱말은 남겨 둔다 (다시 적으면 그 자리를 바꿈)
-    bound.current[key] = next !== p.brief.content ? { value, text: t } : { ...b, value };
+  /** 묶인 칸을 고치면 알릴 내용의 같은 낱말도 바꾼다 (carryOver.rebind). cur = 고치기 전 칸 값, toText = 칸 값 → 글 꼴 */
+  function editBound(key: BoundKey, cur: string, value: string, toText?: (v: string) => string) {
+    const r = rebind(bound.current[key], cur, value, p.brief.content, toText);
+    if (r.content !== p.brief.content) p.onBrief({ content: r.content });
+    bound.current[key] = r.bound;
   }
 
   /** 상황 고르기: 목적 · 어울리는 상품 하나 (직접 고른 적 없으면, 잠긴 상품이면 포스터) — 예전 주문서 pickSituation 과 같음 */
@@ -374,16 +355,13 @@ export function CreateChat(p: Props) {
     if (x.id === p.brief.situation) return;
     p.onBrief({ situation: x.id, ...(p.brief.industry ? {} : { industry: x.industry }) });
     p.onPurpose(x.purpose);
-    // 손님이 고른 상품은 그대로: 이 화면에서 고른 적이 있거나, 지금 상품이 앞 홍보의 추천과 다르면 (새로 불러와도 알 수 있게 값으로 판단)
-    const before = sit ? recGoods(sit.id) : null;
-    const picked = goodsTouched || (before !== null && (p.size === "sns45" ? "sns" : p.size) !== before);
-    if (!picked) p.onSize(recGoods(x.id));
+    // 손님이 고른 상품은 그대로 · 추천으로 바꾸면 홍보 말풍선 아래에 보인다 (P-029 A 5, chatApply.goodsAfterPick)
+    const next = goodsAfterPick(sit?.id, x.id, p.size, goodsTouched, p.sizeLock);
+    if (next) {
+      p.onSize(next);
+      setGoodsSwap({ from: p.size, to: next });
+    }
     applyCarry(p.brief.content, x.id, p.brief.industry || x.industry);
-  }
-  /** 홍보에 어울리는 상품 (잠긴 상품이면 포스터) */
-  function recGoods(id: string): string {
-    const rec = situationGoods(id);
-    return p.sizeLock(rec) ? "a2" : rec;
   }
   /** 첫 차례 예시 줄: 상황이 골라지고 입력창에 예시가 들어간다 (바꿀 낱말은 칩, 빈칸 채우기). 예시를 넣지 않는 상황(날짜가 겹침)은 알릴 내용을 넘긴다 */
   function pickExample(x: Situation) {
@@ -429,6 +407,13 @@ export function CreateChat(p: Props) {
         if (areaRef.current) selectIn(areaRef.current, w);
         return;
       }
+      // 손님이 직접 쓴 글이면 "알아서" 틀 · 부탁 글 말풍선은 끝 (말풍선을 눌러 고쳐 보낸 경우)
+      if (auto.on) stopAuto();
+      if (webAsk !== null) {
+        setWebAsk(null);
+        unskip("content");
+      }
+      setSeed(null);
       p.onBrief({ content: text });
       applyCarry(text, p.brief.situation, p.brief.industry);
       done();
@@ -438,11 +423,13 @@ export function CreateChat(p: Props) {
     if (!text) return;
     if ("extra" in cur) {
       // 알릴 내용에서 옮겨 온 날짜 · 인원을 고치면 글의 같은 낱말도 (두 날짜가 홍보물에 들어가지 않게)
-      const old = p.brief.extra[cur.extra.key] ?? "";
-      editBound(cur.extra.key === "people" ? "people" : "date", old, text);
-      p.onBrief({ extra: { ...p.brief.extra, [cur.extra.key]: text } });
+      setExtra(cur.extra.key, text);
     }
-    else if (cur.id === "name") p.onShop({ name: text.slice(0, 40) });
+    else if (cur.id === "name") {
+      p.onShop({ name: text.slice(0, 40) });
+      setNameConfirmed(true);
+    }
+    else if (cur.id === "price") setMenu(0, { price: text.replace(/[^\d]/g, "") });
     else if (cur.id === "item" || cur.id === "cond") p.onBrief({ extra: { ...p.brief.extra, [WEB_KEYS[cur.id]]: text.slice(0, WEB_MAX[cur.id]) } });
     else if (cur.id === "benefit" || cur.id === "period") setOffer(cur.id, text.slice(0, WEB_MAX[cur.id]));
     done();
@@ -490,7 +477,7 @@ export function CreateChat(p: Props) {
   const industryLabel = INDUSTRY_TILES.find((i) => !i.later && (i.members as readonly string[]).includes(p.brief.industry))?.label ?? INDUSTRIES.find((i) => i.id === p.brief.industry)?.label ?? "";
 
   function answerOf(t: Turn): string {
-    if (skipped.has(t.id)) return t.id === "situation" ? "그 밖의 홍보" : t.id === "event" ? "그 밖의 이벤트" : t.id === "content" && auto.on ? (auto.request ?? "알아서 정해 주세요") : "따로 없어요";
+    if (skipped.has(t.id)) return t.id === "situation" ? "그 밖의 홍보" : t.id === "event" ? "그 밖의 이벤트" : t.id === "content" && auto.on ? (auto.request ?? "알아서 정해 주세요") : t.id === "content" && webAsk ? webAsk : "따로 없어요";
     if ("extra" in t) return p.brief.extra[t.extra.key] ?? "";
     switch (t.id) {
       case "content":
@@ -501,6 +488,8 @@ export function CreateChat(p: Props) {
         return sit?.label ?? "";
       case "photo":
         return `사진 ${p.photos.length}장`;
+      case "price":
+        return priceText(p.shop.menus[0]?.price ?? "");
       case "name":
         return p.shop.name;
       case "confirm":
@@ -568,9 +557,9 @@ export function CreateChat(p: Props) {
   const leftWords = cur.id === "content" && !autoAsk ? fillOf(p.brief.situation).words.filter((w) => draft.includes(w)) : [];
   const canSend = autoAsk ? Boolean(draft.trim()) : cur.id === "content" ? Boolean(draft.trim()) || optional : Boolean(draft.trim());
   const webHolder: Partial<Record<TurnId, string>> = { item: "예) 겨울 니트 · 가디건", benefit: `예) ${benefitExample(p.brief.situation)}`, period: "예) 12월 1일 ~ 12월 7일", cond: "예) 5만 원 이상 구매 시" };
-  const placeholder = autoAsk ? autoAsk.placeholder : "extra" in cur ? cur.extra.placeholder : cur.id === "name" ? (p.personal ? "예) 김지은 · 활동명" : web ? "예) 니트공방" : `예) ${ex.name}`) : cur.id === "content" ? "알릴 내용" : (webHolder[cur.id] ?? "");
-  const form = web ? formFor(undefined, "") : formFor(sit, p.brief.industry);
   const menuEx = web ? { name: "겨울 니트", price: "39,000" } : menuExample(p.brief.situation, p.brief.industry, p.purpose);
+  const placeholder = autoAsk ? autoAsk.placeholder : "extra" in cur ? cur.extra.placeholder : cur.id === "price" ? `예) ${menuEx.price}` : cur.id === "name" ? (p.personal ? "예) 김지은 · 활동명" : web ? "예) 니트공방" : `예) ${ex.name}`) : cur.id === "content" ? "알릴 내용" : (webHolder[cur.id] ?? "");
+  const form = web ? formFor(undefined, "") : formFor(sit, p.brief.industry);
   const setMenu = (i: number, patch: Partial<MenuItem>) => {
     p.onShop({ menus: p.shop.menus.map((m, j) => (j === i ? { ...m, ...patch } : m)) });
     // 첫 줄이 알릴 내용에서 옮겨 온 메뉴면 글의 같은 낱말도 (P-023 한 곳으로 묶기 — 손님이 따로 적은 줄이면 글은 그대로)
@@ -608,6 +597,7 @@ export function CreateChat(p: Props) {
       });
   const pickGoods = (id: string) => {
     setGoodsTouched(true);
+    setGoodsSwap(null);
     p.onSize(id);
   };
   const previewGood = rowGoods.find((g) => g.id === preview);
@@ -682,7 +672,13 @@ export function CreateChat(p: Props) {
         </div>
   );
   const toggleRow = (k: string) => setOpenRow((v) => (v === k ? null : k));
-  const setExtra = (key: string, v: string) => p.onBrief({ extra: { ...p.brief.extra, [key]: v } });
+  /** 상황 칸: 알릴 내용과 묶인 날짜 · 인원이면 글의 같은 낱말도 (P-029 A 4 — 확인 카드에서 고쳐도) */
+  const setExtra = (key: string, v: string) => {
+    const x = form.extras.find((f) => f.key === key);
+    const k = x ? boundOf(x) : null;
+    if (k) editBound(k, p.brief.extra[key] ?? "", v);
+    p.onBrief({ extra: { ...p.brief.extra, [key]: v } });
+  };
   const cardRows: { key: string; label: string; value: string; onClick: () => void; open?: boolean; body?: ReactNode }[] = [
     { key: "goods", label: "만들 것", value: goodName, onClick: () => setSheet("goods") },
     ...(web
@@ -791,9 +787,10 @@ export function CreateChat(p: Props) {
               }}
               onKeyDown={onKey}
               rows={start ? 3 : !autoAsk && (cur.id === "content" || ("extra" in cur && cur.extra.lines)) ? 2 : 1}
-              maxLength={cur.id === "name" ? 40 : "extra" in cur ? 200 : webText ? WEB_MAX[cur.id as keyof typeof WEB_MAX] : 800}
+              maxLength={cur.id === "name" ? 40 : cur.id === "price" ? 12 : "extra" in cur ? 200 : webText ? WEB_MAX[cur.id as keyof typeof WEB_MAX] : 800}
+              inputMode={cur.id === "price" && !autoAsk ? "numeric" : undefined}
               placeholder={placeholder}
-              aria-label={autoAsk ? autoAsk.ask : "extra" in cur ? cur.extra.label : cur.id === "name" ? (p.personal ? "이름·활동명" : "가게 이름") : webText ? WEB_LABEL[cur.id as keyof typeof WEB_LABEL] : "알릴 내용"}
+              aria-label={autoAsk ? autoAsk.ask : "extra" in cur ? cur.extra.label : cur.id === "price" ? "원래 가격" : cur.id === "name" ? (p.personal ? "이름·활동명" : "가게 이름") : webText ? WEB_LABEL[cur.id as keyof typeof WEB_LABEL] : "알릴 내용"}
               aria-invalid={nudgeOn && cur.id === "content"}
               // 포커스는 입력창 테두리(ink)가 보여 준다 — 전역 :focus-visible 주황 외곽선이 겹치지 않게
               style={{ outline: "none" }}
@@ -900,6 +897,17 @@ export function CreateChat(p: Props) {
                           <Icon name="edit" className="mt-0.5 h-4 w-4 shrink-0 text-muted" />
                         </button>
                       </div>
+                      {/* 홍보에 맞춰 바꾼 상품 — 말없이 바꾸지 않고 바뀐 모양 + 되돌리기 (P-029 A 5, 설명 문장 없이 오타 확인과 같은 짜임) */}
+                      {t.id === "situation" && goodsSwap && p.size === goodsSwap.to && (
+                        <div className="mt-2 flex flex-wrap items-center justify-end gap-2">
+                          <p className="text-sm text-muted">
+                            <span className="line-through">{goodLabel(goodsSwap.from, p.personal)}</span> → <span className="font-semibold text-ink">{goodLabel(goodsSwap.to, p.personal)}</span>
+                          </p>
+                          <Chip on={false} onClick={() => pickGoods(goodsSwap.from)}>
+                            {`${goodLabel(goodsSwap.from, p.personal)}로 두기`}
+                          </Chip>
+                        </div>
+                      )}
                     </li>
                   );
                 })}
@@ -955,6 +963,9 @@ export function CreateChat(p: Props) {
                     좋아요
                   </Chip>
                   <Chip on={false} onClick={() => {
+                      // 손님 글을 지우거나 예시로 바꾸지 않고 그대로 둔다 (P-029 A 3) — 고쳐 보낸 글은 부탁 글로 보지 않음
+                      setSeed(auto.request ?? null);
+                      setOwnWords(true);
                       stopAuto();
                       setEditing("content");
                     }}>
@@ -1121,6 +1132,29 @@ export function CreateChat(p: Props) {
                       그 밖의 이벤트
                     </Chip>
                   </div>
+                </div>
+              )}
+
+              {/* 마이페이지 가게 이름 확인 (P-029 A 1): 맞으면 그대로, 아니면 입력창에 새 이름 */}
+              {cur.id === "name" && !nameOk && (
+                <div className="mt-6">
+                  <Chip on={false} onClick={() => {
+                      setNameConfirmed(true);
+                      done();
+                    }}>
+                    맞아요
+                  </Chip>
+                </div>
+              )}
+              {/* 원래 가격 (P-029 A 2): 모르면 넘김 */}
+              {cur.id === "price" && (
+                <div className="mt-6">
+                  <Chip on={false} onClick={() => {
+                      skip("price");
+                      done();
+                    }}>
+                    따로 없어요
+                  </Chip>
                 </div>
               )}
 

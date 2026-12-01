@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { carryFrom, mergeCarry, priceText, syncContent } from "./carryOver";
+import { carryFrom, mergeCarry, priceText, rebind, syncContent } from "./carryOver";
 import { formFor, situationById } from "../situations";
 
 const form = (id: string) => formFor(situationById(id), situationById(id)?.industry ?? "");
@@ -54,5 +54,29 @@ describe("같은 것을 두 번 묻지 않기 (carryOver)", () => {
     expect(syncContent("쯔유 오뎅탕 새로 나왔어요", "쯔유 오뎅탕", "어묵탕")).toBe("어묵탕 새로 나왔어요");
     expect(syncContent("글에 없는 값", "7,000원", "6,500원")).toBe("글에 없는 값");
     expect(priceText("8500")).toBe("8,500원");
+  });
+});
+
+/** P-029 A 2 · 4 (2026-12-01 손님 시험) */
+describe("할인 금액 · 칸을 고칠 때 글도 (P-029 A)", () => {
+  it("'N원 할인 · 쿠폰 · 적립'은 파는 가격이 아니라 혜택", () => {
+    const c = carryFrom(undefined, "김치찌개 9,000원 3,000원 할인");
+    expect(c).toMatchObject({ menuName: "김치찌개", price: "9000", priceText: "9,000원", benefit: "3,000원 할인" });
+    expect(carryFrom(undefined, "아메리카노 2,000원 할인 쿠폰")).toMatchObject({ benefit: "2,000원 할인 쿠폰" });
+    expect(carryFrom(undefined, "아메리카노 2,000원 할인 쿠폰").price).toBeUndefined();
+    expect(carryFrom(undefined, "5,000원 적립").price).toBeUndefined();
+  });
+
+  it("가격 칸을 한 글자씩 고쳐도(8,000 → 7,500) 글의 가격이 따라간다", () => {
+    let content = "김치찌개 8,000원 새로 나왔어요";
+    let b: { value: string; text: string } | undefined = { value: "8000", text: "8,000원" };
+    let cur = "8000";
+    for (const v of ["800", "80", "8", "", "7", "75", "750", "7500"]) {
+      const r = rebind(b, cur, v, content, priceText);
+      content = r.content;
+      b = r.bound;
+      cur = v;
+    }
+    expect(content).toBe("김치찌개 7,500원 새로 나왔어요");
   });
 });

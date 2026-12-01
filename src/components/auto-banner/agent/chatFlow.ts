@@ -12,7 +12,7 @@ import { isWebEventId } from "../webEvents";
  * 그래서 "이어서 만들기"(P-013 ②)는 저장된 주문서만으로 멈춘 차례부터 열리고, 가입 질문에서 고른 업종 · 마이페이지 가게 이름은 묻지 않고 넘어간다.
  * 글 칸은 입력창에서 보내야 주문서에 들어가서(보내기 전에는 입력창만 바뀜) 적는 도중에 차례가 넘어가지 않는다.
  */
-export type TurnId = "content" | "industry" | "situation" | "photo" | "name" | "confirm" | WebTurnId | `extra:${string}`;
+export type TurnId = "content" | "industry" | "situation" | "photo" | "price" | "name" | "confirm" | WebTurnId | `extra:${string}`;
 /** 웹배너 차례 (P-028 C): 올릴 곳 · 파는 상품 · 이벤트 · 혜택 · 기간 · 조건 */
 export type WebTurnId = "place" | "item" | "event" | "benefit" | "period" | "cond";
 export type Turn = { id: Exclude<TurnId, `extra:${string}`> } | { id: `extra:${string}`; extra: SituationExtra };
@@ -25,6 +25,13 @@ export type ChatState = {
   /** 웹배너 혜택 · 기간 (가게 칸 benefit · period) */
   offer?: { benefit: string; period: string };
   name: string;
+  /**
+   * 가게 이름을 손님이 이 대화에서 정했나 (P-029 A 1): false = 마이페이지에서 미리 채운 이름 그대로 → 넘기지 않고 "○○ 맞나요?"로 묻는다.
+   * 없으면 정한 것으로 본다.
+   */
+  nameOk?: boolean;
+  /** 메뉴 칸 첫 줄 (할인 홍보의 원래 가격을 물을 때) */
+  menu?: { name: string; price: string };
   photoCount: number;
   /** 손님이 "따로 없어요" · "그 밖의 홍보"로 넘긴 차례 (이 화면에서만) */
   skipped: ReadonlySet<TurnId>;
@@ -39,7 +46,17 @@ export function contentOptional(b: ChatState["brief"]): boolean {
   return requiredExtras(b).length > 0;
 }
 
-/** 이 주문에서 묻는 차례 (순서대로). 가게 = 알릴 내용 → 업종 → 상황 → (사람 소개) 사진 → 상황 칸 → 가게 이름 → 확인, 개인 = 알릴 내용 → 이름 → 확인 */
+/** 할인 혜택인가 ("3,000원 할인" · "20%" · "반값") — 그러면 원래 가격이 있어야 포스터에 할인이 읽힌다 */
+const DISCOUNT = /할인|%|반값|세일/;
+/**
+ * 원래 가격을 물을 차례인가 (P-029 A 2, 2026-12-01 손님 시험: 할인 금액만 적으면 가격 칸이 빈 채 만들어짐).
+ * 메뉴 칸이 있는 홍보 · 메뉴 이름이 있음 · 혜택이 할인일 때 — 가격이 이미 있으면 채운 차례로 지나간다.
+ */
+function asksPrice(s: ChatState): boolean {
+  return Boolean(formFor(situationById(s.brief.situation), s.brief.industry).menus) && Boolean(s.menu?.name.trim()) && DISCOUNT.test(s.offer?.benefit ?? "");
+}
+
+/** 이 주문에서 묻는 차례 (순서대로). 가게 = 알릴 내용 → 업종 → 상황 → (사람 소개) 사진 → 상황 칸 → (할인이면) 원래 가격 → 가게 이름 → 확인, 개인 = 알릴 내용 → 이름 → 확인 */
 export function chatTurns(s: ChatState): Turn[] {
   // 웹배너 = 알릴 내용 → 올릴 곳 → 파는 상품 → 이벤트 → 혜택 → 기간 → 조건 → 상품 사진 → 이름 → 확인 (가게 · 개인 탭 같음, 2026-12-01 팀장 P-028 C)
   if (s.web) return (["content", "place", "item", "event", "benefit", "period", "cond", "photo", "name", "confirm"] as const).map((id) => ({ id }));
@@ -52,6 +69,7 @@ export function chatTurns(s: ChatState): Turn[] {
     { id: "situation" },
     ...(sit?.photoRequired ? [{ id: "photo" as const }] : []),
     ...extras.map((x) => ({ id: `extra:${x.key}` as const, extra: x })),
+    ...(asksPrice(s) ? [{ id: "price" as const }] : []),
     { id: "name" },
     { id: "confirm" },
   ];
@@ -70,8 +88,10 @@ export function turnFilled(t: Turn, s: ChatState): boolean {
       return Boolean(s.brief.situation);
     case "photo":
       return s.photoCount > 0;
+    case "price":
+      return Boolean(s.menu?.price.trim());
     case "name":
-      return Boolean(s.name.trim());
+      return Boolean(s.name.trim()) && s.nameOk !== false;
     case "confirm":
       return false;
     case "place":
@@ -109,7 +129,10 @@ export function askOf(t: Turn, s: ChatState): string {
       return "어떤 홍보인가요?";
     case "photo":
       return s.web ? "상품 사진이 있나요?" : "소개할 분 사진을 넣어 주세요";
+    case "price":
+      return `${s.menu?.name.trim() ?? ""} 원래 가격은 얼마인가요?`.trim();
     case "name":
+      if (s.name.trim() && s.nameOk === false) return `${s.name.trim()} 맞나요?`;
       return s.personal ? "이름이나 활동명은 무엇인가요?" : "가게 이름은 무엇인가요?";
     case "confirm":
       return "이 내용으로 만들까요?";

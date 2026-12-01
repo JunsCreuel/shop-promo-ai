@@ -42,7 +42,8 @@ describe("문답 칸 검사 (understandCheck)", () => {
     expect(t).toContain("food-open");
     expect(t).toContain("openDate=오픈 날짜(날짜)");
     expect(t).toContain("# cafe");
-    expect(candidateTable("fitness")).not.toContain("# food");
+    // 업종을 알아도 다른 업종 표를 준다 (P-029 A 1 — 글에 다른 업종이 적히면 글이 이김)
+    expect(candidateTable("fitness").startsWith("# fitness")).toBe(true);
   });
 });
 
@@ -59,5 +60,19 @@ describe("부탁 글 · 만들 것 (운영 시험)", () => {
     expect(isRequest("12월 1일 오픈하는 쯔위 오뎅바예요. 오픈 이벤트 포스터 만들고 싶어, 오뎅탕 2,000원")).toBe(true);
     expect(isRequest("알아서 해줘")).toBe(true);
     expect(isRequest("겨울 한정 굴국밥 11,000원")).toBe(false);
+  });
+});
+
+/** P-029 A 1 (2026-12-01 손님 시험): 업종이 정해져 있어도 글에 다른 업종이 분명하면 글이 이긴다 */
+describe("글에서 읽은 업종 (P-029 A)", () => {
+  it("글 AI 에게는 늘 열린 업종 전부를 보여 준다 (지금 업종이 먼저)", () => {
+    const t = candidateTable("cafe");
+    expect(t.indexOf("# cafe")).toBe(0);
+    expect(t).toContain("# fitness");
+    expect(t).toContain("fitness-pt");
+  });
+  it("글에 그 업종 낱말이 있으면 업종 · 상황을 바꾼다", () => {
+    const u = checkUnderstood(raw({ industry: "fitness", situation: "fitness-pt" }), "PT 10회 등록하면 2회 더 드려요", { industry: "cafe", situation: "cafe-new" });
+    expect(u).toMatchObject({ industry: "fitness", situation: "fitness-pt" });
   });
 });

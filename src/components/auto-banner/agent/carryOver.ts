@@ -30,6 +30,8 @@ const PERCENT = /\d{1,2}\s*%(?:\s*할인)?/;
 const PRICE_ONE = String.raw`(?:\d{1,3}(?:,\d{3})+|\d+)\s*원`;
 const PERCENT_ONE = String.raw`\d{1,2}\s*%`;
 const PEOPLE = /\d+\s*명/;
+/** 금액 바로 뒤 혜택 낱말 ("3,000원 할인 쿠폰") */
+const PERK_AFTER = /^\s*(?:할인|쿠폰|적립|캐시백|페이백)(?:\s*(?:쿠폰|적립|혜택))*/;
 const esc = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 const digits = (s: string) => s.replace(/[^\d]/g, "");
 
@@ -89,7 +91,12 @@ export function carryFrom(situationId: string | undefined, content: string): Car
     return out;
   }
   // 틀과 다르게 적은 글: 낱말 꼴로만 찾는다
-  const prices = Array.from(text.matchAll(PRICE));
+  // "3,000원 할인 · 2,000원 쿠폰 · 5,000원 적립"은 파는 가격이 아니라 혜택 (P-029 A 2, 2026-12-01 손님 시험: 할인액이 메뉴 가격 칸에 들어갔음)
+  const perkOf = (m: RegExpMatchArray) => PERK_AFTER.exec(text.slice((m.index ?? 0) + m[0].length))?.[0];
+  const all = Array.from(text.matchAll(PRICE));
+  const perk = all.find((m) => perkOf(m));
+  if (perk) out.benefit = `${perk[0]}${perkOf(perk)}`.replace(/\s+/g, " ").trim();
+  const prices = all.filter((m) => !perkOf(m));
   if (prices.length) {
     const last = prices[prices.length - 1];
     out.priceText = last[0];
@@ -102,7 +109,7 @@ export function carryFrom(situationId: string | undefined, content: string): Car
   const date = DATE.exec(text);
   if (date) out.date = date[0];
   const pct = PERCENT.exec(text);
-  if (pct) out.benefit = pct[0];
+  if (pct && !out.benefit) out.benefit = pct[0];
   const people = PEOPLE.exec(text);
   if (people) out.people = people[0];
   return out;
@@ -161,6 +168,19 @@ export function mergeCarry(c: Carry, prev: Carry, shop: Pick<ShopInput, "menus" 
 export function syncContent(content: string, before: string | undefined, after: string): string {
   if (!before || !after.trim() || before === after || !content.includes(before)) return content;
   return content.replace(before, after);
+}
+
+/** 묶인 칸 하나 (칸 값 · 글 속 낱말) */
+export type BoundPair = { value: string; text: string };
+/**
+ * 묶인 칸을 고친 뒤: 글의 같은 낱말을 바꾸고 새 묶음을 돌려준다. cur = 고치기 전 칸 값 (옮겨 온 값 그대로일 때만), toText = 칸 값 → 글 꼴.
+ * 칸을 비우면 값만 따라가고 글 속 낱말은 남겨 둔다 (다시 적으면 그 자리를 바꿈).
+ */
+export function rebind(b: BoundPair | undefined, cur: string, value: string, content: string, toText: (v: string) => string = (v) => v): { content: string; bound: BoundPair | undefined } {
+  if (!b || b.value !== cur) return { content, bound: b };
+  const t = toText(value);
+  const next = t.trim() ? syncContent(content, b.text, t) : content;
+  return { content: next, bound: next !== content ? { value, text: t } : { ...b, value } };
 }
 
 /** 글 속에서 그 가격이 적힌 그대로 ("8000" → 글의 "8,000원"), 없으면 undefined — 칸과 글을 묶을 때 */

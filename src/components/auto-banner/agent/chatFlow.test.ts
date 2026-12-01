@@ -104,3 +104,22 @@ describe("만들기 첫 화면 예시 문장 카드 (P-020 A)", () => {
     expect(rows.every((r) => r.situation.industry === "cafe" && r.text.length > 0)).toBe(true);
   });
 });
+
+/** P-029 A (2026-12-01 손님 시험) */
+describe("가게 이름 확인 · 원래 가격 (P-029 A)", () => {
+  const ready = { ...base, brief: { ...base.brief, industry: "food" as const, situation: "food-new", content: "쯔유 오뎅탕" } };
+  it("마이페이지 가게 이름은 바로 넘기지 않고 '○○ 맞나요?'로 묻는다", () => {
+    const s = { ...ready, name: "든든 국밥", nameOk: false };
+    expect(at(s)).toBe("name");
+    expect(askOf({ id: "name" }, s)).toBe("든든 국밥 맞나요?");
+    expect(at({ ...s, nameOk: true })).toBe("confirm");
+  });
+  it("할인 홍보인데 메뉴 가격이 비면 원래 가격을 묻는다", () => {
+    const s = { ...ready, name: "든든 국밥", brief: { ...ready.brief, situation: "food-sale" }, offer: { benefit: "3,000원 할인", period: "" }, menu: { name: "김치찌개", price: "" } };
+    expect(at(s)).toBe("price");
+    expect(askOf({ id: "price" }, s)).toBe("김치찌개 원래 가격은 얼마인가요?");
+    expect(at({ ...s, menu: { name: "김치찌개", price: "9000" } })).toBe("confirm");
+    // 할인이 아니면 묻지 않음
+    expect(at({ ...s, offer: { benefit: "음료 증정", period: "" } })).toBe("confirm");
+  });
+});
