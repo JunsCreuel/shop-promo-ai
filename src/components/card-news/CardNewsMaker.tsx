@@ -91,7 +91,10 @@ export default function CardNewsMaker({ initialTopic = "" }: { initialShop?: str
   const [rewriting, setRewriting] = useState(-1);
   const endRef = useRef<HTMLDivElement>(null);
 
-  useEffect(() => endRef.current?.scrollIntoView({ behavior: "smooth", block: "end" }), [msgs, ask, pages.length, shots.length]);
+  // scrollIntoView 가 값을 돌려주는 브라우저가 있어(크롬 새 판) 효과가 그 값을 정리 함수로 부르다 화면이 멈췄음 — 중괄호로 아무것도 돌려주지 않게
+  useEffect(() => {
+    endRef.current?.scrollIntoView({ behavior: "smooth", block: "end" });
+  }, [msgs, ask, pages.length, shots.length]);
 
   const say = (who: Msg["who"], text: string) => setMsgs((m) => [...m, { who, text }]);
   const fail = (e: unknown) => say("bot", e instanceof Error ? e.message : String(e));
