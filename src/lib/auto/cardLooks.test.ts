@@ -34,7 +34,7 @@ describe("카드뉴스 새 엔진 짜임 (정보형)", () => {
     expect(inner).toMatch(/This page has its own photograph, different from the cover/);
     expect(cover).not.toMatch(/This page has its own photograph/);
     expect(summary).toMatch(/"저장해 두고 다음에 써 보세요" in one soft accent color/);
-    expect(fullPrompt({ ...base, look: "cnshop", texts: ["온기 식당", "매일 아침 사골을 끓여요"] })).toMatch(/shop name "온기 식당"[\s\S]*no discount, no coupon/);
+    expect(fullPrompt({ ...base, look: "cnshop", texts: ["온기 식당", "매일 아침 사골을 끓여요"] })).toMatch(/shop name "온기 식당"[\s\S]*appears exactly once[\s\S]*No hashtags[\s\S]*no discount, no coupon/);
   });
   it("홍보 말이 아닌 카드뉴스 첫 줄 · 쿠폰 · 가격표 · 할인 배지 · 이벤트 라벨 금지", () => {
     const p = fullPrompt({ ...base, texts, look: "cncover" });
