@@ -16,6 +16,8 @@ export type ChatGood = {
   cleanFor?: Partial<Record<IndustryId | "default", string>>;
   /** 맞는 그림이 없을 때 보이는 비율 칸 (Tailwind aspect) */
   aspect: string;
+  /** 견본이 업종과 상관없음 (온라인 판매자 웹배너) — 개인 탭에도 보임 */
+  anyIndustry?: true;
   /** 이 업종을 고르면 숨김 */
   hideFor?: readonly IndustryId[];
   soon?: boolean;
@@ -25,7 +27,8 @@ export const CHAT_GOODS: readonly ChatGood[] = [
   // 2026-11-25 컨설팅 P0-4: 바로 받는 파일은 화면용 크기라 실제 비율만
   { id: "a2", name: "포스터", spec: "세로 3:4", thumb: "/create/looks/food/bleed.webp", thumbFor: { food: "/create/looks/food/darktable.webp", cafe: "/create/looks/cafe/studio.webp", fitness: "/create/looks/fitness/promolist.webp" }, cleanFor: { default: "/create/looks/food/darktable.webp", food: "/create/looks/food/darktable.webp", cafe: "/create/looks/cafe/riso.webp" }, aspect: "aspect-[3/4]" },
   { id: "a4", name: "전단지", spec: "A4 · 210 × 297mm", thumb: "/create/situations/cafe-order.webp", thumbFor: { food: "/create/situations/food-sale.webp", cafe: "/create/situations/cafe-order.webp", fitness: "/create/looks/fitness/promoband.webp" }, cleanFor: { food: "/create/looks/food/retro.webp" }, aspect: "aspect-[210/297]" },
-  { id: "web", name: "웹 광고배너", spec: "가로 16:9", thumb: "/create/goods/web-cafe.webp", thumbFor: { food: "/create/goods/web-food.webp", cafe: "/create/goods/web-cafe.webp", fitness: "/create/goods/web-fitness.webp" }, aspect: "aspect-video" },
+  // 웹배너 = 온라인 판매자 · 이벤트 견본 (P-027 포스터 디자인팀 30b8ca4, 예전 헬스 웹배너 견본 대신 — 대표 "웹배너는 이벤트, 온라인 사업자, 쇼핑몰 광고")
+  { id: "web", name: "웹 광고배너", spec: "가로 16:9", thumb: "/create/web/sale-wbcenter.webp", aspect: "aspect-video", anyIndustry: true },
   { id: "sns", name: "인스타 피드", spec: "1:1 · 4:5", thumb: "/create/goods/sns-food.webp", thumbFor: { food: "/create/goods/sns-food.webp", cafe: "/create/goods/sns-cafe.webp", fitness: "/create/goods/sns-fitness.webp" }, aspect: "aspect-square" },
   // 블로그 사진은 준비 중 (2026-11-28 대표 "블로그 포스팅은 추후 업데이팅, 블로그 글 자동작성부터 사진 자동생성까지 한 번에 묶어서") — /create/blog · /create/blog-photos 화면은 그대로, 입구만 닫음
   { id: "blogphoto", name: "블로그 사진", spec: "정보성 글 · 사진 3~6장", thumb: "/create/goods/blogphoto-latte.webp", thumbFor: { food: "/create/goods/blogphoto-food-stew.webp", fitness: "/create/goods/blogphoto-fitness-dumbbell.webp" }, aspect: "aspect-[4/3]", soon: true },
@@ -51,8 +54,8 @@ export const PERSONAL_SIZES: readonly string[] = ["blogphoto", "web", "sns", "sn
 
 /** 상품 칸 견본: 그 업종 그림 → 칭찬 줄이 있으면 같은 업종의 깨끗한 그림 → 그것도 없으면 "" (비율 칸만) */
 export function goodThumb(g: ChatGood, industry: IndustryId | "", personal = false): string {
-  // 개인 탭 = 업종 견본(음식점 · 카페 · 헬스)과 관계없음 → 비움 (P-028 2026-12-01 대표 "개인으로 바꾸고 들어갔을 때 관계없는 레퍼런스들은 일단 다 빼")
-  if (personal) return "";
+  // 개인 탭 = 업종 견본(음식점 · 카페 · 헬스)과 관계없음 → 비움 (P-028 2026-12-01 대표 "개인으로 바꾸고 들어갔을 때 관계없는 레퍼런스들은 일단 다 빼"), 업종과 상관없는 견본만
+  if (personal && !g.anyIndustry) return "";
   const first = (industry && g.thumbFor?.[industry]) || g.thumb;
   if (cleanSample(first)) return first;
   const alt = g.cleanFor?.[industry || "default"];
@@ -65,7 +68,8 @@ export function goodThumb(g: ChatGood, industry: IndustryId | "", personal = fal
  */
 export const STARTER_GOODS: readonly string[] = ["a2", "a4", "web", "sns", "blogphoto"];
 
-type Preview = { src: string; industry: "food" | "cafe" | "fitness" };
+/** industry 없음 = 업종과 상관없는 견본 (온라인 판매자 웹배너) — 개인 탭에도 보임 */
+type Preview = { src: string; industry?: "food" | "cafe" | "fitness" };
 /**
  * 상품 아이콘 미리보기 (P-020 A, 대표 문서 2 "아이콘에 올리면 업종별 실제 결과물 3장"): 지금 있는 우리 결과물(가짜 가게) 중 칭찬 줄 없는 것만, 새로 그리지 않음 (그림 0장).
  * 2026-11-28 디자인·UX팀이 public/create 그림을 모두 열어 봄 — 칭찬 줄이 있는 것은 sampleCopy.ts PRAISE_SAMPLES 에 적고 여기 넣지 않는다.
@@ -90,7 +94,8 @@ const PREVIEWS: Readonly<Record<string, readonly Preview[]>> = {
     { src: "/create/situations/cafe-order.webp", industry: "cafe" },
     { src: "/create/looks/fitness/promoband.webp", industry: "fitness" },
   ],
-  web: [{ src: "/create/goods/web-fitness.webp", industry: "fitness" }],
+  // 웹배너 = 온라인 판매자 · 이벤트 견본 16:9 셋 (P-027 포스터 디자인팀 30b8ca4)
+  web: [{ src: "/create/web/sale-wbcenter.webp" }, { src: "/create/web/coupon-wbsplit.webp" }, { src: "/create/web/point-wbcenter.webp" }],
   sns: [
     { src: "/create/goods/cards-chicken.webp", industry: "food" },
     { src: "/create/goods/sns-cafe.webp", industry: "cafe" },
@@ -99,9 +104,10 @@ const PREVIEWS: Readonly<Record<string, readonly Preview[]>> = {
 
 /** 미리보기 그림: 고른 업종 그림이 앞, 업종을 모르면 음식점 · 카페 · 헬스가 고루 섞이게. 칭찬 줄 있는 그림은 거름 */
 export function goodPreviews(id: string, industry: IndustryId | "", n = 3, personal = false): string[] {
-  // 개인 탭 = 업종 견본(음식점 · 카페 · 헬스)과 관계없음 → 비움 (P-028 2026-12-01 대표 "개인으로 바꾸고 들어갔을 때 관계없는 레퍼런스들은 일단 다 빼")
-  if (personal) return [];
   const list = (PREVIEWS[id === "sns45" ? "sns" : id] ?? []).filter((x) => cleanSample(x.src));
+  // 업종과 상관없는 견본(웹배너)은 그대로 — 개인 탭은 이것만 (P-028 2026-12-01 대표 "개인으로 바꾸고 들어갔을 때 관계없는 레퍼런스들은 일단 다 빼")
+  const free = list.filter((x) => !x.industry);
+  if (personal || free.length === list.length) return free.slice(0, n).map((x) => x.src);
   const mine = list.filter((x) => x.industry === industry);
   const ordered = mine.length ? [...mine, ...list.filter((x) => x.industry !== industry)] : roundRobin(list);
   return ordered.slice(0, n).map((x) => x.src);

@@ -34,8 +34,10 @@ describe("칭찬 줄 있는 견본 (sampleCopy)", () => {
     expect(goodThumb(good("a2"), "fitness")).toBe("/create/looks/fitness/promolist.webp");
     expect(goodThumb(good("a2"), "")).toBe("/create/looks/food/bleed.webp");
     expect(goodThumb(good("a4"), "food")).toBe("/create/looks/food/retro.webp");
-    expect(goodThumb(good("web"), "cafe")).toBe("");
-    expect(goodThumb(good("web"), "fitness")).toBe("/create/goods/web-fitness.webp");
+    // 웹배너 = 온라인 판매자 · 이벤트 견본 (업종 상관없음, P-028 E 포스터 디자인팀 30b8ca4)
+    expect(goodThumb(good("web"), "cafe")).toBe("/create/web/sale-wbcenter.webp");
+    expect(goodThumb(good("web"), "fitness")).toBe("/create/web/sale-wbcenter.webp");
+    expect(goodPreviews("web", "food")).toEqual(["/create/web/sale-wbcenter.webp", "/create/web/coupon-wbsplit.webp", "/create/web/point-wbcenter.webp"]);
     expect(goodThumb(good("sns"), "food")).toBe("");
     expect(goodThumb(good("sns"), "fitness")).toBe("");
     expect(goodThumb(good("sns"), "cafe")).toBe("/create/goods/sns-cafe.webp");
@@ -145,9 +147,11 @@ describe("문장 든 견본은 미리보기 금지 (SENTENCE_SAMPLES)", () => {
 
 /** P-028 (2026-12-01 대표 "개인으로 바꾸고 홍보물 만들기 탭 들어갔을 때 뜨는 레퍼런스들 관계없는 것들은 일단 다 빼") */
 describe("개인 탭은 업종 견본 없음", () => {
-  it("상품 미리보기 · 상품 칸 · 디자인 목록 모두 비움 (짜임 그림만)", () => {
-    for (const id of [...STARTER_GOODS, "cards"]) expect(goodPreviews(id, "", 3, true), id).toEqual([]);
-    for (const g of CHAT_GOODS) expect(goodThumb(g, "", true), g.id).toBe("");
+  it("상품 미리보기 · 상품 칸 · 디자인 목록 모두 비움 (짜임 그림만) — 업종과 상관없는 웹배너 견본만 남음 (P-028 E)", () => {
+    for (const id of [...STARTER_GOODS, "cards"]) if (id !== "web") expect(goodPreviews(id, "", 3, true), id).toEqual([]);
+    expect(goodPreviews("web", "", 3, true)).toHaveLength(3);
+    for (const g of CHAT_GOODS) if (g.id !== "web") expect(goodThumb(g, "", true), g.id).toBe("");
+    expect(goodThumb(CHAT_GOODS.find((g) => g.id === "web")!, "", true)).toBe("/create/web/sale-wbcenter.webp");
     for (const look of lookChoices("")) for (const size of ["a2", "web", "sns"]) expect(sampleImage(look, "", size, true), `${look} ${size}`).toBeNull();
     // 가게 탭은 그대로
     expect(goodPreviews("a2", "").length).toBeGreaterThan(0);

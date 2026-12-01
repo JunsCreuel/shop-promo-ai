@@ -8,6 +8,7 @@ import { designHref } from "@/components/layout/designHref";
 import { LookGrid, nextLooks } from "./LookGrid";
 import { GOODS_TAB_NAME, anyChoices, cardTitle, galleryTabs, goodsTab, shopChoices, suggestionFor, tabCards, type GalleryCard, type GalleryGoods, type GalleryTab } from "./gallery";
 import { WEB_KEYS, isWebGoods, webChoices, webLooks } from "./webFlow";
+import { webPlaceById } from "../webPlaces";
 
 /**
  * 디자인 갤러리 (P-028 E, 2026-12-01 대표 Genspark Design 갤러리 캡처 "이런 식으로 세분화되어져 있잖아"): PC 오른쪽 판 · 휴대폰 아래 판이 같이 쓴다.
@@ -77,7 +78,7 @@ export function DesignGallery({
   const autoLooks = isWebGoods(size) ? webLooks([], maxLooks, brief.situation, place) : briefLooks([], maxLooks, industry, sit, size);
   const tabs = galleryTabs({ personal, mine: mine.length > 0, locked });
   const active: GalleryTab = tabs.includes(tab) ? tab : "rec";
-  const ctx = { size, industry, situation: brief.situation, personal, choicesFor, autoLooks };
+  const ctx = { size, industry, situation: brief.situation, personal, choicesFor, autoLooks, webDraw: webPlaceById(place)?.draw };
   const view = active === "mine" ? null : tabCards(active, ctx);
   const tabGoods: GalleryGoods | null = active === "mine" ? null : active === "rec" ? current : active;
   // 업종을 안 골랐으면 열린 업종 어디서든 고를 수 있는 디자인으로 센다 (음식점 견본 카드를 고른 것이 보이게 — 업종을 정하면 입력창 칩도 그 업종으로 거름)
@@ -168,7 +169,7 @@ export function DesignGallery({
                       <button type="button" onClick={() => pickCard(card)} aria-pressed={on} className="group block w-full min-w-0 text-left">
                         <span className={`relative block overflow-hidden rounded-print bg-white ${on ? "ring-2 ring-brand-500 ring-offset-2" : "ring-1 ring-line-soft group-hover:ring-ink"}`}>
                           {/* eslint-disable-next-line @next/next/no-img-element -- 우리가 만든 견본 (가짜 가게) */}
-                          <img src={card.src} alt="" loading="lazy" decoding="async" className={`block w-full object-cover ${card.ratio === "4:5" ? "aspect-[4/5]" : CARD_ASPECT[card.goods]}`} />
+                          <img src={card.src} alt="" loading="lazy" decoding="async" className={`block w-full object-cover ${card.ratio === "4:5" ? "aspect-[4/5]" : card.ratio === "21:9" ? "aspect-[21/9]" : CARD_ASPECT[card.goods]}`} />
                           {on && <Check />}
                         </span>
                         <CardText kind={GOODS_TAB_NAME[card.goods]} title={cardTitle(card)} />

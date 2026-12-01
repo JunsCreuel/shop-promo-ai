@@ -65,9 +65,10 @@ describe("탭 안 카드", () => {
   it("견본이 없는 디자인은 짜임 그림으로 (견본 있는 디자인은 빠짐) — 웹배너는 아직 짜임 그림만", () => {
     const { cards, sketches } = tabCards("a2", ctx({ industry: "food" }));
     for (const c of cards) expect(sketches).not.toContain(c.look);
+    // 웹배너 견본 6장 (30b8ca4): 틀 셋 모두 견본이 있어 짜임 그림 없음
     const web = tabCards("web", ctx({ size: "web" }));
-    expect(web.cards).toEqual([]);
-    expect(web.sketches).toEqual(["wbside", "wbcenter", "wbsplit"]);
+    expect(web.cards).toHaveLength(6);
+    expect(web.sketches).toEqual([]);
   });
   it("개인 탭은 업종 견본 없이 온라인 판매자 견본(업종 없음)만 — 쓰임 제목 = 이벤트 이름 (P-028 A · E)", () => {
     const r = tabCards("sns", ctx({ size: "sns", personal: true }));
@@ -77,6 +78,21 @@ describe("탭 안 카드", () => {
     expect(tabCards("a2", ctx({ size: "a2", personal: true })).cards).toEqual([]);
     // 업종을 고른 가게 탭에는 안 보임
     expect(tabCards("sns", ctx({ size: "sns", industry: "food" })).cards.some((c) => !c.industry)).toBe(false);
+  });
+});
+
+describe("웹배너 견본 · 올릴 곳", () => {
+  it("21:9 로 그리는 곳이면 21:9 견본만, 16:9 곳이면 16:9 견본만, 안 골랐으면 모두 (16:9 먼저)", () => {
+    expect(tabCards("web", ctx({ size: "web", webDraw: "21:9" })).cards.every((c) => c.ratio === "21:9")).toBe(true);
+    expect(tabCards("web", ctx({ size: "web", webDraw: "16:9" })).cards.some((c) => c.ratio === "21:9")).toBe(false);
+    expect(tabCards("web", ctx({ size: "web" })).cards[0].ratio).toBeUndefined();
+  });
+  it("개인 탭에도 웹배너 견본이 보이고, 이벤트 제안은 웹배너 카드에서 (이벤트가 비었을 때)", () => {
+    expect(tabCards("web", ctx({ size: "web", personal: true })).cards).toHaveLength(6);
+    const card = GALLERY.find((c) => c.goods === "web" && c.situation === "web-coupon")!;
+    expect(cardTitle(card)).toBe("쿠폰");
+    expect(suggestionFor(card, { industry: "", situation: "", personal: true })).toEqual({ situation: "web-coupon" });
+    expect(suggestionFor(card, { industry: "", situation: "web-sale", personal: false })).toBeNull();
   });
 });
 

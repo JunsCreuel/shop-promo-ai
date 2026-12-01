@@ -20,8 +20,8 @@ export type GalleryCard = {
   industry?: IndustryId;
   /** 가게 상황 id 또는 웹배너 이벤트 id */
   situation: string;
-  /** 그림 비율이 상품 기본과 다를 때 (인스타 피드 기본 1:1, 세로 4:5 견본) */
-  ratio?: "4:5";
+  /** 그림 비율이 상품 기본과 다를 때 (인스타 피드 기본 1:1 → 세로 4:5 견본, 웹배너 기본 16:9 → 21:9 견본) */
+  ratio?: "4:5" | "21:9";
 };
 export type GalleryTab = "mine" | "rec" | GalleryGoods;
 
@@ -79,8 +79,18 @@ const OTHER_SAMPLES: readonly GalleryCard[] = [
   { src: "/create/online/1plus1-block.webp", goods: "sns", look: "block", situation: "web-1plus1" },
   { src: "/create/online/attend-minimal.webp", goods: "sns", look: "minimal", situation: "web-attend" },
 ];
-/** 웹배너 견본 (16:9, 이벤트 id) — 포스터 디자인팀 시험 그림이 오면 { src, goods: "web", look: "wbside" …, situation: "web-sale" … } */
-const WEB_SAMPLES: readonly GalleryCard[] = [];
+/**
+ * 웹배너 견본 (포스터 디자인팀 30b8ca4, 가짜 가게 · 이벤트 표 webEvents · 칭찬 줄 · 문장 없음 확인). 업종 없음 → 개인 탭에도 보임.
+ * 21:9 견본은 21:9 로 그리는 올릴 곳(배달앱 가게 배너 · 카카오 · 쇼핑몰 PC 메인)을 고르면, 16:9 견본은 그 밖의 곳에서 (올릴 곳을 안 골랐으면 모두 — 16:9 가 먼저).
+ */
+const WEB_SAMPLES: readonly GalleryCard[] = [
+  { src: "/create/web/sale-wbcenter.webp", goods: "web", look: "wbcenter", situation: "web-sale" },
+  { src: "/create/web/coupon-wbsplit.webp", goods: "web", look: "wbsplit", situation: "web-coupon" },
+  { src: "/create/web/point-wbcenter.webp", goods: "web", look: "wbcenter", situation: "web-point" },
+  { src: "/create/web/brand-wbsplit.webp", goods: "web", look: "wbsplit", situation: "web-brand" },
+  { src: "/create/web/sale-wbside-21x9.webp", goods: "web", look: "wbside", situation: "web-sale", ratio: "21:9" },
+  { src: "/create/web/coupon-wbcenter-21x9.webp", goods: "web", look: "wbcenter", situation: "web-coupon", ratio: "21:9" },
+];
 
 function posterCards(): GalleryCard[] {
   const out: GalleryCard[] = [];
@@ -123,6 +133,8 @@ export type GalleryContext = {
   choicesFor: (goods: GalleryGoods, industry: IndustryId | "") => readonly CustomerLook[];
   /** "알아서"로 그릴 디자인 순서 (추천 탭 정렬) */
   autoLooks: readonly CustomerLook[];
+  /** 웹배너 올릴 곳이 그리는 비율 (webPlaces draw) — 고르면 그 비율 견본만 */
+  webDraw?: "16:9" | "21:9";
 };
 
 /**
@@ -136,7 +148,14 @@ export function tabCards(tab: Exclude<GalleryTab, "mine">, c: GalleryContext): {
   const goods = tab === "rec" ? goodsTab(c.size) : tab;
   if (!goods) return { cards: [], sketches: [] };
   const choices = c.choicesFor(goods, c.industry);
-  const all = GALLERY.filter((x) => x.goods === goods && (c.personal ? !x.industry : !c.industry || x.industry === c.industry) && (!x.look || c.choicesFor(goods, c.industry || x.industry || "").includes(x.look)));
+  const drawOf = (x: GalleryCard) => (x.ratio === "21:9" ? "21:9" : "16:9");
+  const all = GALLERY.filter(
+    (x) =>
+      x.goods === goods &&
+      (c.personal ? !x.industry : !c.industry || x.industry === c.industry) &&
+      (!x.look || c.choicesFor(goods, c.industry || x.industry || "").includes(x.look)) &&
+      (goods !== "web" || !c.webDraw || drawOf(x) === c.webDraw),
+  );
   const rank = (x: GalleryCard) => (c.situation && x.situation === c.situation ? 0 : 100) + (x.look && c.autoLooks.includes(x.look) ? c.autoLooks.indexOf(x.look) : 50);
   const sorted = all.map((x, i) => ({ x, i })).sort((a, b) => rank(a.x) - rank(b.x) || a.i - b.i).map((v) => v.x);
   if (tab === "rec") {
@@ -155,9 +174,9 @@ export function tabCards(tab: Exclude<GalleryTab, "mine">, c: GalleryContext): {
  * 업종이 비었거나, 같은 업종인데 홍보가 비었을 때만. 웹배너 이벤트는 이벤트가 비었을 때.
  */
 export function suggestionFor(card: GalleryCard, now: { industry: IndustryId | ""; situation: string; personal: boolean }): { industry?: IndustryId; situation: string } | null {
-  if (now.personal) return null;
-  // 이벤트 id 는 웹배너 주문에만 (인스타 피드 온라인 견본은 업종 · 홍보 없이 디자인만 — 피드 주문에 웹배너 이벤트 줄이 붙지 않게)
+  // 이벤트 id 는 웹배너 주문에만 (개인 탭도 웹배너는 이벤트를 물음). 인스타 피드 온라인 견본은 업종 · 홍보 없이 디자인만 — 피드 주문에 웹배너 이벤트 줄이 붙지 않게
   if (webEventById(card.situation)) return card.goods === "web" && !now.situation ? { situation: card.situation } : null;
+  if (now.personal) return null;
   if (!card.industry || !situationById(card.situation)) return null;
   if (!now.industry || (now.industry === card.industry && !now.situation)) return { industry: card.industry, situation: card.situation };
   return null;
