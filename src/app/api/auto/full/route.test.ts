@@ -260,7 +260,7 @@ describe("웹배너 이벤트", () => {
 
 /** P-027 올릴 곳 크기 (2026-12-01 대표 "추천대로" → 팀장 결정 1번: 21:9 를 그려 바탕색으로 이어 늘림) */
 describe("웹배너 올릴 곳 크기", () => {
-  const paidNow = { action: "redraw" as const, credits: 0, ticket: { id: TICKET, kind: "render" as const }, status: { plan: "starter", balance: 100, unlimited: false } };
+  const paidNow = { action: "redraw" as const, credits: 0, ticket: { id: TICKET, kind: "render" as const }, status: { plan: "starter" as const, balance: 100, unlimited: false } };
   it("카카오 광고 배너: 21:9 로 그리고(가장자리 비우는 줄) 960×300 으로 늘린 그림을 준다", async () => {
     vi.mocked(credits.chargeCredits).mockResolvedValue(paidNow);
     vi.mocked(widenMod.widenDataUrl).mockClear();
@@ -288,5 +288,11 @@ describe("웹배너 올릴 곳 크기", () => {
     expect(credits.chargeCredits).not.toHaveBeenCalled();
     expect(render.fullRender).not.toHaveBeenCalled();
   });
+  it("웹배너 이벤트 + 스티커는 컬러 블록으로 바꿔 그린다 (가게 상황이면 그대로)", async () => {
+    vi.mocked(credits.chargeCredits).mockResolvedValue(paidNow);
+    await POST(request({ look: "sticker", aspect: "1:1", situation: "web-coupon" }));
+    expect(vi.mocked(render.fullRender).mock.calls[0][0].look).toBe("block");
+    await POST(request({ look: "sticker", aspect: "1:1", situation: "cafe-stamp" }));
+    expect(vi.mocked(render.fullRender).mock.calls[1][0].look).toBe("sticker");
+  });
 });
-

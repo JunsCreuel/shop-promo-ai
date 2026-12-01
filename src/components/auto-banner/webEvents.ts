@@ -52,3 +52,9 @@ export function webEventLooks(id: string | undefined, n: number): (WebLook | (ty
   const all = [...new Set([...first, ...WEB_LOOKS, ...WEB_FALLBACK])];
   return all.slice(0, Math.max(0, n));
 }
+
+/**
+ * 이벤트에 안 맞아 대신 그리는 디자인 (2026-12-01 피드 시험: 스티커는 혜택 줄을 배지로 한 번 더 그리고 각도 글자 "+10°"가 샘 → 컬러 블록).
+ * 서버(/api/auto/full)가 web-… 이벤트면 바꿔 그린다. 화면 목록에서도 빼는 것이 먼저 (팀장 2026-12-01).
+ */
+export const WEB_EVENT_LOOK_SWAP: Readonly<Partial<Record<FullLook, FullLook>>> = { sticker: "block" };

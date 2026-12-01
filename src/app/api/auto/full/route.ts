@@ -15,7 +15,7 @@ import { DRAFT_LAYOUT_IDS, type DraftLayout } from "@/components/admin/fullDraft
 import { ALL_CUSTOMER_LOOKS, ITEM_LOOKS, LOOK_FAMILY, MERGE_BG_LOOKS } from "@/components/auto-banner/fullEngine";
 import { PHOTO_LOOKS } from "@/components/admin/fullDraft";
 import { situationById } from "@/components/auto-banner/situations";
-import { webEventHint } from "@/components/auto-banner/webEvents";
+import { WEB_EVENT_LOOK_SWAP, isWebEventId, webEventHint } from "@/components/auto-banner/webEvents";
 import { WEB_PLACES, placeAllows, placeRoom, webPlaceById } from "@/components/auto-banner/webPlaces";
 import { widenDataUrl } from "@/lib/auto/widen";
 import { INDUSTRIES, type IndustryId } from "@/components/auto-banner/brief";
@@ -160,6 +160,8 @@ export async function POST(request: Request) {
   try {
     if (user instanceof Error) throw user;
     const body = await readJson(request, bodySchema);
+    // 웹배너 이벤트에 안 맞는 디자인은 바꿔 그린다 (스티커 → 컬러 블록, webEvents WEB_EVENT_LOOK_SWAP)
+    if (isWebEventId(body.situation)) body.look = (WEB_EVENT_LOOK_SWAP[body.look] as typeof body.look | undefined) ?? body.look;
     if (!isImageConfigured()) return jsonError(503, "not_implemented", "그림 기능이 아직 연결되지 않았어요.");
     const sit = situationById(body.situation);
     // 사람 소개는 사장님 사진 필수 (지어낸 얼굴로 실제 사람을 소개하지 않게, 사용자 결정 2026-11-20)
