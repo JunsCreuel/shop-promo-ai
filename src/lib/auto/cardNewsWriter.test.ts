@@ -56,3 +56,13 @@ describe("카드뉴스 에이전트 글 단계 — 분야별 장 만들기", () 
     expect(strayNumber("8,000원", new Set(numbersIn("국밥 8,000원")))).toBe(false);
   });
 });
+
+describe("안쪽 장 수 (시험: 6장 골랐는데 4장)", () => {
+  it("전체 - 표지 - 요약(정보 · 비교) - 마무리(계정 또는 여행 · 맛집 · 제품)", async () => {
+    const { innerTarget } = await import("./cardNewsWriter");
+    expect(innerTarget("travel", 6, "")).toBe(4);
+    expect(innerTarget("info", 6, "")).toBe(4);
+    expect(innerTarget("info", 6, "@me")).toBe(3);
+    expect(innerTarget("compare", 4, "@me")).toBe(1);
+  });
+});

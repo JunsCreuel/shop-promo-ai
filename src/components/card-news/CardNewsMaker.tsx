@@ -26,26 +26,28 @@ type Shot = { status: "wait" | "drawing" | "done" | "error"; image?: string; tex
 const REAL_ONLY: readonly CardLookId[] = ["cnspot", "cnduo"];
 
 /** 올린 사진을 장에 차례로 나눠 준다: 표지(+ 콜라주 둘) → 이름표 줄 · 두 곳 장 → 나머지. 모자라면 사진 없이 */
+/**
+ * 올린 사진을 장에 나눠 준다 — 사용자는 다녀온 순서대로 올리므로 장소 장(이름표 줄 · 두 곳)에 올린 순서대로.
+ * 표지 · 요약 · 마무리는 첫 사진을 함께 쓰고(어둡게 깔림), 표지 콜라주는 장소 사진 중 둘. 사진이 모자란 장소 장은 사진 없이(글 중심).
+ * 시험(2026-12-01 강릉): 표지를 먼저 떼어 주니 안목해변 장에 숲길 사진 · 두 곳 장에 사진 하나 → 장소 순서대로로 고침.
+ */
 function assignPhotos(ps: Page[], n: number): Page[] {
   let k = 0;
   const take = () => (k < n ? k++ : -1);
-  const order = [...ps.keys()].sort((a, b) => Number(!REAL_ONLY.includes(ps[a].look) && a !== 0) - Number(!REAL_ONLY.includes(ps[b].look) && b !== 0) || a - b);
+  const mine = (i: number): Pick => (i >= 0 ? { kind: "mine", i } : { kind: "none" });
+  const shared: readonly CardLookId[] = ["cncover", "cnbigcover", "cnsummary", "cnshop", "cnclose"];
   const out = ps.map((p) => ({ ...p, photo: { kind: "none" } as Pick, extra: [] as number[] }));
-  for (const i of order) {
-    const p = out[i];
+  for (const p of out) {
+    if (shared.includes(p.look)) continue;
     if (p.look === "cnduo") {
-      const a = take();
-      const b = take();
-      p.extra = [a, b].filter((x) => x >= 0);
-      if (a >= 0) p.photo = { kind: "mine", i: a };
+      p.extra = [take(), take()].filter((x) => x >= 0);
+      p.photo = mine(n ? 0 : -1);
       continue;
     }
-    const j = take();
-    if (j >= 0) p.photo = { kind: "mine", i: j };
+    p.photo = mine(take());
   }
-  // 표지 콜라주 = 다른 장에 쓴 사진 중 둘 (새 사진을 쓰지 않음)
-  const used = out.flatMap((p) => (p.photo?.kind === "mine" ? [p.photo.i] : [])).filter((i) => i !== (out[0].photo?.kind === "mine" ? out[0].photo.i : -1));
-  if (out[0].look === "cnbigcover") out[0].extra = used.slice(0, 2);
+  for (const p of out) if (shared.includes(p.look)) p.photo = mine(n ? 0 : -1);
+  if (out[0]?.look === "cnbigcover") out[0].extra = [...Array(n).keys()].filter((i) => i !== 0).slice(0, 2);
   return out;
 }
 

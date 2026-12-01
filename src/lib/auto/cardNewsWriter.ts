@@ -251,13 +251,22 @@ export function toPages(w: WriteOut, ctx: { category: Category; topic: string; a
   return [cover, ...inner, ...summary, ...end];
 }
 
+/** 요약 장이 있는 분야 */
+const HAS_SUMMARY: Record<Category, boolean> = { info: true, travel: false, food: false, product: false, review: false, compare: true };
+/** 안쪽 장 수 = 전체 - 표지 - 요약 - 마무리 (최소 1) */
+export function innerTarget(category: Category, total: number, account: string): number {
+  const closing = Boolean(account.trim()) || BIG[category];
+  return Math.max(1, total - 1 - (HAS_SUMMARY[category] ? 1 : 0) - (closing ? 1 : 0));
+}
+
 export async function writeCardNews(input: { category: Category; topic: string; answers: Answers; account: string; pages: number }): Promise<CardPage[]> {
   const content = [
     `분야: ${CATEGORY_LABEL[input.category]}`,
     `장 구성: ${STRUCTURE[input.category]}`,
     `주제: ${input.topic}`,
     answersBlock(input.answers),
-    `전체 ${input.pages}장(표지 · 요약 · 마무리 포함)에 맞게 안쪽 장 수를 정해 주세요.`,
+    // 시험(2026-12-01 강릉 6장 고름 → 4장): 전체 장 수만 주니 안쪽 장을 적게 씀 → 안쪽 장 수를 정확히 준다
+    `안쪽 장(pages)은 정확히 ${innerTarget(input.category, input.pages, input.account)}장으로 써 주세요. 장소 · 메뉴 · 항목이 모자라면 팁 · 준비물 · 일정 · 알아 두면 좋은 것 장(kind list 또는 text)으로 채우고, 항목이 안쪽 장보다 많을 때만 두 곳을 한 장(kind duo)에 묶습니다.`,
   ].join("\n");
   let lastErr: unknown;
   for (let i = 0; i < 2; i++) {
