@@ -405,7 +405,8 @@ export async function composeInfoCard(look: CardLookId, texts: string[], photos:
       }
       const items = [t1, ...rest].filter(Boolean);
       const boxH = items.length * 70 + 60;
-      const by = Math.max(y + 50, H - boxH - 90);
+      // 사진 없는 체크 목록 장은 상자를 제목 바로 아래로 (시험: 가운데가 비어 보였음)
+      const by = main ? Math.max(y + 50, H - boxH - 90) : y + 70;
       g.fillStyle = "#fff";
       g.save();
       g.shadowColor = "rgba(0,0,0,0.08)";
