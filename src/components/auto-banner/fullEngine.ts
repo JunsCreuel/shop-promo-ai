@@ -236,21 +236,65 @@ export function headLines(title: string, max: number): string[] {
 /** 큰 제목 한 줄 최대 글자 (밑그림이 가장 긴 줄에 맞춰 글자를 줄이므로 넉넉히) */
 const HEAD_LINE_MAX = 18;
 
+/**
+ * 정가 → 판매가 ("9,000원 → 8,000원" · "9,000원에서 8,000원", P-029 B 2026-12-01 운영 국밥 포스터: 이 줄이 특징 줄에 글 그대로 들어가
+ * 정가가 줄 긋기 대신 화살표로, 8,000원이 큰 제목과 두 번 그려짐). 정가가 판매가보다 클 때만 (오른 가격은 다른 뜻이라 그대로).
+ */
+const PRICE_CUT = /(\d{1,3}(?:,\d{3})+|\d+)\s*원\s*(?:→|->|⇒|에서)\s*(\d{1,3}(?:,\d{3})+|\d+)\s*원/;
+const amount = (t: string) => Number(t.replace(/[^\d]/g, ""));
+export function priceCut(lines: readonly string[]): { was: string; now: string } | null {
+  for (const l of lines) {
+    const m = PRICE_CUT.exec(l);
+    if (m && amount(m[1]) > amount(m[2])) return { was: m[1], now: m[2] };
+  }
+  return null;
+}
+/** 뜻 없이 붙는 말 — 앞 두 낱말이 같은 줄 뒤에 이것만 남으면 같은 줄 ("오픈 기념 순대국밥" 다음 "오픈 기념 할인") */
+const BARE_TAIL = /^(?:할인|이벤트|행사|혜택|특가|진행|안내|중|세일)+$/;
+/** 줄의 첫 두 낱말 — 뒤에 빈 말만 남는 줄만 (다른 숫자 · 낱말이 있으면 다른 정보라 견주지 않음: "등록하면 PT 1회 무료" · "2회 무료") */
+function lead2(l: string): string {
+  const w = l.split(/[\s·]+/).map(squash).filter(Boolean);
+  return w.length >= 2 ? `${w[0]}|${w[1]}` : "";
+}
+const bareAfterLead = (l: string) => {
+  const w = l.split(/[\s·]+/).map(squash).filter(Boolean);
+  return w.length >= 3 && BARE_TAIL.test(w.slice(2).join(""));
+};
+
 /** 밑그림에 들어갈 글 (머리글 · 큰 제목 두 줄 · 특징 두 줄 · 가격 · 가게 이름). 가격은 첫 메뉴 가격, 없으면 혜택 */
-/** sit = 상황 칸에 적은 값 (situationText): 머리글과 특징 줄 앞자리에 그대로 넣어 글자 검사가 포스터에 있는지 확인하게 한다 (2026-11-20) */
+/** sit =상황 칸에 적은 값 (situationText): 머리글과 특징 줄 앞자리에 그대로 넣어 글자 검사가 포스터에 있는지 확인하게 한다 (2026-11-20) */
 export function draftFrom(shop: ShopInput, copy: AiCopy | null, title: string, sit?: SituationText | null): DraftInput {
   const priced = shop.menus.filter((m) => m.name.trim() && m.price.trim());
   // 메뉴가 둘 넘으면 가격 자리 대신 "이름 가격" 줄로 모두 (2026-11-20 메뉴판 예시: 메뉴 셋 중 첫 가격만 나옴)
   const menuLines = priced.length > 1 ? priced.slice(0, OWNER_LINES).map((m) => `${m.name.trim()} ${formatPrice(m.price)}`) : [];
   const menu = priced.length === 1 ? priced[0] : undefined;
   // 사장님 문장은 끝맺음만 이름꼴로 (P-026 2026-11-29 대표 "포스터에는 문장을 넣지 마") — 디자인·UX팀과 같은 posterLine.ts toPosterLine
-  const benefit = toPosterLine(shop.benefit.trim());
-  // 가격 자리 = 메뉴 하나면 그 가격, 메뉴가 없으면 혜택 (14자 안일 때만 — 길면 잘리지 않게 특징 줄로)
-  const price = menu ? formatPrice(menu.price) : menuLines.length ? "" : benefit.length <= 14 ? benefit : "";
+  // 정가 → 판매가 줄이 있으면 (P-029 B): 판매가는 가격 칸, 정가는 정가 칸(밑그림 · 그림 지시가 줄을 긋는다 — STRIKE_RULE), 줄에서는 그 금액 쌍을 뺀다
+  const cut = priceCut([title, shop.benefit, ...(copy?.subs ?? []), ...(copy?.points ?? [])]);
+  const strip = (l: string) =>
+    cut
+      ? l
+          .replace(new RegExp(PRICE_CUT.source, "g"), (m, a: string, b: string) => (amount(a) === amount(cut.was) && amount(b) === amount(cut.now) ? " " : m))
+          .replace(/\s{2,}/g, " ")
+          .replace(/^[\s,·:]+|[\s,·:]+$/g, "")
+      : l;
+  const benefit = toPosterLine(strip(shop.benefit.trim()));
+  // 가격 자리 = 메뉴 하나면 그 가격, 정가 → 판매가 줄이 있으면 판매가, 메뉴가 없으면 혜택 (14자 안일 때만 — 길면 잘리지 않게 특징 줄로)
+  const price = menu ? formatPrice(menu.price) : menuLines.length ? "" : cut ? formatPrice(cut.now) : benefit.length <= 14 ? benefit : "";
+  const was = cut && amount(price) === amount(cut.now) ? formatPrice(cut.was) : "";
+  // 가격 칸 · 정가 칸에 든 금액 — AI 특징 줄 · 큰 제목이 같은 금액을 다시 쓰면 뺀다 (같은 금액 두 번)
+  const shownAmounts = new Set(was ? [amount(price), amount(was)] : []);
+  const repeatsAmount = (l: string) => (l.match(/(?:\d{1,3}(?:,\d{3})+|\d+)\s*원/g) ?? []).some((t) => shownAmounts.has(amount(t)));
   // 사장님이 적은 줄 = 상황 칸 값 + 메뉴 여러 개 + 가격 자리에 못 들어간 혜택 + 기간 (2026-11-20 상황별 시험: 할인·기간이 포스터에서 빠짐) → 특징 줄 앞자리에 그대로
   // 특징 줄은 네 줄까지라 혜택·기간이 먼저 자리를 잡고 메뉴 줄이 남은 자리만 (2026-11-24 피부·헬스 시험: 메뉴 셋 + 혜택 + 기간 = 다섯 줄이라 기간이 잘려
   // 날짜가 포스터에서 빠짐, 큰 날짜가 엉뚱한 숫자를 키움). 정보 패널·격자 카탈로그는 메뉴를 이름·가격으로 따로 받으니 메뉴가 빠지지 않는다 (gridItems)
-  const headline = headLines(title.replace(/\\n/g, "\n").split("\n").map(toPosterLine).join("\n"), HEAD_LINE_MAX).join("\n");
+  // 정가 → 판매가를 가격 칸으로 옮겼으면 큰 제목의 그 금액 쌍 · 그 가격만 있는 줄은 뺀다 (P-029 B 큰 제목 "순대국밥 / 8,000원")
+  const headRows = title
+    .replace(/\\n/g, "\n")
+    .split("\n")
+    .map((l) => toPosterLine(strip(l)))
+    .filter((l) => !(/^[\d,\s원]+$/.test(l) && shownAmounts.has(amount(l))));
+  const headline = headLines(headRows.join("\n"), HEAD_LINE_MAX).join("\n");
   // 큰 제목에 이미 들어간 사장님 줄은 특징 줄에 다시 넣지 않는다 (2026-11-24 헤어 시험: 제목 "펌·염색 / 20% 할인" 바로 밑에 혜택 줄 "펌·염색 20% 할인"이 또,
   // 헬스 시험: 제목 "회원권 등록하면 / PT 1회 무료" + 혜택 줄 "등록하면 PT 1회 무료" → 글자 검사 "2번 나옴"으로 네 칸 모두 탈락)
   // 낱말 순서만 바꾼 줄도 (P-022 2026-11-29 "즈유": 제목 "오픈이벤트 오뎅탕 맛보기 / 2,000원" + 혜택 "오픈이벤트 맛보기 오뎅탕 2000원" → 2,000원이 두 번).
@@ -268,14 +312,28 @@ export function draftFrom(shop: ShopInput, copy: AiCopy | null, title: string, s
   const room = Math.max(1, OWNER_LINES - sitPts.length - tail.length);
   // 내가 쓴 문구의 부제 = 사장님이 확인한 글 → 특징 줄 맨 앞에 그대로 (2026-11-25 사진 먼저 시험: 밑그림이 부제를 받지 않아 "2인 한 냄비"가 포스터에서 빠졌고 글자 검사도 몰랐음)
   const ownSub = copy?.own ? copy.subs.map(toPosterLine).filter((s) => s && !inHead(s)) : [];
-  const own = [...ownSub, ...sitPts, ...menuLines.filter((l) => !inHead(l)).slice(0, room), ...tail].filter(Boolean).map((l) => l.slice(0, OWNER_LINE_MAX));
+  const ownAll = [...ownSub, ...sitPts, ...menuLines.filter((l) => !inHead(l)).slice(0, room), ...tail].filter(Boolean).map((l) => l.slice(0, OWNER_LINE_MAX));
+  // 앞 두 낱말이 같은 줄은 한 번만 (P-029 B "오픈 기념 순대국밥" · "오픈 기념 할인") — 부제 · 상황 칸 · 메뉴 줄은 빼지 않고, 혜택 · 기간 · AI 특징만
+  const leads = new Set(ownAll.filter((l) => !tail.includes(l)).map(lead2).filter(Boolean));
+  const own = ownAll.filter((l) => {
+    if (!tail.includes(l)) return true;
+    const k = lead2(l);
+    if (k && leads.has(k) && bareAfterLead(l)) return false;
+    if (k) leads.add(k);
+    return true;
+  });
   // AI 특징: 사장님 줄이나 앞 줄과 거의 같은 줄 · 업종 이름만 있는 줄은 뺀다 (2026-11-25 실제 사이트 헬스: "등록하면 PT 1회 무료" 다음에 "등록 시 PT 1회 무료", 그리고 "헬스·필라테스·요가")
   const aiPoints: string[] = [];
   // 머리글: 사장님이 쓴 머리글이 아니면, 큰 제목과 같은 뜻만 되풀이할 때 뺀다 (2026-11-28 P-018 C12 "시즌 신메뉴" 위에 "새로 나왔어요")
   const rawLabel = toPosterLine(sit?.label || ((copy?.own ? copy.label : copy?.tag) ?? "").trim()).slice(0, 16);
   const label = !sit?.label && copy?.own ? rawLabel : addsNothing(rawLabel, [headline]) ? "" : rawLabel;
   // AI 특징: 큰 제목·머리글에 없는 정보만 (같은 날 "감자 닭볶음탕 신메뉴" — 제목·머리글을 다시 읽는 줄)
-  for (const p of (copy?.points ?? []).map(toPosterLine)) if (p && !mentionsIndustry(p) && !inHead(p) && !addsNothing(p, [headline, label]) && !own.some((o) => nearSame(o, p)) && !aiPoints.some((q) => nearSame(q, p))) aiPoints.push(p);
+  // 정가 → 판매가 금액 쌍은 빼고, 가격 칸 금액을 다시 쓰거나 앞 줄과 앞 두 낱말이 같은 줄은 뺀다 (P-029 B)
+  for (const p of (copy?.points ?? []).map((l) => toPosterLine(strip(l))))
+    if (p && !mentionsIndustry(p) && !inHead(p) && !repeatsAmount(p) && !(leads.has(lead2(p)) && bareAfterLead(p)) && !addsNothing(p, [headline, label]) && !own.some((o) => nearSame(o, p)) && !aiPoints.some((q) => nearSame(q, p))) {
+      aiPoints.push(p);
+      if (lead2(p)) leads.add(lead2(p));
+    }
   // 큰 제목에 이미 있는 가격은 가격 칸에 또 넣지 않는다 (같은 날 헬스: 제목 "3개월 회원권 / 159,000원" + 가격 159,000원)
   // 가격 칸에 들어간 짧은 혜택 줄도 낱말·금액이 모두 제목에 있으면 뺌 (같은 날 "2000 쯔유 오뎅탕")
   const priceShown = price && (squash(headline).includes(squash(price)) || inHead(price)) ? "" : price;
@@ -288,7 +346,8 @@ export function draftFrom(shop: ShopInput, copy: AiCopy | null, title: string, s
     // AI 특징 가운데 사장님 줄에 이미 들어 있는 것은 뺀다 (2026-11-20 병원 시험: "국가 건강검진 · 위내시경" 다음 줄에 "국가 건강검진"이 또)
     points: [...own, ...aiPoints.map((p) => clipWords(p, 20))].slice(0, own.length ? Math.max(3, Math.min(own.length, OWNER_LINES)) : 2).join("\n"),
     price: priceShown.slice(0, 14),
-    was: "",
+    // 정가는 판매가가 가격 칸에 있을 때만 (P-029 B — 그림 지시의 STRIKE_RULE 이 붙는 자리)
+    was: priceShown ? was.slice(0, 14) : "",
   };
 }
 

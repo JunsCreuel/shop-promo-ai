@@ -452,3 +452,38 @@ describe("머리글·제목·특징이 같은 뜻을 되풀이하지 않는다",
     expect(draftFrom(shop, own, own.titles[0] ?? "").label).toBe("신메뉴");
   });
 });
+
+/** P-029 B (2026-12-01 운영 국밥 포스터 e22jv7jcpAGZ5NtyPxDE: 그림에 넘긴 글 "오픈 안내 · 순대국밥 · 8,000원 · 다음 주 월요일 오픈 · 오픈 기념 순대국밥 9,000원 → 8,000원 · 오픈 기념 할인 · 온기 국밥", 가격·정가 칸 빈 채) */
+describe("정가 → 판매가 · 겹치는 줄 (P-029 B)", () => {
+  const sit = { label: "오픈 안내", points: ["다음 주 월요일 오픈"], values: ["다음 주 월요일"] };
+  const gukbap = { ...EMPTY_SHOP, name: "온기 국밥", benefit: "오픈 기념 순대국밥 9,000원 → 8,000원" };
+  const copy = { label: "", tag: "오픈 안내", titles: ["순대국밥\n8,000원"], subs: [], points: ["오픈 기념 할인"] };
+
+  it("'A원 → B원'은 정가 · 판매가로 나눠 가격 칸에 (줄 긋기 규칙이 붙게)", () => {
+    const d = draftFrom(gukbap, copy, "순대국밥\n8,000원", sit);
+    expect(d.price).toBe("8,000원");
+    expect(d.was).toBe("9,000원");
+    // 큰 제목의 가격 줄은 가격 칸으로 옮겨 두 번 나오지 않게
+    expect(d.headline).toBe("순대국밥");
+    expect(d.points).not.toMatch(/→|9,000원|8,000원/);
+  });
+
+  it("같은 앞 낱말('오픈 기념')이 겹치는 줄은 한 번만, 사장님 날짜 줄은 그대로", () => {
+    const d = draftFrom(gukbap, copy, "순대국밥\n8,000원", sit);
+    const lines = d.points.split("\n");
+    expect(lines).toContain("다음 주 월요일 오픈");
+    expect(lines).toContain("오픈 기념 순대국밥");
+    expect(lines).not.toContain("오픈 기념 할인");
+  });
+
+  it("'A원에서 B원'도, 분석 특징 줄에 있어도 같게 · 메뉴 가격이 판매가면 정가만 더함", () => {
+    const d = draftFrom({ ...EMPTY_SHOP, name: "온기 국밥", menus: [{ name: "순대국밥", price: "8000" }] }, { ...copy, points: ["오픈 기념 9,000원에서 8,000원"] }, "순대국밥 오픈", sit);
+    expect(d.price).toBe("8,000원");
+    expect(d.was).toBe("9,000원");
+    expect(d.points).not.toMatch(/9,000원|8,000원/);
+  });
+
+  it("정가가 판매가보다 작으면(오른 가격 · 다른 뜻) 나누지 않는다", () => {
+    expect(draftFrom({ ...EMPTY_SHOP, name: "가게", benefit: "8,000원 → 9,000원 인상" }, null, "순대국밥", null).was).toBe("");
+  });
+});
