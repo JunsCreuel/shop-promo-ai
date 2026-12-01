@@ -69,10 +69,14 @@ describe("탭 안 카드", () => {
     expect(web.cards).toEqual([]);
     expect(web.sketches).toEqual(["wbside", "wbcenter", "wbsplit"]);
   });
-  it("개인 탭은 업종 견본 없이 짜임 그림만 (P-028 A)", () => {
+  it("개인 탭은 업종 견본 없이 온라인 판매자 견본(업종 없음)만 — 쓰임 제목 = 이벤트 이름 (P-028 A · E)", () => {
     const r = tabCards("sns", ctx({ size: "sns", personal: true }));
-    expect(r.cards).toEqual([]);
-    expect(r.sketches.length).toBeGreaterThan(0);
+    expect(r.cards.length).toBe(4);
+    expect(r.cards.every((c) => !c.industry)).toBe(true);
+    expect(r.cards.map(cardTitle)).toEqual(["할인 · 기획전", "신상품 · 입고", "1+1", "출석 이벤트"]);
+    expect(tabCards("a2", ctx({ size: "a2", personal: true })).cards).toEqual([]);
+    // 업종을 고른 가게 탭에는 안 보임
+    expect(tabCards("sns", ctx({ size: "sns", industry: "food" })).cards.some((c) => !c.industry)).toBe(false);
   });
 });
 
@@ -84,5 +88,9 @@ describe("이 홍보로 만들까요?", () => {
     expect(suggestionFor(card, { industry: "food", situation: "food-new", personal: false })).toBeNull();
     expect(suggestionFor(card, { industry: "cafe", situation: "", personal: false })).toBeNull();
     expect(suggestionFor(card, { industry: "", situation: "", personal: true })).toBeNull();
+  });
+  it("인스타 피드 온라인 견본은 이벤트를 제안하지 않음 (피드 주문에 웹배너 이벤트가 붙지 않게)", () => {
+    const online = GALLERY.find((c) => c.situation === "web-sale" && c.goods === "sns")!;
+    expect(suggestionFor(online, { industry: "", situation: "", personal: false })).toBeNull();
   });
 });

@@ -20,6 +20,8 @@ export type GalleryCard = {
   industry?: IndustryId;
   /** 가게 상황 id 또는 웹배너 이벤트 id */
   situation: string;
+  /** 그림 비율이 상품 기본과 다를 때 (인스타 피드 기본 1:1, 세로 4:5 견본) */
+  ratio?: "4:5";
 };
 export type GalleryTab = "mine" | "rec" | GalleryGoods;
 
@@ -63,12 +65,19 @@ export const POSTER_SITUATION: Readonly<Record<string, string>> = {
   "fitness/triptych": "fitness-trial", // PT 체험 1회
 };
 
-/** 포스터 밖 상품 견본 (전단지 칸 그림 · 인스타 피드) — 전단지는 기법이 없어 고르면 상품 · 홍보만 */
+/**
+ * 포스터 밖 상품 견본 (전단지 칸 그림 · 인스타 피드) — 전단지는 기법이 없어 고르면 상품 · 홍보만.
+ * 업종이 없는 견본 = 온라인 판매자용 (포스터 디자인팀 0b54bb8, 가짜 가게 · 이벤트 표 webEvents): 개인 탭 · 업종을 안 고른 가게 탭에 보임, 쓰임 제목 = 이벤트 이름.
+ */
 const OTHER_SAMPLES: readonly GalleryCard[] = [
   { src: "/create/situations/cafe-order.webp", goods: "a4", industry: "cafe", situation: "cafe-order" },
   { src: "/create/looks/food/retro.webp", goods: "a4", industry: "food", situation: "food-lunch" },
   { src: "/create/looks/fitness/promoband.webp", goods: "a4", industry: "fitness", situation: "fitness-membership" },
   { src: "/create/goods/sns-cafe.webp", goods: "sns", industry: "cafe", situation: "cafe-new" },
+  { src: "/create/online/sale-block.webp", goods: "sns", look: "block", situation: "web-sale", ratio: "4:5" },
+  { src: "/create/online/new-minimal.webp", goods: "sns", look: "minimal", situation: "web-new", ratio: "4:5" },
+  { src: "/create/online/1plus1-block.webp", goods: "sns", look: "block", situation: "web-1plus1" },
+  { src: "/create/online/attend-minimal.webp", goods: "sns", look: "minimal", situation: "web-attend" },
 ];
 /** 웹배너 견본 (16:9, 이벤트 id) — 포스터 디자인팀 시험 그림이 오면 { src, goods: "web", look: "wbside" …, situation: "web-sale" … } */
 const WEB_SAMPLES: readonly GalleryCard[] = [];
@@ -119,7 +128,7 @@ export type GalleryContext = {
 /**
  * 탭 안 카드: 실제 견본(큰 카드) + 견본이 없는 디자인의 짜임 그림(뒤에 작게).
  * - 업종을 골랐으면 그 업종 견본만 (다른 업종 그림은 "이 업종 = 이 디자인"처럼 보여서, 2026-11-20 사용자), 안 골랐으면 열린 업종 모두.
- * - 개인 탭은 업종 견본과 관계없어 짜임 그림만 (P-028 A).
+ * - 개인 탭은 업종 견본(음식점 · 카페 · 헬스)과 관계없어 업종 없는 온라인 판매자 견본만 (P-028 A · E).
  * - 같은 홍보 견본이 먼저, 그다음 "알아서" 순서.
  * - 추천 = 지금 상품에서 같은 홍보 · 알아서 순서 앞 6장 (견본이 4장 안이면 뒤에 짜임 그림).
  */
@@ -127,7 +136,7 @@ export function tabCards(tab: Exclude<GalleryTab, "mine">, c: GalleryContext): {
   const goods = tab === "rec" ? goodsTab(c.size) : tab;
   if (!goods) return { cards: [], sketches: [] };
   const choices = c.choicesFor(goods, c.industry);
-  const all = c.personal ? [] : GALLERY.filter((x) => x.goods === goods && (!c.industry || x.industry === c.industry) && (!x.look || c.choicesFor(goods, c.industry || x.industry || "").includes(x.look)));
+  const all = GALLERY.filter((x) => x.goods === goods && (c.personal ? !x.industry : !c.industry || x.industry === c.industry) && (!x.look || c.choicesFor(goods, c.industry || x.industry || "").includes(x.look)));
   const rank = (x: GalleryCard) => (c.situation && x.situation === c.situation ? 0 : 100) + (x.look && c.autoLooks.includes(x.look) ? c.autoLooks.indexOf(x.look) : 50);
   const sorted = all.map((x, i) => ({ x, i })).sort((a, b) => rank(a.x) - rank(b.x) || a.i - b.i).map((v) => v.x);
   if (tab === "rec") {
@@ -147,7 +156,8 @@ export function tabCards(tab: Exclude<GalleryTab, "mine">, c: GalleryContext): {
  */
 export function suggestionFor(card: GalleryCard, now: { industry: IndustryId | ""; situation: string; personal: boolean }): { industry?: IndustryId; situation: string } | null {
   if (now.personal) return null;
-  if (webEventById(card.situation)) return now.situation ? null : { situation: card.situation };
+  // 이벤트 id 는 웹배너 주문에만 (인스타 피드 온라인 견본은 업종 · 홍보 없이 디자인만 — 피드 주문에 웹배너 이벤트 줄이 붙지 않게)
+  if (webEventById(card.situation)) return card.goods === "web" && !now.situation ? { situation: card.situation } : null;
   if (!card.industry || !situationById(card.situation)) return null;
   if (!now.industry || (now.industry === card.industry && !now.situation)) return { industry: card.industry, situation: card.situation };
   return null;
