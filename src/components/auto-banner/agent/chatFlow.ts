@@ -1,7 +1,8 @@
-import type { Brief, IndustryId } from "../brief";
+import { WEB_KEYS, type Brief, type IndustryId } from "../brief";
 import { formFor, monthPicks, situationById, situationsFor, type Situation, type SituationExtra } from "../situations";
 import { fillOf, inExamples } from "../situationExamples";
 import { withJosa } from "@/lib/shop/korean";
+import { isWebEventId } from "../webEvents";
 
 /**
  * 대화형 만들기의 차례 (P-019, 2026-11-28 대표 "Genspark 디자인 에이전트 같은 느낌", 안 = docs/design/ux-review-2026-11-26/agent-create.md 3장).
@@ -11,12 +12,18 @@ import { withJosa } from "@/lib/shop/korean";
  * 그래서 "이어서 만들기"(P-013 ②)는 저장된 주문서만으로 멈춘 차례부터 열리고, 가입 질문에서 고른 업종 · 마이페이지 가게 이름은 묻지 않고 넘어간다.
  * 글 칸은 입력창에서 보내야 주문서에 들어가서(보내기 전에는 입력창만 바뀜) 적는 도중에 차례가 넘어가지 않는다.
  */
-export type TurnId = "content" | "industry" | "situation" | "photo" | "name" | "confirm" | `extra:${string}`;
+export type TurnId = "content" | "industry" | "situation" | "photo" | "name" | "confirm" | WebTurnId | `extra:${string}`;
+/** 웹배너 차례 (P-028 C): 올릴 곳 · 파는 상품 · 이벤트 · 혜택 · 기간 · 조건 */
+export type WebTurnId = "place" | "item" | "event" | "benefit" | "period" | "cond";
 export type Turn = { id: Exclude<TurnId, `extra:${string}`> } | { id: `extra:${string}`; extra: SituationExtra };
 
 export type ChatState = {
   personal: boolean;
+  /** 웹배너 (P-028 C 2026-12-01 대표 "업종 대신 이벤트 종류"): 업종 · 홍보 대신 올릴 곳 · 파는 상품 · 이벤트 · 혜택 (webFlow.ts) */
+  web?: boolean;
   brief: Pick<Brief, "industry" | "situation" | "content" | "extra">;
+  /** 웹배너 혜택 · 기간 (가게 칸 benefit · period) */
+  offer?: { benefit: string; period: string };
   name: string;
   photoCount: number;
   /** 손님이 "따로 없어요" · "그 밖의 홍보"로 넘긴 차례 (이 화면에서만) */
@@ -34,6 +41,8 @@ export function contentOptional(b: ChatState["brief"]): boolean {
 
 /** 이 주문에서 묻는 차례 (순서대로). 가게 = 알릴 내용 → 업종 → 상황 → (사람 소개) 사진 → 상황 칸 → 가게 이름 → 확인, 개인 = 알릴 내용 → 이름 → 확인 */
 export function chatTurns(s: ChatState): Turn[] {
+  // 웹배너 = 알릴 내용 → 올릴 곳 → 파는 상품 → 이벤트 → 혜택 → 기간 → 조건 → 상품 사진 → 이름 → 확인 (가게 · 개인 탭 같음, 2026-12-01 팀장 P-028 C)
+  if (s.web) return (["content", "place", "item", "event", "benefit", "period", "cond", "photo", "name", "confirm"] as const).map((id) => ({ id }));
   if (s.personal) return [{ id: "content" }, { id: "name" }, { id: "confirm" }];
   const sit = situationById(s.brief.situation);
   const extras = requiredExtras(s.brief);
@@ -65,6 +74,18 @@ export function turnFilled(t: Turn, s: ChatState): boolean {
       return Boolean(s.name.trim());
     case "confirm":
       return false;
+    case "place":
+      return Boolean(s.brief.extra[WEB_KEYS.place]);
+    case "item":
+      return Boolean((s.brief.extra[WEB_KEYS.item] ?? "").trim());
+    case "event":
+      return isWebEventId(s.brief.situation);
+    case "benefit":
+      return Boolean(s.offer?.benefit.trim());
+    case "period":
+      return Boolean(s.offer?.period.trim());
+    case "cond":
+      return Boolean((s.brief.extra[WEB_KEYS.cond] ?? "").trim());
   }
 }
 
@@ -81,17 +102,29 @@ export function askOf(t: Turn, s: ChatState): string {
   }
   switch (t.id) {
     case "content":
-      return s.brief.situation && contentOptional(s.brief) ? "더 알릴 내용이 있나요?" : "무엇을 알릴까요?";
+      return !s.web && s.brief.situation && contentOptional(s.brief) ? "더 알릴 내용이 있나요?" : "무엇을 알릴까요?";
     case "industry":
       return "어떤 가게인가요?";
     case "situation":
       return "어떤 홍보인가요?";
     case "photo":
-      return "소개할 분 사진을 넣어 주세요";
+      return s.web ? "상품 사진이 있나요?" : "소개할 분 사진을 넣어 주세요";
     case "name":
       return s.personal ? "이름이나 활동명은 무엇인가요?" : "가게 이름은 무엇인가요?";
     case "confirm":
       return "이 내용으로 만들까요?";
+    case "place":
+      return "어디에 올리실 거예요?";
+    case "item":
+      return "어떤 상품을 파세요?";
+    case "event":
+      return "어떤 이벤트인가요?";
+    case "benefit":
+      return "혜택은 무엇인가요?";
+    case "period":
+      return "기간은 언제인가요?";
+    case "cond":
+      return "조건이 있나요?";
   }
 }
 

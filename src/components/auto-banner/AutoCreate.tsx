@@ -26,6 +26,8 @@ import { menuHandoffQuery } from "@/components/menu-board/handoff";
 import { CreateChat } from "./agent/CreateChat";
 import { PERSONAL_SIZES } from "./agent/goods";
 import { EMPTY_BRIEF, INDUSTRIES, briefSituationText, briefText, missingOf, ownCopy, shopForForm, type Brief, type IndustryId } from "./brief";
+import { isWebEventId } from "./webEvents";
+import { WEB_KEYS, isWebGoods, webLooks, webSituationText } from "./agent/webFlow";
 import { FULL_SIZE_ASPECT, LOOK_INFO, briefLooks, draftFrom, fullCost, fullCount, gridItems, isFullSize, ownerLines, photoFirstLooks, pickTitle, type CustomerLook } from "./fullEngine";
 import { CLOSED_INDUSTRIES, situationById } from "./situations";
 import { MakeProgress } from "./MakeProgress";
@@ -337,7 +339,10 @@ export default function AutoCreate({ initialName = "", initialIndustry = "", per
     if (id !== req.current) return;
     // 만들기 요청 키: 이번 만들기가 끝날 때까지 같은 키 (두 번 눌러도 서버가 한 번만 차감, 보안 점검 2번)
     const requestKey = makeKey.current ?? (makeKey.current = crypto.randomUUID());
-    const r = await callAnalyze(material, chosenText(o), images, own ? [own] : [], { industry: brief.industry || undefined, size: o.sizes[0], purpose: o.purpose, requestKey, situation: brief.situation || undefined });
+    // 웹배너는 업종 규칙 없이 (P-028 C · 약속 docs/agents/round1/P-027-web-banner.md 3장 "industryId 보내지 않음")
+    const web = isWebGoods(o.sizes[0]);
+    const industryNow: IndustryId | "" = web ? "" : brief.industry;
+    const r = await callAnalyze(material, chosenText(o), images, own ? [own] : [], { industry: industryNow || undefined, size: o.sizes[0], purpose: o.purpose, requestKey, situation: brief.situation || undefined });
     if (makeKey.current === requestKey) makeKey.current = null;
     if (id !== req.current) return; // 더 새 요청이 있음
     if (r.kind !== "ok") {
@@ -362,15 +367,16 @@ export default function AutoCreate({ initialName = "", initialIndustry = "", per
       const copy = brief.copyMode === "own" ? ownCopy(brief.own) : r.result.copy;
       // 상황 때문에 숨긴 칸(메뉴·혜택)은 AI 가 채운 것도 넣지 않는다 (2026-11-20 C-2)
       const shopNow = shopForForm(mergeAi({ ...shop, ...rule }, r.result.shop), brief);
-      const sitNow = briefSituationText(brief);
-      const draft = fitDraft(fullSize, draftFrom(shopNow, copy, brief.copyMode === "own" ? (copy.titles[0] ?? "") : pickTitle(copy.titles, situationById(brief.situation)?.label), sitNow), brief.industry);
+      // 웹배너 조건 줄 ("5만 원 이상 구매 시")은 사장님 줄로 밑그림에 그대로 (가게 상황 칸 값과 같은 꼴)
+      const sitNow = web ? webSituationText(brief) : briefSituationText(brief);
+      const draft = fitDraft(fullSize, draftFrom(shopNow, copy, brief.copyMode === "own" ? (copy.titles[0] ?? "") : pickTitle(copy.titles, situationById(brief.situation)?.label), sitNow), industryNow);
       const trial = Boolean(initialCredits && !initialCredits.unlimited && initialCredits.plan === "free");
       const photo = photosRef.current[0] ? await photoData(photosRef.current[0], 1600, 0.88).catch(() => null) : null;
       if (id !== req.current) return;
       setFullSaved(undefined);
       const sitNowRow = situationById(brief.situation);
       // 사진 먼저 (2026-11-25): 음식점·카페 · 사장님 사진 없음 · 상품·가격 상황 · 유료 → 글자 없는 사진 2장 고르기 → 글 확인 → 그리기
-      const photoFirst = !trial && !photo && (brief.industry === "food" || brief.industry === "cafe") && (!sitNowRow || sitNowRow.hero === "product" || sitNowRow.hero === "number");
+      const photoFirst = !trial && !photo && (industryNow === "food" || industryNow === "cafe") && (!sitNowRow || sitNowRow.hero === "product" || sitNowRow.hero === "number");
       const job: FullJob = {
         id: ++fullSeq.current,
         ticket: r.ticket ?? null,
@@ -380,10 +386,14 @@ export default function AutoCreate({ initialName = "", initialIndustry = "", per
         draft,
         aspect: FULL_SIZE_ASPECT[fullSize],
         // 관리자 예시 그림용 (2026-11-20 상황별 예시): 주소에 ?one=1 이면 첫 디자인 한 장만 그린다 (관리자만, 손님 흐름은 그대로)
-        looks: ((l: CustomerLook[]) => (photoFirst ? photoFirstLooks(l, brief.industry, fullSize) : l))(briefLooks(brief.looks, fullCount(trial, situationById(brief.situation)), brief.industry, situationById(brief.situation), fullSize).slice(0, initialCredits?.unlimited && new URLSearchParams(window.location.search).has("one") ? 1 : 4)),
-        industry: brief.industry,
-        industryEn: r.result.design.industry ?? "",
-        subject: r.result.design.subject,
+        // 웹배너 = 웹배너 틀 셋에서 (고른 것 먼저, 남은 칸은 이벤트 · 올릴 곳 추천 — webFlow webLooks)
+        looks: ((l: CustomerLook[]) => (photoFirst ? photoFirstLooks(l, brief.industry, fullSize) : l))(
+          (web ? webLooks(brief.looks, fullCount(trial), brief.situation, brief.extra[WEB_KEYS.place]) : briefLooks(brief.looks, fullCount(trial, situationById(brief.situation)), brief.industry, situationById(brief.situation), fullSize)).slice(0, initialCredits?.unlimited && new URLSearchParams(window.location.search).has("one") ? 1 : 4),
+        ),
+        industry: industryNow,
+        industryEn: web ? "" : (r.result.design.industry ?? ""),
+        // 웹배너 주인공 = "어떤 상품을 파세요?" 답 (포스터 디자인팀 메모 4)
+        subject: (web && (brief.extra[WEB_KEYS.item] ?? "").trim()) || r.result.design.subject,
         bigWord: (r.result.copy.word ?? "").replace(/[^A-Za-z]/g, "").toUpperCase().slice(0, 14),
         situation: brief.situation,
         once: ownerLines(draft, shopNow, sitNow),
@@ -620,7 +630,7 @@ export default function AutoCreate({ initialName = "", initialIndustry = "", per
     // 만드는 중에 조건 고치기로 왔으면 버튼은 만드는 중인 결과 화면으로 돌아가는 길
     if (generating) return setStep("result");
     if (makeLocked) return;
-    const miss = missingOf(shop, brief, photos.length, mode === "personal");
+    const miss = missingOf(shop, brief, photos.length, mode === "personal", isWebGoods(opt.sizes[0]));
     setMissing(miss);
     if (miss.length) {
       // 2026-11-25 컨설팅 "입력 오류": 휴대폰에서는 빠진 칸이 화면 위쪽에 있어 안 보였다 → 첫 빠진 칸으로 옮기고 입력에 커서
@@ -656,7 +666,7 @@ export default function AutoCreate({ initialName = "", initialIndustry = "", per
     setPhotoSet(null);
     setMake(
       isFullSize(size)
-        ? { at: Date.now(), photos: photosRef.current.length, summary: [shop.name.trim(), INDUSTRIES.find((i) => i.id === brief.industry)?.label, SIZE_SHORT[size]].filter(Boolean).join(" · ") }
+        ? { at: Date.now(), photos: photosRef.current.length, summary: [shop.name.trim(), isWebGoods(size) ? (brief.extra[WEB_KEYS.item] ?? "").trim() : INDUSTRIES.find((i) => i.id === brief.industry)?.label, SIZE_SHORT[size]].filter(Boolean).join(" · ") }
         : null,
     );
     setAi({ status: "loading" });
@@ -1211,6 +1221,8 @@ export default function AutoCreate({ initialName = "", initialIndustry = "", per
               // 쿠폰도 따로 만드는 화면으로 (2026-11-22, 화면이 그리는 명함 크기 쿠폰)
               if (id === "coupon") return router.push("/create/coupon");
               touched.current.add("sizes");
+              // 웹배너 ↔ 다른 상품: 이벤트(web-…)와 가게 홍보는 서로 맞지 않아 비운다 (P-028 C — 포스터에 웹배너 이벤트 줄이 붙지 않게)
+              setBrief((x) => (x.situation && isWebGoods(id) !== isWebEventId(x.situation) ? { ...x, situation: "" } : x));
               setOpt((o) => ({ ...o, sizes: [id], preset: o.preset === "shop" && id !== "xbanner" ? "auto" : o.preset }));
             }}
             menuOpen={MENU_OPEN || Boolean(initialCredits?.unlimited)}

@@ -6,6 +6,7 @@ import { LOOK_INFO, briefLooks, isFullSize, lookChoices } from "../fullEngine";
 import { situationById } from "../situations";
 import { LookGrid, nextLooks } from "./LookGrid";
 import { goodLabel } from "./goods";
+import { WEB_KEYS, isWebGoods, webChoices, webLooks } from "./webFlow";
 
 /** 넓은 화면에서 입력창의 디자인 칩 · "디자인 예시 보기"가 아래 판 대신 이 패널로 옮겨 간다 */
 export const DESIGN_PANEL_ID = "design-panel";
@@ -24,11 +25,15 @@ export function wideScreen(): boolean {
 export function DesignPanel({ brief, onBrief, size, personal, maxLooks, options }: { brief: Brief; onBrief: (patch: Partial<Brief>) => void; size: string; personal: boolean; maxLooks: number; options: ReactNode }) {
   const sit = situationById(brief.situation);
   const full = isFullSize(size);
-  const choices = lookChoices(brief.industry, sit, size);
+  // 웹배너 = 웹배너 틀 셋, 업종 견본 없이 (P-028 C · 포스터 디자인팀 메모 1)
+  const web = isWebGoods(size);
+  const place = brief.extra[WEB_KEYS.place];
+  const choices = web ? webChoices(place) : lookChoices(brief.industry, sit, size);
+  const lookIndustry = web ? "" : brief.industry;
   const chosen = brief.looks.filter((l) => choices.includes(l));
   const rest = choices.filter((l) => !chosen.includes(l));
   const industry = INDUSTRY_TILES.find((i) => !i.later && (i.members as readonly string[]).includes(brief.industry))?.label ?? INDUSTRIES.find((i) => i.id === brief.industry)?.label;
-  const head = [personal ? null : industry, goodLabel(size, personal)].filter(Boolean).join(" · ");
+  const head = [personal || web ? null : industry, goodLabel(size, personal)].filter(Boolean).join(" · ");
   const toggle = (id: (typeof choices)[number]) => onBrief({ looks: nextLooks(chosen, id, maxLooks) });
   const auto = chosen.length === 0;
 
@@ -46,17 +51,17 @@ export function DesignPanel({ brief, onBrief, size, personal, maxLooks, options 
             <button type="button" onClick={() => onBrief({ looks: [] })} aria-pressed={auto} className={`press inline-flex h-10 items-center rounded-full border px-4 text-sm font-semibold ${auto ? "border-brand-500 bg-brand-50 text-ink" : "border-line bg-white text-body hover:border-ink"}`}>
               추천 디자인
             </button>
-            {auto && <p className="mt-2 text-sm text-muted">{briefLooks([], maxLooks, brief.industry, sit, size).map((l) => LOOK_INFO[l].name).join(" · ")}</p>}
+            {auto && <p className="mt-2 text-sm text-muted">{(web ? webLooks([], maxLooks, brief.situation, place) : briefLooks([], maxLooks, brief.industry, sit, size)).map((l) => LOOK_INFO[l].name).join(" · ")}</p>}
           </div>
           {chosen.length > 0 && (
             <div className="mt-6">
               <p className="mb-3 text-sm font-semibold text-ink">고른 디자인</p>
-              <LookGrid looks={chosen} chosen={chosen} industry={brief.industry} size={size} personal={personal} onToggle={toggle} label="고른 디자인" className="grid-cols-2" />
+              <LookGrid looks={chosen} chosen={chosen} industry={lookIndustry} size={size} personal={personal} onToggle={toggle} label="고른 디자인" className="grid-cols-2" />
             </div>
           )}
           <div className="mt-6">
             {chosen.length > 0 && <p className="mb-3 text-sm font-semibold text-ink">다른 디자인</p>}
-            <LookGrid looks={rest} chosen={chosen} industry={brief.industry} size={size} personal={personal} onToggle={toggle} label="디자인" className="grid-cols-2" />
+            <LookGrid looks={rest} chosen={chosen} industry={lookIndustry} size={size} personal={personal} onToggle={toggle} label="디자인" className="grid-cols-2" />
           </div>
         </>
       ) : (

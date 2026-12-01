@@ -1,0 +1,80 @@
+import { describe, expect, it } from "vitest";
+import { askOf, chatTurns, currentTurn, type ChatState, type TurnId } from "./chatFlow";
+import { benefitExample, webChoices, webLooks, webSituationText } from "./webFlow";
+import { EMPTY_BRIEF, briefText, missingOf } from "../brief";
+import { EMPTY_SHOP } from "../options";
+
+/** 웹배너 문답 (P-028 C, 2026-12-01 대표 "업종 대신 이벤트 종류" · 팀장 "어디에 올리실 거예요? → 어떤 상품을 파세요? → 어떤 이벤트인가요? → 할인율 · 기간 · 조건 · 상품 사진") */
+const base: ChatState = { personal: false, web: true, brief: { industry: "food", situation: "", content: "", extra: {} }, name: "", photoCount: 0, offer: { benefit: "", period: "" }, skipped: new Set() };
+const at = (s: ChatState) => currentTurn(chatTurns(s), s, null).id;
+const skip = (s: ChatState, ...ids: TurnId[]): ChatState => ({ ...s, skipped: new Set([...s.skipped, ...ids]) });
+
+describe("웹배너 차례", () => {
+  it("업종 · 홍보 대신 올릴 곳 → 파는 상품 → 이벤트 → 혜택 → 기간 → 조건 → 상품 사진 → 이름 → 확인 (가입 때 고른 업종이 있어도 묻지 않음)", () => {
+    expect(chatTurns(base).map((t) => t.id)).toEqual(["content", "place", "item", "event", "benefit", "period", "cond", "photo", "name", "confirm"]);
+    expect(chatTurns({ ...base, personal: true }).map((t) => t.id)).toEqual(chatTurns(base).map((t) => t.id));
+    const wrote = { ...base, brief: { ...base.brief, content: "겨울 니트 기획전" } };
+    expect(at(wrote)).toBe("place");
+    expect(askOf({ id: "place" }, wrote)).toBe("어디에 올리실 거예요?");
+    const placed = { ...wrote, brief: { ...wrote.brief, extra: { webPlace: "delivery" } } };
+    expect(at(placed)).toBe("item");
+    expect(askOf({ id: "item" }, placed)).toBe("어떤 상품을 파세요?");
+    const item = { ...placed, brief: { ...placed.brief, extra: { ...placed.brief.extra, webItem: "여성 니트" } } };
+    expect(at(item)).toBe("event");
+    expect(askOf({ id: "event" }, item)).toBe("어떤 이벤트인가요?");
+  });
+
+  it("가게 홍보 id 는 이벤트로 치지 않는다 (웹배너 이벤트 id 만)", () => {
+    const s = { ...base, brief: { ...base.brief, content: "x", situation: "food-new", extra: { webPlace: "web", webItem: "니트" } } };
+    expect(at(s)).toBe("event");
+    expect(at({ ...s, brief: { ...s.brief, situation: "web-coupon" } })).toBe("benefit");
+  });
+
+  it("알릴 내용에서 옮겨 둔 혜택 · 기간은 다시 묻지 않고, 조건 · 사진은 '따로 없어요'로 넘김", () => {
+    const s: ChatState = { ...base, brief: { ...base.brief, content: "30% 할인 12월 1일~7일", situation: "web-sale", extra: { webPlace: "web", webItem: "니트" } }, offer: { benefit: "30% 할인", period: "12월 1일~7일" } };
+    expect(at(s)).toBe("cond");
+    expect(askOf({ id: "photo" }, s)).toBe("상품 사진이 있나요?");
+    expect(at(skip(s, "cond"))).toBe("photo");
+    expect(at(skip(s, "cond", "photo"))).toBe("name");
+    expect(at({ ...skip(s, "cond", "photo"), name: "니트공방" })).toBe("confirm");
+  });
+
+  it("알릴 내용은 선택 — 따로 없어요로 넘기면 올릴 곳부터", () => {
+    expect(at(skip(base, "content"))).toBe("place");
+    expect(askOf({ id: "content" }, { ...base, brief: { ...base.brief, situation: "web-sale" } })).toBe("무엇을 알릴까요?");
+  });
+});
+
+describe("웹배너 디자인", () => {
+  it("고르는 목록 = 웹배너 틀 셋뿐 (음식점 · 카페 · 헬스 디자인 없음), 늘리는 크기는 반반을 뺌", () => {
+    expect(webChoices(undefined)).toEqual(["wbside", "wbcenter", "wbsplit"]);
+    expect(webChoices("mallpc")).not.toContain("wbsplit");
+  });
+  it("그릴 칸: 고른 것 먼저, 남은 칸은 이벤트 추천 — 서로 다른 디자인, 목록에 없는 디자인은 빠짐", () => {
+    const four = webLooks([], 4, "web-coupon", "web");
+    expect(four[0]).toBe("wbcenter");
+    expect(new Set(four).size).toBe(4);
+    expect(webLooks(["wbsplit"], 2, "web-coupon", "web")).toEqual(["wbsplit", "wbcenter"]);
+    expect(webLooks(["studio", "wbsplit"], 2, "web-coupon", "mallpc")).toEqual(["wbcenter", "wbside"]);
+  });
+});
+
+describe("웹배너 주문서", () => {
+  const brief = { ...EMPTY_BRIEF, industry: "food" as const, situation: "web-coupon", extra: { webItem: "여성 니트", webCond: "5만 원 이상 구매 시" } };
+  it("분석 글: 업종 대신 이벤트 · 파는 상품 · 조건", () => {
+    const t = briefText({ ...EMPTY_SHOP, name: "니트공방", benefit: "5,000원 쿠폰" }, brief, "event", "web");
+    expect(t).toContain("이벤트: 쿠폰");
+    expect(t).toContain("파는 상품: 여성 니트");
+    expect(t).toContain("조건: 5만 원 이상 구매 시");
+    expect(t).not.toContain("업종");
+  });
+  it("빠진 칸: 업종 · 알릴 내용은 묻지 않고, 파는 상품 · 가게 이름만", () => {
+    expect(missingOf({ ...EMPTY_SHOP }, { ...EMPTY_BRIEF }, 0, false, true)).toEqual(["파는 상품", "가게 이름"]);
+    expect(missingOf({ ...EMPTY_SHOP, name: "니트공방" }, brief, 0, false, true)).toEqual([]);
+  });
+  it("조건은 사장님 줄로 밑그림에 그대로, 혜택 예시는 이벤트마다", () => {
+    expect(webSituationText(brief)?.points).toEqual(["5만 원 이상 구매 시"]);
+    expect(webSituationText({ extra: {} })).toBeNull();
+    expect(benefitExample("web-coupon")).toBe("5,000원 할인 쿠폰");
+  });
+});

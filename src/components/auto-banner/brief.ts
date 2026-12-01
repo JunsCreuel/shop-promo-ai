@@ -2,6 +2,7 @@ import type { AiCopy } from "./copy";
 import type { CustomerLook } from "./fullEngine";
 import { PURPOSES, SIZE_SHORT, type Purpose, type ShopInput } from "./options";
 import { formFor, situationById, situationText, type SituationForm, type SituationText } from "./situations";
+import { webEventById } from "./webEvents";
 
 /**
  * 만들기 입력 양식 (2026-10-27 사용자 지시: 한 줄 입력 대신 후커블처럼 칸마다 나눈 양식).
@@ -76,6 +77,8 @@ export type Brief = {
   /** 상황에만 있는 칸 값 (situations.ts formFor extras 의 key → 값, 2026-11-20 C-2). 상황을 바꿔도 지우지 않는다 */
   extra: Record<string, string>;
 };
+/** 웹배너 문답 값의 brief.extra 열쇠 (P-028 C, agent/webFlow.ts) — 올릴 곳 · 파는 상품 · 조건 */
+export const WEB_KEYS = { place: "webPlace", item: "webItem", cond: "webCond" } as const;
 export const EMPTY_BRIEF: Brief = { industry: "", content: "", address: "", model: "", copyMode: "auto", own: EMPTY_OWN, looks: [], situation: "", extra: {} };
 export const CONTENT_MAX = 800;
 export const MODEL_MAX = 80;
@@ -116,11 +119,17 @@ export function briefText(rawShop: ShopInput, b: Brief, purpose: Purpose, sizeId
   const shop = shopForForm(rawShop, b);
   const lines: string[] = [];
   const add = (label: string, v: string) => v.trim() && lines.push(`${label}: ${v.trim()}`);
+  // 웹배너는 업종 대신 이벤트 · 파는 상품 · 조건 (P-028 C 2026-12-01 대표 "업종 대신 이벤트 종류")
+  const web = sizeId === "web";
   add("가게 이름", shop.name);
-  add("업종", INDUSTRIES.find((i) => i.id === b.industry)?.label ?? "");
+  add("업종", web ? "" : (INDUSTRIES.find((i) => i.id === b.industry)?.label ?? ""));
   add("만들 것", SIZE_SHORT[sizeId] ?? "");
   add("알릴 것", PURPOSES.find((p) => p.id === purpose)?.label ?? "");
-  add("상황", situationById(b.situation)?.label ?? "");
+  add(web ? "이벤트" : "상황", situationById(b.situation)?.label ?? (web ? (webEventById(b.situation)?.label ?? "") : ""));
+  if (web) {
+    add("파는 상품", (b.extra[WEB_KEYS.item] ?? "").slice(0, 40));
+    add("조건", (b.extra[WEB_KEYS.cond] ?? "").slice(0, 60));
+  }
   for (const x of form.extras) add(x.label.replace(/ \(.*\)$/, ""), (b.extra[x.key] ?? "").split(/\r?\n/).map((l) => l.trim()).filter(Boolean).join(", ").slice(0, 200));
   add("알릴 내용", b.content.slice(0, CONTENT_MAX));
   if (b.copyMode === "own") {
@@ -139,9 +148,14 @@ export function briefText(rawShop: ShopInput, b: Brief, purpose: Purpose, sizeId
 }
 
 /** 만들기 전에 꼭 있어야 하는 칸 (없으면 그 칸 이름) */
-/** personal = 개인 탭 (업종을 고르지 않는다, 2026-11-24) */
-export function missingOf(shop: ShopInput, b: Brief, photoCount = 0, personal = false): string[] {
+/** personal = 개인 탭 (업종을 고르지 않는다, 2026-11-24) · web = 웹배너 (업종 대신 파는 상품, 알릴 내용은 선택 — 이벤트 · 혜택을 따로 물음, P-028 C) */
+export function missingOf(shop: ShopInput, b: Brief, photoCount = 0, personal = false, web = false): string[] {
   const out: string[] = [];
+  if (web) {
+    if (!(b.extra[WEB_KEYS.item] ?? "").trim()) out.push("파는 상품");
+    if (!shop.name.trim()) out.push("가게 이름");
+    return out;
+  }
   // 사람 소개는 사장님 사진 필수 (2026-11-20 사용자 결정 — 지어낸 얼굴로 실제 사람을 소개하지 않게)
   if (situationById(b.situation)?.photoRequired && photoCount === 0) out.push("사진");
   // 상황에만 있는 필수 칸 (이름·쉬는 날·질환 이름 …). 이런 칸이 있으면 알릴 내용은 선택
