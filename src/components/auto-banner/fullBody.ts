@@ -8,7 +8,7 @@ import type { FullJob } from "./FullResults";
  * sketch = 이미 만든 밑그림 (없으면 만든다). 쿠폰(ticket·ticketOnly)은 부르는 쪽이 더한다.
  */
 export async function fullRenderBody(
-  job: Pick<FullJob, "industry" | "items" | "contact" | "subject" | "industryEn" | "bigWord" | "situation" | "photo" | "photoScene">,
+  job: Pick<FullJob, "industry" | "items" | "contact" | "subject" | "industryEn" | "bigWord" | "situation" | "photo" | "photoScene" | "place">,
   o: { slot: number; look: CustomerLook; aspect: DraftAspect; draft: DraftInput; once?: string[]; variant: number; sketch?: string },
 ): Promise<{ sketch: string; body: Record<string, unknown> }> {
   const layout = slotLayout(o.slot);
@@ -32,6 +32,8 @@ export async function fullRenderBody(
       bigWord: job.bigWord,
       situation: job.situation ?? "",
       once: o.once ?? [],
+      // 웹배너 올릴 곳 (P-028 C): 그리는 비율(aspect)은 지금 16:9, 서버가 place 를 받으면 그 자리 크기로 늘림
+      ...(job.place ? { place: job.place } : {}),
       ...(job.photo ? { photo: job.photo, ...(job.photoScene ? { photoScene: true } : {}) } : {}),
     },
   };

@@ -44,6 +44,8 @@ export type FullJob = {
   /** 사장님 상품 사진 (data URL) */
   /** 사진 먼저로 고른 장면 사진이면 true — 사진 계열 디자인은 배경째 그대로 (2026-11-25) */
   photoScene?: boolean;
+  /** 웹배너 올릴 곳 id (webPlaces.ts WEB_PLACES, P-028 C) — 서버가 그 자리 크기로 늘린다 (포스터 디자인팀 연결 뒤, 그전엔 서버가 무시) */
+  place?: string;
   photo: string | null;
   /** 메뉴 이름·가격 (정보 패널·체크·가격 줄이 따로 받음) */
   items?: GridCell[];

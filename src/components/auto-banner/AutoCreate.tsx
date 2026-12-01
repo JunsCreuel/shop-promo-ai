@@ -396,6 +396,8 @@ export default function AutoCreate({ initialName = "", initialIndustry = "", per
         subject: (web && (brief.extra[WEB_KEYS.item] ?? "").trim()) || r.result.design.subject,
         bigWord: (r.result.copy.word ?? "").replace(/[^A-Za-z]/g, "").toUpperCase().slice(0, 14),
         situation: brief.situation,
+        // 웹배너 올릴 곳 id (P-028 C, 팀장 "place 를 요청에 실어 두면 그 커밋 뒤 바로 먹어요")
+        place: web ? brief.extra[WEB_KEYS.place] || undefined : undefined,
         once: ownerLines(draft, shopNow, sitNow),
         items: gridItems(shopNow),
         // 상업 레이아웃의 아래 띠 (2026-11-24 사용자 레퍼런스: 모두 전화·주소가 있음)
