@@ -102,7 +102,7 @@ const WEB_SAMPLES: readonly GalleryCard[] = [
   // 양쪽 글 + 가운데 상품 (P-032 ②): 상품 사진이 있을 때 맞는 틀이라 맨 뒤 (사진이 있으면 "알아서" 순서가 앞으로 당김)
   { src: "/create/web/new-wbbridge-cafe.webp", goods: "web", look: "wbbridge", situation: "web-new" },
   { src: "/create/web/brand-wbbridge-living.webp", goods: "web", look: "wbbridge", situation: "web-brand" },
-  { src: "/create/web/new-wbbridge-beauty.webp", goods: "web", look: "wbbridge", situation: "web-new" },
+  // new-wbbridge-beauty.webp(시험 B3)는 뺌: 넣은 글에 없는 "세럼"이 들어간 그림 — 6966db2 부터 글자 검사에서 떨어짐, 견본은 "적은 그대로"여야 함
 ];
 
 function posterCards(): GalleryCard[] {

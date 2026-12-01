@@ -67,8 +67,8 @@ describe("탭 안 카드", () => {
     for (const c of cards) expect(sketches).not.toContain(c.look);
     // 웹배너 견본 11장 (30b8ca4 의 5장 중 가운데 제목은 손맛 그림으로 + P-028 F 새 틀 6장 f3e41b0): 새 틀이 앞, 글 + 상품 한쪽은 짜임 그림
     const web = tabCards("web", ctx({ size: "web" }));
-    // P-032 ①: 3D 혜택 물건 견본 4장을 빼고 P-030 실사 8장 (양쪽 글 + 가운데 상품 3장은 맨 뒤) — 모든 틀에 견본이 있어 짜임 그림 없음
-    expect(web.cards).toHaveLength(15);
+    // P-032 ①: 3D 혜택 물건 견본 4장을 빼고 P-030 실사 7장 (양쪽 글 + 가운데 상품 2장은 맨 뒤, "세럼"을 지어 넣은 B3 는 뺌) — 모든 틀에 견본이 있어 짜임 그림 없음
+    expect(web.cards).toHaveLength(14);
     expect(web.cards[0].look).toBe("wbmotif");
     expect(web.cards.at(-1)?.look).toBe("wbbridge");
     for (const old of ["sale-wbcenter", "sale-wbcenter-craft", "coupon-wbsplit", "point-wbcenter", "coupon-wbcenter-21x9"]) expect(web.cards.some((c) => c.src === `/create/web/${old}.webp`)).toBe(false);
@@ -95,9 +95,9 @@ describe("웹배너 견본 · 올릴 곳", () => {
     expect(tabCards("web", ctx({ size: "web" })).cards[0].ratio).toBeUndefined();
   });
   it("개인 탭에도 웹배너 견본이 보이고, 이벤트 제안은 웹배너 카드에서 (이벤트가 비었을 때)", () => {
-    expect(tabCards("web", ctx({ size: "web", personal: true })).cards).toHaveLength(15);
+    expect(tabCards("web", ctx({ size: "web", personal: true })).cards).toHaveLength(14);
     // 업종을 고른 가게 탭에서 포스터를 만들다 웹배너 탭을 열어도 견본이 보인다 (웹배너 견본은 업종이 없음 — P-032 ① 로컬 확인에서 짜임 그림만 보였음)
-    expect(tabCards("web", ctx({ size: "a2", industry: "cafe" })).cards).toHaveLength(15);
+    expect(tabCards("web", ctx({ size: "a2", industry: "cafe" })).cards).toHaveLength(14);
     const card = GALLERY.find((c) => c.goods === "web" && c.situation === "web-coupon")!;
     expect(cardTitle(card)).toBe("쿠폰");
     expect(suggestionFor(card, { industry: "", situation: "", personal: true })).toEqual({ situation: "web-coupon" });
