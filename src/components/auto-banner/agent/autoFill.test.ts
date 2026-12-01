@@ -66,3 +66,15 @@ describe("들은 혜택 (P-029 A)", () => {
     expect(autoResult(plan("food-sale"), { w0: "오뎅탕", w1: "30%" }, { benefit: "30%" }).benefit).toBeUndefined();
   });
 });
+
+/** P-029 A 후속 3 (2026-12-01 운영: 예시 틀이 없는 "메뉴판·가격표"에서 넣을 글이 상황 이름 그대로) */
+describe("예시 틀이 없는 홍보 (P-029 A 후속 3)", () => {
+  it("손님 글이 있으면 상황 이름 대신 손님 글", () => {
+    const s = situationById("food-price")!;
+    const p = autoPlan(s.id, s.label, "food", formFor(s, "food"), "순대국밥 9,000원에서 8,000원으로 내렸어요");
+    expect(p.parts).toEqual(["순대국밥 9,000원에서 8,000원으로 내렸어요"]);
+    expect(autoResult(p, {}).content).toBe("순대국밥 9,000원에서 8,000원으로 내렸어요");
+    // 손님 글이 없으면 예전처럼 홍보 이름
+    expect(autoPlan(s.id, s.label, "food", formFor(s, "food")).parts).toEqual([s.label]);
+  });
+});

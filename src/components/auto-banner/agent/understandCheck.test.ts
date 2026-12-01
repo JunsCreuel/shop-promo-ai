@@ -90,3 +90,11 @@ describe("할인을 말하지 않은 글 (P-029 A 후속)", () => {
     expect(fakesDiscount("fitness-trial", text)).toBe(false);
   });
 });
+
+describe("가격을 내린 글 (P-029 A 후속 3)", () => {
+  it("'A원에서 B원으로 내렸어요'면 할인 상황을 고를 수 있다", () => {
+    const text = "온기 국밥 순대국밥 9,000원에서 8,000원으로 내렸어요 포스터";
+    expect(fakesDiscount("food-sale", text)).toBe(false);
+    expect(checkUnderstood(raw({ industry: "food", situation: "food-sale" }), text, none).situation).toBe("food-sale");
+  });
+});

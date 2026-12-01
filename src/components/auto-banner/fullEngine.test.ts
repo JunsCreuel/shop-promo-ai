@@ -487,3 +487,12 @@ describe("정가 → 판매가 · 겹치는 줄 (P-029 B)", () => {
     expect(draftFrom({ ...EMPTY_SHOP, name: "가게", benefit: "8,000원 → 9,000원 인상" }, null, "순대국밥", null).was).toBe("");
   });
 });
+
+describe("넣을 글의 정가 → 판매가 (P-029 A 후속 3)", () => {
+  it("정가가 손님 글에만 있어도 정가 칸에 (메뉴 가격 = 판매가)", () => {
+    const shop = { ...EMPTY_SHOP, name: "온기 국밥", menus: [{ name: "순대국밥", price: "8000" }] };
+    const d = draftFrom(shop, { label: "", tag: "", titles: ["순대국밥 가격 인하"], subs: [], points: [] }, "순대국밥 가격 인하", null, ["순대국밥 9,000원에서 8,000원으로 내렸어요"]);
+    expect(d.price).toBe("8,000원");
+    expect(d.was).toBe("9,000원");
+  });
+});

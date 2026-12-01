@@ -1,5 +1,6 @@
 import { formatPrice, type AiCopy } from "./copy";
 import { toPosterLine } from "./posterLine";
+import { PRICE_CUT, amount, priceCut } from "./priceCut";
 import { CREDIT_COST } from "@/lib/credits/plans";
 import { INDUSTRIES, INDUSTRY_TILES, type IndustryId } from "./brief";
 import type { ShopInput } from "./options";
@@ -240,15 +241,8 @@ const HEAD_LINE_MAX = 18;
  * 정가 → 판매가 ("9,000원 → 8,000원" · "9,000원에서 8,000원", P-029 B 2026-12-01 운영 국밥 포스터: 이 줄이 특징 줄에 글 그대로 들어가
  * 정가가 줄 긋기 대신 화살표로, 8,000원이 큰 제목과 두 번 그려짐). 정가가 판매가보다 클 때만 (오른 가격은 다른 뜻이라 그대로).
  */
-const PRICE_CUT = /(\d{1,3}(?:,\d{3})+|\d+)\s*원\s*(?:→|->|⇒|에서)\s*(\d{1,3}(?:,\d{3})+|\d+)\s*원/;
-const amount = (t: string) => Number(t.replace(/[^\d]/g, ""));
-export function priceCut(lines: readonly string[]): { was: string; now: string } | null {
-  for (const l of lines) {
-    const m = PRICE_CUT.exec(l);
-    if (m && amount(m[1]) > amount(m[2])) return { was: m[1], now: m[2] };
-  }
-  return null;
-}
+// 판단은 priceCut.ts 한 곳 (문답과 같이 씀, P-029 A 후속 3)
+export { priceCut };
 /** 뜻 없이 붙는 말 — 앞 두 낱말이 같은 줄 뒤에 이것만 남으면 같은 줄 ("오픈 기념 순대국밥" 다음 "오픈 기념 할인") */
 const BARE_TAIL = /^(?:할인|이벤트|행사|혜택|특가|진행|안내|중|세일)+$/;
 /** 줄의 첫 두 낱말 — 뒤에 빈 말만 남는 줄만 (다른 숫자 · 낱말이 있으면 다른 정보라 견주지 않음: "등록하면 PT 1회 무료" · "2회 무료") */
@@ -263,14 +257,15 @@ const bareAfterLead = (l: string) => {
 
 /** 밑그림에 들어갈 글 (머리글 · 큰 제목 두 줄 · 특징 두 줄 · 가격 · 가게 이름). 가격은 첫 메뉴 가격, 없으면 혜택 */
 /** sit =상황 칸에 적은 값 (situationText): 머리글과 특징 줄 앞자리에 그대로 넣어 글자 검사가 포스터에 있는지 확인하게 한다 (2026-11-20) */
-export function draftFrom(shop: ShopInput, copy: AiCopy | null, title: string, sit?: SituationText | null): DraftInput {
+/** more = 정가 → 판매가를 찾을 다른 글 (넣을 글 — 정가가 손님 글에만 있을 때, P-029 A 후속 3) */
+export function draftFrom(shop: ShopInput, copy: AiCopy | null, title: string, sit?: SituationText | null, more: readonly string[] = []): DraftInput {
   const priced = shop.menus.filter((m) => m.name.trim() && m.price.trim());
   // 메뉴가 둘 넘으면 가격 자리 대신 "이름 가격" 줄로 모두 (2026-11-20 메뉴판 예시: 메뉴 셋 중 첫 가격만 나옴)
   const menuLines = priced.length > 1 ? priced.slice(0, OWNER_LINES).map((m) => `${m.name.trim()} ${formatPrice(m.price)}`) : [];
   const menu = priced.length === 1 ? priced[0] : undefined;
   // 사장님 문장은 끝맺음만 이름꼴로 (P-026 2026-11-29 대표 "포스터에는 문장을 넣지 마") — 디자인·UX팀과 같은 posterLine.ts toPosterLine
   // 정가 → 판매가 줄이 있으면 (P-029 B): 판매가는 가격 칸, 정가는 정가 칸(밑그림 · 그림 지시가 줄을 긋는다 — STRIKE_RULE), 줄에서는 그 금액 쌍을 뺀다
-  const cut = priceCut([title, shop.benefit, ...(copy?.subs ?? []), ...(copy?.points ?? [])]);
+  const cut = priceCut([title, shop.benefit, ...(copy?.subs ?? []), ...(copy?.points ?? []), ...more]);
   const strip = (l: string) =>
     cut
       ? l

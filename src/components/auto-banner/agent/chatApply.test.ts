@@ -149,3 +149,15 @@ describe("전화 · 주소는 카드에 보이는 값만 (P-029 C)", () => {
     expect(lookTexts("promoband", d, [], contactOf({ phone: "" }, { address: "강남구 1" }))).toContain("강남구 1");
   });
 });
+
+describe("가격 인하 부탁 글 (P-029 A 후속 3)", () => {
+  const text = "온기 국밥 순대국밥 9,000원에서 8,000원으로 내렸어요 포스터";
+  it("넣을 글 = 부탁 말 · 가게 이름 · 끝의 만들 것 낱말만 뺀 손님 글", () => {
+    expect(requestBody(text, "온기 국밥")).toBe("순대국밥 9,000원에서 8,000원으로 내렸어요");
+  });
+  it("알아들은 사실: 메뉴 가격 = 내린 가격, 혜택 = 정가 → 판매가 (포스터 글 정리가 정가 줄 긋기로)", () => {
+    const p = planUnderstood({ industry: "food", situation: "food-sale", menuName: "순대국밥", price: "9000", shopName: "온기 국밥" }, text, ctx());
+    expect(p.request).toBe("auto");
+    expect(p.facts).toMatchObject({ menuName: "순대국밥", price: "8000", benefit: "9,000원 → 8,000원" });
+  });
+});

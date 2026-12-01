@@ -375,7 +375,7 @@ export default function AutoCreate({ initialName = "", initialIndustry = "", per
       const shopNow = shopForForm(mergeAi({ ...shop, ...rule }, r.result.shop), brief);
       // 웹배너 조건 줄 ("5만 원 이상 구매 시")은 사장님 줄로 밑그림에 그대로 (가게 상황 칸 값과 같은 꼴)
       const sitNow = web ? webSituationText(brief) : briefSituationText(brief);
-      const draft = fitDraft(fullSize, draftFrom(shopNow, copy, brief.copyMode === "own" ? (copy.titles[0] ?? "") : pickTitle(copy.titles, situationById(brief.situation)?.label), sitNow), industryNow);
+      const draft = fitDraft(fullSize, draftFrom(shopNow, copy, brief.copyMode === "own" ? (copy.titles[0] ?? "") : pickTitle(copy.titles, situationById(brief.situation)?.label), sitNow, [brief.content]), industryNow);
       const trial = Boolean(initialCredits && !initialCredits.unlimited && initialCredits.plan === "free");
       const photo = photosRef.current[0] ? await photoData(photosRef.current[0], 1600, 0.88).catch(() => null) : null;
       if (id !== req.current) return;

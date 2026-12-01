@@ -150,7 +150,8 @@ export function CreateChat(p: Props) {
   // 웹배너 문답 (P-028 C, 2026-12-01 대표 "업종 대신 이벤트 종류"): 업종 · 홍보 대신 올릴 곳 · 파는 상품 · 이벤트 · 혜택 · 기간 · 조건 (webFlow.ts)
   const web = isWebGoods(p.size);
   const place = p.brief.extra[WEB_KEYS.place];
-  const plan = !web && auto.on && sit ? autoPlan(sit.id, sit.label, p.brief.industry || sit.industry, formFor(sit, p.brief.industry || sit.industry)) : null;
+  // 예시 줄이 없는 홍보는 홍보 이름 대신 손님 글(부탁 말을 뺀 것)을 넣을 글로 (P-029 A 후속 3)
+  const plan = !web && auto.on && sit ? autoPlan(sit.id, sit.label, p.brief.industry || sit.industry, formFor(sit, p.brief.industry || sit.industry), auto.request ? requestBody(auto.request, p.shop.name) : "") : null;
   // 말풍선을 눌러 고치는 동안은 그 질문이 먼저 (P-029 A 4: 빈칸 묻기 · "이렇게 넣을까요?"가 가려 말풍선이 안 열렸음)
   const autoPropose = plan !== null && !auto.ok && editing === null;
   // 알아들은 사실로 먼저 채운 빈칸 + 손님 답

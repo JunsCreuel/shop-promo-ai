@@ -1,6 +1,7 @@
 import { INDUSTRIES, type IndustryId } from "../brief";
 import { OPEN_INDUSTRIES, formFor, situationById, situationsFor } from "../situations";
 import { fillOf } from "../situationExamples";
+import { cutSaid } from "../priceCut";
 
 /**
  * 진짜 문답 (P-023 2단계, 2026-11-29 대표 "오픈 이벤트 포스터 만들고 싶어라고 하면 문답을 해 주면서", 안 = docs/design/ux-review-2026-11-26/agent-qa.md).
@@ -117,7 +118,8 @@ export function fakesDiscount(situationId: string, text: string): boolean {
   const s = situationById(situationId);
   if (!s) return false;
   const claims = /할인|1\+1/.test(s.label) || /할인|%|1\+1/.test(fillOf(s.id).text);
-  return claims && !DISCOUNT_SAID.test(text);
+  // 가격을 내린 글("9,000원에서 8,000원으로 내렸어요")도 할인을 말한 것 (P-029 A 후속 3)
+  return claims && !DISCOUNT_SAID.test(text) && !cutSaid(text);
 }
 
 export function checkUnderstood(raw: UnderstandRaw, text: string, current: { industry: IndustryId | ""; situation: string }): Understood {

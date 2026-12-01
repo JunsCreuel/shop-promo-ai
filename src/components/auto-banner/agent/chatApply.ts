@@ -7,6 +7,7 @@ import { isRequest, type Understood } from "./understandCheck";
 import type { Contact } from "../fullEngine";
 import { isWebGoods, webGuess, webItemGuess } from "./webFlow";
 import { wantsAuto } from "./autoFill";
+import { amount, cutLine, priceCut } from "../priceCut";
 
 /**
  * 대화형 만들기에서 값이 바뀌는 판단 (P-029 A, 2026-12-01 손님 시험 10가지에서 찾은 결함 1~5).
@@ -64,7 +65,8 @@ const ASK = /\s*(?:(?:포스터|전단지?|웹\s*배너|배너|인스타(?:\s*�
  */
 export function requestBody(text: string, shopName: string): string {
   if (wantsAuto(text)) return "";
-  let t = text.replace(ASK, "");
+  // 끝에 만들 것 낱말만 남은 글 ("… 내렸어요 포스터")도 뺀다 (P-029 A 후속 3)
+  let t = text.replace(ASK, "").replace(/\s*(?:포스터|전단지?|웹\s*배너|배너|인스타(?:\s*피드)?|피드|홍보물)\s*[.!~]*\s*$/, "");
   const name = shopName.trim();
   if (name) t = t.split(name).join(" ");
   return t.replace(/\s{2,}/g, " ").replace(/^[\s.,!~]+|[\s.,!~]+$/g, "").trim();
@@ -191,7 +193,11 @@ export function planUnderstood(u: Understood, text: string, q: UnderstandCtx): U
   // 홍보물에 넣을 글이 아니라 부탁("오픈 이벤트 포스터 만들고 싶어")이면 그 글을 넣지 않는다 (2026-11-29 운영 시험: 부탁 글이 그대로 알릴 내용이 됐음)
   const request = !q.ownWords && isRequest(text) ? (webNext ? "web" : "auto") : null;
   if (request) brief.content = "";
+  // 정가 → 판매가를 말했으면 메뉴 가격 = 판매가, 혜택 = "정가 → 판매가" (포스터 글 정리 draftFrom 이 정가 줄 긋기로 나눔, P-029 A 후속 3)
+  const cut = priceCut([text]);
   const facts: Facts | undefined =
-    request === "auto" ? { menuName: u.menuName, price: u.price, date: u.date ?? Object.values(u.extra ?? {}).find((v) => /\d{1,2}\s*월/.test(v)), benefit: u.benefit, people: u.people } : undefined;
+    request === "auto"
+      ? { menuName: u.menuName, price: cut ? String(amount(cut.now)) : u.price, date: u.date ?? Object.values(u.extra ?? {}).find((v) => /\d{1,2}\s*월/.test(v)), benefit: u.benefit || (cut ? cutLine(cut) : undefined), people: u.people }
+      : undefined;
   return { brief, shop, purpose, size, goodsSaid, goodsSwap, carry, heard, merged: m ? { filled: m.filled } : null, request, facts, nameSaid: Boolean(u.shopName), itemGuess };
 }

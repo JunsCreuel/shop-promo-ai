@@ -29,12 +29,13 @@ function kindOf(ex: string): AutoKind {
 }
 
 /** 그 상황의 틀 · 물을 것. 예시 줄이 없는 상황(배달·포장 안내 등)은 홍보 이름 한 줄 + 혜택만 */
-export function autoPlan(situationId: string, label: string, industry: IndustryId | "", form: SituationForm): AutoPlan {
+/** own = 손님이 쓴 글 (부탁 말을 뺀 것) — 예시 줄이 없는 홍보는 홍보 이름 대신 이 글을 넣을 글로 (P-029 A 후속 3: 넣을 글이 "메뉴판·가격표" 그대로였음) */
+export function autoPlan(situationId: string, label: string, industry: IndustryId | "", form: SituationForm, own = ""): AutoPlan {
   const { text, words } = fillOf(situationId);
   const parts: AutoPart[] = [];
   const asks: AutoAsk[] = [];
   const item = industry === "fitness" ? "수업" : situationId.endsWith("-goods") ? "상품" : "메뉴";
-  if (!text) parts.push(label);
+  if (!text) parts.push(own.trim() || label);
   let rest = text;
   words.forEach((w, i) => {
     const at = rest.indexOf(w);
