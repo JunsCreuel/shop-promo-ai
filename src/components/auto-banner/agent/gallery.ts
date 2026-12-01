@@ -20,8 +20,8 @@ export type GalleryCard = {
   industry?: IndustryId;
   /** 가게 상황 id 또는 웹배너 이벤트 id */
   situation: string;
-  /** 그림 비율이 상품 기본과 다를 때 (인스타 피드 기본 1:1 → 세로 4:5 견본, 웹배너 기본 16:9 → 21:9 견본) */
-  ratio?: "4:5" | "21:9";
+  /** 그림 비율이 상품 기본과 다를 때 (인스타 피드 기본 1:1 → 세로 4:5 견본, 웹배너 기본 16:9 → 21:9 견본 · 배달앱 1280×560 = 16:7) */
+  ratio?: "4:5" | "21:9" | "16:7";
 };
 export type GalleryTab = "mine" | "rec" | GalleryGoods;
 
@@ -83,7 +83,15 @@ const OTHER_SAMPLES: readonly GalleryCard[] = [
  * 21:9 견본은 21:9 로 그리는 올릴 곳(배달앱 가게 배너 · 카카오 · 쇼핑몰 PC 메인)을 고르면, 16:9 견본은 그 밖의 곳에서 (올릴 곳을 안 골랐으면 모두 — 16:9 가 먼저).
  */
 const WEB_SAMPLES: readonly GalleryCard[] = [
-  { src: "/create/web/sale-wbcenter.webp", goods: "web", look: "wbcenter", situation: "web-sale" },
+  // P-028 F 새 틀 (포스터 디자인팀 f3e41b0 · e09915b, 시험 8장 통과): 앞에 — 문양 · 사진 + 붓글씨 · 원형 사진 · 할인 크게 · 기획전 띠 · 배달앱 띠
+  { src: "/create/web/motif-wbmotif.webp", goods: "web", look: "wbmotif", situation: "web-new" },
+  { src: "/create/web/photo-wbphoto.webp", goods: "web", look: "wbphoto", situation: "web-new" },
+  { src: "/create/web/circle-wbcircle.webp", goods: "web", look: "wbcircle", situation: "web-sale" },
+  { src: "/create/web/sale-wbsale-21x9.webp", goods: "web", look: "wbsale", situation: "web-sale", ratio: "21:9" },
+  { src: "/create/web/week-wbweek-21x9.webp", goods: "web", look: "wbweek", situation: "web-sale", ratio: "21:9" },
+  { src: "/create/web/deliver-wbdeliver.webp", goods: "web", look: "wbdeliver", situation: "web-sale", ratio: "16:7" },
+  // 가운데 제목은 손맛 그림으로 바꿈 (예전 sale-wbcenter.webp 대신)
+  { src: "/create/web/sale-wbcenter-craft.webp", goods: "web", look: "wbcenter", situation: "web-sale" },
   { src: "/create/web/coupon-wbsplit.webp", goods: "web", look: "wbsplit", situation: "web-coupon" },
   { src: "/create/web/point-wbcenter.webp", goods: "web", look: "wbcenter", situation: "web-point" },
   { src: "/create/web/brand-wbsplit.webp", goods: "web", look: "wbsplit", situation: "web-brand" },
@@ -146,7 +154,8 @@ export function tabCards(tab: Exclude<GalleryTab, "mine">, c: GalleryContext): {
   const goods = tab === "rec" ? goodsTab(c.size) : tab;
   if (!goods) return { cards: [], sketches: [] };
   const choices = c.choicesFor(goods, c.industry);
-  const drawOf = (x: GalleryCard) => (x.ratio === "21:9" ? "21:9" : "16:9");
+  // 배달앱 16:7 은 21:9 로 그린 뒤 맞춘 것 (webPlaces delivery)
+  const drawOf = (x: GalleryCard) => (x.ratio === "21:9" || x.ratio === "16:7" ? "21:9" : "16:9");
   const all = GALLERY.filter(
     (x) =>
       x.goods === goods &&

@@ -49,7 +49,9 @@ describe("웹배너 차례", () => {
 
 describe("웹배너 디자인", () => {
   it("고르는 목록 = 웹배너 틀 셋뿐 (음식점 · 카페 · 헬스 디자인 없음), 늘리는 크기는 반반을 뺌", () => {
-    expect(webChoices(undefined)).toEqual(["wbside", "wbcenter", "wbsplit"]);
+    // P-028 F: 새 틀 여섯이 앞, 빛나는 숫자는 아직 없음
+    expect(webChoices(undefined)).toEqual(["wbmotif", "wbphoto", "wbcircle", "wbsale", "wbweek", "wbdeliver", "wbside", "wbcenter", "wbsplit"]);
+    expect(webChoices(undefined)).not.toContain("wbglow");
     expect(webChoices("mallpc")).not.toContain("wbsplit");
   });
   it("그릴 칸: 고른 것 먼저, 남은 칸은 이벤트 추천 — 서로 다른 디자인, 목록에 없는 디자인은 빠짐", () => {

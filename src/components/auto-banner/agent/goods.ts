@@ -28,7 +28,7 @@ export const CHAT_GOODS: readonly ChatGood[] = [
   { id: "a2", name: "포스터", spec: "세로 3:4", thumb: "/create/looks/food/bleed.webp", thumbFor: { food: "/create/looks/food/darktable.webp", cafe: "/create/looks/cafe/studio.webp", fitness: "/create/looks/fitness/promolist.webp" }, cleanFor: { default: "/create/looks/food/darktable.webp", food: "/create/looks/food/darktable.webp", cafe: "/create/looks/cafe/riso.webp" }, aspect: "aspect-[3/4]" },
   { id: "a4", name: "전단지", spec: "A4 · 210 × 297mm", thumb: "/create/situations/cafe-order.webp", thumbFor: { food: "/create/situations/food-sale.webp", cafe: "/create/situations/cafe-order.webp", fitness: "/create/looks/fitness/promoband.webp" }, cleanFor: { food: "/create/looks/food/retro.webp" }, aspect: "aspect-[210/297]" },
   // 웹배너 = 온라인 판매자 · 이벤트 견본 (P-027 포스터 디자인팀 30b8ca4, 예전 헬스 웹배너 견본 대신 — 대표 "웹배너는 이벤트, 온라인 사업자, 쇼핑몰 광고")
-  { id: "web", name: "웹 광고배너", spec: "가로 16:9", thumb: "/create/web/sale-wbcenter.webp", aspect: "aspect-video", anyIndustry: true },
+  { id: "web", name: "웹 광고배너", spec: "가로 16:9", thumb: "/create/web/motif-wbmotif.webp", aspect: "aspect-video", anyIndustry: true },
   { id: "sns", name: "인스타 피드", spec: "1:1 · 4:5", thumb: "/create/goods/sns-food.webp", thumbFor: { food: "/create/goods/sns-food.webp", cafe: "/create/goods/sns-cafe.webp", fitness: "/create/goods/sns-fitness.webp" }, aspect: "aspect-square" },
   // 블로그 사진은 준비 중 (2026-11-28 대표 "블로그 포스팅은 추후 업데이팅, 블로그 글 자동작성부터 사진 자동생성까지 한 번에 묶어서") — /create/blog · /create/blog-photos 화면은 그대로, 입구만 닫음
   { id: "blogphoto", name: "블로그 사진", spec: "정보성 글 · 사진 3~6장", thumb: "/create/goods/blogphoto-latte.webp", thumbFor: { food: "/create/goods/blogphoto-food-stew.webp", fitness: "/create/goods/blogphoto-fitness-dumbbell.webp" }, aspect: "aspect-[4/3]", soon: true },
@@ -94,8 +94,8 @@ const PREVIEWS: Readonly<Record<string, readonly Preview[]>> = {
     { src: "/create/situations/cafe-order.webp", industry: "cafe" },
     { src: "/create/looks/fitness/promoband.webp", industry: "fitness" },
   ],
-  // 웹배너 = 온라인 판매자 · 이벤트 견본 16:9 셋 (P-027 포스터 디자인팀 30b8ca4)
-  web: [{ src: "/create/web/sale-wbcenter.webp" }, { src: "/create/web/coupon-wbsplit.webp" }, { src: "/create/web/point-wbcenter.webp" }],
+  // 웹배너 = 온라인 판매자 · 이벤트 견본, 새 틀이 앞 (P-028 F 포스터 디자인팀 f3e41b0): 문양 바탕 · 사진 + 붓글씨 · 할인 크게(21:9 — 미리보기는 그림 비율 그대로)
+  web: [{ src: "/create/web/motif-wbmotif.webp" }, { src: "/create/web/photo-wbphoto.webp" }, { src: "/create/web/sale-wbsale-21x9.webp" }],
   sns: [
     { src: "/create/goods/cards-chicken.webp", industry: "food" },
     { src: "/create/goods/sns-cafe.webp", industry: "cafe" },

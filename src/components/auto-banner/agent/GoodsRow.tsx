@@ -140,11 +140,12 @@ export function GoodsPreview({ id, name, spec, industry, bare = false }: { id: s
         <span className="text-sm tabular-nums text-muted">{spec}</span>
       </p>
       {imgs.length > 0 && (
-        <div className="mt-3 flex justify-center gap-3">
+        <div className="mt-3 flex items-start justify-center gap-3">
           {imgs.map((src) => (
             <div key={src} className={`min-w-0 flex-1 overflow-hidden rounded-print bg-subtle ${imgs.length >= 3 ? "max-w-[calc((100%-1.5rem)/3)]" : imgs.length === 2 ? "max-w-[calc((100%-0.75rem)/2)]" : id === "web" ? "" : "max-w-[calc((100%-1.5rem)/3)]"}`}>
+              {/* 웹배너는 16:9 · 21:9 견본이 섞여 그림 비율 그대로 (16:9 칸에 넣으면 21:9 의 양옆이 잘림, P-028 F) */}
               {/* eslint-disable-next-line @next/next/no-img-element -- 우리 결과물 견본 (가짜 가게) */}
-              <img src={src} alt="" loading="lazy" decoding="async" className={`block w-full object-cover ${aspect}`} />
+              <img src={src} alt="" loading="lazy" decoding="async" className={`block w-full ${id === "web" ? "h-auto" : `object-cover ${aspect}`}`} />
             </div>
           ))}
         </div>

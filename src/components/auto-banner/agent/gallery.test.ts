@@ -65,9 +65,11 @@ describe("탭 안 카드", () => {
   it("견본이 없는 디자인은 짜임 그림으로 (견본 있는 디자인은 빠짐) — 웹배너는 아직 짜임 그림만", () => {
     const { cards, sketches } = tabCards("a2", ctx({ industry: "food" }));
     for (const c of cards) expect(sketches).not.toContain(c.look);
-    // 웹배너 견본 5장 (30b8ca4 의 6장에서 머그컵 21:9 를 뺌 — 2026-12-01 대표 "이런거 다빼자"): 글 + 상품 한쪽은 짜임 그림
+    // 웹배너 견본 11장 (30b8ca4 의 5장 중 가운데 제목은 손맛 그림으로 + P-028 F 새 틀 6장 f3e41b0): 새 틀이 앞, 글 + 상품 한쪽은 짜임 그림
     const web = tabCards("web", ctx({ size: "web" }));
-    expect(web.cards).toHaveLength(5);
+    expect(web.cards).toHaveLength(11);
+    expect(web.cards[0].look).toBe("wbmotif");
+    expect(web.cards.some((c) => c.src === "/create/web/sale-wbcenter.webp")).toBe(false);
     expect(web.sketches).toEqual(["wbside"]);
   });
   it("개인 탭은 업종 견본 없이 온라인 판매자 견본(업종 없음)만 — 쓰임 제목 = 이벤트 이름 (P-028 A · E)", () => {
@@ -84,12 +86,14 @@ describe("탭 안 카드", () => {
 
 describe("웹배너 견본 · 올릴 곳", () => {
   it("21:9 로 그리는 곳이면 21:9 견본만, 16:9 곳이면 16:9 견본만, 안 골랐으면 모두 (16:9 먼저)", () => {
-    expect(tabCards("web", ctx({ size: "web", webDraw: "21:9" })).cards.every((c) => c.ratio === "21:9")).toBe(true);
-    expect(tabCards("web", ctx({ size: "web", webDraw: "16:9" })).cards.some((c) => c.ratio === "21:9")).toBe(false);
+    // 배달앱 16:7 견본은 21:9 로 그린 쪽
+    expect(tabCards("web", ctx({ size: "web", webDraw: "21:9" })).cards.every((c) => c.ratio === "21:9" || c.ratio === "16:7")).toBe(true);
+    expect(tabCards("web", ctx({ size: "web", webDraw: "21:9" })).cards.some((c) => c.look === "wbdeliver")).toBe(true);
+    expect(tabCards("web", ctx({ size: "web", webDraw: "16:9" })).cards.some((c) => c.ratio)).toBe(false);
     expect(tabCards("web", ctx({ size: "web" })).cards[0].ratio).toBeUndefined();
   });
   it("개인 탭에도 웹배너 견본이 보이고, 이벤트 제안은 웹배너 카드에서 (이벤트가 비었을 때)", () => {
-    expect(tabCards("web", ctx({ size: "web", personal: true })).cards).toHaveLength(5);
+    expect(tabCards("web", ctx({ size: "web", personal: true })).cards).toHaveLength(11);
     const card = GALLERY.find((c) => c.goods === "web" && c.situation === "web-coupon")!;
     expect(cardTitle(card)).toBe("쿠폰");
     expect(suggestionFor(card, { industry: "", situation: "", personal: true })).toEqual({ situation: "web-coupon" });

@@ -170,7 +170,7 @@ export function DesignGallery({
                       <button type="button" onClick={() => pickCard(card)} aria-pressed={on} className="group block w-full min-w-0 text-left">
                         <span className={`relative block overflow-hidden rounded-print bg-white ${on ? "ring-2 ring-brand-500 ring-offset-2" : "ring-1 ring-line-soft group-hover:ring-ink"}`}>
                           {/* eslint-disable-next-line @next/next/no-img-element -- 우리가 만든 견본 (가짜 가게) */}
-                          <img src={card.src} alt="" loading="lazy" decoding="async" className={`block w-full object-cover ${card.ratio === "4:5" ? "aspect-[4/5]" : card.ratio === "21:9" ? "aspect-[21/9]" : CARD_ASPECT[card.goods]}`} />
+                          <img src={card.src} alt="" loading="lazy" decoding="async" className={`block w-full object-cover ${card.ratio === "4:5" ? "aspect-[4/5]" : card.ratio === "21:9" ? "aspect-[21/9]" : card.ratio === "16:7" ? "aspect-[16/7]" : CARD_ASPECT[card.goods]}`} />
                           {on && <Check />}
                         </span>
                         <CardText kind={GOODS_TAB_NAME[card.goods]} title={cardTitle(card)} />

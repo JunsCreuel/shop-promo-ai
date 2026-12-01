@@ -35,9 +35,10 @@ describe("칭찬 줄 있는 견본 (sampleCopy)", () => {
     expect(goodThumb(good("a2"), "")).toBe("/create/looks/food/bleed.webp");
     expect(goodThumb(good("a4"), "food")).toBe("/create/looks/food/retro.webp");
     // 웹배너 = 온라인 판매자 · 이벤트 견본 (업종 상관없음, P-028 E 포스터 디자인팀 30b8ca4)
-    expect(goodThumb(good("web"), "cafe")).toBe("/create/web/sale-wbcenter.webp");
-    expect(goodThumb(good("web"), "fitness")).toBe("/create/web/sale-wbcenter.webp");
-    expect(goodPreviews("web", "food")).toEqual(["/create/web/sale-wbcenter.webp", "/create/web/coupon-wbsplit.webp", "/create/web/point-wbcenter.webp"]);
+    // P-028 F 새 틀이 앞: 문양 바탕 · 사진 + 붓글씨 · 할인 크게
+    expect(goodThumb(good("web"), "cafe")).toBe("/create/web/motif-wbmotif.webp");
+    expect(goodThumb(good("web"), "fitness")).toBe("/create/web/motif-wbmotif.webp");
+    expect(goodPreviews("web", "food")).toEqual(["/create/web/motif-wbmotif.webp", "/create/web/photo-wbphoto.webp", "/create/web/sale-wbsale-21x9.webp"]);
     expect(goodThumb(good("sns"), "food")).toBe("");
     expect(goodThumb(good("sns"), "fitness")).toBe("");
     expect(goodThumb(good("sns"), "cafe")).toBe("/create/goods/sns-cafe.webp");
@@ -151,7 +152,7 @@ describe("개인 탭은 업종 견본 없음", () => {
     for (const id of [...STARTER_GOODS, "cards"]) if (id !== "web") expect(goodPreviews(id, "", 3, true), id).toEqual([]);
     expect(goodPreviews("web", "", 3, true)).toHaveLength(3);
     for (const g of CHAT_GOODS) if (g.id !== "web") expect(goodThumb(g, "", true), g.id).toBe("");
-    expect(goodThumb(CHAT_GOODS.find((g) => g.id === "web")!, "", true)).toBe("/create/web/sale-wbcenter.webp");
+    expect(goodThumb(CHAT_GOODS.find((g) => g.id === "web")!, "", true)).toBe("/create/web/motif-wbmotif.webp");
     for (const look of lookChoices("")) for (const size of ["a2", "web", "sns"]) expect(sampleImage(look, "", size, true), `${look} ${size}`).toBeNull();
     // 가게 탭은 그대로
     expect(goodPreviews("a2", "").length).toBeGreaterThan(0);
