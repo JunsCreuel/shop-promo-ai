@@ -26,7 +26,9 @@ describe("로그인 없이 부르면 막힘 (401)", () => {
     expect(Object.keys(routes)).toEqual(expect.arrayContaining(["./analyze/route.ts", "./photos/route.ts", "./image/route.ts", "./design/route.ts"]));
   });
 
-  for (const [file, load] of Object.entries(routes)) {
+  // 로그인 없이 여는 곳 (까닭과 남용 막기는 그 파일 시험에서): 문답 읽기 = 2026-12-01 대표 "손님이 문답하는 형식" (understand/route.test.ts — 연결당 · 전체 횟수 제한)
+  const OPEN = new Set(["./understand/route.ts"]);
+  for (const [file, load] of Object.entries(routes).filter(([f]) => !OPEN.has(f))) {
     it(file, async () => {
       const mod = (await load()) as Partial<Record<(typeof METHODS)[number], Handler>>;
       const handlers = METHODS.filter((m) => typeof mod[m] === "function");

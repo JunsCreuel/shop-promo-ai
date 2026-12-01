@@ -1,17 +1,21 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
-import { requireApiUser } from "@/lib/auth/guards";
-import { handleRouteError, readJson } from "@/lib/http";
+import { getSessionUser } from "@/lib/auth/session";
+import { HttpError, handleRouteError, readJson } from "@/lib/http";
 import { isAiConfigured } from "@/lib/auto/analyze";
 import { understand } from "@/lib/auto/understand";
 import { meterSummary, newMeter, withMeter } from "@/lib/auto/costMeter";
-import { recordCost, recordUsage } from "@/lib/admin/usage";
+import { recordAnonUsage, recordCost, recordUsage } from "@/lib/admin/usage";
+import { clientIpFrom } from "@/lib/security/clientIp";
+import { rateLimit } from "@/lib/security/rateLimit";
 import { UNDERSTAND_MAX, UNDERSTAND_OPEN } from "@/components/auto-banner/agent/understandCheck";
 
 /**
- * POST /api/auto/understand — 사장님 자유 글을 주문서 칸에 나눠 넣기 (P-023 2단계, 크레딧 없음).
- * 지금은 관리자만 (UNDERSTAND_OPEN = false). 손님에게 열 때 대표에게 묻고 횟수 제한(같은 연결 하루 30 · 전체 3,000)을 같이 켠다.
- * 글 AI 가 안 되거나 실패하면 result: null — 화면은 조용히 지금 규칙 흐름(carryOver)으로 간다. 원가는 관리자 통계 cost.understand.
+ * POST /api/auto/understand — 사장님 자유 글을 주문서 칸에 나눠 넣기 (P-023 2단계, 크레딧 없음, 한 번 약 0.6원).
+ * 2026-12-01 대표 "손님이 문답하는 형식으로 진행할 거야" → 손님에게 엶 (UNDERSTAND_OPEN): 로그인 전에도 부를 수 있고, 로그인은 지금처럼 "만들기" 때.
+ * 남용 막기 (안 docs/design/ux-review-2026-11-26/agent-qa.md ②): 로그인 전 같은 연결 하루 30번 · 로그인 뒤 계정당 하루 100번 · 사이트 전체 하루 3,000번 · 글 400자(넘으면 400).
+ * 제한 열쇠는 연결 주소 · 계정 id 뿐이고 rateLimit 가 sha256 으로 바꿔 저장한다 (이메일 같은 개인정보는 넣지 않음). 관리자는 세지 않음.
+ * 횟수를 넘거나 글 AI 가 안 되거나 실패하면 result: null — 화면은 오류 없이 지금 규칙 흐름(carryOver)으로 간다. 원가 = 관리자 통계 cost.understand, 원가 숫자는 관리자 응답에만.
  */
 const bodySchema = z.object({
   text: z.string().min(1).max(UNDERSTAND_MAX),
@@ -19,21 +23,35 @@ const bodySchema = z.object({
   situation: z.string().max(40).default(""),
 });
 
+const PER_IP_PER_DAY = 30;
+const PER_USER_PER_DAY = 100;
+const GLOBAL_PER_DAY = 3000;
+const DAY = 24 * 60 * 60;
+
 export const maxDuration = 30;
+
+const quiet = () => NextResponse.json({ ok: true, result: null });
 
 export async function POST(request: Request) {
   try {
-    const user = await requireApiUser(UNDERSTAND_OPEN ? undefined : "manager");
+    const user = await getSessionUser();
+    if (!UNDERSTAND_OPEN && user?.role !== "manager") throw new HttpError(user ? 403 : 401, user ? "forbidden" : "unauthorized", "로그인이 필요해요.");
     const body = await readJson(request, bodySchema);
-    if (!isAiConfigured()) return NextResponse.json({ ok: true, result: null });
+    if (!isAiConfigured()) return quiet();
+    const manager = user?.role === "manager";
+    if (!manager) {
+      const own = user ? rateLimit(`understand:user:${user.uid}`, PER_USER_PER_DAY, DAY) : rateLimit(`understand:ip:${clientIpFrom(request.headers)}`, PER_IP_PER_DAY, DAY);
+      const [mine, all] = await Promise.all([own, rateLimit("understand:global", GLOBAL_PER_DAY, DAY)]);
+      if (!mine.ok || !all.ok) return quiet();
+    }
     const meter = newMeter();
     try {
       const result = await withMeter(meter, () => understand(body));
-      await Promise.all([recordCost(user, "understand", meter, "ok"), recordUsage(user, "understand")]);
-      return NextResponse.json({ ok: true, result, ...(user.role === "manager" ? { cost: meterSummary(meter) } : {}) });
+      await Promise.all([recordCost(user, "understand", meter, "ok"), user ? recordUsage(user, "understand") : recordAnonUsage("understand")]);
+      return NextResponse.json({ ok: true, result, ...(manager ? { cost: meterSummary(meter) } : {}) });
     } catch {
       await recordCost(user, "understand", meter, "err");
-      return NextResponse.json({ ok: true, result: null });
+      return quiet();
     }
   } catch (err) {
     return handleRouteError(err);

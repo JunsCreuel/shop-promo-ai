@@ -1254,7 +1254,7 @@ export default function AutoCreate({ initialName = "", initialIndustry = "", per
             // ③ 2026-11-24 사용자 "생성을 2가지로 줄여 선택도 2가지로": 먼저 그리는 2개만 고름 (나머지 2개는 "2개 더"에서 업종 추천으로)
             maxLooks={firstShown(fullCount(trial, situationById(brief.situation)))}
             onStart={setChatStart}
-            // 진짜 문답 (P-023 2단계): 손님에게 열기 전에는 관리자만 (서버도 관리자 확인)
+            // 진짜 문답 (P-023 2단계): 2026-12-01 대표 "손님이 문답하는 형식" — 손님에게 엶 (로그인 전에도, 횟수 제한은 서버)
             understand={UNDERSTAND_OPEN || Boolean(initialCredits?.unlimited)}
           />
         </div>

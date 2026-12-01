@@ -73,7 +73,7 @@ type Props = {
   head: ReactNode;
   /** 첫 화면(가운데 입력창)인지 알림 — 넓은 화면 오른쪽 디자인 패널은 입력한 뒤에 (P-020 A) */
   onStart?: (start: boolean) => void;
-  /** 진짜 문답 (P-023 2단계): 자유 글을 글 AI 로 칸에 나눠 넣고 확인 차례는 "이렇게 만들게요" 카드. 지금은 관리자만 (understandCheck UNDERSTAND_OPEN) */
+  /** 진짜 문답 (P-023 2단계): 자유 글을 글 AI 로 칸에 나눠 넣고 확인 차례는 "이렇게 만들게요" 카드. 2026-12-01 손님에게 엶 (understandCheck UNDERSTAND_OPEN) */
   understand?: boolean;
 };
 

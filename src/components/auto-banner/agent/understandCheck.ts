@@ -9,8 +9,8 @@ import { OPEN_INDUSTRIES, formFor, situationById, situationsFor } from "../situa
  * 질문 순서 · 질문 말 · "이렇게 만들게요" 카드 문장은 우리 표(chatFlow.ts)가 정한다 — 글 AI 는 칸 채우기만.
  */
 
-/** 손님에게 열기 전에는 관리자만 (2026-11-29 팀장: 열 때 대표에게 묻고 횟수 제한 — 같은 연결 하루 30 · 전체 3,000 — 을 같이 켬) */
-export const UNDERSTAND_OPEN = false;
+/** 손님에게 엶 (2026-12-01 대표 "손님이 문답하는 형식으로 진행할 거야"): 로그인 전에도 — 횟수 제한은 서버 /api/auto/understand (같은 연결 하루 30 · 계정 100 · 전체 3,000) */
+export const UNDERSTAND_OPEN = true;
 /** 한 번에 읽는 글 길이 */
 export const UNDERSTAND_MAX = 400;
 

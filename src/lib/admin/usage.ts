@@ -39,6 +39,15 @@ export async function recordUsage(user: SessionUser, action: string, credits = 0
   }
 }
 
+/** 로그인 전 손님의 작업 1번 (P-023 문답 읽기, 2026-12-01 손님에게 엶) — 누구인지는 남기지 않고 횟수만 */
+export async function recordAnonUsage(action: string): Promise<void> {
+  try {
+    await dayRef().set({ actions: { [action]: FieldValue.increment(1) } }, { merge: true });
+  } catch (err) {
+    console.warn("[usage] 기록 실패", action, err instanceof Error ? err.message : "");
+  }
+}
+
 /** AI 가 실패해서 크레딧을 돌려줬을 때 */
 export async function recordRefund(user: SessionUser, action: string, credits = 0): Promise<void> {
   if (user.role === "manager") return;

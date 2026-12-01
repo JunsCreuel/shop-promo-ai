@@ -6,8 +6,8 @@ const none = { industry: "" as const, situation: "" };
 
 /** P-023 2단계: 글 AI 는 칸 채우기만 — 표에 없는 id · 글에 없는 숫자 · 글에 없는 이름은 버린다 (지어 넣지 않음) */
 describe("문답 칸 검사 (understandCheck)", () => {
-  it("손님에게 열기 전에는 관리자만", () => {
-    expect(UNDERSTAND_OPEN).toBe(false);
+  it("손님에게 엶 (2026-12-01 대표 \"손님이 문답하는 형식\")", () => {
+    expect(UNDERSTAND_OPEN).toBe(true);
   });
 
   it("글에 있는 값만 채운다: 업종 · 상황 · 상품 · 메뉴 · 가격 · 날짜", () => {
