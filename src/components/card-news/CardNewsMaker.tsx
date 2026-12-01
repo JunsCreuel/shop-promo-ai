@@ -5,7 +5,7 @@ import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
 import { saveFiles } from "@/components/ui/saveFiles";
 import { cn } from "@/lib/utils/cn";
-import { CATEGORIES, CATEGORY_LABEL, INNER_LOOKS, INNER_MAX, LINE_MAX, LOOK_LABEL, QUESTIONS, type CardLookId, type Category, type Question } from "./cardNewsShape";
+import { CATEGORIES, CATEGORY_LABEL, INNER_LOOKS, INNER_MAX, LINE_MAX, LOOK_LABEL, QUESTIONS, recommendPages, type CardLookId, type Category, type Question } from "./cardNewsShape";
 import { composeInfoCard, loadImage } from "./composeInfoCard";
 
 /**
@@ -119,7 +119,8 @@ export default function CardNewsMaker({ initialTopic = "" }: { initialShop?: str
   const [topic, setTopic] = useState("");
   const [topics, setTopics] = useState<string[]>([]);
   const [answers, setAnswers] = useState<Record<string, string>>({});
-  const [count, setCount] = useState<4 | 6 | 8>(6);
+  const [count, setCount] = useState(6);
+  const [recommend, setRecommend] = useState(6);
   const [aspect, setAspect] = useState<"4:5" | "1:1">("4:5");
   const [pages, setPages] = useState<Page[]>([]);
   const [photos, setPhotos] = useState<string[]>([]);
@@ -151,9 +152,10 @@ export default function CardNewsMaker({ initialTopic = "" }: { initialShop?: str
       say("bot", rest[0].q);
       return;
     }
+    const rec = recommendPages(cat, ans);
+    setRecommend(rec);
     setAsk({ kind: "pages" });
-    say("bot", "몇 장으로 만들까요?");
-    void cat;
+    say("bot", `말해 주신 내용이면 ${rec}장이 알맞아요. 몇 장으로 만들까요?`);
   }
 
   async function start(text: string) {
@@ -211,7 +213,7 @@ export default function CardNewsMaker({ initialTopic = "" }: { initialShop?: str
     next(queue, category, topic, ans);
   }
 
-  async function write(n: 4 | 6 | 8) {
+  async function write(n: number) {
     if (!category) return;
     setCount(n);
     say("me", `${n}장`);
@@ -221,7 +223,7 @@ export default function CardNewsMaker({ initialTopic = "" }: { initialShop?: str
       const j = await post<{ pages: Page[] }>("/api/auto/cardnews", { action: "write", category, topic, answers, account: answers.account ?? "", pages: n });
       setPages(assignPhotos(j.pages, photos.length));
       setShots([]);
-      say("bot", "이렇게 만들게요. 바꿀 곳은 말로 하거나 바로 고쳐 주세요. 장마다 사진도 바꿀 수 있어요.");
+      say("bot", j.pages.length < n ? `말해 주신 내용으로 ${j.pages.length}장을 만들었어요. 장소나 내용을 더 알려 주시면 늘릴게요.` : "이렇게 만들게요. 바꿀 곳은 말로 하거나 바로 고쳐 주세요. 장마다 사진도 바꿀 수 있어요.");
     } catch (e) {
       fail(e);
       setAsk({ kind: "pages" });
@@ -443,9 +445,9 @@ export default function CardNewsMaker({ initialTopic = "" }: { initialShop?: str
         )}
         {ask.kind === "pages" && !busy && (
           <div className="flex flex-wrap gap-2">
-            {([4, 6, 8] as const).map((n) => (
+            {[recommend, ...[4, 6, 8].filter((n) => n !== recommend)].map((n) => (
               <Chip key={n} on={count === n} onClick={() => void write(n)}>
-                {n}장
+                {n}장{n === recommend ? " · 추천" : ""}
               </Chip>
             ))}
           </div>

@@ -265,8 +265,9 @@ export async function writeCardNews(input: { category: Category; topic: string; 
     `장 구성: ${STRUCTURE[input.category]}`,
     `주제: ${input.topic}`,
     answersBlock(input.answers),
-    // 시험(2026-12-01 강릉 6장 고름 → 4장): 전체 장 수만 주니 안쪽 장을 적게 씀 → 안쪽 장 수를 정확히 준다
-    `안쪽 장(pages)은 정확히 ${innerTarget(input.category, input.pages, input.account)}장으로 써 주세요. 장소 · 메뉴 · 항목이 모자라면 팁 · 준비물 · 일정 · 알아 두면 좋은 것 장(kind list 또는 text)으로 채우고, 항목이 안쪽 장보다 많을 때만 두 곳을 한 장(kind duo)에 묶습니다.`,
+    // 시험(2026-12-01 강릉): 6장 고름 → 4장 · 정확히 맞추라 하니 앞 장을 되풀이한 "여행 전 체크"(대표 "이건 뭐야") →
+    // 장 수는 화면이 말한 내용으로 추천하고, 글 단계는 내용만큼만 쓴다 (채우기 장 금지)
+    `안쪽 장(pages)은 ${innerTarget(input.category, input.pages, input.account)}장을 넘지 않게, 사용자가 말해 준 장소 · 메뉴 · 항목 하나에 한 장씩 써 주세요. 장 수를 채우려고 다른 장 내용을 되풀이하거나 요약 · 체크 목록 같은 채우기 장을 만들지 않습니다. 팁 · 준비물 장은 사용자가 그런 내용을 따로 말했을 때만. 항목이 안쪽 장보다 많을 때만 두 곳을 한 장(kind duo)에 묶습니다.`,
   ].join("\n");
   let lastErr: unknown;
   for (let i = 0; i < 2; i++) {

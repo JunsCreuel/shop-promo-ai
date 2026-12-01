@@ -97,3 +97,33 @@ export const INNER_MAX = 6;
 /** 이름표 줄의 이름표 (줄 맨 앞 낱말, 그림에서 강조색) — 이름표 줄 · 두 곳 장이 이 낱말로 줄과 이름을 가른다 */
 export const ROW_LABELS = ["Point", "Tip", "위치", "메뉴", "가격", "시간", "영업", "주차", "웨이팅", "구매", "특징", "별점", "기간", "경품"] as const;
 export const isRow = (line: string) => (ROW_LABELS as readonly string[]).includes(line.trim().split(/\s+/)[0] ?? "");
+
+/** 답에 적힌 항목 수 (줄 · 쉼표로 나눈 것) */
+const countItems = (t = "") => t.split(/\n|,|，|·/).map((x) => x.trim()).filter((x) => x.length > 1).length;
+
+/**
+ * 말해 준 내용으로 알맞은 장 수 (표지 · 마무리 포함, 3~8).
+ * 2026-12-01 대표 "중간에 여행 전 체크 이건 뭐야" — 6장을 맞추려고 앞 장을 되풀이하는 채우기 장이 생김 → 내용만큼만 만들고, 장 수를 고를 때 추천을 먼저 보인다.
+ */
+export function recommendPages(category: Category, a: Record<string, string>): number {
+  const closing = 1;
+  const has = (k: string) => Boolean(a[k]?.trim());
+  let n: number;
+  switch (category) {
+    case "travel":
+      n = 1 + Math.max(1, countItems(a.spots)) + (has("event") && a.event !== "넣지 않아요" ? 1 : 0) + closing;
+      break;
+    case "food":
+      n = 1 + 1 + Math.max(1, countItems(a.menu)) + (has("good") ? 1 : 0) + closing;
+      break;
+    case "product":
+      n = 1 + 1 + (has("howto") ? 1 : 0) + (has("price") ? 1 : 0) + closing;
+      break;
+    case "review":
+      n = 1 + 1 + 1 + (has("bad") ? 1 : 0) + 1 + (has("account") ? 1 : 0);
+      break;
+    default:
+      n = 6;
+  }
+  return Math.min(8, Math.max(3, n));
+}

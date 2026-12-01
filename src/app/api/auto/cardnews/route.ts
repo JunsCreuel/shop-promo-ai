@@ -23,7 +23,7 @@ const category = z.enum(CATEGORIES);
 const bodySchema = z.discriminatedUnion("action", [
   z.object({ action: z.literal("understand"), text: z.string().trim().min(1).max(800) }),
   z.object({ action: z.literal("topics"), seed: z.string().trim().max(60).default(""), category: z.union([category, z.literal("")]).default("") }),
-  z.object({ action: z.literal("write"), category, topic: z.string().trim().min(2).max(60), answers, account: z.string().trim().max(30).default(""), pages: z.union([z.literal(4), z.literal(6), z.literal(8)]).default(6) }),
+  z.object({ action: z.literal("write"), category, topic: z.string().trim().min(2).max(60), answers, account: z.string().trim().max(30).default(""), pages: z.number().int().min(3).max(8).default(6) }),
   z.object({ action: z.literal("revise"), category, topic: z.string().trim().min(2).max(60), answers, pages: z.array(page).min(2).max(10), instruction: z.string().trim().min(1).max(300) }),
   z.object({ action: z.literal("rewrite"), topic: z.string().trim().min(2).max(60), answers, look: z.enum(LOOKS), texts: z.array(z.string().trim().min(1).max(40)).min(1).max(8), mode: z.enum(REWRITE_MODES) }),
 ]);
