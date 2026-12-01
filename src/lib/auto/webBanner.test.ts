@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { webEventHint } from "@/components/auto-banner/webEvents";
 import { FREE_LOOKS, FULL_ASPECTS, NO_PRICE, fullPrompt } from "./fullRender";
-import { benefitText, isWebLook } from "./webBanner";
+import { benefitText, bridgeRows, isWebLook } from "./webBanner";
 
 /** P-027 웹배너 (2026-12-01 대표 "보통 웹배너라 하면 이벤트, 온라인 사업자, 쇼핑몰 광고"): 약속 docs/agents/round1/P-027-web-banner.md */
 const base = { art: "collage" as const, industry: "online shop", aspect: "16:9" as const, subject: "" };
@@ -191,10 +191,22 @@ describe("웹배너 디자인 틀 셋", () => {
     expect(p).toMatch(/one deep, rich solid color/);
     expect(p).toMatch(/tilted about 15 degrees/);
     expect(p).toMatch(/reading each row from left to right, top to bottom, gives the headline in its exact order/);
-    expect(p).toMatch(/rows sit at exactly the same heights/);
+    expect(p).toMatch(/sit at exactly the same height/);
     expect(p).toMatch(/Thin white horizontal lines, one per row/);
     expect(p).not.toMatch(/one soft pastel family|a small group of two or three/);
     expect(p).toMatch(/real product photography/);
+  });
+  // P-030 시험 B1 2026-12-01: 그림이 직접 쪼개니 머리글을 열에 넣고 "부드러운"을 되풀이 → 코드가 줄마다 왼쪽 · 오른쪽 조각을 정함
+  it("양쪽 글 두 열은 코드가 쪼갠다: 제목 = 낱말 둘 이상 가장 긴 글, 한 글자 낱말은 이웃과, 줄마다 왼쪽 → 오른쪽", () => {
+    expect(bridgeRows(["시그니처 메뉴", "부드러운 라떼 한 잔의 여유", "마루 커피"])).toEqual({ headline: "부드러운 라떼 한 잔의 여유", rows: [["부드러운", "라떼"], ["한 잔의", "여유"]] });
+    expect(bridgeRows(["브랜드데이", "매일 아침 갓 간 커피 향", "3월 15일 하루", "마루 키친"])?.rows).toEqual([["매일", "아침"], ["갓 간", "커피 향"]]);
+    expect(bridgeRows(["신제품 출시", "피부에 닿는 첫 비타민", "온유 뷰티"])?.rows).toEqual([["피부에", "닿는"], ["첫 비타민", undefined]]);
+    expect(bridgeRows(["가 나 다 라 마 바 사 아 자 차 카 타"])?.rows.length).toBeLessThanOrEqual(3);
+    expect(bridgeRows(["세일"])).toBeUndefined();
+    const p = fullPrompt({ ...base, look: "wbbridge", subject: "카페 라떼", texts: ["시그니처 메뉴", "부드러운 라떼 한 잔의 여유", "마루 커피"], situation: webEventHint("web-new") });
+    expect(p).toContain('row 1: left "부드러운", right "라떼"; row 2: left "한 잔의", right "여유"');
+    expect(p).toMatch(/never put the label, the store name or any other text there, never repeat a piece/);
+    expect(p).toMatch(/The store name exactly once, small at the top-left/);
   });
 });
 

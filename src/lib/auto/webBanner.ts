@@ -143,17 +143,53 @@ const DESIGNS: Record<WebLook, (texts: string[], q: Q) => string[]> = {
    * 양쪽 글 + 가운데 상품 (P-030 2026-12-01 대표 레퍼런스 "요런 디자인은 못 따라 하나?"): 진한 단색 · 가운데 상품 누끼 15도 기울임 ·
    * 큰 제목을 양쪽 두 열로 쪼개 줄마다 왼쪽 → 오른쪽으로 읽힘(글자 검사가 위에서 아래 줄 순서로 읽으므로 줄 단위 순서) · 두 톤 · 가는 흰 선이 두 열을 이음
    */
-  wbbridge: () => [
-    "Technique: bold split-type banner with the product in the middle.",
-    "Background: one deep, rich solid color across the whole banner (such as deep teal, navy, forest green, burgundy or charcoal, chosen to suit the product), with no pattern, scenery or decoration.",
-    "Center: one single product as a real photography cut-out, large (about 70% of the banner's height), tilted about 15 degrees, with a soft shadow below it.",
-    "The headline is set very large in an extra-bold Korean gothic and split into short pieces of whole words placed in two columns, one on each side of the product, filled row by row: row 1 left, row 1 right, row 2 left, row 2 right (and row 3 left, row 3 right when needed), so that reading each row from left to right, top to bottom, gives the headline in its exact order. Both columns use the same type size and line height, and their rows sit at exactly the same heights. Never split a word.",
-    "Two tones in the headline: the one or two key words in white, every other headline word in a slightly lighter tint of the background color, so it melts into the background.",
-    "Thin white horizontal lines, one per row, run from the end of each left piece across the product (passing behind it) to the start of the right piece, tying the two columns together.",
-    "The store name small at the top-left. Every other given text small at the bottom center in the tint color, in one or two lines.",
-    REAL_PRODUCT,
-  ],
+  wbbridge: (texts, q) => {
+    const b = bridgeRows(texts);
+    const rows = b ? b.rows.map(([l, r], i) => `row ${i + 1}: left ${q(l)}${r ? `, right ${q(r)}` : ", right empty"}`).join("; ") : "";
+    return [
+      "Technique: bold split-type banner with the product in the middle.",
+      "Background: one deep, rich solid color across the whole banner (such as deep teal, navy, forest green, burgundy or charcoal, chosen to suit the product), with no pattern, scenery or decoration.",
+      "Center: one single product as a real photography cut-out, large (about 70% of the banner's height), tilted about 15 degrees, with a soft shadow below it.",
+      b
+        ? `The headline ${q(b.headline)} is set very large in an extra-bold Korean gothic, split into two columns, one on each side of the product, exactly like this — ${rows} — so that reading each row from left to right, top to bottom, gives the headline in its exact order. Both columns use the same type size and line height, and each row's left and right pieces sit at exactly the same height. These pieces are the only words in the two columns: never put the label, the store name or any other text there, never repeat a piece, and leave a cell empty rather than filling it.`
+        : "The headline is set very large in an extra-bold Korean gothic, split into whole-word pieces in two columns, one on each side of the product, row by row, so that reading each row from left to right gives the headline in its exact order; both columns share one line height and their rows line up.",
+      "Two tones in the headline: the one or two key words in white, every other headline word in a slightly lighter tint of the background color, so it melts into the background.",
+      "Thin white horizontal lines, one per row, run from the end of each left piece across the product (passing behind it) to the start of the right piece, tying the two columns together.",
+      "The store name exactly once, small at the top-left. Every other given text (apart from the headline and the store name) small at the bottom center in the tint color, each once.",
+      REAL_PRODUCT,
+    ];
+  },
 };
+
+/**
+ * 양쪽 글 + 가운데 상품의 두 열 (P-030 시험 B1 2026-12-01: 그림이 직접 쪼개게 두니 머리글을 열에 넣고 남는 칸을 제목 낱말을 되풀이해 채움 → 검사 탈락).
+ * 제목 = 낱말이 둘 이상인 가장 긴 글(숫자 없는 것 먼저 — 넣을 글 순서는 머리글이 비면 달라져서 자리로 못 고름).
+ * 조각 = 낱말, 한 글자 낱말(한 · 첫 · 갓 · 향)은 이웃과 붙임, 여섯 조각을 넘으면 짧은 이웃끼리 합침. 줄 = 왼쪽 · 오른쪽 차례 (글자 검사가 줄마다 이어 읽음)
+ */
+export function bridgeRows(texts: readonly string[]): { headline: string; rows: [string, string | undefined][] } | undefined {
+  const words = (t: string) => t.trim().split(/\s+/).filter(Boolean);
+  const multi = texts.filter((t) => words(t).length >= 2);
+  const longest = (list: string[]) => [...list].sort((a, b) => b.length - a.length)[0];
+  const headline = longest(multi.filter((t) => !/\d/.test(t))) ?? longest(multi);
+  if (!headline) return undefined;
+  const pieces: string[] = [];
+  for (const w of words(headline)) {
+    const last = pieces[pieces.length - 1];
+    // 앞 조각이 한 글자면 이 낱말을 붙인다 ("한" + "잔의"), 마지막 한 글자 낱말은 앞에 붙인다 ("커피" + "향")
+    if (last !== undefined && last.length === 1) pieces[pieces.length - 1] = `${last} ${w}`;
+    else pieces.push(w);
+  }
+  if (pieces.length > 1 && pieces[pieces.length - 1].length === 1) pieces.splice(-2, 2, `${pieces[pieces.length - 2]} ${pieces[pieces.length - 1]}`);
+  while (pieces.length > 6) {
+    let at = 0;
+    for (let i = 1; i < pieces.length - 1; i++) if (pieces[i].length + pieces[i + 1].length < pieces[at].length + pieces[at + 1].length) at = i;
+    pieces.splice(at, 2, `${pieces[at]} ${pieces[at + 1]}`);
+  }
+  if (pieces.length < 2) return undefined;
+  const rows: [string, string | undefined][] = [];
+  for (let i = 0; i < pieces.length; i += 2) rows.push([pieces[i], pieces[i + 1]]);
+  return { headline, rows };
+}
 
 /** 사장님 사진에서 상품만 (P-027 시험 2026-12-01: 그라인더 사진 속 손 · 나무 탁자까지 그대로 따라옴) */
 export const WEB_PHOTO_ONLY =
