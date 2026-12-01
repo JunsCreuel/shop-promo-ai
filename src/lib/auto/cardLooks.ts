@@ -78,6 +78,8 @@ const DESIGNS: Record<CardLook, (texts: string[], q: Q) => string[]> = {
       "Background: the same tone as the series (a softly blurred real photograph of the shop's world, or one calm solid color), lots of empty space.",
       `Centered: the shop name ${q(name)} in a bold Korean gothic, about 5% of the card height.`,
       rest.length ? `Under it, small (about 2% of the card height), regular weight: ${list(rest, q)}, each on its own line.` : "",
+      // 시험 6장(2026-12-01 필라테스): 가게 장에 가게 이름이 두 번 · 표지의 해시태그 줄을 따라 씀
+      "The shop name appears exactly once on this page. No hashtags and no other text from the cover or other pages.",
       "Nothing else: no price, no discount, no coupon, no button, no arrow, no 'follow' or 'save' icons.",
     ];
   },
