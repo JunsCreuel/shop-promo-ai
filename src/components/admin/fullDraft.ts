@@ -114,7 +114,12 @@ export const WEB_LOOKS = ["wbside", "wbcenter", "wbsplit"] as const;
 // + 2026-12-01 대표 레퍼런스 12 · 13 ("레퍼런스를 참고를 잘해 · 홍보물이랑 다를 거 없어"): 문양 바탕 · 사진 + 붓글씨 · 원형 사진 · 빛나는 숫자
 // + P-030 2026-12-01 대표 레퍼런스 "요런 디자인은 못 따라 하나?": 진한 단색 · 가운데 기울인 상품 · 양쪽 두 열 큰 글 · 가는 선으로 잇기
 export const WEB_REAL_LOOKS = ["wbsale", "wbweek", "wbdeliver", "wbmotif", "wbphoto", "wbcircle", "wbglow", "wbbridge"] as const;
-export const FULL_LOOKS = ["now", "plain", "owner", "real", "free", "nodraft", "studio", "bleed", "block", "minimal", ...TECH_LOOKS, "retro", ...MED_LOOKS, ...RESEARCH_LOOKS, ...WEB_LOOKS, ...WEB_REAL_LOOKS, "fit"] as const;
+/**
+ * 인스타 카드배너 새 엔진 짜임 (P-030 2단계, 2026-12-01 대표 레퍼런스 세트 카드뉴스 203장): 표지 · 단색 + 상품 · 혜택 정리 · 안쪽 장.
+ * 지금은 관리자 시험 화면에서만 (손님 목록 · CARDS_OPEN 밖). 그림 지시 lib/auto/cardLooks.ts, 근거 docs/design/cardnews-refs/README.md
+ */
+export const CARD_LOOKS = ["cncover", "cnproduct", "cnbenefit", "cninner"] as const;
+export const FULL_LOOKS = ["now", "plain", "owner", "real", "free", "nodraft", "studio", "bleed", "block", "minimal", ...TECH_LOOKS, "retro", ...MED_LOOKS, ...RESEARCH_LOOKS, ...WEB_LOOKS, ...WEB_REAL_LOOKS, ...CARD_LOOKS, "fit"] as const;
 export type FullLook = (typeof FULL_LOOKS)[number];
 export const FULL_LOOK_LABELS: Record<FullLook, string> = {
   now: "지금 (비교용)",
@@ -154,6 +159,10 @@ export const FULL_LOOK_LABELS: Record<FullLook, string> = {
   wbcircle: "WB9 웹배너 · 원형 사진",
   wbglow: "WB10 웹배너 · 빛나는 숫자",
   wbbridge: "WB11 웹배너 · 양쪽 글 + 가운데 상품",
+  cncover: "CN1 카드 · 표지 (사진 + 왼쪽 아래 제목)",
+  cnproduct: "CN2 카드 · 단색 + 상품",
+  cnbenefit: "CN3 카드 · 혜택 정리",
+  cninner: "CN4 카드 · 안쪽 장",
   block: "I 컬러 블록",
   minimal: "J 미니멀",
   fit: "K 자유 디자인 (업종 틀 안에서)",
@@ -176,7 +185,7 @@ export const FULL_LOOK_LABELS: Record<FullLook, string> = {
 /** 사장님 사진을 받는 조건: B(오려 붙임) · E·G(사진 속 상품을 그대로 다시 그림, 2026-11-19, 사진은 선택) */
 /** H·I·J (2026-11-20 새 손님 디자인) 도 사장님 사진 속 상품을 그대로 다시 그린다 */
 // 2026-11-22 레퍼런스 기법 중 사장님 상품 사진을 그대로 다시 그릴 수 있는 것 (질감 접사·부분 클로즈업·리소 그림·격자·큰 날짜는 짜임이 달라 뺌)
-export const PHOTO_LOOKS: readonly FullLook[] = ["owner", "free", "studio", "bleed", "block", "minimal", ...TECH_LOOKS, "retro", ...MED_LOOKS, "fit", "darktable", "callout", "triptych", "mono", "serif", "glyph", "brushv", "diner", "popcollage", "scrapbook", "infopanel", "datebig", "promohero", "promolist", "promoband", ...WEB_LOOKS, ...WEB_REAL_LOOKS];
+export const PHOTO_LOOKS: readonly FullLook[] = ["owner", "free", "studio", "bleed", "block", "minimal", ...TECH_LOOKS, "retro", ...MED_LOOKS, "fit", "darktable", "callout", "triptych", "mono", "serif", "glyph", "brushv", "diner", "popcollage", "scrapbook", "infopanel", "datebig", "promohero", "promolist", "promoband", ...WEB_LOOKS, ...WEB_REAL_LOOKS, ...CARD_LOOKS];
 
 type TextColors = { pill: string; pillText: string; ink: string; sub: string };
 type BlockOpts = { x: number; y: number; align: "left" | "right" | "center"; maxW: number; pointsW: number; head: number; colors: TextColors };

@@ -8,11 +8,12 @@ import { fitDesign } from "./industryFit";
 import { menuProblems, menuPrompt, type MenuBoardInput } from "./menuBoard";
 import { strayLines, strayProblems } from "./strayLines";
 import { isSentence } from "@/components/auto-banner/posterLine";
-import { FULL_LOOKS, PHOTO_LOOKS, TECH_LOOKS, type DraftLayout, type FullLook, MED_LOOKS, RESEARCH_LOOKS, WEB_LOOKS, WEB_REAL_LOOKS } from "@/components/admin/fullDraft";
+import { CARD_LOOKS, FULL_LOOKS, PHOTO_LOOKS, TECH_LOOKS, type DraftLayout, type FullLook, MED_LOOKS, RESEARCH_LOOKS, WEB_LOOKS, WEB_REAL_LOOKS } from "@/components/admin/fullDraft";
 import { webEventById } from "@/components/auto-banner/webEvents";
 import { WEB_PHOTO_ONLY, isWebLook, roomLine, webDesign, webEventLines, webModel } from "./webBanner";
 import { webGoodsKind } from "@/components/auto-banner/webGoods";
-import { fitnessKind, industryLines, industryHasPerson, plainFoodSubject } from "./industryDesign";
+import { cardDesign, isCardLook } from "./cardLooks";
+import { fitnessKind, foodRealLines, industryLines, industryHasPerson, plainFoodSubject } from "./industryDesign";
 import { OWN_FRAMING, PROMO_LOOKS, WORD_LOOKS, isReferenceLook, referenceDesign, referenceGrain, type GridItem } from "./referenceLooks";
 import type { IndustryId } from "@/components/auto-banner/brief";
 
@@ -67,7 +68,7 @@ const PHOTO_HERO =
   "The hero is the object in the second image: a real photograph, already cut out. Place it large in the open area of the layout as a cut-out with a clean white sticker outline and a soft shadow. It must stay that real photograph: keep its exact shape, colors, textures and details; do not redraw, re-imagine, beautify, relight or add anything to it. It must not cover any text. Do not add any other hero object.";
 
 /** 밑그림에 묶이지 않고 새로 디자인하는 조건 (E·F·G) */
-export const FREE_LOOKS: readonly FullLook[] = ["free", "nodraft", "studio", "bleed", "block", "minimal", ...TECH_LOOKS, "retro", ...MED_LOOKS, ...RESEARCH_LOOKS, ...WEB_LOOKS, ...WEB_REAL_LOOKS, "fit"];
+export const FREE_LOOKS: readonly FullLook[] = ["free", "nodraft", "studio", "bleed", "block", "minimal", ...TECH_LOOKS, "retro", ...MED_LOOKS, ...RESEARCH_LOOKS, ...WEB_LOOKS, ...WEB_REAL_LOOKS, ...CARD_LOOKS, "fit"];
 
 /**
  * G 스튜디오 톤온톤 (2026-11-19 사용자가 큰 카페 브랜드의 딸기 라떼 인스타 포스터를 보여 주며 "약간 저런 느낌을 원한다").
@@ -497,6 +498,8 @@ function freePrompt(input: FullPromptInput, look: FullLook, q: (t: string) => st
   const ev = webEventById(sit?.id);
   // 상품 종류 (P-030 레퍼런스 세트): 사장님이 적은 상품 → 넣을 글 → 업종. 3D 혜택 물건은 없앰 — 상품은 늘 실사
   const kind = web ? webGoodsKind(input.subject, input.texts, input.industryId) : undefined;
+  // 인스타 카드배너 새 엔진 (P-030 2단계, 관리자 시험): 카드 짜임이 자리 · 글꼴을 정하고 업종 규칙 · 업종 모델 · 크기 공통 줄은 붙이지 않음 (웹배너와 같게)
+  const card = isCardLook(look);
   // 의료 기법은 상품 주인공이 없다 — 분석이 정한 주인공 설명(의사·환자 장면 등)도 쓰지 않는다
   // 의료 업종이면 기법과 상관없이(미니멀 등) 같은 규칙 (2026-11-22 사용자 결정 11 "AI 로 만든 인물·진료실 사진 막기": 한빛 내과 미니멀 결과에 AI 의사·진료실)
   const medIndustry = isMedicalIndustry(industry);
@@ -515,20 +518,20 @@ function freePrompt(input: FullPromptInput, look: FullLook, q: (t: string) => st
   // 업종 규칙 (2026-11-22 리서치): 주인공·각도·크기 · 팔레트 · 글꼴 · 상황별 크기 순서 · AI 티 피하기
   // 헬스장인지 필라테스·요가인지는 사장님 글(가게 이름·문구)로만 — 업종 설명은 "fitness, pilates and yoga"처럼 늘 둘 다 들어 있다 (2026-11-24 헬스 시험)
   const hint = input.texts.join(" ");
-  const rules = web ? [] : industryLines(input.industryId, { situation: sit?.id, variant: input.variant, photo, person, info: sit?.hero === "info" || OWN_FRAMING.has(look), medical: med, hint, subject: input.subject });
+  const rules = web || card ? [] : industryLines(input.industryId, { situation: sit?.id, variant: input.variant, photo, person, info: sit?.hero === "info" || OWN_FRAMING.has(look), medical: med, hint, subject: input.subject });
   // 상업 레이아웃 (2026-11-24): 레퍼런스처럼 "이벤트 혜택" "가격 안내" 같은 숫자 없는 구역 이름 두 개까지
   const sectionLabels = PROMO_LOOKS.has(look) ? ", at most two short generic section labels without numbers (such as 이벤트 혜택, 가격 안내, 상담 문의)" : "";
   // 사람 소개면 업종 모델(헤어 AI 모델 등)을 쓰지 않는다 — 사장님이 올린 그 사람만. 업종 규칙이 주인공을 정하면 그쪽을 쓴다
   const ruleHero = rules.length > 0 && !person && !photo && sit?.hero !== "info";
-  const modelHero = person || ruleHero || web ? "" : industryHero(industry);
+  const modelHero = person || ruleHero || web || card ? "" : industryHero(industry);
   const withPeople = Boolean(modelHero) || person || (ruleHero && industryHasPerson(input.industryId));
   const medNoPeople = medIndustry && !photo ? MED_NO_PEOPLE : "";
   return [
     opening,
     // 상황 이름은 넣을 글에 있을 때만 (2026-11-28: 없는데 따옴표로 넘기면 그림 AI 가 가장 큰 제목으로 찍음 — 상황 칸을 비우면 머리글이 분석 꼬리표 · C12 가 머리글을 뺌 · 사장님이 고침)
     sit && input.texts.some((t) => flat(t).includes(flat(clean(sit.label, 30)))) ? `This poster announces: ${q(clean(sit.label, 30))}.` : "",
-    ...(look === "fit" ? fitDesign(industry) : look === "studio" ? studioDesign(bigWord, q) : look === "retro" ? [...retroDesign(bigWord, q), ...TECH_COMMON] : web ? webDesign(look, input.texts, q, { photo, subject: input.subject, kind, aspect: input.aspect }) : isReferenceLook(look) ? referenceDesign(look, { aspect: input.aspect, word: bigWord, items: input.items ?? [], q, industry: input.industryId ?? "", gym: fitnessKind(hint) === "gym" }) : isTech(look) ? [...TECH_DESIGNS[look](input.aspect), ...TECH_COMMON] : (LOOK_DESIGNS[look] ?? FREE_DESIGN)),
-    web ? "" : (FORMAT_RULES[input.aspect] ?? ""),
+    ...(look === "fit" ? fitDesign(industry) : look === "studio" ? studioDesign(bigWord, q) : look === "retro" ? [...retroDesign(bigWord, q), ...TECH_COMMON] : web ? webDesign(look, input.texts, q, { photo, subject: input.subject, kind, aspect: input.aspect }) : card ? [...cardDesign(look, input.texts, q), ...(input.industryId === "food" ? foodRealLines(`${input.subject} ${input.texts.join(" ")}`) : [])] : isReferenceLook(look) ? referenceDesign(look, { aspect: input.aspect, word: bigWord, items: input.items ?? [], q, industry: input.industryId ?? "", gym: fitnessKind(hint) === "gym" }) : isTech(look) ? [...TECH_DESIGNS[look](input.aspect), ...TECH_COMMON] : (LOOK_DESIGNS[look] ?? FREE_DESIGN)),
+    web || card ? "" : (FORMAT_RULES[input.aspect] ?? ""),
     hero,
     web && photo ? WEB_PHOTO_ONLY : "",
     roomLine(input.room),
@@ -538,7 +541,7 @@ function freePrompt(input: FullPromptInput, look: FullLook, q: (t: string) => st
     ...(ev ? webEventLines(ev, input.texts, q, price, was) : sit ? situationLines(sit) : []),
     ...preferLines(input.prefer, look !== "nodraft" && Boolean(input.heroPhoto)),
     // 웹배너 틀은 가게 이름 서명을 다시 넣지 않는다 (P-027 시험 2026-12-01: 서명 허용으로 가게 이름이 두 번)
-    mustTextsLine(input.texts, q, !web),
+    mustTextsLine(input.texts, q, !(web || card)),
     priceOnceLine(price, was, q),
     NO_OWN_COPY,
     `Apart from the given texts${sectionLabels}${bigWord ? ` and the ${look === "studio" ? "background" : "English"} word ${q(bigWord)}` : ""}${english ? ` and the words ${q(english)}` : ""}, add no other words, numbers, prices, percentages, dates, logos or watermarks. ${bigWord || english ? "No other English words." : "Short English decoration words are not allowed either."}`,
