@@ -13,6 +13,7 @@ import { elapsedLabel } from "./makeSteps";
 import type { IndustryId } from "./brief";
 import { blobFrom } from "@/lib/blobFrom";
 import { fullRenderBody } from "./fullBody";
+import { placeBoxClass } from "./agent/webFlow";
 import { ResultSteps } from "./ResultSteps";
 import { NO_PICK, canBeBg, keepDone, mergePair, tasteOf, toggleRole, type MergePick, type MergeRole } from "./mergePick";
 
@@ -443,6 +444,8 @@ export function FullResults({ job, saved, unlimited = false, onCredits, onSaved,
       )
     ) : null;
   const moreLabel = `다른 시안 ${waiting}개 만들기`;
+  // 웹배너 올릴 곳 크기로 늘린 그림은 그 비율 칸에 (16:9 칸이면 양옆이 잘림, P-028 C)
+  const boxClass = placeBoxClass(job.place) ?? ASPECT_CLASS[job.aspect];
   const moreTail = noFree ? tail(`다시 만들기 ${waiting}번`) : "";
 
   return (
@@ -456,9 +459,9 @@ export function FullResults({ job, saved, unlimited = false, onCredits, onSaved,
               // eslint-disable-next-line @next/next/no-img-element -- 서버가 준 그림 (data URL), 고른 시안 크게
               <img src={(view !== null ? edited[view] : null) ?? sel.image ?? ""} alt={`${LOOK_INFO[sel.look].name} 디자인 크게 보기`} className="block w-full rounded-print bg-white shadow-object" />
             ) : sel.status === "loading" ? (
-              <span className={`flex w-full ${ASPECT_CLASS[job.aspect]} animate-pulse items-center justify-center rounded-print bg-white text-sm text-muted shadow-object`}>{sel.merged ? "두 시안 합치는 중…" : `${LOOK_INFO[sel.look].name} 작업 중…`}</span>
+              <span className={`flex w-full ${boxClass} animate-pulse items-center justify-center rounded-print bg-white text-sm text-muted shadow-object`}>{sel.merged ? "두 시안 합치는 중…" : `${LOOK_INFO[sel.look].name} 작업 중…`}</span>
             ) : (
-              <span className={`flex w-full ${ASPECT_CLASS[job.aspect]} flex-col items-center justify-center gap-3 rounded-print bg-white px-6 text-center text-sm text-muted shadow-object`}>
+              <span className={`flex w-full ${boxClass} flex-col items-center justify-center gap-3 rounded-print bg-white px-6 text-center text-sm text-muted shadow-object`}>
                 {sel.message}
                 {sel.reasons?.length ? (
                   <span className="flex flex-col gap-1 text-sm font-semibold text-ink">
@@ -487,11 +490,11 @@ export function FullResults({ job, saved, unlimited = false, onCredits, onSaved,
                 >
                   {s.status === "done" && s.image ? (
                     // eslint-disable-next-line @next/next/no-img-element -- 서버가 준 그림 (data URL)
-                    <img src={edited[i] ?? s.image} alt="" className={`block w-full ${ASPECT_CLASS[job.aspect]} object-cover`} />
+                    <img src={edited[i] ?? s.image} alt="" className={`block w-full ${boxClass} object-cover`} />
                   ) : s.status === "loading" ? (
-                    <span className={`block w-full ${ASPECT_CLASS[job.aspect]} animate-pulse bg-line-soft`} />
+                    <span className={`block w-full ${boxClass} animate-pulse bg-line-soft`} />
                   ) : (
-                    <span className={`flex w-full ${ASPECT_CLASS[job.aspect]} items-center justify-center bg-white text-lg font-bold text-danger`} aria-hidden>
+                    <span className={`flex w-full ${boxClass} items-center justify-center bg-white text-lg font-bold text-danger`} aria-hidden>
                       !
                     </span>
                   )}
@@ -522,7 +525,7 @@ export function FullResults({ job, saved, unlimited = false, onCredits, onSaved,
                 type="button"
                 onClick={more}
                 aria-label={`${moreLabel}${mix.bg !== null && mix.text === null && !trial ? " · 고른 배경으로" : ""}${moreTail}`}
-                className={`press flex w-full ${ASPECT_CLASS[job.aspect]} flex-col items-center justify-center gap-1 rounded-print border border-dashed border-line bg-white px-2 text-center hover:border-ink`}
+                className={`press flex w-full ${boxClass} flex-col items-center justify-center gap-1 rounded-print border border-dashed border-line bg-white px-2 text-center hover:border-ink`}
               >
                 <span className="text-2xl leading-none text-ink" aria-hidden>
                   +

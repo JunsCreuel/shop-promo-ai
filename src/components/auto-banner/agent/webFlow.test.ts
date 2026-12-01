@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { askOf, chatTurns, currentTurn, type ChatState, type TurnId } from "./chatFlow";
-import { benefitExample, webChoices, webLooks, webSituationText } from "./webFlow";
+import { PLACE_BOX_RATIO, benefitExample, placeBoxClass, webChoices, webLooks, webSituationText } from "./webFlow";
+import { WEB_PLACES, placeRatio } from "../webPlaces";
 import { EMPTY_BRIEF, briefText, missingOf } from "../brief";
 import { EMPTY_SHOP } from "../options";
 
@@ -56,6 +57,17 @@ describe("웹배너 디자인", () => {
     expect(new Set(four).size).toBe(4);
     expect(webLooks(["wbsplit"], 2, "web-coupon", "web")).toEqual(["wbsplit", "wbcenter"]);
     expect(webLooks(["studio", "wbsplit"], 2, "web-coupon", "mallpc")).toEqual(["wbcenter", "wbside"]);
+  });
+});
+
+describe("결과 칸 비율 = 올릴 곳 크기 (서버가 늘린 그림이 잘리지 않게)", () => {
+  it("늘리는 곳은 모두 칸 비율이 있고 webPlaces 늘린 비율과 같다, 16:9 그대로인 곳은 없음", () => {
+    for (const p of WEB_PLACES) {
+      if (Math.abs(placeRatio(p) - 16 / 9) < 0.01) expect(placeBoxClass(p.id), p.id).toBeNull();
+      else expect(PLACE_BOX_RATIO[p.id], p.id).toBeCloseTo(placeRatio(p), 2);
+    }
+    expect(placeBoxClass("delivery")).toBe("aspect-[16/7]");
+    expect(placeBoxClass(undefined)).toBeNull();
   });
 });
 

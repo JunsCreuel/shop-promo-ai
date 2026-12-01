@@ -40,6 +40,16 @@ export function webSituationText(b: Pick<Brief, "extra">): SituationText | null 
   return cond ? { label: "", points: [cond], values: [cond] } : null;
 }
 
+/**
+ * 결과 화면 칸 비율 (P-028 C · 포스터 디자인팀 ef17a2c): 서버가 올릴 곳 크기로 이어 늘린 그림이라 16:9 칸에 넣으면 양옆이 잘린다.
+ * Tailwind 가 찾을 수 있게 글자 그대로 둔다 — 값은 webPlaces WEB_PLACES 의 늘린 비율과 같다 (webFlow.test 가 봄). 16:9 그대로인 곳은 없음.
+ */
+const PLACE_BOX: Readonly<Record<string, string>> = { mallmobile: "aspect-[3/2]", delivery: "aspect-[16/7]", kakao: "aspect-[16/5]", mallpc: "aspect-[4/1]" };
+export const PLACE_BOX_RATIO: Readonly<Record<string, number>> = { mallmobile: 3 / 2, delivery: 16 / 7, kakao: 16 / 5, mallpc: 4 };
+export function placeBoxClass(place: string | undefined): string | null {
+  return (place && PLACE_BOX[place]) || null;
+}
+
 /** 혜택 칸 예시 (이벤트마다, 입력창 placeholder) */
 const BENEFIT_EX: Record<WebEventId, string> = {
   "web-sale": "전 상품 30% 할인",
