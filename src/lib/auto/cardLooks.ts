@@ -89,8 +89,12 @@ const CARD_NEVER =
 const CARD_COMMON =
   "This is editorial content to read and save, not an advertisement: calm and clean like a magazine page by a brand's content editor, generous margins, few words, the photograph plus white text and at most one soft accent color. Keep every text well inside the edges. Never break a Korean word across two lines. Products, packages and labels carry no readable words, store names or brand names. Every number in these instructions (percentages, sizes) is a measurement for you, never text.";
 
+/** 시험 1벌(2026-12-01 국밥 4장): 안쪽 장 · 요약 · 가게 장이 표지와 똑같은 사진(같은 그릇 · 같은 탁자 · 같은 각도)으로 나옴 → 장마다 다른 장면 */
+const OWN_SHOT =
+  "This page has its own photograph, different from the cover and the other pages: a different moment, angle or close-up detail that shows this page's point (for example hands doing the step, an ingredient up close, the scene from another side). Never repeat the same shot, the same framing or the same arrangement.";
+
 export function cardDesign(look: CardLook, texts: string[], q: Q): string[] {
-  return [...DESIGNS[look](texts, q), REAL, CARD_COMMON, CARD_NEVER].filter(Boolean);
+  return [...DESIGNS[look](texts, q), look === "cncover" ? "" : OWN_SHOT, REAL, CARD_COMMON, CARD_NEVER].filter(Boolean);
 }
 
 /** 카드뉴스 지시문 첫 줄 (홍보 포스터 말 대신) */

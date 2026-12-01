@@ -30,6 +30,9 @@ describe("카드뉴스 새 엔진 짜임 (정보형)", () => {
     expect(inner).toMatch(/"팁: 다대기는 반만" in one soft accent color/);
     const summary = fullPrompt({ ...base, look: "cnsummary", texts: ["한 장 요약", "국물 먼저", "다대기 반만", "저장해 두고 다음에 써 보세요"] });
     expect(summary).toMatch(/starting with a small dot/);
+    // 시험 1벌: 안쪽 장들이 표지 사진을 그대로 되풀이 → 표지 말고는 장마다 다른 장면
+    expect(inner).toMatch(/This page has its own photograph, different from the cover/);
+    expect(cover).not.toMatch(/This page has its own photograph/);
     expect(summary).toMatch(/"저장해 두고 다음에 써 보세요" in one soft accent color/);
     expect(fullPrompt({ ...base, look: "cnshop", texts: ["온기 식당", "매일 아침 사골을 끓여요"] })).toMatch(/shop name "온기 식당"[\s\S]*no discount, no coupon/);
   });
