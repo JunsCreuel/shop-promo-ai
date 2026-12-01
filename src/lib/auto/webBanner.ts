@@ -191,6 +191,12 @@ const CRAFT_COMMON =
 const WEB_COMMON =
   "Like a real Korean online shopping mall event banner: bright, clean and bold, few words, two or three colors plus the hero, one kind of decoration at most, the store name small and once. Keep every text well inside the edges. Never break a Korean word across two lines. Every number in these instructions (percentages, sizes) is a measurement for you, never text.";
 
+/**
+ * 상품 · 포장에 글자 없음 (P-030 시험 2026-12-01 P30-3: 밀키트 상자 · 봉지에 가게 이름을 세 번 더 찍고 지어낸 영문 "PRIMIUM HEAL KIT" — 글자 검사가 "4번 나옴"으로 떨어뜨림).
+ * 실사 줄의 "labels kept blank"만으로는 포장 식품 · 상자에 가게 이름을 상표처럼 찍는다.
+ */
+const NO_PACK_TEXT =
+  "Products, packages, boxes, pouches, bags and labels carry no readable words, letters, numbers, store names or brand names at all (plain or with abstract shapes only): the store name and every other text appear only in the text group, once.";
 /** 레퍼런스 세트 "만들지 말 것"(X 24장: 점토 · 광택 3D, 아치 · 유기 곡선 사진 마스크, 자막형 외곽선 글자, 캐릭터, 과밀 정보) */
 const WEB_NEVER =
   "Never: clay-like or glossy 3D objects, 3D characters or mascots, arch-shaped or wavy organic photo masks, subtitle-style outlined letters, or crowded information with many small boxes.";
@@ -207,7 +213,7 @@ const GOODS: Record<WebGoods, GoodsLines> = {
     hero: "Fashion item: show it worn by one model in a real editorial fashion photograph (natural pose and light; the face may be partly cropped by the frame or turned away), or, for bags, shoes and accessories, as a styled real still-life photograph; true fabric texture, drape and fit.",
     props: "No decorative props: the photograph and the empty space do the work.",
     palette: "Colors: muted, refined fashion tones (ivory, beige, sand, warm grey, soft black or one deep seasonal color taken from the clothes); never neon or candy colors.",
-    type: "Typeface (this overrides the typeface named above): the headline in an elegant Korean serif (Myeongjo) or a refined thin gothic with generous letter spacing, medium size rather than huge, with no colored key word and no highlight box; a benefit number, if any, may be large in a bold display face; the other lines small and quiet.",
+    type: "Typeface (this overrides the typeface and any accent-word color, underline or highlight named above): the headline in an elegant Korean serif (Myeongjo) or a refined thin gothic with generous letter spacing, medium size rather than huge, with no colored key word, no underline and no highlight box; a benefit number, if any, may be large in a bold display face; the other lines small and quiet.",
   },
   beauty: {
     hero: "Beauty product: the bottles, tubes or jars as real product photography, a small group of two or three from the same line, slightly overlapping or on a gentle diagonal, with clean glossy highlights on the containers.",
@@ -277,5 +283,5 @@ export function webDesign(look: WebLook, texts: string[], q: Q, o: { photo?: boo
   const food = look === "wbdeliver" || o.kind === "food" ? [...foodRealLines(`${o.subject ?? ""} ${texts.join(" ")}`), o.photo ? FOOD_PHOTO_ONLY : FOOD_ONLY_ORDERED] : [];
   // 글 + 상품 · 가운데 제목 · 반반은 틀 줄에 실사 줄이 없었다 (예전 3D 혜택 물건 자리). 사진 가득 · 배달앱은 자기 실사 줄
   const real = design.includes(REAL_PRODUCT) || look === "wbphoto" || look === "wbdeliver" ? [] : [REAL_PRODUCT];
-  return [...design, ...real, ...kindLines, ...CRAFT[look], CRAFT_COMMON, ...food, ...webShapeLines(o.aspect), ctaLine(texts, q), WEB_COMMON, WEB_NEVER];
+  return [...design, ...real, ...kindLines, ...CRAFT[look], CRAFT_COMMON, ...food, ...webShapeLines(o.aspect), ctaLine(texts, q), NO_PACK_TEXT, WEB_COMMON, WEB_NEVER];
 }

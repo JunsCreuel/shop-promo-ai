@@ -179,5 +179,11 @@ describe("웹배너 디자인 틀 셋", () => {
   it("아치 · 형광펜 상자 · 유기 곡선을 틀 줄에서 뺌 (레퍼런스 X · 대표 아치 금지)", () => {
     for (const look of ["wbside", "wbsale", "wbweek"] as const) expect(fullPrompt({ ...sale, look }), look).not.toMatch(/\barch\b(?!-shaped)|organic blob|marker-like/);
   });
+  // P-030 시험 2026-12-01: P30-3 밀키트 상자 · 봉지에 가게 이름 세 번 + 지어낸 영문 · P30-2 패션 반반 "린넨" 밑 붓 밑줄
+  it("상품 · 포장에는 글자 · 가게 이름을 찍지 않고, 패션은 틀의 강조 낱말 밑줄 · 색까지 끔", () => {
+    for (const look of ["wbside", "wbcenter", "wbsplit", "wbsale", "wbmotif"] as const) expect(fullPrompt({ ...sale, look, subject: "떡볶이 밀키트" }), look).toMatch(/packages, boxes, pouches, bags and labels carry no readable words/);
+    const fashion = fullPrompt({ ...base, look: "wbsplit", subject: "린넨 셔츠", texts: ["봄 신상 입고", "린넨 셔츠", "결 스튜디오"], situation: webEventHint("web-new") });
+    expect(fashion).toMatch(/overrides the typeface and any accent-word color, underline or highlight named above/);
+  });
 });
 
