@@ -17,7 +17,7 @@ import { GoodsPreview, GoodsRow, type RowGood } from "./GoodsRow";
 import { DESIGN_PANEL_ID, flashPanel, wideScreen } from "./DesignPanel";
 import { DesignGallery, type Suggestion } from "./DesignGallery";
 import { carryFrom, mergeCarry, priceLiteral, priceText, rebind, type BoundKey, type BoundPair, type Carry } from "./carryOver";
-import { contentBubble, goodsAfterPick, planUnderstood, requestBody, type Facts } from "./chatApply";
+import { contactOf, contactRow, contentBubble, goodsAfterPick, planUnderstood, requestBody, type Facts } from "./chatApply";
 import { UNDERSTAND_MAX, type Understood } from "./understandCheck";
 import { autoPlan, autoResult, normalizeAnswer, prefillAnswers, wantsAuto } from "./autoFill";
 import { toPosterLine } from "../posterLine";
@@ -683,6 +683,13 @@ export function CreateChat(p: Props) {
           <input className={INPUT} value={p.shop.period} maxLength={40} onChange={(e) => setOffer("period", e.target.value)} placeholder={`예) ${ex.period}`} aria-label="기간" />
         </div>
   );
+  // 전화 · 주소 (P-029 C): 마이페이지 값이 미리 채워져 그림 아래 띠에 들어가므로 카드에 늘 보이게 — 지우면 그림에서 빠짐
+  const contactInputs = (
+        <div className="grid gap-2 sm:grid-cols-2">
+          <input className={INPUT} value={p.shop.phone} maxLength={30} onChange={(e) => p.onShop({ phone: e.target.value })} placeholder="예) 02-123-4567" inputMode="tel" aria-label="전화" />
+          <input className={INPUT} value={p.brief.address} maxLength={80} onChange={(e) => p.onBrief({ address: e.target.value })} placeholder="예) 강남구 테헤란로 12, 2층" aria-label="주소" />
+        </div>
+  );
   const moreBlock = (
         <div>
           <button type="button" onClick={() => setMore((v) => !v)} aria-expanded={more} className="press flex h-12 w-full items-center justify-between rounded-btn border border-line bg-white px-4 text-left text-sm font-semibold text-body hover:border-ink">
@@ -693,12 +700,6 @@ export function CreateChat(p: Props) {
           </button>
           {more && (
             <div className="mt-4 space-y-6">
-              <Field title="전화·주소">
-                <div className="grid gap-2 sm:grid-cols-2">
-                  <input className={INPUT} value={p.shop.phone} maxLength={30} onChange={(e) => p.onShop({ phone: e.target.value })} placeholder="예) 02-123-4567" inputMode="tel" aria-label="전화" />
-                  <input className={INPUT} value={p.brief.address} maxLength={80} onChange={(e) => p.onBrief({ address: e.target.value })} placeholder="예) 강남구 테헤란로 12, 2층" aria-label="주소" />
-                </div>
-              </Field>
               <Field title="크게 그릴 것">
                 <input className={INPUT} value={p.brief.model} maxLength={MODEL_MAX} onChange={(e) => p.onBrief({ model: e.target.value })} placeholder={`예) ${ex.model}`} aria-label="크게 그릴 것" />
               </Field>
@@ -750,6 +751,7 @@ export function CreateChat(p: Props) {
         ? [{ key: "offer", label: "혜택과 기간", value: [p.shop.benefit, p.shop.period].filter((v) => v.trim()).join(" · "), onClick: () => toggleRow("offer"), open: openRow === "offer", body: offerInputs }]
         : []),
     { key: "name", label: p.personal ? "이름·활동명" : "가게 이름", value: p.shop.name, onClick: () => setEditing("name") },
+    { key: "contact", label: "전화·주소", value: contactRow(contactOf(p.shop, p.brief)), onClick: () => toggleRow("contact"), open: openRow === "contact", body: contactInputs },
     ...(full ? [{ key: "design", label: "디자인", value: pickedLooks.length ? pickedLooks.map((l) => LOOK_INFO[l].name).join(" · ") : "추천 디자인", onClick: openDesign }] : []),
   ];
   const makeCard = (
@@ -1217,6 +1219,7 @@ export function CreateChat(p: Props) {
                   {form.menus && <Field title={form.menus}>{menusInputs}</Field>}
                   {/* 혜택·기간은 접지 않는다 (2026-11-25 P-002 측정: 할인 칸이 "더 넣기" 안에 숨어 있었음) */}
                   {form.offer && <Field title="혜택과 기간">{offerInputs}</Field>}
+                  <Field title="전화·주소">{contactInputs}</Field>
                   {moreBlock}
                 </div>
               )}

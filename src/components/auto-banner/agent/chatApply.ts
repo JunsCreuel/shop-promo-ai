@@ -4,6 +4,7 @@ import { formFor, situationById, situationGoods } from "../situations";
 import { isWebEventId } from "../webEvents";
 import { carryFrom, mergeCarry, priceLiteral, type BoundKey, type Carry } from "./carryOver";
 import { isRequest, type Understood } from "./understandCheck";
+import type { Contact } from "../fullEngine";
 import { isWebGoods, webGuess, webItemGuess } from "./webFlow";
 import { wantsAuto } from "./autoFill";
 
@@ -40,6 +41,19 @@ export function goodsAfterPick(prevSituation: string | undefined, nextSituation:
  */
 export function freshStart(brief: Brief, shop: ShopInput, profileName: string): { brief: Brief; shop: ShopInput } {
   return { brief: { ...EMPTY_BRIEF, address: brief.address }, shop: { ...EMPTY_SHOP, name: profileName.trim(), phone: shop.phone } };
+}
+
+/**
+ * 그림에 넣을 전화 · 주소 = 확인 카드 "전화 · 주소" 줄에 보이는 값 그대로 (P-029 C, 2026-12-01 손님 시험: 마이페이지에 저장된 전화·주소가
+ * 카드에 안 보인 채 그림에 들어감). 카드 값만 — 주문 뒤 글 AI 가 채운 전화는 쓰지 않는다. 둘 다 비면 null (그림 글에서 빠짐).
+ */
+export function contactOf(shop: Pick<ShopInput, "phone">, brief: Pick<Brief, "address">): Contact | null {
+  const c = { phone: shop.phone.trim(), address: brief.address.trim() };
+  return c.phone || c.address ? c : null;
+}
+/** 카드 "전화 · 주소" 줄 값 */
+export function contactRow(c: Contact | null): string {
+  return c ? [c.phone, c.address].filter(Boolean).join(" · ") : "";
 }
 
 /** 부탁 말 ("포스터 만들어 주세요" · "배너 만들어 줘") — 만들 것 낱말까지 (문장 끝에서만) */

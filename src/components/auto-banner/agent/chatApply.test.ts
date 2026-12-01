@@ -1,7 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { EMPTY_BRIEF } from "../brief";
 import { EMPTY_SHOP } from "../options";
-import { contentBubble, freshStart, goodsAfterPick, planUnderstood, requestBody, type UnderstandCtx } from "./chatApply";
+import { contactOf, contactRow, contentBubble, freshStart, goodsAfterPick, planUnderstood, requestBody, type UnderstandCtx } from "./chatApply";
+import { lookTexts } from "../fullEngine";
 import { chatTurns, currentTurn, type ChatState } from "./chatFlow";
 import { carryFrom, mergeCarry } from "./carryOver";
 import { formFor, situationById } from "../situations";
@@ -129,5 +130,22 @@ describe("부탁 글 + 그 밖의 홍보 (P-029 A 후속 2, 2026-12-01 운영 �
   it("홍보가 정해지면(그 밖의 홍보 포함) 들은 혜택을 혜택 칸에", () => {
     const m = mergeCarry({ benefit: "PT 2회 무료" }, {}, { menus: [], benefit: "", period: "" }, {}, formFor(undefined, "fitness"));
     expect(m.shop.benefit).toBe("PT 2회 무료");
+  });
+});
+
+/** P-029 C (2026-12-01 손님 시험 헬스 전단지 4lM045LCgVuoSW0QDtk9: 마이페이지 전화·주소가 카드에 안 보인 채 그림에 들어감) */
+describe("전화 · 주소는 카드에 보이는 값만 (P-029 C)", () => {
+  it("카드 줄은 보낼 전화 · 주소를 그대로 보여 준다", () => {
+    const c = contactOf({ phone: " 02-123-4567 " }, { address: "강남구 테헤란로 12" });
+    expect(c).toEqual({ phone: "02-123-4567", address: "강남구 테헤란로 12" });
+    expect(contactRow(c)).toBe("02-123-4567 · 강남구 테헤란로 12");
+  });
+  it("카드에서 지우면 그림 글에서 빠진다 (글 AI 가 채운 값도 쓰지 않음 — 카드 값만)", () => {
+    const c = contactOf({ phone: "" }, { address: "" });
+    expect(c).toBeNull();
+    expect(contactRow(c)).toBe("");
+    const d = { label: "", headline: "PT 2회 무료", points: "", price: "", was: "", shop: "힘난짐" };
+    expect(lookTexts("promoband", d, [], c)).not.toContain("02-123-4567");
+    expect(lookTexts("promoband", d, [], contactOf({ phone: "" }, { address: "강남구 1" }))).toContain("강남구 1");
   });
 });

@@ -24,7 +24,7 @@ import { clearPendingOrder, readPendingOrder, savePendingOrder } from "./pending
 import { PhotoFirst } from "./PhotoFirst";
 import { menuHandoffQuery } from "@/components/menu-board/handoff";
 import { CreateChat } from "./agent/CreateChat";
-import { freshStart } from "./agent/chatApply";
+import { contactOf, freshStart } from "./agent/chatApply";
 import { PERSONAL_SIZES } from "./agent/goods";
 import { EMPTY_BRIEF, INDUSTRIES, briefSituationText, briefText, missingOf, ownCopy, shopForForm, type Brief, type IndustryId } from "./brief";
 import { isWebEventId } from "./webEvents";
@@ -411,7 +411,8 @@ export default function AutoCreate({ initialName = "", initialIndustry = "", per
         once: ownerLines(draft, shopNow, sitNow),
         items: gridItems(shopNow),
         // 상업 레이아웃의 아래 띠 (2026-11-24 사용자 레퍼런스: 모두 전화·주소가 있음)
-        contact: { phone: shopNow.phone.trim(), address: (brief.address ?? "").trim() },
+        // 확인 카드 "전화 · 주소" 줄에 보인 값만 — 글 AI 가 주문 뒤 채운 전화는 넣지 않음, 비우면 빠짐 (P-029 C)
+        contact: contactOf(shop, brief),
         photo,
         watermark: trial,
         shopName: draft.shop,
