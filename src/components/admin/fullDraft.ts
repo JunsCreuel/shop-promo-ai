@@ -111,7 +111,8 @@ export const WEB_LOOKS = ["wbside", "wbcenter", "wbsplit"] as const;
  * 웹배너 실물 사진 틀 (2026-12-01 대표 레퍼런스 10 · 11 "이런 게 웹배너 광고야"): 할인 크게 · 기획전 띠 · 배달앱 띠 — 3D 소품 없이 실물 사진.
  * 엔진 · 시험 화면에는 있고, 손님 디자인 목록(WEB_LOOKS 를 쓰는 화면)에는 시험 그림을 본 뒤 넣는다
  */
-export const WEB_REAL_LOOKS = ["wbsale", "wbweek", "wbdeliver"] as const;
+// + 2026-12-01 대표 레퍼런스 12 · 13 ("레퍼런스를 참고를 잘해 · 홍보물이랑 다를 거 없어"): 문양 바탕 · 사진 + 붓글씨 · 원형 사진 · 빛나는 숫자
+export const WEB_REAL_LOOKS = ["wbsale", "wbweek", "wbdeliver", "wbmotif", "wbphoto", "wbcircle", "wbglow"] as const;
 export const FULL_LOOKS = ["now", "plain", "owner", "real", "free", "nodraft", "studio", "bleed", "block", "minimal", ...TECH_LOOKS, "retro", ...MED_LOOKS, ...RESEARCH_LOOKS, ...WEB_LOOKS, ...WEB_REAL_LOOKS, "fit"] as const;
 export type FullLook = (typeof FULL_LOOKS)[number];
 export const FULL_LOOK_LABELS: Record<FullLook, string> = {
@@ -147,6 +148,10 @@ export const FULL_LOOK_LABELS: Record<FullLook, string> = {
   wbsale: "WB4 웹배너 · 할인 크게",
   wbweek: "WB5 웹배너 · 기획전 띠",
   wbdeliver: "WB6 웹배너 · 배달앱 띠",
+  wbmotif: "WB7 웹배너 · 문양 바탕",
+  wbphoto: "WB8 웹배너 · 사진 + 붓글씨",
+  wbcircle: "WB9 웹배너 · 원형 사진",
+  wbglow: "WB10 웹배너 · 빛나는 숫자",
   block: "I 컬러 블록",
   minimal: "J 미니멀",
   fit: "K 자유 디자인 (업종 틀 안에서)",

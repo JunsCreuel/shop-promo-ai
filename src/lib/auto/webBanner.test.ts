@@ -111,4 +111,26 @@ describe("웹배너 디자인 틀 셋", () => {
     expect(food).toMatch(/Draw only the dish the texts are about/);
     expect(fullPrompt({ ...base, look: "wbdeliver", subject: "tteokbokki", texts: ["떡볶이", "온기 분식"], heroPhoto: true })).toMatch(/Show only the food that is in the given photo/);
   });
+  // 2026-12-01 대표 "웹배너도 초기 포스터처럼 ppt 템플릿처럼 나오고 있어 — 디자인적 요소를 가미"
+  it("모든 웹배너 틀에 디자인 손맛 줄 (평평한 슬라이드 금지 · 틀마다 다른 기법), 바탕은 평평한 한 색이 아님", () => {
+    const craft: Record<string, RegExp> = { wbside: /podium or round plinth/, wbcenter: /different depths/, wbsplit: /large soft circle/, wbsale: /two-tone fill/, wbweek: /organic blob/, wbdeliver: /soft spotlight falls on the dish/ };
+    for (const [look, re] of Object.entries(craft)) {
+      const p = fullPrompt({ ...sale, look: look as "wbside" });
+      expect(p, look).toMatch(re);
+      expect(p, look).toMatch(/never a flat presentation slide or a template/);
+    }
+    expect(fullPrompt({ ...sale, look: "wbside" })).toMatch(/never a flat fill: a soft tonal gradient/);
+  });
+  // 2026-12-01 대표 레퍼런스 12 · 13 ("레퍼런스를 참고를 잘해 · 홍보물이랑 다를 거 없어")
+  it("문양 바탕 · 사진 + 붓글씨 · 원형 사진 · 빛나는 숫자: 틀마다 짜임, 3D 혜택 물건 없음", () => {
+    const want: Record<string, RegExp> = { wbmotif: /tone-on-tone traditional Korean or geometric pattern/, wbphoto: /brush-calligraphy style in white/, wbcircle: /cropped into circles of different sizes/, wbglow: /holographic or metallic gradient fill/ };
+    for (const [look, re] of Object.entries(want)) {
+      const p = fullPrompt({ ...sale, look: look as "wbside" });
+      expect(p, look).toMatch(re);
+      expect(p, look).not.toMatch(/instead of a product/);
+      expect(p, look).toMatch(/never a flat presentation slide/);
+    }
+    expect(fullPrompt({ ...sale, look: "wbmotif" })).toMatch(/seal mark \(a plain stamp shape with no letters\)/);
+  });
 });
+

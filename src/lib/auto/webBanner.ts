@@ -78,14 +78,15 @@ function ctaLine(texts: string[], q: Q): string {
     : "No buttons, arrows or button-like shapes: there is no call-to-action text.";
 }
 
-const BG = "One solid background color, or a soft gradient of that same color, across the whole banner; no scenery, room, table or floor.";
+// 2026-12-01 대표 "웹배너도 초기 포스터처럼 ppt 템플릿처럼 나오고 있어 — 디자인적 요소를 가미" → 평평한 한 색 대신 빛이 번지는 같은 색 계열
+const BG = "One background color family across the whole banner, never a flat fill: a soft tonal gradient of that color with gentle light falloff (a little brighter behind the hero); no scenery, room, table or floor.";
 const BADGE = "If one given info line holds the benefit number, it may sit inside one round badge instead of in the list (still only once on the whole banner).";
 
 /**
  * 실물 사진 틀 (2026-12-01 대표 레퍼런스 10 · 11 "이런 게 웹배너 광고야" — 3D 소품 없이 실물 사진 누끼가 품질 기준):
  * 혜택 물건(3D 쇼핑백 · 쿠폰 등)을 그리지 않고 상품 · 음식을 실제 사진처럼.
  */
-export const REAL_PHOTO_LOOKS: ReadonlySet<string> = new Set<WebLook>(["wbsale", "wbweek", "wbdeliver"]);
+export const REAL_PHOTO_LOOKS: ReadonlySet<string> = new Set<WebLook>(["wbsale", "wbweek", "wbdeliver", "wbmotif", "wbphoto", "wbcircle", "wbglow"]);
 const REAL_PRODUCT = "The product is real product photography (true-to-life materials, labels kept blank or abstract, soft studio light), never a 3D render, a toy-like model or an illustration.";
 
 const DESIGNS: Record<WebLook, (texts: string[], q: Q) => string[]> = {
@@ -139,6 +140,36 @@ const DESIGNS: Record<WebLook, (texts: string[], q: Q) => string[]> = {
     "Text above or beside the dish: the label text small, then the headline bold in two or three short lines in white, with exactly one key word of it set inside a solid bright yellow or neon box with dark text, then the other short lines small.",
     "No 3D objects, cartoon characters, mascots or stickers.",
   ],
+  /** 문양 바탕 (레퍼런스 12 고추장 · 된장 띠: 아주 연한 톤온톤 문양 + 실물 상품 누끼 뒤 문양 색 판 + 명조 · 붓 제목 + 작은 붉은 낙관) */
+  wbmotif: () => [
+    "Technique: refined product banner on a patterned paper background.",
+    "Background: a very light warm white or ivory with a subtle tone-on-tone traditional Korean or geometric pattern (thin lines, barely visible, like premium wrapping paper) across the whole banner.",
+    "One side: the actual products as real photography cut-outs (jars, bottles or packages), grouped with a slight overlap and soft shadows; behind them one small solid color block (a square or rectangle in a muted accent color with a fine wave or line pattern) partly hidden by the products.",
+    "Other side: the headline large and dark in an elegant Korean serif (Myeongjo) or brush-calligraphy style, with one small red square seal mark (a plain stamp shape with no letters) touching its top-left corner; the other short lines small in a light gothic below it; generous empty space.",
+    REAL_PRODUCT,
+  ],
+  /** 사진 + 붓글씨 (레퍼런스 12 식품 띠: 화면 가득 분위기 사진 + 흰 붓글씨 큰 제목 + 작은 선 그림) */
+  wbphoto: () => [
+    "Technique: atmospheric photo banner with brush calligraphy.",
+    "The whole banner is one real, atmospheric photograph that suits the product or shop (where it comes from, its ingredients' landscape, the shop's mood, a night sky or a field), full-bleed edge to edge, gently darkened where the text sits.",
+    "The headline large in an expressive Korean brush-calligraphy style in white, with strong thick-and-thin strokes and still easy to read; the other short lines small in a clean white gothic under it; at most one small thin white outline sketch related to the product beside the headline.",
+    "No product cut-out pasted on top: if the product appears, it is part of the photograph.",
+  ],
+  /** 원형 사진 (레퍼런스 13 음식 띠: 어두운 질감 바탕 + 색 테두리 원형 사진 두세 장 겹침 + 손글씨 한 낱말 · 굵은 장평 좁은 제목) */
+  wbcircle: () => [
+    "Technique: dark banner with circular photos.",
+    "Background: a dark textured surface (dark slate, charcoal stone or dark wood) across the whole banner.",
+    "One side: two or three real photographs of the product (different views or servings of it) cropped into circles of different sizes that overlap each other, each circle with a thick ring in one bright accent color (the same color for every ring).",
+    "Other side: the headline in white, mixing one word in an elegant Korean handwritten script with the rest in a bold condensed sans; the other short lines small; the accent color repeats in one small detail.",
+    REAL_PRODUCT,
+  ],
+  /** 빛나는 숫자 (레퍼런스 12 5% OFF 띠: 연한 바탕 + 광택 · 홀로그램 큰 숫자 + 빛 번짐, 오른쪽 작은 글 묶음) */
+  wbglow: () => [
+    "Technique: luminous number banner.",
+    "Background: very light, almost white, with a soft pearl gradient.",
+    "The line that holds the percentage or amount: its digits very large with a glossy holographic or metallic gradient fill (soft iridescent mint, silver and pink tones) and one soft lens-flare light at the edge of the number; the rest of that line smaller beside it, keeping every character of the line in its given order. If no given text holds a percentage or an amount, the headline takes this place.",
+    "Other side: the remaining short lines small and thin in a muted color, neatly aligned; plenty of empty space. No product, or at most one small product photo.",
+  ],
 };
 
 /** 사장님 사진에서 상품만 (P-027 시험 2026-12-01: 그라인더 사진 속 손 · 나무 탁자까지 그대로 따라옴) */
@@ -157,11 +188,42 @@ export function roomLine(room: "x" | "y" | null | undefined): string {
   return "";
 }
 
+/**
+ * 디자인 손맛 (2026-12-01 대표 "웹배너도 초기 포스터처럼 ppt 템플릿처럼 나오고 있거든? 좀 디자인적 요소를 가미할 순 없어?").
+ * banner-craft 원칙: 한 장에 기법 2~3개 · 시선은 하나 · 장식은 조연. 틀마다 다른 기법을 써서 넷이 같아 보이지 않게.
+ */
+const CRAFT: Record<WebLook, string[]> = {
+  wbside: [
+    "Craft: the hero stands on a simple low podium or round plinth in a tint of the background color and casts a real soft contact shadow; one large diagonal band or arch shape in a lighter tint sits behind the hero and runs partly behind the text group, so the layers overlap; the one accent word of the headline has a marker-like brush highlight behind it.",
+  ],
+  wbcenter: [
+    "Craft: the objects on the two sides sit at different depths (one large and crisp in front, one smaller and slightly soft behind it), as in a real photo; a soft radial light glow sits behind the headline; five to eight small confetti pieces or tiny sparkles in the accent color float in the empty areas, never on letters.",
+  ],
+  wbsplit: [
+    "Craft: the photo side is lit like a real studio shot with a soft shadow; on the text panel one large soft circle in a slightly lighter tint sits behind the text; the accent word of the headline is in a contrasting color with a short thick brush underline.",
+  ],
+  wbsale: [
+    "Craft: the products stand on the color shape and cast real soft shadows on it, grouped with a little overlap like a real product shoot; the big number has depth (a two-tone fill or a thin offset shadow in a darker tint); one short brush stroke or two small sparkle marks near the number.",
+  ],
+  wbweek: [
+    "Craft: one large soft circle or organic blob in a lighter or deeper tint of the pastel sits behind the photo; the photo has a gentle soft shadow and a soft rim light; a short thin accent line sits between the label and the product name.",
+  ],
+  wbdeliver: [
+    "Craft: a soft spotlight falls on the dish while the background darkens gently toward the corners; the neon keyword box is tilted slightly (about 3 degrees); a fine, subtle print grain over the background.",
+  ],
+  wbmotif: ["Craft: a fine paper texture over the background; the color block slightly offset behind the products; soft natural shadows."],
+  wbphoto: ["Craft: cinematic light in the photograph (warm golden or deep night tones) and a gentle gradient for text contrast."],
+  wbcircle: ["Craft: the circles cast soft shadows on the textured surface; a short thin accent-color line under the script word."],
+  wbglow: ["Craft: a soft glow around the number and one faint diagonal light sweep across the background."],
+};
+const CRAFT_COMMON =
+  "This must look like a professional Korean e-commerce banner made in Photoshop by a commerce designer, never a flat presentation slide or a template: real depth (light, shadow, elements overlapping each other in layers), strong size contrast, a lively composition. Use only the craft elements listed above; nothing covers any letter, and decorations never contain letters or numbers.";
+
 const WEB_COMMON =
   "Like a real Korean online shopping mall event banner: bright, clean and bold, few words, two or three colors plus the hero, one kind of decoration at most, the store name small and once. Keep every text well inside the edges. Never break a Korean word across two lines. Every number in these instructions (percentages, sizes) is a measurement for you, never text.";
 
 export function webDesign(look: WebLook, texts: string[], q: Q, o: { photo?: boolean; subject?: string } = {}): string[] {
   // 배달앱 띠는 음식 실사 줄 (업종 규칙을 쓰지 않는 웹배너라 여기서, industryDesign 과 같은 줄)
   const food = look === "wbdeliver" ? [...foodRealLines(`${o.subject ?? ""} ${texts.join(" ")}`), o.photo ? FOOD_PHOTO_ONLY : FOOD_ONLY_ORDERED] : [];
-  return [...DESIGNS[look](texts, q), ...food, ctaLine(texts, q), WEB_COMMON];
+  return [...DESIGNS[look](texts, q), ...CRAFT[look], CRAFT_COMMON, ...food, ctaLine(texts, q), WEB_COMMON];
 }

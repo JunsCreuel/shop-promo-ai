@@ -370,7 +370,7 @@ export function LookSketch({ look, wide = false }: { look: CustomerLook; /** 웹
     </>
   );
   // 웹배너 틀 (P-027, 16:9 전용): 자기 가로 짜임을 그대로 (왼쪽 글 무리 + 기법 그림 판 대신)
-  if (look === "wbside" || look === "wbcenter" || look === "wbsplit" || look === "wbsale" || look === "wbweek" || look === "wbdeliver")
+  if (look.startsWith("wb"))
     return (
       <span className="flex aspect-video w-full items-center justify-center bg-subtle" aria-hidden>
         <svg viewBox="0 0 160 90" className="h-[82%] w-auto" fill="none" strokeWidth="1.4">
@@ -444,6 +444,49 @@ export function LookSketch({ look, wide = false }: { look: CustomerLook; /** 웹
               <rect x="62" y="34" width="36" height="12" className={line} />
               <path d="M30 88c0-22 22-34 50-34s50 12 50 34" className={line} />
               <path d="M40 70c12-6 28-8 40-8s28 2 40 8" className={line} strokeWidth="0.8" />
+            </>
+          )}
+          {look === "wbmotif" && (
+            <>
+              {/* 연한 문양 바탕(점선 마름모) · 왼쪽 명조 제목 + 작은 낙관 · 오른쪽 항아리 누끼 둘 + 뒤 작은 색 판 */}
+              <path d="M10 10l6 6-6 6-6-6zM150 70l6 6-6 6-6-6zM60 76l5 5-5 5-5-5z" className={line} strokeWidth="0.5" strokeDasharray="1.5 2" />
+              <rect x="14" y="30" width="6" height="6" className={line} />
+              <path d="M22 40h46" className={line} strokeWidth="3" />
+              <path d="M22 52h34M22 58h28" className={line} strokeWidth="0.8" />
+              <rect x="112" y="16" width="26" height="22" className={line} />
+              <path d="M104 74c-2-20 2-34 14-34s16 14 14 34z" className={line} />
+              <path d="M128 76c-2-14 2-24 10-24s12 10 10 24z" className={line} />
+            </>
+          )}
+          {look === "wbphoto" && (
+            <>
+              {/* 화면 가득 사진(점선) · 가운데 붓글씨 큰 제목 · 아래 작은 줄 · 작은 선 그림 */}
+              <rect x="2" y="2" width="156" height="86" className={line} strokeDasharray="3 3" />
+              <path d="M12 72c10-14 20-30 34-30M20 80l18-18" className={line} strokeWidth="0.8" />
+              <path d="M70 40c6-6 12 4 18-2s10 2 16-2 10 2 14 0" className={line} strokeWidth="3" />
+              <path d="M78 54h40M82 60h32" className={line} strokeWidth="0.8" />
+              <path d="M118 24c4-6 12-6 16 0" className={line} strokeWidth="0.8" />
+            </>
+          )}
+          {look === "wbcircle" && (
+            <>
+              {/* 어두운 질감 바탕(빗금) · 왼쪽 손글씨 한 낱말 + 굵은 제목 · 오른쪽 색 테두리 원 셋 겹침 */}
+              <path d="M6 84l10-10M30 84l10-10M54 84l10-10" className={line} strokeWidth="0.5" />
+              <path d="M12 28c4-6 10 2 14-2s8 2 12-2" className={line} strokeWidth="1.6" />
+              <path d="M12 40h48M12 50h40" className={line} strokeWidth="3.5" />
+              <path d="M12 62h30" className={line} strokeWidth="0.8" />
+              <circle cx="110" cy="46" r="26" className={line} strokeWidth="3" />
+              <circle cx="140" cy="24" r="14" className={line} strokeWidth="2.5" />
+              <circle cx="144" cy="68" r="12" className={line} strokeWidth="2.5" />
+            </>
+          )}
+          {look === "wbglow" && (
+            <>
+              {/* 연한 바탕 · 왼쪽 아주 큰 광택 숫자 + 작은 % · 빛 번짐 · 오른쪽 가는 글 묶음 */}
+              <path d="M20 30h20v38H20zM46 30h20v38H46z" className={line} strokeWidth="3" />
+              <path d="M70 50l10-14M72 38a2 2 0 1 0 0.1 0M80 52a2 2 0 1 0 0.1 0" className={line} />
+              <path d="M66 26l-4 4 4 4 4-4zM58 30h16M66 22v16" className={line} strokeWidth="0.6" />
+              <path d="M104 34h40M104 42h34M104 50h38M104 58h28" className={line} strokeWidth="0.8" />
             </>
           )}
         </svg>
