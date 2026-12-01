@@ -15,3 +15,6 @@ export function googleAuthMode(authDomain: string | undefined | null, host: stri
 }
 
 // /__/auth 프록시 목적지·규칙은 authProxyRules.ts (next.config 와 시험이 같이 씀)
+
+/** 구글 계정 고르기 화면을 늘 띄운다 (2026-12-01 대표 "계정 선택 화면이 안 뜨고 자동 로그인이 되는 것 같아" — 한 탭 리디렉트는 구글에 로그인된 계정으로 바로 들어가 다른 계정으로 바꿀 수 없었음) */
+export const GOOGLE_AUTH_PARAMS = { prompt: "select_account" } as const;

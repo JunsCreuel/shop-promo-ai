@@ -3,7 +3,14 @@
 import { GoogleAuthProvider, getRedirectResult, signInWithPopup, signInWithRedirect, signOut } from "firebase/auth";
 import { useRouter } from "next/navigation";
 import { useEffect, useState, useSyncExternalStore } from "react";
-import { googleAuthMode } from "@/lib/firebase/authMode";
+import { GOOGLE_AUTH_PARAMS, googleAuthMode } from "@/lib/firebase/authMode";
+
+/** 구글 로그인 — 늘 계정 고르기 화면부터 (GOOGLE_AUTH_PARAMS) */
+function googleProvider(): GoogleAuthProvider {
+  const provider = new GoogleAuthProvider();
+  provider.setCustomParameters({ ...GOOGLE_AUTH_PARAMS });
+  return provider;
+}
 import { getClientAuth } from "@/lib/firebase/client";
 import { authErrorCode, authErrorMessage } from "@/lib/auth/errors";
 import { Button } from "@/components/ui/Button";
@@ -108,10 +115,10 @@ export function GoogleLogin({ next }: { next?: string | null }) {
         } catch {
           // 막혀 있으면 돌아와서 "로그인 상태 유지"만 꺼진 채로
         }
-        await signInWithRedirect(auth, new GoogleAuthProvider());
+        await signInWithRedirect(auth, googleProvider());
         return;
       }
-      const credential = await signInWithPopup(auth, new GoogleAuthProvider());
+      const credential = await signInWithPopup(auth, googleProvider());
       const idToken = await credential.user.getIdToken();
       await signOut(auth);
       await send(idToken);

@@ -1,5 +1,11 @@
 import { describe, expect, it } from "vitest";
-import { googleAuthMode } from "./authMode";
+import { GOOGLE_AUTH_PARAMS, googleAuthMode } from "./authMode";
+
+describe("구글 계정 고르기 (2026-12-01 대표: 자동 로그인으로 다른 계정을 못 고름)", () => {
+  it("늘 계정 고르기 화면을 띄운다", () => {
+    expect(GOOGLE_AUTH_PARAMS).toEqual({ prompt: "select_account" });
+  });
+});
 import { authProxyDestination } from "./authProxyRules";
 
 /** P-015 (2026-11-28 팀장 결정): 한 탭 리디렉트는 authDomain 이 우리 주소일 때만 — 콘솔을 바꾸기 전에는 예전 팝업 그대로 */
