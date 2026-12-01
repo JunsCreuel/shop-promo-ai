@@ -56,6 +56,32 @@ const DESIGNS: Record<CardLook, (texts: string[], q: Q) => string[]> = {
       "Size hierarchy: the subheading is about twice the body text; nothing on this page is bigger than the subheading. No store name, no logo, no badge, no box behind the text.",
     ];
   },
+  /** 안쪽 장 B (체크 목록, CN164): 밝은 바탕 · 왼쪽 위 번호 소제목 · 가운데 사진 한 장 · 아래 흰 상자 체크 목록 */
+  cnlist: (texts, q) => {
+    const [head = "", ...items] = texts;
+    return [
+      "Technique: inner page of an editorial Instagram card-news series — a checklist page (one point per page).",
+      "Background: one light, calm color or a very soft gradient in the series' tone (no busy scene).",
+      `Top left, with a margin of about 7%: the numbered subheading ${q(head)} in a bold Korean gothic, dark text, about 4-4.5% of the card height per line, at most two lines.`,
+      "In the middle: one real photograph that shows this page's point (a cut-out or a rounded photo card), about 40% of the card height.",
+      items.length ? `Bottom: one white rounded box (soft shadow) holding ${list(items, q)}, each on its own row with a small simple check mark in front, regular weight, about 2% of the card height, left-aligned, even spacing.` : "",
+      "No store name, no logo, no badges.",
+    ];
+  },
+  /** 안쪽 장 C (글 중심, 매거진 본문 장): 단색 바탕 · 왼쪽 정렬 소제목 + 본문 여러 줄 · 아래 작은 사진 띠 */
+  cntext: (texts, q) => {
+    const [head = "", ...rest] = texts;
+    const tip = rest.length >= 2 && isTip(rest[rest.length - 1]) ? rest[rest.length - 1] : "";
+    const body = tip ? rest.slice(0, -1) : rest;
+    return [
+      "Technique: inner page of an editorial Instagram card-news series — a text-led magazine page (one point per page).",
+      "Background: one calm solid color in the series' tone, with a real photograph only as a narrow strip across the bottom 25% of the card (or no photograph).",
+      `Upper part, left-aligned with margins of about 8%: the numbered subheading ${q(head)} in a bold Korean gothic, about 4.5% of the card height per line, at most two lines; one short thin line under it.`,
+      body.length ? `Under it, left-aligned like a magazine paragraph: ${list(body, q)}, each on its own line, regular weight, about 2.2% of the card height, generous line spacing (1.6).` : "",
+      tip ? `Then ${q(tip)} in the series' accent color, same small size.` : "",
+      "No store name, no logo, no badges, no boxes behind the text.",
+    ];
+  },
   /** 요약·저장 장 (CN150): 사진을 어둡게 깔고 가운데 제목 + 점 목록 + 마지막 줄만 강조색 */
   cnsummary: (texts, q) => {
     const [title = "", ...rest] = texts;

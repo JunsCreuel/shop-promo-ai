@@ -7,6 +7,7 @@ import { Textarea } from "@/components/ui/Textarea";
 import { saveFiles } from "@/components/ui/saveFiles";
 import { INDUSTRIES, type IndustryId } from "@/components/auto-banner/brief";
 import { cn } from "@/lib/utils/cn";
+import { INNER_LABEL, INNER_LOOKS, INNER_MAX, LINE_MAX, type InnerLook } from "./cardNewsShape";
 
 /**
  * 카드뉴스 만들기 — 정보형 새 엔진 (2026-12-01 대표 "인스타 카드뉴스는 정보성 공유글이야" · "다음 차례 쭉 진행해").
@@ -15,8 +16,26 @@ import { cn } from "@/lib/utils/cn";
  * 손님에게 열 때는 그림을 /api/auto/full(쿠폰 · 디자인 저장 · series)로 바꾼다.
  */
 
-type Plan = { cover: string[]; inner: string[][]; summary: string[]; shop: string[] };
-type Page = { look: "cncover" | "cninner" | "cnsummary" | "cnshop"; texts: string[] };
+type Plan = { cover: string[]; inner: { look: InnerLook; texts: string[] }[]; summary: string[]; shop: string[] };
+type Page = { look: "cncover" | InnerLook | "cnsummary" | "cnshop"; texts: string[] };
+type Mode = "longer" | "shorter" | "easier";
+const MODES: { id: Mode; label: string }[] = [
+  { id: "longer", label: "더 자세히" },
+  { id: "shorter", label: "더 짧게" },
+  { id: "easier", label: "더 쉽게" },
+];
+const isInner = (p: Page): p is Page & { look: InnerLook } => (INNER_LOOKS as readonly string[]).includes(p.look);
+
+/** 안쪽 장 소제목 앞 번호를 순서대로 다시 매김 ("01. …") */
+function renumber(ps: Page[]): Page[] {
+  let n = 0;
+  return ps.map((p) => {
+    if (!isInner(p)) return p;
+    n += 1;
+    const [head = "", ...rest] = p.texts;
+    return { ...p, texts: [`${String(n).padStart(2, "0")}. ${head.replace(/^\d{1,2}\.\s*/, "")}`.slice(0, 40), ...rest] };
+  });
+}
 type Shot = { status: "wait" | "drawing" | "done" | "error"; image?: string; textOk?: boolean; message?: string };
 
 const ORDER: IndustryId[] = ["food", "cafe", "fitness", "skin", "hair", "nail", "clinic", "academy", "store"];
@@ -32,12 +51,12 @@ const EN: Record<IndustryId, string> = {
   store: "local shop",
   etc: "local shop",
 };
-const LABEL: Record<Page["look"], string> = { cncover: "표지", cninner: "안쪽 장", cnsummary: "요약", cnshop: "가게 장" };
+const LABEL: Record<Page["look"], string> = { cncover: "표지", cninner: "안쪽 장", cnlist: "안쪽 장", cntext: "안쪽 장", cnsummary: "요약", cnshop: "가게 장" };
 
 function pagesOf(p: Plan): Page[] {
   return [
     { look: "cncover", texts: p.cover },
-    ...p.inner.map((t) => ({ look: "cninner" as const, texts: t })),
+    ...p.inner.map((x) => ({ look: x.look, texts: x.texts })),
     ...(p.summary.length ? [{ look: "cnsummary" as const, texts: p.summary }] : []),
     { look: "cnshop", texts: p.shop },
   ];
@@ -67,6 +86,14 @@ async function post<T>(url: string, body: unknown): Promise<T & { ok?: boolean; 
 function Chip({ on, onClick, children }: { on: boolean; onClick: () => void; children: React.ReactNode }) {
   return (
     <button type="button" onClick={onClick} aria-pressed={on} className={cn("press rounded-full border px-4 py-2 text-sm", on ? "border-brand-500 bg-brand-500 text-white" : "border-line bg-white text-ink hover:border-ink")}>
+      {children}
+    </button>
+  );
+}
+
+function IconBtn({ label, onClick, disabled, children }: { label: string; onClick: () => void; disabled?: boolean; children: React.ReactNode }) {
+  return (
+    <button type="button" onClick={onClick} disabled={disabled} aria-label={label} title={label} className="press inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-btn border border-line bg-white text-ink hover:border-ink disabled:cursor-not-allowed disabled:opacity-30">
       {children}
     </button>
   );
@@ -127,6 +154,74 @@ export default function CardNewsMaker({ initialShop = "", initialIndustry = "", 
 
   function edit(pi: number, li: number, value: string) {
     setPages((ps) => ps.map((p, i) => (i === pi ? { ...p, texts: p.texts.map((t, j) => (j === li ? value.slice(0, 40) : t)) } : p)));
+  }
+
+  // ── 구성 바꾸기 (2026-12-01 대표 "내용 구성 문장 나누기가 너무 단순해, 사용자가 바꿀 수 있게") ──
+  // 장 순서 · 수가 바뀌면 그린 그림과 장이 어긋나므로 그림은 비운다 (글만 고친 장은 "다시 그리기"로)
+  function restructure(f: (ps: Page[]) => Page[]) {
+    setPages((ps) => renumber(f(ps)));
+    setShots([]);
+  }
+  const lineMax = (p: Page) => LINE_MAX[p.look];
+  function addLine(pi: number) {
+    setPages((ps) => ps.map((p, i) => (i === pi && p.texts.length < lineMax(p) ? { ...p, texts: [...p.texts, ""] } : p)));
+  }
+  function removeLine(pi: number, li: number) {
+    setPages((ps) => ps.map((p, i) => (i === pi && p.texts.length > 1 ? { ...p, texts: p.texts.filter((_, j) => j !== li) } : p)));
+  }
+  /** 한 줄을 둘로 나누기 (가운데 띄어쓰기에서) · 아래 줄과 합치기 */
+  function splitLine(pi: number, li: number) {
+    setPages((ps) =>
+      ps.map((p, i) => {
+        if (i !== pi || p.texts.length >= lineMax(p)) return p;
+        const t = p.texts[li];
+        const mid = t.indexOf(" ", Math.floor(t.length / 2)) > 0 ? t.indexOf(" ", Math.floor(t.length / 2)) : t.lastIndexOf(" ");
+        if (mid <= 0) return p;
+        return { ...p, texts: [...p.texts.slice(0, li), t.slice(0, mid).trim(), t.slice(mid).trim(), ...p.texts.slice(li + 1)] };
+      }),
+    );
+  }
+  function joinLine(pi: number, li: number) {
+    setPages((ps) => ps.map((p, i) => (i === pi && li + 1 < p.texts.length ? { ...p, texts: [...p.texts.slice(0, li), `${p.texts[li]} ${p.texts[li + 1]}`.slice(0, 40), ...p.texts.slice(li + 2)] } : p)));
+  }
+  function setLook(pi: number, look: InnerLook) {
+    setPages((ps) => ps.map((p, i) => (i === pi ? { ...p, look, texts: p.texts.slice(0, LINE_MAX[look]) } : p)));
+    setShots((s) => s.map((x, i) => (i === pi ? { status: "wait" } : x)));
+  }
+  function movePage(pi: number, dir: -1 | 1) {
+    restructure((ps) => {
+      const j = pi + dir;
+      if (!isInner(ps[pi]) || !ps[j] || !isInner(ps[j])) return ps;
+      const next = [...ps];
+      [next[pi], next[j]] = [next[j], next[pi]];
+      return next;
+    });
+  }
+  const innerCount = pages.filter(isInner).length;
+  function removePage(pi: number) {
+    if (innerCount <= 1) return;
+    restructure((ps) => ps.filter((_, i) => i !== pi));
+  }
+  function addPage() {
+    if (innerCount >= INNER_MAX) return;
+    restructure((ps) => {
+      const last = ps.map(isInner).lastIndexOf(true);
+      return [...ps.slice(0, last + 1), { look: "cninner", texts: ["소제목", "설명"] }, ...ps.slice(last + 1)];
+    });
+  }
+  const [rewriting, setRewriting] = useState(-1);
+  async function rewrite(pi: number, mode: Mode) {
+    const p = pages[pi];
+    setRewriting(pi);
+    setError("");
+    try {
+      const j = await post<{ lines: string[] }>("/api/auto/cardnews", { action: "rewrite", industry: indLabel, topic, memo, look: p.look, texts: p.texts.map((t) => t.trim()).filter(Boolean), mode });
+      setPages((ps) => renumber(ps.map((x, i) => (i === pi ? { ...x, texts: j.lines } : x))));
+    } catch (e) {
+      setError(e instanceof Error ? e.message : String(e));
+    } finally {
+      setRewriting(-1);
+    }
   }
 
   async function drawOne(i: number, page: Page, cover?: string): Promise<string | undefined> {
@@ -241,16 +336,64 @@ export default function CardNewsMaker({ initialShop = "", initialIndustry = "", 
         <Step title="이렇게 만들게요">
           <ol className="space-y-4">
             {pages.map((p, pi) => (
-              <li key={pi} className="space-y-2 rounded-card border border-line p-4">
-                <p className="text-sm font-semibold text-muted">
-                  {pi + 1}. {LABEL[p.look]}
-                </p>
+              <li key={pi} className="space-y-3 rounded-card border border-line p-4">
+                <div className="flex items-center justify-between gap-2">
+                  <p className="text-sm font-semibold text-muted">
+                    {pi + 1}. {LABEL[p.look]}
+                  </p>
+                  {isInner(p) && (
+                    <div className="flex gap-1 text-sm">
+                      <IconBtn label="앞으로" onClick={() => movePage(pi, -1)} disabled={!pages[pi - 1] || !isInner(pages[pi - 1])}>
+                        ↑
+                      </IconBtn>
+                      <IconBtn label="뒤로" onClick={() => movePage(pi, 1)} disabled={!pages[pi + 1] || !isInner(pages[pi + 1])}>
+                        ↓
+                      </IconBtn>
+                      <IconBtn label="이 장 빼기" onClick={() => removePage(pi)} disabled={innerCount <= 1}>
+                        ✕
+                      </IconBtn>
+                    </div>
+                  )}
+                </div>
+                {isInner(p) && (
+                  <div className="flex flex-wrap gap-2" role="radiogroup" aria-label={`${pi + 1}장 짜임`}>
+                    {INNER_LOOKS.map((l) => (
+                      <Chip key={l} on={p.look === l} onClick={() => setLook(pi, l)}>
+                        {INNER_LABEL[l]}
+                      </Chip>
+                    ))}
+                  </div>
+                )}
                 {p.texts.map((t, li) => (
-                  <Input key={li} value={t} onChange={(e) => edit(pi, li, e.target.value)} aria-label={`${pi + 1}장 ${li + 1}째 줄`} />
+                  <div key={li} className="flex items-center gap-1">
+                    <Input value={t} onChange={(e) => edit(pi, li, e.target.value)} aria-label={`${pi + 1}장 ${li + 1}째 줄`} className="min-w-0 flex-1" />
+                    <IconBtn label="둘로 나누기" onClick={() => splitLine(pi, li)} disabled={p.texts.length >= lineMax(p) || !t.trim().includes(" ")}>
+                      ⇵
+                    </IconBtn>
+                    <IconBtn label="아래 줄과 합치기" onClick={() => joinLine(pi, li)} disabled={li + 1 >= p.texts.length}>
+                      ⤓
+                    </IconBtn>
+                    <IconBtn label="줄 빼기" onClick={() => removeLine(pi, li)} disabled={p.texts.length <= 1}>
+                      ✕
+                    </IconBtn>
+                  </div>
                 ))}
+                <div className="flex flex-wrap items-center gap-2">
+                  <Button variant="ghost" size="sm" onClick={() => addLine(pi)} disabled={p.texts.length >= lineMax(p)}>
+                    + 줄 추가
+                  </Button>
+                  {MODES.map((m) => (
+                    <Button key={m.id} variant="secondary" size="sm" onClick={() => rewrite(pi, m.id)} loading={rewriting === pi} disabled={rewriting >= 0 || Boolean(busy)}>
+                      {m.label}
+                    </Button>
+                  ))}
+                </div>
               </li>
             ))}
           </ol>
+          <Button variant="secondary" onClick={addPage} disabled={innerCount >= INNER_MAX || Boolean(busy)} block>
+            + 안쪽 장 추가
+          </Button>
           <Button onClick={drawAll} loading={busy === "draw"} disabled={Boolean(busy)} block>
             만들기 · 카드뉴스 {pages.length}장
           </Button>

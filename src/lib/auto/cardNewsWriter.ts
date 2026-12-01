@@ -2,6 +2,7 @@ import "server-only";
 import Anthropic from "@anthropic-ai/sdk";
 import { z } from "zod";
 import { AUTO_MODEL, getClient } from "./analyze";
+import { LINE_MAX, type InnerLook } from "@/components/card-news/cardNewsShape";
 
 /**
  * 카드뉴스 글 단계 — 정보형 (2026-12-01 대표 "인스타 카드뉴스는 정보성 공유글이야, 매거진이나 글들").
@@ -51,10 +52,11 @@ const WRITE_SCHEMA = {
       items: {
         type: "object",
         additionalProperties: false,
-        required: ["head", "body", "tip"],
+        required: ["kind", "head", "body", "tip"],
         properties: {
+          kind: { type: "string", enum: ["photo", "list", "text"], description: "이 장의 짜임: photo = 사진 위 소제목 + 설명(동작 · 장면을 보여 줄 때), list = 체크 목록(준비물 · 확인할 것 · 고르는 기준처럼 항목이 셋 이상일 때), text = 글 중심(이유 · 원리처럼 설명이 길 때). 한 벌 안에서 두 가지 이상 섞습니다" },
           head: str("소제목 (번호 없이, 18자 이내)"),
-          body: { type: "array", items: str("설명 한 줄 (20자 이내, 해요체)"), description: "설명 2~3줄" },
+          body: { type: "array", items: str("설명 한 줄 (20자 이내, 해요체). list 짜임이면 체크 항목 한 줄(14자 이내)"), description: "photo 는 설명 2~3줄, list 는 체크 항목 3~4줄, text 는 설명 3~5줄" },
           tip: str("팁 한 줄 (18자 이내, '팁:' 없이). 없으면 빈 글"),
         },
       },
@@ -70,7 +72,7 @@ const topicsOut = z.object({ topics: z.array(z.string().trim().min(2).max(40)).m
 const writeOut = z.object({
   cover: z.string().trim().min(2).max(40),
   tags: z.array(z.string().trim().max(14)).max(4),
-  pages: z.array(z.object({ head: z.string().trim().min(1).max(26), body: z.array(z.string().trim().min(1).max(30)).min(1).max(4), tip: z.string().trim().max(26) })).min(1).max(8),
+  pages: z.array(z.object({ kind: z.enum(["photo", "list", "text"]).default("photo"), head: z.string().trim().min(1).max(26), body: z.array(z.string().trim().min(1).max(30)).min(1).max(6), tip: z.string().trim().max(26) })).min(1).max(8),
   summaryTitle: z.string().trim().min(1).max(16),
   summary: z.array(z.string().trim().min(1).max(24)).max(8),
   save: z.string().trim().max(28),
@@ -78,9 +80,10 @@ const writeOut = z.object({
 });
 
 /** 그림 엔진에 넘길 장별 글 (cardLooks.ts 넣을 글 순서) */
+const KIND_LOOK: Record<"photo" | "list" | "text", InnerLook> = { photo: "cninner", list: "cnlist", text: "cntext" };
 export type CardNewsPlan = {
   cover: string[];
-  inner: string[][];
+  inner: { look: InnerLook; texts: string[] }[];
   summary: string[];
   shop: string[];
 };
@@ -135,11 +138,13 @@ export function toPlan(w: z.infer<typeof writeOut>, ctx: { topic: string; memo: 
   const tags = w.tags.map((t) => t.replace(/^#/, "").replace(/\s+/g, "")).filter(Boolean).slice(0, 3);
   return {
     cover: [clip(w.cover, 40), ...(tags.length ? [clip(tags.map((t) => `#${t}`).join(" "), 40)] : [])],
-    inner: pages.map((p, i) => [
-      clip(`${String(i + 1).padStart(2, "0")}. ${p.head}`, 40),
-      ...p.body.filter(keep).slice(0, 3).map((b) => clip(b, 40)),
-      ...(keep(p.tip) ? [clip(`팁: ${p.tip}`, 40)] : []),
-    ]),
+    inner: pages.map((p, i) => {
+      const look = KIND_LOOK[p.kind];
+      const head = clip(`${String(i + 1).padStart(2, "0")}. ${p.head}`, 40);
+      const tip = look !== "cnlist" && keep(p.tip) ? [clip(`팁: ${p.tip}`, 40)] : [];
+      const body = p.body.filter(keep).map((b) => clip(b, 40)).slice(0, LINE_MAX[look] - 1 - tip.length);
+      return { look, texts: [head, ...body, ...tip] };
+    }),
     summary: [clip(w.summaryTitle, 40), ...w.summary.filter(keep).slice(0, pages.length).map((s) => clip(s, 40)), ...(keep(w.save) ? [clip(w.save, 40)] : [])],
     shop: [clip(ctx.shop, 40), ...(keep(w.shopLine) ? [clip(w.shopLine, 40)] : [])],
   };
@@ -166,4 +171,37 @@ export async function writeCardNews(input: { industry: string; topic: string; me
     }
   }
   throw lastErr instanceof CardNewsError ? lastErr : new CardNewsError("invalid_output");
+}
+
+// ───────────────────────── 한 장 다시 쓰기 (2026-12-01 대표 "내용 구성 문장 나누기가 너무 단순해, 사용자가 바꿀 수 있게") ─────────────────────────
+
+export const REWRITE_MODES = ["longer", "shorter", "easier"] as const;
+export type RewriteMode = (typeof REWRITE_MODES)[number];
+const MODE_TEXT: Record<RewriteMode, string> = {
+  longer: "더 자세히: 설명 줄을 하나 더 늘려 왜 · 어떻게를 채웁니다(줄 수 상한 안에서). 소제목은 그대로 두거나 조금만 다듬습니다.",
+  shorter: "더 짧게: 줄을 줄이고 한 줄을 더 짧게, 핵심만 남깁니다.",
+  easier: "더 쉽게: 어려운 낱말을 쉬운 말로, 처음 해 보는 사람도 따라 할 수 있게 풀어 씁니다.",
+};
+const REWRITE_SCHEMA = {
+  type: "object",
+  additionalProperties: false,
+  required: ["lines"],
+  properties: { lines: { type: "array", items: str("한 줄 (20자 이내, 해요체)"), description: "이 장의 줄 전부. 첫 줄은 소제목(번호 · '팁:' 같은 앞말은 받은 그대로 둠)" } },
+} as const;
+const rewriteOut = z.object({ lines: z.array(z.string().trim().min(1).max(40)).min(1).max(8) });
+
+/** 한 장의 줄만 다시 쓴다. 받은 글 · 메모 · 주제에 없는 숫자가 든 줄은 버리고, 첫 줄(소제목)이 그러면 원래 소제목을 둔다 */
+export async function rewritePage(input: { industry: string; topic: string; memo: string; texts: string[]; mode: RewriteMode; max: number }): Promise<string[]> {
+  const content = [
+    `업종: ${input.industry}`,
+    `주제: ${input.topic}`,
+    facts(input.memo),
+    `<page>\n${input.texts.join("\n")}\n</page>`,
+    `고칠 방향: ${MODE_TEXT[input.mode]}`,
+    `줄은 소제목 포함 ${input.max}줄 이내. 홍보 · 할인 문장은 쓰지 않습니다.`,
+  ].join("\n");
+  const out = await ask(REWRITE_SCHEMA, content, rewriteOut, 800);
+  const known = new Set(numbersIn(`${input.topic} ${input.memo} ${input.texts.join(" ")}`));
+  const [head, ...rest] = out.lines.map((l) => l.replace(/\s+/g, " ").trim().slice(0, 40));
+  return [head && !strayNumber(head, known) ? head : input.texts[0], ...rest.filter((l) => !strayNumber(l, known))].slice(0, input.max);
 }

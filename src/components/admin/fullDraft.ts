@@ -118,7 +118,7 @@ export const WEB_REAL_LOOKS = ["wbsale", "wbweek", "wbdeliver", "wbmotif", "wbph
  * 카드뉴스 새 엔진 짜임 — 정보형 (2026-12-01 대표 "인스타 카드뉴스는 정보성 공유글이야"): 표지 · 안쪽 장 · 요약·저장 장 · 가게 장.
  * 지금은 관리자 시험 화면에서만 (손님 목록 · CARDS_OPEN 밖). 그림 지시 lib/auto/cardLooks.ts, 근거 docs/design/cardnews-refs/README.md
  */
-export const CARD_LOOKS = ["cncover", "cninner", "cnsummary", "cnshop"] as const;
+export const CARD_LOOKS = ["cncover", "cninner", "cnlist", "cntext", "cnsummary", "cnshop"] as const;
 export const FULL_LOOKS = ["now", "plain", "owner", "real", "free", "nodraft", "studio", "bleed", "block", "minimal", ...TECH_LOOKS, "retro", ...MED_LOOKS, ...RESEARCH_LOOKS, ...WEB_LOOKS, ...WEB_REAL_LOOKS, ...CARD_LOOKS, "fit"] as const;
 export type FullLook = (typeof FULL_LOOKS)[number];
 export const FULL_LOOK_LABELS: Record<FullLook, string> = {
@@ -161,6 +161,8 @@ export const FULL_LOOK_LABELS: Record<FullLook, string> = {
   wbbridge: "WB11 웹배너 · 양쪽 글 + 가운데 상품",
   cncover: "CN1 카드뉴스 · 표지 (사진 + 왼쪽 아래 작은 제목)",
   cninner: "CN2 카드뉴스 · 안쪽 장 (번호 소제목 + 설명 + 팁)",
+  cnlist: "CN5 카드뉴스 · 안쪽 장 (체크 목록)",
+  cntext: "CN6 카드뉴스 · 안쪽 장 (글 중심)",
   cnsummary: "CN3 카드뉴스 · 요약·저장 장",
   cnshop: "CN4 카드뉴스 · 가게 장",
   block: "I 컬러 블록",

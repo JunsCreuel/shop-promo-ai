@@ -7,13 +7,15 @@ import { rateLimit } from "@/lib/security/rateLimit";
 import { isAiConfigured } from "@/lib/auto/analyze";
 import { getCreditStatus } from "@/lib/credits/credits";
 import { CARDS_OPEN } from "@/components/auto-banner/productRules";
-import { CardNewsError, suggestTopics, writeCardNews } from "@/lib/auto/cardNewsWriter";
+import { CardNewsError, REWRITE_MODES, rewritePage, suggestTopics, writeCardNews } from "@/lib/auto/cardNewsWriter";
+import { LINE_MAX } from "@/components/card-news/cardNewsShape";
 import { recordUsage } from "@/lib/admin/usage";
 
 /**
  * POST /api/auto/cardnews — 카드뉴스 글 단계 (정보형, 2026-12-01 대표 "인스타 카드뉴스는 정보성 공유글").
  *   action "topics": 업종(+메모) → 주제 후보 3개
- *   action "write":  업종 · 주제 · 메모 · 가게 이름 · 장 수 → 장별 넣을 글 (그림 엔진 cardLooks 순서)
+ *   action "write":  업종 · 주제 · 메모 · 가게 이름 · 장 수 → 장별 넣을 글 (그림 엔진 cardLooks 순서) + 안쪽 장마다 짜임
+ *   action "rewrite": 한 장의 줄만 더 자세히 · 더 짧게 · 더 쉽게 (2026-12-01 대표 "내용 구성 문장 나누기가 너무 단순해, 사용자가 바꿀 수 있게")
  * 글 AI 한 번(크레딧 없음). CARDS_OPEN 이 닫힌 동안 관리자 · 무제한만. 같은 IP 하루 100번 · 전체 하루 2000번.
  */
 const bodySchema = z.discriminatedUnion("action", [
@@ -25,6 +27,15 @@ const bodySchema = z.discriminatedUnion("action", [
     memo: z.string().trim().max(600).default(""),
     shop: z.string().trim().min(1).max(30),
     pages: z.union([z.literal(4), z.literal(6), z.literal(8)]).default(6),
+  }),
+  z.object({
+    action: z.literal("rewrite"),
+    industry: z.string().trim().min(1).max(60),
+    topic: z.string().trim().min(2).max(60),
+    memo: z.string().trim().max(600).default(""),
+    look: z.enum(Object.keys(LINE_MAX) as [keyof typeof LINE_MAX, ...(keyof typeof LINE_MAX)[]]),
+    texts: z.array(z.string().trim().min(1).max(40)).min(1).max(8),
+    mode: z.enum(REWRITE_MODES),
   }),
 ]);
 
@@ -44,6 +55,11 @@ export async function POST(request: Request) {
       const topics = await suggestTopics(body);
       await recordUsage(user, "cardnews-topics");
       return NextResponse.json({ ok: true, topics });
+    }
+    if (body.action === "rewrite") {
+      const lines = await rewritePage({ ...body, max: LINE_MAX[body.look] });
+      await recordUsage(user, "cardnews-rewrite");
+      return NextResponse.json({ ok: true, lines });
     }
     const plan = await writeCardNews(body);
     await recordUsage(user, "cardnews-write");
