@@ -54,4 +54,42 @@ describe("바탕색으로 이어 늘리기 (widen)", () => {
     expect(m.width).toBe(2048);
     expect(m.height).toBe(512);
   });
+  // 2026-12-01 PC 메인 실제 시험: 그림 엔진이 "좌우 10% 빈 바탕"을 연한 띠로 그림 → 띠를 바깥으로 이어 칠해 경계가 또렷
+  it("위아래 전체에 걸친 가장자리 띠는 잘라 내고 안쪽 바탕색으로 늘린다", async () => {
+    const W = 840, H = 360, band = 50;
+    const raw = Buffer.alloc(W * H * 3);
+    for (let y = 0; y < H; y++)
+      for (let x = 0; x < W; x++) {
+        const i = (y * W + x) * 3;
+        const edge = x < band || x >= W - band;
+        const ink = x > 380 && x < 460 && y > 150 && y < 210;
+        const c = ink ? [0, 0, 0] : edge ? [255, 207, 187] : [255, 150, 125];
+        raw[i] = c[0]; raw[i + 1] = c[1]; raw[i + 2] = c[2];
+      }
+    const src = await sharp(raw, { raw: { width: W, height: H, channels: 3 } }).jpeg({ quality: 95 }).toBuffer();
+    const out = await widen(src, { ratio: 4 });
+    const m = await sharp(out).metadata();
+    expect(m.width! / m.height!).toBeCloseTo(4, 1);
+    // 늘린 자리 · 예전 띠 자리 모두 안쪽 바탕색 (연한 띠 색이 아님)
+    expect(near(await px(out, 3, 100), [255, 150, 125], 16)).toBe(true);
+    expect(near(await px(out, m.width! - 4, 100), [255, 150, 125], 16)).toBe(true);
+  });
+  it("가장자리 가까운 글자(일부 줄만 다름)는 띠로 보지 않고 자르지 않는다", async () => {
+    const W = 840, H = 360;
+    const raw = Buffer.alloc(W * H * 3);
+    for (let y = 0; y < H; y++)
+      for (let x = 0; x < W; x++) {
+        const i = (y * W + x) * 3;
+        const ink = x > 40 && x < 300 && y > 120 && y < 220;
+        const c = ink ? [0, 0, 0] : [30, 60, 200];
+        raw[i] = c[0]; raw[i + 1] = c[1]; raw[i + 2] = c[2];
+      }
+    const src = await sharp(raw, { raw: { width: W, height: H, channels: 3 } }).jpeg({ quality: 95 }).toBuffer();
+    const out = await widen(src, { ratio: 4 });
+    const m = await sharp(out).metadata();
+    // 글자 덩어리는 그대로 (가운데 정렬된 원본 안 왼쪽 + 41px 쯤 = 검정)
+    const padL = Math.floor((Math.round(H * 4) - W) / 2) * (m.width! / Math.round(H * 4));
+    expect(near(await px(out, Math.round(padL + 60 * (m.width! / Math.round(H * 4))), Math.round(170 * (m.height! / H))), [0, 0, 0], 40)).toBe(true);
+  });
 });
+

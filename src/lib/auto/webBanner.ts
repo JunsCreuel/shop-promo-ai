@@ -119,9 +119,9 @@ export const WEB_PHOTO_ONLY =
  */
 export function roomLine(room: "x" | "y" | null | undefined): string {
   if (room === "x")
-    return "This banner will later be extended on the left and right with its own background color, so keep the product and every element fully inside the frame (nothing touching or breaking out of any edge) and leave the left and right 10% of the banner as plain background. This overrides any instruction about breaking out of the edges.";
+    return "This banner will later be extended on the left and right with its own background color, so keep the product and every element fully inside the frame (nothing touching or breaking out of any edge) and keep the left and right 10% of the banner empty: the very same background simply continues to the edge, with no separate band, panel, border, frame or lighter strip there. This overrides any instruction about breaking out of the edges.";
   if (room === "y")
-    return "This banner will later be extended at the top and bottom with its own background color, so keep the product and every element away from the top and bottom edges (nothing touching or breaking out of them) and leave the top and bottom 8% as plain background. This overrides any instruction about breaking out of the edges.";
+    return "This banner will later be extended at the top and bottom with its own background color, so keep the product and every element away from the top and bottom edges (nothing touching or breaking out of them) and keep the top and bottom 8% empty: the very same background simply continues to the edge, with no separate band, panel, border, frame or lighter strip there. This overrides any instruction about breaking out of the edges.";
   return "";
 }
 

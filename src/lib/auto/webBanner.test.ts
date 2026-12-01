@@ -85,8 +85,9 @@ describe("웹배너 디자인 틀 셋", () => {
     expect(fullPrompt({ ...sale, look: "wbside" })).not.toMatch(/use only the product itself/);
   });
   it("늘릴 쪽이 있으면 그 가장자리를 비우는 줄 (가장자리 뚫기보다 이김)", () => {
-    expect(fullPrompt({ ...sale, look: "wbside", aspect: "21:9", room: "x" })).toMatch(/left and right 10% of the banner as plain background/);
-    expect(fullPrompt({ ...sale, look: "wbcenter", room: "y" })).toMatch(/top and bottom 8% as plain background/);
+    // 2026-12-01 PC 메인 실제 시험: "빈 바탕"을 연한 띠로 그림 → 같은 바탕이 끝까지 이어지고 띠 · 테두리 없음
+    expect(fullPrompt({ ...sale, look: "wbside", aspect: "21:9", room: "x" })).toMatch(/left and right 10% of the banner empty: the very same background simply continues to the edge, with no separate band/);
+    expect(fullPrompt({ ...sale, look: "wbcenter", room: "y" })).toMatch(/top and bottom 8% empty: the very same background/);
     expect(fullPrompt({ ...sale, look: "wbside" })).not.toMatch(/will later be extended/);
   });
 });
