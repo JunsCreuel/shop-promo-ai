@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { webEventHint } from "@/components/auto-banner/webEvents";
-import { FREE_LOOKS, NO_PRICE, fullPrompt } from "./fullRender";
+import { FREE_LOOKS, FULL_ASPECTS, LAB_ASPECTS, NO_PRICE, fullPrompt } from "./fullRender";
 import { benefitText, isWebLook } from "./webBanner";
 
 /** P-027 웹배너 (2026-12-01 대표 "보통 웹배너라 하면 이벤트, 온라인 사업자, 쇼핑몰 광고"): 약속 docs/agents/round1/P-027-web-banner.md */
@@ -66,5 +66,13 @@ describe("웹배너 디자인 틀 셋", () => {
     expect(benefitText(["린넨 셔츠", "29,900원", "적립 5%"], "29,900원")).toBe("적립 5%");
     expect(benefitText(["아메리카노 1+1"])).toBe("아메리카노 1+1");
     expect(benefitText(["봄 신상 입고"])).toBe("");
+  });
+  // 2026-12-01 팀장 "이번 시험 8장 안에 21:9 두세 장" (배민 가게 배너 1280×560 ≈ 2.3:1)
+  it("21:9 는 시험 화면 크기에만 있고, 가로 띠로 그린다", () => {
+    expect(LAB_ASPECTS).toContain("21:9");
+    expect(FULL_ASPECTS).not.toContain("21:9");
+    const p = fullPrompt({ ...sale, aspect: "21:9", look: "wbside" });
+    expect(p).toMatch(/very wide horizontal banner strip \(21:9\)/);
+    expect(fullPrompt({ ...sale, aspect: "21:9", look: "block" })).toMatch(/Very wide strip format/);
   });
 });

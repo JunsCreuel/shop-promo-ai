@@ -12,7 +12,7 @@ export type ResearchLook = (typeof RESEARCH_LOOKS)[number];
 export type GridItem = { name: string; price: string };
 type Ctx = { aspect: FullAspect; word: string; items: GridItem[]; q: (t: string) => string; /** 주문서 업종 id (정보 패널의 주인공·글꼴) */ industry?: string; /** 헬스·필라테스·요가 가운데 헬스장 (industryDesign fitnessKind) */ gym?: boolean };
 
-const wide = (a: FullAspect) => a === "16:9";
+const wide = (a: FullAspect) => a === "16:9" || a === "21:9";
 
 /**
  * 상업 홍보물 레이아웃 (2026-11-24 사용자 "난 이런 퀄리티를 원하는 게 아니야" + 레퍼런스: 헬스장 6장(시장가 약 55,000원) · 피부 8장(29,000~160,000원)).

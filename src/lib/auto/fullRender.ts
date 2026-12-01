@@ -28,7 +28,12 @@ import type { IndustryId } from "@/components/auto-banner/brief";
 export const FULL_MODEL = "fal-ai/nano-banana-pro/edit";
 /** 16:9 = 블로그·웹 배너(가로) · 9:16 = 스토리·세로 배너 (2026-11-20 P-031 온라인 크기) */
 export const FULL_ASPECTS = ["1:1", "4:5", "3:4", "16:9", "9:16"] as const;
-export type FullAspect = (typeof FULL_ASPECTS)[number];
+/**
+ * 시험 화면만 받는 크기 (P-027, 2026-12-01 팀장 "이번 시험 8장 안에 21:9 두세 장"): 21:9 = 배민 가게 배너 1280×560(약 2.3:1) 같은 가로 띠.
+ * 손님 경로(/api/auto/full · photos)는 FULL_ASPECTS 그대로 — 웹배너 크기는 대표 결정 대기.
+ */
+export const LAB_ASPECTS = [...FULL_ASPECTS, "21:9"] as const;
+export type FullAspect = (typeof LAB_ASPECTS)[number];
 
 /**
  * 그림 방향. 2026-11-17 실제 사이트 시험(사진 광고·콜라주·3D 렌더 5장)에서 사용자가 "콜라주가 제일 퀄리티가 좋다" →
@@ -391,6 +396,7 @@ const FORMAT: Record<FullAspect, string> = {
   "3:4": "a vertical poster (3:4)",
   "16:9": "a wide horizontal (16:9)",
   "9:16": "a tall vertical (9:16)",
+  "21:9": "a very wide horizontal banner strip (21:9)",
 };
 /**
  * 온라인 크기 짜임 (2026-11-20 P-031): 기법 지시문은 세로 포스터 기준이라 가로형·세로형에만 한 줄 덧붙여 바로잡는다.
@@ -399,6 +405,8 @@ const FORMAT: Record<FullAspect, string> = {
 const FORMAT_RULES: Partial<Record<FullAspect, string>> = {
   "16:9":
     "Wide format: this is a horizontal web banner, not a tall poster. Place the product and the text group side by side (the product on one side, the texts on the other) across the full width, and shrink any frame, arch or shape described above so it fits the height. Keep every text clearly inside the edges.",
+  "21:9":
+    "Very wide strip format: this is a long horizontal web banner, not a tall poster. Place the product and the text group side by side across the full width, keep the text group compact (at most four lines) and well inside the top and bottom edges, and shrink any frame, arch or shape described above so it fits the low height.",
   "9:16":
     "Tall story format for a phone screen: the phone's buttons cover the top and bottom of the screen, so keep every text and the price inside the middle part (roughly the middle two-thirds); only background and the product may reach the top and bottom edges. These proportions are guidance, not text.",
 };
@@ -781,7 +789,7 @@ export function revisePrompt(input: { texts: string[]; aspect: FullAspect; price
   const gone = input.revise.texts.filter((t) => !nextKeys.has(key(t)));
   const added = input.texts.filter((t) => !prevKeys.has(key(t)));
   const reframe = Boolean(input.revise.aspect) && input.revise.aspect !== input.aspect;
-  const orient = (a: FullAspect) => (a === "16:9" ? "horizontal" : a === "1:1" ? "square" : "vertical");
+  const orient = (a: FullAspect) => (a === "16:9" || a === "21:9" ? "horizontal" : a === "1:1" ? "square" : "vertical");
   const price = input.price ?? "";
   const was = input.was ?? "";
   return [
