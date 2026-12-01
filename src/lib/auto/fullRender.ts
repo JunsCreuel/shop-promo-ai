@@ -446,7 +446,23 @@ function preferLines(p: Prefer | undefined, afterPhoto: boolean): string[] {
   ].filter(Boolean);
 }
 
-export type FullPromptInput = { /** 따라 그리기 (P-024) */ prefer?: Prefer; /** 다 그린 뒤 바탕색으로 늘릴 쪽 (P-027 webPlaces placeRoom) */ room?: "x" | "y" | null; texts: string[]; art: FullArt; subject: string; industry: string; aspect: FullAspect; layout?: DraftLayout; price?: string; was?: string; look?: FullLook; heroPhoto?: boolean; /** 사진 먼저로 고른 장면 사진 그대로 (배경을 지우지 않음, 2026-11-25) */ photoScene?: boolean; /** G 배경 큰 글자 (영어 한 단어, 비우면 안 넣음) */ bigWord?: string; /** 상황별 홍보물 (2026-11-20) */ situation?: SituationHint; /** 주문서 업종 (2026-11-22 리서치 업종 규칙, industryDesign.ts) */ industryId?: IndustryId | ""; /** 몇 번째 칸 (다시 받기면 더 큼) — 칸마다 팔레트·사진 방향을 돌림 */ variant?: number; /** 격자 카탈로그 칸 (메뉴 이름·가격, 2026-11-22) */ items?: GridItem[] };
+/**
+ * 카드배너 묶음 (P-031 ①, 2026-12-01 대표 "추천대로 다 진행해"): 안쪽 장은 같은 묶음의 표지를 따라 그린다.
+ * image = 표지 그림(참고 그림, 무료 체험이면 없음) · colors = 표지에서 뽑은 색. 짜임 · 사진 · 글은 따라 하지 않음
+ */
+export type Series = { image?: string; colors?: string[] };
+const NTH = ["first", "second", "third", "fourth", "fifth"];
+function seriesLines(s: Series | undefined, nth: number): string[] {
+  if (!s) return [];
+  return [
+    s.image
+      ? `The ${NTH[nth - 1] ?? `${nth}th`} image is the cover page of this same card-news series. Make this page look like the next page of that set: the same color palette, the same typeface style and weights, the same text colors, the same background treatment, photographic tone and margins. Do not copy its layout, its photograph, its texts, numbers or logos; lay out this page as the technique above says.`
+      : "",
+    s.colors?.length ? `Colors of this series (taken from its cover): ${s.colors.join(", ")}. Use them for the background, panels and text colors so this page matches the cover; the product keeps its real colors.` : "",
+  ].filter(Boolean);
+}
+
+export type FullPromptInput = { /** 카드배너 묶음 표지 (P-031) */ series?: Series; /** 따라 그리기 (P-024) */ prefer?: Prefer; /** 다 그린 뒤 바탕색으로 늘릴 쪽 (P-027 webPlaces placeRoom) */ room?: "x" | "y" | null; texts: string[]; art: FullArt; subject: string; industry: string; aspect: FullAspect; layout?: DraftLayout; price?: string; was?: string; look?: FullLook; heroPhoto?: boolean; /** 사진 먼저로 고른 장면 사진 그대로 (배경을 지우지 않음, 2026-11-25) */ photoScene?: boolean; /** G 배경 큰 글자 (영어 한 단어, 비우면 안 넣음) */ bigWord?: string; /** 상황별 홍보물 (2026-11-20) */ situation?: SituationHint; /** 주문서 업종 (2026-11-22 리서치 업종 규칙, industryDesign.ts) */ industryId?: IndustryId | ""; /** 몇 번째 칸 (다시 받기면 더 큼) — 칸마다 팔레트·사진 방향을 돌림 */ variant?: number; /** 격자 카탈로그 칸 (메뉴 이름·가격, 2026-11-22) */ items?: GridItem[] };
 
 export function fullPrompt(input: FullPromptInput): string {
   const q = (t: string) => `"${t.replace(/"/g, "'")}"`;
@@ -540,6 +556,8 @@ function freePrompt(input: FullPromptInput, look: FullLook, q: (t: string) => st
     ...rules,
     ...(ev ? webEventLines(ev, input.texts, q, price, was) : sit ? situationLines(sit) : []),
     ...preferLines(input.prefer, look !== "nodraft" && Boolean(input.heroPhoto)),
+    // 그림 순서: 밑그림 → 사장님 사진 → 좋아한 그림 → 표지 (fullRender srcs 와 같게)
+    ...seriesLines(input.series, 2 + (input.heroPhoto ? 1 : 0) + (input.prefer?.image ? 1 : 0)),
     // 웹배너 틀은 가게 이름 서명을 다시 넣지 않는다 (P-027 시험 2026-12-01: 서명 허용으로 가게 이름이 두 번)
     mustTextsLine(input.texts, q, !(web || card)),
     priceOnceLine(price, was, q),
@@ -855,6 +873,8 @@ export async function fullRender(input: FullPromptInput & { image: string; photo
   const hero = usePhoto ? (input.photoScene ? (input.photo as string) : ((await removeBackground(input.photo as string)) ?? (input.photo as string))) : null;
   // 따라 그리기의 "배경이 좋아" 그림은 밑그림 · 사장님 사진 뒤 (F 밑그림 없이는 그림 순서가 달라 넘기지 않음)
   const liked = !input.revise && !input.merge && look !== "nodraft" ? input.prefer?.image : undefined;
+  // 카드배너 묶음 표지 (P-031): 좋아한 그림 뒤
+  const cover = !input.revise && !input.merge && look !== "nodraft" ? input.series?.image : undefined;
   // F(밑그림 없이)는 그림을 넘기지 않는다 · 고쳐 그리기는 예전 그림 한 장만 · 합치기는 바탕(고칠 그림) · 글자 짜임 두 장
   const srcs = input.revise
     ? [await upload(input.revise.image)]
@@ -862,9 +882,10 @@ export async function fullRender(input: FullPromptInput & { image: string; photo
       ? await Promise.all([upload(input.merge.bg), upload(input.merge.text)])
       : look === "nodraft"
         ? []
-        : await Promise.all([upload(input.image), ...(hero ? [upload(hero)] : []), ...(liked ? [upload(liked)] : [])]);
+        : await Promise.all([upload(input.image), ...(hero ? [upload(hero)] : []), ...(liked ? [upload(liked)] : []), ...(cover ? [upload(cover)] : [])]);
   const prefer = input.prefer ? { colors: input.prefer.colors, image: liked } : undefined;
-  const prompt = input.revise ? revisePrompt({ ...input, revise: input.revise }) : input.merge ? mergePrompt(input) : fullPrompt({ ...input, heroPhoto: Boolean(hero), prefer });
+  const series = input.series ? { colors: input.series.colors, image: cover } : undefined;
+  const prompt = input.revise ? revisePrompt({ ...input, revise: input.revise }) : input.merge ? mergePrompt(input) : fullPrompt({ ...input, heroPhoto: Boolean(hero), prefer, series });
   const canCheck = isAiConfigured();
   const extra = hero ? { heroUsed: hero } : {};
   let last: FullResult | null = null;

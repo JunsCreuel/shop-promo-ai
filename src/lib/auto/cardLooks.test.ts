@@ -41,4 +41,18 @@ describe("인스타 카드배너 새 엔진 짜임", () => {
   it("안쪽 장 번호는 넣을 글에 있을 때만 (글자 검사 새 숫자)", () => {
     expect(fullPrompt({ ...base, texts, look: "cninner" })).toMatch(/use a number only if it is in the given text/);
   });
+  // P-031 ① 묶음: 안쪽 장은 표지를 따라 (참고 그림 순서 = 밑그림 → 사장님 사진 → 좋아한 그림 → 표지)
+  it("묶음 표지 줄: 색 · 글꼴 · 톤을 맞추고 짜임 · 사진 · 글은 따라 하지 않음, 그림 순서대로 몇 번째인지", () => {
+    const series = { image: "data:image/jpeg;base64,AAAA", colors: ["#AA2211", "#F2E8D5"] };
+    const p = fullPrompt({ ...base, texts, look: "cninner", series });
+    expect(p).toMatch(/The second image is the cover page of this same card-news series/);
+    expect(p).toMatch(/Do not copy its layout, its photograph, its texts, numbers or logos/);
+    expect(p).toMatch(/Colors of this series \(taken from its cover\): #AA2211, #F2E8D5/);
+    expect(fullPrompt({ ...base, texts, look: "cninner", series, heroPhoto: true })).toMatch(/The third image is the cover page/);
+    const colorsOnly = fullPrompt({ ...base, texts, look: "cninner", series: { colors: ["#AA2211"] } });
+    expect(colorsOnly).not.toMatch(/cover page of this same card-news series/);
+    expect(colorsOnly).toMatch(/Colors of this series/);
+    expect(fullPrompt({ ...base, texts, look: "cninner" })).not.toMatch(/Colors of this series/);
+  });
 });
+

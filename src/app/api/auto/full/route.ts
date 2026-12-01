@@ -11,7 +11,9 @@ import { FULL_ASPECTS, fullRender, type Merge, type Prefer } from "@/lib/auto/fu
 import { topColors } from "@/lib/auto/palette";
 import { meterSummary, newMeter, withMeter } from "@/lib/auto/costMeter";
 import { recordCost } from "@/lib/admin/usage";
-import { DRAFT_LAYOUT_IDS, type DraftLayout } from "@/components/admin/fullDraft";
+import { CARD_LOOKS, DRAFT_LAYOUT_IDS, type DraftLayout } from "@/components/admin/fullDraft";
+import { CARDS_OPEN } from "@/components/auto-banner/productRules";
+import { isCardLook } from "@/lib/auto/cardLooks";
 import { ALL_CUSTOMER_LOOKS, ITEM_LOOKS, LOOK_FAMILY, MERGE_BG_LOOKS } from "@/components/auto-banner/fullEngine";
 import { PHOTO_LOOKS } from "@/components/admin/fullDraft";
 import { situationById } from "@/components/auto-banner/situations";
@@ -50,7 +52,8 @@ const bodySchema = z.object({
   // 격자 카탈로그는 칸마다 이름·가격이 따로 들어가 글이 많다 (2026-11-22, 6칸 = 12줄 + 제목·가게)
   texts: z.array(z.string().trim().min(1).max(40)).min(1).max(18),
   // 새 디자인 넷 + 예전 디자인 셋 (예전에 만든 것의 다른 디자인 받기)
-  look: z.enum(ALL_CUSTOMER_LOOKS),
+  // + 카드배너 짜임 (P-031): CARDS_OPEN 이 닫힌 동안 관리자 · 무제한만 (빼기 전 403)
+  look: z.enum([...ALL_CUSTOMER_LOOKS, ...CARD_LOOKS]),
   aspect: z.enum(FULL_ASPECTS),
   /**
    * 웹배너를 올릴 곳 (P-027, 2026-12-01 대표 "추천대로", webPlaces.ts): 그 곳의 그리는 비율로 그린 뒤(aspect 대신)
@@ -106,6 +109,11 @@ const bodySchema = z.object({
     })
     .optional(),
   /** 따라 그리기 (P-024): "다른 시안 2개"가 고른 시안의 배경(bg, 그림을 참고로) · 색(color, 뽑은 색만)을 따름. 못 읽으면 · 무료 체험이면 말없이 무시 */
+  /**
+   * 카드배너 묶음 (P-031 ①, 계약 2026-12-01): 안쪽 장이 따를 표지 = 같은 손님 디자인의 칸 (그림은 서버가 읽음, prefer 와 같은 원칙).
+   * 카드 짜임에만 · 4:5 · 1:1 만, 칸이 없으면 404 — 셋 다 빼기 전. 무료 체험이면 색 값만
+   */
+  series: z.object({ designId: z.string().regex(/^[A-Za-z0-9_-]{6,40}$/), slot: z.number().int().min(0).max(9) }).optional(),
   prefer: z
     .object({
       designId: z.string().regex(/^[A-Za-z0-9_-]{6,40}$/),
@@ -149,7 +157,8 @@ async function preferSource(user: SessionUser, p: { designId: string; slot: numb
  */
 function onceLines(body: { texts: string[]; once: string[]; look: string; shop: string }): string[] {
   const given = body.once.filter((o) => body.texts.some((t) => t.includes(o)));
-  if (!isWebLook(body.look)) return given;
+  // 카드배너 짜임도 가게 이름 서명을 다시 넣지 않는다 (P-031, cardLooks mustTextsLine 서명 없음)
+  if (!isWebLook(body.look) && !isCardLook(body.look)) return given;
   // 다른 줄이 품고 있거나 다른 줄을 품은 줄("1+1" ↔ "머그컵 1+1")은 빼야 한 번만 쓴 것을 두 번으로 세지 않는다
   const flat = (t: string) => t.replace(/\s+/g, "");
   const alone = body.texts.filter((t) => t.trim() !== body.shop.trim() && !body.texts.some((o) => o !== t && (flat(o).includes(flat(t)) || flat(t).includes(flat(o)))));
@@ -188,6 +197,13 @@ export async function POST(request: Request) {
       const status = await getCreditStatus(user);
       if (!status.unlimited && !printHqAllowed(status.plan)) throw new HttpError(403, "plan_not_allowed", perkLockedMessage("printHq"));
     }
+    // 카드배너 (P-031): 손님에게 열기 전엔 관리자 · 무제한만, 크기는 인스타 4:5 · 1:1, 묶음 표지는 카드 짜임에만 — 모두 빼기 전
+    const card = isCardLook(body.look);
+    if (card && !CARDS_OPEN && user.role !== "manager" && !(await getCreditStatus(user)).unlimited) throw new HttpError(403, "plan_not_allowed", "카드배너는 준비 중이에요.");
+    if (card && body.aspect !== "4:5" && body.aspect !== "1:1") throw new HttpError(400, "invalid_request", "카드배너는 4:5 · 1:1 크기만 그릴 수 있어요.");
+    if (body.series && !card) throw new HttpError(400, "invalid_request", "묶음 표지는 카드배너 안쪽 장에만 쓸 수 있어요.");
+    const coverImg = body.series ? await slotImage(user, body.series.designId, body.series.slot) : null;
+    if (body.series && !coverImg) throw new HttpError(404, "not_found", "표지를 찾을 수 없어요.");
     const place = webPlaceById(body.place);
     if (place && !placeAllows(place, body.look)) throw new HttpError(400, "invalid_request", "이 크기에서는 고를 수 없는 디자인이에요.");
     const drawAspect = place?.draw ?? body.aspect;
@@ -202,9 +218,11 @@ export async function POST(request: Request) {
     const prev = body.revise && !trialPlan ? await slotImage(user, body.revise.designId, body.revise.slot) : null;
     const revise = body.revise && prev ? { image: `data:${prev.type};base64,${prev.buf.toString("base64")}`, texts: body.revise.texts, aspect: body.revise.aspect } : undefined;
     const prefer = body.prefer && !trialPlan && !merge ? await preferSource(user, body.prefer, body.look) : undefined;
+    // 묶음 표지: 참고 그림 + 뽑은 색 (무료 체험은 표시 박힌 그림이라 색만)
+    const series = coverImg ? { ...(trialPlan ? {} : { image: asDataUrl(coverImg) }), colors: await topColors(coverImg.buf).catch(() => []) } : undefined;
     aspect = drawAspect;
     revised = Boolean(revise);
-    const out = await withMeter(meter, () => fullRender({ image: body.image, texts: body.texts, art: "collage", subject: body.subject, industry: body.industry, aspect: drawAspect, room: placeRoom(place), layout: body.layout, price: body.price, was: body.was, look: body.look, photo, /* 큰 배경 영문은 카페 매거진 커버에만 (2026-11-25 사용자 "장식 영문은 기본으로 빼") */ bigWord: body.look === "studio" && body.industryId === "cafe" ? body.bigWord : "", items: ITEM_LOOKS.has(body.look) ? body.items.filter((it) => body.texts.includes(it.name) && body.texts.includes(it.price)) : [], situation: sit ? { id: sit.id, label: sit.label, hero: sit.hero } : webEventHint(body.situation), photoScene: Boolean(photo) && body.photoScene && LOOK_FAMILY[body.look] === "photo", industryId: body.industryId, variant: body.variant, once: onceLines(body), revise, merge, prefer }));
+    const out = await withMeter(meter, () => fullRender({ image: body.image, texts: body.texts, art: "collage", subject: body.subject, industry: body.industry, aspect: drawAspect, room: placeRoom(place), layout: body.layout, price: body.price, was: body.was, look: body.look, photo, /* 큰 배경 영문은 카페 매거진 커버에만 (2026-11-25 사용자 "장식 영문은 기본으로 빼") */ bigWord: body.look === "studio" && body.industryId === "cafe" ? body.bigWord : "", items: ITEM_LOOKS.has(body.look) ? body.items.filter((it) => body.texts.includes(it.name) && body.texts.includes(it.price)) : [], situation: sit ? { id: sit.id, label: sit.label, hero: sit.hero } : webEventHint(body.situation), photoScene: Boolean(photo) && body.photoScene && (LOOK_FAMILY as Record<string, string>)[body.look] === "photo", series, industryId: body.industryId, variant: body.variant, once: onceLines(body), revise, merge, prefer }));
     const cost = user.role === "manager" ? { cost: meterSummary(meter) } : {};
     costDone = true;
     await recordCost(user, "full", meter, !out.checked || !out.textOk ? "fail" : "ok", body.look);
@@ -229,7 +247,7 @@ export async function POST(request: Request) {
       const m = /^data:image\/[a-z]+;base64,([A-Za-z0-9+/=]+)$/.exec(image);
       if (m) await setSlotSize(user, body.revise.designId, body.revise.slot, body.aspect, Buffer.from(m[1], "base64")).catch((e) => console.warn("[auto/full] 다른 크기 저장 못 함", e instanceof Error ? e.constructor.name : "error"));
     }
-    return NextResponse.json({ ok: true, image, ...(free ? { marked: true } : {}), ...creditsForResponse(charge), ...cost, ...(await left()) });
+    return NextResponse.json({ ok: true, image, ...(free ? { marked: true } : {}), ...(series ? { series: series.image ? "image" : "colors" } : {}), ...creditsForResponse(charge), ...cost, ...(await left()) });
   } catch (err) {
     // ticketOnly 인데 쿠폰 칸이 없음 (P-008 R3): 그리지도 빼지도 않았다 → 원가 기록 없이 409 + 남은 칸 0
     if (err instanceof HttpError && err.status === 409 && !charge) return NextResponse.json({ ok: false, code: err.code, message: err.message, rendersLeft: 0 }, { status: 409 });

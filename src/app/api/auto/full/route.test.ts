@@ -305,3 +305,57 @@ describe("웹배너 올릴 곳 크기", () => {
   });
 });
 
+// P-031 ① (2026-12-01 계약): 카드배너 여러 장 묶음 — 안쪽 장은 같은 손님 디자인의 표지 칸을 따라 그림
+describe("POST /api/auto/full — 카드배너 묶음 (P-031)", () => {
+  const manager: SessionUser = { ...owner, uid: "m1", role: "manager" };
+  const paid = { action: "redraw" as const, credits: 0, ticket: { id: TICKET, kind: "render" as const }, status: { plan: "starter" as const, balance: 100, unlimited: false } };
+  const trial = { ...paid, status: { plan: "free" as const, balance: 0, unlimited: false } };
+  const cover = { buf: Buffer.from("cover"), type: "image/jpeg" };
+  const series = { designId: "design123", slot: 0 };
+  beforeEach(() => {
+    vi.mocked(credits.getCreditStatus).mockReset().mockResolvedValue({ plan: "starter", balance: 100, unlimited: false } as never);
+    vi.mocked(designs.slotImage).mockReset();
+  });
+  it("손님에게 열기 전엔 관리자 · 무제한만 — 손님은 빼기 전 403", async () => {
+    const res = await POST(request({ look: "cncover", aspect: "4:5" }));
+    expect(res.status).toBe(403);
+    expect(credits.chargeCredits).not.toHaveBeenCalled();
+    vi.mocked(credits.getCreditStatus).mockResolvedValue({ plan: "pro", balance: 0, unlimited: true } as never);
+    vi.mocked(credits.chargeCredits).mockResolvedValue(paid);
+    expect((await POST(request({ look: "cncover", aspect: "4:5" }))).status).toBe(200);
+  });
+  it("카드는 4:5 · 1:1 만, 묶음 표지는 카드 짜임에만 — 빼기 전 400", async () => {
+    vi.mocked(guards.requireApiUser).mockResolvedValue(manager);
+    expect((await POST(request({ look: "cninner", aspect: "3:4" }))).status).toBe(400);
+    expect((await POST(request({ look: "bleed", aspect: "4:5", series }))).status).toBe(400);
+    expect(credits.chargeCredits).not.toHaveBeenCalled();
+  });
+  it("표지 칸이 없으면 빼기 전 404", async () => {
+    vi.mocked(guards.requireApiUser).mockResolvedValue(manager);
+    vi.mocked(designs.slotImage).mockResolvedValue(null);
+    const res = await POST(request({ look: "cninner", aspect: "4:5", series }));
+    expect(res.status).toBe(404);
+    expect(credits.chargeCredits).not.toHaveBeenCalled();
+    expect(render.fullRender).not.toHaveBeenCalled();
+  });
+  it("표지 칸을 읽어 참고 그림 + 뽑은 색으로 넘기고, 응답에 series image · 무료 체험이면 색만", async () => {
+    vi.mocked(guards.requireApiUser).mockResolvedValue(manager);
+    vi.mocked(designs.slotImage).mockResolvedValue(cover);
+    vi.mocked(credits.chargeCredits).mockResolvedValue(paid);
+    const res = await POST(request({ look: "cninner", aspect: "4:5", series }));
+    expect(vi.mocked(designs.slotImage).mock.calls[0]).toEqual([manager, "design123", 0]);
+    expect(vi.mocked(render.fullRender).mock.calls[0][0].series).toEqual({ image: `data:image/jpeg;base64,${cover.buf.toString("base64")}`, colors: ["#AA2211", "#F2E8D5", "#1E1A17"] });
+    expect(await res.json()).toMatchObject({ ok: true, series: "image" });
+    vi.mocked(credits.chargeCredits).mockResolvedValue(trial);
+    const res2 = await POST(request({ look: "cninner", aspect: "4:5", series }));
+    expect(vi.mocked(render.fullRender).mock.calls[1][0].series).toEqual({ colors: ["#AA2211", "#F2E8D5", "#1E1A17"] });
+    expect(await res2.json()).toMatchObject({ ok: true, series: "colors" });
+  });
+  it("카드 짜임은 가게 이름 뺀 넣을 글을 모두 once 로", async () => {
+    vi.mocked(guards.requireApiUser).mockResolvedValue(manager);
+    vi.mocked(credits.chargeCredits).mockResolvedValue(paid);
+    await POST(request({ look: "cnbenefit", aspect: "4:5", shop: "마루 커피", texts: ["오픈 이벤트", "음료 1잔 무료", "마루 커피"] }));
+    expect(vi.mocked(render.fullRender).mock.calls[0][0].once).toEqual(["오픈 이벤트", "음료 1잔 무료"]);
+  });
+});
+
