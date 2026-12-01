@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { webEventHint } from "@/components/auto-banner/webEvents";
-import { FREE_LOOKS, FULL_ASPECTS, LAB_ASPECTS, NO_PRICE, fullPrompt } from "./fullRender";
+import { FREE_LOOKS, FULL_ASPECTS, NO_PRICE, fullPrompt } from "./fullRender";
 import { benefitText, isWebLook } from "./webBanner";
 
 /** P-027 웹배너 (2026-12-01 대표 "보통 웹배너라 하면 이벤트, 온라인 사업자, 쇼핑몰 광고"): 약속 docs/agents/round1/P-027-web-banner.md */
@@ -68,11 +68,25 @@ describe("웹배너 디자인 틀 셋", () => {
     expect(benefitText(["봄 신상 입고"])).toBe("");
   });
   // 2026-12-01 팀장 "이번 시험 8장 안에 21:9 두세 장" (배민 가게 배너 1280×560 ≈ 2.3:1)
-  it("21:9 는 시험 화면 크기에만 있고, 가로 띠로 그린다", () => {
-    expect(LAB_ASPECTS).toContain("21:9");
-    expect(FULL_ASPECTS).not.toContain("21:9");
+  // → 2026-12-01 대표 "추천대로" (올릴 곳 크기): 손님 경로에도 21:9
+  it("21:9 는 손님 크기에도 있고, 가로 띠로 그린다", () => {
+    expect(FULL_ASPECTS).toContain("21:9");
     const p = fullPrompt({ ...sale, aspect: "21:9", look: "wbside" });
     expect(p).toMatch(/very wide horizontal banner strip \(21:9\)/);
     expect(fullPrompt({ ...sale, aspect: "21:9", look: "block" })).toMatch(/Very wide strip format/);
+  });
+  // 2026-12-01 시험 8장: 가게 이름 두 번 · 사진 속 손 · 탁자 · 캠페인 리본 모양
+  it("웹배너 틀은 가게 이름 서명을 다시 넣지 않고, 사진이면 상품만, 리본은 나비 리본", () => {
+    const p = fullPrompt({ ...sale, look: "wbcenter" });
+    expect(p).not.toMatch(/once more as a small signature/);
+    expect(p).toMatch(/a tied bow/);
+    expect(fullPrompt({ ...sale, look: "block" })).toMatch(/once more as a small signature/);
+    expect(fullPrompt({ ...sale, look: "wbside", heroPhoto: true })).toMatch(/use only the product itself: leave out hands/);
+    expect(fullPrompt({ ...sale, look: "wbside" })).not.toMatch(/use only the product itself/);
+  });
+  it("늘릴 쪽이 있으면 그 가장자리를 비우는 줄 (가장자리 뚫기보다 이김)", () => {
+    expect(fullPrompt({ ...sale, look: "wbside", aspect: "21:9", room: "x" })).toMatch(/left and right 10% of the banner as plain background/);
+    expect(fullPrompt({ ...sale, look: "wbcenter", room: "y" })).toMatch(/top and bottom 8% as plain background/);
+    expect(fullPrompt({ ...sale, look: "wbside" })).not.toMatch(/will later be extended/);
   });
 });

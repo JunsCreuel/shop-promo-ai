@@ -6,7 +6,6 @@ import { HttpError, handleRouteError, jsonError, readJson } from "@/lib/http";
 import { clientIpFrom } from "@/lib/security/clientIp";
 import { rateLimit } from "@/lib/security/rateLimit";
 import { isImageConfigured } from "@/lib/auto/imageGen";
-import { FULL_ASPECTS } from "@/lib/auto/fullRender";
 import { PHOTO_INDUSTRIES, renderPhotos } from "@/lib/auto/photoFirst";
 import { newMeter, withMeter } from "@/lib/auto/costMeter";
 import { recordCost } from "@/lib/admin/usage";
@@ -24,7 +23,8 @@ const bodySchema = z.object({
   industryId: z.enum(PHOTO_INDUSTRIES),
   /** 분석이 정한 주인공 설명 (그릴 것, 글자 아님) */
   subject: z.string().trim().max(200).default(""),
-  aspect: z.enum(FULL_ASPECTS),
+  // 사진 먼저는 가게(음식점 · 카페) 크기만 — 웹배너 띠 21:9 는 받지 않음 (P-027)
+  aspect: z.enum(["1:1", "4:5", "3:4", "16:9", "9:16"]),
 });
 
 export const maxDuration = 120;

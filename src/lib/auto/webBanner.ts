@@ -94,7 +94,7 @@ const DESIGNS: Record<WebLook, (texts: string[], q: Q) => string[]> = {
     "Technique: web event banner with a centered title.",
     BG,
     "Middle (about the central 50% of the width): the text group centered — the label text in a small rounded pill, then the headline huge in an extra-bold Korean gothic in two short stacked lines with one key word in the accent color, then one or two short info lines small below.",
-    "Left and right of the text group sit the visuals: the hero on one side (or split across both sides when it is a set of objects), and one or two simple glossy 3D shapes in the accent color (a ribbon, a sphere, a gift box) on the other side if it is empty. Never a second, different product.",
+    "Left and right of the text group sit the visuals: the hero on one side (or split across both sides when it is a set of objects), and one or two simple glossy 3D shapes in the accent color (a tied bow, a sphere, a gift box) on the other side if it is empty. Never a second, different product.",
     `${BADGE} The period (dates) may sit inside one star-shaped sticker.`,
   ],
   /** 반반 (레퍼런스 06-3 · 06-4 · 09-2) */
@@ -108,6 +108,22 @@ const DESIGNS: Record<WebLook, (texts: string[], q: Q) => string[]> = {
     ].filter(Boolean);
   },
 };
+
+/** 사장님 사진에서 상품만 (P-027 시험 2026-12-01: 그라인더 사진 속 손 · 나무 탁자까지 그대로 따라옴) */
+export const WEB_PHOTO_ONLY =
+  "From the owner's photo use only the product itself: leave out hands, people, tables, boards, plates of other things and anything else around it.";
+
+/**
+ * 다 그린 뒤 바탕색으로 늘릴 쪽 (P-027 webPlaces placeRoom, 팀장 결정 1번): 늘릴 자리에 상품이 걸리면 잘린 자리가 늘어나 보여서 가장자리를 비운다.
+ * 틀 줄의 "가장자리를 살짝 뚫고 나감"보다 이 줄이 이긴다.
+ */
+export function roomLine(room: "x" | "y" | null | undefined): string {
+  if (room === "x")
+    return "This banner will later be extended on the left and right with its own background color, so keep the product and every element fully inside the frame (nothing touching or breaking out of any edge) and leave the left and right 10% of the banner as plain background. This overrides any instruction about breaking out of the edges.";
+  if (room === "y")
+    return "This banner will later be extended at the top and bottom with its own background color, so keep the product and every element away from the top and bottom edges (nothing touching or breaking out of them) and leave the top and bottom 8% as plain background. This overrides any instruction about breaking out of the edges.";
+  return "";
+}
 
 const WEB_COMMON =
   "Like a real Korean online shopping mall event banner: bright, clean and bold, few words, two or three colors plus the hero, one kind of decoration at most, the store name small and once. Keep every text well inside the edges. Never break a Korean word across two lines. Every number in these instructions (percentages, sizes) is a measurement for you, never text.";

@@ -10,7 +10,8 @@ vi.mock("@/lib/auth/guards", () => ({ requireApiUser: vi.fn() }));
 vi.mock("@/lib/credits/credits", () => ({ chargeCredits: vi.fn(), refundCredits: vi.fn(), creditsForResponse: vi.fn(() => ({ credits: 100 })), ticketRendersLeft: vi.fn(), getCreditStatus: vi.fn() }));
 vi.mock("@/lib/security/rateLimit", () => ({ rateLimit: vi.fn(async () => ({ ok: true })) }));
 vi.mock("@/lib/auto/imageGen", () => ({ isImageConfigured: () => true }));
-vi.mock("@/lib/auto/fullRender", () => ({ FULL_ASPECTS: ["1:1", "4:5", "3:4", "16:9", "9:16"], fullRender: vi.fn() }));
+vi.mock("@/lib/auto/fullRender", () => ({ FULL_ASPECTS: ["1:1", "4:5", "3:4", "16:9", "9:16", "21:9"], fullRender: vi.fn() }));
+vi.mock("@/lib/auto/widen", () => ({ widenDataUrl: vi.fn(async () => "data:image/jpeg;base64,V0lERQ==") }));
 vi.mock("@/lib/admin/usage", () => ({ recordCost: vi.fn() }));
 vi.mock("@/lib/auto/freeMark", () => ({ freeMark: vi.fn(async (x: string) => x) }));
 vi.mock("@/lib/designs/designs", () => ({ slotImage: vi.fn(), slotLook: vi.fn(), setSlotSize: vi.fn(async () => "/api/designs/design123/asset/0123456789abcdef.jpg") }));
@@ -21,6 +22,7 @@ const credits = await import("@/lib/credits/credits");
 const render = await import("@/lib/auto/fullRender");
 const usage = await import("@/lib/admin/usage");
 const designs = await import("@/lib/designs/designs");
+const widenMod = await import("@/lib/auto/widen");
 const { POST } = await import("./route");
 
 const owner: SessionUser = { uid: "u1", role: "owner", name: "", email: "", phone: "", createdAt: "" };
@@ -255,3 +257,36 @@ describe("웹배너 이벤트", () => {
     expect(vi.mocked(render.fullRender).mock.calls[0][0].situation).toBeUndefined();
   });
 });
+
+/** P-027 올릴 곳 크기 (2026-12-01 대표 "추천대로" → 팀장 결정 1번: 21:9 를 그려 바탕색으로 이어 늘림) */
+describe("웹배너 올릴 곳 크기", () => {
+  const paidNow = { action: "redraw" as const, credits: 0, ticket: { id: TICKET, kind: "render" as const }, status: { plan: "starter", balance: 100, unlimited: false } };
+  it("카카오 광고 배너: 21:9 로 그리고(가장자리 비우는 줄) 960×300 으로 늘린 그림을 준다", async () => {
+    vi.mocked(credits.chargeCredits).mockResolvedValue(paidNow);
+    vi.mocked(widenMod.widenDataUrl).mockClear();
+    const res = await POST(request({ look: "wbcenter", aspect: "16:9", place: "kakao", situation: "web-sale" }));
+    expect(res.status).toBe(200);
+    const arg = vi.mocked(render.fullRender).mock.calls[0][0];
+    expect(arg.aspect).toBe("21:9");
+    expect(arg.room).toBe("x");
+    expect(vi.mocked(widenMod.widenDataUrl).mock.calls[0]).toEqual(["data:image/png;base64,BBBB", { width: 960, height: 300 }]);
+    expect((await res.json()).image).toBe("data:image/jpeg;base64,V0lERQ==");
+  });
+  it("배달앱 가게 배너는 늘리는 폭이 작아 가장자리 줄 없이, 웹배너 16:9 는 늘리지 않음", async () => {
+    vi.mocked(credits.chargeCredits).mockResolvedValue(paidNow);
+    vi.mocked(widenMod.widenDataUrl).mockClear();
+    await POST(request({ look: "wbsplit", aspect: "16:9", place: "delivery" }));
+    expect(vi.mocked(render.fullRender).mock.calls[0][0].room).toBeNull();
+    expect(vi.mocked(widenMod.widenDataUrl)).toHaveBeenCalledTimes(1);
+    await POST(request({ look: "wbsplit", aspect: "16:9", place: "web" }));
+    expect(vi.mocked(widenMod.widenDataUrl)).toHaveBeenCalledTimes(1);
+  });
+  it("늘리는 크기에서 반반 디자인은 빼기 전에 400", async () => {
+    vi.mocked(credits.chargeCredits).mockResolvedValue(paidNow);
+    const res = await POST(request({ look: "wbsplit", aspect: "21:9", place: "mallpc" }));
+    expect(res.status).toBe(400);
+    expect(credits.chargeCredits).not.toHaveBeenCalled();
+    expect(render.fullRender).not.toHaveBeenCalled();
+  });
+});
+

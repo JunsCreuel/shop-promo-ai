@@ -16,6 +16,8 @@ import { ALL_CUSTOMER_LOOKS, ITEM_LOOKS, LOOK_FAMILY, MERGE_BG_LOOKS } from "@/c
 import { PHOTO_LOOKS } from "@/components/admin/fullDraft";
 import { situationById } from "@/components/auto-banner/situations";
 import { webEventHint } from "@/components/auto-banner/webEvents";
+import { WEB_PLACES, placeAllows, placeRoom, webPlaceById } from "@/components/auto-banner/webPlaces";
+import { widenDataUrl } from "@/lib/auto/widen";
 import { INDUSTRIES, type IndustryId } from "@/components/auto-banner/brief";
 import { perkLockedMessage, printHqAllowed, watermarkOn } from "@/lib/credits/plans";
 import { freeMark } from "@/lib/auto/freeMark";
@@ -49,6 +51,11 @@ const bodySchema = z.object({
   // 새 디자인 넷 + 예전 디자인 셋 (예전에 만든 것의 다른 디자인 받기)
   look: z.enum(ALL_CUSTOMER_LOOKS),
   aspect: z.enum(FULL_ASPECTS),
+  /**
+   * 웹배너를 올릴 곳 (P-027, 2026-12-01 대표 "추천대로", webPlaces.ts): 그 곳의 그리는 비율로 그린 뒤(aspect 대신)
+   * 더 긴 띠 · 1.5:1 이면 서버가 바탕색으로 이어 늘린다. 반반 · 풀 사진은 늘리는 크기에서 거절 (빼기 전)
+   */
+  place: z.enum(WEB_PLACES.map((p) => p.id) as [string, ...string[]]).optional(),
   layout: z.enum(DRAFT_LAYOUT_IDS as [DraftLayout, ...DraftLayout[]]).default("left"),
   subject: z.string().trim().max(200).default(""),
   industry: z.string().trim().max(60).default(""),
@@ -165,6 +172,9 @@ export async function POST(request: Request) {
       const status = await getCreditStatus(user);
       if (!status.unlimited && !printHqAllowed(status.plan)) throw new HttpError(403, "plan_not_allowed", perkLockedMessage("printHq"));
     }
+    const place = webPlaceById(body.place);
+    if (place && !placeAllows(place, body.look)) throw new HttpError(400, "invalid_request", "이 크기에서는 고를 수 없는 디자인이에요.");
+    const drawAspect = place?.draw ?? body.aspect;
     // 합치기는 빼기 전에 확인하고 두 칸 그림을 읽어 둔다 (P-024)
     const merge = body.merge ? await mergeSources(user, body.merge) : undefined;
     ticket = body.ticket;
@@ -176,9 +186,9 @@ export async function POST(request: Request) {
     const prev = body.revise && !trialPlan ? await slotImage(user, body.revise.designId, body.revise.slot) : null;
     const revise = body.revise && prev ? { image: `data:${prev.type};base64,${prev.buf.toString("base64")}`, texts: body.revise.texts, aspect: body.revise.aspect } : undefined;
     const prefer = body.prefer && !trialPlan && !merge ? await preferSource(user, body.prefer, body.look) : undefined;
-    aspect = body.aspect;
+    aspect = drawAspect;
     revised = Boolean(revise);
-    const out = await withMeter(meter, () => fullRender({ image: body.image, texts: body.texts, art: "collage", subject: body.subject, industry: body.industry, aspect: body.aspect, layout: body.layout, price: body.price, was: body.was, look: body.look, photo, /* 큰 배경 영문은 카페 매거진 커버에만 (2026-11-25 사용자 "장식 영문은 기본으로 빼") */ bigWord: body.look === "studio" && body.industryId === "cafe" ? body.bigWord : "", items: ITEM_LOOKS.has(body.look) ? body.items.filter((it) => body.texts.includes(it.name) && body.texts.includes(it.price)) : [], situation: sit ? { id: sit.id, label: sit.label, hero: sit.hero } : webEventHint(body.situation), photoScene: Boolean(photo) && body.photoScene && LOOK_FAMILY[body.look] === "photo", industryId: body.industryId, variant: body.variant, once: body.once.filter((o) => body.texts.some((t) => t.includes(o))), revise, merge, prefer }));
+    const out = await withMeter(meter, () => fullRender({ image: body.image, texts: body.texts, art: "collage", subject: body.subject, industry: body.industry, aspect: drawAspect, room: placeRoom(place), layout: body.layout, price: body.price, was: body.was, look: body.look, photo, /* 큰 배경 영문은 카페 매거진 커버에만 (2026-11-25 사용자 "장식 영문은 기본으로 빼") */ bigWord: body.look === "studio" && body.industryId === "cafe" ? body.bigWord : "", items: ITEM_LOOKS.has(body.look) ? body.items.filter((it) => body.texts.includes(it.name) && body.texts.includes(it.price)) : [], situation: sit ? { id: sit.id, label: sit.label, hero: sit.hero } : webEventHint(body.situation), photoScene: Boolean(photo) && body.photoScene && LOOK_FAMILY[body.look] === "photo", industryId: body.industryId, variant: body.variant, once: body.once.filter((o) => body.texts.some((t) => t.includes(o))), revise, merge, prefer }));
     const cost = user.role === "manager" ? { cost: meterSummary(meter) } : {};
     costDone = true;
     await recordCost(user, "full", meter, !out.checked || !out.textOk ? "fail" : "ok", body.look);
@@ -195,7 +205,9 @@ export async function POST(request: Request) {
     }
     // 무료 체험은 서버가 표시를 박아서 준다 (2026-11-25: 긴 변 1600 · 가운데 PROMO. — 깨끗한 원본은 무료 체험에 나가지 않음)
     const free = !charge.status.unlimited && watermarkOn(charge.status.plan);
-    const image = free ? await freeMark(out.image) : out.image;
+    // 올릴 곳 크기로 바탕색 이어 늘리기 (P-027 팀장 결정 1번: 0원 · 글자는 다시 그리지 않아 검사도 그대로) → 그 뒤에 무료 체험 표시
+    const drawn = place?.out ? await widenDataUrl(out.image, place.out) : out.image;
+    const image = free ? await freeMark(drawn) : drawn;
     // 이 크기로 다시 그리기(돈 낸 다른 크기)는 원본 디자인의 그 칸에 바로 남긴다 — 수정 화면을 [완료] 없이 떠나도 디자인 화면 "다른 크기"에서 찾게 (2026-11-28 팀장)
     if (body.resize && body.revise && !free) {
       const m = /^data:image\/[a-z]+;base64,([A-Za-z0-9+/=]+)$/.exec(image);

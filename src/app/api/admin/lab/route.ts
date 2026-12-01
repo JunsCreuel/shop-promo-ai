@@ -5,7 +5,7 @@ import { HttpError, handleRouteError, jsonError, readJson } from "@/lib/http";
 import { rateLimit } from "@/lib/security/rateLimit";
 import { isImageConfigured } from "@/lib/auto/imageGen";
 import { LAB_MODELS, labPrompt, runLab, type LabModel } from "@/lib/auto/posterLab";
-import { FULL_ARTS, FULL_ASPECTS, LAB_ASPECTS, FULL_LOOKS, PHOTO_LOOKS, SCENE_ASPECTS, checkTexts, fullRender, sceneRender, menuRender, MENU_ASPECTS, type FullArt } from "@/lib/auto/fullRender";
+import { FULL_ARTS, FULL_ASPECTS, FULL_LOOKS, PHOTO_LOOKS, SCENE_ASPECTS, checkTexts, fullRender, sceneRender, menuRender, MENU_ASPECTS, type FullArt } from "@/lib/auto/fullRender";
 import { DRAFT_LAYOUT_IDS, type DraftLayout } from "@/components/admin/fullDraft";
 import { CAFE_STYLES } from "@/lib/auto/menuBoard";
 import { LAYER_COUNTS, splitLayers } from "@/lib/auto/layerSplit";
@@ -51,8 +51,7 @@ const fullSchema = z.object({
   /** 밑그림에 들어 있는 글 전부 (그림 속 글자와 대조한다) */
   texts: z.array(z.string().trim().min(1).max(40)).min(1).max(10),
   art: z.enum(Object.keys(FULL_ARTS) as [FullArt, ...FullArt[]]),
-  // 21:9 는 시험 화면만 (P-027 웹배너 가로 띠 시험)
-  aspect: z.enum(LAB_ASPECTS),
+  aspect: z.enum(FULL_ASPECTS),
   /** 밑그림 배치 (주인공 자리를 지시문에 알려 준다) */
   layout: z.enum(DRAFT_LAYOUT_IDS as [DraftLayout, ...DraftLayout[]]).default("left"),
   /** 주인공으로 그릴 것 (설명) · 업종 */

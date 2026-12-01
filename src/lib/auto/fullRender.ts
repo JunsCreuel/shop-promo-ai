@@ -10,7 +10,7 @@ import { strayLines, strayProblems } from "./strayLines";
 import { isSentence } from "@/components/auto-banner/posterLine";
 import { FULL_LOOKS, PHOTO_LOOKS, TECH_LOOKS, type DraftLayout, type FullLook, MED_LOOKS, RESEARCH_LOOKS, WEB_LOOKS } from "@/components/admin/fullDraft";
 import { webEventById } from "@/components/auto-banner/webEvents";
-import { isWebLook, webDesign, webEventLines, webProps, webPropsLine } from "./webBanner";
+import { WEB_PHOTO_ONLY, isWebLook, roomLine, webDesign, webEventLines, webProps, webPropsLine } from "./webBanner";
 import { fitnessKind, industryLines, industryHasPerson, plainFoodSubject } from "./industryDesign";
 import { OWN_FRAMING, PROMO_LOOKS, WORD_LOOKS, isReferenceLook, referenceDesign, referenceGrain, type GridItem } from "./referenceLooks";
 import type { IndustryId } from "@/components/auto-banner/brief";
@@ -26,14 +26,12 @@ import type { IndustryId } from "@/components/auto-banner/brief";
  */
 
 export const FULL_MODEL = "fal-ai/nano-banana-pro/edit";
-/** 16:9 = 블로그·웹 배너(가로) · 9:16 = 스토리·세로 배너 (2026-11-20 P-031 온라인 크기) */
-export const FULL_ASPECTS = ["1:1", "4:5", "3:4", "16:9", "9:16"] as const;
 /**
- * 시험 화면만 받는 크기 (P-027, 2026-12-01 팀장 "이번 시험 8장 안에 21:9 두세 장"): 21:9 = 배민 가게 배너 1280×560(약 2.3:1) 같은 가로 띠.
- * 손님 경로(/api/auto/full · photos)는 FULL_ASPECTS 그대로 — 웹배너 크기는 대표 결정 대기.
+ * 16:9 = 블로그·웹 배너(가로) · 9:16 = 스토리·세로 배너 (2026-11-20 P-031 온라인 크기)
+ * 21:9 = 웹배너 가로 띠 (P-027, 2026-12-01 대표 "추천대로" — 올릴 곳 크기: 배달앱 가게 배너 1280×560 · 카카오 · 쇼핑몰 PC 메인은 21:9 를 그려 늘림, webPlaces.ts)
  */
-export const LAB_ASPECTS = [...FULL_ASPECTS, "21:9"] as const;
-export type FullAspect = (typeof LAB_ASPECTS)[number];
+export const FULL_ASPECTS = ["1:1", "4:5", "3:4", "16:9", "9:16", "21:9"] as const;
+export type FullAspect = (typeof FULL_ASPECTS)[number];
 
 /**
  * 그림 방향. 2026-11-17 실제 사이트 시험(사진 광고·콜라주·3D 렌더 5장)에서 사용자가 "콜라주가 제일 퀄리티가 좋다" →
@@ -424,8 +422,8 @@ function priceLines(price: string, was: string, q: (t: string) => string): strin
 }
 
 /** 넣을 글 줄 (새 디자인 · 합치기가 같이 씀) */
-function mustTextsLine(texts: string[], q: (t: string) => string): string {
-  return `The poster must contain these texts, each exactly once, with every Korean letter and number EXACTLY as given (same characters, same order, no translation, nothing added inside them): ${texts.map(q).join(", ")}. The shop name may also appear once more as a small signature. Never print any other text or phrase twice.`;
+function mustTextsLine(texts: string[], q: (t: string) => string, signature = true): string {
+  return `The poster must contain these texts, each exactly once, with every Korean letter and number EXACTLY as given (same characters, same order, no translation, nothing added inside them): ${texts.map(q).join(", ")}.${signature ? " The shop name may also appear once more as a small signature." : ""} Never print any other text or phrase twice.`;
 }
 /** 가격 줄 (2026-11-28 가격 두 번: 기법 · 상황 · 업종 줄이 가격에 자리를 따로 줄 수 있어 한 자리만 고르게 · 가격 칸이 비면 NO_PRICE) */
 function priceOnceLine(price: string, was: string, q: (t: string) => string): string {
@@ -446,7 +444,7 @@ function preferLines(p: Prefer | undefined, afterPhoto: boolean): string[] {
   ].filter(Boolean);
 }
 
-export type FullPromptInput = { /** 따라 그리기 (P-024) */ prefer?: Prefer; texts: string[]; art: FullArt; subject: string; industry: string; aspect: FullAspect; layout?: DraftLayout; price?: string; was?: string; look?: FullLook; heroPhoto?: boolean; /** 사진 먼저로 고른 장면 사진 그대로 (배경을 지우지 않음, 2026-11-25) */ photoScene?: boolean; /** G 배경 큰 글자 (영어 한 단어, 비우면 안 넣음) */ bigWord?: string; /** 상황별 홍보물 (2026-11-20) */ situation?: SituationHint; /** 주문서 업종 (2026-11-22 리서치 업종 규칙, industryDesign.ts) */ industryId?: IndustryId | ""; /** 몇 번째 칸 (다시 받기면 더 큼) — 칸마다 팔레트·사진 방향을 돌림 */ variant?: number; /** 격자 카탈로그 칸 (메뉴 이름·가격, 2026-11-22) */ items?: GridItem[] };
+export type FullPromptInput = { /** 따라 그리기 (P-024) */ prefer?: Prefer; /** 다 그린 뒤 바탕색으로 늘릴 쪽 (P-027 webPlaces placeRoom) */ room?: "x" | "y" | null; texts: string[]; art: FullArt; subject: string; industry: string; aspect: FullAspect; layout?: DraftLayout; price?: string; was?: string; look?: FullLook; heroPhoto?: boolean; /** 사진 먼저로 고른 장면 사진 그대로 (배경을 지우지 않음, 2026-11-25) */ photoScene?: boolean; /** G 배경 큰 글자 (영어 한 단어, 비우면 안 넣음) */ bigWord?: string; /** 상황별 홍보물 (2026-11-20) */ situation?: SituationHint; /** 주문서 업종 (2026-11-22 리서치 업종 규칙, industryDesign.ts) */ industryId?: IndustryId | ""; /** 몇 번째 칸 (다시 받기면 더 큼) — 칸마다 팔레트·사진 방향을 돌림 */ variant?: number; /** 격자 카탈로그 칸 (메뉴 이름·가격, 2026-11-22) */ items?: GridItem[] };
 
 export function fullPrompt(input: FullPromptInput): string {
   const q = (t: string) => `"${t.replace(/"/g, "'")}"`;
@@ -530,13 +528,16 @@ function freePrompt(input: FullPromptInput, look: FullLook, q: (t: string) => st
     ...(look === "fit" ? fitDesign(industry) : look === "studio" ? studioDesign(bigWord, q) : look === "retro" ? [...retroDesign(bigWord, q), ...TECH_COMMON] : web ? webDesign(look, input.texts, q) : isReferenceLook(look) ? referenceDesign(look, { aspect: input.aspect, word: bigWord, items: input.items ?? [], q, industry: input.industryId ?? "", gym: fitnessKind(hint) === "gym" }) : isTech(look) ? [...TECH_DESIGNS[look](input.aspect), ...TECH_COMMON] : (LOOK_DESIGNS[look] ?? FREE_DESIGN)),
     web ? "" : (FORMAT_RULES[input.aspect] ?? ""),
     hero,
+    web && photo ? WEB_PHOTO_ONLY : "",
     props ? webPropsLine(props) : "",
+    roomLine(input.room),
     modelHero,
     medNoPeople,
     ...rules,
     ...(ev ? webEventLines(ev, input.texts, q, price, was) : sit ? situationLines(sit) : []),
     ...preferLines(input.prefer, look !== "nodraft" && Boolean(input.heroPhoto)),
-    mustTextsLine(input.texts, q),
+    // 웹배너 틀은 가게 이름 서명을 다시 넣지 않는다 (P-027 시험 2026-12-01: 서명 허용으로 가게 이름이 두 번)
+    mustTextsLine(input.texts, q, !web),
     priceOnceLine(price, was, q),
     NO_OWN_COPY,
     `Apart from the given texts${sectionLabels}${bigWord ? ` and the ${look === "studio" ? "background" : "English"} word ${q(bigWord)}` : ""}${english ? ` and the words ${q(english)}` : ""}, add no other words, numbers, prices, percentages, dates, logos or watermarks. ${bigWord || english ? "No other English words." : "Short English decoration words are not allowed either."}`,

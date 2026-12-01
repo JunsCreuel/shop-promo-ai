@@ -46,3 +46,11 @@
 - 디자인 틀 id `wbside` · `wbcenter` · `wbsplit`: `fullDraft.ts` `WEB_LOOKS`(시험 화면 WB1~3) · `fullEngine.ts` `ALL_CUSTOMER_LOOKS` · `LOOK_INFO`(이름, 견본 그림은 아직 없음 → `LookSketch` 가로 짜임 그림) · `LOOK_FAMILY`(반반만 사진 계열). 업종 목록(`INDUSTRY_LOOKS`)에는 넣지 않았다 — 웹배너 목록에 언제 보일지는 화면 팀.
 - 그림 지시 `src/lib/auto/webBanner.ts` (서버만): 틀 셋 · 이벤트 주인공 줄 · 혜택 물건(사진 없고 넣을 글에 그 혜택이 있을 때만, 물건에 글자 · 숫자 없음) · 단추는 사장님이 "보러가기" 같은 말을 적었을 때만. 웹배너 틀은 업종 규칙 · 업종 모델 · 16:9 공통 줄을 붙이지 않는다(업종 id 가 와도).
 - `/api/auto/full` · `/api/admin/lab`: `situation: "web-…"` 를 알아듣는다(가게 상황 표에 없으면 이벤트 표).
+
+## 6. 올릴 곳 크기 · 늘리기 (2026-12-01 대표 "추천대로" → 팀장 결정 1번)
+
+- 표 = `src/components/auto-banner/webPlaces.ts` (화면 · 서버 공용): web 16:9 · mallmobile 1.5:1(16:9 를 위아래로) · delivery 1280×560 · kakao 960×300 · mallpc 4:1 (셋 다 21:9 를 그려 늘림). 6:1 띠는 안 엶.
+- 요청: `/api/auto/full` 에 `place` (위 id). 서버가 `aspect` 대신 그 곳의 그리는 비율로 그리고, 글자 검사를 통과한 그림을 `lib/auto/widen.ts` 로 바탕색 이어 늘린 뒤(0원, 글자 검사 다시 안 함) 무료 체험 표시를 박는다. 늘리는 크기(카카오 · PC 메인 · 모바일)에서 반반 · 풀 사진은 빼기 전 400.
+- 그림 지시: 늘릴 쪽이 있으면 "가장자리 안쪽 · 좌우 10%(위아래 8%) 빈 바탕" 줄(`webBanner.ts` roomLine)이 틀의 "가장자리를 뚫고 나감"을 이긴다.
+- 21:9 는 손님 크기(`FULL_ASPECTS`)에도 있다. 사진 먼저(`/api/auto/photos`)는 가게 크기만.
+- 시험 8장 뒤 고친 것: 웹배너 틀은 가게 이름 서명을 다시 넣지 않음 · 리본 = 나비 리본 · 사장님 사진이면 상품만(손 · 탁자 빼고).
