@@ -369,6 +369,49 @@ export function LookSketch({ look, wide = false }: { look: CustomerLook; /** 웹
         )}
     </>
   );
+  // 웹배너 틀 (P-027, 16:9 전용): 자기 가로 짜임을 그대로 (왼쪽 글 무리 + 기법 그림 판 대신)
+  if (look === "wbside" || look === "wbcenter" || look === "wbsplit")
+    return (
+      <span className="flex aspect-video w-full items-center justify-center bg-subtle" aria-hidden>
+        <svg viewBox="0 0 160 90" className="h-[82%] w-auto" fill="none" strokeWidth="1.4">
+          <rect x="2" y="2" width="156" height="86" rx="2" className={line} />
+          {look === "wbside" && (
+            <>
+              {/* 왼쪽 글 묶음(알약 머리글 · 큰 제목 · 작은 줄 · 기간 알약) · 제목 옆 원 배지 · 오른쪽 큰 상품이 위 가장자리를 뚫고 나감 */}
+              <rect x="12" y="22" width="22" height="6" rx="3" className={line} />
+              <path d="M12 38h56M12 48h44" className={line} strokeWidth="4" />
+              <path d="M12 58h34" className={line} />
+              <rect x="12" y="66" width="28" height="7" rx="3.5" className={line} />
+              <circle cx="82" cy="32" r="8" className={line} />
+              <path d="M112 0h20v12l7 9v63h-34V21l7-9z" className={line} />
+            </>
+          )}
+          {look === "wbcenter" && (
+            <>
+              {/* 가운데 글 묶음 · 양옆 물건(선물상자 · 쿠폰 표) · 별 스티커 */}
+              <rect x="68" y="16" width="24" height="6" rx="3" className={line} />
+              <path d="M46 32h68M54 44h52" className={line} strokeWidth="4" />
+              <path d="M60 56h40" className={line} />
+              <rect x="14" y="38" width="26" height="26" rx="2" className={line} />
+              <path d="M27 38v26M14 50h26" className={line} />
+              <path d="M120 36h28v6a3 3 0 0 0 0 6v6h-28v-6a3 3 0 0 0 0-6z" className={line} />
+              <path d="M104 62l2 4 4 1-3 3 1 4-4-2-4 2 1-4-3-3 4-1z" className={line} />
+            </>
+          )}
+          {look === "wbsplit" && (
+            <>
+              {/* 왼쪽 사진 칸 · 경계 세모 홈 · 오른쪽 단색 글 칸(가운데 정렬) · 쿠폰 카드 둘 */}
+              <rect x="2" y="2" width="76" height="86" className={line} strokeDasharray="3 3" />
+              <path d="M78 39l-7 6 7 6" className={line} />
+              <rect x="108" y="16" width="24" height="6" rx="3" className={line} />
+              <path d="M94 32h52M100 43h40" className={line} strokeWidth="3.5" />
+              <rect x="92" y="56" width="26" height="16" rx="2" className={line} />
+              <rect x="122" y="56" width="26" height="16" rx="2" className={line} />
+            </>
+          )}
+        </svg>
+      </span>
+    );
   if (wide)
     return (
       <span className="flex aspect-video w-full items-center justify-center bg-subtle" aria-hidden>

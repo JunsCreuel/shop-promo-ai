@@ -1,0 +1,117 @@
+import "server-only";
+import { WEB_LOOKS } from "@/components/admin/fullDraft";
+import type { WebEvent, WebEventId, WebLook } from "@/components/auto-banner/webEvents";
+
+/**
+ * 웹배너 그림 지시 (P-027, 2026-12-01 대표 "보통 웹배너라 하면 이벤트, 온라인 사업자, 쇼핑몰 광고").
+ * 디자인 틀 셋(16:9 전용) · 이벤트마다 주인공 줄 · 상품 사진이 없을 때 3D 혜택 물건. 업종 규칙은 쓰지 않는다.
+ * 짜임 근거 = docs/design/web-banner-refs/README.md (대표 레퍼런스 9장, 문구 · 브랜드 · 숫자는 옮기지 않음), 약속 = docs/agents/round1/P-027-web-banner.md.
+ * 서버에만 둔다 (지시문은 손님 화면 코드에 나가지 않음).
+ */
+type Q = (t: string) => string;
+
+export function isWebLook(look: string | undefined): look is WebLook {
+  return (WEB_LOOKS as readonly string[]).includes(look ?? "");
+}
+
+/** 혜택 물건 (상품 사진이 없을 때, 레퍼런스 05 · 08 묶음의 3D 물건) — 글자 · 숫자 없는 물건만 */
+const PROPS: Record<WebEventId, string> = {
+  "web-sale": "a shopping bag and a blank price tag",
+  "web-1plus1": "two identical gift boxes side by side",
+  "web-coupon": "one or two coupon tickets (rounded tickets with a small half-circle cutout on both sides)",
+  "web-point": "a small stack of gold coins",
+  "web-attend": "a desk calendar with one day circled, and a round stamp",
+  "web-new": "a gift box with a ribbon",
+  "web-brand": "a shopping bag",
+  "web-signup": "a gift box and a coupon ticket",
+};
+/** 넣을 글에 이 혜택이 있어야 혜택 물건을 그린다 (약속 3장 "넣을 글에 그 혜택(쿠폰 · 적립 · %)이 있을 때만") */
+const BENEFIT: Record<WebEventId, RegExp> = {
+  "web-sale": /\d\s*%|할인|세일|특가|기획전|sale/i,
+  "web-1plus1": /\d\s*\+\s*\d/,
+  "web-coupon": /쿠폰/,
+  "web-point": /적립|포인트|\d\s*P\b/,
+  "web-attend": /출석/,
+  "web-new": /신상|신제품|입고|출시|new/i,
+  "web-brand": /브랜드/,
+  "web-signup": /가입/,
+};
+
+/**
+ * 상품 사진이 없을 때 그릴 혜택 물건 (없으면 ""). 숫자 · 글이 주인공인 이벤트는 사진이 없으면 물건으로,
+ * 상품이 주인공인 이벤트(신상품 · 브랜드데이)는 "어떤 상품을 파세요?" 답이 있으면 그 상품을 그린다.
+ */
+export function webProps(ev: WebEvent | undefined, texts: string[], o: { photo: boolean; subject: string }): string {
+  if (!ev || o.photo) return "";
+  if (ev.hero === "product" && o.subject.trim()) return "";
+  const id = ev.id as WebEventId;
+  return BENEFIT[id]?.test(texts.join(" ")) ? PROPS[id] : "";
+}
+export function webPropsLine(props: string): string {
+  return `There is no product photo: instead of a product, show ${props} as clean, glossy 3D objects (a soft studio render with soft shadows) in the banner's colors, placed where the technique puts the product. The objects carry no letters, numbers, percentages or logos.`;
+}
+
+/** 혜택 숫자 줄 찾기: %, N+N, 쿠폰 · 적립 금액 (판매가 · 정가 줄은 빼고) */
+const NUM = /\d\s*%|\d\s*\+\s*\d|\d[\d,]*\s*(?:원|P\b|포인트)/;
+export function benefitText(texts: string[], price = "", was = ""): string {
+  return texts.find((t) => NUM.test(t) && t !== price.trim() && t !== was.trim()) ?? "";
+}
+
+/** 이벤트 주인공 줄 (가게 상황의 situationLines 대신) */
+export function webEventLines(ev: WebEvent, texts: string[], q: Q, price = "", was = ""): string[] {
+  if (ev.hero === "product") return ["The product is the hero of this banner: large, crisp and true to life, the first thing the eye lands on."];
+  if (ev.hero === "info")
+    return ["The event information is the hero: the headline large, then the period and what the customer receives as short, clear lines that read at a glance."];
+  const num = benefitText(texts, price, was);
+  return num
+    ? [`The event benefit ${q(num)} is the hero: the largest, boldest element after the headline (if the headline is that text, the headline is the hero), in the accent color. Show it once; never add another number, percentage or amount.`]
+    : ["There is no benefit number among the texts: do not draw any percentage, amount or 1+1 of your own."];
+}
+
+/** 단추 말 (사장님이 적었을 때만 단추 모양, 약속 4장) */
+const CTA = /(?:보러\s*가기|바로\s*가기|구매하기|구경하기|받으러\s*가기|참여하기|신청하기|더\s*보기|확인하기|지금\s*받기|쿠폰\s*받기|다운로드)$/;
+function ctaLine(texts: string[], q: Q): string {
+  const cta = texts.find((t) => CTA.test(t.trim()));
+  return cta
+    ? `Draw ${q(cta)} as one small rounded button under the text group; it is the only button.`
+    : "No buttons, arrows or button-like shapes: there is no call-to-action text.";
+}
+
+const BG = "One solid background color, or a soft gradient of that same color, across the whole banner; no scenery, room, table or floor.";
+const BADGE = "If one given info line holds the benefit number, it may sit inside one round badge instead of in the list (still only once on the whole banner).";
+
+const DESIGNS: Record<WebLook, (texts: string[], q: Q) => string[]> = {
+  /** 글 + 상품 한쪽 (레퍼런스 06-1 · 06-2 · 06-5) */
+  wbside: () => [
+    "Technique: web event banner, text group beside the product.",
+    BG,
+    "Left side (about 55% of the width): one text group, left-aligned and vertically centered — the label text in a small rounded pill, then the headline very large in an extra-bold Korean gothic (at most two short lines) with one key word in the accent color, then the other short info lines small below it, and the period (dates) inside one small rounded pill at the bottom of the group.",
+    "Right side (about 45% of the width): the hero large, about 80-95% of the banner's height, slightly breaking out past the top or the right edge, with a soft natural shadow.",
+    BADGE,
+  ],
+  /** 가운데 제목 + 양옆 물건 (레퍼런스 08-1 · 08-2 · 05) */
+  wbcenter: () => [
+    "Technique: web event banner with a centered title.",
+    BG,
+    "Middle (about the central 50% of the width): the text group centered — the label text in a small rounded pill, then the headline huge in an extra-bold Korean gothic in two short stacked lines with one key word in the accent color, then one or two short info lines small below.",
+    "Left and right of the text group sit the visuals: the hero on one side (or split across both sides when it is a set of objects), and one or two simple glossy 3D shapes in the accent color (a ribbon, a sphere, a gift box) on the other side if it is empty. Never a second, different product.",
+    `${BADGE} The period (dates) may sit inside one star-shaped sticker.`,
+  ],
+  /** 반반 (레퍼런스 06-3 · 06-4 · 09-2) */
+  wbsplit: (texts, q) => {
+    const coupons = texts.filter((t) => /쿠폰/.test(t));
+    return [
+      "Technique: split web banner. The banner is divided into two parts side by side: one part (about 45-50% of the width) is a photograph of the hero filling its part edge to edge in soft, bright studio light; the other part is one solid color panel holding the text group, centered.",
+      "Where the two parts meet, the color panel cuts into the photo with one small triangular notch at mid-height.",
+      "Text panel: the label text in a small rounded pill, then the headline large in an extra-bold Korean gothic (at most two short lines), then the other info lines small below.",
+      coupons.length >= 2 ? `Show ${coupons.map(q).join(" and ")} each on its own coupon card (a rounded ticket with a small half-circle cutout on both sides), side by side in the text panel.` : "",
+    ].filter(Boolean);
+  },
+};
+
+const WEB_COMMON =
+  "Like a real Korean online shopping mall event banner: bright, clean and bold, few words, two or three colors plus the hero, one kind of decoration at most, the store name small and once. Keep every text well inside the edges. Never break a Korean word across two lines. Every number in these instructions (percentages, sizes) is a measurement for you, never text.";
+
+export function webDesign(look: WebLook, texts: string[], q: Q): string[] {
+  return [...DESIGNS[look](texts, q), ctaLine(texts, q), WEB_COMMON];
+}

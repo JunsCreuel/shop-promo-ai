@@ -1,0 +1,70 @@
+import { describe, expect, it } from "vitest";
+import { webEventHint } from "@/components/auto-banner/webEvents";
+import { FREE_LOOKS, NO_PRICE, fullPrompt } from "./fullRender";
+import { benefitText, isWebLook } from "./webBanner";
+
+/** P-027 웹배너 (2026-12-01 대표 "보통 웹배너라 하면 이벤트, 온라인 사업자, 쇼핑몰 광고"): 약속 docs/agents/round1/P-027-web-banner.md */
+const base = { art: "collage" as const, industry: "online shop", aspect: "16:9" as const, subject: "" };
+const sale = { ...base, texts: ["봄맞이 기획전", "전 상품 최대 30% 할인", "3월 1일~3월 7일", "온유 스토어"], situation: webEventHint("web-sale") };
+
+describe("웹배너 디자인 틀 셋", () => {
+  it("새 엔진(자유 지시문)으로 그리고, 틀마다 짜임 줄", () => {
+    for (const l of ["wbside", "wbcenter", "wbsplit"] as const) {
+      expect(isWebLook(l)).toBe(true);
+      expect(FREE_LOOKS).toContain(l);
+    }
+    expect(fullPrompt({ ...sale, look: "wbside" })).toMatch(/text group beside the product/);
+    expect(fullPrompt({ ...sale, look: "wbcenter" })).toMatch(/centered title/);
+    expect(fullPrompt({ ...sale, look: "wbsplit" })).toMatch(/triangular notch/);
+  });
+  it("업종 규칙 · 업종 모델 · 16:9 공통 줄(옆으로 나란히)을 붙이지 않는다 — 업종 id 가 와도", () => {
+    const p = fullPrompt({ ...sale, look: "wbcenter", industryId: "food" });
+    expect(p).not.toMatch(/Color palette for this industry/);
+    expect(p).not.toMatch(/Place the product and the text group side by side/);
+  });
+  it("이벤트 숫자가 넣을 글에 있으면 그 줄이 주인공, 가격 칸이 비면 NO_PRICE", () => {
+    const p = fullPrompt({ ...sale, look: "wbside" });
+    expect(p).toContain('The event benefit "전 상품 최대 30% 할인" is the hero');
+    expect(p).toContain(NO_PRICE);
+  });
+  it("상품 사진이 없으면 혜택 물건(글자 · 숫자 없음), 혜택 글이 없으면 물건도 숫자도 지어 넣지 않음", () => {
+    const p = fullPrompt({ ...sale, look: "wbcenter" });
+    expect(p).toMatch(/instead of a product, show a shopping bag and a blank price tag/);
+    expect(p).toMatch(/carry no letters, numbers/);
+    expect(p).not.toMatch(/Choose the one product/);
+    const none = fullPrompt({ ...base, look: "wbcenter", texts: ["주말 특별전", "온유 스토어"], situation: webEventHint("web-1plus1") });
+    expect(none).not.toMatch(/instead of a product/);
+    expect(none).toMatch(/do not draw any percentage, amount or 1\+1 of your own/);
+  });
+  it("상품 사진이 있으면 그 상품을 그대로 (물건 대신)", () => {
+    const p = fullPrompt({ ...sale, look: "wbside", heroPhoto: true });
+    expect(p).toMatch(/Recreate THAT exact product/);
+    expect(p).not.toMatch(/instead of a product/);
+  });
+  it("신상품 · 브랜드데이는 상품이 주인공: 상품 답이 있으면 그 상품, 혜택 물건 없음", () => {
+    const p = fullPrompt({ ...base, look: "wbside", subject: "a linen shirt", texts: ["봄 신상 입고", "린넨 셔츠", "온유 스토어"], situation: webEventHint("web-new") });
+    expect(p).toMatch(/The product \(hero\): a linen shirt/);
+    expect(p).toMatch(/The product is the hero of this banner/);
+    expect(p).not.toMatch(/instead of a product/);
+  });
+  it("쿠폰 줄이 둘이면 반반 틀의 글 칸에 쿠폰 카드 둘", () => {
+    const p = fullPrompt({ ...base, look: "wbsplit", texts: ["신규 회원 혜택", "3,000원 쿠폰", "10% 쿠폰", "온유 스토어"], situation: webEventHint("web-coupon") });
+    expect(p).toContain('Show "3,000원 쿠폰" and "10% 쿠폰" each on its own coupon card');
+  });
+  it("단추 모양은 사장님이 적은 단추 말이 있을 때만", () => {
+    expect(fullPrompt({ ...sale, look: "wbside" })).toMatch(/No buttons, arrows or button-like shapes/);
+    const p = fullPrompt({ ...sale, look: "wbside", texts: [...sale.texts, "기획전 보러가기"] });
+    expect(p).toContain('Draw "기획전 보러가기" as one small rounded button');
+  });
+  it("웹배너 이벤트 + 예전 가로 디자인(채움 칸)도 이벤트 줄을 쓰고 16:9 공통 줄은 그대로", () => {
+    const p = fullPrompt({ ...sale, look: "block" });
+    expect(p).toContain('The event benefit "전 상품 최대 30% 할인" is the hero');
+    expect(p).toMatch(/Place the product and the text group side by side/);
+    expect(p).not.toMatch(/The offer is the hero/);
+  });
+  it("혜택 숫자 줄은 판매가 · 정가 줄을 빼고 찾는다", () => {
+    expect(benefitText(["린넨 셔츠", "29,900원", "적립 5%"], "29,900원")).toBe("적립 5%");
+    expect(benefitText(["아메리카노 1+1"])).toBe("아메리카노 1+1");
+    expect(benefitText(["봄 신상 입고"])).toBe("");
+  });
+});

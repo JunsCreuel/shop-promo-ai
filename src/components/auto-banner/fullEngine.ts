@@ -4,7 +4,7 @@ import { CREDIT_COST } from "@/lib/credits/plans";
 import { INDUSTRIES, INDUSTRY_TILES, type IndustryId } from "./brief";
 import type { ShopInput } from "./options";
 import { OWNER_LINES, familyOf, situationsFor, type Situation, type SituationText } from "./situations";
-import { DRAFT_LAYOUT_IDS, draftTexts, type DraftAspect, type DraftInput, type DraftLayout, type DraftPaletteId, type FullLook } from "@/components/admin/fullDraft";
+import { DRAFT_LAYOUT_IDS, WEB_LOOKS, draftTexts, type DraftAspect, type DraftInput, type DraftLayout, type DraftPaletteId, type FullLook } from "@/components/admin/fullDraft";
 
 /**
  * 새 엔진(전체 렌더)을 손님 만들기 화면에 (2026-11-19 사용자 결정, CLAUDE.md "전체 렌더를 손님 화면으로"):
@@ -34,7 +34,7 @@ export const DEFAULT_LOOKS: readonly CustomerLook[] = ["studio", "retro", "arch"
  * 감성 사진·콜라주·사진 콜라주 (2026-11-19~20) · 스플릿·벤토 그리드·영수증 (2026-11-20 배포 ad65cac 에 잠깐 열렸다 뺌)
  */
 export const LEGACY_LOOKS = ["free", "now", "real", "halves", "bento", "receipt"] as const satisfies readonly FullLook[];
-export type CustomerLook = (typeof CUSTOMER_LOOKS)[number] | (typeof LEGACY_LOOKS)[number] | (typeof MEDICAL_LOOKS)[number] | (typeof EXTRA_LOOKS)[number];
+export type CustomerLook = (typeof CUSTOMER_LOOKS)[number] | (typeof LEGACY_LOOKS)[number] | (typeof MEDICAL_LOOKS)[number] | (typeof EXTRA_LOOKS)[number] | (typeof WEB_LOOKS)[number];
 /**
  * 업종마다 정해 두는 디자인 (2026-11-22 밤샘 리서치 새 기법 + 사용자 "레퍼런스를 하나하나 읽고 기법을 정리해서 포스터 디자인을 더 다양하게"):
  * 레퍼런스 213개에서 뽑은 기법 — 근거·레퍼런스 번호 docs/design/reference-techniques.md. 어느 업종에 나오는지는 INDUSTRY_LOOKS.
@@ -46,7 +46,9 @@ export const ITEM_LOOKS: ReadonlySet<string> = new Set(["infopanel", "promohero"
 export const CONTACT_LOOKS: ReadonlySet<string> = new Set(["infopanel", "promohero", "promolist", "promoband"]);
 /** 의료 업종군(병원·한의원·치과) 디자인 (2026-11-20 P-029). 일반 디자인 10가지 대신 이것 + 미니멀 */
 export const MEDICAL_LOOKS = ["medgrid", "medchart", "mednotice", "medclean", "medprofile"] as const satisfies readonly FullLook[];
-export const ALL_CUSTOMER_LOOKS = [...CUSTOMER_LOOKS, ...LEGACY_LOOKS, ...MEDICAL_LOOKS, ...EXTRA_LOOKS] as const;
+/** 웹배너 디자인 틀 (P-027, 16:9 전용 · 업종 목록에는 없고 이벤트 종류로 고름 — webEvents.ts) */
+export { WEB_LOOKS };
+export const ALL_CUSTOMER_LOOKS = [...CUSTOMER_LOOKS, ...LEGACY_LOOKS, ...MEDICAL_LOOKS, ...EXTRA_LOOKS, ...WEB_LOOKS] as const;
 /** img = 기본 레퍼런스 그림 (없으면 null → 짜임 그림 LookSketch, 배포 뒤 실제 결과로 채움) */
 export const LOOK_INFO: Record<CustomerLook, { name: string; img: string | null }> = {
   // 기본 그림 (업종 안 고름·기타) = 음식점 예시. 2026-11-22 버거 9장 → 한식 9가지(굴국밥·순대국·비빔밥·떡볶이·김치찌개·칼국수·만두·삼겹살·제육, 가짜 가게, 사용자 결정 9), 없는 것은 카페 예시
@@ -91,6 +93,10 @@ export const LOOK_INFO: Record<CustomerLook, { name: string; img: string | null 
   promohero: { name: "모델 크게", img: null },
   promolist: { name: "체크·가격 줄", img: null },
   promoband: { name: "사진 + 강조 띠", img: null },
+  // 2026-12-01 P-027 웹배너 (대표 레퍼런스 9장의 짜임) — 예시 그림은 실제 엔진으로 그린 뒤 채움
+  wbside: { name: "글 + 상품 한쪽", img: null },
+  wbcenter: { name: "가운데 제목", img: null },
+  wbsplit: { name: "반반", img: null },
   now: { name: "콜라주", img: "/create/looks/now.webp" },
   real: { name: "사진 콜라주", img: "/create/looks/real.webp" },
 };
@@ -423,6 +429,7 @@ export const LOOK_FAMILY: Record<CustomerLook, "photo" | "type" | "graphic" | "i
   studio: "type", serif: "type", glyph: "type", brushv: "type", minimal: "type",
   arch: "graphic", sticker: "graphic", annotate: "graphic", duotone: "graphic", pattern: "graphic", block: "graphic", retro: "graphic", riso: "graphic", diner: "graphic", popcollage: "graphic", scrapbook: "graphic", now: "graphic", halves: "graphic", bento: "info", receipt: "info",
   callout: "info", datebig: "info", infopanel: "info", promohero: "photo", promolist: "info", promoband: "graphic",
+  wbside: "graphic", wbcenter: "graphic", wbsplit: "photo",
   medgrid: "info", medchart: "info", mednotice: "info", medclean: "info", medprofile: "photo",
 };
 /**

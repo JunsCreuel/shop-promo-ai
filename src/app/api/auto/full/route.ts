@@ -15,6 +15,7 @@ import { DRAFT_LAYOUT_IDS, type DraftLayout } from "@/components/admin/fullDraft
 import { ALL_CUSTOMER_LOOKS, ITEM_LOOKS, LOOK_FAMILY, MERGE_BG_LOOKS } from "@/components/auto-banner/fullEngine";
 import { PHOTO_LOOKS } from "@/components/admin/fullDraft";
 import { situationById } from "@/components/auto-banner/situations";
+import { webEventHint } from "@/components/auto-banner/webEvents";
 import { INDUSTRIES, type IndustryId } from "@/components/auto-banner/brief";
 import { perkLockedMessage, printHqAllowed, watermarkOn } from "@/lib/credits/plans";
 import { freeMark } from "@/lib/auto/freeMark";
@@ -177,7 +178,7 @@ export async function POST(request: Request) {
     const prefer = body.prefer && !trialPlan && !merge ? await preferSource(user, body.prefer, body.look) : undefined;
     aspect = body.aspect;
     revised = Boolean(revise);
-    const out = await withMeter(meter, () => fullRender({ image: body.image, texts: body.texts, art: "collage", subject: body.subject, industry: body.industry, aspect: body.aspect, layout: body.layout, price: body.price, was: body.was, look: body.look, photo, /* 큰 배경 영문은 카페 매거진 커버에만 (2026-11-25 사용자 "장식 영문은 기본으로 빼") */ bigWord: body.look === "studio" && body.industryId === "cafe" ? body.bigWord : "", items: ITEM_LOOKS.has(body.look) ? body.items.filter((it) => body.texts.includes(it.name) && body.texts.includes(it.price)) : [], situation: sit ? { id: sit.id, label: sit.label, hero: sit.hero } : undefined, photoScene: Boolean(photo) && body.photoScene && LOOK_FAMILY[body.look] === "photo", industryId: body.industryId, variant: body.variant, once: body.once.filter((o) => body.texts.some((t) => t.includes(o))), revise, merge, prefer }));
+    const out = await withMeter(meter, () => fullRender({ image: body.image, texts: body.texts, art: "collage", subject: body.subject, industry: body.industry, aspect: body.aspect, layout: body.layout, price: body.price, was: body.was, look: body.look, photo, /* 큰 배경 영문은 카페 매거진 커버에만 (2026-11-25 사용자 "장식 영문은 기본으로 빼") */ bigWord: body.look === "studio" && body.industryId === "cafe" ? body.bigWord : "", items: ITEM_LOOKS.has(body.look) ? body.items.filter((it) => body.texts.includes(it.name) && body.texts.includes(it.price)) : [], situation: sit ? { id: sit.id, label: sit.label, hero: sit.hero } : webEventHint(body.situation), photoScene: Boolean(photo) && body.photoScene && LOOK_FAMILY[body.look] === "photo", industryId: body.industryId, variant: body.variant, once: body.once.filter((o) => body.texts.some((t) => t.includes(o))), revise, merge, prefer }));
     const cost = user.role === "manager" ? { cost: meterSummary(meter) } : {};
     costDone = true;
     await recordCost(user, "full", meter, !out.checked || !out.textOk ? "fail" : "ok", body.look);

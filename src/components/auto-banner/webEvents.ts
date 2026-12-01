@@ -1,0 +1,54 @@
+import { WEB_LOOKS, type FullLook } from "@/components/admin/fullDraft";
+
+/**
+ * 웹배너 이벤트 표 (P-027, 2026-12-01 대표 "웹배너에 들어가는 업종은 너무 여러 개야 … 보통 웹배너라 하면은 이벤트, 온라인 사업자, 쇼핑몰 이런 광고가 들어가지").
+ * 웹배너(상품 id web, 16:9)는 온라인 쇼핑몰 · 스마트스토어의 이벤트 광고라 업종 대신 이벤트 종류로 디자인을 고른다.
+ * 약속 = docs/agents/round1/P-027-web-banner.md, 짜임 근거 = docs/design/web-banner-refs/README.md.
+ * 화면(만들기 대화 "어떤 이벤트인가요?")과 서버(/api/auto/full situation)가 같이 쓴다 — 순수 값만. 그림 지시문(영어)은 서버 lib/auto/webBanner.ts.
+ */
+export type WebLook = (typeof WEB_LOOKS)[number];
+export type WebEvent = {
+  id: string;
+  /** 칩 이름 */
+  label: string;
+  /** 주인공: 혜택 숫자 · 상품 · 글(기간 · 받는 것). 숫자도 넣을 글에 있을 때만 크게 그림 */
+  hero: "number" | "product" | "info";
+  /** 기본 디자인 틀 (앞이 먼저) */
+  looks: readonly WebLook[];
+};
+
+export const WEB_EVENTS = [
+  { id: "web-sale", label: "할인 · 기획전", hero: "number", looks: ["wbcenter", "wbside"] },
+  { id: "web-1plus1", label: "1+1", hero: "number", looks: ["wbcenter", "wbside"] },
+  { id: "web-coupon", label: "쿠폰", hero: "number", looks: ["wbcenter", "wbsplit"] },
+  { id: "web-point", label: "적립 · 포인트", hero: "number", looks: ["wbcenter"] },
+  { id: "web-attend", label: "출석 이벤트", hero: "info", looks: ["wbcenter"] },
+  { id: "web-new", label: "신상품 · 입고", hero: "product", looks: ["wbside", "wbsplit"] },
+  { id: "web-brand", label: "브랜드데이", hero: "product", looks: ["wbside", "wbcenter"] },
+  { id: "web-signup", label: "회원가입 혜택", hero: "number", looks: ["wbcenter", "wbsplit"] },
+] as const satisfies readonly WebEvent[];
+export type WebEventId = (typeof WEB_EVENTS)[number]["id"];
+
+export function webEventById(id: string | undefined): WebEvent | undefined {
+  return WEB_EVENTS.find((e) => e.id === id);
+}
+export function isWebEventId(id: string | undefined): id is WebEventId {
+  return Boolean(webEventById(id));
+}
+/** 서버 그림 지시의 상황 줄 꼴 (lib/auto/fullRender SituationHint) */
+export function webEventHint(id: string | undefined): { id: string; label: string; hero: WebEvent["hero"] } | undefined {
+  const e = webEventById(id);
+  return e ? { id: e.id, label: e.label, hero: e.hero } : undefined;
+}
+
+/** 웹배너 틀이 모자랄 때 채우는 예전 가로 디자인 (업종 결이 없는 것만 — 사진 가득 · 단색 블록 · 여백) */
+const WEB_FALLBACK = ["block", "minimal", "bleed"] as const satisfies readonly FullLook[];
+/**
+ * "알아서" n칸: 이벤트 기본 틀 → 남은 웹배너 틀 → 예전 가로 디자인. 같은 틀 두 칸 없음 (한 번 만들기 = 서로 다른 디자인).
+ * 모르는 이벤트면 웹배너 틀 순서대로 (글 + 상품 한쪽이 가장 흔한 짜임 — 레퍼런스 06 · 08 묶음).
+ */
+export function webEventLooks(id: string | undefined, n: number): (WebLook | (typeof WEB_FALLBACK)[number])[] {
+  const first = webEventById(id)?.looks ?? [];
+  const all = [...new Set([...first, ...WEB_LOOKS, ...WEB_FALLBACK])];
+  return all.slice(0, Math.max(0, n));
+}

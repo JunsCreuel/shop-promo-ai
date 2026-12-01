@@ -13,6 +13,7 @@ import { splitFullRes } from "@/lib/auto/fullResSplit";
 import { freeMark } from "@/lib/auto/freeMark";
 import { INDUSTRIES, type IndustryId } from "@/components/auto-banner/brief";
 import { situationById } from "@/components/auto-banner/situations";
+import { webEventHint } from "@/components/auto-banner/webEvents";
 import { topColors } from "@/lib/auto/palette";
 
 /**
@@ -208,7 +209,7 @@ export async function POST(request: Request) {
         const liked = body.prefer;
         const colors = liked?.aspects.includes("color") ? await topColors(Buffer.from(liked.image.split(",")[1] ?? "", "base64")).catch(() => []) : [];
         const prefer = liked ? { ...(liked.aspects.includes("bg") ? { image: liked.image } : {}), ...(colors.length ? { colors } : {}) } : undefined;
-        const out = await fullRender({ image: body.image, texts: body.texts, art: body.art, subject: body.subject, industry: body.industry, aspect: body.aspect, layout: body.layout, price: body.price, was: body.was, look: body.look, photo, bigWord: body.bigWord, industryId: body.industryId, situation: sit ? { id: sit.id, label: sit.label, hero: sit.hero } : undefined, oneTry: body.oneTry, revise: body.revise, merge: body.merge, prefer });
+        const out = await fullRender({ image: body.image, texts: body.texts, art: body.art, subject: body.subject, industry: body.industry, aspect: body.aspect, layout: body.layout, price: body.price, was: body.was, look: body.look, photo, bigWord: body.bigWord, industryId: body.industryId, situation: sit ? { id: sit.id, label: sit.label, hero: sit.hero } : webEventHint(body.situation), oneTry: body.oneTry, revise: body.revise, merge: body.merge, prefer });
         return NextResponse.json({ ok: true, ...out });
       } catch (e) {
         const code = String((e as { status?: unknown }).status ?? (e instanceof Error ? e.message.slice(0, 20) : "api"));

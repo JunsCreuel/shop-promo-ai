@@ -39,3 +39,10 @@
 - 레퍼런스의 문구 · 브랜드 · 숫자는 옮기지 않는다. 주문에 없는 혜택 · 쿠폰 · 날짜를 지어 넣지 않는다.
 - 문장 없는 글(`posterLine` toPosterLine) · 금액은 한 번 · "보러가기" 같은 단추 모양은 사장님이 적은 말이 있을 때만.
 - 지금 웹배너 목록의 예전 디자인(음식점 · 카페 · 헬스용)은 화면 팀이 웹배너에서 뺄지 정한다 — 엔진은 그대로 둠.
+
+## 5. 엔진에 들어간 것 (포스터 디자인팀, 2026-12-01)
+
+- `src/components/auto-banner/webEvents.ts` (화면 · 서버 같이 씀, 순수 값): `WEB_EVENTS` 위 표 · `webEventById` · `isWebEventId` · `webEventHint`(서버 상황 줄 꼴) · `webEventLooks(id, n)` = "알아서" n칸(이벤트 기본 틀 → 남은 웹배너 틀 → 예전 가로 디자인 컬러 블록 · 미니멀 · 풀 사진, 같은 틀 두 칸 없음).
+- 디자인 틀 id `wbside` · `wbcenter` · `wbsplit`: `fullDraft.ts` `WEB_LOOKS`(시험 화면 WB1~3) · `fullEngine.ts` `ALL_CUSTOMER_LOOKS` · `LOOK_INFO`(이름, 견본 그림은 아직 없음 → `LookSketch` 가로 짜임 그림) · `LOOK_FAMILY`(반반만 사진 계열). 업종 목록(`INDUSTRY_LOOKS`)에는 넣지 않았다 — 웹배너 목록에 언제 보일지는 화면 팀.
+- 그림 지시 `src/lib/auto/webBanner.ts` (서버만): 틀 셋 · 이벤트 주인공 줄 · 혜택 물건(사진 없고 넣을 글에 그 혜택이 있을 때만, 물건에 글자 · 숫자 없음) · 단추는 사장님이 "보러가기" 같은 말을 적었을 때만. 웹배너 틀은 업종 규칙 · 업종 모델 · 16:9 공통 줄을 붙이지 않는다(업종 id 가 와도).
+- `/api/auto/full` · `/api/admin/lab`: `situation: "web-…"` 를 알아듣는다(가게 상황 표에 없으면 이벤트 표).

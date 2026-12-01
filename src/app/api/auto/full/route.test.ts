@@ -238,3 +238,20 @@ describe("POST /api/auto/full — 따라 그리기 (P-024)", () => {
     expect(vi.mocked(render.fullRender).mock.calls[1][0].prefer).toBeUndefined();
   });
 });
+
+/** P-027 웹배너 (2026-12-01 대표 "보통 웹배너라 하면 이벤트, 온라인 사업자, 쇼핑몰 광고"): 약속 docs/agents/round1/P-027-web-banner.md 3장 */
+describe("웹배너 이벤트", () => {
+  it("web-… 이벤트 id 와 웹배너 틀을 받아 주인공 줄 꼴로 넘긴다", async () => {
+    vi.mocked(credits.chargeCredits).mockResolvedValue({ action: "redraw", credits: 0, ticket: { id: TICKET, kind: "render" }, status: { plan: "starter", balance: 100, unlimited: false } });
+    const res = await POST(request({ look: "wbcenter", aspect: "16:9", situation: "web-coupon" }));
+    expect(res.status).toBe(200);
+    const arg = vi.mocked(render.fullRender).mock.calls[0][0];
+    expect(arg.look).toBe("wbcenter");
+    expect(arg.situation).toEqual({ id: "web-coupon", label: "쿠폰", hero: "number" });
+  });
+  it("모르는 상황 id 는 예전처럼 상황 없음", async () => {
+    vi.mocked(credits.chargeCredits).mockResolvedValue({ action: "redraw", credits: 0, ticket: { id: TICKET, kind: "render" }, status: { plan: "starter", balance: 100, unlimited: false } });
+    await POST(request({ situation: "web-nothing" }));
+    expect(vi.mocked(render.fullRender).mock.calls[0][0].situation).toBeUndefined();
+  });
+});

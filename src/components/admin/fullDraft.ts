@@ -102,7 +102,12 @@ export const MED_LOOKS = ["medgrid", "medchart", "mednotice", "medclean", "medpr
  * 레퍼런스 213개에서 뽑은 기법 — 목록·근거 docs/design/reference-techniques.md, 그림 지시 lib/auto/referenceLooks.ts
  */
 export const RESEARCH_LOOKS = ["darktable", "callout", "macro", "bodycrop", "triptych", "mono", "serif", "glyph", "brushv", "riso", "diner", "popcollage", "scrapbook", "datebig", "infopanel", "promohero", "promolist", "promoband"] as const;
-export const FULL_LOOKS = ["now", "plain", "owner", "real", "free", "nodraft", "studio", "bleed", "block", "minimal", ...TECH_LOOKS, "retro", ...MED_LOOKS, ...RESEARCH_LOOKS, "fit"] as const;
+/**
+ * 웹배너 디자인 틀 (P-027, 2026-12-01 대표 "보통 웹배너라 하면 이벤트, 온라인 사업자, 쇼핑몰 광고"): 16:9 전용, 업종 대신 이벤트 종류로 고름.
+ * 짜임 근거 docs/design/web-banner-refs/README.md · 약속 docs/agents/round1/P-027-web-banner.md · 그림 지시 lib/auto/webBanner.ts
+ */
+export const WEB_LOOKS = ["wbside", "wbcenter", "wbsplit"] as const;
+export const FULL_LOOKS = ["now", "plain", "owner", "real", "free", "nodraft", "studio", "bleed", "block", "minimal", ...TECH_LOOKS, "retro", ...MED_LOOKS, ...RESEARCH_LOOKS, ...WEB_LOOKS, "fit"] as const;
 export type FullLook = (typeof FULL_LOOKS)[number];
 export const FULL_LOOK_LABELS: Record<FullLook, string> = {
   now: "지금 (비교용)",
@@ -131,6 +136,9 @@ export const FULL_LOOK_LABELS: Record<FullLook, string> = {
   promohero: "AL 모델 크게",
   promolist: "AM 체크·가격 줄",
   promoband: "AN 사진 + 강조 띠",
+  wbside: "WB1 웹배너 · 글 + 상품 한쪽",
+  wbcenter: "WB2 웹배너 · 가운데 제목",
+  wbsplit: "WB3 웹배너 · 반반",
   block: "I 컬러 블록",
   minimal: "J 미니멀",
   fit: "K 자유 디자인 (업종 틀 안에서)",
@@ -153,7 +161,7 @@ export const FULL_LOOK_LABELS: Record<FullLook, string> = {
 /** 사장님 사진을 받는 조건: B(오려 붙임) · E·G(사진 속 상품을 그대로 다시 그림, 2026-11-19, 사진은 선택) */
 /** H·I·J (2026-11-20 새 손님 디자인) 도 사장님 사진 속 상품을 그대로 다시 그린다 */
 // 2026-11-22 레퍼런스 기법 중 사장님 상품 사진을 그대로 다시 그릴 수 있는 것 (질감 접사·부분 클로즈업·리소 그림·격자·큰 날짜는 짜임이 달라 뺌)
-export const PHOTO_LOOKS: readonly FullLook[] = ["owner", "free", "studio", "bleed", "block", "minimal", ...TECH_LOOKS, "retro", ...MED_LOOKS, "fit", "darktable", "callout", "triptych", "mono", "serif", "glyph", "brushv", "diner", "popcollage", "scrapbook", "infopanel", "datebig", "promohero", "promolist", "promoband"];
+export const PHOTO_LOOKS: readonly FullLook[] = ["owner", "free", "studio", "bleed", "block", "minimal", ...TECH_LOOKS, "retro", ...MED_LOOKS, "fit", "darktable", "callout", "triptych", "mono", "serif", "glyph", "brushv", "diner", "popcollage", "scrapbook", "infopanel", "datebig", "promohero", "promolist", "promoband", ...WEB_LOOKS];
 
 type TextColors = { pill: string; pillText: string; ink: string; sub: string };
 type BlockOpts = { x: number; y: number; align: "left" | "right" | "center"; maxW: number; pointsW: number; head: number; colors: TextColors };
