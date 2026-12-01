@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
 import type { MenuItem, Purpose, ShopInput } from "../options";
 import { INDUSTRIES, INDUSTRY_TILES, MODEL_MAX, type Brief, type IndustryId } from "../brief";
-import { LOOK_INFO, briefLooks, isFullSize, lookChoices, type CustomerLook } from "../fullEngine";
+import { LOOK_INFO, isFullSize, lookChoices } from "../fullEngine";
 import { CLOSED_INDUSTRIES, formFor, kstMonth, situationById, situationGoods, type Situation } from "../situations";
 import { fillOf, menuExample, prefillOf, untouchedWord } from "../situationExamples";
 import { exampleFor } from "../examples";
@@ -14,16 +14,15 @@ import { withJosa } from "@/lib/shop/korean";
 import { Icon } from "@/components/ui/Icon";
 import { CHAT_GOODS, PERSONAL_GOODS, STARTER_GOODS, goodLabel, goodThumb, type ChatGood } from "./goods";
 import { GoodsPreview, GoodsRow, type RowGood } from "./GoodsRow";
-import { LookGrid, nextLooks } from "./LookGrid";
 import { DESIGN_PANEL_ID, flashPanel, wideScreen } from "./DesignPanel";
-import { sampleImage } from "./sampleCopy";
+import { DesignGallery, type Suggestion } from "./DesignGallery";
 import { carryFrom, mergeCarry, priceLiteral, priceText, syncContent, type BoundKey, type Carry } from "./carryOver";
 import { UNDERSTAND_MAX, isRequest, type Understood } from "./understandCheck";
 import { autoPlan, autoResult, normalizeAnswer, prefillAnswers, wantsAuto } from "./autoFill";
 import { toPosterLine } from "../posterLine";
 import { WEB_EVENTS, webEventById } from "../webEvents";
 import { WEB_PLACES } from "../webPlaces";
-import { WEB_KEYS, benefitExample, isWebGoods, webChoices, webLooks } from "./webFlow";
+import { WEB_KEYS, benefitExample, isWebGoods, webChoices } from "./webFlow";
 import { askOf, chatTurns, contentOptional, currentTurn, exampleRows, guessSituation, situationChips, startExamples, type ChatState, type Turn, type TurnId } from "./chatFlow";
 
 /**
@@ -103,8 +102,6 @@ export function CreateChat(p: Props) {
   const [sheet, setSheet] = useState<SheetKind>(null);
   // 휴대폰에서 누른 상품 아이콘 (아래 판에 결과물 카드, P-020 A)
   const [preview, setPreview] = useState<string | null>(null);
-  // 디자인 판 순서는 열 때 한 번 정한다 (고른 것이 앞, 고르는 동안 칸이 움직이지 않게)
-  const [designOrder, setDesignOrder] = useState<CustomerLook[]>([]);
   const [more, setMore] = useState(false);
   // 진짜 문답 (P-023 2단계): 글을 읽는 동안 · 오타 확인 질문 · 카드에서 펼친 줄
   const [reading, setReading] = useState(false);
@@ -523,12 +520,9 @@ export function CreateChat(p: Props) {
   // 디자인 칩: 그 업종 · 그 상황에서 고를 수 있는 기법 (INDUSTRY_LOOKS · INDUSTRY_AVOID 는 lookChoices 가 거름)
   // 웹배너 = 웹배너 틀 셋 (예전 음식점 · 카페 · 헬스 디자인은 뺌, 포스터 디자인팀 메모 1)
   const choices = web ? webChoices(place) : lookChoices(p.brief.industry, sit, p.size);
-  const lookIndustry: IndustryId | "" = web ? "" : p.brief.industry;
-  const autoLooks = () => (web ? webLooks([], p.maxLooks, p.brief.situation, place) : briefLooks([], p.maxLooks, p.brief.industry, sit, p.size));
   // 고른 디자인은 지금 업종에서 고를 수 있는 것만 센다 (업종을 바꾸면 앞 업종 기법은 그리지 않는다 — briefLooks 와 같은 거름, 오른쪽 패널 n/2 와 같게).
   // 예전 업종 기법이 남아 칸을 차지하면 새로 고를 때 보이는 것이 빠졌음 (P-019 점검: 음식점 → 카페)
   const pickedLooks = p.brief.looks.filter((l) => choices.includes(l));
-  const toggleLook = (id: CustomerLook) => p.onBrief({ looks: nextLooks(pickedLooks, id, p.maxLooks) });
   const openDesign = () => {
     // 넓은 화면은 오른쪽 디자인 예시 패널이 첫 화면부터 늘 펼쳐져 있다 → 판을 열지 않고 패널 맨 위로 + 잠깐 테두리 (P-019 ② · P-028 D)
     const panel = wideScreen() ? document.getElementById(DESIGN_PANEL_ID) : null;
@@ -540,12 +534,18 @@ export function CreateChat(p: Props) {
       flashPanel(panel);
       return;
     }
-    // 휴대폰 · 태블릿 아래 판: 고른 것 → 실제 견본 그림 → 짜임 그림만 있는 칸 (P-028 D "실제 그림이 먼저")
-    const rest = choices.filter((l) => !p.brief.looks.includes(l));
-    const real = (l: CustomerLook) => Boolean(sampleImage(l, lookIndustry, p.size, p.personal));
-    setDesignOrder([...p.brief.looks.filter((l) => choices.includes(l)), ...rest.filter(real), ...rest.filter((l) => !real(l))]);
+    // 휴대폰 · 태블릿 = 아래 판 (같은 갤러리, P-028 E)
     setSheet("design");
   };
+  /** 갤러리 카드의 "이 홍보로 만들까요?" → 좋아요 (업종 · 홍보 · 목적 + 알릴 내용의 값 옮기기 — 홍보 칩을 고른 것과 같게) */
+  function takeSuggestion(sg: Suggestion) {
+    const x = situationById(sg.situation);
+    if (!x) return p.onBrief({ situation: sg.situation });
+    const ind = sg.industry ?? x.industry;
+    p.onBrief({ industry: ind, situation: x.id });
+    p.onPurpose(x.purpose);
+    applyCarry(p.brief.content, x.id, ind);
+  }
   const designLabel = full ? (pickedLooks.length ? pickedLooks.map((l) => LOOK_INFO[l].name).join(" · ") : "디자인: 추천") : "세부 설정";
   const goodName = goodLabel(p.size, p.personal);
 
@@ -1166,21 +1166,14 @@ export function CreateChat(p: Props) {
         }} />
 
       {sheet === "design" && (
-        <Sheet title={full ? "디자인" : "세부 설정"} aside={full ? <span className="text-sm tabular-nums text-muted">{`${pickedLooks.length}/${p.maxLooks}`}</span> : null} onClose={() => setSheet(null)}>
-          {full ? (
-            <>
-              <div className="flex flex-wrap gap-2">
-                <Chip on={pickedLooks.length === 0} onClick={() => p.onBrief({ looks: [] })}>
-                  추천 디자인
-                </Chip>
-              </div>
-              {pickedLooks.length === 0 && <p className="mt-3 text-sm text-muted">{autoLooks().map((l) => LOOK_INFO[l].name).join(" · ")}</p>}
-              <div className="mt-5">
-                <LookGrid looks={designOrder} chosen={pickedLooks} industry={lookIndustry} size={p.size} personal={p.personal} onToggle={toggleLook} label="디자인" />
-              </div>
-            </>
-          ) : (
-            p.options
+        <Sheet title="디자인" aside={full ? <span className="text-sm tabular-nums text-muted">{`${pickedLooks.length}/${p.maxLooks}`}</span> : null} onClose={() => setSheet(null)}>
+          {/* P-028 E: 갈래 탭 + 큰 카드 갤러리 (PC 오른쪽 판과 같은 부품). 예전 엔진 상품(전단지)은 아래 세부 설정 */}
+          <DesignGallery brief={p.brief} size={p.size} personal={p.personal} maxLooks={p.maxLooks} locked={(g) => Boolean(p.sizeLock(g))} onBrief={p.onBrief} onGoods={pickGoods} onSuggest={takeSuggestion} />
+          {!full && (
+            <div className="mt-10">
+              <p className="mb-3 text-sm font-semibold text-ink">세부 설정</p>
+              {p.options}
+            </div>
           )}
         </Sheet>
       )}

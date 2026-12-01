@@ -1176,6 +1176,41 @@ export default function AutoCreate({ initialName = "", initialIndustry = "", per
         }}
       />
     );
+    /** 상품 바꾸기 (입력창 상품 칩 · 오른쪽 디자인 갤러리 카드가 같이 씀, P-028 E) */
+    const changeSize = (id: string) => {
+      // 카드뉴스는 따로 만드는 화면으로 (적은 내용은 가져간다)
+      if (id === "cards") return router.push(`/create/cards?q=${encodeURIComponent(briefText(shop, brief, opt.purpose, "sns").slice(0, 1600))}`);
+      // 블로그 사진도 따로 만드는 화면으로 (블로그 글을 거기서 붙여 넣음, 2026-11-20 P-035)
+      if (id === "blogphoto") return router.push("/create/blog-photos");
+      // 메뉴판도 따로 만드는 화면으로 (메뉴 줄을 거기서 적음, 2026-11-21 — 닫혀 있는 동안 관리자만)
+      // 2026-11-25 컨설팅 P0-2: 적은 상호·업종·메뉴를 메뉴판으로 넘긴다 (예전엔 빈 음식점 차림표로 열림)
+      if (id === "menu") return router.push(`/create/menu?${menuHandoffQuery({ kind: brief.industry === "cafe" ? "cafe" : "food", shop: shop.name, menus: shop.menus })}`);
+      // 쿠폰도 따로 만드는 화면으로 (2026-11-22, 화면이 그리는 명함 크기 쿠폰)
+      if (id === "coupon") return router.push("/create/coupon");
+      touched.current.add("sizes");
+      // 웹배너 ↔ 다른 상품: 이벤트(web-…)와 가게 홍보는 서로 맞지 않아 비운다 (P-028 C — 포스터에 웹배너 이벤트 줄이 붙지 않게)
+      setBrief((x) => (x.situation && isWebGoods(id) !== isWebEventId(x.situation) ? { ...x, situation: "" } : x));
+      setOpt((o) => ({ ...o, sizes: [id], preset: o.preset === "shop" && id !== "xbanner" ? "auto" : o.preset }));
+    };
+    /** 이 요금제에서 못 고르면 "○○ 전용", 고를 수 있으면 null */
+    const goodsLock = (id: string): string | null => {
+      if (!initialCredits || initialCredits.unlimited) return null;
+      if (id === "cards") return cardsAllowed(initialCredits.plan) ? null : perkLabel("cards");
+      if (id === "blogphoto") return blogPhotosAllowed(initialCredits.plan) ? null : perkLabel("blogPhotos");
+      // 메뉴판·쿠폰도 체험은 고르기 전에 잠금 (2026-11-25 팀장 결정 L1, 요금제팀 P-003 12-7: 고른 뒤에야 막혔음)
+      if ((id === "menu" || id === "coupon") && trialLocked(initialCredits)) return TRIAL_LOCK_LABEL;
+      if (id === "coupon") return null;
+      return sizeAllowed(initialCredits.plan, id) ? null : unlockLabel("size", id) || "유료 전용";
+    };
+    /** 갤러리 카드의 "이 홍보로 만들까요?" → 좋아요: 업종 · 홍보(웹배너면 이벤트) · 목적 (P-028 E) */
+    const takeSuggestion = (sg: { industry?: IndustryId; situation: string }) => {
+      const x = situationById(sg.situation);
+      setBrief((b) => ({ ...b, ...(sg.industry ? { industry: sg.industry } : {}), situation: sg.situation }));
+      if (x) {
+        touched.current.add("purpose");
+        setOpt((o) => ({ ...o, purpose: x.purpose }));
+      }
+    };
     return (
       // 대화형 만들기 (P-019 ①): 왼쪽(휴대폰은 전체) PROMO 대화 + 바닥 입력창. 넓은 화면 오른쪽은 아직 실시간 미리보기 (② 에서 디자인 예시 패널로)
       <div key="form" className="lg:h-full xl:flex">
@@ -1211,33 +1246,11 @@ export default function AutoCreate({ initialName = "", initialIndustry = "", per
               setOpt((o) => ({ ...o, purpose: v }));
             }}
             size={opt.sizes[0] ?? "xbanner"}
-            onSize={(id) => {
-              // 카드뉴스는 따로 만드는 화면으로 (적은 내용은 가져간다)
-              if (id === "cards") return router.push(`/create/cards?q=${encodeURIComponent(briefText(shop, brief, opt.purpose, "sns").slice(0, 1600))}`);
-              // 블로그 사진도 따로 만드는 화면으로 (블로그 글을 거기서 붙여 넣음, 2026-11-20 P-035)
-              if (id === "blogphoto") return router.push("/create/blog-photos");
-              // 메뉴판도 따로 만드는 화면으로 (메뉴 줄을 거기서 적음, 2026-11-21 — 닫혀 있는 동안 관리자만)
-              // 2026-11-25 컨설팅 P0-2: 적은 상호·업종·메뉴를 메뉴판으로 넘긴다 (예전엔 빈 음식점 차림표로 열림)
-              if (id === "menu") return router.push(`/create/menu?${menuHandoffQuery({ kind: brief.industry === "cafe" ? "cafe" : "food", shop: shop.name, menus: shop.menus })}`);
-              // 쿠폰도 따로 만드는 화면으로 (2026-11-22, 화면이 그리는 명함 크기 쿠폰)
-              if (id === "coupon") return router.push("/create/coupon");
-              touched.current.add("sizes");
-              // 웹배너 ↔ 다른 상품: 이벤트(web-…)와 가게 홍보는 서로 맞지 않아 비운다 (P-028 C — 포스터에 웹배너 이벤트 줄이 붙지 않게)
-              setBrief((x) => (x.situation && isWebGoods(id) !== isWebEventId(x.situation) ? { ...x, situation: "" } : x));
-              setOpt((o) => ({ ...o, sizes: [id], preset: o.preset === "shop" && id !== "xbanner" ? "auto" : o.preset }));
-            }}
+            onSize={changeSize}
             menuOpen={MENU_OPEN || Boolean(initialCredits?.unlimited)}
             couponOpen={COUPON_OPEN || Boolean(initialCredits?.unlimited)}
             cardsOpen={CARDS_OPEN || Boolean(initialCredits?.unlimited)}
-            sizeLock={(id) => {
-              if (!initialCredits || initialCredits.unlimited) return null;
-              if (id === "cards") return cardsAllowed(initialCredits.plan) ? null : perkLabel("cards");
-              if (id === "blogphoto") return blogPhotosAllowed(initialCredits.plan) ? null : perkLabel("blogPhotos");
-              // 메뉴판·쿠폰도 체험은 고르기 전에 잠금 (2026-11-25 팀장 결정 L1, 요금제팀 P-003 12-7: 고른 뒤에야 막혔음)
-              if ((id === "menu" || id === "coupon") && trialLocked(initialCredits)) return TRIAL_LOCK_LABEL;
-              if (id === "coupon") return null;
-              return sizeAllowed(initialCredits.plan, id) ? null : unlockLabel("size", id) || "유료 전용";
-            }}
+            sizeLock={goodsLock}
             photos={photos}
             onPhotos={setPhotos}
             docs={menuImages}
@@ -1281,6 +1294,9 @@ export default function AutoCreate({ initialName = "", initialIndustry = "", per
             personal={mode === "personal"}
             maxLooks={firstShown(fullCount(trial, situationById(brief.situation)))}
             options={optionsPanel}
+            onGoods={changeSize}
+            onSuggest={takeSuggestion}
+            locked={(g) => Boolean(goodsLock(g))}
           />
         </aside>
       </div>
