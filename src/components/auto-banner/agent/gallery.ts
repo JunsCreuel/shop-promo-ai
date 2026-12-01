@@ -76,7 +76,6 @@ const OTHER_SAMPLES: readonly GalleryCard[] = [
   { src: "/create/goods/sns-cafe.webp", goods: "sns", industry: "cafe", situation: "cafe-new" },
   { src: "/create/online/sale-block.webp", goods: "sns", look: "block", situation: "web-sale", ratio: "4:5" },
   { src: "/create/online/new-minimal.webp", goods: "sns", look: "minimal", situation: "web-new", ratio: "4:5" },
-  { src: "/create/online/1plus1-block.webp", goods: "sns", look: "block", situation: "web-1plus1" },
   { src: "/create/online/attend-minimal.webp", goods: "sns", look: "minimal", situation: "web-attend" },
 ];
 /**
@@ -88,7 +87,6 @@ const WEB_SAMPLES: readonly GalleryCard[] = [
   { src: "/create/web/coupon-wbsplit.webp", goods: "web", look: "wbsplit", situation: "web-coupon" },
   { src: "/create/web/point-wbcenter.webp", goods: "web", look: "wbcenter", situation: "web-point" },
   { src: "/create/web/brand-wbsplit.webp", goods: "web", look: "wbsplit", situation: "web-brand" },
-  { src: "/create/web/sale-wbside-21x9.webp", goods: "web", look: "wbside", situation: "web-sale", ratio: "21:9" },
   { src: "/create/web/coupon-wbcenter-21x9.webp", goods: "web", look: "wbcenter", situation: "web-coupon", ratio: "21:9" },
 ];
 

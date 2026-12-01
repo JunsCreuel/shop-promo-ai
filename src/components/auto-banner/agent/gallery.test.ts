@@ -65,16 +65,17 @@ describe("탭 안 카드", () => {
   it("견본이 없는 디자인은 짜임 그림으로 (견본 있는 디자인은 빠짐) — 웹배너는 아직 짜임 그림만", () => {
     const { cards, sketches } = tabCards("a2", ctx({ industry: "food" }));
     for (const c of cards) expect(sketches).not.toContain(c.look);
-    // 웹배너 견본 6장 (30b8ca4): 틀 셋 모두 견본이 있어 짜임 그림 없음
+    // 웹배너 견본 5장 (30b8ca4 의 6장에서 머그컵 21:9 를 뺌 — 2026-12-01 대표 "이런거 다빼자"): 글 + 상품 한쪽은 짜임 그림
     const web = tabCards("web", ctx({ size: "web" }));
-    expect(web.cards).toHaveLength(6);
-    expect(web.sketches).toEqual([]);
+    expect(web.cards).toHaveLength(5);
+    expect(web.sketches).toEqual(["wbside"]);
   });
   it("개인 탭은 업종 견본 없이 온라인 판매자 견본(업종 없음)만 — 쓰임 제목 = 이벤트 이름 (P-028 A · E)", () => {
     const r = tabCards("sns", ctx({ size: "sns", personal: true }));
-    expect(r.cards.length).toBe(4);
+    // 머그컵 1+1 은 뺌 (2026-12-01 대표 "이런거 다빼자")
+    expect(r.cards.length).toBe(3);
     expect(r.cards.every((c) => !c.industry)).toBe(true);
-    expect(r.cards.map(cardTitle)).toEqual(["할인 · 기획전", "신상품 · 입고", "1+1", "출석 이벤트"]);
+    expect(r.cards.map(cardTitle)).toEqual(["할인 · 기획전", "신상품 · 입고", "출석 이벤트"]);
     expect(tabCards("a2", ctx({ size: "a2", personal: true })).cards).toEqual([]);
     // 업종을 고른 가게 탭에는 안 보임
     expect(tabCards("sns", ctx({ size: "sns", industry: "food" })).cards.some((c) => !c.industry)).toBe(false);
@@ -88,7 +89,7 @@ describe("웹배너 견본 · 올릴 곳", () => {
     expect(tabCards("web", ctx({ size: "web" })).cards[0].ratio).toBeUndefined();
   });
   it("개인 탭에도 웹배너 견본이 보이고, 이벤트 제안은 웹배너 카드에서 (이벤트가 비었을 때)", () => {
-    expect(tabCards("web", ctx({ size: "web", personal: true })).cards).toHaveLength(6);
+    expect(tabCards("web", ctx({ size: "web", personal: true })).cards).toHaveLength(5);
     const card = GALLERY.find((c) => c.goods === "web" && c.situation === "web-coupon")!;
     expect(cardTitle(card)).toBe("쿠폰");
     expect(suggestionFor(card, { industry: "", situation: "", personal: true })).toEqual({ situation: "web-coupon" });
