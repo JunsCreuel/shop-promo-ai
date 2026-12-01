@@ -118,7 +118,7 @@ export const WEB_REAL_LOOKS = ["wbsale", "wbweek", "wbdeliver", "wbmotif", "wbph
  * 카드뉴스 새 엔진 짜임 — 정보형 (2026-12-01 대표 "인스타 카드뉴스는 정보성 공유글이야"): 표지 · 안쪽 장 · 요약·저장 장 · 가게 장.
  * 지금은 관리자 시험 화면에서만 (손님 목록 · CARDS_OPEN 밖). 그림 지시 lib/auto/cardLooks.ts, 근거 docs/design/cardnews-refs/README.md
  */
-export const CARD_LOOKS = ["cncover", "cninner", "cnlist", "cntext", "cnsummary", "cnshop"] as const;
+export const CARD_LOOKS = ["cncover", "cninner", "cnlist", "cntext", "cnsummary", "cnshop", "cnbigcover", "cnspot", "cnduo", "cnevent", "cnclose"] as const;
 export const FULL_LOOKS = ["now", "plain", "owner", "real", "free", "nodraft", "studio", "bleed", "block", "minimal", ...TECH_LOOKS, "retro", ...MED_LOOKS, ...RESEARCH_LOOKS, ...WEB_LOOKS, ...WEB_REAL_LOOKS, ...CARD_LOOKS, "fit"] as const;
 export type FullLook = (typeof FULL_LOOKS)[number];
 export const FULL_LOOK_LABELS: Record<FullLook, string> = {
@@ -163,6 +163,11 @@ export const FULL_LOOK_LABELS: Record<FullLook, string> = {
   cninner: "CN2 카드뉴스 · 안쪽 장 (번호 소제목 + 설명 + 팁)",
   cnlist: "CN5 카드뉴스 · 안쪽 장 (체크 목록)",
   cntext: "CN6 카드뉴스 · 안쪽 장 (글 중심)",
+  cnbigcover: "CN7 카드뉴스 · 큰 표지 (칩 + 콜라주)",
+  cnspot: "CN8 카드뉴스 · 이름표 줄 (장소 하나)",
+  cnduo: "CN9 카드뉴스 · 두 곳 나란히",
+  cnevent: "CN10 카드뉴스 · 참여 이벤트",
+  cnclose: "CN11 카드뉴스 · 마무리 (태그 권유)",
   cnsummary: "CN3 카드뉴스 · 요약·저장 장",
   cnshop: "CN4 카드뉴스 · 가게 장",
   block: "I 컬러 블록",

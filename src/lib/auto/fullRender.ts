@@ -504,7 +504,7 @@ function freePrompt(input: FullPromptInput, look: FullLook, q: (t: string) => st
   const bigWord = WORD_LOOKS.has(look) ? (input.bigWord ?? "").replace(/[^A-Za-z]/g, "").toUpperCase().slice(0, 14) : "";
   const english = TECH_ENGLISH[look] ?? "";
   const opening = isCardLook(look)
-    ? cardOpening(FORMAT[input.aspect], industry, true, photo)
+    ? cardOpening(FORMAT[input.aspect], input.industry, true, photo)
     : look === "nodraft"
       ? `Create ${FORMAT[input.aspect]} finished Korean promotional poster image for a ${industry}.`
       : `${photo ? "The first image" : "This image"} is a rough draft of ${FORMAT[input.aspect]} Korean promotional image for a ${industry}. Use it ONLY for its content (which texts, which product); do not copy its layout, fonts, colors, boxes or band.`;

@@ -1,5 +1,6 @@
 import "server-only";
 import { CARD_LOOKS } from "@/components/admin/fullDraft";
+import { isRow } from "@/components/card-news/cardNewsShape";
 
 /**
  * 카드뉴스 새 엔진 짜임 — 정보형 (2026-12-01 대표 "인스타 카드뉴스는 정보성 공유글이야, 홍보물을 카드뉴스로 만드는 게 아니라 매거진이나 글들"
@@ -82,6 +83,83 @@ const DESIGNS: Record<CardLook, (texts: string[], q: Q) => string[]> = {
       "No store name, no logo, no badges, no boxes behind the text.",
     ];
   },
+  // ── 여행 · 맛집 · 제품처럼 사진과 이름이 주인공인 분야 (2026-12-01 대표 여행 레퍼런스 6장, README 「분야별 짜임」) ──
+  // 넣을 글 첫 줄 = 시리즈 칩(모든 장에 되풀이). 이름표 줄 = 맨 앞 낱말이 ROW_LABELS(Point · Tip · 위치 …)
+  /** 큰 표지: 사진 꽉 · 시리즈 칩 · 큰 제목 2줄 · 사진 두 장 콜라주 · 위치 아이콘 부제 · 해시태그 알약 */
+  cnbigcover: (texts, q) => {
+    const [chip = "", title = "", ...rest] = texts;
+    const tags = rest.filter(isTag);
+    const sub = rest.filter((t) => !isTag(t));
+    return [
+      "Technique: cover page of an Instagram card-news series sharing places (travel or food spots), like a lifestyle magazine.",
+      "One atmospheric real photograph of the place fills the whole card; the lower part darkens softly for text.",
+      chip ? `Top left: ${q(chip)} small (about 2.5% of the card height) inside one rounded pill in a soft accent color (for example sage green), with a tiny folder icon before it.` : "",
+      `Under it, left-aligned: the title ${q(title)} in a white bold Korean gothic, large — each line about 8-9% of the card height, two lines.`,
+      "On the right middle: two smaller real photographs of details of the place, as rectangles with thin white borders, slightly overlapping each other like a photo collage.",
+      sub.length ? `Near the bottom left: a small map pin icon in the accent color and ${list(sub, q)}, white, about 3.5% of the card height; under it one thin white divider line across the card.` : "",
+      tags.length ? `Then ${list(tags, q)} as separate hashtags, each inside an outlined white rounded pill, small (about 2.2% of the card height).` : "",
+      "No store logo.",
+    ];
+  },
+  /** 이름표 줄 장 (장소 · 가게 · 제품 하나): 사진 꽉 · 칩 · 이름 크게 + 부제 · 구분선 · 이름표 줄 */
+  cnspot: (texts, q) => {
+    const [chip = "", name = "", ...rest] = texts;
+    const rows = rest.filter(isRow);
+    const sub = rest.filter((t) => !isRow(t));
+    return [
+      "Technique: inner page of an Instagram card-news series — one place, shop or item per page, with labeled info rows.",
+      "One real photograph of this page's place or item fills the whole card; the lower half darkens softly for text.",
+      chip ? `Top left: ${q(chip)} in the same small rounded accent-colored pill as the cover.` : "",
+      `Lower left, left-aligned: the name ${q(name)} in a white bold Korean gothic, about 8% of the card height${sub.length ? `, and under it ${list(sub, q)} about 3.5% of the card height, white` : ""}. Then one thin white divider line.`,
+      rows.length ? `Under the divider, one row each: ${list(rows, q)}. In every row draw a small dot, then the FIRST word (the label, such as Point, Tip or 위치) in the soft accent color, then the rest of the row in white; about 2.5% of the card height, left-aligned, even spacing.` : "",
+      "No store logo, no badges.",
+    ];
+  },
+  /** 두 곳 나란히: 바탕 사진 · 안에 사진 두 장(흰 알약 이름표) · 제목 · 두 단 */
+  cnduo: (texts, q) => {
+    const [chip = "", title = "", ...rest] = texts;
+    const groups: { name: string; rows: string[] }[] = [];
+    for (const t of rest) {
+      if (isRow(t) && groups.length) groups[groups.length - 1].rows.push(t);
+      else groups.push({ name: t, rows: [] });
+    }
+    const [a, b] = groups;
+    return [
+      "Technique: inner page of an Instagram card-news series — two places on one page.",
+      "Background: one soft, slightly darkened real photograph related to both places.",
+      chip ? `Top left: ${q(chip)} in the same small rounded accent-colored pill as the cover.` : "",
+      a && b ? `Upper half: two inset real photographs with rounded corners and thin white borders, one for ${q(a.name)} and one for ${q(b.name)}, slightly overlapping; on each photo one white pill label carrying that place name in dark text.` : "",
+      `Lower part: the title ${q(title)} in a white bold Korean gothic, about 7% of the card height, two lines; then one thin white divider line.`,
+      a && b ? `Under it two columns: left column ${q(a.name)} (white, bold, small) with ${list(a.rows, q)}; right column ${q(b.name)} with ${list(b.rows, q)}. Each row: a small dot, the FIRST word in the soft accent color, the rest in white, about 2.2% of the card height.` : "",
+      "The two place names appear exactly twice each (once on the photo label, once on the column). No other text.",
+    ];
+  },
+  /** 참여 이벤트 장: 인물 · 장면 사진 · 제목 · 번호 목록 · 구분선 · 경품 줄 */
+  cnevent: (texts, q) => {
+    const [chip = "", title = "", ...rest] = texts;
+    const prize = rest.filter((t) => t.trim().startsWith("경품"));
+    const steps = rest.filter((t) => !t.trim().startsWith("경품"));
+    return [
+      "Technique: participation-event page inside an Instagram card-news series (one page near the end).",
+      "One warm real photograph (people enjoying the place, or the place itself) fills the card; the lower half darkens softly.",
+      chip ? `Top left: ${q(chip)} in the same small rounded accent-colored pill as the cover.` : "",
+      `Lower part, left-aligned: the title ${q(title)} in a white bold Korean gothic, about 7% of the card height, two lines.`,
+      steps.length ? `Under it: ${list(steps, q)}, each on its own line, white, about 2.3% of the card height (a line that is a small heading gets a dot in the accent color).` : "",
+      prize.length ? `Then one thin white divider line and ${list(prize, q)}: the first word in the accent color, the rest white.` : "",
+    ];
+  },
+  /** 마무리 장 (공유 · 태그 권유 + 계정): 사진 꽉 · 가운데 정렬 */
+  cnclose: (texts, q) => {
+    const [chip = "", title = "", ...rest] = texts;
+    return [
+      "Technique: closing page of an Instagram card-news series.",
+      "One calm real photograph fills the card, gently darkened.",
+      `Centered: ${chip ? `${q(chip)} in the small rounded accent-colored pill, then ` : ""}the title ${q(title)} in a white bold Korean gothic, about 7% of the card height, two lines.`,
+      rest[0] ? `Lower middle: a small speech-bubble icon with a heart in the accent color, and under it ${q(rest[0])} in white, about 2.5% of the card height.` : "",
+      rest[1] ? `Bottom: one thin white divider line, then ${q(rest[1])} small, centered.` : "",
+      "No price, no discount, no coupon, no button.",
+    ];
+  },
   /** 요약·저장 장 (CN150): 사진을 어둡게 깔고 가운데 제목 + 점 목록 + 마지막 줄만 강조색 */
   cnsummary: (texts, q) => {
     const [title = "", ...rest] = texts;
@@ -122,12 +200,12 @@ const OWN_SHOT =
   "This page has its own photograph, different from the cover and the other pages: a different moment, angle or close-up detail that shows this page's point (for example hands doing the step, an ingredient up close, the scene from another side). Never repeat the same shot, the same framing or the same arrangement.";
 
 export function cardDesign(look: CardLook, texts: string[], q: Q): string[] {
-  return [...DESIGNS[look](texts, q), look === "cncover" ? "" : OWN_SHOT, REAL, CARD_COMMON, CARD_NEVER].filter(Boolean);
+  return [...DESIGNS[look](texts, q), look === "cncover" || look === "cnbigcover" ? "" : OWN_SHOT, REAL, CARD_COMMON, CARD_NEVER].filter(Boolean);
 }
 
 /** 카드뉴스 지시문 첫 줄 (홍보 포스터 말 대신) */
 export function cardOpening(format: string, industry: string, draft: boolean, photoFirst: boolean): string {
-  const what = `${format} page of a Korean Instagram card-news series (editorial information people read and save, not an advertisement) written by a ${industry}`;
+  const what = `${format} page of a Korean Instagram card-news series (editorial content people read and save, not an advertisement)${industry.trim() ? ` written by a ${industry}` : ""}`;
   return draft
     ? `${photoFirst ? "The first image" : "This image"} is a rough draft of ${what}. Use it ONLY for its content (which texts); do not copy its layout, fonts, colors or boxes.`
     : `Create ${what}.`;

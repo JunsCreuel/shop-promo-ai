@@ -14,7 +14,7 @@ describe("카드뉴스 새 엔진 짜임 (정보형)", () => {
       expect(isCardLook(l)).toBe(true);
       expect(FREE_LOOKS).toContain(l);
       expect(PHOTO_LOOKS).toContain(l);
-      expect(FULL_LOOK_LABELS[l]).toMatch(/^CN\d 카드/);
+      expect(FULL_LOOK_LABELS[l]).toMatch(/^CN\d+ 카드뉴스/);
       expect(ALL_CUSTOMER_LOOKS as readonly string[]).not.toContain(l);
     }
   });
@@ -38,7 +38,9 @@ describe("카드뉴스 새 엔진 짜임 (정보형)", () => {
   });
   it("홍보 말이 아닌 카드뉴스 첫 줄 · 쿠폰 · 가격표 · 할인 배지 · 이벤트 라벨 금지", () => {
     const p = fullPrompt({ ...base, texts, look: "cncover" });
-    expect(p).toMatch(/page of a Korean Instagram card-news series \(editorial information people read and save, not an advertisement\)/);
+    expect(p).toMatch(/page of a Korean Instagram card-news series \(editorial content people read and save, not an advertisement\)/);
+    // 카드뉴스 에이전트는 업종을 묻지 않는다 (대표 "카드뉴스인데 왜 가게를 물어봐") — 업종이 비면 "written by" 없이
+    expect(fullPrompt({ ...base, industry: "", texts, look: "cncover" })).not.toMatch(/written by a/);
     expect(p).not.toMatch(/Korean promotional image/);
     expect(p).toMatch(/coupons, price tags, discount badges, buttons or .event. labels/);
   });
