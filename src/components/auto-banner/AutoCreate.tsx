@@ -27,8 +27,8 @@ import { CreateChat } from "./agent/CreateChat";
 import { PERSONAL_SIZES } from "./agent/goods";
 import { EMPTY_BRIEF, INDUSTRIES, briefSituationText, briefText, missingOf, ownCopy, shopForForm, type Brief, type IndustryId } from "./brief";
 import { isWebEventId } from "./webEvents";
-import { WEB_KEYS, isWebGoods, webLooks, webSituationText } from "./agent/webFlow";
-import { FULL_SIZE_ASPECT, LOOK_INFO, briefLooks, draftFrom, fullCost, fullCount, gridItems, isFullSize, ownerLines, photoFirstLooks, pickTitle, type CustomerLook } from "./fullEngine";
+import { WEB_KEYS, eventSafeSlots, isWebGoods, webLooks, webSituationText } from "./agent/webFlow";
+import { FULL_SIZE_ASPECT, LOOK_INFO, briefLooks, draftFrom, fullCost, fullCount, gridItems, isFullSize, lookChoices, ownerLines, photoFirstLooks, pickTitle, type CustomerLook } from "./fullEngine";
 import { CLOSED_INDUSTRIES, situationById } from "./situations";
 import { MakeProgress } from "./MakeProgress";
 import { makeSteps, type PhotoSetState, type SlotState } from "./makeSteps";
@@ -387,7 +387,11 @@ export default function AutoCreate({ initialName = "", initialIndustry = "", per
         // 관리자 예시 그림용 (2026-11-20 상황별 예시): 주소에 ?one=1 이면 첫 디자인 한 장만 그린다 (관리자만, 손님 흐름은 그대로)
         // 웹배너 = 웹배너 틀 셋에서 (고른 것 먼저, 남은 칸은 이벤트 · 올릴 곳 추천 — webFlow webLooks)
         looks: ((l: CustomerLook[]) => (photoFirst ? photoFirstLooks(l, brief.industry, fullSize) : l))(
-          (web ? webLooks(brief.looks, fullCount(trial), brief.situation, brief.extra[WEB_KEYS.place]) : briefLooks(brief.looks, fullCount(trial, situationById(brief.situation)), brief.industry, situationById(brief.situation), fullSize)).slice(0, initialCredits?.unlimited && new URLSearchParams(window.location.search).has("one") ? 1 : 4),
+          (web
+            ? webLooks(brief.looks, fullCount(trial), brief.situation, brief.extra[WEB_KEYS.place])
+            : // 개인 탭(온라인 피드) · 웹배너 이벤트면 스티커 → 컬러 블록 (서버 WEB_EVENT_LOOK_SWAP 과 같게, 목록에서도 뺌)
+              eventSafeSlots(briefLooks(brief.looks, fullCount(trial, situationById(brief.situation)), brief.industry, situationById(brief.situation), fullSize), { personal: mode === "personal", situation: brief.situation }, lookChoices(brief.industry, situationById(brief.situation), fullSize))
+          ).slice(0, initialCredits?.unlimited && new URLSearchParams(window.location.search).has("one") ? 1 : 4),
         ),
         industry: industryNow,
         industryEn: web ? "" : (r.result.design.industry ?? ""),

@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { askOf, chatTurns, currentTurn, type ChatState, type TurnId } from "./chatFlow";
-import { PLACE_BOX_RATIO, benefitExample, placeBoxClass, webChoices, webLooks, webSituationText } from "./webFlow";
+import { PLACE_BOX_RATIO, benefitExample, eventSafe, eventSafeSlots, placeBoxClass, webChoices, webLooks, webSituationText } from "./webFlow";
+import { lookChoices } from "../fullEngine";
 import { WEB_PLACES, placeRatio } from "../webPlaces";
 import { EMPTY_BRIEF, briefText, missingOf } from "../brief";
 import { EMPTY_SHOP } from "../options";
@@ -57,6 +58,32 @@ describe("웹배너 디자인", () => {
     expect(new Set(four).size).toBe(4);
     expect(webLooks(["wbsplit"], 2, "web-coupon", "web")).toEqual(["wbsplit", "wbcenter"]);
     expect(webLooks(["studio", "wbsplit"], 2, "web-coupon", "mallpc")).toEqual(["wbcenter", "wbside"]);
+  });
+});
+
+describe("늘리는 크기 · 이벤트에 안 맞는 틀", () => {
+  it("늘리는 크기(카카오 · PC 메인 · 모바일)에서는 반반 · 풀 사진을 고를 수도 그릴 수도 없다 (서버 400 전에)", () => {
+    for (const place of ["kakao", "mallpc", "mallmobile"]) {
+      expect(webChoices(place), place).not.toContain("wbsplit");
+      const four = webLooks(["wbsplit"], 4, "web-coupon", place);
+      expect(four, place).not.toContain("wbsplit");
+      expect(four, place).not.toContain("bleed");
+    }
+    expect(webChoices("delivery")).toContain("wbsplit");
+  });
+  it("개인 탭(온라인 피드) · 웹배너 이벤트면 스티커를 목록에서 빼고, 그릴 칸은 컬러 블록으로 (포스터 디자인팀 edb2f2a)", () => {
+    const base = lookChoices("", undefined, "sns");
+    expect(base).toContain("sticker");
+    expect(eventSafe(base, { personal: true, situation: "" })).not.toContain("sticker");
+    expect(eventSafe(base, { personal: false, situation: "web-sale" })).not.toContain("sticker");
+    expect(eventSafe(base, { personal: false, situation: "food-new" })).toContain("sticker");
+    expect(eventSafeSlots(["studio", "sticker"], { personal: true, situation: "" }, base)).toEqual(["studio", "block"]);
+    // 컬러 블록이 이미 있으면 목록의 다음 디자인으로 (같은 틀 두 칸 없음)
+    const two = eventSafeSlots(["block", "sticker"], { personal: true, situation: "" }, base);
+    expect(two[0]).toBe("block");
+    expect(two[1]).not.toBe("sticker");
+    expect(two[1]).not.toBe("block");
+    expect(eventSafeSlots(["sticker"], { personal: false, situation: "cafe-new" }, base)).toEqual(["sticker"]);
   });
 });
 

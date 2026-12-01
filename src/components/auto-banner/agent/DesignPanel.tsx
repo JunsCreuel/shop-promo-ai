@@ -6,7 +6,7 @@ import { isFullSize, lookChoices } from "../fullEngine";
 import { situationById } from "../situations";
 import { DesignGallery, type Suggestion } from "./DesignGallery";
 import type { GalleryGoods } from "./gallery";
-import { WEB_KEYS, isWebGoods, webChoices } from "./webFlow";
+import { WEB_KEYS, eventSafe, isWebGoods, webChoices } from "./webFlow";
 
 /** 넓은 화면에서 입력창의 디자인 칩 · "디자인 예시 보기"가 아래 판 대신 이 패널로 옮겨 간다 */
 export const DESIGN_PANEL_ID = "design-panel";
@@ -29,7 +29,7 @@ export function flashPanel(el: HTMLElement): void {
  */
 export function DesignPanel({ brief, onBrief, size, personal, maxLooks, options, onGoods, onSuggest, locked }: { brief: Brief; onBrief: (patch: Partial<Brief>) => void; size: string; personal: boolean; maxLooks: number; options: ReactNode; onGoods: (id: GalleryGoods) => void; onSuggest: (s: Suggestion) => void; locked: (id: GalleryGoods) => boolean }) {
   const full = isFullSize(size);
-  const choices = isWebGoods(size) ? webChoices(brief.extra[WEB_KEYS.place]) : lookChoices(brief.industry, situationById(brief.situation), size);
+  const choices = isWebGoods(size) ? webChoices(brief.extra[WEB_KEYS.place]) : eventSafe(lookChoices(brief.industry, situationById(brief.situation), size), { personal, situation: brief.situation });
   const chosen = brief.looks.filter((l) => choices.includes(l));
 
   return (

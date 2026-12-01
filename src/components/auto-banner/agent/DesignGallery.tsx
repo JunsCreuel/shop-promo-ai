@@ -7,7 +7,7 @@ import { situationById } from "../situations";
 import { designHref } from "@/components/layout/designHref";
 import { LookGrid, nextLooks } from "./LookGrid";
 import { GOODS_TAB_NAME, anyChoices, cardTitle, galleryTabs, goodsTab, shopChoices, suggestionFor, tabCards, type GalleryCard, type GalleryGoods, type GalleryTab } from "./gallery";
-import { WEB_KEYS, isWebGoods, webChoices, webLooks } from "./webFlow";
+import { WEB_KEYS, eventSafe, isWebGoods, webChoices, webLooks } from "./webFlow";
 import { webPlaceById } from "../webPlaces";
 
 /**
@@ -72,17 +72,18 @@ export function DesignGallery({
 
   const place = brief.extra[WEB_KEYS.place];
   const industry = isWebGoods(size) ? "" : brief.industry;
-  const choicesFor = (g: GalleryGoods, ind: IndustryId | "" = industry): CustomerLook[] => (g === "web" ? webChoices(place) : shopChoices(g, ind));
+  const safe = { personal, situation: brief.situation };
+  const choicesFor = (g: GalleryGoods, ind: IndustryId | "" = industry): CustomerLook[] => (g === "web" ? webChoices(place) : eventSafe(shopChoices(g, ind), safe));
   const current = goodsTab(size);
   const sit = situationById(brief.situation);
-  const autoLooks = isWebGoods(size) ? webLooks([], maxLooks, brief.situation, place) : briefLooks([], maxLooks, industry, sit, size);
+  const autoLooks = isWebGoods(size) ? webLooks([], maxLooks, brief.situation, place) : eventSafe(briefLooks([], maxLooks, industry, sit, size), safe);
   const tabs = galleryTabs({ personal, mine: mine.length > 0, locked });
   const active: GalleryTab = tabs.includes(tab) ? tab : "rec";
   const ctx = { size, industry, situation: brief.situation, personal, choicesFor, autoLooks, webDraw: webPlaceById(place)?.draw };
   const view = active === "mine" ? null : tabCards(active, ctx);
   const tabGoods: GalleryGoods | null = active === "mine" ? null : active === "rec" ? current : active;
   // 업종을 안 골랐으면 열린 업종 어디서든 고를 수 있는 디자인으로 센다 (음식점 견본 카드를 고른 것이 보이게 — 업종을 정하면 입력창 칩도 그 업종으로 거름)
-  const chosenFor = (g: GalleryGoods) => brief.looks.filter((l) => (g === "web" ? webChoices(place) : industry ? shopChoices(g, industry) : anyChoices(g)).includes(l));
+  const chosenFor = (g: GalleryGoods) => brief.looks.filter((l) => (g === "web" ? webChoices(place) : eventSafe(industry ? shopChoices(g, industry) : anyChoices(g), safe)).includes(l));
 
   /** 디자인 고르기 (다른 상품이면 상품도 바꾸고, 그 상품에서 고를 수 있는 것만 센다) */
   /** 고르면 true (이미 고른 것을 다시 누르면 빼고 false) */

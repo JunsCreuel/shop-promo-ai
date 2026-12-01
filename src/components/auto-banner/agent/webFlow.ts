@@ -2,7 +2,7 @@ import { WEB_LOOKS } from "@/components/admin/fullDraft";
 import { WEB_KEYS, type Brief } from "../brief";
 import { ALL_CUSTOMER_LOOKS, type CustomerLook } from "../fullEngine";
 import type { SituationText } from "../situations";
-import { webEventById, type WebEventId } from "../webEvents";
+import { WEB_EVENT_LOOK_SWAP, isWebEventId, webEventById, type WebEventId } from "../webEvents";
 import { placeAllows, placeLooks, webPlaceById } from "../webPlaces";
 
 /**
@@ -32,6 +32,30 @@ export function webLooks(chosen: readonly CustomerLook[], count: number, event: 
   const ok = chosen.filter((l) => choices.includes(l)).slice(0, count);
   const fill = placeLooks(place, event, count + ok.length).filter(isCustomerLook).filter((l) => !ok.includes(l));
   return [...ok, ...fill].slice(0, count);
+}
+
+/**
+ * 이벤트에 안 맞는 틀(스티커 — 혜택 줄을 배지로 한 번 더 그리고 각도 글자가 샘)을 목록에서 뺀다 (포스터 디자인팀 edb2f2a WEB_EVENT_LOOK_SWAP,
+ * 팀장 2026-12-01 "웹배너 · 온라인 피드 이벤트용 목록에서 빼기 — 서버가 바꿔 그리는 것보다 목록에서 빼는 것이 먼저"). 개인 탭 = 온라인 판매자 피드.
+ */
+export function eventSafe(looks: readonly CustomerLook[], o: { personal: boolean; situation: string }): CustomerLook[] {
+  if (!o.personal && !isWebEventId(o.situation)) return [...looks];
+  return looks.filter((l) => !(l in WEB_EVENT_LOOK_SWAP));
+}
+/** 그릴 칸에서 뺀 틀은 서버와 같은 바꿈(스티커 → 컬러 블록)으로, 이미 있으면 목록의 다음 디자인으로 (같은 틀 두 칸 없음) */
+export function eventSafeSlots(looks: readonly CustomerLook[], o: { personal: boolean; situation: string }, pool: readonly CustomerLook[]): CustomerLook[] {
+  if (!o.personal && !isWebEventId(o.situation)) return [...looks];
+  const out: CustomerLook[] = [];
+  for (const l of looks) {
+    const swap = WEB_EVENT_LOOK_SWAP[l] as CustomerLook | undefined;
+    if (!swap) {
+      if (!out.includes(l)) out.push(l);
+      continue;
+    }
+    const next = [swap, ...eventSafe(pool, o)].find((x) => !out.includes(x) && !looks.includes(x));
+    if (next) out.push(next);
+  }
+  return out;
 }
 
 /** 조건 줄 ("5만 원 이상 구매 시") = 사장님이 적은 줄 → 밑그림 특징 줄 앞자리 · 글자 검사 (가게 상황 칸 값과 같은 꼴, situations.ts situationText) */

@@ -45,6 +45,15 @@ describe("새 홍보물 저장", () => {
     expect(back?.saved).toEqual([IMG, null, IMG, IMG]);
     expect(back?.job).toMatchObject({ sizeId: "a2", aspect: "3:4", looks: job.looks, draft: job.draft, bigWord: "CROISSANT", ticket: null, photo: null, designId: "d1" });
   });
+  // P-028 C: 웹배너 올릴 곳은 서버가 그 크기로 늘린 그림 → 다시 열어도 결과 칸을 그 비율로
+  it("웹배너 올릴 곳을 남기고 되살린다 (모르는 값은 버림)", () => {
+    const web: FullJob = { ...job, sizeId: "web", aspect: "16:9", place: "kakao" };
+    const p = fullDesignPayload(web, [IMG]);
+    const open = (meta: unknown) => fullJobFromDesign({ id: "d1", title: p.title, sizeId: "web", style: "", mode: p.mode, background: "#ffffff", layers: p.layers, pages: p.pages, meta: meta as never });
+    expect(open(p.meta)?.job.place).toBe("kakao");
+    expect(open({ full: { ...(p.meta as { full: object }).full, place: "nowhere" } })?.job.place).toBeUndefined();
+    expect(open(fullDesignPayload(job, [IMG]).meta)?.job.place).toBeUndefined();
+  });
   // P-016 구조 4 (2026-11-28 대표 승인 "원본 시안 칸을 고친 모습으로"): 수정 화면 [완료] 때 고친 모습을 칸마다
   it("고친 모습을 칸마다 기억한다, 이 디자인 저장소 주소만", () => {
     const own = "/api/designs/d1/asset/0123456789abcdef.jpg";
