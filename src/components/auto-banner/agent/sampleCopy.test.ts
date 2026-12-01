@@ -65,7 +65,7 @@ describe("디자인 목록 견본 (P-021)", () => {
   });
 });
 
-/** 2026-11-28 대표 "웹배너는 웹배너 사이즈에 맞게 나온 디자인이 추천으로" · "블로그 포스팅은 추후" · "인스타 카드배너 항목 추가" */
+/** 2026-11-28 대표 "웹배너는 웹배너 사이즈에 맞게 나온 디자인이 추천으로" · "블로그 포스팅은 추후" · "카드뉴스 항목 추가" */
 describe("웹 광고배너 16:9 · 준비 중 상품", () => {
   it("웹배너는 세로 짜임(세로 붓글씨 · 큰 한 글자)을 고르는 목록과 추천 칸에서 뺀다, 포스터는 그대로", () => {
     expect(lookChoices("food", undefined, "web")).not.toEqual(expect.arrayContaining(["brushv"]));
@@ -84,10 +84,10 @@ describe("웹 광고배너 16:9 · 준비 중 상품", () => {
     expect(sampleImage("darktable", "food", "a2")).toBe("/create/looks/food/darktable.webp");
   });
 
-  it("블로그 사진 · 인스타 카드배너는 준비 중", () => {
+  it("블로그 사진 · 카드뉴스는 준비 중", () => {
     expect(good("blogphoto").soon).toBe(true);
-    // 카드뉴스와 하나로 (대표): 이름만 인스타 카드배너, id cards 그대로
-    expect(good("cards")).toMatchObject({ name: "인스타 카드배너", soon: true });
+    // 카드뉴스와 하나로 (대표): 이름만 카드뉴스, id cards 그대로
+    expect(good("cards")).toMatchObject({ name: "카드뉴스", soon: true });
     expect(CHAT_GOODS.filter((g) => g.name.includes("카드"))).toHaveLength(1);
   });
 });

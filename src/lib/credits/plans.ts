@@ -110,7 +110,7 @@ export function bundleLines(b: Bundle): string[] {
 }
 /** 요금제마다 켜지는 기능 */
 export type Perk = "cards" | "blog" | "research" | "printHq" | "blogPhotos";
-const PERK_NAMES: Record<Perk, string> = { cards: "인스타 카드배너", blog: "블로그 글", research: "시장 조사", printHq: "인쇄용 고화질", blogPhotos: "블로그 사진" };
+const PERK_NAMES: Record<Perk, string> = { cards: "카드뉴스", blog: "블로그 글", research: "시장 조사", printHq: "인쇄용 고화질", blogPhotos: "블로그 사진" };
 
 export type PlanCard = {
   id: CreditPlan;

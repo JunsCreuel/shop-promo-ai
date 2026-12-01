@@ -288,7 +288,7 @@ export async function callCards(text: string, style: string, count: number, tone
     const data = (await res.json().catch(() => null)) as { ok?: boolean; result?: CardsAi; ticket?: string | null; message?: string; credits?: number | null } | null;
     reportCredits(res, data);
     if (res.status === 503) return { kind: "off" };
-    if (!res.ok || !data?.ok || !data.result) return { kind: "error", message: data?.message ?? "인스타 카드배너 글을 만들지 못했어요." };
+    if (!res.ok || !data?.ok || !data.result) return { kind: "error", message: data?.message ?? "카드뉴스 글을 만들지 못했어요." };
     return { kind: "ok", result: data.result, ticket: data.ticket ?? null };
   } catch {
     return { kind: "error", message: "인터넷 연결을 확인해 주세요." };

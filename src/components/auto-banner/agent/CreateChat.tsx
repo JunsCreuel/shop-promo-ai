@@ -578,7 +578,7 @@ export function CreateChat(p: Props) {
   // 상품 목록 (예전 주문서와 같은 거름: 업종에 안 맞는 칸 · 닫힌 상품 · 메뉴판은 "메뉴판·가격표" 상황에서만)
   const isSoon = (g: ChatGood) => Boolean(g.soon) && !((g.id === "menu" && p.menuOpen) || (g.id === "cards" && p.cardsOpen) || (g.id === "coupon" && p.couponOpen));
   const menuHere = Boolean(sit?.id.endsWith("-price"));
-  // 개인 탭은 이름만 개인에 맞게 (준비 중인 것은 아래 한 줄로 — 블로그 포스팅 사진 · 인스타 카드배너, 2026-11-28 대표)
+  // 개인 탭은 이름만 개인에 맞게 (준비 중인 것은 아래 한 줄로 — 블로그 포스팅 사진 · 카드뉴스, 2026-11-28 대표)
   const personalGoods = PERSONAL_GOODS.flatMap((x) => {
     const g = CHAT_GOODS.find((y) => y.id === x.id);
     return g ? [{ g, name: x.name, spec: x.spec }] : [];

@@ -354,8 +354,8 @@ describe("POST /api/auto/full — 카드배너 묶음 (P-031)", () => {
   it("카드 짜임은 가게 이름 뺀 넣을 글을 모두 once 로", async () => {
     vi.mocked(guards.requireApiUser).mockResolvedValue(manager);
     vi.mocked(credits.chargeCredits).mockResolvedValue(paid);
-    await POST(request({ look: "cnbenefit", aspect: "4:5", shop: "마루 커피", texts: ["오픈 이벤트", "음료 1잔 무료", "마루 커피"] }));
-    expect(vi.mocked(render.fullRender).mock.calls[0][0].once).toEqual(["오픈 이벤트", "음료 1잔 무료"]);
+    await POST(request({ look: "cnsummary", aspect: "4:5", shop: "마루 커피", texts: ["한 장 요약", "원두는 밀폐 용기에", "마루 커피"] }));
+    expect(vi.mocked(render.fullRender).mock.calls[0][0].once).toEqual(["한 장 요약", "원두는 밀폐 용기에"]);
   });
 });
 

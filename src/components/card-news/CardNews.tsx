@@ -331,7 +331,7 @@ export default function CardNews({ initialCredits, initialDesignId, initialText 
   if (!allowed) {
     return (
       <div className="mx-auto max-w-[640px] px-5 pb-16 pt-12 text-center">
-        <h1 className="mb-6 text-xl font-bold">인스타 카드배너</h1>
+        <h1 className="mb-6 text-xl font-bold">카드뉴스</h1>
         <p className="rounded-card bg-subtle px-5 py-8 text-body">{perkLockedMessage("cards")}</p>
         <Link href="/pricing" className={cn(buttonClasses({ size: "md" }), "mt-5")}>
           요금제 보기
@@ -348,7 +348,7 @@ export default function CardNews({ initialCredits, initialDesignId, initialText 
       {/* 왼쪽: 만들기 칸 */}
       <div className="space-y-4 px-5 pb-10 pt-8 lg:overflow-y-auto lg:border-r lg:border-line-soft">
         <div className="flex items-center justify-between gap-3">
-          <h1 className="text-xl font-bold">인스타 카드배너</h1>
+          <h1 className="text-xl font-bold">카드뉴스</h1>
           {credits && !credits.unlimited && (
             <span className="text-sm font-semibold tabular-nums text-ink">{remainLabel(account, credits.balance, credits.trial)}</span>
           )}

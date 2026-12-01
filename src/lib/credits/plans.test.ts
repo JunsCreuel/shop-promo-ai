@@ -88,8 +88,8 @@ describe("화면 문구", () => {
   it("잠금 표시는 요금제 표에서 만든다", () => {
     expect(perkLabel("cards")).toBe("유료 전용");
     expect(perkLabel("research")).toBe("프로·울트라 전용");
-    // 손님 화면 이름 = 인스타 카드배너 (2026-11-28 대표 "카드뉴스랑 같은 거야, 하나로")
-    expect(perkLockedMessage("cards")).toBe("인스타 카드배너는 유료 전용이에요.");
+    // 손님 화면 이름 = 카드뉴스 (2026-11-28 대표 "카드뉴스랑 같은 거야, 하나로" → 2026-12-01 대표 "카드뉴스가 더 맞아")
+    expect(perkLockedMessage("cards")).toBe("카드뉴스는 유료 전용이에요.");
     expect(perkLockedMessage("blog")).toBe("블로그 글은 프로·울트라 전용이에요.");
     expect(perkLabel("blogPhotos")).toBe("유료 전용");
     expect(perkLockedMessage("blogPhotos")).toBe("블로그 사진은 유료 전용이에요.");

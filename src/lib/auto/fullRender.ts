@@ -12,7 +12,7 @@ import { CARD_LOOKS, FULL_LOOKS, PHOTO_LOOKS, TECH_LOOKS, type DraftLayout, type
 import { webEventById } from "@/components/auto-banner/webEvents";
 import { WEB_PHOTO_ONLY, isWebLook, roomLine, webDesign, webEventLines, webModel } from "./webBanner";
 import { webGoodsKind } from "@/components/auto-banner/webGoods";
-import { cardDesign, isCardLook } from "./cardLooks";
+import { cardDesign, cardOpening, isCardLook } from "./cardLooks";
 import { FOOD_ONLY_ORDERED, FOOD_PHOTO_ONLY, fitnessKind, foodRealLines, industryLines, industryHasPerson, plainFoodSubject } from "./industryDesign";
 import { OWN_FRAMING, PROMO_LOOKS, WORD_LOOKS, isReferenceLook, referenceDesign, referenceGrain, type GridItem } from "./referenceLooks";
 import type { IndustryId } from "@/components/auto-banner/brief";
@@ -503,8 +503,9 @@ function freePrompt(input: FullPromptInput, look: FullLook, q: (t: string) => st
   // 영어 한 단어: 매거진 커버 = 배경 큰 글자, 레트로 = 제목 아래 작은 영어 (분석의 copy.word)
   const bigWord = WORD_LOOKS.has(look) ? (input.bigWord ?? "").replace(/[^A-Za-z]/g, "").toUpperCase().slice(0, 14) : "";
   const english = TECH_ENGLISH[look] ?? "";
-  const opening =
-    look === "nodraft"
+  const opening = isCardLook(look)
+    ? cardOpening(FORMAT[input.aspect], industry, true, photo)
+    : look === "nodraft"
       ? `Create ${FORMAT[input.aspect]} finished Korean promotional poster image for a ${industry}.`
       : `${photo ? "The first image" : "This image"} is a rough draft of ${FORMAT[input.aspect]} Korean promotional image for a ${industry}. Use it ONLY for its content (which texts, which product); do not copy its layout, fonts, colors, boxes or band.`;
   const sit = input.situation;
@@ -514,7 +515,7 @@ function freePrompt(input: FullPromptInput, look: FullLook, q: (t: string) => st
   const ev = webEventById(sit?.id);
   // 상품 종류 (P-030 레퍼런스 세트): 사장님이 적은 상품 → 넣을 글 → 업종. 3D 혜택 물건은 없앰 — 상품은 늘 실사
   const kind = web ? webGoodsKind(input.subject, input.texts, input.industryId) : undefined;
-  // 인스타 카드배너 새 엔진 (P-030 2단계, 관리자 시험): 카드 짜임이 자리 · 글꼴을 정하고 업종 규칙 · 업종 모델 · 크기 공통 줄은 붙이지 않음 (웹배너와 같게)
+  // 카드뉴스 새 엔진 — 정보형 (2026-12-01 대표, 관리자 시험): 카드 짜임이 자리 · 글꼴을 정하고 업종 규칙 · 업종 모델 · 크기 공통 줄은 붙이지 않음 (웹배너와 같게)
   const card = isCardLook(look);
   // 의료 기법은 상품 주인공이 없다 — 분석이 정한 주인공 설명(의사·환자 장면 등)도 쓰지 않는다
   // 의료 업종이면 기법과 상관없이(미니멀 등) 같은 규칙 (2026-11-22 사용자 결정 11 "AI 로 만든 인물·진료실 사진 막기": 한빛 내과 미니멀 결과에 AI 의사·진료실)

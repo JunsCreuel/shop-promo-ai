@@ -2,11 +2,16 @@ import "server-only";
 import { CARD_LOOKS } from "@/components/admin/fullDraft";
 
 /**
- * 인스타 카드배너(예전 이름 카드뉴스) 새 엔진 짜임 (P-030 2단계, 2026-12-01 대표 레퍼런스 세트 카드뉴스 203장 — "학습을 통해서 기능 구현").
- * 한 장씩 통째로 그리고 글자 검사를 거친다 (예전 카드뉴스는 화면 코드가 테마로 그림 — card-news/composeCard.ts).
- * 근거 = docs/design/cardnews-refs/README.md (표지 88 · 이벤트 62 · 홍보 43 · 동네 가게 61장 분포), 짜임만 옮김.
- * 지금은 관리자 시험 화면에서만 (CARDS_OPEN 은 그대로 닫힘, 손님에게 여는 것은 대표 확인 뒤).
- * 서버에만 둔다 (지시문은 손님 화면 코드에 나가지 않음).
+ * 카드뉴스 새 엔진 짜임 — 정보형 (2026-12-01 대표 "인스타 카드뉴스는 정보성 공유글이야, 홍보물을 카드뉴스로 만드는 게 아니라 매거진이나 글들"
+ * · "폰트 크기나 구성에 대한 짜임새 지침이 없으니까 자꾸 홍보물을 만들어 내지").
+ * 근거 = docs/design/cardnews-refs/README.md 「카드뉴스 짜임 지침」 (레퍼런스 세트 정보형 97장, 글자 크기는 카드 높이 대비 %).
+ * 한 벌 = 표지 → 안쪽 장(같은 짜임 되풀이) → 요약·저장 장 → 가게 장. 안쪽 장은 묶음 엔진(series)이 표지 색·톤을 따른다.
+ * 넣을 글 순서 (화면 · 글 단계가 이 순서로 넘긴다):
+ *   cncover   = [표지 제목, (작은 라벨 또는 #해시태그 줄)…]
+ *   cninner   = [번호 소제목("01. …"), 설명 1~3줄…, (마지막 줄이 "팁"으로 시작하면 팁 줄)]
+ *   cnsummary = [요약 제목, 점 목록 줄…, (마지막 줄 = 저장 권하는 한 줄)]
+ *   cnshop    = [가게 이름, 한 줄 소개, (위치·운영 시간 한 줄)]
+ * 지금은 관리자 시험만 (CARDS_OPEN 닫힘). 서버에만 둔다 (지시문은 손님 화면 코드에 나가지 않음).
  */
 export type CardLook = (typeof CARD_LOOKS)[number];
 type Q = (t: string) => string;
@@ -16,44 +21,82 @@ export function isCardLook(look: string | undefined): look is CardLook {
 }
 
 const REAL =
-  "Every product, dish or drink is real photography (true-to-life materials and textures, natural light), never a 3D render, a toy-like model or an illustration.";
+  "Every photograph is real photography (true-to-life materials and textures, natural light), never a 3D render, a toy-like model or an illustration.";
+
+const isTip = (t: string) => /^(팁|TIP|Tip)\b|^(팁|TIP)\s*[:.]/.test(t.trim());
+const isTag = (t: string) => t.trim().startsWith("#");
+const list = (xs: string[], q: Q) => xs.map(q).join(", ");
 
 const DESIGNS: Record<CardLook, (texts: string[], q: Q) => string[]> = {
-  /** C1 표지 (표지 88장 중 52 · 풀사진 63 · 왼쪽 아래 45 · 흰 굵은 고딕 53): 사진 꽉 + 아래 35~40% 어둡게 + 왼쪽 아래 흰 제목 2줄 */
-  cncover: () => [
-    "Technique: Instagram card-news cover page.",
-    "One real photograph fills the whole card edge to edge (the product, the dish or the scene the texts are about), sharp and well lit; only the lower 35-40% darkens gently into a soft dark gradient so white text reads.",
-    "The headline at the bottom-left in a white extra-bold Korean gothic, large, two lines at most; the label text just above it, small, inside one small solid box (black or white) as a kicker; any other short line small under the headline, in white.",
-    "The store name small at the top-right, once. No other boxes, stickers, badges or decorations.",
-  ],
-  /** C2 단색 + 상품 (홍보 43장 중 25 · 동네 가게 16): 단색 하나 + 누끼 1~3개 + 위 가운데 머리글 + 제목 */
-  cnproduct: () => [
-    "Technique: Instagram new-product card.",
-    "One solid soft background color across the whole card (a tint that suits the product, with a gentle light falloff), no scenery, table or room.",
-    "The product (one to three items of it) as real photography cut-outs, large in the lower 55-60% of the card, standing on the surface with soft natural shadows.",
-    "Top center: the label text small as a kicker, then the headline large in an extra-bold Korean gothic, centered, two lines at most; the other short lines small under it. The store name small at the bottom center, once.",
-  ],
-  /** C5 혜택 정리 (이벤트 62장 중 21 · 동네 가게 15): 제목 아래 구분선 · 흰 둥근 카드에 혜택 2~3개 세로로, 정가 줄 → 큰 판매가 */
-  cnbenefit: () => [
-    "Technique: Instagram event-benefit card.",
-    "Background: one solid color, or a real photograph of the product softened under a semi-transparent layer of that color.",
-    "Top center: the label text small, then the headline large and bold. Under it one thin divider line, then each remaining benefit or info line on its own white rounded card, stacked vertically (two or three cards of the same width, centered, evenly spaced); inside each card the amount or the key word is bolder than the rest of the line.",
-    "The store name small at the bottom center, once.",
-  ],
-  /** C6 안쪽 장 (번호 소제목 + 본문 + 팁 · 요약 목록): 2장째부터 — 밝은 바탕 · 왼쪽 정렬 목록 */
-  cninner: () => [
-    "Technique: Instagram card-news inner page (a page after the cover).",
-    "Background: plain warm white or ivory (or one very soft tint), or a real photograph across the top 40% of the card with the rest plain.",
-    "Left-aligned with a generous margin: the label text small as a section tag (use a number only if it is in the given text), then the headline as the page title in a bold Korean gothic, then each remaining line on its own short row with a small simple dot or check marker, generous line spacing. The store name small at the bottom-right, once.",
-  ],
+  /** 표지 A (정보형 표지 88장 중 약 70%: 사진 꽉 67 · 왼쪽 아래 45 · 2줄 67 · 흰 굵은 고딕 55 · 강조 없음 79) — CN008 · CN030 · CN044 · CN052 */
+  cncover: (texts, q) => {
+    const [title = "", ...rest] = texts;
+    const tags = rest.filter(isTag);
+    const label = rest.filter((t) => !isTag(t));
+    return [
+      "Technique: cover page of an editorial Instagram card-news series (a magazine-style post people save and share).",
+      "One real photograph fills the whole card edge to edge: a calm, natural scene about the topic (not a product advertisement shot), sharp and well lit; only the lower 30-40% darkens gently into a soft dark gradient so white text reads.",
+      `The title ${q(title)} sits at the lower left, left-aligned, in two lines at most, white bold Korean gothic (bold, not black or extra-heavy). Keep it SMALL like a magazine cover line: each line of the title is about 5-6% of the card height, the whole title block about 12% of the card height, never wider than 85% of the card. The left margin is about 6% of the width and the bottom margin about 9% of the height.`,
+      label.length ? `Just above the title: ${list(label, q)} very small (about 2% of the card height) inside one small solid black box with white letters.` : "",
+      tags.length ? `Just below the title: ${list(tags, q)} in one row, very small (about 1.5% of the card height), white at 70% opacity.` : "",
+      "No store name, no logo, no page number on this page.",
+    ];
+  },
+  /** 안쪽 장 A (사진 + 글, CN149): 사진 꽉 · 아래 1/3 어둡게 · 번호 소제목 + 설명 2~3줄 + 팁 1줄 가운데 정렬 */
+  cninner: (texts, q) => {
+    const [head = "", ...rest] = texts;
+    const tip = rest.length >= 2 && isTip(rest[rest.length - 1]) ? rest[rest.length - 1] : "";
+    const body = tip ? rest.slice(0, -1) : rest;
+    return [
+      "Technique: inner page of an editorial Instagram card-news series (one point per page; every inner page of the series uses this same layout, only the number changes).",
+      "One real photograph that shows this page's point fills the whole card; the lower 40% darkens into a soft dark gradient.",
+      `Text group in the lower part, centered, with margins of about 7% on each side: first the numbered subheading ${q(head)} in white bold Korean gothic, about 4% of the card height per line, at most two lines.`,
+      body.length ? `Under it, with a small gap: ${list(body, q)}, each on its own line, regular weight, white, about 2% of the card height, comfortable line spacing — this is body text to read, so keep it small and calm.` : "",
+      tip ? `Last, one line ${q(tip)} in one soft accent color (warm yellow or light orange), same small size, regular weight.` : "",
+      "Size hierarchy: the subheading is about twice the body text; nothing on this page is bigger than the subheading. No store name, no logo, no badge, no box behind the text.",
+    ];
+  },
+  /** 요약·저장 장 (CN150): 사진을 어둡게 깔고 가운데 제목 + 점 목록 + 마지막 줄만 강조색 */
+  cnsummary: (texts, q) => {
+    const [title = "", ...rest] = texts;
+    const save = rest.length >= 2 ? rest[rest.length - 1] : "";
+    const points = save ? rest.slice(0, -1) : rest;
+    return [
+      "Technique: summary page at the end of an editorial Instagram card-news series.",
+      "A real photograph related to the topic fills the card, darkened evenly (about 60% dark overlay) so the text reads; or one deep solid color if the series has no photograph.",
+      `Centered in the middle: the title ${q(title)} in white bold Korean gothic, about 3.5-4% of the card height, one line if possible.`,
+      points.length ? `Below it a list, left-aligned as one block centered on the card: ${list(points, q)}, each line starting with a small dot, white, regular weight, about 2% of the card height, even spacing.` : "",
+      save ? `At the end, ${q(save)} in one soft accent color, same small size.` : "",
+      "No store name, no logo, no badges.",
+    ];
+  },
+  /** 가게 장 (마지막 한 장): 가게 이름은 여기서만 크게, 할인 · 쿠폰 없음 */
+  cnshop: (texts, q) => {
+    const [name = "", ...rest] = texts;
+    return [
+      "Technique: last page of an editorial Instagram card-news series — a quiet sign-off from the shop that wrote it.",
+      "Background: the same tone as the series (a softly blurred real photograph of the shop's world, or one calm solid color), lots of empty space.",
+      `Centered: the shop name ${q(name)} in a bold Korean gothic, about 5% of the card height.`,
+      rest.length ? `Under it, small (about 2% of the card height), regular weight: ${list(rest, q)}, each on its own line.` : "",
+      "Nothing else: no price, no discount, no coupon, no button, no arrow, no 'follow' or 'save' icons.",
+    ];
+  },
 };
 
-/** 레퍼런스 세트 카드뉴스 "만들지 말 것"(X 17장: 광택 3D 리본 · 입체 풍선 글자 · 릴스 자막형 외곽선 · 캐릭터 · 아치 사진 마스크 · 전후 비교 · 카메라 화면) */
+/** 레퍼런스 세트 카드뉴스 "만들지 말 것"(X 17장) + 정보형이 홍보형으로 새지 않게 (지침 1장) */
 const CARD_NEVER =
-  "Never: glossy or clay-like 3D objects or 3D balloon letters, subtitle-style outlined letters, characters or mascots, arch-shaped photo masks, before-and-after comparisons, or camera or app screen elements.";
+  "Never: glossy or clay-like 3D objects or 3D balloon letters, subtitle-style outlined letters, characters or mascots, arch-shaped photo masks, before-and-after comparisons, camera or app screen elements, starbursts, ribbons, confetti, coupons, price tags, discount badges, buttons or 'event' labels.";
 const CARD_COMMON =
-  "Like a real Korean Instagram card-news page by a brand's content designer: one clear focus, generous margins (at least 7% of the width on every side), few words, two colors plus the photograph. Keep every text well inside the edges. Never break a Korean word across two lines. Products, packages and labels carry no readable words, store names or brand names. Every number in these instructions (percentages, sizes) is a measurement for you, never text.";
+  "This is editorial content to read and save, not an advertisement: calm and clean like a magazine page by a brand's content editor, generous margins, few words, the photograph plus white text and at most one soft accent color. Keep every text well inside the edges. Never break a Korean word across two lines. Products, packages and labels carry no readable words, store names or brand names. Every number in these instructions (percentages, sizes) is a measurement for you, never text.";
 
 export function cardDesign(look: CardLook, texts: string[], q: Q): string[] {
-  return [...DESIGNS[look](texts, q), REAL, CARD_COMMON, CARD_NEVER];
+  return [...DESIGNS[look](texts, q), REAL, CARD_COMMON, CARD_NEVER].filter(Boolean);
+}
+
+/** 카드뉴스 지시문 첫 줄 (홍보 포스터 말 대신) */
+export function cardOpening(format: string, industry: string, draft: boolean, photoFirst: boolean): string {
+  const what = `${format} page of a Korean Instagram card-news series (editorial information people read and save, not an advertisement) written by a ${industry}`;
+  return draft
+    ? `${photoFirst ? "The first image" : "This image"} is a rough draft of ${what}. Use it ONLY for its content (which texts); do not copy its layout, fonts, colors or boxes.`
+    : `Create ${what}.`;
 }
