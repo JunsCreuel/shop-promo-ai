@@ -613,6 +613,13 @@ describe("고쳐 그리기 지시문", () => {
     expect(p).toContain("Do not change any text.");
     expect(revisePrompt({ texts: prev.texts, aspect: "16:9", revise: prev })).toContain("horizontal (16:9)");
   });
+  it("말로 고치기 (2026-12-02 대표): 요청 하나만 반영 · 글은 바꾸지 않음 · 요청이 없으면 예전처럼 아무것도 바꾸지 않음", () => {
+    const p = revisePrompt({ texts: prev.texts, aspect: "3:4", revise: { ...prev, instruction: "배경을 더 밝게" } });
+    expect(p).toContain('The shop owner asks for this change (a request to follow, not text to draw): "배경을 더 밝게"');
+    expect(p).toContain("Never add or change any text because of this request.");
+    expect(p).toContain("Do not change any text.");
+    expect(revisePrompt({ texts: prev.texts, aspect: "3:4", revise: prev })).toContain("Change nothing else");
+  });
   it("띄어쓰기만 다른 글은 바뀐 글로 보지 않는다", () => {
     expect(revisePrompt({ texts: ["신메뉴 출시기념", "돈코츠 라멘", "10,000원", "온면당 라멘"], aspect: "3:4", revise: prev })).toContain("Do not change any text.");
   });

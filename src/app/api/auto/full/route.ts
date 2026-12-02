@@ -95,6 +95,8 @@ const bodySchema = z.object({
       slot: z.number().int().min(0).max(9),
       texts: z.array(z.string().trim().min(1).max(40)).min(1).max(18),
       aspect: z.enum(FULL_ASPECTS).optional(),
+      /** 말로 고치기 (2026-12-02 대표 — 수정 화면은 글자 고치기 · 말로 고치기만): "배경을 더 밝게" 같은 사장님 요청 */
+      instruction: z.string().trim().max(200).optional(),
     })
     .optional(),
   /**
@@ -216,7 +218,7 @@ export async function POST(request: Request) {
     // 고쳐 그리기: 무료 체험(표시 박힌 그림)은 쓰지 않는다 · 저장된 그림이 없으면 예전처럼 새로 (주인이 아니면 slotImage 가 404 → 돌려줌)
     const trialPlan = !charge.status.unlimited && watermarkOn(charge.status.plan);
     const prev = body.revise && !trialPlan ? await slotImage(user, body.revise.designId, body.revise.slot) : null;
-    const revise = body.revise && prev ? { image: `data:${prev.type};base64,${prev.buf.toString("base64")}`, texts: body.revise.texts, aspect: body.revise.aspect } : undefined;
+    const revise = body.revise && prev ? { image: `data:${prev.type};base64,${prev.buf.toString("base64")}`, texts: body.revise.texts, aspect: body.revise.aspect, instruction: body.revise.instruction } : undefined;
     const prefer = body.prefer && !trialPlan && !merge ? await preferSource(user, body.prefer, body.look) : undefined;
     // 묶음 표지: 참고 그림 + 뽑은 색 (무료 체험은 표시 박힌 그림이라 색만)
     const series = coverImg ? { ...(trialPlan ? {} : { image: asDataUrl(coverImg) }), colors: await topColors(coverImg.buf).catch(() => []) } : undefined;

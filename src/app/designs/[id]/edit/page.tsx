@@ -11,6 +11,9 @@ import { copyMatchesSlot } from "@/lib/designs/slotEdit";
 
 export const metadata: Metadata = { title: "디자인 수정" };
 
+/** 새 홍보물은 나누기 편집기 대신 결과 화면 수정(글자 고치기 · 말로 고치기)으로 (2026-12-02 대표). 되돌리려면 false */
+const EDIT_TOOLS_ONLY = true;
+
 /**
  * 수정 모드 ( /designs/{id}/edit?slot=… ) — P-025 2026-11-29 대표 "수정 모드로 통합해": 예전 "무엇을 고칠까요?" 다섯 갈래 대신 곧장 편집기 하나.
  * - 새 홍보물이 아니면 그 디자인을 편집기로 (비용 없음)
@@ -30,6 +33,8 @@ export default async function DesignEditPage({ params, searchParams }: PageProps
   if (d.mode === "cards") redirect(`/create/cards?d=${d.id}`);
   if (d.mode === "blog") redirect(`/create/blog?d=${d.id}`);
   if (d.mode !== "full") redirect(`/banner?d=${d.id}${toolQ}`);
+  // 새 홍보물의 수정 = 결과 화면의 글자 고치기 · 말로 고치기 (2026-12-02 대표 "누끼 · 위치 · 지우기 · 크기 변경 · 사진 추가 다 빼") — 예전 나누기 편집기로 보내지 않음
+  if (EDIT_TOOLS_ONLY) redirect(`/designs/${d.id}${typeof slot === "string" ? `?slot=${encodeURIComponent(slot)}` : ""}`);
   const full = (d.meta as { full?: { edits?: unknown; edited?: unknown; aspect?: unknown } } | undefined)?.full ?? {};
   const pages = d.pages?.length ? d.pages : [{ background: d.background, layers: d.layers }];
   const own = (src: unknown) => (typeof src === "string" && src.startsWith(`/api/designs/${d.id}/asset/`) ? src : null);

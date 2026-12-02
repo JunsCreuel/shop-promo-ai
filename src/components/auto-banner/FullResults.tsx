@@ -1,15 +1,12 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { useRouter } from "next/navigation";
 import type { DraftAspect, DraftInput } from "@/components/admin/fullDraft";
 import { pingFunnel } from "@/components/funnel/ping";
 import { useSaveFiles } from "@/components/ui/saveFiles";
-import { LOOK_FAMILY, LOOK_INFO, type Contact, type CustomerLook, type GridCell } from "./fullEngine";
+import { LOOK_INFO, type Contact, type CustomerLook, type GridCell } from "./fullEngine";
 import { saveDesign } from "./designsClient";
 import { firstShown, fullDesignPayload } from "./fullSave";
-import { CLEAN_SPLIT_ON, editPayload, type SplitResultLike } from "./splitEdit";
-import { elapsedLabel } from "./makeSteps";
 import type { IndustryId } from "./brief";
 import { blobFrom } from "@/lib/blobFrom";
 import { fullRenderBody } from "./fullBody";
@@ -154,9 +151,6 @@ export function FullResults({ job, saved, unlimited = false, onCredits, onSaved,
   }, [slots]);
   const [chosen, setPicked] = useState<number | null>(null);
 
-  // 수정 (2026-11-19 손님 화면 "수정" 버튼, 사용자 선택 100크레딧): 고른 장을 원본 크기로 나눠 편집기로 연다.
-  // 한 번 연 장은 저장된 편집 디자인을 바로 연다 (다시 나누지 않음). 나눈 뒤 저장만 실패하면 다시 눌렀을 때 나눈 것을 다시 쓴다 (크레딧 두 번 안 씀)
-  const router = useRouter();
   const edits = useRef<(string | null)[]>(job.edits ? [...job.edits] : []);
   // 칸마다 그린 글 (P-018 C13 고쳐 그리기)
   const drawnTexts = useRef<(string[] | null)[]>(job.drawn ? [...job.drawn] : []);
@@ -170,66 +164,13 @@ export function FullResults({ job, saved, unlimited = false, onCredits, onSaved,
     editedRef.current = next;
     setEditedState(next);
   };
-  // 수정 1번을 이미 받은 칸 (서버 장부와 같게, 버튼 꼬리 "수정 1번 사용"을 붙일지만 정함 — 빼는 건 서버가 정한다)
-  // 그리는 중에 읽으므로 상태로 (ref 를 그리는 중에 읽지 않게)
-  const [opened, setOpened] = useState(() => new Set<number>([...(job.splitPaid ?? []), ...(job.edits ?? []).flatMap((e, i) => (e ? [i] : []))]));
-  const markOpened = (i: number) => setOpened((s) => (s.has(i) ? s : new Set(s).add(i)));
-  const splitCache = useRef<Record<number, SplitResultLike>>({});
-  const [editing, setEditing] = useState<{ i: number; at: number } | null>(null);
+  // 예전 수정 화면(누끼 나누기 편집기)은 결과 화면에서 빼고 글자 고치기 · 말로 고치기로 바꿈 (2026-12-02 대표 "필요없는 거 다 빼")
   const [editMsg, setEditMsg] = useState<string | null>(null);
-  const [now, setNow] = useState(() => Date.now());
-  useEffect(() => {
-    if (!editing) return;
-    const t = window.setInterval(() => setNow(Date.now()), 1000);
-    return () => window.clearInterval(t);
-  }, [editing]);
-
-  async function openEdit(i: number) {
-    const s = slots[i];
-    if (!s?.image || editing) return;
-    setEditing({ i, at: Date.now() });
-    setNow(Date.now());
-    setEditMsg(null);
-    try {
-      // 그 칸이 내 디자인에 저장되면 서버가 저장된 시안을 나눠 사본을 만들고 원본에 적는다 — 칸마다 한 번만 받는다 (P-016 구조 4 · P-018 A2·C15)
-      await queue.current;
-      const cur = slotsRef.current[i];
-      if (designId.current && cur?.image?.startsWith(`/api/designs/${designId.current}/asset/`)) {
-        const res = await fetch(`/api/designs/${designId.current}/edit`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ slot: i }) });
-        const data = (await res.json().catch(() => null)) as { ok?: boolean; id?: string; message?: string; credits?: number | null } | null;
-        if (data && "credits" in data) onCredits?.(data.credits ?? null);
-        if (!res.ok || !data?.ok || !data.id) return setEditMsg(data?.message ?? "수정 화면을 준비하지 못했어요.");
-        markOpened(i);
-        edits.current[i] = data.id;
-        return router.push(`/banner?d=${data.id}`);
-      }
-      // 아직 저장 전인 그림을 한 번 연 칸은 그 사본을 그대로
-      const known = edits.current[i];
-      if (known) return router.push(`/banner?d=${known}`);
-      // 아직 저장 전인 그림 (예전 방식): 화면이 그림을 보내 나누고 사본을 저장한다 — 매번 1번
-      let split = splitCache.current[i];
-      if (!split) {
-        // 사진 먼저 + 사진 디자인(고른 사진이 그대로 장면) → 물건 층은 글자 없는 그 사진에서 오린다 (2026-11-25 수정 화면 깨끗한 음식 층)
-        const photo = CLEAN_SPLIT_ON && job.photoScene && job.photo && LOOK_FAMILY[s.look] === "photo" ? job.photo : undefined;
-        const res = await fetch("/api/auto/split", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ image: await blobToDataUrl(await blobFrom(cur?.image ?? s.image)), ...(photo ? { photo } : {}) }) });
-        const data = (await res.json().catch(() => null)) as (SplitResultLike & { ok?: boolean; message?: string; credits?: number | null }) | null;
-        if (data && "credits" in data) onCredits?.(data.credits ?? null);
-        if (!res.ok || !data?.ok) return setEditMsg(data?.message ?? "수정 화면을 준비하지 못했어요.");
-        split = splitCache.current[i] = { w: data.w, h: data.h, plate: data.plate, layers: data.layers };
-      }
-      const saved = await saveDesign(null, editPayload(split, job.shopName, designId.current ? { designId: designId.current, slot: i } : null));
-      if (!saved) return setEditMsg("수정 화면을 저장하지 못했어요. 다시 눌러 주세요.");
-      edits.current[i] = saved.id;
-      markOpened(i);
-      persist();
-      await queue.current;
-      router.push(`/banner?d=${saved.id}`);
-    } catch {
-      setEditMsg("연결이 끊겼어요.");
-    } finally {
-      setEditing(null);
-    }
-  }
+  const [now] = useState(() => Date.now());
+  // 수정 = 글자 고치기 · 말로 고치기 (2026-12-02 대표)
+  const [fix, setFix] = useState<"text" | "talk" | null>(null);
+  const [fixLines, setFixLines] = useState<string[]>([]);
+  const [talk, setTalk] = useState("");
   const { save, retry } = useSaveFiles();
   const live = useRef(job.id);
   const drafts = useRef<Record<number, string>>({});
@@ -252,7 +193,7 @@ export function FullResults({ job, saved, unlimited = false, onCredits, onSaved,
    */
   /** revise = 그 칸의 지금 그림을 고쳐 그린다 (글 고치기, P-018 C13). 새 시안 · 다른 시안 · 이 시안 다시 만들기는 새로 그린다 */
   /** prefer = "다른 시안" 그리기가 고른 시안의 배경·색을 따름 (P-024 2장) */
-  async function draw(i: number, look: CustomerLook, first = false, useTicket = true, pay = false, revise?: { texts: string[] }, prefer?: { designId: string; slot: number; aspects: ("bg" | "color")[] }) {
+  async function draw(i: number, look: CustomerLook, first = false, useTicket = true, pay = false, revise?: { texts: string[]; next?: string[]; instruction?: string }, prefer?: { designId: string; slot: number; aspects: ("bg" | "color")[] }) {
     // 칸 상태만 바꾸고 합친 칸 표시는 그대로 둔다
     const put = (next: Omit<Slot, "merged">) => setSlots((s) => s.map((x, j) => (j === i ? { ...next, ...(x.merged ? { merged: x.merged } : {}) } : x)));
     if (!first) put({ look, status: "loading" });
@@ -266,10 +207,12 @@ export function FullResults({ job, saved, unlimited = false, onCredits, onSaved,
       drafts.current[i] = sketch;
       const ticketOnly = useTicket && !pay && !unlimited;
       // 고쳐 그리기는 내 디자인에 저장된 그 칸 그림을 서버가 읽는다 (그림은 보내지 않음)
-      const rev = revise && designId.current ? { revise: { designId: designId.current, slot: i, texts: revise.texts.slice(0, 18), aspect: job.aspect } } : {};
+      const rev = revise && designId.current ? { revise: { designId: designId.current, slot: i, texts: revise.texts.slice(0, 18), aspect: job.aspect, ...(revise.instruction ? { instruction: revise.instruction.slice(0, 200) } : {}) } } : {};
+      // 글자 고치기 (2026-12-02): 새 글 = 사장님이 고친 줄 (밑그림 글 대신), 한 번만 나올 줄도 그 안에서만
+      const nextCore = revise?.next?.length ? { ...core, texts: revise.next.slice(0, 18), once: Array.isArray(core.once) ? (core.once as string[]).filter((t) => revise.next!.includes(t)) : core.once } : core;
       // 합친 칸은 그리기(처음 · 다시 만들기 · 떨어진 칸)마다 같은 두 칸을 서버가 읽어 다시 합친다 (글 고치기는 이 칸 그림을 고쳐 그림)
       const mergeBody = merging && !revise && designId.current ? { merge: { designId: designId.current, bgSlot: merging.bg, textSlot: merging.text } } : {};
-      const body = JSON.stringify({ ticket: useTicket ? (job.ticket ?? undefined) : undefined, ...(ticketOnly ? { ticketOnly: true } : {}), ...core, ...rev, ...mergeBody, ...(prefer ? { prefer } : {}) });
+      const body = JSON.stringify({ ticket: useTicket ? (job.ticket ?? undefined) : undefined, ...(ticketOnly ? { ticketOnly: true } : {}), ...nextCore, ...rev, ...mergeBody, ...(prefer ? { prefer } : {}) });
       const send = () => fetch("/api/auto/full", { method: "POST", headers: { "content-type": "application/json" }, body });
       let res = await send();
       let data = (await res.json().catch(() => null)) as { ok?: boolean; image?: string; message?: string; reasons?: string[]; credits?: number | null; rendersLeft?: number | null } | null;
@@ -296,11 +239,8 @@ export function FullResults({ job, saved, unlimited = false, onCredits, onSaved,
       }
       put({ look, status: "done", image: data.image });
       while (drawnTexts.current.length <= i) drawnTexts.current.push(null);
-      drawnTexts.current[i] = Array.isArray(core.texts) ? (core.texts as string[]) : null;
-      if (!first && edits.current[i]) {
-        edits.current[i] = null;
-        delete splitCache.current[i];
-      }
+      drawnTexts.current[i] = Array.isArray(nextCore.texts) ? (nextCore.texts as string[]) : null;
+      if (!first && edits.current[i]) edits.current[i] = null;
       // 새 그림이면 예전 그림을 고친 모습은 버린다
       if (!first && editedRef.current[i]) setEdited(i, null);
       persist();
@@ -570,31 +510,77 @@ export function FullResults({ job, saved, unlimited = false, onCredits, onSaved,
       {sel && !allFailed && (
         <section ref={actionsRef} className="space-y-3">
           <p className="text-base font-semibold text-ink">{sel.merged ? "합친 시안" : LOOK_INFO[sel.look].name}</p>
-          {/* 글 고치기는 수정하기(편집기) "글자 수정 · 추가" 안에서 (P-025 2026-11-29 대표 "글 고치기 말고 수정 모드로 통합해") */}
+          {/*
+            수정 = 글자 고치기 · 말로 고치기 둘만 (2026-12-02 대표 "누끼 · 위치 옮기기 · 지우기 · 크기 변경 · 사진 추가 다 빼"):
+            둘 다 그 시안을 고쳐 그린다(revise — 같은 사진 · 색 · 짜임, 글자 검사 다시) · 1번 사용
+          */}
           {ready && view !== null && (
-            <button
-              type="button"
-              onClick={() => {
-                countView(view);
-                // 곧장 편집기 하나로 (P-025 2026-11-29 대표 "수정 모드로 통합해" — 예전 "무엇을 고칠까요?" 다섯 갈래를 거치지 않음). 처음 여는 시안만 수정 1번
-                void openEdit(view);
-              }}
-              disabled={editing !== null || (trial && !opened.has(view))}
-              className="press inline-flex h-12 w-full items-center justify-center gap-2 rounded-btn border border-line bg-white px-4 text-base font-semibold text-ink hover:bg-subtle disabled:text-muted sm:w-auto"
-            >
-              {editing?.i === view ? (
-                <>
-                  <span className="inline-block h-4 w-4 animate-spin rounded-full border-2 border-line border-t-ink" aria-hidden />
-                  {`수정 화면 준비 중 · ${elapsedLabel(now - editing.at)}`}
-                </>
-              ) : opened.has(view) ? (
-                "수정하기"
-              ) : trial ? (
-                "수정하기 · 유료 전용"
-              ) : (
-                `수정하기${tail("수정 1번")}`
+            <div className="flex flex-wrap gap-2">
+              {(["text", "talk"] as const).map((k) => (
+                <button
+                  key={k}
+                  type="button"
+                  onClick={() => {
+                    countView(view);
+                    setFix((f) => (f === k ? null : k));
+                    if (k === "text") setFixLines([...(drawnTexts.current[view] ?? [])]);
+                  }}
+                  aria-expanded={fix === k}
+                  disabled={busy || trial}
+                  className={`press inline-flex h-12 flex-1 items-center justify-center rounded-btn border px-4 text-base font-semibold sm:flex-none ${fix === k ? "border-ink bg-subtle text-ink" : "border-line bg-white text-ink hover:bg-subtle"} disabled:text-muted`}
+                >
+                  {k === "text" ? "글자 고치기" : "말로 고치기"}
+                  {trial ? " · 유료 전용" : ""}
+                </button>
+              ))}
+            </div>
+          )}
+          {ready && view !== null && fix === "text" && (
+            <div className="space-y-2 rounded-card border border-line bg-white p-4">
+              {fixLines.map((t, k) => (
+                <div key={k} className="flex gap-2">
+                  <input className="h-12 min-w-0 flex-1 rounded-btn border border-line px-3 text-base" value={t} maxLength={40} onChange={(e) => setFixLines((xs) => xs.map((x, j) => (j === k ? e.target.value : x)))} aria-label={`${k + 1}째 줄`} />
+                  <button type="button" onClick={() => setFixLines((xs) => xs.filter((_, j) => j !== k))} className="press h-12 w-12 shrink-0 rounded-btn border border-line text-muted hover:border-ink hover:text-ink" aria-label="이 줄 빼기">
+                    ×
+                  </button>
+                </div>
+              ))}
+              {fixLines.length < 18 && (
+                <button type="button" onClick={() => setFixLines((xs) => [...xs, ""])} className="press inline-flex h-10 items-center rounded-btn px-2 text-sm font-semibold text-body hover:text-ink">
+                  + 줄 추가
+                </button>
               )}
-            </button>
+              <button
+                type="button"
+                disabled={busy || !fixLines.some((t) => t.trim())}
+                onClick={() => {
+                  const next = fixLines.map((t) => t.trim()).filter(Boolean);
+                  setFix(null);
+                  void draw(view, sel.look, false, false, true, { texts: drawnTexts.current[view] ?? next, next });
+                }}
+                className="press h-12 w-full rounded-btn bg-ink text-base font-semibold text-white disabled:bg-line"
+              >
+                {`이 글로 다시 그리기${tail("1번")}`}
+              </button>
+            </div>
+          )}
+          {ready && view !== null && fix === "talk" && (
+            <div className="space-y-2 rounded-card border border-line bg-white p-4">
+              <textarea className="min-h-24 w-full rounded-btn border border-line p-3 text-base" value={talk} maxLength={200} onChange={(e) => setTalk(e.target.value)} placeholder="예) 배경을 더 밝게, 가격 글씨를 더 크게" aria-label="말로 고치기" />
+              <button
+                type="button"
+                disabled={busy || !talk.trim()}
+                onClick={() => {
+                  const texts = drawnTexts.current[view] ?? [];
+                  setFix(null);
+                  void draw(view, sel.look, false, false, true, { texts, next: texts.length ? texts : undefined, instruction: talk.trim() });
+                  setTalk("");
+                }}
+                className="press h-12 w-full rounded-btn bg-ink text-base font-semibold text-white disabled:bg-line"
+              >
+                {`이렇게 다시 그리기${tail("1번")}`}
+              </button>
+            </div>
           )}
           {editMsg && (
             <p className="text-sm text-danger" role="alert">
@@ -667,14 +653,6 @@ function MixChip({ on, disabled = false, onClick, label, children }: { on: boole
   );
 }
 
-function blobToDataUrl(b: Blob): Promise<string> {
-  return new Promise((resolve, reject) => {
-    const r = new FileReader();
-    r.onload = () => resolve(String(r.result));
-    r.onerror = () => reject(new Error("read"));
-    r.readAsDataURL(b);
-  });
-}
 
 /** 내 디자인 목록용 작은 그림 (긴 변 360px JPEG) */
 async function thumbOf(src: string): Promise<string> {

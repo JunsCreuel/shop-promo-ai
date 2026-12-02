@@ -816,7 +816,8 @@ async function upload(dataUrl: string): Promise<string> {
  * 고쳐 그리기 (2026-11-28 P-018 C13, 팀장 점검 "글 고치기 · 이 크기로 다시 그리기가 장면·글꼴·배치를 다 바꿈 — 가격만 바꾼 사장님은 그림이 바뀌었다고 느낌"):
  * 그 시안의 예전 완성 그림과 그때 넣은 글. 있으면 새 밑그림 대신 예전 그림을 고친다 (그림 모델 요금은 결과 한 장 기준이라 원가 같음).
  */
-export type Revise = { image: string; texts: string[]; aspect?: FullAspect };
+/** instruction = 말로 고치기 (2026-12-02 대표 — 수정 화면은 글자 고치기 · 말로 고치기만) */
+export type Revise = { image: string; texts: string[]; aspect?: FullAspect; instruction?: string };
 
 /** 고쳐 그리기 지시문 (순수 계산): 다시 디자인하지 않고 바뀐 글 · 비율만 바꾼다. 글자 검사는 새 글로 그대로 */
 export function revisePrompt(input: { texts: string[]; aspect: FullAspect; price?: string; was?: string; revise: Revise }): string {
@@ -841,7 +842,10 @@ export function revisePrompt(input: { texts: string[]; aspect: FullAspect; price
     `The poster must contain these texts, each exactly once, with every Korean letter and number EXACTLY as given: ${input.texts.map(q).join(", ")}. Never print any other text or phrase twice.`,
     price ? `${q(price)} is the price.${was ? ` ${q(was)} is the original price, shown smaller with a strike-through line; never draw a line through ${q(price)}. ${STRIKE_RULE}` : " There is no original price: no strike-through line anywhere and no second price."}` : "",
     NO_OWN_COPY,
-    "Change nothing else: do not add, remove or move any object, food, person or decoration, and add no other words, numbers, logos or watermarks.",
+    // 말로 고치기: 사장님 요청 하나만 반영하고 나머지는 그대로 (글은 위 목록 그대로 — 글자 검사가 다시 본다)
+    input.revise.instruction?.trim()
+      ? `The shop owner asks for this change (a request to follow, not text to draw): ${q(input.revise.instruction.trim().slice(0, 200))}. Make exactly that change; keep everything the request does not mention as it is. Never add or change any text because of this request.`
+      : "Change nothing else: do not add, remove or move any object, food, person or decoration, and add no other words, numbers, logos or watermarks.",
   ]
     .filter(Boolean)
     .join("\n");
