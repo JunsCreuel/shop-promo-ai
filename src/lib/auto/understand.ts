@@ -82,8 +82,9 @@ const SYSTEM = `당신은 동네 가게 홍보물 주문서를 채우는 사람�
 - <order> 는 지금까지 들어간 주문서입니다. "지금 뭐 들어가 있어요?" 같은 질문은 question 으로 보고 <order> 로 답합니다.
 - answers: <ask> 질문에 대한 답이면 true. <ask> 와 상관없이 이미 들어간 값을 바꾸라는 말이면(예: 가게 이름을 묻는데 "가격 9500원으로 바꿔 줘") false 이고, 그 값은 changes 에 넣습니다.
 - changes: <order> 에 이미 있는 값을 사장님이 분명히 바꾸라고 한 것만 넣습니다. 새로 처음 알려 준 값은 위 칸(shopName · price 등)에 넣습니다. 가격은 숫자만.
-- make: 지금 바로 만들어 달라는 말이면 true. 망설이거나 묻는 말이면 false.
-- 바꿨다고 말하는 것은 changes 에 넣은 것만입니다.`;
+- make: 글 어디에든 지금 바로 만들어 달라는 말(만들어 줘 · 이대로 해 줘 · 진행해 · 바로 만들어)이 있으면 true 입니다. 값을 바꾸는 말과 같이 있어도 true 입니다(예: "가격 9500원으로 바꿔 주고 바로 만들어 줘" → changes 에 가격, make true). 망설이거나 묻는 말이면 false.
+- 바꿨다고 말하는 것은 changes 에 넣은 것만입니다.
+- reply 에는 answers · changes · make · <ask> · <order> 같은 안쪽 말이나 "질문에 대한 답은 아니라서" 같은 처리 설명을 쓰지 않습니다. 사장님에게 하는 말만 씁니다.`;
 
 export class UnderstandError extends Error {}
 
