@@ -99,7 +99,7 @@ describe("P-029 A 후속 (2026-12-01 운영 시험)", () => {
     expect(contentBubble({ content: "3개월 회원권", skipped: false, autoOn: false, firstWords: req })).toBe(req);
     expect(contentBubble({ content: "", skipped: true, autoOn: true, request: req })).toBe(req);
     expect(contentBubble({ content: "", skipped: true, autoOn: false, webAsk: "배민 배너 만들어 줘" })).toBe("배민 배너 만들어 줘");
-    expect(contentBubble({ content: "", skipped: true, autoOn: false })).toBe("따로 없어요");
+    expect(contentBubble({ content: "", skipped: true, autoOn: false })).toBe("해당 없음");
     expect(contentBubble({ content: "신메뉴 오뎅탕", skipped: false, autoOn: false })).toBe("신메뉴 오뎅탕");
   });
 

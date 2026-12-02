@@ -17,7 +17,7 @@ describe("웹배너 차례", () => {
     expect(chatTurns({ ...base, personal: true }).map((t) => t.id)).toEqual(chatTurns(base).map((t) => t.id));
     const wrote = { ...base, brief: { ...base.brief, content: "겨울 니트 기획전" } };
     expect(at(wrote)).toBe("place");
-    expect(askOf({ id: "place" }, wrote)).toBe("어디에 올리실 거예요?");
+    expect(askOf({ id: "place" }, wrote)).toBe("게시 용도");
     const placed = { ...wrote, brief: { ...wrote.brief, extra: { webPlace: "delivery" } } };
     expect(at(placed)).toBe("item");
     expect(askOf({ id: "item" }, placed)).toBe("어떤 상품을 파세요?");
@@ -43,7 +43,7 @@ describe("웹배너 차례", () => {
 
   it("알릴 내용은 선택 — 따로 없어요로 넘기면 올릴 곳부터", () => {
     expect(at(skip(base, "content"))).toBe("place");
-    expect(askOf({ id: "content" }, { ...base, brief: { ...base.brief, situation: "web-sale" } })).toBe("무엇을 알릴까요?");
+    expect(askOf({ id: "content" }, { ...base, brief: { ...base.brief, situation: "web-sale" } })).toBe("홍보물 직접 제작");
   });
 });
 

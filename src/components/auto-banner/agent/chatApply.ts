@@ -14,7 +14,7 @@ import { amount, cutLine, priceCut } from "../priceCut";
  * 화면(CreateChat)은 이 결과를 주문서에 넣기만 한다 — 판단을 여기 모아 시험으로 지킨다.
  */
 
-/** "알아서 정해 주세요"에서 빈칸을 먼저 채울 사실 (글에 있던 값만) */
+/** "자동 생성"에서 빈칸을 먼저 채울 사실 (글에 있던 값만) */
 export type Facts = { menuName?: string; price?: string; date?: string; benefit?: string; people?: string };
 
 /** 홍보에 어울리는 상품 (잠긴 상품이면 포스터) */
@@ -100,7 +100,7 @@ export type UnderstandPlan = {
   heard: Carry;
   /** 이번에 뒤 칸에 채웠으면 그 결과 (홍보를 모르면 null) */
   merged: { filled: BoundKey[] } | null;
-  /** 홍보물에 넣을 글이 아니라 부탁: web = 웹배너 차례로, auto = 표의 틀로 ("알아서 정해 주세요"와 같은 길) */
+  /** 홍보물에 넣을 글이 아니라 부탁: web = 웹배너 차례로, auto = 표의 틀로 ("자동 생성"와 같은 길) */
   request: "web" | "auto" | null;
   facts?: Facts;
   /** 글에 가게 이름을 적음 (그 이름은 확인을 다시 묻지 않음) */
@@ -114,7 +114,7 @@ export type UnderstandPlan = {
  * firstWords = 부탁 글을 틀로 채워 넣을 글이 바뀌었을 때 손님이 처음 쓴 글.
  */
 export function contentBubble(s: { content: string; skipped: boolean; autoOn: boolean; request?: string; webAsk?: string | null; firstWords?: string | null }): string {
-  if (s.skipped) return s.autoOn ? (s.request ?? "알아서 정해 주세요") : (s.webAsk ?? "따로 없어요");
+  if (s.skipped) return s.autoOn ? (s.request ?? "자동 생성") : (s.webAsk ?? "해당 없음");
   return s.firstWords ?? s.content;
 }
 

@@ -43,7 +43,7 @@ export function SceneLab() {
       if (!res.ok || !data?.ok || !data.image) return setMsg(data?.message ?? "만들지 못했어요.");
       setResult(data.image);
     } catch {
-      setMsg("연결이 끊겼어요.");
+      setMsg("연결이 끊겼습니다. 다시 시도해주세요");
     } finally {
       setBusy(false);
     }

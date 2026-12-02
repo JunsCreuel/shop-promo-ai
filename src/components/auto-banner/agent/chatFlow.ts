@@ -125,7 +125,7 @@ export function askOf(t: Turn, s: ChatState): string {
   }
   switch (t.id) {
     case "content":
-      return !s.web && s.brief.situation && contentOptional(s.brief) ? "더 알릴 내용이 있나요?" : "무엇을 알릴까요?";
+      return !s.web && s.brief.situation && contentOptional(s.brief) ? "더 알릴 내용이 있나요?" : "홍보물 직접 제작";
     case "industry":
       return "어떤 가게인가요?";
     case "situation":
@@ -138,9 +138,9 @@ export function askOf(t: Turn, s: ChatState): string {
       if (s.name.trim() && s.nameOk === false) return `${s.name.trim()} 맞나요?`;
       return s.personal ? "이름이나 활동명은 무엇인가요?" : "가게 이름은 무엇인가요?";
     case "confirm":
-      return "이 내용으로 만들까요?";
+      return "이 내용으로 제작할까요?";
     case "place":
-      return "어디에 올리실 거예요?";
+      return "게시 용도";
     case "item": {
       const item = (s.brief.extra[WEB_KEYS.item] ?? "").trim();
       return item && s.itemOk === false ? `${item} 맞나요?` : "어떤 상품을 파세요?";
@@ -159,7 +159,7 @@ export function askOf(t: Turn, s: ChatState): string {
 /** 업종을 모를 때 첫 차례 예시 (열린 업종 하나씩 — 누르면 업종과 상황이 같이 골라짐) */
 const OPEN_EXAMPLES = ["food-lunch", "cafe-order", "fitness-trial"] as const;
 
-/** 첫 차례 "무엇을 알릴까요?" 아래 예시 줄: 그 업종의 이번 달 추천 상황부터, 예시 글이 있는 상황만 (빈칸 채우기 P-013) */
+/** 첫 차례 "홍보물 직접 제작" 아래 예시 줄: 그 업종의 이번 달 추천 상황부터, 예시 글이 있는 상황만 (빈칸 채우기 P-013) */
 export function exampleRows(industry: IndustryId | "", month: number, max = 3): { situation: Situation; text: string }[] {
   const pool = industry
     ? [...monthPicks(industry, month).map((p) => situationById(p.id)), ...situationsFor(industry)]

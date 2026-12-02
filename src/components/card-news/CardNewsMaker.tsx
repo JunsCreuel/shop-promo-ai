@@ -70,9 +70,9 @@ type Msg = { who: "bot" | "me"; text: string };
 type Ask = (Question & { kind: "q" }) | { kind: "topic" } | { kind: "pages" } | { kind: "start" };
 type Mode = "longer" | "shorter" | "easier";
 const MODES: { id: Mode; label: string }[] = [
-  { id: "longer", label: "더 자세히" },
-  { id: "shorter", label: "더 짧게" },
-  { id: "easier", label: "더 쉽게" },
+  { id: "longer", label: "자세하게" },
+  { id: "shorter", label: "간결하게" },
+  { id: "easier", label: "간단하게" },
 ];
 const NUMBERED = (l: CardLookId) => (INNER_LOOKS as readonly string[]).includes(l);
 const FIXED: readonly CardLookId[] = ["cncover", "cnbigcover", "cnsummary", "cnshop", "cnclose"];
@@ -91,7 +91,7 @@ function renumber(ps: Page[]): Page[] {
 async function post<T>(url: string, body: unknown): Promise<T> {
   const res = await fetch(url, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body) });
   const j = await res.json().catch(() => ({}));
-  if (!res.ok || !j.ok) throw new Error(j.message || "잠시 뒤 다시 눌러 주세요.");
+  if (!res.ok || !j.ok) throw new Error(j.message || "잠시 후 다시 시도해 주세요.");
   return j as T;
 }
 
@@ -188,7 +188,7 @@ export default function CardNewsMaker({ initialTopic = "" }: { initialShop?: str
       setTopics(j.topics);
       if (ask.kind === "start") {
         setAsk({ kind: "topic" });
-        say("bot", "이런 주제는 어때요?");
+        say("bot", "추천 주제");
       }
     } catch (e) {
       fail(e);
@@ -207,7 +207,7 @@ export default function CardNewsMaker({ initialTopic = "" }: { initialShop?: str
 
   function answer(value: string) {
     if (ask.kind !== "q" || !category) return;
-    say("me", value || (ask.photos ? "사진 없어요" : "따로 없어요"));
+    say("me", value || (ask.photos ? "사진 없이 진행" : "해당 없음"));
     const ans = { ...answers, [ask.id]: value };
     setAnswers(ans);
     next(queue, category, topic, ans);
@@ -244,7 +244,7 @@ export default function CardNewsMaker({ initialTopic = "" }: { initialShop?: str
       // 그린 뒤라면 글이 바뀐 장만 다시 그리게 표시
       setShots((s) => (s.length ? nextPages.map((p, i) => (s[i] && JSON.stringify(pages[i]) === JSON.stringify(p) ? s[i] : { status: "wait" })) : s));
       setPages(nextPages);
-      say("bot", j.reply || "고쳤어요.");
+      say("bot", j.reply || "반영 완료");
     } catch (e) {
       fail(e);
     } finally {
@@ -377,7 +377,7 @@ export default function CardNewsMaker({ initialTopic = "" }: { initialShop?: str
 
   const drawn = shots.length > 0;
   const waiting = shots.some((s) => s.status === "wait");
-  const placeholder = ask.kind === "q" ? (ask.placeholder ?? "답을 적어 주세요") : ask.kind === "topic" ? "예) 겨울철 손 건조 관리법" : pages.length ? "예) 3번 장을 체크 목록으로 바꿔 줘" : "예) 성수동 파스타집 다녀온 거 카드뉴스로 만들어 줘";
+  const placeholder = ask.kind === "q" ? (ask.placeholder ?? "답변을 입력해 주세요") : ask.kind === "topic" ? "예) 겨울철 손 건조 관리법" : pages.length ? "예) 3번 장을 체크 목록으로 바꿔 줘" : "예) 성수동 파스타집 다녀온 거 카드뉴스로 만들어 줘";
 
   return (
     <div className="mx-auto flex min-h-full max-w-[760px] flex-col gap-6 px-5 pt-8">
@@ -395,7 +395,7 @@ export default function CardNewsMaker({ initialTopic = "" }: { initialShop?: str
             </p>
           ),
         )}
-        {busy && busy !== "draw" && <p className="text-sm text-muted">PROMO가 생각하는 중…</p>}
+        {busy && busy !== "draw" && <p className="text-sm text-muted">PROMO가 구성하는 중...</p>}
 
         {ask.kind === "start" && !pages.length && !busy && (
           <div className="flex flex-wrap gap-2">
@@ -404,7 +404,7 @@ export default function CardNewsMaker({ initialTopic = "" }: { initialShop?: str
                 {CATEGORY_LABEL[c]}
               </Chip>
             ))}
-            <Chip onClick={() => void suggest("")}>알아서 해 줘</Chip>
+            <Chip onClick={() => void suggest("")}>주제 추천받기</Chip>
           </div>
         )}
         {ask.kind === "topic" && !busy && (
@@ -414,7 +414,7 @@ export default function CardNewsMaker({ initialTopic = "" }: { initialShop?: str
                 {t}
               </Chip>
             ))}
-            {!topics.length && <Chip onClick={() => void suggest(input)}>알아서 골라 주세요</Chip>}
+            {!topics.length && <Chip onClick={() => void suggest(input)}>주제 추천받기</Chip>}
           </div>
         )}
         {ask.kind === "q" && ask.photos && !busy && (
@@ -432,7 +432,7 @@ export default function CardNewsMaker({ initialTopic = "" }: { initialShop?: str
                 }}
               />
             </label>
-            <Chip onClick={() => answer("")}>사진 없어요</Chip>
+            <Chip onClick={() => answer("")}>사진 없이 진행</Chip>
           </div>
         )}
         {ask.kind === "q" && !ask.photos && !busy && (ask.chips?.length || ask.optional) && (
@@ -442,7 +442,7 @@ export default function CardNewsMaker({ initialTopic = "" }: { initialShop?: str
                 {c}
               </Chip>
             ))}
-            {ask.optional && !ask.chips?.length && <Chip onClick={() => answer("")}>따로 없어요</Chip>}
+            {ask.optional && !ask.chips?.length && <Chip onClick={() => answer("")}>해당 없음</Chip>}
           </div>
         )}
         {ask.kind === "pages" && !busy && (
@@ -458,7 +458,7 @@ export default function CardNewsMaker({ initialTopic = "" }: { initialShop?: str
 
       {pages.length > 0 && (
         <section className="space-y-4 rounded-panel border border-line p-4">
-          <h2 className="text-lg font-bold text-ink">이렇게 만들게요</h2>
+          <h2 className="text-lg font-bold text-ink">구성안</h2>
           <ol className="space-y-4">
             {pages.map((p, pi) => (
               <li key={pi} className="space-y-3 rounded-card border border-line-soft p-4">
@@ -474,7 +474,7 @@ export default function CardNewsMaker({ initialTopic = "" }: { initialShop?: str
                       <IconBtn label="뒤로" onClick={() => movePage(pi, 1)} disabled={!movable(pi + 1)}>
                         ↓
                       </IconBtn>
-                      <IconBtn label="이 장 빼기" onClick={() => removePage(pi)} disabled={innerCount <= 1}>
+                      <IconBtn label="페이지 삭제" onClick={() => removePage(pi)} disabled={innerCount <= 1}>
                         ✕
                       </IconBtn>
                     </div>
@@ -518,13 +518,13 @@ export default function CardNewsMaker({ initialTopic = "" }: { initialShop?: str
                 {p.texts.map((t, li) => (
                   <div key={li} className="flex items-center gap-1">
                     <Input value={t} onChange={(e) => edit(pi, li, e.target.value)} aria-label={`${pi + 1}장 ${li + 1}째 줄`} className="min-w-0 flex-1" />
-                    <IconBtn label="둘로 나누기" onClick={() => splitLine(pi, li)} disabled={p.texts.length >= LINE_MAX[p.look] || !t.trim().includes(" ")}>
+                    <IconBtn label="문장 나누기" onClick={() => splitLine(pi, li)} disabled={p.texts.length >= LINE_MAX[p.look] || !t.trim().includes(" ")}>
                       ⇵
                     </IconBtn>
-                    <IconBtn label="아래 줄과 합치기" onClick={() => joinLine(pi, li)} disabled={li + 1 >= p.texts.length}>
+                    <IconBtn label="다음줄과 합치기" onClick={() => joinLine(pi, li)} disabled={li + 1 >= p.texts.length}>
                       ⤓
                     </IconBtn>
-                    <IconBtn label="줄 빼기" onClick={() => removeLine(pi, li)} disabled={p.texts.length <= 1}>
+                    <IconBtn label="줄 삭제" onClick={() => removeLine(pi, li)} disabled={p.texts.length <= 1}>
                       ✕
                     </IconBtn>
                   </div>
@@ -572,7 +572,7 @@ export default function CardNewsMaker({ initialTopic = "" }: { initialShop?: str
             {shots.map((s, i) => (
               <figure key={i} className="w-[70%] shrink-0 snap-start space-y-2 md:w-auto">
                 <div className={cn("flex items-center justify-center overflow-hidden rounded-print bg-subtle shadow-object", aspect === "4:5" ? "aspect-[4/5]" : "aspect-square")}>
-                  {s.image && s.status !== "wait" ? <img src={s.image} alt={`${i + 1}장`} className="h-full w-full object-cover" /> : <span className="px-3 text-center text-sm text-muted">{s.status === "error" ? s.message : s.status === "drawing" ? "그리는 중…" : "기다리는 중"}</span>}
+                  {s.image && s.status !== "wait" ? <img src={s.image} alt={`${i + 1}장`} className="h-full w-full object-cover" /> : <span className="px-3 text-center text-sm text-muted">{s.status === "error" ? s.message : s.status === "drawing" ? "제작 중…" : "대기 중"}</span>}
                 </div>
                 <figcaption className="flex items-center justify-between text-sm">
                   <span className="text-muted">

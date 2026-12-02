@@ -158,7 +158,7 @@ export function FullLab() {
       setResult(data as Result);
       setLastRun({ image: data.image, texts: draftTexts(d), aspect });
     } catch {
-      setMsg("연결이 끊겼어요.");
+      setMsg("연결이 끊겼습니다. 다시 시도해주세요");
     } finally {
       setBusy(false);
     }

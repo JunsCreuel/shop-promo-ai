@@ -20,7 +20,7 @@ type PhotoState = { status: "loading" } | { status: "done"; photos: (string | nu
  * onPhotoState: 사진 2장이 끝났는지 만드는 과정 패널에 알린다 (분석과 같은 패널·같은 시계, P-013 기다림)
  * submitLabel: 마지막 버튼 말 (결과 화면에서 글만 고쳐 다시 그릴 때 "이 글로 다시 그리기 · 1번 사용", P-016)
  */
-export function PhotoFirst({ job, withPhotos = true, onDone, onPhotoState, submitLabel = "이 글로 만들기" }: { job: FullJob; withPhotos?: boolean; onDone: (job: FullJob) => void; onPhotoState?: (s: "done" | "error" | "skip") => void; submitLabel?: string }) {
+export function PhotoFirst({ job, withPhotos = true, onDone, onPhotoState, submitLabel = "이 문구로 제작" }: { job: FullJob; withPhotos?: boolean; onDone: (job: FullJob) => void; onPhotoState?: (s: "done" | "error" | "skip") => void; submitLabel?: string }) {
   const [state, setState] = useState<PhotoState>(withPhotos ? { status: "loading" } : { status: "skip" });
   const [picked, setPicked] = useState<number | null>(null);
   const [step, setStep] = useState<"photo" | "copy">(withPhotos ? "photo" : "copy");
@@ -53,7 +53,7 @@ export function PhotoFirst({ job, withPhotos = true, onDone, onPhotoState, submi
         setPicked(data.photos.findIndex(Boolean));
         onPhotoState?.("done");
       } catch {
-        setState({ status: "error", message: "연결이 끊겼어요." });
+        setState({ status: "error", message: "연결이 끊겼습니다. 다시 시도해주세요" });
         onPhotoState?.("error");
       }
     })();
@@ -116,7 +116,7 @@ export function PhotoFirst({ job, withPhotos = true, onDone, onPhotoState, submi
 
   return (
     <section className="space-y-4">
-      <h2 className="text-lg font-bold text-ink">이 글로 만들까요?</h2>
+      <h2 className="text-lg font-bold text-ink">이 문구로 제작하시겠습니까?</h2>
       {chosen && (
         // eslint-disable-next-line @next/next/no-img-element -- 고른 사진 (data URL)
         <img src={chosen} alt="고른 사진" className={`w-28 rounded-btn object-cover shadow-object ${ASPECT_CLASS[job.aspect]}`} />

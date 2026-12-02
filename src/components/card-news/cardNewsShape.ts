@@ -33,13 +33,13 @@ export const QUESTIONS: Record<Category, Question[]> = {
     { id: "spots", q: "들른 곳을 알려 주세요. 한 줄에 한 곳씩, 이름과 한 줄 느낌이면 돼요.", placeholder: "예) 안목해변 — 노을이 예뻐요" },
     PHOTOS("그곳에서 찍은 사진도 올려 주세요. 여러 장 한 번에 올려도 돼요."),
     { id: "tips", q: "위치 · 시간 · 팁처럼 꼭 넣을 정보가 있나요?", placeholder: "예) 안목해변은 오후 5시쯤 가세요", optional: true },
-    { id: "event", q: "참여 이벤트 장도 넣을까요?", chips: ["넣지 않아요"], placeholder: "넣는다면 참여 방법과 경품을 적어 주세요", optional: true },
+    { id: "event", q: "참여 이벤트 장도 넣을까요?", chips: ["넣지 않음"], placeholder: "넣는다면 참여 방법과 경품을 적어 주세요", optional: true },
     ACCOUNT,
   ],
   food: [
     { id: "place", q: "어느 가게, 어느 동네인가요?", placeholder: "예) 성수동 ○○파스타" },
     { id: "menu", q: "먹은 메뉴와 가격을 알려 주세요.", placeholder: "예) 트러플 크림 파스타 18,000원" },
-    { id: "good", q: "좋았던 점은요?", placeholder: "예) 면이 쫄깃하고 창가 자리가 좋아요" },
+    { id: "good", q: "좋았던 점을 알려 주세요", placeholder: "예) 면이 쫄깃하고 창가 자리가 좋아요" },
     PHOTOS("가게 · 메뉴 사진을 올려 주세요. 여러 장 한 번에 올려도 돼요."),
     { id: "info", q: "웨이팅 · 주차 · 영업시간처럼 알려 줄 정보가 있나요?", placeholder: "예) 주말 점심 30분 웨이팅", optional: true },
     ACCOUNT,
@@ -55,10 +55,10 @@ export const QUESTIONS: Record<Category, Question[]> = {
   review: [
     { id: "what", q: "무엇의 후기인가요?", placeholder: "예) 무선 청소기" },
     { id: "period", q: "얼마나 써 봤어요?", placeholder: "예) 3개월", optional: true },
-    { id: "good", q: "좋았던 점은요?" },
-    { id: "bad", q: "아쉬웠던 점은요?", optional: true },
+    { id: "good", q: "좋았던 점을 알려 주세요" },
+    { id: "bad", q: "아쉬운 점을 알려 주세요", optional: true },
     PHOTOS("직접 찍은 사진이 있으면 올려 주세요."),
-    { id: "score", q: "별점을 준다면요?", chips: ["5점", "4점", "3점"], optional: true },
+    { id: "score", q: "별점은 몇 점인가요?", chips: ["5점", "4점", "3점"], optional: true },
     ACCOUNT,
   ],
   compare: [
@@ -78,11 +78,11 @@ export const SWAP_LOOKS: readonly CardLookId[] = ["cninner", "cnlist", "cntext",
 export const LOOK_LABEL: Record<CardLookId, string> = {
   cncover: "표지",
   cnbigcover: "표지",
-  cninner: "사진 + 글",
-  cnlist: "체크 목록",
-  cntext: "글 중심",
-  cnspot: "이름표 줄",
-  cnduo: "두 곳 나란히",
+  cninner: "사진형",
+  cnlist: "체크리스트형",
+  cntext: "텍스트형",
+  cnspot: "정보형",
+  cnduo: "2곳 비교형",
   cnevent: "참여 이벤트",
   cnsummary: "요약",
   cnshop: "마무리",
@@ -111,7 +111,7 @@ export function recommendPages(category: Category, a: Record<string, string>): n
   let n: number;
   switch (category) {
     case "travel":
-      n = 1 + Math.max(1, countItems(a.spots)) + (has("event") && a.event !== "넣지 않아요" ? 1 : 0) + closing;
+      n = 1 + Math.max(1, countItems(a.spots)) + (has("event") && a.event !== "넣지 않음" ? 1 : 0) + closing;
       break;
     case "food":
       n = 1 + 1 + Math.max(1, countItems(a.menu)) + (has("good") ? 1 : 0) + closing;

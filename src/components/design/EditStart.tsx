@@ -61,7 +61,7 @@ export function EditStart({
       if (!res.ok || !data?.ok || !data.id) return setMsg(data?.message ?? "수정 화면을 준비하지 못했어요.");
       router.push(`/banner?d=${data.id}${tool ? `&tool=${tool}` : ""}`);
     } catch {
-      setMsg("연결이 끊겼어요.");
+      setMsg("연결이 끊겼습니다. 다시 시도해주세요");
     } finally {
       setBusy(null);
     }

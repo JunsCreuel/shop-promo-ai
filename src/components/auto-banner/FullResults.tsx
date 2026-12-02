@@ -100,13 +100,13 @@ export function FullResults({ job, saved, unlimited = false, onCredits, onSaved,
     job.looks.map((look, i): Slot => {
       const merged = job.merged?.[i] ?? undefined;
       if (!merged && i >= firstCount) return { look, status: "wait" };
-      const s: Slot = saved ? (saved[i] ? { look, status: "done", image: saved[i] as string } : { look, status: "error", message: "완성하지 못했어요." }) : { look, status: "loading" };
+      const s: Slot = saved ? (saved[i] ? { look, status: "done", image: saved[i] as string } : { look, status: "error", message: "제작 실패." }) : { look, status: "loading" };
       return merged ? { ...s, merged } : s;
     }),
   );
   const slotsRef = useRef(slots);
   // 2026-11-25 버그: 상태 함수 안에서 slotsRef 를 바꾸면 React 가 다음 그리기 때 계산해서, 바로 뒤 저장(persist)이 방금 끝난 칸을
-  // "그리는 중"으로 읽고 빈 쪽으로 저장했다 (마지막에 끝난 칸이 내 디자인에서 "완성하지 못했어요"). → 바꾸는 즉시 slotsRef 부터.
+  // "그리는 중"으로 읽고 빈 쪽으로 저장했다 (마지막에 끝난 칸이 내 디자인에서 "제작 실패"). → 바꾸는 즉시 slotsRef 부터.
   const setSlots = (f: (s: Slot[]) => Slot[]) => {
     const next = f(slotsRef.current);
     slotsRef.current = next;
@@ -191,7 +191,7 @@ export function FullResults({ job, saved, unlimited = false, onCredits, onSaved,
    * P-008 R3 (2026-11-25): 쿠폰으로 보내는 그리기는 ticketOnly — 쿠폰 칸이 없으면 서버가 빼지 않고 409 → 그 칸에 "1번 사용"을 붙여
    * 사장님이 다시 누를 때만 쓴다 (예전엔 표시 없이 150 이 빠졌다). pay = 사장님이 "1번 사용"을 보고 누른 것
    */
-  /** revise = 그 칸의 지금 그림을 고쳐 그린다 (글 고치기, P-018 C13). 새 시안 · 다른 시안 · 이 시안 다시 만들기는 새로 그린다 */
+  /** revise = 그 칸의 지금 그림을 고쳐 그린다 (글 고치기, P-018 C13). 새 시안 · 다른 시안 · 시안 재생성는 새로 그린다 */
   /** prefer = "다른 시안" 그리기가 고른 시안의 배경·색을 따름 (P-024 2장) */
   async function draw(i: number, look: CustomerLook, first = false, useTicket = true, pay = false, revise?: { texts: string[]; next?: string[]; instruction?: string }, prefer?: { designId: string; slot: number; aspects: ("bg" | "color")[] }) {
     // 칸 상태만 바꾸고 합친 칸 표시는 그대로 둔다
@@ -246,7 +246,7 @@ export function FullResults({ job, saved, unlimited = false, onCredits, onSaved,
       persist();
     } catch {
       if (live.current !== job.id) return;
-      put({ look, status: "error", message: "연결이 끊겼어요." });
+      put({ look, status: "error", message: "연결이 끊겼습니다. 다시 시도해주세요" });
     }
   }
 
@@ -279,7 +279,7 @@ export function FullResults({ job, saved, unlimited = false, onCredits, onSaved,
   const done = slots.flatMap((x, i) => (x.status === "done" ? [i] : []));
   // 2026-11-25 P-001 #19: 둘 다 완성돼도 처음 화면엔 다운로드가 없어 "골라서 다운로드"인 줄 몰랐다 → 다 그려지면 첫 완성 칸을 골라 둔다 (다른 칸을 누르면 바뀜)
   const picked = chosen ?? (!busy && done.length > 0 ? done[0] : null);
-  // 두 시안 합치기 (P-024): 고른 칸이 다시 그리는 중이거나 떨어지면 그 고르기는 저절로 빠진다
+  // 시안 디자인 병합 (P-024): 고른 칸이 다시 그리는 중이거나 떨어지면 그 고르기는 저절로 빠진다
   const [mixRaw, setMix] = useState<MergePick>(NO_PICK);
   const mix = keepDone(mixRaw, (i) => slots[i]?.status === "done");
   const pair = mergePair(mix);
@@ -290,12 +290,12 @@ export function FullResults({ job, saved, unlimited = false, onCredits, onSaved,
     setMergeMsg(null);
     setMix(toggleRole(mix, role, i));
   }
-  /** 한쪽만 골랐으면 "다른 시안" 그리기가 그 배경·색을 따른다 ("글자 이걸로"만 고른 것은 합치기에만, 약속 2장) */
+  /** 한쪽만 골랐으면 "다른 시안" 그리기가 그 배경·색을 따른다 ("문구 적용"만 고른 것은 합치기에만, 약속 2장) */
   function preferNow(): { designId: string; slot: number; aspects: ("bg" | "color")[] } | undefined {
     const t = tasteOf(mix);
     return t?.keep === "bg" && designId.current && !trial ? { designId: designId.current, slot: t.slot, aspects: ["bg", "color"] } : undefined;
   }
-  /** 두 칸을 서버가 저장된 그림에서 읽어 합친 한 장을 새 칸으로 (같은 디자인 기록 안). 비용 = 이 시안 다시 만들기와 같은 1번 */
+  /** 두 칸을 서버가 저장된 그림에서 읽어 합친 한 장을 새 칸으로 (같은 디자인 기록 안). 비용 = 시안 재생성와 같은 1번 */
   async function mergeNow(p: { bg: number; text: number }) {
     setMergeMsg(null);
     if (slotsRef.current.length >= MAX_SLOTS) return setMergeMsg("시안이 가득 찼어요.");
@@ -371,7 +371,7 @@ export function FullResults({ job, saved, unlimited = false, onCredits, onSaved,
   const redo =
     sel && view !== null && sel.status !== "loading" ? (
       trial && (sel.status !== "error" || sel.pay || noFree) ? (
-        <span className="block text-sm text-muted">{sel.status === "error" ? "다시 만들기" : "이 시안 다시 만들기"} · 유료 전용</span>
+        <span className="block text-sm text-muted">{sel.status === "error" ? "다시 만들기" : "시안 재생성"} · 유료 전용</span>
       ) : (
         <button
           type="button"
@@ -379,7 +379,7 @@ export function FullResults({ job, saved, unlimited = false, onCredits, onSaved,
           className="press -ml-1 inline-flex min-h-11 items-center break-keep rounded-btn px-1 text-left text-sm font-semibold text-body hover:text-ink"
         >
           {/* 검사를 못 통과한 칸은 서버가 쿠폰을 돌려줘 무료, 다 그린 칸은 한 장 다시 그리기. 쿠폰 칸이 없으면 "1번 사용" (P-008 R3) */}
-          {sel.status === "error" ? `다시 만들기${sel.pay || noFree ? tail("1번") : ""}` : `이 시안 다시 만들기${tail("1번")}`}
+          {sel.status === "error" ? `다시 만들기${sel.pay || noFree ? tail("1번") : ""}` : `시안 재생성${tail("1번")}`}
         </button>
       )
     ) : null;
@@ -414,7 +414,7 @@ export function FullResults({ job, saved, unlimited = false, onCredits, onSaved,
             )}
           </div>
         )}
-        {/* 작은 시안: 누르면 위 큰 그림이 바뀜 (고른 것 ink 2px). 세 번째 자리 = "다른 시안 2개 만들기" */}
+        {/* 작은 시안: 누르면 위 큰 그림이 바뀜 (고른 것 ink 2px). 세 번째 자리 = "다른 시안 세트 추가제작" */}
         <ul className="mx-auto mt-4 grid max-w-[440px] grid-cols-3 gap-3">
           {slots.map((s, i) =>
             s.status === "wait" ? null : (
@@ -439,20 +439,20 @@ export function FullResults({ job, saved, unlimited = false, onCredits, onSaved,
                     </span>
                   )}
                 </button>
-                {/* 두 시안 합치기 칩 (P-024): 배경 · 글자를 서로 다른 시안에서 하나씩. 배경은 사진 디자인 시안만 */}
+                {/* 시안 디자인 병합 칩 (P-024): 배경 · 글자를 서로 다른 시안에서 하나씩. 배경은 사진 디자인 시안만 */}
                 {chipsOn && s.status === "done" && (
                   <div className="flex flex-col gap-1.5">
                     {canBeBg(s.look) ? (
-                      <MixChip on={mix.bg === i} onClick={() => choose("bg", i)} label={`${LOOK_INFO[s.look].name} 배경 이걸로`}>
-                        배경 이걸로
+                      <MixChip on={mix.bg === i} onClick={() => choose("bg", i)} label={`${LOOK_INFO[s.look].name} 배경 적용`}>
+                        배경 적용
                       </MixChip>
                     ) : (
                       <MixChip on={false} disabled label={`${LOOK_INFO[s.look].name} 배경은 사진 시안만`}>
                         배경은 사진만
                       </MixChip>
                     )}
-                    <MixChip on={mix.text === i} onClick={() => choose("text", i)} label={`${LOOK_INFO[s.look].name} 글자 이걸로`}>
-                      글자 이걸로
+                    <MixChip on={mix.text === i} onClick={() => choose("text", i)} label={`${LOOK_INFO[s.look].name} 문구 적용`}>
+                      문구 적용
                     </MixChip>
                   </div>
                 )}
@@ -481,10 +481,10 @@ export function FullResults({ job, saved, unlimited = false, onCredits, onSaved,
         {pair && (
           <div className="mx-auto mt-4 max-w-[440px] space-y-2">
             {trial ? (
-              <p className="text-center text-sm text-muted">두 시안 합치기 · 유료 전용</p>
+              <p className="text-center text-sm text-muted">시안 디자인 병합 · 유료 전용</p>
             ) : (
               <button type="button" onClick={() => void mergeNow(pair)} className="press inline-flex h-12 w-full items-center justify-center rounded-btn bg-brand-700 px-4 text-base font-semibold text-white hover:bg-brand-800 active:bg-brand-900">
-                {`두 시안 합치기${tail("1번")}`}
+                {`시안 디자인 병합${tail("1번")}`}
               </button>
             )}
           </div>
@@ -506,7 +506,7 @@ export function FullResults({ job, saved, unlimited = false, onCredits, onSaved,
           </button>
         ))}
 
-      {/* 고른 시안: 이름 → 글 고치기 · 수정하기(보조) → 이 시안 다시 만들기(글자 버튼). 다운로드는 아래 띠 하나. 이름은 디자인·UX팀 p016-structure.md 이름 표(W2·W4·W6)와 같게 */}
+      {/* 고른 시안: 이름 → 글 고치기 · 수정하기(보조) → 시안 재생성(글자 버튼). 다운로드는 아래 띠 하나. 이름은 디자인·UX팀 p016-structure.md 이름 표(W2·W4·W6)와 같게 */}
       {sel && !allFailed && (
         <section ref={actionsRef} className="space-y-3">
           <p className="text-base font-semibold text-ink">{sel.merged ? "합친 시안" : LOOK_INFO[sel.look].name}</p>

@@ -522,7 +522,7 @@ export default function BannerEditor({
         info = got;
         setPieceTexts((p) => ({ ...p, [id]: got }));
       } catch {
-        return setTextMsg("연결이 끊겼어요.");
+        return setTextMsg("연결이 끊겼습니다. 다시 시도해주세요");
       } finally {
         setConverting(null);
       }
@@ -573,7 +573,7 @@ export default function BannerEditor({
       placePicture(data.image, job.aspect, size);
       setLayers((prev) => [...prev, ...keep]);
     } catch {
-      setTextMsg("연결이 끊겼어요.");
+      setTextMsg("연결이 끊겼습니다. 다시 시도해주세요");
     } finally {
       setRedraw(null);
     }
@@ -604,7 +604,7 @@ export default function BannerEditor({
       placePicture(data.image, aspect, s);
       setSizeResults((r) => ({ ...r, [aspect]: data.image as string }));
     } catch {
-      setRedrawMsg("연결이 끊겼어요.");
+      setRedrawMsg("연결이 끊겼습니다. 다시 시도해주세요");
     } finally {
       setRedraw(null);
     }

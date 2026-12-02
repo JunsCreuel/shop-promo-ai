@@ -82,7 +82,7 @@ export function StudioShell({ admin = false, signedIn = true, owner, children }:
   const editor = /^\/designs\/[^/]+\/edit$/.test(path);
   const tabs = !editor && !typing;
   const [more, setMore] = useState(false);
-  const moreItems: NavItem[] = [...(resume ? [{ href: RESUME_HREF, label: "이어서 만들기", icon: "plus" as IconName }] : []), me, HELP];
+  const moreItems: NavItem[] = [...(resume ? [{ href: RESUME_HREF, label: "이어서 작업", icon: "plus" as IconName }] : []), me, HELP];
 
   return (
     <div className={`min-h-screen bg-white text-ink md:flex md:h-screen md:overflow-hidden md:[--tabbar:0px] ${tabs ? "[--tabbar:calc(3.5rem+env(safe-area-inset-bottom))]" : "[--tabbar:0px]"}`}>

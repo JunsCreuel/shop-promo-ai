@@ -333,7 +333,7 @@ export async function callFill(text: string, images: string[]): Promise<{ kind: 
     if (!res.ok || !data?.ok || !data.result) return { kind: "error", message: data?.message ?? "사진을 읽지 못했어요. 다시 시도해 주세요." };
     return { kind: "ok", result: data.result };
   } catch {
-    return { kind: "error", message: "연결이 끊겼어요. 다시 시도해 주세요." };
+    return { kind: "error", message: "연결이 끊겼습니다. 다시 시도해주세요 다시 시도해 주세요." };
   }
 }
 
@@ -347,6 +347,6 @@ export async function callPhoto(dataUrl: string, tool: PhotoToolId): Promise<{ o
     if (!res.ok || !data?.image) return { ok: false, message: typeof data?.message === "string" ? data.message.slice(0, 120) : "사진을 바꾸지 못했어요." };
     return { ok: true, image: data.image };
   } catch {
-    return { ok: false, message: "연결이 끊겼어요. 다시 시도해 주세요." };
+    return { ok: false, message: "연결이 끊겼습니다. 다시 시도해주세요 다시 시도해 주세요." };
   }
 }

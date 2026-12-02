@@ -137,7 +137,7 @@ export function LayerLab() {
       if (!out) return setMsg("결과를 읽지 못했어요.");
       setRes(out);
     } catch {
-      setMsg("연결이 끊겼어요.");
+      setMsg("연결이 끊겼습니다. 다시 시도해주세요");
     } finally {
       setBusy(false);
     }

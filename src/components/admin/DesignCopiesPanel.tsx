@@ -43,7 +43,7 @@ export function DesignCopiesPanel({ initial, runs: initialRuns }: { initial: Cop
       setRuns((rs) => [{ by: "나", at: nowIso(), linked: data.linked ?? 0, toLink: before }, ...rs]);
       setMsg(`이어 붙임 ${data.linked ?? 0}개`);
     } catch {
-      setMsg("연결이 끊겼어요.");
+      setMsg("연결이 끊겼습니다. 다시 시도해주세요");
     } finally {
       setBusy(false);
       setConfirm(false);

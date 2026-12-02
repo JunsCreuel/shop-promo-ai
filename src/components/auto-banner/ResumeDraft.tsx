@@ -25,7 +25,7 @@ export function ResumeDraftRow({ owner }: { owner: string }) {
   return (
     <Link href={RESUME_HREF} className="press mt-8 flex h-14 items-center justify-between gap-3 rounded-card border border-line px-4 hover:border-ink">
       <span className="min-w-0 truncate text-base">
-        <span className="font-semibold text-ink">이어서 만들기</span>
+        <span className="font-semibold text-ink">이어서 작업</span>
         {name && <span className="ml-2 text-muted">{name}</span>}
       </span>
       <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden className="shrink-0 text-muted">

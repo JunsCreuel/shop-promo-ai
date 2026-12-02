@@ -1700,8 +1700,8 @@ function ResultCard({
             type="button"
             onClick={() => askFile.current?.click()}
             disabled={state.editing}
-            aria-label="사진 넣기"
-            title="사진 넣기"
+            aria-label="사진 추가"
+            title="사진 추가"
             className="press inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-line text-ink hover:bg-subtle disabled:opacity-40"
           >
             <svg viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth={1.7} strokeLinecap="round" strokeLinejoin="round" aria-hidden>

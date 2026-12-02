@@ -227,7 +227,7 @@ export function CreateChat(p: Props) {
     fillWith({ ...carryFrom(situationId, content), ...h }, situationId, industry, web, decided);
   }
   /** 옮길 값(c)을 뒤 칸에 채우고 알릴 내용과 묶는다 (이미 적은 칸은 그대로) */
-  /** decided = 홍보를 "그 밖의 홍보"로 정함 (홍보 없이 기본 칸에 채움) */
+  /** decided = 홍보를 "기타 홍보"로 정함 (홍보 없이 기본 칸에 채움) */
   function fillWith(c: Carry, situationId: string | undefined, industry: IndustryId | "", asWeb = web, decided = false) {
     // 홍보를 알기 전에는 채우지 않는다 (2026-11-29 운영 시험: 홍보를 모를 때 날짜가 혜택·기간의 기간으로 들어갔음) — 홍보를 고를 때 다시 채움
     // 웹배너는 날짜 = 기간이 맞는 자리라 이벤트를 고르기 전에도 채운다 (혜택 · 기간 차례를 두 번 묻지 않게)
@@ -374,7 +374,7 @@ export function CreateChat(p: Props) {
     applyCarry(p.brief.content, x.id, p.brief.industry || x.industry);
   }
   /**
-   * "그 밖의 홍보" (P-029 A 후속 2, 2026-12-01 운영 시험: 부탁 글 뒤 이걸 누르면 대화가 빈 첫 화면으로 돌아감 — 3686902 전부터 있던 결함).
+   * "기타 홍보" (P-029 A 후속 2, 2026-12-01 운영 시험: 부탁 글 뒤 이걸 누르면 대화가 빈 첫 화면으로 돌아감 — 3686902 전부터 있던 결함).
    * 부탁 글이면 표의 틀 대신 손님 글(부탁 말 · 가게 이름만 뺌)을 넣을 글로 하고 다음 차례로. 첫 말풍선은 손님 글 그대로.
    * 홍보가 정해졌으니 들은 혜택 · 날짜를 기본 칸(혜택 · 기간)에 채운다.
    */
@@ -516,7 +516,7 @@ export function CreateChat(p: Props) {
 
   function answerOf(t: Turn): string {
     if (t.id === "content") return contentBubble({ content: p.brief.content, skipped: skipped.has("content"), autoOn: auto.on, request: auto.request, webAsk, firstWords });
-    if (skipped.has(t.id)) return t.id === "situation" ? "그 밖의 홍보" : t.id === "event" ? "그 밖의 이벤트" : "따로 없어요";
+    if (skipped.has(t.id)) return t.id === "situation" ? "기타 홍보" : t.id === "event" ? "기타 이벤트" : "해당 없음";
     if ("extra" in t) return p.brief.extra[t.extra.key] ?? "";
     switch (t.id) {
       case "industry":
@@ -595,7 +595,7 @@ export function CreateChat(p: Props) {
   const canSend = autoAsk ? Boolean(draft.trim()) : cur.id === "content" ? Boolean(draft.trim()) || optional : Boolean(draft.trim());
   const webHolder: Partial<Record<TurnId, string>> = { item: "예) 겨울 니트 · 가디건", benefit: `예) ${benefitExample(p.brief.situation)}`, period: "예) 12월 1일 ~ 12월 7일", cond: "예) 5만 원 이상 구매 시" };
   const menuEx = web ? { name: "겨울 니트", price: "39,000" } : menuExample(p.brief.situation, p.brief.industry, p.purpose);
-  const placeholder = autoAsk ? autoAsk.placeholder : "extra" in cur ? cur.extra.placeholder : cur.id === "price" ? `예) ${menuEx.price}` : cur.id === "name" ? (p.personal ? "예) 김지은 · 활동명" : web ? "예) 니트공방" : `예) ${ex.name}`) : cur.id === "content" ? "알릴 내용" : (webHolder[cur.id] ?? "");
+  const placeholder = autoAsk ? autoAsk.placeholder : "extra" in cur ? cur.extra.placeholder : cur.id === "price" ? `예) ${menuEx.price}` : cur.id === "name" ? (p.personal ? "예) 김지은 · 활동명" : web ? "예) 니트공방" : `예) ${ex.name}`) : cur.id === "content" ? "홍보 내용" : (webHolder[cur.id] ?? "");
   const form = web ? formFor(undefined, "") : formFor(sit, p.brief.industry);
   const setMenu = (i: number, patch: Partial<MenuItem>) => {
     p.onShop({ menus: p.shop.menus.map((m, j) => (j === i ? { ...m, ...patch } : m)) });
@@ -716,7 +716,7 @@ export function CreateChat(p: Props) {
   const moreBlock = (
         <div>
           <button type="button" onClick={() => setMore((v) => !v)} aria-expanded={more} className="press flex h-12 w-full items-center justify-between rounded-btn border border-line bg-white px-4 text-left text-sm font-semibold text-body hover:border-ink">
-            <span>더 넣기</span>
+            <span>추가 정보 삽입</span>
             <span className={`ml-3 text-lg leading-none text-muted transition-transform duration-200 ease-out motion-reduce:transition-none ${more ? "rotate-45" : ""}`} aria-hidden>
               +
             </span>
@@ -744,13 +744,13 @@ export function CreateChat(p: Props) {
       ? [
           { key: "place", label: "올릴 곳", value: answerOf({ id: "place" }), onClick: () => setEditing("place") },
           { key: "item", label: "파는 상품", value: answerOf({ id: "item" }), onClick: () => setEditing("item") },
-          { key: "event", label: "이벤트", value: webEventById(p.brief.situation)?.label ?? (skipped.has("event") ? "그 밖의 이벤트" : ""), onClick: () => setEditing("event") },
+          { key: "event", label: "이벤트", value: webEventById(p.brief.situation)?.label ?? (skipped.has("event") ? "기타 이벤트" : ""), onClick: () => setEditing("event") },
         ]
       : p.personal
         ? []
-        : [{ key: "situation", label: "홍보", value: sit?.label ?? (skipped.has("situation") ? "그 밖의 홍보" : ""), onClick: () => setEditing("situation") }]),
+        : [{ key: "situation", label: "홍보", value: sit?.label ?? (skipped.has("situation") ? "기타 홍보" : ""), onClick: () => setEditing("situation") }]),
     // 포스터에는 문장을 넣지 않는다 (P-026): 사장님이 문장으로 적어도 카드에는 들어갈 이름꼴로 (그림 쪽도 같은 toPosterLine)
-    { key: "content", label: "넣을 글", value: toPosterLine(p.brief.content), onClick: () => setEditing("content") },
+    { key: "content", label: "포스터 문구", value: toPosterLine(p.brief.content), onClick: () => setEditing("content") },
     ...form.extras
       .filter((x) => x.required || (p.brief.extra[x.key] ?? "").trim())
       .map((x) => ({
@@ -827,7 +827,7 @@ export function CreateChat(p: Props) {
         )}
         {/* 바꿀 낱말 (메뉴 · 가격 · 날짜): 아직 남은 것만, 누르면 그 부분만 골라짐 (빈칸 채우기, 안내 문장 없음) */}
         {leftWords.length > 0 && (
-          <div className="flex flex-wrap gap-2 px-3 pt-3" role="group" aria-label="바꿀 낱말">
+          <div className="flex flex-wrap gap-2 px-3 pt-3" role="group" aria-label="변경할 부분">
             {leftWords.map((w) => (
               <button key={w} type="button" onClick={() => areaRef.current && selectIn(areaRef.current, w)} className={`press inline-flex h-9 items-center rounded-full border border-dashed bg-white px-3 text-sm font-semibold text-ink hover:border-ink ${nudgeOn ? "border-danger" : "border-line"}`}>
                 {w}
@@ -850,7 +850,7 @@ export function CreateChat(p: Props) {
               maxLength={cur.id === "name" ? 40 : cur.id === "price" ? 12 : "extra" in cur ? 200 : webText ? WEB_MAX[cur.id as keyof typeof WEB_MAX] : 800}
               inputMode={cur.id === "price" && !autoAsk ? "numeric" : undefined}
               placeholder={placeholder}
-              aria-label={autoAsk ? autoAsk.ask : "extra" in cur ? cur.extra.label : cur.id === "price" ? "원래 가격" : cur.id === "name" ? (p.personal ? "이름·활동명" : "가게 이름") : webText ? WEB_LABEL[cur.id as keyof typeof WEB_LABEL] : "알릴 내용"}
+              aria-label={autoAsk ? autoAsk.ask : "extra" in cur ? cur.extra.label : cur.id === "price" ? "원래 가격" : cur.id === "name" ? (p.personal ? "이름·활동명" : "가게 이름") : webText ? WEB_LABEL[cur.id as keyof typeof WEB_LABEL] : "홍보 내용"}
               aria-invalid={nudgeOn && cur.id === "content"}
               // 포커스는 입력창 테두리(ink)가 보여 준다 — 전역 :focus-visible 주황 외곽선이 겹치지 않게
               style={{ outline: "none" }}
@@ -864,7 +864,7 @@ export function CreateChat(p: Props) {
           </div>
         )}
         <div className="flex items-center gap-2 p-2">
-          <button type="button" onClick={() => setSheet("plus")} aria-label="사진 넣기" className="press inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-line bg-white text-ink hover:border-ink">
+          <button type="button" onClick={() => setSheet("plus")} aria-label="사진 추가" className="press inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-line bg-white text-ink hover:border-ink">
             <Icon name="plus" className="h-5 w-5" />
           </button>
           <div className="flex min-w-0 flex-1 gap-2">
@@ -886,7 +886,7 @@ export function CreateChat(p: Props) {
               onClick={make}
               disabled={p.locked && !p.busy}
               aria-busy={p.busy}
-              aria-label={p.busy ? "만드는 중인 결과 보기" : undefined}
+              aria-label={p.busy ? "진행 상황 확인" : undefined}
               className="press inline-flex h-12 shrink-0 items-center justify-center gap-2 rounded-btn bg-brand-700 px-8 text-base font-semibold text-white hover:bg-brand-800 active:bg-brand-900 disabled:cursor-not-allowed disabled:bg-brand-300"
             >
               {p.busy && <span className="inline-block h-4 w-4 animate-spin rounded-full border-2 border-white/40 border-t-white" aria-hidden />}
@@ -938,13 +938,13 @@ export function CreateChat(p: Props) {
                       skip("content");
                       done();
                     }}>
-                    따로 없어요
+                    해당 없음
                   </Chip>
                 )}
                 {/* "알아서 정해 주세요" (P-023): 넣을 글 틀은 PROMO 가 표에서 고르고, 사실만 묻는다 */}
                 {p.understand && !p.personal && !web && (
                   <Chip on={false} onClick={startAuto}>
-                    알아서 정해 주세요
+                    자동 생성하기
                   </Chip>
                 )}
               </div>
@@ -1059,7 +1059,7 @@ export function CreateChat(p: Props) {
                 {autoAsk.optional && (
                   <div className="mt-6">
                     <Chip on={false} onClick={() => answerAuto(autoAsk.id, "")}>
-                      따로 없어요
+                      해당 없음
                     </Chip>
                   </div>
                 )}
@@ -1108,7 +1108,7 @@ export function CreateChat(p: Props) {
                       skip("content");
                       done();
                     }}>
-                    따로 없어요
+                    해당 없음
                   </Chip>
                 </div>
               )}
@@ -1155,7 +1155,7 @@ export function CreateChat(p: Props) {
                 <div className="mt-6 flex flex-wrap items-center gap-3">
                   <button type="button" onClick={() => photoRef.current?.click()} className="press inline-flex h-12 items-center gap-2 rounded-btn border border-line bg-white px-5 text-base font-semibold text-ink hover:bg-subtle">
                     <Icon name="image" className="h-5 w-5" />
-                    사진 넣기
+                    사진 추가
                   </button>
                   {/* 웹배너 상품 사진은 선택 (없으면 이벤트 혜택 물건, 포스터 디자인팀 메모 5) */}
                   {web && (
@@ -1163,7 +1163,7 @@ export function CreateChat(p: Props) {
                         skip("photo");
                         done();
                       }}>
-                      따로 없어요
+                      해당 없음
                     </Chip>
                   )}
                 </div>
@@ -1239,7 +1239,7 @@ export function CreateChat(p: Props) {
                       skip("price");
                       done();
                     }}>
-                    따로 없어요
+                    해당 없음
                   </Chip>
                 </div>
               )}
@@ -1251,7 +1251,7 @@ export function CreateChat(p: Props) {
                       skip(cur.id);
                       done();
                     }}>
-                    따로 없어요
+                    해당 없음
                   </Chip>
                 </div>
               )}
