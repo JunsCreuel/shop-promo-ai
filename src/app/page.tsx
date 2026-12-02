@@ -42,6 +42,13 @@ export async function generateMetadata(): Promise<Metadata> {
   return { title: { absolute: title }, description: SITE.description, ...ogFor({ title, description: SITE.description, base: baseFromHeaders(await headers()) }) };
 }
 
+/** 누적 숫자 표기: 100 넘으면 아래 자리를 버리고 "+" (812 → 800+, 1,234 → 1,200+, 12,345 → 12,000+) */
+function countLabel(n: number): string {
+  if (n < 100) return String(n);
+  const step = n < 1000 ? 100 : n < 10000 ? 100 : 1000;
+  return `${(Math.floor(n / step) * step).toLocaleString("ko-KR")}+`;
+}
+
 const SECTION = "mx-auto max-w-[1120px] px-5 py-16 md:py-24";
 const SECTION_TITLE = "whitespace-pre-line font-display text-2xl font-extrabold leading-tight tracking-tight md:text-3xl";
 /** 첫 화면 질문 3 (만들기 · 무료 체험 · 인쇄). 나머지는 "전체 보기" → /help */
@@ -72,13 +79,11 @@ export default async function Home({ searchParams }: PageProps<"/">) {
             <HeroInput tone="light" className="mx-auto mt-10" />
             {/* 누적 생성 횟수 (2026-12-02 대표 "누적 생성횟수 사이트 첫면에 크게, 테스트로 생성한 것도 합치자") — 실제로 만든 그림 장수만, 읽기 실패면 숨김 */}
             {generated && generated.total > 0 && (
+              // 필모라 첫 화면처럼 큰 숫자 + "+" 위, 짧은 이름 아래 (대표 "저 사이트처럼 누적 얼마 이렇게")
               <p className="mt-10">
-                <span className="block text-sm font-semibold text-muted">
-                  <E k="home2.hero.countLabel" def="지금까지 PROMO가 만든 홍보물" />
-                </span>
-                <span className="mt-1 block font-display text-4xl font-extrabold tabular-nums tracking-tight text-ink md:text-5xl">
-                  {generated.total.toLocaleString("ko-KR")}
-                  <span className="ml-1 text-2xl md:text-3xl">장</span>
+                <span className="block font-display text-4xl font-extrabold tabular-nums tracking-tight text-ink md:text-5xl">{countLabel(generated.total)}</span>
+                <span className="mt-1 block text-sm font-semibold text-muted">
+                  <E k="home2.hero.countName" def="누적 생성" />
                 </span>
               </p>
             )}
