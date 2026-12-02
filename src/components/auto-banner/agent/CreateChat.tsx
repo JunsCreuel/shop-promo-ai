@@ -642,11 +642,16 @@ export function CreateChat(p: Props) {
   // 예시에서 시작하기 (2026-12-02 대표 "그 방향으로 진행해" — 필모라 분석 문서에서 빌려 온 입구 하나, docs/agents/consult-2026-12-02-filmora.md):
   // 첫 화면에 완성 견본을 크게 → 누르면 그 디자인 · 상품 · 업종 · 홍보가 정해지고, 에이전트는 남은 것(알릴 내용 · 가게 이름)만 묻는다
   const sampleGoods = goodsTab(p.size) ?? "a2";
-  const startSamples = p.personal || web
+  const samplePool = p.personal || web
     ? []
-    : GALLERY.filter((c) => c.goods === sampleGoods && c.look && c.industry && situationById(c.situation) && (!p.brief.industry || c.industry === p.brief.industry))
-        .filter((c, i, all) => all.findIndex((d) => d.situation === c.situation) === i)
-        .slice(0, 8);
+    : GALLERY.filter((c) => c.goods === sampleGoods && c.look && c.industry && situationById(c.situation) && (!p.brief.industry || c.industry === p.brief.industry)).filter(
+        (c, i, all) => all.findIndex((d) => d.situation === c.situation) === i,
+      );
+  // 업종을 고르기 전이면 음식점 · 카페 · 헬스를 번갈아 (운영 확인: 음식점 견본만 줄지어 나왔음)
+  const byIndustry = ["food", "cafe", "fitness"].map((k) => samplePool.filter((c) => c.industry === k));
+  const startSamples = p.brief.industry
+    ? samplePool.slice(0, 8)
+    : Array.from({ length: 8 }, (_, i) => byIndustry[i % 3][Math.floor(i / 3)]).filter((c): c is GalleryCard => Boolean(c));
   function startFrom(card: GalleryCard) {
     const x = situationById(card.situation);
     if (!x || !card.look) return;
@@ -910,15 +915,18 @@ export function CreateChat(p: Props) {
               <section className="mt-10" aria-label="예시에서 시작하기">
                 <h3 className="mb-3 text-sm font-semibold text-muted">예시에서 시작하기</h3>
                 <ul className="-mx-5 flex snap-x gap-3 overflow-x-auto px-5 pb-3 [scrollbar-width:none]">
-                  {startSamples.map((c) => (
+                  {startSamples.map((c) => {
+                    const on = p.brief.situation === c.situation && p.brief.looks.includes(c.look!);
+                    return (
                     <li key={c.src} className="w-[44%] shrink-0 snap-start sm:w-[30%] lg:w-[23%]">
-                      <button type="button" onClick={() => startFrom(c)} aria-pressed={p.brief.situation === c.situation && p.brief.looks.includes(c.look!)} className="press block w-full text-left">
+                      <button type="button" onClick={() => startFrom(c)} aria-pressed={on} className="press block w-full text-left">
                         {/* eslint-disable-next-line @next/next/no-img-element */}
-                        <img src={c.src} alt="" loading="lazy" className="aspect-[3/4] w-full rounded-print bg-subtle object-cover shadow-object" />
+                        <img src={c.src} alt="" loading="lazy" className={`aspect-[3/4] w-full rounded-print bg-subtle object-cover shadow-object ${on ? "ring-4 ring-brand-500" : ""}`} />
                         <span className="mt-2 block truncate text-sm text-muted">{[tileName(c.industry ?? ""), situationById(c.situation)?.label].filter(Boolean).join(" · ")}</span>
                       </button>
                     </li>
-                  ))}
+                    );
+                  })}
                 </ul>
               </section>
             )}
