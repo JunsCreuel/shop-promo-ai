@@ -70,12 +70,12 @@ export function candidateTable(industry: IndustryId | ""): string {
 
 const squash = (s: string) => s.replace(/\s+/g, "");
 /** 값 속 숫자가 모두 사장님 글에 있나 (가격 · 날짜 · 할인율을 지어내면 버림) */
-function numbersIn(value: string, text: string): boolean {
+export function numbersIn(value: string, text: string): boolean {
   const have = new Set(text.replace(/,/g, "").match(/\d+/g) ?? []);
   return (value.replace(/,/g, "").match(/\d+/g) ?? []).every((n) => have.has(n));
 }
 /** 이름 · 낱말이 사장님 글에 그대로 있나 (띄어쓰기는 무시) */
-const wordIn = (value: string, text: string) => squash(text).includes(squash(value));
+export const wordIn = (value: string, text: string) => squash(text).includes(squash(value));
 
 /** 글에 만들 것을 말했나 (글 AI 가 빠뜨려도 규칙으로 — 2026-11-29 운영 시험: "포스터 만들고 싶어"인데 상품이 비어 오픈 안내 추천인 전단지로 바뀜) */
 export function goodsIn(text: string): UnderstandGoods | undefined {

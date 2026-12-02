@@ -5,7 +5,7 @@ import { getClient } from "./analyze";
 import { meterClaude } from "./costMeter";
 import type { IndustryId } from "@/components/auto-banner/brief";
 import { UNDERSTAND_MAX, candidateTable, checkUnderstood, type Understood } from "@/components/auto-banner/agent/understandCheck";
-import { TALK_KEEP, TALK_KINDS, checkReply, serviceFacts, type TalkKind, type TalkLine } from "@/components/auto-banner/agent/agentTalk";
+import { CHANGE_FIELDS, ORDER_MAX, TALK_KEEP, TALK_KINDS, checkChanges, checkReply, serviceFacts, type TalkChange, type TalkKind, type TalkLine } from "@/components/auto-banner/agent/agentTalk";
 
 /**
  * 진짜 문답 — 사장님 자유 글을 칸에 나눠 넣기 (P-023 2단계, 안 = docs/design/ux-review-2026-11-26/agent-qa.md).
@@ -18,10 +18,13 @@ const str = { type: "string" } as const;
 const SCHEMA = {
   type: "object",
   additionalProperties: false,
-  required: ["kind", "reply", "industry", "situation", "goods", "shopName", "menuName", "price", "date", "benefit", "people", "extra", "fixes"],
+  required: ["kind", "reply", "answers", "changes", "make", "industry", "situation", "goods", "shopName", "menuName", "price", "date", "benefit", "people", "extra", "fixes"],
   properties: {
     kind: { type: "string", enum: [...TALK_KINDS], description: "order = 홍보물에 넣을 내용이거나 지금 질문(<ask>)의 답 / question = PROMO 서비스에 대한 질문 / chat = 인사 · 그 밖의 말" },
     reply: { type: "string", description: "사장님에게 할 짧은 답 (해요체 1~2문장, 80자 안팎)" },
+    answers: { type: "boolean", description: "order 일 때: 사장님 글이 <ask> 질문의 답이면 true, 이미 들어간 값을 바꾸거나 다른 것을 말하면 false" },
+    changes: { type: "array", description: "이미 들어간 값(<order>)을 사장님이 분명히 바꾸라고 한 것만. 새로 처음 알려 준 값은 넣지 않음", items: { type: "object", additionalProperties: false, required: ["field", "value"], properties: { field: { type: "string", enum: [...CHANGE_FIELDS] }, value: { type: "string", description: "새 값 (글에 적힌 그대로, 가격은 숫자만)" } } } },
+    make: { type: "boolean", description: "지금 바로 만들어 달라는 말이면 true (예: 만들어 줘 · 이대로 해 줘 · 진행해)" },
     industry: { type: "string", description: "표의 업종 id (food · cafe · fitness). 모르면 빈 글" },
     situation: { type: "string", description: "표의 상황 id 하나. 글에 맞는 것이 없으면 빈 글" },
     goods: { type: "string", description: "만들 것을 말했을 때만: 포스터 a2 · 전단지 a4 · 웹배너 web · 인스타·SNS sns. 아니면 빈 글" },
@@ -39,6 +42,9 @@ const SCHEMA = {
 const rawSchema = z.object({
   kind: z.enum(["order", "question", "chat"]),
   reply: z.string().max(400),
+  answers: z.boolean(),
+  changes: z.array(z.object({ field: z.string().max(20), value: z.string().max(80) })).max(6),
+  make: z.boolean(),
   industry: z.string().max(20),
   situation: z.string().max(40),
   goods: z.string().max(10),
@@ -70,21 +76,30 @@ const SYSTEM = `당신은 동네 가게 홍보물 주문서를 채우는 사람�
 - question: <facts> 안의 사실로만 답합니다. <facts> 에 없으면 "그건 아직 준비 중이에요"나 "정확히 말씀드리기 어려워요"처럼 솔직히 답합니다. 걸리는 시간은 말하지 않습니다.
 - chat: 짧게 받고 홍보물 이야기로 돌아옵니다.
 - reply 끝에 질문을 붙이지 않습니다. 다음 질문은 화면이 바로 이어서 합니다.
-- 사장님 글 · <facts> 에 없는 가격 · 날짜 · 할인 · 약속을 말하지 않습니다. 자신을 AI · 인공지능 · 챗봇이라 부르지 않습니다.`;
+- 사장님 글 · <facts> · <order> 에 없는 가격 · 날짜 · 할인 · 약속을 말하지 않습니다. 자신을 AI · 인공지능 · 챗봇이라 부르지 않습니다.
+
+# 지금 주문서 (<order>) · 고치기 (answers · changes · make)
+- <order> 는 지금까지 들어간 주문서입니다. "지금 뭐 들어가 있어요?" 같은 질문은 question 으로 보고 <order> 로 답합니다.
+- answers: <ask> 질문에 대한 답이면 true. <ask> 와 상관없이 이미 들어간 값을 바꾸라는 말이면(예: 가게 이름을 묻는데 "가격 9500원으로 바꿔 줘") false 이고, 그 값은 changes 에 넣습니다.
+- changes: <order> 에 이미 있는 값을 사장님이 분명히 바꾸라고 한 것만 넣습니다. 새로 처음 알려 준 값은 위 칸(shopName · price 등)에 넣습니다. 가격은 숫자만.
+- make: 지금 바로 만들어 달라는 말이면 true. 망설이거나 묻는 말이면 false.
+- 바꿨다고 말하는 것은 changes 에 넣은 것만입니다.`;
 
 export class UnderstandError extends Error {}
 
 /** 글 AI 결과: 칸 값(검사 거침) + 대화 종류 · 짧은 답(검사 거침, 버리면 빈 글) */
-export type UnderstandResult = { fills: Understood; kind: TalkKind; reply: string };
+export type UnderstandResult = { fills: Understood; kind: TalkKind; reply: string; answers: boolean; changes: TalkChange[]; make: boolean };
 
-export async function understand(input: { text: string; industry: IndustryId | ""; situation: string; ask?: string; talk?: TalkLine[] }): Promise<UnderstandResult> {
+export async function understand(input: { text: string; industry: IndustryId | ""; situation: string; ask?: string; talk?: TalkLine[]; order?: string }): Promise<UnderstandResult> {
   const text = input.text.slice(0, UNDERSTAND_MAX);
   const talk = (input.talk ?? []).slice(-TALK_KEEP);
+  const order = (input.order ?? "").slice(0, ORDER_MAX).trim();
   const facts = serviceFacts();
   const user = [
     `<table>\n${candidateTable(input.industry)}\n</table>`,
     `<facts>\n${facts}\n</facts>`,
     `<current>\n업종: ${input.industry || "(모름)"}\n상황: ${input.situation || "(모름)"}\n</current>`,
+    ...(order ? [`<order>\n${order}\n</order>`] : []),
     ...(talk.length ? [`<talk>\n${talk.map((l) => `${l.who === "owner" ? "사장님" : "PROMO"}: ${l.text}`).join("\n")}\n</talk>`] : []),
     `<ask>\n${input.ask || "홍보물에 넣을 내용을 적어 주세요"}\n</ask>`,
     `<owner_text>\n${text}\n</owner_text>`,
@@ -113,9 +128,14 @@ export async function understand(input: { text: string; industry: IndustryId | "
   }
   const parsed = rawSchema.safeParse(json);
   if (!parsed.success) throw new UnderstandError("invalid_output");
-  const { kind, reply, ...raw } = parsed.data;
+  const { kind, reply, answers, changes, make, ...raw } = parsed.data;
   // 질문 · 잡담이면 칸은 채우지 않는다 (질문 글이 홍보 내용으로 들어가지 않게)
-  const fills = kind === "order" ? checkUnderstood(raw, text, { industry: input.industry, situation: input.situation }) : {};
-  const owners = [text, ...talk.filter((l) => l.who === "owner").map((l) => l.text)];
-  return { fills, kind, reply: checkReply(reply, owners, facts) };
+  const isOrder = kind === "order";
+  const fills = isOrder ? checkUnderstood(raw, text, { industry: input.industry, situation: input.situation }) : {};
+  // 답에 쓸 수 있는 숫자 = 사장님 글 · 지난 사장님 말 · 지금 주문서(사장님이 적은 값) · 사실표
+  const owners = [text, ...talk.filter((l) => l.who === "owner").map((l) => l.text), order];
+  const kept = isOrder ? checkChanges(changes, text) : [];
+  // 바꿀 값 중 검사에서 버린 것이 있으면 답도 버린다 ("○○로 바꿨어요"라고 했는데 실제로는 안 바뀌지 않게 — 화면은 실제로 바꾼 것만 우리 말로 알림)
+  const dropped = isOrder && changes.filter((c) => (CHANGE_FIELDS as readonly string[]).includes(c.field)).length > kept.length;
+  return { fills, kind, reply: dropped ? "" : checkReply(reply, owners, facts), answers: isOrder && answers, changes: kept, make: isOrder && make };
 }

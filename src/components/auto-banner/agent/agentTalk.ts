@@ -2,6 +2,7 @@ import { INDUSTRY_TILES } from "../brief";
 import { OPEN_INDUSTRIES } from "../situations";
 import { CHAT_GOODS } from "./goods";
 import { FIRST_PRICE, SHOWN_PRICE_ITEMS } from "@/lib/credits/plans";
+import { numbersIn, wordIn } from "./understandCheck";
 
 /**
  * 만들기 대화 에이전트 1단계 (2026-12-02 대표 "문답이라는 게 에이전트와 사용자 간의 소통이 가능해야 한다" → "1단계부터 진행해").
@@ -98,4 +99,70 @@ export function checkReply(reply: string, ownerTexts: readonly string[], facts: 
   const nums = squash(r).match(/\d+/g) ?? [];
   if (!nums.every((n) => have.has(n))) return "";
   return r;
+}
+
+/**
+ * 이미 들어간 값을 바꾸라는 말 (대표 2026-12-03 "에이전트 고도화": 이름을 묻는 차례에 "가격 9500원으로 바꿔 줘"라고 하면 그 글이 통째로 가게 이름이 됐음).
+ * 글 AI 가 바꿀 칸 · 값을 주고, 화면이 그 칸만 바꾼 뒤 무엇을 바꿨는지 우리 말로 알린다 (changeNote).
+ */
+export const CHANGE_FIELDS = ["shopName", "menuName", "price", "benefit", "date", "people"] as const;
+export type ChangeField = (typeof CHANGE_FIELDS)[number];
+export type TalkChange = { field: ChangeField; value: string };
+const FIELD_OBJ: Record<ChangeField, string> = { shopName: "가게 이름을", menuName: "메뉴를", price: "가격을", benefit: "혜택을", date: "날짜를", people: "인원을" };
+
+/** 바꿀 값 검사: 표에 있는 칸만 · 숫자는 사장님 글에 있는 것만 · 이름은 글에 그대로 있는 것만 (지어내지 않게) */
+export function checkChanges(raw: readonly { field: string; value: string }[], text: string): TalkChange[] {
+  const out: TalkChange[] = [];
+  for (const r of raw) {
+    if (!(CHANGE_FIELDS as readonly string[]).includes(r.field)) continue;
+    const field = r.field as ChangeField;
+    if (out.some((c) => c.field === field)) continue;
+    let v = r.value.trim().slice(0, field === "benefit" || field === "date" ? 60 : 40);
+    if (field === "price") v = v.replace(/[^\d]/g, "");
+    if (!v) continue;
+    if (field === "shopName" || field === "menuName" ? !wordIn(v, text) : /\d/.test(v) ? !numbersIn(v, text) : !wordIn(v, text)) continue;
+    out.push({ field, value: v });
+  }
+  return out.slice(0, 4);
+}
+
+/** "~으로 / ~로": 받침이 있으면 으로(ㄹ 받침은 로), 한글이 아니면(숫자 · % · 영문) 로 */
+export function roOf(word: string): string {
+  const c = word.trim().slice(-1).charCodeAt(0);
+  if (!(c >= 0xac00 && c <= 0xd7a3)) return "로";
+  const jong = (c - 0xac00) % 28;
+  return jong === 0 || jong === 8 ? "로" : "으로";
+}
+
+/** 바꾼 것을 알리는 우리 말 (글 AI 답 대신 — 실제로 바꾼 것만 말하게). 예: "가격을 9,500원으로 바꿨어요." */
+export function changeNote(applied: readonly TalkChange[]): string {
+  if (!applied.length) return "";
+  const parts = applied.map((c) => {
+    const v = c.field === "price" ? won(Number(c.value)) : c.value;
+    return `${FIELD_OBJ[c.field]} ${v}${roOf(v)}`;
+  });
+  return `${parts.join(", ")} 바꿨어요.`;
+}
+
+/** 글 AI 에게 보여 줄 지금 주문서 (답할 때 · 바꿀 값을 알아볼 때). 사장님이 적은 값이라 답의 숫자 검사에도 쓴다 */
+export const ORDER_MAX = 800;
+export type OrderView = { goods?: string; industry?: string; situation?: string; name?: string; menu?: string; price?: string; benefit?: string; period?: string; extra?: readonly (readonly [string, string])[]; content?: string };
+export function orderSummary(o: OrderView): string {
+  const rows: [string, string | undefined][] = [
+    ["상품", o.goods],
+    ["업종", o.industry],
+    ["홍보", o.situation],
+    ["가게 이름", o.name],
+    ["메뉴", o.menu],
+    ["가격", o.price && /^\d+$/.test(o.price) ? won(Number(o.price)) : o.price],
+    ["혜택", o.benefit],
+    ["기간", o.period],
+    ...(o.extra ?? []).map(([k, v]): [string, string] => [k, v]),
+    ["알릴 내용", o.content],
+  ];
+  return rows
+    .filter(([, v]) => v?.trim())
+    .map(([k, v]) => `${k}: ${(v as string).replace(/\s+/g, " ").trim().slice(0, 160)}`)
+    .join("\n")
+    .slice(0, ORDER_MAX);
 }

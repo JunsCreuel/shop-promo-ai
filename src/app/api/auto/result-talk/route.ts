@@ -1,0 +1,63 @@
+import { NextResponse } from "next/server";
+import { z } from "zod";
+import { getSessionUser } from "@/lib/auth/session";
+import { HttpError, handleRouteError, readJson } from "@/lib/http";
+import { isAiConfigured } from "@/lib/auto/analyze";
+import { resultTalk } from "@/lib/auto/resultTalk";
+import { meterSummary, newMeter, withMeter } from "@/lib/auto/costMeter";
+import { recordCost, recordUsage } from "@/lib/admin/usage";
+import { rateLimit } from "@/lib/security/rateLimit";
+import { UNDERSTAND_MAX } from "@/components/auto-banner/agent/understandCheck";
+import { TALK_KEEP } from "@/components/auto-banner/agent/agentTalk";
+import { LINES_MAX } from "@/components/auto-banner/agent/resultPlan";
+
+/**
+ * POST /api/auto/result-talk — 결과 뒤 대화 (대화 에이전트 2단계, 2026-12-03 대표 "에이전트 고도화 작업 진행"). 크레딧 없음, 한 번 약 1~3원.
+ * 시안 아래 "디테일 수정"에 적은 말 → 할 일(고치기 · 다른 시안 · 다시 · 다른 크기 · 답만) + 고칠 줄 · 모양 지시. 그리기는 손님이 카드의 버튼을 누를 때 /api/auto/full 로.
+ * 결과 화면은 로그인 뒤라 로그인한 사람만. 남용 막기: 계정당 하루 100번 · 사이트 전체는 만들기 대화와 같은 하루 3,000번 통.
+ * 횟수를 넘거나 글 AI 가 안 되거나 실패하면 result: null — 화면은 예전 디테일 수정 그대로(사장님 말 = 모양 지시)로 간다.
+ */
+const bodySchema = z.object({
+  text: z.string().trim().min(1).max(UNDERSTAND_MAX),
+  /** 고른 시안을 그린 글 줄 (서버 그리기 글 칸과 같은 규칙) */
+  lines: z.array(z.string().trim().max(60)).max(LINES_MAX).default([]),
+  look: z.string().max(30).default(""),
+  aspect: z.string().max(12).default(""),
+  /** 다시 그릴 수 있는 다른 크기 (화면이 정함, 웹배너 올릴 곳 크기면 비움) */
+  sizes: z.array(z.object({ id: z.string().regex(/^\d{1,2}:\d{1,2}$/), name: z.string().max(30) })).max(6).default([]),
+  talk: z.array(z.object({ who: z.enum(["owner", "promo"]), text: z.string().max(UNDERSTAND_MAX) })).max(TALK_KEEP).optional(),
+});
+
+const PER_USER_PER_DAY = 100;
+const GLOBAL_PER_DAY = 3000;
+const DAY = 24 * 60 * 60;
+
+export const maxDuration = 30;
+
+const quiet = () => NextResponse.json({ ok: true, result: null });
+
+export async function POST(request: Request) {
+  try {
+    const user = await getSessionUser();
+    if (!user) throw new HttpError(401, "unauthorized", "로그인이 필요해요.");
+    const body = await readJson(request, bodySchema);
+    if (!isAiConfigured()) return quiet();
+    const manager = user.role === "manager";
+    if (!manager) {
+      // 전체 통은 만들기 대화(understand)와 같이 센다 — 글 AI 하루 쓰임을 한 곳에서 막으려고
+      const [mine, all] = await Promise.all([rateLimit(`talk:user:${user.uid}`, PER_USER_PER_DAY, DAY), rateLimit("understand:global", GLOBAL_PER_DAY, DAY)]);
+      if (!mine.ok || !all.ok) return quiet();
+    }
+    const meter = newMeter();
+    try {
+      const plan = await withMeter(meter, () => resultTalk(body));
+      await Promise.all([recordCost(user, "talk", meter, "ok"), recordUsage(user, "talk")]);
+      return NextResponse.json({ ok: true, result: plan, ...(manager ? { cost: meterSummary(meter) } : {}) });
+    } catch {
+      await recordCost(user, "talk", meter, "err");
+      return quiet();
+    }
+  } catch (err) {
+    return handleRouteError(err);
+  }
+}

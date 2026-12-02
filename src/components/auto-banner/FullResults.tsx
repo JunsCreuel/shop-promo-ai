@@ -5,13 +5,16 @@ import type { DraftAspect, DraftInput } from "@/components/admin/fullDraft";
 import { pingFunnel } from "@/components/funnel/ping";
 import { useSaveFiles } from "@/components/ui/saveFiles";
 import { LOOK_INFO, type Contact, type CustomerLook, type GridCell } from "./fullEngine";
-import { saveDesign } from "./designsClient";
-import { firstShown, fullDesignPayload } from "./fullSave";
+import { loadDesign, saveDesign } from "./designsClient";
+import { firstShown, fullDesignPayload, fullJobFromDesign } from "./fullSave";
 import type { IndustryId } from "./brief";
 import { blobFrom } from "@/lib/blobFrom";
 import { fullRenderBody } from "./fullBody";
 import { placeBoxClass } from "./agent/webFlow";
 import { SET_SIZE, extraSetLooks } from "./extraSet";
+import { swapField } from "@/components/banner-editor/pieceText";
+import { TALK_KEEP, type TalkLine } from "./agent/agentTalk";
+import { actionable, nextLines, planReply, type ResultPlan } from "./agent/resultPlan";
 import { ResultSteps } from "./ResultSteps";
 import { NO_PICK, canBeBg, keepDone, mergePair, tasteOf, toggleRole, type MergePick, type MergeRole } from "./mergePick";
 
@@ -82,6 +85,9 @@ type Slot = { look: CustomerLook; status: "loading" | "done" | "error" | "wait";
 /** 디자인 한 기록의 칸 수 상한 (서버 designBodySchema pages 10) */
 const MAX_SLOTS = 10;
 
+/** 디테일 수정 대화 한 번 (slot = 그때 보던 시안, plan = 버튼으로 할 일 — 질문 · 잡담이면 없음, done = 이미 누름) */
+type ChatEntry = { slot: number; owner: string; reply: string; plan: ResultPlan | null; done?: boolean };
+
 /** 다운로드·수정을 누를 때 퍼널 "고름"을 셀지: 손님이 직접 고른 칸이 없고(크게 보이던 첫 칸) 그 칸이 완성일 때만. 떨어진 칸은 세지 않음 */
 export function countPickOnUse(chosen: number | null, status: string | undefined): boolean {
   return chosen === null && status === "done";
@@ -125,7 +131,7 @@ export function FullResults({ job, saved, unlimited = false, onCredits, onSaved,
       if (!images.some(Boolean)) return;
       const first = images.find(Boolean) as string;
       const thumb = await thumbOf(first).catch(() => undefined);
-      const res = await saveDesign(designId.current, fullDesignPayload({ ...job, looks: cur.map((x) => x.look), merged: cur.map((x) => x.merged ?? null), draft: text.current.draft, edits: edits.current, edited: editedRef.current, drawn: drawnTexts.current, sizes: job.sizes, shown: cur.filter((x) => x.status !== "wait" && !x.merged).length }, images, thumb));
+      const res = await saveDesign(designId.current, fullDesignPayload({ ...job, looks: cur.map((x) => x.look), merged: cur.map((x) => x.merged ?? null), draft: text.current.draft, edits: edits.current, edited: editedRef.current, drawn: drawnTexts.current, sizes: sizesRef.current, shown: cur.filter((x) => x.status !== "wait" && !x.merged).length }, images, thumb));
       if (!res) return;
       designId.current = res.id;
       rememberShop();
@@ -172,6 +178,17 @@ export function FullResults({ job, saved, unlimited = false, onCredits, onSaved,
   const [fix, setFix] = useState<"text" | "talk" | null>(null);
   const [fixLines, setFixLines] = useState<string[]>([]);
   const [talk, setTalk] = useState("");
+  // 디테일 수정 = PROMO 와 대화 (대화 에이전트 2단계, 2026-12-03 대표 "에이전트 고도화"): 말 → PROMO 가 할 일을 카드로 → 손님이 버튼(비용 표시)을 눌러야 그림
+  const [chat, setChat] = useState<ChatEntry[]>([]);
+  const [asking, setAsking] = useState(false);
+  // 칸마다 다른 크기 결과. 저장(persist)은 서버 저장 주소만 (sizesRef), 화면은 방금 받은 그림도 (sizeView)
+  const sizesRef = useRef<(Record<string, string> | null)[]>(job.sizes ? [...job.sizes] : []);
+  const [sizeView, setSizeView] = useState<(Record<string, string> | null)[]>(() => [...(job.sizes ?? [])]);
+  const keepSizes = (next: (Record<string, string> | null)[]) => {
+    sizesRef.current = next;
+    setSizeView([...next]);
+  };
+  const [resizing, setResizing] = useState<string | null>(null);
   const { save, retry } = useSaveFiles();
   const live = useRef(job.id);
   const drafts = useRef<Record<number, string>>({});
@@ -194,7 +211,7 @@ export function FullResults({ job, saved, unlimited = false, onCredits, onSaved,
    */
   /** revise = 그 칸의 지금 그림을 고쳐 그린다 (글 고치기, P-018 C13). 새 시안 · 다른 시안 · 시안 재생성는 새로 그린다 */
   /** prefer = "다른 시안" 그리기가 고른 시안의 배경·색을 따름 (P-024 2장) */
-  async function draw(i: number, look: CustomerLook, first = false, useTicket = true, pay = false, revise?: { texts: string[]; next?: string[]; instruction?: string }, prefer?: { designId: string; slot: number; aspects: ("bg" | "color")[] }) {
+  async function draw(i: number, look: CustomerLook, first = false, useTicket = true, pay = false, revise?: { texts: string[]; next?: string[]; instruction?: string; swaps?: { old: string; now: string }[] }, prefer?: { designId: string; slot: number; aspects: ("bg" | "color")[] }) {
     // 칸 상태만 바꾸고 합친 칸 표시는 그대로 둔다
     const put = (next: Omit<Slot, "merged">) => setSlots((s) => s.map((x, j) => (j === i ? { ...next, ...(x.merged ? { merged: x.merged } : {}) } : x)));
     if (!first) put({ look, status: "loading" });
@@ -208,9 +225,14 @@ export function FullResults({ job, saved, unlimited = false, onCredits, onSaved,
       drafts.current[i] = sketch;
       const ticketOnly = useTicket && !pay && !unlimited;
       // 고쳐 그리기는 내 디자인에 저장된 그 칸 그림을 서버가 읽는다 (그림은 보내지 않음)
-      const rev = revise && designId.current ? { revise: { designId: designId.current, slot: i, texts: revise.texts.slice(0, 18), aspect: job.aspect, ...(revise.instruction ? { instruction: revise.instruction.slice(0, 200) } : {}) } } : {};
+      // 그린 글을 모르는 예전 디자인이면 밑그림 글로 (서버 revise.texts 는 한 줄 이상)
+      const before = revise ? (revise.texts.length ? revise.texts : Array.isArray(core.texts) ? (core.texts as string[]) : []) : [];
+      const rev = revise && designId.current && before.length ? { revise: { designId: designId.current, slot: i, texts: before.slice(0, 18), aspect: job.aspect, ...(revise.instruction ? { instruction: revise.instruction.slice(0, 200) } : {}) } } : {};
+      // 글을 바꿨으면 가격 · 정가 · 가게 이름 칸도 바꾼 글로 (글자 검사가 예전 값을 찾지 않게 — 예전 수정 화면 replaceTexts · swapField 와 같은 규칙)
+      const swaps = revise?.swaps ?? [];
+      const sw = (v: unknown) => (typeof v === "string" && swaps.length ? swapField(v, swaps) : v);
       // 글자 고치기 (2026-12-02): 새 글 = 사장님이 고친 줄 (밑그림 글 대신), 한 번만 나올 줄도 그 안에서만
-      const nextCore = revise?.next?.length ? { ...core, texts: revise.next.slice(0, 18), once: Array.isArray(core.once) ? (core.once as string[]).filter((t) => revise.next!.includes(t)) : core.once } : core;
+      const nextCore = revise?.next?.length ? { ...core, price: sw(core.price), was: sw(core.was), shop: sw(core.shop), texts: revise.next.slice(0, 18), once: Array.isArray(core.once) ? (core.once as string[]).filter((t) => revise.next!.includes(t)) : core.once } : core;
       // 합친 칸은 그리기(처음 · 다시 만들기 · 떨어진 칸)마다 같은 두 칸을 서버가 읽어 다시 합친다 (글 고치기는 이 칸 그림을 고쳐 그림)
       const mergeBody = merging && !revise && designId.current ? { merge: { designId: designId.current, bgSlot: merging.bg, textSlot: merging.text } } : {};
       const body = JSON.stringify({ ticket: useTicket ? (job.ticket ?? undefined) : undefined, ...(ticketOnly ? { ticketOnly: true } : {}), ...nextCore, ...rev, ...mergeBody, ...(prefer ? { prefer } : {}) });
@@ -375,6 +397,93 @@ export function FullResults({ job, saved, unlimited = false, onCredits, onSaved,
     await save([{ blob, name }]);
   }
 
+  /** 같은 디자인을 다시 그릴 수 있는 다른 크기 (웹배너 올릴 곳 크기면 없음 — 그 자리 크기로 늘린 그림이라) */
+  const sizeChoices = (): { id: string; name: string }[] => (job.place ? [] : Object.entries(SIZE_NAME).filter(([a]) => a !== job.aspect).map(([id, name]) => ({ id, name })));
+
+  /** 디테일 수정에 적은 말을 PROMO 에게 (그리지 않음 — 할 일을 카드로). PROMO 가 못 읽으면 예전처럼 사장님 말 = 모양 지시 */
+  async function ask(i: number) {
+    const said = talk.trim();
+    const s = slotsRef.current[i];
+    if (!said || asking || !s) return;
+    setTalk("");
+    setAsking(true);
+    const history = chat.filter((x) => x.slot === i).flatMap((x): TalkLine[] => [{ who: "owner", text: x.owner.slice(0, 400) }, { who: "promo", text: x.reply }]).slice(-TALK_KEEP);
+    let plan: ResultPlan | null = null;
+    try {
+      const res = await fetch("/api/auto/result-talk", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ text: said.slice(0, 400), lines: (drawnTexts.current[i] ?? []).slice(0, 18), look: LOOK_INFO[s.look].name.slice(0, 30), aspect: job.aspect, sizes: sizeChoices(), talk: history }),
+      });
+      const j = res.ok ? ((await res.json()) as { result?: ResultPlan | null }) : null;
+      plan = j?.result ?? null;
+    } catch {
+      plan = null;
+    } finally {
+      setAsking(false);
+    }
+    const p: ResultPlan = plan ?? { kind: "edit", reply: "", changes: [], add: [], instruction: said.slice(0, 200), size: "" };
+    setChat((v) => [...v, { slot: i, owner: said, reply: planReply(p, SIZE_NAME[p.size]), plan: actionable(p) ? p : null }]);
+  }
+  /** 카드의 버튼: 이미 있는 그리기를 그대로 부른다 (비용 · 차감은 같은 버튼과 같음) */
+  function runPlan(e: ChatEntry) {
+    const p = e.plan;
+    const s = slotsRef.current[e.slot];
+    if (!p || !s || s.status === "loading") return;
+    setChat((v) => v.map((x) => (x === e ? { ...x, done: true } : x)));
+    countView(e.slot);
+    if (p.kind === "edit") {
+      const before = drawnTexts.current[e.slot] ?? [];
+      const next = p.changes.length || p.add.length ? nextLines(before, p) : before;
+      const swaps = p.changes.filter((c) => c.to).map((c) => ({ old: c.from, now: c.to }));
+      void draw(e.slot, s.look, false, false, true, { texts: before, next: next.length ? next : undefined, instruction: p.instruction || undefined, swaps });
+    } else if (p.kind === "redo") void draw(e.slot, s.look, false, false, false);
+    else if (p.kind === "more") {
+      if (waiting > 0) more();
+      else moreSet();
+    } else if (p.kind === "size") void resizeTo(e.slot, p.size);
+  }
+  /**
+   * 같은 디자인을 다른 크기로 (예전 수정 화면 "이 크기로 다시 그리기"와 같은 요청 — 서버가 인쇄용 등급만 받고, 원본 디자인의 "다른 크기"에 남김).
+   * 그 시안의 지금 그림을 새 비율로 고쳐 그린다 (revise, 장면 · 글꼴이 바뀌지 않게)
+   */
+  async function resizeTo(i: number, aspect: string) {
+    const s = slotsRef.current[i];
+    if (!s || s.status !== "done" || resizing) return;
+    setEditMsg(null);
+    setResizing(aspect);
+    try {
+      await queue.current;
+      const id = designId.current;
+      if (!id || !slotsRef.current[i]?.image?.startsWith(`/api/designs/${id}/asset/`)) return setEditMsg("시안을 저장하는 중이에요. 잠시 뒤 다시 눌러 주세요.");
+      const { draft, once } = text.current;
+      const { body: core } = await fullRenderBody(job, { slot: i, look: s.look, aspect: aspect as DraftAspect, draft, once, variant: i });
+      const texts = drawnTexts.current[i]?.length ? (drawnTexts.current[i] as string[]) : Array.isArray(core.texts) ? (core.texts as string[]) : [];
+      const res = await fetch("/api/auto/full", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ ...core, resize: true, ...(texts.length ? { revise: { designId: id, slot: i, texts: texts.slice(0, 18), aspect: job.aspect } } : {}) }) });
+      const data = (await res.json().catch(() => null)) as { ok?: boolean; image?: string; message?: string; reasons?: string[]; credits?: number | null } | null;
+      if (data && "credits" in data) onCredits?.(data.credits ?? null);
+      if (!res.ok || !data?.ok || !data.image) return setEditMsg([data?.message ?? "다시 그리지 못했어요.", ...(Array.isArray(data?.reasons) ? data.reasons.slice(0, 2) : [])].join(" · "));
+      // 서버가 원본 디자인에 남긴 저장 주소로 다시 읽는다 (다음 저장이 그 칸을 지우지 않게). 못 읽으면 화면에만 방금 그림
+      const d = await loadDesign(id).catch(() => null);
+      const fresh = d ? fullJobFromDesign(d)?.job.sizes : undefined;
+      if (fresh?.[i]?.[aspect]) {
+        keepSizes(fresh.map((x) => x ?? null));
+      } else {
+        const image = data.image;
+        setSizeView((v) => {
+          const next = [...v];
+          while (next.length <= i) next.push(null);
+          next[i] = { ...(next[i] ?? {}), [aspect]: image };
+          return next;
+        });
+      }
+    } catch {
+      setEditMsg("연결이 끊겼습니다. 다시 시도해주세요");
+    } finally {
+      setResizing(null);
+    }
+  }
+
   // 크게 보는 칸 = 고른 칸, 없으면 첫 완성 칸, 그것도 없으면 처음 그리는 칸 (P-013 ⑤ 결과 화면 6-3: 큰 그림이 먼저)
   const firstDrawn = slots.findIndex((x) => x.status !== "wait");
   const view = picked ?? done[0] ?? (firstDrawn >= 0 ? firstDrawn : null);
@@ -404,6 +513,11 @@ export function FullResults({ job, saved, unlimited = false, onCredits, onSaved,
   // 무료 세트를 다 받았으면 같은 자리에 유료 세트 (칸이 가득 차면 숨김)
   const paidSet = waiting === 0 && slots.length + SET_SIZE <= MAX_SLOTS;
   const setTail = trial ? " · 유료 전용" : tail(`${SET_SIZE}번`);
+  /** 디테일 수정 대화 카드의 버튼 말 = 같은 일을 하는 버튼과 같은 이름 · 비용 */
+  const planLabel = (p: ResultPlan): string =>
+    p.kind === "redo" ? `시안 재생성${tail("1번")}` : p.kind === "size" ? `${SIZE_NAME[p.size] ?? p.size} 크기로 다시 그리기${tail("1번")}` : p.kind === "more" ? `${moreLabel}${waiting > 0 ? moreTail : setTail}` : `수정 반영하기${tail("1번")}`;
+  /** 누를 수 없는 까닭 (없으면 null) */
+  const planLocked = (p: ResultPlan): string | null => (p.kind !== "more" || waiting > 0 ? null : trial ? `${moreLabel} · 유료 전용` : paidSet ? null : "시안이 가득 찼어요.");
 
   return (
     <div className="space-y-5">
@@ -573,8 +687,11 @@ export function FullResults({ job, saved, unlimited = false, onCredits, onSaved,
                 disabled={busy || !fixLines.some((t) => t.trim())}
                 onClick={() => {
                   const next = fixLines.map((t) => t.trim()).filter(Boolean);
+                  const before = drawnTexts.current[view] ?? next;
+                  // 줄 수가 같으면 같은 자리 줄끼리 짝지어 가격 · 가게 이름 칸도 바꾼다 (글자 검사가 예전 가격을 찾지 않게)
+                  const swaps = before.length === next.length ? before.flatMap((b, k) => (b !== next[k] ? [{ old: b, now: next[k] }] : [])) : [];
                   setFix(null);
-                  void draw(view, sel.look, false, false, true, { texts: drawnTexts.current[view] ?? next, next });
+                  void draw(view, sel.look, false, false, true, { texts: before, next, swaps });
                 }}
                 className="press h-12 w-full rounded-btn bg-ink text-base font-semibold text-white disabled:bg-line"
               >
@@ -582,35 +699,62 @@ export function FullResults({ job, saved, unlimited = false, onCredits, onSaved,
               </button>
             </div>
           )}
+          {/* 디테일 수정 = PROMO 와 대화 (대화 에이전트 2단계): 말 → 답 + 할 일 카드 → 버튼(비용 표시)을 눌러야 그림. 그 시안에서 주고받은 말만 */}
           {ready && view !== null && fix === "talk" && (
-            <div className="space-y-2 rounded-card border border-line bg-white p-4">
-              <textarea className="min-h-24 w-full rounded-btn border border-line p-3 text-base" value={talk} maxLength={200} onChange={(e) => setTalk(e.target.value)} placeholder="예) 배경 톤을 밝게, 가격 글씨를 크게" aria-label="수정 요청" />
-              <button
-                type="button"
-                disabled={busy || !talk.trim()}
-                onClick={() => {
-                  const texts = drawnTexts.current[view] ?? [];
-                  setFix(null);
-                  void draw(view, sel.look, false, false, true, { texts, next: texts.length ? texts : undefined, instruction: talk.trim() });
-                  setTalk("");
-                }}
-                className="press h-12 w-full rounded-btn bg-ink text-base font-semibold text-white disabled:bg-line"
-              >
-                {`수정 반영하기${tail("1번")}`}
-              </button>
+            <div className="space-y-3 rounded-card border border-line bg-white p-4">
+              {chat.some((x) => x.slot === view) && (
+                <ul className="space-y-4" aria-label="디테일 수정 대화">
+                  {chat
+                    .filter((x) => x.slot === view)
+                    .map((e, k, all) => (
+                      <li key={k} className="space-y-2">
+                        <div className="flex justify-end">
+                          <p className="max-w-[85%] whitespace-pre-line break-keep rounded-card bg-subtle px-3 py-2 text-base text-ink">{e.owner}</p>
+                        </div>
+                        <p className="max-w-[90%] whitespace-pre-line break-keep text-base leading-relaxed text-ink">{e.reply}</p>
+                        {k === all.length - 1 && e.plan && !e.done && <PlanCard plan={e.plan} label={planLabel(e.plan)} locked={planLocked(e.plan)} disabled={busy || asking || resizing !== null} onRun={() => runPlan(e)} />}
+                      </li>
+                    ))}
+                </ul>
+              )}
+              {asking && <p className="text-sm text-muted">PROMO가 읽는 중</p>}
+              <div className="flex items-end gap-2 rounded-btn border border-line focus-within:border-ink">
+                <textarea
+                  className="block max-h-40 min-h-12 min-w-0 flex-1 resize-none bg-transparent py-3 pl-3 text-base leading-relaxed text-ink outline-none [field-sizing:content] placeholder:text-faint"
+                  value={talk}
+                  maxLength={400}
+                  rows={2}
+                  onChange={(e) => setTalk(e.target.value)}
+                  onKeyDown={(e) => {
+                    // 한글 조합 중 Enter 는 글자 확정. PC 는 Enter = 보내기 (Shift+Enter 줄바꿈), 휴대폰은 Enter = 줄바꿈
+                    if (e.key !== "Enter" || e.shiftKey || e.nativeEvent.isComposing || !window.matchMedia("(pointer: fine)").matches) return;
+                    e.preventDefault();
+                    void ask(view);
+                  }}
+                  placeholder="예) 배경 톤을 밝게, 가격 글씨를 크게"
+                  aria-label="수정 요청"
+                  style={{ outline: "none" }}
+                />
+                <button type="button" onClick={() => void ask(view)} disabled={asking || !talk.trim()} aria-label="보내기" className="press mb-1.5 mr-1.5 inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-ink text-white hover:bg-body disabled:cursor-not-allowed disabled:bg-line">
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+                    <path d="M12 19V5M5 12l7-7 7 7" />
+                  </svg>
+                </button>
+              </div>
             </div>
           )}
+          {resizing && <p className="text-sm text-muted">{`${SIZE_NAME[resizing] ?? resizing} 작업 중…`}</p>}
           {editMsg && (
             <p className="text-sm text-danger" role="alert">
               {editMsg}
             </p>
           )}
           {/* 다른 크기 결과 (수정 화면 "이 크기로 다시 그리기"로 받은 것 — 디자인 하나 안에 모음, 2026-11-28 팀장) */}
-          {ready && view !== null && Object.keys(job.sizes?.[view] ?? {}).length > 0 && (
+          {ready && view !== null && Object.keys(sizeView[view] ?? {}).length > 0 && (
             <div className="space-y-2">
               <p className="text-sm font-semibold text-ink">다른 크기</p>
               <ul className="divide-y divide-line-soft rounded-card border border-line bg-white">
-                {Object.entries(job.sizes?.[view] ?? {}).map(([aspect, url]) => (
+                {Object.entries(sizeView[view] ?? {}).map(([aspect, url]) => (
                   <li key={aspect} className="flex items-center justify-between gap-3 px-4 py-2.5">
                     <span className="text-sm text-ink">{SIZE_NAME[aspect] ?? aspect}</span>
                     <button type="button" onClick={() => void downloadSize(view, aspect, url)} className="press inline-flex h-10 items-center rounded-btn border border-line px-3 text-sm font-semibold text-ink hover:bg-subtle">
@@ -645,6 +789,31 @@ export function FullResults({ job, saved, unlimited = false, onCredits, onSaved,
             다운로드
           </button>
         </div>
+      )}
+    </div>
+  );
+}
+
+/** 디테일 수정 대화의 할 일 카드: 바꿀 줄 · 더할 줄 · 모양 지시를 보이고 버튼 하나 (주황은 다운로드라 검정) */
+function PlanCard({ plan, label, locked, disabled, onRun }: { plan: ResultPlan; label: string; locked: string | null; disabled: boolean; onRun: () => void }) {
+  const rows = plan.kind === "edit" ? [...plan.changes.map((c) => (c.to ? `${c.from} → ${c.to}` : `${c.from} 빼기`)), ...plan.add.map((a) => `+ ${a}`), ...(plan.instruction ? [plan.instruction] : [])] : [];
+  return (
+    <div className="space-y-3 rounded-card border border-line bg-white p-3">
+      {rows.length > 0 && (
+        <ul className="space-y-1">
+          {rows.map((r) => (
+            <li key={r} className="break-keep text-sm text-ink">
+              {r}
+            </li>
+          ))}
+        </ul>
+      )}
+      {locked ? (
+        <p className="text-sm text-muted">{locked}</p>
+      ) : (
+        <button type="button" onClick={onRun} disabled={disabled} className="press h-12 w-full rounded-btn bg-ink text-base font-semibold text-white disabled:bg-line">
+          {label}
+        </button>
       )}
     </div>
   );
