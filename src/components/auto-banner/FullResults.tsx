@@ -383,10 +383,11 @@ export function FullResults({ job, saved, unlimited = false, onCredits, onSaved,
         </button>
       )
     ) : null;
-  const moreLabel = `다른 시안 ${waiting}개 만들기`;
+  // 남은 무료 시안(쿠폰)을 먼저 쓰고, 다 쓰면 "N번 사용" — 예전 "디자인 2개 더 받기"와 한 버튼 (대표 2026-12-02 "그렇게 합쳐", 세트 = 2개 묶음)
+  const moreLabel = "다른 시안 세트 추가제작";
   // 웹배너 올릴 곳 크기로 늘린 그림은 그 비율 칸에 (16:9 칸이면 양옆이 잘림, P-028 C)
   const boxClass = placeBoxClass(job.place) ?? ASPECT_CLASS[job.aspect];
-  const moreTail = noFree ? tail(`다시 만들기 ${waiting}번`) : "";
+  const moreTail = noFree ? tail(`${waiting}번`) : "";
 
   return (
     <div className="space-y-5">
