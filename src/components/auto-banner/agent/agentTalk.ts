@@ -42,13 +42,56 @@ export function serviceFacts(): string {
   ].join("\n");
 }
 
+/** 앞 글자에 받침이 있나 (한글이 아니면 숫자 · 영문 — "이에요"로) */
+function hasBatchim(ch: string): boolean {
+  const c = ch.charCodeAt(0);
+  if (c < 0xac00 || c > 0xd7a3) return true;
+  return (c - 0xac00) % 28 !== 0;
+}
+/** 합쇼체 끝말 → 해요체 (긴 것부터). 대표 2026-12-03 "말투가 섞이지 않게 통일" — 답에 "쓰시면 됩니다"와 "~이에요"가 섞여 나왔음 */
+const HAEYO: readonly [RegExp, string][] = [
+  [/드리겠습니다/g, "드릴게요"],
+  [/하겠습니다/g, "할게요"],
+  [/만들겠습니다/g, "만들게요"],
+  [/넣겠습니다/g, "넣을게요"],
+  [/알겠습니다/g, "알겠어요"],
+  [/주십시오/g, "주세요"],
+  [/하십시오/g, "하세요"],
+  [/십시오/g, "세요"],
+  [/드립니다/g, "드려요"],
+  [/됩니다/g, "돼요"],
+  [/합니다/g, "해요"],
+  [/있습니다/g, "있어요"],
+  [/없습니다/g, "없어요"],
+  [/같습니다/g, "같아요"],
+  [/좋습니다/g, "좋아요"],
+  [/받습니다/g, "받아요"],
+  [/맞습니다/g, "맞아요"],
+  [/봅니다/g, "봐요"],
+  [/줍니다/g, "줘요"],
+  [/옵니다/g, "와요"],
+  [/갑니다/g, "가요"],
+  [/만듭니다/g, "만들어요"],
+  [/됩니까/g, "되나요"],
+  [/합니까/g, "하나요"],
+  [/있습니까/g, "있나요"],
+];
+/** 해요체로 맞춘다 (모르는 합쇼체 끝말은 그대로 — 지시문이 해요체만 쓰게 하고, 이것은 새는 것만 막음) */
+export function toHaeyo(text: string): string {
+  let s = text;
+  for (const [re, to] of HAEYO) s = s.replace(re, to);
+  // "~입니다" = 앞 글자 받침에 따라 이에요 / 예요
+  s = s.replace(/(.)입니다/g, (_, prev: string) => `${prev}${hasBatchim(prev) ? "이에요" : "예요"}`);
+  return s;
+}
+
 /** 숫자 속 쉼표만 뺀다 (9,000 = 9000) — 띄어쓰기는 숫자를 나누는 자리라 둔다 */
 const squash = (s: string) => s.replace(/(\d),(?=\d{3})/g, "$1");
 /**
  * 글 AI 의 답 검사 (지어내지 않게): 사장님 글 · 사실표에 없는 숫자, "AI" 같은 말, 너무 긴 답은 버린다 (빈 글 → 화면은 답 없이 다음 질문).
  */
 export function checkReply(reply: string, ownerTexts: readonly string[], facts: string): string {
-  const r = reply.replace(/\s+/g, " ").trim();
+  const r = toHaeyo(reply.replace(/\s+/g, " ").trim());
   if (!r || r.length > REPLY_MAX) return "";
   if (/\bAI\b|인공지능|챗봇|GPT|Claude|클로드/i.test(r)) return "";
   const have = new Set(squash([...ownerTexts, facts].join(" ")).match(/\d+/g) ?? []);
