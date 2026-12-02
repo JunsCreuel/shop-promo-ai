@@ -7,6 +7,8 @@ import { summarizeCost } from "@/lib/admin/costStats";
 import { USD_KRW } from "@/lib/auto/costMeter";
 import { LOOK_INFO } from "@/components/auto-banner/fullEngine";
 import { PageHeader } from "@/components/ui/PageHeader";
+import { PublicCountForm } from "@/components/admin/PublicCountForm";
+import { getGenerated } from "@/lib/stats/generated";
 import { countOnboarding } from "@/lib/onboarding/store";
 import { SOURCES, SOURCE_IDS, VOLUMES, VOLUME_IDS, WHOS, WHO_IDS } from "@/components/onboarding/questions";
 import { summarizeFunnel, type FunnelRow } from "@/lib/admin/funnelSteps";
@@ -110,7 +112,7 @@ async function loadStats() {
 
 export default async function StatsPage() {
   await requireManager();
-  const { usage, usersAll, users7, users30, planCounts, designAll, designCards, designBlog, designEditor, sources, volumes, whos, gate } = await loadStats();
+  const [{ usage, usersAll, users7, users30, planCounts, designAll, designCards, designBlog, designEditor, sources, volumes, whos, gate }, generated] = await Promise.all([loadStats(), getGenerated(true)]);
 
   const today = usage.slice(-1);
   const sumKey = (key: "review" | "flaws", k: string) => usage.reduce((n, d) => n + (d[key][k] ?? 0), 0);
@@ -165,6 +167,7 @@ export default async function StatsPage() {
   return (
     <div className="space-y-10">
       <PageHeader title="통계" />
+      {generated && <PublicCountForm {...generated} />}
 
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
         {tiles.map((t) => (

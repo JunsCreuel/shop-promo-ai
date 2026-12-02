@@ -17,6 +17,7 @@ import { getSiteContent } from "@/lib/content/store";
 import { findArticle, type HelpArticle } from "@/lib/help/faq";
 import { SiteFooter } from "@/components/layout/SiteFooter";
 import { FunnelPing } from "@/components/funnel/FunnelPing";
+import { getGenerated } from "@/lib/stats/generated";
 
 /**
  * 서비스 소개 화면 ( / ). 2026-11-17 처음 만듦(Trek 밝게) → 2026-11-26 P-012 묶음 4 로 다시 짬:
@@ -47,7 +48,7 @@ const SECTION_TITLE = "whitespace-pre-line font-display text-2xl font-extrabold 
 const HOME_FAQ = ["how-to-make", "free-trial", "print-shop"].map(findArticle).filter((a): a is HelpArticle => Boolean(a));
 
 export default async function Home({ searchParams }: PageProps<"/">) {
-  const [content, user, { home }] = await Promise.all([getSiteContent(), getSessionUser(), searchParams]);
+  const [content, user, { home }, generated] = await Promise.all([getSiteContent(), getSessionUser(), searchParams, getGenerated()]);
   // 로그인했으면 첫 화면 대신 작업 화면으로 (관리자는 ?home=1 로 첫 화면 글자를 고치러 들어온다)
   if (user && home !== "1") redirect("/create");
   return (
@@ -69,6 +70,18 @@ export default async function Home({ searchParams }: PageProps<"/">) {
               </span>
             </h1>
             <HeroInput tone="light" className="mx-auto mt-10" />
+            {/* 누적 생성 횟수 (2026-12-02 대표 "누적 생성횟수 사이트 첫면에 크게, 테스트로 생성한 것도 합치자") — 실제로 만든 그림 장수만, 읽기 실패면 숨김 */}
+            {generated && generated.total > 0 && (
+              <p className="mt-10">
+                <span className="block text-sm font-semibold text-muted">
+                  <E k="home2.hero.countLabel" def="지금까지 PROMO가 만든 홍보물" />
+                </span>
+                <span className="mt-1 block font-display text-4xl font-extrabold tabular-nums tracking-tight text-ink md:text-5xl">
+                  {generated.total.toLocaleString("ko-KR")}
+                  <span className="ml-1 text-2xl md:text-3xl">장</span>
+                </span>
+              </p>
+            )}
           </HeroScene>
 
           {/* ② 전후 한 쌍: 적은 글 → 포스터 (홈에서 허락한 움직임 하나, 4초 되풀이). 제목 없이 시연부터 (기준집 3장, 2026-11-27) */}

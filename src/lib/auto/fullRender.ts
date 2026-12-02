@@ -13,6 +13,7 @@ import { webEventById } from "@/components/auto-banner/webEvents";
 import { WEB_PHOTO_ONLY, isWebLook, roomLine, webDesign, webEventLines, webModel } from "./webBanner";
 import { webGoodsKind } from "@/components/auto-banner/webGoods";
 import { cardDesign, cardOpening, isCardLook } from "./cardLooks";
+import { bumpGenerated } from "@/lib/stats/generated";
 import { FOOD_ONLY_ORDERED, FOOD_PHOTO_ONLY, fitnessKind, foodRealLines, industryLines, industryHasPerson, plainFoodSubject } from "./industryDesign";
 import { OWN_FRAMING, PROMO_LOOKS, WORD_LOOKS, isReferenceLook, referenceDesign, referenceGrain, type GridItem } from "./referenceLooks";
 import type { IndustryId } from "@/components/auto-banner/brief";
@@ -750,6 +751,8 @@ async function render(prompt: string, srcs: string[], aspect: FullAspect | MenuA
   meterFal(srcs.length ? FULL_MODEL : FULL_TEXT_MODEL);
   const url = ((res.data as { images?: { url?: string }[] }).images ?? [])[0]?.url ?? "";
   if (!/^https:\/\//.test(url)) throw new Error("empty");
+  // 누적 생성 횟수 (첫 화면, 2026-12-02 대표 — 손님 · 관리자 시험 모두)
+  void bumpGenerated(1);
   const r = await fetch(url, { signal: AbortSignal.timeout(30_000) });
   if (!r.ok) throw new Error("download");
   const jpg = await sharp(Buffer.from(await r.arrayBuffer())).resize({ width: 2048, height: 2048, fit: "inside", withoutEnlargement: true }).jpeg({ quality: 88 }).toBuffer();
@@ -789,6 +792,7 @@ export async function sceneRender(input: { prompt: string; image?: string; aspec
   const res = input.image ? await falClient().subscribe(FULL_MODEL, { input: { ...base, image_urls: [await upload(input.image)] } }) : await falClient().subscribe(FULL_TEXT_MODEL, { input: base });
   const url = ((res.data as { images?: { url?: string }[] }).images ?? [])[0]?.url ?? "";
   if (!/^https:\/\//.test(url)) throw new Error("empty");
+  void bumpGenerated(1);
   const r = await fetch(url, { signal: AbortSignal.timeout(30_000) });
   if (!r.ok) throw new Error("download");
   const jpg = await sharp(Buffer.from(await r.arrayBuffer())).resize({ width: 2048, height: 2048, fit: "inside", withoutEnlargement: true }).jpeg({ quality: 90 }).toBuffer();

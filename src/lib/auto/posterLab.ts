@@ -1,6 +1,7 @@
 import "server-only";
 import sharp from "sharp";
 import { falClient } from "./imageGen";
+import { bumpGenerated } from "@/lib/stats/generated";
 
 /**
  * 포스터 시험 (2026-10-27 사용자 지시 "C 는 테스트 시안 보여줘"): 글씨까지 이미지 AI 가 포스터 한 장을 통째로 그리는 방식 비교.
@@ -51,6 +52,7 @@ export async function runLab(model: LabModel, prompt: string, aspect: LabAspect,
   const res = await falClient().subscribe(m.id, { input });
   const data = res.data as { images?: { url: string }[] };
   const urls = (data.images ?? []).map((i) => i.url).filter((u) => /^https:\/\//.test(u));
+  void bumpGenerated(urls.length);
   const out = await Promise.all(
     urls.map(async (u) => {
       const r = await fetch(u);
