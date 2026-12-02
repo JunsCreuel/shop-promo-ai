@@ -77,7 +77,8 @@ export async function settleTrialOnLogin(user: SessionUser, ip: string, isNew: b
       return;
     }
     const d = decideTrial(gsnap.exists ? readGate(gsnap.data()) : emptyGate(), ipKey(ip), !snap.exists);
-    tx.set(gref, d.next);
+    // expiresAt: 개인정보처리방침 4조 "부정 이용 방지 기록 30일" — 콘솔에서 trialGate.expiresAt TTL 을 켜면 자동으로 지워진다 (2026-12-03)
+    tx.set(gref, { ...d.next, expiresAt: new Date(Date.now() + 30 * 24 * 60 * 60 * 1000) });
     const credits = planCard("free").credits;
     if (!snap.exists) tx.create(ref, { ...fresh(), balance: d.grant ? credits : 0, trial: d.grant ? "granted" : "waiting", ...(d.grant ? {} : { trialDeniedBy: d.reason }) });
     else if (d.grant) tx.update(ref, { balance: (doc?.balance ?? 0) + credits, unit: UNIT, trial: "granted", trialDeniedBy: FieldValue.delete(), updatedAt: now });

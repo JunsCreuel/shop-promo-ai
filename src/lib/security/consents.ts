@@ -6,13 +6,16 @@
  */
 
 export const CONSENT_VERSIONS = {
-  /** 이용약관 (src/app/(legal)/terms) */
-  terms: "2026-11-24",
-  /** 개인정보 수집·이용 동의 / 개인정보처리방침 (src/app/(legal)/privacy) */
-  privacy: "2026-11-24",
+  /** 이용약관 (src/app/(legal)/terms) — 2026-12-10 전면 개정 (예전 2026-11-24 초안) */
+  terms: "2026-12-10",
+  /** 개인정보 수집·이용 동의 / 개인정보처리방침 (src/app/(legal)/privacy) — 2026-12-10 전면 개정 (예전 2026-11-24 초안) */
+  privacy: "2026-12-10",
   /** 마케팅 정보 수신 동의 (선택) */
   marketing: "2026-10-16",
 } as const;
+
+/** 약관 · 방침을 화면에 올린 날 (시행 7일 전 공고 — 이용약관 제3조 · 개인정보처리방침 마지막 조) */
+export const LEGAL_ANNOUNCED = { terms: "2026-12-03", privacy: "2026-12-03" } as const;
 
 export type ConsentKind = keyof typeof CONSENT_VERSIONS;
 

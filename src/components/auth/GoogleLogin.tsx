@@ -170,7 +170,7 @@ export function GoogleLogin({ next }: { next?: string | null }) {
             id="consent-privacy"
             label={
               <>
-                [필수] 개인정보 수집·이용 동의 <ConsentLink href="/privacy">보기</ConsentLink>
+                [필수] 개인정보 수집·이용 동의 <ConsentLink href="/privacy#consent">보기</ConsentLink>
               </>
             }
             checked={privacy}
@@ -178,7 +178,11 @@ export function GoogleLogin({ next }: { next?: string | null }) {
           />
           <Checkbox
             id="consent-marketing"
-            label="[선택] 마케팅 정보 수신 동의"
+            label={
+              <>
+                [선택] 마케팅 정보 수신 동의 <ConsentLink href="/privacy#marketing">보기</ConsentLink>
+              </>
+            }
             checked={marketing}
             onChange={(e) => setMarketing(e.target.checked)}
           />

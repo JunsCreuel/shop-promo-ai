@@ -38,8 +38,30 @@ export const GOODS_SOON_LABEL = "준비 중인 상품";
 export const INDUSTRY_SOON_LABEL = "준비 중인 업종";
 
 /**
- * 푸터 회사 정보 (통신판매업 표시, AGENT_SYNC P-002). 한 줄 = 칸 몇 개, " | " 로 이어 12px 로 보여 준다 (components/layout/SiteFooter).
- * 대표가 사업자등록·통신판매업 신고를 마치면 채운다. 예: [["상호: …", "대표: …"], ["사업자등록번호: …", "통신판매업신고: …"], ["주소: …"], ["고객센터: …", "이메일: …"]]
- * 비어 있으면 "사업자 정보 준비 중" 한 줄.
+ * 회사 정보 한 곳 (이용약관 · 개인정보처리방침 · 푸터가 같이 읽음, 2026-12-03 약관 전면 개정).
+ * 대표가 사업자 등록 · 통신판매업 신고를 마치고 개인정보 보호책임자를 정하면 채운다. 비어 있는 칸은 약관 화면에 "사업자 등록 후 게시"로 나온다.
+ * 지어내지 않는다 — 대표가 준 값만 넣는다. (공개 화면에 나가는 값이라 개인 메일 주소를 넣을지는 대표가 정함)
  */
-export const BUSINESS_LINES: string[][] = [];
+export const COMPANY = {
+  /** 상호 */ name: "",
+  /** 대표자 */ ceo: "",
+  /** 사업자등록번호 */ regNo: "",
+  /** 통신판매업 신고번호 */ mailOrderNo: "",
+  /** 사업장 주소 */ address: "",
+  /** 고객 문의 · 개인정보 문의 이메일 */ email: "",
+  /** 고객센터 전화 (없으면 빈 글) */ phone: "",
+  /** 개인정보 보호책임자 (이름 · 직책, 예: "홍길동 · 대표") */ privacyOfficer: "",
+} as const;
+
+/**
+ * 푸터 회사 정보 (통신판매업 표시, AGENT_SYNC P-002). 한 줄 = 칸 몇 개, " | " 로 이어 12px 로 보여 준다 (components/layout/SiteFooter).
+ * COMPANY 를 채우면 여기서 줄을 만든다. 비어 있으면 "사업자 정보 준비 중" 한 줄.
+ */
+export const BUSINESS_LINES: string[][] = COMPANY.name
+  ? [
+      [`상호: ${COMPANY.name}`, ...(COMPANY.ceo ? [`대표: ${COMPANY.ceo}`] : [])],
+      [...(COMPANY.regNo ? [`사업자등록번호: ${COMPANY.regNo}`] : []), ...(COMPANY.mailOrderNo ? [`통신판매업신고: ${COMPANY.mailOrderNo}`] : [])],
+      ...(COMPANY.address ? [[`주소: ${COMPANY.address}`]] : []),
+      [...(COMPANY.phone ? [`고객센터: ${COMPANY.phone}`] : []), ...(COMPANY.email ? [`이메일: ${COMPANY.email}`] : [])],
+    ].filter((l) => l.length > 0)
+  : [];
