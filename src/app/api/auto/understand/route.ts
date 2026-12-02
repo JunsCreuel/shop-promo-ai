@@ -9,6 +9,7 @@ import { recordAnonUsage, recordCost, recordUsage } from "@/lib/admin/usage";
 import { clientIpFrom } from "@/lib/security/clientIp";
 import { rateLimit } from "@/lib/security/rateLimit";
 import { UNDERSTAND_MAX, UNDERSTAND_OPEN } from "@/components/auto-banner/agent/understandCheck";
+import { TALK_KEEP } from "@/components/auto-banner/agent/agentTalk";
 
 /**
  * POST /api/auto/understand — 사장님 자유 글을 주문서 칸에 나눠 넣기 (P-023 2단계, 크레딧 없음, 한 번 약 0.6원).
@@ -21,6 +22,9 @@ const bodySchema = z.object({
   text: z.string().min(1).max(UNDERSTAND_MAX),
   industry: z.enum(["", "food", "cafe", "fitness", "skin", "hair", "nail", "clinic", "academy", "store", "etc"]).default(""),
   situation: z.string().max(40).default(""),
+  // 대화 에이전트 1단계 (2026-12-02 대표): 지금 화면이 묻는 말 · 최근 대화 (답을 짓는 데만, 칸은 owner_text 에서만 채움)
+  ask: z.string().max(80).optional(),
+  talk: z.array(z.object({ who: z.enum(["owner", "promo"]), text: z.string().max(UNDERSTAND_MAX) })).max(TALK_KEEP).optional(),
 });
 
 const PER_IP_PER_DAY = 30;
@@ -46,9 +50,9 @@ export async function POST(request: Request) {
     }
     const meter = newMeter();
     try {
-      const result = await withMeter(meter, () => understand(body));
+      const r = await withMeter(meter, () => understand(body));
       await Promise.all([recordCost(user, "understand", meter, "ok"), user ? recordUsage(user, "understand") : recordAnonUsage("understand")]);
-      return NextResponse.json({ ok: true, result, ...(manager ? { cost: meterSummary(meter) } : {}) });
+      return NextResponse.json({ ok: true, result: r.fills, talk: { kind: r.kind, reply: r.reply }, ...(manager ? { cost: meterSummary(meter) } : {}) });
     } catch {
       await recordCost(user, "understand", meter, "err");
       return quiet();

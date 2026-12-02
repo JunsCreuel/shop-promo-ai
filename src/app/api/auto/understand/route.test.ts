@@ -31,7 +31,7 @@ const keys = () => vi.mocked(limits.rateLimit).mock.calls.map((c) => c[0]);
 beforeEach(() => {
   vi.mocked(session.getSessionUser).mockReset().mockResolvedValue(null);
   vi.mocked(limits.rateLimit).mockReset().mockResolvedValue({ ok: true, remaining: 1, retryAfter: 0 } as never);
-  vi.mocked(ai.understand).mockReset().mockResolvedValue({ industry: "food" });
+  vi.mocked(ai.understand).mockReset().mockResolvedValue({ fills: { industry: "food" }, kind: "order", reply: "" });
   vi.mocked(usage.recordAnonUsage).mockReset();
   vi.mocked(usage.recordUsage).mockReset();
 });
@@ -41,7 +41,7 @@ describe("POST /api/auto/understand — 손님에게 엶", () => {
     const res = await POST(post("12월 1일 오픈 포스터 만들고 싶어"));
     expect(res.status).toBe(200);
     const j = await res.json();
-    expect(j).toEqual({ ok: true, result: { industry: "food" } });
+    expect(j).toEqual({ ok: true, result: { industry: "food" }, talk: { kind: "order", reply: "" } });
     expect(keys()).toEqual(["understand:ip:203.0.113.7", "understand:global"]);
     expect(usage.recordAnonUsage).toHaveBeenCalledWith("understand");
   });
