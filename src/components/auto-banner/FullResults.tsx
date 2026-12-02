@@ -511,7 +511,7 @@ export function FullResults({ job, saved, unlimited = false, onCredits, onSaved,
         <section ref={actionsRef} className="space-y-3">
           <p className="text-base font-semibold text-ink">{sel.merged ? "합친 시안" : LOOK_INFO[sel.look].name}</p>
           {/*
-            수정 = 글자 고치기 · 말로 고치기 둘만 (2026-12-02 대표 "누끼 · 위치 옮기기 · 지우기 · 크기 변경 · 사진 추가 다 빼"):
+            수정 = 문구 수정 · 디테일 수정 둘만 (2026-12-02 대표, 이름은 대표 선택 — 예전 "글자 고치기 · 말로 고치기" "누끼 · 위치 옮기기 · 지우기 · 크기 변경 · 사진 추가 다 빼"):
             둘 다 그 시안을 고쳐 그린다(revise — 같은 사진 · 색 · 짜임, 글자 검사 다시) · 1번 사용
           */}
           {ready && view !== null && (
@@ -529,7 +529,7 @@ export function FullResults({ job, saved, unlimited = false, onCredits, onSaved,
                   disabled={busy || trial}
                   className={`press inline-flex h-12 flex-1 items-center justify-center rounded-btn border px-4 text-base font-semibold sm:flex-none ${fix === k ? "border-ink bg-subtle text-ink" : "border-line bg-white text-ink hover:bg-subtle"} disabled:text-muted`}
                 >
-                  {k === "text" ? "글자 고치기" : "말로 고치기"}
+                  {k === "text" ? "문구 수정" : "디테일 수정"}
                   {trial ? " · 유료 전용" : ""}
                 </button>
               ))}
@@ -539,15 +539,15 @@ export function FullResults({ job, saved, unlimited = false, onCredits, onSaved,
             <div className="space-y-2 rounded-card border border-line bg-white p-4">
               {fixLines.map((t, k) => (
                 <div key={k} className="flex gap-2">
-                  <input className="h-12 min-w-0 flex-1 rounded-btn border border-line px-3 text-base" value={t} maxLength={40} onChange={(e) => setFixLines((xs) => xs.map((x, j) => (j === k ? e.target.value : x)))} aria-label={`${k + 1}째 줄`} />
-                  <button type="button" onClick={() => setFixLines((xs) => xs.filter((_, j) => j !== k))} className="press h-12 w-12 shrink-0 rounded-btn border border-line text-muted hover:border-ink hover:text-ink" aria-label="이 줄 빼기">
+                  <input className="h-12 min-w-0 flex-1 rounded-btn border border-line px-3 text-base" value={t} maxLength={40} onChange={(e) => setFixLines((xs) => xs.map((x, j) => (j === k ? e.target.value : x)))} aria-label={`문구 ${k + 1}`} />
+                  <button type="button" onClick={() => setFixLines((xs) => xs.filter((_, j) => j !== k))} className="press h-12 w-12 shrink-0 rounded-btn border border-line text-muted hover:border-ink hover:text-ink" aria-label="이 문구 빼기">
                     ×
                   </button>
                 </div>
               ))}
               {fixLines.length < 18 && (
                 <button type="button" onClick={() => setFixLines((xs) => [...xs, ""])} className="press inline-flex h-10 items-center rounded-btn px-2 text-sm font-semibold text-body hover:text-ink">
-                  + 줄 추가
+                  + 문구 추가
                 </button>
               )}
               <button
@@ -560,13 +560,13 @@ export function FullResults({ job, saved, unlimited = false, onCredits, onSaved,
                 }}
                 className="press h-12 w-full rounded-btn bg-ink text-base font-semibold text-white disabled:bg-line"
               >
-                {`이 글로 다시 그리기${tail("1번")}`}
+                {`수정 반영하기${tail("1번")}`}
               </button>
             </div>
           )}
           {ready && view !== null && fix === "talk" && (
             <div className="space-y-2 rounded-card border border-line bg-white p-4">
-              <textarea className="min-h-24 w-full rounded-btn border border-line p-3 text-base" value={talk} maxLength={200} onChange={(e) => setTalk(e.target.value)} placeholder="예) 배경을 더 밝게, 가격 글씨를 더 크게" aria-label="말로 고치기" />
+              <textarea className="min-h-24 w-full rounded-btn border border-line p-3 text-base" value={talk} maxLength={200} onChange={(e) => setTalk(e.target.value)} placeholder="예) 배경 톤을 밝게, 가격 글씨를 크게" aria-label="수정 요청" />
               <button
                 type="button"
                 disabled={busy || !talk.trim()}
@@ -578,7 +578,7 @@ export function FullResults({ job, saved, unlimited = false, onCredits, onSaved,
                 }}
                 className="press h-12 w-full rounded-btn bg-ink text-base font-semibold text-white disabled:bg-line"
               >
-                {`이렇게 다시 그리기${tail("1번")}`}
+                {`수정 반영하기${tail("1번")}`}
               </button>
             </div>
           )}
