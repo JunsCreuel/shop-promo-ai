@@ -82,7 +82,8 @@ export async function strayProblems(given: string[], lines: string[]): Promise<s
   try {
     const res = await getClient().messages.create({
       model: AUTO_MODEL,
-      max_tokens: 400,
+      // sonnet 5.5 는 effort low 여도 생각 토큰이 max_tokens 에 든다 — 400 이면 JSON 이 잘려 "판단 못함 = 탈락"(그림 다시 그리기)이 될 수 있음 (2026-12-03)
+      max_tokens: 2000,
       messages: [{ role: "user", content: JUDGE(given, lines) }],
       output_config: { effort: "low", format: { type: "json_schema", schema: SCHEMA } },
     });

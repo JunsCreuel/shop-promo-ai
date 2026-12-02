@@ -64,9 +64,10 @@ export async function readPieceText(user: SessionUser, id: string, layerId: stri
   try {
     res = await getClient().messages.create({
       model: PIECE_READ_MODEL,
-      max_tokens: 400,
+      // haiku 5.5 는 기본으로 생각을 하고 그 토큰도 max_tokens 에 든다 → 넉넉히 + effort low (2026-12-03, 400 이면 JSON 이 잘릴 수 있음)
+      max_tokens: 3000,
       messages: [{ role: "user", content: [{ type: "image", source: { type: "base64", media_type: "image/png", data: png.toString("base64") } }, { type: "text", text: PROMPT }] }],
-      output_config: { format: { type: "json_schema", schema: SCHEMA as unknown as Record<string, unknown> } },
+      output_config: { effort: "low", format: { type: "json_schema", schema: SCHEMA as unknown as Record<string, unknown> } },
     });
   } catch (e) {
     console.warn("[designs/piece-text] API 오류", e instanceof Anthropic.APIError ? e.status : "network");

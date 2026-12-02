@@ -87,10 +87,11 @@ export async function resultTalk(input: { text: string; lines: string[]; look: s
   try {
     res = await getClient().messages.create({
       model: RESULT_TALK_MODEL,
-      max_tokens: 900,
+      // haiku 5.5 는 기본으로 생각을 하고 그 토큰도 max_tokens 에 든다 → 넉넉히 + effort low (understand.ts 와 같은 까닭, 2026-12-03)
+      max_tokens: 4000,
       system: [{ type: "text", text: SYSTEM, cache_control: { type: "ephemeral" } }],
       messages: [{ role: "user", content: user }],
-      output_config: { format: { type: "json_schema", schema: SCHEMA as unknown as Record<string, unknown> } },
+      output_config: { effort: "low", format: { type: "json_schema", schema: SCHEMA as unknown as Record<string, unknown> } },
     });
   } catch (e) {
     console.warn("[auto/result-talk] API 오류", e instanceof Anthropic.APIError ? e.status : "network");
@@ -98,6 +99,7 @@ export async function resultTalk(input: { text: string; lines: string[]; look: s
   }
   meterClaude(RESULT_TALK_MODEL, res.usage);
   if (res.stop_reason === "refusal") throw new ResultTalkError("refusal");
+  if (res.stop_reason === "max_tokens") console.warn("[auto/result-talk] 답이 잘림 (max_tokens)", res.usage.output_tokens);
   const out = res.content.flatMap((b) => (b.type === "text" ? [b.text] : [])).join("");
   let json: unknown;
   try {

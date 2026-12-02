@@ -109,10 +109,12 @@ export async function understand(input: { text: string; industry: IndustryId | "
   try {
     res = await getClient().messages.create({
       model: UNDERSTAND_MODEL,
-      max_tokens: 900,
+      // haiku 5.5 는 기본으로 생각(thinking)을 하고 그 토큰도 max_tokens 에 든다 — 900 이면 가끔 JSON 이 잘려 조용히 실패(2026-12-03 실서버 3번 중 2번).
+      // 칸 뽑기는 짧은 일이라 effort low 로 생각을 줄이고, 잘리지 않게 넉넉히 (쓴 만큼만 냄)
+      max_tokens: 4000,
       system: [{ type: "text", text: SYSTEM, cache_control: { type: "ephemeral" } }],
       messages: [{ role: "user", content: user }],
-      output_config: { format: { type: "json_schema", schema: SCHEMA as unknown as Record<string, unknown> } },
+      output_config: { effort: "low", format: { type: "json_schema", schema: SCHEMA as unknown as Record<string, unknown> } },
     });
   } catch (e) {
     console.warn("[auto/understand] API 오류", e instanceof Anthropic.APIError ? e.status : "network");
@@ -120,6 +122,7 @@ export async function understand(input: { text: string; industry: IndustryId | "
   }
   meterClaude(UNDERSTAND_MODEL, res.usage);
   if (res.stop_reason === "refusal") throw new UnderstandError("refusal");
+  if (res.stop_reason === "max_tokens") console.warn("[auto/understand] 답이 잘림 (max_tokens)", res.usage.output_tokens);
   const out = res.content.flatMap((b) => (b.type === "text" ? [b.text] : [])).join("");
   let json: unknown;
   try {
