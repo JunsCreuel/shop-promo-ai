@@ -16,6 +16,7 @@ import { CHAT_GOODS, PERSONAL_GOODS, STARTER_GOODS, goodLabel, goodThumb, type C
 import { GoodsPreview, GoodsRow, type RowGood } from "./GoodsRow";
 import { DESIGN_PANEL_ID, flashPanel, wideScreen } from "./DesignPanel";
 import { DesignGallery, type Suggestion } from "./DesignGallery";
+import { GALLERY, goodsTab, type GalleryCard } from "./gallery";
 import { carryFrom, mergeCarry, priceLiteral, priceText, rebind, type BoundKey, type BoundPair, type Carry } from "./carryOver";
 import { contactOf, contactRow, contentBubble, goodsAfterPick, planUnderstood, requestBody, type Facts } from "./chatApply";
 import { UNDERSTAND_MAX, type Understood } from "./understandCheck";
@@ -638,6 +639,22 @@ export function CreateChat(p: Props) {
   };
   const previewGood = rowGoods.find((g) => g.id === preview);
 
+  // 예시에서 시작하기 (2026-12-02 대표 "그 방향으로 진행해" — 필모라 분석 문서에서 빌려 온 입구 하나, docs/agents/consult-2026-12-02-filmora.md):
+  // 첫 화면에 완성 견본을 크게 → 누르면 그 디자인 · 상품 · 업종 · 홍보가 정해지고, 에이전트는 남은 것(알릴 내용 · 가게 이름)만 묻는다
+  const sampleGoods = goodsTab(p.size) ?? "a2";
+  const startSamples = p.personal || web
+    ? []
+    : GALLERY.filter((c) => c.goods === sampleGoods && c.look && c.industry && situationById(c.situation) && (!p.brief.industry || c.industry === p.brief.industry))
+        .filter((c, i, all) => all.findIndex((d) => d.situation === c.situation) === i)
+        .slice(0, 8);
+  function startFrom(card: GalleryCard) {
+    const x = situationById(card.situation);
+    if (!x || !card.look) return;
+    pickExample(x);
+    if (card.goods !== sampleGoods) pickGoods(card.goods);
+    p.onBrief({ looks: [card.look] });
+  }
+
   // 첫 화면 예시 문장 카드 (P-020 A, 대표 문서 3): 업종을 알면 그 업종 6개, 모르면 음식점 · 카페 · 헬스 번갈아. 휴대폰은 4개
   const startRows = p.personal || web ? [] : withChosen(startExamples(p.brief.industry, month), sit);
   const tileName = (id: string) => INDUSTRY_TILES.find((i) => !i.later && (i.members as readonly string[]).includes(id))?.label ?? "";
@@ -889,6 +906,22 @@ export function CreateChat(p: Props) {
             <div className="mt-8">
               <GoodsRow goods={rowGoods} chosen={p.size} industry={p.brief.industry} personal={p.personal} onPick={pickGoods} onPreview={(id) => { setPreview(id); setSheet("preview"); }} />
             </div>
+            {startSamples.length > 0 && (
+              <section className="mt-10" aria-label="예시에서 시작하기">
+                <h3 className="mb-3 text-sm font-semibold text-muted">예시에서 시작하기</h3>
+                <ul className="-mx-5 flex snap-x gap-3 overflow-x-auto px-5 pb-3 [scrollbar-width:none]">
+                  {startSamples.map((c) => (
+                    <li key={c.src} className="w-[44%] shrink-0 snap-start sm:w-[30%] lg:w-[23%]">
+                      <button type="button" onClick={() => startFrom(c)} aria-pressed={p.brief.situation === c.situation && p.brief.looks.includes(c.look!)} className="press block w-full text-left">
+                        {/* eslint-disable-next-line @next/next/no-img-element */}
+                        <img src={c.src} alt="" loading="lazy" className="aspect-[3/4] w-full rounded-print bg-subtle object-cover shadow-object" />
+                        <span className="mt-2 block truncate text-sm text-muted">{[tileName(c.industry ?? ""), situationById(c.situation)?.label].filter(Boolean).join(" · ")}</span>
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+              </section>
+            )}
             {startCards}
             {(optional || (p.understand && !p.personal && !web)) && (
               <div className="mt-6 flex flex-wrap justify-center gap-2">
