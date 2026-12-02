@@ -11,6 +11,7 @@ import type { IndustryId } from "./brief";
 import { blobFrom } from "@/lib/blobFrom";
 import { fullRenderBody } from "./fullBody";
 import { placeBoxClass } from "./agent/webFlow";
+import { SET_SIZE, extraSetLooks } from "./extraSet";
 import { ResultSteps } from "./ResultSteps";
 import { NO_PICK, canBeBg, keepDone, mergePair, tasteOf, toggleRole, type MergePick, type MergeRole } from "./mergePick";
 
@@ -272,6 +273,18 @@ export function FullResults({ job, saved, unlimited = false, onCredits, onSaved,
     const p = preferNow();
     slotsRef.current.forEach((x, i) => x.status === "wait" && void draw(i, x.look, false, true, noFree, undefined, p));
   }
+  /** 무료 세트를 다 받은 뒤 유료 세트 (대표 2026-12-02 "유료 세트 추가도 만들어"): 안 쓴 디자인 2개를 새 칸으로 붙여 칸마다 1번 사용 */
+  function moreSet() {
+    const n = slotsRef.current.length;
+    if (n + SET_SIZE > MAX_SLOTS) return;
+    const looks = extraSetLooks(job, slotsRef.current.map((x) => x.look));
+    if (!looks.length) return;
+    live.current = job.id;
+    const p = preferNow();
+    setSlots((s) => [...s, ...looks.map((look): Slot => ({ look, status: "loading" }))]);
+    setPicked(n);
+    looks.forEach((look, k) => void draw(n + k, look, true, false, true, undefined, p));
+  }
   const drawn = slots.filter((x) => x.status !== "wait");
   const allFailed = drawn.length > 0 && drawn.every((x) => x.status === "error");
   const busy = drawn.some((x) => x.status === "loading");
@@ -388,6 +401,9 @@ export function FullResults({ job, saved, unlimited = false, onCredits, onSaved,
   // 웹배너 올릴 곳 크기로 늘린 그림은 그 비율 칸에 (16:9 칸이면 양옆이 잘림, P-028 C)
   const boxClass = placeBoxClass(job.place) ?? ASPECT_CLASS[job.aspect];
   const moreTail = noFree ? tail(`${waiting}번`) : "";
+  // 무료 세트를 다 받았으면 같은 자리에 유료 세트 (칸이 가득 차면 숨김)
+  const paidSet = waiting === 0 && slots.length + SET_SIZE <= MAX_SLOTS;
+  const setTail = trial ? " · 유료 전용" : tail(`${SET_SIZE}번`);
 
   return (
     <div className="space-y-5">
@@ -460,20 +476,21 @@ export function FullResults({ job, saved, unlimited = false, onCredits, onSaved,
               </li>
             ),
           )}
-          {!allFailed && waiting > 0 && !busy && (
+          {!allFailed && (waiting > 0 || paidSet) && !busy && (
             <li>
               <button
                 type="button"
-                onClick={more}
-                aria-label={`${moreLabel}${mix.bg !== null && mix.text === null && !trial ? " · 고른 배경으로" : ""}${moreTail}`}
-                className={`press flex w-full ${boxClass} flex-col items-center justify-center gap-1 rounded-print border border-dashed border-line bg-white px-2 text-center hover:border-ink`}
+                onClick={waiting > 0 ? more : moreSet}
+                disabled={waiting === 0 && trial}
+                aria-label={`${moreLabel}${mix.bg !== null && mix.text === null && !trial ? " · 고른 배경으로" : ""}${waiting > 0 ? moreTail : setTail}`}
+                className={`press flex w-full ${boxClass} flex-col items-center justify-center gap-1 rounded-print border border-dashed border-line bg-white px-2 text-center ${waiting === 0 && trial ? "cursor-default opacity-60" : "hover:border-ink"}`}
               >
                 <span className="text-2xl leading-none text-ink" aria-hidden>
                   +
                 </span>
                 <span className="break-keep text-sm font-semibold leading-snug text-ink">{moreLabel}</span>
                 {mix.bg !== null && mix.text === null && !trial && <span className="break-keep text-xs font-semibold leading-snug text-brand-700">고른 배경으로</span>}
-                {moreTail && <span className="break-keep text-xs leading-snug text-muted">{moreTail.replace(/^ · /, "")}</span>}
+                {(waiting > 0 ? moreTail : setTail) && <span className="break-keep text-xs leading-snug text-muted">{(waiting > 0 ? moreTail : setTail).replace(/^ · /, "")}</span>}
               </button>
             </li>
           )}
