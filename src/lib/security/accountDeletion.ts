@@ -66,14 +66,14 @@ async function deleteMemberData(uid: string): Promise<void> {
   for (const col of ["credits", "onboarding", "shopProfiles"]) await db.collection(col).doc(uid).delete();
 }
 
-/** 조건에 맞는 문서를 400개씩 지운다 (내용은 읽지 않음 — 디자인 문서는 목록 그림이 들어 있어 크다) */
-async function deleteWhere(query: Query): Promise<void> {
-  for (;;) {
+/** 조건에 맞는 문서를 400개씩 지우고 지운 개수를 돌려준다 (내용은 읽지 않음 — 디자인 문서는 목록 그림이 들어 있어 크다) */
+export async function deleteWhere(query: Query): Promise<number> {
+  for (let removed = 0; ; removed += 400) {
     const snap = await query.select().limit(400).get();
-    if (snap.empty) return;
+    if (snap.empty) return removed;
     const batch = db.batch();
     snap.docs.forEach((d) => batch.delete(d.ref));
     await batch.commit();
-    if (snap.size < 400) return;
+    if (snap.size < 400) return removed + snap.size;
   }
 }

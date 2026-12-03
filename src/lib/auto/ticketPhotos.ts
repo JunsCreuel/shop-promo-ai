@@ -5,7 +5,7 @@ import { ticketPhotoPath, usableTicket, type PhotoTicket } from "./ticketPhotoNa
 /**
  * P-008 R2 이어서 하기 (2026-11-25 팀장 결정: 차감 시점은 그대로, 대신 이어서 하기): 사진 먼저로 그린 사진 2장을 쿠폰(7일)에 저장해 두고,
  * 새로고침·나갔다 온 뒤 같은 쿠폰으로 사진을 다시 부르면 그것을 돌려준다 — 다시 그리지 않고(원가 0) 쿠폰 사진 한 벌도 또 쓰지 않는다.
- * 저장 자리 = Storage tickets/{uid}/{ticket}/photo-N.jpg, 쿠폰 문서 photos 에 자리 이름. 쿠폰이 끝나면 쓰지 않는다(파일은 작아 그대로 둠).
+ * 저장 자리 = Storage tickets/{uid}/{ticket}/photo-N.jpg, 쿠폰 문서 photos 에 자리 이름. 쿠폰이 끝나면 쓰지 않고, 파일은 7일 뒤 지운다 (security/retention.ts).
  */
 const TICKETS = "creditTickets";
 

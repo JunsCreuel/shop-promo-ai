@@ -6,8 +6,6 @@ import { HttpError } from "@/lib/http";
 import type { SessionUser } from "@/lib/types";
 import { getCreditStatus } from "@/lib/credits/credits";
 import { getUser } from "@/lib/db/users";
-import { todayIn } from "@/lib/locale/format";
-import { rateLimit } from "@/lib/security/rateLimit";
 import { planCard } from "@/lib/credits/plans";
 import { hqUseStep } from "./hqUses";
 
@@ -188,14 +186,6 @@ export async function trimAllMembers(): Promise<void> {
     else noAccount++;
   }
   console.info(`[designs] 지난 디자인 정리: 회원 ${members.size} · 지움 ${removed} · 계정 없음 ${noAccount}`);
-}
-
-let nextTrimCheck = 0;
-/** trimAllMembers 를 하루 한 번. 따로 도는 예약 작업이 없어서 방문 신호(/api/funnel)가 부른다 */
-export async function trimAllMembersDaily(): Promise<void> {
-  if (Date.now() < nextTrimCheck) return;
-  nextTrimCheck = Date.now() + DAY_MS / 24;
-  if ((await rateLimit(`designs:trim:${todayIn("KR")}`, 1, DAY_MS / 1000)).ok) await trimAllMembers();
 }
 
 /** 무료 체험 7일, 최근 n개만 남기는 요금제는 그만큼만 (관리자·무제한 요금제는 그대로). 지운 개수를 돌려준다 */
