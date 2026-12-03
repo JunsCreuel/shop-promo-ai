@@ -5,6 +5,8 @@ import { db, bucket } from "@/lib/firebase/admin";
 import { HttpError } from "@/lib/http";
 import type { SessionUser } from "@/lib/types";
 import { getCreditStatus } from "@/lib/credits/credits";
+import { getUser } from "@/lib/db/users";
+import { rateLimit } from "@/lib/security/rateLimit";
 import { planCard } from "@/lib/credits/plans";
 import { hqUseStep } from "./hqUses";
 
@@ -170,6 +172,26 @@ export function visibleDesigns<T extends { id: string; parent?: string }>(rows: 
   return rows.filter((r) => !(r.parent && ids.has(r.parent)));
 }
 
+const DAY_MS = 24 * 60 * 60 * 1000;
+const weekAgo = () => new Date(Date.now() - 7 * DAY_MS).toISOString();
+
+/** 다시 들어오지 않는 손님의 디자인도 보관 기간이 지나면 지운다 (개인정보처리방침 4조 "무료 체험 7일") */
+export async function trimAllMembers(): Promise<void> {
+  const old = await db.collection(COL).where("createdAt", "<", weekAgo()).select("uid").get();
+  for (const uid of new Set(old.docs.map((d) => String(d.get("uid"))))) {
+    const user = await getUser(uid);
+    if (user) await trimForPlan(user);
+  }
+}
+
+let nextTrimCheck = 0;
+/** trimAllMembers 를 하루 한 번. 따로 도는 예약 작업이 없어서 방문 신호(/api/funnel)가 부른다 */
+export async function trimAllMembersDaily(): Promise<void> {
+  if (Date.now() < nextTrimCheck) return;
+  nextTrimCheck = Date.now() + DAY_MS / 24;
+  if ((await rateLimit("designs:trim", 1, DAY_MS / 1000)).ok) await trimAllMembers();
+}
+
 /** 무료 체험 7일, 최근 n개만 남기는 요금제는 그만큼만 (관리자·무제한 요금제는 그대로) */
 async function trimForPlan(user: SessionUser): Promise<void> {
   const status = await getCreditStatus(user).catch(() => null);
@@ -178,15 +200,16 @@ async function trimForPlan(user: SessionUser): Promise<void> {
   if (status.plan !== "free" && latest === null) return;
   const snap = await db.collection(COL).where("uid", "==", user.uid).select("createdAt", "updatedAt").limit(500).get();
   const docs = snap.docs.map((d) => ({ id: d.id, createdAt: String(d.get("createdAt") ?? ""), updatedAt: String(d.get("updatedAt") ?? "") }));
-  const weekAgo = new Date(Date.now() - 7 * 24 * 60 * 60 * 1000).toISOString();
+  const limit = weekAgo();
   const drop =
     status.plan === "free"
-      ? docs.filter((d) => d.createdAt < weekAgo)
+      ? docs.filter((d) => d.createdAt < limit)
       : docs.sort((a, b) => b.updatedAt.localeCompare(a.updatedAt)).slice(latest ?? 0);
-  await Promise.all(
+  // 사진부터 지운다: 사진을 못 지우면 기록이 남아 다음에 다시 지운다
+  await Promise.allSettled(
     drop.map(async (d) => {
+      await bucket.deleteFiles({ prefix: `designs/${user.uid}/${d.id}/` });
       await db.collection(COL).doc(d.id).delete();
-      await bucket.deleteFiles({ prefix: `designs/${user.uid}/${d.id}/` }).catch(() => null);
     }),
   );
 }
