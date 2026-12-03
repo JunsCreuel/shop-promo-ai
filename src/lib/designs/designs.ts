@@ -6,6 +6,7 @@ import { HttpError } from "@/lib/http";
 import type { SessionUser } from "@/lib/types";
 import { getCreditStatus } from "@/lib/credits/credits";
 import { getUser } from "@/lib/db/users";
+import { todayIn } from "@/lib/locale/format";
 import { rateLimit } from "@/lib/security/rateLimit";
 import { planCard } from "@/lib/credits/plans";
 import { hqUseStep } from "./hqUses";
@@ -178,10 +179,15 @@ const weekAgo = () => new Date(Date.now() - 7 * DAY_MS).toISOString();
 /** 다시 들어오지 않는 손님의 디자인도 보관 기간이 지나면 지운다 (개인정보처리방침 4조 "무료 체험 7일") */
 export async function trimAllMembers(): Promise<void> {
   const old = await db.collection(COL).where("createdAt", "<", weekAgo()).select("uid").get();
-  for (const uid of new Set(old.docs.map((d) => String(d.get("uid"))))) {
-    const user = await getUser(uid);
-    if (user) await trimForPlan(user);
+  const members = new Set(old.docs.map((d) => String(d.get("uid"))));
+  let removed = 0;
+  let noAccount = 0;
+  for (const uid of members) {
+    const user = await getUser(uid).catch(() => null);
+    if (user) removed += await trimForPlan(user);
+    else noAccount++;
   }
+  console.info(`[designs] 지난 디자인 정리: 회원 ${members.size} · 지움 ${removed} · 계정 없음 ${noAccount}`);
 }
 
 let nextTrimCheck = 0;
@@ -189,15 +195,15 @@ let nextTrimCheck = 0;
 export async function trimAllMembersDaily(): Promise<void> {
   if (Date.now() < nextTrimCheck) return;
   nextTrimCheck = Date.now() + DAY_MS / 24;
-  if ((await rateLimit("designs:trim", 1, DAY_MS / 1000)).ok) await trimAllMembers();
+  if ((await rateLimit(`designs:trim:${todayIn("KR")}`, 1, DAY_MS / 1000)).ok) await trimAllMembers();
 }
 
-/** 무료 체험 7일, 최근 n개만 남기는 요금제는 그만큼만 (관리자·무제한 요금제는 그대로) */
-async function trimForPlan(user: SessionUser): Promise<void> {
+/** 무료 체험 7일, 최근 n개만 남기는 요금제는 그만큼만 (관리자·무제한 요금제는 그대로). 지운 개수를 돌려준다 */
+async function trimForPlan(user: SessionUser): Promise<number> {
   const status = await getCreditStatus(user).catch(() => null);
-  if (!status || status.unlimited) return;
+  if (!status || status.unlimited) return 0;
   const latest = planCard(status.plan).keepLatest;
-  if (status.plan !== "free" && latest === null) return;
+  if (status.plan !== "free" && latest === null) return 0;
   const snap = await db.collection(COL).where("uid", "==", user.uid).select("createdAt", "updatedAt").limit(500).get();
   const docs = snap.docs.map((d) => ({ id: d.id, createdAt: String(d.get("createdAt") ?? ""), updatedAt: String(d.get("updatedAt") ?? "") }));
   const limit = weekAgo();
@@ -206,12 +212,15 @@ async function trimForPlan(user: SessionUser): Promise<void> {
       ? docs.filter((d) => d.createdAt < limit)
       : docs.sort((a, b) => b.updatedAt.localeCompare(a.updatedAt)).slice(latest ?? 0);
   // 사진부터 지운다: 사진을 못 지우면 기록이 남아 다음에 다시 지운다
-  await Promise.allSettled(
+  const results = await Promise.allSettled(
     drop.map(async (d) => {
       await bucket.deleteFiles({ prefix: `designs/${user.uid}/${d.id}/` });
       await db.collection(COL).doc(d.id).delete();
     }),
   );
+  const failed = results.filter((x) => x.status === "rejected");
+  if (failed.length) console.error("[designs] 지난 디자인을 지우지 못함", failed.length, String(failed[0].reason).slice(0, 200));
+  return results.length - failed.length;
 }
 
 /**
