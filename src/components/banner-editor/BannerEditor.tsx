@@ -196,7 +196,7 @@ export default function BannerEditor({
   const [background, setBackground] = useState(draft?.background ?? BANNER_TEMPLATES[0].background);
   const [layers, setLayers] = useState<Layer[]>(() => draft?.layers ?? (initialDesignId ? [] : layoutFor(BANNER_TEMPLATES[0], DEFAULT_SIZE)));
   const [saving, setSaving] = useState(false);
-  // 다음 인쇄용 고화질이 무료인 횟수 (0 이면 "1번 사용" — 디자인 하나에 처음 포함 3번마다 1번, 대표 승인 c3be324 · P-008)
+  // 다음 인쇄용 고화질이 무료인 횟수 (0 이면 "1회 사용" — 디자인 하나에 처음 포함 3번마다 1번, 대표 승인 c3be324 · P-008)
   const [hqFree, setHqFree] = useState(0);
   // 처음 결과 디자인과 시안 번호 (수정 화면 "이 크기로 다시 그리기", P-016). 없으면(예전 수정 화면) 여백 칠만
   const [source, setSource] = useState<SplitSource | null>(null);
@@ -537,7 +537,7 @@ export default function BannerEditor({
   const trialPlan = watermark && !unlimited;
 
   /**
-   * 원래 글씨 모양으로 다시 그리기 · 1번 사용 (P-025 ③ ①): 바꾼 글만 바꿔 그 시안 그림을 고쳐 그린다 (revise — 장면 · 글씨 모양 그대로, 그림은 서버가 원본에서 읽음).
+   * 원래 글씨 모양으로 다시 그리기 · 1회 사용 (P-025 ③ ①): 바꾼 글만 바꿔 그 시안 그림을 고쳐 그린다 (revise — 장면 · 글씨 모양 그대로, 그림은 서버가 원본에서 읽음).
    * 새 그림 한 장 = 새 판. 나눈 조각 · 바꾼 글자 층은 그림에 들어갔으니 빼고, 사장님이 더한 사진 · 글자만 위에 남긴다
    */
   async function redrawTexts() {
@@ -771,7 +771,7 @@ export default function BannerEditor({
   // 옮기거나 지울 것: 맨 위에 있는 것부터 (판 · 여백 칠 · 잠긴 것은 빼고)
   const pieces = layers.filter((l) => l.id !== "plate" && !l.id.startsWith(EDGE_PREFIX) && !l.locked).reverse();
   const pieceName = (l: Layer) => pieceNames[l.id] ?? (l.kind === "text" ? l.text.split("\n")[0].trim() || "글자" : l.kind === "image" ? "사진" : "도형");
-  // 버튼 꼬리 "· 1번 사용" (손님 화면 단위 = 이용 횟수, 관리자는 안 붙임)
+  // 버튼 꼬리 "· 1회 사용" (손님 화면 단위 = 이용 횟수, 관리자는 안 붙임)
   const usedTail = (what: string) => (unlimited ? "" : ` · ${what} 사용`);
   function addTextPreset(p: Partial<TextLayer>) {
     flushHistory();
@@ -957,7 +957,7 @@ export default function BannerEditor({
       setFinishing(false);
     }
   }
-  /** 편집기 위 시안 칩: 고친 게 있으면 [완료]처럼 남기고 그 시안으로 (처음 여는 시안이면 그 화면에서 "수정 1번 사용"을 보고 누름) */
+  /** 편집기 위 시안 칩: 고친 게 있으면 [완료]처럼 남기고 그 시안으로 (처음 여는 시안이면 그 화면에서 "수정 1회 사용"을 보고 누름) */
   function goSlot(k: number) {
     if (!source) return;
     const to = `/designs/${source.designId}/edit?slot=${k}`;
@@ -1018,7 +1018,7 @@ export default function BannerEditor({
             info={screenOnly ? "화면용" : size.mm ? `${size.mm.w}×${size.mm.h}mm · ${out.dpi}dpi` : ""}
             px={`${out.w}×${out.h}px`}
             hqPx={`${hqOut.w}×${hqOut.h}px`}
-            useTail={unlimited ? "" : hqFree > 0 ? ` · 무료 ${hqFree}번 남음` : usedTail("1번")}
+            useTail={unlimited ? "" : hqFree > 0 ? ` · 무료 ${hqFree}회 남음` : usedTail("1회")}
             onPick={(k) => void download(k)}
           />
         </div>
@@ -1119,7 +1119,7 @@ export default function BannerEditor({
                           </li>
                         ))}
                     </ul>
-                    {source && changedTexts.length > 0 && <RetextButton busy={redraw?.id === "__text" ? redrawNow - redraw.at : null} locked={trialPlan} tail={usedTail("1번")} disabled={Boolean(redraw)} onClick={() => void redrawTexts()} wide />}
+                    {source && changedTexts.length > 0 && <RetextButton busy={redraw?.id === "__text" ? redrawNow - redraw.at : null} locked={trialPlan} tail={usedTail("1회")} disabled={Boolean(redraw)} onClick={() => void redrawTexts()} wide />}
                     {textMsg && (
                       <p className="text-sm text-danger" role="alert">
                         {textMsg}
@@ -1202,7 +1202,7 @@ export default function BannerEditor({
                           ) : confirmSize?.id === sz.id && !redraw ? (
                             // 누르면 바로 그리지 않고 한 번 묻는다 (P-018 A1, 기준집 4장: 비용 드는 버튼은 대상·수량을 보이고)
                             <div key={sz.id} className="space-y-2 rounded-btn border border-ink p-3" role="group" aria-label="다시 그리기 확인">
-                              <p className="break-keep text-sm font-semibold text-ink">{`${sz.label} 크기로 다시 그릴까요?${usedTail("1번")}`}</p>
+                              <p className="break-keep text-sm font-semibold text-ink">{`${sz.label} 크기로 다시 그릴까요?${usedTail("1회")}`}</p>
                               <div className="flex gap-2">
                                 <button
                                   type="button"
@@ -1231,7 +1231,7 @@ export default function BannerEditor({
                           >
                             <span className="block">{sz.label}</span>
                             <span className="block text-xs text-muted">
-                              {redraw?.id === sz.id ? `다시 그리는 중 · ${elapsedLabel(redrawNow - redraw.at)}` : hq ? `이 크기로 다시 그리기${usedTail("1번")}` : `이 크기로 다시 그리기 · ${perkLabel("printHq")}`}
+                              {redraw?.id === sz.id ? `다시 그리는 중 · ${elapsedLabel(redrawNow - redraw.at)}` : hq ? `이 크기로 다시 그리기${usedTail("1회")}` : `이 크기로 다시 그리기 · ${perkLabel("printHq")}`}
                             </span>
                           </button>
                           )
@@ -1304,7 +1304,7 @@ export default function BannerEditor({
                 <button onClick={() => setEditing(selected.id)} className="press h-9 rounded-btn border border-line px-3 text-sm hover:bg-subtle">
                   글 고치기
                 </button>
-                {selected.from && source && changedTexts.length > 0 && <RetextButton busy={redraw?.id === "__text" ? redrawNow - redraw.at : null} locked={trialPlan} tail={usedTail("1번")} disabled={Boolean(redraw)} onClick={() => void redrawTexts()} />}
+                {selected.from && source && changedTexts.length > 0 && <RetextButton busy={redraw?.id === "__text" ? redrawNow - redraw.at : null} locked={trialPlan} tail={usedTail("1회")} disabled={Boolean(redraw)} onClick={() => void redrawTexts()} />}
                 <select
                   value={selected.font ?? "sans"}
                   onChange={(e) => update(selected.id, { font: e.target.value as TextLayer["font"] } as Partial<Layer>)}
@@ -1526,7 +1526,7 @@ function IconButton({ label, onClick, disabled, active, children }: { label: str
   );
 }
 
-/** 원래 글씨 모양으로 다시 그리기 · 1번 사용 (P-025 ③ ①, 이름은 팀장 결정 그대로 · 누르기 전에 비용) */
+/** 원래 글씨 모양으로 다시 그리기 · 1회 사용 (P-025 ③ ①, 이름은 팀장 결정 그대로 · 누르기 전에 비용) */
 function RetextButton({ busy, locked, tail, disabled, onClick, wide = false }: { busy: number | null; locked: boolean; tail: string; disabled: boolean; onClick: () => void; wide?: boolean }) {
   return (
     <button
@@ -1618,7 +1618,7 @@ function DownloadMenu({
 }: {
   saving: boolean;
   hq: boolean;
-  /** "· 무료 2번 남음" · "· 1번 사용" (관리자 빈 글) */
+  /** "· 무료 2번 남음" · "· 1회 사용" (관리자 빈 글) */
   useTail: string;
   screenOnly: boolean;
   /** 인쇄 크기면 "420×594mm · 300dpi", 아니면 빈 글 */

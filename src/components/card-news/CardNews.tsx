@@ -115,7 +115,7 @@ export default function CardNews({ initialCredits, initialDesignId, initialText 
   useEffect(
     () =>
       onCredits((e) => {
-        if ("out" in e) setRun((r) => (r.status === "done" ? r : { status: "error", message: "남은 횟수가 없어요." }));
+        if ("out" in e) setRun((r) => (r.status === "done" ? r : { status: "error", message: "이용 횟수를 모두 사용했습니다." }));
         else if (e.balance !== null) setCredits((c) => (c ? { ...c, balance: e.balance as number } : c));
       }),
     [],
@@ -403,7 +403,7 @@ export default function CardNews({ initialCredits, initialDesignId, initialText 
           </div>
         </div>
         <Button className="w-full" onClick={() => void make()} loading={run.status === "loading" || busy} disabled={!text.trim() || short}>
-              {short ? "남은 횟수 없음" : "카드뉴스 만들기"}
+              {short ? "잔여 이용 횟수 없음" : "카드뉴스 만들기"}
           <span className="ml-1.5 text-white/70">{`${count}장${usedTail(account, "카드뉴스 1세트")}`}</span>
         </Button>
       </div>
@@ -461,7 +461,7 @@ export default function CardNews({ initialCredits, initialDesignId, initialText 
                         <div className="flex flex-wrap items-center gap-1">
                           {(kind === "content" || (kind === "cover" && ph?.status === "error")) && (
                             <Button variant="secondary" size="sm" className="h-8 px-2.5 text-xs" loading={ph?.status === "loading"} onClick={() => void photoFor(run.ai, i, null)}>
-                              {`${ph?.status === "ok" || it.layers.some((l) => l.kind === "image") ? "사진 다시" : "사진 넣기"}${usedTail(account, "1번")}`}
+                              {`${ph?.status === "ok" || it.layers.some((l) => l.kind === "image") ? "사진 다시" : "사진 넣기"}${usedTail(account, "1회")}`}
                             </Button>
                           )}
                           <Button variant="secondary" size="sm" className="h-8 px-2.5 text-xs" onClick={() => openEditor(i)}>
@@ -469,7 +469,7 @@ export default function CardNews({ initialCredits, initialDesignId, initialText 
                           </Button>
                         </div>
                         <div>
-                          <p className="mb-1 text-xs text-muted">{`문구 다시 쓰기${usedTail(account, "1번")}`}</p>
+                          <p className="mb-1 text-xs text-muted">{`문구 다시 쓰기${usedTail(account, "1회")}`}</p>
                           <div className="flex items-center gap-1">
                             {MODES.map((m) => (
                               <Button key={m.id} variant="secondary" size="sm" className="h-8 px-2.5 text-xs" loading={rewriting[i] === m.id} disabled={Boolean(rewriting[i])} onClick={() => void rewrite(i, m.id)}>

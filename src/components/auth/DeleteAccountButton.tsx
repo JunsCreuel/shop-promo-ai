@@ -74,7 +74,7 @@ export function DeleteAccountButton() {
       >
         <div className="space-y-4">
           {error && <Notice tone="danger">{error.message}</Notice>}
-          <p className="text-base text-ink">디자인과 사진, 남은 횟수가 모두 지워지고 되돌릴 수 없어요.</p>
+          <p className="text-base text-ink">디자인과 사진, 잔여 이용 횟수가 모두 지워지고 되돌릴 수 없어요.</p>
           <FormField label={`"${DELETE_CONFIRM_TEXT}"를 적어 주세요`} htmlFor="delete-confirm">
             <Input id="delete-confirm" autoComplete="off" value={confirmText} onChange={(e) => setConfirmText(e.target.value)} />
           </FormField>

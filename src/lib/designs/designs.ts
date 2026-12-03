@@ -57,7 +57,7 @@ type DesignDoc = DesignBody & {
   createdAt: string;
   updatedAt: string;
   /** 인쇄용 고화질을 받은 적 있음 (P-008) */ hqPaid?: boolean;
-  /** 인쇄용 고화질을 받은 횟수 (처음 포함 3번마다 1번 사용, hqUses.ts) */ hqUses?: number;
+  /** 인쇄용 고화질을 받은 횟수 (처음 포함 3번마다 1회 사용, hqUses.ts) */ hqUses?: number;
   /** 수정 1번을 이미 받은 시안 칸 번호 (P-018 A2: 시안을 다시 그려도 같은 칸을 다시 나누는 건 무료). 디자인 저장(update)은 건드리지 않음 */ splitSlots?: number[];
 };
 
@@ -281,7 +281,7 @@ export function splitSlotsOf(d: Pick<DesignDoc, "splitSlots">): number[] {
 }
 
 /**
- * 시안 칸 하나를 나눌 차례를 센다 (P-018 A2): 처음이면 장부에 적고 true(1번 사용), 이미 받은 칸이면 false(무료).
+ * 시안 칸 하나를 나눌 차례를 센다 (P-018 A2): 처음이면 장부에 적고 true(1회 사용), 이미 받은 칸이면 false(무료).
  * 거래로 세서 두 요청이 거의 동시에 와도 두 번 빼지 않는다.
  */
 export async function claimSplitSlot(user: SessionUser, id: string, slot: number): Promise<boolean> {

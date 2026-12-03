@@ -54,9 +54,9 @@ export default async function MePage() {
             }
           >
             {/* 결제를 열 때까지 관리자가 준 등급 이름(스타터·프로)은 관리자 화면에만 (2026-11-25 팀장 결정 L3, 요금제팀 P-003 12-7) */}
-            <Row label="지금 요금제" value={!credits ? "—" : credits.unlimited ? "관리자" : credits.plan === "free" ? "무료 체험" : "유료 이용 중"} />
+            <Row label="이용 중인 요금제" value={!credits ? "—" : credits.unlimited ? "관리자" : credits.plan === "free" ? "무료 체험" : "유료 이용 중"} />
             {/* 남은 양 = 이용 횟수 (2026-11-25 팀장 결정, usage.ts) */}
-            <Row label="남은 횟수" value={credits ? (credits.unlimited ? "제한 없음" : (remainLabel(accountOf(credits), credits.balance, credits.trial) ?? "—")) : "—"} />
+            <Row label="잔여 이용 횟수" value={credits ? (credits.unlimited ? "제한 없음" : (remainLabel(accountOf(credits), credits.balance, credits.trial) ?? "—")) : "—"} />
           </Section>
 
           {/* 가게 정보 (2026-11-22 결정 15): 저장하면 만들기·쿠폰·사진 포스터에 미리 채워짐. 가입 질문 답은 미리 채우지 않음 */}

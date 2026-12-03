@@ -70,8 +70,8 @@ describe("무료 체험 문", () => {
 
   it("크레딧이 모자랄 때 문구: 체험을 기다리는 계정이면 마감, 아니면 그대로", () => {
     expect(outOfCreditsMessage("waiting")).toBe("오늘 무료 체험이 마감됐어요.");
-    expect(outOfCreditsMessage("granted")).toBe("남은 횟수가 없어요.");
-    expect(outOfCreditsMessage(undefined)).toBe("남은 횟수가 없어요.");
+    expect(outOfCreditsMessage("granted")).toBe("이용 횟수를 모두 사용했습니다.");
+    expect(outOfCreditsMessage(undefined)).toBe("이용 횟수를 모두 사용했습니다.");
   });
 });
 

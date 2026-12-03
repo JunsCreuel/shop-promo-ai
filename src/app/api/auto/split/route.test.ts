@@ -33,7 +33,7 @@ beforeEach(() => {
 });
 
 describe("POST /api/auto/split — 시안 칸마다 한 번 (A2)", () => {
-  it("처음 나누는 칸은 1번 사용, 서버가 저장된 시안을 읽는다", async () => {
+  it("처음 나누는 칸은 1회 사용, 서버가 저장된 시안을 읽는다", async () => {
     vi.mocked(designs.claimSplitSlot).mockResolvedValue(true);
     const res = await POST(request({ designId: "design123", slot: 1 }));
     expect(res.status).toBe(200);

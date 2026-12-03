@@ -60,7 +60,7 @@ export type FullJob = {
   shopName: string;
   /** 내 디자인에 저장된 디자인 (다시 열었을 때) */
   designId?: string | null;
-  /** 이 디자인으로 무료로 더 받을 수 있는 인쇄용 고화질 횟수 (0 이면 다음은 "1번 사용", 서버 hqUses) */
+  /** 이 디자인으로 무료로 더 받을 수 있는 인쇄용 고화질 횟수 (0 이면 다음은 "1회 사용", 서버 hqUses) */
   hqFreeLeft?: number;
   /** 장마다 "수정"으로 연 편집 디자인 (한 번 연 장은 다시 나누지 않고 그 디자인을 연다, 2026-11-19) */
   edits?: (string | null)[];
@@ -220,8 +220,8 @@ export function FullResults({ job, saved, unlimited = false, onCredits, onSaved,
 
   /**
    * useTicket = 쿠폰으로 (처음 칸 · 떨어진 칸 · "2개 더"). 다 그린 칸 다시 받기는 쿠폰 없이 크레딧.
-   * P-008 R3 (2026-11-25): 쿠폰으로 보내는 그리기는 ticketOnly — 쿠폰 칸이 없으면 서버가 빼지 않고 409 → 그 칸에 "1번 사용"을 붙여
-   * 사장님이 다시 누를 때만 쓴다 (예전엔 표시 없이 150 이 빠졌다). pay = 사장님이 "1번 사용"을 보고 누른 것
+   * P-008 R3 (2026-11-25): 쿠폰으로 보내는 그리기는 ticketOnly — 쿠폰 칸이 없으면 서버가 빼지 않고 409 → 그 칸에 "1회 사용"을 붙여
+   * 사장님이 다시 누를 때만 쓴다 (예전엔 표시 없이 150 이 빠졌다). pay = 사장님이 "1회 사용"을 보고 누른 것
    */
   /** revise = 그 칸의 지금 그림을 고쳐 그린다 (글 고치기, P-018 C13). 새 시안 · 다른 시안 · 시안 재생성는 새로 그린다 */
   /** prefer = "다른 시안" 그리기가 고른 시안의 배경·색을 따름 (P-024 2장) */
@@ -263,7 +263,7 @@ export function FullResults({ job, saved, unlimited = false, onCredits, onSaved,
       if (live.current !== job.id) return;
       if (data && "credits" in data) onCredits?.(data.credits ?? null);
       if (typeof data?.rendersLeft === "number") setLeft(data.rendersLeft);
-      // 쿠폰 칸이 없음 (ticketOnly → 409): 빼지 않았다. 이 칸은 "다시 만들기 · 1번 사용"으로
+      // 쿠폰 칸이 없음 (ticketOnly → 409): 빼지 않았다. 이 칸은 "다시 만들기 · 1회 사용"으로
       if (res.status === 409 && ticketOnly) {
         setLeft(0);
         put({ look, status: "error", message: "무료로 다시 만들 수 있는 횟수를 다 썼어요.", pay: true });
@@ -302,14 +302,14 @@ export function FullResults({ job, saved, unlimited = false, onCredits, onSaved,
   // "디자인 2개 더 받기": 남은 칸을 같은 쿠폰으로 (쿠폰 기한이 지났으면 칸마다 다시 받기 크레딧)
   const waiting = slots.filter((x) => x.status === "wait").length;
   const ticketLive = Boolean(job.ticket) && (job.ticketUntil ?? Infinity) > now;
-  // 쿠폰 칸이 없다고 알고 있으면(기한 지남 · 남은 칸 0) 누르기 전에 "N번 사용"을 보이고, 누르면 그대로 쓴다 (P-008 R3)
+  // 쿠폰 칸이 없다고 알고 있으면(기한 지남 · 남은 칸 0) 누르기 전에 "N회 사용"을 보이고, 누르면 그대로 쓴다 (P-008 R3)
   const noFree = !ticketLive || left === 0;
   function more() {
     live.current = job.id;
     const p = preferNow();
     slotsRef.current.forEach((x, i) => x.status === "wait" && void draw(i, x.look, false, true, noFree, undefined, p));
   }
-  /** 무료 세트를 다 받은 뒤 유료 세트 (대표 2026-12-02 "유료 세트 추가도 만들어"): 안 쓴 디자인 2개를 새 칸으로 붙여 칸마다 1번 사용 */
+  /** 무료 세트를 다 받은 뒤 유료 세트 (대표 2026-12-02 "유료 세트 추가도 만들어"): 안 쓴 디자인 2개를 새 칸으로 붙여 칸마다 1회 사용 */
   function moreSet() {
     const n = slotsRef.current.length;
     if (n + SET_SIZE > MAX_SLOTS) return;
@@ -366,7 +366,7 @@ export function FullResults({ job, saved, unlimited = false, onCredits, onSaved,
     const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     [stageRef, actionsRef, downloadRef][i].current?.scrollIntoView({ behavior: reduce ? "auto" : "smooth", block: "center" });
   }
-  // 손님 화면 단위 = 이용 횟수 (2026-11-25 팀장 결정, P-003 7장 대안 A): 버튼에 "· N번 사용", 관리자는 붙이지 않음.
+  // 손님 화면 단위 = 이용 횟수 (2026-11-25 팀장 결정, P-003 7장 대안 A): 버튼에 "· N회 사용", 관리자는 붙이지 않음.
   // 무료 체험은 체험 한 건 뒤 남는 몫이 없어 누르기 전에 잠금 (P-003 5장 4)
   const trial = job.watermark && !unlimited;
   const tail = (what: string) => (unlimited ? "" : ` · ${what} 사용`);
@@ -567,22 +567,22 @@ export function FullResults({ job, saved, unlimited = false, onCredits, onSaved,
           onClick={() => void draw(view, sel.look, false, sel.status === "error", sel.status === "error" && (Boolean(sel.pay) || noFree))}
           className="press -ml-1 inline-flex min-h-11 items-center break-keep rounded-btn px-1 text-left text-sm font-semibold text-body hover:text-ink"
         >
-          {/* 검사를 못 통과한 칸은 서버가 쿠폰을 돌려줘 무료, 다 그린 칸은 한 장 다시 그리기. 쿠폰 칸이 없으면 "1번 사용" (P-008 R3) */}
-          {sel.status === "error" ? `다시 만들기${sel.pay || noFree ? tail("1번") : ""}` : `시안 재생성${tail("1번")}`}
+          {/* 검사를 못 통과한 칸은 서버가 쿠폰을 돌려줘 무료, 다 그린 칸은 한 장 다시 그리기. 쿠폰 칸이 없으면 "1회 사용" (P-008 R3) */}
+          {sel.status === "error" ? `다시 만들기${sel.pay || noFree ? tail("1회") : ""}` : `시안 재생성${tail("1회")}`}
         </button>
       )
     ) : null;
-  // 남은 무료 시안(쿠폰)을 먼저 쓰고, 다 쓰면 "N번 사용" — 예전 "디자인 2개 더 받기"와 한 버튼 (대표 2026-12-02 "그렇게 합쳐", 세트 = 2개 묶음)
+  // 남은 무료 시안(쿠폰)을 먼저 쓰고, 다 쓰면 "N회 사용" — 예전 "디자인 2개 더 받기"와 한 버튼 (대표 2026-12-02 "그렇게 합쳐", 세트 = 2개 묶음)
   const moreLabel = "다른 시안 세트 추가제작";
   // 웹배너 올릴 곳 크기로 늘린 그림은 그 비율 칸에 (16:9 칸이면 양옆이 잘림, P-028 C)
   const boxClass = placeBoxClass(job.place) ?? ASPECT_CLASS[job.aspect];
-  const moreTail = noFree ? tail(`${waiting}번`) : "";
+  const moreTail = noFree ? tail(`${waiting}회`) : "";
   // 무료 세트를 다 받았으면 같은 자리에 유료 세트 (칸이 가득 차면 숨김)
   const paidSet = waiting === 0 && slots.length + SET_SIZE <= MAX_SLOTS;
-  const setTail = trial ? " · 유료 전용" : tail(`${SET_SIZE}번`);
+  const setTail = trial ? " · 유료 전용" : tail(`${SET_SIZE}회`);
   /** 디테일 수정 대화 카드의 버튼 말 = 같은 일을 하는 버튼과 같은 이름 · 비용 */
   const planName = (p: ResultPlan): string => (p.kind === "redo" ? "시안 재생성" : p.kind === "size" ? `${SIZE_NAME[p.size] ?? p.size} 크기로 다시 그리기` : p.kind === "print" ? `${PRINT_NAME} 다운로드` : p.kind === "more" ? moreLabel : "수정 반영하기");
-  const planTail = (p: ResultPlan): string => (p.kind === "more" ? (waiting > 0 ? moreTail : setTail) : p.kind === "print" && hqFree > 0 ? (unlimited ? "" : ` · 무료 ${hqFree}번 남음`) : tail("1번"));
+  const planTail = (p: ResultPlan): string => (p.kind === "more" ? (waiting > 0 ? moreTail : setTail) : p.kind === "print" && hqFree > 0 ? (unlimited ? "" : ` · 무료 ${hqFree}회 남음`) : tail("1회"));
   const planLabel = (p: ResultPlan): string => `${planName(p)}${planTail(p)}`;
   /** 누를 수 없는 까닭 (없으면 null) */
   const planLocked = (p: ResultPlan): string | null => (p.kind === "more" && waiting > 0 ? null : trial ? `${planName(p)} · 유료 전용` : p.kind === "more" && !paidSet ? "시안이 가득 찼어요." : null);
@@ -686,7 +686,7 @@ export function FullResults({ job, saved, unlimited = false, onCredits, onSaved,
               <p className="text-center text-sm text-muted">시안 디자인 병합 · 유료 전용</p>
             ) : (
               <button type="button" onClick={() => void mergeNow(pair)} className="press inline-flex h-12 w-full items-center justify-center rounded-btn bg-brand-700 px-4 text-base font-semibold text-white hover:bg-brand-800 active:bg-brand-900">
-                {`시안 디자인 병합${tail("1번")}`}
+                {`시안 디자인 병합${tail("1회")}`}
               </button>
             )}
           </div>
@@ -704,7 +704,7 @@ export function FullResults({ job, saved, unlimited = false, onCredits, onSaved,
           <p className="text-center text-sm text-muted">같은 내용으로 다시 만들기 · 유료 전용</p>
         ) : (
           <button type="button" onClick={retryFailed} className="press h-12 w-full rounded-btn bg-brand-700 text-base font-semibold text-white hover:bg-brand-800">
-            {`같은 내용으로 다시 만들기${failedPay ? tail(`${failedPay}번`) : ""}`}
+            {`같은 내용으로 다시 만들기${failedPay ? tail(`${failedPay}회`) : ""}`}
           </button>
         ))}
 
@@ -714,7 +714,7 @@ export function FullResults({ job, saved, unlimited = false, onCredits, onSaved,
           <p className="text-base font-semibold text-ink">{sel.merged ? "합친 시안" : LOOK_INFO[sel.look].name}</p>
           {/*
             수정 = 문구 수정 · 디테일 수정 둘만 (2026-12-02 대표, 이름은 대표 선택 — 예전 "글자 고치기 · 말로 고치기" "누끼 · 위치 옮기기 · 지우기 · 크기 변경 · 사진 추가 다 빼"):
-            둘 다 그 시안을 고쳐 그린다(revise — 같은 사진 · 색 · 짜임, 글자 검사 다시) · 1번 사용
+            둘 다 그 시안을 고쳐 그린다(revise — 같은 사진 · 색 · 짜임, 글자 검사 다시) · 1회 사용
           */}
           {ready && view !== null && (
             <div className="flex flex-wrap gap-2">
@@ -765,7 +765,7 @@ export function FullResults({ job, saved, unlimited = false, onCredits, onSaved,
                 }}
                 className="press h-12 w-full rounded-btn bg-ink text-base font-semibold text-white disabled:bg-line"
               >
-                {`수정 반영하기${tail("1번")}`}
+                {`수정 반영하기${tail("1회")}`}
               </button>
             </div>
           )}

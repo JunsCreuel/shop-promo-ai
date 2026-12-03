@@ -211,9 +211,9 @@ export default function TermsPage() {
           ordered
           items={[
             "유료 서비스는 회사가 결제 기능을 여는 날부터 이용할 수 있습니다. 그 전까지는 무료 체험과 회사가 따로 드리는 이용 횟수로 서비스를 이용합니다. 판매 중인 상품과 판매를 시작하는 날은 요금제 화면에서 알려 드립니다.",
-            `홍보물은 필요할 때 한 개씩 삽니다(${PRICE_ITEMS.map((p) => p.name).join("·")}). 처음 사는 1개는 화면용을 ${won(FIRST_PRICE)}에 드립니다. 상품마다 주는 것은 아래 표와 요금제 화면에 적힌 대로입니다.`,
+            `홍보물은 필요할 때 건별로 결제합니다(${PRICE_ITEMS.map((p) => p.name).join("·")}). 첫 구매 1건은 화면용을 ${won(FIRST_PRICE)}에 드립니다. 상품마다 주는 것은 아래 표와 요금제 화면에 적힌 대로입니다.`,
             `월 구독(${SUB_PLANS.map((p) => p.name).join("·")})은 매달 같은 날 자동으로 결제되며, 결제한 날 그달 쓸 수 있는 양이 채워집니다. 쓰지 않은 양은 다음 달로 넘어가지 않습니다.`,
-            `월 구독은 ${SUB_TERMS.map((t) => `${t.months === 12 ? "연간" : `${t.months}개월`} 선결제 ${Math.round(t.discount * 100)}%`).join(", ")} 할인으로 한 번에 결제할 수도 있습니다. 스탠다드 구독 중에는 건당 홍보물을 ${Math.round(SUB_ITEM_DISCOUNT * 100)}% 할인합니다.`,
+            `월 구독은 ${SUB_TERMS.map((t) => `${t.months === 12 ? "연간" : `${t.months}개월`} 선결제 ${Math.round(t.discount * 100)}%`).join(", ")} 할인으로 한 번에 결제할 수도 있습니다. 스탠다드 구독 중에는 건별 결제를 ${Math.round(SUB_ITEM_DISCOUNT * 100)}% 할인합니다.`,
             "요금제 화면과 아래 표의 금액은 부가가치세가 포함된 실제 결제 금액입니다.",
             "회사가 요금을 바꿀 때는 제3조와 같은 방법으로 미리 알리며, 이미 결제한 상품과 진행 중인 구독 기간에는 바뀐 요금을 적용하지 않습니다.",
           ]}
@@ -221,7 +221,7 @@ export default function TermsPage() {
         <Table
           head={["상품", "금액 (부가세 포함)", "주는 것"]}
           rows={[
-            ...PRICE_ITEMS.map((p) => [p.name, `한 개 ${won(p.price)}`, p.lines.join(", ")]),
+            ...PRICE_ITEMS.map((p) => [p.name, `1건 ${won(p.price)}`, p.lines.join(", ")]),
             ...SUB_PLANS.map((p) => [`구독 ${p.name}`, `월 ${won(p.price)}`, p.lines.join(", ")]),
             ["구독 중 더 쓰기", "한 번씩", SUB_EXTRAS.map((x) => `${x.label} ${won(x.price)}`).join(", ")],
           ]}

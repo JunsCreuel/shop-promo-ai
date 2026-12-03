@@ -1151,7 +1151,7 @@ export default function AutoCreate({ initialName = "", initialIndustry = "", per
   // 시장 조사가 같이 돌면 만들기 옆에 미리 (P-003 M9: 버튼 없이 200크레딧이 같이 빠졌음)
   // F1 (요금제팀 P-003 12장): 만들기가 시장 조사를 거는 글(runAi 의 briefText — 혜택·기간·추가 칸·메뉴까지)과 같은 글로 판단
   const researchOn = Boolean(initialCredits && !initialCredits.unlimited && researchAllowed(initialCredits.plan) && wantsResearch(briefText(shop, brief, opt.purpose, opt.sizes[0] ?? "xbanner")));
-  // F2: 무료 체험을 다 쓴 계정은 만들기를 누르기 전에 잠금 ("유료 전용", 팀장 결정 — 누르면 "남은 횟수가 없어요."가 나왔음)
+  // F2: 무료 체험을 다 쓴 계정은 만들기를 누르기 전에 잠금 ("유료 전용", 팀장 결정 — 누르면 "이용 횟수를 모두 사용했습니다."가 나왔음)
   const sizeForCost = opt.sizes[0] ?? "xbanner";
   const makeLocked = account === "trial" && (credits.balance ?? 0) < (isFullSize(sizeForCost) ? CREDIT_COST.fullTrial : CREDIT_COST.analyze);
   const makeUse = makeLocked ? "유료 전용" : makeUseLabel(account, researchOn);
@@ -1167,7 +1167,7 @@ export default function AutoCreate({ initialName = "", initialIndustry = "", per
     ) : null;
   const outOfCredits = credits.out ? (
     <div className="flex flex-wrap items-center justify-between gap-2 rounded-card bg-subtle px-4 py-3 text-sm text-body" role="alert">
-      <span>{credits.outMsg ?? "남은 횟수가 없어요."}</span>
+      <span>{credits.outMsg ?? "이용 횟수를 모두 사용했습니다."}</span>
       <a href="/pricing" className="press inline-flex h-10 items-center rounded-btn bg-brand-700 px-4 font-semibold text-white hover:bg-brand-800">
         요금제 보기
       </a>
@@ -1613,7 +1613,7 @@ function ResultCard({
   copy,
   account,
 }: {
-  /** 버튼 꼬리 "· 1번 사용" (관리자는 안 붙임, usage.ts) */
+  /** 버튼 꼬리 "· 1회 사용" (관리자는 안 붙임, usage.ts) */
   account: Account | null;
   state: Result;
   item: SetItem | null;
@@ -1726,7 +1726,7 @@ function ResultCard({
           className="press inline-flex h-10 shrink-0 items-center gap-2 rounded-full bg-ink px-5 text-sm font-semibold text-white disabled:opacity-40"
         >
           {state.editing && <span className="inline-block h-4 w-4 animate-spin rounded-full border-2 border-white/40 border-t-white" aria-hidden />}
-          수정 요청<span className="ml-1.5 text-white/60">{account === "trial" ? " · 유료 전용" : usedTail(account, "수정 1번")}</span>
+          수정 요청<span className="ml-1.5 text-white/60">{account === "trial" ? " · 유료 전용" : usedTail(account, "수정 1회")}</span>
         </button>
       </form>
       {state.spec?.name && <p className="text-base font-bold">{state.spec.name}</p>}
@@ -1748,7 +1748,7 @@ function ResultCard({
           disabled={busy || account === "trial"}
           className="press inline-flex h-11 items-center rounded-btn border border-line bg-white px-4 text-sm font-semibold hover:bg-subtle disabled:cursor-not-allowed disabled:opacity-50"
         >
-          {state.mode === "shop" ? "다른 디자인으로 다시 만들기" : "사진 다시 만들기"} <span className="ml-1.5 text-muted">{account === "trial" ? " · 유료 전용" : usedTail(account, "다시 만들기 1번")}</span>
+          {state.mode === "shop" ? "다른 디자인으로 다시 만들기" : "사진 다시 만들기"} <span className="ml-1.5 text-muted">{account === "trial" ? " · 유료 전용" : usedTail(account, "다시 만들기 1회")}</span>
           </button>
         )}
       </div>
@@ -1770,7 +1770,7 @@ function ResultCard({
             </p>
           ) : (
             <button type="button" onClick={onFinish} disabled={busy || state.editing || account === "trial"} className="press inline-flex h-9 items-center rounded-btn border border-line bg-white px-4 text-sm font-semibold hover:bg-subtle disabled:opacity-50">
-              3D 마무리<span className="ml-1.5 text-muted">{account === "trial" ? " · 유료 전용" : usedTail(account, "1번")}</span>
+              3D 마무리<span className="ml-1.5 text-muted">{account === "trial" ? " · 유료 전용" : usedTail(account, "1회")}</span>
             </button>
           )}
           {state.finishStatus === "error" && state.finishMsg && <span className="text-sm text-danger">{state.finishMsg}</span>}
@@ -1784,7 +1784,7 @@ function ResultCard({
           </p>
         ) : (
           <button type="button" onClick={onReview} disabled={busy || state.editing || account === "trial"} className="press inline-flex h-9 items-center rounded-btn border border-line bg-white px-4 text-sm font-semibold hover:bg-subtle disabled:opacity-50">
-            디자인 검수<span className="ml-1.5 text-muted">{account === "trial" ? " · 유료 전용" : usedTail(account, "1번")}</span>
+            디자인 검수<span className="ml-1.5 text-muted">{account === "trial" ? " · 유료 전용" : usedTail(account, "1회")}</span>
           </button>
         )}
         {state.review !== "loading" && state.reviewMsg && <span className={`text-sm ${state.review === "error" ? "text-danger" : "text-muted"}`}>{state.reviewMsg}</span>}

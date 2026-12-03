@@ -12,18 +12,18 @@ describe("이용 횟수 표시", () => {
   });
   it("남은 양: 체험은 1건 / 다 씀, 등급은 새 홍보물 n건, 관리자는 없음", () => {
     expect(remainLabel("trial", 300)).toBe("무료 체험 1건");
-    expect(remainLabel("trial", 0)).toBe("무료 체험 다 씀");
+    expect(remainLabel("trial", 0)).toBe("무료 체험 사용 완료");
     expect(remainLabel("paid", 1400)).toBe("새 홍보물 2건");
     expect(remainLabel("admin", 0)).toBeNull();
   });
   it("만들기 옆·버튼 꼬리에 크레딧 숫자가 없다", () => {
     expect(makeUseLabel("paid")).toBe("새 홍보물 1건 사용");
     expect(makeUseLabel("trial")).toBe("무료 체험 1건 사용");
-    expect(makeUseLabel("paid", true)).toBe("새 홍보물 1건 + 시장 조사 1번 사용");
+    expect(makeUseLabel("paid", true)).toBe("새 홍보물 1건 + 시장 조사 1회 사용");
     expect(makeUseLabel("admin")).toBeNull();
-    expect(usedTail("paid", "수정 1번")).toBe(" · 수정 1번 사용");
-    expect(usedTail("admin", "수정 1번")).toBe("");
-    for (const s of [makeUseLabel("paid", true), usedTail("trial", "1번"), remainLabel("paid", 650)]) expect(s).not.toMatch(/크레딧|\d{3}/);
+    expect(usedTail("paid", "수정 1회")).toBe(" · 수정 1회 사용");
+    expect(usedTail("admin", "수정 1회")).toBe("");
+    for (const s of [makeUseLabel("paid", true), usedTail("trial", "1회"), remainLabel("paid", 650)]) expect(s).not.toMatch(/크레딧|\d{3}/);
   });
 });
 
@@ -42,7 +42,7 @@ describe("고친 디자인 이름", () => {
 describe("체험 대기 표시", () => {
   it("대기 계정은 '오늘 무료 체험 마감', 받은 계정은 그대로", () => {
     expect(remainLabel("trial", 0, "waiting")).toBe("오늘 무료 체험 마감");
-    expect(remainLabel("trial", 0, "granted")).toBe("무료 체험 다 씀");
+    expect(remainLabel("trial", 0, "granted")).toBe("무료 체험 사용 완료");
     expect(remainLabel("trial", 300, "granted")).toBe("무료 체험 1건");
     expect(remainLabel("paid", 1400, "waiting")).toBe("새 홍보물 2건");
   });

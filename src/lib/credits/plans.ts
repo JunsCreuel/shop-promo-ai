@@ -203,11 +203,11 @@ export type PriceUses = Partial<Record<CreditAction, number>>;
 export type PriceItem = { id: string; name: string; price: number; lines: string[]; uses: PriceUses };
 export const PRICE_ITEMS: readonly PriceItem[] = [
   // 2026-11-25 컨설팅 → 사용자 "추천 순서대로 이름 바꾸기": 기본·고급 → 화면용·인쇄용 (손님이 "매장에 붙일 건가?"로 바로 고르게), 버튼 이름과 같은 말로
-  { id: "basic", name: "화면용", price: 8900, lines: ["시안 2개 + 다른 시안 2개 만들기", "이 시안 다시 만들기 1번", "글 수정 무제한", "인스타·웹에 올리는 파일"], uses: { full: 1, redraw: 1 } },
-  { id: "plus", name: "인쇄용", price: 12900, lines: ["화면용 전부", "인쇄용 고화질 파일", "이 시안 다시 만들기 3번", "같은 디자인으로 크기 하나 더"], uses: { full: 1, redraw: 4, upscale: 1 } },
+  { id: "basic", name: "화면용", price: 8900, lines: ["시안 최대 4종", "시안 수정·재생성 1회", "온라인 게시용 파일"], uses: { full: 1, redraw: 1 } },
+  { id: "plus", name: "인쇄용", price: 12900, lines: ["화면용 구성 전체 포함", "인쇄용 고화질 파일", "시안 수정·재생성 3회", "다른 크기 1종 추가 제작"], uses: { full: 1, redraw: 4, upscale: 1 } },
   // 2026-11-24 요금제·확장 전략(docs/agents/strategy-2026-11-24-pricing-expansion.md): 이름 "프리미엄" → "이벤트 세트" (이벤트 한 번에 준비)
   // 2026-11-24 65% 안: 17,900 → 18,900 (카드 수수료·서버비를 넣으니 63.7%)
-  { id: "premium", name: "이벤트 세트", price: 20900, lines: ["인쇄용 전부", "포스터·인스타·웹배너 3종 (같은 디자인)", "이 시안 다시 만들기 8번 (30일)", "물건 따로 옮기기"], uses: { full: 1, redraw: 10, upscale: 1, split: 1 } },
+  { id: "premium", name: "이벤트 세트", price: 20900, lines: ["인쇄용 구성 전체 포함", "포스터·인스타·웹배너 3종 세트", "시안 수정·재생성 8회 (30일 이내)"], uses: { full: 1, redraw: 10, upscale: 1, split: 1 } },
 ];
 /**
  * 손님 화면(요금제·첫 화면 요금표·자주 묻는 질문)에 보여 줄 상품 (2026-11-25 컨설팅 → 사용자 "이벤트 세트랑 구독 숨기고 진행"):
@@ -232,14 +232,14 @@ export const FIRST_PRICE = 6500;
  */
 export type SubPlan = PriceItem & { pick?: boolean; who: string };
 export const SUB_PLANS: readonly SubPlan[] = [
-  { id: "lite", name: "라이트", price: 13900, who: "꾸준히 올리는 가게", lines: ["인스타 피드 8개 (주 2회, 한 번에 디자인 1개)", `블로그 사진 1번 (한 번에 ${BLOG_PHOTOS_FREE}장까지)`, "화면용"], uses: { feed: 8, blogPhotos: 1 } },
-  { id: "standard", name: "스탠다드", price: 25900, who: "매달 이벤트를 하는 가게", lines: ["라이트 전부 + 블로그 사진 1번 더", "인쇄용 포스터 월 1개 (시안 2개 + 2개 더)", "웹배너 1번 (디자인 2개 중 고르기)", "건당 홍보물 30% 할인"], uses: { feed: 8, blogPhotos: 2, full: 1, upscale: 1, fullNotice: 1 } },
+  { id: "lite", name: "라이트", price: 13900, who: "정기 게시 매장", lines: ["인스타 피드 월 8건 (주 2회)", `블로그 사진 1회 (최대 ${BLOG_PHOTOS_FREE}장)`, "화면용"], uses: { feed: 8, blogPhotos: 1 } },
+  { id: "standard", name: "스탠다드", price: 25900, who: "월간 이벤트 운영 매장", lines: ["라이트 구성 전체 + 블로그 사진 1회 추가", "인쇄용 포스터 월 1건 (시안 최대 4종)", "웹배너 월 1건 (시안 2종)", "건별 결제 30% 할인"], uses: { feed: 8, blogPhotos: 2, full: 1, upscale: 1, fullNotice: 1 } },
 ];
 /** 구독자가 한도를 넘겨 더 쓸 때 (한 번씩) */
 export const SUB_EXTRAS: readonly { label: string; price: number; costWon: number }[] = [
-  { label: "피드 1개 더", price: 1900, costWon: ACTION_COST_WON.feed },
-  { label: "블로그 사진 1번 더", price: 1900, costWon: ACTION_COST_WON.blogPhotos },
-  { label: "웹배너 1번 더", price: 2900, costWon: ACTION_COST_WON.fullNotice },
+  { label: "피드 1건 추가", price: 1900, costWon: ACTION_COST_WON.feed },
+  { label: "블로그 사진 1회 추가", price: 1900, costWon: ACTION_COST_WON.blogPhotos },
+  { label: "웹배너 1건 추가", price: 2900, costWon: ACTION_COST_WON.fullNotice },
 ];
 /** 구독자 건당 할인 (스탠다드) */
 export const SUB_ITEM_DISCOUNT = 0.3;

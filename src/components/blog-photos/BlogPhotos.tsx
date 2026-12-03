@@ -109,8 +109,8 @@ export function BlogPhotos({ initialCredits }: { initialCredits: CreditStatus | 
 
   if (plan && !editing) {
     const done = plan.spots.filter((s) => photos[s.after]?.status === "done").length;
-    // 무료 다시 그리기(쿠폰 6장)를 다 쓰면 "· 1번 사용"
-    const redrawCost = unlimited || freeLeft > 0 ? "" : usedTail(account, "1번");
+    // 무료 다시 그리기(쿠폰 6장)를 다 쓰면 "· 1회 사용"
+    const redrawCost = unlimited || freeLeft > 0 ? "" : usedTail(account, "1회");
     return (
       <div className="mx-auto max-w-[720px] px-5 pb-16 pt-8">
         <div className="flex flex-wrap items-center justify-between gap-3">
@@ -205,7 +205,7 @@ export function BlogPhotos({ initialCredits }: { initialCredits: CreditStatus | 
             {locked} · 요금제
           </a>
         ) : (
-          !unlimited && <span className="text-sm text-body">블로그 사진 1번 사용</span>
+          !unlimited && <span className="text-sm text-body">블로그 사진 1회 사용</span>
         )}
         <button
           type="button"

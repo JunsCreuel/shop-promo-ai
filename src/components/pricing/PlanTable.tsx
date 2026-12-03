@@ -51,7 +51,7 @@ export function PlanTable({ heading }: { heading?: ReactNode }) {
       {SUBS_SHOWN && (
       <div>
         {/* 2026-11-24 사용자: 월 구독을 위로, 단일 결제는 아래로. 구역 밑 설명 줄·"구독 중 더 쓰기" 줄은 뺌 ("AI 같은 어투, 스스로 추가하지 마") */}
-        <h3 className="text-lg font-bold">월 구독 요금제</h3>
+        <h3 className="text-lg font-bold">월 구독</h3>
         <div className="mt-4 grid gap-4 md:grid-cols-2">
           {SUB_PLANS.map((p) => (
             <div key={p.id} className="flex flex-col rounded-card border border-line p-6">
@@ -71,14 +71,14 @@ export function PlanTable({ heading }: { heading?: ReactNode }) {
 
       <div>
         {/* 구독 구역이 숨어 있으면 구역 이름이 제목 "요금제"와 겹쳐 뺌 (2026-11-26 대표: 가격 구역 제목은 "요금제" 그대로, 겹치는 소제목만 뺌) */}
-        {SUBS_SHOWN && <h3 className="mb-4 text-lg font-bold">홍보물 단일 결제 요금제</h3>}
+        {SUBS_SHOWN && <h3 className="mb-4 text-lg font-bold">건별 결제</h3>}
         {/* 휴대폰은 카드 한 장 85% 씩 옆으로 넘김 (2026-11-26 P-012 묶음 4, 아임웹 요금 화면 원리: 세 장을 쌓으면 휴대폰 홈이 1,350px 길어졌음). 넓으면 칸 */}
         <div className={`-mx-5 flex snap-x snap-mandatory scroll-px-5 gap-4 overflow-x-auto px-5 pb-2 [scrollbar-width:none] md:mx-0 md:grid md:overflow-visible md:px-0 md:pb-0 [&::-webkit-scrollbar]:hidden ${SHOWN_PRICE_ITEMS.length === 2 ? "md:grid-cols-3" : "md:grid-cols-4"}`}>
           <div className={`${CARD_W} flex flex-col rounded-card border border-line p-6`}>
             <p className="text-lg font-bold">{free.name}</p>
-            <p className="mt-1 text-sm text-muted">처음 써 보는 분</p>
+            <p className="mt-1 text-sm text-muted">신규 가입 고객</p>
             <p className="mt-4 text-2xl font-bold">무료</p>
-            <Lines lines={["홍보물 1개 (시안 2개 중 고르기)", "가입 때 한 번", "워터마크 미리보기"]} />
+            <Lines lines={["홍보물 1건 · 시안 2종", "가입 시 1회 제공", "워터마크 포함 파일"]} />
           </div>
           {SHOWN_PRICE_ITEMS.map((p) => {
             const pick = p.id === PICK;
@@ -88,15 +88,15 @@ export function PlanTable({ heading }: { heading?: ReactNode }) {
                   <p className="text-lg font-bold">{p.name}</p>
                   {pick && <span className="text-sm font-semibold text-ink">추천</span>}
                 </div>
-                <Price price={p.price} unit="한 개" />
-                {p.id === "basic" && <p className="mt-1 text-sm font-semibold text-ink tabular-nums">처음 1개는 {fmtWon(FIRST_PRICE)}원</p>}
+                <Price price={p.price} unit="1건" />
+                {p.id === "basic" && <p className="mt-1 text-sm font-semibold text-ink tabular-nums">첫 구매 {fmtWon(FIRST_PRICE)}원</p>}
                 <Lines lines={p.lines} />
                 <Pending />
               </div>
             );
           })}
         </div>
-        <p className="mt-3 text-xs text-muted">부가세가 포함된 가격입니다.</p>
+        <p className="mt-3 text-xs text-muted">부가세 포함</p>
         {/* 카드 안 버튼 대신 카드 묶음 아래 주 버튼 하나 (P-012 F, design-opinion 1장 6번). 결제를 열면 카드마다 버튼을 다시 넣는다 */}
         <div className="mt-8 flex justify-center">
           <Link href="/create" className="press inline-flex h-12 w-full items-center justify-center rounded-btn bg-brand-700 px-10 text-base font-semibold text-white hover:bg-brand-800 active:bg-brand-900 sm:w-auto">

@@ -43,7 +43,7 @@ export function decideTrial(state: GateState, key: string, signup: boolean): Tri
 
 /** 크레딧이 모자랄 때 손님에게 보일 문구 (체험을 기다리는 계정이면 마감) */
 export function outOfCreditsMessage(trial: unknown): string {
-  return trial === "waiting" ? "오늘 무료 체험이 마감됐어요." : "남은 횟수가 없어요.";
+  return trial === "waiting" ? "오늘 무료 체험이 마감됐어요." : "이용 횟수를 모두 사용했습니다.";
 }
 
 /** 크레딧 문서의 체험 상태 → 화면에 내려 줄 값 (P-008 팀장 결정 12-5 의 2: "다 씀"과 "하루 상한으로 대기"를 가르게) */
