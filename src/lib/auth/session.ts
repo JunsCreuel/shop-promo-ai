@@ -51,6 +51,16 @@ export async function createSessionFromIdToken(idToken: string, remember = false
   };
 }
 
+/** 되돌릴 수 없는 일(회원 탈퇴)은 방금 로그인한 사람만: 이 시간(초)이 지났으면 다시 로그인 */
+const RECENT_LOGIN_SECONDS = 10 * 60;
+
+/** 이 세션이 방금(10분 안) 로그인한 것인지. 구글 로그인은 비밀번호로 다시 확인할 수 없어서 로그인한 때를 본다 */
+export async function isRecentLogin(sessionCookie: string | undefined): Promise<boolean> {
+  if (!sessionCookie) return false;
+  const decoded = await auth.verifySessionCookie(sessionCookie);
+  return Date.now() / 1000 - decoded.auth_time <= RECENT_LOGIN_SECONDS;
+}
+
 /**
  * 로그아웃: 이 세션 쿠키의 주인의 모든 세션을 취소한다.
  * 쿠키만 지우면, 복사해 둔 쿠키가 만료(5일)까지 계속 쓰일 수 있어서 서버에서도 끊는다.

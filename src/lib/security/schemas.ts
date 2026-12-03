@@ -54,6 +54,5 @@ export const changePasswordBodySchema = z.object({
 export const DELETE_CONFIRM_TEXT = "탈퇴합니다";
 
 export const deleteAccountBodySchema = z.object({
-  password: passwordSchema,
   confirmText: z.literal(DELETE_CONFIRM_TEXT),
 });

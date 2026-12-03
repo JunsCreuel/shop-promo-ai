@@ -4,13 +4,13 @@ import { requireDashboardContext } from "@/lib/auth/context";
 import { isEmailVerified } from "@/lib/security/emailVerification";
 import { formatKoreanDate } from "@/lib/utils/time";
 import { ownerTitle } from "@/lib/utils/name";
+import { DeleteAccountButton } from "@/components/auth/DeleteAccountButton";
 import { EmailVerificationBanner } from "@/components/auth/EmailVerificationBanner";
 import { Badge } from "@/components/ui/Badge";
 import { Card } from "@/components/ui/Card";
 import { Notice } from "@/components/ui/Notice";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { ChangePasswordForm } from "./_components/ChangePasswordForm";
-import { DeleteAccountSection } from "./_components/DeleteAccountSection";
 import { SignOutAllButton } from "./_components/SignOutAllButton";
 import { buttonClasses } from "@/components/ui/Button";
 
@@ -68,7 +68,7 @@ export default async function AccountPage() {
 
       {isOwner ? (
         <Card title="회원 탈퇴" description="가게 페이지·문구·사진과 로그인 계정이 지워지고 되돌릴 수 없어요.">
-          <DeleteAccountSection />
+          <DeleteAccountButton />
         </Card>
       ) : (
         <Notice tone="info">매니저 계정 삭제는 운영 담당자에게 요청해 주세요.</Notice>

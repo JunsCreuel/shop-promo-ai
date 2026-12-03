@@ -33,8 +33,8 @@ describe("signupBodySchema", () => {
 
 describe("deleteAccountBodySchema", () => {
   it("확인 문구가 정확해야 한다", () => {
-    expect(deleteAccountBodySchema.safeParse({ password: "x", confirmText: "탈퇴합니다" }).success).toBe(true);
-    expect(deleteAccountBodySchema.safeParse({ password: "x", confirmText: "네" }).success).toBe(false);
+    expect(deleteAccountBodySchema.safeParse({ confirmText: "탈퇴합니다" }).success).toBe(true);
+    expect(deleteAccountBodySchema.safeParse({ confirmText: "네" }).success).toBe(false);
   });
 });
 

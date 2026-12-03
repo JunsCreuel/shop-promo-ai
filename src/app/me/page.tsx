@@ -4,6 +4,7 @@ import { redirect } from "next/navigation";
 import type { ReactNode } from "react";
 import { StudioShell } from "@/components/layout/StudioShell";
 import { RecentWorks } from "@/components/layout/RecentWorks";
+import { DeleteAccountButton } from "@/components/auth/DeleteAccountButton";
 import { LogoutButton } from "@/components/auth/LogoutButton";
 import { INDUSTRIES } from "@/components/auto-banner/brief";
 import { getSessionUser } from "@/lib/auth/session";
@@ -18,8 +19,7 @@ export const metadata: Metadata = { title: "마이페이지" };
 
 /**
  * 내 정보 (/me, 2026-11-19 사용자 지시 "로그인했을 때 마이페이지에서 로그아웃할 수 있는 기능").
- * 계정(구글) · 요금제와 남은 크레딧 · 가게(가입 후 질문 답) · 바로가기 · 로그아웃.
- * 회원 탈퇴는 예전 화면(/dashboard/account)이 비밀번호 방식이라 구글 로그인에 맞게 다시 만든 뒤 붙인다.
+ * 계정(구글) · 요금제와 남은 크레딧 · 가게(가입 후 질문 답) · 바로가기 · 로그아웃 · 회원 탈퇴(관리자는 없음).
  */
 export default async function MePage() {
   const user = await getSessionUser();
@@ -73,6 +73,7 @@ export default async function MePage() {
           </Section>
 
           <LogoutButton className="h-12 w-full justify-center gap-2 rounded-btn border border-line text-base font-semibold text-ink hover:bg-subtle" />
+          {user.role === "owner" && <DeleteAccountButton />}
         </div>
       </div>
     </StudioShell>

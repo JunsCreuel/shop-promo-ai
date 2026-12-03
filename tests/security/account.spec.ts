@@ -181,7 +181,7 @@ test("내 데이터 내려받기: 본인 것만, 매니저 메모·결제 키는
   await ctx.dispose();
 });
 
-test("회원 탈퇴: 비밀번호·확인 문구가 맞아야 하고, 가게·계정이 지워진다", async ({ baseURL }) => {
+test("회원 탈퇴: 확인 문구가 맞아야 하고, 가게·계정이 지워진다", async ({ baseURL }) => {
   const email = uniqueEmail("delete");
   const ctx = await playwrightRequest.newContext({ baseURL, extraHTTPHeaders: originHeader(baseURL) });
   expect(
@@ -198,10 +198,9 @@ test("회원 탈퇴: 비밀번호·확인 문구가 맞아야 하고, 가게·�
   expect(shop.ok(), await shop.text()).toBe(true);
   const { shopId } = (await shop.json()) as { shopId: string };
 
-  expect((await ctx.delete("/api/auth/account", { data: { password: "Wrong-pass-123", confirmText: "탈퇴합니다" } })).status()).toBe(400);
-  expect((await ctx.delete("/api/auth/account", { data: { password: STRONG_PASSWORD, confirmText: "네" } })).status()).toBe(400);
+  expect((await ctx.delete("/api/auth/account", { data: { confirmText: "네" } })).status()).toBe(400);
 
-  const del = await ctx.delete("/api/auth/account", { data: { password: STRONG_PASSWORD, confirmText: "탈퇴합니다" } });
+  const del = await ctx.delete("/api/auth/account", { data: { confirmText: "탈퇴합니다" } });
   expect(del.ok(), await del.text()).toBe(true);
 
   // 로그인 계정이 없다
