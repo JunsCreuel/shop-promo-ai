@@ -102,7 +102,12 @@ export function buildPrompt(style: StyleId | CardImageId, orientation: Orientati
 let client: ReturnType<typeof createFalClient> | null = null;
 function fal() {
   // 콘솔에 붙여넣다 딸려 들어간 줄바꿈·공백 제거
-  if (!client) client = createFalClient({ credentials: process.env.FAL_KEY?.trim() });
+  // X-Fal-Store-IO 0: fal 이 요청 기록(지시문 · 사진)을 90일 남기지 않게 — 개인정보처리방침 "30일 안에 삭제" (2026-12-03 대표 승인)
+  if (!client)
+    client = createFalClient({
+      credentials: process.env.FAL_KEY?.trim(),
+      requestMiddleware: async (r) => ({ ...r, headers: { ...r.headers, "x-fal-store-io": "0" } }),
+    });
   return client;
 }
 
