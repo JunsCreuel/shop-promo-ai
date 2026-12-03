@@ -2,7 +2,7 @@ import "server-only";
 import { aiUsageCol, getShopByOwnerUid, shopDoc, slugsCol, subscriptionsCol, usersCol, visitsCol } from "@/lib/db";
 import { auth, bucket, db } from "@/lib/firebase/admin";
 import { revalidateShopPages } from "@/lib/revalidate";
-import type { Query } from "firebase-admin/firestore";
+import { FieldPath, type Query } from "firebase-admin/firestore";
 import type { SessionUser } from "@/lib/types";
 import { deleteConsents } from "./consentStore";
 
@@ -11,6 +11,7 @@ import { deleteConsents } from "./consentStore";
  *
  * 지우는 것: 가게 문서와 그 아래 전부(문구·생성 기록·글·월간 계획), 가게 주소(slug), 사진 파일,
  *            방문 기록, 구독 문서(결제 키 참조 포함), AI 사용 기록, 동의 기록, users 문서, 로그인 계정.
+ *            홍보물 쪽(2026-12-03 대표 승인): 내 디자인과 그 사진 · 쿠폰과 사진 먼저 사진 · 남은 이용 횟수 · 가입 질문 답 · 가게 정보 · 다시 요청용 분석 결과 · 행사 가게.
  * 남기는 것: 결제 기록(payments) — 전자상거래법상 대금 결제 기록 보관 의무(5년) 때문.
  *            개인정보처리방침에 적혀 있다. (보관 기간이 지나면 지우는 작업은 운영에서 따로)
  *
@@ -47,15 +48,28 @@ export async function deleteOwnerAccount(user: SessionUser): Promise<void> {
     }
   }
 
+  await deleteMemberData(user.uid);
   await deleteConsents(user.uid);
   await usersCol().doc(user.uid).delete();
   await auth.deleteUser(user.uid);
 }
 
-/** 조건에 맞는 문서를 400개씩 지운다 */
+/** 홍보물 쪽 회원 자료. 실패하면 던진다 — 로그인 계정이 남아 있어 다시 탈퇴하면 이어서 지운다 */
+async function deleteMemberData(uid: string): Promise<void> {
+  for (const prefix of [`designs/${uid}/`, `tickets/${uid}/`]) await bucket.deleteFiles({ prefix });
+  await deleteWhere(db.collection("designs").where("uid", "==", uid));
+  await deleteWhere(db.collection("creditTickets").where("uid", "==", uid));
+  const id = FieldPath.documentId();
+  await deleteWhere(db.collection("requestOnce").where(id, ">=", `${uid}_`).where(id, "<", `${uid}_\uf8ff`));
+  const stores = await db.collection("stores").where("ownerUid", "==", uid).get();
+  for (const store of stores.docs) await db.recursiveDelete(store.ref);
+  for (const col of ["credits", "onboarding", "shopProfiles"]) await db.collection(col).doc(uid).delete();
+}
+
+/** 조건에 맞는 문서를 400개씩 지운다 (내용은 읽지 않음 — 디자인 문서는 목록 그림이 들어 있어 크다) */
 async function deleteWhere(query: Query): Promise<void> {
   for (;;) {
-    const snap = await query.limit(400).get();
+    const snap = await query.select().limit(400).get();
     if (snap.empty) return;
     const batch = db.batch();
     snap.docs.forEach((d) => batch.delete(d.ref));
