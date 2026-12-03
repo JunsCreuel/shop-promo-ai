@@ -18,6 +18,16 @@ export function dataUrlToBlob(url: string): Blob {
   return new Blob([bytes], { type });
 }
 
+/** Blob → data URL (그림을 서버로 보낼 때, 화면 전용) */
+export function blobToDataUrl(b: Blob): Promise<string> {
+  return new Promise((resolve, reject) => {
+    const r = new FileReader();
+    r.onload = () => resolve(String(r.result));
+    r.onerror = () => reject(new Error("read"));
+    r.readAsDataURL(b);
+  });
+}
+
 export async function blobFrom(src: string): Promise<Blob> {
   if (src.startsWith("data:")) return dataUrlToBlob(src);
   const res = await fetch(src);

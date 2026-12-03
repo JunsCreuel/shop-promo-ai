@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import type { DraftAspect, DraftInput } from "@/components/admin/fullDraft";
 import { pingFunnel } from "@/components/funnel/ping";
@@ -8,13 +9,14 @@ import { LOOK_INFO, type Contact, type CustomerLook, type GridCell } from "./ful
 import { loadDesign, saveDesign } from "./designsClient";
 import { firstShown, fullDesignPayload, fullJobFromDesign } from "./fullSave";
 import type { IndustryId } from "./brief";
-import { blobFrom } from "@/lib/blobFrom";
+import { blobFrom, blobToDataUrl } from "@/lib/blobFrom";
 import { fullRenderBody } from "./fullBody";
 import { placeBoxClass } from "./agent/webFlow";
 import { SET_SIZE, extraSetLooks } from "./extraSet";
 import { swapField } from "@/components/banner-editor/pieceText";
 import { TALK_KEEP, type TalkLine } from "./agent/agentTalk";
-import { actionable, nextLines, planReply, type ResultPlan } from "./agent/resultPlan";
+import { nextOffer } from "./agent/nextOffer";
+import { actionable, nextLines, planReply, type ResultKind, type ResultPlan } from "./agent/resultPlan";
 import { ResultSteps } from "./ResultSteps";
 import { NO_PICK, canBeBg, keepDone, mergePair, tasteOf, toggleRole, type MergePick, type MergeRole } from "./mergePick";
 
@@ -58,6 +60,8 @@ export type FullJob = {
   shopName: string;
   /** 내 디자인에 저장된 디자인 (다시 열었을 때) */
   designId?: string | null;
+  /** 이 디자인으로 무료로 더 받을 수 있는 인쇄용 고화질 횟수 (0 이면 다음은 "1번 사용", 서버 hqUses) */
+  hqFreeLeft?: number;
   /** 장마다 "수정"으로 연 편집 디자인 (한 번 연 장은 다시 나누지 않고 그 디자인을 연다, 2026-11-19) */
   edits?: (string | null)[];
   /** 수정 1번을 이미 받은 시안 칸 (서버 장부, 다시 그린 칸을 다시 나눠도 무료 — P-018 A2) */
@@ -85,7 +89,7 @@ type Slot = { look: CustomerLook; status: "loading" | "done" | "error" | "wait";
 /** 디자인 한 기록의 칸 수 상한 (서버 designBodySchema pages 10) */
 const MAX_SLOTS = 10;
 
-/** 디테일 수정 대화 한 번 (slot = 그때 보던 시안, plan = 버튼으로 할 일 — 질문 · 잡담이면 없음, done = 이미 누름) */
+/** 디테일 수정 대화 한 번 (slot = 그때 보던 시안, owner 가 비면 PROMO 가 먼저 한 말, plan = 버튼으로 할 일 — 질문 · 잡담이면 없음, done = 이미 누름) */
 type ChatEntry = { slot: number; owner: string; reply: string; plan: ResultPlan | null; done?: boolean };
 
 /** 다운로드·수정을 누를 때 퍼널 "고름"을 셀지: 손님이 직접 고른 칸이 없고(크게 보이던 첫 칸) 그 칸이 완성일 때만. 떨어진 칸은 세지 않음 */
@@ -95,6 +99,9 @@ export function countPickOnUse(chosen: number | null, status: string | undefined
 
 /** 다른 크기 이름 (수정 화면 크기 목록과 같은 말, banner-editor/templates.ts BANNER_SIZES) */
 const SIZE_NAME: Record<string, string> = { "1:1": "인스타 피드 1:1", "4:5": "인스타 피드 4:5", "16:9": "블로그·웹 배너 16:9", "9:16": "스토리·세로 배너 9:16", "3:4": "세로 3:4" };
+
+/** 인쇄용 고화질 파일의 이름 (버튼 · 작업 중 · 받은 파일 줄) */
+const PRINT_NAME = "인쇄용 고화질";
 
 const ASPECT_CLASS: Record<DraftAspect, string> = { "1:1": "aspect-square", "4:5": "aspect-[4/5]", "3:4": "aspect-[3/4]", "16:9": "aspect-video", "9:16": "aspect-[9/16]" };
 
@@ -188,7 +195,14 @@ export function FullResults({ job, saved, unlimited = false, onCredits, onSaved,
     sizesRef.current = next;
     setSizeView([...next]);
   };
-  const [resizing, setResizing] = useState<string | null>(null);
+  /** 지금 만드는 다른 크기 · 인쇄용 고화질의 이름 */
+  const [working, setWorking] = useState<string | null>(null);
+  // 추가 구매 제안 (대화 에이전트 3단계, 2026-12-03 대표): 받은 뒤 다운로드 위에 하나. offOffers = 이미 답한 것
+  const [offer, setOffer] = useState<ResultPlan | null>(null);
+  const [offOffers, setOffOffers] = useState<ResultKind[]>([]);
+  // 인쇄용 고화질: 남은 무료 횟수 · 칸마다 받은 파일 (그 칸 그림이 바뀌면 안 보임)
+  const [hqFree, setHqFree] = useState(job.hqFreeLeft ?? 0);
+  const [hqFiles, setHqFiles] = useState<Record<number, { of: string; url: string }>>({});
   const { save, retry } = useSaveFiles();
   const live = useRef(job.id);
   const drafts = useRef<Record<number, string>>({});
@@ -384,7 +398,7 @@ export function FullResults({ job, saved, unlimited = false, onCredits, onSaved,
     setDownloaded(true);
     countView(i);
     const name = `${job.shopName || "promo"}-${LOOK_INFO[slots[i].look].name}-${aspect.replace(":", "x")}${job.watermark ? "-preview" : ""}.jpg`.replace(/\s+/g, "-");
-    await save([{ blob: await blobFrom(url), name }]);
+    if ((await save([{ blob: await blobFrom(url), name }])) !== "cancel") setOffer(offerFor(i, offOffers));
   }
 
   async function download(i: number) {
@@ -394,7 +408,46 @@ export function FullResults({ job, saved, unlimited = false, onCredits, onSaved,
     // 무료 체험 그림은 서버가 이미 표시를 박았다 (화면에서 다시 얹지 않음). 고친 모습이 있으면 그것을
     const blob = await blobFrom(edited[i] ?? s.image);
     const name = `${job.shopName || "promo"}-${LOOK_INFO[s.look].name}${job.watermark ? "-preview" : ""}.jpg`.replace(/\s+/g, "-");
-    await save([{ blob, name }]);
+    if ((await save([{ blob, name }])) !== "cancel") setOffer(offerFor(i, offOffers));
+  }
+
+  /** 이 시안에 맞는 다음 제안 하나 (agent/nextOffer.ts) */
+  const offerFor = (i: number, off: readonly ResultKind[]): ResultPlan | null =>
+    nextOffer({ sizeId: job.sizeId, aspect: job.aspect, sizes: sizeChoices().map((x) => x.id).filter((a) => !sizeView[i]?.[a]), canMore: waiting > 0 || (paidSet && !trial), off });
+
+  /**
+   * 인쇄용 고화질 (2026-12-02 예전 수정 화면을 빼면서 손님이 받을 자리가 없어졌던 것): 지금 보이는 그림 한 장을 서버가 두 배로 키운다.
+   * 같은 그림이면 서버가 저장한 것을 돌려줘 다시 빼지 않는다.
+   */
+  async function printHq(i: number) {
+    const shown = editedRef.current[i] ?? slotsRef.current[i]?.image;
+    if (!shown || working) return;
+    setEditMsg(null);
+    setWorking(PRINT_NAME);
+    try {
+      await queue.current;
+      const id = designId.current;
+      const of = editedRef.current[i] ?? slotsRef.current[i]?.image ?? shown;
+      if (!id) return setEditMsg("시안을 저장하는 중이에요. 잠시 뒤 다시 눌러 주세요.");
+      const res = await fetch(`/api/designs/${id}/upscale`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ image: await blobToDataUrl(await blobFrom(of)) }) });
+      const data = (await res.json().catch(() => null)) as { ok?: boolean; url?: string; message?: string; credits?: number | null; hqFreeLeft?: number } | null;
+      if (data && "credits" in data) onCredits?.(data.credits ?? null);
+      if (!res.ok || !data?.url) return setEditMsg(data?.message ?? "고화질로 만들지 못했어요.");
+      if (typeof data.hqFreeLeft === "number") setHqFree(data.hqFreeLeft);
+      const url = data.url;
+      setHqFiles((v) => ({ ...v, [i]: { of, url } }));
+      const off: ResultKind[] = [...offOffers, "print"];
+      setOffOffers(off);
+      if ((await savePrint(i, url)) !== "cancel") setOffer(offerFor(i, off));
+    } catch {
+      setEditMsg("연결이 끊겼습니다. 다시 시도해주세요");
+    } finally {
+      setWorking(null);
+    }
+  }
+  async function savePrint(i: number, url: string) {
+    setDownloaded(true);
+    return save([{ blob: await blobFrom(url), name: `${job.shopName || "promo"}-${LOOK_INFO[slotsRef.current[i].look].name}-인쇄용.jpg`.replace(/\s+/g, "-") }]);
   }
 
   /** 같은 디자인을 다시 그릴 수 있는 다른 크기 (웹배너 올릴 곳 크기면 없음 — 그 자리 크기로 늘린 그림이라) */
@@ -407,7 +460,7 @@ export function FullResults({ job, saved, unlimited = false, onCredits, onSaved,
     if (!said || asking || !s) return;
     setTalk("");
     setAsking(true);
-    const history = chat.filter((x) => x.slot === i).flatMap((x): TalkLine[] => [{ who: "owner", text: x.owner.slice(0, 400) }, { who: "promo", text: x.reply }]).slice(-TALK_KEEP);
+    const history = chat.filter((x) => x.slot === i).flatMap((x): TalkLine[] => [...(x.owner ? [{ who: "owner" as const, text: x.owner.slice(0, 400) }] : []), { who: "promo", text: x.reply }]).slice(-TALK_KEEP);
     let plan: ResultPlan | null = null;
     try {
       const res = await fetch("/api/auto/result-talk", {
@@ -431,17 +484,31 @@ export function FullResults({ job, saved, unlimited = false, onCredits, onSaved,
     const s = slotsRef.current[e.slot];
     if (!p || !s || s.status === "loading") return;
     setChat((v) => v.map((x) => (x === e ? { ...x, done: true } : x)));
-    countView(e.slot);
+    act(e.slot, p);
+  }
+  function act(i: number, p: ResultPlan) {
+    const s = slotsRef.current[i];
+    if (!s) return;
+    countView(i);
+    // 고친 그림이 나오면 PROMO 가 대화에서 다음 일을 하나 권한다 (대화에서 이미 권한 것은 다시 묻지 않음)
+    const suggest = () => {
+      if (slotsRef.current[i]?.status !== "done") return;
+      setChat((v) => {
+        const next = offerFor(i, [...offOffers, ...v.flatMap((x) => (!x.owner && x.plan ? [x.plan.kind] : []))]);
+        return next ? [...v, { slot: i, owner: "", reply: next.reply, plan: next }] : v;
+      });
+    };
     if (p.kind === "edit") {
-      const before = drawnTexts.current[e.slot] ?? [];
+      const before = drawnTexts.current[i] ?? [];
       const next = p.changes.length || p.add.length ? nextLines(before, p) : before;
       const swaps = p.changes.filter((c) => c.to).map((c) => ({ old: c.from, now: c.to }));
-      void draw(e.slot, s.look, false, false, true, { texts: before, next: next.length ? next : undefined, instruction: p.instruction || undefined, swaps });
-    } else if (p.kind === "redo") void draw(e.slot, s.look, false, false, false);
+      void draw(i, s.look, false, false, true, { texts: before, next: next.length ? next : undefined, instruction: p.instruction || undefined, swaps }).then(suggest);
+    } else if (p.kind === "redo") void draw(i, s.look, false, false, false).then(suggest);
     else if (p.kind === "more") {
       if (waiting > 0) more();
       else moreSet();
-    } else if (p.kind === "size") void resizeTo(e.slot, p.size);
+    } else if (p.kind === "size") void resizeTo(i, p.size);
+    else if (p.kind === "print") void printHq(i);
   }
   /**
    * 같은 디자인을 다른 크기로 (예전 수정 화면 "이 크기로 다시 그리기"와 같은 요청 — 서버가 인쇄용 등급만 받고, 원본 디자인의 "다른 크기"에 남김).
@@ -449,9 +516,9 @@ export function FullResults({ job, saved, unlimited = false, onCredits, onSaved,
    */
   async function resizeTo(i: number, aspect: string) {
     const s = slotsRef.current[i];
-    if (!s || s.status !== "done" || resizing) return;
+    if (!s || s.status !== "done" || working) return;
     setEditMsg(null);
-    setResizing(aspect);
+    setWorking(SIZE_NAME[aspect] ?? aspect);
     try {
       await queue.current;
       const id = designId.current;
@@ -480,7 +547,7 @@ export function FullResults({ job, saved, unlimited = false, onCredits, onSaved,
     } catch {
       setEditMsg("연결이 끊겼습니다. 다시 시도해주세요");
     } finally {
-      setResizing(null);
+      setWorking(null);
     }
   }
 
@@ -514,10 +581,13 @@ export function FullResults({ job, saved, unlimited = false, onCredits, onSaved,
   const paidSet = waiting === 0 && slots.length + SET_SIZE <= MAX_SLOTS;
   const setTail = trial ? " · 유료 전용" : tail(`${SET_SIZE}번`);
   /** 디테일 수정 대화 카드의 버튼 말 = 같은 일을 하는 버튼과 같은 이름 · 비용 */
-  const planLabel = (p: ResultPlan): string =>
-    p.kind === "redo" ? `시안 재생성${tail("1번")}` : p.kind === "size" ? `${SIZE_NAME[p.size] ?? p.size} 크기로 다시 그리기${tail("1번")}` : p.kind === "more" ? `${moreLabel}${waiting > 0 ? moreTail : setTail}` : `수정 반영하기${tail("1번")}`;
+  const planName = (p: ResultPlan): string => (p.kind === "redo" ? "시안 재생성" : p.kind === "size" ? `${SIZE_NAME[p.size] ?? p.size} 크기로 다시 그리기` : p.kind === "print" ? `${PRINT_NAME} 다운로드` : p.kind === "more" ? moreLabel : "수정 반영하기");
+  const planTail = (p: ResultPlan): string => (p.kind === "more" ? (waiting > 0 ? moreTail : setTail) : p.kind === "print" && hqFree > 0 ? (unlimited ? "" : ` · 무료 ${hqFree}번 남음`) : tail("1번"));
+  const planLabel = (p: ResultPlan): string => `${planName(p)}${planTail(p)}`;
   /** 누를 수 없는 까닭 (없으면 null) */
-  const planLocked = (p: ResultPlan): string | null => (p.kind !== "more" || waiting > 0 ? null : trial ? `${moreLabel} · 유료 전용` : paidSet ? null : "시안이 가득 찼어요.");
+  const planLocked = (p: ResultPlan): string | null => (p.kind === "more" && waiting > 0 ? null : trial ? `${planName(p)} · 유료 전용` : p.kind === "more" && !paidSet ? "시안이 가득 찼어요." : null);
+  const hqFile = view !== null && hqFiles[view] && hqFiles[view].of === (edited[view] ?? slots[view]?.image) ? hqFiles[view].url : null;
+  const offerOn = offer && !busy && !working ? offer : null;
 
   return (
     <div className="space-y-5">
@@ -708,11 +778,13 @@ export function FullResults({ job, saved, unlimited = false, onCredits, onSaved,
                     .filter((x) => x.slot === view)
                     .map((e, k, all) => (
                       <li key={k} className="space-y-2">
-                        <div className="flex justify-end">
-                          <p className="max-w-[85%] whitespace-pre-line break-keep rounded-card bg-subtle px-3 py-2 text-base text-ink">{e.owner}</p>
-                        </div>
+                        {e.owner && (
+                          <div className="flex justify-end">
+                            <p className="max-w-[85%] whitespace-pre-line break-keep rounded-card bg-subtle px-3 py-2 text-base text-ink">{e.owner}</p>
+                          </div>
+                        )}
                         <p className="max-w-[90%] whitespace-pre-line break-keep text-base leading-relaxed text-ink">{e.reply}</p>
-                        {k === all.length - 1 && e.plan && !e.done && <PlanCard plan={e.plan} label={planLabel(e.plan)} locked={planLocked(e.plan)} disabled={busy || asking || resizing !== null} onRun={() => runPlan(e)} />}
+                        {k === all.length - 1 && e.plan && !e.done && <PlanCard plan={e.plan} label={planLabel(e.plan)} locked={planLocked(e.plan)} disabled={busy || asking || working !== null} onRun={() => runPlan(e)} />}
                       </li>
                     ))}
                 </ul>
@@ -743,17 +815,25 @@ export function FullResults({ job, saved, unlimited = false, onCredits, onSaved,
               </div>
             </div>
           )}
-          {resizing && <p className="text-sm text-muted">{`${SIZE_NAME[resizing] ?? resizing} 작업 중…`}</p>}
+          {working && <p className="text-sm text-muted">{`${working} 작업 중…`}</p>}
           {editMsg && (
             <p className="text-sm text-danger" role="alert">
               {editMsg}
             </p>
           )}
           {/* 다른 크기 결과 (수정 화면 "이 크기로 다시 그리기"로 받은 것 — 디자인 하나 안에 모음, 2026-11-28 팀장) */}
-          {ready && view !== null && Object.keys(sizeView[view] ?? {}).length > 0 && (
+          {ready && view !== null && (hqFile || Object.keys(sizeView[view] ?? {}).length > 0) && (
             <div className="space-y-2">
               <p className="text-sm font-semibold text-ink">다른 크기</p>
               <ul className="divide-y divide-line-soft rounded-card border border-line bg-white">
+                {hqFile && (
+                  <li className="flex items-center justify-between gap-3 px-4 py-2.5">
+                    <span className="text-sm text-ink">{PRINT_NAME}</span>
+                    <button type="button" onClick={() => void savePrint(view, hqFile)} className="press inline-flex h-10 items-center rounded-btn border border-line px-3 text-sm font-semibold text-ink hover:bg-subtle">
+                      다운로드
+                    </button>
+                  </li>
+                )}
                 {Object.entries(sizeView[view] ?? {}).map(([aspect, url]) => (
                   <li key={aspect} className="flex items-center justify-between gap-3 px-4 py-2.5">
                     <span className="text-sm text-ink">{SIZE_NAME[aspect] ?? aspect}</span>
@@ -777,7 +857,23 @@ export function FullResults({ job, saved, unlimited = false, onCredits, onSaved,
 
       {/* 다운로드 = 주 버튼 하나. 휴대폰은 늘 화면 바닥 (만들기 1단계 띠와 같은 자리), 넓으면 이 자리 */}
       {ready && view !== null && (
-        <div ref={downloadRef} className="fixed inset-x-0 bottom-[var(--tabbar,0px)] z-10 flex items-center gap-3 border-t border-line bg-white px-5 pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-3 md:static md:border-0 md:p-0">
+        <div ref={downloadRef} className="fixed inset-x-0 bottom-[var(--tabbar,0px)] z-10 flex flex-wrap items-center gap-3 border-t border-line bg-white px-5 pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-3 md:static md:border-0 md:p-0">
+          {/* PROMO 가 먼저 권하는 것 하나 (받은 뒤에만). "아니요"면 그 자리에서 더 권하지 않음 */}
+          {offerOn && (
+            <OfferBar
+              ask={offerOn.reply}
+              label={planLabel(offerOn)}
+              locked={planLocked(offerOn)}
+              onRun={() => {
+                setOffer(null);
+                act(view, offerOn);
+              }}
+              onSkip={() => {
+                setOffer(null);
+                setOffOffers((v) => [...v, offerOn.kind]);
+              }}
+            />
+          )}
           {retry}
           <button
             type="button"
@@ -789,6 +885,31 @@ export function FullResults({ job, saved, unlimited = false, onCredits, onSaved,
             다운로드
           </button>
         </div>
+      )}
+      {/* 휴대폰 바닥 띠가 제안만큼 높아진 자리 */}
+      {ready && offerOn && <div className="h-28 md:hidden" aria-hidden />}
+    </div>
+  );
+}
+
+/** 다운로드 위 제안 하나: 묻는 말 · 버튼(비용 표시) · 아니요. 무료 체험이면 버튼 대신 요금제로 (주황은 다운로드라 검정) */
+function OfferBar({ ask, label, locked, onRun, onSkip }: { ask: string; label: string; locked: string | null; onRun: () => void; onSkip: () => void }) {
+  return (
+    <div className="w-full space-y-1.5" role="status">
+      <div className="flex items-center justify-between gap-3">
+        <p className="break-keep text-base font-semibold text-ink">{ask}</p>
+        <button type="button" onClick={onSkip} className="press -mr-2 inline-flex h-11 shrink-0 items-center rounded-btn px-2 text-sm font-semibold text-body hover:text-ink">
+          아니요
+        </button>
+      </div>
+      {locked ? (
+        <Link href="/pricing" className="press inline-flex h-12 w-full items-center justify-center break-keep rounded-btn border border-line bg-white px-4 text-center text-base font-semibold text-ink hover:bg-subtle">
+          {locked}
+        </Link>
+      ) : (
+        <button type="button" onClick={onRun} className="press inline-flex h-12 w-full items-center justify-center break-keep rounded-btn bg-ink px-4 text-center text-base font-semibold text-white">
+          {label}
+        </button>
       )}
     </div>
   );

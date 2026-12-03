@@ -42,7 +42,7 @@ import { WATERMARK_BG, addWatermark } from "./watermark";
 import { InlineText } from "../auto-banner/LiveCanvas";
 import { perkLabel } from "@/lib/credits/plans";
 import { useSaveFiles } from "@/components/ui/saveFiles";
-import { blobFrom } from "@/lib/blobFrom";
+import { blobFrom, blobToDataUrl } from "@/lib/blobFrom";
 
 /** 그라데이션 글자를 처음 켤 때 끝 색 (브랜드 주황, 칸에서 바로 바꿀 수 있다) */
 const GRADIENT_TO = "#f37021";
@@ -114,15 +114,6 @@ async function edgeColor(src: string, side: "top" | "bottom" | "left" | "right")
 /** 나눈 디자인의 크기 패널에서 뺄 크기 (주문서 목록에서 뺀 X배너·현수막) */
 const SPLIT_HIDDEN_SIZES: ReadonlySet<string> = new Set(["xbanner", "banner3000", "banner5000"]);
 
-
-function blobToDataUrl(b: Blob): Promise<string> {
-  return new Promise((resolve, reject) => {
-    const r = new FileReader();
-    r.onload = () => resolve(String(r.result));
-    r.onerror = () => reject(new Error("read"));
-    r.readAsDataURL(b);
-  });
-}
 
 /** 그림을 정해진 크기(인쇄 픽셀)의 JPEG 로 (인쇄용 고화질 파일 크기를 예전과 같게, P-008) */
 async function toSize(b: Blob, w: number, h: number): Promise<Blob> {

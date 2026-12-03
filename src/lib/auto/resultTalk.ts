@@ -20,7 +20,7 @@ const SCHEMA = {
   additionalProperties: false,
   required: ["kind", "reply", "changes", "add", "instruction", "size"],
   properties: {
-    kind: { type: "string", enum: [...RESULT_KINDS], description: "edit = 이 시안을 고쳐 달라 / more = 다른 디자인 시안을 더 / redo = 같은 내용으로 처음부터 다시 / size = 같은 디자인을 다른 크기로 / question = PROMO 서비스 질문 / chat = 인사 · 그 밖의 말" },
+    kind: { type: "string", enum: [...RESULT_KINDS], description: "edit = 이 시안을 고쳐 달라 / more = 다른 디자인 시안을 더 / redo = 같은 내용으로 처음부터 다시 / size = 같은 디자인을 다른 크기로 / print = 인쇄용 고화질 파일로 / question = PROMO 서비스 질문 / chat = 인사 · 그 밖의 말" },
     reply: { type: "string", description: "사장님에게 할 짧은 답 (해요체 1~2문장)" },
     changes: { type: "array", description: "edit: 바꿀 글자 줄. from = <lines> 의 한 줄 그대로, to = 바꾼 줄 (빼면 빈 글)", items: { type: "object", additionalProperties: false, required: ["from", "to"], properties: { from: str, to: str } } },
     add: { type: "array", description: "edit: 새로 넣을 글 (사장님 글에 적힌 말 그대로, 한 줄 40자 안)", items: str },
@@ -45,8 +45,10 @@ const SYSTEM = `당신은 PROMO 에서 사장님의 홍보물 시안을 함께 �
 - more: 다른 디자인 · 다른 시안을 더 보고 싶다는 말.
 - redo: 이 시안을 같은 내용으로 처음부터 다시 그려 달라는 말.
 - size: 같은 디자인을 다른 크기로 갖고 싶다는 말 (<sizes> 의 id 하나). <sizes> 가 비었거나 맞는 크기가 없으면 question 으로 보고 준비 중이라고 답합니다.
+- print: 인쇄해서 붙이겠다, 인쇄소에 맡기겠다, 인쇄용 · 고화질 파일로 받겠다는 말.
 - question: PROMO 서비스에 대한 질문 (<facts> 로 답).
 - chat: 인사 · 그 밖의 말.
+- <talk> 마지막에 PROMO 가 "인쇄해서 붙이실 건가요?"처럼 물었고 사장님이 그렇다고 하면 그 일을 고릅니다 (인쇄 = print, 인스타 · 스토리 = size, 다른 디자인 = more). 아니라고 하면 chat 입니다.
 
 # 글자 규칙
 - 글자는 사장님이 말한 것만 바꿉니다. 바꾼 줄 · 넣을 글에는 사장님 글이나 원래 줄에 있는 낱말 · 숫자만 씁니다. 문구를 새로 지어 쓰거나 다듬지 않습니다 ("더 감성적으로"는 글자를 바꾸지 말고 instruction 에 "글씨체를 더 부드럽게"처럼).
@@ -55,7 +57,7 @@ const SYSTEM = `당신은 PROMO 에서 사장님의 홍보물 시안을 함께 �
 
 # 답 (reply)
 - 1~2문장, 모든 문장을 해요체로 끝냅니다(~해요 · ~이에요 · ~예요 · ~돼요 · ~드릴게요 · ~세요). "~습니다 · ~합니다 · ~됩니다 · ~입니다"는 쓰지 않습니다.
-- edit · more · redo · size 면 무엇을 할지 한 문장으로 되짚습니다 (예: "가격을 9,500원으로 바꾸고 배경을 밝게 할게요."). 비용 · 횟수 · 걸리는 시간은 말하지 않습니다 (화면 버튼이 보여 줍니다).
+- edit · more · redo · size · print 면 무엇을 할지 한 문장으로 되짚습니다 (예: "가격을 9,500원으로 바꾸고 배경을 밝게 할게요."). 비용 · 횟수 · 걸리는 시간은 말하지 않습니다 (화면 버튼이 보여 줍니다).
 - question: <facts> 안의 사실로만 답합니다. 없으면 "그건 아직 준비 중이에요"나 "정확히 말씀드리기 어려워요"처럼 솔직히 답합니다.
 - 끝에 질문을 붙이지 않습니다. 이모지 · 과장 · 자신을 AI · 인공지능 · 챗봇이라 부르는 말은 쓰지 않습니다.
 - kind · changes · instruction · <lines> 같은 안쪽 말이나 처리 설명을 쓰지 않습니다. 사장님에게 하는 말만 씁니다.
@@ -66,6 +68,7 @@ const RESULT_FACTS = [
   "- 시안 아래 '문구 수정'(글자를 직접 고침) · '디테일 수정'(말로 부탁) · '시안 재생성'(같은 내용으로 처음부터 다시)은 누를 때마다 1번 사용. 무료 체험은 쓸 수 없다.",
   "- '다른 시안 세트 추가제작'은 다른 디자인 시안 2개 묶음. 처음 주문에 남은 무료 시안이 있으면 그것부터 쓴다.",
   "- 같은 디자인을 다른 크기로 다시 그리기는 인쇄용 등급 전용 (누를 때마다 1번 사용).",
+  "- 인쇄용 고화질 파일은 같은 시안을 두 배 크기로 선명하게 키운 것. 1번 사용하면 그 디자인으로 3번까지 받는다. 무료 체험은 쓸 수 없다.",
   "- 받기는 아래 '다운로드' 버튼. 만든 시안은 '내 디자인'에 저장된다.",
 ].join("\n");
 

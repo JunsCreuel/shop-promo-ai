@@ -7,9 +7,9 @@ import { numbersIn, wordIn } from "./understandCheck";
  * 이 파일은 서버(/api/auto/result-talk) · 화면이 같이 쓰는 순수 부분: 글 AI 결과 검사 · 고칠 글 만들기.
  */
 
-/** edit = 글자 · 모양 고치기 / more = 다른 시안 더 / redo = 같은 내용으로 다시 / size = 다른 크기 / question · chat = 답만 */
-export type ResultKind = "edit" | "more" | "redo" | "size" | "question" | "chat";
-export const RESULT_KINDS: readonly ResultKind[] = ["edit", "more", "redo", "size", "question", "chat"];
+/** edit = 글자 · 모양 고치기 / more = 다른 시안 더 / redo = 같은 내용으로 다시 / size = 다른 크기 / print = 인쇄용 고화질 받기 / question · chat = 답만 */
+export type ResultKind = "edit" | "more" | "redo" | "size" | "print" | "question" | "chat";
+export const RESULT_KINDS: readonly ResultKind[] = ["edit", "more", "redo", "size", "print", "question", "chat"];
 /** 서버 그리기 글 칸 규칙 (/api/auto/full revise.texts): 한 줄 40자 · 18줄 */
 export const LINE_MAX = 40;
 export const LINES_MAX = 18;
@@ -88,6 +88,8 @@ export function planReply(p: ResultPlan, sizeName?: string): string {
       return "같은 내용으로 다시 그릴게요.";
     case "size":
       return `${sizeName ?? "그"} 크기로 다시 그릴게요.`;
+    case "print":
+      return "인쇄용 고화질로 준비할게요.";
     case "question":
       return "그건 정확히 말씀드리기 어려워요.";
     case "chat":
