@@ -23,6 +23,7 @@ describe.skipIf(!enabled)("회원 탈퇴 (에뮬레이터)", async () => {
       credits: db.doc(`credits/${uid}`),
       onboarding: db.doc(`onboarding/${uid}`),
       profile: db.doc(`shopProfiles/${uid}`),
+      taste: db.doc(`shopTastes/${uid}`),
       design: db.doc(`designs/design-${uid}`),
       ticket: db.doc(`creditTickets/ticket-${uid}`),
       once: db.doc(`requestOnce/${uid}_11111111-2222-3333-4444-555555555555`),
@@ -37,6 +38,7 @@ describe.skipIf(!enabled)("회원 탈퇴 (에뮬레이터)", async () => {
       docs.credits.set({ balance: 1 }),
       docs.onboarding.set({ shopName: "가게" }),
       docs.profile.set({ phone: "010" }),
+      docs.taste.set({ picks: ["bg-light"], look: null }),
       docs.design.set({ uid, title: "포스터" }),
       docs.ticket.set({ uid }),
       docs.once.set({ state: "done", json: "{}" }),
@@ -53,7 +55,7 @@ describe.skipIf(!enabled)("회원 탈퇴 (에뮬레이터)", async () => {
     };
   }
 
-  const ALL = ["user", "consents", "credits", "onboarding", "profile", "design", "ticket", "once", "store", "event", "designs", "tickets", "login"];
+  const ALL = ["user", "consents", "credits", "onboarding", "profile", "taste", "design", "ticket", "once", "store", "event", "designs", "tickets", "login"];
   const asUser = (uid: string) => ({ uid, role: "owner" }) as SessionUser;
 
   it("탈퇴한 사람의 자료는 모두 지우고, 이름이 비슷한 다른 사람 것은 그대로 둔다", async () => {

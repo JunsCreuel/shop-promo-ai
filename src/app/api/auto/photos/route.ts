@@ -8,6 +8,9 @@ import { rateLimit } from "@/lib/security/rateLimit";
 import { isImageConfigured } from "@/lib/auto/imageGen";
 import { PHOTO_INDUSTRIES, renderPhotos } from "@/lib/auto/photoFirst";
 import { newMeter, withMeter } from "@/lib/auto/costMeter";
+import { getTaste } from "@/lib/taste/store";
+import { tasteGround } from "@/lib/taste/tasteDraw";
+import { EMPTY_TASTE } from "@/lib/taste/tastes";
 import { recordCost } from "@/lib/admin/usage";
 import { loadTicketPhotos, saveTicketPhotos } from "@/lib/auto/ticketPhotos";
 
@@ -45,7 +48,8 @@ export async function POST(request: Request) {
       if (saved) return NextResponse.json({ ok: true, photos: saved, resumed: true });
       return NextResponse.json({ ok: false, code: "no_ticket" }, { status: 409 });
     }
-    const photos = await withMeter(meter, () => renderPhotos(body.industryId, body.subject, body.aspect));
+    const ground = tasteGround((await getTaste(user).catch(() => EMPTY_TASTE)).picks);
+    const photos = await withMeter(meter, () => renderPhotos(body.industryId, body.subject, body.aspect, ground));
     const ok = photos.some(Boolean);
     await recordCost(user, "full", meter, ok ? "ok" : "fail", "photos");
     if (!ok) {

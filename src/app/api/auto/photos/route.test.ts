@@ -5,6 +5,7 @@ import type { SessionUser } from "@/lib/types";
  * P-008 R2 (2026-11-25 팀장 결정): 차감은 2단계 "만들기"에서 그대로 하되, 사진 고르기·"이 글로 만들까요?"에서 새로고침하거나 나갔다 오면
  * 쓴 횟수·사진을 잃었다 → 같은 쿠폰(7일)으로 다시 부르면 저장해 둔 사진을 돌려준다 (다시 그리지 않고, 쿠폰 사진 한 벌을 또 쓰지 않음).
  */
+vi.mock("@/lib/taste/store", () => ({ getTaste: vi.fn(async () => ({ picks: [], look: null })), keepPicks: vi.fn() }));
 vi.mock("@/lib/auth/guards", () => ({ requireApiUser: vi.fn() }));
 vi.mock("@/lib/credits/credits", () => ({ spendPhotoSet: vi.fn(), refundPhotoSet: vi.fn() }));
 vi.mock("@/lib/security/rateLimit", () => ({ rateLimit: vi.fn(async () => ({ ok: true })) }));

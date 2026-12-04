@@ -18,6 +18,9 @@ import { swapField } from "@/components/banner-editor/pieceText";
 import { TALK_KEEP, type TalkLine } from "./agent/agentTalk";
 import { OwnerLine } from "./agent/TalkLines";
 import { nextOffer } from "./agent/nextOffer";
+import { forgetTaste } from "@/components/profile/TasteList";
+import { isTasteLook } from "@/lib/taste/tasteLooks";
+import { tasteLabel, type ShopTaste, type TasteId } from "@/lib/taste/tastes";
 import { actionable, nextLines, planReply, type ResultKind, type ResultPlan } from "./agent/resultPlan";
 import { ResultSteps } from "./ResultSteps";
 import { NO_PICK, canBeBg, keepDone, mergePair, tasteOf, toggleRole, type MergePick, type MergeRole } from "./mergePick";
@@ -92,7 +95,7 @@ type Slot = { look: CustomerLook; status: "loading" | "done" | "error" | "wait";
 const MAX_SLOTS = 10;
 
 /** 디테일 수정 대화 한 번 (slot = 그때 보던 시안, owner 가 비면 PROMO 가 먼저 한 말, plan = 버튼으로 할 일 — 질문 · 잡담이면 없음, done = 이미 누름) */
-type ChatEntry = { slot: number; owner: string; reply: string; plan: ResultPlan | null; done?: boolean };
+type ChatEntry = { slot: number; owner: string; reply: string; plan: ResultPlan | null; done?: boolean; /** 이 말에서 새로 기억한 디자인 취향 */ learned?: TasteId[] };
 
 /** 다운로드·수정을 누를 때 퍼널 "고름"을 셀지: 손님이 직접 고른 칸이 없고(크게 보이던 첫 칸) 그 칸이 완성일 때만. 떨어진 칸은 세지 않음 */
 export function countPickOnUse(chosen: number | null, status: string | undefined): boolean {
@@ -107,7 +110,7 @@ const PRINT_NAME = "인쇄용 고화질";
 
 const ASPECT_CLASS: Record<DraftAspect, string> = { "1:1": "aspect-square", "4:5": "aspect-[4/5]", "3:4": "aspect-[3/4]", "16:9": "aspect-video", "9:16": "aspect-[9/16]" };
 
-export function FullResults({ job, saved, unlimited = false, talkHost = null, onCredits, onSaved, onProgress }: { job: FullJob; saved?: (string | null)[]; /** 관리자 (세지 않음 → 버튼에 "사용"을 붙이지 않음) */ unlimited?: boolean; /** 수정 대화를 놓을 자리 (넓은 화면 왼쪽 칸 — 만들기 대화가 이어지는 곳). 없으면 시안 아래 */ talkHost?: HTMLElement | null; onCredits?: (credits: number | null) => void; onSaved?: (designId: string) => void; onProgress?: (states: ("loading" | "done" | "error")[]) => void }) {
+export function FullResults({ job, saved, unlimited = false, talkHost = null, onTaste, onCredits, onSaved, onProgress }: { job: FullJob; saved?: (string | null)[]; /** 관리자 (세지 않음 → 버튼에 "사용"을 붙이지 않음) */ unlimited?: boolean; /** 수정 대화를 놓을 자리 (넓은 화면 왼쪽 칸 — 만들기 대화가 이어지는 곳). 없으면 시안 아래 */ talkHost?: HTMLElement | null; /** 기억한 디자인 취향이 바뀜 (다음 만들기가 씀) */ onTaste?: (t: ShopTaste) => void; onCredits?: (credits: number | null) => void; onSaved?: (designId: string) => void; onProgress?: (states: ("loading" | "done" | "error")[]) => void }) {
   // 다시 열었으면 저장된 그림 그대로 (그리지 않음), 새로 만들면 처음 칸만 "제작 중" (③ 4장짜리는 2칸)
   // 합친 칸(P-024)은 처음 칸들 뒤에 붙고 "2개 더"의 wait 와 상관없다 — 보여 준 칸 수는 처음 칸들만 센다
   const [base] = useState(() => job.looks.filter((_, i) => !job.merged?.[i]).length);
@@ -412,7 +415,9 @@ export function FullResults({ job, saved, unlimited = false, talkHost = null, on
     // 무료 체험 그림은 서버가 이미 표시를 박았다 (화면에서 다시 얹지 않음). 고친 모습이 있으면 그것을
     const blob = await blobFrom(edited[i] ?? s.image);
     const name = `${job.shopName || "promo"}-${LOOK_INFO[s.look].name}${job.watermark ? "-preview" : ""}.jpg`.replace(/\s+/g, "-");
-    if ((await save([{ blob, name }])) !== "cancel") setOffer(offerFor(i, offOffers));
+    if ((await save([{ blob, name }])) === "cancel") return;
+    rememberLook(i);
+    setOffer(offerFor(i, offOffers));
   }
 
   /** 이 시안에 맞는 다음 제안 하나 (agent/nextOffer.ts) */
@@ -466,21 +471,40 @@ export function FullResults({ job, saved, unlimited = false, talkHost = null, on
     setAsking(true);
     const history = chat.flatMap((x): TalkLine[] => [...(x.owner ? [{ who: "owner" as const, text: x.owner.slice(0, 400) }] : []), { who: "promo", text: x.reply }]).slice(-TALK_KEEP);
     let plan: ResultPlan | null = null;
+    let learned: TasteId[] = [];
     try {
       const res = await fetch("/api/auto/result-talk", {
         method: "POST",
         headers: { "content-type": "application/json" },
         body: JSON.stringify({ text: said.slice(0, 400), lines: (drawnTexts.current[i] ?? []).slice(0, 18), look: LOOK_INFO[s.look].name.slice(0, 30), aspect: job.aspect, sizes: sizeChoices(), talk: history }),
       });
-      const j = res.ok ? ((await res.json()) as { result?: ResultPlan | null }) : null;
+      const j = res.ok ? ((await res.json()) as { result?: ResultPlan | null; taste?: ShopTaste; learned?: TasteId[] }) : null;
       plan = j?.result ?? null;
+      learned = j?.learned ?? [];
+      if (j?.taste) onTaste?.(j.taste);
     } catch {
       plan = null;
     } finally {
       setAsking(false);
     }
     const p: ResultPlan = plan ?? { kind: "edit", reply: "", changes: [], add: [], instruction: said.slice(0, 200), size: "" };
-    setChat((v) => [...v, { slot: i, owner: said, reply: planReply(p, SIZE_NAME[p.size]), plan: actionable(p) ? p : null }]);
+    setChat((v) => [...v, { slot: i, owner: said, reply: planReply(p, SIZE_NAME[p.size]), plan: actionable(p) ? p : null, learned }]);
+  }
+  /** 방금 기억한 취향을 그 자리에서 지움 */
+  async function unlearn(id: TasteId) {
+    const left = await forgetTaste(id);
+    if (!left) return;
+    onTaste?.(left);
+    setChat((v) => v.map((x) => (x.learned?.includes(id) ? { ...x, learned: x.learned.filter((y) => y !== id) } : x)));
+  }
+  /** 받은 시안의 디자인을 기억 (다음 홍보물의 첫 시안, 서버가 웹배너 짜임은 받지 않음) */
+  function rememberLook(i: number) {
+    const look = slotsRef.current[i]?.look;
+    if (!look || !isTasteLook(look)) return;
+    void fetch("/api/tastes", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ look }) })
+      .then(async (res) => (res.ok ? ((await res.json()) as { taste?: ShopTaste }).taste : undefined))
+      .then((t) => t && onTaste?.(t))
+      .catch(() => null);
   }
   /** 카드의 버튼: 이미 있는 그리기를 그대로 부른다 (비용 · 차감은 같은 버튼과 같음) */
   function runPlan(e: ChatEntry) {
@@ -612,6 +636,14 @@ export function FullResults({ job, saved, unlimited = false, talkHost = null, on
             <li key={k} className="space-y-3">
               {e.owner && <OwnerLine text={e.owner} />}
               <p className="max-w-[90%] whitespace-pre-line break-keep text-base leading-relaxed text-ink">{e.reply}</p>
+              {e.learned?.map((id) => (
+                <p key={id} className="flex items-center gap-2 text-sm text-muted">
+                  디자인 취향 저장 · {tasteLabel(id)}
+                  <button type="button" onClick={() => void unlearn(id)} aria-label={`${tasteLabel(id)} 지우기`} className="press inline-flex h-11 items-center rounded-btn px-2 font-semibold text-body hover:bg-subtle hover:text-ink">
+                    지우기
+                  </button>
+                </p>
+              ))}
               {k === chat.length - 1 && e.plan && !e.done && <PlanCard plan={e.plan} label={planLabel(e.plan)} locked={planLocked(e.plan)} buy={trial} disabled={busy || asking || working !== null} onRun={() => runPlan(e)} />}
             </li>
           ))}

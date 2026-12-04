@@ -463,7 +463,7 @@ function seriesLines(s: Series | undefined, nth: number): string[] {
   ].filter(Boolean);
 }
 
-export type FullPromptInput = { /** 카드배너 묶음 표지 (P-031) */ series?: Series; /** 따라 그리기 (P-024) */ prefer?: Prefer; /** 다 그린 뒤 바탕색으로 늘릴 쪽 (P-027 webPlaces placeRoom) */ room?: "x" | "y" | null; texts: string[]; art: FullArt; subject: string; industry: string; aspect: FullAspect; layout?: DraftLayout; price?: string; was?: string; look?: FullLook; heroPhoto?: boolean; /** 사진 먼저로 고른 장면 사진 그대로 (배경을 지우지 않음, 2026-11-25) */ photoScene?: boolean; /** G 배경 큰 글자 (영어 한 단어, 비우면 안 넣음) */ bigWord?: string; /** 상황별 홍보물 (2026-11-20) */ situation?: SituationHint; /** 주문서 업종 (2026-11-22 리서치 업종 규칙, industryDesign.ts) */ industryId?: IndustryId | ""; /** 몇 번째 칸 (다시 받기면 더 큼) — 칸마다 팔레트·사진 방향을 돌림 */ variant?: number; /** 격자 카탈로그 칸 (메뉴 이름·가격, 2026-11-22) */ items?: GridItem[] };
+export type FullPromptInput = { /** 카드배너 묶음 표지 (P-031) */ series?: Series; /** 따라 그리기 (P-024) */ prefer?: Prefer; /** 가게 취향 한 줄 (tasteDraw tasteLine, 새로 그릴 때만) */ taste?: string; /** 다 그린 뒤 바탕색으로 늘릴 쪽 (P-027 webPlaces placeRoom) */ room?: "x" | "y" | null; texts: string[]; art: FullArt; subject: string; industry: string; aspect: FullAspect; layout?: DraftLayout; price?: string; was?: string; look?: FullLook; heroPhoto?: boolean; /** 사진 먼저로 고른 장면 사진 그대로 (배경을 지우지 않음, 2026-11-25) */ photoScene?: boolean; /** G 배경 큰 글자 (영어 한 단어, 비우면 안 넣음) */ bigWord?: string; /** 상황별 홍보물 (2026-11-20) */ situation?: SituationHint; /** 주문서 업종 (2026-11-22 리서치 업종 규칙, industryDesign.ts) */ industryId?: IndustryId | ""; /** 몇 번째 칸 (다시 받기면 더 큼) — 칸마다 팔레트·사진 방향을 돌림 */ variant?: number; /** 격자 카탈로그 칸 (메뉴 이름·가격, 2026-11-22) */ items?: GridItem[] };
 
 export function fullPrompt(input: FullPromptInput): string {
   const q = (t: string) => `"${t.replace(/"/g, "'")}"`;
@@ -557,6 +557,8 @@ function freePrompt(input: FullPromptInput, look: FullLook, q: (t: string) => st
     medNoPeople,
     ...rules,
     ...(ev ? webEventLines(ev, input.texts, q, price, was) : sit ? situationLines(sit) : []),
+    // 가게 취향 (2026-12-04): 업종 · 기법의 색 규칙을 이기고, 이번 주문에서 고른 배경 · 색(아래 줄)에는 진다. 카드뉴스는 묶음의 표지를 따름
+    card ? "" : (input.taste ?? ""),
     ...preferLines(input.prefer, look !== "nodraft" && Boolean(input.heroPhoto)),
     // 그림 순서: 밑그림 → 사장님 사진 → 좋아한 그림 → 표지 (fullRender srcs 와 같게)
     ...seriesLines(input.series, 2 + (input.heroPhoto ? 1 : 0) + (input.prefer?.image ? 1 : 0)),

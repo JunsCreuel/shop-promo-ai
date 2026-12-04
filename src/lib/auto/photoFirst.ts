@@ -26,21 +26,40 @@ const SCENES: Record<PhotoIndustry, readonly [string, string]> = {
   ],
 };
 
+/** 가게 취향이 업종 기본과 반대일 때의 배경 (2026-12-04: 음식점 기본은 어두운 나무 · 돌, 카페 기본은 밝은 창가) */
+const TASTE_SCENES: Record<PhotoIndustry, { ground: "light" | "dark"; scenes: readonly [string, string] }> = {
+  food: {
+    ground: "light",
+    scenes: [
+      "three-quarter angle on a pale wooden table, bright soft daylight from the side, the whole dish in natural focus, plain bright empty background in the upper third",
+      "overhead top-down view on a smooth ivory stone surface, bright even daylight, the dish fills the lower two thirds, plain light space above",
+    ],
+  },
+  cafe: {
+    ground: "dark",
+    scenes: [
+      "on a dark walnut counter, one soft warm light from the side, calm deep-toned background with generous empty space in the upper third",
+      "against a deep charcoal wall, low angle, warm late-afternoon light with soft shadows, minimal composition with generous empty space above",
+    ],
+  },
+};
+
 /** 사진 한 장 지시문 (variant 0·1 = 각도·배경이 다른 두 장) */
-export function photoPrompt(industry: PhotoIndustry, subject: string, variant: 0 | 1): string {
+export function photoPrompt(industry: PhotoIndustry, subject: string, variant: 0 | 1, ground: "light" | "dark" | null = null): string {
   const plain = industry === "food" ? plainFoodSubject(subject) : subject.trim();
   const what = plain || (industry === "cafe" ? "the signature drink of a Korean cafe" : "the signature dish of a Korean restaurant");
   const kind = industry === "cafe" ? "cafe drink and dessert" : "Korean restaurant food";
+  const scenes = ground === TASTE_SCENES[industry].ground ? TASTE_SCENES[industry].scenes : SCENES[industry];
   const real = industry === "food" ? ` ${foodRealLines(what).join(" ")}` : "";
-  return `Professional commercial ${kind} photograph for a shop poster. The subject: ${what}. (This describes what to photograph, not text to draw.) Make it look delicious and real, ${SCENES[industry][variant]}.${real}${NO_TEXT}`;
+  return `Professional commercial ${kind} photograph for a shop poster. The subject: ${what}. (This describes what to photograph, not text to draw.) Make it look delicious and real, ${scenes[variant]}.${real}${NO_TEXT}`;
 }
 
 /** 두 장을 함께 그린다. 실패한 장은 null (둘 다 실패면 부르는 쪽이 쿠폰을 돌려준다) */
-export async function renderPhotos(industry: PhotoIndustry, subject: string, aspect: SceneAspect): Promise<(string | null)[]> {
+export async function renderPhotos(industry: PhotoIndustry, subject: string, aspect: SceneAspect, ground: "light" | "dark" | null = null): Promise<(string | null)[]> {
   return Promise.all(
     ([0, 1] as const).map(async (v) => {
       try {
-        const image = await sceneRender({ prompt: photoPrompt(industry, subject, v), aspect });
+        const image = await sceneRender({ prompt: photoPrompt(industry, subject, v, ground), aspect });
         meterFal(FULL_TEXT_MODEL);
         return image;
       } catch (e) {

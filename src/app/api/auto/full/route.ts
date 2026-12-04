@@ -10,6 +10,9 @@ import { isImageConfigured } from "@/lib/auto/imageGen";
 import { FULL_ASPECTS, fullRender, type Merge, type Prefer } from "@/lib/auto/fullRender";
 import { topColors } from "@/lib/auto/palette";
 import { meterSummary, newMeter, withMeter } from "@/lib/auto/costMeter";
+import { getTaste } from "@/lib/taste/store";
+import { tasteLine } from "@/lib/taste/tasteDraw";
+import { EMPTY_TASTE } from "@/lib/taste/tastes";
 import { recordCost } from "@/lib/admin/usage";
 import { CARD_LOOKS, DRAFT_LAYOUT_IDS, type DraftLayout } from "@/components/admin/fullDraft";
 import { CARDS_OPEN } from "@/components/auto-banner/productRules";
@@ -222,9 +225,10 @@ export async function POST(request: Request) {
     const prefer = body.prefer && !trialPlan && !merge ? await preferSource(user, body.prefer, body.look) : undefined;
     // 묶음 표지: 참고 그림 + 뽑은 색 (무료 체험은 표시 박힌 그림이라 색만)
     const series = coverImg ? { ...(trialPlan ? {} : { image: asDataUrl(coverImg) }), colors: await topColors(coverImg.buf).catch(() => []) } : undefined;
+    const taste = revise || merge ? "" : tasteLine((await getTaste(user).catch(() => EMPTY_TASTE)).picks);
     aspect = drawAspect;
     revised = Boolean(revise);
-    const out = await withMeter(meter, () => fullRender({ image: body.image, texts: body.texts, art: "collage", subject: body.subject, industry: body.industry, aspect: drawAspect, room: placeRoom(place), layout: body.layout, price: body.price, was: body.was, look: body.look, photo, /* 큰 배경 영문은 카페 매거진 커버에만 (2026-11-25 사용자 "장식 영문은 기본으로 빼") */ bigWord: body.look === "studio" && body.industryId === "cafe" ? body.bigWord : "", items: ITEM_LOOKS.has(body.look) ? body.items.filter((it) => body.texts.includes(it.name) && body.texts.includes(it.price)) : [], situation: sit ? { id: sit.id, label: sit.label, hero: sit.hero } : webEventHint(body.situation), photoScene: Boolean(photo) && body.photoScene && (LOOK_FAMILY as Record<string, string>)[body.look] === "photo", series, industryId: body.industryId, variant: body.variant, once: onceLines(body), revise, merge, prefer }));
+    const out = await withMeter(meter, () => fullRender({ image: body.image, texts: body.texts, art: "collage", subject: body.subject, industry: body.industry, aspect: drawAspect, room: placeRoom(place), layout: body.layout, price: body.price, was: body.was, look: body.look, photo, /* 큰 배경 영문은 카페 매거진 커버에만 (2026-11-25 사용자 "장식 영문은 기본으로 빼") */ bigWord: body.look === "studio" && body.industryId === "cafe" ? body.bigWord : "", items: ITEM_LOOKS.has(body.look) ? body.items.filter((it) => body.texts.includes(it.name) && body.texts.includes(it.price)) : [], situation: sit ? { id: sit.id, label: sit.label, hero: sit.hero } : webEventHint(body.situation), photoScene: Boolean(photo) && body.photoScene && (LOOK_FAMILY as Record<string, string>)[body.look] === "photo", series, industryId: body.industryId, variant: body.variant, once: onceLines(body), revise, merge, prefer, taste }));
     const cost = user.role === "manager" ? { cost: meterSummary(meter) } : {};
     costDone = true;
     await recordCost(user, "full", meter, !out.checked || !out.textOk ? "fail" : "ok", body.look);

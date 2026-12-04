@@ -13,6 +13,9 @@ import { GOODS_SOON_LABEL, INDUSTRY_SOON_LABEL } from "@/config/site";
 import { withJosa } from "@/lib/shop/korean";
 import { Icon } from "@/components/ui/Icon";
 import { CHAT_GOODS, PERSONAL_GOODS, STARTER_GOODS, goodLabel, goodThumb, type ChatGood } from "./goods";
+import { TasteList } from "@/components/profile/TasteList";
+import { likedLook, tasteRows } from "@/lib/taste/tasteLooks";
+import type { ShopTaste } from "@/lib/taste/tastes";
 import { GoodsPreview, GoodsRow, type RowGood } from "./GoodsRow";
 import { DESIGN_PANEL_ID, flashPanel, wideScreen } from "./DesignPanel";
 import { DesignGallery, type Suggestion } from "./DesignGallery";
@@ -57,6 +60,9 @@ type Props = {
   cardsOpen?: boolean;
   photos: string[];
   onPhotos: (p: string[]) => void;
+  /** 기억한 디자인 취향 (만들 내용 카드에 보이고 지울 수 있음, 2026-12-04) */
+  taste: ShopTaste;
+  onTaste: (t: ShopTaste) => void;
   docs: string[];
   onDocs: (files: FileList | null) => void;
   onRemoveDoc: (i: number) => void;
@@ -808,6 +814,9 @@ export function CreateChat(p: Props) {
   // 고른 디자인은 지금 업종에서 고를 수 있는 것만 센다 (업종을 바꾸면 앞 업종 기법은 그리지 않는다 — briefLooks 와 같은 거름, 오른쪽 패널 n/2 와 같게).
   // 예전 업종 기법이 남아 칸을 차지하면 새로 고를 때 보이는 것이 빠졌음 (P-019 점검: 음식점 → 카페)
   const pickedLooks = p.brief.looks.filter((l) => choices.includes(l));
+  // 이번 홍보물에 반영할 취향 (지난번 받은 디자인은 그 디자인을 실제로 그릴 때만)
+  const taste: ShopTaste = { ...p.taste, look: web ? null : likedLook(p.taste, { chosen: p.brief.looks, choices, situation: sit }) };
+  const tastes = tasteRows(taste, (l) => LOOK_INFO[l].name);
   const openDesign = () => {
     // 넓은 화면은 오른쪽 디자인 예시 패널이 첫 화면부터 늘 펼쳐져 있다 → 판을 열지 않고 패널 맨 위로 + 잠깐 테두리 (P-019 ② · P-028 D)
     const panel = wideScreen() ? document.getElementById(DESIGN_PANEL_ID) : null;
@@ -1034,6 +1043,7 @@ export function CreateChat(p: Props) {
     { key: "name", label: p.personal ? "이름·활동명" : "가게 이름", value: p.shop.name, onClick: () => setEditing("name") },
     { key: "contact", label: "전화·주소", value: contactRow(contactOf(p.shop, p.brief)), onClick: () => toggleRow("contact"), open: openRow === "contact", body: contactInputs },
     ...(full ? [{ key: "design", label: "디자인", value: pickedLooks.length ? pickedLooks.map((l) => LOOK_INFO[l].name).join(" · ") : "추천 디자인", onClick: openDesign }] : []),
+    ...(full && tastes.length ? [{ key: "taste", label: "디자인 취향", value: tastes.map((t) => t.label).join(" · "), onClick: () => toggleRow("taste"), open: openRow === "taste", body: <TasteList taste={taste} onTaste={p.onTaste} /> }] : []),
   ];
   const makeCard = (
     <div className="mt-6 space-y-6">

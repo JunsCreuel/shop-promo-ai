@@ -13,6 +13,9 @@ import { getOnboarding } from "@/lib/onboarding/store";
 import { getProfile } from "@/lib/profile/store";
 import { EMPTY_PROFILE } from "@/lib/profile/types";
 import { ProfileForm } from "@/components/profile/ProfileForm";
+import { TasteSection } from "@/components/profile/TasteList";
+import { getTaste } from "@/lib/taste/store";
+import { EMPTY_TASTE } from "@/lib/taste/tastes";
 import { accountOf, remainLabel } from "@/components/auto-banner/usage";
 
 export const metadata: Metadata = { title: "마이페이지" };
@@ -24,7 +27,7 @@ export const metadata: Metadata = { title: "마이페이지" };
 export default async function MePage() {
   const user = await getSessionUser();
   if (!user) redirect("/login?next=/me");
-  const [credits, ob, profile] = await Promise.all([getCreditStatus(user).catch(() => null), getOnboarding(user.uid).catch(() => null), getProfile(user.uid).catch(() => EMPTY_PROFILE)]);
+  const [credits, ob, profile, taste] = await Promise.all([getCreditStatus(user).catch(() => null), getOnboarding(user.uid).catch(() => null), getProfile(user.uid).catch(() => EMPTY_PROFILE), getTaste(user).catch(() => EMPTY_TASTE)]);
   const industry = INDUSTRIES.find((i) => i.id === ob?.industry)?.label ?? "";
 
   return (
@@ -64,6 +67,8 @@ export default async function MePage() {
             {industry && <Row label="업종" value={industry} />}
             <ProfileForm initial={profile} personal={ob?.who === "personal"} />
           </Section>
+
+          <TasteSection initial={taste} />
 
           <Section title="바로가기">
             <Shortcut href="/designs" label="내 디자인" />

@@ -9,12 +9,16 @@ import { recordCost, recordUsage } from "@/lib/admin/usage";
 import { rateLimit } from "@/lib/security/rateLimit";
 import { UNDERSTAND_MAX } from "@/components/auto-banner/agent/understandCheck";
 import { TALK_KEEP } from "@/components/auto-banner/agent/agentTalk";
+import type { ShopTaste, TasteId } from "@/lib/taste/tastes";
+import type { SessionUser } from "@/lib/types";
 import { LINES_MAX } from "@/components/auto-banner/agent/resultPlan";
+import { getTaste, keepPicks } from "@/lib/taste/store";
 
 /**
  * POST /api/auto/result-talk — 결과 뒤 대화 (대화 에이전트 2단계, 2026-12-03 대표 "에이전트 고도화 작업 진행"). 크레딧 없음, 한 번 약 1~3원.
  * 시안 아래 "디테일 수정"에 적은 말 → 할 일(고치기 · 다른 시안 · 다시 · 다른 크기 · 답만) + 고칠 줄 · 모양 지시. 그리기는 손님이 카드의 버튼을 누를 때 /api/auto/full 로.
  * 결과 화면은 로그인 뒤라 로그인한 사람만. 남용 막기: 계정당 하루 100번 · 사이트 전체는 만들기 대화와 같은 하루 3,000번 통.
+ * 말에 드러난 디자인 취향은 가게 취향으로 남기고(taste), 이번에 새로 남긴 것(learned)을 같이 준다 — 화면이 보여 주고 지울 수 있게 (2026-12-04 대표 "2번도 진행해").
  * 횟수를 넘거나 글 AI 가 안 되거나 실패하면 result: null — 화면은 예전 디테일 수정 그대로(사장님 말 = 모양 지시)로 간다.
  */
 const bodySchema = z.object({
@@ -34,6 +38,18 @@ const DAY = 24 * 60 * 60;
 
 export const maxDuration = 30;
 
+/** 취향 남기기 (못 남겨도 답은 준다) */
+async function remember(user: SessionUser, tastes: TasteId[]): Promise<{ taste?: ShopTaste; learned?: TasteId[] }> {
+  try {
+    const before = await getTaste(user);
+    const taste = await keepPicks(user, tastes);
+    return { taste, learned: taste.picks.filter((id) => !before.picks.includes(id)) };
+  } catch (e) {
+    console.warn("[taste] 남기지 못함", e instanceof Error ? e.constructor.name : "error");
+    return {};
+  }
+}
+
 const quiet = () => NextResponse.json({ ok: true, result: null });
 
 export async function POST(request: Request) {
@@ -50,9 +66,10 @@ export async function POST(request: Request) {
     }
     const meter = newMeter();
     try {
-      const plan = await withMeter(meter, () => resultTalk(body));
+      const { plan, tastes } = await withMeter(meter, () => resultTalk(body));
+      const kept = tastes.length ? await remember(user, tastes) : {};
       await Promise.all([recordCost(user, "talk", meter, "ok"), recordUsage(user, "talk")]);
-      return NextResponse.json({ ok: true, result: plan, ...(manager ? { cost: meterSummary(meter) } : {}) });
+      return NextResponse.json({ ok: true, result: plan, ...kept, ...(manager ? { cost: meterSummary(meter) } : {}) });
     } catch {
       await recordCost(user, "talk", meter, "err");
       return quiet();

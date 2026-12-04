@@ -63,7 +63,7 @@ async function deleteMemberData(uid: string): Promise<void> {
   await deleteWhere(db.collection("requestOnce").where(id, ">=", `${uid}_`).where(id, "<", `${uid}_\uf8ff`));
   const stores = await db.collection("stores").where("ownerUid", "==", uid).get();
   for (const store of stores.docs) await db.recursiveDelete(store.ref);
-  for (const col of ["credits", "onboarding", "shopProfiles"]) await db.collection(col).doc(uid).delete();
+  for (const col of ["credits", "onboarding", "shopProfiles", "shopTastes"]) await db.collection(col).doc(uid).delete();
 }
 
 /** 조건에 맞는 문서를 400개씩 지우고 지운 개수를 돌려준다 (내용은 읽지 않음 — 디자인 문서는 목록 그림이 들어 있어 크다) */

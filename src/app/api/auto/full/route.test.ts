@@ -11,6 +11,7 @@ vi.mock("@/lib/credits/credits", () => ({ chargeCredits: vi.fn(), refundCredits:
 vi.mock("@/lib/security/rateLimit", () => ({ rateLimit: vi.fn(async () => ({ ok: true })) }));
 vi.mock("@/lib/auto/imageGen", () => ({ isImageConfigured: () => true }));
 vi.mock("@/lib/auto/fullRender", () => ({ FULL_ASPECTS: ["1:1", "4:5", "3:4", "16:9", "9:16", "21:9"], fullRender: vi.fn() }));
+vi.mock("@/lib/taste/store", () => ({ getTaste: vi.fn(async () => ({ picks: [], look: null })), keepPicks: vi.fn() }));
 vi.mock("@/lib/auto/widen", () => ({ widenDataUrl: vi.fn(async () => "data:image/jpeg;base64,V0lERQ==") }));
 vi.mock("@/lib/admin/usage", () => ({ recordCost: vi.fn() }));
 vi.mock("@/lib/auto/freeMark", () => ({ freeMark: vi.fn(async (x: string) => x) }));

@@ -9,11 +9,13 @@ vi.mock("@/lib/auth/session", () => ({ getSessionUser: vi.fn() }));
 vi.mock("@/lib/security/rateLimit", () => ({ rateLimit: vi.fn() }));
 vi.mock("@/lib/auto/analyze", () => ({ isAiConfigured: () => true }));
 vi.mock("@/lib/auto/resultTalk", () => ({ resultTalk: vi.fn() }));
+vi.mock("@/lib/taste/store", () => ({ getTaste: vi.fn(async () => ({ picks: [], look: null })), keepPicks: vi.fn() }));
 vi.mock("@/lib/admin/usage", () => ({ recordCost: vi.fn(), recordUsage: vi.fn() }));
 
 const session = await import("@/lib/auth/session");
 const limits = await import("@/lib/security/rateLimit");
 const ai = await import("@/lib/auto/resultTalk");
+const tastes = await import("@/lib/taste/store");
 const { POST } = await import("./route");
 
 const owner: SessionUser = { uid: "u1", role: "owner", name: "", email: "boss@example.com", phone: "", createdAt: "" };
@@ -29,7 +31,8 @@ const keys = () => vi.mocked(limits.rateLimit).mock.calls.map((c) => c[0]);
 beforeEach(() => {
   vi.mocked(session.getSessionUser).mockReset().mockResolvedValue(owner);
   vi.mocked(limits.rateLimit).mockReset().mockResolvedValue({ ok: true, remaining: 1, retryAfter: 0 } as never);
-  vi.mocked(ai.resultTalk).mockReset().mockResolvedValue(plan as never);
+  vi.mocked(ai.resultTalk).mockReset().mockResolvedValue({ plan, tastes: [] } as never);
+  vi.mocked(tastes.keepPicks).mockReset();
 });
 
 describe("POST /api/auto/result-talk", () => {
@@ -44,6 +47,15 @@ describe("POST /api/auto/result-talk", () => {
     expect(res.status).toBe(200);
     expect(await res.json()).toEqual({ ok: true, result: plan });
     expect(keys()).toEqual(["talk:user:u1", "understand:global"]);
+  });
+
+  it("말에 드러난 취향을 남기고 새로 남긴 것만 알려 줌, 못 남겨도 답은 그대로", async () => {
+    vi.mocked(ai.resultTalk).mockResolvedValue({ plan, tastes: ["bg-light"] } as never);
+    vi.mocked(tastes.getTaste).mockResolvedValueOnce({ picks: ["no-red"], look: null });
+    vi.mocked(tastes.keepPicks).mockResolvedValueOnce({ picks: ["no-red", "bg-light"], look: null });
+    expect(await (await POST(post({ text: "배경이 어두워요" }))).json()).toEqual({ ok: true, result: plan, taste: { picks: ["no-red", "bg-light"], look: null }, learned: ["bg-light"] });
+    vi.mocked(tastes.keepPicks).mockRejectedValueOnce(new Error("db"));
+    expect(await (await POST(post({ text: "배경이 어두워요" }))).json()).toEqual({ ok: true, result: plan });
   });
 
   it("계정 하루 횟수를 넘으면 조용히 null (글 AI 를 부르지 않음)", async () => {

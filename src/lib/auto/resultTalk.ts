@@ -6,6 +6,7 @@ import { meterClaude } from "./costMeter";
 import { TALK_KEEP, serviceFacts, type TalkLine } from "@/components/auto-banner/agent/agentTalk";
 import { RESULT_KINDS, checkResultPlan, type ResultPlan } from "@/components/auto-banner/agent/resultPlan";
 import { UNDERSTAND_MAX } from "@/components/auto-banner/agent/understandCheck";
+import { TASTE_IDS, checkTastes, tasteLabel, type TasteId } from "@/lib/taste/tastes";
 
 /**
  * 결과 뒤 대화 (대화 에이전트 2단계, 2026-12-03 대표 "에이전트 고도화 작업 진행"): 시안 아래 "디테일 수정"에 적은 말을 읽고 할 일 하나를 고른다.
@@ -18,7 +19,7 @@ const str = { type: "string" } as const;
 const SCHEMA = {
   type: "object",
   additionalProperties: false,
-  required: ["kind", "reply", "changes", "add", "instruction", "size"],
+  required: ["kind", "reply", "changes", "add", "instruction", "size", "tastes"],
   properties: {
     kind: { type: "string", enum: [...RESULT_KINDS], description: "edit = 이 시안을 고쳐 달라 / more = 다른 디자인 시안을 더 / redo = 같은 내용으로 처음부터 다시 / size = 같은 디자인을 다른 크기로 / print = 인쇄용 고화질 파일로 / question = PROMO 서비스 질문 / chat = 인사 · 그 밖의 말" },
     reply: { type: "string", description: "사장님에게 할 짧은 답 (해요체 1~2문장)" },
@@ -26,6 +27,7 @@ const SCHEMA = {
     add: { type: "array", description: "edit: 새로 넣을 글 (사장님 글에 적힌 말 그대로, 한 줄 40자 안)", items: str },
     instruction: { type: "string", description: "edit: 색 · 배경 · 글씨 크기 · 배치 같은 모양 지시 (짧은 한국어). 글자를 바꾸거나 더하는 말은 넣지 않음. 없으면 빈 글" },
     size: { type: "string", description: "size: <sizes> 의 id 하나 (예: 1:1). 아니면 빈 글" },
+    tastes: { type: "array", description: "사장님 글에 드러난 디자인 취향 (<tastes> 의 id). 없으면 빈 배열", items: { type: "string", enum: TASTE_IDS } },
   },
 } as const;
 
@@ -36,6 +38,7 @@ const rawSchema = z.object({
   add: z.array(z.string().max(80)).max(6),
   instruction: z.string().max(400),
   size: z.string().max(10),
+  tastes: z.array(z.string().max(30)).max(40),
 });
 
 const SYSTEM = `당신은 PROMO 에서 사장님의 홍보물 시안을 함께 고치는 담당자입니다. 사장님은 시안 하나(<design>, 그 글자 줄 = <lines>)를 보고 있고, 사장님 글은 그 시안에 대한 말입니다.
@@ -54,6 +57,10 @@ const SYSTEM = `당신은 PROMO 에서 사장님의 홍보물 시안을 함께 �
 - 글자는 사장님이 말한 것만 바꿉니다. 바꾼 줄 · 넣을 글에는 사장님 글이나 원래 줄에 있는 낱말 · 숫자만 씁니다. 문구를 새로 지어 쓰거나 다듬지 않습니다 ("더 감성적으로"는 글자를 바꾸지 말고 instruction 에 "글씨체를 더 부드럽게"처럼).
 - 글자를 바꾸거나 더하는 요청을 instruction 에 넣지 않습니다 (changes · add 로).
 - 가격 · 날짜 · 할인율은 사장님이 적은 숫자 그대로 씁니다. 가격은 원래 줄의 꼴을 따릅니다 (예: "9,000원" → "9,500원").
+
+# 취향 (tastes)
+- 다음 홍보물에도 통할 색 · 배경 · 글씨체 · 구성의 취향이 사장님 글에 드러나면 <tastes> 의 id 를 고릅니다 (예: "배경이 너무 어두워요" → bg-light, "빨간색은 싫어요" → no-red).
+- 이 시안에만 하는 말("이번만", "여기만"), 한 줄만 크게 · 굵게, 글자 · 가격 · 사진 · 음식을 바꾸는 말, 상품 자체의 색은 취향이 아닙니다. 애매하면 빈 배열입니다.
 
 # 답 (reply)
 - 1~2문장, 모든 문장을 해요체로 끝냅니다(~해요 · ~이에요 · ~예요 · ~돼요 · ~드릴게요 · ~세요). "~습니다 · ~합니다 · ~됩니다 · ~입니다"는 쓰지 않습니다.
@@ -74,7 +81,7 @@ const RESULT_FACTS = [
 
 export class ResultTalkError extends Error {}
 
-export async function resultTalk(input: { text: string; lines: string[]; look: string; aspect: string; sizes: { id: string; name: string }[]; talk?: TalkLine[] }): Promise<ResultPlan> {
+export async function resultTalk(input: { text: string; lines: string[]; look: string; aspect: string; sizes: { id: string; name: string }[]; talk?: TalkLine[] }): Promise<{ plan: ResultPlan; tastes: TasteId[] }> {
   const text = input.text.slice(0, UNDERSTAND_MAX);
   const talk = (input.talk ?? []).slice(-TALK_KEEP);
   const facts = `${serviceFacts()}\n${RESULT_FACTS}`;
@@ -92,7 +99,7 @@ export async function resultTalk(input: { text: string; lines: string[]; look: s
       model: RESULT_TALK_MODEL,
       // haiku 5.5 는 기본으로 생각을 하고 그 토큰도 max_tokens 에 든다 → 넉넉히 + effort low (understand.ts 와 같은 까닭, 2026-12-03)
       max_tokens: 4000,
-      system: [{ type: "text", text: SYSTEM, cache_control: { type: "ephemeral" } }],
+      system: [{ type: "text", text: `${SYSTEM}\n\n<tastes>\n${TASTE_IDS.map((id) => `${id} = ${tasteLabel(id)}`).join("\n")}\n</tastes>`, cache_control: { type: "ephemeral" } }],
       messages: [{ role: "user", content: user }],
       output_config: { effort: "low", format: { type: "json_schema", schema: SCHEMA as unknown as Record<string, unknown> } },
     });
@@ -113,5 +120,5 @@ export async function resultTalk(input: { text: string; lines: string[]; look: s
   const parsed = rawSchema.safeParse(json);
   if (!parsed.success) throw new ResultTalkError("invalid_output");
   const owners = [text, ...talk.filter((l) => l.who === "owner").map((l) => l.text)];
-  return checkResultPlan(parsed.data, { text, lines: input.lines, sizes: input.sizes.map((s) => s.id), owners, facts });
+  return { plan: checkResultPlan(parsed.data, { text, lines: input.lines, sizes: input.sizes.map((s) => s.id), owners, facts }), tastes: checkTastes(parsed.data.tastes, text) };
 }

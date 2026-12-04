@@ -9,6 +9,7 @@ import { getCreditStatus } from "@/lib/credits/credits";
 import { getSiteContent } from "@/lib/content/store";
 import { SiteTextProvider } from "@/components/content/SiteText";
 import { FunnelPing } from "@/components/funnel/FunnelPing";
+import { getTaste } from "@/lib/taste/store";
 
 export const metadata: Metadata = { title: "홍보물 만들기" };
 
@@ -27,12 +28,14 @@ export default async function CreatePage({ searchParams }: PageProps<"/create">)
   // 남은 크레딧 (처음이면 무료 체험 크레딧으로 만든다). Firestore 가 안 되면 숫자만 빼고 화면은 연다
   // 처음 온 원장님은 가입 후 질문부터 (답이나 건너뛰기 기록이 있으면 넘어감). Firestore 가 안 되면 질문 없이 연다
   // 가입 후 질문 답 · 남은 크레딧 · 관리자가 고친 문장을 동시에 읽는다 (차례로 읽으면 그만큼 화면이 늦게 뜬다)
-  const [profile, credits, content, shopProfile] = await Promise.all([
+  const [profile, credits, content, shopProfile, taste] = await Promise.all([
     user && !isAdmin ? getOnboarding(user.uid).catch(() => undefined) : undefined,
     user ? getCreditStatus(user).catch(() => null) : null,
     getSiteContent(),
     // 마이페이지에서 저장한 가게 정보 (2026-11-22 결정 15) — 관리자도 저장했으면 씀
     user ? getProfile(user.uid).catch(() => null) : null,
+    // 기억한 디자인 취향 (2026-12-04)
+    user ? getTaste(user).catch(() => undefined) : undefined,
   ]);
   if (user && !isAdmin && profile === null && !d) redirect("/create/welcome");
   return (
@@ -41,7 +44,7 @@ export default async function CreatePage({ searchParams }: PageProps<"/create">)
       {user && <FunnelPing step="create" />}
       <SiteTextProvider texts={{}} lists={content.lists} admin={false}>
         {/* key: 같은 화면에서 최근 작업을 눌러 ?d= 가 바뀌면 새로 열어 그 저장본을 보여 준다 (2026-11-25 컨설팅 P0-2: 쓰던 주문서가 남아 있었음) */}
-        <AutoLoader key={typeof d === "string" ? d : draft ? "draft" : "new"} initialName={typeof name === "string" ? name.slice(0, 40) : (shopProfile?.name ?? "")} initialShop={shopProfile ?? undefined} initialIndustry={profile?.industry ?? ""} personal={profile?.who === "personal"} initialCredits={credits} initialDesignId={typeof d === "string" ? d.slice(0, 40) : null} owner={user?.uid ?? ""} resumeDraft={draft === "1"} />
+        <AutoLoader key={typeof d === "string" ? d : draft ? "draft" : "new"} initialName={typeof name === "string" ? name.slice(0, 40) : (shopProfile?.name ?? "")} initialShop={shopProfile ?? undefined} initialTaste={taste} initialIndustry={profile?.industry ?? ""} personal={profile?.who === "personal"} initialCredits={credits} initialDesignId={typeof d === "string" ? d.slice(0, 40) : null} owner={user?.uid ?? ""} resumeDraft={draft === "1"} />
       </SiteTextProvider>
     </StudioShell>
   );
