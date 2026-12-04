@@ -13,15 +13,29 @@ const squash = (t: string) => t.replace(/\s+/g, " ").trim();
 /** 가격 · 할인 · 날짜 · 시간 · 인원이 든 말은 홍보 내용이라 떼지 않는다 ("90년대 느낌"은 됨) */
 const FACT = /\d[\d,.]*\s*(?:원|만|천|%|퍼센트|월|일|시|분|명|인|개|잔|주년)/;
 
-/** 글 AI 가 짚은 디자인 말 중 정말 사장님 글에 있는 것만 */
+const EDGE = /[\s.,!?~·]/;
+/** 디자인 말 바로 뒤에 이어지는 느낌 말 ("… 금색 글씨로 고급스럽게") */
+const TAIL = /^[ ,]*[가-힣]*(?:스럽게|하게|엽게|되게|적으로|느낌으로|톤으로)(?![가-힣])/;
+/** 글 AI 가 짚은 디자인 말 중 정말 사장님 글에 있는 것만. 낱말 중간에서 잘렸으면 끝까지, 이어진 토막은 하나로 */
 export function wishSpans(spans: readonly string[], text: string): string[] {
-  const out: string[] = [];
+  const at: [number, number][] = [];
   for (const raw of spans) {
     const s = raw.trim();
-    if (s.length < 2 || s.length > WISH_MAX || !text.includes(s) || FACT.test(s) || out.some((o) => o.includes(s))) continue;
-    out.push(s);
+    let from = s.length < 2 ? -1 : text.indexOf(s);
+    if (from < 0) continue;
+    let to = from + s.length;
+    while (from > 0 && !EDGE.test(text[from - 1])) from--;
+    while (to < text.length && !EDGE.test(text[to])) to++;
+    to += TAIL.exec(text.slice(to))?.[0].length ?? 0;
+    if (!FACT.test(text.slice(from, to))) at.push([from, to]);
   }
-  return out;
+  const out: [number, number][] = [];
+  for (const [from, to] of at.sort((x, y) => x[0] - y[0])) {
+    const last = out[out.length - 1];
+    if (last && /^[ ,]*$/.test(text.slice(last[1], from))) last[1] = Math.max(last[1], to);
+    else out.push([from, to]);
+  }
+  return out.map(([from, to]) => text.slice(from, to).slice(0, WISH_MAX));
 }
 
 /** 앞 요청에 새 요청을 더한다 (한 줄에 하나, 뒤에 말한 것이 이긴다). 넘치면 오래된 것부터 뺀다 */

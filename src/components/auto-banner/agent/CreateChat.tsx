@@ -381,7 +381,8 @@ export function CreateChat(p: Props) {
       goods: goodName,
       industry: web ? undefined : industryLabel,
       situation: web ? webEventById(q.brief.situation)?.label : situationById(q.brief.situation)?.label,
-      name: q.shop.name,
+      // 첫 글을 읽을 때는 저장된 이름을 주지 않는다 (글에 적은 새 이름을 이미 있는 값으로 여겨 빠뜨렸음)
+      name: cur.id === "content" ? "" : q.shop.name,
       menu: q.shop.menus[0]?.name,
       price: q.shop.menus[0]?.price,
       benefit: q.shop.benefit,

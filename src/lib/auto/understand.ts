@@ -143,10 +143,13 @@ export async function understand(input: { text: string; industry: IndustryId | "
   const { kind, reply, answers, changes, make, design, ...raw } = parsed.data;
   // 질문 · 잡담이면 칸은 채우지 않는다 (질문 글이 홍보 내용으로 들어가지 않게)
   const isOrder = kind === "order";
-  const fills = isOrder ? checkUnderstood(raw, text, { industry: input.industry, situation: input.situation }) : {};
+  const fills: Understood = isOrder ? checkUnderstood(raw, text, { industry: input.industry, situation: input.situation }) : {};
   // 답에 쓸 수 있는 숫자 = 사장님 글 · 지난 사장님 말 · 지금 주문서(사장님이 적은 값) · 사실표
   const owners = [text, ...talk.filter((l) => l.who === "owner").map((l) => l.text), order];
   const kept = isOrder ? checkChanges(changes, text) : [];
+  // 저장된 가게 이름이 있으면 글 AI 가 새로 말한 이름을 "바꿀 값"으로만 줄 때가 있다 (2026-12-04 실서버 4번 중 1번)
+  const named = kept.find((c) => c.field === "shopName");
+  if (named && !fills.shopName) fills.shopName = named.value;
   // 바꿀 값 중 검사에서 버린 것이 있으면 답도 버린다 ("○○로 바꿨어요"라고 했는데 실제로는 안 바뀌지 않게 — 화면은 실제로 바꾼 것만 우리 말로 알림)
   const dropped = isOrder && changes.filter((c) => (CHANGE_FIELDS as readonly string[]).includes(c.field)).length > kept.length;
   return { fills, kind, reply: dropped ? "" : checkReply(reply, owners, facts), answers: isOrder && answers, changes: kept, make: isOrder && make, design: isOrder ? wishSpans(design, text) : [] };
