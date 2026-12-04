@@ -37,6 +37,13 @@ export function cleanPost(post: Post, stray: (text: string) => boolean, photos: 
   return { titles, blocks: filled.slice(0, BLOCKS_MAX), tags: [...new Set(post.tags.map((t) => t.replace(/[#\s]/g, "")).filter(Boolean))].slice(0, 15) };
 }
 
+/** 포스터로 이어 갈 때 넣을 짧은 줄 (목록, 없으면 소제목) */
+export function posterPoints(p: Post): string[] {
+  const of = (kind: Block["kind"]) => p.blocks.flatMap((b) => (b.kind === kind ? b.text.split("\n") : [])).filter((t) => t && t.length <= 20);
+  const list = of("list");
+  return (list.length > 1 ? list : of("heading")).slice(0, 4);
+}
+
 /** 글에 적힌 글 전부 */
 export const postText = (p: Post) => [...p.titles, ...p.blocks.map((b) => b.text)].join(" ");
 

@@ -56,6 +56,7 @@ const TABLE: Record<IndustryId, Row[]> = {
     ["price", "관리 가격표", "info", ["estprice", "estcard", "estcare", "promolist"], "price"],
     // 2026-11-20 늘림 (situations.md 5장)
     ["staff", "관리사 소개", "person", BEAUTY_PERSON, "open"],
+    ["tip", "정보 안내", "info", ["estquiet", "eststill", "minimal", "arch"], "event"],
     ["holiday", "휴무 안내", "info", ["estquiet", "eststill", "minimal", "arch"], "holiday"],
     ["move", "오픈·이전 안내", "number", ["estquiet", "estcare", "eststill", "estface"], "open"],
     ["anniversary", "기념일 이벤트", "number", ["eststill", "estcard", "estface", "estcare"], "event"],
@@ -91,6 +92,8 @@ const TABLE: Record<IndustryId, Row[]> = {
     ["season", "시즌 한정 메뉴", "product", ["darktable", "brushv", "bleed", "studio"], "event"],
     ["delivery", "배달·포장 안내", "info", ["annotate", "block", "minimal", "retro"], "event"],
     ["price", "메뉴판·가격표", "info", ["callout", "retro", "minimal", "block"], "price"],
+    // 2026-12-04 카드뉴스 · 블로그에서 이어 온 정보 이야기 (파는 질문이 나왔음)
+    ["tip", "정보 안내", "info", ["minimal", "annotate", "callout", "block"], "event"],
     ["holiday", "휴무 안내", "info", HOLIDAY, "holiday"],
   ],
   cafe: [
@@ -102,6 +105,7 @@ const TABLE: Record<IndustryId, Row[]> = {
     ["goods", "원두·굿즈 판매", "product", ["riso", "bleed", "macro", "minimal"], "event"],
     ["stamp", "스탬프·적립 안내", "number", ["sticker", "block", "minimal", "retro"], "membership"],
     ["price", "메뉴판·가격표", "info", ["callout", "minimal", "retro", "block"], "price"],
+    ["tip", "정보 안내", "info", ["minimal", "annotate", "callout", "riso"], "event"],
     ["holiday", "휴무 안내", "info", HOLIDAY, "holiday"],
   ],
   fitness: [
@@ -113,6 +117,7 @@ const TABLE: Record<IndustryId, Row[]> = {
     ["timetable", "시간표", "info", ["minimal", "block", "annotate", "datebig"], "price"],
     ["pt", "PT 할인", "number", ["promohero", "promoband", "infopanel", "promolist"], "event"],
     ["challenge", "챌린지·이벤트 모집", "info", ["promohero", "promoband", "block", "bodycrop"], "event"],
+    ["tip", "정보 안내", "info", ["minimal", "block", "infopanel", "bodycrop"], "event"],
     ["holiday", "휴무 안내", "info", HOLIDAY, "holiday"],
     ["move", "오픈·이전 안내", "number", ["block", "sticker", "studio", "serif"], "open"],
   ],
@@ -288,6 +293,7 @@ const X = {
   period: { key: "period", label: "기간", placeholder: "예) 10월 ~ 12월", date: true },
   way: { key: "way", label: "오시는 길", placeholder: "예) 강남역 3번 출구 200m", required: true },
   parking: { key: "parking", label: "주차", placeholder: "예) 건물 지하 2시간 무료" },
+  tips: { key: "tips", label: "알릴 내용", placeholder: "예) 밀폐 용기에 담기\n햇빛 피하기", lines: 4, required: true },
   route: { key: "route", label: "노선·시간 (줄마다 하나)", placeholder: "예) 1호차 15:00 ○○초 정문\n2호차 15:20 ○○아파트", lines: 3, required: true },
 } satisfies Record<string, SituationExtra>;
 
@@ -311,6 +317,7 @@ const FORMS: Record<string, (i: IndustryId) => Partial<SituationForm>> = {
   occasion: () => ({ menus: "상품·가격대", extras: [{ ...X.deadline, required: true }] }),
   price: () => ({ offer: false }),
   notice: () => ({ menus: null, offer: false }),
+  tip: () => ({ menus: null, offer: false, extras: [X.tips] }),
   // 2026-11-20 상황 늘리기
   move: () => ({ menus: null, offer: true, extras: [X.moveDate, { ...X.newAddress, required: true }] }),
   delivery: () => ({ extras: [X.order, X.area, X.orderTime] }),
@@ -365,7 +372,7 @@ export function situationText(sit: Situation | undefined, form: SituationForm, e
   const points: string[] = [];
   const values: string[] = [];
   for (const x of form.extras) {
-    const vals = (extra[x.key] ?? "").split(/\r?\n/).map((l) => l.trim()).filter(Boolean);
+    const vals = (extra[x.key] ?? "").split(x.key === "tips" ? /\r?\n|,\s*/ : /\r?\n/).map((l) => l.trim()).filter(Boolean);
     if (!vals.length) continue;
     if (x.key === "condition") {
       label = `${vals[0]} 진료`;

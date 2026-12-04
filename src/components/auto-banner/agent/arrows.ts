@@ -34,9 +34,9 @@ export function storyOf(text: string): string {
   return t.replace(POINTING, " ").replace(/\s+/g, " ").replace(/^[\s.,!~]+|[\s.,!~]+$/g, "");
 }
 
-/** 이어 갈 대화에 건넬 첫말: 이야기가 없는 부탁이면 하던 이야기를 붙인다 */
-export function carryStory(to: Arrow, said: string, story: string): string {
-  const before = storyOf(story);
+/** 이어 갈 대화에 건넬 첫말: 이야기가 없는 부탁이면 하던 이야기를 붙인다 (points = 이미 만든 글의 짧은 줄, 포스터에 넣을 것) */
+export function carryStory(to: Arrow, said: string, story: string, points: readonly string[] = []): string {
+  const before = to === "promo" ? [storyOf(story).slice(0, 120), points.join(", ")].filter(Boolean).join(": ") : storyOf(story);
   if (storyOf(said) || !before) return said;
   // 포스터는 첫말이 그대로 넣을 내용이 되므로 "이걸로" 없이
   return to !== "promo" ? `${said}\n${before}` : `${before} ${NOUN.promo.exec(said)?.[0] ?? "포스터"} 만들어 줘`;

@@ -8,7 +8,7 @@ import { Textarea } from "@/components/ui/Textarea";
 import { useSaveFiles } from "@/components/ui/saveFiles";
 import { Chip, TalkForm, TalkLog, moodPhoto, post, usePhotos, type Msg, type Photo } from "@/components/studio/Talk";
 import { cn } from "@/lib/utils/cn";
-import { PAGES_MAX, PHOTOS_MAX, usesItems, usesSub, type CardPage, type DeckStyle, type Item, type Look, type Part } from "./cardPage";
+import { PAGES_MAX, PHOTOS_MAX, posterPoints, usesItems, usesSub, type CardPage, type DeckStyle, type Item, type Look, type Part } from "./cardPage";
 import { drawCard, loadDeckFonts } from "./composePage";
 import { arrowIn, carryStory, passOn, takePassed } from "../auto-banner/agent/arrows";
 
@@ -58,7 +58,7 @@ export default function CardStudio({ initialTopic = "" }: { initialTopic?: strin
     if (!text || busy) return;
     const to = pick ? null : arrowIn(text);
     if (to === "promo" || to === "blog") {
-      passOn(to, carryStory(to, text, story.current || (msgs.find((m) => m.who === "me")?.text ?? "")));
+      passOn(to, carryStory(to, text, story.current || (msgs.find((m) => m.who === "me")?.text ?? ""), posterPoints(deck?.pages ?? [])));
       return router.push(to === "blog" ? "/create/blog" : "/create");
     }
     const mine: Msg = { who: "me", text, photos: [...(thumb ? [thumb] : []), ...photos.slice(photos.length - fresh).map((p) => p.thumb)] };

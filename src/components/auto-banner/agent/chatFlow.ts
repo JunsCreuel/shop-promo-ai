@@ -193,6 +193,7 @@ export function situationChips(industry: IndustryId | "", month: number): { situ
  */
 const GUESS: readonly [key: string, re: RegExp][] = [
   ["holiday", /휴무|휴업|쉬어요|쉽니다|쉬는 날/],
+  ["tip", /(?:보관|관리|세탁|고르는|먹는|마시는|쓰는|사용|운동|하는)\s*(?:법|방법|요령|순서)|주의\s*(?:사항|할 점)|이용\s*(?:안내|방법)/],
   ["move", /이전|옮겨/],
   ["open", /오픈|새로 열|개업|문을 열|문 열/],
   ["group", /회식|단체/],

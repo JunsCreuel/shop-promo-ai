@@ -109,5 +109,8 @@ export function isRecap(pages: readonly CardPage[]): boolean {
   return words.length > 2 && words.every((w) => before.includes(w));
 }
 
+/** 포스터로 이어 갈 때 넣을 짧은 줄 (목록 · 차례의 항목) */
+export const posterPoints = (pages: readonly CardPage[]) => pages.flatMap((p) => p.parts.flatMap((x) => (x.kind === "list" || x.kind === "steps" ? x.items.map((i) => i.a.replace(/\n/g, " ")) : []))).filter((t) => t && t.length <= 20).slice(0, 4);
+
 /** 장에 적힌 글 전부 */
 export const pageText = (p: CardPage) => p.parts.map((x) => [x.text, x.sub, ...x.items.flatMap((i) => [i.a, i.b])].join(" ")).join(" ");

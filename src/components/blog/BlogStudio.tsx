@@ -7,7 +7,7 @@ import { useSaveFiles } from "@/components/ui/saveFiles";
 import { cn } from "@/lib/utils/cn";
 import { Chip, TalkForm, TalkLog, moodPhoto, post, toPhoto, usePhotos, type Msg, type Photo } from "@/components/studio/Talk";
 import { arrowIn, carryStory, passOn, takePassed } from "@/components/auto-banner/agent/arrows";
-import { BLOG_PHOTOS_MAX, copyOf, photoOrder, type Block, type Post } from "./blogPost";
+import { BLOG_PHOTOS_MAX, copyOf, photoOrder, posterPoints, type Block, type Post } from "./blogPost";
 
 /**
  * 블로그 대화 화면 (2026-12-04 대표 "에이전트 1번 화살표 카드뉴스 2번 화살표 블로그 3번 화살표 포스터" · "블로그 글 자동작성부터 사진 자동생성까지 한 번에 묶어서"):
@@ -68,7 +68,7 @@ export default function BlogStudio({ initialTopic = "" }: { initialTopic?: strin
     if (!text || busy) return;
     const to = arrowIn(text);
     if (to && to !== "blog") {
-      passOn(to, carryStory(to, text, story.current || (msgs.find((m) => m.who === "me")?.text ?? "")));
+      passOn(to, carryStory(to, text, story.current || (msgs.find((m) => m.who === "me")?.text ?? ""), now ? posterPoints(now) : []));
       return router.push(to === "cards" ? "/create/cards" : "/create");
     }
     const talk: Msg[] = [...msgs, { who: "me", text, photos: photos.slice(photos.length - fresh).map((p) => p.thumb) }];
