@@ -124,12 +124,12 @@ const TABLE: Record<IndustryId, Row[]> = {
   // 의료 업종군 = 의료 디자인만 (2026-11-20 P-029 사용자 "병원·약국은 아예 다른 분야")
   clinic: [
     ["condition", "질환·증상 안내", "info", ["medchart", "medgrid", "medclean", "mednotice"], "event"],
-    ["hours", "진료 과목·시간 안내", "info", ["medgrid", "medclean", "medchart", "mednotice"], "price"],
+    ["hours", "진료 과목·시간 안내", "info", ["medgrid", "medmodel", "medclean", "medchart"], "price"],
     ["staff", "새 원장·의료진 소개", "person", ["medprofile", "medchart", "medclean", "medgrid"], "open"],
     ["holiday", "휴진·진료 시간 변경", "info", ["mednotice", "medclean", "medchart", "medgrid"], "holiday"],
-    ["open", "개원 안내", "info", ["medclean", "medgrid", "medchart", "mednotice"], "open"],
-    ["checkup", "건강검진 안내", "info", ["medchart", "medgrid", "medclean", "mednotice"], "event"],
-    ["vaccine", "예방접종 안내", "info", ["medgrid", "medclean", "medchart", "mednotice"], "event"],
+    ["open", "개원 안내", "info", ["medmodel", "medchart", "medgrid", "medclean"], "open"],
+    ["checkup", "건강검진 안내", "info", ["medmodel", "medclean", "medgrid", "medchart"], "event"],
+    ["vaccine", "예방접종 안내", "info", ["medclean", "medmodel", "medchart", "medgrid"], "event"],
     ["parking", "오시는 길·주차 안내", "info", ["medchart", "medclean", "medgrid", "mednotice"], "holiday"],
   ],
   academy: [

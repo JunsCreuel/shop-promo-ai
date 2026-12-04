@@ -413,6 +413,15 @@ export function LookSketch({ look, wide = false }: { look: CustomerLook; /** 웹
             <path d="M24 52h32M28 60h24M26 67h28" className={line} />
           </>
         )}
+        {look === "medmodel" && (
+          <>
+            {/* 위 큰 제목 · 오른쪽 아래 큰 인물 사진 · 왼쪽 아래 안내 줄 */}
+            <path d="M10 18h44M10 27h30" className={line} strokeWidth="3.4" />
+            <circle cx="56" cy="50" r="11" className={line} />
+            <path d="M34 92c0-18 9-27 22-27s20 9 22 27" className={line} />
+            <path d="M10 70h16M10 78h12" className={line} />
+          </>
+        )}
         {look === "medprofile" && (
           <>
             {/* 오른쪽 인물 컷아웃 + 대각선 판 · 왼쪽 체크 목록 */}

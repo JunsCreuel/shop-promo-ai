@@ -55,6 +55,7 @@ const LOOK_AS_SITUATION: Partial<Record<string, string>> = {
   "clinic-holiday": "/create/looks/clinic/mednotice.webp",
   "clinic-hours": "/create/looks/clinic/medgrid.webp",
   "clinic-parking": "/create/looks/clinic/medchart.webp",
+  "clinic-checkup": "/create/looks/clinic/medmodel.webp",
 };
 
 export function galleryFor(industry: IndustryId): GalleryItem[] {

@@ -94,6 +94,7 @@ const PREVIEWS: Readonly<Record<string, readonly Preview[]>> = {
     { src: "/create/looks/skin/estcard.webp", industry: "skin" },
     { src: "/create/looks/skin/estcare.webp", industry: "skin" },
     { src: "/create/looks/skin/estface.webp", industry: "skin" },
+    { src: "/create/looks/clinic/medmodel.webp", industry: "clinic" },
     { src: "/create/looks/clinic/medgrid.webp", industry: "clinic" },
     { src: "/create/looks/clinic/mednotice.webp", industry: "clinic" },
     { src: "/create/looks/clinic/medchart.webp", industry: "clinic" },
