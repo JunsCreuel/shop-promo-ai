@@ -21,5 +21,6 @@ export function medicalAdWords(text: string): string[] {
   return [...new Set(BANNED.flatMap((re) => t.match(re)?.[0].trim() ?? []))].filter(Boolean);
 }
 export const medicalAdNote = (words: readonly string[]) => `의료광고에 사용할 수 없는 표현이 있어요: ${words.join(" · ")}`;
+export const medicalAdLeftOut = (words: readonly string[]) => `의료광고에 사용할 수 없는 표현은 제외했어요: ${words.join(" · ")}`;
 /** 결과 화면 (대표 지침: 게시 전 사전심의 안내) */
 export const MEDICAL_REVIEW_NOTE = "게시 전 의료광고 사전심의 대상인지 확인해 주세요.";
