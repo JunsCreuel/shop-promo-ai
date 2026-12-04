@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import { cleanPages, type CardPage, type Part } from "./cardPage";
+import { cleanPages, isRecap, type CardPage, type Part } from "./cardPage";
 
 vi.mock("server-only", () => ({}));
 const answer = vi.hoisted(() => ({ now: {} as Record<string, unknown> }));
@@ -35,6 +35,12 @@ describe("카드 한 장 정리 (대화로 만든 카드뉴스)", () => {
     const two = [page({ tone: "photo", photo: 1, parts: [part({ text: "하나" })] }), page({ tone: "photo", photo: 1, parts: [part({ text: "둘" })] })];
     expect(cleanPages(two, new Set(), 2).map((p) => p.photo)).toEqual([1, 0]);
     expect(cleanPages(two, new Set(), 2, two).map((p) => p.photo)).toEqual([1, 1]);
+  });
+  it("앞에서 한 말만 다시 모은 마지막 장을 알아본다", () => {
+    const deck = ["아침은 순두부로 시작", "바다는 5분", "카페에서 원두 갈아 준 라떼"].map((t) => page({ parts: [part({ text: t })] }));
+    const last = (b: string) => page({ parts: [part({ kind: "list", items: [{ a: "아침", b: "순두부" }, { a: "카페", b }] })] });
+    expect(isRecap([...deck, last("원두 갈아 준 라떼")])).toBe(true);
+    expect(isRecap([...deck, last("다음에는 친구랑")])).toBe(false);
   });
   it("맞대어 보기는 둘이 다 있어야 남는다", () => {
     expect(cleanPages([page({ parts: [part({ kind: "pair", items: [{ a: "전", b: "구김" }] }), part({ text: "글" })] })], new Set(), 0)[0].parts.map((x) => x.kind)).toEqual(["text"]);

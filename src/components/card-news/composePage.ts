@@ -58,7 +58,7 @@ function words(p: Pen, text: string, o: TextOpts): Block {
         if (at >= 0 && ink.mark) {
           // 밝은 바탕: 형광펜으로 그은 자리
           g.fillStyle = ink.mark;
-          g.fillRect(mx - px * 0.06, base - px * 0.34, mw + px * 0.12, px * 0.46);
+          g.fillRect(mx - px * 0.06, base - px * 0.16, mw + px * 0.12, px * 0.28);
         }
         g.fillStyle = o.color ?? ink.fg;
         g.fillText(l, x, base);

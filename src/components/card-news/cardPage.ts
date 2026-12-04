@@ -79,5 +79,13 @@ export function cleanPages(pages: readonly CardPage[], known: ReadonlySet<string
     .slice(0, PAGES_MAX);
 }
 
+/** 마지막 장이 앞에서 다 한 말을 다시 모은 장인지 (낱말이 모두 앞 장에 있음) */
+export function isRecap(pages: readonly CardPage[]): boolean {
+  if (pages.length < 4) return false;
+  const before = pages.slice(0, -1).map(pageText).join(" ");
+  const words = pageText(pages[pages.length - 1]).match(/[가-힣A-Za-z0-9]{2,}/g) ?? [];
+  return words.length > 2 && words.every((w) => before.includes(w));
+}
+
 /** 장에 적힌 글 전부 */
 export const pageText = (p: CardPage) => p.parts.map((x) => [x.text, x.sub, ...x.items.flatMap((i) => [i.a, i.b])].join(" ")).join(" ");

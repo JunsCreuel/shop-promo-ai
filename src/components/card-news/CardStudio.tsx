@@ -83,9 +83,13 @@ export default function CardStudio({ initialTopic = "" }: { initialTopic?: strin
   const [secs, setSecs] = useState(0);
   const [note, setNote] = useState("");
   const lastRef = useRef<HTMLDivElement>(null);
+  const replyRef = useRef<HTMLParagraphElement>(null);
 
   useEffect(() => {
-    if (msgs.length > 1) lastRef.current?.scrollIntoView({ behavior: "smooth", block: "nearest" });
+    if (msgs.length < 2) return;
+    // 휴대폰: 답이 오면 답을 위로 올려 그 아래 카드까지 보이게
+    const up = !busy && !window.matchMedia("(min-width: 1024px)").matches;
+    (up ? replyRef : lastRef).current?.scrollIntoView({ behavior: "smooth", block: up ? "start" : "nearest" });
   }, [msgs.length, busy]);
   useEffect(() => {
     if (busy !== "talk") return;
@@ -234,7 +238,7 @@ export default function CardStudio({ initialTopic = "" }: { initialTopic?: strin
               <p className="whitespace-pre-line">{m.text}</p>
             </div>
           ) : (
-            <p key={i} className="max-w-[92%] whitespace-pre-line text-ink">
+            <p key={i} ref={i === msgs.length - 1 ? replyRef : undefined} className="max-w-[92%] scroll-mt-6 whitespace-pre-line text-ink">
               {m.text}
             </p>
           ),
@@ -265,7 +269,7 @@ export default function CardStudio({ initialTopic = "" }: { initialTopic?: strin
             ))}
           </div>
         )}
-        <div ref={lastRef} />
+        <div ref={lastRef} className="scroll-mb-40 lg:scroll-mb-4" />
       </section>
 
       {deck && page && (

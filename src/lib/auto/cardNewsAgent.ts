@@ -4,7 +4,7 @@ import { z } from "zod";
 import { AUTO_MODEL, getClient } from "./analyze";
 import { meterClaude } from "./costMeter";
 import { toHaeyo } from "@/components/auto-banner/agent/agentTalk";
-import { FONT_IDS, LOOKS_MAX, MOOD_IDS, PART_KINDS, PHOTO_AS, PLACES, TONES, cleanPages, numbersIn, pageText, type CardPage, type DeckStyle, type Look } from "@/components/card-news/cardPage";
+import { FONT_IDS, LOOKS_MAX, MOOD_IDS, PART_KINDS, PHOTO_AS, PLACES, TONES, cleanPages, isRecap, numbersIn, pageText, type CardPage, type DeckStyle, type Look } from "@/components/card-news/cardPage";
 
 /**
  * 카드뉴스 대화 (2026-12-04 대표 "사용자가 에이전트랑 소통하면서 그걸 프로모에서도 어떤 내용을 원하는지를 인지해서 결과를 나타내주는"):
@@ -186,6 +186,9 @@ export async function talkCardNews(input: { talk: TalkMessage[]; pages: CardPage
   const rest = chosen ? d.pages.filter((p, i) => i > 0 || pageText(p) !== pageText(chosen.page)) : d.pages;
   const made = rest.length ? cleanPages(chosen ? [chosen.page, ...rest] : rest, known, photos.length, pages) : [];
   if (!made.length) throw new CardTalkError("invalid_output");
+  // 정리하는 장은 사용자가 원할 때만 (지금 카드에 있던 장은 그대로)
+  const last = pageText(made[made.length - 1]);
+  if (isRecap(made) && !pages.some((p) => pageText(p) === last) && !talk.some((m) => m.who === "me" && /요약|정리|한눈/.test(m.text))) made.pop();
   return { reply, chips: tidyChips(d.chips), style: chosen?.style ?? { mood: d.mood, font: d.font }, pages: made, looks: null };
 }
 
