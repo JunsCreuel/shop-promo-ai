@@ -76,6 +76,10 @@ export function medKeyword(texts: readonly string[]): { word: string; from: stri
   return { word: from.match(KEYWORDS)?.[0] ?? from.split(/\s+/).sort((a, b) => b.length - a.length)[0] ?? "", from };
 }
 
+/** 병원 이름 (큰 제목 뒤의 글 가운데 "○○ 치과" 꼴) — 그림 AI 가 머리글과 안내 줄에 두 번 적지 않게 집어 준다 */
+const CLINIC_NAME = /(?:병원|의원|치과|[가-힣]과|클리닉|센터|약국)$/;
+export const clinicName = (texts: readonly string[]) => texts.slice(1).filter((t) => CLINIC_NAME.test(t.trim()) && !/[·,]/.test(t)).at(-1) ?? "";
+
 type Parts = { /** 색 */ c: string; /** 주인공 */ o: string; /** 화면 가득 박는 낱말 */ k: string; /** 큰 제목 전체 */ h: string; /** 계절 소품 */ season: string; /** 안내판 · 달력 뒤 배경 (사장님 사진이 있으면 그 사진) */ back: string };
 const DESIGNS: Record<MedLook, (p: Parts) => string[]> = {
   mednotice: ({ c, k, season, back }) => [
@@ -124,6 +128,7 @@ export function medDesign(look: MedLook, o: { texts: readonly string[]; hint: st
   const model = look === "medmodel";
   const own = Boolean(o.photo) && (model || !o.person);
   const { word, from } = medKeyword(o.texts);
+  const name = clinicName(o.texts);
   const c = medColor(o.hint, o.variant);
   const parts: Parts = {
     c,
@@ -137,6 +142,7 @@ export function medDesign(look: MedLook, o: { texts: readonly string[]; hint: st
   return [
     ...DESIGNS[look](parts),
     ...COMMON,
+    name ? `"${name}" is the clinic name: print it in that logo line at the top and nowhere else, never near the headline and never as an information line.` : "",
     model && !o.photo ? `"${VIRTUAL_PERSON}" is a small caption beside the person near the edge of the poster, like a photo credit: small, but clearly readable. It belongs to the photograph, not to the headline or the clinic's information.` : "",
     own ? "The second image is a real photograph from this clinic. Show exactly what it shows: never add people, rooms, equipment or signs that are not in it." : "",
   ].filter(Boolean);

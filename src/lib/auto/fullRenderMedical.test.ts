@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { STRIKE_RULE, fullPrompt, isMedicalIndustry } from "./fullRender";
-import { MED_MODEL_RULE, MED_NO_PEOPLE, VIRTUAL_PERSON, medKeyword, medSubject } from "./medicalDesign";
+import { MED_MODEL_RULE, MED_NO_PEOPLE, VIRTUAL_PERSON, clinicName, medKeyword, medSubject } from "./medicalDesign";
 
 // 2026-11-22 사용자 결정 11 ① 의료 업종에서 AI 로 만든 인물·진료실 사진 막기
 describe("의료 업종 인물·진료실 막기", () => {
@@ -21,6 +21,12 @@ describe("화면 가득 박는 낱말", () => {
     expect(medKeyword(["건강검진 예약 접수", "국가 건강검진 · 위내시경"])).toEqual({ word: "건강검진", from: "건강검진 예약 접수" });
     expect(medKeyword(["새온결 치과"]).word).toBe("새온결");
   });
+});
+
+it("병원 이름을 큰 제목 · 진료 과목 줄과 구별한다", () => {
+  expect(clinicName(["주차 안내", "2시간 무료", "해온솔 정형외과"])).toBe("해온솔 정형외과");
+  expect(clinicName(["진료 시간", "내과 · 소아과", "윤슬담 내과의원", "051-000-1207"])).toBe("윤슬담 내과의원");
+  expect(clinicName(["12월 휴진", "12월 25일"])).toBe("");
 });
 
 // 2026-12-04 대표 "사람얼굴 가능해 근데 ai로 생성된 이미지여야하고 어디서 다른 사람 얼굴을 가져오면 안돼"
