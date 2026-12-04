@@ -303,14 +303,14 @@ export function CreateChat(p: Props) {
   }
 
   /** 진짜 문답 (P-023 2단계): 자유 글을 글 AI 로 칸에 나눠 넣는다. 안 되면 조용히 지금 규칙 흐름 (보낼 때 applyCarry 로 이미 채움) */
-  async function readText(text: string) {
+  async function readText(text: string, industry: IndustryId | "" = p.brief.industry) {
     setReading(true);
     const ctrl = new AbortController();
     const timer = window.setTimeout(() => ctrl.abort(), 12_000);
     let u: Understood | null = null;
     let design: string[] = [];
     try {
-      const res = await fetch("/api/auto/understand", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ text: text.slice(0, UNDERSTAND_MAX), industry: web ? "" : p.brief.industry, situation: web ? "" : p.brief.situation }), signal: ctrl.signal });
+      const res = await fetch("/api/auto/understand", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ text: text.slice(0, UNDERSTAND_MAX), industry: web ? "" : industry, situation: web ? "" : p.brief.situation }), signal: ctrl.signal });
       const j = res.ok ? ((await res.json()) as { result?: Understood | null; talk?: { design?: string[] } }) : null;
       u = j?.result ?? null;
       design = j?.talk?.design ?? [];
@@ -1553,6 +1553,8 @@ export function CreateChat(p: Props) {
                           onClick={() => {
                             p.onBrief({ industry: i.id, ...(sit?.industry === i.id ? {} : { situation: "" }) });
                             done();
+                            // 업종을 모르고 읽은 부탁 글은 업종을 알고 다시 읽는다 (글에 있는 홍보 · 알릴 내용을 또 묻지 않게)
+                            if (p.understand && auto.request && !p.brief.industry) void readText(auto.request, i.id);
                           }}
                           className={`press inline-flex h-12 items-center gap-2 rounded-full border pl-1.5 pr-4 text-base font-semibold ${on ? "border-brand-500 bg-brand-50 text-ink" : "border-line bg-white text-ink hover:border-ink"}`}
                         >
@@ -1572,7 +1574,7 @@ export function CreateChat(p: Props) {
                 </div>
               )}
 
-              {cur.id === "situation" && <SituationPick industry={p.brief.industry} month={month} chosen={p.brief.situation} guess={guessSituation(p.brief.industry, p.brief.content)} onPick={(x) => {
+              {cur.id === "situation" && <SituationPick industry={p.brief.industry} month={month} chosen={p.brief.situation} guess={guessSituation(p.brief.industry, p.brief.content || (auto.request ?? ""))} onPick={(x) => {
                     pickSituation(x);
                     done();
                   }}

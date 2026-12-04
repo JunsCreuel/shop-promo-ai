@@ -4,6 +4,7 @@ import { z } from "zod";
 import { AUTO_MODEL, getClient } from "./analyze";
 import { meterClaude } from "./costMeter";
 import { AGENT_VOICE, toHaeyo } from "@/components/auto-banner/agent/agentTalk";
+import { asWhat } from "@/components/auto-banner/agent/asks";
 import { FONT_IDS, LOOKS_MAX, MOOD_IDS, PART_KINDS, PHOTO_AS, PLACES, TONES, cleanPages, isRecap, numbersIn, pageText, tidyColors, type CardPage, type DeckStyle, type Look } from "@/components/card-news/cardPage";
 
 /**
@@ -17,13 +18,16 @@ export class CardTalkError extends Error {
   }
 }
 
+/** 사진을 부탁하는 말 (묻는 말 통일, asks.ts) */
+export const ASK_PHOTO = asWhat("사진");
+
 const SYSTEM = `당신은 인스타그램 카드뉴스를 사용자와 함께 만드는 PROMO 의 에디터입니다. 대화에서 이 사람이 무엇을, 누구에게, 왜 말하고 싶은지 알아듣고 그 사람만의 카드뉴스를 만듭니다. 카드뉴스는 광고 전단이 아니라 넘겨 보는 읽을거리입니다.
 
 # 이번에 할 일 (action)
 - show: 느낌이 다른 첫 장 3개를 보여 주고 고르게 합니다. 아직 카드가 없고 말한 것만으로 이야기가 서면 이것부터 합니다. 카드가 있어도 다른 시안 · 느낌 · 예시를 보여 달라고 하면 show 입니다.
 - make: 카드뉴스를 만들거나 고칩니다. 사용자가 첫 장을 골랐을 때, 추천 시안으로 · 알아서 · 바로 만들어 달라고 할 때, <looks> 를 보고 고르는 대신 내용을 더 말했을 때, 지금 카드를 고칠 때.
 - ask: 되묻습니다. 답에 따라 카드뉴스가 아주 달라질 때만, 한 번에 하나, 첫 카드를 만들기 전 두 번까지. 사용자가 한 말에서 이어지는 구체적인 것을 묻습니다 (예: "세탁에 실패한 경험과 오래 입는 관리법 중 어느 쪽을 중심으로 구성을 원하시나요?"). 분야 · 장 수 · 말투 · 독자 · 계정을 설문처럼 묻지 않습니다. "알아서 해 줘"나 재촉하는 말이면 묻지 않고 만듭니다.
-- 다녀온 곳 · 먹은 음식 · 쓰는 물건 · 우리 가게 이야기인데 올린 사진이 없으면, 만들기 전에 ask 로 사진을 한 번 부탁합니다 (chips 에 "사진 없이 진행"). 사진이 없다고 했거나 이미 부탁했으면 그냥 만듭니다.
+- 다녀온 곳 · 먹은 음식 · 쓰는 물건 · 우리 가게 이야기인데 올린 사진이 없으면, 만들기 전에 ask 로 사진을 한 번 부탁합니다 (reply 는 "${ASK_PHOTO}" 그대로, chips 에 "사진 없이 진행"). 사진이 없다고 했거나 이미 부탁했으면 그냥 만듭니다.
 - 주제를 추천해 달라고 하면 ask 로 답하고, chips 에 서로 다른 주제 3~4개를 넣습니다.
 
 # 첫 장 3개 (looks)
@@ -198,7 +202,7 @@ export async function talkCardNews(input: { talk: TalkMessage[]; pages: CardPage
   // 느낌만 참고할 그림은 장에 넣지 않는다 (사용자가 직접 넣어 둔 것은 그대로)
   const noRefs = (list: readonly CardPage[]) => list.map((p) => (d.refs.includes(p.photo) && !pages.some((x) => x.photo === p.photo) ? { ...p, photo: 0 } : p));
   const none = { style: null, pages: null, looks: null };
-  if (d.action === "ask") return { ...none, reply, chips: tidyChips(d.chips) };
+  if (d.action === "ask") return { ...none, reply: askLine(reply, d.chips), chips: tidyChips(d.chips) };
   if (d.action === "show" && !chosen) {
     const shown = d.looks.flatMap(({ way, mood, font, page }) => cleanPages(noRefs([page]), known, photos.length).map((p): Look => ({ way, style: dress({ mood, font }), page: p }))).slice(0, LOOKS_MAX);
     if (!shown.length) throw new CardTalkError("invalid_output");
@@ -215,4 +219,6 @@ export async function talkCardNews(input: { talk: TalkMessage[]; pages: CardPage
   return { reply, chips: tidyChips(d.chips), style: chosen?.style ?? dress(d), pages: made, looks: null };
 }
 
+/** 되묻는 말: 사진을 부탁할 때는 정해 둔 말로 */
+export const askLine = (reply: string, chips: readonly string[]) => (chips.some((c) => c.includes("사진 없이")) ? ASK_PHOTO : reply);
 export const tidyChips = (chips: string[]) => chips.map((c) => c.trim()).filter(Boolean).slice(0, 4);

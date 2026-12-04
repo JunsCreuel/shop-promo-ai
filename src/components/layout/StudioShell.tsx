@@ -52,10 +52,10 @@ function useTyping(): boolean {
       window.clearTimeout(t);
       setTyping(true);
     };
-    // 칸에서 칸으로 옮길 때 깜빡이지 않게 잠깐 기다림
+    // 칸에서 칸으로 옮길 때 깜빡이지 않게, 누르는 버튼이 손을 떼기 전에 밀려나지 않게 잠깐 기다림
     const off = () => {
       window.clearTimeout(t);
-      t = window.setTimeout(() => setTyping(isField(document.activeElement)), 120);
+      t = window.setTimeout(() => setTyping(isField(document.activeElement)), 300);
     };
     document.addEventListener("focusin", on);
     document.addEventListener("focusout", off);
