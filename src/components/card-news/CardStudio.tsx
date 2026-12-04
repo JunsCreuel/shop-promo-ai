@@ -205,7 +205,7 @@ export default function CardStudio({ owner, opened = null, initialTopic = "", ca
 
   return (
     <div className={cn("flex min-h-[calc(100dvh-4rem-var(--tabbar))] flex-col md:min-h-full", deck ? "lg:grid lg:h-full lg:grid-cols-[minmax(360px,440px)_minmax(0,1fr)] lg:grid-rows-[minmax(0,1fr)_auto]" : "mx-auto max-w-[760px] lg:h-full")}>
-      <TalkLog title="카드뉴스" onNew={() => void startOver()} msgs={msgs} waiting={busy === "talk" ? "PROMO가 카드뉴스를 구성하고 있어요" : ""} busy={Boolean(busy)} note={note} chips={chips} onChip={(c) => void send(c)}>
+      <TalkLog title="카드뉴스" onNew={deck || msgs.length > 1 ? () => void startOver() : null} msgs={msgs} waiting={busy === "talk" ? "PROMO가 카드뉴스를 구성하고 있어요" : ""} busy={Boolean(busy)} note={note} chips={chips} onChip={(c) => void send(c)}>
         {!busy && looks.length > 0 && (
           <ol className="-mx-5 flex snap-x scroll-px-5 gap-3 overflow-x-auto px-5 py-1">
             {looks.map((l, i) => (

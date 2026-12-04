@@ -184,7 +184,7 @@ export default function BlogStudio({ owner, opened = null, initialTopic = "" }: 
 
   return (
     <div className={cn("flex min-h-[calc(100dvh-4rem-var(--tabbar))] flex-col md:min-h-full", now ? "lg:grid lg:h-full lg:grid-cols-[minmax(360px,440px)_minmax(0,1fr)] lg:grid-rows-[minmax(0,1fr)_auto]" : "mx-auto max-w-[760px] lg:h-full")}>
-      <TalkLog title="블로그" onNew={() => void startOver()} msgs={msgs} waiting={busy === "talk" ? "PROMO가 원고를 작성하고 있어요" : busy === "photo" ? "PROMO가 사진을 제작하고 있어요" : ""} busy={Boolean(busy)} note={note} chips={chips} onChip={(c) => void send(c)} />
+      <TalkLog title="블로그" onNew={now || msgs.length > 1 ? () => void startOver() : null} msgs={msgs} waiting={busy === "talk" ? "PROMO가 원고를 작성하고 있어요" : busy === "photo" ? "PROMO가 사진을 제작하고 있어요" : ""} busy={Boolean(busy)} note={note} chips={chips} onChip={(c) => void send(c)} />
 
       {now && (
         <section aria-label="글" className="bg-subtle px-4 py-6 lg:col-start-2 lg:row-span-2 lg:row-start-1 lg:overflow-y-auto lg:px-8">

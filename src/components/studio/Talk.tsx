@@ -87,7 +87,7 @@ export function Chip({ onClick, children, on }: { onClick: () => void; children:
 }
 
 /** 주고받은 말. children = 마지막 답 아래에 보일 것 (첫 장 고르기 같은) */
-export function TalkLog(p: { title: string; onNew: () => void; msgs: Msg[]; waiting: string; busy: boolean; note: string; chips: string[]; onChip: (text: string) => void; children?: React.ReactNode }) {
+export function TalkLog(p: { title: string; onNew: (() => void) | null; msgs: Msg[]; waiting: string; busy: boolean; note: string; chips: string[]; onChip: (text: string) => void; children?: React.ReactNode }) {
   const [secs, setSecs] = useState(0);
   const lastRef = useRef<HTMLDivElement>(null);
   const replyRef = useRef<HTMLParagraphElement>(null);
@@ -112,7 +112,7 @@ export function TalkLog(p: { title: string; onNew: () => void; msgs: Msg[]; wait
     <section aria-label="대화" className="flex-1 space-y-4 px-5 py-8 lg:overflow-y-auto">
       <div className="flex min-h-11 items-center justify-between gap-3">
         <h1 className="text-xl font-bold">{p.title}</h1>
-        {p.msgs.length > 1 && !busy && (
+        {p.onNew && !busy && (
           <button type="button" onClick={p.onNew} className="press -mr-2 inline-flex h-11 items-center rounded-btn px-2 text-sm font-semibold text-body hover:bg-subtle hover:text-ink">
             새로 만들기
           </button>
