@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { STRIKE_RULE, fullPrompt, isMedicalIndustry } from "./fullRender";
-import { MED_MODEL_RULE, MED_NO_PEOPLE, VIRTUAL_PERSON, clinicName, keywordRows, medKeyword, medSubject } from "./medicalDesign";
+import { MED_MODEL_RULE, MED_NO_PEOPLE, VIRTUAL_PERSON, clinicName, keywordRows, medKeyword, medSubject, treatmentKeyword } from "./medicalDesign";
 
 // 2026-11-22 사용자 결정 11 ① 의료 업종에서 AI 로 만든 인물·진료실 사진 막기
 describe("의료 업종 인물·진료실 막기", () => {
@@ -56,6 +56,21 @@ describe("큰 낱말 앞뒤 말", () => {
     expect(after).not.toContain("directly above");
     expect(keywordRows("휴진", "12월 25일 휴진", false)).toContain('"12월 25일" stands in one light row directly above "휴진"');
     expect(keywordRows("휴진", "휴진", false)).toBe('The text "휴진"');
+  });
+});
+
+// 2026-12-04 대표 "울쎄라 뭐 이런 레퍼런스에 있는 것처럼 어떤 걸 홍보를 할까"
+describe("시술 · 진료 홍보", () => {
+  const p = fullPrompt({ art: "collage", subject: "", industry: "dermatology clinic", industryId: "clinic", aspect: "3:4", look: "medface", situation: { id: "clinic-treatment", label: "시술·진료 홍보", hero: "product" }, texts: ["초음파 리프팅", "눈가", "볼", "턱선", "붉어짐 · 붓기가 나타날 수 있음", "윤슬담 피부과"] });
+  it("시술 이름이 가장 크고 부작용 안내는 맨 아래 줄", () => {
+    expect(treatmentKeyword(["무릎 관절 진료"])).toEqual({ word: "무릎 관절", from: "무릎 관절 진료" });
+    expect(p).toContain('The text "초음파 리프팅" stands in the lower part');
+    expect(p).toContain('"붉어짐 · 붓기가 나타날 수 있음" is the safety footnote');
+  });
+  it("사람은 새로 지어낸 사람만, 시술 장면은 그리지 않는다", () => {
+    expect(p).toContain(MED_MODEL_RULE);
+    expect(p).not.toContain(MED_NO_PEOPLE);
+    expect(p).toContain("never a treatment in progress");
   });
 });
 

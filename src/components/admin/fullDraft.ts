@@ -96,7 +96,7 @@ export const DRAFT_LAYOUT_IDS = Object.keys(DRAFT_LAYOUTS) as DraftLayout[];
  */
 export const TECH_LOOKS = ["arch", "halves", "bento", "sticker", "annotate", "duotone", "receipt", "pattern"] as const;
 /** 의료 업종군 기법 (2026-11-20 P-029 사용자 "병원·약국은 아예 다른 분야", 병원 레퍼런스 5장의 원리만 — consultant-notes 6장) */
-export const MED_LOOKS = ["medgrid", "medchart", "mednotice", "medclean", "medmodel", "medprofile"] as const;
+export const MED_LOOKS = ["medgrid", "medchart", "mednotice", "medclean", "medmodel", "medface", "medframe", "medprofile"] as const;
 /**
  * 리서치 새 기법 (2026-11-22 밤샘 리서치 2-4-6 한상 다크·콜아웃 라벨 + 사용자 "레퍼런스를 하나하나 읽고 기법을 정리해서 포스터 디자인을 더 다양하게"):
  * 레퍼런스 213개에서 뽑은 기법 — 목록·근거 docs/design/reference-techniques.md, 그림 지시 lib/auto/referenceLooks.ts
@@ -193,6 +193,8 @@ export const FULL_LOOK_LABELS: Record<FullLook, string> = {
   mednotice: "의료 · 달력 안내",
   medclean: "의료 · 사물 화보",
   medmodel: "의료 · 건강 인물",
+  medface: "의료 · 시술 포인트",
+  medframe: "의료 · 시술 화보",
   medprofile: "의료 · 의료진 프로필",
 };
 /** 진짜 사진을 주인공으로 받는 조건 */

@@ -422,6 +422,23 @@ export function LookSketch({ look, wide = false }: { look: CustomerLook; /** 웹
             <path d="M10 70h16M10 78h12" className={line} />
           </>
         )}
+        {look === "medface" && (
+          <>
+            {/* 오른쪽 큰 얼굴 · 왼쪽 부위 줄과 이음선 · 아래 큰 시술 이름 */}
+            <path d="M44 20c12-10 28-2 28 16 0 16-8 28-18 28s-16-12-16-24" className={line} />
+            <path d="M10 30h12M22 30h22M10 40h12M22 40h20M10 50h12M22 50h24" className={line} />
+            <path d="M10 76h58M10 86h40" className={line} strokeWidth="4" />
+          </>
+        )}
+        {look === "medframe" && (
+          <>
+            {/* 두 색 면 위 세로 사진 · 위 큰 시술 이름 · 아래 안내 줄 */}
+            <path d="M48 8v84" className={line} />
+            <path d="M10 18h40M10 28h28" className={line} strokeWidth="4" />
+            <rect x="24" y="34" width="44" height="36" className={line} />
+            <path d="M10 78h26M10 86h20" className={line} />
+          </>
+        )}
         {look === "medprofile" && (
           <>
             {/* 오른쪽 인물 컷아웃 + 대각선 판 · 왼쪽 체크 목록 */}

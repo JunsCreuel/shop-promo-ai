@@ -6,7 +6,8 @@ import type { MED_LOOKS } from "@/components/admin/fullDraft";
  * 의료 주인공(빛나는 반투명 관절 · 치아 · 눈) · 병원 빛깔 · 안내를 담는 물건(고리 달력 · 벽 안내판) · 가는 선.
  * 글자는 "키워드를 크게 박던지 내용을 넣을거면 가독성있게": 낱말 하나(medKeyword)를 크게, 안내는 크게 읽히는 줄로.
  * 레퍼런스의 그림 · 문구 · 병원 이름 · 배치는 옮기지 않는다. 진료실 · 치료 장면 · 전후 비교 · 지어낸 의료진은 그리지 않는다.
- * 사람 얼굴은 인물 디자인(medmodel)에만 (대표 "사람얼굴 가능해 근데 ai로 생성된 이미지여야하고 어디서 다른 사람 얼굴을 가져오면 안돼"): 얼굴 사진을 넘기지 않고 새로 지어낸 사람, 옆에 "가상인물".
+ * 시술 홍보 (2026-12-04 대표 "병원 마케팅 담당자라 생각하고 · 울쎄라 뭐 이런 레퍼런스에 있는 것처럼"): 시술 이름이 가장 큰 글자, 얼굴이나 몸의 부분에 부위 · 특징을 짚는다.
+ * 사람 얼굴은 인물 디자인(MED_PEOPLE)에만 (대표 "사람얼굴 가능해 근데 ai로 생성된 이미지여야하고 어디서 다른 사람 얼굴을 가져오면 안돼"): 얼굴 사진을 넘기지 않고 새로 지어낸 사람, 옆에 "가상인물".
  */
 export type MedLook = (typeof MED_LOOKS)[number];
 
@@ -37,6 +38,9 @@ const SEASONS: readonly [RegExp, string][] = [
 ];
 /** 진료 과목의 주인공: 그 병원이 보는 몸의 부분 (병원 레퍼런스 H1 · H5 상급) */
 const SUBJECTS: readonly [RegExp, string][] = [
+  [/임플란트|implant/i, "three neighbouring teeth in the gum in section, the middle one a dental implant: a white crown on a slim titanium screw in the bone"],
+  [/척추|허리|디스크|목\s*통증|거북목/, "a human spine in a gentle natural curve inside a clear outline of the back"],
+  [/어깨|오십견|회전근개/, "a human shoulder joint inside a clear outline of the upper arm"],
   [/치과|교정|임플란트|dental|dentist/i, "one healthy human molar tooth with its roots"],
   [/한의|한방|추나|korean medicine|oriental/i, "the upper back and neck of a human figure as a clear silhouette, with fine golden meridian lines and small points of light along the spine"],
   [/소아|어린이|아동|pediatric/i, "a pair of small human lungs with a tiny glowing heart between them, in soft friendly tones"],
@@ -68,6 +72,29 @@ const medPerson = (hint: string, variant = 0) => {
   const set = KIND_PEOPLE.find(([re]) => re.test(hint))?.[1] ?? GENERAL_PEOPLE;
   return `one Korean person, ${set[Math.abs(variant) % set.length]}`;
 };
+
+/** 시술 홍보의 화보: 그 시술을 받는 부위를 가까이 (지어낸 사람, 시술 장면 · 전후 비교 아님) */
+const FOCUS: readonly [RegExp, readonly string[]][] = [
+  [/치과|교정|임플란트|라미네이트|미백|dental|dentist/i, ["the lower half of one Korean woman's face in three-quarter view with an easy open smile and natural, healthy teeth", "one Korean man in his forties in three-quarter view, laughing softly with natural, healthy teeth"]],
+  [/안과|라식|라섹|eye|ophthalm/i, ["one Korean woman's eye and brow from very close, the iris in extreme natural detail", "the eyes of one Korean man in his thirties from close up, looking into the light"]],
+  [/정형|통증|재활|도수|관절|orthop|rehab/i, ["one fit Korean person in their fifties in plain running clothes, seen from the side in an easy stride, cropped from the waist to the feet, the front knee in the middle", "one Korean person in their forties in a plain fitted top seen from behind, the shoulders and back relaxed"]],
+  [/한의|한방|추나|korean medicine|oriental/i, ["the neck and shoulders of one Korean woman with tied-up hair, seen from behind at three-quarter view, in a plain linen top", "one Korean man in his fifties in a linen shirt with closed eyes and relaxed shoulders"]],
+  [/피부과|성형|리프팅|토닝|레이저|derma|plastic/i, ["the face and neck of one Korean woman in her thirties in three-quarter view, hair tied back, looking calmly past the camera", "the face of one Korean woman in her forties turned almost to profile, hair loosely back, eyes calmly open, one hand resting lightly at her neck"]],
+];
+const medFocus = (hint: string, variant = 0) => {
+  const set = FOCUS.find(([re]) => re.test(hint))?.[1];
+  return set ? set[Math.abs(variant) % set.length] : `${medPerson(hint, variant)}, from the chest up`;
+};
+/** 지어낸 사람이 나오는 디자인 (사장님 사진이 없으면 옆에 "가상인물") */
+export const MED_PEOPLE: ReadonlySet<string> = new Set(["medmodel", "medface", "medframe"]);
+
+/** 시술 홍보의 가장 큰 글자 = 시술 이름 (뒤에 붙은 진료 · 시술 같은 말은 작게) */
+export function treatmentKeyword(texts: readonly string[]): { word: string; from: string } {
+  const from = texts[0] ?? "";
+  return { word: from.replace(/\s+(?:시술|치료|진료|관리|클리닉|안내|상담|센터)$/, "") || from, from };
+}
+/** 부작용 안내 줄 (작게, 맨 아래) */
+const CAUTION = /부작용|개인차|개인에 따라|(?:나타날|생길|있을)\s*수\s*있/;
 
 /** 화면 가득 박는 낱말: 무슨 안내인지 알려 주는 말. from = 그 낱말이 든 넣을 글 (머리글 · 큰 제목 가운데 짧은 쪽) */
 const KEYWORDS = /휴진|개원|건강\s?검진|검진|예방\s?접종|접종|주차|오시는\s?길|야간|토요일|일요일|의료진|진료/;
@@ -116,6 +143,16 @@ const DESIGNS: Record<MedLook, (p: Parts) => string[]> = {
     `${k} stands in the upper part in extra-bold white letters that reach from the left margin to the right margin, behind the person: only the top of the hair passes in front of the lower edge of the letters, and every letter stays instantly readable. The face is completely free of letters and lines.`,
     "The information stands in the lower part in white, flush left: the most useful line large and bold, the others in regular weight, one per row, with a thin hairline between the first row and the rest.",
   ],
+  medface: ({ c, o, k }) => [
+    `Technique: treatment portrait. One real photograph fills the poster edge to edge like the campaign of a premium Korean clinic: ${o}, very large, placed a little to the right, in front of a seamless backdrop in a light, fresh tone of ${c}, in soft clean studio daylight. Real skin with visible pores, fine hairs and natural highlights: never waxy, plastic or retouched. Toward the bottom the picture sinks softly into a deeper tone of the same color.`,
+    `${k} stands in the lower part, flush left, in extra-bold white letters, gigantic: it spans from the left margin to the right margin, in one row or in two rows broken between words.`,
+    "The short lines that name an area or a feature are annotations in the photograph, at most three: each stands in small bold letters in the free backdrop at the left, all on one left edge, and one hairline with a tiny ring at its end leads from it to the place it names. No boxes, pills or cards behind them. The eyes, nose and mouth stay free of letters and lines.",
+  ],
+  medframe: ({ c, o, k }) => [
+    `Technique: treatment editorial. The ground is one flat, quiet paper color, a pale tone of ${c}; a broad vertical field in a deeper tone of the same color fills the right two fifths from top to bottom. On it stands one real photograph as a tall upright rectangle: ${o}, cropped close, about 60% of the poster's width and half of its height, reaching over the edge between the two fields. Real skin with visible pores and fine hairs, soft window light: never waxy, plastic or retouched.`,
+    `${k} is gigantic, in near-black extra-bold letters, flush left, in two rows broken between words (a single word in one row): it begins in the pale field directly above the photograph and its lower row runs a little over the photograph's top edge, never over the face.`,
+    "The information stands below the photograph at the left as short rows with a thin hairline between them, bold and easy to read.",
+  ],
   medclean: ({ c, o }) => [
     `Technique: object portrait. One real photograph like a still life in a premium magazine fills the poster: ${o}, alone, large, in the lower middle, on a seamless backdrop in a light, fresh tone of ${c}, soft daylight from a window at the left and a long natural shadow.`,
     "All texts are centered on one axis. The headline stands in the upper third in a refined Korean serif (myeongjo), in a deep tone of the main color, broken into two rows of very large letters whose longer row spans about three quarters of the width. Directly under it, after a short thin hairline, the line with a date, hours or place in a bold gothic at about a third of the headline's size; remaining lines follow right below it, small. Nothing touches the object.",
@@ -138,16 +175,18 @@ const COMMON = [
 
 /** hint = 넣을 글 + 업종 설명. photo = 사장님이 올린 병원 사진 (사람 소개가 아닐 때) */
 export function medDesign(look: MedLook, o: { texts: readonly string[]; hint: string; situation?: string; variant?: number; photo?: boolean; person?: boolean }): string[] {
-  const model = look === "medmodel";
+  const model = MED_PEOPLE.has(look);
+  const treat = o.situation === "clinic-treatment" || look === "medface" || look === "medframe";
   const own = Boolean(o.photo) && (model || !o.person);
-  const { word, from } = medKeyword(o.texts);
+  const { word, from } = treat ? treatmentKeyword(o.texts) : medKeyword(o.texts);
+  const caution = o.texts.find((t) => CAUTION.test(t));
   const name = clinicName(o.texts);
   const c = medColor(o.hint, o.variant);
   const parts: Parts = {
     c,
-    o: own ? "exactly what the second image shows" : model ? medPerson(o.hint, o.variant) : medSubject(o.hint),
+    o: own ? "exactly what the second image shows" : look === "medmodel" ? medPerson(o.hint, o.variant) : model ? medFocus(o.hint, o.variant) : medSubject(o.hint),
     // 낱말은 넣을 글의 한 부분이라 나머지 말을 앞뒤로 이어 읽히게 (글자 검사가 이어 읽은 순서로 대조)
-    k: keywordRows(word, from, model),
+    k: keywordRows(word, from, look === "medmodel"),
     h: `The headline "${from}" (each of its words printed only once)`,
     season: o.situation === "clinic-holiday" ? (SEASONS.find(([re]) => re.test(o.hint))?.[1] ?? "") : "",
     back: own ? "exactly what the second image shows, softly out of focus" : `a smooth, softly lit wall in a pale, fresh tone of ${c}, like daylight through frosted glass`,
@@ -157,6 +196,8 @@ export function medDesign(look: MedLook, o: { texts: readonly string[]; hint: st
     ...COMMON,
     name ? `"${name}" is the clinic name: print it in that logo line at the top and nowhere else, never near the headline and never as an information line.` : "",
     model && !o.photo ? `"${VIRTUAL_PERSON}" is a small caption beside the person near the edge of the poster, like a photo credit: small, but clearly readable. It belongs to the photograph, not to the headline or the clinic's information.` : "",
+    caution ? `"${caution}" is the safety footnote: small but clearly readable letters in one row along the bottom edge, apart from the other information.` : "",
+    treat ? "Show only a calm, natural state: never a treatment in progress, a device, a glove, a needle, a marked-up face, a glowing or lifted effect, arrows, or any before-and-after hint." : "",
     own ? "The second image is a real photograph from this clinic. Show exactly what it shows: never add people, rooms, equipment or signs that are not in it." : "",
   ].filter(Boolean);
 }

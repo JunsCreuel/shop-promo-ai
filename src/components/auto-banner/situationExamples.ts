@@ -55,6 +55,7 @@ const EXAMPLES: Readonly<Record<string, { line: string; menu?: readonly [string,
   "skin-holiday": { line: "[12월 24일~26일] 휴무" },
   "skin-move": { line: "" },
   // 2026-12-04 병원 열림
+  "clinic-treatment": { line: "[초음파 리프팅] 시술" },
   "clinic-hours": { line: "" },
   "clinic-holiday": { line: "[12월 24일~26일] 휴진" },
   "clinic-parking": { line: "" },

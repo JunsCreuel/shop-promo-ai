@@ -17,7 +17,7 @@ import { bumpGenerated } from "@/lib/stats/generated";
 import { wishLine } from "./wishDraw";
 import { FOOD_ONLY_ORDERED, FOOD_PHOTO_ONLY, fitnessKind, foodRealLines, industryLines, industryHasPerson, plainFoodSubject } from "./industryDesign";
 import { EST_LOOKS, EST_PEOPLE, EST_WORD_LOOKS, OWN_FRAMING, PROMO_LOOKS, WORD_LOOKS, estWords, isReferenceLook, referenceDesign, referenceGrain, type GridItem } from "./referenceLooks";
-import { MED_MODEL_RULE, MED_NO_PEOPLE, VIRTUAL_PERSON, medDesign } from "./medicalDesign";
+import { MED_MODEL_RULE, MED_NO_PEOPLE, MED_PEOPLE, VIRTUAL_PERSON, medDesign } from "./medicalDesign";
 import type { IndustryId } from "@/components/auto-banner/brief";
 
 /**
@@ -514,7 +514,7 @@ function freePrompt(input: FullPromptInput, look: FullLook, q: (t: string) => st
   const ruleHero = rules.length > 0 && !person && !photo && sit?.hero !== "info";
   const modelHero = person || ruleHero || web || card ? "" : industryHero(industry);
   const withPeople = EST_LOOKS.has(look) ? EST_PEOPLE.has(look) || person || photo : Boolean(modelHero) || person || (ruleHero && industryHasPerson(input.industryId));
-  const medModel = look === "medmodel";
+  const medModel = MED_PEOPLE.has(look);
   const medNoPeople = medIndustry && !photo && !medModel ? MED_NO_PEOPLE : "";
   return [
     opening,
@@ -868,7 +868,7 @@ async function hasVirtualPerson(revise?: Revise): Promise<boolean> {
 /** revise = 고쳐 그리기 (P-018 C13): 새 밑그림·사진 대신 그 시안의 예전 그림을 고친다 */
 export async function fullRender(input: FullPromptInput & { image: string; photo?: string; once?: string[]; oneTry?: boolean; revise?: Revise; merge?: Merge }): Promise<FullResult & { prompt: string }> {
   const look = input.look ?? "now";
-  if (look === "medmodel" && !input.photo && !input.merge && (await hasVirtualPerson(input.revise))) {
+  if (MED_PEOPLE.has(look) && !input.photo && !input.merge && (await hasVirtualPerson(input.revise))) {
     const add = (t: string[]) => [...t, VIRTUAL_PERSON];
     input = { ...input, texts: add(input.texts), ...(input.revise ? { revise: { ...input.revise, texts: add(input.revise.texts) } } : {}) };
   }

@@ -151,8 +151,8 @@ describe("업종군 · 의료 기법", () => {
 
 describe("업종군 · 장마다 디자인", () => {
   it("병원에서 상황을 안 고르면 의료 기본, 예전에 고른 일반 디자인은 무시", () => {
-    expect(briefLooks([], 4, "clinic")).toEqual(["mednotice", "medmodel", "medchart", "medgrid"]);
-    expect(briefLooks(["studio", "retro"], 4, "clinic")).toEqual(["mednotice", "medmodel", "medchart", "medgrid"]);
+    expect(briefLooks([], 4, "clinic")).toEqual(["medface", "medchart", "medframe", "medmodel"]);
+    expect(briefLooks(["studio", "retro"], 4, "clinic")).toEqual(["medface", "medchart", "medframe", "medmodel"]);
     // 2026-11-25 매거진 커버(큰 배경 영문)는 카페에만 → 음식점은 골라도 빠지고 풀 사진부터, 카페는 그대로
     expect(briefLooks(["studio"], 2, "food")).toEqual(["bleed", "minimal"]);
     expect(briefLooks(["studio"], 2, "cafe")).toEqual(["studio", "bleed"]);
@@ -225,7 +225,16 @@ describe("이번 달 추천", () => {
 describe("병원 열림", () => {
   it("질환·증상 안내만 닫혀 있다", () => {
     expect(CLOSED_INDUSTRIES.has("clinic")).toBe(false);
-    expect(situationsFor("clinic").map((s) => s.id).sort()).toEqual(["clinic-checkup", "clinic-holiday", "clinic-hours", "clinic-open", "clinic-parking", "clinic-staff", "clinic-vaccine"]);
+    expect(situationsFor("clinic").map((s) => s.id).sort()).toEqual(["clinic-checkup", "clinic-holiday", "clinic-hours", "clinic-open", "clinic-parking", "clinic-staff", "clinic-treatment", "clinic-vaccine"]);
+  });
+  // 2026-12-04 대표 "병원 마케팅 담당자라 생각하고"
+  it("시술·진료 홍보: 시술 이름이 머리글, 부위는 세 줄까지, 부작용 안내는 꼭 들어간다", () => {
+    const sit = situationById("clinic-treatment")!;
+    const f = formFor(sit, "clinic");
+    expect(f.extras.filter((x) => x.required).map((x) => x.key)).toEqual(["treatment", "caution"]);
+    expect(situationText(sit, f, { treatment: "초음파 리프팅", areas: ["눈가", "볼", "턱선", "이마"].join("\n"), caution: "붉어짐 · 붓기가 나타날 수 있음" })).toMatchObject({ label: "초음파 리프팅", points: ["눈가", "볼", "턱선", "붉어짐 · 붓기가 나타날 수 있음"] });
+    expect(lookChoices("clinic", sit)).toContain("medface");
+    expect(lookChoices("clinic", situationById("clinic-holiday"))).not.toContain("medface");
   });
   it("의료진 소개는 실제 사진이 꼭 있어야 한다", () => {
     expect(situationById("clinic-staff")?.photoRequired).toBe(true);

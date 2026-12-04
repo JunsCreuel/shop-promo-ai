@@ -44,9 +44,11 @@ export const EXTRA_LOOKS = ["darktable", "callout", "macro", "bodycrop", "tripty
 /** 메뉴 이름·가격을 칸·줄마다 따로 받는 기법 — 글은 gridTexts 로 이름·가격을 따로 넣고, 서버에 items 를 보낸다 */
 export const ITEM_LOOKS: ReadonlySet<string> = new Set(["infopanel", "promohero", "promolist", "promoband", "estcard", "estface", "estprice", "eststill", "estcare"]);
 /** 상업 레이아웃 (2026-11-24 사용자 레퍼런스: 헬스장·피부 시장가 29,000~160,000원) — 아래 띠에 전화·주소를 넣는다 */
-export const CONTACT_LOOKS: ReadonlySet<string> = new Set(["infopanel", "promohero", "promolist", "promoband", "estcard", "estprice", "estcare", "medgrid", "medchart", "mednotice", "medclean", "medmodel", "medprofile"]);
+export const CONTACT_LOOKS: ReadonlySet<string> = new Set(["infopanel", "promohero", "promolist", "promoband", "estcard", "estprice", "estcare", "medgrid", "medchart", "mednotice", "medclean", "medmodel", "medface", "medframe", "medprofile"]);
 /** 의료 업종군(병원·한의원·치과) 디자인 (2026-11-20 P-029). medclean(사물 화보)은 2026-12-04 대표 "한의원 견본 저거는 빼버려"로 고르는 목록에서 뺌 (예전 디자인 다시 열기용으로만 남음) */
-export const MEDICAL_LOOKS = ["medgrid", "medchart", "mednotice", "medclean", "medmodel", "medprofile"] as const satisfies readonly FullLook[];
+export const MEDICAL_LOOKS = ["medgrid", "medchart", "mednotice", "medclean", "medmodel", "medface", "medframe", "medprofile"] as const satisfies readonly FullLook[];
+/** 시술 · 진료 홍보에만 쓰는 디자인 (얼굴에 부위를 짚는 짜임이라 휴진 · 진료 시간 안내에는 맞지 않음) */
+const TREATMENT_LOOKS: ReadonlySet<string> = new Set(["medface", "medframe"]);
 /** 웹배너 디자인 틀 (P-027, 16:9 전용 · 업종 목록에는 없고 이벤트 종류로 고름 — webEvents.ts) */
 export { WEB_LOOKS, WEB_REAL_LOOKS };
 export const ALL_CUSTOMER_LOOKS = [...CUSTOMER_LOOKS, ...LEGACY_LOOKS, ...MEDICAL_LOOKS, ...EXTRA_LOOKS, ...WEB_LOOKS, ...WEB_REAL_LOOKS] as const;
@@ -73,6 +75,8 @@ export const LOOK_INFO: Record<CustomerLook, { name: string; img: string | null 
   mednotice: { name: "달력 안내", img: null },
   medclean: { name: "사물 화보", img: null },
   medmodel: { name: "건강 인물", img: null },
+  medface: { name: "시술 포인트", img: null },
+  medframe: { name: "시술 화보", img: null },
   medprofile: { name: "의료진 프로필", img: null },
   darktable: { name: "한상 다크", img: null },
   callout: { name: "메뉴 라벨", img: null },
@@ -505,7 +509,7 @@ export const LOOK_FAMILY: Record<CustomerLook, "photo" | "type" | "graphic" | "i
   callout: "info", datebig: "info", infopanel: "info", promohero: "photo", promolist: "info", promoband: "graphic",
   estcard: "info", estface: "photo", estprice: "info", eststill: "graphic", estcare: "photo", estquiet: "type",
   wbside: "graphic", wbcenter: "graphic", wbsplit: "photo", wbsale: "type", wbweek: "photo", wbdeliver: "photo", wbmotif: "graphic", wbphoto: "photo", wbcircle: "photo", wbglow: "type", wbbridge: "type",
-  medgrid: "info", medchart: "info", mednotice: "info", medclean: "info", medmodel: "photo", medprofile: "photo",
+  medgrid: "info", medchart: "info", mednotice: "info", medclean: "info", medmodel: "photo", medface: "photo", medframe: "photo", medprofile: "photo",
 };
 /**
  * 두 시안 합치기에서 바탕(A)으로 쓸 수 있는 디자인 (P-024, 2026-11-29 대표 "추천대로 합치기도 진행해", 약속 docs/agents/round1/P-024-merge.md).
@@ -558,7 +562,7 @@ export const INDUSTRY_PREFER: Partial<Record<IndustryId, readonly CustomerLook[]
  */
 export function lookChoices(industry: IndustryId | "", situation?: Pick<Situation, "hero">, size?: string): CustomerLook[] {
   // 업종별 디자인 규칙 (2026-11-22): 업종마다 정해 둔 목록, 없으면 기본
-  const all: CustomerLook[] = familyOf(industry) !== "medical" ? [...((industry && INDUSTRY_LOOKS[industry]) || BASE_LOOKS)] : MEDICAL_LOOKS.filter((l) => l !== "medclean" && (l !== "medprofile" || situation?.hero === "person"));
+  const all: CustomerLook[] = familyOf(industry) !== "medical" ? [...((industry && INDUSTRY_LOOKS[industry]) || BASE_LOOKS)] : MEDICAL_LOOKS.filter((l) => l !== "medclean" && (l !== "medprofile" || situation?.hero === "person") && !(TREATMENT_LOOKS.has(l) && situation && situation.hero !== "product"));
   return isWideSize(size) ? all.filter((l) => !WIDE_AVOID.has(l)) : all;
 }
 
@@ -622,7 +626,7 @@ export function moodOf(looks: readonly CustomerLook[], industry: IndustryId | ""
 }
 
 /** 의료 업종군에서 상황을 안 골랐을 때 그리는 넷 */
-const MEDICAL_DEFAULT: Pick<Situation, "looks"> = { looks: ["mednotice", "medmodel", "medchart", "medgrid"] };
+const MEDICAL_DEFAULT: Pick<Situation, "looks"> = { looks: ["medface", "medchart", "medframe", "medmodel"] };
 /**
  * 주문서 값으로 장마다 디자인 정하기 (2026-11-20 P-029): 고른 디자인 중 이 업종군에서 쓸 수 있는 것만,
  * 안 고르면 상황의 넷, 상황도 없으면 업종군 기본(의료면 MEDICAL_DEFAULT).

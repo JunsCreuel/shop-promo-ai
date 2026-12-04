@@ -122,7 +122,9 @@ const TABLE: Record<IndustryId, Row[]> = {
     ["move", "오픈·이전 안내", "number", ["block", "sticker", "studio", "serif"], "open"],
   ],
   // 의료 업종군 = 의료 디자인만 (2026-11-20 P-029 사용자 "병원·약국은 아예 다른 분야")
+  // 2026-12-04 대표 "병원에서 주차안내를 위해 포스터를 돌릴까 · 병원 마케팅 담당자라 생각하고": 시술 · 진료 홍보가 먼저
   clinic: [
+    ["treatment", "시술·진료 홍보", "product", ["medface", "medchart", "medframe", "medmodel"], "event"],
     ["condition", "질환·증상 안내", "info", ["medchart", "medgrid", "medmodel", "mednotice"], "event"],
     ["hours", "진료 과목·시간 안내", "info", ["medgrid", "medmodel", "medchart", "mednotice"], "price"],
     ["staff", "새 원장·의료진 소개", "person", ["medprofile", "medmodel", "medchart", "medgrid"], "open"],
@@ -203,6 +205,7 @@ export const SITUATIONS: readonly Situation[] = (Object.keys(TABLE) as IndustryI
 /**
  * 손님에게 닫은 상황 (표·칸은 그대로 두고 고르는 목록에서만 뺌, 예전 디자인 다시 열기는 그대로).
  * 병원: 개원 · 건강검진 · 예방접종은 2026-12-04 대표 "2번 진행해"로 엶 (예전 2026-11-22 결정은 진료 시간·휴진·의료진·오시는 길만). 질환·증상 안내는 효과 문구 위험이라 닫음.
+ * 오시는 길·주차 안내는 2026-12-04 대표 "병원에서 주차안내를 위해 포스터를 돌릴까"로 닫음 (시술·진료 홍보를 엶).
  */
 export const CLOSED_SITUATIONS: ReadonlySet<string> = new Set(["clinic-condition"]);
 /** 그 업종에서 손님이 고르는 상황 (닫은 상황 뺌) */
@@ -271,6 +274,9 @@ const X = {
   reopen: { key: "reopen", label: "다시 여는 날", placeholder: "예) 12월 27일(토)", date: true },
   reason: { key: "reason", label: "사유", placeholder: "예) 내부 공사" },
   condition: { key: "condition", label: "질환·증상 이름", placeholder: "예) 역류성 식도염", required: true },
+  treatment: { key: "treatment", label: "시술·진료 이름", placeholder: "예) 초음파 리프팅", required: true },
+  areas: { key: "areas", label: "부위·특징 (줄마다 하나, 3개까지)", placeholder: "예) 눈가\n볼\n턱선", lines: 3 },
+  caution: { key: "caution", label: "부작용 안내", placeholder: "예) 붉어짐 · 붓기가 나타날 수 있음", required: true },
   symptoms: { key: "symptoms", label: "증상 (줄마다 하나, 3개까지)", placeholder: "예) 속쓰림\n신물이 올라옴\n잦은 트림", lines: 3 },
   dept: { key: "dept", label: "진료 과목", placeholder: "예) 내과 · 위내시경" },
   hours: { key: "hours", label: "진료 시간", placeholder: "예) 평일 9:00~18:00\n토 9:00~13:00", lines: 3 },
@@ -301,6 +307,8 @@ const X = {
 const FORMS: Record<string, (i: IndustryId) => Partial<SituationForm>> = {
   staff: (i) => ({ menus: null, offer: false, extras: [X.name, X.career, { ...X.best, label: BEST_LABEL[i] ?? X.best.label }] }),
   holiday: (i) => ({ menus: null, offer: false, extras: [i === "clinic" ? { ...X.off, label: "휴진 날" } : X.off, X.reopen, X.reason] }),
+  // 부작용 안내는 필수: 의료광고는 심각한 부작용 같은 중요한 정보를 빼면 안 됨
+  treatment: () => ({ menus: null, offer: false, extras: [X.treatment, X.areas, X.caution] }),
   condition: () => ({ menus: null, offer: false, extras: [X.condition, X.symptoms, X.dept] }),
   // 2026-11-20 병원 시험: 진료 시간이 맡기기에서 빠져 포스터에 시간이 없었음 → 상황의 핵심 정보는 필수
   hours: () => ({ menus: null, offer: false, extras: [{ ...X.dept, required: true }, { ...X.hours, required: true }] }),
@@ -374,11 +382,11 @@ export function situationText(sit: Situation | undefined, form: SituationForm, e
   for (const x of form.extras) {
     const vals = (extra[x.key] ?? "").split(x.key === "tips" ? /\r?\n|,\s*/ : /\r?\n/).map((l) => l.trim()).filter(Boolean);
     if (!vals.length) continue;
-    if (x.key === "condition") {
-      label = `${vals[0]} 진료`;
+    if (x.key === "condition" || x.key === "treatment") {
+      label = x.key === "treatment" ? vals[0] : `${vals[0]} 진료`;
       continue;
     }
-    for (const v of x.lines ? vals : [vals.join(" ")]) {
+    for (const v of x.lines ? vals.slice(0, x.key === "areas" ? 3 : undefined) : [vals.join(" ")]) {
       points.push((FORMAT[x.key]?.(v, sit) ?? v).slice(0, SITUATION_POINT_MAX));
       values.push(v.slice(0, SITUATION_POINT_MAX));
     }
@@ -476,18 +484,18 @@ const MONTHLY: Partial<Record<IndustryId, Pick[][]>> = {
   ],
   // 2026-12-04 병원 열림
   clinic: [
-    [["holiday", "설 연휴 휴진"], ["hours", "새해 진료 시간"]],
-    [["holiday", "설 연휴 휴진"], ["parking", "오시는 길"]],
-    [["holiday", "삼일절 휴진"], ["staff", "새 의료진"]],
-    [["checkup", "봄 건강검진"], ["hours", "봄 진료 시간"]],
-    [["holiday", "어린이날 휴진"], ["hours", "진료 시간"]],
-    [["holiday", "현충일 휴진"], ["hours", "여름 진료 시간"]],
-    [["holiday", "여름휴가 휴진"], ["hours", "여름 진료 시간"]],
-    [["holiday", "여름휴가 휴진"], ["staff", "새 의료진"]],
-    [["holiday", "추석 연휴 휴진"], ["hours", "가을 진료 시간"]],
-    [["vaccine", "독감 예방접종"], ["holiday", "개천절 휴진"]],
-    [["vaccine", "독감 예방접종"], ["hours", "겨울 진료 시간"]],
-    [["holiday", "연말 휴진"], ["checkup", "연말 건강검진"]],
+    [["treatment", "새해 시술"], ["holiday", "설 연휴 휴진"]],
+    [["treatment", "봄맞이 시술"], ["holiday", "설 연휴 휴진"]],
+    [["treatment", "봄 시술"], ["staff", "새 의료진"]],
+    [["treatment", "봄 시술"], ["checkup", "봄 건강검진"]],
+    [["treatment", "초여름 시술"], ["holiday", "어린이날 휴진"]],
+    [["treatment", "여름 시술"], ["holiday", "현충일 휴진"]],
+    [["treatment", "여름 시술"], ["holiday", "여름휴가 휴진"]],
+    [["treatment", "늦여름 시술"], ["holiday", "여름휴가 휴진"]],
+    [["treatment", "가을 시술"], ["holiday", "추석 연휴 휴진"]],
+    [["treatment", "가을 시술"], ["vaccine", "독감 예방접종"]],
+    [["treatment", "겨울 시술"], ["vaccine", "독감 예방접종"]],
+    [["treatment", "겨울 시술"], ["holiday", "연말 휴진"]],
   ],
   // 2026-11-24 헬스 열림: 새해·여름 전·연말이 회원권 성수기
   fitness: [
