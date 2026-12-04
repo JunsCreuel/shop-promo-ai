@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import type { DraftAspect, DraftInput } from "@/components/admin/fullDraft";
 import { pingFunnel } from "@/components/funnel/ping";
 import { useSaveFiles } from "@/components/ui/saveFiles";
@@ -15,6 +16,7 @@ import { placeBoxClass } from "./agent/webFlow";
 import { SET_SIZE, extraSetLooks } from "./extraSet";
 import { swapField } from "@/components/banner-editor/pieceText";
 import { TALK_KEEP, type TalkLine } from "./agent/agentTalk";
+import { OwnerLine } from "./agent/TalkLines";
 import { nextOffer } from "./agent/nextOffer";
 import { actionable, nextLines, planReply, type ResultKind, type ResultPlan } from "./agent/resultPlan";
 import { ResultSteps } from "./ResultSteps";
@@ -105,7 +107,7 @@ const PRINT_NAME = "인쇄용 고화질";
 
 const ASPECT_CLASS: Record<DraftAspect, string> = { "1:1": "aspect-square", "4:5": "aspect-[4/5]", "3:4": "aspect-[3/4]", "16:9": "aspect-video", "9:16": "aspect-[9/16]" };
 
-export function FullResults({ job, saved, unlimited = false, onCredits, onSaved, onProgress }: { job: FullJob; saved?: (string | null)[]; /** 관리자 (세지 않음 → 버튼에 "사용"을 붙이지 않음) */ unlimited?: boolean; onCredits?: (credits: number | null) => void; onSaved?: (designId: string) => void; onProgress?: (states: ("loading" | "done" | "error")[]) => void }) {
+export function FullResults({ job, saved, unlimited = false, talkHost = null, onCredits, onSaved, onProgress }: { job: FullJob; saved?: (string | null)[]; /** 관리자 (세지 않음 → 버튼에 "사용"을 붙이지 않음) */ unlimited?: boolean; /** 수정 대화를 놓을 자리 (넓은 화면 왼쪽 칸 — 만들기 대화가 이어지는 곳). 없으면 시안 아래 */ talkHost?: HTMLElement | null; onCredits?: (credits: number | null) => void; onSaved?: (designId: string) => void; onProgress?: (states: ("loading" | "done" | "error")[]) => void }) {
   // 다시 열었으면 저장된 그림 그대로 (그리지 않음), 새로 만들면 처음 칸만 "제작 중" (③ 4장짜리는 2칸)
   // 합친 칸(P-024)은 처음 칸들 뒤에 붙고 "2개 더"의 wait 와 상관없다 — 보여 준 칸 수는 처음 칸들만 센다
   const [base] = useState(() => job.looks.filter((_, i) => !job.merged?.[i]).length);
@@ -182,12 +184,14 @@ export function FullResults({ job, saved, unlimited = false, onCredits, onSaved,
   const [editMsg, setEditMsg] = useState<string | null>(null);
   const [now] = useState(() => Date.now());
   // 수정 = 글자 고치기 · 말로 고치기 (2026-12-02 대표)
-  const [fix, setFix] = useState<"text" | "talk" | null>(null);
+  const [fix, setFix] = useState(false);
   const [fixLines, setFixLines] = useState<string[]>([]);
   const [talk, setTalk] = useState("");
   // 디테일 수정 = PROMO 와 대화 (대화 에이전트 2단계, 2026-12-03 대표 "에이전트 고도화"): 말 → PROMO 가 할 일을 카드로 → 손님이 버튼(비용 표시)을 눌러야 그림
   const [chat, setChat] = useState<ChatEntry[]>([]);
   const [asking, setAsking] = useState(false);
+  const talkRef = useRef<HTMLTextAreaElement>(null);
+  const talkEnd = useRef<HTMLDivElement>(null);
   // 칸마다 다른 크기 결과. 저장(persist)은 서버 저장 주소만 (sizesRef), 화면은 방금 받은 그림도 (sizeView)
   const sizesRef = useRef<(Record<string, string> | null)[]>(job.sizes ? [...job.sizes] : []);
   const [sizeView, setSizeView] = useState<(Record<string, string> | null)[]>(() => [...(job.sizes ?? [])]);
@@ -460,7 +464,7 @@ export function FullResults({ job, saved, unlimited = false, onCredits, onSaved,
     if (!said || asking || !s) return;
     setTalk("");
     setAsking(true);
-    const history = chat.filter((x) => x.slot === i).flatMap((x): TalkLine[] => [...(x.owner ? [{ who: "owner" as const, text: x.owner.slice(0, 400) }] : []), { who: "promo", text: x.reply }]).slice(-TALK_KEEP);
+    const history = chat.flatMap((x): TalkLine[] => [...(x.owner ? [{ who: "owner" as const, text: x.owner.slice(0, 400) }] : []), { who: "promo", text: x.reply }]).slice(-TALK_KEEP);
     let plan: ResultPlan | null = null;
     try {
       const res = await fetch("/api/auto/result-talk", {
@@ -484,6 +488,8 @@ export function FullResults({ job, saved, unlimited = false, onCredits, onSaved,
     const s = slotsRef.current[e.slot];
     if (!p || !s || s.status === "loading") return;
     setChat((v) => v.map((x) => (x === e ? { ...x, done: true } : x)));
+    setPicked(e.slot);
+    if (!talkHost) goStep(0);
     act(e.slot, p);
   }
   function act(i: number, p: ResultPlan) {
@@ -551,6 +557,14 @@ export function FullResults({ job, saved, unlimited = false, onCredits, onSaved,
     }
   }
 
+  // 보낸 말 · 답이 보이게 (그림이 끝난 뒤 PROMO 가 먼저 하는 말은 휴대폰에서 시안을 밀어내지 않게 그대로)
+  const lastOwner = chat[chat.length - 1]?.owner;
+  useEffect(() => {
+    if (!asking && !(chat.length && (lastOwner || talkHost))) return;
+    const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    talkEnd.current?.scrollIntoView({ behavior: reduce ? "auto" : "smooth", block: "center" });
+  }, [asking, chat.length, lastOwner, talkHost]);
+
   // 크게 보는 칸 = 고른 칸, 없으면 첫 완성 칸, 그것도 없으면 처음 그리는 칸 (P-013 ⑤ 결과 화면 6-3: 큰 그림이 먼저)
   const firstDrawn = slots.findIndex((x) => x.status !== "wait");
   const view = picked ?? done[0] ?? (firstDrawn >= 0 ? firstDrawn : null);
@@ -589,8 +603,67 @@ export function FullResults({ job, saved, unlimited = false, onCredits, onSaved,
   const hqFile = view !== null && hqFiles[view] && hqFiles[view].of === (edited[view] ?? slots[view]?.image) ? hqFiles[view].url : null;
   const offerOn = offer && !busy && !working ? offer : null;
 
+  /** 디테일 수정 = PROMO 와 대화 (대화 에이전트 2단계): 말 → 답 + 할 일 카드 → 버튼(비용 표시)을 눌러야 그림. 만들기 대화에서 이어진다 */
+  const thread = (chat.length > 0 || asking) && (
+    <div className="space-y-4">
+      {chat.length > 0 && (
+        <ul className="space-y-4" aria-label="디테일 수정 대화">
+          {chat.map((e, k) => (
+            <li key={k} className="space-y-3">
+              {e.owner && <OwnerLine text={e.owner} />}
+              <p className="max-w-[90%] whitespace-pre-line break-keep text-base leading-relaxed text-ink">{e.reply}</p>
+              {k === chat.length - 1 && e.plan && !e.done && <PlanCard plan={e.plan} label={planLabel(e.plan)} locked={planLocked(e.plan)} buy={trial} disabled={busy || asking || working !== null} onRun={() => runPlan(e)} />}
+            </li>
+          ))}
+        </ul>
+      )}
+      {(asking || (busy && chat[chat.length - 1]?.done)) && (
+        <p className="flex items-center gap-2 text-sm text-muted" role="status">
+          <span className="inline-block h-4 w-4 animate-spin rounded-full border-2 border-line border-t-brand-500" aria-hidden />
+          {asking ? "확인하고 있어요" : "수정하고 있어요"}
+        </p>
+      )}
+      <div ref={talkEnd} aria-hidden />
+    </div>
+  );
+  const composer = view !== null && (
+    <div className="flex min-w-0 flex-1 items-end rounded-btn border border-line bg-white focus-within:border-ink">
+      <textarea
+        ref={talkRef}
+        className="block max-h-32 min-h-[46px] min-w-0 flex-1 resize-none bg-transparent py-[11px] pl-3 text-base leading-normal text-ink outline-none [field-sizing:content] placeholder:text-faint"
+        value={talk}
+        maxLength={400}
+        rows={1}
+        onChange={(e) => setTalk(e.target.value)}
+        onKeyDown={(e) => {
+          // 한글 조합 중 Enter 는 글자 확정. PC 는 Enter = 보내기 (Shift+Enter 줄바꿈), 휴대폰은 Enter = 줄바꿈
+          if (e.key !== "Enter" || e.shiftKey || e.nativeEvent.isComposing || !window.matchMedia("(pointer: fine)").matches) return;
+          e.preventDefault();
+          void ask(view);
+        }}
+        placeholder="예) 배경을 밝게"
+        aria-label="수정 요청"
+        style={{ outline: "none" }}
+      />
+      <button type="button" onClick={() => void ask(view)} disabled={asking || !talk.trim()} aria-label="보내기" className="press mb-[5px] mr-[5px] inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-ink text-white hover:bg-body disabled:cursor-not-allowed disabled:bg-line">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+          <path d="M12 19V5M5 12l7-7 7 7" />
+        </svg>
+      </button>
+    </div>
+  );
+
   return (
     <div className="space-y-5">
+      {talkHost &&
+        (ready || chat.length > 0) &&
+        createPortal(
+          <>
+            <div className="px-6 pb-6">{thread || <p className="font-display text-xl font-bold leading-snug text-ink">수정할 부분이 있나요?</p>}</div>
+            <div className="sticky bottom-0 mt-auto flex border-t border-line-soft bg-white px-6 py-4">{composer}</div>
+          </>,
+          talkHost,
+        )}
       <ResultSteps stage={stage} onGo={goStep} />
       {/* 결과물 무대 (DESIGN.md: subtle 위 종이 처리 · 기울이지 않음). 큰 그림 → 작은 시안 줄 */}
       <div ref={stageRef} className="scroll-mt-20 rounded-panel bg-subtle p-4 sm:p-6">
@@ -718,26 +791,33 @@ export function FullResults({ job, saved, unlimited = false, onCredits, onSaved,
           */}
           {ready && view !== null && (
             <div className="flex flex-wrap gap-2">
-              {(["text", "talk"] as const).map((k) => (
-                <button
-                  key={k}
-                  type="button"
-                  onClick={() => {
-                    countView(view);
-                    setFix((f) => (f === k ? null : k));
-                    if (k === "text") setFixLines([...(drawnTexts.current[view] ?? [])]);
-                  }}
-                  aria-expanded={fix === k}
-                  disabled={busy || trial}
-                  className={`press inline-flex h-12 flex-1 items-center justify-center rounded-btn border px-4 text-base font-semibold sm:flex-none ${fix === k ? "border-ink bg-subtle text-ink" : "border-line bg-white text-ink hover:bg-subtle"} disabled:text-muted`}
-                >
-                  {k === "text" ? "문구 수정" : "디테일 수정"}
-                  {trial ? " · 유료 전용" : ""}
-                </button>
-              ))}
+              <button
+                type="button"
+                onClick={() => {
+                  countView(view);
+                  setFix((f) => !f);
+                  setFixLines([...(drawnTexts.current[view] ?? [])]);
+                }}
+                aria-expanded={fix}
+                disabled={busy || trial}
+                className={`press inline-flex h-12 flex-1 items-center justify-center rounded-btn border px-4 text-base font-semibold sm:flex-none ${fix ? "border-ink bg-subtle text-ink" : "border-line bg-white text-ink hover:bg-subtle"} disabled:text-muted`}
+              >
+                {`문구 수정${trial ? " · 유료 전용" : ""}`}
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  countView(view);
+                  setFix(false);
+                  talkRef.current?.focus();
+                }}
+                className="press inline-flex h-12 flex-1 items-center justify-center rounded-btn border border-line bg-white px-4 text-base font-semibold text-ink hover:bg-subtle sm:flex-none"
+              >
+                디테일 수정
+              </button>
             </div>
           )}
-          {ready && view !== null && fix === "text" && (
+          {ready && view !== null && fix && (
             <div className="space-y-2 rounded-card border border-line bg-white p-4">
               {fixLines.map((t, k) => (
                 <div key={k} className="flex gap-2">
@@ -760,7 +840,7 @@ export function FullResults({ job, saved, unlimited = false, onCredits, onSaved,
                   const before = drawnTexts.current[view] ?? next;
                   // 줄 수가 같으면 같은 자리 줄끼리 짝지어 가격 · 가게 이름 칸도 바꾼다 (글자 검사가 예전 가격을 찾지 않게)
                   const swaps = before.length === next.length ? before.flatMap((b, k) => (b !== next[k] ? [{ old: b, now: next[k] }] : [])) : [];
-                  setFix(null);
+                  setFix(false);
                   void draw(view, sel.look, false, false, true, { texts: before, next, swaps });
                 }}
                 className="press h-12 w-full rounded-btn bg-ink text-base font-semibold text-white disabled:bg-line"
@@ -769,52 +849,7 @@ export function FullResults({ job, saved, unlimited = false, onCredits, onSaved,
               </button>
             </div>
           )}
-          {/* 디테일 수정 = PROMO 와 대화 (대화 에이전트 2단계): 말 → 답 + 할 일 카드 → 버튼(비용 표시)을 눌러야 그림. 그 시안에서 주고받은 말만 */}
-          {ready && view !== null && fix === "talk" && (
-            <div className="space-y-3 rounded-card border border-line bg-white p-4">
-              {chat.some((x) => x.slot === view) && (
-                <ul className="space-y-4" aria-label="디테일 수정 대화">
-                  {chat
-                    .filter((x) => x.slot === view)
-                    .map((e, k, all) => (
-                      <li key={k} className="space-y-2">
-                        {e.owner && (
-                          <div className="flex justify-end">
-                            <p className="max-w-[85%] whitespace-pre-line break-keep rounded-card bg-subtle px-3 py-2 text-base text-ink">{e.owner}</p>
-                          </div>
-                        )}
-                        <p className="max-w-[90%] whitespace-pre-line break-keep text-base leading-relaxed text-ink">{e.reply}</p>
-                        {k === all.length - 1 && e.plan && !e.done && <PlanCard plan={e.plan} label={planLabel(e.plan)} locked={planLocked(e.plan)} disabled={busy || asking || working !== null} onRun={() => runPlan(e)} />}
-                      </li>
-                    ))}
-                </ul>
-              )}
-              {asking && <p className="text-sm text-muted">PROMO가 읽는 중</p>}
-              <div className="flex items-end gap-2 rounded-btn border border-line focus-within:border-ink">
-                <textarea
-                  className="block max-h-40 min-h-12 min-w-0 flex-1 resize-none bg-transparent py-3 pl-3 text-base leading-relaxed text-ink outline-none [field-sizing:content] placeholder:text-faint"
-                  value={talk}
-                  maxLength={400}
-                  rows={2}
-                  onChange={(e) => setTalk(e.target.value)}
-                  onKeyDown={(e) => {
-                    // 한글 조합 중 Enter 는 글자 확정. PC 는 Enter = 보내기 (Shift+Enter 줄바꿈), 휴대폰은 Enter = 줄바꿈
-                    if (e.key !== "Enter" || e.shiftKey || e.nativeEvent.isComposing || !window.matchMedia("(pointer: fine)").matches) return;
-                    e.preventDefault();
-                    void ask(view);
-                  }}
-                  placeholder="예) 배경 톤을 밝게, 가격 글씨를 크게"
-                  aria-label="수정 요청"
-                  style={{ outline: "none" }}
-                />
-                <button type="button" onClick={() => void ask(view)} disabled={asking || !talk.trim()} aria-label="보내기" className="press mb-1.5 mr-1.5 inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-ink text-white hover:bg-body disabled:cursor-not-allowed disabled:bg-line">
-                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
-                    <path d="M12 19V5M5 12l7-7 7 7" />
-                  </svg>
-                </button>
-              </div>
-            </div>
-          )}
+          {!talkHost && thread}
           {working && <p className="text-sm text-muted">{`${working} 작업 중…`}</p>}
           {editMsg && (
             <p className="text-sm text-danger" role="alert">
@@ -875,13 +910,14 @@ export function FullResults({ job, saved, unlimited = false, onCredits, onSaved,
             />
           )}
           {retry}
+          {!talkHost && composer}
           <button
             type="button"
             onClick={() => {
               countView(view);
               void download(view);
             }}
-            className={`press inline-flex h-12 flex-1 items-center justify-center rounded-btn px-6 text-base font-semibold md:flex-none ${pair && !trial ? "border border-line bg-white text-ink hover:bg-subtle" : "bg-brand-700 text-white hover:bg-brand-800 active:bg-brand-900"}`}>
+            className={`press inline-flex h-12 ${talkHost ? "flex-1 md:flex-none" : "shrink-0 self-end"} items-center justify-center rounded-btn px-6 text-base font-semibold ${pair && !trial ? "border border-line bg-white text-ink hover:bg-subtle" : "bg-brand-700 text-white hover:bg-brand-800 active:bg-brand-900"}`}>
             다운로드
           </button>
         </div>
@@ -916,7 +952,7 @@ function OfferBar({ ask, label, locked, onRun, onSkip }: { ask: string; label: s
 }
 
 /** 디테일 수정 대화의 할 일 카드: 바꿀 줄 · 더할 줄 · 모양 지시를 보이고 버튼 하나 (주황은 다운로드라 검정) */
-function PlanCard({ plan, label, locked, disabled, onRun }: { plan: ResultPlan; label: string; locked: string | null; disabled: boolean; onRun: () => void }) {
+function PlanCard({ plan, label, locked, buy, disabled, onRun }: { plan: ResultPlan; label: string; locked: string | null; /** 잠긴 까닭이 무료 체험이면 요금제로 */ buy: boolean; disabled: boolean; onRun: () => void }) {
   const rows = plan.kind === "edit" ? [...plan.changes.map((c) => (c.to ? `${c.from} → ${c.to}` : `${c.from} 빼기`)), ...plan.add.map((a) => `+ ${a}`), ...(plan.instruction ? [plan.instruction] : [])] : [];
   return (
     <div className="space-y-3 rounded-card border border-line bg-white p-3">
@@ -929,7 +965,11 @@ function PlanCard({ plan, label, locked, disabled, onRun }: { plan: ResultPlan; 
           ))}
         </ul>
       )}
-      {locked ? (
+      {locked && buy ? (
+        <Link href="/pricing" className="press inline-flex h-12 w-full items-center justify-center break-keep rounded-btn border border-line bg-white px-4 text-center text-base font-semibold text-ink hover:bg-subtle">
+          {locked}
+        </Link>
+      ) : locked ? (
         <p className="text-sm text-muted">{locked}</p>
       ) : (
         <button type="button" onClick={onRun} disabled={disabled} className="press h-12 w-full rounded-btn bg-ink text-base font-semibold text-white disabled:bg-line">

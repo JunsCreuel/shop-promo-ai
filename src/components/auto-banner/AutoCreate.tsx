@@ -36,6 +36,9 @@ import { makeSteps, type PhotoSetState, type SlotState } from "./makeSteps";
 import { FullResults, type FullJob } from "./FullResults";
 import { DesignPanel } from "./agent/DesignPanel";
 import { OrderSummary } from "./agent/OrderSummary";
+import { TalkLines } from "./agent/TalkLines";
+import { useWide } from "./agent/useWide";
+import type { TalkLine } from "./agent/agentTalk";
 import { UNDERSTAND_OPEN } from "./agent/understandCheck";
 import { accountOf, makeUseLabel, remainLabel, usedTail, type Account } from "./usage";
 import { TRIAL_LOCK_LABEL, trialLocked } from "@/lib/credits/trialLock";
@@ -626,6 +629,11 @@ export default function AutoCreate({ initialName = "", initialIndustry = "", per
   const generating = ai.status === "loading" || research?.status === "loading" || result?.status === "loading" || result?.photoStatus === "loading";
   const resultRef = useRef<HTMLElement>(null);
   const topRef = useRef<HTMLDivElement>(null);
+  // 만들기 대화를 결과 화면까지 잇는다 (한 줄이면 끝까지, 2026-12-04 대표): 주고받은 말 + 넓은 화면 왼쪽 칸에서 이어지는 수정 대화 자리
+  const [said, setSaid] = useState<TalkLine[]>([]);
+  const [talkHost, setTalkHost] = useState<HTMLDivElement | null>(null);
+  const wide = useWide();
+  const progressRef = useRef<HTMLDivElement>(null);
 
   /**
    * 로그인 전 (P-013 ①, 2026-11-26 대표 승인 P-012 ③): 1·2단계는 로그인 없이 적고, 서버(분석·그림·사진 읽기)가 필요한 버튼에서 로그인으로.
@@ -1145,6 +1153,8 @@ export default function AutoCreate({ initialName = "", initialIndustry = "", per
   // 화면이 바뀌면 맨 위부터 (휴대폰은 창 전체가, 태블릿은 오른쪽 칸이 스크롤된다)
   useEffect(() => {
     topRef.current?.scrollIntoView({ block: "start" });
+    // 대화가 길면 작업 단계가 화면 밖에 있다 → 보이게만
+    progressRef.current?.scrollIntoView({ block: "nearest" });
   }, [onResult]);
   // 손님 화면 단위 = 이용 횟수 (2026-11-25 팀장 결정, P-003 7장): 남은 양 · 만들기 옆 · 버튼 꼬리
   const account = accountOf(initialCredits);
@@ -1272,7 +1282,10 @@ export default function AutoCreate({ initialName = "", initialIndustry = "", per
             filling={fill.busy}
             fillMsg={fill.msg}
             options={optionsPanel}
-            onSubmit={submit}
+            onSubmit={(lines) => {
+              if (lines) setSaid(lines);
+              submit();
+            }}
             busy={generating}
             missing={missing}
             personal={mode === "personal"}
@@ -1319,8 +1332,8 @@ export default function AutoCreate({ initialName = "", initialIndustry = "", per
   return (
     <div key="result" ref={topRef} className="lg:h-full lg:overflow-y-auto xl:flex xl:overflow-hidden">
       {/* P-020 B · P-019 ③ (대표 문서 3 "결과물을 작업 화면 안에 — 왼쪽 작은 설정 · 가운데 큰 시안"): 넓은 화면 = 왼쪽 좁은 칸(적은 내용 · 만드는 과정) + 오른쪽 넓은 작업 칸(시안). 휴대폰은 위아래 한 줄 */}
-      <div className="xl:h-full xl:w-[400px] xl:shrink-0 xl:overflow-y-auto xl:border-r xl:border-line-soft 2xl:w-[440px]">
-        <div className="mx-auto max-w-[880px] space-y-8 px-5 pt-6 xl:space-y-6 xl:px-6 xl:pb-10 xl:pt-8">
+      <div className="xl:flex xl:h-full xl:w-[400px] xl:shrink-0 xl:flex-col xl:overflow-y-auto xl:border-r xl:border-line-soft 2xl:w-[440px]">
+        <div className="mx-auto w-full max-w-[880px] space-y-8 px-5 pt-6 xl:shrink-0 xl:space-y-6 xl:px-6 xl:pb-6 xl:pt-8">
           <div className="flex items-center justify-between gap-3">
             <button type="button" onClick={() => setStep("form")} className="press -ml-2 inline-flex h-10 items-center gap-1 rounded-btn pl-1 pr-3 text-sm font-semibold text-body hover:bg-subtle hover:text-ink">
               <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
@@ -1331,6 +1344,7 @@ export default function AutoCreate({ initialName = "", initialIndustry = "", per
             {credit}
           </div>
           {outOfCredits}
+          <TalkLines lines={said} />
           <div className="hidden xl:block">
             <OrderSummary brief={brief} shopName={shop.name} size={opt.sizes[0] ?? "xbanner"} personal={mode === "personal"} />
           </div>
@@ -1345,6 +1359,7 @@ export default function AutoCreate({ initialName = "", initialIndustry = "", per
             </div>
           )}
           {make && (
+            <div ref={progressRef} className="scroll-mb-24">
             <MakeProgress
               summary={make.summary}
               startedAt={make.at}
@@ -1363,8 +1378,11 @@ export default function AutoCreate({ initialName = "", initialIndustry = "", per
                 slots: fullJob ? fullJob.looks.slice(0, Math.max(firstShown(fullJob.looks.length), slotStates?.length ?? 0)).map((look, i) => ({ name: LOOK_INFO[look].name, state: slotStates?.[i] ?? "loading" })) : null,
               })}
             />
+            </div>
           )}
         </div>
+        {/* 시안이 나온 뒤 수정 대화가 여기서 이어진다 (FullResults 가 채움, 휴대폰은 시안 아래) */}
+        <div ref={setTalkHost} className="hidden xl:flex xl:flex-1 xl:flex-col" />
       </div>
       <div className="xl:h-full xl:min-w-0 xl:flex-1 xl:overflow-y-auto">
         <div className="mx-auto max-w-[880px] space-y-8 px-5 pb-24 pt-8">
@@ -1397,6 +1415,7 @@ export default function AutoCreate({ initialName = "", initialIndustry = "", per
                 job={fullJob}
                 saved={fullSaved}
                 unlimited={Boolean(initialCredits?.unlimited)}
+                talkHost={wide ? talkHost : null}
                 onCredits={(c) => setCredits({ balance: c, out: false })}
                 onSaved={(id) => setSavedId(id)}
                 onProgress={(st) => {

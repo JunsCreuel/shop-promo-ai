@@ -65,7 +65,8 @@ type Props = {
   fillMsg: string | null;
   /** 예전 엔진 상품(전단지)의 세부 설정 (OptionsPanel) — 디자인 칩 자리에 (6장 질문 4) */
   options: ReactNode;
-  onSubmit: () => void;
+  /** said = 이 대화에서 주고받은 말 (결과 화면에서 이어 보임) */
+  onSubmit: (said?: TalkLine[]) => void;
   busy: boolean;
   missing: string[];
   /** 만들기로 무엇이 한 번 줄어드는지 ("새 홍보물 1건 사용", 관리자 null) */
@@ -458,6 +459,8 @@ export function CreateChat(p: Props) {
     if (!plan) return;
     const r = autoResult(plan, answers, auto.facts);
     if (auto.request) setFirstWords(auto.request);
+    // 손님이 말한 값으로 채운 글이라 예시와 같아도 "바꿀 낱말"로 짚지 않는다 ("크리스마스 케이크 예약"이 만들기를 막았음)
+    setNudged(true);
     p.onBrief({ content: r.content });
     stopAuto();
     // 답한 메뉴 · 가격 · 혜택을 같은 규칙으로 뒤 칸에 (글 속 낱말과 묶기 포함)
@@ -695,7 +698,7 @@ export function CreateChat(p: Props) {
       window.setTimeout(() => setNudgeOn(true), 0);
       return;
     }
-    p.onSubmit();
+    p.onSubmit(transcript());
   }
   function onKey(e: KeyboardEvent<HTMLTextAreaElement>) {
     // 한글 조합 중 Enter 는 글자 확정 (보내지 않음)
@@ -776,6 +779,24 @@ export function CreateChat(p: Props) {
       case "cond":
         return webValue(t.id);
     }
+  }
+
+  /** 결과 화면으로 넘길 대화 (PROMO 가 아는 정보로 채운 차례는 빼고, 실제로 주고받은 말만) */
+  function transcript(): TalkLine[] {
+    const out: TalkLine[] = [];
+    const add = (who: TalkLine["who"], text: string) => text.trim() && out.push({ who, text: text.trim() });
+    const addJoint = (j: Joint) => [add("promo", j.ask), add("owner", j.owner), add("promo", j.reply)];
+    for (const t of turns) {
+      if (joint?.at === t.id) addJoint(joint);
+      const a = answerOf(t);
+      const mine = Boolean(a) && !knownTurn(t);
+      if (mine && t.id !== "content") add("promo", askOf(t, state));
+      for (const e of talkFor(t.id).filter((x) => x.side)) [add("owner", e.owner), add("promo", e.reply)];
+      if (mine) add("owner", a);
+      for (const e of talkFor(t.id).filter((x) => !x.side)) add("promo", e.reply);
+    }
+    if (joint && !turns.some((t) => t.id === joint.at)) addJoint(joint);
+    return out;
   }
 
   // 디자인 칩: 그 업종 · 그 상황에서 고를 수 있는 기법 (INDUSTRY_LOOKS · INDUSTRY_AVOID 는 lookChoices 가 거름)
