@@ -521,7 +521,7 @@ describe("의료 기법", () => {
   const base = { texts: ["역류성 식도염 진료", "속쓰림", "한빛 내과의원"], art: "collage" as const, subject: "doctor consulting a patient", industry: "internal medicine clinic", aspect: "3:4" as const };
   it("한 가지 색·사람 없음, 분석의 주인공 설명(의사 등)은 쓰지 않는다", () => {
     const p = fullPrompt({ ...base, look: "medgrid", situation: { label: "질환·증상 안내", hero: "info" } });
-    expect(p).toContain("one main color over a large area");
+    expect(p).toContain("one main color plus white");
     expect(p).not.toContain("not a product ad");
     expect(p).not.toContain("doctor consulting a patient");
     expect(p).toContain("No people at all");

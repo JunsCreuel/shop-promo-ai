@@ -519,7 +519,7 @@ function freePrompt(input: FullPromptInput, look: FullLook, q: (t: string) => st
     opening,
     // 상황 이름은 넣을 글에 있을 때만 (2026-11-28: 없는데 따옴표로 넘기면 그림 AI 가 가장 큰 제목으로 찍음 — 상황 칸을 비우면 머리글이 분석 꼬리표 · C12 가 머리글을 뺌 · 사장님이 고침)
     sit && input.texts.some((t) => flat(t).includes(flat(clean(sit.label, 30)))) ? `This poster announces: ${q(clean(sit.label, 30))}.` : "",
-    ...(look === "fit" ? fitDesign(industry) : look === "studio" ? studioDesign(bigWord, q) : look === "retro" ? [...retroDesign(bigWord, q), ...TECH_COMMON] : web ? webDesign(look, input.texts, q, { photo, subject: input.subject, kind, aspect: input.aspect }) : /* 음식 카드는 음식 실사 줄 + 주문한 것만 (P-030 카드 시험 CN1: 찌개 표지에 주문에 없는 반찬 · 밥) */ card ? [...cardDesign(look, input.texts, q), ...(input.industryId === "food" ? [...foodRealLines(`${input.subject} ${input.texts.join(" ")}`), photo ? FOOD_PHOTO_ONLY : FOOD_ONLY_ORDERED] : [])] : isReferenceLook(look) ? referenceDesign(look, { aspect: input.aspect, word: bigWord || english, items: input.items ?? [], q, industry: input.industryId ?? "", gym: fitnessKind(hint) === "gym" }) : isMed(look) ? medDesign(look, { hint: `${hint} ${industry}`, variant: input.variant, photo, person }) : isTech(look) ? [...TECH_DESIGNS[look](input.aspect), ...TECH_COMMON] : (LOOK_DESIGNS[look] ?? FREE_DESIGN)),
+    ...(look === "fit" ? fitDesign(industry) : look === "studio" ? studioDesign(bigWord, q) : look === "retro" ? [...retroDesign(bigWord, q), ...TECH_COMMON] : web ? webDesign(look, input.texts, q, { photo, subject: input.subject, kind, aspect: input.aspect }) : /* 음식 카드는 음식 실사 줄 + 주문한 것만 (P-030 카드 시험 CN1: 찌개 표지에 주문에 없는 반찬 · 밥) */ card ? [...cardDesign(look, input.texts, q), ...(input.industryId === "food" ? [...foodRealLines(`${input.subject} ${input.texts.join(" ")}`), photo ? FOOD_PHOTO_ONLY : FOOD_ONLY_ORDERED] : [])] : isReferenceLook(look) ? referenceDesign(look, { aspect: input.aspect, word: bigWord || english, items: input.items ?? [], q, industry: input.industryId ?? "", gym: fitnessKind(hint) === "gym" }) : isMed(look) ? medDesign(look, { hint: `${hint} ${industry}`, situation: sit?.id, variant: input.variant, photo, person }) : isTech(look) ? [...TECH_DESIGNS[look](input.aspect), ...TECH_COMMON] : (LOOK_DESIGNS[look] ?? FREE_DESIGN)),
     web || card ? "" : (FORMAT_RULES[input.aspect] ?? ""),
     hero,
     web && photo ? WEB_PHOTO_ONLY : "",
@@ -536,7 +536,7 @@ function freePrompt(input: FullPromptInput, look: FullLook, q: (t: string) => st
     // 그림 순서: 밑그림 → 사장님 사진 → 좋아한 그림 → 표지 (fullRender srcs 와 같게)
     ...seriesLines(input.series, 2 + (input.heroPhoto ? 1 : 0) + (input.prefer?.image ? 1 : 0)),
     // 웹배너 틀은 가게 이름 서명을 다시 넣지 않는다 (P-027 시험 2026-12-01: 서명 허용으로 가게 이름이 두 번)
-    mustTextsLine(input.texts, q, !(web || card)),
+    mustTextsLine(input.texts, q, !(web || card || isMed(look))),
     priceOnceLine(price, was, q),
     NO_OWN_COPY,
     `Apart from the given texts${sectionLabels}${bigWord ? ` and the ${look === "studio" ? "background" : "English"} word ${q(bigWord)}` : ""}${english ? ` and the words ${q(english)}` : ""}, add no other words, numbers, prices, percentages, dates, logos or watermarks. ${bigWord || english ? "No other English words." : "Short English decoration words are not allowed either."}`,
