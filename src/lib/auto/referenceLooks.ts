@@ -50,7 +50,7 @@ const PANEL_HERO: Record<string, string> = {
  */
 const EST_COMMON = [
   "Style of the whole poster: a refined Korean beauty studio's print. One quiet tone with at most three colors. The headline in a large, elegant Korean serif (Myeongjo) in regular or light weight with generous letter spacing, never a heavy gothic; every other text small and orderly in a clean light gothic or the same serif. Emphasis comes from size alone: at most one accent color, on one price or one discount.",
-  "The photograph is a real editorial photograph: natural skin with visible pores and fine hair, soft directional light, never waxy, over-smoothed or 3D-rendered. No devices, needles, gloves or ampoules, no before/after comparison. If a photo of the shop's own room, work or person is given, use it as the photograph described here.",
+  "The photograph is a real editorial photograph: natural skin with visible pores and fine hair, soft directional light, never waxy, over-smoothed or 3D-rendered. Bare skin ends at the collarbone (below it a towel or plain linen covers the body); only a back during a treatment may be bare. No devices, needles, gloves or ampoules, no before/after comparison. If a photo of the shop's own room, work or person is given, use it as the photograph described here.",
   "No stickers, stamps, highlighter marks, reversed text boxes, sparkles, icons or doodles.",
 ];
 const EST_FOOTER = "At the very bottom one slim quiet line: the shop name, then the phone number and the address small, only those among the given texts (no empty icon or placeholder).";
@@ -77,7 +77,7 @@ const DESIGNS: Record<ResearchLook, (c: Ctx) => string[]> = {
   /** E3 명조 가격표 (24장) */
   estprice: (c) => [
     "Technique: serif price list on paper. The background is plain warm ivory paper (around #F5EFE5) with a very faint grain.",
-    `A ${wide(c.aspect) ? "" : "tall, narrow "}strip of about one third of the width along the right edge, from top to bottom, holds one photograph: half of a face, or a neckline and shoulder, cropped by the strip.`,
+    `A ${wide(c.aspect) ? "" : "tall, narrow "}strip of about one third of the width along the right edge, from top to bottom, holds one photograph: half of a face down to the neck, cropped by the strip.`,
     "The rest is type only. The headline at the top left, large.",
     estRows(c, "Below it the price list, one row per item with a thin hairline between rows, the name on the left and the price aligned right in slightly larger serif numerals", "Below it the info lines, one per row with a thin hairline between rows, any price aligned right in slightly larger serif numerals."),
     "Conditions and small notes come last, tiny. Text in one very dark brown; wide margins.",
