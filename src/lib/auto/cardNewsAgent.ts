@@ -107,8 +107,8 @@ const SCHEMA = obj({
   chips: { type: "array", items: s },
   mood: { type: "string", enum: MOOD_IDS },
   font: { type: "string", enum: FONT_IDS, description: "gothic = 또렷한 고딕, serif = 이야기 글 같은 부리, neo = 친근한 고딕" },
-  colors: obj({ paper: s, deep: s, accent: s, text: s }),
   refs: { type: "array", description: "느낌만 참고할 사진 번호. 없으면 빈 배열", items: { type: "integer" } },
+  colors: { ...obj({ paper: s, deep: s, accent: s, text: s }), description: "refs 가 있으면 그 그림에서 눈에 띄는 색을, 색을 말했으면 말한 색을 #rrggbb 로 꼭 채움. 둘 다 아니면 빈 글" },
   pages: {
     type: "array",
     description: "make: 장 전부 (<pick> 이 있으면 둘째 장부터). ask · show: 빈 배열",
