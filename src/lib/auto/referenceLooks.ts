@@ -71,7 +71,7 @@ const DESIGNS: Record<ResearchLook, (c: Ctx) => string[]> = {
   estface: () => [
     "Technique: full-bleed face close-up. ONE photograph fills the whole poster: a face cropped boldly by the edges so that only part of it shows (a cheek and lips, or one closed eye, the nose bridge and the cheekbone), so close that the skin itself is the texture of the poster, in soft daylight.",
     "The headline is set large over the calmest area of skin, in white or in the deepest tone of the photograph. If the headline contains a discount or a number, that part of the headline is drawn several times larger than the rest, within the same line group; it is never written a second time.",
-    "All other texts are few and small, on one axis near an edge. The offer line may sit on one translucent frosted-glass panel with a hairline border.",
+    "All other texts are few and small, gathered in one group near the bottom edge, on the same axis as the headline. Every text runs horizontally, upright, never rotated or vertical. The price or offer line is the largest of that group and may sit on one translucent frosted-glass panel with a hairline border.",
     ...EST_COMMON,
   ],
   /** E3 명조 가격표 (24장) */
@@ -86,8 +86,8 @@ const DESIGNS: Record<ResearchLook, (c: Ctx) => string[]> = {
   ],
   /** E4 정물 한 컷 (21장) */
   eststill: () => [
-    "Technique: one quiet still life. A real photograph of a few natural things from a treatment room on a plain tone-on-tone surface: a smooth swoop of cream on stone, a folded linen towel, a glass bowl of water with one flower or petal, or a satin ribbon if the texts are about a gift or an anniversary. Two things at most, unlabeled, with a soft window shadow falling across the empty background. No people, no cosmetic bottles or jars with labels.",
-    "The still life sits in the lower half; the upper half is empty tone for the headline, large and calm, with the small texts under it on the same axis. The price, if given, next to the still life in serif numerals.",
+    "Technique: one quiet still life. ONE photograph fills the whole poster edge to edge, never a framed picture on a plain card: a real photograph of a few natural things from a treatment room on a plain tone-on-tone surface: a smooth swoop of cream on stone, a folded linen towel, a glass bowl of water with one flower or petal, or a satin ribbon if the texts are about a gift or an anniversary. Two things at most, unlabeled, with a soft window shadow falling across the empty background. No people, no cosmetic bottles or jars with labels.",
+    "The still life sits in the lower half; the upper half is empty tone for the headline, large and calm, with the small texts under it on the same axis. The price, if given, stands in the empty area above the still life in serif numerals, inside the same margins as the headline.",
     ...EST_COMMON,
   ],
   /** E5 관리 장면 (18장) */
