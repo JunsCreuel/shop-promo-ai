@@ -86,8 +86,8 @@ const DESIGNS: Record<ResearchLook, (c: Ctx) => string[]> = {
   ],
   /** E4 정물 한 컷 (21장) */
   eststill: () => [
-    "Technique: one quiet still life. ONE photograph fills the whole poster edge to edge, never a framed picture on a plain card: a real photograph of a few natural things from a treatment room on a plain tone-on-tone surface: a smooth swoop of cream on stone, a folded linen towel, a glass bowl of water with one flower or petal, or a satin ribbon if the texts are about a gift or an anniversary. Two things at most, unlabeled, with a soft window shadow falling across the empty background. No people, no cosmetic bottles or jars with labels.",
-    "The still life sits in the lower half; the upper half is empty tone for the headline, large and calm, with the small texts under it on the same axis. The price, if given, stands in the empty area above the still life in serif numerals, inside the same margins as the headline.",
+    "Technique: one quiet still life. ONE full-bleed photograph covers the entire poster from edge to edge, with no color panel, card, frame, border or inset picture: the plain wall and the surface in the photograph continue behind every text, up to all four edges. It shows a few natural things from a treatment room on a tone-on-tone surface: a smooth swoop of cream on stone, a folded linen towel, a glass bowl of water with one flower or petal, or a satin ribbon if the texts are about a gift or an anniversary. Two things at most, unlabeled, with a soft window shadow falling across the empty background. No people, no cosmetic bottles or jars with labels.",
+    "The things stand in the lower half of the photograph; its upper half is the photograph's own empty wall, and the headline is set directly on that wall, large and calm, with the small texts under it on the same axis in the same dark tone. The price, if given, stands in the empty area above the still life in serif numerals, inside the same margins as the headline.",
     ...EST_COMMON,
   ],
   /** E5 관리 장면 (18장) */
