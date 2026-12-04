@@ -1,12 +1,12 @@
 import type { MED_LOOKS } from "@/components/admin/fullDraft";
 
 /**
- * 의료 업종 디자인 (2026-12-04 대표 "병원업종도 열어주고 포스터 레퍼런스 학습진행해" — 병원 레퍼런스 세트, 근거 docs/design/reference-techniques.md).
- * 첫 견본(색 바탕 + 글 · 흰 판)은 같은 날 대표 "너무 단순한 피피티같은 느낌 · 좀더 디자인틱한 레퍼런스" → 브랜딩 이미지형(H6)의 원리로 다시 씀:
- * 사진 한 장이 주인공 · 사물을 화보처럼 크게 · 글은 그 여백에 굵기 대비로 (글 뒤에 판을 깔지 않음).
- * 글자 구조는 같은 날 대표 "키워드를 크게 박던지 내용을 넣을거면 가독성있게 구성이되던지 지금 구성하는 방식 자체는 너무 식상" → 낱말 하나(medKeyword)를 화면 가득 + 사진과 겹치게, 안내는 크게 읽히는 줄로.
- * 레퍼런스의 그림 · 문구 · 병원 이름 · 배치는 옮기지 않는다. 진료실 · 몸속 그림은 그리지 않는다 (의료법 — 실제 병원 모습으로 오해) → 주인공은 과목 · 안내에 맞는 사물.
- * 사람 얼굴은 모델 화보(medmodel)에만 (2026-12-04 대표 "사람얼굴 가능해 근데 ai로 생성된 이미지여야하고 어디서 다른 사람 얼굴을 가져오면 안돼"): 얼굴 사진을 넘기지 않고 새로 지어낸 사람, 옆에 "가상인물".
+ * 의료 업종 디자인 (2026-12-04 대표 병원 레퍼런스 세트 276장, 짜임 docs/design/reference-techniques.md).
+ * 같은 날 대표 "병원 포스터 디자인이라기보다는 다른 업종 디자인같아 레퍼런스집을 다시확인하도록해" → 상급 레퍼런스의 네 가지로 다시 씀:
+ * 의료 주인공(빛나는 반투명 관절 · 치아 · 눈) · 병원 빛깔 · 안내를 담는 물건(고리 달력 · 벽 안내판) · 가는 선.
+ * 글자는 "키워드를 크게 박던지 내용을 넣을거면 가독성있게": 낱말 하나(medKeyword)를 크게, 안내는 크게 읽히는 줄로.
+ * 레퍼런스의 그림 · 문구 · 병원 이름 · 배치는 옮기지 않는다. 진료실 · 치료 장면 · 전후 비교 · 지어낸 의료진은 그리지 않는다.
+ * 사람 얼굴은 인물 디자인(medmodel)에만 (대표 "사람얼굴 가능해 근데 ai로 생성된 이미지여야하고 어디서 다른 사람 얼굴을 가져오면 안돼"): 얼굴 사진을 넘기지 않고 새로 지어낸 사람, 옆에 "가상인물".
  */
 export type MedLook = (typeof MED_LOOKS)[number];
 
@@ -20,42 +20,35 @@ const COLORS: readonly [RegExp, readonly string[]][] = [
   [/피부과|성형|derma|plastic/i, ["warm greige with deep brown letters", "soft rose beige with deep wine letters", "deep green with pale ivory"]],
   [/산부인과|여성|obgyn|women/i, ["muted rose pink with deep wine letters", "soft lilac with deep plum letters", "warm coral with cream"]],
 ];
-const GENERAL = ["deep navy", "fresh teal", "deep forest green", "clear sky blue with navy letters"] as const;
+const GENERAL = ["deep navy with luminous blue", "fresh teal", "clear cobalt blue", "clear sky blue with navy letters"] as const;
 export function medColor(hint: string, variant = 0): string {
   const set = COLORS.find(([re]) => re.test(hint))?.[1] ?? GENERAL;
   return set[Math.abs(variant) % set.length];
 }
 
-/** 주인공 사물: 안내 내용(주차 · 야간 · 명절 · 계절)이 먼저, 그다음 진료 과목. 약 · 주사 · 기구 · 이 모형은 쓰지 않는다 */
-const TOPIC_OBJECTS: readonly [RegExp, string][] = [
-  [/주차|오시는 길|지하철|버스|출구|parking/i, "a small vintage die-cast toy car without any badge or plate"],
-  [/접종|백신|독감/, "a white umbrella with a wooden handle, open, seen from the side"],
-  [/검진/, "a fresh green apple cut cleanly in half"],
-  [/개원|오픈/, "a white moth orchid in full bloom in a plain ceramic pot"],
-  [/야간|저녁|밤/, "a small round opal-glass table lamp, softly lit at dusk"],
-];
-const SEASON_OBJECTS: readonly [RegExp, string][] = [
-  [/설 |설날|구정/, "a satin Korean lucky pouch with a long silk tassel"],
+/** 휴진 달력 곁의 작은 계절 소품 */
+const SEASONS: readonly [RegExp, string][] = [
+  [/설 |설날|구정/, "a satin Korean lucky pouch"],
   [/추석|한가위/, "ripe persimmons on a bare branch"],
-  [/(^|[^0-9])(12|1|2)월|겨울|성탄|크리스마스|신정|새해|연말/, "a pine branch dusted with fresh snow, with a few small red berries"],
-  [/(^|[^0-9])(3|4|5)월|봄|어린이날/, "a branch of pale spring blossom"],
-  [/(^|[^0-9])(6|7|8)월|여름/, "a tall glass of ice water with a slice of lime, in hard summer sunlight"],
-  [/(^|[^0-9])(9|10|11)월|가을/, "a branch of maple leaves turning red"],
+  [/(^|[^0-9])(12|1|2)월|겨울|성탄|크리스마스|신정|새해|연말/, "a pine twig dusted with snow"],
+  [/(^|[^0-9])(3|4|5)월|봄|어린이날/, "a twig of pale spring blossom"],
+  [/(^|[^0-9])(6|7|8)월|여름/, "a fresh green palm leaf"],
+  [/(^|[^0-9])(9|10|11)월|가을/, "a twig of red maple leaves"],
 ];
-const KIND_OBJECTS: readonly [RegExp, string][] = [
-  [/치과|교정|임플란트|dental|dentist/i, "a wooden toothbrush with thick white bristles"],
-  [/한의|한방|추나|korean medicine|oriental/i, "a dark Korean clay teapot beside a small heap of dried herbs and jujubes"],
-  [/소아|어린이|아동|pediatric/i, "a small worn knitted teddy bear"],
-  [/동물|수의|veterinar|animal/i, "a calm, healthy dog looking up"],
-  [/정형|통증|재활|신경외과|orthop|rehab/i, "a pair of clean white running shoes with loose laces"],
-  [/피부과|성형|derma|plastic/i, "a single white camellia beside a smooth wet stone"],
-  [/산부인과|여성|obgyn|women/i, "a small bouquet of pale ranunculus"],
-  [/안과|eye|ophthalm/i, "a pair of thin round eyeglasses throwing a clear light pattern"],
+/** 진료 과목의 주인공: 그 병원이 보는 몸의 부분 (병원 레퍼런스 H1 · H5 상급) */
+const SUBJECTS: readonly [RegExp, string][] = [
+  [/치과|교정|임플란트|dental|dentist/i, "one healthy human molar tooth with its roots"],
+  [/한의|한방|추나|korean medicine|oriental/i, "the upper back and neck of a human figure as a clear silhouette, with fine golden meridian lines and small points of light along the spine"],
+  [/소아|어린이|아동|pediatric/i, "a pair of small human lungs with a tiny glowing heart between them, in soft friendly tones"],
+  [/동물|수의|veterinar|animal/i, "a standing dog seen from the side as a clear silhouette with its fine skeleton visible inside"],
+  [/정형|통증|재활|신경외과|orthop|rehab/i, "a human knee joint in a slight bend, with the bones visible inside a clear outline of the leg"],
+  [/피부과|성형|derma|plastic/i, "a smooth curve of healthy skin with its fine layers visible in section and one clear drop of water above it"],
+  [/산부인과|여성|obgyn|women/i, "the curve of a pregnant belly as a clear silhouette with a small warm light inside"],
+  [/이비인후|ent clinic|otolaryng/i, "a human ear with the fine spiral of the inner ear visible behind it"],
+  [/안과|eye|ophthalm/i, "one giant human eye with a brown iris in extreme detail"],
 ];
-export function medObject(hint: string, situation = ""): string {
-  const find = (t: readonly [RegExp, string][]) => t.find(([re]) => re.test(hint))?.[1];
-  return find(TOPIC_OBJECTS) ?? (situation === "clinic-holiday" ? find(SEASON_OBJECTS) : undefined) ?? find(KIND_OBJECTS) ?? find(SEASON_OBJECTS) ?? "a white ceramic cup of warm citrus tea on folded linen";
-}
+const RENDER = "shown as a premium medical visualization: translucent, anatomically correct, finely detailed, lit softly from inside, never toy-like, cartoonish or frightening";
+export const medSubject = (hint: string) => `${SUBJECTS.find(([re]) => re.test(hint))?.[1] ?? "the human lungs and heart inside a clear outline of the chest"}, ${RENDER}`;
 
 /** 그림에 나온 사람이 지어낸 사람이라는 표시 (공정위 추천 · 보증 심사지침 2026-06-01). 넣을 글에 더해 글자 검사가 확인한다 */
 export const VIRTUAL_PERSON = "가상인물";
@@ -83,61 +76,69 @@ export function medKeyword(texts: readonly string[]): { word: string; from: stri
   return { word: from.match(KEYWORDS)?.[0] ?? from.split(/\s+/).sort((a, b) => b.length - a.length)[0] ?? "", from };
 }
 
-const DESIGNS: Record<MedLook, (color: string, object: string, keyword: string, headline: string) => string[]> = {
-  // 날짜 · 시간은 한 줄로 (첫 견본: 카드를 나란히 놓고 달 · 날 · 요일을 세로로 쪼개면 글자 검사가 "12월 12월 1월"로 읽어 맞게 그린 것도 떨어짐)
-  mednotice: (c, o, k) => [
-    `Technique: season photograph with a giant word. One real photograph fills the whole poster edge to edge: ${o}, very close and large, entering from the right side and cropped by the edge, with shallow depth of field, in front of a calm out-of-focus background in ${c}.`,
-    `${k} stands across the middle in extra-bold white letters so large that the word alone reaches from the left margin to the right margin. Word and photograph share one space: part of the photographed subject reaches in front of the last letter and covers a small corner of it, with a soft shadow, and every letter stays instantly readable.`,
-    "Under the giant word the dates stand in white, flush left, one date per row, each date line whole on one single row, bold and large, with a thin white hairline between two rows.",
+type Parts = { /** 색 */ c: string; /** 주인공 */ o: string; /** 화면 가득 박는 낱말 */ k: string; /** 큰 제목 전체 */ h: string; /** 계절 소품 */ season: string; /** 안내판 · 달력 뒤 배경 (사장님 사진이 있으면 그 사진) */ back: string };
+const DESIGNS: Record<MedLook, (p: Parts) => string[]> = {
+  mednotice: ({ c, k, season, back }) => [
+    `Technique: calendar notice. The background is ${back}. The hero is one large leaf of a wall calendar: real white paper with two metal binding rings at the top and a solid band in a deep tone of ${c} along its upper edge, seen straight on with a soft real shadow. It is almost as wide as the poster and fills its lower two thirds.${season ? ` ${season} lies small at one lower corner of the leaf.` : ""}`,
+    `${k} stands above the calendar, centered, in extra-bold letters in a deep tone of the main color, so large that the word alone is as wide as the calendar.`,
+    "The dates are printed on the leaf as its only content: one date per row, each date line whole on one single row, its day figures gigantic, with a thin hairline between two rows. There is no grid of days and no other number on the leaf.",
   ],
-  medgrid: (c, o, _k, h) => [
-    `Technique: giant timetable. The upper third is one real still-life photograph, edge to edge and up to the top edge of the poster: ${o} on a seamless backdrop in ${c}, lit from one side with a long soft shadow. The lower two thirds are plain warm-white paper. The object is large, stands at the right and reaches well over the line between photograph and paper.`,
-    `${h} stands on the photograph at the left, one word per row, in extra-bold white letters of one size, stacked tightly and filling the height of the photograph.`,
-    "The information is the hero of the paper and fills it from right under the photograph down to the bottom margin, without any empty area. Each info text is one row of exactly two lines: the first line holds only its day or subject words, once, bold, at the left, with the rest of that line left empty; the second line holds only its hours, in gigantic extra-bold figures that span the paper from the left margin to the right margin. A thin hairline divides the rows. When there are more than three rows, the words and the hours stand side by side instead, as large as they fit. Near-black on the paper; only the one row that differs most from the others is in a deep tone of the main color.",
+  medgrid: ({ c, h, back }) => [
+    `Technique: clinic sign. One real photograph: a white enamel sign board with rounded corners hangs from a small steel pin by a thin cord, in front of ${back}, seen straight on in clean daylight with a soft real shadow. The board is almost as wide as the poster and fills most of its height.`,
+    `${h} is printed at the top of the board, very large, extra-bold, in a deep tone of ${c}, in one or two rows.`,
+    "Under it the information fills the rest of the board as a timetable made to be read from a distance: one row per info text, the day or subject words bold at the left, the hours in the same row as large extra-bold figures aligned in one right column, a thin hairline between the rows and equal row heights. Near-black; only the one row that differs most from the others is in the main color. No word is printed twice.",
   ],
-  medclean: (c, o) => [
+  medchart: ({ c, o, k }) => [
+    `Technique: medical visual. The background is a smooth clinical gradient of ${c}, deep at the left and luminous behind the subject. The hero is ${o}: very large, entering from the right edge and reaching from the top to the bottom of the right half, with two fine concentric hairline rings around its brightest point.`,
+    `${k} stands at the left in extra-bold white letters, gigantic: about three fifths of the poster's width, broken into rows of two letters when it has four or more, with the subject partly behind it. One thin white line runs from the headline to the brightest point of the subject.`,
+    "The information stands under the headline in white, flush left: the most useful line large and bold, the others in regular weight, one per row.",
+  ],
+  medmodel: ({ c, o, k }) => [
+    `Technique: health portrait. One real photograph fills the whole poster edge to edge: ${o}, from the chest up, very large in the middle, in front of a smooth clinical gradient in a clear, fresh tone of ${c} that becomes luminous around the person, in clean bright daylight. Real skin with pores and fine lines, single strands of hair, real fabric: never waxy, plastic or beauty-filtered. Toward the bottom the picture sinks softly into the deep tone of the same color.`,
+    "Fine white technical lines make it medical: a thin frame line with rounded corners a little inside the poster's edge, open where the person stands, and two fine concentric rings with a tiny plus sign over the person's chest.",
+    `${k} stands in the upper part in extra-bold white letters that reach from the left margin to the right margin, behind the person: only the top of the hair passes in front of the lower edge of the letters, and every letter stays instantly readable. The face is completely free of letters and lines.`,
+    "The information stands in the lower part in white, flush left: the most useful line large and bold, the others in regular weight, one per row, with a thin hairline between the first row and the rest.",
+  ],
+  medclean: ({ c, o }) => [
     `Technique: object portrait. One real photograph like a still life in a premium magazine fills the poster: ${o}, alone, large, in the lower middle, on a seamless backdrop in a light, fresh tone of ${c}, soft daylight from a window at the left and a long natural shadow.`,
     "All texts are centered on one axis. The headline stands in the upper third in a refined Korean serif (myeongjo), in a deep tone of the main color, broken into two rows of very large letters whose longer row spans about three quarters of the width. Directly under it, after a short thin hairline, the line with a date, hours or place in a bold gothic at about a third of the headline's size; remaining lines follow right below it, small. Nothing touches the object.",
   ],
-  medchart: (c, o, _k, h) => [
-    `Technique: wall of letters. The background is one flat, deep, saturated field of ${c}. ${h} is the architecture of the poster: extra-bold white letters, one word per row, each row as large as it can be between the left and right margins, the rows stacked tightly from the top over more than half of the poster.`,
-    `One real photographed object, ${o}, cut out cleanly, stands upright in front of this wall at the lower right, seen in a natural three-quarter view with correct proportions, about half as wide as the poster, with a real soft shadow on the letters and the background. Only its top overlaps the lowest row a little, and every letter stays instantly readable.`,
-    "The information stands at the lower left beside the object in white, flush left: the most useful line large and bold, the others in regular weight, one per row.",
-  ],
-  medmodel: (c, o, k) => [
-    `Technique: magazine cover. One real photograph fills the whole poster edge to edge: ${o}, from the chest up, very large in the middle, on a seamless backdrop in ${c}, lit by soft daylight from one side like a magazine portrait. Real skin with pores and fine lines, single strands of hair, real fabric: never waxy, plastic or beauty-filtered. Below the shoulders the light falls off softly into the dark tone of the backdrop.`,
-    `${k} stands in the upper part like the title of a magazine, in extra-bold white letters that reach from the left margin to the right margin, behind the person: only the top of the hair passes in front of the lower edge of the letters, and every letter stays instantly readable. The face is completely free of letters.`,
-    "The information stands across the darkened chest in white, flush left: the most useful line large and bold, the others in regular weight, one per row, with a thin hairline between the first row and the rest.",
-  ],
-  medprofile: (c) => [
+  medprofile: ({ c }) => [
     `Technique: doctor profile. The person from the second image stands large at the right, cut out cleanly, from the waist or chest up, about 70% of the poster's height, in front of one flat field of ${c}; the bottom edge of the figure is cropped by the poster or by the foot band, never floating.`,
     "At the left, flush left in white: the role line small, the person's name enormous in extra-bold letters, then the career lines in light weight with generous spacing. The figure never covers a letter.",
   ],
 };
 
 const COMMON = [
-  "Style: a campaign poster by a top Korean branding studio, where lettering and photograph are built as one picture. It must never look like a presentation slide, an office document, a form or a stock template.",
-  "The photograph looks taken with a camera: natural texture, real light, real shadow. Never a 3D render, CG object, illustration, icon or clip art.",
-  "Color: one main color plus white and the natural colors of the photographed object. Letters on the main color or on a dark part of the photograph are white; deep or dark letters stand only on white or very pale areas. No gradient text, no glow.",
-  "Typography: a modern Korean gothic in strong contrast of weight. In the headline the topic words are extra-bold and the remaining words of the same headline are light. Letters have no outline, shadow or bevel. Every text is written exactly as given, whole and only once.",
-  "The poster is read in two steps: one giant word seen from across the street, then information that is easy to read at arm's length (never tiny, one shared left edge, generous row spacing). Never a middle-sized headline in the top left corner with small lines at the bottom.",
-  "Behind the texts there is only the photograph, color or paper described above: no additional boxes, cards, panels, bands or pills.",
-  "The clinic name is written only once on the whole poster, small but clearly readable, as a masthead along the top edge like the name line of a magazine, and never again in the information. A phone number or address, when given, stands equally small at the other end of the same line.",
-  "No medical crosses, heartbeat lines, stethoscopes, teeth, capsules, stickers, doodles or ribbons.",
-  "Never draw body parts or organs, treatment scenes, patients, before/after comparisons, medicine, pills or syringes, and never invent doctors or nurses.",
+  "Style: a poster by a top Korean hospital branding studio, recognizable as a hospital at the first glance: clean clinical light, precise fine lines, calm and trustworthy. It must never look like a shop poster, a presentation slide, an office document or a stock template.",
+  "Color: one main color with its lighter and deeper tones, plus white. White letters stand on deep areas, deep letters on white or pale areas, always with strong contrast.",
+  "Typography: a modern Korean gothic in strong contrast of weight. In the headline the topic words are extra-bold and the remaining words of the same headline are light. Letters have no outline, shadow, bevel or glow. Every text is written exactly as given, whole and only once.",
+  "The poster is read in two steps: one giant word seen from across the street, then information that is easy to read at arm's length (never tiny, one shared left edge, generous row spacing).",
+  "The clinic name is written only once on the whole poster, small but clearly readable, like a hospital logo along the top edge, with a tiny plain plus emblem in the main color or white directly before it (never a red cross). A phone number or address, when given, stands equally small at the other end of the same line.",
+  "No stickers, doodles, ribbons, speech bubbles or clip-art icons.",
+  "Never draw blood, wounds, needles, surgery, treatment scenes, patients in pain, before/after comparisons, pills or syringes, and never invent doctors or nurses.",
 ];
 
 /** hint = 넣을 글 + 업종 설명. photo = 사장님이 올린 병원 사진 (사람 소개가 아닐 때) */
 export function medDesign(look: MedLook, o: { texts: readonly string[]; hint: string; situation?: string; variant?: number; photo?: boolean; person?: boolean }): string[] {
   const model = look === "medmodel";
+  const own = Boolean(o.photo) && (model || !o.person);
   const { word, from } = medKeyword(o.texts);
-  // 낱말은 넣을 글의 한 부분이라 나머지 말을 앞뒤로 이어 읽히게 (글자 검사가 이어 읽은 순서로 대조)
-  const keyword = word === from ? `The text "${word}"` : `The word "${word}" of the text "${from}" (the words before it stand in one light row directly above it, the words after it in one light row directly below it, about a third of its size, never beside it; each word of this text is printed only once)`;
+  const c = medColor(o.hint, o.variant);
+  const parts: Parts = {
+    c,
+    o: own ? "exactly what the second image shows" : model ? medPerson(o.hint, o.variant) : medSubject(o.hint),
+    // 낱말은 넣을 글의 한 부분이라 나머지 말을 앞뒤로 이어 읽히게 (글자 검사가 이어 읽은 순서로 대조)
+    k: word === from ? `The text "${word}"` : `The word "${word}" of the text "${from}" (the words before it stand in one light row directly above it, the words after it in one light row directly below it, about a third of its size, never beside it; each word of this text is printed only once)`,
+    h: `The headline "${from}" (each of its words printed only once)`,
+    season: o.situation === "clinic-holiday" ? (SEASONS.find(([re]) => re.test(o.hint))?.[1] ?? "") : "",
+    back: own ? "exactly what the second image shows, softly out of focus" : `a smooth, softly lit wall in a pale, fresh tone of ${c}, like daylight through frosted glass`,
+  };
   return [
-    ...DESIGNS[look](medColor(o.hint, o.variant), o.photo && (model || !o.person) ? "exactly what the second image shows" : model ? medPerson(o.hint, o.variant) : medObject(o.hint, o.situation), keyword, `The headline "${from}" (each of its words printed only once)`),
+    ...DESIGNS[look](parts),
     ...COMMON,
     model && !o.photo ? `"${VIRTUAL_PERSON}" is a small caption beside the person near the edge of the poster, like a photo credit: small, but clearly readable. It belongs to the photograph, not to the headline or the clinic's information.` : "",
-    o.photo && !o.person ? "The second image is a real photograph from this clinic and is the picture of this poster. Show exactly what it shows: never add people, rooms, equipment or signs that are not in it." : "",
+    own ? "The second image is a real photograph from this clinic. Show exactly what it shows: never add people, rooms, equipment or signs that are not in it." : "",
   ].filter(Boolean);
 }
 
@@ -147,4 +148,4 @@ export const MED_MODEL_RULE =
 
 /** 의료 업종에서 사장님 사진이 없을 때: 지어낸 사람 · 진료실을 그리지 않는다 (환자가 실제 모습으로 오해할 수 있음) */
 export const MED_NO_PEOPLE =
-  "This is a medical business and no real photo was given: never draw people of any kind (doctors, nurses, staff, patients, hands) and never draw photographic clinic interiors, treatment rooms, beds or medical equipment. The only picture is the photographed object described above.";
+  "This is a medical business and no real photo was given: never draw people of any kind (doctors, nurses, staff, patients, hands) and never draw photographic clinic interiors, treatment rooms, beds or medical equipment. The only picture is the one described above; an anatomical subject there is a medical graphic, not a person.";

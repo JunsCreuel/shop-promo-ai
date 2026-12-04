@@ -188,11 +188,11 @@ export const FULL_LOOK_LABELS: Record<FullLook, string> = {
   receipt: "Q 영수증",
   pattern: "R 반복 패턴",
   retro: "S 레트로",
-  medgrid: "의료 · 사진과 시간표",
-  medchart: "의료 · 큰 사물",
-  mednotice: "의료 · 계절 사진",
+  medgrid: "의료 · 진료 안내판",
+  medchart: "의료 · 의학 그래픽",
+  mednotice: "의료 · 달력 안내",
   medclean: "의료 · 사물 화보",
-  medmodel: "의료 · 모델 화보",
+  medmodel: "의료 · 건강 인물",
   medprofile: "의료 · 의료진 프로필",
 };
 /** 진짜 사진을 주인공으로 받는 조건 */

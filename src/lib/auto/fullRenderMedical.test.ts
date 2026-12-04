@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { STRIKE_RULE, fullPrompt, isMedicalIndustry } from "./fullRender";
-import { MED_MODEL_RULE, MED_NO_PEOPLE, VIRTUAL_PERSON, medKeyword, medObject } from "./medicalDesign";
+import { MED_MODEL_RULE, MED_NO_PEOPLE, VIRTUAL_PERSON, medKeyword, medSubject } from "./medicalDesign";
 
 // 2026-11-22 사용자 결정 11 ① 의료 업종에서 AI 로 만든 인물·진료실 사진 막기
 describe("의료 업종 인물·진료실 막기", () => {
@@ -42,13 +42,12 @@ describe("모델 화보", () => {
   });
 });
 
-// 2026-12-04 대표 "너무 단순한 피피티같은 느낌" → 사물 사진이 주인공
-describe("병원 포스터의 주인공 사물", () => {
-  it("안내 내용 → 계절(휴진) → 진료 과목 순서로 고른다", () => {
-    expect(medObject("주차 안내 12월 해온솔 정형외과", "clinic-parking")).toContain("toy car");
-    expect(medObject("12월 휴진 안내 새온결 치과", "clinic-holiday")).toContain("pine branch");
-    expect(medObject("겨울 진료 시간 새온결 치과", "clinic-hours")).toContain("toothbrush");
-    expect(medObject("11월 진료 시간 윤슬담 내과", "clinic-hours")).toContain("maple");
+// 2026-12-04 대표 "병원 포스터 디자인이라기보다는 다른 업종 디자인같아"
+describe("병원 포스터의 주인공", () => {
+  it("진료 과목이 보는 몸의 부분", () => {
+    expect(medSubject("진료 시간 새온결 치과")).toContain("molar tooth");
+    expect(medSubject("주차 안내 해온솔 정형외과")).toContain("knee joint");
+    expect(medSubject("휴진 윤슬담 내과")).toContain("lungs and heart");
   });
 });
 
