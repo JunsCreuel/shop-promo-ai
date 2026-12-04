@@ -20,20 +20,21 @@ const rule = (g: Ctx, W: number, color = LINE): Block => ({
 
 /** 체크 + 글 한 줄 */
 export function checkRow(g: Ctx, text: string, x: number, max: number, color: string, px = 42, h = 78): Block {
-  const body = para(g, text, { x: x + 66, max: max - 66, sizes: [px, px - 6], color: INK, lh: 1.35 });
+  const s = px / 42;
+  const body = para(g, text, { x: x + 66 * s, max: max - 66 * s, sizes: [px, px - 6], color: INK, lh: 1.35 });
   const hh = Math.max(h, body.h + 26);
   return {
     h: hh,
     draw: (y) => {
       const cy = y + hh / 2;
       g.strokeStyle = color;
-      g.lineWidth = 7;
+      g.lineWidth = 7 * s;
       g.lineCap = "round";
       g.lineJoin = "round";
       g.beginPath();
-      g.moveTo(x + 4, cy);
-      g.lineTo(x + 17, cy + 13);
-      g.lineTo(x + 40, cy - 15);
+      g.moveTo(x + 4 * s, cy);
+      g.lineTo(x + 17 * s, cy + 13 * s);
+      g.lineTo(x + 40 * s, cy - 15 * s);
       g.stroke();
       stack([body], cy - body.h / 2);
     },
@@ -159,19 +160,25 @@ export function drawTypeCard(g: Ctx, W: number, H: number, look: CardLookId, tex
   // 이름표 줄 · 두 곳 비교 · 참여 이벤트: 칩 + 큰 이름 → 표
   chip(g, t0, M, 90, 1, deep);
   const y = stack([para(g, t1, { x: M, max, sizes: H > W ? [112, 98, 84, 72] : [92, 80, 68], weight: 800, color: INK, lh: 1.18 })], 190);
-  const table = (rows: string[], h: number) =>
+  const table = (rows: string[], h: number, px = 48) =>
     rows.flatMap((r): Block[] => {
       const [label, ...v] = r.trim().split(/\s+/);
-      const b = para(g, v.join(" "), { x: M + 210, max: max - 210, sizes: [48, 42, 38], weight: 600, color: INK, lh: 1.3 });
+      const b = para(g, v.join(" "), { x: M + 210, max: max - 210, sizes: [px, 48, 42, 38], weight: 600, color: INK, lh: 1.3 });
       const hh = Math.max(h, b.h + 40);
       return [rule(g, W), { h: hh, draw: (yy) => (stack([para(g, label, { x: M, max: 200, sizes: [40], lines: 1, weight: 700, color: deep, lh: 1.3 })], yy + (hh - 52) / 2), stack([b], yy + (hh - b.h) / 2)) }];
     });
   if (look === "cnspot") {
     const rows = rest.filter(isRow);
     const sub = rest.find((t) => !isRow(t));
+    if (!rows.length) {
+      // 이름과 한 줄뿐인 장: 한 줄을 아래에 크게
+      const line = sub ? [rule(g, W), gap(44), para(g, sub, { x: M, max, sizes: [84, 72, 60], color: INK, lh: 1.35 })] : [];
+      stack(line, H - 96 - heightOf(line));
+      return;
+    }
     const yy = sub ? stack([gap(10), para(g, sub, { x: M, max, sizes: [50, 44], weight: 500, color: INK })], y) : y;
-    const blocks = [...table(rows, 124), rule(g, W)];
-    if (rows.length) stack(blocks, Math.max(yy + 50, H - 96 - heightOf(blocks)));
+    const blocks = [...(rows.length < 3 ? table(rows, 156, 72) : table(rows, 124)), rule(g, W)];
+    stack(blocks, Math.max(yy + 50, H - 96 - heightOf(blocks)));
     return;
   }
   if (look === "cnduo") {
@@ -183,7 +190,7 @@ export function drawTypeCard(g: Ctx, W: number, H: number, look: CardLookId, tex
       roundRect(g, M, top, max, h, 24);
       g.fill();
       const color = i ? INK : white;
-      const blocks = [para(g, grp.name, { x: M + 44, max: max - 88, sizes: [64, 56, 48], lines: 1, weight: 800, color, lh: 1.25 }), gap(14), ...grp.rows.slice(0, 2).map((r) => para(g, r.trim().split(/\s+/).slice(1).join(" "), { x: M + 44, max: max - 88, sizes: [42, 38], color, lh: 1.45 }))];
+      const blocks = [para(g, grp.name, { x: M + 44, max: max - 88, sizes: [64, 56, 48], lines: 1, weight: 800, color, lh: 1.25 }), gap(14), ...grp.rows.slice(0, 2).map((r) => para(g, r.trim().split(/\s+/).slice(1).join(" "), { x: M + 44, max: max - 88, sizes: [52, 46, 40], color, lh: 1.4 }))];
       stack(blocks, top + (h - heightOf(blocks)) / 2);
     });
     return;

@@ -24,7 +24,7 @@ export function assignPhotos(ps: Page[], n: number): Page[] {
     if (shared.includes(p.look)) continue;
     if (p.look === "cnduo") {
       p.extra = [take(), take()].filter((x) => x >= 0);
-      p.photo = mine(n ? 0 : -1);
+      p.photo = mine(p.extra.length ? 0 : -1); // 나란히 놓을 사진이 없으면 글자 카드로
       continue;
     }
     p.photo = mine(take());

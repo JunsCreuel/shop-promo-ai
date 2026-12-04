@@ -119,8 +119,8 @@ const STRUCTURE: Record<Category, string> = {
   travel: "표지는 여행지 이름이 들어간 큰 제목(끝에 장소 개수 숫자 가능). 안쪽 장은 들른 곳마다 kind spot(head = 이름, sub = 한 줄 느낌, rows = 느낌 말고 더 말해 준 정보만 — 없으면 빈 배열) — 두 곳을 한 장에 담을 땐 kind duo. 사용자가 이벤트를 적었으면 마지막 앞에 kind event 한 장. 요약 장 없음. 마무리는 친구 태그 권유.",
   food: "표지는 동네 + 가게 이름이 들어간 큰 제목. 안쪽 장: 가게 소개 kind spot(Point · 위치 · 영업 · 웨이팅 · 주차 줄 중 말한 것만) → 메뉴마다 kind spot(head = 메뉴 이름, 가격 줄) → 좋았던 점 kind list. 요약 장 없음. 마무리는 한 줄 총평 + 저장 권유.",
   product: "표지는 '이런 고민 있죠?' 같은 질문형 큰 제목. 안쪽 장: 특징 kind list → 쓰는 법 kind text 또는 photo → 구성 · 가격 kind spot(가격 · 구매 줄, 말한 것만). 마무리는 구매처 안내(말한 것만).",
-  review: "표지는 '○개월 써 본 솔직 후기' 같은 제목(숫자는 말한 것만). 안쪽 장: 좋은 점 kind list → 아쉬운 점 kind list(말했을 때만) → 총평 kind spot(별점 · 기간 줄, 말한 것만).",
-  compare: "표지는 'A vs B' 제목. 안쪽 장: 기준마다 kind duo 한 장(head = 그 기준으로 묻는 말, items = A 와 B, 저마다 그 기준에서 다른 점 한 줄 label 특징) → 마지막 안쪽 장은 '이런 분께' kind duo(저마다 어울리는 사람 한 줄). 마지막 앞에 요약 장. 기준이 가격처럼 말해 주지 않은 숫자가 있어야 하는 것이면 뺍니다.",
+  review: "표지는 '○개월 써 본 솔직 후기' 같은 제목(숫자는 말한 것만). 안쪽 장: 좋은 점 kind list → 아쉬운 점 kind list(말했을 때만) → 총평 kind spot(head = 한 줄 결론(예: 매일 쓰기 좋은 청소기), sub = 누구에게 맞는지, 별점 · 기간 줄은 말한 것만).",
+  compare: "표지는 'A vs B' 제목. 안쪽 장: 기준마다 kind duo 한 장(head = 그 기준으로 묻는 말, items = A 와 B, 저마다 그 기준에서 다른 점 한 줄 label 특징) → 마지막 안쪽 장은 '이런 분께' kind duo(저마다 어울리는 사람 한 줄). 마지막 앞에 요약 장. head 의 물음에 items 두 줄이 바로 답해야 합니다. 숫자 없이는 답할 수 없는 기준(가격 · 함량)은 사용자가 값을 말했을 때만 넣고, 아니면 그 장을 뺍니다.",
 };
 const BIG: Record<Category, boolean> = { info: false, travel: true, food: true, product: true, review: false, compare: false };
 
@@ -135,7 +135,7 @@ const WRITE_SCHEMA = {
       type: "object",
       additionalProperties: false,
       required: ["title", "sub", "tags", "scene"],
-      properties: { title: str("표지 제목 (32자 이내, 두 줄로 나뉠 길이)"), sub: str("부제 한 줄 (22자 이내)"), tags: { type: "array", items: str("해시태그 낱말 (# 없이, 8자 이내)"), description: "2~3개" }, scene: str("표지 사진 장면을 짧은 영어로 (80자 이내)") },
+      properties: { title: str("표지 제목 한 문장 (22자 이내)"), sub: str("부제 한 줄 (22자 이내)"), tags: { type: "array", items: str("해시태그 낱말 (# 없이, 8자 이내)"), description: "2~3개" }, scene: str("표지 사진 장면을 짧은 영어로 (80자 이내)") },
     },
     pages: {
       type: "array",
