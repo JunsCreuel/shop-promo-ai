@@ -71,6 +71,8 @@ const fullSchema = z.object({
   /** 업종 규칙 (손님 화면처럼 industryDesign 규칙을 붙인다) · 한 번만 그리기 (떨어져도 다시 그리지 않음) — 2026-11-28 P-017 시험 그림 3장 */
   industryId: z.enum(INDUSTRIES.map((i) => i.id) as [IndustryId, ...IndustryId[]]).optional(),
   oneTry: z.boolean().default(false),
+  /** 몇 번째 칸 (업종 색을 돌림, 손님 화면과 같게) */
+  variant: z.number().int().min(0).max(19).default(0),
   /** 상황 (손님 화면과 같은 상황 줄 · 크기 순서, 2026-11-28 P-018 가격 두 번 시험) */
   situation: z.string().trim().max(40).default(""),
   /** 두 시안 합치기 시험 (P-024): 바탕 시안 · 글자 짜임 시안 그림 (손님 쪽은 서버가 디자인 칸에서 읽음, 시험 화면은 관리자가 직접 넘김) */
@@ -229,7 +231,7 @@ export async function POST(request: Request) {
         const colors = liked?.aspects.includes("color") ? await topColors(Buffer.from(liked.image.split(",")[1] ?? "", "base64")).catch(() => []) : [];
         const prefer = liked ? { ...(liked.aspects.includes("bg") ? { image: liked.image } : {}), ...(colors.length ? { colors } : {}) } : undefined;
         const series = body.series ? { image: body.series.image, colors: await topColors(Buffer.from(body.series.image.split(",")[1] ?? "", "base64")).catch(() => []) } : undefined;
-        const out = await fullRender({ image: body.image, texts: body.texts, art: body.art, subject: body.subject, industry: body.industry, aspect: body.aspect, layout: body.layout, price: body.price, was: body.was, look: body.look, items: body.items, photo, bigWord: body.bigWord, industryId: body.industryId, situation: sit ? { id: sit.id, label: sit.label, hero: sit.hero } : webEventHint(body.situation), oneTry: body.oneTry, revise: body.revise, merge: body.merge, prefer, series });
+        const out = await fullRender({ image: body.image, texts: body.texts, art: body.art, subject: body.subject, industry: body.industry, aspect: body.aspect, layout: body.layout, price: body.price, was: body.was, look: body.look, items: body.items, photo, bigWord: body.bigWord, industryId: body.industryId, variant: body.variant, situation: sit ? { id: sit.id, label: sit.label, hero: sit.hero } : webEventHint(body.situation), oneTry: body.oneTry, revise: body.revise, merge: body.merge, prefer, series });
         return NextResponse.json({ ok: true, ...out });
       } catch (e) {
         const code = String((e as { status?: unknown }).status ?? (e instanceof Error ? e.message.slice(0, 20) : "api"));

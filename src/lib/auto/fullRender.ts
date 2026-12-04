@@ -16,7 +16,7 @@ import { cardDesign, cardOpening, isCardLook } from "./cardLooks";
 import { bumpGenerated } from "@/lib/stats/generated";
 import { wishLine } from "./wishDraw";
 import { FOOD_ONLY_ORDERED, FOOD_PHOTO_ONLY, fitnessKind, foodRealLines, industryLines, industryHasPerson, plainFoodSubject } from "./industryDesign";
-import { EST_LOOKS, EST_PEOPLE, OWN_FRAMING, PROMO_LOOKS, WORD_LOOKS, isReferenceLook, referenceDesign, referenceGrain, type GridItem } from "./referenceLooks";
+import { EST_LOOKS, EST_PEOPLE, EST_WORD_LOOKS, OWN_FRAMING, PROMO_LOOKS, WORD_LOOKS, estWords, isReferenceLook, referenceDesign, referenceGrain, type GridItem } from "./referenceLooks";
 import type { IndustryId } from "@/components/auto-banner/brief";
 
 /**
@@ -505,7 +505,8 @@ function freePrompt(input: FullPromptInput, look: FullLook, q: (t: string) => st
   // 배경 큰 글자는 영어 대문자 한 단어만 (글자 검사가 영어를 대조하지 않으므로 지시문에서만 막는다)
   // 영어 한 단어: 매거진 커버 = 배경 큰 글자, 레트로 = 제목 아래 작은 영어 (분석의 copy.word)
   const bigWord = WORD_LOOKS.has(look) ? (input.bigWord ?? "").replace(/[^A-Za-z]/g, "").toUpperCase().slice(0, 14) : "";
-  const english = TECH_ENGLISH[look] ?? "";
+  // 에스테틱 두 디자인만 정해 둔 영문 제목 (2026-12-04 대표 승인)
+  const english = EST_WORD_LOOKS.has(look) ? estWords(look, input.situation?.id, input.texts) : (TECH_ENGLISH[look] ?? "");
   const opening = isCardLook(look)
     ? cardOpening(FORMAT[input.aspect], input.industry, true, photo)
     : look === "nodraft"
@@ -550,7 +551,7 @@ function freePrompt(input: FullPromptInput, look: FullLook, q: (t: string) => st
     opening,
     // 상황 이름은 넣을 글에 있을 때만 (2026-11-28: 없는데 따옴표로 넘기면 그림 AI 가 가장 큰 제목으로 찍음 — 상황 칸을 비우면 머리글이 분석 꼬리표 · C12 가 머리글을 뺌 · 사장님이 고침)
     sit && input.texts.some((t) => flat(t).includes(flat(clean(sit.label, 30)))) ? `This poster announces: ${q(clean(sit.label, 30))}.` : "",
-    ...(look === "fit" ? fitDesign(industry) : look === "studio" ? studioDesign(bigWord, q) : look === "retro" ? [...retroDesign(bigWord, q), ...TECH_COMMON] : web ? webDesign(look, input.texts, q, { photo, subject: input.subject, kind, aspect: input.aspect }) : /* 음식 카드는 음식 실사 줄 + 주문한 것만 (P-030 카드 시험 CN1: 찌개 표지에 주문에 없는 반찬 · 밥) */ card ? [...cardDesign(look, input.texts, q), ...(input.industryId === "food" ? [...foodRealLines(`${input.subject} ${input.texts.join(" ")}`), photo ? FOOD_PHOTO_ONLY : FOOD_ONLY_ORDERED] : [])] : isReferenceLook(look) ? referenceDesign(look, { aspect: input.aspect, word: bigWord, items: input.items ?? [], q, industry: input.industryId ?? "", gym: fitnessKind(hint) === "gym" }) : isTech(look) ? [...TECH_DESIGNS[look](input.aspect), ...TECH_COMMON] : (LOOK_DESIGNS[look] ?? FREE_DESIGN)),
+    ...(look === "fit" ? fitDesign(industry) : look === "studio" ? studioDesign(bigWord, q) : look === "retro" ? [...retroDesign(bigWord, q), ...TECH_COMMON] : web ? webDesign(look, input.texts, q, { photo, subject: input.subject, kind, aspect: input.aspect }) : /* 음식 카드는 음식 실사 줄 + 주문한 것만 (P-030 카드 시험 CN1: 찌개 표지에 주문에 없는 반찬 · 밥) */ card ? [...cardDesign(look, input.texts, q), ...(input.industryId === "food" ? [...foodRealLines(`${input.subject} ${input.texts.join(" ")}`), photo ? FOOD_PHOTO_ONLY : FOOD_ONLY_ORDERED] : [])] : isReferenceLook(look) ? referenceDesign(look, { aspect: input.aspect, word: bigWord || english, items: input.items ?? [], q, industry: input.industryId ?? "", gym: fitnessKind(hint) === "gym" }) : isTech(look) ? [...TECH_DESIGNS[look](input.aspect), ...TECH_COMMON] : (LOOK_DESIGNS[look] ?? FREE_DESIGN)),
     web || card ? "" : (FORMAT_RULES[input.aspect] ?? ""),
     hero,
     web && photo ? WEB_PHOTO_ONLY : "",

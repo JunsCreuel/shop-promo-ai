@@ -150,7 +150,7 @@ export const FULL_LOOK_LABELS: Record<FullLook, string> = {
   promoband: "AN 사진 + 강조 띠",
   estcard: "ES1 에스테틱 · 인물 + 가격 카드",
   estface: "ES2 에스테틱 · 얼굴 클로즈업",
-  estprice: "ES3 에스테틱 · 명조 가격표",
+  estprice: "ES3 에스테틱 · 인물 가격표",
   eststill: "ES4 에스테틱 · 정물 한 컷",
   estcare: "ES5 에스테틱 · 관리 장면",
   estquiet: "ES6 에스테틱 · 여백 안내",

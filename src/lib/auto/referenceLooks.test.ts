@@ -62,7 +62,10 @@ describe("레퍼런스 기법 + 업종 규칙", () => {
     expect(price).toContain('"수분 관리" "70,000원"; "탄력 관리" "90,000원"');
     expect(price).not.toMatch(/serum bottles/);
     expect(price).toMatch(/No other people/);
-    expect(price).toMatch(/Korean serif \(Myeongjo\)/);
+    // 영문 제목은 얼굴 클로즈업 · 가격표 둘만, 정해 둔 말로 (2026-12-04 대표 승인)
+    expect(price).toContain(`the words "Price List"`);
+    expect(fullPrompt({ ...est, look: "estface", texts: ["겨울 수분 관리"] })).toContain(`"Winter Beauty Care"`);
+    expect(fullPrompt({ ...est, look: "estcard" })).toMatch(/Short English decoration words are not allowed/);
     expect(fullPrompt({ ...est, look: "eststill" })).toMatch(/No people, not even blurred/);
   });
   // 2026-11-24 사용자 "난 이런 퀄리티를 원하는 게 아니야" → 헬스장·피부 레퍼런스 짜임의 상업 레이아웃

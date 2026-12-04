@@ -45,63 +45,84 @@ const PANEL_HERO: Record<string, string> = {
 
 /**
  * 에스테틱 디자인 세트 (2026-12-04 대표 "에스테틱도 열자, 레퍼런스 참고해서 디자인 세트 세팅해" — 레퍼런스 215장을 짜임 E1~E6 으로 묶음).
- * 짜임만 옮긴다 (문구 · 숫자 · 가게 이름 · 그림은 옮기지 않음). 공통점 = 한 가지 톤 · 큰 명조 제목 · 강조 없음(215장 중 187장) · 실제 살결.
- * 피부과 레퍼런스의 시술 · 기기 · 전후 사진은 쓰지 않는다 (피부관리실은 의료가 아님).
+ * 짜임만 옮긴다 (문구 · 숫자 · 가게 이름 · 그림은 옮기지 않음). 피부과 레퍼런스의 시술 · 기기 · 전후 사진은 쓰지 않는다 (피부관리실은 의료가 아님).
+ * 처음 지시("글자는 모두 명조 · 강조는 크기로만 · 모공이 보이는 피부")는 대표 "되게 별로네" → 등급 높은 레퍼런스대로 다시 씀:
+ * 굵은 고딕과 가는 글씨의 대비 · 화보처럼 보정한 모델과 손 동작 · 한 가지 색을 과감하게 · 흰 카드나 반투명 칸.
  */
 const EST_COMMON = [
-  "Style of the whole poster: a refined Korean beauty studio's print. One quiet tone with at most three colors. The headline in a large, elegant Korean serif (Myeongjo) in regular or light weight with generous letter spacing, never a heavy gothic; every other text small and orderly in a clean light gothic or the same serif. Emphasis comes from size alone: at most one accent color, on one price or one discount.",
-  "The photograph is a real editorial photograph: natural skin with visible pores and fine hair, soft directional light, never waxy, over-smoothed or 3D-rendered. Bare skin ends at the collarbone (below it a towel or plain linen covers the body); only a back during a treatment may be bare. No devices, needles, gloves or ampoules, no before/after comparison. If a photo of the shop's own room, work or person is given, use it as the photograph described here.",
-  "No stickers, stamps, highlighter marks, reversed text boxes, sparkles, icons or doodles.",
+  "Art direction: the level of a top Seoul beauty-marketing agency's campaign poster. One main color carries the whole poster (backdrop, clothing, panels and dark text in tones of that one color), plus white.",
+  "Type: crisp, modern Korean gothic with tight spacing and strong contrast of weight and size, in three clear steps: the headline extra-bold and by far the largest Korean text; names and prices bold, the price numerals about 1.5 times the size of the names, with a small 원; everything else light and small. Never a Myeongjo, brush, typewriter or handwritten face for Korean, and never one weight for everything. Every text runs horizontally on one shared margin, and no text crosses a face.",
+  "No devices, needles, gloves, ampoules or medical look, no before/after comparison, no stickers, stamps, icons, sparkles or doodles. If a photo of the shop's own room, work or person is given, use it as the photograph described here.",
 ];
-const EST_FOOTER = "At the very bottom one slim quiet line: the shop name, then the phone number and the address small, only those among the given texts (no empty icon or placeholder).";
+/** 사람이 나오는 네 가지 */
+const EST_MODEL =
+  "The model is an adult Korean woman around thirty, photographed like a premium skincare campaign: hydrated, luminous skin with soft highlights, professionally retouched but still real skin with fine texture, fresh light makeup, neat styled hair, a natural expression. Soft beauty-dish light with gentle shadows, sharp focus on the eyes. Shoulders and chest stay covered by the clothing.";
+const EST_FOOTER = "At the very bottom one slim line: the shop name in bold, then the phone number and the address light and small, only those among the given texts (no empty icon or placeholder).";
 const estRows = (c: Ctx, how: string, none: string) =>
   c.items.length >= 2 ? `${how}: ${c.items.map((it) => `${c.q(it.name)} ${c.q(it.price)}`).join("; ")}. Never swap names and prices.` : none;
+/** 영문 제목 (2026-12-04 대표 승인 "6종 중 2종만"): 정해 둔 말만, 사장님 글의 계절 · 상황에서 */
+export const EST_WORD_LOOKS: ReadonlySet<string> = new Set<ResearchLook>(["estface", "estprice"]);
+export function estWords(look: string, situation: string | undefined, texts: readonly string[]): string {
+  if (look === "estprice") return "Price List";
+  if (look !== "estface") return "";
+  const all = texts.join(" ");
+  const season = /겨울|크리스마스/.test(all) ? "Winter" : /가을/.test(all) ? "Autumn" : /여름/.test(all) ? "Summer" : /봄/.test(all) ? "Spring" : "";
+  const what = situation?.split("-")[1];
+  const first = season || (what === "welcome" ? "First Visit" : what === "new" ? "New" : what === "anniversary" ? "Special" : "");
+  return `${first} ${what === "welcome" || what === "anniversary" ? "Beauty Event" : "Beauty Care"}`.trim();
+}
 
 const DESIGNS: Record<ResearchLook, (c: Ctx) => string[]> = {
   /** E1 인물 + 가격 카드 (21장) */
   estcard: (c) => [
-    `Technique: portrait above a price card. ${wide(c.aspect) ? "The left half" : "The upper half"} is one photograph of a model's face, neck and bare shoulders, edge to edge, looking softly at the camera or with eyes closed, its background in the poster's single tone. The headline is set very large over the calm part of that photograph, and one or two of its letters may pass behind the model's hair, every letter still readable.`,
-    `${wide(c.aspect) ? "The right half" : "The lower half"} is a plain panel in the lightest tint of the same tone.`,
-    estRows(c, "On it sit clean white rows of equal height, one per item, the name on the left and the price on the right, clearly larger than the name", "On it sits one clean white card with the offer: the treatment name, and its price or discount clearly larger than everything else on the card; the remaining short lines small below it, separated by a hairline."),
-    "An original price appears struck through, small, right before the new price, only when it is among the given texts.",
+    `Technique: campaign model above a price card. ${wide(c.aspect) ? "The left 55%" : "The upper 55%"} is the campaign photograph on a plain backdrop in the main color: the model on the right, from the top of her hair to her upper body, turned slightly toward the headline, sleek low bun, fine white knit top, fingertips lightly touching her cheek. On her left, on the empty backdrop, the headline in white, extra-bold, broken into two or three short lines; the shop name or the small label light above it; the period, if given, below it in one small pill in the darkest tone of the main color.`,
+    `${wide(c.aspect) ? "On the right" : "In the lower part"}, overlapping the bottom edge of the photograph, one large white card with rounded corners and generous inner margins.`,
+    estRows(c, "The card holds one row per item with thin hairlines between rows, the name bold on the left in near-black, the price on the right, larger, extra-bold, in the darkest tone of the main color", "The card holds the offer: the treatment name in bold, and its price or discount in extra-bold numerals several times larger in the darkest tone of the main color; the remaining short lines small below a hairline."),
     EST_FOOTER,
+    EST_MODEL,
     ...EST_COMMON,
   ],
   /** E2 얼굴 클로즈업 (43장) */
-  estface: () => [
-    "Technique: full-bleed face close-up. ONE photograph fills the whole poster: a face cropped boldly by the edges so that only part of it shows (a cheek and lips, or one closed eye, the nose bridge and the cheekbone), so close that the skin itself is the texture of the poster, in soft daylight.",
-    "The headline is set large over the calmest area of skin, in white or in the deepest tone of the photograph. If the headline contains a discount or a number, that part of the headline is drawn several times larger than the rest, within the same line group; it is never written a second time.",
-    "All other texts are few and small, gathered in one group near the bottom edge, on the same axis as the headline. Every text runs horizontally, upright, never rotated or vertical. The price or offer line is the largest of that group and may sit on one translucent frosted-glass panel with a hairline border.",
+  estface: (c) => [
+    "Technique: full-bleed campaign portrait with an English serif title. ONE moody campaign photograph in the main color fills the whole poster: the model close up, looking straight at the camera, a few loose strands of hair, one hand at her jaw, a soft knit or turtleneck in the same color as the backdrop, cinematic side light. Her face fills the upper 55%; below it the photograph falls smoothly into the main color.",
+    c.word
+      ? `Over the lower 45%, centered and never over the face: the English title ${c.q(c.word)} in white in an elegant high-contrast serif, spelled exactly; its last two words large on one line, and any words before them in a lighter italic of the same serif just above, slightly overlapping. Directly under it the Korean headline in white bold gothic, at least half the height of the English letters.`
+      : "Over the lower 45%, centered and never over the face: the Korean headline in white, extra-bold and very large.",
+    estRows(c, "At the bottom a row of equal translucent frosted boxes with thin light borders, one per item (at most three in a row), the name small above and the price bold and larger below it, in white", "At the bottom the price or offer in large extra-bold white numerals inside one translucent frosted box with a thin light border; the other short lines small and light on one line under it."),
+    "The shop name small and light in the top right corner or on the last line.",
+    EST_MODEL,
     ...EST_COMMON,
   ],
-  /** E3 명조 가격표 (24장) */
+  /** E3 인물 가격표 (24장) */
   estprice: (c) => [
-    "Technique: serif price list on paper. The background is plain warm ivory paper (around #F5EFE5) with a very faint grain.",
-    `A ${wide(c.aspect) ? "" : "tall, narrow "}strip of about one third of the width along the right edge, from top to bottom, holds one photograph: half of a face down to the neck, cropped by the strip.`,
-    "The rest is type only. The headline at the top left, large.",
-    estRows(c, "Below it the price list, one row per item with a thin hairline between rows, the name on the left and the price aligned right in slightly larger serif numerals", "Below it the info lines, one per row with a thin hairline between rows, any price aligned right in slightly larger serif numerals."),
-    "Conditions and small notes come last, tiny. Text in one very dark brown; wide margins.",
+    `Technique: editorial price list. ${wide(c.aspect) ? "The right 35%" : "The right 38%"} of the poster, from the top edge to the bottom edge and running off the right edge, is one sharp campaign close-up: half of the model's face, one eye open, full natural lips, a loose strand of hair, warm glowing skin. The rest is a plain, very light tint of the main color, with a straight clean edge between the two.`,
+    c.word ? `Top left: the English title ${c.q(c.word)} in an elegant high-contrast serif in the darkest tone of the main color, very large, its second word in italic, spelled exactly; right under it the Korean headline in bold gothic.` : "Top left: the Korean headline, extra-bold and very large, in the darkest tone of the main color.",
+    estRows(c, "Below, filling the rest of the column evenly, the price list, one row per item with thin hairlines between rows, the name bold on the left, the price extra-bold and larger, aligned right in the darkest tone of the main color", "Below, filling the rest of the column evenly, the info lines, one per row with thin hairlines between rows, any price extra-bold and larger, aligned right."),
+    "Conditions and small notes come last, small and light.",
     EST_FOOTER,
+    EST_MODEL,
     ...EST_COMMON,
   ],
   /** E4 정물 한 컷 (21장) */
-  eststill: () => [
-    "Technique: one quiet still life. ONE photograph fills the whole poster edge to edge, never a framed picture on a plain card: a real photograph of a few natural things from a treatment room on a plain tone-on-tone surface: a smooth swoop of cream on stone, a folded linen towel, a glass bowl of water with one flower or petal, or a satin ribbon if the texts are about a gift or an anniversary. Two things at most, unlabeled, with a soft window shadow falling across the empty background. No people, no cosmetic bottles or jars with labels.",
-    "The still life sits in the lower half; the upper half is empty tone for the headline, large and calm, with the small texts under it on the same axis. The price, if given, stands in the empty area above the still life in serif numerals, inside the same margins as the headline.",
+  eststill: (c) => [
+    "Technique: luxury still life. ONE full-bleed product-campaign photograph in the main color covers the poster from edge to edge, with no frame, card or inset picture: a few beautiful things in tones of that same color, large in the lower half and partly cropped by the bottom edge, such as a glossy swoosh of cream on glass, clear water drops, a satin ribbon tied into a soft bow (for a gift, an anniversary or a holiday), a folded towel with one fresh flower. Two or three things at most, unlabeled, lit by a low side light with crisp highlights and long soft shadows. No people, no bottles or jars with labels.",
+    "The upper half is the photograph's own clean backdrop and carries the type, left-aligned: the small label light, under it the headline in white (or in the darkest tone on a pale backdrop), extra-bold and very large in two short lines, then the period in one small pill.",
+    estRows(c, "Under it, a compact list, the name light and the price extra-bold beside it", "The price or discount, if given, stands alone in extra-bold numerals almost as large as the headline, on the empty backdrop above the still life, never on the objects."),
+    "The shop name small on the last line.",
     ...EST_COMMON,
   ],
   /** E5 관리 장면 (18장) */
   estcare: (c) => [
-    "Technique: treatment scene. ONE warm, dim photograph fills the whole poster: a client resting with closed eyes under a linen headband while the therapist's bare hands rest on the face (on the scalp for a head or scalp treatment, on the back or shoulders for a body treatment, as the texts say), lit by one low lamp, in deep browns between #2B1F18 and #6B4A36. Exactly one client and one pair of therapist's hands, anatomically correct, the therapist's face out of frame.",
-    "The upper 40% of the photograph falls naturally into shadow and carries the headline, large, in ivory or pale champagne.",
-    estRows(c, "In the lower part, slim translucent rows with a thin light outline, one per item, the name on the left and the price on the right", "In the lower part, the offer or the price clearly larger in the same ivory, the remaining short lines small around it, separated by thin hairlines."),
+    "Technique: treatment scene. ONE warm, golden campaign photograph fills the whole poster: the client lying relaxed with closed eyes and a faint smile, her hair wrapped in a white towel, while the therapist's two bare, well-groomed hands cup her cheeks (massage the scalp for a head or scalp treatment, rest on the covered shoulders and upper back for a body treatment, as the texts say). Skin glows with a little oil, low lamp light, deep amber and brown shadows. Exactly one client and one pair of hands, anatomically correct, the therapist's face out of frame.",
+    "The scene sits in the lower 60%; the upper 40% falls naturally into deep warm shadow and carries the type, centered: the small label light, the headline in ivory, extra-bold and very large, the period in one thin outlined pill.",
+    estRows(c, "Across the lowest part, over a soft dark fade, slim rows with thin hairlines between them, one per item, the name on the left and the price on the right, larger and extra-bold, all in ivory", "Across the lowest part, over a soft dark fade, the price or offer in large extra-bold ivory numerals, the remaining short lines small and light beside or under it."),
     EST_FOOTER,
     ...EST_COMMON,
   ],
   /** E6 여백 안내 (8장) */
   estquiet: () => [
-    "Technique: quiet announcement. One softly blurred photograph in a single pale or dusky tone fills the poster (a flower's petals, a curtain with window light, or a treatment bed in lamplight), with no people. At least two thirds of the poster is empty.",
-    "The headline stands alone in the center, large and widely spaced. The date, if given, sits under it inside one thin outlined pill, written once. All other texts are tiny, centered near the bottom, with the shop name last.",
+    "Technique: elegant announcement. One softly lit, slightly blurred photograph in the main color fills the poster, rich and tactile: folds of satin, a satin ribbon across the poster, or sheer fabric with a flower's shadow falling on it. No people. The middle stays calm and even.",
+    "Everything is centered on one axis. The small label light at the top; the headline in extra-bold gothic, large; the date, if given, as the second hero in large, light, elegant numerals, written once exactly as given, with a short hairline above and below it. The remaining short lines small and light under it, the shop name last near the bottom. Text in white on a deep tone, or in the darkest tone on a pale one.",
     ...EST_COMMON,
   ],
   /** 한상 다크 (리서치 2-4-6, RS-04·RS-09·AR-39·AR-43) */

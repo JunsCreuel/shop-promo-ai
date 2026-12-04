@@ -42,7 +42,7 @@ export type CustomerLook = (typeof CUSTOMER_LOOKS)[number] | (typeof LEGACY_LOOK
  */
 export const EXTRA_LOOKS = ["darktable", "callout", "macro", "bodycrop", "triptych", "mono", "serif", "glyph", "brushv", "riso", "diner", "popcollage", "scrapbook", "datebig", "infopanel", "promohero", "promolist", "promoband", "estcard", "estface", "estprice", "eststill", "estcare", "estquiet"] as const satisfies readonly FullLook[];
 /** 메뉴 이름·가격을 칸·줄마다 따로 받는 기법 — 글은 gridTexts 로 이름·가격을 따로 넣고, 서버에 items 를 보낸다 */
-export const ITEM_LOOKS: ReadonlySet<string> = new Set(["infopanel", "promohero", "promolist", "promoband", "estcard", "estprice", "estcare"]);
+export const ITEM_LOOKS: ReadonlySet<string> = new Set(["infopanel", "promohero", "promolist", "promoband", "estcard", "estface", "estprice", "eststill", "estcare"]);
 /** 상업 레이아웃 (2026-11-24 사용자 레퍼런스: 헬스장·피부 시장가 29,000~160,000원) — 아래 띠에 전화·주소를 넣는다 */
 export const CONTACT_LOOKS: ReadonlySet<string> = new Set(["infopanel", "promohero", "promolist", "promoband", "estcard", "estprice", "estcare"]);
 /** 의료 업종군(병원·한의원·치과) 디자인 (2026-11-20 P-029). 일반 디자인 10가지 대신 이것 + 미니멀 */
@@ -97,7 +97,7 @@ export const LOOK_INFO: Record<CustomerLook, { name: string; img: string | null 
   // 2026-12-04 에스테틱 디자인 세트 (대표 레퍼런스 세트 215장의 짜임 E1~E6)
   estcard: { name: "인물 + 가격 카드", img: null },
   estface: { name: "얼굴 클로즈업", img: null },
-  estprice: { name: "명조 가격표", img: null },
+  estprice: { name: "인물 가격표", img: null },
   eststill: { name: "정물 한 컷", img: null },
   estcare: { name: "관리 장면", img: null },
   estquiet: { name: "여백 안내", img: null },
