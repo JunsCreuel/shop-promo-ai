@@ -6,6 +6,12 @@ const none = { industry: "" as const, situation: "" };
 
 /** P-023 2단계: 글 AI 는 칸 채우기만 — 표에 없는 id · 글에 없는 숫자 · 글에 없는 이름은 버린다 (지어 넣지 않음) */
 describe("문답 칸 검사 (understandCheck)", () => {
+  it("피부과는 에스테틱이 아니라 병원 시술 홍보", () => {
+    const u = checkUnderstood(raw({ industry: "skin", situation: "skin-new", goods: "a2", menuName: "초음파 리프팅" }), "피부과 초음파 리프팅 포스터 만들어 줘", none);
+    expect(u).toMatchObject({ industry: "clinic", situation: "clinic-treatment", extra: { treatment: "초음파 리프팅" } });
+    expect(u.menuName).toBeUndefined();
+    expect(checkUnderstood(raw({ industry: "skin", situation: "skin-new", menuName: "수분 관리" }), "에스테틱 수분 관리 포스터", none).industry).toBe("skin");
+  });
   it("손님에게 엶 (2026-12-01 대표 \"손님이 문답하는 형식\")", () => {
     expect(UNDERSTAND_OPEN).toBe(true);
   });

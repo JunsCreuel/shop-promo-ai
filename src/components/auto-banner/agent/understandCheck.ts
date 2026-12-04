@@ -54,11 +54,15 @@ export type Understood = {
  * 글 AI 에게 줄 표: 열린 업종과 그 상황 · 상황마다 칸 (짧은 줄로).
  * 업종이 정해져 있어도 열린 업종 전부 (그 업종이 먼저) — 글에 다른 업종이 적혀 있으면 글이 이긴다 (P-029 A 1, 2026-12-01 손님 시험: 카페로 정해진 채 헬스 글을 쓰면 카페 상황만 골랐음)
  */
+const INDUSTRY_NOTE: Partial<Record<IndustryId, string>> = {
+  skin: " — 에스테틱 · 피부관리실. 피부과는 clinic",
+  clinic: " — 의사가 진료하는 곳: 피부과 · 성형외과 · 치과 · 한의원 · 정형외과 · 안과 · 내과",
+};
 export function candidateTable(industry: IndustryId | ""): string {
   const inds = [...OPEN_INDUSTRIES].sort((a, b) => Number(b === industry) - Number(a === industry));
   const lines: string[] = [];
   for (const ind of inds) {
-    lines.push(`# ${ind} (${INDUSTRIES.find((i) => i.id === ind)?.label ?? ind})`);
+    lines.push(`# ${ind} (${INDUSTRIES.find((i) => i.id === ind)?.label ?? ind})${INDUSTRY_NOTE[ind] ?? ""}`);
     for (const s of situationsFor(ind)) {
       const f = formFor(s, ind);
       const fields = [f.menus ? "menuName/price" : "", f.offer ? "benefit/date" : "", ...f.extras.map((x) => `${x.key}=${x.label}${x.date ? "(날짜)" : ""}`)].filter(Boolean).join(", ");
@@ -147,9 +151,21 @@ export function fakesDiscount(situationId: string, text: string): boolean {
   return claims && !DISCOUNT_SAID.test(text) && !cutSaid(text);
 }
 
-export function checkUnderstood(raw: UnderstandRaw, text: string, current: { industry: IndustryId | ""; situation: string }): Understood {
+/**
+ * 피부과를 에스테틱으로 읽은 답을 병원으로 (2026-12-04 운영 시험 "피부과 초음파 리프팅 포스터 만들어 줘" → skin-new, 가격을 물음).
+ * 시술 홍보는 메뉴 이름 대신 시술 이름 칸을 쓴다.
+ */
+function clinicFix(raw: UnderstandRaw, t: string): UnderstandRaw {
+  const wrong = raw.industry === "skin" && industryIn("clinic", t) && !industryIn("skin", t);
+  const r = wrong ? { ...raw, industry: "clinic", situation: "clinic-treatment" } : raw;
+  if (r.situation !== "clinic-treatment" || !r.menuName.trim() || r.extra.some((x) => x.key === "treatment")) return r;
+  return { ...r, menuName: "", extra: [...r.extra, { key: "treatment", value: r.menuName }] };
+}
+
+export function checkUnderstood(said: UnderstandRaw, text: string, current: { industry: IndustryId | ""; situation: string }): Understood {
   const out: Understood = {};
   const t = text.slice(0, UNDERSTAND_MAX);
+  const raw = clinicFix(said, t);
   const open = OPEN_INDUSTRIES.has(raw.industry as IndustryId);
   // 글에서 읽은 업종이 지금 업종을 이긴다 — 업종이 비었거나, 글에 그 업종 낱말이 분명할 때 (P-029 A 1)
   const switched = open && Boolean(current.industry) && raw.industry !== current.industry && industryIn(raw.industry, t);
