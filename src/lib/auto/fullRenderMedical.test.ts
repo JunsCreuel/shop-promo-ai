@@ -66,6 +66,7 @@ describe("시술 · 진료 홍보", () => {
     expect(treatmentKeyword(["무릎 관절 진료"])).toEqual({ word: "무릎 관절", from: "무릎 관절 진료" });
     expect(p).toContain('The text "초음파 리프팅" stands in the lower part');
     expect(p).toContain('"붉어짐 · 붓기가 나타날 수 있음" is the safety footnote');
+    expect(p).toContain('The information is exactly these lines: "눈가", "볼", "턱선".');
   });
   it("사람은 새로 지어낸 사람만, 시술 장면은 그리지 않는다", () => {
     expect(p).toContain(MED_MODEL_RULE);

@@ -93,6 +93,7 @@ export function treatmentKeyword(texts: readonly string[]): { word: string; from
   const from = texts[0] ?? "";
   return { word: from.replace(/\s+(?:시술|치료|진료|관리|클리닉|안내|상담|센터)$/, "") || from, from };
 }
+const PHONE = /^0\d{1,2}[-. ]?\d{3,4}[-. ]?\d{4}$/;
 /** 부작용 안내 줄 (작게, 맨 아래) */
 const CAUTION = /부작용|개인차|개인에 따라|(?:나타날|생길|있을)\s*수\s*있/;
 
@@ -149,9 +150,9 @@ const DESIGNS: Record<MedLook, (p: Parts) => string[]> = {
     "The short lines that name an area or a feature are annotations in the photograph, at most three: each stands in small bold letters in the free backdrop at the left, all on one left edge, and one hairline with a tiny ring at its end leads from it to the place it names. No boxes, pills or cards behind them. The eyes, nose and mouth stay free of letters and lines.",
   ],
   medframe: ({ c, o, k }) => [
-    `Technique: treatment editorial. The ground is one flat, quiet paper color, a pale tone of ${c}; a broad vertical field in a deeper tone of the same color fills the right two fifths from top to bottom. On it stands one real photograph as a tall upright rectangle: ${o}, cropped close, about 60% of the poster's width and half of its height, reaching over the edge between the two fields. Real skin with visible pores and fine hairs, soft window light: never waxy, plastic or retouched.`,
-    `${k} is gigantic, in near-black extra-bold letters, flush left, in two rows broken between words (a single word in one row): it begins in the pale field directly above the photograph and its lower row runs a little over the photograph's top edge, never over the face.`,
-    "The information stands below the photograph at the left as short rows with a thin hairline between them, bold and easy to read.",
+    `Technique: treatment editorial. One real photograph fills the poster edge to edge like the opening page of a fashion magazine: ${o}, very large at the right and cropped by the right edge, in front of a seamless backdrop in a deep, rich tone of ${c}. One narrow, soft beam of window light falls diagonally across the backdrop and the skin; the left half stays calm and deep. Real skin with visible pores and fine hairs: never waxy, plastic or retouched.`,
+    `${k} stands at the left in the upper half in white letters, gigantic, flush left, one word per row and all rows equally tall: the first row extra-bold, the last row in a thin weight. The longest row reaches over the backdrop to the person's hair or shoulder, never onto the face.`,
+    "The information stands in the lower left in white, one per row, the first row large and bold, the others in regular weight, above them one short thin line.",
   ],
   medclean: ({ c, o }) => [
     `Technique: object portrait. One real photograph like a still life in a premium magazine fills the poster: ${o}, alone, large, in the lower middle, on a seamless backdrop in a light, fresh tone of ${c}, soft daylight from a window at the left and a long natural shadow.`,
@@ -179,8 +180,10 @@ export function medDesign(look: MedLook, o: { texts: readonly string[]; hint: st
   const treat = o.situation === "clinic-treatment" || look === "medface" || look === "medframe";
   const own = Boolean(o.photo) && (model || !o.person);
   const { word, from } = treat ? treatmentKeyword(o.texts) : medKeyword(o.texts);
-  const caution = o.texts.find((t) => CAUTION.test(t));
   const name = clinicName(o.texts);
+  const caution = o.texts.find((t) => CAUTION.test(t));
+  // 안내 줄을 실제 글로 짚어 준다 (2026-12-04 견본: 병원 이름이 안내 줄 · 맨 아래에 또 나와 세 번). 시술 홍보만 — 안내문 디자인은 날짜 · 시간 줄의 자리가 따로 있음
+  const info = treat ? o.texts.slice(1, name ? o.texts.lastIndexOf(name) : undefined).filter((t) => t !== caution && t !== VIRTUAL_PERSON && !PHONE.test(t)) : [];
   const c = medColor(o.hint, o.variant);
   const parts: Parts = {
     c,
@@ -196,6 +199,7 @@ export function medDesign(look: MedLook, o: { texts: readonly string[]; hint: st
     ...COMMON,
     name ? `"${name}" is the clinic name: print it in that logo line at the top and nowhere else, never near the headline and never as an information line.` : "",
     model && !o.photo ? `"${VIRTUAL_PERSON}" is a small caption beside the person near the edge of the poster, like a photo credit: small, but clearly readable. It belongs to the photograph, not to the headline or the clinic's information.` : "",
+    info.length ? `The information is exactly ${info.length === 1 ? "this line" : "these lines"}: ${info.map((t) => `"${t}"`).join(", ")}. Nothing else belongs to it, and no line is repeated in a footer.` : "",
     caution ? `"${caution}" is the safety footnote: small but clearly readable letters in one row along the bottom edge, apart from the other information.` : "",
     treat ? "Show only a calm, natural state: never a treatment in progress, a device, a glove, a needle, a marked-up face, a glowing or lifted effect, arrows, or any before-and-after hint." : "",
     own ? "The second image is a real photograph from this clinic. Show exactly what it shows: never add people, rooms, equipment or signs that are not in it." : "",
