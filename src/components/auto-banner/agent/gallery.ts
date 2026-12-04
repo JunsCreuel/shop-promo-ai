@@ -69,7 +69,6 @@ export const POSTER_SITUATION: Readonly<Record<string, string>> = {
   "skin/estquiet": "skin-holiday", // 12월 휴무 안내
   "clinic/mednotice": "clinic-holiday", // 12월 휴진 안내
   "clinic/medgrid": "clinic-hours", // 겨울 진료 시간
-  "clinic/medclean": "clinic-hours", // 토요일 진료 시작
   "clinic/medchart": "clinic-parking", // 주차 안내
   "clinic/medmodel": "clinic-checkup", // 건강검진 예약 접수
 };

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { STRIKE_RULE, fullPrompt, isMedicalIndustry } from "./fullRender";
-import { MED_MODEL_RULE, MED_NO_PEOPLE, VIRTUAL_PERSON, medObject } from "./medicalDesign";
+import { MED_MODEL_RULE, MED_NO_PEOPLE, VIRTUAL_PERSON, medKeyword, medObject } from "./medicalDesign";
 
 // 2026-11-22 사용자 결정 11 ① 의료 업종에서 AI 로 만든 인물·진료실 사진 막기
 describe("의료 업종 인물·진료실 막기", () => {
@@ -11,6 +11,15 @@ describe("의료 업종 인물·진료실 막기", () => {
   it("사람·진료실을 그리지 말라는 줄이 있다", () => {
     expect(MED_NO_PEOPLE).toMatch(/never draw people/);
     expect(MED_NO_PEOPLE).toMatch(/clinic interiors/);
+  });
+});
+
+// 2026-12-04 대표 "키워드를 크게 박던지 내용을 넣을거면 가독성있게"
+describe("화면 가득 박는 낱말", () => {
+  it("무슨 안내인지 알려 주는 낱말을 큰 제목에서 고른다", () => {
+    expect(medKeyword(["휴진·진료 시간 변경", "12월 25일 휴진", "새온결 치과"])).toEqual({ word: "휴진", from: "12월 25일 휴진" });
+    expect(medKeyword(["건강검진 예약 접수", "국가 건강검진 · 위내시경"])).toEqual({ word: "건강검진", from: "건강검진 예약 접수" });
+    expect(medKeyword(["새온결 치과"]).word).toBe("새온결");
   });
 });
 
@@ -29,7 +38,7 @@ describe("모델 화보", () => {
     expect(p).toContain("besides the one in the second image");
   });
   it("다른 병원 디자인은 사람을 그리지 않는다", () => {
-    expect(fullPrompt({ ...base, look: "medclean" })).toContain(MED_NO_PEOPLE);
+    expect(fullPrompt({ ...base, look: "medchart" })).toContain(MED_NO_PEOPLE);
   });
 });
 

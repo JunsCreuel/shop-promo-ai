@@ -45,7 +45,7 @@ export const EXTRA_LOOKS = ["darktable", "callout", "macro", "bodycrop", "tripty
 export const ITEM_LOOKS: ReadonlySet<string> = new Set(["infopanel", "promohero", "promolist", "promoband", "estcard", "estface", "estprice", "eststill", "estcare"]);
 /** 상업 레이아웃 (2026-11-24 사용자 레퍼런스: 헬스장·피부 시장가 29,000~160,000원) — 아래 띠에 전화·주소를 넣는다 */
 export const CONTACT_LOOKS: ReadonlySet<string> = new Set(["infopanel", "promohero", "promolist", "promoband", "estcard", "estprice", "estcare", "medgrid", "medchart", "mednotice", "medclean", "medmodel", "medprofile"]);
-/** 의료 업종군(병원·한의원·치과) 디자인 (2026-11-20 P-029). 일반 디자인 10가지 대신 이것 + 미니멀 */
+/** 의료 업종군(병원·한의원·치과) 디자인 (2026-11-20 P-029). medclean(사물 화보)은 2026-12-04 대표 "한의원 견본 저거는 빼버려"로 고르는 목록에서 뺌 (예전 디자인 다시 열기용으로만 남음) */
 export const MEDICAL_LOOKS = ["medgrid", "medchart", "mednotice", "medclean", "medmodel", "medprofile"] as const satisfies readonly FullLook[];
 /** 웹배너 디자인 틀 (P-027, 16:9 전용 · 업종 목록에는 없고 이벤트 종류로 고름 — webEvents.ts) */
 export { WEB_LOOKS, WEB_REAL_LOOKS };
@@ -141,7 +141,7 @@ export const INDUSTRY_LOOK_REFS: Partial<Record<IndustryId, readonly CustomerLoo
   // 2026-11-29 P-021 견본 채우기 (대표 "디자인 목록 견본 그림 더 채우는 거 진행해줘", 관리자 시험 화면 · 업종 규칙 · 상황 · 한 번만, 가짜 가게 단단 피트니스): 풀 사진·컬러 블록 다시 · 부분 클로즈업 · 흑백 · 3단 (예전 필라테스 그림 자리)
   fitness: ["infopanel", "promolist", "promoband", "bleed", "block", "bodycrop", "mono", "triptych"],
   // 2026-12-04 병원 열림: 예전 병원 견본(일반 기법 9장)은 의료 디자인이 아니라 빼고, 사진이 주인공인 새 디자인 세트 견본만
-  clinic: ["mednotice", "medgrid", "medclean", "medchart", "medmodel"],
+  clinic: ["mednotice", "medgrid", "medchart", "medmodel"],
   academy: ["studio", "retro", "arch", "sticker", "annotate", "duotone", "pattern", "bleed", "block", "minimal"],
   store: ["studio", "retro", "arch", "sticker", "annotate", "duotone", "pattern", "bleed", "block"],
   // 2026-11-20 카페 시험 12장 중 9장 (스티커 배지 = 원 배지 아래 글자 뒤집힘 · 손글씨 메모 = 검사 탈락 · 미니멀 = 글 두 번 → 지시문 고친 뒤 다시)
@@ -558,7 +558,7 @@ export const INDUSTRY_PREFER: Partial<Record<IndustryId, readonly CustomerLook[]
  */
 export function lookChoices(industry: IndustryId | "", situation?: Pick<Situation, "hero">, size?: string): CustomerLook[] {
   // 업종별 디자인 규칙 (2026-11-22): 업종마다 정해 둔 목록, 없으면 기본
-  const all: CustomerLook[] = familyOf(industry) !== "medical" ? [...((industry && INDUSTRY_LOOKS[industry]) || BASE_LOOKS)] : MEDICAL_LOOKS.filter((l) => l !== "medprofile" || situation?.hero === "person");
+  const all: CustomerLook[] = familyOf(industry) !== "medical" ? [...((industry && INDUSTRY_LOOKS[industry]) || BASE_LOOKS)] : MEDICAL_LOOKS.filter((l) => l !== "medclean" && (l !== "medprofile" || situation?.hero === "person"));
   return isWideSize(size) ? all.filter((l) => !WIDE_AVOID.has(l)) : all;
 }
 
@@ -622,7 +622,7 @@ export function moodOf(looks: readonly CustomerLook[], industry: IndustryId | ""
 }
 
 /** 의료 업종군에서 상황을 안 골랐을 때 그리는 넷 */
-const MEDICAL_DEFAULT: Pick<Situation, "looks"> = { looks: ["mednotice", "medclean", "medchart", "medgrid"] };
+const MEDICAL_DEFAULT: Pick<Situation, "looks"> = { looks: ["mednotice", "medmodel", "medchart", "medgrid"] };
 /**
  * 주문서 값으로 장마다 디자인 정하기 (2026-11-20 P-029): 고른 디자인 중 이 업종군에서 쓸 수 있는 것만,
  * 안 고르면 상황의 넷, 상황도 없으면 업종군 기본(의료면 MEDICAL_DEFAULT).
