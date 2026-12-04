@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import type { FullJob } from "./FullResults";
+import { TREATMENT_LINES } from "./medicalAd";
 
 /**
  * 사진 먼저 (2026-11-25 사용자 "음식 먼저 렌더해서 배경에 넣고 문구를 묻는 단계" → 시험 6칸 중 5칸 첫 시도 통과 → "650크레딧 안에 넣고 만들어 줘").
@@ -61,6 +62,7 @@ export function PhotoFirst({ job, withPhotos = true, onDone, onPhotoState, submi
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [job, withPhotos]);
 
+  const pointRows = job.situation === "clinic-treatment" ? TREATMENT_LINES : 4;
   const photos = state.status === "done" ? state.photos : [];
   const chosen = picked !== null ? (photos[picked] ?? null) : null;
   const set = (k: keyof typeof draft, v: string) => setDraft((d) => ({ ...d, [k]: v }));
@@ -132,7 +134,7 @@ export function PhotoFirst({ job, withPhotos = true, onDone, onPhotoState, submi
           <textarea className={AREA} rows={2} value={draft.headline} maxLength={40} onChange={(e) => set("headline", e.target.value.split("\n").slice(0, 2).join("\n"))} aria-label="큰 제목" />
         </Field>
         <Field label="특징 (줄마다 하나)">
-          <textarea className={AREA} rows={4} value={draft.points} maxLength={160} onChange={(e) => set("points", e.target.value.split("\n").slice(0, 4).join("\n"))} aria-label="특징" />
+          <textarea className={AREA} rows={pointRows} value={draft.points} maxLength={pointRows * 40} onChange={(e) => set("points", e.target.value.split("\n").slice(0, pointRows).join("\n"))} aria-label="특징" />
         </Field>
         <Field label="가격">
           <input className={INPUT} value={draft.price} maxLength={14} onChange={(e) => set("price", e.target.value)} aria-label="가격" />

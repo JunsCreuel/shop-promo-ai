@@ -49,7 +49,7 @@ const fullSchema = z.object({
   /** 평평한 밑그림 (브라우저가 그린 것, 글자 내용·자리만 잡음) */
   image: z.string().max(7_000_000).regex(/^data:image\/(?:jpeg|png);base64,[A-Za-z0-9+/=]+$/),
   /** 밑그림에 들어 있는 글 전부 (그림 속 글자와 대조한다) */
-  texts: z.array(z.string().trim().min(1).max(40)).min(1).max(18),
+  texts: z.array(z.string().trim().min(1).max(60)).min(1).max(18),
   /** 메뉴 이름 · 가격 줄 (가격 줄을 짝으로 받는 디자인, 손님 화면과 같게) */
   items: z.array(z.object({ name: z.string().trim().min(1).max(24), price: z.string().trim().min(1).max(14) })).max(6).default([]),
   art: z.enum(Object.keys(FULL_ARTS) as [FullArt, ...FullArt[]]),
@@ -138,7 +138,7 @@ const markSchema = z.object({
  */
 const checkSchema = z.object({
   mode: z.literal("check"),
-  texts: z.array(z.string().trim().min(1).max(40)).min(1).max(18),
+  texts: z.array(z.string().trim().min(1).max(60)).min(1).max(18),
   seen: z.array(z.string().max(80)).max(60).default([]),
   image: z.string().max(9_000_000).regex(/^data:image\/(?:jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/).optional(),
   once: z.array(z.string().trim().max(40)).max(10).default([]),

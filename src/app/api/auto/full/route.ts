@@ -54,7 +54,7 @@ const bodySchema = z.object({
   ticketOnly: z.boolean().default(false),
   image: z.string().max(7_000_000).regex(IMAGE),
   // 격자 카탈로그는 칸마다 이름·가격이 따로 들어가 글이 많다 (2026-11-22, 6칸 = 12줄 + 제목·가게)
-  texts: z.array(z.string().trim().min(1).max(40)).min(1).max(18),
+  texts: z.array(z.string().trim().min(1).max(60)).min(1).max(18),
   // 새 디자인 넷 + 예전 디자인 셋 (예전에 만든 것의 다른 디자인 받기)
   // + 카드배너 짜임 (P-031): 관리자 · 무제한만 (빼기 전 403, 손님 카드뉴스는 대화 화면이 코드로 그림)
   look: z.enum([...ALL_CUSTOMER_LOOKS, ...CARD_LOOKS]),
@@ -99,7 +99,7 @@ const bodySchema = z.object({
     .object({
       designId: z.string().regex(/^[A-Za-z0-9_-]{6,40}$/),
       slot: z.number().int().min(0).max(9),
-      texts: z.array(z.string().trim().min(1).max(40)).min(1).max(18),
+      texts: z.array(z.string().trim().min(1).max(60)).min(1).max(18),
       aspect: z.enum(FULL_ASPECTS).optional(),
       /** 말로 고치기 (2026-12-02 대표 — 수정 화면은 글자 고치기 · 말로 고치기만): "배경을 더 밝게" 같은 사장님 요청 */
       instruction: z.string().trim().max(200).optional(),

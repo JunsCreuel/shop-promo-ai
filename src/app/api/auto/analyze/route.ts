@@ -132,7 +132,7 @@ export async function POST(request: Request) {
     const t0 = Date.now();
     // 운영자가 평가한 그 업종의 좋았던 설계·피할 것 (평가가 적으면 빈 글)
     const taste = body.industry ? await tasteFor(body.industry, { sizeId: body.size, purpose: body.purpose }) : "";
-    const result = await withMeter(meter, () => analyzeShop({ text: href ? body.text.replace(m![0], " ").trim() : body.text, chosen: body.chosen, page, images, photos, taste }));
+    const result = await withMeter(meter, () => analyzeShop({ text: href ? body.text.replace(m![0], " ").trim() : body.text, chosen: body.chosen, page, images, photos, taste, treatment: body.situation === "clinic-treatment" }));
     costDone = true;
     await Promise.all([recordTime("analyze", Date.now() - t0), result.design.industry ? recordIndustry(user, result.design.industry) : null, recordFunnel("analyze", user), recordCost(user, "analyze", meter, "ok")]);
     const payload = { ok: true, result, source, ticket: charge.newTicket ?? null };

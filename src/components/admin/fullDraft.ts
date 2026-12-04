@@ -60,7 +60,7 @@ const lines = (t: string, max: number) => t.split("\n").map((x) => x.trim()).fil
 
 /** 밑그림에 들어가는 글 (서버가 그림 속 글자와 대조할 목록, 위에서 아래 순서) */
 export function draftTexts(d: DraftInput): string[] {
-  return [d.label.trim(), ...lines(d.headline, 2), ...lines(d.points, 4), d.was.trim(), d.price.trim(), d.shop.trim()].filter(Boolean);
+  return [d.label.trim(), ...lines(d.headline, 2), ...lines(d.points, 6), d.was.trim(), d.price.trim(), d.shop.trim()].filter(Boolean);
 }
 
 /** 꼭 있어야 하는 칸 (없으면 그 칸 이름) */
@@ -231,7 +231,7 @@ function textBlock(d: DraftInput, W: number, measure: Measure, o: BlockOpts): { 
   }
   y += Math.round(W * 0.03);
   const ps = Math.round(W * 0.042);
-  const pts = lines(d.points, 4); // 특징 네 줄까지 (상황 칸 값, 2026-11-20)
+  const pts = lines(d.points, 6).map((t) => t.replace("|", " ")); // 네 줄까지 (상황 칸 값, 2026-11-20), 시술 홍보만 여섯 줄 (TREATMENT_LINES)
   pts.forEach((t, i) => {
     let size = ps;
     while (size > W * 0.028 && measure(t, size, 600) > o.pointsW) size -= 1;

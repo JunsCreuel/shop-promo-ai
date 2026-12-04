@@ -15,11 +15,11 @@ describe("전체 렌더 밑그림", () => {
     expect(draftTexts({ ...base, label: " ", was: "", points: "" })).toEqual(["갓 구운", "소금빵", "3,500원", "라온 베이커리"]);
   });
 
-  it("제목은 두 줄, 특징은 네 줄까지만 (상황 칸 값 때문에 2026-11-20 두 줄 → 네 줄)", () => {
-    const t = draftTexts({ ...base, headline: "하나\n둘\n셋", points: "가\n나\n다\n라\n마" });
+  it("제목은 두 줄, 특징은 여섯 줄까지만 (시술 홍보, 나머지는 draftFrom 이 네 줄로)", () => {
+    const t = draftTexts({ ...base, headline: "하나\n둘\n셋", points: "가\n나\n다\n라\n마\n바\n사" });
     expect(t).not.toContain("셋");
-    expect(t).toContain("라");
-    expect(t).not.toContain("마");
+    expect(t).toContain("바");
+    expect(t).not.toContain("사");
   });
 
   it("가게 이름·큰 제목·가격이 없으면 알려 준다", () => {

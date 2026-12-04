@@ -32,6 +32,7 @@ import { isWebEventId } from "./webEvents";
 import { WEB_KEYS, eventSafeSlots, isWebGoods, webLooks, webSituationText } from "./agent/webFlow";
 import { FULL_SIZE_ASPECT, LOOK_INFO, briefLooks, draftFrom, fullCost, fullCount, gridItems, isFullSize, lookChoices, ownerLines, photoFirstLooks, pickTitle, type CustomerLook } from "./fullEngine";
 import { CLOSED_INDUSTRIES, situationById } from "./situations";
+import { treatmentPoints } from "./medicalAd";
 import { MakeProgress } from "./MakeProgress";
 import { makeSteps, type PhotoSetState, type SlotState } from "./makeSteps";
 import { FullResults, type FullJob } from "./FullResults";
@@ -386,7 +387,10 @@ export default function AutoCreate({ initialName = "", initialIndustry = "", per
       const shopNow = shopForForm(mergeAi({ ...shop, ...rule }, r.result.shop), brief);
       // 웹배너 조건 줄 ("5만 원 이상 구매 시")은 사장님 줄로 밑그림에 그대로 (가게 상황 칸 값과 같은 꼴)
       const sitNow = web ? webSituationText(brief) : briefSituationText(brief);
-      const draft = fitDraft(fullSize, draftFrom(shopNow, copy, brief.copyMode === "own" ? (copy.titles[0] ?? "") : pickTitle(copy.titles, situationById(brief.situation)?.label), sitNow, [brief.content]), industryNow);
+      // 시술 홍보: 큰 글자는 시술 이름 하나, 작은 글은 본문 · 항목 설명 (treatmentPoints)
+      const treat = brief.situation === "clinic-treatment" && brief.copyMode !== "own";
+      const made = draftFrom(shopNow, treat ? { ...copy, points: [] } : copy, brief.copyMode === "own" ? (copy.titles[0] ?? "") : pickTitle(copy.titles, situationById(brief.situation)?.label), sitNow, [brief.content]);
+      const draft = fitDraft(fullSize, treat ? { ...made, label: "", headline: (brief.extra.treatment ?? "").trim().slice(0, 40) || made.headline, points: treatmentPoints(made.points, copy) } : made, industryNow);
       const trial = Boolean(initialCredits && !initialCredits.unlimited && initialCredits.plan === "free");
       const photo = photosRef.current[0] ? await photoData(photosRef.current[0], 1600, 0.88).catch(() => null) : null;
       if (id !== req.current) return;

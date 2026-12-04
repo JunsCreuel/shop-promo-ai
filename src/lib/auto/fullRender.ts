@@ -18,6 +18,7 @@ import { wishLine } from "./wishDraw";
 import { FOOD_ONLY_ORDERED, FOOD_PHOTO_ONLY, fitnessKind, foodRealLines, industryLines, industryHasPerson, plainFoodSubject } from "./industryDesign";
 import { EST_LOOKS, EST_PEOPLE, EST_WORD_LOOKS, OWN_FRAMING, PROMO_LOOKS, WORD_LOOKS, estWords, isReferenceLook, referenceDesign, referenceGrain, type GridItem } from "./referenceLooks";
 import { MED_MODEL_RULE, MED_NO_PEOPLE, MED_PEOPLE, VIRTUAL_PERSON, medDesign } from "./medicalDesign";
+import { splitDetail } from "@/components/auto-banner/medicalAd";
 import type { IndustryId } from "@/components/auto-banner/brief";
 
 /**
@@ -432,7 +433,7 @@ function seriesLines(s: Series | undefined, nth: number): string[] {
   ].filter(Boolean);
 }
 
-export type FullPromptInput = { /** 카드배너 묶음 표지 (P-031) */ series?: Series; /** 따라 그리기 (P-024) */ prefer?: Prefer; /** 가게 취향 한 줄 (tasteDraw tasteLine, 새로 그릴 때만) */ taste?: string; /** 디자인 요청 (사장님 말 그대로, 2026-12-04 대표) */ wish?: string; /** 다 그린 뒤 바탕색으로 늘릴 쪽 (P-027 webPlaces placeRoom) */ room?: "x" | "y" | null; texts: string[]; art: FullArt; subject: string; industry: string; aspect: FullAspect; layout?: DraftLayout; price?: string; was?: string; look?: FullLook; heroPhoto?: boolean; /** 사진 먼저로 고른 장면 사진 그대로 (배경을 지우지 않음, 2026-11-25) */ photoScene?: boolean; /** G 배경 큰 글자 (영어 한 단어, 비우면 안 넣음) */ bigWord?: string; /** 상황별 홍보물 (2026-11-20) */ situation?: SituationHint; /** 주문서 업종 (2026-11-22 리서치 업종 규칙, industryDesign.ts) */ industryId?: IndustryId | ""; /** 몇 번째 칸 (다시 받기면 더 큼) — 칸마다 팔레트·사진 방향을 돌림 */ variant?: number; /** 격자 카탈로그 칸 (메뉴 이름·가격, 2026-11-22) */ items?: GridItem[] };
+export type FullPromptInput = { /** 병원 시술 홍보의 "이름 | 설명" 항목 (texts 에도 따로따로) */ details?: [string, string][]; /** 카드배너 묶음 표지 (P-031) */ series?: Series; /** 따라 그리기 (P-024) */ prefer?: Prefer; /** 가게 취향 한 줄 (tasteDraw tasteLine, 새로 그릴 때만) */ taste?: string; /** 디자인 요청 (사장님 말 그대로, 2026-12-04 대표) */ wish?: string; /** 다 그린 뒤 바탕색으로 늘릴 쪽 (P-027 webPlaces placeRoom) */ room?: "x" | "y" | null; texts: string[]; art: FullArt; subject: string; industry: string; aspect: FullAspect; layout?: DraftLayout; price?: string; was?: string; look?: FullLook; heroPhoto?: boolean; /** 사진 먼저로 고른 장면 사진 그대로 (배경을 지우지 않음, 2026-11-25) */ photoScene?: boolean; /** G 배경 큰 글자 (영어 한 단어, 비우면 안 넣음) */ bigWord?: string; /** 상황별 홍보물 (2026-11-20) */ situation?: SituationHint; /** 주문서 업종 (2026-11-22 리서치 업종 규칙, industryDesign.ts) */ industryId?: IndustryId | ""; /** 몇 번째 칸 (다시 받기면 더 큼) — 칸마다 팔레트·사진 방향을 돌림 */ variant?: number; /** 격자 카탈로그 칸 (메뉴 이름·가격, 2026-11-22) */ items?: GridItem[] };
 
 export function fullPrompt(input: FullPromptInput): string {
   const q = (t: string) => `"${t.replace(/"/g, "'")}"`;
@@ -520,7 +521,7 @@ function freePrompt(input: FullPromptInput, look: FullLook, q: (t: string) => st
     opening,
     // 상황 이름은 넣을 글에 있을 때만 (2026-11-28: 없는데 따옴표로 넘기면 그림 AI 가 가장 큰 제목으로 찍음 — 상황 칸을 비우면 머리글이 분석 꼬리표 · C12 가 머리글을 뺌 · 사장님이 고침)
     sit && input.texts.some((t) => flat(t).includes(flat(clean(sit.label, 30)))) ? `This poster announces: ${q(clean(sit.label, 30))}.` : "",
-    ...(look === "fit" ? fitDesign(industry) : look === "studio" ? studioDesign(bigWord, q) : look === "retro" ? [...retroDesign(bigWord, q), ...TECH_COMMON] : web ? webDesign(look, input.texts, q, { photo, subject: input.subject, kind, aspect: input.aspect }) : /* 음식 카드는 음식 실사 줄 + 주문한 것만 (P-030 카드 시험 CN1: 찌개 표지에 주문에 없는 반찬 · 밥) */ card ? [...cardDesign(look, input.texts, q), ...(input.industryId === "food" ? [...foodRealLines(`${input.subject} ${input.texts.join(" ")}`), photo ? FOOD_PHOTO_ONLY : FOOD_ONLY_ORDERED] : [])] : isReferenceLook(look) ? referenceDesign(look, { aspect: input.aspect, word: bigWord || english, items: input.items ?? [], q, industry: input.industryId ?? "", gym: fitnessKind(hint) === "gym" }) : isMed(look) ? medDesign(look, { texts: input.texts, hint: `${hint} ${industry}`, situation: sit?.id, variant: input.variant, photo, person }) : isTech(look) ? [...TECH_DESIGNS[look](input.aspect), ...TECH_COMMON] : (LOOK_DESIGNS[look] ?? FREE_DESIGN)),
+    ...(look === "fit" ? fitDesign(industry) : look === "studio" ? studioDesign(bigWord, q) : look === "retro" ? [...retroDesign(bigWord, q), ...TECH_COMMON] : web ? webDesign(look, input.texts, q, { photo, subject: input.subject, kind, aspect: input.aspect }) : /* 음식 카드는 음식 실사 줄 + 주문한 것만 (P-030 카드 시험 CN1: 찌개 표지에 주문에 없는 반찬 · 밥) */ card ? [...cardDesign(look, input.texts, q), ...(input.industryId === "food" ? [...foodRealLines(`${input.subject} ${input.texts.join(" ")}`), photo ? FOOD_PHOTO_ONLY : FOOD_ONLY_ORDERED] : [])] : isReferenceLook(look) ? referenceDesign(look, { aspect: input.aspect, word: bigWord || english, items: input.items ?? [], q, industry: input.industryId ?? "", gym: fitnessKind(hint) === "gym" }) : isMed(look) ? medDesign(look, { texts: input.texts, hint: `${hint} ${industry}`, situation: sit?.id, variant: input.variant, photo, person, details: input.details }) : isTech(look) ? [...TECH_DESIGNS[look](input.aspect), ...TECH_COMMON] : (LOOK_DESIGNS[look] ?? FREE_DESIGN)),
     web || card ? "" : (FORMAT_RULES[input.aspect] ?? ""),
     hero,
     web && photo ? WEB_PHOTO_ONLY : "",
@@ -871,6 +872,12 @@ export async function fullRender(input: FullPromptInput & { image: string; photo
   if (MED_PEOPLE.has(look) && !input.photo && !input.merge && (await hasVirtualPerson(input.revise))) {
     const add = (t: string[]) => [...t, VIRTUAL_PERSON];
     input = { ...input, texts: add(input.texts), ...(input.revise ? { revise: { ...input.revise, texts: add(input.revise.texts) } } : {}) };
+  }
+  // 병원 시술 홍보의 "이름 | 설명" 줄은 두 글로 나눠 그리고 대조한다 (어느 둘이 짝인지는 details 로)
+  if (isMed(look)) {
+    const split = (t: string[]) => t.flatMap((l) => splitDetail(l) ?? [l]);
+    const details = input.texts.map(splitDetail).filter((d): d is [string, string] => d !== null);
+    if (details.length || input.revise) input = { ...input, details, texts: split(input.texts), ...(input.revise ? { revise: { ...input.revise, texts: split(input.revise.texts) } } : {}) };
   }
   const usePhoto = !input.revise && !input.merge && Boolean(input.photo) && PHOTO_LOOKS.includes(look);
   // 사진 먼저 장면 사진은 배경을 지우지 않는다 (2026-11-25)

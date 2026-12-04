@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { STRIKE_RULE, fullPrompt, isMedicalIndustry } from "./fullRender";
-import { MED_MODEL_RULE, MED_NO_PEOPLE, VIRTUAL_PERSON, clinicName, keywordRows, medKeyword, medSubject, treatmentKeyword } from "./medicalDesign";
+import { medDesign, MED_MODEL_RULE, MED_NO_PEOPLE, VIRTUAL_PERSON, clinicName, keywordRows, medKeyword, medSubject, treatmentKeyword } from "./medicalDesign";
 
 // 2026-11-22 사용자 결정 11 ① 의료 업종에서 AI 로 만든 인물·진료실 사진 막기
 describe("의료 업종 인물·진료실 막기", () => {
@@ -66,7 +66,14 @@ describe("시술 · 진료 홍보", () => {
     expect(treatmentKeyword(["무릎 관절 진료"])).toEqual({ word: "무릎 관절", from: "무릎 관절 진료" });
     expect(p).toContain('The text "초음파 리프팅" stands in the lower part');
     expect(p).toContain('"붉어짐 · 붓기가 나타날 수 있음" is the safety footnote');
-    expect(p).toContain('The information is exactly these lines: "눈가", "볼", "턱선".');
+    expect(p).toContain('"눈가", "볼", "턱선": the same small thin text');
+  });
+  it("작은 글은 본문 → 이름과 설명, 부제목처럼 크게 쓰지 않는다", () => {
+    const d = medDesign("medchart", { texts: ["무릎 관절 진료", "계단과 보행에 쓰이는 관절의 원인별 진료", "연골", "뼈끝을 덮는 완충 조직", "토요일 진료", "해온솔 정형외과"], hint: "정형외과", situation: "clinic-treatment", details: [["연골", "뼈끝을 덮는 완충 조직"]] }).join("\n");
+    expect(d).toContain('"계단과 보행에 쓰이는 관절의 원인별 진료" is the body copy');
+    expect(d).toContain('name "연골", description "뼈끝을 덮는 완충 조직"');
+    expect(d).toContain('"토요일 진료": the same small thin text');
+    expect(d).not.toContain("the most useful line large and bold");
   });
   it("사람은 새로 지어낸 사람만, 시술 장면은 그리지 않는다", () => {
     expect(p).toContain(MED_MODEL_RULE);

@@ -119,7 +119,7 @@ const resultSchema = z.object({
     feature: z.string().max(200).default(""),
     reason: z.string().max(200),
   }),
-  copy: z.object({ label: z.string().max(30), titles: z.array(z.string().max(40)).max(5), subs: z.array(z.string().max(60)).max(5), points: z.array(z.string().max(30)).max(6).default([]), tag: z.string().max(30).catch("").default(""), word: z.string().max(24).catch("").default("") }),
+  copy: z.object({ label: z.string().max(30), titles: z.array(z.string().max(40)).max(5), subs: z.array(z.string().max(60)).max(5), points: z.array(z.string().max(60)).max(6).default([]), tag: z.string().max(30).catch("").default(""), word: z.string().max(24).catch("").default("") }),
   // 설계도는 화면이 하나씩 너그럽게 고쳐 받는다 (layoutPlan.ts normalizePlan). 틀려도 분석 전체를 버리지 않게
   layouts: z.array(z.unknown()).max(6).catch([]).default([]),
   notes: z.string().max(300),
@@ -182,7 +182,19 @@ export type AnalyzeInput = {
   photos?: { mediaType: "image/jpeg" | "image/png" | "image/webp"; data: string }[];
   /** 운영자 디자인 평가로 만든 그 업종의 취향 안내 (lib/admin/ratings tasteFor, 없으면 빈 글) */
   taste?: string;
+  /** 병원 시술 · 진료 홍보 (TREATMENT_COPY) */
+  treatment?: boolean;
 };
+
+/** 병원 레퍼런스의 작은 글: 큰 시술 이름 아래 본문 한 줄, 항목마다 이름과 작은 설명 (2026-12-04 대표) */
+const TREATMENT_COPY = `<treatment_poster>
+이 홍보물은 병원의 시술·진료 홍보 포스터입니다. 시술·진료 이름이 가장 큰 글자이고, 그 아래에 작은 본문과 항목 설명이 들어갑니다. copy 의 subs 와 points 는 아래처럼 씁니다 (앞의 글자 수 규칙보다 이것이 먼저입니다).
+- subs 의 첫 번째 = 본문: 이 시술·진료가 무엇인지 한 마디로, 18~34자, 이름꼴로 끝맺음. 예) 계단과 보행에 쓰이는 무릎 관절의 원인별 진료
+- points = 항목 3개, 모두 '이름 | 설명' 모양. 이름은 2~8자, 설명은 8~20자, 이름꼴로 끝맺음. 예) 연골 | 뼈끝을 덮는 완충 조직
+  사장님이 부위·특징을 적었으면 그 말을 그대로 이름으로, 적은 순서대로 씁니다. 적지 않았으면 이 시술·진료가 다루는 부위나 진행 순서로 나눕니다.
+- 본문과 설명에는 누구나 확인할 수 있는 일반적인 사실(위치·역할·방식)만 씁니다. 효과·개선·결과·통증 정도·안전함·비교·숫자·장비 이름·이 병원의 시설이나 경험은 쓰지 않습니다.
+- 시술 이름, 항목 이름을 본문이나 설명에 다시 쓰지 않습니다.
+</treatment_poster>`;
 
 export class AnalyzeError extends Error {
   constructor(public kind: "refusal" | "invalid_output" | "api") {
@@ -204,6 +216,7 @@ export async function analyzeShop(input: AnalyzeInput): Promise<AnalyzeResult> {
       `<owner_photo>\n마지막 사진 ${photos.length}장은 사장님이 직접 넣은 가게·상품 사진이고, AI 사진 대신 배너에 그대로 들어갑니다. 이 사진의 색감·밝기·분위기와 어울리는 mood·styles 를 고르고, subject 는 이 사진에 실제로 보이는 것을 영어로 적습니다. 사진에 없는 장면을 새로 만들자고 하지 않습니다.\n</owner_photo>`,
     );
   if (input.taste) lines.push(input.taste);
+  if (input.treatment) lines.push(TREATMENT_COPY);
   lines.push("자료를 읽고 가게 정보, 디자인 조건, 배너 문구를 정해 주세요.");
   parts.push({ type: "text", text: lines.join("\n\n") });
 
