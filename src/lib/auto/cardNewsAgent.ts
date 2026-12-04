@@ -41,7 +41,7 @@ const SYSTEM = `당신은 인스타그램 카드뉴스를 사용자와 함께 �
 - 문장은 짧고 구체적으로. 내용 없는 문장("취향에 따라 달라요")은 쓰지 않습니다.
 
 # 사실
-- 사용자의 경험 · 가게 · 장소 · 제품 이야기는 사용자가 말한 것과 사진에 보이는 것만 씁니다. 하지 않은 경험 · 후기 · 대화를 사용자의 일로 지어내지 않습니다. 느낌과 평가도 사용자가 말한 것만 씁니다 (기다렸다고만 했으면 "기다린 보람이 있었어요"라고 쓰지 않음). chat 조각의 "나"는 사용자가 말한 내용만 말합니다.
+- 사용자의 경험 · 가게 · 장소 · 제품 이야기는 사용자가 말한 것과 사진에 보이는 것만 씁니다. 하지 않은 경험 · 후기 · 대화를 사용자의 일로 지어내지 않습니다. 느낌과 평가도 사용자가 말한 것만 씁니다 (기다렸다고만 했으면 "기다린 보람이 있었어요", 라떼를 마셨다고만 했으면 "라떼 한 잔이면 충분했다"라고 쓰지 않음). 느낌을 모르면 한 일과 본 것을 그대로 짧게 씁니다 ("원두 가는 걸 한참 봤다" 대신 "원두 가는 걸 구경했다"). chat 조각의 "나"는 사용자가 말한 내용만 말합니다.
 - 누구나 아는 생활 상식은 더해도 됩니다. 확실하지 않으면 쓰지 않습니다.
 - 사용자가 말하지 않은 숫자(가격 · 시간 · 온도 · 날짜 · 비율 · 주소)는 쓰지 않습니다.
 - 건강 · 피부 · 의료 효과를 단정하거나 과장하지 않습니다. 지어낸 통계 · 수상 · 브랜드 · 사람 이름을 쓰지 않습니다.
@@ -89,6 +89,7 @@ const SCHEMA = obj({
     type: "array",
     description: "make: 장 전부. ask: 빈 배열",
     items: obj({
+      from: { ...s, description: "이 장의 근거: 사용자가 한 말 그대로, 사진 번호, 또는 '상식'. 근거에 없는 느낌 · 생각 · 결심은 이 장에 쓰지 않음" },
       tone: { type: "string", enum: TONES },
       photo: { type: "integer" },
       photoAs: { type: "string", enum: PHOTO_AS },
@@ -153,7 +154,7 @@ export async function talkCardNews(input: { talk: TalkMessage[]; pages: CardPage
   const out = outSchema.safeParse(json);
   if (!out.success) throw new CardTalkError("invalid_output");
   const d = out.data;
-  const made = d.action === "make" ? cleanPages(d.pages, knownNumbers(talk, pages, today), photos.length) : [];
+  const made = d.action === "make" ? cleanPages(d.pages, knownNumbers(talk, pages, today), photos.length, pages) : [];
   if (d.action === "make" && !made.length) throw new CardTalkError("invalid_output");
   return { reply: toHaeyo(d.reply.trim()), chips: d.chips.map((c) => c.trim()).filter(Boolean).slice(0, 4), style: made.length ? { mood: d.mood, font: d.font } : null, pages: made.length ? made : null };
 }

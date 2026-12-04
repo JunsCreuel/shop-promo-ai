@@ -27,6 +27,11 @@ describe("카드 한 장 정리 (대화로 만든 카드뉴스)", () => {
     const out = cleanPages([page({ tone: "photo", photo: 5, parts: [part({ text: "안녕" })] }), page({ tone: "photo", photo: 1 }), page({ tone: "paper" })], new Set(), 2);
     expect(out.map((p) => [p.tone, p.photo])).toEqual([["deep", 0], ["photo", 1]]);
   });
+  it("같은 사진은 한 장에만, 사용자가 두 장에 넣어 둔 사진은 그대로", () => {
+    const two = [page({ tone: "photo", photo: 1, parts: [part({ text: "하나" })] }), page({ tone: "photo", photo: 1, parts: [part({ text: "둘" })] })];
+    expect(cleanPages(two, new Set(), 2).map((p) => p.photo)).toEqual([1, 0]);
+    expect(cleanPages(two, new Set(), 2, two).map((p) => p.photo)).toEqual([1, 1]);
+  });
   it("맞대어 보기는 둘이 다 있어야 남는다", () => {
     expect(cleanPages([page({ parts: [part({ kind: "pair", items: [{ a: "전", b: "구김" }] }), part({ text: "글" })] })], new Set(), 0)[0].parts.map((x) => x.kind)).toEqual(["text"]);
   });

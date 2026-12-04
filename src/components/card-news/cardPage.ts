@@ -53,11 +53,15 @@ export const usesSub = (k: PartKind) => k === "title" || k === "quote" || k === 
 const tidy = (t: string) => t.replace(/[ \t]+/g, " ").replace(/\s*\n\s*/g, "\n").trim().slice(0, TEXT_MAX);
 
 /** 글 AI 가 준 장을 그릴 수 있는 꼴로: 말하지 않은 숫자가 든 글 · 빈 조각 · 빈 장을 빼고, 없는 사진 번호는 0 으로 */
-export function cleanPages(pages: readonly CardPage[], known: ReadonlySet<string>, photos: number): CardPage[] {
+export function cleanPages(pages: readonly CardPage[], known: ReadonlySet<string>, photos: number, now: readonly CardPage[] = []): CardPage[] {
+  // 사진 하나는 한 장에만 (사용자가 직접 두 장에 넣어 둔 사진은 그대로)
+  const used = new Set<number>();
+  const again = (n: number) => used.has(n) && now.filter((p) => p.photo === n).length < 2;
   const ok = (t: string) => !strayNumber(t, known);
   return pages
     .map((p): CardPage => {
-      const photo = p.photo >= 1 && p.photo <= photos ? p.photo : 0;
+      const photo = p.photo >= 1 && p.photo <= photos && !again(p.photo) ? p.photo : 0;
+      used.add(photo);
       const parts = p.parts
         .map((x): Part => {
           const text = tidy(x.text);
