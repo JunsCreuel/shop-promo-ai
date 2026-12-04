@@ -132,7 +132,7 @@ export const INDUSTRY_LOOK_REFS: Partial<Record<IndustryId, readonly CustomerLoo
   // 2026-11-20 업종별 예시 (실제 사이트 엔진, 가짜 가게, 디자인 8가지 × 7업종 — 사용자 "나머지 7개 업종도 완성시켜줘").
   // 헤어 = 얼굴이 보이는 모델 · 네일 = 시술 받은 손 (사용자 지적으로 다시 그림). 빠진 칸은 흠이 있어 뺀 것(짜임 그림으로 보임).
   // 2026-12-04 에스테틱 열림: 예전 피부 견본 17장은 칭찬 줄("빛나는 피부를 위한 첫 걸음" 등)이 있어 모두 빼고, 새 디자인 세트 견본만
-  skin: [],
+  skin: ["estcard", "estface", "estprice", "eststill", "estcare", "estquiet"],
   nail: ["studio", "retro", "arch", "sticker", "annotate", "duotone", "pattern", "bleed", "block", "macro"],
   hair: ["studio", "retro", "arch", "sticker", "annotate", "duotone", "pattern", "bleed", "block", "minimal", "serif"],
   // 2026-11-25 P-002 팀장 결정 ④: 헬스 칸에 필라테스 그림(1:1 체험 레슨) 13장이 섞여 헬스장 사장님에게 용도와 안 맞았음 → 헬스장 그림 3장만, 나머지는 짜임 그림

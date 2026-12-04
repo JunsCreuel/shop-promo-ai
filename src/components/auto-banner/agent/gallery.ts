@@ -61,6 +61,12 @@ export const POSTER_SITUATION: Readonly<Record<string, string>> = {
   "fitness/bodycrop": "fitness-class", // 신규 수업 개설 스피닝
   "fitness/mono": "fitness-challenge", // 30일 출석 챌린지
   "fitness/triptych": "fitness-trial", // PT 체험 1회
+  "skin/estcard": "skin-welcome", // 첫 방문 관리 · 가격 셋
+  "skin/estface": "skin-season", // 겨울 수분 관리
+  "skin/estprice": "skin-price", // 관리 가격표
+  "skin/estcare": "skin-new", // 아로마 얼굴 관리
+  "skin/eststill": "skin-anniversary", // 크리스마스 이벤트
+  "skin/estquiet": "skin-holiday", // 12월 휴무 안내
 };
 
 /**

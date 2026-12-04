@@ -45,6 +45,12 @@ const LOOK_AS_SITUATION: Partial<Record<string, string>> = {
   "fitness-membership": "/create/looks/fitness/promoband.webp",
   // 2026-11-29 P-021: 풀 사진 견본이 "회원권 할인"으로 바뀌어 체험 수업은 3단 나눔 견본("체험 수업 · PT 체험 1회")으로
   "fitness-trial": "/create/looks/fitness/triptych.webp",
+  "skin-new": "/create/looks/skin/estcare.webp",
+  "skin-welcome": "/create/looks/skin/estcard.webp",
+  "skin-season": "/create/looks/skin/estface.webp",
+  "skin-price": "/create/looks/skin/estprice.webp",
+  "skin-holiday": "/create/looks/skin/estquiet.webp",
+  "skin-anniversary": "/create/looks/skin/eststill.webp",
 };
 
 export function galleryFor(industry: IndustryId): GalleryItem[] {

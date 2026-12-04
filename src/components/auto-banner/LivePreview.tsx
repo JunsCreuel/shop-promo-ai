@@ -24,7 +24,7 @@ const SIZE_IMAGE: Record<string, string> = {
  * 전단지 미리보기가 어느 업종이든 국밥 포스터였음.
  */
 const SIZE_IMAGE_FOR: Partial<Record<string, Partial<Record<string, string>>>> = {
-  a4: { food: "/create/situations/food-sale.webp", cafe: "/create/situations/cafe-order.webp", fitness: "/create/looks/fitness/promoband.webp" },
+  a4: { food: "/create/situations/food-sale.webp", cafe: "/create/situations/cafe-order.webp", fitness: "/create/looks/fitness/promoband.webp", skin: "/create/looks/skin/estprice.webp" },
 };
 const sizeImage = (size: string, industry: string) => SIZE_IMAGE_FOR[size]?.[industry] ?? SIZE_IMAGE[size];
 const ASPECT_CLASS = { "1:1": "aspect-square", "4:5": "aspect-[4/5]", "3:4": "aspect-[3/4]", "16:9": "aspect-video", "9:16": "aspect-[9/16]" } as const;

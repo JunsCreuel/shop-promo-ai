@@ -104,6 +104,7 @@ const GOODS: Good[] = [
       food: <OnWall src="/create/looks/food/darktable.webp" />,
       cafe: <OnWall src="/create/looks/cafe/studio.webp" />,
       fitness: <OnWall src="/create/looks/fitness/promolist.webp" />,
+      skin: <OnWall src="/create/looks/skin/estcard.webp" />,
     },
   },
   {
@@ -116,6 +117,7 @@ const GOODS: Good[] = [
       food: <Pair a="/create/situations/food-sale.webp" b="/create/situations/food-price.webp" />,
       cafe: <Pair a="/create/situations/cafe-order.webp" b="/create/situations/cafe-new.webp" />,
       fitness: <Pair a="/create/looks/fitness/promoband.webp" b="/create/looks/fitness/infopanel.webp" />,
+      skin: <Pair a="/create/looks/skin/estprice.webp" b="/create/looks/skin/estcare.webp" />,
     },
   },
   {
