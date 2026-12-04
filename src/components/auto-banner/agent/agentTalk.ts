@@ -1,6 +1,7 @@
 import { INDUSTRY_TILES } from "../brief";
 import { OPEN_INDUSTRIES } from "../situations";
-import { CHAT_GOODS } from "./goods";
+import { CARDS_OPEN, COUPON_OPEN, MENU_OPEN } from "../productRules";
+import { CHAT_GOODS, type ChatGood } from "./goods";
 import { FIRST_PRICE, SHOWN_PRICE_ITEMS } from "@/lib/credits/plans";
 import { numbersIn, wordIn } from "./understandCheck";
 
@@ -21,10 +22,14 @@ export const REPLY_MAX = 160;
 const won = (n: number) => `${n.toLocaleString("ko-KR")}원`;
 const label = (id: string) => INDUSTRY_TILES.find((t) => !t.later && (t.members as readonly string[]).includes(id))?.label ?? id;
 
+/** goods.ts 의 soon 은 "productRules 가 열기 전까지" — 연 상품(메뉴판 · 쿠폰)은 준비 중이라고 답하지 않는다 */
+const OPENED: Partial<Record<string, boolean>> = { menu: MENU_OPEN, cards: CARDS_OPEN, coupon: COUPON_OPEN };
+const isSoon = (g: ChatGood) => Boolean(g.soon) && !OPENED[g.id];
+
 /** 글 AI 가 답할 때 쓰는 사실 (가격 · 상품 · 업종은 코드의 표에서 — 사이트와 어긋나지 않게) */
 export function serviceFacts(): string {
-  const goods = CHAT_GOODS.filter((g) => !g.soon).map((g) => `${g.name}(${g.spec})`);
-  const soonGoods = CHAT_GOODS.filter((g) => g.soon).map((g) => g.name);
+  const goods = CHAT_GOODS.filter((g) => !isSoon(g)).map((g) => `${g.name}(${g.spec})`);
+  const soonGoods = CHAT_GOODS.filter(isSoon).map((g) => g.name);
   const open = [...OPEN_INDUSTRIES].map(label);
   const closed = INDUSTRY_TILES.filter((t) => t.later || t.members.every((m) => !OPEN_INDUSTRIES.has(m))).map((t) => t.label);
   const prices = SHOWN_PRICE_ITEMS.map((p) => `${p.name} ${won(p.price)}: ${p.lines.join(", ")}`);
