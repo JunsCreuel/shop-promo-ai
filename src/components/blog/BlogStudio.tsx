@@ -52,7 +52,7 @@ function Editable({ value, label, className, onSave }: { value: string; label: s
 }
 
 export default function BlogStudio({ initialTopic = "" }: { initialTopic?: string }) {
-  const [msgs, setMsgs] = useState<Msg[]>([{ who: "promo", text: "어떤 주제의 글을 원하시나요?" }]);
+  const [msgs, setMsgs] = useState<Msg[]>([{ who: "promo", text: "어떤 주제로 제작을 원하시나요?" }]);
   const [chips, setChips] = useState<string[]>(["주제 추천받기"]);
   const [now, setNow] = useState<Post | null>(null);
   const [past, setPast] = useState<Post[]>([]);
