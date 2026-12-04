@@ -22,7 +22,9 @@ async function markSample(p: Photo): Promise<Photo> {
   c.height = p.img.naturalHeight;
   const g = c.getContext("2d")!;
   g.drawImage(p.img, 0, 0);
-  g.fillStyle = "rgba(255,255,255,0.75)";
+  g.fillStyle = "rgba(255,255,255,0.85)";
+  g.shadowColor = "rgba(0,0,0,0.5)";
+  g.shadowBlur = c.width / 200;
   g.font = `500 ${Math.round(c.width / 50)}px "Pretendard Variable", Pretendard, sans-serif`;
   g.textAlign = "right";
   g.fillText("예시 이미지", c.width * 0.975, c.width * 0.045);
@@ -110,14 +112,16 @@ export default function BlogStudio({ initialTopic = "" }: { initialTopic?: strin
 
   /** 장면이 정해진 빈 자리의 사진 만들기 (only = 그 자리 하나만) */
   async function draw(to: Post, only?: number) {
-    const spots = to.blocks.flatMap((b, i) => (b.kind === "photo" && !b.photo && b.scene && (only === undefined || only === i) ? [{ i, scene: b.scene }] : [])).slice(0, BLOG_PHOTOS_MAX - photos.length);
+    const spots = to.blocks.flatMap((b, i) => (b.kind === "photo" && !b.photo && b.scene && (only === undefined || only === i) ? [{ scene: b.scene }] : [])).slice(0, BLOG_PHOTOS_MAX - photos.length);
     if (!spots.length) return;
     setBusy("photo");
     setNote("");
     const made = await Promise.all(spots.map((s) => moodPhoto(s.scene, "4:3", "a blog post").then(markSample).catch(() => null)));
-    const got = spots.flatMap((s, k) => (made[k] ? [{ i: s.i, photo: made[k] }] : []));
+    const got = spots.flatMap((s, k) => (made[k] ? [{ scene: s.scene, photo: made[k] }] : []));
     setPhotos((ps) => [...ps, ...got.map((x) => x.photo)]);
-    setNow({ ...to, blocks: to.blocks.map((b, i) => (got.some((x) => x.i === i) ? { ...b, photo: photos.length + 1 + got.findIndex((x) => x.i === i) } : b)) });
+    // 그리는 동안 글을 고쳤을 수 있어 장면으로 자리를 찾는다
+    const at = (b: Block) => (b.kind === "photo" && !b.photo ? got.findIndex((x) => x.scene === b.scene) : -1);
+    setNow((p) => p && { ...p, blocks: p.blocks.map((b) => (at(b) >= 0 ? { ...b, photo: photos.length + 1 + at(b) } : b)) });
     if (got.length < spots.length) setNote("만들지 못한 사진이 있어요. 다시 눌러 주세요.");
     setBusy("");
   }

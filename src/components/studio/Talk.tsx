@@ -86,12 +86,13 @@ export function TalkLog(p: { title: string; msgs: Msg[]; waiting: string; busy: 
   const lastRef = useRef<HTMLDivElement>(null);
   const replyRef = useRef<HTMLParagraphElement>(null);
   const { busy, waiting } = p;
+  const answered = p.msgs[p.msgs.length - 1]?.who === "promo";
   useEffect(() => {
     if (p.msgs.length < 2) return;
     // 휴대폰: 답이 오면 답을 위로 올려 그 아래 결과까지 보이게
-    const up = !busy && !window.matchMedia("(min-width: 1024px)").matches;
+    const up = answered && !window.matchMedia("(min-width: 1024px)").matches;
     (up ? replyRef : lastRef).current?.scrollIntoView({ behavior: "smooth", block: up ? "start" : "nearest" });
-  }, [p.msgs.length, busy]);
+  }, [p.msgs.length, answered]);
   useEffect(() => {
     if (!waiting) return;
     const from = Date.now();
