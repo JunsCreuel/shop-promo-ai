@@ -2,6 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { createContext, useContext, useEffect, useRef, useState, useTransition, type ReactNode } from "react";
+import { forgetKept } from "../studio/made";
 import { removeDesign } from "./designsClient";
 
 /**
@@ -46,6 +47,8 @@ export function DeleteDesignButton({ id, title }: { id: string; title?: string }
     const ok = await removeDesign(id);
     setPending(false);
     if (!ok) return setFailed(true);
+    void forgetKept("cards", id);
+    void forgetKept("blog", id);
     setOpen(false);
     hide?.();
     startTransition(() => router.refresh());

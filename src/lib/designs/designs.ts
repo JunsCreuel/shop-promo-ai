@@ -105,7 +105,7 @@ async function storeBody(uid: string, id: string, body: DesignBody): Promise<{ l
   return { layers: pages[0].layers, pages };
 }
 
-export async function createDesign(user: SessionUser, body: DesignBody): Promise<{ id: string; layers: DesignBody["layers"]; pages?: DesignBody["pages"] }> {
+export async function createDesign(user: SessionUser, body: DesignBody): Promise<{ id: string; updatedAt: string; layers: DesignBody["layers"]; pages?: DesignBody["pages"] }> {
   // 원본이 내 디자인일 때만 사본 표시를 남긴다 (남의 id 를 적으면 표시 없이 한 장으로)
   if (body.parent) {
     const own = await ownDoc(user, body.parent).then(() => true).catch(() => false);
@@ -116,10 +116,10 @@ export async function createDesign(user: SessionUser, body: DesignBody): Promise
   const now = new Date().toISOString();
   await ref.set(stripUndefined({ ...body, ...stored, uid: user.uid, createdAt: now, updatedAt: now }));
   await trimForPlan(user);
-  return { id: ref.id, ...stored };
+  return { id: ref.id, updatedAt: now, ...stored };
 }
 
-export async function updateDesign(user: SessionUser, id: string, body: DesignBody): Promise<{ layers: DesignBody["layers"]; pages?: DesignBody["pages"] }> {
+export async function updateDesign(user: SessionUser, id: string, body: DesignBody): Promise<{ updatedAt: string; layers: DesignBody["layers"]; pages?: DesignBody["pages"] }> {
   const cur = await ownDoc(user, id);
   const stored = await storeBody(user.uid, id, body);
   const now = new Date().toISOString();
@@ -127,7 +127,7 @@ export async function updateDesign(user: SessionUser, id: string, body: DesignBo
   await db.collection(COL).doc(id).update(stripUndefined({ ...body, parent: undefined, slot: undefined, ...stored, updatedAt: now }));
   // 사본을 고치면 원본의 목록 그림도 고친 모습으로 (P-016 구조 2-2 안 A). 원본이 없으면 그냥 둔다
   if (cur.parent && body.thumb) await db.collection(COL).doc(cur.parent).update({ thumb: body.thumb, updatedAt: now }).catch(() => null);
-  return stored;
+  return { updatedAt: now, ...stored };
 }
 
 /** Firestore 는 undefined 값을 받지 않는다 */

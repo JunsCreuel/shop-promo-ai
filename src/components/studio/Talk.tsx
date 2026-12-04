@@ -25,11 +25,11 @@ const loadImage = (src: string) =>
     img.src = src;
   });
 
-function shrink(img: HTMLImageElement, max: number): string {
-  const s = Math.min(1, max / Math.max(img.naturalWidth, img.naturalHeight));
+export function shrink(img: HTMLImageElement | HTMLCanvasElement, max: number): string {
+  const s = Math.min(1, max / Math.max(img.width, img.height));
   const c = document.createElement("canvas");
-  c.width = Math.round(img.naturalWidth * s);
-  c.height = Math.round(img.naturalHeight * s);
+  c.width = Math.round(img.width * s);
+  c.height = Math.round(img.height * s);
   c.getContext("2d")!.drawImage(img, 0, 0, c.width, c.height);
   return c.toDataURL("image/jpeg", 0.85);
 }
@@ -38,6 +38,12 @@ export async function toPhoto(url: string, sample = false): Promise<Photo> {
   const raw = await loadImage(url);
   const src = shrink(raw, 1600);
   return { src, thumb: shrink(raw, 448), img: await loadImage(src), sample };
+}
+
+/** 저장해 둔 사진 (주소를 그대로 둔다) */
+export async function openPhoto(src: string, sample?: boolean): Promise<Photo> {
+  const img = await loadImage(src);
+  return { src, thumb: shrink(img, 448), img, sample };
 }
 
 /** 글자 없는 분위기 사진 한 장 (약 220원, 관리자 시험 화면의 장면 그리기) */
@@ -81,7 +87,7 @@ export function Chip({ onClick, children, on }: { onClick: () => void; children:
 }
 
 /** 주고받은 말. children = 마지막 답 아래에 보일 것 (첫 장 고르기 같은) */
-export function TalkLog(p: { title: string; msgs: Msg[]; waiting: string; busy: boolean; note: string; chips: string[]; onChip: (text: string) => void; children?: React.ReactNode }) {
+export function TalkLog(p: { title: string; onNew: () => void; msgs: Msg[]; waiting: string; busy: boolean; note: string; chips: string[]; onChip: (text: string) => void; children?: React.ReactNode }) {
   const [secs, setSecs] = useState(0);
   const lastRef = useRef<HTMLDivElement>(null);
   const replyRef = useRef<HTMLParagraphElement>(null);
@@ -104,7 +110,14 @@ export function TalkLog(p: { title: string; msgs: Msg[]; waiting: string; busy: 
   }, [waiting]);
   return (
     <section aria-label="대화" className="flex-1 space-y-4 px-5 py-8 lg:overflow-y-auto">
-      <h1 className="text-xl font-bold">{p.title}</h1>
+      <div className="flex min-h-11 items-center justify-between gap-3">
+        <h1 className="text-xl font-bold">{p.title}</h1>
+        {p.msgs.length > 1 && !busy && (
+          <button type="button" onClick={p.onNew} className="press -mr-2 inline-flex h-11 items-center rounded-btn px-2 text-sm font-semibold text-body hover:bg-subtle hover:text-ink">
+            새로 만들기
+          </button>
+        )}
+      </div>
       {p.msgs.map((m, i) =>
         m.who === "me" ? (
           <div key={i} className="ml-auto w-fit max-w-[85%] space-y-2 rounded-card border border-brand-100 bg-brand-50 px-4 py-3 text-ink">

@@ -1,10 +1,12 @@
 import type { Metadata } from "next";
 import { StudioShell } from "@/components/layout/StudioShell";
 import CardNewsLoader from "@/components/card-news/CardNewsLoader";
-import CardStudio from "@/components/card-news/CardStudio";
+import CardStudio, { type CardsMade } from "@/components/card-news/CardStudio";
+import { openedOf } from "@/components/studio/made";
 import { CARDS_OPEN } from "@/components/auto-banner/productRules";
 import { getSessionUser } from "@/lib/auth/session";
 import { getCreditStatus } from "@/lib/credits/credits";
+import { getDesign } from "@/lib/designs/designs";
 
 // 손님 화면 이름 = 카드뉴스 (2026-11-28 대표 "카드뉴스랑 같은 거야, 하나로" → 2026-12-01 대표 "카드뉴스가 더 맞아") — 경로 /create/cards · id cards 는 그대로
 export const metadata: Metadata = { title: "카드뉴스" };
@@ -19,10 +21,12 @@ export default async function CardsPage({ searchParams }: PageProps<"/create/car
   const user = await getSessionUser();
   const admin = user?.role === "manager";
   const credits = user ? await getCreditStatus(user).catch(() => null) : null;
+  const saved = user && typeof d === "string" ? await getDesign(user, d.slice(0, 40)).catch(() => null) : null;
+  const opened = openedOf<CardsMade>(saved);
   return (
     <StudioShell admin={admin} owner={user?.uid}>
-      {typeof d !== "string" && (CARDS_OPEN || admin) ? (
-        <CardStudio canDraw={admin} initialTopic={typeof q === "string" ? q.slice(0, 300) : ""} />
+      {(opened || !saved) && (CARDS_OPEN || admin) ? (
+        <CardStudio key={opened?.id} owner={user?.uid ?? ""} opened={opened} canDraw={admin} initialTopic={typeof q === "string" ? q.slice(0, 300) : ""} />
       ) : (
         <CardNewsLoader initialCredits={credits} initialDesignId={typeof d === "string" ? d.slice(0, 40) : null} initialText={typeof q === "string" ? q.slice(0, 1600) : ""} autoGo={go === "1"} />
       )}

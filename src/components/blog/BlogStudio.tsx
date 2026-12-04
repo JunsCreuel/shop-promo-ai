@@ -6,6 +6,8 @@ import { Button } from "@/components/ui/Button";
 import { useSaveFiles } from "@/components/ui/saveFiles";
 import { cn } from "@/lib/utils/cn";
 import { Chip, TalkForm, TalkLog, moodPhoto, post, toPhoto, usePhotos, type Msg, type Photo } from "@/components/studio/Talk";
+import type { Opened } from "@/components/studio/made";
+import { useKeep } from "@/components/studio/useKeep";
 import { arrowIn, carryStory, passOn, takePassed } from "@/components/auto-banner/agent/arrows";
 import { BLOG_PHOTOS_MAX, copyOf, photoOrder, posterPoints, type Block, type Post } from "./blogPost";
 
@@ -51,7 +53,7 @@ function Editable({ value, label, className, onSave }: { value: string; label: s
   );
 }
 
-export default function BlogStudio({ initialTopic = "" }: { initialTopic?: string }) {
+export default function BlogStudio({ owner, opened = null, initialTopic = "" }: { owner: string; opened?: Opened<Post | null> | null; initialTopic?: string }) {
   const [msgs, setMsgs] = useState<Msg[]>([{ who: "promo", text: "어떤 주제로 제작을 원하시나요?" }]);
   const [chips, setChips] = useState<string[]>(["주제 추천받기"]);
   const [now, setNow] = useState<Post | null>(null);
@@ -64,6 +66,24 @@ export default function BlogStudio({ initialTopic = "" }: { initialTopic?: strin
   const story = useRef(""); // 첫 글이 나오기까지 사용자가 한 말 (다른 대화로 이어 갈 때)
   const saver = useSaveFiles();
   const router = useRouter();
+  const startOver = useKeep<Post | null>({
+    kind: "blog",
+    owner,
+    opened,
+    asked: Boolean(initialTopic),
+    now: { msgs, chips, made: now, photos },
+    story,
+    cover: async () => now && { title: now.titles[0].slice(0, 60), thumb: photos[(now.blocks.find((b) => b.photo)?.photo ?? 0) - 1]?.thumb },
+    open: (w, unsent) => {
+      setMsgs(w.msgs);
+      setChips(w.chips);
+      setPhotos(w.photos);
+      setNow(w.made);
+      if (!unsent) return;
+      setInput(unsent.text);
+      setFresh(unsent.photos?.length ?? 0);
+    },
+  });
 
   async function send(said: string) {
     const text = said.trim() || (fresh ? `사진 ${fresh}장을 올렸어요.` : "");
@@ -164,7 +184,7 @@ export default function BlogStudio({ initialTopic = "" }: { initialTopic?: strin
 
   return (
     <div className={cn("flex min-h-[calc(100dvh-4rem-var(--tabbar))] flex-col md:min-h-full", now ? "lg:grid lg:h-full lg:grid-cols-[minmax(360px,440px)_minmax(0,1fr)] lg:grid-rows-[minmax(0,1fr)_auto]" : "mx-auto max-w-[760px] lg:h-full")}>
-      <TalkLog title="블로그" msgs={msgs} waiting={busy === "talk" ? "PROMO가 원고를 작성하고 있어요" : busy === "photo" ? "PROMO가 사진을 제작하고 있어요" : ""} busy={Boolean(busy)} note={note} chips={chips} onChip={(c) => void send(c)} />
+      <TalkLog title="블로그" onNew={() => void startOver()} msgs={msgs} waiting={busy === "talk" ? "PROMO가 원고를 작성하고 있어요" : busy === "photo" ? "PROMO가 사진을 제작하고 있어요" : ""} busy={Boolean(busy)} note={note} chips={chips} onChip={(c) => void send(c)} />
 
       {now && (
         <section aria-label="글" className="bg-subtle px-4 py-6 lg:col-start-2 lg:row-span-2 lg:row-start-1 lg:overflow-y-auto lg:px-8">

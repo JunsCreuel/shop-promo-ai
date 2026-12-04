@@ -3,6 +3,7 @@
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { clearOrderDraft } from "@/components/auto-banner/formDraft";
+import { forgetKept } from "@/components/studio/made";
 import { Button } from "@/components/ui/Button";
 import { FormField } from "@/components/ui/FormField";
 import { Input } from "@/components/ui/Input";
@@ -43,6 +44,7 @@ export function DeleteAccountButton() {
       return;
     }
     clearOrderDraft();
+    await forgetKept();
     router.replace("/login?deleted=1");
     router.refresh();
   }

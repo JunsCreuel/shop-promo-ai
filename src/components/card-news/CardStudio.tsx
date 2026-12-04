@@ -1,12 +1,14 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
 import { Textarea } from "@/components/ui/Textarea";
 import { useSaveFiles } from "@/components/ui/saveFiles";
-import { Chip, TalkForm, TalkLog, moodPhoto, post, usePhotos, type Msg, type Photo } from "@/components/studio/Talk";
+import { Chip, TalkForm, TalkLog, moodPhoto, post, shrink, usePhotos, type Msg, type Photo } from "@/components/studio/Talk";
+import type { Opened } from "@/components/studio/made";
+import { useKeep } from "@/components/studio/useKeep";
 import { cn } from "@/lib/utils/cn";
 import { PAGES_MAX, PHOTOS_MAX, posterPoints, usesItems, usesSub, type CardPage, type DeckStyle, type Item, type Look, type Part } from "./cardPage";
 import { drawCard, loadDeckFonts } from "./composePage";
@@ -19,6 +21,8 @@ import { arrowIn, carryStory, passOn, takePassed } from "../auto-banner/agent/ar
  */
 type Deck = { pages: CardPage[]; style: DeckStyle };
 type Aspect = "4:5" | "1:1";
+/** 저장하는 것. looks = 고르라고 보여 준 첫 장들 */
+export type CardsMade = { deck: Deck | null; looks: Look[]; aspect: Aspect };
 
 const photoOf = (page: CardPage, photos: Photo[]) => (page.photo ? (photos[page.photo - 1] ?? null) : null);
 
@@ -37,11 +41,11 @@ function Card({ page, style, aspect, photo, label }: { page: CardPage; style: De
   return <canvas ref={ref} role="img" aria-label={label} className={cn("block w-full", aspect === "4:5" ? "aspect-[4/5]" : "aspect-square")} />;
 }
 
-export default function CardStudio({ initialTopic = "", canDraw = false }: { initialTopic?: string; canDraw?: boolean }) {
+export default function CardStudio({ owner, opened = null, initialTopic = "", canDraw = false }: { owner: string; opened?: Opened<CardsMade> | null; initialTopic?: string; canDraw?: boolean }) {
   const [msgs, setMsgs] = useState<Msg[]>([{ who: "promo", text: "어떤 주제로 제작을 원하시나요?" }]);
   const [chips, setChips] = useState<string[]>(["주제 추천받기"]);
   const [deck, setDeck] = useState<Deck | null>(null);
-  const [looks, setLooks] = useState<Look[]>([]); // 고르라고 보여 준 첫 장들
+  const [looks, setLooks] = useState<Look[]>([]);
   const [past, setPast] = useState<Deck[]>([]);
   const [note, setNote] = useState("");
   const { photos, setPhotos, fresh, setFresh, add: addPhotos, full } = usePhotos(PHOTOS_MAX, setNote);
@@ -52,6 +56,41 @@ export default function CardStudio({ initialTopic = "", canDraw = false }: { ini
   const router = useRouter();
   const [input, setInput] = useState(initialTopic);
   const [busy, setBusy] = useState<"" | "talk" | "photo" | "save">("");
+
+  async function paint({ pages, style }: Deck, i: number) {
+    await loadDeckFonts(style);
+    const c = document.createElement("canvas");
+    const photo = photoOf(pages[i], photos);
+    drawCard(c, pages[i], style, { aspect, photo: photo?.img, sample: photo?.sample });
+    return c;
+  }
+  const made = useMemo<CardsMade>(() => ({ deck, looks, aspect }), [deck, looks, aspect]);
+  const startOver = useKeep<CardsMade>({
+    kind: "cards",
+    owner,
+    opened,
+    asked: Boolean(initialTopic),
+    now: { msgs, chips, made, photos },
+    story,
+    cover: async () => {
+      if (!deck) return null;
+      const [{ parts }] = deck.pages;
+      const title = (parts.find((x) => x.kind === "title") ?? parts[0])?.text.replace(/\s+/g, " ").slice(0, 60);
+      return { title: title || "카드뉴스", thumb: shrink(await paint(deck, 0), 360) };
+    },
+    open: (w, unsent) => {
+      setMsgs(w.msgs);
+      setChips(w.chips);
+      setPhotos(w.photos);
+      setDeck(w.made.deck);
+      setLooks(w.made.looks);
+      setAspect(w.made.aspect);
+      if (!unsent || w.made.looks.length) return;
+      setInput(unsent.text);
+      setFresh(unsent.photos?.length ?? 0);
+    },
+  });
+
   /** pick = 누른 첫 장 번호 (1부터), thumb = 그 장의 작은 그림 */
   async function send(said: string, pick = 0, thumb = "") {
     const text = said.trim() || (fresh ? `사진 ${fresh}장을 올렸어요.` : "");
@@ -148,12 +187,9 @@ export default function CardStudio({ initialTopic = "", canDraw = false }: { ini
     if (!deck) return;
     setBusy("save");
     try {
-      await loadDeckFonts(deck.style);
       const files = await Promise.all(
-        deck.pages.map(async (page, i) => {
-          const c = document.createElement("canvas");
-          const photo = photoOf(page, photos);
-          drawCard(c, page, deck.style, { aspect, photo: photo?.img, sample: photo?.sample });
+        deck.pages.map(async (_, i) => {
+          const c = await paint(deck, i);
           const blob = await new Promise<Blob | null>((r) => c.toBlob(r, "image/jpeg", 0.92));
           return blob ? { blob, name: `카드뉴스-${String(i + 1).padStart(2, "0")}.jpg` } : null;
         }),
@@ -169,7 +205,7 @@ export default function CardStudio({ initialTopic = "", canDraw = false }: { ini
 
   return (
     <div className={cn("flex min-h-[calc(100dvh-4rem-var(--tabbar))] flex-col md:min-h-full", deck ? "lg:grid lg:h-full lg:grid-cols-[minmax(360px,440px)_minmax(0,1fr)] lg:grid-rows-[minmax(0,1fr)_auto]" : "mx-auto max-w-[760px] lg:h-full")}>
-      <TalkLog title="카드뉴스" msgs={msgs} waiting={busy === "talk" ? "PROMO가 카드뉴스를 구성하고 있어요" : ""} busy={Boolean(busy)} note={note} chips={chips} onChip={(c) => void send(c)}>
+      <TalkLog title="카드뉴스" onNew={() => void startOver()} msgs={msgs} waiting={busy === "talk" ? "PROMO가 카드뉴스를 구성하고 있어요" : ""} busy={Boolean(busy)} note={note} chips={chips} onChip={(c) => void send(c)}>
         {!busy && looks.length > 0 && (
           <ol className="-mx-5 flex snap-x scroll-px-5 gap-3 overflow-x-auto px-5 py-1">
             {looks.map((l, i) => (
