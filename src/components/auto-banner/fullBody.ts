@@ -8,7 +8,7 @@ import type { FullJob } from "./FullResults";
  * sketch = 이미 만든 밑그림 (없으면 만든다). 쿠폰(ticket·ticketOnly)은 부르는 쪽이 더한다.
  */
 export async function fullRenderBody(
-  job: Pick<FullJob, "industry" | "items" | "contact" | "subject" | "industryEn" | "bigWord" | "situation" | "photo" | "photoScene" | "place" | "wish">,
+  job: Pick<FullJob, "industry" | "items" | "contact" | "subject" | "focus" | "industryEn" | "bigWord" | "situation" | "photo" | "photoScene" | "place" | "wish">,
   o: { slot: number; look: CustomerLook; aspect: DraftAspect; draft: DraftInput; once?: string[]; variant: number; sketch?: string },
 ): Promise<{ sketch: string; body: Record<string, unknown> }> {
   const layout = slotLayout(o.slot);
@@ -25,6 +25,7 @@ export async function fullRenderBody(
       aspect: o.aspect,
       layout,
       subject: job.subject,
+      focus: job.focus ?? "",
       industry: job.industryEn,
       price: o.draft.price,
       was: o.draft.was,

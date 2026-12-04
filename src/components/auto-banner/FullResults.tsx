@@ -51,6 +51,8 @@ export type FullJob = {
   /** 영어 업종 · 주인공 설명 (분석 AI) */
   industryEn: string;
   subject: string;
+  /** 그림에 꼭 보여야 하는 것 (분석 AI 가 홍보마다 정함: 임플란트 → 치아) */
+  focus?: string;
   bigWord: string;
   /** 상황 id (situations.ts, 2026-11-20). 서버가 주인공·규칙을 상황 표에서 읽는다 */
   situation?: string;

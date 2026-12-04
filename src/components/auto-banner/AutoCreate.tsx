@@ -422,6 +422,7 @@ export default function AutoCreate({ initialName = "", initialIndustry = "", per
         industryEn: web ? "" : (r.result.design.industry ?? ""),
         // 웹배너 주인공 = "어떤 상품을 파세요?" 답 (포스터 디자인팀 메모 4)
         subject: (web && (brief.extra[WEB_KEYS.item] ?? "").trim()) || r.result.design.subject,
+        focus: web ? undefined : r.result.design.focus || undefined,
         bigWord: (r.result.copy.word ?? "").replace(/[^A-Za-z]/g, "").toUpperCase().slice(0, 14),
         situation: brief.situation,
         wish: brief.wish.trim() || undefined,

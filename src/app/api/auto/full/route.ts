@@ -66,6 +66,7 @@ const bodySchema = z.object({
   place: z.enum(WEB_PLACES.map((p) => p.id) as [string, ...string[]]).optional(),
   layout: z.enum(DRAFT_LAYOUT_IDS as [DraftLayout, ...DraftLayout[]]).default("left"),
   subject: z.string().trim().max(200).default(""),
+  focus: z.string().trim().max(200).default(""),
   industry: z.string().trim().max(60).default(""),
   price: z.string().trim().max(14).default(""),
   was: z.string().trim().max(14).default(""),
@@ -234,7 +235,7 @@ export async function POST(request: Request) {
     const taste = revise || merge ? "" : tasteLine((await getTaste(user).catch(() => EMPTY_TASTE)).picks);
     aspect = drawAspect;
     revised = Boolean(revise);
-    const out = await withMeter(meter, () => fullRender({ image: body.image, texts: body.texts, art: "collage", subject: body.subject, wish: body.wish, industry: body.industry, aspect: drawAspect, room: placeRoom(place), layout: body.layout, price: body.price, was: body.was, look: body.look, photo, /* 큰 배경 영문은 카페 매거진 커버에만 (2026-11-25 사용자 "장식 영문은 기본으로 빼") */ bigWord: body.look === "studio" && body.industryId === "cafe" ? body.bigWord : "", items: ITEM_LOOKS.has(body.look) ? body.items.filter((it) => body.texts.includes(it.name) && body.texts.includes(it.price)) : [], situation: sit ? { id: sit.id, label: sit.label, hero: sit.hero } : webEventHint(body.situation), photoScene: Boolean(photo) && body.photoScene && (LOOK_FAMILY as Record<string, string>)[body.look] === "photo", series, industryId: body.industryId, variant: body.variant, once: onceLines(body), revise, merge, prefer, taste }));
+    const out = await withMeter(meter, () => fullRender({ image: body.image, texts: body.texts, art: "collage", subject: body.subject, focus: body.focus, wish: body.wish, industry: body.industry, aspect: drawAspect, room: placeRoom(place), layout: body.layout, price: body.price, was: body.was, look: body.look, photo, /* 큰 배경 영문은 카페 매거진 커버에만 (2026-11-25 사용자 "장식 영문은 기본으로 빼") */ bigWord: body.look === "studio" && body.industryId === "cafe" ? body.bigWord : "", items: ITEM_LOOKS.has(body.look) ? body.items.filter((it) => body.texts.includes(it.name) && body.texts.includes(it.price)) : [], situation: sit ? { id: sit.id, label: sit.label, hero: sit.hero } : webEventHint(body.situation), photoScene: Boolean(photo) && body.photoScene && (LOOK_FAMILY as Record<string, string>)[body.look] === "photo", series, industryId: body.industryId, variant: body.variant, once: onceLines(body), revise, merge, prefer, taste }));
     const cost = user.role === "manager" ? { cost: meterSummary(meter) } : {};
     costDone = true;
     await recordCost(user, "full", meter, !out.checked || !out.textOk ? "fail" : "ok", body.look);

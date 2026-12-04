@@ -6,7 +6,7 @@ import type { CardImageId, Orientation, StyleId } from "./presets";
 /** /api/auto/analyze 응답 (서버 lib/auto/analyze.ts 의 결과 모양) */
 export type AiResult = {
   shop: { name: string; category: string; intro: string; phone: string; address: string; benefit: string; period: string; menus: { name: string; price: string }[] };
-  design: { purpose: Purpose; mood: Mood; tone: Tone; audience: Audience; sizes: string[]; styles: StyleId[]; industry?: string; subject: string; /** 사장님이 배너에 넣고 싶다고 한 것 (영어, 없으면 빈 글) */ feature?: string; reason: string };
+  design: { purpose: Purpose; mood: Mood; tone: Tone; audience: Audience; sizes: string[]; styles: StyleId[]; industry?: string; subject: string; /** 그림에 꼭 보여야 하는 것 (영어) */ focus?: string; /** 사장님이 배너에 넣고 싶다고 한 것 (영어, 없으면 빈 글) */ feature?: string; reason: string };
   copy: AiCopy;
   /** 시안 4장의 배치 설계도 (layoutPlan.ts normalizePlan 으로 받는다) */
   layouts?: unknown[];

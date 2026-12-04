@@ -8,7 +8,8 @@ import { CAUTION } from "@/components/auto-banner/medicalAd";
  * 글자는 "키워드를 크게 박던지 내용을 넣을거면 가독성있게": 낱말 하나(medKeyword)를 크게, 안내는 크게 읽히는 줄로.
  * 레퍼런스의 그림 · 문구 · 병원 이름 · 배치는 옮기지 않는다. 진료실 · 치료 장면 · 전후 비교 · 지어낸 의료진은 그리지 않는다.
  * 시술 홍보 (2026-12-04 대표 "병원 마케팅 담당자라 생각하고 · 울쎄라 뭐 이런 레퍼런스에 있는 것처럼"): 시술 이름이 가장 큰 글자, 얼굴이나 몸의 부분에 부위 · 특징을 짚는다.
- * 사람 얼굴은 인물 디자인(MED_PEOPLE)에만 (대표 "사람얼굴 가능해 근데 ai로 생성된 이미지여야하고 어디서 다른 사람 얼굴을 가져오면 안돼"): 얼굴 사진을 넘기지 않고 새로 지어낸 사람, 옆에 "가상인물".
+ * 그림에 꼭 보여야 하는 것(focus)은 분석이 홍보마다 정한다 (같은 날 대표 "임플란트는 치아가 보여야겠지? 그런 걸 내가 다 미리 정해놔야 하는 거야?"). 아래 표는 focus 가 없을 때만.
+ * 사람 얼굴은 인물 디자인(MED_PEOPLE)에만 (대표 "사람얼굴 가능해 근데 ai로 생성된 이미지여야하고 어디서 다른 사람 얼굴을 가져오면 안돼"): 얼굴 사진을 넘기지 않고 새로 지어낸 사람, 옆에 "가상인물"(virtualPerson.ts).
  */
 export type MedLook = (typeof MED_LOOKS)[number];
 
@@ -55,8 +56,6 @@ const SUBJECTS: readonly [RegExp, string][] = [
 const RENDER = "shown as a premium medical visualization: translucent, anatomically correct, finely detailed, lit softly from inside, never toy-like, cartoonish or frightening";
 export const medSubject = (hint: string) => `${SUBJECTS.find(([re]) => re.test(hint))?.[1] ?? "the human lungs and heart inside a clear outline of the chest"}, ${RENDER}`;
 
-/** 그림에 나온 사람이 지어낸 사람이라는 표시 (공정위 추천 · 보증 심사지침 2026-06-01). 넣을 글에 더해 글자 검사가 확인한다 */
-export const VIRTUAL_PERSON = "가상인물";
 /** 모델 화보에 나오는 사람: 병원을 찾을 법한 평범한 사람. 의사 · 간호사 · 환자 모습은 쓰지 않는다 (전문가로 보이면 부당광고) */
 const KIND_PEOPLE: readonly [RegExp, readonly string[]][] = [
   [/치과|교정|임플란트|dental|dentist/i, ["a woman in her thirties with an easy, natural smile, in a cream knit sweater", "a man in his forties laughing softly, in a light blue shirt"]],
@@ -86,7 +85,7 @@ const medFocus = (hint: string, variant = 0) => {
   const set = FOCUS.find(([re]) => re.test(hint))?.[1];
   return set ? set[Math.abs(variant) % set.length] : `${medPerson(hint, variant)}, from the chest up`;
 };
-/** 지어낸 사람이 나오는 디자인 (사장님 사진이 없으면 옆에 "가상인물") */
+/** 지어낸 사람이 나오는 디자인 */
 export const MED_PEOPLE: ReadonlySet<string> = new Set(["medmodel", "medface", "medframe"]);
 
 /** 시술 홍보의 가장 큰 글자 = 시술 이름 (뒤에 붙은 진료 · 시술 같은 말은 작게) */
@@ -138,7 +137,7 @@ const DESIGNS: Record<MedLook, (p: Parts) => string[]> = {
     treat ? "" : "The information stands under the headline in white, flush left: the most useful line large and bold, the others in regular weight, one per row.",
   ],
   medmodel: ({ c, o, k, treat }) => [
-    `Technique: health portrait. One real photograph fills the whole poster edge to edge: ${o}, from the chest up, very large in the middle, in front of a smooth clinical gradient in a clear, fresh tone of ${c} that becomes luminous around the person, in clean bright daylight. Real skin with pores and fine lines, single strands of hair, real fabric: never waxy, plastic or beauty-filtered. Toward the bottom the picture sinks softly into the deep tone of the same color.`,
+    `Technique: health portrait. One real photograph fills the whole poster edge to edge: ${o}, very large in the middle, in front of a smooth clinical gradient in a clear, fresh tone of ${c} that becomes luminous around the person, in clean bright daylight. Real skin with pores and fine lines, single strands of hair, real fabric: never waxy, plastic or beauty-filtered. Toward the bottom the picture sinks softly into the deep tone of the same color.`,
     "Fine white technical lines make it medical: a thin frame line with rounded corners a little inside the poster's edge, open where the person stands, and two fine concentric rings behind the person's head. No line, ring or sign lies on the person.",
     `${k} stands in the upper part in extra-bold white letters that reach from the left margin to the right margin, behind the person: only the top of the hair passes in front of the lower edge of the letters, and every letter stays instantly readable. The face is completely free of letters and lines.`,
     treat ? "" : "The information stands in the lower part in white, flush left: the most useful line large and bold, the others in regular weight, one per row, with a thin hairline between the first row and the rest.",
@@ -205,7 +204,7 @@ function treatmentText(look: MedLook, info: readonly string[], details: readonly
 }
 
 /** hint = 넣을 글 + 업종 설명. details = "이름 | 설명" 항목 (texts 에도 따로따로 들어 있음). photo = 사장님이 올린 병원 사진 (사람 소개가 아닐 때) */
-export function medDesign(look: MedLook, o: { texts: readonly string[]; hint: string; situation?: string; variant?: number; photo?: boolean; person?: boolean; details?: readonly (readonly [string, string])[] }): string[] {
+export function medDesign(look: MedLook, o: { texts: readonly string[]; hint: string; situation?: string; variant?: number; photo?: boolean; person?: boolean; focus?: string; details?: readonly (readonly [string, string])[] }): string[] {
   const model = MED_PEOPLE.has(look);
   const treat = o.situation === "clinic-treatment" || look === "medface" || look === "medframe";
   const own = Boolean(o.photo) && (model || !o.person);
@@ -213,12 +212,17 @@ export function medDesign(look: MedLook, o: { texts: readonly string[]; hint: st
   const name = clinicName(o.texts);
   const caution = o.texts.find((t) => CAUTION.test(t));
   // 안내 줄을 실제 글로 짚어 준다 (2026-12-04 견본: 병원 이름이 안내 줄 · 맨 아래에 또 나와 세 번). 시술 홍보만 — 안내문 디자인은 날짜 · 시간 줄의 자리가 따로 있음
-  const info = treat ? o.texts.slice(1, name ? o.texts.lastIndexOf(name) : undefined).filter((t) => t !== caution && t !== VIRTUAL_PERSON && !PHONE.test(t)) : [];
+  const info = treat ? o.texts.slice(1, name ? o.texts.lastIndexOf(name) : undefined).filter((t) => t !== caution && !PHONE.test(t)) : [];
   const c = medColor(o.hint, o.variant);
+  const focus = own ? "" : (o.focus ?? "");
+  // 사람은 그 부위가 가장 크게 보이게, 몸속에 있거나 물건이면 옆에 의료 그림으로
+  const person = focus
+    ? `${medPerson(o.hint, o.variant)}, posed and cropped so that what the poster advertises, ${focus}, is clearly visible, sharp and the largest thing in the picture (any part of it that lies inside the body or is an object stands large beside the person instead, ${RENDER})`
+    : "";
   const parts: Parts = {
     c,
     treat,
-    o: own ? "exactly what the second image shows" : look === "medmodel" ? medPerson(o.hint, o.variant) : model ? medFocus(o.hint, o.variant) : medSubject(o.hint),
+    o: own ? "exactly what the second image shows" : model ? person || (look === "medmodel" ? `${medPerson(o.hint, o.variant)}, from the chest up` : medFocus(o.hint, o.variant)) : focus ? `${focus}, ${RENDER}` : medSubject(o.hint),
     // 낱말은 넣을 글의 한 부분이라 나머지 말을 앞뒤로 이어 읽히게 (글자 검사가 이어 읽은 순서로 대조)
     k: keywordRows(word, from, look === "medmodel"),
     h: `The headline "${from}" (each of its words printed only once)`,
@@ -230,7 +234,6 @@ export function medDesign(look: MedLook, o: { texts: readonly string[]; hint: st
     ...COMMON,
     ...(treat ? treatmentText(look, info, o.details ?? []) : [TWO_STEPS]),
     name ? `"${name}" is the clinic name: print it in that logo line at the top and nowhere else, never near the headline and never as an information line.` : "",
-    model && !o.photo ? `"${VIRTUAL_PERSON}" is a small caption beside the person near the edge of the poster, like a photo credit: small, but clearly readable. It belongs to the photograph, not to the headline or the clinic's information.` : "",
     treat ? "None of these texts is repeated in a footer." : "",
     caution ? `"${caution}" is the safety footnote: small but clearly readable letters in one row along the bottom edge, apart from the other information.` : "",
     treat ? "Show only a calm, natural state: never a treatment in progress, a device, a glove, a needle, a marked-up face, a glowing or lifted effect, arrows, or any before-and-after hint." : "",

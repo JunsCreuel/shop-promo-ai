@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { STRIKE_RULE, fullPrompt, isMedicalIndustry } from "./fullRender";
-import { medDesign, MED_MODEL_RULE, MED_NO_PEOPLE, VIRTUAL_PERSON, clinicName, keywordRows, medKeyword, medSubject, treatmentKeyword } from "./medicalDesign";
+import { medDesign, MED_MODEL_RULE, MED_NO_PEOPLE, clinicName, keywordRows, medKeyword, medSubject, treatmentKeyword } from "./medicalDesign";
 
 // 2026-11-22 사용자 결정 11 ① 의료 업종에서 AI 로 만든 인물·진료실 사진 막기
 describe("의료 업종 인물·진료실 막기", () => {
@@ -31,11 +31,10 @@ it("병원 이름을 큰 제목 · 진료 과목 줄과 구별한다", () => {
 
 // 2026-12-04 대표 "사람얼굴 가능해 근데 ai로 생성된 이미지여야하고 어디서 다른 사람 얼굴을 가져오면 안돼"
 describe("모델 화보", () => {
-  const base = { texts: ["독감 예방접종", "윤슬담 내과", VIRTUAL_PERSON], art: "collage" as const, subject: "", industry: "internal medicine clinic", industryId: "clinic" as const, aspect: "3:4" as const };
-  it("지어낸 사람만 그리고 가상인물을 같이 적는다", () => {
+  const base = { texts: ["독감 예방접종", "윤슬담 내과"], art: "collage" as const, subject: "", industry: "internal medicine clinic", industryId: "clinic" as const, aspect: "3:4" as const };
+  it("지어낸 사람만 그린다", () => {
     const p = fullPrompt({ ...base, look: "medmodel" });
     expect(p).toContain(MED_MODEL_RULE);
-    expect(p).toContain(`"${VIRTUAL_PERSON}" is a small caption`);
     expect(p).not.toContain(MED_NO_PEOPLE);
   });
   it("사장님 사진이 있으면 그 사진 속 사람만", () => {
@@ -45,6 +44,23 @@ describe("모델 화보", () => {
   });
   it("다른 병원 디자인은 사람을 그리지 않는다", () => {
     expect(fullPrompt({ ...base, look: "medchart" })).toContain(MED_NO_PEOPLE);
+  });
+});
+
+// 2026-12-04 대표 "임플란트는 치아가 보여야겠지? 그런 걸 내가 다 미리 정해놔야 하는 거야?"
+describe("그림에 꼭 보여야 하는 것", () => {
+  const focus = "healthy white teeth with one titanium dental implant";
+  const base = { art: "collage" as const, subject: "", aspect: "3:4" as const, focus };
+  it("병원: 사람 디자인 · 의료 그림이 모두 그것을 보여 준다", () => {
+    const clinic = { ...base, texts: ["임플란트", "모온결 치과"], industry: "dental clinic", industryId: "clinic" as const, situation: { id: "clinic-treatment", label: "시술·진료 홍보", hero: "info" as const } };
+    for (const look of ["medmodel", "medface", "medframe", "medchart"] as const) expect(fullPrompt({ ...clinic, look })).toContain(focus);
+    expect(fullPrompt({ ...clinic, look: "medmodel", heroPhoto: true })).not.toContain(focus);
+  });
+  it("에스테틱 · 헬스: 주인공을 정해 둔 디자인에도, 음식은 그대로", () => {
+    expect(fullPrompt({ ...base, texts: ["등 관리"], industry: "esthetic salon", industryId: "skin", look: "estcard" })).toContain(focus);
+    expect(fullPrompt({ ...base, texts: ["PT 10회"], industry: "gym", industryId: "fitness", look: "promohero" })).toContain(focus);
+    expect(fullPrompt({ ...base, texts: ["12월 휴무"], industry: "esthetic salon", industryId: "skin", look: "estquiet" })).not.toContain(focus);
+    expect(fullPrompt({ ...base, texts: ["쯔유 오뎅탕"], industry: "restaurant", industryId: "food", look: "infopanel" })).not.toContain(focus);
   });
 });
 

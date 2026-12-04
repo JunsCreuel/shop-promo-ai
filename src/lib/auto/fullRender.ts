@@ -17,7 +17,8 @@ import { bumpGenerated } from "@/lib/stats/generated";
 import { wishLine } from "./wishDraw";
 import { FOOD_ONLY_ORDERED, FOOD_PHOTO_ONLY, fitnessKind, foodRealLines, industryLines, industryHasPerson, plainFoodSubject } from "./industryDesign";
 import { EST_LOOKS, EST_PEOPLE, EST_WORD_LOOKS, OWN_FRAMING, PROMO_LOOKS, WORD_LOOKS, estWords, isReferenceLook, referenceDesign, referenceGrain, type GridItem } from "./referenceLooks";
-import { MED_MODEL_RULE, MED_NO_PEOPLE, MED_PEOPLE, VIRTUAL_PERSON, medDesign } from "./medicalDesign";
+import { MED_MODEL_RULE, MED_NO_PEOPLE, MED_PEOPLE, medDesign } from "./medicalDesign";
+import { VIRTUAL_PERSON, stampVirtualPerson, type PersonBox } from "./virtualPerson";
 import { splitDetail } from "@/components/auto-banner/medicalAd";
 import type { IndustryId } from "@/components/auto-banner/brief";
 
@@ -433,7 +434,7 @@ function seriesLines(s: Series | undefined, nth: number): string[] {
   ].filter(Boolean);
 }
 
-export type FullPromptInput = { /** 병원 시술 홍보의 "이름 | 설명" 항목 (texts 에도 따로따로) */ details?: [string, string][]; /** 카드배너 묶음 표지 (P-031) */ series?: Series; /** 따라 그리기 (P-024) */ prefer?: Prefer; /** 가게 취향 한 줄 (tasteDraw tasteLine, 새로 그릴 때만) */ taste?: string; /** 디자인 요청 (사장님 말 그대로, 2026-12-04 대표) */ wish?: string; /** 다 그린 뒤 바탕색으로 늘릴 쪽 (P-027 webPlaces placeRoom) */ room?: "x" | "y" | null; texts: string[]; art: FullArt; subject: string; industry: string; aspect: FullAspect; layout?: DraftLayout; price?: string; was?: string; look?: FullLook; heroPhoto?: boolean; /** 사진 먼저로 고른 장면 사진 그대로 (배경을 지우지 않음, 2026-11-25) */ photoScene?: boolean; /** G 배경 큰 글자 (영어 한 단어, 비우면 안 넣음) */ bigWord?: string; /** 상황별 홍보물 (2026-11-20) */ situation?: SituationHint; /** 주문서 업종 (2026-11-22 리서치 업종 규칙, industryDesign.ts) */ industryId?: IndustryId | ""; /** 몇 번째 칸 (다시 받기면 더 큼) — 칸마다 팔레트·사진 방향을 돌림 */ variant?: number; /** 격자 카탈로그 칸 (메뉴 이름·가격, 2026-11-22) */ items?: GridItem[] };
+export type FullPromptInput = { /** 병원 시술 홍보의 "이름 | 설명" 항목 (texts 에도 따로따로) */ details?: [string, string][]; /** 카드배너 묶음 표지 (P-031) */ series?: Series; /** 따라 그리기 (P-024) */ prefer?: Prefer; /** 가게 취향 한 줄 (tasteDraw tasteLine, 새로 그릴 때만) */ taste?: string; /** 디자인 요청 (사장님 말 그대로, 2026-12-04 대표) */ wish?: string; /** 다 그린 뒤 바탕색으로 늘릴 쪽 (P-027 webPlaces placeRoom) */ room?: "x" | "y" | null; texts: string[]; art: FullArt; subject: string; /** 그림에 꼭 보여야 하는 것 (분석이 홍보마다 정함, 2026-12-04 대표 "임플란트는 치아가 보여야") */ focus?: string; industry: string; aspect: FullAspect; layout?: DraftLayout; price?: string; was?: string; look?: FullLook; heroPhoto?: boolean; /** 사진 먼저로 고른 장면 사진 그대로 (배경을 지우지 않음, 2026-11-25) */ photoScene?: boolean; /** G 배경 큰 글자 (영어 한 단어, 비우면 안 넣음) */ bigWord?: string; /** 상황별 홍보물 (2026-11-20) */ situation?: SituationHint; /** 주문서 업종 (2026-11-22 리서치 업종 규칙, industryDesign.ts) */ industryId?: IndustryId | ""; /** 몇 번째 칸 (다시 받기면 더 큼) — 칸마다 팔레트·사진 방향을 돌림 */ variant?: number; /** 격자 카탈로그 칸 (메뉴 이름·가격, 2026-11-22) */ items?: GridItem[] };
 
 export function fullPrompt(input: FullPromptInput): string {
   const q = (t: string) => `"${t.replace(/"/g, "'")}"`;
@@ -505,6 +506,12 @@ function freePrompt(input: FullPromptInput, look: FullLook, q: (t: string) => st
       : subject
         ? `The product (hero): ${subject}. (A description of what to depict, not text to draw.)`
         : `Choose the one product this ${industry} sells that the texts are about, and make it the hero.`;
+  // 주인공을 짜임이 정하는 에스테틱 · 헬스 디자인도 무엇을 홍보하는지는 보이게 (병원은 medDesign 이 맡음, 나머지 업종은 상품 설명이 이미 주인공)
+  const focus = photo || person ? "" : clean(input.focus ?? "", 200);
+  const focusLine =
+    focus && !med && (EST_PEOPLE.has(look) || (PROMO_LOOKS.has(look) && industryHasPerson(input.industryId)))
+      ? `What this poster advertises must be recognizable from the picture alone: ${focus}. (A description of what to depict, not text to draw.) Pose and crop the person so that it is clearly visible, sharp and one of the largest things in the picture; an object is in use by the person or stands large beside them. This wins over the pose, crop and props described above.`
+      : "";
   // 업종 규칙 (2026-11-22 리서치): 주인공·각도·크기 · 팔레트 · 글꼴 · 상황별 크기 순서 · AI 티 피하기
   // 헬스장인지 필라테스·요가인지는 사장님 글(가게 이름·문구)로만 — 업종 설명은 "fitness, pilates and yoga"처럼 늘 둘 다 들어 있다 (2026-11-24 헬스 시험)
   const hint = input.texts.join(" ");
@@ -521,9 +528,10 @@ function freePrompt(input: FullPromptInput, look: FullLook, q: (t: string) => st
     opening,
     // 상황 이름은 넣을 글에 있을 때만 (2026-11-28: 없는데 따옴표로 넘기면 그림 AI 가 가장 큰 제목으로 찍음 — 상황 칸을 비우면 머리글이 분석 꼬리표 · C12 가 머리글을 뺌 · 사장님이 고침)
     sit && input.texts.some((t) => flat(t).includes(flat(clean(sit.label, 30)))) ? `This poster announces: ${q(clean(sit.label, 30))}.` : "",
-    ...(look === "fit" ? fitDesign(industry) : look === "studio" ? studioDesign(bigWord, q) : look === "retro" ? [...retroDesign(bigWord, q), ...TECH_COMMON] : web ? webDesign(look, input.texts, q, { photo, subject: input.subject, kind, aspect: input.aspect }) : /* 음식 카드는 음식 실사 줄 + 주문한 것만 (P-030 카드 시험 CN1: 찌개 표지에 주문에 없는 반찬 · 밥) */ card ? [...cardDesign(look, input.texts, q), ...(input.industryId === "food" ? [...foodRealLines(`${input.subject} ${input.texts.join(" ")}`), photo ? FOOD_PHOTO_ONLY : FOOD_ONLY_ORDERED] : [])] : isReferenceLook(look) ? referenceDesign(look, { aspect: input.aspect, word: bigWord || english, items: input.items ?? [], q, industry: input.industryId ?? "", gym: fitnessKind(hint) === "gym" }) : isMed(look) ? medDesign(look, { texts: input.texts, hint: `${hint} ${industry}`, situation: sit?.id, variant: input.variant, photo, person, details: input.details }) : isTech(look) ? [...TECH_DESIGNS[look](input.aspect), ...TECH_COMMON] : (LOOK_DESIGNS[look] ?? FREE_DESIGN)),
+    ...(look === "fit" ? fitDesign(industry) : look === "studio" ? studioDesign(bigWord, q) : look === "retro" ? [...retroDesign(bigWord, q), ...TECH_COMMON] : web ? webDesign(look, input.texts, q, { photo, subject: input.subject, kind, aspect: input.aspect }) : /* 음식 카드는 음식 실사 줄 + 주문한 것만 (P-030 카드 시험 CN1: 찌개 표지에 주문에 없는 반찬 · 밥) */ card ? [...cardDesign(look, input.texts, q), ...(input.industryId === "food" ? [...foodRealLines(`${input.subject} ${input.texts.join(" ")}`), photo ? FOOD_PHOTO_ONLY : FOOD_ONLY_ORDERED] : [])] : isReferenceLook(look) ? referenceDesign(look, { aspect: input.aspect, word: bigWord || english, items: input.items ?? [], q, industry: input.industryId ?? "", gym: fitnessKind(hint) === "gym" }) : isMed(look) ? medDesign(look, { texts: input.texts, hint: `${hint} ${industry}`, situation: sit?.id, variant: input.variant, photo, person, focus, details: input.details }) : isTech(look) ? [...TECH_DESIGNS[look](input.aspect), ...TECH_COMMON] : (LOOK_DESIGNS[look] ?? FREE_DESIGN)),
     web || card ? "" : (FORMAT_RULES[input.aspect] ?? ""),
     hero,
+    focusLine,
     web && photo ? WEB_PHOTO_ONLY : "",
     roomLine(input.room),
     modelHero,
@@ -562,6 +570,8 @@ function freePrompt(input: FullPromptInput, look: FullLook, q: (t: string) => st
 
 const READ =
   "이 그림에 보이는 한글·숫자·기호 글자를 모두, 위에서 아래 순서로 줄마다 하나씩 보이는 모양 그대로 옮겨 적어 주세요. 같은 글이 두 번 보이면 두 번 적습니다. 가운데 줄(취소선)이 그어진 글은 맨 앞에 ~ 를 붙여 적습니다 (예: ~12,000원). 뜻이 통하게 고치거나 추측하지 말고, 뭉개져 알아볼 수 없는 글자는 그 자리에 ? 를 씁니다.";
+
+const PERSON = "사진처럼 그린 사람이 있으면 얼굴이 차지하는 자리 [왼쪽, 위, 오른쪽, 아래] (그림 크기의 %, 얼굴이 안 보이면 몸). 손만 보이거나 사람이 없으면 빈 배열";
 
 const flat = (t: string) => t.normalize("NFC").replace(/\s+/g, "");
 
@@ -629,7 +639,8 @@ export function repeatProblems(texts: string[], seen: string[], once: string[] =
     const f = flat(t);
     if (f.length < 2 || strict.has(f)) continue;
     const n = count(f, false);
-    if (n > 2) out.push(`${t}가 ${n}번 나옴`);
+    // 다른 넣을 글도 그 낱말을 품고 있으면 그만큼은 나와도 된다 (2026-12-04 임플란트: "치아"가 넣은 글 셋에 있음)
+    if (n > Math.max(2, texts.filter((x) => flat(x).includes(f)).length)) out.push(`${t}가 ${n}번 나옴`);
   }
   // 사장님이 적은 줄·값은 한 번만 (넣을 글이 아니어도 — 적은 값 그대로인 날짜 등은 앞 낱말을 바꿔 다시 쓴 줄을 잡으려고).
   // 카드 안 글자는 여러 줄로 꺾여 읽히므로 (2026-11-20 docs/compare/56) 읽은 글을 모두 이어 붙인 데서도 세어 큰 쪽을 쓴다
@@ -669,7 +680,8 @@ export function repeatProblems(texts: string[], seen: string[], once: string[] =
  * 그림 속 글자를 그대로 읽는다 (넣으라고 한 글은 알려 주지 않는다).
  * 못 읽으면 error 에 원인 (2026-11-19: E·F 시험에서 두 번 연속 "읽지 못함"인데 원인을 버리고 있어서, 원인을 남겨 서버 기록·시험 화면에 보이게 함)
  */
-export type ReadResult = { texts: string[]; error?: undefined } | { texts?: undefined; error: string };
+/** person = 그림 속 사람 자리 (없으면 없음) */
+export type ReadResult = { texts: string[]; person?: PersonBox; error?: undefined } | { texts?: undefined; error: string };
 /** 관리자 시험 "검사만" + 그림 (P-031 ②): 예전 통과 그림의 글을 다시 읽어 지금 검사로 돌려 보기 */
 export async function readImageTexts(dataUrl: string): Promise<ReadResult> {
   return readTexts(Buffer.from(dataUrl.split(",")[1] ?? "", "base64"));
@@ -689,18 +701,19 @@ async function readTexts(jpg: Buffer, limit = 30): Promise<ReadResult> {
           ],
         },
       ],
-      output_config: { effort: "low", format: { type: "json_schema", schema: { type: "object", additionalProperties: false, required: ["texts"], properties: { texts: { type: "array", items: { type: "string" } } } } } },
+      output_config: { effort: "low", format: { type: "json_schema", schema: { type: "object", additionalProperties: false, required: ["texts", "person"], properties: { texts: { type: "array", items: { type: "string" } }, person: { type: "array", items: { type: "integer" }, description: PERSON } } } } },
     });
     meterClaude(AUTO_MODEL, res.usage);
     const raw = res.content.flatMap((b) => (b.type === "text" ? [b.text] : [])).join("");
     if (res.stop_reason === "refusal") return readFail(`refusal`);
-    let json: { texts?: unknown };
+    let json: { texts?: unknown; person?: unknown };
     try {
-      json = JSON.parse(raw) as { texts?: unknown };
+      json = JSON.parse(raw) as { texts?: unknown; person?: unknown };
     } catch {
       return readFail(`parse (stop ${res.stop_reason}, out ${res.usage?.output_tokens ?? "?"} tokens, ${raw.length} chars)`);
     }
-    return Array.isArray(json.texts) ? { texts: json.texts.filter((t): t is string => typeof t === "string").slice(0, limit) } : readFail(`no texts (stop ${res.stop_reason})`);
+    const box = Array.isArray(json.person) && json.person.length === 4 && json.person.every((n) => typeof n === "number") ? (json.person as unknown as PersonBox) : undefined;
+    return Array.isArray(json.texts) ? { texts: json.texts.filter((t): t is string => typeof t === "string").slice(0, limit), ...(box ? { person: box } : {}) } : readFail(`no texts (stop ${res.stop_reason})`);
   } catch (e) {
     const err = e as { status?: number; error?: { error?: { type?: string } }; message?: string };
     return readFail(`api ${err.status ?? "network"} ${err.error?.error?.type ?? ""} ${(err.message ?? "").slice(0, 120)}`.trim());
@@ -822,6 +835,7 @@ export function revisePrompt(input: { texts: string[]; aspect: FullAspect; price
       : "Do not change any text.",
     `The poster must contain these texts, each exactly once, with every Korean letter and number EXACTLY as given: ${input.texts.map(q).join(", ")}. Never print any other text or phrase twice.`,
     price ? `${q(price)} is the price.${was ? ` ${q(was)} is the original price, shown smaller with a strike-through line; never draw a line through ${q(price)}. ${STRIKE_RULE}` : " There is no original price: no strike-through line anywhere and no second price."}` : "",
+    `A small caption ${q(VIRTUAL_PERSON)} beside a person, if there is one, stays exactly as it is.`,
     NO_OWN_COPY,
     // 말로 고치기: 사장님 요청 하나만 반영하고 나머지는 그대로 (글은 위 목록 그대로 — 글자 검사가 다시 본다)
     input.revise.instruction?.trim()
@@ -857,11 +871,12 @@ export function mergePrompt(input: { texts: string[]; aspect: FullAspect; price?
     .join("\n");
 }
 
-/** 지어낸 사람이 나오는 그림인지: 새로 그리면 늘, 고쳐 그리기는 예전 그림에 표시가 있을 때 (다시 연 디자인은 사장님 사진을 몰라서) */
-async function hasVirtualPerson(revise?: Revise): Promise<boolean> {
-  if (!revise) return true;
-  const read = await readTexts(Buffer.from(revise.image.split(",")[1] ?? "", "base64"));
-  return !read.texts || read.texts.some((t) => t.replace(/\s+/g, "").includes(VIRTUAL_PERSON));
+const isLabel = (t: string) => flat(t) === VIRTUAL_PERSON;
+/** 그림 속 사람이 지어낸 사람인지: 새로 그리면 늘, 고쳐 그리기 · 합치기는 예전 그림에 표시가 있을 때 (다시 연 디자인은 사장님 사진을 몰라서) */
+async function isVirtual(before?: string): Promise<boolean> {
+  if (!before) return true;
+  const read = await readImageTexts(before);
+  return !read.texts || read.texts.some(isLabel);
 }
 
 /** once = 사장님이 적은 줄 (한 번만 나와야 함, repeatProblems) */
@@ -869,10 +884,6 @@ async function hasVirtualPerson(revise?: Revise): Promise<boolean> {
 /** revise = 고쳐 그리기 (P-018 C13): 새 밑그림·사진 대신 그 시안의 예전 그림을 고친다 */
 export async function fullRender(input: FullPromptInput & { image: string; photo?: string; once?: string[]; oneTry?: boolean; revise?: Revise; merge?: Merge }): Promise<FullResult & { prompt: string }> {
   const look = input.look ?? "now";
-  if (MED_PEOPLE.has(look) && !input.photo && !input.merge && (await hasVirtualPerson(input.revise))) {
-    const add = (t: string[]) => [...t, VIRTUAL_PERSON];
-    input = { ...input, texts: add(input.texts), ...(input.revise ? { revise: { ...input.revise, texts: add(input.revise.texts) } } : {}) };
-  }
   // 병원 시술 홍보의 "이름 | 설명" 줄은 두 글로 나눠 그리고 대조한다 (어느 둘이 짝인지는 details 로)
   if (isMed(look)) {
     const split = (t: string[]) => t.flatMap((l) => splitDetail(l) ?? [l]);
@@ -905,10 +916,12 @@ export async function fullRender(input: FullPromptInput & { image: string; photo
   const photoTexts = hero ? () => (photoRead ??= readTexts(Buffer.from((input.photo as string).split(",")[1] ?? "", "base64")).then((r) => r.texts ?? [])) : undefined;
   for (let tries = 1; tries <= (input.oneTry ? 1 : 2); tries++) {
     const jpg = await render(prompt, srcs, input.aspect, grainFor(look));
-    const image = `data:image/jpeg;base64,${jpg.toString("base64")}`;
     const read: ReadResult = canCheck ? await readTexts(jpg) : { error: "AI 키 없음" };
+    // 지어낸 사람이 보이는데 표시가 없으면 찍는다 (사장님 사진 속 사람은 실제 사람)
+    const label = read.texts && read.person && !hero && !read.texts.some(isLabel) && (await isVirtual(input.revise?.image ?? input.merge?.bg)) ? read.person : null;
+    const image = `data:image/jpeg;base64,${(label ? await stampVirtualPerson(jpg, label) : jpg).toString("base64")}`;
     if (!read.texts) return { image, tries, checked: false, textOk: null, seen: [], missing: [], extraNumbers: [], priceIssues: [], readError: read.error, ...extra, prompt };
-    const seen = read.texts;
+    const seen = read.texts.filter((t) => !isLabel(t));
     const check = await checkTexts(input, seen, photoTexts);
     last = { image, tries, checked: true, textOk: check.ok, seen, missing: check.missing, extraNumbers: check.extraNumbers, priceIssues: check.issues, ...extra };
     if (check.ok) break;

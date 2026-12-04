@@ -35,6 +35,7 @@ type FullMeta = {
   industry: IndustryId | "";
   industryEn: string;
   subject: string;
+  focus?: string;
   bigWord: string;
   watermark: boolean;
   shopName: string;
@@ -81,7 +82,7 @@ export function fullTitle(job: Pick<FullJob, "draft" | "situation" | "shopName">
 
 export function fullDesignPayload(job: FullJob, images: (string | null)[], thumb?: string): SavePayload {
   const pages = images.map((src) => ({ background: "#ffffff", layers: src ? [imageLayer(src, job.aspect)] : [] }));
-  const meta: FullMeta = { v: 1, looks: job.looks, aspect: job.aspect, draft: job.draft, industry: job.industry, industryEn: job.industryEn, subject: job.subject, bigWord: job.bigWord, watermark: job.watermark, shopName: job.shopName, ...(job.wish ? { wish: job.wish } : {}), ...(job.items?.length ? { items: job.items } : {}), ...(job.contact && (job.contact.phone || job.contact.address) ? { contact: job.contact } : {}), ...(job.edits?.some(Boolean) ? { edits: job.edits.map((e) => e ?? null) } : {}), ...(job.edited?.some(Boolean) ? { edited: job.edited.map((e) => e ?? null) } : {}), ...(job.drawn?.some(Boolean) ? { drawn: job.drawn.map((t) => t ?? null) } : {}), ...(job.sizes?.some((x) => x && Object.keys(x).length) ? { sizes: job.sizes.map((x) => x ?? null) } : {}), ...(job.merged?.some(Boolean) ? { merged: job.merged.map((x) => x ?? null) } : {}), ...(job.shown !== undefined && job.shown < job.looks.length ? { shown: job.shown } : {}), ...(job.ticket && job.ticketUntil ? { ticket: job.ticket, ticketUntil: job.ticketUntil } : {}), ...(job.place ? { place: job.place } : {}), ...(job.situation ? { situation: job.situation } : {}) };
+  const meta: FullMeta = { v: 1, looks: job.looks, aspect: job.aspect, draft: job.draft, industry: job.industry, industryEn: job.industryEn, subject: job.subject, bigWord: job.bigWord, watermark: job.watermark, shopName: job.shopName, ...(job.focus ? { focus: job.focus } : {}), ...(job.wish ? { wish: job.wish } : {}), ...(job.items?.length ? { items: job.items } : {}), ...(job.contact && (job.contact.phone || job.contact.address) ? { contact: job.contact } : {}), ...(job.edits?.some(Boolean) ? { edits: job.edits.map((e) => e ?? null) } : {}), ...(job.edited?.some(Boolean) ? { edited: job.edited.map((e) => e ?? null) } : {}), ...(job.drawn?.some(Boolean) ? { drawn: job.drawn.map((t) => t ?? null) } : {}), ...(job.sizes?.some((x) => x && Object.keys(x).length) ? { sizes: job.sizes.map((x) => x ?? null) } : {}), ...(job.merged?.some(Boolean) ? { merged: job.merged.map((x) => x ?? null) } : {}), ...(job.shown !== undefined && job.shown < job.looks.length ? { shown: job.shown } : {}), ...(job.ticket && job.ticketUntil ? { ticket: job.ticket, ticketUntil: job.ticketUntil } : {}), ...(job.place ? { place: job.place } : {}), ...(job.situation ? { situation: job.situation } : {}) };
   return { title: fullTitle(job), sizeId: job.sizeId, style: "", mode: FULL_MODE, background: "#ffffff", layers: pages[0]?.layers ?? [], pages, meta: { full: meta }, ...(thumb ? { thumb } : {}) };
 }
 
@@ -115,6 +116,7 @@ export function fullJobFromDesign(d: SavedDesign, now = Date.now()): { job: Omit
       industry: m.industry ?? "",
       industryEn: m.industryEn ?? "",
       subject: m.subject ?? "",
+      ...(typeof m.focus === "string" && m.focus ? { focus: m.focus.slice(0, 200) } : {}),
       ...(typeof m.wish === "string" && m.wish ? { wish: m.wish.slice(0, WISH_MAX) } : {}),
       bigWord: m.bigWord ?? "",
       photo: null,

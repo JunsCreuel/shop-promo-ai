@@ -60,7 +60,7 @@ const SCHEMA = {
     design: {
       type: "object",
       additionalProperties: false,
-      required: ["purpose", "mood", "tone", "audience", "sizes", "styles", "industry", "subject", "feature", "reason"],
+      required: ["purpose", "mood", "tone", "audience", "sizes", "styles", "industry", "subject", "focus", "feature", "reason"],
       properties: {
         purpose: { type: "string", enum: PURPOSES },
         mood: { type: "string", enum: MOODS },
@@ -70,6 +70,12 @@ const SCHEMA = {
         styles: { type: "array", items: { type: "string", enum: STYLES }, description: "어울리는 순서로 스타일 3개 (서로 다르게)" },
         industry: { type: "string", description: "업종을 짧은 영어 명사구로 (40자 이내, 영문만). 예: Korean skincare and esthetic salon, Korean barbecue restaurant, Korean street food tteokbokki shop" },
         subject: { type: "string", description: "사진의 주인공을 짧은 영어 명사구로 (80자 이내, 영문·숫자·쉼표만). 가게가 실제로 파는 것이 바로 보이게. 예: modern gym floor with dumbbells and machines / young Korean woman lifting dumbbells in a gym / relaxed Korean woman receiving a facial treatment / sizzling pork belly on a charcoal grill / iced americano with coffee beans" },
+        // 2026-12-04 대표 "임플란트는 치아가 보여야겠지? 그런 걸 내가 다 미리 정해놔야 하는 거야?" — 홍보마다 PROMO 가 정한다
+        focus: {
+          type: "string",
+          description:
+            "글자를 가려도 무엇을 홍보하는지 알아보려면 그림에 꼭 보여야 하는 것 하나를 짧은 영어 명사구로 (100자 이내, 영문·숫자·쉼표만). 지금 홍보하는 시술·관리·운동·상품에서 정하고, 사람 설명은 빼고 몸의 부위·물건·동작만. 예: 임플란트 → healthy white teeth with one titanium dental implant / 발목 통증 → the ankle joint / 등 관리 → the smooth bare upper back / 리프팅 → the firm line of the cheek and jaw / 기구 필라테스 → an exercise on a pilates reformer / PT → a dumbbell exercise. 주사·칼·시술 장면·상처·전후 비교는 쓰지 않음. 휴무·영업 시간처럼 글만 알리는 안내면 빈 글",
+        },
         feature: {
           type: "string",
           description:
@@ -116,6 +122,7 @@ const resultSchema = z.object({
     styles: z.array(z.enum(STYLES)).max(4),
     industry: z.string().max(80).default(""),
     subject: z.string().max(160),
+    focus: z.string().max(200).catch("").default(""),
     feature: z.string().max(200).default(""),
     reason: z.string().max(200),
   }),
