@@ -24,6 +24,7 @@ import { clearPendingOrder, readPendingOrder, savePendingOrder } from "./pending
 import { PhotoFirst } from "./PhotoFirst";
 import { menuHandoffQuery } from "@/components/menu-board/handoff";
 import { CreateChat } from "./agent/CreateChat";
+import { isPassed } from "./agent/arrows";
 import { contactOf, freshStart } from "./agent/chatApply";
 import { PERSONAL_SIZES } from "./agent/goods";
 import { EMPTY_BRIEF, INDUSTRIES, briefSituationText, briefText, missingOf, ownCopy, shopForForm, type Brief, type IndustryId } from "./brief";
@@ -172,12 +173,14 @@ export default function AutoCreate({ initialName = "", initialIndustry = "", per
   const [handoff] = useState(() => peekPrompt());
   // 같은 탭에서 쓰던 주문서 (메뉴판·쿠폰 등 다른 화면에 갔다가 뒤로 오면, 2026-11-25 컨설팅 P0-2). 첫 화면 문장이나 내 디자인으로 왔으면 새로
   // 이어서 만들기 (P-013 ②): 탭을 닫았다 와도 이 계정이 2단계까지 적던 주문서 (7일, 전화·주소는 마이페이지 가게 정보로 다시 채움)
-  const [saved] = useState(() => (!handoff && !initialDesignId && resumeDraft ? readOrderDraft(owner) : null));
-  const [draft] = useState(() => saved ?? (!handoff && !initialDesignId ? readFormDraft() : null));
+  // 카드뉴스 대화에서 이어 온 부탁 (arrows.ts) — 말은 CreateChat 이 보낸다
+  const [passed] = useState(() => isPassed("promo"));
+  const [saved] = useState(() => (!handoff && !passed && !initialDesignId && resumeDraft ? readOrderDraft(owner) : null));
+  const [draft] = useState(() => saved ?? (!handoff && !passed && !initialDesignId ? readFormDraft() : null));
   // 로그인 전 "만들기"를 누르고 로그인하고 돌아옴 (P-013 ①): 적은 것 그대로 2단계부터, 넣은 사진도 (같은 탭 메모리)
   const [loginBack] = useState(() => (draft && owner ? peekLoginReturn() : null));
   // 3단계(사진·글 확인)에서 나갔다 온 주문 — 같은 계정·쿠폰 기한 안이면 3단계부터 다시 (P-008 R2 2026-11-25, 차감은 이미 2단계에서 됨)
-  const [resume] = useState(() => (!handoff && !initialDesignId && owner ? readPendingOrder(owner) : null));
+  const [resume] = useState(() => (!handoff && !passed && !initialDesignId && owner ? readPendingOrder(owner) : null));
   const [first] = useState(() => (handoff?.go ? parsePrompt(handoff.text) : null));
   const [text, setText] = useState(handoff?.text ?? "");
   const [photos, setPhotos] = useState<string[]>(handoff?.photos ?? loginBack?.photos ?? []);

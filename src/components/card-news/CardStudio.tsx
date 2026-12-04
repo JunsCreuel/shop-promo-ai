@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
 import { Textarea } from "@/components/ui/Textarea";
@@ -9,6 +10,7 @@ import { cn } from "@/lib/utils/cn";
 import { PAGES_MAX, PHOTOS_MAX, usesItems, usesSub, type CardPage, type DeckStyle, type Item, type Look, type Part } from "./cardPage";
 import { drawCard, loadDeckFonts } from "./composePage";
 import { loadImage } from "./composeInfoCard";
+import { ARROW_SOON, arrowIn, carryStory, passOn, takePassed } from "../auto-banner/agent/arrows";
 
 /**
  * 카드뉴스 대화 화면 (2026-12-04 대표 "사용자가 에이전트랑 소통하면서 어떤 내용을 원하는지를 인지해서 결과를 나타내주는"):
@@ -78,6 +80,7 @@ export default function CardStudio({ initialTopic = "" }: { initialTopic?: strin
   const [aspect, setAspect] = useState<Aspect>("4:5");
   const [picked, setPicked] = useState(0);
   const saver = useSaveFiles();
+  const router = useRouter();
   const [input, setInput] = useState(initialTopic);
   const [busy, setBusy] = useState<"" | "talk" | "photo" | "save">("");
   const [secs, setSecs] = useState(0);
@@ -101,6 +104,15 @@ export default function CardStudio({ initialTopic = "" }: { initialTopic?: strin
   async function send(said: string, pick = 0, thumb = "") {
     const text = said.trim() || (fresh ? `사진 ${fresh}장을 올렸어요.` : "");
     if (!text || busy) return;
+    const to = pick ? null : arrowIn(text);
+    if (to === "promo") {
+      passOn("promo", carryStory("promo", text, msgs.find((m) => m.who === "me")?.text ?? ""));
+      return router.push("/create");
+    }
+    if (to === "blog") {
+      setInput("");
+      return setMsgs([...msgs, { who: "me", text }, { who: "promo", text: ARROW_SOON.blog }]);
+    }
     const mine: Msg = { who: "me", text, photos: [...(thumb ? [thumb] : []), ...photos.slice(photos.length - fresh).map((p) => p.thumb)] };
     const talk = [...msgs, mine];
     setMsgs(talk);
@@ -137,6 +149,13 @@ export default function CardStudio({ initialTopic = "" }: { initialTopic?: strin
       setBusy("");
     }
   }
+
+  // 다른 대화에서 이어 온 말을 바로 보낸다
+  useEffect(() => {
+    const text = takePassed("cards");
+    if (text) window.setTimeout(() => void send(text), 0);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- 화면을 열 때 한 번
+  }, []);
 
   // ── 손으로 고치기 ──
   const change = (f: (ps: CardPage[]) => CardPage[]) => setDeck((d) => (d ? { ...d, pages: f(d.pages) } : d));

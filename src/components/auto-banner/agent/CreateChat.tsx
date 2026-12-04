@@ -1,6 +1,7 @@
 "use client";
 
 import { Fragment, useEffect, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
+import { useRouter } from "next/navigation";
 import type { MenuItem, Purpose, ShopInput } from "../options";
 import { INDUSTRIES, INDUSTRY_TILES, MODEL_MAX, type Brief, type IndustryId } from "../brief";
 import { LOOK_INFO, isFullSize, lookChoices } from "../fullEngine";
@@ -12,6 +13,7 @@ import type { Account } from "../usage";
 import { GOODS_SOON_LABEL, INDUSTRY_SOON_LABEL } from "@/config/site";
 import { withJosa } from "@/lib/shop/korean";
 import { Icon } from "@/components/ui/Icon";
+import { ARROW_SOON, arrowIn, carryStory, passOn, takePassed } from "./arrows";
 import { CHAT_GOODS, PERSONAL_GOODS, STARTER_GOODS, goodLabel, goodThumb, type ChatGood } from "./goods";
 import { TasteList } from "@/components/profile/TasteList";
 import { likedLook, tasteRows } from "@/lib/taste/tasteLooks";
@@ -121,6 +123,7 @@ const WEB_MAX = { item: 40, benefit: 60, period: 40, cond: 60 } as const;
 const boundOf = (x: SituationExtra): BoundKey | null => (x.key === "people" ? "people" : x.date ? "date" : null);
 
 export function CreateChat(p: Props) {
+  const router = useRouter();
   const photoRef = useRef<HTMLInputElement>(null);
   const docRef = useRef<HTMLInputElement>(null);
   const areaRef = useRef<HTMLTextAreaElement>(null);
@@ -579,8 +582,17 @@ export function CreateChat(p: Props) {
     window.setTimeout(() => areaRef.current && w && selectIn(areaRef.current, w), 0);
   }
 
+  /** 다른 것을 만들어 달라는 말: 하던 이야기를 들고 그 대화로 이어 간다 (arrows.ts) */
+  function goArrow(to: "cards" | "blog", text: string) {
+    setDraft("");
+    if (to === "blog" || !p.cardsOpen) return setTalk((v) => [...v, { at: cur.id, owner: text, reply: ARROW_SOON[to], side: true }]);
+    passOn("cards", carryStory("cards", text, p.brief.content));
+    router.push("/create/cards");
+  }
   function send() {
     const text = draft.trim();
+    const to = arrowIn(text);
+    if (to && to !== "promo") return goArrow(to, text);
     if (together) {
       if (text) void sendTogether(text, together.ask);
       return;
@@ -684,6 +696,12 @@ export function CreateChat(p: Props) {
   useEffect(() => {
     if (autoReady) finishAuto(autoAnswers);
   });
+  // 카드뉴스 대화에서 이어 온 부탁을 바로 보낸다 (arrows.ts)
+  useEffect(() => {
+    const text = takePassed("promo");
+    if (text) window.setTimeout(() => void sendTalk(text), 0);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- 화면을 열 때 한 번
+  }, []);
   // "만들어 줘": 바꾼 값이 들어간 그리기 다음에 만든다 (먼저 만들면 바꾸기 전 주문서로 만들어짐)
   const makeSoon = useRef(false);
   useEffect(() => {
@@ -930,11 +948,16 @@ export function CreateChat(p: Props) {
   // 첫 화면 상품 아이콘 한 줄 (P-020 A): 가게 = 포스터 · 전단지 · 웹배너 · 인스타 피드 · 블로그 사진, 개인 = 개인 탭 상품. 준비 중 · 잠금 표시는 상품 목록과 같게
   const rowGoods: RowGood[] = p.personal
     ? personalGoods.map(({ g, name, spec }) => ({ id: g.id, name, short: PERSONAL_SHORT[g.id], spec, soon: isSoon(g), lock: isSoon(g) ? null : p.sizeLock(g.id) }))
-    : STARTER_GOODS.flatMap((id) => {
+    : STARTER_GOODS.filter((id) => id !== "cards" || p.cardsOpen).flatMap((id) => {
         const g = CHAT_GOODS.find((x) => x.id === id);
         return g ? [{ id, name: ROW_NAMES[id] ?? g.name, short: ROW_SHORT[id], spec: g.spec, soon: isSoon(g), lock: isSoon(g) ? null : p.sizeLock(id) }] : [];
       });
   const pickGoods = (id: string) => {
+    // 카드뉴스 = 입력창에 적던 말을 들고 카드뉴스 대화로
+    if (id === "cards" && p.cardsOpen) {
+      passOn("cards", draft.trim());
+      return router.push("/create/cards");
+    }
     setGoodsTouched(true);
     setGoodsSwap(null);
     p.onSize(id);

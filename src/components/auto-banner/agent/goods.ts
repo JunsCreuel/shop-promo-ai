@@ -64,9 +64,9 @@ export function goodThumb(g: ChatGood, industry: IndustryId | "", personal = fal
 
 /**
  * 만들기 첫 화면 상품 아이콘 한 줄 (P-020 A, 대표 문서 1 "포스터 · 전단지 · 웹배너 · 인스타 피드 · 블로그 사진 다섯 개"). 개인 탭은 PERSONAL_GOODS 순서.
- * 메뉴판 · 쿠폰 같은 나머지 상품은 입력창 "상품" 칩의 목록에서 그대로 고른다.
+ * 카드뉴스는 열린 사람에게만 보인다 (CreateChat rowGoods). 메뉴판 · 쿠폰 같은 나머지 상품은 입력창 "상품" 칩의 목록에서 그대로 고른다.
  */
-export const STARTER_GOODS: readonly string[] = ["a2", "a4", "web", "sns", "blogphoto"];
+export const STARTER_GOODS: readonly string[] = ["a2", "a4", "web", "sns", "cards", "blogphoto"];
 
 /** industry 없음 = 업종과 상관없는 견본 (온라인 판매자 웹배너) — 개인 탭에도 보임 */
 type Preview = { src: string; industry?: "food" | "cafe" | "fitness" };

@@ -82,7 +82,7 @@ export function GoodsRow({ goods, chosen, industry, personal = false, onPick, on
   const shown = goods.find((g) => g.id === hover);
   return (
     <div className="relative" onMouseLeave={() => setHover(null)}>
-      <ul className="flex justify-center gap-1 sm:gap-3" role="group" aria-label="만들 것">
+      <ul className={goods.length > 5 ? "mx-auto grid w-fit grid-cols-3 gap-x-8 gap-y-4 sm:flex sm:justify-center sm:gap-3" : "flex justify-center gap-1 sm:gap-3"} role="group" aria-label="만들 것">
         {goods.map((g) => {
           const on = chosen === g.id || (g.id === "sns" && chosen === "sns45");
           const off = g.soon || Boolean(g.lock);

@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import type { DraftAspect, DraftInput } from "@/components/admin/fullDraft";
@@ -19,6 +20,8 @@ import { situationById } from "./situations";
 import { swapField } from "@/components/banner-editor/pieceText";
 import { TALK_KEEP, type TalkLine } from "./agent/agentTalk";
 import { OwnerLine } from "./agent/TalkLines";
+import { ARROW_SOON, arrowIn, carryStory, passOn } from "./agent/arrows";
+import { CARDS_OPEN } from "./productRules";
 import { nextOffer } from "./agent/nextOffer";
 import { forgetTaste } from "@/components/profile/TasteList";
 import { isTasteLook } from "@/lib/taste/tasteLooks";
@@ -117,6 +120,7 @@ const ASPECT_CLASS: Record<DraftAspect, string> = { "1:1": "aspect-square", "4:5
 export function FullResults({ job, saved, unlimited = false, talkHost = null, onTaste, onCredits, onSaved, onProgress }: { job: FullJob; saved?: (string | null)[]; /** 관리자 (세지 않음 → 버튼에 "사용"을 붙이지 않음) */ unlimited?: boolean; /** 수정 대화를 놓을 자리 (넓은 화면 왼쪽 칸 — 만들기 대화가 이어지는 곳). 없으면 시안 아래 */ talkHost?: HTMLElement | null; /** 기억한 디자인 취향이 바뀜 (다음 만들기가 씀) */ onTaste?: (t: ShopTaste) => void; onCredits?: (credits: number | null) => void; onSaved?: (designId: string) => void; onProgress?: (states: ("loading" | "done" | "error")[]) => void }) {
   // 다시 열었으면 저장된 그림 그대로 (그리지 않음), 새로 만들면 처음 칸만 "제작 중" (③ 4장짜리는 2칸)
   // 합친 칸(P-024)은 처음 칸들 뒤에 붙고 "2개 더"의 wait 와 상관없다 — 보여 준 칸 수는 처음 칸들만 센다
+  const router = useRouter();
   const [base] = useState(() => job.looks.filter((_, i) => !job.merged?.[i]).length);
   const [firstCount] = useState(() => (saved ? Math.min(job.shown ?? base, base) : firstShown(base)));
   const [slots, setSlotsState] = useState<Slot[]>(() =>
@@ -481,6 +485,12 @@ export function FullResults({ job, saved, unlimited = false, talkHost = null, on
     const s = slotsRef.current[i];
     if (!said || asking || !s) return;
     setTalk("");
+    const to = arrowIn(said);
+    if (to && to !== "promo") {
+      if (to === "blog" || !(CARDS_OPEN || unlimited)) return setChat((v) => [...v, { slot: i, owner: said, reply: ARROW_SOON[to], plan: null }]);
+      passOn("cards", carryStory("cards", said, (drawnTexts.current[i] ?? []).join(" · ")));
+      return router.push("/create/cards");
+    }
     setAsking(true);
     const history = chat.flatMap((x): TalkLine[] => [...(x.owner ? [{ who: "owner" as const, text: x.owner.slice(0, 400) }] : []), { who: "promo", text: x.reply }]).slice(-TALK_KEEP);
     let plan: ResultPlan | null = null;
