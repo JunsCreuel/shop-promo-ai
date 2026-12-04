@@ -17,6 +17,8 @@ describe("포스터 이름꼴 (toPosterLine)", () => {
     ["오늘만 특가예요", "오늘만 특가"],
     ["신메뉴 첫 주 20% 할인해요", "신메뉴 첫 주 20% 할인"],
     ["가게를 2층으로 옮겨요", "가게를 2층으로 이전"],
+    ["저희 에스테틱인데 겨울 수분 관리를 새로 시작해요", "신규 겨울 수분 관리"],
+    ["안녕하세요. 저희는 12월 24일에 쉬어요", "12월 24일에 휴무"],
   ])("%s → %s", (from, to) => {
     expect(toPosterLine(from)).toBe(to);
     expect(isSentence(toPosterLine(from))).toBe(false);
