@@ -17,7 +17,7 @@ import { recordCost, recordUsage } from "@/lib/admin/usage";
 /**
  * POST /api/auto/cardnews — 카드뉴스 에이전트의 글 단계 (2026-12-01 대표 "카드뉴스는 홍보물이랑 다른 접근방식" · "에이전트화는 모든 부분에").
  *   talk = 대화로 만들고 고치기 (lib/auto/cardNewsAgent.ts, 2026-12-04) · understand · topics · write · revise · rewrite = 예전 질문지 방식 (lib/auto/cardNewsWriter.ts)
- * 글 AI 한 번(크레딧 없음). CARDS_OPEN 이 닫힌 동안 관리자 · 무제한만. 같은 IP 하루 150번 · 전체 하루 3000번.
+ * 글 AI 한 번(크레딧 없음, 대화 한 번 약 20~35원). 대화는 로그인한 손님 모두 — 계정 하루 20번 · 손님 전체 하루 500번. 예전 방식은 관리자 · 무제한만.
  */
 const answers = z.record(z.string().max(30), z.string().trim().max(600)).default({});
 const LOOKS = Object.keys(LINE_MAX) as [CardLookId, ...CardLookId[]];
@@ -49,11 +49,16 @@ export async function POST(request: Request) {
   try {
     const user = await requireApiUser();
     const body = await readJson(request, bodySchema);
-    if (!CARDS_OPEN && user.role !== "manager" && !(await getCreditStatus(user)).unlimited) throw new HttpError(403, "plan_not_allowed", "카드뉴스는 준비 중이에요.");
+    const manager = user.role === "manager" || (await getCreditStatus(user)).unlimited;
+    if (!manager && !(CARDS_OPEN && body.action === "talk")) throw new HttpError(403, "plan_not_allowed", "카드뉴스는 준비 중이에요.");
     if (!isAiConfigured()) return jsonError(503, "not_implemented", "카드뉴스 글 기능이 아직 연결되지 않았어요.");
     const ip = clientIpFrom(request.headers);
-    const [perIp, global] = await Promise.all([rateLimit(`cardnews:ip:${ip}`, 150, DAY), rateLimit("cardnews:global", 3000, DAY)]);
-    if (!perIp.ok || !global.ok) throw new HttpError(429, "quota_exceeded", "오늘 쓸 수 있는 횟수를 다 썼어요. 내일 다시 써 주세요.");
+    const limits = await Promise.all([
+      rateLimit(`cardnews:ip:${ip}`, 150, DAY),
+      rateLimit("cardnews:global", 3000, DAY),
+      ...(manager ? [] : [rateLimit(`cardnews:user:${user.uid}`, 20, DAY), rateLimit("cardnews:guests", 500, DAY)]),
+    ]);
+    if (limits.some((l) => !l.ok)) throw new HttpError(429, "quota_exceeded", "오늘 이용할 수 있는 횟수를 모두 사용했어요. 내일 이어서 만들어 주세요.");
     await recordUsage(user, `cardnews-${body.action}`);
     switch (body.action) {
       case "talk": {

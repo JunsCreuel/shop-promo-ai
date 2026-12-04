@@ -15,7 +15,6 @@ import { tasteLine } from "@/lib/taste/tasteDraw";
 import { EMPTY_TASTE } from "@/lib/taste/tastes";
 import { recordCost } from "@/lib/admin/usage";
 import { CARD_LOOKS, DRAFT_LAYOUT_IDS, type DraftLayout } from "@/components/admin/fullDraft";
-import { CARDS_OPEN } from "@/components/auto-banner/productRules";
 import { isCardLook } from "@/lib/auto/cardLooks";
 import { ALL_CUSTOMER_LOOKS, ITEM_LOOKS, LOOK_FAMILY, MERGE_BG_LOOKS } from "@/components/auto-banner/fullEngine";
 import { PHOTO_LOOKS } from "@/components/admin/fullDraft";
@@ -57,7 +56,7 @@ const bodySchema = z.object({
   // 격자 카탈로그는 칸마다 이름·가격이 따로 들어가 글이 많다 (2026-11-22, 6칸 = 12줄 + 제목·가게)
   texts: z.array(z.string().trim().min(1).max(40)).min(1).max(18),
   // 새 디자인 넷 + 예전 디자인 셋 (예전에 만든 것의 다른 디자인 받기)
-  // + 카드배너 짜임 (P-031): CARDS_OPEN 이 닫힌 동안 관리자 · 무제한만 (빼기 전 403)
+  // + 카드배너 짜임 (P-031): 관리자 · 무제한만 (빼기 전 403, 손님 카드뉴스는 대화 화면이 코드로 그림)
   look: z.enum([...ALL_CUSTOMER_LOOKS, ...CARD_LOOKS]),
   aspect: z.enum(FULL_ASPECTS),
   /**
@@ -211,7 +210,7 @@ export async function POST(request: Request) {
     }
     // 카드배너 (P-031): 손님에게 열기 전엔 관리자 · 무제한만, 크기는 인스타 4:5 · 1:1, 묶음 표지는 카드 짜임에만 — 모두 빼기 전
     const card = isCardLook(body.look);
-    if (card && !CARDS_OPEN && user.role !== "manager" && !(await getCreditStatus(user)).unlimited) throw new HttpError(403, "plan_not_allowed", "카드배너는 준비 중이에요.");
+    if (card && user.role !== "manager" && !(await getCreditStatus(user)).unlimited) throw new HttpError(403, "plan_not_allowed", "카드배너는 준비 중이에요.");
     if (card && body.aspect !== "4:5" && body.aspect !== "1:1") throw new HttpError(400, "invalid_request", "카드배너는 4:5 · 1:1 크기만 그릴 수 있어요.");
     if (body.series && !card) throw new HttpError(400, "invalid_request", "묶음 표지는 카드배너 안쪽 장에만 쓸 수 있어요.");
     const coverImg = body.series ? await slotImage(user, body.series.designId, body.series.slot) : null;

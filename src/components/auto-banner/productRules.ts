@@ -14,9 +14,9 @@ export const MENU_OPEN = true; // 2026-11-21 사용자 "열어야 할 건 … �
 
 /**
  * 카드뉴스를 손님에게 열었는가 (2026-11-21 사용자 "카드뉴스도 막아주고" — 아직 예전 방식이라).
- * false = 손님 주문서에는 "업데이트 예정" 카드, 관리자만 열림. /create/cards 화면은 그대로 둔다 (내 디자인의 예전 세트를 다시 열 수 있게).
+ * 2026-12-04 대표 "카드뉴스랑 병원업종도 열어주고" → 대화로 만드는 화면(CardStudio)으로 엶. 결제를 열기 전이라 받지 않고 하루 횟수만 둔다 (api/auto/cardnews).
  */
-export const CARDS_OPEN = false;
+export const CARDS_OPEN = true;
 
 /** 블로그 대화를 손님에게 열었는가 (2026-12-04, components/blog/BlogStudio). false = 관리자만, 손님 상품 목록에는 "준비 중" */
 export const BLOG_OPEN = false;

@@ -15,7 +15,7 @@ import { arrowIn, carryStory, passOn, takePassed } from "../auto-banner/agent/ar
 /**
  * 카드뉴스 대화 화면 (2026-12-04 대표 "사용자가 에이전트랑 소통하면서 어떤 내용을 원하는지를 인지해서 결과를 나타내주는"):
  * 정해진 질문 없이 말을 주고받으면 카드가 바로 보이고, 말이나 손으로 계속 고친다. 카드는 화면이 그려서 그림 비용 0원.
- * 글 = /api/auto/cardnews talk (lib/auto/cardNewsAgent.ts). CARDS_OPEN 이 닫힌 동안 관리자만.
+ * 글 = /api/auto/cardnews talk (lib/auto/cardNewsAgent.ts). 분위기 사진 만들기(한 장 약 220원)는 관리자만.
  */
 type Deck = { pages: CardPage[]; style: DeckStyle };
 type Aspect = "4:5" | "1:1";
@@ -37,7 +37,7 @@ function Card({ page, style, aspect, photo, label }: { page: CardPage; style: De
   return <canvas ref={ref} role="img" aria-label={label} className={cn("block w-full", aspect === "4:5" ? "aspect-[4/5]" : "aspect-square")} />;
 }
 
-export default function CardStudio({ initialTopic = "" }: { initialTopic?: string }) {
+export default function CardStudio({ initialTopic = "", canDraw = false }: { initialTopic?: string; canDraw?: boolean }) {
   const [msgs, setMsgs] = useState<Msg[]>([{ who: "promo", text: "어떤 주제로 제작을 원하시나요?" }]);
   const [chips, setChips] = useState<string[]>(["주제 추천받기"]);
   const [deck, setDeck] = useState<Deck | null>(null);
@@ -299,10 +299,13 @@ export default function CardStudio({ initialTopic = "" }: { initialTopic?: strin
                   <Chip on={page.photoAs === "half"} onClick={() => setPage(picked, (p) => ({ ...p, photoAs: "half" }))}>
                     사진 반
                   </Chip>
+                  <Chip on={page.photoAs === "inset"} onClick={() => setPage(picked, (p) => ({ ...p, photoAs: "inset" }))}>
+                    사진 액자
+                  </Chip>
                   <Chip onClick={() => putPhoto(0)}>사진 빼기</Chip>
                 </>
               )}
-              {page.photo === 0 && page.scene && photos.length < PHOTOS_MAX && (
+              {canDraw && page.photo === 0 && page.scene && photos.length < PHOTOS_MAX && (
                 <Button variant="secondary" size="sm" loading={busy === "photo"} disabled={Boolean(busy)} onClick={() => void drawPhoto(page.scene)}>
                   분위기 사진 만들기
                 </Button>

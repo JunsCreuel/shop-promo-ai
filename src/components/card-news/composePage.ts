@@ -26,8 +26,8 @@ function inkOf(page: CardPage, style: DeckStyle): { bg: string; ink: Ink } {
 function baseInk(page: CardPage, style: DeckStyle): { bg: string; ink: Ink } {
   const { paper, deep, accent } = style.colors ?? MOODS[style.mood];
   const dark = { fg: "#fff", soft: "rgba(255,255,255,0.78)", em: accent, mark: "", line: "rgba(255,255,255,0.3)", panel: accent, panelFg: BLACK };
-  if (page.tone === "photo" && page.photo && page.photoAs === "full") return { bg: deep, ink: { ...dark, onPhoto: true } };
-  if (page.tone === "paper") return { bg: paper, ink: { fg: BLACK, soft: "#5d5a55", em: deep, mark: accent, line: "rgba(0,0,0,0.16)", panel: deep, panelFg: "#fff", onPhoto: false } };
+  if (page.tone === "photo" && page.photo && page.photoAs !== "half") return { bg: deep, ink: { ...dark, onPhoto: true } };
+  if (page.tone === "paper" || page.tone === "sheet") return { bg: paper, ink: { fg: BLACK, soft: "#5d5a55", em: deep, mark: accent, line: "rgba(0,0,0,0.16)", panel: deep, panelFg: "#fff", onPhoto: false } };
   if (page.tone === "accent") return { bg: accent, ink: { fg: BLACK, soft: "rgba(0,0,0,0.68)", em: BLACK, mark: "#fff", line: "rgba(0,0,0,0.25)", panel: BLACK, panelFg: "#fff", onPhoto: false } };
   return { bg: deep, ink: { ...dark, onPhoto: false } };
 }
@@ -37,7 +37,8 @@ const setFont = (p: Pen, px: number, w: number) => {
   p.g.font = `${weightOf(p, w)} ${Math.round(px)}px ${p.font}`;
 };
 
-type TextOpts = { x?: number; max?: number; px: number; w?: number; color?: string; lh?: number; align?: CanvasTextAlign; mark?: string };
+/** lead = 적은 줄바꿈의 첫 줄만 이 굵기로 (굵은 말과 가는 말의 대비) */
+type TextOpts = { x?: number; max?: number; px: number; w?: number; color?: string; lh?: number; align?: CanvasTextAlign; mark?: string; lead?: number };
 /** 글 덩어리: 줄바꿈을 지키고, 한 낱말이 폭을 넘으면 그 글만 줄인다 */
 function words(p: Pen, text: string, o: TextOpts): Block {
   const { g, ink } = p;
@@ -49,15 +50,17 @@ function words(p: Pen, text: string, o: TextOpts): Block {
   const widest = Math.max(1, ...text.split(/\s+/).map((t) => g.measureText(t).width));
   if (widest > max) px *= max / widest;
   setFont(p, px, w);
-  const lines = text.split("\n").flatMap((t) => wrap(g, t, max, 99));
+  const rows = text.split("\n").map((t) => wrap(g, t, max, 99));
+  const lines = rows.flat();
+  const lead = o.lead && rows.length > 1 ? rows[0].length : 0;
   const lh = px * (o.lh ?? 1.5);
   return {
     h: lines.length * lh,
     draw: (y) => {
-      setFont(p, px, w);
       g.textAlign = o.align ?? "left";
       g.textBaseline = "alphabetic";
       lines.forEach((l, i) => {
+        setFont(p, px, i < lead ? o.lead! : w);
         const base = y + i * lh + (lh - px) / 2 + px * 0.86;
         const at = o.mark && (o.align ?? "left") === "left" ? l.indexOf(o.mark) : -1;
         const mx = at >= 0 ? x + g.measureText(l.slice(0, at)).width : 0;
@@ -96,6 +99,24 @@ const rule = (p: Pen): Block => ({
   },
 });
 
+/** 사진 위 머리글: 강조색 알약 */
+function chip(p: Pen, text: string, px: number): Block {
+  const { g, ink } = p;
+  setFont(p, px, 700);
+  const w = Math.min(MAX, g.measureText(text).width + px * 1.5);
+  const h = px * 1.8;
+  const b = words(p, text, { x: M + px * 0.75, max: w - px * 1.4, px, w: 700, color: ink.panelFg, lh: 1.3 });
+  return {
+    h: h + px * 0.3,
+    draw: (y) => {
+      g.fillStyle = ink.panel;
+      roundRect(g, M, y, w, h, h / 2);
+      g.fill();
+      stack([b], y + (h - b.h) / 2);
+    },
+  };
+}
+
 /** 왼쪽 표시 + 글 (+ 덧붙임) 한 줄 */
 function marked(p: Pen, a: string, b: string, px: number, left: number, sign: (y: number, h: number) => void): Block {
   const blocks = [...(a ? [words(p, a, { x: M + left, max: MAX - left, px, w: b ? 700 : 600, lh: 1.35 })] : []), ...(b ? [gap(px * 0.12), words(p, b, { x: M + left, max: MAX - left, px: px * 0.78, color: p.ink.soft, lh: 1.42 })] : [])];
@@ -131,9 +152,9 @@ function partBlocks(p: Pen, part: Part, solo: boolean, tall: boolean): Block[] {
   const { items } = part;
   switch (part.kind) {
     case "label":
-      return [words(p, part.text, { px: 38 * s, w: 700, color: ink.em, lh: 1.3 })];
+      return [ink.onPhoto ? chip(p, part.text, 34 * s) : words(p, part.text, { px: 38 * s, w: 700, color: ink.em, lh: 1.3 })];
     case "title":
-      return [words(p, part.text, { px: fitHead(p, part.text, (solo ? 148 : 100) * s, 76 * s, 800), w: 800, lh: p.serif ? 1.32 : 1.2, mark: part.sub || undefined })];
+      return [words(p, part.text, { px: fitHead(p, part.text, (solo ? 148 : 100) * s, 76 * s, 800), w: 800, lh: p.serif ? 1.32 : 1.2, mark: part.sub || undefined, lead: ink.onPhoto && !part.sub && !p.serif ? 500 : undefined })];
     case "text":
       return [words(p, part.text, { px: (solo ? 62 : 48) * s, lh: 1.62, color: ink.fg })];
     case "quote":
@@ -261,7 +282,7 @@ function layout(p: Pen, page: CardPage, tall: boolean): { head: Block[]; rest: B
   const main = page.parts.filter((x) => x.kind !== "label").length;
   const all = page.parts.map((part) => ({ part, blocks: partBlocks(p, part, main === 1, tall) }));
   const join = (xs: typeof all) => xs.flatMap((x, i) => [...(i ? [gap((xs[i - 1].part.kind === "label" ? (x.part.kind === "quote" ? 52 : 20) : 48) * p.s)] : []), ...x.blocks]);
-  const cut = page.place === "spread" ? all.findIndex((x) => !HEAD.has(x.part.kind)) : 0;
+  const cut = page.place === "spread" || (page.photo && page.photoAs === "inset") ? all.findIndex((x) => !HEAD.has(x.part.kind)) : 0;
   return cut > 0 ? { head: join(all.slice(0, cut)), rest: join(all.slice(cut)) } : { head: [], rest: join(all) };
 }
 
@@ -283,13 +304,21 @@ export function drawCard(c: HTMLCanvasElement, page: CardPage, style: DeckStyle,
   const photo = o.photo ?? null;
   const shown: CardPage = photo ? { ...page, photo: page.photo || 1 } : { ...page, photo: 0, tone: page.tone === "photo" ? "deep" : page.tone };
   const full = Boolean(photo) && shown.tone === "photo" && shown.photoAs === "full";
+  const inset = Boolean(photo) && shown.photoAs === "inset";
   const { bg, ink } = inkOf(shown, style);
   g.fillStyle = bg;
   g.fillRect(0, 0, W, H);
+  if (shown.tone === "sheet") {
+    g.fillStyle = (style.colors ?? MOODS[style.mood]).deep;
+    g.fillRect(0, 0, W, H);
+    g.fillStyle = bg;
+    roundRect(g, 40, 40, W - 80, H - 80, 36);
+    g.fill();
+  }
 
   // 사진과 글이 화면을 나누는 장은 글에 필요한 만큼 주고 남는 자리를 사진이 채운다
-  const half = Boolean(photo) && !full;
-  const room = (half ? H * 0.58 : H) - M * 2 + (half ? 24 : 0);
+  const half = Boolean(photo) && !full && !inset;
+  const room = (half ? H * 0.58 : inset ? H * 0.5 : H) - M * 2 + (half ? 24 : 0);
   let pen: Pen = { g, font: FONTS[style.font], serif: style.font === "serif", ink, s: 1 };
   let parts = layout(pen, shown, H > W);
   for (const s of SIZES) {
@@ -323,7 +352,17 @@ export function drawCard(c: HTMLCanvasElement, page: CardPage, style: DeckStyle,
       }
     }
   }
-  if (half) {
+  if (inset) {
+    if (shown.tone === "photo") backdrop(g, photo!, W, H);
+    // 글 위아래를 뺀 자리에 글과 같은 폭으로 (머리글이 없으면 사진이 맨 위)
+    const top = M + headH + (headH ? 48 : 0);
+    const room = H - M - restH - (restH ? 48 : 0) - top;
+    const ph = Math.min(room, Math.max((MAX * photo!.naturalHeight) / photo!.naturalWidth, MAX * 0.6));
+    const py = top + (room - ph) / 2;
+    stack(parts.head, M + (room - ph) / 2);
+    cover2(g, photo!, M, py, MAX, ph);
+    stack(parts.rest, py + ph + (restH ? 48 : 0));
+  } else if (half) {
     const textH = headH + restH + (headH ? 40 : 0) + M * 2 - 24;
     const ph = H - textH;
     const below = shown.place === "top";
@@ -345,6 +384,25 @@ export function drawCard(c: HTMLCanvasElement, page: CardPage, style: DeckStyle,
     g.textAlign = "right";
     g.fillText("예시 이미지", W - 36, 48);
   }
+}
+
+/** 같은 사진을 흐리고 어둡게 깐 바탕 (작게 그렸다가 늘려 흐리게 — 사파리는 캔버스 filter 가 없음) */
+function backdrop(g: Ctx, img: HTMLImageElement, W: number, H: number) {
+  let from: HTMLCanvasElement | null = null;
+  for (const w of [96, 24]) {
+    const c = document.createElement("canvas");
+    c.width = w;
+    c.height = Math.round((w * H) / W);
+    const t = c.getContext("2d")!;
+    t.imageSmoothingQuality = "high";
+    if (from) t.drawImage(from, 0, 0, c.width, c.height);
+    else cover(t, img, 0, 0, c.width, c.height);
+    from = c;
+  }
+  g.imageSmoothingQuality = "high";
+  g.drawImage(from!, 0, 0, W, H);
+  g.fillStyle = "rgba(0,0,0,0.52)";
+  g.fillRect(0, 0, W, H);
 }
 
 /** 자른 칸 안에 사진 채우기 */

@@ -9,9 +9,11 @@ export type Item = { a: string; b: string };
 /** text · sub · items 가운데 쓰는 칸은 조각마다 다르다 (PART_LABEL 옆 설명) */
 export type Part = { kind: PartKind; text: string; sub: string; items: Item[] };
 
-export const TONES = ["photo", "paper", "deep", "accent"] as const;
+/** sheet = 짙은 바탕 위 종이 한 장 (2026-12-04 레퍼런스 세트 v2) */
+export const TONES = ["photo", "paper", "deep", "accent", "sheet"] as const;
 export const PLACES = ["top", "middle", "bottom", "spread"] as const;
-export const PHOTO_AS = ["full", "half"] as const;
+/** inset = 액자처럼 가운데 놓은 사진, 글은 위아래 (tone photo 면 뒤에 같은 사진을 흐리게) */
+export const PHOTO_AS = ["full", "half", "inset"] as const;
 /** photo = 올린 사진 번호 (1부터, 0 = 사진 없음). scene = 분위기 사진 장면 (실제 장소 · 가게 · 제품 이야기면 빈 글) */
 export type CardPage = { tone: (typeof TONES)[number]; photo: number; photoAs: (typeof PHOTO_AS)[number]; place: (typeof PLACES)[number]; parts: Part[]; scene: string };
 

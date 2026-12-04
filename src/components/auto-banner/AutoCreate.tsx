@@ -1230,7 +1230,7 @@ export default function AutoCreate({ initialName = "", initialIndustry = "", per
     const goodsLock = (id: string): string | null => {
       if (goodHidden(id, brief.industry)) return "준비 중";
       if (!initialCredits || initialCredits.unlimited) return null;
-      if (id === "cards") return cardsAllowed(initialCredits.plan) ? null : perkLabel("cards");
+      if (id === "cards") return null;
       if (id === "blogphoto") return blogPhotosAllowed(initialCredits.plan) ? null : perkLabel("blogPhotos");
       // 메뉴판·쿠폰도 체험은 고르기 전에 잠금 (2026-11-25 팀장 결정 L1, 요금제팀 P-003 12-7: 고른 뒤에야 막혔음)
       if ((id === "menu" || id === "coupon") && trialLocked(initialCredits)) return TRIAL_LOCK_LABEL;
