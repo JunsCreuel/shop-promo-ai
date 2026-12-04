@@ -49,7 +49,9 @@ const fullSchema = z.object({
   /** 평평한 밑그림 (브라우저가 그린 것, 글자 내용·자리만 잡음) */
   image: z.string().max(7_000_000).regex(/^data:image\/(?:jpeg|png);base64,[A-Za-z0-9+/=]+$/),
   /** 밑그림에 들어 있는 글 전부 (그림 속 글자와 대조한다) */
-  texts: z.array(z.string().trim().min(1).max(40)).min(1).max(10),
+  texts: z.array(z.string().trim().min(1).max(40)).min(1).max(18),
+  /** 메뉴 이름 · 가격 줄 (가격 줄을 짝으로 받는 디자인, 손님 화면과 같게) */
+  items: z.array(z.object({ name: z.string().trim().min(1).max(24), price: z.string().trim().min(1).max(14) })).max(6).default([]),
   art: z.enum(Object.keys(FULL_ARTS) as [FullArt, ...FullArt[]]),
   aspect: z.enum(FULL_ASPECTS),
   /** 밑그림 배치 (주인공 자리를 지시문에 알려 준다) */
@@ -227,7 +229,7 @@ export async function POST(request: Request) {
         const colors = liked?.aspects.includes("color") ? await topColors(Buffer.from(liked.image.split(",")[1] ?? "", "base64")).catch(() => []) : [];
         const prefer = liked ? { ...(liked.aspects.includes("bg") ? { image: liked.image } : {}), ...(colors.length ? { colors } : {}) } : undefined;
         const series = body.series ? { image: body.series.image, colors: await topColors(Buffer.from(body.series.image.split(",")[1] ?? "", "base64")).catch(() => []) } : undefined;
-        const out = await fullRender({ image: body.image, texts: body.texts, art: body.art, subject: body.subject, industry: body.industry, aspect: body.aspect, layout: body.layout, price: body.price, was: body.was, look: body.look, photo, bigWord: body.bigWord, industryId: body.industryId, situation: sit ? { id: sit.id, label: sit.label, hero: sit.hero } : webEventHint(body.situation), oneTry: body.oneTry, revise: body.revise, merge: body.merge, prefer, series });
+        const out = await fullRender({ image: body.image, texts: body.texts, art: body.art, subject: body.subject, industry: body.industry, aspect: body.aspect, layout: body.layout, price: body.price, was: body.was, look: body.look, items: body.items, photo, bigWord: body.bigWord, industryId: body.industryId, situation: sit ? { id: sit.id, label: sit.label, hero: sit.hero } : webEventHint(body.situation), oneTry: body.oneTry, revise: body.revise, merge: body.merge, prefer, series });
         return NextResponse.json({ ok: true, ...out });
       } catch (e) {
         const code = String((e as { status?: unknown }).status ?? (e instanceof Error ? e.message.slice(0, 20) : "api"));
