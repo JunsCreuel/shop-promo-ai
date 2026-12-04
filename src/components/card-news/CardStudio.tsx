@@ -262,10 +262,10 @@ export default function CardStudio({ initialTopic = "" }: { initialTopic?: strin
               다운로드
             </Button>
           </div>
-          <ol className="-mx-5 flex snap-x gap-3 overflow-x-auto px-5 pb-3 lg:-mx-8 lg:px-8">
+          <ol className="-mx-5 flex snap-x scroll-px-5 gap-4 overflow-x-auto px-5 py-2 lg:-mx-8 lg:scroll-px-8 lg:px-8">
             {deck.pages.map((p, i) => (
               <li key={i} className="w-[72%] max-w-[320px] shrink-0 snap-start">
-                <button type="button" onClick={() => setPicked(i)} aria-pressed={i === picked} className={cn("block w-full overflow-hidden rounded-print text-left shadow-object outline-2 outline-offset-2", i === picked ? "outline outline-brand-500" : "")}>
+                <button type="button" onClick={() => setPicked(i)} aria-pressed={i === picked} className={cn("block w-full overflow-hidden rounded-print text-left outline-2 outline-offset-2", i === picked ? "outline-brand-500" : "outline-transparent")}>
                   <Card page={p} style={deck.style} aspect={aspect} photo={photoOf(p, photos)} label={`${i + 1}장`} />
                 </button>
               </li>
@@ -410,7 +410,7 @@ export default function CardStudio({ initialTopic = "" }: { initialTopic?: strin
                 void send(input);
               }
             }}
-            placeholder={deck ? "예) 3번 장은 내 실수 이야기로 바꿔 줘" : "예) 니트 세 벌 줄여 먹고 알게 된 것들을 나누고 싶어"}
+            placeholder={deck ? "예) 3번 장을 더 솔직하게" : "예) 니트 세 벌 줄여 먹고 알게 된 것들을 나누고 싶어"}
             aria-label="PROMO에게 말하기"
             className="min-w-0 flex-1"
           />

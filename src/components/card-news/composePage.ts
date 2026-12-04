@@ -215,7 +215,7 @@ function partBlocks(p: Pen, part: Part, solo: boolean, tall: boolean): Block[] {
       ]);
     }
     case "chat": {
-      const px = 48 * s;
+      const px = (solo && items.length < 5 ? 62 : 48) * s;
       const pad = 34 * s;
       // 오른쪽 말풍선 = "나", 없으면 두 번째로 말한 사람 (묻는 사람 왼쪽 · 답하는 사람 오른쪽)
       const me = items.some((it) => it.a === "나") ? "나" : (items.find((it) => it.a !== items[0].a)?.a ?? "나");
@@ -253,7 +253,7 @@ const HEAD = new Set<Part["kind"]>(["label", "title"]);
 function layout(p: Pen, page: CardPage, tall: boolean): { head: Block[]; rest: Block[] } {
   const main = page.parts.filter((x) => x.kind !== "label").length;
   const all = page.parts.map((part) => ({ part, blocks: partBlocks(p, part, main === 1, tall) }));
-  const join = (xs: typeof all) => xs.flatMap((x, i) => [...(i ? [gap((xs[i - 1].part.kind === "label" ? 20 : 48) * p.s)] : []), ...x.blocks]);
+  const join = (xs: typeof all) => xs.flatMap((x, i) => [...(i ? [gap((xs[i - 1].part.kind === "label" ? (x.part.kind === "quote" ? 52 : 20) : 48) * p.s)] : []), ...x.blocks]);
   const cut = page.place === "spread" ? all.findIndex((x) => !HEAD.has(x.part.kind)) : 0;
   return cut > 0 ? { head: join(all.slice(0, cut)), rest: join(all.slice(cut)) } : { head: [], rest: join(all) };
 }
@@ -326,7 +326,11 @@ export function drawCard(c: HTMLCanvasElement, page: CardPage, style: DeckStyle,
   } else if (parts.head.length) {
     stack(parts.head, M);
     stack(parts.rest, H - M - restH);
-  } else stack(parts.rest, shown.place === "middle" ? (H - restH) / 2 : shown.place === "top" || shown.place === "spread" ? M : H - M - restH);
+  } else {
+    // 사진 없이 글이 반도 안 되는 장을 위에 두면 아래가 텅 비므로 가운데로
+    const sparse = !full && restH < H * 0.5 && shown.place !== "bottom";
+    stack(parts.rest, shown.place === "middle" || sparse ? (H - restH) / 2 : shown.place === "top" || shown.place === "spread" ? M : H - M - restH);
+  }
 
   if (o.sample) {
     g.fillStyle = "rgba(255,255,255,0.75)";
