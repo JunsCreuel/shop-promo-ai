@@ -26,7 +26,7 @@ export type GalleryCard = {
 export type GalleryTab = "mine" | "rec" | GalleryGoods;
 
 export const GOODS_TAB_NAME: Readonly<Record<GalleryGoods, string>> = { a2: "포스터", a4: "전단지", web: "웹배너", sns: "인스타 피드" };
-const INDUSTRY_SHORT: Partial<Record<IndustryId, string>> = { food: "음식점", cafe: "카페", fitness: "헬스", skin: "에스테틱" };
+const INDUSTRY_SHORT: Partial<Record<IndustryId, string>> = { food: "음식점", cafe: "카페", fitness: "헬스", skin: "에스테틱", clinic: "병원" };
 
 /**
  * 포스터 견본의 상황 (그림 속 글을 보고 붙임, 2026-12-01 디자인·UX팀 — 그림 AI 0장). 키 = "업종/기법" (public/create/looks/{업종}/{기법}.webp).

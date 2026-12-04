@@ -19,6 +19,7 @@ import { CARDS_OPEN } from "@/components/auto-banner/productRules";
 import { isCardLook } from "@/lib/auto/cardLooks";
 import { ALL_CUSTOMER_LOOKS, ITEM_LOOKS, LOOK_FAMILY, MERGE_BG_LOOKS } from "@/components/auto-banner/fullEngine";
 import { PHOTO_LOOKS } from "@/components/admin/fullDraft";
+import { medicalAdNote, medicalAdWords } from "@/components/auto-banner/medicalAd";
 import { situationById } from "@/components/auto-banner/situations";
 import { WEB_EVENT_LOOK_SWAP, isWebEventId, webEventHint } from "@/components/auto-banner/webEvents";
 import { WEB_PLACES, placeAllows, placeRoom, webPlaceById } from "@/components/auto-banner/webPlaces";
@@ -197,6 +198,9 @@ export async function POST(request: Request) {
     const sit = situationById(body.situation);
     // 사람 소개는 사장님 사진 필수 (지어낸 얼굴로 실제 사람을 소개하지 않게, 사용자 결정 2026-11-20)
     if (sit?.photoRequired && !body.photo) throw new HttpError(400, "invalid_request", "소개할 분의 사진을 올려 주세요.");
+    // 의료광고에 쓸 수 없는 표현은 빼기 전에 막는다 (2026-12-04 병원 열림)
+    const bannedWords = body.industryId === "clinic" ? medicalAdWords(body.texts.join("\n")) : [];
+    if (bannedWords.length) throw new HttpError(400, "invalid_request", medicalAdNote(bannedWords));
     const ip = clientIpFrom(request.headers);
     const [perIp, global] = await Promise.all([rateLimit(`autofull:ip:${ip}`, PER_IP_PER_DAY, DAY), rateLimit("autofull:global", GLOBAL_PER_DAY, DAY)]);
     if (!perIp.ok || !global.ok) throw new HttpError(429, "quota_exceeded", "오늘 만들 수 있는 횟수를 다 썼어요. 내일 다시 해 주세요.");

@@ -123,14 +123,14 @@ const TABLE: Record<IndustryId, Row[]> = {
   ],
   // 의료 업종군 = 의료 디자인만 (2026-11-20 P-029 사용자 "병원·약국은 아예 다른 분야")
   clinic: [
-    ["condition", "질환·증상 안내", "info", ["medchart", "medgrid", "medclean", "minimal"], "event"],
-    ["hours", "진료 과목·시간 안내", "info", ["medgrid", "medclean", "minimal", "mednotice"], "price"],
-    ["staff", "새 원장·의료진 소개", "person", ["medprofile", "medclean", "minimal", "medgrid"], "open"],
-    ["holiday", "휴진·진료 시간 변경", "info", ["mednotice", "medclean", "minimal", "medgrid"], "holiday"],
-    ["open", "개원 안내", "info", ["medclean", "medgrid", "minimal", "medchart"], "open"],
-    ["checkup", "건강검진 안내", "info", ["medchart", "medgrid", "medclean", "minimal"], "event"],
-    ["vaccine", "예방접종 안내", "info", ["medgrid", "medclean", "medchart", "minimal"], "event"],
-    ["parking", "오시는 길·주차 안내", "info", ["medclean", "medgrid", "minimal", "mednotice"], "holiday"],
+    ["condition", "질환·증상 안내", "info", ["medchart", "medgrid", "medclean", "medframe"], "event"],
+    ["hours", "진료 과목·시간 안내", "info", ["medgrid", "medclean", "medframe", "medchart"], "price"],
+    ["staff", "새 원장·의료진 소개", "person", ["medprofile", "medchart", "medframe", "medclean"], "open"],
+    ["holiday", "휴진·진료 시간 변경", "info", ["mednotice", "medclean", "medframe", "medchart"], "holiday"],
+    ["open", "개원 안내", "info", ["medclean", "medgrid", "medframe", "medchart"], "open"],
+    ["checkup", "건강검진 안내", "info", ["medchart", "medgrid", "medclean", "medframe"], "event"],
+    ["vaccine", "예방접종 안내", "info", ["medgrid", "medclean", "medchart", "medframe"], "event"],
+    ["parking", "오시는 길·주차 안내", "info", ["medchart", "medclean", "medframe", "medgrid"], "holiday"],
   ],
   academy: [
     ["course", "신학기·방학 특강 모집", "info", ["glyph", "block", "datebig", "annotate"], "event"],
@@ -363,7 +363,7 @@ export const SITUATION_POINT_MAX = 30;
 export const OWNER_LINES = 4;
 const FORMAT: Record<string, (v: string, sit: Situation) => string> = {
   off: (v, sit) => `${sit.industry === "clinic" ? "휴진" : "휴무"} ${v}`,
-  reopen: (v) => `${v} 정상 영업`,
+  reopen: (v, sit) => `${v} 정상 ${sit.industry === "clinic" ? "진료" : "영업"}`,
   openDate: (v, sit) => `${v} ${sit.industry === "clinic" ? "개원" : "오픈"}`,
 };
 export function situationText(sit: Situation | undefined, form: SituationForm, extra: Record<string, string>): SituationText | null {
@@ -402,12 +402,12 @@ export function familyOf(industry: IndustryId | ""): IndustryFamily {
  * 주문서 맨 앞에 보이는 업종. 닫힌 업종도 코드·상황 표는 그대로 두고 "그 밖의 업종"으로 접어 고를 수는 있다.
  */
 // 2026-11-24 사용자 "음식점, 카페·디저트·베이커리, 헬스·필라테스·요가 이외 것들은 일단 닫아" (지금 품질로 상업적 활용이 되는 셋)
-export const OPEN_INDUSTRIES: ReadonlySet<IndustryId> = new Set(["food", "cafe", "fitness", "skin"]); // 2026-12-04 대표 "포스터 업종에서 에스테틱도 열자"
+export const OPEN_INDUSTRIES: ReadonlySet<IndustryId> = new Set(["food", "cafe", "fitness", "skin", "clinic"]); // 2026-12-04 대표 "포스터 업종에서 에스테틱도 열자" · "병원업종도 열어주고"
 /**
  * 닫힌 업종 (2026-11-21 사용자 "병원 항목은 닫아줘, 레퍼런스가 마음에 안 들어"): 주문서에서 "업데이트 예정"으로 보이고 손님은 못 고름 (관리자만).
  * 코드·상황 표는 그대로. 열 때 여기서 빼면 된다.
  */
-export const CLOSED_INDUSTRIES: ReadonlySet<IndustryId> = new Set(["hair", "nail", "clinic", "academy", "store", "etc"]); // 2026-11-24 열린 셋 말고 모두 닫음 (병원은 2026-11-22 기본 정보형으로 다시 열었던 것)
+export const CLOSED_INDUSTRIES: ReadonlySet<IndustryId> = new Set(["hair", "nail", "academy", "store", "etc"]); // 2026-11-24 열린 셋 말고 모두 닫음
 export function isOpenIndustry(industry: IndustryId | ""): boolean {
   return Boolean(industry) && OPEN_INDUSTRIES.has(industry as IndustryId);
 }
@@ -473,6 +473,21 @@ const MONTHLY: Partial<Record<IndustryId, Pick[][]>> = {
     [["season", "가을 스타일"], ["membership", "가을 정액권"]],
     [["sale", "연말 펌"], ["staff", "새 디자이너"]],
     [["sale", "연말 모임 전 펌"], ["holiday", "연말 휴무"]],
+  ],
+  // 2026-12-04 병원 열림: 안내문만 (진료 시간 · 휴진 · 의료진 · 오시는 길)
+  clinic: [
+    [["holiday", "설 연휴 휴진"], ["hours", "새해 진료 시간"]],
+    [["holiday", "설 연휴 휴진"], ["parking", "오시는 길"]],
+    [["holiday", "삼일절 휴진"], ["staff", "새 의료진"]],
+    [["hours", "봄 진료 시간"], ["parking", "오시는 길"]],
+    [["holiday", "어린이날 휴진"], ["hours", "진료 시간"]],
+    [["holiday", "현충일 휴진"], ["hours", "여름 진료 시간"]],
+    [["holiday", "여름휴가 휴진"], ["hours", "여름 진료 시간"]],
+    [["holiday", "여름휴가 휴진"], ["staff", "새 의료진"]],
+    [["holiday", "추석 연휴 휴진"], ["hours", "가을 진료 시간"]],
+    [["holiday", "개천절 휴진"], ["hours", "가을 진료 시간"]],
+    [["hours", "겨울 진료 시간"], ["parking", "오시는 길"]],
+    [["holiday", "연말 휴진"], ["hours", "새해 진료 시간"]],
   ],
   // 2026-11-24 헬스 열림: 새해·여름 전·연말이 회원권 성수기
   fitness: [

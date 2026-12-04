@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { MED_NO_PEOPLE, STRIKE_RULE, isMedicalIndustry } from "./fullRender";
+import { STRIKE_RULE, isMedicalIndustry } from "./fullRender";
+import { MED_NO_PEOPLE } from "./medicalDesign";
 
 // 2026-11-22 사용자 결정 11 ① 의료 업종에서 AI 로 만든 인물·진료실 사진 막기
 describe("의료 업종 인물·진료실 막기", () => {

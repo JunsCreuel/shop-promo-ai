@@ -26,7 +26,7 @@ import { menuHandoffQuery } from "@/components/menu-board/handoff";
 import { CreateChat } from "./agent/CreateChat";
 import { isPassed } from "./agent/arrows";
 import { contactOf, freshStart } from "./agent/chatApply";
-import { PERSONAL_SIZES } from "./agent/goods";
+import { PERSONAL_SIZES, goodHidden } from "./agent/goods";
 import { EMPTY_BRIEF, INDUSTRIES, briefSituationText, briefText, missingOf, ownCopy, shopForForm, type Brief, type IndustryId } from "./brief";
 import { isWebEventId } from "./webEvents";
 import { WEB_KEYS, eventSafeSlots, isWebGoods, webLooks, webSituationText } from "./agent/webFlow";
@@ -1228,6 +1228,7 @@ export default function AutoCreate({ initialName = "", initialIndustry = "", per
     };
     /** 이 요금제에서 못 고르면 "○○ 전용", 고를 수 있으면 null */
     const goodsLock = (id: string): string | null => {
+      if (goodHidden(id, brief.industry)) return "준비 중";
       if (!initialCredits || initialCredits.unlimited) return null;
       if (id === "cards") return cardsAllowed(initialCredits.plan) ? null : perkLabel("cards");
       if (id === "blogphoto") return blogPhotosAllowed(initialCredits.plan) ? null : perkLabel("blogPhotos");
@@ -1239,6 +1240,7 @@ export default function AutoCreate({ initialName = "", initialIndustry = "", per
     /** 갤러리 카드의 "이 홍보로 만들까요?" → 좋아요: 업종 · 홍보(웹배너면 이벤트) · 목적 (P-028 E) */
     const takeSuggestion = (sg: { industry?: IndustryId; situation: string }) => {
       const x = situationById(sg.situation);
+      if (sg.industry && goodHidden(opt.sizes[0] ?? "", sg.industry)) changeSize("a2");
       setBrief((b) => ({ ...b, ...(sg.industry ? { industry: sg.industry } : {}), situation: sg.situation }));
       if (x) {
         touched.current.add("purpose");
@@ -1273,7 +1275,11 @@ export default function AutoCreate({ initialName = "", initialIndustry = "", per
             shop={shop}
             onShop={(patch) => setShop((x) => ({ ...x, ...patch }))}
             brief={brief}
-            onBrief={(patch) => setBrief((x) => ({ ...x, ...patch }))}
+            onBrief={(patch) => {
+              setBrief((x) => ({ ...x, ...patch }));
+              // 전단지 · 웹배너를 고른 채 병원을 고르면 포스터로
+              if (patch.industry && goodHidden(opt.sizes[0] ?? "", patch.industry)) changeSize("a2");
+            }}
             taste={taste}
             offer={initialOffer}
             onTaste={setTaste}

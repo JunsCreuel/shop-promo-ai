@@ -16,7 +16,7 @@ describe("먼저 제안 (firstOffer)", () => {
   it("업종을 모르면 마지막으로 만든 홍보물의 업종으로, 그것도 없거나 닫힌 업종이면 권하지 않는다", () => {
     expect(firstOffer("", [order({ industry: "fitness" }), order({ industry: "food", at: "2026-11-01T00:00:00.000Z" })], at("2026-12-04"))?.industry).toBe("fitness");
     expect(firstOffer("", [], at("2026-12-04"))).toBeNull();
-    expect(firstOffer("clinic", [], at("2026-12-04"))).toBeNull();
+    expect(firstOffer("academy", [], at("2026-12-04"))).toBeNull();
   });
 
   it("이미 만든 홍보는 다시 권하지 않는다", () => {

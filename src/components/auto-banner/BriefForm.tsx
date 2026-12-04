@@ -167,7 +167,7 @@ const GOODS: Good[] = [
     spec: "음식점 · 카페",
     soon: true,
     // 메뉴판 화면은 음식점 차림표 · 카페 메뉴판만 만듦 → 헬스를 고르면 칸을 숨김 (2026-11-24 사용자 "헬스는 메뉴판 칸 숨겨줘")
-    hideFor: ["fitness", "skin"],
+    hideFor: ["fitness", "skin", "clinic"],
     img: (
       <>
         <Img src="/create/goods/menu-food.webp" className={`absolute h-[66%] w-auto -translate-x-[16%] translate-y-[6%] ${shot}`} />

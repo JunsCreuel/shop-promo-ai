@@ -137,8 +137,8 @@ describe("업종군 · 의료 기법", () => {
     expect(familyOf("clinic")).toBe("medical");
     for (const id of ["skin", "nail", "hair", "food", "cafe", "fitness", "academy", "store", "etc", ""] as const) expect(familyOf(id), id).toBe("general");
   });
-  it("병원 상황의 디자인은 의료 기법과 미니멀만, 일반 업종은 의료 기법을 안 쓴다", () => {
-    for (const s of situationsFor("clinic")) for (const l of s.looks) expect([...MEDICAL_LOOKS, "minimal"], s.id).toContain(l);
+  it("병원 상황의 디자인은 의료 기법만, 일반 업종은 의료 기법을 안 쓴다", () => {
+    for (const s of situationsFor("clinic")) for (const l of s.looks) expect(MEDICAL_LOOKS as readonly string[], s.id).toContain(l);
     for (const s of SITUATIONS.filter((x) => x.industry !== "clinic")) for (const l of s.looks) expect(MEDICAL_LOOKS as readonly string[], s.id).not.toContain(l);
   });
   it("의료진 프로필은 사람 소개에서만 고를 수 있다", () => {
@@ -151,8 +151,8 @@ describe("업종군 · 의료 기법", () => {
 
 describe("업종군 · 장마다 디자인", () => {
   it("병원에서 상황을 안 고르면 의료 기본, 예전에 고른 일반 디자인은 무시", () => {
-    expect(briefLooks([], 4, "clinic")).toEqual(["medclean", "medgrid", "medchart", "minimal"]);
-    expect(briefLooks(["studio", "retro"], 4, "clinic")).toEqual(["medclean", "medgrid", "medchart", "minimal"]);
+    expect(briefLooks([], 4, "clinic")).toEqual(["mednotice", "medclean", "medchart", "medgrid"]);
+    expect(briefLooks(["studio", "retro"], 4, "clinic")).toEqual(["mednotice", "medclean", "medchart", "medgrid"]);
     // 2026-11-25 매거진 커버(큰 배경 영문)는 카페에만 → 음식점은 골라도 빠지고 풀 사진부터, 카페는 그대로
     expect(briefLooks(["studio"], 2, "food")).toEqual(["bleed", "minimal"]);
     expect(briefLooks(["studio"], 2, "cafe")).toEqual(["studio", "bleed"]);
@@ -199,8 +199,8 @@ describe("사장님 줄 네 줄까지", () => {
 /** 해자 1: 업종 켜고 끄기 (2026-11-20 사용자 "식음료·피부·헤어가 제일 명확, 기능은 열고 닫으면 되니까") */
 describe("업종 열기", () => {
   // 2026-11-24 사용자 "음식점, 카페·디저트·베이커리, 헬스·필라테스·요가 이외 것들은 일단 닫아"
-  it("음식점·카페·헬스·에스테틱만 열림, 나머지는 닫힘(코드는 그대로)", () => {
-    expect(INDUSTRIES.filter((i) => isOpenIndustry(i.id)).map((i) => i.id)).toEqual(["skin", "food", "cafe", "fitness"]);
+  it("음식점·카페·헬스·에스테틱·병원만 열림, 나머지는 닫힘(코드는 그대로)", () => {
+    expect(INDUSTRIES.filter((i) => isOpenIndustry(i.id)).map((i) => i.id)).toEqual(["skin", "food", "cafe", "fitness", "clinic"]);
     for (const i of INDUSTRIES) expect(CLOSED_INDUSTRIES.has(i.id), i.id).toBe(!isOpenIndustry(i.id));
   });
 });
@@ -208,7 +208,7 @@ describe("업종 열기", () => {
 /** 해자 2: 이번 달 만들 것 (다시 오게 만드는 장치) */
 describe("이번 달 추천", () => {
   it("열린 업종은 달마다 추천 상황 둘, 모두 그 업종의 상황", () => {
-    for (const ind of ["food", "cafe", "fitness", "skin"] as const)
+    for (const ind of ["food", "cafe", "fitness", "skin", "clinic"] as const)
       for (let m = 1; m <= 12; m++) {
         const picks = monthPicks(ind, m);
         expect(picks.length, `${ind} ${m}`).toBe(2);
@@ -216,15 +216,15 @@ describe("이번 달 추천", () => {
       }
   });
   it("닫힌 업종·업종 없음은 추천 없음", () => {
-    expect(monthPicks("clinic", 12)).toEqual([]);
+    expect(monthPicks("academy", 12)).toEqual([]);
     expect(monthPicks("", 12)).toEqual([]);
   });
 });
 
 // 2026-11-22 사용자 결정 3 ① 병원은 기본 정보형만
 describe("병원 다시 열기 (기본 정보형만)", () => {
-  it("병원 상황은 진료 시간·휴진·의료진·오시는 길 넷 (2026-11-24부터 업종은 닫힘)", () => {
-    expect(CLOSED_INDUSTRIES.has("clinic")).toBe(true);
+  it("병원 상황은 진료 시간·휴진·의료진·오시는 길 넷 (2026-12-04 업종 열림)", () => {
+    expect(CLOSED_INDUSTRIES.has("clinic")).toBe(false);
     expect(situationsFor("clinic").map((s) => s.id).sort()).toEqual(["clinic-holiday", "clinic-hours", "clinic-parking", "clinic-staff"]);
   });
   it("의료진 소개는 실제 사진이 꼭 있어야 한다", () => {

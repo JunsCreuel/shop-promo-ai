@@ -6,6 +6,7 @@ import type { MenuItem, Purpose, ShopInput } from "../options";
 import { INDUSTRIES, INDUSTRY_TILES, MODEL_MAX, type Brief, type IndustryId } from "../brief";
 import { LOOK_INFO, isFullSize, lookChoices } from "../fullEngine";
 import { CLOSED_INDUSTRIES, OPEN_INDUSTRIES, formFor, kstMonth, situationById, type Situation } from "../situations";
+import { medicalAdNote, medicalAdWords } from "../medicalAd";
 import { fillOf, menuExample, prefillOf, untouchedWord } from "../situationExamples";
 import { exampleFor } from "../examples";
 import { PhotoTools } from "../PhotoTools";
@@ -749,6 +750,7 @@ export function CreateChat(p: Props) {
   }
   function make() {
     if (p.busy) return p.onSubmit();
+    if (banned.length) return;
     const w = untouchedWord(p.brief.situation, p.brief.content);
     if (w && !nudged) {
       // 예시 그대로 만들려 하면 알릴 내용 차례로 한 번 돌아가 바꿀 낱말을 짚는다 (안내 문장 없이 빨간 테두리)
@@ -911,6 +913,8 @@ export function CreateChat(p: Props) {
   const soonGoods: { name: string }[] = p.personal ? personalGoods.filter(({ g }) => isSoon(g)) : CHAT_GOODS.filter((g) => isSoon(g) && !(p.brief.industry && g.hideFor?.includes(p.brief.industry as IndustryId)));
 
   const confirm = cur.id === "confirm";
+  // 병원: 의료광고에 쓸 수 없는 표현이 든 채로는 만들지 않는다 (서버도 크레딧을 빼기 전에 막음)
+  const banned = p.brief.industry === "clinic" ? medicalAdWords([p.brief.content, p.shop.name, p.shop.benefit, ...Object.values(p.brief.extra)].join("\n")) : [];
   const overlay = reading || fixes.length > 0 || autoPropose || together !== null || autoAsk !== null;
   const leftWords = cur.id === "content" && !autoAsk ? fillOf(p.brief.situation).words.filter((w) => draft.includes(w)) : [];
   const canSend = cur.id === "content" && !autoAsk && !together ? Boolean(draft.trim()) || optional : Boolean(draft.trim());
@@ -1165,6 +1169,11 @@ export function CreateChat(p: Props) {
       {p.missing.length > 0 && (
         <p className="mb-2 text-sm text-danger" role="alert">
           {withJosa(p.missing.map((m) => (m === "가게 이름" && p.personal ? "이름·활동명" : m)).join(" · "), "을/를")} 채워 주세요
+        </p>
+      )}
+      {banned.length > 0 && (
+        <p className="mb-2 text-sm text-danger" role="alert">
+          {medicalAdNote(banned)}
         </p>
       )}
       <div className={`border bg-white ${start ? "rounded-panel shadow-float" : "rounded-card"} ${nudgeOn && cur.id === "content" ? "border-danger" : "border-line focus-within:border-ink focus-within:ring-1 focus-within:ring-ink"}`}>

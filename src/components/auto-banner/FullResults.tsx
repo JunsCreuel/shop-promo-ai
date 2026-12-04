@@ -16,6 +16,7 @@ import { fullRenderBody } from "./fullBody";
 import { placeBoxClass } from "./agent/webFlow";
 import { SET_SIZE, extraSetLooks } from "./extraSet";
 import { wishLooks } from "./wish";
+import { MEDICAL_REVIEW_NOTE } from "./medicalAd";
 import { situationById } from "./situations";
 import { swapField } from "@/components/banner-editor/pieceText";
 import { TALK_KEEP, type TalkLine } from "./agent/agentTalk";
@@ -954,6 +955,7 @@ export function FullResults({ job, saved, unlimited = false, talkHost = null, on
         </section>
       )}
 
+      {ready && job.industry === "clinic" && <p className="text-sm text-muted">{MEDICAL_REVIEW_NOTE}</p>}
       {/* 다운로드 = 주 버튼 하나. 휴대폰은 늘 화면 바닥 (만들기 1단계 띠와 같은 자리), 넓으면 이 자리 */}
       {ready && view !== null && (
         <div ref={downloadRef} className="fixed inset-x-0 bottom-[var(--tabbar,0px)] z-10 flex flex-wrap items-center gap-3 border-t border-line bg-white px-5 pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-3 md:static md:border-0 md:p-0">

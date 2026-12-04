@@ -33,10 +33,10 @@ const SEOL: Readonly<Record<number, readonly [number, number]>> = { 2027: [2, 7]
 const CHUSEOK: Readonly<Record<number, readonly [number, number]>> = { 2027: [9, 15], 2028: [10, 3], 2029: [9, 22], 2030: [9, 12], 2031: [10, 1] };
 
 const closed = (what: string, ex: string): Season["offers"] =>
-  Object.fromEntries([...OPEN_INDUSTRIES].map((i) => [i, { situation: `${i}-holiday`, what: `${what} 휴무 안내`, line: `${what} [${ex}] 휴무` }]));
+  Object.fromEntries([...OPEN_INDUSTRIES].map((i) => [i, { situation: `${i}-holiday`, what: `${what} ${i === "clinic" ? "휴진" : "휴무"} 안내`, line: `${what} [${ex}] ${i === "clinic" ? "휴진" : "휴무"}` }]));
 
 export const SEASONS: readonly Season[] = [
-  { name: "새해", on: YEARLY(1, 1), offers: { fitness: { situation: "fitness-membership", what: "새해 회원권 할인", line: "새해 [3개월] 회원권 [20%] 할인" }, skin: { situation: "skin-membership", what: "새해 관리 패키지", line: "새해 관리 [10회] 패키지" } } },
+  { name: "새해", on: YEARLY(1, 1), offers: { fitness: { situation: "fitness-membership", what: "새해 회원권 할인", line: "새해 [3개월] 회원권 [20%] 할인" }, skin: { situation: "skin-membership", what: "새해 관리 패키지", line: "새해 관리 [10회] 패키지" }, clinic: { situation: "clinic-holiday", what: "새해 휴진 안내", line: "새해 [1월 1일] 휴진" } } },
   { name: "설날", on: (y) => SEOL[y], within: 14, offers: closed("설 연휴", "2월 6일~8일") },
   { name: "밸런타인데이", on: YEARLY(2, 14), offers: { cafe: { situation: "cafe-order", what: "밸런타인데이 디저트 예약", line: "[밸런타인데이 디저트] 예약", menu: "밸런타인데이 디저트" } } },
   {

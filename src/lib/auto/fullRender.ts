@@ -17,6 +17,7 @@ import { bumpGenerated } from "@/lib/stats/generated";
 import { wishLine } from "./wishDraw";
 import { FOOD_ONLY_ORDERED, FOOD_PHOTO_ONLY, fitnessKind, foodRealLines, industryLines, industryHasPerson, plainFoodSubject } from "./industryDesign";
 import { EST_LOOKS, EST_PEOPLE, EST_WORD_LOOKS, OWN_FRAMING, PROMO_LOOKS, WORD_LOOKS, estWords, isReferenceLook, referenceDesign, referenceGrain, type GridItem } from "./referenceLooks";
+import { MED_NO_PEOPLE, medDesign } from "./medicalDesign";
 import type { IndustryId } from "@/components/auto-banner/brief";
 
 /**
@@ -123,34 +124,6 @@ const MINIMAL_DESIGN = [
   // 2026-11-20 카페 시험: 머리글·감성 문구·가게 이름을 상품 위아래에 두 번씩 씀
   "Every text appears only once: never repeat the label, a phrase or the shop name above and below the product.",
 ];
-/**
- * 의료 업종군 기법 (2026-11-20 P-029 사용자 "디자인 기법 자체가 식음료에 쓰이는 기법이 있다, 병원·약국은 아예 다른 분야").
- * 병원 레퍼런스 5장의 원리만 (consultant-notes 6장): 흰 바탕 + 신뢰색 한 계열 · 정보 위계가 주인공 · 항목 격자 · 아래 기관 띠 · 차분한 도식은 허용.
- * 레퍼런스의 그림·문구·병원 이름·배치는 옮기지 않는다.
- */
-const MED_COMMON = [
-  "Style: a clean, trustworthy Korean clinic information poster, as a hospital's own design team would make it: a white or very light background, ONE calm medical color family (blue, navy, teal or green) plus white, and at most one small warm accent (a yellow label bar or a highlight under one key word).",
-  "Clear information hierarchy: the clinic name small at the top, the topic as a large bold modern Korean gothic headline, one or two short lines of explanation, then the information block, and at the bottom a solid dark band in the main color holding the clinic name (plus any phone or address given in the texts).",
-  "No product hero, no food or lifestyle props, no stickers, doodles, hand lettering, film grain or emotional decorations. Simple flat line icons and calm, simplified schematic illustrations are fine.",
-  "Never draw realistic body parts or organs, surgery or procedure scenes, patients, before/after comparisons, medicine, pills or syringes, and never invent doctors, nurses or any other people.",
-];
-const MED_DESIGNS: Record<(typeof MED_LOOKS)[number], string[]> = {
-  medgrid: [
-    "Technique: information grid. Below the headline, a neat grid of 3 or 4 equal rounded cards in a light tint of the main color; each card holds one simple flat line icon related to the topic and one of the info lines as its label, with even spacing. The grid is the visual focus of the poster.",
-  ],
-  medchart: [
-    "Technique: calm medical diagram. A large, soft, semi-transparent schematic illustration related to the topic (a simplified outline diagram in a light tint of the main color, nothing realistic or graphic) sits in the upper-right background behind the headline. Below, the info lines as a clean checklist with small check icons inside one light rounded panel.",
-  ],
-  mednotice: [
-    "Technique: date-card notice. Each info line that contains a date, day or time sits in its own card shaped like a simple calendar page (a colored top strip with two small binding rings and a white body), 2 or 3 cards side by side, large and easy to read. The lower part may hold one friendly, simple flat illustration that suits the season (no people). Other info lines go small below the cards.",
-  ],
-  medclean: [
-    "Technique: clean notice. The headline large at the top, one calm visual in the middle (a soft geometric shape or a simple flat line illustration), and the info lines centered below it, separated by thin divider lines.",
-  ],
-  medprofile: [
-    "Technique: staff profile. The person from the second image as a clean cut-out portrait filling most of the right half, in front of a solid panel of the main color that is split from a white area by one diagonal edge. On the left: the headline, then the info lines as a checklist with check marks, and at the bottom a rounded pill holding the contact line if one is given.",
-  ],
-};
 const isMed = (look: FullLook): look is (typeof MED_LOOKS)[number] => (MED_LOOKS as readonly string[]).includes(look);
 /**
  * 정가 줄 (2026-11-22 한식 예시 그림: 왕갈비탕 정가가 "~~13,000원~~" 처럼 물결표 글자로 그려짐 — 글자 검사는 줄을 "~" 로 읽어서 못 잡음).
@@ -159,19 +132,14 @@ const isMed = (look: FullLook): look is (typeof MED_LOOKS)[number] => (MED_LOOKS
 export const STRIKE_RULE = "Draw the strike-through as a real thin line across the number itself; never write tilde (~) characters, dashes or any other symbols around a price.";
 /** 의료 업종 (분석이 정한 영어 업종 이름) */
 export const MEDICAL_INDUSTRY = /clinic|hospital|dental|dentist|medical|medicine|pharmacy|doctor|physician|한의원|병원|치과|약국|의원/i;
-/** 의료 업종에서 사장님 사진이 없을 때: 지어낸 사람·진료실을 그리지 않는다 (환자가 실제 모습으로 오해할 수 있음) */
 /** 피부관리실·네일 같은 뷰티 가게가 "skin care clinic" 처럼 불려도 의료로 보지 않는다 */
 export function isMedicalIndustry(industry: string): boolean {
   return MEDICAL_INDUSTRY.test(industry) && !/spa|esthetic|aesthetic|beauty|salon|skin ?care|nail|lash|wax|에스테틱|피부관리/i.test(industry);
 }
-export const MED_NO_PEOPLE =
-  "This is a medical business and no real photo was given: never draw people of any kind (doctors, nurses, staff, patients, hands) and never draw photographic clinic interiors, treatment rooms, beds or medical equipment. Use only flat line icons, simple shapes, calm color panels and the texts.";
-
 const LOOK_DESIGNS: Partial<Record<FullLook, string[]>> = {
   bleed: BLEED_DESIGN,
   block: BLOCK_DESIGN,
   minimal: MINIMAL_DESIGN,
-  ...Object.fromEntries(MED_LOOKS.map((l) => [l, [...MED_DESIGNS[l], ...MED_COMMON]])),
 };
 
 /**
@@ -523,7 +491,7 @@ function freePrompt(input: FullPromptInput, look: FullLook, q: (t: string) => st
   const card = isCardLook(look);
   // 의료 기법은 상품 주인공이 없다 — 분석이 정한 주인공 설명(의사·환자 장면 등)도 쓰지 않는다
   // 의료 업종이면 기법과 상관없이(미니멀 등) 같은 규칙 (2026-11-22 사용자 결정 11 "AI 로 만든 인물·진료실 사진 막기": 한빛 내과 미니멀 결과에 AI 의사·진료실)
-  const medIndustry = isMedicalIndustry(industry);
+  const medIndustry = input.industryId === "clinic" || isMedicalIndustry(industry);
   const med = isMed(look) || medIndustry;
   // 큰 날짜도 배경 사진이 있다 (2026-11-24 사용자) — 사진 속 상품 설명은 다른 기법과 같이 넣는다
   // 상업 레이아웃은 주인공을 레이아웃이 정한다 (2026-11-24 헬스 시험: 분석의 "헬스장 내부" 설명을 따라 사람 없는 빈 헬스장)
@@ -551,7 +519,7 @@ function freePrompt(input: FullPromptInput, look: FullLook, q: (t: string) => st
     opening,
     // 상황 이름은 넣을 글에 있을 때만 (2026-11-28: 없는데 따옴표로 넘기면 그림 AI 가 가장 큰 제목으로 찍음 — 상황 칸을 비우면 머리글이 분석 꼬리표 · C12 가 머리글을 뺌 · 사장님이 고침)
     sit && input.texts.some((t) => flat(t).includes(flat(clean(sit.label, 30)))) ? `This poster announces: ${q(clean(sit.label, 30))}.` : "",
-    ...(look === "fit" ? fitDesign(industry) : look === "studio" ? studioDesign(bigWord, q) : look === "retro" ? [...retroDesign(bigWord, q), ...TECH_COMMON] : web ? webDesign(look, input.texts, q, { photo, subject: input.subject, kind, aspect: input.aspect }) : /* 음식 카드는 음식 실사 줄 + 주문한 것만 (P-030 카드 시험 CN1: 찌개 표지에 주문에 없는 반찬 · 밥) */ card ? [...cardDesign(look, input.texts, q), ...(input.industryId === "food" ? [...foodRealLines(`${input.subject} ${input.texts.join(" ")}`), photo ? FOOD_PHOTO_ONLY : FOOD_ONLY_ORDERED] : [])] : isReferenceLook(look) ? referenceDesign(look, { aspect: input.aspect, word: bigWord || english, items: input.items ?? [], q, industry: input.industryId ?? "", gym: fitnessKind(hint) === "gym" }) : isTech(look) ? [...TECH_DESIGNS[look](input.aspect), ...TECH_COMMON] : (LOOK_DESIGNS[look] ?? FREE_DESIGN)),
+    ...(look === "fit" ? fitDesign(industry) : look === "studio" ? studioDesign(bigWord, q) : look === "retro" ? [...retroDesign(bigWord, q), ...TECH_COMMON] : web ? webDesign(look, input.texts, q, { photo, subject: input.subject, kind, aspect: input.aspect }) : /* 음식 카드는 음식 실사 줄 + 주문한 것만 (P-030 카드 시험 CN1: 찌개 표지에 주문에 없는 반찬 · 밥) */ card ? [...cardDesign(look, input.texts, q), ...(input.industryId === "food" ? [...foodRealLines(`${input.subject} ${input.texts.join(" ")}`), photo ? FOOD_PHOTO_ONLY : FOOD_ONLY_ORDERED] : [])] : isReferenceLook(look) ? referenceDesign(look, { aspect: input.aspect, word: bigWord || english, items: input.items ?? [], q, industry: input.industryId ?? "", gym: fitnessKind(hint) === "gym" }) : isMed(look) ? medDesign(look, { hint: `${hint} ${industry}`, variant: input.variant, photo, person }) : isTech(look) ? [...TECH_DESIGNS[look](input.aspect), ...TECH_COMMON] : (LOOK_DESIGNS[look] ?? FREE_DESIGN)),
     web || card ? "" : (FORMAT_RULES[input.aspect] ?? ""),
     hero,
     web && photo ? WEB_PHOTO_ONLY : "",
@@ -559,7 +527,7 @@ function freePrompt(input: FullPromptInput, look: FullLook, q: (t: string) => st
     modelHero,
     medNoPeople,
     ...rules,
-    ...(ev ? webEventLines(ev, input.texts, q, price, was) : sit ? situationLines(sit) : []),
+    ...(ev ? webEventLines(ev, input.texts, q, price, was) : /* 의료 기법은 안내 짜임을 스스로 정한다 (정보형 공통 줄의 '그림 하나'와 부딪힘) */ sit && !(isMed(look) && sit.hero === "info") ? situationLines(sit) : []),
     // 가게 취향 (2026-12-04): 업종 · 기법의 색 규칙을 이기고, 이번 주문에서 고른 배경 · 색(아래 줄)에는 진다. 카드뉴스는 묶음의 표지를 따름
     card ? "" : (input.taste ?? ""),
     // 디자인 요청: 위 색 · 배경 · 글씨 · 짜임 줄을 모두 이긴다

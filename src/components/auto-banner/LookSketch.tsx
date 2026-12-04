@@ -380,28 +380,26 @@ export function LookSketch({ look, wide = false }: { look: CustomerLook; /** 웹
         {look.startsWith("med") && <path d="M12 12h16M12 20h44" className={line} strokeWidth="2" />}
         {look === "medgrid" && (
           <>
-            {/* 아이콘 칸 격자 */}
-            <rect x="12" y="34" width="25" height="22" rx="3" className={line} />
-            <rect x="43" y="34" width="25" height="22" rx="3" className={line} />
-            <rect x="12" y="60" width="25" height="22" rx="3" className={line} />
-            <rect x="43" y="60" width="25" height="22" rx="3" className={line} />
+            {/* 흰 판 위 진료 시간 줄 */}
+            <rect x="10" y="32" width="60" height="48" rx="3" className={line} />
+            <path d="M16 44h14M48 44h16M16 56h14M48 56h16M16 68h14M48 68h16M16 50h48M16 62h48" className={line} />
           </>
         )}
         {look === "medchart" && (
           <>
-            {/* 뒤에 흐린 도식 + 체크 목록 판 */}
-            <path d="M50 14c14 0 18 14 10 22s-4 16 6 20" className={line} />
-            <rect x="12" y="50" width="56" height="30" rx="3" className={line} />
-            <path d="M18 58l2 2 4-4M28 58h30M18 68l2 2 4-4M28 68h24" className={line} />
+            {/* 큰 제목 세 줄 + 가장자리에 걸친 큰 도형 */}
+            <path d="M12 30h44M12 38h34" className={line} strokeWidth="4" />
+            <circle cx="66" cy="66" r="18" className={line} />
+            <path d="M12 56h26M12 64h30M12 72h22" className={line} />
           </>
         )}
         {look === "mednotice" && (
           <>
-            {/* 달력 모양 날짜 카드 셋 */}
-            {[10, 32, 54].map((x) => (
+            {/* 흰 날짜 카드 둘 */}
+            {[12, 42].map((x) => (
               <g key={x}>
-                <rect x={x} y="34" width="16" height="22" rx="2" className={line} />
-                <path d={`M${x} 40h16M${x + 4} 32v4M${x + 12} 32v4M${x + 4} 48h8`} className={line} />
+                <rect x={x} y="32" width="26" height="26" rx="2" className={line} />
+                <path d={`M${x + 8} 38h10M${x + 7} 48h12`} className={line} strokeWidth="2.4" />
               </g>
             ))}
             <path d="M12 66h56M20 74h40" className={line} />
@@ -409,9 +407,19 @@ export function LookSketch({ look, wide = false }: { look: CustomerLook; /** 웹
         )}
         {look === "medclean" && (
           <>
-            {/* 가운데 차분한 그림 하나 + 가는 선으로 나눈 정보 */}
-            <circle cx="40" cy="44" r="13" className={line} />
-            <path d="M18 64h44M24 70h32M18 76h44" className={line} />
+            {/* 잎 그림자 벽 + 유리 카드 하나 */}
+            <path d="M54 10c8 4 12 12 12 20M60 8c0 8 6 14 12 16" className={line} />
+            <rect x="14" y="42" width="52" height="32" rx="4" className={line} />
+            <path d="M24 52h32M28 60h24M26 67h28" className={line} />
+          </>
+        )}
+        {look === "medframe" && (
+          <>
+            {/* 굵은 테두리 + 흰 종이 + 색 판 한 줄 */}
+            <rect x="7" y="7" width="66" height="76" rx="4" className={line} strokeWidth="3" />
+            <path d="M16 34h48" className={line} strokeWidth="3" />
+            <rect x="16" y="44" width="48" height="14" rx="2" className={line} />
+            <path d="M22 66h36M28 73h24" className={line} />
           </>
         )}
         {look === "medprofile" && (
