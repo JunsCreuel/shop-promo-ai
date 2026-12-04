@@ -68,7 +68,7 @@ function Chip({ onClick, children, on }: { onClick: () => void; children: React.
 }
 
 export default function CardStudio({ initialTopic = "" }: { initialTopic?: string }) {
-  const [msgs, setMsgs] = useState<Msg[]>([{ who: "promo", text: "어떤 이야기를 나누고 싶으세요?" }]);
+  const [msgs, setMsgs] = useState<Msg[]>([{ who: "promo", text: "어떤 주제로 제작을 원하시나요?" }]);
   const [chips, setChips] = useState<string[]>(["주제를 추천해 주세요"]);
   const [deck, setDeck] = useState<Deck | null>(null);
   const [looks, setLooks] = useState<Look[]>([]); // 고르라고 보여 준 첫 장들
