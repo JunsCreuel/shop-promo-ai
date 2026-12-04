@@ -7,6 +7,7 @@ import { isRequest, type Understood } from "./understandCheck";
 import type { Contact } from "../fullEngine";
 import { isWebGoods, webGuess, webItemGuess } from "./webFlow";
 import { wantsAuto } from "./autoFill";
+import { guessSituation } from "./chatFlow";
 import { amount, cutLine, priceCut } from "../priceCut";
 
 /**
@@ -88,6 +89,19 @@ export function requestBody(text: string, shopName: string): string {
   return t.replace(/^(?:에스테틱|피부\s*관리실|음식점|식당|헬스장|병원|치과|한의원|피부과|정형외과)\s+(?=\S.{3,})/, "");
 }
 
+const isTip = (situationId: string) => situationId.endsWith("-tip");
+/** 알려 주는 이야기를 제목과 알릴 줄로 ("니트 세탁법: 찬물에 손세탁, 뉘여서 말리기"). 나눌 곳이 없거나 줄이 길면 제목만 */
+export function storyParts(body: string): { head: string; tips: string } {
+  const m = /^(.{2,30}?)(?::(?!\d)|\.\s|\n)\s*(\S[\s\S]*)$/.exec(body.trim());
+  const lines = (m?.[2] ?? "").split(/\r?\n|,(?!\d)\s*|\s*·\s*|\.\s+/).map((l) => l.trim().replace(/\.$/, "")).filter(Boolean);
+  return m && lines.length <= 6 && lines.every((l) => l.length <= 30) ? { head: m[1].trim(), tips: lines.join("\n") } : { head: body.trim(), tips: "" };
+}
+/** 부탁 글에서 포스터 문구로 쓸 말 (정보 안내는 알릴 줄을 뺀 제목만) */
+export function requestLine(text: string, shopName: string, situationId: string): string {
+  const body = requestBody(text, shopName);
+  return isTip(situationId) ? storyParts(body).head : body;
+}
+
 export type UnderstandCtx = {
   brief: Pick<Brief, "industry" | "situation" | "extra">;
   shop: Pick<ShopInput, "menus" | "benefit" | "period">;
@@ -148,7 +162,10 @@ export function planUnderstood(u: Understood, text: string, q: UnderstandCtx): U
   let purpose: Purpose | undefined;
   let size: string | undefined;
   let goodsSwap: UnderstandPlan["goodsSwap"];
-  const x = !webNext && !sitId && u.situation ? situationById(u.situation) : undefined;
+  // 방법 · 요령을 알려 주는 이야기는 업종과 상관없어도 정보 안내 (글 AI 는 "카페의 니트 세탁법"에 맞는 홍보가 없다고 봄)
+  const guess = u.situation || !industry ? "" : (guessSituation(industry, text) ?? "");
+  const heardSit = u.situation || (isTip(guess) ? guess : "");
+  const x = !webNext && !sitId && heardSit ? situationById(heardSit) : undefined;
   if (x && (!industry || x.industry === industry)) {
     sitId = brief.situation = x.id;
     if (!industry) industry = brief.industry = x.industry;
@@ -182,6 +199,13 @@ export function planUnderstood(u: Understood, text: string, q: UnderstandCtx): U
     if ((extra[k] ?? "").trim()) continue;
     extra[k] = v;
     extraTouched = true;
+  }
+  if (!webNext && isTip(sitId) && !(extra.tips ?? "").trim()) {
+    const { tips } = storyParts(requestBody(text, u.shopName ?? ""));
+    if (tips) {
+      extra.tips = tips;
+      extraTouched = true;
+    }
   }
   let itemGuess: string | undefined;
   if (webNext) {

@@ -26,7 +26,7 @@ import { DESIGN_PANEL_ID, flashPanel, wideScreen } from "./DesignPanel";
 import { DesignGallery, type Suggestion } from "./DesignGallery";
 import { GALLERY, goodsTab, type GalleryCard } from "./gallery";
 import { carryFrom, mergeCarry, priceLiteral, priceText, rebind, type BoundKey, type BoundPair, type Carry } from "./carryOver";
-import { contactOf, contactRow, contentBubble, factsOf, goodsAfterPick, planUnderstood, requestBody, type Facts } from "./chatApply";
+import { contactOf, contactRow, contentBubble, factsOf, goodsAfterPick, planUnderstood, requestBody, requestLine, type Facts } from "./chatApply";
 import { UNDERSTAND_MAX, type Understood } from "./understandCheck";
 import { WISH_MAX, addWish, withoutWish } from "../wish";
 import { TALK_KEEP, changeNote, orderReply, orderSummary, type TalkChange, type TalkKind, type TalkLine } from "./agentTalk";
@@ -189,7 +189,7 @@ export function CreateChat(p: Props) {
   const web = isWebGoods(p.size);
   const place = p.brief.extra[WEB_KEYS.place];
   // 예시 줄이 없는 홍보는 홍보 이름 대신 손님 글(부탁 말을 뺀 것)을 넣을 글로 (P-029 A 후속 3)
-  const plan = !web && auto.on && sit ? autoPlan(sit.id, sit.label, p.brief.industry || sit.industry, formFor(sit, p.brief.industry || sit.industry), auto.request ? requestBody(auto.request, p.shop.name) : "", auto.line) : null;
+  const plan = !web && auto.on && sit ? autoPlan(sit.id, sit.label, p.brief.industry || sit.industry, formFor(sit, p.brief.industry || sit.industry), auto.request ? requestLine(auto.request, p.shop.name, sit.id) : "", auto.line) : null;
   // 말풍선을 눌러 고치는 동안은 그 질문이 먼저 (P-029 A 4: 빈칸 묻기 · "이렇게 넣을까요?"가 가려 말풍선이 안 열렸음)
   // 부탁 글("… 포스터 만들어 줘")은 "이렇게 넣을까요?"를 거치지 않고 빠진 것만 묻는다 — 들어갈 글은 확인 카드에 보인다
   const autoPropose = plan !== null && !auto.ok && editing === null;

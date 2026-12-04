@@ -1,13 +1,29 @@
 import { describe, expect, it } from "vitest";
 import { EMPTY_BRIEF } from "../brief";
 import { EMPTY_SHOP } from "../options";
-import { contactOf, contactRow, contentBubble, freshStart, goodsAfterPick, planUnderstood, requestBody, type UnderstandCtx } from "./chatApply";
+import { contactOf, contactRow, contentBubble, freshStart, goodsAfterPick, planUnderstood, requestBody, requestLine, storyParts, type UnderstandCtx } from "./chatApply";
 import { lookTexts } from "../fullEngine";
 import { chatTurns, currentTurn, type ChatState } from "./chatFlow";
 import { carryFrom, mergeCarry } from "./carryOver";
 import { formFor, situationById } from "../situations";
 
 const open = () => null;
+/** 2026-12-04 카드뉴스에서 넘어온 이야기 (업종을 고른 뒤 홍보 · 알릴 내용을 또 묻지 않게) */
+describe("정보 이야기 → 정보 안내", () => {
+  const text = "겨울 니트 세탁법: 찬물에 손세탁, 눌러서 물기 빼기, 뉘여서 말리기 포스터 만들어 줘";
+  it("글 AI 가 홍보를 못 골라도 정보 안내 + 알릴 줄", () => {
+    const p = planUnderstood({ goods: "a2" }, text, ctx({ brief: { industry: "cafe", situation: "", extra: {} } }));
+    expect(p.brief).toMatchObject({ situation: "cafe-tip", extra: { tips: "찬물에 손세탁\n눌러서 물기 빼기\n뉘여서 말리기" } });
+    expect(requestLine(text, "", "cafe-tip")).toBe("겨울 니트 세탁법");
+  });
+  it("다른 홍보는 글 AI 가 고른 것만", () => {
+    expect(planUnderstood({}, "딸기 케이크 할인 포스터 만들어 줘", ctx({ brief: { industry: "cafe", situation: "", extra: {} } })).brief.situation).toBeUndefined();
+  });
+  it("나눌 곳이 없으면 제목만, 가격 · 시간은 나누지 않는다", () => {
+    expect(storyParts("원두 보관법")).toEqual({ head: "원두 보관법", tips: "" });
+    expect(storyParts("이용 안내: 10:30 오픈, 음료 9,000원부터").tips).toBe("10:30 오픈\n음료 9,000원부터");
+  });
+});
 const ctx = (o: Partial<UnderstandCtx> = {}): UnderstandCtx => ({
   brief: { industry: "", situation: "", extra: {} },
   shop: { menus: [{ name: "", price: "" }], benefit: "", period: "" },
