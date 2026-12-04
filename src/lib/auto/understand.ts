@@ -6,7 +6,7 @@ import { meterClaude } from "./costMeter";
 import type { IndustryId } from "@/components/auto-banner/brief";
 import { wishSpans } from "@/components/auto-banner/wish";
 import { UNDERSTAND_MAX, candidateTable, checkUnderstood, type Understood } from "@/components/auto-banner/agent/understandCheck";
-import { CHANGE_FIELDS, ORDER_MAX, TALK_KEEP, TALK_KINDS, checkChanges, checkReply, serviceFacts, type TalkChange, type TalkKind, type TalkLine } from "@/components/auto-banner/agent/agentTalk";
+import { AGENT_VOICE, CHANGE_FIELDS, ORDER_MAX, TALK_KEEP, TALK_KINDS, checkChanges, checkReply, serviceFacts, type TalkChange, type TalkKind, type TalkLine } from "@/components/auto-banner/agent/agentTalk";
 
 /**
  * 진짜 문답 — 사장님 자유 글을 칸에 나눠 넣기 (P-023 2단계, 안 = docs/design/ux-review-2026-11-26/agent-qa.md).
@@ -92,7 +92,9 @@ const SYSTEM = `당신은 동네 가게 홍보물 주문서를 채우는 사람�
 - 홍보물의 색 · 배경 · 글씨체 · 글씨 크기 · 분위기 · 짜임 · 넣고 싶은 그림을 어떻게 해 달라는 말이면, 사장님 글에서 그 토막을 한 글자도 바꾸지 않고 잘라 넣습니다. 붙은 토씨 · 끝말("~로", "~하게", "~느낌으로")까지 함께 자릅니다.
 - 상품 자체의 색 · 맛 · 이름 · 특징(예: 초록 말차라테, 매콤한 떡볶이)과 가격 · 날짜 · 혜택은 디자인 요청이 아닙니다.
 - 디자인 요청만 있는 글도 order 이고, <ask> 의 답이 아니면 answers 는 false 입니다. 이때 reply 는 그 느낌으로 하겠다고 짧게 받습니다(예: "검은 배경에 금색 글씨로 할게요.").
-- reply 에는 answers · changes · make · <ask> · <order> 같은 안쪽 말이나 "질문에 대한 답은 아니라서" 같은 처리 설명을 쓰지 않습니다. 사장님에게 하는 말만 씁니다.`;
+- reply 에는 answers · changes · make · <ask> · <order> 같은 안쪽 말이나 "질문에 대한 답은 아니라서" 같은 처리 설명을 쓰지 않습니다. 사장님에게 하는 말만 씁니다.
+
+${AGENT_VOICE}`;
 
 export class UnderstandError extends Error {}
 

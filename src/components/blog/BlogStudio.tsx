@@ -53,7 +53,7 @@ function Editable({ value, label, className, onSave }: { value: string; label: s
 
 export default function BlogStudio({ initialTopic = "" }: { initialTopic?: string }) {
   const [msgs, setMsgs] = useState<Msg[]>([{ who: "promo", text: "어떤 주제의 글을 원하시나요?" }]);
-  const [chips, setChips] = useState<string[]>(["주제를 추천해 주세요"]);
+  const [chips, setChips] = useState<string[]>(["주제 추천받기"]);
   const [now, setNow] = useState<Post | null>(null);
   const [past, setPast] = useState<Post[]>([]);
   const [note, setNote] = useState("");
@@ -164,7 +164,7 @@ export default function BlogStudio({ initialTopic = "" }: { initialTopic?: strin
 
   return (
     <div className={cn("flex min-h-[calc(100dvh-4rem-var(--tabbar))] flex-col md:min-h-full", now ? "lg:grid lg:h-full lg:grid-cols-[minmax(360px,440px)_minmax(0,1fr)] lg:grid-rows-[minmax(0,1fr)_auto]" : "mx-auto max-w-[760px] lg:h-full")}>
-      <TalkLog title="블로그" msgs={msgs} waiting={busy === "talk" ? "PROMO가 글을 쓰고 있어요" : busy === "photo" ? "PROMO가 사진을 만들고 있어요" : ""} busy={Boolean(busy)} note={note} chips={chips} onChip={(c) => void send(c)} />
+      <TalkLog title="블로그" msgs={msgs} waiting={busy === "talk" ? "PROMO가 원고를 작성하고 있어요" : busy === "photo" ? "PROMO가 사진을 제작하고 있어요" : ""} busy={Boolean(busy)} note={note} chips={chips} onChip={(c) => void send(c)} />
 
       {now && (
         <section aria-label="글" className="bg-subtle px-4 py-6 lg:col-start-2 lg:row-span-2 lg:row-start-1 lg:overflow-y-auto lg:px-8">
@@ -241,7 +241,7 @@ export default function BlogStudio({ initialTopic = "" }: { initialTopic?: strin
         value={input}
         onChange={setInput}
         onSend={() => void send(input)}
-        placeholder={now ? "예) 첫 문단을 더 솔직하게" : "예) 이번에 새로 낸 딸기 케이크 이야기"}
+        placeholder={now ? "예) 도입부를 더 간결하게" : "예) 새로 출시한 딸기 케이크 소개"}
         pending={photos.slice(photos.length - fresh)}
         canAdd={!full}
         onFiles={async (files) => {

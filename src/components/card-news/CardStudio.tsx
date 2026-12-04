@@ -39,7 +39,7 @@ function Card({ page, style, aspect, photo, label }: { page: CardPage; style: De
 
 export default function CardStudio({ initialTopic = "" }: { initialTopic?: string }) {
   const [msgs, setMsgs] = useState<Msg[]>([{ who: "promo", text: "어떤 주제로 제작을 원하시나요?" }]);
-  const [chips, setChips] = useState<string[]>(["주제를 추천해 주세요"]);
+  const [chips, setChips] = useState<string[]>(["주제 추천받기"]);
   const [deck, setDeck] = useState<Deck | null>(null);
   const [looks, setLooks] = useState<Look[]>([]); // 고르라고 보여 준 첫 장들
   const [past, setPast] = useState<Deck[]>([]);
@@ -169,17 +169,17 @@ export default function CardStudio({ initialTopic = "" }: { initialTopic?: strin
 
   return (
     <div className={cn("flex min-h-[calc(100dvh-4rem-var(--tabbar))] flex-col md:min-h-full", deck ? "lg:grid lg:h-full lg:grid-cols-[minmax(360px,440px)_minmax(0,1fr)] lg:grid-rows-[minmax(0,1fr)_auto]" : "mx-auto max-w-[760px] lg:h-full")}>
-      <TalkLog title="카드뉴스" msgs={msgs} waiting={busy === "talk" ? "PROMO가 이야기를 짜고 있어요" : ""} busy={Boolean(busy)} note={note} chips={chips} onChip={(c) => void send(c)}>
+      <TalkLog title="카드뉴스" msgs={msgs} waiting={busy === "talk" ? "PROMO가 카드뉴스를 구성하고 있어요" : ""} busy={Boolean(busy)} note={note} chips={chips} onChip={(c) => void send(c)}>
         {!busy && looks.length > 0 && (
           <ol className="-mx-5 flex snap-x scroll-px-5 gap-3 overflow-x-auto px-5 py-1">
             {looks.map((l, i) => (
               <li key={i} className={cn("w-[44%] max-w-[230px] shrink-0 snap-start", !deck && "sm:w-[31%]")}>
                 <button
                   type="button"
-                  onClick={(e) => void send("이 느낌으로 만들어 줘", i + 1, e.currentTarget.querySelector("canvas")?.toDataURL("image/jpeg", 0.5))}
+                  onClick={(e) => void send("이 시안으로 제작해 주세요", i + 1, e.currentTarget.querySelector("canvas")?.toDataURL("image/jpeg", 0.5))}
                   className="press block w-full overflow-hidden rounded-print outline-2 outline-offset-2 outline-transparent hover:outline-brand-500"
                 >
-                  <Card page={l.page} style={l.style} aspect={aspect} photo={photoOf(l.page, photos)} label={`느낌 ${i + 1}`} />
+                  <Card page={l.page} style={l.style} aspect={aspect} photo={photoOf(l.page, photos)} label={`시안 ${i + 1}`} />
                 </button>
               </li>
             ))}
@@ -316,7 +316,7 @@ export default function CardStudio({ initialTopic = "" }: { initialTopic?: strin
         value={input}
         onChange={setInput}
         onSend={() => void send(input)}
-        placeholder={deck ? "예) 3번 장을 더 솔직하게" : "예) 니트 세 벌 줄여 먹고 알게 된 것들을 나누고 싶어"}
+        placeholder={deck ? "예) 3번 장 문구를 더 간결하게" : "예) 겨울 니트 세탁 실패 경험과 관리법"}
         pending={photos.slice(photos.length - fresh)}
         canAdd={!full}
         onFiles={async (files) => {
