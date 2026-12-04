@@ -37,6 +37,9 @@ export const FONTS = {
 export type CardFont = keyof typeof FONTS;
 export const FONT_IDS = Object.keys(FONTS) as [CardFont, ...CardFont[]];
 export type DeckStyle = { mood: Mood; font: CardFont };
+/** 고르기 전에 보여 주는 첫 장 하나. way = 이야기를 풀어 가는 방식 (고른 뒤 나머지 장이 따름) */
+export type Look = { way: string; style: DeckStyle; page: CardPage };
+export const LOOKS_MAX = 3;
 
 export const PAGES_MAX = 10;
 export const PHOTOS_MAX = 12;

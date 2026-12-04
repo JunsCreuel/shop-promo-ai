@@ -8,8 +8,8 @@ import { isAiConfigured } from "@/lib/auto/analyze";
 import { getCreditStatus } from "@/lib/credits/credits";
 import { CARDS_OPEN } from "@/components/auto-banner/productRules";
 import { CardNewsError, REWRITE_MODES, revisePages, rewritePage, suggestTopics, understand, writeCardNews } from "@/lib/auto/cardNewsWriter";
-import { CardTalkError, pageSchema, styleSchema, talkCardNews } from "@/lib/auto/cardNewsAgent";
-import { PAGES_MAX, PHOTOS_MAX } from "@/components/card-news/cardPage";
+import { CardTalkError, lookSchema, pageSchema, styleSchema, talkCardNews } from "@/lib/auto/cardNewsAgent";
+import { LOOKS_MAX, PAGES_MAX, PHOTOS_MAX } from "@/components/card-news/cardPage";
 import { CATEGORIES, LINE_MAX, type CardLookId } from "@/components/card-news/cardNewsShape";
 import { meterSummary, newMeter, withMeter } from "@/lib/auto/costMeter";
 import { recordCost, recordUsage } from "@/lib/admin/usage";
@@ -29,6 +29,9 @@ const bodySchema = z.discriminatedUnion("action", [
     talk: z.array(z.object({ who: z.enum(["me", "promo"]), text: z.string().trim().min(1).max(1500) })).min(1).max(40),
     pages: z.array(pageSchema).max(PAGES_MAX).default([]),
     style: styleSchema.nullable().default(null),
+    // 보여 준 첫 장들과 그중 누른 번호 (1부터)
+    looks: z.array(lookSchema).max(LOOKS_MAX).default([]),
+    pick: z.number().int().min(0).max(LOOKS_MAX).default(0),
     // 올린 사진을 긴 변 448 JPEG 로 줄인 것 (어느 장에 어떤 사진인지 알아보는 데만 씀)
     photos: z.array(z.string().regex(/^[A-Za-z0-9+/=]+$/).max(200_000)).max(PHOTOS_MAX).default([]),
   }),

@@ -6,7 +6,7 @@ import { Input } from "@/components/ui/Input";
 import { Textarea } from "@/components/ui/Textarea";
 import { useSaveFiles } from "@/components/ui/saveFiles";
 import { cn } from "@/lib/utils/cn";
-import { PAGES_MAX, PHOTOS_MAX, usesItems, usesSub, type CardPage, type DeckStyle, type Item, type Part } from "./cardPage";
+import { PAGES_MAX, PHOTOS_MAX, usesItems, usesSub, type CardPage, type DeckStyle, type Item, type Look, type Part } from "./cardPage";
 import { drawCard, loadDeckFonts } from "./composePage";
 import { loadImage } from "./composeInfoCard";
 
@@ -71,6 +71,7 @@ export default function CardStudio({ initialTopic = "" }: { initialTopic?: strin
   const [msgs, setMsgs] = useState<Msg[]>([{ who: "promo", text: "어떤 이야기를 나누고 싶으세요?" }]);
   const [chips, setChips] = useState<string[]>(["주제를 추천해 주세요"]);
   const [deck, setDeck] = useState<Deck | null>(null);
+  const [looks, setLooks] = useState<Look[]>([]); // 고르라고 보여 준 첫 장들
   const [past, setPast] = useState<Deck[]>([]);
   const [photos, setPhotos] = useState<Photo[]>([]);
   const [fresh, setFresh] = useState(0); // 아직 보내지 않은 사진 수
@@ -92,23 +93,26 @@ export default function CardStudio({ initialTopic = "" }: { initialTopic?: strin
     return () => clearInterval(t);
   }, [busy]);
 
-  async function send(said: string) {
+  /** pick = 누른 첫 장 번호 (1부터), thumb = 그 장의 작은 그림 */
+  async function send(said: string, pick = 0, thumb = "") {
     const text = said.trim() || (fresh ? `사진 ${fresh}장을 올렸어요.` : "");
     if (!text || busy) return;
-    const mine: Msg = { who: "me", text, photos: photos.slice(photos.length - fresh).map((p) => p.thumb) };
+    const mine: Msg = { who: "me", text, photos: [...(thumb ? [thumb] : []), ...photos.slice(photos.length - fresh).map((p) => p.thumb)] };
     const talk = [...msgs, mine];
     setMsgs(talk);
-    setInput("");
+    if (!pick) setInput("");
     setChips([]);
     setNote("");
     setSecs(0);
     setBusy("talk");
     try {
-      const out = await post<{ reply: string; chips: string[]; pages: CardPage[] | null; style: DeckStyle | null }>("/api/auto/cardnews", {
+      const out = await post<{ reply: string; chips: string[]; pages: CardPage[] | null; style: DeckStyle | null; looks: Look[] | null }>("/api/auto/cardnews", {
         action: "talk",
         talk: talk.slice(-30).map(({ who, text: t }) => ({ who, text: t })),
         pages: deck?.pages ?? [],
         style: deck?.style ?? null,
+        looks,
+        pick,
         photos: photos.map((p) => p.thumb.slice(p.thumb.indexOf(",") + 1)),
       });
       if (out.pages && out.style) {
@@ -117,11 +121,12 @@ export default function CardStudio({ initialTopic = "" }: { initialTopic?: strin
         setPicked((i) => Math.min(i, out.pages!.length - 1));
       }
       setFresh(0);
+      setLooks(out.looks ?? []);
       setChips(out.chips);
       setMsgs([...talk, { who: "promo", text: out.reply }]);
     } catch (e) {
       setMsgs(msgs);
-      setInput(said);
+      if (!pick) setInput(said);
       setChips(chips);
       setNote(e instanceof Error ? e.message : String(e));
     } finally {
@@ -236,6 +241,21 @@ export default function CardStudio({ initialTopic = "" }: { initialTopic?: strin
         )}
         {busy === "talk" && <p className="text-sm text-muted tabular-nums">PROMO가 이야기를 짜고 있어요 · {secs}초</p>}
         {note && <p className="text-sm text-danger">{note}</p>}
+        {!busy && looks.length > 0 && (
+          <ol className="-mx-5 flex snap-x scroll-px-5 gap-3 overflow-x-auto px-5 py-1">
+            {looks.map((l, i) => (
+              <li key={i} className={cn("w-[44%] max-w-[230px] shrink-0 snap-start", !deck && "sm:w-[31%]")}>
+                <button
+                  type="button"
+                  onClick={(e) => void send("이 느낌으로 만들어 줘", i + 1, e.currentTarget.querySelector("canvas")?.toDataURL("image/jpeg", 0.5))}
+                  className="press block w-full overflow-hidden rounded-print outline-2 outline-offset-2 outline-transparent hover:outline-brand-500"
+                >
+                  <Card page={l.page} style={l.style} aspect={aspect} photo={photoOf(l.page, photos)} label={`느낌 ${i + 1}`} />
+                </button>
+              </li>
+            ))}
+          </ol>
+        )}
         {!busy && chips.length > 0 && (
           <div className="flex flex-wrap gap-2">
             {chips.map((c) => (

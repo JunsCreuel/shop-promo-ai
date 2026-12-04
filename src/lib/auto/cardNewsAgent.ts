@@ -4,7 +4,7 @@ import { z } from "zod";
 import { AUTO_MODEL, getClient } from "./analyze";
 import { meterClaude } from "./costMeter";
 import { toHaeyo } from "@/components/auto-banner/agent/agentTalk";
-import { FONT_IDS, MOOD_IDS, PART_KINDS, PHOTO_AS, PLACES, TONES, cleanPages, numbersIn, pageText, type CardPage, type DeckStyle } from "@/components/card-news/cardPage";
+import { FONT_IDS, LOOKS_MAX, MOOD_IDS, PART_KINDS, PHOTO_AS, PLACES, TONES, cleanPages, numbersIn, pageText, type CardPage, type DeckStyle, type Look } from "@/components/card-news/cardPage";
 
 /**
  * 카드뉴스 대화 (2026-12-04 대표 "사용자가 에이전트랑 소통하면서 그걸 프로모에서도 어떤 내용을 원하는지를 인지해서 결과를 나타내주는"):
@@ -20,10 +20,18 @@ export class CardTalkError extends Error {
 const SYSTEM = `당신은 인스타그램 카드뉴스를 사용자와 함께 만드는 PROMO 의 에디터입니다. 대화에서 이 사람이 무엇을, 누구에게, 왜 말하고 싶은지 알아듣고 그 사람만의 카드뉴스를 만듭니다. 카드뉴스는 광고 전단이 아니라 넘겨 보는 읽을거리입니다.
 
 # 이번에 할 일 (action)
-- make: 카드뉴스를 만들거나 고칩니다. 말한 것만으로 이야기가 서면 바로 만듭니다.
+- show: 느낌이 다른 첫 장 3개를 보여 주고 고르게 합니다. 아직 카드가 없고 말한 것만으로 이야기가 서면 이것부터 합니다. 카드가 있어도 다른 느낌이나 예시를 보여 달라고 하면 show 입니다.
+- make: 카드뉴스를 만들거나 고칩니다. 사용자가 첫 장을 골랐을 때, 알아서 · 바로 만들어 달라고 할 때, <looks> 를 보고 고르는 대신 내용을 더 말했을 때, 지금 카드를 고칠 때.
 - ask: 되묻습니다. 답에 따라 카드뉴스가 아주 달라질 때만, 한 번에 하나, 첫 카드를 만들기 전 두 번까지. 사용자가 한 말에서 이어지는 구체적인 것을 묻습니다 (예: "니트가 줄어든 적이 있었어요, 아니면 오래 입은 비결이에요?"). 분야 · 장 수 · 말투 · 독자 · 계정을 설문처럼 묻지 않습니다. "알아서 해 줘"나 재촉하는 말이면 묻지 않고 만듭니다.
 - 다녀온 곳 · 먹은 음식 · 쓰는 물건 · 우리 가게 이야기인데 올린 사진이 없으면, 만들기 전에 ask 로 사진을 한 번 부탁합니다 (chips 에 "사진 없이 만들어 줘"). 사진이 없다고 했거나 이미 부탁했으면 그냥 만듭니다.
 - 주제를 추천해 달라고 하면 ask 로 답하고, chips 에 서로 다른 주제 3~4개를 넣습니다.
+
+# 첫 장 3개 (looks)
+- 같은 글을 색만 바꾼 것이 아니라 이야기를 여는 방식(way)부터 셋이 다릅니다 (고백 한마디로 열기, 장면 사진으로 열기, 큰 숫자나 낱말로 열기, 대화로 열기, 질문으로 열기처럼). mood · font · tone · 조각도 서로 다르게 합니다. 가장 어울리는 것을 첫 번째에 둡니다.
+- 올린 사진이 있으면 하나나 둘은 사진을 씁니다.
+- reply 는 무엇을 말하는 카드뉴스인지 짚고 어떤 느낌이 좋은지 묻는 한두 문장입니다.
+- <looks> 는 지금 보여 준 첫 장들입니다. <pick> 이 있으면 사용자가 그 번호를 골랐습니다: pages 에는 고른 첫 장 다음 장부터 넣고, 그 장의 way · 말투 · 글 양을 끝까지 이어 갑니다. <cards> 도 있으면 내용은 그 카드에서 살립니다.
+- "두 번째 걸로 하되 더 밝게"처럼 말로 고르면 그 첫 장을 말한 대로 고쳐 pages 의 첫 장으로 넣습니다.
 
 # 고칠 때
 - <cards> 가 있으면 사용자의 말은 그 카드에 대한 말입니다. 말한 곳만 고치고 나머지 장은 글자까지 그대로 다시 줍니다.
@@ -78,35 +86,42 @@ const SYSTEM = `당신은 인스타그램 카드뉴스를 사용자와 함께 �
 
 const s = { type: "string" } as const;
 const obj = (properties: Record<string, unknown>) => ({ type: "object", additionalProperties: false, required: Object.keys(properties), properties });
+const PAGE = obj({
+  from: { ...s, description: "이 장의 근거: 사용자가 한 말 그대로, 사진 번호, 또는 '상식'. 근거에 없는 느낌 · 생각 · 결심은 이 장에 쓰지 않음" },
+  tone: { type: "string", enum: TONES },
+  photo: { type: "integer" },
+  photoAs: { type: "string", enum: PHOTO_AS },
+  place: { type: "string", enum: PLACES },
+  parts: { type: "array", items: obj({ kind: { type: "string", enum: PART_KINDS }, text: s, sub: s, items: { type: "array", items: obj({ a: s, b: s }) } }) },
+  scene: s,
+});
 const SCHEMA = obj({
-  action: { type: "string", enum: ["ask", "make"] },
-  angle: { ...s, description: "make: 이 카드뉴스를 한 문장으로. ask: 빈 글" },
+  action: { type: "string", enum: ["ask", "show", "make"] },
+  angle: { ...s, description: "show · make: 이 카드뉴스를 한 문장으로. ask: 빈 글" },
   reply: s,
   chips: { type: "array", items: s },
   mood: { type: "string", enum: MOOD_IDS },
   font: { type: "string", enum: FONT_IDS, description: "gothic = 또렷한 고딕, serif = 이야기 글 같은 부리, neo = 친근한 고딕" },
   pages: {
     type: "array",
-    description: "make: 장 전부. ask: 빈 배열",
-    items: obj({
-      from: { ...s, description: "이 장의 근거: 사용자가 한 말 그대로, 사진 번호, 또는 '상식'. 근거에 없는 느낌 · 생각 · 결심은 이 장에 쓰지 않음" },
-      tone: { type: "string", enum: TONES },
-      photo: { type: "integer" },
-      photoAs: { type: "string", enum: PHOTO_AS },
-      place: { type: "string", enum: PLACES },
-      parts: { type: "array", items: obj({ kind: { type: "string", enum: PART_KINDS }, text: s, sub: s, items: { type: "array", items: obj({ a: s, b: s }) } }) },
-      scene: s,
-    }),
+    description: "make: 장 전부 (<pick> 이 있으면 둘째 장부터). ask · show: 빈 배열",
+    items: PAGE,
+  },
+  looks: {
+    type: "array",
+    description: "show: 첫 장 3개. ask · make: 빈 배열",
+    items: obj({ way: { ...s, description: "이야기를 풀어 가는 방식 한 문장" }, mood: { type: "string", enum: MOOD_IDS }, font: { type: "string", enum: FONT_IDS }, page: PAGE }),
   },
 });
 
 const partSchema = z.object({ kind: z.enum(PART_KINDS), text: z.string().max(400), sub: z.string().max(200), items: z.array(z.object({ a: z.string().max(200), b: z.string().max(300) })).max(8) });
 export const pageSchema = z.object({ tone: z.enum(TONES), photo: z.number().int().min(0).max(20), photoAs: z.enum(PHOTO_AS), place: z.enum(PLACES), parts: z.array(partSchema).max(8), scene: z.string().max(400) });
 export const styleSchema = z.object({ mood: z.enum(MOOD_IDS), font: z.enum(FONT_IDS) });
-const outSchema = z.object({ action: z.enum(["ask", "make"]), angle: z.string(), reply: z.string().max(600), chips: z.array(z.string().max(80)).max(8), mood: styleSchema.shape.mood, font: styleSchema.shape.font, pages: z.array(pageSchema).max(14) });
+export const lookSchema = z.object({ way: z.string().max(400), style: styleSchema, page: pageSchema });
+const outSchema = z.object({ action: z.enum(["ask", "show", "make"]), angle: z.string(), reply: z.string().max(600), chips: z.array(z.string().max(80)).max(8), mood: styleSchema.shape.mood, font: styleSchema.shape.font, pages: z.array(pageSchema).max(14), looks: z.array(styleSchema.extend({ way: z.string().max(400), page: pageSchema })).max(6) });
 
 export type TalkMessage = { who: "me" | "promo"; text: string };
-export type CardTalk = { reply: string; chips: string[]; style: DeckStyle | null; pages: CardPage[] | null };
+export type CardTalk = { reply: string; chips: string[]; style: DeckStyle | null; pages: CardPage[] | null; looks: Look[] | null };
 
 /** 사용자가 말한 숫자: 사용자 글 · 물음표로 되물어 사용자가 이어서 답한 말 · 지금 카드(직접 고친 글 포함) · 오늘 날짜 */
 export function knownNumbers(talk: readonly TalkMessage[], pages: readonly CardPage[], today: string): Set<string> {
@@ -114,8 +129,10 @@ export function knownNumbers(talk: readonly TalkMessage[], pages: readonly CardP
   return new Set(numbersIn([...said, ...pages.map(pageText), today.replace(/-0?/g, " ")].join(" ")));
 }
 
-export async function talkCardNews(input: { talk: TalkMessage[]; pages: CardPage[]; style: DeckStyle | null; photos: string[]; today: string }): Promise<CardTalk> {
-  const { talk, pages, style, photos, today } = input;
+/** looks = 지금 보여 주고 있는 첫 장들, pick = 그중 사용자가 누른 번호 (1부터, 0 = 누르지 않음) */
+export async function talkCardNews(input: { talk: TalkMessage[]; pages: CardPage[]; style: DeckStyle | null; photos: string[]; looks: Look[]; pick: number; today: string }): Promise<CardTalk> {
+  const { talk, pages, style, photos, looks, pick, today } = input;
+  const chosen = looks[pick - 1] ?? null;
   const content: Anthropic.ContentBlockParam[] = photos.flatMap((data, i): Anthropic.ContentBlockParam[] => [
     { type: "text", text: `사진 ${i + 1}` },
     { type: "image", source: { type: "base64", media_type: "image/jpeg", data } },
@@ -125,6 +142,8 @@ export async function talkCardNews(input: { talk: TalkMessage[]; pages: CardPage
     text: [
       `<today>${today}</today>`,
       ...(pages.length ? [`<style>${JSON.stringify(style)}</style>`, `<cards>\n${pages.map((p, i) => `${i + 1}: ${JSON.stringify(p)}`).join("\n")}\n</cards>`] : []),
+      ...(looks.length ? [`<looks>\n${looks.map((l, i) => `${i + 1}: ${JSON.stringify(l)}`).join("\n")}\n</looks>`] : []),
+      ...(chosen ? [`<pick>${pick}</pick>`] : []),
       `<talk>\n${talk.map((m) => `${m.who === "me" ? "사용자" : "PROMO"}: ${m.text}`).join("\n")}\n</talk>`,
       "마지막 사용자의 말에 답해 주세요.",
     ].join("\n\n"),
@@ -154,7 +173,20 @@ export async function talkCardNews(input: { talk: TalkMessage[]; pages: CardPage
   const out = outSchema.safeParse(json);
   if (!out.success) throw new CardTalkError("invalid_output");
   const d = out.data;
-  const made = d.action === "make" ? cleanPages(d.pages, knownNumbers(talk, pages, today), photos.length, pages) : [];
-  if (d.action === "make" && !made.length) throw new CardTalkError("invalid_output");
-  return { reply: toHaeyo(d.reply.trim()), chips: d.chips.map((c) => c.trim()).filter(Boolean).slice(0, 4), style: made.length ? { mood: d.mood, font: d.font } : null, pages: made.length ? made : null };
+  const known = knownNumbers(talk, [...pages, ...looks.map((l) => l.page)], today);
+  const reply = toHaeyo(d.reply.trim());
+  const none = { style: null, pages: null, looks: null };
+  if (d.action === "ask") return { ...none, reply, chips: tidyChips(d.chips) };
+  if (d.action === "show" && !chosen) {
+    const shown = d.looks.flatMap(({ way, mood, font, page }) => cleanPages([page], known, photos.length).map((p): Look => ({ way, style: { mood, font }, page: p }))).slice(0, LOOKS_MAX);
+    if (!shown.length) throw new CardTalkError("invalid_output");
+    return { ...none, reply, chips: ["다른 느낌 보여 줘", "알아서 골라 줘"], looks: shown };
+  }
+  // 누른 첫 장은 그대로 첫 장이 된다 (글 AI 가 한 번 더 써 주면 뺀다)
+  const rest = chosen ? d.pages.filter((p, i) => i > 0 || pageText(p) !== pageText(chosen.page)) : d.pages;
+  const made = rest.length ? cleanPages(chosen ? [chosen.page, ...rest] : rest, known, photos.length, pages) : [];
+  if (!made.length) throw new CardTalkError("invalid_output");
+  return { reply, chips: tidyChips(d.chips), style: chosen?.style ?? { mood: d.mood, font: d.font }, pages: made, looks: null };
 }
+
+const tidyChips = (chips: string[]) => chips.map((c) => c.trim()).filter(Boolean).slice(0, 4);

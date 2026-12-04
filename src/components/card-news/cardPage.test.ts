@@ -2,8 +2,12 @@ import { describe, expect, it, vi } from "vitest";
 import { cleanPages, type CardPage, type Part } from "./cardPage";
 
 vi.mock("server-only", () => ({}));
-vi.mock("@/lib/auto/analyze", () => ({ AUTO_MODEL: "m", getClient: () => ({}) }));
-const { knownNumbers } = await import("@/lib/auto/cardNewsAgent");
+const answer = vi.hoisted(() => ({ now: {} as Record<string, unknown> }));
+vi.mock("@/lib/auto/analyze", () => ({
+  AUTO_MODEL: "m",
+  getClient: () => ({ messages: { create: async () => ({ stop_reason: "end_turn", usage: { input_tokens: 1, output_tokens: 1 }, content: [{ type: "text", text: JSON.stringify(answer.now) }] }) } }),
+}));
+const { knownNumbers, talkCardNews } = await import("@/lib/auto/cardNewsAgent");
 
 const part = (p: Partial<Part>): Part => ({ kind: "text", text: "", sub: "", items: [], ...p });
 const page = (p: Partial<CardPage>): CardPage => ({ tone: "paper", photo: 0, photoAs: "full", place: "top", parts: [], scene: "", ...p });
@@ -52,5 +56,24 @@ describe("사용자가 말한 숫자", () => {
     );
     expect(["9000", "120", "1998", "2026", "12"].every((n) => known.has(n))).toBe(true);
     expect(known.has("85")).toBe(false);
+  });
+});
+
+describe("첫 장 고르기", () => {
+  const base = { angle: "", reply: "좋아요.", chips: [], mood: "night", font: "gothic", pages: [], looks: [] };
+  const title = (t: string) => page({ parts: [part({ kind: "title", text: t })] });
+  const ask = { talk: [{ who: "me" as const, text: "니트 이야기" }], pages: [], style: null, photos: [], looks: [], pick: 0, today: "2026-12-04" };
+  it("보여 줄 때는 카드를 바꾸지 않고 첫 장만 준다", async () => {
+    answer.now = { ...base, action: "show", looks: ["하나", "둘", "셋", "넷"].map((t) => ({ way: t, mood: "mint", font: "neo", page: title(t) })) };
+    const out = await talkCardNews(ask);
+    expect(out.pages).toBeNull();
+    expect(out.looks?.map((l) => l.way)).toEqual(["하나", "둘", "셋"]);
+  });
+  it("누른 첫 장이 그대로 첫 장이 되고 색 · 글꼴도 그대로, 한 번 더 써 준 첫 장은 뺀다", async () => {
+    const looks = [{ way: "고백", style: { mood: "butter" as const, font: "neo" as const }, page: title("제가 줄였어요") }];
+    answer.now = { ...base, action: "make", pages: [title("제가 줄였어요"), title("뜨거운 물")] };
+    const out = await talkCardNews({ ...ask, looks, pick: 1 });
+    expect(out.pages?.map((p) => p.parts[0].text)).toEqual(["제가 줄였어요", "뜨거운 물"]);
+    expect(out.style).toEqual({ mood: "butter", font: "neo" });
   });
 });
