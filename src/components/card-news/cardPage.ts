@@ -1,0 +1,76 @@
+/**
+ * 카드뉴스 한 장 = 조각(parts)의 조합. 화면 · 서버가 같이 쓴다.
+ * 2026-12-04 대표 "제목 내용 내용 내용 이게 정해져 있는 느낌 · 사용자가 에이전트랑 소통하면서 어떤 내용을 원하는지를 인지해서 결과를 나타내주는":
+ * 분야마다 정해 둔 질문 · 장 순서 · 짜임(cardNewsShape)을 쓰지 않고, 대화에서 알아들은 이야기에 맞춰 장마다 조각을 고른다.
+ */
+export const PART_KINDS = ["label", "title", "text", "quote", "big", "list", "steps", "avoid", "pair", "facts", "chat"] as const;
+export type PartKind = (typeof PART_KINDS)[number];
+export type Item = { a: string; b: string };
+/** text · sub · items 가운데 쓰는 칸은 조각마다 다르다 (PART_LABEL 옆 설명) */
+export type Part = { kind: PartKind; text: string; sub: string; items: Item[] };
+
+export const TONES = ["photo", "paper", "deep", "accent"] as const;
+export const PLACES = ["top", "middle", "bottom", "spread"] as const;
+export const PHOTO_AS = ["full", "half"] as const;
+/** photo = 올린 사진 번호 (1부터, 0 = 사진 없음). scene = 분위기 사진 장면 (실제 장소 · 가게 · 제품 이야기면 빈 글) */
+export type CardPage = { tone: (typeof TONES)[number]; photo: number; photoAs: (typeof PHOTO_AS)[number]; place: (typeof PLACES)[number]; parts: Part[]; scene: string };
+
+/** 한 벌의 색: 종이 · 짙은 바탕 · 강조 바탕 (강조 바탕 위 글은 검정) */
+export const MOODS = {
+  night: { paper: "#f3f1ec", deep: "#17233c", accent: "#f4b942" },
+  forest: { paper: "#f1efe6", deep: "#1f4a3f", accent: "#c8dc6a" },
+  clay: { paper: "#f8efe5", deep: "#6b2a1a", accent: "#f2a65a" },
+  plum: { paper: "#f7eff1", deep: "#472338", accent: "#f3a8bb" },
+  sky: { paper: "#eef3f9", deep: "#1b4b86", accent: "#8fd0f5" },
+  butter: { paper: "#fff6d8", deep: "#2c2a25", accent: "#ffd23f" },
+  mono: { paper: "#f2f2f0", deep: "#161616", accent: "#ff7a52" },
+  mint: { paper: "#ebf5f0", deep: "#0f4f43", accent: "#9be3c4" },
+} as const;
+export type Mood = keyof typeof MOODS;
+export const MOOD_IDS = Object.keys(MOODS) as [Mood, ...Mood[]];
+/** 한 벌의 글꼴: 또렷한 고딕 · 이야기 글 같은 부리 · 둥글고 친근한 네오 */
+export const FONTS = {
+  gothic: '"Pretendard Variable", Pretendard, "Malgun Gothic", sans-serif',
+  serif: '"MaruBuri", "Noto Serif KR", serif',
+  neo: '"NanumSquareNeo", "Pretendard Variable", sans-serif',
+} as const;
+export type CardFont = keyof typeof FONTS;
+export const FONT_IDS = Object.keys(FONTS) as [CardFont, ...CardFont[]];
+export type DeckStyle = { mood: Mood; font: CardFont };
+
+export const PAGES_MAX = 10;
+export const PHOTOS_MAX = 12;
+export const TEXT_MAX = 160;
+
+export const numbersIn = (t: string) => (t.match(/\d+(?:[.,]\d+)*/g) ?? []).map((n) => n.replace(/[.,]/g, ""));
+/** 말하지 않은 숫자가 든 글인지 (순서 · 개수 1~10 은 괜찮음) */
+export const strayNumber = (t: string, known: ReadonlySet<string>) => numbersIn(t).some((n) => !known.has(n) && !(n.length <= 2 && Number(n) >= 1 && Number(n) <= 10));
+
+const USES_ITEMS: readonly PartKind[] = ["list", "steps", "avoid", "pair", "facts", "chat"];
+export const usesItems = (k: PartKind) => USES_ITEMS.includes(k);
+/** 부제 칸을 쓰는 조각 (title = 강조할 낱말, quote = 누가, big = 풀이) */
+export const usesSub = (k: PartKind) => k === "title" || k === "quote" || k === "big";
+const tidy = (t: string) => t.replace(/[ \t]+/g, " ").replace(/\s*\n\s*/g, "\n").trim().slice(0, TEXT_MAX);
+
+/** 글 AI 가 준 장을 그릴 수 있는 꼴로: 말하지 않은 숫자가 든 글 · 빈 조각 · 빈 장을 빼고, 없는 사진 번호는 0 으로 */
+export function cleanPages(pages: readonly CardPage[], known: ReadonlySet<string>, photos: number): CardPage[] {
+  const ok = (t: string) => !strayNumber(t, known);
+  return pages
+    .map((p): CardPage => {
+      const photo = p.photo >= 1 && p.photo <= photos ? p.photo : 0;
+      const parts = p.parts
+        .map((x): Part => {
+          const text = tidy(x.text);
+          const sub = usesSub(x.kind) ? tidy(x.sub) : "";
+          const items = usesItems(x.kind) ? x.items.map((i) => ({ a: tidy(i.a), b: tidy(i.b) })).filter((i) => (i.a || i.b) && ok(`${i.a} ${i.b}`)) : [];
+          return { kind: x.kind, text: usesItems(x.kind) ? "" : ok(text) ? text : "", sub: ok(sub) ? sub : "", items: items.slice(0, x.kind === "pair" ? 2 : 6) };
+        })
+        .filter((x) => (usesItems(x.kind) ? x.items.length > (x.kind === "pair" ? 1 : 0) : Boolean(x.text)));
+      return { ...p, photo, tone: p.tone === "photo" && !photo ? "deep" : p.tone, parts: parts.slice(0, 5) };
+    })
+    .filter((p) => p.parts.length > 0 || p.photo > 0)
+    .slice(0, PAGES_MAX);
+}
+
+/** 장에 적힌 글 전부 */
+export const pageText = (p: CardPage) => p.parts.map((x) => [x.text, x.sub, ...x.items.flatMap((i) => [i.a, i.b])].join(" ")).join(" ");
