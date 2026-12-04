@@ -814,10 +814,11 @@ export function CreateChat(p: Props) {
 
   /** 첫 말풍선은 디자인 말을 빼기 전, 손님이 쓴 글 그대로 */
   const asSaid = (kept: string) => (said && kept === said.kept ? said.full : kept);
+  const firstSaid = () => asSaid(contentBubble({ content: p.brief.content, skipped: skipped.has("content"), autoOn: auto.on, request: auto.request, webAsk, firstWords }));
   /** 손님이 답하지 않았는데 채워진 차례 (가입 때 고른 업종 · 저장한 가게 이름 · PROMO 가 글에서 알아낸 값) */
   const knownTurn = (t: Turn): boolean => t.id !== "content" && !byOwner.has(t.id) && !talkFor(t.id).length;
   function answerOf(t: Turn): string {
-    if (t.id === "content") return asSaid(contentBubble({ content: p.brief.content, skipped: skipped.has("content"), autoOn: auto.on, request: auto.request, webAsk, firstWords }));
+    if (t.id === "content") return firstSaid();
     if (skipped.has(t.id)) return t.id === "situation" ? "기타 홍보" : t.id === "event" ? "기타 이벤트" : "해당 없음";
     if ("extra" in t) return p.brief.extra[t.extra.key] ?? "";
     switch (t.id) {
@@ -916,7 +917,7 @@ export function CreateChat(p: Props) {
   // 병원: 의료광고에 쓸 수 없는 표현이 든 채로는 만들지 않는다 (서버도 크레딧을 빼기 전에 막음)
   const banned = p.brief.industry === "clinic" ? medicalAdWords([p.brief.content, p.shop.name, p.shop.benefit, ...Object.values(p.brief.extra)].join("\n")) : [];
   // 부탁에는 있었지만 넣을 글에서 빠진 표현: 왜 빠졌는지 말해 준다
-  const leftOut = p.brief.industry === "clinic" && confirm && banned.length === 0 ? medicalAdWords(auto.request ?? "") : [];
+  const leftOut = p.brief.industry === "clinic" && confirm && banned.length === 0 ? medicalAdWords(firstSaid()) : [];
   const overlay = reading || fixes.length > 0 || autoPropose || together !== null || autoAsk !== null;
   const leftWords = cur.id === "content" && !autoAsk ? fillOf(p.brief.situation).words.filter((w) => draft.includes(w)) : [];
   const canSend = cur.id === "content" && !autoAsk && !together ? Boolean(draft.trim()) || optional : Boolean(draft.trim());
