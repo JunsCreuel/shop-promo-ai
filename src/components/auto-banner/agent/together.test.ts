@@ -1,5 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { formFor, situationById } from "../situations";
+import { dropEcho } from "./agentTalk";
+import { numbersIn, spokenAmounts } from "./understandCheck";
 import { autoPlan, autoResult, prefillAnswers } from "./autoFill";
 import { chatTurns, currentTurn, type ChatState } from "./chatFlow";
 import { askTogether, blankAfter, exampleTogether, needsNow, readByRule, skippedAfter } from "./together";
@@ -9,6 +11,22 @@ const planOf = (id: string) => {
   const s = situationById(id)!;
   return autoPlan(id, s.label, s.industry, formFor(s, s.industry));
 };
+
+describe("말로 적은 금액 · 되풀이하는 답", () => {
+  it("9천원 · 3만 8천원 · 만오천원을 숫자로 읽고, 없는 금액은 여전히 버린다", () => {
+    expect(spokenAmounts("9천원, 온기국밥")).toEqual(["9000"]);
+    expect(spokenAmounts("3만 8천 원이요")).toEqual(["38000"]);
+    expect(spokenAmounts("만오천원")).toEqual(["15000"]);
+    expect(spokenAmounts("1만2500원")).toEqual(["12500"]);
+    expect(spokenAmounts("12월 한 달만 해요 · 천천히 · 이만큼")).toEqual([]);
+    expect(numbersIn("9000", "9천원")).toBe(true);
+    expect(numbersIn("8000", "9천원")).toBe(false);
+  });
+  it("알아들었다는 말 · 만들겠다는 말은 빼고 답만 남긴다", () => {
+    expect(dropEcho("국밥집의 신메뉴 순대국밥 포스터로 알아들었어요. 바로 만들어 드릴게요.")).toBe("");
+    expect(dropEcho("사진은 없어도 돼요. 가격은 9,000원으로 넣어 드릴게요.")).toBe("사진은 없어도 돼요.");
+  });
+});
 
 describe("빠진 것은 한 번에 묻는다 (한 줄이면 끝까지)", () => {
   it("'크리스마스 케이크 예약 포스터 만들어 줘' → 가격과 예약 마감만", () => {
@@ -73,5 +91,6 @@ describe("빠진 것은 한 번에 묻는다 (한 줄이면 끝까지)", () => {
 
   it("글 AI 가 답하지 못해도 가격 · 날짜는 읽는다", () => {
     expect(readByRule("38,000원이고 12월 20일까지요")).toMatchObject({ price: "38000", date: "12월 20일" });
+    expect(readByRule("9천원, 온기국밥")).toMatchObject({ price: "9000" });
   });
 });

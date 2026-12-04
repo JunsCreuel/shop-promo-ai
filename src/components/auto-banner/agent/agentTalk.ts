@@ -3,7 +3,7 @@ import { OPEN_INDUSTRIES } from "../situations";
 import { CARDS_OPEN, COUPON_OPEN, MENU_OPEN } from "../productRules";
 import { CHAT_GOODS, type ChatGood } from "./goods";
 import { FIRST_PRICE, SHOWN_PRICE_ITEMS } from "@/lib/credits/plans";
-import { numbersIn, wordIn } from "./understandCheck";
+import { numbersIn, spokenAmounts, wordIn } from "./understandCheck";
 
 /**
  * 만들기 대화 에이전트 1단계 (2026-12-02 대표 "문답이라는 게 에이전트와 사용자 간의 소통이 가능해야 한다" → "1단계부터 진행해").
@@ -100,10 +100,22 @@ export function checkReply(reply: string, ownerTexts: readonly string[], facts: 
   const r = toHaeyo(reply.replace(/\s+/g, " ").trim());
   if (!r || r.length > REPLY_MAX) return "";
   if (/\bAI\b|인공지능|챗봇|GPT|Claude|클로드/i.test(r)) return "";
-  const have = new Set(squash([...ownerTexts, facts].join(" ")).match(/\d+/g) ?? []);
+  const have = new Set([...(squash([...ownerTexts, facts].join(" ")).match(/\d+/g) ?? []), ...spokenAmounts(ownerTexts.join(" / "))]);
   const nums = squash(r).match(/\d+/g) ?? [];
   if (!nums.every((n) => have.has(n))) return "";
   return r;
+}
+
+/**
+ * 주문 말의 답에서 되풀이하는 문장을 뺀다 (2026-12-04 운영 시험: "… 포스터로 알아들었어요. 바로 만들어 드릴게요." 바로 아래에서 가격을 물음).
+ * 알아들은 값은 화면이 줄 · 카드로 보여 주고, 빠진 것은 화면이 묻는다. 손님이 물은 말의 답 · 추천만 남긴다.
+ */
+const ECHO = /알아들었|하셨네요|주셨네요|주셨어요|맞춰\s*(드릴|둘|두|넣)|넣어\s*(드릴|둘|뒀|두었)|만들어\s*드릴게요|적어\s*주시면|알려\s*주시면|확인했어요|확인했네요/;
+export function dropEcho(reply: string): string {
+  return (reply.match(/[^.!?]+[.!?]*/g) ?? [])
+    .map((x) => x.trim())
+    .filter((x) => x && !ECHO.test(x))
+    .join(" ");
 }
 
 /**

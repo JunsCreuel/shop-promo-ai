@@ -69,9 +69,20 @@ export function candidateTable(industry: IndustryId | ""): string {
 }
 
 const squash = (s: string) => s.replace(/\s+/g, "");
+const KO_NUM: Readonly<Record<string, number>> = { 일: 1, 이: 2, 삼: 3, 사: 4, 오: 5, 육: 6, 칠: 7, 팔: 8, 구: 9 };
+/** 말로 적은 금액 → 숫자 ("9천원" · "3만 8천원" · "만오천원" → 9000 · 38000 · 15000). 2026-12-04 운영 시험: "9천원, 온기국밥"의 가격이 빠졌음 */
+export function spokenAmounts(text: string): string[] {
+  const re = /(?:(\d+(?:\.\d+)?|[일이삼사오육칠팔구])?\s*(만)\s*)?(?:(\d+(?:\.\d+)?|[일이삼사오육칠팔구])?\s*(천)\s*)?(?:(\d+(?:\.\d+)?|[일이삼사오육칠팔구])?\s*(백)\s*)?(\d{1,4})?\s*(원)?/g;
+  const num = (v: string | undefined) => (v === undefined ? 1 : (KO_NUM[v] ?? Number(v)));
+  return Array.from(text.matchAll(re)).flatMap((m) => {
+    if (!(m[2] || m[4] || m[6]) || !(m[8] || /\d/.test(m[0]))) return [];
+    const sum = (m[2] ? num(m[1]) * 10000 : 0) + (m[4] ? num(m[3]) * 1000 : 0) + (m[6] ? num(m[5]) * 100 : 0) + Number(m[7] ?? 0);
+    return [String(Math.round(sum))];
+  });
+}
 /** 값 속 숫자가 모두 사장님 글에 있나 (가격 · 날짜 · 할인율을 지어내면 버림) */
 export function numbersIn(value: string, text: string): boolean {
-  const have = new Set(text.replace(/,/g, "").match(/\d+/g) ?? []);
+  const have = new Set([...(text.replace(/,/g, "").match(/\d+/g) ?? []), ...spokenAmounts(text)]);
   return (value.replace(/,/g, "").match(/\d+/g) ?? []).every((n) => have.has(n));
 }
 /** 이름 · 낱말이 사장님 글에 그대로 있나 (띄어쓰기는 무시) */

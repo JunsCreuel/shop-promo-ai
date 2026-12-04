@@ -1,4 +1,4 @@
-import type { Understood } from "./understandCheck";
+import { spokenAmounts, type Understood } from "./understandCheck";
 import { normalizeAnswer, type AutoPlan } from "./autoFill";
 import { turnFilled, type ChatState, type Turn } from "./chatFlow";
 import { carryFrom } from "./carryOver";
@@ -65,7 +65,9 @@ export const exampleTogether = (needs: readonly Need[]): string => `예) ${needs
 /** 글 AI 가 답하지 못했을 때: 글에서 가격 · 날짜 · 할인 · 인원만 규칙으로 (지어 넣지 않음) */
 export function readByRule(text: string): Understood {
   const c = carryFrom(undefined, text);
-  return { ...(c.price ? { price: c.price } : {}), ...(c.date ? { date: c.date } : {}), ...(c.benefit ? { benefit: c.benefit } : {}), ...(c.people ? { people: c.people } : {}) };
+  const said = spokenAmounts(text);
+  const price = c.price ?? (said.length === 1 ? said[0] : undefined);
+  return { ...(price ? { price } : {}), ...(c.date ? { date: c.date } : {}), ...(c.benefit ? { benefit: c.benefit } : {}), ...(c.people ? { people: c.people } : {}) };
 }
 
 /** 한 번 묶어 물은 뒤에는 비어 있어도 다시 묻지 않는 차례 */
