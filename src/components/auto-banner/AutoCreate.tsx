@@ -54,6 +54,7 @@ import type { Layer } from "../banner-editor/templates";
 import type { ShopProfile } from "@/lib/profile/types";
 import { tasteLooks } from "@/lib/taste/tasteLooks";
 import { EMPTY_TASTE, type ShopTaste } from "@/lib/taste/tastes";
+import type { FirstOffer } from "./agent/firstOffer";
 import { onCredits } from "./aiClient";
 import { RecentWorks } from "@/components/layout/RecentWorks";
 import { useSaveFiles } from "@/components/ui/saveFiles";
@@ -164,7 +165,7 @@ function mergeShop(prev: ShopInput, p: Parsed): ShopInput {
 /** 크기는 하나만: 문장·AI 가 여러 개를 말해도 첫 번째만 쓴다 */
 const one = (sizes: string[] | undefined) => (sizes?.length ? sizes.slice(0, 1) : undefined);
 
-export default function AutoCreate({ initialName = "", initialIndustry = "", personal = false, initialCredits, initialDesignId, initialShop, initialTaste = EMPTY_TASTE, owner = "", resumeDraft = false }: { initialName?: string; initialIndustry?: string; personal?: boolean; initialCredits?: CreditStatus | null; initialDesignId?: string | null; initialShop?: ShopProfile; /** 기억한 디자인 취향 */ initialTaste?: ShopTaste; /** 로그인한 계정 (3단계 이어서 하기를 계정별로, P-008 R2) */ owner?: string; /** 내 디자인·메뉴의 "이어서 만들기"로 옴 (?draft=1, P-013 ②) */ resumeDraft?: boolean }) {
+export default function AutoCreate({ initialName = "", initialIndustry = "", personal = false, initialCredits, initialDesignId, initialShop, initialTaste = EMPTY_TASTE, initialOffer = null, owner = "", resumeDraft = false }: { initialName?: string; initialIndustry?: string; personal?: boolean; initialCredits?: CreditStatus | null; initialDesignId?: string | null; initialShop?: ShopProfile; /** 기억한 디자인 취향 */ initialTaste?: ShopTaste; /** PROMO 가 먼저 권하는 홍보물 */ initialOffer?: FirstOffer | null; /** 로그인한 계정 (3단계 이어서 하기를 계정별로, P-008 R2) */ owner?: string; /** 내 디자인·메뉴의 "이어서 만들기"로 옴 (?draft=1, P-013 ②) */ resumeDraft?: boolean }) {
   const router = useRouter();
   // 첫 화면에서 넘어온 입력 (새로고침하면 없음)
   const [handoff] = useState(() => peekPrompt());
@@ -1266,6 +1267,7 @@ export default function AutoCreate({ initialName = "", initialIndustry = "", per
             brief={brief}
             onBrief={(patch) => setBrief((x) => ({ ...x, ...patch }))}
             taste={taste}
+            offer={initialOffer}
             onTaste={setTaste}
             purpose={opt.purpose}
             onPurpose={(v) => {

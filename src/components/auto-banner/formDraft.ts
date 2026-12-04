@@ -32,6 +32,23 @@ function device(): Storage | null {
   }
 }
 
+const OFFER_KEY = "promo:first-offer";
+/** 먼저 제안에 답한 지 7일이 안 됐나 (agent/firstOffer.ts) */
+export function offerHidden(now = Date.now()): boolean {
+  try {
+    return now - Number(device()?.getItem(OFFER_KEY) ?? 0) < ORDER_DRAFT_MS;
+  } catch {
+    return false;
+  }
+}
+export function hideOffer(now = Date.now()): void {
+  try {
+    device()?.setItem(OFFER_KEY, String(now));
+  } catch {
+    // 보관함이 막혀 있으면 이번 화면에서만 닫힌다
+  }
+}
+
 function pack(d: DraftInput): FormDraft {
   return { v: 1, shop: { ...d.shop, photo: null }, brief: d.brief, mode: d.mode, size: d.size, purpose: d.purpose };
 }

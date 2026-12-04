@@ -16,6 +16,8 @@ import { CHAT_GOODS, PERSONAL_GOODS, STARTER_GOODS, goodLabel, goodThumb, type C
 import { TasteList } from "@/components/profile/TasteList";
 import { likedLook, tasteRows } from "@/lib/taste/tasteLooks";
 import type { ShopTaste } from "@/lib/taste/tastes";
+import { offerHidden, hideOffer } from "../formDraft";
+import type { FirstOffer } from "./firstOffer";
 import { GoodsPreview, GoodsRow, type RowGood } from "./GoodsRow";
 import { DESIGN_PANEL_ID, flashPanel, wideScreen } from "./DesignPanel";
 import { DesignGallery, type Suggestion } from "./DesignGallery";
@@ -63,6 +65,8 @@ type Props = {
   /** 기억한 디자인 취향 (만들 내용 카드에 보이고 지울 수 있음, 2026-12-04) */
   taste: ShopTaste;
   onTaste: (t: ShopTaste) => void;
+  /** PROMO 가 먼저 권하는 홍보물 (첫 화면, firstOffer.ts) */
+  offer?: FirstOffer | null;
   docs: string[];
   onDocs: (files: FileList | null) => void;
   onRemoveDoc: (i: number) => void;
@@ -100,7 +104,7 @@ type Joint = { at: TurnId; ask: string; owner: string; reply: string };
 /** 답 검사에서 떨어졌을 때 (질문 · 잡담에 아무 말 없이 넘어가지 않게) */
 const TALK_FALLBACK: Record<Exclude<TalkKind, "order">, string> = { question: "그건 정확히 말씀드리기 어려워요.", chat: "네, 말씀 들었어요." };
 
-type AutoState = { on: boolean; ok: boolean; answers: Record<string, string>; facts?: Facts; request?: string };
+type AutoState = { on: boolean; ok: boolean; answers: Record<string, string>; facts?: Facts; request?: string; /** 먼저 권한 홍보의 글 틀 */ line?: string };
 const AUTO_OFF: AutoState = { on: false, ok: false, answers: {} };
 
 /** 아이콘 줄은 칸이 좁아 짧은 이름 (목록 · 칩은 원래 이름). ROW_SHORT = 휴대폰 칸 한 줄 (2026-11-28 팀장 "글자가 줄바꿈돼요") */
@@ -168,13 +172,15 @@ export function CreateChat(p: Props) {
   const [byOwner, setByOwner] = useState<ReadonlySet<TurnId>>(() => new Set());
   // 한 줄이면 끝까지 (2026-12-04 대표 "요런 에이전트 느낌"): 빠진 것을 한 번에 묻고 받은 답 (together.ts)
   const [joint, setJoint] = useState<Joint | null>(null);
+  // 먼저 제안 (2026-12-04 대표 "3번도 진행해"): 답하면 이 기기에서 7일 동안 다시 권하지 않는다
+  const [offer, setOfferCard] = useState(() => (offerHidden() ? null : (p.offer ?? null)));
 
   const sit = situationById(p.brief.situation);
   // 웹배너 문답 (P-028 C, 2026-12-01 대표 "업종 대신 이벤트 종류"): 업종 · 홍보 대신 올릴 곳 · 파는 상품 · 이벤트 · 혜택 · 기간 · 조건 (webFlow.ts)
   const web = isWebGoods(p.size);
   const place = p.brief.extra[WEB_KEYS.place];
   // 예시 줄이 없는 홍보는 홍보 이름 대신 손님 글(부탁 말을 뺀 것)을 넣을 글로 (P-029 A 후속 3)
-  const plan = !web && auto.on && sit ? autoPlan(sit.id, sit.label, p.brief.industry || sit.industry, formFor(sit, p.brief.industry || sit.industry), auto.request ? requestBody(auto.request, p.shop.name) : "") : null;
+  const plan = !web && auto.on && sit ? autoPlan(sit.id, sit.label, p.brief.industry || sit.industry, formFor(sit, p.brief.industry || sit.industry), auto.request ? requestBody(auto.request, p.shop.name) : "", auto.line) : null;
   // 말풍선을 눌러 고치는 동안은 그 질문이 먼저 (P-029 A 4: 빈칸 묻기 · "이렇게 넣을까요?"가 가려 말풍선이 안 열렸음)
   // 부탁 글("… 포스터 만들어 줘")은 "이렇게 넣을까요?"를 거치지 않고 빠진 것만 묻는다 — 들어갈 글은 확인 카드에 보인다
   const autoPropose = plan !== null && !auto.ok && editing === null;
@@ -919,6 +925,22 @@ export function CreateChat(p: Props) {
   const startSamples = p.brief.industry
     ? samplePool.slice(0, 8)
     : Array.from({ length: 8 }, (_, i) => byIndustry[i % 3][Math.floor(i / 3)]).filter((c): c is GalleryCard => Boolean(c));
+  /** 먼저 제안을 받음: 그 홍보를 부탁한 것과 같은 길 (빠진 것만 묻고 확인 카드로) */
+  function takeOffer(o: FirstOffer) {
+    const x = situationById(o.situation);
+    if (!x) return;
+    closeOffer();
+    p.onBrief({ industry: o.industry, situation: x.id });
+    p.onPurpose(x.purpose);
+    pickGoods("a2");
+    setAuto({ on: true, ok: true, answers: {}, request: `${o.what} 포스터`, line: o.line, facts: o.menu ? { menuName: o.menu } : {} });
+    skip("content");
+    done();
+  }
+  function closeOffer() {
+    hideOffer();
+    setOfferCard(null);
+  }
   function startFrom(card: GalleryCard) {
     const x = situationById(card.situation);
     if (!x || !card.look) return;
@@ -1186,6 +1208,19 @@ export function CreateChat(p: Props) {
           {p.head}
           <section ref={curRef} key="start" className="pt-4 sm:pt-10" aria-live="polite">
             {toggle}
+            {offer && !p.personal && !web && (
+              <div className="mb-8 rounded-card border border-line-soft bg-white p-4" role="status">
+                <p className="break-keep text-base font-semibold text-ink">{offer.ask}</p>
+                <div className="mt-3 flex gap-2">
+                  <button type="button" onClick={() => takeOffer(offer)} className="press h-11 flex-1 rounded-btn bg-ink px-4 text-base font-semibold text-white sm:flex-none">
+                    포스터 만들기
+                  </button>
+                  <button type="button" onClick={closeOffer} className="press h-11 rounded-btn px-4 text-base font-semibold text-body hover:text-ink">
+                    아니요
+                  </button>
+                </div>
+              </div>
+            )}
             <h2 className="text-center font-display text-2xl font-bold leading-snug text-ink xl:text-3xl">{askOf(cur, state)}</h2>
             <div className="mt-6 sm:mt-8">{composer}</div>
             <div className="mt-8">

@@ -1,6 +1,6 @@
 import type { IndustryId } from "../brief";
 import type { SituationForm } from "../situations";
-import { exampleMenuOf, fillOf } from "../situationExamples";
+import { exampleMenuOf, fillOf, parseLine } from "../situationExamples";
 
 /**
  * "알아서 정해 주세요" 길 (P-023, 2026-11-29 대표 "이것도 모르겠고 그냥 너가 알아서 만들어줘라고 하면 넣을 내용을 스스로 판단해서 … 사용자에게 역으로 물어보는 항목도 있어야 해").
@@ -39,9 +39,10 @@ function saidOnly(text: string, own: string): string {
 
 /** 그 상황의 틀 · 물을 것. 예시 줄이 없는 상황(배달·포장 안내 등)은 홍보 이름 한 줄 + 혜택만 */
 /** own = 손님이 쓴 글 (부탁 말을 뺀 것) — 예시 줄이 없는 홍보는 홍보 이름 대신 이 글을 넣을 글로 (P-029 A 후속 3: 넣을 글이 "메뉴판·가격표" 그대로였음) */
-export function autoPlan(situationId: string, label: string, industry: IndustryId | "", form: SituationForm, own = ""): AutoPlan {
-  const { text: line, words } = fillOf(situationId);
-  const text = saidOnly(line, own);
+/** offered = PROMO 가 먼저 권한 홍보의 글 틀 (손님이 그 말을 보고 눌렀으므로 "봄 한정" 같은 말을 빼지 않는다, firstOffer.ts) */
+export function autoPlan(situationId: string, label: string, industry: IndustryId | "", form: SituationForm, own = "", offered = ""): AutoPlan {
+  const { text: line, words } = offered ? parseLine(offered) : fillOf(situationId);
+  const text = offered ? line : saidOnly(line, own);
   const parts: AutoPart[] = [];
   const asks: AutoAsk[] = [];
   const item = industry === "fitness" ? "수업" : situationId.endsWith("-goods") ? "상품" : "메뉴";
@@ -56,7 +57,7 @@ export function autoPlan(situationId: string, label: string, industry: IndustryI
     const next = rest.trim().split(/\s+/)[0] ?? "";
     const unit = UNIT.exec(w)?.[1] ?? "";
     const ask =
-      kind === "price" ? "가격은 얼마인가요?" : kind === "date" ? (/^오픈/.test(next) ? "언제 여나요?" : /^휴무/.test(next) ? "언제 쉬나요?" : "날짜는 언제인가요?") : kind === "percent" ? "몇 % 할인인가요?" : kind === "people" ? "몇 명까지인가요?" : kind === "count" ? `몇 ${unit}${NEXT_OK.has(next) ? ` ${next}` : ""}인가요?` : `어떤 ${item}인가요?`;
+      kind === "price" ? "가격은 얼마인가요?" : kind === "date" ? (/^오픈/.test(next) ? "언제 여나요?" : /^휴무/.test(next) ? "언제 쉬나요?" : "날짜는 언제인가요?") : kind === "percent" ? "몇 % 할인인가요?" : kind === "people" ? "몇 명까지인가요?" : kind === "count" ? `${unit === "일" ? "며칠" : `몇 ${unit}`}${NEXT_OK.has(next) ? ` ${next}` : ""}인가요?` : `어떤 ${item}인가요?`;
     const blank = kind === "price" ? "가격" : kind === "date" ? "날짜" : kind === "percent" ? "할인" : kind === "people" ? "인원" : kind === "count" ? (unit === "개월" || unit === "일" ? "기간" : unit === "회" ? "횟수" : "개수") : `${item} 이름`;
     parts.push({ blank, ask });
     asks.push({ id: `w${i}`, kind, ask, placeholder: `예) ${w}` });

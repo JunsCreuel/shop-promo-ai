@@ -7,6 +7,7 @@ import type { SessionUser } from "@/lib/types";
 import { getCreditStatus } from "@/lib/credits/credits";
 import { getUser } from "@/lib/db/users";
 import { planCard } from "@/lib/credits/plans";
+import type { PastOrder } from "@/components/auto-banner/agent/firstOffer";
 import { hqUseStep } from "./hqUses";
 
 /**
@@ -163,6 +164,16 @@ export async function listDesigns(user: SessionUser): Promise<DesignSummary[]> {
   return visibleDesigns(rows)
     .map((r): DesignSummary => ({ id: r.id, title: r.title, sizeId: r.sizeId, mode: r.mode, thumb: r.thumb, updatedAt: r.updatedAt }))
     .sort((a, b) => b.updatedAt.localeCompare(a.updatedAt));
+}
+
+/** 지난 홍보물의 업종 · 홍보 종류 · 첫 메뉴 이름 (먼저 제안, agent/firstOffer.ts). 그림 · 주문 글은 읽지 않는다 */
+export async function pastOrders(uid: string): Promise<PastOrder[]> {
+  const snap = await db.collection(COL).where("uid", "==", uid).select("createdAt", "meta.full.industry", "meta.full.situation", "meta.full.items").limit(500).get();
+  const str = (v: unknown) => (typeof v === "string" ? v : "");
+  return snap.docs.map((d) => {
+    const m = (d.get("meta.full") ?? {}) as { industry?: unknown; situation?: unknown; items?: { name?: unknown }[] };
+    return { industry: str(m.industry), situation: str(m.situation), menu: str(m.items?.[0]?.name), at: str(d.get("createdAt")) };
+  });
 }
 
 /** 원본이 목록에 있는 사본은 숨긴다 (원본이 지워진 사본은 따로 한 장으로 보임) */

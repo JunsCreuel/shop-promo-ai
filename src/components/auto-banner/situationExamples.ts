@@ -45,7 +45,10 @@ const EXAMPLES: Readonly<Record<string, { line: string; menu?: readonly [string,
 
 /** 예시 한 줄 → 보이는 글(text)과 바꿀 낱말(words). 예시가 없는 상황이면 빈 글 */
 export function fillOf(id: string | undefined): { text: string; words: string[] } {
-  const raw = (id && EXAMPLES[id]?.line) || "";
+  return parseLine((id && EXAMPLES[id]?.line) || "");
+}
+/** "송년회 [20명]까지 예약 가능" 꼴의 한 줄 (먼저 제안의 글 틀도 같은 꼴, agent/firstOffer.ts) */
+export function parseLine(raw: string): { text: string; words: string[] } {
   return { text: raw.replace(/[[\]]/g, ""), words: Array.from(raw.matchAll(/\[([^\]]+)\]/g), (m) => m[1]) };
 }
 

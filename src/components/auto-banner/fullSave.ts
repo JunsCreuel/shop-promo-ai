@@ -56,6 +56,8 @@ type FullMeta = {
   /** 나머지 칸을 무료로 그릴 쿠폰과 그 기한 (쿠폰은 내 uid 에만 쓰여 저장해도 남이 못 씀) */
   ticket?: string;
   ticketUntil?: number;
+  /** 홍보 종류 (2026-12-04 먼저 제안: 이미 만든 홍보는 다시 권하지 않고, 작년 이맘때 것은 "작년처럼") */
+  situation?: string;
   /** 웹배너 올릴 곳 id (P-028 C): 서버가 그 크기로 늘린 그림이라 다시 열어도 결과 칸을 그 비율로 */
   place?: string;
 };
@@ -76,7 +78,7 @@ export function fullTitle(job: Pick<FullJob, "draft" | "situation" | "shopName">
 
 export function fullDesignPayload(job: FullJob, images: (string | null)[], thumb?: string): SavePayload {
   const pages = images.map((src) => ({ background: "#ffffff", layers: src ? [imageLayer(src, job.aspect)] : [] }));
-  const meta: FullMeta = { v: 1, looks: job.looks, aspect: job.aspect, draft: job.draft, industry: job.industry, industryEn: job.industryEn, subject: job.subject, bigWord: job.bigWord, watermark: job.watermark, shopName: job.shopName, ...(job.items?.length ? { items: job.items } : {}), ...(job.contact && (job.contact.phone || job.contact.address) ? { contact: job.contact } : {}), ...(job.edits?.some(Boolean) ? { edits: job.edits.map((e) => e ?? null) } : {}), ...(job.edited?.some(Boolean) ? { edited: job.edited.map((e) => e ?? null) } : {}), ...(job.drawn?.some(Boolean) ? { drawn: job.drawn.map((t) => t ?? null) } : {}), ...(job.sizes?.some((x) => x && Object.keys(x).length) ? { sizes: job.sizes.map((x) => x ?? null) } : {}), ...(job.merged?.some(Boolean) ? { merged: job.merged.map((x) => x ?? null) } : {}), ...(job.shown !== undefined && job.shown < job.looks.length ? { shown: job.shown } : {}), ...(job.ticket && job.ticketUntil ? { ticket: job.ticket, ticketUntil: job.ticketUntil } : {}), ...(job.place ? { place: job.place } : {}) };
+  const meta: FullMeta = { v: 1, looks: job.looks, aspect: job.aspect, draft: job.draft, industry: job.industry, industryEn: job.industryEn, subject: job.subject, bigWord: job.bigWord, watermark: job.watermark, shopName: job.shopName, ...(job.items?.length ? { items: job.items } : {}), ...(job.contact && (job.contact.phone || job.contact.address) ? { contact: job.contact } : {}), ...(job.edits?.some(Boolean) ? { edits: job.edits.map((e) => e ?? null) } : {}), ...(job.edited?.some(Boolean) ? { edited: job.edited.map((e) => e ?? null) } : {}), ...(job.drawn?.some(Boolean) ? { drawn: job.drawn.map((t) => t ?? null) } : {}), ...(job.sizes?.some((x) => x && Object.keys(x).length) ? { sizes: job.sizes.map((x) => x ?? null) } : {}), ...(job.merged?.some(Boolean) ? { merged: job.merged.map((x) => x ?? null) } : {}), ...(job.shown !== undefined && job.shown < job.looks.length ? { shown: job.shown } : {}), ...(job.ticket && job.ticketUntil ? { ticket: job.ticket, ticketUntil: job.ticketUntil } : {}), ...(job.place ? { place: job.place } : {}), ...(job.situation ? { situation: job.situation } : {}) };
   return { title: fullTitle(job), sizeId: job.sizeId, style: "", mode: FULL_MODE, background: "#ffffff", layers: pages[0]?.layers ?? [], pages, meta: { full: meta }, ...(thumb ? { thumb } : {}) };
 }
 
@@ -85,6 +87,7 @@ export function fullJobFromDesign(d: SavedDesign, now = Date.now()): { job: Omit
   const m = (d.meta as { full?: Partial<FullMeta> } | null | undefined)?.full;
   if (d.mode !== FULL_MODE || !m || !m.draft || !m.aspect || !(m.aspect in DRAFT_SIZES)) return null;
   const looks = (m.looks ?? []).filter(isCustomerLook);
+  const sit = situationById(m.situation);
   const pages = d.pages?.length ? d.pages : [{ background: d.background, layers: d.layers }];
   const saved = pages.map((p) => {
     const l = p.layers[0] as { src?: unknown } | undefined;
@@ -103,6 +106,8 @@ export function fullJobFromDesign(d: SavedDesign, now = Date.now()): { job: Omit
       aspect: m.aspect,
       // 아는 올릴 곳만 (다른 값이면 예전처럼 job.aspect 칸)
       ...(typeof m.place === "string" && webPlaceById(m.place) ? { place: m.place } : {}),
+      // 홍보 종류도 되살린다 (다시 저장할 때 사라지지 않게). 사람 소개는 사진을 저장하지 않아 빼 둔다 — 넣으면 서버가 사진이 없다고 수정을 거절함
+      ...(sit && !sit.photoRequired ? { situation: sit.id } : {}),
       looks: looks.length ? looks : ["studio", "free", "now", "real"].slice(0, saved.length) as CustomerLook[],
       industry: m.industry ?? "",
       industryEn: m.industryEn ?? "",
