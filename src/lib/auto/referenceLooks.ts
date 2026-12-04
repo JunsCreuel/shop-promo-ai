@@ -75,7 +75,7 @@ export function estWords(look: string, situation: string | undefined, texts: rea
 const DESIGNS: Record<ResearchLook, (c: Ctx) => string[]> = {
   /** E1 인물 + 가격 카드 (21장) */
   estcard: (c) => [
-    `Technique: campaign model above a price card. ${wide(c.aspect) ? "The left 55%" : "The upper 55%"} is the campaign photograph on a plain backdrop in the main color: the model on the right, from the top of her hair to her upper body, turned slightly toward the headline, sleek low bun, fine white knit top, fingertips lightly touching her cheek. On her left, on the empty backdrop, the headline in white, extra-bold, broken into two or three short lines; the shop name or the small label light above it; the period, if given, below it in one small pill in the darkest tone of the main color.`,
+    `Technique: campaign model above a price card. ${wide(c.aspect) ? "The left 55%" : "The upper 55%"} is the campaign photograph on a plain backdrop in the main color: the model on the right, from the top of her hair to her upper body, turned slightly toward the headline, sleek low bun, fine white knit top, fingertips lightly touching her cheek. On her left, on the empty backdrop, the headline in white, extra-bold, broken into two or three short lines; the shop name or the small label light above it; the date line, if given, below it in one small pill in the darkest tone of the main color. The main color continues behind the card down to the bottom edge of the poster.`,
     `${wide(c.aspect) ? "On the right" : "In the lower part"}, overlapping the bottom edge of the photograph, one large white card with rounded corners and generous inner margins.`,
     estRows(c, "The card holds one row per item with thin hairlines between rows, the name bold on the left in near-black, the price on the right, larger, extra-bold, in the darkest tone of the main color", "The card holds the offer: the treatment name in bold, and its price or discount in extra-bold numerals several times larger in the darkest tone of the main color; the remaining short lines small below a hairline."),
     EST_FOOTER,
@@ -89,14 +89,14 @@ const DESIGNS: Record<ResearchLook, (c: Ctx) => string[]> = {
       ? `Over the lower 45%, centered and never over the face: the English title ${c.q(c.word)} in white in an elegant high-contrast serif, spelled exactly; its last two words large on one line, and any words before them in a lighter italic of the same serif just above, slightly overlapping. Directly under it the Korean headline in white bold gothic, at least half the height of the English letters.`
       : "Over the lower 45%, centered and never over the face: the Korean headline in white, extra-bold and very large.",
     estRows(c, "At the bottom a row of equal translucent frosted boxes with thin light borders, one per item (at most three in a row), the name small above and the price bold and larger below it, in white", "At the bottom the price or offer in large extra-bold white numerals inside one translucent frosted box with a thin light border; the other short lines small and light on one line under it."),
-    "The shop name small and light in the top right corner or on the last line.",
+    "The shop name once, small and light, alone in the top right corner.",
     EST_MODEL,
     ...EST_COMMON,
   ],
   /** E3 인물 가격표 (24장) */
   estprice: (c) => [
     `Technique: editorial price list. ${wide(c.aspect) ? "The right 35%" : "The right 38%"} of the poster, from the top edge to the bottom edge and running off the right edge, is one sharp campaign close-up: half of the model's face, one eye open, full natural lips, a loose strand of hair, warm glowing skin. The rest is a plain, very light tint of the main color, with a straight clean edge between the two.`,
-    c.word ? `Top left: the English title ${c.q(c.word)} in an elegant high-contrast serif in the darkest tone of the main color, very large, its second word in italic, spelled exactly; right under it the Korean headline in bold gothic.` : "Top left: the Korean headline, extra-bold and very large, in the darkest tone of the main color.",
+    c.word ? `Top left: the English title ${c.q(c.word)} in an elegant, upright high-contrast serif in the darkest tone of the main color, very large, spelled exactly, letters only; right under it the Korean headline in bold gothic.` : "Top left: the Korean headline, extra-bold and very large, in the darkest tone of the main color.",
     estRows(c, "Below, filling the rest of the column evenly, the price list, one row per item with thin hairlines between rows, the name bold on the left, the price extra-bold and larger, aligned right in the darkest tone of the main color", "Below, filling the rest of the column evenly, the info lines, one per row with thin hairlines between rows, any price extra-bold and larger, aligned right."),
     "Conditions and small notes come last, small and light.",
     EST_FOOTER,
@@ -105,16 +105,17 @@ const DESIGNS: Record<ResearchLook, (c: Ctx) => string[]> = {
   ],
   /** E4 정물 한 컷 (21장) */
   eststill: (c) => [
-    "Technique: luxury still life. ONE full-bleed product-campaign photograph in the main color covers the poster from edge to edge, with no frame, card or inset picture: a few beautiful things in tones of that same color, large in the lower half and partly cropped by the bottom edge, such as a glossy swoosh of cream on glass, clear water drops, a satin ribbon tied into a soft bow (for a gift, an anniversary or a holiday), a folded towel with one fresh flower. Two or three things at most, unlabeled, lit by a low side light with crisp highlights and long soft shadows. No people, no bottles or jars with labels.",
-    "The upper half is the photograph's own clean backdrop and carries the type, left-aligned: the small label light, under it the headline in white (or in the darkest tone on a pale backdrop), extra-bold and very large in two short lines, then the period in one small pill.",
-    estRows(c, "Under it, a compact list, the name light and the price extra-bold beside it", "The price or discount, if given, stands alone in extra-bold numerals almost as large as the headline, on the empty backdrop above the still life, never on the objects."),
+    // 위는 글, 아래는 물건으로 나누면 세 번 다 사진이 상자로 잘림 → 위에서 내려다본 한 장의 천 위에
+    "Technique: luxury flat lay, seen from directly above. ONE continuous surface of smooth satin or matte stone in the main color fills the entire poster, up to all four edges, in one single photograph: never a horizontal split, color panel, frame, card or inset picture. A few beautiful things in tones of that same color lie along the right and bottom edges, large and partly cropped by them, such as a wide satin ribbon tied into a soft bow (for a gift, an anniversary or a holiday), a glossy swoosh of cream, a folded towel with one fresh flower. Two things at most, unlabeled, in low side light with crisp highlights and long soft shadows that fall across the empty surface. No people, no bottles or jars with labels.",
+    "The type lies directly on the empty part of that surface, left-aligned from the upper left: the small label light, under it the headline in white (or in the darkest tone on a pale surface), extra-bold and very large in two short lines, then the date line in one small pill.",
+    estRows(c, "Under it, a compact list, the name light and the price extra-bold beside it", "The price or discount, if given, stands alone in extra-bold numerals almost as large as the headline, on the empty surface below the date line, never on the objects; an original price small above it."),
     "The shop name small on the last line.",
     ...EST_COMMON,
   ],
   /** E5 관리 장면 (18장) */
   estcare: (c) => [
     "Technique: treatment scene. ONE warm, golden campaign photograph fills the whole poster: the client lying relaxed with closed eyes and a faint smile, her hair wrapped in a white towel, while the therapist's two bare, well-groomed hands cup her cheeks (massage the scalp for a head or scalp treatment, rest on the covered shoulders and upper back for a body treatment, as the texts say). Skin glows with a little oil, low lamp light, deep amber and brown shadows. Exactly one client and one pair of hands, anatomically correct, the therapist's face out of frame.",
-    "The scene sits in the lower 60%; the upper 40% falls naturally into deep warm shadow and carries the type, centered: the small label light, the headline in ivory, extra-bold and very large, the period in one thin outlined pill.",
+    "The scene sits in the lower 60%; the upper 40% falls naturally into deep warm shadow and carries the type, centered: the small label light, the headline in ivory, extra-bold and very large, with nothing drawn around it, and the date line small and light under it. The client is covered by a white towel up to the collarbone.",
     estRows(c, "Across the lowest part, over a soft dark fade, slim rows with thin hairlines between them, one per item, the name on the left and the price on the right, larger and extra-bold, all in ivory", "Across the lowest part, over a soft dark fade, the price or offer in large extra-bold ivory numerals, the remaining short lines small and light beside or under it."),
     EST_FOOTER,
     ...EST_COMMON,
