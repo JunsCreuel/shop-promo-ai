@@ -196,11 +196,11 @@ function treatmentText(look: MedLook, info: readonly string[], details: readonly
   const others = info.slice(Math.max(first, 0)).filter((t) => !inPair.has(t));
   return [
     "Only the treatment name is large. Everything else is small, quiet text like the body copy of a magazine page, never a second headline: no line of it is wider than half of the poster or taller than a seventh of the headline's letters. There is clear empty space between the headline and the small text.",
-    lead ? `${q(lead)} is the body copy: thin weight, small, in two short rows with open line spacing, well apart from the headline, with one short thin line above it.` : "",
+    lead ? `${q(lead)} is the body copy: thin weight, small, in two short rows with open line spacing, ${look === "medmodel" ? "in the lower left, far below the headline" : "under the headline and well apart from it"}, with one short thin line above it.` : "",
     details.length
       ? `Then come ${details.length} items. Each item is two rows: its name small and bold, and directly under the name its description in one single row, thin and a little smaller: ${details.map(([a, b]) => `name ${q(a)}, description ${q(b)}`).join("; ")}. ${DETAIL_PLACE[look] ?? DETAIL_LIST} The name is about 2.4% and the description about 1.8% of the poster's height, crisp and readable.`
       : "",
-    others.length ? `${others.map(q).join(", ")}: the same small thin text, one per row, after ${details.length ? "the items" : "the body copy"}.` : "",
+    others.length ? `${others.map(q).join(", ")}: the same small thin text in exactly the size of ${details.length ? "the descriptions" : "the body copy"}, one per row, after ${details.length ? "the items" : "the body copy"}.` : "",
   ];
 }
 
