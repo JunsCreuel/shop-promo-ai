@@ -223,9 +223,9 @@ describe("이번 달 추천", () => {
 
 // 2026-12-04 대표: 병원 업종 · 개원 · 건강검진 · 예방접종 열림
 describe("병원 열림", () => {
-  it("질환·증상 안내만 닫혀 있다", () => {
+  it("질환·증상 안내와 오시는 길·주차 안내만 닫혀 있다", () => {
     expect(CLOSED_INDUSTRIES.has("clinic")).toBe(false);
-    expect(situationsFor("clinic").map((s) => s.id).sort()).toEqual(["clinic-checkup", "clinic-holiday", "clinic-hours", "clinic-open", "clinic-parking", "clinic-staff", "clinic-treatment", "clinic-vaccine"]);
+    expect(situationsFor("clinic").map((s) => s.id).sort()).toEqual(["clinic-checkup", "clinic-holiday", "clinic-hours", "clinic-open", "clinic-staff", "clinic-treatment", "clinic-vaccine"]);
   });
   // 2026-12-04 대표 "병원 마케팅 담당자라 생각하고"
   it("시술·진료 홍보: 시술 이름이 머리글, 부위는 세 줄까지, 부작용 안내는 꼭 들어간다", () => {

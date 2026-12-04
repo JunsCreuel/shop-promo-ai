@@ -207,7 +207,7 @@ export const SITUATIONS: readonly Situation[] = (Object.keys(TABLE) as IndustryI
  * 병원: 개원 · 건강검진 · 예방접종은 2026-12-04 대표 "2번 진행해"로 엶 (예전 2026-11-22 결정은 진료 시간·휴진·의료진·오시는 길만). 질환·증상 안내는 효과 문구 위험이라 닫음.
  * 오시는 길·주차 안내는 2026-12-04 대표 "병원에서 주차안내를 위해 포스터를 돌릴까"로 닫음 (시술·진료 홍보를 엶).
  */
-export const CLOSED_SITUATIONS: ReadonlySet<string> = new Set(["clinic-condition"]);
+export const CLOSED_SITUATIONS: ReadonlySet<string> = new Set(["clinic-condition", "clinic-parking"]);
 /** 그 업종에서 손님이 고르는 상황 (닫은 상황 뺌) */
 export function situationsFor(industry: IndustryId | ""): Situation[] {
   return SITUATIONS.filter((s) => s.industry === (industry || "etc") && !CLOSED_SITUATIONS.has(s.id));

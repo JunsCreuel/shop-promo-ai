@@ -145,7 +145,8 @@ export const INDUSTRY_LOOK_REFS: Partial<Record<IndustryId, readonly CustomerLoo
   // 2026-11-29 P-021 견본 채우기 (대표 "디자인 목록 견본 그림 더 채우는 거 진행해줘", 관리자 시험 화면 · 업종 규칙 · 상황 · 한 번만, 가짜 가게 단단 피트니스): 풀 사진·컬러 블록 다시 · 부분 클로즈업 · 흑백 · 3단 (예전 필라테스 그림 자리)
   fitness: ["infopanel", "promolist", "promoband", "bleed", "block", "bodycrop", "mono", "triptych"],
   // 2026-12-04 병원 열림: 예전 병원 견본(일반 기법 9장)은 의료 디자인이 아니라 빼고, 사진이 주인공인 새 디자인 세트 견본만
-  clinic: ["mednotice", "medgrid", "medchart", "medmodel"],
+  // 같은 날 대표 "병원 마케팅 담당자라 생각하고 · 피부과에서 하는 관리를 홍보하기 위한 포스터": 시술 홍보 견본 넷이 먼저
+  clinic: ["medface", "medframe", "medchart", "medmodel", "mednotice", "medgrid"],
   academy: ["studio", "retro", "arch", "sticker", "annotate", "duotone", "pattern", "bleed", "block", "minimal"],
   store: ["studio", "retro", "arch", "sticker", "annotate", "duotone", "pattern", "bleed", "block"],
   // 2026-11-20 카페 시험 12장 중 9장 (스티커 배지 = 원 배지 아래 글자 뒤집힘 · 손글씨 메모 = 검사 탈락 · 미니멀 = 글 두 번 → 지시문 고친 뒤 다시)

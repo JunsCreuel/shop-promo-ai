@@ -69,8 +69,10 @@ export const POSTER_SITUATION: Readonly<Record<string, string>> = {
   "skin/estquiet": "skin-holiday", // 12월 휴무 안내
   "clinic/mednotice": "clinic-holiday", // 12월 휴진 안내
   "clinic/medgrid": "clinic-hours", // 겨울 진료 시간
-  "clinic/medchart": "clinic-parking", // 주차 안내
-  "clinic/medmodel": "clinic-checkup", // 건강검진 예약 접수
+  "clinic/medface": "clinic-treatment", // 피부과 초음파 리프팅
+  "clinic/medframe": "clinic-treatment", // 피부과 레이저 토닝
+  "clinic/medchart": "clinic-treatment", // 정형외과 무릎 관절 진료
+  "clinic/medmodel": "clinic-treatment", // 치과 임플란트
 };
 
 /**

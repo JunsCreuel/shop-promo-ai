@@ -140,7 +140,7 @@ const DESIGNS: Record<MedLook, (p: Parts) => string[]> = {
   ],
   medmodel: ({ c, o, k }) => [
     `Technique: health portrait. One real photograph fills the whole poster edge to edge: ${o}, from the chest up, very large in the middle, in front of a smooth clinical gradient in a clear, fresh tone of ${c} that becomes luminous around the person, in clean bright daylight. Real skin with pores and fine lines, single strands of hair, real fabric: never waxy, plastic or beauty-filtered. Toward the bottom the picture sinks softly into the deep tone of the same color.`,
-    "Fine white technical lines make it medical: a thin frame line with rounded corners a little inside the poster's edge, open where the person stands, and two fine concentric rings with a tiny plus sign over the person's chest.",
+    "Fine white technical lines make it medical: a thin frame line with rounded corners a little inside the poster's edge, open where the person stands, and two fine concentric rings behind the person's head. No line, ring or sign lies on the person.",
     `${k} stands in the upper part in extra-bold white letters that reach from the left margin to the right margin, behind the person: only the top of the hair passes in front of the lower edge of the letters, and every letter stays instantly readable. The face is completely free of letters and lines.`,
     "The information stands in the lower part in white, flush left: the most useful line large and bold, the others in regular weight, one per row, with a thin hairline between the first row and the rest.",
   ],
