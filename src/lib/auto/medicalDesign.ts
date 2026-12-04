@@ -180,7 +180,7 @@ const DETAIL_PLACE: Partial<Record<MedLook, string>> = {
   medframe: "The items form one column in the lower left, flush left, with wide gaps between them. No icons, boxes or cards: only type and space.",
 };
 const DETAIL_LIST =
-  "The items form one column in the lower left, flush left, with wide gaps between them. Left of each item stands one fine line icon of its subject: a single thin white stroke, no fill, no circle or tile behind it, all icons the same size and stroke, about as tall as the item's two rows.";
+  "The items form one column in the lower left, flush left, with wide gaps between them. Left of each item stands one fine line icon of the real thing it names (a dental crown is a tooth, never a king's crown): a single thin white stroke, no fill, no circle or tile behind it, all icons the same size and stroke, about as tall as the item's two rows.";
 
 /**
  * 시술 홍보의 작은 글 (2026-12-04 대표 "부가적인 설명부분이 너무 부제목처럼 · 레퍼런스집 다시 확인해서"):
