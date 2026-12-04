@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
 import { Textarea } from "@/components/ui/Textarea";
-import { saveFiles } from "@/components/ui/saveFiles";
+import { useSaveFiles } from "@/components/ui/saveFiles";
 import { cn } from "@/lib/utils/cn";
 import { PAGES_MAX, PHOTOS_MAX, usesItems, usesSub, type CardPage, type DeckStyle, type Item, type Part } from "./cardPage";
 import { drawCard, loadDeckFonts } from "./composePage";
@@ -76,6 +76,7 @@ export default function CardStudio({ initialTopic = "" }: { initialTopic?: strin
   const [fresh, setFresh] = useState(0); // 아직 보내지 않은 사진 수
   const [aspect, setAspect] = useState<Aspect>("4:5");
   const [picked, setPicked] = useState(0);
+  const saver = useSaveFiles();
   const [input, setInput] = useState(initialTopic);
   const [busy, setBusy] = useState<"" | "talk" | "photo" | "save">("");
   const [secs, setSecs] = useState(0);
@@ -202,7 +203,7 @@ export default function CardStudio({ initialTopic = "" }: { initialTopic?: strin
           return blob ? { blob, name: `카드뉴스-${String(i + 1).padStart(2, "0")}.jpg` } : null;
         }),
       );
-      await saveFiles(files.filter((f): f is { blob: Blob; name: string } => Boolean(f)));
+      await saver.save(files.filter((f): f is { blob: Blob; name: string } => Boolean(f)));
     } finally {
       setBusy("");
     }
@@ -262,6 +263,7 @@ export default function CardStudio({ initialTopic = "" }: { initialTopic?: strin
               다운로드
             </Button>
           </div>
+          {saver.retry && <div className="flex justify-end">{saver.retry}</div>}
           <ol className="-mx-5 flex snap-x scroll-px-5 gap-4 overflow-x-auto px-5 py-2 lg:-mx-8 lg:scroll-px-8 lg:px-8">
             {deck.pages.map((p, i) => (
               <li key={i} className="w-[72%] max-w-[320px] shrink-0 snap-start">
