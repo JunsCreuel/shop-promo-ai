@@ -1717,7 +1717,7 @@ export function CreateChat(p: Props) {
       )}
 
       {sheet === "goods" && (
-        <Sheet title="무엇을 만들까요?" onClose={() => setSheet(null)}>
+        <Sheet title="어떤 홍보물로 제작을 원하시나요?" onClose={() => setSheet(null)}>
           <ul className="space-y-2" role="group" aria-label="만들 것">
             {goodsList.map(({ g, name, spec }) => {
               const on = p.size === g.id || (g.id === "sns" && p.size === "sns45");

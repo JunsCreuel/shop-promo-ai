@@ -3,7 +3,7 @@ import type { IndustryId } from "../brief";
 import { OPEN_INDUSTRIES, isOpenIndustry } from "../situations";
 
 /**
- * 먼저 제안 (2026-12-04 대표 "3번도 진행해" — "크리스마스가 3주 남았어요. 작년처럼 케이크 예약 포스터를 만들까요?").
+ * 먼저 제안 (2026-12-04 대표 "3번도 진행해" — "크리스마스가 3주 남았어요. 작년처럼 케이크 예약 포스터 제작을 원하시나요?").
  * 만들기 첫 화면에서 PROMO 가 다가오는 날에 맞는 홍보물 하나를 먼저 권한다. 누르면 한 줄 부탁과 같은 길로 빠진 것만 묻는다.
  * 글 AI 없이 이 표로만. 다가오는 것이 없으면 권하지 않는다. 앱 밖으로 보내는 알림은 없다.
  */
@@ -130,7 +130,7 @@ export function firstOffer(known: string, past: readonly PastOrder[], now: Date)
   // "크리스마스가 … 크리스마스 케이크"처럼 같은 말을 되풀이하지 않게 ("봄 한정 메뉴"는 그대로)
   const short = o.what.startsWith(`${s.name} `) && !o.what.startsWith(`${s.name} 한정`) ? o.what.slice(s.name.length + 1) : o.what;
   return {
-    ask: `${withJosa(s.name, "이/가")} ${left(days)} 남았어요. ${before ? "작년처럼 " : ""}${short} 포스터를 만들까요?`,
+    ask: `${withJosa(s.name, "이/가")} ${left(days)} 남았어요. ${before ? "작년처럼 " : ""}${short} 포스터 제작을 원하시나요?`,
     what: o.what,
     industry,
     situation: o.situation,

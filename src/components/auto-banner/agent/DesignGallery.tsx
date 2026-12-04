@@ -128,7 +128,7 @@ export function DesignGallery({
         {suggestion && lastCard && (
           <div className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-2 rounded-card border border-line-soft bg-white px-4 py-3" role="status">
             <p className="min-w-0 flex-1 text-sm">
-              <span className="font-semibold text-ink">이 홍보로 만들까요?</span> <span className="text-muted">{cardTitle(lastCard)}</span>
+              <span className="font-semibold text-ink">이 홍보로 제작을 원하시나요?</span> <span className="text-muted">{cardTitle(lastCard)}</span>
             </p>
             <div className="flex gap-2">
               <Chip onClick={() => {

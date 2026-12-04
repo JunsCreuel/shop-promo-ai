@@ -82,7 +82,7 @@ export function PhotoFirst({ job, withPhotos = true, onDone, onPhotoState, submi
   if (step === "photo") {
     return (
       <section className="space-y-4" aria-live="polite">
-        <h2 className="text-lg font-bold text-ink">어떤 사진으로 만들까요?</h2>
+        <h2 className="text-lg font-bold text-ink">어떤 사진으로 제작을 원하시나요?</h2>
         <ul className="grid grid-cols-2 gap-3 sm:gap-4">
           {[0, 1].map((i) => (
             <li key={i}>

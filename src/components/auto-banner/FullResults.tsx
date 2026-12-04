@@ -724,7 +724,7 @@ export function FullResults({ job, saved, unlimited = false, talkHost = null, on
         (ready || chat.length > 0) &&
         createPortal(
           <>
-            <div className="px-6 pb-6">{thread || <p className="font-display text-xl font-bold leading-snug text-ink">수정할 부분이 있나요?</p>}</div>
+            <div className="px-6 pb-6">{thread || <p className="font-display text-xl font-bold leading-snug text-ink">수정을 원하시는 부분이 있나요?</p>}</div>
             <div className="sticky bottom-0 mt-auto flex border-t border-line-soft bg-white px-6 py-4">{composer}</div>
           </>,
           talkHost,

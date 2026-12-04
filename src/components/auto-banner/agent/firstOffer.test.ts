@@ -8,9 +8,9 @@ const order = (p: Partial<PastOrder>): PastOrder => ({ industry: "cafe", situati
 
 describe("먼저 제안 (firstOffer)", () => {
   it("다가오는 날에 맞는 홍보 하나를 업종마다 권한다", () => {
-    expect(firstOffer("cafe", [], at("2026-12-04"))?.ask).toBe("크리스마스가 3주 남았어요. 케이크 예약 포스터를 만들까요?");
-    expect(firstOffer("food", [], at("2026-12-04"))?.ask).toBe("올해가 27일 남았어요. 송년회 예약 포스터를 만들까요?");
-    expect(firstOffer("fitness", [], at("2026-12-04"))?.ask).toBe("새해가 4주 남았어요. 회원권 할인 포스터를 만들까요?");
+    expect(firstOffer("cafe", [], at("2026-12-04"))?.ask).toBe("크리스마스가 3주 남았어요. 케이크 예약 포스터 제작을 원하시나요?");
+    expect(firstOffer("food", [], at("2026-12-04"))?.ask).toBe("올해가 27일 남았어요. 송년회 예약 포스터 제작을 원하시나요?");
+    expect(firstOffer("fitness", [], at("2026-12-04"))?.ask).toBe("새해가 4주 남았어요. 회원권 할인 포스터 제작을 원하시나요?");
   });
 
   it("업종을 모르면 마지막으로 만든 홍보물의 업종으로, 그것도 없거나 닫힌 업종이면 권하지 않는다", () => {
@@ -25,7 +25,7 @@ describe("먼저 제안 (firstOffer)", () => {
 
   it("작년 이맘때 만든 홍보면 작년처럼 · 그때 메뉴 이름 (다른 때 만든 예약 홍보는 아님)", () => {
     const last = order({ situation: "cafe-order", menu: "딸기 케이크", at: "2025-12-05T00:00:00.000Z" });
-    expect(firstOffer("cafe", [last], at("2026-12-04"))).toMatchObject({ ask: "크리스마스가 3주 남았어요. 작년처럼 케이크 예약 포스터를 만들까요?", menu: "딸기 케이크" });
+    expect(firstOffer("cafe", [last], at("2026-12-04"))).toMatchObject({ ask: "크리스마스가 3주 남았어요. 작년처럼 케이크 예약 포스터 제작을 원하시나요?", menu: "딸기 케이크" });
     expect(firstOffer("cafe", [{ ...last, at: "2026-02-03T00:00:00.000Z" }], at("2026-12-04"))?.ask).not.toContain("작년처럼");
   });
 
