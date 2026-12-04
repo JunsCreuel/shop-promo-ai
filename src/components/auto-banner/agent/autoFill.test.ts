@@ -17,18 +17,18 @@ describe("알아서 정해 주세요 (autoFill)", () => {
 
   it("틀은 우리 표 예시(이름꼴), 빈칸마다 사실을 묻는다 — 신메뉴: 메뉴 이름 · 가격 · 혜택(있으면)", () => {
     const p = plan("food-new");
-    expect(p.parts).toEqual(["신메뉴 ", { blank: "메뉴 이름", ask: "어떤 메뉴인가요?" }]);
+    expect(p.parts).toEqual(["신메뉴 ", { blank: "메뉴 이름", ask: "어떤 메뉴로 제작을 원하시나요?" }]);
     expect(p.asks.map((a) => [a.kind, a.ask, Boolean(a.optional)])).toEqual([
-      ["menu", "어떤 메뉴인가요?", false],
-      ["price", "가격은 얼마인가요?", false],
-      ["benefit", "혜택이 있나요?", true],
+      ["menu", "어떤 메뉴로 제작을 원하시나요?", false],
+      ["price", "가격은 어떻게 표기하길 원하시나요?", false],
+      ["benefit", "혜택 추가를 원하시나요?", true],
     ]);
   });
 
-  it("오픈 · 휴무 날짜는 '언제 여나요?' · '언제 쉬나요?'", () => {
-    expect(plan("food-open").asks[0].ask).toBe("언제 여나요?");
-    expect(plan("cafe-holiday").asks[0].ask).toBe("언제 쉬나요?");
-    expect(plan("cafe-stamp").asks.map((a) => a.ask)).toEqual(["몇 잔 적립인가요?", "몇 잔 무료인가요?"]);
+  it("오픈 · 휴무 날짜는 무슨 날짜인지 밝혀 묻는다", () => {
+    expect(plan("food-open").asks[0].ask).toBe("오픈 날짜는 어떻게 표기하길 원하시나요?");
+    expect(plan("cafe-holiday").asks[0].ask).toBe("휴무 날짜는 어떻게 표기하길 원하시나요?");
+    expect(plan("cafe-stamp").asks.map((a) => a.ask)).toEqual(["적립 개수는 어떻게 표기하길 원하시나요?", "무료 개수는 어떻게 표기하길 원하시나요?"]);
   });
 
   it("답으로만 채운다: 숫자만 적으면 단위를 붙이고, 메뉴 칸 · 혜택 칸도 같이", () => {

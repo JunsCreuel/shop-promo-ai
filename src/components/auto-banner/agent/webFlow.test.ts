@@ -20,10 +20,10 @@ describe("웹배너 차례", () => {
     expect(askOf({ id: "place" }, wrote)).toBe("게시 용도");
     const placed = { ...wrote, brief: { ...wrote.brief, extra: { webPlace: "delivery" } } };
     expect(at(placed)).toBe("item");
-    expect(askOf({ id: "item" }, placed)).toBe("어떤 상품을 파세요?");
+    expect(askOf({ id: "item" }, placed)).toBe("어떤 상품으로 제작을 원하시나요?");
     const item = { ...placed, brief: { ...placed.brief, extra: { ...placed.brief.extra, webItem: "여성 니트" } } };
     expect(at(item)).toBe("event");
-    expect(askOf({ id: "event" }, item)).toBe("어떤 이벤트인가요?");
+    expect(askOf({ id: "event" }, item)).toBe("어떤 이벤트로 제작을 원하시나요?");
   });
 
   it("가게 홍보 id 는 이벤트로 치지 않는다 (웹배너 이벤트 id 만)", () => {
@@ -35,7 +35,7 @@ describe("웹배너 차례", () => {
   it("알릴 내용에서 옮겨 둔 혜택 · 기간은 다시 묻지 않고, 조건 · 사진은 '따로 없어요'로 넘김", () => {
     const s: ChatState = { ...base, brief: { ...base.brief, content: "30% 할인 12월 1일~7일", situation: "web-sale", extra: { webPlace: "web", webItem: "니트" } }, offer: { benefit: "30% 할인", period: "12월 1일~7일" } };
     expect(at(s)).toBe("cond");
-    expect(askOf({ id: "photo" }, s)).toBe("상품 사진이 있나요?");
+    expect(askOf({ id: "photo" }, s)).toBe("상품 사진 추가를 원하시나요?");
     expect(at(skip(s, "cond"))).toBe("photo");
     expect(at(skip(s, "cond", "photo"))).toBe("name");
     expect(at({ ...skip(s, "cond", "photo"), name: "니트공방" })).toBe("confirm");

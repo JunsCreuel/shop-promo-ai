@@ -228,11 +228,11 @@ describe("병원 열림", () => {
     expect(situationsFor("clinic").map((s) => s.id).sort()).toEqual(["clinic-checkup", "clinic-holiday", "clinic-hours", "clinic-open", "clinic-staff", "clinic-treatment", "clinic-vaccine"]);
   });
   // 2026-12-04 대표 "병원 마케팅 담당자라 생각하고"
-  it("시술·진료 홍보: 시술 이름이 머리글, 부위는 세 줄까지, 부작용 안내는 꼭 들어간다", () => {
+  it("시술·진료 홍보: 시술 이름이 머리글, 부위는 세 줄까지, 부작용은 묻지 않는다", () => {
     const sit = situationById("clinic-treatment")!;
     const f = formFor(sit, "clinic");
-    expect(f.extras.filter((x) => x.required).map((x) => x.key)).toEqual(["treatment", "caution"]);
-    expect(situationText(sit, f, { treatment: "초음파 리프팅", areas: ["눈가", "볼", "턱선", "이마"].join("\n"), caution: "붉어짐 · 붓기가 나타날 수 있음" })).toMatchObject({ label: "초음파 리프팅", points: ["눈가", "볼", "턱선", "붉어짐 · 붓기가 나타날 수 있음"] });
+    expect(f.extras.filter((x) => x.required).map((x) => x.key)).toEqual(["treatment"]);
+    expect(situationText(sit, f, { treatment: "초음파 리프팅", areas: ["눈가", "볼", "턱선", "이마"].join("\n") })).toMatchObject({ label: "초음파 리프팅", points: ["눈가", "볼", "턱선"] });
     expect(lookChoices("clinic", sit)).toContain("medface");
     expect(lookChoices("clinic", situationById("clinic-holiday"))).not.toContain("medface");
   });

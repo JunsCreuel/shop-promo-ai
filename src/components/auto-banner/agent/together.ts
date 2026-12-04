@@ -2,6 +2,7 @@ import { spokenAmounts, type Understood } from "./understandCheck";
 import { normalizeAnswer, type AutoPlan } from "./autoFill";
 import { turnFilled, type ChatState, type Turn } from "./chatFlow";
 import { carryFrom } from "./carryOver";
+import { asWritten } from "./asks";
 import { withJosa } from "@/lib/shop/korean";
 
 /**
@@ -54,11 +55,10 @@ export function needsNow(turns: readonly Turn[], s: ChatState, plan: AutoPlan | 
   return out.filter((n, i) => out.findIndex((x) => x.label === n.label) === i);
 }
 
-/** "가격과 예약 마감을 알려 주세요" · "메뉴 이름, 가격, 가게 이름을 알려 주세요" */
+/** "가격과 예약 마감은 어떻게 표기하길 원하시나요?" */
 export function askTogether(needs: readonly Need[]): string {
   const labels = needs.map((n) => n.label);
-  const list = labels.length === 2 ? `${withJosa(labels[0], "과/와")} ${labels[1]}` : labels.join(", ");
-  return `${withJosa(list, "을/를")} 알려 주세요`;
+  return asWritten(labels.length === 2 ? `${withJosa(labels[0], "과/와")} ${labels[1]}` : labels.join(", "));
 }
 export const exampleTogether = (needs: readonly Need[]): string => `예) ${needs.map((n) => n.example).join(", ")}`;
 

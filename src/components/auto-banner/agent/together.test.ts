@@ -42,7 +42,7 @@ describe("빠진 것은 한 번에 묻는다 (한 줄이면 끝까지)", () => {
     const plan = planOf("cafe-order");
     const needs = needsNow(chatTurns(base), base, plan, prefillAnswers(plan, { menuName: "크리스마스 케이크" }));
     expect(needs.map((n) => n.label)).toEqual(["가격", "예약 마감"]);
-    expect(askTogether(needs)).toBe("가격과 예약 마감을 알려 주세요");
+    expect(askTogether(needs)).toBe("가격과 예약 마감은 어떻게 표기하길 원하시나요?");
     expect(exampleTogether(needs)).toBe("예) 38,000원, 5월 6일까지");
   });
 

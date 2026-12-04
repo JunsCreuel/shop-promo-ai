@@ -1,7 +1,7 @@
 import { WEB_KEYS, type Brief, type IndustryId } from "../brief";
 import { OPEN_INDUSTRIES, formFor, monthPicks, situationById, situationsFor, type Situation, type SituationExtra } from "../situations";
 import { fillOf, inExamples } from "../situationExamples";
-import { withJosa } from "@/lib/shop/korean";
+import { asWhat, asWritten } from "./asks";
 import { isWebEventId } from "../webEvents";
 import { fakesDiscount } from "./understandCheck";
 
@@ -115,38 +115,37 @@ export function currentTurn(turns: readonly Turn[], s: ChatState, editing: TurnI
 /** PROMO 가 묻는 말 (한 번에 하나, 질문형 · 해요체, 설명 문장 없음 — CLAUDE.md 디자인 기준 · 카피 기준집) */
 export function askOf(t: Turn, s: ChatState): string {
   if ("extra" in t) {
-    const label = t.extra.label.replace(/\s*\(.*\)$/, "");
-    return t.extra.date ? `${withJosa(label, "은/는")} 언제인가요?` : `${withJosa(label, "은/는")} 어떻게 되나요?`;
+    return asWritten(t.extra.label.replace(/\s*\(.*\)$/, ""));
   }
   switch (t.id) {
     case "content":
-      return !s.web && s.brief.situation && contentOptional(s.brief) ? "더 알릴 내용이 있나요?" : "홍보물 직접 제작";
+      return !s.web && s.brief.situation && contentOptional(s.brief) ? "추가를 원하시는 내용이 있나요?" : "홍보물 직접 제작";
     case "industry":
-      return "어떤 가게인가요?";
+      return asWhat("업종");
     case "situation":
-      return "어떤 홍보인가요?";
+      return asWhat("홍보 주제");
     case "photo":
-      return s.web ? "상품 사진이 있나요?" : "소개할 분 사진을 넣어 주세요";
+      return s.web ? "상품 사진 추가를 원하시나요?" : "소개할 분 사진을 넣어 주세요";
     case "price":
-      return `${s.menu?.name.trim() ?? ""} 원래 가격은 얼마인가요?`.trim();
+      return asWritten(`${s.menu?.name.trim() ?? ""} 원래 가격`.trim());
     case "name":
-      return s.personal ? "이름이나 활동명은 무엇인가요?" : "가게 이름은 무엇인가요?";
+      return asWritten(s.personal ? "이름이나 활동명" : "가게 이름");
     case "confirm":
       return "이 내용으로 제작할까요?";
     case "place":
       return "게시 용도";
     case "item": {
       const item = (s.brief.extra[WEB_KEYS.item] ?? "").trim();
-      return item && s.itemOk === false ? `${item} 맞나요?` : "어떤 상품을 파세요?";
+      return item && s.itemOk === false ? `${item} 맞나요?` : asWhat("상품");
     }
     case "event":
-      return "어떤 이벤트인가요?";
+      return asWhat("이벤트");
     case "benefit":
-      return "혜택은 무엇인가요?";
+      return asWritten("혜택");
     case "period":
-      return "기간은 언제인가요?";
+      return asWritten("기간");
     case "cond":
-      return "조건이 있나요?";
+      return "조건 추가를 원하시나요?";
   }
 }
 

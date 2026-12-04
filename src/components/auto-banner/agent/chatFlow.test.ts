@@ -27,8 +27,8 @@ describe("대화 차례 (P-019)", () => {
     // 알릴 내용을 "따로 없어요"로 넘기면 쉬는 날을 묻는다
     const skipped = { ...s, skipped: new Set(["content" as const]) };
     expect(at(skipped)).toBe("extra:off");
-    expect(askOf(currentTurn(chatTurns(skipped), skipped, null), skipped)).toBe("쉬는 날은 언제인가요?");
-    expect(askOf({ id: "content" }, s)).toBe("더 알릴 내용이 있나요?");
+    expect(askOf(currentTurn(chatTurns(skipped), skipped, null), skipped)).toBe("쉬는 날은 어떻게 표기하길 원하시나요?");
+    expect(askOf({ id: "content" }, s)).toBe("추가를 원하시는 내용이 있나요?");
     expect(at({ ...skipped, brief: { ...skipped.brief, extra: { off: "12월 24일" } } })).toBe("confirm");
   });
 
@@ -42,7 +42,7 @@ describe("대화 차례 (P-019)", () => {
   it("개인은 업종 · 홍보 없이 알릴 내용 → 이름 → 확인", () => {
     const p = { ...base, personal: true };
     expect(chatTurns(p).map((t) => t.id)).toEqual(["content", "name", "confirm"]);
-    expect(askOf({ id: "name" }, p)).toBe("이름이나 활동명은 무엇인가요?");
+    expect(askOf({ id: "name" }, p)).toBe("이름이나 활동명은 어떻게 표기하길 원하시나요?");
   });
 
   it("고치는 차례(바꾸기)가 있으면 그 차례가 지금 차례", () => {
@@ -116,7 +116,7 @@ describe("가게 이름 · 원래 가격 (P-029 A)", () => {
   it("할인 홍보인데 메뉴 가격이 비면 원래 가격을 묻는다", () => {
     const s = { ...ready, name: "든든 국밥", brief: { ...ready.brief, situation: "food-sale" }, offer: { benefit: "3,000원 할인", period: "" }, menu: { name: "김치찌개", price: "" } };
     expect(at(s)).toBe("price");
-    expect(askOf({ id: "price" }, s)).toBe("김치찌개 원래 가격은 얼마인가요?");
+    expect(askOf({ id: "price" }, s)).toBe("김치찌개 원래 가격은 어떻게 표기하길 원하시나요?");
     expect(at({ ...s, menu: { name: "김치찌개", price: "9000" } })).toBe("confirm");
     // 할인이 아니면 묻지 않음
     expect(at({ ...s, offer: { benefit: "음료 증정", period: "" } })).toBe("confirm");

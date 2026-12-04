@@ -390,7 +390,7 @@ export default function AutoCreate({ initialName = "", initialIndustry = "", per
       // 시술 홍보: 큰 글자는 시술 이름 하나, 작은 글은 본문 · 항목 설명 (treatmentPoints)
       const treat = brief.situation === "clinic-treatment" && brief.copyMode !== "own";
       const made = draftFrom(shopNow, treat ? { ...copy, points: [] } : copy, brief.copyMode === "own" ? (copy.titles[0] ?? "") : pickTitle(copy.titles, situationById(brief.situation)?.label), sitNow, [brief.content]);
-      const draft = fitDraft(fullSize, treat ? { ...made, label: "", headline: (brief.extra.treatment ?? "").trim().slice(0, 40) || made.headline, points: treatmentPoints(made.points, copy) } : made, industryNow);
+      const draft = fitDraft(fullSize, treat ? { ...made, label: "", headline: (brief.extra.treatment ?? "").trim().slice(0, 40) || made.headline, points: treatmentPoints(brief.extra.treatment ?? "", made.points, copy) } : made, industryNow);
       const trial = Boolean(initialCredits && !initialCredits.unlimited && initialCredits.plan === "free");
       const photo = photosRef.current[0] ? await photoData(photosRef.current[0], 1600, 0.88).catch(() => null) : null;
       if (id !== req.current) return;

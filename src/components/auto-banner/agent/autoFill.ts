@@ -1,6 +1,7 @@
 import type { IndustryId } from "../brief";
 import type { SituationForm } from "../situations";
 import { exampleMenuOf, fillOf, parseLine } from "../situationExamples";
+import { asWhat, asWritten } from "./asks";
 
 /**
  * "알아서 정해 주세요" 길 (P-023, 2026-11-29 대표 "이것도 모르겠고 그냥 너가 알아서 만들어줘라고 하면 넣을 내용을 스스로 판단해서 … 사용자에게 역으로 물어보는 항목도 있어야 해").
@@ -57,7 +58,7 @@ export function autoPlan(situationId: string, label: string, industry: IndustryI
     const next = rest.trim().split(/\s+/)[0] ?? "";
     const unit = UNIT.exec(w)?.[1] ?? "";
     const ask =
-      kind === "price" ? "가격은 얼마인가요?" : kind === "date" ? (/^오픈/.test(next) ? "언제 여나요?" : /^휴무/.test(next) ? "언제 쉬나요?" : "날짜는 언제인가요?") : kind === "percent" ? "몇 % 할인인가요?" : kind === "people" ? "몇 명까지인가요?" : kind === "count" ? `${unit === "일" ? "며칠" : `몇 ${unit}`}${NEXT_OK.has(next) ? ` ${next}` : ""}인가요?` : `어떤 ${item}인가요?`;
+      kind === "price" ? asWritten("가격") : kind === "date" ? asWritten(/^(오픈|휴무)/.exec(next) ? `${next.slice(0, 2)} 날짜` : "날짜") : kind === "percent" ? asWritten("할인율") : kind === "people" ? asWritten("인원") : kind === "count" ? asWritten(`${NEXT_OK.has(next) ? `${next} ` : ""}${unit === "개월" || unit === "일" ? "기간" : unit === "회" ? "횟수" : "개수"}`) : asWhat(item);
     const blank = kind === "price" ? "가격" : kind === "date" ? "날짜" : kind === "percent" ? "할인" : kind === "people" ? "인원" : kind === "count" ? (unit === "개월" || unit === "일" ? "기간" : unit === "회" ? "횟수" : "개수") : `${item} 이름`;
     parts.push({ blank, ask });
     asks.push({ id: `w${i}`, kind, ask, placeholder: `예) ${w}` });
@@ -65,11 +66,11 @@ export function autoPlan(situationId: string, label: string, industry: IndustryI
   if (rest) parts.push(rest);
   // 메뉴 칸이 있는 홍보인데 틀에 가격이 없으면 가격도 묻는다 (메뉴 · 가격 한 줄)
   const menuPrice = Boolean(form.menus) && !asks.some((a) => a.kind === "price") && asks.some((a) => a.kind === "menu");
-  if (menuPrice) asks.push({ id: "price", kind: "price", ask: "가격은 얼마인가요?", placeholder: `예) ${exampleMenuOf(situationId)?.[1] ?? "9000"}` });
+  if (menuPrice) asks.push({ id: "price", kind: "price", ask: asWritten("가격"), placeholder: `예) ${exampleMenuOf(situationId)?.[1] ?? "9000"}` });
   // "1+1" 틀인데 손님은 할인이라고만 했으면 어떤 할인인지는 꼭 알아야 한다
-  if (/1\+1/.test(line) && !/1\+1/.test(text)) asks.push({ id: "benefit", kind: "benefit", ask: "어떤 할인인가요?", placeholder: "예) 1+1" });
+  if (/1\+1/.test(line) && !/1\+1/.test(text)) asks.push({ id: "benefit", kind: "benefit", ask: asWhat("할인"), placeholder: "예) 1+1" });
   // 혜택은 있으면 (없으면 "따로 없어요") — 틀 자체가 혜택(무료 · 할인 · 1+1 · 증정)이면 묻지 않음
-  else if (form.offer && !asks.some((a) => a.kind === "percent") && !/(무료|할인|1\+1|증정)/.test(text)) asks.push({ id: "benefit", kind: "benefit", ask: "혜택이 있나요?", placeholder: "예) 첫 방문 음료 증정", optional: true });
+  else if (form.offer && !asks.some((a) => a.kind === "percent") && !/(무료|할인|1\+1|증정)/.test(text)) asks.push({ id: "benefit", kind: "benefit", ask: "혜택 추가를 원하시나요?", placeholder: "예) 첫 방문 음료 증정", optional: true });
   return { parts, asks, menuPrice };
 }
 

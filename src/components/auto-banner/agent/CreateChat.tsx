@@ -1439,7 +1439,7 @@ export function CreateChat(p: Props) {
             ) : autoPropose && plan ? (
               // "이렇게 넣을까요?" (P-023 알아서 정해 주세요): 표의 틀 — 빈칸은 손님에게 물을 사실
               <section ref={curRef} key="auto-propose" className="scroll-mt-20 pt-10" aria-live="polite">
-                <h2 className="font-display text-xl font-bold leading-snug text-ink xl:text-2xl">이렇게 넣을까요?</h2>
+                <h2 className="font-display text-xl font-bold leading-snug text-ink xl:text-2xl">이 문구로 제작을 원하시나요?</h2>
                 {/* 줄마다: 큰 글(표의 틀) · 메뉴(메뉴 칸이 있는 홍보) · 혜택(있으면). 빈칸 = 물어볼 사실 */}
                 <dl className="mt-6 divide-y divide-line-soft rounded-card border border-line-soft bg-white">
                   <div className="px-4 py-3">

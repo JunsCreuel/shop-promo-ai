@@ -276,7 +276,6 @@ const X = {
   condition: { key: "condition", label: "질환·증상 이름", placeholder: "예) 역류성 식도염", required: true },
   treatment: { key: "treatment", label: "시술·진료 이름", placeholder: "예) 초음파 리프팅", required: true },
   areas: { key: "areas", label: "부위·특징 (줄마다 하나, 3개까지)", placeholder: "예) 눈가\n볼\n턱선", lines: 3 },
-  caution: { key: "caution", label: "부작용 안내", placeholder: "예) 붉어짐 · 붓기가 나타날 수 있음", required: true },
   symptoms: { key: "symptoms", label: "증상 (줄마다 하나, 3개까지)", placeholder: "예) 속쓰림\n신물이 올라옴\n잦은 트림", lines: 3 },
   dept: { key: "dept", label: "진료 과목", placeholder: "예) 내과 · 위내시경" },
   hours: { key: "hours", label: "진료 시간", placeholder: "예) 평일 9:00~18:00\n토 9:00~13:00", lines: 3 },
@@ -307,8 +306,8 @@ const X = {
 const FORMS: Record<string, (i: IndustryId) => Partial<SituationForm>> = {
   staff: (i) => ({ menus: null, offer: false, extras: [X.name, X.career, { ...X.best, label: BEST_LABEL[i] ?? X.best.label }] }),
   holiday: (i) => ({ menus: null, offer: false, extras: [i === "clinic" ? { ...X.off, label: "휴진 날" } : X.off, X.reopen, X.reason] }),
-  // 부작용 안내는 필수: 의료광고는 심각한 부작용 같은 중요한 정보를 빼면 안 됨
-  treatment: () => ({ menus: null, offer: false, extras: [X.treatment, X.areas, X.caution] }),
+  // 부작용 안내는 묻지 않고 PROMO 가 넣는다 (대표 "부작용안내를 왜알려줘", medicalAd.ts treatmentPoints)
+  treatment: () => ({ menus: null, offer: false, extras: [X.treatment, X.areas] }),
   condition: () => ({ menus: null, offer: false, extras: [X.condition, X.symptoms, X.dept] }),
   // 2026-11-20 병원 시험: 진료 시간이 맡기기에서 빠져 포스터에 시간이 없었음 → 상황의 핵심 정보는 필수
   hours: () => ({ menus: null, offer: false, extras: [{ ...X.dept, required: true }, { ...X.hours, required: true }] }),
