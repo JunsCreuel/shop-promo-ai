@@ -194,7 +194,7 @@ export function CreateChat(p: Props) {
   // 부탁 글("… 포스터 만들어 줘")은 "이렇게 넣을까요?"를 거치지 않고 빠진 것만 묻는다 — 들어갈 글은 확인 카드에 보인다
   const autoPropose = plan !== null && !auto.ok && editing === null;
   // 알아들은 사실로 먼저 채운 빈칸 + 손님 답 (한 번 물은 뒤에는 없어도 되는 빈칸은 비워 둠)
-  const autoAnswers: Record<string, string> = plan ? { ...(joint ? blankAfter(plan) : auto.request ? optionalBlank(plan) : {}), ...prefillAnswers(plan, auto.facts ?? {}), ...auto.answers } : auto.answers;
+  const autoAnswers: Record<string, string> = plan ? { ...(joint ? blankAfter(plan) : auto.request ? optionalBlank(plan) : {}), ...prefillAnswers(plan, { ...auto.facts, menuName: auto.facts?.menuName || p.brief.extra.treatment }), ...auto.answers } : auto.answers;
   const autoAsk = plan && auto.ok && editing === null ? (plan.asks.find((a) => !(a.id in autoAnswers)) ?? null) : null;
   const itemOk = !itemCheck || (p.brief.extra[WEB_KEYS.item] ?? "") !== itemCheck;
   const told: ChatState = { personal: p.personal, web, brief: p.brief, name: p.shop.name, itemOk, menu: p.shop.menus[0], photoCount: p.photos.length, offer: { benefit: p.shop.benefit, period: p.shop.period }, skipped };

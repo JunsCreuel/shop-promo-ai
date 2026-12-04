@@ -45,7 +45,7 @@ export function autoPlan(situationId: string, label: string, industry: IndustryI
   const text = offered ? line : saidOnly(line, own);
   const parts: AutoPart[] = [];
   const asks: AutoAsk[] = [];
-  const item = industry === "fitness" ? "수업" : industry === "skin" ? "관리" : situationId.endsWith("-goods") ? "상품" : "메뉴";
+  const item = industry === "fitness" ? "수업" : industry === "skin" ? "관리" : industry === "clinic" ? "시술" : situationId.endsWith("-goods") ? "상품" : "메뉴";
   if (!text) parts.push(own.trim() || label);
   let rest = text;
   words.forEach((w, i) => {
