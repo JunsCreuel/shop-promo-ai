@@ -91,6 +91,12 @@ export function numbersIn(value: string, text: string): boolean {
  */
 const GENERIC_SHOP = /^(?:우리|저희|동네|작은)?(?:(?:국밥|고기|고깃|빵|밥|술|치킨|피자|분식|커피|케이크|디저트|떡볶이|김밥|국수|냉면|족발|보쌈|횟|회|찻|꽃|옷|라멘|파스타|돈가스|떡)(?:집|가게|점|전문점)|가게|매장|카페|커피숍|식당|음식점|레스토랑|베이커리|제과점|포차|호프집?|헬스장?|짐|피티샵|PT샵|필라테스(?:샵|센터)?|요가(?:원|센터)?)$/i;
 export const genericShop = (name: string) => GENERIC_SHOP.test(squash(name));
+/** 글에 "카페 온도"라고 적었는데 "온도"만 돌아오면 앞에 붙은 업종 말까지 (2026-12-04 실서버 4번 중 3번) */
+const fullName = (name: string, text: string) => {
+  const at = text.indexOf(name);
+  const kind = at > 0 ? /(?:^|[\s,.])((?:카페|식당|분식|포차|주점|베이커리|필라테스|요가)\s)$/.exec(text.slice(0, at)) : null;
+  return kind ? `${kind[1].trim()} ${name}` : name;
+};
 /** 이름 · 낱말이 사장님 글에 그대로 있나 (띄어쓰기는 무시) */
 export const wordIn = (value: string, text: string) => squash(text).includes(squash(value));
 
@@ -153,7 +159,7 @@ export function checkUnderstood(raw: UnderstandRaw, text: string, current: { ind
   if (GOODS.includes(raw.goods as UnderstandGoods)) out.goods = raw.goods as UnderstandGoods;
   else if (goodsIn(t)) out.goods = goodsIn(t);
   const s = (v: string, max: number) => v.trim().slice(0, max);
-  if (raw.shopName.trim() && wordIn(raw.shopName, t) && !genericShop(raw.shopName)) out.shopName = s(raw.shopName, 40);
+  if (raw.shopName.trim() && wordIn(raw.shopName, t) && !genericShop(raw.shopName)) out.shopName = s(fullName(raw.shopName.trim(), t), 40);
   if (raw.menuName.trim() && wordIn(raw.menuName, t)) out.menuName = s(raw.menuName, 40);
   const price = raw.price.replace(/[^\d]/g, "");
   if (price && numbersIn(price, t)) out.price = price;

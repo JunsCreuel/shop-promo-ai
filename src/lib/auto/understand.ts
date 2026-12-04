@@ -30,7 +30,7 @@ const SCHEMA = {
     industry: { type: "string", description: "표의 업종 id (food · cafe · fitness). 모르면 빈 글" },
     situation: { type: "string", description: "표의 상황 id 하나. 글에 맞는 것이 없으면 빈 글" },
     goods: { type: "string", description: "만들 것을 말했을 때만: 포스터 a2 · 전단지 a4 · 웹배너 web · 인스타·SNS sns. 아니면 빈 글" },
-    shopName: { type: "string", description: "가게 이름 (글에 적힌 그대로). 없으면 빈 글" },
+    shopName: { type: "string", description: "가게 이름 (글에 적힌 그대로, 붙어 있는 업종 말까지. 예: \"카페 모아 딸기라떼 6000원\" → 카페 모아). 없으면 빈 글" },
     menuName: { type: "string", description: "알릴 메뉴·상품·수업 이름 (글에 적힌 그대로). 없으면 빈 글" },
     price: { type: "string", description: "파는 가격 숫자만 (예: 8000). 글에 없으면 빈 글" },
     date: { type: "string", description: "날짜·기간 (글에 적힌 그대로, 예: 12월 1일). 없으면 빈 글" },

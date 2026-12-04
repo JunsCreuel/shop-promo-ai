@@ -16,6 +16,13 @@ describe("문답 칸 검사 (understandCheck)", () => {
     expect(u).toMatchObject({ industry: "food", situation: "food-open", goods: "a2", shopName: "온기 국밥", menuName: "돼지국밥", price: "9000", extra: { openDate: "12월 1일" } });
   });
 
+  it("이름 앞에 붙은 업종 말까지 가게 이름 (글에 적힌 대로)", () => {
+    const name = (shopName: string, text: string) => checkUnderstood(raw({ shopName }), text, none).shopName;
+    expect(name("온도", "카페 온도 말차라떼 5800원 신메뉴 포스터")).toBe("카페 온도");
+    expect(name("카페 온도", "카페 온도 말차라떼 5800원")).toBe("카페 온도");
+    expect(name("온기국밥", "국밥집 온기국밥 9000원")).toBe("온기국밥");
+  });
+
   it("지어낸 숫자 · 표에 없는 id · 글에 없는 이름은 버린다", () => {
     const text = "오픈 이벤트 포스터 만들고 싶어";
     const u = checkUnderstood(raw({ industry: "bakery", situation: "food-grand", goods: "flyer", price: "9900", benefit: "20% 할인", date: "12월 1일", menuName: "크루아상", extra: [{ key: "openDate", value: "12월 1일" }, { key: "nope", value: "x" }] }), text, none);
