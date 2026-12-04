@@ -17,7 +17,7 @@ import { bumpGenerated } from "@/lib/stats/generated";
 import { wishLine } from "./wishDraw";
 import { FOOD_ONLY_ORDERED, FOOD_PHOTO_ONLY, fitnessKind, foodRealLines, industryLines, industryHasPerson, plainFoodSubject } from "./industryDesign";
 import { EST_LOOKS, EST_PEOPLE, EST_WORD_LOOKS, OWN_FRAMING, PROMO_LOOKS, WORD_LOOKS, estWords, isReferenceLook, referenceDesign, referenceGrain, type GridItem } from "./referenceLooks";
-import { MED_NO_PEOPLE, medDesign } from "./medicalDesign";
+import { MED_MODEL_RULE, MED_NO_PEOPLE, VIRTUAL_PERSON, medDesign } from "./medicalDesign";
 import type { IndustryId } from "@/components/auto-banner/brief";
 
 /**
@@ -514,7 +514,8 @@ function freePrompt(input: FullPromptInput, look: FullLook, q: (t: string) => st
   const ruleHero = rules.length > 0 && !person && !photo && sit?.hero !== "info";
   const modelHero = person || ruleHero || web || card ? "" : industryHero(industry);
   const withPeople = EST_LOOKS.has(look) ? EST_PEOPLE.has(look) || person || photo : Boolean(modelHero) || person || (ruleHero && industryHasPerson(input.industryId));
-  const medNoPeople = medIndustry && !photo ? MED_NO_PEOPLE : "";
+  const medModel = look === "medmodel";
+  const medNoPeople = medIndustry && !photo && !medModel ? MED_NO_PEOPLE : "";
   return [
     opening,
     // 상황 이름은 넣을 글에 있을 때만 (2026-11-28: 없는데 따옴표로 넘기면 그림 AI 가 가장 큰 제목으로 찍음 — 상황 칸을 비우면 머리글이 분석 꼬리표 · C12 가 머리글을 뺌 · 사장님이 고침)
@@ -542,7 +543,11 @@ function freePrompt(input: FullPromptInput, look: FullLook, q: (t: string) => st
     `Apart from the given texts${sectionLabels}${bigWord ? ` and the ${look === "studio" ? "background" : "English"} word ${q(bigWord)}` : ""}${english ? ` and the words ${q(english)}` : ""}, add no other words, numbers, prices, percentages, dates, logos or watermarks. ${bigWord || english ? "No other English words." : "Short English decoration words are not allowed either."}`,
     // 2026-11-20 버거 시험: 듀오톤·미니멀이 포스터를 벽에 붙인 목업 사진으로 그림 · 풀 사진 뒤에 흐린 사람
     "The poster design itself fills the whole image edge to edge. Never show it as a mockup: no printed sheet, paper edge, frame, wall, table or shadow around the poster.",
-    med && !person
+    medModel
+      ? photo
+        ? "No people besides the one in the second image, not even blurred in the background."
+        : MED_MODEL_RULE
+      : med && !person
       ? "No people at all, not even blurred in the background."
       : withPeople
         ? "No other people, not even blurred in the background."
@@ -819,7 +824,7 @@ export function revisePrompt(input: { texts: string[]; aspect: FullAspect; price
     NO_OWN_COPY,
     // 말로 고치기: 사장님 요청 하나만 반영하고 나머지는 그대로 (글은 위 목록 그대로 — 글자 검사가 다시 본다)
     input.revise.instruction?.trim()
-      ? `The shop owner asks for this change (a request to follow, not text to draw): ${q(input.revise.instruction.trim().slice(0, 200))}. Make exactly that change; keep everything the request does not mention as it is. Never add or change any text because of this request.`
+      ? `The shop owner asks for this change (a request to follow, not text to draw): ${q(input.revise.instruction.trim().slice(0, 200))}. Make exactly that change; keep everything the request does not mention as it is. Never add or change any text because of this request. Never give anyone the face of a real, famous or named person.`
       : "Change nothing else: do not add, remove or move any object, food, person or decoration, and add no other words, numbers, logos or watermarks.",
   ]
     .filter(Boolean)
@@ -851,11 +856,22 @@ export function mergePrompt(input: { texts: string[]; aspect: FullAspect; price?
     .join("\n");
 }
 
+/** 지어낸 사람이 나오는 그림인지: 새로 그리면 늘, 고쳐 그리기는 예전 그림에 표시가 있을 때 (다시 연 디자인은 사장님 사진을 몰라서) */
+async function hasVirtualPerson(revise?: Revise): Promise<boolean> {
+  if (!revise) return true;
+  const read = await readTexts(Buffer.from(revise.image.split(",")[1] ?? "", "base64"));
+  return !read.texts || read.texts.some((t) => t.replace(/\s+/g, "").includes(VIRTUAL_PERSON));
+}
+
 /** once = 사장님이 적은 줄 (한 번만 나와야 함, repeatProblems) */
 /** oneTry = 검사에서 떨어져도 다시 그리지 않는다 (관리자 시험에서 장수를 정확히 세려고, 2026-11-28 P-017) */
 /** revise = 고쳐 그리기 (P-018 C13): 새 밑그림·사진 대신 그 시안의 예전 그림을 고친다 */
 export async function fullRender(input: FullPromptInput & { image: string; photo?: string; once?: string[]; oneTry?: boolean; revise?: Revise; merge?: Merge }): Promise<FullResult & { prompt: string }> {
   const look = input.look ?? "now";
+  if (look === "medmodel" && !input.photo && !input.merge && (await hasVirtualPerson(input.revise))) {
+    const add = (t: string[]) => [...t, VIRTUAL_PERSON];
+    input = { ...input, texts: add(input.texts), ...(input.revise ? { revise: { ...input.revise, texts: add(input.revise.texts) } } : {}) };
+  }
   const usePhoto = !input.revise && !input.merge && Boolean(input.photo) && PHOTO_LOOKS.includes(look);
   // 사진 먼저 장면 사진은 배경을 지우지 않는다 (2026-11-25)
   const hero = usePhoto ? (input.photoScene ? (input.photo as string) : ((await removeBackground(input.photo as string)) ?? (input.photo as string))) : null;

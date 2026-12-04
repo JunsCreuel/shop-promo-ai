@@ -44,9 +44,9 @@ export const EXTRA_LOOKS = ["darktable", "callout", "macro", "bodycrop", "tripty
 /** 메뉴 이름·가격을 칸·줄마다 따로 받는 기법 — 글은 gridTexts 로 이름·가격을 따로 넣고, 서버에 items 를 보낸다 */
 export const ITEM_LOOKS: ReadonlySet<string> = new Set(["infopanel", "promohero", "promolist", "promoband", "estcard", "estface", "estprice", "eststill", "estcare"]);
 /** 상업 레이아웃 (2026-11-24 사용자 레퍼런스: 헬스장·피부 시장가 29,000~160,000원) — 아래 띠에 전화·주소를 넣는다 */
-export const CONTACT_LOOKS: ReadonlySet<string> = new Set(["infopanel", "promohero", "promolist", "promoband", "estcard", "estprice", "estcare", "medgrid", "medchart", "mednotice", "medclean", "medframe", "medprofile"]);
+export const CONTACT_LOOKS: ReadonlySet<string> = new Set(["infopanel", "promohero", "promolist", "promoband", "estcard", "estprice", "estcare", "medgrid", "medchart", "mednotice", "medclean", "medmodel", "medprofile"]);
 /** 의료 업종군(병원·한의원·치과) 디자인 (2026-11-20 P-029). 일반 디자인 10가지 대신 이것 + 미니멀 */
-/** medframe(액자 사진)은 견본이 평범해 관리자 시험 화면에만 (2026-12-04) */
+/** medmodel(모델 화보)은 견본을 보기 전이라 관리자 시험 화면에만 (2026-12-04) */
 export const MEDICAL_LOOKS = ["medgrid", "medchart", "mednotice", "medclean", "medprofile"] as const satisfies readonly FullLook[];
 /** 웹배너 디자인 틀 (P-027, 16:9 전용 · 업종 목록에는 없고 이벤트 종류로 고름 — webEvents.ts) */
 export { WEB_LOOKS, WEB_REAL_LOOKS };

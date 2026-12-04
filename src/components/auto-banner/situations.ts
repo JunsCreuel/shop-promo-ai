@@ -202,9 +202,9 @@ export const SITUATIONS: readonly Situation[] = (Object.keys(TABLE) as IndustryI
 
 /**
  * 손님에게 닫은 상황 (표·칸은 그대로 두고 고르는 목록에서만 뺌, 예전 디자인 다시 열기는 그대로).
- * 2026-11-22 사용자 결정 3 ① 병원은 "기본 정보형만": 진료 시간·휴진·의료진(실제 사진 필수)·오시는 길만 연다 — 질환·개원·검진·접종 안내는 효과·유인 문구 위험이라 닫음.
+ * 병원: 개원 · 건강검진 · 예방접종은 2026-12-04 대표 "2번 진행해"로 엶 (예전 2026-11-22 결정은 진료 시간·휴진·의료진·오시는 길만). 질환·증상 안내는 효과 문구 위험이라 닫음.
  */
-export const CLOSED_SITUATIONS: ReadonlySet<string> = new Set(["clinic-condition", "clinic-open", "clinic-checkup", "clinic-vaccine"]);
+export const CLOSED_SITUATIONS: ReadonlySet<string> = new Set(["clinic-condition"]);
 /** 그 업종에서 손님이 고르는 상황 (닫은 상황 뺌) */
 export function situationsFor(industry: IndustryId | ""): Situation[] {
   return SITUATIONS.filter((s) => s.industry === (industry || "etc") && !CLOSED_SITUATIONS.has(s.id));
@@ -474,20 +474,20 @@ const MONTHLY: Partial<Record<IndustryId, Pick[][]>> = {
     [["sale", "연말 펌"], ["staff", "새 디자이너"]],
     [["sale", "연말 모임 전 펌"], ["holiday", "연말 휴무"]],
   ],
-  // 2026-12-04 병원 열림: 안내문만 (진료 시간 · 휴진 · 의료진 · 오시는 길)
+  // 2026-12-04 병원 열림
   clinic: [
     [["holiday", "설 연휴 휴진"], ["hours", "새해 진료 시간"]],
     [["holiday", "설 연휴 휴진"], ["parking", "오시는 길"]],
     [["holiday", "삼일절 휴진"], ["staff", "새 의료진"]],
-    [["hours", "봄 진료 시간"], ["parking", "오시는 길"]],
+    [["checkup", "봄 건강검진"], ["hours", "봄 진료 시간"]],
     [["holiday", "어린이날 휴진"], ["hours", "진료 시간"]],
     [["holiday", "현충일 휴진"], ["hours", "여름 진료 시간"]],
     [["holiday", "여름휴가 휴진"], ["hours", "여름 진료 시간"]],
     [["holiday", "여름휴가 휴진"], ["staff", "새 의료진"]],
     [["holiday", "추석 연휴 휴진"], ["hours", "가을 진료 시간"]],
-    [["holiday", "개천절 휴진"], ["hours", "가을 진료 시간"]],
-    [["hours", "겨울 진료 시간"], ["parking", "오시는 길"]],
-    [["holiday", "연말 휴진"], ["hours", "새해 진료 시간"]],
+    [["vaccine", "독감 예방접종"], ["holiday", "개천절 휴진"]],
+    [["vaccine", "독감 예방접종"], ["hours", "겨울 진료 시간"]],
+    [["holiday", "연말 휴진"], ["checkup", "연말 건강검진"]],
   ],
   // 2026-11-24 헬스 열림: 새해·여름 전·연말이 회원권 성수기
   fitness: [

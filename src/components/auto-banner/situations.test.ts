@@ -221,17 +221,17 @@ describe("이번 달 추천", () => {
   });
 });
 
-// 2026-11-22 사용자 결정 3 ① 병원은 기본 정보형만
-describe("병원 다시 열기 (기본 정보형만)", () => {
-  it("병원 상황은 진료 시간·휴진·의료진·오시는 길 넷 (2026-12-04 업종 열림)", () => {
+// 2026-12-04 대표: 병원 업종 · 개원 · 건강검진 · 예방접종 열림
+describe("병원 열림", () => {
+  it("질환·증상 안내만 닫혀 있다", () => {
     expect(CLOSED_INDUSTRIES.has("clinic")).toBe(false);
-    expect(situationsFor("clinic").map((s) => s.id).sort()).toEqual(["clinic-holiday", "clinic-hours", "clinic-parking", "clinic-staff"]);
+    expect(situationsFor("clinic").map((s) => s.id).sort()).toEqual(["clinic-checkup", "clinic-holiday", "clinic-hours", "clinic-open", "clinic-parking", "clinic-staff", "clinic-vaccine"]);
   });
   it("의료진 소개는 실제 사진이 꼭 있어야 한다", () => {
     expect(situationById("clinic-staff")?.photoRequired).toBe(true);
   });
   it("닫은 상황도 예전 디자인 다시 열기용으로 찾을 수 있다", () => {
-    expect(situationById("clinic-checkup")?.label).toBe("건강검진 안내");
+    expect(situationById("clinic-condition")?.label).toBe("질환·증상 안내");
   });
 });
 

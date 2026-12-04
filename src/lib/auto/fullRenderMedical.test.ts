@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { STRIKE_RULE, isMedicalIndustry } from "./fullRender";
-import { MED_NO_PEOPLE, medObject } from "./medicalDesign";
+import { STRIKE_RULE, fullPrompt, isMedicalIndustry } from "./fullRender";
+import { MED_MODEL_RULE, MED_NO_PEOPLE, VIRTUAL_PERSON, medObject } from "./medicalDesign";
 
 // 2026-11-22 사용자 결정 11 ① 의료 업종에서 AI 로 만든 인물·진료실 사진 막기
 describe("의료 업종 인물·진료실 막기", () => {
@@ -11,6 +11,25 @@ describe("의료 업종 인물·진료실 막기", () => {
   it("사람·진료실을 그리지 말라는 줄이 있다", () => {
     expect(MED_NO_PEOPLE).toMatch(/never draw people/);
     expect(MED_NO_PEOPLE).toMatch(/clinic interiors/);
+  });
+});
+
+// 2026-12-04 대표 "사람얼굴 가능해 근데 ai로 생성된 이미지여야하고 어디서 다른 사람 얼굴을 가져오면 안돼"
+describe("모델 화보", () => {
+  const base = { texts: ["독감 예방접종", "윤슬담 내과", VIRTUAL_PERSON], art: "collage" as const, subject: "", industry: "internal medicine clinic", industryId: "clinic" as const, aspect: "3:4" as const };
+  it("지어낸 사람만 그리고 가상인물을 같이 적는다", () => {
+    const p = fullPrompt({ ...base, look: "medmodel" });
+    expect(p).toContain(MED_MODEL_RULE);
+    expect(p).toContain(`"${VIRTUAL_PERSON}" is a small caption`);
+    expect(p).not.toContain(MED_NO_PEOPLE);
+  });
+  it("사장님 사진이 있으면 그 사진 속 사람만", () => {
+    const p = fullPrompt({ ...base, look: "medmodel", heroPhoto: true });
+    expect(p).not.toContain(MED_MODEL_RULE);
+    expect(p).toContain("besides the one in the second image");
+  });
+  it("다른 병원 디자인은 사람을 그리지 않는다", () => {
+    expect(fullPrompt({ ...base, look: "medclean" })).toContain(MED_NO_PEOPLE);
   });
 });
 

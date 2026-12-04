@@ -193,12 +193,15 @@ export function situationChips(industry: IndustryId | "", month: number): { situ
  */
 const GUESS: readonly [key: string, re: RegExp][] = [
   ["holiday", /휴무|휴업|휴진|쉬어요|쉽니다|쉬는 날/],
+  ["vaccine", /접종|백신/],
+  ["checkup", /검진\s*(?:안내|예약|접수|시작|받)/],
   ["hours", /진료\s*(?:시간|과목|안내)|점심\s*시간/],
   ["parking", /오시는\s*길|찾아오|주차/],
   ["staff", /의료진|원장님?\s*(?:소개|부임|합류)|새\s*원장/],
   ["tip", /(?:보관|관리|세탁|고르는|먹는|마시는|쓰는|사용|운동|하는)\s*(?:법|방법|요령|순서)|주의\s*(?:사항|할 점)|이용\s*(?:안내|방법)/],
   ["move", /이전|옮겨/],
-  ["open", /오픈|새로 열|개업|문을 열|문 열/],
+  ["open", /오픈|개원|새로 열|개업|문을 열|문 열/],
+  ["checkup", /검진/],
   ["group", /회식|단체/],
   ["order", /예약/],
   ["delivery", /배달|포장/],
