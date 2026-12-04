@@ -26,11 +26,6 @@ export type ChatState = {
   /** 웹배너 혜택 · 기간 (가게 칸 benefit · period) */
   offer?: { benefit: string; period: string };
   name: string;
-  /**
-   * 가게 이름을 손님이 이 대화에서 정했나 (P-029 A 1): false = 마이페이지에서 미리 채운 이름 그대로 → 넘기지 않고 "○○ 맞나요?"로 묻는다.
-   * 없으면 정한 것으로 본다.
-   */
-  nameOk?: boolean;
   /** 웹배너 파는 상품을 글 낱말로 미리 채웠고 아직 확인 전이면 false → "○○ 맞나요?" (P-029 A 후속) */
   itemOk?: boolean;
   /** 메뉴 칸 첫 줄 (할인 홍보의 원래 가격을 물을 때) */
@@ -94,7 +89,7 @@ export function turnFilled(t: Turn, s: ChatState): boolean {
     case "price":
       return Boolean(s.menu?.price.trim());
     case "name":
-      return Boolean(s.name.trim()) && s.nameOk !== false;
+      return Boolean(s.name.trim());
     case "confirm":
       return false;
     case "place":
@@ -135,7 +130,6 @@ export function askOf(t: Turn, s: ChatState): string {
     case "price":
       return `${s.menu?.name.trim() ?? ""} 원래 가격은 얼마인가요?`.trim();
     case "name":
-      if (s.name.trim() && s.nameOk === false) return `${s.name.trim()} 맞나요?`;
       return s.personal ? "이름이나 활동명은 무엇인가요?" : "가게 이름은 무엇인가요?";
     case "confirm":
       return "이 내용으로 제작할까요?";

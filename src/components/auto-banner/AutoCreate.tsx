@@ -1293,7 +1293,6 @@ export default function AutoCreate({ initialName = "", initialIndustry = "", per
             maxLooks={firstShown(fullCount(trial, situationById(brief.situation)))}
             // 진짜 문답 (P-023 2단계): 2026-12-01 대표 "손님이 문답하는 형식" — 손님에게 엶 (로그인 전에도, 횟수 제한은 서버)
             understand={UNDERSTAND_OPEN || Boolean(initialCredits?.unlimited)}
-            profileName={initialName}
           />
         </div>
         {/* P-019 ②: 넓은 화면 오른쪽 = 디자인 예시 패널 (회색 판 대신 흰 바탕, P-020 A).

@@ -123,9 +123,9 @@ describe("부탁 글 + 그 밖의 홍보 (P-029 A 후속 2, 2026-12-01 운영 �
     // "알아서 해 줘"류는 넣을 글이 없음 (대화 안에서 알릴 내용을 물음)
     expect(requestBody("모르겠어 그냥 알아서 해줘", "")).toBe("");
   });
-  it("그 밖의 홍보를 고르면 첫 화면이 아니라 다음 차례(가게 이름 확인)로", () => {
-    const s: ChatState = { personal: false, brief: { industry: "fitness", situation: "", content: requestBody(req, "힘난짐 헬스장"), extra: {} }, name: "힘난짐 헬스장", nameOk: false, photoCount: 0, skipped: new Set(["situation"]) };
-    expect(currentTurn(chatTurns(s), s, null).id).toBe("name");
+  it("그 밖의 홍보를 고르면 첫 화면이 아니라 다음 차례로", () => {
+    const s: ChatState = { personal: false, brief: { industry: "fitness", situation: "", content: requestBody(req, "힘난짐 헬스장"), extra: {} }, name: "힘난짐 헬스장", photoCount: 0, skipped: new Set(["situation"]) };
+    expect(currentTurn(chatTurns(s), s, null).id).toBe("confirm");
   });
   it("홍보가 정해지면(그 밖의 홍보 포함) 들은 혜택을 혜택 칸에", () => {
     const m = mergeCarry({ benefit: "PT 2회 무료" }, {}, { menus: [], benefit: "", period: "" }, {}, formFor(undefined, "fitness"));

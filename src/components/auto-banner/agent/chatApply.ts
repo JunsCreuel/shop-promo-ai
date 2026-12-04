@@ -15,7 +15,21 @@ import { amount, cutLine, priceCut } from "../priceCut";
  */
 
 /** "자동 생성"에서 빈칸을 먼저 채울 사실 (글에 있던 값만) */
-export type Facts = { menuName?: string; price?: string; date?: string; benefit?: string; people?: string };
+export type Facts = { menuName?: string; price?: string; was?: string; date?: string; benefit?: string; people?: string; said?: string };
+/** 글 AI 가 읽은 값 → 사실. 정가 → 판매가를 말했으면 메뉴 가격 = 판매가, 혜택 = "정가 → 판매가" (포스터 글 정리 draftFrom 이 정가 줄 긋기로 나눔, P-029 A 후속 3) */
+export function factsOf(u: Understood, text: string): Facts {
+  const cut = priceCut([text]);
+  const f: Facts = {
+    menuName: u.menuName,
+    price: cut ? String(amount(cut.now)) : u.price,
+    was: cut ? String(amount(cut.was)) : undefined,
+    date: u.date ?? Object.values(u.extra ?? {}).find((v) => /\d{1,2}\s*월/.test(v)),
+    benefit: u.benefit || (cut ? cutLine(cut) : undefined),
+    people: u.people,
+    said: text,
+  };
+  return Object.fromEntries(Object.entries(f).filter(([, v]) => v)) as Facts;
+}
 
 /** 홍보에 어울리는 상품 (잠긴 상품이면 포스터) */
 export function recGoods(situationId: string, sizeLock: (id: string) => string | null): string {
@@ -38,7 +52,7 @@ export function goodsAfterPick(prevSituation: string | undefined, nextSituation:
 
 /**
  * 새로 만들기 (P-029 A 1): 업종 · 홍보 · 적은 값 · 가게 이름을 비운다. 주소 · 전화는 그대로,
- * 가게 이름은 마이페이지 이름으로 돌아가고 대화에서 "○○ 맞나요?"로 다시 확인받는다 (chatFlow nameOk).
+ * 가게 이름은 마이페이지 이름으로 돌아간다 (대화의 "아는 정보" 줄과 확인 카드에 보임).
  */
 export function freshStart(brief: Brief, shop: ShopInput, profileName: string): { brief: Brief; shop: ShopInput } {
   return { brief: { ...EMPTY_BRIEF, address: brief.address }, shop: { ...EMPTY_SHOP, name: profileName.trim(), phone: shop.phone } };
@@ -103,8 +117,6 @@ export type UnderstandPlan = {
   /** 홍보물에 넣을 글이 아니라 부탁: web = 웹배너 차례로, auto = 표의 틀로 ("자동 생성"와 같은 길) */
   request: "web" | "auto" | null;
   facts?: Facts;
-  /** 글에 가게 이름을 적음 (그 이름은 확인을 다시 묻지 않음) */
-  nameSaid: boolean;
   /** 웹배너 파는 상품을 글 낱말로 짐작해 채움 — 화면은 "○○ 맞나요?"로 확인 (P-029 A 후속) */
   itemGuess?: string;
 };
@@ -193,11 +205,6 @@ export function planUnderstood(u: Understood, text: string, q: UnderstandCtx): U
   // 홍보물에 넣을 글이 아니라 부탁("오픈 이벤트 포스터 만들고 싶어")이면 그 글을 넣지 않는다 (2026-11-29 운영 시험: 부탁 글이 그대로 알릴 내용이 됐음)
   const request = !q.ownWords && isRequest(text) ? (webNext ? "web" : "auto") : null;
   if (request) brief.content = "";
-  // 정가 → 판매가를 말했으면 메뉴 가격 = 판매가, 혜택 = "정가 → 판매가" (포스터 글 정리 draftFrom 이 정가 줄 긋기로 나눔, P-029 A 후속 3)
-  const cut = priceCut([text]);
-  const facts: Facts | undefined =
-    request === "auto"
-      ? { menuName: u.menuName, price: cut ? String(amount(cut.now)) : u.price, date: u.date ?? Object.values(u.extra ?? {}).find((v) => /\d{1,2}\s*월/.test(v)), benefit: u.benefit || (cut ? cutLine(cut) : undefined), people: u.people }
-      : undefined;
-  return { brief, shop, purpose, size, goodsSaid, goodsSwap, carry, heard, merged: m ? { filled: m.filled } : null, request, facts, nameSaid: Boolean(u.shopName), itemGuess };
+  const facts = request === "auto" ? factsOf(u, text) : undefined;
+  return { brief, shop, purpose, size, goodsSaid, goodsSwap, carry, heard, merged: m ? { filled: m.filled } : null, request, facts, itemGuess };
 }

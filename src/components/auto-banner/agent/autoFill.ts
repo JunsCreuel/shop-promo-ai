@@ -28,10 +28,20 @@ function kindOf(ex: string): AutoKind {
   return "menu";
 }
 
+/** 틀에만 있는 조건 — 손님이 말하지 않았으면 뺀다 (부탁 글은 "이렇게 넣을까요?"를 거치지 않아, "첫 달 할인" 같은 말이 확인 없이 들어갔음) */
+const CONDS = ["평일", "점심", "주말", "저녁", "겨울", "한정", "첫 주", "첫 달", "무료"];
+function saidOnly(text: string, own: string): string {
+  if (!own.trim() || /적립/.test(text)) return text;
+  const has = (w: string) => squash(own).includes(squash(w));
+  const t = CONDS.reduce((v, w) => (has(w) ? v : v.replace(w, " ")), text);
+  return (has("1+1") ? t : t.replace("1+1", "할인")).replace(/\s{2,}/g, " ").trim();
+}
+
 /** 그 상황의 틀 · 물을 것. 예시 줄이 없는 상황(배달·포장 안내 등)은 홍보 이름 한 줄 + 혜택만 */
 /** own = 손님이 쓴 글 (부탁 말을 뺀 것) — 예시 줄이 없는 홍보는 홍보 이름 대신 이 글을 넣을 글로 (P-029 A 후속 3: 넣을 글이 "메뉴판·가격표" 그대로였음) */
 export function autoPlan(situationId: string, label: string, industry: IndustryId | "", form: SituationForm, own = ""): AutoPlan {
-  const { text, words } = fillOf(situationId);
+  const { text: line, words } = fillOf(situationId);
+  const text = saidOnly(line, own);
   const parts: AutoPart[] = [];
   const asks: AutoAsk[] = [];
   const item = industry === "fitness" ? "수업" : situationId.endsWith("-goods") ? "상품" : "메뉴";
@@ -55,20 +65,29 @@ export function autoPlan(situationId: string, label: string, industry: IndustryI
   // 메뉴 칸이 있는 홍보인데 틀에 가격이 없으면 가격도 묻는다 (메뉴 · 가격 한 줄)
   const menuPrice = Boolean(form.menus) && !asks.some((a) => a.kind === "price") && asks.some((a) => a.kind === "menu");
   if (menuPrice) asks.push({ id: "price", kind: "price", ask: "가격은 얼마인가요?", placeholder: `예) ${exampleMenuOf(situationId)?.[1] ?? "9000"}` });
+  // "1+1" 틀인데 손님은 할인이라고만 했으면 어떤 할인인지는 꼭 알아야 한다
+  if (/1\+1/.test(line) && !/1\+1/.test(text)) asks.push({ id: "benefit", kind: "benefit", ask: "어떤 할인인가요?", placeholder: "예) 1+1" });
   // 혜택은 있으면 (없으면 "따로 없어요") — 틀 자체가 혜택(무료 · 할인 · 1+1 · 증정)이면 묻지 않음
-  if (form.offer && !asks.some((a) => a.kind === "percent") && !/(무료|할인|1\+1|증정)/.test(text)) asks.push({ id: "benefit", kind: "benefit", ask: "혜택이 있나요?", placeholder: "예) 첫 방문 음료 증정", optional: true });
+  else if (form.offer && !asks.some((a) => a.kind === "percent") && !/(무료|할인|1\+1|증정)/.test(text)) asks.push({ id: "benefit", kind: "benefit", ask: "혜택이 있나요?", placeholder: "예) 첫 방문 음료 증정", optional: true });
   return { parts, asks, menuPrice };
 }
 
 const digits = (s: string) => s.replace(/[^\d]/g, "");
 const squash = (s: string) => s.replace(/\s+/g, "");
 
-/** 이미 알아들은 사실로 채울 수 있는 빈칸 (문답 읽기 결과 — 글에 있던 값만). 횟수 · 개수는 채우지 않고 묻는다 */
-export function prefillAnswers(plan: AutoPlan, facts: { menuName?: string; price?: string; date?: string; benefit?: string; people?: string }): Record<string, string> {
+/**
+ * 이미 알아들은 사실로 채울 수 있는 빈칸 (문답 읽기 결과 — 글에 있던 값만).
+ * 정가 → 판매가 틀은 정가(was)를 들었을 때만 둘 다 채우고, 횟수 · 개수는 손님 글(said)에 그 단위가 빈칸 수만큼 있을 때만 (어느 것인지 짐작하지 않음).
+ */
+export function prefillAnswers(plan: AutoPlan, facts: { menuName?: string; price?: string; was?: string; date?: string; benefit?: string; people?: string; said?: string }): Record<string, string> {
   const out: Record<string, string> = {};
+  const prices = plan.asks.filter((a) => a.kind === "price");
+  const unitOf = (a: AutoAsk) => UNIT.exec(a.placeholder)?.[1] ?? "";
   for (const a of plan.asks) {
+    const same = plan.asks.filter((x) => x.kind === "count" && unitOf(x) === unitOf(a));
+    const counts = a.kind === "count" ? Array.from((facts.said ?? "").matchAll(/(\d+)\s*(개월|회|잔|일|g|명)/g)).filter((m) => m[2] === unitOf(a)) : [];
     const v =
-      a.kind === "menu" ? facts.menuName : a.kind === "price" ? facts.price : a.kind === "date" ? facts.date : a.kind === "people" ? facts.people : a.kind === "benefit" ? facts.benefit : a.kind === "percent" ? /\d{1,2}\s*%/.exec(facts.benefit ?? "")?.[0] : undefined;
+      a.kind === "menu" ? facts.menuName : a.kind === "price" ? (prices.length > 1 && a === prices[0] ? facts.was : facts.price) : a.kind === "date" ? facts.date : a.kind === "people" ? facts.people : a.kind === "benefit" ? facts.benefit : a.kind === "percent" ? /\d{1,2}\s*%/.exec(facts.benefit ?? "")?.[0] : counts.length === same.length ? counts[same.indexOf(a)][0] : undefined;
     if (v?.trim()) out[a.id] = v.trim();
   }
   return out;
@@ -101,9 +120,13 @@ export function autoResult(plan: AutoPlan, answers: Readonly<Record<string, stri
     })
     .join("")
     .replace(/\s{2,}/g, " ")
+    // 한쪽 가격이 비면 화살표도 뺀다 ("정식 → 8,000원" · "정식 9,000원 →")
+    .replace(/([^원\s])\s*→\s*/, "$1 ")
+    .replace(/\s*→\s*$/, "")
     .trim();
   const menuAsk = plan.asks.find((a) => a.kind === "menu");
-  const priceAsk = plan.asks.find((a) => a.kind === "price");
+  // 정가 → 판매가 틀이면 메뉴 가격은 판매가 (뒤 칸)
+  const priceAsk = plan.asks.filter((a) => a.kind === "price").pop();
   const name = menuAsk ? (answers[menuAsk.id] ?? "").trim() : "";
   const price = priceAsk ? digits(answers[priceAsk.id] ?? "") : "";
   const said = (heard.benefit ?? "").trim();
