@@ -6,43 +6,19 @@ import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
 import { Textarea } from "@/components/ui/Textarea";
 import { useSaveFiles } from "@/components/ui/saveFiles";
+import { Chip, TalkForm, TalkLog, moodPhoto, post, usePhotos, type Msg, type Photo } from "@/components/studio/Talk";
 import { cn } from "@/lib/utils/cn";
 import { PAGES_MAX, PHOTOS_MAX, usesItems, usesSub, type CardPage, type DeckStyle, type Item, type Look, type Part } from "./cardPage";
 import { drawCard, loadDeckFonts } from "./composePage";
-import { loadImage } from "./composeInfoCard";
-import { ARROW_SOON, arrowIn, carryStory, passOn, takePassed } from "../auto-banner/agent/arrows";
+import { arrowIn, carryStory, passOn, takePassed } from "../auto-banner/agent/arrows";
 
 /**
  * 카드뉴스 대화 화면 (2026-12-04 대표 "사용자가 에이전트랑 소통하면서 어떤 내용을 원하는지를 인지해서 결과를 나타내주는"):
  * 정해진 질문 없이 말을 주고받으면 카드가 바로 보이고, 말이나 손으로 계속 고친다. 카드는 화면이 그려서 그림 비용 0원.
  * 글 = /api/auto/cardnews talk (lib/auto/cardNewsAgent.ts). CARDS_OPEN 이 닫힌 동안 관리자만.
  */
-type Photo = { src: string; thumb: string; img: HTMLImageElement; sample?: boolean };
-type Msg = { who: "me" | "promo"; text: string; photos?: string[] };
 type Deck = { pages: CardPage[]; style: DeckStyle };
 type Aspect = "4:5" | "1:1";
-
-async function post<T>(url: string, body: unknown): Promise<T> {
-  const res = await fetch(url, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body) });
-  const j = await res.json().catch(() => ({}));
-  if (!res.ok || !j.ok) throw new Error(j.message || "잠시 후 다시 보내 주세요.");
-  return j as T;
-}
-
-function shrink(img: HTMLImageElement, max: number): string {
-  const s = Math.min(1, max / Math.max(img.naturalWidth, img.naturalHeight));
-  const c = document.createElement("canvas");
-  c.width = Math.round(img.naturalWidth * s);
-  c.height = Math.round(img.naturalHeight * s);
-  c.getContext("2d")!.drawImage(img, 0, 0, c.width, c.height);
-  return c.toDataURL("image/jpeg", 0.85);
-}
-
-async function toPhoto(url: string, sample = false): Promise<Photo> {
-  const raw = await loadImage(url);
-  const src = shrink(raw, 1600);
-  return { src, thumb: shrink(raw, 448), img: await loadImage(src), sample };
-}
 
 const photoOf = (page: CardPage, photos: Photo[]) => (page.photo ? (photos[page.photo - 1] ?? null) : null);
 
@@ -61,57 +37,29 @@ function Card({ page, style, aspect, photo, label }: { page: CardPage; style: De
   return <canvas ref={ref} role="img" aria-label={label} className={cn("block w-full", aspect === "4:5" ? "aspect-[4/5]" : "aspect-square")} />;
 }
 
-function Chip({ onClick, children, on }: { onClick: () => void; children: React.ReactNode; on?: boolean }) {
-  return (
-    <button type="button" onClick={onClick} aria-pressed={on} className={cn("press inline-flex min-h-10 items-center rounded-full border px-4 py-2 text-left text-sm font-semibold", on ? "border-brand-500 bg-brand-50 text-ink" : "border-line bg-white text-ink hover:border-ink")}>
-      {children}
-    </button>
-  );
-}
-
 export default function CardStudio({ initialTopic = "" }: { initialTopic?: string }) {
   const [msgs, setMsgs] = useState<Msg[]>([{ who: "promo", text: "어떤 주제로 제작을 원하시나요?" }]);
   const [chips, setChips] = useState<string[]>(["주제를 추천해 주세요"]);
   const [deck, setDeck] = useState<Deck | null>(null);
   const [looks, setLooks] = useState<Look[]>([]); // 고르라고 보여 준 첫 장들
   const [past, setPast] = useState<Deck[]>([]);
-  const [photos, setPhotos] = useState<Photo[]>([]);
-  const [fresh, setFresh] = useState(0); // 아직 보내지 않은 사진 수
+  const [note, setNote] = useState("");
+  const { photos, setPhotos, fresh, setFresh, add: addPhotos, full } = usePhotos(PHOTOS_MAX, setNote);
+  const story = useRef(""); // 첫 카드가 나오기까지 사용자가 한 말 (다른 대화로 이어 갈 때)
   const [aspect, setAspect] = useState<Aspect>("4:5");
   const [picked, setPicked] = useState(0);
   const saver = useSaveFiles();
   const router = useRouter();
   const [input, setInput] = useState(initialTopic);
   const [busy, setBusy] = useState<"" | "talk" | "photo" | "save">("");
-  const [secs, setSecs] = useState(0);
-  const [note, setNote] = useState("");
-  const lastRef = useRef<HTMLDivElement>(null);
-  const replyRef = useRef<HTMLParagraphElement>(null);
-
-  useEffect(() => {
-    if (msgs.length < 2) return;
-    // 휴대폰: 답이 오면 답을 위로 올려 그 아래 카드까지 보이게
-    const up = !busy && !window.matchMedia("(min-width: 1024px)").matches;
-    (up ? replyRef : lastRef).current?.scrollIntoView({ behavior: "smooth", block: up ? "start" : "nearest" });
-  }, [msgs.length, busy]);
-  useEffect(() => {
-    if (busy !== "talk") return;
-    const t = setInterval(() => setSecs((n) => n + 1), 1000);
-    return () => clearInterval(t);
-  }, [busy]);
-
   /** pick = 누른 첫 장 번호 (1부터), thumb = 그 장의 작은 그림 */
   async function send(said: string, pick = 0, thumb = "") {
     const text = said.trim() || (fresh ? `사진 ${fresh}장을 올렸어요.` : "");
     if (!text || busy) return;
     const to = pick ? null : arrowIn(text);
-    if (to === "promo") {
-      passOn("promo", carryStory("promo", text, msgs.find((m) => m.who === "me")?.text ?? ""));
-      return router.push("/create");
-    }
-    if (to === "blog") {
-      setInput("");
-      return setMsgs([...msgs, { who: "me", text }, { who: "promo", text: ARROW_SOON.blog }]);
+    if (to === "promo" || to === "blog") {
+      passOn(to, carryStory(to, text, story.current || (msgs.find((m) => m.who === "me")?.text ?? "")));
+      return router.push(to === "blog" ? "/create/blog" : "/create");
     }
     const mine: Msg = { who: "me", text, photos: [...(thumb ? [thumb] : []), ...photos.slice(photos.length - fresh).map((p) => p.thumb)] };
     const talk = [...msgs, mine];
@@ -119,7 +67,6 @@ export default function CardStudio({ initialTopic = "" }: { initialTopic?: strin
     if (!pick) setInput("");
     setChips([]);
     setNote("");
-    setSecs(0);
     setBusy("talk");
     try {
       const out = await post<{ reply: string; chips: string[]; pages: CardPage[] | null; style: DeckStyle | null; looks: Look[] | null }>("/api/auto/cardnews", {
@@ -136,6 +83,7 @@ export default function CardStudio({ initialTopic = "" }: { initialTopic?: strin
         setDeck({ pages: out.pages, style: out.style });
         setPicked((i) => Math.min(i, out.pages!.length - 1));
       }
+      if (!story.current && (out.looks || out.pages)) story.current = talk.flatMap((m) => (m.who === "me" ? [m.text] : [])).join("\n");
       setFresh(0);
       setLooks(out.looks ?? []);
       setChips(out.chips);
@@ -179,35 +127,14 @@ export default function CardStudio({ initialTopic = "" }: { initialTopic?: strin
     setPicked((i) => Math.min(i, last.pages.length - 1));
   }
 
-  async function addPhotos(files: FileList | null): Promise<number> {
-    if (!files?.length) return 0;
-    const room = PHOTOS_MAX - photos.length;
-    const urls = [...files].slice(0, room).map((f) => URL.createObjectURL(f));
-    try {
-      const added = await Promise.all(urls.map((u) => toPhoto(u)));
-      setPhotos((ps) => [...ps, ...added]);
-      return added.length;
-    } catch {
-      setNote("사진을 읽지 못했어요. 다른 사진으로 올려 주세요.");
-      return 0;
-    } finally {
-      urls.forEach((u) => URL.revokeObjectURL(u));
-    }
-  }
   const putPhoto = (n: number) => setPage(picked, (p) => ({ ...p, photo: n, tone: n ? "photo" : p.tone === "photo" ? "deep" : p.tone }));
 
   /** 분위기 사진 한 장 (약 220원) — 실제 장소 · 가게 · 제품을 말하는 장에는 없음 (scene 이 빈 글) */
-  async function moodPhoto(scene: string) {
+  async function drawPhoto(scene: string) {
     setBusy("photo");
     setNote("");
     try {
-      const j = await post<{ image: string }>("/api/admin/lab", {
-        mode: "scene",
-        aspect,
-        prompt: `A natural, real-looking photograph for an Instagram card-news page: ${scene}. A generic scene, not a specific famous landmark, shop or brand. Framed close on the subject with a soft, shallow-focus background. No signboards, menus, packaging labels, text, letters, logos or watermarks anywhere. Soft natural light.`,
-        noText: true,
-      });
-      const p = await toPhoto(j.image, true);
+      const p = await moodPhoto(scene, aspect, "an Instagram card-news page");
       setPhotos((ps) => [...ps, p]);
       putPhoto(photos.length + 1);
     } catch (e) {
@@ -242,28 +169,7 @@ export default function CardStudio({ initialTopic = "" }: { initialTopic?: strin
 
   return (
     <div className={cn("flex min-h-[calc(100dvh-4rem-var(--tabbar))] flex-col md:min-h-full", deck ? "lg:grid lg:h-full lg:grid-cols-[minmax(360px,440px)_minmax(0,1fr)] lg:grid-rows-[minmax(0,1fr)_auto]" : "mx-auto max-w-[760px] lg:h-full")}>
-      <section aria-label="대화" className={cn("space-y-4 px-5 py-8", "flex-1 lg:overflow-y-auto")}>
-        <h1 className="text-xl font-bold">카드뉴스</h1>
-        {msgs.map((m, i) =>
-          m.who === "me" ? (
-            <div key={i} className="ml-auto w-fit max-w-[85%] space-y-2 rounded-card border border-brand-100 bg-brand-50 px-4 py-3 text-ink">
-              {Boolean(m.photos?.length) && (
-                <div className="flex flex-wrap gap-1">
-                  {m.photos!.map((src, k) => (
-                    <img key={k} src={src} alt="" className="h-14 w-14 rounded-btn object-cover" />
-                  ))}
-                </div>
-              )}
-              <p className="whitespace-pre-line">{m.text}</p>
-            </div>
-          ) : (
-            <p key={i} ref={i === msgs.length - 1 ? replyRef : undefined} className="max-w-[92%] scroll-mt-6 whitespace-pre-line text-ink">
-              {m.text}
-            </p>
-          ),
-        )}
-        {busy === "talk" && <p className="text-sm text-muted tabular-nums">PROMO가 이야기를 짜고 있어요 · {secs}초</p>}
-        {note && <p className="text-sm text-danger">{note}</p>}
+      <TalkLog title="카드뉴스" msgs={msgs} waiting={busy === "talk" ? "PROMO가 이야기를 짜고 있어요" : ""} busy={Boolean(busy)} note={note} chips={chips} onChip={(c) => void send(c)}>
         {!busy && looks.length > 0 && (
           <ol className="-mx-5 flex snap-x scroll-px-5 gap-3 overflow-x-auto px-5 py-1">
             {looks.map((l, i) => (
@@ -279,17 +185,7 @@ export default function CardStudio({ initialTopic = "" }: { initialTopic?: strin
             ))}
           </ol>
         )}
-        {!busy && chips.length > 0 && (
-          <div className="flex flex-wrap gap-2">
-            {chips.map((c) => (
-              <Chip key={c} onClick={() => void send(c)}>
-                {c}
-              </Chip>
-            ))}
-          </div>
-        )}
-        <div ref={lastRef} className="scroll-mb-40 lg:scroll-mb-4" />
-      </section>
+      </TalkLog>
 
       {deck && page && (
         <section aria-label="카드" className="space-y-5 bg-subtle px-5 py-6 lg:col-start-2 lg:row-span-2 lg:row-start-1 lg:overflow-y-auto lg:px-8">
@@ -407,7 +303,7 @@ export default function CardStudio({ initialTopic = "" }: { initialTopic?: strin
                 </>
               )}
               {page.photo === 0 && page.scene && photos.length < PHOTOS_MAX && (
-                <Button variant="secondary" size="sm" loading={busy === "photo"} disabled={Boolean(busy)} onClick={() => void moodPhoto(page.scene)}>
+                <Button variant="secondary" size="sm" loading={busy === "photo"} disabled={Boolean(busy)} onClick={() => void drawPhoto(page.scene)}>
                   분위기 사진 만들기
                 </Button>
               )}
@@ -416,54 +312,20 @@ export default function CardStudio({ initialTopic = "" }: { initialTopic?: strin
         </section>
       )}
 
-      <form
-        className="sticky bottom-(--tabbar) z-10 border-t border-line bg-white px-5 py-3 lg:static lg:col-start-1 lg:row-start-2"
-        onSubmit={(e) => {
-          e.preventDefault();
-          void send(input);
+      <TalkForm
+        value={input}
+        onChange={setInput}
+        onSend={() => void send(input)}
+        placeholder={deck ? "예) 3번 장을 더 솔직하게" : "예) 니트 세 벌 줄여 먹고 알게 된 것들을 나누고 싶어"}
+        pending={photos.slice(photos.length - fresh)}
+        canAdd={!full}
+        onFiles={async (files) => {
+          const n = await addPhotos(files);
+          setFresh((f) => f + n);
         }}
-      >
-        {fresh > 0 && (
-          <div className="mb-2 flex flex-wrap gap-1">
-            {photos.slice(photos.length - fresh).map((p, i) => (
-              <img key={i} src={p.thumb} alt="" className="h-12 w-12 rounded-btn object-cover" />
-            ))}
-          </div>
-        )}
-        <div className="flex items-end gap-2">
-          <label className={cn("press inline-flex h-12 w-12 shrink-0 cursor-pointer items-center justify-center rounded-btn border border-line text-xl text-ink hover:border-ink", (photos.length >= PHOTOS_MAX || busy) && "pointer-events-none opacity-40")} title="사진 올리기">
-            <span aria-hidden>+</span>
-            <span className="sr-only">사진 올리기</span>
-            <input
-              type="file"
-              accept="image/*"
-              multiple
-              className="sr-only"
-              onChange={async (e) => {
-                const n = await addPhotos(e.target.files);
-                setFresh((f) => f + n);
-              }}
-            />
-          </label>
-          <Textarea
-            rows={Math.min(5, Math.max(1, input.split("\n").length, Math.ceil(input.length / 34)))}
-            value={input}
-            onChange={(e) => setInput(e.target.value.slice(0, 1500))}
-            onKeyDown={(e) => {
-              if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) {
-                e.preventDefault();
-                void send(input);
-              }
-            }}
-            placeholder={deck ? "예) 3번 장을 더 솔직하게" : "예) 니트 세 벌 줄여 먹고 알게 된 것들을 나누고 싶어"}
-            aria-label="PROMO에게 말하기"
-            className="min-w-0 flex-1"
-          />
-          <Button type="submit" variant={deck ? "secondary" : "primary"} className="h-12" disabled={(!input.trim() && !fresh) || Boolean(busy)}>
-            보내기
-          </Button>
-        </div>
-      </form>
+        busy={Boolean(busy)}
+        primary={!deck}
+      />
     </div>
   );
 }

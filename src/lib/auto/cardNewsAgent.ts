@@ -132,20 +132,50 @@ const outSchema = z.object({ action: z.enum(["ask", "show", "make"]), angle: z.s
 export type TalkMessage = { who: "me" | "promo"; text: string };
 export type CardTalk = { reply: string; chips: string[]; style: DeckStyle | null; pages: CardPage[] | null; looks: Look[] | null };
 
-/** 사용자가 말한 숫자: 사용자 글 · 물음표로 되물어 사용자가 이어서 답한 말 · 지금 카드(직접 고친 글 포함) · 오늘 날짜 */
-export function knownNumbers(talk: readonly TalkMessage[], pages: readonly CardPage[], today: string): Set<string> {
+/** 대화에서 말한 숫자: 사용자 글 · 물음표로 되물어 사용자가 이어서 답한 말 · 오늘 날짜 */
+export function saidNumbers(talk: readonly TalkMessage[], today: string): string[] {
   const said = talk.filter((m, i) => m.who === "me" || (m.text.includes("?") && talk[i + 1]?.who === "me")).map((m) => m.text);
-  return new Set(numbersIn([...said, ...pages.map(pageText), today.replace(/-0?/g, " ")].join(" ")));
+  return numbersIn([...said, today.replace(/-0?/g, " ")].join(" "));
+}
+/** 써도 되는 숫자: 말한 숫자 · 지금 카드(직접 고친 글 포함) */
+export const knownNumbers = (talk: readonly TalkMessage[], pages: readonly CardPage[], today: string) => new Set([...saidNumbers(talk, today), ...numbersIn(pages.map(pageText).join(" "))]);
+
+export const photoBlocks = (photos: readonly string[]) =>
+  photos.flatMap((data, i): Anthropic.ContentBlockParam[] => [
+    { type: "text", text: `사진 ${i + 1}` },
+    { type: "image", source: { type: "base64", media_type: "image/jpeg", data } },
+  ]);
+
+/** 글 AI 한 번 → JSON (카드뉴스 · 블로그 대화가 같이 씀) */
+export async function askEditor(system: string, schema: Record<string, unknown>, content: Anthropic.ContentBlockParam[], tag: string): Promise<unknown> {
+  let res: Anthropic.Message;
+  try {
+    res = await getClient().messages.create({
+      model: AUTO_MODEL,
+      max_tokens: 12000,
+      system: [{ type: "text", text: system, cache_control: { type: "ephemeral" } }],
+      messages: [{ role: "user", content }],
+      output_config: { effort: "low", format: { type: "json_schema", schema } },
+    });
+  } catch (e) {
+    console.warn(`[auto/${tag}] API 오류`, e instanceof Anthropic.APIError ? `${e.status} ${e.message.slice(0, 200)}` : "network");
+    throw new CardTalkError("api");
+  }
+  meterClaude(AUTO_MODEL, res.usage);
+  if (res.stop_reason === "refusal") throw new CardTalkError("refusal");
+  if (res.stop_reason === "max_tokens") console.warn(`[auto/${tag}] 답이 잘림 (max_tokens)`, res.usage.output_tokens);
+  try {
+    return JSON.parse(res.content.flatMap((b) => (b.type === "text" ? [b.text] : [])).join(""));
+  } catch {
+    throw new CardTalkError("invalid_output");
+  }
 }
 
 /** looks = 지금 보여 주고 있는 첫 장들, pick = 그중 사용자가 누른 번호 (1부터, 0 = 누르지 않음) */
 export async function talkCardNews(input: { talk: TalkMessage[]; pages: CardPage[]; style: DeckStyle | null; photos: string[]; looks: Look[]; pick: number; today: string }): Promise<CardTalk> {
   const { talk, pages, style, photos, looks, pick, today } = input;
   const chosen = looks[pick - 1] ?? null;
-  const content: Anthropic.ContentBlockParam[] = photos.flatMap((data, i): Anthropic.ContentBlockParam[] => [
-    { type: "text", text: `사진 ${i + 1}` },
-    { type: "image", source: { type: "base64", media_type: "image/jpeg", data } },
-  ]);
+  const content = photoBlocks(photos);
   content.push({
     type: "text",
     text: [
@@ -157,29 +187,7 @@ export async function talkCardNews(input: { talk: TalkMessage[]; pages: CardPage
       "마지막 사용자의 말에 답해 주세요.",
     ].join("\n\n"),
   });
-  let res: Anthropic.Message;
-  try {
-    res = await getClient().messages.create({
-      model: AUTO_MODEL,
-      max_tokens: 12000,
-      system: [{ type: "text", text: SYSTEM, cache_control: { type: "ephemeral" } }],
-      messages: [{ role: "user", content }],
-      output_config: { effort: "low", format: { type: "json_schema", schema: SCHEMA } },
-    });
-  } catch (e) {
-    console.warn("[auto/cardnews-talk] API 오류", e instanceof Anthropic.APIError ? `${e.status} ${e.message.slice(0, 200)}` : "network");
-    throw new CardTalkError("api");
-  }
-  meterClaude(AUTO_MODEL, res.usage);
-  if (res.stop_reason === "refusal") throw new CardTalkError("refusal");
-  if (res.stop_reason === "max_tokens") console.warn("[auto/cardnews-talk] 답이 잘림 (max_tokens)", res.usage.output_tokens);
-  let json: unknown;
-  try {
-    json = JSON.parse(res.content.flatMap((b) => (b.type === "text" ? [b.text] : [])).join(""));
-  } catch {
-    throw new CardTalkError("invalid_output");
-  }
-  const out = outSchema.safeParse(json);
+  const out = outSchema.safeParse(await askEditor(SYSTEM, SCHEMA, content, "cardnews-talk"));
   if (!out.success) throw new CardTalkError("invalid_output");
   const d = out.data;
   const known = knownNumbers(talk, [...pages, ...looks.map((l) => l.page)], today);
@@ -205,4 +213,4 @@ export async function talkCardNews(input: { talk: TalkMessage[]; pages: CardPage
   return { reply, chips: tidyChips(d.chips), style: chosen?.style ?? dress(d), pages: made, looks: null };
 }
 
-const tidyChips = (chips: string[]) => chips.map((c) => c.trim()).filter(Boolean).slice(0, 4);
+export const tidyChips = (chips: string[]) => chips.map((c) => c.trim()).filter(Boolean).slice(0, 4);

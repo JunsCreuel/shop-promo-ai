@@ -1,6 +1,6 @@
 "use client";
 
-import { CARDS_OPEN, COUPON_OPEN, MENU_OPEN, fitDraft } from "./productRules";
+import { BLOG_OPEN, CARDS_OPEN, COUPON_OPEN, MENU_OPEN, fitDraft } from "./productRules";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -1215,7 +1215,7 @@ export default function AutoCreate({ initialName = "", initialIndustry = "", per
       // 카드뉴스는 따로 만드는 화면으로 (적은 내용은 가져간다)
       if (id === "cards") return router.push(`/create/cards?q=${encodeURIComponent(briefText(shop, brief, opt.purpose, "sns").slice(0, 1600))}`);
       // 블로그 사진도 따로 만드는 화면으로 (블로그 글을 거기서 붙여 넣음, 2026-11-20 P-035)
-      if (id === "blogphoto") return router.push("/create/blog-photos");
+      if (id === "blogphoto") return router.push(BLOG_OPEN || initialCredits?.unlimited ? "/create/blog" : "/create/blog-photos");
       // 메뉴판도 따로 만드는 화면으로 (메뉴 줄을 거기서 적음, 2026-11-21 — 닫혀 있는 동안 관리자만)
       // 2026-11-25 컨설팅 P0-2: 적은 상호·업종·메뉴를 메뉴판으로 넘긴다 (예전엔 빈 음식점 차림표로 열림)
       if (id === "menu") return router.push(`/create/menu?${menuHandoffQuery({ kind: brief.industry === "cafe" ? "cafe" : "food", shop: shop.name, menus: shop.menus })}`);
@@ -1287,6 +1287,7 @@ export default function AutoCreate({ initialName = "", initialIndustry = "", per
             menuOpen={MENU_OPEN || Boolean(initialCredits?.unlimited)}
             couponOpen={COUPON_OPEN || Boolean(initialCredits?.unlimited)}
             cardsOpen={CARDS_OPEN || Boolean(initialCredits?.unlimited)}
+            blogOpen={BLOG_OPEN || Boolean(initialCredits?.unlimited)}
             sizeLock={goodsLock}
             photos={photos}
             onPhotos={setPhotos}

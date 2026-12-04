@@ -1,19 +1,27 @@
 import type { Metadata } from "next";
 import { StudioShell } from "@/components/layout/StudioShell";
+import BlogStudio from "@/components/blog/BlogStudio";
 import BlogWriter from "@/components/blog/BlogWriter";
 import { getSessionUser } from "@/lib/auth/session";
 import { getCreditStatus } from "@/lib/credits/credits";
 
 export const metadata: Metadata = { title: "블로그 글" };
 
-/** 블로그 글 자동 작성 ( /create/blog ). 로그인해야 들어온다 (proxy.ts). 프로 전용 (서버가 다시 확인) */
+/**
+ * 블로그 글 ( /create/blog ). 로그인해야 들어온다 (proxy.ts).
+ * 관리자 = 대화로 글과 사진을 같이 만드는 화면(BlogStudio, 2026-12-04). 그 밖 · 저장한 글 열기(?d=) = 예전 화면 (프로 전용, 서버가 다시 확인).
+ */
 export default async function BlogPage({ searchParams }: PageProps<"/create/blog">) {
-  const { d } = await searchParams;
+  const { d, q } = await searchParams;
   const user = await getSessionUser();
   const credits = user ? await getCreditStatus(user).catch(() => null) : null;
   return (
     <StudioShell admin={user?.role === "manager"} owner={user?.uid}>
-      <BlogWriter initialCredits={credits} initialDesignId={typeof d === "string" ? d.slice(0, 40) : null} />
+      {user?.role === "manager" && typeof d !== "string" ? (
+        <BlogStudio initialTopic={typeof q === "string" ? q.slice(0, 300) : ""} />
+      ) : (
+        <BlogWriter initialCredits={credits} initialDesignId={typeof d === "string" ? d.slice(0, 40) : null} />
+      )}
     </StudioShell>
   );
 }

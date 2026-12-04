@@ -35,11 +35,11 @@ export function storyOf(text: string): string {
 }
 
 /** 이어 갈 대화에 건넬 첫말: 이야기가 없는 부탁이면 하던 이야기를 붙인다 */
-export function carryStory(to: Exclude<Arrow, "blog">, said: string, story: string): string {
+export function carryStory(to: Arrow, said: string, story: string): string {
   const before = storyOf(story);
   if (storyOf(said) || !before) return said;
   // 포스터는 첫말이 그대로 넣을 내용이 되므로 "이걸로" 없이
-  return to === "cards" ? `${said}\n${before}` : `${before} ${NOUN.promo.exec(said)?.[0] ?? "포스터"} 만들어 줘`;
+  return to !== "promo" ? `${said}\n${before}` : `${before} ${NOUN.promo.exec(said)?.[0] ?? "포스터"} 만들어 줘`;
 }
 
 export const ARROW_SOON: Readonly<Record<Exclude<Arrow, "promo">, string>> = { cards: "카드뉴스는 준비 중이에요.", blog: "블로그 글은 준비 중이에요." };

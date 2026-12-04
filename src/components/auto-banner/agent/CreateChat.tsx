@@ -63,6 +63,7 @@ type Props = {
   menuOpen?: boolean;
   couponOpen?: boolean;
   cardsOpen?: boolean;
+  blogOpen?: boolean;
   photos: string[];
   onPhotos: (p: string[]) => void;
   /** 기억한 디자인 취향 (만들 내용 카드에 보이고 지울 수 있음, 2026-12-04) */
@@ -585,9 +586,9 @@ export function CreateChat(p: Props) {
   /** 다른 것을 만들어 달라는 말: 하던 이야기를 들고 그 대화로 이어 간다 (arrows.ts) */
   function goArrow(to: "cards" | "blog", text: string) {
     setDraft("");
-    if (to === "blog" || !p.cardsOpen) return setTalk((v) => [...v, { at: cur.id, owner: text, reply: ARROW_SOON[to], side: true }]);
-    passOn("cards", carryStory("cards", text, p.brief.content));
-    router.push("/create/cards");
+    if (!(to === "blog" ? p.blogOpen : p.cardsOpen)) return setTalk((v) => [...v, { at: cur.id, owner: text, reply: ARROW_SOON[to], side: true }]);
+    passOn(to, carryStory(to, text, p.brief.content));
+    router.push(`/create/${to}`);
   }
   function send() {
     const text = draft.trim();
@@ -897,7 +898,7 @@ export function CreateChat(p: Props) {
   const goodName = goodLabel(p.size, p.personal);
 
   // 상품 목록 (예전 주문서와 같은 거름: 업종에 안 맞는 칸 · 닫힌 상품 · 메뉴판은 "메뉴판·가격표" 상황에서만)
-  const isSoon = (g: ChatGood) => Boolean(g.soon) && !((g.id === "menu" && p.menuOpen) || (g.id === "cards" && p.cardsOpen) || (g.id === "coupon" && p.couponOpen));
+  const isSoon = (g: ChatGood) => Boolean(g.soon) && !((g.id === "menu" && p.menuOpen) || (g.id === "cards" && p.cardsOpen) || (g.id === "blogphoto" && p.blogOpen) || (g.id === "coupon" && p.couponOpen));
   const menuHere = Boolean(sit?.id.endsWith("-price"));
   // 개인 탭은 이름만 개인에 맞게 (준비 중인 것은 아래 한 줄로 — 블로그 포스팅 사진 · 카드뉴스, 2026-11-28 대표)
   const personalGoods = PERSONAL_GOODS.flatMap((x) => {
@@ -953,10 +954,11 @@ export function CreateChat(p: Props) {
         return g ? [{ id, name: ROW_NAMES[id] ?? g.name, short: ROW_SHORT[id], spec: g.spec, soon: isSoon(g), lock: isSoon(g) ? null : p.sizeLock(id) }] : [];
       });
   const pickGoods = (id: string) => {
-    // 카드뉴스 = 입력창에 적던 말을 들고 카드뉴스 대화로
-    if (id === "cards" && p.cardsOpen) {
-      passOn("cards", draft.trim());
-      return router.push("/create/cards");
+    // 카드뉴스 · 블로그 = 입력창에 적던 말을 들고 그 대화로
+    const to = id === "cards" && p.cardsOpen ? "cards" : id === "blogphoto" && p.blogOpen ? "blog" : null;
+    if (to) {
+      passOn(to, draft.trim());
+      return router.push(`/create/${to}`);
     }
     setGoodsTouched(true);
     setGoodsSwap(null);

@@ -21,7 +21,7 @@ import { swapField } from "@/components/banner-editor/pieceText";
 import { TALK_KEEP, type TalkLine } from "./agent/agentTalk";
 import { OwnerLine } from "./agent/TalkLines";
 import { ARROW_SOON, arrowIn, carryStory, passOn } from "./agent/arrows";
-import { CARDS_OPEN } from "./productRules";
+import { BLOG_OPEN, CARDS_OPEN } from "./productRules";
 import { nextOffer } from "./agent/nextOffer";
 import { forgetTaste } from "@/components/profile/TasteList";
 import { isTasteLook } from "@/lib/taste/tasteLooks";
@@ -487,9 +487,9 @@ export function FullResults({ job, saved, unlimited = false, talkHost = null, on
     setTalk("");
     const to = arrowIn(said);
     if (to && to !== "promo") {
-      if (to === "blog" || !(CARDS_OPEN || unlimited)) return setChat((v) => [...v, { slot: i, owner: said, reply: ARROW_SOON[to], plan: null }]);
-      passOn("cards", carryStory("cards", said, (drawnTexts.current[i] ?? []).join(" · ")));
-      return router.push("/create/cards");
+      if (!((to === "blog" ? BLOG_OPEN : CARDS_OPEN) || unlimited)) return setChat((v) => [...v, { slot: i, owner: said, reply: ARROW_SOON[to], plan: null }]);
+      passOn(to, carryStory(to, said, (drawnTexts.current[i] ?? []).join(" · ")));
+      return router.push(`/create/${to}`);
     }
     setAsking(true);
     const history = chat.flatMap((x): TalkLine[] => [...(x.owner ? [{ who: "owner" as const, text: x.owner.slice(0, 400) }] : []), { who: "promo", text: x.reply }]).slice(-TALK_KEEP);
