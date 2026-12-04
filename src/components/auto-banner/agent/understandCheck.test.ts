@@ -12,6 +12,12 @@ describe("문답 칸 검사 (understandCheck)", () => {
     expect(u.menuName).toBeUndefined();
     expect(checkUnderstood(raw({ industry: "skin", situation: "skin-new", menuName: "수분 관리" }), "에스테틱 수분 관리 포스터", none).industry).toBe("skin");
   });
+  it("관리 이름에 몸 부위까지 ('등 관리'의 '등'은 '그 밖에'가 아님)", () => {
+    const menu = (menuName: string, text: string) => checkUnderstood(raw({ industry: "skin", situation: "skin-price", menuName }), text, none).menuName;
+    expect(menu("관리 60분", "에스테틱 등 관리 60분 70,000원 포스터 만들어 줘")).toBe("등 관리 60분");
+    expect(menu("등 관리 60분", "에스테틱 등 관리 60분 70,000원")).toBe("등 관리 60분");
+    expect(menu("수분 관리", "얼굴 수분 관리 50,000원")).toBe("수분 관리");
+  });
   it("손님에게 엶 (2026-12-01 대표 \"손님이 문답하는 형식\")", () => {
     expect(UNDERSTAND_OPEN).toBe(true);
   });

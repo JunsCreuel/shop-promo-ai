@@ -83,7 +83,9 @@ export function requestBody(text: string, shopName: string): string {
   let t = text.replace(ASK, "").replace(/\s*(?:포스터|전단지?|웹\s*배너|배너|인스타(?:\s*피드)?|피드|홍보물)\s*[.!~]*\s*$/, "");
   const name = shopName.trim();
   if (name) t = t.split(name).join(" ");
-  return t.replace(/\s{2,}/g, " ").replace(/^[\s.,!~]+|[\s.,!~]+$/g, "").trim();
+  t = t.replace(/\s{2,}/g, " ").replace(/^[\s.,!~]+|[\s.,!~]+$/g, "").trim();
+  // 앞에 붙인 업종 낱말은 포스터 문구가 아니다 ("에스테틱 등 관리 60분" — 카페는 "카페 온도"처럼 이름일 때가 많아 그대로)
+  return t.replace(/^(?:에스테틱|피부\s*관리실|음식점|식당|헬스장|병원|치과|한의원|피부과|정형외과)\s+(?=\S.{3,})/, "");
 }
 
 export type UnderstandCtx = {

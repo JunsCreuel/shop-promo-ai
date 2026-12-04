@@ -162,6 +162,12 @@ function clinicFix(raw: UnderstandRaw, t: string): UnderstandRaw {
   return { ...r, menuName: "", extra: [...r.extra, { key: "treatment", value: r.menuName }] };
 }
 
+/** 관리 이름 앞의 몸 부위까지 ("에스테틱 등 관리 60분"의 "등"을 "그 밖에"로 읽어 "관리 60분"만 남았음) */
+function withPart(name: string, t: string): string {
+  const at = t.indexOf(name);
+  const part = at > 0 && /^(?:관리|케어|마사지|테라피|제모)/.test(name) ? /(?:^|\s)((?:등|목|얼굴|어깨|팔|다리|복부|두피|전신|허리|손|발)\s+)$/.exec(t.slice(0, at)) : null;
+  return part ? `${part[1].trim()} ${name}` : name;
+}
 export function checkUnderstood(said: UnderstandRaw, text: string, current: { industry: IndustryId | ""; situation: string }): Understood {
   const out: Understood = {};
   const t = text.slice(0, UNDERSTAND_MAX);
@@ -178,7 +184,7 @@ export function checkUnderstood(said: UnderstandRaw, text: string, current: { in
   else if (goodsIn(t)) out.goods = goodsIn(t);
   const s = (v: string, max: number) => v.trim().slice(0, max);
   if (raw.shopName.trim() && wordIn(raw.shopName, t) && !genericShop(raw.shopName)) out.shopName = s(fullName(raw.shopName.trim(), t), 40);
-  if (raw.menuName.trim() && wordIn(raw.menuName, t)) out.menuName = s(raw.menuName, 40);
+  if (raw.menuName.trim() && wordIn(raw.menuName, t)) out.menuName = s(withPart(raw.menuName.trim(), t), 40);
   const price = raw.price.replace(/[^\d]/g, "");
   if (price && numbersIn(price, t)) out.price = price;
   // 날짜 · 혜택 · 인원은 숫자가 글에 있을 때만 (숫자 없는 "이번 주말" 같은 말은 글에 그대로 있어야)
