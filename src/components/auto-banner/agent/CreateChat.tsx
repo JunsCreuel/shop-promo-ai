@@ -646,7 +646,7 @@ export function CreateChat(p: Props) {
         const note = applyChanges(r.changes);
         const go = at === "confirm" && r.make;
         if (go) makeSoon.current = true;
-        side(note ? (go ? `${note} 이 내용으로 만들게요.` : note) : r.reply || (go ? "이 내용으로 만들게요." : TALK_FALLBACK.chat));
+        side(note ? [note, r.design.length ? WISH_REPLY : go ? "이 내용으로 만들게요." : ""].filter(Boolean).join(" ") : r.reply || (go ? "이 내용으로 만들게요." : TALK_FALLBACK.chat));
       }, 0);
       return;
     }

@@ -27,6 +27,7 @@ export function OrderSummary({ brief, shopName, size, personal }: { brief: Brief
         : ([[personal ? "" : "업종 · 홍보", personal ? "" : [industry, sit?.label].filter(Boolean).join(" · ")]] as [string, string][])),
       [personal ? "이름" : "가게 이름", shopName.trim()],
       ["상품", goodLabel(size, personal)],
+      ["디자인 요청", brief.wish],
       ["디자인", brief.looks.length ? brief.looks.map((l) => LOOK_INFO[l].name).join(" · ") : "추천 디자인"],
     ] as [string, string][]
   ).filter(([k, v]) => k && v);

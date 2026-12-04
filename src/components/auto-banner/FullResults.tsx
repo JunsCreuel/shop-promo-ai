@@ -14,7 +14,7 @@ import { blobFrom, blobToDataUrl } from "@/lib/blobFrom";
 import { fullRenderBody } from "./fullBody";
 import { placeBoxClass } from "./agent/webFlow";
 import { SET_SIZE, extraSetLooks } from "./extraSet";
-import { addWish, wishLooks } from "./wish";
+import { wishLooks } from "./wish";
 import { situationById } from "./situations";
 import { swapField } from "@/components/banner-editor/pieceText";
 import { TALK_KEEP, type TalkLine } from "./agent/agentTalk";
@@ -224,10 +224,10 @@ export function FullResults({ job, saved, unlimited = false, talkHost = null, on
   const stageRef = useRef<HTMLDivElement>(null);
   const actionsRef = useRef<HTMLElement>(null);
   const downloadRef = useRef<HTMLDivElement>(null);
-  /** 디자인 요청: 주문 때 말한 것 + 결과를 보고 말한 것. 결과를 보고 말했으면 고른 사진의 배경도 새로 (상품은 그대로) */
+  /** 디자인 요청: 결과를 보고 통째로 바꿔 달라고 하면 새로 말한 것만 (앞서 말한 색이 섞이지 않게), 고른 사진의 배경도 새로 (상품은 그대로) */
   const wish = useRef({ text: job.wish ?? "", restage: false });
   const want = (instruction: string) => {
-    if (instruction) wish.current = { text: addWish(wish.current.text, instruction), restage: true };
+    if (instruction) wish.current = { text: instruction, restage: true };
   };
   /** 칸마다 몇 번 그렸는지 — 다시 받으면 다른 팔레트·사진 방향 (서버 업종 규칙 variant) */
   const tries = useRef<Record<number, number>>({});
