@@ -4,7 +4,7 @@ import { z } from "zod";
 import { AUTO_MODEL, getClient } from "./analyze";
 import { meterClaude } from "./costMeter";
 import { toHaeyo } from "@/components/auto-banner/agent/agentTalk";
-import { FONT_IDS, LOOKS_MAX, MOOD_IDS, PART_KINDS, PHOTO_AS, PLACES, TONES, cleanPages, isRecap, numbersIn, pageText, type CardPage, type DeckStyle, type Look } from "@/components/card-news/cardPage";
+import { FONT_IDS, LOOKS_MAX, MOOD_IDS, PART_KINDS, PHOTO_AS, PLACES, TONES, cleanPages, isRecap, numbersIn, pageText, tidyColors, type CardPage, type DeckStyle, type Look } from "@/components/card-news/cardPage";
 
 /**
  * 카드뉴스 대화 (2026-12-04 대표 "사용자가 에이전트랑 소통하면서 그걸 프로모에서도 어떤 내용을 원하는지를 인지해서 결과를 나타내주는"):
@@ -78,6 +78,11 @@ const SYSTEM = `당신은 인스타그램 카드뉴스를 사용자와 함께 �
 - font: gothic = 정보 · 비교 · 힘 있는 말, serif = 고백 · 여행 · 일기 같은 글, neo = 가볍고 유쾌한 생활 이야기.
 - 고칠 때는 <style> 을 그대로 둡니다 (색 · 글꼴을 바꿔 달라고 하면 바꿈).
 
+# 부탁한 디자인 (colors · refs)
+- 사용자가 색을 말했거나(예: 검은 배경에 노란 글씨) 참고 그림을 올렸으면 그 색을 colors 에 #rrggbb 로 넣습니다. paper = 밝은 바탕, deep = 짙은 바탕, accent = 밝고 선명한 강조색, text = 큰 글씨 색(말하지 않았으면 빈 글). 부탁한 바탕이 한눈에 보이게 장들의 tone 도 그 바탕으로 고릅니다. 색 부탁이 없으면 네 칸 모두 빈 글이고, <style> 에 colors 가 있으면 바꿔 달라고 하기 전까지 그대로 다시 줍니다.
+- refs = 느낌을 참고하라고 올린 사진 번호(다른 카드뉴스 · 게시물 · 포스터 캡처, "이런 느낌으로"). 그 그림의 색 · 글 양 · 글 자리 · 사진 쓰는 방식 · 이야기 푸는 흐름을 읽어 같은 느낌으로 만듭니다. 그 안의 글 · 숫자 · 사진 · 로고 · 이름은 옮기지 않고, 그 사진은 장에 넣지 않습니다. 참고 그림이 있으면 첫 장 3개도 모두 그 느낌 안에서 다르게 합니다. 이야기에 쓸 사진은 refs 가 아닙니다.
+- 글꼴 · 글 양 · 사진 크기 · 여백처럼 말로 부탁한 모양은 조각 · tone · place · photoAs · font 로 그대로 따릅니다.
+
 # 답 (reply · chips)
 - reply: 1~2문장, 해요체. make 면 무엇을 만들었는지 · 고쳤는지 한 문장으로 말하고, 이야기가 더 살아날 구체적인 것 하나를 이어서 묻습니다 (예: "세 벌 중에 제일 아까웠던 건 어떤 니트였어요?"). 더 물을 것이 없으면 묻지 않습니다. 무엇을 넣지 않았는지, 어떤 규칙을 지켰는지는 말하지 않습니다. 장 수 · 조각 이름 같은 안쪽 말, 이모지, 자신을 AI 라 부르는 말은 쓰지 않습니다.
 - chips: 사용자가 눌러서 답할 짧은 말 2~4개 (20자 안). ask 면 질문에 대한 답, make 면 이 카드뉴스의 내용을 짚어서 고칠 말("커피 값 이야기는 빼 줘"처럼 어느 카드뉴스에나 할 수 있는 말이 아닌 것). 답을 지어내야 하는 말은 넣지 않습니다.
@@ -102,6 +107,8 @@ const SCHEMA = obj({
   chips: { type: "array", items: s },
   mood: { type: "string", enum: MOOD_IDS },
   font: { type: "string", enum: FONT_IDS, description: "gothic = 또렷한 고딕, serif = 이야기 글 같은 부리, neo = 친근한 고딕" },
+  colors: obj({ paper: s, deep: s, accent: s, text: s }),
+  refs: { type: "array", description: "느낌만 참고할 사진 번호. 없으면 빈 배열", items: { type: "integer" } },
   pages: {
     type: "array",
     description: "make: 장 전부 (<pick> 이 있으면 둘째 장부터). ask · show: 빈 배열",
@@ -116,9 +123,11 @@ const SCHEMA = obj({
 
 const partSchema = z.object({ kind: z.enum(PART_KINDS), text: z.string().max(400), sub: z.string().max(200), items: z.array(z.object({ a: z.string().max(200), b: z.string().max(300) })).max(8) });
 export const pageSchema = z.object({ tone: z.enum(TONES), photo: z.number().int().min(0).max(20), photoAs: z.enum(PHOTO_AS), place: z.enum(PLACES), parts: z.array(partSchema).max(8), scene: z.string().max(400) });
-export const styleSchema = z.object({ mood: z.enum(MOOD_IDS), font: z.enum(FONT_IDS) });
+const color = z.string().max(20);
+const colorsSchema = z.object({ paper: color, deep: color, accent: color, text: color });
+export const styleSchema = z.object({ mood: z.enum(MOOD_IDS), font: z.enum(FONT_IDS), colors: colorsSchema.optional() });
 export const lookSchema = z.object({ way: z.string().max(400), style: styleSchema, page: pageSchema });
-const outSchema = z.object({ action: z.enum(["ask", "show", "make"]), angle: z.string(), reply: z.string().max(600), chips: z.array(z.string().max(80)).max(8), mood: styleSchema.shape.mood, font: styleSchema.shape.font, pages: z.array(pageSchema).max(14), looks: z.array(styleSchema.extend({ way: z.string().max(400), page: pageSchema })).max(6) });
+const outSchema = z.object({ action: z.enum(["ask", "show", "make"]), angle: z.string(), reply: z.string().max(600), chips: z.array(z.string().max(80)).max(8), mood: styleSchema.shape.mood, font: styleSchema.shape.font, colors: colorsSchema, refs: z.array(z.number().int()).max(20), pages: z.array(pageSchema).max(14), looks: z.array(styleSchema.extend({ way: z.string().max(400), page: pageSchema })).max(6) });
 
 export type TalkMessage = { who: "me" | "promo"; text: string };
 export type CardTalk = { reply: string; chips: string[]; style: DeckStyle | null; pages: CardPage[] | null; looks: Look[] | null };
@@ -175,21 +184,25 @@ export async function talkCardNews(input: { talk: TalkMessage[]; pages: CardPage
   const d = out.data;
   const known = knownNumbers(talk, [...pages, ...looks.map((l) => l.page)], today);
   const reply = toHaeyo(d.reply.trim());
+  const colors = tidyColors(d.colors);
+  const dress = (v: { mood: DeckStyle["mood"]; font: DeckStyle["font"] }): DeckStyle => ({ mood: v.mood, font: v.font, ...(colors ? { colors } : {}) });
+  // 느낌만 참고할 그림은 장에 넣지 않는다 (사용자가 직접 넣어 둔 것은 그대로)
+  const noRefs = (list: readonly CardPage[]) => list.map((p) => (d.refs.includes(p.photo) && !pages.some((x) => x.photo === p.photo) ? { ...p, photo: 0 } : p));
   const none = { style: null, pages: null, looks: null };
   if (d.action === "ask") return { ...none, reply, chips: tidyChips(d.chips) };
   if (d.action === "show" && !chosen) {
-    const shown = d.looks.flatMap(({ way, mood, font, page }) => cleanPages([page], known, photos.length).map((p): Look => ({ way, style: { mood, font }, page: p }))).slice(0, LOOKS_MAX);
+    const shown = d.looks.flatMap(({ way, mood, font, page }) => cleanPages(noRefs([page]), known, photos.length).map((p): Look => ({ way, style: dress({ mood, font }), page: p }))).slice(0, LOOKS_MAX);
     if (!shown.length) throw new CardTalkError("invalid_output");
     return { ...none, reply, chips: ["다른 느낌 보여 줘", "알아서 골라 줘"], looks: shown };
   }
   // 누른 첫 장은 그대로 첫 장이 된다 (글 AI 가 한 번 더 써 주면 뺀다)
   const rest = chosen ? d.pages.filter((p, i) => i > 0 || pageText(p) !== pageText(chosen.page)) : d.pages;
-  const made = rest.length ? cleanPages(chosen ? [chosen.page, ...rest] : rest, known, photos.length, pages) : [];
+  const made = rest.length ? cleanPages(noRefs(chosen ? [chosen.page, ...rest] : rest), known, photos.length, pages) : [];
   if (!made.length) throw new CardTalkError("invalid_output");
   // 정리하는 장은 사용자가 원할 때만 (지금 카드에 있던 장은 그대로)
   const last = pageText(made[made.length - 1]);
   if (isRecap(made) && !pages.some((p) => pageText(p) === last) && !talk.some((m) => m.who === "me" && /요약|정리|한눈/.test(m.text))) made.pop();
-  return { reply, chips: tidyChips(d.chips), style: chosen?.style ?? { mood: d.mood, font: d.font }, pages: made, looks: null };
+  return { reply, chips: tidyChips(d.chips), style: chosen?.style ?? dress(d), pages: made, looks: null };
 }
 
 const tidyChips = (chips: string[]) => chips.map((c) => c.trim()).filter(Boolean).slice(0, 4);

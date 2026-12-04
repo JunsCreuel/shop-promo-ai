@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import { cleanPages, isRecap, type CardPage, type Part } from "./cardPage";
+import { cleanPages, contrast, isRecap, tidyColors, type CardPage, type Part } from "./cardPage";
 
 vi.mock("server-only", () => ({}));
 const answer = vi.hoisted(() => ({ now: {} as Record<string, unknown> }));
@@ -66,7 +66,7 @@ describe("사용자가 말한 숫자", () => {
 });
 
 describe("첫 장 고르기", () => {
-  const base = { angle: "", reply: "좋아요.", chips: [], mood: "night", font: "gothic", pages: [], looks: [] };
+  const base = { angle: "", reply: "좋아요.", chips: [], mood: "night", font: "gothic", colors: { paper: "", deep: "", accent: "", text: "" }, refs: [] as number[], pages: [], looks: [] };
   const title = (t: string) => page({ parts: [part({ kind: "title", text: t })] });
   const ask = { talk: [{ who: "me" as const, text: "니트 이야기" }], pages: [], style: null, photos: [], looks: [], pick: 0, today: "2026-12-04" };
   it("보여 줄 때는 카드를 바꾸지 않고 첫 장만 준다", async () => {
@@ -81,5 +81,18 @@ describe("첫 장 고르기", () => {
     const out = await talkCardNews({ ...ask, looks, pick: 1 });
     expect(out.pages?.map((p) => p.parts[0].text)).toEqual(["제가 줄였어요", "뜨거운 물"]);
     expect(out.style).toEqual({ mood: "butter", font: "neo" });
+  });
+  it("부탁한 색으로 만들고, 느낌만 참고하라고 올린 그림은 장에 넣지 않는다", async () => {
+    const colors = { paper: "#fff4d6", deep: "#000000", accent: "#ffd700", text: "#ffd700" };
+    answer.now = { ...base, action: "make", colors, refs: [1], pages: [page({ tone: "photo", photo: 1, parts: [part({ text: "안녕" })] }), page({ tone: "photo", photo: 2, parts: [part({ text: "둘" })] })] };
+    const out = await talkCardNews({ ...ask, photos: ["a", "b"] });
+    expect(out.style?.colors).toEqual(colors);
+    expect(out.pages?.map((p) => p.photo)).toEqual([0, 2]);
+  });
+  it("글이 안 읽히는 색은 밝기만 맞추고, 색이 아니면 쓰지 않는다", () => {
+    const c = tidyColors({ paper: "#888888", deep: "#ffee00", accent: "#000080", text: "노랑" })!;
+    expect(Math.min(contrast(c.paper, "#1c1c1c"), contrast(c.deep, "#ffffff"), contrast(c.accent, "#1c1c1c"))).toBeGreaterThanOrEqual(4.5);
+    expect(c.text).toBe("");
+    expect(tidyColors({ paper: "", deep: "", accent: "", text: "" })).toBeUndefined();
   });
 });

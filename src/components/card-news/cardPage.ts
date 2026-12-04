@@ -36,7 +36,29 @@ export const FONTS = {
 } as const;
 export type CardFont = keyof typeof FONTS;
 export const FONT_IDS = Object.keys(FONTS) as [CardFont, ...CardFont[]];
-export type DeckStyle = { mood: Mood; font: CardFont };
+/** 부탁한 색 (2026-12-04 대표 "요청한 디자인이 출력되게"). text = 큰 글씨 색 (빈 글이면 검정 · 흰색) */
+export type Colors = { paper: string; deep: string; accent: string; text: string };
+export type DeckStyle = { mood: Mood; font: CardFont; colors?: Colors };
+
+const HEX = /^#[0-9a-fA-F]{6}$/;
+const rgb = (c: string) => [1, 3, 5].map((i) => parseInt(c.slice(i, i + 2), 16));
+const lum = (c: string) => {
+  const [r, g, b] = rgb(c).map((v) => (v / 255 <= 0.03928 ? v / 255 / 12.92 : ((v / 255 + 0.055) / 1.055) ** 2.4));
+  return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+};
+/** 두 색의 대비 (1~21, 글은 4.5 부터 읽힘) */
+export const contrast = (a: string, b: string) => (Math.max(lum(a), lum(b)) + 0.05) / (Math.min(lum(a), lum(b)) + 0.05);
+/** 그 위 글(on)이 읽힐 때까지만 to 쪽으로 섞는다 */
+function readable(c: string, on: string, min: number, to: string): string {
+  let out = c;
+  for (let t = 1; t <= 20 && contrast(out, on) < min; t++) out = `#${rgb(c).map((v, i) => Math.round(v + ((rgb(to)[i] - v) * t) / 20).toString(16).padStart(2, "0")).join("")}`;
+  return out;
+}
+/** 부탁한 색을 그대로 쓰되 글이 읽히게 밝기만 맞춘다 (색이 아니면 없음) */
+export function tidyColors(c: Colors): Colors | undefined {
+  if (![c.paper, c.deep, c.accent].every((v) => HEX.test(v))) return undefined;
+  return { paper: readable(c.paper, "#1c1c1c", 8, "#ffffff"), deep: readable(c.deep, "#ffffff", 4.5, "#000000"), accent: readable(c.accent, "#1c1c1c", 5, "#ffffff"), text: HEX.test(c.text) ? c.text : "" };
+}
 /** 고르기 전에 보여 주는 첫 장 하나. way = 이야기를 풀어 가는 방식 (고른 뒤 나머지 장이 따름) */
 export type Look = { way: string; style: DeckStyle; page: CardPage };
 export const LOOKS_MAX = 3;

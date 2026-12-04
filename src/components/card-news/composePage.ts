@@ -1,6 +1,6 @@
 "use client";
 
-import { FONTS, MOODS, type CardPage, type DeckStyle, type Part } from "./cardPage";
+import { FONTS, MOODS, contrast, type CardPage, type DeckStyle, type Part } from "./cardPage";
 import { cover, gap, heightOf, roundRect, stack, wrap, type Block, type Ctx } from "./cardDraw";
 
 /**
@@ -17,7 +17,14 @@ type Ink = { fg: string; soft: string; em: string; mark: string; line: string; p
 type Pen = { g: Ctx; font: string; serif: boolean; ink: Ink; s: number };
 
 function inkOf(page: CardPage, style: DeckStyle): { bg: string; ink: Ink } {
-  const { paper, deep, accent } = MOODS[style.mood];
+  const out = baseInk(page, style);
+  // 부탁한 글씨 색은 그 바탕에서 읽힐 때만
+  const text = style.colors?.text;
+  return text && contrast(text, out.bg) >= 4.5 ? { ...out, ink: { ...out.ink, fg: text } } : out;
+}
+
+function baseInk(page: CardPage, style: DeckStyle): { bg: string; ink: Ink } {
+  const { paper, deep, accent } = style.colors ?? MOODS[style.mood];
   const dark = { fg: "#fff", soft: "rgba(255,255,255,0.78)", em: accent, mark: "", line: "rgba(255,255,255,0.3)", panel: accent, panelFg: BLACK };
   if (page.tone === "photo" && page.photo && page.photoAs === "full") return { bg: deep, ink: { ...dark, onPhoto: true } };
   if (page.tone === "paper") return { bg: paper, ink: { fg: BLACK, soft: "#5d5a55", em: deep, mark: accent, line: "rgba(0,0,0,0.16)", panel: deep, panelFg: "#fff", onPhoto: false } };

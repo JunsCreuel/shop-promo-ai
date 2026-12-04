@@ -46,16 +46,16 @@ const photoOf = (page: CardPage, photos: Photo[]) => (page.photo ? (photos[page.
 
 function Card({ page, style, aspect, photo, label }: { page: CardPage; style: DeckStyle; aspect: Aspect; photo: Photo | null; label: string }) {
   const ref = useRef<HTMLCanvasElement>(null);
-  const { mood, font } = style;
+  const { mood, font, colors } = style;
   useEffect(() => {
     let on = true;
     void loadDeckFonts({ mood, font }).then(() => {
-      if (on && ref.current) drawCard(ref.current, page, { mood, font }, { aspect, photo: photo?.img, sample: photo?.sample });
+      if (on && ref.current) drawCard(ref.current, page, { mood, font, colors }, { aspect, photo: photo?.img, sample: photo?.sample });
     });
     return () => {
       on = false;
     };
-  }, [page, mood, font, aspect, photo]);
+  }, [page, mood, font, colors, aspect, photo]);
   return <canvas ref={ref} role="img" aria-label={label} className={cn("block w-full", aspect === "4:5" ? "aspect-[4/5]" : "aspect-square")} />;
 }
 
