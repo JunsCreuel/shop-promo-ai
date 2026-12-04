@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { formFor, situationById } from "../situations";
-import { dropEcho } from "./agentTalk";
-import { numbersIn, spokenAmounts } from "./understandCheck";
+import { dropEcho, orderReply } from "./agentTalk";
+import { genericShop, numbersIn, spokenAmounts } from "./understandCheck";
 import { autoPlan, autoResult, prefillAnswers } from "./autoFill";
 import { chatTurns, currentTurn, type ChatState } from "./chatFlow";
 import { askTogether, blankAfter, exampleTogether, needsNow, readByRule, skippedAfter } from "./together";
@@ -24,7 +24,16 @@ describe("말로 적은 금액 · 되풀이하는 답", () => {
   });
   it("알아들었다는 말 · 만들겠다는 말은 빼고 답만 남긴다", () => {
     expect(dropEcho("국밥집의 신메뉴 순대국밥 포스터로 알아들었어요. 바로 만들어 드릴게요.")).toBe("");
+    expect(orderReply("신메뉴 순대국밥 포스터 만들어줘", "순대국밥 포스터로 준비해 드릴게요.")).toBe("");
+    expect(orderReply("9천원이요, 사진 없어도 되나요?", "사진은 없어도 돼요.")).toBe("사진은 없어도 돼요.");
     expect(dropEcho("사진은 없어도 돼요. 가격은 9,000원으로 넣어 드릴게요.")).toBe("사진은 없어도 돼요.");
+  });
+});
+
+describe("가게 이름", () => {
+  it("업종을 부르는 말은 가게 이름으로 넣지 않는다", () => {
+    expect(["국밥집", "헬스장", "카페", "우리 가게", "고깃집", "동네 빵집"].filter((x) => !genericShop(x))).toEqual([]);
+    expect(["온기국밥", "힘찬짐", "구름과자점", "할머니집", "카페 온기", "파워짐"].filter(genericShop)).toEqual([]);
   });
 });
 

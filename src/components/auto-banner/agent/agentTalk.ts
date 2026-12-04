@@ -107,9 +107,11 @@ export function checkReply(reply: string, ownerTexts: readonly string[], facts: 
 }
 
 /**
- * 주문 말의 답에서 되풀이하는 문장을 뺀다 (2026-12-04 운영 시험: "… 포스터로 알아들었어요. 바로 만들어 드릴게요." 바로 아래에서 가격을 물음).
- * 알아들은 값은 화면이 줄 · 카드로 보여 주고, 빠진 것은 화면이 묻는다. 손님이 물은 말의 답 · 추천만 남긴다.
+ * 주문 말에 붙일 PROMO 답 (2026-12-04 운영 시험: "… 포스터로 준비해 드릴게요. 업종은 카페로 맞춰 드려요." 바로 아래에서 가격을 물음).
+ * 알아들은 값은 화면이 줄 · 카드로 보여 주고 빠진 것은 화면이 묻는다 → 손님이 물은 말이 섞였을 때만, 되풀이하는 문장을 빼고 답한다.
  */
+const ASKS = /[?？]|나요|까요|되나|될까|가능해|가능한가|돼요\s*$|뭐가|어때|어떻게|얼마예|얼마에/;
+export const orderReply = (said: string, reply: string): string => (ASKS.test(said) ? dropEcho(reply) || reply : "");
 const ECHO = /알아들었|하셨네요|주셨네요|주셨어요|맞춰\s*(드릴|둘|두|넣)|넣어\s*(드릴|둘|뒀|두었)|만들어\s*드릴게요|적어\s*주시면|알려\s*주시면|확인했어요|확인했네요/;
 export function dropEcho(reply: string): string {
   return (reply.match(/[^.!?]+[.!?]*/g) ?? [])

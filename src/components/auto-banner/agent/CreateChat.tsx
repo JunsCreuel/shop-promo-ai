@@ -20,7 +20,7 @@ import { GALLERY, goodsTab, type GalleryCard } from "./gallery";
 import { carryFrom, mergeCarry, priceLiteral, priceText, rebind, type BoundKey, type BoundPair, type Carry } from "./carryOver";
 import { contactOf, contactRow, contentBubble, factsOf, goodsAfterPick, planUnderstood, requestBody, type Facts } from "./chatApply";
 import { UNDERSTAND_MAX, type Understood } from "./understandCheck";
-import { TALK_KEEP, changeNote, orderSummary, type TalkChange, type TalkKind, type TalkLine } from "./agentTalk";
+import { TALK_KEEP, changeNote, orderReply, orderSummary, type TalkChange, type TalkKind, type TalkLine } from "./agentTalk";
 import { autoPlan, autoResult, normalizeAnswer, prefillAnswers, wantsAuto } from "./autoFill";
 import { toPosterLine } from "../posterLine";
 import { WEB_EVENTS, webEventById } from "../webEvents";
@@ -617,7 +617,7 @@ export function CreateChat(p: Props) {
     // 지금 질문의 답과 함께 다른 값도 바꾸라고 했으면 (예: "온기국밥이고 가격은 9500원으로") 그 값도 — 알릴 내용 차례는 글 자체가 답이라 빼고
     window.setTimeout(() => {
       const note = r && at !== "content" ? applyChanges(r.changes) : "";
-      const reply = note || r?.reply || "";
+      const reply = note || orderReply(text, r?.reply ?? "");
       if (reply) setTalk((v) => [...v.filter((e) => chip || e.at !== at || e.side), { at, owner: text, reply, side: chip }]);
     }, 0);
   }
@@ -632,7 +632,9 @@ export function CreateChat(p: Props) {
     const u: Understood = { ...(r?.fills ?? readByRule(text)), industry: undefined, situation: undefined, goods: undefined };
     applyUnderstood(u, text, true);
     if (auto.on) setAuto((v) => ({ ...v, facts: { ...v.facts, ...factsOf(u, text), said: `${v.facts?.said ?? ""} ${text}` } }));
-    setJoint({ at, ask, owner: text, reply: r?.reply ?? "" });
+    // 이름을 직접 말했으면 그 이름이 이긴다 (저장한 이름 · 글에서 짐작한 이름보다)
+    if (u.shopName) p.onShop({ name: u.shopName });
+    setJoint({ at, ask, owner: text, reply: orderReply(text, r?.reply ?? "") });
     window.setTimeout(() => {
       const note = r ? applyChanges(r.changes) : "";
       if (note) setJoint({ at, ask, owner: text, reply: note });

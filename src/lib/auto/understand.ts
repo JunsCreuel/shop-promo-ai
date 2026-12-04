@@ -5,7 +5,7 @@ import { getClient } from "./analyze";
 import { meterClaude } from "./costMeter";
 import type { IndustryId } from "@/components/auto-banner/brief";
 import { UNDERSTAND_MAX, candidateTable, checkUnderstood, type Understood } from "@/components/auto-banner/agent/understandCheck";
-import { CHANGE_FIELDS, ORDER_MAX, TALK_KEEP, TALK_KINDS, checkChanges, checkReply, dropEcho, serviceFacts, type TalkChange, type TalkKind, type TalkLine } from "@/components/auto-banner/agent/agentTalk";
+import { CHANGE_FIELDS, ORDER_MAX, TALK_KEEP, TALK_KINDS, checkChanges, checkReply, serviceFacts, type TalkChange, type TalkKind, type TalkLine } from "@/components/auto-banner/agent/agentTalk";
 
 /**
  * 진짜 문답 — 사장님 자유 글을 칸에 나눠 넣기 (P-023 2단계, 안 = docs/design/ux-review-2026-11-26/agent-qa.md).
@@ -72,7 +72,7 @@ const SYSTEM = `당신은 동네 가게 홍보물 주문서를 채우는 사람�
 - kind: 홍보할 내용 · 가게 정보 · <ask> 의 답이면 order. PROMO 서비스(만들 수 있는 것 · 가격 · 수정 · 사진 · 무료 체험 등)를 묻는 말이면 question. 인사 · 상관없는 말이면 chat. question · chat 이면 칸은 모두 빈 글로 둡니다.
 - reply 는 1~2문장이고, 모든 문장을 해요체로 끝냅니다(~해요 · ~이에요 · ~예요 · ~돼요 · ~드릴게요 · ~세요). "~습니다 · ~합니다 · ~됩니다 · ~입니다 · ~십시오"는 한 문장도 쓰지 않습니다. 예: "인쇄용은 고화질 파일이 함께 나와요." (O) / "인쇄하실 때 쓰시면 됩니다." (X)
 - 이모지 · 느낌표 연발 · "최고" "완벽" 같은 과장을 쓰지 않습니다.
-- order: 알아들은 값은 화면이 따로 보여 주므로 되풀이하지 않고, 빠진 것도 화면이 물으므로 적어 달라고 하지 않습니다. 글에 묻는 말이 섞여 있으면 그 답만, 상품 추천이 분명히 도움이 되면 그 한 마디만(예: 매장에 붙일 거면 포스터) 씁니다. 둘 다 아니면 reply 는 빈 글입니다.
+- order: 알아들은 것을 짧게 되짚습니다(글에 있는 말만). 상품 추천이 분명히 도움이 될 때만 한 마디 덧붙입니다(예: 매장에 붙일 거면 포스터).
 - question: <facts> 안의 사실로만 답합니다. <facts> 에 없으면 "그건 아직 준비 중이에요"나 "정확히 말씀드리기 어려워요"처럼 솔직히 답합니다. 걸리는 시간은 말하지 않습니다.
 - chat: 짧게 받고 홍보물 이야기로 돌아옵니다.
 - reply 끝에 질문을 붙이지 않습니다. 다음 질문은 화면이 바로 이어서 합니다.
@@ -141,5 +141,5 @@ export async function understand(input: { text: string; industry: IndustryId | "
   const kept = isOrder ? checkChanges(changes, text) : [];
   // 바꿀 값 중 검사에서 버린 것이 있으면 답도 버린다 ("○○로 바꿨어요"라고 했는데 실제로는 안 바뀌지 않게 — 화면은 실제로 바꾼 것만 우리 말로 알림)
   const dropped = isOrder && changes.filter((c) => (CHANGE_FIELDS as readonly string[]).includes(c.field)).length > kept.length;
-  return { fills, kind, reply: dropped ? "" : checkReply(isOrder ? dropEcho(reply) : reply, owners, facts), answers: isOrder && answers, changes: kept, make: isOrder && make };
+  return { fills, kind, reply: dropped ? "" : checkReply(reply, owners, facts), answers: isOrder && answers, changes: kept, make: isOrder && make };
 }
