@@ -55,6 +55,16 @@ describe("레퍼런스 기법 + 업종 규칙", () => {
     expect(p).not.toMatch(/No photographs/);
     expect(p).toMatch(/Never enlarge a price/);
   });
+  // 2026-12-04 대표 "에스테틱도 열자, 레퍼런스 참고해서 디자인 세트 세팅해"
+  it("에스테틱 세트: 주인공은 짜임이 정하고, 가격 줄은 이름·가격 짝으로, 안내 상황이어도 짜임 속 인물은 그린다", () => {
+    const est = { ...base, subject: "skincare serum bottles", industryId: "skin" as const, items: [{ name: "수분 관리", price: "70,000원" }, { name: "탄력 관리", price: "90,000원" }] };
+    const price = fullPrompt({ ...est, look: "estprice", situation: { id: "skin-price", label: "관리 가격표", hero: "info" } });
+    expect(price).toContain('"수분 관리" "70,000원"; "탄력 관리" "90,000원"');
+    expect(price).not.toMatch(/serum bottles/);
+    expect(price).toMatch(/No other people/);
+    expect(price).toMatch(/Korean serif \(Myeongjo\)/);
+    expect(fullPrompt({ ...est, look: "eststill" })).toMatch(/No people, not even blurred/);
+  });
   // 2026-11-24 사용자 "난 이런 퀄리티를 원하는 게 아니야" → 헬스장·피부 레퍼런스 짜임의 상업 레이아웃
   it("상업 레이아웃: 헬스장은 큰 글자 앞 사람·질감 제목, 필라테스·피부는 밝게, 연락처 띠·구역 이름 허용, 번호 금지", () => {
     const gymBase = { texts: ["새해 회원권 안내", "회원권 3개월", "159,000원", "단단 피트니스", "02-000-0000"], art: "collage" as const, subject: "", industry: "gym", aspect: "3:4" as const, industryId: "fitness" as const };

@@ -27,7 +27,7 @@ const SCHEMA = {
     changes: { type: "array", description: "이미 들어간 값(<order>)을 사장님이 분명히 바꾸라고 한 것만. 새로 처음 알려 준 값은 넣지 않음", items: { type: "object", additionalProperties: false, required: ["field", "value"], properties: { field: { type: "string", enum: [...CHANGE_FIELDS] }, value: { type: "string", description: "새 값 (글에 적힌 그대로, 가격은 숫자만)" } } } },
     make: { type: "boolean", description: "지금 바로 만들어 달라는 말이면 true (예: 만들어 줘 · 이대로 해 줘 · 진행해)" },
     design: { type: "array", description: "홍보물 디자인을 어떻게 해 달라는 말만, 글에 적힌 토막 그대로 (예: 검은 배경에 금색 글씨로 고급스럽게). 없으면 빈 배열", items: str },
-    industry: { type: "string", description: "표의 업종 id (food · cafe · fitness). 모르면 빈 글" },
+    industry: { type: "string", description: "표의 업종 id (food · cafe · fitness · skin). 모르면 빈 글" },
     situation: { type: "string", description: "표의 상황 id 하나. 글에 맞는 것이 없으면 빈 글" },
     goods: { type: "string", description: "만들 것을 말했을 때만: 포스터 a2 · 전단지 a4 · 웹배너 web · 인스타·SNS sns. 아니면 빈 글" },
     shopName: { type: "string", description: "가게 이름 (글에 적힌 그대로, 붙어 있는 업종 말까지. 예: \"카페 모아 딸기라떼 6000원\" → 카페 모아). 없으면 빈 글" },

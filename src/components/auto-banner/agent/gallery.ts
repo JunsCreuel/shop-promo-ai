@@ -1,6 +1,6 @@
 import type { IndustryId } from "../brief";
 import { INDUSTRY_LOOK_REFS, lookChoices, lookImage, type CustomerLook } from "../fullEngine";
-import { situationById } from "../situations";
+import { OPEN_INDUSTRIES, situationById } from "../situations";
 import { webEventById } from "../webEvents";
 import { cleanSample } from "./sampleCopy";
 
@@ -26,9 +26,7 @@ export type GalleryCard = {
 export type GalleryTab = "mine" | "rec" | GalleryGoods;
 
 export const GOODS_TAB_NAME: Readonly<Record<GalleryGoods, string>> = { a2: "포스터", a4: "전단지", web: "웹배너", sns: "인스타 피드" };
-const INDUSTRY_SHORT: Partial<Record<IndustryId, string>> = { food: "음식점", cafe: "카페", fitness: "헬스" };
-/** 갤러리에 견본을 보이는 업종 (지금 열린 업종 — OPEN_INDUSTRIES 와 같은 셋) */
-const GALLERY_INDUSTRIES = ["food", "cafe", "fitness"] as const satisfies readonly IndustryId[];
+const INDUSTRY_SHORT: Partial<Record<IndustryId, string>> = { food: "음식점", cafe: "카페", fitness: "헬스", skin: "에스테틱" };
 
 /**
  * 포스터 견본의 상황 (그림 속 글을 보고 붙임, 2026-12-01 디자인·UX팀 — 그림 AI 0장). 키 = "업종/기법" (public/create/looks/{업종}/{기법}.webp).
@@ -107,7 +105,7 @@ const WEB_SAMPLES: readonly GalleryCard[] = [
 
 function posterCards(): GalleryCard[] {
   const out: GalleryCard[] = [];
-  for (const industry of GALLERY_INDUSTRIES)
+  for (const industry of OPEN_INDUSTRIES)
     for (const look of INDUSTRY_LOOK_REFS[industry] ?? []) {
       const src = lookImage(look, industry);
       const situation = POSTER_SITUATION[`${industry}/${look}`];
@@ -203,5 +201,5 @@ export function shopChoices(goods: GalleryGoods, industry: IndustryId | ""): Cus
 }
 /** 업종을 아직 안 골랐을 때 고를 수 있는 디자인 = 열린 업종 어디서든 (갤러리 카드에서 고른 음식점 디자인이 "안 고른 것"으로 보이지 않게) */
 export function anyChoices(goods: GalleryGoods): CustomerLook[] {
-  return [...new Set([...shopChoices(goods, ""), ...GALLERY_INDUSTRIES.flatMap((i) => shopChoices(goods, i))])];
+  return [...new Set([...shopChoices(goods, ""), ...[...OPEN_INDUSTRIES].flatMap((i) => shopChoices(goods, i))])];
 }

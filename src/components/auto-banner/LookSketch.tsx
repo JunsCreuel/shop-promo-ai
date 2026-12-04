@@ -308,6 +308,62 @@ export function LookSketch({ look, wide = false }: { look: CustomerLook; /** 웹
             <path d="M12 76h44M12 88h56" className={line} strokeWidth="1.6" />
           </>
         )}
+        {look === "estcard" && (
+          <>
+            {/* 위 인물 + 큰 명조 제목 · 아래 가격 줄 셋 */}
+            <path d="M52 8a11 11 0 0 1 0 22 11 11 0 0 1 0-22M36 48c3-14 29-14 32 0" className={line} />
+            <path d="M8 16h26M8 26h20" className={line} strokeWidth="2.4" />
+            <path d="M2 50h76" className={line} />
+            {[56, 67, 78].map((y) => <rect key={y} x="8" y={y} width="64" height="8" rx="1" className={line} />)}
+            <path d="M24 93h32" className={line} strokeWidth="1.4" />
+          </>
+        )}
+        {look === "estface" && (
+          <>
+            {/* 화면 가득 얼굴 일부 · 살결 위 큰 제목 */}
+            <path d="M2 20c20-14 52-10 62 18 6 18 2 40-14 58" className={line} />
+            <path d="M26 40c5 4 13 4 18 0M36 70c5 3 11 3 15 0" className={line} />
+            <path d="M8 60h22M8 70h16" className={line} strokeWidth="3" />
+            <path d="M8 88h18" className={line} />
+          </>
+        )}
+        {look === "estprice" && (
+          <>
+            {/* 왼쪽 제목 · 가는 줄 가격표 · 오른쪽 좁은 인물 사진 */}
+            <rect x="54" y="2" width="24" height="96" className={line} strokeDasharray="3 3" />
+            <path d="M60 30c6 2 12 2 16 0M62 56c5 3 9 3 14 0" className={line} />
+            <path d="M8 14h30" className={line} strokeWidth="3" />
+            {[32, 44, 56, 68].map((y) => <path key={y} d={`M8 ${y}h18M38 ${y}h10M8 ${y + 6}h40`} className={line} strokeWidth="0.9" />)}
+            <path d="M8 90h16" className={line} />
+          </>
+        )}
+        {look === "eststill" && (
+          <>
+            {/* 위 넓은 여백과 제목 · 아래 그릇과 꽃 */}
+            <path d="M22 16h36M28 26h24" className={line} strokeWidth="2.4" />
+            <path d="M18 70c2 18 34 18 36 0zM14 70h44" className={line} />
+            <path d="M58 60c0-8 8-8 8 0s-8 8-8 0M62 66v14" className={line} />
+            <path d="M2 88h76" className={line} strokeWidth="0.8" />
+          </>
+        )}
+        {look === "estcare" && (
+          <>
+            {/* 누운 손님과 두 손 · 위 제목 · 아래 얇은 줄 */}
+            <path d="M12 14h48M12 24h34" className={line} strokeWidth="2.4" />
+            <path d="M18 56c2-12 24-14 30-2 6 2 14 4 22 12M44 46c4-6 10-8 16-8M24 46c-4-5-8-6-14-6" className={line} />
+            <path d="M2 68h76" className={line} />
+            {[74, 83].map((y) => <rect key={y} x="10" y={y} width="60" height="6" rx="3" className={line} />)}
+          </>
+        )}
+        {look === "estquiet" && (
+          <>
+            {/* 흐린 꽃잎 · 가운데 제목 하나 · 날짜 알약 */}
+            <path d="M40 92C20 70 20 34 40 12c20 22 20 58 0 80" className={line} strokeWidth="0.7" strokeDasharray="2 3" />
+            <path d="M18 46h44" className={line} strokeWidth="3.2" />
+            <rect x="28" y="56" width="24" height="7" rx="3.5" className={line} />
+            <path d="M32 90h16" className={line} />
+          </>
+        )}
         {look === "infopanel" && (
           <>
             {/* 오른쪽 주인공 · 왼쪽 큰 제목 · 아래 둥근 정보 패널 둘 · 맨 아래 연락처 띠 */}

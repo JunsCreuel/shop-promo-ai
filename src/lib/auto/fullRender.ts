@@ -16,7 +16,7 @@ import { cardDesign, cardOpening, isCardLook } from "./cardLooks";
 import { bumpGenerated } from "@/lib/stats/generated";
 import { wishLine } from "./wishDraw";
 import { FOOD_ONLY_ORDERED, FOOD_PHOTO_ONLY, fitnessKind, foodRealLines, industryLines, industryHasPerson, plainFoodSubject } from "./industryDesign";
-import { OWN_FRAMING, PROMO_LOOKS, WORD_LOOKS, isReferenceLook, referenceDesign, referenceGrain, type GridItem } from "./referenceLooks";
+import { EST_LOOKS, EST_PEOPLE, OWN_FRAMING, PROMO_LOOKS, WORD_LOOKS, isReferenceLook, referenceDesign, referenceGrain, type GridItem } from "./referenceLooks";
 import type { IndustryId } from "@/components/auto-banner/brief";
 
 /**
@@ -526,7 +526,7 @@ function freePrompt(input: FullPromptInput, look: FullLook, q: (t: string) => st
   const med = isMed(look) || medIndustry;
   // 큰 날짜도 배경 사진이 있다 (2026-11-24 사용자) — 사진 속 상품 설명은 다른 기법과 같이 넣는다
   // 상업 레이아웃은 주인공을 레이아웃이 정한다 (2026-11-24 헬스 시험: 분석의 "헬스장 내부" 설명을 따라 사람 없는 빈 헬스장)
-  const hero = person || med || (PROMO_LOOKS.has(look) && !photo)
+  const hero = person || med || ((PROMO_LOOKS.has(look) || EST_LOOKS.has(look)) && !photo)
     ? ""
     : photo
       ? input.photoScene
@@ -544,7 +544,7 @@ function freePrompt(input: FullPromptInput, look: FullLook, q: (t: string) => st
   // 사람 소개면 업종 모델(헤어 AI 모델 등)을 쓰지 않는다 — 사장님이 올린 그 사람만. 업종 규칙이 주인공을 정하면 그쪽을 쓴다
   const ruleHero = rules.length > 0 && !person && !photo && sit?.hero !== "info";
   const modelHero = person || ruleHero || web || card ? "" : industryHero(industry);
-  const withPeople = Boolean(modelHero) || person || (ruleHero && industryHasPerson(input.industryId));
+  const withPeople = EST_LOOKS.has(look) ? EST_PEOPLE.has(look) || person || photo : Boolean(modelHero) || person || (ruleHero && industryHasPerson(input.industryId));
   const medNoPeople = medIndustry && !photo ? MED_NO_PEOPLE : "";
   return [
     opening,

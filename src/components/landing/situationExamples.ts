@@ -18,6 +18,7 @@ const TAB_ORDER: readonly { id: IndustryId; label: string }[] = [
   { id: "food", label: "음식점" },
   { id: "cafe", label: "카페" },
   { id: "fitness", label: "헬스·필라테스" },
+  { id: "skin", label: "에스테틱" },
 ];
 
 /** 한 탭에 보여 줄 최대 장수 (휴대폰 2열 · PC 3열로 두 줄) */

@@ -1,6 +1,6 @@
 import { withJosa } from "@/lib/shop/korean";
 import type { IndustryId } from "../brief";
-import { isOpenIndustry } from "../situations";
+import { OPEN_INDUSTRIES, isOpenIndustry } from "../situations";
 
 /**
  * 먼저 제안 (2026-12-04 대표 "3번도 진행해" — "크리스마스가 3주 남았어요. 작년처럼 케이크 예약 포스터를 만들까요?").
@@ -33,10 +33,10 @@ const SEOL: Readonly<Record<number, readonly [number, number]>> = { 2027: [2, 7]
 const CHUSEOK: Readonly<Record<number, readonly [number, number]>> = { 2027: [9, 15], 2028: [10, 3], 2029: [9, 22], 2030: [9, 12], 2031: [10, 1] };
 
 const closed = (what: string, ex: string): Season["offers"] =>
-  Object.fromEntries((["food", "cafe", "fitness"] as const).map((i) => [i, { situation: `${i}-holiday`, what: `${what} 휴무 안내`, line: `${what} [${ex}] 휴무` }]));
+  Object.fromEntries([...OPEN_INDUSTRIES].map((i) => [i, { situation: `${i}-holiday`, what: `${what} 휴무 안내`, line: `${what} [${ex}] 휴무` }]));
 
 export const SEASONS: readonly Season[] = [
-  { name: "새해", on: YEARLY(1, 1), offers: { fitness: { situation: "fitness-membership", what: "새해 회원권 할인", line: "새해 [3개월] 회원권 [20%] 할인" } } },
+  { name: "새해", on: YEARLY(1, 1), offers: { fitness: { situation: "fitness-membership", what: "새해 회원권 할인", line: "새해 [3개월] 회원권 [20%] 할인" }, skin: { situation: "skin-membership", what: "새해 관리 패키지", line: "새해 관리 [10회] 패키지" } } },
   { name: "설날", on: (y) => SEOL[y], within: 14, offers: closed("설 연휴", "2월 6일~8일") },
   { name: "밸런타인데이", on: YEARLY(2, 14), offers: { cafe: { situation: "cafe-order", what: "밸런타인데이 디저트 예약", line: "[밸런타인데이 디저트] 예약", menu: "밸런타인데이 디저트" } } },
   {
@@ -46,6 +46,7 @@ export const SEASONS: readonly Season[] = [
       food: { situation: "food-season", what: "봄 한정 메뉴", line: "봄 한정 [냉이 된장찌개]" },
       cafe: { situation: "cafe-new", what: "봄 한정 메뉴", line: "봄 한정 [딸기 라떼]" },
       fitness: { situation: "fitness-membership", what: "봄맞이 회원권 할인", line: "봄맞이 [3개월] 회원권 [20%] 할인" },
+      skin: { situation: "skin-season", what: "봄 환절기 관리", line: "봄 환절기 [진정 관리]" },
     },
   },
   { name: "화이트데이", on: YEARLY(3, 14), offers: { cafe: { situation: "cafe-order", what: "화이트데이 디저트 예약", line: "[화이트데이 디저트] 예약", menu: "화이트데이 디저트" } } },
@@ -55,6 +56,7 @@ export const SEASONS: readonly Season[] = [
     offers: {
       food: { situation: "food-group", what: "어버이날 가족 모임 예약", line: "어버이날 가족 모임 [10명]까지 예약 가능" },
       cafe: { situation: "cafe-order", what: "어버이날 케이크 예약", line: "[어버이날 케이크] 예약", menu: "어버이날 케이크" },
+      skin: { situation: "skin-anniversary", what: "어버이날 관리 할인", line: "어버이날 [얼굴 관리] [20%] 할인" },
     },
   },
   {
@@ -64,6 +66,7 @@ export const SEASONS: readonly Season[] = [
       food: { situation: "food-season", what: "여름 한정 메뉴", line: "여름 한정 [물냉면]" },
       cafe: { situation: "cafe-new", what: "여름 한정 메뉴", line: "여름 한정 [수박 주스]" },
       fitness: { situation: "fitness-challenge", what: "여름맞이 챌린지", line: "여름맞이 [30일] 챌린지 모집" },
+      skin: { situation: "skin-season", what: "여름 진정 관리", line: "여름 [진정 관리]" },
     },
   },
   { name: "8월", on: YEARLY(8, 1), within: 21, offers: closed("여름휴가", "8월 1일~3일") },
@@ -74,6 +77,7 @@ export const SEASONS: readonly Season[] = [
       food: { situation: "food-season", what: "가을 한정 메뉴", line: "가을 한정 [버섯전골]" },
       cafe: { situation: "cafe-new", what: "가을 한정 메뉴", line: "가을 한정 [밤 라떼]" },
       fitness: { situation: "fitness-membership", what: "가을 회원권 할인", line: "가을 [3개월] 회원권 [20%] 할인" },
+      skin: { situation: "skin-season", what: "가을 환절기 관리", line: "가을 환절기 [수분 관리]" },
     },
   },
   { name: "추석", on: (y) => CHUSEOK[y], within: 14, offers: closed("추석 연휴", "9월 14일~16일") },
@@ -84,9 +88,10 @@ export const SEASONS: readonly Season[] = [
     offers: {
       food: { situation: "food-season", what: "겨울 한정 메뉴", line: "겨울 한정 [굴국밥]" },
       cafe: { situation: "cafe-new", what: "겨울 한정 메뉴", line: "겨울 한정 [유자 에이드]" },
+      skin: { situation: "skin-season", what: "겨울 보습 관리", line: "겨울 [보습 관리]" },
     },
   },
-  { name: "크리스마스", on: YEARLY(12, 25), offers: { cafe: { situation: "cafe-order", what: "크리스마스 케이크 예약", line: "[크리스마스 케이크] 예약", menu: "크리스마스 케이크" } } },
+  { name: "크리스마스", on: YEARLY(12, 25), offers: { cafe: { situation: "cafe-order", what: "크리스마스 케이크 예약", line: "[크리스마스 케이크] 예약", menu: "크리스마스 케이크" }, skin: { situation: "skin-anniversary", what: "크리스마스 관리 할인", line: "크리스마스 [얼굴 관리] [20%] 할인" } } },
   { name: "올해", on: YEARLY(12, 31), offers: { food: { situation: "food-group", what: "송년회 예약", line: "송년회 [20명]까지 예약 가능" } } },
 ];
 

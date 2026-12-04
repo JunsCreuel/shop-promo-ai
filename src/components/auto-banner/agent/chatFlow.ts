@@ -1,5 +1,5 @@
 import { WEB_KEYS, type Brief, type IndustryId } from "../brief";
-import { formFor, monthPicks, situationById, situationsFor, type Situation, type SituationExtra } from "../situations";
+import { OPEN_INDUSTRIES, formFor, monthPicks, situationById, situationsFor, type Situation, type SituationExtra } from "../situations";
 import { fillOf, inExamples } from "../situationExamples";
 import { withJosa } from "@/lib/shop/korean";
 import { isWebEventId } from "../webEvents";
@@ -174,7 +174,7 @@ export function exampleRows(industry: IndustryId | "", month: number, max = 3): 
  */
 export function startExamples(industry: IndustryId | "", month: number, max = 6): { situation: Situation; text: string }[] {
   if (industry) return exampleRows(industry, month, max);
-  const per = (["food", "cafe", "fitness"] as const).map((k) => exampleRows(k, month, Math.ceil(max / 3)));
+  const per = [...OPEN_INDUSTRIES].map((k) => exampleRows(k, month, Math.ceil(max / 3)));
   const out: { situation: Situation; text: string }[] = [];
   for (let i = 0; i < Math.ceil(max / 3); i++) for (const rows of per) if (rows[i] && out.length < max) out.push(rows[i]);
   return out;
@@ -200,7 +200,8 @@ const GUESS: readonly [key: string, re: RegExp][] = [
   ["delivery", /배달|포장/],
   ["lunch", /점심|런치/],
   ["stamp", /스탬프|도장|적립/],
-  ["membership", /회원권/],
+  ["welcome", /첫\s*방문|처음\s*오/],
+  ["membership", /회원권|패키지|정액권|\d+\s*회권/],
   ["pt", /PT|피티/i],
   ["trial", /체험/],
   ["challenge", /챌린지/],

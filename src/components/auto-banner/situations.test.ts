@@ -199,8 +199,8 @@ describe("사장님 줄 네 줄까지", () => {
 /** 해자 1: 업종 켜고 끄기 (2026-11-20 사용자 "식음료·피부·헤어가 제일 명확, 기능은 열고 닫으면 되니까") */
 describe("업종 열기", () => {
   // 2026-11-24 사용자 "음식점, 카페·디저트·베이커리, 헬스·필라테스·요가 이외 것들은 일단 닫아"
-  it("음식점·카페·헬스만 열림, 나머지는 닫힘(코드는 그대로)", () => {
-    expect(INDUSTRIES.filter((i) => isOpenIndustry(i.id)).map((i) => i.id)).toEqual(["food", "cafe", "fitness"]);
+  it("음식점·카페·헬스·에스테틱만 열림, 나머지는 닫힘(코드는 그대로)", () => {
+    expect(INDUSTRIES.filter((i) => isOpenIndustry(i.id)).map((i) => i.id)).toEqual(["skin", "food", "cafe", "fitness"]);
     for (const i of INDUSTRIES) expect(CLOSED_INDUSTRIES.has(i.id), i.id).toBe(!isOpenIndustry(i.id));
   });
 });
@@ -208,7 +208,7 @@ describe("업종 열기", () => {
 /** 해자 2: 이번 달 만들 것 (다시 오게 만드는 장치) */
 describe("이번 달 추천", () => {
   it("열린 업종은 달마다 추천 상황 둘, 모두 그 업종의 상황", () => {
-    for (const ind of ["food", "cafe", "fitness"] as const)
+    for (const ind of ["food", "cafe", "fitness", "skin"] as const)
       for (let m = 1; m <= 12; m++) {
         const picks = monthPicks(ind, m);
         expect(picks.length, `${ind} ${m}`).toBe(2);

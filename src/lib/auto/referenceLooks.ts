@@ -43,7 +43,67 @@ const PANEL_HERO: Record<string, string> = {
   fitness: "one athlete mid-movement (a dumbbell curl or a kettlebell swing on a dark palette, a pilates or yoga pose on a light palette), athletic with real muscle definition and natural skin (never plastic), in strong directional side light; the face may be cropped by the top edge",
 };
 
+/**
+ * 에스테틱 디자인 세트 (2026-12-04 대표 "에스테틱도 열자, 레퍼런스 참고해서 디자인 세트 세팅해" — 레퍼런스 215장을 짜임 E1~E6 으로 묶음).
+ * 짜임만 옮긴다 (문구 · 숫자 · 가게 이름 · 그림은 옮기지 않음). 공통점 = 한 가지 톤 · 큰 명조 제목 · 강조 없음(215장 중 187장) · 실제 살결.
+ * 피부과 레퍼런스의 시술 · 기기 · 전후 사진은 쓰지 않는다 (피부관리실은 의료가 아님).
+ */
+const EST_COMMON = [
+  "Style of the whole poster: a refined Korean beauty studio's print. One quiet tone with at most three colors. The headline in a large, elegant Korean serif (Myeongjo) in regular or light weight with generous letter spacing, never a heavy gothic; every other text small and orderly in a clean light gothic or the same serif. Emphasis comes from size alone: at most one accent color, on one price or one discount.",
+  "The photograph is a real editorial photograph: natural skin with visible pores and fine hair, soft directional light, never waxy, over-smoothed or 3D-rendered. No devices, needles, gloves or ampoules, no before/after comparison. If a photo of the shop's own room, work or person is given, use it as the photograph described here.",
+  "No stickers, stamps, highlighter marks, reversed text boxes, sparkles, icons or doodles.",
+];
+const EST_FOOTER = "At the very bottom one slim quiet line: the shop name, then the phone number and the address small, only those among the given texts (no empty icon or placeholder).";
+const estRows = (c: Ctx, how: string, none: string) =>
+  c.items.length >= 2 ? `${how}: ${c.items.map((it) => `${c.q(it.name)} ${c.q(it.price)}`).join("; ")}. Never swap names and prices.` : none;
+
 const DESIGNS: Record<ResearchLook, (c: Ctx) => string[]> = {
+  /** E1 인물 + 가격 카드 (21장) */
+  estcard: (c) => [
+    `Technique: portrait above a price card. ${wide(c.aspect) ? "The left half" : "The upper half"} is one photograph of a model's face, neck and bare shoulders, edge to edge, looking softly at the camera or with eyes closed, its background in the poster's single tone. The headline is set very large over the calm part of that photograph, and one or two of its letters may pass behind the model's hair, every letter still readable.`,
+    `${wide(c.aspect) ? "The right half" : "The lower half"} is a plain panel in the lightest tint of the same tone.`,
+    estRows(c, "On it sit clean white rows of equal height, one per item, the name on the left and the price on the right, clearly larger than the name", "On it sits one clean white card with the offer: the treatment name, and its price or discount clearly larger than everything else on the card; the remaining short lines small below it, separated by a hairline."),
+    "An original price appears struck through, small, right before the new price, only when it is among the given texts.",
+    EST_FOOTER,
+    ...EST_COMMON,
+  ],
+  /** E2 얼굴 클로즈업 (43장) */
+  estface: () => [
+    "Technique: full-bleed face close-up. ONE photograph fills the whole poster: a face cropped boldly by the edges so that only part of it shows (a cheek and lips, or one closed eye, the nose bridge and the cheekbone), so close that the skin itself is the texture of the poster, in soft daylight.",
+    "The headline is set large over the calmest area of skin, in white or in the deepest tone of the photograph. If the headline contains a discount or a number, that part of the headline is drawn several times larger than the rest, within the same line group; it is never written a second time.",
+    "All other texts are few and small, on one axis near an edge. The offer line may sit on one translucent frosted-glass panel with a hairline border.",
+    ...EST_COMMON,
+  ],
+  /** E3 명조 가격표 (24장) */
+  estprice: (c) => [
+    "Technique: serif price list on paper. The background is plain warm ivory paper (around #F5EFE5) with a very faint grain.",
+    `A ${wide(c.aspect) ? "" : "tall, narrow "}strip of about one third of the width along the right edge, from top to bottom, holds one photograph: half of a face, or a neckline and shoulder, cropped by the strip.`,
+    "The rest is type only. The headline at the top left, large.",
+    estRows(c, "Below it the price list, one row per item with a thin hairline between rows, the name on the left and the price aligned right in slightly larger serif numerals", "Below it the info lines, one per row with a thin hairline between rows, any price aligned right in slightly larger serif numerals."),
+    "Conditions and small notes come last, tiny. Text in one very dark brown; wide margins.",
+    EST_FOOTER,
+    ...EST_COMMON,
+  ],
+  /** E4 정물 한 컷 (21장) */
+  eststill: () => [
+    "Technique: one quiet still life. A real photograph of a few natural things from a treatment room on a plain tone-on-tone surface: a smooth swoop of cream on stone, a folded linen towel, a glass bowl of water with one flower or petal, or a satin ribbon if the texts are about a gift or an anniversary. Two things at most, unlabeled, with a soft window shadow falling across the empty background. No people, no cosmetic bottles or jars with labels.",
+    "The still life sits in the lower half; the upper half is empty tone for the headline, large and calm, with the small texts under it on the same axis. The price, if given, next to the still life in serif numerals.",
+    ...EST_COMMON,
+  ],
+  /** E5 관리 장면 (18장) */
+  estcare: (c) => [
+    "Technique: treatment scene. ONE warm, dim photograph fills the whole poster: a client resting with closed eyes under a linen headband while the therapist's bare hands rest on the face (on the scalp for a head or scalp treatment, on the back or shoulders for a body treatment, as the texts say), lit by one low lamp, in deep browns between #2B1F18 and #6B4A36. Exactly one client and one pair of therapist's hands, anatomically correct, the therapist's face out of frame.",
+    "The upper 40% of the photograph falls naturally into shadow and carries the headline, large, in ivory or pale champagne.",
+    estRows(c, "In the lower part, slim translucent rows with a thin light outline, one per item, the name on the left and the price on the right", "In the lower part, the offer or the price clearly larger in the same ivory, the remaining short lines small around it, separated by thin hairlines."),
+    EST_FOOTER,
+    ...EST_COMMON,
+  ],
+  /** E6 여백 안내 (8장) */
+  estquiet: () => [
+    "Technique: quiet announcement. One softly blurred photograph in a single pale or dusky tone fills the poster (a flower's petals, a curtain with window light, or a treatment bed in lamplight), with no people. At least two thirds of the poster is empty.",
+    "The headline stands alone in the center, large and widely spaced. The date, if given, sits under it inside one thin outlined pill, written once. All other texts are tiny, centered near the bottom, with the shop name last.",
+    ...EST_COMMON,
+  ],
   /** 한상 다크 (리서치 2-4-6, RS-04·RS-09·AR-39·AR-43) */
   darktable: () => [
     "Technique: Korean dark table. The whole background is a very dark, warm brown (between #1E1712 and #2A1E16), like a dimly lit wooden table at night; no bright scenery, no other room.",
@@ -230,6 +290,10 @@ const DESIGNS: Record<ResearchLook, (c: Ctx) => string[]> = {
     ].filter(Boolean);
   },
 };
+/** 에스테틱 세트 — 주인공(인물 · 정물 · 장면)을 짜임이 정한다 */
+export const EST_LOOKS: ReadonlySet<string> = new Set<ResearchLook>(["estcard", "estface", "estprice", "eststill", "estcare", "estquiet"]);
+/** 그 가운데 사람이 나오는 것 */
+export const EST_PEOPLE: ReadonlySet<string> = new Set<ResearchLook>(["estcard", "estface", "estprice", "estcare"]);
 /** 상업 레이아웃 (정보 패널 포함) — 연락처를 아래 띠에 넣고, 숫자 없는 짧은 구역 이름 두 개까지 허용 */
 export const PROMO_LOOKS: ReadonlySet<string> = new Set(["infopanel", "promohero", "promolist", "promoband"]);
 
@@ -242,14 +306,17 @@ const COMMON_BOARD = "Keep it like a real Korean shop poster: three or four colo
 // 상업 레이아웃은 레퍼런스처럼 정보가 빽빽하다 — 줄 수를 줄이지 않고 효과·색만 묶는다
 const COMMON_PROMO = "Keep it like a real Korean commercial promo poster: three or four colors plus the photo, at most one kind of effect, the shop name only in the footer (and at most once more small at the top). Never break a Korean word across two lines.";
 
+// 가격 줄이 많을 수 있어 줄 수는 묶지 않는다
+const COMMON_EST = "Never draw a price row, an original price, a discount, a date or a condition that is not among the given texts. The shop name once. Never break a Korean word across two lines.";
+
 export function referenceDesign(look: ResearchLook, ctx: Ctx): string[] {
-  return [...DESIGNS[look](ctx), COMMON_NUMBERS, look === "infopanel" ? COMMON_BOARD : PROMO_LOOKS.has(look) ? COMMON_PROMO : COMMON_FEW];
+  return [...DESIGNS[look](ctx), COMMON_NUMBERS, look === "infopanel" ? COMMON_BOARD : PROMO_LOOKS.has(look) ? COMMON_PROMO : EST_LOOKS.has(look) ? COMMON_EST : COMMON_FEW];
 }
 export function isReferenceLook(look: string): look is ResearchLook {
   return look in DESIGNS;
 }
 /** 기법이 주인공 구도를 정하는 것 — 업종 규칙의 주인공·사진 방향 줄을 넣지 않는다 (예: 질감 접사인데 "얼굴 35~45%"가 덮지 않게) */
-export const OWN_FRAMING: ReadonlySet<string> = new Set<ResearchLook>(["macro", "bodycrop", "triptych", "glyph", "riso", "popcollage", "scrapbook", "datebig", "callout", "infopanel", "promohero", "promolist", "promoband"]);
+export const OWN_FRAMING: ReadonlySet<string> = new Set<ResearchLook>(["macro", "bodycrop", "triptych", "glyph", "riso", "popcollage", "scrapbook", "datebig", "callout", "infopanel", "promohero", "promolist", "promoband", "estcard", "estface", "estprice", "eststill", "estcare", "estquiet"]);
 /** 영어 한 단어를 쓰는 기법 (분석의 copy.word) */
 export const WORD_LOOKS: ReadonlySet<string> = new Set(["studio", "retro", "serif"]);
 /** 필름·인쇄 입자 */

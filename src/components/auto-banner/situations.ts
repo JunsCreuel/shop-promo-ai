@@ -40,7 +40,6 @@ const NOTICE: Situation["looks"] = ["minimal", "annotate", "block", "retro"];
 const HOLIDAY: Situation["looks"] = ["minimal", "datebig", "annotate", "block"];
 const NUMBER: Situation["looks"] = ["block", "sticker", "retro", "studio"];
 // 2026-11-22 밤샘 리서치 업종 규칙: 피부는 레트로·반복 패턴·듀오톤, 헤어는 반복 패턴·듀오톤·컬러 블록을 피한다 (fullEngine INDUSTRY_AVOID)
-const SOFT_HOLIDAY: Situation["looks"] = ["minimal", "datebig", "annotate", "arch"];
 // 2026-11-24 헬스·피부의 가격·회원권·첫 방문 = 상업 레이아웃(모델 크게 · 체크·가격 줄 · 정보 패널 · 사진 + 강조 띠, 사용자 레퍼런스 짜임)
 // 2026-11-24 사용자 "코드 디자인은 빼고 모든 업종 전체 렌더" → 가격·회원권 상황은 정보 패널(전체 렌더)이 맨 앞
 const HAIR_NOTICE: Situation["looks"] = ["infopanel", "minimal", "annotate", "arch"];
@@ -49,16 +48,17 @@ const BEAUTY_PERSON: Situation["looks"] = ["bleed", "serif", "arch", "minimal"];
 
 const TABLE: Record<IndustryId, Row[]> = {
   skin: [
-    ["new", "신규 관리 출시", "product", ["serif", "bleed", "macro", "arch"], "event"],
-    ["welcome", "첫 방문 할인", "number", ["promohero", "promolist", "infopanel", "promoband"], "welcome"],
-    ["season", "시즌 관리", "product", ["macro", "serif", "arch", "triptych"], "event"],
-    ["membership", "회원권·패키지", "number", ["promolist", "promohero", "infopanel", "promoband"], "membership"],
-    ["price", "관리 가격표", "info", ["promolist", "infopanel", "promohero", "minimal"], "price"],
+    // 2026-12-04 에스테틱 레퍼런스 세트 (대표 "디자인 세트 세팅해"): 할인 = 인물 + 가격 카드, 새 관리 = 관리 장면, 가격표 = 명조 가격표, 오픈 = 여백 안내
+    ["new", "신규 관리 출시", "product", ["estcare", "estface", "eststill", "estcard"], "event"],
+    ["welcome", "첫 방문 할인", "number", ["estcard", "estface", "estcare", "promolist"], "welcome"],
+    ["season", "시즌 관리", "product", ["eststill", "estcare", "estface", "estcard"], "event"],
+    ["membership", "회원권·패키지", "number", ["estcard", "estprice", "promolist", "estcare"], "membership"],
+    ["price", "관리 가격표", "info", ["estprice", "estcard", "estcare", "promolist"], "price"],
     // 2026-11-20 늘림 (situations.md 5장)
     ["staff", "관리사 소개", "person", BEAUTY_PERSON, "open"],
-    ["holiday", "휴무 안내", "info", SOFT_HOLIDAY, "holiday"],
-    ["move", "오픈·이전 안내", "number", ["block", "sticker", "arch", "serif"], "open"],
-    ["anniversary", "기념일 이벤트", "number", ["promohero", "promoband", "infopanel", "arch"], "event"],
+    ["holiday", "휴무 안내", "info", ["estquiet", "eststill", "minimal", "arch"], "holiday"],
+    ["move", "오픈·이전 안내", "number", ["estquiet", "estcare", "eststill", "estface"], "open"],
+    ["anniversary", "기념일 이벤트", "number", ["eststill", "estcard", "estface", "estcare"], "event"],
   ],
   nail: [
     ["art", "이달의 아트", "product", ["macro", "arch", "studio", "bleed"], "event"],
@@ -395,12 +395,12 @@ export function familyOf(industry: IndustryId | ""): IndustryFamily {
  * 주문서 맨 앞에 보이는 업종. 닫힌 업종도 코드·상황 표는 그대로 두고 "그 밖의 업종"으로 접어 고를 수는 있다.
  */
 // 2026-11-24 사용자 "음식점, 카페·디저트·베이커리, 헬스·필라테스·요가 이외 것들은 일단 닫아" (지금 품질로 상업적 활용이 되는 셋)
-export const OPEN_INDUSTRIES: ReadonlySet<IndustryId> = new Set(["food", "cafe", "fitness"]);
+export const OPEN_INDUSTRIES: ReadonlySet<IndustryId> = new Set(["food", "cafe", "fitness", "skin"]); // 2026-12-04 대표 "포스터 업종에서 에스테틱도 열자"
 /**
  * 닫힌 업종 (2026-11-21 사용자 "병원 항목은 닫아줘, 레퍼런스가 마음에 안 들어"): 주문서에서 "업데이트 예정"으로 보이고 손님은 못 고름 (관리자만).
  * 코드·상황 표는 그대로. 열 때 여기서 빼면 된다.
  */
-export const CLOSED_INDUSTRIES: ReadonlySet<IndustryId> = new Set(["skin", "hair", "nail", "clinic", "academy", "store", "etc"]); // 2026-11-24 열린 셋 말고 모두 닫음 (병원은 2026-11-22 기본 정보형으로 다시 열었던 것)
+export const CLOSED_INDUSTRIES: ReadonlySet<IndustryId> = new Set(["hair", "nail", "clinic", "academy", "store", "etc"]); // 2026-11-24 열린 셋 말고 모두 닫음 (병원은 2026-11-22 기본 정보형으로 다시 열었던 것)
 export function isOpenIndustry(industry: IndustryId | ""): boolean {
   return Boolean(industry) && OPEN_INDUSTRIES.has(industry as IndustryId);
 }

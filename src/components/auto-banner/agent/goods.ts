@@ -1,4 +1,5 @@
 import type { IndustryId } from "../brief";
+import { OPEN_INDUSTRIES } from "../situations";
 import { cleanSample } from "./sampleCopy";
 
 /**
@@ -33,7 +34,7 @@ export const CHAT_GOODS: readonly ChatGood[] = [
   // 블로그 사진은 준비 중 (2026-11-28 대표 "블로그 포스팅은 추후 업데이팅, 블로그 글 자동작성부터 사진 자동생성까지 한 번에 묶어서") — /create/blog · /create/blog-photos 화면은 그대로, 입구만 닫음
   { id: "blogphoto", name: "블로그 사진", spec: "정보성 글 · 사진 3~6장", thumb: "/create/goods/blogphoto-latte.webp", thumbFor: { food: "/create/goods/blogphoto-food-stew.webp", fitness: "/create/goods/blogphoto-fitness-dumbbell.webp" }, aspect: "aspect-[4/3]", soon: true },
   // 메뉴판은 음식점 차림표 · 카페 메뉴판만 (2026-11-24 사용자 "헬스는 메뉴판 칸 숨겨줘")
-  { id: "menu", name: "메뉴판", spec: "음식점 · 카페", thumb: "/create/goods/menu-food.webp", thumbFor: { cafe: "/create/goods/menu-cafe.webp" }, hideFor: ["fitness"], aspect: "aspect-[3/4]", soon: true },
+  { id: "menu", name: "메뉴판", spec: "음식점 · 카페", thumb: "/create/goods/menu-food.webp", thumbFor: { cafe: "/create/goods/menu-cafe.webp" }, hideFor: ["fitness", "skin"], aspect: "aspect-[3/4]", soon: true },
   { id: "coupon", name: "쿠폰", spec: "스탬프 카드 · 할인권", thumb: "/create/goods/coupon-stamp.webp", thumbFor: { food: "/create/goods/coupon-food.webp", cafe: "/create/goods/coupon-cafe.webp", fitness: "/create/goods/coupon-fitness.webp" }, aspect: "aspect-[9/5]", soon: true },
   // 카드뉴스 (2026-11-28 대표 "카드뉴스랑 같은 거야, 하나로 합쳐 줘" → 2026-12-01 대표 "카드뉴스가 더 맞아", 정보성 매거진 묶음), id cards · /create/cards 그대로. 관리자만 열림 (CARDS_OPEN)
   { id: "cards", name: "카드뉴스", spec: "1:1 · 4:5 카드 여러 장", thumb: "/create/goods/cards-chicken.webp", aspect: "aspect-square", soon: true },
@@ -69,7 +70,7 @@ export function goodThumb(g: ChatGood, industry: IndustryId | "", personal = fal
 export const STARTER_GOODS: readonly string[] = ["a2", "a4", "web", "sns", "cards", "blogphoto"];
 
 /** industry 없음 = 업종과 상관없는 견본 (온라인 판매자 웹배너) — 개인 탭에도 보임 */
-type Preview = { src: string; industry?: "food" | "cafe" | "fitness" };
+type Preview = { src: string; industry?: IndustryId };
 /**
  * 상품 아이콘 미리보기 (P-020 A, 대표 문서 2 "아이콘에 올리면 업종별 실제 결과물 3장"): 지금 있는 우리 결과물(가짜 가게) 중 칭찬 줄 없는 것만, 새로 그리지 않음 (그림 0장).
  * 2026-11-28 디자인·UX팀이 public/create 그림을 모두 열어 봄 — 칭찬 줄이 있는 것은 sampleCopy.ts PRAISE_SAMPLES 에 적고 여기 넣지 않는다.
@@ -114,7 +115,7 @@ export function goodPreviews(id: string, industry: IndustryId | "", n = 3, perso
 }
 
 function roundRobin(list: readonly Preview[]): Preview[] {
-  const groups = (["food", "cafe", "fitness"] as const).map((k) => list.filter((x) => x.industry === k));
+  const groups = [...OPEN_INDUSTRIES].map((k) => list.filter((x) => x.industry === k));
   const out: Preview[] = [];
   for (let i = 0; out.length < list.length; i++) for (const g of groups) if (g[i]) out.push(g[i]);
   return out;

@@ -40,11 +40,11 @@ export type CustomerLook = (typeof CUSTOMER_LOOKS)[number] | (typeof LEGACY_LOOK
  * 업종마다 정해 두는 디자인 (2026-11-22 밤샘 리서치 새 기법 + 사용자 "레퍼런스를 하나하나 읽고 기법을 정리해서 포스터 디자인을 더 다양하게"):
  * 레퍼런스 213개에서 뽑은 기법 — 근거·레퍼런스 번호 docs/design/reference-techniques.md. 어느 업종에 나오는지는 INDUSTRY_LOOKS.
  */
-export const EXTRA_LOOKS = ["darktable", "callout", "macro", "bodycrop", "triptych", "mono", "serif", "glyph", "brushv", "riso", "diner", "popcollage", "scrapbook", "datebig", "infopanel", "promohero", "promolist", "promoband"] as const satisfies readonly FullLook[];
+export const EXTRA_LOOKS = ["darktable", "callout", "macro", "bodycrop", "triptych", "mono", "serif", "glyph", "brushv", "riso", "diner", "popcollage", "scrapbook", "datebig", "infopanel", "promohero", "promolist", "promoband", "estcard", "estface", "estprice", "eststill", "estcare", "estquiet"] as const satisfies readonly FullLook[];
 /** 메뉴 이름·가격을 칸·줄마다 따로 받는 기법 — 글은 gridTexts 로 이름·가격을 따로 넣고, 서버에 items 를 보낸다 */
-export const ITEM_LOOKS: ReadonlySet<string> = new Set(["infopanel", "promohero", "promolist", "promoband"]);
+export const ITEM_LOOKS: ReadonlySet<string> = new Set(["infopanel", "promohero", "promolist", "promoband", "estcard", "estprice", "estcare"]);
 /** 상업 레이아웃 (2026-11-24 사용자 레퍼런스: 헬스장·피부 시장가 29,000~160,000원) — 아래 띠에 전화·주소를 넣는다 */
-export const CONTACT_LOOKS: ReadonlySet<string> = new Set(["infopanel", "promohero", "promolist", "promoband"]);
+export const CONTACT_LOOKS: ReadonlySet<string> = new Set(["infopanel", "promohero", "promolist", "promoband", "estcard", "estprice", "estcare"]);
 /** 의료 업종군(병원·한의원·치과) 디자인 (2026-11-20 P-029). 일반 디자인 10가지 대신 이것 + 미니멀 */
 export const MEDICAL_LOOKS = ["medgrid", "medchart", "mednotice", "medclean", "medprofile"] as const satisfies readonly FullLook[];
 /** 웹배너 디자인 틀 (P-027, 16:9 전용 · 업종 목록에는 없고 이벤트 종류로 고름 — webEvents.ts) */
@@ -94,6 +94,13 @@ export const LOOK_INFO: Record<CustomerLook, { name: string; img: string | null 
   promohero: { name: "모델 크게", img: null },
   promolist: { name: "체크·가격 줄", img: null },
   promoband: { name: "사진 + 강조 띠", img: null },
+  // 2026-12-04 에스테틱 디자인 세트 (대표 레퍼런스 세트 215장의 짜임 E1~E6)
+  estcard: { name: "인물 + 가격 카드", img: null },
+  estface: { name: "얼굴 클로즈업", img: null },
+  estprice: { name: "명조 가격표", img: null },
+  eststill: { name: "정물 한 컷", img: null },
+  estcare: { name: "관리 장면", img: null },
+  estquiet: { name: "여백 안내", img: null },
   // 2026-12-01 P-027 웹배너 (대표 레퍼런스 9장의 짜임) — 예시 그림은 실제 엔진으로 그린 뒤 채움
   wbside: { name: "글 + 상품 한쪽", img: null },
   wbcenter: { name: "가운데 제목", img: null },
@@ -124,8 +131,8 @@ export const INDUSTRY_LOOK_REFS: Partial<Record<IndustryId, readonly CustomerLoo
   // 2026-11-22~24 레퍼런스 기법 예시 (실제 사이트 시험 결과, 가짜 가게): 음식점 한상 다크·세로 붓글씨 · 네일 질감 접사 · 헤어 세리프 화보 · 헬스 부분 클로즈업·흑백·3단·글자 채우기 · 카페 리소·스크랩북·다이너·팝 콜라주
   // 2026-11-20 업종별 예시 (실제 사이트 엔진, 가짜 가게, 디자인 8가지 × 7업종 — 사용자 "나머지 7개 업종도 완성시켜줘").
   // 헤어 = 얼굴이 보이는 모델 · 네일 = 시술 받은 손 (사용자 지적으로 다시 그림). 빠진 칸은 흠이 있어 뺀 것(짜임 그림으로 보임).
-  // 2026-11-24 피부 레퍼런스 기법 예시 7장 (실제 사이트, 가짜 가게 "결 스킨랩"·"온결 스킨")
-  skin: ["studio", "retro", "arch", "sticker", "annotate", "duotone", "pattern", "bleed", "block", "macro", "bodycrop", "triptych", "serif", "infopanel", "minimal", "promohero", "promolist"],
+  // 2026-12-04 에스테틱 열림: 예전 피부 견본 17장은 칭찬 줄("빛나는 피부를 위한 첫 걸음" 등)이 있어 모두 빼고, 새 디자인 세트 견본만
+  skin: [],
   nail: ["studio", "retro", "arch", "sticker", "annotate", "duotone", "pattern", "bleed", "block", "macro"],
   hair: ["studio", "retro", "arch", "sticker", "annotate", "duotone", "pattern", "bleed", "block", "minimal", "serif"],
   // 2026-11-25 P-002 팀장 결정 ④: 헬스 칸에 필라테스 그림(1:1 체험 레슨) 13장이 섞여 헬스장 사장님에게 용도와 안 맞았음 → 헬스장 그림 3장만, 나머지는 짜임 그림
@@ -357,7 +364,7 @@ export function draftFrom(shop: ShopInput, copy: AiCopy | null, title: string, s
  * public/create/situations/{상황 id}.webp. 여기 있는 상황은 그 그림을, 없는 상황은 업종 예시 그림을 쓴다.
  * 휴무 셋 · 카페 1+1 · 피부 첫 방문은 글자 검사 탈락으로 아직 없음.
  */
-export const SITUATION_REFS: ReadonlySet<string> = new Set<string>(["hair-sale", "hair-new", "hair-welcome", "food-new", "food-sale", "food-price", "cafe-new", "cafe-order", "skin-new", "skin-season", "skin-price"]);
+export const SITUATION_REFS: ReadonlySet<string> = new Set<string>(["hair-sale", "hair-new", "hair-welcome", "food-new", "food-sale", "food-price", "cafe-new", "cafe-order"]);
 export function situationThumbs(industry: IndustryId | ""): { s: Situation; img: string | null }[] {
   const used = new Set<string>();
   return situationsFor(industry).map((s) => {
@@ -494,6 +501,7 @@ export const LOOK_FAMILY: Record<CustomerLook, "photo" | "type" | "graphic" | "i
   studio: "type", serif: "type", glyph: "type", brushv: "type", minimal: "type",
   arch: "graphic", sticker: "graphic", annotate: "graphic", duotone: "graphic", pattern: "graphic", block: "graphic", retro: "graphic", riso: "graphic", diner: "graphic", popcollage: "graphic", scrapbook: "graphic", now: "graphic", halves: "graphic", bento: "info", receipt: "info",
   callout: "info", datebig: "info", infopanel: "info", promohero: "photo", promolist: "info", promoband: "graphic",
+  estcard: "info", estface: "photo", estprice: "info", eststill: "graphic", estcare: "photo", estquiet: "type",
   wbside: "graphic", wbcenter: "graphic", wbsplit: "photo", wbsale: "type", wbweek: "photo", wbdeliver: "photo", wbmotif: "graphic", wbphoto: "photo", wbcircle: "photo", wbglow: "type", wbbridge: "type",
   medgrid: "info", medchart: "info", mednotice: "info", medclean: "info", medprofile: "photo",
 };
@@ -508,7 +516,8 @@ export const INDUSTRY_LOOKS: Partial<Record<IndustryId, readonly CustomerLook[]>
   // 매거진 커버(큰 배경 영문)는 카페에만 (2026-11-25 사용자 "CHICKEN 같은 장식 영문은 기본으로 빼, 백그라운드 매거진은 카페에 어울리는 기법"),
   // 예전 2026-11-22 = 식음료 디자인이라 피부·헤어에서 뺌. 대신 굵지 않은 세리프 화보(SC-11)
   // 정보 패널(2026-11-24) = 피부·네일·헤어·헬스의 할인·회원권·가격표
-  skin: ["promohero", "promolist", "promoband", "infopanel", "bleed", "macro", "bodycrop", "triptych", "serif", "minimal", "arch", "annotate", "sticker", "block", "datebig"],
+  // 2026-12-04 대표 "에스테틱도 열자, 레퍼런스 참고해서 디자인 세트 세팅해": 레퍼런스 짜임 여섯(est*)이 앞, 결이 다른 스티커 · 손글씨 메모 · 컬러 블록 · 강조 띠 · 큰 날짜는 뺌 (강조 없는 것이 215장 중 187장)
+  skin: ["estcard", "estface", "estprice", "eststill", "estcare", "estquiet", "promolist", "promohero", "infopanel", "bleed", "macro", "bodycrop", "triptych", "serif", "minimal", "arch"],
   nail: ["bleed", "macro", "bodycrop", "serif", "minimal", "arch", "sticker", "annotate", "scrapbook", "retro", "block", "infopanel", "datebig"],
   hair: ["bleed", "mono", "triptych", "serif", "minimal", "arch", "annotate", "sticker", "retro", "infopanel", "datebig"],
   food: ["bleed", "darktable", "glyph", "brushv", "minimal", "block", "retro", "sticker", "annotate", "diner", "popcollage", "callout", "datebig"],
@@ -520,7 +529,7 @@ export const INDUSTRY_LOOKS: Partial<Record<IndustryId, readonly CustomerLook[]>
 /** 업종에서 뺀 디자인과 까닭 (기록·테스트용 — 실제로 고르는 칸은 INDUSTRY_LOOKS) */
 export const INDUSTRY_AVOID: Partial<Record<IndustryId, readonly CustomerLook[]>> = {
   // 2026-11-22 사용자 "매거진 형식(매거진 커버)은 헤어·피부에 어울리지 않으니 빼, 식음료 쪽 디자인이야"
-  skin: ["retro", "pattern", "duotone", "studio", "riso", "popcollage"], // 빈티지 질감은 피부의 깨끗함과 충돌 · 듀오톤은 피부색이 탁해짐 · 리소·팝 콜라주는 고급 피부와 안 맞음
+  skin: ["retro", "pattern", "duotone", "studio", "riso", "popcollage", "sticker", "annotate", "block", "promoband", "datebig"], // 빈티지 질감은 피부의 깨끗함과 충돌 · 듀오톤은 피부색이 탁해짐 · 리소·팝 콜라주는 고급 피부와 안 맞음
   nail: ["duotone", "pattern", "studio"], // 네일 색이 바뀌면 결과물이 거짓 · 매거진 커버는 카페에만 (2026-11-25)
   hair: ["pattern", "duotone", "block", "studio"], // 머리 색이 바뀜 · 컬러 블록은 머리 결이 묻힘
   food: ["duotone", "pattern", "arch", "mono", "studio"], // 음식이 맛없어 보임 · 아치는 음식이 작아짐 · 매거진 커버(큰 영문 CHICKEN 등)는 카페에만 (2026-11-25)
@@ -530,8 +539,8 @@ export const INDUSTRY_AVOID: Partial<Record<IndustryId, readonly CustomerLook[]>
 };
 /** 상황 없이 "알아서"면 그리는 넷 — 계열이 서로 다르게 (리서치 5-5 4칸 규칙 1번) */
 export const INDUSTRY_PREFER: Partial<Record<IndustryId, readonly CustomerLook[]>> = {
-  // 2026-11-24 사용자 레퍼런스 "이런 게 피부 에스테틱 쪽 세련된 디자인" → 정보 패널이 맨 앞
-  skin: ["promohero", "promolist", "infopanel", "promoband"],
+  // 계열이 서로 다르게: 정보 · 사진 · 사진 · 그래픽 (2026-12-04 에스테틱 레퍼런스 세트)
+  skin: ["estcard", "estcare", "estface", "eststill"],
   nail: ["arch", "bleed", "infopanel", "macro"],
   hair: ["serif", "bleed", "annotate", "infopanel"],
   food: ["minimal", "block", "darktable", "callout"],
@@ -587,11 +596,11 @@ export function photoFirstLooks(looks: readonly CustomerLook[], industry: Indust
  */
 export const MOODS = [
   // 2026-11-22 레퍼런스 기법을 단어마다 (리서치 5-5: 따뜻하게 SC-03·16·18 · 깔끔하게 SC-06·11·13 · 눈에 띄게 SC-08·10·19 · 고급스럽게 SC-05·07·11 · 재미있게 SC-17·20·21)
-  { id: "warm", name: "따뜻하게", looks: ["retro", "bleed", "macro", "annotate", "brushv", "riso", "arch", "darktable", "scrapbook"] },
-  { id: "clean", name: "깔끔하게", looks: ["minimal", "serif", "arch", "triptych", "studio", "callout", "datebig", "duotone"] },
-  { id: "bold", name: "눈에 띄게", looks: ["block", "glyph", "popcollage", "sticker", "studio", "pattern", "retro", "bleed"] },
-  { id: "luxe", name: "고급스럽게", looks: ["serif", "mono", "minimal", "triptych", "darktable", "studio", "bodycrop", "arch", "bleed"] },
-  { id: "fun", name: "재미있게", looks: ["sticker", "diner", "popcollage", "scrapbook", "datebig", "annotate", "pattern", "block"] },
+  { id: "warm", name: "따뜻하게", looks: ["estcare", "eststill", "retro", "bleed", "macro", "annotate", "brushv", "riso", "arch", "darktable", "scrapbook"] },
+  { id: "clean", name: "깔끔하게", looks: ["estprice", "estcard", "estquiet", "minimal", "serif", "arch", "triptych", "studio", "callout", "datebig", "duotone"] },
+  { id: "bold", name: "눈에 띄게", looks: ["estface", "promolist", "promohero", "block", "glyph", "popcollage", "sticker", "studio", "pattern", "retro", "bleed"] },
+  { id: "luxe", name: "고급스럽게", looks: ["estcare", "estprice", "estface", "eststill", "serif", "mono", "minimal", "triptych", "darktable", "studio", "bodycrop", "arch", "bleed"] },
+  { id: "fun", name: "재미있게", looks: ["sticker", "diner", "popcollage", "scrapbook", "datebig", "annotate", "pattern", "block", "eststill", "estcard"] },
 ] as const satisfies readonly { id: string; name: string; looks: readonly CustomerLook[] }[];
 export type MoodId = (typeof MOODS)[number]["id"];
 const NO_DUOTONE: ReadonlySet<IndustryId> = new Set(["food", "cafe", "hair", "nail"]);

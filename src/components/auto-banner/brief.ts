@@ -33,7 +33,9 @@ export const INDUSTRY_TILES: readonly IndustryTile[] = [
   { key: "food", id: "food", label: "음식점", members: ["food"], img: "food" },
   { key: "cafe", id: "cafe", label: "카페·디저트·베이커리", members: ["cafe"], img: "cafe" },
   { key: "fitness", id: "fitness", label: "헬스·필라테스·요가", members: ["fitness"], img: "fitness" },
-  { key: "beauty", id: "skin", label: "헤어·피부·에스테틱", members: ["skin", "hair"], img: "skin" },
+  // 2026-12-04 대표 "포스터 업종에서 에스테틱도 열자" — 묶었던 헤어는 닫힌 채 따로
+  { key: "skin", id: "skin", label: "에스테틱", members: ["skin"], img: "skin" },
+  { key: "hair", id: "hair", label: "헤어", members: ["hair"], img: "hair" },
   { key: "clinic", id: "clinic", label: "병원", members: ["clinic"], img: "clinic" },
   { key: "academy", id: "academy", label: "학원·교육", members: ["academy"], img: "academy" },
   { key: "flower", id: "store", label: "꽃집", members: ["store"], img: "store" },

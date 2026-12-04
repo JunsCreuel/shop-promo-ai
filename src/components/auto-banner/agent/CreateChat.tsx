@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import type { MenuItem, Purpose, ShopInput } from "../options";
 import { INDUSTRIES, INDUSTRY_TILES, MODEL_MAX, type Brief, type IndustryId } from "../brief";
 import { LOOK_INFO, isFullSize, lookChoices } from "../fullEngine";
-import { CLOSED_INDUSTRIES, formFor, kstMonth, situationById, type Situation } from "../situations";
+import { CLOSED_INDUSTRIES, OPEN_INDUSTRIES, formFor, kstMonth, situationById, type Situation } from "../situations";
 import { fillOf, menuExample, prefillOf, untouchedWord } from "../situationExamples";
 import { exampleFor } from "../examples";
 import { PhotoTools } from "../PhotoTools";
@@ -973,10 +973,10 @@ export function CreateChat(p: Props) {
         (c, i, all) => all.findIndex((d) => d.situation === c.situation) === i,
       );
   // 업종을 고르기 전이면 음식점 · 카페 · 헬스를 번갈아 (운영 확인: 음식점 견본만 줄지어 나왔음)
-  const byIndustry = ["food", "cafe", "fitness"].map((k) => samplePool.filter((c) => c.industry === k));
+  const byIndustry = [...OPEN_INDUSTRIES].map((k) => samplePool.filter((c) => c.industry === k));
   const startSamples = p.brief.industry
     ? samplePool.slice(0, 8)
-    : Array.from({ length: 8 }, (_, i) => byIndustry[i % 3][Math.floor(i / 3)]).filter((c): c is GalleryCard => Boolean(c));
+    : Array.from({ length: 8 }, (_, i) => byIndustry[i % byIndustry.length][Math.floor(i / byIndustry.length)]).filter((c): c is GalleryCard => Boolean(c));
   /** 먼저 제안을 받음: 그 홍보를 부탁한 것과 같은 길 (빠진 것만 묻고 확인 카드로) */
   function takeOffer(o: FirstOffer) {
     const x = situationById(o.situation);
