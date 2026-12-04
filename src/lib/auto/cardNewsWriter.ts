@@ -27,6 +27,9 @@ const SYSTEM = `당신은 인스타그램 카드뉴스(여러 장 넘겨 보는 
 
 규칙:
 - 사용자가 말해 준 사실(<answers>)만 사실로 씁니다. 가게 · 장소 이름, 주소, 가격, 시간 같은 정보는 사용자가 말한 그대로 씁니다. 말하지 않은 숫자(시간 · 가격 · 개수 · 날짜 · 퍼센트 · 주소 번지)는 쓰지 않습니다. 장 번호와 항목 개수는 괜찮습니다.
+- 정보 공유 · 비교 분야만, 누구나 아는 생활 상식(방법 · 까닭 · 차이)을 더 써서 저장할 만한 내용으로 채웁니다. 숫자 · 건강과 효능 · 법 · 세금 · 투자 · 특정 브랜드 이야기는 사용자가 말했을 때만 씁니다. 확실하지 않으면 쓰지 않습니다.
+- 줄마다 새로운 내용을 씁니다. 소제목 · 부제 · 이름표 줄 · 팁 · 요약 · 마무리에서 앞에 한 말을 되풀이하지 않습니다. 내용이 없는 줄("먼저 첫인상부터 전할게요", "취향에 따라 달라요", "알아 두면 좋아요")은 쓰지 않습니다.
+- 한 줄은 끝맺은 한 문장입니다. 한 문장을 두 줄로 나눠 쓰지 않습니다.
 - 효과 · 효능을 단정하거나 과장하지 않습니다(무조건, 100%, 기적, 살 빠지는, 낫는 등 금지). 건강 · 피부 · 운동 주제는 의료 낱말(치료 · 진료 · 처방 · 완치)을 쓰지 않습니다.
 - 지어낸 후기 · 수상 · 통계, 사용자가 말하지 않은 브랜드 · 사람 이름을 쓰지 않습니다.
 - 글자 수를 꼭 지킵니다 (그림 한 장에 들어가야 합니다). 말투는 사용자가 고른 대로, 없으면 친근한 해요체.
@@ -112,16 +115,16 @@ export async function suggestTopics(input: { seed: string; category: Category | 
 // ───────── 쓰기 ─────────
 /** 분야마다 장 구성 (README 「분야별 짜임」) */
 const STRUCTURE: Record<Category, string> = {
-  info: "표지는 질문형 · 숫자 목록형 제목. 안쪽 장은 한 장에 한 가지(kind photo · list · text 를 섞어서). 마지막 앞에 요약 장(summary). 이름표 줄(spot)은 쓰지 않음.",
-  travel: "표지는 여행지 이름이 들어간 큰 제목(끝에 장소 개수 숫자 가능). 안쪽 장은 들른 곳마다 kind spot(이름 · 한 줄 느낌 · Point · Tip · 위치 줄) — 두 곳을 한 장에 담을 땐 kind duo. 사용자가 이벤트를 적었으면 마지막 앞에 kind event 한 장. 요약 장 없음. 마무리는 친구 태그 권유.",
-  food: "표지는 동네 + 가게 이름이 들어간 큰 제목. 안쪽 장: 가게 소개 kind spot(Point · 위치 · 영업 · 웨이팅 · 주차 줄 중 말한 것만) → 메뉴마다 kind spot(메뉴 · 가격 줄) → 좋았던 점 kind text. 요약 장 없음. 마무리는 한 줄 총평 + 저장 권유.",
+  info: "표지는 질문형 · 숫자 목록형 제목. 안쪽 장은 한 장에 방법 하나 — head 는 그 방법(예: 찬물로 뒤집어 빨기), 줄에는 왜 그런지와 어떻게 하는지 2~3줄(kind text, 챙길 것이 여럿이면 list). 마지막 앞에 요약 장(summary). 이름표 줄(spot)은 쓰지 않음.",
+  travel: "표지는 여행지 이름이 들어간 큰 제목(끝에 장소 개수 숫자 가능). 안쪽 장은 들른 곳마다 kind spot(head = 이름, sub = 한 줄 느낌, rows = 느낌 말고 더 말해 준 정보만 — 없으면 빈 배열) — 두 곳을 한 장에 담을 땐 kind duo. 사용자가 이벤트를 적었으면 마지막 앞에 kind event 한 장. 요약 장 없음. 마무리는 친구 태그 권유.",
+  food: "표지는 동네 + 가게 이름이 들어간 큰 제목. 안쪽 장: 가게 소개 kind spot(Point · 위치 · 영업 · 웨이팅 · 주차 줄 중 말한 것만) → 메뉴마다 kind spot(head = 메뉴 이름, 가격 줄) → 좋았던 점 kind list. 요약 장 없음. 마무리는 한 줄 총평 + 저장 권유.",
   product: "표지는 '이런 고민 있죠?' 같은 질문형 큰 제목. 안쪽 장: 특징 kind list → 쓰는 법 kind text 또는 photo → 구성 · 가격 kind spot(가격 · 구매 줄, 말한 것만). 마무리는 구매처 안내(말한 것만).",
-  review: "표지는 '○개월 써 본 솔직 후기' 같은 제목(숫자는 말한 것만). 안쪽 장: 첫인상 kind photo → 좋은 점 kind list → 아쉬운 점 kind list → 총평 kind spot(별점 · 기간 줄, 말한 것만).",
-  compare: "표지는 'A vs B' 제목. 안쪽 장: 두 가지를 나란히 kind duo → 기준마다 kind text → 이런 분께 A / B kind list. 마지막 앞에 요약 장.",
+  review: "표지는 '○개월 써 본 솔직 후기' 같은 제목(숫자는 말한 것만). 안쪽 장: 좋은 점 kind list → 아쉬운 점 kind list(말했을 때만) → 총평 kind spot(별점 · 기간 줄, 말한 것만).",
+  compare: "표지는 'A vs B' 제목. 안쪽 장: 기준마다 kind duo 한 장(head = 그 기준으로 묻는 말, items = A 와 B, 저마다 그 기준에서 다른 점 한 줄 label 특징) → 마지막 안쪽 장은 '이런 분께' kind duo(저마다 어울리는 사람 한 줄). 마지막 앞에 요약 장. 기준이 가격처럼 말해 주지 않은 숫자가 있어야 하는 것이면 뺍니다.",
 };
 const BIG: Record<Category, boolean> = { info: false, travel: true, food: true, product: true, review: false, compare: false };
 
-const row = { type: "object", additionalProperties: false, required: ["label", "value"], properties: { label: { type: "string", enum: ROW_LABELS }, value: str("값 (18자 이내, 사용자가 말한 사실만)") } } as const;
+const row = { type: "object", additionalProperties: false, required: ["label", "value"], properties: { label: { type: "string", enum: ROW_LABELS }, value: str("값 (20자 이내)") } } as const;
 const WRITE_SCHEMA = {
   type: "object",
   additionalProperties: false,
@@ -142,11 +145,11 @@ const WRITE_SCHEMA = {
         additionalProperties: false,
         required: ["kind", "head", "sub", "lines", "tip", "rows", "items", "scene"],
         properties: {
-          kind: { type: "string", enum: ["photo", "list", "text", "spot", "duo", "event"], description: "photo = 사진 위 소제목 + 설명 2~3줄, list = 체크 항목 3~4개, text = 설명 3~5줄, spot = 이름 + 부제 + 이름표 줄 2~4개, duo = 두 곳(items 2개), event = 참여 방법 번호 3줄 + 경품 줄" },
+          kind: { type: "string", enum: ["photo", "list", "text", "spot", "duo", "event"], description: "photo = 사진 위 소제목 + 설명 2~3줄, list = 체크 항목 2~4개, text = 설명 2~4줄, spot = 이름 + 부제 + 이름표 줄, duo = 두 곳 · 두 가지 나란히(items 2개), event = 참여 방법 번호 3줄 + 경품 줄" },
           head: str("소제목 · 이름 · 제목 (16자 이내, 번호 없이)"),
           sub: str("spot 의 부제 한 줄 (20자 이내), 다른 kind 는 빈 글"),
-          lines: { type: "array", items: str("한 줄 (22자 이내). event 는 '1. …' 처럼 번호 단계"), description: "photo · list · text · event 의 줄" },
-          tip: str("팁 한 줄 (18자 이내, photo · text 만, 없으면 빈 글)"),
+          lines: { type: "array", items: str("끝맺은 한 문장 (30자 이내). event 는 '1. …' 처럼 번호 단계"), description: "photo · list · text · event 의 줄" },
+          tip: str("줄에 없는 새로운 요령 한 줄 (24자 이내, photo · text 만, 없으면 빈 글)"),
           rows: { type: "array", items: row, description: "spot 의 이름표 줄. event 는 경품 한 줄(label 경품)" },
           items: {
             type: "array",
@@ -167,7 +170,7 @@ const WRITE_SCHEMA = {
       type: "object",
       additionalProperties: false,
       required: ["title", "cta", "scene"],
-      properties: { title: str("마무리 장 제목 (16자 이내)"), cta: str("공유 · 태그 · 저장을 권하는 한 줄 (18자 이내, 광고 · 방문 권유 금지)"), scene: str("마무리 사진 장면 영어 (80자 이내)") },
+      properties: { title: str("마무리 장 제목 (16자 이내)"), cta: str("공유 · 태그 · 저장을 권하는 한 줄 (18자 이내, 제목과 다른 말로, 계정 이름 없이, 광고 · 방문 권유 금지)"), scene: str("마무리 사진 장면 영어 (80자 이내)") },
     },
   },
 } as const;
@@ -181,8 +184,8 @@ const writeOut = z.object({
         kind: z.enum(["photo", "list", "text", "spot", "duo", "event"]),
         head: z.string().trim().min(1).max(26),
         sub: z.string().trim().max(30),
-        lines: z.array(z.string().trim().min(1).max(34)).max(6),
-        tip: z.string().trim().max(26),
+        lines: z.array(z.string().trim().min(1).max(48)).max(6),
+        tip: z.string().trim().max(34),
         rows: z.array(rowOut).max(5),
         items: z.array(z.object({ name: z.string().trim().min(1).max(16), rows: z.array(rowOut).max(3) })).max(3),
         scene: z.string().trim().max(160),
@@ -200,6 +203,11 @@ export type CardPage = { look: CardLookId; texts: string[]; scene: string };
 
 const clip = (t: string, n = 40) => t.replace(/\s+/g, " ").trim().slice(0, n);
 const rowText = (r: { label: string; value: string }) => clip(`${r.label} ${r.value}`);
+/** 이미 나온 말만 다시 한 줄인지 ("안목해변" 아래 "위치 강릉 안목해변", 부제와 같은 Point) */
+const repeats = (value: string, seen: string) => {
+  const s = seen.replace(/\s+/g, "");
+  return value.split(/\s+/).filter(Boolean).every((w) => s.includes(w));
+};
 
 /** 글 AI 답 → 장 목록. 사용자가 말하지 않은 숫자: 줄은 빼고, 제목 · 소제목이면 실패 */
 export function toPages(w: WriteOut, ctx: { category: Category; topic: string; answers: Answers; account: string; total: number }): CardPage[] {
@@ -207,8 +215,9 @@ export function toPages(w: WriteOut, ctx: { category: Category; topic: string; a
   if (strayNumber(w.cover.title, known) || w.pages.some((p) => strayNumber(p.head, known))) throw new CardNewsError("facts");
   const keep = (t: string) => Boolean(t.trim()) && !strayNumber(t, known);
   const big = BIG[ctx.category];
-  const chip = big ? clip(w.chip, 20) : "";
-  const withChip = (xs: string[]) => (chip ? [chip, ...xs] : xs);
+  // 이름표 줄 · 두 곳 · 이벤트 장은 첫 줄을 칩으로 그린다 — 칩이 없으면 이름이 칩 자리로 밀린다 (2026-12-04 비교 카드)
+  const chip = clip(w.chip, 20) || CATEGORY_LABEL[ctx.category];
+  const withChip = (xs: string[]) => [chip, ...xs];
   const tags = w.cover.tags.map((t) => t.replace(/^#/, "").replace(/\s+/g, "")).filter(Boolean).slice(0, 3);
   const tagLine = tags.length ? [clip(tags.map((t) => `#${t}`).join(" "))] : [];
   const cover: CardPage = big
@@ -221,11 +230,13 @@ export function toPages(w: WriteOut, ctx: { category: Category; topic: string; a
   const inner: CardPage[] = w.pages.slice(0, room).map((p) => {
     const num = () => `${String(++n).padStart(2, "0")}. ${p.head}`;
     const lines = p.lines.filter(keep).map((l) => clip(l));
-    const rows = p.rows.filter((r) => keep(r.value)).map(rowText);
+    const sub = keep(p.sub) && !repeats(p.sub, p.head) ? [clip(p.sub)] : [];
+    const seen = [chip, p.head, ...sub].join(" ");
+    const rows = p.rows.filter((r) => keep(r.value) && !repeats(r.value, seen)).map(rowText);
     const tip = keep(p.tip) ? [clip(`팁: ${p.tip}`)] : [];
     switch (p.kind) {
       case "spot":
-        return { look: "cnspot", texts: withChip([clip(p.head), ...(keep(p.sub) ? [clip(p.sub)] : []), ...rows]).slice(0, LINE_MAX.cnspot), scene: p.scene };
+        return { look: "cnspot", texts: withChip([clip(p.head), ...sub, ...rows]).slice(0, LINE_MAX.cnspot), scene: p.scene };
       case "duo": {
         const [a, b] = p.items;
         if (!a || !b) return { look: "cntext", texts: [clip(num()), ...lines].slice(0, LINE_MAX.cntext), scene: p.scene };
@@ -243,11 +254,12 @@ export function toPages(w: WriteOut, ctx: { category: Category; topic: string; a
     }
   });
   const summary: CardPage[] = hasSummary ? [{ look: "cnsummary", texts: [clip(w.summary.title), ...w.summary.lines.filter(keep).map((l) => clip(l)).slice(0, 5), ...(keep(w.summary.save) ? [clip(w.summary.save)] : [])], scene: w.closing.scene }] : [];
+  const cta = keep(w.closing.cta) && !w.closing.cta.includes("@") && !repeats(w.closing.cta, w.closing.title) ? [clip(w.closing.cta)] : [];
   const end: CardPage[] = !closing
     ? []
     : big
-      ? [{ look: "cnclose", texts: [chip, clip(w.closing.title), ...(keep(w.closing.cta) ? [clip(w.closing.cta)] : []), ...(ctx.account.trim() ? [clip(ctx.account)] : [])].filter(Boolean), scene: w.closing.scene }]
-      : [{ look: "cnshop", texts: [clip(ctx.account), ...(keep(w.closing.cta) ? [clip(w.closing.cta)] : [])], scene: w.closing.scene }];
+      ? [{ look: "cnclose", texts: [chip, clip(w.closing.title), ...cta, ...(ctx.account.trim() ? [clip(ctx.account)] : [])].filter(Boolean), scene: w.closing.scene }]
+      : [{ look: "cnshop", texts: [clip(ctx.account), ...cta], scene: w.closing.scene }];
   return [cover, ...inner, ...summary, ...end];
 }
 
@@ -267,7 +279,7 @@ export async function writeCardNews(input: { category: Category; topic: string; 
     answersBlock(input.answers),
     // 시험(2026-12-01 강릉): 6장 고름 → 4장 · 정확히 맞추라 하니 앞 장을 되풀이한 "여행 전 체크"(대표 "이건 뭐야") →
     // 장 수는 화면이 말한 내용으로 추천하고, 글 단계는 내용만큼만 쓴다 (채우기 장 금지)
-    `안쪽 장(pages)은 ${innerTarget(input.category, input.pages, input.account)}장을 넘지 않게, 사용자가 말해 준 장소 · 메뉴 · 항목 하나에 한 장씩 써 주세요. 장 수를 채우려고 다른 장 내용을 되풀이하거나 요약 · 체크 목록 같은 채우기 장을 만들지 않습니다. 팁 · 준비물 장은 사용자가 그런 내용을 따로 말했을 때만. 항목이 안쪽 장보다 많을 때만 두 곳을 한 장(kind duo)에 묶습니다.`,
+    `안쪽 장(pages)은 ${innerTarget(input.category, input.pages, input.account)}장을 넘지 않게, ${HAS_SUMMARY[input.category] ? "방법 · 기준" : "사용자가 말해 준 장소 · 메뉴 · 항목"} 하나에 한 장씩 써 주세요. 장 수를 채우려고 다른 장 내용을 되풀이하거나 요약 · 체크 목록 같은 채우기 장을 만들지 않습니다. 팁 · 준비물 장은 사용자가 그런 내용을 따로 말했을 때만. 항목이 안쪽 장보다 많을 때만 두 곳을 한 장(kind duo)에 묶습니다.`,
   ].join("\n");
   let lastErr: unknown;
   for (let i = 0; i < 2; i++) {
@@ -295,7 +307,7 @@ const REVISE_SCHEMA = {
         type: "object",
         additionalProperties: false,
         required: ["look", "texts", "scene"],
-        properties: { look: { type: "string", enum: LOOK_IDS }, texts: { type: "array", items: str("넣을 글 한 줄 (22자 이내)") }, scene: str("사진 장면 영어") },
+        properties: { look: { type: "string", enum: LOOK_IDS }, texts: { type: "array", items: str("넣을 글 한 줄 (30자 이내)") }, scene: str("사진 장면 영어") },
       },
     },
   },
@@ -332,7 +344,7 @@ const REWRITE_SCHEMA = {
   type: "object",
   additionalProperties: false,
   required: ["lines"],
-  properties: { lines: { type: "array", items: str("한 줄 (22자 이내)"), description: "이 장의 줄 전부. 칩 · 번호 · '팁:' · 이름표 같은 앞말은 받은 그대로 둠" } },
+  properties: { lines: { type: "array", items: str("한 줄 (30자 이내)"), description: "이 장의 줄 전부. 칩 · 번호 · '팁:' · 이름표 같은 앞말은 받은 그대로 둠" } },
 } as const;
 const rewriteOut = z.object({ lines: z.array(z.string().trim().min(1).max(40)).min(1).max(8) });
 

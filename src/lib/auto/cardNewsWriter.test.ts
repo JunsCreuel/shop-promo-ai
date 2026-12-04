@@ -57,6 +57,23 @@ describe("카드뉴스 에이전트 글 단계 — 분야별 장 만들기", () 
   });
 });
 
+describe("품질 확인 (2026-12-04 대표: 카드뉴스 품질 확인도 진행해)", () => {
+  const base = { chip: "", cover: { title: "아메리카노 vs 콜드브루", sub: "", tags: [], scene: "" }, summary: { title: "", lines: [], save: "" }, closing: { title: "", cta: "", scene: "" } };
+  it("비교 장: 첫 줄은 늘 칩 — 칩이 없으면 이름이 칩 자리로 밀려 A 의 이름이 사라졌음", () => {
+    const item = (name: string, value: string) => ({ name, rows: [{ label: "특징" as const, value }] });
+    const w = { ...base, pages: [{ ...blank, kind: "duo" as const, head: "맛은 어떻게 달라요?", items: [item("아메리카노", "쌉쌀하고 깔끔해요"), item("콜드브루", "부드럽고 덜 써요")] }] };
+    expect(toPages(w, { category: "compare", topic: "커피 비교", answers: {}, account: "", total: 4 })[1].texts).toEqual(["비교 · 추천", "맛은 어떻게 달라요?", "아메리카노", "특징 쌉쌀하고 깔끔해요", "콜드브루", "특징 부드럽고 덜 써요"]);
+  });
+  it("이름 · 부제에 이미 있는 말만 되풀이한 이름표 줄은 빼고, 새 정보가 있으면 둔다", () => {
+    const w = { ...base, chip: "강릉 여행 zip", pages: [{ ...blank, kind: "spot" as const, head: "안목해변", sub: "노을이 예뻐요", rows: [{ label: "Point" as const, value: "노을이 예뻐요" }, { label: "위치" as const, value: "강릉 안목해변" }, { label: "Tip" as const, value: "해 지기 전에 가요" }] }] };
+    expect(toPages(w, { category: "travel", topic: "강릉", answers: {}, account: "", total: 4 })[1].texts).toEqual(["강릉 여행 zip", "안목해변", "노을이 예뻐요", "Tip 해 지기 전에 가요"]);
+  });
+  it("마무리 권유에 계정 이름이 또 들어가면 뺀다 (계정은 맨 아래에 따로)", () => {
+    const w = { ...base, chip: "온기 크림", pages: [{ ...blank, kind: "list" as const, head: "특징", lines: ["촉촉해요"] }], closing: { title: "구매는 스마트스토어", cta: "@ongi_skin 에서 만나요", scene: "" } };
+    expect(toPages(w, { category: "product", topic: "크림", answers: {}, account: "@ongi_skin", total: 4 }).at(-1)!.texts).toEqual(["온기 크림", "구매는 스마트스토어", "@ongi_skin"]);
+  });
+});
+
 describe("안쪽 장 수 (시험: 6장 골랐는데 4장)", () => {
   it("전체 - 표지 - 요약(정보 · 비교) - 마무리(계정 또는 여행 · 맛집 · 제품)", async () => {
     const { innerTarget } = await import("./cardNewsWriter");

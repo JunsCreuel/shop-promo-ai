@@ -15,6 +15,17 @@ export const CATEGORY_LABEL: Record<Category, string> = {
   compare: "비교 · 추천",
 };
 
+/** 한 벌의 색: deep = 사진 없는 표지 · 마무리 바탕과 번호, accent = 칩 · 사진 위 이름표 (흰 글 · 어두운 사진 위 둘 다 읽히는 밝기) */
+export type CardPalette = { deep: string; accent: string };
+export const PALETTE: Record<Category, CardPalette> = {
+  info: { deep: "#1f4d46", accent: "#3f9180" },
+  travel: { deep: "#2f4a33", accent: "#7f9a45" },
+  food: { deep: "#6e2a1b", accent: "#c9662f" },
+  product: { deep: "#4a3a30", accent: "#a67c52" },
+  review: { deep: "#22405c", accent: "#3f86b8" },
+  compare: { deep: "#4b2b3f", accent: "#b0628a" },
+};
+
 /** 분야마다 에이전트가 묻는 것 (빠진 것만 묻는다). chips = 고르는 답 (없으면 직접 쓰기), optional = "따로 없어요"로 넘길 수 있음 */
 export type Question = { id: string; q: string; placeholder?: string; chips?: string[]; optional?: boolean; /** 사진 올리기 질문 (여러 장) */ photos?: boolean };
 /** 장소 · 가게 · 제품 정보 장은 실제 사진만 (2026-12-01 대표 "실제 장소 사진이어야 신뢰도가 높잖아" — 공공 관광 사진은 상업용 금지라 사용자 사진이 기본) */
