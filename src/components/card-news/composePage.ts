@@ -145,7 +145,7 @@ function partBlocks(p: Pen, part: Part, solo: boolean, tall: boolean): Block[] {
       ];
     case "big": {
       setFont(p, 100, 800);
-      const fit = (MAX / Math.max(1, g.measureText(part.text).width)) * 100;
+      const fit = (MAX / Math.max(1, g.measureText(part.text).width)) * 97; // 조금 작게: 딱 맞추면 반올림 때문에 두 줄로 나뉜다
       return [words(p, part.text, { px: Math.min(fit, (tall ? 400 : 300) * s), w: 800, color: ink.em, lh: 1.08 }), ...(part.sub ? [gap(34 * s), words(p, part.sub, { px: 54 * s, w: 600, lh: 1.42 })] : [])];
     }
     case "list":
@@ -217,8 +217,10 @@ function partBlocks(p: Pen, part: Part, solo: boolean, tall: boolean): Block[] {
     case "chat": {
       const px = 48 * s;
       const pad = 34 * s;
+      // 오른쪽 말풍선 = "나", 없으면 두 번째로 말한 사람 (묻는 사람 왼쪽 · 답하는 사람 오른쪽)
+      const me = items.some((it) => it.a === "나") ? "나" : (items.find((it) => it.a !== items[0].a)?.a ?? "나");
       return items.flatMap((it, i): Block[] => {
-        const mine = it.a.trim() === "나";
+        const mine = it.a === me;
         const w = MAX * 0.8;
         setFont(p, px, 600);
         const lines = it.b.split("\n").flatMap((t) => wrap(g, t, w - pad * 2, 99));

@@ -212,8 +212,8 @@ export default function CardStudio({ initialTopic = "" }: { initialTopic?: strin
   const icon = "press inline-flex h-10 w-10 items-center justify-center rounded-btn border border-line bg-white text-ink hover:border-ink disabled:opacity-30";
 
   return (
-    <div className={cn("flex min-h-full flex-col", deck ? "lg:grid lg:h-full lg:grid-cols-[minmax(360px,440px)_minmax(0,1fr)] lg:grid-rows-[minmax(0,1fr)_auto]" : "mx-auto max-w-[760px] lg:h-full")}>
-      <section aria-label="대화" className={cn("space-y-4 px-5 py-8", deck ? "lg:overflow-y-auto" : "flex-1 lg:overflow-y-auto")}>
+    <div className={cn("flex min-h-[calc(100dvh-4rem-var(--tabbar))] flex-col md:min-h-full", deck ? "lg:grid lg:h-full lg:grid-cols-[minmax(360px,440px)_minmax(0,1fr)] lg:grid-rows-[minmax(0,1fr)_auto]" : "mx-auto max-w-[760px] lg:h-full")}>
+      <section aria-label="대화" className={cn("space-y-4 px-5 py-8", "flex-1 lg:overflow-y-auto")}>
         <h1 className="text-xl font-bold">카드뉴스</h1>
         {msgs.map((m, i) =>
           m.who === "me" ? (
