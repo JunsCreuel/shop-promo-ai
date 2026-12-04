@@ -413,15 +413,6 @@ export function LookSketch({ look, wide = false }: { look: CustomerLook; /** 웹
             <path d="M24 52h32M28 60h24M26 67h28" className={line} />
           </>
         )}
-        {look === "medframe" && (
-          <>
-            {/* 굵은 테두리 + 흰 종이 + 색 판 한 줄 */}
-            <rect x="7" y="7" width="66" height="76" rx="4" className={line} strokeWidth="3" />
-            <path d="M16 34h48" className={line} strokeWidth="3" />
-            <rect x="16" y="44" width="48" height="14" rx="2" className={line} />
-            <path d="M22 66h36M28 73h24" className={line} />
-          </>
-        )}
         {look === "medprofile" && (
           <>
             {/* 오른쪽 인물 컷아웃 + 대각선 판 · 왼쪽 체크 목록 */}

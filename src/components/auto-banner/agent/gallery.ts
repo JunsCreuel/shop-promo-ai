@@ -67,6 +67,10 @@ export const POSTER_SITUATION: Readonly<Record<string, string>> = {
   "skin/estcare": "skin-new", // 아로마 얼굴 관리
   "skin/eststill": "skin-anniversary", // 크리스마스 이벤트
   "skin/estquiet": "skin-holiday", // 12월 휴무 안내
+  "clinic/mednotice": "clinic-holiday", // 12월 휴진 안내
+  "clinic/medgrid": "clinic-hours", // 겨울 진료 시간
+  "clinic/medclean": "clinic-hours", // 토요일 진료 시작
+  "clinic/medchart": "clinic-parking", // 주차 안내
 };
 
 /**

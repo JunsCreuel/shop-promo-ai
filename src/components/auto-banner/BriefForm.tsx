@@ -105,6 +105,7 @@ const GOODS: Good[] = [
       cafe: <OnWall src="/create/looks/cafe/studio.webp" />,
       fitness: <OnWall src="/create/looks/fitness/promolist.webp" />,
       skin: <OnWall src="/create/looks/skin/estcard.webp" />,
+      clinic: <OnWall src="/create/looks/clinic/mednotice.webp" />,
     },
   },
   {

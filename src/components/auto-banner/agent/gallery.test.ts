@@ -53,7 +53,7 @@ describe("탭 안 카드", () => {
     expect(cafe.length).toBeGreaterThan(5);
     expect(cafe.every((c) => c.industry === "cafe")).toBe(true);
     const all = tabCards("a2", ctx()).cards;
-    expect(new Set(all.map((c) => c.industry))).toEqual(new Set(["food", "cafe", "fitness", "skin"]));
+    expect(new Set(all.map((c) => c.industry))).toEqual(new Set(["food", "cafe", "fitness", "skin", "clinic"]));
     // 업종 디자인(한상 다크 · 정보 패널 …)도 그 견본 업종으로 걸러 빠지지 않음
     expect(all.length).toBe(GALLERY.filter((c) => c.goods === "a2").length);
   });

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { STRIKE_RULE, isMedicalIndustry } from "./fullRender";
-import { MED_NO_PEOPLE } from "./medicalDesign";
+import { MED_NO_PEOPLE, medObject } from "./medicalDesign";
 
 // 2026-11-22 사용자 결정 11 ① 의료 업종에서 AI 로 만든 인물·진료실 사진 막기
 describe("의료 업종 인물·진료실 막기", () => {
@@ -11,6 +11,16 @@ describe("의료 업종 인물·진료실 막기", () => {
   it("사람·진료실을 그리지 말라는 줄이 있다", () => {
     expect(MED_NO_PEOPLE).toMatch(/never draw people/);
     expect(MED_NO_PEOPLE).toMatch(/clinic interiors/);
+  });
+});
+
+// 2026-12-04 대표 "너무 단순한 피피티같은 느낌" → 사물 사진이 주인공
+describe("병원 포스터의 주인공 사물", () => {
+  it("안내 내용 → 계절(휴진) → 진료 과목 순서로 고른다", () => {
+    expect(medObject("주차 안내 12월 해온솔 정형외과", "clinic-parking")).toContain("toy car");
+    expect(medObject("12월 휴진 안내 새온결 치과", "clinic-holiday")).toContain("pine branch");
+    expect(medObject("겨울 진료 시간 새온결 치과", "clinic-hours")).toContain("toothbrush");
+    expect(medObject("11월 진료 시간 윤슬담 내과", "clinic-hours")).toContain("maple");
   });
 });
 
