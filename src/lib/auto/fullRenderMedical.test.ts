@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { STRIKE_RULE, fullPrompt, isMedicalIndustry } from "./fullRender";
-import { MED_MODEL_RULE, MED_NO_PEOPLE, VIRTUAL_PERSON, clinicName, medKeyword, medSubject } from "./medicalDesign";
+import { MED_MODEL_RULE, MED_NO_PEOPLE, VIRTUAL_PERSON, clinicName, keywordRows, medKeyword, medSubject } from "./medicalDesign";
 
 // 2026-11-22 사용자 결정 11 ① 의료 업종에서 AI 로 만든 인물·진료실 사진 막기
 describe("의료 업종 인물·진료실 막기", () => {
@@ -45,6 +45,17 @@ describe("모델 화보", () => {
   });
   it("다른 병원 디자인은 사람을 그리지 않는다", () => {
     expect(fullPrompt({ ...base, look: "medchart" })).toContain(MED_NO_PEOPLE);
+  });
+});
+
+// 2026-12-04 견본: "예약 접수"가 "건강검진" 위에 올라가 거꾸로 읽힘
+describe("큰 낱말 앞뒤 말", () => {
+  it("앞의 말은 위, 뒤의 말은 아래라고 실제 말로 짚는다", () => {
+    const after = keywordRows("건강검진", "건강검진 예약 접수", true);
+    expect(after).toContain('"예약 접수" stands directly below "건강검진"');
+    expect(after).not.toContain("directly above");
+    expect(keywordRows("휴진", "12월 25일 휴진", false)).toContain('"12월 25일" stands in one light row directly above "휴진"');
+    expect(keywordRows("휴진", "휴진", false)).toBe('The text "휴진"');
   });
 });
 

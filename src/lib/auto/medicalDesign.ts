@@ -76,6 +76,19 @@ export function medKeyword(texts: readonly string[]): { word: string; from: stri
   return { word: from.match(KEYWORDS)?.[0] ?? from.split(/\s+/).sort((a, b) => b.length - a.length)[0] ?? "", from };
 }
 
+/** 낱말 앞뒤 말의 자리. "위 · 아래"만 적으면 그림 AI 가 뒤의 말을 위에 올려서(2026-12-04 "예약 접수" 위 → "건강검진") 실제 말을 짚어 준다 */
+export function keywordRows(word: string, from: string, model: boolean): string {
+  const at = from.indexOf(word);
+  const before = at < 0 ? "" : from.slice(0, at).trim();
+  const after = at < 0 ? "" : from.slice(at + word.length).trim();
+  if (!before && !after) return `The text "${word}"`;
+  const where = [
+    before && `"${before}" stands in one light row directly above "${word}"`,
+    after && `"${after}" stands directly below "${word}", never above it${model ? ", split to the left and right of the person's head if the head is in the way" : ", in one light row"}`,
+  ].filter(Boolean);
+  return `The word "${word}" of the text "${from}" (read from top to bottom the poster says "${from}": ${where.join("; ")}; about a third of its size, each word printed only once)`;
+}
+
 /** 병원 이름 (큰 제목 뒤의 글 가운데 "○○ 치과" 꼴) — 그림 AI 가 머리글과 안내 줄에 두 번 적지 않게 집어 준다 */
 const CLINIC_NAME = /(?:병원|의원|치과|[가-힣]과|클리닉|센터|약국)$/;
 export const clinicName = (texts: readonly string[]) => texts.slice(1).filter((t) => CLINIC_NAME.test(t.trim()) && !/[·,]/.test(t)).at(-1) ?? "";
@@ -134,7 +147,7 @@ export function medDesign(look: MedLook, o: { texts: readonly string[]; hint: st
     c,
     o: own ? "exactly what the second image shows" : model ? medPerson(o.hint, o.variant) : medSubject(o.hint),
     // 낱말은 넣을 글의 한 부분이라 나머지 말을 앞뒤로 이어 읽히게 (글자 검사가 이어 읽은 순서로 대조)
-    k: word === from ? `The text "${word}"` : `The word "${word}" of the text "${from}" (the words before it stand in one light row directly above it, the words after it in one light row directly below it, about a third of its size, never beside it; each word of this text is printed only once)`,
+    k: keywordRows(word, from, model),
     h: `The headline "${from}" (each of its words printed only once)`,
     season: o.situation === "clinic-holiday" ? (SEASONS.find(([re]) => re.test(o.hint))?.[1] ?? "") : "",
     back: own ? "exactly what the second image shows, softly out of focus" : `a smooth, softly lit wall in a pale, fresh tone of ${c}, like daylight through frosted glass`,
