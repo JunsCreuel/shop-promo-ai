@@ -59,7 +59,8 @@ export function checkResultPlan(raw: ResultRaw, q: { text: string; lines: readon
   if (kind === "size" && !size) kind = "chat";
   const reply = checkReply(raw.reply, [...q.owners, ...lines], q.facts);
   if (kind === "edit") return { kind, reply, changes, add, instruction, size: "" };
-  return { kind, reply, changes: [], add: [], instruction: "", size: kind === "size" ? size : "" };
+  // 다시 · 더 만들 때 원하는 디자인을 말했으면 그것도 (2026-12-04 대표 "요청한 디자인이 출력되게")
+  return { kind, reply, changes: [], add: [], instruction: kind === "redo" || kind === "more" ? instruction : "", size: kind === "size" ? size : "" };
 }
 
 /** 고쳐 그릴 글: 지금 줄에서 바꾼 줄은 새 줄로 · 뺀 줄은 빼고 · 더한 줄은 끝에 (서버 18줄까지) */

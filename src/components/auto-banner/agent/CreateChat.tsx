@@ -25,6 +25,7 @@ import { GALLERY, goodsTab, type GalleryCard } from "./gallery";
 import { carryFrom, mergeCarry, priceLiteral, priceText, rebind, type BoundKey, type BoundPair, type Carry } from "./carryOver";
 import { contactOf, contactRow, contentBubble, factsOf, goodsAfterPick, planUnderstood, requestBody, type Facts } from "./chatApply";
 import { UNDERSTAND_MAX, type Understood } from "./understandCheck";
+import { WISH_MAX, addWish, withoutWish } from "../wish";
 import { TALK_KEEP, changeNote, orderReply, orderSummary, type TalkChange, type TalkKind, type TalkLine } from "./agentTalk";
 import { autoPlan, autoResult, normalizeAnswer, prefillAnswers, wantsAuto } from "./autoFill";
 import { toPosterLine } from "../posterLine";
@@ -102,6 +103,8 @@ const KNOWN_LABEL: Partial<Record<TurnId, string>> = { industry: "업종", situa
 /** 빠진 것을 한 번에 묻고 받은 답 */
 type Joint = { at: TurnId; ask: string; owner: string; reply: string };
 /** 답 검사에서 떨어졌을 때 (질문 · 잡담에 아무 말 없이 넘어가지 않게) */
+/** 디자인 요청을 챙겼을 때 (무엇인지는 "이렇게 만들게요" 카드에 보임) */
+const WISH_REPLY = "말씀하신 디자인으로 만들게요.";
 const TALK_FALLBACK: Record<Exclude<TalkKind, "order">, string> = { question: "그건 정확히 말씀드리기 어려워요.", chat: "네, 말씀 들었어요." };
 
 type AutoState = { on: boolean; ok: boolean; answers: Record<string, string>; facts?: Facts; request?: string; /** 먼저 권한 홍보의 글 틀 */ line?: string };
@@ -156,6 +159,7 @@ export function CreateChat(p: Props) {
   const [goodsSwap, setGoodsSwap] = useState<{ from: string; to: string } | null>(null);
   // 부탁 글 (웹배너 "배민 쿠폰 배너 만들어 줘") — 넣을 글은 아니지만 말풍선에는 그대로 (P-029 A 3)
   const [webAsk, setWebAsk] = useState<string | null>(null);
+  const [said, setSaid] = useState<{ full: string; kept: string } | null>(null);
   // "직접 쓸게요" 뒤 입력창에 둘 손님 글 · 그 뒤 보낸 글은 부탁 글로 보지 않음
   const [seed, setSeed] = useState<string | null>(null);
   const [ownWords, setOwnWords] = useState(false);
@@ -299,21 +303,31 @@ export function CreateChat(p: Props) {
     const ctrl = new AbortController();
     const timer = window.setTimeout(() => ctrl.abort(), 12_000);
     let u: Understood | null = null;
+    let design: string[] = [];
     try {
       const res = await fetch("/api/auto/understand", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ text: text.slice(0, UNDERSTAND_MAX), industry: web ? "" : p.brief.industry, situation: web ? "" : p.brief.situation }), signal: ctrl.signal });
-      const j = res.ok ? ((await res.json()) as { result?: Understood | null }) : null;
+      const j = res.ok ? ((await res.json()) as { result?: Understood | null; talk?: { design?: string[] } }) : null;
       u = j?.result ?? null;
+      design = j?.talk?.design ?? [];
     } catch {
       u = null;
     } finally {
       window.clearTimeout(timer);
       setReading(false);
     }
-    if (u) applyUnderstood(u, text);
+    const rest = takeWish(text, design);
+    if (u) applyUnderstood(u, rest || text);
+  }
+  /** 디자인 요청은 따로 챙기고 홍보 내용만 돌려준다 (2026-12-04 대표: 요청한 디자인이 그대로 나오게 — 문구에 찍히지 않게 뺌) */
+  function takeWish(text: string, design: readonly string[]): string {
+    if (!design.length) return text;
+    const q = latest.current;
+    q.onBrief({ wish: design.reduce(addWish, q.brief.wish) });
+    return withoutWish(text, design);
   }
   /** 대화 에이전트: 글 하나를 PROMO 에게 (칸 값 + 대화 종류 + 짧은 답). 횟수 넘음 · 실패면 null → 예전 규칙 흐름 */
   /** PROMO 의 답 (칸 값 · 대화 종류 · 짧은 답 + 지금 질문의 답인지 · 바꿀 값 · "만들어 줘") */
-  type Talked = { fills: Understood | null; kind: TalkKind; reply: string; answers: boolean; changes: TalkChange[]; make: boolean };
+  type Talked = { fills: Understood | null; kind: TalkKind; reply: string; answers: boolean; changes: TalkChange[]; make: boolean; design: string[] };
   async function talkTo(text: string, ask: string): Promise<Talked | null> {
     setReading(true);
     const ctrl = new AbortController();
@@ -321,10 +335,10 @@ export function CreateChat(p: Props) {
     const lines: TalkLine[] = talk.flatMap((e): TalkLine[] => [{ who: "owner", text: e.owner.slice(0, UNDERSTAND_MAX) }, { who: "promo", text: e.reply }]).slice(-TALK_KEEP);
     try {
       const res = await fetch("/api/auto/understand", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ text: text.slice(0, UNDERSTAND_MAX), industry: web ? "" : p.brief.industry, situation: web ? "" : p.brief.situation, ask: ask.slice(0, 80), talk: lines, order: orderNow() }), signal: ctrl.signal });
-      const j = res.ok ? ((await res.json()) as { result?: Understood | null; talk?: { kind?: TalkKind; reply?: string; answers?: boolean; changes?: TalkChange[]; make?: boolean } }) : null;
+      const j = res.ok ? ((await res.json()) as { result?: Understood | null; talk?: { kind?: TalkKind; reply?: string; answers?: boolean; changes?: TalkChange[]; make?: boolean; design?: string[] } }) : null;
       if (!j?.talk?.kind) return null;
       // answers 가 없는 예전 서버 답이면 지금 질문의 답으로 본다 (예전 흐름 그대로)
-      return { fills: j.result ?? null, kind: j.talk.kind, reply: j.talk.reply ?? "", answers: j.talk.answers ?? true, changes: Array.isArray(j.talk.changes) ? j.talk.changes : [], make: Boolean(j.talk.make) };
+      return { fills: j.result ?? null, kind: j.talk.kind, reply: j.talk.reply ?? "", answers: j.talk.answers ?? true, changes: Array.isArray(j.talk.changes) ? j.talk.changes : [], make: Boolean(j.talk.make), design: Array.isArray(j.talk.design) ? j.talk.design : [] };
     } catch {
       return null;
     } finally {
@@ -380,6 +394,7 @@ export function CreateChat(p: Props) {
           ]
         : form.extras.map((f): [string, string] => [f.label, q.brief.extra[f.key] ?? ""]),
       content: q.brief.content,
+      wish: q.brief.wish,
     });
   }
   /**
@@ -611,11 +626,20 @@ export function CreateChat(p: Props) {
     const r = await talkTo(text, askOf(cur, state)).finally(() => setPending(null));
     const side = (reply: string) => setTalk((v) => [...v, { at, owner: text, reply, side: true }]);
     if (r && r.kind !== "order") return side(r.reply || TALK_FALLBACK[r.kind as Exclude<TalkKind, "order">]);
+    const rest = r ? takeWish(text, r.design) : text;
+    if (r?.design.length) {
+      // 디자인 말만 한 글: 챙겨 두고 지금 질문 그대로
+      if (!rest) {
+        if (at === "confirm" && r.make) makeSoon.current = true;
+        return side(r.reply || WISH_REPLY);
+      }
+      if (at === "content") setSaid({ full: text, kept: rest });
+    }
     if (chip && !r) return side("아래에서 골라 주세요.");
     if (at === "confirm" && !r) return side("아래 '만들기'를 눌러 주세요.");
     // 만들기 차례의 말 · 지금 질문의 답이 아니라 이미 들어간 값을 바꾸는 말: 차례는 그대로, 새로 들은 것 · 바꾼 것만 넣는다
     if (r && (at === "confirm" || (!chip && at !== "content" && !r.answers))) {
-      if (r.fills) applyUnderstood(r.fills, text);
+      if (r.fills) applyUnderstood(r.fills, rest, true);
       // 주문서 값이 바뀐 다음에 바꾼다 (같은 칸을 덮지 않게). "만들어 줘"는 바꾼 값이 들어간 다음 그리기에서 만든다 (makeSoon)
       window.setTimeout(() => {
         const note = applyChanges(r.changes);
@@ -625,11 +649,11 @@ export function CreateChat(p: Props) {
       }, 0);
       return;
     }
-    commit(text, r?.fills ?? null);
+    commit(rest, r?.fills ?? null);
     // 지금 질문의 답과 함께 다른 값도 바꾸라고 했으면 (예: "온기국밥이고 가격은 9500원으로") 그 값도 — 알릴 내용 차례는 글 자체가 답이라 빼고
     window.setTimeout(() => {
       const note = r && at !== "content" ? applyChanges(r.changes) : "";
-      const reply = note || orderReply(text, r?.reply ?? "");
+      const reply = note || orderReply(text, r?.reply ?? "") || (r?.design.length ? WISH_REPLY : "");
       if (reply) setTalk((v) => [...v.filter((e) => chip || e.at !== at || e.side), { at, owner: text, reply, side: chip }]);
     }, 0);
   }
@@ -640,13 +664,15 @@ export function CreateChat(p: Props) {
     setPending(text);
     const r = await talkTo(text, ask).finally(() => setPending(null));
     if (r && r.kind !== "order") return setTalk((v) => [...v, { at, owner: text, reply: r.reply || TALK_FALLBACK[r.kind as Exclude<TalkKind, "order">], side: true }]);
+    const rest = r ? takeWish(text, r.design) : text;
+    if (r && !rest) return setTalk((v) => [...v, { at, owner: text, reply: r.reply || WISH_REPLY, side: true }]);
     // 이미 정해진 업종 · 홍보 · 상품은 답으로 바꾸지 않는다 (가게 이름에 든 낱말로 업종이 바뀌지 않게)
-    const u: Understood = { ...(r?.fills ?? readByRule(text)), industry: undefined, situation: undefined, goods: undefined };
-    applyUnderstood(u, text, true);
-    if (auto.on) setAuto((v) => ({ ...v, facts: { ...v.facts, ...factsOf(u, text), said: `${v.facts?.said ?? ""} ${text}` } }));
+    const u: Understood = { ...(r?.fills ?? readByRule(rest)), industry: undefined, situation: undefined, goods: undefined };
+    applyUnderstood(u, rest, true);
+    if (auto.on) setAuto((v) => ({ ...v, facts: { ...v.facts, ...factsOf(u, rest), said: `${v.facts?.said ?? ""} ${rest}` } }));
     // 이름을 직접 말했으면 그 이름이 이긴다 (저장한 이름 · 글에서 짐작한 이름보다)
     if (u.shopName) p.onShop({ name: u.shopName });
-    setJoint({ at, ask, owner: text, reply: orderReply(text, r?.reply ?? "") });
+    setJoint({ at, ask, owner: text, reply: orderReply(text, r?.reply ?? "") || (r?.design.length ? WISH_REPLY : "") });
     window.setTimeout(() => {
       const note = r ? applyChanges(r.changes) : "";
       if (note) setJoint({ at, ask, owner: text, reply: note });
@@ -764,10 +790,12 @@ export function CreateChat(p: Props) {
     );
   }
 
+  /** 첫 말풍선은 디자인 말을 빼기 전, 손님이 쓴 글 그대로 */
+  const asSaid = (kept: string) => (said && kept === said.kept ? said.full : kept);
   /** 손님이 답하지 않았는데 채워진 차례 (가입 때 고른 업종 · 저장한 가게 이름 · PROMO 가 글에서 알아낸 값) */
   const knownTurn = (t: Turn): boolean => t.id !== "content" && !byOwner.has(t.id) && !talkFor(t.id).length;
   function answerOf(t: Turn): string {
-    if (t.id === "content") return contentBubble({ content: p.brief.content, skipped: skipped.has("content"), autoOn: auto.on, request: auto.request, webAsk, firstWords });
+    if (t.id === "content") return asSaid(contentBubble({ content: p.brief.content, skipped: skipped.has("content"), autoOn: auto.on, request: auto.request, webAsk, firstWords }));
     if (skipped.has(t.id)) return t.id === "situation" ? "기타 홍보" : t.id === "event" ? "기타 이벤트" : "해당 없음";
     if ("extra" in t) return p.brief.extra[t.extra.key] ?? "";
     switch (t.id) {
@@ -1064,6 +1092,18 @@ export function CreateChat(p: Props) {
         : []),
     { key: "name", label: p.personal ? "이름·활동명" : "가게 이름", value: p.shop.name, onClick: () => setEditing("name") },
     { key: "contact", label: "전화·주소", value: contactRow(contactOf(p.shop, p.brief)), onClick: () => toggleRow("contact"), open: openRow === "contact", body: contactInputs },
+    ...(full
+      ? [
+          {
+            key: "wish",
+            label: "디자인 요청",
+            value: p.brief.wish,
+            onClick: () => toggleRow("wish"),
+            open: openRow === "wish",
+            body: <textarea className="block w-full rounded-btn border border-line bg-white px-4 py-3 text-base outline-none placeholder:text-faint focus:border-2 focus:border-ink" rows={2} maxLength={WISH_MAX} value={p.brief.wish} onChange={(e) => p.onBrief({ wish: e.target.value })} placeholder="예) 검은 배경에 금색 글씨, 고급스럽게" aria-label="디자인 요청" />,
+          },
+        ]
+      : []),
     ...(full ? [{ key: "design", label: "디자인", value: pickedLooks.length ? pickedLooks.map((l) => LOOK_INFO[l].name).join(" · ") : "추천 디자인", onClick: openDesign }] : []),
     ...(full && tastes.length ? [{ key: "taste", label: "디자인 취향", value: tastes.map((t) => t.label).join(" · "), onClick: () => toggleRow("taste"), open: openRow === "taste", body: <TasteList taste={taste} onTaste={p.onTaste} /> }] : []),
   ];

@@ -31,6 +31,7 @@ import { failReasons } from "./reasons";
 import { failLog } from "./failLog";
 import { setSlotSize, slotImage, slotLook } from "@/lib/designs/designs";
 import type { SessionUser } from "@/lib/types";
+import { WISH_MAX } from "@/components/auto-banner/wish";
 
 /**
  * POST /api/auto/full — 손님 화면의 새 홍보물 한 장 (2026-11-19 사용자 결정 "테스트한 걸 소비자 화면으로").
@@ -77,6 +78,8 @@ const bodySchema = z.object({
   situation: z.string().trim().max(40).default(""),
   /** 사장님이 적은 줄 (상황 칸 값·혜택·기간) — 그림에 한 번만 나와야 한다. 넣을 글(texts) 안에 있는 것만 쓴다 */
   once: z.array(z.string().trim().max(40)).max(6).default([]),
+  /** 디자인 요청 (2026-12-04 대표, 사장님 말 그대로 — 그림 지시에만) */
+  wish: z.string().trim().max(WISH_MAX).default(""),
   /** 주문서 업종 (2026-11-22 리서치 업종 규칙: 주인공·팔레트·글꼴·크기 순서) */
   industryId: z.enum(INDUSTRIES.map((i) => i.id) as [IndustryId, ...IndustryId[]]).optional(),
   /** 몇 번째 칸 (다시 받기면 더 큼) — 칸마다 팔레트·사진 방향을 돌림 */
@@ -228,7 +231,7 @@ export async function POST(request: Request) {
     const taste = revise || merge ? "" : tasteLine((await getTaste(user).catch(() => EMPTY_TASTE)).picks);
     aspect = drawAspect;
     revised = Boolean(revise);
-    const out = await withMeter(meter, () => fullRender({ image: body.image, texts: body.texts, art: "collage", subject: body.subject, industry: body.industry, aspect: drawAspect, room: placeRoom(place), layout: body.layout, price: body.price, was: body.was, look: body.look, photo, /* 큰 배경 영문은 카페 매거진 커버에만 (2026-11-25 사용자 "장식 영문은 기본으로 빼") */ bigWord: body.look === "studio" && body.industryId === "cafe" ? body.bigWord : "", items: ITEM_LOOKS.has(body.look) ? body.items.filter((it) => body.texts.includes(it.name) && body.texts.includes(it.price)) : [], situation: sit ? { id: sit.id, label: sit.label, hero: sit.hero } : webEventHint(body.situation), photoScene: Boolean(photo) && body.photoScene && (LOOK_FAMILY as Record<string, string>)[body.look] === "photo", series, industryId: body.industryId, variant: body.variant, once: onceLines(body), revise, merge, prefer, taste }));
+    const out = await withMeter(meter, () => fullRender({ image: body.image, texts: body.texts, art: "collage", subject: body.subject, wish: body.wish, industry: body.industry, aspect: drawAspect, room: placeRoom(place), layout: body.layout, price: body.price, was: body.was, look: body.look, photo, /* 큰 배경 영문은 카페 매거진 커버에만 (2026-11-25 사용자 "장식 영문은 기본으로 빼") */ bigWord: body.look === "studio" && body.industryId === "cafe" ? body.bigWord : "", items: ITEM_LOOKS.has(body.look) ? body.items.filter((it) => body.texts.includes(it.name) && body.texts.includes(it.price)) : [], situation: sit ? { id: sit.id, label: sit.label, hero: sit.hero } : webEventHint(body.situation), photoScene: Boolean(photo) && body.photoScene && (LOOK_FAMILY as Record<string, string>)[body.look] === "photo", series, industryId: body.industryId, variant: body.variant, once: onceLines(body), revise, merge, prefer, taste }));
     const cost = user.role === "manager" ? { cost: meterSummary(meter) } : {};
     costDone = true;
     await recordCost(user, "full", meter, !out.checked || !out.textOk ? "fail" : "ok", body.look);

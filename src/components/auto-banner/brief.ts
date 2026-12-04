@@ -76,10 +76,12 @@ export type Brief = {
   situation: string;
   /** 상황에만 있는 칸 값 (situations.ts formFor extras 의 key → 값, 2026-11-20 C-2). 상황을 바꿔도 지우지 않는다 */
   extra: Record<string, string>;
+  /** 디자인 요청 (사장님 말 그대로, wish.ts) — 그림 지시문에만, 홍보물 문구에는 안 들어감 */
+  wish: string;
 };
 /** 웹배너 문답 값의 brief.extra 열쇠 (P-028 C, agent/webFlow.ts) — 올릴 곳 · 파는 상품 · 조건 */
 export const WEB_KEYS = { place: "webPlace", item: "webItem", cond: "webCond" } as const;
-export const EMPTY_BRIEF: Brief = { industry: "", content: "", address: "", model: "", copyMode: "auto", own: EMPTY_OWN, looks: [], situation: "", extra: {} };
+export const EMPTY_BRIEF: Brief = { industry: "", content: "", address: "", model: "", copyMode: "auto", own: EMPTY_OWN, looks: [], situation: "", extra: {}, wish: "" };
 export const CONTENT_MAX = 800;
 export const MODEL_MAX = 80;
 

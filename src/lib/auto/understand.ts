@@ -4,6 +4,7 @@ import { z } from "zod";
 import { getClient } from "./analyze";
 import { meterClaude } from "./costMeter";
 import type { IndustryId } from "@/components/auto-banner/brief";
+import { wishSpans } from "@/components/auto-banner/wish";
 import { UNDERSTAND_MAX, candidateTable, checkUnderstood, type Understood } from "@/components/auto-banner/agent/understandCheck";
 import { CHANGE_FIELDS, ORDER_MAX, TALK_KEEP, TALK_KINDS, checkChanges, checkReply, serviceFacts, type TalkChange, type TalkKind, type TalkLine } from "@/components/auto-banner/agent/agentTalk";
 
@@ -18,13 +19,14 @@ const str = { type: "string" } as const;
 const SCHEMA = {
   type: "object",
   additionalProperties: false,
-  required: ["kind", "reply", "answers", "changes", "make", "industry", "situation", "goods", "shopName", "menuName", "price", "date", "benefit", "people", "extra", "fixes"],
+  required: ["kind", "reply", "answers", "changes", "make", "design", "industry", "situation", "goods", "shopName", "menuName", "price", "date", "benefit", "people", "extra", "fixes"],
   properties: {
     kind: { type: "string", enum: [...TALK_KINDS], description: "order = 홍보물에 넣을 내용이거나 지금 질문(<ask>)의 답 / question = PROMO 서비스에 대한 질문 / chat = 인사 · 그 밖의 말" },
     reply: { type: "string", description: "사장님에게 할 짧은 답 (해요체 1~2문장, 80자 안팎)" },
     answers: { type: "boolean", description: "order 일 때: 사장님 글이 <ask> 질문의 답이면 true, 이미 들어간 값을 바꾸거나 다른 것을 말하면 false" },
     changes: { type: "array", description: "이미 들어간 값(<order>)을 사장님이 분명히 바꾸라고 한 것만. 새로 처음 알려 준 값은 넣지 않음", items: { type: "object", additionalProperties: false, required: ["field", "value"], properties: { field: { type: "string", enum: [...CHANGE_FIELDS] }, value: { type: "string", description: "새 값 (글에 적힌 그대로, 가격은 숫자만)" } } } },
     make: { type: "boolean", description: "지금 바로 만들어 달라는 말이면 true (예: 만들어 줘 · 이대로 해 줘 · 진행해)" },
+    design: { type: "array", description: "홍보물 디자인을 어떻게 해 달라는 말만, 글에 적힌 토막 그대로 (예: 검은 배경에 금색 글씨로 고급스럽게). 없으면 빈 배열", items: str },
     industry: { type: "string", description: "표의 업종 id (food · cafe · fitness). 모르면 빈 글" },
     situation: { type: "string", description: "표의 상황 id 하나. 글에 맞는 것이 없으면 빈 글" },
     goods: { type: "string", description: "만들 것을 말했을 때만: 포스터 a2 · 전단지 a4 · 웹배너 web · 인스타·SNS sns. 아니면 빈 글" },
@@ -45,6 +47,7 @@ const rawSchema = z.object({
   answers: z.boolean(),
   changes: z.array(z.object({ field: z.string().max(20), value: z.string().max(80) })).max(6),
   make: z.boolean(),
+  design: z.array(z.string().max(300)).max(8),
   industry: z.string().max(20),
   situation: z.string().max(40),
   goods: z.string().max(10),
@@ -84,12 +87,17 @@ const SYSTEM = `당신은 동네 가게 홍보물 주문서를 채우는 사람�
 - changes: <order> 에 이미 있는 값을 사장님이 분명히 바꾸라고 한 것만 넣습니다. 새로 처음 알려 준 값은 위 칸(shopName · price 등)에 넣습니다. 가격은 숫자만.
 - make: 글 어디에든 지금 바로 만들어 달라는 말(만들어 줘 · 이대로 해 줘 · 진행해 · 바로 만들어)이 있으면 true 입니다. 값을 바꾸는 말과 같이 있어도 true 입니다(예: "가격 9500원으로 바꿔 주고 바로 만들어 줘" → changes 에 가격, make true). 망설이거나 묻는 말이면 false.
 - 바꿨다고 말하는 것은 changes 에 넣은 것만입니다.
+
+# 디자인 요청 (design)
+- 홍보물의 색 · 배경 · 글씨체 · 글씨 크기 · 분위기 · 짜임 · 넣고 싶은 그림을 어떻게 해 달라는 말이면, 사장님 글에서 그 토막을 한 글자도 바꾸지 않고 잘라 넣습니다. 붙은 토씨 · 끝말("~로", "~하게", "~느낌으로")까지 함께 자릅니다.
+- 상품 자체의 색 · 맛 · 이름 · 특징(예: 초록 말차라테, 매콤한 떡볶이)과 가격 · 날짜 · 혜택은 디자인 요청이 아닙니다.
+- 디자인 요청만 있는 글도 order 이고, <ask> 의 답이 아니면 answers 는 false 입니다. 이때 reply 는 그 느낌으로 하겠다고 짧게 받습니다(예: "검은 배경에 금색 글씨로 할게요.").
 - reply 에는 answers · changes · make · <ask> · <order> 같은 안쪽 말이나 "질문에 대한 답은 아니라서" 같은 처리 설명을 쓰지 않습니다. 사장님에게 하는 말만 씁니다.`;
 
 export class UnderstandError extends Error {}
 
 /** 글 AI 결과: 칸 값(검사 거침) + 대화 종류 · 짧은 답(검사 거침, 버리면 빈 글) */
-export type UnderstandResult = { fills: Understood; kind: TalkKind; reply: string; answers: boolean; changes: TalkChange[]; make: boolean };
+export type UnderstandResult = { fills: Understood; kind: TalkKind; reply: string; answers: boolean; changes: TalkChange[]; make: boolean; /** 디자인 요청 토막 (사장님 글 그대로) */ design: string[] };
 
 export async function understand(input: { text: string; industry: IndustryId | ""; situation: string; ask?: string; talk?: TalkLine[]; order?: string }): Promise<UnderstandResult> {
   const text = input.text.slice(0, UNDERSTAND_MAX);
@@ -132,7 +140,7 @@ export async function understand(input: { text: string; industry: IndustryId | "
   }
   const parsed = rawSchema.safeParse(json);
   if (!parsed.success) throw new UnderstandError("invalid_output");
-  const { kind, reply, answers, changes, make, ...raw } = parsed.data;
+  const { kind, reply, answers, changes, make, design, ...raw } = parsed.data;
   // 질문 · 잡담이면 칸은 채우지 않는다 (질문 글이 홍보 내용으로 들어가지 않게)
   const isOrder = kind === "order";
   const fills = isOrder ? checkUnderstood(raw, text, { industry: input.industry, situation: input.situation }) : {};
@@ -141,5 +149,5 @@ export async function understand(input: { text: string; industry: IndustryId | "
   const kept = isOrder ? checkChanges(changes, text) : [];
   // 바꿀 값 중 검사에서 버린 것이 있으면 답도 버린다 ("○○로 바꿨어요"라고 했는데 실제로는 안 바뀌지 않게 — 화면은 실제로 바꾼 것만 우리 말로 알림)
   const dropped = isOrder && changes.filter((c) => (CHANGE_FIELDS as readonly string[]).includes(c.field)).length > kept.length;
-  return { fills, kind, reply: dropped ? "" : checkReply(reply, owners, facts), answers: isOrder && answers, changes: kept, make: isOrder && make };
+  return { fills, kind, reply: dropped ? "" : checkReply(reply, owners, facts), answers: isOrder && answers, changes: kept, make: isOrder && make, design: isOrder ? wishSpans(design, text) : [] };
 }

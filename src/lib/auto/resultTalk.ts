@@ -25,7 +25,7 @@ const SCHEMA = {
     reply: { type: "string", description: "사장님에게 할 짧은 답 (해요체 1~2문장)" },
     changes: { type: "array", description: "edit: 바꿀 글자 줄. from = <lines> 의 한 줄 그대로, to = 바꾼 줄 (빼면 빈 글)", items: { type: "object", additionalProperties: false, required: ["from", "to"], properties: { from: str, to: str } } },
     add: { type: "array", description: "edit: 새로 넣을 글 (사장님 글에 적힌 말 그대로, 한 줄 40자 안)", items: str },
-    instruction: { type: "string", description: "edit: 색 · 배경 · 글씨 크기 · 배치 같은 모양 지시 (짧은 한국어). 글자를 바꾸거나 더하는 말은 넣지 않음. 없으면 빈 글" },
+    instruction: { type: "string", description: "edit · redo · more: 색 · 배경 · 글씨 · 배치 · 느낌 같은 디자인 요청 (짧은 한국어). 글자를 바꾸거나 더하는 말은 넣지 않음. 없으면 빈 글" },
     size: { type: "string", description: "size: <sizes> 의 id 하나 (예: 1:1). 아니면 빈 글" },
     tastes: { type: "array", description: "사장님 글에 드러난 디자인 취향 (<tastes> 의 id). 없으면 빈 배열", items: { type: "string", enum: TASTE_IDS } },
   },
@@ -44,9 +44,9 @@ const rawSchema = z.object({
 const SYSTEM = `당신은 PROMO 에서 사장님의 홍보물 시안을 함께 고치는 담당자입니다. 사장님은 시안 하나(<design>, 그 글자 줄 = <lines>)를 보고 있고, 사장님 글은 그 시안에 대한 말입니다.
 
 # 할 일 (kind)
-- edit: 이 시안을 고쳐 달라는 말. 글자를 바꾸면 changes (from = <lines> 의 한 줄 그대로, to = 바꾼 줄, 그 줄을 빼면 빈 글), 글을 새로 넣으면 add, 색 · 배경 · 글씨 크기 · 배치 같은 모양은 instruction (예: "배경을 더 밝게, 가격 글씨를 크게"). 한 번에 섞어도 됩니다.
-- more: 다른 디자인 · 다른 시안을 더 보고 싶다는 말.
-- redo: 이 시안을 같은 내용으로 처음부터 다시 그려 달라는 말.
+- edit: 이 시안은 그대로 두고 일부를 고쳐 달라는 말. 글자를 바꾸면 changes (from = <lines> 의 한 줄 그대로, to = 바꾼 줄, 그 줄을 빼면 빈 글), 글을 새로 넣으면 add, 색 · 배경 · 글씨 크기 · 배치 같은 모양은 instruction (예: "배경을 더 밝게, 가격 글씨를 크게"). 한 번에 섞어도 됩니다.
+- more: 다른 디자인 · 다른 시안을 더 보고 싶다는 말. 원하는 느낌을 말했으면 instruction 에 넣습니다.
+- redo: 이 시안을 같은 내용으로 처음부터 다시 그려 달라는 말, 또는 전체 느낌 · 스타일 · 짜임을 통째로 바꿔 달라는 말 (예: "빈티지 느낌으로 바꿔 줘", "완전히 다른 분위기로"). 원하는 디자인은 instruction 에 넣습니다. 배경색 · 글씨 크기처럼 한두 가지만 바꾸면 edit 입니다.
 - size: 같은 디자인을 다른 크기로 갖고 싶다는 말 (<sizes> 의 id 하나). <sizes> 가 비었거나 맞는 크기가 없으면 question 으로 보고 준비 중이라고 답합니다.
 - print: 인쇄해서 붙이겠다, 인쇄소에 맡기겠다, 인쇄용 · 고화질 파일로 받겠다는 말.
 - question: PROMO 서비스에 대한 질문 (<facts> 로 답).

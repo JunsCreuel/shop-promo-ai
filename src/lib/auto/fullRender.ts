@@ -14,6 +14,7 @@ import { WEB_PHOTO_ONLY, isWebLook, roomLine, webDesign, webEventLines, webModel
 import { webGoodsKind } from "@/components/auto-banner/webGoods";
 import { cardDesign, cardOpening, isCardLook } from "./cardLooks";
 import { bumpGenerated } from "@/lib/stats/generated";
+import { wishLine } from "./wishDraw";
 import { FOOD_ONLY_ORDERED, FOOD_PHOTO_ONLY, fitnessKind, foodRealLines, industryLines, industryHasPerson, plainFoodSubject } from "./industryDesign";
 import { OWN_FRAMING, PROMO_LOOKS, WORD_LOOKS, isReferenceLook, referenceDesign, referenceGrain, type GridItem } from "./referenceLooks";
 import type { IndustryId } from "@/components/auto-banner/brief";
@@ -463,7 +464,7 @@ function seriesLines(s: Series | undefined, nth: number): string[] {
   ].filter(Boolean);
 }
 
-export type FullPromptInput = { /** 카드배너 묶음 표지 (P-031) */ series?: Series; /** 따라 그리기 (P-024) */ prefer?: Prefer; /** 가게 취향 한 줄 (tasteDraw tasteLine, 새로 그릴 때만) */ taste?: string; /** 다 그린 뒤 바탕색으로 늘릴 쪽 (P-027 webPlaces placeRoom) */ room?: "x" | "y" | null; texts: string[]; art: FullArt; subject: string; industry: string; aspect: FullAspect; layout?: DraftLayout; price?: string; was?: string; look?: FullLook; heroPhoto?: boolean; /** 사진 먼저로 고른 장면 사진 그대로 (배경을 지우지 않음, 2026-11-25) */ photoScene?: boolean; /** G 배경 큰 글자 (영어 한 단어, 비우면 안 넣음) */ bigWord?: string; /** 상황별 홍보물 (2026-11-20) */ situation?: SituationHint; /** 주문서 업종 (2026-11-22 리서치 업종 규칙, industryDesign.ts) */ industryId?: IndustryId | ""; /** 몇 번째 칸 (다시 받기면 더 큼) — 칸마다 팔레트·사진 방향을 돌림 */ variant?: number; /** 격자 카탈로그 칸 (메뉴 이름·가격, 2026-11-22) */ items?: GridItem[] };
+export type FullPromptInput = { /** 카드배너 묶음 표지 (P-031) */ series?: Series; /** 따라 그리기 (P-024) */ prefer?: Prefer; /** 가게 취향 한 줄 (tasteDraw tasteLine, 새로 그릴 때만) */ taste?: string; /** 디자인 요청 (사장님 말 그대로, 2026-12-04 대표) */ wish?: string; /** 다 그린 뒤 바탕색으로 늘릴 쪽 (P-027 webPlaces placeRoom) */ room?: "x" | "y" | null; texts: string[]; art: FullArt; subject: string; industry: string; aspect: FullAspect; layout?: DraftLayout; price?: string; was?: string; look?: FullLook; heroPhoto?: boolean; /** 사진 먼저로 고른 장면 사진 그대로 (배경을 지우지 않음, 2026-11-25) */ photoScene?: boolean; /** G 배경 큰 글자 (영어 한 단어, 비우면 안 넣음) */ bigWord?: string; /** 상황별 홍보물 (2026-11-20) */ situation?: SituationHint; /** 주문서 업종 (2026-11-22 리서치 업종 규칙, industryDesign.ts) */ industryId?: IndustryId | ""; /** 몇 번째 칸 (다시 받기면 더 큼) — 칸마다 팔레트·사진 방향을 돌림 */ variant?: number; /** 격자 카탈로그 칸 (메뉴 이름·가격, 2026-11-22) */ items?: GridItem[] };
 
 export function fullPrompt(input: FullPromptInput): string {
   const q = (t: string) => `"${t.replace(/"/g, "'")}"`;
@@ -490,9 +491,10 @@ export function fullPrompt(input: FullPromptInput): string {
     `The image contains these texts: ${input.texts.map(q).join(", ")}. Keep every Korean letter and every number EXACTLY: the same characters in the same order, each text exactly once, fully legible with strong contrast, in roughly the same position and relative size as in the draft (the headline stays the largest text).`,
     "You may restyle the lettering to fit the art direction (weight, subtle texture, soft shadow, thin outline) and let the scene's light fall on it, but do not redraw any letter as a different character, do not translate, do not add or remove any character.",
     ...priceLines((input.price ?? "").trim(), (input.was ?? "").trim(), q),
+    wishLine(input.wish ?? "", false),
     "Do not add any other text, numbers, prices, percentages, dates, logos, watermarks or badges. Packaging and labels in the scene stay blank or abstract, with no readable words or brand names.",
     photo ? "No people." : "No people unless the hero description asks for one.",
-  ].join("\n");
+  ].filter(Boolean).join("\n");
 }
 
 /** E·F 지시문: 글 내용과 가격만 지키고 디자인은 자유롭게 */
@@ -559,6 +561,8 @@ function freePrompt(input: FullPromptInput, look: FullLook, q: (t: string) => st
     ...(ev ? webEventLines(ev, input.texts, q, price, was) : sit ? situationLines(sit) : []),
     // 가게 취향 (2026-12-04): 업종 · 기법의 색 규칙을 이기고, 이번 주문에서 고른 배경 · 색(아래 줄)에는 진다. 카드뉴스는 묶음의 표지를 따름
     card ? "" : (input.taste ?? ""),
+    // 디자인 요청: 위 색 · 배경 · 글씨 · 짜임 줄을 모두 이긴다
+    card ? "" : wishLine(input.wish ?? "", photo && Boolean(input.photoScene)),
     ...preferLines(input.prefer, look !== "nodraft" && Boolean(input.heroPhoto)),
     // 그림 순서: 밑그림 → 사장님 사진 → 좋아한 그림 → 표지 (fullRender srcs 와 같게)
     ...seriesLines(input.series, 2 + (input.heroPhoto ? 1 : 0) + (input.prefer?.image ? 1 : 0)),
@@ -575,7 +579,7 @@ function freePrompt(input: FullPromptInput, look: FullLook, q: (t: string) => st
         ? "No other people, not even blurred in the background."
         : webModel(kind, photo)
           ? "No other people besides the one model wearing the product, not even blurred in the background."
-          : "No people, not even blurred in the background, unless the product description asks for one.",
+          : `No people, not even blurred in the background, unless the product description${input.wish ? " or the design request" : ""} asks for one.`,
   ]
     .filter(Boolean)
     .join("\n");

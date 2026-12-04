@@ -13,6 +13,7 @@ import { tasteGround } from "@/lib/taste/tasteDraw";
 import { EMPTY_TASTE } from "@/lib/taste/tastes";
 import { recordCost } from "@/lib/admin/usage";
 import { loadTicketPhotos, saveTicketPhotos } from "@/lib/auto/ticketPhotos";
+import { WISH_MAX } from "@/components/auto-banner/wish";
 
 /**
  * POST /api/auto/photos — 사진 먼저 (2026-11-25): 글자 없는 음식·음료 사진 2장. 새 홍보물 쿠폰의 사진 한 벌로 (650크레딧 안, 따로 빼지 않음).
@@ -28,6 +29,8 @@ const bodySchema = z.object({
   subject: z.string().trim().max(200).default(""),
   // 사진 먼저는 가게(음식점 · 카페) 크기만 — 웹배너 띠 21:9 는 받지 않음 (P-027)
   aspect: z.enum(["1:1", "4:5", "3:4", "16:9", "9:16"]),
+  /** 디자인 요청 (배경 · 빛 · 분위기만 사진에) */
+  wish: z.string().trim().max(WISH_MAX).default(""),
 });
 
 export const maxDuration = 120;
@@ -49,7 +52,7 @@ export async function POST(request: Request) {
       return NextResponse.json({ ok: false, code: "no_ticket" }, { status: 409 });
     }
     const ground = tasteGround((await getTaste(user).catch(() => EMPTY_TASTE)).picks);
-    const photos = await withMeter(meter, () => renderPhotos(body.industryId, body.subject, body.aspect, ground));
+    const photos = await withMeter(meter, () => renderPhotos(body.industryId, body.subject, body.aspect, ground, body.wish));
     const ok = photos.some(Boolean);
     await recordCost(user, "full", meter, ok ? "ok" : "fail", "photos");
     if (!ok) {

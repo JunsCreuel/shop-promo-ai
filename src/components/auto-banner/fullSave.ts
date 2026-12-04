@@ -3,6 +3,7 @@ import type { Layer } from "../banner-editor/templates";
 import type { IndustryId } from "./brief";
 import type { SavePayload, SavedDesign } from "./designsClient";
 import type { FullJob } from "./FullResults";
+import { WISH_MAX } from "./wish";
 import { isCustomerLook, type Contact, type CustomerLook, type GridCell } from "./fullEngine";
 import { situationById } from "./situations";
 import { webPlaceById } from "./webPlaces";
@@ -58,6 +59,8 @@ type FullMeta = {
   ticketUntil?: number;
   /** 홍보 종류 (2026-12-04 먼저 제안: 이미 만든 홍보는 다시 권하지 않고, 작년 이맘때 것은 "작년처럼") */
   situation?: string;
+  /** 디자인 요청 (다시 그릴 때도 그대로) */
+  wish?: string;
   /** 웹배너 올릴 곳 id (P-028 C): 서버가 그 크기로 늘린 그림이라 다시 열어도 결과 칸을 그 비율로 */
   place?: string;
 };
@@ -78,7 +81,7 @@ export function fullTitle(job: Pick<FullJob, "draft" | "situation" | "shopName">
 
 export function fullDesignPayload(job: FullJob, images: (string | null)[], thumb?: string): SavePayload {
   const pages = images.map((src) => ({ background: "#ffffff", layers: src ? [imageLayer(src, job.aspect)] : [] }));
-  const meta: FullMeta = { v: 1, looks: job.looks, aspect: job.aspect, draft: job.draft, industry: job.industry, industryEn: job.industryEn, subject: job.subject, bigWord: job.bigWord, watermark: job.watermark, shopName: job.shopName, ...(job.items?.length ? { items: job.items } : {}), ...(job.contact && (job.contact.phone || job.contact.address) ? { contact: job.contact } : {}), ...(job.edits?.some(Boolean) ? { edits: job.edits.map((e) => e ?? null) } : {}), ...(job.edited?.some(Boolean) ? { edited: job.edited.map((e) => e ?? null) } : {}), ...(job.drawn?.some(Boolean) ? { drawn: job.drawn.map((t) => t ?? null) } : {}), ...(job.sizes?.some((x) => x && Object.keys(x).length) ? { sizes: job.sizes.map((x) => x ?? null) } : {}), ...(job.merged?.some(Boolean) ? { merged: job.merged.map((x) => x ?? null) } : {}), ...(job.shown !== undefined && job.shown < job.looks.length ? { shown: job.shown } : {}), ...(job.ticket && job.ticketUntil ? { ticket: job.ticket, ticketUntil: job.ticketUntil } : {}), ...(job.place ? { place: job.place } : {}), ...(job.situation ? { situation: job.situation } : {}) };
+  const meta: FullMeta = { v: 1, looks: job.looks, aspect: job.aspect, draft: job.draft, industry: job.industry, industryEn: job.industryEn, subject: job.subject, bigWord: job.bigWord, watermark: job.watermark, shopName: job.shopName, ...(job.wish ? { wish: job.wish } : {}), ...(job.items?.length ? { items: job.items } : {}), ...(job.contact && (job.contact.phone || job.contact.address) ? { contact: job.contact } : {}), ...(job.edits?.some(Boolean) ? { edits: job.edits.map((e) => e ?? null) } : {}), ...(job.edited?.some(Boolean) ? { edited: job.edited.map((e) => e ?? null) } : {}), ...(job.drawn?.some(Boolean) ? { drawn: job.drawn.map((t) => t ?? null) } : {}), ...(job.sizes?.some((x) => x && Object.keys(x).length) ? { sizes: job.sizes.map((x) => x ?? null) } : {}), ...(job.merged?.some(Boolean) ? { merged: job.merged.map((x) => x ?? null) } : {}), ...(job.shown !== undefined && job.shown < job.looks.length ? { shown: job.shown } : {}), ...(job.ticket && job.ticketUntil ? { ticket: job.ticket, ticketUntil: job.ticketUntil } : {}), ...(job.place ? { place: job.place } : {}), ...(job.situation ? { situation: job.situation } : {}) };
   return { title: fullTitle(job), sizeId: job.sizeId, style: "", mode: FULL_MODE, background: "#ffffff", layers: pages[0]?.layers ?? [], pages, meta: { full: meta }, ...(thumb ? { thumb } : {}) };
 }
 
@@ -112,6 +115,7 @@ export function fullJobFromDesign(d: SavedDesign, now = Date.now()): { job: Omit
       industry: m.industry ?? "",
       industryEn: m.industryEn ?? "",
       subject: m.subject ?? "",
+      ...(typeof m.wish === "string" && m.wish ? { wish: m.wish.slice(0, WISH_MAX) } : {}),
       bigWord: m.bigWord ?? "",
       photo: null,
       watermark: Boolean(m.watermark),

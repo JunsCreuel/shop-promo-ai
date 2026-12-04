@@ -43,6 +43,7 @@ import { UNDERSTAND_OPEN } from "./agent/understandCheck";
 import { accountOf, makeUseLabel, remainLabel, usedTail, type Account } from "./usage";
 import { TRIAL_LOCK_LABEL, trialLocked } from "@/lib/credits/trialLock";
 import { firstShown, fullJobFromDesign } from "./fullSave";
+import { wantsDrawing, wishLooks } from "./wish";
 import { OptionsPanel } from "./OptionsPanel";
 import { callAnalyze, callCutout, callFill, callDesign, callFinish, callHero, callImage, callResearch, photoData, researchBlock, shrinkForAi, sourceMessage, wantsResearch, type AiResult, type AiSource, type DesignHero, type ImageResponse, type MarketResearch } from "./aiClient";
 import type { BannerSpec } from "./bannerSpec";
@@ -389,7 +390,10 @@ export default function AutoCreate({ initialName = "", initialIndustry = "", per
       setFullSaved(undefined);
       const sitNowRow = situationById(brief.situation);
       // 사진 먼저 (2026-11-25): 음식점·카페 · 사장님 사진 없음 · 상품·가격 상황 · 유료 → 글자 없는 사진 2장 고르기 → 글 확인 → 그리기
-      const photoFirst = !trial && !photo && (industryNow === "food" || industryNow === "cafe") && (!sitNowRow || sitNowRow.hero === "product" || sitNowRow.hero === "number");
+      // 그림체로 그려 달라고 했으면 사진을 먼저 만들지 않는다
+      const photoFirst = !wantsDrawing(brief.wish) && !trial && !photo && (industryNow === "food" || industryNow === "cafe") && (!sitNowRow || sitNowRow.hero === "product" || sitNowRow.hero === "number");
+      // 디자인을 직접 안 골랐으면 말한 디자인 요청에 어울리는 것부터 (대표 2026-12-04)
+      const wanted = brief.looks.length ? brief.looks : wishLooks(brief.wish, brief.industry, situationById(brief.situation), fullSize).slice(0, 2);
       const job: FullJob = {
         id: ++fullSeq.current,
         ticket: r.ticket ?? null,
@@ -404,7 +408,7 @@ export default function AutoCreate({ initialName = "", initialIndustry = "", per
           (web
             ? webLooks(brief.looks, fullCount(trial), brief.situation, brief.extra[WEB_KEYS.place], brief.extra[WEB_KEYS.item], Boolean(photo))
             : // 개인 탭(온라인 피드) · 웹배너 이벤트면 스티커 → 컬러 블록 (서버 WEB_EVENT_LOOK_SWAP 과 같게, 목록에서도 뺌)
-              eventSafeSlots(tasteLooks(briefLooks(brief.looks, fullCount(trial, situationById(brief.situation)), brief.industry, situationById(brief.situation), fullSize), taste, { chosen: brief.looks, choices: lookChoices(brief.industry, situationById(brief.situation), fullSize), situation: situationById(brief.situation) }), { personal: mode === "personal", situation: brief.situation }, lookChoices(brief.industry, situationById(brief.situation), fullSize))
+              eventSafeSlots(tasteLooks(briefLooks(wanted, fullCount(trial, situationById(brief.situation)), brief.industry, situationById(brief.situation), fullSize), taste, { chosen: wanted, choices: lookChoices(brief.industry, situationById(brief.situation), fullSize), situation: situationById(brief.situation) }), { personal: mode === "personal", situation: brief.situation }, lookChoices(brief.industry, situationById(brief.situation), fullSize))
           ).slice(0, initialCredits?.unlimited && new URLSearchParams(window.location.search).has("one") ? 1 : 4),
         ),
         industry: industryNow,
@@ -413,6 +417,7 @@ export default function AutoCreate({ initialName = "", initialIndustry = "", per
         subject: (web && (brief.extra[WEB_KEYS.item] ?? "").trim()) || r.result.design.subject,
         bigWord: (r.result.copy.word ?? "").replace(/[^A-Za-z]/g, "").toUpperCase().slice(0, 14),
         situation: brief.situation,
+        wish: brief.wish.trim() || undefined,
         // 웹배너 올릴 곳 id (P-028 C, 팀장 "place 를 요청에 실어 두면 그 커밋 뒤 바로 먹어요")
         place: web ? brief.extra[WEB_KEYS.place] || undefined : undefined,
         once: ownerLines(draft, shopNow, sitNow),

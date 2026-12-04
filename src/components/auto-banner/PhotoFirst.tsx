@@ -35,7 +35,7 @@ export function PhotoFirst({ job, withPhotos = true, onDone, onPhotoState, submi
         const res = await fetch("/api/auto/photos", {
           method: "POST",
           headers: { "content-type": "application/json" },
-          body: JSON.stringify({ ticket: job.ticket ?? undefined, industryId: job.industry, subject: job.subject, aspect: job.aspect }),
+          body: JSON.stringify({ ticket: job.ticket ?? undefined, industryId: job.industry, subject: job.subject, aspect: job.aspect, wish: job.wish }),
         });
         const data = (await res.json().catch(() => null)) as { ok?: boolean; photos?: (string | null)[]; message?: string } | null;
         if (res.status === 409) {

@@ -165,7 +165,7 @@ export function changeNote(applied: readonly TalkChange[]): string {
 
 /** 글 AI 에게 보여 줄 지금 주문서 (답할 때 · 바꿀 값을 알아볼 때). 사장님이 적은 값이라 답의 숫자 검사에도 쓴다 */
 export const ORDER_MAX = 800;
-export type OrderView = { goods?: string; industry?: string; situation?: string; name?: string; menu?: string; price?: string; benefit?: string; period?: string; extra?: readonly (readonly [string, string])[]; content?: string };
+export type OrderView = { goods?: string; industry?: string; situation?: string; name?: string; menu?: string; price?: string; benefit?: string; period?: string; extra?: readonly (readonly [string, string])[]; content?: string; wish?: string };
 export function orderSummary(o: OrderView): string {
   const rows: [string, string | undefined][] = [
     ["상품", o.goods],
@@ -177,6 +177,7 @@ export function orderSummary(o: OrderView): string {
     ["혜택", o.benefit],
     ["기간", o.period],
     ...(o.extra ?? []).map(([k, v]): [string, string] => [k, v]),
+    ["디자인 요청", o.wish],
     ["알릴 내용", o.content],
   ];
   return rows

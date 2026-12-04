@@ -14,6 +14,8 @@ import { blobFrom, blobToDataUrl } from "@/lib/blobFrom";
 import { fullRenderBody } from "./fullBody";
 import { placeBoxClass } from "./agent/webFlow";
 import { SET_SIZE, extraSetLooks } from "./extraSet";
+import { addWish, wishLooks } from "./wish";
+import { situationById } from "./situations";
 import { swapField } from "@/components/banner-editor/pieceText";
 import { TALK_KEEP, type TalkLine } from "./agent/agentTalk";
 import { OwnerLine } from "./agent/TalkLines";
@@ -48,6 +50,8 @@ export type FullJob = {
   bigWord: string;
   /** 상황 id (situations.ts, 2026-11-20). 서버가 주인공·규칙을 상황 표에서 읽는다 */
   situation?: string;
+  /** 디자인 요청 (사장님 말 그대로, wish.ts) */
+  wish?: string;
   /** 사장님이 적은 줄 (그림에 한 번만, 서버 되풀이 검사) */
   once?: string[];
   /** 사장님 상품 사진 (data URL) */
@@ -143,7 +147,7 @@ export function FullResults({ job, saved, unlimited = false, talkHost = null, on
       if (!images.some(Boolean)) return;
       const first = images.find(Boolean) as string;
       const thumb = await thumbOf(first).catch(() => undefined);
-      const res = await saveDesign(designId.current, fullDesignPayload({ ...job, looks: cur.map((x) => x.look), merged: cur.map((x) => x.merged ?? null), draft: text.current.draft, edits: edits.current, edited: editedRef.current, drawn: drawnTexts.current, sizes: sizesRef.current, shown: cur.filter((x) => x.status !== "wait" && !x.merged).length }, images, thumb));
+      const res = await saveDesign(designId.current, fullDesignPayload({ ...job, wish: wish.current.text || undefined, looks: cur.map((x) => x.look), merged: cur.map((x) => x.merged ?? null), draft: text.current.draft, edits: edits.current, edited: editedRef.current, drawn: drawnTexts.current, sizes: sizesRef.current, shown: cur.filter((x) => x.status !== "wait" && !x.merged).length }, images, thumb));
       if (!res) return;
       designId.current = res.id;
       rememberShop();
@@ -220,6 +224,11 @@ export function FullResults({ job, saved, unlimited = false, talkHost = null, on
   const stageRef = useRef<HTMLDivElement>(null);
   const actionsRef = useRef<HTMLElement>(null);
   const downloadRef = useRef<HTMLDivElement>(null);
+  /** 디자인 요청: 주문 때 말한 것 + 결과를 보고 말한 것. 결과를 보고 말했으면 고른 사진의 배경도 새로 (상품은 그대로) */
+  const wish = useRef({ text: job.wish ?? "", restage: false });
+  const want = (instruction: string) => {
+    if (instruction) wish.current = { text: addWish(wish.current.text, instruction), restage: true };
+  };
   /** 칸마다 몇 번 그렸는지 — 다시 받으면 다른 팔레트·사진 방향 (서버 업종 규칙 variant) */
   const tries = useRef<Record<number, number>>({});
   /** 새 홍보물 쿠폰의 남은 칸 수 (서버 응답 rendersLeft, 모르면 null — P-008 R3) */
@@ -242,7 +251,7 @@ export function FullResults({ job, saved, unlimited = false, talkHost = null, on
       tries.current[i] = (tries.current[i] ?? 0) + 1;
       // 합친 칸의 글 밑그림은 글자 쪽 시안(B)의 배치·색으로 (그 시안의 글자 짜임을 따르게)
       const merging = slotsRef.current[i]?.merged;
-      const { sketch, body: core } = await fullRenderBody(job, { slot: merging && !revise ? merging.text : i, look, aspect: job.aspect, draft, once, variant, sketch: drafts.current[i] });
+      const { sketch, body: core } = await fullRenderBody({ ...job, wish: wish.current.text || undefined, photoScene: job.photoScene && !wish.current.restage }, { slot: merging && !revise ? merging.text : i, look, aspect: job.aspect, draft, once, variant, sketch: drafts.current[i] });
       drafts.current[i] = sketch;
       const ticketOnly = useTicket && !pay && !unlimited;
       // 고쳐 그리기는 내 디자인에 저장된 그 칸 그림을 서버가 읽는다 (그림은 보내지 않음)
@@ -311,18 +320,22 @@ export function FullResults({ job, saved, unlimited = false, talkHost = null, on
   const ticketLive = Boolean(job.ticket) && (job.ticketUntil ?? Infinity) > now;
   // 쿠폰 칸이 없다고 알고 있으면(기한 지남 · 남은 칸 0) 누르기 전에 "N회 사용"을 보이고, 누르면 그대로 쓴다 (P-008 R3)
   const noFree = !ticketLive || left === 0;
-  function more() {
+  function more(asked = "") {
     live.current = job.id;
+    want(asked);
     const p = preferNow();
-    slotsRef.current.forEach((x, i) => x.status === "wait" && void draw(i, x.look, false, true, noFree, undefined, p));
+    const used = slotsRef.current.filter((x) => x.status !== "wait").map((x) => x.look);
+    const fit = asked ? extraSetLooks(job, used, waiting, asked) : [];
+    slotsRef.current.forEach((x, i) => x.status === "wait" && void draw(i, fit.shift() ?? x.look, false, true, noFree, undefined, p));
   }
   /** 무료 세트를 다 받은 뒤 유료 세트 (대표 2026-12-02 "유료 세트 추가도 만들어"): 안 쓴 디자인 2개를 새 칸으로 붙여 칸마다 1회 사용 */
-  function moreSet() {
+  function moreSet(asked = "") {
     const n = slotsRef.current.length;
     if (n + SET_SIZE > MAX_SLOTS) return;
-    const looks = extraSetLooks(job, slotsRef.current.map((x) => x.look));
+    const looks = extraSetLooks(job, slotsRef.current.map((x) => x.look), SET_SIZE, asked);
     if (!looks.length) return;
     live.current = job.id;
+    want(asked);
     const p = preferNow();
     setSlots((s) => [...s, ...looks.map((look): Slot => ({ look, status: "loading" }))]);
     setPicked(n);
@@ -516,6 +529,12 @@ export function FullResults({ job, saved, unlimited = false, talkHost = null, on
     if (!talkHost) goStep(0);
     act(e.slot, p);
   }
+  /** 말한 느낌에 맞는 디자인 (지금 디자인도 맞으면 그대로, 웹배너는 올릴 곳이 짜임을 정해 그대로) */
+  function lookFor(now: CustomerLook, asked: string): CustomerLook {
+    if (job.place) return now;
+    const like = wishLooks(asked, job.industry, situationById(job.situation), job.sizeId).filter((l) => l !== "minimal" || !job.photo);
+    return like.includes(now) ? now : (like.find((l) => !slotsRef.current.some((x) => x.look === l)) ?? now);
+  }
   function act(i: number, p: ResultPlan) {
     const s = slotsRef.current[i];
     if (!s) return;
@@ -528,15 +547,18 @@ export function FullResults({ job, saved, unlimited = false, talkHost = null, on
         return next ? [...v, { slot: i, owner: "", reply: next.reply, plan: next }] : v;
       });
     };
-    if (p.kind === "edit") {
+    // 두 시안을 합친 칸은 처음부터 다시 그릴 수 없어 그 그림을 고친다
+    if (p.kind === "edit" || (p.kind === "redo" && p.instruction && s.merged)) {
       const before = drawnTexts.current[i] ?? [];
       const next = p.changes.length || p.add.length ? nextLines(before, p) : before;
       const swaps = p.changes.filter((c) => c.to).map((c) => ({ old: c.from, now: c.to }));
       void draw(i, s.look, false, false, true, { texts: before, next: next.length ? next : undefined, instruction: p.instruction || undefined, swaps }).then(suggest);
-    } else if (p.kind === "redo") void draw(i, s.look, false, false, false).then(suggest);
-    else if (p.kind === "more") {
-      if (waiting > 0) more();
-      else moreSet();
+    } else if (p.kind === "redo") {
+      want(p.instruction);
+      void draw(i, p.instruction ? lookFor(s.look, p.instruction) : s.look, false, false, false).then(suggest);
+    } else if (p.kind === "more") {
+      if (waiting > 0) more(p.instruction);
+      else moreSet(p.instruction);
     } else if (p.kind === "size") void resizeTo(i, p.size);
     else if (p.kind === "print") void printHq(i);
   }
@@ -769,7 +791,7 @@ export function FullResults({ job, saved, unlimited = false, talkHost = null, on
             <li>
               <button
                 type="button"
-                onClick={waiting > 0 ? more : moreSet}
+                onClick={() => (waiting > 0 ? more() : moreSet())}
                 disabled={waiting === 0 && trial}
                 aria-label={`${moreLabel}${mix.bg !== null && mix.text === null && !trial ? " · 고른 배경으로" : ""}${waiting > 0 ? moreTail : setTail}`}
                 className={`press flex w-full ${boxClass} flex-col items-center justify-center gap-1 rounded-print border border-dashed border-line bg-white px-2 text-center ${waiting === 0 && trial ? "cursor-default opacity-60" : "hover:border-ink"}`}
@@ -985,7 +1007,7 @@ function OfferBar({ ask, label, locked, onRun, onSkip }: { ask: string; label: s
 
 /** 디테일 수정 대화의 할 일 카드: 바꿀 줄 · 더할 줄 · 모양 지시를 보이고 버튼 하나 (주황은 다운로드라 검정) */
 function PlanCard({ plan, label, locked, buy, disabled, onRun }: { plan: ResultPlan; label: string; locked: string | null; /** 잠긴 까닭이 무료 체험이면 요금제로 */ buy: boolean; disabled: boolean; onRun: () => void }) {
-  const rows = plan.kind === "edit" ? [...plan.changes.map((c) => (c.to ? `${c.from} → ${c.to}` : `${c.from} 빼기`)), ...plan.add.map((a) => `+ ${a}`), ...(plan.instruction ? [plan.instruction] : [])] : [];
+  const rows = plan.kind === "edit" ? [...plan.changes.map((c) => (c.to ? `${c.from} → ${c.to}` : `${c.from} 빼기`)), ...plan.add.map((a) => `+ ${a}`), ...(plan.instruction ? [plan.instruction] : [])] : plan.instruction ? [plan.instruction] : [];
   return (
     <div className="space-y-3 rounded-card border border-line bg-white p-3">
       {rows.length > 0 && (

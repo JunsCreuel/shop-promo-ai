@@ -54,7 +54,7 @@ export async function POST(request: Request) {
     try {
       const r = await withMeter(meter, () => understand(body));
       await Promise.all([recordCost(user, "understand", meter, "ok"), user ? recordUsage(user, "understand") : recordAnonUsage("understand")]);
-      return NextResponse.json({ ok: true, result: r.fills, talk: { kind: r.kind, reply: r.reply, answers: r.answers, changes: r.changes, make: r.make }, ...(manager ? { cost: meterSummary(meter) } : {}) });
+      return NextResponse.json({ ok: true, result: r.fills, talk: { kind: r.kind, reply: r.reply, answers: r.answers, changes: r.changes, make: r.make, design: r.design }, ...(manager ? { cost: meterSummary(meter) } : {}) });
     } catch {
       await recordCost(user, "understand", meter, "err");
       return quiet();
