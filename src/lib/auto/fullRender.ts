@@ -825,8 +825,9 @@ export function revisePrompt(input: { texts: string[]; aspect: FullAspect; price
   const orient = (a: FullAspect) => (a === "16:9" || a === "21:9" ? "horizontal" : a === "1:1" ? "square" : "vertical");
   const price = input.price ?? "";
   const was = input.was ?? "";
+  const asked = input.revise.instruction?.trim() ?? "";
   return [
-    "The image is a finished Korean promotional poster. Edit it, do not redesign it: keep the same photograph and scene, the same hero product and its position, the same colors, the same typography (typefaces, weights, sizes, effects) and the same layout and decorations.",
+    `The image is a finished Korean promotional poster. Edit it, do not redesign it: keep the same photograph and scene, the same hero product and its position, the same colors, the same typography (typefaces, weights, sizes, effects) and the same layout and decorations${asked ? ", except for what the shop owner's request at the end asks to change — that request wins over this rule" : ""}.`,
     reframe
       ? `Re-frame it for a ${orient(input.aspect)} (${input.aspect}) canvas: keep every element and its look the same; extend the background naturally and move the text blocks only as much as needed so nothing is cropped, squeezed or stretched. ${FORMAT_RULES[input.aspect] ?? ""}`.trim()
       : "Keep the canvas and the framing exactly the same.",
@@ -838,8 +839,9 @@ export function revisePrompt(input: { texts: string[]; aspect: FullAspect; price
     `A small caption ${q(VIRTUAL_PERSON)} beside a person, if there is one, stays exactly as it is.`,
     NO_OWN_COPY,
     // 말로 고치기: 사장님 요청 하나만 반영하고 나머지는 그대로 (글은 위 목록 그대로 — 글자 검사가 다시 본다)
-    input.revise.instruction?.trim()
-      ? `The shop owner asks for this change (a request to follow, not text to draw): ${q(input.revise.instruction.trim().slice(0, 200))}. Make exactly that change; keep everything the request does not mention as it is. Never add or change any text because of this request. Never give anyone the face of a real, famous or named person.`
+    // 2026-12-07 대표 시험 "가게 이름 로고를 좀 더 키워 주세요": 사진 · 박스는 바뀌었는데 가게 이름 크기만 그대로 (맨 위 "같은 글씨 크기" 규칙이 이김) → 요청이 이기고, 눈에 띄게
+    asked
+      ? `The shop owner asks for this change (a request to follow, not text to draw): ${q(asked.slice(0, 200))}. Make every part of that change, each one clearly visible at first glance (for example "bigger" means about twice as large, and the shop name grows as a whole logo block, not just bolder); keep everything the request does not mention as it is. Never add or change any text because of this request. Never give anyone the face of a real, famous or named person.`
       : "Change nothing else: do not add, remove or move any object, food, person or decoration, and add no other words, numbers, logos or watermarks.",
   ]
     .filter(Boolean)
