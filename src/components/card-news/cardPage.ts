@@ -6,8 +6,11 @@
 export const PART_KINDS = ["label", "title", "text", "quote", "big", "list", "steps", "avoid", "pair", "facts", "chat"] as const;
 export type PartKind = (typeof PART_KINDS)[number];
 export type Item = { a: string; b: string };
+/** 조각 글씨 크기 단계 (2026-12-07 대표 "글자 폰트가 큰 게 마음에 안 들어 하면 에이전트가 고쳐 줄 수 있냐" → "둘 다 손봐줘"). 없으면 m */
+export const PART_SIZES = ["s", "m", "l"] as const;
+export type PartSize = (typeof PART_SIZES)[number];
 /** text · sub · items 가운데 쓰는 칸은 조각마다 다르다 (PART_LABEL 옆 설명) */
-export type Part = { kind: PartKind; text: string; sub: string; items: Item[] };
+export type Part = { kind: PartKind; text: string; sub: string; items: Item[]; size?: PartSize };
 
 /** sheet = 짙은 바탕 위 종이 한 장 (2026-12-04 레퍼런스 세트 v2) */
 export const TONES = ["photo", "paper", "deep", "accent", "sheet"] as const;
@@ -111,7 +114,8 @@ export function cleanPages(pages: readonly CardPage[], known: ReadonlySet<string
           const text = tidy(x.text);
           const sub = usesSub(x.kind) ? tidy(x.sub) : "";
           const items = usesItems(x.kind) ? x.items.map((i) => ({ a: tidy(i.a), b: tidy(i.b) })).filter((i) => (i.a || i.b) && ok(`${i.a} ${i.b}`)) : [];
-          return { kind: x.kind, text: usesItems(x.kind) ? "" : ok(text) ? text : "", sub: ok(sub) ? sub : "", items: items.slice(0, x.kind === "pair" ? 2 : 6) };
+          const size = x.size && x.size !== "m" ? { size: x.size } : {};
+          return { kind: x.kind, text: usesItems(x.kind) ? "" : ok(text) ? text : "", sub: ok(sub) ? sub : "", items: items.slice(0, x.kind === "pair" ? 2 : 6), ...size };
         })
         .filter((x) => (usesItems(x.kind) ? x.items.length > (x.kind === "pair" ? 1 : 0) : Boolean(x.text)));
       return { ...p, photo, tone: p.tone === "photo" && !photo ? "deep" : p.tone, parts: parts.slice(0, 5) };

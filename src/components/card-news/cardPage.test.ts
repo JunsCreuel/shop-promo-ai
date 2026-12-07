@@ -89,6 +89,12 @@ describe("첫 장 고르기", () => {
     expect(out.style?.colors).toEqual(colors);
     expect(out.pages?.map((p) => p.photo)).toEqual([0, 2]);
   });
+  it("글씨 크기를 줄여 달라면 그 조각의 크기 단계만 바뀐 채로 받는다 (보통은 적지 않음)", async () => {
+    const now = [page({ parts: [part({ kind: "big", text: "물그릇" }), part({ text: "물을 떠 두면 촉촉해져요" })] })];
+    answer.now = { ...base, action: "make", pages: [page({ parts: [part({ kind: "big", text: "물그릇", size: "s" }), part({ text: "물을 떠 두면 촉촉해져요", size: "m" })] })] };
+    const out = await talkCardNews({ ...ask, pages: now, style: { mood: "mint", font: "gothic", frame: "grid" } });
+    expect(out.pages?.[0].parts).toEqual([part({ kind: "big", text: "물그릇", size: "s" }), part({ text: "물을 떠 두면 촉촉해져요" })]);
+  });
   it("글이 안 읽히는 색은 밝기만 맞추고, 색이 아니면 쓰지 않는다", () => {
     const c = tidyColors({ paper: "#888888", deep: "#ffee00", accent: "#000080", text: "노랑" })!;
     expect(Math.min(contrast(c.paper, "#1c1c1c"), contrast(c.deep, "#ffffff"), contrast(c.accent, "#1c1c1c"))).toBeGreaterThanOrEqual(4.5);

@@ -147,8 +147,13 @@ function stroke(p: Pen, px: number, points: [number, number][][]) {
 /** 줄 묶음 (사이마다 가는 선) */
 const ruled = (p: Pen, rows: Block[], pad: number): Block[] => rows.flatMap((r, i) => [...(i ? [rule(p)] : []), gap(i ? pad : 0), r, gap(i < rows.length - 1 ? pad : 0)]);
 
+/** 조각 글씨 크기 단계 (size). 큰 낱말은 폭을 꽉 채운 것이 보통이라 작게만 (BIG_SMALL) */
+const PART_SCALE = { s: 0.78, m: 1, l: 1.22 } as const;
+const BIG_SMALL = 0.62;
+
 /** 조각 하나 → 그릴 덩어리들. solo = 그 장의 주인공이 이 조각뿐일 때 (더 크게) */
-function partBlocks(p: Pen, part: Part, solo: boolean, tall: boolean): Block[] {
+function partBlocks(pen: Pen, part: Part, solo: boolean, tall: boolean): Block[] {
+  const p = part.kind === "big" ? pen : { ...pen, s: pen.s * PART_SCALE[part.size ?? "m"] };
   const { g, ink, s } = p;
   const { items } = part;
   switch (part.kind) {
@@ -174,7 +179,7 @@ function partBlocks(p: Pen, part: Part, solo: boolean, tall: boolean): Block[] {
       ];
     case "big": {
       setFont(p, 100, 800);
-      const fit = (MAX / Math.max(1, g.measureText(part.text).width)) * 97; // 조금 작게: 딱 맞추면 반올림 때문에 두 줄로 나뉜다
+      const fit = (MAX / Math.max(1, g.measureText(part.text).width)) * 97 * (part.size === "s" ? BIG_SMALL : 1); // 조금 작게: 딱 맞추면 반올림 때문에 두 줄로 나뉜다
       return [words(p, part.text, { px: Math.min(fit, (tall ? 400 : 300) * s), w: 800, color: ink.em, lh: 1.08 }), ...(part.sub ? [gap(34 * s), words(p, part.sub, { px: 54 * s, w: 600, lh: 1.42 })] : [])];
     }
     case "list":

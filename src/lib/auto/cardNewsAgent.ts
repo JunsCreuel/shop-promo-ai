@@ -5,7 +5,7 @@ import { AUTO_MODEL, getClient } from "./analyze";
 import { meterClaude } from "./costMeter";
 import { AGENT_VOICE, toHaeyo } from "@/components/auto-banner/agent/agentTalk";
 import { asAsk, asWhat } from "@/components/auto-banner/agent/asks";
-import { FONT_IDS, FRAMES, LOOKS_MAX, MOOD_IDS, apartFrames, PART_KINDS, PHOTO_AS, PLACES, TONES, cleanPages, isRecap, numbersIn, pageText, tidyColors, type CardPage, type DeckStyle, type Frame, type Look } from "@/components/card-news/cardPage";
+import { FONT_IDS, FRAMES, LOOKS_MAX, MOOD_IDS, apartFrames, PART_KINDS, PART_SIZES, PHOTO_AS, PLACES, TONES, cleanPages, isRecap, numbersIn, pageText, tidyColors, type CardPage, type DeckStyle, type Frame, type Look } from "@/components/card-news/cardPage";
 
 /**
  * 카드뉴스 대화 (2026-12-04 대표 "사용자가 에이전트랑 소통하면서 그걸 프로모에서도 어떤 내용을 원하는지를 인지해서 결과를 나타내주는"):
@@ -69,6 +69,7 @@ const SYSTEM = `당신은 인스타그램 카드뉴스를 사용자와 함께 �
 - pair: items 2개를 맞대어 보임. a = 이름, b = 내용 (전과 후, A 와 B, 오해와 사실)
 - facts: items a = 이름표(위치 · 가격 · 시간처럼 4자 안), b = 값
 - chat: items a = 말한 사람("나", "친구"), b = 말풍선 글 (40자 안), 2~5개. 사용자는 늘 "나"
+- size: 그 조각의 글씨 크기. 처음 만들 때는 모두 m, s = 한 단계 작게, l = 한 단계 크게
 쓰지 않는 칸은 빈 글 · 빈 배열로 둡니다. 줄을 나누고 싶은 곳에는 줄바꿈을 넣습니다.
 
 # 모양
@@ -85,7 +86,8 @@ const SYSTEM = `당신은 인스타그램 카드뉴스를 사용자와 함께 �
 # 부탁한 디자인 (colors · refs)
 - 사용자가 색을 말했거나(예: 검은 배경에 노란 글씨) 참고 그림을 올렸으면 그 색을 colors 에 #rrggbb 로 넣습니다. paper = 밝은 바탕, deep = 짙은 바탕, accent = 밝고 선명한 강조색, text = 큰 글씨 색(말하지 않았으면 빈 글). 부탁한 바탕이 한눈에 보이게 장들의 tone 도 그 바탕으로 고릅니다. 색 부탁이 없으면 네 칸 모두 빈 글이고, <style> 에 colors 가 있으면 바꿔 달라고 하기 전까지 그대로 다시 줍니다.
 - refs = 느낌을 참고하라고 올린 사진 번호(다른 카드뉴스 · 게시물 · 포스터 캡처, "이런 느낌으로"). 그 그림의 색 · 글 양 · 글 자리 · 사진 쓰는 방식 · 이야기 푸는 흐름을 읽어 같은 느낌으로 만듭니다. 그 안의 글 · 숫자 · 사진 · 로고 · 이름은 옮기지 않고, 그 사진은 장에 넣지 않습니다. 참고 그림이 있으면 첫 장 3개도 모두 그 느낌 안에서 다르게 합니다. 이야기에 쓸 사진은 refs 가 아닙니다.
-- 글꼴 · 글 양 · 사진 크기 · 여백처럼 말로 부탁한 모양은 조각 · tone · place · photoAs · font 로 그대로 따릅니다.
+- 글꼴 · 글씨 크기 · 글 양 · 사진 크기 · 여백처럼 말로 부탁한 모양은 조각 · size · tone · place · photoAs · font 로 그대로 따릅니다.
+- 글씨가 너무 크다 · 작다, 줄여 · 키워 달라는 말(예: "물그릇 글자가 너무 커")은 그 글이 든 조각의 size 를 한 단계만 바꾸고, 글 · 조각 종류 · 다른 조각 · 다른 장은 그대로 둡니다. 이미 s 인 big 을 더 작게 해 달라면 그 조각을 title(size s)로 바꿉니다. 어느 글인지 말하지 않았으면 그 장에서 가장 큰 글입니다.
 
 # 답 (reply · chips)
 - reply: 1~2문장, 해요체. make 면 무엇을 만들었는지 · 고쳤는지 한 문장으로 말하고, 이야기가 더 살아날 구체적인 것 하나를 이어서 묻습니다 (예: "가장 아끼던 니트의 소재는 어떻게 표기하길 원하시나요?"). 더 물을 것이 없으면 묻지 않습니다. 무엇을 넣지 않았는지, 어떤 규칙을 지켰는지는 말하지 않습니다. 장 수 · 조각 이름 같은 안쪽 말, 이모지, 자신을 AI 라 부르는 말은 쓰지 않습니다.
@@ -103,7 +105,7 @@ const PAGE = obj({
   photo: { type: "integer" },
   photoAs: { type: "string", enum: PHOTO_AS },
   place: { type: "string", enum: PLACES },
-  parts: { type: "array", items: obj({ kind: { type: "string", enum: PART_KINDS }, text: s, sub: s, items: { type: "array", items: obj({ a: s, b: s }) } }) },
+  parts: { type: "array", items: obj({ kind: { type: "string", enum: PART_KINDS }, text: s, sub: s, items: { type: "array", items: obj({ a: s, b: s }) }, size: { type: "string", enum: PART_SIZES } }) },
   scene: s,
 });
 const SCHEMA = obj({
@@ -128,7 +130,7 @@ const SCHEMA = obj({
   },
 });
 
-const partSchema = z.object({ kind: z.enum(PART_KINDS), text: z.string().max(400), sub: z.string().max(200), items: z.array(z.object({ a: z.string().max(200), b: z.string().max(300) })).max(8) });
+const partSchema = z.object({ kind: z.enum(PART_KINDS), text: z.string().max(400), sub: z.string().max(200), items: z.array(z.object({ a: z.string().max(200), b: z.string().max(300) })).max(8), size: z.enum(PART_SIZES).optional() });
 export const pageSchema = z.object({ tone: z.enum(TONES), photo: z.number().int().min(0).max(20), photoAs: z.enum(PHOTO_AS), place: z.enum(PLACES), parts: z.array(partSchema).max(8), scene: z.string().max(400) });
 const color = z.string().max(20);
 const colorsSchema = z.object({ paper: color, deep: color, accent: color, text: color });
