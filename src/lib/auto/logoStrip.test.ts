@@ -52,7 +52,7 @@ describe("AI 가 비운 띠가 더 높으면 거기서부터 칠한다 (2026-12-
   it("고른 색 줄이 이어진 데까지 띠를 넓힌다", async () => {
     // 위 520px 은 줄무늬(사진 같은 곳), 아래 80px 은 고른 색 — 정한 띠 45px 보다 큼
     const stripes = Buffer.alloc(400 * 520 * 3);
-    for (let i = 0; i < stripes.length; i += 3) stripes[i] = stripes[i + 1] = stripes[i + 2] = Math.floor(i / 3) % 2 ? 0 : 255;
+    for (let i = 0; i < stripes.length; i += 3) stripes[i] = stripes[i + 1] = stripes[i + 2] = Math.floor(((i / 3) % 400) / 20) % 2 ? 0 : 255;
     const top = await sharp(stripes, { raw: { width: 400, height: 520, channels: 3 } }).png().toBuffer();
     const buf = await sharp({ create: { width: 400, height: 600, channels: 3, background: { r: 200, g: 150, b: 160 } } }).composite([{ input: top, left: 0, top: 0 }]).jpeg({ quality: 95 }).toBuffer();
     const out = await pasteLogos(`data:image/jpeg;base64,${buf.toString("base64")}`, [await logo()]);
@@ -60,5 +60,25 @@ describe("AI 가 비운 띠가 더 높으면 거기서부터 칠한다 (2026-12-
     const a = await pixel(out, 20, 540);
     const b = await pixel(out, 20, 590);
     expect(a.map((v, k) => Math.abs(v - b[k])).every((d) => d < 6)).toBe(true);
+  });
+  it("AI 가 맨 아래까지 그렸으면 글을 덮지 않고 포스터를 줄여 위에 둔다 (2026-12-08 실서버: 연락처 줄 아래쪽이 띠에 가려짐)", async () => {
+    // 전체가 줄무늬(띠 없음), 맨 아래 10줄만 빨강 = 맨 아래 연락처 줄 대신
+    const raw = Buffer.alloc(400 * 600 * 3);
+    for (let p = 0; p < 400 * 600; p++) {
+      const y = Math.floor(p / 400);
+      const red = y >= 590;
+      raw[p * 3] = red ? 255 : Math.floor((p % 400) / 20) % 2 ? 0 : 255;
+      raw[p * 3 + 1] = red ? 0 : Math.floor((p % 400) / 20) % 2 ? 0 : 255;
+      raw[p * 3 + 2] = red ? 0 : Math.floor((p % 400) / 20) % 2 ? 0 : 255;
+    }
+    const buf = await sharp(raw, { raw: { width: 400, height: 600, channels: 3 } }).png().toBuffer();
+    const out = await pasteLogos(`data:image/png;base64,${buf.toString("base64")}`, [await logo()]);
+    // 포스터가 600 - 45 = 555 높이로 줄어 맨 아래 빨강 줄은 y ≈ 546~554 에 남음 (가려지지 않음)
+    const red = await pixel(out, 200, 550);
+    expect(red[0]).toBeGreaterThan(150);
+    expect(red[1]).toBeLessThan(110);
+    // 크기는 그대로
+    const meta = await sharp(Buffer.from(out.split(",")[1], "base64")).metadata();
+    expect([meta.width, meta.height]).toEqual([400, 600]);
   });
 });
