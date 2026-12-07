@@ -26,11 +26,24 @@ export function factsOf(u: Understood, text: string): Facts {
     was: cut ? String(amount(cut.was)) : undefined,
     date: u.date ?? Object.values(u.extra ?? {}).find((v) => /\d{1,2}\s*월/.test(v)),
     // 할인율과 정가를 같이 말하면 둘 다 (2026-12-07 "기존가 13만원 … 50% 할인해 65,000원": 정가가 빠지고 그림이 "정가 65,000원"을 지어냄)
-    benefit: cut ? (u.benefit && !priceCut([u.benefit]) ? `${u.benefit} · ${cutLine(cut)}` : cutLine(cut)) : u.benefit,
+    benefit: cut ? (u.benefit && !priceCut([u.benefit]) && !onlyPrices(u.benefit, cut) ? `${u.benefit} · ${cutLine(cut)}` : cutLine(cut)) : u.benefit,
     people: u.people,
     said: text,
   };
   return Object.fromEntries(Object.entries(f).filter(([, v]) => v)) as Facts;
+}
+
+const WON = /(\d[\d,]*)\s*(만)?\s*원/g;
+const PRICE_WORDS = /기존\s*가격?|정가|정상\s*가격?|원래\s*가격?|원가|평소\s*가격?|판매\s*가격?|할인\s*가격?|특가|가격|→|->|에서|으로|[\s·,:()~]/g;
+/**
+ * 혜택 글이 정가 · 판매가를 다시 말한 것뿐인가 ("정가 80,000원") — 그러면 금액 쌍 줄 하나만 쓴다
+ * (2026-12-08 대표: 확인 카드 "혜택과 기간"이 "정가 80,000원 · 80,000원 → 64,000원"으로 정가가 두 번)
+ */
+function onlyPrices(benefit: string, cut: { was: string; now: string }): boolean {
+  const said = [amount(cut.was), amount(cut.now)];
+  const nums = [...benefit.matchAll(WON)].map((m) => amount(m[1]) * (m[2] ? 10_000 : 1));
+  if (!nums.length || !nums.every((n) => said.includes(n))) return false;
+  return benefit.replace(WON, "").replace(PRICE_WORDS, "") === "";
 }
 
 /** 홍보에 어울리는 상품 (잠긴 상품이면 포스터) */
