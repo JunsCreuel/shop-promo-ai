@@ -850,7 +850,7 @@ export function FullResults({ job, saved, unlimited = false, talkHost = null, on
       {/* 고른 시안: 이름 → 글 고치기 · 수정하기(보조) → 시안 재생성(글자 버튼). 다운로드는 아래 띠 하나. 이름은 디자인·UX팀 p016-structure.md 이름 표(W2·W4·W6)와 같게 */}
       {sel && !allFailed && (
         <section ref={actionsRef} className="space-y-3">
-          <p className="text-base font-semibold text-ink">{sel.merged ? "합친 시안" : LOOK_INFO[sel.look].name}</p>
+          {/* 디자인 기법 이름("얼굴 클로즈업")은 손님에게 뜻 없는 안쪽 말이라 보이지 않음 (2026-12-07 대표 "이건 뭐야") */}
           {/*
             수정 = 문구 수정 · 디테일 수정 둘만 (2026-12-02 대표, 이름은 대표 선택 — 예전 "글자 고치기 · 말로 고치기" "누끼 · 위치 옮기기 · 지우기 · 크기 변경 · 사진 추가 다 빼"):
             둘 다 그 시안을 고쳐 그린다(revise — 같은 사진 · 색 · 짜임, 글자 검사 다시) · 1회 사용
