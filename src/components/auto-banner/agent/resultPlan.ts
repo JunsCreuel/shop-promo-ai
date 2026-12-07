@@ -15,8 +15,24 @@ export const LINE_MAX = 40;
 export const LINES_MAX = 18;
 
 export type LineChange = { from: string; to: string };
-export type ResultRaw = { kind: string; reply: string; changes: { from: string; to: string }[]; add: string[]; instruction: string; size: string };
-export type ResultPlan = { kind: ResultKind; reply: string; changes: LineChange[]; add: string[]; instruction: string; size: string };
+/**
+ * 글씨 크기를 바꿀 글과 그림 속 자리 (2026-12-07 대표 "폰트 크기를 정해서 몇 폰트를 쓰면 화면에 이 정도로 적용된다를 미리보기로"):
+ * text = 지금 시안 줄 그대로, box = [x, y, w, h] (그림 너비 · 높이에 대한 0~100 비율)
+ */
+export type SizeTarget = { text: string; box: [number, number, number, number] };
+export type ResultRaw = { kind: string; reply: string; changes: { from: string; to: string }[]; add: string[]; instruction: string; size: string; target?: { text: string; x: number; y: number; w: number; h: number } };
+export type ResultPlan = { kind: ResultKind; reply: string; changes: LineChange[]; add: string[]; instruction: string; size: string; target?: SizeTarget };
+
+/** 크기 바꿀 글 검사: 시안 줄에 있는 글 · 그림 안 상자만 */
+export function checkTarget(t: ResultRaw["target"], lines: readonly string[]): SizeTarget | undefined {
+  if (!t) return undefined;
+  const text = norm(t.text);
+  if (!text || !lines.some((l) => norm(l).includes(text) || text.includes(norm(l)))) return undefined;
+  const c = (n: number) => Math.max(0, Math.min(100, Number.isFinite(n) ? n : 0));
+  const box: SizeTarget["box"] = [c(t.x), c(t.y), c(t.w), c(t.h)];
+  if (box[2] < 1 || box[3] < 0.5 || box[0] + box[2] > 101 || box[1] + box[3] > 101) return undefined;
+  return { text, box };
+}
 
 const norm = (s: string) => s.replace(/\s+/g, " ").trim();
 
@@ -58,7 +74,10 @@ export function checkResultPlan(raw: ResultRaw, q: { text: string; lines: readon
   if (kind === "edit" && !changes.length && !add.length && !instruction) kind = "chat";
   if (kind === "size" && !size) kind = "chat";
   const reply = checkReply(raw.reply, [...q.owners, ...lines], q.facts);
-  if (kind === "edit") return { kind, reply, changes, add, instruction, size: "" };
+  if (kind === "edit") {
+    const target = checkTarget(raw.target, lines);
+    return { kind, reply, changes, add, instruction, size: "", ...(target ? { target } : {}) };
+  }
   // 다시 · 더 만들 때 원하는 디자인을 말했으면 그것도 (2026-12-04 대표 "요청한 디자인이 출력되게")
   return { kind, reply, changes: [], add: [], instruction: kind === "redo" || kind === "more" ? instruction : "", size: kind === "size" ? size : "" };
 }

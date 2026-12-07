@@ -19,7 +19,7 @@ const str = { type: "string" } as const;
 const SCHEMA = {
   type: "object",
   additionalProperties: false,
-  required: ["kind", "reply", "changes", "add", "instruction", "size", "tastes"],
+  required: ["kind", "reply", "changes", "add", "instruction", "size", "tastes", "target"],
   properties: {
     kind: { type: "string", enum: [...RESULT_KINDS], description: "edit = 이 시안을 고쳐 달라 / more = 다른 디자인 시안을 더 / redo = 같은 내용으로 처음부터 다시 / size = 같은 디자인을 다른 크기로 / print = 인쇄용 고화질 파일로 / question = PROMO 서비스 질문 / chat = 인사 · 그 밖의 말" },
     reply: { type: "string", description: "사장님에게 할 짧은 답 (해요체 1~2문장)" },
@@ -27,6 +27,7 @@ const SCHEMA = {
     add: { type: "array", description: "edit: 새로 넣을 글 (사장님 글에 적힌 말 그대로, 한 줄 40자 안)", items: str },
     instruction: { type: "string", description: "edit · redo · more: 색 · 배경 · 글씨 · 배치 · 느낌 같은 디자인 요청 (짧은 한국어). 글자를 바꾸거나 더하는 말은 넣지 않음. 없으면 빈 글" },
     size: { type: "string", description: "size: <sizes> 의 id 하나 (예: 1:1). 아니면 빈 글" },
+    target: { type: "object", additionalProperties: false, required: ["text", "x", "y", "w", "h"], description: "edit 에서 글씨 크기를 바꾸는 부탁이면 그 글(<lines> 의 줄 그대로)과 그림에서 그 글이 차지하는 상자 (x · y = 왼쪽 위, w · h = 너비 · 높이, 모두 그림 너비 · 높이에 대한 0~100). 아니면 text 빈 글 · 숫자 0", properties: { text: str, x: { type: "number" }, y: { type: "number" }, w: { type: "number" }, h: { type: "number" } } },
     tastes: { type: "array", description: "사장님 글에 드러난 디자인 취향 (<tastes> 의 id). 없으면 빈 배열", items: { type: "string", enum: TASTE_IDS } },
   },
 } as const;
@@ -39,6 +40,7 @@ const rawSchema = z.object({
   instruction: z.string().max(400),
   size: z.string().max(10),
   tastes: z.array(z.string().max(30)).max(40),
+  target: z.object({ text: z.string().max(80), x: z.number(), y: z.number(), w: z.number(), h: z.number() }).optional(),
 });
 
 const SYSTEM = `당신은 PROMO 에서 사장님의 홍보물 시안을 함께 고치는 담당자입니다. 사장님은 시안 하나(<design>, 그 글자 줄 = <lines>)를 보고 있고, 사장님 글은 그 시안에 대한 말입니다.
@@ -56,6 +58,8 @@ const SYSTEM = `당신은 PROMO 에서 사장님의 홍보물 시안을 함께 �
 # 어느 것을 고칠지 (그림이 있을 때)
 - 사장님이 보는 시안 그림이 함께 옵니다. 고칠 대상(가게 이름 · 가격 · 제목 · 사진 속 물건 등)이 그림에 두 군데 이상 있는데 사장님이 어느 쪽인지 말하지 않았으면 고치지 말고 kind = chat 으로 한 번만 묻습니다. reply 는 "위쪽 가게 이름과 아래쪽 가게 이름 중 어느 쪽을 키우길 원하시나요?"처럼 그림에서 본 자리 이름(위쪽 · 아래쪽 · 왼쪽 위 · 오른쪽 위 · 가운데)을 넣어 묻습니다. 둘 다 바꾸라는 뜻이 분명하면 묻지 않습니다.
 - <talk> 마지막에 PROMO 가 그렇게 물었고 사장님이 답했으면 처음 부탁과 합쳐 edit 로 고릅니다.
+- 가게 이름 · 로고를 키우거나 바꾸는 부탁인데 사장님이 한글 · 영문 표기를 말하지 않았으면 (자리를 물은 뒤에) 한 번 묻습니다: "가게 이름은 한글과 영문 중 어떤 표기로 제작을 원하시나요?" 영문이라고 하면 철자를 묻고 ("영문 표기는 어떻게 표기하길 원하시나요?"), 사장님이 적은 영문 그대로 changes 로 바꿉니다. 영문을 지어 쓰지 않습니다. 한글이면 글자는 그대로 둡니다.
+- 글씨 크기를 바꾸는 부탁이면 target 에 그 글과 그림 속 상자를 적습니다 (화면이 글자 크기를 고르게 하고 미리 보여 줍니다). 이때 instruction 에 크기 숫자를 쓰지 않습니다.
 - instruction 에는 고칠 것의 자리를 그림에서 본 대로 적습니다 (예: "오른쪽 위 가게 이름을 두 배 크게, 아래쪽 작은 가게 이름은 그대로").
 
 # 글자 규칙

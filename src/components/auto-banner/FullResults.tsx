@@ -27,7 +27,7 @@ import { nextOffer } from "./agent/nextOffer";
 import { forgetTaste } from "@/components/profile/TasteList";
 import { isTasteLook } from "@/lib/taste/tasteLooks";
 import { tasteLabel, type ShopTaste, type TasteId } from "@/lib/taste/tastes";
-import { actionable, nextLines, planReply, type ResultKind, type ResultPlan } from "./agent/resultPlan";
+import { actionable, nextLines, planReply, type ResultKind, type ResultPlan, type SizeTarget } from "./agent/resultPlan";
 import { ResultSteps } from "./ResultSteps";
 import { NO_PICK, canBeBg, keepDone, mergePair, tasteOf, toggleRole, type MergePick, type MergeRole } from "./mergePick";
 
@@ -361,7 +361,8 @@ export function FullResults({ job, saved, unlimited = false, talkHost = null, on
   const pair = mergePair(mix);
   const [mergeMsg, setMergeMsg] = useState<string | null>(null);
   // 칩은 쓸 곳이 있을 때만: 완성 시안이 둘 이상(합치기)이거나, 하나라도 있고 "다른 시안"이 남았을 때(따라 그리기)
-  const chipsOn = done.length >= 2 || (done.length >= 1 && waiting > 0);
+  // 합치기 칩은 손님에게 숨김 (2026-12-07 대표 "이 문구로 칩도 뭔지 모르겠어" → 숨김 선택) — 관리자만, 코드는 남김
+  const chipsOn = unlimited && (done.length >= 2 || (done.length >= 1 && waiting > 0));
   function choose(role: MergeRole, i: number) {
     setMergeMsg(null);
     setMix(toggleRole(mix, role, i));
@@ -533,8 +534,8 @@ export function FullResults({ job, saved, unlimited = false, talkHost = null, on
       .catch(() => null);
   }
   /** 카드의 버튼: 이미 있는 그리기를 그대로 부른다 (비용 · 차감은 같은 버튼과 같음) */
-  function runPlan(e: ChatEntry) {
-    const p = e.plan;
+  function runPlan(e: ChatEntry, sized?: string) {
+    const p = e.plan && sized ? { ...e.plan, instruction: `${e.plan.instruction} ${sized}`.trim().slice(0, 200) } : e.plan;
     const s = slotsRef.current[e.slot];
     if (!p || !s || s.status === "loading") return;
     setChat((v) => v.map((x) => (x === e ? { ...x, done: true } : x)));
@@ -679,7 +680,7 @@ export function FullResults({ job, saved, unlimited = false, talkHost = null, on
                   </button>
                 </p>
               ))}
-              {k === chat.length - 1 && e.plan && !e.done && <PlanCard plan={e.plan} label={planLabel(e.plan)} locked={planLocked(e.plan)} buy={trial} disabled={busy || asking || working !== null} onRun={() => runPlan(e)} />}
+              {k === chat.length - 1 && e.plan && !e.done && <PlanCard plan={e.plan} image={slots[e.slot]?.image ?? undefined} label={planLabel(e.plan)} locked={planLocked(e.plan)} buy={trial} disabled={busy || asking || working !== null} onRun={(sized) => runPlan(e, sized)} />}
             </li>
           ))}
         </ul>
@@ -1019,7 +1020,11 @@ function OfferBar({ ask, label, locked, onRun, onSkip }: { ask: string; label: s
 }
 
 /** 디테일 수정 대화의 할 일 카드: 바꿀 줄 · 더할 줄 · 모양 지시를 보이고 버튼 하나 (주황은 다운로드라 검정) */
-function PlanCard({ plan, label, locked, buy, disabled, onRun }: { plan: ResultPlan; label: string; locked: string | null; /** 잠긴 까닭이 무료 체험이면 요금제로 */ buy: boolean; disabled: boolean; onRun: () => void }) {
+function PlanCard({ plan, image, label, locked, buy, disabled, onRun }: { plan: ResultPlan; image?: string; label: string; locked: string | null; /** 잠긴 까닭이 무료 체험이면 요금제로 */ buy: boolean; disabled: boolean; onRun: (sized?: string) => void }) {
+  const [px, setPx] = useState<number | null>(null);
+  const [nat, setNat] = useState<{ w: number; h: number } | null>(null);
+  const sizing = plan.target && image ? plan.target : null;
+  const sized = sizing && nat && px ? sizeLine(sizing, nat, px) : undefined;
   const rows = plan.kind === "edit" ? [...plan.changes.map((c) => (c.to ? `${c.from} → ${c.to}` : `${c.from} 빼기`)), ...plan.add.map((a) => `+ ${a}`), ...(plan.instruction ? [plan.instruction] : [])] : plan.instruction ? [plan.instruction] : [];
   return (
     <div className="space-y-3 rounded-card border border-line bg-white p-3">
@@ -1032,6 +1037,7 @@ function PlanCard({ plan, label, locked, buy, disabled, onRun }: { plan: ResultP
           ))}
         </ul>
       )}
+      {sizing && image && <SizePreview target={sizing} image={image} nat={nat} onNat={setNat} px={px} onPx={setPx} />}
       {locked && buy ? (
         <Link href="/pricing" className="press inline-flex h-12 w-full items-center justify-center break-keep rounded-btn border border-line bg-white px-4 text-center text-base font-semibold text-ink hover:bg-subtle">
           {locked}
@@ -1039,10 +1045,57 @@ function PlanCard({ plan, label, locked, buy, disabled, onRun }: { plan: ResultP
       ) : locked ? (
         <p className="text-sm text-muted">{locked}</p>
       ) : (
-        <button type="button" onClick={onRun} disabled={disabled} className="press h-12 w-full rounded-btn bg-ink text-base font-semibold text-white disabled:bg-line">
+        <button type="button" onClick={() => onRun(sized)} disabled={disabled || Boolean(sizing && !px)} className="press h-12 w-full rounded-btn bg-ink text-base font-semibold text-white disabled:bg-line">
           {label}
         </button>
       )}
+    </div>
+  );
+}
+
+/** 지금 글자 높이 (상자 높이의 약 80%) — 그림 픽셀 */
+const nowPx = (t: SizeTarget, nat: { w: number; h: number }) => Math.max(8, Math.round((t.box[3] / 100) * nat.h * 0.8));
+/** 고를 글자 크기 (그림 픽셀): 지금 크기 언저리에서 6개 */
+export function sizeSteps(now: number): number[] {
+  const all = [16, 20, 24, 28, 32, 40, 48, 56, 64, 72, 80, 96, 112, 128, 160, 200, 240];
+  return all.filter((n) => n >= now * 0.6 && n <= now * 3.2 && Math.abs(n - now) > now * 0.08).slice(0, 6);
+}
+/** 다시 그리는 지시에 붙일 말 (그림 픽셀 기준) */
+function sizeLine(t: SizeTarget, nat: { w: number; h: number }, px: number): string {
+  return `"${t.text}" 글자 높이를 약 ${px}px로 (포스터 ${nat.w}×${nat.h}px 기준, 지금 약 ${nowPx(t, nat)}px)`;
+}
+
+/**
+ * 글자 크기 미리보기 (2026-12-07 대표 "몇 폰트를 썼을 때 화면에 이 정도로 적용될 것이다를 미리보기로"): 지금 시안 위에 고른 크기의 글자를 점선 상자로 겹쳐 보인다.
+ * 그림 AI 가 다시 그리므로 실제 결과는 이 크기 언저리 — 미리보기는 코드로만 그려 비용 없음
+ */
+function SizePreview({ target, image, nat, onNat, px, onPx }: { target: SizeTarget; image: string; nat: { w: number; h: number } | null; onNat: (n: { w: number; h: number }) => void; px: number | null; onPx: (n: number) => void }) {
+  const [shown, setShown] = useState(0);
+  const now = nat ? nowPx(target, nat) : 0;
+  const [x, y, w, h] = target.box;
+  const scale = nat && shown ? shown / nat.w : 0;
+  return (
+    <div className="space-y-2">
+      <div className="relative mx-auto w-full max-w-[280px] overflow-hidden rounded-print">
+        {/* eslint-disable-next-line @next/next/no-img-element -- 지금 시안 (저장된 그림 주소) */}
+        <img src={image} alt="지금 시안" className="block w-full" onLoad={(e) => { const i = e.currentTarget; onNat({ w: i.naturalWidth, h: i.naturalHeight }); setShown(i.clientWidth); }} />
+        <span className="absolute border border-dashed border-white/80" style={{ left: `${x}%`, top: `${y}%`, width: `${w}%`, height: `${h}%` }} aria-hidden />
+        {px && scale > 0 && (
+          <span className="absolute -translate-x-1/2 -translate-y-1/2 whitespace-nowrap rounded-sm bg-black/35 px-1 font-extrabold leading-none text-white outline-dashed outline-1 outline-brand-500" style={{ left: `${x + w / 2}%`, top: `${y + h / 2}%`, fontSize: `${px * scale}px` }}>
+            {target.text}
+          </span>
+        )}
+      </div>
+      {nat && (
+        <div className="flex flex-wrap gap-2" role="group" aria-label="글자 크기">
+          {sizeSteps(now).map((n) => (
+            <button key={n} type="button" onClick={() => onPx(n)} aria-pressed={px === n} className={`press h-9 rounded-full border px-3 text-sm font-semibold ${px === n ? "border-brand-500 bg-brand-50 text-ink" : "border-line bg-white text-body"}`}>
+              {n}px
+            </button>
+          ))}
+        </div>
+      )}
+      {nat && <p className="text-xs text-muted tabular-nums">지금 약 {now}px</p>}
     </div>
   );
 }

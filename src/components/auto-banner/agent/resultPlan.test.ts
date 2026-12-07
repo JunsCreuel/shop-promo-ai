@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { serviceFacts } from "./agentTalk";
-import { checkResultPlan, nextLines, planReply, type ResultRaw } from "./resultPlan";
+import { checkResultPlan, checkTarget, nextLines, planReply, type ResultRaw } from "./resultPlan";
 
 const facts = serviceFacts();
 const lines = ["온기국밥", "신메뉴 순대국밥", "순대국밥 9,000원", "12월 1일 출시"];
@@ -44,5 +44,17 @@ describe("checkResultPlan — 결과 뒤 대화 검사 (2026-12-03)", () => {
   it("답이 비면 할 일에 맞는 우리 말", () => {
     expect(planReply({ kind: "more", reply: "", changes: [], add: [], instruction: "", size: "" })).toBe("다른 디자인으로 더 만들게요.");
     expect(planReply({ kind: "size", reply: "", changes: [], add: [], instruction: "", size: "1:1" }, "인스타 피드 1:1")).toBe("인스타 피드 1:1 크기로 다시 그릴게요.");
+  });
+});
+
+describe("checkTarget (2026-12-07 글자 크기 미리보기)", () => {
+  const lines = ["예뻐졌다 웰니스스튜디오", "65,000원"];
+  it("시안 줄에 있는 글 · 그림 안 상자만", () => {
+    expect(checkTarget({ text: "예뻐졌다 웰니스스튜디오", x: 60, y: 2, w: 35, h: 8 }, lines)).toEqual({ text: "예뻐졌다 웰니스스튜디오", box: [60, 2, 35, 8] });
+  });
+  it("없는 글 · 빈 상자 · 그림 밖 상자는 버림", () => {
+    expect(checkTarget({ text: "다른 가게", x: 1, y: 1, w: 10, h: 5 }, lines)).toBeUndefined();
+    expect(checkTarget({ text: "", x: 0, y: 0, w: 0, h: 0 }, lines)).toBeUndefined();
+    expect(checkTarget({ text: "65,000원", x: 90, y: 10, w: 30, h: 5 }, lines)).toBeUndefined();
   });
 });
