@@ -9,7 +9,7 @@ import { pingFunnel } from "@/components/funnel/ping";
 import { useSaveFiles } from "@/components/ui/saveFiles";
 import { LOOK_INFO, type Contact, type CustomerLook, type GridCell } from "./fullEngine";
 import { loadDesign, saveDesign } from "./designsClient";
-import { firstShown, fullDesignPayload, fullJobFromDesign } from "./fullSave";
+import { firstShown, fullDesignPayload, fullJobFromDesign, type SlotPrev } from "./fullSave";
 import type { IndustryId } from "./brief";
 import { blobFrom, blobToDataUrl } from "@/lib/blobFrom";
 import { fullRenderBody } from "./fullBody";
@@ -85,6 +85,8 @@ export type FullJob = {
   edited?: (string | null)[];
   /** 칸마다 그 그림을 그린 글 (고쳐 그리기가 "무엇을 바꿀지" 알려고, P-018 C13) */
   drawn?: (string[] | null)[];
+  /** 칸마다 고치기 전 그림 · 그 글 ("이전 그림으로", 0원) */
+  prev?: (SlotPrev | null)[];
   /** 칸마다 다른 크기 결과 { 비율: 그림 주소 } (수정 화면 "이 크기로 다시 그리기", 서버가 원본 디자인에 남김) */
   sizes?: (Record<string, string> | null)[];
   /** 칸마다 두 시안을 합친 칸이면 { 배경 칸, 글자 칸 } (P-024). 합친 칸은 처음 칸들 뒤에 붙고 "2개 더"의 wait 칸과 상관없다 */
@@ -154,7 +156,7 @@ export function FullResults({ job, saved, unlimited = false, talkHost = null, on
       if (!images.some(Boolean)) return;
       const first = images.find(Boolean) as string;
       const thumb = await thumbOf(first).catch(() => undefined);
-      const res = await saveDesign(designId.current, fullDesignPayload({ ...job, wish: wish.current.text || undefined, looks: cur.map((x) => x.look), merged: cur.map((x) => x.merged ?? null), draft: text.current.draft, edits: edits.current, edited: editedRef.current, drawn: drawnTexts.current, sizes: sizesRef.current, shown: cur.filter((x) => x.status !== "wait" && !x.merged).length }, images, thumb));
+      const res = await saveDesign(designId.current, fullDesignPayload({ ...job, wish: wish.current.text || undefined, looks: cur.map((x) => x.look), merged: cur.map((x) => x.merged ?? null), draft: text.current.draft, edits: edits.current, edited: editedRef.current, drawn: drawnTexts.current, prev: prevs.current, sizes: sizesRef.current, shown: cur.filter((x) => x.status !== "wait" && !x.merged).length }, images, thumb));
       if (!res) return;
       designId.current = res.id;
       rememberShop();
@@ -184,6 +186,18 @@ export function FullResults({ job, saved, unlimited = false, talkHost = null, on
   const edits = useRef<(string | null)[]>(job.edits ? [...job.edits] : []);
   // 칸마다 그린 글 (P-018 C13 고쳐 그리기)
   const drawnTexts = useRef<(string[] | null)[]>(job.drawn ? [...job.drawn] : []);
+  // 칸마다 고치기 전 그림 (2026-12-07 대표 "되돌리기 만들기": 수정 반영이 그림을 덮어써 돌아갈 수 없었음). 한 단계만, 되돌리면 지금 그림과 자리를 바꿈
+  const setDrawn = (i: number, v: string[] | null) => {
+    while (drawnTexts.current.length <= i) drawnTexts.current.push(null);
+    drawnTexts.current[i] = v;
+  };
+  const prevs = useRef<(SlotPrev | null)[]>(job.prev ? [...job.prev] : []);
+  const [prevOn, setPrevOn] = useState<boolean[]>(() => (job.prev ?? []).map(Boolean));
+  const setPrev = (i: number, v: SlotPrev | null) => {
+    while (prevs.current.length <= i) prevs.current.push(null);
+    prevs.current[i] = v;
+    setPrevOn(prevs.current.map(Boolean));
+  };
   // 고친 모습 (수정 화면 [완료]). 화면에 보이는 그림 = 고친 모습이 있으면 그것, 없으면 처음 그림 (P-016 구조 4 · 2-2 안 A)
   const [edited, setEditedState] = useState<(string | null)[]>(() => [...(job.edited ?? [])]);
   const editedRef = useRef(edited);
@@ -251,6 +265,9 @@ export function FullResults({ job, saved, unlimited = false, talkHost = null, on
   async function draw(i: number, look: CustomerLook, first = false, useTicket = true, pay = false, revise?: { texts: string[]; next?: string[]; instruction?: string; swaps?: { old: string; now: string }[] }, prefer?: { designId: string; slot: number; aspects: ("bg" | "color")[] }) {
     // 칸 상태만 바꾸고 합친 칸 표시는 그대로 둔다
     const put = (next: Omit<Slot, "merged">) => setSlots((s) => s.map((x, j) => (j === i ? { ...next, ...(x.merged ? { merged: x.merged } : {}) } : x)));
+    // 고쳐 그리기 전 그림 (저장된 것만 — 되돌리기용)
+    const was = slotsRef.current[i];
+    const old = revise && designId.current && was?.status === "done" && was.image?.startsWith(`/api/designs/${designId.current}/asset/`) ? { image: was.image, drawn: drawnTexts.current[i] ?? null } : null;
     if (!first) put({ look, status: "loading" });
     try {
       const { draft, once } = text.current;
@@ -298,6 +315,8 @@ export function FullResults({ job, saved, unlimited = false, talkHost = null, on
         return;
       }
       put({ look, status: "done", image: data.image });
+      // 고친 그림이면 고치기 전 그림을 남기고, 새로 그린 그림이면 예전 되돌리기는 버린다
+      if (!first) setPrev(i, old);
       while (drawnTexts.current.length <= i) drawnTexts.current.push(null);
       drawnTexts.current[i] = Array.isArray(nextCore.texts) ? (nextCore.texts as string[]) : null;
       if (!first && edits.current[i]) edits.current[i] = null;
@@ -415,6 +434,17 @@ export function FullResults({ job, saved, unlimited = false, talkHost = null, on
     const res = await fetch(`/api/designs/${designId.current}/edited`, { method: "PUT", headers: { "content-type": "application/json" }, body: JSON.stringify({ slot: i, clear: true }) }).catch(() => null);
     if (!res?.ok) return setEditMsg("되돌리지 못했어요. 다시 눌러 주세요.");
     setEdited(i, null);
+  }
+
+  /** 이전 그림으로 (0원): 지금 그림과 고치기 전 그림의 자리를 바꾼다 — 다시 누르면 고친 그림으로 */
+  function restorePrev(i: number) {
+    const p = prevs.current[i];
+    const s = slotsRef.current[i];
+    if (!p || !s || s.status !== "done" || !s.image) return;
+    setPrev(i, { image: s.image, drawn: drawnTexts.current[i] ?? null });
+    setDrawn(i, p.drawn);
+    setSlots((all) => all.map((x, j) => (j === i ? { ...x, image: p.image } : x)));
+    persist();
   }
 
   function countView(i: number) {
@@ -958,6 +988,11 @@ export function FullResults({ job, saved, unlimited = false, talkHost = null, on
           {ready && view !== null && edited[view] && (
             <button type="button" onClick={() => void restoreFirst(view)} className="press -ml-1 inline-flex min-h-11 items-center rounded-btn px-1 text-left text-sm font-semibold text-body hover:text-ink">
               처음 그림으로
+            </button>
+          )}
+          {ready && view !== null && prevOn[view] && slots[view]?.status === "done" && !edited[view] && (
+            <button type="button" onClick={() => restorePrev(view)} disabled={working !== null} className="press -ml-1 inline-flex min-h-11 items-center rounded-btn px-1 text-left text-sm font-semibold text-body hover:text-ink disabled:text-muted">
+              이전 그림으로
             </button>
           )}
           {redo}

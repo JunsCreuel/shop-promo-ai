@@ -27,6 +27,9 @@ export function firstShown(total: number): number {
 }
 const TICKET_RE = /^[A-Za-z0-9_-]{10,40}$/;
 
+/** 고치기 전 그림 (이 디자인 저장소 주소) · 그 그림을 그린 글 */
+export type SlotPrev = { image: string; drawn: string[] | null };
+
 type FullMeta = {
   v: 1;
   looks: CustomerLook[];
@@ -45,6 +48,8 @@ type FullMeta = {
   edited?: (string | null)[];
   /** 장마다 그 그림을 그린 글 (고쳐 그리기, P-018 C13) */
   drawn?: (string[] | null)[];
+  /** 장마다 고치기 전 그림 · 그 글 ("이전 그림으로", 2026-12-07 대표 — 수정이 덮어써 되돌릴 수 없던 것) */
+  prev?: (SlotPrev | null)[];
   /** 장마다 다른 크기 결과 { 비율: 그림 주소 } (수정 화면 "이 크기로 다시 그리기") */
   sizes?: (Record<string, string> | null)[];
   /** 장마다 두 시안을 합친 칸이면 { 배경 칸, 글자 칸 } (P-024). 합친 칸은 처음 칸들 뒤에 붙는다 */
@@ -82,7 +87,7 @@ export function fullTitle(job: Pick<FullJob, "draft" | "situation" | "shopName">
 
 export function fullDesignPayload(job: FullJob, images: (string | null)[], thumb?: string): SavePayload {
   const pages = images.map((src) => ({ background: "#ffffff", layers: src ? [imageLayer(src, job.aspect)] : [] }));
-  const meta: FullMeta = { v: 1, looks: job.looks, aspect: job.aspect, draft: job.draft, industry: job.industry, industryEn: job.industryEn, subject: job.subject, bigWord: job.bigWord, watermark: job.watermark, shopName: job.shopName, ...(job.focus ? { focus: job.focus } : {}), ...(job.wish ? { wish: job.wish } : {}), ...(job.items?.length ? { items: job.items } : {}), ...(job.contact && (job.contact.phone || job.contact.address) ? { contact: job.contact } : {}), ...(job.edits?.some(Boolean) ? { edits: job.edits.map((e) => e ?? null) } : {}), ...(job.edited?.some(Boolean) ? { edited: job.edited.map((e) => e ?? null) } : {}), ...(job.drawn?.some(Boolean) ? { drawn: job.drawn.map((t) => t ?? null) } : {}), ...(job.sizes?.some((x) => x && Object.keys(x).length) ? { sizes: job.sizes.map((x) => x ?? null) } : {}), ...(job.merged?.some(Boolean) ? { merged: job.merged.map((x) => x ?? null) } : {}), ...(job.shown !== undefined && job.shown < job.looks.length ? { shown: job.shown } : {}), ...(job.ticket && job.ticketUntil ? { ticket: job.ticket, ticketUntil: job.ticketUntil } : {}), ...(job.place ? { place: job.place } : {}), ...(job.situation ? { situation: job.situation } : {}) };
+  const meta: FullMeta = { v: 1, looks: job.looks, aspect: job.aspect, draft: job.draft, industry: job.industry, industryEn: job.industryEn, subject: job.subject, bigWord: job.bigWord, watermark: job.watermark, shopName: job.shopName, ...(job.focus ? { focus: job.focus } : {}), ...(job.wish ? { wish: job.wish } : {}), ...(job.items?.length ? { items: job.items } : {}), ...(job.contact && (job.contact.phone || job.contact.address) ? { contact: job.contact } : {}), ...(job.edits?.some(Boolean) ? { edits: job.edits.map((e) => e ?? null) } : {}), ...(job.edited?.some(Boolean) ? { edited: job.edited.map((e) => e ?? null) } : {}), ...(job.drawn?.some(Boolean) ? { drawn: job.drawn.map((t) => t ?? null) } : {}), ...(job.prev?.some(Boolean) ? { prev: job.prev.map((p) => p ?? null) } : {}), ...(job.sizes?.some((x) => x && Object.keys(x).length) ? { sizes: job.sizes.map((x) => x ?? null) } : {}), ...(job.merged?.some(Boolean) ? { merged: job.merged.map((x) => x ?? null) } : {}), ...(job.shown !== undefined && job.shown < job.looks.length ? { shown: job.shown } : {}), ...(job.ticket && job.ticketUntil ? { ticket: job.ticket, ticketUntil: job.ticketUntil } : {}), ...(job.place ? { place: job.place } : {}), ...(job.situation ? { situation: job.situation } : {}) };
   return { title: fullTitle(job), sizeId: job.sizeId, style: "", mode: FULL_MODE, background: "#ffffff", layers: pages[0]?.layers ?? [], pages, meta: { full: meta }, ...(thumb ? { thumb } : {}) };
 }
 
@@ -135,6 +140,8 @@ export function fullJobFromDesign(d: SavedDesign, now = Date.now()): { job: Omit
       sizes: Array.isArray(m.sizes) ? m.sizes.map((x) => (x && typeof x === "object" ? Object.fromEntries(Object.entries(x as Record<string, unknown>).filter(([a, u]) => /^\d{1,2}:\d{1,2}$/.test(a) && typeof u === "string" && u.startsWith(`/api/designs/${d.id}/asset/`)) as [string, string][]) : null)) : [],
       // 합친 칸: 이 디자인 안의 서로 다른 두 칸만
       merged: Array.isArray(m.merged) ? m.merged.map((x) => (x && typeof x === "object" && Number.isInteger(x.bg) && Number.isInteger(x.text) && x.bg !== x.text && [x.bg, x.text].every((n) => n >= 0 && n < saved.length) ? { bg: x.bg, text: x.text } : null)) : [],
+      // 이전 그림: 이 디자인 저장소 주소만
+      prev: Array.isArray(m.prev) ? m.prev.map((p) => (p && typeof p === "object" && typeof p.image === "string" && p.image.startsWith(`/api/designs/${d.id}/asset/`) ? { image: p.image, drawn: Array.isArray(p.drawn) && p.drawn.every((x) => typeof x === "string") ? p.drawn.slice(0, 18).map((x) => x.slice(0, 40)) : null } : null)) : [],
       drawn: Array.isArray(m.drawn) ? m.drawn.map((t) => (Array.isArray(t) && t.length && t.every((x) => typeof x === "string") ? (t as string[]).slice(0, 18).map((x) => x.slice(0, 40)) : null)) : [],
     },
     saved,
