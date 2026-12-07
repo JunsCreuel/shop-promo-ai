@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { askOf, chatTurns, currentTurn, exampleRows, guessSituation, situationChips, startExamples, type ChatState } from "./chatFlow";
+import { askOf, chatTurns, currentTurn, exampleRows, guessSituation, situationChips, startExamples, refusesSituation, type ChatState } from "./chatFlow";
 import { fillOf, menuExample, untouchedWord } from "../situationExamples";
 
 const base: ChatState = { personal: false, brief: { industry: "", situation: "", content: "", extra: {} }, name: "", photoCount: 0, skipped: new Set() };
@@ -127,5 +127,18 @@ describe("할인 짐작 (P-029 A 후속)", () => {
   it("글에 할인이 없으면 PT 할인을 골라 두지 않는다", () => {
     expect(guessSituation("fitness", "신규 등록하면 PT 2회 무료")).not.toBe("fitness-pt");
     expect(guessSituation("fitness", "PT 10회 30% 할인")).toBe("fitness-pt");
+  });
+});
+
+describe("글과 맞지 않는 홍보는 받지 않는다 (2026-12-07 에스테틱 '두피관리 할인 안내 … 연말 할인 50%')", () => {
+  const said = "두피관리 할인 안내. 기존가 13만원, 연말 할인 이벤트로 50% 할인해 65,000원";
+  it("첫 방문 말이 없으면 첫 방문 할인이 아니고, 할인 글은 정보 안내가 아니다", () => {
+    expect(refusesSituation("skin-welcome", said)).toBe(true);
+    expect(refusesSituation("skin-tip", said)).toBe(true);
+    expect(refusesSituation("skin-welcome", "첫 방문 고객 30% 할인")).toBe(false);
+    expect(refusesSituation("cafe-tip", "원두 보관법: 밀폐 용기에")).toBe(false);
+  });
+  it("연말 할인은 시즌 관리로 짐작한다", () => {
+    expect(guessSituation("skin", said)).toBe("skin-season");
   });
 });

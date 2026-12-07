@@ -216,15 +216,24 @@ const GUESS: readonly [key: string, re: RegExp][] = [
   ["price", /가격표|메뉴판|가격 안내/],
   ["sale", /할인|1\+1|%|세일|반값/],
   ["limited", /한정/],
-  ["season", /한정|시즌|겨울|여름/],
+  ["season", /한정|시즌|겨울|여름|연말|연초|크리스마스|새해/],
   ["new", /신메뉴|새로 나왔|출시|새 메뉴|시즌 음료/],
   ["class", /수업|클래스|반 열|반을 열/],
   ["goods", /원두|판매/],
 ];
+/**
+ * 손님 글과 맞지 않는 홍보 (2026-12-07 대표 에스테틱 "두피관리 할인 안내 … 연말 할인 50%": 글 AI 가 "정보 안내" · "첫 방문 할인"을 골라
+ * 머리글 "정보 안내" · 문구 "첫 방문 50% 할인"이 나옴). 첫 방문 = 첫 방문이라는 말이 있을 때만, 정보 안내 = 할인 글이 아닐 때만
+ */
+export function refusesSituation(id: string, text: string): boolean {
+  if (id.endsWith("-welcome")) return !/첫\s*방문|처음|신규|첫\s*이용|첫\s*고객/.test(text);
+  if (id.endsWith("-tip")) return /할인|%|세일|1\+1|반값/.test(text);
+  return false;
+}
 export function guessSituation(industry: IndustryId | "", text: string): string | null {
   if (!industry || !text.trim()) return null;
   const ids = new Set(situationsFor(industry).map((s) => s.id));
   // 글에 할인이 없으면 할인 상황은 골라 두지 않는다 (P-029 A 후속 — 지어낸 할인)
-  for (const [key, re] of GUESS) if (re.test(text) && ids.has(`${industry}-${key}`) && !fakesDiscount(`${industry}-${key}`, text)) return `${industry}-${key}`;
+  for (const [key, re] of GUESS) if (re.test(text) && ids.has(`${industry}-${key}`) && !fakesDiscount(`${industry}-${key}`, text) && !refusesSituation(`${industry}-${key}`, text)) return `${industry}-${key}`;
   return null;
 }

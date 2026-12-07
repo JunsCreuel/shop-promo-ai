@@ -66,6 +66,7 @@ export function PhotoFirst({ job, withPhotos = true, onDone, onPhotoState, submi
   const photos = state.status === "done" ? state.photos : [];
   const chosen = picked !== null ? (photos[picked] ?? null) : null;
   const set = (k: keyof typeof draft, v: string) => setDraft((d) => ({ ...d, [k]: v }));
+  const [priceShown] = useState(() => /\d[\d,]*\s*(?:만\s*)?원/.test(`${job.draft.headline}\n${job.draft.points}`));
 
   function finish(withPhoto: boolean) {
     const lines = new Set(draft.points.split("\n").map((l) => l.trim()));
@@ -136,9 +137,12 @@ export function PhotoFirst({ job, withPhotos = true, onDone, onPhotoState, submi
         <Field label="특징 (줄마다 하나)">
           <textarea className={AREA} rows={pointRows} value={draft.points} maxLength={pointRows * 40} onChange={(e) => set("points", e.target.value.split("\n").slice(0, pointRows).join("\n"))} aria-label="특징" />
         </Field>
-        <Field label="가격">
-          <input className={INPUT} value={draft.price} maxLength={14} onChange={(e) => set("price", e.target.value)} aria-label="가격" />
-        </Field>
+        {/* 금액이 이미 제목 · 특징에 있으면 빈 가격 칸은 숨긴다 (2026-12-07 대표 "이미 가격을 적었는데 밑에 가격 칸은 뭘 적으라는 건가") */}
+        {(draft.price || !priceShown) && (
+          <Field label="가격">
+            <input className={INPUT} value={draft.price} maxLength={14} onChange={(e) => set("price", e.target.value)} aria-label="가격" />
+          </Field>
+        )}
       </div>
       <button type="button" disabled={!draft.headline.trim()} onClick={() => finish(true)} className="press h-12 w-full rounded-btn bg-brand-700 text-base font-semibold text-white hover:bg-brand-800 disabled:opacity-50">
         {submitLabel}

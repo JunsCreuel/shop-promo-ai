@@ -740,7 +740,7 @@ export function FullResults({ job, saved, unlimited = false, talkHost = null, on
               // eslint-disable-next-line @next/next/no-img-element -- 서버가 준 그림 (data URL), 고른 시안 크게
               <img src={(view !== null ? edited[view] : null) ?? sel.image ?? ""} alt={`${LOOK_INFO[sel.look].name} 디자인 크게 보기`} className="block w-full rounded-print bg-white shadow-object" />
             ) : sel.status === "loading" ? (
-              <span className={`flex w-full ${boxClass} animate-pulse items-center justify-center rounded-print bg-white text-sm text-muted shadow-object`}>{sel.merged ? "두 시안 합치는 중…" : `${LOOK_INFO[sel.look].name} 작업 중…`}</span>
+              <span className={`flex w-full ${boxClass} animate-pulse items-center justify-center rounded-print bg-white text-sm text-muted shadow-object`}>{sel.merged ? "PROMO가 두 시안 합치는 중…" : "PROMO가 제작 중…"}</span>
             ) : (
               <span className={`flex w-full ${boxClass} flex-col items-center justify-center gap-3 rounded-print bg-white px-6 text-center text-sm text-muted shadow-object`}>
                 {sel.message}
@@ -783,17 +783,16 @@ export function FullResults({ job, saved, unlimited = false, talkHost = null, on
                 {/* 시안 디자인 병합 칩 (P-024): 배경 · 글자를 서로 다른 시안에서 하나씩. 배경은 사진 디자인 시안만 */}
                 {chipsOn && s.status === "done" && (
                   <div className="flex flex-col gap-1.5">
+                    {/* 배경을 못 쓰는 시안은 칩을 비워 둔다 (2026-12-07 대표 "배경은 사진만 · 문구 적용, 소비자 입장에서 뭘 말하는지 모르겠어") */}
                     {canBeBg(s.look) ? (
-                      <MixChip on={mix.bg === i} onClick={() => choose("bg", i)} label={`${LOOK_INFO[s.look].name} 배경 적용`}>
-                        배경 적용
+                      <MixChip on={mix.bg === i} onClick={() => choose("bg", i)} label={`${LOOK_INFO[s.look].name} 시안의 배경으로 합치기`}>
+                        이 배경으로
                       </MixChip>
                     ) : (
-                      <MixChip on={false} disabled label={`${LOOK_INFO[s.look].name} 배경은 사진 시안만`}>
-                        배경은 사진만
-                      </MixChip>
+                      <span className="block h-9" aria-hidden />
                     )}
-                    <MixChip on={mix.text === i} onClick={() => choose("text", i)} label={`${LOOK_INFO[s.look].name} 문구 적용`}>
-                      문구 적용
+                    <MixChip on={mix.text === i} onClick={() => choose("text", i)} label={`${LOOK_INFO[s.look].name} 시안의 문구로 합치기`}>
+                      이 문구로
                     </MixChip>
                   </div>
                 )}
@@ -917,7 +916,7 @@ export function FullResults({ job, saved, unlimited = false, talkHost = null, on
             </div>
           )}
           {!talkHost && thread}
-          {working && <p className="text-sm text-muted">{`${working} 작업 중…`}</p>}
+          {working && <p className="text-sm text-muted">PROMO가 제작 중…</p>}
           {editMsg && (
             <p className="text-sm text-danger" role="alert">
               {editMsg}

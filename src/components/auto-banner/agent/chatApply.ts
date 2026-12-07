@@ -7,7 +7,7 @@ import { isRequest, type Understood } from "./understandCheck";
 import type { Contact } from "../fullEngine";
 import { isWebGoods, webGuess, webItemGuess } from "./webFlow";
 import { wantsAuto } from "./autoFill";
-import { guessSituation } from "./chatFlow";
+import { guessSituation, refusesSituation } from "./chatFlow";
 import { amount, cutLine, priceCut } from "../priceCut";
 
 /**
@@ -163,8 +163,10 @@ export function planUnderstood(u: Understood, text: string, q: UnderstandCtx): U
   let size: string | undefined;
   let goodsSwap: UnderstandPlan["goodsSwap"];
   // 방법 · 요령을 알려 주는 이야기는 업종과 상관없어도 정보 안내 (글 AI 는 "카페의 니트 세탁법"에 맞는 홍보가 없다고 봄)
-  const guess = u.situation || !industry ? "" : (guessSituation(industry, text) ?? "");
-  const heardSit = u.situation || (isTip(guess) ? guess : "");
+  // 글 AI 가 고른 홍보도 글과 맞지 않으면 버리고 글 낱말로 다시 짐작한다
+  const aiSit = u.situation && !refusesSituation(u.situation, text) ? u.situation : "";
+  const guess = aiSit || !industry ? "" : (guessSituation(industry, text) ?? "");
+  const heardSit = aiSit || (isTip(guess) || u.situation ? guess : "");
   const x = !webNext && !sitId && heardSit ? situationById(heardSit) : undefined;
   if (x && (!industry || x.industry === industry)) {
     sitId = brief.situation = x.id;
