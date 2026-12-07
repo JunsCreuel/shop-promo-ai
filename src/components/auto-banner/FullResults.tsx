@@ -1062,7 +1062,12 @@ function PlanCard({ plan, image, label, locked, buy, disabled, onRun }: { plan: 
 }
 
 /** 지금 글자 높이 (상자 높이의 약 80%) — 그림 픽셀 */
-const nowPx = (t: SizeTarget, nat: { w: number; h: number }) => Math.max(8, Math.round((t.box[3] / 100) * nat.h * 0.8));
+const nowPx = (t: SizeTarget, nat: { w: number; h: number }) => {
+  // 한 줄이면 상자 높이, 두 줄로 접힌 이름이면 글자 수로 본 너비가 더 작다 — 둘 중 작은 쪽 (2026-12-07 실서버: 두 줄 이름을 164px 로 셈)
+  const byH = (t.box[3] / 100) * nat.h * 0.8;
+  const byW = ((t.box[2] / 100) * nat.w) / Math.max(1, t.text.replace(/\s/g, "").length) * 1.15;
+  return Math.max(8, Math.round(Math.min(byH, byW)));
+};
 /** 고를 글자 크기 (그림 픽셀): 지금 크기 언저리에서 6개 */
 export function sizeSteps(now: number): number[] {
   const all = [16, 20, 24, 28, 32, 40, 48, 56, 64, 72, 80, 96, 112, 128, 160, 200, 240];
@@ -1100,7 +1105,7 @@ function SizePreview({ target, image, nat, onNat, px, onPx, font, onFont }: { ta
         <img src={image} alt="지금 시안" className="block w-full" onLoad={(e) => { const i = e.currentTarget; onNat({ w: i.naturalWidth, h: i.naturalHeight }); setShown(i.clientWidth); }} />
         <span className="absolute border border-dashed border-white/80" style={{ left: `${x}%`, top: `${y}%`, width: `${w}%`, height: `${h}%` }} aria-hidden />
         {(px || font) && scale > 0 && (
-          <span className="absolute -translate-x-1/2 -translate-y-1/2 whitespace-nowrap rounded-sm bg-black/35 px-1 font-extrabold leading-none text-white outline-dashed outline-1 outline-brand-500" style={{ left: `${x + w / 2}%`, top: `${y + h / 2}%`, fontSize: `${(px ?? now) * scale}px`, fontFamily: font ? FONTS[font].css : undefined, fontWeight: font ? FONTS[font].weight : undefined }}>
+          <span className="absolute max-w-[94%] -translate-x-1/2 -translate-y-1/2 break-keep rounded-sm bg-black/35 px-1 text-center font-extrabold leading-tight text-white outline-dashed outline-1 outline-brand-500" style={{ left: `${Math.min(Math.max(x + w / 2, 3), 97)}%`, top: `${y + h / 2}%`, width: "max-content", fontSize: `${(px ?? now) * scale}px`, fontFamily: font ? FONTS[font].css : undefined, fontWeight: font ? FONTS[font].weight : undefined }}>
             {target.text}
           </span>
         )}
