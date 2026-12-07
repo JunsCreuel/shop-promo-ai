@@ -13,11 +13,11 @@ import { falClient } from "./imageGen";
 const MODEL = "fal-ai/nano-banana-pro/edit";
 const ASPECTS = [["1:1", 1], ["4:5", 0.8], ["3:4", 0.75], ["2:3", 2 / 3], ["9:16", 0.5625], ["5:4", 1.25], ["4:3", 4 / 3], ["3:2", 1.5], ["16:9", 16 / 9], ["21:9", 21 / 9]] as const;
 
-// 그림 AI 는 첫 그림을 지키려 해서 (2026-12-07 첫 시험: 원본 조각을 거의 그대로 돌려줌) 밑그림을 첫 그림(고칠 바탕)으로, 원본을 둘째(글씨 느낌 참고)로 준다
+// 원본을 같이 주면 그림 AI 가 원본으로 되돌아감 (2026-12-07 시험 1 · 2: 원본과 차이 13, 밑그림과 30) → 밑그림 한 장만 준다
 const prompt = (text: string) =>
-  `Image 1 is a layout draft of a piece of a promotional poster: the text "${text}" has been typed in flat plain lettering at its new size, position and font family, on top of a flat cover patch. Image 2 is the same piece of the finished poster before the change, with the old smaller text.
-Turn image 1 into the finished poster piece: keep the text exactly at the size, position, line breaks and font family shown in image 1 (do not shrink it back to image 2), but render the letters as finished poster lettering with the same color, finish, outline, shadow or glow as the text in image 2.
-Remove the flat cover patch and continue the background, hair, skin and scene of image 2 naturally behind the text. Everything outside the text must look like image 2.
+  `This is a piece of a finished promotional poster where the text "${text}" was just retyped in flat plain lettering on top of a flat color patch.
+Keep the text exactly at this size, position, line breaks and letter shape (font family) — do not make it smaller or move it. Render the letters as finished poster lettering: crisp, with the same color, plus the subtle soft shadow typical of premium beauty posters.
+Remove the flat color patch completely and continue the surrounding background, hair, skin and scene naturally behind the letters, matching the texture, lighting and grain around it. Keep everything outside the patch exactly as it is.
 The text must read exactly "${text}" with the same spelling, nothing added, removed or translated. Do not add any other text, letter, number or object.`;
 
 async function dataBuf(dataUrl: string): Promise<Buffer> {
@@ -51,8 +51,8 @@ export async function maskEdit(input: { original: string; guide: string; text: s
   const guide = await sharp(guideFull).extract(crop).jpeg({ quality: 95 }).toBuffer();
   const ratio = cw / ch;
   const aspect = ASPECTS.reduce((a, b) => (Math.abs(Math.log(b[1] / ratio)) < Math.abs(Math.log(a[1] / ratio)) ? b : a))[0];
-  const [u1, u2] = await Promise.all([upload(before), upload(guide)]);
-  const res = await falClient().subscribe(MODEL, { input: { prompt: prompt(input.text), image_urls: [u2, u1], aspect_ratio: aspect, resolution: "2K", num_images: 1, output_format: "png" } });
+  const u2 = await upload(guide);
+  const res = await falClient().subscribe(MODEL, { input: { prompt: prompt(input.text), image_urls: [u2], aspect_ratio: aspect, resolution: "2K", num_images: 1, output_format: "png" } });
   const url = ((res.data as { images?: { url?: string }[] }).images ?? [])[0]?.url ?? "";
   if (!/^https:\/\//.test(url)) throw new Error("mask-edit");
   const r = await fetch(url, { signal: AbortSignal.timeout(60_000) });
