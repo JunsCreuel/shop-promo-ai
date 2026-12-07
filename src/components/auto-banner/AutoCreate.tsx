@@ -242,6 +242,8 @@ export default function AutoCreate({ initialName = "", initialIndustry = "", per
     setOpt((o) => ({ ...o, sizes: mode === "personal" ? ["sns"] : DEFAULT_OPTIONS.sizes }));
     setPhotos([]);
     setMenuImages([]);
+    // 로고 줄은 필요할 때만 넣는 선택 기능 (2026-12-08 대표 "필수기능은 아니고") — 다음 홍보물에 따라붙지 않게
+    setLogos([]);
     setMissing([]);
     clearOrderDraft();
     setChatKey((k) => k + 1);
