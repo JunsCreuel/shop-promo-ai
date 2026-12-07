@@ -28,7 +28,7 @@ describe("아래 로고 줄 (2026-12-08 대표)", () => {
     expect(logoBandLine("3:4", false)).not.toContain("already has a row of logos");
     expect(logoBandLine("3:4", true)).toContain("already has a row of logos");
   });
-  it("밝은 띠: 로고를 원래 색으로 가운데 · 흰 바탕은 투명 (흰 상자가 뜨지 않음)", async () => {
+  it("거의 흰 띠: 판 없이 로고를 원래 색으로 가운데 · 흰 바탕은 투명 (흰 상자가 뜨지 않음)", async () => {
     const out = await pasteLogos(await plain(400, 600, [235, 230, 220]), [await logo()]);
     // 한 가지 색 그림이라 띠가 정한 높이(45px)의 두 배까지 넓어짐 → 띠 가운데 y ≈ 554. 로고 가운데는 어둡고, 옆은 띠 색
     const mid = await pixel(out, 200, 554);
@@ -36,10 +36,15 @@ describe("아래 로고 줄 (2026-12-08 대표)", () => {
     const side = await pixel(out, 40, 554);
     expect(Math.min(...side)).toBeGreaterThan(200);
   });
-  it("어두운 띠: 로고를 하얀 한 가지 색으로", async () => {
+  it("어두운 띠: 로고는 원래 색 그대로 흰 둥근 판 위에 (2026-12-08 대표 \"추천 방식으로\")", async () => {
     const out = await pasteLogos(await plain(400, 600, [30, 40, 90]), [await logo()]);
-    const mid = await pixel(out, 200, 554);
-    expect(Math.min(...mid)).toBeGreaterThan(200);
+    // 띠 가운데 y ≈ 555: 로고 가운데는 원래 검정, 로고 옆은 흰 판, 판 밖은 띠 색
+    const mid = await pixel(out, 200, 555);
+    expect(Math.max(...mid)).toBeLessThan(80);
+    const plate = await pixel(out, 157, 555);
+    expect(Math.min(...plate)).toBeGreaterThan(220);
+    const band = await pixel(out, 40, 555);
+    expect(band[2]).toBeGreaterThan(band[0] + 30);
   });
   it("로고가 없거나 읽지 못하면 그림 그대로", async () => {
     const img = await plain(100, 100, [255, 0, 0]);

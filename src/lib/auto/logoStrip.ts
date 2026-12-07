@@ -1,5 +1,5 @@
 import "server-only";
-import sharp from "sharp";
+import sharp, { type OverlayOptions } from "sharp";
 
 /**
  * 아래 로고 줄 (2026-12-08 대표 "로고 줄 진행해줘" — 공공기관 행사 포스터 레퍼런스: 바닥에 기관 · 후원 로고).
@@ -61,8 +61,8 @@ async function plainBottom(src: Buffer, W: number, H: number, want: number): Pro
   }
 }
 
-/** 로고 한 장: 바탕이 막힌 그림(JPEG 등)이면 거의 흰 바탕을 투명으로, 어두운 띠면 하얀 한 가지 색으로 */
-async function prepLogo(buf: Buffer, white: boolean): Promise<{ buf: Buffer; w: number; h: number } | null> {
+/** 로고 한 장: 바탕이 막힌 그림(JPEG 등)이면 거의 흰 바탕을 투명으로. 색은 바꾸지 않는다 (2026-12-08 대표: 흰색으로 바꾸면 색으로 알아보는 기관 로고가 하얀 덩어리가 됨) */
+async function prepLogo(buf: Buffer): Promise<{ buf: Buffer; w: number; h: number } | null> {
   try {
     const img = sharp(buf).rotate().ensureAlpha();
     const { data, info } = await img.raw().toBuffer({ resolveWithObject: true });
@@ -76,11 +76,6 @@ async function prepLogo(buf: Buffer, white: boolean): Promise<{ buf: Buffer; w: 
         const lo = Math.min(data[i], data[i + 1], data[i + 2]);
         if (lo > 238) data[i + 3] = 0;
         else if (lo > 215) data[i + 3] = Math.round((data[i + 3] * (238 - lo)) / 23);
-      }
-      if (white) {
-        data[i] = 255;
-        data[i + 1] = 255;
-        data[i + 2] = 255;
       }
     }
     // 빈 가장자리를 잘라 로고 크기를 실제 모양에 맞춘다
@@ -96,7 +91,7 @@ async function prepLogo(buf: Buffer, white: boolean): Promise<{ buf: Buffer; w: 
 
 /**
  * 다 그린 그림(JPEG data URL 또는 버퍼)의 맨 아래 띠를 그 띠의 평균 색으로 고르게 칠하고 로고를 가운데 한 줄로 붙인다.
- * 띠가 어두우면 로고를 하얀 한 가지 색으로 (디자이너가 어두운 바탕에 흰 로고를 쓰는 것처럼), 밝으면 원래 색 그대로.
+ * 로고는 원래 색 그대로, 흰 둥근 판 하나 위에 나란히 (2026-12-08 대표 "추천 방식으로" — 공공기관 포스터처럼 띠 색과 상관없이 알아보게). 띠가 거의 흰색이면 판 없이.
  */
 export async function pasteLogos(image: string, logos: Buffer[]): Promise<string> {
   const m = /^data:image\/[a-z]+;base64,([A-Za-z0-9+/=]+)$/.exec(image);
@@ -115,21 +110,22 @@ export async function pasteLogos(image: string, logos: Buffer[]): Promise<string
   const { channels } = await sharp(src).extract({ left: 0, top, width: W, height: bandH }).stats();
   const [r, g, b] = channels.slice(0, 3).map((c) => Math.round(c.mean));
   const base = fits ? src : await shrinkAbove(src, W, H, bandH, { r, g, b });
-  const dark = r * 0.299 + g * 0.587 + b * 0.114 < 150;
-  const prepped = (await Promise.all(logos.slice(0, LOGOS_MAX).map((l) => prepLogo(l, dark)))).filter((x): x is NonNullable<typeof x> => x !== null && x.w > 0 && x.h > 0);
+  const prepped = (await Promise.all(logos.slice(0, LOGOS_MAX).map((l) => prepLogo(l)))).filter((x): x is NonNullable<typeof x> => x !== null && x.w > 0 && x.h > 0);
   if (!prepped.length) return image;
-  // 로고 높이 = 띠의 48%, 한 로고 폭은 (그림 폭 80% ÷ 개수) 안 · 사이 간격은 같게
-  const logoH = Math.round(bandH * 0.48);
-  const maxW = Math.floor((W * 0.8) / prepped.length - W * 0.03);
+  // 크기 기준 = 띠 높이 (AI 가 띠를 길게 비워도 로고가 너무 커지지 않게 정한 높이의 1.2배까지)
+  const unit = Math.min(bandH, Math.round(want * 1.2));
+  const plateOn = r * 0.299 + g * 0.587 + b * 0.114 < 225;
+  // 판 높이 = 72%, 로고 높이 = 44% · 판 안 좌우 여백 = 로고 높이의 0.8 · 로고 사이 = 그림 폭 5%. 판 전체는 그림 폭 90% 안
+  let logoH = Math.round(unit * (plateOn ? 0.44 : 0.48));
+  const gap = Math.round(W * 0.05);
+  const widthAt = (h: number) => prepped.reduce((n, p) => n + (p.w * h) / p.h, 0) + gap * (prepped.length - 1) + (plateOn ? h * 1.6 : 0);
+  if (widthAt(logoH) > W * 0.9) logoH = Math.max(8, Math.floor((logoH * (W * 0.9 - gap * (prepped.length - 1))) / (widthAt(logoH) - gap * (prepped.length - 1))));
   const sized = await Promise.all(
     prepped.map(async (p) => {
-      const s = Math.min(logoH / p.h, maxW / p.w);
-      const w = Math.max(1, Math.round(p.w * s));
-      const h = Math.max(1, Math.round(p.h * s));
-      return { buf: await sharp(p.buf).resize(w, h).png().toBuffer(), w, h };
+      const w = Math.max(1, Math.round((p.w * logoH) / p.h));
+      return { buf: await sharp(p.buf).resize(w, logoH).png().toBuffer(), w, h: logoH };
     }),
   );
-  const gap = Math.round(W * 0.05);
   const total = sized.reduce((n, x) => n + x.w, 0) + gap * (sized.length - 1);
   let x = Math.round((W - total) / 2);
   const placed = sized.map((s) => {
@@ -137,9 +133,16 @@ export async function pasteLogos(image: string, logos: Buffer[]): Promise<string
     x += s.w + gap;
     return at;
   });
+  const plate: OverlayOptions[] = [];
+  if (plateOn) {
+    const ph = Math.round(unit * 0.72);
+    const pw = Math.min(W, total + Math.round(logoH * 1.6));
+    const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${pw}" height="${ph}"><rect width="${pw}" height="${ph}" rx="${ph / 2}" fill="#ffffff"/></svg>`;
+    plate.push({ input: Buffer.from(svg), left: Math.round((W - pw) / 2), top: top + Math.round((bandH - ph) / 2) });
+  }
   const band = await sharp({ create: { width: W, height: bandH, channels: 3, background: { r, g, b } } }).png().toBuffer();
   const out = await sharp(base)
-    .composite([{ input: band, left: 0, top }, ...placed])
+    .composite([{ input: band, left: 0, top }, ...plate, ...placed])
     .jpeg({ quality: 92 })
     .toBuffer();
   return `data:image/jpeg;base64,${out.toString("base64")}`;
