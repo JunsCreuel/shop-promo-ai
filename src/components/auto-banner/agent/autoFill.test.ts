@@ -78,3 +78,22 @@ describe("예시 틀이 없는 홍보 (P-029 A 후속 3)", () => {
     expect(autoPlan(s.id, s.label, "food", formFor(s, "food")).parts).toEqual([s.label]);
   });
 });
+
+/** 2026-12-08 대표: 정가 → 판매가를 말했는데 할인율을 또 묻고, 답하면 확인 카드에서 정가가 빠졌음 */
+describe("정가 → 판매가를 말했으면 할인율을 묻지 않는다", () => {
+  const s = situationById("skin-anniversary")!;
+  const said = "에스테틱 얼굴 관리 정가 8만원에서 64,000원으로 할인 포스터 만들어 줘";
+  it("틀의 할인율 빈칸을 빼고, 혜택은 들은 금액 쌍", () => {
+    const p = autoPlan(s.id, s.label, s.industry, formFor(s, s.industry), "얼굴 관리 정가 8만원에서 64,000원으로 할인", "", said);
+    expect(p.asks.some((a) => a.kind === "percent")).toBe(false);
+    const r = autoResult(p, { w0: "얼굴 관리", price: "64000" }, { benefit: "80,000원 → 64,000원" });
+    expect(r.content).toBe("얼굴 관리 할인");
+    expect(r.benefit).toBe("80,000원 → 64,000원");
+  });
+  it("할인율을 같이 말했거나 금액 쌍이 없으면 예전처럼", () => {
+    const withPct = autoPlan(s.id, s.label, s.industry, formFor(s, s.industry), "", "", "얼굴 관리 정가 8만원에서 20% 할인해 64,000원");
+    expect(withPct.asks.some((a) => a.kind === "percent")).toBe(true);
+    const plain = autoPlan(s.id, s.label, s.industry, formFor(s, s.industry), "", "", "얼굴 관리 할인 포스터 만들어 줘");
+    expect(plain.asks.some((a) => a.kind === "percent")).toBe(true);
+  });
+});

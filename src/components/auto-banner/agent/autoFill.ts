@@ -2,6 +2,7 @@ import type { IndustryId } from "../brief";
 import type { SituationForm } from "../situations";
 import { exampleMenuOf, fillOf, parseLine } from "../situationExamples";
 import { asWhat, asWritten } from "./asks";
+import { priceCut } from "../priceCut";
 
 /**
  * "알아서 정해 주세요" 길 (P-023, 2026-11-29 대표 "이것도 모르겠고 그냥 너가 알아서 만들어줘라고 하면 넣을 내용을 스스로 판단해서 … 사용자에게 역으로 물어보는 항목도 있어야 해").
@@ -43,7 +44,15 @@ function saidOnly(text: string, own: string): string {
 /** offered = PROMO 가 먼저 권한 홍보의 글 틀 (손님이 그 말을 보고 눌렀으므로 "봄 한정" 같은 말을 빼지 않는다, firstOffer.ts) */
 /** said = 손님이 쓴 부탁 글 그대로 (조건 낱말을 볼 글 — 부탁 말을 빼면 own 이 빌 수 있어서, 없으면 own) */
 export function autoPlan(situationId: string, label: string, industry: IndustryId | "", form: SituationForm, own = "", offered = "", said = own): AutoPlan {
-  const { text: line, words } = offered ? parseLine(offered) : fillOf(situationId);
+  const parsed = offered ? parseLine(offered) : fillOf(situationId);
+  let line = parsed.text;
+  let words = parsed.words;
+  // 정가 → 판매가를 말했고 할인율은 말하지 않았으면 틀의 할인율 빈칸을 뺀다 — 묻지 않고, 혜택은 들은 금액 쌍 그대로
+  // (2026-12-08 대표: "정가 8만원에서 64,000원" 뒤에 "할인율은 어떻게 표기하길 원하시나요?"를 묻고 카드에서 정가가 빠짐)
+  if (!offered && priceCut([said]) && !/\d\s*%/.test(said)) {
+    for (const w of words.filter((x) => kindOf(x) === "percent")) line = line.replace(w, " ").replace(/\s{2,}/g, " ").trim();
+    words = words.filter((x) => kindOf(x) !== "percent");
+  }
   const text = offered ? line : saidOnly(line, said);
   const parts: AutoPart[] = [];
   const asks: AutoAsk[] = [];
