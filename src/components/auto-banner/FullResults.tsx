@@ -1086,7 +1086,7 @@ function sizeLine(t: SizeTarget, nat: { w: number; h: number }, px: number | nul
 }
 
 /** 그 자리만 다시 그리기 (C안): 화면이 그린 밑그림 · 새 글 · 고칠 자리(0~100) */
-type LocalEdit = { guide: string; text: string; region: [number, number, number, number] };
+type LocalEdit = { guide: string; text: string; old: string; region: [number, number, number, number] };
 
 /** 미리보기 글꼴 (사이트에 있는 글꼴만 — 미리보기와 다시 그리기 말이 같은 것을 가리키게) */
 type FontId = "gothic" | "heavy" | "serif" | "round";
@@ -1208,7 +1208,7 @@ function SizePreview({ target, text, image, nat, onNat, px, onPx, font, onFont, 
     if (!grabRef) return;
     grabRef.current = () => {
       const cv = canvas.current;
-      return cv && region.current && (px || font || text !== target.text) ? { guide: cv.toDataURL("image/jpeg", 0.92), text, region: region.current } : null;
+      return cv && region.current && (px || font || text !== target.text) ? { guide: cv.toDataURL("image/jpeg", 0.92), text, old: target.text, region: region.current } : null;
     };
     return () => {
       grabRef.current = null;

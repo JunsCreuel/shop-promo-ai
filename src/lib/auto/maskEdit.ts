@@ -65,11 +65,12 @@ export async function maskEdit(input: { original: string; guide: string; text: s
   const drawn = await sharp(Buffer.from(await r.arrayBuffer())).removeAlpha().resize(cw, ch, { fit: "fill" }).jpeg({ quality: 95 }).toBuffer();
   // 가림판: 고칠 자리(조금 넓게)만 흰색, 가장자리를 흐리게 → 조각의 알파로
   const inset = (n: number) => Math.round(n);
-  const mx = inset(Math.max(0, rx - left - rw * 0.1));
-  const my = inset(Math.max(0, ry - top - rh * 0.25));
-  const mw = inset(Math.min(cw - mx, rw * 1.2));
-  const mh = inset(Math.min(ch - my, rh * 1.5));
-  const feather = Math.max(4, Math.round(Math.min(rw, rh) * 0.15));
+  // 정한 자리 안에서만 (2026-12-07 실서버: 위아래로 넓게 잡아 바로 위 가격 줄까지 바뀜). 흐린 가장자리도 자리 안쪽으로
+  const feather = Math.max(3, Math.round(Math.min(rw, rh) * 0.08));
+  const mx = inset(Math.max(0, rx - left + feather));
+  const my = inset(Math.max(0, ry - top + feather));
+  const mw = inset(Math.max(1, Math.min(cw - mx, rw - feather * 2)));
+  const mh = inset(Math.max(1, Math.min(ch - my, rh - feather * 2)));
   const plain = Buffer.alloc(cw * ch);
   for (let y = my; y < Math.min(ch, my + mh); y++) plain.fill(255, y * cw + mx, y * cw + Math.min(cw, mx + mw));
   const mask = await sharp(plain, { raw: { width: cw, height: ch, channels: 1 } })
@@ -91,22 +92,44 @@ export async function maskEdit(input: { original: string; guide: string; text: s
  * 디테일 수정을 그 자리만 (2026-12-07 대표 "1번 C안으로 진행해줘"): /api/auto/full revise.local 이 부른다.
  * 그린 조각의 글자를 읽어 새 글이 그대로 있는지만 본다 (나머지는 원본 픽셀이라 다시 볼 것이 없음). 두 번까지.
  */
-export async function localRender(input: { original: string; guide: string; text: string; region: [number, number, number, number] }): Promise<FullResult> {
+export async function localRender(input: { original: string; guide: string; text: string; old: string; region: [number, number, number, number] }): Promise<FullResult> {
   const want = flatText(input.text);
+  const old = flatText(input.old);
+  // 붙인 자리에 걸친 다른 글(가격 등)은 그대로 있어야 한다 (2026-12-07 실서버: 가격 줄이 겹치고 "65,00원"으로 바뀌었는데 새 글만 보고 통과)
+  let keep: string[] | null = null;
   let last: MaskEditResult | null = null;
   let seen: string[] = [];
   let readError: string | undefined;
   for (let tries = 1; tries <= 2; tries++) {
     last = await maskEdit(input);
-    const read = await readImageTexts(last.crop.after);
+    if (!keep) {
+      const was = await readImageTexts(await cropOf(input.original, last.region));
+      keep = (was.texts ?? []).map(flatText).filter((t) => t.length >= 2 && !old.includes(t) && !t.includes(old) && !want.includes(t));
+    }
+    const read = await readImageTexts(await cropOf(last.image, last.region));
     if (read.texts === undefined) {
       readError = read.error;
       continue;
     }
     seen = read.texts;
-    if (flatText(seen.join("")).includes(want)) return { image: last.image, tries, checked: true, textOk: true, seen, missing: [], extraNumbers: [], priceIssues: [] };
+    const all = flatText(seen.join(""));
+    const lost = keep.filter((t) => !all.includes(t));
+    if (all.includes(want) && !lost.length) return { image: last.image, tries, checked: true, textOk: true, seen, missing: [], extraNumbers: [], priceIssues: [] };
   }
   return { image: last?.image ?? "", tries: 2, checked: !readError || seen.length > 0, textOk: false, seen, missing: [input.text], extraNumbers: [], priceIssues: [], ...(readError ? { readError } : {}) };
 }
 
 const flatText = (s: string) => s.replace(/[\s·.,'"“”‘’]/g, "").toLowerCase();
+
+/** 그림에서 그 자리만 (0~100) */
+async function cropOf(dataUrl: string, region: [number, number, number, number]): Promise<string> {
+  const buf = Buffer.from(dataUrl.split(",")[1] ?? "", "base64");
+  const { width: W = 0, height: H = 0 } = await sharp(buf).metadata();
+  const left = Math.max(0, Math.floor((region[0] / 100) * W));
+  const top = Math.max(0, Math.floor((region[1] / 100) * H));
+  const out = await sharp(buf)
+    .extract({ left, top, width: Math.max(1, Math.min(W - left, Math.round((region[2] / 100) * W))), height: Math.max(1, Math.min(H - top, Math.round((region[3] / 100) * H))) })
+    .jpeg({ quality: 92 })
+    .toBuffer();
+  return `data:image/jpeg;base64,${out.toString("base64")}`;
+}
