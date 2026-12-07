@@ -136,32 +136,12 @@ export async function paintTweak(cv: HTMLCanvasElement, el: HTMLImageElement, ta
   return { x: cx - widest / 2, y: cy - tall / 2, w: widest, h: tall };
 }
 
-/** 배경색 고르기 (이름은 다시 그리는 지시에 같이 씀) */
-export const BG_COLORS: readonly { name: string; hex: string }[] = [
-  { name: "흰색", hex: "#FFFFFF" },
-  { name: "아이보리", hex: "#F6F1E7" },
-  { name: "베이지", hex: "#E6D7BF" },
-  { name: "연분홍", hex: "#F6D6DA" },
-  { name: "하늘색", hex: "#D3E6F5" },
-  { name: "연두", hex: "#DCEBCB" },
-  { name: "노랑", hex: "#F6D34A" },
-  { name: "주황", hex: "#EF8A2B" },
-  { name: "빨강", hex: "#D23A31" },
-  { name: "초록", hex: "#2E6A48" },
-  { name: "남색", hex: "#1E2944" },
-  { name: "검정", hex: "#121212" },
-];
-
-/** 배경 고치기 지시 (색 · 사진) */
-export function bgLine(bg: { name: string; hex: string } | null, photo: boolean): string {
-  if (photo) return "배경을 사장님이 올린 사진으로 바꾸기 (글자는 그대로)";
-  if (!bg) return "";
-  return `배경색을 ${bg.name ? `${bg.name}(${bg.hex})` : bg.hex}으로 바꾸기 (글자 · 상품 · 사진 속 물건은 그대로)`;
-}
+/** 배경 고치기 지시 = 올린 사진으로 (배경색 칸은 뺌, 2026-12-08 대표 "배경은 사진으로 렌더시키잖아") */
+export const bgLine = (photo: boolean): string => (photo ? "배경을 사장님이 올린 사진으로 바꾸기 (글자는 그대로)" : "");
 
 /** 다시 그리는 지시 한 줄 (서버 200자 안): 글자 고침 + 배경 고침 */
-export function tapInstruction(target: SizeTarget | null, nat: Nat | null, w: Tweak, bg: { name: string; hex: string } | null, photo: boolean): string {
-  const back = bgLine(bg, photo);
+export function tapInstruction(target: SizeTarget | null, nat: Nat | null, w: Tweak, photo: boolean): string {
+  const back = bgLine(photo);
   const glyph = (brief: boolean) => (target && nat && tweaked(w) ? tweakLine(target, nat, w, brief) : "");
   const join = (brief: boolean) => [glyph(brief), back].filter(Boolean).join(" / ");
   const full = join(false);

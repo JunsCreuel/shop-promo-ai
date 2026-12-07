@@ -4,14 +4,13 @@ import { CloseMark } from "@/components/ui/CloseMark";
 import Link from "next/link";
 import { useEffect, useRef, useState, type PointerEvent as ReactPointerEvent } from "react";
 import type { SizeTarget } from "./agent/resultPlan";
-import { BG_COLORS, FONTS, FONT_IDS, NO_TWEAK, nowPx, paintTweak, sizeSteps, tapInstruction, tweaked, type Nat, type Rect, type Tweak } from "./posterTweak";
+import { FONTS, FONT_IDS, NO_TWEAK, nowPx, paintTweak, sizeSteps, tapInstruction, tweaked, type Nat, type Rect, type Tweak } from "./posterTweak";
 
 /**
  * 시안을 누르면 고르는 카드 (2026-12-07 대표 "클릭하면 폰트나 글자 크기 위치를 쉽게 바꿀 수 있게 · 배경 사진이나 색깔도 내가 선택하고" → B안 "웅 B안으로 진행해").
  * 시안은 그림 한 장 그대로. 글자를 누르면 서버가 그 자리의 글을 찾고(/api/auto/locate, 한 번 약 1원) → 시안 위에서 끌어 옮기고 크기(px) · 글꼴을 고르면 미리 보인다(코드, 0원).
- * 글자가 아닌 곳을 누르면 배경 색 · 사진 고르기. "수정 반영하기"를 눌러야 그 시안을 고쳐 그린다(revise, 1회 사용 — 디테일 수정과 같은 길).
+ * 글자가 아닌 곳을 누르면 배경 사진 올리기 (배경색 칸은 뺌 — 2026-12-08 대표 "배경은 사진으로 렌더시키잖아, 배경색 칸은 필요 없지"). "수정 반영하기"를 눌러야 그 시안을 고쳐 그린다(revise, 1회 사용 — 디테일 수정과 같은 길).
  */
-type Bg = { name: string; hex: string };
 type Props = {
   image: string;
   alt: string;
@@ -46,7 +45,6 @@ export function PosterTap({ image, alt, where, lines, label, locked, buy, disabl
   const [target, setTarget] = useState<SizeTarget | null>(null);
   const [mode, setMode] = useState<"text" | "bg">("text");
   const [tw, setTw] = useState<Tweak>(NO_TWEAK);
-  const [bg, setBg] = useState<Bg | null>(null);
   const [photo, setPhoto] = useState<string | null>(null);
   const [msg, setMsg] = useState<string | null>(null);
   const [nat, setNat] = useState<Nat | null>(null);
@@ -144,14 +142,13 @@ export function PosterTap({ image, alt, where, lines, label, locked, buy, disabl
     setOpen(false);
     setTarget(null);
     setTw(NO_TWEAK);
-    setBg(null);
     setPhoto(null);
     setMsg(null);
     setMode("text");
   }
-  const changed = tweaked(tw) || Boolean(bg) || Boolean(photo);
+  const changed = tweaked(tw) || Boolean(photo);
   function run() {
-    const instruction = tapInstruction(target, nat, tw, bg, Boolean(photo));
+    const instruction = tapInstruction(target, nat, tw, Boolean(photo));
     if (!instruction) return;
     const pic = photo ?? undefined;
     close();
@@ -161,7 +158,6 @@ export function PosterTap({ image, alt, where, lines, label, locked, buy, disabl
     if (!f) return;
     try {
       setPhoto(await shrinkPhoto(f));
-      setBg(null);
       setMsg(null);
     } catch {
       setMsg("사진을 열지 못했어요.");
@@ -266,37 +262,7 @@ export function PosterTap({ image, alt, where, lines, label, locked, buy, disabl
 
           {mode === "bg" && (
             <div className="space-y-3">
-              <div className="grid grid-cols-6 gap-2" role="group" aria-label="배경색">
-                {BG_COLORS.map((c) => (
-                  <button
-                    key={c.hex}
-                    type="button"
-                    onClick={() => {
-                      setBg((b) => (b?.hex === c.hex ? null : c));
-                      setPhoto(null);
-                    }}
-                    aria-pressed={bg?.hex === c.hex}
-                    aria-label={c.name}
-                    title={c.name}
-                    style={{ backgroundColor: c.hex }}
-                    className={`press h-10 w-full rounded-full border ${bg?.hex === c.hex ? "border-ink ring-2 ring-brand-500 ring-offset-2" : "border-line"}`}
-                  />
-                ))}
-              </div>
               <div className="flex flex-wrap items-center gap-2">
-                <label className={`${chip(Boolean(bg && !bg.name))} inline-flex cursor-pointer items-center gap-2`}>
-                  <span className="h-4 w-4 rounded-full border border-line" style={{ background: bg && !bg.name ? bg.hex : "conic-gradient(#f00,#ff0,#0f0,#0ff,#00f,#f0f,#f00)" }} aria-hidden />
-                  다른 색
-                  <input
-                    type="color"
-                    className="sr-only"
-                    value={bg?.hex ?? "#ffffff"}
-                    onChange={(e) => {
-                      setBg({ name: "", hex: e.target.value.toUpperCase() });
-                      setPhoto(null);
-                    }}
-                  />
-                </label>
                 <button type="button" onClick={() => file.current?.click()} aria-pressed={Boolean(photo)} className={`${chip(Boolean(photo))} inline-flex items-center gap-2`}>
                   {photo && (
                     // eslint-disable-next-line @next/next/no-img-element -- 올린 사진 미리보기 (data URL)
