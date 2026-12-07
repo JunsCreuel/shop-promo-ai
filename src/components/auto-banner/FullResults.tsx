@@ -1135,8 +1135,13 @@ function SizePreview({ target, image, nat, onNat, px, onPx, font, onFont }: { ta
       };
       const parts = [ring(bx - padX, by - pad * 2, bw + padX * 2, pad), ring(bx - padX, by + bh + pad, bw + padX * 2, pad)];
       const [r, gg, b] = [0, 1, 2].map((c) => (parts[0][c] + parts[1][c]) / 2);
+      // 덮는 판은 가장자리를 흐리게 (딱딱한 네모로 보이지 않게)
+      g.save();
       g.fillStyle = `rgb(${r},${gg},${b})`;
-      g.fillRect(bx - padX, by - pad, bw + padX * 2, bh + pad * 2);
+      g.shadowColor = `rgb(${r},${gg},${b})`;
+      g.shadowBlur = Math.max(8, pad * 2.5);
+      for (let k = 0; k < 3; k++) g.fillRect(bx - padX, by - pad, bw + padX * 2, bh + pad * 2);
+      g.restore();
       const f = FONTS[font ?? "gothic"];
       const family = f.css.startsWith("var(") ? getComputedStyle(document.body).getPropertyValue("--font-gmarket") || "sans-serif" : f.css;
       const size = px ?? now;
@@ -1155,7 +1160,10 @@ function SizePreview({ target, image, nat, onNat, px, onPx, font, onFont }: { ta
         else lines.push(word);
       }
       const lh = size * 1.2;
-      const cx = Math.min(Math.max(bx + bw / 2, maxW / 2), W - maxW / 2);
+      // 가장 긴 줄이 포스터 밖으로 나가지 않게 가운데 자리를 옮긴다
+      const widest = Math.max(...lines.map((l) => g.measureText(l).width));
+      const margin = W * 0.03 + widest / 2;
+      const cx = Math.min(Math.max(bx + bw / 2, margin), W - margin);
       const top = by + bh / 2 - (lh * (lines.length - 1)) / 2;
       lines.forEach((l, k) => g.fillText(l, cx, top + k * lh));
     };
