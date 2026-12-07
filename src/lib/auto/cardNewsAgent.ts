@@ -4,7 +4,7 @@ import { z } from "zod";
 import { AUTO_MODEL, getClient } from "./analyze";
 import { meterClaude } from "./costMeter";
 import { AGENT_VOICE, toHaeyo } from "@/components/auto-banner/agent/agentTalk";
-import { asWhat } from "@/components/auto-banner/agent/asks";
+import { asAsk, asWhat } from "@/components/auto-banner/agent/asks";
 import { FONT_IDS, LOOKS_MAX, MOOD_IDS, PART_KINDS, PHOTO_AS, PLACES, TONES, cleanPages, isRecap, numbersIn, pageText, tidyColors, type CardPage, type DeckStyle, type Look } from "@/components/card-news/cardPage";
 
 /**
@@ -196,7 +196,7 @@ export async function talkCardNews(input: { talk: TalkMessage[]; pages: CardPage
   if (!out.success) throw new CardTalkError("invalid_output");
   const d = out.data;
   const known = knownNumbers(talk, [...pages, ...looks.map((l) => l.page)], today);
-  const reply = toHaeyo(d.reply.trim());
+  const reply = asAsk(toHaeyo(d.reply.trim()));
   const colors = tidyColors(d.colors);
   const dress = (v: { mood: DeckStyle["mood"]; font: DeckStyle["font"] }): DeckStyle => ({ mood: v.mood, font: v.font, ...(colors ? { colors } : {}) });
   // 느낌만 참고할 그림은 장에 넣지 않는다 (사용자가 직접 넣어 둔 것은 그대로)

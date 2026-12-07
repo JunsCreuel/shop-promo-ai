@@ -6,3 +6,7 @@ import { euro, withJosa } from "@/lib/shop/korean";
  */
 export const asWhat = (what: string) => `어떤 ${what}${euro(what)} 제작을 원하시나요?`;
 export const asWritten = (label: string) => `${withJosa(label, "은/는")} 어떻게 표기하길 원하시나요?`;
+
+/** "○○을 알려 주시면 반영해 드릴게요" · "○○을 말씀해 주세요" → asWritten("○○") (2026-12-07 대표: 지시문을 어기고 새는 꼴을 답에서 고침) */
+const TELL = /([^\s.?!\n][^.?!\n]*?)\s*(?:을|를)\s*(?:알려|말씀해|적어)\s*주(?:시면|세요|시겠어요)[^.?!\n]*[.?!]?/g;
+export const asAsk = (reply: string) => reply.replace(TELL, (_, what: string) => asWritten(what.trim()));
