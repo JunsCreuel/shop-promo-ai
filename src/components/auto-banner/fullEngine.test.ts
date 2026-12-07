@@ -496,3 +496,16 @@ describe("넣을 글의 정가 → 판매가 (P-029 A 후속 3)", () => {
     expect(d.was).toBe("9,000원");
   });
 });
+
+describe("손님 글을 그대로 붙이지 않는다 (2026-12-07 대표 '내용을 읽고 포스터에 어울리는 문구로')", () => {
+  const skin = { name: "예쁜 관리실", category: "skin", menus: [{ name: "두피관리", price: "65000" }], benefit: "", period: "", phone: "", address: "" } as unknown as Parameters<typeof draftFrom>[0];
+  const ai = { label: "", tag: "연말 시즌 관리", titles: [], subs: [], points: ["연말 한정 50% 할인", "기존가 13만원"] };
+  it("문장으로 쓴 줄은 PROMO 문구가 숫자를 다 담았으면 빼고, 빠지는 숫자가 있으면 남긴다", () => {
+    const d = draftFrom(skin, ai, "두피관리\n65,000원", { label: "", points: ["두피관리 할인 안내. 기존가 13만원", "연말 할인 이벤트로 50% 할인해 65,000원"] } as never);
+    expect(d.points).not.toContain("안내.");
+    expect(d.points).not.toContain("할인해");
+    expect(d.points).toContain("연말 한정 50% 할인");
+    const kept = draftFrom(skin, { ...ai, points: [] }, "두피관리\n65,000원", { label: "", points: ["12월 31일까지 하는 연말 할인이에요"] } as never);
+    expect(kept.points).toContain("12월 31일까지");
+  });
+});

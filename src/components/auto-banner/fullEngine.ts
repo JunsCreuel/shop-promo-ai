@@ -334,6 +334,17 @@ export function draftFrom(shop: ShopInput, copy: AiCopy | null, title: string, s
     return true;
   });
   // AI 특징: 사장님 줄이나 앞 줄과 거의 같은 줄 · 업종 이름만 있는 줄은 뺀다 (2026-11-25 실제 사이트 헬스: "등록하면 PT 1회 무료" 다음에 "등록 시 PT 1회 무료", 그리고 "헬스·필라테스·요가")
+  // 손님 글을 그대로 붙이지 않는다 (2026-12-07 대표 "적은 글을 그대로 사진 위에 붙이는 방식이 아니라 내용을 읽고 판단해서 포스터에 어울리는 문구로 — 여러 번 말했다"):
+  // 문장 · 긴 줄은 PROMO 가 쓴 문구(제목 · 가격 · 특징)가 그 숫자를 다 담았으면 빼고, PROMO 특징이 있으면 숫자 없는 긴 줄도 뺀다. 숫자가 빠지게 되면 그 줄은 남긴다
+  const digits = (t: string) => t.replace(/,/g, "").replace(/(\d+)\s*만/g, "$1");
+  const written = copy?.own ? [] : (copy?.points ?? []);
+  const covered = digits([headline, price, was, ...written].join(" "));
+  const rawLine = (l: string) => l.length > 24 || /[.!?]\s*\S/.test(l) || /(?:요|다)$/.test(l);
+  const keepOwn = own.filter((l) => {
+    if (!rawLine(l) || copy?.own) return true;
+    const nums = digits(l).match(/\d+/g) ?? [];
+    return nums.length ? nums.some((n) => !covered.includes(n)) : !written.length;
+  });
   const aiPoints: string[] = [];
   // 머리글: 사장님이 쓴 머리글이 아니면, 큰 제목과 같은 뜻만 되풀이할 때 뺀다 (2026-11-28 P-018 C12 "시즌 신메뉴" 위에 "새로 나왔어요")
   const rawLabel = toPosterLine(sit?.label || ((copy?.own ? copy.label : copy?.tag) ?? "").trim()).slice(0, 16);
@@ -341,7 +352,7 @@ export function draftFrom(shop: ShopInput, copy: AiCopy | null, title: string, s
   // AI 특징: 큰 제목·머리글에 없는 정보만 (같은 날 "감자 닭볶음탕 신메뉴" — 제목·머리글을 다시 읽는 줄)
   // 정가 → 판매가 금액 쌍은 빼고, 가격 칸 금액을 다시 쓰거나 앞 줄과 앞 두 낱말이 같은 줄은 뺀다 (P-029 B)
   for (const p of (copy?.points ?? []).map((l) => toPosterLine(strip(l))))
-    if (p && !mentionsIndustry(p) && !inHead(p) && !repeatsAmount(p) && !(leads.has(lead2(p)) && bareAfterLead(p)) && !addsNothing(p, [headline, label]) && !own.some((o) => nearSame(o, p)) && !aiPoints.some((q) => nearSame(q, p))) {
+    if (p && !mentionsIndustry(p) && !inHead(p) && !repeatsAmount(p) && !(leads.has(lead2(p)) && bareAfterLead(p)) && !addsNothing(p, [headline, label]) && !keepOwn.some((o) => nearSame(o, p)) && !aiPoints.some((q) => nearSame(q, p))) {
       aiPoints.push(p);
       if (lead2(p)) leads.add(lead2(p));
     }
@@ -355,7 +366,7 @@ export function draftFrom(shop: ShopInput, copy: AiCopy | null, title: string, s
     headline,
     // 사장님이 적은 줄이 먼저, 세 줄까지 (없으면 AI 특징 두 줄)
     // AI 특징 가운데 사장님 줄에 이미 들어 있는 것은 뺀다 (2026-11-20 병원 시험: "국가 건강검진 · 위내시경" 다음 줄에 "국가 건강검진"이 또)
-    points: [...own, ...aiPoints.map((p) => clipWords(p, 20))].slice(0, own.length ? Math.max(3, Math.min(own.length, OWNER_LINES)) : 2).join("\n"),
+    points: [...keepOwn, ...aiPoints.map((p) => clipWords(p, 20))].slice(0, keepOwn.length ? Math.max(3, Math.min(keepOwn.length, OWNER_LINES)) : 3).join("\n"),
     price: priceShown.slice(0, 14),
     // 정가는 판매가가 가격 칸에 있을 때만 (P-029 B — 그림 지시의 STRIKE_RULE 이 붙는 자리)
     was: priceShown ? was.slice(0, 14) : "",

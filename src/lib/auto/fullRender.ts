@@ -18,7 +18,7 @@ import { wishLine } from "./wishDraw";
 import { FOOD_ONLY_ORDERED, FOOD_PHOTO_ONLY, fitnessKind, foodRealLines, industryLines, industryHasPerson, plainFoodSubject } from "./industryDesign";
 import { EST_LOOKS, EST_PEOPLE, EST_WORD_LOOKS, OWN_FRAMING, PROMO_LOOKS, WORD_LOOKS, estWords, isReferenceLook, referenceDesign, referenceGrain, type GridItem } from "./referenceLooks";
 import { MED_MODEL_RULE, MED_NO_PEOPLE, MED_PEOPLE, medDesign } from "./medicalDesign";
-import { VIRTUAL_PERSON, stampVirtualPerson, type PersonBox } from "./virtualPerson";
+import { VIRTUAL_PERSON, type PersonBox } from "./virtualPerson";
 import { splitDetail } from "@/components/auto-banner/medicalAd";
 import type { IndustryId } from "@/components/auto-banner/brief";
 
@@ -872,13 +872,6 @@ export function mergePrompt(input: { texts: string[]; aspect: FullAspect; price?
 }
 
 const isLabel = (t: string) => flat(t) === VIRTUAL_PERSON;
-/** 그림 속 사람이 지어낸 사람인지: 새로 그리면 늘, 고쳐 그리기 · 합치기는 예전 그림에 표시가 있을 때 (다시 연 디자인은 사장님 사진을 몰라서) */
-async function isVirtual(before?: string): Promise<boolean> {
-  if (!before) return true;
-  const read = await readImageTexts(before);
-  return !read.texts || read.texts.some(isLabel);
-}
-
 /** once = 사장님이 적은 줄 (한 번만 나와야 함, repeatProblems) */
 /** oneTry = 검사에서 떨어져도 다시 그리지 않는다 (관리자 시험에서 장수를 정확히 세려고, 2026-11-28 P-017) */
 /** revise = 고쳐 그리기 (P-018 C13): 새 밑그림·사진 대신 그 시안의 예전 그림을 고친다 */
@@ -917,9 +910,8 @@ export async function fullRender(input: FullPromptInput & { image: string; photo
   for (let tries = 1; tries <= (input.oneTry ? 1 : 2); tries++) {
     const jpg = await render(prompt, srcs, input.aspect, grainFor(look));
     const read: ReadResult = canCheck ? await readTexts(jpg) : { error: "AI 키 없음" };
-    // 지어낸 사람이 보이는데 표시가 없으면 찍는다 (사장님 사진 속 사람은 실제 사람)
-    const label = read.texts && read.person && !hero && !read.texts.some(isLabel) && (await isVirtual(input.revise?.image ?? input.merge?.bg)) ? read.person : null;
-    const image = `data:image/jpeg;base64,${(label ? await stampVirtualPerson(jpg, label) : jpg).toString("base64")}`;
+    // "가상인물" 표시는 찍지 않는다 (2026-12-07 대표 "포스터 사진에 가상인물 뜨는 문구 없애줘" — 12-04 결정을 바꿈, 찍는 코드는 virtualPerson.ts 에 남김)
+    const image = `data:image/jpeg;base64,${jpg.toString("base64")}`;
     if (!read.texts) return { image, tries, checked: false, textOk: null, seen: [], missing: [], extraNumbers: [], priceIssues: [], readError: read.error, ...extra, prompt };
     const seen = read.texts.filter((t) => !isLabel(t));
     const check = await checkTexts(input, seen, photoTexts);
