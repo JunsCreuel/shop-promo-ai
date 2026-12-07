@@ -4,7 +4,7 @@ import { z } from "zod";
 import { getClient } from "./analyze";
 import { meterClaude } from "./costMeter";
 import { AGENT_VOICE, TALK_KEEP, serviceFacts, type TalkLine } from "@/components/auto-banner/agent/agentTalk";
-import { RESULT_KINDS, checkResultPlan, checkTarget, type ResultPlan, type SizeTarget } from "@/components/auto-banner/agent/resultPlan";
+import { RESULT_KINDS, checkResultPlan, checkTarget, nearBox, type ResultPlan, type SizeTarget } from "@/components/auto-banner/agent/resultPlan";
 import { UNDERSTAND_MAX } from "@/components/auto-banner/agent/understandCheck";
 import { TASTE_IDS, checkTastes, tasteLabel, type TasteId } from "@/lib/taste/tastes";
 
@@ -152,16 +152,8 @@ const LOCATE_SCHEMA = {
 } as const;
 
 /** 사장님이 크기 · 글꼴을 바꾸려는 글이 그림 어디에 있는지 (글 = <lines> 한 줄, 상자 = 0~100 비율) */
-async function locateText(image: { data: string; type: "image/jpeg" | "image/png" | "image/webp" }, lines: string[], ask: string): Promise<SizeTarget | undefined> {
-  const res = await getClient().messages.create({
-    model: RESULT_TALK_MODEL,
-    max_tokens: 2000,
-    messages: [
-      {
-        role: "user",
-        content: [
-          { type: "image", source: { type: "base64", media_type: image.type, data: image.data } },
-          { type: "text", text: `포스터 그림과 사장님 부탁입니다. 부탁이 크기나 글꼴을 바꾸려는 글을 <lines> 에서 한 줄 고르고, 그 글이 그림에서 차지하는 상자를 적습니다. x · y = 상자 왼쪽 위, w · h = 너비 · 높이, 모두 그림 너비 · 높이에 대한 0~100 비율. 같은 글이 여러 곳이면 부탁이 가리키는 자리.
+async function locateText(image: DraftImage, lines: string[], ask: string): Promise<SizeTarget | undefined> {
+  return askBox(image, `포스터 그림과 사장님 부탁입니다. 부탁이 크기나 글꼴을 바꾸려는 글을 <lines> 에서 한 줄 고르고, 그 글이 그림에서 차지하는 상자를 적습니다. x · y = 상자 왼쪽 위, w · h = 너비 · 높이, 모두 그림 너비 · 높이에 대한 0~100 비율. 같은 글이 여러 곳이면 부탁이 가리키는 자리.
 
 <lines>
 ${lines.map((l) => `- ${l}`).join("\n")}
@@ -169,10 +161,33 @@ ${lines.map((l) => `- ${l}`).join("\n")}
 
 <ask>
 ${ask.slice(0, 600)}
-</ask>` },
-        ],
-      },
-    ],
+</ask>`, lines);
+}
+
+/**
+ * 시안을 누른 자리의 글 (2026-12-07 대표 "클릭하면 폰트나 글자 크기 위치를 쉽게 바꿀 수 있게" → B안: 그림 한 장은 그대로, 누르면 고르는 카드).
+ * at = 누른 자리 [x, y] (그림 너비 · 높이에 대한 0~100). 그 자리에 글이 없으면(사진 · 배경) undefined — 화면이 배경 고르기로 간다.
+ * 한 번 약 1원. 돌려준 상자가 누른 자리에서 멀면 잘못 찾은 것으로 보고 버린다.
+ */
+export async function locateAt(image: DraftImage, lines: string[], at: [number, number]): Promise<SizeTarget | undefined> {
+  const [x, y] = at.map((n) => Math.round(n));
+  const t = await askBox(image, `포스터 그림에서 사장님이 누른 자리는 가로 ${x}% · 세로 ${y}% (왼쪽 위가 0, 그림 너비 · 높이에 대한 비율) 입니다.
+그 자리에 있는 글자 덩어리가 <lines> 의 어느 줄인지 고르고, 그 글이 그림에서 차지하는 상자를 적습니다. x · y = 상자 왼쪽 위, w · h = 너비 · 높이, 모두 0~100 비율.
+누른 자리가 글자가 아니라 사진 · 그림 · 빈 바탕이면 text 를 빈 글로, 숫자는 0 으로 적습니다.
+
+<lines>
+${lines.map((l) => `- ${l}`).join("\n")}
+</lines>`, lines);
+  return t && nearBox(t.box, [x, y]) ? t : undefined;
+}
+
+export type DraftImage = { data: string; type: "image/jpeg" | "image/png" | "image/webp" };
+
+async function askBox(image: DraftImage, text: string, lines: string[]): Promise<SizeTarget | undefined> {
+  const res = await getClient().messages.create({
+    model: RESULT_TALK_MODEL,
+    max_tokens: 2000,
+    messages: [{ role: "user", content: [{ type: "image", source: { type: "base64", media_type: image.type, data: image.data } }, { type: "text", text }] }],
     output_config: { effort: "low", format: { type: "json_schema", schema: LOCATE_SCHEMA as unknown as Record<string, unknown> } },
   });
   meterClaude(RESULT_TALK_MODEL, res.usage);

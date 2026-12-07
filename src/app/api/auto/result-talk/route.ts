@@ -13,8 +13,7 @@ import type { ShopTaste, TasteId } from "@/lib/taste/tastes";
 import type { SessionUser } from "@/lib/types";
 import { LINES_MAX } from "@/components/auto-banner/agent/resultPlan";
 import { getTaste, keepPicks } from "@/lib/taste/store";
-import { slotImage } from "@/lib/designs/designs";
-import sharp from "sharp";
+import { draftImage } from "@/lib/auto/draftImage";
 
 /**
  * POST /api/auto/result-talk — 결과 뒤 대화 (대화 에이전트 2단계, 2026-12-03 대표 "에이전트 고도화 작업 진행"). 크레딧 없음, 한 번 약 1~3원.
@@ -37,19 +36,7 @@ const bodySchema = z.object({
   slot: z.number().int().min(0).max(9).optional(),
 });
 
-/** 시안 그림을 긴 변 768 로 (한 번 약 1~2원 더). 못 읽으면 그림 없이 */
-async function draftImage(user: SessionUser, designId?: string, slot?: number): Promise<{ data: string; type: "image/jpeg" } | undefined> {
-  if (!designId || slot === undefined) return undefined;
-  try {
-    const img = await slotImage(user, designId, slot);
-    if (!img) return undefined;
-    const buf = await sharp(img.buf).resize(768, 768, { fit: "inside" }).jpeg({ quality: 80 }).toBuffer();
-    return { data: buf.toString("base64"), type: "image/jpeg" };
-  } catch {
-    return undefined;
-  }
-}
-
+/** 하루 횟수 (시안 누르기 /api/auto/locate 도 같은 통을 센다) */
 const PER_USER_PER_DAY = 100;
 const GLOBAL_PER_DAY = 3000;
 const DAY = 24 * 60 * 60;

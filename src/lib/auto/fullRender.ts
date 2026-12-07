@@ -811,7 +811,8 @@ async function upload(dataUrl: string): Promise<string> {
  * 그 시안의 예전 완성 그림과 그때 넣은 글. 있으면 새 밑그림 대신 예전 그림을 고친다 (그림 모델 요금은 결과 한 장 기준이라 원가 같음).
  */
 /** instruction = 말로 고치기 (2026-12-02 대표 — 수정 화면은 글자 고치기 · 말로 고치기만) */
-export type Revise = { image: string; texts: string[]; aspect?: FullAspect; instruction?: string };
+/** photo = 새 배경 사진 (2026-12-07 시안을 누르면 고르는 카드 B안): 둘째 그림으로 넘기고 그 사진을 바탕으로 */
+export type Revise = { image: string; texts: string[]; aspect?: FullAspect; instruction?: string; photo?: string };
 
 /** 고쳐 그리기 지시문 (순수 계산): 다시 디자인하지 않고 바뀐 글 · 비율만 바꾼다. 글자 검사는 새 글로 그대로 */
 export function revisePrompt(input: { texts: string[]; aspect: FullAspect; price?: string; was?: string; revise: Revise }): string {
@@ -827,7 +828,9 @@ export function revisePrompt(input: { texts: string[]; aspect: FullAspect; price
   const was = input.was ?? "";
   const asked = input.revise.instruction?.trim() ?? "";
   return [
-    `The image is a finished Korean promotional poster. Edit it, do not redesign it: keep the same photograph and scene, the same hero product and its position, the same colors, the same typography (typefaces, weights, sizes, effects) and the same layout and decorations${asked ? ", except for what the shop owner's request at the end asks to change — that request wins over this rule" : ""}.`,
+    input.revise.photo
+      ? `The first image is a finished Korean promotional poster. Keep its texts, typography (typefaces, weights, sizes, effects), text colors, layout and decorations${asked ? ", except for what the shop owner's request at the end asks to change" : ""}; only its background is replaced, as described below.`
+      : `The image is a finished Korean promotional poster. Edit it, do not redesign it: keep the same photograph and scene, the same hero product and its position, the same colors, the same typography (typefaces, weights, sizes, effects) and the same layout and decorations${asked ? ", except for what the shop owner's request at the end asks to change — that request wins over this rule" : ""}.`,
     reframe
       ? `Re-frame it for a ${orient(input.aspect)} (${input.aspect}) canvas: keep every element and its look the same; extend the background naturally and move the text blocks only as much as needed so nothing is cropped, squeezed or stretched. ${FORMAT_RULES[input.aspect] ?? ""}`.trim()
       : "Keep the canvas and the framing exactly the same.",
@@ -836,6 +839,9 @@ export function revisePrompt(input: { texts: string[]; aspect: FullAspect; price
       : "Do not change any text.",
     `The poster must contain these texts, each exactly once, with every Korean letter and number EXACTLY as given: ${input.texts.map(q).join(", ")}. Never print any other text or phrase twice.`,
     price ? `${q(price)} is the price.${was ? ` ${q(was)} is the original price, shown smaller with a strike-through line; never draw a line through ${q(price)}. ${STRIKE_RULE}` : " There is no original price: no strike-through line anywhere and no second price."}` : "",
+    input.revise.photo
+      ? "The second image is a photograph from the shop owner. Make it the poster's new background: show that photo as it is (do not redraw, restyle or change what is in it), filling the whole canvas edge to edge (crop, never stretch). Drop the old background scene and photo. Set the same texts over the new photo in the same typography and arrangement, moving a text block only if it would cover the main subject of the photo, and keep every text easy to read (add a soft shade or panel behind the text if needed)."
+      : "",
     `A small caption ${q(VIRTUAL_PERSON)} beside a person, if there is one, stays exactly as it is.`,
     NO_OWN_COPY,
     // 말로 고치기: 사장님 요청 하나만 반영하고 나머지는 그대로 (글은 위 목록 그대로 — 글자 검사가 다시 본다)
@@ -892,9 +898,9 @@ export async function fullRender(input: FullPromptInput & { image: string; photo
   const liked = !input.revise && !input.merge && look !== "nodraft" ? input.prefer?.image : undefined;
   // 카드배너 묶음 표지 (P-031): 좋아한 그림 뒤
   const cover = !input.revise && !input.merge && look !== "nodraft" ? input.series?.image : undefined;
-  // F(밑그림 없이)는 그림을 넘기지 않는다 · 고쳐 그리기는 예전 그림 한 장만 · 합치기는 바탕(고칠 그림) · 글자 짜임 두 장
+  // F(밑그림 없이)는 그림을 넘기지 않는다 · 고쳐 그리기는 예전 그림 한 장(+ 새 배경 사진) · 합치기는 바탕(고칠 그림) · 글자 짜임 두 장
   const srcs = input.revise
-    ? [await upload(input.revise.image)]
+    ? await Promise.all([upload(input.revise.image), ...(input.revise.photo ? [upload(input.revise.photo)] : [])])
     : input.merge
       ? await Promise.all([upload(input.merge.bg), upload(input.merge.text)])
       : look === "nodraft"

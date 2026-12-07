@@ -36,6 +36,14 @@ export function checkTarget(t: ResultRaw["target"], lines: readonly string[]): S
   return { text, box };
 }
 
+/** 누른 자리가 상자 안이거나 상자에서 가까운가 (그림의 8% 안) */
+export function nearBox(box: SizeTarget["box"], at: [number, number]): boolean {
+  const [bx, by, bw, bh] = box;
+  const dx = Math.max(bx - at[0], 0, at[0] - (bx + bw));
+  const dy = Math.max(by - at[1], 0, at[1] - (by + bh));
+  return Math.hypot(dx, dy) <= 8;
+}
+
 const norm = (s: string) => s.replace(/\s+/g, " ").trim();
 
 /** 바꾼 줄의 새 낱말이 사장님 글에 있나 (원래 줄에 있던 낱말 · 숫자 낱말은 빼고 봄 — 숫자는 numbersIn 이 봄) */

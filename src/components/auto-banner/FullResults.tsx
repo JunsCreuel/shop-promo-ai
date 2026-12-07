@@ -29,6 +29,8 @@ import { isTasteLook } from "@/lib/taste/tasteLooks";
 import { tasteLabel, type ShopTaste, type TasteId } from "@/lib/taste/tastes";
 import { actionable, nextLines, planReply, type ResultKind, type ResultPlan, type SizeTarget } from "./agent/resultPlan";
 import { ResultSteps } from "./ResultSteps";
+import { FONTS, FONT_IDS, nowPx, paintTweak, sizeSteps, tweakLine, type FontId, type Nat } from "./posterTweak";
+import { PosterTap } from "./PosterTap";
 import { NO_PICK, canBeBg, keepDone, mergePair, tasteOf, toggleRole, type MergePick, type MergeRole } from "./mergePick";
 
 /**
@@ -262,7 +264,7 @@ export function FullResults({ job, saved, unlimited = false, talkHost = null, on
    */
   /** revise = 그 칸의 지금 그림을 고쳐 그린다 (글 고치기, P-018 C13). 새 시안 · 다른 시안 · 시안 재생성는 새로 그린다 */
   /** prefer = "다른 시안" 그리기가 고른 시안의 배경·색을 따름 (P-024 2장) */
-  async function draw(i: number, look: CustomerLook, first = false, useTicket = true, pay = false, revise?: { texts: string[]; next?: string[]; instruction?: string; swaps?: { old: string; now: string }[] }, prefer?: { designId: string; slot: number; aspects: ("bg" | "color")[] }) {
+  async function draw(i: number, look: CustomerLook, first = false, useTicket = true, pay = false, revise?: { texts: string[]; next?: string[]; instruction?: string; swaps?: { old: string; now: string }[]; photo?: string }, prefer?: { designId: string; slot: number; aspects: ("bg" | "color")[] }) {
     // 칸 상태만 바꾸고 합친 칸 표시는 그대로 둔다
     const put = (next: Omit<Slot, "merged">) => setSlots((s) => s.map((x, j) => (j === i ? { ...next, ...(x.merged ? { merged: x.merged } : {}) } : x)));
     // 고쳐 그리기 전 그림 (저장된 것만 — 되돌리기용)
@@ -281,7 +283,7 @@ export function FullResults({ job, saved, unlimited = false, talkHost = null, on
       // 고쳐 그리기는 내 디자인에 저장된 그 칸 그림을 서버가 읽는다 (그림은 보내지 않음)
       // 그린 글을 모르는 예전 디자인이면 밑그림 글로 (서버 revise.texts 는 한 줄 이상)
       const before = revise ? (revise.texts.length ? revise.texts : Array.isArray(core.texts) ? (core.texts as string[]) : []) : [];
-      const rev = revise && designId.current && before.length ? { revise: { designId: designId.current, slot: i, texts: before.slice(0, 18), aspect: job.aspect, ...(revise.instruction ? { instruction: revise.instruction.slice(0, 200) } : {}) } } : {};
+      const rev = revise && designId.current && before.length ? { revise: { designId: designId.current, slot: i, texts: before.slice(0, 18), aspect: job.aspect, ...(revise.instruction ? { instruction: revise.instruction.slice(0, 200) } : {}), ...(revise.photo ? { photo: revise.photo } : {}) } } : {};
       // 글을 바꿨으면 가격 · 정가 · 가게 이름 칸도 바꾼 글로 (글자 검사가 예전 값을 찾지 않게 — 예전 수정 화면 replaceTexts · swapField 와 같은 규칙)
       const swaps = revise?.swaps ?? [];
       const sw = (v: unknown) => (typeof v === "string" && swaps.length ? swapField(v, swaps) : v);
@@ -774,7 +776,28 @@ export function FullResults({ job, saved, unlimited = false, talkHost = null, on
       <div ref={stageRef} className="scroll-mt-20 rounded-panel bg-subtle p-4 sm:p-6">
         {sel && (
           <div className="mx-auto max-w-[440px]">
-            {ready ? (
+            {ready && view !== null && !edited[view] && sel.image ? (
+              // 시안을 누르면 고르는 카드 (2026-12-07 대표 B안): 글자 크기 · 글꼴 · 위치, 배경 색 · 사진
+              <PosterTap
+                key={`${view}:${sel.image}`}
+                image={sel.image}
+                alt={`${LOOK_INFO[sel.look].name} 디자인 크게 보기`}
+                where={() => {
+                  const id = designId.current;
+                  return id && slotsRef.current[view]?.image?.startsWith(`/api/designs/${id}/asset/`) ? { designId: id, slot: view } : null;
+                }}
+                lines={() => linesFor(view)}
+                label={`수정 반영하기${tail("1회")}`}
+                locked={trial ? "수정 반영하기 · 유료 전용" : null}
+                buy={trial}
+                disabled={busy || working !== null}
+                onOpen={() => countView(view)}
+                onRun={(instruction, photo) => {
+                  setFix(false);
+                  void draw(view, sel.look, false, false, true, { texts: drawnTexts.current[view] ?? [], instruction, ...(photo ? { photo } : {}) });
+                }}
+              />
+            ) : ready ? (
               // eslint-disable-next-line @next/next/no-img-element -- 서버가 준 그림 (data URL), 고른 시안 크게
               <img src={(view !== null ? edited[view] : null) ?? sel.image ?? ""} alt={`${LOOK_INFO[sel.look].name} 디자인 크게 보기`} className="block w-full rounded-print bg-white shadow-object" />
             ) : sel.status === "loading" ? (
@@ -1065,9 +1088,9 @@ function OfferBar({ ask, label, locked, onRun, onSkip }: { ask: string; label: s
 function PlanCard({ plan, image, label, locked, buy, disabled, onRun }: { plan: ResultPlan; image?: string; label: string; locked: string | null; /** 잠긴 까닭이 무료 체험이면 요금제로 */ buy: boolean; disabled: boolean; onRun: (sized?: string) => void }) {
   const [px, setPx] = useState<number | null>(null);
   const [font, setFont] = useState<FontId | null>(null);
-  const [nat, setNat] = useState<{ w: number; h: number } | null>(null);
+  const [nat, setNat] = useState<Nat | null>(null);
   const sizing = plan.target && image ? plan.target : null;
-  const sized = sizing && nat && (px || font) ? sizeLine(sizing, nat, px, font) : undefined;
+  const sized = sizing && nat && (px || font) ? tweakLine(sizing, nat, { px, font, at: null }) : undefined;
   const rows = plan.kind === "edit" ? [...plan.changes.map((c) => (c.to ? `${c.from} → ${c.to}` : `${c.from} 빼기`)), ...plan.add.map((a) => `+ ${a}`), ...(plan.instruction ? [plan.instruction] : [])] : plan.instruction ? [plan.instruction] : [];
   return (
     <div className="space-y-3 rounded-card border border-line bg-white p-3">
@@ -1096,117 +1119,21 @@ function PlanCard({ plan, image, label, locked, buy, disabled, onRun }: { plan: 
   );
 }
 
-/** 지금 글자 높이 (상자 높이의 약 80%) — 그림 픽셀 */
-const nowPx = (t: SizeTarget, nat: { w: number; h: number }) => {
-  // 상자 = 글자 수 × 글자 크기를 몇 줄로 접은 것 → 글자 크기 L ≈ √(너비 × 높이 ÷ (1.2 × 글자 수)) (한글은 거의 정사각, 줄 간격 1.2)
-  // (2026-12-07 실서버: 두 줄로 접힌 가게 이름을 164px → 50px 로 잘못 셈)
-  const bw = (t.box[2] / 100) * nat.w;
-  const bh = (t.box[3] / 100) * nat.h;
-  const len = Math.max(1, t.text.replace(/\s/g, "").length);
-  return Math.max(8, Math.round(Math.min(bh * 0.85, Math.sqrt((bw * bh) / (1.2 * len)) * 0.95)));
-};
-/** 고를 글자 크기 (그림 픽셀): 지금 크기 언저리에서 6개 */
-export function sizeSteps(now: number): number[] {
-  const all = [16, 20, 24, 28, 32, 40, 48, 56, 64, 72, 80, 96, 112, 128, 160, 200, 240];
-  return all.filter((n) => n >= now * 0.6 && n <= now * 3.2 && Math.abs(n - now) > now * 0.08).slice(0, 6);
-}
-/** 다시 그리는 지시에 붙일 말 (그림 픽셀 기준) */
-function sizeLine(t: SizeTarget, nat: { w: number; h: number }, px: number | null, font: FontId | null): string {
-  const size = px ? `글자 높이를 약 ${px}px로 (포스터 ${nat.w}×${nat.h}px 기준, 지금 약 ${nowPx(t, nat)}px)` : "";
-  const face = font ? `글꼴은 ${FONTS[font].say}` : "";
-  return `"${t.text}" ${[size, face].filter(Boolean).join(", ")}`;
-}
-
-/** 미리보기 글꼴 (사이트에 있는 글꼴만 — 미리보기와 다시 그리기 말이 같은 것을 가리키게) */
-type FontId = "gothic" | "heavy" | "serif" | "round";
-const FONTS: Record<FontId, { name: string; css: string; weight: number; say: string }> = {
-  gothic: { name: "고딕", css: "Pretendard, sans-serif", weight: 700, say: "깔끔한 고딕체(산세리프, 굵게)" },
-  heavy: { name: "굵은 고딕", css: "NanumSquareNeo, sans-serif", weight: 900, say: "아주 두꺼운 고딕체(헤비 산세리프)" },
-  serif: { name: "명조", css: "MaruBuri, serif", weight: 700, say: "굵은 명조체(세리프)" },
-  round: { name: "둥근 고딕", css: "var(--font-gmarket), sans-serif", weight: 700, say: "모서리가 둥근 굵은 고딕체" },
-};
-
 /**
- * 글자 크기 미리보기 (2026-12-07 대표 "몇 폰트를 썼을 때 화면에 이 정도로 적용될 것이다를 미리보기로"): 지금 시안 위에 고른 크기의 글자를 점선 상자로 겹쳐 보인다.
- * 그림 AI 가 다시 그리므로 실제 결과는 이 크기 언저리 — 미리보기는 코드로만 그려 비용 없음
+ * 글자 크기 미리보기 (2026-12-07 대표 "몇 폰트를 썼을 때 화면에 이 정도로 적용될 것이다를 미리보기로"): 지금 시안 위 원래 글자 자리를 덮고 고른 크기 · 글꼴로 다시 그려 보인다.
+ * 그리는 코드는 posterTweak.ts (시안을 누르면 고르는 카드와 같이 씀), 비용 없음
  */
-function SizePreview({ target, image, nat, onNat, px, onPx, font, onFont }: { target: SizeTarget; image: string; nat: { w: number; h: number } | null; onNat: (n: { w: number; h: number }) => void; px: number | null; onPx: (n: number) => void; font: FontId | null; onFont: (f: FontId) => void }) {
+function SizePreview({ target, image, nat, onNat, px, onPx, font, onFont }: { target: SizeTarget; image: string; nat: Nat | null; onNat: (n: Nat) => void; px: number | null; onPx: (n: number) => void; font: FontId | null; onFont: (f: FontId) => void }) {
   const canvas = useRef<HTMLCanvasElement>(null);
   const img = useRef<HTMLImageElement | null>(null);
   const now = nat ? nowPx(target, nat) : 0;
-  // 그림을 캔버스에 그리고, 고른 크기 · 글꼴이 있으면 원래 글자 자리를 주변 색으로 덮은 뒤 새 글자를 그 자리에 (2026-12-07 대표 "미리보기가 어떻게 나오는지 보여줘": 겹쳐 보이던 것을 바꿈)
   useEffect(() => {
     let off = false;
-    const paint = async () => {
-      const el = img.current;
-      const cv = canvas.current;
-      if (!el || !cv || !el.naturalWidth) return;
-      const W = el.naturalWidth;
-      const H = el.naturalHeight;
-      cv.width = W;
-      cv.height = H;
-      const g = cv.getContext("2d");
-      if (!g) return;
-      g.drawImage(el, 0, 0);
-      const [bx, by, bw, bh] = [(target.box[0] / 100) * W, (target.box[1] / 100) * H, (target.box[2] / 100) * W, (target.box[3] / 100) * H];
-      if (!px && !font) {
-        g.setLineDash([W / 80, W / 120]);
-        g.lineWidth = W / 300;
-        g.strokeStyle = "rgba(255,255,255,0.9)";
-        g.strokeRect(bx, by, bw, bh);
-        return;
-      }
-      // 덮을 색 = 상자 바로 바깥 테두리의 평균 색
-      // 글 AI 가 준 상자는 실제 글자보다 좁을 때가 있어 옆으로 넉넉히 덮는다 (2026-12-07 실서버: 왼쪽 끝 글자 조각이 남음)
-      const pad = Math.max(4, bh * 0.12);
-      const padX = Math.max(pad, bw * 0.22);
-      const ring = (sx: number, sy: number, sw: number, sh: number) => {
-        const x0 = Math.max(0, Math.round(sx));
-        const y0 = Math.max(0, Math.round(sy));
-        const d = g.getImageData(x0, y0, Math.max(1, Math.min(W - x0, Math.round(sw))), Math.max(1, Math.min(H - y0, Math.round(sh)))).data;
-        let r = 0, gg = 0, b = 0, n = 0;
-        for (let k = 0; k < d.length; k += 16) { r += d[k]; gg += d[k + 1]; b += d[k + 2]; n++; }
-        return [r / n, gg / n, b / n];
-      };
-      const parts = [ring(bx - padX, by - pad * 2, bw + padX * 2, pad), ring(bx - padX, by + bh + pad, bw + padX * 2, pad)];
-      const [r, gg, b] = [0, 1, 2].map((c) => (parts[0][c] + parts[1][c]) / 2);
-      // 덮는 판은 가장자리를 흐리게 (딱딱한 네모로 보이지 않게)
-      g.save();
-      g.fillStyle = `rgb(${r},${gg},${b})`;
-      g.shadowColor = `rgb(${r},${gg},${b})`;
-      g.shadowBlur = Math.max(8, pad * 2.5);
-      for (let k = 0; k < 3; k++) g.fillRect(bx - padX, by - pad, bw + padX * 2, bh + pad * 2);
-      g.restore();
-      const f = FONTS[font ?? "gothic"];
-      const family = f.css.startsWith("var(") ? getComputedStyle(document.body).getPropertyValue("--font-gmarket") || "sans-serif" : f.css;
-      const size = px ?? now;
-      await document.fonts.load(`${f.weight} ${size}px ${family}`).catch(() => undefined);
-      if (off) return;
-      g.font = `${f.weight} ${size}px ${family}`;
-      g.fillStyle = r * 0.299 + gg * 0.587 + b * 0.114 > 150 ? "#1a1a1a" : "#ffffff";
-      g.textAlign = "center";
-      g.textBaseline = "middle";
-      // 원래 상자 폭(넘치면 그림 폭의 94%) 안에서 낱말 단위로 접는다
-      const maxW = Math.max(bw, Math.min(W * 0.94, size * 3));
-      const lines: string[] = [];
-      for (const word of target.text.split(/\s+/)) {
-        const last = lines[lines.length - 1];
-        if (last !== undefined && g.measureText(`${last} ${word}`).width <= maxW) lines[lines.length - 1] = `${last} ${word}`;
-        else lines.push(word);
-      }
-      const lh = size * 1.2;
-      // 가장 긴 줄이 포스터 밖으로 나가지 않게 가운데 자리를 옮긴다
-      const widest = Math.max(...lines.map((l) => g.measureText(l).width));
-      const margin = W * 0.03 + widest / 2;
-      const cx = Math.min(Math.max(bx + bw / 2, margin), W - margin);
-      const top = by + bh / 2 - (lh * (lines.length - 1)) / 2;
-      lines.forEach((l, k) => g.fillText(l, cx, top + k * lh));
-    };
-    void paint();
+    if (img.current && canvas.current) void paintTweak(canvas.current, img.current, target, { px, font, at: null }, () => !off);
     return () => {
       off = true;
     };
-  }, [target, px, font, now, nat]);
+  }, [target, px, font, nat]);
   return (
     <div className="space-y-2">
       <div className="mx-auto w-full max-w-[360px] overflow-hidden rounded-print">
@@ -1225,7 +1152,7 @@ function SizePreview({ target, image, nat, onNat, px, onPx, font, onFont }: { ta
       )}
       {nat && <p className="text-xs text-muted tabular-nums">지금 약 {now}px</p>}
       <div className="flex flex-wrap gap-2" role="group" aria-label="글꼴">
-        {(Object.keys(FONTS) as FontId[]).map((f) => (
+        {FONT_IDS.map((f) => (
           <button key={f} type="button" onClick={() => onFont(f)} aria-pressed={font === f} style={{ fontFamily: FONTS[f].css, fontWeight: FONTS[f].weight }} className={`press h-9 rounded-full border px-3 text-sm ${font === f ? "border-brand-500 bg-brand-50 text-ink" : "border-line bg-white text-body"}`}>
             {FONTS[f].name}
           </button>

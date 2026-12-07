@@ -623,6 +623,13 @@ describe("고쳐 그리기 지시문", () => {
     expect(p).toContain("Do not change any text.");
     expect(revisePrompt({ texts: prev.texts, aspect: "3:4", revise: prev })).toContain("Change nothing else");
   });
+  it("새 배경 사진 (2026-12-07 누르면 고르는 카드): 둘째 그림을 바탕으로 · 글 짜임은 그대로", () => {
+    const p = revisePrompt({ texts: prev.texts, aspect: "3:4", revise: { ...prev, photo: "data:image/jpeg;base64,BBBB", instruction: "배경을 올린 사진으로" } });
+    expect(p).toContain("The first image is a finished Korean promotional poster");
+    expect(p).toContain("The second image is a photograph from the shop owner. Make it the poster's new background");
+    expect(p).not.toContain("keep the same photograph and scene");
+    expect(revisePrompt({ texts: prev.texts, aspect: "3:4", revise: prev })).not.toContain("second image");
+  });
   it("띄어쓰기만 다른 글은 바뀐 글로 보지 않는다", () => {
     expect(revisePrompt({ texts: ["신메뉴 출시기념", "돈코츠 라멘", "10,000원", "온면당 라멘"], aspect: "3:4", revise: prev })).toContain("Do not change any text.");
   });
