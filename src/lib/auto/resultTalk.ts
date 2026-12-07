@@ -92,7 +92,7 @@ const RESULT_FACTS = [
 
 export class ResultTalkError extends Error {}
 
-export async function resultTalk(input: { text: string; lines: string[]; look: string; aspect: string; sizes: { id: string; name: string }[]; talk?: TalkLine[]; image?: { data: string; type: "image/jpeg" | "image/png" | "image/webp" } }): Promise<{ plan: ResultPlan; tastes: TasteId[] }> {
+export async function resultTalk(input: { text: string; lines: string[]; look: string; aspect: string; sizes: { id: string; name: string }[]; talk?: TalkLine[]; image?: { data: string; type: "image/jpeg" | "image/png" | "image/webp" } }): Promise<{ plan: ResultPlan; tastes: TasteId[]; rawTarget?: unknown }> {
   const text = input.text.slice(0, UNDERSTAND_MAX);
   const talk = (input.talk ?? []).slice(-TALK_KEEP);
   const facts = `${serviceFacts()}\n${RESULT_FACTS}`;
@@ -136,5 +136,5 @@ export async function resultTalk(input: { text: string; lines: string[]; look: s
   // 글자 크기 미리보기 상자를 버렸으면 까닭을 볼 수 있게 (글 내용은 남기지 않고 숫자 · 길이만)
   const t = parsed.data.target;
   if (plan.kind === "edit" && !plan.target && t?.text) console.warn("[auto/result-talk] 미리보기 상자 버림", { len: t.text.length, inLines: input.lines.some((l) => l.includes(t.text.trim())), box: [t.x, t.y, t.w, t.h] });
-  return { plan, tastes: checkTastes(parsed.data.tastes, text) };
+  return { plan, tastes: checkTastes(parsed.data.tastes, text), rawTarget: t };
 }
