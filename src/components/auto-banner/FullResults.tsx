@@ -502,7 +502,7 @@ export function FullResults({ job, saved, unlimited = false, talkHost = null, on
       const res = await fetch("/api/auto/result-talk", {
         method: "POST",
         headers: { "content-type": "application/json" },
-        body: JSON.stringify({ text: said.slice(0, 400), lines: (drawnTexts.current[i] ?? []).slice(0, 18), look: LOOK_INFO[s.look].name.slice(0, 30), aspect: job.aspect, sizes: sizeChoices(), talk: history }),
+        body: JSON.stringify({ text: said.slice(0, 400), lines: (drawnTexts.current[i] ?? []).slice(0, 18), look: LOOK_INFO[s.look].name.slice(0, 30), aspect: job.aspect, sizes: sizeChoices(), talk: history, ...(designId.current ? { designId: designId.current, slot: i } : {}) }),
       });
       const j = res.ok ? ((await res.json()) as { result?: ResultPlan | null; taste?: ShopTaste; learned?: TasteId[] }) : null;
       plan = j?.result ?? null;

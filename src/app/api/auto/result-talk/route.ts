@@ -13,6 +13,8 @@ import type { ShopTaste, TasteId } from "@/lib/taste/tastes";
 import type { SessionUser } from "@/lib/types";
 import { LINES_MAX } from "@/components/auto-banner/agent/resultPlan";
 import { getTaste, keepPicks } from "@/lib/taste/store";
+import { slotImage } from "@/lib/designs/designs";
+import sharp from "sharp";
 
 /**
  * POST /api/auto/result-talk — 결과 뒤 대화 (대화 에이전트 2단계, 2026-12-03 대표 "에이전트 고도화 작업 진행"). 크레딧 없음, 한 번 약 1~3원.
@@ -30,7 +32,23 @@ const bodySchema = z.object({
   /** 다시 그릴 수 있는 다른 크기 (화면이 정함, 웹배너 올릴 곳 크기면 비움) */
   sizes: z.array(z.object({ id: z.string().regex(/^\d{1,2}:\d{1,2}$/), name: z.string().max(30) })).max(6).default([]),
   talk: z.array(z.object({ who: z.enum(["owner", "promo"]), text: z.string().max(UNDERSTAND_MAX) })).max(TALK_KEEP).optional(),
+  /** 고른 시안 (저장된 그림을 서버가 읽어 작게 줄여 글 AI 에 보임 — 어느 자리를 고칠지) */
+  designId: z.string().regex(/^[A-Za-z0-9_-]{6,40}$/).optional(),
+  slot: z.number().int().min(0).max(9).optional(),
 });
+
+/** 시안 그림을 긴 변 768 로 (한 번 약 1~2원 더). 못 읽으면 그림 없이 */
+async function draftImage(user: SessionUser, designId?: string, slot?: number): Promise<{ data: string; type: "image/jpeg" } | undefined> {
+  if (!designId || slot === undefined) return undefined;
+  try {
+    const img = await slotImage(user, designId, slot);
+    if (!img) return undefined;
+    const buf = await sharp(img.buf).resize(768, 768, { fit: "inside" }).jpeg({ quality: 80 }).toBuffer();
+    return { data: buf.toString("base64"), type: "image/jpeg" };
+  } catch {
+    return undefined;
+  }
+}
 
 const PER_USER_PER_DAY = 100;
 const GLOBAL_PER_DAY = 3000;
@@ -66,7 +84,8 @@ export async function POST(request: Request) {
     }
     const meter = newMeter();
     try {
-      const { plan, tastes } = await withMeter(meter, () => resultTalk(body));
+      const image = await draftImage(user, body.designId, body.slot);
+      const { plan, tastes } = await withMeter(meter, () => resultTalk({ ...body, image }));
       const kept = tastes.length ? await remember(user, tastes) : {};
       await Promise.all([recordCost(user, "talk", meter, "ok"), recordUsage(user, "talk")]);
       return NextResponse.json({ ok: true, result: plan, ...kept, ...(manager ? { cost: meterSummary(meter) } : {}) });
