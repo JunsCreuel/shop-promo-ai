@@ -687,7 +687,7 @@ export function FullResults({ job, saved, unlimited = false, talkHost = null, on
                   </button>
                 </p>
               ))}
-              {k === chat.length - 1 && e.plan && !e.done && <PlanCard plan={e.plan} image={slots[e.slot]?.image ?? undefined} label={planLabel(e.plan)} locked={planLocked(e.plan)} buy={trial} disabled={busy || asking || working !== null} onRun={(sized) => runPlan(e, sized)} />}
+              {k === chat.length - 1 && e.plan && !e.done && <PlanCard plan={e.plan} image={slots[e.slot]?.image ?? undefined} label={planLabel(e.plan)} locked={planLocked(e.plan)} buy={trial} lab={unlimited} disabled={busy || asking || working !== null} onRun={(sized) => runPlan(e, sized)} />}
             </li>
           ))}
         </ul>
@@ -1027,7 +1027,7 @@ function OfferBar({ ask, label, locked, onRun, onSkip }: { ask: string; label: s
 }
 
 /** 디테일 수정 대화의 할 일 카드: 바꿀 줄 · 더할 줄 · 모양 지시를 보이고 버튼 하나 (주황은 다운로드라 검정) */
-function PlanCard({ plan, image, label, locked, buy, disabled, onRun }: { plan: ResultPlan; image?: string; label: string; locked: string | null; /** 잠긴 까닭이 무료 체험이면 요금제로 */ buy: boolean; disabled: boolean; onRun: (sized?: string) => void }) {
+function PlanCard({ plan, image, label, locked, buy, lab = false, disabled, onRun }: { plan: ResultPlan; image?: string; /** 관리자: C안 시험 버튼 */ lab?: boolean; label: string; locked: string | null; /** 잠긴 까닭이 무료 체험이면 요금제로 */ buy: boolean; disabled: boolean; onRun: (sized?: string) => void }) {
   const [px, setPx] = useState<number | null>(null);
   const [font, setFont] = useState<FontId | null>(null);
   const [nat, setNat] = useState<{ w: number; h: number } | null>(null);
@@ -1045,7 +1045,7 @@ function PlanCard({ plan, image, label, locked, buy, disabled, onRun }: { plan: 
           ))}
         </ul>
       )}
-      {sizing && image && <SizePreview target={sizing} image={image} nat={nat} onNat={setNat} px={px} onPx={setPx} font={font} onFont={setFont} />}
+      {sizing && image && <SizePreview target={sizing} image={image} nat={nat} onNat={setNat} px={px} onPx={setPx} font={font} onFont={setFont} lab={lab} />}
       {locked && buy ? (
         <Link href="/pricing" className="press inline-flex h-12 w-full items-center justify-center break-keep rounded-btn border border-line bg-white px-4 text-center text-base font-semibold text-ink hover:bg-subtle">
           {locked}
@@ -1095,10 +1095,30 @@ const FONTS: Record<FontId, { name: string; css: string; weight: number; say: st
  * 글자 크기 미리보기 (2026-12-07 대표 "몇 폰트를 썼을 때 화면에 이 정도로 적용될 것이다를 미리보기로"): 지금 시안 위에 고른 크기의 글자를 점선 상자로 겹쳐 보인다.
  * 그림 AI 가 다시 그리므로 실제 결과는 이 크기 언저리 — 미리보기는 코드로만 그려 비용 없음
  */
-function SizePreview({ target, image, nat, onNat, px, onPx, font, onFont }: { target: SizeTarget; image: string; nat: { w: number; h: number } | null; onNat: (n: { w: number; h: number }) => void; px: number | null; onPx: (n: number) => void; font: FontId | null; onFont: (f: FontId) => void }) {
+function SizePreview({ target, image, nat, onNat, px, onPx, font, onFont, lab = false }: { lab?: boolean; target: SizeTarget; image: string; nat: { w: number; h: number } | null; onNat: (n: { w: number; h: number }) => void; px: number | null; onPx: (n: number) => void; font: FontId | null; onFont: (f: FontId) => void }) {
   const canvas = useRef<HTMLCanvasElement>(null);
   const img = useRef<HTMLImageElement | null>(null);
   const now = nat ? nowPx(target, nat) : 0;
+  // C안 시험 (관리자): 덮은 자리 + 새 글자 자리 (0~100)
+  const region = useRef<[number, number, number, number] | null>(null);
+  const [labOut, setLabOut] = useState<{ image: string; crop: { before: string; guide: string; after: string } } | "busy" | string | null>(null);
+  const runLab = async () => {
+    const el = img.current;
+    const cv = canvas.current;
+    if (!el || !cv || !region.current) return;
+    setLabOut("busy");
+    try {
+      const o = document.createElement("canvas");
+      o.width = el.naturalWidth;
+      o.height = el.naturalHeight;
+      o.getContext("2d")?.drawImage(el, 0, 0);
+      const r = await fetch("/api/admin/mask-edit", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ original: o.toDataURL("image/jpeg", 0.95), guide: cv.toDataURL("image/jpeg", 0.95), text: target.text, region: region.current }) });
+      const j = await r.json();
+      setLabOut(r.ok ? j : `실패 ${r.status} ${j?.error?.message ?? ""}`);
+    } catch {
+      setLabOut("실패");
+    }
+  };
   // 그림을 캔버스에 그리고, 고른 크기 · 글꼴이 있으면 원래 글자 자리를 주변 색으로 덮은 뒤 새 글자를 그 자리에 (2026-12-07 대표 "미리보기가 어떻게 나오는지 보여줘": 겹쳐 보이던 것을 바꿈)
   useEffect(() => {
     let off = false;
@@ -1166,6 +1186,12 @@ function SizePreview({ target, image, nat, onNat, px, onPx, font, onFont }: { ta
       const cx = Math.min(Math.max(bx + bw / 2, margin), W - margin);
       const top = by + bh / 2 - (lh * (lines.length - 1)) / 2;
       lines.forEach((l, k) => g.fillText(l, cx, top + k * lh));
+      const x0 = Math.min(bx - padX, cx - widest / 2);
+      const x1 = Math.max(bx + bw + padX, cx + widest / 2);
+      const y0 = Math.min(by - pad, top - lh / 2);
+      const y1 = Math.max(by + bh + pad, top + lh * (lines.length - 0.5));
+      const cl = (n: number) => Math.max(0, Math.min(100, n));
+      region.current = [cl((x0 / W) * 100), cl((y0 / H) * 100), cl(((x1 - x0) / W) * 100), cl(((y1 - y0) / H) * 100)];
     };
     void paint();
     return () => {
@@ -1196,6 +1222,26 @@ function SizePreview({ target, image, nat, onNat, px, onPx, font, onFont }: { ta
           </button>
         ))}
       </div>
+      {lab && (px || font) && (
+        <div className="space-y-2 rounded-card border border-dashed border-line p-2">
+          <button type="button" onClick={() => void runLab()} disabled={labOut === "busy"} className="press h-10 w-full rounded-btn border border-line bg-white text-sm font-semibold text-ink disabled:text-muted">
+            {labOut === "busy" ? "그리는 중…" : "C안 시험: 이 자리만 다시 그리기 (관리자)"}
+          </button>
+          {typeof labOut === "string" && labOut !== "busy" && <p className="text-xs text-muted">{labOut}</p>}
+          {labOut && typeof labOut === "object" && (
+            <div className="space-y-2">
+              {/* eslint-disable-next-line @next/next/no-img-element -- 시험 결과 (data URL) */}
+              <img src={labOut.image} alt="C안 결과" className="block w-full rounded-print" />
+              <div className="grid grid-cols-3 gap-1">
+                {[labOut.crop.before, labOut.crop.guide, labOut.crop.after].map((u, k) => (
+                  // eslint-disable-next-line @next/next/no-img-element -- 시험 조각
+                  <img key={k} src={u} alt={["원본 조각", "밑그림", "다시 그린 조각"][k]} className="block w-full" />
+                ))}
+              </div>
+            </div>
+          )}
+        </div>
+      )}
     </div>
   );
 }
