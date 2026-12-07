@@ -352,7 +352,7 @@ export function draftFrom(shop: ShopInput, copy: AiCopy | null, title: string, s
   // AI 특징: 큰 제목·머리글에 없는 정보만 (같은 날 "감자 닭볶음탕 신메뉴" — 제목·머리글을 다시 읽는 줄)
   // 정가 → 판매가 금액 쌍은 빼고, 가격 칸 금액을 다시 쓰거나 앞 줄과 앞 두 낱말이 같은 줄은 뺀다 (P-029 B)
   for (const p of (copy?.points ?? []).map((l) => toPosterLine(strip(l))))
-    if (p && !mentionsIndustry(p) && !inHead(p) && !repeatsAmount(p) && !(leads.has(lead2(p)) && bareAfterLead(p)) && !addsNothing(p, [headline, label]) && !keepOwn.some((o) => nearSame(o, p)) && !aiPoints.some((q) => nearSame(q, p))) {
+    if (p && !mentionsIndustry(p) && !contactFiller(p) && !inHead(p) && !repeatsAmount(p) && !(leads.has(lead2(p)) && bareAfterLead(p)) && !addsNothing(p, [headline, label]) && !keepOwn.some((o) => nearSame(o, p)) && !aiPoints.some((q) => nearSame(q, p))) {
       aiPoints.push(p);
       if (lead2(p)) leads.add(lead2(p));
     }
@@ -455,6 +455,8 @@ const INDUSTRY_LABELS = [...INDUSTRIES.map((i) => i.label), ...INDUSTRY_TILES.ma
 const INDUSTRY_NAMES: ReadonlySet<string> = new Set(INDUSTRY_LABELS.map(squash));
 /** 여러 업종을 묶은 칸 이름 ("헬스·필라테스·요가") — 이 이름이 든 줄은 가게가 셋 다 하는 것처럼 읽혀 뺀다 (2026-11-25 "헬스·필라테스·요가 한곳에서") */
 const INDUSTRY_GROUPS = INDUSTRY_LABELS.filter((l) => l.includes("·")).map(squash);
+/** 아래 띠(전화 · 주소)가 이미 하는 말 — "용호동 위치" · "전화 문의" · "예약 문의" (2026-12-07 대표 에스테틱 시험의 채우기 줄) */
+export const contactFiller = (line: string) => /(?:위치|문의|연락|오시는\s*길|전화)$/.test(line.trim()) || /^(?:전화|문의|연락처|주소)/.test(line.trim());
 const mentionsIndustry = (line: string) => INDUSTRY_NAMES.has(squash(line)) || INDUSTRY_GROUPS.some((g) => squash(line).includes(g));
 /**
  * 같은 뜻 묶음 (2026-11-28 P-018 C12, 카피·디자인 기준집 3장 "뜻 중복": 머리글 "시즌 신메뉴" · 제목 "감자 닭볶음탕 / 새로 나왔어요" · 특징 "감자 닭볶음탕 신메뉴").

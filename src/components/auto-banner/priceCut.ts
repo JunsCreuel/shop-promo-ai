@@ -7,11 +7,25 @@
 export const PRICE_CUT = /(\d{1,3}(?:,\d{3})+|\d+)\s*원\s*(?:→|->|⇒|에서)\s*(\d{1,3}(?:,\d{3})+|\d+)\s*원/;
 export const amount = (t: string) => Number(t.replace(/[^\d]/g, ""));
 
+/**
+ * "기존가 13만원, 연말 할인 이벤트로 50% 할인해 65,000원" — 정가 말 뒤 금액 → 뒤따르는 금액 (사이에 할인율은 있어도 됨)
+ * (2026-12-07 대표 에스테틱 시험: 기존가가 포스터에서 빠짐)
+ */
+const LIST_CUT = /(?:기존\s*가격?|정가|원래\s*가격?|원가|평소\s*가격?)\s*(\d[\d,]*)\s*(만)?\s*원((?:[^\d]|\d{1,2}\s*%){0,40}?)(\d[\d,]*)\s*(만)?\s*원/;
+const won = (n: string, man?: string) => amount(n) * (man ? 10_000 : 1);
+
 /** 정가 > 판매가인 첫 금액 쌍 (오른 가격은 다른 뜻이라 null) */
 export function priceCut(lines: readonly string[]): { was: string; now: string } | null {
   for (const l of lines) {
     const m = PRICE_CUT.exec(l);
     if (m && amount(m[1]) > amount(m[2])) return { was: m[1], now: m[2] };
+  }
+  for (const l of lines) {
+    const m = LIST_CUT.exec(l);
+    if (!m) continue;
+    const was = won(m[1], m[2]);
+    const now = won(m[4], m[5]);
+    if (was > now && now > 0) return { was: was.toLocaleString("en-US"), now: now.toLocaleString("en-US") };
   }
   return null;
 }

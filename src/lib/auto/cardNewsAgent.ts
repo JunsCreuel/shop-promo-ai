@@ -5,7 +5,7 @@ import { AUTO_MODEL, getClient } from "./analyze";
 import { meterClaude } from "./costMeter";
 import { AGENT_VOICE, toHaeyo } from "@/components/auto-banner/agent/agentTalk";
 import { asAsk, noRepeatAsk, asWhat } from "@/components/auto-banner/agent/asks";
-import { FONT_IDS, FRAMES, LOOKS_MAX, MOOD_IDS, apartFrames, PART_KINDS, PART_SIZES, PHOTO_AS, PLACES, TONES, cleanPages, isRecap, numbersIn, pageText, tidyColors, type CardPage, type DeckStyle, type Frame, type Look } from "@/components/card-news/cardPage";
+import { FONT_IDS, FRAMES, LOOKS_MAX, MOOD_IDS, apartFrames, cannotShrink, PART_KINDS, PART_SIZES, PHOTO_AS, PLACES, TONES, cleanPages, isRecap, numbersIn, pageText, tidyColors, type CardPage, type DeckStyle, type Frame, type Look } from "@/components/card-news/cardPage";
 
 /**
  * 카드뉴스 대화 (2026-12-04 대표 "사용자가 에이전트랑 소통하면서 그걸 프로모에서도 어떤 내용을 원하는지를 인지해서 결과를 나타내주는"):
@@ -223,7 +223,7 @@ export async function talkCardNews(input: { talk: TalkMessage[]; pages: CardPage
   // 정리하는 장은 사용자가 원할 때만 (지금 카드에 있던 장은 그대로)
   const last = pageText(made[made.length - 1]);
   if (isRecap(made) && !pages.some((p) => pageText(p) === last) && !talk.some((m) => m.who === "me" && /요약|정리|한눈/.test(m.text))) made.pop();
-  return { reply, chips: tidyChips(d.chips), style: chosen?.style ?? dress(d), pages: made, looks: null };
+  return { reply, chips: tidyChips(d.chips).filter((c) => !cannotShrink(made, c)), style: chosen?.style ?? dress(d), pages: made, looks: null };
 }
 
 /** 되묻는 말: 사진을 부탁할 때는 정해 둔 말로 */

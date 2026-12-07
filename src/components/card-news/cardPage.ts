@@ -137,3 +137,16 @@ export const posterPoints = (pages: readonly CardPage[]) => pages.flatMap((p) =>
 
 /** 장에 적힌 글 전부 */
 export const pageText = (p: CardPage) => p.parts.map((x) => [x.text, x.sub, ...x.items.flatMap((i) => [i.a, i.b])].join(" ")).join(" ");
+
+/**
+ * "○○ 글자 (한 단계 더) 작게" 칩인데 ○○ 조각이 이미 가장 작은 단계면 true — 그 칩은 보이지 않는다
+ * (2026-12-07 대표 시험: 더 줄일 수 없는 "물그릇"에도 칩이 계속 나옴). 줄이는 차례 = big m → big s → title s
+ */
+export function cannotShrink(pages: readonly CardPage[], chip: string): boolean {
+  const m = /^(.+?)\s*(?:글자|글씨)/.exec(chip.trim());
+  if (!m || !/작게|줄여/.test(chip)) return false;
+  const word = m[1].replace(/["'“”‘’]/g, "").trim();
+  if (!word) return false;
+  const hit = pages.flatMap((p) => p.parts).find((x) => x.text.includes(word));
+  return Boolean(hit && hit.kind !== "big" && hit.size === "s");
+}

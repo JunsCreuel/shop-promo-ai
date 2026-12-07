@@ -21,7 +21,8 @@ type PhotoState = { status: "loading" } | { status: "done"; photos: (string | nu
  * onPhotoState: 사진 2장이 끝났는지 만드는 과정 패널에 알린다 (분석과 같은 패널·같은 시계, P-013 기다림)
  * submitLabel: 마지막 버튼 말 (결과 화면에서 글만 고쳐 다시 그릴 때 "이 글로 다시 그리기 · 1회 사용", P-016)
  */
-export function PhotoFirst({ job, withPhotos = true, onDone, onPhotoState, submitLabel = "이 문구로 제작" }: { job: FullJob; withPhotos?: boolean; onDone: (job: FullJob) => void; onPhotoState?: (s: "done" | "error" | "skip") => void; submitLabel?: string }) {
+/** askCopy=false: 문구 확인 칸 없이 사진만 고르고 바로 그린다 (2026-12-07 대표 "특징 줄마다 하나 이런 식으로 받지 말고") */
+export function PhotoFirst({ job, withPhotos = true, askCopy = true, onDone, onPhotoState, submitLabel = "이 문구로 제작" }: { job: FullJob; withPhotos?: boolean; askCopy?: boolean; onDone: (job: FullJob) => void; onPhotoState?: (s: "done" | "error" | "skip") => void; submitLabel?: string }) {
   const [state, setState] = useState<PhotoState>(withPhotos ? { status: "loading" } : { status: "skip" });
   const [picked, setPicked] = useState<number | null>(null);
   const [step, setStep] = useState<"photo" | "copy">(withPhotos ? "photo" : "copy");
@@ -79,6 +80,16 @@ export function PhotoFirst({ job, withPhotos = true, onDone, onPhotoState, submi
       photoScene: Boolean(withPhoto && chosen),
     });
   }
+
+  // 문구 칸을 묻지 않으면 글 단계 대신 바로 그린다 (사진 없이 · 쿠폰이 사진을 못 줌 · 이어서 만들기)
+  const goneOn = useRef(false);
+  useEffect(() => {
+    if (askCopy || step !== "copy" || goneOn.current) return;
+    goneOn.current = true;
+    finish(true);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [askCopy, step]);
+  if (!askCopy && step === "copy") return null;
 
   if (step === "photo") {
     return (

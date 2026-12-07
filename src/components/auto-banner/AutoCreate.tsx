@@ -437,14 +437,16 @@ export default function AutoCreate({ initialName = "", initialIndustry = "", per
         watermark: trial,
         shopName: draft.shop,
       };
-      // 3단계: 그리기 전에 들어갈 글 확인 (음식점·카페는 사진 고르기부터). 관리자 예시 그림(?one=1)은 바로 그린다
-      if (initialCredits?.unlimited && new URLSearchParams(window.location.search).has("one")) setFullJob(job);
-      else {
+      // 문구 확인 칸 없이 바로 그린다 (2026-12-07 대표 "특징 줄마다 하나 이런 식으로 받지 말고, 채팅에서 판단해서 알아서 프롬프팅해 포스터로 완성") —
+      // 음식점·카페 사진 먼저는 사진만 고르고 바로 그림. 문구는 대화 · 결과 뒤 "문구 수정"으로 고친다
+      if (!photoFirst || (initialCredits?.unlimited && new URLSearchParams(window.location.search).has("one"))) {
+        setPhotoPrep(null);
+        clearPendingOrder();
+        setFullJob(job);
+      } else {
         setFullJob(null);
         setPhotoPrep({ job, photos: photoFirst });
-        setPhotoSet(photoFirst ? "loading" : null);
-        // 사진 먼저가 아니면 바로 "이 글로 만들까요?" = 손님 차례 → 시계를 멈춰 둔다 (B9)
-        if (!photoFirst) setMake((m) => (m ? { ...m, pausedAt: Date.now() } : m));
+        setPhotoSet("loading");
         // 나갔다 와도 이 단계부터 (P-008 R2)
         if (owner) savePendingOrder(owner, job, photoFirst);
       }
@@ -1419,6 +1421,7 @@ export default function AutoCreate({ initialName = "", initialIndustry = "", per
               key={photoPrep.job.id}
               job={photoPrep.job}
               withPhotos={photoPrep.photos}
+              askCopy={false}
               onPhotoState={(s) => {
                 setPhotoSet(s === "skip" ? null : s);
                 // 사진 2장이 나오면 손님이 고를 차례 → 시계를 멈춰 둔다 (B9)
@@ -1554,13 +1557,20 @@ function AiStatus({ ai, onRetry }: { ai: AiState; onRetry: () => void }) {
   const found = [r.shop.name && `가게 ${r.shop.name}`, r.shop.category && r.shop.category, r.shop.phone && `전화 ${r.shop.phone}`, r.shop.benefit && `혜택 ${r.shop.benefit}`, r.shop.period && `기간 ${r.shop.period}`, r.shop.menus.length ? `메뉴 ${r.shop.menus.length}개` : ""].filter(Boolean) as string[];
   // 양식에 적은 것을 다시 늘어놓지 않고 한 줄로 (고르는 화면과 같은 회색 톤)
   // 2026-11-25 컨설팅 "생성 중": 주문자가 말하지 않은 가게 성격·제작 의도를 길게 쓰던 디자인 이유(design.reason)는 보여 주지 않는다 (끝에 "}"가 붙던 흠도 여기)
-  if (!src && !found.length && !r.notes) return null;
+  // "○○도 알려 주시면 더 채울 수 있어요" 같은 부탁 문장은 빼고 빠진 사실만 (2026-12-07 대표: 묻는 말 꼴 통일 — agent/asks.ts)
+  const notes = r.notes
+    .split(/(?<=[.!?요])\s+/)
+    .filter((l) => !/(?:알려|말씀해|적어)\s*주시면|더\s*채울\s*수/.test(l))
+    .join(" ")
+    .replace(/\s*확인해\s*주세요[.!]?\s*$/, "")
+    .trim();
+  if (!src && !found.length && !notes) return null;
   return (
     <div className="space-y-1 rounded-card bg-subtle px-4 py-3 text-sm text-body">
       {src && <p className="text-muted">{src}</p>}
       {found.length > 0 && <p className="text-muted">{found.join(" · ")}</p>}
       {/* 글 AI 메모가 "확인해 주세요."로 끝나면 앞머리와 겹쳐 두 번 나왔다 (2026-11-25 닭볶음탕) */}
-      {r.notes && <p className="text-muted">확인해 주세요: {r.notes.replace(/\s*확인해\s*주세요[.!]?\s*$/, "")}</p>}
+      {notes && <p className="text-muted">확인해 주세요: {notes}</p>}
     </div>
   );
 }

@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import { apartFrames, cleanPages, contrast, isRecap, tidyColors, type CardPage, type Frame, type Look, type Part } from "./cardPage";
+import { apartFrames, cannotShrink, cleanPages, contrast, isRecap, tidyColors, type CardPage, type Frame, type Look, type Part } from "./cardPage";
 
 vi.mock("server-only", () => ({}));
 const answer = vi.hoisted(() => ({ now: {} as Record<string, unknown> }));
@@ -116,5 +116,18 @@ describe("배경 처리 (2026-12-07 대표 '배경 너무 밤티스러우니 디
   it("겹치지 않으면 그대로", () => {
     const three = [look("torn"), look("ghost"), look("grid")];
     expect(apartFrames(three)).toEqual(three);
+  });
+});
+
+describe("cannotShrink (2026-12-07 더 줄일 수 없는 글자 칩)", () => {
+  const page = (kind: Part["kind"], size?: Part["size"]): CardPage => ({ tone: "paper", photo: 0, photoAs: "full", place: "middle", scene: "", parts: [{ kind, text: "물그릇", sub: "", items: [], ...(size ? { size } : {}) }] });
+  it("가장 작은 단계(title s)면 칩을 뺀다", () => {
+    expect(cannotShrink([page("title", "s")], "물그릇 글자 한 단계 더 작게")).toBe(true);
+  });
+  it("big s 는 아직 줄일 수 있다", () => {
+    expect(cannotShrink([page("big", "s")], "물그릇 글자 한 단계 더 작게")).toBe(false);
+  });
+  it("작게 칩이 아니면 그대로", () => {
+    expect(cannotShrink([page("title", "s")], "물그릇 글자 색 바꾸기")).toBe(false);
   });
 });
