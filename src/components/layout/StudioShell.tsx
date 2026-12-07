@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useEffect, useRef, useState, type ComponentProps, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ComponentProps, type CSSProperties, type ReactNode } from "react";
 import { Logo } from "@/components/ui/Logo";
 import { HOME_HREF } from "@/config/site";
 import { Icon } from "@/components/ui/Icon";
@@ -69,6 +69,38 @@ function useTyping(): boolean {
 }
 
 /**
+ * 자판에 가린 높이 (2026-12-07 대표 휴대폰 시험: 시안을 보려고 위로 올리면 자판만 떠 있고 입력창은 안 따라와 무엇을 적는지 안 보였음).
+ * 휴대폰 브라우저는 자판이 떠도 화면 바닥(fixed · sticky 의 기준)을 자판 뒤에 둔다 → 보이는 칸(visualViewport) 바닥과의 차이만큼
+ * --tabbar 를 올려, 바닥에 붙는 입력창 · 다운로드 띠가 스크롤해도 늘 자판 바로 위에 있게 한다. 적는 동안만, 넓은 화면은 0.
+ */
+function useKeyboardInset(typing: boolean): number {
+  const [inset, setInset] = useState(0);
+  useEffect(() => {
+    const vv = window.visualViewport;
+    if (!typing || !vv) return;
+    let raf = 0;
+    const measure = () => {
+      cancelAnimationFrame(raf);
+      raf = requestAnimationFrame(() => {
+        const gap = Math.round(window.innerHeight - vv.height - vv.offsetTop);
+        // 주소 막대가 줄고 느는 정도(수십 px)는 자판이 아님
+        setInset(gap > 80 ? gap : 0);
+      });
+    };
+    measure();
+    vv.addEventListener("resize", measure);
+    vv.addEventListener("scroll", measure);
+    return () => {
+      cancelAnimationFrame(raf);
+      vv.removeEventListener("resize", measure);
+      vv.removeEventListener("scroll", measure);
+    };
+  }, [typing]);
+  // 다 적고 나면 원래 자리 (지난 값이 남아 있어도 쓰지 않음)
+  return typing ? inset : 0;
+}
+
+/**
  * 만들기 화면 틀 (2026-10-24 사용자 지시 "수노 작업 화면처럼" → P-020 C 아이콘 띠).
  * PC·태블릿(md 이상) = 왼쪽 좁은 아이콘 띠(폭 88) + 오른쪽 작업 칸(화면 높이에 고정, 칸마다 따로 스크롤). 더보기는 띠 옆에 펼침 목록, 관리자 메뉴는 아래에 따로.
  * 휴대폰 = 위 로고 띠 + 화면 아래 같은 다섯 탭 (더보기 = 아래 판). 아래 탭 높이는 CSS 변수 --tabbar 로 내려 보내 화면 바닥에 붙는 띠가 그 위에 앉는다.
@@ -81,11 +113,15 @@ export function StudioShell({ admin = false, signedIn = true, owner, children }:
   const typing = useTyping();
   const editor = /^\/designs\/[^/]+\/edit$/.test(path);
   const tabs = !editor && !typing;
+  const keyboard = useKeyboardInset(typing);
   const [more, setMore] = useState(false);
   const moreItems: NavItem[] = [...(resume ? [{ href: RESUME_HREF, label: "이어서 작업", icon: "plus" as IconName }] : []), me, HELP];
 
   return (
-    <div className={`min-h-screen bg-white text-ink md:flex md:h-screen md:overflow-hidden md:[--tabbar:0px] ${tabs ? "[--tabbar:calc(3.5rem+env(safe-area-inset-bottom))]" : "[--tabbar:0px]"}`}>
+    <div
+      className={`min-h-screen bg-white text-ink md:flex md:h-screen md:overflow-hidden md:[--tabbar:0px] ${tabs ? "[--tabbar:calc(3.5rem+env(safe-area-inset-bottom))]" : "[--tabbar:0px]"}`}
+      style={keyboard ? ({ "--tabbar": `${keyboard}px` } as CSSProperties) : undefined}
+    >
       {/* 휴대폰 위 로고 띠 (메뉴는 아래 탭) */}
       <header className="flex h-16 items-center border-b border-line-soft bg-white px-5 md:hidden">
         <Link href={HOME_HREF} className="font-display text-lg font-bold" aria-label="PROMO 첫 화면">

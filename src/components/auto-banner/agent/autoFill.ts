@@ -41,9 +41,10 @@ function saidOnly(text: string, own: string): string {
 /** 그 상황의 틀 · 물을 것. 예시 줄이 없는 상황(배달·포장 안내 등)은 홍보 이름 한 줄 + 혜택만 */
 /** own = 손님이 쓴 글 (부탁 말을 뺀 것) — 예시 줄이 없는 홍보는 홍보 이름 대신 이 글을 넣을 글로 (P-029 A 후속 3: 넣을 글이 "메뉴판·가격표" 그대로였음) */
 /** offered = PROMO 가 먼저 권한 홍보의 글 틀 (손님이 그 말을 보고 눌렀으므로 "봄 한정" 같은 말을 빼지 않는다, firstOffer.ts) */
-export function autoPlan(situationId: string, label: string, industry: IndustryId | "", form: SituationForm, own = "", offered = ""): AutoPlan {
+/** said = 손님이 쓴 부탁 글 그대로 (조건 낱말을 볼 글 — 부탁 말을 빼면 own 이 빌 수 있어서, 없으면 own) */
+export function autoPlan(situationId: string, label: string, industry: IndustryId | "", form: SituationForm, own = "", offered = "", said = own): AutoPlan {
   const { text: line, words } = offered ? parseLine(offered) : fillOf(situationId);
-  const text = offered ? line : saidOnly(line, own);
+  const text = offered ? line : saidOnly(line, said);
   const parts: AutoPart[] = [];
   const asks: AutoAsk[] = [];
   const item = industry === "fitness" ? "수업" : industry === "skin" ? "관리" : industry === "clinic" ? "시술" : situationId.endsWith("-goods") ? "상품" : "메뉴";

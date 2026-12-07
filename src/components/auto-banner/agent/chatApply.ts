@@ -86,9 +86,19 @@ export function requestBody(text: string, shopName: string): string {
   const name = shopName.trim();
   if (name) t = t.split(name).join(" ");
   t = t.replace(/\s{2,}/g, " ").replace(/^[\s.,!~]+|[\s.,!~]+$/g, "").trim();
+  // 쓰임새 말은 포스터 문구가 아니다 (2026-12-07 대표 시험 "에스테틱에 사용할 포스터 만들어줘" → 포스터 문구가 "에스테틱에 사용할")
+  t = t.replace(USE_LEAD, "").replace(USE_TAIL, "").replace(/\s*(?:홍보\s*)?용$/, "").trim();
+  if (USE_ONLY.test(t)) return "";
   // 앞에 붙인 업종 낱말은 포스터 문구가 아니다 ("에스테틱 등 관리 60분" — 카페는 "카페 온도"처럼 이름일 때가 많아 그대로)
   return t.replace(/^(?:에스테틱|피부\s*관리실|음식점|식당|헬스장|병원|치과|한의원|피부과|정형외과)\s+(?=\S.{3,})/, "");
 }
+const PLACE_WORD = "(?:우리\\s*)?(?:가게|매장|샵|에스테틱|피부\\s*관리실|음식점|식당|헬스장|병원|치과|한의원|피부과|정형외과|카페)";
+/** 앞의 "에스테틱에 · 우리 가게에서 · 카페용" (업종 · 가게 낱말 + 조사) */
+const USE_LEAD = new RegExp(`^${PLACE_WORD}(?:에서|에|용으로|용|의)(?:\\s+|$)`);
+/** 업종 · 가게 낱말만 남음 ("카페 홍보용" → "카페") */
+const USE_ONLY = new RegExp(`^${PLACE_WORD}$`);
+/** 끝의 "(…에) 사용할 · 쓸 · 붙일 · 홍보할" */
+const USE_TAIL = /\s*(?:에서|에)?\s*(?:사용할|사용하는|쓸|쓰는|붙일|걸|올릴|돌릴|홍보할|홍보하는)$/;
 
 const isTip = (situationId: string) => situationId.endsWith("-tip");
 /** 알려 주는 이야기를 제목과 알릴 줄로 ("니트 세탁법: 찬물에 손세탁, 뉘여서 말리기"). 나눌 곳이 없거나 줄이 길면 제목만 */
