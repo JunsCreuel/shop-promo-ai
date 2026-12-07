@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import { cleanPages, contrast, isRecap, tidyColors, type CardPage, type Part } from "./cardPage";
+import { apartFrames, cleanPages, contrast, isRecap, tidyColors, type CardPage, type Frame, type Look, type Part } from "./cardPage";
 
 vi.mock("server-only", () => ({}));
 const answer = vi.hoisted(() => ({ now: {} as Record<string, unknown> }));
@@ -94,5 +94,17 @@ describe("첫 장 고르기", () => {
     expect(Math.min(contrast(c.paper, "#1c1c1c"), contrast(c.deep, "#ffffff"), contrast(c.accent, "#1c1c1c"))).toBeGreaterThanOrEqual(4.5);
     expect(c.text).toBe("");
     expect(tidyColors({ paper: "", deep: "", accent: "", text: "" })).toBeUndefined();
+  });
+});
+
+describe("배경 처리 (2026-12-07 대표 '배경 너무 밤티스러우니 디자인 있는거로')", () => {
+  const look = (frame?: Frame): Look => ({ way: "", style: { mood: "night", font: "gothic", ...(frame ? { frame } : {}) }, page: { tone: "deep", photo: 0, photoAs: "full", place: "middle", parts: [], scene: "" } });
+  it("첫 장 시안끼리 배경 처리가 겹치면 안 쓴 것으로 바꾼다", () => {
+    expect(apartFrames([look("tape"), look("tape"), look("grid")]).map((l) => l.style.frame)).toEqual(["tape", "grid", "window"]);
+    expect(apartFrames([look(), look("window")]).map((l) => l.style.frame)).toEqual(["grid", "window"]);
+  });
+  it("겹치지 않으면 그대로", () => {
+    const three = [look("torn"), look("ghost"), look("grid")];
+    expect(apartFrames(three)).toEqual(three);
   });
 });

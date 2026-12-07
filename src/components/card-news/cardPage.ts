@@ -40,7 +40,14 @@ export type CardFont = keyof typeof FONTS;
 export const FONT_IDS = Object.keys(FONTS) as [CardFont, ...CardFont[]];
 /** 부탁한 색 (2026-12-04 대표 "요청한 디자인이 출력되게"). text = 큰 글씨 색 (빈 글이면 검정 · 흰색) */
 export type Colors = { paper: string; deep: string; accent: string; text: string };
-export type DeckStyle = { mood: Mood; font: CardFont; colors?: Colors };
+/**
+ * 한 벌의 배경 처리 — 모든 장이 같은 것을 쓴다 (2026-12-07 대표 "배경 너무 밤티스러우니 디자인 있는거로", 레퍼런스 세트 v2 의 시리즈 규칙).
+ * grid = 모눈 노트, window = 창 화면, tape = 테이프로 붙인 메모, torn = 찢은 종이, ghost = 큰 쪽 번호. 그리기 = cardFrame.ts (그림 AI 0원)
+ */
+export const FRAMES = ["grid", "window", "tape", "torn", "ghost"] as const;
+export type Frame = (typeof FRAMES)[number];
+/** frame 이 없으면 예전처럼 단색 바탕 (2026-12-07 전에 만든 카드) */
+export type DeckStyle = { mood: Mood; font: CardFont; frame?: Frame; colors?: Colors };
 
 const HEX = /^#[0-9a-fA-F]{6}$/;
 const rgb = (c: string) => [1, 3, 5].map((i) => parseInt(c.slice(i, i + 2), 16));
@@ -64,6 +71,16 @@ export function tidyColors(c: Colors): Colors | undefined {
 /** 고르기 전에 보여 주는 첫 장 하나. way = 이야기를 풀어 가는 방식 (고른 뒤 나머지 장이 따름) */
 export type Look = { way: string; style: DeckStyle; page: CardPage };
 export const LOOKS_MAX = 3;
+/** 첫 장 시안끼리 배경 처리가 겹치면 아직 안 쓴 것으로 바꾼다 */
+export function apartFrames(looks: readonly Look[]): Look[] {
+  const used = new Set<Frame>();
+  return looks.map((l) => {
+    const want = l.style.frame ?? FRAMES[0];
+    const frame = used.has(want) ? (FRAMES.find((f) => !used.has(f)) ?? want) : want;
+    used.add(frame);
+    return frame === l.style.frame ? l : { ...l, style: { ...l.style, frame } };
+  });
+}
 
 export const PAGES_MAX = 10;
 export const PHOTOS_MAX = 12;

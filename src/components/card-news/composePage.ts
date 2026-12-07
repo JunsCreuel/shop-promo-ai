@@ -2,6 +2,7 @@
 
 import { FONTS, MOODS, contrast, type CardPage, type DeckStyle, type Part } from "./cardPage";
 import { cover, gap, heightOf, roundRect, stack, wrap, type Block, type Ctx } from "./cardDraw";
+import { frameOver, frameTop, frameUnder } from "./cardFrame";
 
 /**
  * 카드뉴스 한 장을 코드로 그린다 (그림 AI 0원). 장마다 조각(parts)이 다르므로 정해진 칸이 없다:
@@ -294,8 +295,8 @@ export async function loadDeckFonts(style: DeckStyle): Promise<void> {
   await Promise.all(all.flatMap((f) => [400, 500, 600, 700, 800].map((w) => document.fonts.load(`${w} 40px ${f}`, "가A1“").catch(() => null))));
 }
 
-/** 캔버스에 한 장 그리기 (photo = 이 장의 사진, sample = 분위기 사진이면 "예시 이미지" 표시) */
-export function drawCard(c: HTMLCanvasElement, page: CardPage, style: DeckStyle, o: { aspect: "4:5" | "1:1"; photo?: HTMLImageElement | null; sample?: boolean }): void {
+/** 캔버스에 한 장 그리기 (photo = 이 장의 사진, sample = 분위기 사진이면 "예시 이미지" 표시, index · total = 몇 번째 장인지) */
+export function drawCard(c: HTMLCanvasElement, page: CardPage, style: DeckStyle, o: { aspect: "4:5" | "1:1"; photo?: HTMLImageElement | null; sample?: boolean; index?: number; total?: number }): void {
   const W = CARD_W;
   const H = cardH(o.aspect);
   c.width = W;
@@ -305,20 +306,26 @@ export function drawCard(c: HTMLCanvasElement, page: CardPage, style: DeckStyle,
   const shown: CardPage = photo ? { ...page, photo: page.photo || 1 } : { ...page, photo: 0, tone: page.tone === "photo" ? "deep" : page.tone };
   const full = Boolean(photo) && shown.tone === "photo" && shown.photoAs === "full";
   const inset = Boolean(photo) && shown.photoAs === "inset";
+  const half = Boolean(photo) && !full && !inset;
+  const pal = style.colors ?? MOODS[style.mood];
+  const { frame } = style;
   const { bg, ink } = inkOf(shown, style);
   g.fillStyle = bg;
   g.fillRect(0, 0, W, H);
-  if (shown.tone === "sheet") {
-    g.fillStyle = (style.colors ?? MOODS[style.mood]).deep;
+  // 창 화면은 창이 곧 종이 한 장
+  if (shown.tone === "sheet" && frame !== "window") {
+    g.fillStyle = pal.deep;
     g.fillRect(0, 0, W, H);
     g.fillStyle = bg;
     roundRect(g, 40, 40, W - 80, H - 80, 36);
     g.fill();
   }
+  const at = frame ? { g, W, H, frame, tone: shown.tone, pal, bg, font: FONTS[style.font], index: o.index ?? 0, total: o.total ?? 0, photo: full ? "full" : half ? "half" : inset ? "inset" : "none" } as const : null;
+  if (at) frameUnder(at);
 
   // 사진과 글이 화면을 나누는 장은 글에 필요한 만큼 주고 남는 자리를 사진이 채운다
-  const half = Boolean(photo) && !full && !inset;
-  const room = (half ? H * 0.58 : inset ? H * 0.5 : H) - M * 2 + (half ? 24 : 0);
+  const T = frameTop(frame, M);
+  const room = (half ? H * 0.58 : inset ? H * 0.5 : H) - T - M + (half ? 24 : 0);
   let pen: Pen = { g, font: FONTS[style.font], serif: style.font === "serif", ink, s: 1 };
   let parts = layout(pen, shown, H > W);
   for (const s of SIZES) {
@@ -329,6 +336,9 @@ export function drawCard(c: HTMLCanvasElement, page: CardPage, style: DeckStyle,
   const headH = heightOf(parts.head);
   const restH = heightOf(parts.rest);
 
+  // 1) 사진 → 2) 배경 처리의 틀 → 3) 글
+  let write: () => void;
+  let cut: { y: number; photoBelow: boolean } | undefined;
   if (full) {
     cover(g, photo!, 0, 0, W, H);
     // 글이 놓이는 쪽만 어둡게 (글이 없으면 사진 그대로)
@@ -340,7 +350,7 @@ export function drawCard(c: HTMLCanvasElement, page: CardPage, style: DeckStyle,
       g.fillStyle = gr;
       g.fillRect(0, Math.min(from, to), W, Math.abs(to - from));
     };
-    const reach = (h: number) => Math.min(H, (h + M) * 1.7);
+    const reach = (h: number) => Math.min(H, (h + T) * 1.7);
     if (shown.parts.length) {
       if (shown.place === "middle") {
         g.fillStyle = "rgba(0,0,0,0.46)";
@@ -355,34 +365,40 @@ export function drawCard(c: HTMLCanvasElement, page: CardPage, style: DeckStyle,
   if (inset) {
     if (shown.tone === "photo") backdrop(g, photo!, W, H);
     // 글 위아래를 뺀 자리에 글과 같은 폭으로 (머리글이 없으면 사진이 맨 위)
-    const top = M + headH + (headH ? 48 : 0);
-    const room = H - M - restH - (restH ? 48 : 0) - top;
-    const ph = Math.min(room, Math.max((MAX * photo!.naturalHeight) / photo!.naturalWidth, MAX * 0.6));
-    const py = top + (room - ph) / 2;
-    stack(parts.head, M + (room - ph) / 2);
+    const top = T + headH + (headH ? 48 : 0);
+    const left = H - M - restH - (restH ? 48 : 0) - top;
+    const ph = Math.min(left, Math.max((MAX * photo!.naturalHeight) / photo!.naturalWidth, MAX * 0.6));
+    const py = top + (left - ph) / 2;
     cover2(g, photo!, M, py, MAX, ph);
-    stack(parts.rest, py + ph + (restH ? 48 : 0));
+    write = () => {
+      stack(parts.head, T + (left - ph) / 2);
+      stack(parts.rest, py + ph + (restH ? 48 : 0));
+    };
   } else if (half) {
-    const textH = headH + restH + (headH ? 40 : 0) + M * 2 - 24;
-    const ph = H - textH;
     const below = shown.place === "top";
+    const textH = headH + restH + (headH ? 40 : 0) + (below ? T : M) + M - 24;
+    const ph = H - textH;
     cover2(g, photo!, 0, below ? textH : 0, W, ph);
-    const y = (below ? 0 : ph) + M - 12;
-    stack([...parts.head, ...(headH ? [gap(40)] : []), ...parts.rest], y);
+    cut = { y: below ? textH : ph, photoBelow: below };
+    write = () => stack([...parts.head, ...(headH ? [gap(40)] : []), ...parts.rest], (below ? T : ph + M) - 12);
   } else if (parts.head.length) {
-    stack(parts.head, M);
-    stack(parts.rest, H - M - restH);
+    write = () => {
+      stack(parts.head, T);
+      stack(parts.rest, H - M - restH);
+    };
   } else {
     // 사진 없이 글이 반도 안 되는 장을 위에 두면 아래가 텅 비므로 가운데로
     const sparse = !full && restH < H * 0.5 && shown.place !== "bottom";
-    stack(parts.rest, shown.place === "middle" || sparse ? (H - restH) / 2 : shown.place === "top" || shown.place === "spread" ? M : H - M - restH);
+    write = () => stack(parts.rest, shown.place === "middle" || sparse ? (T + H - M - restH) / 2 : shown.place === "top" || shown.place === "spread" ? T : H - M - restH);
   }
+  if (at) frameOver({ ...at, cut });
+  write();
 
   if (o.sample) {
     g.fillStyle = "rgba(255,255,255,0.75)";
     g.font = `500 22px ${FONTS.gothic}`;
     g.textAlign = "right";
-    g.fillText("예시 이미지", W - 36, 48);
+    g.fillText("예시 이미지", W - 36, frame === "window" ? H - 52 : 48);
   }
 }
 

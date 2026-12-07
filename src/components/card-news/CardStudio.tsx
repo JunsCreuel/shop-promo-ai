@@ -26,18 +26,18 @@ export type CardsMade = { deck: Deck | null; looks: Look[]; aspect: Aspect };
 
 const photoOf = (page: CardPage, photos: Photo[]) => (page.photo ? (photos[page.photo - 1] ?? null) : null);
 
-function Card({ page, style, aspect, photo, label }: { page: CardPage; style: DeckStyle; aspect: Aspect; photo: Photo | null; label: string }) {
+function Card({ page, style, aspect, photo, label, index = 0, total = 0 }: { page: CardPage; style: DeckStyle; aspect: Aspect; photo: Photo | null; label: string; index?: number; total?: number }) {
   const ref = useRef<HTMLCanvasElement>(null);
-  const { mood, font, colors } = style;
+  const { mood, font, frame, colors } = style;
   useEffect(() => {
     let on = true;
     void loadDeckFonts({ mood, font }).then(() => {
-      if (on && ref.current) drawCard(ref.current, page, { mood, font, colors }, { aspect, photo: photo?.img, sample: photo?.sample });
+      if (on && ref.current) drawCard(ref.current, page, { mood, font, frame, colors }, { aspect, photo: photo?.img, sample: photo?.sample, index, total });
     });
     return () => {
       on = false;
     };
-  }, [page, mood, font, colors, aspect, photo]);
+  }, [page, mood, font, frame, colors, aspect, photo, index, total]);
   return <canvas ref={ref} role="img" aria-label={label} className={cn("block w-full", aspect === "4:5" ? "aspect-[4/5]" : "aspect-square")} />;
 }
 
@@ -61,7 +61,7 @@ export default function CardStudio({ owner, opened = null, initialTopic = "", ca
     await loadDeckFonts(style);
     const c = document.createElement("canvas");
     const photo = photoOf(pages[i], photos);
-    drawCard(c, pages[i], style, { aspect, photo: photo?.img, sample: photo?.sample });
+    drawCard(c, pages[i], style, { aspect, photo: photo?.img, sample: photo?.sample, index: i, total: pages.length });
     return c;
   }
   const made = useMemo<CardsMade>(() => ({ deck, looks, aspect }), [deck, looks, aspect]);
@@ -243,7 +243,7 @@ export default function CardStudio({ owner, opened = null, initialTopic = "", ca
             {deck.pages.map((p, i) => (
               <li key={i} className="w-[72%] max-w-[320px] shrink-0 snap-start">
                 <button type="button" onClick={() => setPicked(i)} aria-pressed={i === picked} className={cn("block w-full overflow-hidden rounded-print text-left outline-2 outline-offset-2", i === picked ? "outline-brand-500" : "outline-transparent")}>
-                  <Card page={p} style={deck.style} aspect={aspect} photo={photoOf(p, photos)} label={`${i + 1}장`} />
+                  <Card page={p} style={deck.style} aspect={aspect} photo={photoOf(p, photos)} label={`${i + 1}장`} index={i} total={deck.pages.length} />
                 </button>
               </li>
             ))}
