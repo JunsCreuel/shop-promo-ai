@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { EMPTY_BRIEF } from "../brief";
 import { EMPTY_SHOP } from "../options";
-import { contactOf, contactRow, contentBubble, freshStart, goodsAfterPick, planUnderstood, requestBody, requestLine, storyParts, type UnderstandCtx } from "./chatApply";
+import { contactOf, contactRow, contentBubble, factsOf, freshStart, goodsAfterPick, planUnderstood, requestBody, requestLine, storyParts, type UnderstandCtx } from "./chatApply";
 import { lookTexts } from "../fullEngine";
 import { chatTurns, currentTurn, type ChatState } from "./chatFlow";
 import { carryFrom, mergeCarry } from "./carryOver";
@@ -178,5 +178,14 @@ describe("가격 인하 부탁 글 (P-029 A 후속 3)", () => {
     const p = planUnderstood({ industry: "food", situation: "food-sale", menuName: "순대국밥", price: "9000", shopName: "온기 국밥" }, text, ctx());
     expect(p.request).toBe("auto");
     expect(p.facts).toMatchObject({ menuName: "순대국밥", price: "8000", benefit: "9,000원 → 8,000원" });
+  });
+});
+
+describe("factsOf 기존가 + 할인율 (2026-12-07 에스테틱 시험)", () => {
+  it("혜택에 할인율과 정가 → 판매가를 같이 둔다", () => {
+    const f = factsOf({ benefit: "50% 할인" } as Parameters<typeof factsOf>[0], "에스테틱 두피관리 할인 안내. 기존가 13만원, 연말 할인 이벤트로 50% 할인해 65,000원 포스터 만들어 줘");
+    expect(f.price).toBe("65000");
+    expect(f.was).toBe("130000");
+    expect(f.benefit).toBe("50% 할인 · 130,000원 → 65,000원");
   });
 });

@@ -25,7 +25,8 @@ export function factsOf(u: Understood, text: string): Facts {
     price: cut ? String(amount(cut.now)) : u.price,
     was: cut ? String(amount(cut.was)) : undefined,
     date: u.date ?? Object.values(u.extra ?? {}).find((v) => /\d{1,2}\s*월/.test(v)),
-    benefit: u.benefit || (cut ? cutLine(cut) : undefined),
+    // 할인율과 정가를 같이 말하면 둘 다 (2026-12-07 "기존가 13만원 … 50% 할인해 65,000원": 정가가 빠지고 그림이 "정가 65,000원"을 지어냄)
+    benefit: cut ? (u.benefit && !priceCut([u.benefit]) ? `${u.benefit} · ${cutLine(cut)}` : cutLine(cut)) : u.benefit,
     people: u.people,
     said: text,
   };

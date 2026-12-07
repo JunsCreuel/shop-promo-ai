@@ -1560,7 +1560,7 @@ function AiStatus({ ai, onRetry }: { ai: AiState; onRetry: () => void }) {
   // "○○도 알려 주시면 더 채울 수 있어요" 같은 부탁 문장은 빼고 빠진 사실만 (2026-12-07 대표: 묻는 말 꼴 통일 — agent/asks.ts)
   const notes = r.notes
     .split(/(?<=[.!?요])\s+/)
-    .filter((l) => !/(?:알려|말씀해|적어)\s*주시면|더\s*채울\s*수/.test(l))
+    .filter((l) => !/(?:알려|말씀해|적어)\s*주(?:시면|세요)|더\s*채울\s*수/.test(l))
     .join(" ")
     .replace(/\s*확인해\s*주세요[.!]?\s*$/, "")
     .trim();

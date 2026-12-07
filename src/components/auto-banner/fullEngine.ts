@@ -319,7 +319,7 @@ export function draftFrom(shop: ShopInput, copy: AiCopy | null, title: string, s
     return words.length >= 2 && words.every((w) => headWords.has(w));
   };
   const sitPts = (sit?.points ?? []).map(toPosterLine).filter((l) => !inHead(l));
-  const tail = [...(benefit && benefit !== price ? [benefit] : []), toPosterLine(shop.period.trim())].filter((l) => l && !inHead(l));
+  const tail = [...(benefit && benefit !== price ? [benefit] : []), seasonOnly(toPosterLine(shop.period.trim()))].filter((l) => l && !inHead(l));
   const room = Math.max(1, OWNER_LINES - sitPts.length - tail.length);
   // 내가 쓴 문구의 부제 = 사장님이 확인한 글 → 특징 줄 맨 앞에 그대로 (2026-11-25 사진 먼저 시험: 밑그림이 부제를 받지 않아 "2인 한 냄비"가 포스터에서 빠졌고 글자 검사도 몰랐음)
   const ownSub = copy?.own ? copy.subs.map(toPosterLine).filter((s) => s && !inHead(s)) : [];
@@ -457,6 +457,8 @@ const INDUSTRY_NAMES: ReadonlySet<string> = new Set(INDUSTRY_LABELS.map(squash))
 const INDUSTRY_GROUPS = INDUSTRY_LABELS.filter((l) => l.includes("·")).map(squash);
 /** 아래 띠(전화 · 주소)가 이미 하는 말 — "용호동 위치" · "전화 문의" · "예약 문의" (2026-12-07 대표 에스테틱 시험의 채우기 줄) */
 export const contactFiller = (line: string) => /(?:위치|문의|연락|오시는\s*길|전화)$/.test(line.trim()) || /^(?:전화|문의|연락처|주소)/.test(line.trim());
+/** 기간이 계절 낱말 하나면 "연말 한정"처럼 (2026-12-07 포스터에 "연말" 한 낱말만 떠 있음) */
+export const seasonOnly = (l: string) => (/^(?:연말|연초|크리스마스|새해|설날?|추석|봄|여름|가을|겨울)$/.test(l.trim()) ? `${l.trim()} 한정` : l);
 const mentionsIndustry = (line: string) => INDUSTRY_NAMES.has(squash(line)) || INDUSTRY_GROUPS.some((g) => squash(line).includes(g));
 /**
  * 같은 뜻 묶음 (2026-11-28 P-018 C12, 카피·디자인 기준집 3장 "뜻 중복": 머리글 "시즌 신메뉴" · 제목 "감자 닭볶음탕 / 새로 나왔어요" · 특징 "감자 닭볶음탕 신메뉴").
