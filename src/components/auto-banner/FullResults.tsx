@@ -1063,10 +1063,12 @@ function PlanCard({ plan, image, label, locked, buy, disabled, onRun }: { plan: 
 
 /** 지금 글자 높이 (상자 높이의 약 80%) — 그림 픽셀 */
 const nowPx = (t: SizeTarget, nat: { w: number; h: number }) => {
-  // 한 줄이면 상자 높이, 두 줄로 접힌 이름이면 글자 수로 본 너비가 더 작다 — 둘 중 작은 쪽 (2026-12-07 실서버: 두 줄 이름을 164px 로 셈)
-  const byH = (t.box[3] / 100) * nat.h * 0.8;
-  const byW = ((t.box[2] / 100) * nat.w) / Math.max(1, t.text.replace(/\s/g, "").length) * 1.15;
-  return Math.max(8, Math.round(Math.min(byH, byW)));
+  // 상자 = 글자 수 × 글자 크기를 몇 줄로 접은 것 → 글자 크기 L ≈ √(너비 × 높이 ÷ (1.2 × 글자 수)) (한글은 거의 정사각, 줄 간격 1.2)
+  // (2026-12-07 실서버: 두 줄로 접힌 가게 이름을 164px → 50px 로 잘못 셈)
+  const bw = (t.box[2] / 100) * nat.w;
+  const bh = (t.box[3] / 100) * nat.h;
+  const len = Math.max(1, t.text.replace(/\s/g, "").length);
+  return Math.max(8, Math.round(Math.min(bh * 0.85, Math.sqrt((bw * bh) / (1.2 * len)) * 0.95)));
 };
 /** 고를 글자 크기 (그림 픽셀): 지금 크기 언저리에서 6개 */
 export function sizeSteps(now: number): number[] {
@@ -1094,21 +1096,78 @@ const FONTS: Record<FontId, { name: string; css: string; weight: number; say: st
  * 그림 AI 가 다시 그리므로 실제 결과는 이 크기 언저리 — 미리보기는 코드로만 그려 비용 없음
  */
 function SizePreview({ target, image, nat, onNat, px, onPx, font, onFont }: { target: SizeTarget; image: string; nat: { w: number; h: number } | null; onNat: (n: { w: number; h: number }) => void; px: number | null; onPx: (n: number) => void; font: FontId | null; onFont: (f: FontId) => void }) {
-  const [shown, setShown] = useState(0);
+  const canvas = useRef<HTMLCanvasElement>(null);
+  const img = useRef<HTMLImageElement | null>(null);
   const now = nat ? nowPx(target, nat) : 0;
-  const [x, y, w, h] = target.box;
-  const scale = nat && shown ? shown / nat.w : 0;
+  // 그림을 캔버스에 그리고, 고른 크기 · 글꼴이 있으면 원래 글자 자리를 주변 색으로 덮은 뒤 새 글자를 그 자리에 (2026-12-07 대표 "미리보기가 어떻게 나오는지 보여줘": 겹쳐 보이던 것을 바꿈)
+  useEffect(() => {
+    let off = false;
+    const paint = async () => {
+      const el = img.current;
+      const cv = canvas.current;
+      if (!el || !cv || !el.naturalWidth) return;
+      const W = el.naturalWidth;
+      const H = el.naturalHeight;
+      cv.width = W;
+      cv.height = H;
+      const g = cv.getContext("2d");
+      if (!g) return;
+      g.drawImage(el, 0, 0);
+      const [bx, by, bw, bh] = [(target.box[0] / 100) * W, (target.box[1] / 100) * H, (target.box[2] / 100) * W, (target.box[3] / 100) * H];
+      if (!px && !font) {
+        g.setLineDash([W / 80, W / 120]);
+        g.lineWidth = W / 300;
+        g.strokeStyle = "rgba(255,255,255,0.9)";
+        g.strokeRect(bx, by, bw, bh);
+        return;
+      }
+      // 덮을 색 = 상자 바로 바깥 테두리의 평균 색
+      const pad = Math.max(4, bh * 0.08);
+      const ring = (sx: number, sy: number, sw: number, sh: number) => {
+        const x0 = Math.max(0, Math.round(sx));
+        const y0 = Math.max(0, Math.round(sy));
+        const d = g.getImageData(x0, y0, Math.max(1, Math.min(W - x0, Math.round(sw))), Math.max(1, Math.min(H - y0, Math.round(sh)))).data;
+        let r = 0, gg = 0, b = 0, n = 0;
+        for (let k = 0; k < d.length; k += 16) { r += d[k]; gg += d[k + 1]; b += d[k + 2]; n++; }
+        return [r / n, gg / n, b / n];
+      };
+      const parts = [ring(bx - pad, by - pad * 2, bw + pad * 2, pad), ring(bx - pad, by + bh + pad, bw + pad * 2, pad)];
+      const [r, gg, b] = [0, 1, 2].map((c) => (parts[0][c] + parts[1][c]) / 2);
+      g.fillStyle = `rgb(${r},${gg},${b})`;
+      g.fillRect(bx - pad, by - pad, bw + pad * 2, bh + pad * 2);
+      const f = FONTS[font ?? "gothic"];
+      const family = f.css.startsWith("var(") ? getComputedStyle(document.body).getPropertyValue("--font-gmarket") || "sans-serif" : f.css;
+      const size = px ?? now;
+      await document.fonts.load(`${f.weight} ${size}px ${family}`).catch(() => undefined);
+      if (off) return;
+      g.font = `${f.weight} ${size}px ${family}`;
+      g.fillStyle = r * 0.299 + gg * 0.587 + b * 0.114 > 150 ? "#1a1a1a" : "#ffffff";
+      g.textAlign = "center";
+      g.textBaseline = "middle";
+      // 원래 상자 폭(넘치면 그림 폭의 94%) 안에서 낱말 단위로 접는다
+      const maxW = Math.max(bw, Math.min(W * 0.94, size * 3));
+      const lines: string[] = [];
+      for (const word of target.text.split(/\s+/)) {
+        const last = lines[lines.length - 1];
+        if (last !== undefined && g.measureText(`${last} ${word}`).width <= maxW) lines[lines.length - 1] = `${last} ${word}`;
+        else lines.push(word);
+      }
+      const lh = size * 1.2;
+      const cx = Math.min(Math.max(bx + bw / 2, maxW / 2), W - maxW / 2);
+      const top = by + bh / 2 - (lh * (lines.length - 1)) / 2;
+      lines.forEach((l, k) => g.fillText(l, cx, top + k * lh));
+    };
+    void paint();
+    return () => {
+      off = true;
+    };
+  }, [target, px, font, now, nat]);
   return (
     <div className="space-y-2">
-      <div className="relative mx-auto w-full max-w-[280px] overflow-hidden rounded-print">
-        {/* eslint-disable-next-line @next/next/no-img-element -- 지금 시안 (저장된 그림 주소) */}
-        <img src={image} alt="지금 시안" className="block w-full" onLoad={(e) => { const i = e.currentTarget; onNat({ w: i.naturalWidth, h: i.naturalHeight }); setShown(i.clientWidth); }} />
-        <span className="absolute border border-dashed border-white/80" style={{ left: `${x}%`, top: `${y}%`, width: `${w}%`, height: `${h}%` }} aria-hidden />
-        {(px || font) && scale > 0 && (
-          <span className="absolute max-w-[94%] -translate-x-1/2 -translate-y-1/2 break-keep rounded-sm bg-black/35 px-1 text-center font-extrabold leading-tight text-white outline-dashed outline-1 outline-brand-500" style={{ left: `${Math.min(Math.max(x + w / 2, 3), 97)}%`, top: `${y + h / 2}%`, width: "max-content", fontSize: `${(px ?? now) * scale}px`, fontFamily: font ? FONTS[font].css : undefined, fontWeight: font ? FONTS[font].weight : undefined }}>
-            {target.text}
-          </span>
-        )}
+      <div className="mx-auto w-full max-w-[360px] overflow-hidden rounded-print">
+        {/* eslint-disable-next-line @next/next/no-img-element -- 지금 시안 (저장된 그림 주소, 캔버스에 옮겨 그림) */}
+        <img ref={img} src={image} alt="" className="hidden" crossOrigin="anonymous" onLoad={(e) => onNat({ w: e.currentTarget.naturalWidth, h: e.currentTarget.naturalHeight })} />
+        <canvas ref={canvas} className="block h-auto w-full" aria-label="글자 미리보기" />
       </div>
       {nat && (
         <div className="flex flex-wrap gap-2" role="group" aria-label="글자 크기">
