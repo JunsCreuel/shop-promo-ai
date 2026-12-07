@@ -483,6 +483,13 @@ export function FullResults({ job, saved, unlimited = false, talkHost = null, on
   /** 같은 디자인을 다시 그릴 수 있는 다른 크기 (웹배너 올릴 곳 크기면 없음 — 그 자리 크기로 늘린 그림이라) */
   const sizeChoices = (): { id: string; name: string }[] => (job.place ? [] : Object.entries(SIZE_NAME).filter(([a]) => a !== job.aspect).map(([id, name]) => ({ id, name })));
 
+  /** 그 시안의 글 줄 — 그린 글을 모르면(다시 연 예전 디자인) 주문 글로 (2026-12-07: 빈 줄이라 글자 크기 미리보기가 안 뜸) */
+  const linesFor = (i: number): string[] => {
+    const had = drawnTexts.current[i];
+    if (had?.length) return had;
+    const d = text.current.draft;
+    return [d.label, d.shop, ...d.headline.split("\n"), ...d.points.split("\n"), d.price, d.was ?? ""].map((l) => (l ?? "").trim()).filter(Boolean);
+  };
   /** 디테일 수정에 적은 말을 PROMO 에게 (그리지 않음 — 할 일을 카드로). PROMO 가 못 읽으면 예전처럼 사장님 말 = 모양 지시 */
   async function ask(i: number) {
     const said = talk.trim();
@@ -503,7 +510,7 @@ export function FullResults({ job, saved, unlimited = false, talkHost = null, on
       const res = await fetch("/api/auto/result-talk", {
         method: "POST",
         headers: { "content-type": "application/json" },
-        body: JSON.stringify({ text: said.slice(0, 400), lines: (drawnTexts.current[i] ?? []).slice(0, 18), look: LOOK_INFO[s.look].name.slice(0, 30), aspect: job.aspect, sizes: sizeChoices(), talk: history, ...(designId.current ? { designId: designId.current, slot: i } : {}) }),
+        body: JSON.stringify({ text: said.slice(0, 400), lines: linesFor(i).slice(0, 18), look: LOOK_INFO[s.look].name.slice(0, 30), aspect: job.aspect, sizes: sizeChoices(), talk: history, ...(designId.current ? { designId: designId.current, slot: i } : {}) }),
       });
       const j = res.ok ? ((await res.json()) as { result?: ResultPlan | null; taste?: ShopTaste; learned?: TasteId[] }) : null;
       plan = j?.result ?? null;
@@ -863,7 +870,7 @@ export function FullResults({ job, saved, unlimited = false, talkHost = null, on
                 onClick={() => {
                   countView(view);
                   setFix((f) => !f);
-                  setFixLines([...(drawnTexts.current[view] ?? [])]);
+                  setFixLines([...linesFor(view)]);
                 }}
                 aria-expanded={fix}
                 disabled={busy || trial}
