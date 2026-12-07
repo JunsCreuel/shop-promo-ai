@@ -1,5 +1,6 @@
 "use client";
 
+import { CloseMark } from "@/components/ui/CloseMark";
 import { useRef, useState, type ReactNode } from "react";
 import { type MenuItem, type Purpose, type ShopInput } from "./options";
 import { exampleFor } from "./examples";
@@ -857,8 +858,8 @@ export function BriefForm(p: Props) {
                     <input className={`${INPUT} min-w-0 flex-1`} value={m.name} onChange={(e) => setMenu(i, { name: e.target.value })} placeholder={`예) ${ex.menuName}`} aria-label={`메뉴 ${i + 1} 이름`} />
                     <input className={`${INPUT} !w-32 shrink-0 sm:!w-40`} value={m.price} onChange={(e) => setMenu(i, { price: e.target.value })} placeholder={ex.menuPrice} inputMode="numeric" aria-label={`메뉴 ${i + 1} 가격`} />
                     {p.shop.menus.length > 1 && (
-                      <button type="button" onClick={() => p.onShop({ menus: p.shop.menus.filter((_, j) => j !== i) })} className="press h-12 w-12 shrink-0 rounded-btn border border-line text-muted hover:border-ink hover:text-ink" aria-label="이 줄 지우기">
-                        ×
+                      <button type="button" onClick={() => p.onShop({ menus: p.shop.menus.filter((_, j) => j !== i) })} className="press inline-flex h-12 w-12 shrink-0 items-center justify-center rounded-btn text-ink hover:text-body" aria-label="이 줄 지우기">
+                        <CloseMark size={26} />
                       </button>
                     )}
                   </div>
@@ -1189,8 +1190,8 @@ function PhotoGroup({ title, items, max, onAdd, onRemove }: { title: string; ite
           <li key={src.slice(-40) + i} className="relative">
             {/* eslint-disable-next-line @next/next/no-img-element -- 브라우저 안 사진 미리보기 */}
             <img src={src} alt={`${title} ${i + 1}`} className="h-14 w-14 rounded-btn object-cover" />
-            <button type="button" onClick={() => onRemove(i)} aria-label="이 사진 빼기" className="absolute -right-2 -top-2 inline-flex h-6 w-6 items-center justify-center rounded-full bg-ink text-xs text-white">
-              ×
+            <button type="button" onClick={() => onRemove(i)} aria-label="이 사진 빼기" className="absolute -right-2.5 -top-2.5 inline-flex h-7 w-7 items-center justify-center rounded-full text-ink">
+              <CloseMark size={24} className="rounded-full ring-2 ring-white" />
             </button>
           </li>
         ))}

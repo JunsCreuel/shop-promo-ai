@@ -1,5 +1,6 @@
 "use client";
 
+import { CloseMark } from "@/components/ui/CloseMark";
 import { useId, useState, type ReactNode } from "react";
 import { Button } from "@/components/ui/Button";
 import { FormField } from "@/components/ui/FormField";
@@ -232,10 +233,10 @@ export function ChipsField({
               <button
                 type="button"
                 onClick={() => onChange(values.filter((v) => v !== value))}
-                className="flex h-7 w-7 items-center justify-center rounded-full text-muted hover:bg-line hover:text-ink"
+                className="flex h-7 w-7 items-center justify-center rounded-full text-ink hover:text-body"
                 aria-label={`${value} 빼기`}
               >
-                <Icon name="x" className="h-4 w-4" />
+                <CloseMark size={20} />
               </button>
             </li>
           ))}

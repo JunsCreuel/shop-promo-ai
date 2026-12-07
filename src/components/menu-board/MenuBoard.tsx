@@ -1,5 +1,6 @@
 "use client";
 
+import { CloseMark } from "@/components/ui/CloseMark";
 import { useState } from "react";
 import { Input } from "@/components/ui/Input";
 import { useSaveFiles } from "@/components/ui/saveFiles";
@@ -148,8 +149,8 @@ export function MenuBoard({ initialCredits, initial = null }: { initialCredits: 
                       대표
                     </button>
                   )}
-                  <button type="button" aria-label="이 줄 지우기" onClick={() => setRows((rs) => (rs.length > 1 ? rs.filter((_, j) => j !== i) : [empty()]))} className="press h-9 rounded-btn px-2 text-sm text-muted hover:text-ink">
-                    ×
+                  <button type="button" aria-label="이 줄 지우기" onClick={() => setRows((rs) => (rs.length > 1 ? rs.filter((_, j) => j !== i) : [empty()]))} className="press inline-flex h-9 items-center rounded-btn px-1 text-ink hover:text-body">
+                    <CloseMark size={24} />
                   </button>
                 </div>
               </div>
@@ -169,8 +170,8 @@ export function MenuBoard({ initialCredits, initial = null }: { initialCredits: 
               <div key={i} className="grid grid-cols-[8rem_1fr_auto] gap-2">
                 <Input aria-label="이름" value={f.label} maxLength={12} onChange={(e) => setFoot((fs) => fs.map((x, j) => (j === i ? { ...x, label: e.target.value } : x)))} placeholder="예) 단체 주문" />
                 <Input aria-label="내용" value={f.value} maxLength={40} onChange={(e) => setFoot((fs) => fs.map((x, j) => (j === i ? { ...x, value: e.target.value } : x)))} placeholder="예) 02-555-1234" />
-                <button type="button" aria-label="이 줄 지우기" onClick={() => setFoot((fs) => fs.filter((_, j) => j !== i))} className="press h-12 rounded-btn px-2 text-sm text-muted hover:text-ink">
-                  ×
+                <button type="button" aria-label="이 줄 지우기" onClick={() => setFoot((fs) => fs.filter((_, j) => j !== i))} className="press inline-flex h-12 items-center rounded-btn px-1 text-ink hover:text-body">
+                  <CloseMark size={26} />
                 </button>
               </div>
             ))}

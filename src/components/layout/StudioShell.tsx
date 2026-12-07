@@ -1,5 +1,6 @@
 "use client";
 
+import { CloseMark } from "@/components/ui/CloseMark";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState, type ComponentProps, type CSSProperties, type ReactNode } from "react";
@@ -259,8 +260,8 @@ function MoreSheet({ items, admin, signedIn, path, onClose }: { items: NavItem[]
     >
       <div className="flex h-16 items-center justify-between border-b border-line-soft px-5">
         <h2 className="text-lg font-bold">더보기</h2>
-        <button type="button" onClick={onClose} aria-label="닫기" className="press -mr-2 inline-flex h-11 w-11 items-center justify-center rounded-full text-muted hover:bg-subtle hover:text-ink">
-          <Icon name="x" />
+        <button type="button" onClick={onClose} aria-label="닫기" className="press -mr-2 inline-flex h-11 w-11 items-center justify-center rounded-full text-ink hover:text-body">
+          <CloseMark size={30} />
         </button>
       </div>
       <div className="px-3 pb-[max(1rem,env(safe-area-inset-bottom))] pt-2">

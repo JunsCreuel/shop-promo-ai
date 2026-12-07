@@ -1,5 +1,6 @@
 "use client";
 
+import { CloseMark } from "@/components/ui/CloseMark";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
@@ -949,8 +950,8 @@ export function FullResults({ job, saved, unlimited = false, talkHost = null, on
               {fixLines.map((t, k) => (
                 <div key={k} className="flex gap-2">
                   <input className="h-12 min-w-0 flex-1 rounded-btn border border-line px-3 text-base" value={t} maxLength={40} onChange={(e) => setFixLines((xs) => xs.map((x, j) => (j === k ? e.target.value : x)))} aria-label={`문구 ${k + 1}`} />
-                  <button type="button" onClick={() => setFixLines((xs) => xs.filter((_, j) => j !== k))} className="press h-12 w-12 shrink-0 rounded-btn border border-line text-muted hover:border-ink hover:text-ink" aria-label="이 문구 빼기">
-                    ×
+                  <button type="button" onClick={() => setFixLines((xs) => xs.filter((_, j) => j !== k))} className="press inline-flex h-12 w-12 shrink-0 items-center justify-center rounded-btn text-ink hover:text-body" aria-label="이 문구 빼기">
+                    <CloseMark size={26} />
                   </button>
                 </div>
               ))}

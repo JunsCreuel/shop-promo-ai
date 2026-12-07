@@ -1,5 +1,6 @@
 "use client";
 
+import { CloseMark } from "@/components/ui/CloseMark";
 import { BLOG_OPEN, CARDS_OPEN, COUPON_OPEN, MENU_OPEN, fitDraft } from "./productRules";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
@@ -1746,9 +1747,9 @@ function ResultCard({
               type="button"
               onClick={() => setAskPhoto(null)}
               aria-label="넣을 사진 빼기"
-              className="absolute -right-1 -top-1 flex h-5 w-5 items-center justify-center rounded-full bg-ink text-xs text-white"
+              className="absolute -right-2 -top-2 flex h-6 w-6 items-center justify-center rounded-full text-ink"
             >
-              ×
+              <CloseMark size={22} className="rounded-full ring-2 ring-white" />
             </button>
           </span>
         ) : (

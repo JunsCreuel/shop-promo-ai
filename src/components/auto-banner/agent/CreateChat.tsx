@@ -1,5 +1,6 @@
 "use client";
 
+import { CloseMark } from "@/components/ui/CloseMark";
 import { Fragment, useEffect, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
 import { useRouter } from "next/navigation";
 import type { MenuItem, Purpose, ShopInput } from "../options";
@@ -1037,8 +1038,8 @@ export function CreateChat(p: Props) {
               <input className={`${INPUT} min-w-0 flex-1`} value={m.name} onChange={(e) => setMenu(i, { name: e.target.value })} placeholder={`예) ${menuEx.name}`} aria-label={`메뉴 ${i + 1} 이름`} />
               <input className={`${INPUT} !w-32 shrink-0 sm:!w-40`} value={m.price} onChange={(e) => setMenu(i, { price: e.target.value })} placeholder={menuEx.price} inputMode="numeric" aria-label={`메뉴 ${i + 1} 가격`} />
               {p.shop.menus.length > 1 && (
-                <button type="button" onClick={() => p.onShop({ menus: p.shop.menus.filter((_, j) => j !== i) })} className="press h-12 w-12 shrink-0 rounded-btn border border-line text-muted hover:border-ink hover:text-ink" aria-label="이 줄 지우기">
-                  ×
+                <button type="button" onClick={() => p.onShop({ menus: p.shop.menus.filter((_, j) => j !== i) })} className="press inline-flex h-12 w-12 shrink-0 items-center justify-center rounded-btn text-ink hover:text-body" aria-label="이 줄 지우기">
+                  <CloseMark size={26} />
                 </button>
               )}
             </div>
@@ -1187,8 +1188,8 @@ export function CreateChat(p: Props) {
               <li key={src.slice(-40) + i} className="relative">
                 {/* eslint-disable-next-line @next/next/no-img-element -- 브라우저 안 사진 미리보기 */}
                 <img src={src} alt={`넣은 사진 ${i + 1}`} className="h-12 w-12 rounded-btn object-cover" />
-                <button type="button" onClick={() => removePhoto(i)} aria-label="이 사진 빼기" className="absolute -right-2 -top-2 inline-flex h-6 w-6 items-center justify-center rounded-full bg-ink text-xs text-white">
-                  ×
+                <button type="button" onClick={() => removePhoto(i)} aria-label="이 사진 빼기" className="absolute -right-2.5 -top-2.5 inline-flex h-7 w-7 items-center justify-center rounded-full text-ink">
+                  <CloseMark size={24} className="ring-2 ring-white rounded-full" />
                 </button>
               </li>
             ))}
@@ -1902,8 +1903,8 @@ function Thumbs({ items, max, label, onAdd, onRemove }: { items: string[]; max: 
         <li key={src.slice(-40) + i} className="relative">
           {/* eslint-disable-next-line @next/next/no-img-element -- 브라우저 안 사진 미리보기 */}
           <img src={src} alt={`${label} ${i + 1}`} className="h-16 w-16 rounded-btn object-cover" />
-          <button type="button" onClick={() => onRemove(i)} aria-label="이 사진 빼기" className="absolute -right-2 -top-2 inline-flex h-6 w-6 items-center justify-center rounded-full bg-ink text-xs text-white">
-            ×
+          <button type="button" onClick={() => onRemove(i)} aria-label="이 사진 빼기" className="absolute -right-2.5 -top-2.5 inline-flex h-7 w-7 items-center justify-center rounded-full text-ink">
+            <CloseMark size={24} className="ring-2 ring-white rounded-full" />
           </button>
         </li>
       ))}
@@ -1946,8 +1947,8 @@ function Sheet({ title, aside, compact = false, onClose, children }: { title: st
           <h2 className="text-lg font-bold">{title}</h2>
           <div className="flex items-center gap-2">
             {aside}
-            <button type="button" onClick={onClose} aria-label="닫기" className="press -mr-2 inline-flex h-11 w-11 items-center justify-center rounded-full text-muted hover:bg-subtle hover:text-ink">
-              <Icon name="x" />
+            <button type="button" onClick={onClose} aria-label="닫기" className="press -mr-2 inline-flex h-11 w-11 items-center justify-center rounded-full text-ink hover:text-body">
+              <CloseMark size={30} />
             </button>
           </div>
         </div>

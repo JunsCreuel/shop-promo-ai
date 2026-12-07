@@ -1,8 +1,8 @@
 "use client";
 
+import { CloseMark } from "@/components/ui/CloseMark";
 import { useEffect, useRef, type ReactNode } from "react";
 import { cn } from "@/lib/utils/cn";
-import { Icon } from "./Icon";
 
 /**
  * 팝업 창. 휴대폰에서는 아래에서 올라오는 모양, 큰 화면에서는 가운데.
@@ -56,8 +56,8 @@ export function Modal({
         <div className="flex max-h-[85vh] flex-col">
           <div className="flex items-start justify-between gap-3 border-b border-line px-5 py-4">
             <h2 className="text-[17px] font-bold">{title}</h2>
-            <button type="button" onClick={onClose} className="-m-1 rounded-lg p-1 text-muted hover:bg-subtle" aria-label="닫기">
-              <Icon name="x" />
+            <button type="button" onClick={onClose} className="-m-1 inline-flex h-11 w-11 items-center justify-center rounded-full text-ink hover:text-body" aria-label="닫기">
+              <CloseMark size={30} />
             </button>
           </div>
           <div className="overflow-y-auto px-5 py-4">{children}</div>
