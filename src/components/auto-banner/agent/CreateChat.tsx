@@ -1818,7 +1818,7 @@ export function CreateChat(p: Props) {
             </Field>
             {p.onLogos && (
               <Field title="아래 로고 줄">
-                <Thumbs items={p.logos ?? []} max={4} label="로고" onAdd={() => logoRef.current?.click()} onRemove={(i) => p.onRemoveLogo?.(i)} />
+                <Thumbs items={p.logos ?? []} max={4} label="로고" contain onAdd={() => logoRef.current?.click()} onRemove={(i) => p.onRemoveLogo?.(i)} />
               </Field>
             )}
           </div>
@@ -1910,13 +1910,14 @@ function Check({ className = "" }: { className?: string }) {
   );
 }
 
-function Thumbs({ items, max, label, onAdd, onRemove }: { items: string[]; max: number; label: string; onAdd: () => void; onRemove: (i: number) => void }) {
+/** contain = 로고처럼 잘리면 안 되는 그림 (흰 바탕 · 테두리 안에 다 보이게) */
+function Thumbs({ items, max, label, onAdd, onRemove, contain = false }: { items: string[]; max: number; label: string; onAdd: () => void; onRemove: (i: number) => void; contain?: boolean }) {
   return (
     <ul className="flex flex-wrap gap-2">
       {items.map((src, i) => (
         <li key={src.slice(-40) + i} className="relative">
           {/* eslint-disable-next-line @next/next/no-img-element -- 브라우저 안 사진 미리보기 */}
-          <img src={src} alt={`${label} ${i + 1}`} className="h-16 w-16 rounded-btn object-cover" />
+          <img src={src} alt={`${label} ${i + 1}`} className={`h-16 w-16 rounded-btn ${contain ? "border border-line bg-white object-contain p-1.5" : "object-cover"}`} />
           <button type="button" onClick={() => onRemove(i)} aria-label="이 사진 빼기" className="absolute -right-2.5 -top-2.5 inline-flex h-7 w-7 items-center justify-center rounded-full text-ink">
             <CloseMark size={24} className="ring-2 ring-white rounded-full" />
           </button>

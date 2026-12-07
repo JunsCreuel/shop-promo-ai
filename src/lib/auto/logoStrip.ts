@@ -31,6 +31,38 @@ export function logoBandLine(aspect: string, editing: boolean): string {
     .join(" ");
 }
 
+/**
+ * 그림 AI 가 실제로 비워 둔 띠 높이: 아래에서 위로 가로줄마다 색이 고른지(가로 표준편차) 보고, 고른 줄이 이어진 데까지.
+ * 정한 높이보다 짧으면 정한 높이, 길면 그 두 배까지 (2026-12-08 실서버: AI 띠가 조금 더 높아 칠한 띠 위에 옅은 줄이 남음)
+ */
+async function bandHeight(src: Buffer, W: number, H: number): Promise<number> {
+  const want = Math.round(H * logoBandRatio(W, H));
+  const look = Math.min(H, want * 2);
+  try {
+    const sw = 160;
+    const sh = Math.max(1, Math.round((look * sw) / W));
+    const { data, info } = await sharp(src).extract({ left: 0, top: H - look, width: W, height: look }).resize(sw, sh, { fit: "fill" }).removeAlpha().raw().toBuffer({ resolveWithObject: true });
+    const ch = info.channels;
+    const rowStd = (y: number) => {
+      let sum = 0, sq = 0;
+      for (let x = 0; x < info.width; x++) {
+        const i = (y * info.width + x) * ch;
+        const v = data[i] * 0.299 + data[i + 1] * 0.587 + data[i + 2] * 0.114;
+        sum += v;
+        sq += v * v;
+      }
+      const m = sum / info.width;
+      return Math.sqrt(Math.max(0, sq / info.width - m * m));
+    };
+    let y = info.height - 1;
+    while (y > 0 && rowStd(y - 1) < 10) y--;
+    const plain = Math.round(((info.height - y) / info.height) * look);
+    return Math.max(want, Math.min(look, plain + Math.round(H * 0.004)));
+  } catch {
+    return want;
+  }
+}
+
 /** 로고 한 장: 바탕이 막힌 그림(JPEG 등)이면 거의 흰 바탕을 투명으로, 어두운 띠면 하얀 한 가지 색으로 */
 async function prepLogo(buf: Buffer, white: boolean): Promise<{ buf: Buffer; w: number; h: number } | null> {
   try {
@@ -76,7 +108,7 @@ export async function pasteLogos(image: string, logos: Buffer[]): Promise<string
   const W = meta.width ?? 0;
   const H = meta.height ?? 0;
   if (!W || !H) return image;
-  const bandH = Math.round(H * logoBandRatio(W, H));
+  const bandH = await bandHeight(src, W, H);
   const top = H - bandH;
   const { channels } = await sharp(src).extract({ left: 0, top, width: W, height: bandH }).stats();
   const [r, g, b] = channels.slice(0, 3).map((c) => Math.round(c.mean));

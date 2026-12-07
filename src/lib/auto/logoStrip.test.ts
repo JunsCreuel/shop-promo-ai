@@ -30,20 +30,35 @@ describe("아래 로고 줄 (2026-12-08 대표)", () => {
   });
   it("밝은 띠: 로고를 원래 색으로 가운데 · 흰 바탕은 투명 (흰 상자가 뜨지 않음)", async () => {
     const out = await pasteLogos(await plain(400, 600, [235, 230, 220]), [await logo()]);
-    // 띠 = 아래 45px(7.5%) · 로고 가운데는 어둡고, 로고 흰 바탕 자리는 띠 색
-    const mid = await pixel(out, 200, 600 - 22);
+    // 한 가지 색 그림이라 띠가 정한 높이(45px)의 두 배까지 넓어짐 → 띠 가운데 y ≈ 554. 로고 가운데는 어둡고, 옆은 띠 색
+    const mid = await pixel(out, 200, 554);
     expect(Math.max(...mid)).toBeLessThan(80);
-    const side = await pixel(out, 150, 600 - 22);
+    const side = await pixel(out, 40, 554);
     expect(Math.min(...side)).toBeGreaterThan(200);
   });
   it("어두운 띠: 로고를 하얀 한 가지 색으로", async () => {
     const out = await pasteLogos(await plain(400, 600, [30, 40, 90]), [await logo()]);
-    const mid = await pixel(out, 200, 600 - 22);
+    const mid = await pixel(out, 200, 554);
     expect(Math.min(...mid)).toBeGreaterThan(200);
   });
   it("로고가 없거나 읽지 못하면 그림 그대로", async () => {
     const img = await plain(100, 100, [255, 0, 0]);
     expect(await pasteLogos(img, [])).toBe(img);
     expect(await pasteLogos(img, [Buffer.from("not an image")])).toBe(img);
+  });
+});
+
+describe("AI 가 비운 띠가 더 높으면 거기서부터 칠한다 (2026-12-08 실서버: 칠한 띠 위에 옅은 줄)", () => {
+  it("고른 색 줄이 이어진 데까지 띠를 넓힌다", async () => {
+    // 위 520px 은 줄무늬(사진 같은 곳), 아래 80px 은 고른 색 — 정한 띠 45px 보다 큼
+    const stripes = Buffer.alloc(400 * 520 * 3);
+    for (let i = 0; i < stripes.length; i += 3) stripes[i] = stripes[i + 1] = stripes[i + 2] = Math.floor(i / 3) % 2 ? 0 : 255;
+    const top = await sharp(stripes, { raw: { width: 400, height: 520, channels: 3 } }).png().toBuffer();
+    const buf = await sharp({ create: { width: 400, height: 600, channels: 3, background: { r: 200, g: 150, b: 160 } } }).composite([{ input: top, left: 0, top: 0 }]).jpeg({ quality: 95 }).toBuffer();
+    const out = await pasteLogos(`data:image/jpeg;base64,${buf.toString("base64")}`, [await logo()]);
+    // 정한 띠(45px) 위인 y=540 도 칠한 띠 색 하나
+    const a = await pixel(out, 20, 540);
+    const b = await pixel(out, 20, 590);
+    expect(a.map((v, k) => Math.abs(v - b[k])).every((d) => d < 6)).toBe(true);
   });
 });
