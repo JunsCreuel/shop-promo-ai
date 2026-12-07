@@ -4,7 +4,7 @@ import { z } from "zod";
 import { getClient } from "./analyze";
 import { meterClaude } from "./costMeter";
 import { AGENT_VOICE, TALK_KEEP, serviceFacts, type TalkLine } from "@/components/auto-banner/agent/agentTalk";
-import { RESULT_KINDS, checkResultPlan, type ResultPlan } from "@/components/auto-banner/agent/resultPlan";
+import { RESULT_KINDS, checkResultPlan, checkTarget, type ResultPlan, type SizeTarget } from "@/components/auto-banner/agent/resultPlan";
 import { UNDERSTAND_MAX } from "@/components/auto-banner/agent/understandCheck";
 import { TASTE_IDS, checkTastes, tasteLabel, type TasteId } from "@/lib/taste/tastes";
 
@@ -92,7 +92,7 @@ const RESULT_FACTS = [
 
 export class ResultTalkError extends Error {}
 
-export async function resultTalk(input: { text: string; lines: string[]; look: string; aspect: string; sizes: { id: string; name: string }[]; talk?: TalkLine[]; image?: { data: string; type: "image/jpeg" | "image/png" | "image/webp" } }): Promise<{ plan: ResultPlan; tastes: TasteId[]; rawTarget?: unknown }> {
+export async function resultTalk(input: { text: string; lines: string[]; look: string; aspect: string; sizes: { id: string; name: string }[]; talk?: TalkLine[]; image?: { data: string; type: "image/jpeg" | "image/png" | "image/webp" } }): Promise<{ plan: ResultPlan; tastes: TasteId[] }> {
   const text = input.text.slice(0, UNDERSTAND_MAX);
   const talk = (input.talk ?? []).slice(-TALK_KEEP);
   const facts = `${serviceFacts()}\n${RESULT_FACTS}`;
@@ -133,8 +133,49 @@ export async function resultTalk(input: { text: string; lines: string[]; look: s
   if (!parsed.success) throw new ResultTalkError("invalid_output");
   const owners = [text, ...talk.filter((l) => l.who === "owner").map((l) => l.text)];
   const plan = checkResultPlan(parsed.data, { text, lines: input.lines, sizes: input.sizes.map((s) => s.id), owners, facts });
-  // 글자 크기 미리보기 상자를 버렸으면 까닭을 볼 수 있게 (글 내용은 남기지 않고 숫자 · 길이만)
-  const t = parsed.data.target;
-  if (plan.kind === "edit" && !plan.target && t?.text) console.warn("[auto/result-talk] 미리보기 상자 버림", { len: t.text.length, inLines: input.lines.some((l) => l.includes(t.text.trim())), box: [t.x, t.y, t.w, t.h] });
-  return { plan, tastes: checkTastes(parsed.data.tastes, text), rawTarget: t };
+  // 글씨 크기 · 글꼴 부탁인데 대화가 상자를 비웠으면 자리만 따로 한 번 더 찾는다 (한 번 약 1원, 2026-12-07 실서버: 대화 답이 상자를 자주 비움)
+  if (plan.kind === "edit" && !plan.target && input.image && GLYPH_ASK.test([text, plan.instruction].join(" "))) {
+    const target = await locateText(input.image, input.lines, `${text}\n${plan.instruction}`).catch(() => undefined);
+    if (target) return { plan: { ...plan, target }, tastes: checkTastes(parsed.data.tastes, text) };
+  }
+  return { plan, tastes: checkTastes(parsed.data.tastes, text) };
+}
+
+/** 글씨 크기 · 글꼴을 바꾸는 말 */
+export const GLYPH_ASK = /크기|크게|키워|키우|작게|줄여|줄이|글꼴|글씨체|서체|폰트/;
+
+const LOCATE_SCHEMA = {
+  type: "object",
+  additionalProperties: false,
+  required: ["text", "x", "y", "w", "h"],
+  properties: { text: { type: "string" }, x: { type: "number" }, y: { type: "number" }, w: { type: "number" }, h: { type: "number" } },
+} as const;
+
+/** 사장님이 크기 · 글꼴을 바꾸려는 글이 그림 어디에 있는지 (글 = <lines> 한 줄, 상자 = 0~100 비율) */
+async function locateText(image: { data: string; type: "image/jpeg" | "image/png" | "image/webp" }, lines: string[], ask: string): Promise<SizeTarget | undefined> {
+  const res = await getClient().messages.create({
+    model: RESULT_TALK_MODEL,
+    max_tokens: 2000,
+    messages: [
+      {
+        role: "user",
+        content: [
+          { type: "image", source: { type: "base64", media_type: image.type, data: image.data } },
+          { type: "text", text: `포스터 그림과 사장님 부탁입니다. 부탁이 크기나 글꼴을 바꾸려는 글을 <lines> 에서 한 줄 고르고, 그 글이 그림에서 차지하는 상자를 적습니다. x · y = 상자 왼쪽 위, w · h = 너비 · 높이, 모두 그림 너비 · 높이에 대한 0~100 비율. 같은 글이 여러 곳이면 부탁이 가리키는 자리.
+
+<lines>
+${lines.map((l) => `- ${l}`).join("\n")}
+</lines>
+
+<ask>
+${ask.slice(0, 600)}
+</ask>` },
+        ],
+      },
+    ],
+    output_config: { effort: "low", format: { type: "json_schema", schema: LOCATE_SCHEMA as unknown as Record<string, unknown> } },
+  });
+  meterClaude(RESULT_TALK_MODEL, res.usage);
+  const out = res.content.flatMap((b) => (b.type === "text" ? [b.text] : [])).join("");
+  return checkTarget(JSON.parse(out) as { text: string; x: number; y: number; w: number; h: number }, lines);
 }

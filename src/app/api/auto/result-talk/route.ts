@@ -85,10 +85,10 @@ export async function POST(request: Request) {
     const meter = newMeter();
     try {
       const image = await draftImage(user, body.designId, body.slot);
-      const { plan, tastes, rawTarget } = await withMeter(meter, () => resultTalk({ ...body, image }));
+      const { plan, tastes } = await withMeter(meter, () => resultTalk({ ...body, image }));
       const kept = tastes.length ? await remember(user, tastes) : {};
       await Promise.all([recordCost(user, "talk", meter, "ok"), recordUsage(user, "talk")]);
-      return NextResponse.json({ ok: true, result: plan, ...kept, ...(manager ? { cost: meterSummary(meter), rawTarget } : {}) });
+      return NextResponse.json({ ok: true, result: plan, ...kept, ...(manager ? { cost: meterSummary(meter) } : {}) });
     } catch {
       await recordCost(user, "talk", meter, "err");
       return quiet();
