@@ -9,6 +9,7 @@ import { getUser } from "@/lib/db/users";
 import { planCard } from "@/lib/credits/plans";
 import type { PastOrder } from "@/components/auto-banner/agent/firstOffer";
 import { hqUseStep } from "./hqUses";
+import { SAID_MAX, TALK_MAX, talkKept } from "@/components/studio/made";
 
 /**
  * 내 디자인 (서버 전용). 만든 디자인을 계정마다 남겨서 다음에 와서도 보고 고친다.
@@ -43,6 +44,11 @@ export const designBodySchema = z.object({
   // 수정 화면 사본이면 원본 디자인과 시안 번호 (P-016 구조 2: 디자인 하나 = 목록 카드 하나). 처음 만들 때만 받는다
   parent: z.string().regex(/^[A-Za-z0-9_-]{6,40}$/).optional(),
   slot: z.number().int().min(0).max(9).optional(),
+  // 카드뉴스 · 블로그를 만들며 주고받은 말 (components/studio/made.ts, 손님은 TALK_FROM 부터 저장)
+  talk: z
+    .array(z.object({ who: z.enum(["me", "promo"]), text: z.string().max(SAID_MAX), pics: z.array(z.number().int().min(1).max(40)).max(40).optional() }))
+    .max(TALK_MAX)
+    .optional(),
 });
 export type DesignBody = z.infer<typeof designBodySchema>;
 
@@ -111,6 +117,7 @@ export async function createDesign(user: SessionUser, body: DesignBody): Promise
     const own = await ownDoc(user, body.parent).then(() => true).catch(() => false);
     if (!own) body = { ...body, parent: undefined, slot: undefined };
   }
+  body = withTalk(user, body);
   const ref = db.collection(COL).doc();
   const stored = await storeBody(user.uid, ref.id, body);
   const now = new Date().toISOString();
@@ -121,6 +128,7 @@ export async function createDesign(user: SessionUser, body: DesignBody): Promise
 
 export async function updateDesign(user: SessionUser, id: string, body: DesignBody): Promise<{ updatedAt: string; layers: DesignBody["layers"]; pages?: DesignBody["pages"] }> {
   const cur = await ownDoc(user, id);
+  body = withTalk(user, body);
   const stored = await storeBody(user.uid, id, body);
   const now = new Date().toISOString();
   // 사본 표시는 처음 만들 때만 (고쳐 저장하며 바꾸지 않음)
@@ -128,6 +136,11 @@ export async function updateDesign(user: SessionUser, id: string, body: DesignBo
   // 사본을 고치면 원본의 목록 그림도 고친 모습으로 (P-016 구조 2-2 안 A). 원본이 없으면 그냥 둔다
   if (cur.parent && body.thumb) await db.collection(COL).doc(cur.parent).update({ thumb: body.thumb, updatedAt: now }).catch(() => null);
   return { updatedAt: now, ...stored };
+}
+
+/** 대화는 개인정보처리방침에 적은 날부터 둔다 (그 전 손님 것은 버림) */
+function withTalk(user: SessionUser, body: DesignBody): DesignBody {
+  return body.talk && !talkKept(user.role, new Date()) ? { ...body, talk: undefined } : body;
 }
 
 /** Firestore 는 undefined 값을 받지 않는다 */

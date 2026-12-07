@@ -6,7 +6,11 @@ import { Textarea } from "@/components/ui/Textarea";
 import { cn } from "@/lib/utils/cn";
 
 /** 대화로 만드는 화면(카드뉴스 · 블로그)이 같이 쓰는 말풍선 · 입력창 · 사진 올리기 */
-export type Msg = { who: "me" | "promo"; text: string; photos?: string[] };
+/** photos = 말풍선에 보일 작은 그림, pics = 그중 올린 사진의 번호 (1부터, 내 디자인에 둘 때) */
+export type Msg = { who: "me" | "promo"; text: string; photos?: string[]; pics?: number[] };
+
+/** 아직 보내지 않은 사진들의 번호 (1부터) */
+export const freshPics = (count: number, fresh: number) => Array.from({ length: fresh }, (_, i) => count - fresh + i + 1);
 /** src = 긴 변 1600 (화면 · 다운로드), thumb = 긴 변 448 (글 AI 가 보는 것), sample = 만든 분위기 사진 */
 export type Photo = { src: string; thumb: string; img: HTMLImageElement; sample?: boolean };
 

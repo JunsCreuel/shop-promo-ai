@@ -6,7 +6,7 @@ import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
 import { Textarea } from "@/components/ui/Textarea";
 import { useSaveFiles } from "@/components/ui/saveFiles";
-import { Chip, TalkForm, TalkLog, moodPhoto, post, shrink, usePhotos, type Msg, type Photo } from "@/components/studio/Talk";
+import { Chip, TalkForm, TalkLog, moodPhoto, post, shrink, freshPics, usePhotos, type Msg, type Photo } from "@/components/studio/Talk";
 import type { Opened } from "@/components/studio/made";
 import { useKeep } from "@/components/studio/useKeep";
 import { cn } from "@/lib/utils/cn";
@@ -100,7 +100,7 @@ export default function CardStudio({ owner, opened = null, initialTopic = "", ca
       passOn(to, carryStory(to, text, story.current || (msgs.find((m) => m.who === "me")?.text ?? ""), posterPoints(deck?.pages ?? [])));
       return router.push(to === "blog" ? "/create/blog" : "/create");
     }
-    const mine: Msg = { who: "me", text, photos: [...(thumb ? [thumb] : []), ...photos.slice(photos.length - fresh).map((p) => p.thumb)] };
+    const mine: Msg = { who: "me", text, photos: [...(thumb ? [thumb] : []), ...photos.slice(photos.length - fresh).map((p) => p.thumb)], pics: freshPics(photos.length, fresh) };
     const talk = [...msgs, mine];
     setMsgs(talk);
     if (!pick) setInput("");

@@ -5,7 +5,7 @@ import type { Layer } from "../banner-editor/templates";
 import { isPassed } from "../auto-banner/agent/arrows";
 import { saveDesign } from "../auto-banner/designsClient";
 import { openPhoto, type Msg, type Photo } from "./Talk";
-import { KEEP_MS, forgetKept, pickUp, readKept, writeKept, type Kind, type Opened } from "./made";
+import { KEEP_MS, forgetKept, pickUp, readKept, sig, toTalk, writeKept, type Kind, type Opened } from "./made";
 
 type Work<T> = { msgs: Msg[]; chips: string[]; made: T; photos: Photo[] };
 
@@ -40,10 +40,11 @@ export function useKeep<T>(p: {
     const shots = () => now.photos.map((x, i) => ({ src: s.srcs[i] ?? x.src, sample: x.sample }));
     const keep = () => writeKept(kind, { owner, until: s.until, id: s.id, savedAt: s.savedAt, sent: s.sent, msgs: now.msgs, chips: now.chips, story: story.current, made: now.made, photos: shots() });
     await keep();
-    const text = JSON.stringify(now.made);
+    const text = sig(now.made, now.msgs);
     const face = text === s.sent ? null : await cover();
     if (!face) return;
-    const out = await saveDesign(s.id || null, { ...face, sizeId: kind, style: "", mode: kind, background: "#ffffff", layers: shots() as unknown as Layer[], meta: { made: text } });
+    // 대화(talk)는 서버가 손님 TALK_FROM 전이면 버린다
+    const out = await saveDesign(s.id || null, { ...face, sizeId: kind, style: "", mode: kind, background: "#ffffff", layers: shots() as unknown as Layer[], meta: { made: JSON.stringify(now.made) }, talk: toTalk(now.msgs) });
     if (!out) return;
     Object.assign(s, { id: out.id, savedAt: out.updatedAt, sent: text, srcs: out.layers.map((l, i) => (l as { src?: string }).src ?? now.photos[i].src) });
     await keep();
@@ -61,9 +62,11 @@ export function useKeep<T>(p: {
       if (w && photos) {
         Object.assign(s, { id: w.id, savedAt: w.savedAt, until: w.until, sent: w.sent, srcs: w.photos.map((x) => x.src) });
         story.current = w.story;
-        const last = w.msgs[w.msgs.length - 1];
+        // 내 디자인에서 온 말은 사진 번호만 있어 말풍선 그림을 다시 붙인다
+        const msgs = w.msgs.map((m) => (m.photos?.length || !m.pics?.length ? m : { ...m, photos: m.pics.flatMap((n) => (photos[n - 1] ? [photos[n - 1].thumb] : [])) }));
+        const last = msgs[msgs.length - 1];
         const unsent = last.who === "me" ? last : null;
-        open({ msgs: unsent ? w.msgs.slice(0, -1) : w.msgs, chips: w.chips, made: w.made, photos }, unsent);
+        open({ msgs: unsent ? msgs.slice(0, -1) : msgs, chips: w.chips, made: w.made, photos }, unsent);
       }
       // 들고 온 첫말(?q=)은 주소에서 뺀다 (새로 고치면 다시 처음부터가 되지 않게)
       if (fresh && window.location.search) window.history.replaceState(null, "", window.location.pathname);

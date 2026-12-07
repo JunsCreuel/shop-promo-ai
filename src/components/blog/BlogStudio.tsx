@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui/Button";
 import { useSaveFiles } from "@/components/ui/saveFiles";
 import { cn } from "@/lib/utils/cn";
-import { Chip, TalkForm, TalkLog, moodPhoto, post, toPhoto, usePhotos, type Msg, type Photo } from "@/components/studio/Talk";
+import { Chip, TalkForm, TalkLog, moodPhoto, post, toPhoto, freshPics, usePhotos, type Msg, type Photo } from "@/components/studio/Talk";
 import type { Opened } from "@/components/studio/made";
 import { useKeep } from "@/components/studio/useKeep";
 import { arrowIn, carryStory, passOn, takePassed } from "@/components/auto-banner/agent/arrows";
@@ -93,7 +93,7 @@ export default function BlogStudio({ owner, opened = null, initialTopic = "" }: 
       passOn(to, carryStory(to, text, story.current || (msgs.find((m) => m.who === "me")?.text ?? ""), now ? posterPoints(now) : []));
       return router.push(to === "cards" ? "/create/cards" : "/create");
     }
-    const talk: Msg[] = [...msgs, { who: "me", text, photos: photos.slice(photos.length - fresh).map((p) => p.thumb) }];
+    const talk: Msg[] = [...msgs, { who: "me", text, photos: photos.slice(photos.length - fresh).map((p) => p.thumb), pics: freshPics(photos.length, fresh) }];
     setMsgs(talk);
     setInput("");
     setChips([]);
