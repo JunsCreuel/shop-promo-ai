@@ -1086,7 +1086,7 @@ function sizeLine(t: SizeTarget, nat: { w: number; h: number }, px: number | nul
 }
 
 /** 그 자리만 다시 그리기 (C안): 화면이 그린 밑그림 · 새 글 · 고칠 자리(0~100) */
-type LocalEdit = { guide: string; text: string; old: string; region: [number, number, number, number] };
+type LocalEdit = { guide: string; text: string; old: string; font: boolean; region: [number, number, number, number] };
 
 /** 미리보기 글꼴 (사이트에 있는 글꼴만 — 미리보기와 다시 그리기 말이 같은 것을 가리키게) */
 type FontId = "gothic" | "heavy" | "serif" | "round";
@@ -1178,7 +1178,8 @@ function SizePreview({ target, text, image, nat, onNat, px, onPx, font, onFont, 
       g.textAlign = "center";
       g.textBaseline = "middle";
       // 원래 상자 폭(넘치면 그림 폭의 94%) 안에서 낱말 단위로 접는다
-      const maxW = Math.max(bw, Math.min(W * 0.94, size * 3));
+      // 한 줄로 들어가면 한 줄로 (그림 폭의 90%까지 — 2026-12-07 실서버: 영문 가게 이름이 원래 상자 폭에 걸려 두 줄로 접힘)
+      const maxW = W * 0.9;
       const lines: string[] = [];
       for (const word of text.split(/\s+/)) {
         const last = lines[lines.length - 1];
@@ -1208,7 +1209,7 @@ function SizePreview({ target, text, image, nat, onNat, px, onPx, font, onFont, 
     if (!grabRef) return;
     grabRef.current = () => {
       const cv = canvas.current;
-      return cv && region.current && (px || font || text !== target.text) ? { guide: cv.toDataURL("image/jpeg", 0.92), text, old: target.text, region: region.current } : null;
+      return cv && region.current && (px || font || text !== target.text) ? { guide: cv.toDataURL("image/jpeg", 0.92), text, old: target.text, font: Boolean(font), region: region.current } : null;
     };
     return () => {
       grabRef.current = null;

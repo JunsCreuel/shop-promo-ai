@@ -17,10 +17,16 @@ const MODEL = "fal-ai/nano-banana-pro/edit";
 const ASPECTS = [["1:1", 1], ["4:5", 0.8], ["3:4", 0.75], ["2:3", 2 / 3], ["9:16", 0.5625], ["5:4", 1.25], ["4:3", 4 / 3], ["3:2", 1.5], ["16:9", 16 / 9], ["21:9", 21 / 9]] as const;
 
 // 원본을 같이 주면 그림 AI 가 원본으로 되돌아감 (2026-12-07 시험 1 · 2: 원본과 차이 13, 밑그림과 30) → 밑그림 한 장만 준다
-const prompt = (text: string) =>
-  `This is a piece of a finished promotional poster where the text "${text}" was just retyped in flat plain lettering on top of a flat color patch.
-Keep the text exactly at this size, position, line breaks and letter shape (font family) — do not make it smaller or move it. Render the letters as finished poster lettering: crisp, with the same color, plus the subtle soft shadow typical of premium beauty posters.
-Remove the flat color patch completely and continue the surrounding background, hair, skin and scene naturally behind the letters, matching the texture, lighting and grain around it. Keep everything outside the patch exactly as it is.
+// 글꼴을 고르지 않았으면 밑그림 글자는 자리 · 크기만 잡은 임시 글자 — 모양은 그 포스터 글씨처럼 (2026-12-07 대표 "로고를 왜 이렇게 납작하게 까는 거야, 내가 시킨 거 아니잖아": 밑그림 고딕을 그대로 따라 그렸음)
+const prompt = (text: string, font: boolean) =>
+  `This is a piece of a finished promotional poster where the text "${text}" was just retyped as a placeholder in flat plain lettering on top of a flat color patch.
+Keep the text at this position and size, do not make it smaller or move it.
+${
+  font
+    ? "Keep the letter shape (font family) of the placeholder: the owner chose this typeface. Render it as finished poster lettering."
+    : "The placeholder typeface is only a stand-in: do NOT copy its plain look. Design the letters as a finished shop-name logotype that belongs to this poster: match the lettering style of the other text in this piece and of the poster (weight, letter spacing, proportions, finish), set on one line when it fits, crisp and well kerned."
+}
+Use the same text color. Remove the flat color patch completely and continue the surrounding background and scene naturally behind the letters, matching the texture, lighting and grain around it. Keep everything outside the patch exactly as it is.
 The text must read exactly "${text}" with the same spelling, nothing added, removed or translated. Do not add any other text, letter, number or object.`;
 
 async function dataBuf(dataUrl: string): Promise<Buffer> {
@@ -36,7 +42,7 @@ async function upload(buf: Buffer): Promise<string> {
 export type MaskEditResult = { image: string; crop: { before: string; guide: string; after: string }; region: [number, number, number, number] };
 
 /** region = 고칠 자리 [x, y, w, h] (그림 너비 · 높이에 대한 0~100) */
-export async function maskEdit(input: { original: string; guide: string; text: string; region: [number, number, number, number] }): Promise<MaskEditResult> {
+export async function maskEdit(input: { original: string; guide: string; text: string; font?: boolean; region: [number, number, number, number] }): Promise<MaskEditResult> {
   const orig = sharp(await dataBuf(input.original)).removeAlpha();
   const { width: W = 0, height: H = 0 } = await orig.metadata();
   if (!W || !H) throw new Error("image");
@@ -55,7 +61,7 @@ export async function maskEdit(input: { original: string; guide: string; text: s
   const ratio = cw / ch;
   const aspect = ASPECTS.reduce((a, b) => (Math.abs(Math.log(b[1] / ratio)) < Math.abs(Math.log(a[1] / ratio)) ? b : a))[0];
   const u2 = await upload(guide);
-  const res = await falClient().subscribe(MODEL, { input: { prompt: prompt(input.text), image_urls: [u2], aspect_ratio: aspect, resolution: "2K", num_images: 1, output_format: "png" } });
+  const res = await falClient().subscribe(MODEL, { input: { prompt: prompt(input.text, Boolean(input.font)), image_urls: [u2], aspect_ratio: aspect, resolution: "2K", num_images: 1, output_format: "png" } });
   meterFal(MODEL);
   void bumpGenerated(1);
   const url = ((res.data as { images?: { url?: string }[] }).images ?? [])[0]?.url ?? "";
@@ -92,7 +98,7 @@ export async function maskEdit(input: { original: string; guide: string; text: s
  * 디테일 수정을 그 자리만 (2026-12-07 대표 "1번 C안으로 진행해줘"): /api/auto/full revise.local 이 부른다.
  * 그린 조각의 글자를 읽어 새 글이 그대로 있는지만 본다 (나머지는 원본 픽셀이라 다시 볼 것이 없음). 두 번까지.
  */
-export async function localRender(input: { original: string; guide: string; text: string; old: string; region: [number, number, number, number] }): Promise<FullResult> {
+export async function localRender(input: { original: string; guide: string; text: string; old: string; font?: boolean; region: [number, number, number, number] }): Promise<FullResult> {
   const want = flatText(input.text);
   const old = flatText(input.old);
   // 붙인 자리에 걸친 다른 글(가격 등)은 그대로 있어야 한다 (2026-12-07 실서버: 가격 줄이 겹치고 "65,00원"으로 바뀌었는데 새 글만 보고 통과)

@@ -115,6 +115,8 @@ const bodySchema = z.object({
           text: z.string().trim().min(1).max(60),
           /** 바꾸기 전 글 (붙인 자리의 다른 글을 검사에서 가려내려고) */
           old: z.string().trim().min(1).max(60),
+          /** 사장님이 글꼴을 골랐나 (아니면 밑그림 글자는 임시 — 모양은 포스터 글씨처럼) */
+          font: z.boolean().default(false),
           region: z.tuple([z.number().min(0).max(100), z.number().min(0).max(100), z.number().min(0.5).max(100), z.number().min(0.5).max(100)]),
         })
         .optional(),
@@ -250,7 +252,7 @@ export async function POST(request: Request) {
     aspect = drawAspect;
     revised = Boolean(revise);
     const local = body.revise?.local && revise ? body.revise.local : null;
-    const out = local && revise ? await withMeter(meter, () => localRender({ original: revise.image, guide: local.guide, text: local.text, old: local.old, region: local.region })) : await withMeter(meter, () => fullRender({ image: body.image, texts: body.texts, art: "collage", subject: body.subject, focus: body.focus, wish: body.wish, industry: body.industry, aspect: drawAspect, room: placeRoom(place), layout: body.layout, price: body.price, was: body.was, look: body.look, photo, /* 큰 배경 영문은 카페 매거진 커버에만 (2026-11-25 사용자 "장식 영문은 기본으로 빼") */ bigWord: body.look === "studio" && body.industryId === "cafe" ? body.bigWord : "", items: ITEM_LOOKS.has(body.look) ? body.items.filter((it) => body.texts.includes(it.name) && body.texts.includes(it.price)) : [], situation: sit ? { id: sit.id, label: sit.label, hero: sit.hero } : webEventHint(body.situation), photoScene: Boolean(photo) && body.photoScene && (LOOK_FAMILY as Record<string, string>)[body.look] === "photo", series, industryId: body.industryId, variant: body.variant, once: onceLines(body), revise, merge, prefer, taste }));
+    const out = local && revise ? await withMeter(meter, () => localRender({ original: revise.image, guide: local.guide, text: local.text, old: local.old, font: local.font, region: local.region })) : await withMeter(meter, () => fullRender({ image: body.image, texts: body.texts, art: "collage", subject: body.subject, focus: body.focus, wish: body.wish, industry: body.industry, aspect: drawAspect, room: placeRoom(place), layout: body.layout, price: body.price, was: body.was, look: body.look, photo, /* 큰 배경 영문은 카페 매거진 커버에만 (2026-11-25 사용자 "장식 영문은 기본으로 빼") */ bigWord: body.look === "studio" && body.industryId === "cafe" ? body.bigWord : "", items: ITEM_LOOKS.has(body.look) ? body.items.filter((it) => body.texts.includes(it.name) && body.texts.includes(it.price)) : [], situation: sit ? { id: sit.id, label: sit.label, hero: sit.hero } : webEventHint(body.situation), photoScene: Boolean(photo) && body.photoScene && (LOOK_FAMILY as Record<string, string>)[body.look] === "photo", series, industryId: body.industryId, variant: body.variant, once: onceLines(body), revise, merge, prefer, taste }));
     const cost = user.role === "manager" ? { cost: meterSummary(meter) } : {};
     costDone = true;
     await recordCost(user, "full", meter, !out.checked || !out.textOk ? "fail" : "ok", body.look);
