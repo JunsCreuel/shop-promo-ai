@@ -7,7 +7,7 @@ vi.mock("@/lib/auto/analyze", () => ({
   AUTO_MODEL: "m",
   getClient: () => ({ messages: { create: async () => ({ stop_reason: "end_turn", usage: { input_tokens: 1, output_tokens: 1 }, content: [{ type: "text", text: JSON.stringify(answer.now) }] }) } }),
 }));
-const { knownNumbers, talkCardNews } = await import("@/lib/auto/cardNewsAgent");
+const { knownNumbers, talkCardNews, withSizes } = await import("@/lib/auto/cardNewsAgent");
 
 const part = (p: Partial<Part>): Part => ({ kind: "text", text: "", sub: "", items: [], ...p });
 const page = (p: Partial<CardPage>): CardPage => ({ tone: "paper", photo: 0, photoAs: "full", place: "top", parts: [], scene: "", ...p });
@@ -94,6 +94,10 @@ describe("첫 장 고르기", () => {
     answer.now = { ...base, action: "make", pages: [page({ parts: [part({ kind: "big", text: "물그릇", size: "s" }), part({ text: "물을 떠 두면 촉촉해져요", size: "m" })] })] };
     const out = await talkCardNews({ ...ask, pages: now, style: { mood: "mint", font: "gothic", frame: "grid" } });
     expect(out.pages?.[0].parts).toEqual([part({ kind: "big", text: "물그릇", size: "s" }), part({ text: "물을 떠 두면 촉촉해져요" })]);
+  });
+  it("글 AI 에게 넘기는 카드에는 보통 크기도 적는다 (모르면 두 칸을 줄였음)", () => {
+    const p = page({ parts: [part({ kind: "big", text: "물그릇" }), part({ text: "작게", size: "s" })] });
+    expect(withSizes(p).parts.map((x) => x.size)).toEqual(["m", "s"]);
   });
   it("글이 안 읽히는 색은 밝기만 맞추고, 색이 아니면 쓰지 않는다", () => {
     const c = tidyColors({ paper: "#888888", deep: "#ffee00", accent: "#000080", text: "노랑" })!;

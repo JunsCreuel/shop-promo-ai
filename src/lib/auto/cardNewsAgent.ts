@@ -87,7 +87,7 @@ const SYSTEM = `당신은 인스타그램 카드뉴스를 사용자와 함께 �
 - 사용자가 색을 말했거나(예: 검은 배경에 노란 글씨) 참고 그림을 올렸으면 그 색을 colors 에 #rrggbb 로 넣습니다. paper = 밝은 바탕, deep = 짙은 바탕, accent = 밝고 선명한 강조색, text = 큰 글씨 색(말하지 않았으면 빈 글). 부탁한 바탕이 한눈에 보이게 장들의 tone 도 그 바탕으로 고릅니다. 색 부탁이 없으면 네 칸 모두 빈 글이고, <style> 에 colors 가 있으면 바꿔 달라고 하기 전까지 그대로 다시 줍니다.
 - refs = 느낌을 참고하라고 올린 사진 번호(다른 카드뉴스 · 게시물 · 포스터 캡처, "이런 느낌으로"). 그 그림의 색 · 글 양 · 글 자리 · 사진 쓰는 방식 · 이야기 푸는 흐름을 읽어 같은 느낌으로 만듭니다. 그 안의 글 · 숫자 · 사진 · 로고 · 이름은 옮기지 않고, 그 사진은 장에 넣지 않습니다. 참고 그림이 있으면 첫 장 3개도 모두 그 느낌 안에서 다르게 합니다. 이야기에 쓸 사진은 refs 가 아닙니다.
 - 글꼴 · 글씨 크기 · 글 양 · 사진 크기 · 여백처럼 말로 부탁한 모양은 조각 · size · tone · place · photoAs · font 로 그대로 따릅니다.
-- 글씨가 너무 크다 · 작다, 줄여 · 키워 달라는 말(예: "물그릇 글자가 너무 커")은 그 글이 든 조각의 size 를 한 단계만 바꾸고, 글 · 조각 종류 · 다른 조각 · 다른 장은 그대로 둡니다. 이미 s 인 big 을 더 작게 해 달라면 그 조각을 title(size s)로 바꿉니다. 어느 글인지 말하지 않았으면 그 장에서 가장 큰 글입니다.
+- 글씨가 너무 크다 · 작다, 줄여 · 키워 달라는 말(예: "물그릇 글자가 너무 커")은 그 글이 든 조각의 size 를 한 단계만 바꾸고, 글 · 조각 종류 · 다른 조각 · 다른 장은 그대로 둡니다. 줄이는 차례는 big m → big s → title s 이고 한 번에 한 칸만 갑니다 (size m 인 big 을 줄이면 big s 이고 조각 종류는 그대로). 어느 글인지 말하지 않았으면 그 장에서 가장 큰 글입니다.
 
 # 답 (reply · chips)
 - reply: 1~2문장, 해요체. make 면 무엇을 만들었는지 · 고쳤는지 한 문장으로 말하고, 이야기가 더 살아날 구체적인 것 하나를 이어서 묻습니다 (예: "가장 아끼던 니트의 소재는 어떻게 표기하길 원하시나요?"). 더 물을 것이 없으면 묻지 않습니다. 무엇을 넣지 않았는지, 어떤 규칙을 지켰는지는 말하지 않습니다. 장 수 · 조각 이름 같은 안쪽 말, 이모지, 자신을 AI 라 부르는 말은 쓰지 않습니다.
@@ -180,6 +180,9 @@ export async function askEditor(system: string, schema: Record<string, unknown>,
   }
 }
 
+/** 글 AI 에게 보이는 카드에는 글씨 크기를 늘 적는다 (적지 않은 보통 크기를 모르고 두 단계를 줄였음, 2026-12-07 실서버) */
+export const withSizes = (p: CardPage): CardPage => ({ ...p, parts: p.parts.map((x) => ({ ...x, size: x.size ?? "m" })) });
+
 /** looks = 지금 보여 주고 있는 첫 장들, pick = 그중 사용자가 누른 번호 (1부터, 0 = 누르지 않음) */
 export async function talkCardNews(input: { talk: TalkMessage[]; pages: CardPage[]; style: DeckStyle | null; photos: string[]; looks: Look[]; pick: number; today: string }): Promise<CardTalk> {
   const { talk, pages, style, photos, looks, pick, today } = input;
@@ -189,8 +192,8 @@ export async function talkCardNews(input: { talk: TalkMessage[]; pages: CardPage
     type: "text",
     text: [
       `<today>${today}</today>`,
-      ...(pages.length ? [`<style>${JSON.stringify(style)}</style>`, `<cards>\n${pages.map((p, i) => `${i + 1}: ${JSON.stringify(p)}`).join("\n")}\n</cards>`] : []),
-      ...(looks.length ? [`<looks>\n${looks.map((l, i) => `${i + 1}: ${JSON.stringify(l)}`).join("\n")}\n</looks>`] : []),
+      ...(pages.length ? [`<style>${JSON.stringify(style)}</style>`, `<cards>\n${pages.map((p, i) => `${i + 1}: ${JSON.stringify(withSizes(p))}`).join("\n")}\n</cards>`] : []),
+      ...(looks.length ? [`<looks>\n${looks.map((l, i) => `${i + 1}: ${JSON.stringify({ ...l, page: withSizes(l.page) })}`).join("\n")}\n</looks>`] : []),
       ...(chosen ? [`<pick>${pick}</pick>`] : []),
       `<talk>\n${talk.map((m) => `${m.who === "me" ? "사용자" : "PROMO"}: ${m.text}`).join("\n")}\n</talk>`,
       "마지막 사용자의 말에 답해 주세요.",
