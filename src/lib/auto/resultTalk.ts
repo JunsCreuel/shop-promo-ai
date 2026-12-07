@@ -132,5 +132,9 @@ export async function resultTalk(input: { text: string; lines: string[]; look: s
   const parsed = rawSchema.safeParse(json);
   if (!parsed.success) throw new ResultTalkError("invalid_output");
   const owners = [text, ...talk.filter((l) => l.who === "owner").map((l) => l.text)];
-  return { plan: checkResultPlan(parsed.data, { text, lines: input.lines, sizes: input.sizes.map((s) => s.id), owners, facts }), tastes: checkTastes(parsed.data.tastes, text) };
+  const plan = checkResultPlan(parsed.data, { text, lines: input.lines, sizes: input.sizes.map((s) => s.id), owners, facts });
+  // 글자 크기 미리보기 상자를 버렸으면 까닭을 볼 수 있게 (글 내용은 남기지 않고 숫자 · 길이만)
+  const t = parsed.data.target;
+  if (plan.kind === "edit" && !plan.target && t?.text) console.warn("[auto/result-talk] 미리보기 상자 버림", { len: t.text.length, inLines: input.lines.some((l) => l.includes(t.text.trim())), box: [t.x, t.y, t.w, t.h] });
+  return { plan, tastes: checkTastes(parsed.data.tastes, text) };
 }

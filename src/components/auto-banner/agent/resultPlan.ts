@@ -26,7 +26,9 @@ export type ResultPlan = { kind: ResultKind; reply: string; changes: LineChange[
 /** 크기 바꿀 글 검사: 시안 줄에 있는 글 · 그림 안 상자만 */
 export function checkTarget(t: ResultRaw["target"], lines: readonly string[]): SizeTarget | undefined {
   if (!t) return undefined;
-  const text = norm(t.text);
+  // 0~1 비율로 준 상자도 받는다 (글 AI 가 섞어 씀)
+  if ([t.x, t.y, t.w, t.h].every((n) => Number.isFinite(n) && n <= 1)) t = { ...t, x: t.x * 100, y: t.y * 100, w: t.w * 100, h: t.h * 100 };
+  const text = norm(t.text).replace(/^["'“”‘’]+|["'“”‘’]+$/g, "");
   if (!text || !lines.some((l) => norm(l).includes(text) || text.includes(norm(l)))) return undefined;
   const c = (n: number) => Math.max(0, Math.min(100, Number.isFinite(n) ? n : 0));
   const box: SizeTarget["box"] = [c(t.x), c(t.y), c(t.w), c(t.h)];
