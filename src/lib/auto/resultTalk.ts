@@ -138,12 +138,6 @@ export async function resultTalk(input: { text: string; lines: string[]; look: s
     const target = await locateText(input.image, input.lines, `${text}\n${plan.instruction}`).catch(() => undefined);
     if (target) return { plan: { ...plan, target }, tastes: checkTastes(parsed.data.tastes, text) };
   }
-  // 한 줄만 바꾸는 부탁이면 그 줄의 자리를 찾아 그 자리만 다시 그린다 (C안, 2026-12-07 대표 "1번 C안으로 진행해줘": 위아래에 같은 가게 이름이 있으면 둘 다 바뀌던 것)
-  const one = plan.kind === "edit" && !plan.target && !plan.add.length && plan.changes.length === 1 && plan.changes[0].to ? plan.changes[0] : null;
-  if (one && input.image) {
-    const target = await locateText(input.image, [one.from], [...owners].reverse().join(" / ")).catch(() => undefined);
-    if (target) return { plan: { ...plan, target }, tastes: checkTastes(parsed.data.tastes, text) };
-  }
   return { plan, tastes: checkTastes(parsed.data.tastes, text) };
 }
 
@@ -167,7 +161,7 @@ async function locateText(image: { data: string; type: "image/jpeg" | "image/png
         role: "user",
         content: [
           { type: "image", source: { type: "base64", media_type: image.type, data: image.data } },
-          { type: "text", text: `포스터 그림과 사장님 부탁입니다. 부탁이 바꾸려는 글(크기 · 글꼴 · 글 내용)을 <lines> 에서 한 줄 고르고, 그 글이 그림에서 차지하는 상자를 적습니다. x · y = 상자 왼쪽 위, w · h = 너비 · 높이, 모두 그림 너비 · 높이에 대한 0~100 비율. 같은 글이 여러 곳이면 부탁이 가리키는 자리.
+          { type: "text", text: `포스터 그림과 사장님 부탁입니다. 부탁이 크기나 글꼴을 바꾸려는 글을 <lines> 에서 한 줄 고르고, 그 글이 그림에서 차지하는 상자를 적습니다. x · y = 상자 왼쪽 위, w · h = 너비 · 높이, 모두 그림 너비 · 높이에 대한 0~100 비율. 같은 글이 여러 곳이면 부탁이 가리키는 자리.
 
 <lines>
 ${lines.map((l) => `- ${l}`).join("\n")}

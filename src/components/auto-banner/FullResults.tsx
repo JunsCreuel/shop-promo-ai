@@ -248,7 +248,7 @@ export function FullResults({ job, saved, unlimited = false, talkHost = null, on
    */
   /** revise = 그 칸의 지금 그림을 고쳐 그린다 (글 고치기, P-018 C13). 새 시안 · 다른 시안 · 시안 재생성는 새로 그린다 */
   /** prefer = "다른 시안" 그리기가 고른 시안의 배경·색을 따름 (P-024 2장) */
-  async function draw(i: number, look: CustomerLook, first = false, useTicket = true, pay = false, revise?: { texts: string[]; next?: string[]; instruction?: string; swaps?: { old: string; now: string }[]; local?: LocalEdit }, prefer?: { designId: string; slot: number; aspects: ("bg" | "color")[] }) {
+  async function draw(i: number, look: CustomerLook, first = false, useTicket = true, pay = false, revise?: { texts: string[]; next?: string[]; instruction?: string; swaps?: { old: string; now: string }[] }, prefer?: { designId: string; slot: number; aspects: ("bg" | "color")[] }) {
     // 칸 상태만 바꾸고 합친 칸 표시는 그대로 둔다
     const put = (next: Omit<Slot, "merged">) => setSlots((s) => s.map((x, j) => (j === i ? { ...next, ...(x.merged ? { merged: x.merged } : {}) } : x)));
     if (!first) put({ look, status: "loading" });
@@ -264,7 +264,7 @@ export function FullResults({ job, saved, unlimited = false, talkHost = null, on
       // 고쳐 그리기는 내 디자인에 저장된 그 칸 그림을 서버가 읽는다 (그림은 보내지 않음)
       // 그린 글을 모르는 예전 디자인이면 밑그림 글로 (서버 revise.texts 는 한 줄 이상)
       const before = revise ? (revise.texts.length ? revise.texts : Array.isArray(core.texts) ? (core.texts as string[]) : []) : [];
-      const rev = revise && designId.current && before.length ? { revise: { designId: designId.current, slot: i, texts: before.slice(0, 18), aspect: job.aspect, ...(revise.instruction ? { instruction: revise.instruction.slice(0, 200) } : {}), ...(revise.local ? { local: revise.local } : {}) } } : {};
+      const rev = revise && designId.current && before.length ? { revise: { designId: designId.current, slot: i, texts: before.slice(0, 18), aspect: job.aspect, ...(revise.instruction ? { instruction: revise.instruction.slice(0, 200) } : {}) } } : {};
       // 글을 바꿨으면 가격 · 정가 · 가게 이름 칸도 바꾼 글로 (글자 검사가 예전 값을 찾지 않게 — 예전 수정 화면 replaceTexts · swapField 와 같은 규칙)
       const swaps = revise?.swaps ?? [];
       const sw = (v: unknown) => (typeof v === "string" && swaps.length ? swapField(v, swaps) : v);
@@ -541,14 +541,14 @@ export function FullResults({ job, saved, unlimited = false, talkHost = null, on
       .catch(() => null);
   }
   /** 카드의 버튼: 이미 있는 그리기를 그대로 부른다 (비용 · 차감은 같은 버튼과 같음) */
-  function runPlan(e: ChatEntry, sized?: string, local?: LocalEdit) {
+  function runPlan(e: ChatEntry, sized?: string) {
     const p = e.plan && sized ? { ...e.plan, instruction: `${e.plan.instruction} ${sized}`.trim().slice(0, 200) } : e.plan;
     const s = slotsRef.current[e.slot];
     if (!p || !s || s.status === "loading") return;
     setChat((v) => v.map((x) => (x === e ? { ...x, done: true } : x)));
     setPicked(e.slot);
     if (!talkHost) goStep(0);
-    act(e.slot, p, local);
+    act(e.slot, p);
   }
   /** 말한 느낌에 맞는 디자인 (지금 디자인도 맞으면 그대로, 웹배너는 올릴 곳이 짜임을 정해 그대로) */
   function lookFor(now: CustomerLook, asked: string): CustomerLook {
@@ -556,7 +556,7 @@ export function FullResults({ job, saved, unlimited = false, talkHost = null, on
     const like = wishLooks(asked, job.industry, situationById(job.situation), job.sizeId).filter((l) => l !== "minimal" || !job.photo);
     return like.includes(now) ? now : (like.find((l) => !slotsRef.current.some((x) => x.look === l)) ?? now);
   }
-  function act(i: number, p: ResultPlan, local?: LocalEdit) {
+  function act(i: number, p: ResultPlan) {
     const s = slotsRef.current[i];
     if (!s) return;
     countView(i);
@@ -573,7 +573,7 @@ export function FullResults({ job, saved, unlimited = false, talkHost = null, on
       const before = drawnTexts.current[i] ?? [];
       const next = p.changes.length || p.add.length ? nextLines(before, p) : before;
       const swaps = p.changes.filter((c) => c.to).map((c) => ({ old: c.from, now: c.to }));
-      void draw(i, s.look, false, false, true, { texts: before, next: next.length ? next : undefined, instruction: p.instruction || undefined, swaps, ...(local ? { local } : {}) }).then(suggest);
+      void draw(i, s.look, false, false, true, { texts: before, next: next.length ? next : undefined, instruction: p.instruction || undefined, swaps }).then(suggest);
     } else if (p.kind === "redo") {
       want(p.instruction);
       void draw(i, p.instruction ? lookFor(s.look, p.instruction) : s.look, false, false, false).then(suggest);
@@ -687,7 +687,7 @@ export function FullResults({ job, saved, unlimited = false, talkHost = null, on
                   </button>
                 </p>
               ))}
-              {k === chat.length - 1 && e.plan && !e.done && <PlanCard plan={e.plan} image={slots[e.slot]?.image ?? undefined} label={planLabel(e.plan)} locked={planLocked(e.plan)} buy={trial} lab={unlimited} disabled={busy || asking || working !== null} onRun={(sized, local) => runPlan(e, sized, local)} />}
+              {k === chat.length - 1 && e.plan && !e.done && <PlanCard plan={e.plan} image={slots[e.slot]?.image ?? undefined} label={planLabel(e.plan)} locked={planLocked(e.plan)} buy={trial} disabled={busy || asking || working !== null} onRun={(sized) => runPlan(e, sized)} />}
             </li>
           ))}
         </ul>
@@ -1027,14 +1027,11 @@ function OfferBar({ ask, label, locked, onRun, onSkip }: { ask: string; label: s
 }
 
 /** 디테일 수정 대화의 할 일 카드: 바꿀 줄 · 더할 줄 · 모양 지시를 보이고 버튼 하나 (주황은 다운로드라 검정) */
-function PlanCard({ plan, image, label, locked, buy, lab = false, disabled, onRun }: { plan: ResultPlan; image?: string; /** 관리자: C안 시험 버튼 */ lab?: boolean; label: string; locked: string | null; /** 잠긴 까닭이 무료 체험이면 요금제로 */ buy: boolean; disabled: boolean; onRun: (sized?: string, local?: LocalEdit) => void }) {
+function PlanCard({ plan, image, label, locked, buy, disabled, onRun }: { plan: ResultPlan; image?: string; label: string; locked: string | null; /** 잠긴 까닭이 무료 체험이면 요금제로 */ buy: boolean; disabled: boolean; onRun: (sized?: string) => void }) {
   const [px, setPx] = useState<number | null>(null);
   const [font, setFont] = useState<FontId | null>(null);
   const [nat, setNat] = useState<{ w: number; h: number } | null>(null);
   const sizing = plan.target && image ? plan.target : null;
-  // 그 자리 글을 바꾸는 부탁이면 미리보기에 새 글을 (그 자리만 다시 그리기, C안)
-  const swapTo = sizing ? plan.changes.find((c) => c.from === sizing.text && c.to)?.to : undefined;
-  const localRef = useRef<(() => LocalEdit | null) | null>(null);
   const sized = sizing && nat && (px || font) ? sizeLine(sizing, nat, px, font) : undefined;
   const rows = plan.kind === "edit" ? [...plan.changes.map((c) => (c.to ? `${c.from} → ${c.to}` : `${c.from} 빼기`)), ...plan.add.map((a) => `+ ${a}`), ...(plan.instruction ? [plan.instruction] : [])] : plan.instruction ? [plan.instruction] : [];
   return (
@@ -1048,7 +1045,7 @@ function PlanCard({ plan, image, label, locked, buy, lab = false, disabled, onRu
           ))}
         </ul>
       )}
-      {sizing && image && <SizePreview target={sizing} text={swapTo ?? sizing.text} image={image} nat={nat} onNat={setNat} px={px} onPx={setPx} font={font} onFont={setFont} lab={lab} grabRef={localRef} />}
+      {sizing && image && <SizePreview target={sizing} image={image} nat={nat} onNat={setNat} px={px} onPx={setPx} font={font} onFont={setFont} />}
       {locked && buy ? (
         <Link href="/pricing" className="press inline-flex h-12 w-full items-center justify-center break-keep rounded-btn border border-line bg-white px-4 text-center text-base font-semibold text-ink hover:bg-subtle">
           {locked}
@@ -1056,7 +1053,7 @@ function PlanCard({ plan, image, label, locked, buy, lab = false, disabled, onRu
       ) : locked ? (
         <p className="text-sm text-muted">{locked}</p>
       ) : (
-        <button type="button" onClick={() => onRun(sized, localRef.current?.() ?? undefined)} disabled={disabled || Boolean(sizing && !px && !font && !swapTo)} className="press h-12 w-full rounded-btn bg-ink text-base font-semibold text-white disabled:bg-line">
+        <button type="button" onClick={() => onRun(sized)} disabled={disabled || Boolean(sizing && !px && !font)} className="press h-12 w-full rounded-btn bg-ink text-base font-semibold text-white disabled:bg-line">
           {label}
         </button>
       )}
@@ -1085,9 +1082,6 @@ function sizeLine(t: SizeTarget, nat: { w: number; h: number }, px: number | nul
   return `"${t.text}" ${[size, face].filter(Boolean).join(", ")}`;
 }
 
-/** 그 자리만 다시 그리기 (C안): 화면이 그린 밑그림 · 새 글 · 고칠 자리(0~100) */
-type LocalEdit = { guide: string; text: string; old: string; font: boolean; region: [number, number, number, number] };
-
 /** 미리보기 글꼴 (사이트에 있는 글꼴만 — 미리보기와 다시 그리기 말이 같은 것을 가리키게) */
 type FontId = "gothic" | "heavy" | "serif" | "round";
 const FONTS: Record<FontId, { name: string; css: string; weight: number; say: string }> = {
@@ -1101,30 +1095,10 @@ const FONTS: Record<FontId, { name: string; css: string; weight: number; say: st
  * 글자 크기 미리보기 (2026-12-07 대표 "몇 폰트를 썼을 때 화면에 이 정도로 적용될 것이다를 미리보기로"): 지금 시안 위에 고른 크기의 글자를 점선 상자로 겹쳐 보인다.
  * 그림 AI 가 다시 그리므로 실제 결과는 이 크기 언저리 — 미리보기는 코드로만 그려 비용 없음
  */
-function SizePreview({ target, text, image, nat, onNat, px, onPx, font, onFont, lab = false, grabRef }: { lab?: boolean; /** 그릴 글 (바꾸는 부탁이면 새 글) */ text: string; /** 반영할 때 밑그림 · 자리를 꺼내 갈 곳 */ grabRef?: { current: (() => LocalEdit | null) | null }; target: SizeTarget; image: string; nat: { w: number; h: number } | null; onNat: (n: { w: number; h: number }) => void; px: number | null; onPx: (n: number) => void; font: FontId | null; onFont: (f: FontId) => void }) {
+function SizePreview({ target, image, nat, onNat, px, onPx, font, onFont }: { target: SizeTarget; image: string; nat: { w: number; h: number } | null; onNat: (n: { w: number; h: number }) => void; px: number | null; onPx: (n: number) => void; font: FontId | null; onFont: (f: FontId) => void }) {
   const canvas = useRef<HTMLCanvasElement>(null);
   const img = useRef<HTMLImageElement | null>(null);
   const now = nat ? nowPx(target, nat) : 0;
-  // C안 시험 (관리자): 덮은 자리 + 새 글자 자리 (0~100)
-  const region = useRef<[number, number, number, number] | null>(null);
-  const [labOut, setLabOut] = useState<{ image: string; crop: { before: string; guide: string; after: string } } | "busy" | string | null>(null);
-  const runLab = async () => {
-    const el = img.current;
-    const cv = canvas.current;
-    if (!el || !cv || !region.current) return;
-    setLabOut("busy");
-    try {
-      const o = document.createElement("canvas");
-      o.width = el.naturalWidth;
-      o.height = el.naturalHeight;
-      o.getContext("2d")?.drawImage(el, 0, 0);
-      const r = await fetch("/api/admin/mask-edit", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ original: o.toDataURL("image/jpeg", 0.95), guide: cv.toDataURL("image/jpeg", 0.95), text, region: region.current }) });
-      const j = await r.json();
-      setLabOut(r.ok ? j : `실패 ${r.status} ${j?.error?.message ?? ""}`);
-    } catch {
-      setLabOut("실패");
-    }
-  };
   // 그림을 캔버스에 그리고, 고른 크기 · 글꼴이 있으면 원래 글자 자리를 주변 색으로 덮은 뒤 새 글자를 그 자리에 (2026-12-07 대표 "미리보기가 어떻게 나오는지 보여줘": 겹쳐 보이던 것을 바꿈)
   useEffect(() => {
     let off = false;
@@ -1140,7 +1114,7 @@ function SizePreview({ target, text, image, nat, onNat, px, onPx, font, onFont, 
       if (!g) return;
       g.drawImage(el, 0, 0);
       const [bx, by, bw, bh] = [(target.box[0] / 100) * W, (target.box[1] / 100) * H, (target.box[2] / 100) * W, (target.box[3] / 100) * H];
-      if (!px && !font && text === target.text) {
+      if (!px && !font) {
         g.setLineDash([W / 80, W / 120]);
         g.lineWidth = W / 300;
         g.strokeStyle = "rgba(255,255,255,0.9)";
@@ -1178,10 +1152,9 @@ function SizePreview({ target, text, image, nat, onNat, px, onPx, font, onFont, 
       g.textAlign = "center";
       g.textBaseline = "middle";
       // 원래 상자 폭(넘치면 그림 폭의 94%) 안에서 낱말 단위로 접는다
-      // 한 줄로 들어가면 한 줄로 (그림 폭의 90%까지 — 2026-12-07 실서버: 영문 가게 이름이 원래 상자 폭에 걸려 두 줄로 접힘)
-      const maxW = W * 0.9;
+      const maxW = Math.max(bw, Math.min(W * 0.94, size * 3));
       const lines: string[] = [];
-      for (const word of text.split(/\s+/)) {
+      for (const word of target.text.split(/\s+/)) {
         const last = lines[lines.length - 1];
         if (last !== undefined && g.measureText(`${last} ${word}`).width <= maxW) lines[lines.length - 1] = `${last} ${word}`;
         else lines.push(word);
@@ -1193,28 +1166,12 @@ function SizePreview({ target, text, image, nat, onNat, px, onPx, font, onFont, 
       const cx = Math.min(Math.max(bx + bw / 2, margin), W - margin);
       const top = by + bh / 2 - (lh * (lines.length - 1)) / 2;
       lines.forEach((l, k) => g.fillText(l, cx, top + k * lh));
-      const x0 = Math.min(bx - padX, cx - widest / 2);
-      const x1 = Math.max(bx + bw + padX, cx + widest / 2);
-      const y0 = Math.min(by - pad, top - lh / 2);
-      const y1 = Math.max(by + bh + pad, top + lh * (lines.length - 0.5));
-      const cl = (n: number) => Math.max(0, Math.min(100, n));
-      region.current = [cl((x0 / W) * 100), cl((y0 / H) * 100), cl(((x1 - x0) / W) * 100), cl(((y1 - y0) / H) * 100)];
     };
     void paint();
     return () => {
       off = true;
     };
-  }, [target, text, px, font, now, nat]);
-  useEffect(() => {
-    if (!grabRef) return;
-    grabRef.current = () => {
-      const cv = canvas.current;
-      return cv && region.current && (px || font || text !== target.text) ? { guide: cv.toDataURL("image/jpeg", 0.92), text, old: target.text, font: Boolean(font), region: region.current } : null;
-    };
-    return () => {
-      grabRef.current = null;
-    };
-  }, [grabRef, px, font, text, target.text]);
+  }, [target, px, font, now, nat]);
   return (
     <div className="space-y-2">
       <div className="mx-auto w-full max-w-[360px] overflow-hidden rounded-print">
@@ -1239,26 +1196,6 @@ function SizePreview({ target, text, image, nat, onNat, px, onPx, font, onFont, 
           </button>
         ))}
       </div>
-      {lab && (px || font) && (
-        <div className="space-y-2 rounded-card border border-dashed border-line p-2">
-          <button type="button" onClick={() => void runLab()} disabled={labOut === "busy"} className="press h-10 w-full rounded-btn border border-line bg-white text-sm font-semibold text-ink disabled:text-muted">
-            {labOut === "busy" ? "그리는 중…" : "C안 시험: 이 자리만 다시 그리기 (관리자)"}
-          </button>
-          {typeof labOut === "string" && labOut !== "busy" && <p className="text-xs text-muted">{labOut}</p>}
-          {labOut && typeof labOut === "object" && (
-            <div className="space-y-2">
-              {/* eslint-disable-next-line @next/next/no-img-element -- 시험 결과 (data URL) */}
-              <img src={labOut.image} alt="C안 결과" className="block w-full rounded-print" />
-              <div className="grid grid-cols-3 gap-1">
-                {[labOut.crop.before, labOut.crop.guide, labOut.crop.after].map((u, k) => (
-                  // eslint-disable-next-line @next/next/no-img-element -- 시험 조각
-                  <img key={k} src={u} alt={["원본 조각", "밑그림", "다시 그린 조각"][k]} className="block w-full" />
-                ))}
-              </div>
-            </div>
-          )}
-        </div>
-      )}
     </div>
   );
 }

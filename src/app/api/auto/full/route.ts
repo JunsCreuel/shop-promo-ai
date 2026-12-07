@@ -32,7 +32,6 @@ import { failLog } from "./failLog";
 import { setSlotSize, slotImage, slotLook } from "@/lib/designs/designs";
 import type { SessionUser } from "@/lib/types";
 import { WISH_MAX } from "@/components/auto-banner/wish";
-import { localRender } from "@/lib/auto/maskEdit";
 
 /**
  * POST /api/auto/full — 손님 화면의 새 홍보물 한 장 (2026-11-19 사용자 결정 "테스트한 걸 소비자 화면으로").
@@ -105,21 +104,6 @@ const bodySchema = z.object({
       aspect: z.enum(FULL_ASPECTS).optional(),
       /** 말로 고치기 (2026-12-02 대표 — 수정 화면은 글자 고치기 · 말로 고치기만): "배경을 더 밝게" 같은 사장님 요청 */
       instruction: z.string().trim().max(200).optional(),
-      /**
-       * 그 자리만 다시 그리기 (C안, 2026-12-07 대표 "1번 C안으로 진행해줘"): 화면이 그린 밑그림(원래 글자를 덮고 새 글을 쓴 그 시안 전체)과 고칠 자리.
-       * 원본은 서버가 시안 칸에서 읽고, 자리 밖은 원본 픽셀 그대로 붙인다
-       */
-      local: z
-        .object({
-          guide: z.string().max(15_000_000).regex(/^data:image\/(?:jpeg|png);base64,[A-Za-z0-9+/=]+$/),
-          text: z.string().trim().min(1).max(60),
-          /** 바꾸기 전 글 (붙인 자리의 다른 글을 검사에서 가려내려고) */
-          old: z.string().trim().min(1).max(60),
-          /** 사장님이 글꼴을 골랐나 (아니면 밑그림 글자는 임시 — 모양은 포스터 글씨처럼) */
-          font: z.boolean().default(false),
-          region: z.tuple([z.number().min(0).max(100), z.number().min(0).max(100), z.number().min(0.5).max(100), z.number().min(0.5).max(100)]),
-        })
-        .optional(),
     })
     .optional(),
   /**
@@ -251,8 +235,7 @@ export async function POST(request: Request) {
     const taste = revise || merge ? "" : tasteLine((await getTaste(user).catch(() => EMPTY_TASTE)).picks);
     aspect = drawAspect;
     revised = Boolean(revise);
-    const local = body.revise?.local && revise ? body.revise.local : null;
-    const out = local && revise ? await withMeter(meter, () => localRender({ original: revise.image, guide: local.guide, text: local.text, old: local.old, font: local.font, region: local.region })) : await withMeter(meter, () => fullRender({ image: body.image, texts: body.texts, art: "collage", subject: body.subject, focus: body.focus, wish: body.wish, industry: body.industry, aspect: drawAspect, room: placeRoom(place), layout: body.layout, price: body.price, was: body.was, look: body.look, photo, /* 큰 배경 영문은 카페 매거진 커버에만 (2026-11-25 사용자 "장식 영문은 기본으로 빼") */ bigWord: body.look === "studio" && body.industryId === "cafe" ? body.bigWord : "", items: ITEM_LOOKS.has(body.look) ? body.items.filter((it) => body.texts.includes(it.name) && body.texts.includes(it.price)) : [], situation: sit ? { id: sit.id, label: sit.label, hero: sit.hero } : webEventHint(body.situation), photoScene: Boolean(photo) && body.photoScene && (LOOK_FAMILY as Record<string, string>)[body.look] === "photo", series, industryId: body.industryId, variant: body.variant, once: onceLines(body), revise, merge, prefer, taste }));
+    const out = await withMeter(meter, () => fullRender({ image: body.image, texts: body.texts, art: "collage", subject: body.subject, focus: body.focus, wish: body.wish, industry: body.industry, aspect: drawAspect, room: placeRoom(place), layout: body.layout, price: body.price, was: body.was, look: body.look, photo, /* 큰 배경 영문은 카페 매거진 커버에만 (2026-11-25 사용자 "장식 영문은 기본으로 빼") */ bigWord: body.look === "studio" && body.industryId === "cafe" ? body.bigWord : "", items: ITEM_LOOKS.has(body.look) ? body.items.filter((it) => body.texts.includes(it.name) && body.texts.includes(it.price)) : [], situation: sit ? { id: sit.id, label: sit.label, hero: sit.hero } : webEventHint(body.situation), photoScene: Boolean(photo) && body.photoScene && (LOOK_FAMILY as Record<string, string>)[body.look] === "photo", series, industryId: body.industryId, variant: body.variant, once: onceLines(body), revise, merge, prefer, taste }));
     const cost = user.role === "manager" ? { cost: meterSummary(meter) } : {};
     costDone = true;
     await recordCost(user, "full", meter, !out.checked || !out.textOk ? "fail" : "ok", body.look);
