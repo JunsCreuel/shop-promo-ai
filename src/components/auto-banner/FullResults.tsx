@@ -1122,7 +1122,9 @@ function SizePreview({ target, image, nat, onNat, px, onPx, font, onFont }: { ta
         return;
       }
       // 덮을 색 = 상자 바로 바깥 테두리의 평균 색
-      const pad = Math.max(4, bh * 0.08);
+      // 글 AI 가 준 상자는 실제 글자보다 좁을 때가 있어 옆으로 넉넉히 덮는다 (2026-12-07 실서버: 왼쪽 끝 글자 조각이 남음)
+      const pad = Math.max(4, bh * 0.12);
+      const padX = Math.max(pad, bw * 0.22);
       const ring = (sx: number, sy: number, sw: number, sh: number) => {
         const x0 = Math.max(0, Math.round(sx));
         const y0 = Math.max(0, Math.round(sy));
@@ -1131,10 +1133,10 @@ function SizePreview({ target, image, nat, onNat, px, onPx, font, onFont }: { ta
         for (let k = 0; k < d.length; k += 16) { r += d[k]; gg += d[k + 1]; b += d[k + 2]; n++; }
         return [r / n, gg / n, b / n];
       };
-      const parts = [ring(bx - pad, by - pad * 2, bw + pad * 2, pad), ring(bx - pad, by + bh + pad, bw + pad * 2, pad)];
+      const parts = [ring(bx - padX, by - pad * 2, bw + padX * 2, pad), ring(bx - padX, by + bh + pad, bw + padX * 2, pad)];
       const [r, gg, b] = [0, 1, 2].map((c) => (parts[0][c] + parts[1][c]) / 2);
       g.fillStyle = `rgb(${r},${gg},${b})`;
-      g.fillRect(bx - pad, by - pad, bw + pad * 2, bh + pad * 2);
+      g.fillRect(bx - padX, by - pad, bw + padX * 2, bh + pad * 2);
       const f = FONTS[font ?? "gothic"];
       const family = f.css.startsWith("var(") ? getComputedStyle(document.body).getPropertyValue("--font-gmarket") || "sans-serif" : f.css;
       const size = px ?? now;
