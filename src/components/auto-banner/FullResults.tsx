@@ -1022,9 +1022,10 @@ function OfferBar({ ask, label, locked, onRun, onSkip }: { ask: string; label: s
 /** 디테일 수정 대화의 할 일 카드: 바꿀 줄 · 더할 줄 · 모양 지시를 보이고 버튼 하나 (주황은 다운로드라 검정) */
 function PlanCard({ plan, image, label, locked, buy, disabled, onRun }: { plan: ResultPlan; image?: string; label: string; locked: string | null; /** 잠긴 까닭이 무료 체험이면 요금제로 */ buy: boolean; disabled: boolean; onRun: (sized?: string) => void }) {
   const [px, setPx] = useState<number | null>(null);
+  const [font, setFont] = useState<FontId | null>(null);
   const [nat, setNat] = useState<{ w: number; h: number } | null>(null);
   const sizing = plan.target && image ? plan.target : null;
-  const sized = sizing && nat && px ? sizeLine(sizing, nat, px) : undefined;
+  const sized = sizing && nat && (px || font) ? sizeLine(sizing, nat, px, font) : undefined;
   const rows = plan.kind === "edit" ? [...plan.changes.map((c) => (c.to ? `${c.from} → ${c.to}` : `${c.from} 빼기`)), ...plan.add.map((a) => `+ ${a}`), ...(plan.instruction ? [plan.instruction] : [])] : plan.instruction ? [plan.instruction] : [];
   return (
     <div className="space-y-3 rounded-card border border-line bg-white p-3">
@@ -1037,7 +1038,7 @@ function PlanCard({ plan, image, label, locked, buy, disabled, onRun }: { plan: 
           ))}
         </ul>
       )}
-      {sizing && image && <SizePreview target={sizing} image={image} nat={nat} onNat={setNat} px={px} onPx={setPx} />}
+      {sizing && image && <SizePreview target={sizing} image={image} nat={nat} onNat={setNat} px={px} onPx={setPx} font={font} onFont={setFont} />}
       {locked && buy ? (
         <Link href="/pricing" className="press inline-flex h-12 w-full items-center justify-center break-keep rounded-btn border border-line bg-white px-4 text-center text-base font-semibold text-ink hover:bg-subtle">
           {locked}
@@ -1045,7 +1046,7 @@ function PlanCard({ plan, image, label, locked, buy, disabled, onRun }: { plan: 
       ) : locked ? (
         <p className="text-sm text-muted">{locked}</p>
       ) : (
-        <button type="button" onClick={() => onRun(sized)} disabled={disabled || Boolean(sizing && !px)} className="press h-12 w-full rounded-btn bg-ink text-base font-semibold text-white disabled:bg-line">
+        <button type="button" onClick={() => onRun(sized)} disabled={disabled || Boolean(sizing && !px && !font)} className="press h-12 w-full rounded-btn bg-ink text-base font-semibold text-white disabled:bg-line">
           {label}
         </button>
       )}
@@ -1061,15 +1062,26 @@ export function sizeSteps(now: number): number[] {
   return all.filter((n) => n >= now * 0.6 && n <= now * 3.2 && Math.abs(n - now) > now * 0.08).slice(0, 6);
 }
 /** 다시 그리는 지시에 붙일 말 (그림 픽셀 기준) */
-function sizeLine(t: SizeTarget, nat: { w: number; h: number }, px: number): string {
-  return `"${t.text}" 글자 높이를 약 ${px}px로 (포스터 ${nat.w}×${nat.h}px 기준, 지금 약 ${nowPx(t, nat)}px)`;
+function sizeLine(t: SizeTarget, nat: { w: number; h: number }, px: number | null, font: FontId | null): string {
+  const size = px ? `글자 높이를 약 ${px}px로 (포스터 ${nat.w}×${nat.h}px 기준, 지금 약 ${nowPx(t, nat)}px)` : "";
+  const face = font ? `글꼴은 ${FONTS[font].say}` : "";
+  return `"${t.text}" ${[size, face].filter(Boolean).join(", ")}`;
 }
+
+/** 미리보기 글꼴 (사이트에 있는 글꼴만 — 미리보기와 다시 그리기 말이 같은 것을 가리키게) */
+type FontId = "gothic" | "heavy" | "serif" | "round";
+const FONTS: Record<FontId, { name: string; css: string; weight: number; say: string }> = {
+  gothic: { name: "고딕", css: "Pretendard, sans-serif", weight: 700, say: "깔끔한 고딕체(산세리프, 굵게)" },
+  heavy: { name: "굵은 고딕", css: "NanumSquareNeo, sans-serif", weight: 900, say: "아주 두꺼운 고딕체(헤비 산세리프)" },
+  serif: { name: "명조", css: "MaruBuri, serif", weight: 700, say: "굵은 명조체(세리프)" },
+  round: { name: "둥근 고딕", css: "var(--font-gmarket), sans-serif", weight: 700, say: "모서리가 둥근 굵은 고딕체" },
+};
 
 /**
  * 글자 크기 미리보기 (2026-12-07 대표 "몇 폰트를 썼을 때 화면에 이 정도로 적용될 것이다를 미리보기로"): 지금 시안 위에 고른 크기의 글자를 점선 상자로 겹쳐 보인다.
  * 그림 AI 가 다시 그리므로 실제 결과는 이 크기 언저리 — 미리보기는 코드로만 그려 비용 없음
  */
-function SizePreview({ target, image, nat, onNat, px, onPx }: { target: SizeTarget; image: string; nat: { w: number; h: number } | null; onNat: (n: { w: number; h: number }) => void; px: number | null; onPx: (n: number) => void }) {
+function SizePreview({ target, image, nat, onNat, px, onPx, font, onFont }: { target: SizeTarget; image: string; nat: { w: number; h: number } | null; onNat: (n: { w: number; h: number }) => void; px: number | null; onPx: (n: number) => void; font: FontId | null; onFont: (f: FontId) => void }) {
   const [shown, setShown] = useState(0);
   const now = nat ? nowPx(target, nat) : 0;
   const [x, y, w, h] = target.box;
@@ -1080,8 +1092,8 @@ function SizePreview({ target, image, nat, onNat, px, onPx }: { target: SizeTarg
         {/* eslint-disable-next-line @next/next/no-img-element -- 지금 시안 (저장된 그림 주소) */}
         <img src={image} alt="지금 시안" className="block w-full" onLoad={(e) => { const i = e.currentTarget; onNat({ w: i.naturalWidth, h: i.naturalHeight }); setShown(i.clientWidth); }} />
         <span className="absolute border border-dashed border-white/80" style={{ left: `${x}%`, top: `${y}%`, width: `${w}%`, height: `${h}%` }} aria-hidden />
-        {px && scale > 0 && (
-          <span className="absolute -translate-x-1/2 -translate-y-1/2 whitespace-nowrap rounded-sm bg-black/35 px-1 font-extrabold leading-none text-white outline-dashed outline-1 outline-brand-500" style={{ left: `${x + w / 2}%`, top: `${y + h / 2}%`, fontSize: `${px * scale}px` }}>
+        {(px || font) && scale > 0 && (
+          <span className="absolute -translate-x-1/2 -translate-y-1/2 whitespace-nowrap rounded-sm bg-black/35 px-1 font-extrabold leading-none text-white outline-dashed outline-1 outline-brand-500" style={{ left: `${x + w / 2}%`, top: `${y + h / 2}%`, fontSize: `${(px ?? now) * scale}px`, fontFamily: font ? FONTS[font].css : undefined, fontWeight: font ? FONTS[font].weight : undefined }}>
             {target.text}
           </span>
         )}
@@ -1096,6 +1108,13 @@ function SizePreview({ target, image, nat, onNat, px, onPx }: { target: SizeTarg
         </div>
       )}
       {nat && <p className="text-xs text-muted tabular-nums">지금 약 {now}px</p>}
+      <div className="flex flex-wrap gap-2" role="group" aria-label="글꼴">
+        {(Object.keys(FONTS) as FontId[]).map((f) => (
+          <button key={f} type="button" onClick={() => onFont(f)} aria-pressed={font === f} style={{ fontFamily: FONTS[f].css, fontWeight: FONTS[f].weight }} className={`press h-9 rounded-full border px-3 text-sm ${font === f ? "border-brand-500 bg-brand-50 text-ink" : "border-line bg-white text-body"}`}>
+            {FONTS[f].name}
+          </button>
+        ))}
+      </div>
     </div>
   );
 }
