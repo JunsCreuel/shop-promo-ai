@@ -1,6 +1,9 @@
 import "server-only";
 import sharp from "sharp";
 import { falClient } from "./imageGen";
+import { meterFal } from "./costMeter";
+import { bumpGenerated } from "@/lib/stats/generated";
+import { readImageTexts, type FullResult } from "./fullRender";
 
 /**
  * C안 시험 (2026-12-07 대표 "C안 시험부터 진행해줘", 관리자만): 그림 전체를 다시 그리지 않고 고칠 글자 자리만 다시 그린다.
@@ -53,6 +56,8 @@ export async function maskEdit(input: { original: string; guide: string; text: s
   const aspect = ASPECTS.reduce((a, b) => (Math.abs(Math.log(b[1] / ratio)) < Math.abs(Math.log(a[1] / ratio)) ? b : a))[0];
   const u2 = await upload(guide);
   const res = await falClient().subscribe(MODEL, { input: { prompt: prompt(input.text), image_urls: [u2], aspect_ratio: aspect, resolution: "2K", num_images: 1, output_format: "png" } });
+  meterFal(MODEL);
+  void bumpGenerated(1);
   const url = ((res.data as { images?: { url?: string }[] }).images ?? [])[0]?.url ?? "";
   if (!/^https:\/\//.test(url)) throw new Error("mask-edit");
   const r = await fetch(url, { signal: AbortSignal.timeout(60_000) });
@@ -81,3 +86,27 @@ export async function maskEdit(input: { original: string; guide: string; text: s
     region: [(left / W) * 100, (top / H) * 100, (cw / W) * 100, (ch / H) * 100],
   };
 }
+
+/**
+ * 디테일 수정을 그 자리만 (2026-12-07 대표 "1번 C안으로 진행해줘"): /api/auto/full revise.local 이 부른다.
+ * 그린 조각의 글자를 읽어 새 글이 그대로 있는지만 본다 (나머지는 원본 픽셀이라 다시 볼 것이 없음). 두 번까지.
+ */
+export async function localRender(input: { original: string; guide: string; text: string; region: [number, number, number, number] }): Promise<FullResult> {
+  const want = flatText(input.text);
+  let last: MaskEditResult | null = null;
+  let seen: string[] = [];
+  let readError: string | undefined;
+  for (let tries = 1; tries <= 2; tries++) {
+    last = await maskEdit(input);
+    const read = await readImageTexts(last.crop.after);
+    if (read.texts === undefined) {
+      readError = read.error;
+      continue;
+    }
+    seen = read.texts;
+    if (flatText(seen.join("")).includes(want)) return { image: last.image, tries, checked: true, textOk: true, seen, missing: [], extraNumbers: [], priceIssues: [] };
+  }
+  return { image: last?.image ?? "", tries: 2, checked: !readError || seen.length > 0, textOk: false, seen, missing: [input.text], extraNumbers: [], priceIssues: [], ...(readError ? { readError } : {}) };
+}
+
+const flatText = (s: string) => s.replace(/[\s·.,'"“”‘’]/g, "").toLowerCase();
