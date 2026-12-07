@@ -1,4 +1,5 @@
 import "server-only";
+import { logoBandLine } from "./logoStrip";
 import sharp from "sharp";
 import { falClient, removeBackground } from "./imageGen";
 import { AUTO_MODEL, getClient, isAiConfigured } from "./analyze";
@@ -883,7 +884,8 @@ const isLabel = (t: string) => flat(t) === VIRTUAL_PERSON;
 /** once = 사장님이 적은 줄 (한 번만 나와야 함, repeatProblems) */
 /** oneTry = 검사에서 떨어져도 다시 그리지 않는다 (관리자 시험에서 장수를 정확히 세려고, 2026-11-28 P-017) */
 /** revise = 고쳐 그리기 (P-018 C13): 새 밑그림·사진 대신 그 시안의 예전 그림을 고친다 */
-export async function fullRender(input: FullPromptInput & { image: string; photo?: string; once?: string[]; oneTry?: boolean; revise?: Revise; merge?: Merge }): Promise<FullResult & { prompt: string }> {
+/** logoBand = 아래 로고 줄 자리를 비워 둠 (로고는 다 그린 뒤 서버가 붙임, logoStrip.ts) */
+export async function fullRender(input: FullPromptInput & { image: string; photo?: string; once?: string[]; oneTry?: boolean; revise?: Revise; merge?: Merge; logoBand?: boolean }): Promise<FullResult & { prompt: string }> {
   const look = input.look ?? "now";
   // 병원 시술 홍보의 "이름 | 설명" 줄은 두 글로 나눠 그리고 대조한다 (어느 둘이 짝인지는 details 로)
   if (isMed(look)) {
@@ -908,7 +910,8 @@ export async function fullRender(input: FullPromptInput & { image: string; photo
         : await Promise.all([upload(input.image), ...(hero ? [upload(hero)] : []), ...(liked ? [upload(liked)] : []), ...(cover ? [upload(cover)] : [])]);
   const prefer = input.prefer ? { colors: input.prefer.colors, image: liked } : undefined;
   const series = input.series ? { colors: input.series.colors, image: cover } : undefined;
-  const prompt = input.revise ? revisePrompt({ ...input, revise: input.revise }) : input.merge ? mergePrompt(input) : fullPrompt({ ...input, heroPhoto: Boolean(hero), prefer, series });
+  const base = input.revise ? revisePrompt({ ...input, revise: input.revise }) : input.merge ? mergePrompt(input) : fullPrompt({ ...input, heroPhoto: Boolean(hero), prefer, series });
+  const prompt = input.logoBand ? `${base}\n${logoBandLine(input.aspect, Boolean(input.revise || input.merge))}` : base;
   const canCheck = isAiConfigured();
   const extra = hero ? { heroUsed: hero } : {};
   let last: FullResult | null = null;

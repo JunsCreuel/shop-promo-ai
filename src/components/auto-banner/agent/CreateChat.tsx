@@ -76,6 +76,10 @@ type Props = {
   docs: string[];
   onDocs: (files: FileList | null) => void;
   onRemoveDoc: (i: number) => void;
+  /** 아래 로고 줄 (기관 · 후원 로고, 4개까지) */
+  logos?: string[];
+  onLogos?: (files: FileList | null) => void;
+  onRemoveLogo?: (i: number) => void;
   onFill: () => void;
   filling: boolean;
   fillMsg: string | null;
@@ -129,6 +133,7 @@ export function CreateChat(p: Props) {
   const router = useRouter();
   const photoRef = useRef<HTMLInputElement>(null);
   const docRef = useRef<HTMLInputElement>(null);
+  const logoRef = useRef<HTMLInputElement>(null);
   const areaRef = useRef<HTMLTextAreaElement>(null);
   const curRef = useRef<HTMLElement>(null);
   const [skipped, setSkipped] = useState<ReadonlySet<TurnId>>(() => new Set());
@@ -1701,6 +1706,10 @@ export function CreateChat(p: Props) {
           addPhotos(e.target.files);
           e.target.value = "";
         }} />
+      <input ref={logoRef} type="file" accept="image/png,image/jpeg,image/webp" multiple className="hidden" onChange={(e) => {
+          p.onLogos?.(e.target.files);
+          e.target.value = "";
+        }} />
       <input ref={docRef} type="file" accept="image/*" multiple className="hidden" onChange={(e) => {
           p.onDocs(e.target.files);
           e.target.value = "";
@@ -1807,6 +1816,11 @@ export function CreateChat(p: Props) {
                 )}
               </div>
             </Field>
+            {p.onLogos && (
+              <Field title="아래 로고 줄">
+                <Thumbs items={p.logos ?? []} max={4} label="로고" onAdd={() => logoRef.current?.click()} onRemove={(i) => p.onRemoveLogo?.(i)} />
+              </Field>
+            )}
           </div>
         </Sheet>
       )}

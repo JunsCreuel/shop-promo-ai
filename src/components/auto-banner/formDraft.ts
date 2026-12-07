@@ -140,10 +140,10 @@ export function clearOrderDraft(): void {
  * (로그인 화면을 오가도 페이지는 그대로라 남는다. 새로고침하면 사라짐 — 다시 넣으면 된다).
  */
 const LOGIN_KEY = "promo:create-after-login";
-let carried: { photos: string[]; docs: string[] } = { photos: [], docs: [] };
+let carried: { photos: string[]; docs: string[]; logos: string[] } = { photos: [], docs: [], logos: [] };
 
-export function markLoginReturn(photos: string[], docs: string[]): void {
-  carried = { photos: [...photos], docs: [...docs] };
+export function markLoginReturn(photos: string[], docs: string[], logos: string[] = []): void {
+  carried = { photos: [...photos], docs: [...docs], logos: [...logos] };
   try {
     tab()?.setItem(LOGIN_KEY, "1");
   } catch {
@@ -152,7 +152,7 @@ export function markLoginReturn(photos: string[], docs: string[]): void {
 }
 
 /** 로그인하고 돌아왔는지 + 들고 온 사진. 지우지는 않는다 (화면이 다 뜬 뒤 clearLoginReturn) */
-export function peekLoginReturn(): { photos: string[]; docs: string[] } | null {
+export function peekLoginReturn(): { photos: string[]; docs: string[]; logos: string[] } | null {
   try {
     return tab()?.getItem(LOGIN_KEY) === "1" ? carried : null;
   } catch {
@@ -161,7 +161,7 @@ export function peekLoginReturn(): { photos: string[]; docs: string[] } | null {
 }
 
 export function clearLoginReturn(): void {
-  carried = { photos: [], docs: [] };
+  carried = { photos: [], docs: [], logos: [] };
   try {
     tab()?.removeItem(LOGIN_KEY);
   } catch {

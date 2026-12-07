@@ -29,7 +29,8 @@ import { perkLockedMessage, printHqAllowed, watermarkOn } from "@/lib/credits/pl
 import { freeMark } from "@/lib/auto/freeMark";
 import { failReasons } from "./reasons";
 import { failLog } from "./failLog";
-import { setSlotSize, slotImage, slotLook } from "@/lib/designs/designs";
+import { readAsset, setSlotSize, slotImage, slotLook } from "@/lib/designs/designs";
+import { LOGOS_MAX, pasteLogos } from "@/lib/auto/logoStrip";
 import type { SessionUser } from "@/lib/types";
 import { WISH_MAX } from "@/components/auto-banner/wish";
 
@@ -96,6 +97,11 @@ const bodySchema = z.object({
    * 그림은 화면이 보내지 않는다 — 서버가 그 손님 디자인의 시안 칸에서 읽는다 (아무 주소나 내려받지 않게 · 주인 확인, 팀장 결정).
    * texts = 그 그림을 만든 글, aspect = 그 그림의 비율. 무료 체험이면 무시하고 새로 그린다
    */
+  /**
+   * 아래 로고 줄 (2026-12-08 대표 "로고 줄 진행해줘"): 사장님이 올린 기관 · 후원 로고 (data URL) 또는 이 손님 디자인에 저장된 로고 주소.
+   * 그림 AI 는 맨 아래 띠를 비워 두고, 다 그린 뒤 서버가 원본 로고를 붙인다 (logoStrip.ts)
+   */
+  logos: z.array(z.union([z.string().max(1_500_000).regex(/^data:image\/(?:jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/), z.string().regex(/^\/api\/designs\/[A-Za-z0-9_-]{6,40}\/asset\/[a-f0-9]{16}\.(?:jpg|png|webp)$/)])).max(LOGOS_MAX).optional(),
   revise: z
     .object({
       designId: z.string().regex(/^[A-Za-z0-9_-]{6,40}$/),
@@ -178,6 +184,19 @@ function onceLines(body: { texts: string[]; once: string[]; look: string; shop: 
 
 export const maxDuration = 240;
 
+/** 로고 파일 읽기: data URL 은 그대로, 저장 주소는 이 손님 저장소에서만 (경로가 그 uid 아래라 남의 파일은 못 읽음) */
+async function logoBuffers(user: SessionUser, logos: string[]): Promise<Buffer[]> {
+  const out = await Promise.all(
+    logos.map(async (l) => {
+      const d = /^data:image\/[a-z]+;base64,([A-Za-z0-9+/=]+)$/.exec(l);
+      if (d) return Buffer.from(d[1], "base64");
+      const a = /^\/api\/designs\/([A-Za-z0-9_-]{6,40})\/asset\/([a-f0-9]{16}\.(?:jpg|png|webp))$/.exec(l);
+      return a ? ((await readAsset(user, a[1], a[2]).catch(() => null))?.buf ?? null) : null;
+    }),
+  );
+  return out.filter((b): b is Buffer => b !== null);
+}
+
 export async function POST(request: Request) {
   let charge: Charge | null = null;
   let look = "";
@@ -237,7 +256,8 @@ export async function POST(request: Request) {
     const taste = revise || merge ? "" : tasteLine((await getTaste(user).catch(() => EMPTY_TASTE)).picks);
     aspect = drawAspect;
     revised = Boolean(revise);
-    const out = await withMeter(meter, () => fullRender({ image: body.image, texts: body.texts, art: "collage", subject: body.subject, focus: body.focus, wish: body.wish, industry: body.industry, aspect: drawAspect, room: placeRoom(place), layout: body.layout, price: body.price, was: body.was, look: body.look, photo, /* 큰 배경 영문은 카페 매거진 커버에만 (2026-11-25 사용자 "장식 영문은 기본으로 빼") */ bigWord: body.look === "studio" && body.industryId === "cafe" ? body.bigWord : "", items: ITEM_LOOKS.has(body.look) ? body.items.filter((it) => body.texts.includes(it.name) && body.texts.includes(it.price)) : [], situation: sit ? { id: sit.id, label: sit.label, hero: sit.hero } : webEventHint(body.situation), photoScene: Boolean(photo) && body.photoScene && (LOOK_FAMILY as Record<string, string>)[body.look] === "photo", series, industryId: body.industryId, variant: body.variant, once: onceLines(body), revise, merge, prefer, taste }));
+    const logos = body.logos?.length ? await logoBuffers(user, body.logos) : [];
+    const out = await withMeter(meter, () => fullRender({ logoBand: logos.length > 0, image: body.image, texts: body.texts, art: "collage", subject: body.subject, focus: body.focus, wish: body.wish, industry: body.industry, aspect: drawAspect, room: placeRoom(place), layout: body.layout, price: body.price, was: body.was, look: body.look, photo, /* 큰 배경 영문은 카페 매거진 커버에만 (2026-11-25 사용자 "장식 영문은 기본으로 빼") */ bigWord: body.look === "studio" && body.industryId === "cafe" ? body.bigWord : "", items: ITEM_LOOKS.has(body.look) ? body.items.filter((it) => body.texts.includes(it.name) && body.texts.includes(it.price)) : [], situation: sit ? { id: sit.id, label: sit.label, hero: sit.hero } : webEventHint(body.situation), photoScene: Boolean(photo) && body.photoScene && (LOOK_FAMILY as Record<string, string>)[body.look] === "photo", series, industryId: body.industryId, variant: body.variant, once: onceLines(body), revise, merge, prefer, taste }));
     const cost = user.role === "manager" ? { cost: meterSummary(meter) } : {};
     costDone = true;
     await recordCost(user, "full", meter, !out.checked || !out.textOk ? "fail" : "ok", body.look);
@@ -256,7 +276,9 @@ export async function POST(request: Request) {
     const free = !charge.status.unlimited && watermarkOn(charge.status.plan);
     // 올릴 곳 크기로 바탕색 이어 늘리기 (P-027 팀장 결정 1번: 0원 · 글자는 다시 그리지 않아 검사도 그대로) → 그 뒤에 무료 체험 표시
     const drawn = place?.out ? await widenDataUrl(out.image, place.out) : out.image;
-    const image = free ? await freeMark(drawn) : drawn;
+    // 아래 로고 줄: 비워 둔 띠에 원본 로고를 붙인다 (글자 검사 뒤 · 무료 체험 표시 전)
+    const withLogos = logos.length ? await pasteLogos(drawn, logos).catch(() => drawn) : drawn;
+    const image = free ? await freeMark(withLogos) : withLogos;
     // 이 크기로 다시 그리기(돈 낸 다른 크기)는 원본 디자인의 그 칸에 바로 남긴다 — 수정 화면을 [완료] 없이 떠나도 디자인 화면 "다른 크기"에서 찾게 (2026-11-28 팀장)
     if (body.resize && body.revise && !free) {
       const m = /^data:image\/[a-z]+;base64,([A-Za-z0-9+/=]+)$/.exec(image);

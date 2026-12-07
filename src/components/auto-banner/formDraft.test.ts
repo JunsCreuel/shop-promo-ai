@@ -48,7 +48,7 @@ describe("로그인 왕복", () => {
     saveFormDraft({ shop, brief: { ...brief, situation: "new-menu" }, mode: "shop" });
     expect(peekLoginReturn()).toBeNull();
     markLoginReturn(["blob:http://localhost/1"], ["data:image/jpeg;base64,BBBB"]);
-    expect(peekLoginReturn()).toEqual({ photos: ["blob:http://localhost/1"], docs: ["data:image/jpeg;base64,BBBB"] });
+    expect(peekLoginReturn()).toEqual({ photos: ["blob:http://localhost/1"], docs: ["data:image/jpeg;base64,BBBB"], logos: [] });
     // 같은 화면이 두 번 그려져도(개발 모드) 같은 값
     expect(peekLoginReturn()?.photos).toHaveLength(1);
     clearLoginReturn();

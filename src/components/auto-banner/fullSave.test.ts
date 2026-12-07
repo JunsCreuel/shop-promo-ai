@@ -133,3 +133,25 @@ describe("새 홍보물 저장", () => {
     expect(fullTitle({ ...job, draft: { ...job.draft, headline: "" }, situation: undefined, shopName: "" })).toBe("새 홍보물 · 우리 가게");
   });
 });
+
+describe("아래 로고 줄 저장 (2026-12-08)", () => {
+  it("그림이 있는 첫 칸의 그림 층 뒤에 두고, 다시 열면 이 디자인 주소만 되살린다", async () => {
+    const { savedLogos } = await import("./fullSave");
+    const pages = [
+      { layers: [] },
+      { layers: [{ id: "full", src: "/api/designs/abcdef12/asset/1111111111111111.jpg" }, { id: "logo-0", src: "/api/designs/abcdef12/asset/2222222222222222.png" }, { id: "logo-1", src: "/api/designs/other999/asset/3333333333333333.png" }] },
+    ];
+    expect(savedLogos(pages, "abcdef12")).toEqual(["/api/designs/abcdef12/asset/2222222222222222.png"]);
+  });
+});
+
+describe("아래 로고 줄 저장 · 칸 그림은 그대로 첫 층", () => {
+  it("첫 칸을 못 그렸으면 그림이 있는 다음 칸 뒤에 — 어느 칸이든 layers[0] 은 시안 그림", () => {
+    const LOGO = "data:image/png;base64,iVBORw0KGgo=";
+    const p = fullDesignPayload({ ...job, logos: [LOGO, LOGO] }, [null, IMG, IMG]);
+    expect(p.pages?.[0].layers).toEqual([]);
+    expect(p.pages?.[1].layers.map((l) => (l as { id?: string }).id)).toEqual(["full", "logo-0", "logo-1"]);
+    expect(p.pages?.[2].layers).toHaveLength(1);
+    expect(fullDesignPayload(job, [IMG]).pages?.[0].layers).toHaveLength(1);
+  });
+});

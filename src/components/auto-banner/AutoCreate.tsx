@@ -1,5 +1,6 @@
 "use client";
 
+import { LOGOS_MAX, logoDataUrl } from "./logoFile";
 import { CloseMark } from "@/components/ui/CloseMark";
 import { BLOG_OPEN, CARDS_OPEN, COUPON_OPEN, MENU_OPEN, fitDraft } from "./productRules";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
@@ -257,6 +258,8 @@ export default function AutoCreate({ initialName = "", initialIndustry = "", per
   const [fill, setFill] = useState<{ busy: boolean; msg: string | null }>({ busy: false, msg: null });
   // 메뉴판·가격표·전단 사진 (AI 가 읽음, 배너에는 안 들어감)
   const [menuImages, setMenuImages] = useState<string[]>(() => loginBack?.docs ?? []);
+  // 아래 로고 줄 (2026-12-08 대표 "로고 줄 진행해줘"): 기관 · 후원 로고 4개까지, 투명을 지키는 PNG 로 줄여 둠
+  const [logos, setLogos] = useState<string[]>(() => loginBack?.logos ?? []);
   // 원장님이 조건 설정에서 직접 바꾼 항목 (AI 가 덮어쓰지 않음)
   const touched = useRef(new Set<keyof AutoOptions>(handoff?.touched ?? []));
   const req = useRef(0);
@@ -435,6 +438,7 @@ export default function AutoCreate({ initialName = "", initialIndustry = "", per
         // 확인 카드 "전화 · 주소" 줄에 보인 값만 — 글 AI 가 주문 뒤 채운 전화는 넣지 않음, 비우면 빠짐 (P-029 C)
         contact: contactOf(shop, brief),
         photo,
+        ...(logos.length ? { logos } : {}),
         watermark: trial,
         shopName: draft.shop,
       };
@@ -662,7 +666,7 @@ export default function AutoCreate({ initialName = "", initialIndustry = "", per
    */
   function toLogin() {
     saveFormDraft({ shop, brief, mode, size: opt.sizes[0], purpose: opt.purpose });
-    markLoginReturn(photos, menuImages);
+    markLoginReturn(photos, menuImages, logos);
     router.push(`${LOGIN_PATH}?next=${encodeURIComponent("/create")}`);
   }
 
@@ -719,6 +723,12 @@ export default function AutoCreate({ initialName = "", initialIndustry = "", per
     if (handoff) clearPrompt();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+
+  async function addLogos(files: FileList | null) {
+    if (!files?.length) return;
+    const got = await Promise.all(Array.from(files).filter((f) => f.type.startsWith("image/")).slice(0, LOGOS_MAX - logos.length).map((f) => logoDataUrl(f).catch(() => null)));
+    setLogos((l) => [...l, ...got.filter((x): x is string => Boolean(x))].slice(0, LOGOS_MAX));
+  }
 
   async function addDocs(files: FileList | null) {
     if (!files?.length) return;
@@ -1308,6 +1318,9 @@ export default function AutoCreate({ initialName = "", initialIndustry = "", per
             docs={menuImages}
             onDocs={(f) => void addDocs(f)}
             onRemoveDoc={(i) => setMenuImages((m) => m.filter((_, j) => j !== i))}
+            logos={logos}
+            onLogos={(f) => void addLogos(f)}
+            onRemoveLogo={(i) => setLogos((l) => l.filter((_, j) => j !== i))}
             onFill={() => void fillFromPhotos()}
             filling={fill.busy}
             fillMsg={fill.msg}

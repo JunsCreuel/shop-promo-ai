@@ -10,7 +10,7 @@ import { pingFunnel } from "@/components/funnel/ping";
 import { useSaveFiles } from "@/components/ui/saveFiles";
 import { LOOK_INFO, type Contact, type CustomerLook, type GridCell } from "./fullEngine";
 import { loadDesign, saveDesign } from "./designsClient";
-import { firstShown, fullDesignPayload, fullJobFromDesign, type SlotPrev } from "./fullSave";
+import { firstShown, fullDesignPayload, fullJobFromDesign, savedLogos, type SlotPrev } from "./fullSave";
 import type { IndustryId } from "./brief";
 import { blobFrom, blobToDataUrl } from "@/lib/blobFrom";
 import { fullRenderBody } from "./fullBody";
@@ -69,6 +69,8 @@ export type FullJob = {
   /** 웹배너 올릴 곳 id (webPlaces.ts WEB_PLACES, P-028 C) — 서버가 그 자리 크기로 늘린다 (포스터 디자인팀 연결 뒤, 그전엔 서버가 무시) */
   place?: string;
   photo: string | null;
+  /** 아래 로고 줄 (2026-12-08 대표): 기관 · 후원 로고 (data URL, 저장 뒤엔 이 디자인 저장소 주소) — 서버가 비워 둔 아래 띠에 원본 그대로 붙임 */
+  logos?: string[];
   /** 메뉴 이름·가격 (정보 패널·체크·가격 줄이 따로 받음) */
   items?: GridCell[];
   /** 상업 레이아웃 아래 띠의 전화·주소 (2026-11-24) */
@@ -151,6 +153,8 @@ export function FullResults({ job, saved, unlimited = false, talkHost = null, on
   // 내 디자인 자동 저장 (2026-11-19 보안 점검 1번: 메모리에만 있어 새로고침하면 사라지던 것). 그림이 올 때마다 차례로 저장한다
   const designId = useRef<string | null>(job.designId ?? null);
   const queue = useRef<Promise<void>>(Promise.resolve());
+  // 로고는 처음 저장 뒤 저장소 주소로 바꿔 둔다 (저장할 때마다 다시 올리지 않게)
+  const logosRef = useRef<string[]>(job.logos ?? []);
   function persist() {
     queue.current = queue.current.then(async () => {
       const cur = slotsRef.current;
@@ -159,7 +163,7 @@ export function FullResults({ job, saved, unlimited = false, talkHost = null, on
       if (!images.some(Boolean)) return;
       const first = images.find(Boolean) as string;
       const thumb = await thumbOf(first).catch(() => undefined);
-      const res = await saveDesign(designId.current, fullDesignPayload({ ...job, wish: wish.current.text || undefined, looks: cur.map((x) => x.look), merged: cur.map((x) => x.merged ?? null), draft: text.current.draft, edits: edits.current, edited: editedRef.current, drawn: drawnTexts.current, prev: prevs.current, sizes: sizesRef.current, shown: cur.filter((x) => x.status !== "wait" && !x.merged).length }, images, thumb));
+      const res = await saveDesign(designId.current, fullDesignPayload({ ...job, logos: logosRef.current, wish: wish.current.text || undefined, looks: cur.map((x) => x.look), merged: cur.map((x) => x.merged ?? null), draft: text.current.draft, edits: edits.current, edited: editedRef.current, drawn: drawnTexts.current, prev: prevs.current, sizes: sizesRef.current, shown: cur.filter((x) => x.status !== "wait" && !x.merged).length }, images, thumb));
       if (!res) return;
       designId.current = res.id;
       rememberShop();
@@ -167,6 +171,8 @@ export function FullResults({ job, saved, unlimited = false, talkHost = null, on
       // 저장소 주소로 바뀐 그림을 화면에도 쓴다 (다음 저장 때 같은 그림을 다시 올리지 않게)
       const urls = pages.map((p) => ((p.layers[0] as { src?: unknown } | undefined)?.src as string | undefined) ?? null);
       setSlots((s) => s.map((x, i) => (x.status === "done" && urls[i] && x.image === images[i] ? { ...x, image: urls[i] as string } : x)));
+      const kept = savedLogos(pages, res.id);
+      if (kept.length === logosRef.current.length) logosRef.current = kept;
       onSaved?.(res.id);
     });
   }
@@ -278,7 +284,7 @@ export function FullResults({ job, saved, unlimited = false, talkHost = null, on
       tries.current[i] = (tries.current[i] ?? 0) + 1;
       // 합친 칸의 글 밑그림은 글자 쪽 시안(B)의 배치·색으로 (그 시안의 글자 짜임을 따르게)
       const merging = slotsRef.current[i]?.merged;
-      const { sketch, body: core } = await fullRenderBody({ ...job, wish: wish.current.text || undefined, photoScene: job.photoScene && !wish.current.restage }, { slot: merging && !revise ? merging.text : i, look, aspect: job.aspect, draft, once, variant, sketch: drafts.current[i] });
+      const { sketch, body: core } = await fullRenderBody({ ...job, logos: logosRef.current, wish: wish.current.text || undefined, photoScene: job.photoScene && !wish.current.restage }, { slot: merging && !revise ? merging.text : i, look, aspect: job.aspect, draft, once, variant, sketch: drafts.current[i] });
       drafts.current[i] = sketch;
       const ticketOnly = useTicket && !pay && !unlimited;
       // 고쳐 그리기는 내 디자인에 저장된 그 칸 그림을 서버가 읽는다 (그림은 보내지 않음)
@@ -630,7 +636,7 @@ export function FullResults({ job, saved, unlimited = false, talkHost = null, on
       const id = designId.current;
       if (!id || !slotsRef.current[i]?.image?.startsWith(`/api/designs/${id}/asset/`)) return setEditMsg("시안을 저장하는 중이에요. 잠시 뒤 다시 눌러 주세요.");
       const { draft, once } = text.current;
-      const { body: core } = await fullRenderBody(job, { slot: i, look: s.look, aspect: aspect as DraftAspect, draft, once, variant: i });
+      const { body: core } = await fullRenderBody({ ...job, logos: logosRef.current }, { slot: i, look: s.look, aspect: aspect as DraftAspect, draft, once, variant: i });
       const texts = drawnTexts.current[i]?.length ? (drawnTexts.current[i] as string[]) : Array.isArray(core.texts) ? (core.texts as string[]) : [];
       const res = await fetch("/api/auto/full", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ ...core, resize: true, ...(texts.length ? { revise: { designId: id, slot: i, texts: texts.slice(0, 18), aspect: job.aspect } } : {}) }) });
       const data = (await res.json().catch(() => null)) as { ok?: boolean; image?: string; message?: string; reasons?: string[]; credits?: number | null } | null;

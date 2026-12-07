@@ -85,8 +85,23 @@ export function fullTitle(job: Pick<FullJob, "draft" | "situation" | "shopName">
   return `${what} · ${job.shopName || "우리 가게"}`.slice(0, 60);
 }
 
+/** 로고 층 이름 (그림 칸의 첫 층 뒤에 붙여 저장소에 올림 — 칸 그림은 늘 layers[0]) */
+const LOGO_ID = /^logo-\d$/;
+
+/** 저장된 디자인의 로고 (이 디자인 저장소 주소만, 넣은 차례대로) */
+export function savedLogos(pages: { layers: unknown[] }[], id: string): string[] {
+  return pages
+    .flatMap((p) => p.layers as { id?: unknown; src?: unknown }[])
+    .filter((l) => typeof l.id === "string" && LOGO_ID.test(l.id) && typeof l.src === "string" && l.src.startsWith(`/api/designs/${id}/asset/`))
+    .map((l) => l.src as string)
+    .slice(0, 4);
+}
+
 export function fullDesignPayload(job: FullJob, images: (string | null)[], thumb?: string): SavePayload {
   const pages = images.map((src) => ({ background: "#ffffff", layers: src ? [imageLayer(src, job.aspect)] : [] }));
+  // 아래 로고 줄: 그림이 있는 첫 칸의 그림 층 뒤에 (다시 열 때 savedLogos 로 되살림)
+  const host = pages.findIndex((p) => p.layers.length > 0);
+  if (host >= 0) pages[host].layers.push(...(job.logos ?? []).slice(0, 4).map((src, k) => ({ id: `logo-${k}`, kind: "image", src, x: 0, y: 0, width: 1, height: 1 }) as Layer));
   const meta: FullMeta = { v: 1, looks: job.looks, aspect: job.aspect, draft: job.draft, industry: job.industry, industryEn: job.industryEn, subject: job.subject, bigWord: job.bigWord, watermark: job.watermark, shopName: job.shopName, ...(job.focus ? { focus: job.focus } : {}), ...(job.wish ? { wish: job.wish } : {}), ...(job.items?.length ? { items: job.items } : {}), ...(job.contact && (job.contact.phone || job.contact.address) ? { contact: job.contact } : {}), ...(job.edits?.some(Boolean) ? { edits: job.edits.map((e) => e ?? null) } : {}), ...(job.edited?.some(Boolean) ? { edited: job.edited.map((e) => e ?? null) } : {}), ...(job.drawn?.some(Boolean) ? { drawn: job.drawn.map((t) => t ?? null) } : {}), ...(job.prev?.some(Boolean) ? { prev: job.prev.map((p) => p ?? null) } : {}), ...(job.sizes?.some((x) => x && Object.keys(x).length) ? { sizes: job.sizes.map((x) => x ?? null) } : {}), ...(job.merged?.some(Boolean) ? { merged: job.merged.map((x) => x ?? null) } : {}), ...(job.shown !== undefined && job.shown < job.looks.length ? { shown: job.shown } : {}), ...(job.ticket && job.ticketUntil ? { ticket: job.ticket, ticketUntil: job.ticketUntil } : {}), ...(job.place ? { place: job.place } : {}), ...(job.situation ? { situation: job.situation } : {}) };
   return { title: fullTitle(job), sizeId: job.sizeId, style: "", mode: FULL_MODE, background: "#ffffff", layers: pages[0]?.layers ?? [], pages, meta: { full: meta }, ...(thumb ? { thumb } : {}) };
 }
@@ -125,6 +140,7 @@ export function fullJobFromDesign(d: SavedDesign, now = Date.now()): { job: Omit
       ...(typeof m.wish === "string" && m.wish ? { wish: m.wish.slice(0, WISH_MAX) } : {}),
       bigWord: m.bigWord ?? "",
       photo: null,
+      logos: savedLogos(pages, d.id),
       watermark: Boolean(m.watermark),
       shopName: m.shopName ?? "",
       // 메뉴 이름·가격 글만 (다시 열었을 때 다른 디자인 받기용)
