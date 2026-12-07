@@ -78,6 +78,9 @@ export function PosterTap({ image, alt, where, lines, label, locked, buy, disabl
 
   async function locate(pct: [number, number]) {
     if (finding) return;
+    // 그림이 캐시에서 먼저 열리면 onLoad 가 화면이 붙기 전에 지나가 크기를 못 받음 (2026-12-07 실서버: 다시 불러온 뒤 미리보기가 빈 칸)
+    const el = img.current;
+    if (!nat && el?.naturalWidth) setNat({ w: el.naturalWidth, h: el.naturalHeight });
     const w = where();
     if (!w) return setMsg("시안을 저장하는 중이에요. 잠시 뒤 다시 눌러 주세요.");
     setMsg(null);
