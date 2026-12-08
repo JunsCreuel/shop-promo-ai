@@ -200,8 +200,8 @@ export function foodRealLines(text: string): string[] {
   return [FOOD_REAL, FRIED_WORDS.test(text) ? FRIED_REAL : "", BROTH_WORDS.test(text) ? BROTH_REAL : ""].filter(Boolean);
 }
 
-/** 모든 업종 공통 AI 티 (리서치 4장 · 5-4) */
-const COMMON_TELLS = "the same orange golden-hour light on everything, a perfectly centered symmetric layout, background blur for no reason, sparkles and lens glow everywhere";
+/** 모든 업종 공통 AI 티 (리서치 4장 · 5-4, 2026-12-08 대표가 준 "조잡한 AI 디자인 골라내기" 목록에서 빠졌던 것 더함) */
+const COMMON_TELLS = "the same orange golden-hour light on everything, a perfectly centered symmetric layout, background blur for no reason, sparkles, lens flare and glow everywhere, rainbow or multi-color gradients, meaningless emoji or icons filling every empty spot, every text the same size, texts crammed against the edges with no breathing room";
 
 /** 주인공이 사람(얼굴·손·몸)인 업종 — "다른 사람은 넣지 말 것" 줄을 고를 때 */
 const PERSON_HERO: ReadonlySet<IndustryId> = new Set(["skin", "nail", "hair", "fitness"]);
