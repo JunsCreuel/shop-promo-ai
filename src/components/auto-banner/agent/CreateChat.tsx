@@ -137,6 +137,9 @@ export function CreateChat(p: Props) {
   const areaRef = useRef<HTMLTextAreaElement>(null);
   const curRef = useRef<HTMLElement>(null);
   const [skipped, setSkipped] = useState<ReadonlySet<TurnId>>(() => new Set());
+  // 홍보 차례에 적은 답이 표의 홍보와 맞지 않을 때 그 말 (2026-12-08 대표 "기타 홍보 대신 손님이 쓴 말로 보이게")
+  const [otherSaid, setOtherSaid] = useState("");
+  const otherLabel = otherSaid || "기타 홍보";
   const [editing, setEditing] = useState<TurnId | null>(null);
   const [sheet, setSheet] = useState<SheetKind>(null);
   // 휴대폰에서 누른 상품 아이콘 (아래 판에 결과물 카드, P-020 A)
@@ -560,6 +563,7 @@ export function CreateChat(p: Props) {
   /** said = 홍보 차례에 적어서 답했는데 맞는 홍보가 없을 때 그 답 (2026-12-08 대표 "버튼 대신 문답": 억지로 틀에 넣지 않고 손님 말 그대로 넣을 글에 더함) */
   function pickNone(said = "") {
     skip("situation");
+    setOtherSaid(said);
     const add = (base: string) => (said && !base.includes(said) ? [base.trim(), said].filter(Boolean).join("\n") : base);
     const request = auto.on ? auto.request : undefined;
     const body = request ? add(requestBody(request, p.shop.name)) : "";
@@ -839,7 +843,7 @@ export function CreateChat(p: Props) {
   const knownTurn = (t: Turn): boolean => t.id !== "content" && !byOwner.has(t.id) && !talkFor(t.id).length;
   function answerOf(t: Turn): string {
     if (t.id === "content") return firstSaid();
-    if (skipped.has(t.id)) return t.id === "situation" ? "기타 홍보" : t.id === "event" ? "기타 이벤트" : "해당 없음";
+    if (skipped.has(t.id)) return t.id === "situation" ? otherLabel : t.id === "event" ? "기타 이벤트" : "해당 없음";
     if ("extra" in t) return p.brief.extra[t.extra.key] ?? "";
     switch (t.id) {
       case "industry":
@@ -1120,7 +1124,7 @@ export function CreateChat(p: Props) {
         ]
       : p.personal
         ? []
-        : [{ key: "situation", label: "홍보", value: sit?.label ?? (skipped.has("situation") ? "기타 홍보" : ""), onClick: () => setEditing("situation") }]),
+        : [{ key: "situation", label: "홍보", value: sit?.label ?? (skipped.has("situation") ? otherLabel : ""), onClick: () => setEditing("situation") }]),
     // 포스터에는 문장을 넣지 않는다 (P-026): 사장님이 문장으로 적어도 카드에는 들어갈 이름꼴로 (그림 쪽도 같은 toPosterLine)
     { key: "content", label: "포스터 문구", value: toPosterLine(p.brief.content), onClick: () => setEditing("content") },
     ...form.extras
