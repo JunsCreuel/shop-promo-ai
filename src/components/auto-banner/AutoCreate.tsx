@@ -1576,7 +1576,8 @@ function AiStatus({ ai, onRetry }: { ai: AiState; onRetry: () => void }) {
   // "○○도 알려 주시면 더 채울 수 있어요" 같은 부탁 문장은 빼고 빠진 사실만 (2026-12-07 대표: 묻는 말 꼴 통일 — agent/asks.ts)
   const notes = r.notes
     .split(/(?<=[.!?요])\s+/)
-    .filter((l) => !/(?:알려|말씀해|적어)\s*주(?:시면|세요)|더\s*채울\s*수/.test(l))
+    // 혜택 · 기간은 그리기 전 대화에서 묻는다 (chatFlow asksOffer) — 그린 뒤에 다시 알리지 않음
+    .filter((l) => !/(?:알려|말씀해|적어)\s*주(?:시면|세요)|더\s*채울\s*수/.test(l) && !/기간|혜택/.test(l))
     .join(" ")
     .replace(/\s*확인해\s*주세요[.!]?\s*$/, "")
     .trim();

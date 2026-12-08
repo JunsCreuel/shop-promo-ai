@@ -50,6 +50,13 @@ const DISCOUNT = /할인|%|반값|세일/;
  * 원래 가격을 물을 차례인가 (P-029 A 2, 2026-12-01 손님 시험: 할인 금액만 적으면 가격 칸이 빈 채 만들어짐).
  * 메뉴 칸이 있는 홍보 · 메뉴 이름이 있음 · 혜택이 할인일 때 — 가격이 이미 있으면 채운 차례로 지나간다.
  */
+/** 혜택 · 기간이 홍보의 알맹이인 홍보 (할인 · 시즌 · 한정 · 기념일 · 첫 방문 · PT · 할인 행사) — 그리기 전에 대화에서 묻는다 ("해당 없음"으로 넘김) */
+const OFFER_KEYS: ReadonlySet<string> = new Set(["sale", "season", "limited", "anniversary", "welcome", "pt", "event"]);
+export function asksOffer(b: ChatState["brief"]): boolean {
+  const sit = situationById(b.situation);
+  return Boolean(sit) && OFFER_KEYS.has(sit!.id.slice(sit!.industry.length + 1)) && formFor(sit, b.industry).offer;
+}
+
 function asksPrice(s: ChatState): boolean {
   return Boolean(formFor(situationById(s.brief.situation), s.brief.industry).menus) && Boolean(s.menu?.name.trim()) && DISCOUNT.test(s.offer?.benefit ?? "");
 }
@@ -67,6 +74,7 @@ export function chatTurns(s: ChatState): Turn[] {
     { id: "situation" },
     ...(sit?.photoRequired ? [{ id: "photo" as const }] : []),
     ...extras.map((x) => ({ id: `extra:${x.key}` as const, extra: x })),
+    ...(asksOffer(s.brief) ? [{ id: "benefit" as const }, { id: "period" as const }] : []),
     ...(asksPrice(s) ? [{ id: "price" as const }] : []),
     { id: "name" },
     { id: "confirm" },

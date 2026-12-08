@@ -945,7 +945,7 @@ export function CreateChat(p: Props) {
   const overlay = reading || fixes.length > 0 || autoPropose || together !== null || autoAsk !== null;
   const leftWords = cur.id === "content" && !autoAsk ? fillOf(p.brief.situation).words.filter((w) => draft.includes(w)) : [];
   const canSend = cur.id === "content" && !autoAsk && !together ? Boolean(draft.trim()) || optional : Boolean(draft.trim());
-  const webHolder: Partial<Record<TurnId, string>> = { item: "예) 겨울 니트 · 가디건", benefit: `예) ${benefitExample(p.brief.situation)}`, period: "예) 12월 1일 ~ 12월 7일", cond: "예) 5만 원 이상 구매 시" };
+  const webHolder: Partial<Record<TurnId, string>> = { item: "예) 겨울 니트 · 가디건", benefit: `예) ${web || !ex.benefit ? benefitExample(p.brief.situation) : ex.benefit}`, period: `예) ${web ? "12월 1일 ~ 12월 7일" : ex.period}`, cond: "예) 5만 원 이상 구매 시" };
   const menuEx = web ? { name: "겨울 니트", price: "39,000" } : menuExample(p.brief.situation, p.brief.industry, p.purpose);
   // 홍보 차례 예시 (2026-12-08 대표 "버튼 대신 문답"): 그 업종 홍보 셋 — 고르는 칩은 없고 적어서 답함
   const sitHolder = `예) ${situationChips(p.brief.industry, month).slice(0, 3).map((c) => c.situation.label).join(" · ")}`;

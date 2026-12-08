@@ -45,6 +45,18 @@ describe("대화 차례 (P-019)", () => {
     expect(askOf({ id: "name" }, p)).toBe("이름이나 활동명은 어떻게 표기하길 원하시나요?");
   });
 
+  it("할인 · 시즌 홍보는 그리기 전에 혜택 · 기간을 묻고, '해당 없음'이면 넘어간다", () => {
+    const s = { ...base, name: "예쁨 스튜디오", brief: { ...base.brief, industry: "skin" as const, situation: "skin-season", content: "연말 보습 관리" } };
+    expect(at(s)).toBe("benefit");
+    expect(askOf({ id: "benefit" }, s)).toBe("혜택은 어떻게 표기하길 원하시나요?");
+    const told = { ...s, offer: { benefit: "20% 할인", period: "" } };
+    expect(at(told)).toBe("period");
+    expect(at({ ...told, skipped: new Set(["period" as const]) })).toBe("confirm");
+    // 신메뉴 · 휴무처럼 혜택이 알맹이가 아닌 홍보는 묻지 않는다
+    const fresh = { ...s, brief: { ...s.brief, industry: "food" as const, situation: "food-new" } };
+    expect(chatTurns(fresh).map((t) => t.id)).not.toContain("benefit");
+  });
+
   it("고치는 차례(바꾸기)가 있으면 그 차례가 지금 차례", () => {
     const done = { ...base, name: "든든 국밥", brief: { ...base.brief, industry: "food" as const, situation: "food-new", content: "해물 순두부찌개" } };
     expect(currentTurn(chatTurns(done), done, "industry").id).toBe("industry");
@@ -114,12 +126,12 @@ describe("가게 이름 · 원래 가격 (P-029 A)", () => {
     expect(at({ ...ready, name: "" })).toBe("name");
   });
   it("할인 홍보인데 메뉴 가격이 비면 원래 가격을 묻는다", () => {
-    const s = { ...ready, name: "든든 국밥", brief: { ...ready.brief, situation: "food-sale" }, offer: { benefit: "3,000원 할인", period: "" }, menu: { name: "김치찌개", price: "" } };
+    const s = { ...ready, name: "든든 국밥", brief: { ...ready.brief, situation: "food-sale" }, offer: { benefit: "3,000원 할인", period: "12월 한 달" }, menu: { name: "김치찌개", price: "" } };
     expect(at(s)).toBe("price");
     expect(askOf({ id: "price" }, s)).toBe("김치찌개 원래 가격은 어떻게 표기하길 원하시나요?");
     expect(at({ ...s, menu: { name: "김치찌개", price: "9000" } })).toBe("confirm");
     // 할인이 아니면 묻지 않음
-    expect(at({ ...s, offer: { benefit: "음료 증정", period: "" } })).toBe("confirm");
+    expect(at({ ...s, offer: { benefit: "음료 증정", period: "12월 한 달" } })).toBe("confirm");
   });
 });
 
