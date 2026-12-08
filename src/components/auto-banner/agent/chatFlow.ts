@@ -231,7 +231,8 @@ export function refusesSituation(id: string, text: string): boolean {
   // 2026-12-08 실서버: "얼굴 관리 정가 8만원에서 64,000원으로 할인" → "신규 관리 출시" · 문구 "신규 얼굴 관리" (말하지 않은 "신규")
   if (id.endsWith("-new")) return !/신규|신메뉴|새\s*(?:메뉴|관리|시술|음료|수업)|새로\s*(?:나|나온|출시|선보|시작)|출시|론칭|런칭|첫\s*선|new/i.test(text);
   if (id.endsWith("-anniversary")) return !/기념|주년|어버이|스승의|크리스마스|성탄|연말|새해|설날|추석|발렌타인|화이트\s*데이|가정의\s*달|이벤트/.test(text);
-  if (id.endsWith("-tip")) return /할인|%|세일|1\+1|반값/.test(text);
+  // 2026-12-08 실서버: "단골 고객 감사 마스크팩 증정" → 정보 안내 — 주는 것 · 이벤트는 정보 안내가 아님
+  if (id.endsWith("-tip")) return /할인|%|세일|1\+1|반값|증정|사은품|선물|이벤트|드려요|드립니다|무료/.test(text);
   return false;
 }
 export function guessSituation(industry: IndustryId | "", text: string): string | null {

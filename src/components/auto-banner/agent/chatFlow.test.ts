@@ -154,6 +154,8 @@ describe("홍보는 문답으로 (2026-12-08 대표 \"버튼 대신 문답\")", 
     expect(refusesSituation("skin-new", "신규 수분 관리 출시")).toBe(false);
     expect(refusesSituation("food-new", "신메뉴 쯔유 오뎅탕")).toBe(false);
     expect(refusesSituation("skin-anniversary", "오픈 3주년 기념 할인")).toBe(false);
+    expect(refusesSituation("skin-tip", "단골 고객 감사 마스크팩 증정")).toBe(true);
+    expect(refusesSituation("skin-tip", "겨울철 피부 보습 관리 방법")).toBe(false);
   });
   it("에스테틱에 그냥 할인이 있음", async () => {
     const { situationById } = await import("../situations");
