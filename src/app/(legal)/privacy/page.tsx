@@ -4,6 +4,7 @@ import { COMPANY, SITE } from "@/config/site";
 import { CONSENT_VERSIONS, LEGAL_ANNOUNCED } from "@/lib/security/consents";
 import { TASTE_FROM } from "@/lib/taste/tastes";
 import { TALK_FROM } from "@/components/studio/made";
+import { LEAD_ANNOUNCED, LEAD_FROM, LEAD_ITEMS, LEAD_KEEP } from "@/lib/leads/leads";
 import { Info, LegalTitle, List, Section, Table, Toc, koDate } from "../_components/Legal";
 
 export const metadata: Metadata = { title: "개인정보처리방침" };
@@ -78,6 +79,7 @@ export default function PrivacyPage() {
             "서비스 제공: 대화창의 질문에 답하고 주문서를 정리하기, 홍보물 만들기·고치기·글자 확인·내려받기·보관, 저장한 가게 정보 미리 채우기, 기억한 디자인 취향을 다음 홍보물에 반영하기, 지난 홍보물의 업종·홍보 종류·메뉴 이름을 보고 다음 홍보물 제안하기",
             "유료 서비스: 결제와 결제 취소, 청약철회·환불, 이용 횟수 관리 (결제 기능을 연 뒤)",
             "고객 응대: 문의·불만 처리, 공지와 중요 사항 안내",
+            `관리 서비스 상담: 상담 신청 확인, 연락과 상담, 관리 서비스 안내·계약 (${koDate(LEAD_FROM)}부터)`,
             "서비스 개선과 안정성: 오류 확인과 해결, 개인을 알아볼 수 없는 형태의 이용 통계",
             "마케팅 정보 안내: 새 기능·혜택 안내 (선택 동의한 회원에게만)",
           ]}
@@ -103,6 +105,7 @@ export default function PrivacyPage() {
             ["접속 정보", "접속 IP 주소, 접속 일시, 요청한 주소, 브라우저·기기 정보, 로그인 쿠키", "필수", "서비스 접속 중 자동 생성"],
             ["결제 (결제 기능을 연 뒤)", "주문번호, 상품, 금액, 결제·취소 일시, 결제대행사 거래번호, 결제 수단 종류", "결제할 때", "결제 화면, 결제대행사"],
             ["문의", "이메일 주소, 문의 내용", "문의할 때", "이메일"],
+            [`관리 서비스 상담 신청 (${koDate(LEAD_FROM)}부터)`, LEAD_ITEMS, "신청할 때 (회원 가입 없이 가능)", "사이트 상담 신청서"],
           ]}
         />
         <List
@@ -134,6 +137,7 @@ export default function PrivacyPage() {
           rows={[
             ["계정 정보, 동의 기록, 가입 질문 답, 가게 정보, 이용 기록", "탈퇴할 때까지", "회원 동의·계약 이행"],
             ["디자인 취향", "탈퇴하거나 회원이 지울 때까지", "계약 이행"],
+            ["관리 서비스 상담 신청", LEAD_KEEP, "신청자 동의"],
             ["내 디자인 (주문 내용·올린 사진·결과물, 카드뉴스·블로그 대화 기록)", "무료 체험 7일 / 그 밖에는 탈퇴하거나 회원이 지울 때까지", "계약 이행"],
             ["작성 중 주문서, 카드뉴스·블로그 대화 (회원 기기의 브라우저 보관함)", "7일", "서비스 편의"],
             ["부정 이용 방지 기록 (되돌릴 수 없게 바꾼 접속 주소)", "30일", "부정 이용 방지"],
@@ -322,6 +326,7 @@ export default function PrivacyPage() {
         <Table
           head={["시행일", "변경 내용"]}
           rows={[
+            [koDate(LEAD_FROM), `관리 서비스 상담 신청 항목·목적·보유 기간 추가 (${koDate(LEAD_ANNOUNCED)} 공고)`],
             [koDate(TALK_FROM), `카드뉴스·블로그 대화 기록을 결과물과 함께 내 디자인에 보관 (${koDate("2026-12-07")} 공고)`],
             [koDate(TASTE_FROM), `디자인 취향 항목 추가, 지난 홍보물을 보고 제안하기 추가 (${koDate("2026-12-04")} 공고)`],
             [koDate(CONSENT_VERSIONS.privacy), "전면 개정: 생성형 인공지능 처리와 학습 이용 여부, 국외 이전 항목, 보유 기간, 자동화된 결정, 쿠키 안내를 보완"],
