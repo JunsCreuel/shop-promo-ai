@@ -50,6 +50,8 @@ const TABLE: Record<IndustryId, Row[]> = {
   skin: [
     // 2026-12-04 에스테틱 레퍼런스 세트 (대표 "디자인 세트 세팅해"): 할인 = 인물 + 가격 카드, 새 관리 = 관리 장면, 가격표 = 인물 가격표, 오픈 = 여백 안내
     ["new", "신규 관리 출시", "product", ["estcare", "estface", "eststill", "estcard"], "event"],
+    // 2026-12-08 대표 "버튼 대신 문답": 할인만 말한 글이 맞는 홍보가 없어 "신규 관리 출시"로 잡히던 것 — 그냥 할인
+    ["sale", "관리 할인", "number", ["estcard", "estface", "estprice", "estcare"], "event"],
     ["welcome", "첫 방문 할인", "number", ["estcard", "estface", "estcare", "promolist"], "welcome"],
     ["season", "시즌 관리", "product", ["eststill", "estcare", "estface", "estcard"], "event"],
     ["membership", "회원권·패키지", "number", ["estcard", "estprice", "promolist", "estcare"], "membership"],

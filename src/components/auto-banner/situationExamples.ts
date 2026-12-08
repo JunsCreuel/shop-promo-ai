@@ -46,6 +46,7 @@ const EXAMPLES: Readonly<Record<string, { line: string; menu?: readonly [string,
   "fitness-move": { line: "" },
   // 2026-12-04 에스테틱 열림
   "skin-new": { line: "신규 [수분 관리]", menu: ["수분 관리", "70000"] },
+  "skin-sale": { line: "[얼굴 관리] [20%] 할인", menu: ["얼굴 관리", "80000"] },
   "skin-welcome": { line: "첫 방문 [20%] 할인", menu: ["수분 관리", "70000"] },
   "skin-season": { line: "겨울 [보습 관리]", menu: ["보습 관리", "69000"] },
   "skin-membership": { line: "관리 [10회] 패키지", menu: ["수분 관리 10회", "550000"] },

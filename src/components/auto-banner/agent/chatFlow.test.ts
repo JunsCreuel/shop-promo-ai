@@ -138,7 +138,25 @@ describe("글과 맞지 않는 홍보는 받지 않는다 (2026-12-07 에스테�
     expect(refusesSituation("skin-welcome", "첫 방문 고객 30% 할인")).toBe(false);
     expect(refusesSituation("cafe-tip", "원두 보관법: 밀폐 용기에")).toBe(false);
   });
-  it("연말 할인은 시즌 관리로 짐작한다", () => {
-    expect(guessSituation("skin", said)).toBe("skin-season");
+  // 2026-12-08 에스테틱에 "관리 할인"이 생겨 할인 글은 시즌 관리보다 할인으로 (대표 "버튼 대신 문답")
+  it("연말 할인은 관리 할인으로 짐작한다", () => {
+    expect(guessSituation("skin", said)).toBe("skin-sale");
+  });
+});
+
+describe("홍보는 문답으로 (2026-12-08 대표 \"버튼 대신 문답\")", () => {
+  it("할인만 말한 글은 신규 출시 · 기념일 이벤트로 받지 않음", async () => {
+    const { refusesSituation } = await import("./chatFlow");
+    const said = "에스테틱 얼굴 관리 정가 8만원에서 64,000원으로 할인 포스터 만들어 줘";
+    expect(refusesSituation("skin-new", said)).toBe(true);
+    expect(refusesSituation("skin-anniversary", said)).toBe(true);
+    expect(refusesSituation("skin-sale", said)).toBe(false);
+    expect(refusesSituation("skin-new", "신규 수분 관리 출시")).toBe(false);
+    expect(refusesSituation("food-new", "신메뉴 쯔유 오뎅탕")).toBe(false);
+    expect(refusesSituation("skin-anniversary", "오픈 3주년 기념 할인")).toBe(false);
+  });
+  it("에스테틱에 그냥 할인이 있음", async () => {
+    const { situationById } = await import("../situations");
+    expect(situationById("skin-sale")?.label).toBe("관리 할인");
   });
 });

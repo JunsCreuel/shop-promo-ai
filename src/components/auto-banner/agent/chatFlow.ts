@@ -123,7 +123,8 @@ export function askOf(t: Turn, s: ChatState): string {
     case "industry":
       return asWhat("업종");
     case "situation":
-      return asWhat("홍보 주제");
+      // 2026-12-08 대표 "버튼 여러 개에서 고르게 하지 말고, 무엇을 원하는지 물어보는 문답만": 주제 칩 대신 묻고 글로 받음
+      return asWhat("홍보");
     case "photo":
       return s.web ? "상품 사진 추가를 원하시나요?" : "소개할 분 사진을 넣어 주세요";
     case "price":
@@ -227,6 +228,9 @@ const GUESS: readonly [key: string, re: RegExp][] = [
  */
 export function refusesSituation(id: string, text: string): boolean {
   if (id.endsWith("-welcome")) return !/첫\s*방문|처음|신규|첫\s*이용|첫\s*고객/.test(text);
+  // 2026-12-08 실서버: "얼굴 관리 정가 8만원에서 64,000원으로 할인" → "신규 관리 출시" · 문구 "신규 얼굴 관리" (말하지 않은 "신규")
+  if (id.endsWith("-new")) return !/신규|신메뉴|새\s*(?:메뉴|관리|시술|음료|수업)|새로\s*(?:나|나온|출시|선보|시작)|출시|론칭|런칭|첫\s*선|new/i.test(text);
+  if (id.endsWith("-anniversary")) return !/기념|주년|어버이|스승의|크리스마스|성탄|연말|새해|설날|추석|발렌타인|화이트\s*데이|가정의\s*달|이벤트/.test(text);
   if (id.endsWith("-tip")) return /할인|%|세일|1\+1|반값/.test(text);
   return false;
 }

@@ -36,7 +36,7 @@ import { toPosterLine } from "../posterLine";
 import { WEB_EVENTS, webEventById } from "../webEvents";
 import { WEB_PLACES } from "../webPlaces";
 import { WEB_KEYS, benefitExample, eventSafe, isWebGoods, webChoices } from "./webFlow";
-import { askOf, chatTurns, contentOptional, currentTurn, exampleRows, guessSituation, situationChips, startExamples, turnFilled, type ChatState, type Turn, type TurnId } from "./chatFlow";
+import { askOf, chatTurns, contentOptional, currentTurn, exampleRows, guessSituation, refusesSituation, situationChips, startExamples, turnFilled, type ChatState, type Turn, type TurnId } from "./chatFlow";
 import { askTogether, blankAfter, exampleTogether, needsNow, optionalBlank, readByRule, skippedAfter } from "./together";
 import type { SituationExtra } from "../situations";
 
@@ -557,11 +557,20 @@ export function CreateChat(p: Props) {
    * 부탁 글이면 표의 틀 대신 손님 글(부탁 말 · 가게 이름만 뺌)을 넣을 글로 하고 다음 차례로. 첫 말풍선은 손님 글 그대로.
    * 홍보가 정해졌으니 들은 혜택 · 날짜를 기본 칸(혜택 · 기간)에 채운다.
    */
-  function pickNone() {
+  /** said = 홍보 차례에 적어서 답했는데 맞는 홍보가 없을 때 그 답 (2026-12-08 대표 "버튼 대신 문답": 억지로 틀에 넣지 않고 손님 말 그대로 넣을 글에 더함) */
+  function pickNone(said = "") {
     skip("situation");
+    const add = (base: string) => (said && !base.includes(said) ? [base.trim(), said].filter(Boolean).join("\n") : base);
     const request = auto.on ? auto.request : undefined;
-    const body = request ? requestBody(request, p.shop.name) : "";
+    const body = request ? add(requestBody(request, p.shop.name)) : "";
     if (auto.on) setAuto(AUTO_OFF);
+    if (!request && said) {
+      const next = add(p.brief.content);
+      unskip("content");
+      p.onBrief({ content: next });
+      applyCarry(next, undefined, p.brief.industry, true);
+      return done();
+    }
     if (auto.on && !body) {
       // 넣을 글이 없으면 알릴 내용을 대화 안에서 묻는다 (첫 화면으로 돌아가지 않게)
       unskip("content");
@@ -656,7 +665,7 @@ export function CreateChat(p: Props) {
       }
       if (at === "content") setSaid({ full: text, kept: rest });
     }
-    if (chip && !r) return side("아래에서 골라 주세요.");
+    if (at === "industry" && !r) return side("아래에서 골라 주세요.");
     if (at === "confirm" && !r) return side("아래 '만들기'를 눌러 주세요.");
     // 만들기 차례의 말 · 지금 질문의 답이 아니라 이미 들어간 값을 바꾸는 말: 차례는 그대로, 새로 들은 것 · 바꾼 것만 넣는다
     if (r && (at === "confirm" || (!chip && at !== "content" && !r.answers))) {
@@ -720,6 +729,11 @@ export function CreateChat(p: Props) {
   /** 보낸 글을 지금 차례에 넣는다 (u = PROMO 가 읽은 칸 값, 없으면 예전 규칙 그대로) */
   function commit(text: string, u: Understood | null) {
     if (cur.id === "industry" || cur.id === "situation") {
+      // 홍보 차례에 적은 답이 표의 홍보와 맞지 않으면 "그 밖의 홍보"로, 손님 말 그대로 (주제 칩 없음)
+      if (cur.id === "situation" && !(u?.situation && !refusesSituation(u.situation, text))) {
+        if (u) applyUnderstood({ ...u, situation: undefined }, text);
+        return void window.setTimeout(() => pickNone(text.trim().slice(0, 120)), 0);
+      }
       if (u) applyUnderstood(u, text);
       return;
     }
@@ -929,7 +943,9 @@ export function CreateChat(p: Props) {
   const canSend = cur.id === "content" && !autoAsk && !together ? Boolean(draft.trim()) || optional : Boolean(draft.trim());
   const webHolder: Partial<Record<TurnId, string>> = { item: "예) 겨울 니트 · 가디건", benefit: `예) ${benefitExample(p.brief.situation)}`, period: "예) 12월 1일 ~ 12월 7일", cond: "예) 5만 원 이상 구매 시" };
   const menuEx = web ? { name: "겨울 니트", price: "39,000" } : menuExample(p.brief.situation, p.brief.industry, p.purpose);
-  const placeholder = together ? together.example : autoAsk ? autoAsk.placeholder : "extra" in cur ? cur.extra.placeholder : cur.id === "price" ? `예) ${menuEx.price}` : cur.id === "name" ? (p.personal ? "예) 김지은 · 활동명" : web ? "예) 니트공방" : `예) ${ex.name}`) : cur.id === "content" ? "홍보 내용" : (webHolder[cur.id] ?? "");
+  // 홍보 차례 예시 (2026-12-08 대표 "버튼 대신 문답"): 그 업종 홍보 셋 — 고르는 칩은 없고 적어서 답함
+  const sitHolder = `예) ${situationChips(p.brief.industry, month).slice(0, 3).map((c) => c.situation.label).join(" · ")}`;
+  const placeholder = together ? together.example : autoAsk ? autoAsk.placeholder : cur.id === "situation" ? sitHolder : "extra" in cur ? cur.extra.placeholder : cur.id === "price" ? `예) ${menuEx.price}` : cur.id === "name" ? (p.personal ? "예) 김지은 · 활동명" : web ? "예) 니트공방" : `예) ${ex.name}`) : cur.id === "content" ? "홍보 내용" : (webHolder[cur.id] ?? "");
   const form = web ? formFor(undefined, "") : formFor(sit, p.brief.industry);
   const setMenu = (i: number, patch: Partial<MenuItem>) => {
     p.onShop({ menus: p.shop.menus.map((m, j) => (j === i ? { ...m, ...patch } : m)) });
@@ -1224,7 +1240,7 @@ export function CreateChat(p: Props) {
               rows={start ? 3 : !autoAsk && (cur.id === "content" || ("extra" in cur && cur.extra.lines)) ? 2 : 1}
               maxLength={together ? 400 : cur.id === "name" ? 40 : cur.id === "price" ? 12 : "extra" in cur ? 200 : webText ? WEB_MAX[cur.id as keyof typeof WEB_MAX] : 800}
               inputMode={cur.id === "price" && !autoAsk && !together ? "numeric" : undefined}
-              placeholder={chipText && !together ? "직접 입력" : placeholder}
+              placeholder={chipText && !together && cur.id !== "situation" ? "직접 입력" : placeholder}
               aria-label={chipText ? "메시지" : together ? together.ask : autoAsk ? autoAsk.ask : "extra" in cur ? cur.extra.label : cur.id === "price" ? "원래 가격" : cur.id === "name" ? (p.personal ? "이름·활동명" : "가게 이름") : webText ? WEB_LABEL[cur.id as keyof typeof WEB_LABEL] : "홍보 내용"}
               aria-invalid={nudgeOn && cur.id === "content"}
               // 포커스는 입력창 테두리(ink)가 보여 준다 — 전역 :focus-visible 주황 외곽선이 겹치지 않게
@@ -1580,11 +1596,12 @@ export function CreateChat(p: Props) {
                 </div>
               )}
 
-              {cur.id === "situation" && <SituationPick industry={p.brief.industry} month={month} chosen={p.brief.situation} guess={guessSituation(p.brief.industry, p.brief.content || (auto.request ?? ""))} onPick={(x) => {
+              {/* 홍보 칩은 글 AI 를 못 쓸 때만 (2026-12-08 대표 "버튼 대신 문답") */}
+              {cur.id === "situation" && !p.understand && <SituationPick industry={p.brief.industry} month={month} chosen={p.brief.situation} guess={guessSituation(p.brief.industry, p.brief.content || (auto.request ?? ""))} onPick={(x) => {
                     pickSituation(x);
                     done();
                   }}
-                  onNone={pickNone} />}
+                  onNone={() => pickNone()} />}
 
               {cur.id === "photo" && (
                 <div className="mt-6 flex flex-wrap items-center gap-3">

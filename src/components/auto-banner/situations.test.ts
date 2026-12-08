@@ -5,12 +5,13 @@ import { CLOSED_INDUSTRIES, SITUATIONS, exampleDateClash, familyOf, formFor, isO
 
 /** 상황 목록 (docs/agents/situations.md, 2026-11-20 사용자 확정) */
 describe("상황 목록", () => {
-  it("업종마다 상황 8~10개 (2026-11-20 사용자 \"표대로 늘려\", situations.md 5장)", () => {
+  // 에스테틱은 11개 (2026-12-08 "관리 할인" 더함 — 할인 글이 다른 홍보로 잡히지 않게)
+  it("업종마다 상황 8~11개 (2026-11-20 사용자 \"표대로 늘려\", situations.md 5장)", () => {
     // 표에 있는 상황 수 (손님에게 닫은 상황 포함 — 병원은 2026-11-22 부터 4개만 열림, 아래 테스트)
     for (const { id } of INDUSTRIES) {
       const n = SITUATIONS.filter((s) => s.industry === id).length;
       expect(n, id).toBeGreaterThanOrEqual(8);
-      expect(n, id).toBeLessThanOrEqual(10);
+      expect(n, id).toBeLessThanOrEqual(11);
     }
   });
 
