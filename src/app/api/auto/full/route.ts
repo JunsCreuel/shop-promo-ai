@@ -13,7 +13,7 @@ import { meterSummary, newMeter, withMeter } from "@/lib/auto/costMeter";
 import { getTaste } from "@/lib/taste/store";
 import { tasteLine } from "@/lib/taste/tasteDraw";
 import { EMPTY_TASTE } from "@/lib/taste/tastes";
-import { recordCost } from "@/lib/admin/usage";
+import { recordCost, recordTells } from "@/lib/admin/usage";
 import { CARD_LOOKS, DRAFT_LAYOUT_IDS, type DraftLayout } from "@/components/admin/fullDraft";
 import { isCardLook } from "@/lib/auto/cardLooks";
 import { ALL_CUSTOMER_LOOKS, ITEM_LOOKS, LOOK_FAMILY, MERGE_BG_LOOKS } from "@/components/auto-banner/fullEngine";
@@ -272,6 +272,9 @@ export async function POST(request: Request) {
       const reasons = failReasons(out, { shop: body.shop, price: body.price });
       return NextResponse.json({ ok: false, code: "text_check", message: "이 시안은 만들지 못했어요. 쓴 횟수는 돌려드렸어요.", reasons, ...detail, ...cost, ...(await left()) }, { status: 422 });
     }
+    // 조잡한 AI 디자인 신호 (자동 검사 1단계 — 기록만, 손님 화면은 그대로. 관리자에게만 결과에 같이 준다)
+    if (out.tells) await recordTells(out.tells, body.look);
+    const tellsOut = user.role === "manager" && out.tells ? { tells: out.tells } : {};
     // 무료 체험은 서버가 표시를 박아서 준다 (2026-11-25: 긴 변 1600 · 가운데 PROMO. — 깨끗한 원본은 무료 체험에 나가지 않음)
     const free = !charge.status.unlimited && watermarkOn(charge.status.plan);
     // 올릴 곳 크기로 바탕색 이어 늘리기 (P-027 팀장 결정 1번: 0원 · 글자는 다시 그리지 않아 검사도 그대로) → 그 뒤에 무료 체험 표시
@@ -284,7 +287,7 @@ export async function POST(request: Request) {
       const m = /^data:image\/[a-z]+;base64,([A-Za-z0-9+/=]+)$/.exec(image);
       if (m) await setSlotSize(user, body.revise.designId, body.revise.slot, body.aspect, Buffer.from(m[1], "base64")).catch((e) => console.warn("[auto/full] 다른 크기 저장 못 함", e instanceof Error ? e.constructor.name : "error"));
     }
-    return NextResponse.json({ ok: true, image, ...(free ? { marked: true } : {}), ...(series ? { series: series.image ? "image" : "colors" } : {}), ...creditsForResponse(charge), ...cost, ...(await left()) });
+    return NextResponse.json({ ok: true, image, ...tellsOut, ...(free ? { marked: true } : {}), ...(series ? { series: series.image ? "image" : "colors" } : {}), ...creditsForResponse(charge), ...cost, ...(await left()) });
   } catch (err) {
     // ticketOnly 인데 쿠폰 칸이 없음 (P-008 R3): 그리지도 빼지도 않았다 → 원가 기록 없이 409 + 남은 칸 0
     if (err instanceof HttpError && err.status === 409 && !charge) return NextResponse.json({ ok: false, code: err.code, message: err.message, rendersLeft: 0 }, { status: 409 });

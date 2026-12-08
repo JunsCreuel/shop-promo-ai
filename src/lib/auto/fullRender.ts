@@ -8,6 +8,7 @@ import { feedTextsMatch } from "@/lib/event/feedImage";
 import { fitDesign } from "./industryFit";
 import { menuProblems, menuPrompt, type MenuBoardInput } from "./menuBoard";
 import { strayLines, strayProblems } from "./strayLines";
+import { TELL_ASK, TELL_IDS, tellsOf, type Tell } from "./tells";
 import { isSentence } from "@/components/auto-banner/posterLine";
 import { CARD_LOOKS, FULL_LOOKS, PHOTO_LOOKS, TECH_LOOKS, type DraftLayout, type FullLook, MED_LOOKS, RESEARCH_LOOKS, WEB_LOOKS, WEB_REAL_LOOKS } from "@/components/admin/fullDraft";
 import { webEventById } from "@/components/auto-banner/webEvents";
@@ -682,12 +683,13 @@ export function repeatProblems(texts: string[], seen: string[], once: string[] =
  * 못 읽으면 error 에 원인 (2026-11-19: E·F 시험에서 두 번 연속 "읽지 못함"인데 원인을 버리고 있어서, 원인을 남겨 서버 기록·시험 화면에 보이게 함)
  */
 /** person = 그림 속 사람 자리 (없으면 없음) */
-export type ReadResult = { texts: string[]; person?: PersonBox; error?: undefined } | { texts?: undefined; error: string };
+export type ReadResult = { texts: string[]; person?: PersonBox; /** 조잡한 AI 디자인 신호 (judge 일 때만, tells.ts) */ tells?: Tell[]; error?: undefined } | { texts?: undefined; error: string };
 /** 관리자 시험 "검사만" + 그림 (P-031 ②): 예전 통과 그림의 글을 다시 읽어 지금 검사로 돌려 보기 */
 export async function readImageTexts(dataUrl: string): Promise<ReadResult> {
   return readTexts(Buffer.from(dataUrl.split(",")[1] ?? "", "base64"));
 }
-async function readTexts(jpg: Buffer, limit = 30): Promise<ReadResult> {
+/** judge = 같은 호출에서 조잡한 AI 디자인 신호도 고름 (시안 그리기만, 사진 읽기 · 메뉴판은 아님) */
+async function readTexts(jpg: Buffer, limit = 30, judge = false): Promise<ReadResult> {
   try {
     const small = await sharp(jpg).resize({ width: 1568, height: 1568, fit: "inside", withoutEnlargement: true }).jpeg({ quality: 85 }).toBuffer();
     const res = await getClient().messages.create({
@@ -698,23 +700,24 @@ async function readTexts(jpg: Buffer, limit = 30): Promise<ReadResult> {
           role: "user",
           content: [
             { type: "image", source: { type: "base64", media_type: "image/jpeg", data: small.toString("base64") } },
-            { type: "text", text: READ },
+            { type: "text", text: judge ? `${READ}
+${TELL_ASK}` : READ },
           ],
         },
       ],
-      output_config: { effort: "low", format: { type: "json_schema", schema: { type: "object", additionalProperties: false, required: ["texts", "person"], properties: { texts: { type: "array", items: { type: "string" } }, person: { type: "array", items: { type: "integer" }, description: PERSON } } } } },
+      output_config: { effort: "low", format: { type: "json_schema", schema: { type: "object", additionalProperties: false, required: judge ? ["texts", "person", "tells"] : ["texts", "person"], properties: { texts: { type: "array", items: { type: "string" } }, person: { type: "array", items: { type: "integer" }, description: PERSON }, ...(judge ? { tells: { type: "array", items: { type: "string", enum: TELL_IDS } } } : {}) } } } },
     });
     meterClaude(AUTO_MODEL, res.usage);
     const raw = res.content.flatMap((b) => (b.type === "text" ? [b.text] : [])).join("");
     if (res.stop_reason === "refusal") return readFail(`refusal`);
-    let json: { texts?: unknown; person?: unknown };
+    let json: { texts?: unknown; person?: unknown; tells?: unknown };
     try {
-      json = JSON.parse(raw) as { texts?: unknown; person?: unknown };
+      json = JSON.parse(raw) as { texts?: unknown; person?: unknown; tells?: unknown };
     } catch {
       return readFail(`parse (stop ${res.stop_reason}, out ${res.usage?.output_tokens ?? "?"} tokens, ${raw.length} chars)`);
     }
     const box = Array.isArray(json.person) && json.person.length === 4 && json.person.every((n) => typeof n === "number") ? (json.person as unknown as PersonBox) : undefined;
-    return Array.isArray(json.texts) ? { texts: json.texts.filter((t): t is string => typeof t === "string").slice(0, limit), ...(box ? { person: box } : {}) } : readFail(`no texts (stop ${res.stop_reason})`);
+    return Array.isArray(json.texts) ? { texts: json.texts.filter((t): t is string => typeof t === "string").slice(0, limit), ...(box ? { person: box } : {}), ...(judge ? { tells: tellsOf(json.tells) } : {}) } : readFail(`no texts (stop ${res.stop_reason})`);
   } catch (e) {
     const err = e as { status?: number; error?: { error?: { type?: string } }; message?: string };
     return readFail(`api ${err.status ?? "network"} ${err.error?.error?.type ?? ""} ${(err.message ?? "").slice(0, 120)}`.trim());
@@ -773,6 +776,8 @@ export type FullResult = {
   heroUsed?: string;
   /** 글자를 읽지 못한 원인 (checked 가 false 일 때) */
   readError?: string;
+  /** 조잡한 AI 디자인 신호 (자동 검사 1단계 — 기록만, tells.ts) */
+  tells?: Tell[];
 };
 
 /**
@@ -920,13 +925,13 @@ export async function fullRender(input: FullPromptInput & { image: string; photo
   const photoTexts = hero ? () => (photoRead ??= readTexts(Buffer.from((input.photo as string).split(",")[1] ?? "", "base64")).then((r) => r.texts ?? [])) : undefined;
   for (let tries = 1; tries <= (input.oneTry ? 1 : 2); tries++) {
     const jpg = await render(prompt, srcs, input.aspect, grainFor(look));
-    const read: ReadResult = canCheck ? await readTexts(jpg) : { error: "AI 키 없음" };
+    const read: ReadResult = canCheck ? await readTexts(jpg, 30, true) : { error: "AI 키 없음" };
     // "가상인물" 표시는 찍지 않는다 (2026-12-07 대표 "포스터 사진에 가상인물 뜨는 문구 없애줘" — 12-04 결정을 바꿈, 찍는 코드는 virtualPerson.ts 에 남김)
     const image = `data:image/jpeg;base64,${jpg.toString("base64")}`;
     if (!read.texts) return { image, tries, checked: false, textOk: null, seen: [], missing: [], extraNumbers: [], priceIssues: [], readError: read.error, ...extra, prompt };
     const seen = read.texts.filter((t) => !isLabel(t));
     const check = await checkTexts(input, seen, photoTexts);
-    last = { image, tries, checked: true, textOk: check.ok, seen, missing: check.missing, extraNumbers: check.extraNumbers, priceIssues: check.issues, ...extra };
+    last = { image, tries, checked: true, textOk: check.ok, seen, missing: check.missing, extraNumbers: check.extraNumbers, priceIssues: check.issues, ...(read.tells ? { tells: read.tells } : {}), ...extra };
     if (check.ok) break;
   }
   return { ...(last as FullResult), prompt };

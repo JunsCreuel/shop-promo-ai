@@ -13,7 +13,7 @@ vi.mock("@/lib/auto/imageGen", () => ({ isImageConfigured: () => true }));
 vi.mock("@/lib/auto/fullRender", () => ({ FULL_ASPECTS: ["1:1", "4:5", "3:4", "16:9", "9:16", "21:9"], fullRender: vi.fn() }));
 vi.mock("@/lib/taste/store", () => ({ getTaste: vi.fn(async () => ({ picks: [], look: null })), keepPicks: vi.fn() }));
 vi.mock("@/lib/auto/widen", () => ({ widenDataUrl: vi.fn(async () => "data:image/jpeg;base64,V0lERQ==") }));
-vi.mock("@/lib/admin/usage", () => ({ recordCost: vi.fn() }));
+vi.mock("@/lib/admin/usage", () => ({ recordCost: vi.fn(), recordTells: vi.fn() }));
 vi.mock("@/lib/auto/freeMark", () => ({ freeMark: vi.fn(async (x: string) => x) }));
 vi.mock("@/lib/designs/designs", () => ({ slotImage: vi.fn(), slotLook: vi.fn(), setSlotSize: vi.fn(async () => "/api/designs/design123/asset/0123456789abcdef.jpg") }));
 vi.mock("@/lib/auto/palette", () => ({ topColors: vi.fn(async () => ["#AA2211", "#F2E8D5", "#1E1A17"]) }));

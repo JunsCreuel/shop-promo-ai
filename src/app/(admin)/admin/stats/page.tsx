@@ -6,6 +6,7 @@ import { ACTION_COST_WON, DELIVERED_WON, PLAN_CARDS, RENDER_TRIES, storedPlanIds
 import { summarizeCost } from "@/lib/admin/costStats";
 import { USD_KRW } from "@/lib/auto/costMeter";
 import { LOOK_INFO } from "@/components/auto-banner/fullEngine";
+import { TELLS } from "@/lib/auto/tells";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { PublicCountForm } from "@/components/admin/PublicCountForm";
 import { getGenerated } from "@/lib/stats/generated";
@@ -118,6 +119,19 @@ export default async function StatsPage() {
   const sumKey = (key: "review" | "flaws", k: string) => usage.reduce((n, d) => n + (d[key][k] ?? 0), 0);
   const review = { ready: sumKey("review", "ready"), fix: sumKey("review", "fix"), unknown: sumKey("review", "unknown") };
   const flaws = Object.fromEntries(FLAW_LABEL.map(([id]) => [id, sumKey("flaws", id)]));
+  // 조잡한 AI 디자인 신호 (자동 검사 1단계, 2026-12-08~)
+  const tellSum = (k: string) => usage.reduce((n, d) => n + (d.tells[k] ?? 0), 0);
+  const tellN = tellSum("n");
+  const tellFlag = tellSum("flag");
+  const tellPct = (a: number, b: number) => (b ? `${Math.round((a / b) * 100)}%` : "—");
+  const tellLooks = Object.entries(
+    usage.reduce<Record<string, { n: number; flag: number }>>((acc, d) => {
+      for (const [k, v] of Object.entries(d.tellLook)) acc[k] = { n: (acc[k]?.n ?? 0) + (v.n ?? 0), flag: (acc[k]?.flag ?? 0) + (v.flag ?? 0) };
+      return acc;
+    }, {}),
+  )
+    .sort((a, b) => b[1].flag / Math.max(1, b[1].n) - a[1].flag / Math.max(1, a[1].n) || b[1].n - a[1].n)
+    .slice(0, 12);
   const week = usage.slice(-7);
   const actions = Object.keys(ACTION_LABEL);
   const daily = usage.map((d) => ({ day: d.day.slice(5).replace("-", "."), n: total(d.actions), active: d.active }));
@@ -386,6 +400,47 @@ export default async function StatsPage() {
           )}
         </section>
       </div>
+
+      {/* 조잡한 AI 디자인 신호: 손님에게 간 시안을 글자 검사와 같은 호출에서 검사 (자동 검사 1단계 — 기록만, 2단계 "단정하게 고쳐 그리기"를 켤지 정하는 자료) */}
+      <section>
+        <h2 className="text-lg font-bold">조잡한 AI 디자인 신호 (30일)</h2>
+        <div className="mt-3 grid gap-8 lg:grid-cols-2">
+          <ul className="divide-y divide-line-soft rounded-card border border-line text-sm">
+            <li className="flex justify-between px-4 py-2.5">
+              <span className="text-body">검사한 시안</span>
+              <span className="font-bold tabular-nums">{num(tellN)}장</span>
+            </li>
+            <li className="flex justify-between px-4 py-2.5">
+              <span className="text-body">두 개 넘게 걸린 시안</span>
+              <span className="font-bold tabular-nums">
+                {num(tellFlag)}장 · {tellPct(tellFlag, tellN)}
+              </span>
+            </li>
+            {TELLS.map(([id, label]) => (
+              <li key={id} className="flex justify-between px-4 py-2.5">
+                <span className="text-body">{label}</span>
+                <span className="tabular-nums">
+                  {num(tellSum(id))}장 · {tellPct(tellSum(id), tellN)}
+                </span>
+              </li>
+            ))}
+          </ul>
+          <ul className="divide-y divide-line-soft rounded-card border border-line text-sm">
+            {tellLooks.length ? (
+              tellLooks.map(([look, v]) => (
+                <li key={look} className="flex justify-between px-4 py-2.5">
+                  <span className="truncate text-body">{lookName(look)}</span>
+                  <span className="tabular-nums">
+                    {num(v.flag)}/{num(v.n)}장 · {tellPct(v.flag, v.n)}
+                  </span>
+                </li>
+              ))
+            ) : (
+              <li className="px-4 py-2.5 text-muted">아직 기록이 없어요.</li>
+            )}
+          </ul>
+        </div>
+      </section>
 
       {/* 디자인 검수 판정: 받은 그림 그대로 상용 가능했는지, 무엇이 자주 틀리는지 (자동화 루프의 통과 기준을 정하는 자료) */}
       <section>

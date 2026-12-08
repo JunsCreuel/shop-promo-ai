@@ -68,6 +68,25 @@ export async function recordTime(action: string, ms: number): Promise<void> {
   }
 }
 
+/**
+ * 조잡한 AI 디자인 신호 검사 한 칸 (자동 검사 1단계, 2026-12-08 — lib/auto/tells.ts). 글자 검사를 통과해 손님에게 간 시안만.
+ * tells.n = 검사한 칸 · tells.flag = 두 개 넘게 걸린 칸 · tells.{신호} = 그 신호가 걸린 칸 / tellLook.{디자인}.{n|flag} = 디자인별
+ */
+export async function recordTells(tells: readonly string[], look?: string): Promise<void> {
+  const key = (look ?? "").replace(/[^A-Za-z0-9_-]/g, "").slice(0, 30);
+  const flag = tells.length >= 2 ? 1 : 0;
+  const write = dayRef()
+    .set(
+      {
+        tells: { n: FieldValue.increment(1), flag: FieldValue.increment(flag), ...Object.fromEntries(tells.slice(0, 8).map((t) => [t, FieldValue.increment(1)])) },
+        ...(key ? { tellLook: { [key]: { n: FieldValue.increment(1), flag: FieldValue.increment(flag) } } } : {}),
+      },
+      { merge: true },
+    )
+    .catch(() => undefined); // 통계용이라 무시
+  await Promise.race([write, new Promise((ok) => setTimeout(ok, FUNNEL_WAIT_MS))]);
+}
+
 /** 디자인 검수 판정 한 건 (자동화 루프의 통과 기준을 정하려고 쌓는다) */
 export async function recordReview(ready: boolean | null, flaws: string[]): Promise<void> {
   try {
@@ -134,6 +153,9 @@ export type DayUsage = {
   /** 실제 원가 (2026-11-24 부터) */
   cost: Record<string, CostBucket>;
   costLook: Record<string, CostBucket>;
+  /** 조잡한 AI 디자인 신호 (recordTells) */
+  tells: Record<string, number>;
+  tellLook: Record<string, { n?: number; flag?: number }>;
 };
 
 /** 최근 days 일 (오늘 포함, 오래된 날부터) */
@@ -141,12 +163,12 @@ export async function loadUsage(days: number): Promise<DayUsage[]> {
   const ids = Array.from({ length: days }, (_, i) => kstDate(new Date(Date.now() - (days - 1 - i) * 86_400_000)));
   const snaps = await db.getAll(...ids.map((id) => db.collection(USAGE).doc(id)));
   return snaps.map((s, i) => {
-    const d = (s.data() ?? {}) as Partial<{ actions: Record<string, number>; staff: Record<string, number>; refunds: Record<string, number>; credits: number; active: Record<string, boolean>; industries: Record<string, number>; ms: Record<string, number>; msN: Record<string, number>; review: Record<string, number>; flaws: Record<string, number>; funnelHits: Record<string, number>; funnelUsers: Record<string, Record<string, boolean>>; cost: Record<string, CostBucket>; costLook: Record<string, CostBucket> }>;
+    const d = (s.data() ?? {}) as Partial<{ actions: Record<string, number>; staff: Record<string, number>; refunds: Record<string, number>; credits: number; active: Record<string, boolean>; industries: Record<string, number>; ms: Record<string, number>; msN: Record<string, number>; review: Record<string, number>; flaws: Record<string, number>; funnelHits: Record<string, number>; funnelUsers: Record<string, Record<string, boolean>>; cost: Record<string, CostBucket>; costLook: Record<string, CostBucket>; tells: Record<string, number>; tellLook: Record<string, { n?: number; flag?: number }> }>;
     const funnel: FunnelDay = {
       hits: Object.fromEntries(ALL_STEPS.map((k) => [k, d.funnelHits?.[k] ?? 0])),
       users: Object.fromEntries(ALL_STEPS.map((k) => [k, Object.keys(d.funnelUsers?.[k] ?? {})])),
       active: Object.keys(d.active ?? {}),
     };
-    return { day: ids[i], actions: d.actions ?? {}, staff: d.staff ?? {}, refunds: d.refunds ?? {}, credits: d.credits ?? 0, active: Object.keys(d.active ?? {}).length, industries: d.industries ?? {}, ms: d.ms ?? {}, msN: d.msN ?? {}, review: d.review ?? {}, flaws: d.flaws ?? {}, funnel, cost: d.cost ?? {}, costLook: d.costLook ?? {} };
+    return { day: ids[i], actions: d.actions ?? {}, staff: d.staff ?? {}, refunds: d.refunds ?? {}, credits: d.credits ?? 0, active: Object.keys(d.active ?? {}).length, industries: d.industries ?? {}, ms: d.ms ?? {}, msN: d.msN ?? {}, review: d.review ?? {}, flaws: d.flaws ?? {}, funnel, cost: d.cost ?? {}, costLook: d.costLook ?? {}, tells: d.tells ?? {}, tellLook: d.tellLook ?? {} };
   });
 }

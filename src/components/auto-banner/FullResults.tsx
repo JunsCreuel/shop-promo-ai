@@ -32,6 +32,7 @@ import { actionable, nextLines, planReply, type ResultKind, type ResultPlan, typ
 import { ResultSteps } from "./ResultSteps";
 import { FONTS, FONT_IDS, nowPx, paintTweak, sizeSteps, tweakLine, type FontId, type Nat } from "./posterTweak";
 import { PosterTap } from "./PosterTap";
+import { TELL_LABEL, flagged, tellsOf, type Tell } from "@/lib/auto/tells";
 import { NO_PICK, canBeBg, keepDone, mergePair, tasteOf, toggleRole, type MergePick, type MergeRole } from "./mergePick";
 
 /**
@@ -106,7 +107,7 @@ export type FullJob = {
 /** pay = 쿠폰 칸이 없어 다시 만들면 1번 쓰는 칸 (P-008 R3: 서버가 ticketOnly 에 409 를 준 칸) */
 /** reasons = 글자 검사에서 떨어진 까닭 종류 (서버 422, P-018 B10) */
 /** merged = 두 시안을 합친 칸 { 배경 칸, 글자 칸 } (P-024) — 다시 만들기도 같은 두 칸을 다시 합친다 */
-type Slot = { look: CustomerLook; status: "loading" | "done" | "error" | "wait"; image?: string; message?: string; reasons?: string[]; pay?: boolean; merged?: { bg: number; text: number } };
+type Slot = { look: CustomerLook; status: "loading" | "done" | "error" | "wait"; image?: string; /** 조잡한 AI 디자인 신호 — 서버가 관리자에게만 줌 (자동 검사 1단계) */ tells?: Tell[]; message?: string; reasons?: string[]; pay?: boolean; merged?: { bg: number; text: number } };
 
 /** 디자인 한 기록의 칸 수 상한 (서버 designBodySchema pages 10) */
 const MAX_SLOTS = 10;
@@ -301,7 +302,7 @@ export function FullResults({ job, saved, unlimited = false, talkHost = null, on
       const body = JSON.stringify({ ticket: useTicket ? (job.ticket ?? undefined) : undefined, ...(ticketOnly ? { ticketOnly: true } : {}), ...nextCore, ...rev, ...mergeBody, ...(prefer ? { prefer } : {}) });
       const send = () => fetch("/api/auto/full", { method: "POST", headers: { "content-type": "application/json" }, body });
       let res = await send();
-      let data = (await res.json().catch(() => null)) as { ok?: boolean; image?: string; message?: string; reasons?: string[]; credits?: number | null; rendersLeft?: number | null } | null;
+      let data = (await res.json().catch(() => null)) as { ok?: boolean; image?: string; tells?: unknown; message?: string; reasons?: string[]; credits?: number | null; rendersLeft?: number | null } | null;
       // 2026-11-19 실제 사이트: 동시에 보낸 4장 중 1장이 우리 앱에 닿기 전 앞단(App Hosting → Cloud Run)에서 401(HTML)로 막힘.
       // 앱이 처리하지 않은 요청이라(크레딧·쿠폰 안 씀) 한 번 더 보낸다. 앱이 보낸 401 은 JSON 이라 다시 보내지 않음.
       if (!data && (res.status === 401 || res.status === 403 || res.status === 502 || res.status === 503)) {
@@ -323,7 +324,7 @@ export function FullResults({ job, saved, unlimited = false, talkHost = null, on
         put({ look, status: "error", message: data?.message ?? "이 시안은 만들지 못했어요.", reasons });
         return;
       }
-      put({ look, status: "done", image: data.image });
+      put({ look, status: "done", image: data.image, ...(data.tells !== undefined ? { tells: tellsOf(data.tells) } : {}) });
       // 고친 그림이면 고치기 전 그림을 남기고, 새로 그린 그림이면 예전 되돌리기는 버린다
       if (!first) setPrev(i, old);
       while (drawnTexts.current.length <= i) drawnTexts.current.push(null);
@@ -848,6 +849,12 @@ export function FullResults({ job, saved, unlimited = false, talkHost = null, on
                     </span>
                   )}
                 </button>
+                {/* 자동 검사 1단계: 관리자에게만 (서버가 관리자에게만 tells 를 줌) */}
+                {s.status === "done" && s.tells && (
+                  <p className={`text-[11px] leading-snug ${flagged(s.tells) ? "font-semibold text-danger" : "text-muted"}`}>
+                    {s.tells.length ? s.tells.map((t) => TELL_LABEL[t]).join(" · ") : "걸린 신호 없음"}
+                  </p>
+                )}
                 {/* 시안 디자인 병합 칩 (P-024): 배경 · 글자를 서로 다른 시안에서 하나씩. 배경은 사진 디자인 시안만 */}
                 {chipsOn && s.status === "done" && (
                   <div className="flex flex-col gap-1.5">

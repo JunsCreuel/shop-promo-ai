@@ -7,6 +7,7 @@ import { FULL_PRESETS, type FullPreset } from "./fullPresets";
 import { drawOps, loadDraftFonts } from "./draftCanvas";
 import { INDUSTRIES, type IndustryId } from "@/components/auto-banner/brief";
 import { situationsFor } from "@/components/auto-banner/situations";
+import { TELL_LABEL, flagged, type Tell } from "@/lib/auto/tells";
 
 /** 올린 사진을 긴 변 2000px JPEG 로 줄인다 (서버 한도 안으로) */
 async function shrinkPhoto(url: string): Promise<string | null> {
@@ -30,7 +31,7 @@ async function shrinkPhoto(url: string): Promise<string | null> {
  * 원가: 한 번 그릴 때 약 218원 (렌더 210 + 글자 읽기 8), 글자가 틀리면 한 번 더 그려 약 436원.
  */
 
-type Result = { image: string; tries: number; checked: boolean; textOk: boolean | null; seen: string[]; missing: string[]; extraNumbers: string[]; priceIssues?: string[]; heroUsed?: string; readError?: string; prompt: string };
+type Result = { image: string; tries: number; checked: boolean; textOk: boolean | null; seen: string[]; missing: string[]; extraNumbers: string[]; priceIssues?: string[]; tells?: Tell[]; heroUsed?: string; readError?: string; prompt: string };
 const INPUT = "h-11 w-full rounded-btn border border-line bg-white px-3 text-sm outline-none focus:border-2 focus:border-ink";
 const AREA = "w-full rounded-btn border border-line bg-white px-3 py-2 text-sm outline-none focus:border-2 focus:border-ink";
 const PALETTE_IDS = Object.keys(DRAFT_PALETTES) as DraftPaletteId[];
@@ -359,6 +360,7 @@ export function FullLab() {
           {result.missing.length > 0 && <p className="text-body">그림에 없는 글: {result.missing.join(" / ")}</p>}
           {result.extraNumbers.length > 0 && <p className="text-body">새로 생긴 숫자: {result.extraNumbers.join(", ")}</p>}
           {(result.priceIssues?.length ?? 0) > 0 && <p className="text-body">가격 줄·되풀이: {result.priceIssues!.join(" / ")}</p>}
+          {result.tells && <p className={flagged(result.tells) ? "font-medium text-red-600" : "text-body"}>조잡한 신호: {result.tells.length ? result.tells.map((t) => TELL_LABEL[t]).join(" / ") : "없음"}</p>}
           {result.seen.length > 0 && <p className="text-muted">그림에서 읽은 글: {result.seen.join(" / ")}</p>}
           <details>
             <summary className="cursor-pointer text-muted">보낸 지시문</summary>
