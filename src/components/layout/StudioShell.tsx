@@ -22,7 +22,7 @@ const NAV: NavItem[] = [
   { href: "/create", label: "만들기", icon: "plus" },
   { href: "/designs", label: "내 디자인", icon: "image" },
   { href: "/designs/edit", label: "디자인 수정", icon: "edit" },
-  { href: "/pricing", label: "요금제", icon: "card" },
+  { href: "/pricing", label: "관리 서비스", icon: "card" },
 ];
 /** 관리자 메뉴는 손님 메뉴와 따로 묶고 회색 (P-020 C, 대표 문서 5 "주황이 들어간 관리자 메뉴 글자는 회색으로") */
 const ADMIN: NavItem[] = [

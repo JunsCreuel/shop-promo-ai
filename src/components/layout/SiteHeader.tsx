@@ -25,8 +25,8 @@ export async function SiteHeader({ signedIn, admin = false, onHome = false }: { 
         </Link>
         <div className="flex items-center gap-1">
           <nav className="hidden items-center md:flex">
-            <Link href={onHome ? "#plans" : "/pricing"} className={TEXT_LINK}>
-              요금제
+            <Link href="/pricing" className={TEXT_LINK}>
+              관리 서비스
             </Link>
             <Link href={onHome ? "#faq" : "/help"} className={TEXT_LINK}>
               자주 묻는 질문
