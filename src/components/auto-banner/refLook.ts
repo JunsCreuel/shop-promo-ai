@@ -12,7 +12,7 @@ export const REF_PARTS = [
 export type RefPart = (typeof REF_PARTS)[number][0];
 export type RefLook = Record<RefPart, string>;
 
-const PART_MAX = 24;
+const PART_MAX = 36;
 /** 그림 속 글을 옮겨 적은 말 (따옴표 · 영문 세 글자 이상 · 숫자) · 상표 · 브랜드 말은 버린다 */
 const COPIED = /["'“”‘’「」『』]|[A-Za-z]{3,}|\d|로고|상표|브랜드|문구|텍스트/;
 
