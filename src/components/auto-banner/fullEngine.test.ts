@@ -509,3 +509,19 @@ describe("손님 글을 그대로 붙이지 않는다 (2026-12-07 대표 '내용
     expect(kept.points).toContain("12월 31일까지");
   });
 });
+
+describe("기간 '연말' 하나가 세 번 나오지 않게 (실서버 '연말 시즌 관리 · 연말 한정 · 연말 기간 진행')", () => {
+  const skin = { name: "예쁜 관리실", category: "skin", menus: [{ name: "보습 관리", price: "59000" }], benefit: "", period: "연말", phone: "", address: "" } as unknown as Parameters<typeof draftFrom>[0];
+  const ai = { label: "", tag: "", titles: [], subs: [], points: ["연말 기간 진행", "연말 한정"] };
+  it("머리글에 연말이 있으면 기간 줄 · 채우기 줄을 빼고 '한정'을 붙이지 않는다", () => {
+    const d = draftFrom(skin, ai, "보습 관리", { label: "연말 시즌 관리", points: [], values: [] });
+    expect(d.label).toBe("연말 시즌 관리");
+    expect(d.points).not.toContain("연말");
+    expect(d.points).not.toContain("한정");
+  });
+  it("어디에도 없으면 '연말 기간' 한 줄만", () => {
+    const d = draftFrom(skin, { ...ai, points: [] }, "보습 관리", { label: "시즌 관리", points: [], values: [] });
+    expect(d.points).toContain("연말 기간");
+    expect(d.points).not.toContain("한정");
+  });
+});
