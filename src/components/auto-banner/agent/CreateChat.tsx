@@ -11,6 +11,7 @@ import { medicalAdLeftOut, medicalAdNote, medicalAdWords } from "../medicalAd";
 import { fillOf, menuExample, prefillOf, untouchedWord } from "../situationExamples";
 import { exampleFor } from "../examples";
 import { PhotoTools } from "../PhotoTools";
+import { RefDesign } from "./RefDesign";
 import type { Account } from "../usage";
 import { GOODS_SOON_LABEL, INDUSTRY_SOON_LABEL } from "@/config/site";
 import { withJosa } from "@/lib/shop/korean";
@@ -1837,6 +1838,11 @@ export function CreateChat(p: Props) {
                 )}
               </div>
             </Field>
+            {!web && (
+              <Field title="참고 디자인">
+                <RefDesign account={p.account ?? null} onLogin={p.onLogin} wish={p.brief.wish} onWish={(wish) => p.onBrief({ wish: wish.slice(0, WISH_MAX) })} />
+              </Field>
+            )}
             {p.onLogos && (
               <Field title="아래 로고 줄">
                 <Thumbs items={p.logos ?? []} max={4} label="로고" contain onAdd={() => logoRef.current?.click()} onRemove={(i) => p.onRemoveLogo?.(i)} />
