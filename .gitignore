@@ -43,3 +43,6 @@ database-debug.log*
 pubsub-debug.log*
 ui-debug.log*
 storage-debug.log*
+
+# Claude 작업 메모 (이 PC 에만)
+CLAUDE.local.md
