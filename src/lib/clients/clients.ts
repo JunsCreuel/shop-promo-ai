@@ -19,8 +19,8 @@ export type Client = {
   invite: string;
   /** 연결 코드를 써도 지우지 않음 (스토어 심사용 가게) */
   inviteReuse: boolean;
-  /** 사장님이 앱에서 직접 등록한 가게 ("app"), 담당자가 등록한 가게는 "" */
-  source: "app" | "";
+  /** 사장님이 앱에서 직접 등록한 가게 ("app") · 사이트에서 등록한 가게 ("web"), 담당자가 등록한 가게는 "" */
+  source: "app" | "web" | "";
   /** 사장님이 앱에서 마지막으로 말한 때 · 담당자가 그 가게 화면을 마지막으로 본 때 */
   ownerAt?: string;
   seenAt?: string;

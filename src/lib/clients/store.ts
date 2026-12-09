@@ -25,7 +25,7 @@ const toClient = (id: string, d: FirebaseFirestore.DocumentData): Client => ({
   ownerUid: String(d.ownerUid ?? ""),
   invite: String(d.invite ?? ""),
   inviteReuse: d.inviteReuse === true,
-  source: d.source === "app" ? "app" : "",
+  source: d.source === "app" || d.source === "web" ? d.source : "",
   ...(d.ownerAt ? { ownerAt: String(d.ownerAt) } : {}),
   ...(d.seenAt ? { seenAt: String(d.seenAt) } : {}),
   createdAt: String(d.createdAt ?? ""),
@@ -299,4 +299,24 @@ export async function addManualWork(id: string, what: string, minutes: number, n
   const month = monthKey(now);
   await workDoc(id, month).set({ manual: FieldValue.arrayUnion({ at: now.toISOString(), what: what.trim().slice(0, MANUAL_WHAT_MAX), minutes: Math.min(Math.max(1, Math.floor(minutes)), MANUAL_MAX_MINUTES) }), updatedAt: now.toISOString() }, { merge: true });
   return getWork(id, month);
+}
+
+/**
+ * 사이트에서 가게 등록 (구글 로그인 손님). 계정 하나에 가게 하나 — 이미 이어진 가게가 있으면 그 가게를 돌려준다.
+ * 담당자 가게 관리 목록에 "사이트 등록"으로 보인다.
+ */
+export async function registerWebShop(uid: string, v: ClientInput): Promise<Client> {
+  const have = await clientOfOwner(uid);
+  if (have) return have;
+  const at = new Date().toISOString();
+  const ref = await db.collection(COL).add({ ...v, ownerUid: uid, source: "web", invite: "", createdAt: at, updatedAt: at });
+  const c = await getClient(ref.id);
+  if (!c) throw new Error("register failed");
+  return c;
+}
+
+/** 사장님이 사이트에서 고치는 칸만 (메뉴 · 전화 · 대표 색) */
+export async function patchWebShop(id: string, v: Partial<Pick<ClientInput, "menu" | "phone" | "colors">>): Promise<void> {
+  if (!CLIENT_ID.test(id)) return;
+  await db.collection(COL).doc(id).set({ ...v, updatedAt: new Date().toISOString() }, { merge: true });
 }

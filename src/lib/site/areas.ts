@@ -13,7 +13,7 @@ export type Area = "public" | "trial" | "staff";
 /** 무료 체험 입구: 만들기 1 · 2단계는 로그인 없이 보고 "만들기"를 누를 때 로그인 (lib/auth/protectedPaths.ts) */
 const PUBLIC_EXACT = new Set(["/create"]);
 /** 손님이 로그인해서 여는 곳 (무료 체험 결과 · 마이페이지 · 가입 질문) */
-const TRIAL_EXACT = new Set(["/create/welcome", "/designs", "/me"]);
+const TRIAL_EXACT = new Set(["/create/welcome", "/designs", "/me", "/my-shop"]);
 const TRIAL_PREFIX = ["/designs/"];
 /** 관리자만 */
 const STAFF_PREFIX = ["/admin", "/dashboard", "/banner", "/app", "/create", "/designs/edit", "/dev-"];

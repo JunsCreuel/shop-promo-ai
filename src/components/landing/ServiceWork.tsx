@@ -6,10 +6,11 @@ const WORK = [
   ["월간 리포트", "이번 달 한 일과 반응"],
 ] as const;
 
-export function ServiceWork({ className = "" }: { className?: string }) {
+/** limit = 앞에서 몇 줄만 (지금 코드로 하는 일만 보일 때) */
+export function ServiceWork({ className = "", limit }: { className?: string; limit?: number }) {
   return (
     <ul className={`grid gap-3 sm:grid-cols-2 ${className}`}>
-      {WORK.map(([title, sub]) => (
+      {WORK.slice(0, limit).map(([title, sub]) => (
         <li key={title} className="rounded-card border border-line-soft p-5">
           <p className="text-lg font-bold">{title}</p>
           <p className="mt-1 text-base text-body">{sub}</p>
