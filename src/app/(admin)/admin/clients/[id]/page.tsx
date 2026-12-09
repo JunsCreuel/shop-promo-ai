@@ -14,6 +14,7 @@ import { ClientInvite } from "@/components/admin/ClientInvite";
 import { ClientTalk } from "@/components/admin/ClientTalk";
 import { ClientAssets } from "@/components/admin/ClientAssets";
 import { listAssets } from "@/lib/clients/assets";
+import { listBriefs } from "@/lib/clients/briefStore";
 
 export const metadata: Metadata = { title: "가게 관리" };
 export const dynamic = "force-dynamic";
@@ -25,7 +26,9 @@ export default async function ClientPage({ params }: { params: Promise<{ id: str
   const client = await getClient(id);
   if (!client) notFound();
   const month = monthKey(new Date());
-  const [designs, messages, plan, proofs, devices, work, assets] = await Promise.all([clientDesigns(id).catch(() => []), listMessages(id).catch(() => []), getPlan(id, month).catch(() => null), listProofs(id).catch(() => []), deviceCount(id).catch(() => 0), getWork(id, month).catch(() => cleanWork(month, null)), listAssets(id).catch(() => [])]);
+  const [designs, messages, plan, proofs, devices, work, assets, briefs] = await Promise.all([clientDesigns(id).catch(() => []), listMessages(id).catch(() => []), getPlan(id, month).catch(() => null), listProofs(id).catch(() => []), deviceCount(id).catch(() => 0), getWork(id, month).catch(() => cleanWork(month, null)), listAssets(id).catch(() => []), listBriefs(id).catch(() => [])]);
+  // 담당자가 만들고 있는 제작 요청 (오래된 것이 앞)
+  const jobs = briefs.filter((b) => b.status === "assigned").reverse().map((b) => ({ id: b.id, title: b.summary ? `${b.summary.kind} · ${b.summary.title}` : "제작 요청" }));
   const initial = { name: client.name, industry: client.industry, area: client.area, phone: client.phone, address: client.address, menu: client.menu, colors: client.colors, tone: client.tone, note: client.note };
   return (
     <div className="space-y-8">
@@ -63,7 +66,7 @@ export default async function ClientPage({ params }: { params: Promise<{ id: str
         <h2 className="text-xl font-bold">사장님 대화</h2>
         <ClientTalk id={client.id} initial={messages} />
       </section>
-      <ClientProofs id={client.id} designs={designs} initial={proofs} />
+      <ClientProofs id={client.id} designs={designs} initial={proofs} jobs={jobs} />
       <section className="space-y-3">
         <h2 className="text-xl font-bold">가게 정보</h2>
         <ClientForm id={client.id} initial={initial} />

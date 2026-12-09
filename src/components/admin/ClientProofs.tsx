@@ -9,8 +9,9 @@ const STATE = { sent: "확인 대기", approved: "확정", revise: "수정 요�
 const adminImage = (client: string, id: string) => `${proofImage(id)}?client=${client}`;
 
 /** 관리 가게: 만든 홍보물에서 시안을 골라 사장님 앱으로 보내기 · 보낸 시안과 사장님 답 */
-export function ClientProofs({ id, designs, initial }: { id: string; designs: ClientDesign[]; initial: AppProof[] }) {
+export function ClientProofs({ id, designs, initial, jobs = [] }: { id: string; designs: ClientDesign[]; initial: AppProof[]; /** 담당자가 만들고 있는 제작 요청 (오래된 것이 앞) */ jobs?: Array<{ id: string; title: string }> }) {
   const [proofs, setProofs] = useState(initial);
+  const [job, setJob] = useState(jobs[0]?.id ?? "");
   const [open, setOpen] = useState<string | null>(null);
   const [slots, setSlots] = useState<Array<{ slot: number; src: string }>>([]);
   const [busy, setBusy] = useState(false);
@@ -28,7 +29,7 @@ export function ClientProofs({ id, designs, initial }: { id: string; designs: Cl
   async function send(design: string, slot: number) {
     setBusy(true);
     setError("");
-    const res = await fetch("/api/app/proofs", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ client: id, design, slot }) }).catch(() => null);
+    const res = await fetch("/api/app/proofs", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ client: id, design, slot, brief: job }) }).catch(() => null);
     const data = (await res?.json().catch(() => null)) as { proof?: AppProof; message?: string } | null;
     if (data?.proof) {
       setProofs((p) => [data.proof!, ...p]);
@@ -60,6 +61,19 @@ export function ClientProofs({ id, designs, initial }: { id: string; designs: Cl
 
       <section className="space-y-3">
         <h2 className="text-xl font-bold">만든 홍보물 {designs.length ? designs.length : ""}</h2>
+        {jobs.length > 0 && (
+          <label className="flex flex-wrap items-center gap-2 text-base">
+            <span className="text-sm text-muted">보낼 시안의 제작 요청</span>
+            <select value={job} onChange={(e) => setJob(e.target.value)} className="h-11 rounded-btn border border-line bg-white px-3 text-base">
+              {jobs.map((j) => (
+                <option key={j.id} value={j.id}>
+                  {j.title}
+                </option>
+              ))}
+              <option value="">제작 요청 없이</option>
+            </select>
+          </label>
+        )}
         {designs.length ? (
           <ul className="grid grid-cols-3 gap-3 sm:grid-cols-5">
             {designs.map((d) => (

@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { listBriefs, setBrief } from "@/lib/clients/briefStore";
+import { BRIEF_ID } from "@/lib/clients/briefs";
 import { z } from "zod";
 import { requireApiUser } from "@/lib/auth/guards";
 import { HttpError, handleRouteError, readJson } from "@/lib/http";
@@ -32,24 +33,25 @@ export async function GET(request: Request) {
 export async function POST(request: Request) {
   try {
     const user = await requireApiUser("manager");
-    const { client: id, design, slot, title } = await readJson(
+    const { client: id, design, slot, title, brief } = await readJson(
       request,
-      z.object({ client: z.string().regex(CLIENT_ID), design: z.string().regex(DESIGN_ID), slot: z.number().int().min(0).max(9), title: z.string().trim().max(60).optional() }),
+      z.object({ client: z.string().regex(CLIENT_ID), design: z.string().regex(DESIGN_ID), slot: z.number().int().min(0).max(9), title: z.string().trim().max(60).optional(), brief: z.union([z.string().regex(BRIEF_ID), z.literal("")]).optional() }),
     );
     const client = await getClient(id);
     if (!client) throw new HttpError(404, "not_found", "가게를 찾을 수 없어요.");
     const d = await getDesign(user, design);
     const img = await slotPicture(user, design, slot);
     if (!img) throw new HttpError(404, "not_found", "이 시안 그림을 찾을 수 없어요.");
-    // 디자인 제목 "딸기 라떼 6,500원 · 가게 이름" 에서 가게 이름은 뺀다 (사장님 앱에서는 늘 자기 가게)
-    const raw = (title || d.title || "").trim();
+    // 이 시안을 만든 제작 요청 (고르지 않았으면 담당자가 만들던 가장 오래된 것, "" = 제작 요청 없이) — 보낸 뒤 "시안 보냄"으로
+    const jobs = (await listBriefs(id).catch(() => [])).filter((b) => b.status === "assigned");
+    const job = brief === undefined ? jobs.pop() : jobs.find((b) => b.id === brief);
+    // 디자인 제목 "딸기 라떼 6,500원 · 가게 이름" 에서 가게 이름은 뺀다 (사장님 앱에서는 늘 자기 가게). 제작 요청이 있으면 그 제목
+    const raw = (title || job?.summary?.title || d.title || "").trim();
     const name = raw.endsWith(`· ${client.name}`) ? raw.slice(0, -`· ${client.name}`.length).trim() : raw;
     const proof = await addProof(id, name || "홍보물 시안", design, slot, img);
     const message = await addMessage(id, "promo", `${proof.title} 시안이 준비됐어요. 확인해 주세요.`, false, { proof: proof.id });
     await notifyShop(id, message.text);
     await logWork(id, "send");
-    // 담당자가 만들던 주문서(가장 오래된 것)를 "시안 보냄"으로
-    const job = (await listBriefs(id).catch(() => [])).filter((b) => b.status === "assigned").pop();
     if (job) await setBrief(id, job.id, "sent").catch(() => null);
     return NextResponse.json({ ok: true, proof, message });
   } catch (err) {
