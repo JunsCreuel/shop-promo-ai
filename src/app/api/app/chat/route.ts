@@ -8,6 +8,7 @@ import { rateLimit } from "@/lib/security/rateLimit";
 import { APP_MSG_MAX } from "@/lib/clients/app";
 import { PROOF_ID, type AppProof } from "@/lib/clients/proofs";
 import { addMessage, decideProof, listMessages, listProofs, logWork } from "@/lib/clients/store";
+import { followProof } from "@/lib/clients/briefStore";
 import { appCaller } from "@/lib/app/device";
 import { managerReply, type ManagerAnswer } from "@/lib/app/managerTalk";
 import { resolveActs, workLines } from "@/lib/app/acts";
@@ -56,7 +57,10 @@ export async function POST(request: Request) {
     for (const a of acts) {
       if ((a.kind === "approve" || a.kind === "revise") && a.proof) {
         const p = await decideProof(client.id, a.proof.id, a.kind === "approve" ? "approved" : "revise", a.detail);
-        if (p) decided.push(p);
+        if (p) {
+          decided.push(p);
+          await followProof(client.id, p.id, p.status === "approved" ? "approved" : "revise", a.detail).catch(() => null);
+        }
       }
     }
     const work = workLines(acts);

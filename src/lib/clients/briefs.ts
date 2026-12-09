@@ -49,6 +49,8 @@ export type Brief = {
   photos: string[];
   /** 대표가 담당자에게 남긴 말 */
   memo: string;
+  /** 보낸 시안에 사장님이 "고쳐 주세요"로 남긴 말 (다시 제작 중) */
+  fix: string;
   /** 맡은 담당자 (관리자 이메일) */
   assignee: string;
   createdAt: string;

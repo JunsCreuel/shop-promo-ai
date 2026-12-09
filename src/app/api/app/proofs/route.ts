@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { listBriefs, setBrief } from "@/lib/clients/briefStore";
+import { followProof, listBriefs, setBrief } from "@/lib/clients/briefStore";
 import { BRIEF_ID } from "@/lib/clients/briefs";
 import { z } from "zod";
 import { requireApiUser } from "@/lib/auth/guards";
@@ -48,11 +48,11 @@ export async function POST(request: Request) {
     // 디자인 제목 "딸기 라떼 6,500원 · 가게 이름" 에서 가게 이름은 뺀다 (사장님 앱에서는 늘 자기 가게). 제작 요청이 있으면 그 제목
     const raw = (title || job?.summary?.title || d.title || "").trim();
     const name = raw.endsWith(`· ${client.name}`) ? raw.slice(0, -`· ${client.name}`.length).trim() : raw;
-    const proof = await addProof(id, name || "홍보물 시안", design, slot, img);
+    const proof = await addProof(id, name || "홍보물 시안", design, slot, img, job?.id ?? "");
     const message = await addMessage(id, "promo", `${proof.title} 시안이 준비됐어요. 확인해 주세요.`, false, { proof: proof.id });
     await notifyShop(id, message.text);
     await logWork(id, "send");
-    if (job) await setBrief(id, job.id, "sent").catch(() => null);
+    if (job) await setBrief(id, job.id, "sent", { fix: "" }).catch(() => null);
     return NextResponse.json({ ok: true, proof, message });
   } catch (err) {
     return handleRouteError(err);
@@ -65,6 +65,7 @@ export async function PATCH(request: Request) {
     const { client } = await appCaller(request);
     const proof = await decideProof(client.id, id, "approved");
     if (!proof) throw new HttpError(409, "conflict", "이미 확정한 시안이에요.");
+    await followProof(client.id, proof.id, "approved").catch(() => null);
     const messages = [
       await addMessage(client.id, "owner", `${proof.title} 시안 좋아요.`, false, { proof: proof.id }),
       await addMessage(client.id, "promo", "확정했어요. 받은 홍보물에서 다운로드할 수 있어요.", false, { work: [`확정: ${proof.title}`] }),

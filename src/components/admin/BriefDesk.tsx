@@ -90,6 +90,7 @@ function BriefCard({ row, staff, me, onChange }: { row: BriefRow; staff: string[
         </span>
       </div>
       {row.from && <p className="text-sm text-muted">홍보 달력 제안: {row.from}</p>}
+      {row.fix && row.status === "assigned" && <p className="rounded-btn bg-brand-50 px-3 py-2 text-base font-semibold text-brand-700">사장님 수정 요청: {row.fix}</p>}
       {s && (
         <dl className="grid gap-x-4 gap-y-1 text-base sm:grid-cols-[7rem_1fr]">
           {summaryLines(s).map(([k, v]) => (

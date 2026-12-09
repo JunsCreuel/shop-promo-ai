@@ -19,6 +19,7 @@ function toBrief(id: string, d: FirebaseFirestore.DocumentData): Brief & { clien
     plan: String(d.plan ?? ""),
     photos: Array.isArray(d.photos) ? d.photos.map(String).slice(0, BRIEF_PHOTO_MAX) : [],
     memo: String(d.memo ?? ""),
+    fix: String(d.fix ?? ""),
     assignee: String(d.assignee ?? ""),
     createdAt: String(d.createdAt ?? ""),
     updatedAt: String(d.updatedAt ?? ""),
@@ -71,15 +72,29 @@ export async function addBriefPhoto(b: Brief, assetId: string): Promise<Brief> {
 }
 
 /** 상태 바꾸기 (맡기기 · 전달 · 보냄 · 닫기) */
-export async function setBrief(clientId: string, id: string, status: BriefStatus, extra: { memo?: string; assignee?: string } = {}): Promise<Brief | null> {
+export async function setBrief(clientId: string, id: string, status: BriefStatus, extra: { memo?: string; assignee?: string; fix?: string } = {}): Promise<Brief | null> {
   const b = await getBrief(clientId, id);
   if (!b) return null;
   const at = new Date().toISOString();
-  const row = { status, updatedAt: at, ...(status === "review" ? { submittedAt: at } : {}), ...(extra.memo !== undefined ? { memo: extra.memo.slice(0, 300) } : {}), ...(extra.assignee !== undefined ? { assignee: extra.assignee } : {}) };
+  const row = { status, updatedAt: at, ...(status === "review" ? { submittedAt: at } : {}), ...(extra.memo !== undefined ? { memo: extra.memo.slice(0, 300) } : {}), ...(extra.assignee !== undefined ? { assignee: extra.assignee } : {}), ...(extra.fix !== undefined ? { fix: extra.fix.slice(0, 300) } : {}) };
   await all().doc(id).set(row, { merge: true });
   return { ...b, ...row };
 }
 
+
+/**
+ * 사장님이 보낸 시안에 답했을 때 그 시안의 제작 요청도 따라 움직인다:
+ * 좋아요 = 닫음(끝), 고쳐 주세요 = 같은 담당자에게 다시 "제작 중" + 고칠 말.
+ */
+export async function followProof(clientId: string, proofId: string, status: "approved" | "revise", note = ""): Promise<void> {
+  const proof = await db.collection("clients").doc(clientId).collection("proofs").doc(proofId).get();
+  const briefId = String(proof.get("brief") ?? "");
+  if (!BRIEF_ID.test(briefId)) return;
+  const b = await getBrief(clientId, briefId);
+  if (!b || (b.status !== "sent" && b.status !== "assigned")) return;
+  if (status === "approved") await setBrief(clientId, b.id, "closed");
+  else await setBrief(clientId, b.id, "assigned", { fix: note || "사장님이 고쳐 달라고 했어요." });
+}
 
 /** 관리자: 확인 · 제작할 주문서 (모든 가게, 정리 중 · 닫음 빼고 최근 순) */
 export async function openBriefs(limit = 60): Promise<BriefRow[]> {

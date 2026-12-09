@@ -203,11 +203,11 @@ export async function listProofs(id: string): Promise<AppProof[]> {
 }
 
 /** 시안 한 장을 사장님 앱으로 보낸다 (그림은 가게 저장소에 따로 둠 — 사장님이 디자인 주인이 아니어도 보게) */
-export async function addProof(id: string, title: string, designId: string, slot: number, img: { buf: Buffer; type: string }): Promise<AppProof> {
+export async function addProof(id: string, title: string, designId: string, slot: number, img: { buf: Buffer; type: string }, brief = ""): Promise<AppProof> {
   const ref = proofs(id).doc();
   const ext = img.type === "image/png" ? "png" : img.type === "image/webp" ? "webp" : "jpg";
   await bucket.file(proofFile(id, ref.id, ext)).save(img.buf, { contentType: img.type, resumable: false, metadata: { cacheControl: "private, max-age=31536000" } });
-  const row = { title: title.slice(0, 60), designId, slot, ext, status: "sent", note: "", at: new Date().toISOString(), decidedAt: "" };
+  const row = { title: title.slice(0, 60), designId, slot, ext, status: "sent", note: "", at: new Date().toISOString(), decidedAt: "", ...(brief ? { brief } : {}) };
   await ref.set(row);
   return toProof(ref.id, row);
 }
