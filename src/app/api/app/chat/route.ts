@@ -1,15 +1,14 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
-import { getSessionUser } from "@/lib/auth/session";
 import { HttpError, handleRouteError, readJson } from "@/lib/http";
 import { isAiConfigured } from "@/lib/auto/analyze";
 import { newMeter, withMeter } from "@/lib/auto/costMeter";
 import { recordCost } from "@/lib/admin/usage";
 import { rateLimit } from "@/lib/security/rateLimit";
-import { APP_MSG_MAX, appOpen } from "@/lib/clients/app";
+import { APP_MSG_MAX } from "@/lib/clients/app";
 import { PROOF_ID, type AppProof } from "@/lib/clients/proofs";
 import { addMessage, decideProof, listMessages, listProofs } from "@/lib/clients/store";
-import { appClient } from "@/lib/app/whose";
+import { appCaller } from "@/lib/app/device";
 import { managerReply, type ManagerAnswer } from "@/lib/app/managerTalk";
 import { resolveActs, workLines } from "@/lib/app/acts";
 
@@ -24,12 +23,8 @@ export const maxDuration = 30;
 
 export async function POST(request: Request) {
   try {
-    const user = await getSessionUser();
-    if (!user) throw new HttpError(401, "unauthorized", "로그인이 필요해요.");
-    if (!appOpen(new Date(), user.role)) throw new HttpError(403, "forbidden", "아직 열지 않았어요.");
+    const { user, client } = await appCaller(request);
     const { text, proof } = await readJson(request, z.object({ text: z.string().trim().min(1).max(APP_MSG_MAX), proof: z.string().regex(PROOF_ID).optional() }));
-    const client = await appClient(user);
-    if (!client) throw new HttpError(404, "not_found", "연결된 가게가 없어요.");
     if (user.role !== "manager") {
       const [mine, all] = await Promise.all([rateLimit(`talk:user:${user.uid}`, 100, DAY), rateLimit("understand:global", 3000, DAY)]);
       if (!mine.ok || !all.ok) throw new HttpError(429, "quota_exceeded", "오늘은 대화를 더 할 수 없어요. 내일 다시 말씀해 주세요.");

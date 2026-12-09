@@ -1,14 +1,12 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { requireApiUser } from "@/lib/auth/guards";
-import { getSessionUser } from "@/lib/auth/session";
 import { HttpError, handleRouteError, readJson } from "@/lib/http";
-import { appOpen } from "@/lib/clients/app";
 import { CLIENT_ID } from "@/lib/clients/clients";
 import { PROOF_ID } from "@/lib/clients/proofs";
 import { addMessage, addProof, decideProof, getClient } from "@/lib/clients/store";
 import { getDesign, slotPicture, slotPictures } from "@/lib/designs/designs";
-import { appClient } from "@/lib/app/whose";
+import { appCaller } from "@/lib/app/device";
 
 /**
  * 사장님 앱 시안 확인.
@@ -50,12 +48,8 @@ export async function POST(request: Request) {
 
 export async function PATCH(request: Request) {
   try {
-    const user = await getSessionUser();
-    if (!user) throw new HttpError(401, "unauthorized", "로그인이 필요해요.");
-    if (!appOpen(new Date(), user.role)) throw new HttpError(403, "forbidden", "아직 열지 않았어요.");
     const { id } = await readJson(request, z.object({ id: z.string().regex(PROOF_ID) }));
-    const client = await appClient(user);
-    if (!client) throw new HttpError(404, "not_found", "연결된 가게가 없어요.");
+    const { client } = await appCaller(request);
     const proof = await decideProof(client.id, id, "approved");
     if (!proof) throw new HttpError(409, "conflict", "이미 확정한 시안이에요.");
     const messages = [

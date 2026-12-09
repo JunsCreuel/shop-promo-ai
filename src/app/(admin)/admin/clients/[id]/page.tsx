@@ -6,6 +6,7 @@ import { ClientForm } from "@/components/admin/ClientForm";
 import { ClientActions } from "@/components/admin/ClientActions";
 import { clientDesigns, getClient, getPlan, listMessages, listProofs } from "@/lib/clients/store";
 import { ClientProofs } from "@/components/admin/ClientProofs";
+import { deviceCount } from "@/lib/app/device";
 import { monthKey } from "@/lib/clients/plan";
 import { ClientInvite } from "@/components/admin/ClientInvite";
 import { ClientTalk } from "@/components/admin/ClientTalk";
@@ -19,7 +20,7 @@ export default async function ClientPage({ params }: { params: Promise<{ id: str
   const { id } = await params;
   const client = await getClient(id);
   if (!client) notFound();
-  const [designs, messages, plan, proofs] = await Promise.all([clientDesigns(id).catch(() => []), listMessages(id).catch(() => []), getPlan(id, monthKey(new Date())).catch(() => null), listProofs(id).catch(() => [])]);
+  const [designs, messages, plan, proofs, devices] = await Promise.all([clientDesigns(id).catch(() => []), listMessages(id).catch(() => []), getPlan(id, monthKey(new Date())).catch(() => null), listProofs(id).catch(() => []), deviceCount(id).catch(() => 0)]);
   const initial = { name: client.name, industry: client.industry, area: client.area, phone: client.phone, address: client.address, menu: client.menu, colors: client.colors, tone: client.tone, note: client.note };
   return (
     <div className="space-y-8">
@@ -27,7 +28,7 @@ export default async function ClientPage({ params }: { params: Promise<{ id: str
       <ClientActions id={client.id} name={client.name} />
       <section className="space-y-3">
         <h2 className="text-xl font-bold">사장님 앱</h2>
-        <ClientInvite id={client.id} linked={Boolean(client.ownerUid)} code={client.invite} />
+        <ClientInvite id={client.id} linked={Boolean(client.ownerUid)} code={client.invite} devices={devices} />
       </section>
       <section className="space-y-3">
         <h2 className="text-xl font-bold">이번 달 홍보 달력</h2>

@@ -97,6 +97,10 @@ test.describe("로그인 없이", () => {
     ["GET", "/api/admin/ratings"],
     ["POST", "/api/admin/ratings"],
     ["POST", "/api/funnel"],
+    ["GET", "/api/app/home"],
+    ["POST", "/api/app/chat"],
+    ["POST", "/api/app/device"],
+    ["PATCH", "/api/app/proofs"],
   ];
   for (const [method, path] of apis) {
     test(`API ${method} ${path} → 로그인 필요로 막힘`, async ({ request }) => {

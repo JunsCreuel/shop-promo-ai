@@ -1,15 +1,13 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
-import { getSessionUser } from "@/lib/auth/session";
 import { HttpError, handleRouteError, readJson } from "@/lib/http";
 import { isAiConfigured } from "@/lib/auto/analyze";
 import { newMeter, withMeter } from "@/lib/auto/costMeter";
 import { recordCost } from "@/lib/admin/usage";
 import { rateLimit } from "@/lib/security/rateLimit";
-import { appOpen } from "@/lib/clients/app";
 import { PLAN_ID, monthKey } from "@/lib/clients/plan";
 import { addMessage, getPlan, listMessages, savePlan, setPlanStatus } from "@/lib/clients/store";
-import { appClient } from "@/lib/app/whose";
+import { appCaller } from "@/lib/app/device";
 import { makePlan } from "@/lib/app/planMaker";
 
 /**
@@ -20,19 +18,11 @@ import { makePlan } from "@/lib/app/planMaker";
 const DAY = 24 * 60 * 60;
 export const maxDuration = 30;
 
-async function who() {
-  const user = await getSessionUser();
-  if (!user) throw new HttpError(401, "unauthorized", "로그인이 필요해요.");
-  if (!appOpen(new Date(), user.role)) throw new HttpError(403, "forbidden", "아직 열지 않았어요.");
-  const client = await appClient(user);
-  if (!client) throw new HttpError(404, "not_found", "연결된 가게가 없어요.");
-  return { user, client };
-}
 
 export async function POST(request: Request) {
   try {
     await readJson(request, z.object({}));
-    const { user, client } = await who();
+    const { user, client } = await appCaller(request);
     const month = monthKey(new Date());
     const have = await getPlan(client.id, month);
     if (have?.items.length) return NextResponse.json({ ok: true, plan: have });
@@ -58,7 +48,7 @@ export async function POST(request: Request) {
 export async function PATCH(request: Request) {
   try {
     const { id, status } = await readJson(request, z.object({ id: z.string().regex(PLAN_ID), status: z.enum(["approved", "skipped", "suggested"]) }));
-    const { client } = await who();
+    const { client } = await appCaller(request);
     const item = await setPlanStatus(client.id, monthKey(new Date()), id, status);
     if (!item) throw new HttpError(404, "not_found", "제안을 찾을 수 없어요.");
     const messages =

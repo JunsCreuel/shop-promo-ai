@@ -1,0 +1,26 @@
+import type { AppMessage, AppProof, Home, Plan } from "./types";
+
+/** 화면 미리 보기용 (EXPO_PUBLIC_DEMO=1). 서버 없이 화면 짜임만 본다 — 실제 앱에서는 쓰지 않음 */
+const at = (h: number) => new Date(Date.now() - h * 3600_000).toISOString();
+export const demoProofs: AppProof[] = [{ id: "demoProof1", title: "딸기 라떼 신메뉴 출시 포스터", status: "sent", note: "", at: at(1), decidedAt: "" }];
+export const demoPlan: Plan = {
+  month: "2026-12",
+  at: at(5),
+  items: [
+    { id: "p0", when: "12월 10일", kind: "포스터", title: "딸기 라떼 신메뉴 출시 포스터", why: "출시 전에 매장 앞에 걸어 미리 알려요.", status: "approved" },
+    { id: "p1", when: "12월 15일", kind: "인스타 게시물", title: "딸기 라떼 출시 소식", why: "출시일 당일에 올리면 메뉴를 바로 확인할 수 있어요.", status: "suggested" },
+    { id: "p2", when: "12월 24일", kind: "네이버 플레이스 소식", title: "연말 영업시간 안내", why: "연말에 영업시간을 찾는 손님이 많아요.", status: "suggested" },
+  ],
+};
+export const demoMessages: AppMessage[] = [
+  { id: "m1", who: "promo", text: "시험카페 사장님, 반가워요. 홍보물 부탁 · 시안 확인 · 가게 정보 변경을 이 대화에서 편하게 말씀해 주세요.", at: at(6), ask: false },
+  { id: "m2", who: "owner", text: "이번주에 딸기라떼 신메뉴 포스터 하나 해주이소", at: at(5), ask: false },
+  { id: "m3", who: "promo", text: "딸기 라떼 신메뉴 포스터를 남색과 크림 배색으로 준비할게요. 시안이 준비되면 이 대화에서 확인을 요청드릴게요.", at: at(5), ask: true },
+  { id: "m4", who: "promo", text: "딸기 라떼 신메뉴 출시 포스터 시안이 준비됐어요. 확인해 주세요.", at: at(1), ask: false, proof: "demoProof1" },
+];
+export const demoHome: Home = {
+  shop: { name: "시험카페", lines: [["가게 이름", "시험카페"], ["업종", "카페·디저트·베이커리"], ["지역", "부산 해운대"], ["메뉴 · 가격", "아메리카노 4,000원\n딸기 라떼 6,500원"]] },
+  messages: demoMessages,
+  plan: demoPlan,
+  proofs: demoProofs,
+};
