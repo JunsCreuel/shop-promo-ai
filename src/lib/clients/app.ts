@@ -19,6 +19,7 @@ export const regOpen = (now: Date) => now.getTime() >= Date.parse(`${REG_FROM}T0
 export const WEB_REG_ANNOUNCED = "";
 export const WEB_REG_FROM = "";
 export const webRegOpen = (now: Date, role?: string) => role === "manager" || (Boolean(WEB_REG_FROM) && now.getTime() >= Date.parse(`${WEB_REG_FROM}T00:00:00+09:00`));
+export const WEB_REG_KEEP = "탈퇴할 때까지 (관리 서비스 계약을 맺은 뒤에는 계약이 끝난 날부터 1년)";
 export const WEB_REG_ITEMS = "가게 이름, 업종, 지역, 전화번호 · 메뉴 · 가격 · 대표 색(선택), 가게 사진 · 로고(선택)";
 export const REG_ITEMS = "가게 이름, 업종, 지역, 전화번호(선택), 메뉴·가격(선택)";
 /** 사장님이 앱에서 보낸 사진 (대화 · 홍보물 만들어 보기). 가게 등록과 같은 공고 · 시행일 (그 전에는 서버가 받지 않음) */

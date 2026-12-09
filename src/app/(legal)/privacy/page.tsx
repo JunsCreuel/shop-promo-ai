@@ -5,7 +5,7 @@ import { CONSENT_VERSIONS, LEGAL_ANNOUNCED } from "@/lib/security/consents";
 import { TASTE_FROM } from "@/lib/taste/tastes";
 import { TALK_FROM } from "@/components/studio/made";
 import { LEAD_ANNOUNCED, LEAD_FROM, LEAD_ITEMS, LEAD_KEEP } from "@/lib/leads/leads";
-import { APP_ANNOUNCED, APP_FROM, APP_ITEMS, APP_KEEP, PHOTO_ITEMS, REG_ANNOUNCED, REG_FROM, REG_ITEMS, REG_KEEP } from "@/lib/clients/app";
+import { APP_ANNOUNCED, APP_FROM, APP_ITEMS, APP_KEEP, PHOTO_ITEMS, REG_ANNOUNCED, REG_FROM, REG_ITEMS, REG_KEEP, WEB_REG_ANNOUNCED, WEB_REG_FROM, WEB_REG_ITEMS, WEB_REG_KEEP } from "@/lib/clients/app";
 import { PUSH_ANNOUNCED, PUSH_FROM, PUSH_ITEMS, PUSH_KEEP } from "@/lib/app/pushText";
 import { Info, LegalTitle, List, Section, Table, Toc, koDate } from "../_components/Legal";
 
@@ -116,6 +116,8 @@ export default function PrivacyPage() {
             [`사장님 앱 가게 등록 (${koDate(REG_FROM)}부터)`, REG_ITEMS, "앱에서 가게를 등록할 때 (가게 이름 · 업종 필수)", "사장님 앱 가게 등록 화면"],
             [`사장님 앱 사진 (${koDate(REG_FROM)}부터)`, PHOTO_ITEMS, "선택 (사진을 보낼 때)", "사장님 앱 대화 · 홍보물 만들어 보기"],
             [`사장님 앱 알림 (${koDate(PUSH_FROM)}부터)`, PUSH_ITEMS, "선택 (휴대폰에서 알림을 허용할 때)", "사장님 앱이 자동 생성"],
+            // 사이트 가게 등록: 공고 날짜(WEB_REG_ANNOUNCED)를 넣으면 나타남
+            ...(WEB_REG_ANNOUNCED ? [[`사이트 가게 등록 (${koDate(WEB_REG_FROM)}부터)`, WEB_REG_ITEMS, "사이트에서 가게를 등록할 때 (가게 이름 · 업종 · 지역 필수)", "사이트 가게 등록 · 내 가게 화면"]] : []),
           ]}
         />
         <List
@@ -151,6 +153,7 @@ export default function PrivacyPage() {
             ["관리 서비스 이용 (가게 정보 · 사장님 앱 대화 · 요청 기록)", APP_KEEP, "계약 이행"],
             ["사장님 앱에서 직접 등록한 가게 (가게 정보 · 대화 · 보낸 사진 · 홍보물 주문 기록)", REG_KEEP, "계약 이행"],
             ["사장님 앱 알림 주소", PUSH_KEEP, "이용자 동의(알림 허용)"],
+            ...(WEB_REG_ANNOUNCED ? [["사이트에서 등록한 가게 (가게 정보 · 올린 사진 · 로고)", WEB_REG_KEEP, "회원 동의 · 계약 이행"]] : []),
             ["내 디자인 (주문 내용·올린 사진·결과물, 카드뉴스·블로그 대화 기록)", "무료 체험 7일 / 그 밖에는 탈퇴하거나 회원이 지울 때까지", "계약 이행"],
             ["작성 중 주문서, 카드뉴스·블로그 대화 (회원 기기의 브라우저 보관함)", "7일", "서비스 편의"],
             ["부정 이용 방지 기록 (되돌릴 수 없게 바꾼 접속 주소)", "30일", "부정 이용 방지"],
@@ -352,6 +355,7 @@ export default function PrivacyPage() {
         <Table
           head={["시행일", "변경 내용"]}
           rows={[
+            ...(WEB_REG_ANNOUNCED ? [[koDate(WEB_REG_FROM), `사이트 가게 등록(가게 정보 · 사진 · 로고) 항목·목적·보유 기간 추가 (${koDate(WEB_REG_ANNOUNCED)} 공고)`]] : []),
             [koDate(REG_FROM), `사장님 앱 가게 등록 · 보낸 사진 항목·목적·보유 기간 추가, 사장님 앱 알림 목적에 홍보 날짜 알림 추가 (${koDate(REG_ANNOUNCED)} 공고)`],
             [koDate(PUSH_FROM), `사장님 앱 알림 주소 항목·목적·보유 기간 추가, 처리 위탁·국외 이전에 Expo 추가 (${koDate(PUSH_ANNOUNCED)} 공고)`],
             [koDate(APP_FROM), `관리 서비스 이용(사장님 앱 대화 · 가게 정보) 항목·목적·보유 기간 추가 (${koDate(APP_ANNOUNCED)} 공고)`],
