@@ -4,7 +4,7 @@
  * 답변은 지금 실제로 되는 것만 쓴다 (요금·크레딧 숫자는 lib/credits/plans.ts 와 같게, 고칠 때 같이).
  * 손님 화면이라 "AI" 라는 말은 쓰지 않는다 (CLAUDE.md).
  */
-import { SUB_EXTRAS, SUB_PLANS, SUBS_SHOWN, FIRST_PRICE, SHOWN_PRICE_ITEMS, fmtWon, planCard } from "@/lib/credits/plans";
+import { SUB_EXTRAS, SUB_PLANS, SUBS_SHOWN, fmtWon, planCard } from "@/lib/credits/plans";
 
 export type HelpSection = { title: string; body?: string[]; steps?: string[] };
 export type HelpArticle = { slug: string; cat: HelpCategoryId; q: string; updated: string; lead: string; sections: HelpSection[] };
@@ -21,7 +21,6 @@ export type HelpCategoryId = (typeof HELP_CATEGORIES)[number]["id"];
 /** 답변 문구를 모두 다시 쓴 날 (대표 "전부 적용" — 문구 45개, 세는 말은 건 · 회 · 종) */
 const U = "2026.12.04";
 const FREE = planCard("free");
-const PRICE_LINE = SHOWN_PRICE_ITEMS.map((p) => `${p.name} ${fmtWon(p.price)}원`).join(" · ");
 
 export const HELP_ARTICLES: HelpArticle[] = [
   {
@@ -31,7 +30,7 @@ export const HELP_ARTICLES: HelpArticle[] = [
     updated: U,
     lead: "매장 정보와 홍보 내용을 입력하면 홍보물 시안을 제작해 드려요. 가격과 전화번호는 입력한 그대로 반영돼요.",
     sections: [
-      { title: "제작 품목", body: ["포스터, 전단지, 웹 광고배너, 인스타 피드(1:1·4:5), 메뉴판, 쿠폰", "블로그 사진과 카드뉴스는 준비 중이에요."] },
+      { title: "제작 품목", body: ["포스터, 전단지, 웹 광고배너, 인스타 피드(1:1·4:5)", "블로그 사진과 카드뉴스는 준비 중이에요."] },
       { title: "제작 과정", steps: ["품목과 홍보 내용 입력", "시안 2종 확인 (2종 추가 가능)", "선택한 시안 다운로드"] },
     ],
   },
@@ -96,7 +95,6 @@ export const HELP_ARTICLES: HelpArticle[] = [
           "문구 수정 · 디테일 수정 · 시안 재생성: 각 1회",
           "수정 요청 (전단지): 1회",
           "사진 편집(배경 지우기 · 선명하게 · 스튜디오 사진으로): 각 1회",
-          "메뉴판 (음식점·카페, 시안 2종) · 쿠폰 (같은 쿠폰은 처음 다운로드 때 한 번만): 1회",
           "인쇄용 고화질: 1회 사용 시 같은 디자인으로 3번까지 다운로드",
           "직접 편집·다운로드: 차감되지 않음",
         ],
@@ -112,7 +110,6 @@ export const HELP_ARTICLES: HelpArticle[] = [
     lead: "가입 시 홍보물 1건(시안 2종, 전단지는 4종)을 무료로 제작할 수 있어요.",
     sections: [
       { title: "무료 체험 범위", steps: ["제작 품목: 포스터 · 전단지 · 인스타 피드 · 웹 광고배너 중 1건", "다운로드: 워터마크 포함 파일", `보관: ${FREE.keep}`] },
-      { title: "추가 제작", body: [`건별 결제로 이용할 수 있어요: ${PRICE_LINE} (첫 구매 ${fmtWon(FIRST_PRICE)}원)`] },
     ],
   },
   {
@@ -122,10 +119,8 @@ export const HELP_ARTICLES: HelpArticle[] = [
     updated: U,
     lead: "결제 기능은 준비 중이에요.",
     sections: [
-      { title: "홍보물", body: [`월 정기 결제가 아닌 건별 결제예요: ${PRICE_LINE} (첫 구매 ${fmtWon(FIRST_PRICE)}원)`] },
       // 구독은 열 때까지 숨김 (2026-11-25 사용자 "이벤트 세트랑 구독 숨기고")
       ...(SUBS_SHOWN ? [{ title: "매주 올리는 홍보물", body: [`인스타 피드·블로그를 꾸준히 올리면 월 구독이 좋아요: ${SUB_PLANS.map((p) => `${p.name} 월 ${fmtWon(p.price)}원 (${p.lines.slice(0, 2).join(" · ")})`).join(" / ")}. 넘게 쓰면 ${SUB_EXTRAS.map((x) => `${x.label} ${fmtWon(x.price)}원`).join(" · ")}.`] }] : []),
-      { title: "결제 시작 후", body: ["요금제 화면에서 결제할 수 있어요."] },
     ],
   },
   {

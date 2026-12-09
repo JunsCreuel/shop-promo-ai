@@ -13,7 +13,7 @@ import { useInView, useReducedMotion } from "./story/motion";
 
 const LINES = ["오후 세시 카페", "크리스마스 케이크 예약", "12월 20일까지 · 38,000원"];
 const POSTER = { src: "/create/situations/cafe-order.webp", w: 394, h: 525, alt: "오후 세시 카페 크리스마스 케이크 예약 38,000원 포스터" };
-/** 한 칸 0.5초 × 8칸 = 4초: 0 빈 상자 · 1~3 글 한 줄씩 · 4~7 포스터 */
+/** 한 칸 0.5초 × 8칸 = 4초: 0 빈 상자 · 1~3 글 한 줄씩 · 4~7 포스터 (글이 들어가는 동안 포스터는 흐리게 남겨 빈 판이 깜빡이지 않게) */
 const TICK_MS = 500;
 const TICKS = 8;
 const POSTER_AT = LINES.length + 1;
@@ -46,7 +46,7 @@ export function BeforeAfter({ className = "" }: { className?: string }) {
       <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" className="mx-auto rotate-90 text-muted md:rotate-0" aria-hidden>
         <path d="M5 12h14M13 6l6 6-6 6" />
       </svg>
-      <div className={`mx-auto w-[70%] max-w-[300px] transition-[opacity,transform] duration-300 ease-out ${shown(POSTER_AT) ? "translate-y-0 opacity-100" : "translate-y-2 opacity-0"}`}>
+      <div className={`mx-auto w-[70%] max-w-[300px] transition-[opacity,transform] duration-300 ease-out ${shown(POSTER_AT) ? "translate-y-0 opacity-100" : "translate-y-2 opacity-25"}`}>
         <PrintObject out={POSTER} />
       </div>
     </div>
