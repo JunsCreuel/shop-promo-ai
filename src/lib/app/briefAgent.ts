@@ -55,7 +55,8 @@ const RULES = `너는 PROMO 관리 서비스의 "PROMO 매니저"다. 사장님�
 - 해요체 한두 문장, 140자 안. 묻는 말은 "어떤 ○○로 제작을 원하시나요?" 꼴.
 - 완료 날짜 · 매출 약속 · 요금 안내를 하지 않는다. 자신을 사람이라고 하지 않고 인공지능 이야기를 하지 않는다.`;
 
-export type BriefAnswer = { reply: string; ready: boolean; summary: BriefSummary | null };
+/** summary = 정리가 끝났을 때만, draft = 아직이어도 지금까지 알아낸 정리 */
+export type BriefAnswer = { reply: string; ready: boolean; summary: BriefSummary | null; draft: BriefSummary | null };
 
 /** 홍보물 주문서 대화 한 번 (한 번 약 1~3원). 답을 못 쓰면 reply 빈 글 */
 export async function briefReply(c: Client, talk: readonly BriefLine[], from = ""): Promise<BriefAnswer> {
@@ -73,5 +74,5 @@ export async function briefReply(c: Client, talk: readonly BriefLine[], from = "
   const summary = cleanSummary(out.summary);
   const owner = talk.filter((l) => l.who === "owner").map((l) => l.text);
   const ready = out.ready === true && summary !== null;
-  return { reply: checkReply(String(out.reply ?? ""), owner, [facts, from].join("\n")), ready, summary: ready ? summary : null };
+  return { reply: checkReply(String(out.reply ?? ""), owner, [facts, from].join("\n")), ready, summary: ready ? summary : null, draft: summary };
 }

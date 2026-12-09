@@ -12,6 +12,7 @@ const FILTERS: Array<[string, string]> = [
   ["mine", "내게 온 제작"],
   ["assigned", "제작 중 전체"],
   ["sent", "시안 보냄"],
+  ["talking", "정리 중"],
 ];
 const when = (iso: string) => (iso ? new Date(iso).toLocaleString("ko-KR", { month: "numeric", day: "numeric", hour: "2-digit", minute: "2-digit" }) : "");
 
@@ -69,7 +70,9 @@ function BriefCard({ row, staff, me, onChange }: { row: BriefRow; staff: string[
     const ok = await fetch("/api/clients/pick", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ id: row.clientId }) }).then((r) => r.ok).catch(() => false);
     if (!ok) return setBusy(false);
     // 정리본을 만들기 대화의 첫 부탁으로 건넨다 (같은 탭 화면 이동 동안만, arrows.ts)
-    if (s) passOn("promo", briefOrder(s, row.memo), row.photos.map((ph) => assetUrl(row.clientId, ph)));
+    // 정리본이 없으면(맡기기 전에 넘긴 주문서) 사장님 말을 그대로
+    const said = row.talk.filter((l) => l.who === "owner" && l.text !== "사진을 보냈어요.").map((l) => l.text).join(" / ");
+    if (s || said) passOn("promo", s ? briefOrder(s, row.memo) : said, row.photos.map((ph) => assetUrl(row.clientId, ph)));
     router.push("/create");
   }
   async function copy() {
@@ -166,6 +169,17 @@ function BriefCard({ row, staff, me, onChange }: { row: BriefRow; staff: string[
           </button>
           <button type="button" disabled={busy} onClick={() => act("reopen")} className="press h-11 rounded-btn border border-line px-4 text-sm font-semibold hover:border-ink">
             대표 확인으로 되돌리기
+          </button>
+        </div>
+      )}
+      {row.status === "talking" && (
+        <div className="flex flex-wrap items-center gap-2 border-t border-line-soft pt-3">
+          <span className="text-sm text-muted">사장님이 맡기기 전 · 마지막 말 {when(row.updatedAt)}</span>
+          <button type="button" disabled={busy} onClick={() => act("reopen")} className="press h-11 rounded-btn border border-line px-4 text-sm font-semibold hover:border-ink">
+            대표 확인으로 넘기기
+          </button>
+          <button type="button" disabled={busy} onClick={() => act("close")} className="press h-11 rounded-btn border border-line px-4 text-sm font-semibold hover:border-ink">
+            닫기
           </button>
         </div>
       )}

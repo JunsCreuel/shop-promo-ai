@@ -1,7 +1,7 @@
 import "server-only";
 import { db } from "@/lib/firebase/admin";
 import { CLIENT_ID } from "./clients";
-import { BRIEF_ID, BRIEF_PHOTO_MAX, BRIEF_STATUSES, BRIEF_TALK_MAX, BRIEF_TEXT_MAX, cleanSummary, type Brief, type BriefLine, type BriefRow, type BriefStatus, type BriefSummary } from "./briefs";
+import { BRIEF_ID, BRIEF_PHOTO_MAX, BRIEF_STATUSES, BRIEF_TALK_MAX, BRIEF_TEXT_MAX, cleanSummary, talkingShown, type Brief, type BriefLine, type BriefRow, type BriefStatus, type BriefSummary } from "./briefs";
 
 /** 주문서는 맨 위 컬렉션 appBriefs (clientId 칸) — 모든 가게 것을 상태로 한 번에 찾으려고. 가게를 지우면 같이 지움 */
 export const BRIEFS = "appBriefs";
@@ -96,18 +96,26 @@ export async function followProof(clientId: string, proofId: string, status: "ap
   else await setBrief(clientId, b.id, "assigned", { fix: note || "사장님이 고쳐 달라고 했어요." });
 }
 
-/** 관리자: 확인 · 제작할 주문서 (모든 가게, 정리 중 · 닫음 빼고 최근 순) */
-export async function openBriefs(limit = 60): Promise<BriefRow[]> {
-  const snap = await all().where("status", "in", ["review", "assigned", "sent"]).limit(limit).get();
+/** 관리자: 확인 · 제작할 주문서 (모든 가게, 닫음 빼고 최근 순) + 맡기기 전에 멈춘 정리 중 주문서 */
+export async function openBriefs(): Promise<BriefRow[]> {
+  const [open, talking] = await Promise.all([all().where("status", "in", ["review", "assigned", "sent"]).limit(400).get(), all().where("status", "==", "talking").limit(200).get()]);
+  const briefs = [...open.docs, ...talking.docs].map((d) => toBrief(d.id, d.data())).filter((b) => CLIENT_ID.test(b.clientId) && (b.status !== "talking" || talkingShown(b)));
+  const ids = [...new Set(briefs.map((b) => b.clientId))];
   const names = new Map<string, string>();
-  const rows: BriefRow[] = [];
-  for (const d of snap.docs) {
-    const b = toBrief(d.id, d.data());
-    if (!CLIENT_ID.test(b.clientId)) continue;
-    if (!names.has(b.clientId)) names.set(b.clientId, String((await db.collection("clients").doc(b.clientId).get()).get("name") ?? ""));
-    rows.push({ ...b, clientName: names.get(b.clientId) ?? "" });
-  }
-  return rows.sort((a, b) => (b.submittedAt || b.createdAt).localeCompare(a.submittedAt || a.createdAt));
+  if (ids.length) for (const snap of await db.getAll(...ids.map((id) => db.collection("clients").doc(id)))) names.set(snap.id, String(snap.get("name") ?? ""));
+  return briefs
+    .map((b) => ({ ...b, clientName: names.get(b.clientId) ?? "" }))
+    .sort((a, b) => (b.submittedAt || b.updatedAt || b.createdAt).localeCompare(a.submittedAt || a.updatedAt || a.createdAt));
+}
+
+/**
+ * 대화창에서 한 제작 부탁도 주문서로 남긴다 (예전엔 말풍선만 남아 제작 요청 목록에 안 잡혔음).
+ * 사흘 안의 정리 중 주문서가 있으면 거기에 이어 적고, 없으면 새로. 사장님이 "홍보물 만들어 보기"를 열면 이 주문서에서 이어 간다.
+ */
+export async function briefFromChat(clientId: string, opener: string, owner: string, reply: string): Promise<Brief> {
+  const recent = (await listBriefs(clientId, 5)).find((b) => b.status === "talking" && Date.now() - Date.parse(b.updatedAt) < 3 * 86_400_000);
+  const b = recent ?? (await startBrief(clientId, opener, "대화에서 한 부탁"));
+  return addBriefTurn(clientId, b, owner, reply, b.summary);
 }
 
 /** 관리자 메뉴 숫자: 대표 확인 대기 전부 + 나에게 온 제작 */

@@ -5,7 +5,7 @@ import { isAiConfigured } from "@/lib/auto/analyze";
 import { newMeter, withMeter } from "@/lib/auto/costMeter";
 import { recordCost } from "@/lib/admin/usage";
 import { rateLimit } from "@/lib/security/rateLimit";
-import { BRIEF_ID, BRIEF_TEXT_MAX } from "@/lib/clients/briefs";
+import { BRIEF_ID, BRIEF_OPENER, BRIEF_TEXT_MAX, nextSummary } from "@/lib/clients/briefs";
 import { addBriefTurn, getBrief, listBriefs, setBrief, startBrief } from "@/lib/clients/briefStore";
 import { PLAN_ID, monthKey } from "@/lib/clients/plan";
 import { addMessage, getPlan, logWork, setPlanStatus } from "@/lib/clients/store";
@@ -19,7 +19,6 @@ import { briefReply } from "@/lib/app/briefAgent";
  * PATCH { id, action } = submit 이대로 맡기기 (대표 확인 대기) · cancel 그만두기
  */
 const DAY = 24 * 60 * 60;
-const OPEN = "어떤 홍보물로 제작을 원하시나요? 알리고 싶은 메뉴나 행사를 편하게 말씀해 주세요.";
 const FALLBACK = "말씀 잘 받았어요. 조금 더 자세히 말씀해 주시겠어요?";
 export const maxDuration = 30;
 
@@ -35,7 +34,7 @@ export async function POST(request: Request) {
       return NextResponse.json({ ok: true, brief });
     }
     const recent = (await listBriefs(client.id, 5)).find((b) => b.status === "talking" && Date.now() - Date.parse(b.updatedAt) < 3 * DAY * 1000);
-    return NextResponse.json({ ok: true, brief: recent ?? (await startBrief(client.id, OPEN)) });
+    return NextResponse.json({ ok: true, brief: recent ?? (await startBrief(client.id, BRIEF_OPENER)) });
   } catch (err) {
     return handleRouteError(err);
   }
@@ -60,7 +59,7 @@ export async function PUT(request: Request) {
       try {
         const a = await withMeter(meter, () => briefReply(client, talk, brief.from));
         reply = a.reply;
-        summary = a.summary;
+        summary = nextSummary(brief.summary, a.summary, a.draft);
         await recordCost(user, "talk", meter, "ok");
       } catch (e) {
         console.warn("[app-brief] 답 실패", e instanceof Error ? e.constructor.name : "error");

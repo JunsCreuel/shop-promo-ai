@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { type ScrollViewInstance, type TextInputInstance, Alert, Image, KeyboardAvoidingView, Linking, Platform, Pressable, RefreshControl, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
+import { type ScrollViewInstance, type TextInputInstance, Alert, AppState, Image, KeyboardAvoidingView, Linking, Platform, Pressable, RefreshControl, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { api, BASE, DEMO, proofUrl, saveToken } from "./api";
 import { demoHome } from "./demo";
@@ -100,6 +100,20 @@ export function OwnerHome({ token, onUnlinked }: { token: string; onUnlinked: ()
     });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+  // 알림이 없어도 새 답 · 새 시안이 보이게: 앱으로 돌아올 때 새로 받고, 대화 탭을 보는 동안은 30초마다
+  useEffect(() => {
+    const back = AppState.addEventListener("change", (s) => {
+      if (s === "active") void load();
+    });
+    const every = tab === "talk" ? setInterval(() => {
+      if (AppState.currentState === "active") void load();
+    }, 30_000) : null;
+    return () => {
+      back.remove();
+      if (every) clearInterval(every);
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [tab]);
 
   const patch = (f: (h: Home) => Home) => setHome((h) => (h ? f(h) : h));
   const mergeProofs = (rows: AppProof[]) => patch((h) => ({ ...h, proofs: h.proofs.map((p) => rows.find((r) => r.id === p.id) ?? p) }));

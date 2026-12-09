@@ -14,6 +14,8 @@ export const BRIEF_STATE: Record<BriefStatus, string> = {
 };
 export const BRIEF_ID = /^[A-Za-z0-9_-]{6,40}$/;
 export const BRIEF_TALK_MAX = 30;
+/** "홍보물 만들어 보기" 첫 말 (0원) */
+export const BRIEF_OPENER = "어떤 홍보물로 제작을 원하시나요? 알리고 싶은 메뉴나 행사를 편하게 말씀해 주세요.";
 /** 주문서 하나에 붙이는 사진 */
 export const BRIEF_PHOTO_MAX = 10;
 export const BRIEF_TEXT_MAX = 500;
@@ -78,6 +80,16 @@ export function cleanSummary(raw: unknown): BriefSummary | null {
   return s.kind && s.title ? s : null;
 }
 
+/**
+ * 대화 한 번 뒤의 정리본. 이미 정리본이 있었는데 이번 답이 "아직"이면 지우지 않는다
+ * (지우면 "이대로 맡기기"가 사라짐) — 이번에 알아낸 정리가 있으면 그것, 없으면 예전 것.
+ * 정리본이 없던 주문서는 정리가 끝났을 때만 생긴다.
+ */
+export function nextSummary(prev: BriefSummary | null, ready: BriefSummary | null, draft: BriefSummary | null): BriefSummary | null {
+  if (ready) return ready;
+  return prev ? draft ?? prev : null;
+}
+
 /** 정리본 → 화면 · 담당자 메모에 쓰는 줄 */
 export function summaryLines(s: BriefSummary): Array<[string, string]> {
   return (
@@ -111,4 +123,12 @@ export function briefOrder(s: BriefSummary, memo = ""): string {
 /** 대화 전체 → 글 (대표 · 담당자가 읽는 원본) */
 export function talkText(talk: readonly BriefLine[]): string {
   return talk.map((l) => `${l.who === "owner" ? "사장님" : "PROMO 매니저"}: ${l.text}`).join("\n");
+}
+
+/** 정리 중 주문서를 관리자 목록에 보이는 기간 — 사장님이 맡기기 전에 멈춘 것도 담당자가 보고 먼저 연락할 수 있게 */
+export const TALKING_SHOWN_DAYS = 14;
+
+/** 관리자 목록에 넣을 정리 중 주문서: 사장님이 한 번이라도 말했고 최근 것 */
+export function talkingShown(b: Pick<Brief, "status" | "talk" | "updatedAt">, now = Date.now()): boolean {
+  return b.status === "talking" && b.talk.some((l) => l.who === "owner") && now - Date.parse(b.updatedAt || "0") < TALKING_SHOWN_DAYS * 86_400_000;
 }
