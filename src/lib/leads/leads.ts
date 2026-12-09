@@ -3,7 +3,7 @@
  * 신청서는 개인정보처리방침에 항목을 더해 공고한 뒤 LEAD_FROM 부터 받는다 (그 전에는 "준비 중").
  */
 export const LEAD_ANNOUNCED = "2026-12-08";
-export const LEAD_FROM = "2026-12-15";
+export const LEAD_FROM = "2026-12-09";
 
 export const leadOpen = (now: Date, role?: string) => role === "manager" || now.getTime() >= Date.parse(`${LEAD_FROM}T00:00:00+09:00`);
 
