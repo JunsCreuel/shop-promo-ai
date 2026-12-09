@@ -4,6 +4,7 @@ import { requireManager } from "@/lib/auth/guards";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { ButtonLink } from "@/components/ui";
 import { getWork, listClients } from "@/lib/clients/store";
+import { waitsForStaff } from "@/lib/clients/clients";
 import { monthKey } from "@/lib/clients/plan";
 import { cleanWork, hoursText, workSummary, type WorkSummary } from "@/lib/clients/workLog";
 import { INDUSTRY_TILES } from "@/components/auto-banner/brief";
@@ -43,6 +44,7 @@ export default async function ClientsPage() {
                 <p className="text-lg font-bold">
                   {c.name}
                   {c.source === "app" && <span className="ml-2 align-middle text-sm font-semibold text-brand-700">앱 가입</span>}
+                  {waitsForStaff(c) && <span className="ml-2 inline-flex h-6 items-center rounded-full bg-brand-700 px-2 align-middle text-xs font-bold text-white">새 말</span>}
                 </p>
                 <p className="mt-1 text-sm text-muted">{[industryLabel(c.industry), c.area].filter(Boolean).join(" · ")}</p>
                 {(sums.get(c.id)?.staff ?? 0) + (sums.get(c.id)?.promo ?? 0) > 0 && <p className="mt-1 text-sm font-semibold text-brand-700">이번 달 PROMO 비율 {sums.get(c.id)?.ratio}%</p>}

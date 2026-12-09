@@ -21,9 +21,15 @@ export type Client = {
   inviteReuse: boolean;
   /** 사장님이 앱에서 직접 등록한 가게 ("app"), 담당자가 등록한 가게는 "" */
   source: "app" | "";
+  /** 사장님이 앱에서 마지막으로 말한 때 · 담당자가 그 가게 화면을 마지막으로 본 때 */
+  ownerAt?: string;
+  seenAt?: string;
   createdAt: string;
   updatedAt: string;
 };
+
+/** 담당자가 아직 보지 않은 사장님 말이 있는 가게 */
+export const waitsForStaff = (c: Pick<Client, "ownerAt" | "seenAt">): boolean => Boolean(c.ownerAt) && (c.ownerAt ?? "") > (c.seenAt ?? "");
 
 export const CLIENT_FIELDS = ["name", "industry", "area", "phone", "address", "menu", "colors", "tone", "note"] as const;
 export type ClientField = (typeof CLIENT_FIELDS)[number];

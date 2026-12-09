@@ -2,7 +2,7 @@ import "server-only";
 import { randomBytes } from "node:crypto";
 import { FieldValue } from "firebase-admin/firestore";
 import { bucket, db } from "@/lib/firebase/admin";
-import { type Client, type ClientInput, CLIENT_ID } from "./clients";
+import { type Client, type ClientInput, CLIENT_ID, waitsForStaff } from "./clients";
 import { APP_MSG_MAX, INVITE_CODE, type AppMessage, type AppWho } from "./app";
 import { monthKey, type Plan, type PlanItem, type PlanStatus } from "./plan";
 import { cleanWork, MANUAL_MAX_MINUTES, MANUAL_WHAT_MAX, type WorkKind, type WorkMonth } from "./workLog";
@@ -26,6 +26,8 @@ const toClient = (id: string, d: FirebaseFirestore.DocumentData): Client => ({
   invite: String(d.invite ?? ""),
   inviteReuse: d.inviteReuse === true,
   source: d.source === "app" ? "app" : "",
+  ...(d.ownerAt ? { ownerAt: String(d.ownerAt) } : {}),
+  ...(d.seenAt ? { seenAt: String(d.seenAt) } : {}),
   createdAt: String(d.createdAt ?? ""),
   updatedAt: String(d.updatedAt ?? ""),
 });
@@ -33,6 +35,18 @@ const toClient = (id: string, d: FirebaseFirestore.DocumentData): Client => ({
 export async function listClients(): Promise<Client[]> {
   const snap = await db.collection(COL).orderBy("updatedAt", "desc").limit(300).get();
   return snap.docs.map((d) => toClient(d.id, d.data()));
+}
+
+/** 담당자가 가게 화면을 열었음 (메뉴 숫자 · 가게 목록 "새 말"에서 빠짐) */
+export async function markSeen(id: string): Promise<void> {
+  if (!CLIENT_ID.test(id)) return;
+  await db.collection(COL).doc(id).set({ seenAt: new Date().toISOString() }, { merge: true });
+}
+
+/** 관리자 메뉴 숫자: 담당자가 아직 보지 않은 사장님 말이 있는 가게 수 */
+export async function clientsWaiting(): Promise<number> {
+  const snap = await db.collection(COL).select("ownerAt", "seenAt").limit(300).get();
+  return snap.docs.filter((d) => waitsForStaff({ ownerAt: d.get("ownerAt") ?? "", seenAt: d.get("seenAt") ?? "" })).length;
 }
 
 export async function getClient(id: string): Promise<Client | null> {
@@ -152,7 +166,7 @@ export async function addMessage(id: string, who: AppWho, text: string, ask = fa
     ...(extra.photo ? { photo: extra.photo } : {}),
   };
   const ref = await msgs(id).add(row);
-  await db.collection(COL).doc(id).set({ lastAt: at, ...(who === "owner" ? { unread: true } : { unread: false }) }, { merge: true });
+  await db.collection(COL).doc(id).set({ lastAt: at, ...(who === "owner" ? { unread: true, ownerAt: at } : { unread: false }), ...(who === "staff" ? { seenAt: at } : {}) }, { merge: true });
   return toMessage(ref.id, row);
 }
 

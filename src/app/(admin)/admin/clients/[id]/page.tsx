@@ -4,7 +4,7 @@ import { requireManager } from "@/lib/auth/guards";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { ClientForm } from "@/components/admin/ClientForm";
 import { ClientActions } from "@/components/admin/ClientActions";
-import { clientDesigns, getClient, getPlan, getWork, listMessages, listProofs } from "@/lib/clients/store";
+import { clientDesigns, getClient, getPlan, getWork, listMessages, listProofs, markSeen } from "@/lib/clients/store";
 import { cleanWork } from "@/lib/clients/workLog";
 import { ClientWork } from "@/components/admin/ClientWork";
 import { ClientProofs } from "@/components/admin/ClientProofs";
@@ -25,6 +25,7 @@ export default async function ClientPage({ params }: { params: Promise<{ id: str
   const { id } = await params;
   const client = await getClient(id);
   if (!client) notFound();
+  await markSeen(id).catch(() => null);
   const month = monthKey(new Date());
   const [designs, messages, plan, proofs, devices, work, assets, briefs] = await Promise.all([clientDesigns(id).catch(() => []), listMessages(id).catch(() => []), getPlan(id, month).catch(() => null), listProofs(id).catch(() => []), deviceCount(id).catch(() => 0), getWork(id, month).catch(() => cleanWork(month, null)), listAssets(id).catch(() => []), listBriefs(id).catch(() => [])]);
   // 담당자가 만들고 있는 제작 요청 (오래된 것이 앞)
