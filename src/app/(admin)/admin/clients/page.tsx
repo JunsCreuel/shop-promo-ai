@@ -40,7 +40,10 @@ export default async function ClientsPage() {
           {rows.map((c) => (
             <li key={c.id}>
               <Link href={`/admin/clients/${c.id}`} className="block rounded-card border border-line-soft p-4 hover:border-ink">
-                <p className="text-lg font-bold">{c.name}</p>
+                <p className="text-lg font-bold">
+                  {c.name}
+                  {c.source === "app" && <span className="ml-2 align-middle text-sm font-semibold text-brand-700">앱 가입</span>}
+                </p>
                 <p className="mt-1 text-sm text-muted">{[industryLabel(c.industry), c.area].filter(Boolean).join(" · ")}</p>
                 {(sums.get(c.id)?.staff ?? 0) + (sums.get(c.id)?.promo ?? 0) > 0 && <p className="mt-1 text-sm font-semibold text-brand-700">이번 달 PROMO 비율 {sums.get(c.id)?.ratio}%</p>}
               </Link>

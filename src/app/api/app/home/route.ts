@@ -23,7 +23,7 @@ export async function GET(request: Request) {
         ["메뉴 · 가격", client.menu],
       ] as Array<[string, string]>
     ).filter(([, v]) => v);
-    return NextResponse.json({ ok: true, shop: { name: client.name, lines }, messages, plan, proofs, orders }, { headers: { "cache-control": "no-store" } });
+    return NextResponse.json({ ok: true, shop: { name: client.name, lines, self: client.source === "app" }, messages, plan, proofs, orders }, { headers: { "cache-control": "no-store" } });
   } catch (err) {
     return handleRouteError(err);
   }

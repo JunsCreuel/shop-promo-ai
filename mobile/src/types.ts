@@ -12,13 +12,14 @@ export type AppMessage = {
   change?: ShopChange;
   changeState?: "pending" | "done" | "no";
   offer?: "brief";
+  plan?: string;
 };
 export type ProofStatus = "sent" | "approved" | "revise";
 export type AppProof = { id: string; title: string; status: ProofStatus; note: string; at: string; decidedAt: string };
 export type PlanStatus = "suggested" | "approved" | "skipped";
 export type PlanItem = { id: string; when: string; kind: string; title: string; why: string; status: PlanStatus };
 export type Plan = { month: string; items: PlanItem[]; at: string };
-export type Shop = { name: string; lines: Array<[string, string]> };
+export type Shop = { name: string; lines: Array<[string, string]>; self?: boolean };
 export type BriefStatus = "talking" | "review" | "assigned" | "sent" | "closed";
 export type BriefSummary = { kind: string; title: string; content: string; feel: string; use: string; words: string[]; notes: string };
 export type BriefLine = { who: "owner" | "promo"; text: string; at: string };

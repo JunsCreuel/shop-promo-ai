@@ -4,7 +4,7 @@ import { db } from "@/lib/firebase/admin";
 import { HttpError } from "@/lib/http";
 import { getSessionUser } from "@/lib/auth/session";
 import type { SessionUser } from "@/lib/types";
-import type { Client } from "@/lib/clients/clients";
+import type { Client, ClientInput } from "@/lib/clients/clients";
 import { appOpen, INVITE_CODE } from "@/lib/clients/app";
 import { getClient } from "@/lib/clients/store";
 import { appClient } from "./whose";
@@ -40,6 +40,20 @@ export async function linkDevice(code: string, label: string): Promise<{ token: 
   await batch.commit();
   const client = await getClient(doc.id);
   if (!client) throw new HttpError(404, "not_found", "가게를 찾을 수 없어요.");
+  return { token, client };
+}
+
+/** 사장님이 앱에서 직접 가게를 등록하고 이 기기를 잇는다 (담당자 연결 코드 없이). source = "app" */
+export async function registerShop(v: ClientInput, label: string): Promise<{ token: string; client: Client }> {
+  const token = randomBytes(32).toString("base64url");
+  const at = new Date().toISOString();
+  const ref = db.collection("clients").doc();
+  const batch = db.batch();
+  batch.set(ref, { ...v, source: "app", invite: "", appLinkedAt: at, createdAt: at, updatedAt: at });
+  batch.set(db.collection(COL).doc(hash(token)), { clientId: ref.id, label: label.slice(0, 60), at, lastAt: at });
+  await batch.commit();
+  const client = await getClient(ref.id);
+  if (!client) throw new HttpError(500, "internal_error", "가게를 만들지 못했어요.");
   return { token, client };
 }
 

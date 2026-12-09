@@ -8,6 +8,13 @@ export const APP_ANNOUNCED = "2026-12-09";
 export const APP_FROM = "2026-12-10";
 export const appOpen = (now: Date, role?: string) => role === "manager" || now.getTime() >= Date.parse(`${APP_FROM}T00:00:00+09:00`);
 
+/** 사장님이 앱에서 직접 가게를 등록 (담당자 연결 코드 없이). 개인정보처리방침 공고 뒤 REG_FROM 부터 */
+export const REG_ANNOUNCED = "2026-12-09";
+export const REG_FROM = "2026-12-16";
+export const regOpen = (now: Date) => now.getTime() >= Date.parse(`${REG_FROM}T00:00:00+09:00`);
+export const REG_ITEMS = "가게 이름, 업종, 지역, 전화번호(선택), 메뉴·가격(선택)";
+export const REG_KEEP = "앱에서 가게 탈퇴를 누르면 바로 (관리 서비스 계약을 맺은 뒤에는 계약이 끝난 날부터 1년)";
+
 export const APP_ITEMS = "가게 정보(가게 이름, 업종, 지역, 연락처, 주소, 메뉴·가격), 사장님과 PROMO 매니저가 주고받은 대화, 홍보 요청과 승인 기록";
 export const APP_KEEP = "관리 서비스 계약이 끝난 날부터 1년, 그 전에 지워 달라고 하면 바로";
 
@@ -28,6 +35,8 @@ export type AppMessage = {
   changeState?: ChangeState;
   /** 이 답 아래에 "홍보물 만들어 보기" 버튼 (제작 부탁을 알아들었을 때) */
   offer?: "brief";
+  /** 그 버튼이 이 홍보 달력 제안을 들고 시작 */
+  plan?: string;
 };
 export const APP_MSG_MAX = 500;
 export const INVITE_CODE = /^[A-Za-z0-9_-]{16}$/;

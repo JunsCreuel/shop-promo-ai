@@ -19,6 +19,8 @@ export type Client = {
   invite: string;
   /** 연결 코드를 써도 지우지 않음 (스토어 심사용 가게) */
   inviteReuse: boolean;
+  /** 사장님이 앱에서 직접 등록한 가게 ("app"), 담당자가 등록한 가게는 "" */
+  source: "app" | "";
   createdAt: string;
   updatedAt: string;
 };

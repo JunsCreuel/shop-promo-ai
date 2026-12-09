@@ -31,11 +31,11 @@ export async function registerPush(token: string): Promise<void> {
   }
 }
 
-/** 알림을 눌러 앱을 열거나, 열려 있을 때 알림이 오면 부른다 */
-export function onPush(run: () => void): () => void {
+/** 알림이 오면 run(받음), 알림을 눌러 열면 run(눌러서 엶, 알림에 실린 값: plan = 홍보 달력 제안) */
+export function onPush(run: (opened: boolean, data: Record<string, unknown>) => void): () => void {
   if (Platform.OS === "web") return () => undefined;
-  const a = Notifications.addNotificationReceivedListener(run);
-  const b = Notifications.addNotificationResponseReceivedListener(run);
+  const a = Notifications.addNotificationReceivedListener((n) => run(false, (n.request.content.data ?? {}) as Record<string, unknown>));
+  const b = Notifications.addNotificationResponseReceivedListener((r) => run(true, (r.notification.request.content.data ?? {}) as Record<string, unknown>));
   return () => {
     a.remove();
     b.remove();

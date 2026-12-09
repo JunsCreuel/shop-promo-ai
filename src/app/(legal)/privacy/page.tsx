@@ -5,7 +5,7 @@ import { CONSENT_VERSIONS, LEGAL_ANNOUNCED } from "@/lib/security/consents";
 import { TASTE_FROM } from "@/lib/taste/tastes";
 import { TALK_FROM } from "@/components/studio/made";
 import { LEAD_ANNOUNCED, LEAD_FROM, LEAD_ITEMS, LEAD_KEEP } from "@/lib/leads/leads";
-import { APP_ANNOUNCED, APP_FROM, APP_ITEMS, APP_KEEP } from "@/lib/clients/app";
+import { APP_ANNOUNCED, APP_FROM, APP_ITEMS, APP_KEEP, REG_ANNOUNCED, REG_FROM, REG_ITEMS, REG_KEEP } from "@/lib/clients/app";
 import { PUSH_ANNOUNCED, PUSH_FROM, PUSH_ITEMS, PUSH_KEEP } from "@/lib/app/pushText";
 import { Info, LegalTitle, List, Section, Table, Toc, koDate } from "../_components/Legal";
 
@@ -84,7 +84,8 @@ export default function PrivacyPage() {
             "고객 응대: 문의·불만 처리, 공지와 중요 사항 안내",
             `관리 서비스 상담: 상담 신청 확인, 연락과 상담, 관리 서비스 안내·계약 (${koDate(LEAD_FROM)}부터)`,
             `관리 서비스 제공: 사장님 앱에서 PROMO 매니저(자동 답변)와 담당자가 대화에 답하고, 가게 정보로 홍보물을 만들어 확인받고 전달하기 (${koDate(APP_FROM)}부터)`,
-            `사장님 앱 알림: 담당자의 답이나 확인할 시안이 오면 휴대폰에 알리기 (${koDate(PUSH_FROM)}부터)`,
+            `사장님 앱 가게 등록: 사장님이 앱에서 직접 가게를 등록하고 관리 서비스를 시작하기, 홍보 달력에 맞춰 만들 홍보물을 먼저 제안하기 (${koDate(REG_FROM)}부터)`,
+            `사장님 앱 알림: 담당자의 답이나 확인할 시안이 오면, 그리고 홍보 달력의 홍보 날짜가 다가오면 휴대폰에 알리기 (${koDate(PUSH_FROM)}부터)`,
             "서비스 개선과 안정성: 오류 확인과 해결, 개인을 알아볼 수 없는 형태의 이용 통계",
             "마케팅 정보 안내: 새 기능·혜택 안내 (선택 동의한 회원에게만)",
           ]}
@@ -112,6 +113,7 @@ export default function PrivacyPage() {
             ["문의", "이메일 주소, 문의 내용", "문의할 때", "이메일"],
             [`관리 서비스 상담 신청 (${koDate(LEAD_FROM)}부터)`, LEAD_ITEMS, "신청할 때 (회원 가입 없이 가능)", "사이트 상담 신청서"],
             [`관리 서비스 이용 (${koDate(APP_FROM)}부터)`, APP_ITEMS, "관리 서비스를 이용할 때", "상담 · 사장님 앱"],
+            [`사장님 앱 가게 등록 (${koDate(REG_FROM)}부터)`, REG_ITEMS, "앱에서 가게를 등록할 때 (가게 이름 · 업종 필수)", "사장님 앱 가게 등록 화면"],
             [`사장님 앱 알림 (${koDate(PUSH_FROM)}부터)`, PUSH_ITEMS, "선택 (휴대폰에서 알림을 허용할 때)", "사장님 앱이 자동 생성"],
           ]}
         />
@@ -146,6 +148,7 @@ export default function PrivacyPage() {
             ["디자인 취향", "탈퇴하거나 회원이 지울 때까지", "계약 이행"],
             ["관리 서비스 상담 신청", LEAD_KEEP, "신청자 동의"],
             ["관리 서비스 이용 (가게 정보 · 사장님 앱 대화 · 요청 기록)", APP_KEEP, "계약 이행"],
+            ["사장님 앱에서 직접 등록한 가게 (가게 정보 · 대화 · 홍보물 주문 기록)", REG_KEEP, "계약 이행"],
             ["사장님 앱 알림 주소", PUSH_KEEP, "이용자 동의(알림 허용)"],
             ["내 디자인 (주문 내용·올린 사진·결과물, 카드뉴스·블로그 대화 기록)", "무료 체험 7일 / 그 밖에는 탈퇴하거나 회원이 지울 때까지", "계약 이행"],
             ["작성 중 주문서, 카드뉴스·블로그 대화 (회원 기기의 브라우저 보관함)", "7일", "서비스 편의"],
@@ -348,6 +351,7 @@ export default function PrivacyPage() {
         <Table
           head={["시행일", "변경 내용"]}
           rows={[
+            [koDate(REG_FROM), `사장님 앱 가게 등록 항목·목적·보유 기간 추가, 사장님 앱 알림 목적에 홍보 날짜 알림 추가 (${koDate(REG_ANNOUNCED)} 공고)`],
             [koDate(PUSH_FROM), `사장님 앱 알림 주소 항목·목적·보유 기간 추가, 처리 위탁·국외 이전에 Expo 추가 (${koDate(PUSH_ANNOUNCED)} 공고)`],
             [koDate(APP_FROM), `관리 서비스 이용(사장님 앱 대화 · 가게 정보) 항목·목적·보유 기간 추가 (${koDate(APP_ANNOUNCED)} 공고)`],
             [koDate(LEAD_FROM), `관리 서비스 상담 신청 항목·목적·보유 기간 추가 (${koDate(LEAD_ANNOUNCED)} 공고)`],

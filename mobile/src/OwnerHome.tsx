@@ -90,10 +90,12 @@ export function OwnerHome({ token, onUnlinked }: { token: string; onUnlinked: ()
   useEffect(() => {
     void load();
     void registerPush(token);
-    // 알림(담당자 답 · 새 시안)이 오거나 눌러서 열면 대화를 새로 받는다
-    return onPush(() => {
-      setTab("talk");
+    // 알림(담당자 답 · 새 시안 · 다가온 홍보)이 오면 새로 받고, 다가온 홍보 알림을 눌러 열면 그 제안으로 만들어 보기
+    return onPush((opened, data) => {
       void load();
+      if (!opened) return;
+      if (typeof data.plan === "string" && data.plan) setMaking({ plan: data.plan });
+      else setTab("talk");
     });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
@@ -194,6 +196,25 @@ export function OwnerHome({ token, onUnlinked }: { token: string; onUnlinked: ()
       ]);
   }
 
+  function leave() {
+    const go = async () => {
+      try {
+        await api(token, "/api/app/register", "DELETE");
+        await saveToken(null);
+        onUnlinked();
+      } catch (e) {
+        setError(e instanceof Error ? e.message : "다시 시도해 주세요.");
+      }
+    };
+    const ask = "가게 정보 · 대화 · 홍보 달력 · 받은 홍보물을 모두 지워요. 되돌릴 수 없어요.";
+    if (Platform.OS === "web") void go();
+    else
+      Alert.alert("가게 탈퇴", ask, [
+        { text: "취소", style: "cancel" },
+        { text: "탈퇴하기", style: "destructive", onPress: () => void go() },
+      ]);
+  }
+
   function submitted(rows: AppMessage[]) {
     addMessages(rows);
     setMaking(null);
@@ -238,7 +259,7 @@ export function OwnerHome({ token, onUnlinked }: { token: string; onUnlinked: ()
                   <Text style={s.body}>{m.text}</Text>
                 </View>
                 {!mine && m.proof ? <View style={{ width: "82%" }}>{proofs.filter((p) => p.id === m.proof).map(card)}</View> : null}
-                {!mine && m.offer === "brief" ? <Btn label="홍보물 만들어 보기" kind="line" onPress={() => setMaking({})} style={{ flexGrow: 0 }} /> : null}
+                {!mine && m.offer === "brief" ? <Btn label="홍보물 만들어 보기" kind="line" onPress={() => setMaking(m.plan ? { plan: m.plan } : {})} style={{ flexGrow: 0 }} /> : null}
                 {m.change ? (
                   <View style={[s.card, { width: "82%", padding: 12, gap: 4 }]}>
                     {changeLines(m.change).map((l) => (
@@ -326,7 +347,7 @@ export function OwnerHome({ token, onUnlinked }: { token: string; onUnlinked: ()
             <Text style={[s.small, { marginTop: 8 }]}>가게 정보가 바뀌면 대화에서 말씀해 주세요.</Text>
             <View style={{ gap: 8, marginTop: 24 }}>
               <Btn label="개인정보처리방침" kind="line" onPress={() => void Linking.openURL(`${BASE}/privacy`)} style={{ flexGrow: 0 }} />
-              <Btn label="이 휴대폰 연결 끊기" kind="line" onPress={unlink} style={{ flexGrow: 0 }} />
+              {home?.shop.self ? <Btn label="가게 탈퇴" kind="line" onPress={leave} style={{ flexGrow: 0 }} /> : <Btn label="이 휴대폰 연결 끊기" kind="line" onPress={unlink} style={{ flexGrow: 0 }} />}
             </View>
           </>
         )}
