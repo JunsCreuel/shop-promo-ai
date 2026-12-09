@@ -13,7 +13,7 @@ export const REG_ANNOUNCED = "2026-12-09";
 export const REG_FROM = "2026-12-16";
 export const regOpen = (now: Date) => now.getTime() >= Date.parse(`${REG_FROM}T00:00:00+09:00`);
 export const REG_ITEMS = "가게 이름, 업종, 지역, 전화번호(선택), 메뉴·가격(선택)";
-export const REG_KEEP = "앱에서 가게 탈퇴를 누르면 바로 (관리 서비스 계약을 맺은 뒤에는 계약이 끝난 날부터 1년)";
+export const REG_KEEP = "앱에서 탈퇴하기를 누르면 바로 (관리 서비스 계약을 맺은 뒤에는 계약이 끝난 날부터 1년)";
 
 export const APP_ITEMS = "가게 정보(가게 이름, 업종, 지역, 연락처, 주소, 메뉴·가격), 사장님과 PROMO 매니저가 주고받은 대화, 홍보 요청과 승인 기록";
 export const APP_KEEP = "관리 서비스 계약이 끝난 날부터 1년, 그 전에 지워 달라고 하면 바로";

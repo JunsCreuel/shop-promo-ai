@@ -37,7 +37,7 @@ App Store Connect · Google Play Console 에 그대로 옮겨 적는 값. 바뀌
 ■ 받은 홍보물
 확정한 홍보물은 휴대폰 사진첩에 바로 저장됩니다.
 
-※ 앱에서 등록한 가게는 가게 정보 탭 "가게 탈퇴"로 언제든 모든 기록을 지울 수 있습니다.
+※ 앱에서 등록한 가게는 가게 정보 탭 "탈퇴하기"로 언제든 모든 기록을 지울 수 있습니다.
 
 ## 키워드 (iOS, 100자)
 
@@ -58,7 +58,7 @@ App Store Connect · Google Play Console 에 그대로 옮겨 적는 값. 바뀌
 | 알림 주소 (기기 푸시 토큰) | 식별자 › 기기 ID | 기기 또는 기타 ID | 앱 기능 (알림) | 예 (가게) | 아니요 |
 
 - 광고 · 분석 도구 없음, 제3자에게 팔거나 넘기지 않음 (처리 위탁 · 국외 이전은 개인정보처리방침 그대로).
-- 전송 중 암호화: 예 (HTTPS). 삭제: 앱에서 등록한 가게는 가게 정보 탭 "가게 탈퇴"(바로 모두 지움), 담당자가 등록한 가게는 "이 휴대폰 연결 끊기" + 담당자에게 요청.
+- 전송 중 암호화: 예 (HTTPS). 삭제: 앱에서 등록한 가게는 가게 정보 탭 "탈퇴하기"(바로 모두 지움), 담당자가 등록한 가게는 "이 휴대폰 연결 끊기" + 담당자에게 요청.
 - 사진첩: 저장만 함 (읽지 않음). iOS 는 "사진 추가" 권한만, Android 는 사진 읽기 권한을 넣지 않음.
 
 ## 심사 메모 (App Review Information · Play 앱 액세스)
@@ -66,10 +66,10 @@ App Store Connect · Google Play Console 에 그대로 옮겨 적는 값. 바뀌
 1. 관리자 가게 화면에서 심사용 가게(예: "PROMO 심사용 카페")를 만들고 **"스토어 심사용 코드"** 를 누른다. 이 코드는 여러 번 써도 없어지지 않는다 (심사 담당자가 휴대폰 여러 대로 들어와도 됨).
 2. 심사 메모에 적을 글:
 
-   > 첫 화면 "가게 등록하기"로 가게를 직접 등록해 시작할 수 있습니다 (가게 정보 탭 "가게 탈퇴" = 계정 삭제). 담당자가 시안을 보낸 상태를 보려면 "연결 코드로 시작하기"에 아래 코드를 넣어 주세요: (심사용 코드)
+   > 첫 화면 "가게 등록하기"로 가게를 직접 등록해 시작할 수 있습니다 (가게 정보 탭 "탈퇴하기" = 계정 삭제). 담당자가 시안을 보낸 상태를 보려면 "연결 코드로 시작하기"에 아래 코드를 넣어 주세요: (심사용 코드)
    > 대화 탭에서 "포스터 하나 만들어 주세요"처럼 적으면 요청이 접수되고, 홍보 달력 · 받은 홍보물 · 가게 정보 탭을 볼 수 있습니다.
 
-   Tap "가게 등록하기" (Register shop) on the first screen to start with a new shop; "가게 탈퇴" in the Shop info tab deletes the account and all its data. To see a shop that already has designs, tap "연결 코드로 시작하기" (Start with code) and enter: (code). Then try the Chat tab (e.g. "Please make a poster"), Promotion Calendar, Received designs and Shop info tabs.
+   Tap "가게 등록하기" (Register shop) on the first screen to start with a new shop; "탈퇴하기" (Delete account) in the Shop info tab deletes the account and all its data. To see a shop that already has designs, tap "연결 코드로 시작하기" (Start with code) and enter: (code). Then try the Chat tab (e.g. "Please make a poster"), Promotion Calendar, Received designs and Shop info tabs.
 
 3. 심사 중에는 심사용 가게 대화에 담당자가 답과 시안 하나를 보내 두면 받은 홍보물 · 저장까지 확인할 수 있다.
 4. 심사가 끝나면 그 가게 화면에서 "연결 코드 새로 만들기"를 눌러 심사용 코드를 없앤다.

@@ -209,7 +209,7 @@ export function OwnerHome({ token, onUnlinked }: { token: string; onUnlinked: ()
     const ask = "가게 정보 · 대화 · 홍보 달력 · 받은 홍보물을 모두 지워요. 되돌릴 수 없어요.";
     if (Platform.OS === "web") void go();
     else
-      Alert.alert("가게 탈퇴", ask, [
+      Alert.alert("탈퇴하기", ask, [
         { text: "취소", style: "cancel" },
         { text: "탈퇴하기", style: "destructive", onPress: () => void go() },
       ]);
@@ -347,7 +347,7 @@ export function OwnerHome({ token, onUnlinked }: { token: string; onUnlinked: ()
             <Text style={[s.small, { marginTop: 8 }]}>가게 정보가 바뀌면 대화에서 말씀해 주세요.</Text>
             <View style={{ gap: 8, marginTop: 24 }}>
               <Btn label="개인정보처리방침" kind="line" onPress={() => void Linking.openURL(`${BASE}/privacy`)} style={{ flexGrow: 0 }} />
-              {home?.shop.self ? <Btn label="가게 탈퇴" kind="line" onPress={leave} style={{ flexGrow: 0 }} /> : <Btn label="이 휴대폰 연결 끊기" kind="line" onPress={unlink} style={{ flexGrow: 0 }} />}
+              {home?.shop.self ? <Btn label="탈퇴하기" kind="line" onPress={leave} style={{ flexGrow: 0 }} /> : <Btn label="이 휴대폰 연결 끊기" kind="line" onPress={unlink} style={{ flexGrow: 0 }} />}
             </View>
           </>
         )}
