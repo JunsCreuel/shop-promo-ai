@@ -7,6 +7,7 @@ import { saveProof } from "./save";
 import { onPush, registerPush } from "./push";
 import { Btn } from "./ui";
 import { BriefScreen } from "./BriefScreen";
+import { pickAndSend, SentPhoto } from "./photo";
 import { C, R } from "./theme";
 import { changeLines, ORDER_STATE, type AppMessage, type AppProof, type Home, type Plan, type PlanItem, type PlanStatus } from "./types";
 
@@ -103,6 +104,17 @@ export function OwnerHome({ token, onUnlinked }: { token: string; onUnlinked: ()
   const patch = (f: (h: Home) => Home) => setHome((h) => (h ? f(h) : h));
   const mergeProofs = (rows: AppProof[]) => patch((h) => ({ ...h, proofs: h.proofs.map((p) => rows.find((r) => r.id === p.id) ?? p) }));
   const addMessages = (rows: AppMessage[]) => patch((h) => ({ ...h, messages: [...h.messages, ...rows] }));
+  async function sendPhoto() {
+    setSending(true);
+    setError("");
+    try {
+      const data = await pickAndSend<{ messages: AppMessage[] }>(token);
+      if (data) addMessages(data.messages);
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "보내지 못했어요.");
+    }
+    setSending(false);
+  }
 
   async function send() {
     const t = text.trim();
@@ -256,7 +268,7 @@ export function OwnerHome({ token, onUnlinked }: { token: string; onUnlinked: ()
               <View key={m.id} style={{ alignItems: mine ? "flex-end" : "flex-start", gap: 8 }}>
                 <View style={[s.bubble, mine ? { backgroundColor: C.brand50 } : { backgroundColor: C.subtle }]}>
                   {!mine && <Text style={s.who}>{m.who === "staff" ? "PROMO 담당자" : NAME}</Text>}
-                  <Text style={s.body}>{m.text}</Text>
+                  {m.photo && !DEMO ? <SentPhoto token={token} id={m.photo} /> : <Text style={s.body}>{m.text}</Text>}
                 </View>
                 {!mine && m.proof ? <View style={{ width: "82%" }}>{proofs.filter((p) => p.id === m.proof).map(card)}</View> : null}
                 {!mine && m.offer === "brief" ? <Btn label="홍보물 만들어 보기" kind="line" onPress={() => setMaking(m.plan ? { plan: m.plan } : {})} style={{ flexGrow: 0 }} /> : null}
@@ -372,6 +384,7 @@ export function OwnerHome({ token, onUnlinked }: { token: string; onUnlinked: ()
             </View>
           )}
           <View style={[s.row, { alignItems: "flex-end" }]}>
+            {!about && <Btn label="사진" kind="line" onPress={() => void sendPhoto()} disabled={sending} style={{ flexGrow: 0, paddingHorizontal: 12 }} />}
             <TextInput
               ref={input}
               value={text}

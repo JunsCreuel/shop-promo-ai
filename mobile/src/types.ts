@@ -13,6 +13,8 @@ export type AppMessage = {
   changeState?: "pending" | "done" | "no";
   offer?: "brief";
   plan?: string;
+  /** 사장님이 보낸 사진 */
+  photo?: string;
 };
 export type ProofStatus = "sent" | "approved" | "revise";
 export type AppProof = { id: string; title: string; status: ProofStatus; note: string; at: string; decidedAt: string };
@@ -23,7 +25,7 @@ export type Shop = { name: string; lines: Array<[string, string]>; self?: boolea
 export type BriefStatus = "talking" | "review" | "assigned" | "sent" | "closed";
 export type BriefSummary = { kind: string; title: string; content: string; feel: string; use: string; words: string[]; notes: string };
 export type BriefLine = { who: "owner" | "promo"; text: string; at: string };
-export type Brief = { id: string; status: BriefStatus; talk: BriefLine[]; summary: BriefSummary | null; from: string };
+export type Brief = { id: string; status: BriefStatus; talk: BriefLine[]; summary: BriefSummary | null; from: string; photos?: string[] };
 export type Order = { id: string; status: BriefStatus; title: string; kind: string; at: string };
 export type Home = { shop: Shop; messages: AppMessage[]; plan: Plan | null; proofs: AppProof[]; orders?: Order[] };
 

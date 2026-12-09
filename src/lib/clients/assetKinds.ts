@@ -2,7 +2,7 @@
 export type AssetKind = "logo" | "photo";
 export type ClientAsset = { id: string; kind: AssetKind; at: string };
 
-export const ASSET_MAX: Readonly<Record<AssetKind, number>> = { logo: 4, photo: 12 };
+export const ASSET_MAX: Readonly<Record<AssetKind, number>> = { logo: 4, photo: 40 };
 export const ASSET_ID = /^[A-Za-z0-9]{10,40}$/;
 /** 올리는 그림 한 장 한도 (원본) */
 export const ASSET_BYTES = 12 * 1024 * 1024;

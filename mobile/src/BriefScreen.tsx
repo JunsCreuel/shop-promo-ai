@@ -4,6 +4,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { api, DEMO } from "./api";
 import { demoBrief } from "./demo";
 import { Btn } from "./ui";
+import { pickAndSend, SentPhoto } from "./photo";
 import { C, R } from "./theme";
 import { summaryLines, type AppMessage, type Brief } from "./types";
 
@@ -15,7 +16,7 @@ export function BriefScreen({ token, plan, onClose, onSubmitted }: { token: stri
   const inset = useSafeAreaInsets();
   const [brief, setBrief] = useState<Brief | null>(DEMO ? demoBrief : null);
   const [text, setText] = useState("");
-  const [busy, setBusy] = useState<"" | "send" | "submit">("");
+  const [busy, setBusy] = useState<"" | "send" | "submit" | "photo">("");
   const [error, setError] = useState("");
   const scroll = useRef<ScrollViewInstance>(null);
 
@@ -40,6 +41,18 @@ export function BriefScreen({ token, plan, onClose, onSubmitted }: { token: stri
       setBrief(brief);
       setText(t);
       setError(e instanceof Error ? e.message : "보내지 못했어요.");
+    }
+    setBusy("");
+  }
+  async function sendPhoto() {
+    if (!brief) return;
+    setBusy("photo");
+    setError("");
+    try {
+      const data = await pickAndSend<{ brief: Brief }>(token, brief.id);
+      if (data) setBrief(data.brief);
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "다시 시도해 주세요.");
     }
     setBusy("");
   }
@@ -82,6 +95,13 @@ export function BriefScreen({ token, plan, onClose, onSubmitted }: { token: stri
             <Text style={s.small}>…</Text>
           </View>
         )}
+        {brief?.photos?.length && !DEMO ? (
+          <ScrollView horizontal contentContainerStyle={{ gap: 8 }}>
+            {brief.photos.map((p) => (
+              <SentPhoto key={p} token={token} id={p} />
+            ))}
+          </ScrollView>
+        ) : null}
         {brief?.summary && busy !== "send" ? (
           <View style={s.card}>
             <Text style={s.cardTitle}>정리본</Text>
@@ -97,6 +117,7 @@ export function BriefScreen({ token, plan, onClose, onSubmitted }: { token: stri
         {error ? <Text style={s.error}>{error}</Text> : null}
       </ScrollView>
       <View style={[s.compose, { paddingBottom: 8 + inset.bottom }]}>
+        <Btn label="사진" kind="line" onPress={() => void sendPhoto()} disabled={!brief || !!busy} busy={busy === "photo"} style={{ flexGrow: 0, paddingHorizontal: 12 }} />
         <TextInput
           value={text}
           onChangeText={setText}

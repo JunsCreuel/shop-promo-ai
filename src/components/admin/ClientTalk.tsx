@@ -4,6 +4,7 @@ import { useState, type FormEvent } from "react";
 import { Button, Textarea } from "@/components/ui";
 import { APP_MSG_MAX, APP_NAME, type AppMessage } from "@/lib/clients/app";
 import { changeLines } from "@/lib/clients/proofs";
+import { assetUrl } from "@/lib/clients/assetKinds";
 
 const WHO = { owner: "사장님", promo: APP_NAME, staff: "담당자 (나)" } as const;
 const when = (iso: string) => new Date(iso).toLocaleString("ko-KR", { timeZone: "Asia/Seoul", month: "numeric", day: "numeric", hour: "2-digit", minute: "2-digit" });
@@ -34,7 +35,14 @@ export function ClientTalk({ id, initial }: { id: string; initial: AppMessage[] 
                 {WHO[m.who]} · {when(m.at)}
                 {m.ask && <span className="ml-2 font-bold text-brand-700">제작 요청</span>}
               </p>
-              <p className="mt-1 whitespace-pre-line text-base">{m.text}</p>
+              {m.photo ? (
+                <a href={assetUrl(id, m.photo)} target="_blank" rel="noreferrer" className="mt-2 block w-fit">
+                  {/* eslint-disable-next-line @next/next/no-img-element -- 관리자만 보는 사장님 사진 */}
+                  <img src={assetUrl(id, m.photo)} alt="사장님이 보낸 사진" className="h-40 w-40 rounded-btn object-cover" />
+                </a>
+              ) : (
+                <p className="mt-1 whitespace-pre-line text-base">{m.text}</p>
+              )}
               {m.work?.map((w) => (
                 <p key={w} className="mt-1 text-sm font-semibold text-brand-700">
                   {w}

@@ -1,7 +1,7 @@
 import "server-only";
 import { db } from "@/lib/firebase/admin";
 import { CLIENT_ID } from "./clients";
-import { BRIEF_ID, BRIEF_STATUSES, BRIEF_TALK_MAX, BRIEF_TEXT_MAX, cleanSummary, type Brief, type BriefLine, type BriefRow, type BriefStatus, type BriefSummary } from "./briefs";
+import { BRIEF_ID, BRIEF_PHOTO_MAX, BRIEF_STATUSES, BRIEF_TALK_MAX, BRIEF_TEXT_MAX, cleanSummary, type Brief, type BriefLine, type BriefRow, type BriefStatus, type BriefSummary } from "./briefs";
 
 /** 주문서는 맨 위 컬렉션 appBriefs (clientId 칸) — 모든 가게 것을 상태로 한 번에 찾으려고. 가게를 지우면 같이 지움 */
 export const BRIEFS = "appBriefs";
@@ -17,6 +17,7 @@ function toBrief(id: string, d: FirebaseFirestore.DocumentData): Brief & { clien
     summary: cleanSummary(d.summary),
     from: String(d.from ?? ""),
     plan: String(d.plan ?? ""),
+    photos: Array.isArray(d.photos) ? d.photos.map(String).slice(0, BRIEF_PHOTO_MAX) : [],
     memo: String(d.memo ?? ""),
     assignee: String(d.assignee ?? ""),
     createdAt: String(d.createdAt ?? ""),
@@ -58,6 +59,15 @@ export async function addBriefTurn(clientId: string, b: Brief, owner: string, re
   const updatedAt = new Date().toISOString();
   await all().doc(b.id).set({ talk, summary, updatedAt }, { merge: true });
   return { ...b, talk, summary, updatedAt };
+}
+
+/** 사장님이 정리 중인 주문서에 사진을 보냄 (글 AI 를 부르지 않고 받았다고만) */
+export async function addBriefPhoto(b: Brief, assetId: string): Promise<Brief> {
+  const photos = [...b.photos, assetId].slice(-BRIEF_PHOTO_MAX);
+  const talk = [...b.talk, line("owner", "사진을 보냈어요."), line("promo", "사진 받았어요. 홍보물 만들 때 쓸게요.")].slice(-BRIEF_TALK_MAX);
+  const updatedAt = new Date().toISOString();
+  await all().doc(b.id).set({ photos, talk, updatedAt }, { merge: true });
+  return { ...b, photos, talk, updatedAt };
 }
 
 /** 상태 바꾸기 (맡기기 · 전달 · 보냄 · 닫기) */

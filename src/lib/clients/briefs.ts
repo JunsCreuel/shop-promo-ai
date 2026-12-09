@@ -14,6 +14,8 @@ export const BRIEF_STATE: Record<BriefStatus, string> = {
 };
 export const BRIEF_ID = /^[A-Za-z0-9_-]{6,40}$/;
 export const BRIEF_TALK_MAX = 30;
+/** 주문서 하나에 붙이는 사진 */
+export const BRIEF_PHOTO_MAX = 10;
 export const BRIEF_TEXT_MAX = 500;
 
 /** 정리본: 담당자가 이것만 보고 바로 만들 수 있게 */
@@ -43,6 +45,8 @@ export type Brief = {
   from: string;
   /** 그 제안 번호 (맡기면 제안을 "진행 요청함"으로) */
   plan: string;
+  /** 사장님이 보낸 사진 (가게 자료 id) */
+  photos: string[];
   /** 대표가 담당자에게 남긴 말 */
   memo: string;
   /** 맡은 담당자 (관리자 이메일) */

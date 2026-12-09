@@ -130,10 +130,11 @@ function toMessage(id: string, d: FirebaseFirestore.DocumentData): AppMessage {
     ...(d.change ? { change: d.change as ShopChange, changeState: (d.changeState ?? "pending") as ChangeState } : {}),
     ...(d.offer === "brief" ? { offer: "brief" as const } : {}),
     ...(typeof d.plan === "string" && d.plan ? { plan: d.plan } : {}),
+    ...(typeof d.photo === "string" && d.photo ? { photo: d.photo } : {}),
   };
 }
 
-type MessageExtra = Partial<Pick<AppMessage, "work" | "proof" | "change" | "offer" | "plan">>;
+type MessageExtra = Partial<Pick<AppMessage, "work" | "proof" | "change" | "offer" | "plan" | "photo">>;
 
 export async function addMessage(id: string, who: AppWho, text: string, ask = false, extra: MessageExtra = {}): Promise<AppMessage> {
   const at = new Date().toISOString();
@@ -148,6 +149,7 @@ export async function addMessage(id: string, who: AppWho, text: string, ask = fa
     ...(extra.change ? { change: extra.change, changeState: "pending" } : {}),
     ...(extra.offer ? { offer: extra.offer } : {}),
     ...(extra.plan ? { plan: extra.plan } : {}),
+    ...(extra.photo ? { photo: extra.photo } : {}),
   };
   const ref = await msgs(id).add(row);
   await db.collection(COL).doc(id).set({ lastAt: at, ...(who === "owner" ? { unread: true } : { unread: false }) }, { merge: true });

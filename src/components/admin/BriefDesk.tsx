@@ -4,6 +4,7 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { passOn } from "@/components/auto-banner/agent/arrows";
 import Link from "next/link";
+import { assetUrl } from "@/lib/clients/assetKinds";
 import { BRIEF_STATE, briefOrder, summaryLines, talkText, type BriefRow, type BriefStatus } from "@/lib/clients/briefs";
 
 const FILTERS: Array<[string, string]> = [
@@ -98,6 +99,18 @@ function BriefCard({ row, staff, me, onChange }: { row: BriefRow; staff: string[
             </div>
           ))}
         </dl>
+      )}
+      {row.photos.length > 0 && (
+        <ul className="flex flex-wrap gap-2" aria-label="사장님이 보낸 사진">
+          {row.photos.map((p) => (
+            <li key={p}>
+              <a href={assetUrl(row.clientId, p)} target="_blank" rel="noreferrer">
+                {/* eslint-disable-next-line @next/next/no-img-element -- 관리자만 보는 사장님 사진 */}
+                <img src={assetUrl(row.clientId, p)} alt="" className="h-24 w-24 rounded-btn object-cover" />
+              </a>
+            </li>
+          ))}
+        </ul>
       )}
       {row.memo && row.status !== "review" && <p className="text-base">대표 메모: {row.memo}</p>}
       <button type="button" onClick={() => setOpen((v) => !v)} className="text-sm font-semibold underline">
