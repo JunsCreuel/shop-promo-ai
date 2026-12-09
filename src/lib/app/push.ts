@@ -1,6 +1,6 @@
 import "server-only";
 import { dropPush, pushTargets } from "./device";
-import { goneTokens, pushBody } from "./pushText";
+import { goneTokens, pushBody, pushOpen } from "./pushText";
 
 const SEND = "https://exp.host/--/api/v2/push/send";
 
@@ -10,6 +10,7 @@ const SEND = "https://exp.host/--/api/v2/push/send";
  */
 export async function notifyShop(clientId: string, text: string): Promise<void> {
   try {
+    if (!pushOpen(new Date())) return;
     const targets = await pushTargets(clientId);
     if (!targets.length) return;
     const res = await fetch(SEND, {

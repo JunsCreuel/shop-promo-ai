@@ -5,7 +5,7 @@ import { rateLimit } from "@/lib/security/rateLimit";
 import { INVITE_CODE } from "@/lib/clients/app";
 import { addMessage } from "@/lib/clients/store";
 import { linkDevice, setPushToken, unlinkDevice } from "@/lib/app/device";
-import { PUSH_TOKEN } from "@/lib/app/pushText";
+import { PUSH_TOKEN, pushOpen } from "@/lib/app/pushText";
 
 /**
  * 스토어 앱 연결.
@@ -33,6 +33,8 @@ export async function POST(request: Request) {
 export async function PUT(request: Request) {
   try {
     const { push } = await readJson(request, z.object({ push: z.string().trim().regex(PUSH_TOKEN) }));
+    // 개인정보처리방침 시행일 전에는 알림 주소를 받지 않는다
+    if (!pushOpen(new Date())) return NextResponse.json({ ok: true, saved: false });
     if (!(await setPushToken(request, push))) throw new HttpError(401, "unauthorized", "연결이 끊겼어요. 연결 코드를 다시 넣어 주세요.");
     return NextResponse.json({ ok: true });
   } catch (err) {

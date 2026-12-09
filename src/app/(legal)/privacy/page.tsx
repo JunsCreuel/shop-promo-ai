@@ -6,6 +6,7 @@ import { TASTE_FROM } from "@/lib/taste/tastes";
 import { TALK_FROM } from "@/components/studio/made";
 import { LEAD_ANNOUNCED, LEAD_FROM, LEAD_ITEMS, LEAD_KEEP } from "@/lib/leads/leads";
 import { APP_ANNOUNCED, APP_FROM, APP_ITEMS, APP_KEEP } from "@/lib/clients/app";
+import { PUSH_ANNOUNCED, PUSH_FROM, PUSH_ITEMS, PUSH_KEEP } from "@/lib/app/pushText";
 import { Info, LegalTitle, List, Section, Table, Toc, koDate } from "../_components/Legal";
 
 export const metadata: Metadata = { title: "개인정보처리방침" };
@@ -41,6 +42,7 @@ const TOC = [
 const GOOGLE = "Google LLC";
 const ANTHROPIC = "Anthropic, PBC";
 const FAL = "Features & Labels, Inc. (fal)";
+const EXPO = "650 Industries, Inc. (Expo)";
 
 export default function PrivacyPage() {
   const contact = [COMPANY.email, COMPANY.phone].filter(Boolean).join(" · ");
@@ -82,6 +84,7 @@ export default function PrivacyPage() {
             "고객 응대: 문의·불만 처리, 공지와 중요 사항 안내",
             `관리 서비스 상담: 상담 신청 확인, 연락과 상담, 관리 서비스 안내·계약 (${koDate(LEAD_FROM)}부터)`,
             `관리 서비스 제공: 사장님 앱에서 PROMO 매니저(자동 답변)와 담당자가 대화에 답하고, 가게 정보로 홍보물을 만들어 확인받고 전달하기 (${koDate(APP_FROM)}부터)`,
+            `사장님 앱 알림: 담당자의 답이나 확인할 시안이 오면 휴대폰에 알리기 (${koDate(PUSH_FROM)}부터)`,
             "서비스 개선과 안정성: 오류 확인과 해결, 개인을 알아볼 수 없는 형태의 이용 통계",
             "마케팅 정보 안내: 새 기능·혜택 안내 (선택 동의한 회원에게만)",
           ]}
@@ -109,6 +112,7 @@ export default function PrivacyPage() {
             ["문의", "이메일 주소, 문의 내용", "문의할 때", "이메일"],
             [`관리 서비스 상담 신청 (${koDate(LEAD_FROM)}부터)`, LEAD_ITEMS, "신청할 때 (회원 가입 없이 가능)", "사이트 상담 신청서"],
             [`관리 서비스 이용 (${koDate(APP_FROM)}부터)`, APP_ITEMS, "관리 서비스를 이용할 때", "상담 · 사장님 앱"],
+            [`사장님 앱 알림 (${koDate(PUSH_FROM)}부터)`, PUSH_ITEMS, "선택 (휴대폰에서 알림을 허용할 때)", "사장님 앱이 자동 생성"],
           ]}
         />
         <List
@@ -142,6 +146,7 @@ export default function PrivacyPage() {
             ["디자인 취향", "탈퇴하거나 회원이 지울 때까지", "계약 이행"],
             ["관리 서비스 상담 신청", LEAD_KEEP, "신청자 동의"],
             ["관리 서비스 이용 (가게 정보 · 사장님 앱 대화 · 요청 기록)", APP_KEEP, "계약 이행"],
+            ["사장님 앱 알림 주소", PUSH_KEEP, "이용자 동의(알림 허용)"],
             ["내 디자인 (주문 내용·올린 사진·결과물, 카드뉴스·블로그 대화 기록)", "무료 체험 7일 / 그 밖에는 탈퇴하거나 회원이 지울 때까지", "계약 이행"],
             ["작성 중 주문서, 카드뉴스·블로그 대화 (회원 기기의 브라우저 보관함)", "7일", "서비스 편의"],
             ["부정 이용 방지 기록 (되돌릴 수 없게 바꾼 접속 주소)", "30일", "부정 이용 방지"],
@@ -179,6 +184,7 @@ export default function PrivacyPage() {
             [GOOGLE, "회원 인증(로그인), 데이터베이스·파일 저장, 웹 서버 운영과 접속 기록 보관 (Firebase, Google Cloud)"],
             [ANTHROPIC, "대화창의 답 쓰기, 주문서 정리, 홍보 문구 쓰기, 사진·결과물의 글자 읽기 (글 생성형 인공지능 Claude)"],
             [FAL, "홍보물 그림 만들기, 사진 다듬기 (그림 생성형 인공지능)"],
+            [EXPO, `사장님 앱 알림 보내기 (${koDate(PUSH_FROM)}부터)`],
           ]}
         />
         <p>결제 기능을 열면 결제대행사를 이 표에 더하고 미리 알립니다. 맡는 곳이 바뀌면 이 방침으로 알립니다.</p>
@@ -225,11 +231,23 @@ export default function PrivacyPage() {
               "홍보물 그림 만들기, 사진 다듬기",
               "처리 뒤 30일 안에 삭제",
             ],
+            [
+              <>
+                {EXPO}
+                <br />
+                <span className="text-muted">expo.dev/privacy</span>
+              </>,
+              "미국",
+              "알림 주소, 알림 글(담당자 답의 앞부분 90자 또는 시안 준비 안내)",
+              `사장님 앱 알림 보내기 (${koDate(PUSH_FROM)}부터)`,
+              "알림 글은 Apple·Google 알림 서비스에 넘긴 뒤 삭제, 전달 결과는 24시간 뒤 삭제. 알림 주소는 탈퇴 또는 위탁 계약이 끝날 때까지",
+            ],
           ]}
         />
         <List
           items={[
             "fal 은 그림 모델을 만든 회사(Google LLC 등)의 서버에서 처리하도록 다시 맡길 수 있습니다.",
+            "Expo 는 알림이 휴대폰에 닿도록 Apple(아이폰) · Google(안드로이드)의 알림 서비스에 알림 주소와 알림 글을 넘깁니다. 휴대폰 설정에서 알림을 끄시면 보내지 않습니다.",
             "국외 이전을 원하지 않으시면 서비스 이용을 멈추거나 탈퇴를 요청하실 수 있습니다. 다만 위 처리는 서비스 제공에 꼭 필요해, 거부하시면 서비스를 이용하실 수 없습니다.",
           ]}
         />
@@ -330,6 +348,7 @@ export default function PrivacyPage() {
         <Table
           head={["시행일", "변경 내용"]}
           rows={[
+            [koDate(PUSH_FROM), `사장님 앱 알림 주소 항목·목적·보유 기간 추가, 처리 위탁·국외 이전에 Expo 추가 (${koDate(PUSH_ANNOUNCED)} 공고)`],
             [koDate(APP_FROM), `관리 서비스 이용(사장님 앱 대화 · 가게 정보) 항목·목적·보유 기간 추가 (${koDate(APP_ANNOUNCED)} 공고)`],
             [koDate(LEAD_FROM), `관리 서비스 상담 신청 항목·목적·보유 기간 추가 (${koDate(LEAD_ANNOUNCED)} 공고)`],
             [koDate(TALK_FROM), `카드뉴스·블로그 대화 기록을 결과물과 함께 내 디자인에 보관 (${koDate("2026-12-07")} 공고)`],

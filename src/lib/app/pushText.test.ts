@@ -16,3 +16,11 @@ describe("사장님 앱 알림", () => {
     expect(goneTokens([{ status: "ok" }, { status: "error", details: { error: "DeviceNotRegistered" } }, { status: "error", details: { error: "MessageRateExceeded" } }])).toEqual([1]);
   });
 });
+
+describe("알림 주소 받는 날", () => {
+  it("공고한 뒤 시행일(한국 시간 0시)부터", async () => {
+    const { pushOpen, PUSH_FROM } = await import("./pushText");
+    expect(pushOpen(new Date(`${PUSH_FROM}T00:00:00+09:00`))).toBe(true);
+    expect(pushOpen(new Date(Date.parse(`${PUSH_FROM}T00:00:00+09:00`) - 1))).toBe(false);
+  });
+});
