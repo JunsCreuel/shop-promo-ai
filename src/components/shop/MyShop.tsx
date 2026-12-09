@@ -148,7 +148,7 @@ function Home({ shop, assets, steps, onChange }: { shop: Shop; assets: ClientAss
         <ul className="divide-y divide-line-soft">
           {steps.map((s) => (
             <li key={s.id} className="py-3">
-              <button type="button" onClick={() => setOpen(open === s.id ? "" : s.id)} className="flex w-full items-center justify-between text-left" aria-expanded={open === s.id}>
+              <button type="button" disabled={s.id === "basic"} onClick={() => setOpen(open === s.id ? "" : s.id)} className="flex w-full items-center justify-between text-left" aria-expanded={open === s.id}>
                 <span className="text-base font-semibold">{s.label}</span>
                 <span className={`text-sm ${s.done ? "text-brand-700" : "text-muted"}`}>{s.done ? "완료" : "+ 추가"}</span>
               </button>
