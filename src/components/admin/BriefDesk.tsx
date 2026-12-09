@@ -69,7 +69,7 @@ function BriefCard({ row, staff, me, onChange }: { row: BriefRow; staff: string[
     const ok = await fetch("/api/clients/pick", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ id: row.clientId }) }).then((r) => r.ok).catch(() => false);
     if (!ok) return setBusy(false);
     // 정리본을 만들기 대화의 첫 부탁으로 건넨다 (같은 탭 화면 이동 동안만, arrows.ts)
-    if (s) passOn("promo", briefOrder(s, row.memo));
+    if (s) passOn("promo", briefOrder(s, row.memo), row.photos.map((ph) => assetUrl(row.clientId, ph)));
     router.push("/create");
   }
   async function copy() {

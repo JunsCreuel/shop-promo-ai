@@ -45,9 +45,16 @@ export function carryStory(to: Arrow, said: string, story: string, points: reado
 export const ARROW_SOON: Readonly<Record<Exclude<Arrow, "promo">, string>> = { cards: "카드뉴스는 준비 중이에요.", blog: "블로그 글은 준비 중이에요." };
 
 // 같은 탭에서 화면을 넘어가는 동안만 (새로 고침하면 없음)
-let bag: { to: Arrow; text: string } | null = null;
-export function passOn(to: Arrow, text: string): void {
-  bag = text.trim() ? { to, text: text.trim() } : null;
+let bag: { to: Arrow; text: string; photos: string[] } | null = null;
+export function passOn(to: Arrow, text: string, photos: string[] = []): void {
+  bag = text.trim() ? { to, text: text.trim(), photos } : null;
+}
+/** 첫말과 같이 건넨 사진 주소 (첫말을 받기 전에, 한 번만) */
+export function takePassedPhotos(to: Arrow): string[] {
+  if (bag?.to !== to) return [];
+  const { photos } = bag;
+  bag = { ...bag, photos: [] };
+  return photos;
 }
 export const isPassed = (to: Arrow): boolean => bag?.to === to;
 /** 건네받은 첫말 (한 번만) */
