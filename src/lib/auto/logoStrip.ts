@@ -35,7 +35,7 @@ export function logoBandLine(aspect: string, editing: boolean): string {
  * 그림 AI 가 실제로 비워 둔 띠 높이: 아래에서 위로 가로줄마다 색이 고른지(가로 표준편차) 보고, 고른 줄이 이어진 데까지 (정한 높이의 두 배까지).
  * 2026-12-08 실서버: AI 띠가 조금 더 높아 칠한 띠 위에 옅은 줄이 남음 / AI 가 띠를 비우지 않고 연락처 줄을 맨 아래까지 그리면 칠한 띠가 그 글을 덮음.
  */
-async function plainBottom(src: Buffer, W: number, H: number, want: number): Promise<number> {
+export async function plainBottom(src: Buffer, W: number, H: number, want: number): Promise<number> {
   const look = Math.min(H, want * 2);
   try {
     const sw = 160;
@@ -62,7 +62,7 @@ async function plainBottom(src: Buffer, W: number, H: number, want: number): Pro
 }
 
 /** 로고 한 장: 바탕이 막힌 그림(JPEG 등)이면 거의 흰 바탕을 투명으로. 색은 바꾸지 않는다 (2026-12-08 대표: 흰색으로 바꾸면 색으로 알아보는 기관 로고가 하얀 덩어리가 됨) */
-async function prepLogo(buf: Buffer): Promise<{ buf: Buffer; w: number; h: number } | null> {
+export async function prepLogo(buf: Buffer): Promise<{ buf: Buffer; w: number; h: number } | null> {
   try {
     const img = sharp(buf).rotate().ensureAlpha();
     const { data, info } = await img.raw().toBuffer({ resolveWithObject: true });
@@ -149,7 +149,7 @@ export async function pasteLogos(image: string, logos: Buffer[]): Promise<string
 }
 
 /** 띠 자리가 비어 있지 않을 때: 포스터 전체를 같은 비율로 줄여 띠 위에 두고(위는 붙임) 남는 양옆 · 아래를 띠 색으로 — 그림을 납작하게 하거나 글을 덮지 않는다 */
-async function shrinkAbove(src: Buffer, W: number, H: number, bandH: number, color: { r: number; g: number; b: number }): Promise<Buffer> {
+export async function shrinkAbove(src: Buffer, W: number, H: number, bandH: number, color: { r: number; g: number; b: number }): Promise<Buffer> {
   const h = H - bandH;
   const w = Math.round((W * h) / H);
   const small = await sharp(src).resize(w, h).png().toBuffer();
