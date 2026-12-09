@@ -31,6 +31,7 @@ export function SideNav({ items, exactHrefs = [] }: { items: NavItem[]; exactHre
             >
               <Icon name={item.icon} className="h-5 w-5" />
               {item.label}
+              <Count n={item.count} />
             </Link>
             {item.children && active && (
               <div className="mt-0.5 mb-1 ml-10 space-y-0.5">
@@ -147,9 +148,20 @@ export function ScrollNav({ items, exactHrefs = [] }: { items: NavItem[]; exactH
           >
             <Icon name={item.icon} className="h-4 w-4" />
             {item.label}
+            <Count n={item.count} />
           </Link>
         );
       })}
     </nav>
+  );
+}
+
+/** 메뉴 옆 처리할 것 숫자 */
+function Count({ n }: { n?: number }) {
+  if (!n) return null;
+  return (
+    <span className="ml-auto inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-brand-700 px-1.5 text-xs font-bold text-white" aria-label={`${n}건`}>
+      {n > 99 ? "99+" : n}
+    </span>
   );
 }

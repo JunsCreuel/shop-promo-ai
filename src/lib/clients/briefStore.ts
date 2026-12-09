@@ -85,6 +85,13 @@ export async function openBriefs(limit = 60): Promise<BriefRow[]> {
   return rows.sort((a, b) => (b.submittedAt || b.createdAt).localeCompare(a.submittedAt || a.createdAt));
 }
 
+/** 관리자 메뉴 숫자: 대표 확인 대기 전부 + 나에게 온 제작 */
+export async function briefWaiting(email: string): Promise<number> {
+  const snap = await all().where("status", "in", ["review", "assigned"]).select("status", "assignee").limit(200).get();
+  const me = email.toLowerCase();
+  return snap.docs.filter((d) => d.get("status") === "review" || String(d.get("assignee") ?? "").toLowerCase() === me).length;
+}
+
 /** 가게를 지울 때 그 가게 주문서도 */
 export async function deleteBriefsOf(clientId: string): Promise<void> {
   if (!CLIENT_ID.test(clientId)) return;

@@ -9,7 +9,8 @@ import { Badge } from "@/components/ui/Badge";
 import { ScrollNav, SideNav } from "./NavLinks";
 
 /** 매니저(관리자) 화면 틀 (app/(admin)/layout.tsx 가 씀) */
-export function AdminShell({ user, children }: { user: SessionUser; children: ReactNode }) {
+export function AdminShell({ user, children, counts = {} }: { user: SessionUser; children: ReactNode; /** 메뉴 옆 숫자 (주소 → 건수) */ counts?: Record<string, number> }) {
+  const items = ADMIN_NAV.map((x) => (counts[x.href] ? { ...x, count: counts[x.href] } : x));
   return (
     <div className="min-h-screen">
       <header className="sticky top-0 z-30 border-b border-line bg-surface/95 backdrop-blur">
@@ -32,12 +33,12 @@ export function AdminShell({ user, children }: { user: SessionUser; children: Re
         </div>
         {/* 휴대폰: 관리자 메뉴를 머리줄 아래 가로로 (PC 는 왼쪽 막대) */}
         <div className="mx-auto max-w-6xl px-4">
-          <ScrollNav items={ADMIN_NAV} exactHrefs={["/admin"]} />
+          <ScrollNav items={items} exactHrefs={["/admin"]} />
         </div>
       </header>
       <div className="mx-auto flex max-w-6xl gap-8 px-4">
         <aside className="sticky top-20 hidden h-fit w-52 shrink-0 py-6 md:block">
-          <SideNav items={ADMIN_NAV} exactHrefs={["/admin"]} />
+          <SideNav items={items} exactHrefs={["/admin"]} />
         </aside>
         <main className="min-w-0 flex-1 py-6 pb-12">{children}</main>
       </div>

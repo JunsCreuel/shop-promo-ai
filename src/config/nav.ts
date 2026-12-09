@@ -10,6 +10,8 @@ export interface NavItem {
   icon: IconName;
   /** 휴대폰 아래쪽 메뉴에 보일지 (최대 5개) */
   mobile?: boolean;
+  /** 메뉴 옆 숫자 (처리할 것, 0 이면 안 보임) */
+  count?: number;
   /** 휴대폰 아래쪽 메뉴에서 쓸 짧은 이름 (없으면 label) */
   shortLabel?: string;
   /** 하위 메뉴 */
