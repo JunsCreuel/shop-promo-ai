@@ -138,3 +138,21 @@ export function firstOffer(known: string, past: readonly PastOrder[], now: Date)
     ...(menu ? { menu } : {}),
   };
 }
+
+/** 오늘부터 days 일 안의 다가오는 날 (업종에 맞는 홍보가 있으면 그 홍보 이름도) — 사장님 앱 홍보 달력이 글 AI 에 주는 사실 */
+export function upcomingDays(industry: string, now: Date, days = 45): Array<{ name: string; month: number; day: number; what?: string }> {
+  const kst = new Date(now.getTime() + 9 * 3600_000);
+  const year = kst.getUTCFullYear();
+  const today = Date.UTC(year, kst.getUTCMonth(), kst.getUTCDate());
+  return SEASONS.flatMap((s) =>
+    [year, year + 1].flatMap((y) => {
+      const on = s.on(y);
+      if (!on) return [];
+      const left = Math.round((Date.UTC(y, on[0] - 1, on[1]) - today) / DAY);
+      const what = s.offers[industry as IndustryId]?.what;
+      return left >= 0 && left <= days ? [{ name: s.name, month: on[0], day: on[1], left, ...(what ? { what } : {}) }] : [];
+    }),
+  )
+    .sort((a, b) => a.left - b.left)
+    .map(({ left: _left, ...rest }) => rest);
+}

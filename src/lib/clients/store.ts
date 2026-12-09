@@ -3,6 +3,7 @@ import { randomBytes } from "node:crypto";
 import { db } from "@/lib/firebase/admin";
 import { type Client, type ClientInput, CLIENT_ID } from "./clients";
 import { APP_MSG_MAX, INVITE_CODE, type AppMessage, type AppWho } from "./app";
+import type { Plan, PlanItem, PlanStatus } from "./plan";
 
 const COL = "clients";
 
@@ -107,4 +108,34 @@ export async function addMessage(id: string, who: AppWho, text: string, ask = fa
   const ref = await msgs(id).add({ who, text: clean, at, ask });
   await db.collection(COL).doc(id).set({ lastAt: at, ...(who === "owner" ? { unread: true } : { unread: false }) }, { merge: true });
   return { id: ref.id, who, text: clean, at, ask };
+}
+
+const plans = (id: string) => db.collection(COL).doc(id).collection("plans");
+
+/** 이번 달 홍보 달력 (없으면 null) */
+export async function getPlan(id: string, month: string): Promise<Plan | null> {
+  if (!CLIENT_ID.test(id)) return null;
+  const snap = await plans(id).doc(month).get();
+  if (!snap.exists) return null;
+  return { month, items: (snap.get("items") ?? []) as PlanItem[], at: String(snap.get("at") ?? "") };
+}
+
+export async function savePlan(id: string, month: string, items: PlanItem[]): Promise<Plan> {
+  const at = new Date().toISOString();
+  await plans(id).doc(month).set({ items, at });
+  return { month, items, at };
+}
+
+/** 제안 하나의 상태 바꾸기. 바뀐 줄을 돌려줌 (없으면 null) */
+export async function setPlanStatus(id: string, month: string, itemId: string, status: PlanStatus): Promise<PlanItem | null> {
+  return db.runTransaction(async (tx) => {
+    const ref = plans(id).doc(month);
+    const snap = await tx.get(ref);
+    const items = (snap.get("items") ?? []) as PlanItem[];
+    const hit = items.find((x) => x.id === itemId);
+    if (!hit) return null;
+    const next = items.map((x) => (x.id === itemId ? { ...x, status } : x));
+    tx.set(ref, { items: next }, { merge: true });
+    return { ...hit, status };
+  });
 }

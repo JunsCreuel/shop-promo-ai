@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { APP_MSG_MAX, APP_NAME, type AppMessage } from "@/lib/clients/app";
+import type { Plan, PlanItem, PlanStatus } from "@/lib/clients/plan";
 
 type Tab = "talk" | "plan" | "made" | "shop";
 const TABS: Array<[Tab, string]> = [
@@ -14,7 +15,10 @@ const TABS: Array<[Tab, string]> = [
 export type OwnerShop = { name: string; lines: Array<[string, string]> };
 
 /** 사장님 앱: PROMO 매니저와의 대화 · 홍보 달력 · 받은 홍보물 · 가게 정보 (휴대폰 화면 기준) */
-export function OwnerApp({ shop, initial }: { shop: OwnerShop; initial: AppMessage[] }) {
+export function OwnerApp({ shop, initial, initialPlan }: { shop: OwnerShop; initial: AppMessage[]; initialPlan: Plan | null }) {
+  const [plan, setPlan] = useState<Plan | null>(initialPlan);
+  const [planBusy, setPlanBusy] = useState<string | null>(null);
+  const [planError, setPlanError] = useState("");
   const [tab, setTab] = useState<Tab>("talk");
   const [messages, setMessages] = useState(initial);
   const [draft, setDraft] = useState("");
@@ -25,6 +29,33 @@ export function OwnerApp({ shop, initial }: { shop: OwnerShop; initial: AppMessa
   useEffect(() => {
     end.current?.scrollIntoView({ block: "end" });
   }, [messages, sending, tab]);
+
+  async function call<T>(method: "POST" | "PATCH", body: object): Promise<T | null> {
+    const res = await fetch("/api/app/plan", { method, headers: { "content-type": "application/json" }, body: JSON.stringify(body) }).catch(() => null);
+    const data = (await res?.json().catch(() => null)) as (T & { message?: string }) | null;
+    if (!res?.ok) {
+      setPlanError(data?.message ?? "다시 시도해 주세요.");
+      return null;
+    }
+    return data;
+  }
+  async function askPlan() {
+    setPlanBusy("make");
+    setPlanError("");
+    const data = await call<{ plan: Plan }>("POST", {});
+    if (data?.plan) setPlan(data.plan);
+    setPlanBusy(null);
+  }
+  async function mark(item: PlanItem, status: PlanStatus) {
+    setPlanBusy(item.id);
+    setPlanError("");
+    const data = await call<{ item: PlanItem; messages: AppMessage[] }>("PATCH", { id: item.id, status });
+    if (data?.item) {
+      setPlan((p) => (p ? { ...p, items: p.items.map((x) => (x.id === item.id ? data.item : x)) } : p));
+      if (data.messages.length) setMessages((m) => [...m, ...data.messages]);
+    }
+    setPlanBusy(null);
+  }
 
   async function send(e: FormEvent) {
     e.preventDefault();
@@ -74,7 +105,51 @@ export function OwnerApp({ shop, initial }: { shop: OwnerShop; initial: AppMessa
           </ul>
         )}
         {tab === "talk" && <div ref={end} />}
-        {tab === "plan" && <p className="text-base text-muted">준비 중이에요.</p>}
+        {tab === "plan" && (
+          <div className="space-y-3">
+            <h2 className="text-lg font-bold">이번 달 홍보</h2>
+            {!plan?.items.length ? (
+              <button type="button" onClick={askPlan} disabled={planBusy === "make"} className="press h-12 w-full rounded-btn bg-brand-700 text-base font-bold text-white disabled:bg-brand-300">
+                {planBusy === "make" ? "PROMO 매니저가 정리하는 중…" : "이번 달 홍보 제안 받기"}
+              </button>
+            ) : (
+              <ul className="space-y-3">
+                {plan.items.map((it) => (
+                  <li key={it.id} className={`rounded-card border border-line-soft p-4 ${it.status === "skipped" ? "opacity-50" : ""}`}>
+                    <p className="text-sm text-muted">
+                      {it.when} · {it.kind}
+                    </p>
+                    <p className="mt-1 text-base font-bold">{it.title}</p>
+                    {it.why && <p className="mt-1 text-sm text-body">{it.why}</p>}
+                    <div className="mt-3 flex gap-2">
+                      {it.status === "approved" ? (
+                        <span className="text-sm font-bold text-brand-700">진행 요청함</span>
+                      ) : it.status === "skipped" ? (
+                        <button type="button" disabled={planBusy === it.id} onClick={() => mark(it, "suggested")} className="text-sm font-semibold text-body underline">
+                          다시 보기
+                        </button>
+                      ) : (
+                        <>
+                          <button type="button" disabled={planBusy === it.id} onClick={() => mark(it, "approved")} className="press h-10 rounded-btn bg-brand-700 px-4 text-sm font-bold text-white">
+                            좋아요
+                          </button>
+                          <button type="button" disabled={planBusy === it.id} onClick={() => mark(it, "skipped")} className="press h-10 rounded-btn border border-line px-4 text-sm font-semibold">
+                            다음에
+                          </button>
+                        </>
+                      )}
+                    </div>
+                  </li>
+                ))}
+              </ul>
+            )}
+            {planError && (
+              <p className="text-sm text-danger" role="alert">
+                {planError}
+              </p>
+            )}
+          </div>
+        )}
         {tab === "made" && <p className="text-base text-muted">아직 받은 홍보물이 없어요.</p>}
         {tab === "shop" && (
           <dl className="space-y-4">
