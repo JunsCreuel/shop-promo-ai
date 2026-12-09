@@ -23,6 +23,7 @@ const toClient = (id: string, d: FirebaseFirestore.DocumentData): Client => ({
   note: String(d.note ?? ""),
   ownerUid: String(d.ownerUid ?? ""),
   invite: String(d.invite ?? ""),
+  inviteReuse: d.inviteReuse === true,
   createdAt: String(d.createdAt ?? ""),
   updatedAt: String(d.updatedAt ?? ""),
 });
@@ -50,8 +51,16 @@ export async function updateClient(id: string, v: ClientInput): Promise<boolean>
   return true;
 }
 
+/** 가게를 지운다: 가게 문서와 그 아래 대화 · 홍보 달력 · 보낸 시안 · 일한 시간 기록, 이어진 휴대폰 연결까지 (만든 홍보물 designs 는 남음) */
 export async function deleteClient(id: string): Promise<void> {
-  if (CLIENT_ID.test(id)) await db.collection(COL).doc(id).delete();
+  if (!CLIENT_ID.test(id)) return;
+  await db.recursiveDelete(db.collection(COL).doc(id));
+  const devices = await db.collection("appDevices").where("clientId", "==", id).get();
+  if (!devices.empty) {
+    const batch = db.batch();
+    devices.docs.forEach((d) => batch.delete(d.ref));
+    await batch.commit();
+  }
 }
 
 export type ClientDesign = { id: string; title: string; thumb: string; createdAt: string };
@@ -65,11 +74,11 @@ export async function clientDesigns(id: string): Promise<ClientDesign[]> {
     .sort((a, b) => b.createdAt.localeCompare(a.createdAt));
 }
 
-/** 사장님 앱 초대 코드를 새로 만든다 (예전 코드는 못 씀) */
-export async function makeInvite(id: string): Promise<string | null> {
+/** 사장님 앱 초대 코드를 새로 만든다 (예전 코드는 못 씀). reuse = 써도 지우지 않는 코드 (스토어 심사용 가게) */
+export async function makeInvite(id: string, reuse = false): Promise<string | null> {
   if (!(await getClient(id))) return null;
   const code = randomBytes(12).toString("base64url");
-  await db.collection(COL).doc(id).set({ invite: code, updatedAt: new Date().toISOString() }, { merge: true });
+  await db.collection(COL).doc(id).set({ invite: code, inviteReuse: reuse, updatedAt: new Date().toISOString() }, { merge: true });
   return code;
 }
 

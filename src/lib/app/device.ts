@@ -26,7 +26,7 @@ function bearer(request: Request): string | null {
   return m && TOKEN.test(m[1]) ? m[1] : null;
 }
 
-/** 연결 코드 → 가게에 기기를 잇고 열쇠를 준다. 코드는 한 번만 (쓰면 지움) */
+/** 연결 코드 → 가게에 기기를 잇고 열쇠를 준다. 코드는 한 번만 (쓰면 지움, 심사용 가게 코드는 남김) */
 export async function linkDevice(code: string, label: string): Promise<{ token: string; client: Client }> {
   if (!INVITE_CODE.test(code)) throw new HttpError(404, "not_found", "연결 코드를 다시 확인해 주세요.");
   const hit = await db.collection("clients").where("invite", "==", code).limit(1).get();
@@ -35,7 +35,7 @@ export async function linkDevice(code: string, label: string): Promise<{ token: 
   const token = randomBytes(32).toString("base64url");
   const at = new Date().toISOString();
   const batch = db.batch();
-  batch.set(doc.ref, { invite: "", appLinkedAt: at, updatedAt: at }, { merge: true });
+  batch.set(doc.ref, { ...(doc.get("inviteReuse") === true ? {} : { invite: "" }), appLinkedAt: at, updatedAt: at }, { merge: true });
   batch.set(db.collection(COL).doc(hash(token)), { clientId: doc.id, label: label.slice(0, 60), at, lastAt: at });
   await batch.commit();
   const client = await getClient(doc.id);

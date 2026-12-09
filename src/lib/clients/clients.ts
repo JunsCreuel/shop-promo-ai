@@ -17,6 +17,8 @@ export type Client = {
   ownerUid: string;
   /** 아직 쓰지 않은 초대 코드 (없으면 "") */
   invite: string;
+  /** 연결 코드를 써도 지우지 않음 (스토어 심사용 가게) */
+  inviteReuse: boolean;
   createdAt: string;
   updatedAt: string;
 };
