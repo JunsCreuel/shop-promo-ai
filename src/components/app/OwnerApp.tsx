@@ -22,7 +22,9 @@ export function OwnerApp({ shop, initial }: { shop: OwnerShop; initial: AppMessa
   const [error, setError] = useState("");
   const end = useRef<HTMLDivElement>(null);
 
-  useEffect(() => end.current?.scrollIntoView({ block: "end" }), [messages, tab]);
+  useEffect(() => {
+    end.current?.scrollIntoView({ block: "end" });
+  }, [messages, sending, tab]);
 
   async function send(e: FormEvent) {
     e.preventDefault();
@@ -69,9 +71,9 @@ export function OwnerApp({ shop, initial }: { shop: OwnerShop; initial: AppMessa
                 <div className="rounded-card bg-subtle px-4 py-3 text-base text-muted">…</div>
               </li>
             )}
-            <div ref={end} />
           </ul>
         )}
+        {tab === "talk" && <div ref={end} />}
         {tab === "plan" && <p className="text-base text-muted">준비 중이에요.</p>}
         {tab === "made" && <p className="text-base text-muted">아직 받은 홍보물이 없어요.</p>}
         {tab === "shop" && (
