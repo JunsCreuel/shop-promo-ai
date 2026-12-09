@@ -3,7 +3,9 @@ import Link from "next/link";
 import { requireManager } from "@/lib/auth/guards";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { ButtonLink } from "@/components/ui";
-import { listClients } from "@/lib/clients/store";
+import { getWork, listClients } from "@/lib/clients/store";
+import { monthKey } from "@/lib/clients/plan";
+import { cleanWork, hoursText, workSummary, type WorkSummary } from "@/lib/clients/workLog";
 import { INDUSTRY_TILES } from "@/components/auto-banner/brief";
 
 export const metadata: Metadata = { title: "가게 관리" };
@@ -15,10 +17,20 @@ const industryLabel = (id: string) => INDUSTRY_TILES.find((t) => t.id === id)?.l
 export default async function ClientsPage() {
   await requireManager();
   const rows = await listClients().catch(() => null);
+  const month = monthKey(new Date());
+  const sums = new Map<string, WorkSummary>(await Promise.all((rows ?? []).map(async (c) => [c.id, workSummary(await getWork(c.id, month).catch(() => cleanWork(month, null)))] as const)));
+  const staff = [...sums.values()].reduce((s, w) => s + w.staff, 0);
+  const promo = [...sums.values()].reduce((s, w) => s + w.promo, 0);
+  const ratio = staff + promo ? Math.round((promo / (staff + promo)) * 100) : 0;
   return (
     <div className="space-y-6">
       <PageHeader title="가게 관리" />
       <ButtonLink href="/admin/clients/new">가게 추가</ButtonLink>
+      {staff + promo > 0 && (
+        <p className="text-base">
+          이번 달 전체: 담당자 {hoursText(staff)} · PROMO {hoursText(promo)} · <span className="font-bold text-brand-700">PROMO 비율 {ratio}%</span>
+        </p>
+      )}
       {!rows ? (
         <p className="text-sm text-danger">목록을 불러오지 못했어요.</p>
       ) : !rows.length ? (
@@ -30,6 +42,7 @@ export default async function ClientsPage() {
               <Link href={`/admin/clients/${c.id}`} className="block rounded-card border border-line-soft p-4 hover:border-ink">
                 <p className="text-lg font-bold">{c.name}</p>
                 <p className="mt-1 text-sm text-muted">{[industryLabel(c.industry), c.area].filter(Boolean).join(" · ")}</p>
+                {(sums.get(c.id)?.staff ?? 0) + (sums.get(c.id)?.promo ?? 0) > 0 && <p className="mt-1 text-sm font-semibold text-brand-700">이번 달 PROMO 비율 {sums.get(c.id)?.ratio}%</p>}
               </Link>
             </li>
           ))}

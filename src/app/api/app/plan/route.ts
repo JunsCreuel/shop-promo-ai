@@ -6,7 +6,7 @@ import { newMeter, withMeter } from "@/lib/auto/costMeter";
 import { recordCost } from "@/lib/admin/usage";
 import { rateLimit } from "@/lib/security/rateLimit";
 import { PLAN_ID, monthKey } from "@/lib/clients/plan";
-import { addMessage, getPlan, listMessages, savePlan, setPlanStatus } from "@/lib/clients/store";
+import { addMessage, getPlan, listMessages, logWork, savePlan, setPlanStatus } from "@/lib/clients/store";
 import { appCaller } from "@/lib/app/device";
 import { makePlan } from "@/lib/app/planMaker";
 
@@ -34,7 +34,9 @@ export async function POST(request: Request) {
       const items = await withMeter(meter, async () => makePlan(client, await listMessages(client.id, 30), new Date()));
       await recordCost(user, "talk", meter, "ok");
       if (!items.length) throw new HttpError(500, "internal_error", "제안을 만들지 못했어요. 다시 시도해 주세요.");
-      return NextResponse.json({ ok: true, plan: await savePlan(client.id, month, items) });
+      const saved = await savePlan(client.id, month, items);
+      await logWork(client.id, "plan");
+      return NextResponse.json({ ok: true, plan: saved });
     } catch (e) {
       if (e instanceof HttpError) throw e;
       await recordCost(user, "talk", meter, "err");

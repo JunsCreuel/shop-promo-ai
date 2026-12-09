@@ -3,6 +3,7 @@ import { requireApiUser } from "@/lib/auth/guards";
 import { handleRouteError, readJson } from "@/lib/http";
 import { createDesign, designBodySchema, listDesigns } from "@/lib/designs/designs";
 import { pickedClient } from "@/lib/clients/picked";
+import { logWork } from "@/lib/clients/store";
 
 /**
  * GET  /api/designs — 내 디자인 목록 (최근 고친 순, 작은 그림 포함)
@@ -25,7 +26,13 @@ export async function POST(request: Request) {
     const body = await readJson(request, designBodySchema);
     // 관리자가 가게를 골라 두었으면 그 가게의 홍보물로 묶는다
     const client = user.role === "manager" ? await pickedClient() : null;
-    return NextResponse.json({ ok: true, ...(await createDesign(user, body, client?.id)) });
+    const made = await createDesign(user, body, client?.id);
+    // 관리 가게 일한 시간: 담당자는 주문만 넣고, 시안은 PROMO 가 그림
+    if (client) {
+      await logWork(client.id, "order");
+      await logWork(client.id, "draw");
+    }
+    return NextResponse.json({ ok: true, ...made });
   } catch (err) {
     return handleRouteError(err);
   }

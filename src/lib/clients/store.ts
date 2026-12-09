@@ -1,9 +1,11 @@
 import "server-only";
 import { randomBytes } from "node:crypto";
+import { FieldValue } from "firebase-admin/firestore";
 import { bucket, db } from "@/lib/firebase/admin";
 import { type Client, type ClientInput, CLIENT_ID } from "./clients";
 import { APP_MSG_MAX, INVITE_CODE, type AppMessage, type AppWho } from "./app";
-import type { Plan, PlanItem, PlanStatus } from "./plan";
+import { monthKey, type Plan, type PlanItem, type PlanStatus } from "./plan";
+import { cleanWork, MANUAL_MAX_MINUTES, MANUAL_WHAT_MAX, type WorkKind, type WorkMonth } from "./workLog";
 import { PROOF_ID, applyMenu, type AppProof, type ChangeState, type ProofStatus, type ShopChange } from "./proofs";
 
 const COL = "clients";
@@ -239,4 +241,27 @@ export async function setPlanStatus(id: string, month: string, itemId: string, s
     tx.set(ref, { items: next }, { merge: true });
     return { ...hit, status };
   });
+}
+
+// ── 가게별 일한 시간 (clients/{id}/work/{YYYY-MM}) ──
+const workDoc = (id: string, month: string) => db.collection(COL).doc(id).collection("work").doc(month);
+
+/** 일 한 건 세기. 기록이 실패해도 본 일은 그대로 (기록만 빠짐) */
+export async function logWork(id: string, kind: WorkKind, n = 1, now = new Date()): Promise<void> {
+  if (!CLIENT_ID.test(id) || n <= 0) return;
+  await workDoc(id, monthKey(now))
+    .set({ counts: { [kind]: FieldValue.increment(n) }, updatedAt: now.toISOString() }, { merge: true })
+    .catch((err) => console.warn("[work] 기록 실패", kind, err instanceof Error ? err.message : err));
+}
+
+export async function getWork(id: string, month: string): Promise<WorkMonth> {
+  const snap = await workDoc(id, month).get();
+  return cleanWork(month, snap.data());
+}
+
+/** 앱 밖에서 담당자가 한 일 더하기 */
+export async function addManualWork(id: string, what: string, minutes: number, now = new Date()): Promise<WorkMonth> {
+  const month = monthKey(now);
+  await workDoc(id, month).set({ manual: FieldValue.arrayUnion({ at: now.toISOString(), what: what.trim().slice(0, MANUAL_WHAT_MAX), minutes: Math.min(Math.max(1, Math.floor(minutes)), MANUAL_MAX_MINUTES) }), updatedAt: now.toISOString() }, { merge: true });
+  return getWork(id, month);
 }

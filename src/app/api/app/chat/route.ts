@@ -7,7 +7,7 @@ import { recordCost } from "@/lib/admin/usage";
 import { rateLimit } from "@/lib/security/rateLimit";
 import { APP_MSG_MAX } from "@/lib/clients/app";
 import { PROOF_ID, type AppProof } from "@/lib/clients/proofs";
-import { addMessage, decideProof, listMessages, listProofs } from "@/lib/clients/store";
+import { addMessage, decideProof, listMessages, listProofs, logWork } from "@/lib/clients/store";
 import { appCaller } from "@/lib/app/device";
 import { managerReply, type ManagerAnswer } from "@/lib/app/managerTalk";
 import { resolveActs, workLines } from "@/lib/app/acts";
@@ -63,6 +63,9 @@ export async function POST(request: Request) {
     const ask = acts.some((a) => a.kind === "request" || a.kind === "revise");
     const fallback = answer.change ? "가게 정보를 이렇게 바꿀까요?" : decided.some((p) => p.status === "approved") ? "확정했어요. 받은 홍보물에서 다운로드할 수 있어요." : FALLBACK;
     const reply = await addMessage(client.id, "promo", answer.reply || fallback, ask, { work, ...(answer.change ? { change: answer.change } : {}) });
+    // 일한 시간 기록: 답 한 번 + 알아듣고 정리한 일(제작 · 수정 · 확정 · 정보 변경)
+    await logWork(client.id, "answer");
+    await logWork(client.id, "understand", acts.filter((a) => a.kind !== "question" && a.kind !== "other").length + (answer.change ? 1 : 0));
     return NextResponse.json({ ok: true, messages: [said, reply], proofs: decided });
   } catch (err) {
     return handleRouteError(err);

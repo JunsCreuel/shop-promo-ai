@@ -5,7 +5,7 @@ import { HttpError, handleRouteError, readJson } from "@/lib/http";
 import { CLIENT_ID } from "@/lib/clients/clients";
 import { PROOF_ID } from "@/lib/clients/proofs";
 import { notifyShop } from "@/lib/app/push";
-import { addMessage, addProof, decideProof, getClient } from "@/lib/clients/store";
+import { logWork, addMessage, addProof, decideProof, getClient } from "@/lib/clients/store";
 import { getDesign, slotPicture, slotPictures } from "@/lib/designs/designs";
 import { appCaller } from "@/lib/app/device";
 
@@ -46,6 +46,7 @@ export async function POST(request: Request) {
     const proof = await addProof(id, name || "홍보물 시안", design, slot, img);
     const message = await addMessage(id, "promo", `${proof.title} 시안이 준비됐어요. 확인해 주세요.`, false, { proof: proof.id });
     await notifyShop(id, message.text);
+    await logWork(id, "send");
     return NextResponse.json({ ok: true, proof, message });
   } catch (err) {
     return handleRouteError(err);

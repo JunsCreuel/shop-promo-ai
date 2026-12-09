@@ -4,7 +4,9 @@ import { requireManager } from "@/lib/auth/guards";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { ClientForm } from "@/components/admin/ClientForm";
 import { ClientActions } from "@/components/admin/ClientActions";
-import { clientDesigns, getClient, getPlan, listMessages, listProofs } from "@/lib/clients/store";
+import { clientDesigns, getClient, getPlan, getWork, listMessages, listProofs } from "@/lib/clients/store";
+import { cleanWork } from "@/lib/clients/workLog";
+import { ClientWork } from "@/components/admin/ClientWork";
 import { ClientProofs } from "@/components/admin/ClientProofs";
 import { deviceCount } from "@/lib/app/device";
 import { monthKey } from "@/lib/clients/plan";
@@ -20,7 +22,8 @@ export default async function ClientPage({ params }: { params: Promise<{ id: str
   const { id } = await params;
   const client = await getClient(id);
   if (!client) notFound();
-  const [designs, messages, plan, proofs, devices] = await Promise.all([clientDesigns(id).catch(() => []), listMessages(id).catch(() => []), getPlan(id, monthKey(new Date())).catch(() => null), listProofs(id).catch(() => []), deviceCount(id).catch(() => 0)]);
+  const month = monthKey(new Date());
+  const [designs, messages, plan, proofs, devices, work] = await Promise.all([clientDesigns(id).catch(() => []), listMessages(id).catch(() => []), getPlan(id, month).catch(() => null), listProofs(id).catch(() => []), deviceCount(id).catch(() => 0), getWork(id, month).catch(() => cleanWork(month, null))]);
   const initial = { name: client.name, industry: client.industry, area: client.area, phone: client.phone, address: client.address, menu: client.menu, colors: client.colors, tone: client.tone, note: client.note };
   return (
     <div className="space-y-8">
@@ -29,6 +32,10 @@ export default async function ClientPage({ params }: { params: Promise<{ id: str
       <section className="space-y-3">
         <h2 className="text-xl font-bold">사장님 앱</h2>
         <ClientInvite id={client.id} linked={Boolean(client.ownerUid)} code={client.invite} devices={devices} />
+      </section>
+      <section className="space-y-3">
+        <h2 className="text-xl font-bold">이번 달 일한 시간</h2>
+        <ClientWork id={client.id} initial={work} />
       </section>
       <section className="space-y-3">
         <h2 className="text-xl font-bold">이번 달 홍보 달력</h2>
