@@ -5,6 +5,7 @@ import { CONSENT_VERSIONS, LEGAL_ANNOUNCED } from "@/lib/security/consents";
 import { TASTE_FROM } from "@/lib/taste/tastes";
 import { TALK_FROM } from "@/components/studio/made";
 import { LEAD_ANNOUNCED, LEAD_FROM, LEAD_ITEMS, LEAD_KEEP } from "@/lib/leads/leads";
+import { APP_ANNOUNCED, APP_FROM, APP_ITEMS, APP_KEEP } from "@/lib/clients/app";
 import { Info, LegalTitle, List, Section, Table, Toc, koDate } from "../_components/Legal";
 
 export const metadata: Metadata = { title: "개인정보처리방침" };
@@ -80,6 +81,7 @@ export default function PrivacyPage() {
             "유료 서비스: 결제와 결제 취소, 청약철회·환불, 이용 횟수 관리 (결제 기능을 연 뒤)",
             "고객 응대: 문의·불만 처리, 공지와 중요 사항 안내",
             `관리 서비스 상담: 상담 신청 확인, 연락과 상담, 관리 서비스 안내·계약 (${koDate(LEAD_FROM)}부터)`,
+            `관리 서비스 제공: 사장님 앱에서 PROMO 매니저(자동 답변)와 담당자가 대화에 답하고, 가게 정보로 홍보물을 만들어 확인받고 전달하기 (${koDate(APP_FROM)}부터)`,
             "서비스 개선과 안정성: 오류 확인과 해결, 개인을 알아볼 수 없는 형태의 이용 통계",
             "마케팅 정보 안내: 새 기능·혜택 안내 (선택 동의한 회원에게만)",
           ]}
@@ -106,6 +108,7 @@ export default function PrivacyPage() {
             ["결제 (결제 기능을 연 뒤)", "주문번호, 상품, 금액, 결제·취소 일시, 결제대행사 거래번호, 결제 수단 종류", "결제할 때", "결제 화면, 결제대행사"],
             ["문의", "이메일 주소, 문의 내용", "문의할 때", "이메일"],
             [`관리 서비스 상담 신청 (${koDate(LEAD_FROM)}부터)`, LEAD_ITEMS, "신청할 때 (회원 가입 없이 가능)", "사이트 상담 신청서"],
+            [`관리 서비스 이용 (${koDate(APP_FROM)}부터)`, APP_ITEMS, "관리 서비스를 이용할 때", "상담 · 사장님 앱"],
           ]}
         />
         <List
@@ -138,6 +141,7 @@ export default function PrivacyPage() {
             ["계정 정보, 동의 기록, 가입 질문 답, 가게 정보, 이용 기록", "탈퇴할 때까지", "회원 동의·계약 이행"],
             ["디자인 취향", "탈퇴하거나 회원이 지울 때까지", "계약 이행"],
             ["관리 서비스 상담 신청", LEAD_KEEP, "신청자 동의"],
+            ["관리 서비스 이용 (가게 정보 · 사장님 앱 대화 · 요청 기록)", APP_KEEP, "계약 이행"],
             ["내 디자인 (주문 내용·올린 사진·결과물, 카드뉴스·블로그 대화 기록)", "무료 체험 7일 / 그 밖에는 탈퇴하거나 회원이 지울 때까지", "계약 이행"],
             ["작성 중 주문서, 카드뉴스·블로그 대화 (회원 기기의 브라우저 보관함)", "7일", "서비스 편의"],
             ["부정 이용 방지 기록 (되돌릴 수 없게 바꾼 접속 주소)", "30일", "부정 이용 방지"],
@@ -326,6 +330,7 @@ export default function PrivacyPage() {
         <Table
           head={["시행일", "변경 내용"]}
           rows={[
+            [koDate(APP_FROM), `관리 서비스 이용(사장님 앱 대화 · 가게 정보) 항목·목적·보유 기간 추가 (${koDate(APP_ANNOUNCED)} 공고)`],
             [koDate(LEAD_FROM), `관리 서비스 상담 신청 항목·목적·보유 기간 추가 (${koDate(LEAD_ANNOUNCED)} 공고)`],
             [koDate(TALK_FROM), `카드뉴스·블로그 대화 기록을 결과물과 함께 내 디자인에 보관 (${koDate("2026-12-07")} 공고)`],
             [koDate(TASTE_FROM), `디자인 취향 항목 추가, 지난 홍보물을 보고 제안하기 추가 (${koDate("2026-12-04")} 공고)`],

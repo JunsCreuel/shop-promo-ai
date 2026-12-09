@@ -13,6 +13,10 @@ export type Client = {
   colors: string;
   tone: string;
   note: string;
+  /** 초대 링크로 연결한 사장님 계정 (없으면 "") */
+  ownerUid: string;
+  /** 아직 쓰지 않은 초대 코드 (없으면 "") */
+  invite: string;
   createdAt: string;
   updatedAt: string;
 };

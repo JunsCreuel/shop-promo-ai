@@ -1,0 +1,17 @@
+/**
+ * 사장님 앱 ( /app ) — 관리 서비스 가게의 사장님이 PROMO 매니저와 대화하고 홍보물을 받는 곳. 순수 값 (화면 · 서버 · 개인정보처리방침이 같이 씀).
+ * 대화는 서버에 남는다 → 개인정보처리방침에 항목을 더해 공고한 뒤 APP_FROM 부터 사장님에게 연다 (관리자는 바로).
+ */
+export const APP_ANNOUNCED = "2026-12-09";
+export const APP_FROM = "2026-12-10";
+export const appOpen = (now: Date, role?: string) => role === "manager" || now.getTime() >= Date.parse(`${APP_FROM}T00:00:00+09:00`);
+
+export const APP_ITEMS = "가게 정보(가게 이름, 업종, 지역, 연락처, 주소, 메뉴·가격), 사장님과 PROMO 매니저가 주고받은 대화, 홍보 요청과 승인 기록";
+export const APP_KEEP = "관리 서비스 계약이 끝난 날부터 1년, 그 전에 지워 달라고 하면 바로";
+
+/** owner = 사장님 · promo = PROMO 매니저(자동 답) · staff = PROMO 담당자가 직접 쓴 답 */
+export type AppWho = "owner" | "promo" | "staff";
+export type AppMessage = { id: string; who: AppWho; text: string; at: string; ask: boolean };
+export const APP_MSG_MAX = 500;
+export const INVITE_CODE = /^[A-Za-z0-9_-]{16}$/;
+export const APP_NAME = "PROMO 매니저";

@@ -54,7 +54,7 @@ test.describe("로그인 없이", () => {
     await expect(page.getByRole("group", { name: "만들 것" }).first()).toBeVisible();
   });
 
-  for (const path of ["/designs", "/designs/abcdef123456", "/designs/edit", "/designs/abcdef123456/edit", "/me", "/create/cards", "/create/blog", "/create/blog-photos", "/create/menu", "/create/photo-poster", "/create/coupon", "/create/event", "/banner", "/admin/stats", "/admin/design-copies", "/admin/rate", "/admin/event-eval", "/admin/showcase", "/admin/leads", "/admin/clients"]) {
+  for (const path of ["/designs", "/designs/abcdef123456", "/designs/edit", "/designs/abcdef123456/edit", "/me", "/create/cards", "/create/blog", "/create/blog-photos", "/create/menu", "/create/photo-poster", "/create/coupon", "/create/event", "/banner", "/admin/stats", "/admin/design-copies", "/admin/rate", "/admin/event-eval", "/admin/showcase", "/admin/leads", "/admin/clients", "/app"]) {
     test(`로그인 필요 화면 ${path} → 로그인으로`, async ({ page }) => {
       await open(page, path);
       await expect(page).toHaveURL(/\/login/);

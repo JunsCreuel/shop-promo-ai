@@ -64,6 +64,9 @@ async function deleteMemberData(uid: string): Promise<void> {
   const stores = await db.collection("stores").where("ownerUid", "==", uid).get();
   for (const store of stores.docs) await db.recursiveDelete(store.ref);
   for (const col of ["credits", "onboarding", "shopProfiles", "shopTastes"]) await db.collection(col).doc(uid).delete();
+  // 관리 서비스 가게와의 연결만 푼다 (가게 정보 · 대화는 관리 서비스 계약 기록이라 보유 기간까지 남김)
+  const owned = await db.collection("clients").where("ownerUid", "==", uid).get();
+  for (const d of owned.docs) await d.ref.set({ ownerUid: "" }, { merge: true });
 }
 
 /** 조건에 맞는 문서를 400개씩 지우고 지운 개수를 돌려준다 (내용은 읽지 않음 — 디자인 문서는 목록 그림이 들어 있어 크다) */

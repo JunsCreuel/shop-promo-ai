@@ -5,7 +5,9 @@ import { requireManager } from "@/lib/auth/guards";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { ClientForm } from "@/components/admin/ClientForm";
 import { ClientActions } from "@/components/admin/ClientActions";
-import { clientDesigns, getClient } from "@/lib/clients/store";
+import { clientDesigns, getClient, listMessages } from "@/lib/clients/store";
+import { ClientInvite } from "@/components/admin/ClientInvite";
+import { ClientTalk } from "@/components/admin/ClientTalk";
 
 export const metadata: Metadata = { title: "가게 관리" };
 export const dynamic = "force-dynamic";
@@ -16,12 +18,20 @@ export default async function ClientPage({ params }: { params: Promise<{ id: str
   const { id } = await params;
   const client = await getClient(id);
   if (!client) notFound();
-  const designs = await clientDesigns(id).catch(() => []);
+  const [designs, messages] = await Promise.all([clientDesigns(id).catch(() => []), listMessages(id).catch(() => [])]);
   const initial = { name: client.name, industry: client.industry, area: client.area, phone: client.phone, address: client.address, menu: client.menu, colors: client.colors, tone: client.tone, note: client.note };
   return (
     <div className="space-y-8">
       <PageHeader title={client.name} />
       <ClientActions id={client.id} name={client.name} />
+      <section className="space-y-3">
+        <h2 className="text-xl font-bold">사장님 앱</h2>
+        <ClientInvite id={client.id} linked={Boolean(client.ownerUid)} code={client.invite} />
+      </section>
+      <section className="space-y-3">
+        <h2 className="text-xl font-bold">사장님 대화</h2>
+        <ClientTalk id={client.id} initial={messages} />
+      </section>
       <section className="space-y-3">
         <h2 className="text-xl font-bold">만든 홍보물 {designs.length ? designs.length : ""}</h2>
         {designs.length ? (
