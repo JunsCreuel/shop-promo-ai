@@ -111,7 +111,7 @@ async function storeBody(uid: string, id: string, body: DesignBody): Promise<{ l
   return { layers: pages[0].layers, pages };
 }
 
-export async function createDesign(user: SessionUser, body: DesignBody): Promise<{ id: string; updatedAt: string; layers: DesignBody["layers"]; pages?: DesignBody["pages"] }> {
+export async function createDesign(user: SessionUser, body: DesignBody, clientId?: string): Promise<{ id: string; updatedAt: string; layers: DesignBody["layers"]; pages?: DesignBody["pages"] }> {
   // 원본이 내 디자인일 때만 사본 표시를 남긴다 (남의 id 를 적으면 표시 없이 한 장으로)
   if (body.parent) {
     const own = await ownDoc(user, body.parent).then(() => true).catch(() => false);
@@ -121,7 +121,7 @@ export async function createDesign(user: SessionUser, body: DesignBody): Promise
   const ref = db.collection(COL).doc();
   const stored = await storeBody(user.uid, ref.id, body);
   const now = new Date().toISOString();
-  await ref.set(stripUndefined({ ...body, ...stored, uid: user.uid, createdAt: now, updatedAt: now }));
+  await ref.set(stripUndefined({ ...body, ...stored, uid: user.uid, clientId, createdAt: now, updatedAt: now }));
   await trimForPlan(user);
   return { id: ref.id, updatedAt: now, ...stored };
 }

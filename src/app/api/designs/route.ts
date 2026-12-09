@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { requireApiUser } from "@/lib/auth/guards";
 import { handleRouteError, readJson } from "@/lib/http";
 import { createDesign, designBodySchema, listDesigns } from "@/lib/designs/designs";
+import { pickedClient } from "@/lib/clients/picked";
 
 /**
  * GET  /api/designs — 내 디자인 목록 (최근 고친 순, 작은 그림 포함)
@@ -22,7 +23,9 @@ export async function POST(request: Request) {
   try {
     const user = await requireApiUser();
     const body = await readJson(request, designBodySchema);
-    return NextResponse.json({ ok: true, ...(await createDesign(user, body)) });
+    // 관리자가 가게를 골라 두었으면 그 가게의 홍보물로 묶는다
+    const client = user.role === "manager" ? await pickedClient() : null;
+    return NextResponse.json({ ok: true, ...(await createDesign(user, body, client?.id)) });
   } catch (err) {
     return handleRouteError(err);
   }

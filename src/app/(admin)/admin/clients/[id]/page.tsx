@@ -1,0 +1,49 @@
+import type { Metadata } from "next";
+import Link from "next/link";
+import { notFound } from "next/navigation";
+import { requireManager } from "@/lib/auth/guards";
+import { PageHeader } from "@/components/ui/PageHeader";
+import { ClientForm } from "@/components/admin/ClientForm";
+import { ClientActions } from "@/components/admin/ClientActions";
+import { clientDesigns, getClient } from "@/lib/clients/store";
+
+export const metadata: Metadata = { title: "가게 관리" };
+export const dynamic = "force-dynamic";
+
+/** 관리 가게 하나: 기억(정보 · 대표 색 · 느낌 · 메뉴) · 이 가게로 만들기 · 만든 홍보물 */
+export default async function ClientPage({ params }: { params: Promise<{ id: string }> }) {
+  await requireManager();
+  const { id } = await params;
+  const client = await getClient(id);
+  if (!client) notFound();
+  const designs = await clientDesigns(id).catch(() => []);
+  const initial = { name: client.name, industry: client.industry, area: client.area, phone: client.phone, address: client.address, menu: client.menu, colors: client.colors, tone: client.tone, note: client.note };
+  return (
+    <div className="space-y-8">
+      <PageHeader title={client.name} />
+      <ClientActions id={client.id} name={client.name} />
+      <section className="space-y-3">
+        <h2 className="text-xl font-bold">만든 홍보물 {designs.length ? designs.length : ""}</h2>
+        {designs.length ? (
+          <ul className="grid grid-cols-3 gap-3 sm:grid-cols-5">
+            {designs.map((d) => (
+              <li key={d.id}>
+                <Link href={`/designs/${d.id}`} className="block">
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  {d.thumb ? <img src={d.thumb} alt={d.title} className="aspect-square w-full rounded-print object-cover shadow-object" /> : <div className="aspect-square w-full rounded-print bg-subtle" />}
+                  <p className="mt-1 truncate text-sm">{d.title}</p>
+                </Link>
+              </li>
+            ))}
+          </ul>
+        ) : (
+          <p className="text-base text-muted">아직 만든 홍보물이 없어요.</p>
+        )}
+      </section>
+      <section className="space-y-3">
+        <h2 className="text-xl font-bold">가게 정보</h2>
+        <ClientForm id={client.id} initial={initial} />
+      </section>
+    </div>
+  );
+}

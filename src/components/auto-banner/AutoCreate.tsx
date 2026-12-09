@@ -170,7 +170,7 @@ function mergeShop(prev: ShopInput, p: Parsed): ShopInput {
 /** 크기는 하나만: 문장·AI 가 여러 개를 말해도 첫 번째만 쓴다 */
 const one = (sizes: string[] | undefined) => (sizes?.length ? sizes.slice(0, 1) : undefined);
 
-export default function AutoCreate({ initialName = "", initialIndustry = "", personal = false, initialCredits, initialDesignId, initialShop, initialTaste = EMPTY_TASTE, initialOffer = null, owner = "", resumeDraft = false }: { initialName?: string; initialIndustry?: string; personal?: boolean; initialCredits?: CreditStatus | null; initialDesignId?: string | null; initialShop?: ShopProfile; /** 기억한 디자인 취향 */ initialTaste?: ShopTaste; /** PROMO 가 먼저 권하는 홍보물 */ initialOffer?: FirstOffer | null; /** 로그인한 계정 (3단계 이어서 하기를 계정별로, P-008 R2) */ owner?: string; /** 내 디자인·메뉴의 "이어서 만들기"로 옴 (?draft=1, P-013 ②) */ resumeDraft?: boolean }) {
+export default function AutoCreate({ initialName = "", initialIndustry = "", personal = false, initialCredits, initialDesignId, initialShop, initialTaste = EMPTY_TASTE, initialOffer = null, owner = "", resumeDraft = false, initialWish = "" }: { /** 관리자가 고른 가게의 대표 색 · 느낌 */ initialWish?: string; initialName?: string; initialIndustry?: string; personal?: boolean; initialCredits?: CreditStatus | null; initialDesignId?: string | null; initialShop?: ShopProfile; /** 기억한 디자인 취향 */ initialTaste?: ShopTaste; /** PROMO 가 먼저 권하는 홍보물 */ initialOffer?: FirstOffer | null; /** 로그인한 계정 (3단계 이어서 하기를 계정별로, P-008 R2) */ owner?: string; /** 내 디자인·메뉴의 "이어서 만들기"로 옴 (?draft=1, P-013 ②) */ resumeDraft?: boolean }) {
   const router = useRouter();
   // 첫 화면에서 넘어온 입력 (새로고침하면 없음)
   const [handoff] = useState(() => peekPrompt());
@@ -218,7 +218,7 @@ export default function AutoCreate({ initialName = "", initialIndustry = "", per
   const [ai, setAi] = useState<AiState>({ status: "idle" });
   // 입력 양식 (가게 이름·메뉴·혜택 등은 shop, 업종·알릴 내용·주소·등장 인물은 brief)
   const [taste, setTaste] = useState(initialTaste);
-  const [brief, setBrief] = useState<Brief>(() => (draft?.brief ? { ...draft.brief, copyMode: "auto", address: draft.brief.address || initialShop?.address || "" } : null) ?? ({ ...EMPTY_BRIEF, address: initialShop?.address ?? "", content: handoff?.text ?? "", industry: INDUSTRIES.some((i) => i.id === initialIndustry) && !CLOSED_INDUSTRIES.has(initialIndustry as IndustryId) ? (initialIndustry as Brief["industry"]) : "" }));
+  const [brief, setBrief] = useState<Brief>(() => (draft?.brief ? { ...draft.brief, copyMode: "auto", address: draft.brief.address || initialShop?.address || "" } : null) ?? ({ ...EMPTY_BRIEF, wish: initialWish, address: initialShop?.address ?? "", content: handoff?.text ?? "", industry: INDUSTRIES.some((i) => i.id === initialIndustry) && !CLOSED_INDUSTRIES.has(initialIndustry as IndustryId) ? (initialIndustry as Brief["industry"]) : "" }));
   const [missing, setMissing] = useState<string[]>([]);
   // 가게 ↔ 개인 탭 (2026-11-24 사용자): 처음은 가입 질문의 답, 가게를 하는 사람도 개인으로 만들 수 있다
   const [mode, setMode] = useState<"shop" | "personal">(draft?.mode ?? (personal ? "personal" : "shop"));
