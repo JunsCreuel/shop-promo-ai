@@ -87,6 +87,21 @@ export function summaryLines(s: BriefSummary): Array<[string, string]> {
   ).filter(([, v]) => v);
 }
 
+/** 정리본 → 만들기 화면 대화의 첫 부탁 한 덩이 (담당자가 "이 주문서로 만들기"를 누르면 PROMO 가 읽고 빠진 것만 묻는다) */
+export function briefOrder(s: BriefSummary, memo = ""): string {
+  const end = (t: string) => (/[.!?요다]$/.test(t) ? t : `${t}.`);
+  return [
+    `${s.use ? `${s.use}에 쓸 ` : ""}${s.kind} "${s.title}" 만들어 줘.`,
+    s.content && end(s.content),
+    s.feel && `원하는 느낌: ${end(s.feel)}`,
+    s.words.length ? `꼭 들어갈 글: ${s.words.join(" / ")}.` : "",
+    s.notes && end(s.notes),
+    memo && end(memo),
+  ]
+    .filter(Boolean)
+    .join(" ");
+}
+
 /** 대화 전체 → 글 (대표 · 담당자가 읽는 원본) */
 export function talkText(talk: readonly BriefLine[]): string {
   return talk.map((l) => `${l.who === "owner" ? "사장님" : "PROMO 매니저"}: ${l.text}`).join("\n");

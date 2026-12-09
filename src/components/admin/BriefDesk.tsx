@@ -1,8 +1,10 @@
 "use client";
 
 import { useState } from "react";
+import { useRouter } from "next/navigation";
+import { passOn } from "@/components/auto-banner/agent/arrows";
 import Link from "next/link";
-import { BRIEF_STATE, summaryLines, talkText, type BriefRow, type BriefStatus } from "@/lib/clients/briefs";
+import { BRIEF_STATE, briefOrder, summaryLines, talkText, type BriefRow, type BriefStatus } from "@/lib/clients/briefs";
 
 const FILTERS: Array<[string, string]> = [
   ["review", "대표 확인 대기"],
@@ -43,6 +45,7 @@ export function BriefDesk({ rows: initial, staff, me }: { rows: BriefRow[]; staf
 }
 
 function BriefCard({ row, staff, me, onChange }: { row: BriefRow; staff: string[]; me: string; onChange: (b: Partial<BriefRow> & { id: string }) => void }) {
+  const router = useRouter();
   const [open, setOpen] = useState(false);
   const [assignee, setAssignee] = useState(row.assignee || (staff.includes(me) ? me : (staff[0] ?? "")));
   const [memo, setMemo] = useState(row.memo);
@@ -63,8 +66,10 @@ function BriefCard({ row, staff, me, onChange }: { row: BriefRow; staff: string[
   async function make() {
     setBusy(true);
     const ok = await fetch("/api/clients/pick", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ id: row.clientId }) }).then((r) => r.ok).catch(() => false);
-    if (ok) window.location.href = "/create";
-    else setBusy(false);
+    if (!ok) return setBusy(false);
+    // 정리본을 만들기 대화의 첫 부탁으로 건넨다 (같은 탭 화면 이동 동안만, arrows.ts)
+    if (s) passOn("promo", briefOrder(s, row.memo));
+    router.push("/create");
   }
   async function copy() {
     const text = [`[${row.clientName}] 홍보물 주문서`, ...(s ? summaryLines(s).map(([k, v]) => `${k}: ${v}`) : []), ...(row.memo ? [`대표 메모: ${row.memo}`] : []), "", "— 전체 대화 —", talkText(row.talk)].join("\n");
@@ -137,7 +142,7 @@ function BriefCard({ row, staff, me, onChange }: { row: BriefRow; staff: string[
       {row.status === "assigned" && (
         <div className="flex flex-wrap gap-2 border-t border-line-soft pt-3">
           <button type="button" disabled={busy} onClick={make} className="press h-11 rounded-btn bg-brand-700 px-5 text-base font-bold text-white">
-            이 가게로 만들기
+            이 주문서로 만들기
           </button>
           <button type="button" onClick={copy} className="press h-11 rounded-btn border border-line px-4 text-sm font-semibold hover:border-ink">
             {copied ? "복사했어요" : "주문서 복사"}
