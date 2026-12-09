@@ -12,7 +12,7 @@ import { appClient } from "./whose";
 /**
  * 스토어 앱(사장님 휴대폰 앱) 로그인. 담당자가 준 연결 코드를 앱에 넣으면 기기 열쇠(긴 무작위 글)를 준다.
  * 앱은 요청마다 Authorization: Bearer <열쇠>. 서버에는 열쇠의 해시만 둔다 (appDevices/{sha256}) — 연결 끊기 = 그 문서를 지움.
- * 웹 /app 은 그대로 로그인 쿠키(사장님 계정 · 관리자 미리 보기).
+ * 웹 /app 은 관리자 미리 보기만 (로그인 쿠키).
  */
 const COL = "appDevices";
 const hash = (token: string) => createHash("sha256").update(token).digest("hex");
@@ -75,7 +75,7 @@ export async function deviceCount(clientId: string): Promise<number> {
   return snap.data().count;
 }
 
-/** 사장님 앱 요청을 보낸 사람과 가게: 기기 열쇠(스토어 앱) → 없으면 로그인 쿠키(웹 /app). 없으면 401 · 404 */
+/** 사장님 앱 요청을 보낸 사람과 가게: 기기 열쇠(스토어 앱) → 없으면 로그인 쿠키(웹 /app 관리자 미리 보기). 없으면 401 · 403 · 404 */
 export async function appCaller(request: Request): Promise<{ user: SessionUser; client: Client }> {
   const t = bearer(request);
   if (t) {
@@ -90,9 +90,10 @@ export async function appCaller(request: Request): Promise<{ user: SessionUser; 
     if (!appOpen(new Date(), user.role)) throw new HttpError(403, "forbidden", "아직 열지 않았어요.");
     return { user, client };
   }
+  // 웹(로그인 쿠키)은 관리자 미리 보기만 — 사장님은 스토어 앱(기기 열쇠)으로 (lib/site/areas.ts)
   const user = await getSessionUser();
   if (!user) throw new HttpError(401, "unauthorized", "로그인이 필요해요.");
-  if (!appOpen(new Date(), user.role)) throw new HttpError(403, "forbidden", "아직 열지 않았어요.");
+  if (user.role !== "manager") throw new HttpError(403, "forbidden", "PROMO 매니저 앱에서 이용해 주세요.");
   const client = await appClient(user);
   if (!client) throw new HttpError(404, "not_found", "연결된 가게가 없어요.");
   return { user, client };

@@ -70,6 +70,8 @@ export function proxy(request: NextRequest) {
   // Next.js 는 요청 헤더의 CSP 에서 nonce 를 읽어 자기 스크립트에 붙인다
   const requestHeaders = new Headers(request.headers);
   requestHeaders.set("x-nonce", nonce);
+  // 화면 묶음 layout 이 "누가 여는 화면인지"(lib/site/areas.ts) 볼 수 있게 주소를 넘긴다 (바깥에서 온 같은 이름 헤더는 덮어씀)
+  requestHeaders.set("x-pathname", pathname);
   requestHeaders.set("Content-Security-Policy", csp);
   const response = NextResponse.next({ request: { headers: requestHeaders } });
   response.headers.set("Content-Security-Policy", csp);

@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { SessionUser } from "@/lib/types";
 
-/** 카드뉴스는 로그인한 손님 모두 (2026-12-04 대표 "카드뉴스랑 병원업종도 열어주고"): 대화만 열리고, 계정 하루 20번 */
+/** 카드뉴스 API: 손님에게 닫힘 (관리자 도구) */
 vi.mock("@/lib/auth/guards", () => ({ requireApiUser: vi.fn() }));
 vi.mock("@/lib/credits/credits", () => ({ getCreditStatus: vi.fn(async () => ({ unlimited: false })) }));
 vi.mock("@/lib/security/rateLimit", () => ({ rateLimit: vi.fn(async () => ({ ok: true })) }));
@@ -24,23 +24,16 @@ beforeEach(() => {
 });
 
 describe("POST /api/auto/cardnews — 일반 회원", () => {
-  it("대화는 쓸 수 있고, 계정 하루 20번 · 손님 전체 500번을 센다", async () => {
-    const res = await post({ action: "talk", talk: [{ who: "me", text: "겨울 니트 세탁법" }] });
-    expect(res.status).toBe(200);
-    expect(await res.json()).toEqual({ ok: true, reply: "좋아요.", chips: [], style: null, pages: null, looks: null });
-    expect(limits.rateLimit).toHaveBeenCalledWith("cardnews:user:u1", 20, 86400);
-    expect(limits.rateLimit).toHaveBeenCalledWith("cardnews:guests", 500, 86400);
+  // 사이트는 손님에게 무료 체험만 (lib/site/areas.ts) → 카드뉴스는 관리자 도구 (CARDS_OPEN false)
+  it("카드뉴스 대화는 쓸 수 없고 횟수도 세지 않는다", async () => {
+    vi.mocked(agent.talkCardNews).mockClear();
+    expect((await post({ action: "talk", talk: [{ who: "me", text: "겨울 니트 세탁법" }] })).status).toBe(403);
+    expect(agent.talkCardNews).not.toHaveBeenCalled();
+    expect(limits.rateLimit).not.toHaveBeenCalled();
   });
 
   it("예전 질문지 방식은 쓸 수 없다", async () => {
     expect((await post({ action: "understand", text: "니트" })).status).toBe(403);
-  });
-
-  it("하루 횟수를 다 쓰면 만들지 않는다", async () => {
-    vi.mocked(agent.talkCardNews).mockClear();
-    vi.mocked(limits.rateLimit).mockImplementation(async (key) => ({ ok: !key.startsWith("cardnews:user") }) as Awaited<ReturnType<typeof limits.rateLimit>>);
-    expect((await post({ action: "talk", talk: [{ who: "me", text: "니트" }] })).status).toBe(429);
-    expect(agent.talkCardNews).not.toHaveBeenCalled();
   });
 });
 

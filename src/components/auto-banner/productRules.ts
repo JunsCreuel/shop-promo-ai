@@ -10,13 +10,15 @@ import type { IndustryId } from "./brief";
  * 메뉴판을 손님에게 열었는가 (2026-11-21 사용자 "메뉴판 주문서 상품 칸은 열되 아직 닫아 놔, 확실하게 방향이 정해지면 열게").
  * false = 손님 주문서에는 "업데이트 예정" 카드, /create/menu 와 /api/auto/menu 는 관리자만. 열 때 true 로 한 줄만 바꾼다.
  */
-export const MENU_OPEN = true; // 2026-11-21 사용자 "열어야 할 건 … 메뉴판"
+// 2026-12-09 사이트는 손님에게 무료 체험만 (lib/site/areas.ts) → 메뉴판 · 쿠폰 · 카드뉴스는 관리자 도구로
+export const MENU_OPEN = false;
 
 /**
  * 카드뉴스를 손님에게 열었는가 (2026-11-21 사용자 "카드뉴스도 막아주고" — 아직 예전 방식이라).
  * 2026-12-04 대표 "카드뉴스랑 병원업종도 열어주고" → 대화로 만드는 화면(CardStudio)으로 엶. 결제를 열기 전이라 받지 않고 하루 횟수만 둔다 (api/auto/cardnews).
  */
-export const CARDS_OPEN = true;
+// 2026-12-09 사이트는 손님에게 무료 체험만 (lib/site/areas.ts) → 카드뉴스는 관리자 도구로 닫음
+export const CARDS_OPEN = false;
 
 /** 블로그 대화를 손님에게 열었는가 (2026-12-04, components/blog/BlogStudio). false = 관리자만, 손님 상품 목록에는 "준비 중" */
 export const BLOG_OPEN = false;
@@ -28,7 +30,7 @@ export const BLOG_OPEN = false;
 export const PHOTO_POSTER_OPEN = false;
 
 /** 쿠폰을 손님에게 열었는가 (2026-11-22 사용자 결정 1 ① "다음에 열 상품 = 쿠폰"). 닫으면 주문서 카드가 "업데이트 예정", /create/coupon 은 관리자만 */
-export const COUPON_OPEN = true;
+export const COUPON_OPEN = false;
 
 export type TextAmount = "full" | "few" | "three";
 export type ProductRule = {

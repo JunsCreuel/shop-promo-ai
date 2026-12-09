@@ -31,7 +31,7 @@ export default async function ClientPage({ params }: { params: Promise<{ id: str
       <ClientActions id={client.id} name={client.name} />
       <section className="space-y-3">
         <h2 className="text-xl font-bold">사장님 앱</h2>
-        <ClientInvite id={client.id} linked={Boolean(client.ownerUid)} code={client.invite} devices={devices} />
+        <ClientInvite id={client.id} code={client.invite} devices={devices} />
       </section>
       <section className="space-y-3">
         <h2 className="text-xl font-bold">이번 달 일한 시간</h2>

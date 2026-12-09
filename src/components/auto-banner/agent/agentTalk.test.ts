@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { checkReply, serviceFacts } from "./agentTalk";
+import { CARDS_OPEN, COUPON_OPEN, MENU_OPEN } from "../productRules";
 
 describe("serviceFacts", () => {
   const f = serviceFacts();
@@ -9,11 +10,11 @@ describe("serviceFacts", () => {
     expect(f).toContain("포스터");
     expect(f).toContain("음식점");
   });
-  it("연 상품(메뉴판 · 쿠폰 · 카드뉴스)은 준비 중이라고 하지 않는다", () => {
+  it("메뉴판 · 쿠폰 · 카드뉴스는 여닫이 표(productRules)대로 말한다", () => {
     const row = (head: string) => f.split("\n").find((l) => l.includes(head)) ?? "";
-    for (const name of ["메뉴판", "쿠폰", "카드뉴스"]) {
-      expect(row("지금 만들 수 있는 것")).toContain(name);
-      expect(row("준비 중인 것")).not.toContain(name);
+    for (const [name, open] of [["메뉴판", MENU_OPEN], ["쿠폰", COUPON_OPEN], ["카드뉴스", CARDS_OPEN]] as const) {
+      expect(row(open ? "지금 만들 수 있는 것" : "준비 중인 것")).toContain(name);
+      expect(row(open ? "준비 중인 것" : "지금 만들 수 있는 것")).not.toContain(name);
     }
     expect(row("준비 중인 것")).toContain("상세페이지");
   });

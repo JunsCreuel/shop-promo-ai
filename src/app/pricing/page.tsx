@@ -4,19 +4,13 @@ import { FunnelPing } from "@/components/funnel/FunnelPing";
 import { SiteFooter } from "@/components/layout/SiteFooter";
 import { LeadForm } from "@/components/leads/LeadForm";
 import { ButtonLink } from "@/components/ui";
+import { ServiceWork } from "@/components/landing/ServiceWork";
 import { getSessionUser } from "@/lib/auth/session";
 import { LEAD_FROM, leadOpen } from "@/lib/leads/leads";
 import { koDate } from "@/app/(legal)/_components/Legal";
 
 export const metadata: Metadata = { title: "관리 서비스" };
 export const dynamic = "force-dynamic";
-
-const WORK = [
-  ["매장 홍보물", "포스터 · 메뉴판 · 이벤트 안내"],
-  ["인스타그램", "게시물 기획과 제작"],
-  ["네이버 플레이스", "소식 · 사진 · 메뉴 정리"],
-  ["월간 리포트", "이번 달 한 일과 반응"],
-] as const;
 
 const STEPS = ["상담", "가게 정보 · 사진 등록", "매달 홍보 제안 · 승인"] as const;
 
@@ -32,14 +26,7 @@ export default async function PricingPage() {
 
         <section className="space-y-4">
           <h2 className="text-xl font-bold">해 드리는 일</h2>
-          <ul className="grid gap-3 sm:grid-cols-2">
-            {WORK.map(([title, sub]) => (
-              <li key={title} className="rounded-card border border-line-soft p-5">
-                <p className="text-lg font-bold">{title}</p>
-                <p className="mt-1 text-base text-body">{sub}</p>
-              </li>
-            ))}
-          </ul>
+          <ServiceWork />
         </section>
 
         <section className="space-y-4">

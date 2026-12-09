@@ -3,7 +3,7 @@ import { expect, test, type Page } from "@playwright/test";
 /**
  * 배포 후 사이트 점검 (회귀 테스트). 기능을 추가할 때마다 예전 화면이 깨지지 않았는지 자동으로 본다.
  * - 로그인 없이: 공개 화면이 열리는지, 로그인 화면으로 보내는지, API 가 "로그인 필요"로 막는지 (서버 오류 500 이 아니라)
- * - 시험 계정으로(SMOKE_TEST_KEY 가 있을 때만): 작업 화면·내 디자인·카드뉴스·블로그·요금제가 오류 없이 열리는지
+ * - 시험 계정으로(SMOKE_TEST_KEY 가 있을 때만): 작업 화면·내 디자인·관리 서비스가 오류 없이 열리는지, 관리자 도구 화면은 만들기로 돌아가는지
  * AI 는 부르지 않는다. 새 화면을 만들면 아래 목록에 한 줄씩 더한다.
  */
 
@@ -159,56 +159,18 @@ test.describe("시험 계정으로", () => {
     await expect(page.getByRole("button", { name: /로그아웃/ })).toBeVisible();
   });
 
-  test("카드뉴스", async ({ page }) => {
-    await open(page, "/create/cards");
-  });
-
-  test("블로그 글", async ({ page }) => {
-    await open(page, "/create/blog");
-    await expect(page.locator("body")).not.toContainText("전용이에요");
-  });
-
-  test("첫 방문 이벤트 입력 양식", async ({ page }) => {
-    await open(page, "/create/event");
-    await expect(page.getByRole("heading", { name: "첫 방문 이벤트" })).toBeVisible();
-    await expect(page.getByRole("button", { name: /^저장/ })).toBeVisible();
-  });
+  // 사이트는 손님에게 무료 체험만 (src/lib/site/areas.ts): 관리자 도구 화면은 손님 계정이면 만들기 첫 화면으로
+  for (const path of ["/create/cards", "/create/blog", "/create/event", "/create/menu", "/create/coupon", "/banner", "/app", "/dashboard"]) {
+    test(`관리자 도구 ${path} → 손님은 만들기로`, async ({ page }) => {
+      await open(page, path);
+      await expect(page).toHaveURL(/\/create(\?|$)/);
+    });
+  }
 
   test("관리 서비스(상담 신청)·첫 화면(로고)", async ({ page }) => {
     await open(page, "/pricing");
     await expect(page.getByRole("heading", { name: "상담 신청" })).toBeVisible();
     await open(page, "/?home=1");
-  });
-
-  // P-022 (2026-11-29 대표 "수정 모드에서 글꼴 색깔 바꾸기 안 됨"): 글자색 판이 위 도구 줄(가로 스크롤 상자) 안에서 잘려 보이지 않았다.
-  // 스크롤하지 않고 판이 그려진 자리를 누르면 그 색이 눌리고 글자색이 바뀌어야 한다 (Playwright 의 click 은 상자를 스크롤해 버려 못 잡음)
-  test("편집기 · 글자 수정 · 추가 → 글자색 바꾸기", async ({ page }) => {
-    await open(page, "/banner");
-    await page.getByRole("button", { name: "글자 수정 · 추가" }).filter({ visible: true }).first().click();
-    await page.getByRole("button", { name: "제목", exact: true }).click();
-    const pick = async (hex: string) => {
-      await page.getByRole("button", { name: "글자색" }).click();
-      const swatch = page.getByRole("button", { name: `색 ${hex}` });
-      await expect(swatch).toBeVisible();
-      const at = await swatch.evaluate((el) => {
-        const r = el.getBoundingClientRect();
-        const x = r.left + r.width / 2;
-        const y = r.top + r.height / 2;
-        return { x, y, onTop: document.elementFromPoint(x, y) === el };
-      });
-      expect(at.onTop, "글자색 판이 다른 것에 가려짐").toBe(true);
-      await page.mouse.click(at.x, at.y);
-    };
-    await pick("#e85d75");
-    await expect(page.getByRole("button", { name: "글자색" }).locator("span")).toHaveCSS("background-color", "rgb(232, 93, 117)");
-    // 그라데이션 글자는 시작 색으로 칠한다 — 글자색을 바꾸면 그 시작 색도 바뀌어야 한다
-    await page.getByRole("button", { name: "그라데이션" }).click();
-    await pick("#3182f6");
-    const from = await page.evaluate(() => {
-      const k = (window as unknown as { Konva?: { stages: { find: (s: string) => { text: () => string; fillLinearGradientColorStops: () => (number | string)[] }[] }[] } }).Konva;
-      return k?.stages[0]?.find("Text").find((t) => t.text().startsWith("제목을"))?.fillLinearGradientColorStops()?.[1];
-    });
-    expect(from, "그라데이션 글자의 시작 색").toBe("#3182f6");
   });
 
   test("가입 후 질문은 이미 답한 계정이면 작업 화면으로", async ({ page }) => {

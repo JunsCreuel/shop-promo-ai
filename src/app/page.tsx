@@ -10,7 +10,8 @@ import { SituationGallery } from "@/components/landing/SituationGallery";
 import { HeroScene } from "@/components/landing/story/HeroScene";
 import { BeforeAfter } from "@/components/landing/BeforeAfter";
 import { TextCheck } from "@/components/landing/TextCheck";
-import { PlanTable } from "@/components/pricing/PlanTable";
+import { ServiceWork } from "@/components/landing/ServiceWork";
+import { ButtonLink } from "@/components/ui";
 import { Editable as E, SiteTextProvider } from "@/components/content/SiteText";
 import { getSessionUser } from "@/lib/auth/session";
 import { getSiteContent } from "@/lib/content/store";
@@ -30,7 +31,7 @@ import { getGenerated } from "@/lib/stats/generated";
  * ② 전후 한 쌍 (제목 없음 — 기준집: "저렴하게 홍보물을" 삭제, 가게명·예약 마감일·가격이 붙은 시연을 바로): 적은 글 → 포스터 4초 시연 (홈에서 허락한 움직임 하나)
  * ③ 업종 예시 "업종별 홍보물 예시": 업종 탭 → 상황 포스터
  * ④ 정확성 "입력한 가격과 날짜를 / 시안과 대조해요" (글 AI 가 그림 속 글자를 읽어 적은 글과 대조): 적은 숫자 줄마다 체크 + 그 포스터
- * ⑤ 요금제 · ⑥ 자주 묻는 질문 3 + 마지막 ink 면 · 공용 푸터
+ * ⑤ 관리 서비스 (2026-12-09 사업 방향: 건당 요금표 대신 관리 서비스 · 상담 신청, lib/site/areas.ts) · ⑥ 자주 묻는 질문 3 + 마지막 ink 면 · 공용 푸터
  * 회색(subtle)은 결과물 무대(②③④)에만. 예전 큰 한 문장(낱말 하나씩 진해짐)·회전목마·기울이기는 장식 움직임이라 뺌.
  * 사장님 후기·사용자 수 같은 숫자는 실제로 모이기 전 넣지 않는다. 글자는 <E k="…"> 로 관리자가 그 자리에서 고친다.
  */
@@ -112,15 +113,15 @@ export default async function Home({ searchParams }: PageProps<"/">) {
             <TextCheck className="mt-8 md:mt-12" />
           </section>
 
-          {/* ⑤ 요금제 (제목 "요금제" 그대로, 겹치던 소제목은 PlanTable 에서 뺌 — 2026-11-26 대표) */}
-          <section id="plans" className={`${SECTION} scroll-mt-20`}>
-            <PlanTable
-              heading={
-                <h2 className={SECTION_TITLE}>
-                  <E k="plans.label" def="요금제" />
-                </h2>
-              }
-            />
+          {/* ⑤ 관리 서비스 + 상담 신청 (예전 요금제 표 자리) */}
+          <section id="service" className={`${SECTION} scroll-mt-20`}>
+            <h2 className={SECTION_TITLE}>
+              <E k="service.title" def="PROMO 관리 서비스" />
+            </h2>
+            <ServiceWork className="mt-8 md:mt-12" />
+            <ButtonLink href="/pricing#consult" className="mt-8">
+              <E k="service.button" def="상담 신청" />
+            </ButtonLink>
           </section>
 
           {/* ⑥ 자주 묻는 질문 3 (크몽 고객센터 형식, 답변은 /help/질문) + 마지막 ink 면 */}

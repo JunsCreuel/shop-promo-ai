@@ -5,10 +5,10 @@ import { HttpError, handleRouteError, readJson } from "@/lib/http";
 import { INVITE_CODE, appOpen } from "@/lib/clients/app";
 import { claimInvite } from "@/lib/clients/store";
 
-/** POST /api/app/join { code } — 로그인한 사장님이 초대 코드로 가게에 연결 (코드는 한 번만) */
+/** POST /api/app/join — 예전 웹 초대 링크. 사장님은 이제 스토어 앱에서 연결 코드로 (POST /api/app/device) */
 export async function POST(request: Request) {
   try {
-    const user = await requireApiUser();
+    const user = await requireApiUser("manager");
     if (!appOpen(new Date(), user.role)) throw new HttpError(403, "forbidden", "아직 열지 않았어요.");
     const { code } = await readJson(request, z.object({ code: z.string().regex(INVITE_CODE) }));
     const client = await claimInvite(code, user.uid);
