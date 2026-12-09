@@ -67,7 +67,7 @@ const DESIGNS: Record<WebLook, (texts: string[], q: Q) => string[]> = {
   wbcenter: () => [
     "Technique: web event banner with a centered title.",
     BG,
-    "Middle (about the central 50% of the width): the text group centered — the label text in a small rounded pill, then the headline huge in an extra-bold Korean gothic in two short stacked lines with one key word in the accent color, then one or two short info lines small below.",
+    "Middle (about the central 50% of the width): the text group centered — the label text in a small rounded pill, then the headline huge in an extra-bold Korean gothic in two short stacked lines with one key word in the accent color, then every other given info line small below, stacked, each once (none left out).",
     "Left and right of the text group sit the visuals: the hero on one side (or split across both sides when it is a set of products), and on the other side, if it is empty, the same product from another angle or a few of its real props. Never a second, different product.",
     `${BADGE} The period (dates) may sit inside one star-shaped sticker.`,
   ],
@@ -241,7 +241,7 @@ const CRAFT_COMMON =
   "This must look like a professional Korean e-commerce banner made in Photoshop by a commerce designer, never a flat presentation slide or a template: real depth (light, shadow, elements overlapping each other in layers), strong size contrast, a lively composition. Use only the craft elements listed above; nothing covers any letter, and decorations never contain letters or numbers.";
 
 const WEB_COMMON =
-  "Like a real Korean online shopping mall event banner: bright, clean and bold, few words, two or three colors plus the hero, one kind of decoration at most, the store name small and once. Keep every text well inside the edges. Never break a Korean word across two lines. Every number in these instructions (percentages, sizes) is a measurement for you, never text.";
+  "Like a real Korean online shopping mall event banner: bright, clean and bold, few words, two or three colors plus the hero, one kind of decoration at most, the store name small and once. Every given text appears on the banner exactly once — none left out, none written twice (not again in a badge, sticker, pill or on the product). Keep every text well inside the edges. Never break a Korean word across two lines. Every number in these instructions (percentages, sizes) is a measurement for you, never text.";
 
 /**
  * 상품 · 포장에 글자 없음 (P-030 시험 2026-12-01 P30-3: 밀키트 상자 · 봉지에 가게 이름을 세 번 더 찍고 지어낸 영문 "PRIMIUM HEAL KIT" — 글자 검사가 "4번 나옴"으로 떨어뜨림).
