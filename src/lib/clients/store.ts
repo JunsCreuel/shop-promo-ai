@@ -57,6 +57,9 @@ export async function updateClient(id: string, v: ClientInput): Promise<boolean>
 export async function deleteClient(id: string): Promise<void> {
   if (!CLIENT_ID.test(id)) return;
   await db.recursiveDelete(db.collection(COL).doc(id));
+  await db.collection("shopTastes").doc(`client_${id}`).delete();
+  // 시안 · 로고 · 가게 사진 그림 (저장소)
+  await bucket.deleteFiles({ prefix: `clients/${id}/` }).catch((e: unknown) => console.warn("[clients] 그림 지우기", e instanceof Error ? e.message.slice(0, 120) : ""));
   const devices = await db.collection("appDevices").where("clientId", "==", id).get();
   if (!devices.empty) {
     const batch = db.batch();

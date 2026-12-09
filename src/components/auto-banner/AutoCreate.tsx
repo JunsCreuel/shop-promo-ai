@@ -171,7 +171,7 @@ function mergeShop(prev: ShopInput, p: Parsed): ShopInput {
 /** 크기는 하나만: 문장·AI 가 여러 개를 말해도 첫 번째만 쓴다 */
 const one = (sizes: string[] | undefined) => (sizes?.length ? sizes.slice(0, 1) : undefined);
 
-export default function AutoCreate({ initialName = "", initialIndustry = "", personal = false, initialCredits, initialDesignId, initialShop, initialTaste = EMPTY_TASTE, initialOffer = null, owner = "", resumeDraft = false, initialWish = "", clientMenu = [], forClient = false }: { /** 관리자가 고른 관리 가게로 연 만들기 */ forClient?: boolean; /** 관리자가 고른 가게의 대표 색 · 느낌 */ initialWish?: string; /** 관리자가 고른 가게의 메뉴 · 가격 (있으면 쓰던 주문서 없이 새로, 메뉴 이름을 말하면 가격을 채움) */ clientMenu?: readonly ClientMenuItem[]; initialName?: string; initialIndustry?: string; personal?: boolean; initialCredits?: CreditStatus | null; initialDesignId?: string | null; initialShop?: ShopProfile; /** 기억한 디자인 취향 */ initialTaste?: ShopTaste; /** PROMO 가 먼저 권하는 홍보물 */ initialOffer?: FirstOffer | null; /** 로그인한 계정 (3단계 이어서 하기를 계정별로, P-008 R2) */ owner?: string; /** 내 디자인·메뉴의 "이어서 만들기"로 옴 (?draft=1, P-013 ②) */ resumeDraft?: boolean }) {
+export default function AutoCreate({ initialName = "", initialIndustry = "", personal = false, initialCredits, initialDesignId, initialShop, initialTaste = EMPTY_TASTE, initialOffer = null, owner = "", resumeDraft = false, initialWish = "", clientMenu = [], forClient = false, shopFiles }: { /** 관리자가 고른 관리 가게에 올려 둔 로고 · 가게 사진 */ shopFiles?: { logos: string[]; photos: string[] }; /** 관리자가 고른 관리 가게로 연 만들기 */ forClient?: boolean; /** 관리자가 고른 가게의 대표 색 · 느낌 */ initialWish?: string; /** 관리자가 고른 가게의 메뉴 · 가격 (있으면 쓰던 주문서 없이 새로, 메뉴 이름을 말하면 가격을 채움) */ clientMenu?: readonly ClientMenuItem[]; initialName?: string; initialIndustry?: string; personal?: boolean; initialCredits?: CreditStatus | null; initialDesignId?: string | null; initialShop?: ShopProfile; /** 기억한 디자인 취향 */ initialTaste?: ShopTaste; /** PROMO 가 먼저 권하는 홍보물 */ initialOffer?: FirstOffer | null; /** 로그인한 계정 (3단계 이어서 하기를 계정별로, P-008 R2) */ owner?: string; /** 내 디자인·메뉴의 "이어서 만들기"로 옴 (?draft=1, P-013 ②) */ resumeDraft?: boolean }) {
   const router = useRouter();
   // 첫 화면에서 넘어온 입력 (새로고침하면 없음)
   const [handoff] = useState(() => peekPrompt());
@@ -1323,6 +1323,7 @@ export default function AutoCreate({ initialName = "", initialIndustry = "", per
             docs={menuImages}
             onDocs={(f) => void addDocs(f)}
             onRemoveDoc={(i) => setMenuImages((m) => m.filter((_, j) => j !== i))}
+            shopFiles={shopFiles}
             logos={logos}
             onLogos={(f) => void addLogos(f)}
             onRemoveLogo={(i) => setLogos((l) => l.filter((_, j) => j !== i))}

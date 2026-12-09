@@ -78,6 +78,8 @@ type Props = {
   docs: string[];
   onDocs: (files: FileList | null) => void;
   onRemoveDoc: (i: number) => void;
+  /** 관리 가게에 올려 둔 로고 · 가게 사진 주소 (관리자가 고른 가게로 만들 때) */
+  shopFiles?: { logos: string[]; photos: string[] };
   /** 아래 로고 줄 (기관 · 후원 로고, 4개까지) */
   logos?: string[];
   onLogos?: (files: FileList | null) => void;
@@ -807,6 +809,20 @@ export function CreateChat(p: Props) {
       .slice(0, 3 - p.photos.length)
       .map((f) => URL.createObjectURL(f));
     p.onPhotos([...p.photos, ...urls]);
+  }
+  /** 가게 자료 한 장을 넣을 사진 · 로고로 (서버 그림을 받아 브라우저 파일로) */
+  async function takeShopFile(src: string, as: "photo" | "logo") {
+    const blob = await fetch(src)
+      .then((r) => (r.ok ? r.blob() : null))
+      .catch(() => null);
+    if (!blob) return;
+    if (as === "photo") {
+      if (p.photos.length < 3) p.onPhotos([...p.photos, URL.createObjectURL(blob)]);
+      return;
+    }
+    const dt = new DataTransfer();
+    dt.items.add(new File([blob], "logo.png", { type: blob.type || "image/png" }));
+    p.onLogos?.(dt.files);
   }
   const removePhoto = (i: number) => {
     URL.revokeObjectURL(p.photos[i]);
@@ -1821,6 +1837,7 @@ export function CreateChat(p: Props) {
           <div className="space-y-6">
             <Field title={person ? "소개할 분 사진" : `${goodName}에 넣을 사진`}>
               <Thumbs items={p.photos} max={3} label="넣을 사진" onAdd={() => photoRef.current?.click()} onRemove={removePhoto} />
+              {Boolean(p.shopFiles?.photos.length) && <ShopFiles title="이 가게 사진" items={p.shopFiles?.photos ?? []} full={p.photos.length >= 3} onTake={(src) => void takeShopFile(src, "photo")} />}
               {/* 사진 다듬기 (2026-11-20 P-030). 사람 소개면 사진 속 인물을 다시 그리지 않게 */}
               <PhotoTools photos={p.photos} account={p.account ?? null} onLogin={p.onLogin} noRedraw={person} onReplace={(i, src) => {
                 URL.revokeObjectURL(p.photos[i]);
@@ -1849,6 +1866,7 @@ export function CreateChat(p: Props) {
             {p.onLogos && (
               <Field title="아래 로고 줄">
                 <Thumbs items={p.logos ?? []} max={4} label="로고" contain onAdd={() => logoRef.current?.click()} onRemove={(i) => p.onRemoveLogo?.(i)} />
+                {Boolean(p.shopFiles?.logos.length) && <ShopFiles title="이 가게 로고" items={p.shopFiles?.logos ?? []} contain full={(p.logos ?? []).length >= 4} onTake={(src) => void takeShopFile(src, "logo")} />}
               </Field>
             )}
           </div>
@@ -1941,6 +1959,25 @@ function Check({ className = "" }: { className?: string }) {
 }
 
 /** contain = 로고처럼 잘리면 안 되는 그림 (흰 바탕 · 테두리 안에 다 보이게) */
+/** 관리 가게에 올려 둔 자료: 누르면 넣음 */
+function ShopFiles({ title, items, full, contain = false, onTake }: { title: string; items: string[]; full: boolean; contain?: boolean; onTake: (src: string) => void }) {
+  return (
+    <div className="mt-3">
+      <p className="mb-2 text-sm font-semibold text-body">{title}</p>
+      <ul className="flex flex-wrap gap-2">
+        {items.map((src, i) => (
+          <li key={src}>
+            <button type="button" disabled={full} onClick={() => onTake(src)} aria-label={`${title} ${i + 1} 넣기`} className="press block rounded-btn border border-line hover:border-ink disabled:cursor-not-allowed disabled:opacity-40">
+              {/* eslint-disable-next-line @next/next/no-img-element -- 관리자만 보는 가게 자료 */}
+              <img src={src} alt="" className={`h-16 w-16 rounded-btn ${contain ? "bg-white object-contain p-1.5" : "object-cover"}`} />
+            </button>
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
+}
+
 function Thumbs({ items, max, label, onAdd, onRemove, contain = false }: { items: string[]; max: number; label: string; onAdd: () => void; onRemove: (i: number) => void; contain?: boolean }) {
   return (
     <ul className="flex flex-wrap gap-2">

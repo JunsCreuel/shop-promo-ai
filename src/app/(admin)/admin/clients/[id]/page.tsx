@@ -12,6 +12,8 @@ import { deviceCount } from "@/lib/app/device";
 import { monthKey } from "@/lib/clients/plan";
 import { ClientInvite } from "@/components/admin/ClientInvite";
 import { ClientTalk } from "@/components/admin/ClientTalk";
+import { ClientAssets } from "@/components/admin/ClientAssets";
+import { listAssets } from "@/lib/clients/assets";
 
 export const metadata: Metadata = { title: "가게 관리" };
 export const dynamic = "force-dynamic";
@@ -23,12 +25,16 @@ export default async function ClientPage({ params }: { params: Promise<{ id: str
   const client = await getClient(id);
   if (!client) notFound();
   const month = monthKey(new Date());
-  const [designs, messages, plan, proofs, devices, work] = await Promise.all([clientDesigns(id).catch(() => []), listMessages(id).catch(() => []), getPlan(id, month).catch(() => null), listProofs(id).catch(() => []), deviceCount(id).catch(() => 0), getWork(id, month).catch(() => cleanWork(month, null))]);
+  const [designs, messages, plan, proofs, devices, work, assets] = await Promise.all([clientDesigns(id).catch(() => []), listMessages(id).catch(() => []), getPlan(id, month).catch(() => null), listProofs(id).catch(() => []), deviceCount(id).catch(() => 0), getWork(id, month).catch(() => cleanWork(month, null)), listAssets(id).catch(() => [])]);
   const initial = { name: client.name, industry: client.industry, area: client.area, phone: client.phone, address: client.address, menu: client.menu, colors: client.colors, tone: client.tone, note: client.note };
   return (
     <div className="space-y-8">
       <PageHeader title={client.name} />
       <ClientActions id={client.id} name={client.name} />
+      <section className="space-y-3">
+        <h2 className="text-xl font-bold">로고 · 가게 사진</h2>
+        <ClientAssets id={client.id} initial={assets} />
+      </section>
       <section className="space-y-3">
         <h2 className="text-xl font-bold">사장님 앱</h2>
         <ClientInvite id={client.id} code={client.invite} reuse={client.inviteReuse} devices={devices} />

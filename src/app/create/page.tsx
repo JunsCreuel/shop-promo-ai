@@ -14,6 +14,8 @@ import { pastOrders } from "@/lib/designs/designs";
 import { getTaste } from "@/lib/taste/store";
 import { tasteOpen } from "@/lib/taste/tastes";
 import { pickedClient } from "@/lib/clients/picked";
+import { listAssets } from "@/lib/clients/assets";
+import { assetUrl } from "@/lib/clients/assetKinds";
 import { clientWish, parseMenu } from "@/lib/clients/clients";
 import { ClientBar } from "@/components/admin/ClientBar";
 
@@ -49,6 +51,9 @@ export default async function CreatePage({ searchParams }: PageProps<"/create">)
   // 관리자가 관리 가게를 골라 두었으면 그 가게 정보로 연다 (만든 홍보물은 그 가게에 묶임)
   const client = isAdmin ? await pickedClient() : null;
   const shopFor = client ? { name: client.name, phone: client.phone, address: client.address } : shopProfile;
+  // 그 가게에 올려 둔 로고 · 가게 사진 (+ 판에서 눌러 넣음)
+  const assets = client ? await listAssets(client.id).catch(() => []) : [];
+  const shopFiles = client ? { logos: assets.filter((a) => a.kind === "logo").map((a) => assetUrl(client.id, a.id)), photos: assets.filter((a) => a.kind === "photo").map((a) => assetUrl(client.id, a.id)) } : undefined;
   return (
     <StudioShell admin={isAdmin} signedIn={Boolean(user)} owner={user?.uid}>
       {/* 퍼널(가입→다운로드)의 "만들기 화면"은 로그인한 손님만 센다 — 로그인 전 /create(P-013 ①)는 보내지 않음 (서버가 401, 운영 콘솔 오류였음) */}
@@ -56,7 +61,7 @@ export default async function CreatePage({ searchParams }: PageProps<"/create">)
       {client && <ClientBar id={client.id} name={client.name} />}
       <SiteTextProvider texts={{}} lists={content.lists} admin={false}>
         {/* key: 같은 화면에서 최근 작업을 눌러 ?d= 가 바뀌면 새로 열어 그 저장본을 보여 준다 (2026-11-25 컨설팅 P0-2: 쓰던 주문서가 남아 있었음) */}
-        <AutoLoader key={client ? `client-${client.id}` : typeof d === "string" ? d : draft ? "draft" : "new"} initialName={typeof name === "string" ? name.slice(0, 40) : (shopFor?.name ?? "")} initialShop={shopFor ?? undefined} initialWish={client ? clientWish(client) : ""} clientMenu={client ? parseMenu(client.menu) : undefined} forClient={Boolean(client)} initialTaste={taste} initialOffer={firstOffer(profile?.industry ?? "", past, new Date())} initialIndustry={client?.industry || (profile?.industry ?? "")} personal={!client && profile?.who === "personal"} initialCredits={credits} initialDesignId={typeof d === "string" ? d.slice(0, 40) : null} owner={user?.uid ?? ""} resumeDraft={draft === "1"} />
+        <AutoLoader key={client ? `client-${client.id}` : typeof d === "string" ? d : draft ? "draft" : "new"} initialName={typeof name === "string" ? name.slice(0, 40) : (shopFor?.name ?? "")} initialShop={shopFor ?? undefined} initialWish={client ? clientWish(client) : ""} clientMenu={client ? parseMenu(client.menu) : undefined} forClient={Boolean(client)} shopFiles={shopFiles} initialTaste={taste} initialOffer={firstOffer(profile?.industry ?? "", past, new Date())} initialIndustry={client?.industry || (profile?.industry ?? "")} personal={!client && profile?.who === "personal"} initialCredits={credits} initialDesignId={typeof d === "string" ? d.slice(0, 40) : null} owner={user?.uid ?? ""} resumeDraft={draft === "1"} />
       </SiteTextProvider>
     </StudioShell>
   );
