@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { listBriefs, setBrief } from "@/lib/clients/briefStore";
 import { z } from "zod";
 import { requireApiUser } from "@/lib/auth/guards";
 import { HttpError, handleRouteError, readJson } from "@/lib/http";
@@ -47,6 +48,9 @@ export async function POST(request: Request) {
     const message = await addMessage(id, "promo", `${proof.title} 시안이 준비됐어요. 확인해 주세요.`, false, { proof: proof.id });
     await notifyShop(id, message.text);
     await logWork(id, "send");
+    // 담당자가 만들던 주문서(가장 오래된 것)를 "시안 보냄"으로
+    const job = (await listBriefs(id).catch(() => [])).filter((b) => b.status === "assigned").pop();
+    if (job) await setBrief(id, job.id, "sent").catch(() => null);
     return NextResponse.json({ ok: true, proof, message });
   } catch (err) {
     return handleRouteError(err);

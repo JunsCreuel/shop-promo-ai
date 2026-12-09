@@ -6,6 +6,7 @@ import { type Client, type ClientInput, CLIENT_ID } from "./clients";
 import { APP_MSG_MAX, INVITE_CODE, type AppMessage, type AppWho } from "./app";
 import { monthKey, type Plan, type PlanItem, type PlanStatus } from "./plan";
 import { cleanWork, MANUAL_MAX_MINUTES, MANUAL_WHAT_MAX, type WorkKind, type WorkMonth } from "./workLog";
+import { deleteBriefsOf } from "./briefStore";
 import { PROOF_ID, applyMenu, type AppProof, type ChangeState, type ProofStatus, type ShopChange } from "./proofs";
 
 const COL = "clients";
@@ -51,7 +52,7 @@ export async function updateClient(id: string, v: ClientInput): Promise<boolean>
   return true;
 }
 
-/** 가게를 지운다: 가게 문서와 그 아래 대화 · 홍보 달력 · 보낸 시안 · 일한 시간 기록, 이어진 휴대폰 연결까지 (만든 홍보물 designs 는 남음) */
+/** 가게를 지운다: 가게 문서와 그 아래 대화 · 홍보 달력 · 보낸 시안 · 일한 시간 기록, 이어진 휴대폰 연결 · 홍보물 주문서까지 (만든 홍보물 designs 는 남음) */
 export async function deleteClient(id: string): Promise<void> {
   if (!CLIENT_ID.test(id)) return;
   await db.recursiveDelete(db.collection(COL).doc(id));
@@ -61,6 +62,7 @@ export async function deleteClient(id: string): Promise<void> {
     devices.docs.forEach((d) => batch.delete(d.ref));
     await batch.commit();
   }
+  await deleteBriefsOf(id);
 }
 
 export type ClientDesign = { id: string; title: string; thumb: string; createdAt: string };
@@ -122,10 +124,11 @@ function toMessage(id: string, d: FirebaseFirestore.DocumentData): AppMessage {
     ...(Array.isArray(d.work) && d.work.length ? { work: d.work.map(String) } : {}),
     ...(typeof d.proof === "string" && d.proof ? { proof: d.proof } : {}),
     ...(d.change ? { change: d.change as ShopChange, changeState: (d.changeState ?? "pending") as ChangeState } : {}),
+    ...(d.offer === "brief" ? { offer: "brief" as const } : {}),
   };
 }
 
-type MessageExtra = Partial<Pick<AppMessage, "work" | "proof" | "change">>;
+type MessageExtra = Partial<Pick<AppMessage, "work" | "proof" | "change" | "offer">>;
 
 export async function addMessage(id: string, who: AppWho, text: string, ask = false, extra: MessageExtra = {}): Promise<AppMessage> {
   const at = new Date().toISOString();
@@ -138,6 +141,7 @@ export async function addMessage(id: string, who: AppWho, text: string, ask = fa
     ...(extra.work?.length ? { work: extra.work.slice(0, 6) } : {}),
     ...(extra.proof ? { proof: extra.proof } : {}),
     ...(extra.change ? { change: extra.change, changeState: "pending" } : {}),
+    ...(extra.offer ? { offer: extra.offer } : {}),
   };
   const ref = await msgs(id).add(row);
   await db.collection(COL).doc(id).set({ lastAt: at, ...(who === "owner" ? { unread: true } : { unread: false }) }, { merge: true });

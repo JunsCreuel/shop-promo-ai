@@ -62,7 +62,7 @@ export async function POST(request: Request) {
     const work = workLines(acts);
     const ask = acts.some((a) => a.kind === "request" || a.kind === "revise");
     const fallback = answer.change ? "가게 정보를 이렇게 바꿀까요?" : decided.some((p) => p.status === "approved") ? "확정했어요. 받은 홍보물에서 다운로드할 수 있어요." : FALLBACK;
-    const reply = await addMessage(client.id, "promo", answer.reply || fallback, ask, { work, ...(answer.change ? { change: answer.change } : {}) });
+    const reply = await addMessage(client.id, "promo", answer.reply || fallback, ask, { work, ...(answer.change ? { change: answer.change } : {}), ...(acts.some((a) => a.kind === "request") ? { offer: "brief" as const } : {}) });
     // 일한 시간 기록: 답 한 번 + 알아듣고 정리한 일(제작 · 수정 · 확정 · 정보 변경)
     await logWork(client.id, "answer");
     await logWork(client.id, "understand", acts.filter((a) => a.kind !== "question" && a.kind !== "other").length + (answer.change ? 1 : 0));

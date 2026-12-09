@@ -6,8 +6,9 @@ import { demoHome } from "./demo";
 import { saveProof } from "./save";
 import { onPush, registerPush } from "./push";
 import { Btn } from "./ui";
+import { BriefScreen } from "./BriefScreen";
 import { C, R } from "./theme";
-import { changeLines, type AppMessage, type AppProof, type Home, type Plan, type PlanItem, type PlanStatus } from "./types";
+import { changeLines, ORDER_STATE, type AppMessage, type AppProof, type Home, type Plan, type PlanItem, type PlanStatus } from "./types";
 
 type Tab = "talk" | "plan" | "made" | "shop";
 const TABS: Array<[Tab, string]> = [
@@ -66,6 +67,8 @@ export function OwnerHome({ token, onUnlinked }: { token: string; onUnlinked: ()
   const [busy, setBusy] = useState<string | null>(null);
   const [error, setError] = useState("");
   const [refreshing, setRefreshing] = useState(false);
+  /** 홍보물 만들어 보기 화면 (plan = 홍보 달력 제안에서 시작) */
+  const [making, setMaking] = useState<{ plan?: string } | null>(null);
   const scroll = useRef<ScrollViewInstance>(null);
   const input = useRef<TextInputInstance>(null);
 
@@ -191,7 +194,15 @@ export function OwnerHome({ token, onUnlinked }: { token: string; onUnlinked: ()
       ]);
   }
 
+  function submitted(rows: AppMessage[]) {
+    addMessages(rows);
+    setMaking(null);
+    setTab("talk");
+    void load();
+  }
+  const makeBtn = <Btn label="홍보물 만들어 보기" onPress={() => setMaking({})} style={{ flexGrow: 0 }} />;
   const proofs = home?.proofs ?? [];
+  const orders = home?.orders ?? [];
   const card = (p: AppProof) => <ProofCard key={p.id} token={token} p={p} busy={busy === p.id} onOk={() => approve(p)} onFix={() => fix(p)} onSave={() => save(p)} />;
 
   return (
@@ -227,6 +238,7 @@ export function OwnerHome({ token, onUnlinked }: { token: string; onUnlinked: ()
                   <Text style={s.body}>{m.text}</Text>
                 </View>
                 {!mine && m.proof ? <View style={{ width: "82%" }}>{proofs.filter((p) => p.id === m.proof).map(card)}</View> : null}
+                {!mine && m.offer === "brief" ? <Btn label="홍보물 만들어 보기" kind="line" onPress={() => setMaking({})} style={{ flexGrow: 0 }} /> : null}
                 {m.change ? (
                   <View style={[s.card, { width: "82%", padding: 12, gap: 4 }]}>
                     {changeLines(m.change).map((l) => (
@@ -275,7 +287,7 @@ export function OwnerHome({ token, onUnlinked }: { token: string; onUnlinked: ()
                       </Pressable>
                     ) : (
                       <>
-                        <Btn label="좋아요" onPress={() => mark(it, "approved")} busy={busy === it.id} />
+                        <Btn label="만들어 보기" onPress={() => setMaking({ plan: it.id })} disabled={busy === it.id} />
                         <Btn label="다음에" kind="line" onPress={() => mark(it, "skipped")} disabled={busy === it.id} />
                       </>
                     )}
@@ -286,7 +298,22 @@ export function OwnerHome({ token, onUnlinked }: { token: string; onUnlinked: ()
           </>
         )}
 
-        {tab === "made" && (proofs.length ? proofs.map(card) : <Text style={s.muted}>아직 받은 홍보물이 없어요.</Text>)}
+        {tab === "made" && (
+          <>
+            {makeBtn}
+            {orders
+              .filter((o) => o.status === "review" || o.status === "assigned")
+              .map((o) => (
+                <View key={o.id} style={[s.card, { padding: 16, gap: 4 }]}>
+                  <Text style={s.small}>
+                    {ORDER_STATE[o.status]} · {o.kind}
+                  </Text>
+                  <Text style={s.bold}>{o.title}</Text>
+                </View>
+              ))}
+            {proofs.length ? proofs.map(card) : !orders.length ? <Text style={s.muted}>아직 받은 홍보물이 없어요.</Text> : null}
+          </>
+        )}
 
         {tab === "shop" && (
           <>
@@ -308,6 +335,11 @@ export function OwnerHome({ token, onUnlinked }: { token: string; onUnlinked: ()
 
       {tab === "talk" && (
         <View style={s.compose}>
+          {!about && (
+            <View style={{ paddingBottom: 8 }}>
+              <Btn label="홍보물 만들어 보기" kind="line" onPress={() => setMaking({})} style={{ flexGrow: 0 }} />
+            </View>
+          )}
           {about && (
             <View style={[s.row, { alignItems: "center", paddingBottom: 6 }]}>
               <Text style={[s.small, { flex: 1 }]} numberOfLines={1}>
@@ -342,6 +374,7 @@ export function OwnerHome({ token, onUnlinked }: { token: string; onUnlinked: ()
           </Pressable>
         ))}
       </View>
+      {making && <BriefScreen token={token} plan={making.plan} onClose={() => setMaking(null)} onSubmitted={submitted} />}
     </KeyboardAvoidingView>
   );
 }

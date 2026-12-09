@@ -44,6 +44,7 @@ export const DASHBOARD_NAV: NavItem[] = [
 export const ADMIN_NAV: NavItem[] = [
   { href: "/admin/stats", label: "통계", icon: "chart", mobile: true },
   { href: "/admin/clients", label: "가게 관리", icon: "users", mobile: true },
+  { href: "/admin/briefs", label: "제작 요청", icon: "edit", mobile: true },
   { href: "/admin/leads", label: "상담 신청", icon: "edit", mobile: true },
   { href: "/admin/members", label: "회원 관리", icon: "users", mobile: true },
   // 예전 수정 사본 정리 (P-016 구조 5-2, 2026-11-28 대표 "웅" = 대표가 직접 누르는 버튼)

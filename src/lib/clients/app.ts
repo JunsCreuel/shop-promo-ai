@@ -26,6 +26,8 @@ export type AppMessage = {
   /** 알아들은 가게 정보 바꾸기 (사장님이 눌러야 반영) */
   change?: ShopChange;
   changeState?: ChangeState;
+  /** 이 답 아래에 "홍보물 만들어 보기" 버튼 (제작 부탁을 알아들었을 때) */
+  offer?: "brief";
 };
 export const APP_MSG_MAX = 500;
 export const INVITE_CODE = /^[A-Za-z0-9_-]{16}$/;

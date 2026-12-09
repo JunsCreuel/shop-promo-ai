@@ -11,6 +11,7 @@ export type AppMessage = {
   proof?: string;
   change?: ShopChange;
   changeState?: "pending" | "done" | "no";
+  offer?: "brief";
 };
 export type ProofStatus = "sent" | "approved" | "revise";
 export type AppProof = { id: string; title: string; status: ProofStatus; note: string; at: string; decidedAt: string };
@@ -18,7 +19,27 @@ export type PlanStatus = "suggested" | "approved" | "skipped";
 export type PlanItem = { id: string; when: string; kind: string; title: string; why: string; status: PlanStatus };
 export type Plan = { month: string; items: PlanItem[]; at: string };
 export type Shop = { name: string; lines: Array<[string, string]> };
-export type Home = { shop: Shop; messages: AppMessage[]; plan: Plan | null; proofs: AppProof[] };
+export type BriefStatus = "talking" | "review" | "assigned" | "sent" | "closed";
+export type BriefSummary = { kind: string; title: string; content: string; feel: string; use: string; words: string[]; notes: string };
+export type BriefLine = { who: "owner" | "promo"; text: string; at: string };
+export type Brief = { id: string; status: BriefStatus; talk: BriefLine[]; summary: BriefSummary | null; from: string };
+export type Order = { id: string; status: BriefStatus; title: string; kind: string; at: string };
+export type Home = { shop: Shop; messages: AppMessage[]; plan: Plan | null; proofs: AppProof[]; orders?: Order[] };
+
+/** 정리본 → 화면 줄 (웹 src/lib/clients/briefs.ts summaryLines 와 같게) */
+export const summaryLines = (s: BriefSummary): Array<[string, string]> =>
+  (
+    [
+      ["만들 것", s.kind],
+      ["제목", s.title],
+      ["알릴 내용", s.content],
+      ["원하는 느낌", s.feel],
+      ["쓸 곳", s.use],
+      ["꼭 들어갈 글", s.words.join(" / ")],
+      ["남길 말", s.notes],
+    ] as Array<[string, string]>
+  ).filter(([, v]) => v);
+export const ORDER_STATE: Record<BriefStatus, string> = { talking: "정리 중", review: "접수", assigned: "제작 중", sent: "시안 도착", closed: "닫음" };
 
 export const won = (n: number) => `${String(Math.round(n)).replace(/\B(?=(\d{3})+(?!\d))/g, ",")}원`;
 export const changeLines = (c: ShopChange) => [

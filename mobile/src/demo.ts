@@ -1,4 +1,4 @@
-import type { AppMessage, AppProof, Home, Plan } from "./types";
+import type { AppMessage, AppProof, Brief, Home, Plan } from "./types";
 
 /** 화면 미리 보기용 (EXPO_PUBLIC_DEMO=1). 서버 없이 화면 짜임만 본다 — 실제 앱에서는 쓰지 않음 */
 const at = (h: number) => new Date(Date.now() - h * 3600_000).toISOString();
@@ -23,4 +23,16 @@ export const demoHome: Home = {
   messages: demoMessages,
   plan: demoPlan,
   proofs: demoProofs,
+  orders: [{ id: "b1", status: "assigned", title: "밤 라떼 한정 소식", kind: "인스타 게시물", at: at(2) }],
+};
+export const demoBrief: Brief = {
+  id: "demoBrief",
+  status: "talking",
+  from: "12월 15일 · 인스타 게시물 · 밤 라떼 한정 소식",
+  talk: [
+    { who: "promo", text: "12월 15일 인스타 게시물 \"밤 라떼 한정 소식\"을 준비할게요. 어떤 느낌으로 제작을 원하시나요? 따뜻한 느낌, 깔끔한 느낌, 눈에 띄는 느낌 중에서 골라 주셔도 돼요.", at: at(1) },
+    { who: "owner", text: "따뜻하게요 겨울느낌 나게 갈색이랑 크림색", at: at(1) },
+    { who: "promo", text: "이렇게 정리했어요. 이대로 맡기시면 담당자가 시안을 만들어 보내 드려요.", at: at(1) },
+  ],
+  summary: { kind: "인스타 게시물", title: "밤 라떼 12월 한정 소식", content: "밤 라떼 5,800원, 12월 한정", feel: "따뜻한 겨울 느낌, 갈색 · 크림색", use: "인스타그램 피드", words: [], notes: "" },
 };
