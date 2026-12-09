@@ -18,12 +18,12 @@ const TABS: Array<[Tab, string]> = [
 ];
 const NAME = "PROMO 매니저";
 // eslint-disable-next-line @typescript-eslint/no-require-imports
-const DEMO_PROOF = require("../assets/demo-proof.jpg");
+const DEMO_PROOF = require("../assets/demo-proof.webp");
 const PROOF_STATE = { sent: "확인 대기", approved: "확정", revise: "수정 요청함" } as const;
 
 /** 시안 카드 (대화 · 받은 홍보물 탭이 같이 씀) */
 function ProofCard({ token, p, busy, onOk, onFix, onSave }: { token: string; p: AppProof; busy: boolean; onOk: () => void; onFix: () => void; onSave: () => void }) {
-  const [ratio, setRatio] = useState(4 / 5);
+  const [ratio, setRatio] = useState(3 / 4);
   const uri = proofUrl(p.id);
   return (
     <View style={s.card}>
