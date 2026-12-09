@@ -1,11 +1,11 @@
 import type { Metadata } from "next";
-import Link from "next/link";
 import { notFound } from "next/navigation";
 import { requireManager } from "@/lib/auth/guards";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { ClientForm } from "@/components/admin/ClientForm";
 import { ClientActions } from "@/components/admin/ClientActions";
-import { clientDesigns, getClient, getPlan, listMessages } from "@/lib/clients/store";
+import { clientDesigns, getClient, getPlan, listMessages, listProofs } from "@/lib/clients/store";
+import { ClientProofs } from "@/components/admin/ClientProofs";
 import { monthKey } from "@/lib/clients/plan";
 import { ClientInvite } from "@/components/admin/ClientInvite";
 import { ClientTalk } from "@/components/admin/ClientTalk";
@@ -19,7 +19,7 @@ export default async function ClientPage({ params }: { params: Promise<{ id: str
   const { id } = await params;
   const client = await getClient(id);
   if (!client) notFound();
-  const [designs, messages, plan] = await Promise.all([clientDesigns(id).catch(() => []), listMessages(id).catch(() => []), getPlan(id, monthKey(new Date())).catch(() => null)]);
+  const [designs, messages, plan, proofs] = await Promise.all([clientDesigns(id).catch(() => []), listMessages(id).catch(() => []), getPlan(id, monthKey(new Date())).catch(() => null), listProofs(id).catch(() => [])]);
   const initial = { name: client.name, industry: client.industry, area: client.area, phone: client.phone, address: client.address, menu: client.menu, colors: client.colors, tone: client.tone, note: client.note };
   return (
     <div className="space-y-8">
@@ -49,24 +49,7 @@ export default async function ClientPage({ params }: { params: Promise<{ id: str
         <h2 className="text-xl font-bold">사장님 대화</h2>
         <ClientTalk id={client.id} initial={messages} />
       </section>
-      <section className="space-y-3">
-        <h2 className="text-xl font-bold">만든 홍보물 {designs.length ? designs.length : ""}</h2>
-        {designs.length ? (
-          <ul className="grid grid-cols-3 gap-3 sm:grid-cols-5">
-            {designs.map((d) => (
-              <li key={d.id}>
-                <Link href={`/designs/${d.id}`} className="block">
-                  {/* eslint-disable-next-line @next/next/no-img-element */}
-                  {d.thumb ? <img src={d.thumb} alt={d.title} className="aspect-square w-full rounded-print object-cover shadow-object" /> : <div className="aspect-square w-full rounded-print bg-subtle" />}
-                  <p className="mt-1 truncate text-sm">{d.title}</p>
-                </Link>
-              </li>
-            ))}
-          </ul>
-        ) : (
-          <p className="text-base text-muted">아직 만든 홍보물이 없어요.</p>
-        )}
-      </section>
+      <ClientProofs id={client.id} designs={designs} initial={proofs} />
       <section className="space-y-3">
         <h2 className="text-xl font-bold">가게 정보</h2>
         <ClientForm id={client.id} initial={initial} />

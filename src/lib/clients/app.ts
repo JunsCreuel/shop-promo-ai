@@ -1,3 +1,5 @@
+import type { ChangeState, ShopChange } from "./proofs";
+
 /**
  * 사장님 앱 ( /app ) — 관리 서비스 가게의 사장님이 PROMO 매니저와 대화하고 홍보물을 받는 곳. 순수 값 (화면 · 서버 · 개인정보처리방침이 같이 씀).
  * 대화는 서버에 남는다 → 개인정보처리방침에 항목을 더해 공고한 뒤 APP_FROM 부터 사장님에게 연다 (관리자는 바로).
@@ -11,7 +13,20 @@ export const APP_KEEP = "관리 서비스 계약이 끝난 날부터 1년, 그 �
 
 /** owner = 사장님 · promo = PROMO 매니저(자동 답) · staff = PROMO 담당자가 직접 쓴 답 */
 export type AppWho = "owner" | "promo" | "staff";
-export type AppMessage = { id: string; who: AppWho; text: string; at: string; ask: boolean };
+export type AppMessage = {
+  id: string;
+  who: AppWho;
+  text: string;
+  at: string;
+  ask: boolean;
+  /** 담당자가 볼 할 일 (알아들은 제작 · 수정 부탁을 한 줄로) */
+  work?: string[];
+  /** 이 말에 붙은 시안 카드 */
+  proof?: string;
+  /** 알아들은 가게 정보 바꾸기 (사장님이 눌러야 반영) */
+  change?: ShopChange;
+  changeState?: ChangeState;
+};
 export const APP_MSG_MAX = 500;
 export const INVITE_CODE = /^[A-Za-z0-9_-]{16}$/;
 export const APP_NAME = "PROMO 매니저";

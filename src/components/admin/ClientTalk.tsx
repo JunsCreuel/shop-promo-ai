@@ -3,6 +3,7 @@
 import { useState, type FormEvent } from "react";
 import { Button, Textarea } from "@/components/ui";
 import { APP_MSG_MAX, APP_NAME, type AppMessage } from "@/lib/clients/app";
+import { changeLines } from "@/lib/clients/proofs";
 
 const WHO = { owner: "사장님", promo: APP_NAME, staff: "담당자 (나)" } as const;
 const when = (iso: string) => new Date(iso).toLocaleString("ko-KR", { timeZone: "Asia/Seoul", month: "numeric", day: "numeric", hour: "2-digit", minute: "2-digit" });
@@ -34,6 +35,16 @@ export function ClientTalk({ id, initial }: { id: string; initial: AppMessage[] 
                 {m.ask && <span className="ml-2 font-bold text-brand-700">제작 요청</span>}
               </p>
               <p className="mt-1 whitespace-pre-line text-base">{m.text}</p>
+              {m.work?.map((w) => (
+                <p key={w} className="mt-1 text-sm font-semibold text-brand-700">
+                  {w}
+                </p>
+              ))}
+              {m.change && (
+                <p className="mt-1 text-sm text-body">
+                  가게 정보 바꾸기: {changeLines(m.change).join(" · ")} ({m.changeState === "done" ? "바꿈" : m.changeState === "no" ? "그대로" : "사장님 답 기다림"})
+                </p>
+              )}
             </li>
           ))}
         </ul>

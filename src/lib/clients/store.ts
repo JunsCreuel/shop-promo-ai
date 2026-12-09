@@ -1,9 +1,10 @@
 import "server-only";
 import { randomBytes } from "node:crypto";
-import { db } from "@/lib/firebase/admin";
+import { bucket, db } from "@/lib/firebase/admin";
 import { type Client, type ClientInput, CLIENT_ID } from "./clients";
 import { APP_MSG_MAX, INVITE_CODE, type AppMessage, type AppWho } from "./app";
 import type { Plan, PlanItem, PlanStatus } from "./plan";
+import { PROOF_ID, applyMenu, type AppProof, type ChangeState, type ProofStatus, type ShopChange } from "./proofs";
 
 const COL = "clients";
 
@@ -97,17 +98,117 @@ const msgs = (id: string) => db.collection(COL).doc(id).collection("messages");
 export async function listMessages(id: string, limit = 60): Promise<AppMessage[]> {
   if (!CLIENT_ID.test(id)) return [];
   const snap = await msgs(id).orderBy("at", "desc").limit(limit).get();
-  return snap.docs
-    .map((d) => ({ id: d.id, who: d.get("who") as AppWho, text: String(d.get("text") ?? ""), at: String(d.get("at") ?? ""), ask: Boolean(d.get("ask")) }))
-    .reverse();
+  return snap.docs.map((d) => toMessage(d.id, d.data())).reverse();
 }
 
-export async function addMessage(id: string, who: AppWho, text: string, ask = false): Promise<AppMessage> {
+function toMessage(id: string, d: FirebaseFirestore.DocumentData): AppMessage {
+  return {
+    id,
+    who: d.who as AppWho,
+    text: String(d.text ?? ""),
+    at: String(d.at ?? ""),
+    ask: Boolean(d.ask),
+    ...(Array.isArray(d.work) && d.work.length ? { work: d.work.map(String) } : {}),
+    ...(typeof d.proof === "string" && d.proof ? { proof: d.proof } : {}),
+    ...(d.change ? { change: d.change as ShopChange, changeState: (d.changeState ?? "pending") as ChangeState } : {}),
+  };
+}
+
+type MessageExtra = Partial<Pick<AppMessage, "work" | "proof" | "change">>;
+
+export async function addMessage(id: string, who: AppWho, text: string, ask = false, extra: MessageExtra = {}): Promise<AppMessage> {
   const at = new Date().toISOString();
   const clean = text.trim().slice(0, APP_MSG_MAX);
-  const ref = await msgs(id).add({ who, text: clean, at, ask });
+  const row = {
+    who,
+    text: clean,
+    at,
+    ask,
+    ...(extra.work?.length ? { work: extra.work.slice(0, 6) } : {}),
+    ...(extra.proof ? { proof: extra.proof } : {}),
+    ...(extra.change ? { change: extra.change, changeState: "pending" } : {}),
+  };
+  const ref = await msgs(id).add(row);
   await db.collection(COL).doc(id).set({ lastAt: at, ...(who === "owner" ? { unread: true } : { unread: false }) }, { merge: true });
-  return { id: ref.id, who, text: clean, at, ask };
+  return toMessage(ref.id, row);
+}
+
+/** 대화의 가게 정보 바꾸기 카드에 답한다 (ok = 바꾸기). 이미 답한 카드면 null */
+export async function answerChange(id: string, messageId: string, ok: boolean): Promise<AppMessage | null> {
+  if (!PROOF_ID.test(messageId)) return null;
+  const ref = msgs(id).doc(messageId);
+  const done = await db.runTransaction(async (tx) => {
+    const snap = await tx.get(ref);
+    const change = snap.get("change") as ShopChange | undefined;
+    if (!change || (snap.get("changeState") ?? "pending") !== "pending") return null;
+    const cref = db.collection(COL).doc(id);
+    const c = await tx.get(cref);
+    if (!c.exists) return null;
+    if (ok)
+      tx.set(
+        cref,
+        {
+          ...(change.menu?.length ? { menu: applyMenu(String(c.get("menu") ?? ""), change.menu) } : {}),
+          ...(change.phone ? { phone: change.phone } : {}),
+          ...(change.address ? { address: change.address } : {}),
+          updatedAt: new Date().toISOString(),
+        },
+        { merge: true },
+      );
+    tx.update(ref, { changeState: ok ? "done" : "no" });
+    return toMessage(snap.id, { ...snap.data(), changeState: ok ? "done" : "no" });
+  });
+  return done;
+}
+
+const proofs = (id: string) => db.collection(COL).doc(id).collection("proofs");
+const proofFile = (id: string, proofId: string, ext: string) => `clients/${id}/proofs/${proofId}.${ext}`;
+
+const toProof = (id: string, d: FirebaseFirestore.DocumentData): AppProof => ({
+  id,
+  title: String(d.title ?? ""),
+  status: (d.status ?? "sent") as ProofStatus,
+  note: String(d.note ?? ""),
+  at: String(d.at ?? ""),
+  decidedAt: String(d.decidedAt ?? ""),
+});
+
+export async function listProofs(id: string): Promise<AppProof[]> {
+  if (!CLIENT_ID.test(id)) return [];
+  const snap = await proofs(id).orderBy("at", "desc").limit(40).get();
+  return snap.docs.map((d) => toProof(d.id, d.data()));
+}
+
+/** 시안 한 장을 사장님 앱으로 보낸다 (그림은 가게 저장소에 따로 둠 — 사장님이 디자인 주인이 아니어도 보게) */
+export async function addProof(id: string, title: string, designId: string, slot: number, img: { buf: Buffer; type: string }): Promise<AppProof> {
+  const ref = proofs(id).doc();
+  const ext = img.type === "image/png" ? "png" : img.type === "image/webp" ? "webp" : "jpg";
+  await bucket.file(proofFile(id, ref.id, ext)).save(img.buf, { contentType: img.type, resumable: false, metadata: { cacheControl: "private, max-age=31536000" } });
+  const row = { title: title.slice(0, 60), designId, slot, ext, status: "sent", note: "", at: new Date().toISOString(), decidedAt: "" };
+  await ref.set(row);
+  return toProof(ref.id, row);
+}
+
+export async function proofPicture(id: string, proofId: string): Promise<{ buf: Buffer; type: string } | null> {
+  if (!PROOF_ID.test(proofId)) return null;
+  const snap = await proofs(id).doc(proofId).get();
+  if (!snap.exists) return null;
+  const ext = String(snap.get("ext") ?? "jpg");
+  const [buf] = await bucket.file(proofFile(id, proofId, ext)).download().catch(() => [null] as const);
+  return buf ? { buf, type: ext === "png" ? "image/png" : ext === "webp" ? "image/webp" : "image/jpeg" } : null;
+}
+
+/** 시안에 사장님 답을 적는다. 이미 좋아요한 시안은 그대로 (null) */
+export async function decideProof(id: string, proofId: string, status: "approved" | "revise", note = ""): Promise<AppProof | null> {
+  if (!PROOF_ID.test(proofId)) return null;
+  const ref = proofs(id).doc(proofId);
+  return db.runTransaction(async (tx) => {
+    const snap = await tx.get(ref);
+    if (!snap.exists || snap.get("status") === "approved") return null;
+    const next = { status, note: note.slice(0, 300), decidedAt: new Date().toISOString() };
+    tx.update(ref, next);
+    return toProof(snap.id, { ...snap.data(), ...next });
+  });
 }
 
 const plans = (id: string) => db.collection(COL).doc(id).collection("plans");

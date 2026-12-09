@@ -3,7 +3,7 @@ import { redirect } from "next/navigation";
 import { getSessionUser } from "@/lib/auth/session";
 import { appClient } from "@/lib/app/whose";
 import { APP_FROM, APP_NAME, appOpen } from "@/lib/clients/app";
-import { getPlan, listMessages } from "@/lib/clients/store";
+import { getPlan, listMessages, listProofs } from "@/lib/clients/store";
 import { monthKey } from "@/lib/clients/plan";
 import { OwnerApp } from "@/components/app/OwnerApp";
 import { INDUSTRY_TILES } from "@/components/auto-banner/brief";
@@ -26,7 +26,7 @@ export default async function OwnerAppPage() {
   if (!appOpen(new Date(), user.role)) return <Plain text={`${koDate(APP_FROM)}부터 열려요.`} />;
   const client = await appClient(user);
   if (!client) return <Plain text="받으신 초대 링크로 들어와 주세요." />;
-  const [messages, plan] = await Promise.all([listMessages(client.id).catch(() => []), getPlan(client.id, monthKey(new Date())).catch(() => null)]);
+  const [messages, plan, proofs] = await Promise.all([listMessages(client.id).catch(() => []), getPlan(client.id, monthKey(new Date())).catch(() => null), listProofs(client.id).catch(() => [])]);
   const industry = INDUSTRY_TILES.filter((t) => t.id === client.industry).map((t) => t.label).join(" / ");
   const lines = (
     [
@@ -38,5 +38,5 @@ export default async function OwnerAppPage() {
       ["메뉴 · 가격", client.menu],
     ] as Array<[string, string]>
   ).filter(([, v]) => v);
-  return <OwnerApp shop={{ name: client.name, lines }} initial={messages} initialPlan={plan} />;
+  return <OwnerApp shop={{ name: client.name, lines }} initial={messages} initialPlan={plan} initialProofs={proofs} />;
 }

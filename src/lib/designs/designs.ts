@@ -345,6 +345,27 @@ export async function slotImage(user: SessionUser, id: string, slot: number): Pr
   return readAsset(user, id, name);
 }
 
+/** 이 디자인의 시안 칸 그림 주소들 (고친 그림이 있으면 그것). 관리 가게에 시안을 보낼 때 고르는 데 씀 */
+export async function slotPictures(user: SessionUser, id: string): Promise<Array<{ slot: number; src: string }>> {
+  const d = await ownDoc(user, id);
+  const pages = d.pages?.length ? d.pages : [{ layers: d.layers }];
+  const edited = (d.meta as { full?: { edited?: unknown } } | undefined)?.full?.edited;
+  const prefix = `/api/designs/${id}/asset/`;
+  return pages.flatMap((p, slot) => {
+    const e = Array.isArray(edited) && typeof edited[slot] === "string" ? (edited[slot] as string) : "";
+    const src = e.startsWith(prefix) ? e : (p.layers[0] as { src?: unknown } | undefined)?.src;
+    return typeof src === "string" && src.startsWith(prefix) ? [{ slot, src }] : [];
+  });
+}
+
+/** 시안 칸 그림 한 장 (고친 그림이 있으면 그것) */
+export async function slotPicture(user: SessionUser, id: string, slot: number): Promise<{ buf: Buffer; type: string } | null> {
+  const hit = (await slotPictures(user, id)).find((p) => p.slot === slot);
+  const name = hit?.src.slice(`/api/designs/${id}/asset/`.length) ?? "";
+  if (!/^[a-f0-9]{16}\.(jpg|png|webp)$/.test(name)) return null;
+  return readAsset(user, id, name);
+}
+
 /** 그 시안 칸을 그린 디자인 (meta.full.looks, P-024 합치기 바탕 확인). 주인이 아니면 ownDoc 이 404, 기록이 없으면 null */
 export async function slotLook(user: SessionUser, id: string, slot: number): Promise<string | null> {
   const d = await ownDoc(user, id);
