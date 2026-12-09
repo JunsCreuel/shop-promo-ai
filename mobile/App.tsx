@@ -9,7 +9,7 @@ import { C } from "./src/theme";
 
 /** PROMO 매니저 (사장님 앱): 연결 코드로 가게에 이은 뒤 대화 · 홍보 달력 · 받은 홍보물 · 가게 정보 */
 export default function App() {
-  const [token, setToken] = useState<string | null | undefined>(DEMO ? "demo" : undefined);
+  const [token, setToken] = useState<string | null | undefined>(DEMO ? (globalThis.location?.hash === "#start" ? null : "demo") : undefined);
   useEffect(() => {
     if (!DEMO) void loadToken().then((t) => setToken(t ?? null));
   }, []);
