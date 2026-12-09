@@ -30,7 +30,7 @@ export class ApiError extends Error {
 }
 
 /** /api/app/* 부르기. 실패하면 서버가 준 말(message)로 ApiError */
-export async function api<T>(token: string | null, path: string, method: "GET" | "POST" | "PATCH" | "DELETE" = "GET", body?: object): Promise<T> {
+export async function api<T>(token: string | null, path: string, method: "GET" | "POST" | "PUT" | "PATCH" | "DELETE" = "GET", body?: object): Promise<T> {
   const res = await fetch(`${BASE}${path}`, {
     method,
     headers: { ...(token ? { authorization: `Bearer ${token}` } : {}), ...(body ? { "content-type": "application/json" } : {}) },

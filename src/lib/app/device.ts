@@ -43,6 +43,27 @@ export async function linkDevice(code: string, label: string): Promise<{ token: 
   return { token, client };
 }
 
+/** 알림 주소(Expo 푸시 토큰)를 이 기기에 적는다. 기기 열쇠가 없거나 끊긴 기기면 false */
+export async function setPushToken(request: Request, push: string): Promise<boolean> {
+  const t = bearer(request);
+  if (!t) return false;
+  const ref = db.collection(COL).doc(hash(t));
+  if (!(await ref.get()).exists) return false;
+  await ref.update({ push, pushAt: new Date().toISOString() });
+  return true;
+}
+
+/** 이 가게에 이어진 기기들의 알림 주소 (문서 id 와 함께, 지울 때 씀) */
+export async function pushTargets(clientId: string): Promise<Array<{ id: string; push: string }>> {
+  const snap = await db.collection(COL).where("clientId", "==", clientId).get();
+  return snap.docs.filter((d) => typeof d.get("push") === "string").map((d) => ({ id: d.id, push: String(d.get("push")) }));
+}
+
+/** 더는 받지 않는 알림 주소를 지운다 (앱을 지운 휴대폰) */
+export async function dropPush(ids: string[]): Promise<void> {
+  await Promise.all(ids.map((id) => db.collection(COL).doc(id).update({ push: null }).catch(() => null)));
+}
+
 export async function unlinkDevice(request: Request): Promise<void> {
   const t = bearer(request);
   if (t) await db.collection(COL).doc(hash(t)).delete();

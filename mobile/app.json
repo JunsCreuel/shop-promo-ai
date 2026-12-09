@@ -35,6 +35,12 @@
             "photo"
           ]
         }
+      ],
+      [
+        "expo-notifications",
+        {
+          "color": "#c4501a"
+        }
       ]
     ],
     "scheme": "promomanager",

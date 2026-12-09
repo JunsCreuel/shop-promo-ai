@@ -4,6 +4,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { api, BASE, DEMO, proofUrl, saveToken } from "./api";
 import { demoHome } from "./demo";
 import { saveProof } from "./save";
+import { onPush, registerPush } from "./push";
 import { Btn } from "./ui";
 import { C, R } from "./theme";
 import { changeLines, type AppMessage, type AppProof, type Home, type Plan, type PlanItem, type PlanStatus } from "./types";
@@ -16,24 +17,28 @@ const TABS: Array<[Tab, string]> = [
   ["shop", "가게 정보"],
 ];
 const NAME = "PROMO 매니저";
+// eslint-disable-next-line @typescript-eslint/no-require-imports
+const DEMO_PROOF = require("../assets/demo-proof.jpg");
 const PROOF_STATE = { sent: "확인 대기", approved: "확정", revise: "수정 요청함" } as const;
 
 /** 시안 카드 (대화 · 받은 홍보물 탭이 같이 씀) */
 function ProofCard({ token, p, busy, onOk, onFix, onSave }: { token: string; p: AppProof; busy: boolean; onOk: () => void; onFix: () => void; onSave: () => void }) {
-  const [ratio, setRatio] = useState(1);
-  const uri = DEMO ? "https://picsum.photos/seed/promo-proof/800/1131" : proofUrl(p.id);
+  const [ratio, setRatio] = useState(4 / 5);
+  const uri = proofUrl(p.id);
   return (
     <View style={s.card}>
-      <Image
-        source={{ uri, headers: { authorization: `Bearer ${token}` } }}
-        onLoad={(e) => {
-          const { width, height } = e.nativeEvent.source ?? {};
-          if (width && height) setRatio(width / height);
-        }}
-        style={{ width: "100%", aspectRatio: ratio, backgroundColor: C.subtle }}
-        resizeMode="contain"
-        accessibilityLabel={p.title}
-      />
+      <View style={{ width: "100%", aspectRatio: ratio, backgroundColor: C.subtle, overflow: "hidden" }}>
+        <Image
+          source={DEMO ? DEMO_PROOF : { uri, headers: { authorization: `Bearer ${token}` } }}
+          onLoad={(e) => {
+            const { width, height } = e.nativeEvent.source ?? {};
+            if (width && height) setRatio(width / height);
+          }}
+          style={[StyleSheet.absoluteFill, { width: "100%", height: "100%" }]}
+          resizeMode="contain"
+          accessibilityLabel={p.title}
+        />
+      </View>
       <View style={{ padding: 12, gap: 6 }}>
         <Text style={s.small}>{PROOF_STATE[p.status]}</Text>
         <Text style={s.bold}>{p.title}</Text>
@@ -81,6 +86,12 @@ export function OwnerHome({ token, onUnlinked }: { token: string; onUnlinked: ()
   }
   useEffect(() => {
     void load();
+    void registerPush(token);
+    // 알림(담당자 답 · 새 시안)이 오거나 눌러서 열면 대화를 새로 받는다
+    return onPush(() => {
+      setTab("talk");
+      void load();
+    });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
