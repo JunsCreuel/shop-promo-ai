@@ -34,11 +34,15 @@ export async function POST(request: Request) {
       request,
       z.object({ client: z.string().regex(CLIENT_ID), design: z.string().regex(DESIGN_ID), slot: z.number().int().min(0).max(9), title: z.string().trim().max(60).optional() }),
     );
-    if (!(await getClient(id))) throw new HttpError(404, "not_found", "가게를 찾을 수 없어요.");
+    const client = await getClient(id);
+    if (!client) throw new HttpError(404, "not_found", "가게를 찾을 수 없어요.");
     const d = await getDesign(user, design);
     const img = await slotPicture(user, design, slot);
     if (!img) throw new HttpError(404, "not_found", "이 시안 그림을 찾을 수 없어요.");
-    const proof = await addProof(id, title || d.title || "홍보물 시안", design, slot, img);
+    // 디자인 제목 "딸기 라떼 6,500원 · 가게 이름" 에서 가게 이름은 뺀다 (사장님 앱에서는 늘 자기 가게)
+    const raw = (title || d.title || "").trim();
+    const name = raw.endsWith(`· ${client.name}`) ? raw.slice(0, -`· ${client.name}`.length).trim() : raw;
+    const proof = await addProof(id, name || "홍보물 시안", design, slot, img);
     const message = await addMessage(id, "promo", `${proof.title} 시안이 준비됐어요. 확인해 주세요.`, false, { proof: proof.id });
     return NextResponse.json({ ok: true, proof, message });
   } catch (err) {
