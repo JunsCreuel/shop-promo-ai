@@ -14,7 +14,7 @@ import { pastOrders } from "@/lib/designs/designs";
 import { getTaste } from "@/lib/taste/store";
 import { tasteOpen } from "@/lib/taste/tastes";
 import { pickedClient } from "@/lib/clients/picked";
-import { clientWish } from "@/lib/clients/clients";
+import { clientWish, parseMenu } from "@/lib/clients/clients";
 import { ClientBar } from "@/components/admin/ClientBar";
 
 export const metadata: Metadata = { title: "홍보물 만들기" };
@@ -56,7 +56,7 @@ export default async function CreatePage({ searchParams }: PageProps<"/create">)
       {client && <ClientBar id={client.id} name={client.name} />}
       <SiteTextProvider texts={{}} lists={content.lists} admin={false}>
         {/* key: 같은 화면에서 최근 작업을 눌러 ?d= 가 바뀌면 새로 열어 그 저장본을 보여 준다 (2026-11-25 컨설팅 P0-2: 쓰던 주문서가 남아 있었음) */}
-        <AutoLoader key={client ? `client-${client.id}` : typeof d === "string" ? d : draft ? "draft" : "new"} initialName={typeof name === "string" ? name.slice(0, 40) : (shopFor?.name ?? "")} initialShop={shopFor ?? undefined} initialWish={client ? clientWish(client) : ""} initialTaste={taste} initialOffer={firstOffer(profile?.industry ?? "", past, new Date())} initialIndustry={client?.industry || (profile?.industry ?? "")} personal={profile?.who === "personal"} initialCredits={credits} initialDesignId={typeof d === "string" ? d.slice(0, 40) : null} owner={user?.uid ?? ""} resumeDraft={draft === "1"} />
+        <AutoLoader key={client ? `client-${client.id}` : typeof d === "string" ? d : draft ? "draft" : "new"} initialName={typeof name === "string" ? name.slice(0, 40) : (shopFor?.name ?? "")} initialShop={shopFor ?? undefined} initialWish={client ? clientWish(client) : ""} clientMenu={client ? parseMenu(client.menu) : undefined} forClient={Boolean(client)} initialTaste={taste} initialOffer={firstOffer(profile?.industry ?? "", past, new Date())} initialIndustry={client?.industry || (profile?.industry ?? "")} personal={!client && profile?.who === "personal"} initialCredits={credits} initialDesignId={typeof d === "string" ? d.slice(0, 40) : null} owner={user?.uid ?? ""} resumeDraft={draft === "1"} />
       </SiteTextProvider>
     </StudioShell>
   );

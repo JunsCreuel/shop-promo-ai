@@ -13,3 +13,22 @@ describe("clients", () => {
     expect(clientWish({ colors: "", tone: "" })).toBe("");
   });
 });
+
+import { parseMenu, withMenuPrices } from "./clients";
+
+describe("client menu", () => {
+  const items = parseMenu("딸기 라떼 6,500원\n아메리카노 - 4,000 원\n시즌 한정\n");
+  it("parses name and price per line", () => {
+    expect(items).toEqual([
+      { name: "딸기 라떼", price: "6,500원" },
+      { name: "아메리카노", price: "4,000원" },
+    ]);
+  });
+  it("adds the price of a mentioned menu", () => {
+    expect(withMenuPrices("딸기라떼 신메뉴 포스터 만들어 줘", items)).toBe("딸기라떼 신메뉴 포스터 만들어 줘\n딸기 라떼 6,500원");
+  });
+  it("keeps text that already has a price or no menu", () => {
+    expect(withMenuPrices("딸기 라떼 5,900원 포스터", items)).toBe("딸기 라떼 5,900원 포스터");
+    expect(withMenuPrices("연말 휴무 안내", items)).toBe("연말 휴무 안내");
+  });
+});

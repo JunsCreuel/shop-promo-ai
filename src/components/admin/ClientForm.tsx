@@ -16,7 +16,8 @@ const LINES: Array<{ k: ClientField; label: string; placeholder?: string; area?:
   { k: "menu", label: "메뉴 · 가격", placeholder: "줄마다 하나", area: true },
   { k: "note", label: "메모", area: true },
 ];
-const INDUSTRIES = [...new Map(INDUSTRY_TILES.map((t) => [t.id, t.label])).entries()];
+// 꽃집 · 옷가게·소품처럼 안쪽 값이 같은 칸은 이름을 이어 한 줄로
+const INDUSTRIES = [...INDUSTRY_TILES.reduce((m, t) => m.set(t.id, m.has(t.id) ? `${m.get(t.id)} / ${t.label}` : t.label), new Map<string, string>()).entries()];
 
 /** 관리 가게 기억 칸 (새 가게 · 고치기) */
 export function ClientForm({ id, initial = EMPTY_CLIENT }: { id?: string; initial?: ClientInput }) {

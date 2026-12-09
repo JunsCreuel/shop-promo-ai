@@ -1,6 +1,7 @@
 "use client";
 
 import { CloseMark } from "@/components/ui/CloseMark";
+import { withMenuPrices, type MenuItem as ClientMenuItem } from "@/lib/clients/clients";
 import { Fragment, useEffect, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
 import { useRouter } from "next/navigation";
 import type { MenuItem, Purpose, ShopInput } from "../options";
@@ -103,6 +104,8 @@ type Props = {
   head: ReactNode;
   /** 진짜 문답 (P-023 2단계): 자유 글을 글 AI 로 칸에 나눠 넣고 확인 차례는 "이렇게 만들게요" 카드. 2026-12-01 손님에게 엶 (understandCheck UNDERSTAND_OPEN) */
   understand?: boolean;
+  /** 관리자가 고른 관리 가게의 메뉴 · 가격 — 글에 메뉴 이름만 있으면 가격을 붙여 다시 묻지 않음 */
+  menuBook?: readonly ClientMenuItem[];
 };
 
 type SheetKind = "design" | "goods" | "plus" | "preview" | null;
@@ -612,7 +615,7 @@ export function CreateChat(p: Props) {
     router.push(`/create/${to}`);
   }
   function send() {
-    const text = draft.trim();
+    const text = withMenuPrices(draft.trim(), p.menuBook ?? []);
     const to = arrowIn(text);
     if (to && to !== "promo") return goArrow(to, text);
     if (together) {

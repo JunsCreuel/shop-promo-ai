@@ -9,6 +9,7 @@ import { useRouter } from "next/navigation";
 import { BANNER_SIZES, exportPixels, screenPixels } from "../banner-editor/templates";
 import { addWatermark } from "../banner-editor/watermark";
 import { setDraft } from "../banner-editor/draft";
+import type { MenuItem as ClientMenuItem } from "@/lib/clients/clients";
 import { canvasSansFamily, loadCanvasSans, loadFontFor } from "../banner-editor/fonts";
 import { DEFAULT_OPTIONS, EMPTY_SHOP, SIZE_SHORT, type AutoOptions, type MenuItem, type Purpose, type ShopInput } from "./options";
 import { composeStyled, type SetItem } from "./compose";
@@ -170,7 +171,7 @@ function mergeShop(prev: ShopInput, p: Parsed): ShopInput {
 /** 크기는 하나만: 문장·AI 가 여러 개를 말해도 첫 번째만 쓴다 */
 const one = (sizes: string[] | undefined) => (sizes?.length ? sizes.slice(0, 1) : undefined);
 
-export default function AutoCreate({ initialName = "", initialIndustry = "", personal = false, initialCredits, initialDesignId, initialShop, initialTaste = EMPTY_TASTE, initialOffer = null, owner = "", resumeDraft = false, initialWish = "" }: { /** 관리자가 고른 가게의 대표 색 · 느낌 */ initialWish?: string; initialName?: string; initialIndustry?: string; personal?: boolean; initialCredits?: CreditStatus | null; initialDesignId?: string | null; initialShop?: ShopProfile; /** 기억한 디자인 취향 */ initialTaste?: ShopTaste; /** PROMO 가 먼저 권하는 홍보물 */ initialOffer?: FirstOffer | null; /** 로그인한 계정 (3단계 이어서 하기를 계정별로, P-008 R2) */ owner?: string; /** 내 디자인·메뉴의 "이어서 만들기"로 옴 (?draft=1, P-013 ②) */ resumeDraft?: boolean }) {
+export default function AutoCreate({ initialName = "", initialIndustry = "", personal = false, initialCredits, initialDesignId, initialShop, initialTaste = EMPTY_TASTE, initialOffer = null, owner = "", resumeDraft = false, initialWish = "", clientMenu = [], forClient = false }: { /** 관리자가 고른 관리 가게로 연 만들기 */ forClient?: boolean; /** 관리자가 고른 가게의 대표 색 · 느낌 */ initialWish?: string; /** 관리자가 고른 가게의 메뉴 · 가격 (있으면 쓰던 주문서 없이 새로, 메뉴 이름을 말하면 가격을 채움) */ clientMenu?: readonly ClientMenuItem[]; initialName?: string; initialIndustry?: string; personal?: boolean; initialCredits?: CreditStatus | null; initialDesignId?: string | null; initialShop?: ShopProfile; /** 기억한 디자인 취향 */ initialTaste?: ShopTaste; /** PROMO 가 먼저 권하는 홍보물 */ initialOffer?: FirstOffer | null; /** 로그인한 계정 (3단계 이어서 하기를 계정별로, P-008 R2) */ owner?: string; /** 내 디자인·메뉴의 "이어서 만들기"로 옴 (?draft=1, P-013 ②) */ resumeDraft?: boolean }) {
   const router = useRouter();
   // 첫 화면에서 넘어온 입력 (새로고침하면 없음)
   const [handoff] = useState(() => peekPrompt());
@@ -178,12 +179,14 @@ export default function AutoCreate({ initialName = "", initialIndustry = "", per
   // 이어서 만들기 (P-013 ②): 탭을 닫았다 와도 이 계정이 2단계까지 적던 주문서 (7일, 전화·주소는 마이페이지 가게 정보로 다시 채움)
   // 카드뉴스 대화에서 이어 온 부탁 (arrows.ts) — 말은 CreateChat 이 보낸다
   const [passed] = useState(() => isPassed("promo"));
-  const [saved] = useState(() => (!handoff && !passed && !initialDesignId && resumeDraft ? readOrderDraft(owner) : null));
-  const [draft] = useState(() => saved ?? (!handoff && !passed && !initialDesignId ? readFormDraft() : null));
+  // 관리 가게로 들어오면 다른 가게 · 개인 탭에서 쓰던 주문서를 이어 붙이지 않는다
+  const fresh = forClient;
+  const [saved] = useState(() => (!fresh && !handoff && !passed && !initialDesignId && resumeDraft ? readOrderDraft(owner) : null));
+  const [draft] = useState(() => saved ?? (!fresh && !handoff && !passed && !initialDesignId ? readFormDraft() : null));
   // 로그인 전 "만들기"를 누르고 로그인하고 돌아옴 (P-013 ①): 적은 것 그대로 2단계부터, 넣은 사진도 (같은 탭 메모리)
   const [loginBack] = useState(() => (draft && owner ? peekLoginReturn() : null));
   // 3단계(사진·글 확인)에서 나갔다 온 주문 — 같은 계정·쿠폰 기한 안이면 3단계부터 다시 (P-008 R2 2026-11-25, 차감은 이미 2단계에서 됨)
-  const [resume] = useState(() => (!handoff && !passed && !initialDesignId && owner ? readPendingOrder(owner) : null));
+  const [resume] = useState(() => (!fresh && !handoff && !passed && !initialDesignId && owner ? readPendingOrder(owner) : null));
   const [first] = useState(() => (handoff?.go ? parsePrompt(handoff.text) : null));
   const [text, setText] = useState(handoff?.text ?? "");
   const [photos, setPhotos] = useState<string[]>(handoff?.photos ?? loginBack?.photos ?? []);
@@ -1351,6 +1354,7 @@ export default function AutoCreate({ initialName = "", initialIndustry = "", per
             maxLooks={firstShown(fullCount(trial, situationById(brief.situation)))}
             // 진짜 문답 (P-023 2단계): 2026-12-01 대표 "손님이 문답하는 형식" — 손님에게 엶 (로그인 전에도, 횟수 제한은 서버)
             understand={UNDERSTAND_OPEN || Boolean(initialCredits?.unlimited)}
+            menuBook={clientMenu}
           />
         </div>
         {/* P-019 ②: 넓은 화면 오른쪽 = 디자인 예시 패널 (회색 판 대신 흰 바탕, P-020 A).

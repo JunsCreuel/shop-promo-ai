@@ -39,3 +39,29 @@ export function cleanClient(v: Partial<Record<ClientField, unknown>>): ClientInp
 export function clientWish(c: Pick<ClientInput, "colors" | "tone">): string {
   return [c.colors && `대표 색 ${c.colors}`, c.tone && `느낌 ${c.tone}`].filter(Boolean).join(", ");
 }
+
+export type MenuItem = { name: string; price: string };
+const PRICE_END = /([\d][\d,]*\s*원)\s*$/;
+const PRICE_ANY = /\d[\d,]*\s*원/;
+const compact = (s: string) => s.replace(/\s+/g, "");
+
+/** 메뉴 · 가격 칸 (줄마다 "딸기 라떼 6,500원") → 이름 · 가격. 가격이 없는 줄은 뺀다 */
+export function parseMenu(menu: string): MenuItem[] {
+  return menu
+    .split("\n")
+    .map((line) => line.trim())
+    .flatMap((line) => {
+      const m = line.match(PRICE_END);
+      if (!m) return [];
+      const name = line.slice(0, m.index).replace(/[\s:·\-–—|]+$/, "").trim();
+      return name ? [{ name, price: m[1].replace(/\s+/g, "") }] : [];
+    });
+}
+
+/** 글에 가게 메뉴 이름이 있고 가격이 없으면 그 메뉴의 가격 줄을 덧붙인다 (가격을 다시 묻지 않게) */
+export function withMenuPrices(text: string, items: readonly MenuItem[]): string {
+  if (!text.trim() || PRICE_ANY.test(text)) return text;
+  const said = compact(text);
+  const hit = items.filter((i) => said.includes(compact(i.name)));
+  return hit.length ? `${text}\n${hit.map((i) => `${i.name} ${i.price}`).join("\n")}` : text;
+}
