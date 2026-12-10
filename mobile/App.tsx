@@ -14,7 +14,10 @@ import { C } from "./src/theme";
 export default function App() {
   const [token, setToken] = useState<string | null | undefined>(DEMO ? (globalThis.location?.hash === "#start" ? null : "demo") : undefined);
   const [opening, setOpening] = useState(true);
-  const [fontsReady] = useFonts({ GmarketSansBold: require("./assets/fonts/GmarketSansBold.otf") });
+  const [, fontError] = useFonts({ GmarketSansBold: require("./assets/fonts/GmarketSansBold.otf") });
+  useEffect(() => {
+    if (fontError) console.warn("[font]", fontError.message);
+  }, [fontError]);
   useEffect(() => {
     if (!DEMO) void loadToken().then((t) => setToken(t ?? null));
     const t = setTimeout(() => setOpening(false), 1700);
@@ -23,7 +26,7 @@ export default function App() {
   return (
     <SafeAreaProvider>
       <StatusBar style="dark" />
-      {token === undefined || opening || !fontsReady ? (
+      {token === undefined || opening ? (
         <View style={s.opening}>
           <OpeningBubble size={120} />
           <View style={s.mark}>
