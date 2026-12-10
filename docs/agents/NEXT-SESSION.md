@@ -27,6 +27,7 @@ cd mobile && npm ci && cd ..
 - 안 쓰는 코드 정리 끝 (커밋 c338005 ~ 5f474ee): 3D 마무리 · 행사 홍보 세트 · 나누기 편집기(/banner) · 예전 카드뉴스 질문지 · 예전 주문서 · 이메일 로그인 · 시험 로그인 API · 예전 가게 대시보드 등. `/admin` 은 `/admin/clients` 로 감. `/signup` 은 `/login` 으로 보냄.
   - 남은 정리 후보: `tests/e2e/auth.spec.ts` · `tests/e2e/smoke.spec.ts` 는 지운 화면을 전제로 함 (CI 에서 안 돎). `src/lib/security/origin.ts` 예외 목록의 `/api/cron/` · 결제 webhook 주소는 지금 없는 주소.
 - 사장님 앱(`mobile/`): 여는 화면 = 주황 가득 위 눈만 → 말풍선 모양으로 줄어들어 캐릭터 → 튕김 (`src/Mascots.tsx` OpeningSplash). 시작 화면 = 왼쪽 정렬 치는 제목 + 맡은 일 한 줄 + 주황 말풍선 캐릭터 하나 + 가게 등록하기 · 연결 코드로 시작하기 (`src/StartScreen.tsx`). 로고 = `src/ui.tsx` Logo (G마켓 산스 `assets/fonts/GmarketSansBold.otf`).
+  - **고칠 것**: 아이폰(Expo Go)에서 이 글꼴 등록이 실패함 (`CTFontManagerError code: 104` = 글꼴 자료를 못 읽음). 웹 woff 를 otf 로 바꿔 넣은 파일이라 그런 듯. 지금은 굵은 기본 글꼴로 대신 보임. G마켓 공식 배포 TTF/OTF 를 받아 바꾸면 됨 (파일 받기는 대표에게 먼저 묻기).
 
 ## 3. 다음 할 일 후보 (대표가 고름)
 
