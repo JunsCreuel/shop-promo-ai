@@ -4,7 +4,8 @@ import { StatusBar } from "expo-status-bar";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 import { DEMO, loadToken } from "./src/api";
 import { LinkScreen } from "./src/LinkScreen";
-import { MascotBob } from "./src/Mascots";
+import { useFonts } from "expo-font";
+import { OpeningBubble } from "./src/Mascots";
 import { Logo } from "./src/ui";
 import { OwnerHome } from "./src/OwnerHome";
 import { C } from "./src/theme";
@@ -13,17 +14,18 @@ import { C } from "./src/theme";
 export default function App() {
   const [token, setToken] = useState<string | null | undefined>(DEMO ? (globalThis.location?.hash === "#start" ? null : "demo") : undefined);
   const [opening, setOpening] = useState(true);
+  const [fontsReady] = useFonts({ GmarketSansBold: require("./assets/fonts/GmarketSansBold.otf") });
   useEffect(() => {
     if (!DEMO) void loadToken().then((t) => setToken(t ?? null));
-    const t = setTimeout(() => setOpening(false), 1300);
+    const t = setTimeout(() => setOpening(false), 1700);
     return () => clearTimeout(t);
   }, []);
   return (
     <SafeAreaProvider>
       <StatusBar style="dark" />
-      {token === undefined || opening ? (
+      {token === undefined || opening || !fontsReady ? (
         <View style={s.opening}>
-          <MascotBob kind="talk" size={120} />
+          <OpeningBubble size={120} />
           <View style={s.mark}>
             <Logo size={22} />
           </View>

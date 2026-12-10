@@ -27,7 +27,7 @@ const s = StyleSheet.create({
 /** PROMO 글자 로고: 검은 PROMO + 주황 점 (웹 components/ui/Logo 와 같은 모양) */
 export function Logo({ size = 20 }: { size?: number }) {
   return (
-    <Text accessibilityLabel="PROMO" style={{ fontSize: size, fontWeight: "800", letterSpacing: -0.5, color: C.ink }}>
+    <Text accessibilityLabel="PROMO" style={{ fontSize: size, fontFamily: "GmarketSansBold", letterSpacing: -0.3, color: C.ink }}>
       PROMO<Text style={{ color: C.brand500 }}>.</Text>
     </Text>
   );

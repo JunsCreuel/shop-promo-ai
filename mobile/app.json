@@ -62,7 +62,8 @@
         {
           "color": "#c4501a"
         }
-      ]
+      ],
+      "expo-font"
     ],
     "scheme": "promomanager",
     "splash": {
