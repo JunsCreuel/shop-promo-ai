@@ -1,24 +1,29 @@
 import { useEffect, useState } from "react";
-import { ActivityIndicator, View } from "react-native";
+import { StyleSheet, Text, View } from "react-native";
 import { StatusBar } from "expo-status-bar";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 import { DEMO, loadToken } from "./src/api";
 import { LinkScreen } from "./src/LinkScreen";
+import { MascotBob } from "./src/Mascots";
 import { OwnerHome } from "./src/OwnerHome";
 import { C } from "./src/theme";
 
 /** PROMO 매니저 (사장님 앱): 연결 코드로 가게에 이은 뒤 대화 · 홍보 달력 · 받은 홍보물 · 가게 정보 */
 export default function App() {
   const [token, setToken] = useState<string | null | undefined>(DEMO ? (globalThis.location?.hash === "#start" ? null : "demo") : undefined);
+  const [opening, setOpening] = useState(true);
   useEffect(() => {
     if (!DEMO) void loadToken().then((t) => setToken(t ?? null));
+    const t = setTimeout(() => setOpening(false), 1300);
+    return () => clearTimeout(t);
   }, []);
   return (
     <SafeAreaProvider>
       <StatusBar style="dark" />
-      {token === undefined ? (
-        <View style={{ flex: 1, alignItems: "center", justifyContent: "center", backgroundColor: C.white }}>
-          <ActivityIndicator color={C.brand700} />
+      {token === undefined || opening ? (
+        <View style={s.opening}>
+          <MascotBob kind="talk" size={120} />
+          <Text style={s.mark}>PROMO.</Text>
         </View>
       ) : token ? (
         <OwnerHome token={token} onUnlinked={() => setToken(null)} />
@@ -28,3 +33,8 @@ export default function App() {
     </SafeAreaProvider>
   );
 }
+
+const s = StyleSheet.create({
+  opening: { flex: 1, alignItems: "center", justifyContent: "center", backgroundColor: C.white },
+  mark: { position: "absolute", bottom: 56, fontSize: 20, fontWeight: "800", color: C.brand700 },
+});

@@ -1,6 +1,8 @@
 import { useState } from "react";
 import { KeyboardAvoidingView, Platform, StyleSheet, Text, TextInput, View } from "react-native";
+import { SafeAreaView } from "react-native-safe-area-context";
 import { api, saveToken } from "./api";
+import { MascotRow } from "./Mascots";
 import { RegisterScreen } from "./RegisterScreen";
 import { Btn } from "./ui";
 import { C, R } from "./theme";
@@ -26,14 +28,17 @@ export function LinkScreen({ onLinked }: { onLinked: (token: string) => void }) 
   if (mode === "register") return <RegisterScreen onLinked={onLinked} onBack={() => setMode("start")} />;
   if (mode === "start")
     return (
-      <View style={s.wrap}>
-        <Text style={s.logo}>PROMO.</Text>
-        <Text style={s.title}>PROMO 매니저</Text>
-        <View style={{ gap: 8 }}>
-          <Btn label="가게 등록하기" onPress={() => setMode("register")} style={{ flexGrow: 0 }} />
-          <Btn label="연결 코드로 시작하기" kind="line" onPress={() => setMode("code")} style={{ flexGrow: 0 }} />
+      <SafeAreaView style={s.start} edges={["top", "bottom"]}>
+        <View style={s.hero}>
+          <MascotRow />
+          <Text style={[s.lead, { marginTop: 40 }]}>가게 마케팅은 프로모로</Text>
+          <Text style={s.lead}>홍보물 · 홍보 일정을 맡아요</Text>
         </View>
-      </View>
+        <View style={s.actions}>
+          <Btn label="가게 등록하기" onPress={() => setMode("register")} style={s.big} />
+          <Btn label="연결 코드로 시작하기" kind="line" onPress={() => setMode("code")} style={s.big} />
+        </View>
+      </SafeAreaView>
     );
   return (
     <KeyboardAvoidingView behavior={Platform.OS === "ios" ? "padding" : undefined} style={s.wrap}>
@@ -59,6 +64,11 @@ export function LinkScreen({ onLinked }: { onLinked: (token: string) => void }) 
 }
 
 const s = StyleSheet.create({
+  start: { flex: 1, backgroundColor: C.white, paddingHorizontal: 24 },
+  hero: { flex: 1, alignItems: "center", justifyContent: "center", gap: 4 },
+  lead: { fontSize: 22, fontWeight: "700", color: C.ink, textAlign: "center", lineHeight: 32 },
+  actions: { gap: 10, paddingBottom: 16 },
+  big: { flexGrow: 0, height: 54 },
   wrap: { flex: 1, justifyContent: "center", padding: 24, backgroundColor: C.white },
   logo: { fontSize: 18, fontWeight: "800", color: C.brand700 },
   title: { fontSize: 28, fontWeight: "800", color: C.ink, marginTop: 8, marginBottom: 32 },
