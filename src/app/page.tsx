@@ -102,10 +102,10 @@ export default async function Home({ searchParams }: PageProps<"/">) {
               <>
                 <h1 className="font-display text-3xl font-extrabold leading-tight tracking-tight md:text-4xl">
                   <span className="block">
-                    <E k="home4.hero.line1" def="우리 가게" />
+                    <E k="home5.hero.line1" def="가게 마케팅은" />
                   </span>
                   <span className="block">
-                    <E k="home4.hero.line2" def="홍보 담당" />
+                    <E k="home5.hero.line2" def="프로모로" />
                     <TitleBar />
                   </span>
                 </h1>
