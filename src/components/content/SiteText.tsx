@@ -129,6 +129,12 @@ export function Editable({ k, def }: { k: string; def: string }) {
   );
 }
 
+/** 고칠 수 있는 글자의 지금 값과 고치는 중인지 (움직이는 글자가 고치는 동안에는 멈추게) */
+export function useSiteText(k: string, def: string): { value: string; editing: boolean } {
+  const c = useContext(SiteTextContext);
+  return { value: c?.texts[k] || def, editing: Boolean(c?.admin && c.editing) };
+}
+
 /** 목록 (없으면 기본값). 공급자 밖(다른 화면)에서는 기본값 */
 export function useSiteList(key: keyof Lists, def: string[]): string[] {
   const c = useContext(SiteTextContext);

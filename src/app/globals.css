@@ -287,6 +287,25 @@ h3 {
   }
 }
 
+/* 첫 화면 타이핑 제목 끝 막대 (TypingTitle): 커서처럼 깜빡임 */
+@keyframes caret {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0;
+  }
+}
+.caret-blink {
+  animation: caret 1s steps(1) infinite;
+}
+@media (prefers-reduced-motion: reduce) {
+  .caret-blink {
+    animation: none;
+  }
+}
+
 @keyframes showcase-flow {
   to {
     transform: translateX(-50%);

@@ -9,7 +9,7 @@ import { SiteHeader } from "@/components/layout/SiteHeader";
 import { HeroInput } from "@/components/landing/HeroInput";
 import { SituationGallery } from "@/components/landing/SituationGallery";
 import { HeroScene } from "@/components/landing/story/HeroScene";
-import { TitleBar } from "@/components/landing/TitleBar";
+import { TypingTitle } from "@/components/landing/TypingTitle";
 import { BeforeAfter } from "@/components/landing/BeforeAfter";
 import { TextCheck } from "@/components/landing/TextCheck";
 import { ServiceWork } from "@/components/landing/ServiceWork";
@@ -101,13 +101,7 @@ export default async function Home({ searchParams }: PageProps<"/">) {
             {regOpen ? (
               <>
                 <h1 className="font-display text-3xl font-extrabold leading-tight tracking-tight md:text-4xl">
-                  <span className="block">
-                    <E k="home5.hero.line1" def="가게 마케팅은" />
-                  </span>
-                  <span className="block">
-                    <E k="home5.hero.line2" def="프로모로" />
-                    <TitleBar />
-                  </span>
+                  <TypingTitle k1="home5.hero.line1" def1="가게 마케팅은" k2="home5.hero.line2" def2="프로모로" />
                 </h1>
                 {/* 버튼 하나 → 가게 등록 화면 (가게 이름은 그 화면에서, 로그인은 이때) */}
                 <div className="mt-8 flex flex-col items-center gap-2 md:mt-10">
@@ -122,13 +116,7 @@ export default async function Home({ searchParams }: PageProps<"/">) {
             ) : (
               <>
                 <h1 className="font-display text-3xl font-extrabold leading-tight tracking-tight md:text-4xl">
-                  <span className="block">
-                    <E k="home5.hero.line1" def="가게 마케팅은" />
-                  </span>
-                  <span className="block">
-                    <E k="home5.hero.line2" def="프로모로" />
-                    <TitleBar />
-                  </span>
+                  <TypingTitle k1="home5.hero.line1" def1="가게 마케팅은" k2="home5.hero.line2" def2="프로모로" />
                 </h1>
                 <HeroInput tone="light" className="mx-auto mt-10" />
               </>
