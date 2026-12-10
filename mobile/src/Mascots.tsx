@@ -162,47 +162,35 @@ export function Crew({ active, onPick, still, labels }: { active: MascotKind; on
   );
 }
 
-/** 여는 화면: 화면 가득 주황 → 천천히 가운데로 줄어듦 → 주황 말풍선 캐릭터가 뿅 */
-export const OPENING_MS = 2700;
+/** 여는 화면: 화면 가득 주황 위에 눈만 → 주황이 말풍선 모양 그대로 서서히 줄어들어 캐릭터가 됨 → 뿅 */
+export const OPENING_MS = 2900;
 export function OpeningSplash({ size }: { size: number }) {
   const still = useStill();
   const { width, height } = useWindowDimensions();
-  const cover = Math.hypot(width, height) * 1.05;
+  const big = (Math.max(width, height) * 2.4) / size;
   const shrink = useRef(new Animated.Value(0)).current;
   const pop = useRef(new Animated.Value(0)).current;
   useEffect(() => {
     if (still) {
       shrink.setValue(1);
-      pop.setValue(1);
       return;
     }
     const run = Animated.sequence([
-      Animated.delay(350),
-      Animated.timing(shrink, { toValue: 1, duration: 1150, easing: Easing.inOut(Easing.cubic), useNativeDriver: true }),
-      Animated.spring(pop, { toValue: 1, friction: 4.5, tension: 140, useNativeDriver: true }),
+      Animated.delay(500),
+      Animated.timing(shrink, { toValue: 1, duration: 1300, easing: Easing.inOut(Easing.cubic), useNativeDriver: true }),
+      Animated.timing(pop, { toValue: 1, duration: 110, easing: Easing.out(Easing.quad), useNativeDriver: true }),
+      Animated.spring(pop, { toValue: 0, friction: 3.5, tension: 180, useNativeDriver: true }),
     ]);
     run.start();
     return () => run.stop();
   }, [shrink, pop, still]);
   return (
-    <View style={{ flex: 1, alignItems: "center", justifyContent: "center", backgroundColor: "#fff" }}>
-      <Animated.View
-        style={{
-          position: "absolute",
-          width: cover,
-          height: cover,
-          borderRadius: cover,
-          backgroundColor: COLOR.talk,
-          transform: [{ scale: shrink.interpolate({ inputRange: [0, 1], outputRange: [1, 0] }) }],
-        }}
-      />
-      <Animated.View
-        style={{
-          opacity: pop.interpolate({ inputRange: [0, 0.15], outputRange: [0, 1], extrapolate: "clamp" }),
-          transform: [{ scale: pop.interpolate({ inputRange: [0, 1], outputRange: [0.2, 1] }) }],
-        }}
-      >
-        <Mascot kind="talk" size={size} />
+    <View style={{ flex: 1, alignItems: "center", justifyContent: "center", backgroundColor: "#fff", overflow: "hidden" }}>
+      <Animated.View style={{ width: size, height: size, transform: [{ scale: pop.interpolate({ inputRange: [0, 1], outputRange: [1, 1.18] }) }] }}>
+        <Animated.View style={{ transformOrigin: "50% 36%", transform: [{ scale: shrink.interpolate({ inputRange: [0, 1], outputRange: [big, 1] }) }] }}>
+          <Mascot kind="talk" size={size} eyes={false} />
+        </Animated.View>
+        <Eyes size={size} top={size * 0.28} />
       </Animated.View>
     </View>
   );
