@@ -4,12 +4,13 @@ import { SiteHeader } from "@/components/layout/SiteHeader";
 import { SiteFooter } from "@/components/layout/SiteFooter";
 import { StoreExample } from "@/components/brand/StoreExample";
 import { TextCheck } from "@/components/landing/TextCheck";
+import { TitleBar } from "@/components/landing/TitleBar";
 
 export const metadata: Metadata = { title: "본사 · 브랜드" };
 
 const CONSULT = "/pricing?kind=brand#consult";
 const SECTION = "mx-auto max-w-[880px] px-5 py-14 md:py-20";
-const SECTION_TITLE = "whitespace-pre-line font-display text-2xl font-extrabold leading-snug tracking-tight md:text-3xl";
+const SECTION_TITLE = "whitespace-pre-line font-display text-2xl font-extrabold leading-tight tracking-tight md:text-3xl";
 
 /** 일 | 본사 | PROMO — 지금 하는 방식대로 (본사 계정 승인 · 앱 전달 전에는 담당자가 파일로 확인받고 다운로드해 전달) */
 const ROLES = [
@@ -37,10 +38,11 @@ export default function BrandPage() {
       <SiteHeader />
       <main>
         <section className="mx-auto max-w-[880px] px-5 pb-14 pt-12 md:pb-20 md:pt-16">
-          <h1 className="text-center font-display text-3xl font-extrabold leading-tight tracking-tight md:text-5xl">
+          <h1 className="text-center font-display text-3xl font-extrabold leading-tight tracking-tight md:text-4xl">
             시안 한 장,
             <br />
             모든 매장으로
+            <TitleBar />
           </h1>
           <div className="mt-8 md:mt-10">
             <StoreExample />

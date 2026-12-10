@@ -13,6 +13,7 @@ import { firstOffer } from "@/components/auto-banner/agent/firstOffer";
 import { SHOP_INDUSTRIES, industryLabel } from "@/components/shop/industries";
 import type { ClientAsset } from "@/lib/clients/assetKinds";
 import { shopProgress, type ShopStep, type ShopStepId } from "@/lib/clients/shopSteps";
+import { TitleBar } from "@/components/landing/TitleBar";
 
 type Shop = { id: string; name: string; industry: string; area: string; menu: string; phone: string; colors: string };
 type Data = { shop: Shop | null; assets?: ClientAsset[]; steps?: ShopStep[]; made?: boolean };
@@ -75,7 +76,10 @@ function Register({ firstName, onDone }: { firstName: string; onDone: () => void
   }
   return (
     <div className="mx-auto max-w-[560px]">
-      <h1 className="text-2xl font-extrabold">가게 등록</h1>
+      <h1 className="font-display text-3xl font-extrabold leading-tight tracking-tight">
+        가게 등록
+        <TitleBar />
+      </h1>
       <div className="mt-6 space-y-6">
         <div>
           <p className={LABEL}>업종</p>

@@ -41,6 +41,7 @@ import { WEB_KEYS, benefitExample, eventSafe, isWebGoods, webChoices } from "./w
 import { askOf, chatTurns, contentOptional, currentTurn, exampleRows, guessSituation, refusesSituation, situationChips, startExamples, turnFilled, type ChatState, type Turn, type TurnId } from "./chatFlow";
 import { askTogether, blankAfter, exampleTogether, needsNow, optionalBlank, readByRule, skippedAfter } from "./together";
 import type { SituationExtra } from "../situations";
+import { TitleBar } from "@/components/landing/TitleBar";
 
 /**
  * 대화형 만들기 (P-019, 2026-11-28 대표 "Genspark 디자인 에이전트 같은 느낌 — 왼쪽 대화, 채팅 치는 곳에서 우리 디자인 스킬을 고르게").
@@ -1353,7 +1354,10 @@ export function CreateChat(p: Props) {
                 </div>
               </div>
             )}
-            <h2 className="text-center font-display text-2xl font-bold leading-snug text-ink xl:text-3xl">{askOf(cur, state)}</h2>
+            <h2 className="text-center font-display text-2xl font-bold leading-snug text-ink xl:text-3xl">
+              {askOf(cur, state)}
+              <TitleBar />
+            </h2>
             <div className="mt-6 sm:mt-8">{composer}</div>
             <div className="mt-8">
               <GoodsRow goods={rowGoods} chosen={p.size} industry={p.brief.industry} personal={p.personal} onPick={pickGoods} onPreview={(id) => { setPreview(id); setSheet("preview"); }} />
@@ -1366,10 +1370,14 @@ export function CreateChat(p: Props) {
                     const on = p.brief.situation === c.situation && p.brief.looks.includes(c.look!);
                     return (
                     <li key={c.src} className="w-[44%] shrink-0 snap-start sm:w-[30%] lg:w-[23%]">
+                      {/* 첫 화면 쇼케이스와 같은 칸: 결과물 무대 위 포스터 + 왼쪽 위 업종 꼬리표, 아래 홍보 이름 */}
                       <button type="button" onClick={() => startFrom(c)} aria-pressed={on} className="press block w-full text-left">
-                        {/* eslint-disable-next-line @next/next/no-img-element */}
-                        <img src={c.src} alt="" loading="lazy" className={`aspect-[3/4] w-full rounded-print bg-subtle object-cover shadow-object ${on ? "ring-4 ring-brand-500" : ""}`} />
-                        <span className="mt-2 block truncate text-sm text-muted">{[tileName(c.industry ?? ""), situationById(c.situation)?.label].filter(Boolean).join(" · ")}</span>
+                        <span className={`relative block rounded-panel bg-subtle px-[11%] pb-4 pt-9 ${on ? "ring-2 ring-brand-500" : ""}`}>
+                          {c.industry && <span className="absolute left-2.5 top-2.5 rounded-btn bg-white px-2 py-0.5 text-xs font-semibold text-ink">{tileName(c.industry).split("·")[0]}</span>}
+                          {/* eslint-disable-next-line @next/next/no-img-element */}
+                          <img src={c.src} alt="" loading="lazy" className="h-auto w-full rounded-print bg-white shadow-object" />
+                        </span>
+                        <span className="mt-2 block truncate text-sm font-semibold text-ink">{situationById(c.situation)?.label ?? tileName(c.industry ?? "")}</span>
                       </button>
                     </li>
                     );

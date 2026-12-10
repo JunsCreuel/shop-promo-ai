@@ -8,6 +8,7 @@ import { SiteHeader } from "@/components/layout/SiteHeader";
 import { HeroInput } from "@/components/landing/HeroInput";
 import { SituationGallery } from "@/components/landing/SituationGallery";
 import { HeroScene } from "@/components/landing/story/HeroScene";
+import { TitleBar } from "@/components/landing/TitleBar";
 import { BeforeAfter } from "@/components/landing/BeforeAfter";
 import { TextCheck } from "@/components/landing/TextCheck";
 import { ServiceWork } from "@/components/landing/ServiceWork";
@@ -48,11 +49,6 @@ function countLabel(n: number): string {
   if (n < 100) return String(n);
   const step = n < 1000 ? 100 : n < 10000 ? 100 : 1000;
   return `${(Math.floor(n / step) * step).toLocaleString("ko-KR")}+`;
-}
-
-/** 첫 화면 제목 끝 주황 세로 막대 (DESIGN.md 주황 예외 — 히어로 하나) */
-function TitleBar() {
-  return <span aria-hidden className="ml-2 inline-block h-[0.85em] w-[3px] translate-y-[0.08em] bg-brand-500 md:w-1" />;
 }
 
 const SECTION = "mx-auto max-w-[1120px] px-5 py-16 md:py-24";
@@ -126,10 +122,10 @@ export default async function Home({ searchParams }: PageProps<"/">) {
               <>
                 <h1 className="font-display text-3xl font-extrabold leading-tight tracking-tight md:text-4xl">
                   <span className="block">
-                    <E k="home2.hero.line1" def="적은 그대로," />
+                    <E k="home5.hero.line1" def="가게 마케팅은" />
                   </span>
                   <span className="block">
-                    <E k="home2.hero.line2" def="걸 수 있게." />
+                    <E k="home5.hero.line2" def="프로모로" />
                     <TitleBar />
                   </span>
                 </h1>

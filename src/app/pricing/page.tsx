@@ -8,6 +8,7 @@ import { ServiceWork } from "@/components/landing/ServiceWork";
 import { getSessionUser } from "@/lib/auth/session";
 import { LEAD_FROM, leadOpen } from "@/lib/leads/leads";
 import { koDate } from "@/app/(legal)/_components/Legal";
+import { TitleBar } from "@/components/landing/TitleBar";
 
 export const metadata: Metadata = { title: "관리 서비스" };
 export const dynamic = "force-dynamic";
@@ -22,7 +23,10 @@ export default async function PricingPage({ searchParams }: PageProps<"/pricing"
       <FunnelPing step="pricing" />
       <SiteHeader />
       <main className="mx-auto max-w-[880px] space-y-14 px-5 py-12 md:py-16">
-        <h1 className="text-2xl font-bold md:text-3xl">PROMO 관리 서비스</h1>
+        <h1 className="break-keep font-display text-2xl font-extrabold leading-tight tracking-tight md:text-4xl">
+          PROMO 관리 서비스
+          <TitleBar />
+        </h1>
 
         <section className="space-y-4">
           <h2 className="text-xl font-bold">해 드리는 일</h2>
@@ -31,11 +35,11 @@ export default async function PricingPage({ searchParams }: PageProps<"/pricing"
 
         <section className="space-y-4">
           <h2 className="text-xl font-bold">진행 방식</h2>
-          <ol className="grid gap-3 sm:grid-cols-3">
+          <ol className="grid gap-2.5 sm:grid-cols-3 md:gap-4">
             {STEPS.map((s, i) => (
-              <li key={s} className="flex items-center gap-3 rounded-card bg-subtle p-5">
-                <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-ink text-sm font-bold text-white">{i + 1}</span>
-                <span className="text-base font-semibold">{s}</span>
+              <li key={s} className="rounded-card border border-line-soft p-4 md:p-6">
+                <p className="text-sm font-bold tabular-nums text-muted">{String(i + 1).padStart(2, "0")}</p>
+                <p className="mt-1 text-base font-bold md:text-lg">{s}</p>
               </li>
             ))}
           </ol>

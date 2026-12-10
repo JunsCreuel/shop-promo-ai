@@ -9,11 +9,11 @@ const WORK = [
 /** limit = 앞에서 몇 줄만 (지금 코드로 하는 일만 보일 때) */
 export function ServiceWork({ className = "", limit }: { className?: string; limit?: number }) {
   return (
-    <ul className={`grid gap-3 sm:grid-cols-2 ${className}`}>
+    <ul className={`grid grid-cols-2 gap-2.5 md:gap-4 ${className}`}>
       {WORK.slice(0, limit).map(([title, sub]) => (
-        <li key={title} className="rounded-card border border-line-soft p-5">
-          <p className="text-lg font-bold">{title}</p>
-          <p className="mt-1 text-base text-body">{sub}</p>
+        <li key={title} className="rounded-card border border-line-soft p-4 md:p-6">
+          <p className="text-base font-bold md:text-lg">{title}</p>
+          <p className="mt-1 break-keep text-sm text-body md:text-base">{sub}</p>
         </li>
       ))}
     </ul>
