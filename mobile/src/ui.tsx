@@ -23,3 +23,12 @@ const s = StyleSheet.create({
   line: { borderWidth: 1, borderColor: C.line, backgroundColor: C.white },
   label: { fontSize: 15, fontWeight: "700" },
 });
+
+/** PROMO 글자 로고: 검은 PROMO + 주황 점 (웹 components/ui/Logo 와 같은 모양) */
+export function Logo({ size = 20 }: { size?: number }) {
+  return (
+    <Text accessibilityLabel="PROMO" style={{ fontSize: size, fontWeight: "800", letterSpacing: -0.5, color: C.ink }}>
+      PROMO<Text style={{ color: C.brand500 }}>.</Text>
+    </Text>
+  );
+}

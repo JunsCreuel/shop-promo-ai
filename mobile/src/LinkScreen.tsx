@@ -4,7 +4,7 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import { api, saveToken } from "./api";
 import { MascotRow } from "./Mascots";
 import { RegisterScreen } from "./RegisterScreen";
-import { Btn } from "./ui";
+import { Btn, Logo } from "./ui";
 import { C, R } from "./theme";
 
 /** 처음 화면: 가게를 직접 등록하거나, 담당자에게 받은 연결 코드로 가게에 잇기 (회원 가입 없음) */
@@ -31,8 +31,8 @@ export function LinkScreen({ onLinked }: { onLinked: (token: string) => void }) 
       <SafeAreaView style={s.start} edges={["top", "bottom"]}>
         <View style={s.hero}>
           <MascotRow />
-          <Text style={[s.lead, { marginTop: 40 }]}>가게 마케팅은 프로모로</Text>
-          <Text style={s.lead}>홍보물 · 홍보 일정을 맡아요</Text>
+          <Text style={[s.lead, { marginTop: 40 }]}>내 가게의 홍보 전담 매니저,</Text>
+          <Text style={s.lead}>프로모</Text>
         </View>
         <View style={s.actions}>
           <Btn label="가게 등록하기" onPress={() => setMode("register")} style={s.big} />
@@ -42,7 +42,7 @@ export function LinkScreen({ onLinked }: { onLinked: (token: string) => void }) 
     );
   return (
     <KeyboardAvoidingView behavior={Platform.OS === "ios" ? "padding" : undefined} style={s.wrap}>
-      <Text style={s.logo}>PROMO.</Text>
+      <Logo size={18} />
       <Text style={s.title}>PROMO 매니저</Text>
       <Text style={s.label}>연결 코드</Text>
       <TextInput
@@ -70,7 +70,6 @@ const s = StyleSheet.create({
   actions: { gap: 10, paddingBottom: 16 },
   big: { flexGrow: 0, height: 54 },
   wrap: { flex: 1, justifyContent: "center", padding: 24, backgroundColor: C.white },
-  logo: { fontSize: 18, fontWeight: "800", color: C.brand700 },
   title: { fontSize: 28, fontWeight: "800", color: C.ink, marginTop: 8, marginBottom: 32 },
   label: { fontSize: 14, color: C.muted, marginBottom: 8 },
   input: { height: 48, borderWidth: 1, borderColor: C.line, borderRadius: R.btn, paddingHorizontal: 12, fontSize: 16, color: C.ink },

@@ -2,6 +2,7 @@
 export const C = {
   brand50: "#fff6f0",
   brand300: "#f8a774",
+  brand500: "#f37021",
   brand700: "#c4501a",
   ink: "#222222",
   body: "#3f3f3f",

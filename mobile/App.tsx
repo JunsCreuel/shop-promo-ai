@@ -1,10 +1,11 @@
 import { useEffect, useState } from "react";
-import { StyleSheet, Text, View } from "react-native";
+import { StyleSheet, View } from "react-native";
 import { StatusBar } from "expo-status-bar";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 import { DEMO, loadToken } from "./src/api";
 import { LinkScreen } from "./src/LinkScreen";
 import { MascotBob } from "./src/Mascots";
+import { Logo } from "./src/ui";
 import { OwnerHome } from "./src/OwnerHome";
 import { C } from "./src/theme";
 
@@ -23,7 +24,9 @@ export default function App() {
       {token === undefined || opening ? (
         <View style={s.opening}>
           <MascotBob kind="talk" size={120} />
-          <Text style={s.mark}>PROMO.</Text>
+          <View style={s.mark}>
+            <Logo size={22} />
+          </View>
         </View>
       ) : token ? (
         <OwnerHome token={token} onUnlinked={() => setToken(null)} />
@@ -36,5 +39,5 @@ export default function App() {
 
 const s = StyleSheet.create({
   opening: { flex: 1, alignItems: "center", justifyContent: "center", backgroundColor: C.white },
-  mark: { position: "absolute", bottom: 56, fontSize: 20, fontWeight: "800", color: C.brand700 },
+  mark: { position: "absolute", bottom: 56 },
 });
