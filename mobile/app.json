@@ -67,9 +67,9 @@
     ],
     "scheme": "promomanager",
     "splash": {
-      "image": "./assets/splash-icon.png",
-      "resizeMode": "contain",
-      "backgroundColor": "#ffffff"
+      "image": "./assets/splash-orange.png",
+      "resizeMode": "cover",
+      "backgroundColor": "#F2702A"
     }
   }
 }

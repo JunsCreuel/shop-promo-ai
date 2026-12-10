@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { AccessibilityInfo, Animated, Easing, Pressable, View, type ViewStyle } from "react-native";
+import { AccessibilityInfo, Animated, Easing, Pressable, useWindowDimensions, View, type ViewStyle } from "react-native";
 
 /** PROMO 캐릭터: 앱이 맡는 일(대화 · 홍보물 · 달력 · 사진 · 할인 배지)을 눈 달린 모양으로. 그림 파일 없이 화면이 그림 */
 export type MascotKind = "talk" | "poster" | "calendar" | "photo" | "badge";
@@ -162,41 +162,52 @@ export function Crew({ active, onPick, still, labels }: { active: MascotKind; on
   );
 }
 
-/** 여는 화면: 말풍선 속 점 세 개가 통통 → 눈을 뜨며 한 번 뜀 */
-export function OpeningBubble({ size }: { size: number }) {
+/** 여는 화면: 화면 가득 주황 → 가운데로 확 줄어들며 말풍선 캐릭터가 되고 → 눈을 뿅 뜸 */
+export const OPENING_MS = 2400;
+export function OpeningSplash({ size }: { size: number }) {
   const still = useStill();
-  const dots = useRef([0, 1, 2].map(() => new Animated.Value(0))).current;
-  const open = useRef(new Animated.Value(0)).current;
+  const { width, height } = useWindowDimensions();
+  const cover = Math.hypot(width, height) * 1.05;
+  const shrink = useRef(new Animated.Value(0)).current;
+  const show = useRef(new Animated.Value(0)).current;
+  const eyes = useRef(new Animated.Value(0)).current;
   useEffect(() => {
     if (still) {
-      open.setValue(1);
+      shrink.setValue(1);
+      show.setValue(1);
+      eyes.setValue(1);
       return;
     }
-    const bounce = (v: Animated.Value, d: number) =>
-      Animated.sequence([
-        Animated.delay(d),
-        Animated.timing(v, { toValue: 1, duration: 160, useNativeDriver: true }),
-        Animated.timing(v, { toValue: 0, duration: 160, useNativeDriver: true }),
-      ]);
     const run = Animated.sequence([
-      Animated.parallel(dots.map((v, i) => Animated.sequence([bounce(v, i * 110), bounce(v, 160)]))),
-      Animated.timing(open, { toValue: 1, duration: 420, easing: Easing.out(Easing.back(2)), useNativeDriver: true }),
+      Animated.delay(250),
+      Animated.timing(shrink, { toValue: 1, duration: 750, easing: Easing.inOut(Easing.cubic), useNativeDriver: true }),
+      Animated.timing(show, { toValue: 1, duration: 140, useNativeDriver: true }),
+      Animated.delay(120),
+      Animated.spring(eyes, { toValue: 1, friction: 4, tension: 160, useNativeDriver: true }),
     ]);
     run.start();
     return () => run.stop();
-  }, [dots, open, still]);
-  const d = size * 0.1;
+  }, [shrink, show, eyes, still]);
+  const end = (size * 0.9) / cover;
   return (
-    <Animated.View style={{ transformOrigin: "bottom", transform: [{ translateY: open.interpolate({ inputRange: [0, 0.5, 1], outputRange: [0, -16, 0] }) }] }}>
-      <Mascot kind="talk" size={size} eyes={false} />
-      <Animated.View style={{ position: "absolute", top: size * 0.33, left: 0, right: 0, flexDirection: "row", justifyContent: "center", gap: d * 0.7, opacity: open.interpolate({ inputRange: [0, 0.3], outputRange: [1, 0], extrapolate: "clamp" }) }}>
-        {dots.map((v, i) => (
-          <Animated.View key={i} style={{ width: d, height: d, borderRadius: d, backgroundColor: "#fff", transform: [{ translateY: v.interpolate({ inputRange: [0, 1], outputRange: [0, -d * 0.8] }) }] }} />
-        ))}
+    <View style={{ flex: 1, alignItems: "center", justifyContent: "center", backgroundColor: "#fff" }}>
+      <Animated.View
+        style={{
+          position: "absolute",
+          width: cover,
+          height: cover,
+          borderRadius: cover,
+          backgroundColor: COLOR.talk,
+          opacity: show.interpolate({ inputRange: [0, 1], outputRange: [1, 0] }),
+          transform: [{ scale: shrink.interpolate({ inputRange: [0, 1], outputRange: [1, end] }) }],
+        }}
+      />
+      <Animated.View style={{ opacity: show, transform: [{ scale: show.interpolate({ inputRange: [0, 1], outputRange: [0.92, 1] }) }] }}>
+        <Mascot kind="talk" size={size} eyes={false} />
+        <Animated.View style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0, opacity: eyes.interpolate({ inputRange: [0, 0.2], outputRange: [0, 1], extrapolate: "clamp" }), transform: [{ scale: eyes.interpolate({ inputRange: [0, 1], outputRange: [0.4, 1] }) }] }}>
+          <Eyes size={size} top={size * 0.28} />
+        </Animated.View>
       </Animated.View>
-      <Animated.View style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0, opacity: open }}>
-        <Eyes size={size} top={size * 0.28} blink={open} />
-      </Animated.View>
-    </Animated.View>
+    </View>
   );
 }
