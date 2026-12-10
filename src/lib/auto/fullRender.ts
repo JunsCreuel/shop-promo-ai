@@ -60,6 +60,22 @@ const GPT_SIZE: Readonly<Record<string, { width: number; height: number }>> = {
   "21:9": { width: 2688, height: 1152 },
 };
 
+/** 비율이 정해지지 않은 사진(사진 다듬기)을 GPT Image 크기로: 원래 비율 그대로(3:1 안), 긴 변 2048, 16 의 배수 */
+function fitSize(width: number, height: number): { width: number; height: number } {
+  const ratio = Math.min(3, Math.max(1 / 3, width / Math.max(1, height)));
+  const w = ratio >= 1 ? 2048 : 2048 * ratio;
+  const h = ratio >= 1 ? 2048 / ratio : 2048;
+  const r16 = (n: number) => Math.max(16, Math.round(n / 16) * 16);
+  return { width: r16(w), height: r16(h) };
+}
+
+/** 사진 한 장을 고쳐 그릴 때의 입력 (비율은 원래 사진을 따름) */
+export function enginePhotoInput(prompt: string, src: string, width: number, height: number): Record<string, unknown> {
+  const base = { prompt, image_urls: [src], num_images: 1, output_format: "jpeg" };
+  if (IMAGE_ENGINE === "nanoPro") return { ...base, resolution: "2K" };
+  return { ...base, image_size: fitSize(width, height), quality: "high" };
+}
+
 /** 그림 엔진에 넘길 입력 (srcs 가 있으면 그림 고치기, 없으면 글→그림) */
 export function engineInput(prompt: string, aspect: string, srcs: string[]): Record<string, unknown> {
   const base = { prompt, num_images: 1, output_format: "jpeg", ...(srcs.length ? { image_urls: srcs } : {}) };

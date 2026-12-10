@@ -1,19 +1,19 @@
 import "server-only";
 import sharp from "sharp";
 import { falClient, removeBackground, upscaleImage } from "./imageGen";
+import { FULL_MODEL, enginePhotoInput } from "./fullRender";
 
 /**
  * 사진 편집기 (2026-11-20 P-030 사용자 "폰카메라로 찍어서 마음에 안 들면 편집할 수 있는 사진 편집기, 쓸 때마다 크레딧 차감").
  * 도구 셋 — 사장님이 올린 사진 한 장을 받아 바꾼 사진 한 장을 돌려준다. 사진은 처리에만 쓰고 저장하지 않는다.
  *   cut    배경 지우기 (Bria, 약 25원) — 상품만 오린 투명 PNG
  *   sharp  선명하게 (SeedVR2 2배, 약 59원) — 상품 자체는 바꾸지 않음
- *   studio 스튜디오 사진으로 (Nano Banana Pro edit, 약 218원) — AI 가 같은 상품을 다시 그림 (실제와 달라질 수 있음)
+ *   studio 스튜디오 사진으로 (그림 엔진 fullRender IMAGE_ENGINE, 2026-12-10 부터 GPT Image 2.5 Flare 약 93원) — AI 가 같은 상품을 다시 그림 (실제와 달라질 수 있음)
  * 지우개(물건 지우기)는 넣지 않음: 11-20 편집기 지우개를 품질 문제로 뺀 것과 같은 모델이라서.
  */
 export const PHOTO_TOOLS = { cut: "photoCut", sharp: "photoSharp", studio: "photoStudio" } as const;
 export type PhotoTool = keyof typeof PHOTO_TOOLS;
 
-const STUDIO_MODEL = "fal-ai/nano-banana-pro/edit";
 /** 돌려줄 사진 긴 변 (화면·포스터에 넉넉, 응답이 너무 커지지 않게) */
 const OUT_MAX = 2400;
 
@@ -47,7 +47,13 @@ export async function editPhoto(tool: PhotoTool, image: string): Promise<string>
     const { buf } = await upscaleImage(Buffer.from(b64, "base64"), type);
     return toJpeg(buf);
   }
-  const res = await falClient().subscribe(STUDIO_MODEL, { input: { prompt: studioPrompt(), image_urls: [image], resolution: "2K", num_images: 1, output_format: "jpeg" } });
+  const src = Buffer.from(b64, "base64");
+  const meta = await sharp(src).metadata().catch(() => null);
+  const turned = (meta?.orientation ?? 1) >= 5;
+  const width = (turned ? meta?.height : meta?.width) ?? 1024;
+  const height = (turned ? meta?.width : meta?.height) ?? 1024;
+  const url0 = await falClient().storage.upload(new Blob([src], { type })).catch(() => image);
+  const res = await falClient().subscribe(FULL_MODEL, { input: enginePhotoInput(studioPrompt(), url0, width, height) });
   const url = ((res.data as { images?: { url?: string }[] }).images ?? [])[0]?.url ?? "";
   if (!/^https:\/\//.test(url)) throw new PhotoEditError("studio empty");
   const r = await fetch(url, { signal: AbortSignal.timeout(30_000) });
