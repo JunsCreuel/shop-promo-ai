@@ -2,7 +2,7 @@ import "server-only";
 import { createHmac, timingSafeEqual } from "node:crypto";
 import { createFalClient } from "@fal-ai/client";
 import sharp from "sharp";
-import { edgeColor } from "./splitTargets";
+import { edgeColor } from "./edgeColor";
 import { clearHiddenPixels } from "./cutoutClean";
 import { meterUpscale } from "./costMeter";
 import { LOOK_PROMPT, type PhotoLook } from "@/components/auto-banner/looks";

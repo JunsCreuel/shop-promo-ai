@@ -65,7 +65,6 @@ type DesignDoc = DesignBody & {
   updatedAt: string;
   /** 인쇄용 고화질을 받은 적 있음 (P-008) */ hqPaid?: boolean;
   /** 인쇄용 고화질을 받은 횟수 (처음 포함 3번마다 1회 사용, hqUses.ts) */ hqUses?: number;
-  /** 수정 1번을 이미 받은 시안 칸 번호 (P-018 A2: 시안을 다시 그려도 같은 칸을 다시 나누는 건 무료). 디자인 저장(update)은 건드리지 않음 */ splitSlots?: number[];
 };
 
 function assetUrl(id: string, name: string) {
@@ -296,37 +295,6 @@ export async function releaseHqUse(user: SessionUser, id: string): Promise<void>
     if (!d || d.uid !== user.uid) return;
     const uses = Math.max(0, hqUsesOf(d) - 1);
     tx.update(ref, { hqUses: uses, hqPaid: uses > 0 });
-  });
-}
-
-/** 이 디자인에서 수정 1번을 이미 받은 시안 칸 */
-export function splitSlotsOf(d: Pick<DesignDoc, "splitSlots">): number[] {
-  return Array.isArray(d.splitSlots) ? d.splitSlots.filter((n) => Number.isInteger(n) && n >= 0) : [];
-}
-
-/**
- * 시안 칸 하나를 나눌 차례를 센다 (P-018 A2): 처음이면 장부에 적고 true(1회 사용), 이미 받은 칸이면 false(무료).
- * 거래로 세서 두 요청이 거의 동시에 와도 두 번 빼지 않는다.
- */
-export async function claimSplitSlot(user: SessionUser, id: string, slot: number): Promise<boolean> {
-  const ref = db.collection(COL).doc(id);
-  return db.runTransaction(async (tx) => {
-    const d = (await tx.get(ref)).data() as DesignDoc | undefined;
-    if (!d || d.uid !== user.uid) throw new HttpError(404, "not_found", "디자인을 찾을 수 없어요.");
-    const slots = splitSlotsOf(d);
-    if (slots.includes(slot)) return false;
-    tx.update(ref, { splitSlots: [...slots, slot].sort((a, b) => a - b) });
-    return true;
-  });
-}
-
-/** 센 뒤 나누기가 실패하면 그 칸을 장부에서 뺀다 (돌려준 차감과 함께) */
-export async function releaseSplitSlot(user: SessionUser, id: string, slot: number): Promise<void> {
-  const ref = db.collection(COL).doc(id);
-  await db.runTransaction(async (tx) => {
-    const d = (await tx.get(ref)).data() as DesignDoc | undefined;
-    if (!d || d.uid !== user.uid) return;
-    tx.update(ref, { splitSlots: splitSlotsOf(d).filter((n) => n !== slot) });
   });
 }
 

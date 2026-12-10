@@ -45,8 +45,6 @@ export function storedPlanIds(plan: CreditPlan): string[] {
  * full = 새 홍보물(포스터·SNS 피드) = 서로 다른 기법 4장 650 (원가 약 940원) · fullTrial = 무료 체험 1건 = 2장 300 (무료 체험에만)
  * fullNotice = 안내문 상황(휴무·시간표·가격표 등, situations.ts NOTICE_KEYS) 2장 350 (원가 약 506원 ÷ 1.45, 2026-11-20 사용자 "원가도 같이 정해")
  * redraw = 한 장 다시 그리기 150 (약 218원) · analyze(예전 엔진 새 디자인: 전단지·X배너·현수막) 200 → 250
- * split = 수정 화면 열기 100 (2026-11-19 사용자 선택: 한 장을 원본 크기로 나누기 — 고르기 약 10 + 오리기 6개 약 42 + 지운 배경 약 56 ≈ 110원, 한 번 연 장은 다시 열어도 무료)
- * detach = 이것도 떼기 50 (누른 물건 오리기 약 7 + 지우기 약 56원, 2026-11-19 사용자 선택). 지우개(erase)는 2026-11-20 사용자 지시 "지우개는 없애고 오브제를 이동하는 정도로만"으로 뺌
  *   (예전 엔진 첫 마무리·검수까지 원가 약 335원이라 200 이면 크레딧당 원가가 가장 비싸 건당 화면용 마진이 70% 밑으로 떨어짐)
  * blogPhotos = 블로그 사진 한 번 300 (2026-11-20 P-035, 대표 "추천대로"): 글 읽고 자리 고르기 약 25원 + 글자 없는 사진(Seedream) 6장까지 약 60원씩 ≈ 385원 ÷ 1.45 ≈ 265 → 300.
  *   만든 쿠폰으로 사진 6장까지(처음 사진 + 다시 그리기) 무료, 그 뒤 blogPhoto = 한 장 다시 그리기 50 (약 60원)
@@ -54,7 +52,7 @@ export function storedPlanIds(plan: CreditPlan): string[] {
  *   상품 칸은 만들었지만 아직 닫힘 (productRules MENU_OPEN, 관리자만)
  * feed = 구독 인스타 피드 1개 = 분석 + 디자인 1장 200 (2026-11-24 요금표 재구성: 구독은 게시물 수 중심, 원가 약 401원 → 크레딧당 2원으로 4장 건보다 싸지 않게)
  */
-export const CREDIT_COST = { analyze: 250, design: 100, image: 100, imageSet: 200, edit: 150, upscale: 100, research: 200, cards: 200, rewrite: 100, blog: 200, review: 100, full: 650, fullTrial: 300, fullNotice: 350, redraw: 150, split: 100, detach: 50, photoCut: 50, photoSharp: 50, photoStudio: 200, blogPhotos: 300, blogPhoto: 50, menu: 350, coupon: 100, feed: 200 } as const;
+export const CREDIT_COST = { analyze: 250, design: 100, image: 100, imageSet: 200, edit: 150, upscale: 100, research: 200, cards: 200, rewrite: 100, blog: 200, review: 100, full: 650, fullTrial: 300, fullNotice: 350, redraw: 150, photoCut: 50, photoSharp: 50, photoStudio: 200, blogPhotos: 300, blogPhoto: 50, menu: 350, coupon: 100, feed: 200 } as const;
 export type CreditAction = keyof typeof CREDIT_COST;
 /**
  * 새 홍보물 쿠폰(처음 그리는 4장·무료 체험 2장)이 살아 있는 시간 (2026-11-24 ③ "디자인 2개 먼저, 2개는 원할 때":
@@ -85,7 +83,7 @@ export const DELIVERED_WON = Math.round((RENDER_WON + TEXT_READ_WON) * RENDER_TR
 const DELIVERED = DELIVERED_WON;
 /** 사진 먼저 (2026-11-25 사용자 "650크레딧 안에 넣고" → "가격 모두 올리기"): 새 홍보물 한 건에 글자 없는 사진 2장 (글자 읽기 없음) */
 export const PHOTO_SET_WON = 2 * RENDER_WON;
-export const ACTION_COST_WON: Readonly<Record<CreditAction | "clarify" | "fill", number>> = { clarify: 10, fill: 20, analyze: 70, design: 30, image: 100, imageSet: 250, edit: 30, upscale: 59, research: 150, cards: 70, rewrite: 15, blog: 110, review: 45, full: 70 + 4 * DELIVERED + PHOTO_SET_WON, fullTrial: 70 + 2 * DELIVERED, fullNotice: 70 + 2 * DELIVERED, redraw: DELIVERED, split: 110, detach: 63, photoCut: 25, photoSharp: 59, photoStudio: RENDER_WON, blogPhotos: 25 + 6 * 60, blogPhoto: 60, menu: 2 * DELIVERED + 30, coupon: 0, feed: 70 + DELIVERED };
+export const ACTION_COST_WON: Readonly<Record<CreditAction | "clarify" | "fill", number>> = { clarify: 10, fill: 20, analyze: 70, design: 30, image: 100, imageSet: 250, edit: 30, upscale: 59, research: 150, cards: 70, rewrite: 15, blog: 110, review: 45, full: 70 + 4 * DELIVERED + PHOTO_SET_WON, fullTrial: 70 + 2 * DELIVERED, fullNotice: 70 + 2 * DELIVERED, redraw: DELIVERED, photoCut: 25, photoSharp: 59, photoStudio: RENDER_WON, blogPhotos: 25 + 6 * 60, blogPhoto: 60, menu: 2 * DELIVERED + 30, coupon: 0, feed: 70 + DELIVERED };
 
 /** 크레딧 숫자 표시 (4000 → 4,000) */
 export function fmtCredits(n: number): string {
@@ -208,7 +206,7 @@ export const PRICE_ITEMS: readonly PriceItem[] = [
   { id: "plus", name: "인쇄용", price: 12900, lines: ["화면용 구성 전체 포함", "인쇄용 고화질 파일", "시안 수정·재생성 3회", "다른 크기 1종 추가 제작"], uses: { full: 1, redraw: 4, upscale: 1 } },
   // 2026-11-24 요금제·확장 전략(docs/agents/strategy-2026-11-24-pricing-expansion.md): 이름 "프리미엄" → "이벤트 세트" (이벤트 한 번에 준비)
   // 2026-11-24 65% 안: 17,900 → 18,900 (카드 수수료·서버비를 넣으니 63.7%)
-  { id: "premium", name: "이벤트 세트", price: 20900, lines: ["인쇄용 구성 전체 포함", "포스터·인스타·웹배너 3종 세트", "시안 수정·재생성 8회 (30일 이내)"], uses: { full: 1, redraw: 10, upscale: 1, split: 1 } },
+  { id: "premium", name: "이벤트 세트", price: 20900, lines: ["인쇄용 구성 전체 포함", "포스터·인스타·웹배너 3종 세트", "시안 수정·재생성 8회 (30일 이내)"], uses: { full: 1, redraw: 10, upscale: 1 } },
 ];
 /**
  * 손님 화면(요금제·첫 화면 요금표·자주 묻는 질문)에 보여 줄 상품 (2026-11-25 컨설팅 → 사용자 "이벤트 세트랑 구독 숨기고 진행"):
@@ -302,8 +300,6 @@ export const CREDIT_USES: { label: string; credits: number }[] = [
   { label: "안내문 홍보물 · 휴무·시간표·가격표 등 (디자인 2개 중 고르기)", credits: CREDIT_COST.fullNotice },
   { label: "무료 체험 홍보물 (디자인 2개 중 고르기, 무료 체험에만)", credits: CREDIT_COST.fullTrial },
   { label: "이 시안 다시 만들기 (한 장)", credits: CREDIT_COST.redraw },
-  { label: "글자·위치 수정하기 (한 장, 물건·글자를 따로 옮기고 고치기 · 한 번 연 장은 다시 무료)", credits: CREDIT_COST.split },
-  // "고치기 화면 · 사진 속 물건 따로 옮기기"(detach)는 2026-11-28 대표 결정으로 뺌 (P-016, 손님 화면에 없음)
   // 사진 편집기 (2026-11-20 P-030)
   { label: "사진 편집 · 배경 지우기 (상품만 오리기)", credits: CREDIT_COST.photoCut },
   { label: "사진 편집 · 선명하게 (화질 올리기)", credits: CREDIT_COST.photoSharp },

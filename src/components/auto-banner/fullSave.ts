@@ -149,7 +149,6 @@ export function fullJobFromDesign(d: SavedDesign, now = Date.now()): { job: Omit
       designId: d.id,
       hqFreeLeft: d.hqFreeLeft,
       edits: Array.isArray(m.edits) ? m.edits.map((e) => (typeof e === "string" && /^[A-Za-z0-9_-]{6,40}$/.test(e) ? e : null)) : [],
-      splitPaid: Array.isArray(d.splitPaid) ? d.splitPaid.filter((n) => Number.isInteger(n) && n >= 0) : [],
       // 고친 모습은 이 디자인 저장소 주소만 (남의 주소를 끼워 넣지 못하게)
       edited: Array.isArray(m.edited) ? m.edited.map((e) => (typeof e === "string" && e.startsWith(`/api/designs/${d.id}/asset/`) ? e : null)) : [],
       // 다른 크기: 이 디자인 저장소 주소 · 아는 비율만

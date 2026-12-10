@@ -8,7 +8,6 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { BANNER_SIZES, exportPixels, screenPixels } from "../banner-editor/templates";
 import { addWatermark } from "../banner-editor/watermark";
-import { setDraft } from "../banner-editor/draft";
 import type { MenuItem as ClientMenuItem } from "@/lib/clients/clients";
 import { canvasSansFamily, loadCanvasSans, loadFontFor } from "../banner-editor/fonts";
 import { DEFAULT_OPTIONS, EMPTY_SHOP, SIZE_SHORT, type AutoOptions, type MenuItem, type Purpose, type ShopInput } from "./options";
@@ -1128,11 +1127,6 @@ export default function AutoCreate({ initialName = "", initialIndustry = "", per
     }
   }
 
-  function openInEditor(it: SetItem) {
-    setDraft({ size: it.size, background: it.background, layers: it.layers, designId: designIdRef.current, title: `${shop.name.trim() || "디자인"} · ${SIZE_SHORT[it.size.id] ?? it.size.label}` });
-    router.push("/banner");
-  }
-
   // 고르는 화면 ↔ 결과 화면 (결과 화면인데 보여 줄 것이 없으면 고르는 화면)
   const onResult = step === "result" && Boolean(result || fullJob || photoPrep || ai.status !== "idle" || research);
   // 화면이 바뀌면 맨 위부터 (휴대폰은 창 전체가, 태블릿은 오른쪽 칸이 스크롤된다)
@@ -1473,7 +1467,6 @@ export default function AutoCreate({ initialName = "", initialIndustry = "", per
                       item={shown}
                       fontFamily={fontFamily}
                       onRegen={regenerate}
-                      onPick={openInEditor}
                       onEdit={(t, p) => void editWith(t, p)}
                       onManual={manualEdit}
                       snapshotRef={snapshotRef}
@@ -1624,7 +1617,6 @@ function ResultCard({
   item,
   fontFamily,
   onRegen,
-  onPick,
   onEdit,
   onView,
   onReview,
@@ -1643,7 +1635,6 @@ function ResultCard({
   item: SetItem | null;
   fontFamily: string;
   onRegen: () => void;
-  onPick: (it: SetItem) => void;
   onEdit: (instruction: string, photo: string | null) => void;
   onView: (v: number) => void;
   onReview: () => void;
@@ -1759,9 +1750,6 @@ function ResultCard({
         </div>
       )}
       <div className="flex flex-wrap items-center gap-2">
-        <button type="button" onClick={() => onPick(item)} className="press inline-flex h-11 items-center rounded-btn bg-brand-700 px-5 text-sm font-semibold text-white hover:bg-brand-800 active:bg-brand-900">
-          편집하기
-        </button>
         {!state.loaded && !(state.scene && !state.photo) && (
           <button
           type="button"

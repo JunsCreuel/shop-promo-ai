@@ -10,7 +10,7 @@ import { isAllowedApiRequest } from "@/lib/security/origin";
  * 1. /api/* : 다른 사이트에서 몰래 보낸 요청(CSRF)을 막는다.
  *    GET·HEAD·OPTIONS 가 아니면 Origin(없으면 Referer)이 우리 주소여야 한다.
  *    예외: /api/cron/* (CRON_SECRET 로 확인), 결제사가 서버에서 부르는 주소 (lib/security/origin.ts)
- * 2. /dashboard/**, /admin/**, /create/**(/create 딱 그 주소는 빼고), /banner/**, /designs/** : 세션 쿠키가 "있는지"만 보고,
+ * 2. /dashboard/**, /admin/**, /create/**(/create 딱 그 주소는 빼고), /designs/** : 세션 쿠키가 "있는지"만 보고,
  *    없으면 로그인 화면으로 보낸다 (빠른 1차 확인, 목록 = lib/auth/protectedPaths.ts).
  *    쿠키가 진짜인지, 권한이 있는지는 서버 화면·API 에서 다시 확인한다 (lib/auth/guards.ts).
  * 3. 화면 : Content-Security-Policy 를 붙인다. 요청마다 그리는 화면은 nonce 방식 (lib/security/csp.ts).

@@ -18,8 +18,6 @@ export function fontFamilyOf(key: FontKey | undefined, sansFamily: string): stri
   return sansFamily;
 }
 
-export const FONT_LABELS: Record<FontKey, string> = { sans: "G마켓", gothic: "고딕", serif: "명조", round: "둥근", latin: "영문 세리프", heavy: "블랙 굵은", bubble: "말랑한", display: "각진 숫자", suit: "SUIT", wanted: "원티드 산스", maru: "마루 부리", neo: "나눔스퀘어 네오", pen: "손글씨 펜" };
-
 /** 명조·둥근 글꼴은 쓰는 글자 묶음만 받아 오므로, 캔버스에 그리기 전에 그 글자를 미리 불러 둔다 */
 export function loadFontFor(key: FontKey | undefined, weight: string, text: string, italic = false): Promise<unknown> {
   if (!key || key === "sans" || typeof document === "undefined") return Promise.resolve();

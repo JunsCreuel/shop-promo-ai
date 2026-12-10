@@ -13,12 +13,3 @@ let pending: BannerDraft | null = null;
 export function setDraft(d: BannerDraft) {
   pending = d;
 }
-
-/** 꺼내 보기만 한다 (React 개발 모드에서 초기값이 두 번 계산돼도 같은 값이 나오게) */
-export function peekDraft(): BannerDraft | null {
-  return pending;
-}
-
-export function clearDraft() {
-  pending = null;
-}

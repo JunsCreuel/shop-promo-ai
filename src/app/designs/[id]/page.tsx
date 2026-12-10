@@ -8,7 +8,7 @@ import { getSessionUser } from "@/lib/auth/session";
 import { LOGIN_PATH } from "@/lib/auth/constants";
 import { getCreditStatus } from "@/lib/credits/credits";
 import { screenOnly, watermarkOn } from "@/lib/credits/plans";
-import { getDesign, hqUsesOf, splitSlotsOf } from "@/lib/designs/designs";
+import { getDesign, hqUsesOf } from "@/lib/designs/designs";
 import { hqFreeLeft } from "@/lib/designs/hqUses";
 
 export const metadata: Metadata = { title: "디자인" };
@@ -43,7 +43,6 @@ export default async function DesignPage({ params, searchParams }: PageProps<"/d
     pages: (d.pages as unknown as Page[] | undefined) ?? null,
     meta: d.meta ?? null,
     hqFreeLeft: hqFreeLeft(hqUsesOf(d)),
-    splitPaid: splitSlotsOf(d),
   };
   return (
     <StudioShell admin={user.role === "manager"} owner={user.uid}>

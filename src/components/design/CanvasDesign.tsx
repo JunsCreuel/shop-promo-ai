@@ -1,6 +1,5 @@
 "use client";
 
-import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { Rect, Stage } from "react-konva";
 import type Konva from "konva";
@@ -15,7 +14,7 @@ import type { SavedDesign } from "@/components/auto-banner/designsClient";
 const FALLBACK = BANNER_SIZES.find((s) => s.id === "a3") ?? BANNER_SIZES[0];
 
 /**
- * 예전 엔진·편집기 디자인의 디자인 화면 (P-016 구조 3 W2 "한 장" 모습): 저장된 캔버스를 그대로 크게 · 수정하기 · 다운로드.
+ * 예전 엔진·편집기 디자인의 디자인 화면 (P-016 구조 3 W2 "한 장" 모습): 저장된 캔버스를 그대로 크게 · 다운로드.
  * 다운로드는 결과 화면과 같은 요금제 규칙 — 무료 체험은 워터마크 + 화면용 크기, 나머지는 인쇄 크기 JPG.
  */
 export default function CanvasDesign({ design, watermark, screenOnly }: { design: SavedDesign; watermark: boolean; screenOnly: boolean }) {
@@ -83,9 +82,6 @@ export default function CanvasDesign({ design, watermark, screenOnly }: { design
           {watermark && <div aria-hidden className="pointer-events-none absolute inset-0" style={{ backgroundImage: WATERMARK_BG }} />}
         </div>
       </div>
-      <Link href={`/banner?d=${design.id}`} className="press inline-flex h-12 w-full items-center justify-center rounded-btn border border-line bg-white px-4 text-base font-semibold text-ink hover:bg-subtle sm:w-auto">
-        수정하기
-      </Link>
       <div className="fixed inset-x-0 bottom-[var(--tabbar,0px)] z-10 flex items-center gap-3 border-t border-line bg-white px-5 pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-3 md:static md:border-0 md:p-0">
         {retry}
         <button type="button" onClick={() => void download()} disabled={busy} className="press inline-flex h-12 flex-1 items-center justify-center rounded-btn bg-brand-700 px-6 text-base font-semibold text-white hover:bg-brand-800 active:bg-brand-900 disabled:opacity-60 md:flex-none">

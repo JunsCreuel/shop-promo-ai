@@ -2,13 +2,11 @@
 
 import { useEffect, useMemo, useRef, useState, type MutableRefObject } from "react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
 import { Button, buttonClasses } from "@/components/ui/Button";
 import { CopyButton } from "@/components/ui/CopyButton";
 import { Textarea } from "@/components/ui/Textarea";
 import { cn } from "@/lib/utils/cn";
 import { canvasSansFamily } from "../banner-editor/fonts";
-import { setDraft } from "../banner-editor/draft";
 import type { ImageLayer, Layer } from "../banner-editor/templates";
 import { LiveCanvas } from "../auto-banner/LiveCanvas";
 import { STYLE_PRESETS, type StyleId } from "../auto-banner/presets";
@@ -83,7 +81,6 @@ function setImagesOf(pages: Record<number, Layer[]>): Photo | undefined {
 const styleName = (id: string) => (isCardTheme(id) ? CARD_THEMES[id].name : (STYLE_PRESETS[id as StyleId]?.name ?? ""));
 
 export default function CardNews({ initialCredits, initialDesignId, initialText = "", autoGo = false }: { initialCredits: CreditStatus | null; initialDesignId: string | null; initialText?: string; autoGo?: boolean }) {
-  const router = useRouter();
   const [text, setText] = useState(initialText);
   const [style, setStyle] = useState<CardThemeId | "">("");
   const [count, setCount] = useState(6);
@@ -302,13 +299,6 @@ export default function CardNews({ initialCredits, initialDesignId, initialText 
     redraw(i, r.slide);
   }
 
-  function openEditor(i: number) {
-    const it = items[i];
-    if (!it || run.status !== "done") return;
-    setDraft({ size: it.size, background: it.background, layers: it.layers, title: `${run.ai.shop.name || "카드뉴스"} · ${String(i + 1).padStart(2, "0")}` });
-    router.push("/banner");
-  }
-
   /** i 번째 장 그림 파일 */
   async function fileOf(i: number): Promise<SaveFile | null> {
     const blob = await exportRefs[i]?.current?.();
@@ -464,9 +454,6 @@ export default function CardNews({ initialCredits, initialDesignId, initialText 
                               {`${ph?.status === "ok" || it.layers.some((l) => l.kind === "image") ? "사진 다시" : "사진 넣기"}${usedTail(account, "1회")}`}
                             </Button>
                           )}
-                          <Button variant="secondary" size="sm" className="h-8 px-2.5 text-xs" onClick={() => openEditor(i)}>
-                            편집기에서 고치기
-                          </Button>
                         </div>
                         <div>
                           <p className="mb-1 text-xs text-muted">{`문구 다시 쓰기${usedTail(account, "1회")}`}</p>

@@ -17,11 +17,6 @@ export function fillProps(fill: Fill, w: number, h: number) {
   };
 }
 
-/** 그라데이션 등 화면 표시용 대표 색 (색 고르기 칸에 보여 줄 값) */
-export function solidOf(fill: Fill): string {
-  return typeof fill === "string" ? fill : fill.from;
-}
-
 function useLoadedImage(src: string | null) {
   const [img, setImg] = useState<HTMLImageElement | null>(null);
   useEffect(() => {

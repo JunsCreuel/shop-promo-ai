@@ -11,12 +11,12 @@ export const metadata: Metadata = { title: "디자인 수정" };
 
 /**
  * 수정 모드 입구 W3 ( /designs/edit ) — P-016 구조 4 (2026-11-28 대표 승인: 왼쪽 메뉴 "디자인 수정" 탭 + 디자인 화면 [수정하기] 둘 다).
- * 내 디자인과 같은 목록, 누르면 곧장 편집기 (P-025 — 처음 여는 새 홍보물 시안만 "수정하기 · 수정 1번 사용"). 카드뉴스·블로그 글은 그 화면에서 고쳐서 뺀다
+ * 새 홍보물만 모은 목록, 누르면 그 디자인 화면(문구 수정 · 디테일 수정). 카드뉴스·블로그 글은 그 화면에서, 예전 디자인은 고치지 않아 뺀다
  */
 export default async function DesignEditPickPage() {
   const user = await getSessionUser();
   if (!user) redirect("/login?next=/designs/edit");
-  const designs = (await listDesigns(user).catch(() => null))?.filter((d) => d.mode !== "cards" && d.mode !== "blog") ?? null;
+  const designs = (await listDesigns(user).catch(() => null))?.filter((d) => d.mode === "full") ?? null;
   return (
     <StudioShell admin={user.role === "manager"} owner={user.uid}>
       <div className="lg:h-full lg:overflow-y-auto">
