@@ -46,3 +46,6 @@ storage-debug.log*
 
 # Claude 작업 메모 (이 PC 에만)
 CLAUDE.local.md
+
+# 다른 컴퓨터로 옮긴 비공개 기억 (올리지 않음)
+.handoff/
