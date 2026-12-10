@@ -31,7 +31,7 @@ async function shrinkPhoto(url: string): Promise<string | null> {
  * 원가: 한 번 그릴 때 약 218원 (렌더 210 + 글자 읽기 8), 글자가 틀리면 한 번 더 그려 약 436원.
  */
 
-type Result = { image: string; tries: number; checked: boolean; textOk: boolean | null; seen: string[]; missing: string[]; extraNumbers: string[]; priceIssues?: string[]; tells?: Tell[]; heroUsed?: string; readError?: string; prompt: string };
+type Result = { image: string; tries: number; checked: boolean; textOk: boolean | null; seen: string[]; missing: string[]; extraNumbers: string[]; priceIssues?: string[]; tells?: Tell[]; heroUsed?: string; readError?: string; prompt: string; label?: string; ms?: number; usd?: number };
 const INPUT = "h-11 w-full rounded-btn border border-line bg-white px-3 text-sm outline-none focus:border-2 focus:border-ink";
 const AREA = "w-full rounded-btn border border-line bg-white px-3 py-2 text-sm outline-none focus:border-2 focus:border-ink";
 const PALETTE_IDS = Object.keys(DRAFT_PALETTES) as DraftPaletteId[];
@@ -62,6 +62,8 @@ export function FullLab() {
   // 손님 화면과 같은 업종 규칙 · 한 번만 그리기 (2026-11-28 P-017: 시험 장수를 정확히)
   const [industryId, setIndustryId] = useState<IndustryId | "">("");
   const [oneTry, setOneTry] = useState(false);
+  // 그림 모델 비교 (modelCompare.ts): 비우면 평소대로, 고르면 그 모델로 한 번만
+  const [compare, setCompare] = useState("");
   // 손님 화면과 같은 상황 줄 (2026-11-28 P-018: 신메뉴 출시 컬러 블록의 가격 두 번을 시험 화면에서 그대로)
   const [situation, setSituation] = useState("");
   // 고쳐 그리기 (2026-11-28 P-018 C13): 지금 결과 그림 + 그때 글·비율을 넘겨, 글·비율만 바꾸고 장면·글꼴·배치는 그대로
@@ -153,7 +155,7 @@ export function FullLab() {
       await draw();
       const image = canvas.current!.toDataURL("image/jpeg", 0.92);
       const extra = { ...(PHOTO_LOOKS.includes(look) && photo ? { photo } : {}), ...(look === "studio" ? { bigWord: bigWord.trim() } : {}) };
-      const res = await fetch("/api/admin/lab", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ mode: "full", image, texts: draftTexts(d), art: "collage", aspect, layout, subject, industry, price: d.price.trim(), was: d.was.trim(), look, ...(industryId ? { industryId } : {}), ...(situation ? { situation } : {}), oneTry, ...revise, ...extra }) });
+      const res = await fetch("/api/admin/lab", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ mode: "full", image, texts: draftTexts(d), art: "collage", aspect, layout, subject, industry, price: d.price.trim(), was: d.was.trim(), look, ...(industryId ? { industryId } : {}), ...(situation ? { situation } : {}), oneTry, ...(compare ? { compare } : {}), ...revise, ...extra }) });
       const data = (await res.json().catch(() => null)) as ({ ok?: boolean; message?: string } & Partial<Result>) | null;
       if (!res.ok || !data?.ok || !data.image) return setMsg(data?.message ?? "만들지 못했어요.");
       setResult(data as Result);
@@ -238,6 +240,16 @@ export function FullLab() {
                 {s.label}
               </option>
             ))}
+          </select>
+        </label>
+        <label className="flex items-center gap-2 text-sm text-muted">
+          비교 모델
+          <select value={compare} onChange={(e) => setCompare(e.target.value)} className="rounded-btn border border-line bg-white px-2 py-1 text-ink">
+            <option value="">평소대로</option>
+            <option value="now">Nano Banana Pro (지금, 한 번만)</option>
+            <option value="gpt25">GPT Image 2.5 Flare</option>
+            <option value="nb2">Nano Banana 2</option>
+            <option value="seedream55">Seedream 5.5</option>
           </select>
         </label>
         <label className="flex items-center gap-2 text-sm text-muted">
@@ -348,7 +360,7 @@ export function FullLab() {
       {result && (
         <div className="space-y-2 rounded-card border border-line-soft bg-white p-4 text-sm">
           <p className={`font-medium ${result.textOk === false ? "text-red-600" : "text-ink"}`}>
-            {verdict} · {result.tries}번 그림
+            {verdict} · {result.tries ?? 1}번 그림{result.label ? ` · ${result.label} · ${((result.ms ?? 0) / 1000).toFixed(1)}초 · 약 ${Math.round((result.usd ?? 0) * 1450)}원` : ""}
           </p>
           {result.heroUsed && (
             <div className="flex items-center gap-3">

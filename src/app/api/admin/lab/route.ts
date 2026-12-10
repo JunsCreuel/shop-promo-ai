@@ -5,7 +5,8 @@ import { HttpError, handleRouteError, jsonError, readJson } from "@/lib/http";
 import { rateLimit } from "@/lib/security/rateLimit";
 import { isImageConfigured } from "@/lib/auto/imageGen";
 import { LAB_MODELS, labPrompt, runLab, type LabModel } from "@/lib/auto/posterLab";
-import { FULL_ARTS, FULL_ASPECTS, FULL_LOOKS, PHOTO_LOOKS, SCENE_ASPECTS, checkTexts, fullRender, readImageTexts, sceneRender, menuRender, MENU_ASPECTS, type FullArt } from "@/lib/auto/fullRender";
+import { COMPARE_MODELS, compareRender, type CompareModel } from "@/lib/auto/modelCompare";
+import { FULL_ARTS, FULL_ASPECTS, FULL_MODEL, FULL_LOOKS, PHOTO_LOOKS, SCENE_ASPECTS, checkTexts, fullRender, readImageTexts, sceneRender, menuRender, MENU_ASPECTS, type FullArt } from "@/lib/auto/fullRender";
 import { DRAFT_LAYOUT_IDS, type DraftLayout } from "@/components/admin/fullDraft";
 import { CAFE_STYLES } from "@/lib/auto/menuBoard";
 import { LAYER_COUNTS, splitLayers } from "@/lib/auto/layerSplit";
@@ -90,6 +91,8 @@ const fullSchema = z.object({
       aspect: z.enum(FULL_ASPECTS).optional(),
     })
     .optional(),
+  /** 그림 모델 비교 (modelCompare.ts): 같은 지시문 · 밑그림을 다른 모델에 한 번만. "now" = 지금 모델(한 번만) */
+  compare: z.enum(["now", ...(Object.keys(COMPARE_MODELS) as CompareModel[])]).optional(),
 });
 
 /** mode "menu": 메뉴판 한 장 (2026-11-20 메뉴판 시험, lib/auto/menuBoard.ts) */
@@ -232,8 +235,13 @@ export async function POST(request: Request) {
         const colors = liked?.aspects.includes("color") ? await topColors(Buffer.from(liked.image.split(",")[1] ?? "", "base64")).catch(() => []) : [];
         const prefer = liked ? { ...(liked.aspects.includes("bg") ? { image: liked.image } : {}), ...(colors.length ? { colors } : {}) } : undefined;
         const series = body.series ? { image: body.series.image, colors: await topColors(Buffer.from(body.series.image.split(",")[1] ?? "", "base64")).catch(() => []) } : undefined;
-        const out = await fullRender({ image: body.image, texts: body.texts, art: body.art, subject: body.subject, focus: body.focus, industry: body.industry, aspect: body.aspect, layout: body.layout, price: body.price, was: body.was, look: body.look, items: body.items, photo, bigWord: body.bigWord, industryId: body.industryId, variant: body.variant, situation: sit ? { id: sit.id, label: sit.label, hero: sit.hero } : webEventHint(body.situation), oneTry: body.oneTry, revise: body.revise, merge: body.merge, prefer, series });
-        return NextResponse.json({ ok: true, ...out });
+        if (body.compare && body.compare !== "now") {
+          const sitC = sit ? { id: sit.id, label: sit.label, hero: sit.hero } : webEventHint(body.situation);
+          return NextResponse.json({ ok: true, ...(await compareRender(body.compare, { image: body.image, texts: body.texts, art: body.art, subject: body.subject, focus: body.focus, industry: body.industry, aspect: body.aspect, layout: body.layout, price: body.price, was: body.was, look: body.look, items: body.items, bigWord: body.bigWord, industryId: body.industryId, variant: body.variant, situation: sitC })) });
+        }
+        const t0 = Date.now();
+        const out = await fullRender({ image: body.image, texts: body.texts, art: body.art, subject: body.subject, focus: body.focus, industry: body.industry, aspect: body.aspect, layout: body.layout, price: body.price, was: body.was, look: body.look, items: body.items, photo, bigWord: body.bigWord, industryId: body.industryId, variant: body.variant, situation: sit ? { id: sit.id, label: sit.label, hero: sit.hero } : webEventHint(body.situation), oneTry: body.compare === "now" ? true : body.oneTry, revise: body.revise, merge: body.merge, prefer, series });
+        return NextResponse.json({ ok: true, ...out, ...(body.compare === "now" ? { label: "Nano Banana Pro (지금)", model: FULL_MODEL, ms: Date.now() - t0, usd: 0.15 } : {}) });
       } catch (e) {
         const code = String((e as { status?: unknown }).status ?? (e instanceof Error ? e.message.slice(0, 20) : "api"));
         throw new HttpError(502, "internal_error", `만들지 못했어요 (원인 코드 ${code})`);
