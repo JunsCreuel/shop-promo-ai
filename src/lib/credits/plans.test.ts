@@ -55,7 +55,8 @@ describe("요금제 표", () => {
     // 2026-11-20 사용자 결정: 스타터 15,900 · 프로 49,900 (약 69%), 건당 5,900 · 8,900 (약 68 · 72%), 추가 1,000크레딧 둘 다 7,900 (약 70%)
     // 2026-11-24 실측 원가에 글자 읽기(그린 장마다 약 10원)를 넣으니 다시 받기만 쓰면 스타터 67.6% — 스타터·프로·건당 구매·추가 크레딧은
     // 같은 날부터 손님에게 팔지 않는다 (손님 가격 = PRICE_ITEMS · SUB_PLANS, 아래 "가격표" 테스트가 68% 를 지킴). 결제를 열 때 PLAN_CARDS 를 정리.
-    expect(worstPerCredit).toBeGreaterThan(2); // 그림 한 장 = 렌더 × 평균 시도 횟수가 원가에 들어 있다
+    // 그림 한 장 = 렌더 × 평균 시도 횟수가 원가에 들어 있다 (2026-12-10 GPT Image 2.5 Flare 로 렌더 93원 → 기준 2 에서 1.2 로)
+    expect(worstPerCredit).toBeGreaterThan(1.2);
     for (const p of paid) if (p.price) expect(worstMargin(p.price, p.credits)).toBeGreaterThanOrEqual(0.67);
     for (const p of paid) if (p.topUp) expect(worstMargin(p.topUp, 1000)).toBeGreaterThanOrEqual(0.67);
     for (const s of SINGLE_PURCHASES) expect(worstMargin(s.price, s.credits)).toBeGreaterThanOrEqual(0.65); // 예전 건당 5,900 (66.0%), 지금 건당은 PRICE_ITEMS

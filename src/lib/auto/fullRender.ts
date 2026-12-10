@@ -46,8 +46,6 @@ const ENGINES = {
 export const FULL_MODEL: string = ENGINES[IMAGE_ENGINE].edit;
 /** 밑그림 없이 통째로 그릴 때(F · 사진 먼저 사진 · 메뉴판)의 모델 */
 export const FULL_TEXT_MODEL: string = ENGINES[IMAGE_ENGINE].text;
-export const ENGINE_LABEL: string = ENGINES[IMAGE_ENGINE].label;
-export const ENGINE_USD: number = ENGINES[IMAGE_ENGINE].usd;
 
 /** GPT Image 는 비율 대신 픽셀 크기 (16 의 배수, 가로세로 3:1 안, 긴 변 2K 안팎) */
 const GPT_SIZE: Readonly<Record<string, { width: number; height: number }>> = {

@@ -75,11 +75,13 @@ export const BLOG_PHOTOS_FREE = 6;
  * 1.45 는 2026-11-20 예시 그림 시험 약 60장에서 어림한 값 — 관리자 통계(실제 원가, 2026-11-24 부터)에 실제 비율이 쌓이면 다시 맞춘다.
  * 2026-11-24 첫 실측(포스터 4장 건 1,189원): 그린 장마다 글자 읽기(Claude) 약 10원이 더 든다 → 한 번 그리기 = 218 + 10.
  *   분석은 실측 54원이지만 사진·긴 글이 붙으면 늘어 70원 그대로. 실측 다시 그리기 비율은 1.25번(한 건)이라 1.45 그대로.
+ * 2026-12-10 그림 엔진을 GPT Image 2.5 Flare 로 바꿈 (fullRender IMAGE_ENGINE): 렌더 약 93원 ($0.064, 밑그림 입력값 포함).
+ *   엔진을 "nanoPro" 로 되돌리면 이 값도 218 로 되돌린다.
  */
-export const RENDER_WON = 218;
+export const RENDER_WON = 93;
 export const TEXT_READ_WON = 10;
 export const RENDER_TRIES = 1.45;
-/** 손님에게 간 그림 한 장 (다시 그리기·글자 읽기 포함) = 331원 */
+/** 손님에게 간 그림 한 장 (다시 그리기·글자 읽기 포함) = 149원 */
 export const DELIVERED_WON = Math.round((RENDER_WON + TEXT_READ_WON) * RENDER_TRIES);
 const DELIVERED = DELIVERED_WON;
 /** 사진 먼저 (2026-11-25 사용자 "650크레딧 안에 넣고" → "가격 모두 올리기"): 새 홍보물 한 건에 글자 없는 사진 2장 (글자 읽기 없음) */
