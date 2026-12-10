@@ -44,13 +44,13 @@ describe("rateLimit", () => {
     expect((await rateLimit("k2", 1, 60)).ok).toBe(true);
   });
   it("열쇠는 해시로 저장한다 (이메일이 그대로 남지 않음)", async () => {
-    await rateLimit("passwordReset:owner@example.com", 3, 60);
+    await rateLimit("session:owner@example.com", 3, 60);
     const keys = [...store.keys()];
     expect(keys[0]).toMatch(/^[0-9a-f]{64}$/);
   });
   it("assertRateLimit 은 넘치면 429", async () => {
-    for (let i = 0; i < 5; i++) await assertRateLimit("reauthPerUser", "u1");
-    await expect(assertRateLimit("reauthPerUser", "u1")).rejects.toBeInstanceOf(RateLimitError);
-    await expect(assertRateLimit("reauthPerUser", "u1")).rejects.toMatchObject({ status: 429 });
+    for (let i = 0; i < 10; i++) await assertRateLimit("exportPerUser", "u1");
+    await expect(assertRateLimit("exportPerUser", "u1")).rejects.toBeInstanceOf(RateLimitError);
+    await expect(assertRateLimit("exportPerUser", "u1")).rejects.toMatchObject({ status: 429 });
   });
 });

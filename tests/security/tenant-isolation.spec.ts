@@ -75,7 +75,6 @@ function fillPath(pattern: string, shopId: string): string {
 
 /** 로그인 없이 불러도 되는 곳과 그때 나와야 하는 상태 */
 const PUBLIC_EXPECTATIONS: Record<string, number[]> = {
-  "POST /api/auth/signup": [400],
   "POST /api/auth/password-reset": [400],
   "POST /api/auth/session": [400],
   "DELETE /api/auth/session": [200], // 로그아웃: 쿠키가 없으면 할 일 없음

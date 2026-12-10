@@ -1,11 +1,10 @@
 import "server-only";
-import { auth } from "@/lib/firebase/admin";
 import { getAppUrl } from "@/lib/env";
 
 /**
  * Firebase Authentication REST API 를 서버에서 부르는 도우미.
  *
- * Admin SDK 에는 "비밀번호가 맞는지 확인"과 "메일 보내기"가 없어서 REST API 를 쓴다.
+ * Admin SDK 에는 "토큰으로 로그인해 ID 토큰 받기"가 없어서 REST API 를 쓴다.
  * - 에뮬레이터: FIREBASE_AUTH_EMULATOR_HOST 로 보낸다.
  * - 배포: identitytoolkit.googleapis.com. API 키는 브라우저용 공개 키(NEXT_PUBLIC_FIREBASE_API_KEY)와 같다.
  *
@@ -47,60 +46,6 @@ async function call<T>(endpoint: string, body: Record<string, unknown>): Promise
   } catch {
     return { ok: false, code: "NETWORK_ERROR" };
   }
-}
-
-/**
- * 이메일·비밀번호가 맞는지 확인하고, 맞으면 방금 로그인한 ID 토큰을 돌려준다 (틀리면 null).
- * 비밀번호 바꾸기·계정 삭제 전 "다시 확인"과, 가입 직후 세션 만들기에 쓴다.
- */
-export async function verifyPassword(email: string, password: string): Promise<{ idToken: string; uid: string } | null> {
-  const result = await call<{ idToken: string; localId: string }>("accounts:signInWithPassword", {
-    email,
-    password,
-    returnSecureToken: true,
-  });
-  if (!result.ok) return null;
-  return { idToken: result.data.idToken, uid: result.data.localId };
-}
-
-/** 이 계정의 ID 토큰을 서버에서 만든다 (인증 메일 보내기용). */
-async function idTokenForUid(uid: string): Promise<string | null> {
-  try {
-    const customToken = await auth.createCustomToken(uid);
-    const result = await call<{ idToken: string }>("accounts:signInWithCustomToken", {
-      token: customToken,
-      returnSecureToken: true,
-    });
-    return result.ok ? result.data.idToken : null;
-  } catch {
-    return null;
-  }
-}
-
-/** 인증 메일 보내기. idToken 이 있으면 그것으로, 없으면 uid 로 만들어서. 성공하면 true. */
-export async function sendVerificationEmail(input: { idToken?: string; uid: string }): Promise<boolean> {
-  const idToken = input.idToken ?? (await idTokenForUid(input.uid));
-  if (!idToken) return false;
-  const result = await call("accounts:sendOobCode", {
-    requestType: "VERIFY_EMAIL",
-    idToken,
-    continueUrl: `${getAppUrl()}/dashboard`,
-  });
-  if (!result.ok) console.warn("[auth] 인증 메일 보내기 실패", result.code);
-  return result.ok;
-}
-
-/**
- * 비밀번호 재설정 메일 보내기.
- * 가입하지 않은 주소여도 호출한 쪽에는 같은 결과를 보여 준다 (가입 여부를 알려 주지 않기 위해).
- */
-export async function sendPasswordResetEmail(email: string): Promise<void> {
-  const result = await call("accounts:sendOobCode", {
-    requestType: "PASSWORD_RESET",
-    email,
-    continueUrl: `${getAppUrl()}/login`,
-  });
-  if (!result.ok && result.code !== "EMAIL_NOT_FOUND") console.warn("[auth] 재설정 메일 보내기 실패", result.code);
 }
 
 /**

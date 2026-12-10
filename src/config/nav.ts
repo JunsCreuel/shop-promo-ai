@@ -72,7 +72,6 @@ export function adminShopNav(shopId: string): Array<{ href: string; label: strin
 export const ROUTES = {
   home: "/",
   login: "/login",
-  signup: "/signup",
   dashboard: "/dashboard",
   shop: "/dashboard/shop",
   design: "/dashboard/design",
@@ -85,7 +84,6 @@ export const ROUTES = {
   contentReviews: "/dashboard/content/reviews",
   billing: "/dashboard/billing",
   account: "/dashboard/account",
-  resetPassword: "/reset-password",
   privacy: "/privacy",
   terms: "/terms",
   admin: "/admin",

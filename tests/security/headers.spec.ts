@@ -50,7 +50,7 @@ test("다른 사이트 Origin·Referer·Sec-Fetch-Site 로 보낸 상태 변경 
     { name: "Sec-Fetch-Site", headers: { ...json, "Sec-Fetch-Site": "cross-site" } },
   ];
   for (const c of cases) {
-    for (const url of ["/api/shop", "/api/ai/landing", "/api/auth/session", "/api/auth/signup"]) {
+    for (const url of ["/api/shop", "/api/ai/landing", "/api/auth/session"]) {
       const res = await ctx.post(url, { headers: c.headers, data: {} });
       expect(res.status(), `${c.name} ${url}`).toBe(403);
     }
