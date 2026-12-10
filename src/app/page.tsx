@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { HQ_OPEN } from "@/lib/site/areas";
 import Link from "next/link";
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
@@ -205,7 +206,8 @@ export default async function Home({ searchParams }: PageProps<"/">) {
             <TextCheck className="mt-8 md:mt-12" />
           </section>
 
-          {/* 본사 띠 — 본사 길은 머리줄 링크와 여기 두 곳 (주황은 첫 칸 하나라 보조 버튼) */}
+          {/* 본사 띠 — 본사 길은 머리줄 링크와 여기 두 곳 (주황은 첫 칸 하나라 보조 버튼), HQ_OPEN 일 때만 */}
+          {HQ_OPEN && (
           <section className="mx-auto max-w-[1120px] px-5">
             <div className="flex flex-col items-start gap-5 rounded-panel border border-line-soft p-6 md:flex-row md:items-center md:justify-between md:p-8">
               <h2 className="text-xl font-bold md:text-2xl">
@@ -216,6 +218,7 @@ export default async function Home({ searchParams }: PageProps<"/">) {
               </ButtonLink>
             </div>
           </section>
+          )}
 
           {/* ⑥ 자주 묻는 질문 3 (크몽 고객센터 형식, 답변은 /help/질문) + 마지막 ink 면 */}
           <section id="faq" className="scroll-mt-20">

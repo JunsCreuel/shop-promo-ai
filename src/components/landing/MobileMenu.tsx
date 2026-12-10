@@ -1,5 +1,6 @@
 "use client";
 
+import { HQ_OPEN } from "@/lib/site/areas";
 import Link from "next/link";
 import { useState } from "react";
 import { LogoutButton } from "@/components/auth/LogoutButton";
@@ -8,13 +9,15 @@ import { LogoutButton } from "@/components/auth/LogoutButton";
 const PLANS = (onHome: boolean) => ({ href: "/pricing", label: "관리 서비스" });
 const FAQ = (onHome: boolean) => ({ href: onHome ? "#faq" : "/help", label: "자주 묻는 질문" });
 const BRAND = { href: "/brand", label: "본사·브랜드" };
-const GUEST = (onHome: boolean) => [{ href: "/create", label: "홍보물 만들기" }, PLANS(onHome), BRAND, FAQ(onHome), { href: "/login", label: "로그인" }];
+/** 본사 링크는 HQ_OPEN 일 때만 */
+const hq = (): { href: string; label: string }[] => (HQ_OPEN ? [BRAND] : []);
+const GUEST = (onHome: boolean) => [{ href: "/create", label: "홍보물 만들기" }, PLANS(onHome), ...hq(), FAQ(onHome), { href: "/login", label: "로그인" }];
 const SIGNED_IN = (onHome: boolean) => [
   { href: "/create", label: "홍보물 만들기" },
   { href: "/designs", label: "내 디자인" },
   { href: "/me", label: "마이페이지" },
   PLANS(onHome),
-  BRAND,
+  ...hq(),
   FAQ(onHome),
 ];
 const ADMIN = [{ href: "/admin/stats", label: "관리자 화면" }];

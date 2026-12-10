@@ -1,5 +1,6 @@
 "use client";
 
+import { HQ_OPEN } from "@/lib/site/areas";
 import { useState, type FormEvent } from "react";
 import Link from "next/link";
 import { Button, FormField, Input, Textarea } from "@/components/ui";
@@ -11,6 +12,8 @@ const KINDS: readonly (readonly [LeadKind, string])[] = [
   ["shop", "가게 하나"],
   ["brand", "여러 매장 · 본사"],
 ];
+/** 본사용을 닫아 둔 동안은 갈래 질문 없이 가게 신청서만 (lib/site/areas.ts HQ_OPEN) */
+const SHOWN_KINDS = HQ_OPEN ? KINDS : KINDS.filter(([k]) => k === "shop");
 
 /** 이미 아는 가게 정보 (사이트에 등록한 가게) — 다시 묻지 않고 카드로만 보여 준다. industry = 업종 이름 */
 export type LeadKnown = { shop: string; industry: string; area: string; phone?: string };
@@ -24,7 +27,7 @@ const chip = (on: boolean) => `press relative h-10 rounded-full border px-4 text
  * known 이 있으면 (등록한 가게) 갈래 질문 없이 가게 정보 카드 + 연락처만.
  */
 export function LeadForm({ open, from, kind: firstKind = "shop", known }: { open: boolean; from: string; kind?: LeadKind; known?: LeadKnown }) {
-  const [kind, setKind] = useState<LeadKind>(known ? "shop" : firstKind);
+  const [kind, setKind] = useState<LeadKind>(known || !HQ_OPEN ? "shop" : firstKind);
   const [v, setV] = useState({ ...EMPTY, ...(known ? { shop: known.shop, industry: known.industry, area: known.area, phone: known.phone ?? "" } : {}) });
   const [agree, setAgree] = useState(false);
   const [noteOpen, setNoteOpen] = useState(false);
@@ -64,11 +67,13 @@ export function LeadForm({ open, from, kind: firstKind = "shop", known }: { open
             <p className="text-sm text-muted">{[known.industry, known.area].filter(Boolean).join(" · ")}</p>
           </div>
         </div>
+      ) : SHOWN_KINDS.length < 2 ? (
+        <h2 className="text-xl font-bold md:text-2xl">상담 신청</h2>
       ) : (
         <>
           <h2 className="text-xl font-bold md:text-2xl">어떤 상담을 원하시나요?</h2>
           <div className="mt-3 grid grid-cols-2 gap-2" role="group" aria-label="상담 갈래">
-            {KINDS.map(([k, label]) => (
+            {SHOWN_KINDS.map(([k, label]) => (
               <button key={k} type="button" aria-pressed={kind === k} onClick={() => setKind(k)} className={cell(kind === k)}>
                 {label}
               </button>
@@ -148,7 +153,7 @@ export function LeadForm({ open, from, kind: firstKind = "shop", known }: { open
       <Button type="submit" block size="lg" className="mt-4" disabled={!ready} loading={state === "sending"}>
         상담 신청
       </Button>
-      {known && (
+      {known && HQ_OPEN && (
         <div className="mt-2 flex justify-center">
           <Link href="/pricing?kind=brand#consult" className="press inline-flex h-11 items-center text-sm font-semibold text-body">
             본사·브랜드 문의

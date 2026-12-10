@@ -10,6 +10,12 @@
  */
 export type Area = "public" | "trial" | "staff";
 
+/**
+ * 프랜차이즈 본사용 화면 · 입구 스위치. false = 손님 화면에서 숨김 (머리줄 · 메뉴 링크 · 첫 화면 본사 띠 · 상담 신청서 본사 갈래,
+ * /brand 는 관리자만 — 나머지는 첫 화면으로). 코드는 그대로 둔다.
+ */
+export const HQ_OPEN = false;
+
 /** 무료 체험 입구: 만들기 1 · 2단계는 로그인 없이 보고 "만들기"를 누를 때 로그인 (lib/auth/protectedPaths.ts) */
 const PUBLIC_EXACT = new Set(["/create"]);
 /** 손님이 로그인해서 여는 곳 (무료 체험 결과 · 마이페이지 · 가입 질문) */

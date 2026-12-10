@@ -1,4 +1,7 @@
 import type { Metadata } from "next";
+import { redirect } from "next/navigation";
+import { getSessionUser } from "@/lib/auth/session";
+import { HQ_OPEN } from "@/lib/site/areas";
 import Link from "next/link";
 import { SiteHeader } from "@/components/layout/SiteHeader";
 import { SiteFooter } from "@/components/layout/SiteFooter";
@@ -32,7 +35,9 @@ const FAQ = [
 const Dot = () => <span className="mx-auto block h-3 w-3 rounded-full bg-ink" aria-label="맡음" />;
 
 /** 본사 · 브랜드 소개 ( /brand ): 예시 먼저 → 역할 표 → 정확성 → 질문 → 상담 신청(관리 서비스 화면 신청서, 본사 갈래) */
-export default function BrandPage() {
+export default async function BrandPage() {
+  // 본사용 화면을 닫아 둔 동안은 관리자만 (손님은 첫 화면으로)
+  if (!HQ_OPEN && (await getSessionUser().catch(() => null))?.role !== "manager") redirect("/");
   return (
     <div className="min-h-screen bg-white pb-20 text-ink md:pb-0">
       <SiteHeader />

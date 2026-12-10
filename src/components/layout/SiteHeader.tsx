@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { HQ_OPEN } from "@/lib/site/areas";
 import { cookies } from "next/headers";
 import { Logo } from "@/components/ui/Logo";
 import { buttonClasses } from "@/components/ui/Button";
@@ -25,13 +26,13 @@ export async function SiteHeader({ signedIn, admin = false, onHome = false }: { 
           <Logo />
         </Link>
         <div className="flex items-center gap-1">
-          {onHome && (
+          {onHome && HQ_OPEN && (
             <Link href="/brand" className={TEXT_LINK}>
               본사·브랜드
             </Link>
           )}
           <nav className="hidden items-center md:flex">
-            {!onHome && (
+            {!onHome && HQ_OPEN && (
               <Link href="/brand" className={TEXT_LINK}>
                 본사·브랜드
               </Link>

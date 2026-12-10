@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { HQ_OPEN } from "@/lib/site/areas";
 import { SiteHeader } from "@/components/layout/SiteHeader";
 import { FunnelPing } from "@/components/funnel/FunnelPing";
 import { SiteFooter } from "@/components/layout/SiteFooter";
@@ -47,7 +48,7 @@ export default async function PricingPage({ searchParams }: PageProps<"/pricing"
 
         {/* 상담 신청서 — 제목이 곧 첫 질문 ("어떤 상담을 원하시나요?"), ?kind=brand 면 본사 갈래로 연다 */}
         <section id="consult" className="scroll-mt-20">
-          <LeadForm open={leadOpen(new Date(), user?.role)} from={koDate(LEAD_FROM)} kind={kind === "brand" ? "brand" : "shop"} />
+          <LeadForm open={leadOpen(new Date(), user?.role)} from={koDate(LEAD_FROM)} kind={HQ_OPEN && kind === "brand" ? "brand" : "shop"} />
         </section>
 
         <div className="border-t border-line-soft pt-8">
