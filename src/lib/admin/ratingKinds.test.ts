@@ -3,7 +3,7 @@ import { tasteGuide, type TasteRow } from "./ratingKinds";
 
 /** 운영자 평가 → 분석 AI 취향 안내 */
 
-const plan = (o: Partial<NonNullable<TasteRow["plan"]>> = {}) => ({ direction: "info_rich", bg: "#fff5ec", bg2: "#ffd3bf", ink: "#3a1c14", accent: "#ff6547", titleStyle: "accent_line2", blocks: ["label", "prices"], hero: "jar", compose: "badge", finish: "balloon", ...o });
+const plan = (o: Partial<NonNullable<TasteRow["plan"]>> = {}) => ({ direction: "info_rich", bg: "#fff5ec", bg2: "#ffd3bf", ink: "#3a1c14", accent: "#ff6547", titleStyle: "accent_line2", blocks: ["label", "prices"], hero: "jar", compose: "badge", ...o });
 const row = (good: boolean, o: Partial<TasteRow> = {}, p: Partial<NonNullable<TasteRow["plan"]>> = {}, t = "2026-11-11T00:00:00Z"): TasteRow => ({ good, reasons: [], memo: "", plan: plan(p), sizeId: "xbanner", purpose: "event", updatedAt: t, ...o });
 
 describe("평가 반영 (취향 안내)", () => {

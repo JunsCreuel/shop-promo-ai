@@ -9,8 +9,8 @@ import { FIRST_PRICE, PHOTO_SET_WON, MIN_PLAN_MARGIN, planMargin, PRICE_ITEMS, S
 
 /** 순매출 = 부가세 10% · 결제 수수료 3.3% 뺀 값 */
 const net = (price: number) => (price / 1.1) * (1 - 0.033);
-/** 크레딧 1개당 원가가 가장 비싼 작업 (새 디자인은 쿠폰으로 따라오는 첫 마무리·검수까지 원가에 넣음) */
-const perCredit = (a: CreditAction) => (a === "analyze" ? ACTION_COST_WON.analyze + ACTION_COST_WON.finish + ACTION_COST_WON.review : a === "cards" ? ACTION_COST_WON.cards + ACTION_COST_WON.image : ACTION_COST_WON[a]) / CREDIT_COST[a];
+/** 크레딧 1개당 원가가 가장 비싼 작업 (새 디자인은 쿠폰으로 따라오는 첫 검수까지 원가에 넣음) */
+const perCredit = (a: CreditAction) => (a === "analyze" ? ACTION_COST_WON.analyze + ACTION_COST_WON.review : a === "cards" ? ACTION_COST_WON.cards + ACTION_COST_WON.image : ACTION_COST_WON[a]) / CREDIT_COST[a];
 /** 무료 체험 2장(fullTrial)은 무료 체험에만 있어 유료 요금제 마진 계산에서 뺀다 (2026-11-19) */
 const worstPerCredit = Math.max(...(Object.keys(CREDIT_COST) as CreditAction[]).filter((a) => a !== "fullTrial").map(perCredit));
 /**

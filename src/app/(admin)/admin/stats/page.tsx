@@ -38,7 +38,6 @@ const ACTION_LABEL: Record<string, string> = {
   cards: "카드뉴스 세트",
   rewrite: "카드뉴스 문구 다시 쓰기",
   blog: "블로그 글",
-  finish: "3D 마무리 렌더",
   full: "새 홍보물 (디자인 4개)",
   fullTrial: "무료 체험 홍보물 (디자인 2개)",
   fullNotice: "안내문 홍보물 (디자인 2개)",

@@ -73,7 +73,7 @@ export function summarize(rows: RatingRow[]): RatingSummary {
 }
 
 /** 지시문에 넣을 평가 한 줄 (설계 중 취향에 쓰는 칸만) */
-export type TastePlan = { direction?: string; bg?: string; bg2?: string; ink?: string; accent?: string; titleStyle?: string; blocks?: string[]; hero?: string; compose?: string; finish?: string };
+export type TastePlan = { direction?: string; bg?: string; bg2?: string; ink?: string; accent?: string; titleStyle?: string; blocks?: string[]; hero?: string; compose?: string };
 export type TasteRow = { good: boolean; reasons?: string[]; memo?: string; plan?: TastePlan; sizeId?: string; purpose?: string; updatedAt?: string };
 
 /** 평가가 이만큼은 쌓여야 지시문에 넣는다 */
@@ -89,7 +89,6 @@ const planLine = (p: TastePlan) =>
     p.blocks?.length && `정보 칸 ${p.blocks.join(">")}`,
     p.hero && `소품 ${p.hero}`,
     p.compose && `구도 ${p.compose}`,
-    p.finish && `재질 ${p.finish}`,
   ]
     .filter(Boolean)
     .join(" · ");

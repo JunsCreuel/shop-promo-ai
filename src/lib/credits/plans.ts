@@ -36,10 +36,9 @@ export function storedPlanIds(plan: CreditPlan): string[] {
 
 /**
  * 작업별 크레딧 (2026-10-23 사용자 지시로 100 단위).
- * 새 디자인 200 = 분석 + (그 디자인의 첫 설계·사진·마무리·검수는 무료 쿠폰)
+ * 새 디자인 200 = 분석 + (그 디자인의 첫 설계·사진·검수는 무료 쿠폰)
  * image = 사진 1장, imageSet = 사진 다시 만들기 시안 4장 200 (2026-11-18 150 → 200: 원가 약 250원이라 150 이면 크레딧당 원가가 가장 비싸
  *   연간 할인 15% 에서 마진 하한이 깨짐. 원가 ÷ 1.45 를 50 단위로 올림), edit = 수정 1번 150 (전체 렌더에서는 다시 그리기라 약 220원)
- * finish = 마무리 다시 150 (2026-11-18 100 → 150: 원가 약 220원이라 100 이면 이것만 쓸 때 마진이 60% 밑으로 떨어짐)
  */
 /*
  * 2026-11-19 새 엔진(전체 렌더)을 손님 화면에 붙이며 (사용자 결정 "A안, 무료 체험 2장 고정, 건당 4,900 · 6,900 · 9,900"):
@@ -55,7 +54,7 @@ export function storedPlanIds(plan: CreditPlan): string[] {
  *   상품 칸은 만들었지만 아직 닫힘 (productRules MENU_OPEN, 관리자만)
  * feed = 구독 인스타 피드 1개 = 분석 + 디자인 1장 200 (2026-11-24 요금표 재구성: 구독은 게시물 수 중심, 원가 약 401원 → 크레딧당 2원으로 4장 건보다 싸지 않게)
  */
-export const CREDIT_COST = { analyze: 250, design: 100, image: 100, imageSet: 200, edit: 150, upscale: 100, research: 200, cards: 200, rewrite: 100, blog: 200, review: 100, finish: 150, full: 650, fullTrial: 300, fullNotice: 350, redraw: 150, split: 100, detach: 50, photoCut: 50, photoSharp: 50, photoStudio: 200, blogPhotos: 300, blogPhoto: 50, menu: 350, coupon: 100, feed: 200 } as const;
+export const CREDIT_COST = { analyze: 250, design: 100, image: 100, imageSet: 200, edit: 150, upscale: 100, research: 200, cards: 200, rewrite: 100, blog: 200, review: 100, full: 650, fullTrial: 300, fullNotice: 350, redraw: 150, split: 100, detach: 50, photoCut: 50, photoSharp: 50, photoStudio: 200, blogPhotos: 300, blogPhoto: 50, menu: 350, coupon: 100, feed: 200 } as const;
 export type CreditAction = keyof typeof CREDIT_COST;
 /**
  * 새 홍보물 쿠폰(처음 그리는 4장·무료 체험 2장)이 살아 있는 시간 (2026-11-24 ③ "디자인 2개 먼저, 2개는 원할 때":
@@ -86,7 +85,7 @@ export const DELIVERED_WON = Math.round((RENDER_WON + TEXT_READ_WON) * RENDER_TR
 const DELIVERED = DELIVERED_WON;
 /** 사진 먼저 (2026-11-25 사용자 "650크레딧 안에 넣고" → "가격 모두 올리기"): 새 홍보물 한 건에 글자 없는 사진 2장 (글자 읽기 없음) */
 export const PHOTO_SET_WON = 2 * RENDER_WON;
-export const ACTION_COST_WON: Readonly<Record<CreditAction | "clarify" | "fill", number>> = { clarify: 10, fill: 20, analyze: 70, design: 30, image: 100, imageSet: 250, edit: 30, upscale: 59, research: 150, cards: 70, rewrite: 15, blog: 110, finish: 220, review: 45, full: 70 + 4 * DELIVERED + PHOTO_SET_WON, fullTrial: 70 + 2 * DELIVERED, fullNotice: 70 + 2 * DELIVERED, redraw: DELIVERED, split: 110, detach: 63, photoCut: 25, photoSharp: 59, photoStudio: RENDER_WON, blogPhotos: 25 + 6 * 60, blogPhoto: 60, menu: 2 * DELIVERED + 30, coupon: 0, feed: 70 + DELIVERED };
+export const ACTION_COST_WON: Readonly<Record<CreditAction | "clarify" | "fill", number>> = { clarify: 10, fill: 20, analyze: 70, design: 30, image: 100, imageSet: 250, edit: 30, upscale: 59, research: 150, cards: 70, rewrite: 15, blog: 110, review: 45, full: 70 + 4 * DELIVERED + PHOTO_SET_WON, fullTrial: 70 + 2 * DELIVERED, fullNotice: 70 + 2 * DELIVERED, redraw: DELIVERED, split: 110, detach: 63, photoCut: 25, photoSharp: 59, photoStudio: RENDER_WON, blogPhotos: 25 + 6 * 60, blogPhoto: 60, menu: 2 * DELIVERED + 30, coupon: 0, feed: 70 + DELIVERED };
 
 /** 크레딧 숫자 표시 (4000 → 4,000) */
 export function fmtCredits(n: number): string {
@@ -309,8 +308,7 @@ export const CREDIT_USES: { label: string; credits: number }[] = [
   { label: "사진 편집 · 배경 지우기 (상품만 오리기)", credits: CREDIT_COST.photoCut },
   { label: "사진 편집 · 선명하게 (화질 올리기)", credits: CREDIT_COST.photoSharp },
   { label: "사진 편집 · 스튜디오 사진으로 (폰 사진을 깔끔한 상품 사진으로)", credits: CREDIT_COST.photoStudio },
-  { label: "새 홍보물 · 전단지·X배너·현수막 (시안 4장 + 고른 시안 마무리 1번)", credits: CREDIT_COST.analyze },
-  { label: "마무리 다시 (다른 시안·제목·글꼴로 바꾼 뒤)", credits: CREDIT_COST.finish },
+  { label: "새 홍보물 · 전단지·X배너·현수막 (시안 4장)", credits: CREDIT_COST.analyze },
   { label: "사진 다시 만들기 (시안 4장)", credits: CREDIT_COST.imageSet },
   { label: "말로 고치기 (글·색·위치)", credits: CREDIT_COST.edit },
   { label: "말로 고치기 + 새 사진", credits: CREDIT_COST.edit + CREDIT_COST.image },

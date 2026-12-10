@@ -36,7 +36,7 @@ import type { IndustryId } from "@/components/auto-banner/brief";
 
 /**
  * 그림 엔진 스위치. "gpt25" = GPT Image 2.5 Flare, "nanoPro" = Nano Banana Pro (예전, 장당 $0.15).
- * 되돌리려면 이 값만 "nanoPro" 로 바꾼다. 3D 마무리 · 피드 · 나누기 · 사진 다듬기는 따로 Nano Banana Pro 그대로.
+ * 되돌리려면 이 값만 "nanoPro" 로 바꾼다. 피드 · 나누기 · 사진 다듬기는 따로 Nano Banana Pro 그대로.
  */
 export const IMAGE_ENGINE = "gpt25" as "gpt25" | "nanoPro";
 const ENGINES = {

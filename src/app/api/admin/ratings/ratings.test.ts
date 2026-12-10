@@ -16,7 +16,7 @@ const route = await import("./route");
 const NOW = "2026-11-11T00:00:00.000Z";
 const owner: SessionUser = { uid: "u1", role: "owner", name: "원장", email: "o@example.com", phone: "", createdAt: NOW };
 const manager: SessionUser = { uid: "m1", role: "manager", name: "관리자", email: "m@example.com", phone: "", createdAt: NOW };
-const plan = { direction: "info_rich", photoStyle: "trend_event", photo: "none", photoShare: 40, bg: "#fff5ec", bg2: "#ffd3bf", ink: "#3a1c14", accent: "#ff6547", onAccent: "#ffffff", titleFont: "bubble", titleSize: "l", titleAlign: "center", titleStyle: "accent_line2", blocks: ["label", "checklist", "period", "contact_band"], decor: "none", hero: "jar", compose: "badge", finish: "balloon" };
+const plan = { direction: "info_rich", photoStyle: "trend_event", photo: "none", photoShare: 40, bg: "#fff5ec", bg2: "#ffd3bf", ink: "#3a1c14", accent: "#ff6547", onAccent: "#ffffff", titleFont: "bubble", titleSize: "l", titleAlign: "center", titleStyle: "accent_line2", blocks: ["label", "checklist", "period", "contact_band"], decor: "none", hero: "jar", compose: "badge" };
 const body = { industry: "skin", purpose: "event", sizeId: "xbanner", variant: 0, good: false, reasons: ["color", "color", "busy"], memo: " 너무 진함 ", plan, title: "가을 피부 수분 충전" };
 const post = (b: unknown) => new Request("http://localhost:3000/api/admin/ratings", { method: "POST", headers: { host: "localhost:3000", "content-type": "application/json", origin: "http://localhost:3000" }, body: JSON.stringify(b) });
 

@@ -69,7 +69,6 @@ test.describe("로그인 없이", () => {
     ["POST", "/api/auto/research"],
     ["POST", "/api/auto/cutout"],
     ["POST", "/api/auto/image"],
-    ["POST", "/api/auto/finish"],
     ["POST", "/api/auto/full"],
     ["POST", "/api/auto/split"],
     ["POST", "/api/designs/abcdef123456/edit"],
