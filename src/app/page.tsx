@@ -27,8 +27,9 @@ import { upcomingDays } from "@/components/auto-banner/agent/firstOffer";
  * 대표 승인 "홈 6구역" + 대표 결정 "아임웹식 가운데 첫 화면"(원리만, docs/design/ux-review-2026-11-26/imweb.md).
  *
  * 구성 (2026-12-10 첫 화면 시안 A: 사장님 첫 화면 + 본사는 머리줄 링크 · 중간 본사 띠 · /brand)
+ * 분위기 (2026-12-10 쇼케이스형, DESIGN.md "첫 화면 쇼케이스"): 제목 끝 주황 막대 · 결과물 칸(큰 칸 + 작은 칸 둘) · 단계와 이번 달 홍보는 카드 칸
  * 머리줄 SiteHeader (첫 화면에서는 "본사·브랜드" 링크, 체험 버튼은 메뉴 안)
- * ① 첫 화면: 큰 제목 → 입구 → 결과물 줄 → 누적 숫자 작게. 입구 = 사이트 가게 등록이 열렸으면 가게 이름 한 칸 + "우리 가게 등록하기", 아니면 만들기 입력창
+ * ① 첫 화면: 큰 제목 → 입구 → 결과물 쇼케이스 → 누적 숫자 작게. 입구 = 사이트 가게 등록이 열렸으면 "우리 가게 등록하기" 버튼 하나, 아니면 만들기 입력창
  * ② 관리 서비스: 등록 뒤 생기는 일 4단계(누가 하는지) + 해 드리는 일 2 (없는 기능 카드는 뺌) · 만들기 입력창일 때만 전후 시연
  * ③ 업종 예시 · 이번 달 홍보(견본 가게, 다가오는 날) · ④ 정확성(전화 띠 없는 견본) · 본사 띠 · 자주 묻는 질문 3 · 마지막 ink 면 · 공용 푸터
  * 회색(subtle)은 결과물 무대(②③④)에만. 예전 큰 한 문장(낱말 하나씩 진해짐)·회전목마·기울이기는 장식 움직임이라 뺌.
@@ -47,6 +48,11 @@ function countLabel(n: number): string {
   if (n < 100) return String(n);
   const step = n < 1000 ? 100 : n < 10000 ? 100 : 1000;
   return `${(Math.floor(n / step) * step).toLocaleString("ko-KR")}+`;
+}
+
+/** 첫 화면 제목 끝 주황 세로 막대 (DESIGN.md 주황 예외 — 히어로 하나) */
+function TitleBar() {
+  return <span aria-hidden className="ml-2 inline-block h-[0.85em] w-[3px] translate-y-[0.08em] bg-brand-500 md:w-1" />;
 }
 
 const SECTION = "mx-auto max-w-[1120px] px-5 py-16 md:py-24";
@@ -101,23 +107,20 @@ export default async function Home({ searchParams }: PageProps<"/">) {
                   <span className="block">
                     <E k="home4.hero.line1" def="우리 가게" />
                   </span>
-                  <span className="block text-brand-500">
+                  <span className="block">
                     <E k="home4.hero.line2" def="홍보 담당" />
+                    <TitleBar />
                   </span>
                 </h1>
-                {/* 가게 이름 한 칸 → 가게 등록 (로그인은 이때) */}
-                <form action="/my-shop" className="mx-auto mt-10 flex max-w-[480px] flex-col gap-3 text-left">
-                  <label htmlFor="hero-shop" className="text-sm font-semibold text-ink">
-                    가게 이름
-                  </label>
-                  <input id="hero-shop" name="name" maxLength={40} placeholder="예: 느린 오후" className="h-12 rounded-btn border border-line bg-white px-4 text-base text-ink placeholder:text-faint focus:border-ink focus:outline-none" />
-                  <button type="submit" className="press h-12 rounded-btn bg-brand-700 text-base font-semibold text-white hover:bg-brand-800">
+                {/* 버튼 하나 → 가게 등록 화면 (가게 이름은 그 화면에서, 로그인은 이때) */}
+                <div className="mt-8 flex flex-col items-center gap-2 md:mt-10">
+                  <ButtonLink href="/my-shop">
                     <E k="home4.hero.button" def="우리 가게 등록하기" />
-                  </button>
-                  <Link href="/create" className="mx-auto inline-flex h-11 items-center text-sm font-semibold text-muted hover:text-ink">
+                  </ButtonLink>
+                  <Link href="/create" className="inline-flex h-11 items-center text-sm font-semibold text-muted hover:text-ink">
                     무료로 만들어 보기 ›
                   </Link>
-                </form>
+                </div>
               </>
             ) : (
               <>
@@ -125,8 +128,9 @@ export default async function Home({ searchParams }: PageProps<"/">) {
                   <span className="block">
                     <E k="home2.hero.line1" def="적은 그대로," />
                   </span>
-                  <span className="block text-brand-500">
+                  <span className="block">
                     <E k="home2.hero.line2" def="걸 수 있게." />
+                    <TitleBar />
                   </span>
                 </h1>
                 <HeroInput tone="light" className="mx-auto mt-10" />
@@ -139,15 +143,13 @@ export default async function Home({ searchParams }: PageProps<"/">) {
             <h2 className={SECTION_TITLE}>
               <E k="service.title" def="PROMO 관리 서비스" />
             </h2>
-            <ol className="mt-8 grid gap-3 md:mt-12 md:grid-cols-4">
+            <ol className="mt-8 grid grid-cols-2 gap-2.5 md:mt-12 md:grid-cols-4 md:gap-4">
               {SERVICE_STEPS.map(([name, who, what], i) => (
-                <li key={name} className="rounded-card border border-line-soft p-5">
-                  <p className="flex items-center gap-2">
-                    <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-ink text-sm font-bold text-white">{i + 1}</span>
-                    <span className="text-lg font-bold">{name}</span>
-                  </p>
+                <li key={name} className="rounded-card border border-line-soft p-4 md:p-6">
+                  <p className="text-sm font-bold tabular-nums text-muted">{String(i + 1).padStart(2, "0")}</p>
+                  <p className="mt-1 text-base font-bold md:text-lg">{name}</p>
                   <p className="mt-2 text-sm text-muted">{who}</p>
-                  <p className="mt-1 text-base text-body">{what}</p>
+                  <p className="mt-1 text-sm text-body md:text-base">{what}</p>
                 </li>
               ))}
             </ol>
@@ -179,21 +181,22 @@ export default async function Home({ searchParams }: PageProps<"/">) {
               <h2 className={SECTION_TITLE}>
                 <E k="home4.plan.title" def="이번 달 홍보" />
               </h2>
-              <div className="mt-8 max-w-[560px] rounded-card border border-line-soft md:mt-12">
-                <p className="border-b border-line-soft px-5 py-4 text-sm font-semibold text-muted">
-                  {PLAN_SHOP.name} · {PLAN_SHOP.label}
-                </p>
-                <ul className="divide-y divide-line-soft">
-                  {plan.map((d) => (
-                    <li key={`${d.month}-${d.day}-${d.name}`} className="px-5 py-4">
-                      <p className="text-sm text-muted tabular-nums">
+              <p className="mt-3 text-sm font-semibold text-muted">
+                {PLAN_SHOP.name} · {PLAN_SHOP.label}
+              </p>
+              <ul className="mt-6 grid grid-cols-2 gap-2.5 md:mt-10 md:grid-cols-3 md:gap-4">
+                {plan.map((d) => (
+                  <li key={`${d.month}-${d.day}-${d.name}`} className={plan.length === 1 ? "col-span-2 md:col-span-1" : undefined}>
+                    <Link href="/create" className="flex h-full flex-col rounded-card border border-line-soft p-4 hover:border-line md:p-6">
+                      <span className="text-sm tabular-nums text-muted">
                         {d.month}월 {d.day}일 · 포스터
-                      </p>
-                      <p className="mt-1 text-base font-semibold text-ink">{d.what}</p>
-                    </li>
-                  ))}
-                </ul>
-              </div>
+                      </span>
+                      <span className="mt-1 text-base font-semibold text-ink md:text-lg">{d.what}</span>
+                      <span className="mt-auto pt-4 text-sm font-semibold text-ink">만들어 보기 ›</span>
+                    </Link>
+                  </li>
+                ))}
+              </ul>
             </section>
           )}
 
