@@ -6,7 +6,7 @@ import { rateLimit } from "@/lib/security/rateLimit";
 import { isImageConfigured } from "@/lib/auto/imageGen";
 import { LAB_MODELS, labPrompt, runLab, type LabModel } from "@/lib/auto/posterLab";
 import { COMPARE_MODELS, compareRender, type CompareModel } from "@/lib/auto/modelCompare";
-import { FULL_ARTS, FULL_ASPECTS, FULL_MODEL, FULL_LOOKS, PHOTO_LOOKS, SCENE_ASPECTS, checkTexts, fullRender, readImageTexts, sceneRender, menuRender, MENU_ASPECTS, type FullArt } from "@/lib/auto/fullRender";
+import { ENGINE_LABEL, ENGINE_USD, FULL_ARTS, FULL_ASPECTS, FULL_MODEL, FULL_LOOKS, PHOTO_LOOKS, SCENE_ASPECTS, checkTexts, fullRender, readImageTexts, sceneRender, menuRender, MENU_ASPECTS, type FullArt } from "@/lib/auto/fullRender";
 import { DRAFT_LAYOUT_IDS, type DraftLayout } from "@/components/admin/fullDraft";
 import { CAFE_STYLES } from "@/lib/auto/menuBoard";
 import { LAYER_COUNTS, splitLayers } from "@/lib/auto/layerSplit";
@@ -241,7 +241,7 @@ export async function POST(request: Request) {
         }
         const t0 = Date.now();
         const out = await fullRender({ image: body.image, texts: body.texts, art: body.art, subject: body.subject, focus: body.focus, industry: body.industry, aspect: body.aspect, layout: body.layout, price: body.price, was: body.was, look: body.look, items: body.items, photo, bigWord: body.bigWord, industryId: body.industryId, variant: body.variant, situation: sit ? { id: sit.id, label: sit.label, hero: sit.hero } : webEventHint(body.situation), oneTry: body.compare === "now" ? true : body.oneTry, revise: body.revise, merge: body.merge, prefer, series });
-        return NextResponse.json({ ok: true, ...out, ...(body.compare === "now" ? { label: "Nano Banana Pro (지금)", model: FULL_MODEL, ms: Date.now() - t0, usd: 0.15 } : {}) });
+        return NextResponse.json({ ok: true, ...out, ...(body.compare === "now" ? { label: `${ENGINE_LABEL} (지금)`, model: FULL_MODEL, ms: Date.now() - t0, usd: ENGINE_USD } : {}) });
       } catch (e) {
         const code = String((e as { status?: unknown }).status ?? (e instanceof Error ? e.message.slice(0, 20) : "api"));
         throw new HttpError(502, "internal_error", `만들지 못했어요 (원인 코드 ${code})`);

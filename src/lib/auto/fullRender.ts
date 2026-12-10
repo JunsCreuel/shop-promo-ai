@@ -31,10 +31,43 @@ import type { IndustryId } from "@/components/auto-banner/brief";
  * 글자 지키기는 행사 세트 피드 이미지와 같은 방식: 받은 그림의 글자를 Claude 가 읽어(넣은 글은 알려 주지 않음) 대조 —
  * 넣은 글이 모두 있고 넣지 않은 숫자가 새로 생기지 않아야 통과. 틀리면 한 번 더 그린다.
  * 시험 화면이라 두 번 다 틀려도 마지막 그림과 무엇이 틀렸는지를 돌려준다 (실제 흐름에 넣을 때는 실패로 막아야 함).
- * 모델: Nano Banana Pro edit (장당 $0.15 ≈ 210원) + 글자 읽기 약 8원.
+ * 모델: 아래 IMAGE_ENGINE (GPT Image 2.5 Flare, 장당 약 $0.064 ≈ 93원) + 글자 읽기 약 10원.
  */
 
-export const FULL_MODEL = "fal-ai/nano-banana-pro/edit";
+/**
+ * 그림 엔진 스위치. "gpt25" = GPT Image 2.5 Flare, "nanoPro" = Nano Banana Pro (예전, 장당 $0.15).
+ * 되돌리려면 이 값만 "nanoPro" 로 바꾼다. 3D 마무리 · 피드 · 나누기 · 사진 다듬기는 따로 Nano Banana Pro 그대로.
+ */
+export const IMAGE_ENGINE = "gpt25" as "gpt25" | "nanoPro";
+const ENGINES = {
+  gpt25: { edit: "openai/gpt-image-2.5/flare/edit", text: "openai/gpt-image-2.5/flare/text-to-image", label: "GPT Image 2.5 Flare", usd: 0.064 },
+  nanoPro: { edit: "fal-ai/nano-banana-pro/edit", text: "fal-ai/nano-banana-pro", label: "Nano Banana Pro", usd: 0.15 },
+} as const;
+export const FULL_MODEL: string = ENGINES[IMAGE_ENGINE].edit;
+/** 밑그림 없이 통째로 그릴 때(F · 사진 먼저 사진 · 메뉴판)의 모델 */
+export const FULL_TEXT_MODEL: string = ENGINES[IMAGE_ENGINE].text;
+export const ENGINE_LABEL: string = ENGINES[IMAGE_ENGINE].label;
+export const ENGINE_USD: number = ENGINES[IMAGE_ENGINE].usd;
+
+/** GPT Image 는 비율 대신 픽셀 크기 (16 의 배수, 가로세로 3:1 안, 긴 변 2K 안팎) */
+const GPT_SIZE: Readonly<Record<string, { width: number; height: number }>> = {
+  "1:1": { width: 2048, height: 2048 },
+  "4:5": { width: 1632, height: 2048 },
+  "3:4": { width: 1536, height: 2048 },
+  "4:3": { width: 2048, height: 1536 },
+  "2:3": { width: 1360, height: 2048 },
+  "3:2": { width: 2048, height: 1360 },
+  "16:9": { width: 2560, height: 1440 },
+  "9:16": { width: 1440, height: 2560 },
+  "21:9": { width: 2688, height: 1152 },
+};
+
+/** 그림 엔진에 넘길 입력 (srcs 가 있으면 그림 고치기, 없으면 글→그림) */
+export function engineInput(prompt: string, aspect: string, srcs: string[]): Record<string, unknown> {
+  const base = { prompt, num_images: 1, output_format: "jpeg", ...(srcs.length ? { image_urls: srcs } : {}) };
+  if (IMAGE_ENGINE === "nanoPro") return { ...base, aspect_ratio: aspect, resolution: "2K" };
+  return { ...base, image_size: GPT_SIZE[aspect] ?? GPT_SIZE["1:1"], quality: "high" };
+}
 /**
  * 16:9 = 블로그·웹 배너(가로) · 9:16 = 스토리·세로 배너 (2026-11-20 P-031 온라인 크기)
  * 21:9 = 웹배너 가로 띠 (P-027, 2026-12-01 대표 "추천대로" — 올릴 곳 크기: 배달앱 가게 배너 1280×560 · 카카오 · 쇼핑몰 PC 메인은 21:9 를 그려 늘림, webPlaces.ts)
@@ -738,14 +771,10 @@ export async function addGrain(jpg: Buffer, amp = 14): Promise<Buffer> {
   return sharp(jpg).composite([{ input: layer, blend: "soft-light" }]).jpeg({ quality: 88 }).toBuffer();
 }
 
-/** 밑그림 없이 통째로 그릴 때(F)의 모델: Nano Banana Pro 글→그림 (edit 와 같은 값, 장당 $0.15) */
-export const FULL_TEXT_MODEL = "fal-ai/nano-banana-pro";
-
 /** srcs 가 비면 밑그림 없이 글→그림(F), 있으면 그림 고치기(edit) */
 /** grain = 필름 입자 세기 (0 이면 없음, grainFor) */
 async function render(prompt: string, srcs: string[], aspect: FullAspect | MenuAspect, grain: number): Promise<Buffer> {
-  const base = { prompt, aspect_ratio: aspect, resolution: "2K" as const, num_images: 1, output_format: "jpeg" as const };
-  const res = srcs.length ? await falClient().subscribe(FULL_MODEL, { input: { ...base, image_urls: srcs } }) : await falClient().subscribe(FULL_TEXT_MODEL, { input: base });
+  const res = await falClient().subscribe(srcs.length ? FULL_MODEL : FULL_TEXT_MODEL, { input: engineInput(prompt, aspect, srcs) });
   meterFal(srcs.length ? FULL_MODEL : FULL_TEXT_MODEL);
   const url = ((res.data as { images?: { url?: string }[] }).images ?? [])[0]?.url ?? "";
   if (!/^https:\/\//.test(url)) throw new Error("empty");
@@ -788,8 +817,8 @@ export type FullResult = {
 export const SCENE_ASPECTS = ["3:4", "4:5", "1:1", "9:16", "4:3", "16:9"] as const;
 export type SceneAspect = (typeof SCENE_ASPECTS)[number];
 export async function sceneRender(input: { prompt: string; image?: string; aspect: SceneAspect }): Promise<string> {
-  const base = { prompt: input.prompt, aspect_ratio: input.aspect, resolution: "2K" as const, num_images: 1, output_format: "jpeg" as const };
-  const res = input.image ? await falClient().subscribe(FULL_MODEL, { input: { ...base, image_urls: [await upload(input.image)] } }) : await falClient().subscribe(FULL_TEXT_MODEL, { input: base });
+  const srcs = input.image ? [await upload(input.image)] : [];
+  const res = await falClient().subscribe(srcs.length ? FULL_MODEL : FULL_TEXT_MODEL, { input: engineInput(input.prompt, input.aspect, srcs) });
   const url = ((res.data as { images?: { url?: string }[] }).images ?? [])[0]?.url ?? "";
   if (!/^https:\/\//.test(url)) throw new Error("empty");
   void bumpGenerated(1);

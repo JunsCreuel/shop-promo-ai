@@ -246,10 +246,11 @@ export function FullLab() {
           비교 모델
           <select value={compare} onChange={(e) => setCompare(e.target.value)} className="rounded-btn border border-line bg-white px-2 py-1 text-ink">
             <option value="">평소대로</option>
-            <option value="now">Nano Banana Pro (지금, 한 번만)</option>
+            <option value="now">지금 엔진 (한 번만)</option>
             <option value="gpt25">GPT Image 2.5 Flare</option>
             <option value="nb2">Nano Banana 2</option>
             <option value="seedream55">Seedream 5.5</option>
+            <option value="nanoPro">Nano Banana Pro (예전)</option>
           </select>
         </label>
         <label className="flex items-center gap-2 text-sm text-muted">

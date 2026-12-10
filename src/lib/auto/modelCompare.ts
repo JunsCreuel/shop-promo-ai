@@ -13,6 +13,7 @@ export const COMPARE_MODELS = {
   gpt25: { id: "openai/gpt-image-2.5/flare/edit", label: "GPT Image 2.5 Flare", usd: 0.064 },
   nb2: { id: "fal-ai/nano-banana-2/edit", label: "Nano Banana 2", usd: 0.12 },
   seedream55: { id: "bytedance/seedream/v5.5/edit", label: "Seedream 5.5", usd: 0.0645 },
+  nanoPro: { id: "fal-ai/nano-banana-pro/edit", label: "Nano Banana Pro (예전)", usd: 0.15 },
 } as const;
 export type CompareModel = keyof typeof COMPARE_MODELS;
 
@@ -28,7 +29,7 @@ const SIZE: Record<FullAspect, { width: number; height: number }> = {
 
 function modelInput(model: CompareModel, prompt: string, image: string, aspect: FullAspect): Record<string, unknown> {
   const base = { prompt, image_urls: [image], num_images: 1, output_format: "jpeg" };
-  if (model === "nb2") return { ...base, aspect_ratio: aspect, resolution: "2K" };
+  if (model === "nb2" || model === "nanoPro") return { ...base, aspect_ratio: aspect, resolution: "2K" };
   if (model === "gpt25") return { ...base, image_size: SIZE[aspect], quality: "high" };
   return { ...base, image_size: SIZE[aspect] };
 }

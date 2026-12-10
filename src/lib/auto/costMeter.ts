@@ -18,8 +18,9 @@ const CLAUDE_USD_PER_MTOK: Readonly<Record<string, { input: number; output: numb
 const FAL_USD_PER_IMAGE: Readonly<Record<string, number>> = {
   "fal-ai/nano-banana-pro/edit": 0.15,
   "fal-ai/nano-banana-pro": 0.15,
-  // 관리자 시험 그림 모델 비교 (modelCompare.ts, 밑그림 입력값 포함 대략)
+  // 그림 엔진 GPT Image 2.5 Flare (2K high, 밑그림 입력값 포함 대략) · 관리자 시험 비교 모델
   "openai/gpt-image-2.5/flare/edit": 0.064,
+  "openai/gpt-image-2.5/flare/text-to-image": 0.056,
   "fal-ai/nano-banana-2/edit": 0.12,
   "bytedance/seedream/v5.5/edit": 0.0645,
 };
