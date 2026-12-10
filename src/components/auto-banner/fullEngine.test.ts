@@ -1,9 +1,9 @@
 import { describe, expect, it } from "vitest";
 import { DRAFT_PALETTES, draftTexts, layoutDraft } from "@/components/admin/fullDraft";
 import { EMPTY_SHOP } from "./options";
-import { ownCopy, EMPTY_OWN, INDUSTRIES } from "./brief";
+import { ownCopy, EMPTY_OWN } from "./brief";
 import { existsSync } from "node:fs";
-import { addsNothing, photoFirstLooks, CUSTOMER_LOOKS, DEFAULT_LOOKS, FULL_SIZE_ASPECT, FULL_SIZE_IDS, EXTRA_LOOKS, INDUSTRY_AVOID, INDUSTRY_LOOKS, INDUSTRY_LOOK_REFS, INDUSTRY_PREFER, LOOK_FAMILY, LOOK_INFO, gridItems, gridTexts, lookChoices, lookTexts, draftFrom, isCustomerLook, isFullSize, lookImage, MOODS, moodLooks, moodOf, briefLooks, ownerLines, pickTitle, SITUATION_REFS, situationThumbs, slotLooks } from "./fullEngine";
+import { addsNothing, photoFirstLooks, CUSTOMER_LOOKS, DEFAULT_LOOKS, FULL_SIZE_ASPECT, FULL_SIZE_IDS, EXTRA_LOOKS, INDUSTRY_AVOID, INDUSTRY_LOOKS, INDUSTRY_LOOK_REFS, INDUSTRY_PREFER, LOOK_FAMILY, LOOK_INFO, gridItems, gridTexts, lookChoices, lookTexts, draftFrom, isCustomerLook, isFullSize, lookImage, briefLooks, ownerLines, pickTitle, SITUATION_REFS, slotLooks } from "./fullEngine";
 import { TECH_LOOKS } from "@/components/admin/fullDraft";
 import { DRAFT_SIZES } from "@/components/admin/fullDraft";
 import { sizeById } from "@/components/banner-editor/templates";
@@ -227,22 +227,6 @@ describe("상황 칸 값은 밑그림 글로 (글자 검사가 확인)", () => {
   });
 });
 
-/** 상황 카드 그림 (2026-11-20 C-3) */
-describe("상황 카드 그림", () => {
-  it("업종 예시 그림 중에서, 같은 업종 안에서는 되도록 서로 다른 그림", () => {
-    const t = situationThumbs("hair");
-    expect(t.map((x) => x.s.id).slice(0, 5)).toEqual(["hair-staff", "hair-sale", "hair-new", "hair-welcome", "hair-holiday"]);
-    for (const x of t) expect(x.img).toMatch(/^\/create\/(looks\/hair\/[a-z]+|situations\/hair-[a-z]+)\.webp$/);
-    // 그림이 10장이라 앞 다섯 장은 서로 다르게
-    expect(new Set(t.slice(0, 5).map((x) => x.img)).size).toBe(5);
-  });
-  it("업종을 안 골랐으면 기타 상황 + 기본 그림", () => {
-    const t = situationThumbs("");
-    expect(t[0].s.industry).toBe("etc");
-    expect(t[0].img).toMatch(/^\/create\/looks\//);
-  });
-});
-
 /** 사장님이 적은 혜택·기간은 포스터에 반드시 (2026-11-20 상황별 시험: 신메뉴 할인에 "3,000원 할인"·"11월 30일까지"가 빠짐) */
 describe("혜택·기간은 밑그림 글로", () => {
   const shop = { ...EMPTY_SHOP, name: "바삭공장 치킨", menus: [{ name: "마늘간장 치킨", price: "17900" }], benefit: "출시 기념 3,000원 할인", period: "11월 30일까지" };
@@ -337,24 +321,6 @@ describe("사진 먼저 디자인", () => {
     expect(photoFirstLooks(["minimal", "bleed"], "food")).toEqual(["block", "bleed"]);
     expect(photoFirstLooks(["studio", "macro"], "cafe")).toEqual(["studio", "macro"]);
     expect(photoFirstLooks(["minimal", "block", "darktable", "callout"], "food")).not.toContain("minimal");
-  });
-});
-
-describe("분위기 단어", () => {
-  it("단어마다 디자인 묶음, 음식·카페·헤어·네일은 듀오톤 빼기", () => {
-    expect(moodLooks("clean", "academy")).toContain("minimal");
-    // 2026-11-22 리서치 업종 규칙: 피부도 듀오톤을 피한다
-    for (const i of ["food", "cafe", "hair", "nail", "skin"] as const) expect(moodLooks("clean", i)).not.toContain("duotone");
-    for (const i of INDUSTRIES.map((x) => x.id).filter((x) => x !== "clinic")) for (const m of MOODS) expect(moodLooks(m.id, i).length, `${i} ${m.id}`).toBeGreaterThanOrEqual(2);
-    for (const m of MOODS) expect(moodLooks(m.id, "food").length).toBeGreaterThanOrEqual(3);
-  });
-  it("고른 묶음이 어느 단어인지 되찾는다", () => {
-    expect(moodOf(moodLooks("warm", "food"), "food")).toBe("warm");
-    expect(moodOf(["studio"], "food")).toBeNull();
-    expect(moodOf([], "food")).toBeNull();
-  });
-  it("분위기 단어로 골라도 4칸은 서로 다른 디자인", () => {
-    for (const m of MOODS) expect(new Set(briefLooks(moodLooks(m.id, "food"), 4, "food")).size).toBe(4);
   });
 });
 

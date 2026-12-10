@@ -25,7 +25,6 @@ export const dynamic = "force-dynamic";
  */
 
 const ACTION_LABEL: Record<string, string> = {
-  clarify: "비서 질문",
   understand: "문답 읽기",
   fill: "사진으로 내용 채우기",
   analyze: "새 디자인",

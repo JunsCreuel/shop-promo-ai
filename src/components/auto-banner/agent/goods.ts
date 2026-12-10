@@ -31,7 +31,7 @@ export const CHAT_GOODS: readonly ChatGood[] = [
   // 웹배너 = 온라인 판매자 · 이벤트 견본 (P-027 포스터 디자인팀 30b8ca4, 예전 헬스 웹배너 견본 대신 — 대표 "웹배너는 이벤트, 온라인 사업자, 쇼핑몰 광고")
   { id: "web", name: "웹 광고배너", spec: "가로 16:9", thumb: "/create/web/motif-wbmotif.webp", hideFor: ["clinic"], aspect: "aspect-video", anyIndustry: true },
   { id: "sns", name: "인스타 피드", spec: "1:1 · 4:5", thumb: "/create/goods/sns-food.webp", thumbFor: { food: "/create/goods/sns-food.webp", cafe: "/create/goods/sns-cafe.webp", fitness: "/create/goods/sns-fitness.webp" }, aspect: "aspect-square" },
-  // 블로그 사진은 준비 중 (2026-11-28 대표 "블로그 포스팅은 추후 업데이팅, 블로그 글 자동작성부터 사진 자동생성까지 한 번에 묶어서") — /create/blog · /create/blog-photos 화면은 그대로, 입구만 닫음
+  // 블로그 사진은 준비 중 (2026-11-28 대표 "블로그 포스팅은 추후 업데이팅, 블로그 글 자동작성부터 사진 자동생성까지 한 번에 묶어서") — /create/blog 화면은 그대로, 입구만 닫음
   { id: "blogphoto", name: "블로그 사진", spec: "정보성 글 · 사진 3~6장", thumb: "/create/goods/blogphoto-latte.webp", thumbFor: { food: "/create/goods/blogphoto-food-stew.webp", fitness: "/create/goods/blogphoto-fitness-dumbbell.webp" }, aspect: "aspect-[4/3]", soon: true },
   // 메뉴판은 음식점 차림표 · 카페 메뉴판만 (2026-11-24 사용자 "헬스는 메뉴판 칸 숨겨줘")
   { id: "menu", name: "메뉴판", spec: "음식점 · 카페", thumb: "/create/goods/menu-food.webp", thumbFor: { cafe: "/create/goods/menu-cafe.webp" }, hideFor: ["fitness", "skin", "clinic"], aspect: "aspect-[3/4]", soon: true },

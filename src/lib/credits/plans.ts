@@ -64,7 +64,7 @@ export const BLOG_PHOTOS_FREE = 6;
 
 /**
  * 작업 1번 원가(원, 어림). 관리자 통계의 예상 AI 원가와 요금제 마진 테스트가 같이 쓴다.
- * clarify·fill 은 크레딧을 쓰지 않는 작업. 원가가 바뀌면 여기만 고친다.
+ * fill 은 크레딧을 쓰지 않는 작업. 원가가 바뀌면 여기만 고친다.
  */
 /**
  * 손님에게 나간 그림 한 장의 실제 원가 (2026-11-20 사용자 "제작 중 다시 그리는 비용도 요금제에 포함"):
@@ -83,7 +83,7 @@ export const DELIVERED_WON = Math.round((RENDER_WON + TEXT_READ_WON) * RENDER_TR
 const DELIVERED = DELIVERED_WON;
 /** 사진 먼저 (2026-11-25 사용자 "650크레딧 안에 넣고" → "가격 모두 올리기"): 새 홍보물 한 건에 글자 없는 사진 2장 (글자 읽기 없음) */
 export const PHOTO_SET_WON = 2 * RENDER_WON;
-export const ACTION_COST_WON: Readonly<Record<CreditAction | "clarify" | "fill", number>> = { clarify: 10, fill: 20, analyze: 70, design: 30, image: 100, imageSet: 250, edit: 30, upscale: 59, research: 150, cards: 70, rewrite: 15, blog: 110, review: 45, full: 70 + 4 * DELIVERED + PHOTO_SET_WON, fullTrial: 70 + 2 * DELIVERED, fullNotice: 70 + 2 * DELIVERED, redraw: DELIVERED, photoCut: 25, photoSharp: 59, photoStudio: RENDER_WON, blogPhotos: 25 + 6 * 60, blogPhoto: 60, menu: 2 * DELIVERED + 30, coupon: 0, feed: 70 + DELIVERED };
+export const ACTION_COST_WON: Readonly<Record<CreditAction | "fill", number>> = { fill: 20, analyze: 70, design: 30, image: 100, imageSet: 250, edit: 30, upscale: 59, research: 150, cards: 70, rewrite: 15, blog: 110, review: 45, full: 70 + 4 * DELIVERED + PHOTO_SET_WON, fullTrial: 70 + 2 * DELIVERED, fullNotice: 70 + 2 * DELIVERED, redraw: DELIVERED, photoCut: 25, photoSharp: 59, photoStudio: RENDER_WON, blogPhotos: 25 + 6 * 60, blogPhoto: 60, menu: 2 * DELIVERED + 30, coupon: 0, feed: 70 + DELIVERED };
 
 /** 크레딧 숫자 표시 (4000 → 4,000) */
 export function fmtCredits(n: number): string {

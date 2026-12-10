@@ -100,26 +100,9 @@
   }
 }
 
-/* 스크롤 등장 (components/landing/Reveal.tsx). 화면 아래에 있던 것만 한 번 */
-.reveal-hidden {
-  opacity: 0;
-  transform: translateY(12px);
-}
-.reveal-shown {
-  opacity: 1;
-  transform: none;
-  transition:
-    opacity 400ms var(--ease-out),
-    transform 400ms var(--ease-out);
-}
-
 @media (prefers-reduced-motion: reduce) {
   /* 줄이기 설정이면 이동·크기 변화는 끄고 투명도만 남긴다 */
   .press:active:not(:disabled) {
-    transform: none;
-  }
-  .reveal-hidden,
-  .reveal-shown {
     transform: none;
   }
   *,

@@ -22,7 +22,7 @@ type Handler = (req: Request, ctx: { params: Promise<Record<string, string>> }) 
 describe("로그인 없이 부르면 막힘 (401)", () => {
   it("모은 API 가 비어 있지 않다", () => {
     expect(Object.keys(routes).length).toBeGreaterThan(20);
-    expect(Object.keys(routes)).toEqual(expect.arrayContaining(["./analyze/route.ts", "./photos/route.ts", "./image/route.ts", "./design/route.ts"]));
+    expect(Object.keys(routes)).toEqual(expect.arrayContaining(["./analyze/route.ts", "./photos/route.ts", "./image/route.ts", "./full/route.ts"]));
   });
 
   // 로그인 없이 여는 곳 (까닭과 남용 막기는 그 파일 시험에서): 문답 읽기 = 2026-12-01 대표 "손님이 문답하는 형식" (understand/route.test.ts — 연결당 · 전체 횟수 제한)

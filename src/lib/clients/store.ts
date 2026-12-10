@@ -3,7 +3,7 @@ import { randomBytes } from "node:crypto";
 import { FieldValue } from "firebase-admin/firestore";
 import { bucket, db } from "@/lib/firebase/admin";
 import { type Client, type ClientInput, CLIENT_ID, waitsForStaff } from "./clients";
-import { APP_MSG_MAX, INVITE_CODE, type AppMessage, type AppWho } from "./app";
+import { APP_MSG_MAX, type AppMessage, type AppWho } from "./app";
 import { monthKey, type Plan, type PlanItem, type PlanStatus } from "./plan";
 import { cleanWork, MANUAL_MAX_MINUTES, MANUAL_WHAT_MAX, type WorkKind, type WorkMonth } from "./workLog";
 import { deleteBriefsOf } from "./briefStore";
@@ -100,20 +100,6 @@ export async function makeInvite(id: string, reuse = false): Promise<string | nu
   const code = randomBytes(12).toString("base64url");
   await db.collection(COL).doc(id).set({ invite: code, inviteReuse: reuse, updatedAt: new Date().toISOString() }, { merge: true });
   return code;
-}
-
-/** 초대 코드로 사장님 계정을 가게에 잇는다. 코드는 한 번만 — 쓰면 지움. 이미 다른 가게에 이어진 계정이면 그 연결은 풀림 */
-export async function claimInvite(code: string, uid: string): Promise<Client | null> {
-  if (!INVITE_CODE.test(code)) return null;
-  const hit = await db.collection(COL).where("invite", "==", code).limit(1).get();
-  const doc = hit.docs[0];
-  if (!doc) return null;
-  const before = await db.collection(COL).where("ownerUid", "==", uid).get();
-  const batch = db.batch();
-  for (const d of before.docs) if (d.id !== doc.id) batch.set(d.ref, { ownerUid: "" }, { merge: true });
-  batch.set(doc.ref, { ownerUid: uid, invite: "", updatedAt: new Date().toISOString() }, { merge: true });
-  await batch.commit();
-  return getClient(doc.id);
 }
 
 /** 이 계정이 사장님인 가게 */

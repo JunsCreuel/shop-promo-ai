@@ -2,12 +2,21 @@ import { formatPrice } from "../auto-banner/copy";
 import type { SetItem } from "../auto-banner/compose";
 import { E, R, T, fit, rgba, type Ctx } from "../auto-banner/draw";
 import type { BannerSize, Layer } from "../banner-editor/templates";
-import { POSTER_TONES, type PosterToneId } from "../photo-poster/composePhotoPoster";
+
+/** 바탕 한 색 + 글자색 + 포인트 색 하나. 포인트 색은 한 곳에만 쓴다 */
+export const POSTER_TONES = [
+  { id: "butter", name: "버터", bg: "#F1C24F", ink: "#3A2413", badge: "#3A2413", onBadge: "#FFFFFF" },
+  { id: "cream", name: "크림", bg: "#F4EBDD", ink: "#2B2118", badge: "#C4501A", onBadge: "#FFFFFF" },
+  { id: "peach", name: "살구", bg: "#F5C7A6", ink: "#47210F", badge: "#A93F18", onBadge: "#FFFFFF" },
+  { id: "sage", name: "세이지", bg: "#CBD6B8", ink: "#22301F", badge: "#22301F", onBadge: "#FFFFFF" },
+  { id: "ink", name: "먹색", bg: "#1F1B18", ink: "#F6EBDD", badge: "#F1C24F", onBadge: "#1F1B18" },
+] as const;
+export type PosterToneId = (typeof POSTER_TONES)[number]["id"];
 
 /**
  * 쿠폰 (2026-11-22 사용자 "추천대로" — 밤샘 리서치 TOP 3 "쿠폰 열기: 스탬프 적립 카드 + 티켓형 할인권, 명함 90×50mm").
  * 실제 가게 쿠폰은 글과 도형만으로 되어 있어 그림 AI 를 쓰지 않는다: 화면이 그리고 글자는 적은 그대로 (글자 검사 필요 없음).
- * 좌표는 0.1mm 단위 (가로 900 × 세로 500). 바탕색 다섯 가지는 사진 포스터와 같은 표(POSTER_TONES), 포인트 색은 한 곳에만.
+ * 좌표는 0.1mm 단위 (가로 900 × 세로 500). 바탕색 다섯 가지(POSTER_TONES), 포인트 색은 한 곳에만.
  */
 export const COUPON_KINDS = [
   { id: "stamp", name: "스탬프 적립 카드" },

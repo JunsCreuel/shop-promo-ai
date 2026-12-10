@@ -385,17 +385,6 @@ export function draftFrom(shop: ShopInput, copy: AiCopy | null, title: string, s
  * 휴무 셋 · 카페 1+1 · 피부 첫 방문은 글자 검사 탈락으로 아직 없음.
  */
 export const SITUATION_REFS: ReadonlySet<string> = new Set<string>(["hair-sale", "hair-new", "hair-welcome", "food-new", "food-sale", "food-price", "cafe-new", "cafe-order"]);
-export function situationThumbs(industry: IndustryId | ""): { s: Situation; img: string | null }[] {
-  const used = new Set<string>();
-  return situationsFor(industry).map((s) => {
-    if (SITUATION_REFS.has(s.id)) return { s, img: `/create/situations/${s.id}.webp` };
-    const all = [...s.looks, ...CUSTOMER_LOOKS].map((l) => lookImage(l, industry)).filter((x): x is string => Boolean(x));
-    const img = all.find((x) => !used.has(x)) ?? all[0] ?? null;
-    if (img) used.add(img);
-    return { s, img };
-  });
-}
-
 /**
  * 한 번 만들기에 그리는 장수와 크레딧 (2026-11-20 상황별 원가): 무료 체험은 2장 · 안내문 상황(휴무·시간표·가격표 등)은 2장 · 나머지 4장.
  * 서버(/api/auto/analyze)도 같은 규칙으로 크레딧을 뺀다.
@@ -634,22 +623,6 @@ export const MOODS = [
   { id: "fun", name: "재미있게", looks: ["sticker", "diner", "popcollage", "scrapbook", "datebig", "annotate", "pattern", "block", "eststill", "estcard"] },
 ] as const satisfies readonly { id: string; name: string; looks: readonly CustomerLook[] }[];
 export type MoodId = (typeof MOODS)[number]["id"];
-const NO_DUOTONE: ReadonlySet<IndustryId> = new Set(["food", "cafe", "hair", "nail"]);
-/** 분위기 단어 → 그 업종에서 쓸 디자인 (빈 칸은 briefLooks 가 4칸 규칙으로 채움) */
-export function moodLooks(mood: MoodId, industry: IndustryId | "", situation?: Pick<Situation, "hero">): CustomerLook[] {
-  const choices = lookChoices(industry, situation);
-  const m = MOODS.find((x) => x.id === mood);
-  return (m?.looks ?? []).filter((l) => choices.includes(l) && !(l === "duotone" && industry && NO_DUOTONE.has(industry))).slice(0, 4);
-}
-/** 고른 디자인이 어느 분위기 단어 묶음과 같은지 (없으면 null) */
-export function moodOf(looks: readonly CustomerLook[], industry: IndustryId | "", situation?: Pick<Situation, "hero">): MoodId | null {
-  if (!looks.length) return null;
-  return MOODS.find((m) => {
-    const ml = moodLooks(m.id, industry, situation);
-    return ml.length === looks.length && ml.every((l, i) => l === looks[i]);
-  })?.id ?? null;
-}
-
 /** 의료 업종군에서 상황을 안 골랐을 때 그리는 넷 */
 const MEDICAL_DEFAULT: Pick<Situation, "looks"> = { looks: ["medface", "medchart", "medframe", "medmodel"] };
 /**

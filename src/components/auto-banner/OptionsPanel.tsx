@@ -12,7 +12,6 @@ import { sizeAllowed, styleAllowed, unlockLabel, type CreditPlan } from "@/lib/c
 const STYLE_CARDS: { id: PresetChoice; name: string; desc: string; img: string | null }[] = [
   { id: "auto", name: "추천", desc: "요청에 맞춰 골라 드려요", img: null },
   ...STYLE_IDS.map((id) => ({ id, name: STYLE_PRESETS[id].name, desc: STYLE_PRESETS[id].desc, img: `/styles/${id}.jpg` })),
-  { id: "shop", name: "매장 배너형", desc: "정보가 꽉 찬 매장 X배너", img: "/styles/shop.jpg" },
 ];
 
 const SWATCHES = ["#c4501a", "#8a5a35", "#8b3a50", "#e0506b", "#8565c4", "#23395d", "#2f7d6d", "#5f7a50", "#111111"];
@@ -22,7 +21,7 @@ export function OptionsPanel({ opt, onChange, plan, inForm = false }: { opt: Aut
   const size = opt.sizes[0] ?? "xbanner";
   const styleOk = (id: string) => !plan || styleAllowed(plan, id);
   const sizeOk = (id: string) => !plan || sizeAllowed(plan, id);
-  const pickSize = (id: string) => onChange(opt.preset === "shop" && id !== "xbanner" ? { sizes: [id], preset: "auto" } : { sizes: [id] });
+  const pickSize = (id: string) => onChange({ sizes: [id] });
 
   return (
     <div className="space-y-6 rounded-panel border border-line bg-white p-5 text-left md:p-6">
@@ -33,7 +32,7 @@ export function OptionsPanel({ opt, onChange, plan, inForm = false }: { opt: Aut
           {STYLE_CARDS.map((c) => {
             const on = opt.preset === c.id;
             const locked = !styleOk(c.id);
-            const off = locked || (c.id === "shop" && size !== "xbanner");
+            const off = locked;
             return (
               <button
                 key={c.id}

@@ -14,7 +14,7 @@ export const metadata: Metadata = { title: "카드뉴스" };
 /**
  * 인스타 카드뉴스 ( /create/cards ). 로그인해야 들어온다 (proxy.ts).
  * 대화로 만드는 화면(CardStudio, 2026-12-04 대표 "제목 내용 내용 내용 정해져 있는 느낌 · 소통하면서 원하는 내용을 인지해서", 같은 날 손님에게 엶).
- * 내 디자인에서 다시 여는 예전 세트(?d=)만 예전 화면. 예전 질문지 방식(CardNewsMaker)은 새 화면이 "됐어"를 받을 때까지 코드만 남겨 둔다.
+ * 내 디자인에서 다시 여는 예전 세트(?d=)만 예전 화면.
  */
 export default async function CardsPage({ searchParams }: PageProps<"/create/cards">) {
   const { d, q, go } = await searchParams;

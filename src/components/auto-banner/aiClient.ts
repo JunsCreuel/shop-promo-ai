@@ -169,23 +169,6 @@ export async function callImage(style: StyleId | CardImageId, orientation: Orien
 }
 
 export type DesignHero = { prompt: string; aspect: string; sig: string };
-export type DesignResponse = { kind: "ok"; spec: import("./bannerSpec").BannerSpec; hero: DesignHero } | { kind: "off" } | { kind: "error"; message: string };
-export type DesignFactsInput = { name: string; category: string; intro: string; phone: string; benefit: string; period: string; menus: { name: string; price: string }[] };
-
-/** AI 아트디렉터에게 설계도 1장 받기 (방향: photo / event / proof) */
-export async function callDesign(text: string, chosen: string, facts: DesignFactsInput, direction: "photo" | "event" | "proof", ticket?: string | null): Promise<DesignResponse> {
-  try {
-    const res = await fetch("/api/auto/design", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ text, chosen, facts, direction, ticket: ticket ?? undefined }) });
-    const data = (await res.json().catch(() => null)) as { ok?: boolean; spec?: import("./bannerSpec").BannerSpec; hero?: DesignHero; message?: string; credits?: number | null } | null;
-    reportCredits(res, data);
-    if (res.status === 503) return { kind: "off" };
-    if (!res.ok || !data?.ok || !data.spec || !data.hero) return { kind: "error", message: data?.message ?? "디자인을 만들지 못했어요. 다시 시도해 주세요." };
-    return { kind: "ok", spec: data.spec, hero: data.hero };
-  } catch {
-    return { kind: "error", message: "인터넷 연결을 확인해 주세요." };
-  }
-}
-
 /** 설계도의 사진 프롬프트(서명 포함)로 메인 사진 만들기 */
 export async function callHero(hero: DesignHero, ticket?: string | null, look: PhotoLook = "auto", count = 1): Promise<ImageResponse> {
   try {
@@ -288,20 +271,6 @@ export async function callRewrite(slide: CardsAi["slides"][number], mode: "short
     return { kind: "ok", slide: data.slide };
   } catch {
     return { kind: "error", message: "인터넷 연결을 확인해 주세요." };
-  }
-}
-
-export type ClarifyQuestion = { id: string; question: string; options: string[]; multi: boolean };
-
-/** 만들기 전에 빠진 것만 묻기 (크레딧 없음). 실패하면 묻지 않고 바로 만든다 */
-export async function callClarify(text: string, chosen: string, hasPhoto: boolean, hasMenuPhoto: boolean): Promise<{ ready: boolean; questions: ClarifyQuestion[] }> {
-  try {
-    const res = await fetch("/api/auto/clarify", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ text: text.slice(0, 1600), chosen, hasPhoto, hasMenuPhoto }) });
-    const data = (await res.json().catch(() => null)) as { ok?: boolean; ready?: boolean; questions?: ClarifyQuestion[] } | null;
-    if (!res.ok || !data?.ok) return { ready: true, questions: [] };
-    return { ready: Boolean(data.ready), questions: data.questions ?? [] };
-  } catch {
-    return { ready: true, questions: [] };
   }
 }
 

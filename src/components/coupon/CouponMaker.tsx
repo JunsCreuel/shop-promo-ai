@@ -11,9 +11,8 @@ import { addWatermark } from "@/components/banner-editor/watermark";
 import { watermarkOn, type CreditStatus } from "@/lib/credits/plans";
 import { TRIAL_LOCK_LABEL, trialLocked } from "@/lib/credits/trialLock";
 import { accountOf, remainLabel, usedTail } from "@/components/auto-banner/usage";
-import { POSTER_TONES, type PosterToneId } from "@/components/photo-poster/composePhotoPoster";
 import type { ShopProfile } from "@/lib/profile/types";
-import { COUPON_KINDS, STAMP_COUNTS, composeCoupon, couponKey, type CouponInput } from "./composeCoupon";
+import { COUPON_KINDS, POSTER_TONES, STAMP_COUNTS, composeCoupon, couponKey, type CouponInput, type PosterToneId } from "./composeCoupon";
 
 /**
  * 쿠폰 화면 (2026-11-22): 스탬프 적립 카드 · 할인권을 적는 대로 바로 그린다 (그림 AI 없음).

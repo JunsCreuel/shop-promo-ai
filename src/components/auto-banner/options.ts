@@ -75,10 +75,10 @@ const SAVED_SIZE_NAME: Record<string, string> = {
 export const DEFAULT_SIZES = ["a2"];
 
 /**
- * 디자인 스타일 (한 번에 하나). auto = AI 가 가이드 스타일 중 골라 줌, shop = 매장 배너를 본뜬 블록형 (X배너 전용).
+ * 디자인 스타일 (한 번에 하나). auto = AI 가 가이드 스타일 중 골라 줌.
  * 나머지는 docs/design/design_prompt_guide_2026.pdf 스타일 프리셋 (presets.ts).
  */
-export type PresetChoice = "auto" | "shop" | StyleId;
+export type PresetChoice = "auto" | StyleId;
 
 export const DEFAULT_OPTIONS: AutoOptions = { purpose: "event", mood: "warm", color: null, audience: "all", tone: "polite", sizes: DEFAULT_SIZES, preset: "auto", wish: "", style: "", textScale: 1, decor: 1, look: "auto" };
 export const EMPTY_SHOP: ShopInput = { name: "", intro: "", phone: "", benefit: "", period: "", menus: [{ name: "", price: "" }], photo: null };

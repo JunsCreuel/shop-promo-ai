@@ -54,7 +54,7 @@ test.describe("로그인 없이", () => {
     await expect(page.getByRole("group", { name: "만들 것" }).first()).toBeVisible();
   });
 
-  for (const path of ["/designs", "/designs/abcdef123456", "/designs/edit", "/designs/abcdef123456/edit", "/me", "/create/cards", "/create/blog", "/create/blog-photos", "/create/menu", "/create/photo-poster", "/create/coupon", "/admin/stats", "/admin/design-copies", "/admin/rate", "/admin/leads", "/admin/clients", "/admin/briefs", "/admin/campaign", "/my-shop", "/app"]) {
+  for (const path of ["/designs", "/designs/abcdef123456", "/designs/edit", "/designs/abcdef123456/edit", "/me", "/create/cards", "/create/blog", "/create/menu", "/create/coupon", "/admin/stats", "/admin/design-copies", "/admin/rate", "/admin/leads", "/admin/clients", "/admin/briefs", "/admin/campaign", "/my-shop", "/app"]) {
     test(`로그인 필요 화면 ${path} → 로그인으로`, async ({ page }) => {
       await open(page, path);
       await expect(page).toHaveURL(/\/login/);
@@ -64,7 +64,6 @@ test.describe("로그인 없이", () => {
   const apis: [string, string][] = [
     ["GET", "/api/designs"],
     ["POST", "/api/auto/analyze"],
-    ["POST", "/api/auto/design"],
     ["POST", "/api/auto/photos"],
     ["POST", "/api/auto/research"],
     ["POST", "/api/auto/cutout"],
@@ -73,8 +72,6 @@ test.describe("로그인 없이", () => {
     ["GET", "/api/admin/design-copies"],
     ["POST", "/api/admin/design-copies"],
     ["POST", "/api/auto/photo"],
-    ["POST", "/api/auto/blog-photos"],
-    ["POST", "/api/auto/blog-photos/photo"],
     ["POST", "/api/auto/menu"],
     ["POST", "/api/auto/edit"],
     ["POST", "/api/auto/fill"],

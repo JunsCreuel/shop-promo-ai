@@ -10,7 +10,7 @@ import { BANNER_SIZES, exportPixels, screenPixels } from "../banner-editor/templ
 import { addWatermark } from "../banner-editor/watermark";
 import type { MenuItem as ClientMenuItem } from "@/lib/clients/clients";
 import { canvasSansFamily, loadCanvasSans, loadFontFor } from "../banner-editor/fonts";
-import { DEFAULT_OPTIONS, EMPTY_SHOP, SIZE_SHORT, type AutoOptions, type MenuItem, type Purpose, type ShopInput } from "./options";
+import { DEFAULT_OPTIONS, EMPTY_SHOP, SIZE_SHORT, type AutoOptions, type MenuItem, type ShopInput } from "./options";
 import { composeStyled, type SetItem } from "./compose";
 import { composeFree } from "./composeFree";
 import { shipCheck } from "./shipCheck";
@@ -49,9 +49,7 @@ import { TRIAL_LOCK_LABEL, trialLocked } from "@/lib/credits/trialLock";
 import { firstShown, fullJobFromDesign } from "./fullSave";
 import { wantsDrawing, wishLooks } from "./wish";
 import { OptionsPanel } from "./OptionsPanel";
-import { callAnalyze, callCutout, callFill, callDesign, callHero, callImage, callResearch, photoData, researchBlock, shrinkForAi, sourceMessage, wantsResearch, type AiResult, type AiSource, type DesignHero, type ImageResponse, type MarketResearch } from "./aiClient";
-import type { BannerSpec } from "./bannerSpec";
-import { composeSpec } from "./specRender";
+import { callAnalyze, callCutout, callFill, callHero, callImage, callResearch, photoData, researchBlock, shrinkForAi, sourceMessage, wantsResearch, type AiResult, type AiSource, type ImageResponse, type MarketResearch } from "./aiClient";
 import { applyEdit, callEdit, callReview, withPhoto, type EditResult } from "./aiEdit";
 import { LiveCanvas } from "./LiveCanvas";
 import { loadDesign, saveDesign } from "./designsClient";
@@ -73,7 +71,7 @@ import { blogPhotosAllowed, cardsAllowed, CREDIT_COST, FULL_TICKET_MS, perkLabel
  * 자동 제작 화면 (/create). 입력창 하나 + 조건 설정 → 고른 크기·스타일로 디자인 1장.
  * - AI 담당자(Claude, /api/auto/analyze)가 문장·가게 홈페이지·메뉴판 사진을 읽고 문구·스타일을 정한다.
  * - 가이드 스타일(presets.ts): AI 그림(fal.ai)을 바탕에 깔고 글씨를 얹는다 (모든 크기).
- * - 매장 배너형: AI 아트디렉터(/api/auto/design)가 블록 설계도를 만든다 (X배너 전용).
+ * - 예전 매장 배너형(설계도)으로 저장한 디자인은 다시 열어 보기만 한다.
  * - 원장님이 조건 설정에서 직접 바꾼 값은 AI 가 덮어쓰지 않는다.
  * - 크레딧은 서버가 센다 (lib/credits). 새 디자인은 분석 때 200크레딧 + 첫 설계·첫 사진 쿠폰(ticket), 다시 만들기·말로 고치기는 따로.
  */
@@ -93,15 +91,13 @@ function mergeAi(prev: ShopInput, r: AiResult["shop"]): ShopInput {
   return next;
 }
 
-/** 결과 한 장의 상태. 가이드 스타일은 그림만, 매장 배너형은 설계도 + 사진 */
+/** 결과 한 장의 상태 (가이드 스타일 그림). mode "shop" = 예전 매장 배너형으로 저장한 디자인을 다시 연 것 */
 type Result = {
   mode: "style" | "shop";
   style: StyleId;
   sizeId: string;
   status: "loading" | "done" | "error" | "off";
   message?: string;
-  spec?: BannerSpec;
-  hero?: DesignHero;
   photo?: string;
   /** 트렌디 배치용 누끼(배경 지운 주인공) 사진 */
   cutout?: string | null;
@@ -153,7 +149,6 @@ const TREND_IDS = STYLE_IDS.filter((st) => Boolean(STYLE_PRESETS[st].layout));
 const needsCut = (res: Pick<Result, "mode" | "style" | "plan">) => res.mode === "style" && (res.plan ? res.plan.photo === "cutout" : Boolean(STYLE_PRESETS[res.style].layout));
 /** 분석 결과의 설계도 (2개 이상이면 시안을 설계도로 만든다) */
 const plansOf = (r?: AiResult | null): LayoutPlan[] => (r?.layouts ?? []).map((x) => normalizePlan(x, STYLE_IDS, TREND_IDS)).filter((x): x is LayoutPlan => Boolean(x)).slice(0, 4);
-const DIRECTION: Record<Purpose, "photo" | "event" | "proof"> = { open: "photo", event: "event", welcome: "proof", price: "proof", holiday: "photo", membership: "proof" };
 
 /** 사용자가 적은 값은 두고, 문장에서 새로 알아낸 값만 덮어쓴다 */
 function mergeShop(prev: ShopInput, p: Parsed): ShopInput {
@@ -326,8 +321,7 @@ export default function AutoCreate({ initialName = "", initialIndustry = "", per
   function planOf(o: AutoOptions, r: AiResult | null): Pick<Result, "mode" | "style" | "sizeId"> {
     const sizeId = o.sizes[0] ?? "xbanner";
     const aiStyle = r?.design.styles.find((s) => s in STYLE_PRESETS) ?? "directors_cut";
-    if (o.preset === "shop" && sizeId === "xbanner") return { mode: "shop", style: aiStyle, sizeId };
-    return { mode: "style", style: o.preset === "auto" || o.preset === "shop" ? aiStyle : o.preset, sizeId };
+    return { mode: "style", style: o.preset === "auto" ? aiStyle : o.preset, sizeId };
   }
 
   async function runAi(t: string, o: AutoOptions, images: string[], ruleSizes: boolean, rule: Partial<ShopInput> = {}) {
@@ -457,34 +451,14 @@ export default function AutoCreate({ initialName = "", initialIndustry = "", per
       return;
     }
     const plan = planOf(next, r.result);
-    void start(id, { ...plan, status: plan.mode === "shop" ? "loading" : "done", photoStatus: "idle", regen: 0, ticket: r.ticket }, next, r.result, rule);
+    void start(id, { ...plan, status: "done", photoStatus: "idle", regen: 0, ticket: r.ticket }, next, r.result);
   }
 
-  /** 결과 한 장 만들기: 매장 배너형은 설계도 → 사진, 가이드 스타일은 그림 */
-  async function start(id: number, base: Result, o: AutoOptions, r?: AiResult, rule: Partial<ShopInput> = {}) {
+  /** 결과 한 장 만들기 (가이드 스타일 그림) */
+  async function start(id: number, base: Result, o: AutoOptions, r?: AiResult) {
     setResult(base);
-    const plans = base.mode === "style" && o.preset === "auto" && base.regen === 0 ? plansOf(r) : [];
-    if (base.mode === "style") return photosRef.current.length ? applyOwnPhoto(id, base, photosRef.current[0], plans.length > 1 ? plans : []) : makePhoto(id, base, o, r);
-    if (!r) return;
-    const pick = (a: string | undefined, b: string | undefined) => (a?.trim() ? a.trim() : (b ?? "").trim());
-    const ruleMenus = (rule.menus ?? []).filter((m) => m.name.trim());
-    const facts = {
-      name: pick(r.shop.name, rule.name ?? shop.name),
-      category: r.shop.category,
-      intro: pick(r.shop.intro, rule.intro ?? shop.intro),
-      phone: pick(r.shop.phone, rule.phone ?? shop.phone),
-      benefit: pick(r.shop.benefit, rule.benefit ?? shop.benefit),
-      period: pick(r.shop.period, rule.period ?? shop.period),
-      menus: r.shop.menus.length ? r.shop.menus : ruleMenus,
-    };
-    const res = await callDesign(researchRef.current ? `${text}\n\n${researchRef.current}` : text, chosenText(o), facts, DIRECTION[o.purpose], base.ticket);
-    if (id !== req.current) return;
-    if (res.kind !== "ok") return setResult({ ...base, status: res.kind === "off" ? "off" : "error", message: res.kind === "error" ? res.message : undefined });
-    const done: Result = { ...base, status: "done", spec: res.spec, hero: res.hero };
-    setResult(done);
-    // 사장님이 올린 사진이 있으면 그 사진을 쓴다 (AI 사진을 새로 만들지 않음)
-    if (photosRef.current.length) void applyOwnPhoto(id, done, photosRef.current[0]);
-    else void makePhoto(id, done, o, r);
+    const plans = o.preset === "auto" && base.regen === 0 ? plansOf(r) : [];
+    return photosRef.current.length ? applyOwnPhoto(id, base, photosRef.current[0], plans.length > 1 ? plans : []) : makePhoto(id, base, o, r);
   }
 
   /**
@@ -582,14 +556,11 @@ export default function AutoCreate({ initialName = "", initialIndustry = "", per
         cur.mode === "style" && o.preset === "auto"
           ? [...new Set([cur.style, ...(r?.design.styles ?? []), ...DRAFT_FILL])].filter((st): st is StyleId => st in STYLE_PRESETS).slice(0, 4)
           : [cur.style, cur.style, cur.style, cur.style];
-      const all = await Promise.all(plan.map((st) => (cur.mode === "shop" ? (cur.hero ? callHero(cur.hero, cur.ticket, o.look, 1) : Promise.resolve<ImageResponse>({ kind: "error", message: "" })) : shot(st, 1))));
+      const all = await Promise.all(plan.map((st) => shot(st, 1)));
       const ok = all.flatMap((x, i) => (x.kind === "ok" ? [{ image: x.image, cutout: x.cutout ?? null, style: plan[i] }] : []));
       res = ok.length ? { kind: "ok", image: ok[0].image, cutout: ok[0].cutout, images: ok.length > 1 ? ok.map((x) => x.image) : undefined } : all[0];
       if (ok.length > 1 && cur.mode === "style" && o.preset === "auto") styles = ok.map((x) => x.style);
       cutouts = Object.fromEntries(ok.map((x, i) => [i, x.cutout]));
-    } else if (cur.mode === "shop") {
-      if (!cur.hero) return;
-      res = await callHero(cur.hero, cur.ticket, o.look, 4);
     } else res = await shot(cur.style, 4);
     if (id !== req.current) return;
     setResult((x) =>
@@ -643,8 +614,8 @@ export default function AutoCreate({ initialName = "", initialIndustry = "", per
     designIdRef.current = null;
     setSavedId(null);
     const r = ai.status === "done" ? (ai.result ?? null) : null;
-    const base: Result = { ...result, ticket: null, versions: undefined, view: -1, editMsg: undefined, regen: result.regen + 1, photo: undefined, photos: undefined, draftStyles: undefined, draftPlans: undefined, pickPhoto: 0, cutouts: undefined, review: undefined, reviewMsg: undefined, photoStatus: "idle", spec: result.mode === "shop" ? undefined : result.spec, status: result.mode === "shop" ? "loading" : "done" };
-    void start(id, base, opt, r ?? undefined, shop);
+    const base: Result = { ...result, ticket: null, versions: undefined, view: -1, editMsg: undefined, regen: result.regen + 1, photo: undefined, photos: undefined, draftStyles: undefined, draftPlans: undefined, pickPhoto: 0, cutouts: undefined, review: undefined, reviewMsg: undefined, photoStatus: "idle", status: "done" };
+    void start(id, base, opt, r ?? undefined);
   }
 
   // 첫 화면에서 만들기를 누르고 넘어왔으면 바로 AI 담당자에게 맡긴다
@@ -800,8 +771,7 @@ export default function AutoCreate({ initialName = "", initialIndustry = "", per
     (res: Result | null): SetItem | null => {
       if (!res || res.status !== "done") return null;
       const size = BANNER_SIZES.find((b) => b.id === res.sizeId) ?? BANNER_SIZES[0];
-      const photo = res.photo ?? photos[0] ?? null;
-      if (res.mode === "shop") return res.spec ? { size, ...composeSpec(res.spec, footerFacts, photo, size) } : null;
+      if (res.mode === "shop") return null;
       const pal = withAccent(PALETTES[eff.mood][0], eff.color);
       const content = buildContent({ ...shop, photo: null }, eff, pick.title, new Date(), aiCopy, brief.address.trim() || (ai.status === "done" ? (ai.result?.shop.address ?? "") : ""), pick.sub);
       const sc = sceneOf(res);
@@ -1042,7 +1012,7 @@ export default function AutoCreate({ initialName = "", initialIndustry = "", per
       const layers = shown.layers.map((l) => (l.kind === "image" && l.src && uploaded.current.has(l.src) ? { ...l, src: uploaded.current.get(l.src)! } : l));
       const sig = JSON.stringify([shown.size.id, shown.background, layers]);
       if (sig === lastSaved.current) return;
-      const title = `${shop.name.trim() || "디자인"} · ${result.spec?.name || (result.mode === "shop" ? "매장 배너형" : result.plan ? "맞춤 디자인" : STYLE_PRESETS[result.style].name)}`.slice(0, 60);
+      const title = `${shop.name.trim() || "디자인"} · ${(result.mode === "shop" ? "매장 배너형" : result.plan ? "맞춤 디자인" : STYLE_PRESETS[result.style].name)}`.slice(0, 60);
       const r = await saveDesign(designIdRef.current, { title, sizeId: shown.size.id, style: result.style, mode: result.mode, background: shown.background, layers, thumb: snapshotRef.current?.() ?? undefined });
       if (!r || id !== req.current) return;
       designIdRef.current = r.id;
@@ -1181,8 +1151,8 @@ export default function AutoCreate({ initialName = "", initialIndustry = "", per
     const changeSize = (id: string) => {
       // 카드뉴스는 따로 만드는 화면으로 (적은 내용은 가져간다)
       if (id === "cards") return router.push(`/create/cards?q=${encodeURIComponent(briefText(shop, brief, opt.purpose, "sns").slice(0, 1600))}`);
-      // 블로그 사진도 따로 만드는 화면으로 (블로그 글을 거기서 붙여 넣음, 2026-11-20 P-035)
-      if (id === "blogphoto") return router.push(BLOG_OPEN || initialCredits?.unlimited ? "/create/blog" : "/create/blog-photos");
+      // 블로그는 따로 만드는 화면으로
+      if (id === "blogphoto") return router.push("/create/blog");
       // 메뉴판도 따로 만드는 화면으로 (메뉴 줄을 거기서 적음, 2026-11-21 — 닫혀 있는 동안 관리자만)
       // 2026-11-25 컨설팅 P0-2: 적은 상호·업종·메뉴를 메뉴판으로 넘긴다 (예전엔 빈 음식점 차림표로 열림)
       if (id === "menu") return router.push(`/create/menu?${menuHandoffQuery({ kind: brief.industry === "cafe" ? "cafe" : "food", shop: shop.name, menus: shop.menus })}`);
@@ -1191,7 +1161,7 @@ export default function AutoCreate({ initialName = "", initialIndustry = "", per
       touched.current.add("sizes");
       // 웹배너 ↔ 다른 상품: 이벤트(web-…)와 가게 홍보는 서로 맞지 않아 비운다 (P-028 C — 포스터에 웹배너 이벤트 줄이 붙지 않게)
       setBrief((x) => (x.situation && isWebGoods(id) !== isWebEventId(x.situation) ? { ...x, situation: "" } : x));
-      setOpt((o) => ({ ...o, sizes: [id], preset: o.preset === "shop" && id !== "xbanner" ? "auto" : o.preset }));
+      setOpt((o) => ({ ...o, sizes: [id] }));
     };
     /** 이 요금제에서 못 고르면 "○○ 전용", 고를 수 있으면 null */
     const goodsLock = (id: string): string | null => {
@@ -1741,7 +1711,6 @@ function ResultCard({
           수정 요청<span className="ml-1.5 text-white/60">{account === "trial" ? " · 유료 전용" : usedTail(account, "수정 1회")}</span>
         </button>
       </form>
-      {state.spec?.name && <p className="text-base font-bold">{state.spec.name}</p>}
       {(copy || sceneOn) && view < 0 && (
         <div className="space-y-3 rounded-card border border-line p-4">
           {copy && <ChoiceRow label="제목" items={copy.titles} value={copy.title} onPick={(i) => copy.onPick("title", i)} />}

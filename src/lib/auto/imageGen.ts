@@ -179,18 +179,6 @@ export function verifyHero(prompt: string, aspect: string, sig: string): boolean
 
 export type Generated = { dataUrl: string; width: number; height: number; falUrl: string };
 
-/**
- * 블로그 사진 (2026-11-20 P-035): 블로그 글 문단에 붙일 글자 없는 사진 한 장, 가로 4:3.
- * 광고 그림 꼬리말(COMMON_TAIL)은 쓰지 않는다 — 블로그 본문 사진은 자연스러운 사진이어야 해서.
- * 실제 가게·손님처럼 보이는 장면(후기 오해)·얼굴 클로즈업·글자는 금지.
- */
-export const BLOG_PHOTO_TAIL =
-  "A natural, high-quality editorial photograph for a Korean blog post, realistic, soft natural light, true-to-life colors, clean simple composition with one clear subject, shallow depth of field. Generic and anonymous: no recognizable real shop, brand or landmark. People only as hands or seen from behind or far away, never a face close-up. No text, letters, numbers, signs, logos, labels with words or watermarks anywhere in the image. Not an advertisement, poster, collage or illustration.";
-export async function generateBlogPhoto(scene: string): Promise<Generated> {
-  const [one] = await generateMany(`${scene} ${BLOG_PHOTO_TAIL}`, "4:3", 1);
-  return one;
-}
-
 /** 받은 그림을 긴 변 SEND_LONG 이하 JPEG 로 (실패하면 원본 그대로) */
 async function toJpeg(buf: Buffer, type: string): Promise<{ buf: Buffer; type: string; width: number; height: number }> {
   try {

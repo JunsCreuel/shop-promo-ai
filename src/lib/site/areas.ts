@@ -22,9 +22,9 @@ const PUBLIC_EXACT = new Set(["/create"]);
 const TRIAL_EXACT = new Set(["/create/welcome", "/designs", "/me", "/my-shop"]);
 const TRIAL_PREFIX = ["/designs/"];
 /** 관리자만 */
-const STAFF_PREFIX = ["/admin", "/dashboard", "/app", "/create", "/designs/edit", "/dev-"];
+const STAFF_PREFIX = ["/admin", "/dashboard", "/app", "/create", "/designs/edit"];
 
-const under = (path: string, prefix: string) => path === prefix || path.startsWith(prefix.endsWith("-") ? prefix : `${prefix}/`);
+const under = (path: string, prefix: string) => path === prefix || path.startsWith(`${prefix}/`);
 
 export function areaOf(pathname: string): Area {
   const path = pathname.length > 1 ? pathname.replace(/\/+$/, "") : pathname;

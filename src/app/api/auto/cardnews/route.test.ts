@@ -31,10 +31,6 @@ describe("POST /api/auto/cardnews — 일반 회원", () => {
     expect(agent.talkCardNews).not.toHaveBeenCalled();
     expect(limits.rateLimit).not.toHaveBeenCalled();
   });
-
-  it("예전 질문지 방식은 쓸 수 없다", async () => {
-    expect((await post({ action: "understand", text: "니트" })).status).toBe(403);
-  });
 });
 
 describe("사진을 부탁하는 말", () => {

@@ -23,12 +23,6 @@ export const CARDS_OPEN = false;
 /** 블로그 대화를 손님에게 열었는가 (2026-12-04, components/blog/BlogStudio). false = 관리자만, 손님 상품 목록에는 "준비 중" */
 export const BLOG_OPEN = false;
 
-/**
- * 사진 포스터를 손님에게 열었는가 (2026-11-21 실제 음식 사진 누끼 + 메뉴 수별 구도, components/photo-poster).
- * false = 관리자만 /create/photo-poster 주소로 (주문서에 입구 없음). 실제 사이트에서 확인한 뒤 어디에 입구를 둘지·크레딧을 정하고 연다.
- */
-export const PHOTO_POSTER_OPEN = false;
-
 /** 쿠폰을 손님에게 열었는가 (2026-11-22 사용자 결정 1 ① "다음에 열 상품 = 쿠폰"). 닫으면 주문서 카드가 "업데이트 예정", /create/coupon 은 관리자만 */
 export const COUPON_OPEN = false;
 

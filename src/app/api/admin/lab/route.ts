@@ -5,10 +5,8 @@ import { HttpError, handleRouteError, jsonError, readJson } from "@/lib/http";
 import { rateLimit } from "@/lib/security/rateLimit";
 import { isImageConfigured } from "@/lib/auto/imageGen";
 import { LAB_MODELS, labPrompt, runLab, type LabModel } from "@/lib/auto/posterLab";
-import { FULL_ARTS, FULL_ASPECTS, FULL_LOOKS, PHOTO_LOOKS, SCENE_ASPECTS, checkTexts, fullRender, readImageTexts, sceneRender, menuRender, MENU_ASPECTS, type FullArt } from "@/lib/auto/fullRender";
+import { FULL_ARTS, FULL_ASPECTS, FULL_LOOKS, PHOTO_LOOKS, SCENE_ASPECTS, fullRender, readImageTexts, sceneRender, type FullArt } from "@/lib/auto/fullRender";
 import { DRAFT_LAYOUT_IDS, type DraftLayout } from "@/components/admin/fullDraft";
-import { CAFE_STYLES } from "@/lib/auto/menuBoard";
-import { freeMark } from "@/lib/auto/freeMark";
 import { INDUSTRIES, type IndustryId } from "@/components/auto-banner/brief";
 import { situationById } from "@/components/auto-banner/situations";
 import { webEventHint } from "@/components/auto-banner/webEvents";
@@ -88,21 +86,6 @@ const fullSchema = z.object({
     .optional(),
 });
 
-/** mode "menu": 메뉴판 한 장 (2026-11-20 메뉴판 시험, lib/auto/menuBoard.ts) */
-const menuSchema = z.object({
-  mode: z.literal("menu"),
-  kind: z.enum(["food", "cafe"]),
-  shop: z.string().trim().min(1).max(30),
-  title: s(20),
-  signature: s(30),
-  aspect: z.enum(MENU_ASPECTS).default("2:3"),
-  items: z.array(z.object({ cat: s(24), name: z.string().trim().min(1).max(24), desc: s(30), price: z.string().trim().min(1).max(14) })).min(1).max(20),
-  /** 카페 짜임 (2026-11-20 레퍼런스: grid = 대표 메뉴 사진 줄 + 두 단 + 아래 안내 줄) */
-  style: z.enum(CAFE_STYLES).default("list"),
-  signatures: z.array(z.string().trim().max(24)).max(4).default([]),
-  footer: z.array(z.object({ label: s(12), value: s(40) })).max(3).default([]),
-});
-
 /** mode "scene": 장면 사진 한 장 (2026-11-19 로그인 화면 왼쪽 판용, 지시문은 관리자가 적음, 글자 검사 없음) */
 const sceneSchema = z.object({
   mode: z.literal("scene"),
@@ -114,27 +97,6 @@ const sceneSchema = z.object({
   noText: z.boolean().default(false),
 });
 
-/** mode "mark": 이미 있는 그림에 무료 체험 표시만 박아 보기 (2026-11-25, 그림 AI 를 부르지 않음 — 비용 없음) */
-const markSchema = z.object({
-  mode: z.literal("mark"),
-  image: z.string().max(9_000_000).regex(/^data:image\/(?:jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/),
-});
-
-/**
- * mode "check": 그림 없이 읽은 글만으로 글자 검사를 다시 돌려 보기 (2026-11-25 글자 검사 보강, 그림 AI 를 부르지 않음 — 글 AI 한 번).
- * image 를 주면 그 그림의 글을 먼저 읽는다 (P-031 ② 예전 통과 그림으로 거짓 양성 확인 — 그림 읽기 약 10원, 그림 AI 는 안 부름).
- * 실패 기록의 읽은 글(seen)을 넣어 검사가 무엇을 잡고 놓치는지 본다.
- */
-const checkSchema = z.object({
-  mode: z.literal("check"),
-  texts: z.array(z.string().trim().min(1).max(60)).min(1).max(18),
-  seen: z.array(z.string().max(80)).max(60).default([]),
-  image: z.string().max(9_000_000).regex(/^data:image\/(?:jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/).optional(),
-  once: z.array(z.string().trim().max(40)).max(10).default([]),
-  price: s(14),
-  was: s(14),
-});
-
 export const maxDuration = 240;
 
 /** 관리자 시험 하루 횟수 (2026-11-20 사용자 "관리자 시험 기능 횟수를 늘려": 30 → 300, 업종 × 디자인 레퍼런스 그림을 시험 화면에서 만들기 때문. 관리자만, 한 번 약 220원) */
@@ -143,29 +105,10 @@ const LAB_DAILY = 300;
 export async function POST(request: Request) {
   try {
     const user = await requireApiUser("manager");
-    const body = await readJson(request, z.union([markSchema, checkSchema, fullSchema, menuSchema, sceneSchema, bodySchema]));
-    if ("mode" in body && body.mode === "mark") {
-      return NextResponse.json({ ok: true, image: await freeMark(body.image) });
-    }
-    if ("mode" in body && body.mode === "check") {
-      const read = body.image ? await readImageTexts(body.image) : null;
-      if (read && !read.texts) return NextResponse.json({ ok: false, readError: read.error ?? "읽지 못함" }, { status: 502 });
-      const seen = read?.texts ?? body.seen;
-      const c = await checkTexts(body, seen);
-      return NextResponse.json({ ok: true, textOk: c.ok, missing: c.missing, extraNumbers: c.extraNumbers, issues: c.issues, seen });
-    }
+    const body = await readJson(request, z.union([fullSchema, sceneSchema, bodySchema]));
     if (!isImageConfigured()) return jsonError(503, "not_implemented", "사진 기능이 아직 연결되지 않았어요.");
     const limit = await rateLimit(`adminlab:${user.uid}`, LAB_DAILY, 24 * 60 * 60);
     if (!limit.ok) throw new HttpError(429, "quota_exceeded", "오늘 시험 횟수를 다 썼어요.");
-    // mode 가 있는 요청은 전체 렌더뿐 (3D 마무리 시험은 2026-11-18 지움)
-    if ("mode" in body && body.mode === "menu") {
-      try {
-        return NextResponse.json({ ok: true, ...(await menuRender(body)) });
-      } catch (e) {
-        const code = String((e as { status?: unknown }).status ?? (e instanceof Error ? e.message.slice(0, 20) : "api"));
-        throw new HttpError(502, "internal_error", `만들지 못했어요 (원인 코드 ${code})`);
-      }
-    }
     if ("mode" in body && body.mode === "scene") {
       try {
         let image = await sceneRender({ prompt: body.prompt, image: body.image, aspect: body.aspect });
