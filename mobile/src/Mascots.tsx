@@ -101,7 +101,7 @@ export function Mascot({ kind, size, blink, eyes = true }: { kind: MascotKind; s
 }
 
 /** 통통 뛰는 캐릭터: 늘 작게 뛰고, active 가 되면 크게 한 번 뛰며 몸을 흔듦. 누르면 onPress */
-function Hopper({ kind, size, seed, active, still, onPress, label }: { kind: MascotKind; size: number; seed: number; active: boolean; still: boolean; onPress: () => void; label: string }) {
+export function Hopper({ kind, size, seed, active, still, onPress, label }: { kind: MascotKind; size: number; seed: number; active: boolean; still: boolean; onPress: () => void; label: string }) {
   const idle = useRef(new Animated.Value(0)).current;
   const jump = useRef(new Animated.Value(0)).current;
   const blink = useBlink(still, seed);
@@ -138,27 +138,6 @@ function Hopper({ kind, size, seed, active, still, onPress, label }: { kind: Mas
         <Mascot kind={kind} size={size} blink={blink} />
       </Animated.View>
     </Pressable>
-  );
-}
-
-/** 시작 화면 무대: 다섯이 모여 통통 뛰고, 지금 일하는 하나가 크게 뜀 */
-export const CREW: { kind: MascotKind; size: number; x: number; y: number; z: number }[] = [
-  { kind: "poster", size: 96, x: 34, y: 0, z: 1 },
-  { kind: "calendar", size: 88, x: 196, y: 14, z: 1 },
-  { kind: "photo", size: 74, x: 0, y: 112, z: 2 },
-  { kind: "talk", size: 124, x: 98, y: 70, z: 3 },
-  { kind: "badge", size: 64, x: 254, y: 128, z: 2 },
-];
-
-export function Crew({ active, onPick, still, labels }: { active: MascotKind; onPick: (k: MascotKind) => void; still: boolean; labels: Record<MascotKind, string> }) {
-  return (
-    <View style={{ width: 318, height: 204, alignSelf: "center" }}>
-      {CREW.map((m, i) => (
-        <View key={m.kind} style={{ position: "absolute", left: m.x, top: m.y, zIndex: m.z }}>
-          <Hopper kind={m.kind} size={m.size} seed={i + 1} active={active === m.kind} still={still} onPress={() => onPick(m.kind)} label={labels[m.kind]} />
-        </View>
-      ))}
-    </View>
   );
 }
 
