@@ -1,3 +1,4 @@
+import { isLoaded } from "expo-font";
 import { ActivityIndicator, Pressable, StyleSheet, Text, type StyleProp, type ViewStyle } from "react-native";
 import { C, R } from "./theme";
 
@@ -27,7 +28,7 @@ const s = StyleSheet.create({
 /** PROMO 글자 로고: 검은 PROMO + 주황 점 (웹 components/ui/Logo 와 같은 모양) */
 export function Logo({ size = 20 }: { size?: number }) {
   return (
-    <Text accessibilityLabel="PROMO" style={{ fontSize: size, fontFamily: "GmarketSansBold", letterSpacing: -0.3, color: C.ink }}>
+    <Text accessibilityLabel="PROMO" style={[{ fontSize: size, letterSpacing: -0.3, color: C.ink }, isLoaded("GmarketSansBold") ? { fontFamily: "GmarketSansBold" } : { fontWeight: "800" }]}>
       PROMO<Text style={{ color: C.brand500 }}>.</Text>
     </Text>
   );
