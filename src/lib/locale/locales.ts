@@ -20,7 +20,3 @@ export type LocaleInfo = {
 export const LOCALES: Record<Country, LocaleInfo> = {
   KR: { country: "KR", language: "ko", currency: "KRW", timeZone: "Asia/Seoul" },
 };
-
-/** 지금 가게에 넣는 기본값 (한국·한국어 고정) */
-export const DEFAULT_COUNTRY: Country = "KR";
-export const DEFAULT_LANGUAGE: Language = "ko";
