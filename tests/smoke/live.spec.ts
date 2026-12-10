@@ -20,7 +20,7 @@ async function open(page: Page, path: string) {
 }
 
 test.describe("로그인 없이", () => {
-  for (const path of ["/", "/pricing", "/login", "/terms", "/privacy", "/help", "/help/how-to-make"]) {
+  for (const path of ["/", "/pricing", "/brand", "/login", "/terms", "/privacy", "/help", "/help/how-to-make"]) {
     test(`공개 화면 ${path}`, async ({ page }) => {
       await open(page, path);
     });

@@ -19,19 +19,18 @@ import { findArticle, type HelpArticle } from "@/lib/help/faq";
 import { SiteFooter } from "@/components/layout/SiteFooter";
 import { FunnelPing } from "@/components/funnel/FunnelPing";
 import { getGenerated } from "@/lib/stats/generated";
+import { webRegOpen } from "@/lib/clients/app";
+import { upcomingDays } from "@/components/auto-banner/agent/firstOffer";
 
 /**
  * 서비스 소개 화면 ( / ). 2026-11-17 처음 만듦(Trek 밝게) → 2026-11-26 P-012 묶음 4 로 다시 짬:
  * 대표 승인 "홈 6구역" + 대표 결정 "아임웹식 가운데 첫 화면"(원리만, docs/design/ux-review-2026-11-26/imweb.md).
  *
- * 구성 (구역 제목은 한두 줄 · 32/48 · 800, 설명 문장 없음 — 문구는 대표가 고름. 2026-11-27 카피·디자인 기준집 docs/design/copy-standard.md 적용, P-014)
- * 머리줄 SiteHeader (요금제·자주 묻는 질문 화면과 같은 하나)
- * ① 첫 화면: 가운데 큰 제목 → 큰 입력 상자 → 결과물 줄 (휴대폰 한 장씩 넘기기, PC 가운데 크게).
- *    예전 꼬리표 셋(무료 체험 1건 · 글자 검사 · 8,900원부터)은 기준집 4장대로 뺌: 검사 범위는 ④ 제목, 가격은 ⑤ 요금제, 무료 조건은 대표가 문구를 고르면 버튼 곁에
- * ② 전후 한 쌍 (제목 없음 — 기준집: "저렴하게 홍보물을" 삭제, 가게명·예약 마감일·가격이 붙은 시연을 바로): 적은 글 → 포스터 4초 시연 (홈에서 허락한 움직임 하나)
- * ③ 업종 예시 "업종별 홍보물 예시": 업종 탭 → 상황 포스터
- * ④ 정확성 "입력한 가격과 날짜를 / 시안과 대조해요" (글 AI 가 그림 속 글자를 읽어 적은 글과 대조): 적은 숫자 줄마다 체크 + 그 포스터
- * ⑤ 관리 서비스 (2026-12-09 사업 방향: 건당 요금표 대신 관리 서비스 · 상담 신청, lib/site/areas.ts) · ⑥ 자주 묻는 질문 3 + 마지막 ink 면 · 공용 푸터
+ * 구성 (2026-12-10 첫 화면 시안 A: 사장님 첫 화면 + 본사는 머리줄 링크 · 중간 본사 띠 · /brand)
+ * 머리줄 SiteHeader (첫 화면에서는 "본사·브랜드" 링크, 체험 버튼은 메뉴 안)
+ * ① 첫 화면: 큰 제목 → 입구 → 결과물 줄 → 누적 숫자 작게. 입구 = 사이트 가게 등록이 열렸으면 가게 이름 한 칸 + "우리 가게 등록하기", 아니면 만들기 입력창
+ * ② 관리 서비스: 등록 뒤 생기는 일 4단계(누가 하는지) + 해 드리는 일 2 (없는 기능 카드는 뺌) · 만들기 입력창일 때만 전후 시연
+ * ③ 업종 예시 · 이번 달 홍보(견본 가게, 다가오는 날) · ④ 정확성(전화 띠 없는 견본) · 본사 띠 · 자주 묻는 질문 3 · 마지막 ink 면 · 공용 푸터
  * 회색(subtle)은 결과물 무대(②③④)에만. 예전 큰 한 문장(낱말 하나씩 진해짐)·회전목마·기울이기는 장식 움직임이라 뺌.
  * 사장님 후기·사용자 수 같은 숫자는 실제로 모이기 전 넣지 않는다. 글자는 <E k="…"> 로 관리자가 그 자리에서 고친다.
  */
@@ -52,13 +51,31 @@ function countLabel(n: number): string {
 
 const SECTION = "mx-auto max-w-[1120px] px-5 py-16 md:py-24";
 const SECTION_TITLE = "whitespace-pre-line font-display text-2xl font-extrabold leading-tight tracking-tight md:text-3xl";
-/** 첫 화면 질문 3 (만들기 · 무료 체험 · 인쇄). 나머지는 "전체 보기" → /help */
-const HOME_FAQ = ["how-to-make", "free-trial", "print-shop"].map(findArticle).filter((a): a is HelpArticle => Boolean(a));
+/** 첫 화면 질문 3 (어떤 서비스 · 표기 · 휴대폰 저장 — 관리 서비스와 닿는 것). 나머지는 "전체 보기" → /help */
+const HOME_FAQ = ["what-is-promo", "numbers-as-written", "save-on-phone"].map(findArticle).filter((a): a is HelpArticle => Boolean(a));
+
+/** 관리 서비스 진행 — 단계 이름 · 누가 하는지 · 그 단계에서 하는 일 (앱 탭 · 버튼 말) */
+const SERVICE_STEPS = [
+  ["가게 등록", "사장님", "가게 이름 · 업종 · 지역 · 사진"],
+  ["대화", "사장님 · PROMO 매니저", "홍보물 부탁 · 가게 정보 변경"],
+  ["시안 확인", "PROMO 담당자 → 사장님", "좋아요 · 고쳐 주세요"],
+  ["받은 홍보물", "사장님", "사진첩에 저장"],
+] as const;
+/** 이번 달 홍보 견본 가게 (지어낸 이름 — 사장님 앱 견본과 같은 가게) */
+const PLAN_SHOP = { name: "느린 오후", industry: "cafe", label: "카페·디저트·베이커리" };
+const kstDay = (now: Date) => {
+  const k = new Date(now.getTime() + 9 * 3600_000);
+  return `${k.getUTCMonth() + 1}월 ${k.getUTCDate()}일`;
+};
 
 export default async function Home({ searchParams }: PageProps<"/">) {
   const [content, user, { home }, generated] = await Promise.all([getSiteContent(), getSessionUser(), searchParams, getGenerated()]);
   // 로그인했으면 첫 화면 대신 작업 화면으로 (관리자는 ?home=1 로 첫 화면 글자를 고치러 들어온다)
   if (user && home !== "1") redirect("/create");
+  const now = new Date();
+  // 사이트 가게 등록이 열렸으면(방침 공고 뒤 · 관리자는 미리) 첫 칸이 가게 등록 입구, 아니면 지금 만들기 입력창
+  const regOpen = webRegOpen(now, user?.role);
+  const plan = upcomingDays(PLAN_SHOP.industry, now).filter((d) => d.what).slice(0, 3);
   return (
     <SiteTextProvider texts={content.texts} lists={content.lists} admin={user?.role === "manager"}>
       <div className="bg-white text-ink">
@@ -67,33 +84,85 @@ export default async function Home({ searchParams }: PageProps<"/">) {
         <SiteHeader signedIn={Boolean(user)} admin={user?.role === "manager"} onHome />
 
         <main>
-          {/* ① 첫 화면 (아임웹식 가운데, 2026-11-26 대표): 큰 제목 → 큰 입력 상자 → 아래 결과물 줄 (HeroScene) */}
-          <HeroScene>
-            <h1 className="font-display text-3xl font-extrabold leading-tight tracking-tight md:text-4xl">
-              <span className="block">
-                <E k="home2.hero.line1" def="적은 그대로," />
-              </span>
-              <span className="block text-brand-500">
-                <E k="home2.hero.line2" def="걸 수 있게." />
-              </span>
-            </h1>
-            <HeroInput tone="light" className="mx-auto mt-10" />
-            {/* 누적 생성 횟수 (2026-12-02 대표 "누적 생성횟수 사이트 첫면에 크게, 테스트로 생성한 것도 합치자") — 실제로 만든 그림 장수만, 읽기 실패면 숨김 */}
-            {generated && generated.total > 0 && (
-              // 필모라 첫 화면처럼 큰 숫자 + "+" 위, 짧은 이름 아래 (대표 "저 사이트처럼 누적 얼마 이렇게")
-              <p className="mt-10">
-                <span className="block font-display text-4xl font-extrabold tabular-nums tracking-tight text-ink md:text-5xl">{countLabel(generated.total)}</span>
-                <span className="mt-1 block text-sm font-semibold text-muted">
-                  <E k="home2.hero.countName" def="누적 생성" />
-                </span>
-              </p>
+          {/* ① 첫 화면 (아임웹식 가운데, 2026-11-26 대표): 큰 제목 → 입구 → 아래 결과물 줄 (HeroScene) → 누적 숫자 작게 */}
+          <HeroScene
+            after={
+              generated &&
+              generated.total > 0 && (
+                <p className="text-sm font-semibold text-muted tabular-nums">
+                  <E k="home2.hero.countName" def="누적 생성" /> {countLabel(generated.total)}장 · {kstDay(now)} 기준
+                </p>
+              )
+            }
+          >
+            {regOpen ? (
+              <>
+                <h1 className="font-display text-3xl font-extrabold leading-tight tracking-tight md:text-4xl">
+                  <span className="block">
+                    <E k="home4.hero.line1" def="우리 가게" />
+                  </span>
+                  <span className="block text-brand-500">
+                    <E k="home4.hero.line2" def="홍보 담당" />
+                  </span>
+                </h1>
+                {/* 가게 이름 한 칸 → 가게 등록 (로그인은 이때) */}
+                <form action="/my-shop" className="mx-auto mt-10 flex max-w-[480px] flex-col gap-3 text-left">
+                  <label htmlFor="hero-shop" className="text-sm font-semibold text-ink">
+                    가게 이름
+                  </label>
+                  <input id="hero-shop" name="name" maxLength={40} placeholder="예: 느린 오후" className="h-12 rounded-btn border border-line bg-white px-4 text-base text-ink placeholder:text-faint focus:border-ink focus:outline-none" />
+                  <button type="submit" className="press h-12 rounded-btn bg-brand-700 text-base font-semibold text-white hover:bg-brand-800">
+                    <E k="home4.hero.button" def="우리 가게 등록하기" />
+                  </button>
+                  <Link href="/create" className="mx-auto inline-flex h-11 items-center text-sm font-semibold text-muted hover:text-ink">
+                    무료로 만들어 보기 ›
+                  </Link>
+                </form>
+              </>
+            ) : (
+              <>
+                <h1 className="font-display text-3xl font-extrabold leading-tight tracking-tight md:text-4xl">
+                  <span className="block">
+                    <E k="home2.hero.line1" def="적은 그대로," />
+                  </span>
+                  <span className="block text-brand-500">
+                    <E k="home2.hero.line2" def="걸 수 있게." />
+                  </span>
+                </h1>
+                <HeroInput tone="light" className="mx-auto mt-10" />
+              </>
             )}
           </HeroScene>
 
-          {/* ② 전후 한 쌍: 적은 글 → 포스터 (홈에서 허락한 움직임 하나, 4초 되풀이). 제목 없이 시연부터 (기준집 3장, 2026-11-27) */}
-          <section className={SECTION} aria-label="적은 글로 만든 포스터">
-            <BeforeAfter />
+          {/* ② 관리 서비스 — 등록 뒤 생기는 일을 단계로 (누가 하는지) + 해 드리는 일 2 (없는 기능 카드는 뺌) */}
+          <section id="service" className={`${SECTION} scroll-mt-20`}>
+            <h2 className={SECTION_TITLE}>
+              <E k="service.title" def="PROMO 관리 서비스" />
+            </h2>
+            <ol className="mt-8 grid gap-3 md:mt-12 md:grid-cols-4">
+              {SERVICE_STEPS.map(([name, who, what], i) => (
+                <li key={name} className="rounded-card border border-line-soft p-5">
+                  <p className="flex items-center gap-2">
+                    <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-ink text-sm font-bold text-white">{i + 1}</span>
+                    <span className="text-lg font-bold">{name}</span>
+                  </p>
+                  <p className="mt-2 text-sm text-muted">{who}</p>
+                  <p className="mt-1 text-base text-body">{what}</p>
+                </li>
+              ))}
+            </ol>
+            <ServiceWork className="mt-3" limit={2} />
+            <ButtonLink href="/pricing#consult" variant="secondary" className="mt-8">
+              <E k="service.button" def="상담 신청" />
+            </ButtonLink>
           </section>
+
+          {/* 등록 입구일 때는 시연할 글이 없어 전후 시연을 뺀다 — 만들기 입력창일 때만 (적은 글 → 포스터, 4초 되풀이) */}
+          {!regOpen && (
+            <section className={SECTION} aria-label="적은 글로 만든 포스터">
+              <BeforeAfter />
+            </section>
+          )}
 
           {/* ③ 업종 예시: 업종 탭 → 상황 포스터 (휴대폰 한 장씩 넘기기, PC 3칸) */}
           <section className={SECTION}>
@@ -104,6 +173,30 @@ export default async function Home({ searchParams }: PageProps<"/">) {
             <SituationGallery />
           </section>
 
+          {/* 이번 달 홍보 — 관리 서비스가 한 가게에 매달 제안하는 것 (견본 가게, 날짜 · 홍보는 firstOffer.ts SEASONS 의 다가오는 날 그대로) */}
+          {plan.length > 0 && (
+            <section className={SECTION}>
+              <h2 className={SECTION_TITLE}>
+                <E k="home4.plan.title" def="이번 달 홍보" />
+              </h2>
+              <div className="mt-8 max-w-[560px] rounded-card border border-line-soft md:mt-12">
+                <p className="border-b border-line-soft px-5 py-4 text-sm font-semibold text-muted">
+                  {PLAN_SHOP.name} · {PLAN_SHOP.label}
+                </p>
+                <ul className="divide-y divide-line-soft">
+                  {plan.map((d) => (
+                    <li key={`${d.month}-${d.day}-${d.name}`} className="px-5 py-4">
+                      <p className="text-sm text-muted tabular-nums">
+                        {d.month}월 {d.day}일 · 포스터
+                      </p>
+                      <p className="mt-1 text-base font-semibold text-ink">{d.what}</p>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            </section>
+          )}
+
           {/* ④ 정확성: 적은 숫자·날짜·전화번호가 그대로 (글자 검사를 통과한 그림만 드림) */}
           <section className={SECTION}>
             <h2 className={SECTION_TITLE}>
@@ -113,15 +206,16 @@ export default async function Home({ searchParams }: PageProps<"/">) {
             <TextCheck className="mt-8 md:mt-12" />
           </section>
 
-          {/* ⑤ 관리 서비스 + 상담 신청 (예전 요금제 표 자리) */}
-          <section id="service" className={`${SECTION} scroll-mt-20`}>
-            <h2 className={SECTION_TITLE}>
-              <E k="service.title" def="PROMO 관리 서비스" />
-            </h2>
-            <ServiceWork className="mt-8 md:mt-12" />
-            <ButtonLink href="/pricing#consult" className="mt-8">
-              <E k="service.button" def="상담 신청" />
-            </ButtonLink>
+          {/* 본사 띠 — 본사 길은 머리줄 링크와 여기 두 곳 (주황은 첫 칸 하나라 보조 버튼) */}
+          <section className="mx-auto max-w-[1120px] px-5">
+            <div className="flex flex-col items-start gap-5 rounded-panel border border-line-soft p-6 md:flex-row md:items-center md:justify-between md:p-8">
+              <h2 className="text-xl font-bold md:text-2xl">
+                <E k="home4.hq.title" def="프랜차이즈 본사용 관리 서비스" />
+              </h2>
+              <ButtonLink href="/brand" variant="secondary">
+                <E k="home4.hq.button" def="본사·브랜드 문의" />
+              </ButtonLink>
+            </div>
           </section>
 
           {/* ⑥ 자주 묻는 질문 3 (크몽 고객센터 형식, 답변은 /help/질문) + 마지막 ink 면 */}
@@ -155,10 +249,11 @@ export default async function Home({ searchParams }: PageProps<"/">) {
           <section className="mx-auto max-w-[1120px] px-5 pb-16 md:pb-24">
             <div className="flex flex-col items-start gap-8 rounded-panel bg-ink p-8 text-white md:flex-row md:items-center md:justify-between md:p-12">
               <h2 className="font-display text-xl font-bold leading-snug md:text-2xl">
-                <E k="cta.title" def={"가격이 바뀐 날,\n홍보물도 그날 바꾸세요"} />
+                <E k="cta.title2" def={"우리 가게\n홍보 담당"} />
               </h2>
-              <Link href="/create" className="press inline-flex h-12 shrink-0 items-center rounded-btn bg-brand-700 px-6 text-base font-semibold text-white hover:bg-brand-800 active:bg-brand-900">
-                <E k="cta.button" def="무료로 만들어 보기" />
+              {/* 버튼 = 첫 칸 주 버튼과 같은 길 */}
+              <Link href={regOpen ? "/my-shop" : "/create"} className="press inline-flex h-12 shrink-0 items-center rounded-btn bg-brand-700 px-6 text-base font-semibold text-white hover:bg-brand-800 active:bg-brand-900">
+                {regOpen ? <E k="home4.hero.button" def="우리 가게 등록하기" /> : <E k="cta.button" def="무료로 만들어 보기" />}
               </Link>
             </div>
           </section>

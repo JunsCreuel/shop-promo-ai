@@ -14,6 +14,7 @@ const TEXT_LINK = "inline-flex h-11 items-center whitespace-nowrap rounded-btn p
  * 버튼은 보조 모양: 주황 주 버튼은 화면 안 하나(홈 입력창 · 요금제 아래)만.
  * signedIn 을 안 주면 세션 쿠키가 있는지만 본다 (네트워크 없음 — 이름표만 바뀌고, 누르면 가는 곳에서 로그인을 다시 확인).
  * onHome: 첫 화면에서는 요금제·질문이 같은 화면 안 구역(#plans · #faq).
+ * 본사 길 = "본사·브랜드" 글자 링크 → /brand. 첫 화면에서는 휴대폰에도 보이고 체험 버튼은 메뉴 안으로 (첫 화면 입력 칸과 같은 길이 둘이 되지 않게).
  */
 export async function SiteHeader({ signedIn, admin = false, onHome = false }: { signedIn?: boolean; admin?: boolean; onHome?: boolean }) {
   const on = signedIn ?? (await cookies()).has(SESSION_COOKIE_NAME);
@@ -24,7 +25,17 @@ export async function SiteHeader({ signedIn, admin = false, onHome = false }: { 
           <Logo />
         </Link>
         <div className="flex items-center gap-1">
+          {onHome && (
+            <Link href="/brand" className={TEXT_LINK}>
+              본사·브랜드
+            </Link>
+          )}
           <nav className="hidden items-center md:flex">
+            {!onHome && (
+              <Link href="/brand" className={TEXT_LINK}>
+                본사·브랜드
+              </Link>
+            )}
             <Link href="/pricing" className={TEXT_LINK}>
               관리 서비스
             </Link>
@@ -37,9 +48,11 @@ export async function SiteHeader({ signedIn, admin = false, onHome = false }: { 
               </Link>
             )}
           </nav>
-          <Link href="/create" className={`${buttonClasses({ variant: "secondary", size: "sm" })} ml-1 whitespace-nowrap`}>
-            {on ? "홍보물 만들기" : "무료로 만들어 보기"}
-          </Link>
+          {!onHome && (
+            <Link href="/create" className={`${buttonClasses({ variant: "secondary", size: "sm" })} ml-1 whitespace-nowrap`}>
+              {on ? "홍보물 만들기" : "무료로 만들어 보기"}
+            </Link>
+          )}
           <MobileMenu signedIn={on} admin={admin} onHome={onHome} />
         </div>
       </div>

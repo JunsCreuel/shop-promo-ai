@@ -5,9 +5,12 @@ import type { Lead } from "@/lib/leads/store";
 
 const day = (ms: number) => new Date(ms).toLocaleDateString("ko-KR", { timeZone: "Asia/Seoul", month: "long", day: "numeric" });
 
-/** 상담 신청 목록. 상담 완료 · 지우기 (지우기는 확인 뒤) */
+/** 아직 상담하지 않은 본사 건을 맨 위로 (나머지 차례는 그대로) */
+const brandFirst = (xs: Lead[]) => [...xs].sort((a, b) => Number(b.kind === "brand" && !b.doneAt) - Number(a.kind === "brand" && !a.doneAt));
+
+/** 상담 신청 목록. 상담 완료 · 지우기 (지우기는 확인 뒤). 갈래 = 가게 하나 / 본사 */
 export function LeadsTable({ rows: initial }: { rows: Lead[] }) {
-  const [rows, setRows] = useState(initial);
+  const [rows, setRows] = useState(() => brandFirst(initial));
   const [busy, setBusy] = useState<string | null>(null);
 
   async function call(method: "PATCH" | "DELETE", body: object): Promise<boolean> {
@@ -34,12 +37,13 @@ export function LeadsTable({ rows: initial }: { rows: Lead[] }) {
         <li key={r.id} className={`rounded-card border border-line-soft p-4 ${r.doneAt ? "opacity-60" : ""}`}>
           <div className="flex flex-wrap items-baseline justify-between gap-2">
             <p className="text-lg font-bold">
-              {r.shop} <span className="text-sm font-normal text-muted">{r.industry} · {r.area}</span>
+              {r.kind === "brand" && <span className="mr-2 rounded-btn border border-line px-2 py-0.5 align-middle text-xs font-semibold text-body">본사</span>}
+              {r.shop} <span className="text-sm font-normal text-muted">{[r.industry, r.area].filter(Boolean).join(" · ")}</span>
             </p>
             <span className="text-sm text-muted">{day(r.createdAt)}</span>
           </div>
           <p className="mt-1 text-base">
-            {r.name} · <a href={`tel:${r.phone.replace(/[^\d]/g, "")}`} className="underline">{r.phone}</a>
+            {r.name && `${r.name} · `}<a href={`tel:${r.phone.replace(/[^\d]/g, "")}`} className="underline">{r.phone}</a>
           </p>
           {r.note && <p className="mt-2 whitespace-pre-line text-sm text-body">{r.note}</p>}
           <div className="mt-3 flex gap-2">

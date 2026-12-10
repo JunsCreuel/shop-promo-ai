@@ -7,12 +7,14 @@ import { LogoutButton } from "@/components/auth/LogoutButton";
 // 요금제·질문은 첫 화면이면 같은 화면 안 구역, 다른 화면(요금제·자주 묻는 질문)이면 그 화면으로 (P-012 머리줄 하나)
 const PLANS = (onHome: boolean) => ({ href: "/pricing", label: "관리 서비스" });
 const FAQ = (onHome: boolean) => ({ href: onHome ? "#faq" : "/help", label: "자주 묻는 질문" });
-const GUEST = (onHome: boolean) => [{ href: "/create", label: "홍보물 만들기" }, PLANS(onHome), FAQ(onHome), { href: "/login", label: "로그인" }];
+const BRAND = { href: "/brand", label: "본사·브랜드" };
+const GUEST = (onHome: boolean) => [{ href: "/create", label: "홍보물 만들기" }, PLANS(onHome), BRAND, FAQ(onHome), { href: "/login", label: "로그인" }];
 const SIGNED_IN = (onHome: boolean) => [
   { href: "/create", label: "홍보물 만들기" },
   { href: "/designs", label: "내 디자인" },
   { href: "/me", label: "마이페이지" },
   PLANS(onHome),
+  BRAND,
   FAQ(onHome),
 ];
 const ADMIN = [{ href: "/admin/stats", label: "관리자 화면" }];

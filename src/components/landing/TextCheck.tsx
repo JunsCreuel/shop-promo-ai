@@ -3,11 +3,11 @@ import { PrintObject } from "./story/PrintObject";
 /**
  * 첫 화면 ④ 정확성 (2026-11-26 P-012 묶음 4, 구역 제목 2026-11-27 기준집 "입력한 가격과 날짜를 시안과 대조해요"):
  * 사장님이 적은 숫자 · 날짜 · 전화번호가 포스터에 그대로 들어간 것을 줄마다 체크로. 설명 문장은 넣지 않는다.
- * 예시는 지금 엔진으로 그린 가짜 가게 그림(public/create/looks/fitness/infopanel.webp)이고, 줄은 그 그림 속 글 그대로.
+ * 예시는 지금 엔진으로 그린 가짜 가게 그림(public/create/looks/fitness/bodycrop.webp — 아래 전화 띠 없는 견본)이고, 줄은 그 그림 속 글 그대로.
  */
 
-const ROWS = ["단단 피트니스", "1월 2일 ~ 1월 31일", "회원권 3개월 159,000원", "회원권 6개월 279,000원", "회원권 12개월 499,000원", "02-000-0000"];
-const POSTER = { src: "/create/looks/fitness/infopanel.webp", w: 504, h: 672, alt: "단단 피트니스 새해 회원권 안내 포스터, 3개월 159,000원 · 6개월 279,000원 · 12개월 499,000원" };
+const ROWS = ["스피닝 클래스", "화·목 저녁 8시", "한 달 8회", "99,000원"];
+const POSTER = { src: "/create/looks/fitness/bodycrop.webp", w: 504, h: 672, alt: "단단 피트니스 신규 수업 개설 포스터, 스피닝 클래스 화·목 저녁 8시 한 달 8회 99,000원" };
 
 export function TextCheck({ className = "" }: { className?: string }) {
   return (

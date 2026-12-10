@@ -2,6 +2,9 @@
  * 관리 서비스 상담 신청 (공개 사이트 신청서). 순수 값 — 화면 · 서버 · 개인정보처리방침이 같이 쓴다.
  * 신청서는 개인정보처리방침에 항목을 더해 공고한 뒤 LEAD_FROM 부터 받는다 (그 전에는 "준비 중").
  */
+/** 상담 갈래: 가게 하나 / 여러 매장 · 본사 */
+export type LeadKind = "shop" | "brand";
+
 export const LEAD_ANNOUNCED = "2026-12-08";
 export const LEAD_FROM = "2026-12-09";
 

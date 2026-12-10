@@ -9,19 +9,23 @@ import { addLead, deleteLead, setLeadDone } from "@/lib/leads/store";
 
 /**
  * POST /api/leads — 관리 서비스 상담 신청 (로그인 없이). LEAD_FROM 전에는 관리자만 (방침 시행 전).
- * 같은 연결 하루 5번 · 전체 하루 200번. 동의(agree: true)가 없으면 받지 않는다.
+ * 갈래(kind) = 가게 하나 / 여러 매장 · 본사. 같은 연결 하루 5번 · 전체 하루 200번. 동의(agree: true)가 없으면 받지 않는다.
  * PATCH { id, done } · DELETE { id } — 관리자만 (상담 완료 표시 · 지우기).
  */
 const text = (max: number) => z.string().trim().max(max);
-const postSchema = z.object({
-  name: text(30).min(1),
-  phone: text(20).regex(/^[\d\s-]{9,20}$/),
-  shop: text(40).min(1),
-  industry: text(20).min(1),
-  area: text(40).min(1),
-  note: text(400).default(""),
-  agree: z.literal(true),
-});
+// 갈래마다 필수 칸이 다르다: 가게 = 지역, 본사 = 담당자 성함 (LeadForm 과 같게)
+const postSchema = z
+  .object({
+    kind: z.enum(["shop", "brand"]).default("shop"),
+    name: text(30).default(""),
+    phone: text(20).regex(/^[\d\s-]{9,20}$/),
+    shop: text(40).min(1),
+    industry: text(20).min(1),
+    area: text(40).default(""),
+    note: text(400).default(""),
+    agree: z.literal(true),
+  })
+  .refine((b) => (b.kind === "brand" ? b.name.length > 0 : b.area.length > 0), { message: "빠진 칸이 있어요." });
 const DAY = 24 * 60 * 60;
 
 export async function POST(request: Request) {

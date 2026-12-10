@@ -14,7 +14,8 @@ import { OUT } from "./outputs";
 const CARDS = [OUT.foodSticker, OUT.cafeCover, OUT.fitnessList];
 const PC_PLACE = ["md:order-2 md:w-[340px]", "md:order-1 md:w-[260px]", "md:order-3 md:w-[260px]"];
 
-export function HeroScene({ children }: { children: ReactNode }) {
+/** after = 결과물 줄 아래 작은 줄 (누적 생성 숫자 — 첫 화면 가운데는 포스터가 차지) */
+export function HeroScene({ children, after }: { children: ReactNode; after?: ReactNode }) {
   return (
     <section className="pt-12 md:pb-24 md:pt-20">
       <div className="mx-auto max-w-[1120px] px-5 text-center">{children}</div>
@@ -29,6 +30,7 @@ export function HeroScene({ children }: { children: ReactNode }) {
           </li>
         ))}
       </ul>
+      {after && <div className="mx-auto -mt-10 max-w-[1120px] px-5 text-center md:mt-8">{after}</div>}
     </section>
   );
 }

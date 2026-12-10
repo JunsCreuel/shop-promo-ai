@@ -8,11 +8,12 @@ import { CLIENT_MAX, cleanClient } from "@/lib/clients/clients";
 import { webRegOpen } from "@/lib/clients/app";
 import { listAssets } from "@/lib/clients/assets";
 import { shopSteps } from "@/lib/clients/shopSteps";
-import { clientOfOwner, patchWebShop, registerWebShop } from "@/lib/clients/store";
+import { clientDesigns, clientOfOwner, patchWebShop, registerWebShop } from "@/lib/clients/store";
+import { db } from "@/lib/firebase/admin";
 
 /**
  * 내 가게 (사이트 가게 등록 — 가게 정보 · 사진 먼저, 그 뒤 관리 서비스 안내 · 상담).
- * GET = 내 가게 + 완성도 · POST { name, industry, area, agree } = 등록 · PATCH { menu?, phone?, colors? } = 칸 채우기.
+ * GET = 내 가게 + 완성도 + made (등록 뒤 만든 홍보물이 있는지 — 진행 단계 ① 첫 시안) · POST { name, industry, area, agree } = 등록 · PATCH { menu?, phone?, colors? } = 칸 채우기.
  * 개인정보처리방침 공고 전(WEB_REG_FROM 빈 값)에는 관리자만.
  */
 const DAY = 24 * 60 * 60;
@@ -29,11 +30,18 @@ export async function GET() {
     const user = await caller();
     const shop = await clientOfOwner(user.uid);
     if (!shop) return NextResponse.json({ ok: true, shop: null });
-    const assets = await listAssets(shop.id);
-    return NextResponse.json({ ok: true, shop: { id: shop.id, name: shop.name, industry: shop.industry, area: shop.area, menu: shop.menu, phone: shop.phone, colors: shop.colors }, assets, steps: shopSteps(shop, assets) }, { headers: { "cache-control": "no-store" } });
+    const [assets, made] = await Promise.all([listAssets(shop.id), madeSince(user.uid, shop.id, shop.createdAt)]);
+    return NextResponse.json({ ok: true, made, shop: { id: shop.id, name: shop.name, industry: shop.industry, area: shop.area, menu: shop.menu, phone: shop.phone, colors: shop.colors }, assets, steps: shopSteps(shop, assets) }, { headers: { "cache-control": "no-store" } });
   } catch (err) {
     return handleRouteError(err);
   }
+}
+
+/** 이 가게로 묶인 홍보물이 있거나, 등록한 뒤 이 계정으로 만든 홍보물이 있으면 첫 시안을 마친 것 (읽기만) */
+async function madeSince(uid: string, shopId: string, since: string): Promise<boolean> {
+  if ((await clientDesigns(shopId)).length > 0) return true;
+  const snap = await db.collection("designs").where("uid", "==", uid).select("createdAt").limit(300).get();
+  return snap.docs.some((d) => String(d.get("createdAt") ?? "") >= since);
 }
 
 export async function POST(request: Request) {

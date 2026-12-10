@@ -15,8 +15,8 @@ export const dynamic = "force-dynamic";
 const STEPS = ["상담", "가게 정보 · 사진 등록", "매달 홍보 제안 · 승인"] as const;
 
 /** 관리 서비스 안내 + 상담 신청 ( /pricing ). 건당 · 구독 요금표(PlanTable)는 쓰지 않음 */
-export default async function PricingPage() {
-  const user = await getSessionUser().catch(() => null);
+export default async function PricingPage({ searchParams }: PageProps<"/pricing">) {
+  const [user, { kind }] = await Promise.all([getSessionUser().catch(() => null), searchParams]);
   return (
     <div className="min-h-screen bg-white text-ink">
       <FunnelPing step="pricing" />
@@ -41,9 +41,9 @@ export default async function PricingPage() {
           </ol>
         </section>
 
-        <section id="consult" className="space-y-4">
-          <h2 className="text-xl font-bold">상담 신청</h2>
-          <LeadForm open={leadOpen(new Date(), user?.role)} from={koDate(LEAD_FROM)} />
+        {/* 상담 신청서 — 제목이 곧 첫 질문 ("어떤 상담을 원하시나요?"), ?kind=brand 면 본사 갈래로 연다 */}
+        <section id="consult" className="scroll-mt-20">
+          <LeadForm open={leadOpen(new Date(), user?.role)} from={koDate(LEAD_FROM)} kind={kind === "brand" ? "brand" : "shop"} />
         </section>
 
         <div className="border-t border-line-soft pt-8">
