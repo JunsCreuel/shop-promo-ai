@@ -3,11 +3,9 @@ import { expect, test, type Page } from "@playwright/test";
 /**
  * 배포 후 사이트 점검 (회귀 테스트). 기능을 추가할 때마다 예전 화면이 깨지지 않았는지 자동으로 본다.
  * - 로그인 없이: 공개 화면이 열리는지, 로그인 화면으로 보내는지, API 가 "로그인 필요"로 막는지 (서버 오류 500 이 아니라)
- * - 시험 계정으로(SMOKE_TEST_KEY 가 있을 때만): 작업 화면·내 디자인·관리 서비스가 오류 없이 열리는지, 관리자 도구 화면은 만들기로 돌아가는지
  * AI 는 부르지 않는다. 새 화면을 만들면 아래 목록에 한 줄씩 더한다.
  */
 
-const KEY = process.env.SMOKE_TEST_KEY ?? "";
 const ERROR_TEXT = /This page couldn.t load|Application error|Internal Server Error|server-side exception/i;
 
 async function open(page: Page, path: string) {
@@ -106,74 +104,5 @@ test.describe("로그인 없이", () => {
     expect(res.status()).toBe(200);
     expect(res.headers()["x-frame-options"] ?? "").not.toBe("DENY");
     expect(await res.text()).toContain("handler.js");
-  });
-
-  test("시험 로그인은 키가 틀리면 404", async ({ request }) => {
-    const res = await request.post("/api/test/login", { headers: { "x-smoke-key": "wrong-key-wrong-key-wrong-key" } });
-    expect(res.status()).toBe(404);
-  });
-});
-
-test.describe("시험 계정으로", () => {
-  test.skip(!KEY, "SMOKE_TEST_KEY 가 없어서 로그인 점검은 건너뜀");
-
-  test.beforeEach(async ({ page }) => {
-    const res = await page.request.post("/api/test/login", { headers: { "x-smoke-key": KEY } });
-    const body = await res.json().catch(() => ({}));
-    expect(res.status(), `시험 로그인 실패: ${JSON.stringify(body)}`).toBe(200);
-  });
-
-  // P-019 대화형 만들기 (2026-11-28): 무엇을 알릴까요 → 업종 → 홍보 → 가게 이름 → 확인. 보낸 답은 말풍선, 누르면 그 차례로 (만들기는 누르지 않음 — 그림 비용)
-  test("홍보물 만들기 화면 (대화)", async ({ page }) => {
-    await open(page, "/create");
-    await expect(page).toHaveURL(/\/create(\?|$)/);
-    await expect(page.getByRole("heading", { name: "무엇을 알릴까요?" })).toBeVisible();
-    await page.getByLabel("알릴 내용").fill("점검 문구 평일 점심 정식 7,000원");
-    await page.getByRole("button", { name: "보내기" }).click();
-    await expect(page.getByRole("button", { name: /점검 문구 .* 바꾸기/ })).toBeVisible();
-    await expect(page.getByRole("heading", { name: /제작을 원하시나요|원하시나요|가게 이름은|이 내용으로 제작할까요/ })).toBeVisible();
-    await expect(page.getByRole("button", { name: /^상품 / })).toBeVisible();
-    // P-019 ② · P-020 A: 넓은 화면(1280 이상)은 입력한 뒤 오른쪽에 디자인 예시 패널
-    if ((page.viewportSize()?.width ?? 0) >= 1280) await expect(page.getByRole("region", { name: "디자인 예시" })).toBeVisible();
-  });
-
-  test("내 디자인", async ({ page }) => {
-    await open(page, "/designs");
-    await expect(page.getByRole("heading", { name: "내 디자인" })).toBeVisible();
-  });
-
-  test("마이페이지", async ({ page }) => {
-    await open(page, "/me");
-    await expect(page.getByRole("heading", { name: "마이페이지" })).toBeVisible();
-    await expect(page.getByRole("button", { name: /로그아웃/ })).toBeVisible();
-  });
-
-  // 사이트는 손님에게 무료 체험만 (src/lib/site/areas.ts): 관리자 도구 화면은 손님 계정이면 만들기 첫 화면으로
-  for (const path of ["/create/cards", "/create/blog", "/create/menu", "/create/coupon", "/app", "/dashboard"]) {
-    test(`관리자 도구 ${path} → 손님은 만들기로`, async ({ page }) => {
-      await open(page, path);
-      await expect(page).toHaveURL(/\/create(\?|$)/);
-    });
-  }
-
-  test("관리 서비스(상담 신청)·첫 화면(로고)", async ({ page }) => {
-    await open(page, "/pricing");
-    await expect(page.getByRole("heading", { name: "상담 신청" })).toBeVisible();
-    await open(page, "/?home=1");
-  });
-
-  test("가입 후 질문은 이미 답한 계정이면 작업 화면으로", async ({ page }) => {
-    await open(page, "/create/welcome");
-    await expect(page).toHaveURL(/\/create(\?|$)/);
-  });
-
-  test("내 디자인 목록 API", async ({ page }) => {
-    const res = await page.request.get("/api/designs");
-    expect(res.status()).toBe(200);
-  });
-
-  test("관리자 화면은 원장님 계정에 막힘", async ({ page }) => {
-    const res = await page.request.post("/api/admin/members/someone123", { data: { plan: "pro" } });
-    expect(res.status()).toBe(403);
   });
 });

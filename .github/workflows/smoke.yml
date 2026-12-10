@@ -3,7 +3,6 @@
 # 매일 아침 9시(한국)에도 한 번, Actions 화면에서 손으로도 돌릴 수 있다. AI 는 부르지 않는다 (비용 없음).
 # 필요한 GitHub 설정 (Settings → Secrets and variables → Actions):
 #   SMOKE_URL       = 배포 사이트 주소 (Secrets)
-#   SMOKE_TEST_KEY  = 시험 로그인 키 (Secrets, Firebase 콘솔의 SMOKE_TEST_KEY 와 같은 값. 출시 전 삭제)
 name: Smoke
 
 # 2026-11-20 Actions 무료 시간 90% 사용 알림: 배포마다 빌드를 11분 기다리던 것을 끔 → 매일 아침 9시 + 손으로만
@@ -22,7 +21,6 @@ jobs:
     timeout-minutes: 30
     env:
       SMOKE_URL: ${{ secrets.SMOKE_URL }}
-      SMOKE_TEST_KEY: ${{ secrets.SMOKE_TEST_KEY }}
     steps:
       - uses: actions/checkout@v4
       - name: 사이트 주소 확인
