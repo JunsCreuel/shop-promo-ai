@@ -1,5 +1,4 @@
 import { describe, expect, it } from "vitest";
-import { extractorFor } from "./extract";
 import { discountPercent, formatDateTime, formatDuration, regionOf, formatPeriod, formatPhone, formatPrice, isIsoDate, parsePhone, parsePrice, priceInputValue, todayIn } from "./format";
 
 describe("한국 형식 함수", () => {
@@ -56,12 +55,6 @@ describe("한국 형식 함수", () => {
   it("지역·소요 시간 (2.1)", () => {
     expect([regionOf("부산광역시 남구 용호로 100"), regionOf("서울 마포구 망원로 12"), regionOf("경상남도 창원시 성산구"), regionOf("전북특별자치도 전주시"), regionOf("")]).toEqual(["부산 남구", "서울 마포구", "경남 창원시", "전북 전주시", null]);
     expect(formatDuration(60)).toBe("60분");
-  });
-
-  it("문구에서 소요 시간·횟수를 숫자로 뽑는다 (2.1)", () => {
-    const ex = extractorFor("KR");
-    expect(ex.durations("60분 관리 · 1시간 30분 코스 · 1시간 · 3분의 1")).toEqual([90, 60, 60]);
-    expect(ex.counts("1인 1회 · 4가지 · 3단계 · 2번 · 12번지 · 3번길")).toEqual([1, 4, 3, 2]);
   });
 });
 

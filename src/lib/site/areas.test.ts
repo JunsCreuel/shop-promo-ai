@@ -27,7 +27,7 @@ describe("사이트 화면 나누기", () => {
     for (const p of ["/create/welcome", "/designs", "/designs/x", "/designs/x/edit", "/me"]) expect(areaOf(p), p).toBe("trial");
   });
   it("나머지 만들기 · 가게 관리 · 웹 사장님 앱은 관리자만", () => {
-    for (const p of ["/create/cards", "/create/blog", "/create/menu", "/create/coupon", "/create/photo-poster", "/create/event", "/admin", "/admin/clients/x", "/dashboard/shop", "/banner", "/app", "/app/join/x", "/designs/edit", "/dev-poster"]) expect(areaOf(p), p).toBe("staff");
+    for (const p of ["/create/cards", "/create/blog", "/create/menu", "/create/coupon", "/create/photo-poster", "/admin", "/admin/clients/x", "/dashboard/shop", "/banner", "/app", "/app/join/x", "/designs/edit", "/dev-poster"]) expect(areaOf(p), p).toBe("staff");
   });
   it("사이트의 모든 화면이 어느 한 쪽에 들어간다 (새 화면은 기본 public 이라 여기서 확인)", () => {
     const known = new Set(["/", "/pricing", "/brand", "/help", "/help/x", "/privacy", "/terms", "/login", "/signup", "/reset-password", "/s/x", "/create"]);

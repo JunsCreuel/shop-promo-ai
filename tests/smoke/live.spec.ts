@@ -54,7 +54,7 @@ test.describe("로그인 없이", () => {
     await expect(page.getByRole("group", { name: "만들 것" }).first()).toBeVisible();
   });
 
-  for (const path of ["/designs", "/designs/abcdef123456", "/designs/edit", "/designs/abcdef123456/edit", "/me", "/create/cards", "/create/blog", "/create/blog-photos", "/create/menu", "/create/photo-poster", "/create/coupon", "/create/event", "/banner", "/admin/stats", "/admin/design-copies", "/admin/rate", "/admin/event-eval", "/admin/showcase", "/admin/leads", "/admin/clients", "/admin/briefs", "/admin/campaign", "/my-shop", "/app"]) {
+  for (const path of ["/designs", "/designs/abcdef123456", "/designs/edit", "/designs/abcdef123456/edit", "/me", "/create/cards", "/create/blog", "/create/blog-photos", "/create/menu", "/create/photo-poster", "/create/coupon", "/banner", "/admin/stats", "/admin/design-copies", "/admin/rate", "/admin/leads", "/admin/clients", "/admin/briefs", "/admin/campaign", "/my-shop", "/app"]) {
     test(`로그인 필요 화면 ${path} → 로그인으로`, async ({ page }) => {
       await open(page, path);
       await expect(page).toHaveURL(/\/login/);
@@ -85,12 +85,6 @@ test.describe("로그인 없이", () => {
     ["POST", "/api/auto/cards"],
     ["POST", "/api/auto/blog"],
     ["POST", "/api/onboarding"],
-    ["POST", "/api/event"],
-    ["POST", "/api/event/plan"],
-    ["GET", "/api/admin/event-eval"],
-    ["POST", "/api/admin/event-eval"],
-    ["GET", "/api/admin/showcase"],
-    ["POST", "/api/admin/showcase"],
     ["POST", "/api/admin/members/someone123"],
     ["POST", "/api/admin/lab"],
     ["POST", "/api/admin/store-strip"],
@@ -162,7 +156,7 @@ test.describe("시험 계정으로", () => {
   });
 
   // 사이트는 손님에게 무료 체험만 (src/lib/site/areas.ts): 관리자 도구 화면은 손님 계정이면 만들기 첫 화면으로
-  for (const path of ["/create/cards", "/create/blog", "/create/event", "/create/menu", "/create/coupon", "/banner", "/app", "/dashboard"]) {
+  for (const path of ["/create/cards", "/create/blog", "/create/menu", "/create/coupon", "/banner", "/app", "/dashboard"]) {
     test(`관리자 도구 ${path} → 손님은 만들기로`, async ({ page }) => {
       await open(page, path);
       await expect(page).toHaveURL(/\/create(\?|$)/);
@@ -188,9 +182,5 @@ test.describe("시험 계정으로", () => {
   test("관리자 화면은 원장님 계정에 막힘", async ({ page }) => {
     const res = await page.request.post("/api/admin/members/someone123", { data: { plan: "pro" } });
     expect(res.status()).toBe(403);
-    const ev = await page.request.post("/api/admin/event-eval", { data: {} });
-    expect(ev.status()).toBe(403);
-    const sc = await page.request.get("/api/admin/showcase");
-    expect(sc.status()).toBe(403);
   });
 });

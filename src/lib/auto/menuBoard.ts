@@ -1,4 +1,4 @@
-import { feedTextsMatch } from "@/lib/event/feedImage";
+import { feedTextsMatch } from "@/lib/auto/textsMatch";
 
 /**
  * 메뉴판 (2026-11-20 사용자 답, docs/agents/product-conditions.md 2·3회차):

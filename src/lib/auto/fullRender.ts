@@ -4,7 +4,7 @@ import sharp from "sharp";
 import { falClient, removeBackground } from "./imageGen";
 import { AUTO_MODEL, getClient, isAiConfigured } from "./analyze";
 import { meterClaude, meterFal } from "./costMeter";
-import { feedTextsMatch } from "@/lib/event/feedImage";
+import { feedTextsMatch } from "@/lib/auto/textsMatch";
 import { fitDesign } from "./industryFit";
 import { menuProblems, menuPrompt, type MenuBoardInput } from "./menuBoard";
 import { strayLines, strayProblems } from "./strayLines";

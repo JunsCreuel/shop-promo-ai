@@ -305,33 +305,3 @@ h3 {
     animation: none;
   }
 }
-
-@keyframes showcase-flow {
-  to {
-    transform: translateX(-50%);
-  }
-}
-.showcase-strip {
-  -webkit-mask-image: linear-gradient(to right, transparent, #000 6%, #000 94%, transparent);
-  mask-image: linear-gradient(to right, transparent, #000 6%, #000 94%, transparent);
-}
-.showcase-track {
-  animation: showcase-flow var(--showcase-duration, 60s) linear infinite;
-}
-.showcase-strip:focus-within .showcase-track {
-  animation-play-state: paused;
-}
-@media (prefers-reduced-motion: reduce) {
-  .showcase-strip {
-    overflow-x: auto;
-    -webkit-mask-image: none;
-    mask-image: none;
-  }
-  .showcase-track {
-    animation: none;
-    padding-left: 20px;
-  }
-  .showcase-dup {
-    display: none;
-  }
-}
