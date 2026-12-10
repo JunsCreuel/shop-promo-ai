@@ -2,7 +2,6 @@ import { expect, request as playwrightRequest, test } from "@playwright/test";
 import {
   AUTH_EMULATOR,
   API_KEY,
-  PROJECT_ID,
   STRONG_PASSWORD,
   emulatorSignIn,
   originHeader,
@@ -41,21 +40,6 @@ test("우리 가입 화면을 거치지 않고 Firebase 에 직접 만든 계정
   expect(session.status()).toBe(403);
 });
 
-test("모든 기기에서 로그아웃하면 복사해 둔 쿠키도 못 쓴다", async ({ baseURL }) => {
-  const email = uniqueEmail("all");
-  const ctx = await playwrightRequest.newContext({ baseURL, extraHTTPHeaders: originHeader(baseURL) });
-  await freshSession(ctx, email);
-  const state = await ctx.storageState();
-  // Firebase 의 취소 시각은 초 단위라서, 같은 초에 만든 세션은 취소 대상이 아니다 → 1초 넘게 기다린다
-  await new Promise((r) => setTimeout(r, 1100));
-  const res = await ctx.delete("/api/auth/sessions");
-  expect(res.ok()).toBe(true);
-  const copied = await playwrightRequest.newContext({ baseURL, storageState: state });
-  expect((await copied.get("/api/auth/account/export")).status()).toBe(401);
-  await ctx.dispose();
-  await copied.dispose();
-});
-
 test("내 데이터 내려받기: 본인 것만, 매니저 메모·결제 키는 빼고", async ({ baseURL }) => {
   const ctx = await playwrightRequest.newContext({ baseURL, extraHTTPHeaders: originHeader(baseURL) });
   const signedIn = await emulatorSignIn(ctx, "owner3@example.com");
@@ -74,17 +58,10 @@ test("내 데이터 내려받기: 본인 것만, 매니저 메모·결제 키는
   await ctx.dispose();
 });
 
-test("회원 탈퇴: 확인 문구가 맞아야 하고, 가게·계정이 지워진다", async ({ baseURL }) => {
+test("회원 탈퇴: 확인 문구가 맞아야 하고, 계정이 지워진다", async ({ baseURL }) => {
   const email = uniqueEmail("delete");
   const ctx = await playwrightRequest.newContext({ baseURL, extraHTTPHeaders: originHeader(baseURL) });
   await freshSession(ctx, email);
-  const slug = `mods-del-${Date.now().toString(36)}`;
-  const shop = await ctx.post("/api/shop", {
-    data: { name: "모듈S 탈퇴 가게", category: "피부관리실", region: { city: "서울", district: "강남구", neighborhood: "역삼동" }, slug },
-  });
-  expect(shop.ok(), await shop.text()).toBe(true);
-  const { shopId } = (await shop.json()) as { shopId: string };
-
   expect((await ctx.delete("/api/auth/account", { data: { confirmText: "네" } })).status()).toBe(400);
 
   const del = await ctx.delete("/api/auth/account", { data: { confirmText: "탈퇴합니다" } });
@@ -92,17 +69,6 @@ test("회원 탈퇴: 확인 문구가 맞아야 하고, 가게·계정이 지워
 
   // 로그인 계정이 없다
   expect(await emulatorSignIn(ctx, email, STRONG_PASSWORD)).toBeNull();
-  // 가게 문서가 없다 (에뮬레이터 관리자 권한으로 확인)
-  const shopDoc = await ctx.get(
-    `http://${process.env.FIRESTORE_EMULATOR_HOST ?? "127.0.0.1:8080"}/v1/projects/${PROJECT_ID}/databases/(default)/documents/shops/${shopId}`,
-    { headers: { Authorization: "Bearer owner" } },
-  );
-  expect(shopDoc.status()).toBe(404);
-  const slugDoc = await ctx.get(
-    `http://${process.env.FIRESTORE_EMULATOR_HOST ?? "127.0.0.1:8080"}/v1/projects/${PROJECT_ID}/databases/(default)/documents/slugs/${slug}`,
-    { headers: { Authorization: "Bearer owner" } },
-  );
-  expect(slugDoc.status()).toBe(404);
   // 쿠키도 지워졌다
   expect((await ctx.get("/api/auth/account/export")).status()).toBe(401);
   await ctx.dispose();

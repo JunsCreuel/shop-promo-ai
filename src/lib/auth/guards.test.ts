@@ -16,13 +16,12 @@ vi.mock("./session", () => ({
 
 const shops = await import("@/lib/db/shops");
 const session = await import("./session");
-const { assertCanAccessShop, assertCanEditShop, requireApiUser } = await import("./guards");
+const { assertCanAccessShop, requireApiUser } = await import("./guards");
 
 const owner: SessionUser = { uid: "u1", role: "owner", name: "", email: "", phone: "", createdAt: "" };
 const otherOwner: SessionUser = { ...owner, uid: "u2" };
 const manager: SessionUser = { ...owner, uid: "m1", role: "manager" };
 const shop = { id: "s1", ownerUid: "u1", plan: "lite" } as Shop;
-const premiumShop = { id: "s2", ownerUid: "u1", plan: "premium" } as Shop;
 
 beforeEach(() => {
   vi.mocked(shops.getShop).mockReset();
@@ -45,23 +44,6 @@ describe("assertCanAccessShop", () => {
     vi.mocked(shops.getShop).mockResolvedValue(null);
     await expect(assertCanAccessShop(owner, "nope")).rejects.toBeInstanceOf(HttpError);
     await expect(assertCanAccessShop(owner, "nope")).rejects.toMatchObject({ status: 404 });
-  });
-});
-
-describe("assertCanEditShop", () => {
-  it("원장님은 자기 가게를 고칠 수 있다 (요금제 상관없음)", async () => {
-    vi.mocked(shops.getShop).mockResolvedValue(shop);
-    await expect(assertCanEditShop(owner, "s1")).resolves.toBe(shop);
-  });
-  it("매니저는 프리미엄 가게만 고칠 수 있다", async () => {
-    vi.mocked(shops.getShop).mockResolvedValue(premiumShop);
-    await expect(assertCanEditShop(manager, "s2")).resolves.toBe(premiumShop);
-    vi.mocked(shops.getShop).mockResolvedValue(shop);
-    await expect(assertCanEditShop(manager, "s1")).rejects.toMatchObject({ status: 403, code: "plan_not_allowed" });
-  });
-  it("다른 원장님이면 403 forbidden", async () => {
-    vi.mocked(shops.getShop).mockResolvedValue(shop);
-    await expect(assertCanEditShop(otherOwner, "s1")).rejects.toMatchObject({ status: 403, code: "forbidden" });
   });
 });
 

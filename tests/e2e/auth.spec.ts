@@ -78,34 +78,6 @@ test("로그아웃하면 복사해 둔 세션 쿠키도 더는 쓸 수 없다", 
   await expect(page).toHaveURL(/\/login/);
 });
 
-test("매니저의 대신 수정하기는 프리미엄 가게만 된다", async ({ page, baseURL }) => {
-  await login(page, "manager@example.com");
-  await expect(page).toHaveURL(/\/admin$/);
-
-  const lite = await page.request.post("/api/auth/acting-shop", { data: { shopId: "example-shop" } });
-  expect(lite.status()).toBe(403);
-  expect(await lite.json()).toMatchObject({ ok: false, code: "plan_not_allowed" });
-
-  // 쿠키를 직접 만들어 넣어도 라이트 가게의 대시보드에는 들어갈 수 없다
-  await page.context().addCookies([{ name: "acting_shop", value: "example-shop", url: baseURL! }]);
-  await page.goto("/dashboard");
-  await expect(page).toHaveURL(/\/admin$/);
-
-  const premium = await page.request.post("/api/auth/acting-shop", { data: { shopId: "premium-shop" } });
-  expect(premium.ok()).toBe(true);
-  await page.goto("/dashboard");
-  await expect(page.getByTestId("shell-shop-name")).toHaveText("예시 프리미엄 에스테틱");
-});
-
-test("AI API 는 준비 중일 때도 AiResult 모양으로 답한다", async ({ request }) => {
-  const res = await request.post("/api/ai/landing", { data: { shopId: "example-shop" } });
-  expect(res.status()).toBe(501);
-  const body = await res.json();
-  expect(body).toMatchObject({ ok: false, reason: "not_implemented", remaining: null });
-  expect(typeof body.message).toBe("string");
-  expect(body).not.toHaveProperty("code");
-});
-
 test.describe("로그인 뒤 다른 사이트로 보내는 링크(?next=)는 막는다", () => {
   // 브라우저는 주소 안의 탭(%09)을 지운다. 막지 않으면 "/\t/evil.example" 은 "//evil.example"(다른 사이트)이 된다.
   const evilNext = "/login?next=%2F%09%2Fevil.example";

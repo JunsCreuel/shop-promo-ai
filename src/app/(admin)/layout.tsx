@@ -4,7 +4,7 @@ import { AdminShell } from "@/components/layout/AdminShell";
 import { briefWaiting } from "@/lib/clients/briefStore";
 import { clientsWaiting } from "@/lib/clients/store";
 
-/** /admin/** 공통 틀. 매니저만 들어올 수 있다 (원장님은 /dashboard 로). */
+/** /admin/** 공통 틀. 매니저만 들어올 수 있다 (그 밖의 계정은 /create 로). */
 export default async function AdminLayout({ children }: { children: ReactNode }) {
   const user = await requireManager();
   // 제작 요청: 대표 확인 대기 + 나에게 온 제작 (못 읽으면 숫자 없이)

@@ -2,7 +2,6 @@ import { describe, expect, it } from "vitest";
 import { contrastRatio, ensureContrast, readableTextOn } from "./colors";
 import { bookingCta, ctaLabelFitsChannel, instagramProfile, safeHttpsUrl, telHref } from "./links";
 import { designIdFor, resolveTemplateColors } from "./registry";
-import { checkSlotText } from "./editing";
 import { adopted, fullSlots, makeLanding, makeShop, TEST_TODAY } from "./testFixtures";
 import { cleanSingleLine, graphemeLength, isNeedsCheck } from "./text";
 import { buildLandingView } from "./view";
@@ -181,9 +180,5 @@ describe("글자 도우미", () => {
   it("(확인 필요) 는 띄어쓰기가 달라도 찾는다", () => {
     expect(isNeedsCheck("( 확인 필요 )")).toBe(true);
     expect(isNeedsCheck("확인해 주세요")).toBe(false);
-  });
-  it("칸 글자 수를 넘으면 거절", () => {
-    expect(checkSlotText({ label: "버튼", maxChars: 5 }, "가나다라마바")).toMatchObject({ ok: false });
-    expect(checkSlotText({ label: "버튼", maxChars: 5 }, " 가나\n다 ")).toEqual({ ok: true, text: "가나 다" });
   });
 });

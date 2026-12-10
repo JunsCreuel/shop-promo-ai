@@ -40,16 +40,3 @@ export async function upsertSubscription(
   });
 }
 
-export async function listSubscriptions(): Promise<Subscription[]> {
-  const snap = await subscriptionsCol().get();
-  return snap.docs.map((d) => toSubscription(d.id, d.data()));
-}
-
-/** 결제일이 된 구독 (매일 도는 정기결제 작업용). */
-export async function listSubscriptionsDue(untilIso: string): Promise<Subscription[]> {
-  const snap = await subscriptionsCol()
-    .where("status", "in", ["active", "past_due"])
-    .where("nextBillingAt", "<=", untilIso)
-    .get();
-  return snap.docs.map((d) => toSubscription(d.id, d.data()));
-}

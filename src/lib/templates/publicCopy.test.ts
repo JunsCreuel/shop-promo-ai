@@ -1,9 +1,7 @@
 import { describe, expect, it } from "vitest";
-import { landingCheckCopy } from "./checkCopy";
 import { resolvePublicCopy } from "./publicCopy";
-import { publishReadiness } from "./readiness";
-import { adopted, fullSlots, makeLanding, makeShop, TEST_TODAY } from "./testFixtures";
-import { buildLandingView, landingSlotsForShop } from "./view";
+import { adopted, fullSlots, makeShop, TEST_TODAY } from "./testFixtures";
+import { landingSlotsForShop } from "./view";
 
 const shop = makeShop();
 const slotDefs = landingSlotsForShop(shop, TEST_TODAY);
@@ -61,30 +59,5 @@ describe("공개 문구 고르기 (engine-prompts.md P1 공개 규칙)", () => {
     const result = resolvePublicCopy(slotDefs, { ...fullSlots(), "menu.gone.intro": adopted("지운 메뉴"), "event.e2.intro": adopted("끝난 이벤트") });
     expect(result.texts["menu.gone.intro"]).toBeUndefined();
     expect(result.texts["event.e2.intro"]).toBeUndefined();
-  });
-
-  it("검사(P9)용 목록은 공개될 문구와 같다", () => {
-    const slots = { ...fullSlots(), "faq2.answer": adopted("(확인 필요)") };
-    const copy = landingCheckCopy(shop, makeLanding(slots), TEST_TODAY);
-    expect(copy.map((c) => c.path)).not.toContain("faq2.question");
-    expect(copy.find((c) => c.path === "hero.headline")).toEqual({ path: "hero.headline", text: "망원동 골목의 조용한 쉼", source: "ai" });
-    expect(copy.every((c) => !("updatedAt" in c))).toBe(true);
-  });
-});
-
-describe("공개 준비 (readiness)", () => {
-  it("구독·이름·주소·(확인 필요) 칸은 공개를 막는다", () => {
-    const noSlug = makeShop({ name: "" });
-    const { view, publicCopy } = buildLandingView(noSlug, makeLanding({ ...fullSlots(), "hero.subcopy": adopted("(확인 필요)") }), { today: TEST_TODAY });
-    const r = publishReadiness({ shop: noSlug, subscriptionUsable: false, publicCopy, view });
-    expect(r.blockers.map((b) => b.id)).toEqual(["subscription", "name", "slug", "slot:hero.subcopy"]);
-  });
-
-  it("문제가 없으면 막는 것이 없고, 사진이 없으면 알려 준다", () => {
-    const ready = { ...makeShop(), slug: "test-skin" };
-    const { view, publicCopy } = buildLandingView(ready, makeLanding(fullSlots()), { today: TEST_TODAY });
-    const r = publishReadiness({ shop: ready, subscriptionUsable: true, publicCopy, view });
-    expect(r.blockers).toEqual([]);
-    expect(r.warnings.map((w) => w.id)).toEqual(["photos"]);
   });
 });

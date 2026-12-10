@@ -1,6 +1,5 @@
 import { NextResponse } from "next/server";
 import type { z } from "zod";
-import type { AiFailureReason, AiResult, QuotaRemaining } from "@/lib/ai/types";
 import { getAppUrl } from "@/lib/env";
 
 /**
@@ -136,54 +135,4 @@ export async function readJson<S extends z.ZodType>(request: Request, schema: S)
     throw new HttpError(400, "invalid_request", "입력값을 다시 확인해 주세요.");
   }
   return parsed.data;
-}
-
-/** 아직 만들지 않은 API 자리 (각 모듈이 바꿔 끼운다). */
-export function notImplemented(moduleName: string) {
-  return jsonError(501, "not_implemented", `준비 중인 기능이에요. (${moduleName})`);
-}
-
-// ─────────────────────────────────────────────────────────────
-// AI API 전용 (/api/ai/*) — 응답은 언제나 AiResult 모양
-// ─────────────────────────────────────────────────────────────
-
-/** AI API 실패 응답의 모양 (AiResult 의 ok:false 쪽) */
-export type AiErrorBody = Extract<AiResult<unknown>, { ok: false }>;
-
-/** HttpError 의 code → AiResult 의 reason. 이름이 같은 것은 그대로, 나머지는 가까운 것으로. */
-export function aiReasonFor(code: ApiErrorCode): AiFailureReason {
-  switch (code) {
-    case "conflict":
-      return "invalid_request";
-    case "consent_required":
-      return "forbidden";
-    default:
-      return code;
-  }
-}
-
-/** AI API 실패 응답을 만든다. 예: aiErrorResponse(429, "quota_exceeded", "이번 달 횟수를 다 썼어요.", { remaining }) */
-export function aiErrorResponse(
-  status: number,
-  reason: AiFailureReason,
-  message: string,
-  extra: { remaining?: QuotaRemaining | null; missingInfo?: string[] } = {},
-) {
-  const body: AiErrorBody = { ok: false, reason, message, remaining: extra.remaining ?? null };
-  if (extra.missingInfo) body.missingInfo = extra.missingInfo;
-  return NextResponse.json(body, { status });
-}
-
-/** AI API 의 catch 에서 부른다. HttpError 는 같은 상태 코드의 AiResult 실패로, 나머지는 500. */
-export function handleAiRouteError(err: unknown) {
-  if (err instanceof HttpError) {
-    return aiErrorResponse(err.status, aiReasonFor(err.code), err.message);
-  }
-  console.error("[api/ai] 예상하지 못한 오류", err);
-  return aiErrorResponse(500, "internal_error", "잠시 후 다시 시도해 주세요.");
-}
-
-/** 아직 만들지 않은 AI API 자리 (모듈 A 가 바꿔 끼운다). AiResult 모양의 501. */
-export function aiNotImplemented(moduleName: string) {
-  return aiErrorResponse(501, "not_implemented", `준비 중인 기능이에요. (${moduleName})`);
 }

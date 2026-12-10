@@ -501,20 +501,6 @@ export const DEFAULT_AI_DATA: AiData = {
 
 const bullets = (a: string[]) => a.map((p) => `- ${p}`).join("\n");
 
-/** AI 지시문에 넣을 요약 (그대로 베끼지 말라는 말과 함께) */
-export function referenceGuide(d: AiData = DEFAULT_AI_DATA): string {
-  const groups = d.groups
-    .map((g) => {
-      const pats = d.patterns
-        .filter((p) => p.group === g.id)
-        .map((p) => `- ${p.name}: ${p.fits}. 흐름: ${p.flow}. 색: ${p.color}. 글자: ${p.type}. 장치: ${p.devices}`)
-        .join("\n");
-      return `### [${g.industry}] ${g.name}\n고를 때: ${g.when}\n원칙:\n${bullets(g.principles)}\n패턴:\n${pats}`;
-    })
-    .join("\n\n");
-  return `## 잘 읽히는 전단지에서 뽑은 원칙 (참고만, 그대로 베끼지 않음)\n${bullets(d.principles)}\n\n## 요즘 자주 쓰는 연출 기법\n${bullets(d.techniques)}${trendGuide(d)}\n\n## 분위기 묶음과 레퍼런스 패턴\n먼저 가게 업종에 맞는 묶음들 중에서, 요청·가게 분위기에 맞는 묶음 하나를 고르고 그 묶음의 원칙을 지킵니다. 분위기를 말하지 않았으면 관리샵 기본은 메디컬·클리닉형(할인·오픈 이벤트가 중심이면 이벤트·활기형), 음식점은 고급·전통이면 정갈·고급형, 분식·매운 음식·배달·세트면 강한 인상형입니다. 날짜·장소가 정해진 행사(오픈 행사·시식회·클래스·설명회·초청 행사)를 알리면 업종과 상관없이 행사·설명회형을 먼저 봅니다. 패턴은 가장 맞는 하나의 '원리'만 빌려 와 우리 블록으로 다시 짭니다. 다른 업종의 문구·색을 옮기지 않습니다.\n\n${groups}${copyGuide(d)}`;
-}
-
 /** 2026 트렌드 (가게 분위기에 맞는 것 하나만 골라 섞는다) */
 export function trendGuide(d: AiData = DEFAULT_AI_DATA): string {
   if (!d.trends.length) return "";

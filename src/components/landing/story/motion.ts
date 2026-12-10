@@ -52,22 +52,3 @@ export function useInView(ref: RefObject<Element | null>, rootMargin = "0px"): b
   return inView;
 }
 
-/** 스크롤할 때마다 (한 프레임에 한 번만) 부른다. 지우는 함수를 돌려준다 */
-export function onScrollFrame(fn: () => void): () => void {
-  let raf = 0;
-  const tick = () => {
-    raf = 0;
-    fn();
-  };
-  const on = () => {
-    if (!raf) raf = requestAnimationFrame(tick);
-  };
-  window.addEventListener("scroll", on, { passive: true });
-  window.addEventListener("resize", on);
-  on();
-  return () => {
-    window.removeEventListener("scroll", on);
-    window.removeEventListener("resize", on);
-    if (raf) cancelAnimationFrame(raf);
-  };
-}

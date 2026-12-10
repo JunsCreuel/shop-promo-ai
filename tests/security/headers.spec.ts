@@ -35,7 +35,7 @@ test("미리 그려 두는 화면(/, 약관)도 CSP 가 있다", async ({ reques
 });
 
 test("API 응답에도 nosniff·CSP 가 붙는다", async ({ request }) => {
-  const res = await request.get("/api/ai/quota?shopId=example-shop");
+  const res = await request.get("/api/designs");
   expect(res.headers()["x-content-type-options"]).toBe("nosniff");
   expect(res.headers()["content-security-policy"]).toContain("default-src 'none'");
 });
@@ -50,7 +50,7 @@ test("다른 사이트 Origin·Referer·Sec-Fetch-Site 로 보낸 상태 변경 
     { name: "Sec-Fetch-Site", headers: { ...json, "Sec-Fetch-Site": "cross-site" } },
   ];
   for (const c of cases) {
-    for (const url of ["/api/shop", "/api/ai/landing", "/api/auth/session"]) {
+    for (const url of ["/api/designs", "/api/tastes", "/api/auth/session"]) {
       const res = await ctx.post(url, { headers: c.headers, data: {} });
       expect(res.status(), `${c.name} ${url}`).toBe(403);
     }
@@ -58,11 +58,8 @@ test("다른 사이트 Origin·Referer·Sec-Fetch-Site 로 보낸 상태 변경 
     expect(del.status(), `${c.name} DELETE session`).toBe(403);
   }
   // 같은 사이트면 통과 (로그인이 없어서 401)
-  const same = await ctx.post("/api/shop", { headers: { ...json, Origin: new URL(baseURL!).origin }, data: {} });
+  const same = await ctx.post("/api/tastes", { headers: { ...json, Origin: new URL(baseURL!).origin }, data: {} });
   expect(same.status()).toBe(401);
-  // 예약 작업은 CRON_SECRET 으로 따로 확인하므로 Origin 검사에서 빠진다 (비밀값이 없으면 401)
-  const cron = await ctx.post("/api/cron/billing", { headers: { Origin: "https://evil.example" } });
-  expect(cron.status()).toBe(401);
   await ctx.dispose();
 });
 

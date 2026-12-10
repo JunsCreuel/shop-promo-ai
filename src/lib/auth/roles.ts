@@ -1,4 +1,3 @@
-import { canManagerEditPlan } from "@/config/plans";
 import type { Shop, SessionUser, UserRole } from "@/lib/types";
 
 /**
@@ -32,19 +31,6 @@ export function roleForEmail(
 /** 이 사람이 이 가게를 다룰 수 있는지: 가게 주인이거나, 매니저면 어느 가게든 (보기·관리자 기능) */
 export function canAccessShop(user: Pick<SessionUser, "uid" | "role">, shop: Pick<Shop, "ownerUid">): boolean {
   if (user.role === "manager") return true;
-  return shop.ownerUid === user.uid;
-}
-
-/**
- * 대시보드 편집 화면에서 이 가게를 고칠 수 있는지.
- * - 원장님: 자기 가게
- * - 매니저: "대신 수정하기"가 되는 요금제(프리미엄)의 가게만 (mvp-spec 요금제 표 "매니저가 대신 수정")
- */
-export function canEditShop(
-  user: Pick<SessionUser, "uid" | "role">,
-  shop: Pick<Shop, "ownerUid" | "plan">,
-): boolean {
-  if (user.role === "manager") return canManagerEditPlan(shop.plan);
   return shop.ownerUid === user.uid;
 }
 
@@ -92,7 +78,3 @@ export function safeNextPath(next: string | null | undefined): string | null {
   return `${path}${url.search}${url.hash}`;
 }
 
-/** AI 호출·생성 기록의 triggeredBy 값 (사람이 누른 경우) */
-export function triggeredByOf(user: Pick<SessionUser, "role">): "owner" | "manager" {
-  return user.role;
-}

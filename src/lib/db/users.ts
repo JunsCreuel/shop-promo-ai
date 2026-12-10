@@ -53,7 +53,3 @@ export async function updateUser(
   await usersCol().doc(uid).update(patch);
 }
 
-export async function listUsersByRole(role: UserRole): Promise<AppUser[]> {
-  const snap = await usersCol().where("role", "==", role).get();
-  return snap.docs.map((d) => parseWith(appUserSchema, { ...d.data(), uid: d.id }, `users/${d.id}`));
-}

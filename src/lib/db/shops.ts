@@ -32,15 +32,6 @@ export async function getShopBySlug(slug: string): Promise<Shop | null> {
   return shopId ? getShop(shopId) : null;
 }
 
-/** 전체 가게 목록 (매니저 화면). 최근에 만든 순. */
-export async function listShops(options: { limit?: number } = {}): Promise<Shop[]> {
-  const snap = await shopsCol()
-    .orderBy("createdAt", "desc")
-    .limit(options.limit ?? 200)
-    .get();
-  return snap.docs.map((d) => toShop(d.id, d.data()));
-}
-
 /** 새 가게를 만든다. id 를 정하지 않으면 자동 id. */
 export async function createShop(input: NewShopInput, options: { id?: string } = {}): Promise<Shop> {
   const ref = options.id ? shopDoc(options.id) : shopsCol().doc();
@@ -106,10 +97,3 @@ export async function setShopSlug(shopId: string, slug: string): Promise<void> {
   });
 }
 
-/** 그 주소를 쓸 수 있는지 (규칙 + 중복). 내 가게가 이미 쓰는 주소면 true. */
-export async function isSlugAvailable(slug: string, myShopId?: string): Promise<boolean> {
-  if (!validateSlug(slug).ok) return false;
-  const snap = await slugsCol().doc(slug).get();
-  if (!snap.exists) return true;
-  return snap.data()?.shopId === myShopId;
-}

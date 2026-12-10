@@ -25,7 +25,7 @@ const VICTIM_SHOPS = ["example-shop", "premium-shop"];
 
 interface RouteCase {
   file: string;
-  /** 예: /api/admin/shops/[id]/visits */
+  /** 예: /api/admin/clients/[id] */
   pattern: string;
   method: Method;
 }
@@ -75,10 +75,8 @@ function fillPath(pattern: string, shopId: string): string {
 
 /** 로그인 없이 불러도 되는 곳과 그때 나와야 하는 상태 */
 const PUBLIC_EXPECTATIONS: Record<string, number[]> = {
-  "POST /api/auth/password-reset": [400],
   "POST /api/auth/session": [400],
   "DELETE /api/auth/session": [200], // 로그아웃: 쿠키가 없으면 할 일 없음
-  "DELETE /api/auth/acting-shop": [200], // 쿠키 지우기만
   "POST /api/funnel": [400], // 퍼널 알림: 첫 화면·로그인·요금제 화면은 로그인 없이 받음 (여기 본문엔 step 이 없어 400)
 };
 
@@ -87,20 +85,6 @@ const PUBLIC_EXPECTATIONS: Record<string, number[]> = {
  * 여기 없는 API 는 { shopId } 만 보내서 400 이 나올 수 있다 (표시만 남김).
  */
 const BODY_OVERRIDES: Record<string, Record<string, unknown>> = {
-  "POST /api/ai/landing": {},
-  "POST /api/ai/slot": { surface: "landing", slotId: "hero.headline" },
-  "POST /api/ai/banner": { bannerType: "event", eventId: "e1" },
-  "POST /api/ai/instagram": { topic: "spaceIntro" },
-  "POST /api/ai/place": { mode: "intro" },
-  "POST /api/ai/events": {},
-  "POST /api/ai/review-reply": { reviewText: "관리가 꼼꼼해서 좋았어요." },
-  "POST /api/ai/monthly-plan": { yearMonth: "2026-10", mode: "suggest" },
-  "POST /api/ai/monthly-report": { yearMonth: "2026-10" },
-  "POST /api/ai/check": { surface: "landing" },
-  "POST /api/landing/template": { templateId: "calm" },
-  "PATCH /api/shop/section": { section: "memo", data: {} },
-  "POST /api/billing/checkout": { purpose: "subscribe", plan: "premium" },
-  "POST /api/billing/manual-activate": { plan: "premium", periodEnd: "2026-12-31", note: "" },
 };
 
 const OK_BUT_NOTED = [400, 405, 409, 415, 422];

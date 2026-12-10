@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { canAccessShop, canEditShop, homePathFor, parseManagerEmails, roleForEmail, safeNextPath } from "./roles";
+import { canAccessShop, homePathFor, parseManagerEmails, roleForEmail, safeNextPath } from "./roles";
 
 describe("parseManagerEmails", () => {
   it("쉼표로 나누고 공백·대소문자를 정리한다", () => {
@@ -34,19 +34,6 @@ describe("canAccessShop", () => {
   });
   it("매니저는 어느 가게든 접근 가능", () => {
     expect(canAccessShop({ uid: "m1", role: "manager" }, shop)).toBe(true);
-  });
-});
-
-describe("canEditShop", () => {
-  it("원장님은 자기 가게만 고칠 수 있다", () => {
-    expect(canEditShop({ uid: "u1", role: "owner" }, { ownerUid: "u1", plan: "lite" })).toBe(true);
-    expect(canEditShop({ uid: "u2", role: "owner" }, { ownerUid: "u1", plan: "premium" })).toBe(false);
-  });
-  it("매니저는 프리미엄 가게만 대신 고칠 수 있다", () => {
-    const m = { uid: "m1", role: "manager" as const };
-    expect(canEditShop(m, { ownerUid: "u1", plan: "premium" })).toBe(true);
-    expect(canEditShop(m, { ownerUid: "u1", plan: "standard" })).toBe(false);
-    expect(canEditShop(m, { ownerUid: "u1", plan: "lite" })).toBe(false);
   });
 });
 

@@ -49,11 +49,6 @@ export function T(c: Ctx, text: string, x: number, y: number, size: number, fill
     strokeWidth: rest.strokeWidth ? rest.strokeWidth * c.k : undefined,
   });
 }
-/** 가운데 맞춤 한 줄 (cx 기준). 캔버스가 줄을 바꾸지 않게 폭에 여유를 둔다 */
-export function TC(c: Ctx, text: string, cx: number, y: number, size: number, fill: string, o: TOpt = {}) {
-  const w = measure(text, size, o.font ?? "gothic", o.fontWeight ?? "500", o.italic, o.letterSpacing ?? 0) + size * 0.6;
-  T(c, text, cx - w / 2, y, size, fill, { ...o, w, align: "center" });
-}
 export function R(c: Ctx, x: number, y: number, w: number, h: number, fill: Fill, o: Partial<ShapeLayer> = {}) {
   const k = c.k;
   const rr = o.cornerRadius;

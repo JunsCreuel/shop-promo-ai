@@ -17,4 +17,3 @@ export * from "./monthly";
 export * from "./visits";
 export * from "./subscriptions";
 export * from "./payments";
-export * from "./aiUsage";

@@ -66,20 +66,8 @@ export function getAppUrl(): string {
   return (process.env.APP_URL ?? "http://localhost:3000").replace(/\/+$/, "");
 }
 
-/** 정기결제 예약 작업 호출용 비밀값. 비어 있으면 null. */
-export function getCronSecret(): string | null {
-  return process.env.CRON_SECRET || null;
-}
-
 /** MANAGER_EMAILS 원문 (쉼표로 구분). 해석은 lib/auth/roles.ts 의 parseManagerEmails. */
 export function getManagerEmailsRaw(): string {
   return process.env.MANAGER_EMAILS ?? "";
 }
 
-/** 토스페이먼츠 키. 클라이언트 키는 결제창용으로 화면에 넘겨도 되지만, 시크릿 키는 절대 안 된다. */
-export function getTossKeys(): { clientKey: string | null; secretKey: string | null } {
-  return {
-    clientKey: process.env.TOSS_CLIENT_KEY || null,
-    secretKey: process.env.TOSS_SECRET_KEY || null,
-  };
-}
