@@ -30,7 +30,7 @@ export async function POST(request: Request) {
     }
     const meter = newMeter();
     try {
-      const out = await withMeter(meter, () => askBrain(liveDeps(meter), client, text));
+      const out = await withMeter(meter, () => askBrain(liveDeps(meter, user.role), client, text));
       await recordCost(user, "talk", meter, "ok");
       return NextResponse.json({ ok: true, reply: out.reply, actions: out.actions.map((a) => ({ id: a.id, summary: a.summary })) });
     } catch (e) {

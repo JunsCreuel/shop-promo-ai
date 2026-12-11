@@ -1,5 +1,5 @@
 import { z } from "zod";
-import type { AgentTool, BetaMessage, BetaMessageParam, BetaTool, LoopLimits, LoopResult, ModelCall, PendingAction, StopKind, ToolContext } from "./types";
+import { outputText, type AgentTool, type BetaMessage, type BetaMessageParam, type BetaTool, type LoopLimits, type LoopResult, type ModelCall, type PendingAction, type StopKind, type ToolContext } from "./types";
 
 /**
  * 두뇌의 반복: 모델에게 묻고 → 모델이 고른 도구를 실행하고 → 결과를 돌려주고 → 모델이 다 됐다고 할 때까지.
@@ -95,7 +95,7 @@ async function runOne(tool: AgentTool | undefined, raw: unknown, ctx: ToolContex
     return { text: `사장님 확인 카드를 보냈어요: "${summary}". 사장님이 카드에서 누르기 전에는 실행되지 않았어요. 실행했다고 말하지 말고, 확인해 달라고만 하세요.` };
   }
   try {
-    return { text: (await tool.run(parsed.data, ctx)).slice(0, 4000) };
+    return { text: outputText(await tool.run(parsed.data, ctx)).slice(0, 4000) };
   } catch (e) {
     console.warn("[agent] 도구 실패", tool.name, e instanceof Error ? e.constructor.name : "error");
     return { text: "이 도구가 지금 실패했어요. 다시 부르지 말고, 사장님께 지금은 이 일이 안 된다고 그대로 말하세요.", error: true };

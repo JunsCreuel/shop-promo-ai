@@ -10,11 +10,13 @@ import { briefFromChat, followProof } from "@/lib/clients/briefStore";
 import { decideProof, getClient, getPlan, listProofs } from "@/lib/clients/store";
 import { applyShopChange, MEMO_LINE_MAX, MEMO_MAX } from "./store";
 import type { AgentTool } from "./types";
+import { DraftInput, draftSummary } from "./draft";
+import { startDraft } from "./draftJob";
 
 /**
  * 두뇌가 부를 수 있는 도구. 지금 있는 가게 데이터 · 시안 · 주문서 · 시세 조사 · 홍보 달력을 그대로 쓴다.
  * 확인(confirm)이 붙은 도구는 두뇌가 불러도 확인 카드만 생기고, 사장님이 누른 뒤에 실행된다.
- * 준비 중(stub) 도구는 자리만 있다: 지금 엔진으로 시안 바로 만들기, 인스타 · 플레이스 게시.
+ * 준비 중(stub) 도구는 자리만 있다: 인스타 · 플레이스 게시.
  */
 
 const tool = <S extends z.ZodType>(t: AgentTool<S>) => t as unknown as AgentTool;
@@ -83,12 +85,12 @@ export const AGENT_TOOLS: readonly AgentTool[] = [
   }),
   tool({
     name: "make_draft_now",
-    description: "지금 엔진으로 시안 그림을 바로 만든다 (그림 원가가 든다).",
-    input: z.strictObject({ what: z.string().min(2).max(120) }),
+    description:
+      "홍보물 시안 그림을 지금 바로 한 장 만들어 사장님 앱으로 보낸다 (그림 원가가 들어 확인 카드가 나감). 넣을 글을 정확히 채운다: 가격 · 날짜 · 혜택은 사장님이 말했거나 가게 메뉴에 있는 것만. 무엇을 알릴지 모르면 먼저 묻는다. 담당자가 손으로 만들기를 원하면 request_promo.",
+    input: DraftInput,
     confirm: true,
-    stub: true,
-    summary: (i) => `시안 바로 만들기: ${i.what}`,
-    run: async () => "준비 중",
+    summary: (i) => draftSummary(i),
+    run: async (i, ctx) => startDraft(i, ctx),
   }),
   tool({
     name: "post_promo",

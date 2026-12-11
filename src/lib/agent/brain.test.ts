@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { z } from "zod";
 import { askBrain, confirmAction, dailyCheck, DAILY_TOOLS, turnsToMessages } from "./brain";
 import { memoryStore } from "./memoryStore";
 import { fakeTools, say, scripted, SHOP, use } from "./testKit";
@@ -46,6 +47,20 @@ describe("askBrain", () => {
     const { actions } = await askBrain(d, SHOP, "번호 바꿔");
     expect(await confirmAction(d, SHOP, actions[0].id, false)).toMatchObject({ action: { status: "no" } });
     expect(log).toEqual([]);
+  });
+});
+
+describe("confirmAction 결과 붙이기", () => {
+  it("도구가 시안을 돌려주면 대화 기록에 붙는다", async () => {
+    const model = scripted([use("make_draft_now", {}), say("확인해 주시면 만들게요.")]);
+    const { d, store } = deps(model);
+    d.tools = [
+      ...d.tools,
+      { name: "make_draft_now", description: "시안", input: z.object({}), confirm: true, run: async () => ({ text: "시안이 준비됐어요.", proof: "proof_1" }) },
+    ];
+    const { actions } = await askBrain(d, SHOP, "시안 만들어줘");
+    expect((await confirmAction(d, SHOP, actions[0].id, true))?.reply).toBe("시안이 준비됐어요.");
+    expect((await store.recentTurns(SHOP.id, 1))[0]).toMatchObject({ role: "brain", proof: "proof_1" });
   });
 });
 

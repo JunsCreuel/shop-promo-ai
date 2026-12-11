@@ -1,7 +1,7 @@
 import type { Client } from "@/lib/clients/clients";
 import { DEFAULT_LIMITS, runLoop } from "./loop";
 import { buildSystem, DAILY_ASK, DAILY_NONE } from "./prompt";
-import type { AgentStore, AgentTool, BetaMessageParam, LoopLimits, ModelCall, PendingAction, RunLog, Turn } from "./types";
+import { outputText, type AgentStore, type AgentTool, type BetaMessageParam, type LoopLimits, type ModelCall, type PendingAction, type RunLog, type ToolContext, type Turn } from "./types";
 
 /**
  * 두뇌 하나 — 앱 대화 · 웹 · 매일 먼저 제안하기가 모두 이것을 부른다.
@@ -17,7 +17,11 @@ export type BrainDeps = {
   spentWon: () => number;
   limits?: LoopLimits;
   now?: () => Date;
+  /** 부른 사람 (기본 owner). 관리자 시험이면 사장님 앱으로 보내지 않는다 */
+  caller?: ToolContext["caller"];
 };
+
+const ctxOf = (deps: BrainDeps, client: Client, now: Date): ToolContext => ({ client, store: deps.store, now, caller: deps.caller ?? "owner" });
 
 /** 다음 대화의 맥락으로 붙이는 지난 말 수 (글만. 오래된 것은 메모가 맡는다) */
 export const CONTEXT_TURNS = 20;
@@ -52,7 +56,7 @@ async function run(deps: BrainDeps, client: Client, ask: string, trigger: RunLog
       system: buildSystem(deps.facts(client), memo, now),
       messages: turnsToMessages(turns, ask),
       tools,
-      ctx: { client, store: deps.store, now },
+      ctx: ctxOf(deps, client, now),
       limits: deps.limits ?? DEFAULT_LIMITS,
       spentWon: deps.spentWon,
     });
@@ -81,6 +85,7 @@ export async function confirmAction(deps: BrainDeps, client: Client, actionId: s
   const a = await deps.store.takeAction(client.id, actionId, ok);
   if (!a) return null;
   let reply = "알겠어요. 하지 않을게요.";
+  let attach: Pick<Turn, "proof" | "draft"> = {};
   let status: "done" | "failed" = "done";
   if (ok) {
     const t = deps.tools.find((x) => x.name === a.tool);
@@ -90,7 +95,9 @@ export async function confirmAction(deps: BrainDeps, client: Client, actionId: s
       reply = "이 일은 아직 처리할 수 없어요.";
     } else {
       try {
-        reply = await t.run(parsed.data, { client, store: deps.store, now });
+        const out = await t.run(parsed.data, ctxOf(deps, client, now));
+        reply = outputText(out);
+        if (typeof out !== "string") attach = { ...(out.proof ? { proof: out.proof } : {}), ...(out.draft ? { draft: out.draft } : {}) };
       } catch (e) {
         console.warn("[agent] 확인 실행 실패", a.tool, e instanceof Error ? e.constructor.name : "error");
         status = "failed";
@@ -99,7 +106,7 @@ export async function confirmAction(deps: BrainDeps, client: Client, actionId: s
     }
     await deps.store.finishAction(client.id, a.id, status, reply);
   }
-  await deps.store.addTurn(client.id, { role: "brain", text: reply, at: new Date().toISOString() });
+  await deps.store.addTurn(client.id, { role: "brain", text: reply, at: new Date().toISOString(), ...attach });
   await deps.store.addRun(client.id, { at: now.toISOString(), trigger: "confirm", steps: 0, tools: [a.tool], stop: status === "done" ? "done" : "error", won: 0, ms: 0 });
   return { action: { ...a, status: ok ? status : "no", result: ok ? reply : "" }, reply };
 }

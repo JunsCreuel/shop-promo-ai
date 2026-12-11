@@ -9,8 +9,9 @@ import { firestoreStore } from "./store";
 import { AGENT_TOOLS } from "./tools";
 
 /** 진짜 두뇌 재료: Firestore 기록 · 지금 도구 · 모델 (AI 키가 없으면 연습 모드). meter 는 부르는 쪽이 withMeter 로 감싼다 */
-export function liveDeps(meter: Meter): BrainDeps {
+export function liveDeps(meter: Meter, role: string): BrainDeps {
   return {
+    caller: role === "manager" ? "manager" : "owner",
     model: isAiConfigured() ? claudeModel : mockModel,
     store: firestoreStore,
     tools: AGENT_TOOLS,

@@ -39,7 +39,7 @@ export async function POST(request: Request) {
       // 가게마다 계량기를 따로 둔다 (한 가게 실행 상한은 loop.ts DEFAULT_LIMITS)
       const meter = newMeter();
       try {
-        const said = await withMeter(meter, () => dailyCheck(liveDeps(meter), c));
+        const said = await withMeter(meter, () => dailyCheck(liveDeps(meter, "owner"), c));
         checked += 1;
         if (said) suggested += 1;
         await recordCost(null, "talk", meter, "ok");

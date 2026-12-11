@@ -29,7 +29,17 @@ export type PendingAction = {
   result: string;
 };
 
-export type Turn = { role: "owner" | "brain"; text: string; at: string; proactive?: boolean; actions?: string[] };
+export type Turn = {
+  role: "owner" | "brain";
+  text: string;
+  at: string;
+  proactive?: boolean;
+  actions?: string[];
+  /** 사장님 앱으로 보낸 시안 (proofs 의 id) */
+  proof?: string;
+  /** 관리자 시험으로 만든 시안 그림 (저장소 clients/{id}/agentDrafts/{draft}.jpg, 사장님 앱에는 보내지 않음) */
+  draft?: string;
+};
 
 /** 실행 기록 한 건 (관리자 확인용, 손님 화면에는 나가지 않음) */
 export type RunLog = {
@@ -62,6 +72,8 @@ export type ToolContext = {
   client: Client;
   store: AgentStore;
   now: Date;
+  /** 부른 사람. 관리자 시험("manager")이면 사장님 앱으로 보내거나 알림을 보내지 않는다 */
+  caller: "owner" | "manager";
 };
 
 /**
@@ -76,8 +88,12 @@ export type AgentTool<S extends z.ZodType = z.ZodType> = {
   confirm?: boolean | ((input: z.infer<S>) => boolean);
   summary?: (input: z.infer<S>) => string;
   stub?: boolean;
-  run: (input: z.infer<S>, ctx: ToolContext) => Promise<string>;
+  run: (input: z.infer<S>, ctx: ToolContext) => Promise<ToolOutput>;
 };
+
+/** 도구 결과: 글 한 줄, 또는 글 + 대화 기록에 붙일 시안 (시안 바로 만들기) */
+export type ToolOutput = string | { text: string; proof?: string; draft?: string };
+export const outputText = (o: ToolOutput): string => (typeof o === "string" ? o : o.text);
 
 export type LoopLimits = {
   /** 모델 부르기 최대 횟수 */

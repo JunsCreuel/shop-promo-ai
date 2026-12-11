@@ -15,7 +15,8 @@
 | `src/lib/agent/model.ts` | Claude Opus 5.5 부르기 (원가는 costMeter 로 기록). AI 키가 없으면 연습 모드 |
 | `src/lib/agent/flag.ts` | `PROMO_AGENT` 스위치 |
 | `src/app/api/app/agent/route.ts` | `POST { text }` → `{ reply, actions }` |
-| `src/app/api/app/agent/confirm/route.ts` | `POST { actionId, ok }` → 확인 카드 실행/취소 (한 번만) |
+| `src/app/api/app/agent/confirm/route.ts` | `POST { actionId, ok }` → 확인 카드 실행/취소 (한 번만). 시안 바로 만들기는 이 요청 안에서 그린다 (최대 240초) |
+| `src/lib/agent/draftJob.ts` | 시안 바로 만들기: fullRender "F 밑그림 없이" + 글자 대조. 통과하면 사장님 앱 시안 · 알림, 못 하면 주문서. 관리자 시험이면 저장소에만 두고 `/api/app/agent/draft/{key}` 로 본다 |
 | `src/app/api/cron/agent-daily/route.ts` | 매일 제안 (`PROMO_AGENT=on` + `Authorization: Bearer CRON_SECRET`). 예약은 아직 없음 |
 
 ## 도구
@@ -30,7 +31,7 @@
 | search_nearby_prices (시세 조사) | 연결됨 | - |
 | get_promo_calendar | 연결됨 | - |
 | remember (가게 메모) | 연결됨 | - |
-| make_draft_now (지금 엔진으로 시안 바로 만들기) | 준비 중 | 필요 |
+| make_draft_now (지금 엔진으로 시안 바로 만들기, 가게당 하루 3장) | 연결됨 | 필요 |
 | post_promo (인스타 · 플레이스 게시) | 준비 중 | 필요 |
 
 ## 로컬에서 켜기
@@ -42,6 +43,6 @@
 ## 아직 없는 것
 
 - 화면 연결 (앱 · 웹 대화창은 아직 /api/app/chat 을 부른다)
-- 시안 바로 만들기 · 게시 도구의 실제 연결
+- 게시 도구의 실제 연결
 - 매일 제안을 알림으로 보내기, 매일 제안 예약
 - 오래된 대화를 메모로 요약하기 (지금은 최근 20개 말 + 메모)

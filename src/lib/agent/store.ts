@@ -43,6 +43,8 @@ export const firestoreStore: AgentStore = {
         const t: Turn = { role: x.role === "owner" ? "owner" : "brain", text: String(x.text ?? ""), at: String(x.at ?? "") };
         if (x.proactive) t.proactive = true;
         if (Array.isArray(x.actions) && x.actions.length) t.actions = x.actions.map(String);
+        if (x.proof) t.proof = String(x.proof);
+        if (x.draft) t.draft = String(x.draft);
         return t;
       })
       .reverse();

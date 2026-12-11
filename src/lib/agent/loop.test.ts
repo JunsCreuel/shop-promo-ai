@@ -5,7 +5,7 @@ import { fakeTools, msg, say, scripted, SHOP, use } from "./testKit";
 
 const base = (model: ReturnType<typeof scripted>, log: string[] = [], extra: Partial<Parameters<typeof runLoop>[0]> = {}) => {
   const store = memoryStore();
-  return { store, run: () => runLoop({ model, system: "규칙", messages: [{ role: "user", content: "안녕" }], tools: fakeTools(log), ctx: { client: SHOP, store, now: new Date() }, ...extra }) };
+  return { store, run: () => runLoop({ model, system: "규칙", messages: [{ role: "user", content: "안녕" }], tools: fakeTools(log), ctx: { client: SHOP, store, now: new Date(), caller: "owner" }, ...extra }) };
 };
 
 describe("runLoop", () => {
