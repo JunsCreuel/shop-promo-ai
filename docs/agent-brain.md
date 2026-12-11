@@ -1,0 +1,47 @@
+# 에이전트 두뇌 (뼈대)
+
+서버에 두뇌 하나를 두고, 앱 대화 · 웹 · 매일 먼저 제안하기가 모두 같은 두뇌를 부르는 구조의 첫 뼈대.
+스위치 `PROMO_AGENT` 가 꺼져 있으면(기본) 새 주소는 404 이고 지금 화면 · 대화(/api/app/chat)는 그대로다.
+
+## 파일
+
+| 파일 | 하는 일 |
+| --- | --- |
+| `src/lib/agent/loop.ts` | 모델 부르기 → 도구 실행 → 결과 돌려주기 반복. 단계 상한 8번 · 한 번 원가 상한 300원. 확인이 필요한 도구는 실행하지 않고 확인 카드만 만든다 |
+| `src/lib/agent/brain.ts` | `askBrain`(사장님 말 하나) · `confirmAction`(확인 카드 예/아니오) · `dailyCheck`(먼저 알릴 일) |
+| `src/lib/agent/prompt.ts` | 두뇌 규칙 + 오늘 날짜 · 가게 정보 · 가게 메모 |
+| `src/lib/agent/tools.ts` | 도구 목록 (아래 표) |
+| `src/lib/agent/store.ts` | 가게별 기록 (Firestore `clients/{id}` 아래 `agentTurns` · `agentState/memo` · `agentActions` · `agentRuns`) |
+| `src/lib/agent/model.ts` | Claude Opus 5.5 부르기 (원가는 costMeter 로 기록). AI 키가 없으면 연습 모드 |
+| `src/lib/agent/flag.ts` | `PROMO_AGENT` 스위치 |
+| `src/app/api/app/agent/route.ts` | `POST { text }` → `{ reply, actions }` |
+| `src/app/api/app/agent/confirm/route.ts` | `POST { actionId, ok }` → 확인 카드 실행/취소 (한 번만) |
+| `src/app/api/cron/agent-daily/route.ts` | 매일 제안 (`PROMO_AGENT=on` + `Authorization: Bearer CRON_SECRET`). 예약은 아직 없음 |
+
+## 도구
+
+| 도구 | 상태 | 사장님 확인 |
+| --- | --- | --- |
+| get_shop_info | 연결됨 | - |
+| propose_shop_change (메뉴 가격 · 전화 · 주소) | 연결됨 | 필요 |
+| list_drafts | 연결됨 | - |
+| decide_draft (확정 · 수정 부탁) | 연결됨 | 확정만 필요 |
+| request_promo (주문서 남기기) | 연결됨 | - |
+| search_nearby_prices (시세 조사) | 연결됨 | - |
+| get_promo_calendar | 연결됨 | - |
+| remember (가게 메모) | 연결됨 | - |
+| make_draft_now (지금 엔진으로 시안 바로 만들기) | 준비 중 | 필요 |
+| post_promo (인스타 · 플레이스 게시) | 준비 중 | 필요 |
+
+## 로컬에서 켜기
+
+1. `.env.development.local` 에 `PROMO_AGENT=manager` (관리자 계정만) 또는 `PROMO_AGENT=on`.
+2. 평소처럼 에뮬레이터 + `npm run dev`. AI 키가 없으면 연습 모드로 받은 말을 되돌려 흐름만 보인다.
+3. 관리자로 로그인한 브라우저에서 `/api/app/agent` 에 `{ "text": "..." }` 를 POST. 확인 카드가 오면 `/api/app/agent/confirm` 에 `{ "actionId": "...", "ok": true }`.
+
+## 아직 없는 것
+
+- 화면 연결 (앱 · 웹 대화창은 아직 /api/app/chat 을 부른다)
+- 시안 바로 만들기 · 게시 도구의 실제 연결
+- 매일 제안을 알림으로 보내기, 매일 제안 예약
+- 오래된 대화를 메모로 요약하기 (지금은 최근 20개 말 + 메모)

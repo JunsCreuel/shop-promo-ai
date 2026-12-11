@@ -1,0 +1,115 @@
+import type { Client } from "@/lib/clients/clients";
+import { DEFAULT_LIMITS, runLoop } from "./loop";
+import { buildSystem, DAILY_ASK, DAILY_NONE } from "./prompt";
+import type { AgentStore, AgentTool, BetaMessageParam, LoopLimits, ModelCall, PendingAction, RunLog, Turn } from "./types";
+
+/**
+ * 두뇌 하나 — 앱 대화 · 웹 · 매일 먼저 제안하기가 모두 이것을 부른다.
+ * 필요한 것(모델 · 저장소 · 도구 · 원가 계량)은 밖에서 받는다: 진짜는 deps.ts, 시험은 가짜.
+ */
+export type BrainDeps = {
+  model: ModelCall;
+  store: AgentStore;
+  tools: readonly AgentTool[];
+  /** 가게 사실표 (system 에 붙음) */
+  facts: (c: Client) => string;
+  /** 이번 실행에서 쓴 원가 (원) */
+  spentWon: () => number;
+  limits?: LoopLimits;
+  now?: () => Date;
+};
+
+/** 다음 대화의 맥락으로 붙이는 지난 말 수 (글만. 오래된 것은 메모가 맡는다) */
+export const CONTEXT_TURNS = 20;
+/** 매일 먼저 제안하기에 쓰는 읽기 전용 도구 (사장님 없이 도는 실행이라 카드도 만들지 않는다) */
+export const DAILY_TOOLS = ["get_shop_info", "list_drafts", "get_promo_calendar"];
+
+export type BrainReply = { reply: string; actions: PendingAction[] };
+
+/** 지난 말 → 모델 대화 (사장님 = user, 두뇌 = assistant, 같은 쪽이 이어지면 합친다, 첫 말은 user) */
+export function turnsToMessages(turns: readonly Turn[], next: string): BetaMessageParam[] {
+  const out: { role: "user" | "assistant"; text: string }[] = [];
+  for (const t of [...turns, { role: "owner" as const, text: next, at: "" }]) {
+    const role = t.role === "owner" ? "user" : "assistant";
+    const text = t.proactive ? `(PROMO 가 먼저 보낸 알림) ${t.text}` : t.text;
+    if (!text.trim()) continue;
+    const prev = out[out.length - 1];
+    if (prev && prev.role === role) prev.text += `\n${text}`;
+    else out.push({ role, text });
+  }
+  while (out.length && out[0].role !== "user") out.shift();
+  return out.map((m) => ({ role: m.role, content: m.text }));
+}
+
+async function run(deps: BrainDeps, client: Client, ask: string, trigger: RunLog["trigger"], tools: readonly AgentTool[]) {
+  const now = deps.now?.() ?? new Date();
+  const started = Date.now();
+  const [turns, memo] = await Promise.all([deps.store.recentTurns(client.id, CONTEXT_TURNS), deps.store.memo(client.id)]);
+  let result;
+  try {
+    result = await runLoop({
+      model: deps.model,
+      system: buildSystem(deps.facts(client), memo, now),
+      messages: turnsToMessages(turns, ask),
+      tools,
+      ctx: { client, store: deps.store, now },
+      limits: deps.limits ?? DEFAULT_LIMITS,
+      spentWon: deps.spentWon,
+    });
+  } catch (e) {
+    await deps.store.addRun(client.id, { at: now.toISOString(), trigger, steps: 0, tools: [], stop: "error", won: Math.round(deps.spentWon()), ms: Date.now() - started });
+    throw e;
+  }
+  await deps.store.addRun(client.id, { at: now.toISOString(), trigger, steps: result.steps, tools: result.tools, stop: result.stop, won: Math.round(deps.spentWon()), ms: Date.now() - started });
+  return { ...result, now };
+}
+
+/** 사장님 말 하나에 답한다 (도구를 부르며 반복). 사장님 말 · 답 · 확인 카드는 가게 기록에 남는다 */
+export async function askBrain(deps: BrainDeps, client: Client, text: string): Promise<BrainReply> {
+  const r = await run(deps, client, text, "chat", deps.tools);
+  await deps.store.addTurn(client.id, { role: "owner", text, at: r.now.toISOString() });
+  await deps.store.addTurn(client.id, { role: "brain", text: r.reply, at: new Date().toISOString(), ...(r.actions.length ? { actions: r.actions.map((a) => a.id) } : {}) });
+  return { reply: r.reply, actions: r.actions };
+}
+
+/**
+ * 확인 카드에 사장님이 답했다. 예 → 그 도구를 실행 (모델을 다시 부르지 않음), 아니오 → 하지 않음.
+ * 이미 답한 카드 · 없는 카드는 null.
+ */
+export async function confirmAction(deps: BrainDeps, client: Client, actionId: string, ok: boolean): Promise<{ action: PendingAction; reply: string } | null> {
+  const now = deps.now?.() ?? new Date();
+  const a = await deps.store.takeAction(client.id, actionId, ok);
+  if (!a) return null;
+  let reply = "알겠어요. 하지 않을게요.";
+  let status: "done" | "failed" = "done";
+  if (ok) {
+    const t = deps.tools.find((x) => x.name === a.tool);
+    const parsed = t?.input.safeParse(a.input);
+    if (!t || t.stub || !parsed?.success) {
+      status = "failed";
+      reply = "이 일은 아직 처리할 수 없어요.";
+    } else {
+      try {
+        reply = await t.run(parsed.data, { client, store: deps.store, now });
+      } catch (e) {
+        console.warn("[agent] 확인 실행 실패", a.tool, e instanceof Error ? e.constructor.name : "error");
+        status = "failed";
+        reply = "처리하지 못했어요. 다시 한 번 눌러 주세요.";
+      }
+    }
+    await deps.store.finishAction(client.id, a.id, status, reply);
+  }
+  await deps.store.addTurn(client.id, { role: "brain", text: reply, at: new Date().toISOString() });
+  await deps.store.addRun(client.id, { at: now.toISOString(), trigger: "confirm", steps: 0, tools: [a.tool], stop: status === "done" ? "done" : "error", won: 0, ms: 0 });
+  return { action: { ...a, status: ok ? status : "no", result: ok ? reply : "" }, reply };
+}
+
+/** 매일 한 번: 먼저 알릴 것이 있는지 묻는다. 있으면 가게 대화에 남기고 그 말을 돌려준다 (알림 보내기는 아직 연결 안 함) */
+export async function dailyCheck(deps: BrainDeps, client: Client): Promise<string | null> {
+  const tools = deps.tools.filter((t) => DAILY_TOOLS.includes(t.name));
+  const r = await run(deps, client, DAILY_ASK, "daily", tools);
+  const text = r.reply.trim();
+  if (r.stop !== "done" || !text || text === DAILY_NONE || text.startsWith(DAILY_NONE)) return null;
+  await deps.store.addTurn(client.id, { role: "brain", text, at: new Date().toISOString(), proactive: true });
+  return text;
+}
