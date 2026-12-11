@@ -12,6 +12,9 @@ export type BetaMessage = Anthropic.Beta.Messages.BetaMessage;
 export type BetaMessageParam = Anthropic.Beta.Messages.BetaMessageParam;
 export type BetaTool = Anthropic.Beta.Messages.BetaTool;
 
+/** 지난 요약 + 새로 접을 말 → 새 요약 (진짜 = model.ts claudeSummarize, 시험 = 가짜) */
+export type Summarize = (prev: string, turns: readonly Turn[]) => Promise<string>;
+
 /** 모델 부르기 한 번 (진짜 = model.ts, 시험 = 가짜 함수) */
 export type ModelCall = (req: { system: string; messages: BetaMessageParam[]; tools: BetaTool[] }) => Promise<BetaMessage>;
 
@@ -58,6 +61,11 @@ export type StopKind = "done" | "max_steps" | "cost_cap" | "refusal" | "max_toke
 export interface AgentStore {
   recentTurns(clientId: string, limit: number): Promise<Turn[]>;
   addTurn(clientId: string, turn: Turn): Promise<void>;
+  /** at 보다 뒤의 말 (오래된 것부터, 최대 limit) — 요약에 접을 말을 고를 때 */
+  turnsAfter(clientId: string, at: string, limit: number): Promise<Turn[]>;
+  /** 지난 대화 요약 (upTo = 요약에 접은 마지막 말의 at, 없으면 "") */
+  summary(clientId: string): Promise<{ text: string; upTo: string }>;
+  setSummary(clientId: string, s: { text: string; upTo: string }): Promise<void>;
   memo(clientId: string): Promise<string[]>;
   setMemo(clientId: string, notes: string[]): Promise<void>;
   addAction(clientId: string, a: Omit<PendingAction, "id" | "status" | "decidedAt" | "result" | "at">): Promise<PendingAction>;

@@ -4,7 +4,7 @@ import { shopFacts } from "@/lib/app/managerTalk";
 import { isAiConfigured } from "@/lib/auto/analyze";
 import { meterSummary, type Meter } from "@/lib/auto/costMeter";
 import type { BrainDeps } from "./brain";
-import { claudeModel, mockModel } from "./model";
+import { claudeModel, claudeSummarize, mockModel, mockSummarize } from "./model";
 import { firestoreStore } from "./store";
 import { AGENT_TOOLS } from "./tools";
 
@@ -13,6 +13,7 @@ export function liveDeps(meter: Meter, role: string): BrainDeps {
   return {
     caller: role === "manager" ? "manager" : "owner",
     model: isAiConfigured() ? claudeModel : mockModel,
+    summarize: isAiConfigured() ? claudeSummarize : mockSummarize,
     store: firestoreStore,
     tools: AGENT_TOOLS,
     facts: (c: Client) => shopFacts(c),

@@ -9,7 +9,7 @@
 | --- | --- |
 | `src/lib/agent/loop.ts` | 모델 부르기 → 도구 실행 → 결과 돌려주기 반복. 단계 상한 8번 · 한 번 원가 상한 300원. 확인이 필요한 도구는 실행하지 않고 확인 카드만 만든다 |
 | `src/lib/agent/brain.ts` | `askBrain`(사장님 말 하나) · `confirmAction`(확인 카드 예/아니오) · `dailyCheck`(먼저 알릴 일) |
-| `src/lib/agent/prompt.ts` | 두뇌 규칙 + 오늘 날짜 · 가게 정보 · 가게 메모 |
+| `src/lib/agent/prompt.ts` | 두뇌 규칙 + 오늘 날짜 · 지난 대화 요약 · 가게 정보 · 가게 메모, 요약 지시 |
 | `src/lib/agent/tools.ts` | 도구 목록 (아래 표) |
 | `src/lib/agent/store.ts` | 가게별 기록 (Firestore `clients/{id}` 아래 `agentTurns` · `agentState/memo` · `agentActions` · `agentRuns`) |
 | `src/lib/agent/model.ts` | Claude Opus 5.5 부르기 (원가는 costMeter 로 기록). AI 키가 없으면 연습 모드 |
@@ -40,9 +40,15 @@
 2. 평소처럼 에뮬레이터 + `npm run dev`. AI 키가 없으면 연습 모드로 받은 말을 되돌려 흐름만 보인다.
 3. 관리자로 로그인한 브라우저에서 `/api/app/agent` 에 `{ "text": "..." }` 를 POST. 확인 카드가 오면 `/api/app/agent/confirm` 에 `{ "actionId": "...", "ok": true }`.
 
+## 지난 대화 요약
+
+- 두뇌는 최근 말 20개를 그대로 보고, 그보다 오래된 말은 `clients/{id}/agentState/summary` 의 요약으로 본다.
+- 요약하지 않은 말이 30개를 넘으면 답을 저장한 뒤 오래된 쪽을 Haiku 5.5 (effort low) 로 접는다. 열 마디에 한 번꼴, 한 번 1원 안팎.
+- 요약은 1200자까지. 요약이 실패해도 답은 그대로 나간다 (다음 대화 때 다시 접는다).
+- AI 키가 없으면 사장님 말 앞부분을 이어 붙이는 시험용 요약을 쓴다.
+
 ## 아직 없는 것
 
 - 화면 연결 (앱 · 웹 대화창은 아직 /api/app/chat 을 부른다)
 - 게시 도구의 실제 연결
 - 매일 제안을 알림으로 보내기, 매일 제안 예약
-- 오래된 대화를 메모로 요약하기 (지금은 최근 20개 말 + 메모)

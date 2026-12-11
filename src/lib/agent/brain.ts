@@ -1,7 +1,7 @@
 import type { Client } from "@/lib/clients/clients";
 import { DEFAULT_LIMITS, runLoop } from "./loop";
 import { buildSystem, DAILY_ASK, DAILY_NONE } from "./prompt";
-import { outputText, type AgentStore, type AgentTool, type BetaMessageParam, type LoopLimits, type ModelCall, type PendingAction, type RunLog, type ToolContext, type Turn } from "./types";
+import { outputText, type AgentStore, type AgentTool, type BetaMessageParam, type LoopLimits, type ModelCall, type PendingAction, type RunLog, type Summarize, type ToolContext, type Turn } from "./types";
 
 /**
  * 두뇌 하나 — 앱 대화 · 웹 · 매일 먼저 제안하기가 모두 이것을 부른다.
@@ -17,14 +17,18 @@ export type BrainDeps = {
   spentWon: () => number;
   limits?: LoopLimits;
   now?: () => Date;
+  /** 오래된 대화 접기 (없으면 접지 않고 최근 말만 본다) */
+  summarize?: Summarize;
   /** 부른 사람 (기본 owner). 관리자 시험이면 사장님 앱으로 보내지 않는다 */
   caller?: ToolContext["caller"];
 };
 
 const ctxOf = (deps: BrainDeps, client: Client, now: Date): ToolContext => ({ client, store: deps.store, now, caller: deps.caller ?? "owner" });
 
-/** 다음 대화의 맥락으로 붙이는 지난 말 수 (글만. 오래된 것은 메모가 맡는다) */
+/** 다음 대화의 맥락으로 붙이는 지난 말 수 (글만. 그보다 오래된 말은 요약이 맡는다) */
 export const CONTEXT_TURNS = 20;
+/** 요약하지 않은 말이 CONTEXT_TURNS + FOLD_EVERY 를 넘으면 오래된 쪽을 요약에 접는다 (요약 부르기는 열 마디에 한 번꼴) */
+export const FOLD_EVERY = 10;
 /** 매일 먼저 제안하기에 쓰는 읽기 전용 도구 (사장님 없이 도는 실행이라 카드도 만들지 않는다) */
 export const DAILY_TOOLS = ["get_shop_info", "list_drafts", "get_promo_calendar"];
 
@@ -48,12 +52,12 @@ export function turnsToMessages(turns: readonly Turn[], next: string): BetaMessa
 async function run(deps: BrainDeps, client: Client, ask: string, trigger: RunLog["trigger"], tools: readonly AgentTool[]) {
   const now = deps.now?.() ?? new Date();
   const started = Date.now();
-  const [turns, memo] = await Promise.all([deps.store.recentTurns(client.id, CONTEXT_TURNS), deps.store.memo(client.id)]);
+  const [turns, memo, summary] = await Promise.all([deps.store.recentTurns(client.id, CONTEXT_TURNS), deps.store.memo(client.id), deps.store.summary(client.id)]);
   let result;
   try {
     result = await runLoop({
       model: deps.model,
-      system: buildSystem(deps.facts(client), memo, now),
+      system: buildSystem(deps.facts(client), memo, now, summary.text),
       messages: turnsToMessages(turns, ask),
       tools,
       ctx: ctxOf(deps, client, now),
@@ -73,7 +77,21 @@ export async function askBrain(deps: BrainDeps, client: Client, text: string): P
   const r = await run(deps, client, text, "chat", deps.tools);
   await deps.store.addTurn(client.id, { role: "owner", text, at: r.now.toISOString() });
   await deps.store.addTurn(client.id, { role: "brain", text: r.reply, at: new Date().toISOString(), ...(r.actions.length ? { actions: r.actions.map((a) => a.id) } : {}) });
+  await foldOld(deps, client.id).catch((e) => console.warn("[agent] 대화 요약 실패", e instanceof Error ? e.constructor.name : "error"));
   return { reply: r.reply, actions: r.actions };
+}
+
+/** 최근 CONTEXT_TURNS 마디보다 오래된 말을 요약에 접는다. 접었으면 true */
+export async function foldOld(deps: BrainDeps, clientId: string): Promise<boolean> {
+  if (!deps.summarize) return false;
+  const prev = await deps.store.summary(clientId);
+  const open = await deps.store.turnsAfter(clientId, prev.upTo, CONTEXT_TURNS + FOLD_EVERY * 3);
+  if (open.length <= CONTEXT_TURNS + FOLD_EVERY) return false;
+  const fold = open.slice(0, open.length - CONTEXT_TURNS);
+  const text = (await deps.summarize(prev.text, fold)).trim();
+  if (!text) return false;
+  await deps.store.setSummary(clientId, { text, upTo: fold[fold.length - 1].at });
+  return true;
 }
 
 /**

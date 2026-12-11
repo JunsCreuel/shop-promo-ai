@@ -2,7 +2,8 @@ import "server-only";
 import type Anthropic from "@anthropic-ai/sdk";
 import { newClaudeClient } from "@/lib/ai/claudeClient";
 import { meterClaude } from "@/lib/auto/costMeter";
-import type { BetaMessage, ModelCall } from "./types";
+import { SUMMARY_RULES, summaryInput } from "./prompt";
+import type { BetaMessage, ModelCall, Summarize } from "./types";
 
 /**
  * 두뇌가 쓰는 모델. 도구를 고르고 여러 단계를 이어 가는 일이라 가장 새 Opus 를 쓴다
@@ -48,3 +49,24 @@ export const mockModel: ModelCall = async ({ messages }) => {
     usage: { input_tokens: 0, output_tokens: 0 },
   } as unknown as BetaMessage;
 };
+
+/** 오래된 대화 요약은 싼 모델로 (Haiku 5.5, 한 번 1원 안팎). 생각 토큰도 max_tokens 에 들어 넉넉히 + effort low */
+export const SUMMARY_MODEL = "claude-haiku-5-5";
+
+export const claudeSummarize: Summarize = async (prev, turns) => {
+  const res = await api().messages.create({
+    model: SUMMARY_MODEL,
+    max_tokens: 4000,
+    system: SUMMARY_RULES,
+    messages: [{ role: "user", content: summaryInput(prev, turns) }],
+    output_config: { effort: "low" },
+  });
+  meterClaude(SUMMARY_MODEL, res.usage);
+  if (res.stop_reason === "max_tokens") console.warn("[agent] 요약이 잘림 (max_tokens)", res.usage.output_tokens);
+  if (res.stop_reason !== "end_turn" && res.stop_reason !== "max_tokens") return "";
+  return res.content.flatMap((b) => (b.type === "text" ? [b.text] : [])).join("").trim();
+};
+
+/** AI 키가 없을 때: 앞 요약 + 사장님 말 앞부분만 이어 붙인다 (흐름 확인용) */
+export const mockSummarize: Summarize = async (prev, turns) =>
+  [prev, ...turns.filter((t) => t.role === "owner").map((t) => `- ${t.text.slice(0, 40)}`)].filter(Boolean).join("\n").slice(-800);

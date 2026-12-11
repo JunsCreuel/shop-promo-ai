@@ -8,6 +8,7 @@ import type { AgentStore, PendingAction, RunLog, Turn } from "./types";
  * 가게마다 두뇌가 남기는 것 (모두 clients/{id} 아래 → 가게를 지우면 같이 지워진다, store.deleteClient 의 recursiveDelete).
  * - agentTurns: 사장님 말 · 두뇌 답 (글만. 다음 대화의 맥락)
  * - agentState/memo: 오래 기억할 메모 (사장님이 정한 규칙 · 취향 · 지난 홍보)
+ * - agentState/summary: 최근 말보다 오래된 대화의 요약 (brain.foldOld)
  * - agentActions: 사장님 확인을 기다리는 일
  * - agentRuns: 실행 기록 (단계 수 · 부른 도구 · 원가)
  */
@@ -34,20 +35,32 @@ function toAction(id: string, d: FirebaseFirestore.DocumentData): PendingAction 
   };
 }
 
+function toTurn(x: FirebaseFirestore.DocumentData): Turn {
+  const t: Turn = { role: x.role === "owner" ? "owner" : "brain", text: String(x.text ?? ""), at: String(x.at ?? "") };
+  if (x.proactive) t.proactive = true;
+  if (Array.isArray(x.actions) && x.actions.length) t.actions = x.actions.map(String);
+  if (x.proof) t.proof = String(x.proof);
+  if (x.draft) t.draft = String(x.draft);
+  return t;
+}
+
+export const SUMMARY_MAX = 1200;
+
 export const firestoreStore: AgentStore = {
   async recentTurns(id, limit) {
     const snap = await client(id).collection("agentTurns").orderBy("at", "desc").limit(limit).get();
-    return snap.docs
-      .map((d) => {
-        const x = d.data();
-        const t: Turn = { role: x.role === "owner" ? "owner" : "brain", text: String(x.text ?? ""), at: String(x.at ?? "") };
-        if (x.proactive) t.proactive = true;
-        if (Array.isArray(x.actions) && x.actions.length) t.actions = x.actions.map(String);
-        if (x.proof) t.proof = String(x.proof);
-        if (x.draft) t.draft = String(x.draft);
-        return t;
-      })
-      .reverse();
+    return snap.docs.map((d) => toTurn(d.data())).reverse();
+  },
+  async turnsAfter(id, at, limit) {
+    const snap = await client(id).collection("agentTurns").where("at", ">", at).orderBy("at", "asc").limit(limit).get();
+    return snap.docs.map((d) => toTurn(d.data()));
+  },
+  async summary(id) {
+    const snap = await client(id).collection("agentState").doc("summary").get();
+    return { text: String(snap.get("text") ?? ""), upTo: String(snap.get("upTo") ?? "") };
+  },
+  async setSummary(id, v) {
+    await client(id).collection("agentState").doc("summary").set({ text: v.text.slice(0, SUMMARY_MAX), upTo: v.upTo, updatedAt: new Date().toISOString() });
   },
   async addTurn(id, t) {
     await client(id).collection("agentTurns").add(plain({ ...t, text: t.text.slice(0, 2000) }));
