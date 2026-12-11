@@ -67,11 +67,8 @@ import {
 } from "./mergePick";
 
 /**
- * 새 홍보물 결과 (2026-11-19 손님 화면 연결): 서로 다른 기법 4장(무료 체험 2장)을 그리고 오는 대로 보여 준다.
- * ③ 2026-11-24 사용자 "디자인 2개 먼저, 2개는 원할 때": 4장짜리는 처음 2칸만 그리고, 나머지 2칸은 "디자인 2개 더 받기"로 같은 쿠폰을 써서 그린다.
- *   쿠폰은 처음 그리는 칸 · 검사에서 떨어진 칸 · "2개 더"에만 쓴다 (다 그린 칸 다시 받기는 크레딧 — "2개 더" 몫을 몰래 쓰지 않게).
- * 하나를 누르면 크게 보고 다운로드 · 다시 그리기(쿠폰이 남으면 무료, 아니면 150크레딧).
- * 서버(/api/auto/full)가 글자 검사를 통과한 그림만 준다. 못 통과하면 그 칸은 "다시 그리기" (쓴 쿠폰·크레딧은 서버가 돌려줌).
+ * 새 홍보물 결과: 서로 다른 디자인 4장(무료 체험 2장)을 그리고 오는 대로 보여 준다. 4장짜리는 처음 2칸만 그리고 나머지는 "디자인 2개 더 받기"로.
+ * 서버(/api/auto/full)는 글자 검사를 통과한 그림만 주고, 못 통과한 칸의 쿠폰 · 크레딧은 서버가 돌려준다.
  */
 export type FullJob = {
   /** 바뀌면 처음부터 다시 그린다 */
@@ -89,58 +86,58 @@ export type FullJob = {
   /** 그림에 꼭 보여야 하는 것 (분석 AI 가 홍보마다 정함: 임플란트 → 치아) */
   focus?: string;
   bigWord: string;
-  /** 상황 id (situations.ts, 2026-11-20). 서버가 주인공·규칙을 상황 표에서 읽는다 */
+  /** 상황 id (situations.ts). 서버가 주인공 · 규칙을 상황 표에서 읽는다 */
   situation?: string;
   /** 디자인 요청 (사장님 말 그대로, wish.ts) */
   wish?: string;
   /** 사장님이 적은 줄 (그림에 한 번만, 서버 되풀이 검사) */
   once?: string[];
   /** 사장님 상품 사진 (data URL) */
-  /** 사진 먼저로 고른 장면 사진이면 true — 사진 계열 디자인은 배경째 그대로 (2026-11-25) */
+  /** 사진 먼저로 고른 장면 사진이면 true — 사진 계열 디자인은 배경째 그대로 */
   photoScene?: boolean;
-  /** 웹배너 올릴 곳 id (webPlaces.ts WEB_PLACES, P-028 C) — 서버가 그 자리 크기로 늘린다 (포스터 디자인팀 연결 뒤, 그전엔 서버가 무시) */
+  /** 웹배너 올릴 곳 id (webPlaces.ts WEB_PLACES) — 서버가 그 자리 크기로 늘린다 */
   place?: string;
   photo: string | null;
-  /** 아래 로고 줄 (2026-12-08 대표): 기관 · 후원 로고 (data URL, 저장 뒤엔 이 디자인 저장소 주소) — 서버가 비워 둔 아래 띠에 원본 그대로 붙임 */
+  /** 아래 로고 줄: 기관 · 후원 로고 (data URL, 저장 뒤엔 저장소 주소) — 서버가 비워 둔 아래 띠에 원본 그대로 붙임 */
   logos?: string[];
   /** 메뉴 이름·가격 (정보 패널·체크·가격 줄이 따로 받음) */
   items?: GridCell[];
-  /** 상업 레이아웃 아래 띠의 전화·주소 (2026-11-24) */
+  /** 상업 레이아웃 아래 띠의 전화·주소 */
   contact?: Contact | null;
-  /** 무료 체험 (2026-11-25 부터 서버가 그림에 표시를 박아서 줌 — 긴 변 1600 · PROMO. · QR 배지, lib/auto/freeMark.tsx) */
+  /** 무료 체험 (서버가 그림에 표시를 박아서 줌 — lib/auto/freeMark.tsx) */
   watermark: boolean;
   shopName: string;
   /** 내 디자인에 저장된 디자인 (다시 열었을 때) */
   designId?: string | null;
   /** 이 디자인으로 무료로 더 받을 수 있는 인쇄용 고화질 횟수 (0 이면 다음은 "1회 사용", 서버 hqUses) */
   hqFreeLeft?: number;
-  /** 장마다 "수정"으로 연 편집 디자인 (한 번 연 장은 다시 나누지 않고 그 디자인을 연다, 2026-11-19) */
+  /** 장마다 "수정"으로 연 편집 디자인 (한 번 연 장은 다시 나누지 않고 그 디자인을 연다) */
   edits?: (string | null)[];
-  /** 칸마다 고친 모습 그림 (수정 화면 [완료], P-016 구조 4). 있으면 그 칸은 고친 모습으로 보이고 받아진다 */
+  /** 칸마다 고친 모습 그림 (수정 화면 [완료]). 있으면 그 칸은 고친 모습으로 보이고 받아진다 */
   edited?: (string | null)[];
-  /** 칸마다 그 그림을 그린 글 (고쳐 그리기가 "무엇을 바꿀지" 알려고, P-018 C13) */
+  /** 칸마다 그 그림을 그린 글 (고쳐 그리기가 무엇을 바꿀지 알려고) */
   drawn?: (string[] | null)[];
   /** 칸마다 고치기 전 그림 · 그 글 ("이전 그림으로", 0원) */
   prev?: (SlotPrev | null)[];
   /** 칸마다 다른 크기 결과 { 비율: 그림 주소 } (수정 화면 "이 크기로 다시 그리기", 서버가 원본 디자인에 남김) */
   sizes?: (Record<string, string> | null)[];
-  /** 칸마다 두 시안을 합친 칸이면 { 배경 칸, 글자 칸 } (P-024). 합친 칸은 처음 칸들 뒤에 붙고 "2개 더"의 wait 칸과 상관없다 */
+  /** 칸마다 두 시안을 합친 칸이면 { 배경 칸, 글자 칸 }. 합친 칸은 처음 칸들 뒤에 붙고 "2개 더"의 wait 칸과 상관없다 */
   merged?: ({ bg: number; text: number } | null)[];
-  /** ③ 지금까지 보여 준 칸 수 (다시 열었을 때, 없으면 전부) */
+  /** 지금까지 보여 준 칸 수 (다시 열었을 때, 없으면 전부) */
   shown?: number;
   /** 쿠폰 기한 (지나면 "2개 더"가 크레딧) */
   ticketUntil?: number;
 };
 
 /** wait = 아직 안 그린 칸 ("디자인 2개 더 받기"로 그림, 화면·진행 패널에 안 나옴) */
-/** pay = 쿠폰 칸이 없어 다시 만들면 1번 쓰는 칸 (P-008 R3: 서버가 ticketOnly 에 409 를 준 칸) */
-/** reasons = 글자 검사에서 떨어진 까닭 종류 (서버 422, P-018 B10) */
-/** merged = 두 시안을 합친 칸 { 배경 칸, 글자 칸 } (P-024) — 다시 만들기도 같은 두 칸을 다시 합친다 */
+/** pay = 쿠폰 칸이 없어 다시 만들면 1회 쓰는 칸 (서버가 ticketOnly 에 409 를 준 칸) */
+/** reasons = 글자 검사에서 떨어진 까닭 종류 (서버 422) */
+/** merged = 두 시안을 합친 칸 { 배경 칸, 글자 칸 } — 다시 만들기도 같은 두 칸을 다시 합친다 */
 type Slot = {
   look: CustomerLook;
   status: "loading" | "done" | "error" | "wait";
   image?: string;
-  /** 조잡한 AI 디자인 신호 — 서버가 관리자에게만 줌 (자동 검사 1단계) */ tells?: Tell[];
+  /** 조잡한 AI 디자인 신호 — 서버가 관리자에게만 줌 */ tells?: Tell[];
   message?: string;
   reasons?: string[];
   pay?: boolean;
@@ -204,8 +201,8 @@ export function FullResults({
   onSaved?: (designId: string) => void;
   onProgress?: (states: ("loading" | "done" | "error")[]) => void;
 }) {
-  // 다시 열었으면 저장된 그림 그대로 (그리지 않음), 새로 만들면 처음 칸만 "제작 중" (③ 4장짜리는 2칸)
-  // 합친 칸(P-024)은 처음 칸들 뒤에 붙고 "2개 더"의 wait 와 상관없다 — 보여 준 칸 수는 처음 칸들만 센다
+  // 다시 열었으면 저장된 그림 그대로 (그리지 않음), 새로 만들면 처음 칸만 "제작 중"
+  // 합친 칸은 처음 칸들 뒤에 붙고 "2개 더"의 wait 와 상관없다 — 보여 준 칸 수는 처음 칸들만 센다
   const router = useRouter();
   const [base] = useState(() => job.looks.filter((_, i) => !job.merged?.[i]).length);
   const [firstCount] = useState(() =>
@@ -224,15 +221,15 @@ export function FullResults({
     }),
   );
   const slotsRef = useRef(slots);
-  // 2026-11-25 버그: 상태 함수 안에서 slotsRef 를 바꾸면 React 가 다음 그리기 때 계산해서, 바로 뒤 저장(persist)이 방금 끝난 칸을
-  // "그리는 중"으로 읽고 빈 쪽으로 저장했다 (마지막에 끝난 칸이 내 디자인에서 "제작 실패"). → 바꾸는 즉시 slotsRef 부터.
+  // 상태 함수 안에서 slotsRef 를 바꾸면 다음 렌더 때에야 계산되어, 바로 뒤 저장(persist)이 방금 끝난 칸을 "그리는 중"으로 읽는다
+  // → 바꾸는 즉시 slotsRef 부터 바꾼다
   const setSlots = (f: (s: Slot[]) => Slot[]) => {
     const next = f(slotsRef.current);
     slotsRef.current = next;
     setSlotsState(next);
   };
 
-  // 내 디자인 자동 저장 (2026-11-19 보안 점검 1번: 메모리에만 있어 새로고침하면 사라지던 것). 그림이 올 때마다 차례로 저장한다
+  // 내 디자인 자동 저장 (새로고침해도 남게). 그림이 올 때마다 차례로 저장한다
   const designId = useRef<string | null>(job.designId ?? null);
   const queue = useRef<Promise<void>>(Promise.resolve());
   // 로고는 처음 저장 뒤 저장소 주소로 바꿔 둔다 (저장할 때마다 다시 올리지 않게)
@@ -286,7 +283,7 @@ export function FullResults({
       onSaved?.(res.id);
     });
   }
-  // 만들기에서 적은 가게 이름·전화·주소를 마이페이지 가게 정보에 남긴다 — 새 주문의 첫 저장 때 한 번 (P-018 B11, 다시 연 디자인은 안 함)
+  // 만들기에서 적은 가게 이름 · 전화 · 주소를 마이페이지 가게 정보에 남긴다 — 새 주문의 첫 저장 때 한 번 (다시 연 디자인은 안 함)
   const shopKept = useRef(Boolean(saved));
   function rememberShop() {
     if (shopKept.current) return;
@@ -303,7 +300,7 @@ export function FullResults({
       body: JSON.stringify({ ...p, merge: true }),
     }).catch(() => null);
   }
-  // 만드는 과정 패널에 장마다 상태를 알린다 (2026-11-19 만드는 과정 보여 주기)
+  // 만드는 과정 패널에 장마다 상태를 알린다
   useEffect(() => {
     onProgress?.(
       slots.filter((x) => x.status !== "wait").map((x) => x.status as "loading" | "done" | "error"),
@@ -313,9 +310,9 @@ export function FullResults({
   const [chosen, setPicked] = useState<number | null>(null);
 
   const edits = useRef<(string | null)[]>(job.edits ? [...job.edits] : []);
-  // 칸마다 그린 글 (P-018 C13 고쳐 그리기)
+  // 칸마다 그린 글 (고쳐 그리기용)
   const drawnTexts = useRef<(string[] | null)[]>(job.drawn ? [...job.drawn] : []);
-  // 칸마다 고치기 전 그림 (2026-12-07 대표 "되돌리기 만들기": 수정 반영이 그림을 덮어써 돌아갈 수 없었음). 한 단계만, 되돌리면 지금 그림과 자리를 바꿈
+  // 칸마다 고치기 전 그림 ("이전 그림으로"). 한 단계만, 되돌리면 지금 그림과 자리를 바꾼다
   const setDrawn = (i: number, v: string[] | null) => {
     while (drawnTexts.current.length <= i) drawnTexts.current.push(null);
     drawnTexts.current[i] = v;
@@ -327,7 +324,7 @@ export function FullResults({
     prevs.current[i] = v;
     setPrevOn(prevs.current.map(Boolean));
   };
-  // 고친 모습 (수정 화면 [완료]). 화면에 보이는 그림 = 고친 모습이 있으면 그것, 없으면 처음 그림 (P-016 구조 4 · 2-2 안 A)
+  // 고친 모습 (수정 화면 [완료]). 화면에 보이는 그림 = 고친 모습이 있으면 그것, 없으면 처음 그림
   const [edited, setEditedState] = useState<(string | null)[]>(() => [...(job.edited ?? [])]);
   const editedRef = useRef(edited);
   const setEdited = (i: number, v: string | null) => {
@@ -337,14 +334,13 @@ export function FullResults({
     editedRef.current = next;
     setEditedState(next);
   };
-  // 예전 수정 화면(누끼 나누기 편집기)은 결과 화면에서 빼고 글자 고치기 · 말로 고치기로 바꿈 (2026-12-02 대표 "필요없는 거 다 빼")
   const [editMsg, setEditMsg] = useState<string | null>(null);
   const [now] = useState(() => Date.now());
-  // 수정 = 글자 고치기 · 말로 고치기 (2026-12-02 대표)
+  // 수정 = 문구 수정 · 디테일 수정
   const [fix, setFix] = useState(false);
   const [fixLines, setFixLines] = useState<string[]>([]);
   const [talk, setTalk] = useState("");
-  // 디테일 수정 = PROMO 와 대화 (대화 에이전트 2단계, 2026-12-03 대표 "에이전트 고도화"): 말 → PROMO 가 할 일을 카드로 → 손님이 버튼(비용 표시)을 눌러야 그림
+  // 디테일 수정 = PROMO 와 대화: 말 → PROMO 가 할 일을 카드로 → 손님이 버튼(비용 표시)을 눌러야 그림
   const [chat, setChat] = useState<ChatEntry[]>([]);
   const [asking, setAsking] = useState(false);
   const talkRef = useRef<HTMLTextAreaElement>(null);
@@ -360,7 +356,7 @@ export function FullResults({
   };
   /** 지금 만드는 다른 크기 · 인쇄용 고화질의 이름 */
   const [working, setWorking] = useState<string | null>(null);
-  // 추가 구매 제안 (대화 에이전트 3단계, 2026-12-03 대표): 받은 뒤 다운로드 위에 하나. offOffers = 이미 답한 것
+  // 추가 구매 제안: 받은 뒤 다운로드 위에 하나. offOffers = 이미 답한 것
   const [offer, setOffer] = useState<ResultPlan | null>(null);
   const [offOffers, setOffOffers] = useState<ResultKind[]>([]);
   // 인쇄용 고화질: 남은 무료 횟수 · 칸마다 받은 파일 (그 칸 그림이 바뀌면 안 보임)
@@ -369,12 +365,12 @@ export function FullResults({
   const { save, retry } = useSaveFiles();
   const live = useRef(job.id);
   const drafts = useRef<Record<number, string>>({});
-  /** 이 주문의 글 (그리기 · "2개 더" · 내 디자인 저장). 글 고치기는 수정 모드 "글자 수정 · 추가"에서 (P-025 — 예전 "이 글로 다시 만들기" 칸은 없앰) */
+  /** 이 주문의 글 (그리기 · "2개 더" · 내 디자인 저장) */
   const text = useRef<{ draft: DraftInput; once: string[] | undefined }>({
     draft: job.draft,
     once: job.once,
   });
-  // 결과 화면 위 세 칸 (P-020 B 디자인·UX팀, 팀장 승인 범위): 다운로드를 한 번 눌렀는지 + 누르면 갈 자리 셋 (그리기·저장·차감과 무관)
+  // 결과 화면 위 세 칸: 다운로드를 한 번 눌렀는지 + 누르면 갈 자리 셋 (그리기 · 저장 · 차감과 무관)
   const [downloaded, setDownloaded] = useState(false);
   const stageRef = useRef<HTMLDivElement>(null);
   const actionsRef = useRef<HTMLElement>(null);
@@ -386,16 +382,15 @@ export function FullResults({
   };
   /** 칸마다 몇 번 그렸는지 — 다시 받으면 다른 팔레트·사진 방향 (서버 업종 규칙 variant) */
   const tries = useRef<Record<number, number>>({});
-  /** 새 홍보물 쿠폰의 남은 칸 수 (서버 응답 rendersLeft, 모르면 null — P-008 R3) */
+  /** 새 홍보물 쿠폰의 남은 칸 수 (서버 응답 rendersLeft, 모르면 null) */
   const [left, setLeft] = useState<number | null>(null);
 
   /**
    * useTicket = 쿠폰으로 (처음 칸 · 떨어진 칸 · "2개 더"). 다 그린 칸 다시 받기는 쿠폰 없이 크레딧.
-   * P-008 R3 (2026-11-25): 쿠폰으로 보내는 그리기는 ticketOnly — 쿠폰 칸이 없으면 서버가 빼지 않고 409 → 그 칸에 "1회 사용"을 붙여
-   * 사장님이 다시 누를 때만 쓴다 (예전엔 표시 없이 150 이 빠졌다). pay = 사장님이 "1회 사용"을 보고 누른 것
+   * 쿠폰 그리기는 ticketOnly — 쿠폰이 없으면 서버가 빼지 않고 409, 그 칸에 "1회 사용"을 붙여 사장님이 다시 누를 때만 쓴다 (pay).
    */
-  /** revise = 그 칸의 지금 그림을 고쳐 그린다 (글 고치기, P-018 C13). 새 시안 · 다른 시안 · 시안 재생성는 새로 그린다 */
-  /** prefer = "다른 시안" 그리기가 고른 시안의 배경·색을 따름 (P-024 2장) */
+  /** revise = 그 칸의 지금 그림을 고쳐 그린다. 새 시안 · 다른 시안 · 시안 재생성은 새로 그린다 */
+  /** prefer = "다른 시안" 그리기가 고른 시안의 배경 · 색을 따름 */
   async function draw(
     i: number,
     look: CustomerLook,
@@ -430,7 +425,7 @@ export function FullResults({
       const { draft, once } = text.current;
       const variant = i + 4 * (tries.current[i] ?? 0);
       tries.current[i] = (tries.current[i] ?? 0) + 1;
-      // 합친 칸의 글 밑그림은 글자 쪽 시안(B)의 배치·색으로 (그 시안의 글자 짜임을 따르게)
+      // 합친 칸의 글 밑그림은 글자 쪽 시안의 배치 · 색으로 (그 시안의 글자 짜임을 따르게)
       const merging = slotsRef.current[i]?.merged;
       const { sketch, body: core } = await fullRenderBody(
         {
@@ -473,10 +468,10 @@ export function FullResults({
               },
             }
           : {};
-      // 글을 바꿨으면 가격 · 정가 · 가게 이름 칸도 바꾼 글로 (글자 검사가 예전 값을 찾지 않게 — 예전 수정 화면 replaceTexts · swapField 와 같은 규칙)
+      // 글을 바꿨으면 가격 · 정가 · 가게 이름 칸도 바꾼 글로 (글자 검사가 예전 값을 찾지 않게)
       const swaps = revise?.swaps ?? [];
       const sw = (v: unknown) => (typeof v === "string" && swaps.length ? swapField(v, swaps) : v);
-      // 글자 고치기 (2026-12-02): 새 글 = 사장님이 고친 줄 (밑그림 글 대신), 한 번만 나올 줄도 그 안에서만
+      // 문구 수정: 새 글 = 사장님이 고친 줄 (밑그림 글 대신), 한 번만 나올 줄도 그 안에서만
       const nextCore = revise?.next?.length
         ? {
             ...core,
@@ -518,8 +513,8 @@ export function FullResults({
         credits?: number | null;
         rendersLeft?: number | null;
       } | null;
-      // 2026-11-19 실제 사이트: 동시에 보낸 4장 중 1장이 우리 앱에 닿기 전 앞단(App Hosting → Cloud Run)에서 401(HTML)로 막힘.
-      // 앱이 처리하지 않은 요청이라(크레딧·쿠폰 안 씀) 한 번 더 보낸다. 앱이 보낸 401 은 JSON 이라 다시 보내지 않음.
+      // 동시에 보낸 요청이 앱에 닿기 전 앞단(App Hosting → Cloud Run)에서 401(HTML)로 막힐 때가 있다.
+      // 앱이 처리하지 않은 요청이라(크레딧 · 쿠폰 안 씀) 한 번 더 보낸다. 앱이 보낸 401 은 JSON 이라 다시 보내지 않음.
       if (
         !data &&
         (res.status === 401 || res.status === 403 || res.status === 502 || res.status === 503)
@@ -589,7 +584,7 @@ export function FullResults({
   // "디자인 2개 더 받기": 남은 칸을 같은 쿠폰으로 (쿠폰 기한이 지났으면 칸마다 다시 받기 크레딧)
   const waiting = slots.filter((x) => x.status === "wait").length;
   const ticketLive = Boolean(job.ticket) && (job.ticketUntil ?? Infinity) > now;
-  // 쿠폰 칸이 없다고 알고 있으면(기한 지남 · 남은 칸 0) 누르기 전에 "N회 사용"을 보이고, 누르면 그대로 쓴다 (P-008 R3)
+  // 쿠폰 칸이 없다고 알고 있으면(기한 지남 · 남은 칸 0) 누르기 전에 "N회 사용"을 보이고, 누르면 그대로 쓴다
   const noFree = !ticketLive || left === 0;
   function more(asked = "") {
     live.current = job.id;
@@ -603,7 +598,7 @@ export function FullResults({
         void draw(i, fit.shift() ?? x.look, false, true, noFree, undefined, p),
     );
   }
-  /** 무료 세트를 다 받은 뒤 유료 세트 (대표 2026-12-02 "유료 세트 추가도 만들어"): 안 쓴 디자인 2개를 새 칸으로 붙여 칸마다 1회 사용 */
+  /** 무료 세트를 다 받은 뒤 유료 세트: 안 쓴 디자인 2개를 새 칸으로 붙여 칸마다 1회 사용 */
   function moreSet(asked = "") {
     const n = slotsRef.current.length;
     if (n + SET_SIZE > MAX_SLOTS) return;
@@ -624,23 +619,22 @@ export function FullResults({
   const drawn = slots.filter((x) => x.status !== "wait");
   const allFailed = drawn.length > 0 && drawn.every((x) => x.status === "error");
   const busy = drawn.some((x) => x.status === "loading");
-  // 2026-11-25 컨설팅: 완성된 시안이 한 장뿐이면 처음부터 골라진 상태로 (한 번 더 눌러야 다운로드가 나오던 것). 손님이 고른 게 아니라 퍼널 "고름"은 세지 않음
+  // 완성된 시안이 한 장뿐이면 처음부터 골라진 상태로 둔다. 손님이 고른 게 아니라 퍼널 "고름"은 세지 않음
   const done = slots.flatMap((x, i) => (x.status === "done" ? [i] : []));
-  // 2026-11-25 P-001 #19: 둘 다 완성돼도 처음 화면엔 다운로드가 없어 "골라서 다운로드"인 줄 몰랐다 → 다 그려지면 첫 완성 칸을 골라 둔다 (다른 칸을 누르면 바뀜)
+  // 다 그려지면 첫 완성 칸을 골라 둔다 — 다운로드가 처음부터 보여야 "골라서 다운로드"인 줄 안다 (다른 칸을 누르면 바뀜)
   const picked = chosen ?? (!busy && done.length > 0 ? done[0] : null);
-  // 시안 디자인 병합 (P-024): 고른 칸이 다시 그리는 중이거나 떨어지면 그 고르기는 저절로 빠진다
+  // 시안 디자인 병합: 고른 칸이 다시 그리는 중이거나 떨어지면 그 고르기는 저절로 빠진다
   const [mixRaw, setMix] = useState<MergePick>(NO_PICK);
   const mix = keepDone(mixRaw, (i) => slots[i]?.status === "done");
   const pair = mergePair(mix);
   const [mergeMsg, setMergeMsg] = useState<string | null>(null);
-  // 칩은 쓸 곳이 있을 때만: 완성 시안이 둘 이상(합치기)이거나, 하나라도 있고 "다른 시안"이 남았을 때(따라 그리기)
-  // 합치기 칩은 손님에게 숨김 (2026-12-07 대표 "이 문구로 칩도 뭔지 모르겠어" → 숨김 선택) — 관리자만, 코드는 남김
+  // 칩은 쓸 곳이 있을 때만: 완성 시안이 둘 이상(합치기)이거나, 하나라도 있고 "다른 시안"이 남았을 때(따라 그리기). 합치기 칩은 관리자만
   const chipsOn = unlimited && (done.length >= 2 || (done.length >= 1 && waiting > 0));
   function choose(role: MergeRole, i: number) {
     setMergeMsg(null);
     setMix(toggleRole(mix, role, i));
   }
-  /** 한쪽만 골랐으면 "다른 시안" 그리기가 그 배경·색을 따른다 ("문구 적용"만 고른 것은 합치기에만, 약속 2장) */
+  /** 한쪽만 골랐으면 "다른 시안" 그리기가 그 배경 · 색을 따른다 ("문구 적용"만 고른 것은 합치기에만) */
   function preferNow():
     { designId: string; slot: number; aspects: ("bg" | "color")[] } | undefined {
     const t = tasteOf(mix);
@@ -648,7 +642,7 @@ export function FullResults({
       ? { designId: designId.current, slot: t.slot, aspects: ["bg", "color"] }
       : undefined;
   }
-  /** 두 칸을 서버가 저장된 그림에서 읽어 합친 한 장을 새 칸으로 (같은 디자인 기록 안). 비용 = 시안 재생성와 같은 1번 */
+  /** 두 칸을 서버가 저장된 그림에서 읽어 합친 한 장을 새 칸으로 (같은 디자인 기록 안). 비용 = 시안 재생성과 같은 1회 */
   async function mergeNow(p: { bg: number; text: number }) {
     setMergeMsg(null);
     if (slotsRef.current.length >= MAX_SLOTS) return setMergeMsg("시안이 가득 찼어요.");
@@ -675,8 +669,8 @@ export function FullResults({
       block: "center",
     });
   }
-  // 손님 화면 단위 = 이용 횟수 (2026-11-25 팀장 결정, P-003 7장 대안 A): 버튼에 "· N회 사용", 관리자는 붙이지 않음.
-  // 무료 체험은 체험 한 건 뒤 남는 몫이 없어 누르기 전에 잠금 (P-003 5장 4)
+  // 손님 화면 단위 = 이용 횟수: 버튼에 "· N회 사용", 관리자는 붙이지 않음
+  // 무료 체험은 체험 한 건 뒤 남는 몫이 없어 누르기 전에 잠금
   const trial = job.watermark && !unlimited;
   const tail = (what: string) => (unlimited ? "" : ` · ${what} 사용`);
   const failedPay = drawn.filter((x) => x.status === "error" && (x.pay || noFree)).length;
@@ -691,7 +685,7 @@ export function FullResults({
     setPicked(i);
     pingFunnel("pick");
   }
-  /** 칸을 누르지 않고 크게 보이던 첫 완성 칸을 바로 받거나 고치면 그때 "고름"으로 센다 (팀장 P-013 ⑤: 가입→다운로드 퍼널의 "고름"이 비지 않게) */
+  /** 칸을 누르지 않고 크게 보이던 첫 완성 칸을 바로 받거나 고치면 그때 "고름"으로 센다 (퍼널의 "고름"이 비지 않게) */
 
   async function restoreFirst(i: number) {
     if (!designId.current) return;
@@ -719,7 +713,6 @@ export function FullResults({
     if (countPickOnUse(chosen, slots[i]?.status)) pick(i);
   }
 
-  /** 그 칸의 다른 크기 결과 받기 */
   async function downloadSize(i: number, aspect: string, url: string) {
     setDownloaded(true);
     countView(i);
@@ -760,10 +753,7 @@ export function FullResults({
       off,
     });
 
-  /**
-   * 인쇄용 고화질 (2026-12-02 예전 수정 화면을 빼면서 손님이 받을 자리가 없어졌던 것): 지금 보이는 그림 한 장을 서버가 두 배로 키운다.
-   * 같은 그림이면 서버가 저장한 것을 돌려줘 다시 빼지 않는다.
-   */
+  /** 인쇄용 고화질: 지금 보이는 그림 한 장을 서버가 두 배로 키운다. 같은 그림이면 서버가 저장한 것을 돌려줘 다시 빼지 않는다. */
   async function printHq(i: number) {
     const shown = editedRef.current[i] ?? slotsRef.current[i]?.image;
     if (!shown || working) return;
@@ -821,7 +811,7 @@ export function FullResults({
           .filter(([a]) => a !== job.aspect)
           .map(([id, name]) => ({ id, name }));
 
-  /** 그 시안의 글 줄 — 그린 글을 모르면(다시 연 예전 디자인) 주문 글로 (2026-12-07: 빈 줄이라 글자 크기 미리보기가 안 뜸) */
+  /** 그 시안의 글 줄 — 그린 글을 모르면(다시 연 예전 디자인) 주문 글로 (빈 줄이면 글자 크기 미리보기가 안 뜸) */
   const linesFor = (i: number): string[] => {
     const had = drawnTexts.current[i];
     if (had?.length) return had;
@@ -837,7 +827,7 @@ export function FullResults({
       .map((l) => (l ?? "").trim())
       .filter(Boolean);
   };
-  /** 디테일 수정에 적은 말을 PROMO 에게 (그리지 않음 — 할 일을 카드로). PROMO 가 못 읽으면 예전처럼 사장님 말 = 모양 지시 */
+  /** 디테일 수정에 적은 말을 PROMO 에게 (그리지 않음 — 할 일을 카드로). PROMO 가 못 읽으면 사장님 말 = 모양 지시 */
   async function ask(i: number) {
     const said = talk.trim();
     const s = slotsRef.current[i];
@@ -997,10 +987,7 @@ export function FullResults({
     } else if (p.kind === "size") void resizeTo(i, p.size);
     else if (p.kind === "print") void printHq(i);
   }
-  /**
-   * 같은 디자인을 다른 크기로 (예전 수정 화면 "이 크기로 다시 그리기"와 같은 요청 — 서버가 인쇄용 등급만 받고, 원본 디자인의 "다른 크기"에 남김).
-   * 그 시안의 지금 그림을 새 비율로 고쳐 그린다 (revise, 장면 · 글꼴이 바뀌지 않게)
-   */
+  /** 같은 디자인을 다른 크기로: 그 시안의 지금 그림을 새 비율로 고쳐 그린다 (장면 · 글꼴 유지, 서버가 인쇄용 등급만 받고 원본 디자인에 남김) */
   async function resizeTo(i: number, aspect: string) {
     const s = slotsRef.current[i];
     if (!s || s.status !== "done" || working) return;
@@ -1076,12 +1063,12 @@ export function FullResults({
     talkEnd.current?.scrollIntoView({ behavior: reduce ? "auto" : "smooth", block: "center" });
   }, [asking, chat.length, lastOwner, talkHost]);
 
-  // 크게 보는 칸 = 고른 칸, 없으면 첫 완성 칸, 그것도 없으면 처음 그리는 칸 (P-013 ⑤ 결과 화면 6-3: 큰 그림이 먼저)
+  // 크게 보는 칸 = 고른 칸, 없으면 첫 완성 칸, 그것도 없으면 처음 그리는 칸
   const firstDrawn = slots.findIndex((x) => x.status !== "wait");
   const view = picked ?? done[0] ?? (firstDrawn >= 0 ? firstDrawn : null);
   const sel = view !== null ? slots[view] : null;
   const ready = Boolean(sel?.image && sel.status === "done");
-  /** 고른 칸의 "다시 만들기" (예전 칸마다 아래 글자 버튼과 같은 동작·차감) */
+  /** 고른 칸의 "다시 만들기" (칸마다 아래 글자 버튼과 같은 동작 · 차감) */
   const redo =
     sel && view !== null && sel.status !== "loading" ? (
       trial && (sel.status !== "error" || sel.pay || noFree) ? (
@@ -1102,16 +1089,16 @@ export function FullResults({
           }
           className="press -ml-1 inline-flex min-h-11 items-center break-keep rounded-btn px-1 text-left text-sm font-semibold text-body hover:text-ink"
         >
-          {/* 검사를 못 통과한 칸은 서버가 쿠폰을 돌려줘 무료, 다 그린 칸은 한 장 다시 그리기. 쿠폰 칸이 없으면 "1회 사용" (P-008 R3) */}
+          {/* 검사를 못 통과한 칸은 서버가 쿠폰을 돌려줘 무료, 다 그린 칸은 한 장 다시 그리기. 쿠폰 칸이 없으면 "1회 사용" */}
           {sel.status === "error"
             ? `다시 만들기${sel.pay || noFree ? tail("1회") : ""}`
             : `시안 재생성${tail("1회")}`}
         </button>
       )
     ) : null;
-  // 남은 무료 시안(쿠폰)을 먼저 쓰고, 다 쓰면 "N회 사용" — 예전 "디자인 2개 더 받기"와 한 버튼 (대표 2026-12-02 "그렇게 합쳐", 세트 = 2개 묶음)
+  // 남은 무료 시안(쿠폰)을 먼저 쓰고, 다 쓰면 "N회 사용" — 세트 = 2개 묶음
   const moreLabel = "다른 시안 세트 추가제작";
-  // 웹배너 올릴 곳 크기로 늘린 그림은 그 비율 칸에 (16:9 칸이면 양옆이 잘림, P-028 C)
+  // 웹배너 올릴 곳 크기로 늘린 그림은 그 비율 칸에 (16:9 칸이면 양옆이 잘림)
   const boxClass = placeBoxClass(job.place) ?? ASPECT_CLASS[job.aspect];
   const moreTail = noFree ? tail(`${waiting}회`) : "";
   // 무료 세트를 다 받았으면 같은 자리에 유료 세트 (칸이 가득 차면 숨김)
@@ -1154,7 +1141,7 @@ export function FullResults({
       : null;
   const offerOn = offer && !busy && !working ? offer : null;
 
-  /** 디테일 수정 = PROMO 와 대화 (대화 에이전트 2단계): 말 → 답 + 할 일 카드 → 버튼(비용 표시)을 눌러야 그림. 만들기 대화에서 이어진다 */
+  /** 디테일 수정 = PROMO 와 대화: 말 → 답 + 할 일 카드 → 버튼(비용 표시)을 눌러야 그림. 만들기 대화에서 이어진다 */
   const thread = (chat.length > 0 || asking) && (
     <div className="space-y-4">
       {chat.length > 0 && (
@@ -1279,7 +1266,7 @@ export function FullResults({
         {sel && (
           <div className="mx-auto max-w-[440px]">
             {ready && view !== null && !edited[view] && sel.image ? (
-              // 시안을 누르면 고르는 카드 (2026-12-07 대표 B안): 글자 크기 · 글꼴 · 위치, 배경 색 · 사진
+              // 시안을 누르면 고르는 카드: 글자 크기 · 글꼴 · 위치, 배경 사진
               <PosterTap
                 key={`${view}:${sel.image}`}
                 image={sel.image}
@@ -1367,7 +1354,7 @@ export function FullResults({
                     </span>
                   )}
                 </button>
-                {/* 자동 검사 1단계: 관리자에게만 (서버가 관리자에게만 tells 를 줌) */}
+                {/* 조잡한 AI 디자인 신호: 관리자에게만 (서버가 관리자에게만 tells 를 줌) */}
                 {s.status === "done" && s.tells && (
                   <p
                     className={`text-[11px] leading-snug ${flagged(s.tells) ? "font-semibold text-danger" : "text-muted"}`}
@@ -1377,10 +1364,10 @@ export function FullResults({
                       : "걸린 신호 없음"}
                   </p>
                 )}
-                {/* 시안 디자인 병합 칩 (P-024): 배경 · 글자를 서로 다른 시안에서 하나씩. 배경은 사진 디자인 시안만 */}
+                {/* 시안 디자인 병합 칩: 배경 · 글자를 서로 다른 시안에서 하나씩. 배경은 사진 디자인 시안만 */}
                 {chipsOn && s.status === "done" && (
                   <div className="flex flex-col gap-1.5">
-                    {/* 배경을 못 쓰는 시안은 칩을 비워 둔다 (2026-12-07 대표 "배경은 사진만 · 문구 적용, 소비자 입장에서 뭘 말하는지 모르겠어") */}
+                    {/* 배경을 못 쓰는 시안은 칩을 비워 둔다 */}
                     {canBeBg(s.look) ? (
                       <MixChip
                         on={mix.bg === i}
@@ -1456,7 +1443,7 @@ export function FullResults({
         )}
       </div>
 
-      {/* 2026-11-25 닭볶음탕: 그린 칸이 모두 실패했으면 유료 "2개 더" 대신 떨어진 칸을 쿠폰으로 한 번에 다시 */}
+      {/* 그린 칸이 모두 실패했으면 유료 "2개 더" 대신 떨어진 칸을 쿠폰으로 한 번에 다시 */}
       {allFailed &&
         (trial && failedPay > 0 ? (
           <p className="text-center text-sm text-muted">같은 내용으로 다시 만들기 · 유료 전용</p>
@@ -1470,14 +1457,11 @@ export function FullResults({
           </button>
         ))}
 
-      {/* 고른 시안: 이름 → 글 고치기 · 수정하기(보조) → 시안 재생성(글자 버튼). 다운로드는 아래 띠 하나. 이름은 디자인·UX팀 p016-structure.md 이름 표(W2·W4·W6)와 같게 */}
+      {/* 고른 시안: 이름 → 수정 버튼 → 시안 재생성. 다운로드는 아래 띠 하나 */}
       {sel && !allFailed && (
         <section ref={actionsRef} className="space-y-3">
-          {/* 디자인 기법 이름("얼굴 클로즈업")은 손님에게 뜻 없는 안쪽 말이라 보이지 않음 (2026-12-07 대표 "이건 뭐야") */}
-          {/*
-            수정 = 문구 수정 · 디테일 수정 둘만 (2026-12-02 대표, 이름은 대표 선택 — 예전 "글자 고치기 · 말로 고치기" "누끼 · 위치 옮기기 · 지우기 · 크기 변경 · 사진 추가 다 빼"):
-            둘 다 그 시안을 고쳐 그린다(revise — 같은 사진 · 색 · 짜임, 글자 검사 다시) · 1회 사용
-          */}
+          {/* 디자인 기법 이름은 손님에게 뜻 없는 안쪽 말이라 보이지 않는다 */}
+          {/* 수정 = 문구 수정 · 디테일 수정. 둘 다 그 시안을 고쳐 그린다(revise — 같은 사진 · 색 · 짜임, 글자 검사 다시) · 1회 사용 */}
           {ready && view !== null && (
             <div className="flex flex-wrap gap-2">
               <button
@@ -1565,7 +1549,7 @@ export function FullResults({
               {editMsg}
             </p>
           )}
-          {/* 다른 크기 결과 (수정 화면 "이 크기로 다시 그리기"로 받은 것 — 디자인 하나 안에 모음, 2026-11-28 팀장) */}
+          {/* 다른 크기 결과 (디자인 하나 안에 모음) */}
           {ready && view !== null && (hqFile || Object.keys(sizeView[view] ?? {}).length > 0) && (
             <div className="space-y-2">
               <p className="text-sm font-semibold text-ink">다른 크기</p>
@@ -1796,10 +1780,7 @@ function PlanCard({
   );
 }
 
-/**
- * 글자 크기 미리보기 (2026-12-07 대표 "몇 폰트를 썼을 때 화면에 이 정도로 적용될 것이다를 미리보기로"): 지금 시안 위 원래 글자 자리를 덮고 고른 크기 · 글꼴로 다시 그려 보인다.
- * 그리는 코드는 posterTweak.ts (시안을 누르면 고르는 카드와 같이 씀), 비용 없음
- */
+/** 글자 크기 미리보기: 지금 시안 위 원래 글자 자리를 덮고 고른 크기 · 글꼴로 다시 그려 보인다 (posterTweak.ts, 비용 없음) */
 function SizePreview({
   target,
   image,

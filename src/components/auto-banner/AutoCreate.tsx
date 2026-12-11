@@ -144,12 +144,8 @@ import {
 } from "@/lib/credits/plans";
 
 /**
- * 자동 제작 화면 (/create). 입력창 하나 + 조건 설정 → 고른 크기·스타일로 디자인 1장.
- * - AI 담당자(Claude, /api/auto/analyze)가 문장·가게 홈페이지·메뉴판 사진을 읽고 문구·스타일을 정한다.
- * - 가이드 스타일(presets.ts): AI 그림(fal.ai)을 바탕에 깔고 글씨를 얹는다 (모든 크기).
- * - 예전 매장 배너형(설계도)으로 저장한 디자인은 다시 열어 보기만 한다.
- * - 원장님이 조건 설정에서 직접 바꾼 값은 AI 가 덮어쓰지 않는다.
- * - 크레딧은 서버가 센다 (lib/credits). 새 디자인은 분석 때 200크레딧 + 첫 설계·첫 사진 쿠폰(ticket), 다시 만들기·말로 고치기는 따로.
+ * 만들기 화면 (/create): 대화로 주문서를 채우고, 분석(/api/auto/analyze) 뒤 상품에 맞는 엔진으로 그린다.
+ * 사장님이 직접 고른 값은 분석이 덮어쓰지 않는다. 크레딧은 서버가 센다 (lib/credits).
  */
 
 const INPUT =
@@ -179,7 +175,7 @@ function mergeAi(prev: ShopInput, r: AiResult["shop"]): ShopInput {
   return next;
 }
 
-/** 결과 한 장의 상태 (가이드 스타일 그림). mode "shop" = 예전 매장 배너형으로 저장한 디자인을 다시 연 것 */
+/** 결과 한 장의 상태 (예전 엔진). mode "shop" = 예전 매장 배너형으로 저장한 디자인을 다시 연 것 */
 type Result = {
   mode: "style" | "shop";
   style: StyleId;
@@ -194,14 +190,14 @@ type Result = {
   pickPhoto?: number;
   /** 시안마다 스타일 (추천 스타일이면 시안 4장이 서로 다른 스타일) */
   draftStyles?: StyleId[];
-  /** AI 배치 설계도 (2026-10-27 B): 고른 시안의 설계도 · 시안 4장의 설계도 */
+  /** AI 배치 설계도: 고른 시안의 설계도 · 시안 4장의 설계도 */
   plan?: LayoutPlan;
   draftPlans?: LayoutPlan[];
-  /** 시안마다 사진을 아직 그리는 중인지 (글자 배치는 먼저 보여 주고 사진은 오는 대로 채운다, 2026-11-10 속도) */
+  /** 시안마다 사진을 아직 그리는 중인지 (글자 배치는 먼저 보여 주고 사진은 오는 대로 채운다) */
   pending?: boolean[];
   /** 그릴 때만 쓰는 표시: 사진 자리를 비워 둔 채 그린다 */
   wait?: boolean;
-  /** 3D 디자인 배너 (2026-11-11): 사진 대신 입체 장면을 브라우저가 그린다. 사진을 따로 넣으면(photo) 평면 배치로 돌아간다 */
+  /** 3D 디자인 배너: 사진 대신 입체 장면을 브라우저가 그린다. 사진을 따로 넣으면(photo) 평면 배치로 돌아간다 */
   scene?: boolean;
   /** 3D 제목 글꼴을 손님이 바꾼 것 (없으면 설계도 글꼴) */
   sceneFont?: SceneFont;
@@ -212,7 +208,6 @@ type Result = {
   cutouts?: Record<number, string | null>;
   photoStatus: "idle" | "loading" | "error" | "off";
   photoMsg?: string;
-  /** 다시 만든 횟수 */
   regen: number;
   /** 새 디자인 쿠폰 (첫 설계·첫 사진은 크레딧을 더 쓰지 않음) */
   ticket?: string | null;
@@ -307,17 +302,16 @@ export default function AutoCreate({
   initialCredits?: CreditStatus | null;
   initialDesignId?: string | null;
   initialShop?: ShopProfile;
-  /** 기억한 디자인 취향 */ initialTaste?: ShopTaste;
+  initialTaste?: ShopTaste;
   /** PROMO 가 먼저 권하는 홍보물 */ initialOffer?: FirstOffer | null;
-  /** 로그인한 계정 (3단계 이어서 하기를 계정별로, P-008 R2) */ owner?: string;
-  /** 내 디자인·메뉴의 "이어서 만들기"로 옴 (?draft=1, P-013 ②) */ resumeDraft?: boolean;
+  /** 로그인한 계정 (이어서 하기를 계정별로) */ owner?: string;
+  /** 내 디자인 · 메뉴의 "이어서 만들기"로 옴 (?draft=1) */ resumeDraft?: boolean;
 }) {
   const router = useRouter();
   // 첫 화면에서 넘어온 입력 (새로고침하면 없음)
   const [handoff] = useState(() => peekPrompt());
-  // 같은 탭에서 쓰던 주문서 (메뉴판·쿠폰 등 다른 화면에 갔다가 뒤로 오면, 2026-11-25 컨설팅 P0-2). 첫 화면 문장이나 내 디자인으로 왔으면 새로
-  // 이어서 만들기 (P-013 ②): 탭을 닫았다 와도 이 계정이 2단계까지 적던 주문서 (7일, 전화·주소는 마이페이지 가게 정보로 다시 채움)
-  // 카드뉴스 대화에서 이어 온 부탁 (arrows.ts) — 말은 CreateChat 이 보낸다
+  // 같은 탭에서 쓰던 주문서 (다른 화면에 갔다가 뒤로 오면). 첫 화면 문장이나 내 디자인으로 왔으면 새로
+  // 이어서 만들기: 탭을 닫았다 와도 이 계정이 적던 주문서 (7일). 카드뉴스 대화에서 이어 온 부탁은 CreateChat 이 보낸다 (arrows.ts)
   const [passed] = useState(() => isPassed("promo"));
   // 관리 가게로 들어오면 다른 가게 · 개인 탭에서 쓰던 주문서를 이어 붙이지 않는다
   const fresh = forClient;
@@ -327,9 +321,9 @@ export default function AutoCreate({
   const [draft] = useState(
     () => saved ?? (!fresh && !handoff && !passed && !initialDesignId ? readFormDraft() : null),
   );
-  // 로그인 전 "만들기"를 누르고 로그인하고 돌아옴 (P-013 ①): 적은 것 그대로 2단계부터, 넣은 사진도 (같은 탭 메모리)
+  // 로그인 전 "만들기"를 누르고 로그인하고 돌아옴: 적은 것 그대로, 넣은 사진도 (같은 탭 메모리)
   const [loginBack] = useState(() => (draft && owner ? peekLoginReturn() : null));
-  // 3단계(사진·글 확인)에서 나갔다 온 주문 — 같은 계정·쿠폰 기한 안이면 3단계부터 다시 (P-008 R2 2026-11-25, 차감은 이미 2단계에서 됨)
+  // 3단계(사진 · 글 확인)에서 나갔다 온 주문 — 같은 계정 · 쿠폰 기한 안이면 3단계부터 다시 (차감은 이미 됨)
   const [resume] = useState(() =>
     !fresh && !handoff && !passed && !initialDesignId && owner ? readPendingOrder(owner) : null,
   );
@@ -346,7 +340,7 @@ export default function AutoCreate({
         ([k]) => !handoff?.touched.includes(k as keyof AutoOptions),
       ),
     );
-    // 초안에 남은 상품·목적 (상황을 고를 때 골라 둔 것, P-013)
+    // 초안에 남은 상품 · 목적 (상황을 고를 때 골라 둔 것)
     const fromDraft = {
       ...(draft?.purpose ? { purpose: draft.purpose } : {}),
       ...(draft?.size && BANNER_SIZES.some((b) => b.id === draft.size)
@@ -360,14 +354,14 @@ export default function AutoCreate({
     const allowed = plan && !sizeAllowed(plan, sizes[0]) ? ["xbanner"] : sizes;
     return {
       ...merged,
-      // 개인으로 시작하면 개인 탭 상품(블로그 포스팅 사진 · 웹 배너 · 온라인 홍보물) 가운데서 (2026-11-24)
+      // 개인으로 시작하면 개인 탭 상품(블로그 포스팅 사진 · 웹 배너 · 온라인 홍보물) 가운데서
       sizes: personalNow && !PERSONAL_SIZES.includes(allowed[0] ?? "") ? ["sns"] : allowed,
-      // 스타일은 고르지 않는다: 시안 4장이 서로 다른 스타일로 나온다 (2026-10-27 사용자 지시)
+      // 스타일은 고르지 않는다: 시안 4장이 서로 다른 스타일로 나온다
       preset: "auto",
     };
   });
-  // 가게 이름은 미리 채우지 않는다 (2026-11-22 사용자 "여기에 내 이름이 왜 들어가 있지, 빼 줬으면": 가입 질문의 "이름이나 업장명" 답이 그대로 포스터 글이 됨). 업종만 미리 채운다
-  // 가게 이름·전화는 마이페이지에서 저장한 가게 정보로 미리 채운다 (2026-11-22 결정 15, 가입 질문 답은 쓰지 않음)
+  // 가입 질문의 "이름이나 업장명" 답은 포스터 글이 되므로 쓰지 않고 업종만 미리 채운다
+  // 가게 이름 · 전화는 마이페이지에서 저장한 가게 정보로 미리 채운다
   const [shop, setShop] = useState<ShopInput>(
     () =>
       (draft ? { ...draft.shop, phone: draft.shop.phone || initialShop?.phone || "" } : null) ?? {
@@ -404,7 +398,7 @@ export default function AutoCreate({
       },
   );
   const [missing, setMissing] = useState<string[]>([]);
-  // 가게 ↔ 개인 탭 (2026-11-24 사용자): 처음은 가입 질문의 답, 가게를 하는 사람도 개인으로 만들 수 있다
+  // 가게 ↔ 개인 탭: 처음은 가입 질문의 답, 가게를 하는 사람도 개인으로 만들 수 있다
   const [mode, setMode] = useState<"shop" | "personal">(
     draft?.mode ?? (personal ? "personal" : "shop"),
   );
@@ -412,15 +406,15 @@ export default function AutoCreate({
   const [step, setStep] = useState<"form" | "result">(
     initialDesignId || resume ? "result" : "form",
   );
-  // 대화형 만들기 (P-019): 예전 1·2단계 대신 대화 차례 — 차례는 주문서 값에서 계산하므로 따로 두지 않는다. 새로 만들기를 누르면 key 로 대화를 새로
+  // 대화형 만들기: 차례는 주문서 값에서 계산하므로 따로 두지 않는다. 새로 만들기를 누르면 key 로 대화를 새로
   const [chatKey, setChatKey] = useState(0);
-  // 만들기 첫 화면(가운데 입력창)인 동안은 오른쪽 디자인 패널을 펴지 않는다 (P-020 A, 대표 문서 1 "디자인 고르기는 입력한 뒤")
+  // 만들기 첫 화면(가운데 입력창)인 동안은 오른쪽 디자인 패널을 펴지 않는다 (디자인 고르기는 입력한 뒤)
   useEffect(() => {
     if (loginBack) clearLoginReturn();
   }, [loginBack]);
   /**
-   * 새로 만들기: 적던 대화를 비운다 — 업종 · 홍보 · 가게 이름 · 상품까지 (P-029 A 1, 2026-12-01 손님 시험: 앞 대화의 업종 · 이름 · 전단지가 남아 묻지 않고 넘어갔음).
-   * 전화 · 주소는 그대로, 가게 이름은 마이페이지 이름으로 돌아가 대화에서 "○○ 맞나요?"로 다시 확인받는다 (chatApply.freshStart).
+   * 새로 만들기: 적던 대화를 비운다 — 업종 · 홍보 · 가게 이름 · 상품까지 (앞 대화 값이 남아 묻지 않고 넘어가지 않게).
+   * 전화 · 주소는 그대로, 가게 이름은 마이페이지 이름으로 돌아가 대화에서 다시 확인받는다 (chatApply.freshStart).
    */
   function resetChat() {
     const f = freshStart(brief, shop, initialName);
@@ -430,7 +424,7 @@ export default function AutoCreate({
     setOpt((o) => ({ ...o, sizes: mode === "personal" ? ["sns"] : DEFAULT_OPTIONS.sizes }));
     setPhotos([]);
     setMenuImages([]);
-    // 로고 줄은 필요할 때만 넣는 선택 기능 (2026-12-08 대표 "필수기능은 아니고") — 다음 홍보물에 따라붙지 않게
+    // 로고 줄은 필요할 때만 넣는 선택 기능 — 다음 홍보물에 따라붙지 않게
     setLogos([]);
     setMissing([]);
     clearOrderDraft();
@@ -442,7 +436,7 @@ export default function AutoCreate({
     if (step !== "form") return;
     const d = { shop, brief, mode, size: opt.sizes[0], purpose: opt.purpose };
     saveFormDraft(d);
-    // 이어서 만들기 (P-013 ②): 대화를 시작했고(알릴 내용이나 홍보를 고름) 이 화면에서 아직 주문하지 않았으면 이 기기에 계정별로 (주문하면 runAi 가 지움)
+    // 이어서 만들기: 대화를 시작했고(알릴 내용이나 홍보를 고름) 아직 주문하지 않았으면 이 기기에 계정별로 (주문하면 runAi 가 지움)
     if (owner && (brief.content.trim() || brief.situation) && ai.status === "idle")
       saveOrderDraft(owner, d);
   }, [shop, brief, mode, step, opt.sizes, opt.purpose, owner, ai.status]);
@@ -452,9 +446,9 @@ export default function AutoCreate({
   });
   // 메뉴판·가격표·전단 사진 (AI 가 읽음, 배너에는 안 들어감)
   const [menuImages, setMenuImages] = useState<string[]>(() => loginBack?.docs ?? []);
-  // 아래 로고 줄 (2026-12-08 대표 "로고 줄 진행해줘"): 기관 · 후원 로고 4개까지, 투명을 지키는 PNG 로 줄여 둠
+  // 아래 로고 줄: 기관 · 후원 로고 4개까지, 투명을 지키는 PNG 로 줄여 둠
   const [logos, setLogos] = useState<string[]>(() => loginBack?.logos ?? []);
-  // 원장님이 조건 설정에서 직접 바꾼 항목 (AI 가 덮어쓰지 않음)
+  // 사장님이 조건 설정에서 직접 바꾼 항목 (AI 가 덮어쓰지 않음)
   const touched = useRef(new Set<keyof AutoOptions>(handoff?.touched ?? []));
   const req = useRef(0);
   const [result, setResult] = useState<Result | null>(null);
@@ -463,22 +457,19 @@ export default function AutoCreate({
   const uploaded = useRef(new Map<string, string>());
   const lastSaved = useRef("");
   const snapshotRef = useRef<(() => string | null) | null>(null);
-  // 결과 그림을 파일로 뽑는 함수 (다운로드 버튼)
   const exportRef = useRef<
     ((opts?: { width?: number; mime?: "image/png" | "image/jpeg" }) => Promise<Blob | null>) | null
   >(null);
   const [downloading, setDownloading] = useState(false);
   const { save: saveImages, retry: saveRetry } = useSaveFiles();
   const [savedId, setSavedId] = useState<string | null>(null);
-  // 새 엔진(전체 렌더) 결과 — 포스터·SNS 피드 (2026-11-19)
   const [fullJob, setFullJob] = useState<FullJob | null>(null);
   // 사진 먼저 단계에 있는 작업 (사진·글을 고르면 fullJob 으로 넘어가 그리기 시작)
   const [photoPrep, setPhotoPrep] = useState<{ job: FullJob; photos: boolean } | null>(() =>
     resume ? { job: resume.job, photos: resume.photos } : null,
   );
-  // 만드는 과정 보여 주기 (2026-11-19): 만들기를 누른 때·넣은 사진 장수·위에 보일 한 줄, 장마다 상태. 처음 만들기가 끝나면 멈춘다 (다시 그리기는 칸에서)
-  // B9 (P-018, 2026-11-28 팀장 "사진 고르기에서 0:41 로 멈췄다가 디자인 단계에서 0부터 다시 셈"): 분석 → 사진 → 디자인을 한 시계로.
-  // 손님이 사진·글을 고르는 동안(pausedAt)은 "고르는 중"으로 멈춰 두고, 다 고르면 멈춘 자리부터 이어 센다
+  // 만드는 과정 보여 주기: 만들기를 누른 때 · 넣은 사진 장수 · 위에 보일 한 줄, 장마다 상태. 분석 → 사진 → 디자인을 한 시계로 센다
+  // 손님이 사진 · 글을 고르는 동안(pausedAt)은 "고르는 중"으로 멈춰 두고, 다 고르면 멈춘 자리부터 이어 센다
   const [make, setMake] = useState<{
     at: number;
     photos: number;
@@ -486,13 +477,12 @@ export default function AutoCreate({
     pausedAt?: number;
   } | null>(null);
   const [slotStates, setSlotStates] = useState<SlotState[] | null>(null);
-  // 사진 먼저의 사진 2장 (분석과 같은 패널·같은 시계로 이어 보임, P-013 기다림 — 병렬 없이 화면만, 차감 그대로)
+  // 사진 먼저의 사진 2장 (분석과 같은 패널 · 같은 시계로 이어 보임)
   const [photoSet, setPhotoSet] = useState<PhotoSetState | null>(null);
   const makeDone = useRef(false);
-  // 내 디자인에서 다시 연 새 홍보물의 저장된 그림 (2026-11-19 보안 점검 1번)
+  // 내 디자인에서 다시 연 새 홍보물의 저장된 그림
   const [fullSaved, setFullSaved] = useState<(string | null)[] | undefined>(undefined);
   const fullSeq = useRef(0);
-  // 진행 중인 만들기 요청 키 (끝나면 비움)
   const makeKey = useRef<string | null>(null);
   const [credits, setCredits] = useState<{ balance: number | null; out: boolean; outMsg?: string }>(
     {
@@ -520,7 +510,7 @@ export default function AutoCreate({
     photosRef.current = photos;
   }, [photos]);
 
-  /** 원장님이 직접 고른 조건을 AI 에게 알려 줄 글 */
+  /** 사장님이 직접 고른 조건을 AI 에게 알려 줄 글 */
   function chosenText(o: AutoOptions): string {
     const lines = [...touched.current].flatMap((k) =>
       CHOSEN_LABEL[k] ? [`${CHOSEN_LABEL[k]}: ${JSON.stringify(o[k])}`] : [],
@@ -529,7 +519,7 @@ export default function AutoCreate({
     return lines.join("\n");
   }
 
-  /** AI 결과로 조건을 채운다 (원장님이 직접 고른 항목은 그대로) */
+  /** AI 결과로 조건을 채운다 (사장님이 직접 고른 항목은 그대로) */
   function mergeOpt(cur: AutoOptions, r: AiResult, ruleSizes: boolean): AutoOptions {
     const keep = (k: keyof AutoOptions) => touched.current.has(k);
     const sizes = r.design.sizes.filter((x) => BANNER_SIZES.some((b) => b.id === x));
@@ -563,7 +553,7 @@ export default function AutoCreate({
     setResult(null);
     setFullJob(null);
     setPhotoPrep(null);
-    // 새 주문 → 예전 3단계 주문은 이어서 하지 않는다 (P-008 R2)
+    // 새 주문 → 예전 3단계 주문은 이어서 하지 않는다
     clearPendingOrder();
     setResearch(null);
     researchRef.current = "";
@@ -594,9 +584,9 @@ export default function AutoCreate({
       ? await photoData(photosRef.current[0], 1024, 0.8).catch(() => null)
       : null;
     if (id !== req.current) return;
-    // 만들기 요청 키: 이번 만들기가 끝날 때까지 같은 키 (두 번 눌러도 서버가 한 번만 차감, 보안 점검 2번)
+    // 만들기 요청 키: 이번 만들기가 끝날 때까지 같은 키 (두 번 눌러도 서버가 한 번만 차감)
     const requestKey = makeKey.current ?? (makeKey.current = crypto.randomUUID());
-    // 웹배너는 업종 규칙 없이 (P-028 C · 약속 docs/agents/round1/P-027-web-banner.md 3장 "industryId 보내지 않음")
+    // 웹배너는 업종 규칙 없이 (industryId 를 보내지 않음)
     const web = isWebGoods(o.sizes[0]);
     const industryNow: IndustryId | "" = web ? "" : brief.industry;
     const r = await callAnalyze(material, chosenText(o), images, own ? [own] : [], {
@@ -618,18 +608,18 @@ export default function AutoCreate({
         void start(id, { ...plan, status: "done", photoStatus: "idle", regen: 0 }, o);
       return;
     }
-    // 주문이 들어갔다 → 이어서 만들기 초안은 지운다 (3단계부터는 P-008 R2 이어서 하기가 맡음)
+    // 주문이 들어갔다 → 이어서 만들기 초안은 지운다 (3단계부터는 이어서 하기가 맡음)
     clearOrderDraft();
     const next = mergeOpt(o, r.result, ruleSizes);
     setShop((s) => mergeAi(s, r.result.shop));
     setOpt(next);
     setParsed((p) => p ?? { shop: {}, opt: {}, url: null, found: [] });
     setAi({ status: "done", result: r.result, source: r.source });
-    // 새 엔진 상품(포스터·SNS 피드): 서로 다른 기법 4장(무료 체험 2장)을 전체 렌더로 (2026-11-19 손님 화면 연결)
+    // 새 엔진 상품(포스터 · SNS 피드): 서로 다른 기법 4장(무료 체험 2장)을 전체 렌더로
     const fullSize = o.sizes[0];
     if (isFullSize(fullSize)) {
       const copy = brief.copyMode === "own" ? ownCopy(brief.own) : r.result.copy;
-      // 상황 때문에 숨긴 칸(메뉴·혜택)은 AI 가 채운 것도 넣지 않는다 (2026-11-20 C-2)
+      // 상황 때문에 숨긴 칸(메뉴 · 혜택)은 AI 가 채운 것도 넣지 않는다
       const shopNow = shopForForm(mergeAi({ ...shop, ...rule }, r.result.shop), brief);
       // 웹배너 조건 줄 ("5만 원 이상 구매 시")은 사장님 줄로 밑그림에 그대로 (가게 상황 칸 값과 같은 꼴)
       const sitNow = web ? webSituationText(brief) : briefSituationText(brief);
@@ -665,7 +655,7 @@ export default function AutoCreate({
       if (id !== req.current) return;
       setFullSaved(undefined);
       const sitNowRow = situationById(brief.situation);
-      // 사진 먼저 (2026-11-25): 음식점·카페 · 사장님 사진 없음 · 상품·가격 상황 · 유료 → 글자 없는 사진 2장 고르기 → 글 확인 → 그리기
+      // 사진 먼저: 음식점 · 카페 · 사장님 사진 없음 · 상품 · 가격 상황 · 유료 → 글자 없는 사진 2장 고르기 → 그리기
       // 그림체로 그려 달라고 했으면 사진을 먼저 만들지 않는다
       const photoFirst =
         !wantsDrawing(brief.wish) &&
@@ -673,7 +663,7 @@ export default function AutoCreate({
         !photo &&
         (industryNow === "food" || industryNow === "cafe") &&
         (!sitNowRow || sitNowRow.hero === "product" || sitNowRow.hero === "number");
-      // 디자인을 직접 안 골랐으면 말한 디자인 요청에 어울리는 것부터 (대표 2026-12-04)
+      // 디자인을 직접 안 골랐으면 말한 디자인 요청에 어울리는 것부터
       const wanted = brief.looks.length
         ? brief.looks
         : wishLooks(brief.wish, brief.industry, situationById(brief.situation), fullSize).slice(
@@ -683,12 +673,12 @@ export default function AutoCreate({
       const job: FullJob = {
         id: ++fullSeq.current,
         ticket: r.ticket ?? null,
-        // 서버 쿠폰 기한과 같게 (③ 나머지 2장을 나중에 받아도 무료, 조금 일찍 끝나게 1분 뺌)
+        // 서버 쿠폰 기한과 같게 (나머지 2장을 나중에 받아도 무료, 조금 일찍 끝나게 1분 뺌)
         ticketUntil: Date.now() + FULL_TICKET_MS - 60_000,
         sizeId: fullSize,
         draft,
         aspect: FULL_SIZE_ASPECT[fullSize],
-        // 관리자 예시 그림용 (2026-11-20 상황별 예시): 주소에 ?one=1 이면 첫 디자인 한 장만 그린다 (관리자만, 손님 흐름은 그대로)
+        // 관리자 예시 그림용: 주소에 ?one=1 이면 첫 디자인 한 장만 그린다 (관리자만)
         // 웹배너 = 웹배너 틀 셋에서 (고른 것 먼저, 남은 칸은 이벤트 · 올릴 곳 추천 — webFlow webLooks)
         looks: ((l: CustomerLook[]) =>
           photoFirst ? photoFirstLooks(l, brief.industry, fullSize) : l)(
@@ -730,7 +720,7 @@ export default function AutoCreate({
         ),
         industry: industryNow,
         industryEn: web ? "" : (r.result.design.industry ?? ""),
-        // 웹배너 주인공 = "어떤 상품을 파세요?" 답 (포스터 디자인팀 메모 4)
+        // 웹배너 주인공 = "어떤 상품을 파세요?" 답
         subject: (web && (brief.extra[WEB_KEYS.item] ?? "").trim()) || r.result.design.subject,
         focus: web ? undefined : r.result.design.focus || undefined,
         bigWord: (r.result.copy.word ?? "")
@@ -739,20 +729,17 @@ export default function AutoCreate({
           .slice(0, 14),
         situation: brief.situation,
         wish: brief.wish.trim() || undefined,
-        // 웹배너 올릴 곳 id (P-028 C, 팀장 "place 를 요청에 실어 두면 그 커밋 뒤 바로 먹어요")
         place: web ? brief.extra[WEB_KEYS.place] || undefined : undefined,
         once: ownerLines(draft, shopNow, sitNow),
         items: gridItems(shopNow),
-        // 상업 레이아웃의 아래 띠 (2026-11-24 사용자 레퍼런스: 모두 전화·주소가 있음)
-        // 확인 카드 "전화 · 주소" 줄에 보인 값만 — 글 AI 가 주문 뒤 채운 전화는 넣지 않음, 비우면 빠짐 (P-029 C)
+        // 상업 레이아웃의 아래 띠: 확인 카드 "전화 · 주소" 줄에 보인 값만 — 글 AI 가 주문 뒤 채운 전화는 넣지 않음, 비우면 빠짐
         contact: contactOf(shop, brief),
         photo,
         ...(logos.length ? { logos } : {}),
         watermark: trial,
         shopName: draft.shop,
       };
-      // 문구 확인 칸 없이 바로 그린다 (2026-12-07 대표 "특징 줄마다 하나 이런 식으로 받지 말고, 채팅에서 판단해서 알아서 프롬프팅해 포스터로 완성") —
-      // 음식점·카페 사진 먼저는 사진만 고르고 바로 그림. 문구는 대화 · 결과 뒤 "문구 수정"으로 고친다
+      // 문구 확인 칸 없이 바로 그린다 — 음식점 · 카페 사진 먼저는 사진만 고르고 바로 그림. 문구는 대화 · 결과 뒤 "문구 수정"으로 고친다
       if (
         !photoFirst ||
         (initialCredits?.unlimited && new URLSearchParams(window.location.search).has("one"))
@@ -764,7 +751,7 @@ export default function AutoCreate({
         setFullJob(null);
         setPhotoPrep({ job, photos: photoFirst });
         setPhotoSet("loading");
-        // 나갔다 와도 이 단계부터 (P-008 R2)
+        // 나갔다 와도 이 단계부터
         if (owner) savePendingOrder(owner, job, photoFirst);
       }
       return;
@@ -870,7 +857,7 @@ export default function AutoCreate({
     let cutouts: Record<number, string | null> | undefined;
     // AI 배치 설계도가 있으면 시안 4장 = 설계도 4개 (설계도마다 사진 1장, 글자만인 설계도는 사진 없이)
     const plans = first && cur.mode === "style" && o.preset === "auto" ? plansOf(r) : [];
-    // 3D 디자인 배너가 기본 (사진 느낌을 실사·일러스트 등으로 직접 고르면 예전처럼 사진을 만든다, WebGL 이 안 되는 기기도)
+    // 3D 디자인 배너가 기본 (사진 느낌을 직접 고르거나 WebGL 이 안 되는 기기면 사진을 만든다)
     if (plans.length > 1 && (o.look === "auto" || o.look === "3d") && canRender3d()) {
       setResult((x) =>
         x
@@ -1081,7 +1068,6 @@ export default function AutoCreate({
     void start(id, base, opt, r ?? undefined);
   }
 
-  // 첫 화면에서 만들기를 누르고 넘어왔으면 바로 AI 담당자에게 맡긴다
   // 만드는 중 (보내기 버튼 잠금 + 결과 칸으로 화면 이동)
   const generating =
     ai.status === "loading" ||
@@ -1090,16 +1076,15 @@ export default function AutoCreate({
     result?.photoStatus === "loading";
   const resultRef = useRef<HTMLElement>(null);
   const topRef = useRef<HTMLDivElement>(null);
-  // 만들기 대화를 결과 화면까지 잇는다 (한 줄이면 끝까지, 2026-12-04 대표): 주고받은 말 + 넓은 화면 왼쪽 칸에서 이어지는 수정 대화 자리
+  // 만들기 대화를 결과 화면까지 잇는다: 주고받은 말 + 넓은 화면 왼쪽 칸에서 이어지는 수정 대화 자리
   const [said, setSaid] = useState<TalkLine[]>([]);
   const [talkHost, setTalkHost] = useState<HTMLDivElement | null>(null);
   const wide = useWide();
   const progressRef = useRef<HTMLDivElement>(null);
 
   /**
-   * 로그인 전 (P-013 ①, 2026-11-26 대표 승인 P-012 ③): 1·2단계는 로그인 없이 적고, 서버(분석·그림·사진 읽기)가 필요한 버튼에서 로그인으로.
-   * 초안은 탭 보관함, 사진은 같은 탭 메모리에 두고 돌아오면 2단계부터 — 자동으로 만들지는 않는다
-   * (로그인 전엔 "무료 체험 1건 사용" 같은 꼬리가 없어서, 무엇이 줄어드는지 보고 한 번 더 누르게).
+   * 로그인 전: 1 · 2단계는 로그인 없이 적고, 서버(분석 · 그림 · 사진 읽기)가 필요한 버튼에서 로그인으로.
+   * 돌아오면 2단계부터 — 무엇이 줄어드는지 보고 한 번 더 누르게 자동으로 만들지는 않는다.
    */
   function toLogin() {
     saveFormDraft({ shop, brief, mode, size: opt.sizes[0], purpose: opt.purpose });
@@ -1121,7 +1106,7 @@ export default function AutoCreate({
     );
     setMissing(miss);
     if (miss.length) {
-      // 2026-11-25 컨설팅 "입력 오류": 휴대폰에서는 빠진 칸이 화면 위쪽에 있어 안 보였다 → 첫 빠진 칸으로 옮기고 입력에 커서
+      // 휴대폰에서는 빠진 칸이 화면 위쪽에 있어 안 보일 수 있다 → 첫 빠진 칸으로 옮기고 입력에 커서
       window.setTimeout(() => {
         const row = document.querySelector<HTMLElement>("[data-missing]");
         row?.scrollIntoView({ behavior: "smooth", block: "center" });
@@ -1129,9 +1114,7 @@ export default function AutoCreate({
       }, 0);
       return;
     }
-    // 로그인 전이면 여기서 로그인으로 (빠진 칸은 먼저 채우게 한 뒤)
     if (!owner) return toLogin();
-    // 고르는 화면 → 결과 화면
     setStep("result");
     const sizeId = opt.sizes[0] ?? "xbanner";
     const t = briefText(shop, brief, opt.purpose, sizeId);
@@ -1238,12 +1221,12 @@ export default function AutoCreate({
     () => ({ ...opt, mood: moodFrom(opt.style) ?? moodFrom(text) ?? opt.mood, wish: opt.style }),
     [opt, text],
   );
-  // 문구: 직접 넣기면 사장님이 적은 문구만 (AI 가 쓴 제목·부제 후보는 쓰지 않음, 2026-11-19)
+  // 문구: 직접 넣기면 사장님이 적은 문구만 (AI 가 쓴 제목 · 부제 후보는 쓰지 않음)
   const ownText = useMemo(
     () => (brief.copyMode === "own" ? ownCopy(brief.own) : null),
     [brief.copyMode, brief.own],
   );
-  // 상황 칸에 적은 값은 특징 줄 맨 앞에 그대로 (예전 엔진도 홍보물에 꼭 나오게, 2026-11-20)
+  // 상황 칸에 적은 값은 특징 줄 맨 앞에 그대로 (예전 엔진도 홍보물에 꼭 나오게)
   const sitText = useMemo(() => briefSituationText(brief), [brief]);
   const baseCopy = ownText ?? (ai.status === "done" ? (ai.result?.copy ?? null) : null);
   const aiCopy = useMemo(
@@ -1423,7 +1406,7 @@ export default function AutoCreate({
     result && result.view !== undefined && result.view >= 0
       ? (result.versions?.[result.view]?.item ?? item)
       : item;
-  // 처음에는 시안 4장을 완성된 배너로 나란히 보여 주고 고르게 한다 (2026-10-26 사용자 지시)
+  // 처음에는 시안 4장을 완성된 배너로 나란히 보여 주고 고르게 한다
   const drafts: SetItem[] | null = useMemo(
     () =>
       result && result.photos && result.photos.length > 1 && !result.picked
@@ -1484,10 +1467,9 @@ export default function AutoCreate({
     });
   }
 
-  /** 말로 고치기: 보고 있는 버전을 고쳐 새 버전을 만든다 (사진을 바꾸라면 새 사진까지) */
   /**
-   * 말로 고치기. 사장님이 사진을 같이 넣으면: 그 사진을 원본 디자인의 메인 사진으로 넣어 다시 그린 뒤(트렌디면 누끼도),
-   * AI 가 그 사진과 어울리게 글자색·바탕·위치를 다듬는다. 새 AI 사진은 만들지 않는다.
+   * 말로 고치기: 보고 있는 버전을 고쳐 새 버전을 만든다. 사장님이 사진을 같이 넣으면 그 사진을 메인 사진으로 넣어 다시 그린 뒤
+   * AI 가 그 사진과 어울리게 글자색 · 바탕 · 위치를 다듬는다. 새 AI 사진은 만들지 않는다.
    */
   async function editWith(instruction: string, ownPhoto: string | null = null) {
     if (!result || !shown || result.editing) return;
@@ -1595,7 +1577,6 @@ export default function AutoCreate({
       (result.photoStatus === "loading" && !result.pending)
     )
       return;
-    // 퍼널: 시안을 고름 (관리자 통계 "가입부터 다운로드까지")
     pingFunnel("pick");
     if (result.pickPhoto === i)
       return setResult((x) =>
@@ -1859,10 +1840,7 @@ export default function AutoCreate({
       shop.menus.map((m, j) => (j === i ? { ...m, ...patch } : m)),
     );
 
-  /**
-   * 결과 화면에서 바로 다운로드 (편집기와 같은 요금제 규칙):
-   * 유료 요금제·관리자 = 인쇄 크기 JPG, 무료 체험 = 워터마크 + 긴 변 1600px (화면용 PNG 만 받는 요금제는 2026-11-18 부터 없음)
-   */
+  /** 결과 화면에서 바로 다운로드: 유료 요금제 · 관리자 = 인쇄 크기 JPG, 무료 체험 = 워터마크 + 긴 변 1600px */
   async function downloadResult() {
     const it = shown;
     if (!it || !exportRef.current) return;
@@ -1898,17 +1876,17 @@ export default function AutoCreate({
     // 대화가 길면 작업 단계가 화면 밖에 있다 → 보이게만
     progressRef.current?.scrollIntoView({ block: "nearest" });
   }, [onResult]);
-  // 손님 화면 단위 = 이용 횟수 (2026-11-25 팀장 결정, P-003 7장): 남은 양 · 만들기 옆 · 버튼 꼬리
+  // 손님 화면 단위 = 이용 횟수: 남은 양 · 만들기 옆 · 버튼 꼬리
   const account = accountOf(initialCredits);
-  // 시장 조사가 같이 돌면 만들기 옆에 미리 (P-003 M9: 버튼 없이 200크레딧이 같이 빠졌음)
-  // F1 (요금제팀 P-003 12장): 만들기가 시장 조사를 거는 글(runAi 의 briefText — 혜택·기간·추가 칸·메뉴까지)과 같은 글로 판단
+  // 시장 조사가 같이 돌면 만들기 옆에 미리 보인다 (버튼 없이 크레딧이 빠지지 않게)
+  // 만들기가 시장 조사를 거는 글(runAi 의 briefText — 혜택 · 기간 · 추가 칸 · 메뉴까지)과 같은 글로 판단
   const researchOn = Boolean(
     initialCredits &&
     !initialCredits.unlimited &&
     researchAllowed(initialCredits.plan) &&
     wantsResearch(briefText(shop, brief, opt.purpose, opt.sizes[0] ?? "xbanner")),
   );
-  // F2: 무료 체험을 다 쓴 계정은 만들기를 누르기 전에 잠금 ("유료 전용", 팀장 결정 — 누르면 "이용 횟수를 모두 사용했습니다."가 나왔음)
+  // 무료 체험을 다 쓴 계정은 만들기를 누르기 전에 잠금 ("유료 전용")
   const sizeForCost = opt.sizes[0] ?? "xbanner";
   const makeLocked =
     account === "trial" &&
@@ -1918,7 +1896,7 @@ export default function AutoCreate({
   const credit =
     credits.balance !== null && remainLabel(account, credits.balance, initialCredits?.trial) ? (
       <div className="flex items-center gap-3 text-sm">
-        {/* 남은 양도 이용 횟수로 (2026-11-25 팀장 결정, usage.ts) */}
+        {/* 남은 양도 이용 횟수로 (usage.ts) */}
         <span className="tabular-nums font-semibold text-ink">
           {remainLabel(account, credits.balance, initialCredits?.trial)}
         </span>
@@ -1946,7 +1924,7 @@ export default function AutoCreate({
     const trial = Boolean(
       initialCredits && !initialCredits.unlimited && initialCredits.plan === "free",
     );
-    // 예전 엔진 상품(전단지)의 세부 설정 — 휴대폰은 디자인 칩의 아래 판, 넓은 화면은 오른쪽 패널 (6장 질문 4)
+    // 예전 엔진 상품(전단지)의 세부 설정 — 휴대폰은 디자인 칩의 아래 판, 넓은 화면은 오른쪽 패널
     const optionsPanel = (
       <OptionsPanel
         opt={opt}
@@ -1958,25 +1936,23 @@ export default function AutoCreate({
         }}
       />
     );
-    /** 상품 바꾸기 (입력창 상품 칩 · 오른쪽 디자인 갤러리 카드가 같이 씀, P-028 E) */
+    /** 상품 바꾸기 (입력창 상품 칩 · 오른쪽 디자인 갤러리 카드가 같이 씀) */
     const changeSize = (id: string) => {
       // 카드뉴스는 따로 만드는 화면으로 (적은 내용은 가져간다)
       if (id === "cards")
         return router.push(
           `/create/cards?q=${encodeURIComponent(briefText(shop, brief, opt.purpose, "sns").slice(0, 1600))}`,
         );
-      // 블로그는 따로 만드는 화면으로
       if (id === "blogphoto") return router.push("/create/blog");
-      // 메뉴판도 따로 만드는 화면으로 (메뉴 줄을 거기서 적음, 2026-11-21 — 닫혀 있는 동안 관리자만)
-      // 2026-11-25 컨설팅 P0-2: 적은 상호·업종·메뉴를 메뉴판으로 넘긴다 (예전엔 빈 음식점 차림표로 열림)
+      // 메뉴판도 따로 만드는 화면으로 (메뉴 줄을 거기서 적음). 적은 상호 · 업종 · 메뉴를 넘긴다
       if (id === "menu")
         return router.push(
           `/create/menu?${menuHandoffQuery({ kind: brief.industry === "cafe" ? "cafe" : "food", shop: shop.name, menus: shop.menus })}`,
         );
-      // 쿠폰도 따로 만드는 화면으로 (2026-11-22, 화면이 그리는 명함 크기 쿠폰)
+      // 쿠폰도 따로 만드는 화면으로 (화면이 그리는 명함 크기 쿠폰)
       if (id === "coupon") return router.push("/create/coupon");
       touched.current.add("sizes");
-      // 웹배너 ↔ 다른 상품: 이벤트(web-…)와 가게 홍보는 서로 맞지 않아 비운다 (P-028 C — 포스터에 웹배너 이벤트 줄이 붙지 않게)
+      // 웹배너 ↔ 다른 상품: 이벤트(web-…)와 가게 홍보는 서로 맞지 않아 비운다 (포스터에 웹배너 이벤트 줄이 붙지 않게)
       setBrief((x) =>
         x.situation && isWebGoods(id) !== isWebEventId(x.situation) ? { ...x, situation: "" } : x,
       );
@@ -1989,13 +1965,13 @@ export default function AutoCreate({
       if (id === "cards") return null;
       if (id === "blogphoto")
         return blogPhotosAllowed(initialCredits.plan) ? null : perkLabel("blogPhotos");
-      // 메뉴판·쿠폰도 체험은 고르기 전에 잠금 (2026-11-25 팀장 결정 L1, 요금제팀 P-003 12-7: 고른 뒤에야 막혔음)
+      // 메뉴판 · 쿠폰도 체험은 고르기 전에 잠금
       if ((id === "menu" || id === "coupon") && trialLocked(initialCredits))
         return TRIAL_LOCK_LABEL;
       if (id === "coupon") return null;
       return sizeAllowed(initialCredits.plan, id) ? null : unlockLabel("size", id) || "유료 전용";
     };
-    /** 갤러리 카드의 "이 홍보로 만들까요?" → 좋아요: 업종 · 홍보(웹배너면 이벤트) · 목적 (P-028 E) */
+    /** 갤러리 카드의 "이 홍보로 만들까요?" → 좋아요: 업종 · 홍보(웹배너면 이벤트) · 목적 */
     const takeSuggestion = (sg: { industry?: IndustryId; situation: string }) => {
       const x = situationById(sg.situation);
       if (sg.industry && goodHidden(opt.sizes[0] ?? "", sg.industry)) changeSize("a2");
@@ -2010,7 +1986,6 @@ export default function AutoCreate({
       }
     };
     return (
-      // 대화형 만들기 (P-019 ①): 왼쪽(휴대폰은 전체) PROMO 대화 + 바닥 입력창. 넓은 화면 오른쪽은 아직 실시간 미리보기 (② 에서 디자인 예시 패널로)
       <div key="form" className="lg:h-full xl:flex">
         <div ref={topRef} className="lg:h-full lg:overflow-y-auto xl:min-w-0 xl:flex-1">
           <CreateChat
@@ -2101,16 +2076,14 @@ export default function AutoCreate({
             locked={makeLocked}
             account={account}
             onLogin={owner ? undefined : toLogin}
-            // ③ 2026-11-24 사용자 "생성을 2가지로 줄여 선택도 2가지로": 먼저 그리는 2개만 고름 (나머지 2개는 "2개 더"에서 업종 추천으로)
+            // 먼저 그리는 2개만 고름 (나머지 2개는 "2개 더"에서 업종 추천으로)
             maxLooks={firstShown(fullCount(trial, situationById(brief.situation)))}
-            // 진짜 문답 (P-023 2단계): 2026-12-01 대표 "손님이 문답하는 형식" — 손님에게 엶 (로그인 전에도, 횟수 제한은 서버)
+            // 진짜 문답: 손님에게 엶 (로그인 전에도, 횟수 제한은 서버)
             understand={UNDERSTAND_OPEN || Boolean(initialCredits?.unlimited)}
             menuBook={clientMenu}
           />
         </div>
-        {/* P-019 ②: 넓은 화면 오른쪽 = 디자인 예시 패널 (회색 판 대신 흰 바탕, P-020 A).
-            P-028 (2026-12-01 대표 "오른쪽 부분에 크게 레퍼런스를 확인할 수 있고 선택이 됐으면"): 패널을 화면 절반으로 — 견본 카드를 크게.
-            P-028 D (같은 날 대표 "디자인이 이렇게 뜨잖아, 내 말은 젠스파크처럼 우측에 크게"): 첫 화면부터 늘 편다 (예전 P-020 A 는 입력한 뒤에만 — 그래서 첫 화면 디자인 칩이 가운데 판을 열었음) */}
+        {/* 넓은 화면 오른쪽 = 디자인 예시 패널: 첫 화면부터 늘 펴 두고 화면 절반 폭으로 견본 카드를 크게 */}
         <aside className="hidden border-l border-line-soft bg-white xl:block xl:h-full xl:w-1/2 xl:shrink-0 xl:overflow-y-auto">
           <DesignPanel
             brief={brief}
@@ -2135,7 +2108,7 @@ export default function AutoCreate({
       ref={topRef}
       className="lg:h-full lg:overflow-y-auto xl:flex xl:overflow-hidden"
     >
-      {/* P-020 B · P-019 ③ (대표 문서 3 "결과물을 작업 화면 안에 — 왼쪽 작은 설정 · 가운데 큰 시안"): 넓은 화면 = 왼쪽 좁은 칸(적은 내용 · 만드는 과정) + 오른쪽 넓은 작업 칸(시안). 휴대폰은 위아래 한 줄 */}
+      {/* 넓은 화면 = 왼쪽 좁은 칸(적은 내용 · 만드는 과정) + 오른쪽 넓은 작업 칸(시안). 휴대폰은 위아래 한 줄 */}
       <div className="xl:flex xl:h-full xl:w-[400px] xl:shrink-0 xl:flex-col xl:overflow-y-auto xl:border-r xl:border-line-soft 2xl:w-[440px]">
         <div className="mx-auto w-full max-w-[880px] space-y-8 px-5 pt-6 xl:shrink-0 xl:space-y-6 xl:px-6 xl:pb-6 xl:pt-8">
           <div className="flex items-center justify-between gap-3">
@@ -2175,9 +2148,8 @@ export default function AutoCreate({
             <div className="space-y-3">
               {/* 새 엔진 상품은 만드는 과정 패널이 "찾는 중·만드는 중"을 보여 주므로 여기서는 결과만 */}
               {!(make && research?.status === "loading") && <ResearchStatus state={research} />}
-              {/* 분석이 실패하면 진행 패널만 멈춰 있고 이유가 안 보였음 (2026-11-20) → 실패·꺼짐은 늘 보여 주고 다시 시도 */}
-              {/* 새 엔진 상품(make)은 분석 실패·꺼짐을 진행 패널이 "디자인을 시작하지 못했어요 · 다시 시도"로 보인다
-                  (P-013 점검: 여기 "기본 배치로 만들었어요"·"간단 읽기로 만든 시안"은 새 엔진에선 아무것도 안 그려져 틀린 말이었음) */}
+              {/* 분석 실패 · 꺼짐은 늘 보여 주고 다시 시도 */}
+              {/* 새 엔진 상품(make)은 분석 실패 · 꺼짐을 진행 패널이 "디자인을 시작하지 못했어요 · 다시 시도"로 보인다 */}
               {!(
                 make &&
                 (ai.status === "loading" || ai.status === "off" || ai.status === "error")
@@ -2200,7 +2172,7 @@ export default function AutoCreate({
                   planFailed: ai.status === "error" || ai.status === "off",
                   photoSet,
                   picking: make.pausedAt ? (photoPrep?.photos ? "photo" : "copy") : null,
-                  // ③ 처음 그리는 칸만, "2개 더"를 누르면 그 칸까지
+                  // 처음 그리는 칸만, "2개 더"를 누르면 그 칸까지
                   slots: fullJob
                     ? fullJob.looks
                         .slice(
@@ -2222,7 +2194,7 @@ export default function AutoCreate({
       </div>
       <div className="xl:h-full xl:min-w-0 xl:flex-1 xl:overflow-y-auto">
         <div className="mx-auto max-w-[880px] space-y-8 px-5 pb-24 pt-8">
-          {/* 3 확인 (사진·글 고르기) — 주문서의 1 고르기 · 2 내용 적기에 이어서 (2026-11-25 P-002) */}
+          {/* 3 확인 (사진 · 글 고르기) — 주문서의 1 고르기 · 2 내용 적기에 이어서 */}
           {photoPrep && !fullJob && (
             <PhotoFirst
               key={photoPrep.job.id}
@@ -2231,7 +2203,7 @@ export default function AutoCreate({
               askCopy={false}
               onPhotoState={(s) => {
                 setPhotoSet(s === "skip" ? null : s);
-                // 사진 2장이 나오면 손님이 고를 차례 → 시계를 멈춰 둔다 (B9)
+                // 사진 2장이 나오면 손님이 고를 차례 → 시계를 멈춰 둔다
                 if (s !== "skip")
                   setMake((m) => (m && !m.pausedAt ? { ...m, pausedAt: Date.now() } : m));
               }}
@@ -2239,7 +2211,7 @@ export default function AutoCreate({
                 setPhotoPrep(null);
                 // 그리기 시작 → 이어서 할 주문은 지운다 (그린 것은 내 디자인에 저장됨)
                 clearPendingOrder();
-                // 한 시계 (B9): 고르는 동안 멈춘 만큼 시작 시각을 늦춰, 멈춘 자리부터 이어 센다 (예전 = 여기서 0 부터 다시)
+                // 한 시계: 고르는 동안 멈춘 만큼 시작 시각을 늦춰, 멈춘 자리부터 이어 센다
                 setMake((m) =>
                   m
                     ? {
@@ -2269,7 +2241,7 @@ export default function AutoCreate({
                   const busy = st.includes("loading");
                   if (makeDone.current) {
                     if (!busy) return;
-                    // 2026-11-25 닭볶음탕: 다 실패한 뒤 "다시 만들기"를 눌러도 패널이 "완성하지 못했어요"에 멈춰 있었다 → 다시 "만드는 중", 시간도 새로
+                    // 다 실패한 뒤 "다시 만들기"를 누르면 패널을 다시 "만드는 중"으로, 시간도 새로
                     makeDone.current = false;
                     setMake((m) => (m ? { ...m, at: Date.now() } : m));
                   }
@@ -2384,7 +2356,6 @@ export default function AutoCreate({
   );
 }
 
-/** AI 담당자 상태 줄 */
 function AiStatus({ ai, onRetry }: { ai: AiState; onRetry: () => void }) {
   if (ai.status === "idle") return null;
   if (ai.status === "loading")
@@ -2429,9 +2400,8 @@ function AiStatus({ ai, onRetry }: { ai: AiState; onRetry: () => void }) {
     r.shop.period && `기간 ${r.shop.period}`,
     r.shop.menus.length ? `메뉴 ${r.shop.menus.length}개` : "",
   ].filter(Boolean) as string[];
-  // 양식에 적은 것을 다시 늘어놓지 않고 한 줄로 (고르는 화면과 같은 회색 톤)
-  // 2026-11-25 컨설팅 "생성 중": 주문자가 말하지 않은 가게 성격·제작 의도를 길게 쓰던 디자인 이유(design.reason)는 보여 주지 않는다 (끝에 "}"가 붙던 흠도 여기)
-  // "○○도 알려 주시면 더 채울 수 있어요" 같은 부탁 문장은 빼고 빠진 사실만 (2026-12-07 대표: 묻는 말 꼴 통일 — agent/asks.ts)
+  // 양식에 적은 것을 다시 늘어놓지 않고 한 줄로. 주문자가 말하지 않은 디자인 이유(design.reason)는 보여 주지 않는다
+  // 부탁 문장("○○도 알려 주시면…")은 빼고 빠진 사실만 (묻는 말 꼴은 agent/asks.ts)
   const notes = r.notes
     .split(/(?<=[.!?요])\s+/)
     // 혜택 · 기간은 그리기 전 대화에서 묻는다 (chatFlow asksOffer) — 그린 뒤에 다시 알리지 않음
@@ -2447,7 +2417,7 @@ function AiStatus({ ai, onRetry }: { ai: AiState; onRetry: () => void }) {
     <div className="space-y-1 rounded-card bg-subtle px-4 py-3 text-sm text-body">
       {src && <p className="text-muted">{src}</p>}
       {found.length > 0 && <p className="text-muted">{found.join(" · ")}</p>}
-      {/* 글 AI 메모가 "확인해 주세요."로 끝나면 앞머리와 겹쳐 두 번 나왔다 (2026-11-25 닭볶음탕) */}
+      {/* 글 AI 메모 끝의 "확인해 주세요."는 notes 에서 떼어 앞머리와 겹치지 않게 한다 */}
       {notes && <p className="text-muted">확인해 주세요: {notes}</p>}
     </div>
   );
@@ -2583,7 +2553,6 @@ function ResultCard({
     ((opts?: { width?: number; mime?: "image/png" | "image/jpeg" }) => Promise<Blob | null>) | null
   >;
   copy: CopyChoice | null;
-  /** 무료 체험: 미리보기에 워터마크 */
   watermark: boolean;
 }) {
   const [ask, setAsk] = useState("");

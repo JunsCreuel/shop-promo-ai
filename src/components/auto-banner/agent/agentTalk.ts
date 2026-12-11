@@ -5,11 +5,7 @@ import { CHAT_GOODS, type ChatGood } from "./goods";
 import { FIRST_PRICE, SHOWN_PRICE_ITEMS } from "@/lib/credits/plans";
 import { numbersIn, spokenAmounts, wordIn } from "./understandCheck";
 
-/**
- * 만들기 대화 에이전트 1단계 (2026-12-02 대표 "문답이라는 게 에이전트와 사용자 간의 소통이 가능해야 한다" → "1단계부터 진행해").
- * 사장님이 글을 보낼 때마다 글 AI(/api/auto/understand) 가 칸을 채우는 것과 함께 kind(주문 · 질문 · 잡담)와 짧은 답(reply)을 준다.
- * 이 파일은 서버·화면이 같이 쓰는 순수 부분: 서비스 사실표(답은 이 안에서만) · 답 검사 · 대화 기록 꼴.
- */
+/** 만들기 대화 에이전트의 순수 부분 (서버 · 화면 공용): 서비스 사실표 · 답 검사 · 대화 기록 꼴. */
 
 /** order = 주문 내용 · 지금 질문의 답 / question = 서비스에 대한 질문 / chat = 인사 · 그 밖의 말 */
 export type TalkKind = "order" | "question" | "chat";
@@ -62,7 +58,7 @@ function hasBatchim(ch: string): boolean {
   if (c < 0xac00 || c > 0xd7a3) return true;
   return (c - 0xac00) % 28 !== 0;
 }
-/** 합쇼체 끝말 → 해요체 (긴 것부터). 대표 2026-12-03 "말투가 섞이지 않게 통일" — 답에 "쓰시면 됩니다"와 "~이에요"가 섞여 나왔음 */
+/** 합쇼체 끝말 → 해요체 (긴 것부터) */
 const HAEYO: readonly [RegExp, string][] = [
   [/드리겠습니다/g, "드릴게요"],
   [/하겠습니다/g, "할게요"],
@@ -90,10 +86,7 @@ const HAEYO: readonly [RegExp, string][] = [
   [/합니까/g, "하나요"],
   [/있습니까/g, "있나요"],
 ];
-/**
- * 모든 대화(카드뉴스 · 블로그 · 포스터 · 디테일 수정)의 말투 (2026-12-04 대표 "고급지고 약간 전문적인 명칭을 사용해야 해, '고백으로 열까?' 같은 어법에 맞지 않는 질문을 하면 안 돼").
- * 글 AI 지시문 끝에 붙인다.
- */
+/** 모든 대화(카드뉴스 · 블로그 · 포스터 · 디테일 수정)의 말투 규칙. 글 AI 지시문 끝에 붙인다. */
 export const AGENT_VOICE = `# 말투 (사용자에게 하는 말 · 고르는 말 전부)
 - 디자인 에이전시의 담당 에디터처럼 정중하고 간결하게, 주어와 목적어가 맞는 완결된 문장으로 말합니다. 처음 읽는 사람이 한 번에 이해하고 무엇을 답하면 되는지 알 수 있어야 합니다.
 - 업계에서 통하는 용어를 씁니다: 시안, 표지, 본문, 도입부, 소제목, 구성, 문구, 배색, 서체, 레이아웃, 분위기, 분량, 소재, 제작, 반영.
@@ -131,10 +124,7 @@ export function checkReply(reply: string, ownerTexts: readonly string[], facts: 
   return r;
 }
 
-/**
- * 주문 말에 붙일 PROMO 답 (2026-12-04 운영 시험: "… 포스터로 준비해 드릴게요. 업종은 카페로 맞춰 드려요." 바로 아래에서 가격을 물음).
- * 알아들은 값은 화면이 줄 · 카드로 보여 주고 빠진 것은 화면이 묻는다 → 손님이 물은 말이 섞였을 때만, 되풀이하는 문장을 빼고 답한다.
- */
+/** 주문 말에 붙일 답: 손님이 물은 말이 섞였을 때만, 화면이 이미 보여 주는 값을 되풀이하지 않고 답한다. */
 const ASKS = /[?？]|나요|까요|되나|될까|가능해|가능한가|돼요\s*$|뭐가|어때|어떻게|얼마예|얼마에/;
 export const orderReply = (said: string, reply: string): string =>
   ASKS.test(said) ? dropEcho(reply) || reply : "";
@@ -148,8 +138,8 @@ export function dropEcho(reply: string): string {
 }
 
 /**
- * 이미 들어간 값을 바꾸라는 말 (대표 2026-12-03 "에이전트 고도화": 이름을 묻는 차례에 "가격 9500원으로 바꿔 줘"라고 하면 그 글이 통째로 가게 이름이 됐음).
- * 글 AI 가 바꿀 칸 · 값을 주고, 화면이 그 칸만 바꾼 뒤 무엇을 바꿨는지 우리 말로 알린다 (changeNote).
+ * 이미 들어간 값을 바꾸라는 말("가격 9500원으로 바꿔 줘")을 받는 칸.
+ * 글 AI 가 바꿀 칸 · 값을 주고, 화면이 그 칸만 바꾼 뒤 changeNote 로 알린다.
  */
 export const CHANGE_FIELDS = [
   "shopName",

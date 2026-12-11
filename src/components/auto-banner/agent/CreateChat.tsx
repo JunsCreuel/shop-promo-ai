@@ -107,12 +107,8 @@ import type { SituationExtra } from "../situations";
 import { TitleBar } from "@/components/landing/TitleBar";
 
 /**
- * 대화형 만들기 (P-019, 2026-11-28 대표 "Genspark 디자인 에이전트 같은 느낌 — 왼쪽 대화, 채팅 치는 곳에서 우리 디자인 스킬을 고르게").
- * 안 = docs/design/ux-review-2026-11-26/agent-create.md. 예전 1·2단계 주문서(BriefForm)를 대신한다 — 묻는 내용·순서·검사(missingOf)는 같고 모양만 대화.
- * - 차례는 주문서 값에서 계산한다 (chatFlow.ts). 대화마다 글 AI 를 부르지 않고, 분석은 "만들기" 뒤 한 번 (6장 질문 1).
- * - 바닥 입력창 안에 칩 셋: + 사진 · 상품(포스터 ▾) · 디자인(추천 ▾, 2개까지 · 예전 엔진 상품은 세부 설정, 6장 질문 2·4).
- * - 휴대폰 디자인 예시 = 입력창 위 한 줄 → 아래 판 80% (6장 질문 3). PC 오른쪽 패널은 ②에서.
- * - 손님 화면에는 "에이전트" · "AI" 라는 말을 쓰지 않는다. 주황은 확인 차례의 "만들기" 하나.
+ * 대화형 만들기: 묻는 내용 · 순서 · 검사(missingOf)는 주문서와 같고 모양만 대화. 차례는 주문서 값에서 계산한다 (chatFlow.ts).
+ * 손님 화면에는 "에이전트" · "AI" 라는 말을 쓰지 않는다. 주황은 확인 차례의 "만들기" 하나.
  */
 
 const INPUT =
@@ -135,7 +131,7 @@ type Props = {
   blogOpen?: boolean;
   photos: string[];
   onPhotos: (p: string[]) => void;
-  /** 기억한 디자인 취향 (만들 내용 카드에 보이고 지울 수 있음, 2026-12-04) */
+  /** 기억한 디자인 취향 (만들 내용 카드에 보이고 지울 수 있음) */
   taste: ShopTaste;
   onTaste: (t: ShopTaste) => void;
   /** PROMO 가 먼저 권하는 홍보물 (첫 화면, firstOffer.ts) */
@@ -152,7 +148,7 @@ type Props = {
   onFill: () => void;
   filling: boolean;
   fillMsg: string | null;
-  /** 예전 엔진 상품(전단지)의 세부 설정 (OptionsPanel) — 디자인 칩 자리에 (6장 질문 4) */
+  /** 예전 엔진 상품(전단지)의 세부 설정 (OptionsPanel) — 디자인 칩 자리에 */
   options: ReactNode;
   /** said = 이 대화에서 주고받은 말 (결과 화면에서 이어 보임) */
   onSubmit: (said?: TalkLine[]) => void;
@@ -167,9 +163,8 @@ type Props = {
   onMode?: (personal: boolean) => void;
   /** 처음 그리는 장수 = 고를 수 있는 디자인 수 (2) */
   maxLooks: number;
-  /** 맨 위 줄 (제목 · 남은 횟수 · 새로 만들기) */
   head: ReactNode;
-  /** 진짜 문답 (P-023 2단계): 자유 글을 글 AI 로 칸에 나눠 넣고 확인 차례는 "이렇게 만들게요" 카드. 2026-12-01 손님에게 엶 (understandCheck UNDERSTAND_OPEN) */
+  /** 진짜 문답: 자유 글을 글 AI 로 칸에 나눠 넣고 확인 차례는 "이렇게 만들게요" 카드 (understandCheck UNDERSTAND_OPEN) */
   understand?: boolean;
   /** 관리자가 고른 관리 가게의 메뉴 · 가격 — 글에 메뉴 이름만 있으면 가격을 붙여 다시 묻지 않음 */
   menuBook?: readonly ClientMenuItem[];
@@ -208,11 +203,11 @@ type AutoState = {
   answers: Record<string, string>;
   facts?: Facts;
   request?: string;
-  /** 먼저 권한 홍보의 글 틀 */ line?: string;
+  line?: string;
 };
 const AUTO_OFF: AutoState = { on: false, ok: false, answers: {} };
 
-/** 아이콘 줄은 칸이 좁아 짧은 이름 (목록 · 칩은 원래 이름). ROW_SHORT = 휴대폰 칸 한 줄 (2026-11-28 팀장 "글자가 줄바꿈돼요") */
+/** 아이콘 줄은 칸이 좁아 짧은 이름 (목록 · 칩은 원래 이름). ROW_SHORT = 휴대폰 칸 한 줄 */
 const ROW_NAMES: Readonly<Record<string, string>> = { web: "웹배너" };
 const ROW_SHORT: Readonly<Record<string, string>> = { sns: "인스타", blogphoto: "블로그" };
 const PERSONAL_SHORT: Readonly<Record<string, string>> = {
@@ -220,7 +215,7 @@ const PERSONAL_SHORT: Readonly<Record<string, string>> = {
   sns: "SNS 피드",
   cards: "카드배너",
 };
-/** 웹배너 글 차례 (P-028 C): 칸 이름 · 글자 수 */
+/** 웹배너 글 차례: 칸 이름 · 글자 수 */
 const WEB_LABEL = { item: "파는 상품", benefit: "혜택", period: "기간", cond: "조건" } as const;
 const WEB_MAX = { item: 40, benefit: 60, period: 40, cond: 60 } as const;
 /** 알릴 내용과 묶이는 상황 칸 (날짜 칸 · 인원) — 그 밖의 칸은 묶지 않음 */
@@ -235,19 +230,19 @@ export function CreateChat(p: Props) {
   const areaRef = useRef<HTMLTextAreaElement>(null);
   const curRef = useRef<HTMLElement>(null);
   const [skipped, setSkipped] = useState<ReadonlySet<TurnId>>(() => new Set());
-  // 홍보 차례에 적은 답이 표의 홍보와 맞지 않을 때 그 말 (2026-12-08 대표 "기타 홍보 대신 손님이 쓴 말로 보이게")
+  // 홍보 차례에 적은 답이 표의 홍보와 맞지 않을 때 그 말 ("기타 홍보" 대신 손님이 쓴 말로 보이게)
   const [otherSaid, setOtherSaid] = useState("");
   const otherLabel = otherSaid || "기타 홍보";
   const [editing, setEditing] = useState<TurnId | null>(null);
   const [sheet, setSheet] = useState<SheetKind>(null);
-  // 휴대폰에서 누른 상품 아이콘 (아래 판에 결과물 카드, P-020 A)
+  // 휴대폰에서 누른 상품 아이콘 (아래 판에 결과물 카드)
   const [preview, setPreview] = useState<string | null>(null);
   const [more, setMore] = useState(false);
-  // 진짜 문답 (P-023 2단계): 글을 읽는 동안 · 오타 확인 질문 · 카드에서 펼친 줄
+  // 진짜 문답: 글을 읽는 동안 · 오타 확인 질문 · 카드에서 펼친 줄
   const [reading, setReading] = useState(false);
   const [fixes, setFixes] = useState<{ from: string; to: string }[]>([]);
   const [openRow, setOpenRow] = useState<string | null>(null);
-  // "알아서 정해 주세요" (P-023): 업종 · 홍보를 고르면 표의 틀을 보여 주고(ok 전) 사실만 하나씩 묻는다(answers)
+  // "알아서 정해 주세요": 업종 · 홍보를 고르면 표의 틀을 보여 주고(ok 전) 사실만 하나씩 묻는다(answers)
   // facts = 문답 읽기가 알아들은 사실 (빈칸을 미리 채움), request = 사장님이 적은 부탁 글 (말풍선에 그대로 보임)
   const [auto, setAuto] = useState<AutoState>(AUTO_OFF);
   // 글 AI 답이 온 뒤에는 그때의 주문서 값으로 채운다 (기다리는 동안 바뀐 값을 덮지 않게)
@@ -257,45 +252,44 @@ export function CreateChat(p: Props) {
   });
   // 손님이 상품을 직접 고른 적이 있으면 상황을 바꿔도 상품을 다시 골라 두지 않는다
   const [goodsTouched, setGoodsTouched] = useState(false);
-  // 빈칸 채우기: 예시 낱말을 하나도 안 고치고 보내거나 만들기를 누르면 한 번만 짚는다 (두 번째는 그대로, P-013 · P-018 D3)
+  // 빈칸 채우기: 예시 낱말을 하나도 안 고치고 보내거나 만들기를 누르면 한 번만 짚는다 (두 번째는 그대로)
   const [nudged, setNudged] = useState(false);
   const [nudgeOn, setNudgeOn] = useState(false);
   const selectAfter = useRef<string | null>(null);
-  // 같은 것을 두 번 묻지 않기 (P-023 1단계): 알릴 내용에서 옮겨 둔 값 — 뒤 칸을 고치면 글의 같은 낱말도 바꾼다
+  // 같은 것을 두 번 묻지 않기: 알릴 내용에서 옮겨 둔 값 — 뒤 칸을 고치면 글의 같은 낱말도 바꾼다
   const carried = useRef<Carry>({});
   // 알릴 내용과 묶인 칸: 칸 값(value) · 글 속 낱말(text). 칸을 고치면 글의 그 낱말도 바꾼다 (한 곳으로 묶기)
   const bound = useRef<Partial<Record<BoundKey, BoundPair>>>({});
-  // 글 AI 가 들은 값 (글 그대로일 때만) — 홍보를 아직 모를 때 채우지 않고 들고 있다가 홍보를 고르면 규칙 값 위에 (P-029 A 4)
+  // 글 AI 가 들은 값 (글 그대로일 때만) — 홍보를 아직 모를 때 채우지 않고 들고 있다가 홍보를 고르면 규칙 값 위에
   const heard = useRef<{ text: string; carry: Carry } | null>(null);
-  // 추천으로 바꾼 상품 (홍보 말풍선 아래에 보임 — 말없이 바꾸지 않기, P-029 A 5)
+  // 추천으로 바꾼 상품 (홍보 말풍선 아래에 보임 — 말없이 바꾸지 않기)
   const [goodsSwap, setGoodsSwap] = useState<{ from: string; to: string } | null>(null);
-  // 부탁 글 (웹배너 "배민 쿠폰 배너 만들어 줘") — 넣을 글은 아니지만 말풍선에는 그대로 (P-029 A 3)
+  // 부탁 글 (웹배너 "배민 쿠폰 배너 만들어 줘") — 넣을 글은 아니지만 말풍선에는 그대로
   const [webAsk, setWebAsk] = useState<string | null>(null);
   const [said, setSaid] = useState<{ full: string; kept: string } | null>(null);
   // "직접 쓸게요" 뒤 입력창에 둘 손님 글 · 그 뒤 보낸 글은 부탁 글로 보지 않음
   const [seed, setSeed] = useState<string | null>(null);
   const [ownWords, setOwnWords] = useState(false);
-  // "알아서" 틀로 넣을 글을 채운 뒤에도 첫 말풍선은 손님이 처음 쓴 글 (P-029 A 후속)
+  // "알아서" 틀로 넣을 글을 채운 뒤에도 첫 말풍선은 손님이 처음 쓴 글
   const [firstWords, setFirstWords] = useState<string | null>(null);
-  // 웹배너 파는 상품을 글 낱말로 짐작해 채운 값 — 확인 전이면 "○○ 맞나요?" (P-029 A 후속)
+  // 웹배너 파는 상품을 글 낱말로 짐작해 채운 값 — 확인 전이면 "○○ 맞나요?"
   const [itemCheck, setItemCheck] = useState<string | null>(null);
-  // 대화 에이전트 1단계 (2026-12-02 대표 "에이전트와 사용자 간의 소통"): 글을 보낼 때마다 PROMO 가 짧게 답한다.
-  // side = 질문 · 잡담 (주문서에 안 들어감, 손님 말풍선 + 답) / 아니면 그 차례 답 밑에 붙는 PROMO 답
+  // 글을 보낼 때마다 PROMO 가 짧게 답한다. side = 질문 · 잡담 (주문서에 안 들어감, 손님 말풍선 + 답) / 아니면 그 차례 답 밑에 붙는 PROMO 답
   const [talk, setTalk] = useState<TalkEntry[]>([]);
   // PROMO 가 읽는 동안 보이는 손님 말 (보낸 말이 사라진 것처럼 보이지 않게)
   const [pending, setPending] = useState<string | null>(null);
   // 손님이 이 대화에서 직접 답한 차례 (오른쪽 말풍선). 나머지 채워진 차례는 PROMO 가 아는 정보로 채운 것 — 왼쪽 작은 줄
   const [byOwner, setByOwner] = useState<ReadonlySet<TurnId>>(() => new Set());
-  // 한 줄이면 끝까지 (2026-12-04 대표 "요런 에이전트 느낌"): 빠진 것을 한 번에 묻고 받은 답 (together.ts)
+  // 한 줄이면 끝까지: 빠진 것을 한 번에 묻고 받은 답 (together.ts)
   const [joint, setJoint] = useState<Joint | null>(null);
-  // 먼저 제안 (2026-12-04 대표 "3번도 진행해"): 답하면 이 기기에서 7일 동안 다시 권하지 않는다
+  // 먼저 제안: 답하면 이 기기에서 7일 동안 다시 권하지 않는다
   const [offer, setOfferCard] = useState(() => (offerHidden() ? null : (p.offer ?? null)));
 
   const sit = situationById(p.brief.situation);
-  // 웹배너 문답 (P-028 C, 2026-12-01 대표 "업종 대신 이벤트 종류"): 업종 · 홍보 대신 올릴 곳 · 파는 상품 · 이벤트 · 혜택 · 기간 · 조건 (webFlow.ts)
+  // 웹배너 문답: 업종 · 홍보 대신 올릴 곳 · 파는 상품 · 이벤트 · 혜택 · 기간 · 조건 (webFlow.ts)
   const web = isWebGoods(p.size);
   const place = p.brief.extra[WEB_KEYS.place];
-  // 예시 줄이 없는 홍보는 홍보 이름 대신 손님 글(부탁 말을 뺀 것)을 넣을 글로 (P-029 A 후속 3)
+  // 예시 줄이 없는 홍보는 홍보 이름 대신 손님 글(부탁 말을 뺀 것)을 넣을 글로
   const plan =
     !web && auto.on && sit
       ? autoPlan(
@@ -308,7 +302,7 @@ export function CreateChat(p: Props) {
           auto.request ?? "",
         )
       : null;
-  // 말풍선을 눌러 고치는 동안은 그 질문이 먼저 (P-029 A 4: 빈칸 묻기 · "이렇게 넣을까요?"가 가려 말풍선이 안 열렸음)
+  // 말풍선을 눌러 고치는 동안은 그 질문이 먼저 (빈칸 묻기 · "이렇게 넣을까요?"가 가리지 않게)
   // 부탁 글("… 포스터 만들어 줘")은 "이렇게 넣을까요?"를 거치지 않고 빠진 것만 묻는다 — 들어갈 글은 확인 카드에 보인다
   const autoPropose = plan !== null && !auto.ok && editing === null;
   // 알아들은 사실로 먼저 채운 빈칸 + 손님 답 (한 번 물은 뒤에는 없어도 되는 빈칸은 비워 둠)
@@ -375,7 +369,7 @@ export function CreateChat(p: Props) {
   const full = isFullSize(p.size);
   const ex = exampleFor(p.brief.industry, p.purpose);
   // 고른 예시는 줄에 남겨 둔다 (예시를 누르면 업종이 정해져 줄이 그 업종 예시로 바뀌어도 고른 것이 보이게)
-  // 웹배너는 음식점 · 카페 · 헬스 예시 줄을 보이지 않는다 (대표 "관계없는 것 빼")
+  // 웹배너는 업종 예시 줄을 보이지 않는다
   const rows = p.personal || web ? [] : withChosen(exampleRows(p.brief.industry, month), sit);
   // 웹배너는 알릴 내용이 선택 (이벤트 · 혜택 · 기간을 차례로 물음)
   const optional = web || (!p.personal && Boolean(sit) && contentOptional(p.brief));
@@ -430,7 +424,6 @@ export function CreateChat(p: Props) {
     setNudgeOn(false);
   }
 
-  // 차례가 바뀌면 그 질문으로 (처음 열 때는 그대로)
   const firstTurn = useRef(true);
   useEffect(() => {
     if (firstTurn.current) {
@@ -440,7 +433,7 @@ export function CreateChat(p: Props) {
     const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     const w = selectAfter.current;
     selectAfter.current = null;
-    // 입력창 높이가 바뀐 뒤(글 칸이 생기거나 빠짐)에 옮긴다 — 같은 순간에 옮기면 휴대폰에서 중간에 멈췄음
+    // 입력창 높이가 바뀐 뒤(글 칸이 생기거나 빠짐)에 옮긴다 — 같은 순간에 옮기면 휴대폰에서 중간에 멈춘다
     const id = window.requestAnimationFrame(() => {
       curRef.current?.scrollIntoView({ behavior: reduce ? "auto" : "smooth", block: "start" });
       const el = areaRef.current;
@@ -485,8 +478,7 @@ export function CreateChat(p: Props) {
     const h = heard.current?.text === content ? heard.current.carry : {};
     fillWith({ ...carryFrom(situationId, content), ...h }, situationId, industry, web, decided);
   }
-  /** 옮길 값(c)을 뒤 칸에 채우고 알릴 내용과 묶는다 (이미 적은 칸은 그대로) */
-  /** decided = 홍보를 "기타 홍보"로 정함 (홍보 없이 기본 칸에 채움) */
+  /** 옮길 값(c)을 뒤 칸에 채우고 알릴 내용과 묶는다 (이미 적은 칸은 그대로). decided = 홍보를 "기타 홍보"로 정함 */
   function fillWith(
     c: Carry,
     situationId: string | undefined,
@@ -494,7 +486,7 @@ export function CreateChat(p: Props) {
     asWeb = web,
     decided = false,
   ) {
-    // 홍보를 알기 전에는 채우지 않는다 (2026-11-29 운영 시험: 홍보를 모를 때 날짜가 혜택·기간의 기간으로 들어갔음) — 홍보를 고를 때 다시 채움
+    // 홍보를 알기 전에는 채우지 않는다 (날짜가 혜택 · 기간의 기간으로 잘못 들어감) — 홍보를 고를 때 다시 채움
     // 웹배너는 날짜 = 기간이 맞는 자리라 이벤트를 고르기 전에도 채운다 (혜택 · 기간 차례를 두 번 묻지 않게)
     if (!situationId && !asWeb && !decided) return;
     const m = mergeCarry(
@@ -525,7 +517,7 @@ export function CreateChat(p: Props) {
     }
   }
 
-  /** 진짜 문답 (P-023 2단계): 자유 글을 글 AI 로 칸에 나눠 넣는다. 안 되면 조용히 지금 규칙 흐름 (보낼 때 applyCarry 로 이미 채움) */
+  /** 진짜 문답: 자유 글을 글 AI 로 칸에 나눠 넣는다. 안 되면 조용히 지금 규칙 흐름 (보낼 때 applyCarry 로 이미 채움) */
   async function readText(text: string, industry: IndustryId | "" = p.brief.industry) {
     setReading(true);
     const ctrl = new AbortController();
@@ -557,15 +549,14 @@ export function CreateChat(p: Props) {
     const rest = takeWish(text, design);
     if (u) applyUnderstood(u, rest || text);
   }
-  /** 디자인 요청은 따로 챙기고 홍보 내용만 돌려준다 (2026-12-04 대표: 요청한 디자인이 그대로 나오게 — 문구에 찍히지 않게 뺌) */
+  /** 디자인 요청은 따로 챙기고 홍보 내용만 돌려준다 (요청한 디자인 말이 문구에 찍히지 않게) */
   function takeWish(text: string, design: readonly string[]): string {
     if (!design.length) return text;
     const q = latest.current;
     q.onBrief({ wish: design.reduce(addWish, q.brief.wish) });
     return withoutWish(text, design);
   }
-  /** 대화 에이전트: 글 하나를 PROMO 에게 (칸 값 + 대화 종류 + 짧은 답). 횟수 넘음 · 실패면 null → 예전 규칙 흐름 */
-  /** PROMO 의 답 (칸 값 · 대화 종류 · 짧은 답 + 지금 질문의 답인지 · 바꿀 값 · "만들어 줘") */
+  /** 대화 에이전트의 답 (칸 값 · 대화 종류 · 짧은 답 + 지금 질문의 답인지 · 바꿀 값 · "만들어 줘"). 횟수 넘음 · 실패면 null → 규칙 흐름 */
   type Talked = {
     fills: Understood | null;
     kind: TalkKind;
@@ -630,8 +621,7 @@ export function CreateChat(p: Props) {
       setReading(false);
     }
   }
-  /** 글 AI 가 읽은 값을 주문서에 (판단은 chatApply.planUnderstood — 이미 적은 칸은 그대로, 지어 넣지 않음) */
-  /** answer = 빠진 것을 물은 답 (부탁 글로 보지 않고, 들은 글을 덮지 않음) */
+  /** 글 AI 가 읽은 값을 주문서에 (chatApply.planUnderstood — 이미 적은 칸은 그대로). answer = 빠진 것을 물은 답 (부탁 글로 보지 않음) */
   function applyUnderstood(u: Understood, text: string, answer = false) {
     const q = latest.current;
     const r = planUnderstood(u, text, {
@@ -665,7 +655,7 @@ export function CreateChat(p: Props) {
     if (Object.keys(r.shop).length) q.onShop(r.shop);
     if (u.fixes?.length) setFixes(u.fixes);
   }
-  /** 지금 주문서 요약 (PROMO 가 답할 때 · 바꿀 값을 알아볼 때, 에이전트 고도화 2026-12-03) */
+  /** 지금 주문서 요약 (PROMO 가 답할 때 · 바꿀 값을 알아볼 때) */
   function orderNow(): string {
     const q = latest.current;
     const placeName = WEB_PLACES.find((x) => x.id === q.brief.extra[WEB_KEYS.place])?.name ?? "";
@@ -675,7 +665,7 @@ export function CreateChat(p: Props) {
       situation: web
         ? webEventById(q.brief.situation)?.label
         : situationById(q.brief.situation)?.label,
-      // 첫 글을 읽을 때는 저장된 이름을 주지 않는다 (글에 적은 새 이름을 이미 있는 값으로 여겨 빠뜨렸음)
+      // 첫 글을 읽을 때는 저장된 이름을 주지 않는다 (글에 적은 새 이름을 이미 있는 값으로 여겨 빠뜨리지 않게)
       name: cur.id === "content" ? "" : q.shop.name,
       menu: q.shop.menus[0]?.name,
       price: q.shop.menus[0]?.price,
@@ -693,8 +683,8 @@ export function CreateChat(p: Props) {
     });
   }
   /**
-   * 이미 들어간 값을 바꾸는 말 (에이전트 고도화 2026-12-03 — 예전엔 이름을 묻는 차례에 "가격 9500원으로 바꿔 줘"가 통째로 가게 이름이 됐음).
-   * 바꿀 칸만 바꾸고 알릴 내용 속 같은 낱말도 함께 (rebind — 여러 칸이어도 글이 덮이지 않게 차례로). 돌려주는 말 = 실제로 바꾼 것만.
+   * 이미 들어간 값을 바꾸는 말: 바꿀 칸만 바꾸고 알릴 내용 속 같은 낱말도 함께 (rebind — 여러 칸이어도 차례로).
+   * 돌려주는 말 = 실제로 바꾼 것만.
    */
   function applyChanges(list: readonly TalkChange[]): string {
     if (!list.length) return "";
@@ -789,7 +779,7 @@ export function CreateChat(p: Props) {
     if (!plan) return;
     const r = autoResult(plan, answers, auto.facts);
     if (auto.request) setFirstWords(auto.request);
-    // 손님이 말한 값으로 채운 글이라 예시와 같아도 "바꿀 낱말"로 짚지 않는다 ("크리스마스 케이크 예약"이 만들기를 막았음)
+    // 손님이 말한 값으로 채운 글이라 예시와 같아도 "바꿀 낱말"로 짚지 않는다
     setNudged(true);
     p.onBrief({ content: r.content });
     stopAuto();
@@ -836,13 +826,13 @@ export function CreateChat(p: Props) {
     bound.current[key] = r.bound;
   }
 
-  /** 상황 고르기: 목적 · 어울리는 상품 하나 (직접 고른 적 없으면, 잠긴 상품이면 포스터) — 예전 주문서 pickSituation 과 같음 */
+  /** 상황 고르기: 목적 · 어울리는 상품 하나 (직접 고른 적 없으면, 잠긴 상품이면 포스터) */
   function pickSituation(x: Situation) {
-    // 같은 홍보를 다시 고르면 아무것도 바꾸지 않는다 (P-019 ② 점검: 고친 차례에서 같은 홍보를 누르면 고른 전단지가 포스터로 돌아갔음)
+    // 같은 홍보를 다시 고르면 아무것도 바꾸지 않는다 (고른 상품이 포스터로 돌아가지 않게)
     if (x.id === p.brief.situation) return;
     p.onBrief({ situation: x.id, ...(p.brief.industry ? {} : { industry: x.industry }) });
     p.onPurpose(x.purpose);
-    // 손님이 고른 상품은 그대로 · 추천으로 바꾸면 홍보 말풍선 아래에 보인다 (P-029 A 5, chatApply.goodsAfterPick)
+    // 손님이 고른 상품은 그대로 · 추천으로 바꾸면 홍보 말풍선 아래에 보인다 (chatApply.goodsAfterPick)
     const next = goodsAfterPick(sit?.id, x.id, p.size, goodsTouched, p.sizeLock);
     if (next) {
       p.onSize(next);
@@ -851,11 +841,10 @@ export function CreateChat(p: Props) {
     applyCarry(p.brief.content, x.id, p.brief.industry || x.industry);
   }
   /**
-   * "기타 홍보" (P-029 A 후속 2, 2026-12-01 운영 시험: 부탁 글 뒤 이걸 누르면 대화가 빈 첫 화면으로 돌아감 — 3686902 전부터 있던 결함).
-   * 부탁 글이면 표의 틀 대신 손님 글(부탁 말 · 가게 이름만 뺌)을 넣을 글로 하고 다음 차례로. 첫 말풍선은 손님 글 그대로.
+   * "기타 홍보": 부탁 글이면 표의 틀 대신 손님 글(부탁 말 · 가게 이름만 뺌)을 넣을 글로 하고 다음 차례로. 첫 말풍선은 손님 글 그대로.
    * 홍보가 정해졌으니 들은 혜택 · 날짜를 기본 칸(혜택 · 기간)에 채운다.
    */
-  /** said = 홍보 차례에 적어서 답했는데 맞는 홍보가 없을 때 그 답 (2026-12-08 대표 "버튼 대신 문답": 억지로 틀에 넣지 않고 손님 말 그대로 넣을 글에 더함) */
+  /** said = 홍보 차례에 적은 답이 맞는 홍보가 없을 때 그 답 (억지로 틀에 넣지 않고 손님 말 그대로 넣을 글에 더함) */
   function pickNone(said = "") {
     skip("situation");
     setOtherSaid(said);
@@ -1175,7 +1164,7 @@ export function CreateChat(p: Props) {
     p.onPhotos(p.photos.filter((_, j) => j !== i));
   };
 
-  // 업종 칸: 열린 업종만 고르고, 닫힌 업종은 이름만 한 줄 (예전 주문서와 같음)
+  // 업종 칸: 열린 업종만 고르고, 닫힌 업종은 이름만 한 줄
   const isClosedTile = (i: (typeof INDUSTRY_TILES)[number]) =>
     Boolean(i.later) || i.members.every((m) => CLOSED_INDUSTRIES.has(m));
   const openTiles = INDUSTRY_TILES.filter((i) => !isClosedTile(i));
@@ -1282,17 +1271,15 @@ export function CreateChat(p: Props) {
     return out;
   }
 
-  // 디자인 칩: 그 업종 · 그 상황에서 고를 수 있는 기법 (INDUSTRY_LOOKS · INDUSTRY_AVOID 는 lookChoices 가 거름)
-  // 웹배너 = 웹배너 틀 셋 (예전 음식점 · 카페 · 헬스 디자인은 뺌, 포스터 디자인팀 메모 1)
-  // 개인 탭(온라인 피드) · 웹배너 이벤트면 이벤트에 안 맞는 틀(스티커)을 뺌 (포스터 디자인팀 edb2f2a)
+  // 디자인 칩: 그 업종 · 그 상황에서 고를 수 있는 기법 (lookChoices 가 거름). 웹배너 = 웹배너 틀
+  // 개인 탭(온라인 피드) · 웹배너 이벤트면 이벤트에 안 맞는 틀(스티커)을 뺀다
   const choices = web
     ? webChoices(place, p.photos.length > 0)
     : eventSafe(lookChoices(p.brief.industry, sit, p.size), {
         personal: p.personal,
         situation: p.brief.situation,
       });
-  // 고른 디자인은 지금 업종에서 고를 수 있는 것만 센다 (업종을 바꾸면 앞 업종 기법은 그리지 않는다 — briefLooks 와 같은 거름, 오른쪽 패널 n/2 와 같게).
-  // 예전 업종 기법이 남아 칸을 차지하면 새로 고를 때 보이는 것이 빠졌음 (P-019 점검: 음식점 → 카페)
+  // 고른 디자인은 지금 업종에서 고를 수 있는 것만 센다 (briefLooks 와 같은 거름) — 앞 업종 기법이 칸을 차지하지 않게
   const pickedLooks = p.brief.looks.filter((l) => choices.includes(l));
   // 이번 홍보물에 반영할 취향 (지난번 받은 디자인은 그 디자인을 실제로 그릴 때만)
   const taste: ShopTaste = {
@@ -1301,17 +1288,16 @@ export function CreateChat(p: Props) {
   };
   const tastes = tasteRows(taste, (l) => LOOK_INFO[l].name);
   const openDesign = () => {
-    // 넓은 화면은 오른쪽 디자인 예시 패널이 첫 화면부터 늘 펼쳐져 있다 → 판을 열지 않고 패널 맨 위로 + 잠깐 테두리 (P-019 ② · P-028 D)
+    // 넓은 화면은 오른쪽 디자인 예시 패널이 늘 펼쳐져 있다 → 판을 열지 않고 패널 맨 위로 + 잠깐 테두리
     const panel = wideScreen() ? document.getElementById(DESIGN_PANEL_ID) : null;
     if (panel) {
       const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-      // 포커스를 먼저 (스크롤 뒤에 포커스를 옮기면 부드러운 스크롤이 멈췄음)
+      // 포커스를 먼저 (스크롤 뒤에 포커스를 옮기면 부드러운 스크롤이 멈춘다)
       panel.focus({ preventScroll: true });
       panel.parentElement?.scrollTo({ top: 0, behavior: reduce ? "auto" : "smooth" });
       flashPanel(panel);
       return;
     }
-    // 휴대폰 · 태블릿 = 아래 판 (같은 갤러리, P-028 E)
     setSheet("design");
   };
   /** 갤러리 카드의 "이 홍보로 만들까요?" → 좋아요 (업종 · 홍보 · 목적 + 알릴 내용의 값 옮기기 — 홍보 칩을 고른 것과 같게) */
@@ -1330,7 +1316,7 @@ export function CreateChat(p: Props) {
     : "세부 설정";
   const goodName = goodLabel(p.size, p.personal);
 
-  // 상품 목록 (예전 주문서와 같은 거름: 업종에 안 맞는 칸 · 닫힌 상품 · 메뉴판은 "메뉴판·가격표" 상황에서만)
+  // 상품 목록: 업종에 안 맞는 칸 · 닫힌 상품을 거르고, 메뉴판은 "메뉴판·가격표" 상황에서만
   const isSoon = (g: ChatGood) =>
     Boolean(g.soon) &&
     !(
@@ -1340,7 +1326,6 @@ export function CreateChat(p: Props) {
       (g.id === "coupon" && p.couponOpen)
     );
   const menuHere = Boolean(sit?.id.endsWith("-price"));
-  // 개인 탭은 이름만 개인에 맞게 (준비 중인 것은 아래 한 줄로 — 블로그 포스팅 사진 · 카드뉴스, 2026-11-28 대표)
   const personalGoods = PERSONAL_GOODS.flatMap((x) => {
     const g = CHAT_GOODS.find((y) => y.id === x.id);
     return g ? [{ g, name: x.name, spec: x.spec }] : [];
@@ -1394,7 +1379,7 @@ export function CreateChat(p: Props) {
   const menuEx = web
     ? { name: "겨울 니트", price: "39,000" }
     : menuExample(p.brief.situation, p.brief.industry, p.purpose);
-  // 홍보 차례 예시 (2026-12-08 대표 "버튼 대신 문답"): 그 업종 홍보 셋 — 고르는 칩은 없고 적어서 답함
+  // 홍보 차례 예시: 그 업종 홍보 셋 — 고르는 칩은 없고 적어서 답함
   const sitHolder = `예) ${situationChips(p.brief.industry, month)
     .slice(0, 3)
     .map((c) => c.situation.label)
@@ -1421,7 +1406,7 @@ export function CreateChat(p: Props) {
   const form = web ? formFor(undefined, "") : formFor(sit, p.brief.industry);
   const setMenu = (i: number, patch: Partial<MenuItem>) => {
     p.onShop({ menus: p.shop.menus.map((m, j) => (j === i ? { ...m, ...patch } : m)) });
-    // 첫 줄이 알릴 내용에서 옮겨 온 메뉴면 글의 같은 낱말도 (P-023 한 곳으로 묶기 — 손님이 따로 적은 줄이면 글은 그대로)
+    // 첫 줄이 알릴 내용에서 옮겨 온 메뉴면 글의 같은 낱말도 (손님이 따로 적은 줄이면 글은 그대로)
     const row = p.shop.menus[0];
     if (i !== 0 || !row) return;
     if (patch.price !== undefined) editBound("price", row.price, patch.price, priceText);
@@ -1434,7 +1419,7 @@ export function CreateChat(p: Props) {
   };
   const person = sit?.hero === "person";
 
-  // 가게 ↔ 개인 (2026-11-24 사용자): 가게 = 업종 · 상황, 개인 = 블로그 포스팅 사진 · 웹 배너 · 온라인 홍보물 · 고른 쪽 주황 (2026-11-29 대표 "가게 개인 여기를 주황 버튼으로")
+  // 가게 ↔ 개인: 가게 = 업종 · 상황, 개인 = 블로그 포스팅 사진 · 웹 배너 · 온라인 홍보물. 고른 쪽은 주황
   const toggle = p.onMode && (
     <div className={`mb-8 flex ${start ? "justify-center" : ""}`}>
       <div
@@ -1463,7 +1448,7 @@ export function CreateChat(p: Props) {
     </div>
   );
 
-  // 첫 화면 상품 아이콘 한 줄 (P-020 A): 가게 = 포스터 · 전단지 · 웹배너 · 인스타 피드 · 블로그 사진, 개인 = 개인 탭 상품. 준비 중 · 잠금 표시는 상품 목록과 같게
+  // 첫 화면 상품 아이콘 한 줄: 가게 = 포스터 · 전단지 · 웹배너 · 인스타 피드 · 블로그 사진, 개인 = 개인 탭 상품. 준비 중 · 잠금 표시는 상품 목록과 같게
   const rowGoods: RowGood[] = p.personal
     ? personalGoods.map(({ g, name, spec }) => ({
         id: g.id,
@@ -1489,7 +1474,6 @@ export function CreateChat(p: Props) {
           : [];
       });
   const pickGoods = (id: string) => {
-    // 카드뉴스 · 블로그 = 입력창에 적던 말을 들고 그 대화로
     const to =
       id === "cards" && p.cardsOpen ? "cards" : id === "blogphoto" && p.blogOpen ? "blog" : null;
     if (to) {
@@ -1502,8 +1486,7 @@ export function CreateChat(p: Props) {
   };
   const previewGood = rowGoods.find((g) => g.id === preview);
 
-  // 예시에서 시작하기 (2026-12-02 대표 "그 방향으로 진행해" — 필모라 분석 문서에서 빌려 온 입구 하나, docs/agents/consult-2026-12-02-filmora.md):
-  // 첫 화면에 완성 견본을 크게 → 누르면 그 디자인 · 상품 · 업종 · 홍보가 정해지고, 에이전트는 남은 것(알릴 내용 · 가게 이름)만 묻는다
+  // 예시에서 시작하기: 첫 화면에 완성 견본을 크게 → 누르면 그 디자인 · 상품 · 업종 · 홍보가 정해지고, 남은 것(알릴 내용 · 가게 이름)만 묻는다
   const sampleGoods = goodsTab(p.size) ?? "a2";
   const samplePool =
     p.personal || web
@@ -1516,7 +1499,7 @@ export function CreateChat(p: Props) {
             situationById(c.situation) &&
             (!p.brief.industry || c.industry === p.brief.industry),
         ).filter((c, i, all) => all.findIndex((d) => d.situation === c.situation) === i);
-  // 업종을 고르기 전이면 음식점 · 카페 · 헬스를 번갈아 (운영 확인: 음식점 견본만 줄지어 나왔음)
+  // 업종을 고르기 전이면 음식점 · 카페 · 헬스를 번갈아 (한 업종 견본만 줄지어 나오지 않게)
   const byIndustry = [...OPEN_INDUSTRIES].map((k) => samplePool.filter((c) => c.industry === k));
   const startSamples = p.brief.industry
     ? samplePool.slice(0, 8)
@@ -1555,7 +1538,7 @@ export function CreateChat(p: Props) {
     p.onBrief({ looks: [card.look] });
   }
 
-  // 첫 화면 예시 문장 카드 (P-020 A, 대표 문서 3): 업종을 알면 그 업종 6개, 모르면 음식점 · 카페 · 헬스 번갈아. 휴대폰은 4개
+  // 첫 화면 예시 문장 카드: 업종을 알면 그 업종 6개, 모르면 음식점 · 카페 · 헬스 번갈아. 휴대폰은 4개
   const startRows =
     p.personal || web ? [] : withChosen(startExamples(p.brief.industry, month), sit);
   const tileName = (id: string) =>
@@ -1586,7 +1569,6 @@ export function CreateChat(p: Props) {
     </ul>
   );
 
-  // 확인 차례 칸들 (P-023: 예전 확인 차례와 "이렇게 만들게요" 카드가 같이 씀)
   const menusInputs = (
     <div className="space-y-2">
       {p.shop.menus.map((m, i) => (
@@ -1649,7 +1631,7 @@ export function CreateChat(p: Props) {
       />
     </div>
   );
-  // 전화 · 주소 (P-029 C): 마이페이지 값이 미리 채워져 그림 아래 띠에 들어가므로 카드에 늘 보이게 — 지우면 그림에서 빠짐
+  // 전화 · 주소: 마이페이지 값이 미리 채워져 그림 아래 띠에 들어가므로 카드에 늘 보이게 — 지우면 그림에서 빠짐
   const contactInputs = (
     <div className="grid gap-2 sm:grid-cols-2">
       <input
@@ -1704,7 +1686,7 @@ export function CreateChat(p: Props) {
     </div>
   );
   const toggleRow = (k: string) => setOpenRow((v) => (v === k ? null : k));
-  /** 상황 칸: 알릴 내용과 묶인 날짜 · 인원이면 글의 같은 낱말도 (P-029 A 4 — 확인 카드에서 고쳐도) */
+  /** 상황 칸: 알릴 내용과 묶인 날짜 · 인원이면 글의 같은 낱말도 (확인 카드에서 고쳐도) */
   const setExtra = (key: string, v: string) => {
     const x = form.extras.find((f) => f.key === key);
     const k = x ? boundOf(x) : null;
@@ -1752,7 +1734,7 @@ export function CreateChat(p: Props) {
               onClick: () => setEditing("situation"),
             },
           ]),
-    // 포스터에는 문장을 넣지 않는다 (P-026): 사장님이 문장으로 적어도 카드에는 들어갈 이름꼴로 (그림 쪽도 같은 toPosterLine)
+    // 포스터에는 문장을 넣지 않는다: 사장님이 문장으로 적어도 카드에는 들어갈 이름꼴로 (그림 쪽도 같은 toPosterLine)
     {
       key: "content",
       label: "포스터 문구",
@@ -1919,7 +1901,7 @@ export function CreateChat(p: Props) {
     </div>
   );
 
-  // 입력창 (Genspark 짜임: 입력창 하나 안에 사진 + · 설정 칩 · 보내기). 첫 화면은 가운데 큰 상자(P-020 A), 그 뒤 차례는 화면 바닥에 붙음
+  // 입력창: 입력창 하나 안에 사진 + · 설정 칩 · 보내기. 첫 화면은 가운데 큰 상자, 그 뒤 차례는 화면 바닥에 붙음
   const composer = (
     <>
       {full && !start && (
@@ -2092,7 +2074,7 @@ export function CreateChat(p: Props) {
             </ChipButton>
           </div>
         </div>
-        {/* 확인 차례: 누르기 전에 무엇이 한 번 줄어드는지 (카피 기준집 4장 "비용 드는 버튼은 누르기 전 대상·수량·추가 비용") */}
+        {/* 확인 차례: 누르기 전에 무엇이 한 번 줄어드는지 보인다 (비용 드는 버튼은 누르기 전 대상 · 수량 · 추가 비용) */}
         {/* 글 읽는 중 · 오타 확인 · "이렇게 넣을까요?" · 빈칸 묻는 동안에는 만들기를 숨김 (주황 버튼은 한 차례에 하나) */}
         {confirm && !overlay && (
           <div className="flex items-center justify-between gap-3 border-t border-line-soft px-3 py-3">
@@ -2143,7 +2125,7 @@ export function CreateChat(p: Props) {
   return (
     <div className="flex min-h-[calc(100dvh-4rem-var(--tabbar,0px))] flex-col md:min-h-screen">
       {start ? (
-        // 만들기 첫 화면 (P-020 A, 대표 문서 1·2·3 — 젠스파크 홈 짜임): 가운데 질문 + 큰 입력창 + 상품 아이콘 한 줄 + 예시 문장 카드. 디자인 고르기는 입력한 뒤(오른쪽 패널 · 칩)
+        // 만들기 첫 화면: 가운데 질문 + 큰 입력창 + 상품 아이콘 한 줄 + 예시 문장 카드. 디자인 고르기는 입력한 뒤(오른쪽 패널 · 칩)
         <div className="mx-auto w-full max-w-[760px] flex-1 px-5 pb-16 pt-6 xl:pt-10">
           {p.head}
           <section ref={curRef} key="start" className="pt-4 sm:pt-10" aria-live="polite">
@@ -2242,7 +2224,7 @@ export function CreateChat(p: Props) {
                     해당 없음
                   </Chip>
                 )}
-                {/* "알아서 정해 주세요" (P-023): 넣을 글 틀은 PROMO 가 표에서 고르고, 사실만 묻는다 */}
+                {/* "알아서 정해 주세요": 넣을 글 틀은 PROMO 가 표에서 고르고, 사실만 묻는다 */}
                 {p.understand && !p.personal && !web && (
                   <Chip on={false} onClick={startAuto}>
                     자동 생성하기
@@ -2315,7 +2297,7 @@ export function CreateChat(p: Props) {
                     ))}
                   </li>
                 )}
-                {/* 홍보에 맞춰 바꾼 상품 — 말없이 바꾸지 않고 바뀐 모양 + 되돌리기 (P-029 A 5) */}
+                {/* 홍보에 맞춰 바꾼 상품 — 말없이 바꾸지 않고 바뀐 모양 + 되돌리기 */}
                 {!reading && goodsSwap && p.size === goodsSwap.to && (
                   <li className="flex flex-wrap items-center gap-2">
                     <p className="text-sm text-muted">
@@ -2354,7 +2336,6 @@ export function CreateChat(p: Props) {
                 </p>
               </div>
             ) : fixes.length > 0 ? (
-              // 오타 확인 (P-023): 말없이 고치지 않고 묻는다
               <section className="pt-10" aria-live="polite">
                 <h2 className="font-display text-xl font-bold leading-snug text-ink xl:text-2xl">{`혹시 '${fixes[0].to}'인가요?`}</h2>
                 {/* 어느 낱말인지 (설명 문장 없이 바뀌는 모양만) */}
@@ -2372,7 +2353,7 @@ export function CreateChat(p: Props) {
                 </div>
               </section>
             ) : autoPropose && plan ? (
-              // "이렇게 넣을까요?" (P-023 알아서 정해 주세요): 표의 틀 — 빈칸은 손님에게 물을 사실
+              // "이렇게 넣을까요?" (알아서 정해 주세요): 표의 틀 — 빈칸은 손님에게 물을 사실
               <section
                 ref={curRef}
                 key="auto-propose"
@@ -2440,7 +2421,7 @@ export function CreateChat(p: Props) {
                   <Chip
                     on={false}
                     onClick={() => {
-                      // 손님 글을 지우거나 예시로 바꾸지 않고 그대로 둔다 (P-029 A 3) — 고쳐 보낸 글은 부탁 글로 보지 않음
+                      // 손님 글을 지우거나 예시로 바꾸지 않고 그대로 둔다 — 고쳐 보낸 글은 부탁 글로 보지 않음
                       setSeed(auto.request ?? null);
                       setOwnWords(true);
                       stopAuto();
@@ -2452,7 +2433,6 @@ export function CreateChat(p: Props) {
                 </div>
               </section>
             ) : together ? (
-              // 빠진 것은 질문 하나로 — 답은 바닥 입력창으로
               <section
                 ref={curRef}
                 key="together"
@@ -2465,7 +2445,6 @@ export function CreateChat(p: Props) {
                 </h2>
               </section>
             ) : autoAsk ? (
-              // 빈칸 사실 묻기 — 답은 바닥 입력창으로
               <section
                 ref={curRef}
                 key={`auto-${autoAsk.id}`}
@@ -2586,7 +2565,7 @@ export function CreateChat(p: Props) {
                   </div>
                 )}
 
-                {/* 홍보 칩은 글 AI 를 못 쓸 때만 (2026-12-08 대표 "버튼 대신 문답") */}
+                {/* 홍보 칩은 글 AI 를 못 쓸 때만 */}
                 {cur.id === "situation" && !p.understand && (
                   <SituationPick
                     industry={p.brief.industry}
@@ -2614,7 +2593,7 @@ export function CreateChat(p: Props) {
                       <Icon name="image" className="h-5 w-5" />
                       사진 추가
                     </button>
-                    {/* 웹배너 상품 사진은 선택 (없으면 이벤트 혜택 물건, 포스터 디자인팀 메모 5) */}
+                    {/* 웹배너 상품 사진은 선택 (없으면 이벤트 혜택 물건) */}
                     {web && (
                       <Chip
                         on={false}
@@ -2682,7 +2661,7 @@ export function CreateChat(p: Props) {
                   </div>
                 )}
 
-                {/* 웹배너 파는 상품 짐작 확인 (P-029 A 후속): 맞으면 그대로, 아니면 입력창에 */}
+                {/* 웹배너 파는 상품 짐작 확인: 맞으면 그대로, 아니면 입력창에 */}
                 {cur.id === "item" && !itemOk && (
                   <div className="mt-6">
                     <Chip
@@ -2696,7 +2675,7 @@ export function CreateChat(p: Props) {
                     </Chip>
                   </div>
                 )}
-                {/* 원래 가격 (P-029 A 2): 모르면 넘김 */}
+                {/* 원래 가격: 모르면 넘김 */}
                 {cur.id === "price" && (
                   <div className="mt-6">
                     <Chip
@@ -2729,19 +2708,19 @@ export function CreateChat(p: Props) {
                 {confirm && !p.understand && (
                   <div className="mt-6 space-y-6">
                     {form.menus && <Field title={form.menus}>{menusInputs}</Field>}
-                    {/* 혜택·기간은 접지 않는다 (2026-11-25 P-002 측정: 할인 칸이 "더 넣기" 안에 숨어 있었음) */}
+                    {/* 혜택 · 기간은 "더 넣기" 안에 접지 않는다 (숨기면 할인 칸을 못 찾음) */}
                     {form.offer && <Field title="혜택과 기간">{offerInputs}</Field>}
                     <Field title="전화·주소">{contactInputs}</Field>
                     {moreBlock}
                   </div>
                 )}
-                {/* 진짜 문답 (P-023 2단계): 확인 차례 = "이렇게 만들게요" 카드 — 만들 내용을 줄마다, 누르면 그 질문으로 돌아가거나 그 자리에서 고침 */}
+                {/* 진짜 문답: 확인 차례 = "이렇게 만들게요" 카드 — 만들 내용을 줄마다, 누르면 그 질문으로 돌아가거나 그 자리에서 고침 */}
                 {confirm && p.understand && makeCard}
               </section>
             )}
           </div>
 
-          {/* 휴대폰 아래 탭(StudioShell --tabbar) 바로 위에 붙음 (P-020 C) */}
+          {/* 휴대폰 아래 탭(StudioShell --tabbar) 바로 위에 붙음 */}
           <div className="sticky bottom-[var(--tabbar,0px)] z-20 border-t border-line-soft bg-white px-5 pb-[max(0.75rem,calc(env(safe-area-inset-bottom)-var(--tabbar,0px)))] pt-3">
             <div className="mx-auto max-w-[680px]">{composer}</div>
           </div>
@@ -2792,7 +2771,7 @@ export function CreateChat(p: Props) {
           }
           onClose={() => setSheet(null)}
         >
-          {/* P-028 E: 갈래 탭 + 큰 카드 갤러리 (PC 오른쪽 판과 같은 부품). 예전 엔진 상품(전단지)은 아래 세부 설정 */}
+          {/* 갈래 탭 + 큰 카드 갤러리 (PC 오른쪽 판과 같은 부품). 예전 엔진 상품(전단지)은 아래 세부 설정 */}
           <DesignGallery
             brief={p.brief}
             size={p.size}
@@ -2931,7 +2910,7 @@ export function CreateChat(p: Props) {
                   onTake={(src) => void takeShopFile(src, "photo")}
                 />
               )}
-              {/* 사진 다듬기 (2026-11-20 P-030). 사람 소개면 사진 속 인물을 다시 그리지 않게 */}
+              {/* 사진 다듬기. 사람 소개면 사진 속 인물을 다시 그리지 않게 */}
               <PhotoTools
                 photos={p.photos}
                 account={p.account ?? null}
@@ -3119,7 +3098,7 @@ function ChipButton({
 }: {
   onClick: () => void;
   label: string;
-  /** 손님이 고른 값을 담은 칩 = 주황 테두리 (P-020 D) */ on?: boolean;
+  /** 손님이 고른 값을 담은 칩 = 주황 테두리 */ on?: boolean;
   children: ReactNode;
 }) {
   return (
@@ -3274,7 +3253,7 @@ function Thumbs({
 }
 
 /**
- * 아래 판 (6장 질문 3: 휴대폰 디자인 예시 자리 = 입력창 위 한 줄 → 아래 판, 화면 높이 80%). 브라우저 dialog 라 Esc · 바깥 누르기로 닫힌다.
+ * 아래 판 (휴대폰 디자인 예시 자리, 화면 높이 80%). 브라우저 dialog 라 Esc · 바깥 누르기로 닫힌다.
  * DESIGN.md 6 "아래 판": 위 모서리 rounded-panel 20 · 흰 바탕 · 머리 64 (제목 20/700 + 닫기) · 넓은 화면은 가운데 폭 720.
  */
 function Sheet({
