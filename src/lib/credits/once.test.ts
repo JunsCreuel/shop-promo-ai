@@ -15,7 +15,10 @@ describe("같은 요청은 한 번만", () => {
     const s = memoryOnceStore();
     await claimOnce(s, "u1", "k1");
     await finishOnce(s, "u1", "k1", { ok: true, ticket: "t" });
-    expect(await claimOnce(s, "u1", "k1")).toEqual({ state: "done", response: { ok: true, ticket: "t" } });
+    expect(await claimOnce(s, "u1", "k1")).toEqual({
+      state: "done",
+      response: { ok: true, ticket: "t" },
+    });
   });
   it("실패해서 풀면 같은 키로 다시 시도할 수 있다", async () => {
     const s = memoryOnceStore();
@@ -37,7 +40,10 @@ describe("같은 요청은 한 번만", () => {
     const s = memoryOnceStore();
     await claimOnce(s, "u1", "k1");
     setTimeout(() => void finishOnce(s, "u1", "k1", { ok: true, n: 1 }), 30);
-    expect(await waitOnce(s, "u1", "k1", { everyMs: 10, maxMs: 1_000 })).toEqual({ ok: true, n: 1 });
+    expect(await waitOnce(s, "u1", "k1", { everyMs: 10, maxMs: 1_000 })).toEqual({
+      ok: true,
+      n: 1,
+    });
   });
   it("기다리는 동안 첫 번째가 실패하면 null (화면이 다시 시도)", async () => {
     const s = memoryOnceStore();

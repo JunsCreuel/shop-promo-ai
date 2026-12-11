@@ -23,7 +23,12 @@ describe("이용 횟수 표시", () => {
     expect(makeUseLabel("admin")).toBeNull();
     expect(usedTail("paid", "수정 1회")).toBe(" · 수정 1회 사용");
     expect(usedTail("admin", "수정 1회")).toBe("");
-    for (const s of [makeUseLabel("paid", true), usedTail("trial", "1회"), remainLabel("paid", 650)]) expect(s).not.toMatch(/크레딧|\d{3}/);
+    for (const s of [
+      makeUseLabel("paid", true),
+      usedTail("trial", "1회"),
+      remainLabel("paid", 650),
+    ])
+      expect(s).not.toMatch(/크레딧|\d{3}/);
   });
 });
 

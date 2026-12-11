@@ -44,12 +44,58 @@ export function webGuess(text: string): { place?: WebPlaceId; event?: WebEventId
  * 웹배너 파는 상품 낱말 (P-029 A 후속, 2026-12-01 운영 시험: "엄마떡볶이 처음 주문 3,000원 쿠폰"인데 "어떤 상품을 파세요?"를 다시 물음).
  * 글(가게 이름 속 포함)에서 먼저 나온 음식 · 음료 이름 — 짐작이라 화면은 "○○ 맞나요?"로 확인만 받는다.
  */
-const ITEM_WORDS = ["떡볶이", "김밥", "순대", "튀김", "라면", "라멘", "우동", "국밥", "쌀국수", "국수", "냉면", "마라탕", "짜장면", "짬뽕", "탕수육", "닭갈비", "찜닭", "치킨", "피자", "햄버거", "버거", "족발", "보쌈", "돈가스", "돈까스", "초밥", "삼겹살", "갈비", "곱창", "샐러드", "샌드위치", "도시락", "아메리카노", "커피", "라떼", "케이크", "마카롱", "베이글", "도넛", "쿠키", "빙수", "와플", "크로플", "빵"];
+const ITEM_WORDS = [
+  "떡볶이",
+  "김밥",
+  "순대",
+  "튀김",
+  "라면",
+  "라멘",
+  "우동",
+  "국밥",
+  "쌀국수",
+  "국수",
+  "냉면",
+  "마라탕",
+  "짜장면",
+  "짬뽕",
+  "탕수육",
+  "닭갈비",
+  "찜닭",
+  "치킨",
+  "피자",
+  "햄버거",
+  "버거",
+  "족발",
+  "보쌈",
+  "돈가스",
+  "돈까스",
+  "초밥",
+  "삼겹살",
+  "갈비",
+  "곱창",
+  "샐러드",
+  "샌드위치",
+  "도시락",
+  "아메리카노",
+  "커피",
+  "라떼",
+  "케이크",
+  "마카롱",
+  "베이글",
+  "도넛",
+  "쿠키",
+  "빙수",
+  "와플",
+  "크로플",
+  "빵",
+];
 export function webItemGuess(text: string): string | undefined {
   let best: { at: number; w: string } | undefined;
   for (const w of ITEM_WORDS) {
     const at = text.indexOf(w);
-    if (at >= 0 && (!best || at < best.at || (at === best.at && w.length > best.w.length))) best = { at, w };
+    if (at >= 0 && (!best || at < best.at || (at === best.at && w.length > best.w.length)))
+      best = { at, w };
   }
   return best?.w;
 }
@@ -59,7 +105,8 @@ export function isWebGoods(size: string | undefined): boolean {
   return size === "web";
 }
 
-const isCustomerLook = (l: string): l is CustomerLook => (ALL_CUSTOMER_LOOKS as readonly string[]).includes(l);
+const isCustomerLook = (l: string): l is CustomerLook =>
+  (ALL_CUSTOMER_LOOKS as readonly string[]).includes(l);
 
 /**
  * 웹배너에서 고를 수 있는 디자인 (예전 음식점 · 카페 · 헬스 디자인은 뺌, 대표 "관계없는 것 빼"):
@@ -67,7 +114,15 @@ const isCustomerLook = (l: string): l is CustomerLook => (ALL_CUSTOMER_LOOKS as 
  * 빛나는 숫자(wbglow)는 아직 손님 목록에 없음. 늘리는 크기에서는 이음매가 보이는 바탕 틀을 뺌 (webPlaces placeAllows).
  */
 const WEB_HIDDEN: ReadonlySet<string> = new Set(["wbglow"]);
-const WEB_ORDER: readonly CustomerLook[] = ["wbmotif", "wbphoto", "wbcircle", "wbsale", "wbweek", "wbdeliver", ...WEB_LOOKS];
+const WEB_ORDER: readonly CustomerLook[] = [
+  "wbmotif",
+  "wbphoto",
+  "wbcircle",
+  "wbsale",
+  "wbweek",
+  "wbdeliver",
+  ...WEB_LOOKS,
+];
 /**
  * 양쪽 글 + 가운데 상품 (P-030 WB11, P-032 ② 2026-12-01 손님 목록에 엶): 상품 사진이 있을 때 맞는 틀 — 설명 문장 대신 순서로,
  * 사진이 없으면 맨 뒤 · 있으면 둘째 (webEventLooks 의 "알아서" 둘째 칸과 같은 자리).
@@ -75,7 +130,9 @@ const WEB_ORDER: readonly CustomerLook[] = ["wbmotif", "wbphoto", "wbcircle", "w
 const PHOTO_LOOK: CustomerLook = "wbbridge";
 export function webChoices(place: string | undefined, photo = false): CustomerLook[] {
   const p = webPlaceById(place);
-  const all = [...WEB_ORDER, ...WEB_REAL_LOOKS.filter((l) => !WEB_ORDER.includes(l))].filter((l) => !WEB_HIDDEN.has(l) && placeAllows(p, l));
+  const all = [...WEB_ORDER, ...WEB_REAL_LOOKS.filter((l) => !WEB_ORDER.includes(l))].filter(
+    (l) => !WEB_HIDDEN.has(l) && placeAllows(p, l),
+  );
   if (!all.includes(PHOTO_LOOK)) return all;
   const rest = all.filter((l) => l !== PHOTO_LOOK);
   return photo ? [rest[0], PHOTO_LOOK, ...rest.slice(1)].filter(Boolean) : [...rest, PHOTO_LOOK];
@@ -86,10 +143,19 @@ export function webChoices(place: string | undefined, photo = false): CustomerLo
  * item = 파는 상품 (brief.extra[WEB_KEYS.item]) — 상품 종류에 안 맞는 틀을 알아서 칸에서 뺀다 (포스터 디자인팀 P-030 webGoods).
  * photo = 사장님 상품 사진이 있음 — 병 · 용기 상품이면 양쪽 글 + 가운데 상품을 둘째 칸에
  */
-export function webLooks(chosen: readonly CustomerLook[], count: number, event: string | undefined, place: string | undefined, item = "", photo = false): CustomerLook[] {
+export function webLooks(
+  chosen: readonly CustomerLook[],
+  count: number,
+  event: string | undefined,
+  place: string | undefined,
+  item = "",
+  photo = false,
+): CustomerLook[] {
   const choices = webChoices(place);
   const ok = chosen.filter((l) => choices.includes(l)).slice(0, count);
-  const fill = placeLooks(place, event, count + ok.length, webGoodsKind(item), photo).filter(isCustomerLook).filter((l) => !ok.includes(l));
+  const fill = placeLooks(place, event, count + ok.length, webGoodsKind(item), photo)
+    .filter(isCustomerLook)
+    .filter((l) => !ok.includes(l));
   return [...ok, ...fill].slice(0, count);
 }
 
@@ -97,12 +163,19 @@ export function webLooks(chosen: readonly CustomerLook[], count: number, event: 
  * 이벤트에 안 맞는 틀(스티커 — 혜택 줄을 배지로 한 번 더 그리고 각도 글자가 샘)을 목록에서 뺀다 (포스터 디자인팀 edb2f2a WEB_EVENT_LOOK_SWAP,
  * 팀장 2026-12-01 "웹배너 · 온라인 피드 이벤트용 목록에서 빼기 — 서버가 바꿔 그리는 것보다 목록에서 빼는 것이 먼저"). 개인 탭 = 온라인 판매자 피드.
  */
-export function eventSafe(looks: readonly CustomerLook[], o: { personal: boolean; situation: string }): CustomerLook[] {
+export function eventSafe(
+  looks: readonly CustomerLook[],
+  o: { personal: boolean; situation: string },
+): CustomerLook[] {
   if (!o.personal && !isWebEventId(o.situation)) return [...looks];
   return looks.filter((l) => !(l in WEB_EVENT_LOOK_SWAP));
 }
 /** 그릴 칸에서 뺀 틀은 서버와 같은 바꿈(스티커 → 컬러 블록)으로, 이미 있으면 목록의 다음 디자인으로 (같은 틀 두 칸 없음) */
-export function eventSafeSlots(looks: readonly CustomerLook[], o: { personal: boolean; situation: string }, pool: readonly CustomerLook[]): CustomerLook[] {
+export function eventSafeSlots(
+  looks: readonly CustomerLook[],
+  o: { personal: boolean; situation: string },
+  pool: readonly CustomerLook[],
+): CustomerLook[] {
   if (!o.personal && !isWebEventId(o.situation)) return [...looks];
   const out: CustomerLook[] = [];
   for (const l of looks) {
@@ -127,8 +200,18 @@ export function webSituationText(b: Pick<Brief, "extra">): SituationText | null 
  * 결과 화면 칸 비율 (P-028 C · 포스터 디자인팀 ef17a2c): 서버가 올릴 곳 크기로 이어 늘린 그림이라 16:9 칸에 넣으면 양옆이 잘린다.
  * Tailwind 가 찾을 수 있게 글자 그대로 둔다 — 값은 webPlaces WEB_PLACES 의 늘린 비율과 같다 (webFlow.test 가 봄). 16:9 그대로인 곳은 없음.
  */
-const PLACE_BOX: Readonly<Record<string, string>> = { mallmobile: "aspect-[3/2]", delivery: "aspect-[16/7]", kakao: "aspect-[16/5]", mallpc: "aspect-[4/1]" };
-export const PLACE_BOX_RATIO: Readonly<Record<string, number>> = { mallmobile: 3 / 2, delivery: 16 / 7, kakao: 16 / 5, mallpc: 4 };
+const PLACE_BOX: Readonly<Record<string, string>> = {
+  mallmobile: "aspect-[3/2]",
+  delivery: "aspect-[16/7]",
+  kakao: "aspect-[16/5]",
+  mallpc: "aspect-[4/1]",
+};
+export const PLACE_BOX_RATIO: Readonly<Record<string, number>> = {
+  mallmobile: 3 / 2,
+  delivery: 16 / 7,
+  kakao: 16 / 5,
+  mallpc: 4,
+};
 export function placeBoxClass(place: string | undefined): string | null {
   return (place && PLACE_BOX[place]) || null;
 }

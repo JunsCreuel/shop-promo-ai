@@ -1,7 +1,13 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { requireApiUser } from "@/lib/auth/guards";
-import { chargeCredits, creditsForResponse, getCreditStatus, refundCredits, type Charge } from "@/lib/credits/credits";
+import {
+  chargeCredits,
+  creditsForResponse,
+  getCreditStatus,
+  refundCredits,
+  type Charge,
+} from "@/lib/credits/credits";
 import { trialLocked, trialLockedMessage } from "@/lib/credits/trialLock";
 import { HttpError, handleRouteError, jsonError, readJson } from "@/lib/http";
 import { errorNote } from "@/lib/errorRef";
@@ -34,11 +40,21 @@ export async function POST(request: Request) {
     if (user instanceof Error) throw user;
     const body = await readJson(request, bodySchema);
     // P-008 R1: 무료 체험은 홍보물 하나 — 사진 편집이 체험 몫을 먹지 않게 막는다 (크레딧 빼기 전)
-    if (trialLocked(await getCreditStatus(user))) throw new HttpError(403, "plan_not_allowed", trialLockedMessage("사진 편집"));
-    if (!isImageConfigured()) return jsonError(503, "not_implemented", "사진 편집이 아직 연결되지 않았어요.");
+    if (trialLocked(await getCreditStatus(user)))
+      throw new HttpError(403, "plan_not_allowed", trialLockedMessage("사진 편집"));
+    if (!isImageConfigured())
+      return jsonError(503, "not_implemented", "사진 편집이 아직 연결되지 않았어요.");
     const ip = clientIpFrom(request.headers);
-    const [perIp, global] = await Promise.all([rateLimit(`autophoto:ip:${ip}`, PER_IP_PER_DAY, DAY), rateLimit("autophoto:global", GLOBAL_PER_DAY, DAY)]);
-    if (!perIp.ok || !global.ok) throw new HttpError(429, "quota_exceeded", "오늘 쓸 수 있는 사진 편집 횟수를 다 썼어요. 내일 다시 해 주세요.");
+    const [perIp, global] = await Promise.all([
+      rateLimit(`autophoto:ip:${ip}`, PER_IP_PER_DAY, DAY),
+      rateLimit("autophoto:global", GLOBAL_PER_DAY, DAY),
+    ]);
+    if (!perIp.ok || !global.ok)
+      throw new HttpError(
+        429,
+        "quota_exceeded",
+        "오늘 쓸 수 있는 사진 편집 횟수를 다 썼어요. 내일 다시 해 주세요.",
+      );
 
     charge = await chargeCredits(user, PHOTO_TOOLS[body.tool]);
     const image = await editPhoto(body.tool, body.image);
@@ -46,7 +62,16 @@ export async function POST(request: Request) {
   } catch (err) {
     if (charge && !(user instanceof Error)) await refundCredits(user, charge);
     if (err instanceof HttpError) return handleRouteError(err);
-    const code = String((err as { status?: unknown }).status ?? (err instanceof Error ? err.message.slice(0, 20) : "api"));
-    return handleRouteError(new HttpError(502, "internal_error", `사진을 바꾸지 못했어요. 쓴 횟수는 돌려드렸어요.${errorNote("auto/photo", code)}`));
+    const code = String(
+      (err as { status?: unknown }).status ??
+        (err instanceof Error ? err.message.slice(0, 20) : "api"),
+    );
+    return handleRouteError(
+      new HttpError(
+        502,
+        "internal_error",
+        `사진을 바꾸지 못했어요. 쓴 횟수는 돌려드렸어요.${errorNote("auto/photo", code)}`,
+      ),
+    );
   }
 }

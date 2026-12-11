@@ -30,7 +30,9 @@ const PASSWORD = "password123";
 
 function assertEmulator() {
   const projectId = getProjectId();
-  const missing = ["FIRESTORE_EMULATOR_HOST", "FIREBASE_AUTH_EMULATOR_HOST"].filter((k) => !process.env[k]);
+  const missing = ["FIRESTORE_EMULATOR_HOST", "FIREBASE_AUTH_EMULATOR_HOST"].filter(
+    (k) => !process.env[k],
+  );
   if (missing.length > 0 || !projectId.startsWith("demo-")) {
     console.error(
       `[seed] 에뮬레이터에서만 실행할 수 있어요. (없는 값: ${missing.join(", ") || "-"}, 프로젝트: ${projectId})\n` +
@@ -45,9 +47,12 @@ function assertEmulator() {
 async function clearEmulators(projectId: string) {
   const firestoreHost = process.env.FIRESTORE_EMULATOR_HOST;
   const authHost = process.env.FIREBASE_AUTH_EMULATOR_HOST;
-  await fetch(`http://${firestoreHost}/emulator/v1/projects/${projectId}/databases/(default)/documents`, {
-    method: "DELETE",
-  });
+  await fetch(
+    `http://${firestoreHost}/emulator/v1/projects/${projectId}/databases/(default)/documents`,
+    {
+      method: "DELETE",
+    },
+  );
   await fetch(`http://${authHost}/emulator/v1/projects/${projectId}/accounts`, {
     method: "DELETE",
     headers: { Authorization: "Bearer owner" },
@@ -58,7 +63,13 @@ async function clearEmulators(projectId: string) {
  * 예시 계정을 만든다. 역할(role)은 users 문서에 직접 넣는다 (scripts/grant-manager.ts 와 같은 방식).
  * emailVerified: 예시 계정은 이메일 인증이 끝난 것으로 둔다.
  */
-async function createAccount(uid: string, email: string, name: string, role: "owner" | "manager", phone = "") {
+async function createAccount(
+  uid: string,
+  email: string,
+  name: string,
+  role: "owner" | "manager",
+  phone = "",
+) {
   await auth.createUser({ uid, email, password: PASSWORD, displayName: name, emailVerified: true });
   await setUser({ uid, email, name, phone, role, createdAt: nowIso() });
 }
@@ -177,9 +188,15 @@ async function seedExampleShop(today: string) {
       recommend1: adopted("조용히 혼자 관리받고 싶은 분"),
       recommend2: adopted("회원권 권유가 부담스러운 분"),
       recommend3: adopted("관리 후 바로 일정이 있는 분"),
-      "menu.m1.intro": adopted("건조함이 느껴지는 날 찾기 좋은 관리예요. 수분을 채우는 동안 편안하게 쉬어 가세요."),
-      "menu.m2.intro": adopted("피부결이 거칠게 느껴지는 분께 맞는 관리예요. 묵은 각질을 부드럽게 정돈해요."),
-      "menu.m3.intro": adopted("목과 어깨가 무겁게 느껴지는 분께 권해요. 데콜테까지 부드럽게 풀어 드려요."),
+      "menu.m1.intro": adopted(
+        "건조함이 느껴지는 날 찾기 좋은 관리예요. 수분을 채우는 동안 편안하게 쉬어 가세요.",
+      ),
+      "menu.m2.intro": adopted(
+        "피부결이 거칠게 느껴지는 분께 맞는 관리예요. 묵은 각질을 부드럽게 정돈해요.",
+      ),
+      "menu.m3.intro": adopted(
+        "목과 어깨가 무겁게 느껴지는 분께 권해요. 데콜테까지 부드럽게 풀어 드려요.",
+      ),
       "event.e1.intro": adopted("처음 오시는 분을 위해 준비한 이벤트예요"),
       "faq1.question": adopted("회원권을 꼭 끊어야 하나요?"),
       "faq1.answer": adopted("아니요. 회원권 권유 없이 원하시는 관리만 받으실 수 있어요."),
@@ -226,8 +243,23 @@ async function seedPremiumShop(today: string) {
       intro: "센텀 근처에서 바디와 얼굴 관리를 함께 하는 에스테틱입니다.",
       strengths: ["관리 전 상담", "바디·얼굴 관리를 한 번에"],
       menus: [
-        { id: "m1", name: "바디 밸런스 관리", description: "등과 어깨를 중심으로 부드럽게 풀어 주는 관리예요.", isSignature: true, price: 90000, durationMin: 80, order: 1 },
-        { id: "m2", name: "얼굴 보습 관리", description: "", price: 65000, durationMin: 60, order: 2 },
+        {
+          id: "m1",
+          name: "바디 밸런스 관리",
+          description: "등과 어깨를 중심으로 부드럽게 풀어 주는 관리예요.",
+          isSignature: true,
+          price: 90000,
+          durationMin: 80,
+          order: 1,
+        },
+        {
+          id: "m2",
+          name: "얼굴 보습 관리",
+          description: "",
+          price: 65000,
+          durationMin: 60,
+          order: 2,
+        },
       ],
       // 이벤트 없음 (이벤트가 없을 때 시험용)
       hours: { text: "매일 11:00~20:00", summary: "매일 저녁까지 운영" },
@@ -238,7 +270,12 @@ async function seedPremiumShop(today: string) {
     { id: "premium-shop" },
   );
   await setShopSlug(shop.id, "premium-skin");
-  await upsertSubscription(shop.id, { plan: "premium", status: "manual", provider: "manual", note: "예시 데이터: 수동 활성화" });
+  await upsertSubscription(shop.id, {
+    plan: "premium",
+    status: "manual",
+    provider: "manual",
+    note: "예시 데이터: 수동 활성화",
+  });
 
   await createVisit({
     shopId: shop.id,
@@ -278,7 +315,9 @@ async function main() {
   await seedPremiumShop(today);
 
   console.log("[seed] 완료! 비밀번호는 모두 password123");
-  console.log("       manager@example.com / owner@example.com / owner2@example.com / owner3@example.com");
+  console.log(
+    "       manager@example.com / owner@example.com / owner2@example.com / owner3@example.com",
+  );
   process.exit(0);
 }
 

@@ -26,8 +26,14 @@ export default async function OwnerAppPage() {
   if (!appOpen(new Date(), user.role)) return <Plain text={`${koDate(APP_FROM)}부터 열려요.`} />;
   const client = await appClient(user);
   if (!client) return <Plain text="받으신 초대 링크로 들어와 주세요." />;
-  const [messages, plan, proofs] = await Promise.all([listMessages(client.id).catch(() => []), getPlan(client.id, monthKey(new Date())).catch(() => null), listProofs(client.id).catch(() => [])]);
-  const industry = INDUSTRY_TILES.filter((t) => t.id === client.industry).map((t) => t.label).join(" / ");
+  const [messages, plan, proofs] = await Promise.all([
+    listMessages(client.id).catch(() => []),
+    getPlan(client.id, monthKey(new Date())).catch(() => null),
+    listProofs(client.id).catch(() => []),
+  ]);
+  const industry = INDUSTRY_TILES.filter((t) => t.id === client.industry)
+    .map((t) => t.label)
+    .join(" / ");
   const lines = (
     [
       ["가게 이름", client.name],
@@ -38,5 +44,12 @@ export default async function OwnerAppPage() {
       ["메뉴 · 가격", client.menu],
     ] as Array<[string, string]>
   ).filter(([, v]) => v);
-  return <OwnerApp shop={{ name: client.name, lines }} initial={messages} initialPlan={plan} initialProofs={proofs} />;
+  return (
+    <OwnerApp
+      shop={{ name: client.name, lines }}
+      initial={messages}
+      initialPlan={plan}
+      initialProofs={proofs}
+    />
+  );
 }

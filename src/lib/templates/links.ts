@@ -48,7 +48,9 @@ const INSTAGRAM_HOSTS = ["instagram.com", "www.instagram.com"];
 const INSTAGRAM_HANDLE = /^[A-Za-z0-9._]{1,30}$/;
 
 /** 인스타그램 프로필 링크. url 이 인스타그램 https 주소면 그것을, 아니면 아이디로 만든다. */
-export function instagramProfile(instagram: Pick<Instagram, "handle" | "url">): { href: string; handle: string } | null {
+export function instagramProfile(
+  instagram: Pick<Instagram, "handle" | "url">,
+): { href: string; handle: string } | null {
   const handle = instagram.handle.trim().replace(/^@/, "");
   const validHandle = INSTAGRAM_HANDLE.test(handle) ? handle : "";
   const url = safeHttpsUrl(instagram.url);
@@ -56,7 +58,8 @@ export function instagramProfile(instagram: Pick<Instagram, "handle" | "url">): 
     const fromPath = new URL(url).pathname.split("/").filter(Boolean)[0] ?? "";
     return { href: url, handle: validHandle || (INSTAGRAM_HANDLE.test(fromPath) ? fromPath : "") };
   }
-  if (validHandle) return { href: `https://www.instagram.com/${validHandle}/`, handle: validHandle };
+  if (validHandle)
+    return { href: `https://www.instagram.com/${validHandle}/`, handle: validHandle };
   return null;
 }
 
@@ -92,7 +95,9 @@ const ROUTE_WORDS: Array<{ channel: BookingChannel; words: string[] }> = [
 /** 채택된 버튼 글이 실제 예약 경로와 맞는지 (예: 경로가 전화인데 "네이버 예약하기"면 false) */
 export function ctaLabelFitsChannel(label: string, channel: BookingChannel): boolean {
   const lower = label.toLowerCase();
-  return ROUTE_WORDS.every((route) => route.channel === channel || !route.words.some((w) => lower.includes(w)));
+  return ROUTE_WORDS.every(
+    (route) => route.channel === channel || !route.words.some((w) => lower.includes(w)),
+  );
 }
 
 /**
@@ -100,12 +105,18 @@ export function ctaLabelFitsChannel(label: string, channel: BookingChannel): boo
  * @param adoptedLabel 원장님이 고른 버튼 글 (hero.ctaLabel). 경로와 안 맞으면 기본 글을 쓴다.
  */
 export function bookingCta(
-  data: { booking: Pick<Booking, "channel" | "url" | "phone">; phone: string; instagram: Pick<Instagram, "handle" | "url"> },
+  data: {
+    booking: Pick<Booking, "channel" | "url" | "phone">;
+    phone: string;
+    instagram: Pick<Instagram, "handle" | "url">;
+  },
   adoptedLabel = "",
 ): CtaLink | null {
   const { booking } = data;
   const labelFor = (channel: BookingChannel) =>
-    adoptedLabel && ctaLabelFitsChannel(adoptedLabel, channel) ? adoptedLabel : DEFAULT_CTA_LABELS[channel];
+    adoptedLabel && ctaLabelFitsChannel(adoptedLabel, channel)
+      ? adoptedLabel
+      : DEFAULT_CTA_LABELS[channel];
 
   const phoneFallback = (): CtaLink | null => {
     const href = telHref(booking.phone) ?? telHref(data.phone);
@@ -120,13 +131,15 @@ export function bookingCta(
     case "kakaoChannel":
     case "website": {
       const href = safeHttpsUrl(booking.url);
-      if (href) return { kind: "link", href, label: labelFor(booking.channel), channel: booking.channel };
+      if (href)
+        return { kind: "link", href, label: labelFor(booking.channel), channel: booking.channel };
       return phoneFallback();
     }
     case "instagramDm": {
       const profile = instagramProfile(data.instagram);
       const href = profile?.href ?? safeHttpsUrl(booking.url);
-      if (href) return { kind: "link", href, label: labelFor("instagramDm"), channel: "instagramDm" };
+      if (href)
+        return { kind: "link", href, label: labelFor("instagramDm"), channel: "instagramDm" };
       return phoneFallback();
     }
     case "phone":
@@ -139,7 +152,10 @@ export function bookingCta(
 // ── 사진 주소 ──
 
 /** 우리 Storage 의 공개 사진 주소만 손님 페이지에 넣는다 (다른 곳의 주소는 버림) */
-const PHOTO_ORIGINS = ["https://firebasestorage.googleapis.com/", "https://storage.googleapis.com/"];
+const PHOTO_ORIGINS = [
+  "https://firebasestorage.googleapis.com/",
+  "https://storage.googleapis.com/",
+];
 
 export function isAllowedPhotoUrl(url: string, extraOrigins: string[] = []): boolean {
   return [...PHOTO_ORIGINS, ...extraOrigins].some((origin) => url.startsWith(origin));

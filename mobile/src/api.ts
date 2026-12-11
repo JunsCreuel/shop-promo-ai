@@ -30,16 +30,26 @@ export class ApiError extends Error {
 }
 
 /** /api/app/* 부르기. 실패하면 서버가 준 말(message)로 ApiError */
-export async function api<T>(token: string | null, path: string, method: "GET" | "POST" | "PUT" | "PATCH" | "DELETE" = "GET", body?: object): Promise<T> {
+export async function api<T>(
+  token: string | null,
+  path: string,
+  method: "GET" | "POST" | "PUT" | "PATCH" | "DELETE" = "GET",
+  body?: object,
+): Promise<T> {
   const res = await fetch(`${BASE}${path}`, {
     method,
-    headers: { ...(token ? { authorization: `Bearer ${token}` } : {}), ...(body ? { "content-type": "application/json" } : {}) },
+    headers: {
+      ...(token ? { authorization: `Bearer ${token}` } : {}),
+      ...(body ? { "content-type": "application/json" } : {}),
+    },
     ...(body ? { body: JSON.stringify(body) } : {}),
   }).catch(() => null);
   if (!res) throw new ApiError("인터넷 연결을 확인해 주세요.", 0);
   const data = (await res.json().catch(() => null)) as (T & { message?: string }) | null;
-  if (!res.ok || !data) throw new ApiError(data?.message ?? "잠시 뒤 다시 시도해 주세요.", res.status);
+  if (!res.ok || !data)
+    throw new ApiError(data?.message ?? "잠시 뒤 다시 시도해 주세요.", res.status);
   return data;
 }
 
-export const proofUrl = (id: string, download = false) => `${BASE}/api/app/proofs/${id}/image${download ? "?dl=1" : ""}`;
+export const proofUrl = (id: string, download = false) =>
+  `${BASE}/api/app/proofs/${id}/image${download ? "?dl=1" : ""}`;

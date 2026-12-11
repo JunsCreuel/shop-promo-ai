@@ -25,7 +25,9 @@ export function logoBandLine(aspect: string, editing: boolean): string {
   const pct = Math.round(logoBandRatioOf(aspect) * 100);
   return [
     `Keep the bottom ${pct}% of the canvas as one plain, calm, empty band in a single flat color taken from the design (no text, no objects, no decorations, no patterns, no gradients there); every text and the main artwork stay above that band. Sponsor logos will be placed in that band afterwards, so never draw any logo, emblem or mark yourself.`,
-    editing ? "If the image already has a row of logos along the bottom, remove them and leave that band plain and empty." : "",
+    editing
+      ? "If the image already has a row of logos along the bottom, remove them and leave that band plain and empty."
+      : "",
   ]
     .filter(Boolean)
     .join(" ");
@@ -35,15 +37,26 @@ export function logoBandLine(aspect: string, editing: boolean): string {
  * 그림 AI 가 실제로 비워 둔 띠 높이: 아래에서 위로 가로줄마다 색이 고른지(가로 표준편차) 보고, 고른 줄이 이어진 데까지 (정한 높이의 두 배까지).
  * 2026-12-08 실서버: AI 띠가 조금 더 높아 칠한 띠 위에 옅은 줄이 남음 / AI 가 띠를 비우지 않고 연락처 줄을 맨 아래까지 그리면 칠한 띠가 그 글을 덮음.
  */
-export async function plainBottom(src: Buffer, W: number, H: number, want: number): Promise<number> {
+export async function plainBottom(
+  src: Buffer,
+  W: number,
+  H: number,
+  want: number,
+): Promise<number> {
   const look = Math.min(H, want * 2);
   try {
     const sw = 160;
     const sh = Math.max(1, Math.round((look * sw) / W));
-    const { data, info } = await sharp(src).extract({ left: 0, top: H - look, width: W, height: look }).resize(sw, sh, { fit: "fill" }).removeAlpha().raw().toBuffer({ resolveWithObject: true });
+    const { data, info } = await sharp(src)
+      .extract({ left: 0, top: H - look, width: W, height: look })
+      .resize(sw, sh, { fit: "fill" })
+      .removeAlpha()
+      .raw()
+      .toBuffer({ resolveWithObject: true });
     const ch = info.channels;
     const rowStd = (y: number) => {
-      let sum = 0, sq = 0;
+      let sum = 0,
+        sq = 0;
       for (let x = 0; x < info.width; x++) {
         const i = (y * info.width + x) * ch;
         const v = data[i] * 0.299 + data[i + 1] * 0.587 + data[i + 2] * 0.114;
@@ -110,7 +123,9 @@ export async function pasteLogos(image: string, logos: Buffer[]): Promise<string
   const { channels } = await sharp(src).extract({ left: 0, top, width: W, height: bandH }).stats();
   const [r, g, b] = channels.slice(0, 3).map((c) => Math.round(c.mean));
   const base = fits ? src : await shrinkAbove(src, W, H, bandH, { r, g, b });
-  const prepped = (await Promise.all(logos.slice(0, LOGOS_MAX).map((l) => prepLogo(l)))).filter((x): x is NonNullable<typeof x> => x !== null && x.w > 0 && x.h > 0);
+  const prepped = (await Promise.all(logos.slice(0, LOGOS_MAX).map((l) => prepLogo(l)))).filter(
+    (x): x is NonNullable<typeof x> => x !== null && x.w > 0 && x.h > 0,
+  );
   if (!prepped.length) return image;
   // 크기 기준 = 띠 높이 (AI 가 띠를 길게 비워도 로고가 너무 커지지 않게 정한 높이의 1.2배까지)
   const unit = Math.min(bandH, Math.round(want * 1.2));
@@ -118,8 +133,18 @@ export async function pasteLogos(image: string, logos: Buffer[]): Promise<string
   // 판 높이 = 72%, 로고 높이 = 44% · 판 안 좌우 여백 = 로고 높이의 0.8 · 로고 사이 = 그림 폭 5%. 판 전체는 그림 폭 90% 안
   let logoH = Math.round(unit * (plateOn ? 0.44 : 0.48));
   const gap = Math.round(W * 0.05);
-  const widthAt = (h: number) => prepped.reduce((n, p) => n + (p.w * h) / p.h, 0) + gap * (prepped.length - 1) + (plateOn ? h * 1.6 : 0);
-  if (widthAt(logoH) > W * 0.9) logoH = Math.max(8, Math.floor((logoH * (W * 0.9 - gap * (prepped.length - 1))) / (widthAt(logoH) - gap * (prepped.length - 1))));
+  const widthAt = (h: number) =>
+    prepped.reduce((n, p) => n + (p.w * h) / p.h, 0) +
+    gap * (prepped.length - 1) +
+    (plateOn ? h * 1.6 : 0);
+  if (widthAt(logoH) > W * 0.9)
+    logoH = Math.max(
+      8,
+      Math.floor(
+        (logoH * (W * 0.9 - gap * (prepped.length - 1))) /
+          (widthAt(logoH) - gap * (prepped.length - 1)),
+      ),
+    );
   const sized = await Promise.all(
     prepped.map(async (p) => {
       const w = Math.max(1, Math.round((p.w * logoH) / p.h));
@@ -138,9 +163,17 @@ export async function pasteLogos(image: string, logos: Buffer[]): Promise<string
     const ph = Math.round(unit * 0.72);
     const pw = Math.min(W, total + Math.round(logoH * 1.6));
     const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${pw}" height="${ph}"><rect width="${pw}" height="${ph}" rx="${ph / 2}" fill="#ffffff"/></svg>`;
-    plate.push({ input: Buffer.from(svg), left: Math.round((W - pw) / 2), top: top + Math.round((bandH - ph) / 2) });
+    plate.push({
+      input: Buffer.from(svg),
+      left: Math.round((W - pw) / 2),
+      top: top + Math.round((bandH - ph) / 2),
+    });
   }
-  const band = await sharp({ create: { width: W, height: bandH, channels: 3, background: { r, g, b } } }).png().toBuffer();
+  const band = await sharp({
+    create: { width: W, height: bandH, channels: 3, background: { r, g, b } },
+  })
+    .png()
+    .toBuffer();
   const out = await sharp(base)
     .composite([{ input: band, left: 0, top }, ...plate, ...placed])
     .jpeg({ quality: 92 })
@@ -149,7 +182,13 @@ export async function pasteLogos(image: string, logos: Buffer[]): Promise<string
 }
 
 /** 띠 자리가 비어 있지 않을 때: 포스터 전체를 같은 비율로 줄여 띠 위에 두고(위는 붙임) 남는 양옆 · 아래를 띠 색으로 — 그림을 납작하게 하거나 글을 덮지 않는다 */
-export async function shrinkAbove(src: Buffer, W: number, H: number, bandH: number, color: { r: number; g: number; b: number }): Promise<Buffer> {
+export async function shrinkAbove(
+  src: Buffer,
+  W: number,
+  H: number,
+  bandH: number,
+  color: { r: number; g: number; b: number },
+): Promise<Buffer> {
   const h = H - bandH;
   const w = Math.round((W * h) / H);
   const small = await sharp(src).resize(w, h).png().toBuffer();

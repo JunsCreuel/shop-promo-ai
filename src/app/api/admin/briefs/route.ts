@@ -19,18 +19,30 @@ export async function PATCH(request: Request) {
     await requireApiUser("manager");
     const { client, id, action, assignee, memo } = await readJson(
       request,
-      z.object({ client: z.string().regex(CLIENT_ID), id: z.string().regex(BRIEF_ID), action: z.enum(["assign", "sent", "close", "reopen"]), assignee: z.string().trim().toLowerCase().max(120).optional(), memo: z.string().trim().max(300).optional() }),
+      z.object({
+        client: z.string().regex(CLIENT_ID),
+        id: z.string().regex(BRIEF_ID),
+        action: z.enum(["assign", "sent", "close", "reopen"]),
+        assignee: z.string().trim().toLowerCase().max(120).optional(),
+        memo: z.string().trim().max(300).optional(),
+      }),
     );
     const brief = await getBrief(client, id);
     if (!brief) throw new HttpError(404, "not_found", "주문서를 찾을 수 없어요.");
-    if (brief.status === "talking" && action !== "reopen" && action !== "close") throw new HttpError(409, "conflict", "사장님이 아직 정리 중인 주문서예요.");
+    if (brief.status === "talking" && action !== "reopen" && action !== "close")
+      throw new HttpError(409, "conflict", "사장님이 아직 정리 중인 주문서예요.");
     if (action === "assign") {
-      if (!assignee || !parseManagerEmails(getManagerEmailsRaw()).includes(assignee)) throw new HttpError(400, "invalid_request", "담당자를 골라 주세요.");
+      if (!assignee || !parseManagerEmails(getManagerEmailsRaw()).includes(assignee))
+        throw new HttpError(400, "invalid_request", "담당자를 골라 주세요.");
       const b = await setBrief(client, id, "assigned", { assignee, memo: memo ?? "" });
       await logWork(client, "order");
       return NextResponse.json({ ok: true, brief: b });
     }
-    const b = await setBrief(client, id, action === "sent" ? "sent" : action === "close" ? "closed" : "review");
+    const b = await setBrief(
+      client,
+      id,
+      action === "sent" ? "sent" : action === "close" ? "closed" : "review",
+    );
     return NextResponse.json({ ok: true, brief: b });
   } catch (err) {
     return handleRouteError(err);

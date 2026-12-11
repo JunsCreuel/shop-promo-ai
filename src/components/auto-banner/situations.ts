@@ -29,9 +29,24 @@ export type Situation = {
 };
 
 /** 2장으로 만드는 안내문 상황 (situation key) */
-export const NOTICE_KEYS: ReadonlySet<string> = new Set(["holiday", "timetable", "price", "hours", "parking", "shuttle", "delivery", "shipping"]);
+export const NOTICE_KEYS: ReadonlySet<string> = new Set([
+  "holiday",
+  "timetable",
+  "price",
+  "hours",
+  "parking",
+  "shuttle",
+  "delivery",
+  "shipping",
+]);
 
-type Row = [key: string, label: string, hero: SituationHero, looks: Situation["looks"], purpose: Purpose];
+type Row = [
+  key: string,
+  label: string,
+  hero: SituationHero,
+  looks: Situation["looks"],
+  purpose: Purpose,
+];
 
 const PERSON: Situation["looks"] = ["bleed", "arch", "minimal", "studio"];
 // 2026-11-20 예시 그림 시험: 휴무 안내가 손글씨 메모로 두 번 다 글자 검사에서 떨어짐 → 미니멀을 앞으로
@@ -52,16 +67,34 @@ const TABLE: Record<IndustryId, Row[]> = {
     ["new", "신규 관리 출시", "product", ["estcare", "estface", "eststill", "estcard"], "event"],
     // 2026-12-08 대표 "버튼 대신 문답": 할인만 말한 글이 맞는 홍보가 없어 "신규 관리 출시"로 잡히던 것 — 그냥 할인
     ["sale", "관리 할인", "number", ["estcard", "estface", "estprice", "estcare"], "event"],
-    ["welcome", "첫 방문 할인", "number", ["estcard", "estface", "estcare", "promolist"], "welcome"],
+    [
+      "welcome",
+      "첫 방문 할인",
+      "number",
+      ["estcard", "estface", "estcare", "promolist"],
+      "welcome",
+    ],
     ["season", "시즌 관리", "product", ["eststill", "estcare", "estface", "estcard"], "event"],
-    ["membership", "회원권·패키지", "number", ["estcard", "estprice", "promolist", "estcare"], "membership"],
+    [
+      "membership",
+      "회원권·패키지",
+      "number",
+      ["estcard", "estprice", "promolist", "estcare"],
+      "membership",
+    ],
     ["price", "관리 가격표", "info", ["estprice", "estcard", "estcare", "promolist"], "price"],
     // 2026-11-20 늘림 (situations.md 5장)
     ["staff", "관리사 소개", "person", BEAUTY_PERSON, "open"],
     ["tip", "정보 안내", "info", ["estquiet", "eststill", "minimal", "arch"], "event"],
     ["holiday", "휴무 안내", "info", ["estquiet", "eststill", "minimal", "arch"], "holiday"],
     ["move", "오픈·이전 안내", "number", ["estquiet", "estcare", "eststill", "estface"], "open"],
-    ["anniversary", "기념일 이벤트", "number", ["eststill", "estcard", "estface", "estcare"], "event"],
+    [
+      "anniversary",
+      "기념일 이벤트",
+      "number",
+      ["eststill", "estcard", "estface", "estcare"],
+      "event",
+    ],
   ],
   nail: [
     ["art", "이달의 아트", "product", ["macro", "arch", "studio", "bleed"], "event"],
@@ -79,7 +112,13 @@ const TABLE: Record<IndustryId, Row[]> = {
     ["sale", "펌·염색 할인", "number", ["infopanel", "serif", "sticker", "bleed"], "event"],
     ["new", "신규 시술", "product", ["serif", "bleed", "mono", "annotate"], "event"],
     ["welcome", "첫 방문 할인", "number", ["sticker", "annotate", "minimal", "bleed"], "welcome"],
-    ["holiday", "휴무·영업시간 안내", "info", ["minimal", "datebig", "annotate", "arch"], "holiday"],
+    [
+      "holiday",
+      "휴무·영업시간 안내",
+      "info",
+      ["minimal", "datebig", "annotate", "arch"],
+      "holiday",
+    ],
     ["season", "시즌 스타일 제안", "product", ["serif", "triptych", "bleed", "mono"], "event"],
     ["membership", "정액권", "number", ["infopanel", "arch", "retro", "minimal"], "membership"],
     ["price", "가격표", "info", HAIR_NOTICE, "price"],
@@ -111,14 +150,32 @@ const TABLE: Record<IndustryId, Row[]> = {
     ["holiday", "휴무 안내", "info", HOLIDAY, "holiday"],
   ],
   fitness: [
-    ["membership", "회원권 할인", "number", ["promohero", "promolist", "infopanel", "promoband"], "membership"],
+    [
+      "membership",
+      "회원권 할인",
+      "number",
+      ["promohero", "promolist", "infopanel", "promoband"],
+      "membership",
+    ],
     // 2026-11-22 헬스·필라테스 규칙: 레트로·아치는 쓰지 않음 (레퍼런스 SC-16 · 업종 목록)
     ["staff", "새 강사·트레이너 소개", "person", ["bleed", "serif", "minimal", "studio"], "open"],
     ["class", "신규 수업 개설", "info", ["bodycrop", "bleed", "mono", "datebig"], "event"],
-    ["trial", "체험 수업", "number", ["promoband", "promohero", "bodycrop", "infopanel"], "welcome"],
+    [
+      "trial",
+      "체험 수업",
+      "number",
+      ["promoband", "promohero", "bodycrop", "infopanel"],
+      "welcome",
+    ],
     ["timetable", "시간표", "info", ["minimal", "block", "annotate", "datebig"], "price"],
     ["pt", "PT 할인", "number", ["promohero", "promoband", "infopanel", "promolist"], "event"],
-    ["challenge", "챌린지·이벤트 모집", "info", ["promohero", "promoband", "block", "bodycrop"], "event"],
+    [
+      "challenge",
+      "챌린지·이벤트 모집",
+      "info",
+      ["promohero", "promoband", "block", "bodycrop"],
+      "event",
+    ],
     ["tip", "정보 안내", "info", ["minimal", "block", "infopanel", "bodycrop"], "event"],
     ["holiday", "휴무 안내", "info", HOLIDAY, "holiday"],
     ["move", "오픈·이전 안내", "number", ["block", "sticker", "studio", "serif"], "open"],
@@ -126,15 +183,51 @@ const TABLE: Record<IndustryId, Row[]> = {
   // 의료 업종군 = 의료 디자인만 (2026-11-20 P-029 사용자 "병원·약국은 아예 다른 분야")
   // 2026-12-04 대표 "병원에서 주차안내를 위해 포스터를 돌릴까 · 병원 마케팅 담당자라 생각하고": 시술 · 진료 홍보가 먼저
   clinic: [
-    ["treatment", "시술·진료 홍보", "product", ["medface", "medchart", "medframe", "medmodel"], "event"],
-    ["condition", "질환·증상 안내", "info", ["medchart", "medgrid", "medmodel", "mednotice"], "event"],
-    ["hours", "진료 과목·시간 안내", "info", ["medgrid", "medmodel", "medchart", "mednotice"], "price"],
-    ["staff", "새 원장·의료진 소개", "person", ["medprofile", "medmodel", "medchart", "medgrid"], "open"],
-    ["holiday", "휴진·진료 시간 변경", "info", ["mednotice", "medmodel", "medchart", "medgrid"], "holiday"],
+    [
+      "treatment",
+      "시술·진료 홍보",
+      "product",
+      ["medface", "medchart", "medframe", "medmodel"],
+      "event",
+    ],
+    [
+      "condition",
+      "질환·증상 안내",
+      "info",
+      ["medchart", "medgrid", "medmodel", "mednotice"],
+      "event",
+    ],
+    [
+      "hours",
+      "진료 과목·시간 안내",
+      "info",
+      ["medgrid", "medmodel", "medchart", "mednotice"],
+      "price",
+    ],
+    [
+      "staff",
+      "새 원장·의료진 소개",
+      "person",
+      ["medprofile", "medmodel", "medchart", "medgrid"],
+      "open",
+    ],
+    [
+      "holiday",
+      "휴진·진료 시간 변경",
+      "info",
+      ["mednotice", "medmodel", "medchart", "medgrid"],
+      "holiday",
+    ],
     ["open", "개원 안내", "info", ["medmodel", "medchart", "medgrid", "mednotice"], "open"],
     ["checkup", "건강검진 안내", "info", ["medmodel", "medgrid", "medchart", "mednotice"], "event"],
     ["vaccine", "예방접종 안내", "info", ["medmodel", "medchart", "medgrid", "mednotice"], "event"],
-    ["parking", "오시는 길·주차 안내", "info", ["medchart", "medgrid", "medmodel", "mednotice"], "holiday"],
+    [
+      "parking",
+      "오시는 길·주차 안내",
+      "info",
+      ["medchart", "medgrid", "medmodel", "mednotice"],
+      "holiday",
+    ],
   ],
   academy: [
     ["course", "신학기·방학 특강 모집", "info", ["glyph", "block", "datebig", "annotate"], "event"],
@@ -155,7 +248,13 @@ const TABLE: Record<IndustryId, Row[]> = {
     ["holiday", "휴무 안내", "info", HOLIDAY, "holiday"],
     ["class", "원데이 클래스 모집", "info", ["datebig", "bleed", "riso", "annotate"], "event"],
     ["shipping", "포장·배송 안내", "info", ["annotate", "minimal", "block", "arch"], "event"],
-    ["membership", "적립·회원 혜택", "number", ["sticker", "block", "retro", "minimal"], "membership"],
+    [
+      "membership",
+      "적립·회원 혜택",
+      "number",
+      ["sticker", "block", "retro", "minimal"],
+      "membership",
+    ],
     ["price", "가격표", "info", NOTICE, "price"],
   ],
   etc: [
@@ -191,17 +290,18 @@ function withoutStudio(industry: IndustryId, looks: Situation["looks"]): Situati
   return looks.map((l) => (l === "studio" ? pick : l)) as unknown as Situation["looks"];
 }
 
-export const SITUATIONS: readonly Situation[] = (Object.keys(TABLE) as IndustryId[]).flatMap((industry) =>
-  TABLE[industry].map(([key, label, hero, looks, purpose]) => ({
-    id: `${industry}-${key}`,
-    industry,
-    label,
-    hero,
-    looks: withoutStudio(industry, looks),
-    purpose,
-    ...(hero === "person" ? { photoRequired: true } : {}),
-    renders: NOTICE_KEYS.has(key) ? 2 : 4,
-  })),
+export const SITUATIONS: readonly Situation[] = (Object.keys(TABLE) as IndustryId[]).flatMap(
+  (industry) =>
+    TABLE[industry].map(([key, label, hero, looks, purpose]) => ({
+      id: `${industry}-${key}`,
+      industry,
+      label,
+      hero,
+      looks: withoutStudio(industry, looks),
+      purpose,
+      ...(hero === "person" ? { photoRequired: true } : {}),
+      renders: NOTICE_KEYS.has(key) ? 2 : 4,
+    })),
 );
 
 /**
@@ -209,10 +309,15 @@ export const SITUATIONS: readonly Situation[] = (Object.keys(TABLE) as IndustryI
  * 병원: 개원 · 건강검진 · 예방접종은 2026-12-04 대표 "2번 진행해"로 엶 (예전 2026-11-22 결정은 진료 시간·휴진·의료진·오시는 길만). 질환·증상 안내는 효과 문구 위험이라 닫음.
  * 오시는 길·주차 안내는 2026-12-04 대표 "병원에서 주차안내를 위해 포스터를 돌릴까"로 닫음 (시술·진료 홍보를 엶).
  */
-export const CLOSED_SITUATIONS: ReadonlySet<string> = new Set(["clinic-condition", "clinic-parking"]);
+export const CLOSED_SITUATIONS: ReadonlySet<string> = new Set([
+  "clinic-condition",
+  "clinic-parking",
+]);
 /** 그 업종에서 손님이 고르는 상황 (닫은 상황 뺌) */
 export function situationsFor(industry: IndustryId | ""): Situation[] {
-  return SITUATIONS.filter((s) => s.industry === (industry || "etc") && !CLOSED_SITUATIONS.has(s.id));
+  return SITUATIONS.filter(
+    (s) => s.industry === (industry || "etc") && !CLOSED_SITUATIONS.has(s.id),
+  );
 }
 export function situationById(id: string | undefined): Situation | undefined {
   return id ? SITUATIONS.find((s) => s.id === id) : undefined;
@@ -251,7 +356,14 @@ export function situationGoods(id: string | undefined): SituationGoods {
  * menus = 메뉴·가격 칸 이름 (null 이면 숨김) · offer = 혜택·기간 칸 · extras = 그 상황에만 있는 짧은 칸 (Brief.extra[key]).
  * 숨긴 칸에 예전에 적은 값은 분석 AI 에게 보내지 않는다 (brief.ts shopForForm).
  */
-export type SituationExtra = { key: string; label: string; placeholder: string; required?: boolean; /** 줄 수 (있으면 여러 줄 칸) */ lines?: number; /** 날짜를 적는 칸 (예시 날짜와 겹치는지 볼 때, exampleDateClash) */ date?: true };
+export type SituationExtra = {
+  key: string;
+  label: string;
+  placeholder: string;
+  required?: boolean;
+  /** 줄 수 (있으면 여러 줄 칸) */ lines?: number;
+  /** 날짜를 적는 칸 (예시 날짜와 겹치는지 볼 때, exampleDateClash) */ date?: true;
+};
 export type SituationForm = { menus: string | null; offer: boolean; extras: SituationExtra[] };
 
 const MENU_LABEL: Record<IndustryId, string> = {
@@ -266,60 +378,166 @@ const MENU_LABEL: Record<IndustryId, string> = {
   store: "상품·가격",
   etc: "메뉴·가격",
 };
-const BEST_LABEL: Partial<Record<IndustryId, string>> = { nail: "잘하는 시술", hair: "잘하는 시술", fitness: "맡는 수업", academy: "과목", clinic: "전문 분야" };
+const BEST_LABEL: Partial<Record<IndustryId, string>> = {
+  nail: "잘하는 시술",
+  hair: "잘하는 시술",
+  fitness: "맡는 수업",
+  academy: "과목",
+  clinic: "전문 분야",
+};
 
 const X = {
   name: { key: "name", label: "이름", placeholder: "예) 김하늘", required: true },
   career: { key: "career", label: "경력·자격", placeholder: "예) 경력 8년" },
   best: { key: "best", label: "잘하는 것", placeholder: "예) 레이어드 컷, 뿌리 염색" },
-  off: { key: "off", label: "쉬는 날", placeholder: "예) 12월 24일(수) ~ 26일(금)", required: true, date: true },
+  off: {
+    key: "off",
+    label: "쉬는 날",
+    placeholder: "예) 12월 24일(수) ~ 26일(금)",
+    required: true,
+    date: true,
+  },
   reopen: { key: "reopen", label: "다시 여는 날", placeholder: "예) 12월 27일(토)", date: true },
   reason: { key: "reason", label: "사유", placeholder: "예) 내부 공사" },
-  condition: { key: "condition", label: "질환·증상 이름", placeholder: "예) 역류성 식도염", required: true },
-  treatment: { key: "treatment", label: "시술·진료 이름", placeholder: "예) 초음파 리프팅", required: true },
-  areas: { key: "areas", label: "부위·특징 (줄마다 하나, 3개까지)", placeholder: "예) 눈가\n볼\n턱선", lines: 3 },
-  symptoms: { key: "symptoms", label: "증상 (줄마다 하나, 3개까지)", placeholder: "예) 속쓰림\n신물이 올라옴\n잦은 트림", lines: 3 },
+  condition: {
+    key: "condition",
+    label: "질환·증상 이름",
+    placeholder: "예) 역류성 식도염",
+    required: true,
+  },
+  treatment: {
+    key: "treatment",
+    label: "시술·진료 이름",
+    placeholder: "예) 초음파 리프팅",
+    required: true,
+  },
+  areas: {
+    key: "areas",
+    label: "부위·특징 (줄마다 하나, 3개까지)",
+    placeholder: "예) 눈가\n볼\n턱선",
+    lines: 3,
+  },
+  symptoms: {
+    key: "symptoms",
+    label: "증상 (줄마다 하나, 3개까지)",
+    placeholder: "예) 속쓰림\n신물이 올라옴\n잦은 트림",
+    lines: 3,
+  },
   dept: { key: "dept", label: "진료 과목", placeholder: "예) 내과 · 위내시경" },
-  hours: { key: "hours", label: "진료 시간", placeholder: "예) 평일 9:00~18:00\n토 9:00~13:00", lines: 3 },
-  openDate: { key: "openDate", label: "오픈 날짜", placeholder: "예) 12월 1일(월)", required: true, date: true },
-  when: { key: "when", label: "일시", placeholder: "예) 12월 6일(토) 오후 2시", required: true, date: true },
+  hours: {
+    key: "hours",
+    label: "진료 시간",
+    placeholder: "예) 평일 9:00~18:00\n토 9:00~13:00",
+    lines: 3,
+  },
+  openDate: {
+    key: "openDate",
+    label: "오픈 날짜",
+    placeholder: "예) 12월 1일(월)",
+    required: true,
+    date: true,
+  },
+  when: {
+    key: "when",
+    label: "일시",
+    placeholder: "예) 12월 6일(토) 오후 2시",
+    required: true,
+    date: true,
+  },
   place: { key: "place", label: "장소", placeholder: "예) 2층 세미나실" },
   how: { key: "how", label: "신청·예약 방법", placeholder: "예) 전화 · 네이버 예약" },
   target: { key: "target", label: "대상", placeholder: "예) 초등 5~6학년" },
-  schedule: { key: "schedule", label: "요일·시간", placeholder: "예) 월수금 19:00 필라테스\n화목 20:00 요가", lines: 4, required: true },
+  schedule: {
+    key: "schedule",
+    label: "요일·시간",
+    placeholder: "예) 월수금 19:00 필라테스\n화목 20:00 요가",
+    lines: 4,
+    required: true,
+  },
   deadline: { key: "deadline", label: "예약 마감", placeholder: "예) 5월 6일까지", date: true },
   people: { key: "people", label: "인원", placeholder: "예) 10~30명" },
   // 2026-11-20 상황 늘리기
-  moveDate: { key: "moveDate", label: "날짜", placeholder: "예) 12월 1일(월)", required: true, date: true },
+  moveDate: {
+    key: "moveDate",
+    label: "날짜",
+    placeholder: "예) 12월 1일(월)",
+    required: true,
+    date: true,
+  },
   newAddress: { key: "newAddress", label: "새 주소", placeholder: "예) 강남구 테헤란로 12, 2층" },
-  order: { key: "order", label: "주문 방법", placeholder: "예) 전화 · 배달앱 · 네이버 주문", required: true },
+  order: {
+    key: "order",
+    label: "주문 방법",
+    placeholder: "예) 전화 · 배달앱 · 네이버 주문",
+    required: true,
+  },
   area: { key: "area", label: "배달·배송 지역", placeholder: "예) 반경 3km" },
   orderTime: { key: "orderTime", label: "주문 시간", placeholder: "예) 오전 11시 ~ 밤 9시" },
-  checkup: { key: "checkup", label: "검진 항목", placeholder: "예) 국가 건강검진 · 위내시경", required: true },
+  checkup: {
+    key: "checkup",
+    label: "검진 항목",
+    placeholder: "예) 국가 건강검진 · 위내시경",
+    required: true,
+  },
   vaccine: { key: "vaccine", label: "접종 종류", placeholder: "예) 독감 예방접종", required: true },
   period: { key: "period", label: "기간", placeholder: "예) 10월 ~ 12월", date: true },
   way: { key: "way", label: "오시는 길", placeholder: "예) 강남역 3번 출구 200m", required: true },
   parking: { key: "parking", label: "주차", placeholder: "예) 건물 지하 2시간 무료" },
-  tips: { key: "tips", label: "알릴 내용", placeholder: "예) 밀폐 용기에 담기\n햇빛 피하기", lines: 4, required: true },
-  route: { key: "route", label: "노선·시간 (줄마다 하나)", placeholder: "예) 1호차 15:00 ○○초 정문\n2호차 15:20 ○○아파트", lines: 3, required: true },
+  tips: {
+    key: "tips",
+    label: "알릴 내용",
+    placeholder: "예) 밀폐 용기에 담기\n햇빛 피하기",
+    lines: 4,
+    required: true,
+  },
+  route: {
+    key: "route",
+    label: "노선·시간 (줄마다 하나)",
+    placeholder: "예) 1호차 15:00 ○○초 정문\n2호차 15:20 ○○아파트",
+    lines: 3,
+    required: true,
+  },
 } satisfies Record<string, SituationExtra>;
 
 /** 상황 key 마다 칸 (없으면 메뉴·혜택 칸 그대로) */
 const FORMS: Record<string, (i: IndustryId) => Partial<SituationForm>> = {
-  staff: (i) => ({ menus: null, offer: false, extras: [X.name, X.career, { ...X.best, label: BEST_LABEL[i] ?? X.best.label }] }),
-  holiday: (i) => ({ menus: null, offer: false, extras: [i === "clinic" ? { ...X.off, label: "휴진 날" } : X.off, X.reopen, X.reason] }),
+  staff: (i) => ({
+    menus: null,
+    offer: false,
+    extras: [X.name, X.career, { ...X.best, label: BEST_LABEL[i] ?? X.best.label }],
+  }),
+  holiday: (i) => ({
+    menus: null,
+    offer: false,
+    extras: [i === "clinic" ? { ...X.off, label: "휴진 날" } : X.off, X.reopen, X.reason],
+  }),
   // 부작용 안내는 묻지 않고 PROMO 가 넣는다 (대표 "부작용안내를 왜알려줘", medicalAd.ts treatmentPoints)
   treatment: () => ({ menus: null, offer: false, extras: [X.treatment, X.areas] }),
   condition: () => ({ menus: null, offer: false, extras: [X.condition, X.symptoms, X.dept] }),
   // 2026-11-20 병원 시험: 진료 시간이 맡기기에서 빠져 포스터에 시간이 없었음 → 상황의 핵심 정보는 필수
-  hours: () => ({ menus: null, offer: false, extras: [{ ...X.dept, required: true }, { ...X.hours, required: true }] }),
+  hours: () => ({
+    menus: null,
+    offer: false,
+    extras: [
+      { ...X.dept, required: true },
+      { ...X.hours, required: true },
+    ],
+  }),
   open: (i) =>
     i === "clinic"
-      ? { menus: null, offer: false, extras: [{ ...X.openDate, label: "개원 날짜" }, X.dept, X.hours] }
+      ? {
+          menus: null,
+          offer: false,
+          extras: [{ ...X.openDate, label: "개원 날짜" }, X.dept, X.hours],
+        }
       : { extras: [X.openDate], menus: i === "store" ? "대표 상품·가격" : "대표 메뉴·가격" },
   session: () => ({ menus: null, offer: false, extras: [X.when, X.place, X.target, X.how] }),
   course: () => ({ extras: [X.target, X.how] }),
-  timetable: (i) => ({ offer: false, extras: [X.schedule], menus: i === "academy" ? "과목·수강료" : "수업·가격" }),
+  timetable: (i) => ({
+    offer: false,
+    extras: [X.schedule],
+    menus: i === "academy" ? "과목·수강료" : "수업·가격",
+  }),
   class: () => ({ extras: [X.schedule, X.target] }),
   group: () => ({ menus: "코스·가격", extras: [X.people, { ...X.how, required: true }] }),
   order: () => ({ offer: false, extras: [{ ...X.deadline, required: true }, X.how] }),
@@ -328,7 +546,11 @@ const FORMS: Record<string, (i: IndustryId) => Partial<SituationForm>> = {
   notice: () => ({ menus: null, offer: false }),
   tip: () => ({ menus: null, offer: false, extras: [X.tips] }),
   // 2026-11-20 상황 늘리기
-  move: () => ({ menus: null, offer: true, extras: [X.moveDate, { ...X.newAddress, required: true }] }),
+  move: () => ({
+    menus: null,
+    offer: true,
+    extras: [X.moveDate, { ...X.newAddress, required: true }],
+  }),
   delivery: () => ({ extras: [X.order, X.area, X.orderTime] }),
   shipping: () => ({ offer: false, extras: [X.order, X.area] }),
   checkup: () => ({ extras: [X.checkup, X.hours, X.how] }),
@@ -347,7 +569,10 @@ const MONTH_DAY = /\d{1,2}\s*월\s*\d{1,2}\s*일/;
  * 겹치지 않는 상황(단체·회식 · 케이크 예약 · 수업 개설 · 챌린지 "[30일]")은 예전처럼 미리 채운다 (빈칸 채우기, 대표 승인 P-013 4-4).
  */
 export function exampleDateClash(sit: Situation, words: readonly string[]): boolean {
-  return formFor(sit, sit.industry).extras.some((x) => x.required && x.date) && words.some((w) => MONTH_DAY.test(w));
+  return (
+    formFor(sit, sit.industry).extras.some((x) => x.required && x.date) &&
+    words.some((w) => MONTH_DAY.test(w))
+  );
 }
 
 export function formFor(sit: Situation | undefined, industry: IndustryId | ""): SituationForm {
@@ -375,13 +600,20 @@ const FORMAT: Record<string, (v: string, sit: Situation) => string> = {
   reopen: (v, sit) => `${v} 정상 ${sit.industry === "clinic" ? "진료" : "영업"}`,
   openDate: (v, sit) => `${v} ${sit.industry === "clinic" ? "개원" : "오픈"}`,
 };
-export function situationText(sit: Situation | undefined, form: SituationForm, extra: Record<string, string>): SituationText | null {
+export function situationText(
+  sit: Situation | undefined,
+  form: SituationForm,
+  extra: Record<string, string>,
+): SituationText | null {
   if (!sit || !form.extras.length) return null;
   let label = sit.label;
   const points: string[] = [];
   const values: string[] = [];
   for (const x of form.extras) {
-    const vals = (extra[x.key] ?? "").split(x.key === "tips" ? /\r?\n|,\s*/ : /\r?\n/).map((l) => l.trim()).filter(Boolean);
+    const vals = (extra[x.key] ?? "")
+      .split(x.key === "tips" ? /\r?\n|,\s*/ : /\r?\n/)
+      .map((l) => l.trim())
+      .filter(Boolean);
     if (!vals.length) continue;
     if (x.key === "condition" || x.key === "treatment") {
       label = x.key === "treatment" ? vals[0] : `${vals[0]} 진료`;
@@ -394,7 +626,11 @@ export function situationText(sit: Situation | undefined, form: SituationForm, e
   }
   if (!points.length && label === sit.label) return null;
   // 네 줄까지 (2026-11-20 재확인: 진료 과목 + 진료 시간 세 줄이면 점심시간이 빠짐)
-  return { label: label.slice(0, 16), points: points.slice(0, OWNER_LINES), values: values.slice(0, OWNER_LINES) };
+  return {
+    label: label.slice(0, 16),
+    points: points.slice(0, OWNER_LINES),
+    values: values.slice(0, OWNER_LINES),
+  };
 }
 
 /**
@@ -411,12 +647,24 @@ export function familyOf(industry: IndustryId | ""): IndustryFamily {
  * 주문서 맨 앞에 보이는 업종. 닫힌 업종도 코드·상황 표는 그대로 두고 "그 밖의 업종"으로 접어 고를 수는 있다.
  */
 // 2026-11-24 사용자 "음식점, 카페·디저트·베이커리, 헬스·필라테스·요가 이외 것들은 일단 닫아" (지금 품질로 상업적 활용이 되는 셋)
-export const OPEN_INDUSTRIES: ReadonlySet<IndustryId> = new Set(["food", "cafe", "fitness", "skin", "clinic"]); // 2026-12-04 대표 "포스터 업종에서 에스테틱도 열자" · "병원업종도 열어주고"
+export const OPEN_INDUSTRIES: ReadonlySet<IndustryId> = new Set([
+  "food",
+  "cafe",
+  "fitness",
+  "skin",
+  "clinic",
+]); // 2026-12-04 대표 "포스터 업종에서 에스테틱도 열자" · "병원업종도 열어주고"
 /**
  * 닫힌 업종 (2026-11-21 사용자 "병원 항목은 닫아줘, 레퍼런스가 마음에 안 들어"): 주문서에서 "업데이트 예정"으로 보이고 손님은 못 고름 (관리자만).
  * 코드·상황 표는 그대로. 열 때 여기서 빼면 된다.
  */
-export const CLOSED_INDUSTRIES: ReadonlySet<IndustryId> = new Set(["hair", "nail", "academy", "store", "etc"]); // 2026-11-24 열린 셋 말고 모두 닫음
+export const CLOSED_INDUSTRIES: ReadonlySet<IndustryId> = new Set([
+  "hair",
+  "nail",
+  "academy",
+  "store",
+  "etc",
+]); // 2026-11-24 열린 셋 말고 모두 닫음
 export function isOpenIndustry(industry: IndustryId | ""): boolean {
   return Boolean(industry) && OPEN_INDUSTRIES.has(industry as IndustryId);
 }
@@ -428,96 +676,317 @@ export function isOpenIndustry(industry: IndustryId | ""): boolean {
 type Pick = [key: string, why: string];
 const MONTHLY: Partial<Record<IndustryId, Pick[][]>> = {
   food: [
-    [["holiday", "설 연휴"], ["season", "겨울 메뉴"]],
-    [["new", "봄 신메뉴 준비"], ["lunch", "직장인 점심"]],
-    [["new", "봄 신메뉴"], ["lunch", "새 학기·새 출근"]],
-    [["season", "봄 한정"], ["group", "봄 모임"]],
-    [["group", "가정의 달 모임"], ["sale", "가정의 달"]],
-    [["season", "여름 메뉴"], ["delivery", "더위엔 배달"]],
-    [["season", "보양식"], ["delivery", "장마철 배달"]],
-    [["holiday", "여름휴가"], ["delivery", "휴가철 배달"]],
-    [["holiday", "추석 연휴"], ["season", "가을 메뉴"]],
-    [["season", "가을 한정"], ["group", "가을 모임"]],
-    [["group", "연말 모임 예약"], ["new", "겨울 신메뉴"]],
-    [["group", "송년회 예약"], ["holiday", "연말 휴무"]],
+    [
+      ["holiday", "설 연휴"],
+      ["season", "겨울 메뉴"],
+    ],
+    [
+      ["new", "봄 신메뉴 준비"],
+      ["lunch", "직장인 점심"],
+    ],
+    [
+      ["new", "봄 신메뉴"],
+      ["lunch", "새 학기·새 출근"],
+    ],
+    [
+      ["season", "봄 한정"],
+      ["group", "봄 모임"],
+    ],
+    [
+      ["group", "가정의 달 모임"],
+      ["sale", "가정의 달"],
+    ],
+    [
+      ["season", "여름 메뉴"],
+      ["delivery", "더위엔 배달"],
+    ],
+    [
+      ["season", "보양식"],
+      ["delivery", "장마철 배달"],
+    ],
+    [
+      ["holiday", "여름휴가"],
+      ["delivery", "휴가철 배달"],
+    ],
+    [
+      ["holiday", "추석 연휴"],
+      ["season", "가을 메뉴"],
+    ],
+    [
+      ["season", "가을 한정"],
+      ["group", "가을 모임"],
+    ],
+    [
+      ["group", "연말 모임 예약"],
+      ["new", "겨울 신메뉴"],
+    ],
+    [
+      ["group", "송년회 예약"],
+      ["holiday", "연말 휴무"],
+    ],
   ],
   cafe: [
-    [["new", "겨울 음료"], ["holiday", "설 연휴"]],
-    [["order", "밸런타인 디저트"], ["limited", "한정 디저트"]],
-    [["new", "봄 음료"], ["stamp", "새 학기 적립"]],
-    [["limited", "봄 한정"], ["sale", "벚꽃 시즌"]],
-    [["order", "어버이날 케이크"], ["goods", "선물 원두"]],
-    [["new", "여름 음료"], ["sale", "1+1 여름"]],
-    [["new", "빙수 시즌"], ["sale", "더위 할인"]],
-    [["holiday", "여름휴가"], ["limited", "여름 한정"]],
-    [["holiday", "추석 연휴"], ["goods", "추석 선물"]],
-    [["new", "가을 음료"], ["limited", "가을 디저트"]],
-    [["order", "연말 케이크 예약"], ["new", "겨울 음료"]],
-    [["order", "크리스마스 케이크"], ["holiday", "연말 휴무"]],
+    [
+      ["new", "겨울 음료"],
+      ["holiday", "설 연휴"],
+    ],
+    [
+      ["order", "밸런타인 디저트"],
+      ["limited", "한정 디저트"],
+    ],
+    [
+      ["new", "봄 음료"],
+      ["stamp", "새 학기 적립"],
+    ],
+    [
+      ["limited", "봄 한정"],
+      ["sale", "벚꽃 시즌"],
+    ],
+    [
+      ["order", "어버이날 케이크"],
+      ["goods", "선물 원두"],
+    ],
+    [
+      ["new", "여름 음료"],
+      ["sale", "1+1 여름"],
+    ],
+    [
+      ["new", "빙수 시즌"],
+      ["sale", "더위 할인"],
+    ],
+    [
+      ["holiday", "여름휴가"],
+      ["limited", "여름 한정"],
+    ],
+    [
+      ["holiday", "추석 연휴"],
+      ["goods", "추석 선물"],
+    ],
+    [
+      ["new", "가을 음료"],
+      ["limited", "가을 디저트"],
+    ],
+    [
+      ["order", "연말 케이크 예약"],
+      ["new", "겨울 음료"],
+    ],
+    [
+      ["order", "크리스마스 케이크"],
+      ["holiday", "연말 휴무"],
+    ],
   ],
   skin: [
-    [["membership", "새해 관리 패키지"], ["holiday", "설 연휴"]],
-    [["season", "환절기 관리"], ["welcome", "새 고객"]],
-    [["season", "봄 환절기"], ["welcome", "봄맞이 첫 방문"]],
-    [["new", "봄 신규 관리"], ["membership", "봄 패키지"]],
-    [["anniversary", "가정의 달"], ["season", "자외선 준비"]],
-    [["season", "여름 진정 관리"], ["new", "여름 신규 관리"]],
-    [["season", "여름 피부"], ["welcome", "휴가 전 첫 방문"]],
-    [["holiday", "여름휴가"], ["season", "휴가 뒤 진정"]],
-    [["season", "가을 환절기"], ["holiday", "추석 연휴"]],
-    [["new", "가을 신규 관리"], ["membership", "가을 패키지"]],
-    [["anniversary", "연말 이벤트"], ["membership", "연말 패키지"]],
-    [["anniversary", "크리스마스"], ["holiday", "연말 휴무"]],
+    [
+      ["membership", "새해 관리 패키지"],
+      ["holiday", "설 연휴"],
+    ],
+    [
+      ["season", "환절기 관리"],
+      ["welcome", "새 고객"],
+    ],
+    [
+      ["season", "봄 환절기"],
+      ["welcome", "봄맞이 첫 방문"],
+    ],
+    [
+      ["new", "봄 신규 관리"],
+      ["membership", "봄 패키지"],
+    ],
+    [
+      ["anniversary", "가정의 달"],
+      ["season", "자외선 준비"],
+    ],
+    [
+      ["season", "여름 진정 관리"],
+      ["new", "여름 신규 관리"],
+    ],
+    [
+      ["season", "여름 피부"],
+      ["welcome", "휴가 전 첫 방문"],
+    ],
+    [
+      ["holiday", "여름휴가"],
+      ["season", "휴가 뒤 진정"],
+    ],
+    [
+      ["season", "가을 환절기"],
+      ["holiday", "추석 연휴"],
+    ],
+    [
+      ["new", "가을 신규 관리"],
+      ["membership", "가을 패키지"],
+    ],
+    [
+      ["anniversary", "연말 이벤트"],
+      ["membership", "연말 패키지"],
+    ],
+    [
+      ["anniversary", "크리스마스"],
+      ["holiday", "연말 휴무"],
+    ],
   ],
   hair: [
-    [["membership", "새해 정액권"], ["holiday", "설 연휴"]],
-    [["sale", "졸업·입학 펌"], ["season", "봄 스타일"]],
-    [["sale", "새 학기 펌"], ["new", "봄 신규 시술"]],
-    [["season", "봄 스타일"], ["welcome", "봄맞이 첫 방문"]],
-    [["sale", "가정의 달 펌"], ["staff", "새 디자이너"]],
-    [["season", "여름 스타일"], ["new", "여름 클리닉"]],
-    [["new", "여름 클리닉"], ["welcome", "휴가 전 첫 방문"]],
-    [["holiday", "여름휴가"], ["season", "늦여름 스타일"]],
-    [["holiday", "추석 연휴"], ["sale", "명절 전 펌"]],
-    [["season", "가을 스타일"], ["membership", "가을 정액권"]],
-    [["sale", "연말 펌"], ["staff", "새 디자이너"]],
-    [["sale", "연말 모임 전 펌"], ["holiday", "연말 휴무"]],
+    [
+      ["membership", "새해 정액권"],
+      ["holiday", "설 연휴"],
+    ],
+    [
+      ["sale", "졸업·입학 펌"],
+      ["season", "봄 스타일"],
+    ],
+    [
+      ["sale", "새 학기 펌"],
+      ["new", "봄 신규 시술"],
+    ],
+    [
+      ["season", "봄 스타일"],
+      ["welcome", "봄맞이 첫 방문"],
+    ],
+    [
+      ["sale", "가정의 달 펌"],
+      ["staff", "새 디자이너"],
+    ],
+    [
+      ["season", "여름 스타일"],
+      ["new", "여름 클리닉"],
+    ],
+    [
+      ["new", "여름 클리닉"],
+      ["welcome", "휴가 전 첫 방문"],
+    ],
+    [
+      ["holiday", "여름휴가"],
+      ["season", "늦여름 스타일"],
+    ],
+    [
+      ["holiday", "추석 연휴"],
+      ["sale", "명절 전 펌"],
+    ],
+    [
+      ["season", "가을 스타일"],
+      ["membership", "가을 정액권"],
+    ],
+    [
+      ["sale", "연말 펌"],
+      ["staff", "새 디자이너"],
+    ],
+    [
+      ["sale", "연말 모임 전 펌"],
+      ["holiday", "연말 휴무"],
+    ],
   ],
   // 2026-12-04 병원 열림
   clinic: [
-    [["treatment", "새해 시술"], ["holiday", "설 연휴 휴진"]],
-    [["treatment", "봄맞이 시술"], ["holiday", "설 연휴 휴진"]],
-    [["treatment", "봄 시술"], ["staff", "새 의료진"]],
-    [["treatment", "봄 시술"], ["checkup", "봄 건강검진"]],
-    [["treatment", "초여름 시술"], ["holiday", "어린이날 휴진"]],
-    [["treatment", "여름 시술"], ["holiday", "현충일 휴진"]],
-    [["treatment", "여름 시술"], ["holiday", "여름휴가 휴진"]],
-    [["treatment", "늦여름 시술"], ["holiday", "여름휴가 휴진"]],
-    [["treatment", "가을 시술"], ["holiday", "추석 연휴 휴진"]],
-    [["treatment", "가을 시술"], ["vaccine", "독감 예방접종"]],
-    [["treatment", "겨울 시술"], ["vaccine", "독감 예방접종"]],
-    [["treatment", "겨울 시술"], ["holiday", "연말 휴진"]],
+    [
+      ["treatment", "새해 시술"],
+      ["holiday", "설 연휴 휴진"],
+    ],
+    [
+      ["treatment", "봄맞이 시술"],
+      ["holiday", "설 연휴 휴진"],
+    ],
+    [
+      ["treatment", "봄 시술"],
+      ["staff", "새 의료진"],
+    ],
+    [
+      ["treatment", "봄 시술"],
+      ["checkup", "봄 건강검진"],
+    ],
+    [
+      ["treatment", "초여름 시술"],
+      ["holiday", "어린이날 휴진"],
+    ],
+    [
+      ["treatment", "여름 시술"],
+      ["holiday", "현충일 휴진"],
+    ],
+    [
+      ["treatment", "여름 시술"],
+      ["holiday", "여름휴가 휴진"],
+    ],
+    [
+      ["treatment", "늦여름 시술"],
+      ["holiday", "여름휴가 휴진"],
+    ],
+    [
+      ["treatment", "가을 시술"],
+      ["holiday", "추석 연휴 휴진"],
+    ],
+    [
+      ["treatment", "가을 시술"],
+      ["vaccine", "독감 예방접종"],
+    ],
+    [
+      ["treatment", "겨울 시술"],
+      ["vaccine", "독감 예방접종"],
+    ],
+    [
+      ["treatment", "겨울 시술"],
+      ["holiday", "연말 휴진"],
+    ],
   ],
   // 2026-11-24 헬스 열림: 새해·여름 전·연말이 회원권 성수기
   fitness: [
-    [["membership", "새해 회원권"], ["pt", "새해 PT"]],
-    [["membership", "봄 준비 회원권"], ["challenge", "다이어트 챌린지"]],
-    [["class", "봄 신규 수업"], ["trial", "새 학기 체험"]],
-    [["challenge", "바디프로필 챌린지"], ["pt", "봄 PT"]],
-    [["trial", "가정의 달 체험"], ["pt", "여름 준비 PT"]],
-    [["challenge", "여름 다이어트"], ["membership", "여름 회원권"]],
-    [["pt", "휴가 전 PT"], ["challenge", "여름 챌린지"]],
-    [["holiday", "여름휴가"], ["timetable", "여름 시간표"]],
-    [["membership", "가을 회원권"], ["holiday", "추석 연휴"]],
-    [["class", "가을 신규 수업"], ["trial", "가을 체험"]],
-    [["membership", "연말 회원권"], ["pt", "연말 PT"]],
-    [["membership", "새해 미리 등록"], ["holiday", "연말 휴무"]],
+    [
+      ["membership", "새해 회원권"],
+      ["pt", "새해 PT"],
+    ],
+    [
+      ["membership", "봄 준비 회원권"],
+      ["challenge", "다이어트 챌린지"],
+    ],
+    [
+      ["class", "봄 신규 수업"],
+      ["trial", "새 학기 체험"],
+    ],
+    [
+      ["challenge", "바디프로필 챌린지"],
+      ["pt", "봄 PT"],
+    ],
+    [
+      ["trial", "가정의 달 체험"],
+      ["pt", "여름 준비 PT"],
+    ],
+    [
+      ["challenge", "여름 다이어트"],
+      ["membership", "여름 회원권"],
+    ],
+    [
+      ["pt", "휴가 전 PT"],
+      ["challenge", "여름 챌린지"],
+    ],
+    [
+      ["holiday", "여름휴가"],
+      ["timetable", "여름 시간표"],
+    ],
+    [
+      ["membership", "가을 회원권"],
+      ["holiday", "추석 연휴"],
+    ],
+    [
+      ["class", "가을 신규 수업"],
+      ["trial", "가을 체험"],
+    ],
+    [
+      ["membership", "연말 회원권"],
+      ["pt", "연말 PT"],
+    ],
+    [
+      ["membership", "새해 미리 등록"],
+      ["holiday", "연말 휴무"],
+    ],
   ],
 };
-export function monthPicks(industry: IndustryId | "", month: number): { id: string; why: string }[] {
+export function monthPicks(
+  industry: IndustryId | "",
+  month: number,
+): { id: string; why: string }[] {
   if (!isOpenIndustry(industry)) return [];
   const row = MONTHLY[industry as IndustryId]?.[month - 1] ?? [];
-  return row.map(([key, why]) => ({ id: `${industry}-${key}`, why })).filter((p) => situationById(p.id));
+  return row
+    .map(([key, why]) => ({ id: `${industry}-${key}`, why }))
+    .filter((p) => situationById(p.id));
 }
 /** 한국 시간 기준 이번 달 (1~12) */
 export function kstMonth(now = new Date()): number {

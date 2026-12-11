@@ -29,14 +29,45 @@ export type Client = {
 };
 
 /** 담당자가 아직 보지 않은 사장님 말이 있는 가게 */
-export const waitsForStaff = (c: Pick<Client, "ownerAt" | "seenAt">): boolean => Boolean(c.ownerAt) && (c.ownerAt ?? "") > (c.seenAt ?? "");
+export const waitsForStaff = (c: Pick<Client, "ownerAt" | "seenAt">): boolean =>
+  Boolean(c.ownerAt) && (c.ownerAt ?? "") > (c.seenAt ?? "");
 
-export const CLIENT_FIELDS = ["name", "industry", "area", "phone", "address", "menu", "colors", "tone", "note"] as const;
+export const CLIENT_FIELDS = [
+  "name",
+  "industry",
+  "area",
+  "phone",
+  "address",
+  "menu",
+  "colors",
+  "tone",
+  "note",
+] as const;
 export type ClientField = (typeof CLIENT_FIELDS)[number];
 export type ClientInput = Record<ClientField, string>;
 
-export const CLIENT_MAX: Record<ClientField, number> = { name: 40, industry: 20, area: 40, phone: 30, address: 80, menu: 600, colors: 60, tone: 80, note: 600 };
-export const EMPTY_CLIENT: ClientInput = { name: "", industry: "", area: "", phone: "", address: "", menu: "", colors: "", tone: "", note: "" };
+export const CLIENT_MAX: Record<ClientField, number> = {
+  name: 40,
+  industry: 20,
+  area: 40,
+  phone: 30,
+  address: 80,
+  menu: 600,
+  colors: 60,
+  tone: 80,
+  note: 600,
+};
+export const EMPTY_CLIENT: ClientInput = {
+  name: "",
+  industry: "",
+  area: "",
+  phone: "",
+  address: "",
+  menu: "",
+  colors: "",
+  tone: "",
+  note: "",
+};
 
 /** 고른 가게 (관리자 브라우저) */
 export const CLIENT_COOKIE = "promo_client";
@@ -45,7 +76,8 @@ export const CLIENT_ID = /^[A-Za-z0-9_-]{6,40}$/;
 /** 칸마다 앞뒤 공백을 자르고 한도로 줄인다 */
 export function cleanClient(v: Partial<Record<ClientField, unknown>>): ClientInput {
   const out = { ...EMPTY_CLIENT };
-  for (const k of CLIENT_FIELDS) out[k] = typeof v[k] === "string" ? (v[k] as string).trim().slice(0, CLIENT_MAX[k]) : "";
+  for (const k of CLIENT_FIELDS)
+    out[k] = typeof v[k] === "string" ? (v[k] as string).trim().slice(0, CLIENT_MAX[k]) : "";
   return out;
 }
 
@@ -67,7 +99,10 @@ export function parseMenu(menu: string): MenuItem[] {
     .flatMap((line) => {
       const m = line.match(PRICE_END);
       if (!m) return [];
-      const name = line.slice(0, m.index).replace(/[\s:·\-–—|]+$/, "").trim();
+      const name = line
+        .slice(0, m.index)
+        .replace(/[\s:·\-–—|]+$/, "")
+        .trim();
       return name ? [{ name, price: m[1].replace(/\s+/g, "") }] : [];
     });
 }

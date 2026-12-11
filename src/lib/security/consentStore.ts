@@ -27,7 +27,10 @@ export const userConsentsSchema = z.object({
 });
 export type UserConsents = z.infer<typeof userConsentsSchema>;
 
-export function buildConsents(choices: Record<ConsentKind, boolean>, at: string = nowIso()): UserConsents {
+export function buildConsents(
+  choices: Record<ConsentKind, boolean>,
+  at: string = nowIso(),
+): UserConsents {
   return {
     terms: { agreed: choices.terms, version: CONSENT_VERSIONS.terms, at },
     privacy: { agreed: choices.privacy, version: CONSENT_VERSIONS.privacy, at },

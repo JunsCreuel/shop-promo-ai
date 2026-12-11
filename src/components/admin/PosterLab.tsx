@@ -8,7 +8,8 @@ import { useState } from "react";
  */
 
 type Result = { model: string; label: string; images: string[]; error?: string };
-const INPUT = "h-11 w-full rounded-btn border border-line bg-white px-3 text-sm outline-none focus:border-2 focus:border-ink";
+const INPUT =
+  "h-11 w-full rounded-btn border border-line bg-white px-3 text-sm outline-none focus:border-2 focus:border-ink";
 const MODELS = [
   { id: "seedream", label: "Seedream 4.5", won: 56 },
   { id: "nanoPro", label: "Nano Banana Pro", won: 210 },
@@ -35,7 +36,11 @@ export function PosterLab() {
   const [prompt, setPrompt] = useState("");
 
   const cost = MODELS.filter((m) => models.includes(m.id)).reduce((n, m) => n + m.won * 2, 0);
-  const lines = (t: string) => t.split("\n").map((x) => x.trim()).filter(Boolean);
+  const lines = (t: string) =>
+    t
+      .split("\n")
+      .map((x) => x.trim())
+      .filter(Boolean);
 
   async function run() {
     setBusy(true);
@@ -45,9 +50,19 @@ export function PosterLab() {
       const res = await fetch("/api/admin/lab", {
         method: "POST",
         headers: { "content-type": "application/json" },
-        body: JSON.stringify({ brief: { ...b, points: lines(b.points).slice(0, 4), menus: lines(b.menus).slice(0, 4) }, aspect, models, count: 2 }),
+        body: JSON.stringify({
+          brief: { ...b, points: lines(b.points).slice(0, 4), menus: lines(b.menus).slice(0, 4) },
+          aspect,
+          models,
+          count: 2,
+        }),
       });
-      const data = (await res.json().catch(() => null)) as { ok?: boolean; results?: Result[]; prompt?: string; message?: string } | null;
+      const data = (await res.json().catch(() => null)) as {
+        ok?: boolean;
+        results?: Result[];
+        prompt?: string;
+        message?: string;
+      } | null;
       if (!res.ok || !data?.ok) return setMsg(data?.message ?? "만들지 못했어요.");
       setResults(data.results ?? []);
       setPrompt(data.prompt ?? "");
@@ -62,9 +77,18 @@ export function PosterLab() {
     <label className="block">
       <span className="mb-1 block text-xs font-bold text-ink">{label}</span>
       {multi ? (
-        <textarea value={b[k]} onChange={(e) => setB({ ...b, [k]: e.target.value })} rows={3} className="w-full rounded-btn border border-line bg-white px-3 py-2 text-sm outline-none focus:border-2 focus:border-ink" />
+        <textarea
+          value={b[k]}
+          onChange={(e) => setB({ ...b, [k]: e.target.value })}
+          rows={3}
+          className="w-full rounded-btn border border-line bg-white px-3 py-2 text-sm outline-none focus:border-2 focus:border-ink"
+        />
       ) : (
-        <input value={b[k]} onChange={(e) => setB({ ...b, [k]: e.target.value })} className={INPUT} />
+        <input
+          value={b[k]}
+          onChange={(e) => setB({ ...b, [k]: e.target.value })}
+          className={INPUT}
+        />
       )}
     </label>
   );
@@ -84,7 +108,13 @@ export function PosterLab() {
         {field("mood", "분위기 (영문)")}
         <div className="flex flex-wrap gap-2">
           {(["9:16", "3:4", "1:1"] as const).map((a) => (
-            <button key={a} type="button" onClick={() => setAspect(a)} aria-pressed={aspect === a} className={`press h-9 rounded-full border px-3 text-sm ${aspect === a ? "border-ink bg-ink text-white" : "border-line"}`}>
+            <button
+              key={a}
+              type="button"
+              onClick={() => setAspect(a)}
+              aria-pressed={aspect === a}
+              className={`press h-9 rounded-full border px-3 text-sm ${aspect === a ? "border-ink bg-ink text-white" : "border-line"}`}
+            >
               {a === "9:16" ? "X배너 9:16" : a === "3:4" ? "포스터 3:4" : "정사각 1:1"}
             </button>
           ))}
@@ -93,13 +123,24 @@ export function PosterLab() {
           {MODELS.map((m) => {
             const on = models.includes(m.id);
             return (
-              <button key={m.id} type="button" onClick={() => setModels(on ? models.filter((x) => x !== m.id) : [...models, m.id])} aria-pressed={on} className={`press h-9 rounded-full border px-3 text-sm ${on ? "border-brand-700 bg-brand-50 text-brand-800" : "border-line"}`}>
+              <button
+                key={m.id}
+                type="button"
+                onClick={() => setModels(on ? models.filter((x) => x !== m.id) : [...models, m.id])}
+                aria-pressed={on}
+                className={`press h-9 rounded-full border px-3 text-sm ${on ? "border-brand-700 bg-brand-50 text-brand-800" : "border-line"}`}
+              >
                 {m.label} · 장당 약 {m.won}원
               </button>
             );
           })}
         </div>
-        <button type="button" onClick={() => void run()} disabled={busy || !models.length} className="press h-12 w-full rounded-full bg-brand-700 font-bold text-white disabled:bg-brand-300">
+        <button
+          type="button"
+          onClick={() => void run()}
+          disabled={busy || !models.length}
+          className="press h-12 w-full rounded-full bg-brand-700 font-bold text-white disabled:bg-brand-300"
+        >
           {busy ? "그리는 중… (1~2분)" : `시안 만들기 · 약 ${cost}원`}
         </button>
         {msg && <p className="text-sm text-danger">{msg}</p>}
@@ -112,7 +153,10 @@ export function PosterLab() {
             {r.error && <p className="mt-2 text-sm text-danger">{r.error}</p>}
             <div className="mt-3 grid gap-4 sm:grid-cols-2">
               {r.images.map((src) => (
-                <div key={src.slice(-48)} className="overflow-hidden rounded-card border border-line bg-subtle">
+                <div
+                  key={src.slice(-48)}
+                  className="overflow-hidden rounded-card border border-line bg-subtle"
+                >
                   {/* eslint-disable-next-line @next/next/no-img-element -- 서버가 받아 넘긴 시험 결과 */}
                   <img src={src} alt={`${r.label} 시안`} className="w-full" />
                 </div>

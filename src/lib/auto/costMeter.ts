@@ -10,7 +10,9 @@ import { AsyncLocalStorage } from "node:async_hooks";
  */
 export const USD_KRW = 1450;
 
-const CLAUDE_USD_PER_MTOK: Readonly<Record<string, { input: number; output: number; cacheRead: number; cacheWrite: number }>> = {
+const CLAUDE_USD_PER_MTOK: Readonly<
+  Record<string, { input: number; output: number; cacheRead: number; cacheWrite: number }>
+> = {
   "claude-sonnet-5-5": { input: 2, output: 10, cacheRead: 0.1, cacheWrite: 2.5 },
   // 문답 칸 채우기 (P-023 2단계, /api/auto/understand)
   "claude-haiku-5-5": { input: 0.1, output: 0.5, cacheRead: 0.01, cacheWrite: 0.125 },
@@ -24,15 +26,30 @@ const FAL_USD_PER_IMAGE: Readonly<Record<string, number>> = {
 };
 
 export type Meter = {
-  claude: { calls: number; input: number; output: number; cacheRead: number; cacheWrite: number; usd: number };
+  claude: {
+    calls: number;
+    input: number;
+    output: number;
+    cacheRead: number;
+    cacheWrite: number;
+    usd: number;
+  };
   fal: { calls: number; images: number; usd: number };
 };
-type ClaudeUsage = { input_tokens: number; output_tokens: number; cache_read_input_tokens?: number | null; cache_creation_input_tokens?: number | null };
+type ClaudeUsage = {
+  input_tokens: number;
+  output_tokens: number;
+  cache_read_input_tokens?: number | null;
+  cache_creation_input_tokens?: number | null;
+};
 
 const store = new AsyncLocalStorage<Meter>();
 
 export function newMeter(): Meter {
-  return { claude: { calls: 0, input: 0, output: 0, cacheRead: 0, cacheWrite: 0, usd: 0 }, fal: { calls: 0, images: 0, usd: 0 } };
+  return {
+    claude: { calls: 0, input: 0, output: 0, cacheRead: 0, cacheWrite: 0, usd: 0 },
+    fal: { calls: 0, images: 0, usd: 0 },
+  };
 }
 
 /** fn 안에서 일어난 호출을 m 에 센다 */
@@ -52,7 +69,12 @@ export function meterClaude(model: string, usage: ClaudeUsage | null | undefined
   m.claude.output += usage.output_tokens;
   m.claude.cacheRead += read;
   m.claude.cacheWrite += write;
-  m.claude.usd += (usage.input_tokens * p.input + usage.output_tokens * p.output + read * p.cacheRead + write * p.cacheWrite) / 1_000_000;
+  m.claude.usd +=
+    (usage.input_tokens * p.input +
+      usage.output_tokens * p.output +
+      read * p.cacheRead +
+      write * p.cacheWrite) /
+    1_000_000;
 }
 
 /** fal 그림 요청 하나 (계량기 밖이면 아무것도 안 함) */

@@ -10,12 +10,23 @@ import GlobalError from "@/app/global-error";
  * - 서버 기록과 맞춰 볼 오류 번호(digest)만 보여 주고, 오류 내용·경로·스택은 손님 화면에 내지 않는다
  * - 맨 바깥(global-error)은 화면 틀이 통째로 없을 때라 html·body 를 직접 갖는다
  */
-const secret = Object.assign(new Error("FIRESTORE key=abc123 at /workspace/src/lib/credits/credits.ts:42"), { digest: "2338659472" });
+const secret = Object.assign(
+  new Error("FIRESTORE key=abc123 at /workspace/src/lib/credits/credits.ts:42"),
+  { digest: "2338659472" },
+);
 const retry = () => {};
 
 const pages = [
-  ["error.tsx", (error: unknown) => renderToStaticMarkup(createElement(ErrorPage, { error, retry, reset: retry }))],
-  ["global-error.tsx", (error: unknown) => renderToStaticMarkup(createElement(GlobalError, { error, retry, reset: retry }))],
+  [
+    "error.tsx",
+    (error: unknown) =>
+      renderToStaticMarkup(createElement(ErrorPage, { error, retry, reset: retry })),
+  ],
+  [
+    "global-error.tsx",
+    (error: unknown) =>
+      renderToStaticMarkup(createElement(GlobalError, { error, retry, reset: retry })),
+  ],
 ] as const;
 
 describe.each(pages)("오류 화면 %s", (_name, html) => {
@@ -28,7 +39,9 @@ describe.each(pages)("오류 화면 %s", (_name, html) => {
   });
 
   it("PROMO 로고가 있고, 누르면 첫 화면으로 간다", () => {
-    expect(html(secret)).toMatch(/<a[^>]*href="\/\?home=1"[^>]*>(?:(?!<\/a>).)*aria-label="PROMO"|<a[^>]*href="\/\?home=1"[^>]*aria-label="PROMO"/);
+    expect(html(secret)).toMatch(
+      /<a[^>]*href="\/\?home=1"[^>]*>(?:(?!<\/a>).)*aria-label="PROMO"|<a[^>]*href="\/\?home=1"[^>]*aria-label="PROMO"/,
+    );
   });
 
   it("서버 기록과 맞춰 볼 오류 번호만 보여 주고, 오류 내용·경로·스택은 내지 않는다", () => {
@@ -51,7 +64,9 @@ describe.each(pages)("오류 화면 %s", (_name, html) => {
 
 describe("맨 바깥 오류 화면", () => {
   it("화면 틀이 없으므로 html(한국어)·body·제목을 직접 갖는다", () => {
-    const out = renderToStaticMarkup(createElement(GlobalError, { error: secret, retry, reset: retry }));
+    const out = renderToStaticMarkup(
+      createElement(GlobalError, { error: secret, retry, reset: retry }),
+    );
     expect(out).toMatch(/^<html lang="ko"/);
     expect(out).toContain("<body");
     expect(out).toContain("<title>오류 | PROMO</title>");

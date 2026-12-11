@@ -9,7 +9,10 @@ export type ShopStepId = "basic" | "photo" | "logo" | "menu" | "phone" | "colors
 /** cells = 몇 칸으로 세는지 (등록 줄은 업종 · 가게 이름 · 지역 3칸) */
 export type ShopStep = { id: ShopStepId; label: string; done: boolean; cells: number };
 
-export function shopSteps(c: Pick<Client, "menu" | "phone" | "colors">, assets: readonly Pick<ClientAsset, "kind">[]): ShopStep[] {
+export function shopSteps(
+  c: Pick<Client, "menu" | "phone" | "colors">,
+  assets: readonly Pick<ClientAsset, "kind">[],
+): ShopStep[] {
   return [
     // 등록 때 채운 칸도 센다 (등록 직후 "0"이면 아무것도 안 한 것처럼 읽힘)
     { id: "basic", label: "업종 · 가게 이름 · 지역", done: true, cells: 3 },
@@ -22,6 +25,12 @@ export function shopSteps(c: Pick<Client, "menu" | "phone" | "colors">, assets: 
 }
 
 /** 완성도 숫자 "3 / 8" — 등록 때 채운 3칸부터 센다 */
-export function shopProgress(steps: readonly Pick<ShopStep, "done" | "cells">[]): { done: number; total: number } {
-  return { done: steps.reduce((n, s) => n + (s.done ? s.cells : 0), 0), total: steps.reduce((n, s) => n + s.cells, 0) };
+export function shopProgress(steps: readonly Pick<ShopStep, "done" | "cells">[]): {
+  done: number;
+  total: number;
+} {
+  return {
+    done: steps.reduce((n, s) => n + (s.done ? s.cells : 0), 0),
+    total: steps.reduce((n, s) => n + s.cells, 0),
+  };
 }

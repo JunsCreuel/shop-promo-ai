@@ -5,7 +5,14 @@ import { newMeter, withMeter } from "@/lib/auto/costMeter";
 import { recordCost } from "@/lib/admin/usage";
 import { rateLimit } from "@/lib/security/rateLimit";
 import { monthKey } from "@/lib/clients/plan";
-import { addMessage, getPlan, listClients, listMessages, logWork, savePlan } from "@/lib/clients/store";
+import {
+  addMessage,
+  getPlan,
+  listClients,
+  listMessages,
+  logWork,
+  savePlan,
+} from "@/lib/clients/store";
 import type { Client } from "@/lib/clients/clients";
 import { deviceCount } from "./device";
 import { makePlan } from "./planMaker";
@@ -40,10 +47,16 @@ async function nudgeShop(c: Client, now: Date): Promise<void> {
   const month = monthKey(now);
   let plan = await getPlan(c.id, month);
   let fresh = false;
-  if (!plan?.items.length && isAiConfigured() && (await rateLimit(`plan:auto:${c.id}:${month}`, 1, 40 * 24 * 3600)).ok) {
+  if (
+    !plan?.items.length &&
+    isAiConfigured() &&
+    (await rateLimit(`plan:auto:${c.id}:${month}`, 1, 40 * 24 * 3600)).ok
+  ) {
     const meter = newMeter();
     try {
-      const items = await withMeter(meter, async () => makePlan(c, await listMessages(c.id, 30), now));
+      const items = await withMeter(meter, async () =>
+        makePlan(c, await listMessages(c.id, 30), now),
+      );
       await recordCost({ role: "owner" }, "talk", meter, items.length ? "ok" : "err");
       if (items.length) {
         plan = await savePlan(c.id, month, items);
@@ -64,5 +77,11 @@ async function nudgeShop(c: Client, now: Date): Promise<void> {
   const text = fresh ? `이번 달 홍보 달력을 정리했어요. ${pick.text}` : pick.text;
   await addMessage(c.id, "promo", text, false, { offer: "brief", plan: pick.item.id });
   await notifyShop(c.id, text, { tab: "plan", plan: pick.item.id });
-  await ref.set({ nudged: [...nudged.filter((x) => x.startsWith(month)), `${month}:${pick.item.id}`].slice(-20), nudgeAt: now.toISOString() }, { merge: true });
+  await ref.set(
+    {
+      nudged: [...nudged.filter((x) => x.startsWith(month)), `${month}:${pick.item.id}`].slice(-20),
+      nudgeAt: now.toISOString(),
+    },
+    { merge: true },
+  );
 }

@@ -34,7 +34,11 @@ describe("합친 고화질 파일 이름", () => {
 describe("내 디자인 목록 — 사본 숨기기", () => {
   it("원본이 목록에 있는 사본만 숨기고, 원본이 지워진 사본은 보인다", async () => {
     const { visibleDesigns } = await import("./designs");
-    const rows = [{ id: "orig01" }, { id: "copy01", parent: "orig01" }, { id: "copy02", parent: "gone01" }];
+    const rows = [
+      { id: "orig01" },
+      { id: "copy01", parent: "orig01" },
+      { id: "copy02", parent: "gone01" },
+    ];
     expect(visibleDesigns(rows).map((r) => r.id)).toEqual(["orig01", "copy02"]);
   });
 });

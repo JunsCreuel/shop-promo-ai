@@ -56,23 +56,44 @@ const RULES = `너는 PROMO 관리 서비스의 "PROMO 매니저"다. 사장님�
 - 완료 날짜 · 매출 약속 · 요금 안내를 하지 않는다. 자신을 사람이라고 하지 않고 인공지능 이야기를 하지 않는다.`;
 
 /** summary = 정리가 끝났을 때만, draft = 아직이어도 지금까지 알아낸 정리 */
-export type BriefAnswer = { reply: string; ready: boolean; summary: BriefSummary | null; draft: BriefSummary | null };
+export type BriefAnswer = {
+  reply: string;
+  ready: boolean;
+  summary: BriefSummary | null;
+  draft: BriefSummary | null;
+};
 
 /** 홍보물 주문서 대화 한 번 (한 번 약 1~3원). 답을 못 쓰면 reply 빈 글 */
-export async function briefReply(c: Client, talk: readonly BriefLine[], from = ""): Promise<BriefAnswer> {
+export async function briefReply(
+  c: Client,
+  talk: readonly BriefLine[],
+  from = "",
+): Promise<BriefAnswer> {
   const facts = shopFacts(c);
   const res = await claude().messages.create({
     model: RESULT_TALK_MODEL,
     max_tokens: 4000,
     system: `${RULES}\n\n${AGENT_VOICE}\n\n# 이 가게\n${facts}`,
-    messages: [{ role: "user", content: `${from ? `# 홍보 달력 제안에서 시작함\n${from}\n\n` : ""}# 지금까지 대화\n${talkText(talk.slice(-20))}` }],
+    messages: [
+      {
+        role: "user",
+        content: `${from ? `# 홍보 달력 제안에서 시작함\n${from}\n\n` : ""}# 지금까지 대화\n${talkText(talk.slice(-20))}`,
+      },
+    ],
     output_config: { effort: "low", format: { type: "json_schema", schema: SCHEMA } },
   });
   meterClaude(RESULT_TALK_MODEL, res.usage);
   if (res.stop_reason === "max_tokens") console.warn("[app-brief] max_tokens");
-  const out = JSON.parse(res.content.flatMap((b) => (b.type === "text" ? [b.text] : [])).join("")) as { reply?: string; ready?: boolean; summary?: unknown };
+  const out = JSON.parse(
+    res.content.flatMap((b) => (b.type === "text" ? [b.text] : [])).join(""),
+  ) as { reply?: string; ready?: boolean; summary?: unknown };
   const summary = cleanSummary(out.summary);
   const owner = talk.filter((l) => l.who === "owner").map((l) => l.text);
   const ready = out.ready === true && summary !== null;
-  return { reply: checkReply(String(out.reply ?? ""), owner, [facts, from].join("\n")), ready, summary: ready ? summary : null, draft: summary };
+  return {
+    reply: checkReply(String(out.reply ?? ""), owner, [facts, from].join("\n")),
+    ready,
+    summary: ready ? summary : null,
+    draft: summary,
+  };
 }

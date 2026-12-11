@@ -15,8 +15,10 @@ export async function listPosts(
   options: { kind?: PostKind; status?: PostStatus; limit?: number } = {},
 ): Promise<Post[]> {
   const base = options.kind ? postsCol(shopId).where("kind", "==", options.kind) : postsCol(shopId);
-  const snap = await base.orderBy("createdAt", "desc").limit(options.limit ?? 50).get();
+  const snap = await base
+    .orderBy("createdAt", "desc")
+    .limit(options.limit ?? 50)
+    .get();
   const posts = snap.docs.map((d) => toPost(shopId, d.id, d.data()));
   return options.status ? posts.filter((p) => p.status === options.status) : posts;
 }
-

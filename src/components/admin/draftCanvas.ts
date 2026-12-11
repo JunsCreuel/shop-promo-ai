@@ -1,4 +1,14 @@
-import { DRAFT_FONT, DRAFT_PALETTES, draftTexts, layoutDraft, type DraftAspect, type DraftInput, type DraftLayout, type DraftOp, type DraftPaletteId } from "./fullDraft";
+import {
+  DRAFT_FONT,
+  DRAFT_PALETTES,
+  draftTexts,
+  layoutDraft,
+  type DraftAspect,
+  type DraftInput,
+  type DraftLayout,
+  type DraftOp,
+  type DraftPaletteId,
+} from "./fullDraft";
 
 /**
  * 밑그림을 브라우저 캔버스에 그린다 (관리자 시험 화면 FullLab 과 손님 만들기 화면 FullResults 가 같이 씀, 2026-11-19 손님 화면 연결 때 FullLab 에서 꺼냄).
@@ -26,7 +36,12 @@ export function drawOps(ctx: CanvasRenderingContext2D, ops: DraftOp[]) {
     ctx.fillText(op.text, op.x, op.y);
     if (op.strike) {
       const w = ctx.measureText(op.text).width;
-      ctx.fillRect(op.align === "right" ? op.x - w : op.align === "center" ? op.x - w / 2 : op.x, op.y - op.size * 0.04, w, Math.max(2, op.size * 0.07));
+      ctx.fillRect(
+        op.align === "right" ? op.x - w : op.align === "center" ? op.x - w / 2 : op.x,
+        op.y - op.size * 0.04,
+        w,
+        Math.max(2, op.size * 0.07),
+      );
     }
   }
 }
@@ -34,11 +49,23 @@ export function drawOps(ctx: CanvasRenderingContext2D, ops: DraftOp[]) {
 /** 글꼴을 받은 뒤에 재고 그린다 (안 그러면 기본 글꼴로 재서 자리가 어긋남) */
 export async function loadDraftFonts(d: DraftInput): Promise<void> {
   const all = draftTexts(d).join("");
-  await Promise.all([...[500, 600, 700, 800].map((w) => document.fonts.load(`${w} 40px "Pretendard Variable"`, all)), document.fonts.load('400 40px "Black Han Sans"', all)].map((x) => x.catch(() => null)));
+  await Promise.all(
+    [
+      ...[500, 600, 700, 800].map((w) =>
+        document.fonts.load(`${w} 40px "Pretendard Variable"`, all),
+      ),
+      document.fonts.load('400 40px "Black Han Sans"', all),
+    ].map((x) => x.catch(() => null)),
+  );
 }
 
 /** 밑그림 한 장을 JPEG data URL 로 (손님 화면: 서버로 보내 전체 렌더) */
-export async function draftImage(d: DraftInput, aspect: DraftAspect, palette: DraftPaletteId, layout: DraftLayout): Promise<string> {
+export async function draftImage(
+  d: DraftInput,
+  aspect: DraftAspect,
+  palette: DraftPaletteId,
+  layout: DraftLayout,
+): Promise<string> {
   await loadDraftFonts(d);
   const c = document.createElement("canvas");
   const ctx = c.getContext("2d");

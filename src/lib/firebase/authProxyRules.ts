@@ -14,7 +14,9 @@ export const AUTH_PROXY_SOURCE = "/__/auth/:path*";
 /** /__/auth 프록시 목적지. 프로젝트 id 가 이상하면 null (프록시 없음) */
 export function authProxyDestination(projectId: string | undefined | null): string | null {
   const id = (projectId ?? "").trim();
-  return /^[a-z0-9][a-z0-9-]{3,38}[a-z0-9]$/.test(id) ? `https://${id}.firebaseapp.com/__/auth/:path*` : null;
+  return /^[a-z0-9][a-z0-9-]{3,38}[a-z0-9]$/.test(id)
+    ? `https://${id}.firebaseapp.com/__/auth/:path*`
+    : null;
 }
 
 /** next.config rewrites: 목적지를 만들 수 있을 때만 한 줄 */
@@ -25,5 +27,8 @@ export function authProxyRewrites(projectId: string | undefined | null): Rewrite
 
 /** next.config headers: 다른 규칙 뒤에 /__/auth 의 SAMEORIGIN 을 붙인다 (뒤에 와야 모든 응답의 DENY 를 덮음) */
 export function withAuthProxyHeaders(rules: HeaderRule[]): HeaderRule[] {
-  return [...rules, { source: AUTH_PROXY_SOURCE, headers: [{ key: "X-Frame-Options", value: "SAMEORIGIN" }] }];
+  return [
+    ...rules,
+    { source: AUTH_PROXY_SOURCE, headers: [{ key: "X-Frame-Options", value: "SAMEORIGIN" }] },
+  ];
 }

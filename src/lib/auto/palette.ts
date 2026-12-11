@@ -7,7 +7,11 @@ import sharp from "sharp";
  */
 export async function topColors(buf: Buffer, n = 4): Promise<string[]> {
   // 가까운 화소로 줄인다 — 섞어 줄이면 경계에 없던 중간색이 생겨 한 색으로 셈
-  const { data, info } = await sharp(buf).resize(48, 64, { fit: "fill", kernel: "nearest" }).removeAlpha().raw().toBuffer({ resolveWithObject: true });
+  const { data, info } = await sharp(buf)
+    .resize(48, 64, { fit: "fill", kernel: "nearest" })
+    .removeAlpha()
+    .raw()
+    .toBuffer({ resolveWithObject: true });
   const groups = new Map<number, { n: number; r: number; g: number; b: number }>();
   for (let i = 0; i < data.length; i += info.channels) {
     const [r, g, b] = [data[i], data[i + 1], data[i + 2]];
@@ -22,8 +26,19 @@ export async function topColors(buf: Buffer, n = 4): Promise<string[]> {
   const picked: number[][] = [];
   for (const c of [...groups.values()].sort((a, b) => b.n - a.n)) {
     const rgb = [c.r / c.n, c.g / c.n, c.b / c.n];
-    if (picked.every((p) => Math.abs(p[0] - rgb[0]) + Math.abs(p[1] - rgb[1]) + Math.abs(p[2] - rgb[2]) > 60)) picked.push(rgb);
+    if (
+      picked.every(
+        (p) => Math.abs(p[0] - rgb[0]) + Math.abs(p[1] - rgb[1]) + Math.abs(p[2] - rgb[2]) > 60,
+      )
+    )
+      picked.push(rgb);
     if (picked.length >= n) break;
   }
-  return picked.map((c) => `#${c.map((v) => Math.round(v).toString(16).padStart(2, "0")).join("").toUpperCase()}`);
+  return picked.map(
+    (c) =>
+      `#${c
+        .map((v) => Math.round(v).toString(16).padStart(2, "0"))
+        .join("")
+        .toUpperCase()}`,
+  );
 }

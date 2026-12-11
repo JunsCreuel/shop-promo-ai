@@ -1,5 +1,36 @@
 import { describe, expect, it } from "vitest";
-import { FIRST_PRICE, PHOTO_SET_WON, MIN_PLAN_MARGIN, planMargin, PRICE_ITEMS, SHOWN_PRICE_ITEMS, SUBS_SHOWN, SUB_EXTRAS, SUB_ITEM_DISCOUNT, SUB_PLANS, SUB_TERMS, subMonthly, itemCostWon, ACTION_COST_WON, ANNUAL_LABEL, CREDIT_COST, CREDIT_USES, PLAN_CARDS, annualMonthlyPrice, annualPrice, SINGLE_PURCHASES, bundleCredits, cardsCost, lowestPaidPrice, parsePlan, perkLabel, perkLockedMessage, planCard, storedPlanIds, type CreditAction } from "./plans";
+import {
+  FIRST_PRICE,
+  PHOTO_SET_WON,
+  MIN_PLAN_MARGIN,
+  planMargin,
+  PRICE_ITEMS,
+  SHOWN_PRICE_ITEMS,
+  SUBS_SHOWN,
+  SUB_EXTRAS,
+  SUB_ITEM_DISCOUNT,
+  SUB_PLANS,
+  SUB_TERMS,
+  subMonthly,
+  itemCostWon,
+  ACTION_COST_WON,
+  ANNUAL_LABEL,
+  CREDIT_COST,
+  CREDIT_USES,
+  PLAN_CARDS,
+  annualMonthlyPrice,
+  annualPrice,
+  SINGLE_PURCHASES,
+  bundleCredits,
+  cardsCost,
+  lowestPaidPrice,
+  parsePlan,
+  perkLabel,
+  perkLockedMessage,
+  planCard,
+  storedPlanIds,
+  type CreditAction,
+} from "./plans";
 
 /**
  * 요금제 표가 서로 맞는지 (2026-11-18 스타터·프로·울트라로 바꾸면서):
@@ -10,16 +41,29 @@ import { FIRST_PRICE, PHOTO_SET_WON, MIN_PLAN_MARGIN, planMargin, PRICE_ITEMS, S
 /** 순매출 = 부가세 10% · 결제 수수료 3.3% 뺀 값 */
 const net = (price: number) => (price / 1.1) * (1 - 0.033);
 /** 크레딧 1개당 원가가 가장 비싼 작업 (새 디자인은 쿠폰으로 따라오는 첫 검수까지 원가에 넣음) */
-const perCredit = (a: CreditAction) => (a === "analyze" ? ACTION_COST_WON.analyze + ACTION_COST_WON.review : a === "cards" ? ACTION_COST_WON.cards + ACTION_COST_WON.image : ACTION_COST_WON[a]) / CREDIT_COST[a];
+const perCredit = (a: CreditAction) =>
+  (a === "analyze"
+    ? ACTION_COST_WON.analyze + ACTION_COST_WON.review
+    : a === "cards"
+      ? ACTION_COST_WON.cards + ACTION_COST_WON.image
+      : ACTION_COST_WON[a]) / CREDIT_COST[a];
 /** 무료 체험 2장(fullTrial)은 무료 체험에만 있어 유료 요금제 마진 계산에서 뺀다 (2026-11-19) */
-const worstPerCredit = Math.max(...(Object.keys(CREDIT_COST) as CreditAction[]).filter((a) => a !== "fullTrial").map(perCredit));
+const worstPerCredit = Math.max(
+  ...(Object.keys(CREDIT_COST) as CreditAction[]).filter((a) => a !== "fullTrial").map(perCredit),
+);
 /**
  * 예전 크레딧 요금제(스타터·프로·건당 구매·추가 크레딧)용: 2026-11-24 부터 팔지 않고, 2026-11-25 사진 먼저(사진 2장 436원)는
  * 지금 가격표(PRICE_ITEMS · SUB_PLANS, 아래 65% 테스트)에만 넣었다 → 예전 요금제 검사는 사진 한 벌을 뺀 원가로 (결제를 열 때 PLAN_CARDS 정리)
  */
-const legacyPerCredit = (a: CreditAction) => (a === "full" ? (ACTION_COST_WON.full - PHOTO_SET_WON) / CREDIT_COST.full : perCredit(a));
-const legacyWorstPerCredit = Math.max(...(Object.keys(CREDIT_COST) as CreditAction[]).filter((a) => a !== "fullTrial").map(legacyPerCredit));
-const worstMargin = (price: number, credits: number) => 1 - (credits * legacyWorstPerCredit) / net(price);
+const legacyPerCredit = (a: CreditAction) =>
+  a === "full" ? (ACTION_COST_WON.full - PHOTO_SET_WON) / CREDIT_COST.full : perCredit(a);
+const legacyWorstPerCredit = Math.max(
+  ...(Object.keys(CREDIT_COST) as CreditAction[])
+    .filter((a) => a !== "fullTrial")
+    .map(legacyPerCredit),
+);
+const worstMargin = (price: number, credits: number) =>
+  1 - (credits * legacyWorstPerCredit) / net(price);
 
 describe("요금제 표", () => {
   const paid = PLAN_CARDS.filter((p) => p.price);
@@ -37,10 +81,16 @@ describe("요금제 표", () => {
 
   it("건당 구매 크레딧 = 홍보물 1장(또는 카드뉴스 한 세트) + 적힌 수정 횟수 (+ 인쇄용 고화질 한 번)", () => {
     for (const s of SINGLE_PURCHASES) {
-      const edits = Number(/(?:수정|다시 그리기|다른 디자인 받기|한 칸 다시 받기) (\d+)번/.exec(s.lines.join(" "))?.[1] ?? 0);
+      const edits = Number(
+        /(?:수정|다시 그리기|다른 디자인 받기|한 칸 다시 받기) (\d+)번/.exec(
+          s.lines.join(" "),
+        )?.[1] ?? 0,
+      );
       const base = s.id === "single_cards" ? cardsCost(6) : CREDIT_COST.full;
       const upscale = s.id === "single_print" ? CREDIT_COST.upscale : 0;
-      expect(s.credits).toBe(base + edits * (s.id === "single_cards" ? CREDIT_COST.edit : CREDIT_COST.redraw) + upscale);
+      expect(s.credits).toBe(
+        base + edits * (s.id === "single_cards" ? CREDIT_COST.edit : CREDIT_COST.redraw) + upscale,
+      );
     }
   });
 
@@ -57,9 +107,12 @@ describe("요금제 표", () => {
     // 같은 날부터 손님에게 팔지 않는다 (손님 가격 = PRICE_ITEMS · SUB_PLANS, 아래 "가격표" 테스트가 68% 를 지킴). 결제를 열 때 PLAN_CARDS 를 정리.
     // 그림 한 장 = 렌더 × 평균 시도 횟수가 원가에 들어 있다 (2026-12-10 GPT Image 2.5 Flare 로 렌더 93원 → 기준 2 에서 1.2 로)
     expect(worstPerCredit).toBeGreaterThan(1.2);
-    for (const p of paid) if (p.price) expect(worstMargin(p.price, p.credits)).toBeGreaterThanOrEqual(0.67);
-    for (const p of paid) if (p.topUp) expect(worstMargin(p.topUp, 1000)).toBeGreaterThanOrEqual(0.67);
-    for (const s of SINGLE_PURCHASES) expect(worstMargin(s.price, s.credits)).toBeGreaterThanOrEqual(0.65); // 예전 건당 5,900 (66.0%), 지금 건당은 PRICE_ITEMS
+    for (const p of paid)
+      if (p.price) expect(worstMargin(p.price, p.credits)).toBeGreaterThanOrEqual(0.67);
+    for (const p of paid)
+      if (p.topUp) expect(worstMargin(p.topUp, 1000)).toBeGreaterThanOrEqual(0.67);
+    for (const s of SINGLE_PURCHASES)
+      expect(worstMargin(s.price, s.credits)).toBeGreaterThanOrEqual(0.65); // 예전 건당 5,900 (66.0%), 지금 건당은 PRICE_ITEMS
   });
 
   it("울트라는 가격을 적지 않는다 (별도 문의)", () => {
@@ -108,7 +161,7 @@ describe("연간 결제", () => {
   });
 
   // 2026-11-24 글자 읽기 원가를 넣어 63% → 61% (예전 크레딧 요금제, 손님에게 팔지 않음 — 위 테스트 설명)
-  it("다시 그리는 비용까지 넣어 크레딧을 가장 비싼 곳에 다 써도 연간 마진 61% 이상 (2026-11-20 사용자 결정 \"15% 그대로\")", () => {
+  it('다시 그리는 비용까지 넣어 크레딧을 가장 비싼 곳에 다 써도 연간 마진 61% 이상 (2026-11-20 사용자 결정 "15% 그대로")', () => {
     for (const p of PLAN_CARDS) {
       const m = annualMonthlyPrice(p);
       if (!m) continue;
@@ -122,7 +175,9 @@ describe("연간 결제", () => {
 describe("안내문 홍보물 (2장)", () => {
   it("크레딧당 원가가 4장보다 비싸지 않다 (마진 규칙을 깨지 않게)", () => {
     expect(CREDIT_COST.fullNotice).toBe(350);
-    expect(ACTION_COST_WON.fullNotice / CREDIT_COST.fullNotice).toBeLessThanOrEqual(ACTION_COST_WON.full / CREDIT_COST.full);
+    expect(ACTION_COST_WON.fullNotice / CREDIT_COST.fullNotice).toBeLessThanOrEqual(
+      ACTION_COST_WON.full / CREDIT_COST.full,
+    );
   });
   it("크레딧 쓰는 곳 표에 있다", () => {
     expect(CREDIT_USES.some((u) => u.credits === CREDIT_COST.fullNotice)).toBe(true);
@@ -132,11 +187,18 @@ describe("안내문 홍보물 (2장)", () => {
 /** 사진 편집기 (2026-11-20 P-030) */
 describe("사진 편집기 크레딧", () => {
   it("배경 지우기 50 · 선명하게 50 · 스튜디오 사진 200 (원가 ÷ 1.45 를 50 단위로 올림)", () => {
-    expect([CREDIT_COST.photoCut, CREDIT_COST.photoSharp, CREDIT_COST.photoStudio]).toEqual([50, 50, 200]);
-    for (const a of ["photoCut", "photoSharp", "photoStudio"] as const) expect(Math.ceil(ACTION_COST_WON[a] / 1.45 / 50) * 50, a).toBeLessThanOrEqual(CREDIT_COST[a]);
+    expect([CREDIT_COST.photoCut, CREDIT_COST.photoSharp, CREDIT_COST.photoStudio]).toEqual([
+      50, 50, 200,
+    ]);
+    for (const a of ["photoCut", "photoSharp", "photoStudio"] as const)
+      expect(Math.ceil(ACTION_COST_WON[a] / 1.45 / 50) * 50, a).toBeLessThanOrEqual(CREDIT_COST[a]);
   });
   it("크레딧 쓰는 곳 표에 셋 다", () => {
-    for (const a of ["photoCut", "photoSharp", "photoStudio"] as const) expect(CREDIT_USES.some((u) => u.credits === CREDIT_COST[a] && u.label.includes("사진")), a).toBe(true);
+    for (const a of ["photoCut", "photoSharp", "photoStudio"] as const)
+      expect(
+        CREDIT_USES.some((u) => u.credits === CREDIT_COST[a] && u.label.includes("사진")),
+        a,
+      ).toBe(true);
   });
 });
 
@@ -157,22 +219,29 @@ describe("가격표 (건당 + 월 구독)", () => {
     expect(SUB_EXTRAS.map((x) => x.price)).toEqual([1900, 1900, 2900]);
     expect(SUB_ITEM_DISCOUNT).toBe(0.3);
   });
-  it("주는 것을 다 써도 카드 수수료·서버·해외 결제 수수료까지 뺀 마진 65% 이상, 원가는 가격의 30% 이하 (2026-11-24 사용자 \"65% 안\")", () => {
+  it('주는 것을 다 써도 카드 수수료·서버·해외 결제 수수료까지 뺀 마진 65% 이상, 원가는 가격의 30% 이하 (2026-11-24 사용자 "65% 안")', () => {
     expect(MIN_PLAN_MARGIN).toBe(0.65);
     for (const p of [...PRICE_ITEMS, ...SUB_PLANS]) {
       expect(planMargin(p.price, itemCostWon(p)), p.id).toBeGreaterThanOrEqual(MIN_PLAN_MARGIN);
       expect(itemCostWon(p) / p.price, p.id).toBeLessThanOrEqual(0.3);
     }
-    for (const x of SUB_EXTRAS) expect(planMargin(x.price, x.costWon), x.label).toBeGreaterThanOrEqual(MIN_PLAN_MARGIN);
+    for (const x of SUB_EXTRAS)
+      expect(planMargin(x.price, x.costWon), x.label).toBeGreaterThanOrEqual(MIN_PLAN_MARGIN);
   });
   it("마진 계산 = 부가세 뺀 매출에서 카드 수수료 3.4%(결제 금액 전체)·서버 2%·AI 원가(해외 결제 수수료 1.5% 포함)를 뺀 비율", () => {
     // 10,000원 결제, AI 원가 1,000원: 9,090.9 − 340 − 200 − 1,015 = 7,535.9 → 82.9%
     expect(planMargin(10000, 1000)).toBeCloseTo(7535.9 / 9090.9, 3);
   });
-  it("선결제도 다 써도 6개월 60% · 연간 57% 이상 (연간 20% 는 사용자 결정 \"연간은 20% 그대로\")", () => {
+  it('선결제도 다 써도 6개월 60% · 연간 57% 이상 (연간 20% 는 사용자 결정 "연간은 20% 그대로")', () => {
     for (const p of SUB_PLANS) {
-      expect(planMargin(subMonthly(p.price, 0.1), itemCostWon(p)), `${p.id} 6개월`).toBeGreaterThanOrEqual(0.6);
-      expect(planMargin(subMonthly(p.price, 0.2), itemCostWon(p)), `${p.id} 연간`).toBeGreaterThanOrEqual(0.57);
+      expect(
+        planMargin(subMonthly(p.price, 0.1), itemCostWon(p)),
+        `${p.id} 6개월`,
+      ).toBeGreaterThanOrEqual(0.6);
+      expect(
+        planMargin(subMonthly(p.price, 0.2), itemCostWon(p)),
+        `${p.id} 연간`,
+      ).toBeGreaterThanOrEqual(0.57);
     }
   });
   it("스탠다드는 라이트 + 건당 고급보다 싸다 (13,900 + 11,900 = 25,800 > 23,900)", () => {

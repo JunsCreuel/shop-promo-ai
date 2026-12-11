@@ -16,8 +16,19 @@ export function storeLine(s: Pick<StoreInfo, "phone" | "address">): string {
 export function parseStores(text: string): StoreInfo[] {
   return text
     .split(/\r?\n/)
-    .map((line) => (line.includes("\t") ? line.split("\t") : line.includes("/") ? line.split("/") : line.split(",")).map((x) => x.trim()))
-    .map(([name = "", phone = "", ...rest]) => ({ name: clip(name, 30), phone: clip(phone, 20), address: clip(rest.filter(Boolean).join(" "), 60) }))
+    .map((line) =>
+      (line.includes("\t")
+        ? line.split("\t")
+        : line.includes("/")
+          ? line.split("/")
+          : line.split(",")
+      ).map((x) => x.trim()),
+    )
+    .map(([name = "", phone = "", ...rest]) => ({
+      name: clip(name, 30),
+      phone: clip(phone, 20),
+      address: clip(rest.filter(Boolean).join(" "), 60),
+    }))
     .filter((s) => s.name)
     .slice(0, STORES_MAX);
 }

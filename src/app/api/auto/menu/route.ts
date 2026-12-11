@@ -1,7 +1,12 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { requireApiUser } from "@/lib/auth/guards";
-import { chargeCredits, creditsForResponse, refundCredits, type Charge } from "@/lib/credits/credits";
+import {
+  chargeCredits,
+  creditsForResponse,
+  refundCredits,
+  type Charge,
+} from "@/lib/credits/credits";
 import { HttpError, handleRouteError, jsonError, readJson } from "@/lib/http";
 import { errorNote } from "@/lib/errorRef";
 import { clientIpFrom } from "@/lib/security/clientIp";
@@ -22,9 +27,22 @@ const bodySchema = z.object({
   kind: z.enum(["food", "cafe"]),
   shop: z.string().trim().min(1).max(30),
   title: s(20),
-  items: z.array(z.object({ cat: s(24), name: z.string().trim().min(1).max(24), desc: s(30), price: z.string().trim().min(1).max(14) })).min(1).max(MENU_MAX),
+  items: z
+    .array(
+      z.object({
+        cat: s(24),
+        name: z.string().trim().min(1).max(24),
+        desc: s(30),
+        price: z.string().trim().min(1).max(14),
+      }),
+    )
+    .min(1)
+    .max(MENU_MAX),
   signatures: z.array(z.string().trim().max(24)).max(SIGNATURE_MAX).default([]),
-  footer: z.array(z.object({ label: s(12), value: s(40) })).max(FOOTER_MAX).default([]),
+  footer: z
+    .array(z.object({ label: s(12), value: s(40) }))
+    .max(FOOTER_MAX)
+    .default([]),
 });
 
 const PER_IP_PER_DAY = 20;
@@ -38,28 +56,62 @@ export async function POST(request: Request) {
   const user = await requireApiUser().catch((e) => e as Error);
   try {
     if (user instanceof Error) throw user;
-    if (!MENU_OPEN && user.role !== "manager") throw new HttpError(403, "forbidden", "메뉴판은 준비 중이에요.");
+    if (!MENU_OPEN && user.role !== "manager")
+      throw new HttpError(403, "forbidden", "메뉴판은 준비 중이에요.");
     const body = await readJson(request, bodySchema);
-    if (!isImageConfigured()) return jsonError(503, "not_implemented", "사진 기능이 아직 연결되지 않았어요.");
+    if (!isImageConfigured())
+      return jsonError(503, "not_implemented", "사진 기능이 아직 연결되지 않았어요.");
     const ip = clientIpFrom(request.headers);
-    const [perIp, global] = await Promise.all([rateLimit(`menu:ip:${ip}`, PER_IP_PER_DAY, DAY), rateLimit("menu:global", GLOBAL_PER_DAY, DAY)]);
-    if (!perIp.ok || !global.ok) throw new HttpError(429, "quota_exceeded", "오늘 만들 수 있는 메뉴판 횟수를 다 썼어요. 내일 다시 해 주세요.");
+    const [perIp, global] = await Promise.all([
+      rateLimit(`menu:ip:${ip}`, PER_IP_PER_DAY, DAY),
+      rateLimit("menu:global", GLOBAL_PER_DAY, DAY),
+    ]);
+    if (!perIp.ok || !global.ok)
+      throw new HttpError(
+        429,
+        "quota_exceeded",
+        "오늘 만들 수 있는 메뉴판 횟수를 다 썼어요. 내일 다시 해 주세요.",
+      );
 
     charge = await chargeCredits(user, "menu");
     const styles = menuStyles(body.kind, body.signatures.some(Boolean));
-    const base = { kind: body.kind, shop: body.shop, title: body.title, items: body.items, signatures: body.signatures.filter(Boolean), footer: body.footer, aspect: "2:3" as const };
-    const outs = await Promise.all(styles.map((style) => menuRender({ ...base, style, signature: body.signatures.find(Boolean) }).catch(() => null)));
-    const images = outs.flatMap((o, i) => (o && o.checked && o.textOk ? [{ image: o.image, style: styles[i] }] : []));
+    const base = {
+      kind: body.kind,
+      shop: body.shop,
+      title: body.title,
+      items: body.items,
+      signatures: body.signatures.filter(Boolean),
+      footer: body.footer,
+      aspect: "2:3" as const,
+    };
+    const outs = await Promise.all(
+      styles.map((style) =>
+        menuRender({ ...base, style, signature: body.signatures.find(Boolean) }).catch(() => null),
+      ),
+    );
+    const images = outs.flatMap((o, i) =>
+      o && o.checked && o.textOk ? [{ image: o.image, style: styles[i] }] : [],
+    );
     if (!images.length) {
       await refundCredits(user, charge);
       charge = null;
-      throw new HttpError(422, "invalid_request", "메뉴 글자가 정확하게 그려지지 않았어요. 쓴 횟수는 돌려드렸어요. 다시 해 주세요.");
+      throw new HttpError(
+        422,
+        "invalid_request",
+        "메뉴 글자가 정확하게 그려지지 않았어요. 쓴 횟수는 돌려드렸어요. 다시 해 주세요.",
+      );
     }
     return NextResponse.json({ ok: true, images, ...creditsForResponse(charge) });
   } catch (err) {
     if (charge && !(user instanceof Error)) await refundCredits(user, charge);
     if (err instanceof HttpError) return handleRouteError(err);
     const code = String((err as { status?: unknown }).status ?? "api");
-    return handleRouteError(new HttpError(502, "internal_error", `메뉴판을 만들지 못했어요.${charge ? " 쓴 횟수는 돌려드렸어요." : ""}${errorNote("auto/menu", code)}`));
+    return handleRouteError(
+      new HttpError(
+        502,
+        "internal_error",
+        `메뉴판을 만들지 못했어요.${charge ? " 쓴 횟수는 돌려드렸어요." : ""}${errorNote("auto/menu", code)}`,
+      ),
+    );
   }
 }

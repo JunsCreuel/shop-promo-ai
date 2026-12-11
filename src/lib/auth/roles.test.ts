@@ -1,9 +1,18 @@
 import { describe, expect, it } from "vitest";
-import { canAccessShop, homePathFor, parseManagerEmails, roleForEmail, safeNextPath } from "./roles";
+import {
+  canAccessShop,
+  homePathFor,
+  parseManagerEmails,
+  roleForEmail,
+  safeNextPath,
+} from "./roles";
 
 describe("parseManagerEmails", () => {
   it("쉼표로 나누고 공백·대소문자를 정리한다", () => {
-    expect(parseManagerEmails(" Manager@Example.com, b@x.com ,, ")).toEqual(["manager@example.com", "b@x.com"]);
+    expect(parseManagerEmails(" Manager@Example.com, b@x.com ,, ")).toEqual([
+      "manager@example.com",
+      "b@x.com",
+    ]);
   });
   it("빈 값이면 빈 배열", () => {
     expect(parseManagerEmails("")).toEqual([]);
@@ -53,7 +62,9 @@ describe("safeNextPath", () => {
   });
 
   it("검색어·위치(#)는 그대로 둔다", () => {
-    expect(safeNextPath("/dashboard/content?tab=place#news")).toBe("/dashboard/content?tab=place#news");
+    expect(safeNextPath("/dashboard/content?tab=place#news")).toBe(
+      "/dashboard/content?tab=place#news",
+    );
   });
 
   it("탭·줄바꿈·역슬래시로 다른 사이트로 새는 주소는 거절한다 (브라우저는 이 글자들을 지우거나 / 로 읽음)", () => {

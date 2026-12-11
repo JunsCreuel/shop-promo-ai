@@ -19,7 +19,10 @@ export async function createVisit(input: NewVisitInput): Promise<Visit> {
 }
 
 /** 그 가게의 방문 기록, 최근 방문일 순. */
-export async function listVisitsByShop(shopId: string, options: { limit?: number } = {}): Promise<Visit[]> {
+export async function listVisitsByShop(
+  shopId: string,
+  options: { limit?: number } = {},
+): Promise<Visit[]> {
   const snap = await visitsCol()
     .where("shopId", "==", shopId)
     .orderBy("date", "desc")
@@ -27,4 +30,3 @@ export async function listVisitsByShop(shopId: string, options: { limit?: number
     .get();
   return snap.docs.map((d) => toVisit(d.id, d.data()));
 }
-

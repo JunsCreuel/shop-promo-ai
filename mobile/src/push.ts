@@ -6,7 +6,12 @@ import { api, DEMO } from "./api";
 
 /** 앱이 열려 있을 때도 알림 띠를 보여 준다 */
 Notifications.setNotificationHandler({
-  handleNotification: async () => ({ shouldShowBanner: true, shouldShowList: true, shouldPlaySound: true, shouldSetBadge: false }),
+  handleNotification: async () => ({
+    shouldShowBanner: true,
+    shouldShowList: true,
+    shouldPlaySound: true,
+    shouldSetBadge: false,
+  }),
 });
 
 /**
@@ -15,11 +20,16 @@ Notifications.setNotificationHandler({
  */
 export async function registerPush(token: string): Promise<void> {
   if (DEMO || Platform.OS === "web" || !Device.isDevice) return;
-  const projectId = (Constants.expoConfig?.extra as { eas?: { projectId?: string } } | undefined)?.eas?.projectId ?? Constants.easConfig?.projectId;
+  const projectId =
+    (Constants.expoConfig?.extra as { eas?: { projectId?: string } } | undefined)?.eas?.projectId ??
+    Constants.easConfig?.projectId;
   if (!projectId) return;
   try {
     if (Platform.OS === "android") {
-      await Notifications.setNotificationChannelAsync("default", { name: "PROMO 매니저", importance: Notifications.AndroidImportance.HIGH });
+      await Notifications.setNotificationChannelAsync("default", {
+        name: "PROMO 매니저",
+        importance: Notifications.AndroidImportance.HIGH,
+      });
     }
     let { status } = await Notifications.getPermissionsAsync();
     if (status !== "granted") status = (await Notifications.requestPermissionsAsync()).status;
@@ -34,8 +44,12 @@ export async function registerPush(token: string): Promise<void> {
 /** 알림이 오면 run(받음), 알림을 눌러 열면 run(눌러서 엶, 알림에 실린 값: plan = 홍보 달력 제안) */
 export function onPush(run: (opened: boolean, data: Record<string, unknown>) => void): () => void {
   if (Platform.OS === "web") return () => undefined;
-  const a = Notifications.addNotificationReceivedListener((n) => run(false, (n.request.content.data ?? {}) as Record<string, unknown>));
-  const b = Notifications.addNotificationResponseReceivedListener((r) => run(true, (r.notification.request.content.data ?? {}) as Record<string, unknown>));
+  const a = Notifications.addNotificationReceivedListener((n) =>
+    run(false, (n.request.content.data ?? {}) as Record<string, unknown>),
+  );
+  const b = Notifications.addNotificationResponseReceivedListener((r) =>
+    run(true, (r.notification.request.content.data ?? {}) as Record<string, unknown>),
+  );
   return () => {
     a.remove();
     b.remove();

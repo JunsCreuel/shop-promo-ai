@@ -9,25 +9,53 @@ import { changeLines, proofImage, type AppProof } from "@/lib/clients/proofs";
 const PROOF_STATE = { sent: "확인 대기", approved: "확정", revise: "수정 요청함" } as const;
 
 /** 시안 카드 (대화 · 받은 홍보물 탭이 같이 씀) */
-function ProofCard({ p, busy, onOk, onFix }: { p: AppProof; busy: boolean; onOk: () => void; onFix: () => void }) {
+function ProofCard({
+  p,
+  busy,
+  onOk,
+  onFix,
+}: {
+  p: AppProof;
+  busy: boolean;
+  onOk: () => void;
+  onFix: () => void;
+}) {
   return (
     <div className="w-full overflow-hidden rounded-card border border-line-soft bg-white">
       {/* eslint-disable-next-line @next/next/no-img-element */}
-      <img src={proofImage(p.id)} alt={p.title} className="w-full bg-subtle object-contain" loading="lazy" />
+      <img
+        src={proofImage(p.id)}
+        alt={p.title}
+        className="w-full bg-subtle object-contain"
+        loading="lazy"
+      />
       <div className="space-y-2 p-3">
         <p className="text-sm text-muted">{PROOF_STATE[p.status]}</p>
         <p className="text-base font-bold">{p.title}</p>
         {p.status === "revise" && p.note && <p className="text-sm text-body">{p.note}</p>}
         {p.status === "approved" ? (
-          <a href={proofImage(p.id, true)} className="press flex h-10 items-center justify-center rounded-btn bg-brand-700 text-sm font-bold text-white">
+          <a
+            href={proofImage(p.id, true)}
+            className="press flex h-10 items-center justify-center rounded-btn bg-brand-700 text-sm font-bold text-white"
+          >
             다운로드
           </a>
         ) : p.status === "sent" ? (
           <div className="flex gap-2">
-            <button type="button" disabled={busy} onClick={onOk} className="press h-10 flex-1 rounded-btn bg-brand-700 text-sm font-bold text-white">
+            <button
+              type="button"
+              disabled={busy}
+              onClick={onOk}
+              className="press h-10 flex-1 rounded-btn bg-brand-700 text-sm font-bold text-white"
+            >
               좋아요
             </button>
-            <button type="button" disabled={busy} onClick={onFix} className="press h-10 flex-1 rounded-btn border border-line text-sm font-semibold">
+            <button
+              type="button"
+              disabled={busy}
+              onClick={onFix}
+              className="press h-10 flex-1 rounded-btn border border-line text-sm font-semibold"
+            >
               고쳐 주세요
             </button>
           </div>
@@ -48,7 +76,17 @@ const TABS: Array<[Tab, string]> = [
 export type OwnerShop = { name: string; lines: Array<[string, string]> };
 
 /** 사장님 앱: PROMO 매니저와의 대화 · 홍보 달력 · 받은 홍보물 · 가게 정보 (휴대폰 화면 기준) */
-export function OwnerApp({ shop, initial, initialPlan, initialProofs }: { shop: OwnerShop; initial: AppMessage[]; initialPlan: Plan | null; initialProofs: AppProof[] }) {
+export function OwnerApp({
+  shop,
+  initial,
+  initialPlan,
+  initialProofs,
+}: {
+  shop: OwnerShop;
+  initial: AppMessage[];
+  initialPlan: Plan | null;
+  initialProofs: AppProof[];
+}) {
   const router = useRouter();
   const [proofs, setProofs] = useState(initialProofs);
   const [about, setAbout] = useState<AppProof | null>(null);
@@ -69,7 +107,11 @@ export function OwnerApp({ shop, initial, initialPlan, initialProofs }: { shop: 
   }, [messages, sending, tab]);
 
   async function call<T>(method: "POST" | "PATCH", body: object): Promise<T | null> {
-    const res = await fetch("/api/app/plan", { method, headers: { "content-type": "application/json" }, body: JSON.stringify(body) }).catch(() => null);
+    const res = await fetch("/api/app/plan", {
+      method,
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify(body),
+    }).catch(() => null);
     const data = (await res?.json().catch(() => null)) as (T & { message?: string }) | null;
     if (!res?.ok) {
       setPlanError(data?.message ?? "다시 시도해 주세요.");
@@ -87,21 +129,35 @@ export function OwnerApp({ shop, initial, initialPlan, initialProofs }: { shop: 
   async function mark(item: PlanItem, status: PlanStatus) {
     setPlanBusy(item.id);
     setPlanError("");
-    const data = await call<{ item: PlanItem; messages: AppMessage[] }>("PATCH", { id: item.id, status });
+    const data = await call<{ item: PlanItem; messages: AppMessage[] }>("PATCH", {
+      id: item.id,
+      status,
+    });
     if (data?.item) {
-      setPlan((p) => (p ? { ...p, items: p.items.map((x) => (x.id === item.id ? data.item : x)) } : p));
+      setPlan((p) =>
+        p ? { ...p, items: p.items.map((x) => (x.id === item.id ? data.item : x)) } : p,
+      );
       if (data.messages.length) setMessages((m) => [...m, ...data.messages]);
     }
     setPlanBusy(null);
   }
 
-  const mergeProofs = (rows: AppProof[]) => setProofs((ps) => ps.map((p) => rows.find((r) => r.id === p.id) ?? p));
+  const mergeProofs = (rows: AppProof[]) =>
+    setProofs((ps) => ps.map((p) => rows.find((r) => r.id === p.id) ?? p));
 
   async function approve(p: AppProof) {
     setBusyId(p.id);
     setError("");
-    const res = await fetch("/api/app/proofs", { method: "PATCH", headers: { "content-type": "application/json" }, body: JSON.stringify({ id: p.id }) }).catch(() => null);
-    const data = (await res?.json().catch(() => null)) as { proof?: AppProof; messages?: AppMessage[]; message?: string } | null;
+    const res = await fetch("/api/app/proofs", {
+      method: "PATCH",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ id: p.id }),
+    }).catch(() => null);
+    const data = (await res?.json().catch(() => null)) as {
+      proof?: AppProof;
+      messages?: AppMessage[];
+      message?: string;
+    } | null;
     if (data?.proof) {
       mergeProofs([data.proof]);
       setMessages((m) => [...m, ...(data.messages ?? [])]);
@@ -115,7 +171,11 @@ export function OwnerApp({ shop, initial, initialPlan, initialProofs }: { shop: 
   }
   async function answerChange(m: AppMessage, ok: boolean) {
     setBusyId(m.id);
-    const res = await fetch("/api/app/shop", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ message: m.id, ok }) }).catch(() => null);
+    const res = await fetch("/api/app/shop", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ message: m.id, ok }),
+    }).catch(() => null);
     const data = (await res?.json().catch(() => null)) as { message?: AppMessage } | null;
     if (data?.message) {
       setMessages((rows) => rows.map((x) => (x.id === m.id ? data.message! : x)));
@@ -130,13 +190,29 @@ export function OwnerApp({ shop, initial, initialPlan, initialProofs }: { shop: 
     if (!text || sending) return;
     setSending(true);
     setError("");
-    const temp: AppMessage = { id: `temp-${Date.now()}`, who: "owner", text, at: new Date().toISOString(), ask: false };
+    const temp: AppMessage = {
+      id: `temp-${Date.now()}`,
+      who: "owner",
+      text,
+      at: new Date().toISOString(),
+      ask: false,
+    };
     setMessages((m) => [...m, temp]);
     setDraft("");
     try {
-      const res = await fetch("/api/app/chat", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ text, ...(about ? { proof: about.id } : {}) }) });
-      const data = (await res.json().catch(() => null)) as { ok?: boolean; messages?: AppMessage[]; proofs?: AppProof[]; message?: string } | null;
-      if (!res.ok || !data?.messages) throw new Error(data?.message ?? "보내지 못했어요. 다시 시도해 주세요.");
+      const res = await fetch("/api/app/chat", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ text, ...(about ? { proof: about.id } : {}) }),
+      });
+      const data = (await res.json().catch(() => null)) as {
+        ok?: boolean;
+        messages?: AppMessage[];
+        proofs?: AppProof[];
+        message?: string;
+      } | null;
+      if (!res.ok || !data?.messages)
+        throw new Error(data?.message ?? "보내지 못했어요. 다시 시도해 주세요.");
       setMessages((m) => [...m.filter((x) => x.id !== temp.id), ...data.messages!]);
       if (data.proofs?.length) mergeProofs(data.proofs);
       setAbout(null);
@@ -159,16 +235,33 @@ export function OwnerApp({ shop, initial, initialPlan, initialProofs }: { shop: 
         {tab === "talk" && (
           <ul className="space-y-3">
             {messages.map((m) => (
-              <li key={m.id} className={`flex ${m.who === "owner" ? "justify-end" : "justify-start"}`}>
+              <li
+                key={m.id}
+                className={`flex ${m.who === "owner" ? "justify-end" : "justify-start"}`}
+              >
                 <div className={`max-w-[82%] space-y-2 ${m.who === "owner" ? "items-end" : ""}`}>
-                  <div className={`whitespace-pre-line rounded-card px-4 py-3 text-base ${m.who === "owner" ? "bg-brand-50 text-ink" : "bg-subtle text-ink"}`}>
-                    {m.who !== "owner" && <p className="mb-1 text-xs font-semibold text-muted">{m.who === "staff" ? "PROMO 담당자" : APP_NAME}</p>}
+                  <div
+                    className={`whitespace-pre-line rounded-card px-4 py-3 text-base ${m.who === "owner" ? "bg-brand-50 text-ink" : "bg-subtle text-ink"}`}
+                  >
+                    {m.who !== "owner" && (
+                      <p className="mb-1 text-xs font-semibold text-muted">
+                        {m.who === "staff" ? "PROMO 담당자" : APP_NAME}
+                      </p>
+                    )}
                     {m.text}
                   </div>
                   {m.who !== "owner" &&
                     proofs
                       .filter((p) => p.id === m.proof)
-                      .map((p) => <ProofCard key={p.id} p={p} busy={busyId === p.id} onOk={() => approve(p)} onFix={() => fix(p)} />)}
+                      .map((p) => (
+                        <ProofCard
+                          key={p.id}
+                          p={p}
+                          busy={busyId === p.id}
+                          onOk={() => approve(p)}
+                          onFix={() => fix(p)}
+                        />
+                      ))}
                   {m.change && (
                     <div className="rounded-card border border-line-soft bg-white p-3">
                       <ul className="space-y-1 text-base font-semibold">
@@ -178,15 +271,27 @@ export function OwnerApp({ shop, initial, initialPlan, initialProofs }: { shop: 
                       </ul>
                       {m.changeState === "pending" ? (
                         <div className="mt-3 flex gap-2">
-                          <button type="button" disabled={busyId === m.id} onClick={() => answerChange(m, true)} className="press h-10 flex-1 rounded-btn bg-brand-700 text-sm font-bold text-white">
+                          <button
+                            type="button"
+                            disabled={busyId === m.id}
+                            onClick={() => answerChange(m, true)}
+                            className="press h-10 flex-1 rounded-btn bg-brand-700 text-sm font-bold text-white"
+                          >
                             바꾸기
                           </button>
-                          <button type="button" disabled={busyId === m.id} onClick={() => answerChange(m, false)} className="press h-10 flex-1 rounded-btn border border-line text-sm font-semibold">
+                          <button
+                            type="button"
+                            disabled={busyId === m.id}
+                            onClick={() => answerChange(m, false)}
+                            className="press h-10 flex-1 rounded-btn border border-line text-sm font-semibold"
+                          >
                             그대로 두기
                           </button>
                         </div>
                       ) : (
-                        <p className="mt-2 text-sm text-muted">{m.changeState === "done" ? "가게 정보를 바꿨어요." : "그대로 뒀어요."}</p>
+                        <p className="mt-2 text-sm text-muted">
+                          {m.changeState === "done" ? "가게 정보를 바꿨어요." : "그대로 뒀어요."}
+                        </p>
                       )}
                     </div>
                   )}
@@ -205,13 +310,21 @@ export function OwnerApp({ shop, initial, initialPlan, initialProofs }: { shop: 
           <div className="space-y-3">
             <h2 className="text-lg font-bold">이번 달 홍보</h2>
             {!plan?.items.length ? (
-              <button type="button" onClick={askPlan} disabled={planBusy === "make"} className="press h-12 w-full rounded-btn bg-brand-700 text-base font-bold text-white disabled:bg-brand-300">
+              <button
+                type="button"
+                onClick={askPlan}
+                disabled={planBusy === "make"}
+                className="press h-12 w-full rounded-btn bg-brand-700 text-base font-bold text-white disabled:bg-brand-300"
+              >
                 {planBusy === "make" ? "PROMO 매니저가 정리하는 중…" : "이번 달 홍보 제안 받기"}
               </button>
             ) : (
               <ul className="space-y-3">
                 {plan.items.map((it) => (
-                  <li key={it.id} className={`rounded-card border border-line-soft p-4 ${it.status === "skipped" ? "opacity-50" : ""}`}>
+                  <li
+                    key={it.id}
+                    className={`rounded-card border border-line-soft p-4 ${it.status === "skipped" ? "opacity-50" : ""}`}
+                  >
                     <p className="text-sm text-muted">
                       {it.when} · {it.kind}
                     </p>
@@ -221,15 +334,30 @@ export function OwnerApp({ shop, initial, initialPlan, initialProofs }: { shop: 
                       {it.status === "approved" ? (
                         <span className="text-sm font-bold text-brand-700">진행 요청함</span>
                       ) : it.status === "skipped" ? (
-                        <button type="button" disabled={planBusy === it.id} onClick={() => mark(it, "suggested")} className="text-sm font-semibold text-body underline">
+                        <button
+                          type="button"
+                          disabled={planBusy === it.id}
+                          onClick={() => mark(it, "suggested")}
+                          className="text-sm font-semibold text-body underline"
+                        >
                           다시 보기
                         </button>
                       ) : (
                         <>
-                          <button type="button" disabled={planBusy === it.id} onClick={() => mark(it, "approved")} className="press h-10 rounded-btn bg-brand-700 px-4 text-sm font-bold text-white">
+                          <button
+                            type="button"
+                            disabled={planBusy === it.id}
+                            onClick={() => mark(it, "approved")}
+                            className="press h-10 rounded-btn bg-brand-700 px-4 text-sm font-bold text-white"
+                          >
                             좋아요
                           </button>
-                          <button type="button" disabled={planBusy === it.id} onClick={() => mark(it, "skipped")} className="press h-10 rounded-btn border border-line px-4 text-sm font-semibold">
+                          <button
+                            type="button"
+                            disabled={planBusy === it.id}
+                            onClick={() => mark(it, "skipped")}
+                            className="press h-10 rounded-btn border border-line px-4 text-sm font-semibold"
+                          >
                             다음에
                           </button>
                         </>
@@ -251,7 +379,12 @@ export function OwnerApp({ shop, initial, initialPlan, initialProofs }: { shop: 
             <ul className="space-y-4">
               {proofs.map((p) => (
                 <li key={p.id}>
-                  <ProofCard p={p} busy={busyId === p.id} onOk={() => approve(p)} onFix={() => fix(p)} />
+                  <ProofCard
+                    p={p}
+                    busy={busyId === p.id}
+                    onOk={() => approve(p)}
+                    onFix={() => fix(p)}
+                  />
                 </li>
               ))}
             </ul>
@@ -279,8 +412,14 @@ export function OwnerApp({ shop, initial, initialPlan, initialProofs }: { shop: 
           )}
           {about && (
             <div className="flex items-center gap-2 px-1 pb-2 text-sm">
-              <span className="min-w-0 flex-1 truncate text-body">{about.title} 시안을 어떻게 고칠까요?</span>
-              <button type="button" onClick={() => setAbout(null)} className="font-semibold text-muted underline">
+              <span className="min-w-0 flex-1 truncate text-body">
+                {about.title} 시안을 어떻게 고칠까요?
+              </span>
+              <button
+                type="button"
+                onClick={() => setAbout(null)}
+                className="font-semibold text-muted underline"
+              >
                 취소
               </button>
             </div>
@@ -299,7 +438,11 @@ export function OwnerApp({ shop, initial, initialPlan, initialProofs }: { shop: 
               aria-label="메시지"
               className="max-h-32 min-h-11 flex-1 resize-none rounded-btn border border-line px-3 py-2.5 text-base"
             />
-            <button type="submit" disabled={!draft.trim() || sending} className="press h-11 shrink-0 rounded-btn bg-brand-700 px-4 text-base font-bold text-white disabled:bg-brand-300">
+            <button
+              type="submit"
+              disabled={!draft.trim() || sending}
+              className="press h-11 shrink-0 rounded-btn bg-brand-700 px-4 text-base font-bold text-white disabled:bg-brand-300"
+            >
               보내기
             </button>
           </div>
@@ -308,7 +451,13 @@ export function OwnerApp({ shop, initial, initialPlan, initialProofs }: { shop: 
 
       <nav className="grid grid-cols-4 border-t border-line-soft">
         {TABS.map(([id, label]) => (
-          <button key={id} type="button" onClick={() => setTab(id)} aria-current={tab === id ? "page" : undefined} className={`h-14 text-sm font-semibold ${tab === id ? "text-brand-700" : "text-muted"}`}>
+          <button
+            key={id}
+            type="button"
+            onClick={() => setTab(id)}
+            aria-current={tab === id ? "page" : undefined}
+            className={`h-14 text-sm font-semibold ${tab === id ? "text-brand-700" : "text-muted"}`}
+          >
             {label}
           </button>
         ))}

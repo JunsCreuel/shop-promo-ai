@@ -10,9 +10,29 @@ import { PLAN_CARDS, fmtCredits, planCard, type CreditPlan } from "@/lib/credits
  * 확인 창이 막히는 브라우저에서는 confirm 이 바로 false 라 아무 일 없이 원래 등급으로 돌아갔음).
  */
 
-type Row = { no: number; uid: string; email: string; name: string; role: string; createdAt: string; plan: CreditPlan; balance: number; shopName: string; industry: string; planAt: string; planBy: string };
+type Row = {
+  no: number;
+  uid: string;
+  email: string;
+  name: string;
+  role: string;
+  createdAt: string;
+  plan: CreditPlan;
+  balance: number;
+  shopName: string;
+  industry: string;
+  planAt: string;
+  planBy: string;
+};
 
-const date = (iso: string) => (iso ? new Date(iso).toLocaleDateString("ko-KR", { year: "2-digit", month: "2-digit", day: "2-digit" }) : "—");
+const date = (iso: string) =>
+  iso
+    ? new Date(iso).toLocaleDateString("ko-KR", {
+        year: "2-digit",
+        month: "2-digit",
+        day: "2-digit",
+      })
+    : "—";
 
 export function MembersTable({ rows: initial }: { rows: Row[] }) {
   const [rows, setRows] = useState(initial);
@@ -28,12 +48,25 @@ export function MembersTable({ rows: initial }: { rows: Row[] }) {
     const t = q.trim().toLowerCase();
     return rows
       .filter((r) => planFilter === "all" || (r.role !== "manager" && r.plan === planFilter))
-      .filter((r) => !t || [r.email, r.name, r.shopName, String(r.no)].some((v) => v.toLowerCase().includes(t)))
+      .filter(
+        (r) =>
+          !t ||
+          [r.email, r.name, r.shopName, String(r.no)].some((v) => v.toLowerCase().includes(t)),
+      )
       .slice()
       .reverse();
   }, [rows, q, planFilter]);
 
-  const counts = useMemo(() => Object.fromEntries(PLAN_CARDS.map((p) => [p.id, rows.filter((r) => r.role !== "manager" && r.plan === p.id).length])), [rows]);
+  const counts = useMemo(
+    () =>
+      Object.fromEntries(
+        PLAN_CARDS.map((p) => [
+          p.id,
+          rows.filter((r) => r.role !== "manager" && r.plan === p.id).length,
+        ]),
+      ),
+    [rows],
+  );
 
   async function grant(r: Row, plan: CreditPlan) {
     if (plan === r.plan) return setPending(null);
@@ -41,10 +74,31 @@ export function MembersTable({ rows: initial }: { rows: Row[] }) {
     setMsg(null);
     setDone(null);
     try {
-      const res = await fetch(`/api/admin/members/${encodeURIComponent(r.uid)}`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ plan }) });
-      const data = (await res.json().catch(() => null)) as { ok?: boolean; plan?: CreditPlan; balance?: number; message?: string } | null;
+      const res = await fetch(`/api/admin/members/${encodeURIComponent(r.uid)}`, {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ plan }),
+      });
+      const data = (await res.json().catch(() => null)) as {
+        ok?: boolean;
+        plan?: CreditPlan;
+        balance?: number;
+        message?: string;
+      } | null;
       if (!res.ok || !data?.ok) return setMsg(data?.message ?? "바꾸지 못했어요.");
-      setRows((xs) => xs.map((x) => (x.uid === r.uid ? { ...x, plan: data.plan ?? plan, balance: data.balance ?? x.balance, planAt: new Date().toISOString(), planBy: "나" } : x)));
+      setRows((xs) =>
+        xs.map((x) =>
+          x.uid === r.uid
+            ? {
+                ...x,
+                plan: data.plan ?? plan,
+                balance: data.balance ?? x.balance,
+                planAt: new Date().toISOString(),
+                planBy: "나",
+              }
+            : x,
+        ),
+      );
       setPending(null);
       setDone(r.uid);
     } catch {
@@ -65,11 +119,19 @@ export function MembersTable({ rows: initial }: { rows: Row[] }) {
           className="h-11 w-full max-w-xs rounded-btn border border-line bg-white px-4 text-sm outline-none focus:border-2 focus:border-ink"
         />
         <div className="flex flex-wrap gap-1.5" role="group" aria-label="등급으로 거르기">
-          {([["all", `전체 ${rows.length}`]] as [CreditPlan | "all", string][]).concat(PLAN_CARDS.map((p) => [p.id, `${p.name} ${counts[p.id] ?? 0}`])).map(([id, label]) => (
-            <button key={id} type="button" onClick={() => setPlanFilter(id)} aria-pressed={planFilter === id} className={`press h-9 rounded-full border px-3 text-sm ${planFilter === id ? "border-ink bg-ink text-white" : "border-line bg-white text-body"}`}>
-              {label}
-            </button>
-          ))}
+          {([["all", `전체 ${rows.length}`]] as [CreditPlan | "all", string][])
+            .concat(PLAN_CARDS.map((p) => [p.id, `${p.name} ${counts[p.id] ?? 0}`]))
+            .map(([id, label]) => (
+              <button
+                key={id}
+                type="button"
+                onClick={() => setPlanFilter(id)}
+                aria-pressed={planFilter === id}
+                className={`press h-9 rounded-full border px-3 text-sm ${planFilter === id ? "border-ink bg-ink text-white" : "border-line bg-white text-body"}`}
+              >
+                {label}
+              </button>
+            ))}
         </div>
       </div>
       {msg && (
@@ -103,7 +165,9 @@ export function MembersTable({ rows: initial }: { rows: Row[] }) {
                 <td className="px-3 py-2.5 tabular-nums text-body">{date(r.createdAt)}</td>
                 <td className="px-3 py-2.5">
                   {r.role === "manager" ? (
-                    <span className="rounded-full bg-brand-100 px-2.5 py-1 text-xs font-medium text-brand-800">관리자</span>
+                    <span className="rounded-full bg-brand-100 px-2.5 py-1 text-xs font-medium text-brand-800">
+                      관리자
+                    </span>
                   ) : (
                     <div>
                       <select
@@ -125,11 +189,23 @@ export function MembersTable({ rows: initial }: { rows: Row[] }) {
                       </select>
                       {pending?.uid === r.uid ? (
                         <div className="mt-1.5 flex flex-wrap items-center gap-1.5">
-                          <span className="text-xs text-body">크레딧 {fmtCredits(planCard(pending.plan).credits)}까지 채움</span>
-                          <button type="button" disabled={busy === r.uid} onClick={() => void grant(r, pending.plan)} className="press h-8 rounded-btn bg-ink px-3 text-xs font-semibold text-white disabled:opacity-50">
+                          <span className="text-xs text-body">
+                            크레딧 {fmtCredits(planCard(pending.plan).credits)}까지 채움
+                          </span>
+                          <button
+                            type="button"
+                            disabled={busy === r.uid}
+                            onClick={() => void grant(r, pending.plan)}
+                            className="press h-8 rounded-btn bg-ink px-3 text-xs font-semibold text-white disabled:opacity-50"
+                          >
                             {busy === r.uid ? "바꾸는 중…" : "바꾸기"}
                           </button>
-                          <button type="button" disabled={busy === r.uid} onClick={() => setPending(null)} className="press h-8 rounded-btn border border-line bg-white px-3 text-xs text-body">
+                          <button
+                            type="button"
+                            disabled={busy === r.uid}
+                            onClick={() => setPending(null)}
+                            className="press h-8 rounded-btn border border-line bg-white px-3 text-xs text-body"
+                          >
                             취소
                           </button>
                         </div>
@@ -144,7 +220,9 @@ export function MembersTable({ rows: initial }: { rows: Row[] }) {
                     </div>
                   )}
                 </td>
-                <td className="px-3 py-2.5 text-right tabular-nums text-ink">{r.role === "manager" ? "제한 없음" : fmtCredits(r.balance)}</td>
+                <td className="px-3 py-2.5 text-right tabular-nums text-ink">
+                  {r.role === "manager" ? "제한 없음" : fmtCredits(r.balance)}
+                </td>
               </tr>
             ))}
             {!shown.length && (

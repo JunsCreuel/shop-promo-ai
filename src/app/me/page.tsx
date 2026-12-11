@@ -27,7 +27,12 @@ export const metadata: Metadata = { title: "마이페이지" };
 export default async function MePage() {
   const user = await getSessionUser();
   if (!user) redirect("/login?next=/me");
-  const [credits, ob, profile, taste] = await Promise.all([getCreditStatus(user).catch(() => null), getOnboarding(user.uid).catch(() => null), getProfile(user.uid).catch(() => EMPTY_PROFILE), getTaste(user).catch(() => EMPTY_TASTE)]);
+  const [credits, ob, profile, taste] = await Promise.all([
+    getCreditStatus(user).catch(() => null),
+    getOnboarding(user.uid).catch(() => null),
+    getProfile(user.uid).catch(() => EMPTY_PROFILE),
+    getTaste(user).catch(() => EMPTY_TASTE),
+  ]);
   const industry = INDUSTRIES.find((i) => i.id === ob?.industry)?.label ?? "";
 
   return (
@@ -51,15 +56,38 @@ export default async function MePage() {
           <Section
             title="요금제"
             action={
-              <Link href="/pricing" className="press inline-flex h-10 items-center rounded-btn border border-line px-4 text-sm font-semibold text-ink hover:bg-subtle">
+              <Link
+                href="/pricing"
+                className="press inline-flex h-10 items-center rounded-btn border border-line px-4 text-sm font-semibold text-ink hover:bg-subtle"
+              >
                 요금제 보기
               </Link>
             }
           >
             {/* 결제를 열 때까지 관리자가 준 등급 이름(스타터·프로)은 관리자 화면에만 (2026-11-25 팀장 결정 L3, 요금제팀 P-003 12-7) */}
-            <Row label="이용 중인 요금제" value={!credits ? "—" : credits.unlimited ? "관리자" : credits.plan === "free" ? "무료 체험" : "유료 이용 중"} />
+            <Row
+              label="이용 중인 요금제"
+              value={
+                !credits
+                  ? "—"
+                  : credits.unlimited
+                    ? "관리자"
+                    : credits.plan === "free"
+                      ? "무료 체험"
+                      : "유료 이용 중"
+              }
+            />
             {/* 남은 양 = 이용 횟수 (2026-11-25 팀장 결정, usage.ts) */}
-            <Row label="잔여 이용 횟수" value={credits ? (credits.unlimited ? "제한 없음" : (remainLabel(accountOf(credits), credits.balance, credits.trial) ?? "—")) : "—"} />
+            <Row
+              label="잔여 이용 횟수"
+              value={
+                credits
+                  ? credits.unlimited
+                    ? "제한 없음"
+                    : (remainLabel(accountOf(credits), credits.balance, credits.trial) ?? "—")
+                  : "—"
+              }
+            />
           </Section>
 
           {/* 가게 정보 (2026-11-22 결정 15): 저장하면 만들기·쿠폰·사진 포스터에 미리 채워짐. 가입 질문 답은 미리 채우지 않음 */}
@@ -85,7 +113,15 @@ export default async function MePage() {
   );
 }
 
-function Section({ title, action, children }: { title: string; action?: ReactNode; children: ReactNode }) {
+function Section({
+  title,
+  action,
+  children,
+}: {
+  title: string;
+  action?: ReactNode;
+  children: ReactNode;
+}) {
   return (
     <section className="rounded-card border border-line-soft px-5 py-4">
       <div className="flex items-center justify-between gap-3 pb-2">
@@ -108,9 +144,23 @@ function Row({ label, value }: { label: string; value: string }) {
 
 function Shortcut({ href, label }: { href: string; label: string }) {
   return (
-    <Link href={href} className="flex items-center justify-between py-3 text-sm text-ink hover:text-brand-700">
+    <Link
+      href={href}
+      className="flex items-center justify-between py-3 text-sm text-ink hover:text-brand-700"
+    >
       {label}
-      <svg width="16" height="16" viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" className="text-faint" aria-hidden>
+      <svg
+        width="16"
+        height="16"
+        viewBox="0 0 20 20"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="1.8"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        className="text-faint"
+        aria-hidden
+      >
         <path d="M8 5l5 5-5 5" />
       </svg>
     </Link>

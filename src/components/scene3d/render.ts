@@ -1,6 +1,14 @@
 import type * as THREE_NS from "three";
 import type { Font as OtFont } from "opentype.js";
-import { SCENE_UNIT, type Box, type Mat, type PropItem, type SceneFont, type SceneSpec, type TextItem } from "./spec";
+import {
+  SCENE_UNIT,
+  type Box,
+  type Mat,
+  type PropItem,
+  type SceneFont,
+  type SceneSpec,
+  type TextItem,
+} from "./spec";
 
 /**
  * 3D 장면 그리기 (손님 브라우저, WebGL). spec.ts 가 정한 장면을 투명 바탕 PNG 한 장으로 만든다.
@@ -10,15 +18,35 @@ import { SCENE_UNIT, type Box, type Mat, type PropItem, type SceneFont, type Sce
  */
 
 type T = typeof THREE_NS;
-type Lib = { THREE: T; RoomEnvironment: new () => THREE_NS.Scene; RoundedBox: new (w: number, h: number, d: number, seg?: number, r?: number) => THREE_NS.BufferGeometry; parse: (buf: ArrayBuffer) => OtFont };
+type Lib = {
+  THREE: T;
+  RoomEnvironment: new () => THREE_NS.Scene;
+  RoundedBox: new (
+    w: number,
+    h: number,
+    d: number,
+    seg?: number,
+    r?: number,
+  ) => THREE_NS.BufferGeometry;
+  parse: (buf: ArrayBuffer) => OtFont;
+};
 
 let lib: Promise<Lib> | null = null;
 function load(): Promise<Lib> {
-  lib ??= Promise.all([import("three"), import("three/examples/jsm/environments/RoomEnvironment.js"), import("three/examples/jsm/geometries/RoundedBoxGeometry.js"), import("opentype.js")]).then(([THREE, env, box, ot]) => ({
+  lib ??= Promise.all([
+    import("three"),
+    import("three/examples/jsm/environments/RoomEnvironment.js"),
+    import("three/examples/jsm/geometries/RoundedBoxGeometry.js"),
+    import("opentype.js"),
+  ]).then(([THREE, env, box, ot]) => ({
     THREE,
     RoomEnvironment: env.RoomEnvironment as unknown as Lib["RoomEnvironment"],
     RoundedBox: box.RoundedBoxGeometry as unknown as Lib["RoundedBox"],
-    parse: (buf) => (ot.parse ?? (ot as unknown as { default: { parse: (b: ArrayBuffer) => OtFont } }).default.parse)(buf),
+    parse: (buf) =>
+      (
+        ot.parse ??
+        (ot as unknown as { default: { parse: (b: ArrayBuffer) => OtFont } }).default.parse
+      )(buf),
   }));
   return lib;
 }
@@ -28,7 +56,11 @@ const fontCache = new Map<SceneFont, Promise<OtFont[]>>();
 function loadFont(L: Lib, key: SceneFont): Promise<OtFont[]> {
   let p = fontCache.get(key);
   if (!p) {
-    p = Promise.all(["ko", "la"].map(async (part) => L.parse(await (await fetch(`/fonts3d/${key}-${part}.woff`)).arrayBuffer())));
+    p = Promise.all(
+      ["ko", "la"].map(async (part) =>
+        L.parse(await (await fetch(`/fonts3d/${key}-${part}.woff`)).arrayBuffer()),
+      ),
+    );
     p.catch(() => fontCache.delete(key));
     fontCache.set(key, p);
   }
@@ -52,11 +84,27 @@ function renderer(L: Lib) {
 }
 
 function material(THREE: T, color: string, kind: Mat): THREE_NS.Material {
-  if (kind === "gloss") return new THREE.MeshPhysicalMaterial({ color, roughness: 0.2, clearcoat: 1, clearcoatRoughness: 0.12 });
-  if (kind === "metal") return new THREE.MeshStandardMaterial({ color, roughness: 0.24, metalness: 1 });
-  if (kind === "satin") return new THREE.MeshPhysicalMaterial({ color, roughness: 0.42, sheen: 0.6, sheenRoughness: 0.5, clearcoat: 0.25, clearcoatRoughness: 0.5 });
+  if (kind === "gloss")
+    return new THREE.MeshPhysicalMaterial({
+      color,
+      roughness: 0.2,
+      clearcoat: 1,
+      clearcoatRoughness: 0.12,
+    });
+  if (kind === "metal")
+    return new THREE.MeshStandardMaterial({ color, roughness: 0.24, metalness: 1 });
+  if (kind === "satin")
+    return new THREE.MeshPhysicalMaterial({
+      color,
+      roughness: 0.42,
+      sheen: 0.6,
+      sheenRoughness: 0.5,
+      clearcoat: 0.25,
+      clearcoatRoughness: 0.5,
+    });
   // 짙은 글자: 주변 빛이 비쳐 회색으로 뜨지 않게
-  if (kind === "ink") return new THREE.MeshStandardMaterial({ color, roughness: 1, envMapIntensity: 0.1 });
+  if (kind === "ink")
+    return new THREE.MeshStandardMaterial({ color, roughness: 1, envMapIntensity: 0.1 });
   return new THREE.MeshStandardMaterial({ color, roughness: 0.62 });
 }
 
@@ -85,9 +133,18 @@ function text3d(L: Lib, fonts: OtFont[], o: TextItem): THREE_NS.Object3D {
         if (c.type === "M") sp.moveTo(c.x * k, c.y * k);
         else if (c.type === "L") sp.lineTo(c.x * k, c.y * k);
         else if (c.type === "Q") sp.quadraticCurveTo(c.x1 * k, c.y1 * k, c.x * k, c.y * k);
-        else if (c.type === "C") sp.bezierCurveTo(c.x1 * k, c.y1 * k, c.x2 * k, c.y2 * k, c.x * k, c.y * k);
+        else if (c.type === "C")
+          sp.bezierCurveTo(c.x1 * k, c.y1 * k, c.x2 * k, c.y2 * k, c.x * k, c.y * k);
       }
-      const geo = new THREE.ExtrudeGeometry(sp.toShapes(), { depth: o.depth, curveSegments: 10, bevelEnabled: true, bevelThickness: bevel, bevelSize: bevel, bevelOffset: -bevel - thin, bevelSegments: 4 });
+      const geo = new THREE.ExtrudeGeometry(sp.toShapes(), {
+        depth: o.depth,
+        curveSegments: 10,
+        bevelEnabled: true,
+        bevelThickness: bevel,
+        bevelSize: bevel,
+        bevelOffset: -bevel - thin,
+        bevelSegments: 4,
+      });
       geo.translate(x, 0, 0);
       geo.computeBoundingBox();
       if (geo.boundingBox) box.union(geo.boundingBox);
@@ -96,7 +153,8 @@ function text3d(L: Lib, fonts: OtFont[], o: TextItem): THREE_NS.Object3D {
     x += (g.advanceWidth ?? f.unitsPerEm * 0.5) * k + (ch.trim() ? track : 0);
   }
   if (box.isEmpty()) return grp;
-  for (const m of grp.children as THREE_NS.Mesh[]) m.geometry.translate(-(box.min.x + box.max.x) / 2, -(box.min.y + box.max.y) / 2, -box.min.z);
+  for (const m of grp.children as THREE_NS.Mesh[])
+    m.geometry.translate(-(box.min.x + box.max.x) / 2, -(box.min.y + box.max.y) / 2, -box.min.z);
   grp.scale.setScalar(Math.min(o.w / (box.max.x - box.min.x), o.h / (box.max.y - box.min.y)));
   return grp;
 }
@@ -104,18 +162,38 @@ function text3d(L: Lib, fonts: OtFont[], o: TextItem): THREE_NS.Object3D {
 /** 소품: 크기 1(지름·높이) 안에 들어가게 만든 뒤 s 배 */
 function prop3d(L: Lib, o: PropItem): THREE_NS.Object3D {
   const { THREE } = L;
-  const lathe = (pts: number[][], seg = 72) => new THREE.LatheGeometry(pts.map(([x, y]) => new THREE.Vector2(x, y)), seg);
+  const lathe = (pts: number[][], seg = 72) =>
+    new THREE.LatheGeometry(
+      pts.map(([x, y]) => new THREE.Vector2(x, y)),
+      seg,
+    );
   /** 모서리가 둥근 원기둥 (세로축) */
   const disc = (r: number, h: number, b = 0.06) => {
     const bb = Math.min(b, r * 0.9, h / 2);
     const p = [[0, -h / 2]];
-    for (let i = 0; i <= 8; i++) p.push([r - bb + Math.cos(-Math.PI / 2 + (i / 8) * (Math.PI / 2)) * bb, -h / 2 + bb + Math.sin(-Math.PI / 2 + (i / 8) * (Math.PI / 2)) * bb]);
-    for (let i = 0; i <= 8; i++) p.push([r - bb + Math.cos((i / 8) * (Math.PI / 2)) * bb, h / 2 - bb + Math.sin((i / 8) * (Math.PI / 2)) * bb]);
+    for (let i = 0; i <= 8; i++)
+      p.push([
+        r - bb + Math.cos(-Math.PI / 2 + (i / 8) * (Math.PI / 2)) * bb,
+        -h / 2 + bb + Math.sin(-Math.PI / 2 + (i / 8) * (Math.PI / 2)) * bb,
+      ]);
+    for (let i = 0; i <= 8; i++)
+      p.push([
+        r - bb + Math.cos((i / 8) * (Math.PI / 2)) * bb,
+        h / 2 - bb + Math.sin((i / 8) * (Math.PI / 2)) * bb,
+      ]);
     p.push([0, h / 2]);
     return lathe(p);
   };
   const extrude = (shape: THREE_NS.Shape, depth: number, b: number) => {
-    const g = new THREE.ExtrudeGeometry(shape, { depth, bevelEnabled: true, bevelThickness: b, bevelSize: b, bevelOffset: -b, bevelSegments: 5, curveSegments: 16 });
+    const g = new THREE.ExtrudeGeometry(shape, {
+      depth,
+      bevelEnabled: true,
+      bevelThickness: b,
+      bevelSize: b,
+      bevelOffset: -b,
+      bevelSegments: 5,
+      curveSegments: 16,
+    });
     g.center();
     return g;
   };
@@ -125,7 +203,14 @@ function prop3d(L: Lib, o: PropItem): THREE_NS.Object3D {
   const steel = material(THREE, "#cfd4de", "metal");
   const darkM = material(THREE, "#1d2130", "satin");
   const g = new THREE.Group();
-  const put = (geo: THREE_NS.BufferGeometry, m: THREE_NS.Material, x = 0, y = 0, z = 0, rot?: [number, number, number]) => {
+  const put = (
+    geo: THREE_NS.BufferGeometry,
+    m: THREE_NS.Material,
+    x = 0,
+    y = 0,
+    z = 0,
+    rot?: [number, number, number],
+  ) => {
     const mesh = new THREE.Mesh(geo, m);
     mesh.position.set(x, y, z);
     if (rot) mesh.rotation.set(...rot);
@@ -136,26 +221,52 @@ function prop3d(L: Lib, o: PropItem): THREE_NS.Object3D {
   let pose: [number, number, number] = [0, 0, 0];
 
   switch (o.kind) {
-    case "sphere": put(new THREE.SphereGeometry(0.5, 48, 32), main); break;
-    case "torus": { const t = Math.max(0.03, (o.t ?? o.s * 0.14) / o.s); put(new THREE.TorusGeometry(0.5 - t, t, 32, 96), main); break; }
-    case "capsule": put(new THREE.CapsuleGeometry(0.16, 0.68, 16, 32), main); break;
-    case "disc": put(disc(0.5, (o.t ?? o.s * 0.12) / o.s, Math.min(0.055, (o.t ?? o.s * 0.12) / o.s / 2.2)), main); break;
+    case "sphere":
+      put(new THREE.SphereGeometry(0.5, 48, 32), main);
+      break;
+    case "torus": {
+      const t = Math.max(0.03, (o.t ?? o.s * 0.14) / o.s);
+      put(new THREE.TorusGeometry(0.5 - t, t, 32, 96), main);
+      break;
+    }
+    case "capsule":
+      put(new THREE.CapsuleGeometry(0.16, 0.68, 16, 32), main);
+      break;
+    case "disc":
+      put(
+        disc(0.5, (o.t ?? o.s * 0.12) / o.s, Math.min(0.055, (o.t ?? o.s * 0.12) / o.s / 2.2)),
+        main,
+      );
+      break;
     case "drop": {
       const p: number[][] = [];
-      for (let i = 0; i <= 40; i++) { const t = (i / 40) * Math.PI; p.push([0.37 * Math.sin(t) * Math.pow(Math.sin(t / 2), 1.15) + 0.0001, 0.5 * Math.cos(t)]); }
+      for (let i = 0; i <= 40; i++) {
+        const t = (i / 40) * Math.PI;
+        p.push([0.37 * Math.sin(t) * Math.pow(Math.sin(t / 2), 1.15) + 0.0001, 0.5 * Math.cos(t)]);
+      }
       put(lathe(p.reverse()), main);
       break;
     }
     case "spark": {
       const s = new THREE.Shape();
-      for (let i = 0; i < 8; i++) { const a = (i / 8) * Math.PI * 2 + Math.PI / 2; const rr = i % 2 ? 0.17 : 0.5; if (i) s.lineTo(Math.cos(a) * rr, Math.sin(a) * rr); else s.moveTo(Math.cos(a) * rr, Math.sin(a) * rr); }
+      for (let i = 0; i < 8; i++) {
+        const a = (i / 8) * Math.PI * 2 + Math.PI / 2;
+        const rr = i % 2 ? 0.17 : 0.5;
+        if (i) s.lineTo(Math.cos(a) * rr, Math.sin(a) * rr);
+        else s.moveTo(Math.cos(a) * rr, Math.sin(a) * rr);
+      }
       s.closePath();
       put(extrude(s, 0.14, 0.035), main);
       break;
     }
     case "star": {
       const s = new THREE.Shape();
-      for (let i = 0; i < 10; i++) { const a = (i / 10) * Math.PI * 2 + Math.PI / 2; const rr = i % 2 ? 0.24 : 0.5; if (i) s.lineTo(Math.cos(a) * rr, Math.sin(a) * rr); else s.moveTo(Math.cos(a) * rr, Math.sin(a) * rr); }
+      for (let i = 0; i < 10; i++) {
+        const a = (i / 10) * Math.PI * 2 + Math.PI / 2;
+        const rr = i % 2 ? 0.24 : 0.5;
+        if (i) s.lineTo(Math.cos(a) * rr, Math.sin(a) * rr);
+        else s.moveTo(Math.cos(a) * rr, Math.sin(a) * rr);
+      }
       s.closePath();
       put(extrude(s, 0.16, 0.05), main);
       break;
@@ -183,7 +294,22 @@ function prop3d(L: Lib, o: PropItem): THREE_NS.Object3D {
     case "cross": {
       const a = 0.17;
       const s = new THREE.Shape();
-      ([[-a, 0.5], [a, 0.5], [a, a], [0.5, a], [0.5, -a], [a, -a], [a, -0.5], [-a, -0.5], [-a, -a], [-0.5, -a], [-0.5, a], [-a, a]] as number[][]).forEach(([x, y], i) => (i ? s.lineTo(x, y) : s.moveTo(x, y)));
+      (
+        [
+          [-a, 0.5],
+          [a, 0.5],
+          [a, a],
+          [0.5, a],
+          [0.5, -a],
+          [a, -a],
+          [a, -0.5],
+          [-a, -0.5],
+          [-a, -a],
+          [-0.5, -a],
+          [-0.5, a],
+          [-a, a],
+        ] as number[][]
+      ).forEach(([x, y], i) => (i ? s.lineTo(x, y) : s.moveTo(x, y)));
       s.closePath();
       put(extrude(s, 0.24, 0.05), main);
       pose = [-0.15, 0.35, 0.08];
@@ -207,31 +333,77 @@ function prop3d(L: Lib, o: PropItem): THREE_NS.Object3D {
     }
     case "comb": {
       put(new L.RoundedBox(1, 0.2, 0.09, 6, 0.045), main, 0, 0.2);
-      for (let i = 0; i < 11; i++) put(new L.RoundedBox(0.045, 0.44, 0.07, 3, 0.02), main, -0.45 + i * 0.09, -0.1);
+      for (let i = 0; i < 11; i++)
+        put(new L.RoundedBox(0.045, 0.44, 0.07, 3, 0.02), main, -0.45 + i * 0.09, -0.1);
       pose = [0.1, 0.35, -0.5];
       break;
     }
     case "bowl": {
       // 밥그릇 + 젓가락
-      put(lathe([[0, -0.3], [0.24, -0.3], [0.27, -0.26], [0.5, 0.06], [0.5, 0.12], [0.46, 0.12], [0.24, -0.2], [0, -0.22]]), two);
-      put(new THREE.SphereGeometry(0.43, 48, 24, 0, Math.PI * 2, 0, Math.PI / 2), white, 0, 0.05).scale.set(1, 0.5, 1);
-      for (const dx of [-0.05, 0.06]) put(new THREE.CylinderGeometry(0.018, 0.022, 1.15, 12), material(THREE, "#c98a4b", "satin"), dx + 0.05, 0.3, 0.2, [0.3, 0, 1.15 + dx]);
+      put(
+        lathe([
+          [0, -0.3],
+          [0.24, -0.3],
+          [0.27, -0.26],
+          [0.5, 0.06],
+          [0.5, 0.12],
+          [0.46, 0.12],
+          [0.24, -0.2],
+          [0, -0.22],
+        ]),
+        two,
+      );
+      put(
+        new THREE.SphereGeometry(0.43, 48, 24, 0, Math.PI * 2, 0, Math.PI / 2),
+        white,
+        0,
+        0.05,
+      ).scale.set(1, 0.5, 1);
+      for (const dx of [-0.05, 0.06])
+        put(
+          new THREE.CylinderGeometry(0.018, 0.022, 1.15, 12),
+          material(THREE, "#c98a4b", "satin"),
+          dx + 0.05,
+          0.3,
+          0.2,
+          [0.3, 0, 1.15 + dx],
+        );
       put(disc(0.26, 0.05, 0.02), two, 0, -0.32);
       pose = [0.55, 0, 0];
       break;
     }
     case "cup": {
       // 커피잔 + 받침
-      put(lathe([[0, -0.32], [0.24, -0.32], [0.27, -0.29], [0.37, 0.26], [0.36, 0.3], [0.33, 0.27], [0.22, -0.26], [0, -0.26]]), white);
+      put(
+        lathe([
+          [0, -0.32],
+          [0.24, -0.32],
+          [0.27, -0.29],
+          [0.37, 0.26],
+          [0.36, 0.3],
+          [0.33, 0.27],
+          [0.22, -0.26],
+          [0, -0.26],
+        ]),
+        white,
+      );
       put(disc(0.325, 0.03, 0.01), material(THREE, "#5a3420", "gloss"), 0, 0.2);
-      put(new THREE.TorusGeometry(0.15, 0.045, 20, 48, Math.PI * 1.25), white, 0.36, 0.0, 0, [0, 0, -Math.PI * 0.62]);
+      put(new THREE.TorusGeometry(0.15, 0.045, 20, 48, Math.PI * 1.25), white, 0.36, 0.0, 0, [
+        0,
+        0,
+        -Math.PI * 0.62,
+      ]);
       put(disc(0.5, 0.05, 0.022), main, 0, -0.36);
       pose = [0.5, -0.25, 0];
       break;
     }
     case "pencil": {
       put(new THREE.CylinderGeometry(0.1, 0.1, 0.9, 6), main);
-      put(new THREE.ConeGeometry(0.1, 0.22, 6), material(THREE, "#e7c59a", "clay"), 0, -0.56, 0, [Math.PI, 0, 0]);
+      put(new THREE.ConeGeometry(0.1, 0.22, 6), material(THREE, "#e7c59a", "clay"), 0, -0.56, 0, [
+        Math.PI,
+        0,
+        0,
+      ]);
       put(new THREE.ConeGeometry(0.036, 0.08, 6), darkM, 0, -0.63, 0, [Math.PI, 0, 0]);
       put(new THREE.CylinderGeometry(0.105, 0.105, 0.1, 24), steel, 0, 0.5);
       put(disc(0.1, 0.14, 0.04), material(THREE, "#ff9aa8", "clay"), 0, 0.62);
@@ -246,7 +418,12 @@ function prop3d(L: Lib, o: PropItem): THREE_NS.Object3D {
       put(new L.RoundedBox(0.735, 0.53, 0.15, 3, 0.02), two, 0, -0.16);
       put(new L.RoundedBox(0.16, 0.19, 0.815, 3, 0.02), two, 0, 0.19);
       put(new L.RoundedBox(0.815, 0.19, 0.16, 3, 0.02), two, 0, 0.19);
-      for (const sx of [-1, 1]) put(new THREE.TorusGeometry(0.11, 0.045, 16, 40), two, sx * 0.12, 0.38, 0, [0.2, sx * 0.9, sx * 0.5]);
+      for (const sx of [-1, 1])
+        put(new THREE.TorusGeometry(0.11, 0.045, 16, 40), two, sx * 0.12, 0.38, 0, [
+          0.2,
+          sx * 0.9,
+          sx * 0.5,
+        ]);
       pose = [0.42, 0.62, 0];
       break;
     }
@@ -272,7 +449,13 @@ function prop3d(L: Lib, o: PropItem): THREE_NS.Object3D {
 }
 
 /** 물체의 꼭짓점을 카메라로 비춰 화면 픽셀 네모로 (꼭짓점 기준이라 정확, 그림자는 빼고) */
-function screenBox(THREE: T, obj: THREE_NS.Object3D, cam: THREE_NS.Camera, W: number, H: number): Box | null {
+function screenBox(
+  THREE: T,
+  obj: THREE_NS.Object3D,
+  cam: THREE_NS.Camera,
+  W: number,
+  H: number,
+): Box | null {
   obj.updateWorldMatrix(true, true);
   let x0 = Infinity;
   let y0 = Infinity;
@@ -331,13 +514,18 @@ export function renderScene(spec: SceneSpec, scale = 1): Promise<string> {
  * 그림 + 물체마다 화면에서 실제로 차지하는 네모 (spec.items 와 같은 순서, 화면 픽셀).
  * 입체 두께·기울기·원근·실제 글꼴 모양이 다 들어간 값이라 재는 코드(measure.ts)의 어림 네모보다 정확하다.
  */
-export function renderSceneBoxes(spec: SceneSpec, scale = 1): Promise<{ src: string; boxes: (Box | null)[] }> {
+export function renderSceneBoxes(
+  spec: SceneSpec,
+  scale = 1,
+): Promise<{ src: string; boxes: (Box | null)[] }> {
   const run = async () => {
     const L = await load();
     const { THREE } = L;
     const { renderer: r, env } = renderer(L);
     const need = [...new Set(spec.items.flatMap((i) => (i.kind === "text" ? [i.font] : [])))];
-    const fonts = new Map<SceneFont, OtFont[]>(await Promise.all(need.map(async (f) => [f, await loadFont(L, f)] as [SceneFont, OtFont[]])));
+    const fonts = new Map<SceneFont, OtFont[]>(
+      await Promise.all(need.map(async (f) => [f, await loadFont(L, f)] as [SceneFont, OtFont[]])),
+    );
 
     const max = Math.min(r.capabilities.maxTextureSize || 4096, 4096);
     const k = Math.min(scale, max / Math.max(spec.w, spec.h));
@@ -352,14 +540,26 @@ export function renderSceneBoxes(spec: SceneSpec, scale = 1): Promise<{ src: str
     // 가로로 긴 화면에서도 가장자리가 휘어 보이지 않게 긴 렌즈로
     const half = Math.tan(THREE.MathUtils.degToRad(8)) / Math.max(1, UW / UH);
     const dist = UH / 2 / half;
-    const cam = new THREE.PerspectiveCamera(THREE.MathUtils.radToDeg(Math.atan(half)) * 2, UW / UH, 1, dist + 60);
+    const cam = new THREE.PerspectiveCamera(
+      THREE.MathUtils.radToDeg(Math.atan(half)) * 2,
+      UW / UH,
+      1,
+      dist + 60,
+    );
     cam.position.set(0, 0, dist);
 
     const key = new THREE.DirectionalLight(0xffffff, 2.4);
     key.position.set(-5, 9, 20);
     key.castShadow = true;
     key.shadow.mapSize.set(2048, 2048);
-    Object.assign(key.shadow.camera, { left: -UW / 2 - 3, right: UW / 2 + 3, top: UH / 2 + 5, bottom: -UH / 2 - 5, near: 1, far: 70 });
+    Object.assign(key.shadow.camera, {
+      left: -UW / 2 - 3,
+      right: UW / 2 + 3,
+      top: UH / 2 + 5,
+      bottom: -UH / 2 - 5,
+      near: 1,
+      far: 70,
+    });
     key.shadow.radius = 12;
     key.shadow.blurSamples = 25;
     key.shadow.bias = -0.0008;
@@ -373,7 +573,10 @@ export function renderSceneBoxes(spec: SceneSpec, scale = 1): Promise<{ src: str
       rim.position.set(6, 6, -4);
       scene.add(rim);
     }
-    const wall = new THREE.Mesh(new THREE.PlaneGeometry(UW + 40, UH + 40), new THREE.ShadowMaterial({ color: spec.shadow, opacity: spec.shadowOpacity }));
+    const wall = new THREE.Mesh(
+      new THREE.PlaneGeometry(UW + 40, UH + 40),
+      new THREE.ShadowMaterial({ color: spec.shadow, opacity: spec.shadowOpacity }),
+    );
     wall.receiveShadow = true;
     scene.add(wall);
 

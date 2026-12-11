@@ -15,9 +15,24 @@ import { SCENE_UNIT, contrast, type SceneItem, type SceneRole, type SceneSpec } 
 
 export type MBox = { x: number; y: number; w: number; h: number };
 export type MeasureKind = "overlap" | "edge" | "contrast";
-export type MeasureIssue = { kind: MeasureKind; a: string; b?: string; /** 겹침 = 덮인 비율, 가장자리 = 나간 px, 대비 = 대비값 */ value: number };
-export type MeasuredBox = { name: string; from: "3d" | "flat"; role: SceneRole | "text" | "panel"; box: MBox };
-export type Measure = { ok: boolean; issues: MeasureIssue[]; counts: Record<MeasureKind, number>; boxes: MeasuredBox[] };
+export type MeasureIssue = {
+  kind: MeasureKind;
+  a: string;
+  b?: string;
+  /** 겹침 = 덮인 비율, 가장자리 = 나간 px, 대비 = 대비값 */ value: number;
+};
+export type MeasuredBox = {
+  name: string;
+  from: "3d" | "flat";
+  role: SceneRole | "text" | "panel";
+  box: MBox;
+};
+export type Measure = {
+  ok: boolean;
+  issues: MeasureIssue[];
+  counts: Record<MeasureKind, number>;
+  boxes: MeasuredBox[];
+};
 
 /** 기준값 (어림 계산이라 조금 너그럽게) */
 export const LIMIT = {
@@ -50,22 +65,40 @@ function parseColor(c: string): RGBA | null {
   m = /^rgba?\(([^)]+)\)$/.exec(s);
   if (m) {
     const p = m[1].split(",").map((v) => parseFloat(v));
-    if (p.length >= 3 && p.slice(0, 3).every((v) => Number.isFinite(v))) return [p[0], p[1], p[2], Number.isFinite(p[3]) ? p[3] : 1];
+    if (p.length >= 3 && p.slice(0, 3).every((v) => Number.isFinite(v)))
+      return [p[0], p[1], p[2], Number.isFinite(p[3]) ? p[3] : 1];
   }
   return null;
 }
-const toHex = (c: number[]) => `#${c.slice(0, 3).map((v) => Math.max(0, Math.min(255, Math.round(v))).toString(16).padStart(2, "0")).join("")}`;
+const toHex = (c: number[]) =>
+  `#${c
+    .slice(0, 3)
+    .map((v) =>
+      Math.max(0, Math.min(255, Math.round(v)))
+        .toString(16)
+        .padStart(2, "0"),
+    )
+    .join("")}`;
 /** 위 색(투명도 a)을 아래 색 위에 얹은 색 */
-const over = (top: RGBA, under: number[], a = top[3]) => [0, 1, 2].map((i) => top[i] * a + under[i] * (1 - a));
+const over = (top: RGBA, under: number[], a = top[3]) =>
+  [0, 1, 2].map((i) => top[i] * a + under[i] * (1 - a));
 /** 채우기 색을 점 (x, y) 에서 (그라데이션은 위치에 맞춰 섞음) */
-function fillAt(f: Fill, l: { x: number; y: number; width: number; height: number }, x: number, y: number): RGBA | null {
+function fillAt(
+  f: Fill,
+  l: { x: number; y: number; width: number; height: number },
+  x: number,
+  y: number,
+): RGBA | null {
   if (typeof f === "string") return parseColor(f);
   const a = parseColor(f.from);
   const b = parseColor(f.to);
   if (!a || !b) return a ?? b;
   const tx = (x - l.x) / Math.max(1, l.width);
   const ty = (y - l.y) / Math.max(1, l.height);
-  const t = Math.max(0, Math.min(1, f.dir === "horizontal" ? tx : f.dir === "vertical" ? ty : (tx + ty) / 2));
+  const t = Math.max(
+    0,
+    Math.min(1, f.dir === "horizontal" ? tx : f.dir === "vertical" ? ty : (tx + ty) / 2),
+  );
   return a.map((v, i) => v + (b[i] - v) * t) as RGBA;
 }
 
@@ -76,7 +109,8 @@ function inter(a: MBox, b: MBox): number {
   const h = Math.min(a.y + a.h, b.y + b.h) - Math.max(a.y, b.y);
   return w > 0 && h > 0 ? w * h : 0;
 }
-const inside = (b: MBox, x: number, y: number) => x >= b.x && x <= b.x + b.w && y >= b.y && y <= b.y + b.h;
+const inside = (b: MBox, x: number, y: number) =>
+  x >= b.x && x <= b.x + b.w && y >= b.y && y <= b.y + b.h;
 
 /** 입체 글자 한 줄의 어림 크기 (글자 높이 1 기준 너비·높이) — render.ts text3d 의 자간 0.08 과 같게 */
 function glyphRun(t: string): { w: number; h: number } {
@@ -92,7 +126,14 @@ function glyphRun(t: string): { w: number; h: number } {
   return { w: Math.max(0.1, w - 0.08), h: hangul ? 0.86 : 0.74 };
 }
 /** 소품이 크기 s 네모 안에서 실제로 차지하는 비율 (render.ts prop3d 에서 줄여 그리는 것) */
-const PROP_FILL: Partial<Record<SceneItem["kind"], number>> = { pencil: 0.8, dumbbell: 0.78, capsule: 0.86, pill: 0.8, jar: 0.94, cup: 0.96 };
+const PROP_FILL: Partial<Record<SceneItem["kind"], number>> = {
+  pencil: 0.8,
+  dumbbell: 0.78,
+  capsule: 0.86,
+  pill: 0.8,
+  jar: 0.94,
+  cup: 0.96,
+};
 
 /** render.ts 와 같은 카메라: 화면 높이가 세계 UH 칸, 시야 반각 8° (가로로 길면 좁힘) */
 function projector(spec: SceneSpec) {
@@ -126,7 +167,9 @@ export function sceneBox(spec: SceneSpec, it: SceneItem): MBox {
 const ROLE_NAME: Record<SceneRole, string> = { title: "입체 제목", hero: "주인공", decor: "장식" };
 function itemName(it: SceneItem, i: number): string {
   const role = it.role ?? "decor";
-  return it.kind === "text" ? `${ROLE_NAME[role]} "${it.text}"` : `${ROLE_NAME[role]} ${it.kind}#${i}`;
+  return it.kind === "text"
+    ? `${ROLE_NAME[role]} "${it.text}"`
+    : `${ROLE_NAME[role]} ${it.kind}#${i}`;
 }
 
 /** 평면 레이어 이름 (관리자 화면에 보일 말) */
@@ -157,7 +200,8 @@ export function textBox(l: TextLayer): MBox {
   const lh = l.lineHeight ?? 1.25;
   const widest = Math.max(...l.text.split("\n").map((line) => textWidth(line, l.fontSize, ls)), 1);
   const w = Math.min(l.width, widest);
-  const x = l.align === "center" ? l.x + (l.width - w) / 2 : l.align === "right" ? l.x + l.width - w : l.x;
+  const x =
+    l.align === "center" ? l.x + (l.width - w) / 2 : l.align === "right" ? l.x + l.width - w : l.x;
   // 글자 너비는 어림값이라 칸보다 조금 넘쳐도 줄이 바뀐다고 보지 않는다 (15% 여유)
   return { x, y: l.y, w, h: textHeight(l.text, l.fontSize, l.width * 1.15, lh, ls) };
 }
@@ -165,7 +209,8 @@ export function textBox(l: TextLayer): MBox {
 const visibleText = (l: TextLayer) => Boolean(l.text.trim()) && !l.hollow && (l.opacity ?? 1) > 0.1;
 /** 정보 카드·알약 판처럼 덮이면 안 되는 판 (바탕·장면 그림·투명 판·아주 작은 점은 뺀다) */
 function isPanel(l: Layer, W: number, H: number): l is ShapeLayer {
-  if ((l.kind !== "rect" && l.kind !== "ellipse") || l.id === "bg" || (l.opacity ?? 1) < 0.1) return false;
+  if ((l.kind !== "rect" && l.kind !== "ellipse") || l.id === "bg" || (l.opacity ?? 1) < 0.1)
+    return false;
   if (l.width * l.height < W * H * 0.004) return false;
   const c = typeof l.fill === "string" ? parseColor(l.fill) : parseColor(l.fill.from);
   return Boolean(c && c[3] > 0.05);
@@ -177,7 +222,12 @@ function colorUnder(layers: Layer[], index: number, x: number, y: number): numbe
   for (let i = 0; i < index; i++) {
     const l = layers[i];
     // 사진 위 글자는 색을 모른다 (사진이 덮으면 그 아래는 다시 계산, 장면 그림은 투명 바탕이라 건너뜀)
-    if (l.kind === "image" && l.id !== "fr-scene" && l.src && inside({ x: l.x, y: l.y, w: l.width, h: l.height }, x, y)) {
+    if (
+      l.kind === "image" &&
+      l.id !== "fr-scene" &&
+      l.src &&
+      inside({ x: l.x, y: l.y, w: l.width, h: l.height }, x, y)
+    ) {
       c = null;
       continue;
     }
@@ -197,19 +247,39 @@ function colorUnder(layers: Layer[], index: number, x: number, y: number): numbe
  * 3D 장면 + 평면 레이어를 재서 문제 목록을 낸다. spec 이 없으면(평면 배치) 평면 글자의 가장자리·대비만.
  * real = 그린 뒤 render.ts 가 돌려준 물체마다의 실제 네모 (있으면 어림 대신 그것을 쓴다: 두께·기울기·글꼴 모양이 들어감)
  */
-export function measureDesign(spec: SceneSpec | null, layers: Layer[], size: BannerSize, real?: (MBox | null)[]): Measure {
+export function measureDesign(
+  spec: SceneSpec | null,
+  layers: Layer[],
+  size: BannerSize,
+  real?: (MBox | null)[],
+): Measure {
   const W = size.width;
   const H = size.height;
   const issues: MeasureIssue[] = [];
   const boxes: MeasuredBox[] = [];
 
-  const solid = spec ? spec.items.map((it, i) => ({ it, name: itemName(it, i), role: (it.role ?? "decor") as SceneRole, box: real?.[i] ?? sceneBox(spec, it) })) : [];
+  const solid = spec
+    ? spec.items.map((it, i) => ({
+        it,
+        name: itemName(it, i),
+        role: (it.role ?? "decor") as SceneRole,
+        box: real?.[i] ?? sceneBox(spec, it),
+      }))
+    : [];
   for (const s of solid) boxes.push({ name: s.name, from: "3d", role: s.role, box: s.box });
 
   const flat: { l: Layer; index: number; name: string; box: MBox; role: "text" | "panel" }[] = [];
   layers.forEach((l, index) => {
-    if (l.kind === "text" && visibleText(l)) flat.push({ l, index, name: flatName(l), box: textBox(l), role: "text" });
-    else if (isPanel(l, W, H)) flat.push({ l, index, name: flatName(l), box: { x: l.x, y: l.y, w: l.width, h: l.height }, role: "panel" });
+    if (l.kind === "text" && visibleText(l))
+      flat.push({ l, index, name: flatName(l), box: textBox(l), role: "text" });
+    else if (isPanel(l, W, H))
+      flat.push({
+        l,
+        index,
+        name: flatName(l),
+        box: { x: l.x, y: l.y, w: l.width, h: l.height },
+        role: "panel",
+      });
   });
   for (const f of flat) boxes.push({ name: f.name, from: "flat", role: f.role, box: f.box });
 
@@ -218,7 +288,8 @@ export function measureDesign(spec: SceneSpec | null, layers: Layer[], size: Ban
     // 판은 가장 많이 덮은 물체 하나만, 글자는 물체마다
     for (const s of solid) {
       const k = inter(s.box, f.box) / Math.max(1, area(f.box));
-      if (k > LIMIT.overlap) issues.push({ kind: "overlap", a: s.name, b: f.name, value: round(k) });
+      if (k > LIMIT.overlap)
+        issues.push({ kind: "overlap", a: s.name, b: f.name, value: round(k) });
     }
   }
   // ── 겹침: 입체 제목 ↔ 주인공 ──
@@ -230,7 +301,8 @@ export function measureDesign(spec: SceneSpec | null, layers: Layer[], size: Ban
 
   // ── 가장자리 ──
   const m = Math.min(W, H) * LIMIT.margin;
-  const outBy = (b: MBox, pad: number) => Math.max(pad - b.x, pad - b.y, b.x + b.w - (W - pad), b.y + b.h - (H - pad), 0);
+  const outBy = (b: MBox, pad: number) =>
+    Math.max(pad - b.x, pad - b.y, b.x + b.w - (W - pad), b.y + b.h - (H - pad), 0);
   for (const s of solid) {
     if (s.role === "decor") continue; // 장식은 일부러 가장자리에 반쯤 걸친다
     const d = outBy(s.box, m);
@@ -261,7 +333,10 @@ export function measureDesign(spec: SceneSpec | null, layers: Layer[], size: Ban
     );
     // 테두리 글자는 테두리가 받쳐 주므로 큰 글자 기준
     const bold = Number(l.fontWeight) >= 700;
-    const need = l.fontSize >= 40 * u || (bold && l.fontSize >= 30 * u) || l.stroke ? LIMIT.textLarge : LIMIT.textSmall;
+    const need =
+      l.fontSize >= 40 * u || (bold && l.fontSize >= 30 * u) || l.stroke
+        ? LIMIT.textLarge
+        : LIMIT.textSmall;
     if (worst < need) issues.push({ kind: "contrast", a: f.name, value: round(worst) });
   }
   // ── 대비: 입체 글자 (앞면 색 ↔ 그 자리 바탕) ──
@@ -270,7 +345,9 @@ export function measureDesign(spec: SceneSpec | null, layers: Layer[], size: Ban
       if (s.it.kind !== "text") continue;
       const under = colorUnder(layers, layers.length, s.box.x + s.box.w / 2, s.box.y + s.box.h / 2);
       // 원판 위 숫자는 원판 색 위에 있다
-      const disc = solid.find((d) => d.it.kind === "disc" && d.role === s.role && inter(d.box, s.box) > area(s.box) * 0.5);
+      const disc = solid.find(
+        (d) => d.it.kind === "disc" && d.role === s.role && inter(d.box, s.box) > area(s.box) * 0.5,
+      );
       if (!disc && !under) continue;
       const bg = disc ? disc.it.color : toHex(under!);
       const k = contrast(s.it.color, bg);

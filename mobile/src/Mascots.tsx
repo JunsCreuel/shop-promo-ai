@@ -1,5 +1,13 @@
 import { useEffect, useRef, useState } from "react";
-import { AccessibilityInfo, Animated, Easing, Pressable, useWindowDimensions, View, type ViewStyle } from "react-native";
+import {
+  AccessibilityInfo,
+  Animated,
+  Easing,
+  Pressable,
+  useWindowDimensions,
+  View,
+  type ViewStyle,
+} from "react-native";
 
 /** PROMO 캐릭터: 앱이 맡는 일(대화 · 홍보물 · 달력 · 사진 · 할인 배지)을 눈 달린 모양으로. 그림 파일 없이 화면이 그림 */
 export type MascotKind = "talk" | "poster" | "calendar" | "photo" | "badge";
@@ -31,13 +39,16 @@ function useBlink(still: boolean, seed: number) {
     let on = true;
     let t: ReturnType<typeof setTimeout>;
     const next = () => {
-      t = setTimeout(() => {
-        if (!on) return;
-        Animated.sequence([
-          Animated.timing(v, { toValue: 0.12, duration: 70, useNativeDriver: true }),
-          Animated.timing(v, { toValue: 1, duration: 110, useNativeDriver: true }),
-        ]).start(next);
-      }, 2200 + ((seed * 977) % 2600));
+      t = setTimeout(
+        () => {
+          if (!on) return;
+          Animated.sequence([
+            Animated.timing(v, { toValue: 0.12, duration: 70, useNativeDriver: true }),
+            Animated.timing(v, { toValue: 1, duration: 110, useNativeDriver: true }),
+          ]).start(next);
+        },
+        2200 + ((seed * 977) % 2600),
+      );
     };
     next();
     return () => {
@@ -48,48 +59,151 @@ function useBlink(still: boolean, seed: number) {
   return v;
 }
 
-function Eyes({ size, top, blink, dx = 0 }: { size: number; top: number; blink?: Animated.Value; dx?: number }) {
+function Eyes({
+  size,
+  top,
+  blink,
+  dx = 0,
+}: {
+  size: number;
+  top: number;
+  blink?: Animated.Value;
+  dx?: number;
+}) {
   const w = Math.max(6, size * 0.1);
   const h = w * 1.6;
   const eye: ViewStyle = { width: w, height: h, borderRadius: w, backgroundColor: "#1b1b1b" };
-  const shine: ViewStyle = { width: w * 0.36, height: w * 0.36, borderRadius: w, backgroundColor: "#fff", marginTop: h * 0.16, marginLeft: w * 0.2 };
+  const shine: ViewStyle = {
+    width: w * 0.36,
+    height: w * 0.36,
+    borderRadius: w,
+    backgroundColor: "#fff",
+    marginTop: h * 0.16,
+    marginLeft: w * 0.2,
+  };
   return (
-    <Animated.View style={{ position: "absolute", top, left: dx, right: -dx, flexDirection: "row", justifyContent: "center", gap: size * 0.13, transform: blink ? [{ scaleY: blink }] : [] }}>
-      <View style={eye}><View style={shine} /></View>
-      <View style={eye}><View style={shine} /></View>
+    <Animated.View
+      style={{
+        position: "absolute",
+        top,
+        left: dx,
+        right: -dx,
+        flexDirection: "row",
+        justifyContent: "center",
+        gap: size * 0.13,
+        transform: blink ? [{ scaleY: blink }] : [],
+      }}
+    >
+      <View style={eye}>
+        <View style={shine} />
+      </View>
+      <View style={eye}>
+        <View style={shine} />
+      </View>
     </Animated.View>
   );
 }
 
-export function Mascot({ kind, size, blink, eyes = true }: { kind: MascotKind; size: number; blink?: Animated.Value; eyes?: boolean }) {
+export function Mascot({
+  kind,
+  size,
+  blink,
+  eyes = true,
+}: {
+  kind: MascotKind;
+  size: number;
+  blink?: Animated.Value;
+  eyes?: boolean;
+}) {
   const c = COLOR[kind];
   const e = (top: number) => (eyes ? <Eyes size={size} top={top} blink={blink} /> : null);
   if (kind === "talk")
     return (
       <View style={{ width: size, height: size }}>
-        <View style={{ position: "absolute", left: size * 0.18, bottom: size * 0.09, width: size * 0.24, height: size * 0.24, backgroundColor: c, borderRadius: size * 0.04, transform: [{ rotate: "45deg" }] }} />
-        <View style={{ width: size, height: size * 0.82, borderRadius: size * 0.36, backgroundColor: c }} />
+        <View
+          style={{
+            position: "absolute",
+            left: size * 0.18,
+            bottom: size * 0.09,
+            width: size * 0.24,
+            height: size * 0.24,
+            backgroundColor: c,
+            borderRadius: size * 0.04,
+            transform: [{ rotate: "45deg" }],
+          }}
+        />
+        <View
+          style={{
+            width: size,
+            height: size * 0.82,
+            borderRadius: size * 0.36,
+            backgroundColor: c,
+          }}
+        />
         {e(size * 0.28)}
       </View>
     );
   if (kind === "poster")
     return (
-      <View style={{ width: size * 0.78, height: size, borderRadius: size * 0.12, backgroundColor: c, overflow: "hidden" }}>
-        <View style={{ position: "absolute", left: 0, right: 0, bottom: 0, height: size * 0.24, backgroundColor: "#E8864E" }} />
+      <View
+        style={{
+          width: size * 0.78,
+          height: size,
+          borderRadius: size * 0.12,
+          backgroundColor: c,
+          overflow: "hidden",
+        }}
+      >
+        <View
+          style={{
+            position: "absolute",
+            left: 0,
+            right: 0,
+            bottom: 0,
+            height: size * 0.24,
+            backgroundColor: "#E8864E",
+          }}
+        />
         {e(size * 0.3)}
       </View>
     );
   if (kind === "calendar")
     return (
-      <View style={{ width: size, height: size * 0.92, borderRadius: size * 0.2, backgroundColor: c, overflow: "hidden" }}>
+      <View
+        style={{
+          width: size,
+          height: size * 0.92,
+          borderRadius: size * 0.2,
+          backgroundColor: c,
+          overflow: "hidden",
+        }}
+      >
         <View style={{ height: size * 0.22, backgroundColor: "#1F4FCC" }} />
         {e(size * 0.38)}
       </View>
     );
   if (kind === "photo")
     return (
-      <View style={{ width: size, height: size * 0.84, borderRadius: size * 0.22, backgroundColor: c, overflow: "hidden" }}>
-        <View style={{ position: "absolute", right: size * 0.12, top: size * 0.1, width: size * 0.16, height: size * 0.16, borderRadius: size, backgroundColor: "#F2B33D" }} />
+      <View
+        style={{
+          width: size,
+          height: size * 0.84,
+          borderRadius: size * 0.22,
+          backgroundColor: c,
+          overflow: "hidden",
+        }}
+      >
+        <View
+          style={{
+            position: "absolute",
+            right: size * 0.12,
+            top: size * 0.1,
+            width: size * 0.16,
+            height: size * 0.16,
+            borderRadius: size,
+            backgroundColor: "#F2B33D",
+          }}
+        />
         {e(size * 0.32)}
       </View>
     );
@@ -101,7 +215,23 @@ export function Mascot({ kind, size, blink, eyes = true }: { kind: MascotKind; s
 }
 
 /** 통통 뛰는 캐릭터: 늘 작게 뛰고, active 가 되면 크게 한 번 뛰며 몸을 흔듦. 누르면 onPress */
-export function Hopper({ kind, size, seed, active, still, onPress, label }: { kind: MascotKind; size: number; seed: number; active: boolean; still: boolean; onPress: () => void; label: string }) {
+export function Hopper({
+  kind,
+  size,
+  seed,
+  active,
+  still,
+  onPress,
+  label,
+}: {
+  kind: MascotKind;
+  size: number;
+  seed: number;
+  active: boolean;
+  still: boolean;
+  onPress: () => void;
+  label: string;
+}) {
   const idle = useRef(new Animated.Value(0)).current;
   const jump = useRef(new Animated.Value(0)).current;
   const blink = useBlink(still, seed);
@@ -110,7 +240,12 @@ export function Hopper({ kind, size, seed, active, still, onPress, label }: { ki
     const loop = Animated.loop(
       Animated.sequence([
         Animated.delay((seed * 173) % 500),
-        Animated.timing(idle, { toValue: 1, duration: 1150, easing: Easing.linear, useNativeDriver: true }),
+        Animated.timing(idle, {
+          toValue: 1,
+          duration: 1150,
+          easing: Easing.linear,
+          useNativeDriver: true,
+        }),
         Animated.timing(idle, { toValue: 0, duration: 0, useNativeDriver: true }),
       ]),
     );
@@ -120,21 +255,43 @@ export function Hopper({ kind, size, seed, active, still, onPress, label }: { ki
   useEffect(() => {
     if (!active || still) return;
     jump.setValue(0);
-    Animated.timing(jump, { toValue: 1, duration: 760, easing: Easing.linear, useNativeDriver: true }).start();
+    Animated.timing(jump, {
+      toValue: 1,
+      duration: 760,
+      easing: Easing.linear,
+      useNativeDriver: true,
+    }).start();
   }, [active, still, jump]);
   const y = Animated.add(
-    idle.interpolate({ inputRange: [0, 0.3, 0.55, 0.62, 0.72, 1], outputRange: [0, -9, 0, 0, 0, 0] }),
+    idle.interpolate({
+      inputRange: [0, 0.3, 0.55, 0.62, 0.72, 1],
+      outputRange: [0, -9, 0, 0, 0, 0],
+    }),
     jump.interpolate({ inputRange: [0, 0.38, 0.7, 1], outputRange: [0, -30, 0, 0] }),
   );
   const squash = Animated.multiply(
-    idle.interpolate({ inputRange: [0, 0.3, 0.55, 0.62, 0.72, 1], outputRange: [1, 1.04, 1, 0.9, 1, 1] }),
-    jump.interpolate({ inputRange: [0, 0.38, 0.7, 0.78, 0.9, 1], outputRange: [1, 1.08, 1, 0.84, 1.03, 1] }),
+    idle.interpolate({
+      inputRange: [0, 0.3, 0.55, 0.62, 0.72, 1],
+      outputRange: [1, 1.04, 1, 0.9, 1, 1],
+    }),
+    jump.interpolate({
+      inputRange: [0, 0.38, 0.7, 0.78, 0.9, 1],
+      outputRange: [1, 1.08, 1, 0.84, 1.03, 1],
+    }),
   );
   const stretch = Animated.divide(1, squash);
-  const rot = jump.interpolate({ inputRange: [0, 0.2, 0.4, 0.6, 1], outputRange: ["0deg", "-8deg", "8deg", "-3deg", "0deg"] });
+  const rot = jump.interpolate({
+    inputRange: [0, 0.2, 0.4, 0.6, 1],
+    outputRange: ["0deg", "-8deg", "8deg", "-3deg", "0deg"],
+  });
   return (
     <Pressable onPress={onPress} accessibilityRole="button" accessibilityLabel={label} hitSlop={6}>
-      <Animated.View style={{ transformOrigin: "bottom", transform: [{ translateY: y }, { rotate: rot }, { scaleY: squash }, { scaleX: stretch }] }}>
+      <Animated.View
+        style={{
+          transformOrigin: "bottom",
+          transform: [{ translateY: y }, { rotate: rot }, { scaleY: squash }, { scaleX: stretch }],
+        }}
+      >
         <Mascot kind={kind} size={size} blink={blink} />
       </Animated.View>
     </Pressable>
@@ -156,17 +313,48 @@ export function OpeningSplash({ size }: { size: number }) {
     }
     const run = Animated.sequence([
       Animated.delay(500),
-      Animated.timing(shrink, { toValue: 1, duration: 1300, easing: Easing.inOut(Easing.cubic), useNativeDriver: true }),
-      Animated.timing(pop, { toValue: 1, duration: 110, easing: Easing.out(Easing.quad), useNativeDriver: true }),
+      Animated.timing(shrink, {
+        toValue: 1,
+        duration: 1300,
+        easing: Easing.inOut(Easing.cubic),
+        useNativeDriver: true,
+      }),
+      Animated.timing(pop, {
+        toValue: 1,
+        duration: 110,
+        easing: Easing.out(Easing.quad),
+        useNativeDriver: true,
+      }),
       Animated.spring(pop, { toValue: 0, friction: 3.5, tension: 180, useNativeDriver: true }),
     ]);
     run.start();
     return () => run.stop();
   }, [shrink, pop, still]);
   return (
-    <View style={{ flex: 1, alignItems: "center", justifyContent: "center", backgroundColor: "#fff", overflow: "hidden" }}>
-      <Animated.View style={{ width: size, height: size, transform: [{ scale: pop.interpolate({ inputRange: [0, 1], outputRange: [1, 1.18] }) }] }}>
-        <Animated.View style={{ transformOrigin: "50% 36%", transform: [{ scale: shrink.interpolate({ inputRange: [0, 1], outputRange: [big, 1] }) }] }}>
+    <View
+      style={{
+        flex: 1,
+        alignItems: "center",
+        justifyContent: "center",
+        backgroundColor: "#fff",
+        overflow: "hidden",
+      }}
+    >
+      <Animated.View
+        style={{
+          width: size,
+          height: size,
+          transform: [{ scale: pop.interpolate({ inputRange: [0, 1], outputRange: [1, 1.18] }) }],
+        }}
+      >
+        <Animated.View
+          style={{
+            transformOrigin: "50% 36%",
+            transform: [
+              { scale: shrink.interpolate({ inputRange: [0, 1], outputRange: [big, 1] }) },
+            ],
+          }}
+        >
           <Mascot kind="talk" size={size} eyes={false} />
         </Animated.View>
         <Eyes size={size} top={size * 0.28} />

@@ -2,7 +2,15 @@ import { describe, expect, it } from "vitest";
 import { feedTextsMatch } from "./textsMatch";
 
 describe("그림 글자 대조", () => {
-  const expected = ["라온 에스테틱", "피부가 쉬는 시간", "수분 관리", "60,000원", "20%", "48,000원", "12월 1일 ~ 12월 31일"];
+  const expected = [
+    "라온 에스테틱",
+    "피부가 쉬는 시간",
+    "수분 관리",
+    "60,000원",
+    "20%",
+    "48,000원",
+    "12월 1일 ~ 12월 31일",
+  ];
 
   it("넣은 글이 모두 있으면 통과 (띄어쓰기·줄 나눔은 안 봄)", () => {
     const seen = expected.flatMap((t) => (t === "피부가 쉬는 시간" ? ["피부가", "쉬는시간"] : [t]));

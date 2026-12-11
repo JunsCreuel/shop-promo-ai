@@ -3,7 +3,12 @@
 import { useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
 import { Button, FormField, Input, Textarea } from "@/components/ui";
-import { CLIENT_MAX, EMPTY_CLIENT, type ClientField, type ClientInput } from "@/lib/clients/clients";
+import {
+  CLIENT_MAX,
+  EMPTY_CLIENT,
+  type ClientField,
+  type ClientInput,
+} from "@/lib/clients/clients";
 import { INDUSTRY_TILES } from "@/components/auto-banner/brief";
 
 const LINES: Array<{ k: ClientField; label: string; placeholder?: string; area?: boolean }> = [
@@ -17,7 +22,12 @@ const LINES: Array<{ k: ClientField; label: string; placeholder?: string; area?:
   { k: "note", label: "메모", area: true },
 ];
 // 꽃집 · 옷가게·소품처럼 안쪽 값이 같은 칸은 이름을 이어 한 줄로
-const INDUSTRIES = [...INDUSTRY_TILES.reduce((m, t) => m.set(t.id, m.has(t.id) ? `${m.get(t.id)} / ${t.label}` : t.label), new Map<string, string>()).entries()];
+const INDUSTRIES = [
+  ...INDUSTRY_TILES.reduce(
+    (m, t) => m.set(t.id, m.has(t.id) ? `${m.get(t.id)} / ${t.label}` : t.label),
+    new Map<string, string>(),
+  ).entries(),
+];
 
 /** 관리 가게 기억 칸 (새 가게 · 고치기) */
 export function ClientForm({ id, initial = EMPTY_CLIENT }: { id?: string; initial?: ClientInput }) {
@@ -34,8 +44,16 @@ export function ClientForm({ id, initial = EMPTY_CLIENT }: { id?: string; initia
     e.preventDefault();
     setError("");
     setState("saving");
-    const res = await fetch("/api/clients", { method: id ? "PATCH" : "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(id ? { ...v, id } : v) }).catch(() => null);
-    const data = (await res?.json().catch(() => null)) as { ok?: boolean; id?: string; message?: string } | null;
+    const res = await fetch("/api/clients", {
+      method: id ? "PATCH" : "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify(id ? { ...v, id } : v),
+    }).catch(() => null);
+    const data = (await res?.json().catch(() => null)) as {
+      ok?: boolean;
+      id?: string;
+      message?: string;
+    } | null;
     if (!res?.ok || !data?.ok) {
       setError(data?.message ?? "저장하지 못했어요.");
       return setState("idle");
@@ -49,7 +67,12 @@ export function ClientForm({ id, initial = EMPTY_CLIENT }: { id?: string; initia
     <form onSubmit={submit} className="space-y-4">
       <div className="grid gap-4 sm:grid-cols-2">
         <FormField label="업종" htmlFor="client-industry">
-          <select id="client-industry" value={v.industry} onChange={set("industry")} className="h-11 w-full rounded-btn border border-line bg-white px-3 text-base">
+          <select
+            id="client-industry"
+            value={v.industry}
+            onChange={set("industry")}
+            className="h-11 w-full rounded-btn border border-line bg-white px-3 text-base"
+          >
             <option value="">고르기</option>
             {INDUSTRIES.map(([iid, label]) => (
               <option key={iid} value={iid}>
@@ -59,8 +82,31 @@ export function ClientForm({ id, initial = EMPTY_CLIENT }: { id?: string; initia
           </select>
         </FormField>
         {LINES.map(({ k, label, placeholder, area }) => (
-          <FormField key={k} label={label} htmlFor={`client-${k}`} required={k === "name"} className={area ? "sm:col-span-2" : undefined}>
-            {area ? <Textarea id={`client-${k}`} value={v[k]} onChange={set(k)} maxLength={CLIENT_MAX[k]} rows={4} placeholder={placeholder} /> : <Input id={`client-${k}`} value={v[k]} onChange={set(k)} maxLength={CLIENT_MAX[k]} placeholder={placeholder} />}
+          <FormField
+            key={k}
+            label={label}
+            htmlFor={`client-${k}`}
+            required={k === "name"}
+            className={area ? "sm:col-span-2" : undefined}
+          >
+            {area ? (
+              <Textarea
+                id={`client-${k}`}
+                value={v[k]}
+                onChange={set(k)}
+                maxLength={CLIENT_MAX[k]}
+                rows={4}
+                placeholder={placeholder}
+              />
+            ) : (
+              <Input
+                id={`client-${k}`}
+                value={v[k]}
+                onChange={set(k)}
+                maxLength={CLIENT_MAX[k]}
+                placeholder={placeholder}
+              />
+            )}
           </FormField>
         ))}
       </div>

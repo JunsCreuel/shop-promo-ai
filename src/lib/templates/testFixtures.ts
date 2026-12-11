@@ -1,7 +1,14 @@
 /**
  * 테스트용 가게·문구 만들기 도우미 (테스트 파일에서만 import).
  */
-import { landingContentSchema, shopSchema, type AdoptedText, type LandingContent, type Shop, type ShopInput } from "@/lib/types";
+import {
+  landingContentSchema,
+  shopSchema,
+  type AdoptedText,
+  type LandingContent,
+  type Shop,
+  type ShopInput,
+} from "@/lib/types";
 
 export const TEST_TODAY = "2026-10-16";
 
@@ -42,7 +49,11 @@ export function makeShop(overrides: Partial<ShopInput> = {}): Shop {
   });
 }
 
-export function adopted(text: string, source: "ai" | "owner" = "ai", updatedAt = "2026-10-16T01:00:00.000Z"): AdoptedText {
+export function adopted(
+  text: string,
+  source: "ai" | "owner" = "ai",
+  updatedAt = "2026-10-16T01:00:00.000Z",
+): AdoptedText {
   return { text, source, generationId: source === "ai" ? "g1" : null, updatedAt };
 }
 
@@ -77,5 +88,9 @@ export function fullSlots(): Record<string, AdoptedText> {
 }
 
 export function makeLanding(slots: Record<string, AdoptedText>): LandingContent {
-  return landingContentSchema.parse({ templateId: "calm", slots, updatedAt: "2026-10-16T01:00:00.000Z" });
+  return landingContentSchema.parse({
+    templateId: "calm",
+    slots,
+    updatedAt: "2026-10-16T01:00:00.000Z",
+  });
 }

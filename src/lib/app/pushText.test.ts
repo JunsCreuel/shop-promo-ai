@@ -13,7 +13,13 @@ describe("사장님 앱 알림", () => {
     expect(pushBody("가".repeat(100), 10)).toBe(`${"가".repeat(9)}…`);
   });
   it("앱을 지운 휴대폰 주소만 골라낸다", () => {
-    expect(goneTokens([{ status: "ok" }, { status: "error", details: { error: "DeviceNotRegistered" } }, { status: "error", details: { error: "MessageRateExceeded" } }])).toEqual([1]);
+    expect(
+      goneTokens([
+        { status: "ok" },
+        { status: "error", details: { error: "DeviceNotRegistered" } },
+        { status: "error", details: { error: "MessageRateExceeded" } },
+      ]),
+    ).toEqual([1]);
   });
 });
 

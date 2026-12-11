@@ -34,7 +34,8 @@ describe("웹배너 상품 종류", () => {
   it("종류마다 먼저 쓸 틀 · 뺄 틀은 웹배너 틀 가운데, 서로 겹치지 않음", () => {
     const all: readonly string[] = [...WEB_LOOKS, ...WEB_REAL_LOOKS];
     for (const k of WEB_GOODS) {
-      for (const l of [...GOODS_PREFER[k], ...GOODS_AVOID[k]]) expect(all, `${k} ${l}`).toContain(l);
+      for (const l of [...GOODS_PREFER[k], ...GOODS_AVOID[k]])
+        expect(all, `${k} ${l}`).toContain(l);
       for (const l of GOODS_PREFER[k]) expect(GOODS_AVOID[k], `${k} ${l}`).not.toContain(l);
     }
   });

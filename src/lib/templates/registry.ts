@@ -127,10 +127,19 @@ export interface TemplateColors {
   line: string;
 }
 
-export function resolveTemplateColors(designId: TemplateDesignId, brandColors: BrandColors | null | undefined): TemplateColors {
+export function resolveTemplateColors(
+  designId: TemplateDesignId,
+  brandColors: BrandColors | null | undefined,
+): TemplateColors {
   const palette = TEMPLATE_DESIGNS[designId].palette;
-  const primary = brandColors && isHexColor(brandColors.primary) ? brandColors.primary.toUpperCase() : palette.primary;
-  const accent = brandColors && isHexColor(brandColors.accent) ? brandColors.accent.toUpperCase() : palette.accent;
+  const primary =
+    brandColors && isHexColor(brandColors.primary)
+      ? brandColors.primary.toUpperCase()
+      : palette.primary;
+  const accent =
+    brandColors && isHexColor(brandColors.accent)
+      ? brandColors.accent.toUpperCase()
+      : palette.accent;
   return {
     primary,
     onPrimary: readableTextOn(primary),

@@ -28,7 +28,13 @@ describe("shopSchema", () => {
     });
     expect(shop.menus[0].price).toBeNull();
     expect(() =>
-      shopSchema.parse({ id: "s1", ownerUid: "u1", createdAt: "t", updatedAt: "t", menus: [{ id: "m1", name: "x", price: -1 }] }),
+      shopSchema.parse({
+        id: "s1",
+        ownerUid: "u1",
+        createdAt: "t",
+        updatedAt: "t",
+        menus: [{ id: "m1", name: "x", price: -1 }],
+      }),
     ).toThrow();
   });
 });
@@ -56,8 +62,12 @@ describe("subscription", () => {
     expect(isSubscriptionUsable(null, now)).toBe(false);
     expect(isSubscriptionUsable({ status: "manual", currentPeriodEnd: null }, now)).toBe(true);
     expect(isSubscriptionUsable({ status: "past_due", currentPeriodEnd: null }, now)).toBe(true);
-    expect(isSubscriptionUsable({ status: "canceled", currentPeriodEnd: "2026-10-20T00:00:00Z" }, now)).toBe(true);
-    expect(isSubscriptionUsable({ status: "canceled", currentPeriodEnd: "2026-10-01T00:00:00Z" }, now)).toBe(false);
+    expect(
+      isSubscriptionUsable({ status: "canceled", currentPeriodEnd: "2026-10-20T00:00:00Z" }, now),
+    ).toBe(true);
+    expect(
+      isSubscriptionUsable({ status: "canceled", currentPeriodEnd: "2026-10-01T00:00:00Z" }, now),
+    ).toBe(false);
   });
 });
 
@@ -74,7 +84,14 @@ describe("postSchema", () => {
     expect(post.kind).toBe("placeIntro");
     expect(post.status).toBe("draft");
     expect(() =>
-      postSchema.parse({ id: "p1", kind: "instagram", triggeredBy: "owner", createdAt: "t", updatedAt: "t", content: {} }),
+      postSchema.parse({
+        id: "p1",
+        kind: "instagram",
+        triggeredBy: "owner",
+        createdAt: "t",
+        updatedAt: "t",
+        content: {},
+      }),
     ).toThrow();
   });
 });

@@ -1,6 +1,10 @@
 import { describe, expect, it, vi } from "vitest";
 
-vi.mock("./imageGen", () => ({ falClient: () => ({}), removeBackground: async () => null, upscaleImage: async () => ({ buf: Buffer.from(""), type: "image/jpeg" }) }));
+vi.mock("./imageGen", () => ({
+  falClient: () => ({}),
+  removeBackground: async () => null,
+  upscaleImage: async () => ({ buf: Buffer.from(""), type: "image/jpeg" }),
+}));
 
 import { PHOTO_TOOLS, studioPrompt } from "./photoEdit";
 

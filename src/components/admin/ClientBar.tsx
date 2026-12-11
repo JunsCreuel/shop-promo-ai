@@ -8,7 +8,11 @@ export function ClientBar({ id, name }: { id: string; name: string }) {
   const [busy, setBusy] = useState(false);
   async function stop() {
     setBusy(true);
-    await fetch("/api/clients/pick", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ id: null }) }).catch(() => null);
+    await fetch("/api/clients/pick", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ id: null }),
+    }).catch(() => null);
     window.location.href = `/admin/clients/${id}`;
   }
   return (
@@ -19,7 +23,12 @@ export function ClientBar({ id, name }: { id: string; name: string }) {
         </Link>{" "}
         가게로 만드는 중
       </span>
-      <button type="button" disabled={busy} onClick={stop} className="press rounded-btn border border-line px-3 py-1 font-semibold hover:border-ink">
+      <button
+        type="button"
+        disabled={busy}
+        onClick={stop}
+        className="press rounded-btn border border-line px-3 py-1 font-semibold hover:border-ink"
+      >
         그만두기
       </button>
     </div>

@@ -73,14 +73,20 @@ export function RefsManager({ groups, shapes }: { groups: Opt[]; shapes: Opt[] }
 
   async function upload(files: FileList | null) {
     if (!files?.length) return;
-    const all = Array.from(files).filter((f) => f.type.startsWith("image/")).slice(0, 20);
+    const all = Array.from(files)
+      .filter((f) => f.type.startsWith("image/"))
+      .slice(0, 20);
     let fail = 0;
     for (const [i, f] of all.entries()) {
       setBusy(`${i + 1} / ${all.length} 올리는 중…`);
       try {
         const image = await shrink(f);
         const s = shape === "auto" ? await guessShape(f) : shape;
-        const res = await fetch("/api/admin/refs", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ image, group, shape: s, note }) });
+        const res = await fetch("/api/admin/refs", {
+          method: "POST",
+          headers: { "content-type": "application/json" },
+          body: JSON.stringify({ image, group, shape: s, note }),
+        });
         if (!res.ok) fail++;
       } catch {
         fail++;
@@ -105,14 +111,24 @@ export function RefsManager({ groups, shapes }: { groups: Opt[]; shapes: Opt[] }
     <div className="space-y-8">
       <div className="space-y-3 rounded-card border border-line bg-white p-5">
         <div className="flex flex-wrap gap-2">
-          <select value={group} onChange={(e) => setGroup(e.target.value)} aria-label="업종 묶음" className={select}>
+          <select
+            value={group}
+            onChange={(e) => setGroup(e.target.value)}
+            aria-label="업종 묶음"
+            className={select}
+          >
             {groups.map((g) => (
               <option key={g.id} value={g.id}>
                 {g.label}
               </option>
             ))}
           </select>
-          <select value={shape} onChange={(e) => setShape(e.target.value)} aria-label="모양" className={select}>
+          <select
+            value={shape}
+            onChange={(e) => setShape(e.target.value)}
+            aria-label="모양"
+            className={select}
+          >
             <option value="auto">모양 자동 (사진 비율)</option>
             {shapes.map((s) => (
               <option key={s.id} value={s.id}>
@@ -120,13 +136,32 @@ export function RefsManager({ groups, shapes }: { groups: Opt[]; shapes: Opt[] }
               </option>
             ))}
           </select>
-          <input value={note} onChange={(e) => setNote(e.target.value)} maxLength={80} placeholder="메모 (예: 가격표형, 오픈 이벤트)" aria-label="메모" className={`${select} min-w-[220px] flex-1`} />
+          <input
+            value={note}
+            onChange={(e) => setNote(e.target.value)}
+            maxLength={80}
+            placeholder="메모 (예: 가격표형, 오픈 이벤트)"
+            aria-label="메모"
+            className={`${select} min-w-[220px] flex-1`}
+          />
         </div>
         <div className="flex flex-wrap items-center gap-3">
-          <button type="button" onClick={() => fileRef.current?.click()} disabled={Boolean(busy && busy.includes("중"))} className="press inline-flex h-11 items-center rounded-full bg-brand-700 px-5 text-sm font-medium text-white hover:bg-brand-800 disabled:opacity-50">
+          <button
+            type="button"
+            onClick={() => fileRef.current?.click()}
+            disabled={Boolean(busy && busy.includes("중"))}
+            className="press inline-flex h-11 items-center rounded-full bg-brand-700 px-5 text-sm font-medium text-white hover:bg-brand-800 disabled:opacity-50"
+          >
             사진 올리기 (여러 장)
           </button>
-          <input ref={fileRef} type="file" accept="image/*" multiple className="hidden" onChange={(e) => void upload(e.target.files)} />
+          <input
+            ref={fileRef}
+            type="file"
+            accept="image/*"
+            multiple
+            className="hidden"
+            onChange={(e) => void upload(e.target.files)}
+          />
           {busy && <span className="text-sm text-muted">{busy}</span>}
         </div>
       </div>
@@ -134,7 +169,12 @@ export function RefsManager({ groups, shapes }: { groups: Opt[]; shapes: Opt[] }
       <div className="space-y-3">
         <div className="flex flex-wrap items-center gap-2">
           <span className="text-sm text-muted">{list ? `${shown.length}장` : "불러오는 중…"}</span>
-          <select value={filter} onChange={(e) => setFilter(e.target.value)} aria-label="업종으로 거르기" className={select}>
+          <select
+            value={filter}
+            onChange={(e) => setFilter(e.target.value)}
+            aria-label="업종으로 거르기"
+            className={select}
+          >
             <option value="">전체 업종</option>
             {groups.map((g) => (
               <option key={g.id} value={g.id}>
@@ -148,7 +188,12 @@ export function RefsManager({ groups, shapes }: { groups: Opt[]; shapes: Opt[] }
             <li key={r.id} className="space-y-1.5">
               <div className="flex aspect-[3/4] items-center justify-center overflow-hidden rounded-xl border border-line-soft bg-subtle">
                 {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img src={`/api/admin/refs/${r.id}/image`} alt="" loading="lazy" className="max-h-full max-w-full object-contain" />
+                <img
+                  src={`/api/admin/refs/${r.id}/image`}
+                  alt=""
+                  loading="lazy"
+                  className="max-h-full max-w-full object-contain"
+                />
               </div>
               <div className="flex items-start justify-between gap-2 text-xs">
                 <div className="min-w-0">
@@ -158,7 +203,11 @@ export function RefsManager({ groups, shapes }: { groups: Opt[]; shapes: Opt[] }
                     {r.note && ` · ${r.note}`}
                   </p>
                 </div>
-                <button type="button" onClick={() => void remove(r.id)} className="shrink-0 rounded px-1.5 py-0.5 text-muted hover:bg-subtle hover:text-danger">
+                <button
+                  type="button"
+                  onClick={() => void remove(r.id)}
+                  className="shrink-0 rounded px-1.5 py-0.5 text-muted hover:bg-subtle hover:text-danger"
+                >
                   지우기
                 </button>
               </div>

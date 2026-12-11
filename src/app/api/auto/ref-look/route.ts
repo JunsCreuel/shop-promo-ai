@@ -13,7 +13,10 @@ import { rateLimit } from "@/lib/security/rateLimit";
  * 횟수는 디테일 수정 대화와 같은 통 (계정 하루 100번 · 전체 하루 3,000번). 넘거나 읽지 못하면 look: null.
  */
 const bodySchema = z.object({
-  image: z.string().max(3_000_000).regex(/^data:image\/(?:jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/),
+  image: z
+    .string()
+    .max(3_000_000)
+    .regex(/^data:image\/(?:jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/),
 });
 
 const PER_USER_PER_DAY = 100;
@@ -30,7 +33,10 @@ export async function POST(request: Request) {
     if (!isAiConfigured()) return NextResponse.json({ ok: true, look: null });
     const manager = user.role === "manager";
     if (!manager) {
-      const [mine, all] = await Promise.all([rateLimit(`talk:user:${user.uid}`, PER_USER_PER_DAY, DAY), rateLimit("understand:global", GLOBAL_PER_DAY, DAY)]);
+      const [mine, all] = await Promise.all([
+        rateLimit(`talk:user:${user.uid}`, PER_USER_PER_DAY, DAY),
+        rateLimit("understand:global", GLOBAL_PER_DAY, DAY),
+      ]);
       if (!mine.ok || !all.ok) return NextResponse.json({ ok: true, look: null, limited: true });
     }
     const [head, data] = body.image.split(",");
@@ -39,7 +45,11 @@ export async function POST(request: Request) {
     try {
       const look = await withMeter(meter, () => readRefLook({ data, type }));
       await recordCost(user, "talk", meter, "ok");
-      return NextResponse.json({ ok: true, look, ...(manager ? { cost: meterSummary(meter) } : {}) });
+      return NextResponse.json({
+        ok: true,
+        look,
+        ...(manager ? { cost: meterSummary(meter) } : {}),
+      });
     } catch {
       await recordCost(user, "talk", meter, "err");
       return NextResponse.json({ ok: true, look: null });

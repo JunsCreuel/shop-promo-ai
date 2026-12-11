@@ -19,7 +19,14 @@ const hash = (token: string) => createHash("sha256").update(token).digest("hex")
 const TOKEN = /^[A-Za-z0-9_-]{43}$/;
 
 /** 앱 사장님을 서버 기록(횟수 · 원가)에서 부를 이름 */
-const ownerOf = (c: Client, at: string): SessionUser => ({ uid: `app_${c.id}`, role: "owner", name: c.name, email: "", phone: "", createdAt: at });
+const ownerOf = (c: Client, at: string): SessionUser => ({
+  uid: `app_${c.id}`,
+  role: "owner",
+  name: c.name,
+  email: "",
+  phone: "",
+  createdAt: at,
+});
 
 function bearer(request: Request): string | null {
   const m = (request.headers.get("authorization") ?? "").match(/^Bearer\s+(\S+)$/i);
@@ -27,16 +34,29 @@ function bearer(request: Request): string | null {
 }
 
 /** 연결 코드 → 가게에 기기를 잇고 열쇠를 준다. 코드는 한 번만 (쓰면 지움, 심사용 가게 코드는 남김) */
-export async function linkDevice(code: string, label: string): Promise<{ token: string; client: Client }> {
-  if (!INVITE_CODE.test(code)) throw new HttpError(404, "not_found", "연결 코드를 다시 확인해 주세요.");
+export async function linkDevice(
+  code: string,
+  label: string,
+): Promise<{ token: string; client: Client }> {
+  if (!INVITE_CODE.test(code))
+    throw new HttpError(404, "not_found", "연결 코드를 다시 확인해 주세요.");
   const hit = await db.collection("clients").where("invite", "==", code).limit(1).get();
   const doc = hit.docs[0];
   if (!doc) throw new HttpError(404, "not_found", "연결 코드를 다시 확인해 주세요.");
   const token = randomBytes(32).toString("base64url");
   const at = new Date().toISOString();
   const batch = db.batch();
-  batch.set(doc.ref, { ...(doc.get("inviteReuse") === true ? {} : { invite: "" }), appLinkedAt: at, updatedAt: at }, { merge: true });
-  batch.set(db.collection(COL).doc(hash(token)), { clientId: doc.id, label: label.slice(0, 60), at, lastAt: at });
+  batch.set(
+    doc.ref,
+    { ...(doc.get("inviteReuse") === true ? {} : { invite: "" }), appLinkedAt: at, updatedAt: at },
+    { merge: true },
+  );
+  batch.set(db.collection(COL).doc(hash(token)), {
+    clientId: doc.id,
+    label: label.slice(0, 60),
+    at,
+    lastAt: at,
+  });
   await batch.commit();
   const client = await getClient(doc.id);
   if (!client) throw new HttpError(404, "not_found", "가게를 찾을 수 없어요.");
@@ -44,13 +64,28 @@ export async function linkDevice(code: string, label: string): Promise<{ token: 
 }
 
 /** 사장님이 앱에서 직접 가게를 등록하고 이 기기를 잇는다 (담당자 연결 코드 없이). source = "app" */
-export async function registerShop(v: ClientInput, label: string): Promise<{ token: string; client: Client }> {
+export async function registerShop(
+  v: ClientInput,
+  label: string,
+): Promise<{ token: string; client: Client }> {
   const token = randomBytes(32).toString("base64url");
   const at = new Date().toISOString();
   const ref = db.collection("clients").doc();
   const batch = db.batch();
-  batch.set(ref, { ...v, source: "app", invite: "", appLinkedAt: at, createdAt: at, updatedAt: at });
-  batch.set(db.collection(COL).doc(hash(token)), { clientId: ref.id, label: label.slice(0, 60), at, lastAt: at });
+  batch.set(ref, {
+    ...v,
+    source: "app",
+    invite: "",
+    appLinkedAt: at,
+    createdAt: at,
+    updatedAt: at,
+  });
+  batch.set(db.collection(COL).doc(hash(token)), {
+    clientId: ref.id,
+    label: label.slice(0, 60),
+    at,
+    lastAt: at,
+  });
   await batch.commit();
   const client = await getClient(ref.id);
   if (!client) throw new HttpError(500, "internal_error", "가게를 만들지 못했어요.");
@@ -70,12 +105,22 @@ export async function setPushToken(request: Request, push: string): Promise<bool
 /** 이 가게에 이어진 기기들의 알림 주소 (문서 id 와 함께, 지울 때 씀) */
 export async function pushTargets(clientId: string): Promise<Array<{ id: string; push: string }>> {
   const snap = await db.collection(COL).where("clientId", "==", clientId).get();
-  return snap.docs.filter((d) => typeof d.get("push") === "string").map((d) => ({ id: d.id, push: String(d.get("push")) }));
+  return snap.docs
+    .filter((d) => typeof d.get("push") === "string")
+    .map((d) => ({ id: d.id, push: String(d.get("push")) }));
 }
 
 /** 더는 받지 않는 알림 주소를 지운다 (앱을 지운 휴대폰) */
 export async function dropPush(ids: string[]): Promise<void> {
-  await Promise.all(ids.map((id) => db.collection(COL).doc(id).update({ push: null }).catch(() => null)));
+  await Promise.all(
+    ids.map((id) =>
+      db
+        .collection(COL)
+        .doc(id)
+        .update({ push: null })
+        .catch(() => null),
+    ),
+  );
 }
 
 export async function unlinkDevice(request: Request): Promise<void> {
@@ -96,18 +141,22 @@ export async function appCaller(request: Request): Promise<{ user: SessionUser; 
     const ref = db.collection(COL).doc(hash(t));
     const snap = await ref.get();
     const client = snap.exists ? await getClient(String(snap.get("clientId"))) : null;
-    if (!client) throw new HttpError(401, "unauthorized", "연결이 끊겼어요. 연결 코드를 다시 넣어 주세요.");
+    if (!client)
+      throw new HttpError(401, "unauthorized", "연결이 끊겼어요. 연결 코드를 다시 넣어 주세요.");
     const at = String(snap.get("at") ?? new Date().toISOString());
     // 마지막 사용 때 (하루 한 번 정도만 적어도 충분)
-    if (Date.now() - Date.parse(String(snap.get("lastAt") ?? 0)) > 6 * 3600_000) ref.update({ lastAt: new Date().toISOString() }).catch(() => null);
+    if (Date.now() - Date.parse(String(snap.get("lastAt") ?? 0)) > 6 * 3600_000)
+      ref.update({ lastAt: new Date().toISOString() }).catch(() => null);
     const user = ownerOf(client, at);
-    if (!appOpen(new Date(), user.role)) throw new HttpError(403, "forbidden", "아직 열지 않았어요.");
+    if (!appOpen(new Date(), user.role))
+      throw new HttpError(403, "forbidden", "아직 열지 않았어요.");
     return { user, client };
   }
   // 웹(로그인 쿠키)은 관리자 미리 보기만 — 사장님은 스토어 앱(기기 열쇠)으로 (lib/site/areas.ts)
   const user = await getSessionUser();
   if (!user) throw new HttpError(401, "unauthorized", "로그인이 필요해요.");
-  if (user.role !== "manager") throw new HttpError(403, "forbidden", "PROMO 매니저 앱에서 이용해 주세요.");
+  if (user.role !== "manager")
+    throw new HttpError(403, "forbidden", "PROMO 매니저 앱에서 이용해 주세요.");
   const client = await appClient(user);
   if (!client) throw new HttpError(404, "not_found", "연결된 가게가 없어요.");
   return { user, client };

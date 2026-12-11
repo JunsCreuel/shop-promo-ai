@@ -2,12 +2,35 @@ import { describe, expect, it } from "vitest";
 import type { Layer, ShapeLayer, TextLayer } from "../banner-editor/templates";
 import { STAMP_COUNTS, composeCoupon, type CouponInput } from "./composeCoupon";
 
-const base: CouponInput = { kind: "stamp", shop: "모퉁이 커피", phone: "02-123-4567", tone: "cream", stamps: 10, reward: "아메리카노 1잔", amount: "", target: "", condition: "", period: "2027년 6월 30일까지" };
-const ticket: CouponInput = { ...base, kind: "ticket", amount: "3000", target: "첫 방문 고객", condition: "1만원 이상 주문 시" };
+const base: CouponInput = {
+  kind: "stamp",
+  shop: "모퉁이 커피",
+  phone: "02-123-4567",
+  tone: "cream",
+  stamps: 10,
+  reward: "아메리카노 1잔",
+  amount: "",
+  target: "",
+  condition: "",
+  period: "2027년 6월 30일까지",
+};
+const ticket: CouponInput = {
+  ...base,
+  kind: "ticket",
+  amount: "3000",
+  target: "첫 방문 고객",
+  condition: "1만원 이상 주문 시",
+};
 
 const texts = (L: Layer[]) => L.filter((l): l is TextLayer => l.kind === "text");
-const stampCells = (L: Layer[]) => L.filter((l): l is ShapeLayer => l.kind === "ellipse" && Boolean(l.id.startsWith("stamp-")));
-const boxOf = (l: TextLayer) => ({ x: l.x, y: l.y, w: l.width, h: l.text.split("\n").length * l.fontSize * (l.lineHeight ?? 1.25) });
+const stampCells = (L: Layer[]) =>
+  L.filter((l): l is ShapeLayer => l.kind === "ellipse" && Boolean(l.id.startsWith("stamp-")));
+const boxOf = (l: TextLayer) => ({
+  x: l.x,
+  y: l.y,
+  w: l.width,
+  h: l.text.split("\n").length * l.fontSize * (l.lineHeight ?? 1.25),
+});
 
 describe("쿠폰 배치 (명함 90×50mm)", () => {
   it("크기는 명함 비율 9:5", () => {
@@ -45,8 +68,11 @@ describe("쿠폰 배치 (명함 90×50mm)", () => {
     const amount = L.find((t) => t.text === "3,000원");
     expect(amount).toBeDefined();
     expect(amount!.fontSize).toBe(Math.max(...L.map((t) => t.fontSize)));
-    for (const s of ["첫 방문 고객", "1만원 이상 주문 시", "2027년 6월 30일까지", "모퉁이 커피"]) expect(L.some((t) => t.text.includes(s))).toBe(true);
-    expect(texts(composeCoupon({ ...ticket, amount: "20%" }).layers).some((t) => t.text === "20%")).toBe(true);
+    for (const s of ["첫 방문 고객", "1만원 이상 주문 시", "2027년 6월 30일까지", "모퉁이 커피"])
+      expect(L.some((t) => t.text.includes(s))).toBe(true);
+    expect(
+      texts(composeCoupon({ ...ticket, amount: "20%" }).layers).some((t) => t.text === "20%"),
+    ).toBe(true);
   });
 
   for (const c of [base, ticket]) {
@@ -60,15 +86,19 @@ describe("쿠폰 배치 (명함 90×50mm)", () => {
       }
       for (let i = 0; i < bs.length; i++)
         for (let j = i + 1; j < bs.length; j++) {
-          const a = bs[i], b = bs[j];
-          const hit = a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h - 1 && b.y < a.y + a.h - 1;
+          const a = bs[i],
+            b = bs[j];
+          const hit =
+            a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h - 1 && b.y < a.y + a.h - 1;
           expect(hit, `${texts(layers)[i].text} / ${texts(layers)[j].text}`).toBe(false);
         }
     });
   }
 
   it("비운 칸은 그리지 않는다 (지어내지 않음)", () => {
-    const all = texts(composeCoupon({ ...ticket, phone: "", condition: "", target: "", period: "" }).layers).map((t) => t.text);
+    const all = texts(
+      composeCoupon({ ...ticket, phone: "", condition: "", target: "", period: "" }).layers,
+    ).map((t) => t.text);
     expect(all.some((t) => t.includes("02-"))).toBe(false);
     expect(all.every((t) => t.trim().length > 0)).toBe(true);
   });

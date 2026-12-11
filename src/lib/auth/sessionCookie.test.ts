@@ -16,12 +16,22 @@ describe("세션 쿠키 설정", () => {
 
   it("고르면 14일 (Firebase 세션 쿠키 최대), 쿠키도 14일", () => {
     expect(REMEMBER_MAX_AGE_SECONDS).toBe(14 * 24 * 60 * 60);
-    expect(sessionCookieSettings(true, true)).toEqual({ httpOnly: true, secure: true, sameSite: "lax", path: "/", maxAge: REMEMBER_MAX_AGE_SECONDS });
+    expect(sessionCookieSettings(true, true)).toEqual({
+      httpOnly: true,
+      secure: true,
+      sameSite: "lax",
+      path: "/",
+      maxAge: REMEMBER_MAX_AGE_SECONDS,
+    });
     expect(sessionExpiresInMs(true)).toBe(REMEMBER_MAX_AGE_SECONDS * 1000);
   });
 
   it("개발(에뮬레이터)에서는 secure 를 끈다 — 예전과 같음", () => {
     expect(sessionCookieSettings(false, false).secure).toBe(false);
-    expect(sessionCookieSettings(true, false)).toMatchObject({ httpOnly: true, secure: false, maxAge: REMEMBER_MAX_AGE_SECONDS });
+    expect(sessionCookieSettings(true, false)).toMatchObject({
+      httpOnly: true,
+      secure: false,
+      maxAge: REMEMBER_MAX_AGE_SECONDS,
+    });
   });
 });

@@ -24,7 +24,8 @@ export type MemberRow = {
   planBy: string;
 };
 
-const chunk = <T,>(a: T[], n: number) => Array.from({ length: Math.ceil(a.length / n) }, (_, i) => a.slice(i * n, i * n + n));
+const chunk = <T>(a: T[], n: number) =>
+  Array.from({ length: Math.ceil(a.length / n) }, (_, i) => a.slice(i * n, i * n + n));
 
 export async function listMembers(limit = 1000): Promise<MemberRow[]> {
   const users = await db.collection("users").orderBy("createdAt", "asc").limit(limit).get();
@@ -38,12 +39,20 @@ export async function listMembers(limit = 1000): Promise<MemberRow[]> {
     }
     return out;
   };
-  const [credits, onboarding, authNames] = await Promise.all([read("credits"), read("onboarding"), namesFromAuth(users.docs.filter((d) => !String(d.data().name ?? "").trim()).map((d) => d.id))]);
+  const [credits, onboarding, authNames] = await Promise.all([
+    read("credits"),
+    read("onboarding"),
+    namesFromAuth(users.docs.filter((d) => !String(d.data().name ?? "").trim()).map((d) => d.id)),
+  ]);
   return users.docs.map((d, i) => {
     const u = d.data();
     const c = credits.get(d.id);
     const o = onboarding.get(d.id);
-    const balance = c ? (c.unit === 100 ? Number(c.balance) || 0 : Math.round((Number(c.balance) || 0) * 100)) : planCard("free").credits;
+    const balance = c
+      ? c.unit === 100
+        ? Number(c.balance) || 0
+        : Math.round((Number(c.balance) || 0) * 100)
+      : planCard("free").credits;
     return {
       no: i + 1,
       uid: d.id,
@@ -71,7 +80,8 @@ async function namesFromAuth(uids: string[]): Promise<Map<string, string>> {
     if (!part.length) continue;
     try {
       const res = await auth.getUsers(part.map((uid) => ({ uid })));
-      for (const u of res.users) if (u.displayName?.trim()) out.set(u.uid, u.displayName.trim().slice(0, 50));
+      for (const u of res.users)
+        if (u.displayName?.trim()) out.set(u.uid, u.displayName.trim().slice(0, 50));
     } catch (e) {
       console.warn("[members] 이름 읽기 실패", e instanceof Error ? e.message.slice(0, 120) : "");
     }
@@ -80,7 +90,11 @@ async function namesFromAuth(uids: string[]): Promise<Map<string, string>> {
 }
 
 /** 등급 지급: plan 을 바꾸고 그 등급의 한 달 크레딧으로 채운다 (남은 크레딧이 더 많으면 그대로 둠) */
-export async function grantPlan(uid: string, plan: CreditPlan, by: string): Promise<{ plan: CreditPlan; balance: number }> {
+export async function grantPlan(
+  uid: string,
+  plan: CreditPlan,
+  by: string,
+): Promise<{ plan: CreditPlan; balance: number }> {
   const ref = db.collection("credits").doc(uid);
   const user = await db.collection("users").doc(uid).get();
   if (!user.exists) throw new Error("no_user");
@@ -88,13 +102,31 @@ export async function grantPlan(uid: string, plan: CreditPlan, by: string): Prom
   const result = await db.runTransaction(async (tx) => {
     const snap = await tx.get(ref);
     const cur = snap.data() as { plan?: unknown; balance?: number; unit?: number } | undefined;
-    const curBalance = cur ? (cur.unit === 100 ? Number(cur.balance) || 0 : Math.round((Number(cur.balance) || 0) * 100)) : 0;
+    const curBalance = cur
+      ? cur.unit === 100
+        ? Number(cur.balance) || 0
+        : Math.round((Number(cur.balance) || 0) * 100)
+      : 0;
     const balance = Math.max(curBalance, planCard(plan).credits);
     const data = { plan, balance, unit: 100, planAt: now, planBy: by, updatedAt: now };
     // 무료 체험 마감으로 기다리던 계정에 요금제를 주면 기다림 표시도 지운다 (다음 로그인까지 기다리지 않게)
-    if (snap.exists) tx.update(ref, plan === "free" ? data : { ...data, trial: FieldValue.delete(), trialDeniedBy: FieldValue.delete() });
+    if (snap.exists)
+      tx.update(
+        ref,
+        plan === "free"
+          ? data
+          : { ...data, trial: FieldValue.delete(), trialDeniedBy: FieldValue.delete() },
+      );
     else tx.create(ref, { ...data, createdAt: now });
-    tx.create(db.collection("planLogs").doc(), { uid, from: cur ? String(cur.plan ?? "free") : "free", to: plan, balanceBefore: curBalance, balanceAfter: balance, by, at: now });
+    tx.create(db.collection("planLogs").doc(), {
+      uid,
+      from: cur ? String(cur.plan ?? "free") : "free",
+      to: plan,
+      balanceBefore: curBalance,
+      balanceAfter: balance,
+      by,
+      at: now,
+    });
     return { plan, balance };
   });
   return result;

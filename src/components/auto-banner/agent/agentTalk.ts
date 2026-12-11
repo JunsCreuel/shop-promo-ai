@@ -20,10 +20,16 @@ export const TALK_KEEP = 6;
 export const REPLY_MAX = 160;
 
 const won = (n: number) => `${n.toLocaleString("ko-KR")}원`;
-const label = (id: string) => INDUSTRY_TILES.find((t) => !t.later && (t.members as readonly string[]).includes(id))?.label ?? id;
+const label = (id: string) =>
+  INDUSTRY_TILES.find((t) => !t.later && (t.members as readonly string[]).includes(id))?.label ??
+  id;
 
 /** goods.ts 의 soon 은 "productRules 가 열기 전까지" — 연 상품(메뉴판 · 쿠폰)은 준비 중이라고 답하지 않는다 */
-const OPENED: Partial<Record<string, boolean>> = { menu: MENU_OPEN, cards: CARDS_OPEN, coupon: COUPON_OPEN };
+const OPENED: Partial<Record<string, boolean>> = {
+  menu: MENU_OPEN,
+  cards: CARDS_OPEN,
+  coupon: COUPON_OPEN,
+};
 const isSoon = (g: ChatGood) => Boolean(g.soon) && !OPENED[g.id];
 
 /** 글 AI 가 답할 때 쓰는 사실 (가격 · 상품 · 업종은 코드의 표에서 — 사이트와 어긋나지 않게) */
@@ -31,7 +37,9 @@ export function serviceFacts(): string {
   const goods = CHAT_GOODS.filter((g) => !isSoon(g)).map((g) => `${g.name}(${g.spec})`);
   const soonGoods = CHAT_GOODS.filter(isSoon).map((g) => g.name);
   const open = [...OPEN_INDUSTRIES].map(label);
-  const closed = INDUSTRY_TILES.filter((t) => t.later || t.members.every((m) => !OPEN_INDUSTRIES.has(m))).map((t) => t.label);
+  const closed = INDUSTRY_TILES.filter(
+    (t) => t.later || t.members.every((m) => !OPEN_INDUSTRIES.has(m)),
+  ).map((t) => t.label);
   const prices = SHOWN_PRICE_ITEMS.map((p) => `${p.name} ${won(p.price)}: ${p.lines.join(", ")}`);
   return [
     "- PROMO 는 동네 가게 홍보물을 만들어 주는 서비스. 사장님이 알릴 내용을 적으면 완성된 홍보물 시안이 나온다 (템플릿을 고치는 도구가 아님).",
@@ -98,7 +106,10 @@ export function toHaeyo(text: string): string {
   let s = text;
   for (const [re, to] of HAEYO) s = s.replace(re, to);
   // "~입니다" = 앞 글자 받침에 따라 이에요 / 예요
-  s = s.replace(/(.)입니다/g, (_, prev: string) => `${prev}${hasBatchim(prev) ? "이에요" : "예요"}`);
+  s = s.replace(
+    /(.)입니다/g,
+    (_, prev: string) => `${prev}${hasBatchim(prev) ? "이에요" : "예요"}`,
+  );
   return s;
 }
 
@@ -111,7 +122,10 @@ export function checkReply(reply: string, ownerTexts: readonly string[], facts: 
   const r = toHaeyo(reply.replace(/\s+/g, " ").trim());
   if (!r || r.length > REPLY_MAX) return "";
   if (/\bAI\b|인공지능|챗봇|GPT|Claude|클로드/i.test(r)) return "";
-  const have = new Set([...(squash([...ownerTexts, facts].join(" ")).match(/\d+/g) ?? []), ...spokenAmounts(ownerTexts.join(" / "))]);
+  const have = new Set([
+    ...(squash([...ownerTexts, facts].join(" ")).match(/\d+/g) ?? []),
+    ...spokenAmounts(ownerTexts.join(" / ")),
+  ]);
   const nums = squash(r).match(/\d+/g) ?? [];
   if (!nums.every((n) => have.has(n))) return "";
   return r;
@@ -122,8 +136,10 @@ export function checkReply(reply: string, ownerTexts: readonly string[], facts: 
  * 알아들은 값은 화면이 줄 · 카드로 보여 주고 빠진 것은 화면이 묻는다 → 손님이 물은 말이 섞였을 때만, 되풀이하는 문장을 빼고 답한다.
  */
 const ASKS = /[?？]|나요|까요|되나|될까|가능해|가능한가|돼요\s*$|뭐가|어때|어떻게|얼마예|얼마에/;
-export const orderReply = (said: string, reply: string): string => (ASKS.test(said) ? dropEcho(reply) || reply : "");
-const ECHO = /알아들었|하셨네요|주셨네요|주셨어요|맞춰\s*(드릴|둘|두|넣)|넣어\s*(드릴|둘|뒀|두었)|만들어\s*드릴게요|적어\s*주시면|알려\s*주시면|확인했어요|확인했네요/;
+export const orderReply = (said: string, reply: string): string =>
+  ASKS.test(said) ? dropEcho(reply) || reply : "";
+const ECHO =
+  /알아들었|하셨네요|주셨네요|주셨어요|맞춰\s*(드릴|둘|두|넣)|넣어\s*(드릴|둘|뒀|두었)|만들어\s*드릴게요|적어\s*주시면|알려\s*주시면|확인했어요|확인했네요/;
 export function dropEcho(reply: string): string {
   return (reply.match(/[^.!?]+[.!?]*/g) ?? [])
     .map((x) => x.trim())
@@ -135,13 +151,30 @@ export function dropEcho(reply: string): string {
  * 이미 들어간 값을 바꾸라는 말 (대표 2026-12-03 "에이전트 고도화": 이름을 묻는 차례에 "가격 9500원으로 바꿔 줘"라고 하면 그 글이 통째로 가게 이름이 됐음).
  * 글 AI 가 바꿀 칸 · 값을 주고, 화면이 그 칸만 바꾼 뒤 무엇을 바꿨는지 우리 말로 알린다 (changeNote).
  */
-export const CHANGE_FIELDS = ["shopName", "menuName", "price", "benefit", "date", "people"] as const;
+export const CHANGE_FIELDS = [
+  "shopName",
+  "menuName",
+  "price",
+  "benefit",
+  "date",
+  "people",
+] as const;
 export type ChangeField = (typeof CHANGE_FIELDS)[number];
 export type TalkChange = { field: ChangeField; value: string };
-const FIELD_OBJ: Record<ChangeField, string> = { shopName: "가게 이름을", menuName: "메뉴를", price: "가격을", benefit: "혜택을", date: "날짜를", people: "인원을" };
+const FIELD_OBJ: Record<ChangeField, string> = {
+  shopName: "가게 이름을",
+  menuName: "메뉴를",
+  price: "가격을",
+  benefit: "혜택을",
+  date: "날짜를",
+  people: "인원을",
+};
 
 /** 바꿀 값 검사: 표에 있는 칸만 · 숫자는 사장님 글에 있는 것만 · 이름은 글에 그대로 있는 것만 (지어내지 않게) */
-export function checkChanges(raw: readonly { field: string; value: string }[], text: string): TalkChange[] {
+export function checkChanges(
+  raw: readonly { field: string; value: string }[],
+  text: string,
+): TalkChange[] {
   const out: TalkChange[] = [];
   for (const r of raw) {
     if (!(CHANGE_FIELDS as readonly string[]).includes(r.field)) continue;
@@ -150,7 +183,14 @@ export function checkChanges(raw: readonly { field: string; value: string }[], t
     let v = r.value.trim().slice(0, field === "benefit" || field === "date" ? 60 : 40);
     if (field === "price") v = v.replace(/[^\d]/g, "");
     if (!v) continue;
-    if (field === "shopName" || field === "menuName" ? !wordIn(v, text) : /\d/.test(v) ? !numbersIn(v, text) : !wordIn(v, text)) continue;
+    if (
+      field === "shopName" || field === "menuName"
+        ? !wordIn(v, text)
+        : /\d/.test(v)
+          ? !numbersIn(v, text)
+          : !wordIn(v, text)
+    )
+      continue;
     out.push({ field, value: v });
   }
   return out.slice(0, 4);
@@ -176,7 +216,19 @@ export function changeNote(applied: readonly TalkChange[]): string {
 
 /** 글 AI 에게 보여 줄 지금 주문서 (답할 때 · 바꿀 값을 알아볼 때). 사장님이 적은 값이라 답의 숫자 검사에도 쓴다 */
 export const ORDER_MAX = 800;
-export type OrderView = { goods?: string; industry?: string; situation?: string; name?: string; menu?: string; price?: string; benefit?: string; period?: string; extra?: readonly (readonly [string, string])[]; content?: string; wish?: string };
+export type OrderView = {
+  goods?: string;
+  industry?: string;
+  situation?: string;
+  name?: string;
+  menu?: string;
+  price?: string;
+  benefit?: string;
+  period?: string;
+  extra?: readonly (readonly [string, string])[];
+  content?: string;
+  wish?: string;
+};
 export function orderSummary(o: OrderView): string {
   const rows: [string, string | undefined][] = [
     ["상품", o.goods],

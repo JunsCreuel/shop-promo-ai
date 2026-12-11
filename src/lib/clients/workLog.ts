@@ -19,15 +19,23 @@ export const MANUAL_MAX_MINUTES = 600;
 export const MANUAL_WHAT_MAX = 60;
 
 export type ManualWork = { at: string; what: string; minutes: number };
-export type WorkMonth = { month: string; counts: Partial<Record<WorkKind, number>>; manual: ManualWork[] };
+export type WorkMonth = {
+  month: string;
+  counts: Partial<Record<WorkKind, number>>;
+  manual: ManualWork[];
+};
 export type WorkLine = { label: string; who: "promo" | "staff"; count: number; minutes: number };
 export type WorkSummary = { staff: number; promo: number; ratio: number; lines: WorkLine[] };
 
-const count = (n: unknown) => (typeof n === "number" && Number.isFinite(n) && n > 0 ? Math.floor(n) : 0);
+const count = (n: unknown) =>
+  typeof n === "number" && Number.isFinite(n) && n > 0 ? Math.floor(n) : 0;
 
 /** 저장된 문서 → 기록 (모르는 칸 · 이상한 값은 버림) */
 export function cleanWork(month: string, raw: unknown): WorkMonth {
-  const d = (raw && typeof raw === "object" ? raw : {}) as { counts?: Record<string, unknown>; manual?: unknown };
+  const d = (raw && typeof raw === "object" ? raw : {}) as {
+    counts?: Record<string, unknown>;
+    manual?: unknown;
+  };
   const counts: Partial<Record<WorkKind, number>> = {};
   for (const k of WORK_KIND_IDS) {
     const n = count(d.counts?.[k]);
@@ -36,7 +44,11 @@ export function cleanWork(month: string, raw: unknown): WorkMonth {
   const manual = (Array.isArray(d.manual) ? d.manual : [])
     .map((m) => m as Partial<ManualWork>)
     .filter((m) => typeof m.what === "string" && m.what.trim() && count(m.minutes) > 0)
-    .map((m) => ({ at: String(m.at ?? ""), what: String(m.what).trim().slice(0, MANUAL_WHAT_MAX), minutes: Math.min(count(m.minutes), MANUAL_MAX_MINUTES) }));
+    .map((m) => ({
+      at: String(m.at ?? ""),
+      what: String(m.what).trim().slice(0, MANUAL_WHAT_MAX),
+      minutes: Math.min(count(m.minutes), MANUAL_MAX_MINUTES),
+    }));
   return { month, counts, manual };
 }
 
@@ -47,7 +59,8 @@ export function workSummary(w: WorkMonth): WorkSummary {
     const n = w.counts[k] ?? 0;
     return { label: kind.label, who: kind.who, count: n, minutes: n * kind.minutes };
   });
-  for (const m of w.manual) lines.push({ label: m.what, who: "staff", count: 1, minutes: m.minutes });
+  for (const m of w.manual)
+    lines.push({ label: m.what, who: "staff", count: 1, minutes: m.minutes });
   const staff = lines.filter((l) => l.who === "staff").reduce((s, l) => s + l.minutes, 0);
   const promo = lines.filter((l) => l.who === "promo").reduce((s, l) => s + l.minutes, 0);
   const ratio = staff + promo ? Math.round((promo / (staff + promo)) * 100) : 0;

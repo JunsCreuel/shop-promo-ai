@@ -1,5 +1,13 @@
 import { WEB_KEYS, type Brief, type IndustryId } from "../brief";
-import { OPEN_INDUSTRIES, formFor, monthPicks, situationById, situationsFor, type Situation, type SituationExtra } from "../situations";
+import {
+  OPEN_INDUSTRIES,
+  formFor,
+  monthPicks,
+  situationById,
+  situationsFor,
+  type Situation,
+  type SituationExtra,
+} from "../situations";
 import { fillOf, inExamples } from "../situationExamples";
 import { asWhat, asWritten } from "./asks";
 import { isWebEventId } from "../webEvents";
@@ -13,10 +21,20 @@ import { fakesDiscount } from "./understandCheck";
  * 그래서 "이어서 만들기"(P-013 ②)는 저장된 주문서만으로 멈춘 차례부터 열리고, 가입 질문에서 고른 업종 · 마이페이지 가게 이름은 묻지 않고 넘어간다.
  * 글 칸은 입력창에서 보내야 주문서에 들어가서(보내기 전에는 입력창만 바뀜) 적는 도중에 차례가 넘어가지 않는다.
  */
-export type TurnId = "content" | "industry" | "situation" | "photo" | "price" | "name" | "confirm" | WebTurnId | `extra:${string}`;
+export type TurnId =
+  | "content"
+  | "industry"
+  | "situation"
+  | "photo"
+  | "price"
+  | "name"
+  | "confirm"
+  | WebTurnId
+  | `extra:${string}`;
 /** 웹배너 차례 (P-028 C): 올릴 곳 · 파는 상품 · 이벤트 · 혜택 · 기간 · 조건 */
 export type WebTurnId = "place" | "item" | "event" | "benefit" | "period" | "cond";
-export type Turn = { id: Exclude<TurnId, `extra:${string}`> } | { id: `extra:${string}`; extra: SituationExtra };
+export type Turn =
+  { id: Exclude<TurnId, `extra:${string}`> } | { id: `extra:${string}`; extra: SituationExtra };
 
 export type ChatState = {
   personal: boolean;
@@ -51,20 +69,50 @@ const DISCOUNT = /할인|%|반값|세일/;
  * 메뉴 칸이 있는 홍보 · 메뉴 이름이 있음 · 혜택이 할인일 때 — 가격이 이미 있으면 채운 차례로 지나간다.
  */
 /** 혜택 · 기간이 홍보의 알맹이인 홍보 (할인 · 시즌 · 한정 · 기념일 · 첫 방문 · PT · 할인 행사) — 그리기 전에 대화에서 묻는다 ("해당 없음"으로 넘김) */
-const OFFER_KEYS: ReadonlySet<string> = new Set(["sale", "season", "limited", "anniversary", "welcome", "pt", "event"]);
+const OFFER_KEYS: ReadonlySet<string> = new Set([
+  "sale",
+  "season",
+  "limited",
+  "anniversary",
+  "welcome",
+  "pt",
+  "event",
+]);
 export function asksOffer(b: ChatState["brief"]): boolean {
   const sit = situationById(b.situation);
-  return Boolean(sit) && OFFER_KEYS.has(sit!.id.slice(sit!.industry.length + 1)) && formFor(sit, b.industry).offer;
+  return (
+    Boolean(sit) &&
+    OFFER_KEYS.has(sit!.id.slice(sit!.industry.length + 1)) &&
+    formFor(sit, b.industry).offer
+  );
 }
 
 function asksPrice(s: ChatState): boolean {
-  return Boolean(formFor(situationById(s.brief.situation), s.brief.industry).menus) && Boolean(s.menu?.name.trim()) && DISCOUNT.test(s.offer?.benefit ?? "");
+  return (
+    Boolean(formFor(situationById(s.brief.situation), s.brief.industry).menus) &&
+    Boolean(s.menu?.name.trim()) &&
+    DISCOUNT.test(s.offer?.benefit ?? "")
+  );
 }
 
 /** 이 주문에서 묻는 차례 (순서대로). 가게 = 알릴 내용 → 업종 → 상황 → (사람 소개) 사진 → 상황 칸 → (할인이면) 원래 가격 → 가게 이름 → 확인, 개인 = 알릴 내용 → 이름 → 확인 */
 export function chatTurns(s: ChatState): Turn[] {
   // 웹배너 = 알릴 내용 → 올릴 곳 → 파는 상품 → 이벤트 → 혜택 → 기간 → 조건 → 상품 사진 → 이름 → 확인 (가게 · 개인 탭 같음, 2026-12-01 팀장 P-028 C)
-  if (s.web) return (["content", "place", "item", "event", "benefit", "period", "cond", "photo", "name", "confirm"] as const).map((id) => ({ id }));
+  if (s.web)
+    return (
+      [
+        "content",
+        "place",
+        "item",
+        "event",
+        "benefit",
+        "period",
+        "cond",
+        "photo",
+        "name",
+        "confirm",
+      ] as const
+    ).map((id) => ({ id }));
   if (s.personal) return [{ id: "content" }, { id: "name" }, { id: "confirm" }];
   const sit = situationById(s.brief.situation);
   const extras = requiredExtras(s.brief);
@@ -117,7 +165,11 @@ export function turnFilled(t: Turn, s: ChatState): boolean {
 
 /** 지금 차례: 다시 고치는 차례(editing)가 있으면 그것, 아니면 안 채운 첫 차례 */
 export function currentTurn(turns: readonly Turn[], s: ChatState, editing: TurnId | null): Turn {
-  return (editing && turns.find((t) => t.id === editing)) || turns.find((t) => !turnFilled(t, s)) || turns[turns.length - 1];
+  return (
+    (editing && turns.find((t) => t.id === editing)) ||
+    turns.find((t) => !turnFilled(t, s)) ||
+    turns[turns.length - 1]
+  );
 }
 
 /** PROMO 가 묻는 말 (한 번에 하나, 질문형 · 해요체, 설명 문장 없음 — CLAUDE.md 디자인 기준 · 카피 기준집) */
@@ -127,7 +179,9 @@ export function askOf(t: Turn, s: ChatState): string {
   }
   switch (t.id) {
     case "content":
-      return !s.web && s.brief.situation && contentOptional(s.brief) ? "추가를 원하시는 내용이 있나요?" : "홍보물 직접 제작";
+      return !s.web && s.brief.situation && contentOptional(s.brief)
+        ? "추가를 원하시는 내용이 있나요?"
+        : "홍보물 직접 제작";
     case "industry":
       return asWhat("업종");
     case "situation":
@@ -162,7 +216,11 @@ export function askOf(t: Turn, s: ChatState): string {
 const OPEN_EXAMPLES = ["food-lunch", "cafe-order", "fitness-trial"] as const;
 
 /** 첫 차례 "홍보물 직접 제작" 아래 예시 줄: 그 업종의 이번 달 추천 상황부터, 예시 글이 있는 상황만 (빈칸 채우기 P-013) */
-export function exampleRows(industry: IndustryId | "", month: number, max = 3): { situation: Situation; text: string }[] {
+export function exampleRows(
+  industry: IndustryId | "",
+  month: number,
+  max = 3,
+): { situation: Situation; text: string }[] {
   const pool = industry
     ? [...monthPicks(industry, month).map((p) => situationById(p.id)), ...situationsFor(industry)]
     : OPEN_EXAMPLES.map((id) => situationById(id));
@@ -180,19 +238,31 @@ export function exampleRows(industry: IndustryId | "", month: number, max = 3): 
  * 만들기 첫 화면 예시 문장 카드 (P-020 A, 대표 문서 3 "입력창 아래 카드 4~6개, 업종에 따라 바뀜"): 업종을 알면 그 업종 6개(이번 달 추천부터),
  * 모르면 열린 업종(음식점 · 카페 · 헬스)이 번갈아 2개씩. 누르면 업종 · 상황이 같이 골라진다.
  */
-export function startExamples(industry: IndustryId | "", month: number, max = 6): { situation: Situation; text: string }[] {
+export function startExamples(
+  industry: IndustryId | "",
+  month: number,
+  max = 6,
+): { situation: Situation; text: string }[] {
   if (industry) return exampleRows(industry, month, max);
   const per = [...OPEN_INDUSTRIES].map((k) => exampleRows(k, month, Math.ceil(max / 3)));
   const out: { situation: Situation; text: string }[] = [];
-  for (let i = 0; i < Math.ceil(max / 3); i++) for (const rows of per) if (rows[i] && out.length < max) out.push(rows[i]);
+  for (let i = 0; i < Math.ceil(max / 3); i++)
+    for (const rows of per) if (rows[i] && out.length < max) out.push(rows[i]);
   return out;
 }
 
 /** 상황 칩 순서: 이번 달 추천이 앞 (해자 2 "이번 달 만들 것"), 그다음 상황 표 순서 */
-export function situationChips(industry: IndustryId | "", month: number): { situation: Situation; why?: string }[] {
+export function situationChips(
+  industry: IndustryId | "",
+  month: number,
+): { situation: Situation; why?: string }[] {
   const picks = monthPicks(industry, month);
   const all = situationsFor(industry);
-  return [...all].sort((a, b) => Number(picks.some((k) => k.id === b.id)) - Number(picks.some((k) => k.id === a.id))).map((x) => ({ situation: x, why: picks.find((k) => k.id === x.id)?.why }));
+  return [...all]
+    .sort(
+      (a, b) => Number(picks.some((k) => k.id === b.id)) - Number(picks.some((k) => k.id === a.id)),
+    )
+    .map((x) => ({ situation: x, why: picks.find((k) => k.id === x.id)?.why }));
 }
 
 /**
@@ -206,9 +276,15 @@ const GUESS: readonly [key: string, re: RegExp][] = [
   ["hours", /진료\s*(?:시간|과목|안내)|점심\s*시간/],
   ["parking", /오시는\s*길|찾아오|주차/],
   ["staff", /의료진|원장님?\s*(?:소개|부임|합류)|새\s*원장/],
-  ["tip", /(?:보관|관리|세탁|고르는|먹는|마시는|쓰는|사용|운동|하는)\s*(?:법|방법|요령|순서)|주의\s*(?:사항|할 점)|이용\s*(?:안내|방법)/],
+  [
+    "tip",
+    /(?:보관|관리|세탁|고르는|먹는|마시는|쓰는|사용|운동|하는)\s*(?:법|방법|요령|순서)|주의\s*(?:사항|할 점)|이용\s*(?:안내|방법)/,
+  ],
   ["move", /이전|옮겨/],
-  ["treatment", /시술|리프팅|토닝|레이저|필러|보톡스|임플란트|교정|라미네이트|도수|추나|라식|라섹|(?:관절|통증|여드름|아토피|탈모|비염)\s*(?:진료|치료|클리닉|관리)/],
+  [
+    "treatment",
+    /시술|리프팅|토닝|레이저|필러|보톡스|임플란트|교정|라미네이트|도수|추나|라식|라섹|(?:관절|통증|여드름|아토피|탈모|비염)\s*(?:진료|치료|클리닉|관리)/,
+  ],
   ["open", /오픈|개원|새로 열|개업|문을 열|문 열/],
   ["checkup", /검진/],
   ["group", /회식|단체/],
@@ -237,16 +313,30 @@ const GUESS: readonly [key: string, re: RegExp][] = [
 export function refusesSituation(id: string, text: string): boolean {
   if (id.endsWith("-welcome")) return !/첫\s*방문|처음|신규|첫\s*이용|첫\s*고객/.test(text);
   // 2026-12-08 실서버: "얼굴 관리 정가 8만원에서 64,000원으로 할인" → "신규 관리 출시" · 문구 "신규 얼굴 관리" (말하지 않은 "신규")
-  if (id.endsWith("-new")) return !/신규|신메뉴|새\s*(?:메뉴|관리|시술|음료|수업)|새로\s*(?:나|나온|출시|선보|시작)|출시|론칭|런칭|첫\s*선|new/i.test(text);
-  if (id.endsWith("-anniversary")) return !/기념|주년|어버이|스승의|크리스마스|성탄|연말|새해|설날|추석|발렌타인|화이트\s*데이|가정의\s*달|이벤트/.test(text);
+  if (id.endsWith("-new"))
+    return !/신규|신메뉴|새\s*(?:메뉴|관리|시술|음료|수업)|새로\s*(?:나|나온|출시|선보|시작)|출시|론칭|런칭|첫\s*선|new/i.test(
+      text,
+    );
+  if (id.endsWith("-anniversary"))
+    return !/기념|주년|어버이|스승의|크리스마스|성탄|연말|새해|설날|추석|발렌타인|화이트\s*데이|가정의\s*달|이벤트/.test(
+      text,
+    );
   // 2026-12-08 실서버: "단골 고객 감사 마스크팩 증정" → 정보 안내 — 주는 것 · 이벤트는 정보 안내가 아님
-  if (id.endsWith("-tip")) return /할인|%|세일|1\+1|반값|증정|사은품|선물|이벤트|드려요|드립니다|무료/.test(text);
+  if (id.endsWith("-tip"))
+    return /할인|%|세일|1\+1|반값|증정|사은품|선물|이벤트|드려요|드립니다|무료/.test(text);
   return false;
 }
 export function guessSituation(industry: IndustryId | "", text: string): string | null {
   if (!industry || !text.trim()) return null;
   const ids = new Set(situationsFor(industry).map((s) => s.id));
   // 글에 할인이 없으면 할인 상황은 골라 두지 않는다 (P-029 A 후속 — 지어낸 할인)
-  for (const [key, re] of GUESS) if (re.test(text) && ids.has(`${industry}-${key}`) && !fakesDiscount(`${industry}-${key}`, text) && !refusesSituation(`${industry}-${key}`, text)) return `${industry}-${key}`;
+  for (const [key, re] of GUESS)
+    if (
+      re.test(text) &&
+      ids.has(`${industry}-${key}`) &&
+      !fakesDiscount(`${industry}-${key}`, text) &&
+      !refusesSituation(`${industry}-${key}`, text)
+    )
+      return `${industry}-${key}`;
   return null;
 }

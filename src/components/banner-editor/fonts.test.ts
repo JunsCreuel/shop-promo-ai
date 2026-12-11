@@ -16,6 +16,12 @@ describe("홍보물 글꼴 세트", () => {
     const urls = [...css.matchAll(/url\("\/(fonts\/[^"]+)"\)/g)].map((m) => m[1]);
     expect(urls.length).toBe(11);
     for (const u of urls) expect(existsSync(pub(u)), u).toBe(true);
-    for (const l of ["NAVER-font-license.txt", "NanumPen-OFL.txt", "Pretendard-OFL.txt", "GmarketSans-OFL.txt"]) expect(existsSync(pub(`fonts/licenses/${l}`)), l).toBe(true);
+    for (const l of [
+      "NAVER-font-license.txt",
+      "NanumPen-OFL.txt",
+      "Pretendard-OFL.txt",
+      "GmarketSans-OFL.txt",
+    ])
+      expect(existsSync(pub(`fonts/licenses/${l}`)), l).toBe(true);
   });
 });

@@ -9,7 +9,10 @@ export const RESULT_STEPS = ["시안 고르기", "고치기", "다운로드"] as
 
 export function ResultSteps({ stage, onGo }: { stage: 0 | 1 | 2; onGo?: (i: 0 | 1 | 2) => void }) {
   return (
-    <nav aria-label="결과 단계" className="sticky top-0 z-10 rounded-card border border-line-soft bg-white px-1 sm:px-2">
+    <nav
+      aria-label="결과 단계"
+      className="sticky top-0 z-10 rounded-card border border-line-soft bg-white px-1 sm:px-2"
+    >
       <ol className="grid h-14 grid-cols-3">
         {RESULT_STEPS.map((label, n) => {
           const i = n as 0 | 1 | 2;
@@ -19,21 +22,53 @@ export function ResultSteps({ stage, onGo }: { stage: 0 | 1 | 2; onGo?: (i: 0 | 
             <li key={label} className="relative flex">
               {/* 칸 사이 › (지나온 쪽은 ink) */}
               {i > 0 && (
-                <svg width="14" height="14" viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={`absolute -left-[7px] top-1/2 -translate-y-1/2 ${done || on ? "text-ink" : "text-faint"}`} aria-hidden>
+                <svg
+                  width="14"
+                  height="14"
+                  viewBox="0 0 20 20"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="2"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  className={`absolute -left-[7px] top-1/2 -translate-y-1/2 ${done || on ? "text-ink" : "text-faint"}`}
+                  aria-hidden
+                >
                   <path d="m8 5 5 5-5 5" />
                 </svg>
               )}
-              <button type="button" onClick={() => onGo?.(i)} aria-current={on ? "step" : undefined} className="press flex flex-1 items-center justify-center gap-2 rounded-btn hover:bg-subtle">
-                <span className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-xs font-semibold tabular-nums ${on ? "bg-brand-700 text-white" : done ? "bg-ink text-white" : "border border-line text-muted"}`} aria-hidden>
+              <button
+                type="button"
+                onClick={() => onGo?.(i)}
+                aria-current={on ? "step" : undefined}
+                className="press flex flex-1 items-center justify-center gap-2 rounded-btn hover:bg-subtle"
+              >
+                <span
+                  className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-xs font-semibold tabular-nums ${on ? "bg-brand-700 text-white" : done ? "bg-ink text-white" : "border border-line text-muted"}`}
+                  aria-hidden
+                >
                   {done ? (
-                    <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round">
+                    <svg
+                      width="12"
+                      height="12"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      strokeWidth="3"
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                    >
                       <path d="m5 12.5 4.5 4.5L19 7.5" />
                     </svg>
                   ) : (
                     i + 1
                   )}
                 </span>
-                <span className={`whitespace-nowrap text-sm ${on ? "font-semibold text-ink" : done ? "text-body" : "text-muted"}`}>{label}</span>
+                <span
+                  className={`whitespace-nowrap text-sm ${on ? "font-semibold text-ink" : done ? "text-body" : "text-muted"}`}
+                >
+                  {label}
+                </span>
               </button>
             </li>
           );

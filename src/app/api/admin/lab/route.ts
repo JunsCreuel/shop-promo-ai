@@ -5,7 +5,17 @@ import { HttpError, handleRouteError, jsonError, readJson } from "@/lib/http";
 import { rateLimit } from "@/lib/security/rateLimit";
 import { isImageConfigured } from "@/lib/auto/imageGen";
 import { LAB_MODELS, labPrompt, runLab, type LabModel } from "@/lib/auto/posterLab";
-import { FULL_ARTS, FULL_ASPECTS, FULL_LOOKS, PHOTO_LOOKS, SCENE_ASPECTS, fullRender, readImageTexts, sceneRender, type FullArt } from "@/lib/auto/fullRender";
+import {
+  FULL_ARTS,
+  FULL_ASPECTS,
+  FULL_LOOKS,
+  PHOTO_LOOKS,
+  SCENE_ASPECTS,
+  fullRender,
+  readImageTexts,
+  sceneRender,
+  type FullArt,
+} from "@/lib/auto/fullRender";
 import { DRAFT_LAYOUT_IDS, type DraftLayout } from "@/components/admin/fullDraft";
 import { INDUSTRIES, type IndustryId } from "@/components/auto-banner/brief";
 import { situationById } from "@/components/auto-banner/situations";
@@ -34,18 +44,29 @@ const bodySchema = z.object({
     mood: s(60),
   }),
   aspect: z.enum(["9:16", "3:4", "1:1"]),
-  models: z.array(z.enum(Object.keys(LAB_MODELS) as [LabModel, ...LabModel[]])).min(1).max(2),
+  models: z
+    .array(z.enum(Object.keys(LAB_MODELS) as [LabModel, ...LabModel[]]))
+    .min(1)
+    .max(2),
   count: z.number().int().min(1).max(2).default(2),
 });
 
 const fullSchema = z.object({
   mode: z.literal("full"),
   /** 평평한 밑그림 (브라우저가 그린 것, 글자 내용·자리만 잡음) */
-  image: z.string().max(7_000_000).regex(/^data:image\/(?:jpeg|png);base64,[A-Za-z0-9+/=]+$/),
+  image: z
+    .string()
+    .max(7_000_000)
+    .regex(/^data:image\/(?:jpeg|png);base64,[A-Za-z0-9+/=]+$/),
   /** 밑그림에 들어 있는 글 전부 (그림 속 글자와 대조한다) */
   texts: z.array(z.string().trim().min(1).max(60)).min(1).max(18),
   /** 메뉴 이름 · 가격 줄 (가격 줄을 짝으로 받는 디자인, 손님 화면과 같게) */
-  items: z.array(z.object({ name: z.string().trim().min(1).max(24), price: z.string().trim().min(1).max(14) })).max(6).default([]),
+  items: z
+    .array(
+      z.object({ name: z.string().trim().min(1).max(24), price: z.string().trim().min(1).max(14) }),
+    )
+    .max(6)
+    .default([]),
   art: z.enum(Object.keys(FULL_ARTS) as [FullArt, ...FullArt[]]),
   aspect: z.enum(FULL_ASPECTS),
   /** 밑그림 배치 (주인공 자리를 지시문에 알려 준다) */
@@ -60,9 +81,18 @@ const fullSchema = z.object({
   /** 사진 조건 (2026-11-18) */
   look: z.enum(FULL_LOOKS).default("now"),
   /** B: 주인공으로 쓸 진짜 사진 (브라우저가 줄여 보냄) */
-  photo: z.string().max(7_000_000).regex(/^data:image\/(?:jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/).optional(),
+  photo: z
+    .string()
+    .max(7_000_000)
+    .regex(/^data:image\/(?:jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/)
+    .optional(),
   /** G: 배경 큰 글자 (영어 한 단어, 2026-11-19) */
-  bigWord: z.string().trim().max(14).regex(/^[A-Za-z]*$/).default(""),
+  bigWord: z
+    .string()
+    .trim()
+    .max(14)
+    .regex(/^[A-Za-z]*$/)
+    .default(""),
   /** 업종 규칙 (손님 화면처럼 industryDesign 규칙을 붙인다) · 한 번만 그리기 (떨어져도 다시 그리지 않음) — 2026-11-28 P-017 시험 그림 3장 */
   industryId: z.enum(INDUSTRIES.map((i) => i.id) as [IndustryId, ...IndustryId[]]).optional(),
   oneTry: z.boolean().default(false),
@@ -71,15 +101,47 @@ const fullSchema = z.object({
   /** 상황 (손님 화면과 같은 상황 줄 · 크기 순서, 2026-11-28 P-018 가격 두 번 시험) */
   situation: z.string().trim().max(40).default(""),
   /** 두 시안 합치기 시험 (P-024): 바탕 시안 · 글자 짜임 시안 그림 (손님 쪽은 서버가 디자인 칸에서 읽음, 시험 화면은 관리자가 직접 넘김) */
-  merge: z.object({ bg: z.string().max(7_000_000).regex(/^data:image\/(?:jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/), text: z.string().max(7_000_000).regex(/^data:image\/(?:jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/) }).optional(),
+  merge: z
+    .object({
+      bg: z
+        .string()
+        .max(7_000_000)
+        .regex(/^data:image\/(?:jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/),
+      text: z
+        .string()
+        .max(7_000_000)
+        .regex(/^data:image\/(?:jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/),
+    })
+    .optional(),
   /** 따라 그리기 시험 (P-024): 고른 시안 그림 + 배경 · 색 */
-  prefer: z.object({ image: z.string().max(7_000_000).regex(/^data:image\/(?:jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/), aspects: z.array(z.enum(["bg", "color"])).min(1).max(2) }).optional(),
+  prefer: z
+    .object({
+      image: z
+        .string()
+        .max(7_000_000)
+        .regex(/^data:image\/(?:jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/),
+      aspects: z
+        .array(z.enum(["bg", "color"]))
+        .min(1)
+        .max(2),
+    })
+    .optional(),
   /** 카드배너 묶음 표지 (P-031 ① 시험): 관리자 시험은 그림을 바로 받음 — 손님 경로는 디자인 칸에서 서버가 읽음 */
-  series: z.object({ image: z.string().max(7_000_000).regex(/^data:image\/(?:jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/) }).optional(),
+  series: z
+    .object({
+      image: z
+        .string()
+        .max(7_000_000)
+        .regex(/^data:image\/(?:jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/),
+    })
+    .optional(),
   /** 고쳐 그리기 (2026-11-28 P-018 C13): 예전 결과 그림 + 그때 글·비율 */
   revise: z
     .object({
-      image: z.string().max(7_000_000).regex(/^data:image\/(?:jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/),
+      image: z
+        .string()
+        .max(7_000_000)
+        .regex(/^data:image\/(?:jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/),
       texts: z.array(z.string().trim().min(1).max(40)).min(1).max(10),
       aspect: z.enum(FULL_ASPECTS).optional(),
     })
@@ -91,7 +153,11 @@ const sceneSchema = z.object({
   mode: z.literal("scene"),
   prompt: z.string().trim().min(10).max(1500),
   /** 장면 안에 넣을 우리 홍보물 그림 (선택) */
-  image: z.string().max(7_000_000).regex(/^data:image\/(?:jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/).optional(),
+  image: z
+    .string()
+    .max(7_000_000)
+    .regex(/^data:image\/(?:jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/)
+    .optional(),
   aspect: z.enum(SCENE_ASPECTS),
   /** 글자 없는 사진 (카드뉴스 AI 분위기 사진, 2026-12-01 대표 "닭강정 간판 글자가 포개착닭맛처럼 이상하게 되는 게 거슬려"): 만든 뒤 글자를 읽어 보이면 한 번 다시 그림 */
   noText: z.boolean().default(false),
@@ -106,52 +172,122 @@ export async function POST(request: Request) {
   try {
     const user = await requireApiUser("manager");
     const body = await readJson(request, z.union([fullSchema, sceneSchema, bodySchema]));
-    if (!isImageConfigured()) return jsonError(503, "not_implemented", "사진 기능이 아직 연결되지 않았어요.");
+    if (!isImageConfigured())
+      return jsonError(503, "not_implemented", "사진 기능이 아직 연결되지 않았어요.");
     const limit = await rateLimit(`adminlab:${user.uid}`, LAB_DAILY, 24 * 60 * 60);
     if (!limit.ok) throw new HttpError(429, "quota_exceeded", "오늘 시험 횟수를 다 썼어요.");
     if ("mode" in body && body.mode === "scene") {
       try {
-        let image = await sceneRender({ prompt: body.prompt, image: body.image, aspect: body.aspect });
+        let image = await sceneRender({
+          prompt: body.prompt,
+          image: body.image,
+          aspect: body.aspect,
+        });
         if (!body.noText) return NextResponse.json({ ok: true, image });
-        const hasText = async (img: string) => ((await readImageTexts(img)).texts ?? []).some((t) => /[가-힣A-Za-z]{2,}/.test(t));
+        const hasText = async (img: string) =>
+          ((await readImageTexts(img)).texts ?? []).some((t) => /[가-힣A-Za-z]{2,}/.test(t));
         let retried = false;
         if (await hasText(image)) {
           retried = true;
-          image = await sceneRender({ prompt: `${body.prompt} Absolutely no signboards, menus, labels or any readable letters anywhere in the frame; frame it close so no signs are visible.`, image: body.image, aspect: body.aspect });
+          image = await sceneRender({
+            prompt: `${body.prompt} Absolutely no signboards, menus, labels or any readable letters anywhere in the frame; frame it close so no signs are visible.`,
+            image: body.image,
+            aspect: body.aspect,
+          });
         }
         return NextResponse.json({ ok: true, image, retried });
       } catch (e) {
-        const code = String((e as { status?: unknown }).status ?? (e instanceof Error ? e.message.slice(0, 20) : "api"));
+        const code = String(
+          (e as { status?: unknown }).status ??
+            (e instanceof Error ? e.message.slice(0, 20) : "api"),
+        );
         throw new HttpError(502, "internal_error", `만들지 못했어요 (원인 코드 ${code})`);
       }
     }
     if ("mode" in body) {
       // 진짜 사진 (B 올린 사진). 없으면 그 조건은 쓸 수 없다
       // B 는 사진이 꼭 있어야 하고, E·G 는 사진이 있으면 그 상품을 그대로 다시 그린다 (선택)
-      if (body.look === "owner" && !body.photo) throw new HttpError(400, "invalid_request", "주인공으로 쓸 사진을 먼저 올려 주세요.");
+      if (body.look === "owner" && !body.photo)
+        throw new HttpError(400, "invalid_request", "주인공으로 쓸 사진을 먼저 올려 주세요.");
       const photo = PHOTO_LOOKS.includes(body.look) ? body.photo : undefined;
       try {
         const sit = situationById(body.situation);
         const liked = body.prefer;
-        const colors = liked?.aspects.includes("color") ? await topColors(Buffer.from(liked.image.split(",")[1] ?? "", "base64")).catch(() => []) : [];
-        const prefer = liked ? { ...(liked.aspects.includes("bg") ? { image: liked.image } : {}), ...(colors.length ? { colors } : {}) } : undefined;
-        const series = body.series ? { image: body.series.image, colors: await topColors(Buffer.from(body.series.image.split(",")[1] ?? "", "base64")).catch(() => []) } : undefined;
-        const out = await fullRender({ image: body.image, texts: body.texts, art: body.art, subject: body.subject, focus: body.focus, industry: body.industry, aspect: body.aspect, layout: body.layout, price: body.price, was: body.was, look: body.look, items: body.items, photo, bigWord: body.bigWord, industryId: body.industryId, variant: body.variant, situation: sit ? { id: sit.id, label: sit.label, hero: sit.hero } : webEventHint(body.situation), oneTry: body.oneTry, revise: body.revise, merge: body.merge, prefer, series });
+        const colors = liked?.aspects.includes("color")
+          ? await topColors(Buffer.from(liked.image.split(",")[1] ?? "", "base64")).catch(() => [])
+          : [];
+        const prefer = liked
+          ? {
+              ...(liked.aspects.includes("bg") ? { image: liked.image } : {}),
+              ...(colors.length ? { colors } : {}),
+            }
+          : undefined;
+        const series = body.series
+          ? {
+              image: body.series.image,
+              colors: await topColors(
+                Buffer.from(body.series.image.split(",")[1] ?? "", "base64"),
+              ).catch(() => []),
+            }
+          : undefined;
+        const out = await fullRender({
+          image: body.image,
+          texts: body.texts,
+          art: body.art,
+          subject: body.subject,
+          focus: body.focus,
+          industry: body.industry,
+          aspect: body.aspect,
+          layout: body.layout,
+          price: body.price,
+          was: body.was,
+          look: body.look,
+          items: body.items,
+          photo,
+          bigWord: body.bigWord,
+          industryId: body.industryId,
+          variant: body.variant,
+          situation: sit
+            ? { id: sit.id, label: sit.label, hero: sit.hero }
+            : webEventHint(body.situation),
+          oneTry: body.oneTry,
+          revise: body.revise,
+          merge: body.merge,
+          prefer,
+          series,
+        });
         return NextResponse.json({ ok: true, ...out });
       } catch (e) {
-        const code = String((e as { status?: unknown }).status ?? (e instanceof Error ? e.message.slice(0, 20) : "api"));
+        const code = String(
+          (e as { status?: unknown }).status ??
+            (e instanceof Error ? e.message.slice(0, 20) : "api"),
+        );
         throw new HttpError(502, "internal_error", `만들지 못했어요 (원인 코드 ${code})`);
       }
     }
-    const b = { ...body.brief, points: body.brief.points.filter(Boolean), menus: body.brief.menus.filter(Boolean), industry: body.brief.industry || "local" };
+    const b = {
+      ...body.brief,
+      points: body.brief.points.filter(Boolean),
+      menus: body.brief.menus.filter(Boolean),
+      industry: body.brief.industry || "local",
+    };
     const prompt = labPrompt(b, body.aspect);
     const results = await Promise.all(
       body.models.map(async (m) => {
         try {
-          return { model: m, label: LAB_MODELS[m].label, images: await runLab(m, prompt, body.aspect, body.count) };
+          return {
+            model: m,
+            label: LAB_MODELS[m].label,
+            images: await runLab(m, prompt, body.aspect, body.count),
+          };
         } catch (e) {
           const code = String((e as { status?: unknown }).status ?? "api");
-          return { model: m, label: LAB_MODELS[m].label, images: [] as string[], error: `만들지 못했어요 (원인 코드 ${code})` };
+          return {
+            model: m,
+            label: LAB_MODELS[m].label,
+            images: [] as string[],
+            error: `만들지 못했어요 (원인 코드 ${code})`,
+          };
         }
       }),
     );

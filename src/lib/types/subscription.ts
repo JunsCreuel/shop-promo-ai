@@ -13,7 +13,13 @@ import { isoDateTimeSchema, planIdSchema } from "./common";
  * - past_due: 결제 실패, 유예 기간
  * - canceled: 해지 (currentPeriodEnd 까지는 이용 가능)
  */
-export const SUBSCRIPTION_STATUSES = ["active", "past_due", "canceled", "trialing", "manual"] as const;
+export const SUBSCRIPTION_STATUSES = [
+  "active",
+  "past_due",
+  "canceled",
+  "trialing",
+  "manual",
+] as const;
 export const subscriptionStatusSchema = z.enum(SUBSCRIPTION_STATUSES);
 export type SubscriptionStatus = z.infer<typeof subscriptionStatusSchema>;
 
@@ -69,10 +75,15 @@ export function toPublicSubscription(sub: Subscription): PublicSubscription {
  * - canceled → currentPeriodEnd 가 아직 안 지났으면 사용 가능
  * - 구독 문서가 없으면(결제 전) 사용 불가
  */
-export function isSubscriptionUsable(sub: Pick<Subscription, "status" | "currentPeriodEnd"> | null, now: Date = new Date()): boolean {
+export function isSubscriptionUsable(
+  sub: Pick<Subscription, "status" | "currentPeriodEnd"> | null,
+  now: Date = new Date(),
+): boolean {
   if (!sub) return false;
   if (sub.status === "canceled") {
-    return sub.currentPeriodEnd !== null && new Date(sub.currentPeriodEnd).getTime() > now.getTime();
+    return (
+      sub.currentPeriodEnd !== null && new Date(sub.currentPeriodEnd).getTime() > now.getTime()
+    );
   }
   return true;
 }

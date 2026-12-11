@@ -17,7 +17,18 @@ import net from "node:net";
 
 export type PageResult =
   | { ok: true; url: string; title: string; text: string }
-  | { ok: false; reason: "naver" | "invalid" | "blocked" | "timeout" | "too_large" | "not_html" | "http_error" | "network" };
+  | {
+      ok: false;
+      reason:
+        | "naver"
+        | "invalid"
+        | "blocked"
+        | "timeout"
+        | "too_large"
+        | "not_html"
+        | "http_error"
+        | "network";
+    };
 
 const MAX_BYTES = 1_500_000;
 const TIMEOUT_MS = 8_000;
@@ -27,7 +38,13 @@ const MAX_TEXT = 12_000;
 export function isNaverPlace(href: string): boolean {
   try {
     const h = new URL(href).hostname.toLowerCase();
-    return h === "naver.me" || h.endsWith(".naver.me") || h.endsWith("place.naver.com") || h === "map.naver.com" || h.endsWith(".map.naver.com");
+    return (
+      h === "naver.me" ||
+      h.endsWith(".naver.me") ||
+      h.endsWith("place.naver.com") ||
+      h === "map.naver.com" ||
+      h.endsWith(".map.naver.com")
+    );
   } catch {
     return false;
   }
@@ -54,13 +71,29 @@ export function isBlockedIp(ip: string): boolean {
     const v = ip.toLowerCase();
     const mapped = v.match(/^::ffff:(\d+\.\d+\.\d+\.\d+)$/);
     if (mapped) return isBlockedIp(mapped[1]);
-    return v === "::" || v === "::1" || v.startsWith("fc") || v.startsWith("fd") || /^fe[89ab]/.test(v) || v.startsWith("ff") || v.startsWith("64:ff9b");
+    return (
+      v === "::" ||
+      v === "::1" ||
+      v.startsWith("fc") ||
+      v.startsWith("fd") ||
+      /^fe[89ab]/.test(v) ||
+      v.startsWith("ff") ||
+      v.startsWith("64:ff9b")
+    );
   }
   return true;
 }
 
 /** 연결할 때 쓰는 이름풀이: 막힌 IP 가 하나라도 섞이면 거절 */
-function safeLookup(hostname: string, options: unknown, callback: (err: Error | null, address: string | { address: string; family: number }[], family?: number) => void) {
+function safeLookup(
+  hostname: string,
+  options: unknown,
+  callback: (
+    err: Error | null,
+    address: string | { address: string; family: number }[],
+    family?: number,
+  ) => void,
+) {
   lookup(hostname, { all: true })
     .then((addrs) => {
       if (!addrs.length || addrs.some((a) => isBlockedIp(a.address))) throw new Error("blocked_ip");
@@ -84,7 +117,13 @@ function checkUrl(raw: string): URL | null {
   if (port !== 80 && port !== 443) return null;
   const host = u.hostname.replace(/^\[|\]$/g, "");
   if (net.isIP(host) && isBlockedIp(host)) return null;
-  if (host === "localhost" || host.endsWith(".localhost") || host.endsWith(".internal") || host.endsWith(".local")) return null;
+  if (
+    host === "localhost" ||
+    host.endsWith(".localhost") ||
+    host.endsWith(".internal") ||
+    host.endsWith(".local")
+  )
+    return null;
   return u;
 }
 
@@ -98,7 +137,11 @@ function requestOnce(u: URL, deadline: number): Promise<Raw> {
       {
         method: "GET",
         lookup: safeLookup as unknown as net.LookupFunction,
-        headers: { "user-agent": "Mozilla/5.0 (compatible; ShopPromoBot/1.0)", accept: "text/html,text/plain;q=0.9", "accept-language": "ko,en;q=0.5" },
+        headers: {
+          "user-agent": "Mozilla/5.0 (compatible; ShopPromoBot/1.0)",
+          accept: "text/html,text/plain;q=0.9",
+          "accept-language": "ko,en;q=0.5",
+        },
         timeout: Math.max(1, deadline - Date.now()),
       },
       (res) => {
@@ -112,7 +155,14 @@ function requestOnce(u: URL, deadline: number): Promise<Raw> {
           }
           chunks.push(c);
         });
-        res.on("end", () => resolve({ status: res.statusCode ?? 0, location: (res.headers.location as string | undefined) ?? null, type: String(res.headers["content-type"] ?? ""), body: Buffer.concat(chunks) }));
+        res.on("end", () =>
+          resolve({
+            status: res.statusCode ?? 0,
+            location: (res.headers.location as string | undefined) ?? null,
+            type: String(res.headers["content-type"] ?? ""),
+            body: Buffer.concat(chunks),
+          }),
+        );
         res.on("error", reject);
       },
     );
@@ -124,7 +174,11 @@ function requestOnce(u: URL, deadline: number): Promise<Raw> {
 
 function decode(body: Buffer, type: string): string {
   const head = body.subarray(0, 4096).toString("latin1");
-  const charset = (type.match(/charset=([\w-]+)/i)?.[1] ?? head.match(/<meta[^>]+charset=["']?([\w-]+)/i)?.[1] ?? "utf-8").toLowerCase();
+  const charset = (
+    type.match(/charset=([\w-]+)/i)?.[1] ??
+    head.match(/<meta[^>]+charset=["']?([\w-]+)/i)?.[1] ??
+    "utf-8"
+  ).toLowerCase();
   try {
     return new TextDecoder(charset).decode(body);
   } catch {
@@ -172,7 +226,8 @@ export async function fetchPageText(raw: string): Promise<PageResult> {
         continue;
       }
       if (res.status < 200 || res.status >= 300) return { ok: false, reason: "http_error" };
-      if (!/text\/html|text\/plain|application\/xhtml/i.test(res.type)) return { ok: false, reason: "not_html" };
+      if (!/text\/html|text\/plain|application\/xhtml/i.test(res.type))
+        return { ok: false, reason: "not_html" };
       const { title, text } = htmlToText(decode(res.body, res.type));
       return { ok: true, url: u.toString(), title, text };
     }

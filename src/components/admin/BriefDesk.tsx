@@ -5,7 +5,14 @@ import { useRouter } from "next/navigation";
 import { passOn } from "@/components/auto-banner/agent/arrows";
 import Link from "next/link";
 import { assetUrl } from "@/lib/clients/assetKinds";
-import { BRIEF_STATE, briefOrder, summaryLines, talkText, type BriefRow, type BriefStatus } from "@/lib/clients/briefs";
+import {
+  BRIEF_STATE,
+  briefOrder,
+  summaryLines,
+  talkText,
+  type BriefRow,
+  type BriefStatus,
+} from "@/lib/clients/briefs";
 
 const FILTERS: Array<[string, string]> = [
   ["review", "대표 확인 대기"],
@@ -14,20 +21,47 @@ const FILTERS: Array<[string, string]> = [
   ["sent", "시안 보냄"],
   ["talking", "정리 중"],
 ];
-const when = (iso: string) => (iso ? new Date(iso).toLocaleString("ko-KR", { month: "numeric", day: "numeric", hour: "2-digit", minute: "2-digit" }) : "");
+const when = (iso: string) =>
+  iso
+    ? new Date(iso).toLocaleString("ko-KR", {
+        month: "numeric",
+        day: "numeric",
+        hour: "2-digit",
+        minute: "2-digit",
+      })
+    : "";
 
 /** 제작 요청 목록: 정리본 · 전체 대화 · 담당자에게 전달 · 이 가게로 만들기 · 시안 보냄 */
-export function BriefDesk({ rows: initial, staff, me }: { rows: BriefRow[]; staff: string[]; me: string }) {
+export function BriefDesk({
+  rows: initial,
+  staff,
+  me,
+}: {
+  rows: BriefRow[];
+  staff: string[];
+  me: string;
+}) {
   const [rows, setRows] = useState(initial);
-  const [filter, setFilter] = useState(initial.some((r) => r.status === "review") ? "review" : "mine");
-  const shown = rows.filter((r) => (filter === "mine" ? r.status === "assigned" && r.assignee === me : r.status === filter));
+  const [filter, setFilter] = useState(
+    initial.some((r) => r.status === "review") ? "review" : "mine",
+  );
+  const shown = rows.filter((r) =>
+    filter === "mine" ? r.status === "assigned" && r.assignee === me : r.status === filter,
+  );
   return (
     <div className="space-y-4">
       <div className="flex flex-wrap gap-2">
         {FILTERS.map(([id, label]) => {
-          const n = rows.filter((r) => (id === "mine" ? r.status === "assigned" && r.assignee === me : r.status === id)).length;
+          const n = rows.filter((r) =>
+            id === "mine" ? r.status === "assigned" && r.assignee === me : r.status === id,
+          ).length;
           return (
-            <button key={id} type="button" onClick={() => setFilter(id)} className={`press h-10 rounded-full border px-4 text-sm font-semibold ${filter === id ? "border-ink bg-ink text-white" : "border-line"}`}>
+            <button
+              key={id}
+              type="button"
+              onClick={() => setFilter(id)}
+              className={`press h-10 rounded-full border px-4 text-sm font-semibold ${filter === id ? "border-ink bg-ink text-white" : "border-line"}`}
+            >
               {label} {n}
             </button>
           );
@@ -38,7 +72,15 @@ export function BriefDesk({ rows: initial, staff, me }: { rows: BriefRow[]; staf
       ) : (
         <ul className="space-y-4">
           {shown.map((r) => (
-            <BriefCard key={r.id} row={r} staff={staff} me={me} onChange={(b) => setRows((all) => all.map((x) => (x.id === b.id ? { ...x, ...b } : x)))} />
+            <BriefCard
+              key={r.id}
+              row={r}
+              staff={staff}
+              me={me}
+              onChange={(b) =>
+                setRows((all) => all.map((x) => (x.id === b.id ? { ...x, ...b } : x)))
+              }
+            />
           ))}
         </ul>
       )}
@@ -46,10 +88,22 @@ export function BriefDesk({ rows: initial, staff, me }: { rows: BriefRow[]; staf
   );
 }
 
-function BriefCard({ row, staff, me, onChange }: { row: BriefRow; staff: string[]; me: string; onChange: (b: Partial<BriefRow> & { id: string }) => void }) {
+function BriefCard({
+  row,
+  staff,
+  me,
+  onChange,
+}: {
+  row: BriefRow;
+  staff: string[];
+  me: string;
+  onChange: (b: Partial<BriefRow> & { id: string }) => void;
+}) {
   const router = useRouter();
   const [open, setOpen] = useState(false);
-  const [assignee, setAssignee] = useState(row.assignee || (staff.includes(me) ? me : (staff[0] ?? "")));
+  const [assignee, setAssignee] = useState(
+    row.assignee || (staff.includes(me) ? me : (staff[0] ?? "")),
+  );
   const [memo, setMemo] = useState(row.memo);
   const [busy, setBusy] = useState(false);
   const [copied, setCopied] = useState(false);
@@ -59,24 +113,57 @@ function BriefCard({ row, staff, me, onChange }: { row: BriefRow; staff: string[
   async function act(action: "assign" | "sent" | "close" | "reopen") {
     setBusy(true);
     setError("");
-    const res = await fetch("/api/admin/briefs", { method: "PATCH", headers: { "content-type": "application/json" }, body: JSON.stringify({ client: row.clientId, id: row.id, action, ...(action === "assign" ? { assignee, memo } : {}) }) }).catch(() => null);
-    const data = (await res?.json().catch(() => null)) as { brief?: { status: BriefStatus; assignee: string; memo: string }; message?: string } | null;
+    const res = await fetch("/api/admin/briefs", {
+      method: "PATCH",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({
+        client: row.clientId,
+        id: row.id,
+        action,
+        ...(action === "assign" ? { assignee, memo } : {}),
+      }),
+    }).catch(() => null);
+    const data = (await res?.json().catch(() => null)) as {
+      brief?: { status: BriefStatus; assignee: string; memo: string };
+      message?: string;
+    } | null;
     if (res?.ok && data?.brief) onChange({ id: row.id, ...data.brief });
     else setError(data?.message ?? "다시 시도해 주세요.");
     setBusy(false);
   }
   async function make() {
     setBusy(true);
-    const ok = await fetch("/api/clients/pick", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ id: row.clientId }) }).then((r) => r.ok).catch(() => false);
+    const ok = await fetch("/api/clients/pick", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ id: row.clientId }),
+    })
+      .then((r) => r.ok)
+      .catch(() => false);
     if (!ok) return setBusy(false);
     // 정리본을 만들기 대화의 첫 부탁으로 건넨다 (같은 탭 화면 이동 동안만, arrows.ts)
     // 정리본이 없으면(맡기기 전에 넘긴 주문서) 사장님 말을 그대로
-    const said = row.talk.filter((l) => l.who === "owner" && l.text !== "사진을 보냈어요.").map((l) => l.text).join(" / ");
-    if (s || said) passOn("promo", s ? briefOrder(s, row.memo) : said, row.photos.map((ph) => assetUrl(row.clientId, ph)));
+    const said = row.talk
+      .filter((l) => l.who === "owner" && l.text !== "사진을 보냈어요.")
+      .map((l) => l.text)
+      .join(" / ");
+    if (s || said)
+      passOn(
+        "promo",
+        s ? briefOrder(s, row.memo) : said,
+        row.photos.map((ph) => assetUrl(row.clientId, ph)),
+      );
     router.push("/create");
   }
   async function copy() {
-    const text = [`[${row.clientName}] 홍보물 주문서`, ...(s ? summaryLines(s).map(([k, v]) => `${k}: ${v}`) : []), ...(row.memo ? [`대표 메모: ${row.memo}`] : []), "", "— 전체 대화 —", talkText(row.talk)].join("\n");
+    const text = [
+      `[${row.clientName}] 홍보물 주문서`,
+      ...(s ? summaryLines(s).map(([k, v]) => `${k}: ${v}`) : []),
+      ...(row.memo ? [`대표 메모: ${row.memo}`] : []),
+      "",
+      "— 전체 대화 —",
+      talkText(row.talk),
+    ].join("\n");
     await navigator.clipboard.writeText(text).catch(() => null);
     setCopied(true);
   }
@@ -93,7 +180,11 @@ function BriefCard({ row, staff, me, onChange }: { row: BriefRow; staff: string[
         </span>
       </div>
       {row.from && <p className="text-sm text-muted">홍보 달력 제안: {row.from}</p>}
-      {row.fix && row.status === "assigned" && <p className="rounded-btn bg-brand-50 px-3 py-2 text-base font-semibold text-brand-700">사장님 수정 요청: {row.fix}</p>}
+      {row.fix && row.status === "assigned" && (
+        <p className="rounded-btn bg-brand-50 px-3 py-2 text-base font-semibold text-brand-700">
+          사장님 수정 요청: {row.fix}
+        </p>
+      )}
       {s && (
         <dl className="grid gap-x-4 gap-y-1 text-base sm:grid-cols-[7rem_1fr]">
           {summaryLines(s).map(([k, v]) => (
@@ -110,21 +201,31 @@ function BriefCard({ row, staff, me, onChange }: { row: BriefRow; staff: string[
             <li key={p}>
               <a href={assetUrl(row.clientId, p)} target="_blank" rel="noreferrer">
                 {/* eslint-disable-next-line @next/next/no-img-element -- 관리자만 보는 사장님 사진 */}
-                <img src={assetUrl(row.clientId, p)} alt="" className="h-24 w-24 rounded-btn object-cover" />
+                <img
+                  src={assetUrl(row.clientId, p)}
+                  alt=""
+                  className="h-24 w-24 rounded-btn object-cover"
+                />
               </a>
             </li>
           ))}
         </ul>
       )}
       {row.memo && row.status !== "review" && <p className="text-base">대표 메모: {row.memo}</p>}
-      <button type="button" onClick={() => setOpen((v) => !v)} className="text-sm font-semibold underline">
+      <button
+        type="button"
+        onClick={() => setOpen((v) => !v)}
+        className="text-sm font-semibold underline"
+      >
         {open ? "전체 대화 접기" : `전체 대화 보기 (${row.talk.length})`}
       </button>
       {open && (
         <ol className="space-y-2 rounded-btn bg-subtle p-3">
           {row.talk.map((l, i) => (
             <li key={i} className="text-base">
-              <span className="mr-2 text-sm font-semibold text-muted">{l.who === "owner" ? "사장님" : "PROMO 매니저"}</span>
+              <span className="mr-2 text-sm font-semibold text-muted">
+                {l.who === "owner" ? "사장님" : "PROMO 매니저"}
+              </span>
               {l.text}
             </li>
           ))}
@@ -137,7 +238,12 @@ function BriefCard({ row, staff, me, onChange }: { row: BriefRow; staff: string[
             <label className="text-sm text-muted" htmlFor={`as-${row.id}`}>
               담당자
             </label>
-            <select id={`as-${row.id}`} value={assignee} onChange={(e) => setAssignee(e.target.value)} className="h-10 rounded-btn border border-line px-2 text-base">
+            <select
+              id={`as-${row.id}`}
+              value={assignee}
+              onChange={(e) => setAssignee(e.target.value)}
+              className="h-10 rounded-btn border border-line px-2 text-base"
+            >
               {staff.map((e) => (
                 <option key={e} value={e}>
                   {e}
@@ -145,12 +251,30 @@ function BriefCard({ row, staff, me, onChange }: { row: BriefRow; staff: string[
               ))}
             </select>
           </div>
-          <textarea value={memo} onChange={(e) => setMemo(e.target.value)} maxLength={300} rows={2} placeholder="담당자에게 남길 말" aria-label="담당자에게 남길 말" className="w-full rounded-btn border border-line p-2 text-base" />
+          <textarea
+            value={memo}
+            onChange={(e) => setMemo(e.target.value)}
+            maxLength={300}
+            rows={2}
+            placeholder="담당자에게 남길 말"
+            aria-label="담당자에게 남길 말"
+            className="w-full rounded-btn border border-line p-2 text-base"
+          />
           <div className="flex flex-wrap gap-2">
-            <button type="button" disabled={busy || !assignee} onClick={() => act("assign")} className="press h-11 rounded-btn bg-brand-700 px-5 text-base font-bold text-white">
+            <button
+              type="button"
+              disabled={busy || !assignee}
+              onClick={() => act("assign")}
+              className="press h-11 rounded-btn bg-brand-700 px-5 text-base font-bold text-white"
+            >
               담당자에게 전달
             </button>
-            <button type="button" disabled={busy} onClick={() => act("close")} className="press h-11 rounded-btn border border-line px-4 text-sm font-semibold hover:border-ink">
+            <button
+              type="button"
+              disabled={busy}
+              onClick={() => act("close")}
+              className="press h-11 rounded-btn border border-line px-4 text-sm font-semibold hover:border-ink"
+            >
               닫기
             </button>
           </div>
@@ -158,34 +282,70 @@ function BriefCard({ row, staff, me, onChange }: { row: BriefRow; staff: string[
       )}
       {row.status === "assigned" && (
         <div className="flex flex-wrap gap-2 border-t border-line-soft pt-3">
-          <button type="button" disabled={busy} onClick={make} className="press h-11 rounded-btn bg-brand-700 px-5 text-base font-bold text-white">
+          <button
+            type="button"
+            disabled={busy}
+            onClick={make}
+            className="press h-11 rounded-btn bg-brand-700 px-5 text-base font-bold text-white"
+          >
             이 주문서로 만들기
           </button>
-          <button type="button" onClick={copy} className="press h-11 rounded-btn border border-line px-4 text-sm font-semibold hover:border-ink">
+          <button
+            type="button"
+            onClick={copy}
+            className="press h-11 rounded-btn border border-line px-4 text-sm font-semibold hover:border-ink"
+          >
             {copied ? "복사했어요" : "주문서 복사"}
           </button>
-          <button type="button" disabled={busy} onClick={() => act("sent")} className="press h-11 rounded-btn border border-line px-4 text-sm font-semibold hover:border-ink">
+          <button
+            type="button"
+            disabled={busy}
+            onClick={() => act("sent")}
+            className="press h-11 rounded-btn border border-line px-4 text-sm font-semibold hover:border-ink"
+          >
             시안 보냄으로
           </button>
-          <button type="button" disabled={busy} onClick={() => act("reopen")} className="press h-11 rounded-btn border border-line px-4 text-sm font-semibold hover:border-ink">
+          <button
+            type="button"
+            disabled={busy}
+            onClick={() => act("reopen")}
+            className="press h-11 rounded-btn border border-line px-4 text-sm font-semibold hover:border-ink"
+          >
             대표 확인으로 되돌리기
           </button>
         </div>
       )}
       {row.status === "talking" && (
         <div className="flex flex-wrap items-center gap-2 border-t border-line-soft pt-3">
-          <span className="text-sm text-muted">사장님이 맡기기 전 · 마지막 말 {when(row.updatedAt)}</span>
-          <button type="button" disabled={busy} onClick={() => act("reopen")} className="press h-11 rounded-btn border border-line px-4 text-sm font-semibold hover:border-ink">
+          <span className="text-sm text-muted">
+            사장님이 맡기기 전 · 마지막 말 {when(row.updatedAt)}
+          </span>
+          <button
+            type="button"
+            disabled={busy}
+            onClick={() => act("reopen")}
+            className="press h-11 rounded-btn border border-line px-4 text-sm font-semibold hover:border-ink"
+          >
             대표 확인으로 넘기기
           </button>
-          <button type="button" disabled={busy} onClick={() => act("close")} className="press h-11 rounded-btn border border-line px-4 text-sm font-semibold hover:border-ink">
+          <button
+            type="button"
+            disabled={busy}
+            onClick={() => act("close")}
+            className="press h-11 rounded-btn border border-line px-4 text-sm font-semibold hover:border-ink"
+          >
             닫기
           </button>
         </div>
       )}
       {row.status === "sent" && (
         <div className="flex flex-wrap gap-2 border-t border-line-soft pt-3">
-          <button type="button" disabled={busy} onClick={() => act("close")} className="press h-11 rounded-btn border border-line px-4 text-sm font-semibold hover:border-ink">
+          <button
+            type="button"
+            disabled={busy}
+            onClick={() => act("close")}
+            className="press h-11 rounded-btn border border-line px-4 text-sm font-semibold hover:border-ink"
+          >
             닫기
           </button>
         </div>

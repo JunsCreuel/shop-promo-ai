@@ -9,7 +9,15 @@ import { numbersIn, wordIn } from "./understandCheck";
 
 /** edit = 글자 · 모양 고치기 / more = 다른 시안 더 / redo = 같은 내용으로 다시 / size = 다른 크기 / print = 인쇄용 고화질 받기 / question · chat = 답만 */
 export type ResultKind = "edit" | "more" | "redo" | "size" | "print" | "question" | "chat";
-export const RESULT_KINDS: readonly ResultKind[] = ["edit", "more", "redo", "size", "print", "question", "chat"];
+export const RESULT_KINDS: readonly ResultKind[] = [
+  "edit",
+  "more",
+  "redo",
+  "size",
+  "print",
+  "question",
+  "chat",
+];
 /** 서버 그리기 글 칸 규칙 (/api/auto/full revise.texts): 한 줄 40자 · 18줄 */
 export const LINE_MAX = 40;
 export const LINES_MAX = 18;
@@ -20,19 +28,41 @@ export type LineChange = { from: string; to: string };
  * text = 지금 시안 줄 그대로, box = [x, y, w, h] (그림 너비 · 높이에 대한 0~100 비율)
  */
 export type SizeTarget = { text: string; box: [number, number, number, number] };
-export type ResultRaw = { kind: string; reply: string; changes: { from: string; to: string }[]; add: string[]; instruction: string; size: string; target?: { text: string; x: number; y: number; w: number; h: number } };
-export type ResultPlan = { kind: ResultKind; reply: string; changes: LineChange[]; add: string[]; instruction: string; size: string; target?: SizeTarget };
+export type ResultRaw = {
+  kind: string;
+  reply: string;
+  changes: { from: string; to: string }[];
+  add: string[];
+  instruction: string;
+  size: string;
+  target?: { text: string; x: number; y: number; w: number; h: number };
+};
+export type ResultPlan = {
+  kind: ResultKind;
+  reply: string;
+  changes: LineChange[];
+  add: string[];
+  instruction: string;
+  size: string;
+  target?: SizeTarget;
+};
 
 /** 크기 바꿀 글 검사: 시안 줄에 있는 글 · 그림 안 상자만 */
-export function checkTarget(t: ResultRaw["target"], lines: readonly string[]): SizeTarget | undefined {
+export function checkTarget(
+  t: ResultRaw["target"],
+  lines: readonly string[],
+): SizeTarget | undefined {
   if (!t) return undefined;
   // 0~1 비율로 준 상자도 받는다 (글 AI 가 섞어 씀)
-  if ([t.x, t.y, t.w, t.h].every((n) => Number.isFinite(n) && n <= 1)) t = { ...t, x: t.x * 100, y: t.y * 100, w: t.w * 100, h: t.h * 100 };
+  if ([t.x, t.y, t.w, t.h].every((n) => Number.isFinite(n) && n <= 1))
+    t = { ...t, x: t.x * 100, y: t.y * 100, w: t.w * 100, h: t.h * 100 };
   const text = norm(t.text).replace(/^["'“”‘’]+|["'“”‘’]+$/g, "");
-  if (!text || !lines.some((l) => norm(l).includes(text) || text.includes(norm(l)))) return undefined;
+  if (!text || !lines.some((l) => norm(l).includes(text) || text.includes(norm(l))))
+    return undefined;
   const c = (n: number) => Math.max(0, Math.min(100, Number.isFinite(n) ? n : 0));
   const box: SizeTarget["box"] = [c(t.x), c(t.y), c(t.w), c(t.h)];
-  if (box[2] < 1 || box[3] < 0.5 || box[0] + box[2] > 101 || box[1] + box[3] > 101) return undefined;
+  if (box[2] < 1 || box[3] < 0.5 || box[0] + box[2] > 101 || box[1] + box[3] > 101)
+    return undefined;
   return { text, box };
 }
 
@@ -61,7 +91,16 @@ function wordsFromOwner(to: string, from: string, text: string): boolean {
  * - 더할 줄은 사장님 글에 그대로 있는 말만, 모양 지시의 숫자도 사장님 글에 있는 것만
  * - 크기는 화면이 준 목록 안에서만. 할 일이 비면 답만 (chat)
  */
-export function checkResultPlan(raw: ResultRaw, q: { text: string; lines: readonly string[]; sizes: readonly string[]; owners: readonly string[]; facts: string }): ResultPlan {
+export function checkResultPlan(
+  raw: ResultRaw,
+  q: {
+    text: string;
+    lines: readonly string[];
+    sizes: readonly string[];
+    owners: readonly string[];
+    facts: string;
+  },
+): ResultPlan {
   const lines = q.lines.map(norm);
   // 사장님이 이 대화에서 한 말 전부 (앞 말에서 알려 준 가격을 "그걸로 바꿔 줘"로 받을 수 있게)
   const said = [q.text, ...q.owners].join(" ");
@@ -75,12 +114,17 @@ export function checkResultPlan(raw: ResultRaw, q: { text: string; lines: readon
   }
   const add = raw.add
     .map(norm)
-    .filter((a, i, all) => a && a.length <= LINE_MAX && wordIn(a, said) && !lines.includes(a) && all.indexOf(a) === i)
+    .filter(
+      (a, i, all) =>
+        a && a.length <= LINE_MAX && wordIn(a, said) && !lines.includes(a) && all.indexOf(a) === i,
+    )
     .slice(0, 3);
   let instruction = norm(raw.instruction).slice(0, 200);
   if (instruction && !numbersIn(instruction, said)) instruction = "";
   const size = q.sizes.includes(raw.size) ? raw.size : "";
-  let kind: ResultKind = (RESULT_KINDS as readonly string[]).includes(raw.kind) ? (raw.kind as ResultKind) : "chat";
+  let kind: ResultKind = (RESULT_KINDS as readonly string[]).includes(raw.kind)
+    ? (raw.kind as ResultKind)
+    : "chat";
   if (kind === "edit" && !changes.length && !add.length && !instruction) kind = "chat";
   if (kind === "size" && !size) kind = "chat";
   const reply = checkReply(raw.reply, [...q.owners, ...lines], q.facts);
@@ -89,11 +133,21 @@ export function checkResultPlan(raw: ResultRaw, q: { text: string; lines: readon
     return { kind, reply, changes, add, instruction, size: "", ...(target ? { target } : {}) };
   }
   // 다시 · 더 만들 때 원하는 디자인을 말했으면 그것도 (2026-12-04 대표 "요청한 디자인이 출력되게")
-  return { kind, reply, changes: [], add: [], instruction: kind === "redo" || kind === "more" ? instruction : "", size: kind === "size" ? size : "" };
+  return {
+    kind,
+    reply,
+    changes: [],
+    add: [],
+    instruction: kind === "redo" || kind === "more" ? instruction : "",
+    size: kind === "size" ? size : "",
+  };
 }
 
 /** 고쳐 그릴 글: 지금 줄에서 바꾼 줄은 새 줄로 · 뺀 줄은 빼고 · 더한 줄은 끝에 (서버 18줄까지) */
-export function nextLines(lines: readonly string[], plan: Pick<ResultPlan, "changes" | "add">): string[] {
+export function nextLines(
+  lines: readonly string[],
+  plan: Pick<ResultPlan, "changes" | "add">,
+): string[] {
   const out: string[] = [];
   for (const l of lines) {
     const c = plan.changes.find((x) => x.from === norm(l));

@@ -45,7 +45,9 @@ export function SituationGallery() {
       >
         {items.map((it) => (
           <li key={it.id} className="w-[75%] shrink-0 snap-start md:w-auto">
-            <PrintObject out={{ src: it.src, w: it.w, h: it.h, alt: `${tabLabel} ${it.label} 포스터 예시` }} />
+            <PrintObject
+              out={{ src: it.src, w: it.w, h: it.h, alt: `${tabLabel} ${it.label} 포스터 예시` }}
+            />
             <p className="mt-4 text-base font-semibold text-ink">{it.label}</p>
           </li>
         ))}

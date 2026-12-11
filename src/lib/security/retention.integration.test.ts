@@ -18,13 +18,24 @@ describe.skipIf(!enabled)("다시 오지 않는 손님의 지난 자료 (에뮬�
   async function design(uid: string, days: number) {
     const ref = db.collection("designs").doc();
     const file = bucket.file(`designs/${uid}/${ref.id}/a.jpg`);
-    await ref.set({ uid, createdAt: new Date(Date.now() - days * 24 * 60 * 60 * 1000).toISOString() });
+    await ref.set({
+      uid,
+      createdAt: new Date(Date.now() - days * 24 * 60 * 60 * 1000).toISOString(),
+    });
     await file.save(Buffer.from("x"), { resumable: false });
     return async () => [(await ref.get()).exists, (await file.exists())[0]];
   }
   async function member(name: string, role: "owner" | "manager", plan: string) {
     const uid = `${name}${Date.now()}`;
-    await db.doc(`users/${uid}`).set({ role, name, email: `${uid}@example.com`, phone: "", createdAt: new Date().toISOString() });
+    await db
+      .doc(`users/${uid}`)
+      .set({
+        role,
+        name,
+        email: `${uid}@example.com`,
+        phone: "",
+        createdAt: new Date().toISOString(),
+      });
     await db.doc(`credits/${uid}`).set({ plan, balance: 0, unit: 100 });
     return uid;
   }
@@ -53,7 +64,12 @@ describe.skipIf(!enabled)("다시 오지 않는 손님의 지난 자료 (에뮬�
     await once.set({ state: "done", at: now, json: "{}" });
     await ticket.set({ uid: id, expiresAt: now });
     for (const f of [photo, designPhoto]) await f.save(Buffer.from("x"), { resumable: false });
-    const left = async () => [(await once.get()).exists, (await photo.exists())[0], (await ticket.get()).exists, (await designPhoto.exists())[0]];
+    const left = async () => [
+      (await once.get()).exists,
+      (await photo.exists())[0],
+      (await ticket.get()).exists,
+      (await designPhoto.exists())[0],
+    ];
 
     await deleteOldOrders(now + 6 * day);
     expect(await left()).toEqual([true, true, true, true]);

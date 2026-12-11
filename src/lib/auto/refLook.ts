@@ -24,7 +24,15 @@ export async function readRefLook(image: DraftImage): Promise<RefLook | null> {
   const res = await getClient().messages.create({
     model: RESULT_TALK_MODEL,
     max_tokens: 2000,
-    messages: [{ role: "user", content: [{ type: "image", source: { type: "base64", media_type: image.type, data: image.data } }, { type: "text", text: ASK }] }],
+    messages: [
+      {
+        role: "user",
+        content: [
+          { type: "image", source: { type: "base64", media_type: image.type, data: image.data } },
+          { type: "text", text: ASK },
+        ],
+      },
+    ],
     output_config: { effort: "low", format: { type: "json_schema", schema: SCHEMA } },
   });
   meterClaude(RESULT_TALK_MODEL, res.usage);

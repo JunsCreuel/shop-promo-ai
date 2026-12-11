@@ -18,7 +18,8 @@ function listFiles(dir: string): string[] {
   for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
     const full = path.join(dir, entry.name);
     if (entry.isDirectory()) out.push(...listFiles(full));
-    else if (/\.(ts|tsx|js|jsx|mjs)$/.test(entry.name) && !/\.test\.(ts|tsx)$/.test(entry.name)) out.push(full);
+    else if (/\.(ts|tsx|js|jsx|mjs)$/.test(entry.name) && !/\.test\.(ts|tsx)$/.test(entry.name))
+      out.push(full);
   }
   return out;
 }
@@ -59,12 +60,17 @@ const clientFiles = files.filter(({ file, source }) => isClientFile(file, source
 test("브라우저 코드는 NEXT_PUBLIC_ 환경 변수만 쓴다", () => {
   const problems: string[] = [];
   for (const { file, source } of clientFiles) {
-    for (const match of source.matchAll(/process\.env\.([A-Z0-9_]+)|process\.env\[["']([A-Z0-9_]+)["']\]/g)) {
+    for (const match of source.matchAll(
+      /process\.env\.([A-Z0-9_]+)|process\.env\[["']([A-Z0-9_]+)["']\]/g,
+    )) {
       const name = match[1] ?? match[2];
-      if (!name.startsWith("NEXT_PUBLIC_") && !ALLOWED_PUBLIC_ENV.has(name)) problems.push(`${path.relative(process.cwd(), file)}: ${name}`);
+      if (!name.startsWith("NEXT_PUBLIC_") && !ALLOWED_PUBLIC_ENV.has(name))
+        problems.push(`${path.relative(process.cwd(), file)}: ${name}`);
     }
     if (/process\.env\s*\[(?!["'])/.test(source) || /\{\s*\.\.\.process\.env/.test(source)) {
-      problems.push(`${path.relative(process.cwd(), file)}: process.env 를 통째로/변수 이름으로 읽음`);
+      problems.push(
+        `${path.relative(process.cwd(), file)}: process.env 를 통째로/변수 이름으로 읽음`,
+      );
     }
   }
   expect(problems, problems.join("\n")).toEqual([]);
@@ -75,7 +81,8 @@ test("NEXT_PUBLIC_ 이름에 비밀 같은 단어가 없다", () => {
   const problems: string[] = [];
   for (const { file, source } of files) {
     for (const match of source.matchAll(/NEXT_PUBLIC_[A-Z0-9_]+/g)) {
-      if (SECRET_WORDS.test(match[0])) problems.push(`${path.relative(process.cwd(), file)}: ${match[0]}`);
+      if (SECRET_WORDS.test(match[0]))
+        problems.push(`${path.relative(process.cwd(), file)}: ${match[0]}`);
     }
   }
   for (const envFile of [".env.example", ".env.development"]) {
@@ -94,7 +101,8 @@ test('"use client" 파일은 서버 전용 모듈을 import 하지 않는다', (
     // 여러 줄로 나뉜 import 도 잡는다 (import type 은 브라우저로 가지 않으므로 뺀다)
     for (const match of source.matchAll(/^\s*import\s+(?!type\b)[^;]*?["']([^"']+)["']/gm)) {
       const line = `from "${match[1]}"`;
-      if (importsServerOnly(line)) problems.push(`${path.relative(process.cwd(), file)}: ${match[1]}`);
+      if (importsServerOnly(line))
+        problems.push(`${path.relative(process.cwd(), file)}: ${match[1]}`);
     }
   }
   expect(problems, problems.join("\n")).toEqual([]);

@@ -23,11 +23,20 @@ async function login(page: Page, email: string, password = PASSWORD) {
 }
 
 /** Auth 에뮬레이터에 가입(이미 있으면 로그인)하고 ID 토큰을 받는다. */
-async function emulatorIdToken(request: APIRequestContext, email: string): Promise<{ idToken: string; uid: string }> {
+async function emulatorIdToken(
+  request: APIRequestContext,
+  email: string,
+): Promise<{ idToken: string; uid: string }> {
   const body = { email, password: PASSWORD, returnSecureToken: true };
-  let res = await request.post(`${AUTH_EMULATOR}/identitytoolkit.googleapis.com/v1/accounts:signUp?key=${API_KEY}`, { data: body });
+  let res = await request.post(
+    `${AUTH_EMULATOR}/identitytoolkit.googleapis.com/v1/accounts:signUp?key=${API_KEY}`,
+    { data: body },
+  );
   if (!res.ok()) {
-    res = await request.post(`${AUTH_EMULATOR}/identitytoolkit.googleapis.com/v1/accounts:signInWithPassword?key=${API_KEY}`, { data: body });
+    res = await request.post(
+      `${AUTH_EMULATOR}/identitytoolkit.googleapis.com/v1/accounts:signInWithPassword?key=${API_KEY}`,
+      { data: body },
+    );
   }
   expect(res.ok()).toBe(true);
   const json = (await res.json()) as { idToken: string; localId: string };
@@ -36,10 +45,13 @@ async function emulatorIdToken(request: APIRequestContext, email: string): Promi
 
 /** 에뮬레이터에서 그 계정의 이메일을 "인증됨"으로 바꾼다 (실제로는 인증 메일 링크를 누른 것과 같음). */
 async function markEmailVerified(request: APIRequestContext, uid: string) {
-  const res = await request.post(`${AUTH_EMULATOR}/identitytoolkit.googleapis.com/v1/projects/${PROJECT_ID}/accounts:update`, {
-    headers: { Authorization: "Bearer owner" },
-    data: { localId: uid, emailVerified: true },
-  });
+  const res = await request.post(
+    `${AUTH_EMULATOR}/identitytoolkit.googleapis.com/v1/projects/${PROJECT_ID}/accounts:update`,
+    {
+      headers: { Authorization: "Bearer owner" },
+      data: { localId: uid, emailVerified: true },
+    },
+  );
   expect(res.ok()).toBe(true);
 }
 
@@ -99,12 +111,20 @@ test.describe("로그인 뒤 다른 사이트로 보내는 링크(?next=)는 막
 
   test("API 도 위험한 next 는 버리고 원래 갈 곳을 알려 준다", async ({ request }) => {
     const { idToken } = await emulatorIdToken(request, "e2e-next-check@example.com");
-    for (const next of ["/\t/evil.example", "/\n/evil.example", "/\t\\evil.example", "/.//evil.example", "//evil.example"]) {
+    for (const next of [
+      "/\t/evil.example",
+      "/\n/evil.example",
+      "/\t\\evil.example",
+      "/.//evil.example",
+      "//evil.example",
+    ]) {
       const res = await request.post("/api/auth/session", { data: { idToken, next } });
       expect(res.ok()).toBe(true);
       expect((await res.json()).redirectTo).toBe("/dashboard/shop");
     }
-    const ok = await request.post("/api/auth/session", { data: { idToken, next: "/dashboard/billing" } });
+    const ok = await request.post("/api/auth/session", {
+      data: { idToken, next: "/dashboard/billing" },
+    });
     expect((await ok.json()).redirectTo).toBe("/dashboard/billing");
   });
 });

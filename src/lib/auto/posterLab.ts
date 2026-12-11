@@ -10,17 +10,40 @@ import { bumpGenerated } from "@/lib/stats/generated";
  */
 
 export const LAB_MODELS = {
-  seedream: { id: "fal-ai/bytedance/seedream/v4.5/text-to-image", label: "Seedream 4.5", usd: 0.04 },
+  seedream: {
+    id: "fal-ai/bytedance/seedream/v4.5/text-to-image",
+    label: "Seedream 4.5",
+    usd: 0.04,
+  },
   nanoPro: { id: "fal-ai/nano-banana-pro", label: "Nano Banana Pro", usd: 0.15 },
 } as const;
 export type LabModel = keyof typeof LAB_MODELS;
 
-const SEEDREAM_SIZE = { "9:16": { width: 1440, height: 2560 }, "3:4": { width: 1728, height: 2304 }, "1:1": { width: 2048, height: 2048 } } as const;
+const SEEDREAM_SIZE = {
+  "9:16": { width: 1440, height: 2560 },
+  "3:4": { width: 1728, height: 2304 },
+  "1:1": { width: 2048, height: 2048 },
+} as const;
 export type LabAspect = keyof typeof SEEDREAM_SIZE;
 
-export type LabBrief = { shop: string; industry: string; headline: string; sub: string; points: string[]; menus: string[]; offer: string; period: string; phone: string; mood: string };
+export type LabBrief = {
+  shop: string;
+  industry: string;
+  headline: string;
+  sub: string;
+  points: string[];
+  menus: string[];
+  offer: string;
+  period: string;
+  phone: string;
+  mood: string;
+};
 
-const FORMAT: Record<LabAspect, string> = { "9:16": "tall vertical X-banner stand poster", "3:4": "vertical A2 store poster", "1:1": "square Instagram feed post" };
+const FORMAT: Record<LabAspect, string> = {
+  "9:16": "tall vertical X-banner stand poster",
+  "3:4": "vertical A2 store poster",
+  "1:1": "square Instagram feed post",
+};
 
 export function labPrompt(b: LabBrief, aspect: LabAspect): string {
   const q = (t: string) => `"${t.replace(/"/g, "'")}"`;
@@ -43,12 +66,28 @@ export function labPrompt(b: LabBrief, aspect: LabAspect): string {
   ].join("\n");
 }
 
-export async function runLab(model: LabModel, prompt: string, aspect: LabAspect, count: number): Promise<string[]> {
+export async function runLab(
+  model: LabModel,
+  prompt: string,
+  aspect: LabAspect,
+  count: number,
+): Promise<string[]> {
   const m = LAB_MODELS[model];
   const input =
     model === "seedream"
-      ? { prompt, image_size: SEEDREAM_SIZE[aspect], num_images: count, enable_safety_checker: true }
-      : { prompt, aspect_ratio: aspect, resolution: "2K", num_images: count, output_format: "jpeg" };
+      ? {
+          prompt,
+          image_size: SEEDREAM_SIZE[aspect],
+          num_images: count,
+          enable_safety_checker: true,
+        }
+      : {
+          prompt,
+          aspect_ratio: aspect,
+          resolution: "2K",
+          num_images: count,
+          output_format: "jpeg",
+        };
   const res = await falClient().subscribe(m.id, { input });
   const data = res.data as { images?: { url: string }[] };
   const urls = (data.images ?? []).map((i) => i.url).filter((u) => /^https:\/\//.test(u));
@@ -58,7 +97,10 @@ export async function runLab(model: LabModel, prompt: string, aspect: LabAspect,
       const r = await fetch(u);
       if (!r.ok) return null;
       const buf = Buffer.from(await r.arrayBuffer());
-      const jpg = await sharp(buf).resize({ width: 1600, height: 1600, fit: "inside", withoutEnlargement: true }).jpeg({ quality: 86 }).toBuffer();
+      const jpg = await sharp(buf)
+        .resize({ width: 1600, height: 1600, fit: "inside", withoutEnlargement: true })
+        .jpeg({ quality: 86 })
+        .toBuffer();
       return `data:image/jpeg;base64,${jpg.toString("base64")}`;
     }),
   );

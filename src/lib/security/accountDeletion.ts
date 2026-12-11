@@ -1,5 +1,13 @@
 import "server-only";
-import { aiUsageCol, getShopByOwnerUid, shopDoc, slugsCol, subscriptionsCol, usersCol, visitsCol } from "@/lib/db";
+import {
+  aiUsageCol,
+  getShopByOwnerUid,
+  shopDoc,
+  slugsCol,
+  subscriptionsCol,
+  usersCol,
+  visitsCol,
+} from "@/lib/db";
 import { auth, bucket, db } from "@/lib/firebase/admin";
 import { revalidateShopPages } from "@/lib/revalidate";
 import { FieldPath, type Query } from "firebase-admin/firestore";
@@ -61,10 +69,13 @@ async function deleteMemberData(uid: string): Promise<void> {
   await deleteWhere(db.collection("designs").where("uid", "==", uid));
   await deleteWhere(db.collection("creditTickets").where("uid", "==", uid));
   const id = FieldPath.documentId();
-  await deleteWhere(db.collection("requestOnce").where(id, ">=", `${uid}_`).where(id, "<", `${uid}_\uf8ff`));
+  await deleteWhere(
+    db.collection("requestOnce").where(id, ">=", `${uid}_`).where(id, "<", `${uid}_\uf8ff`),
+  );
   const stores = await db.collection("stores").where("ownerUid", "==", uid).get();
   for (const store of stores.docs) await db.recursiveDelete(store.ref);
-  for (const col of ["credits", "onboarding", "shopProfiles", "shopTastes"]) await db.collection(col).doc(uid).delete();
+  for (const col of ["credits", "onboarding", "shopProfiles", "shopTastes"])
+    await db.collection(col).doc(uid).delete();
   // 사이트에서 스스로 등록한 가게는 가게째 지운다 (가게 정보 · 사진 · 로고). 담당자가 맡은 관리 서비스 가게는 연결만 푼다 (계약 기록이라 보유 기간까지 남김)
   const owned = await db.collection("clients").where("ownerUid", "==", uid).get();
   for (const d of owned.docs) {

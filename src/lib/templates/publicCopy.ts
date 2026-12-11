@@ -78,7 +78,10 @@ function unitsOf(slots: LandingSlotDef[]): LandingSlotDef[][] {
   return units;
 }
 
-export function resolvePublicCopy(slotDefs: LandingSlotDef[], adopted: Record<string, AdoptedText>): PublicCopy {
+export function resolvePublicCopy(
+  slotDefs: LandingSlotDef[],
+  adopted: Record<string, AdoptedText>,
+): PublicCopy {
   const states: Record<string, SlotState> = {};
   for (const slot of slotDefs) states[slot.slotId] = stateOf(adopted[slot.slotId]);
 
@@ -92,7 +95,9 @@ export function resolvePublicCopy(slotDefs: LandingSlotDef[], adopted: Record<st
 
     if (HIDEABLE_BLOCKS.includes(block)) {
       // 묶음(짝) 안의 칸이 모두 ok 인 묶음만 남긴다
-      const okUnits = unitsOf(slotsInBlock).filter((unit) => unit.every((s) => states[s.slotId] === "ok"));
+      const okUnits = unitsOf(slotsInBlock).filter((unit) =>
+        unit.every((s) => states[s.slotId] === "ok"),
+      );
       if (okUnits.length < MIN_VISIBLE_ITEMS) {
         hiddenBlocks.push(block);
         continue;
@@ -118,7 +123,9 @@ export function resolvePublicCopy(slotDefs: LandingSlotDef[], adopted: Record<st
     items.push({ path: slot.slotId, text, source: entry.source, updatedAt: entry.updatedAt });
   }
 
-  const hiddenSlotIds = slotDefs.filter((s) => states[s.slotId] !== "empty" && !visible.has(s.slotId)).map((s) => s.slotId);
+  const hiddenSlotIds = slotDefs
+    .filter((s) => states[s.slotId] !== "empty" && !visible.has(s.slotId))
+    .map((s) => s.slotId);
 
   return { texts, items, blockers, hiddenBlocks, states, hiddenSlotIds };
 }

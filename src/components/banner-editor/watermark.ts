@@ -52,5 +52,7 @@ export async function addWatermark(blob: Blob, mime: "image/jpeg" | "image/png")
   }
   g.restore();
 
-  return new Promise((resolve, reject) => c.toBlob((b) => (b ? resolve(b) : reject(new Error("watermark"))), mime, 0.9));
+  return new Promise((resolve, reject) =>
+    c.toBlob((b) => (b ? resolve(b) : reject(new Error("watermark"))), mime, 0.9),
+  );
 }

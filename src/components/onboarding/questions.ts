@@ -32,7 +32,14 @@ export const SOURCES = [
 ] as const;
 export type SourceId = (typeof SOURCES)[number]["id"];
 
-export type Onboarding = { who: string; industry: string; shopName: string; volume: string; source: string; skipped: boolean };
+export type Onboarding = {
+  who: string;
+  industry: string;
+  shopName: string;
+  volume: string;
+  source: string;
+  skipped: boolean;
+};
 
 export const WHO_IDS = WHOS.map((w) => w.id) as string[];
 export const INDUSTRY_IDS = INDUSTRIES.map((i) => i.id) as string[];

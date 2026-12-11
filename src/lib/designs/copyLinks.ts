@@ -6,7 +6,13 @@
  * 이 파일은 계획만 세운다 (Firestore 를 읽고 쓰는 쪽은 copyLinksStore.ts).
  */
 export type FullRow = { id: string; uid: string; edits: unknown };
-export type EditorRow = { id: string; uid: string; parent?: unknown; title?: unknown; source?: { designId?: unknown; slot?: unknown } };
+export type EditorRow = {
+  id: string;
+  uid: string;
+  parent?: unknown;
+  title?: unknown;
+  source?: { designId?: unknown; slot?: unknown };
+};
 export type CopyLink = { copy: string; parent: string; slot: number };
 export type CopyPlan = {
   /** 새 홍보물 원본 수 · 그중 수정 사본을 가리키는 원본 수 */
@@ -50,16 +56,47 @@ export function planCopyLinks(fulls: FullRow[], editors: EditorRow[]): CopyPlan 
     if (typeof e.parent === "string" || links.has(e.id)) continue;
     const pid = e.source?.designId;
     const slot = e.source?.slot;
-    if (typeof pid !== "string" || typeof slot !== "number" || !Number.isInteger(slot) || slot < 0) continue;
+    if (typeof pid !== "string" || typeof slot !== "number" || !Number.isInteger(slot) || slot < 0)
+      continue;
     const f = fullById.get(pid);
     if (f && f.uid === e.uid) links.set(e.id, { copy: e.id, parent: pid, slot });
   }
-  const unknownParent = editors.filter((e) => typeof e.parent !== "string" && !links.has(e.id) && typeof e.title === "string" && e.title.endsWith("· 수정")).length;
-  return { fullDesigns: fulls.length, fullWithEdits, links: [...links.values()], alreadyLinked, missingCopies, otherOwner, unknownParent };
+  const unknownParent = editors.filter(
+    (e) =>
+      typeof e.parent !== "string" &&
+      !links.has(e.id) &&
+      typeof e.title === "string" &&
+      e.title.endsWith("· 수정"),
+  ).length;
+  return {
+    fullDesigns: fulls.length,
+    fullWithEdits,
+    links: [...links.values()],
+    alreadyLinked,
+    missingCopies,
+    otherOwner,
+    unknownParent,
+  };
 }
 
 /** 화면·API 에 내보낼 숫자만 (사본 id 는 내보내지 않음) */
-export type CopySummary = { fullDesigns: number; fullWithEdits: number; toLink: number; alreadyLinked: number; missingCopies: number; otherOwner: number; unknownParent: number };
+export type CopySummary = {
+  fullDesigns: number;
+  fullWithEdits: number;
+  toLink: number;
+  alreadyLinked: number;
+  missingCopies: number;
+  otherOwner: number;
+  unknownParent: number;
+};
 export function copySummary(p: CopyPlan): CopySummary {
-  return { fullDesigns: p.fullDesigns, fullWithEdits: p.fullWithEdits, toLink: p.links.length, alreadyLinked: p.alreadyLinked, missingCopies: p.missingCopies, otherOwner: p.otherOwner, unknownParent: p.unknownParent };
+  return {
+    fullDesigns: p.fullDesigns,
+    fullWithEdits: p.fullWithEdits,
+    toLink: p.links.length,
+    alreadyLinked: p.alreadyLinked,
+    missingCopies: p.missingCopies,
+    otherOwner: p.otherOwner,
+    unknownParent: p.unknownParent,
+  };
 }

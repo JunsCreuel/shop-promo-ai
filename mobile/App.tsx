@@ -9,9 +9,13 @@ import { OwnerHome } from "./src/OwnerHome";
 
 /** PROMO 매니저 (사장님 앱): 연결 코드로 가게에 이은 뒤 대화 · 홍보 달력 · 받은 홍보물 · 가게 정보 */
 export default function App() {
-  const [token, setToken] = useState<string | null | undefined>(DEMO ? (globalThis.location?.hash === "#start" ? null : "demo") : undefined);
+  const [token, setToken] = useState<string | null | undefined>(
+    DEMO ? (globalThis.location?.hash === "#start" ? null : "demo") : undefined,
+  );
   const [opening, setOpening] = useState(true);
-  const [, fontError] = useFonts({ GmarketSansBold: require("./assets/fonts/GmarketSansBold.otf") });
+  const [, fontError] = useFonts({
+    GmarketSansBold: require("./assets/fonts/GmarketSansBold.otf"),
+  });
   useEffect(() => {
     if (fontError) console.warn("[font]", fontError.message);
   }, [fontError]);
@@ -33,4 +37,3 @@ export default function App() {
     </SafeAreaProvider>
   );
 }
-

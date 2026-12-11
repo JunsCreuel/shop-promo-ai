@@ -9,5 +9,7 @@ const OPEN_EXACT = new Set(["/create"]);
 
 export function needsLogin(pathname: string): boolean {
   if (OPEN_EXACT.has(pathname)) return false;
-  return PROTECTED_PREFIXES.some((prefix) => pathname === prefix || pathname.startsWith(`${prefix}/`));
+  return PROTECTED_PREFIXES.some(
+    (prefix) => pathname === prefix || pathname.startsWith(`${prefix}/`),
+  );
 }

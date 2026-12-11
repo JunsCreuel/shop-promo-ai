@@ -52,7 +52,31 @@ export function storedPlanIds(plan: CreditPlan): string[] {
  *   상품 칸은 만들었지만 아직 닫힘 (productRules MENU_OPEN, 관리자만)
  * feed = 구독 인스타 피드 1개 = 분석 + 디자인 1장 200 (2026-11-24 요금표 재구성: 구독은 게시물 수 중심, 원가 약 401원 → 크레딧당 2원으로 4장 건보다 싸지 않게)
  */
-export const CREDIT_COST = { analyze: 250, design: 100, image: 100, imageSet: 200, edit: 150, upscale: 100, research: 200, cards: 200, rewrite: 100, blog: 200, review: 100, full: 650, fullTrial: 300, fullNotice: 350, redraw: 150, photoCut: 50, photoSharp: 50, photoStudio: 200, blogPhotos: 300, blogPhoto: 50, menu: 350, coupon: 100, feed: 200 } as const;
+export const CREDIT_COST = {
+  analyze: 250,
+  design: 100,
+  image: 100,
+  imageSet: 200,
+  edit: 150,
+  upscale: 100,
+  research: 200,
+  cards: 200,
+  rewrite: 100,
+  blog: 200,
+  review: 100,
+  full: 650,
+  fullTrial: 300,
+  fullNotice: 350,
+  redraw: 150,
+  photoCut: 50,
+  photoSharp: 50,
+  photoStudio: 200,
+  blogPhotos: 300,
+  blogPhoto: 50,
+  menu: 350,
+  coupon: 100,
+  feed: 200,
+} as const;
 export type CreditAction = keyof typeof CREDIT_COST;
 /**
  * 새 홍보물 쿠폰(처음 그리는 4장·무료 체험 2장)이 살아 있는 시간 (2026-11-24 ③ "디자인 2개 먼저, 2개는 원할 때":
@@ -83,7 +107,32 @@ export const DELIVERED_WON = Math.round((RENDER_WON + TEXT_READ_WON) * RENDER_TR
 const DELIVERED = DELIVERED_WON;
 /** 사진 먼저 (2026-11-25 사용자 "650크레딧 안에 넣고" → "가격 모두 올리기"): 새 홍보물 한 건에 글자 없는 사진 2장 (글자 읽기 없음) */
 export const PHOTO_SET_WON = 2 * RENDER_WON;
-export const ACTION_COST_WON: Readonly<Record<CreditAction | "fill", number>> = { fill: 20, analyze: 70, design: 30, image: 100, imageSet: 250, edit: 30, upscale: 59, research: 150, cards: 70, rewrite: 15, blog: 110, review: 45, full: 70 + 4 * DELIVERED + PHOTO_SET_WON, fullTrial: 70 + 2 * DELIVERED, fullNotice: 70 + 2 * DELIVERED, redraw: DELIVERED, photoCut: 25, photoSharp: 59, photoStudio: RENDER_WON, blogPhotos: 25 + 6 * 60, blogPhoto: 60, menu: 2 * DELIVERED + 30, coupon: 0, feed: 70 + DELIVERED };
+export const ACTION_COST_WON: Readonly<Record<CreditAction | "fill", number>> = {
+  fill: 20,
+  analyze: 70,
+  design: 30,
+  image: 100,
+  imageSet: 250,
+  edit: 30,
+  upscale: 59,
+  research: 150,
+  cards: 70,
+  rewrite: 15,
+  blog: 110,
+  review: 45,
+  full: 70 + 4 * DELIVERED + PHOTO_SET_WON,
+  fullTrial: 70 + 2 * DELIVERED,
+  fullNotice: 70 + 2 * DELIVERED,
+  redraw: DELIVERED,
+  photoCut: 25,
+  photoSharp: 59,
+  photoStudio: RENDER_WON,
+  blogPhotos: 25 + 6 * 60,
+  blogPhoto: 60,
+  menu: 2 * DELIVERED + 30,
+  coupon: 0,
+  feed: 70 + DELIVERED,
+};
 
 /** 크레딧 숫자 표시 (4000 → 4,000) */
 export function fmtCredits(n: number): string {
@@ -102,14 +151,30 @@ export function cardsCost(count: number): number {
 /** trial = 무료 체험 홍보물 (디자인 2장, 2026-11-19). promos = 새 홍보물 (서로 다른 디자인 4장 중 고르기), edits = 한 장 다시 그리기 */
 export type Bundle = { cards: number; promos: number; edits: number; trial?: number };
 export function bundleCredits(b: Bundle): number {
-  return b.cards * cardsCost(6) + b.promos * CREDIT_COST.full + b.edits * CREDIT_COST.redraw + (b.trial ?? 0) * CREDIT_COST.fullTrial;
+  return (
+    b.cards * cardsCost(6) +
+    b.promos * CREDIT_COST.full +
+    b.edits * CREDIT_COST.redraw +
+    (b.trial ?? 0) * CREDIT_COST.fullTrial
+  );
 }
 export function bundleLines(b: Bundle): string[] {
-  return [b.trial && `홍보물 ${b.trial}장 (디자인 2개 중 고르기)`, b.cards && `인스타 카드뉴스 ${b.cards}세트`, b.promos && `홍보물 ${b.promos}장 (디자인 4개 중 고르기)`, b.edits && `한 칸 다시 받기 ${b.edits}번`].filter((x): x is string => Boolean(x));
+  return [
+    b.trial && `홍보물 ${b.trial}장 (디자인 2개 중 고르기)`,
+    b.cards && `인스타 카드뉴스 ${b.cards}세트`,
+    b.promos && `홍보물 ${b.promos}장 (디자인 4개 중 고르기)`,
+    b.edits && `한 칸 다시 받기 ${b.edits}번`,
+  ].filter((x): x is string => Boolean(x));
 }
 /** 요금제마다 켜지는 기능 */
 export type Perk = "cards" | "blog" | "research" | "printHq" | "blogPhotos";
-const PERK_NAMES: Record<Perk, string> = { cards: "카드뉴스", blog: "블로그 글", research: "시장 조사", printHq: "인쇄용 고화질", blogPhotos: "블로그 사진" };
+const PERK_NAMES: Record<Perk, string> = {
+  cards: "카드뉴스",
+  blog: "블로그 글",
+  research: "시장 조사",
+  printHq: "인쇄용 고화질",
+  blogPhotos: "블로그 사진",
+};
 
 export type PlanCard = {
   id: CreditPlan;
@@ -142,15 +207,82 @@ export type PlanCard = {
 const ALL_PERKS: readonly Perk[] = ["cards", "printHq", "research", "blog", "blogPhotos"];
 
 function plan(c: Omit<PlanCard, "example">): PlanCard {
-  return { ...c, example: c.price === null ? "필요한 만큼 협의" : bundleLines(c.bundle).join(" + ") };
+  return {
+    ...c,
+    example: c.price === null ? "필요한 만큼 협의" : bundleLines(c.bundle).join(" + "),
+  };
 }
 
 export const PLAN_CARDS: readonly PlanCard[] = [
-  plan({ id: "free", name: "무료 체험", price: 0, credits: 300, bundle: { cards: 0, promos: 0, edits: 0, trial: 1 }, who: "처음 써 보는 분", styles: "auto", sizes: "all", quality: "미리보기 (워터마크)", keep: "7일", keepLatest: null, rollover: "—", topUp: null, perks: [], extra: "—" }),
-  plan({ id: "starter", name: "스타터", price: 15900, credits: 2050, bundle: { cards: 1, promos: 2, edits: 1 }, who: "가게 하나 · 1인 사업자", styles: "all", sizes: "all", quality: "화면용 + 인쇄용 고화질", keep: "최근 50개", keepLatest: 50, rollover: "—", topUp: 7900, perks: ["cards", "printHq", "blogPhotos"], extra: "카드뉴스" }),
-  plan({ id: "pro", name: "프로", price: 49900, credits: 6500, bundle: { cards: 2, promos: 7, edits: 5 }, who: "매달 여러 종류가 필요한 가게", styles: "all", sizes: "all", quality: "화면용 + 인쇄용 고화질", keep: "무제한", keepLatest: null, rollover: "다음 달까지", topUp: 7900, perks: ["cards", "printHq", "research", "blog", "blogPhotos"], extra: "카드뉴스 + 시장 조사" }),
+  plan({
+    id: "free",
+    name: "무료 체험",
+    price: 0,
+    credits: 300,
+    bundle: { cards: 0, promos: 0, edits: 0, trial: 1 },
+    who: "처음 써 보는 분",
+    styles: "auto",
+    sizes: "all",
+    quality: "미리보기 (워터마크)",
+    keep: "7일",
+    keepLatest: null,
+    rollover: "—",
+    topUp: null,
+    perks: [],
+    extra: "—",
+  }),
+  plan({
+    id: "starter",
+    name: "스타터",
+    price: 15900,
+    credits: 2050,
+    bundle: { cards: 1, promos: 2, edits: 1 },
+    who: "가게 하나 · 1인 사업자",
+    styles: "all",
+    sizes: "all",
+    quality: "화면용 + 인쇄용 고화질",
+    keep: "최근 50개",
+    keepLatest: 50,
+    rollover: "—",
+    topUp: 7900,
+    perks: ["cards", "printHq", "blogPhotos"],
+    extra: "카드뉴스",
+  }),
+  plan({
+    id: "pro",
+    name: "프로",
+    price: 49900,
+    credits: 6500,
+    bundle: { cards: 2, promos: 7, edits: 5 },
+    who: "매달 여러 종류가 필요한 가게",
+    styles: "all",
+    sizes: "all",
+    quality: "화면용 + 인쇄용 고화질",
+    keep: "무제한",
+    keepLatest: null,
+    rollover: "다음 달까지",
+    topUp: 7900,
+    perks: ["cards", "printHq", "research", "blog", "blogPhotos"],
+    extra: "카드뉴스 + 시장 조사",
+  }),
   // 울트라 (2026-11-18): 가격을 적지 않고 별도 문의. 크레딧은 관리자가 회원 관리에서 등급을 줄 때 채우는 기본값 (계약마다 다름)
-  plan({ id: "ultra", name: "울트라", price: null, credits: 20000, bundle: { cards: 0, promos: 0, edits: 0 }, who: "여러 매장 · 프랜차이즈 · 대행사", styles: "all", sizes: "all", quality: "화면용 + 인쇄용 고화질", keep: "무제한", keepLatest: null, rollover: "계약대로", topUp: null, perks: ALL_PERKS, extra: "맞춤 크레딧 + 전담 응대" }),
+  plan({
+    id: "ultra",
+    name: "울트라",
+    price: null,
+    credits: 20000,
+    bundle: { cards: 0, promos: 0, edits: 0 },
+    who: "여러 매장 · 프랜차이즈 · 대행사",
+    styles: "all",
+    sizes: "all",
+    quality: "화면용 + 인쇄용 고화질",
+    keep: "무제한",
+    keepLatest: null,
+    rollover: "계약대로",
+    topUp: null,
+    perks: ALL_PERKS,
+    extra: "맞춤 크레딧 + 전담 응대",
+  }),
 ];
 
 /**
@@ -199,14 +331,47 @@ export function planMargin(price: number, aiCostWon: number): number {
   return (sales - price * (CARD_FEE + SERVER_SHARE) - aiCostWon * (1 + OVERSEAS_FEE)) / sales;
 }
 export type PriceUses = Partial<Record<CreditAction, number>>;
-export type PriceItem = { id: string; name: string; price: number; lines: string[]; uses: PriceUses };
+export type PriceItem = {
+  id: string;
+  name: string;
+  price: number;
+  lines: string[];
+  uses: PriceUses;
+};
 export const PRICE_ITEMS: readonly PriceItem[] = [
   // 2026-11-25 컨설팅 → 사용자 "추천 순서대로 이름 바꾸기": 기본·고급 → 화면용·인쇄용 (손님이 "매장에 붙일 건가?"로 바로 고르게), 버튼 이름과 같은 말로
-  { id: "basic", name: "화면용", price: 8900, lines: ["시안 최대 4종", "시안 수정·재생성 1회", "온라인 게시용 파일"], uses: { full: 1, redraw: 1 } },
-  { id: "plus", name: "인쇄용", price: 12900, lines: ["화면용 구성 전체 포함", "인쇄용 고화질 파일", "시안 수정·재생성 3회", "다른 크기 1종 추가 제작"], uses: { full: 1, redraw: 4, upscale: 1 } },
+  {
+    id: "basic",
+    name: "화면용",
+    price: 8900,
+    lines: ["시안 최대 4종", "시안 수정·재생성 1회", "온라인 게시용 파일"],
+    uses: { full: 1, redraw: 1 },
+  },
+  {
+    id: "plus",
+    name: "인쇄용",
+    price: 12900,
+    lines: [
+      "화면용 구성 전체 포함",
+      "인쇄용 고화질 파일",
+      "시안 수정·재생성 3회",
+      "다른 크기 1종 추가 제작",
+    ],
+    uses: { full: 1, redraw: 4, upscale: 1 },
+  },
   // 2026-11-24 요금제·확장 전략(docs/agents/strategy-2026-11-24-pricing-expansion.md): 이름 "프리미엄" → "이벤트 세트" (이벤트 한 번에 준비)
   // 2026-11-24 65% 안: 17,900 → 18,900 (카드 수수료·서버비를 넣으니 63.7%)
-  { id: "premium", name: "이벤트 세트", price: 20900, lines: ["인쇄용 구성 전체 포함", "포스터·인스타·웹배너 3종 세트", "시안 수정·재생성 8회 (30일 이내)"], uses: { full: 1, redraw: 10, upscale: 1 } },
+  {
+    id: "premium",
+    name: "이벤트 세트",
+    price: 20900,
+    lines: [
+      "인쇄용 구성 전체 포함",
+      "포스터·인스타·웹배너 3종 세트",
+      "시안 수정·재생성 8회 (30일 이내)",
+    ],
+    uses: { full: 1, redraw: 10, upscale: 1 },
+  },
 ];
 /**
  * 손님 화면(요금제·첫 화면 요금표·자주 묻는 질문)에 보여 줄 상품 (2026-11-25 컨설팅 → 사용자 "이벤트 세트랑 구독 숨기고 진행"):
@@ -215,7 +380,9 @@ export const PRICE_ITEMS: readonly PriceItem[] = [
  */
 export const SHOWN_ITEM_IDS: readonly string[] = ["basic", "plus"];
 export const SUBS_SHOWN = false;
-export const SHOWN_PRICE_ITEMS: readonly PriceItem[] = PRICE_ITEMS.filter((p) => SHOWN_ITEM_IDS.includes(p.id));
+export const SHOWN_PRICE_ITEMS: readonly PriceItem[] = PRICE_ITEMS.filter((p) =>
+  SHOWN_ITEM_IDS.includes(p.id),
+);
 /** 처음 사는 1건 (기본) 가격 — 무료 체험 다음 문턱 낮추기 */
 export const FIRST_PRICE = 6500;
 /**
@@ -231,8 +398,31 @@ export const FIRST_PRICE = 6500;
  */
 export type SubPlan = PriceItem & { pick?: boolean; who: string };
 export const SUB_PLANS: readonly SubPlan[] = [
-  { id: "lite", name: "라이트", price: 13900, who: "정기 게시 매장", lines: ["인스타 피드 월 8건 (주 2회)", `블로그 사진 1회 (최대 ${BLOG_PHOTOS_FREE}장)`, "화면용"], uses: { feed: 8, blogPhotos: 1 } },
-  { id: "standard", name: "스탠다드", price: 25900, who: "월간 이벤트 운영 매장", lines: ["라이트 구성 전체 + 블로그 사진 1회 추가", "인쇄용 포스터 월 1건 (시안 최대 4종)", "웹배너 월 1건 (시안 2종)", "건별 결제 30% 할인"], uses: { feed: 8, blogPhotos: 2, full: 1, upscale: 1, fullNotice: 1 } },
+  {
+    id: "lite",
+    name: "라이트",
+    price: 13900,
+    who: "정기 게시 매장",
+    lines: [
+      "인스타 피드 월 8건 (주 2회)",
+      `블로그 사진 1회 (최대 ${BLOG_PHOTOS_FREE}장)`,
+      "화면용",
+    ],
+    uses: { feed: 8, blogPhotos: 1 },
+  },
+  {
+    id: "standard",
+    name: "스탠다드",
+    price: 25900,
+    who: "월간 이벤트 운영 매장",
+    lines: [
+      "라이트 구성 전체 + 블로그 사진 1회 추가",
+      "인쇄용 포스터 월 1건 (시안 최대 4종)",
+      "웹배너 월 1건 (시안 2종)",
+      "건별 결제 30% 할인",
+    ],
+    uses: { feed: 8, blogPhotos: 2, full: 1, upscale: 1, fullNotice: 1 },
+  },
 ];
 /** 구독자가 한도를 넘겨 더 쓸 때 (한 번씩) */
 export const SUB_EXTRAS: readonly { label: string; price: number; costWon: number }[] = [
@@ -253,11 +443,17 @@ export function subMonthly(price: number, discount: number): number {
 }
 /** 상품 하나를 다 썼을 때 원가(원) */
 export function itemCostWon(p: Pick<PriceItem, "uses">): number {
-  return (Object.entries(p.uses) as [CreditAction, number][]).reduce((s, [a, n]) => s + ACTION_COST_WON[a] * n, 0);
+  return (Object.entries(p.uses) as [CreditAction, number][]).reduce(
+    (s, [a, n]) => s + ACTION_COST_WON[a] * n,
+    0,
+  );
 }
 /** 상품 하나에 들어 있는 안쪽 크레딧 (결제를 열 때 사면 이만큼 채움) */
 export function itemCredits(p: Pick<PriceItem, "uses">): number {
-  return (Object.entries(p.uses) as [CreditAction, number][]).reduce((s, [a, n]) => s + CREDIT_COST[a] * n, 0);
+  return (Object.entries(p.uses) as [CreditAction, number][]).reduce(
+    (s, [a, n]) => s + CREDIT_COST[a] * n,
+    0,
+  );
 }
 
 /** 가장 싼 상품 가격 (첫 화면 "한 개 ○원부터" = 기본) */
@@ -269,9 +465,27 @@ export function lowestPaidPrice(): number {
  * 건당 구매 (구독 없이 한 번, 2026-11-18). 홍보물 1장 = 시안 4장 + 수정 몇 번. 결제는 아직 없음. 사면 그 크레딧을 받는다.
  */
 export const SINGLE_PURCHASES = [
-  { id: "single_screen", name: "홍보물 1장 · 화면용", price: 5900, credits: 800, lines: ["디자인 4개 중 고르기", "한 칸 다시 받기 1번", "화면용"] },
-  { id: "single_print", name: "홍보물 1장 · 인쇄용", price: 8900, credits: 1050, lines: ["디자인 4개 중 고르기", "한 칸 다시 받기 2번", "인쇄용 고화질"] },
-  { id: "single_cards", name: "인스타 카드뉴스 1세트", price: 9900, credits: 900, lines: ["카드뉴스 6장", "수정 2번"] },
+  {
+    id: "single_screen",
+    name: "홍보물 1장 · 화면용",
+    price: 5900,
+    credits: 800,
+    lines: ["디자인 4개 중 고르기", "한 칸 다시 받기 1번", "화면용"],
+  },
+  {
+    id: "single_print",
+    name: "홍보물 1장 · 인쇄용",
+    price: 8900,
+    credits: 1050,
+    lines: ["디자인 4개 중 고르기", "한 칸 다시 받기 2번", "인쇄용 고화질"],
+  },
+  {
+    id: "single_cards",
+    name: "인스타 카드뉴스 1세트",
+    price: 9900,
+    credits: 900,
+    lines: ["카드뉴스 6장", "수정 2번"],
+  },
 ] as const;
 
 export function planCard(id: CreditPlan): PlanCard {
@@ -285,47 +499,88 @@ export function hasPerk(plan: CreditPlan, perk: Perk): boolean {
 /** 잠긴 기능에 붙일 "○○ 전용" (유료 요금제 전부면 "유료 전용") */
 export function perkLabel(perk: Perk): string {
   const ok = PLAN_CARDS.filter((p) => p.id !== "free" && p.perks.includes(perk));
-  return ok.length === PLAN_CARDS.length - 1 ? "유료 전용" : `${ok.map((p) => p.name).join("·")} 전용`;
+  return ok.length === PLAN_CARDS.length - 1
+    ? "유료 전용"
+    : `${ok.map((p) => p.name).join("·")} 전용`;
 }
 /** 잠긴 기능을 눌렀을 때 문장 ("카드뉴스는 유료 전용이에요.") */
 export function perkLockedMessage(perk: Perk): string {
   const name = PERK_NAMES[perk];
-  const josa = /[가-힣]$/.test(name) && (name.charCodeAt(name.length - 1) - 0xac00) % 28 === 0 ? "는" : "은";
+  const josa =
+    /[가-힣]$/.test(name) && (name.charCodeAt(name.length - 1) - 0xac00) % 28 === 0 ? "는" : "은";
   return `${name}${josa} ${perkLabel(perk)}이에요.`;
 }
 
 /** 크레딧 쓰는 곳 (요금제 화면 표). 블로그는 범위 밖이라 뺌 (2026-11-18) */
 export const CREDIT_USES: { label: string; credits: number }[] = [
-  { label: "새 홍보물 · 포스터·SNS 피드 (시안 2개 + 다른 시안 2개 만들기)", credits: CREDIT_COST.full },
-  { label: "안내문 홍보물 · 휴무·시간표·가격표 등 (디자인 2개 중 고르기)", credits: CREDIT_COST.fullNotice },
-  { label: "무료 체험 홍보물 (디자인 2개 중 고르기, 무료 체험에만)", credits: CREDIT_COST.fullTrial },
+  {
+    label: "새 홍보물 · 포스터·SNS 피드 (시안 2개 + 다른 시안 2개 만들기)",
+    credits: CREDIT_COST.full,
+  },
+  {
+    label: "안내문 홍보물 · 휴무·시간표·가격표 등 (디자인 2개 중 고르기)",
+    credits: CREDIT_COST.fullNotice,
+  },
+  {
+    label: "무료 체험 홍보물 (디자인 2개 중 고르기, 무료 체험에만)",
+    credits: CREDIT_COST.fullTrial,
+  },
   { label: "이 시안 다시 만들기 (한 장)", credits: CREDIT_COST.redraw },
   // 사진 편집기 (2026-11-20 P-030)
   { label: "사진 편집 · 배경 지우기 (상품만 오리기)", credits: CREDIT_COST.photoCut },
   { label: "사진 편집 · 선명하게 (화질 올리기)", credits: CREDIT_COST.photoSharp },
-  { label: "사진 편집 · 스튜디오 사진으로 (폰 사진을 깔끔한 상품 사진으로)", credits: CREDIT_COST.photoStudio },
+  {
+    label: "사진 편집 · 스튜디오 사진으로 (폰 사진을 깔끔한 상품 사진으로)",
+    credits: CREDIT_COST.photoStudio,
+  },
   { label: "새 홍보물 · 전단지·X배너·현수막 (시안 4장)", credits: CREDIT_COST.analyze },
   { label: "사진 다시 만들기 (시안 4장)", credits: CREDIT_COST.imageSet },
   { label: "말로 고치기 (글·색·위치)", credits: CREDIT_COST.edit },
   { label: "말로 고치기 + 새 사진", credits: CREDIT_COST.edit + CREDIT_COST.image },
-  { label: "디자인 검수 (새 디자인마다 한 번은 무료, 다시 검수할 때)", credits: CREDIT_COST.review },
-  { label: `인쇄용 고화질 (사진 1장 처음 한 번, ${perkLabel("printHq")})`, credits: CREDIT_COST.upscale },
-  { label: `인스타 카드뉴스 한 세트 (글 + 표지 사진 ${fmtCredits(CREDIT_COST.cards)}, 내용 장마다 사진 ${fmtCredits(CREDIT_COST.image)} · 6장 ${fmtCredits(cardsCost(6))}, ${perkLabel("cards")})`, credits: cardsCost(6) },
+  {
+    label: "디자인 검수 (새 디자인마다 한 번은 무료, 다시 검수할 때)",
+    credits: CREDIT_COST.review,
+  },
+  {
+    label: `인쇄용 고화질 (사진 1장 처음 한 번, ${perkLabel("printHq")})`,
+    credits: CREDIT_COST.upscale,
+  },
+  {
+    label: `인스타 카드뉴스 한 세트 (글 + 표지 사진 ${fmtCredits(CREDIT_COST.cards)}, 내용 장마다 사진 ${fmtCredits(CREDIT_COST.image)} · 6장 ${fmtCredits(cardsCost(6))}, ${perkLabel("cards")})`,
+    credits: cardsCost(6),
+  },
   { label: "카드뉴스 한 장 문구 다시 쓰기 (더 짧게·자세히·재밌게)", credits: CREDIT_COST.rewrite },
   // 블로그 사진 (2026-11-20 P-035)
-  { label: `블로그 사진 (정보성 글을 읽고 어울리는 사진 ${BLOG_PHOTOS_FREE}장까지, ${perkLabel("blogPhotos")})`, credits: CREDIT_COST.blogPhotos },
-  { label: `블로그 사진 한 장 다시 그리기 (${BLOG_PHOTOS_FREE}장 다음부터)`, credits: CREDIT_COST.blogPhoto },
+  {
+    label: `블로그 사진 (정보성 글을 읽고 어울리는 사진 ${BLOG_PHOTOS_FREE}장까지, ${perkLabel("blogPhotos")})`,
+    credits: CREDIT_COST.blogPhotos,
+  },
+  {
+    label: `블로그 사진 한 장 다시 그리기 (${BLOG_PHOTOS_FREE}장 다음부터)`,
+    credits: CREDIT_COST.blogPhoto,
+  },
   // 메뉴판 (2026-11-21 열림)
   { label: "메뉴판 (음식점·카페, 글자 확인을 통과한 디자인 2장)", credits: CREDIT_COST.menu },
   // 쿠폰 (2026-11-22): 그림 AI 없이 화면이 그려 원가가 없음 → 포스터보다 싸게 (사용자 결정 5 ①). 같은 쿠폰은 처음 다운로드 때 한 번만
-  { label: "쿠폰 · 스탬프 적립 카드·할인권 (명함 크기, 같은 쿠폰은 처음 다운로드 때 한 번만)", credits: CREDIT_COST.coupon },
-  { label: `시장 조사 (요청에 평균 가격·다른 가게 참고, ${perkLabel("research")})`, credits: CREDIT_COST.research },
+  {
+    label: "쿠폰 · 스탬프 적립 카드·할인권 (명함 크기, 같은 쿠폰은 처음 다운로드 때 한 번만)",
+    credits: CREDIT_COST.coupon,
+  },
+  {
+    label: `시장 조사 (요청에 평균 가격·다른 가게 참고, ${perkLabel("research")})`,
+    credits: CREDIT_COST.research,
+  },
   { label: "편집기에서 직접 고치기 · 이미지 저장", credits: 0 },
 ];
 
 /** 화면에 보내는 내 크레딧 상태 */
 /** trial = 무료 체험 상태 (받음 · 하루 상한으로 대기), 체험 계정만 — P-008 화면이 "다 씀"과 "대기"를 가르게 */
-export type CreditStatus = { plan: CreditPlan; balance: number; unlimited: boolean; trial?: "granted" | "waiting" };
+export type CreditStatus = {
+  plan: CreditPlan;
+  balance: number;
+  unlimited: boolean;
+  trial?: "granted" | "waiting";
+};
 
 /** 요금제에서 고를 수 있는 디자인 스타일인지 (auto = 추천, shop = 매장 배너형, 나머지 = 가이드 스타일) */
 export function styleAllowed(plan: CreditPlan, preset: string): boolean {
@@ -339,9 +594,14 @@ export function sizeAllowed(plan: CreditPlan, sizeId: string): boolean {
 }
 /** 잠긴 항목에 붙일 "○○ 전용" (유료 요금제 전부면 "유료 전용", 아니면 쓸 수 있는 요금제 이름) */
 export function unlockLabel(kind: "style" | "size", value: string): string {
-  const ok = PLAN_CARDS.filter((p) => p.id !== "free" && (kind === "style" ? styleAllowed(p.id, value) : sizeAllowed(p.id, value)));
+  const ok = PLAN_CARDS.filter(
+    (p) =>
+      p.id !== "free" && (kind === "style" ? styleAllowed(p.id, value) : sizeAllowed(p.id, value)),
+  );
   if (!ok.length) return "";
-  return ok.length === PLAN_CARDS.length - 1 ? "유료 전용" : `${ok.map((p) => p.name).join("·")} 전용`;
+  return ok.length === PLAN_CARDS.length - 1
+    ? "유료 전용"
+    : `${ok.map((p) => p.name).join("·")} 전용`;
 }
 
 /** 인쇄용 고화질(사진 2배 키우기)을 쓸 수 있는 요금제 */

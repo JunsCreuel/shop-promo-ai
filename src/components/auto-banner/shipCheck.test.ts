@@ -6,8 +6,30 @@ import { shipCheck } from "./shipCheck";
 /** 출고 검수: 손님에게 보이기 전에 글자 뭉침·대비·화면 밖 글자를 고친다 */
 
 const size = BANNER_SIZES.find((s) => s.id === "xbanner")!;
-const bg: Layer = { id: "bg", kind: "rect", x: 0, y: 0, width: size.width, height: size.height, fill: "#182050", locked: true } as Layer;
-const text = (o: Partial<TextLayer>): TextLayer => ({ id: "t", kind: "text", text: "11월 한정", x: 60, y: 200, width: 960, fontSize: 150, fill: "#ffffff", font: "heavy", fontWeight: "400", ...o }) as TextLayer;
+const bg: Layer = {
+  id: "bg",
+  kind: "rect",
+  x: 0,
+  y: 0,
+  width: size.width,
+  height: size.height,
+  fill: "#182050",
+  locked: true,
+} as Layer;
+const text = (o: Partial<TextLayer>): TextLayer =>
+  ({
+    id: "t",
+    kind: "text",
+    text: "11월 한정",
+    x: 60,
+    y: 200,
+    width: 960,
+    fontSize: 150,
+    fill: "#ffffff",
+    font: "heavy",
+    fontWeight: "400",
+    ...o,
+  }) as TextLayer;
 
 describe("출고 검수", () => {
   it("흰 글자에 흰 테두리면 테두리를 빼고 자간을 띄운다", () => {
@@ -30,7 +52,10 @@ describe("출고 검수", () => {
   });
 
   it("화면 밖으로 나간 글자는 화면 안으로 (넘치면 줄임)", () => {
-    const r = shipCheck([bg, text({ text: "가".repeat(15), x: 400, width: 1000, fontSize: 80 })], size);
+    const r = shipCheck(
+      [bg, text({ text: "가".repeat(15), x: 400, width: 1000, fontSize: 80 })],
+      size,
+    );
     const t = r.layers[1] as TextLayer;
     expect(t.x + t.width).toBeLessThanOrEqual(size.width);
     expect(t.x).toBeGreaterThanOrEqual(0);

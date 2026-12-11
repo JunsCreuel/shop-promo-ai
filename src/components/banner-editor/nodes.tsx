@@ -9,7 +9,12 @@ import { fontFamilyOf, loadFontFor } from "./fonts";
 /** 단색/그라데이션을 Konva 속성으로 바꾼다 */
 export function fillProps(fill: Fill, w: number, h: number) {
   if (typeof fill === "string") return { fill };
-  const end = fill.dir === "vertical" ? { x: 0, y: h } : fill.dir === "horizontal" ? { x: w, y: 0 } : { x: w, y: h };
+  const end =
+    fill.dir === "vertical"
+      ? { x: 0, y: h }
+      : fill.dir === "horizontal"
+        ? { x: w, y: 0 }
+        : { x: w, y: h };
   return {
     fillLinearGradientStartPoint: { x: 0, y: 0 },
     fillLinearGradientEndPoint: end,
@@ -48,10 +53,21 @@ function Photo({ layer, fontFamily }: { layer: ImageLayer; fontFamily: string })
   return (
     <>
       {img ? (
-        <KImage image={img} width={w} height={h} crop={coverCrop(img, w, h, layer.zoom, layer.focusX, layer.focusY)} cornerRadius={cornerRadius} />
+        <KImage
+          image={img}
+          width={w}
+          height={h}
+          crop={coverCrop(img, w, h, layer.zoom, layer.focusX, layer.focusY)}
+          cornerRadius={cornerRadius}
+        />
       ) : (
         <>
-          <Rect width={w} height={h} cornerRadius={cornerRadius} {...fillProps({ from: "#e9e3db", to: "#d8cfc4", dir: "diagonal" }, w, h)} />
+          <Rect
+            width={w}
+            height={h}
+            cornerRadius={cornerRadius}
+            {...fillProps({ from: "#e9e3db", to: "#d8cfc4", dir: "diagonal" }, w, h)}
+          />
           <Text
             text={"＋\n사진 넣기"}
             width={w}
@@ -65,7 +81,16 @@ function Photo({ layer, fontFamily }: { layer: ImageLayer; fontFamily: string })
           />
         </>
       )}
-      {layer.stroke && <Rect width={w} height={h} cornerRadius={cornerRadius} stroke={layer.stroke} strokeWidth={layer.strokeWidth} listening={false} />}
+      {layer.stroke && (
+        <Rect
+          width={w}
+          height={h}
+          cornerRadius={cornerRadius}
+          stroke={layer.stroke}
+          strokeWidth={layer.strokeWidth}
+          listening={false}
+        />
+      )}
     </>
   );
 }
@@ -87,12 +112,20 @@ export function LayerNode({ layer: l, fontFamily, interactive = true, onSelect, 
     opacity: l.opacity ?? 1,
     listening: interactive,
     draggable: interactive && !l.locked,
-    ...(l.shadow ? { shadowColor: l.shadow.color, shadowBlur: l.shadow.blur, shadowOffsetX: l.shadow.x ?? 0, shadowOffsetY: l.shadow.y ?? 0 } : {}),
+    ...(l.shadow
+      ? {
+          shadowColor: l.shadow.color,
+          shadowBlur: l.shadow.blur,
+          shadowOffsetX: l.shadow.x ?? 0,
+          shadowOffsetY: l.shadow.y ?? 0,
+        }
+      : {}),
     onMouseDown: onSelect,
     onTap: onSelect,
     onDragEnd: (e: Konva.KonvaEventObject<DragEvent>) => {
       const n = e.target;
-      if (l.kind === "ellipse") onChange?.({ x: Math.round(n.x() - l.width / 2), y: Math.round(n.y() - l.height / 2) });
+      if (l.kind === "ellipse")
+        onChange?.({ x: Math.round(n.x() - l.width / 2), y: Math.round(n.y() - l.height / 2) });
       else onChange?.({ x: Math.round(n.x()), y: Math.round(n.y()) });
     },
     onTransformEnd: (e: Konva.KonvaEventObject<Event>) => {
@@ -100,7 +133,13 @@ export function LayerNode({ layer: l, fontFamily, interactive = true, onSelect, 
       const rotation = Math.round(n.rotation());
       if (l.kind === "path") {
         // 무늬는 크기를 scale 로 표현한다 (100×100 기준)
-        onChange?.({ x: Math.round(n.x()), y: Math.round(n.y()), width: Math.round(n.scaleX() * 100), height: Math.round(n.scaleY() * 100), rotation });
+        onChange?.({
+          x: Math.round(n.x()),
+          y: Math.round(n.y()),
+          width: Math.round(n.scaleX() * 100),
+          height: Math.round(n.scaleY() * 100),
+          rotation,
+        });
         return;
       }
       const sx = n.scaleX();
@@ -108,13 +147,31 @@ export function LayerNode({ layer: l, fontFamily, interactive = true, onSelect, 
       n.scaleX(1);
       n.scaleY(1);
       if (l.kind === "text") {
-        onChange?.({ x: Math.round(n.x()), y: Math.round(n.y()), width: Math.round(l.width * sx), fontSize: Math.round(l.fontSize * sy), rotation });
+        onChange?.({
+          x: Math.round(n.x()),
+          y: Math.round(n.y()),
+          width: Math.round(l.width * sx),
+          fontSize: Math.round(l.fontSize * sy),
+          rotation,
+        });
       } else if (l.kind === "ellipse") {
         const w = Math.round(l.width * sx);
         const h = Math.round(l.height * sy);
-        onChange?.({ x: Math.round(n.x() - w / 2), y: Math.round(n.y() - h / 2), width: w, height: h, rotation });
+        onChange?.({
+          x: Math.round(n.x() - w / 2),
+          y: Math.round(n.y() - h / 2),
+          width: w,
+          height: h,
+          rotation,
+        });
       } else {
-        onChange?.({ x: Math.round(n.x()), y: Math.round(n.y()), width: Math.round(l.width * sx), height: Math.round(l.height * sy), rotation });
+        onChange?.({
+          x: Math.round(n.x()),
+          y: Math.round(n.y()),
+          width: Math.round(l.width * sx),
+          height: Math.round(l.height * sy),
+          rotation,
+        });
       }
     },
   };
@@ -146,7 +203,12 @@ export function LayerNode({ layer: l, fontFamily, interactive = true, onSelect, 
         ? {}
         : {
             fillLinearGradientStartPoint: { x: -hw, y: -hh },
-            fillLinearGradientEndPoint: l.fill.dir === "vertical" ? { x: -hw, y: hh } : l.fill.dir === "horizontal" ? { x: hw, y: -hh } : { x: hw, y: hh },
+            fillLinearGradientEndPoint:
+              l.fill.dir === "vertical"
+                ? { x: -hw, y: hh }
+                : l.fill.dir === "horizontal"
+                  ? { x: hw, y: -hh }
+                  : { x: hw, y: hh },
           };
     return (
       <Ellipse
@@ -163,7 +225,17 @@ export function LayerNode({ layer: l, fontFamily, interactive = true, onSelect, 
     );
   }
   if (l.kind === "path") {
-    return <Path {...common} x={l.x} y={l.y} data={SHAPES[l.shape]} scaleX={l.width / 100} scaleY={l.height / 100} fill={l.fill} />;
+    return (
+      <Path
+        {...common}
+        x={l.x}
+        y={l.y}
+        data={SHAPES[l.shape]}
+        scaleX={l.width / 100}
+        scaleY={l.height / 100}
+        fill={l.fill}
+      />
+    );
   }
   if (l.kind !== "image") return null;
   return (
@@ -174,16 +246,26 @@ export function LayerNode({ layer: l, fontFamily, interactive = true, onSelect, 
 }
 
 /** 글자. 명조·둥근 글꼴은 글자 묶음을 받아 온 뒤 다시 재서 그린다 */
-function TextNode({ layer: l, fontFamily, common }: { layer: TextLayer; fontFamily: string; common: Record<string, unknown> }) {
+function TextNode({
+  layer: l,
+  fontFamily,
+  common,
+}: {
+  layer: TextLayer;
+  fontFamily: string;
+  common: Record<string, unknown>;
+}) {
   const [ver, setVer] = useState(0);
   useEffect(() => {
     let alive = true;
-    if (l.font && l.font !== "sans") loadFontFor(l.font, l.fontWeight, l.text, l.italic).then(() => alive && setVer((v) => v + 1));
+    if (l.font && l.font !== "sans")
+      loadFontFor(l.font, l.fontWeight, l.text, l.italic).then(() => alive && setVer((v) => v + 1));
     return () => {
       alive = false;
     };
   }, [l.font, l.fontWeight, l.text, l.italic]);
-  const weight = l.font === "round" ? "normal" : l.font === "latin" ? (l.italic ? "500" : "600") : l.fontWeight;
+  const weight =
+    l.font === "round" ? "normal" : l.font === "latin" ? (l.italic ? "500" : "600") : l.fontWeight;
   // 그라데이션 글자: 글 상자(폭 × 줄 수 높이)를 기준으로 색을 바꾼다
   const g = l.gradient;
   const textH = (l.text || " ").split("\n").length * l.fontSize * (l.lineHeight ?? 1.2);
@@ -191,7 +273,8 @@ function TextNode({ layer: l, fontFamily, common }: { layer: TextLayer; fontFami
     ? {
         fillPriority: "linear-gradient",
         fillLinearGradientStartPoint: { x: 0, y: 0 },
-        fillLinearGradientEndPoint: g.dir === "horizontal" ? { x: l.width, y: 0 } : { x: 0, y: textH },
+        fillLinearGradientEndPoint:
+          g.dir === "horizontal" ? { x: l.width, y: 0 } : { x: 0, y: textH },
         fillLinearGradientColorStops: [0, g.from, 1, g.to],
       }
     : {};

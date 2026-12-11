@@ -23,7 +23,9 @@ describe("buildCsp", () => {
     expect(csp).toContain("https://securetoken.googleapis.com");
     expect(csp).not.toContain("tosspayments");
     expect(csp).not.toContain("toss.im");
-    expect(staticSecurityHeaders(true).find((h) => h.key === "Permissions-Policy")?.value).not.toContain("tosspayments");
+    expect(
+      staticSecurityHeaders(true).find((h) => h.key === "Permissions-Policy")?.value,
+    ).not.toContain("tosspayments");
   });
   it("결제를 열면 토스 주소를 다시 허용", () => {
     const csp = buildCsp({ nonce: null, isDev: false, useEmulators: false, payments: true });
@@ -34,8 +36,12 @@ describe("buildCsp", () => {
 
 describe("staticSecurityHeaders", () => {
   it("HSTS 는 운영에서만", () => {
-    expect(staticSecurityHeaders(true).some((h) => h.key === "Strict-Transport-Security")).toBe(true);
-    expect(staticSecurityHeaders(false).some((h) => h.key === "Strict-Transport-Security")).toBe(false);
+    expect(staticSecurityHeaders(true).some((h) => h.key === "Strict-Transport-Security")).toBe(
+      true,
+    );
+    expect(staticSecurityHeaders(false).some((h) => h.key === "Strict-Transport-Security")).toBe(
+      false,
+    );
   });
   it("nosniff, Referrer-Policy", () => {
     const headers = Object.fromEntries(staticSecurityHeaders(false).map((h) => [h.key, h.value]));

@@ -10,7 +10,13 @@ describe("광고 말투 예시", () => {
   });
 
   it("숫자·양·시간 같은 사실이 없는 칭찬·분위기 예시는 넣지 않는다", () => {
-    const g = copyGuide(withCopies([{ text: "얼마나 味쳤는지 감도안옴", tag: "고깃집" }, { text: "입안 가득 행복", tag: "" }, { text: "오늘 단 30그릇, 다 팔리면 끝", tag: "음식점" }]));
+    const g = copyGuide(
+      withCopies([
+        { text: "얼마나 味쳤는지 감도안옴", tag: "고깃집" },
+        { text: "입안 가득 행복", tag: "" },
+        { text: "오늘 단 30그릇, 다 팔리면 끝", tag: "음식점" },
+      ]),
+    );
     expect(g).not.toContain("味쳤는지");
     expect(g).not.toContain("입안 가득 행복");
     expect(g).toContain("- 오늘 단 30그릇, 다 팔리면 끝 (음식점)");

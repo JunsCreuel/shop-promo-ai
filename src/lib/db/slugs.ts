@@ -48,10 +48,15 @@ export type SlugCheck = { ok: true } | { ok: false; message: string };
 
 /** 주소 규칙 검사 (중복 검사는 아님). message 는 원장님께 보여 줄 문장. */
 export function validateSlug(slug: string): SlugCheck {
-  if (slug.length < SLUG_MIN_LENGTH) return { ok: false, message: `주소는 ${SLUG_MIN_LENGTH}자 이상이어야 해요.` };
-  if (slug.length > SLUG_MAX_LENGTH) return { ok: false, message: `주소는 ${SLUG_MAX_LENGTH}자 이하로 해 주세요.` };
+  if (slug.length < SLUG_MIN_LENGTH)
+    return { ok: false, message: `주소는 ${SLUG_MIN_LENGTH}자 이상이어야 해요.` };
+  if (slug.length > SLUG_MAX_LENGTH)
+    return { ok: false, message: `주소는 ${SLUG_MAX_LENGTH}자 이하로 해 주세요.` };
   if (!SLUG_PATTERN.test(slug)) {
-    return { ok: false, message: "영어 소문자, 숫자, 하이픈(-)만 쓸 수 있어요. 하이픈으로 시작하거나 끝날 수 없어요." };
+    return {
+      ok: false,
+      message: "영어 소문자, 숫자, 하이픈(-)만 쓸 수 있어요. 하이픈으로 시작하거나 끝날 수 없어요.",
+    };
   }
   if ((RESERVED_SLUGS as readonly string[]).includes(slug)) {
     return { ok: false, message: "이 주소는 쓸 수 없어요. 다른 주소를 골라 주세요." };

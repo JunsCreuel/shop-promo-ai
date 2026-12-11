@@ -7,7 +7,14 @@
 import { SUB_EXTRAS, SUB_PLANS, SUBS_SHOWN, fmtWon, planCard } from "@/lib/credits/plans";
 
 export type HelpSection = { title: string; body?: string[]; steps?: string[] };
-export type HelpArticle = { slug: string; cat: HelpCategoryId; q: string; updated: string; lead: string; sections: HelpSection[] };
+export type HelpArticle = {
+  slug: string;
+  cat: HelpCategoryId;
+  q: string;
+  updated: string;
+  lead: string;
+  sections: HelpSection[];
+};
 
 export const HELP_CATEGORIES = [
   { id: "about", label: "서비스 소개" },
@@ -30,8 +37,17 @@ export const HELP_ARTICLES: HelpArticle[] = [
     updated: U,
     lead: "매장 정보와 홍보 내용을 입력하면 홍보물 시안을 제작해 드려요. 가격과 전화번호는 입력한 그대로 반영돼요.",
     sections: [
-      { title: "제작 품목", body: ["포스터, 전단지, 웹 광고배너, 인스타 피드(1:1·4:5)", "블로그 사진과 카드뉴스는 준비 중이에요."] },
-      { title: "제작 과정", steps: ["품목과 홍보 내용 입력", "시안 2종 확인 (2종 추가 가능)", "선택한 시안 다운로드"] },
+      {
+        title: "제작 품목",
+        body: [
+          "포스터, 전단지, 웹 광고배너, 인스타 피드(1:1·4:5)",
+          "블로그 사진과 카드뉴스는 준비 중이에요.",
+        ],
+      },
+      {
+        title: "제작 과정",
+        steps: ["품목과 홍보 내용 입력", "시안 2종 확인 (2종 추가 가능)", "선택한 시안 다운로드"],
+      },
     ],
   },
   {
@@ -52,8 +68,21 @@ export const HELP_ARTICLES: HelpArticle[] = [
     updated: U,
     lead: "PROMO와 대화하며 홍보 내용을 입력하면 시안 2종이 제작돼요.",
     sections: [
-      { title: "제작 순서", steps: ["업종과 홍보 내용 입력", "매장명·가격·기간 확인", "시안 2종 제작 (전단지는 4종)", "다운로드"] },
-      { title: "사진으로 내용 채우기", body: ["메뉴판이나 가격표 사진을 올리고 “사진으로 내용 채우기”를 누르면 메뉴와 가격이 자동으로 입력돼요. 이용 횟수는 차감되지 않아요."] },
+      {
+        title: "제작 순서",
+        steps: [
+          "업종과 홍보 내용 입력",
+          "매장명·가격·기간 확인",
+          "시안 2종 제작 (전단지는 4종)",
+          "다운로드",
+        ],
+      },
+      {
+        title: "사진으로 내용 채우기",
+        body: [
+          "메뉴판이나 가격표 사진을 올리고 “사진으로 내용 채우기”를 누르면 메뉴와 가격이 자동으로 입력돼요. 이용 횟수는 차감되지 않아요.",
+        ],
+      },
     ],
   },
   {
@@ -63,9 +92,23 @@ export const HELP_ARTICLES: HelpArticle[] = [
     updated: U,
     lead: "결과 화면에서 문구 수정, 디테일 수정, 시안 재생성을 이용할 수 있어요. 전단지는 수정 요청과 직접 편집을 이용해요.",
     sections: [
-      { title: "문구 수정 · 디테일 수정 · 시안 재생성 (포스터·인스타 피드)", body: ["문구 수정은 글자, 디테일 수정은 색상·배경·배치를 변경해요. 시안 재생성은 해당 시안만 새로 제작해요. 각 1회 사용돼요."] },
-      { title: "수정 요청 (전단지)", body: ["수정할 내용을 입력하면 새 버전이 제작되고 원본은 유지돼요.", "누를 때마다 1회 사용돼요."] },
-      { title: "직접 편집 (전단지)", body: ["글자의 내용, 크기, 색상, 위치를 변경할 수 있어요. 이용 횟수는 차감되지 않아요."] },
+      {
+        title: "문구 수정 · 디테일 수정 · 시안 재생성 (포스터·인스타 피드)",
+        body: [
+          "문구 수정은 글자, 디테일 수정은 색상·배경·배치를 변경해요. 시안 재생성은 해당 시안만 새로 제작해요. 각 1회 사용돼요.",
+        ],
+      },
+      {
+        title: "수정 요청 (전단지)",
+        body: [
+          "수정할 내용을 입력하면 새 버전이 제작되고 원본은 유지돼요.",
+          "누를 때마다 1회 사용돼요.",
+        ],
+      },
+      {
+        title: "직접 편집 (전단지)",
+        body: ["글자의 내용, 크기, 색상, 위치를 변경할 수 있어요. 이용 횟수는 차감되지 않아요."],
+      },
     ],
   },
   {
@@ -75,7 +118,10 @@ export const HELP_ARTICLES: HelpArticle[] = [
     updated: U,
     lead: "가격, 할인율, 전화번호는 입력한 내용 그대로 표기돼요.",
     sections: [
-      { title: "표기 검수 (포스터·인스타 피드)", body: ["시안의 글자와 숫자를 입력한 내용과 대조하고, 일치하는 시안만 제공해요."] },
+      {
+        title: "표기 검수 (포스터·인스타 피드)",
+        body: ["시안의 글자와 숫자를 입력한 내용과 대조하고, 일치하는 시안만 제공해요."],
+      },
       { title: "게시 전 확인", body: ["가격, 기간, 전화번호를 한 번 더 확인해 주세요."] },
     ],
   },
@@ -98,7 +144,10 @@ export const HELP_ARTICLES: HelpArticle[] = [
           "직접 편집·다운로드: 차감되지 않음",
         ],
       },
-      { title: "제작 실패 시", body: ["제작에 실패하거나 표기 검수를 통과하지 못하면 이용 횟수를 돌려 드려요."] },
+      {
+        title: "제작 실패 시",
+        body: ["제작에 실패하거나 표기 검수를 통과하지 못하면 이용 횟수를 돌려 드려요."],
+      },
     ],
   },
   {
@@ -108,7 +157,14 @@ export const HELP_ARTICLES: HelpArticle[] = [
     updated: U,
     lead: "가입 시 홍보물 1건(시안 2종, 전단지는 4종)을 무료로 제작할 수 있어요.",
     sections: [
-      { title: "무료 체험 범위", steps: ["제작 품목: 포스터 · 전단지 · 인스타 피드 · 웹 광고배너 중 1건", "다운로드: 워터마크 포함 파일", `보관: ${FREE.keep}`] },
+      {
+        title: "무료 체험 범위",
+        steps: [
+          "제작 품목: 포스터 · 전단지 · 인스타 피드 · 웹 광고배너 중 1건",
+          "다운로드: 워터마크 포함 파일",
+          `보관: ${FREE.keep}`,
+        ],
+      },
     ],
   },
   {
@@ -119,7 +175,16 @@ export const HELP_ARTICLES: HelpArticle[] = [
     lead: "결제 기능은 준비 중이에요.",
     sections: [
       // 구독은 열 때까지 숨김 (2026-11-25 사용자 "이벤트 세트랑 구독 숨기고")
-      ...(SUBS_SHOWN ? [{ title: "매주 올리는 홍보물", body: [`인스타 피드·블로그를 꾸준히 올리면 월 구독이 좋아요: ${SUB_PLANS.map((p) => `${p.name} 월 ${fmtWon(p.price)}원 (${p.lines.slice(0, 2).join(" · ")})`).join(" / ")}. 넘게 쓰면 ${SUB_EXTRAS.map((x) => `${x.label} ${fmtWon(x.price)}원`).join(" · ")}.`] }] : []),
+      ...(SUBS_SHOWN
+        ? [
+            {
+              title: "매주 올리는 홍보물",
+              body: [
+                `인스타 피드·블로그를 꾸준히 올리면 월 구독이 좋아요: ${SUB_PLANS.map((p) => `${p.name} 월 ${fmtWon(p.price)}원 (${p.lines.slice(0, 2).join(" · ")})`).join(" / ")}. 넘게 쓰면 ${SUB_EXTRAS.map((x) => `${x.label} ${fmtWon(x.price)}원`).join(" · ")}.`,
+              ],
+            },
+          ]
+        : []),
     ],
   },
   {
@@ -131,7 +196,10 @@ export const HELP_ARTICLES: HelpArticle[] = [
     sections: [
       { title: "전단지 크기", steps: ["A4 (210×297mm)"] },
       { title: "포스터", body: ["다운로드 후 인쇄용 고화질을 선택할 수 있어요."] },
-      { title: "인쇄용 고화질", body: ["인쇄용 고화질은 유료 이용 시 제공돼요. 무료 체험은 워터마크 포함 파일만 제공돼요."] },
+      {
+        title: "인쇄용 고화질",
+        body: ["인쇄용 고화질은 유료 이용 시 제공돼요. 무료 체험은 워터마크 포함 파일만 제공돼요."],
+      },
     ],
   },
   {
@@ -151,7 +219,12 @@ export const HELP_ARTICLES: HelpArticle[] = [
     q: "제작한 디자인은 저장되나요?",
     updated: U,
     lead: "내 디자인에 자동 저장되며, 보관 기간 동안 다시 열어 수정할 수 있어요.",
-    sections: [{ title: "보관 기간", steps: [`${FREE.name}: ${FREE.keep}`, "결제한 홍보물: 내 디자인에 계속 보관"] }],
+    sections: [
+      {
+        title: "보관 기간",
+        steps: [`${FREE.name}: ${FREE.keep}`, "결제한 홍보물: 내 디자인에 계속 보관"],
+      },
+    ],
   },
   {
     slug: "sign-up",
@@ -159,7 +232,16 @@ export const HELP_ARTICLES: HelpArticle[] = [
     q: "어떤 계정으로 가입하나요?",
     updated: U,
     lead: "구글 계정으로 가입할 수 있어요.",
-    sections: [{ title: "처음 가입할 때", steps: ["구글 계정으로 계속하기를 눌러요.", "이용약관과 개인정보 수집·이용에 동의해요.", "매장 정보를 입력하면 만들기 화면으로 이동해요."] }],
+    sections: [
+      {
+        title: "처음 가입할 때",
+        steps: [
+          "구글 계정으로 계속하기를 눌러요.",
+          "이용약관과 개인정보 수집·이용에 동의해요.",
+          "매장 정보를 입력하면 만들기 화면으로 이동해요.",
+        ],
+      },
+    ],
   },
   {
     slug: "stay-signed-in",
@@ -167,12 +249,22 @@ export const HELP_ARTICLES: HelpArticle[] = [
     q: "로그인 상태가 유지되나요?",
     updated: U,
     lead: "로그인할 때 “로그인 상태 유지”를 선택하면 최대 14일간 유지돼요. 선택하지 않으면 브라우저를 닫을 때 로그아웃돼요.",
-    sections: [{ title: "다시 로그인하기", steps: ["로그인을 눌러요.", "구글 계정으로 계속하기를 눌러요.", "이전 화면으로 돌아가며, 제작한 디자인은 내 디자인에 유지돼요."] }],
+    sections: [
+      {
+        title: "다시 로그인하기",
+        steps: [
+          "로그인을 눌러요.",
+          "구글 계정으로 계속하기를 눌러요.",
+          "이전 화면으로 돌아가며, 제작한 디자인은 내 디자인에 유지돼요.",
+        ],
+      },
+    ],
   },
 ];
 
 export const articlesOf = (cat: HelpCategoryId) => HELP_ARTICLES.filter((a) => a.cat === cat);
 export const findArticle = (slug: string) => HELP_ARTICLES.find((a) => a.slug === slug);
-export const categoryLabel = (cat: HelpCategoryId) => HELP_CATEGORIES.find((c) => c.id === cat)?.label ?? "";
+export const categoryLabel = (cat: HelpCategoryId) =>
+  HELP_CATEGORIES.find((c) => c.id === cat)?.label ?? "";
 /** 목록에 보이는 질문 줄: "[분류] 질문" */
 export const questionLine = (a: HelpArticle) => `[${categoryLabel(a.cat)}] ${a.q}`;

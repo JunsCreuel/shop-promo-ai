@@ -9,7 +9,17 @@ import { addClient, deleteClient, updateClient } from "@/lib/clients/store";
  * 관리 서비스 가게 — 관리자만.
  * POST { 칸 } = 새 가게 · PATCH { id, 칸 } = 고치기 · DELETE { id } = 지우기 (만든 홍보물은 남음)
  */
-const fields = z.object(Object.fromEntries(CLIENT_FIELDS.map((k) => [k, z.string().max(CLIENT_MAX[k] + 50).default("")])) as Record<(typeof CLIENT_FIELDS)[number], z.ZodDefault<z.ZodString>>);
+const fields = z.object(
+  Object.fromEntries(
+    CLIENT_FIELDS.map((k) => [
+      k,
+      z
+        .string()
+        .max(CLIENT_MAX[k] + 50)
+        .default(""),
+    ]),
+  ) as Record<(typeof CLIENT_FIELDS)[number], z.ZodDefault<z.ZodString>>,
+);
 const id = z.string().regex(CLIENT_ID);
 
 export async function POST(request: Request) {
@@ -29,7 +39,8 @@ export async function PATCH(request: Request) {
     const body = await readJson(request, fields.extend({ id }));
     const v = cleanClient(body);
     if (!v.name) throw new HttpError(400, "invalid_request", "가게 이름을 적어 주세요.");
-    if (!(await updateClient(body.id, v))) throw new HttpError(404, "not_found", "가게를 찾을 수 없어요.");
+    if (!(await updateClient(body.id, v)))
+      throw new HttpError(404, "not_found", "가게를 찾을 수 없어요.");
     return NextResponse.json({ ok: true });
   } catch (err) {
     return handleRouteError(err);

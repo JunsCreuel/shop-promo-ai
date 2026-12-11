@@ -36,9 +36,19 @@ const GOOGLE_SIGNIN_ORIGINS = ["https://apis.google.com"];
 /** 가게 사진 주소 */
 const IMAGE_ORIGINS = ["https://firebasestorage.googleapis.com", "https://storage.googleapis.com"];
 /** 로컬 에뮬레이터 주소 (개발 때만) */
-const EMULATOR_ORIGINS = ["http://127.0.0.1:9099", "http://localhost:9099", "http://127.0.0.1:9199", "http://localhost:9199"];
+const EMULATOR_ORIGINS = [
+  "http://127.0.0.1:9099",
+  "http://localhost:9099",
+  "http://127.0.0.1:9199",
+  "http://localhost:9199",
+];
 
-export function buildCsp({ nonce, isDev, useEmulators, payments = PAYMENTS_OPEN }: CspOptions & { payments?: boolean }): string {
+export function buildCsp({
+  nonce,
+  isDev,
+  useEmulators,
+  payments = PAYMENTS_OPEN,
+}: CspOptions & { payments?: boolean }): string {
   const emulator = useEmulators ? EMULATOR_ORIGINS : [];
   const TOSS = payments ? TOSS_ORIGINS : [];
   const TOSS_STATIC = payments ? TOSS_STATIC_ORIGINS : [];
@@ -54,7 +64,13 @@ export function buildCsp({ nonce, isDev, useEmulators, payments = PAYMENTS_OPEN 
     "style-src": ["'self'", "'unsafe-inline'", ...TOSS_STATIC],
     "img-src": ["'self'", "data:", "blob:", ...IMAGE_ORIGINS, ...TOSS_STATIC, ...emulator],
     "font-src": ["'self'", "data:", ...TOSS_STATIC],
-    "connect-src": ["'self'", ...FIREBASE_AUTH_ORIGINS, ...TOSS, ...emulator, ...(isDev ? ["ws:", "wss:"] : [])],
+    "connect-src": [
+      "'self'",
+      ...FIREBASE_AUTH_ORIGINS,
+      ...TOSS,
+      ...emulator,
+      ...(isDev ? ["ws:", "wss:"] : []),
+    ],
     "frame-src": ["'self'", ...TOSS, "https://*.firebaseapp.com", ...GOOGLE_SIGNIN_ORIGINS],
     "object-src": ["'none'"],
     "base-uri": ["'self'"],
@@ -70,7 +86,9 @@ export function buildCsp({ nonce, isDev, useEmulators, payments = PAYMENTS_OPEN 
 export const API_CSP = "default-src 'none'; frame-ancestors 'none'";
 
 /** 모든 응답에 붙이는 보안 헤더 (next.config.ts 의 headers()) */
-export function staticSecurityHeaders(isProduction: boolean): Array<{ key: string; value: string }> {
+export function staticSecurityHeaders(
+  isProduction: boolean,
+): Array<{ key: string; value: string }> {
   const headers = [
     { key: "X-Content-Type-Options", value: "nosniff" },
     { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
@@ -84,7 +102,10 @@ export function staticSecurityHeaders(isProduction: boolean): Array<{ key: strin
   ];
   if (isProduction) {
     // HTTPS 로만 접속하게 한다 (2년). 도메인을 정한 뒤 preload 등록을 검토한다.
-    headers.push({ key: "Strict-Transport-Security", value: "max-age=63072000; includeSubDomains" });
+    headers.push({
+      key: "Strict-Transport-Security",
+      value: "max-age=63072000; includeSubDomains",
+    });
   }
   return headers;
 }

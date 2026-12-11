@@ -51,6 +51,8 @@ export const landingDoc = (shopId: string) =>
   shopDoc(shopId).collection(SHOP_SUBCOLLECTIONS.content).doc(CONTENT_DOC_IDS.landing);
 export const bannersDoc = (shopId: string) =>
   shopDoc(shopId).collection(SHOP_SUBCOLLECTIONS.content).doc(CONTENT_DOC_IDS.banners);
-export const generationsCol = (shopId: string) => shopDoc(shopId).collection(SHOP_SUBCOLLECTIONS.generations);
+export const generationsCol = (shopId: string) =>
+  shopDoc(shopId).collection(SHOP_SUBCOLLECTIONS.generations);
 export const postsCol = (shopId: string) => shopDoc(shopId).collection(SHOP_SUBCOLLECTIONS.posts);
-export const monthlyCol = (shopId: string) => shopDoc(shopId).collection(SHOP_SUBCOLLECTIONS.monthly);
+export const monthlyCol = (shopId: string) =>
+  shopDoc(shopId).collection(SHOP_SUBCOLLECTIONS.monthly);

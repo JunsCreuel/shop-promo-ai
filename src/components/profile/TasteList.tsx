@@ -7,13 +7,23 @@ import type { ShopTaste } from "@/lib/taste/tastes";
 
 /** 취향 하나 지우기 → 남은 취향 (못 지웠으면 null) */
 export async function forgetTaste(id: TasteRow["id"]): Promise<ShopTaste | null> {
-  const res = await fetch("/api/tastes", { method: "DELETE", headers: { "content-type": "application/json" }, body: JSON.stringify({ id }) }).catch(() => null);
+  const res = await fetch("/api/tastes", {
+    method: "DELETE",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify({ id }),
+  }).catch(() => null);
   if (!res?.ok) return null;
   return ((await res.json().catch(() => null)) as { taste?: ShopTaste } | null)?.taste ?? null;
 }
 
 /** 기억한 디자인 취향 (마이페이지 · 만들 내용 카드가 같이 씀, 2026-12-04 대표 "사장님이 직접 보고 지울 수도") */
-export function TasteList({ taste, onTaste }: { taste: ShopTaste; onTaste: (t: ShopTaste) => void }) {
+export function TasteList({
+  taste,
+  onTaste,
+}: {
+  taste: ShopTaste;
+  onTaste: (t: ShopTaste) => void;
+}) {
   const [busy, setBusy] = useState<TasteRow["id"] | null>(null);
   const [failed, setFailed] = useState(false);
   async function drop(id: TasteRow["id"]) {
@@ -30,13 +40,23 @@ export function TasteList({ taste, onTaste }: { taste: ShopTaste; onTaste: (t: S
         {tasteRows(taste, (l) => LOOK_INFO[l].name).map((r) => (
           <li key={r.id} className="flex items-center justify-between gap-4 text-sm">
             <span className="min-w-0 break-keep py-3 font-semibold text-ink">{r.label}</span>
-            <button type="button" disabled={busy !== null} onClick={() => void drop(r.id)} aria-label={`${r.label} 지우기`} className="press -mr-2 inline-flex h-11 shrink-0 items-center rounded-btn px-2 text-sm font-semibold text-body hover:bg-subtle hover:text-ink disabled:opacity-40">
+            <button
+              type="button"
+              disabled={busy !== null}
+              onClick={() => void drop(r.id)}
+              aria-label={`${r.label} 지우기`}
+              className="press -mr-2 inline-flex h-11 shrink-0 items-center rounded-btn px-2 text-sm font-semibold text-body hover:bg-subtle hover:text-ink disabled:opacity-40"
+            >
               지우기
             </button>
           </li>
         ))}
       </ul>
-      {failed && <p className="pb-3 text-sm text-danger" role="alert">지우지 못했어요. 다시 눌러 주세요.</p>}
+      {failed && (
+        <p className="pb-3 text-sm text-danger" role="alert">
+          지우지 못했어요. 다시 눌러 주세요.
+        </p>
+      )}
     </>
   );
 }

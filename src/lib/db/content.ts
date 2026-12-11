@@ -31,11 +31,17 @@ export interface AdoptTextInput {
 
 export async function getLandingContent(shopId: string): Promise<LandingContent | null> {
   const snap = await landingDoc(shopId).get();
-  return snap.exists ? parseWith(landingContentSchema, snap.data(), `shops/${shopId}/content/landing`) : null;
+  return snap.exists
+    ? parseWith(landingContentSchema, snap.data(), `shops/${shopId}/content/landing`)
+    : null;
 }
 
 /** 칸 하나의 채택 문구를 저장한다. 원장님이 직접 고친 칸은 source: "owner". */
-export async function setLandingSlot(shopId: string, slotId: string, input: AdoptTextInput): Promise<void> {
+export async function setLandingSlot(
+  shopId: string,
+  slotId: string,
+  input: AdoptTextInput,
+): Promise<void> {
   await setLandingSlots(shopId, { [slotId]: input });
 }
 
@@ -47,7 +53,10 @@ export async function setLandingSlots(
 ): Promise<void> {
   const now = nowIso();
   const slots = Object.fromEntries(
-    Object.entries(values).map(([slotId, v]) => [slotId, adoptedTextSchema.parse({ ...v, updatedAt: now })]),
+    Object.entries(values).map(([slotId, v]) => [
+      slotId,
+      adoptedTextSchema.parse({ ...v, updatedAt: now }),
+    ]),
   );
   await landingDoc(shopId).set(
     { slots, updatedAt: now, ...(options.templateId ? { templateId: options.templateId } : {}) },
@@ -59,7 +68,9 @@ export async function setLandingSlots(
 
 export async function getBannersContent(shopId: string): Promise<BannersContent | null> {
   const snap = await bannersDoc(shopId).get();
-  return snap.exists ? parseWith(bannersContentSchema, snap.data(), `shops/${shopId}/content/banners`) : null;
+  return snap.exists
+    ? parseWith(bannersContentSchema, snap.data(), `shops/${shopId}/content/banners`)
+    : null;
 }
 
 /** 배너 칸 하나만 저장한다 (원장님이 한 칸만 고칠 때). 배너가 없으면 새로 만든다. */

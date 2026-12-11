@@ -3,8 +3,20 @@ import Anthropic from "@anthropic-ai/sdk";
 import { z } from "zod";
 import { getClient } from "./analyze";
 import { meterClaude } from "./costMeter";
-import { AGENT_VOICE, TALK_KEEP, serviceFacts, type TalkLine } from "@/components/auto-banner/agent/agentTalk";
-import { RESULT_KINDS, checkResultPlan, checkTarget, nearBox, type ResultPlan, type SizeTarget } from "@/components/auto-banner/agent/resultPlan";
+import {
+  AGENT_VOICE,
+  TALK_KEEP,
+  serviceFacts,
+  type TalkLine,
+} from "@/components/auto-banner/agent/agentTalk";
+import {
+  RESULT_KINDS,
+  checkResultPlan,
+  checkTarget,
+  nearBox,
+  type ResultPlan,
+  type SizeTarget,
+} from "@/components/auto-banner/agent/resultPlan";
 import { UNDERSTAND_MAX } from "@/components/auto-banner/agent/understandCheck";
 import { TASTE_IDS, checkTastes, tasteLabel, type TasteId } from "@/lib/taste/tastes";
 
@@ -21,14 +33,53 @@ const SCHEMA = {
   additionalProperties: false,
   required: ["kind", "reply", "changes", "add", "instruction", "size", "tastes", "target"],
   properties: {
-    kind: { type: "string", enum: [...RESULT_KINDS], description: "edit = 이 시안을 고쳐 달라 / more = 다른 디자인 시안을 더 / redo = 같은 내용으로 처음부터 다시 / size = 같은 디자인을 다른 크기로 / print = 인쇄용 고화질 파일로 / question = PROMO 서비스 질문 / chat = 인사 · 그 밖의 말" },
+    kind: {
+      type: "string",
+      enum: [...RESULT_KINDS],
+      description:
+        "edit = 이 시안을 고쳐 달라 / more = 다른 디자인 시안을 더 / redo = 같은 내용으로 처음부터 다시 / size = 같은 디자인을 다른 크기로 / print = 인쇄용 고화질 파일로 / question = PROMO 서비스 질문 / chat = 인사 · 그 밖의 말",
+    },
     reply: { type: "string", description: "사장님에게 할 짧은 답 (해요체 1~2문장)" },
-    changes: { type: "array", description: "edit: 바꿀 글자 줄. from = <lines> 의 한 줄 그대로, to = 바꾼 줄 (빼면 빈 글)", items: { type: "object", additionalProperties: false, required: ["from", "to"], properties: { from: str, to: str } } },
-    add: { type: "array", description: "edit: 새로 넣을 글 (사장님 글에 적힌 말 그대로, 한 줄 40자 안)", items: str },
-    instruction: { type: "string", description: "edit · redo · more: 색 · 배경 · 글씨 · 배치 · 느낌 같은 디자인 요청 (짧은 한국어). 글자를 바꾸거나 더하는 말은 넣지 않음. 없으면 빈 글" },
+    changes: {
+      type: "array",
+      description: "edit: 바꿀 글자 줄. from = <lines> 의 한 줄 그대로, to = 바꾼 줄 (빼면 빈 글)",
+      items: {
+        type: "object",
+        additionalProperties: false,
+        required: ["from", "to"],
+        properties: { from: str, to: str },
+      },
+    },
+    add: {
+      type: "array",
+      description: "edit: 새로 넣을 글 (사장님 글에 적힌 말 그대로, 한 줄 40자 안)",
+      items: str,
+    },
+    instruction: {
+      type: "string",
+      description:
+        "edit · redo · more: 색 · 배경 · 글씨 · 배치 · 느낌 같은 디자인 요청 (짧은 한국어). 글자를 바꾸거나 더하는 말은 넣지 않음. 없으면 빈 글",
+    },
     size: { type: "string", description: "size: <sizes> 의 id 하나 (예: 1:1). 아니면 빈 글" },
-    target: { type: "object", additionalProperties: false, required: ["text", "x", "y", "w", "h"], description: "edit 에서 글씨 크기를 바꾸는 부탁이면 그 글(<lines> 의 줄 그대로)과 그림에서 그 글이 차지하는 상자 (x · y = 왼쪽 위, w · h = 너비 · 높이, 모두 그림 너비 · 높이에 대한 0~100). 아니면 text 빈 글 · 숫자 0", properties: { text: str, x: { type: "number" }, y: { type: "number" }, w: { type: "number" }, h: { type: "number" } } },
-    tastes: { type: "array", description: "사장님 글에 드러난 디자인 취향 (<tastes> 의 id). 없으면 빈 배열", items: { type: "string", enum: TASTE_IDS } },
+    target: {
+      type: "object",
+      additionalProperties: false,
+      required: ["text", "x", "y", "w", "h"],
+      description:
+        "edit 에서 글씨 크기를 바꾸는 부탁이면 그 글(<lines> 의 줄 그대로)과 그림에서 그 글이 차지하는 상자 (x · y = 왼쪽 위, w · h = 너비 · 높이, 모두 그림 너비 · 높이에 대한 0~100). 아니면 text 빈 글 · 숫자 0",
+      properties: {
+        text: str,
+        x: { type: "number" },
+        y: { type: "number" },
+        w: { type: "number" },
+        h: { type: "number" },
+      },
+    },
+    tastes: {
+      type: "array",
+      description: "사장님 글에 드러난 디자인 취향 (<tastes> 의 id). 없으면 빈 배열",
+      items: { type: "string", enum: TASTE_IDS },
+    },
   },
 } as const;
 
@@ -40,7 +91,15 @@ const rawSchema = z.object({
   instruction: z.string().max(400),
   size: z.string().max(10),
   tastes: z.array(z.string().max(30)).max(40),
-  target: z.object({ text: z.string().max(80), x: z.number(), y: z.number(), w: z.number(), h: z.number() }).optional(),
+  target: z
+    .object({
+      text: z.string().max(80),
+      x: z.number(),
+      y: z.number(),
+      w: z.number(),
+      h: z.number(),
+    })
+    .optional(),
 });
 
 const SYSTEM = `당신은 PROMO 에서 사장님의 홍보물 시안을 함께 고치는 담당자입니다. 사장님은 시안 하나(<design>, 그 글자 줄 = <lines>)를 보고 있고, 사장님 글은 그 시안에 대한 말입니다.
@@ -92,7 +151,15 @@ const RESULT_FACTS = [
 
 export class ResultTalkError extends Error {}
 
-export async function resultTalk(input: { text: string; lines: string[]; look: string; aspect: string; sizes: { id: string; name: string }[]; talk?: TalkLine[]; image?: { data: string; type: "image/jpeg" | "image/png" | "image/webp" } }): Promise<{ plan: ResultPlan; tastes: TasteId[] }> {
+export async function resultTalk(input: {
+  text: string;
+  lines: string[];
+  look: string;
+  aspect: string;
+  sizes: { id: string; name: string }[];
+  talk?: TalkLine[];
+  image?: { data: string; type: "image/jpeg" | "image/png" | "image/webp" };
+}): Promise<{ plan: ResultPlan; tastes: TasteId[] }> {
   const text = input.text.slice(0, UNDERSTAND_MAX);
   const talk = (input.talk ?? []).slice(-TALK_KEEP);
   const facts = `${serviceFacts()}\n${RESULT_FACTS}`;
@@ -101,7 +168,11 @@ export async function resultTalk(input: { text: string; lines: string[]; look: s
     `<design>\n디자인: ${input.look || "(모름)"} · 지금 크기: ${input.aspect || "(모름)"}\n</design>`,
     `<lines>\n${input.lines.map((l) => `- ${l}`).join("\n") || "(없음)"}\n</lines>`,
     `<sizes>\n${input.sizes.map((s) => `${s.id} = ${s.name}`).join("\n") || "(없음)"}\n</sizes>`,
-    ...(talk.length ? [`<talk>\n${talk.map((l) => `${l.who === "owner" ? "사장님" : "PROMO"}: ${l.text}`).join("\n")}\n</talk>`] : []),
+    ...(talk.length
+      ? [
+          `<talk>\n${talk.map((l) => `${l.who === "owner" ? "사장님" : "PROMO"}: ${l.text}`).join("\n")}\n</talk>`,
+        ]
+      : []),
     `<owner_text>\n${text}\n</owner_text>`,
   ].join("\n\n");
   let res: Anthropic.Message;
@@ -110,18 +181,44 @@ export async function resultTalk(input: { text: string; lines: string[]; look: s
       model: RESULT_TALK_MODEL,
       // haiku 5.5 는 기본으로 생각을 하고 그 토큰도 max_tokens 에 든다 → 넉넉히 + effort low (understand.ts 와 같은 까닭, 2026-12-03)
       max_tokens: 4000,
-      system: [{ type: "text", text: `${SYSTEM}\n\n<tastes>\n${TASTE_IDS.map((id) => `${id} = ${tasteLabel(id)}`).join("\n")}\n</tastes>`, cache_control: { type: "ephemeral" } }],
+      system: [
+        {
+          type: "text",
+          text: `${SYSTEM}\n\n<tastes>\n${TASTE_IDS.map((id) => `${id} = ${tasteLabel(id)}`).join("\n")}\n</tastes>`,
+          cache_control: { type: "ephemeral" },
+        },
+      ],
       // 시안 그림 (2026-12-07 대표 "로고가 위아래로 있으면 어느 쪽을 키우라는 건지 모르잖아") — 자리를 보고 되묻거나 instruction 에 자리를 적게
-      messages: [{ role: "user", content: input.image ? [{ type: "image", source: { type: "base64", media_type: input.image.type, data: input.image.data } }, { type: "text", text: user }] : user }],
-      output_config: { effort: "low", format: { type: "json_schema", schema: SCHEMA as unknown as Record<string, unknown> } },
+      messages: [
+        {
+          role: "user",
+          content: input.image
+            ? [
+                {
+                  type: "image",
+                  source: { type: "base64", media_type: input.image.type, data: input.image.data },
+                },
+                { type: "text", text: user },
+              ]
+            : user,
+        },
+      ],
+      output_config: {
+        effort: "low",
+        format: { type: "json_schema", schema: SCHEMA as unknown as Record<string, unknown> },
+      },
     });
   } catch (e) {
-    console.warn("[auto/result-talk] API 오류", e instanceof Anthropic.APIError ? e.status : "network");
+    console.warn(
+      "[auto/result-talk] API 오류",
+      e instanceof Anthropic.APIError ? e.status : "network",
+    );
     throw new ResultTalkError("api");
   }
   meterClaude(RESULT_TALK_MODEL, res.usage);
   if (res.stop_reason === "refusal") throw new ResultTalkError("refusal");
-  if (res.stop_reason === "max_tokens") console.warn("[auto/result-talk] 답이 잘림 (max_tokens)", res.usage.output_tokens);
+  if (res.stop_reason === "max_tokens")
+    console.warn("[auto/result-talk] 답이 잘림 (max_tokens)", res.usage.output_tokens);
   const out = res.content.flatMap((b) => (b.type === "text" ? [b.text] : [])).join("");
   let json: unknown;
   try {
@@ -132,10 +229,23 @@ export async function resultTalk(input: { text: string; lines: string[]; look: s
   const parsed = rawSchema.safeParse(json);
   if (!parsed.success) throw new ResultTalkError("invalid_output");
   const owners = [text, ...talk.filter((l) => l.who === "owner").map((l) => l.text)];
-  const plan = checkResultPlan(parsed.data, { text, lines: input.lines, sizes: input.sizes.map((s) => s.id), owners, facts });
+  const plan = checkResultPlan(parsed.data, {
+    text,
+    lines: input.lines,
+    sizes: input.sizes.map((s) => s.id),
+    owners,
+    facts,
+  });
   // 글씨 크기 · 글꼴 부탁인데 대화가 상자를 비웠으면 자리만 따로 한 번 더 찾는다 (한 번 약 1원, 2026-12-07 실서버: 대화 답이 상자를 자주 비움)
-  if (plan.kind === "edit" && !plan.target && input.image && GLYPH_ASK.test([text, plan.instruction].join(" "))) {
-    const target = await locateText(input.image, input.lines, `${text}\n${plan.instruction}`).catch(() => undefined);
+  if (
+    plan.kind === "edit" &&
+    !plan.target &&
+    input.image &&
+    GLYPH_ASK.test([text, plan.instruction].join(" "))
+  ) {
+    const target = await locateText(input.image, input.lines, `${text}\n${plan.instruction}`).catch(
+      () => undefined,
+    );
     if (target) return { plan: { ...plan, target }, tastes: checkTastes(parsed.data.tastes, text) };
   }
   return { plan, tastes: checkTastes(parsed.data.tastes, text) };
@@ -148,12 +258,24 @@ const LOCATE_SCHEMA = {
   type: "object",
   additionalProperties: false,
   required: ["text", "x", "y", "w", "h"],
-  properties: { text: { type: "string" }, x: { type: "number" }, y: { type: "number" }, w: { type: "number" }, h: { type: "number" } },
+  properties: {
+    text: { type: "string" },
+    x: { type: "number" },
+    y: { type: "number" },
+    w: { type: "number" },
+    h: { type: "number" },
+  },
 } as const;
 
 /** 사장님이 크기 · 글꼴을 바꾸려는 글이 그림 어디에 있는지 (글 = <lines> 한 줄, 상자 = 0~100 비율) */
-async function locateText(image: DraftImage, lines: string[], ask: string): Promise<SizeTarget | undefined> {
-  return askBox(image, `포스터 그림과 사장님 부탁입니다. 부탁이 크기나 글꼴을 바꾸려는 글을 <lines> 에서 한 줄 고르고, 그 글이 그림에서 차지하는 상자를 적습니다. x · y = 상자 왼쪽 위, w · h = 너비 · 높이, 모두 그림 너비 · 높이에 대한 0~100 비율. 같은 글이 여러 곳이면 부탁이 가리키는 자리.
+async function locateText(
+  image: DraftImage,
+  lines: string[],
+  ask: string,
+): Promise<SizeTarget | undefined> {
+  return askBox(
+    image,
+    `포스터 그림과 사장님 부탁입니다. 부탁이 크기나 글꼴을 바꾸려는 글을 <lines> 에서 한 줄 고르고, 그 글이 그림에서 차지하는 상자를 적습니다. x · y = 상자 왼쪽 위, w · h = 너비 · 높이, 모두 그림 너비 · 높이에 대한 0~100 비율. 같은 글이 여러 곳이면 부탁이 가리키는 자리.
 
 <lines>
 ${lines.map((l) => `- ${l}`).join("\n")}
@@ -161,7 +283,9 @@ ${lines.map((l) => `- ${l}`).join("\n")}
 
 <ask>
 ${ask.slice(0, 600)}
-</ask>`, lines);
+</ask>`,
+    lines,
+  );
 }
 
 /**
@@ -169,28 +293,54 @@ ${ask.slice(0, 600)}
  * at = 누른 자리 [x, y] (그림 너비 · 높이에 대한 0~100). 그 자리에 글이 없으면(사진 · 배경) undefined — 화면이 배경 고르기로 간다.
  * 한 번 약 1원. 돌려준 상자가 누른 자리에서 멀면 잘못 찾은 것으로 보고 버린다.
  */
-export async function locateAt(image: DraftImage, lines: string[], at: [number, number]): Promise<SizeTarget | undefined> {
+export async function locateAt(
+  image: DraftImage,
+  lines: string[],
+  at: [number, number],
+): Promise<SizeTarget | undefined> {
   const [x, y] = at.map((n) => Math.round(n));
-  const t = await askBox(image, `포스터 그림에서 사장님이 누른 자리는 가로 ${x}% · 세로 ${y}% (왼쪽 위가 0, 그림 너비 · 높이에 대한 비율) 입니다.
+  const t = await askBox(
+    image,
+    `포스터 그림에서 사장님이 누른 자리는 가로 ${x}% · 세로 ${y}% (왼쪽 위가 0, 그림 너비 · 높이에 대한 비율) 입니다.
 그 자리에 있는 글자 덩어리가 <lines> 의 어느 줄인지 고르고, 그 글이 그림에서 차지하는 상자를 적습니다. x · y = 상자 왼쪽 위, w · h = 너비 · 높이, 모두 0~100 비율.
 누른 자리가 글자가 아니라 사진 · 그림 · 빈 바탕이면 text 를 빈 글로, 숫자는 0 으로 적습니다.
 
 <lines>
 ${lines.map((l) => `- ${l}`).join("\n")}
-</lines>`, lines);
+</lines>`,
+    lines,
+  );
   return t && nearBox(t.box, [x, y]) ? t : undefined;
 }
 
 export type DraftImage = { data: string; type: "image/jpeg" | "image/png" | "image/webp" };
 
-async function askBox(image: DraftImage, text: string, lines: string[]): Promise<SizeTarget | undefined> {
+async function askBox(
+  image: DraftImage,
+  text: string,
+  lines: string[],
+): Promise<SizeTarget | undefined> {
   const res = await getClient().messages.create({
     model: RESULT_TALK_MODEL,
     max_tokens: 2000,
-    messages: [{ role: "user", content: [{ type: "image", source: { type: "base64", media_type: image.type, data: image.data } }, { type: "text", text }] }],
-    output_config: { effort: "low", format: { type: "json_schema", schema: LOCATE_SCHEMA as unknown as Record<string, unknown> } },
+    messages: [
+      {
+        role: "user",
+        content: [
+          { type: "image", source: { type: "base64", media_type: image.type, data: image.data } },
+          { type: "text", text },
+        ],
+      },
+    ],
+    output_config: {
+      effort: "low",
+      format: { type: "json_schema", schema: LOCATE_SCHEMA as unknown as Record<string, unknown> },
+    },
   });
   meterClaude(RESULT_TALK_MODEL, res.usage);
   const out = res.content.flatMap((b) => (b.type === "text" ? [b.text] : [])).join("");
-  return checkTarget(JSON.parse(out) as { text: string; x: number; y: number; w: number; h: number }, lines);
+  return checkTarget(
+    JSON.parse(out) as { text: string; x: number; y: number; w: number; h: number },
+    lines,
+  );
 }

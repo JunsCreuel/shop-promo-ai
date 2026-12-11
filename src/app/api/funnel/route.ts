@@ -24,15 +24,20 @@ export async function POST(request: Request) {
   try {
     const { step } = await readJson(request, bodySchema);
     const user = await getSessionUser();
-    if (!user && !ANON_STEPS.includes(step)) return jsonError(401, "unauthorized", "로그인이 필요해요.");
+    if (!user && !ANON_STEPS.includes(step))
+      return jsonError(401, "unauthorized", "로그인이 필요해요.");
     // 횟수 확인이 늦으면(저장소 문제) 기다리지 않고 기록한다 (기록도 2초 제한)
     const limit = await Promise.race([
       rateLimit(`funnel:ip:${clientIpFrom(request.headers)}`, 300, DAY).catch(() => ({ ok: true })),
       new Promise<{ ok: boolean }>((ok) => setTimeout(() => ok({ ok: true }), 2000)),
     ]);
     if (limit.ok) await recordFunnel(step, user);
-    await cleanUpDaily().catch((e) => console.error("[funnel] 지난 자료 지우기", e instanceof Error ? e.message.slice(0, 200) : ""));
-    await nudgeDaily().catch((e) => console.error("[funnel] 홍보 알림", e instanceof Error ? e.message.slice(0, 200) : ""));
+    await cleanUpDaily().catch((e) =>
+      console.error("[funnel] 지난 자료 지우기", e instanceof Error ? e.message.slice(0, 200) : ""),
+    );
+    await nudgeDaily().catch((e) =>
+      console.error("[funnel] 홍보 알림", e instanceof Error ? e.message.slice(0, 200) : ""),
+    );
     return new NextResponse(null, { status: 204 });
   } catch (err) {
     return handleRouteError(err);

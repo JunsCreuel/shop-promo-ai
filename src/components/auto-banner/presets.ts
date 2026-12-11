@@ -6,8 +6,33 @@ import type { FontKey } from "../banner-editor/templates";
  * 이미지 프롬프트는 서버(lib/auto/imageGen.ts)에서만 완성한다. 여기에는 화면·배치 규칙과 프롬프트 뼈대만 둔다.
  */
 
-export type StyleId = "directors_cut" | "giant_object" | "reality_warp" | "opt_out_editorial" | "trend_pop" | "trend_sport" | "trend_clean" | "trend_retro" | "trend_premium" | "trend_soft" | "trend_clinic" | "trend_event";
-export const STYLE_IDS: StyleId[] = ["directors_cut", "giant_object", "reality_warp", "opt_out_editorial", "trend_pop", "trend_sport", "trend_clean", "trend_retro", "trend_premium", "trend_soft", "trend_clinic", "trend_event"];
+export type StyleId =
+  | "directors_cut"
+  | "giant_object"
+  | "reality_warp"
+  | "opt_out_editorial"
+  | "trend_pop"
+  | "trend_sport"
+  | "trend_clean"
+  | "trend_retro"
+  | "trend_premium"
+  | "trend_soft"
+  | "trend_clinic"
+  | "trend_event";
+export const STYLE_IDS: StyleId[] = [
+  "directors_cut",
+  "giant_object",
+  "reality_warp",
+  "opt_out_editorial",
+  "trend_pop",
+  "trend_sport",
+  "trend_clean",
+  "trend_retro",
+  "trend_premium",
+  "trend_soft",
+  "trend_clinic",
+  "trend_event",
+];
 
 /**
  * 트렌디 배치 (2026-10-23, 사용자가 보낸 요즘 배너 4장의 짜임새): 사진을 배경으로 깔지 않고 단색·그라데이션 판 위에
@@ -19,9 +44,16 @@ export const STYLE_IDS: StyleId[] = ["directors_cut", "giant_object", "reality_w
  *   premium = 먹색 바탕 + 금색 하나 + 명조 제목 + 아치 사진 + 가는 선 가격 (오마카세·바·고급 식당·고급 관리샵, 2026-10-23)
  *   event = 짙은 바탕 + 기울인 띠 + 그라데이션·흰 테두리 큰 제목 + 누끼 + 흰 알약 체크 + 원형 배지 + 큰 전화 띠 (composeEvent.ts, 2026-10-26)
  */
-export type TrendLayout = "pop" | "sport" | "clean" | "retro" | "premium" | "soft" | "clinic" | "event";
+export type TrendLayout =
+  "pop" | "sport" | "clean" | "retro" | "premium" | "soft" | "clinic" | "event";
 /** 트렌디 배치 기본 색 (조건 설정에서 색을 고르면 accent 만 바뀐다) */
-export type TrendScheme = { bg: string; ink: string; sub: string; accent: string; onAccent: string };
+export type TrendScheme = {
+  bg: string;
+  ink: string;
+  sub: string;
+  accent: string;
+  onAccent: string;
+};
 
 export type TextArea = "top" | "bottom" | "left" | "right";
 
@@ -106,7 +138,13 @@ export const STYLE_PRESETS: Record<StyleId, StylePreset> = {
     titleFont: "heavy",
     bodyFont: "gothic",
     layout: "pop",
-    scheme: { bg: "#121212", ink: "#ffffff", sub: "rgba(255,255,255,0.78)", accent: "#ff6a1f", onAccent: "#ffffff" },
+    scheme: {
+      bg: "#121212",
+      ink: "#ffffff",
+      sub: "rgba(255,255,255,0.78)",
+      accent: "#ff6a1f",
+      onAccent: "#ffffff",
+    },
     prompt:
       "A bold pop advertising shot for a {industry} featuring {subject}, clearly showing what this business offers. Centered and isolated on a seamless flat solid background in {palette}, crisp edges, punchy studio light, high contrast, playful and confident, lots of empty space around the subject.",
     avoid: "busy background, multiple objects, gradients behind the subject",
@@ -120,10 +158,17 @@ export const STYLE_PRESETS: Record<StyleId, StylePreset> = {
     titleFont: "bubble",
     bodyFont: "suit",
     layout: "sport",
-    scheme: { bg: "#2447e6", ink: "#ffffff", sub: "rgba(255,255,255,0.82)", accent: "#bfe4ff", onAccent: "#10215e" },
+    scheme: {
+      bg: "#2447e6",
+      ink: "#ffffff",
+      sub: "rgba(255,255,255,0.82)",
+      accent: "#bfe4ff",
+      onAccent: "#10215e",
+    },
     prompt:
       "An energetic high-key promotional photo for a {industry} featuring {subject}, clearly showing what this business offers (its main service, product or activity in action). The main subject is a person or object of this business in action with its real tools (for a gym: a person lifting dumbbells), whole upper body or whole object visible and not cropped, in clear focus in front of a simple uncluttered backdrop so it can be cut out cleanly. Vivid saturated color, bright clean lighting, dynamic pose or angle, fresh trendy Korean campaign mood.",
-    avoid: "decorative props unrelated to the business, dark mood, cluttered background, motion blur on faces",
+    avoid:
+      "decorative props unrelated to the business, dark mood, cluttered background, motion blur on faces",
   },
   trend_clean: {
     id: "trend_clean",
@@ -134,7 +179,13 @@ export const STYLE_PRESETS: Record<StyleId, StylePreset> = {
     titleFont: "heavy",
     bodyFont: "suit",
     layout: "clean",
-    scheme: { bg: "#f6f4ef", ink: "#111111", sub: "#555555", accent: "#d9531e", onAccent: "#ffffff" },
+    scheme: {
+      bg: "#f6f4ef",
+      ink: "#111111",
+      sub: "#555555",
+      accent: "#d9531e",
+      onAccent: "#ffffff",
+    },
     prompt:
       "A minimal modern product photograph for a {industry} featuring {subject}, clearly showing what this business offers (its signature product, menu item or service result). Centered on a seamless plain {palette} background, natural soft daylight, crisp texture detail, a small fresh splash or garnish for energy, clean empty space around the subject.",
     avoid: "props clutter, dark background, harsh shadows",
@@ -148,10 +199,17 @@ export const STYLE_PRESETS: Record<StyleId, StylePreset> = {
     titleFont: "serif",
     bodyFont: "serif",
     layout: "retro",
-    scheme: { bg: "#f4ead3", ink: "#2b1d14", sub: "#6b5443", accent: "#c0392b", onAccent: "#fbf3e2" },
+    scheme: {
+      bg: "#f4ead3",
+      ink: "#2b1d14",
+      sub: "#6b5443",
+      accent: "#c0392b",
+      onAccent: "#fbf3e2",
+    },
     prompt:
       "A nostalgic Korean film photograph for a long-running local {industry} featuring {subject}, clearly showing what this business really serves or does. Shot on 35mm film in the 1990s style: warm faded colors with a gentle {palette} cast, soft natural light, fine film grain, honest real textures (steam, worn wood, metal bowls, handwritten-feel surroundings), close and appetizing, the main subject whole and in clear focus.",
-    avoid: "modern glossy look, neon, text or signage in the image, sepia-only monochrome, cluttered unrelated props",
+    avoid:
+      "modern glossy look, neon, text or signage in the image, sepia-only monochrome, cluttered unrelated props",
   },
   trend_premium: {
     id: "trend_premium",
@@ -162,10 +220,17 @@ export const STYLE_PRESETS: Record<StyleId, StylePreset> = {
     titleFont: "serif",
     bodyFont: "gothic",
     layout: "premium",
-    scheme: { bg: "#0e0d0c", ink: "#f3ede2", sub: "rgba(243,237,226,0.66)", accent: "#c9a45c", onAccent: "#0e0d0c" },
+    scheme: {
+      bg: "#0e0d0c",
+      ink: "#f3ede2",
+      sub: "rgba(243,237,226,0.66)",
+      accent: "#c9a45c",
+      onAccent: "#0e0d0c",
+    },
     prompt:
       "A dark, moody premium photograph for a high-end {industry} featuring {subject}, clearly showing what this business really offers (its signature dish, drink, product or service moment). Low-key lighting with one warm directional spotlight, deep black background, rich real textures, subtle {palette} highlights, elegant magazine still life or interior, calm and luxurious, the main subject whole and in sharp focus with generous dark negative space.",
-    avoid: "bright flat lighting, cluttered props, cheap or busy background, text or logos in the image, neon",
+    avoid:
+      "bright flat lighting, cluttered props, cheap or busy background, text or logos in the image, neon",
   },
   trend_soft: {
     id: "trend_soft",
@@ -176,10 +241,17 @@ export const STYLE_PRESETS: Record<StyleId, StylePreset> = {
     titleFont: "bubble",
     bodyFont: "suit",
     layout: "soft",
-    scheme: { bg: "#ffe3ec", ink: "#3d2c4e", sub: "#7a6a8a", accent: "#ff5c8a", onAccent: "#ffffff" },
+    scheme: {
+      bg: "#ffe3ec",
+      ink: "#3d2c4e",
+      sub: "#7a6a8a",
+      accent: "#ff5c8a",
+      onAccent: "#ffffff",
+    },
     prompt:
       "A soft, lovely pastel photograph for a cute {industry} featuring {subject}, clearly showing what this business really sells or does (its signature dessert, drink, product, pet service or treatment). Bright airy high-key light, dreamy creamy {palette} pastel tones, gentle soft shadows, rounded friendly shapes, clean simple pastel background, the main subject whole, centered and in crisp focus.",
-    avoid: "dark or moody lighting, harsh contrast, cluttered props, neon, text or signage in the image",
+    avoid:
+      "dark or moody lighting, harsh contrast, cluttered props, neon, text or signage in the image",
   },
   trend_clinic: {
     id: "trend_clinic",
@@ -190,10 +262,17 @@ export const STYLE_PRESETS: Record<StyleId, StylePreset> = {
     titleFont: "gothic",
     bodyFont: "gothic",
     layout: "clinic",
-    scheme: { bg: "#eef4f8", ink: "#13294b", sub: "#5a6b82", accent: "#14a3a0", onAccent: "#ffffff" },
+    scheme: {
+      bg: "#eef4f8",
+      ink: "#13294b",
+      sub: "#5a6b82",
+      accent: "#14a3a0",
+      onAccent: "#ffffff",
+    },
     prompt:
       "A clean, trustworthy professional photograph for a modern {industry} featuring {subject}, clearly showing the real service, space or result this business provides. Bright even daylight, white and light {palette} tones, spotless minimal interior or close-up of the professional care moment, calm and precise, high clarity, the main subject in sharp focus with tidy empty space.",
-    avoid: "dramatic or moody lighting, clutter, warm vintage tones, medical gore, syringes or needles, text or signage in the image",
+    avoid:
+      "dramatic or moody lighting, clutter, warm vintage tones, medical gore, syringes or needles, text or signage in the image",
   },
   trend_event: {
     id: "trend_event",
@@ -204,10 +283,17 @@ export const STYLE_PRESETS: Record<StyleId, StylePreset> = {
     titleFont: "heavy",
     bodyFont: "suit",
     layout: "event",
-    scheme: { bg: "#16204a", ink: "#ffffff", sub: "rgba(255,255,255,0.8)", accent: "#ff7a1a", onAccent: "#ffffff" },
+    scheme: {
+      bg: "#16204a",
+      ink: "#ffffff",
+      sub: "rgba(255,255,255,0.8)",
+      accent: "#ff7a1a",
+      onAccent: "#ffffff",
+    },
     prompt:
       "A polished commercial key visual for a {industry} promotion featuring {subject}, clearly showing what this business really offers (a person enjoying the service, the signature product or dish). The main subject alone, whole and in crisp focus, confident and vivid, lit with bright studio light and a subtle {palette} rim light, on a plain seamless background so it can be cut out cleanly. High-end advertising photography, rich color, clean edges.",
-    avoid: "busy background, multiple separate subjects, cropped subject, text or logos in the image, dull flat lighting",
+    avoid:
+      "busy background, multiple separate subjects, cropped subject, text or logos in the image, dull flat lighting",
   },
 };
 
@@ -217,8 +303,19 @@ export const STYLE_PRESETS: Record<StyleId, StylePreset> = {
  * card_photo = 내용 장에 따로 넣는 사진. 그리기는 card-news/themes/*.ts, 3:4 로 만든다.
  */
 export type CardImageId = "card_note" | "card_pastel" | "card_scene" | "card_window" | "card_photo";
-export const CARD_IMAGE_IDS: CardImageId[] = ["card_note", "card_pastel", "card_scene", "card_window", "card_photo"];
-const CARD_BASE = { textArea: { portrait: "top", landscape: "left" }, tone: "dark", titleFont: "bubble", bodyFont: "gothic" } as const;
+export const CARD_IMAGE_IDS: CardImageId[] = [
+  "card_note",
+  "card_pastel",
+  "card_scene",
+  "card_window",
+  "card_photo",
+];
+const CARD_BASE = {
+  textArea: { portrait: "top", landscape: "left" },
+  tone: "dark",
+  titleFont: "bubble",
+  bodyFont: "gothic",
+} as const;
 export const CARD_IMAGE_PRESETS: Record<CardImageId, StylePreset> = {
   card_note: {
     ...CARD_BASE,
@@ -237,7 +334,8 @@ export const CARD_IMAGE_PRESETS: Record<CardImageId, StylePreset> = {
     cutout: true,
     prompt:
       "A cheerful, clean studio photograph of {subject} for a {industry} Instagram card news, the main subject alone and whole (not cropped), facing the camera, sharply in focus, standing in front of a plain seamless light {palette} background so it can be cut out cleanly. Bright soft light, friendly and cute mood.",
-    avoid: "busy background, multiple separate subjects, cropped subject, motion blur, shadows on the background",
+    avoid:
+      "busy background, multiple separate subjects, cropped subject, motion blur, shadows on the background",
   },
   card_scene: {
     ...CARD_BASE,

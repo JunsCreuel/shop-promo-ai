@@ -24,7 +24,14 @@ export function Notice({
   children?: ReactNode;
 }) {
   return (
-    <div role={tone === "danger" ? "alert" : "status"} className={cn("rounded-btn bg-subtle px-4 py-3 text-sm leading-relaxed", TONES[tone], className)}>
+    <div
+      role={tone === "danger" ? "alert" : "status"}
+      className={cn(
+        "rounded-btn bg-subtle px-4 py-3 text-sm leading-relaxed",
+        TONES[tone],
+        className,
+      )}
+    >
       {title && <p className="font-semibold">{title}</p>}
       {children && <div className={cn(Boolean(title) && "mt-1")}>{children}</div>}
     </div>

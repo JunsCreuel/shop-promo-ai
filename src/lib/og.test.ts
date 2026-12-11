@@ -7,8 +7,16 @@ describe("공유 미리보기 카드", () => {
 
   it("주소가 있으면 og:image 를 전체 주소로", () => {
     const m = ogFor({ title: "PROMO", description: "설명", base: "https://promo.example" });
-    expect(m.openGraph).toMatchObject({ siteName: "PROMO", locale: "ko_KR", url: "https://promo.example/", images: [{ url: "https://promo.example/og.png", width: 1200, height: 630 }] });
-    expect(m.twitter).toMatchObject({ card: "summary_large_image", images: ["https://promo.example/og.png"] });
+    expect(m.openGraph).toMatchObject({
+      siteName: "PROMO",
+      locale: "ko_KR",
+      url: "https://promo.example/",
+      images: [{ url: "https://promo.example/og.png", width: 1200, height: 630 }],
+    });
+    expect(m.twitter).toMatchObject({
+      card: "summary_large_image",
+      images: ["https://promo.example/og.png"],
+    });
   });
 
   it("주소를 모르면 그림 없이 제목·설명만", () => {
@@ -25,7 +33,11 @@ describe("공유 미리보기 카드", () => {
 
   it("APP_URL 이 없으면 요청 Host 로 (기본 https, localhost 는 http)", () => {
     vi.stubEnv("APP_URL", "");
-    expect(baseFromHeaders(new Headers({ "x-forwarded-host": "shop.example, proxy", "x-forwarded-proto": "https" }))).toBe("https://shop.example");
+    expect(
+      baseFromHeaders(
+        new Headers({ "x-forwarded-host": "shop.example, proxy", "x-forwarded-proto": "https" }),
+      ),
+    ).toBe("https://shop.example");
     expect(baseFromHeaders(new Headers({ host: "localhost:3000" }))).toBe("http://localhost:3000");
   });
 

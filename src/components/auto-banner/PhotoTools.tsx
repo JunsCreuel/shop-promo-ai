@@ -18,7 +18,19 @@ const TOOLS: { id: PhotoToolId; name: string }[] = [
   { id: "studio", name: "스튜디오 사진으로" },
 ];
 
-export function PhotoTools({ photos, onReplace, noRedraw, account = null, onLogin }: { photos: string[]; onReplace: (i: number, src: string) => void; noRedraw?: boolean; account?: Account | null; /** 로그인 전 (P-013 ①): 누르면 로그인으로 */ onLogin?: () => void }) {
+export function PhotoTools({
+  photos,
+  onReplace,
+  noRedraw,
+  account = null,
+  onLogin,
+}: {
+  photos: string[];
+  onReplace: (i: number, src: string) => void;
+  noRedraw?: boolean;
+  account?: Account | null;
+  /** 로그인 전 (P-013 ①): 누르면 로그인으로 */ onLogin?: () => void;
+}) {
   const locked = account === "trial";
   const [pick, setPick] = useState(0);
   const [busy, setBusy] = useState<PhotoToolId | null>(null);
@@ -61,7 +73,13 @@ export function PhotoTools({ photos, onReplace, noRedraw, account = null, onLogi
       {photos.length > 1 && (
         <div className="mt-2 flex gap-2" role="group" aria-label="다듬을 사진">
           {photos.map((src, k) => (
-            <button key={k} type="button" onClick={() => setPick(k)} aria-pressed={k === i} className={`overflow-hidden rounded-btn ${k === i ? "ring-2 ring-ink" : "ring-1 ring-line"}`}>
+            <button
+              key={k}
+              type="button"
+              onClick={() => setPick(k)}
+              aria-pressed={k === i}
+              className={`overflow-hidden rounded-btn ${k === i ? "ring-2 ring-ink" : "ring-1 ring-line"}`}
+            >
               {/* eslint-disable-next-line @next/next/no-img-element -- 브라우저 안 사진 미리보기 */}
               <img src={src} alt={`사진 ${k + 1}`} className="h-10 w-10 object-cover" />
             </button>
@@ -70,14 +88,31 @@ export function PhotoTools({ photos, onReplace, noRedraw, account = null, onLogi
       )}
       <div className="mt-2 flex flex-wrap gap-2">
         {TOOLS.filter((t) => !(noRedraw && t.id === "studio")).map((t) => (
-          <button key={t.id} type="button" onClick={() => run(t.id)} disabled={Boolean(busy) || locked} className="press inline-flex h-10 items-center gap-1.5 rounded-btn border border-line bg-white px-3 text-sm font-semibold text-ink hover:border-ink disabled:cursor-not-allowed disabled:opacity-40">
-            {busy === t.id && <span className="inline-block h-3.5 w-3.5 animate-spin rounded-full border-2 border-line border-t-ink" aria-hidden />}
+          <button
+            key={t.id}
+            type="button"
+            onClick={() => run(t.id)}
+            disabled={Boolean(busy) || locked}
+            className="press inline-flex h-10 items-center gap-1.5 rounded-btn border border-line bg-white px-3 text-sm font-semibold text-ink hover:border-ink disabled:cursor-not-allowed disabled:opacity-40"
+          >
+            {busy === t.id && (
+              <span
+                className="inline-block h-3.5 w-3.5 animate-spin rounded-full border-2 border-line border-t-ink"
+                aria-hidden
+              />
+            )}
             {t.name}
-            <span className="text-muted">{locked ? ` · ${TRIAL_LOCK_LABEL}` : usedTail(account, "1회")}</span>
+            <span className="text-muted">
+              {locked ? ` · ${TRIAL_LOCK_LABEL}` : usedTail(account, "1회")}
+            </span>
           </button>
         ))}
         {edited[i] && (
-          <button type="button" onClick={download} className="press h-10 rounded-btn px-2 text-sm font-semibold text-body hover:text-ink">
+          <button
+            type="button"
+            onClick={download}
+            className="press h-10 rounded-btn px-2 text-sm font-semibold text-body hover:text-ink"
+          >
             다운로드
           </button>
         )}

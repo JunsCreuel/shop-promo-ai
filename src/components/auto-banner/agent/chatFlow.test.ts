@@ -1,8 +1,24 @@
 import { describe, expect, it } from "vitest";
-import { askOf, chatTurns, currentTurn, exampleRows, guessSituation, situationChips, startExamples, refusesSituation, type ChatState } from "./chatFlow";
+import {
+  askOf,
+  chatTurns,
+  currentTurn,
+  exampleRows,
+  guessSituation,
+  situationChips,
+  startExamples,
+  refusesSituation,
+  type ChatState,
+} from "./chatFlow";
 import { fillOf, menuExample, untouchedWord } from "../situationExamples";
 
-const base: ChatState = { personal: false, brief: { industry: "", situation: "", content: "", extra: {} }, name: "", photoCount: 0, skipped: new Set() };
+const base: ChatState = {
+  personal: false,
+  brief: { industry: "", situation: "", content: "", extra: {} },
+  name: "",
+  photoCount: 0,
+  skipped: new Set(),
+};
 const at = (s: ChatState) => currentTurn(chatTurns(s), s, null).id;
 
 describe("대화 차례 (P-019)", () => {
@@ -18,25 +34,48 @@ describe("대화 차례 (P-019)", () => {
   });
 
   it("가입 때 고른 업종 · 저장한 가게 이름은 묻지 않고 넘어간다 (이어서 만들기도 멈춘 차례부터)", () => {
-    const known = { ...base, name: "든든 국밥", brief: { ...base.brief, industry: "food" as const, content: "점심 정식 8,000원" } };
+    const known = {
+      ...base,
+      name: "든든 국밥",
+      brief: { ...base.brief, industry: "food" as const, content: "점심 정식 8,000원" },
+    };
     expect(at(known)).toBe("situation");
   });
 
   it("꼭 적을 상황 칸이 있으면 그 칸을 하나씩 묻고, 알릴 내용은 선택", () => {
-    const s = { ...base, name: "든든 국밥", brief: { ...base.brief, industry: "food" as const, situation: "food-holiday" } };
+    const s = {
+      ...base,
+      name: "든든 국밥",
+      brief: { ...base.brief, industry: "food" as const, situation: "food-holiday" },
+    };
     // 알릴 내용을 "따로 없어요"로 넘기면 쉬는 날을 묻는다
     const skipped = { ...s, skipped: new Set(["content" as const]) };
     expect(at(skipped)).toBe("extra:off");
-    expect(askOf(currentTurn(chatTurns(skipped), skipped, null), skipped)).toBe("쉬는 날은 어떻게 표기하길 원하시나요?");
+    expect(askOf(currentTurn(chatTurns(skipped), skipped, null), skipped)).toBe(
+      "쉬는 날은 어떻게 표기하길 원하시나요?",
+    );
     expect(askOf({ id: "content" }, s)).toBe("추가를 원하시는 내용이 있나요?");
-    expect(at({ ...skipped, brief: { ...skipped.brief, extra: { off: "12월 24일" } } })).toBe("confirm");
+    expect(at({ ...skipped, brief: { ...skipped.brief, extra: { off: "12월 24일" } } })).toBe(
+      "confirm",
+    );
   });
 
   it("사람 소개는 사진을 묻는다", () => {
-    const s = { ...base, name: "핏업 짐", brief: { ...base.brief, industry: "fitness" as const, situation: "fitness-staff", content: "새 트레이너" } };
+    const s = {
+      ...base,
+      name: "핏업 짐",
+      brief: {
+        ...base.brief,
+        industry: "fitness" as const,
+        situation: "fitness-staff",
+        content: "새 트레이너",
+      },
+    };
     expect(chatTurns(s).map((t) => t.id)).toContain("photo");
     expect(at(s)).not.toBe("confirm");
-    expect(at({ ...s, photoCount: 1, brief: { ...s.brief, extra: { name: "김하늘" } } })).toBe("confirm");
+    expect(at({ ...s, photoCount: 1, brief: { ...s.brief, extra: { name: "김하늘" } } })).toBe(
+      "confirm",
+    );
   });
 
   it("개인은 업종 · 홍보 없이 알릴 내용 → 이름 → 확인", () => {
@@ -46,7 +85,16 @@ describe("대화 차례 (P-019)", () => {
   });
 
   it("할인 · 시즌 홍보는 그리기 전에 혜택 · 기간을 묻고, '해당 없음'이면 넘어간다", () => {
-    const s = { ...base, name: "예쁨 스튜디오", brief: { ...base.brief, industry: "skin" as const, situation: "skin-season", content: "연말 보습 관리" } };
+    const s = {
+      ...base,
+      name: "예쁨 스튜디오",
+      brief: {
+        ...base.brief,
+        industry: "skin" as const,
+        situation: "skin-season",
+        content: "연말 보습 관리",
+      },
+    };
     expect(at(s)).toBe("benefit");
     expect(askOf({ id: "benefit" }, s)).toBe("혜택은 어떻게 표기하길 원하시나요?");
     const told = { ...s, offer: { benefit: "20% 할인", period: "" } };
@@ -58,7 +106,16 @@ describe("대화 차례 (P-019)", () => {
   });
 
   it("고치는 차례(바꾸기)가 있으면 그 차례가 지금 차례", () => {
-    const done = { ...base, name: "든든 국밥", brief: { ...base.brief, industry: "food" as const, situation: "food-new", content: "해물 순두부찌개" } };
+    const done = {
+      ...base,
+      name: "든든 국밥",
+      brief: {
+        ...base.brief,
+        industry: "food" as const,
+        situation: "food-new",
+        content: "해물 순두부찌개",
+      },
+    };
     expect(currentTurn(chatTurns(done), done, "industry").id).toBe("industry");
   });
 });
@@ -91,7 +148,10 @@ describe("빈칸 채우기 (P-018 D1 · D2 · D3)", () => {
     expect(fillOf("food-new").text).toContain("해물 순두부찌개");
   });
   it("메뉴 칸 자리 글은 고른 상황 예시, 없으면 업종 공통", () => {
-    expect(menuExample("food-new", "food", "event")).toEqual({ name: "해물 순두부찌개", price: "9000" });
+    expect(menuExample("food-new", "food", "event")).toEqual({
+      name: "해물 순두부찌개",
+      price: "9000",
+    });
     expect(menuExample("food-season", "food", "event").name).toBe("굴국밥");
     expect(menuExample(undefined, "food", "event").name).toBe("돼지국밥");
   });
@@ -119,14 +179,28 @@ describe("만들기 첫 화면 예시 문장 카드 (P-020 A)", () => {
 
 /** P-029 A (2026-12-01 손님 시험) */
 describe("가게 이름 · 원래 가격 (P-029 A)", () => {
-  const ready = { ...base, brief: { ...base.brief, industry: "food" as const, situation: "food-new", content: "쯔유 오뎅탕" } };
+  const ready = {
+    ...base,
+    brief: {
+      ...base.brief,
+      industry: "food" as const,
+      situation: "food-new",
+      content: "쯔유 오뎅탕",
+    },
+  };
   // 2026-12-04 "한 줄이면 끝까지": 저장한 이름은 묻지 않고 아는 정보 줄 · 확인 카드에 보여 준다
   it("저장한 가게 이름은 다시 묻지 않는다", () => {
     expect(at({ ...ready, name: "든든 국밥" })).toBe("confirm");
     expect(at({ ...ready, name: "" })).toBe("name");
   });
   it("할인 홍보인데 메뉴 가격이 비면 원래 가격을 묻는다", () => {
-    const s = { ...ready, name: "든든 국밥", brief: { ...ready.brief, situation: "food-sale" }, offer: { benefit: "3,000원 할인", period: "12월 한 달" }, menu: { name: "김치찌개", price: "" } };
+    const s = {
+      ...ready,
+      name: "든든 국밥",
+      brief: { ...ready.brief, situation: "food-sale" },
+      offer: { benefit: "3,000원 할인", period: "12월 한 달" },
+      menu: { name: "김치찌개", price: "" },
+    };
     expect(at(s)).toBe("price");
     expect(askOf({ id: "price" }, s)).toBe("김치찌개 원래 가격은 어떻게 표기하길 원하시나요?");
     expect(at({ ...s, menu: { name: "김치찌개", price: "9000" } })).toBe("confirm");
@@ -156,7 +230,7 @@ describe("글과 맞지 않는 홍보는 받지 않는다 (2026-12-07 에스테�
   });
 });
 
-describe("홍보는 문답으로 (2026-12-08 대표 \"버튼 대신 문답\")", () => {
+describe('홍보는 문답으로 (2026-12-08 대표 "버튼 대신 문답")', () => {
   it("할인만 말한 글은 신규 출시 · 기념일 이벤트로 받지 않음", async () => {
     const { refusesSituation } = await import("./chatFlow");
     const said = "에스테틱 얼굴 관리 정가 8만원에서 64,000원으로 할인 포스터 만들어 줘";

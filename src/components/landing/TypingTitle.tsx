@@ -13,7 +13,17 @@ const ERASE_MS = 45;
 const GAP_MS = 350;
 const TYPE_MS = 110;
 
-export function TypingTitle({ k1, def1, k2, def2 }: { k1: string; def1: string; k2: string; def2: string }) {
+export function TypingTitle({
+  k1,
+  def1,
+  k2,
+  def2,
+}: {
+  k1: string;
+  def1: string;
+  k2: string;
+  def2: string;
+}) {
   const a = useSiteText(k1, def1);
   const b = useSiteText(k2, def2);
   const total = a.value.length + b.value.length;
@@ -83,5 +93,9 @@ export function TypingTitle({ k1, def1, k2, def2 }: { k1: string; def1: string; 
 
 /** 제목 끝 주황 막대 (TitleBar 와 같은 모양) — 움직이는 동안은 커서처럼 깜빡임 */
 function Bar({ blink }: { blink: boolean }) {
-  return <span className={`ml-2 inline-block h-[0.85em] w-[3px] translate-y-[0.08em] bg-brand-500 md:w-1 ${blink ? "caret-blink" : ""}`} />;
+  return (
+    <span
+      className={`ml-2 inline-block h-[0.85em] w-[3px] translate-y-[0.08em] bg-brand-500 md:w-1 ${blink ? "caret-blink" : ""}`}
+    />
+  );
 }

@@ -18,12 +18,25 @@ const SCHEMA = {
   required: ["name", "industry", "content", "menus", "benefit", "period", "phone", "address"],
   properties: {
     name: { type: "string", description: "가게 이름 (보일 때만, 없으면 빈 문자열)" },
-    industry: { type: "string", enum: ["", ...INDUSTRIES.map((i) => i.id)], description: "업종 (알 수 없으면 빈 문자열)" },
-    content: { type: "string", description: "배너로 알릴 만한 내용을 사장님 말투로 2~4줄 (사진·글에 있는 사실만, 300자 이내)" },
+    industry: {
+      type: "string",
+      enum: ["", ...INDUSTRIES.map((i) => i.id)],
+      description: "업종 (알 수 없으면 빈 문자열)",
+    },
+    content: {
+      type: "string",
+      description:
+        "배너로 알릴 만한 내용을 사장님 말투로 2~4줄 (사진·글에 있는 사실만, 300자 이내)",
+    },
     menus: {
       type: "array",
       description: "메뉴·상품과 가격 (사진에 보이는 것만, 최대 8개, 가격은 숫자와 원만)",
-      items: { type: "object", additionalProperties: false, required: ["name", "price"], properties: { name: str, price: str } },
+      items: {
+        type: "object",
+        additionalProperties: false,
+        required: ["name", "price"],
+        properties: { name: str, price: str },
+      },
     },
     benefit: { type: "string", description: "혜택·할인 (보일 때만)" },
     period: { type: "string", description: "기간 (보일 때만, 예: 11.1 — 11.30)" },
@@ -36,7 +49,10 @@ const outSchema = z.object({
   name: z.string().max(60).catch(""),
   industry: z.string().max(30).catch(""),
   content: z.string().max(600).catch(""),
-  menus: z.array(z.object({ name: z.string().max(60), price: z.string().max(40) })).max(12).catch([]),
+  menus: z
+    .array(z.object({ name: z.string().max(60), price: z.string().max(40) }))
+    .max(12)
+    .catch([]),
   benefit: z.string().max(120).catch(""),
   period: z.string().max(60).catch(""),
   phone: z.string().max(40).catch(""),
@@ -55,9 +71,18 @@ const SYSTEM = `당신은 동네 가게 사장님의 홍보물 제작을 돕는 
 
 export class FillError extends Error {}
 
-export async function fillBrief(input: { text: string; images: { mediaType: "image/jpeg" | "image/png" | "image/webp"; data: string }[] }): Promise<FillResult> {
-  const parts: Anthropic.ContentBlockParam[] = input.images.map((img) => ({ type: "image", source: { type: "base64", media_type: img.mediaType, data: img.data } }));
-  parts.push({ type: "text", text: `<owner_text>\n${input.text || "(없음)"}\n</owner_text>\n\n앞의 사진 ${input.images.length}장을 보고 양식을 채워 주세요.` });
+export async function fillBrief(input: {
+  text: string;
+  images: { mediaType: "image/jpeg" | "image/png" | "image/webp"; data: string }[];
+}): Promise<FillResult> {
+  const parts: Anthropic.ContentBlockParam[] = input.images.map((img) => ({
+    type: "image",
+    source: { type: "base64", media_type: img.mediaType, data: img.data },
+  }));
+  parts.push({
+    type: "text",
+    text: `<owner_text>\n${input.text || "(없음)"}\n</owner_text>\n\n앞의 사진 ${input.images.length}장을 보고 양식을 채워 주세요.`,
+  });
   let res: Anthropic.Message;
   try {
     res = await getClient().messages.create({
@@ -65,7 +90,10 @@ export async function fillBrief(input: { text: string; images: { mediaType: "ima
       max_tokens: 1500,
       system: SYSTEM,
       messages: [{ role: "user", content: parts }],
-      output_config: { effort: "low", format: { type: "json_schema", schema: SCHEMA as unknown as Record<string, unknown> } },
+      output_config: {
+        effort: "low",
+        format: { type: "json_schema", schema: SCHEMA as unknown as Record<string, unknown> },
+      },
     });
   } catch (e) {
     console.warn("[auto/fill] API 오류", e instanceof Anthropic.APIError ? e.status : "network");
@@ -82,5 +110,9 @@ export async function fillBrief(input: { text: string; images: { mediaType: "ima
   const parsed = outSchema.safeParse(json);
   if (!parsed.success) throw new FillError("invalid_output");
   const d = parsed.data;
-  return { ...d, industry: INDUSTRIES.some((i) => i.id === d.industry) ? d.industry : "", menus: d.menus.filter((m) => m.name.trim()).slice(0, 8) };
+  return {
+    ...d,
+    industry: INDUSTRIES.some((i) => i.id === d.industry) ? d.industry : "",
+    menus: d.menus.filter((m) => m.name.trim()).slice(0, 8),
+  };
 }

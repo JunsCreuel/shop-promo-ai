@@ -22,7 +22,17 @@ type Ctx = {
 };
 const SiteTextContext = createContext<Ctx | null>(null);
 
-export function SiteTextProvider({ texts: initial, lists, admin, children }: { texts: Record<string, string>; lists: Lists; admin: boolean; children: ReactNode }) {
+export function SiteTextProvider({
+  texts: initial,
+  lists,
+  admin,
+  children,
+}: {
+  texts: Record<string, string>;
+  lists: Lists;
+  admin: boolean;
+  children: ReactNode;
+}) {
   const [texts, setTexts] = useState(initial);
   const [editing, setEditing] = useState(false);
   const [status, setStatus] = useState("");
@@ -55,7 +65,11 @@ export function SiteTextProvider({ texts: initial, lists, admin, children }: { t
   async function save(key: string, value: string) {
     setStatus("저장 중…");
     try {
-      const res = await fetch("/api/admin/content", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ key, value }) });
+      const res = await fetch("/api/admin/content", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ key, value }),
+      });
       const data = (await res.json().catch(() => null)) as { message?: string } | null;
       if (!res.ok) throw new Error(data?.message ?? "저장하지 못했어요.");
       setTexts((t) => {
@@ -71,7 +85,17 @@ export function SiteTextProvider({ texts: initial, lists, admin, children }: { t
   }
 
   return (
-    <SiteTextContext.Provider value={{ texts, lists, admin: isAdmin, editing: isAdmin && editing, setEditing, save, status }}>
+    <SiteTextContext.Provider
+      value={{
+        texts,
+        lists,
+        admin: isAdmin,
+        editing: isAdmin && editing,
+        setEditing,
+        save,
+        status,
+      }}
+    >
       {children}
       {isAdmin && <EditToggle />}
     </SiteTextContext.Provider>
@@ -83,7 +107,10 @@ function EditToggle() {
   return (
     <div className="fixed bottom-5 right-5 z-50 flex items-center gap-3 rounded-full bg-ink px-2 py-2 pl-4 text-sm text-white shadow-float">
       {c.editing && <span className="text-white/70">{c.status || "수정 중"}</span>}
-      <a href="/admin/content" className="text-white/70 underline-offset-4 hover:text-white hover:underline">
+      <a
+        href="/admin/content"
+        className="text-white/70 underline-offset-4 hover:text-white hover:underline"
+      >
         목록·AI 데이터
       </a>
       <button

@@ -18,7 +18,9 @@ export const TELLS = [
 
 export type Tell = (typeof TELLS)[number][0];
 export const TELL_IDS: Tell[] = TELLS.map(([id]) => id);
-export const TELL_LABEL: Record<Tell, string> = Object.fromEntries(TELLS.map(([id, label]) => [id, label])) as Record<Tell, string>;
+export const TELL_LABEL: Record<Tell, string> = Object.fromEntries(
+  TELLS.map(([id, label]) => [id, label]),
+) as Record<Tell, string>;
 
 /** 모음집 기준 "두 개 이상 보이면 고칠 것" */
 export const TELL_FLAG_AT = 2;
@@ -29,7 +31,11 @@ export const TELL_ASK = `그리고 이 그림이 "조잡한 AI 디자인"으로 
 /** 글 AI 답에서 정한 신호만 (중복 · 지어낸 값 버림) */
 export function tellsOf(raw: unknown): Tell[] {
   if (!Array.isArray(raw)) return [];
-  return [...new Set(raw.filter((t): t is Tell => typeof t === "string" && (TELL_IDS as string[]).includes(t)))];
+  return [
+    ...new Set(
+      raw.filter((t): t is Tell => typeof t === "string" && (TELL_IDS as string[]).includes(t)),
+    ),
+  ];
 }
 
 export function flagged(tells: readonly Tell[]): boolean {

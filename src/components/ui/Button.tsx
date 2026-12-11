@@ -19,8 +19,10 @@ interface ButtonStyleOptions {
  */
 const VARIANTS: Record<ButtonVariant, string> = {
   primary: "bg-brand-700 text-white hover:bg-brand-800 active:bg-brand-900 disabled:bg-brand-300",
-  secondary: "bg-surface text-ink border border-line hover:bg-subtle active:bg-line-soft disabled:text-muted",
-  ghost: "bg-transparent text-body hover:bg-subtle hover:text-ink active:bg-line-soft disabled:text-muted",
+  secondary:
+    "bg-surface text-ink border border-line hover:bg-subtle active:bg-line-soft disabled:text-muted",
+  ghost:
+    "bg-transparent text-body hover:bg-subtle hover:text-ink active:bg-line-soft disabled:text-muted",
   danger: "bg-danger text-white hover:bg-danger/90 active:bg-danger/80 disabled:bg-danger/40",
 };
 
@@ -32,7 +34,11 @@ const SIZES: Record<ButtonSize, string> = {
 };
 
 /** 버튼 모양 클래스 (Link 등 다른 요소에 버튼 모양을 입힐 때) */
-export function buttonClasses({ variant = "primary", size = "md", block = false }: ButtonStyleOptions = {}) {
+export function buttonClasses({
+  variant = "primary",
+  size = "md",
+  block = false,
+}: ButtonStyleOptions = {}) {
   return cn(
     "press inline-flex items-center justify-center gap-2 rounded-btn font-semibold transition-colors select-none",
     "disabled:cursor-not-allowed",
@@ -48,7 +54,17 @@ type ButtonProps = ComponentProps<"button"> &
     loading?: boolean;
   };
 
-export function Button({ variant, size, block, loading = false, className, children, disabled, type = "button", ...rest }: ButtonProps) {
+export function Button({
+  variant,
+  size,
+  block,
+  loading = false,
+  className,
+  children,
+  disabled,
+  type = "button",
+  ...rest
+}: ButtonProps) {
   return (
     <button
       type={type}

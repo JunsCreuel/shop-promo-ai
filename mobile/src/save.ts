@@ -11,7 +11,10 @@ export async function saveProof(token: string, id: string): Promise<string> {
   }
   const perm = await MediaLibrary.requestPermissionsAsync(true);
   if (!perm.granted) return "사진 저장을 허용해 주세요. (설정 > PROMO > 사진)";
-  const file: File = await File.downloadFileAsync(proofUrl(id, true), new Directory(Paths.cache), { headers: { authorization: `Bearer ${token}` }, idempotent: true });
+  const file: File = await File.downloadFileAsync(proofUrl(id, true), new Directory(Paths.cache), {
+    headers: { authorization: `Bearer ${token}` },
+    idempotent: true,
+  });
   await MediaLibrary.Asset.create(file.uri);
   return "사진첩에 저장했어요.";
 }

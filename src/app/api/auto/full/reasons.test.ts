@@ -6,11 +6,24 @@ describe("failReasons", () => {
   const base = { checked: true, missing: [], extraNumbers: [], priceIssues: [] };
 
   it("점검 사례: 가게 이름이 다르게 그려짐 + 가격 두 번", () => {
-    expect(failReasons({ ...base, missing: ["솥골식당"], priceIssues: ["판매가 29,000원가 2번 나옴"] }, { shop: "솥골식당", price: "29,000원" })).toEqual(["가게 이름 글자가 다르게 나왔어요", "가격이 두 번 나왔어요"]);
+    expect(
+      failReasons(
+        { ...base, missing: ["솥골식당"], priceIssues: ["판매가 29,000원가 2번 나옴"] },
+        { shop: "솥골식당", price: "29,000원" },
+      ),
+    ).toEqual(["가게 이름 글자가 다르게 나왔어요", "가격이 두 번 나왔어요"]);
   });
 
   it("두 개까지, 같은 종류는 한 번", () => {
-    const r = failReasons({ ...base, missing: ["2인 기준", "한 냄비"], extraNumbers: ["3"], priceIssues: ["지어 넣은 문구: 정성 가득"] }, { shop: "솥골식당" });
+    const r = failReasons(
+      {
+        ...base,
+        missing: ["2인 기준", "한 냄비"],
+        extraNumbers: ["3"],
+        priceIssues: ["지어 넣은 문구: 정성 가득"],
+      },
+      { shop: "솥골식당" },
+    );
     expect(r).toEqual(["적은 글 일부가 빠졌어요", "적지 않은 문구가 들어갔어요"]);
   });
 

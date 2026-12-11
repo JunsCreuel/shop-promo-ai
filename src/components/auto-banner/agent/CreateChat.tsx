@@ -7,7 +7,14 @@ import { useRouter } from "next/navigation";
 import type { MenuItem, Purpose, ShopInput } from "../options";
 import { INDUSTRIES, INDUSTRY_TILES, MODEL_MAX, type Brief, type IndustryId } from "../brief";
 import { LOOK_INFO, isFullSize, lookChoices } from "../fullEngine";
-import { CLOSED_INDUSTRIES, OPEN_INDUSTRIES, formFor, kstMonth, situationById, type Situation } from "../situations";
+import {
+  CLOSED_INDUSTRIES,
+  OPEN_INDUSTRIES,
+  formFor,
+  kstMonth,
+  situationById,
+  type Situation,
+} from "../situations";
 import { medicalAdLeftOut, medicalAdNote, medicalAdWords } from "../medicalAd";
 import { fillOf, menuExample, prefillOf, untouchedWord } from "../situationExamples";
 import { exampleFor } from "../examples";
@@ -18,7 +25,14 @@ import { GOODS_SOON_LABEL, INDUSTRY_SOON_LABEL } from "@/config/site";
 import { withJosa } from "@/lib/shop/korean";
 import { Icon } from "@/components/ui/Icon";
 import { ARROW_SOON, arrowIn, carryStory, passOn, takePassed, takePassedPhotos } from "./arrows";
-import { CHAT_GOODS, PERSONAL_GOODS, STARTER_GOODS, goodLabel, goodThumb, type ChatGood } from "./goods";
+import {
+  CHAT_GOODS,
+  PERSONAL_GOODS,
+  STARTER_GOODS,
+  goodLabel,
+  goodThumb,
+  type ChatGood,
+} from "./goods";
 import { TasteList } from "@/components/profile/TasteList";
 import { likedLook, tasteRows } from "@/lib/taste/tasteLooks";
 import type { ShopTaste } from "@/lib/taste/tastes";
@@ -28,18 +42,67 @@ import { GoodsPreview, GoodsRow, type RowGood } from "./GoodsRow";
 import { DESIGN_PANEL_ID, flashPanel, wideScreen } from "./DesignPanel";
 import { DesignGallery, type Suggestion } from "./DesignGallery";
 import { GALLERY, goodsTab, type GalleryCard } from "./gallery";
-import { carryFrom, mergeCarry, priceLiteral, priceText, rebind, type BoundKey, type BoundPair, type Carry } from "./carryOver";
-import { contactOf, contactRow, contentBubble, factsOf, goodsAfterPick, planUnderstood, requestBody, requestLine, type Facts } from "./chatApply";
+import {
+  carryFrom,
+  mergeCarry,
+  priceLiteral,
+  priceText,
+  rebind,
+  type BoundKey,
+  type BoundPair,
+  type Carry,
+} from "./carryOver";
+import {
+  contactOf,
+  contactRow,
+  contentBubble,
+  factsOf,
+  goodsAfterPick,
+  planUnderstood,
+  requestBody,
+  requestLine,
+  type Facts,
+} from "./chatApply";
 import { UNDERSTAND_MAX, type Understood } from "./understandCheck";
 import { WISH_MAX, addWish, withoutWish } from "../wish";
-import { TALK_KEEP, changeNote, orderReply, orderSummary, type TalkChange, type TalkKind, type TalkLine } from "./agentTalk";
+import {
+  TALK_KEEP,
+  changeNote,
+  orderReply,
+  orderSummary,
+  type TalkChange,
+  type TalkKind,
+  type TalkLine,
+} from "./agentTalk";
 import { autoPlan, autoResult, normalizeAnswer, prefillAnswers, wantsAuto } from "./autoFill";
 import { toPosterLine } from "../posterLine";
 import { WEB_EVENTS, webEventById } from "../webEvents";
 import { WEB_PLACES } from "../webPlaces";
 import { WEB_KEYS, benefitExample, eventSafe, isWebGoods, webChoices } from "./webFlow";
-import { askOf, chatTurns, contentOptional, currentTurn, exampleRows, guessSituation, refusesSituation, situationChips, startExamples, turnFilled, type ChatState, type Turn, type TurnId } from "./chatFlow";
-import { askTogether, blankAfter, exampleTogether, needsNow, optionalBlank, readByRule, skippedAfter } from "./together";
+import {
+  askOf,
+  chatTurns,
+  contentOptional,
+  currentTurn,
+  exampleRows,
+  guessSituation,
+  refusesSituation,
+  situationChips,
+  startExamples,
+  turnFilled,
+  type ChatState,
+  type Turn,
+  type TurnId,
+} from "./chatFlow";
+import {
+  askTogether,
+  blankAfter,
+  exampleTogether,
+  needsNow,
+  optionalBlank,
+  readByRule,
+  skippedAfter,
+} from "./together";
 import type { SituationExtra } from "../situations";
 import { TitleBar } from "@/components/landing/TitleBar";
 
@@ -52,7 +115,8 @@ import { TitleBar } from "@/components/landing/TitleBar";
  * - 손님 화면에는 "에이전트" · "AI" 라는 말을 쓰지 않는다. 주황은 확인 차례의 "만들기" 하나.
  */
 
-const INPUT = "h-12 w-full rounded-btn border border-line bg-white px-4 text-base outline-none placeholder:text-faint focus:border-2 focus:border-ink";
+const INPUT =
+  "h-12 w-full rounded-btn border border-line bg-white px-4 text-base outline-none placeholder:text-faint focus:border-2 focus:border-ink";
 
 type Props = {
   shop: ShopInput;
@@ -115,26 +179,53 @@ type SheetKind = "design" | "goods" | "plus" | "preview" | null;
 
 type TalkEntry = { at: TurnId; owner: string; reply: string; side: boolean };
 /** PROMO 가 아는 정보로 채운 차례를 보여 줄 짧은 이름 */
-const KNOWN_LABEL: Partial<Record<TurnId, string>> = { industry: "업종", situation: "홍보", name: "가게 이름", price: "원래 가격", place: "올릴 곳", item: "파는 상품", event: "이벤트", benefit: "혜택", period: "기간", cond: "조건", photo: "사진" };
+const KNOWN_LABEL: Partial<Record<TurnId, string>> = {
+  industry: "업종",
+  situation: "홍보",
+  name: "가게 이름",
+  price: "원래 가격",
+  place: "올릴 곳",
+  item: "파는 상품",
+  event: "이벤트",
+  benefit: "혜택",
+  period: "기간",
+  cond: "조건",
+  photo: "사진",
+};
 /** 빠진 것을 한 번에 묻고 받은 답 */
 type Joint = { at: TurnId; ask: string; owner: string; reply: string };
 /** 답 검사에서 떨어졌을 때 (질문 · 잡담에 아무 말 없이 넘어가지 않게) */
 /** 디자인 요청을 챙겼을 때 (무엇인지는 "이렇게 만들게요" 카드에 보임) */
 const WISH_REPLY = "말씀하신 디자인으로 만들게요.";
-const TALK_FALLBACK: Record<Exclude<TalkKind, "order">, string> = { question: "그건 정확히 말씀드리기 어려워요.", chat: "네, 말씀 들었어요." };
+const TALK_FALLBACK: Record<Exclude<TalkKind, "order">, string> = {
+  question: "그건 정확히 말씀드리기 어려워요.",
+  chat: "네, 말씀 들었어요.",
+};
 
-type AutoState = { on: boolean; ok: boolean; answers: Record<string, string>; facts?: Facts; request?: string; /** 먼저 권한 홍보의 글 틀 */ line?: string };
+type AutoState = {
+  on: boolean;
+  ok: boolean;
+  answers: Record<string, string>;
+  facts?: Facts;
+  request?: string;
+  /** 먼저 권한 홍보의 글 틀 */ line?: string;
+};
 const AUTO_OFF: AutoState = { on: false, ok: false, answers: {} };
 
 /** 아이콘 줄은 칸이 좁아 짧은 이름 (목록 · 칩은 원래 이름). ROW_SHORT = 휴대폰 칸 한 줄 (2026-11-28 팀장 "글자가 줄바꿈돼요") */
 const ROW_NAMES: Readonly<Record<string, string>> = { web: "웹배너" };
 const ROW_SHORT: Readonly<Record<string, string>> = { sns: "인스타", blogphoto: "블로그" };
-const PERSONAL_SHORT: Readonly<Record<string, string>> = { blogphoto: "블로그", sns: "SNS 피드", cards: "카드배너" };
+const PERSONAL_SHORT: Readonly<Record<string, string>> = {
+  blogphoto: "블로그",
+  sns: "SNS 피드",
+  cards: "카드배너",
+};
 /** 웹배너 글 차례 (P-028 C): 칸 이름 · 글자 수 */
 const WEB_LABEL = { item: "파는 상품", benefit: "혜택", period: "기간", cond: "조건" } as const;
 const WEB_MAX = { item: 40, benefit: 60, period: 40, cond: 60 } as const;
 /** 알릴 내용과 묶이는 상황 칸 (날짜 칸 · 인원) — 그 밖의 칸은 묶지 않음 */
-const boundOf = (x: SituationExtra): BoundKey | null => (x.key === "people" ? "people" : x.date ? "date" : null);
+const boundOf = (x: SituationExtra): BoundKey | null =>
+  x.key === "people" ? "people" : x.date ? "date" : null;
 
 export function CreateChat(p: Props) {
   const router = useRouter();
@@ -205,25 +296,81 @@ export function CreateChat(p: Props) {
   const web = isWebGoods(p.size);
   const place = p.brief.extra[WEB_KEYS.place];
   // 예시 줄이 없는 홍보는 홍보 이름 대신 손님 글(부탁 말을 뺀 것)을 넣을 글로 (P-029 A 후속 3)
-  const plan = !web && auto.on && sit ? autoPlan(sit.id, sit.label, p.brief.industry || sit.industry, formFor(sit, p.brief.industry || sit.industry), auto.request ? requestLine(auto.request, p.shop.name, sit.id) : "", auto.line, auto.request ?? "") : null;
+  const plan =
+    !web && auto.on && sit
+      ? autoPlan(
+          sit.id,
+          sit.label,
+          p.brief.industry || sit.industry,
+          formFor(sit, p.brief.industry || sit.industry),
+          auto.request ? requestLine(auto.request, p.shop.name, sit.id) : "",
+          auto.line,
+          auto.request ?? "",
+        )
+      : null;
   // 말풍선을 눌러 고치는 동안은 그 질문이 먼저 (P-029 A 4: 빈칸 묻기 · "이렇게 넣을까요?"가 가려 말풍선이 안 열렸음)
   // 부탁 글("… 포스터 만들어 줘")은 "이렇게 넣을까요?"를 거치지 않고 빠진 것만 묻는다 — 들어갈 글은 확인 카드에 보인다
   const autoPropose = plan !== null && !auto.ok && editing === null;
   // 알아들은 사실로 먼저 채운 빈칸 + 손님 답 (한 번 물은 뒤에는 없어도 되는 빈칸은 비워 둠)
-  const autoAnswers: Record<string, string> = plan ? { ...(joint ? blankAfter(plan) : auto.request ? optionalBlank(plan) : {}), ...prefillAnswers(plan, { ...auto.facts, menuName: auto.facts?.menuName || p.brief.extra.treatment }), ...auto.answers } : auto.answers;
-  const autoAsk = plan && auto.ok && editing === null ? (plan.asks.find((a) => !(a.id in autoAnswers)) ?? null) : null;
+  const autoAnswers: Record<string, string> = plan
+    ? {
+        ...(joint ? blankAfter(plan) : auto.request ? optionalBlank(plan) : {}),
+        ...prefillAnswers(plan, {
+          ...auto.facts,
+          menuName: auto.facts?.menuName || p.brief.extra.treatment,
+        }),
+        ...auto.answers,
+      }
+    : auto.answers;
+  const autoAsk =
+    plan && auto.ok && editing === null
+      ? (plan.asks.find((a) => !(a.id in autoAnswers)) ?? null)
+      : null;
   const itemOk = !itemCheck || (p.brief.extra[WEB_KEYS.item] ?? "") !== itemCheck;
-  const told: ChatState = { personal: p.personal, web, brief: p.brief, name: p.shop.name, itemOk, menu: p.shop.menus[0], photoCount: p.photos.length, offer: { benefit: p.shop.benefit, period: p.shop.period }, skipped };
+  const told: ChatState = {
+    personal: p.personal,
+    web,
+    brief: p.brief,
+    name: p.shop.name,
+    itemOk,
+    menu: p.shop.menus[0],
+    photoCount: p.photos.length,
+    offer: { benefit: p.shop.benefit, period: p.shop.period },
+    skipped,
+  };
   const state: ChatState = joint ? { ...told, skipped: skippedAfter(chatTurns(told), told) } : told;
   const turns = chatTurns(state);
   const cur = currentTurn(turns, state, editing);
-  const history = turns.slice(0, turns.findIndex((t) => t.id === cur.id));
+  const history = turns.slice(
+    0,
+    turns.findIndex((t) => t.id === cur.id),
+  );
   // 빠진 글 칸이 둘 이상이면 질문 하나로 (부탁 글은 하나여도 글로 읽어 "없어요"를 알아듣는다). 한 대화에 한 번
-  const askable = autoAsk !== null || "extra" in cur || cur.id === "price" || cur.id === "name" || cur.id === "item" || cur.id === "benefit" || cur.id === "period";
-  const needs = p.understand && !joint && editing === null && !autoPropose && askable ? needsNow(turns, state, auto.ok ? plan : null, autoAnswers) : [];
-  const together = needs.length > 1 || (needs.length === 1 && autoAsk !== null && Boolean(auto.request)) ? { ask: needs.length === 1 && autoAsk ? autoAsk.ask : askTogether(needs), example: exampleTogether(needs) } : null;
+  const askable =
+    autoAsk !== null ||
+    "extra" in cur ||
+    cur.id === "price" ||
+    cur.id === "name" ||
+    cur.id === "item" ||
+    cur.id === "benefit" ||
+    cur.id === "period";
+  const needs =
+    p.understand && !joint && editing === null && !autoPropose && askable
+      ? needsNow(turns, state, auto.ok ? plan : null, autoAnswers)
+      : [];
+  const together =
+    needs.length > 1 || (needs.length === 1 && autoAsk !== null && Boolean(auto.request))
+      ? {
+          ask: needs.length === 1 && autoAsk ? autoAsk.ask : askTogether(needs),
+          example: exampleTogether(needs),
+        }
+      : null;
   // 첫 화면 = 아직 알릴 내용을 안 보낸 첫 차례 (말풍선을 눌러 고치러 돌아온 것은 대화 모양 그대로)
-  const start = cur.id === "content" && editing === null && !talk.some((e) => e.at === "content") && pending === null;
+  const start =
+    cur.id === "content" &&
+    editing === null &&
+    !talk.some((e) => e.at === "content") &&
+    pending === null;
   const month = kstMonth();
   const full = isFullSize(p.size);
   const ex = exampleFor(p.brief.industry, p.purpose);
@@ -232,15 +379,49 @@ export function CreateChat(p: Props) {
   const rows = p.personal || web ? [] : withChosen(exampleRows(p.brief.industry, month), sit);
   // 웹배너는 알릴 내용이 선택 (이벤트 · 혜택 · 기간을 차례로 물음)
   const optional = web || (!p.personal && Boolean(sit) && contentOptional(p.brief));
-  const webText = cur.id === "item" || cur.id === "benefit" || cur.id === "period" || cur.id === "cond";
+  const webText =
+    cur.id === "item" || cur.id === "benefit" || cur.id === "period" || cur.id === "cond";
   // 업종 · 홍보 차례도 적어서 답할 수 있다 (PROMO 가 읽고 칸을 채우거나 답함)
-  const chipText = Boolean(p.understand) && ((!web && (cur.id === "industry" || cur.id === "situation")) || cur.id === "confirm");
-  const isText = !reading && fixes.length === 0 && !autoPropose && (together !== null || autoAsk !== null || cur.id === "content" || cur.id === "name" || cur.id === "price" || webText || chipText || "extra" in cur);
+  const chipText =
+    Boolean(p.understand) &&
+    ((!web && (cur.id === "industry" || cur.id === "situation")) || cur.id === "confirm");
+  const isText =
+    !reading &&
+    fixes.length === 0 &&
+    !autoPropose &&
+    (together !== null ||
+      autoAsk !== null ||
+      cur.id === "content" ||
+      cur.id === "name" ||
+      cur.id === "price" ||
+      webText ||
+      chipText ||
+      "extra" in cur);
 
   // 입력창 글은 차례마다 새로 (보내기 전에는 주문서에 들어가지 않음 — 적는 도중에 차례가 넘어가지 않게)
   const turnKey = `${cur.id}|${editing ?? ""}|${autoPropose ? "propose" : together ? "together" : (autoAsk?.id ?? "")}`;
-  const webValue = (id: TurnId): string => (id === "item" ? (p.brief.extra[WEB_KEYS.item] ?? "") : id === "cond" ? (p.brief.extra[WEB_KEYS.cond] ?? "") : id === "benefit" ? p.shop.benefit : id === "period" ? p.shop.period : "");
-  const initialDraft = () => (autoAsk || together ? "" : "extra" in cur ? (p.brief.extra[cur.extra.key] ?? "") : cur.id === "content" ? p.brief.content || seed || (sit ? prefillOf(sit) : "") : cur.id === "name" ? p.shop.name : cur.id === "price" ? (p.shop.menus[0]?.price ?? "") : webValue(cur.id));
+  const webValue = (id: TurnId): string =>
+    id === "item"
+      ? (p.brief.extra[WEB_KEYS.item] ?? "")
+      : id === "cond"
+        ? (p.brief.extra[WEB_KEYS.cond] ?? "")
+        : id === "benefit"
+          ? p.shop.benefit
+          : id === "period"
+            ? p.shop.period
+            : "";
+  const initialDraft = () =>
+    autoAsk || together
+      ? ""
+      : "extra" in cur
+        ? (p.brief.extra[cur.extra.key] ?? "")
+        : cur.id === "content"
+          ? p.brief.content || seed || (sit ? prefillOf(sit) : "")
+          : cur.id === "name"
+            ? p.shop.name
+            : cur.id === "price"
+              ? (p.shop.menus[0]?.price ?? "")
+              : webValue(cur.id);
   const [draftKey, setDraftKey] = useState(turnKey);
   const [draft, setDraft] = useState(initialDraft);
   if (draftKey !== turnKey) {
@@ -275,7 +456,9 @@ export function CreateChat(p: Props) {
   useEffect(() => {
     if (!talk.length) return;
     const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    const id = window.requestAnimationFrame(() => curRef.current?.scrollIntoView({ behavior: reduce ? "auto" : "smooth", block: "start" }));
+    const id = window.requestAnimationFrame(() =>
+      curRef.current?.scrollIntoView({ behavior: reduce ? "auto" : "smooth", block: "start" }),
+    );
     return () => window.cancelAnimationFrame(id);
   }, [talk.length]);
 
@@ -292,18 +475,35 @@ export function CreateChat(p: Props) {
   };
 
   /** 알릴 내용의 메뉴 · 가격 · 날짜 · 혜택 · 인원을 뒤 칸에 채워 둔다 (이미 적은 칸은 그대로, carryOver.ts) */
-  function applyCarry(content: string, situationId: string | undefined, industry: IndustryId | "", decided = false) {
+  function applyCarry(
+    content: string,
+    situationId: string | undefined,
+    industry: IndustryId | "",
+    decided = false,
+  ) {
     if (!content.trim()) return;
     const h = heard.current?.text === content ? heard.current.carry : {};
     fillWith({ ...carryFrom(situationId, content), ...h }, situationId, industry, web, decided);
   }
   /** 옮길 값(c)을 뒤 칸에 채우고 알릴 내용과 묶는다 (이미 적은 칸은 그대로) */
   /** decided = 홍보를 "기타 홍보"로 정함 (홍보 없이 기본 칸에 채움) */
-  function fillWith(c: Carry, situationId: string | undefined, industry: IndustryId | "", asWeb = web, decided = false) {
+  function fillWith(
+    c: Carry,
+    situationId: string | undefined,
+    industry: IndustryId | "",
+    asWeb = web,
+    decided = false,
+  ) {
     // 홍보를 알기 전에는 채우지 않는다 (2026-11-29 운영 시험: 홍보를 모를 때 날짜가 혜택·기간의 기간으로 들어갔음) — 홍보를 고를 때 다시 채움
     // 웹배너는 날짜 = 기간이 맞는 자리라 이벤트를 고르기 전에도 채운다 (혜택 · 기간 차례를 두 번 묻지 않게)
     if (!situationId && !asWeb && !decided) return;
-    const m = mergeCarry(c, carried.current, p.shop, p.brief.extra, asWeb ? formFor(undefined, "") : formFor(situationById(situationId), industry));
+    const m = mergeCarry(
+      c,
+      carried.current,
+      p.shop,
+      p.brief.extra,
+      asWeb ? formFor(undefined, "") : formFor(situationById(situationId), industry),
+    );
     carried.current = c;
     bindFilled(m.filled, c);
     if (Object.keys(m.shop).length) p.onShop(m.shop);
@@ -312,7 +512,14 @@ export function CreateChat(p: Props) {
   /** 채운 칸을 알릴 내용의 낱말과 묶어 둔다 (칸을 고치면 글도 — editBound) */
   function bindFilled(filled: readonly BoundKey[], c: Carry) {
     for (const f of filled) {
-      const pair: Record<BoundKey, [string | undefined, string | undefined]> = { name: [c.menuName, c.menuName === c.nameText ? c.nameText : undefined], price: [c.price, c.priceText], benefit: [c.benefit, c.benefit], period: [c.date, c.date], date: [c.date, c.date], people: [c.people, c.people] };
+      const pair: Record<BoundKey, [string | undefined, string | undefined]> = {
+        name: [c.menuName, c.menuName === c.nameText ? c.nameText : undefined],
+        price: [c.price, c.priceText],
+        benefit: [c.benefit, c.benefit],
+        period: [c.date, c.date],
+        date: [c.date, c.date],
+        people: [c.people, c.people],
+      };
       const [value, text] = pair[f];
       bound.current[f] = value !== undefined && text ? { value, text } : undefined;
     }
@@ -326,8 +533,19 @@ export function CreateChat(p: Props) {
     let u: Understood | null = null;
     let design: string[] = [];
     try {
-      const res = await fetch("/api/auto/understand", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ text: text.slice(0, UNDERSTAND_MAX), industry: web ? "" : industry, situation: web ? "" : p.brief.situation }), signal: ctrl.signal });
-      const j = res.ok ? ((await res.json()) as { result?: Understood | null; talk?: { design?: string[] } }) : null;
+      const res = await fetch("/api/auto/understand", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({
+          text: text.slice(0, UNDERSTAND_MAX),
+          industry: web ? "" : industry,
+          situation: web ? "" : p.brief.situation,
+        }),
+        signal: ctrl.signal,
+      });
+      const j = res.ok
+        ? ((await res.json()) as { result?: Understood | null; talk?: { design?: string[] } })
+        : null;
       u = j?.result ?? null;
       design = j?.talk?.design ?? [];
     } catch {
@@ -348,18 +566,63 @@ export function CreateChat(p: Props) {
   }
   /** 대화 에이전트: 글 하나를 PROMO 에게 (칸 값 + 대화 종류 + 짧은 답). 횟수 넘음 · 실패면 null → 예전 규칙 흐름 */
   /** PROMO 의 답 (칸 값 · 대화 종류 · 짧은 답 + 지금 질문의 답인지 · 바꿀 값 · "만들어 줘") */
-  type Talked = { fills: Understood | null; kind: TalkKind; reply: string; answers: boolean; changes: TalkChange[]; make: boolean; design: string[] };
+  type Talked = {
+    fills: Understood | null;
+    kind: TalkKind;
+    reply: string;
+    answers: boolean;
+    changes: TalkChange[];
+    make: boolean;
+    design: string[];
+  };
   async function talkTo(text: string, ask: string): Promise<Talked | null> {
     setReading(true);
     const ctrl = new AbortController();
     const timer = window.setTimeout(() => ctrl.abort(), 12_000);
-    const lines: TalkLine[] = talk.flatMap((e): TalkLine[] => [{ who: "owner", text: e.owner.slice(0, UNDERSTAND_MAX) }, { who: "promo", text: e.reply }]).slice(-TALK_KEEP);
+    const lines: TalkLine[] = talk
+      .flatMap((e): TalkLine[] => [
+        { who: "owner", text: e.owner.slice(0, UNDERSTAND_MAX) },
+        { who: "promo", text: e.reply },
+      ])
+      .slice(-TALK_KEEP);
     try {
-      const res = await fetch("/api/auto/understand", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ text: text.slice(0, UNDERSTAND_MAX), industry: web ? "" : p.brief.industry, situation: web ? "" : p.brief.situation, ask: ask.slice(0, 80), talk: lines, order: orderNow() }), signal: ctrl.signal });
-      const j = res.ok ? ((await res.json()) as { result?: Understood | null; talk?: { kind?: TalkKind; reply?: string; answers?: boolean; changes?: TalkChange[]; make?: boolean; design?: string[] } }) : null;
+      const res = await fetch("/api/auto/understand", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({
+          text: text.slice(0, UNDERSTAND_MAX),
+          industry: web ? "" : p.brief.industry,
+          situation: web ? "" : p.brief.situation,
+          ask: ask.slice(0, 80),
+          talk: lines,
+          order: orderNow(),
+        }),
+        signal: ctrl.signal,
+      });
+      const j = res.ok
+        ? ((await res.json()) as {
+            result?: Understood | null;
+            talk?: {
+              kind?: TalkKind;
+              reply?: string;
+              answers?: boolean;
+              changes?: TalkChange[];
+              make?: boolean;
+              design?: string[];
+            };
+          })
+        : null;
       if (!j?.talk?.kind) return null;
       // answers 가 없는 예전 서버 답이면 지금 질문의 답으로 본다 (예전 흐름 그대로)
-      return { fills: j.result ?? null, kind: j.talk.kind, reply: j.talk.reply ?? "", answers: j.talk.answers ?? true, changes: Array.isArray(j.talk.changes) ? j.talk.changes : [], make: Boolean(j.talk.make), design: Array.isArray(j.talk.design) ? j.talk.design : [] };
+      return {
+        fills: j.result ?? null,
+        kind: j.talk.kind,
+        reply: j.talk.reply ?? "",
+        answers: j.talk.answers ?? true,
+        changes: Array.isArray(j.talk.changes) ? j.talk.changes : [],
+        make: Boolean(j.talk.make),
+        design: Array.isArray(j.talk.design) ? j.talk.design : [],
+      };
     } catch {
       return null;
     } finally {
@@ -371,7 +634,15 @@ export function CreateChat(p: Props) {
   /** answer = 빠진 것을 물은 답 (부탁 글로 보지 않고, 들은 글을 덮지 않음) */
   function applyUnderstood(u: Understood, text: string, answer = false) {
     const q = latest.current;
-    const r = planUnderstood(u, text, { brief: q.brief, shop: q.shop, size: q.size, sizeLock: q.sizeLock, goodsTouched, carried: carried.current, ownWords: ownWords || answer });
+    const r = planUnderstood(u, text, {
+      brief: q.brief,
+      shop: q.shop,
+      size: q.size,
+      sizeLock: q.sizeLock,
+      goodsTouched,
+      carried: carried.current,
+      ownWords: ownWords || answer,
+    });
     if (!answer) heard.current = { text, carry: r.heard };
     if (r.purpose) q.onPurpose(r.purpose);
     if (r.goodsSaid) setGoodsTouched(true);
@@ -401,7 +672,9 @@ export function CreateChat(p: Props) {
     return orderSummary({
       goods: goodName,
       industry: web ? undefined : industryLabel,
-      situation: web ? webEventById(q.brief.situation)?.label : situationById(q.brief.situation)?.label,
+      situation: web
+        ? webEventById(q.brief.situation)?.label
+        : situationById(q.brief.situation)?.label,
       // 첫 글을 읽을 때는 저장된 이름을 주지 않는다 (글에 적은 새 이름을 이미 있는 값으로 여겨 빠뜨렸음)
       name: cur.id === "content" ? "" : q.shop.name,
       menu: q.shop.menus[0]?.name,
@@ -426,7 +699,9 @@ export function CreateChat(p: Props) {
   function applyChanges(list: readonly TalkChange[]): string {
     if (!list.length) return "";
     const q = latest.current;
-    const f = web ? formFor(undefined, "") : formFor(situationById(q.brief.situation), q.brief.industry);
+    const f = web
+      ? formFor(undefined, "")
+      : formFor(situationById(q.brief.situation), q.brief.industry);
     let content = q.brief.content;
     const extra = { ...q.brief.extra };
     let extraTouched = false;
@@ -457,7 +732,9 @@ export function CreateChat(p: Props) {
         rebound("benefit", q.shop.benefit, c.value);
         shopPatch.benefit = c.value.slice(0, WEB_MAX.benefit);
       } else if (c.field === "date") {
-        const d = web ? undefined : (f.extras.find((x) => x.date && x.required) ?? f.extras.find((x) => x.date));
+        const d = web
+          ? undefined
+          : (f.extras.find((x) => x.date && x.required) ?? f.extras.find((x) => x.date));
         if (d) {
           rebound("date", extra[d.key] ?? "", c.value);
           extra[d.key] = c.value;
@@ -475,7 +752,10 @@ export function CreateChat(p: Props) {
     }
     if (menu && menuTouched) shopPatch.menus = [menu, ...q.shop.menus.slice(1)];
     if (Object.keys(shopPatch).length) q.onShop(shopPatch);
-    const briefPatch: Partial<Brief> = { ...(content !== q.brief.content ? { content } : {}), ...(extraTouched ? { extra } : {}) };
+    const briefPatch: Partial<Brief> = {
+      ...(content !== q.brief.content ? { content } : {}),
+      ...(extraTouched ? { extra } : {}),
+    };
     if (Object.keys(briefPatch).length) q.onBrief(briefPatch);
     return changeNote(applied);
   }
@@ -500,7 +780,8 @@ export function CreateChat(p: Props) {
   }
   function answerAuto(id: string, value: string) {
     const answers = { ...autoAnswers, [id]: value };
-    if (!plan || plan.asks.some((a) => !(a.id in answers))) return setAuto({ ...auto, answers: { ...auto.answers, [id]: value } });
+    if (!plan || plan.asks.some((a) => !(a.id in answers)))
+      return setAuto({ ...auto, answers: { ...auto.answers, [id]: value } });
     finishAuto(answers);
   }
   /** 빈칸을 다 채움: 틀에 넣은 한 줄 = 알릴 내용, 메뉴 · 혜택 칸도 (지어 넣은 것 없음 — 손님 글 · 답만) */
@@ -517,7 +798,9 @@ export function CreateChat(p: Props) {
       {
         ...carryFrom(p.brief.situation, r.content),
         ...(r.menu?.name ? { menuName: r.menu.name, nameText: r.menu.name } : {}),
-        ...(r.menu?.price ? { price: r.menu.price, priceText: priceLiteral(r.content, r.menu.price) } : {}),
+        ...(r.menu?.price
+          ? { price: r.menu.price, priceText: priceLiteral(r.content, r.menu.price) }
+          : {}),
         ...(r.benefit ? { benefit: r.benefit } : {}),
       },
       p.brief.situation,
@@ -534,12 +817,17 @@ export function CreateChat(p: Props) {
     if (q.brief.content.includes(f.from)) q.onBrief({ content: swap(q.brief.content) });
     const shopPatch: Partial<ShopInput> = {};
     if (q.shop.name.includes(f.from)) shopPatch.name = swap(q.shop.name);
-    if (q.shop.menus.some((m) => m.name.includes(f.from))) shopPatch.menus = q.shop.menus.map((m) => ({ ...m, name: swap(m.name) }));
+    if (q.shop.menus.some((m) => m.name.includes(f.from)))
+      shopPatch.menus = q.shop.menus.map((m) => ({ ...m, name: swap(m.name) }));
     if (Object.keys(shopPatch).length) q.onShop(shopPatch);
     const b = bound.current.name;
     if (b) bound.current.name = { value: swap(b.value), text: swap(b.text) };
     const c = carried.current;
-    carried.current = { ...c, ...(c.menuName ? { menuName: swap(c.menuName) } : {}), ...(c.nameText ? { nameText: swap(c.nameText) } : {}) };
+    carried.current = {
+      ...c,
+      ...(c.menuName ? { menuName: swap(c.menuName) } : {}),
+      ...(c.nameText ? { nameText: swap(c.nameText) } : {}),
+    };
   }
   /** 묶인 칸을 고치면 알릴 내용의 같은 낱말도 바꾼다 (carryOver.rebind). cur = 고치기 전 칸 값, toText = 칸 값 → 글 꼴 */
   function editBound(key: BoundKey, cur: string, value: string, toText?: (v: string) => string) {
@@ -571,7 +859,8 @@ export function CreateChat(p: Props) {
   function pickNone(said = "") {
     skip("situation");
     setOtherSaid(said);
-    const add = (base: string) => (said && !base.includes(said) ? [base.trim(), said].filter(Boolean).join("\n") : base);
+    const add = (base: string) =>
+      said && !base.includes(said) ? [base.trim(), said].filter(Boolean).join("\n") : base;
     const request = auto.on ? auto.request : undefined;
     const body = request ? add(requestBody(request, p.shop.name)) : "";
     if (auto.on) setAuto(AUTO_OFF);
@@ -613,7 +902,8 @@ export function CreateChat(p: Props) {
   /** 다른 것을 만들어 달라는 말: 하던 이야기를 들고 그 대화로 이어 간다 (arrows.ts) */
   function goArrow(to: "cards" | "blog", text: string) {
     setDraft("");
-    if (!(to === "blog" ? p.blogOpen : p.cardsOpen)) return setTalk((v) => [...v, { at: cur.id, owner: text, reply: ARROW_SOON[to], side: true }]);
+    if (!(to === "blog" ? p.blogOpen : p.cardsOpen))
+      return setTalk((v) => [...v, { at: cur.id, owner: text, reply: ARROW_SOON[to], side: true }]);
     passOn(to, carryStory(to, text, p.brief.content));
     router.push(`/create/${to}`);
   }
@@ -666,7 +956,8 @@ export function CreateChat(p: Props) {
     setPending(text);
     const r = await talkTo(text, askOf(cur, state)).finally(() => setPending(null));
     const side = (reply: string) => setTalk((v) => [...v, { at, owner: text, reply, side: true }]);
-    if (r && r.kind !== "order") return side(r.reply || TALK_FALLBACK[r.kind as Exclude<TalkKind, "order">]);
+    if (r && r.kind !== "order")
+      return side(r.reply || TALK_FALLBACK[r.kind as Exclude<TalkKind, "order">]);
     const rest = r ? takeWish(text, r.design) : text;
     if (r?.design.length) {
       // 디자인 말만 한 글: 챙겨 두고 지금 질문 그대로
@@ -686,7 +977,13 @@ export function CreateChat(p: Props) {
         const note = applyChanges(r.changes);
         const go = at === "confirm" && r.make;
         if (go) makeSoon.current = true;
-        side(note ? [note, r.design.length ? WISH_REPLY : go ? "이 내용으로 만들게요." : ""].filter(Boolean).join(" ") : r.reply || (go ? "이 내용으로 만들게요." : TALK_FALLBACK.chat));
+        side(
+          note
+            ? [note, r.design.length ? WISH_REPLY : go ? "이 내용으로 만들게요." : ""]
+                .filter(Boolean)
+                .join(" ")
+            : r.reply || (go ? "이 내용으로 만들게요." : TALK_FALLBACK.chat),
+        );
       }, 0);
       return;
     }
@@ -694,8 +991,13 @@ export function CreateChat(p: Props) {
     // 지금 질문의 답과 함께 다른 값도 바꾸라고 했으면 (예: "온기국밥이고 가격은 9500원으로") 그 값도 — 알릴 내용 차례는 글 자체가 답이라 빼고
     window.setTimeout(() => {
       const note = r && at !== "content" ? applyChanges(r.changes) : "";
-      const reply = note || orderReply(text, r?.reply ?? "") || (r?.design.length ? WISH_REPLY : "");
-      if (reply) setTalk((v) => [...v.filter((e) => chip || e.at !== at || e.side), { at, owner: text, reply, side: chip }]);
+      const reply =
+        note || orderReply(text, r?.reply ?? "") || (r?.design.length ? WISH_REPLY : "");
+      if (reply)
+        setTalk((v) => [
+          ...v.filter((e) => chip || e.at !== at || e.side),
+          { at, owner: text, reply, side: chip },
+        ]);
     }, 0);
   }
   /** 빠진 것을 한 번에 물은 답: 글에서 읽어 여러 칸에 나눠 넣는다 (질문 · 잡담이면 답만, 다시 물음) */
@@ -704,23 +1006,53 @@ export function CreateChat(p: Props) {
     setDraft("");
     setPending(text);
     const r = await talkTo(text, ask).finally(() => setPending(null));
-    if (r && r.kind !== "order") return setTalk((v) => [...v, { at, owner: text, reply: r.reply || TALK_FALLBACK[r.kind as Exclude<TalkKind, "order">], side: true }]);
+    if (r && r.kind !== "order")
+      return setTalk((v) => [
+        ...v,
+        {
+          at,
+          owner: text,
+          reply: r.reply || TALK_FALLBACK[r.kind as Exclude<TalkKind, "order">],
+          side: true,
+        },
+      ]);
     const rest = r ? takeWish(text, r.design) : text;
-    if (r && !rest) return setTalk((v) => [...v, { at, owner: text, reply: r.reply || WISH_REPLY, side: true }]);
+    if (r && !rest)
+      return setTalk((v) => [...v, { at, owner: text, reply: r.reply || WISH_REPLY, side: true }]);
     // 이미 정해진 업종 · 홍보 · 상품은 답으로 바꾸지 않는다 (가게 이름에 든 낱말로 업종이 바뀌지 않게)
-    const u: Understood = { ...(r?.fills ?? readByRule(rest)), industry: undefined, situation: undefined, goods: undefined };
+    const u: Understood = {
+      ...(r?.fills ?? readByRule(rest)),
+      industry: undefined,
+      situation: undefined,
+      goods: undefined,
+    };
     applyUnderstood(u, rest, true);
-    if (auto.on) setAuto((v) => ({ ...v, facts: { ...v.facts, ...factsOf(u, rest), said: `${v.facts?.said ?? ""} ${rest}` } }));
+    if (auto.on)
+      setAuto((v) => ({
+        ...v,
+        facts: { ...v.facts, ...factsOf(u, rest), said: `${v.facts?.said ?? ""} ${rest}` },
+      }));
     // 이름을 직접 말했으면 그 이름이 이긴다 (저장한 이름 · 글에서 짐작한 이름보다)
     if (u.shopName) p.onShop({ name: u.shopName });
-    setJoint({ at, ask, owner: text, reply: orderReply(text, r?.reply ?? "") || (r?.design.length ? WISH_REPLY : "") });
+    setJoint({
+      at,
+      ask,
+      owner: text,
+      reply: orderReply(text, r?.reply ?? "") || (r?.design.length ? WISH_REPLY : ""),
+    });
     window.setTimeout(() => {
       const note = r ? applyChanges(r.changes) : "";
       if (note) setJoint({ at, ask, owner: text, reply: note });
     }, 0);
   }
   // 부탁 글의 빈칸을 다 알면 넣을 글을 짓는다 (물을 것이 없으면 묻지 않고 확인 카드로)
-  const autoReady = plan !== null && auto.ok && editing === null && !reading && together === null && autoAsk === null;
+  const autoReady =
+    plan !== null &&
+    auto.ok &&
+    editing === null &&
+    !reading &&
+    together === null &&
+    autoAsk === null;
   useEffect(() => {
     if (autoReady) finishAuto(autoAnswers);
   });
@@ -729,7 +1061,13 @@ export function CreateChat(p: Props) {
     // 제작 요청에 사장님이 보낸 사진이 있으면 먼저 넣을 사진으로 (3장까지)
     const sent = takePassedPhotos("promo").slice(0, Math.max(0, 3 - p.photos.length));
     if (sent.length)
-      void Promise.all(sent.map((src) => fetch(src).then((r) => (r.ok ? r.blob() : null)).catch(() => null))).then((blobs) => {
+      void Promise.all(
+        sent.map((src) =>
+          fetch(src)
+            .then((r) => (r.ok ? r.blob() : null))
+            .catch(() => null),
+        ),
+      ).then((blobs) => {
         const urls = blobs.filter((b): b is Blob => Boolean(b)).map((b) => URL.createObjectURL(b));
         if (urls.length) p.onPhotos([...p.photos, ...urls]);
       });
@@ -774,16 +1112,16 @@ export function CreateChat(p: Props) {
     if ("extra" in cur) {
       // 알릴 내용에서 옮겨 온 날짜 · 인원을 고치면 글의 같은 낱말도 (두 날짜가 홍보물에 들어가지 않게)
       setExtra(cur.extra.key, text);
-    }
-    else if (cur.id === "name") {
+    } else if (cur.id === "name") {
       p.onShop({ name: (u?.shopName || text).slice(0, 40) });
-    }
-    else if (cur.id === "price") setMenu(0, { price: (u?.price || text).replace(/[^\d]/g, "") });
+    } else if (cur.id === "price") setMenu(0, { price: (u?.price || text).replace(/[^\d]/g, "") });
     else if (cur.id === "item" || cur.id === "cond") {
       if (cur.id === "item") setItemCheck(null);
-      p.onBrief({ extra: { ...p.brief.extra, [WEB_KEYS[cur.id]]: text.slice(0, WEB_MAX[cur.id]) } });
-    }
-    else if (cur.id === "benefit" || cur.id === "period") setOffer(cur.id, text.slice(0, WEB_MAX[cur.id]));
+      p.onBrief({
+        extra: { ...p.brief.extra, [WEB_KEYS[cur.id]]: text.slice(0, WEB_MAX[cur.id]) },
+      });
+    } else if (cur.id === "benefit" || cur.id === "period")
+      setOffer(cur.id, text.slice(0, WEB_MAX[cur.id]));
     done();
   }
   function make() {
@@ -838,10 +1176,16 @@ export function CreateChat(p: Props) {
   };
 
   // 업종 칸: 열린 업종만 고르고, 닫힌 업종은 이름만 한 줄 (예전 주문서와 같음)
-  const isClosedTile = (i: (typeof INDUSTRY_TILES)[number]) => Boolean(i.later) || i.members.every((m) => CLOSED_INDUSTRIES.has(m));
+  const isClosedTile = (i: (typeof INDUSTRY_TILES)[number]) =>
+    Boolean(i.later) || i.members.every((m) => CLOSED_INDUSTRIES.has(m));
   const openTiles = INDUSTRY_TILES.filter((i) => !isClosedTile(i));
   const soonTiles = INDUSTRY_TILES.filter(isClosedTile);
-  const industryLabel = INDUSTRY_TILES.find((i) => !i.later && (i.members as readonly string[]).includes(p.brief.industry))?.label ?? INDUSTRIES.find((i) => i.id === p.brief.industry)?.label ?? "";
+  const industryLabel =
+    INDUSTRY_TILES.find(
+      (i) => !i.later && (i.members as readonly string[]).includes(p.brief.industry),
+    )?.label ??
+    INDUSTRIES.find((i) => i.id === p.brief.industry)?.label ??
+    "";
 
   /** 그 차례에서 주고받은 말 (side = 질문 · 잡담: 손님 말 + 답 / 아니면 그 차례 답 밑 PROMO 답) */
   const talkFor = (at: TurnId) => talk.filter((e) => e.at === at);
@@ -854,10 +1198,14 @@ export function CreateChat(p: Props) {
           <div key={i} className="space-y-3">
             {side && (
               <div className="flex justify-end">
-                <p className="max-w-[85%] whitespace-pre-line break-keep rounded-card border border-line-soft bg-subtle px-4 py-3 text-base text-ink">{e.owner}</p>
+                <p className="max-w-[85%] whitespace-pre-line break-keep rounded-card border border-line-soft bg-subtle px-4 py-3 text-base text-ink">
+                  {e.owner}
+                </p>
               </div>
             )}
-            <p className="max-w-[85%] whitespace-pre-line break-keep text-base leading-relaxed text-ink">{e.reply}</p>
+            <p className="max-w-[85%] whitespace-pre-line break-keep text-base leading-relaxed text-ink">
+              {e.reply}
+            </p>
           </div>
         ))}
       </div>
@@ -866,12 +1214,24 @@ export function CreateChat(p: Props) {
 
   /** 첫 말풍선은 디자인 말을 빼기 전, 손님이 쓴 글 그대로 */
   const asSaid = (kept: string) => (said && kept === said.kept ? said.full : kept);
-  const firstSaid = () => asSaid(contentBubble({ content: p.brief.content, skipped: skipped.has("content"), autoOn: auto.on, request: auto.request, webAsk, firstWords }));
+  const firstSaid = () =>
+    asSaid(
+      contentBubble({
+        content: p.brief.content,
+        skipped: skipped.has("content"),
+        autoOn: auto.on,
+        request: auto.request,
+        webAsk,
+        firstWords,
+      }),
+    );
   /** 손님이 답하지 않았는데 채워진 차례 (가입 때 고른 업종 · 저장한 가게 이름 · PROMO 가 글에서 알아낸 값) */
-  const knownTurn = (t: Turn): boolean => t.id !== "content" && !byOwner.has(t.id) && !talkFor(t.id).length;
+  const knownTurn = (t: Turn): boolean =>
+    t.id !== "content" && !byOwner.has(t.id) && !talkFor(t.id).length;
   function answerOf(t: Turn): string {
     if (t.id === "content") return firstSaid();
-    if (skipped.has(t.id)) return t.id === "situation" ? otherLabel : t.id === "event" ? "기타 이벤트" : "해당 없음";
+    if (skipped.has(t.id))
+      return t.id === "situation" ? otherLabel : t.id === "event" ? "기타 이벤트" : "해당 없음";
     if ("extra" in t) return p.brief.extra[t.extra.key] ?? "";
     switch (t.id) {
       case "industry":
@@ -901,14 +1261,20 @@ export function CreateChat(p: Props) {
   /** 결과 화면으로 넘길 대화 (PROMO 가 아는 정보로 채운 차례는 빼고, 실제로 주고받은 말만) */
   function transcript(): TalkLine[] {
     const out: TalkLine[] = [];
-    const add = (who: TalkLine["who"], text: string) => text.trim() && out.push({ who, text: text.trim() });
-    const addJoint = (j: Joint) => [add("promo", j.ask), add("owner", j.owner), add("promo", j.reply)];
+    const add = (who: TalkLine["who"], text: string) =>
+      text.trim() && out.push({ who, text: text.trim() });
+    const addJoint = (j: Joint) => [
+      add("promo", j.ask),
+      add("owner", j.owner),
+      add("promo", j.reply),
+    ];
     for (const t of turns) {
       if (joint?.at === t.id) addJoint(joint);
       const a = answerOf(t);
       const mine = Boolean(a) && !knownTurn(t);
       if (mine && t.id !== "content") add("promo", askOf(t, state));
-      for (const e of talkFor(t.id).filter((x) => x.side)) [add("owner", e.owner), add("promo", e.reply)];
+      for (const e of talkFor(t.id).filter((x) => x.side))
+        [add("owner", e.owner), add("promo", e.reply)];
       if (mine) add("owner", a);
       for (const e of talkFor(t.id).filter((x) => !x.side)) add("promo", e.reply);
     }
@@ -919,12 +1285,20 @@ export function CreateChat(p: Props) {
   // 디자인 칩: 그 업종 · 그 상황에서 고를 수 있는 기법 (INDUSTRY_LOOKS · INDUSTRY_AVOID 는 lookChoices 가 거름)
   // 웹배너 = 웹배너 틀 셋 (예전 음식점 · 카페 · 헬스 디자인은 뺌, 포스터 디자인팀 메모 1)
   // 개인 탭(온라인 피드) · 웹배너 이벤트면 이벤트에 안 맞는 틀(스티커)을 뺌 (포스터 디자인팀 edb2f2a)
-  const choices = web ? webChoices(place, p.photos.length > 0) : eventSafe(lookChoices(p.brief.industry, sit, p.size), { personal: p.personal, situation: p.brief.situation });
+  const choices = web
+    ? webChoices(place, p.photos.length > 0)
+    : eventSafe(lookChoices(p.brief.industry, sit, p.size), {
+        personal: p.personal,
+        situation: p.brief.situation,
+      });
   // 고른 디자인은 지금 업종에서 고를 수 있는 것만 센다 (업종을 바꾸면 앞 업종 기법은 그리지 않는다 — briefLooks 와 같은 거름, 오른쪽 패널 n/2 와 같게).
   // 예전 업종 기법이 남아 칸을 차지하면 새로 고를 때 보이는 것이 빠졌음 (P-019 점검: 음식점 → 카페)
   const pickedLooks = p.brief.looks.filter((l) => choices.includes(l));
   // 이번 홍보물에 반영할 취향 (지난번 받은 디자인은 그 디자인을 실제로 그릴 때만)
-  const taste: ShopTaste = { ...p.taste, look: web ? null : likedLook(p.taste, { chosen: p.brief.looks, choices, situation: sit }) };
+  const taste: ShopTaste = {
+    ...p.taste,
+    look: web ? null : likedLook(p.taste, { chosen: p.brief.looks, choices, situation: sit }),
+  };
   const tastes = tasteRows(taste, (l) => LOOK_INFO[l].name);
   const openDesign = () => {
     // 넓은 화면은 오른쪽 디자인 예시 패널이 첫 화면부터 늘 펼쳐져 있다 → 판을 열지 않고 패널 맨 위로 + 잠깐 테두리 (P-019 ② · P-028 D)
@@ -949,11 +1323,22 @@ export function CreateChat(p: Props) {
     p.onPurpose(x.purpose);
     applyCarry(p.brief.content, x.id, ind);
   }
-  const designLabel = full ? (pickedLooks.length ? pickedLooks.map((l) => LOOK_INFO[l].name).join(" · ") : "디자인: 추천") : "세부 설정";
+  const designLabel = full
+    ? pickedLooks.length
+      ? pickedLooks.map((l) => LOOK_INFO[l].name).join(" · ")
+      : "디자인: 추천"
+    : "세부 설정";
   const goodName = goodLabel(p.size, p.personal);
 
   // 상품 목록 (예전 주문서와 같은 거름: 업종에 안 맞는 칸 · 닫힌 상품 · 메뉴판은 "메뉴판·가격표" 상황에서만)
-  const isSoon = (g: ChatGood) => Boolean(g.soon) && !((g.id === "menu" && p.menuOpen) || (g.id === "cards" && p.cardsOpen) || (g.id === "blogphoto" && p.blogOpen) || (g.id === "coupon" && p.couponOpen));
+  const isSoon = (g: ChatGood) =>
+    Boolean(g.soon) &&
+    !(
+      (g.id === "menu" && p.menuOpen) ||
+      (g.id === "cards" && p.cardsOpen) ||
+      (g.id === "blogphoto" && p.blogOpen) ||
+      (g.id === "coupon" && p.couponOpen)
+    );
   const menuHere = Boolean(sit?.id.endsWith("-price"));
   // 개인 탭은 이름만 개인에 맞게 (준비 중인 것은 아래 한 줄로 — 블로그 포스팅 사진 · 카드뉴스, 2026-11-28 대표)
   const personalGoods = PERSONAL_GOODS.flatMap((x) => {
@@ -962,22 +1347,77 @@ export function CreateChat(p: Props) {
   });
   const goodsList: { g: ChatGood; name: string; spec: string }[] = p.personal
     ? personalGoods.filter(({ g }) => !isSoon(g))
-    : CHAT_GOODS.filter((g) => !(p.brief.industry && g.hideFor?.includes(p.brief.industry as IndustryId)) && !isSoon(g) && (g.id !== "menu" || menuHere)).map((g) => ({ g, name: g.name, spec: g.spec }));
-  const soonGoods: { name: string }[] = p.personal ? personalGoods.filter(({ g }) => isSoon(g)) : CHAT_GOODS.filter((g) => isSoon(g) && !(p.brief.industry && g.hideFor?.includes(p.brief.industry as IndustryId)));
+    : CHAT_GOODS.filter(
+        (g) =>
+          !(p.brief.industry && g.hideFor?.includes(p.brief.industry as IndustryId)) &&
+          !isSoon(g) &&
+          (g.id !== "menu" || menuHere),
+      ).map((g) => ({ g, name: g.name, spec: g.spec }));
+  const soonGoods: { name: string }[] = p.personal
+    ? personalGoods.filter(({ g }) => isSoon(g))
+    : CHAT_GOODS.filter(
+        (g) =>
+          isSoon(g) && !(p.brief.industry && g.hideFor?.includes(p.brief.industry as IndustryId)),
+      );
 
   const confirm = cur.id === "confirm";
   // 병원: 의료광고에 쓸 수 없는 표현이 든 채로는 만들지 않는다 (서버도 크레딧을 빼기 전에 막음)
-  const banned = p.brief.industry === "clinic" ? medicalAdWords([p.brief.content, p.shop.name, p.shop.benefit, ...Object.values(p.brief.extra)].join("\n")) : [];
+  const banned =
+    p.brief.industry === "clinic"
+      ? medicalAdWords(
+          [p.brief.content, p.shop.name, p.shop.benefit, ...Object.values(p.brief.extra)].join(
+            "\n",
+          ),
+        )
+      : [];
   // 부탁에는 있었지만 넣을 글에서 빠진 표현: 왜 빠졌는지 말해 준다
-  const leftOut = p.brief.industry === "clinic" && confirm && banned.length === 0 ? medicalAdWords(firstSaid()) : [];
-  const overlay = reading || fixes.length > 0 || autoPropose || together !== null || autoAsk !== null;
-  const leftWords = cur.id === "content" && !autoAsk ? fillOf(p.brief.situation).words.filter((w) => draft.includes(w)) : [];
-  const canSend = cur.id === "content" && !autoAsk && !together ? Boolean(draft.trim()) || optional : Boolean(draft.trim());
-  const webHolder: Partial<Record<TurnId, string>> = { item: "예) 겨울 니트 · 가디건", benefit: `예) ${web || !ex.benefit ? benefitExample(p.brief.situation) : ex.benefit}`, period: `예) ${web ? "12월 1일 ~ 12월 7일" : ex.period}`, cond: "예) 5만 원 이상 구매 시" };
-  const menuEx = web ? { name: "겨울 니트", price: "39,000" } : menuExample(p.brief.situation, p.brief.industry, p.purpose);
+  const leftOut =
+    p.brief.industry === "clinic" && confirm && banned.length === 0
+      ? medicalAdWords(firstSaid())
+      : [];
+  const overlay =
+    reading || fixes.length > 0 || autoPropose || together !== null || autoAsk !== null;
+  const leftWords =
+    cur.id === "content" && !autoAsk
+      ? fillOf(p.brief.situation).words.filter((w) => draft.includes(w))
+      : [];
+  const canSend =
+    cur.id === "content" && !autoAsk && !together
+      ? Boolean(draft.trim()) || optional
+      : Boolean(draft.trim());
+  const webHolder: Partial<Record<TurnId, string>> = {
+    item: "예) 겨울 니트 · 가디건",
+    benefit: `예) ${web || !ex.benefit ? benefitExample(p.brief.situation) : ex.benefit}`,
+    period: `예) ${web ? "12월 1일 ~ 12월 7일" : ex.period}`,
+    cond: "예) 5만 원 이상 구매 시",
+  };
+  const menuEx = web
+    ? { name: "겨울 니트", price: "39,000" }
+    : menuExample(p.brief.situation, p.brief.industry, p.purpose);
   // 홍보 차례 예시 (2026-12-08 대표 "버튼 대신 문답"): 그 업종 홍보 셋 — 고르는 칩은 없고 적어서 답함
-  const sitHolder = `예) ${situationChips(p.brief.industry, month).slice(0, 3).map((c) => c.situation.label).join(" · ")}`;
-  const placeholder = together ? together.example : autoAsk ? autoAsk.placeholder : cur.id === "situation" ? sitHolder : "extra" in cur ? cur.extra.placeholder : cur.id === "price" ? `예) ${menuEx.price}` : cur.id === "name" ? (p.personal ? "예) 김지은 · 활동명" : web ? "예) 니트공방" : `예) ${ex.name}`) : cur.id === "content" ? "홍보 내용" : (webHolder[cur.id] ?? "");
+  const sitHolder = `예) ${situationChips(p.brief.industry, month)
+    .slice(0, 3)
+    .map((c) => c.situation.label)
+    .join(" · ")}`;
+  const placeholder = together
+    ? together.example
+    : autoAsk
+      ? autoAsk.placeholder
+      : cur.id === "situation"
+        ? sitHolder
+        : "extra" in cur
+          ? cur.extra.placeholder
+          : cur.id === "price"
+            ? `예) ${menuEx.price}`
+            : cur.id === "name"
+              ? p.personal
+                ? "예) 김지은 · 활동명"
+                : web
+                  ? "예) 니트공방"
+                  : `예) ${ex.name}`
+              : cur.id === "content"
+                ? "홍보 내용"
+                : (webHolder[cur.id] ?? "");
   const form = web ? formFor(undefined, "") : formFor(sit, p.brief.industry);
   const setMenu = (i: number, patch: Partial<MenuItem>) => {
     p.onShop({ menus: p.shop.menus.map((m, j) => (j === i ? { ...m, ...patch } : m)) });
@@ -997,9 +1437,25 @@ export function CreateChat(p: Props) {
   // 가게 ↔ 개인 (2026-11-24 사용자): 가게 = 업종 · 상황, 개인 = 블로그 포스팅 사진 · 웹 배너 · 온라인 홍보물 · 고른 쪽 주황 (2026-11-29 대표 "가게 개인 여기를 주황 버튼으로")
   const toggle = p.onMode && (
     <div className={`mb-8 flex ${start ? "justify-center" : ""}`}>
-      <div className="inline-flex gap-1 rounded-btn border border-line p-1" role="radiogroup" aria-label="만드는 사람">
-        {([[false, "가게"], [true, "개인"]] as const).map(([v, label]) => (
-          <button key={label} type="button" role="radio" aria-checked={p.personal === v} onClick={() => p.onMode?.(v)} className={`press h-10 rounded-btn px-6 text-sm font-semibold ${p.personal === v ? "bg-brand-700 text-white" : "text-body hover:bg-subtle"}`}>
+      <div
+        className="inline-flex gap-1 rounded-btn border border-line p-1"
+        role="radiogroup"
+        aria-label="만드는 사람"
+      >
+        {(
+          [
+            [false, "가게"],
+            [true, "개인"],
+          ] as const
+        ).map(([v, label]) => (
+          <button
+            key={label}
+            type="button"
+            role="radio"
+            aria-checked={p.personal === v}
+            onClick={() => p.onMode?.(v)}
+            className={`press h-10 rounded-btn px-6 text-sm font-semibold ${p.personal === v ? "bg-brand-700 text-white" : "text-body hover:bg-subtle"}`}
+          >
             {label}
           </button>
         ))}
@@ -1009,14 +1465,33 @@ export function CreateChat(p: Props) {
 
   // 첫 화면 상품 아이콘 한 줄 (P-020 A): 가게 = 포스터 · 전단지 · 웹배너 · 인스타 피드 · 블로그 사진, 개인 = 개인 탭 상품. 준비 중 · 잠금 표시는 상품 목록과 같게
   const rowGoods: RowGood[] = p.personal
-    ? personalGoods.map(({ g, name, spec }) => ({ id: g.id, name, short: PERSONAL_SHORT[g.id], spec, soon: isSoon(g), lock: isSoon(g) ? null : p.sizeLock(g.id) }))
+    ? personalGoods.map(({ g, name, spec }) => ({
+        id: g.id,
+        name,
+        short: PERSONAL_SHORT[g.id],
+        spec,
+        soon: isSoon(g),
+        lock: isSoon(g) ? null : p.sizeLock(g.id),
+      }))
     : STARTER_GOODS.filter((id) => id !== "cards" || p.cardsOpen).flatMap((id) => {
         const g = CHAT_GOODS.find((x) => x.id === id);
-        return g ? [{ id, name: ROW_NAMES[id] ?? g.name, short: ROW_SHORT[id], spec: g.spec, soon: isSoon(g), lock: isSoon(g) ? null : p.sizeLock(id) }] : [];
+        return g
+          ? [
+              {
+                id,
+                name: ROW_NAMES[id] ?? g.name,
+                short: ROW_SHORT[id],
+                spec: g.spec,
+                soon: isSoon(g),
+                lock: isSoon(g) ? null : p.sizeLock(id),
+              },
+            ]
+          : [];
       });
   const pickGoods = (id: string) => {
     // 카드뉴스 · 블로그 = 입력창에 적던 말을 들고 그 대화로
-    const to = id === "cards" && p.cardsOpen ? "cards" : id === "blogphoto" && p.blogOpen ? "blog" : null;
+    const to =
+      id === "cards" && p.cardsOpen ? "cards" : id === "blogphoto" && p.blogOpen ? "blog" : null;
     if (to) {
       passOn(to, draft.trim());
       return router.push(`/create/${to}`);
@@ -1030,16 +1505,25 @@ export function CreateChat(p: Props) {
   // 예시에서 시작하기 (2026-12-02 대표 "그 방향으로 진행해" — 필모라 분석 문서에서 빌려 온 입구 하나, docs/agents/consult-2026-12-02-filmora.md):
   // 첫 화면에 완성 견본을 크게 → 누르면 그 디자인 · 상품 · 업종 · 홍보가 정해지고, 에이전트는 남은 것(알릴 내용 · 가게 이름)만 묻는다
   const sampleGoods = goodsTab(p.size) ?? "a2";
-  const samplePool = p.personal || web
-    ? []
-    : GALLERY.filter((c) => c.goods === sampleGoods && c.look && c.industry && situationById(c.situation) && (!p.brief.industry || c.industry === p.brief.industry)).filter(
-        (c, i, all) => all.findIndex((d) => d.situation === c.situation) === i,
-      );
+  const samplePool =
+    p.personal || web
+      ? []
+      : GALLERY.filter(
+          (c) =>
+            c.goods === sampleGoods &&
+            c.look &&
+            c.industry &&
+            situationById(c.situation) &&
+            (!p.brief.industry || c.industry === p.brief.industry),
+        ).filter((c, i, all) => all.findIndex((d) => d.situation === c.situation) === i);
   // 업종을 고르기 전이면 음식점 · 카페 · 헬스를 번갈아 (운영 확인: 음식점 견본만 줄지어 나왔음)
   const byIndustry = [...OPEN_INDUSTRIES].map((k) => samplePool.filter((c) => c.industry === k));
   const startSamples = p.brief.industry
     ? samplePool.slice(0, 8)
-    : Array.from({ length: 8 }, (_, i) => byIndustry[i % byIndustry.length][Math.floor(i / byIndustry.length)]).filter((c): c is GalleryCard => Boolean(c));
+    : Array.from(
+        { length: 8 },
+        (_, i) => byIndustry[i % byIndustry.length][Math.floor(i / byIndustry.length)],
+      ).filter((c): c is GalleryCard => Boolean(c));
   /** 먼저 제안을 받음: 그 홍보를 부탁한 것과 같은 길 (빠진 것만 묻고 확인 카드로) */
   function takeOffer(o: FirstOffer) {
     const x = situationById(o.situation);
@@ -1048,7 +1532,14 @@ export function CreateChat(p: Props) {
     p.onBrief({ industry: o.industry, situation: x.id });
     p.onPurpose(x.purpose);
     pickGoods("a2");
-    setAuto({ on: true, ok: true, answers: {}, request: `${o.what} 포스터`, line: o.line, facts: o.menu ? { menuName: o.menu } : {} });
+    setAuto({
+      on: true,
+      ok: true,
+      answers: {},
+      request: `${o.what} 포스터`,
+      line: o.line,
+      facts: o.menu ? { menuName: o.menu } : {},
+    });
     skip("content");
     done();
   }
@@ -1065,16 +1556,28 @@ export function CreateChat(p: Props) {
   }
 
   // 첫 화면 예시 문장 카드 (P-020 A, 대표 문서 3): 업종을 알면 그 업종 6개, 모르면 음식점 · 카페 · 헬스 번갈아. 휴대폰은 4개
-  const startRows = p.personal || web ? [] : withChosen(startExamples(p.brief.industry, month), sit);
-  const tileName = (id: string) => INDUSTRY_TILES.find((i) => !i.later && (i.members as readonly string[]).includes(id))?.label ?? "";
+  const startRows =
+    p.personal || web ? [] : withChosen(startExamples(p.brief.industry, month), sit);
+  const tileName = (id: string) =>
+    INDUSTRY_TILES.find((i) => !i.later && (i.members as readonly string[]).includes(id))?.label ??
+    "";
   const startCards = startRows.length > 0 && (
     <ul className="mt-10 grid gap-3 sm:grid-cols-2" aria-label="예시">
       {startRows.map(({ situation: x, text }, i) => {
         const on = p.brief.situation === x.id;
         return (
           <li key={x.id} className={i >= 4 ? "hidden sm:block" : ""}>
-            <button type="button" onClick={() => pickExample(x)} aria-pressed={on} className={`press flex h-full w-full flex-col items-start gap-1 rounded-card border bg-white p-4 text-left transition-shadow duration-200 ease-out hover:shadow-float ${on ? "border-brand-500 ring-2 ring-brand-100" : "border-line-soft"}`}>
-              <span className="text-sm text-muted">{p.brief.industry ? x.label : [tileName(x.industry), x.label].filter(Boolean).join(" · ")}</span>
+            <button
+              type="button"
+              onClick={() => pickExample(x)}
+              aria-pressed={on}
+              className={`press flex h-full w-full flex-col items-start gap-1 rounded-card border bg-white p-4 text-left transition-shadow duration-200 ease-out hover:shadow-float ${on ? "border-brand-500 ring-2 ring-brand-100" : "border-line-soft"}`}
+            >
+              <span className="text-sm text-muted">
+                {p.brief.industry
+                  ? x.label
+                  : [tileName(x.industry), x.label].filter(Boolean).join(" · ")}
+              </span>
               <span className="break-keep text-base text-ink">{text}</span>
             </button>
           </li>
@@ -1085,54 +1588,120 @@ export function CreateChat(p: Props) {
 
   // 확인 차례 칸들 (P-023: 예전 확인 차례와 "이렇게 만들게요" 카드가 같이 씀)
   const menusInputs = (
-        <div className="space-y-2">
-          {p.shop.menus.map((m, i) => (
-            <div key={i} className="flex gap-2">
-              <input className={`${INPUT} min-w-0 flex-1`} value={m.name} onChange={(e) => setMenu(i, { name: e.target.value })} placeholder={`예) ${menuEx.name}`} aria-label={`메뉴 ${i + 1} 이름`} />
-              <input className={`${INPUT} !w-32 shrink-0 sm:!w-40`} value={m.price} onChange={(e) => setMenu(i, { price: e.target.value })} placeholder={menuEx.price} inputMode="numeric" aria-label={`메뉴 ${i + 1} 가격`} />
-              {p.shop.menus.length > 1 && (
-                <button type="button" onClick={() => p.onShop({ menus: p.shop.menus.filter((_, j) => j !== i) })} className="press inline-flex h-12 w-12 shrink-0 items-center justify-center rounded-btn text-ink hover:text-body" aria-label="이 줄 지우기">
-                  <CloseMark size={26} />
-                </button>
-              )}
-            </div>
-          ))}
-          {p.shop.menus.length < 8 && (
-            <button type="button" onClick={() => p.onShop({ menus: [...p.shop.menus, { name: "", price: "" }] })} className="press h-11 rounded-btn px-1 text-sm font-semibold text-body hover:text-ink">
-              + 추가
+    <div className="space-y-2">
+      {p.shop.menus.map((m, i) => (
+        <div key={i} className="flex gap-2">
+          <input
+            className={`${INPUT} min-w-0 flex-1`}
+            value={m.name}
+            onChange={(e) => setMenu(i, { name: e.target.value })}
+            placeholder={`예) ${menuEx.name}`}
+            aria-label={`메뉴 ${i + 1} 이름`}
+          />
+          <input
+            className={`${INPUT} !w-32 shrink-0 sm:!w-40`}
+            value={m.price}
+            onChange={(e) => setMenu(i, { price: e.target.value })}
+            placeholder={menuEx.price}
+            inputMode="numeric"
+            aria-label={`메뉴 ${i + 1} 가격`}
+          />
+          {p.shop.menus.length > 1 && (
+            <button
+              type="button"
+              onClick={() => p.onShop({ menus: p.shop.menus.filter((_, j) => j !== i) })}
+              className="press inline-flex h-12 w-12 shrink-0 items-center justify-center rounded-btn text-ink hover:text-body"
+              aria-label="이 줄 지우기"
+            >
+              <CloseMark size={26} />
             </button>
           )}
         </div>
+      ))}
+      {p.shop.menus.length < 8 && (
+        <button
+          type="button"
+          onClick={() => p.onShop({ menus: [...p.shop.menus, { name: "", price: "" }] })}
+          className="press h-11 rounded-btn px-1 text-sm font-semibold text-body hover:text-ink"
+        >
+          + 추가
+        </button>
+      )}
+    </div>
   );
   const offerInputs = (
-        <div className="grid gap-2 sm:grid-cols-2">
-          <input className={INPUT} value={p.shop.benefit} maxLength={60} onChange={(e) => setOffer("benefit", e.target.value)} placeholder={ex.benefit ? `예) ${ex.benefit}` : "혜택"} aria-label="혜택" />
-          <input className={INPUT} value={p.shop.period} maxLength={40} onChange={(e) => setOffer("period", e.target.value)} placeholder={`예) ${ex.period}`} aria-label="기간" />
-        </div>
+    <div className="grid gap-2 sm:grid-cols-2">
+      <input
+        className={INPUT}
+        value={p.shop.benefit}
+        maxLength={60}
+        onChange={(e) => setOffer("benefit", e.target.value)}
+        placeholder={ex.benefit ? `예) ${ex.benefit}` : "혜택"}
+        aria-label="혜택"
+      />
+      <input
+        className={INPUT}
+        value={p.shop.period}
+        maxLength={40}
+        onChange={(e) => setOffer("period", e.target.value)}
+        placeholder={`예) ${ex.period}`}
+        aria-label="기간"
+      />
+    </div>
   );
   // 전화 · 주소 (P-029 C): 마이페이지 값이 미리 채워져 그림 아래 띠에 들어가므로 카드에 늘 보이게 — 지우면 그림에서 빠짐
   const contactInputs = (
-        <div className="grid gap-2 sm:grid-cols-2">
-          <input className={INPUT} value={p.shop.phone} maxLength={30} onChange={(e) => p.onShop({ phone: e.target.value })} placeholder="예) 02-123-4567" inputMode="tel" aria-label="전화" />
-          <input className={INPUT} value={p.brief.address} maxLength={80} onChange={(e) => p.onBrief({ address: e.target.value })} placeholder="예) 강남구 테헤란로 12, 2층" aria-label="주소" />
-        </div>
+    <div className="grid gap-2 sm:grid-cols-2">
+      <input
+        className={INPUT}
+        value={p.shop.phone}
+        maxLength={30}
+        onChange={(e) => p.onShop({ phone: e.target.value })}
+        placeholder="예) 02-123-4567"
+        inputMode="tel"
+        aria-label="전화"
+      />
+      <input
+        className={INPUT}
+        value={p.brief.address}
+        maxLength={80}
+        onChange={(e) => p.onBrief({ address: e.target.value })}
+        placeholder="예) 강남구 테헤란로 12, 2층"
+        aria-label="주소"
+      />
+    </div>
   );
   const moreBlock = (
-        <div>
-          <button type="button" onClick={() => setMore((v) => !v)} aria-expanded={more} className="press flex h-12 w-full items-center justify-between rounded-btn border border-line bg-white px-4 text-left text-sm font-semibold text-body hover:border-ink">
-            <span>추가 정보 삽입</span>
-            <span className={`ml-3 text-lg leading-none text-muted transition-transform duration-200 ease-out motion-reduce:transition-none ${more ? "rotate-45" : ""}`} aria-hidden>
-              +
-            </span>
-          </button>
-          {more && (
-            <div className="mt-4 space-y-6">
-              <Field title="크게 그릴 것">
-                <input className={INPUT} value={p.brief.model} maxLength={MODEL_MAX} onChange={(e) => p.onBrief({ model: e.target.value })} placeholder={`예) ${ex.model}`} aria-label="크게 그릴 것" />
-              </Field>
-            </div>
-          )}
+    <div>
+      <button
+        type="button"
+        onClick={() => setMore((v) => !v)}
+        aria-expanded={more}
+        className="press flex h-12 w-full items-center justify-between rounded-btn border border-line bg-white px-4 text-left text-sm font-semibold text-body hover:border-ink"
+      >
+        <span>추가 정보 삽입</span>
+        <span
+          className={`ml-3 text-lg leading-none text-muted transition-transform duration-200 ease-out motion-reduce:transition-none ${more ? "rotate-45" : ""}`}
+          aria-hidden
+        >
+          +
+        </span>
+      </button>
+      {more && (
+        <div className="mt-4 space-y-6">
+          <Field title="크게 그릴 것">
+            <input
+              className={INPUT}
+              value={p.brief.model}
+              maxLength={MODEL_MAX}
+              onChange={(e) => p.onBrief({ model: e.target.value })}
+              placeholder={`예) ${ex.model}`}
+              aria-label="크게 그릴 것"
+            />
+          </Field>
         </div>
+      )}
+    </div>
   );
   const toggleRow = (k: string) => setOpenRow((v) => (v === k ? null : k));
   /** 상황 칸: 알릴 내용과 묶인 날짜 · 인원이면 글의 같은 낱말도 (P-029 A 4 — 확인 카드에서 고쳐도) */
@@ -1142,19 +1711,54 @@ export function CreateChat(p: Props) {
     if (k) editBound(k, p.brief.extra[key] ?? "", v);
     p.onBrief({ extra: { ...p.brief.extra, [key]: v } });
   };
-  const cardRows: { key: string; label: string; value: string; onClick: () => void; open?: boolean; body?: ReactNode }[] = [
+  const cardRows: {
+    key: string;
+    label: string;
+    value: string;
+    onClick: () => void;
+    open?: boolean;
+    body?: ReactNode;
+  }[] = [
     { key: "goods", label: "만들 것", value: goodName, onClick: () => setSheet("goods") },
     ...(web
       ? [
-          { key: "place", label: "올릴 곳", value: answerOf({ id: "place" }), onClick: () => setEditing("place") },
-          { key: "item", label: "파는 상품", value: answerOf({ id: "item" }), onClick: () => setEditing("item") },
-          { key: "event", label: "이벤트", value: webEventById(p.brief.situation)?.label ?? (skipped.has("event") ? "기타 이벤트" : ""), onClick: () => setEditing("event") },
+          {
+            key: "place",
+            label: "올릴 곳",
+            value: answerOf({ id: "place" }),
+            onClick: () => setEditing("place"),
+          },
+          {
+            key: "item",
+            label: "파는 상품",
+            value: answerOf({ id: "item" }),
+            onClick: () => setEditing("item"),
+          },
+          {
+            key: "event",
+            label: "이벤트",
+            value:
+              webEventById(p.brief.situation)?.label ?? (skipped.has("event") ? "기타 이벤트" : ""),
+            onClick: () => setEditing("event"),
+          },
         ]
       : p.personal
         ? []
-        : [{ key: "situation", label: "홍보", value: sit?.label ?? (skipped.has("situation") ? otherLabel : ""), onClick: () => setEditing("situation") }]),
+        : [
+            {
+              key: "situation",
+              label: "홍보",
+              value: sit?.label ?? (skipped.has("situation") ? otherLabel : ""),
+              onClick: () => setEditing("situation"),
+            },
+          ]),
     // 포스터에는 문장을 넣지 않는다 (P-026): 사장님이 문장으로 적어도 카드에는 들어갈 이름꼴로 (그림 쪽도 같은 toPosterLine)
-    { key: "content", label: "포스터 문구", value: toPosterLine(p.brief.content), onClick: () => setEditing("content") },
+    {
+      key: "content",
+      label: "포스터 문구",
+      value: toPosterLine(p.brief.content),
+      onClick: () => setEditing("content"),
+    },
     ...form.extras
       .filter((x) => x.required || (p.brief.extra[x.key] ?? "").trim())
       .map((x) => ({
@@ -1164,21 +1768,78 @@ export function CreateChat(p: Props) {
         onClick: () => (x.required ? setEditing(`extra:${x.key}`) : toggleRow(`x:${x.key}`)),
         open: openRow === `x:${x.key}`,
         body: x.lines ? (
-          <textarea className="block w-full rounded-btn border border-line bg-white px-4 py-3 text-base outline-none placeholder:text-faint focus:border-2 focus:border-ink" rows={x.lines} maxLength={200} value={p.brief.extra[x.key] ?? ""} onChange={(e) => setExtra(x.key, e.target.value)} placeholder={x.placeholder} aria-label={x.label} />
+          <textarea
+            className="block w-full rounded-btn border border-line bg-white px-4 py-3 text-base outline-none placeholder:text-faint focus:border-2 focus:border-ink"
+            rows={x.lines}
+            maxLength={200}
+            value={p.brief.extra[x.key] ?? ""}
+            onChange={(e) => setExtra(x.key, e.target.value)}
+            placeholder={x.placeholder}
+            aria-label={x.label}
+          />
         ) : (
-          <input className={INPUT} maxLength={200} value={p.brief.extra[x.key] ?? ""} onChange={(e) => setExtra(x.key, e.target.value)} placeholder={x.placeholder} aria-label={x.label} />
+          <input
+            className={INPUT}
+            maxLength={200}
+            value={p.brief.extra[x.key] ?? ""}
+            onChange={(e) => setExtra(x.key, e.target.value)}
+            placeholder={x.placeholder}
+            aria-label={x.label}
+          />
         ),
       })),
     ...(form.menus
-      ? [{ key: "menus", label: web ? "상품·가격" : form.menus, value: p.shop.menus.filter((m) => m.name.trim() || m.price.trim()).map((m) => [m.name.trim(), m.price.trim() ? priceText(m.price) : ""].filter(Boolean).join(" · ")).join("\n"), onClick: () => toggleRow("menus"), open: openRow === "menus", body: menusInputs }]
+      ? [
+          {
+            key: "menus",
+            label: web ? "상품·가격" : form.menus,
+            value: p.shop.menus
+              .filter((m) => m.name.trim() || m.price.trim())
+              .map((m) =>
+                [m.name.trim(), m.price.trim() ? priceText(m.price) : ""]
+                  .filter(Boolean)
+                  .join(" · "),
+              )
+              .join("\n"),
+            onClick: () => toggleRow("menus"),
+            open: openRow === "menus",
+            body: menusInputs,
+          },
+        ]
       : []),
     ...(web
-      ? (["benefit", "period", "cond"] as const).map((id) => ({ key: id, label: WEB_LABEL[id], value: webValue(id), onClick: () => setEditing(id) }))
+      ? (["benefit", "period", "cond"] as const).map((id) => ({
+          key: id,
+          label: WEB_LABEL[id],
+          value: webValue(id),
+          onClick: () => setEditing(id),
+        }))
       : form.offer
-        ? [{ key: "offer", label: "혜택과 기간", value: [p.shop.benefit, p.shop.period].filter((v) => v.trim()).join(" · "), onClick: () => toggleRow("offer"), open: openRow === "offer", body: offerInputs }]
+        ? [
+            {
+              key: "offer",
+              label: "혜택과 기간",
+              value: [p.shop.benefit, p.shop.period].filter((v) => v.trim()).join(" · "),
+              onClick: () => toggleRow("offer"),
+              open: openRow === "offer",
+              body: offerInputs,
+            },
+          ]
         : []),
-    { key: "name", label: p.personal ? "이름·활동명" : "가게 이름", value: p.shop.name, onClick: () => setEditing("name") },
-    { key: "contact", label: "전화·주소", value: contactRow(contactOf(p.shop, p.brief)), onClick: () => toggleRow("contact"), open: openRow === "contact", body: contactInputs },
+    {
+      key: "name",
+      label: p.personal ? "이름·활동명" : "가게 이름",
+      value: p.shop.name,
+      onClick: () => setEditing("name"),
+    },
+    {
+      key: "contact",
+      label: "전화·주소",
+      value: contactRow(contactOf(p.shop, p.brief)),
+      onClick: () => toggleRow("contact"),
+      open: openRow === "contact",
+      body: contactInputs,
+    },
     ...(full
       ? [
           {
@@ -1187,22 +1848,66 @@ export function CreateChat(p: Props) {
             value: p.brief.wish,
             onClick: () => toggleRow("wish"),
             open: openRow === "wish",
-            body: <textarea className="block w-full rounded-btn border border-line bg-white px-4 py-3 text-base outline-none placeholder:text-faint focus:border-2 focus:border-ink" rows={2} maxLength={WISH_MAX} value={p.brief.wish} onChange={(e) => p.onBrief({ wish: e.target.value })} placeholder="예) 검은 배경에 금색 글씨, 고급스럽게" aria-label="디자인 요청" />,
+            body: (
+              <textarea
+                className="block w-full rounded-btn border border-line bg-white px-4 py-3 text-base outline-none placeholder:text-faint focus:border-2 focus:border-ink"
+                rows={2}
+                maxLength={WISH_MAX}
+                value={p.brief.wish}
+                onChange={(e) => p.onBrief({ wish: e.target.value })}
+                placeholder="예) 검은 배경에 금색 글씨, 고급스럽게"
+                aria-label="디자인 요청"
+              />
+            ),
           },
         ]
       : []),
-    ...(full ? [{ key: "design", label: "디자인", value: pickedLooks.length ? pickedLooks.map((l) => LOOK_INFO[l].name).join(" · ") : "추천 디자인", onClick: openDesign }] : []),
-    ...(full && tastes.length ? [{ key: "taste", label: "디자인 취향", value: tastes.map((t) => t.label).join(" · "), onClick: () => toggleRow("taste"), open: openRow === "taste", body: <TasteList taste={taste} onTaste={p.onTaste} /> }] : []),
+    ...(full
+      ? [
+          {
+            key: "design",
+            label: "디자인",
+            value: pickedLooks.length
+              ? pickedLooks.map((l) => LOOK_INFO[l].name).join(" · ")
+              : "추천 디자인",
+            onClick: openDesign,
+          },
+        ]
+      : []),
+    ...(full && tastes.length
+      ? [
+          {
+            key: "taste",
+            label: "디자인 취향",
+            value: tastes.map((t) => t.label).join(" · "),
+            onClick: () => toggleRow("taste"),
+            open: openRow === "taste",
+            body: <TasteList taste={taste} onTaste={p.onTaste} />,
+          },
+        ]
+      : []),
   ];
   const makeCard = (
     <div className="mt-6 space-y-6">
-      <ul className="divide-y divide-line-soft rounded-card border border-line-soft bg-white" aria-label="만들 내용">
+      <ul
+        className="divide-y divide-line-soft rounded-card border border-line-soft bg-white"
+        aria-label="만들 내용"
+      >
         {cardRows.map((r) => (
           <li key={r.key}>
-            <button type="button" onClick={r.onClick} aria-expanded={r.body ? Boolean(r.open) : undefined} className="press flex w-full items-start justify-between gap-3 rounded-card px-4 py-3 text-left hover:bg-subtle">
+            <button
+              type="button"
+              onClick={r.onClick}
+              aria-expanded={r.body ? Boolean(r.open) : undefined}
+              className="press flex w-full items-start justify-between gap-3 rounded-card px-4 py-3 text-left hover:bg-subtle"
+            >
               <span className="min-w-0">
                 <span className="block text-sm text-muted">{r.label}</span>
-                <span className={`block whitespace-pre-line break-keep text-base ${r.value ? "text-ink" : "text-muted"}`}>{r.value || "+ 추가"}</span>
+                <span
+                  className={`block whitespace-pre-line break-keep text-base ${r.value ? "text-ink" : "text-muted"}`}
+                >
+                  {r.value || "+ 추가"}
+                </span>
               </span>
               <Icon name="edit" className="mt-1 h-4 w-4 shrink-0 text-muted" />
             </button>
@@ -1218,14 +1923,22 @@ export function CreateChat(p: Props) {
   const composer = (
     <>
       {full && !start && (
-        <button type="button" onClick={openDesign} className="press mb-2 inline-flex h-10 items-center gap-2 rounded-btn px-2 text-sm font-semibold text-body hover:bg-subtle hover:text-ink xl:hidden">
+        <button
+          type="button"
+          onClick={openDesign}
+          className="press mb-2 inline-flex h-10 items-center gap-2 rounded-btn px-2 text-sm font-semibold text-body hover:bg-subtle hover:text-ink xl:hidden"
+        >
           <Icon name="layout" className="h-4 w-4" />
           <span className="tabular-nums">{`디자인 예시 보기 · ${choices.length}`}</span>
         </button>
       )}
       {p.missing.length > 0 && (
         <p className="mb-2 text-sm text-danger" role="alert">
-          {withJosa(p.missing.map((m) => (m === "가게 이름" && p.personal ? "이름·활동명" : m)).join(" · "), "을/를")} 채워 주세요
+          {withJosa(
+            p.missing.map((m) => (m === "가게 이름" && p.personal ? "이름·활동명" : m)).join(" · "),
+            "을/를",
+          )}{" "}
+          채워 주세요
         </p>
       )}
       {banned.length > 0 && (
@@ -1234,14 +1947,25 @@ export function CreateChat(p: Props) {
         </p>
       )}
       {leftOut.length > 0 && <p className="mb-2 text-sm text-muted">{medicalAdLeftOut(leftOut)}</p>}
-      <div className={`border bg-white ${start ? "rounded-panel shadow-float" : "rounded-card"} ${nudgeOn && cur.id === "content" ? "border-danger" : "border-line focus-within:border-ink focus-within:ring-1 focus-within:ring-ink"}`}>
+      <div
+        className={`border bg-white ${start ? "rounded-panel shadow-float" : "rounded-card"} ${nudgeOn && cur.id === "content" ? "border-danger" : "border-line focus-within:border-ink focus-within:ring-1 focus-within:ring-ink"}`}
+      >
         {p.photos.length > 0 && (
           <ul className="flex flex-wrap gap-2 px-3 pt-3" aria-label="넣은 사진">
             {p.photos.map((src, i) => (
               <li key={src.slice(-40) + i} className="relative">
                 {/* eslint-disable-next-line @next/next/no-img-element -- 브라우저 안 사진 미리보기 */}
-                <img src={src} alt={`넣은 사진 ${i + 1}`} className="h-12 w-12 rounded-btn object-cover" />
-                <button type="button" onClick={() => removePhoto(i)} aria-label="이 사진 빼기" className="absolute -right-2.5 -top-2.5 inline-flex h-7 w-7 items-center justify-center rounded-full text-ink">
+                <img
+                  src={src}
+                  alt={`넣은 사진 ${i + 1}`}
+                  className="h-12 w-12 rounded-btn object-cover"
+                />
+                <button
+                  type="button"
+                  onClick={() => removePhoto(i)}
+                  aria-label="이 사진 빼기"
+                  className="absolute -right-2.5 -top-2.5 inline-flex h-7 w-7 items-center justify-center rounded-full text-ink"
+                >
                   <CloseMark size={24} className="ring-2 ring-white rounded-full" />
                 </button>
               </li>
@@ -1252,7 +1976,12 @@ export function CreateChat(p: Props) {
         {leftWords.length > 0 && (
           <div className="flex flex-wrap gap-2 px-3 pt-3" role="group" aria-label="변경할 부분">
             {leftWords.map((w) => (
-              <button key={w} type="button" onClick={() => areaRef.current && selectIn(areaRef.current, w)} className={`press inline-flex h-9 items-center rounded-full border border-dashed bg-white px-3 text-sm font-semibold text-ink hover:border-ink ${nudgeOn ? "border-danger" : "border-line"}`}>
+              <button
+                key={w}
+                type="button"
+                onClick={() => areaRef.current && selectIn(areaRef.current, w)}
+                className={`press inline-flex h-9 items-center rounded-full border border-dashed bg-white px-3 text-sm font-semibold text-ink hover:border-ink ${nudgeOn ? "border-danger" : "border-line"}`}
+              >
                 {w}
               </button>
             ))}
@@ -1269,33 +1998,96 @@ export function CreateChat(p: Props) {
                 setNudgeOn(false);
               }}
               onKeyDown={onKey}
-              rows={start ? 3 : !autoAsk && (cur.id === "content" || ("extra" in cur && cur.extra.lines)) ? 2 : 1}
-              maxLength={together ? 400 : cur.id === "name" ? 40 : cur.id === "price" ? 12 : "extra" in cur ? 200 : webText ? WEB_MAX[cur.id as keyof typeof WEB_MAX] : 800}
+              rows={
+                start
+                  ? 3
+                  : !autoAsk && (cur.id === "content" || ("extra" in cur && cur.extra.lines))
+                    ? 2
+                    : 1
+              }
+              maxLength={
+                together
+                  ? 400
+                  : cur.id === "name"
+                    ? 40
+                    : cur.id === "price"
+                      ? 12
+                      : "extra" in cur
+                        ? 200
+                        : webText
+                          ? WEB_MAX[cur.id as keyof typeof WEB_MAX]
+                          : 800
+              }
               inputMode={cur.id === "price" && !autoAsk && !together ? "numeric" : undefined}
-              placeholder={chipText && !together && cur.id !== "situation" ? "직접 입력" : placeholder}
-              aria-label={chipText ? "메시지" : together ? together.ask : autoAsk ? autoAsk.ask : "extra" in cur ? cur.extra.label : cur.id === "price" ? "원래 가격" : cur.id === "name" ? (p.personal ? "이름·활동명" : "가게 이름") : webText ? WEB_LABEL[cur.id as keyof typeof WEB_LABEL] : "홍보 내용"}
+              placeholder={
+                chipText && !together && cur.id !== "situation" ? "직접 입력" : placeholder
+              }
+              aria-label={
+                chipText
+                  ? "메시지"
+                  : together
+                    ? together.ask
+                    : autoAsk
+                      ? autoAsk.ask
+                      : "extra" in cur
+                        ? cur.extra.label
+                        : cur.id === "price"
+                          ? "원래 가격"
+                          : cur.id === "name"
+                            ? p.personal
+                              ? "이름·활동명"
+                              : "가게 이름"
+                            : webText
+                              ? WEB_LABEL[cur.id as keyof typeof WEB_LABEL]
+                              : "홍보 내용"
+              }
               aria-invalid={nudgeOn && cur.id === "content"}
               // 포커스는 입력창 테두리(ink)가 보여 준다 — 전역 :focus-visible 주황 외곽선이 겹치지 않게
               style={{ outline: "none" }}
               className={`block max-h-40 min-w-0 flex-1 resize-none bg-transparent text-base leading-relaxed text-ink outline-none [field-sizing:content] placeholder:text-faint ${start ? "min-h-24 py-4 pl-5" : "py-3 pl-4"}`}
             />
             {/* 만들기 차례는 주황 "만들기"가 주 버튼이라 보내기는 검정 (주황은 한 화면에 하나, DESIGN.md) */}
-            <button type="button" onClick={send} disabled={!canSend} aria-label="보내기" className={`press mb-1.5 inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-white disabled:cursor-not-allowed disabled:bg-line ${confirm ? "bg-ink hover:bg-body" : "bg-brand-700 hover:bg-brand-800 active:bg-brand-900"}`}>
-              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+            <button
+              type="button"
+              onClick={send}
+              disabled={!canSend}
+              aria-label="보내기"
+              className={`press mb-1.5 inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-white disabled:cursor-not-allowed disabled:bg-line ${confirm ? "bg-ink hover:bg-body" : "bg-brand-700 hover:bg-brand-800 active:bg-brand-900"}`}
+            >
+              <svg
+                width="18"
+                height="18"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="2.4"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                aria-hidden
+              >
                 <path d="M12 19V5M5 12l7-7 7 7" />
               </svg>
             </button>
           </div>
         )}
         <div className="flex items-center gap-2 p-2">
-          <button type="button" onClick={() => setSheet("plus")} aria-label="사진 추가" className="press inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-line bg-white text-ink hover:border-ink">
+          <button
+            type="button"
+            onClick={() => setSheet("plus")}
+            aria-label="사진 추가"
+            className="press inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-line bg-white text-ink hover:border-ink"
+          >
             <Icon name="plus" className="h-5 w-5" />
           </button>
           <div className="flex min-w-0 flex-1 gap-2">
             <ChipButton onClick={() => setSheet("goods")} label={`상품 ${goodName}`} on>
               {goodName}
             </ChipButton>
-            <ChipButton onClick={openDesign} label={designLabel} on={full && pickedLooks.length > 0}>
+            <ChipButton
+              onClick={openDesign}
+              label={designLabel}
+              on={full && pickedLooks.length > 0}
+            >
               {designLabel}
             </ChipButton>
           </div>
@@ -1304,7 +2096,9 @@ export function CreateChat(p: Props) {
         {/* 글 읽는 중 · 오타 확인 · "이렇게 넣을까요?" · 빈칸 묻는 동안에는 만들기를 숨김 (주황 버튼은 한 차례에 하나) */}
         {confirm && !overlay && (
           <div className="flex items-center justify-between gap-3 border-t border-line-soft px-3 py-3">
-            <p className="min-w-0 truncate text-sm text-muted">{[goodName, p.useLabel].filter(Boolean).join(" · ")}</p>
+            <p className="min-w-0 truncate text-sm text-muted">
+              {[goodName, p.useLabel].filter(Boolean).join(" · ")}
+            </p>
             <button
               type="button"
               onClick={make}
@@ -1313,7 +2107,12 @@ export function CreateChat(p: Props) {
               aria-label={p.busy ? "진행 상황 확인" : undefined}
               className="press inline-flex h-12 shrink-0 items-center justify-center gap-2 rounded-btn bg-brand-700 px-8 text-base font-semibold text-white hover:bg-brand-800 active:bg-brand-900 disabled:cursor-not-allowed disabled:bg-brand-300"
             >
-              {p.busy && <span className="inline-block h-4 w-4 animate-spin rounded-full border-2 border-white/40 border-t-white" aria-hidden />}
+              {p.busy && (
+                <span
+                  className="inline-block h-4 w-4 animate-spin rounded-full border-2 border-white/40 border-t-white"
+                  aria-hidden
+                />
+              )}
               {p.busy ? "제작 중" : "만들기"}
             </button>
           </div>
@@ -1322,14 +2121,22 @@ export function CreateChat(p: Props) {
     </>
   );
 
-  const known = turns.filter((t) => t.id !== cur.id && turnFilled(t, state) && knownTurn(t) && answerOf(t));
+  const known = turns.filter(
+    (t) => t.id !== cur.id && turnFilled(t, state) && knownTurn(t) && answerOf(t),
+  );
   const jointView = joint && (
     <li key="joint" className="space-y-3">
       <p className="text-sm text-muted">{joint.ask}</p>
       <div className="flex justify-end">
-        <p className="max-w-[85%] whitespace-pre-line break-keep rounded-card border border-brand-100 bg-brand-50 px-4 py-3 text-base text-ink">{joint.owner}</p>
+        <p className="max-w-[85%] whitespace-pre-line break-keep rounded-card border border-brand-100 bg-brand-50 px-4 py-3 text-base text-ink">
+          {joint.owner}
+        </p>
       </div>
-      {joint.reply && <p className="max-w-[85%] whitespace-pre-line break-keep text-base leading-relaxed text-ink">{joint.reply}</p>}
+      {joint.reply && (
+        <p className="max-w-[85%] whitespace-pre-line break-keep text-base leading-relaxed text-ink">
+          {joint.reply}
+        </p>
+      )}
     </li>
   );
 
@@ -1345,10 +2152,18 @@ export function CreateChat(p: Props) {
               <div className="mb-8 rounded-card border border-line-soft bg-white p-4" role="status">
                 <p className="break-keep text-base font-semibold text-ink">{offer.ask}</p>
                 <div className="mt-3 flex gap-2">
-                  <button type="button" onClick={() => takeOffer(offer)} className="press h-11 flex-1 rounded-btn bg-ink px-4 text-base font-semibold text-white sm:flex-none">
+                  <button
+                    type="button"
+                    onClick={() => takeOffer(offer)}
+                    className="press h-11 flex-1 rounded-btn bg-ink px-4 text-base font-semibold text-white sm:flex-none"
+                  >
                     포스터 만들기
                   </button>
-                  <button type="button" onClick={closeOffer} className="press h-11 rounded-btn px-4 text-base font-semibold text-body hover:text-ink">
+                  <button
+                    type="button"
+                    onClick={closeOffer}
+                    className="press h-11 rounded-btn px-4 text-base font-semibold text-body hover:text-ink"
+                  >
                     아니요
                   </button>
                 </div>
@@ -1360,7 +2175,17 @@ export function CreateChat(p: Props) {
             </h2>
             <div className="mt-6 sm:mt-8">{composer}</div>
             <div className="mt-8">
-              <GoodsRow goods={rowGoods} chosen={p.size} industry={p.brief.industry} personal={p.personal} onPick={pickGoods} onPreview={(id) => { setPreview(id); setSheet("preview"); }} />
+              <GoodsRow
+                goods={rowGoods}
+                chosen={p.size}
+                industry={p.brief.industry}
+                personal={p.personal}
+                onPick={pickGoods}
+                onPreview={(id) => {
+                  setPreview(id);
+                  setSheet("preview");
+                }}
+              />
             </div>
             {startSamples.length > 0 && (
               <section className="mt-10" aria-label="예시에서 시작하기">
@@ -1369,17 +2194,35 @@ export function CreateChat(p: Props) {
                   {startSamples.map((c) => {
                     const on = p.brief.situation === c.situation && p.brief.looks.includes(c.look!);
                     return (
-                    <li key={c.src} className="w-[44%] shrink-0 snap-start sm:w-[30%] lg:w-[23%]">
-                      {/* 첫 화면 쇼케이스와 같은 칸: 결과물 무대 위 포스터 + 왼쪽 위 업종 꼬리표, 아래 홍보 이름 */}
-                      <button type="button" onClick={() => startFrom(c)} aria-pressed={on} className="press block w-full text-left">
-                        <span className={`relative block rounded-panel bg-subtle px-[11%] pb-4 pt-9 ${on ? "ring-2 ring-brand-500" : ""}`}>
-                          {c.industry && <span className="absolute left-2.5 top-2.5 rounded-btn bg-white px-2 py-0.5 text-xs font-semibold text-ink">{tileName(c.industry).split("·")[0]}</span>}
-                          {/* eslint-disable-next-line @next/next/no-img-element */}
-                          <img src={c.src} alt="" loading="lazy" className="h-auto w-full rounded-print bg-white shadow-object" />
-                        </span>
-                        <span className="mt-2 block truncate text-sm font-semibold text-ink">{situationById(c.situation)?.label ?? tileName(c.industry ?? "")}</span>
-                      </button>
-                    </li>
+                      <li key={c.src} className="w-[44%] shrink-0 snap-start sm:w-[30%] lg:w-[23%]">
+                        {/* 첫 화면 쇼케이스와 같은 칸: 결과물 무대 위 포스터 + 왼쪽 위 업종 꼬리표, 아래 홍보 이름 */}
+                        <button
+                          type="button"
+                          onClick={() => startFrom(c)}
+                          aria-pressed={on}
+                          className="press block w-full text-left"
+                        >
+                          <span
+                            className={`relative block rounded-panel bg-subtle px-[11%] pb-4 pt-9 ${on ? "ring-2 ring-brand-500" : ""}`}
+                          >
+                            {c.industry && (
+                              <span className="absolute left-2.5 top-2.5 rounded-btn bg-white px-2 py-0.5 text-xs font-semibold text-ink">
+                                {tileName(c.industry).split("·")[0]}
+                              </span>
+                            )}
+                            {/* eslint-disable-next-line @next/next/no-img-element */}
+                            <img
+                              src={c.src}
+                              alt=""
+                              loading="lazy"
+                              className="h-auto w-full rounded-print bg-white shadow-object"
+                            />
+                          </span>
+                          <span className="mt-2 block truncate text-sm font-semibold text-ink">
+                            {situationById(c.situation)?.label ?? tileName(c.industry ?? "")}
+                          </span>
+                        </button>
+                      </li>
                     );
                   })}
                 </ul>
@@ -1389,10 +2232,13 @@ export function CreateChat(p: Props) {
             {(optional || (p.understand && !p.personal && !web)) && (
               <div className="mt-6 flex flex-wrap justify-center gap-2">
                 {optional && (
-                  <Chip on={false} onClick={() => {
+                  <Chip
+                    on={false}
+                    onClick={() => {
                       skip("content");
                       done();
-                    }}>
+                    }}
+                  >
                     해당 없음
                   </Chip>
                 )}
@@ -1420,23 +2266,27 @@ export function CreateChat(p: Props) {
                   if (!a || knownTurn(t)) return asked;
                   return (
                     <Fragment key={t.id}>
-                    {asked}
-                    <li>
-                      {t.id !== "content" && <p className="text-sm text-muted">{askOf(t, state)}</p>}
-                      {talkView(t.id, true)}
-                      <div className="mt-2 flex justify-end">
-                        <button
-                          type="button"
-                          onClick={() => setEditing(t.id)}
-                          aria-label={`${a} 바꾸기`}
-                          className="press flex max-w-[85%] items-start gap-2 rounded-card border border-brand-100 bg-brand-50 px-4 py-3 text-left hover:border-brand-500"
-                        >
-                          <span className="min-w-0 whitespace-pre-line break-keep text-base text-ink">{a}</span>
-                          <Icon name="edit" className="mt-0.5 h-4 w-4 shrink-0 text-muted" />
-                        </button>
-                      </div>
-                      {talkView(t.id, false)}
-                    </li>
+                      {asked}
+                      <li>
+                        {t.id !== "content" && (
+                          <p className="text-sm text-muted">{askOf(t, state)}</p>
+                        )}
+                        {talkView(t.id, true)}
+                        <div className="mt-2 flex justify-end">
+                          <button
+                            type="button"
+                            onClick={() => setEditing(t.id)}
+                            aria-label={`${a} 바꾸기`}
+                            className="press flex max-w-[85%] items-start gap-2 rounded-card border border-brand-100 bg-brand-50 px-4 py-3 text-left hover:border-brand-500"
+                          >
+                            <span className="min-w-0 whitespace-pre-line break-keep text-base text-ink">
+                              {a}
+                            </span>
+                            <Icon name="edit" className="mt-0.5 h-4 w-4 shrink-0 text-muted" />
+                          </button>
+                        </div>
+                        {talkView(t.id, false)}
+                      </li>
                     </Fragment>
                   );
                 })}
@@ -1445,9 +2295,21 @@ export function CreateChat(p: Props) {
                 {!reading && !confirm && known.length > 0 && (
                   <li className="flex flex-wrap gap-2" aria-label="아는 정보">
                     {known.map((t) => (
-                      <button key={t.id} type="button" onClick={() => setEditing(t.id)} aria-label={`${answerOf(t)} 바꾸기`} className="press inline-flex max-w-full items-center gap-2 rounded-btn border border-line-soft bg-white px-3 py-2 text-left text-sm hover:border-ink">
-                        <span className="shrink-0 text-muted">{"extra" in t ? t.extra.label.replace(/\s*\(.*\)$/, "") : KNOWN_LABEL[t.id]}</span>
-                        <span className="min-w-0 break-keep font-semibold text-ink">{answerOf(t)}</span>
+                      <button
+                        key={t.id}
+                        type="button"
+                        onClick={() => setEditing(t.id)}
+                        aria-label={`${answerOf(t)} 바꾸기`}
+                        className="press inline-flex max-w-full items-center gap-2 rounded-btn border border-line-soft bg-white px-3 py-2 text-left text-sm hover:border-ink"
+                      >
+                        <span className="shrink-0 text-muted">
+                          {"extra" in t
+                            ? t.extra.label.replace(/\s*\(.*\)$/, "")
+                            : KNOWN_LABEL[t.id]}
+                        </span>
+                        <span className="min-w-0 break-keep font-semibold text-ink">
+                          {answerOf(t)}
+                        </span>
                         <Icon name="edit" className="h-4 w-4 shrink-0 text-muted" />
                       </button>
                     ))}
@@ -1457,7 +2319,11 @@ export function CreateChat(p: Props) {
                 {!reading && goodsSwap && p.size === goodsSwap.to && (
                   <li className="flex flex-wrap items-center gap-2">
                     <p className="text-sm text-muted">
-                      <span className="line-through">{goodLabel(goodsSwap.from, p.personal)}</span> → <span className="font-semibold text-ink">{goodLabel(goodsSwap.to, p.personal)}</span>
+                      <span className="line-through">{goodLabel(goodsSwap.from, p.personal)}</span>{" "}
+                      →{" "}
+                      <span className="font-semibold text-ink">
+                        {goodLabel(goodsSwap.to, p.personal)}
+                      </span>
                     </p>
                     <Chip on={false} onClick={() => pickGoods(goodsSwap.from)}>
                       {`${goodLabel(goodsSwap.from, p.personal)}로 두기`}
@@ -1470,15 +2336,22 @@ export function CreateChat(p: Props) {
             {/* 지금 차례: 큰 질문 하나 + 고를 것 */}
             {reading ? (
               <div className="pt-10">
-              {pending && (
-                <div className="mb-5 flex justify-end">
-                  <p className="max-w-[85%] whitespace-pre-line break-keep rounded-card border border-line-soft bg-subtle px-4 py-3 text-base text-ink">{pending}</p>
-                </div>
-              )}
-              <p className="flex items-center gap-2 text-sm text-muted" role="status">
-                <span className="inline-block h-4 w-4 animate-spin rounded-full border-2 border-brand-100 border-t-brand-500" aria-hidden />
-                {joint || talk.length ? "확인하고 있어요" : "가게 정보와 요청 내용을 확인하고 있어요"}
-              </p>
+                {pending && (
+                  <div className="mb-5 flex justify-end">
+                    <p className="max-w-[85%] whitespace-pre-line break-keep rounded-card border border-line-soft bg-subtle px-4 py-3 text-base text-ink">
+                      {pending}
+                    </p>
+                  </div>
+                )}
+                <p className="flex items-center gap-2 text-sm text-muted" role="status">
+                  <span
+                    className="inline-block h-4 w-4 animate-spin rounded-full border-2 border-brand-100 border-t-brand-500"
+                    aria-hidden
+                  />
+                  {joint || talk.length
+                    ? "확인하고 있어요"
+                    : "가게 정보와 요청 내용을 확인하고 있어요"}
+                </p>
               </div>
             ) : fixes.length > 0 ? (
               // 오타 확인 (P-023): 말없이 고치지 않고 묻는다
@@ -1486,7 +2359,8 @@ export function CreateChat(p: Props) {
                 <h2 className="font-display text-xl font-bold leading-snug text-ink xl:text-2xl">{`혹시 '${fixes[0].to}'인가요?`}</h2>
                 {/* 어느 낱말인지 (설명 문장 없이 바뀌는 모양만) */}
                 <p className="mt-2 text-base text-muted">
-                  <span className="line-through">{fixes[0].from}</span> → <span className="font-semibold text-ink">{fixes[0].to}</span>
+                  <span className="line-through">{fixes[0].from}</span> →{" "}
+                  <span className="font-semibold text-ink">{fixes[0].to}</span>
                 </p>
                 <div className="mt-6 flex flex-wrap gap-2">
                   <Chip on={false} onClick={() => resolveFix(true)}>
@@ -1499,8 +2373,15 @@ export function CreateChat(p: Props) {
               </section>
             ) : autoPropose && plan ? (
               // "이렇게 넣을까요?" (P-023 알아서 정해 주세요): 표의 틀 — 빈칸은 손님에게 물을 사실
-              <section ref={curRef} key="auto-propose" className="scroll-mt-20 pt-10" aria-live="polite">
-                <h2 className="font-display text-xl font-bold leading-snug text-ink xl:text-2xl">이 문구로 제작을 원하시나요?</h2>
+              <section
+                ref={curRef}
+                key="auto-propose"
+                className="scroll-mt-20 pt-10"
+                aria-live="polite"
+              >
+                <h2 className="font-display text-xl font-bold leading-snug text-ink xl:text-2xl">
+                  이 문구로 제작을 원하시나요?
+                </h2>
                 {/* 줄마다: 큰 글(표의 틀) · 메뉴(메뉴 칸이 있는 홍보) · 혜택(있으면). 빈칸 = 물어볼 사실 */}
                 <dl className="mt-6 divide-y divide-line-soft rounded-card border border-line-soft bg-white">
                   <div className="px-4 py-3">
@@ -1512,16 +2393,26 @@ export function CreateChat(p: Props) {
                           if (typeof part === "string") return <span key={i}>{part.trim()}</span>;
                           const a = plan.asks[n++];
                           const v = a && autoAnswers[a.id];
-                          return v ? <span key={i}>{normalizeAnswer(a.kind, a.placeholder, v)}</span> : <Blank key={i}>{part.blank}</Blank>;
+                          return v ? (
+                            <span key={i}>{normalizeAnswer(a.kind, a.placeholder, v)}</span>
+                          ) : (
+                            <Blank key={i}>{part.blank}</Blank>
+                          );
                         });
                       })()}
                     </dd>
                   </div>
                   {plan.menuPrice && (
                     <div className="px-4 py-3">
-                      <dt className="text-sm text-muted">{formFor(sit, p.brief.industry).menus ?? "메뉴"}</dt>
+                      <dt className="text-sm text-muted">
+                        {formFor(sit, p.brief.industry).menus ?? "메뉴"}
+                      </dt>
                       <dd className="mt-1 flex flex-wrap items-center gap-2">
-                        <Blank>{plan.parts.find((x): x is { blank: string; ask: string } => typeof x !== "string")?.blank ?? "메뉴 이름"}</Blank>
+                        <Blank>
+                          {plan.parts.find(
+                            (x): x is { blank: string; ask: string } => typeof x !== "string",
+                          )?.blank ?? "메뉴 이름"}
+                        </Blank>
                         <Blank>가격</Blank>
                       </dd>
                     </div>
@@ -1536,30 +2427,54 @@ export function CreateChat(p: Props) {
                   )}
                 </dl>
                 <div className="mt-6 flex flex-wrap gap-2">
-                  <Chip on={false} onClick={() => (plan.asks.every((a) => a.optional || a.id in autoAnswers) ? finishAuto(autoAnswers) : setAuto({ ...auto, ok: true }))}>
+                  <Chip
+                    on={false}
+                    onClick={() =>
+                      plan.asks.every((a) => a.optional || a.id in autoAnswers)
+                        ? finishAuto(autoAnswers)
+                        : setAuto({ ...auto, ok: true })
+                    }
+                  >
                     좋아요
                   </Chip>
-                  <Chip on={false} onClick={() => {
+                  <Chip
+                    on={false}
+                    onClick={() => {
                       // 손님 글을 지우거나 예시로 바꾸지 않고 그대로 둔다 (P-029 A 3) — 고쳐 보낸 글은 부탁 글로 보지 않음
                       setSeed(auto.request ?? null);
                       setOwnWords(true);
                       stopAuto();
                       setEditing("content");
-                    }}>
+                    }}
+                  >
                     직접 쓸게요
                   </Chip>
                 </div>
               </section>
             ) : together ? (
               // 빠진 것은 질문 하나로 — 답은 바닥 입력창으로
-              <section ref={curRef} key="together" className="scroll-mt-20 pt-10" aria-live="polite">
+              <section
+                ref={curRef}
+                key="together"
+                className="scroll-mt-20 pt-10"
+                aria-live="polite"
+              >
                 {talkFor(cur.id).length > 0 && <div className="mb-8">{talkView(cur.id, true)}</div>}
-                <h2 className="break-keep font-display text-xl font-bold leading-snug text-ink xl:text-2xl">{together.ask}</h2>
+                <h2 className="break-keep font-display text-xl font-bold leading-snug text-ink xl:text-2xl">
+                  {together.ask}
+                </h2>
               </section>
             ) : autoAsk ? (
               // 빈칸 사실 묻기 — 답은 바닥 입력창으로
-              <section ref={curRef} key={`auto-${autoAsk.id}`} className="scroll-mt-20 pt-10" aria-live="polite">
-                <h2 className="font-display text-xl font-bold leading-snug text-ink xl:text-2xl">{autoAsk.ask}</h2>
+              <section
+                ref={curRef}
+                key={`auto-${autoAsk.id}`}
+                className="scroll-mt-20 pt-10"
+                aria-live="polite"
+              >
+                <h2 className="font-display text-xl font-bold leading-snug text-ink xl:text-2xl">
+                  {autoAsk.ask}
+                </h2>
                 {autoAsk.optional && (
                   <div className="mt-6">
                     <Chip on={false} onClick={() => answerAuto(autoAsk.id, "")}>
@@ -1569,185 +2484,260 @@ export function CreateChat(p: Props) {
                 )}
               </section>
             ) : (
-            <section ref={curRef} key={cur.id} className={`scroll-mt-20 ${history.length ? "pt-10" : ""}`} aria-live="polite">
-              {talkFor(cur.id).length > 0 && <div className="mb-8">{talkView(cur.id, true)}</div>}
-              <h2 className="font-display text-xl font-bold leading-snug text-ink xl:text-2xl">{p.understand && confirm ? "이렇게 만들게요" : askOf(cur, state)}</h2>
+              <section
+                ref={curRef}
+                key={cur.id}
+                className={`scroll-mt-20 ${history.length ? "pt-10" : ""}`}
+                aria-live="polite"
+              >
+                {talkFor(cur.id).length > 0 && <div className="mb-8">{talkView(cur.id, true)}</div>}
+                <h2 className="font-display text-xl font-bold leading-snug text-ink xl:text-2xl">
+                  {p.understand && confirm ? "이렇게 만들게요" : askOf(cur, state)}
+                </h2>
 
-              {cur.id === "content" && rows.length > 0 && (
-                <div className="mt-6">
-                  <p className="text-sm text-muted">예시</p>
-                  <ul className="mt-2 space-y-2">
-                    {rows.map(({ situation: x, text }) => (
-                      <li key={x.id}>
-                        <button type="button" onClick={() => pickExample(x)} aria-pressed={p.brief.situation === x.id} className={`press flex min-h-12 w-full items-center justify-between gap-3 rounded-btn border bg-white px-4 py-3 text-left hover:border-ink ${p.brief.situation === x.id ? "border-brand-500 ring-2 ring-brand-100" : "border-line"}`}>
-                          <span className="min-w-0 break-keep text-base text-ink">{text}</span>
-                          <svg width="16" height="16" viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="shrink-0 text-muted" aria-hidden>
-                            <path d="m8 5 5 5-5 5" />
-                          </svg>
-                        </button>
-                      </li>
-                    ))}
-                  </ul>
-                </div>
-              )}
-              {cur.id === "content" && optional && (
-                <div className="mt-6">
-                  <Chip on={false} onClick={() => {
-                      skip("content");
-                      done();
-                    }}>
-                    해당 없음
-                  </Chip>
-                </div>
-              )}
-
-              {cur.id === "industry" && (
-                <div className="mt-6">
-                  <div className="flex flex-wrap gap-2" role="group" aria-label="업종">
-                    {openTiles.map((i) => {
-                      const on = (i.members as readonly string[]).includes(p.brief.industry);
-                      return (
-                        <button
-                          key={i.key}
-                          type="button"
-                          aria-pressed={on}
-                          onClick={() => {
-                            p.onBrief({ industry: i.id, ...(sit?.industry === i.id ? {} : { situation: "" }) });
-                            done();
-                            // 업종을 모르고 읽은 부탁 글은 업종을 알고 다시 읽는다 (글에 있는 홍보 · 알릴 내용을 또 묻지 않게)
-                            if (p.understand && auto.request && !p.brief.industry) void readText(auto.request, i.id);
-                          }}
-                          className={`press inline-flex h-12 items-center gap-2 rounded-full border pl-1.5 pr-4 text-base font-semibold ${on ? "border-brand-500 bg-brand-50 text-ink" : "border-line bg-white text-ink hover:border-ink"}`}
-                        >
-                          {/* eslint-disable-next-line @next/next/no-img-element -- 업종 사진 (public 고정 파일) */}
-                          <img src={`/create/kinds/${i.img}.webp`} alt="" className="h-9 w-9 shrink-0 rounded-full object-cover" />
-                          {i.label}
-                        </button>
-                      );
-                    })}
-                  </div>
-                  {soonTiles.length > 0 && (
-                    <p className="mt-5 break-keep text-sm text-muted">
-                      <span className="mr-1.5 font-semibold text-body">{INDUSTRY_SOON_LABEL}</span>
-                      {soonTiles.map((i) => i.label).join(", ")}
-                    </p>
-                  )}
-                </div>
-              )}
-
-              {/* 홍보 칩은 글 AI 를 못 쓸 때만 (2026-12-08 대표 "버튼 대신 문답") */}
-              {cur.id === "situation" && !p.understand && <SituationPick industry={p.brief.industry} month={month} chosen={p.brief.situation} guess={guessSituation(p.brief.industry, p.brief.content || (auto.request ?? ""))} onPick={(x) => {
-                    pickSituation(x);
-                    done();
-                  }}
-                  onNone={() => pickNone()} />}
-
-              {cur.id === "photo" && (
-                <div className="mt-6 flex flex-wrap items-center gap-3">
-                  <button type="button" onClick={() => photoRef.current?.click()} className="press inline-flex h-12 items-center gap-2 rounded-btn border border-line bg-white px-5 text-base font-semibold text-ink hover:bg-subtle">
-                    <Icon name="image" className="h-5 w-5" />
-                    사진 추가
-                  </button>
-                  {/* 웹배너 상품 사진은 선택 (없으면 이벤트 혜택 물건, 포스터 디자인팀 메모 5) */}
-                  {web && (
-                    <Chip on={false} onClick={() => {
-                        skip("photo");
-                        done();
-                      }}>
-                      해당 없음
-                    </Chip>
-                  )}
-                </div>
-              )}
-
-              {cur.id === "place" && (
-                <div className="mt-6 flex flex-wrap gap-2" role="group" aria-label="올릴 곳">
-                  {WEB_PLACES.map((x) => (
-                    <Chip key={x.id} on={place === x.id} onClick={() => {
-                        setExtra(WEB_KEYS.place, x.id);
-                        done();
-                      }}>
-                      {x.name}
-                    </Chip>
-                  ))}
-                </div>
-              )}
-
-              {cur.id === "event" && (
-                <div className="mt-6">
-                  <ul className="grid grid-cols-2 gap-2" role="group" aria-label="이벤트">
-                    {WEB_EVENTS.map((x) => {
-                      const on = p.brief.situation === x.id;
-                      return (
+                {cur.id === "content" && rows.length > 0 && (
+                  <div className="mt-6">
+                    <p className="text-sm text-muted">예시</p>
+                    <ul className="mt-2 space-y-2">
+                      {rows.map(({ situation: x, text }) => (
                         <li key={x.id}>
-                          <button type="button" aria-pressed={on} onClick={() => {
-                              p.onBrief({ situation: x.id });
-                              done();
-                            }} className={`press flex min-h-12 w-full items-center rounded-btn bg-white px-4 py-2.5 text-left text-base font-semibold text-ink ${on ? "border-2 border-brand-500 px-[15px] py-[9px]" : "border border-line hover:border-ink"}`}>
-                            {x.label}
+                          <button
+                            type="button"
+                            onClick={() => pickExample(x)}
+                            aria-pressed={p.brief.situation === x.id}
+                            className={`press flex min-h-12 w-full items-center justify-between gap-3 rounded-btn border bg-white px-4 py-3 text-left hover:border-ink ${p.brief.situation === x.id ? "border-brand-500 ring-2 ring-brand-100" : "border-line"}`}
+                          >
+                            <span className="min-w-0 break-keep text-base text-ink">{text}</span>
+                            <svg
+                              width="16"
+                              height="16"
+                              viewBox="0 0 20 20"
+                              fill="none"
+                              stroke="currentColor"
+                              strokeWidth="2"
+                              strokeLinecap="round"
+                              strokeLinejoin="round"
+                              className="shrink-0 text-muted"
+                              aria-hidden
+                            >
+                              <path d="m8 5 5 5-5 5" />
+                            </svg>
                           </button>
                         </li>
-                      );
-                    })}
-                  </ul>
-                  <div className="mt-3">
-                    <Chip on={false} onClick={() => {
-                        skip("event");
+                      ))}
+                    </ul>
+                  </div>
+                )}
+                {cur.id === "content" && optional && (
+                  <div className="mt-6">
+                    <Chip
+                      on={false}
+                      onClick={() => {
+                        skip("content");
                         done();
-                      }}>
-                      그 밖의 이벤트
+                      }}
+                    >
+                      해당 없음
                     </Chip>
                   </div>
-                </div>
-              )}
+                )}
 
-              {/* 웹배너 파는 상품 짐작 확인 (P-029 A 후속): 맞으면 그대로, 아니면 입력창에 */}
-              {cur.id === "item" && !itemOk && (
-                <div className="mt-6">
-                  <Chip on={false} onClick={() => {
-                      setItemCheck(null);
-                      done();
-                    }}>
-                    맞아요
-                  </Chip>
-                </div>
-              )}
-              {/* 원래 가격 (P-029 A 2): 모르면 넘김 */}
-              {cur.id === "price" && (
-                <div className="mt-6">
-                  <Chip on={false} onClick={() => {
-                      skip("price");
-                      done();
-                    }}>
-                    해당 없음
-                  </Chip>
-                </div>
-              )}
+                {cur.id === "industry" && (
+                  <div className="mt-6">
+                    <div className="flex flex-wrap gap-2" role="group" aria-label="업종">
+                      {openTiles.map((i) => {
+                        const on = (i.members as readonly string[]).includes(p.brief.industry);
+                        return (
+                          <button
+                            key={i.key}
+                            type="button"
+                            aria-pressed={on}
+                            onClick={() => {
+                              p.onBrief({
+                                industry: i.id,
+                                ...(sit?.industry === i.id ? {} : { situation: "" }),
+                              });
+                              done();
+                              // 업종을 모르고 읽은 부탁 글은 업종을 알고 다시 읽는다 (글에 있는 홍보 · 알릴 내용을 또 묻지 않게)
+                              if (p.understand && auto.request && !p.brief.industry)
+                                void readText(auto.request, i.id);
+                            }}
+                            className={`press inline-flex h-12 items-center gap-2 rounded-full border pl-1.5 pr-4 text-base font-semibold ${on ? "border-brand-500 bg-brand-50 text-ink" : "border-line bg-white text-ink hover:border-ink"}`}
+                          >
+                            {/* eslint-disable-next-line @next/next/no-img-element -- 업종 사진 (public 고정 파일) */}
+                            <img
+                              src={`/create/kinds/${i.img}.webp`}
+                              alt=""
+                              className="h-9 w-9 shrink-0 rounded-full object-cover"
+                            />
+                            {i.label}
+                          </button>
+                        );
+                      })}
+                    </div>
+                    {soonTiles.length > 0 && (
+                      <p className="mt-5 break-keep text-sm text-muted">
+                        <span className="mr-1.5 font-semibold text-body">
+                          {INDUSTRY_SOON_LABEL}
+                        </span>
+                        {soonTiles.map((i) => i.label).join(", ")}
+                      </p>
+                    )}
+                  </div>
+                )}
 
-              {/* 혜택 · 기간 · 조건은 없을 수 있다 (신상품 · 브랜드데이) */}
-              {(cur.id === "benefit" || cur.id === "period" || cur.id === "cond") && (
-                <div className="mt-6">
-                  <Chip on={false} onClick={() => {
-                      skip(cur.id);
+                {/* 홍보 칩은 글 AI 를 못 쓸 때만 (2026-12-08 대표 "버튼 대신 문답") */}
+                {cur.id === "situation" && !p.understand && (
+                  <SituationPick
+                    industry={p.brief.industry}
+                    month={month}
+                    chosen={p.brief.situation}
+                    guess={guessSituation(
+                      p.brief.industry,
+                      p.brief.content || (auto.request ?? ""),
+                    )}
+                    onPick={(x) => {
+                      pickSituation(x);
                       done();
-                    }}>
-                    해당 없음
-                  </Chip>
-                </div>
-              )}
+                    }}
+                    onNone={() => pickNone()}
+                  />
+                )}
 
-              {confirm && !p.understand && (
-                <div className="mt-6 space-y-6">
-                  {form.menus && <Field title={form.menus}>{menusInputs}</Field>}
-                  {/* 혜택·기간은 접지 않는다 (2026-11-25 P-002 측정: 할인 칸이 "더 넣기" 안에 숨어 있었음) */}
-                  {form.offer && <Field title="혜택과 기간">{offerInputs}</Field>}
-                  <Field title="전화·주소">{contactInputs}</Field>
-                  {moreBlock}
-                </div>
-              )}
-              {/* 진짜 문답 (P-023 2단계): 확인 차례 = "이렇게 만들게요" 카드 — 만들 내용을 줄마다, 누르면 그 질문으로 돌아가거나 그 자리에서 고침 */}
-              {confirm && p.understand && makeCard}
-            </section>
+                {cur.id === "photo" && (
+                  <div className="mt-6 flex flex-wrap items-center gap-3">
+                    <button
+                      type="button"
+                      onClick={() => photoRef.current?.click()}
+                      className="press inline-flex h-12 items-center gap-2 rounded-btn border border-line bg-white px-5 text-base font-semibold text-ink hover:bg-subtle"
+                    >
+                      <Icon name="image" className="h-5 w-5" />
+                      사진 추가
+                    </button>
+                    {/* 웹배너 상품 사진은 선택 (없으면 이벤트 혜택 물건, 포스터 디자인팀 메모 5) */}
+                    {web && (
+                      <Chip
+                        on={false}
+                        onClick={() => {
+                          skip("photo");
+                          done();
+                        }}
+                      >
+                        해당 없음
+                      </Chip>
+                    )}
+                  </div>
+                )}
+
+                {cur.id === "place" && (
+                  <div className="mt-6 flex flex-wrap gap-2" role="group" aria-label="올릴 곳">
+                    {WEB_PLACES.map((x) => (
+                      <Chip
+                        key={x.id}
+                        on={place === x.id}
+                        onClick={() => {
+                          setExtra(WEB_KEYS.place, x.id);
+                          done();
+                        }}
+                      >
+                        {x.name}
+                      </Chip>
+                    ))}
+                  </div>
+                )}
+
+                {cur.id === "event" && (
+                  <div className="mt-6">
+                    <ul className="grid grid-cols-2 gap-2" role="group" aria-label="이벤트">
+                      {WEB_EVENTS.map((x) => {
+                        const on = p.brief.situation === x.id;
+                        return (
+                          <li key={x.id}>
+                            <button
+                              type="button"
+                              aria-pressed={on}
+                              onClick={() => {
+                                p.onBrief({ situation: x.id });
+                                done();
+                              }}
+                              className={`press flex min-h-12 w-full items-center rounded-btn bg-white px-4 py-2.5 text-left text-base font-semibold text-ink ${on ? "border-2 border-brand-500 px-[15px] py-[9px]" : "border border-line hover:border-ink"}`}
+                            >
+                              {x.label}
+                            </button>
+                          </li>
+                        );
+                      })}
+                    </ul>
+                    <div className="mt-3">
+                      <Chip
+                        on={false}
+                        onClick={() => {
+                          skip("event");
+                          done();
+                        }}
+                      >
+                        그 밖의 이벤트
+                      </Chip>
+                    </div>
+                  </div>
+                )}
+
+                {/* 웹배너 파는 상품 짐작 확인 (P-029 A 후속): 맞으면 그대로, 아니면 입력창에 */}
+                {cur.id === "item" && !itemOk && (
+                  <div className="mt-6">
+                    <Chip
+                      on={false}
+                      onClick={() => {
+                        setItemCheck(null);
+                        done();
+                      }}
+                    >
+                      맞아요
+                    </Chip>
+                  </div>
+                )}
+                {/* 원래 가격 (P-029 A 2): 모르면 넘김 */}
+                {cur.id === "price" && (
+                  <div className="mt-6">
+                    <Chip
+                      on={false}
+                      onClick={() => {
+                        skip("price");
+                        done();
+                      }}
+                    >
+                      해당 없음
+                    </Chip>
+                  </div>
+                )}
+
+                {/* 혜택 · 기간 · 조건은 없을 수 있다 (신상품 · 브랜드데이) */}
+                {(cur.id === "benefit" || cur.id === "period" || cur.id === "cond") && (
+                  <div className="mt-6">
+                    <Chip
+                      on={false}
+                      onClick={() => {
+                        skip(cur.id);
+                        done();
+                      }}
+                    >
+                      해당 없음
+                    </Chip>
+                  </div>
+                )}
+
+                {confirm && !p.understand && (
+                  <div className="mt-6 space-y-6">
+                    {form.menus && <Field title={form.menus}>{menusInputs}</Field>}
+                    {/* 혜택·기간은 접지 않는다 (2026-11-25 P-002 측정: 할인 칸이 "더 넣기" 안에 숨어 있었음) */}
+                    {form.offer && <Field title="혜택과 기간">{offerInputs}</Field>}
+                    <Field title="전화·주소">{contactInputs}</Field>
+                    {moreBlock}
+                  </div>
+                )}
+                {/* 진짜 문답 (P-023 2단계): 확인 차례 = "이렇게 만들게요" 카드 — 만들 내용을 줄마다, 누르면 그 질문으로 돌아가거나 그 자리에서 고침 */}
+                {confirm && p.understand && makeCard}
+              </section>
             )}
           </div>
 
@@ -1758,23 +2748,62 @@ export function CreateChat(p: Props) {
         </>
       )}
 
-      <input ref={photoRef} type="file" accept="image/*" multiple className="hidden" onChange={(e) => {
+      <input
+        ref={photoRef}
+        type="file"
+        accept="image/*"
+        multiple
+        className="hidden"
+        onChange={(e) => {
           addPhotos(e.target.files);
           e.target.value = "";
-        }} />
-      <input ref={logoRef} type="file" accept="image/png,image/jpeg,image/webp" multiple className="hidden" onChange={(e) => {
+        }}
+      />
+      <input
+        ref={logoRef}
+        type="file"
+        accept="image/png,image/jpeg,image/webp"
+        multiple
+        className="hidden"
+        onChange={(e) => {
           p.onLogos?.(e.target.files);
           e.target.value = "";
-        }} />
-      <input ref={docRef} type="file" accept="image/*" multiple className="hidden" onChange={(e) => {
+        }}
+      />
+      <input
+        ref={docRef}
+        type="file"
+        accept="image/*"
+        multiple
+        className="hidden"
+        onChange={(e) => {
           p.onDocs(e.target.files);
           e.target.value = "";
-        }} />
+        }}
+      />
 
       {sheet === "design" && (
-        <Sheet title="디자인" aside={full ? <span className="text-sm tabular-nums text-muted">{`${pickedLooks.length}/${p.maxLooks}`}</span> : null} onClose={() => setSheet(null)}>
+        <Sheet
+          title="디자인"
+          aside={
+            full ? (
+              <span className="text-sm tabular-nums text-muted">{`${pickedLooks.length}/${p.maxLooks}`}</span>
+            ) : null
+          }
+          onClose={() => setSheet(null)}
+        >
           {/* P-028 E: 갈래 탭 + 큰 카드 갤러리 (PC 오른쪽 판과 같은 부품). 예전 엔진 상품(전단지)은 아래 세부 설정 */}
-          <DesignGallery brief={p.brief} size={p.size} personal={p.personal} maxLooks={p.maxLooks} locked={(g) => Boolean(p.sizeLock(g))} onBrief={p.onBrief} onGoods={pickGoods} onSuggest={takeSuggestion} photo={p.photos.length > 0} />
+          <DesignGallery
+            brief={p.brief}
+            size={p.size}
+            personal={p.personal}
+            maxLooks={p.maxLooks}
+            locked={(g) => Boolean(p.sizeLock(g))}
+            onBrief={p.onBrief}
+            onGoods={pickGoods}
+            onSuggest={takeSuggestion}
+            photo={p.photos.length > 0}
+          />
           {!full && (
             <div className="mt-10">
               <p className="mb-3 text-sm font-semibold text-ink">세부 설정</p>
@@ -1807,22 +2836,52 @@ export function CreateChat(p: Props) {
                   >
                     <span className="flex h-16 w-14 shrink-0 items-center justify-center overflow-hidden rounded-print bg-subtle">
                       {/* eslint-disable-next-line @next/next/no-img-element -- 상품 견본 (우리 결과물) */}
-                      {thumb ? <img src={thumb} alt="" loading="lazy" className="h-full w-full object-cover" /> : <span className={`block w-9 rounded-print border border-line bg-white ${g.aspect}`} aria-hidden />}
+                      {thumb ? (
+                        <img
+                          src={thumb}
+                          alt=""
+                          loading="lazy"
+                          className="h-full w-full object-cover"
+                        />
+                      ) : (
+                        <span
+                          className={`block w-9 rounded-print border border-line bg-white ${g.aspect}`}
+                          aria-hidden
+                        />
+                      )}
                     </span>
                     <span className="min-w-0 flex-1">
                       <span className="block text-base font-semibold text-ink">{name}</span>
-                      <span className="block break-keep text-sm tabular-nums text-muted">{lock ?? spec}</span>
+                      <span className="block break-keep text-sm tabular-nums text-muted">
+                        {lock ?? spec}
+                      </span>
                     </span>
                     {on && <Check />}
                   </button>
                   {/* 인스타 피드는 비율까지 (1:1 · 4:5) */}
                   {g.id === "sns" && on && (
-                    <div className="mt-2 flex gap-2 pl-[4.5rem]" role="radiogroup" aria-label="인스타 피드 비율">
-                      {([["sns", "정사각 1:1"], ["sns45", "세로 4:5"]] as const).map(([id, label]) => (
-                        <button key={id} type="button" role="radio" aria-checked={p.size === id} onClick={() => {
+                    <div
+                      className="mt-2 flex gap-2 pl-[4.5rem]"
+                      role="radiogroup"
+                      aria-label="인스타 피드 비율"
+                    >
+                      {(
+                        [
+                          ["sns", "정사각 1:1"],
+                          ["sns45", "세로 4:5"],
+                        ] as const
+                      ).map(([id, label]) => (
+                        <button
+                          key={id}
+                          type="button"
+                          role="radio"
+                          aria-checked={p.size === id}
+                          onClick={() => {
                             p.onSize(id);
                             setSheet(null);
-                          }} className={`press h-10 rounded-btn border px-4 text-sm font-semibold ${p.size === id ? "border-brand-500 bg-brand-50 text-ink" : "border-line text-body hover:border-ink"}`}>
+                          }}
+                          className={`press h-10 rounded-btn border px-4 text-sm font-semibold ${p.size === id ? "border-brand-500 bg-brand-50 text-ink" : "border-line text-body hover:border-ink"}`}
+                        >
                           {label}
                         </button>
                       ))}
@@ -1843,7 +2902,13 @@ export function CreateChat(p: Props) {
 
       {sheet === "preview" && previewGood && (
         <Sheet title={previewGood.name} compact onClose={() => setSheet(null)}>
-          <GoodsPreview id={previewGood.id} name={previewGood.name} spec={previewGood.spec} industry={p.brief.industry} bare />
+          <GoodsPreview
+            id={previewGood.id}
+            name={previewGood.name}
+            spec={previewGood.spec}
+            industry={p.brief.industry}
+            bare
+          />
         </Sheet>
       )}
 
@@ -1851,19 +2916,54 @@ export function CreateChat(p: Props) {
         <Sheet title="사진" onClose={() => setSheet(null)}>
           <div className="space-y-6">
             <Field title={person ? "소개할 분 사진" : `${goodName}에 넣을 사진`}>
-              <Thumbs items={p.photos} max={3} label="넣을 사진" onAdd={() => photoRef.current?.click()} onRemove={removePhoto} />
-              {Boolean(p.shopFiles?.photos.length) && <ShopFiles title="이 가게 사진" items={p.shopFiles?.photos ?? []} full={p.photos.length >= 3} onTake={(src) => void takeShopFile(src, "photo")} />}
+              <Thumbs
+                items={p.photos}
+                max={3}
+                label="넣을 사진"
+                onAdd={() => photoRef.current?.click()}
+                onRemove={removePhoto}
+              />
+              {Boolean(p.shopFiles?.photos.length) && (
+                <ShopFiles
+                  title="이 가게 사진"
+                  items={p.shopFiles?.photos ?? []}
+                  full={p.photos.length >= 3}
+                  onTake={(src) => void takeShopFile(src, "photo")}
+                />
+              )}
               {/* 사진 다듬기 (2026-11-20 P-030). 사람 소개면 사진 속 인물을 다시 그리지 않게 */}
-              <PhotoTools photos={p.photos} account={p.account ?? null} onLogin={p.onLogin} noRedraw={person} onReplace={(i, src) => {
-                URL.revokeObjectURL(p.photos[i]);
-                p.onPhotos(p.photos.map((x, j) => (j === i ? src : x)));
-              }} />
+              <PhotoTools
+                photos={p.photos}
+                account={p.account ?? null}
+                onLogin={p.onLogin}
+                noRedraw={person}
+                onReplace={(i, src) => {
+                  URL.revokeObjectURL(p.photos[i]);
+                  p.onPhotos(p.photos.map((x, j) => (j === i ? src : x)));
+                }}
+              />
             </Field>
             <Field title="메뉴판·가격표·전단">
-              <Thumbs items={p.docs} max={3} label="메뉴판·가격표·전단" onAdd={() => docRef.current?.click()} onRemove={p.onRemoveDoc} />
+              <Thumbs
+                items={p.docs}
+                max={3}
+                label="메뉴판·가격표·전단"
+                onAdd={() => docRef.current?.click()}
+                onRemove={p.onRemoveDoc}
+              />
               <div className="mt-3 flex flex-wrap items-center gap-3">
-                <button type="button" onClick={p.onFill} disabled={p.filling || p.photos.length + p.docs.length === 0} className="press inline-flex h-11 items-center gap-2 rounded-btn border border-line bg-white px-4 text-sm font-semibold text-ink hover:border-ink disabled:cursor-not-allowed disabled:opacity-40">
-                  {p.filling && <span className="inline-block h-3.5 w-3.5 animate-spin rounded-full border-2 border-line border-t-ink" aria-hidden />}
+                <button
+                  type="button"
+                  onClick={p.onFill}
+                  disabled={p.filling || p.photos.length + p.docs.length === 0}
+                  className="press inline-flex h-11 items-center gap-2 rounded-btn border border-line bg-white px-4 text-sm font-semibold text-ink hover:border-ink disabled:cursor-not-allowed disabled:opacity-40"
+                >
+                  {p.filling && (
+                    <span
+                      className="inline-block h-3.5 w-3.5 animate-spin rounded-full border-2 border-line border-t-ink"
+                      aria-hidden
+                    />
+                  )}
                   사진으로 내용 채우기
                 </button>
                 {p.fillMsg && (
@@ -1875,13 +2975,33 @@ export function CreateChat(p: Props) {
             </Field>
             {!web && (
               <Field title="참고 디자인">
-                <RefDesign account={p.account ?? null} onLogin={p.onLogin} wish={p.brief.wish} onWish={(wish) => p.onBrief({ wish: wish.slice(0, WISH_MAX) })} />
+                <RefDesign
+                  account={p.account ?? null}
+                  onLogin={p.onLogin}
+                  wish={p.brief.wish}
+                  onWish={(wish) => p.onBrief({ wish: wish.slice(0, WISH_MAX) })}
+                />
               </Field>
             )}
             {p.onLogos && (
               <Field title="아래 로고 줄">
-                <Thumbs items={p.logos ?? []} max={4} label="로고" contain onAdd={() => logoRef.current?.click()} onRemove={(i) => p.onRemoveLogo?.(i)} />
-                {Boolean(p.shopFiles?.logos.length) && <ShopFiles title="이 가게 로고" items={p.shopFiles?.logos ?? []} contain full={(p.logos ?? []).length >= 4} onTake={(src) => void takeShopFile(src, "logo")} />}
+                <Thumbs
+                  items={p.logos ?? []}
+                  max={4}
+                  label="로고"
+                  contain
+                  onAdd={() => logoRef.current?.click()}
+                  onRemove={(i) => p.onRemoveLogo?.(i)}
+                />
+                {Boolean(p.shopFiles?.logos.length) && (
+                  <ShopFiles
+                    title="이 가게 로고"
+                    items={p.shopFiles?.logos ?? []}
+                    contain
+                    full={(p.logos ?? []).length >= 4}
+                    onTake={(src) => void takeShopFile(src, "logo")}
+                  />
+                )}
               </Field>
             )}
           </div>
@@ -1891,17 +3011,39 @@ export function CreateChat(p: Props) {
   );
 }
 
-function withChosen(rows: { situation: Situation; text: string }[], sit: Situation | undefined): { situation: Situation; text: string }[] {
+function withChosen(
+  rows: { situation: Situation; text: string }[],
+  sit: Situation | undefined,
+): { situation: Situation; text: string }[] {
   const text = sit ? fillOf(sit.id).text : "";
   if (!sit || !text || rows.some((r) => r.situation.id === sit.id)) return rows;
   return [{ situation: sit, text }, ...rows].slice(0, rows.length || 1);
 }
 
 /** 상황 칩: 이번 달 추천이 앞, 적은 글로 짐작한 상황은 골라 둔 모양으로 맨 앞 (누르면 정해짐) */
-function SituationPick({ industry, month, chosen, guess, onPick, onNone }: { industry: IndustryId | ""; month: number; chosen: string; guess: string | null; onPick: (s: Situation) => void; onNone: () => void }) {
+function SituationPick({
+  industry,
+  month,
+  chosen,
+  guess,
+  onPick,
+  onNone,
+}: {
+  industry: IndustryId | "";
+  month: number;
+  chosen: string;
+  guess: string | null;
+  onPick: (s: Situation) => void;
+  onNone: () => void;
+}) {
   const chips = situationChips(industry, month);
   const mark = chosen || guess;
-  const ordered = mark ? [...chips.filter((c) => c.situation.id === mark), ...chips.filter((c) => c.situation.id !== mark)] : chips;
+  const ordered = mark
+    ? [
+        ...chips.filter((c) => c.situation.id === mark),
+        ...chips.filter((c) => c.situation.id !== mark),
+      ]
+    : chips;
   return (
     <div className="mt-6">
       <ul className="grid gap-2 sm:grid-cols-2" role="group" aria-label="홍보">
@@ -1910,9 +3052,18 @@ function SituationPick({ industry, month, chosen, guess, onPick, onNone }: { ind
           const line = fillOf(x.id).text;
           return (
             <li key={x.id}>
-              <button type="button" onClick={() => onPick(x)} aria-pressed={on} className={`press flex min-h-12 w-full flex-col justify-center rounded-btn bg-white px-4 py-2.5 text-left ${on ? "border-2 border-brand-500 px-[15px] py-[9px]" : "border border-line hover:border-ink"}`}>
-                {why && <span className="text-xs font-semibold text-brand-700">{`${month}월 · ${why}`}</span>}
-                <span className="break-keep text-base font-semibold leading-snug text-ink">{x.label}</span>
+              <button
+                type="button"
+                onClick={() => onPick(x)}
+                aria-pressed={on}
+                className={`press flex min-h-12 w-full flex-col justify-center rounded-btn bg-white px-4 py-2.5 text-left ${on ? "border-2 border-brand-500 px-[15px] py-[9px]" : "border border-line hover:border-ink"}`}
+              >
+                {why && (
+                  <span className="text-xs font-semibold text-brand-700">{`${month}월 · ${why}`}</span>
+                )}
+                <span className="break-keep text-base font-semibold leading-snug text-ink">
+                  {x.label}
+                </span>
                 {line && <span className="break-keep text-sm text-muted">{line}</span>}
               </button>
             </li>
@@ -1930,24 +3081,68 @@ function SituationPick({ industry, month, chosen, guess, onPick, onNone }: { ind
 
 /** "이렇게 넣을까요?"의 빈칸 (물어볼 사실): 점선 알약 · muted 글자 — 바꿀 낱말 칩과 같은 꼴 */
 function Blank({ children }: { children: ReactNode }) {
-  return <span className="inline-flex h-9 items-center rounded-full border border-dashed border-line bg-white px-3 text-sm font-semibold text-muted">{children}</span>;
+  return (
+    <span className="inline-flex h-9 items-center rounded-full border border-dashed border-line bg-white px-3 text-sm font-semibold text-muted">
+      {children}
+    </span>
+  );
 }
 
 /** 고르는 칩 (DESIGN.md 칩: 알약 · 높이 40 · 고르면 ink 바탕) */
-function Chip({ on, onClick, children }: { on: boolean; onClick: () => void; children: ReactNode }) {
+function Chip({
+  on,
+  onClick,
+  children,
+}: {
+  on: boolean;
+  onClick: () => void;
+  children: ReactNode;
+}) {
   return (
-    <button type="button" onClick={onClick} aria-pressed={on} className={`press inline-flex h-10 items-center rounded-full border px-4 text-sm font-semibold ${on ? "border-brand-500 bg-brand-50 text-ink" : "border-line bg-white text-body hover:border-ink"}`}>
+    <button
+      type="button"
+      onClick={onClick}
+      aria-pressed={on}
+      className={`press inline-flex h-10 items-center rounded-full border px-4 text-sm font-semibold ${on ? "border-brand-500 bg-brand-50 text-ink" : "border-line bg-white text-body hover:border-ink"}`}
+    >
       {children}
     </button>
   );
 }
 
 /** 입력창 안 설정 칩 (누르면 아래 판): 알약 · 높이 40 · 끝에 ▾ */
-function ChipButton({ onClick, label, on = false, children }: { onClick: () => void; label: string; /** 손님이 고른 값을 담은 칩 = 주황 테두리 (P-020 D) */ on?: boolean; children: ReactNode }) {
+function ChipButton({
+  onClick,
+  label,
+  on = false,
+  children,
+}: {
+  onClick: () => void;
+  label: string;
+  /** 손님이 고른 값을 담은 칩 = 주황 테두리 (P-020 D) */ on?: boolean;
+  children: ReactNode;
+}) {
   return (
-    <button type="button" onClick={onClick} aria-label={label} aria-haspopup="dialog" className={`press inline-flex h-10 min-w-0 max-w-[11rem] items-center gap-1 rounded-full border bg-white pl-3.5 pr-2.5 text-sm font-semibold text-ink ${on ? "border-brand-500 bg-brand-50" : "border-line hover:border-ink"}`}>
+    <button
+      type="button"
+      onClick={onClick}
+      aria-label={label}
+      aria-haspopup="dialog"
+      className={`press inline-flex h-10 min-w-0 max-w-[11rem] items-center gap-1 rounded-full border bg-white pl-3.5 pr-2.5 text-sm font-semibold text-ink ${on ? "border-brand-500 bg-brand-50" : "border-line hover:border-ink"}`}
+    >
       <span className="truncate">{children}</span>
-      <svg width="14" height="14" viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="shrink-0 text-muted" aria-hidden>
+      <svg
+        width="14"
+        height="14"
+        viewBox="0 0 20 20"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="2"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        className="shrink-0 text-muted"
+        aria-hidden
+      >
         <path d="M5 8l5 5 5-5" />
       </svg>
     </button>
@@ -1965,8 +3160,20 @@ function Field({ title, children }: { title: string; children: ReactNode }) {
 
 function Check({ className = "" }: { className?: string }) {
   return (
-    <span className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-brand-700 text-white ${className}`} aria-hidden>
-      <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3.2" strokeLinecap="round" strokeLinejoin="round">
+    <span
+      className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-brand-700 text-white ${className}`}
+      aria-hidden
+    >
+      <svg
+        width="13"
+        height="13"
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="3.2"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      >
         <path d="m5 12.5 4.5 4.5L19 7.5" />
       </svg>
     </span>
@@ -1975,16 +3182,38 @@ function Check({ className = "" }: { className?: string }) {
 
 /** contain = 로고처럼 잘리면 안 되는 그림 (흰 바탕 · 테두리 안에 다 보이게) */
 /** 관리 가게에 올려 둔 자료: 누르면 넣음 */
-function ShopFiles({ title, items, full, contain = false, onTake }: { title: string; items: string[]; full: boolean; contain?: boolean; onTake: (src: string) => void }) {
+function ShopFiles({
+  title,
+  items,
+  full,
+  contain = false,
+  onTake,
+}: {
+  title: string;
+  items: string[];
+  full: boolean;
+  contain?: boolean;
+  onTake: (src: string) => void;
+}) {
   return (
     <div className="mt-3">
       <p className="mb-2 text-sm font-semibold text-body">{title}</p>
       <ul className="flex flex-wrap gap-2">
         {items.map((src, i) => (
           <li key={src}>
-            <button type="button" disabled={full} onClick={() => onTake(src)} aria-label={`${title} ${i + 1} 넣기`} className="press block rounded-btn border border-line hover:border-ink disabled:cursor-not-allowed disabled:opacity-40">
+            <button
+              type="button"
+              disabled={full}
+              onClick={() => onTake(src)}
+              aria-label={`${title} ${i + 1} 넣기`}
+              className="press block rounded-btn border border-line hover:border-ink disabled:cursor-not-allowed disabled:opacity-40"
+            >
               {/* eslint-disable-next-line @next/next/no-img-element -- 관리자만 보는 가게 자료 */}
-              <img src={src} alt="" className={`h-16 w-16 rounded-btn ${contain ? "bg-white object-contain p-1.5" : "object-cover"}`} />
+              <img
+                src={src}
+                alt=""
+                className={`h-16 w-16 rounded-btn ${contain ? "bg-white object-contain p-1.5" : "object-cover"}`}
+              />
             </button>
           </li>
         ))}
@@ -1993,21 +3222,49 @@ function ShopFiles({ title, items, full, contain = false, onTake }: { title: str
   );
 }
 
-function Thumbs({ items, max, label, onAdd, onRemove, contain = false }: { items: string[]; max: number; label: string; onAdd: () => void; onRemove: (i: number) => void; contain?: boolean }) {
+function Thumbs({
+  items,
+  max,
+  label,
+  onAdd,
+  onRemove,
+  contain = false,
+}: {
+  items: string[];
+  max: number;
+  label: string;
+  onAdd: () => void;
+  onRemove: (i: number) => void;
+  contain?: boolean;
+}) {
   return (
     <ul className="flex flex-wrap gap-2">
       {items.map((src, i) => (
         <li key={src.slice(-40) + i} className="relative">
           {/* eslint-disable-next-line @next/next/no-img-element -- 브라우저 안 사진 미리보기 */}
-          <img src={src} alt={`${label} ${i + 1}`} className={`h-16 w-16 rounded-btn ${contain ? "border border-line bg-white object-contain p-1.5" : "object-cover"}`} />
-          <button type="button" onClick={() => onRemove(i)} aria-label="이 사진 빼기" className="absolute -right-2.5 -top-2.5 inline-flex h-7 w-7 items-center justify-center rounded-full text-ink">
+          <img
+            src={src}
+            alt={`${label} ${i + 1}`}
+            className={`h-16 w-16 rounded-btn ${contain ? "border border-line bg-white object-contain p-1.5" : "object-cover"}`}
+          />
+          <button
+            type="button"
+            onClick={() => onRemove(i)}
+            aria-label="이 사진 빼기"
+            className="absolute -right-2.5 -top-2.5 inline-flex h-7 w-7 items-center justify-center rounded-full text-ink"
+          >
             <CloseMark size={24} className="ring-2 ring-white rounded-full" />
           </button>
         </li>
       ))}
       {items.length < max && (
         <li>
-          <button type="button" onClick={onAdd} aria-label={`${label} 올리기`} className="press inline-flex h-16 w-16 items-center justify-center rounded-btn border border-dashed border-line bg-white text-muted hover:border-ink hover:text-ink">
+          <button
+            type="button"
+            onClick={onAdd}
+            aria-label={`${label} 올리기`}
+            className="press inline-flex h-16 w-16 items-center justify-center rounded-btn border border-dashed border-line bg-white text-muted hover:border-ink hover:text-ink"
+          >
             <Icon name="upload" className="h-5 w-5" />
           </button>
         </li>
@@ -2020,7 +3277,19 @@ function Thumbs({ items, max, label, onAdd, onRemove, contain = false }: { items
  * 아래 판 (6장 질문 3: 휴대폰 디자인 예시 자리 = 입력창 위 한 줄 → 아래 판, 화면 높이 80%). 브라우저 dialog 라 Esc · 바깥 누르기로 닫힌다.
  * DESIGN.md 6 "아래 판": 위 모서리 rounded-panel 20 · 흰 바탕 · 머리 64 (제목 20/700 + 닫기) · 넓은 화면은 가운데 폭 720.
  */
-function Sheet({ title, aside, compact = false, onClose, children }: { title: string; aside?: ReactNode; /** 내용만큼 높이 (80% 까지) — 상품 미리보기 */ compact?: boolean; onClose: () => void; children: ReactNode }) {
+function Sheet({
+  title,
+  aside,
+  compact = false,
+  onClose,
+  children,
+}: {
+  title: string;
+  aside?: ReactNode;
+  /** 내용만큼 높이 (80% 까지) — 상품 미리보기 */ compact?: boolean;
+  onClose: () => void;
+  children: ReactNode;
+}) {
   const ref = useRef<HTMLDialogElement>(null);
   useEffect(() => {
     const d = ref.current;
@@ -2044,12 +3313,19 @@ function Sheet({ title, aside, compact = false, onClose, children }: { title: st
           <h2 className="text-lg font-bold">{title}</h2>
           <div className="flex items-center gap-2">
             {aside}
-            <button type="button" onClick={onClose} aria-label="닫기" className="press -mr-2 inline-flex h-11 w-11 items-center justify-center rounded-full text-ink hover:text-body">
+            <button
+              type="button"
+              onClick={onClose}
+              aria-label="닫기"
+              className="press -mr-2 inline-flex h-11 w-11 items-center justify-center rounded-full text-ink hover:text-body"
+            >
               <CloseMark size={30} />
             </button>
           </div>
         </div>
-        <div className="min-h-0 flex-1 overflow-y-auto px-5 pb-[max(1.25rem,env(safe-area-inset-bottom))] pt-5">{children}</div>
+        <div className="min-h-0 flex-1 overflow-y-auto px-5 pb-[max(1.25rem,env(safe-area-inset-bottom))] pt-5">
+          {children}
+        </div>
       </div>
     </dialog>
   );

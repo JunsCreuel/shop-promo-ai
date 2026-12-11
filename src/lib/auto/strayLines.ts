@@ -38,7 +38,12 @@ export function strayLines(given: string[], seen: string[]): string[] {
 
 /** 문제 줄 종류: 엉터리 줄 · 적지 않은 정보 · 어느 가게에나 붙는 칭찬·분위기 줄 (P-017) · 지어 넣은 낱말 (P-031) */
 const KINDS = ["garbled", "fact", "filler", "added"] as const;
-const KIND_LABEL: Record<(typeof KINDS)[number], string> = { garbled: "엉터리 줄", fact: "넣지 않은 정보", filler: "지어 넣은 문구", added: "지어 넣은 낱말" };
+const KIND_LABEL: Record<(typeof KINDS)[number], string> = {
+  garbled: "엉터리 줄",
+  fact: "넣지 않은 정보",
+  filler: "지어 넣은 문구",
+  added: "지어 넣은 낱말",
+};
 
 const JUDGE = (given: string[], lines: string[]) =>
   [
@@ -66,7 +71,12 @@ const SCHEMA = {
   properties: {
     bad: {
       type: "array",
-      items: { type: "object", additionalProperties: false, required: ["line", "kind"], properties: { line: { type: "integer" }, kind: { type: "string", enum: KINDS } } },
+      items: {
+        type: "object",
+        additionalProperties: false,
+        required: ["line", "kind"],
+        properties: { line: { type: "integer" }, kind: { type: "string", enum: KINDS } },
+      },
     },
   },
 } as const;
@@ -102,7 +112,10 @@ export async function strayProblems(given: string[], lines: string[]): Promise<s
     }
     return out;
   } catch (e) {
-    console.warn("[strayLines] 적지 않은 줄 판단 실패", e instanceof Error ? e.message.slice(0, 120) : e);
+    console.warn(
+      "[strayLines] 적지 않은 줄 판단 실패",
+      e instanceof Error ? e.message.slice(0, 120) : e,
+    );
     return [FAILED];
   }
 }

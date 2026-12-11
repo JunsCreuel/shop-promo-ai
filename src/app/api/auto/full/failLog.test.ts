@@ -14,21 +14,48 @@ describe("failLog", () => {
       checked: true,
       missing: ["솥골식당"],
       extraNumbers: ["3"],
-      priceIssues: ["판매가 29,000원가 2번 나옴", "엉터리 줄: 부록하면 토링히", "넣지 않은 정보: 서울 강남구 테헤란로"],
+      priceIssues: [
+        "판매가 29,000원가 2번 나옴",
+        "엉터리 줄: 부록하면 토링히",
+        "넣지 않은 정보: 서울 강남구 테헤란로",
+      ],
       refunded: true,
       refund: { credits: 0, ticket: true },
     });
-    expect(line).toMatchObject({ stage: "text_check", user: "abcdef", tries: 2, missing: 1, extraNumbers: 1, issues: { price_repeat: 1, stray_garbled: 1, stray_fact: 1 }, refunded: true, refundTicket: true });
+    expect(line).toMatchObject({
+      stage: "text_check",
+      user: "abcdef",
+      tries: 2,
+      missing: 1,
+      extraNumbers: 1,
+      issues: { price_repeat: 1, stray_garbled: 1, stray_fact: 1 },
+      refunded: true,
+      refundTicket: true,
+    });
     const text = JSON.stringify(line);
-    for (const v of ["솥골식당", "29,000", "부록하면", "테헤란로", "abcdef123456"]) expect(text).not.toContain(v);
+    for (const v of ["솥골식당", "29,000", "부록하면", "테헤란로", "abcdef123456"])
+      expect(text).not.toContain(v);
   });
 
   it("오류는 외부 API 종류 이름과 숫자 상태만", () => {
     class ImageGenError extends Error {
       status = 429;
     }
-    const line = failLog({ stage: "error", uid: "u", look: "now", revise: true, err: new ImageGenError("fal 키 sk-secret 로 실패: 솥골식당"), refunded: false, refund: { credits: 150, ticket: false } });
-    expect(line).toMatchObject({ api: "ImageGenError", status: 429, refunded: false, refundCredits: 150 });
+    const line = failLog({
+      stage: "error",
+      uid: "u",
+      look: "now",
+      revise: true,
+      err: new ImageGenError("fal 키 sk-secret 로 실패: 솥골식당"),
+      refunded: false,
+      refund: { credits: 150, ticket: false },
+    });
+    expect(line).toMatchObject({
+      api: "ImageGenError",
+      status: 429,
+      refunded: false,
+      refundCredits: 150,
+    });
     expect(JSON.stringify(line)).not.toContain("sk-secret");
   });
 

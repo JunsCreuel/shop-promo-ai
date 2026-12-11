@@ -4,7 +4,19 @@
  * 관리자 요청도 같이 센다 — 시험이어도 돈은 똑같이 나가고, 다시 그리기 비율은 누가 눌렀든 같은 표본이라서 (staff 칸에 따로 셈).
  * 이 파일은 저장소를 모르는 순수 계산 (테스트용).
  */
-export const COST_FIELDS = ["n", "staff", "ok", "fail", "err", "falImages", "claudeCalls", "claudeIn", "claudeOut", "claudeUsd", "falUsd"] as const;
+export const COST_FIELDS = [
+  "n",
+  "staff",
+  "ok",
+  "fail",
+  "err",
+  "falImages",
+  "claudeCalls",
+  "claudeIn",
+  "claudeOut",
+  "claudeUsd",
+  "falUsd",
+] as const;
 export type CostField = (typeof COST_FIELDS)[number];
 export type CostBucket = Partial<Record<CostField, number>>;
 export type CostDay = { cost: Record<string, CostBucket>; costLook: Record<string, CostBucket> };
@@ -60,18 +72,39 @@ export function summarizeCost(days: CostDay[], usdKrw: number) {
     .map((look) => {
       const b = add(days.map((d) => d.costLook[look]));
       const per = ratio(wonOf(b), b.ok);
-      return { look, n: b.n, ok: b.ok, passRate: ratio(b.ok, b.n), rendersPerCell: ratio(b.falImages, b.n), wonPerDelivered: per === null ? null : Math.round(per) };
+      return {
+        look,
+        n: b.n,
+        ok: b.ok,
+        passRate: ratio(b.ok, b.n),
+        rendersPerCell: ratio(b.falImages, b.n),
+        wonPerDelivered: per === null ? null : Math.round(per),
+      };
     })
     .sort((x, y) => y.n - x.n);
   return {
     totalWon: Math.round(analyzeWon + fullWon + upscaleWon + understandWon),
     claudeWon: Math.round((a.claudeUsd + f.claudeUsd + up.claudeUsd + un.claudeUsd) * usdKrw),
     falWon: Math.round((a.falUsd + f.falUsd + up.falUsd) * usdKrw),
-    upscale: { n: up.n, ok: up.ok, err: up.err, wonPerUse: up.n ? Math.round(upscaleWon / up.n) : null },
+    upscale: {
+      n: up.n,
+      ok: up.ok,
+      err: up.err,
+      wonPerUse: up.n ? Math.round(upscaleWon / up.n) : null,
+    },
     /** 문답 읽기 한 번 원가 (원, 소수 한 자리 — 1원 아래라서) */
-    understand: { n: un.n, err: un.err, wonPerUse: un.n ? Math.round((understandWon / un.n) * 10) / 10 : null },
+    understand: {
+      n: un.n,
+      err: un.err,
+      wonPerUse: un.n ? Math.round((understandWon / un.n) * 10) / 10 : null,
+    },
     staffN: a.staff + f.staff,
-    analyze: { n: a.n, avgWon: avgAnalyze === null ? null : Math.round(avgAnalyze), avgIn: ratio(a.claudeIn, a.claudeCalls), avgOut: ratio(a.claudeOut, a.claudeCalls) },
+    analyze: {
+      n: a.n,
+      avgWon: avgAnalyze === null ? null : Math.round(avgAnalyze),
+      avgIn: ratio(a.claudeIn, a.claudeCalls),
+      avgOut: ratio(a.claudeOut, a.claudeCalls),
+    },
     full: {
       n: f.n,
       ok: f.ok,
@@ -84,7 +117,10 @@ export function summarizeCost(days: CostDay[], usdKrw: number) {
       wonPerDelivered: perDelivered === null ? null : Math.round(perDelivered),
     },
     /** 분석 1번 + 손님에게 간 그림 4장 (포스터·인스타 한 건) */
-    orderOf4Won: avgAnalyze === null || perDelivered === null ? null : Math.round(avgAnalyze + 4 * perDelivered),
+    orderOf4Won:
+      avgAnalyze === null || perDelivered === null
+        ? null
+        : Math.round(avgAnalyze + 4 * perDelivered),
     looks,
   };
 }

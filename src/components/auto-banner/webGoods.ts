@@ -16,7 +16,10 @@ export type WebGoods = (typeof WEB_GOODS)[number];
  * 맨 앞은 커피 도구 · 잔 ("핸드 커피 그라인더" · "머그컵"은 커피가 들어 있어도 파는 것은 생활용품)
  */
 const WORDS: readonly [WebGoods, RegExp][] = [
-  ["living", /그라인더|머그|텀블러|드리퍼|커피\s*포트|\b(?:grinders?|mugs?|tumblers?|drippers?|kettles?)\b/i],
+  [
+    "living",
+    /그라인더|머그|텀블러|드리퍼|커피\s*포트|\b(?:grinders?|mugs?|tumblers?|drippers?|kettles?)\b/i,
+  ],
   [
     "cafe",
     /커피|아메리카노|라떼|카페|에이드|스무디|음료|주스|밀크티|홍차|녹차|말차|원두|드립백|빵|베이글|크루아상|스콘|케이크|마카롱|쿠키|디저트|도넛|와플|크로플|빙수|아이스크림|젤라또|생크림|베이커리|\b(?:coffee|latte|espresso|americano|tea|drinks?|beverages?|bread|bakery|cakes?|desserts?|pastry|pastries|cookies?|croissants?|bagels?|donuts?|ice\s*creams?|gelato)\b/i,
@@ -40,10 +43,20 @@ const WORDS: readonly [WebGoods, RegExp][] = [
 ];
 
 /** 가게 탭 업종으로 짐작 (상품 낱말이 없을 때만) */
-const BY_INDUSTRY: Partial<Record<IndustryId, WebGoods>> = { food: "food", cafe: "cafe", skin: "beauty", hair: "beauty", nail: "beauty" };
+const BY_INDUSTRY: Partial<Record<IndustryId, WebGoods>> = {
+  food: "food",
+  cafe: "cafe",
+  skin: "beauty",
+  hair: "beauty",
+  nail: "beauty",
+};
 
 /** 상품 종류: 상품 글(먼저) → 넣을 글 → 업종. 못 가리면 undefined */
-export function webGoodsKind(subject: string, texts: readonly string[] = [], industryId?: string): WebGoods | undefined {
+export function webGoodsKind(
+  subject: string,
+  texts: readonly string[] = [],
+  industryId?: string,
+): WebGoods | undefined {
   for (const text of [subject, texts.join(" ")]) {
     const hit = WORDS.find(([, re]) => re.test(text))?.[0];
     if (hit) return hit;

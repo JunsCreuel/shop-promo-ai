@@ -12,12 +12,24 @@ import { colorUnder, flatName, measureDesign, textBox, type Measure } from "../s
  * 겹침(입체 물체 ↔ 평면 글자)은 옮길 양을 정하기 어려워 여기서 고치지 않고, 뒤이은 디자인 검수(그림을 보는 AI)에 맡긴다.
  */
 
-const hex = (c: number[]) => `#${c.slice(0, 3).map((v) => Math.max(0, Math.min(255, Math.round(v))).toString(16).padStart(2, "0")).join("")}`;
+const hex = (c: number[]) =>
+  `#${c
+    .slice(0, 3)
+    .map((v) =>
+      Math.max(0, Math.min(255, Math.round(v)))
+        .toString(16)
+        .padStart(2, "0"),
+    )
+    .join("")}`;
 const isHex = (c: string | undefined): c is string => Boolean(c && /^#[0-9a-f]{6}$/i.test(c));
 
 export type ShipResult = { layers: Layer[]; fixed: string[]; before: Measure; after: Measure };
 
-export function shipCheck(layers: Layer[], size: BannerSize, spec: SceneSpec | null = null): ShipResult {
+export function shipCheck(
+  layers: Layer[],
+  size: BannerSize,
+  spec: SceneSpec | null = null,
+): ShipResult {
   const before = measureDesign(spec, layers, size);
   const fixed: string[] = [];
   let out = layers.map((l) => ({ ...l }) as Layer);
@@ -29,7 +41,12 @@ export function shipCheck(layers: Layer[], size: BannerSize, spec: SceneSpec | n
     if (!isHex(l.stroke) || !fills.every(isHex)) return l;
     if (Math.min(...fills.map((f) => contrast(f, l.stroke!))) >= 1.6) return l;
     fixed.push(`테두리 뭉침: ${flatName(l)}`);
-    const t: TextLayer = { ...l, stroke: undefined, strokeWidth: undefined, letterSpacing: Math.max(l.letterSpacing ?? 0, Math.round(l.fontSize * 0.02)) };
+    const t: TextLayer = {
+      ...l,
+      stroke: undefined,
+      strokeWidth: undefined,
+      letterSpacing: Math.max(l.letterSpacing ?? 0, Math.round(l.fontSize * 0.02)),
+    };
     return t;
   });
 
@@ -65,5 +82,10 @@ export function shipCheck(layers: Layer[], size: BannerSize, spec: SceneSpec | n
       fixed.push(`가장자리: ${issue.a}`);
     }
   }
-  return { layers: out, fixed, before, after: fixed.length ? measureDesign(spec, out, size) : before };
+  return {
+    layers: out,
+    fixed,
+    before,
+    after: fixed.length ? measureDesign(spec, out, size) : before,
+  };
 }

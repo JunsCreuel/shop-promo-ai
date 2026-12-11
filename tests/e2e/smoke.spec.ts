@@ -14,7 +14,9 @@ async function login(page: Page, email: string, password = "password123") {
 
 test("소개 화면이 열린다", async ({ page }) => {
   await page.goto("/");
-  await expect(page.getByRole("heading", { level: 1 })).toContainText("가게 정보만 한 번 넣어 주세요");
+  await expect(page.getByRole("heading", { level: 1 })).toContainText(
+    "가게 정보만 한 번 넣어 주세요",
+  );
   await expect(page.getByRole("link", { name: "회원가입" }).first()).toBeVisible();
 });
 

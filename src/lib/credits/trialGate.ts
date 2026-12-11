@@ -11,8 +11,13 @@ export const TRIAL_PER_IP_PER_DAY = 3;
 export const TRIAL_PER_DAY = 100;
 
 /** ips[열쇠] = { s: 그날 이 연결에서 새로 가입한 수, g: 그날 이 연결에서 체험을 받은 수 } */
-export type GateState = { granted: number; ips: Record<string, { s: number; g: number }>; denied: { ip: number; daily: number } };
-export type TrialDecision = { grant: true; next: GateState } | { grant: false; reason: "ip" | "daily"; next: GateState };
+export type GateState = {
+  granted: number;
+  ips: Record<string, { s: number; g: number }>;
+  denied: { ip: number; daily: number };
+};
+export type TrialDecision =
+  { grant: true; next: GateState } | { grant: false; reason: "ip" | "daily"; next: GateState };
 
 export const emptyGate = (): GateState => ({ granted: 0, ips: {}, denied: { ip: 0, daily: 0 } });
 
@@ -25,7 +30,8 @@ export function readGate(raw: unknown): GateState {
   const d = (raw ?? {}) as Partial<GateState>;
   const n = (v: unknown) => (typeof v === "number" && Number.isFinite(v) && v >= 0 ? v : 0);
   const ips: GateState["ips"] = {};
-  for (const [k, v] of Object.entries(d.ips ?? {})) ips[k] = { s: n((v as { s?: unknown })?.s), g: n((v as { g?: unknown })?.g) };
+  for (const [k, v] of Object.entries(d.ips ?? {}))
+    ips[k] = { s: n((v as { s?: unknown })?.s), g: n((v as { g?: unknown })?.g) };
   return { granted: n(d.granted), ips, denied: { ip: n(d.denied?.ip), daily: n(d.denied?.daily) } };
 }
 
@@ -33,12 +39,24 @@ export function readGate(raw: unknown): GateState {
 export function decideTrial(state: GateState, key: string, signup: boolean): TrialDecision {
   const cur = state.ips[key] ?? { s: 0, g: 0 };
   const s = cur.s + (signup ? 1 : 0);
-  const reason = cur.g >= TRIAL_PER_IP_PER_DAY ? "ip" : state.granted >= TRIAL_PER_DAY ? "daily" : null;
+  const reason =
+    cur.g >= TRIAL_PER_IP_PER_DAY ? "ip" : state.granted >= TRIAL_PER_DAY ? "daily" : null;
   if (reason) {
-    const next = { ...state, ips: { ...state.ips, [key]: { s, g: cur.g } }, denied: { ...state.denied, [reason]: state.denied[reason] + 1 } };
+    const next = {
+      ...state,
+      ips: { ...state.ips, [key]: { s, g: cur.g } },
+      denied: { ...state.denied, [reason]: state.denied[reason] + 1 },
+    };
     return { grant: false, reason, next };
   }
-  return { grant: true, next: { ...state, granted: state.granted + 1, ips: { ...state.ips, [key]: { s, g: cur.g + 1 } } } };
+  return {
+    grant: true,
+    next: {
+      ...state,
+      granted: state.granted + 1,
+      ips: { ...state.ips, [key]: { s, g: cur.g + 1 } },
+    },
+  };
 }
 
 /** 크레딧이 모자랄 때 손님에게 보일 문구 (체험을 기다리는 계정이면 마감) */

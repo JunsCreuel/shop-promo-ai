@@ -20,30 +20,73 @@ export type FunnelStep = (typeof FUNNEL_STEPS)[number]["id"] | (typeof SIDE_STEP
 export const ALL_STEPS = [...FUNNEL_STEPS, ...SIDE_STEPS].map((s) => s.id) as FunnelStep[];
 
 /** 화면이 알리는 단계 (가입·만들기 누름은 서버가 직접 기록) */
-export const CLIENT_STEPS = ["landing", "login", "pricing", "create", "pick", "download"] as const satisfies readonly FunnelStep[];
+export const CLIENT_STEPS = [
+  "landing",
+  "login",
+  "pricing",
+  "create",
+  "pick",
+  "download",
+] as const satisfies readonly FunnelStep[];
 export type ClientStep = (typeof CLIENT_STEPS)[number];
 /** 로그인하지 않아도 알릴 수 있는 단계 */
 export const ANON_STEPS: readonly ClientStep[] = ["landing", "login", "pricing"];
 
-export type FunnelDay = { hits: Partial<Record<FunnelStep, number>>; users: Partial<Record<FunnelStep, string[]>>; active: string[] };
-export type FunnelRow = { id: FunnelStep; label: string; unit: "hits" | "users"; value: number; rate: number | null };
+export type FunnelDay = {
+  hits: Partial<Record<FunnelStep, number>>;
+  users: Partial<Record<FunnelStep, string[]>>;
+  active: string[];
+};
+export type FunnelRow = {
+  id: FunnelStep;
+  label: string;
+  unit: "hits" | "users";
+  value: number;
+  rate: number | null;
+};
 
 /**
  * 여러 날을 합쳐 단계마다 숫자 하나로. 횟수 단계는 더하고, 사람 단계는 기간 안 중복 없이 센다.
  * rate = 바로 앞 단계 대비 % (앞 단계가 0 이면 null)
  */
-export function summarizeFunnel(days: FunnelDay[]): { rows: FunnelRow[]; side: FunnelRow[]; returning: number; activeUsers: number } {
+export function summarizeFunnel(days: FunnelDay[]): {
+  rows: FunnelRow[];
+  side: FunnelRow[];
+  returning: number;
+  activeUsers: number;
+} {
   const value = (id: FunnelStep, unit: "hits" | "users") =>
-    unit === "hits" ? days.reduce((n, d) => n + (d.hits[id] ?? 0), 0) : new Set(days.flatMap((d) => d.users[id] ?? [])).size;
+    unit === "hits"
+      ? days.reduce((n, d) => n + (d.hits[id] ?? 0), 0)
+      : new Set(days.flatMap((d) => d.users[id] ?? [])).size;
   const rows: FunnelRow[] = [];
   for (const s of FUNNEL_STEPS) {
     const v = value(s.id, s.unit);
     const prev = rows[rows.length - 1];
-    rows.push({ id: s.id, label: s.label, unit: s.unit, value: v, rate: prev && prev.value > 0 ? Math.round((v / prev.value) * 1000) / 10 : null });
+    rows.push({
+      id: s.id,
+      label: s.label,
+      unit: s.unit,
+      value: v,
+      rate: prev && prev.value > 0 ? Math.round((v / prev.value) * 1000) / 10 : null,
+    });
   }
-  const side = SIDE_STEPS.map((s) => ({ id: s.id, label: s.label, unit: s.unit, value: value(s.id, s.unit), rate: null }));
+  const side = SIDE_STEPS.map((s) => ({
+    id: s.id,
+    label: s.label,
+    unit: s.unit,
+    value: value(s.id, s.unit),
+    rate: null,
+  }));
   // 다시 온 사람: 기간 안에 이틀 이상 무언가를 한 사람 (만들기 화면을 열었거나 크레딧을 쓴 날)
   const daysOf = new Map<string, number>();
-  for (const d of days) for (const uid of new Set([...d.active, ...(d.users.create ?? [])])) daysOf.set(uid, (daysOf.get(uid) ?? 0) + 1);
-  return { rows, side, returning: [...daysOf.values()].filter((n) => n >= 2).length, activeUsers: daysOf.size };
+  for (const d of days)
+    for (const uid of new Set([...d.active, ...(d.users.create ?? [])]))
+      daysOf.set(uid, (daysOf.get(uid) ?? 0) + 1);
+  return {
+    rows,
+    side,
+    returning: [...daysOf.values()].filter((n) => n >= 2).length,
+    activeUsers: daysOf.size,
+  };
 }

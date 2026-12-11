@@ -13,7 +13,9 @@
     "emulators": "firebase emulators:start --project demo-shop-promo --only auth,firestore,storage",
     "seed": "tsx --conditions=react-server --env-file=.env.development scripts/seed.ts",
     "grant-manager": "tsx --conditions=react-server scripts/grant-manager.ts",
-    "test:e2e": "firebase emulators:exec --project demo-shop-promo --only auth,firestore,storage \"npm run seed && playwright test\""
+    "test:e2e": "firebase emulators:exec --project demo-shop-promo --only auth,firestore,storage \"npm run seed && playwright test\"",
+    "format": "prettier --write src tests scripts mobile/src mobile/App.tsx",
+    "format:check": "prettier --check src tests scripts mobile/src mobile/App.tsx"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "0.135.0",
@@ -53,6 +55,7 @@
     "eslint": "9.39.5",
     "eslint-config-next": "16.4.6",
     "firebase-tools": "15.34.0",
+    "prettier": "3.10.2",
     "tailwindcss": "4.3.3",
     "tsx": "4.23.15",
     "typescript": "5.9.3",

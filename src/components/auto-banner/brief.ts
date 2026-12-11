@@ -1,7 +1,13 @@
 import type { AiCopy } from "./copy";
 import type { CustomerLook } from "./fullEngine";
 import { PURPOSES, SIZE_SHORT, type Purpose, type ShopInput } from "./options";
-import { formFor, situationById, situationText, type SituationForm, type SituationText } from "./situations";
+import {
+  formFor,
+  situationById,
+  situationText,
+  type SituationForm,
+  type SituationText,
+} from "./situations";
 import { webEventById } from "./webEvents";
 
 /**
@@ -28,18 +34,38 @@ export type IndustryId = (typeof INDUSTRIES)[number]["id"];
  * - "네일, 속눈썹, 왁싱, 옷가게, 소품은 포스터나 홍보물을 많이 돌리는 업종이 아니니 따로 빼서 닫아 놓고 연하게 추후 업데이트" → later
  * 묶은 칸은 안쪽 업종 규칙·상황 표(skin · hair, store)는 그대로 두고 칸만 하나 — 열 때 안에서 고르게 한다. img = public/create/kinds/{img}.webp
  */
-export type IndustryTile = { key: string; id: IndustryId; label: string; members: readonly IndustryId[]; img: string; later?: boolean };
+export type IndustryTile = {
+  key: string;
+  id: IndustryId;
+  label: string;
+  members: readonly IndustryId[];
+  img: string;
+  later?: boolean;
+};
 export const INDUSTRY_TILES: readonly IndustryTile[] = [
   { key: "food", id: "food", label: "음식점", members: ["food"], img: "food" },
   { key: "cafe", id: "cafe", label: "카페·디저트·베이커리", members: ["cafe"], img: "cafe" },
-  { key: "fitness", id: "fitness", label: "헬스·필라테스·요가", members: ["fitness"], img: "fitness" },
+  {
+    key: "fitness",
+    id: "fitness",
+    label: "헬스·필라테스·요가",
+    members: ["fitness"],
+    img: "fitness",
+  },
   // 2026-12-04 대표 "포스터 업종에서 에스테틱도 열자" — 묶었던 헤어는 닫힌 채 따로
   { key: "skin", id: "skin", label: "에스테틱", members: ["skin"], img: "skin" },
   { key: "hair", id: "hair", label: "헤어", members: ["hair"], img: "hair" },
   { key: "clinic", id: "clinic", label: "병원", members: ["clinic"], img: "clinic" },
   { key: "academy", id: "academy", label: "학원·교육", members: ["academy"], img: "academy" },
   { key: "flower", id: "store", label: "꽃집", members: ["store"], img: "store" },
-  { key: "nail", id: "nail", label: "네일·속눈썹·왁싱", members: ["nail"], img: "nail", later: true },
+  {
+    key: "nail",
+    id: "nail",
+    label: "네일·속눈썹·왁싱",
+    members: ["nail"],
+    img: "nail",
+    later: true,
+  },
   { key: "goods", id: "store", label: "옷가게·소품", members: ["store"], img: "etc", later: true },
 ];
 
@@ -83,11 +109,26 @@ export type Brief = {
 };
 /** 웹배너 문답 값의 brief.extra 열쇠 (P-028 C, agent/webFlow.ts) — 올릴 곳 · 파는 상품 · 조건 */
 export const WEB_KEYS = { place: "webPlace", item: "webItem", cond: "webCond" } as const;
-export const EMPTY_BRIEF: Brief = { industry: "", content: "", address: "", model: "", copyMode: "auto", own: EMPTY_OWN, looks: [], situation: "", extra: {}, wish: "" };
+export const EMPTY_BRIEF: Brief = {
+  industry: "",
+  content: "",
+  address: "",
+  model: "",
+  copyMode: "auto",
+  own: EMPTY_OWN,
+  looks: [],
+  situation: "",
+  extra: {},
+  wish: "",
+};
 export const CONTENT_MAX = 800;
 export const MODEL_MAX = 80;
 
-const lines = (t: string) => t.split("\n").map((l) => l.trim()).filter(Boolean);
+const lines = (t: string) =>
+  t
+    .split("\n")
+    .map((l) => l.trim())
+    .filter(Boolean);
 
 /** 직접 넣기 문구를 AI 문구 자리에 넣을 모양으로 (제목 두 줄·특징 네 줄까지) */
 export function ownCopy(own: OwnCopy): AiCopy {
@@ -95,7 +136,9 @@ export function ownCopy(own: OwnCopy): AiCopy {
     label: own.label.trim().slice(0, OWN_MAX.label),
     titles: [lines(own.title).slice(0, OWN_TITLE_LINES).join("\n")].filter(Boolean),
     subs: [own.sub.trim().slice(0, OWN_MAX.sub)].filter(Boolean),
-    points: lines(own.points).slice(0, OWN_POINTS).map((l) => l.slice(0, POINT_MAX)),
+    points: lines(own.points)
+      .slice(0, OWN_POINTS)
+      .map((l) => l.slice(0, POINT_MAX)),
     own: true,
   };
 }
@@ -114,7 +157,11 @@ export function briefForm(b: Brief): SituationForm {
 /** 상황 때문에 숨긴 칸(메뉴·가격, 혜택·기간)의 값을 뺀 가게 정보 — 숨긴 칸에 예전에 적은 값이 홍보물에 들어가지 않게 */
 export function shopForForm(shop: ShopInput, b: Brief): ShopInput {
   const f = briefForm(b);
-  return { ...shop, ...(f.menus ? {} : { menus: [] }), ...(f.offer ? {} : { benefit: "", period: "" }) };
+  return {
+    ...shop,
+    ...(f.menus ? {} : { menus: [] }),
+    ...(f.offer ? {} : { benefit: "", period: "" }),
+  };
 }
 
 /** 분석 AI 에게 보낼 글 (서버 한도 1600자 안) */
@@ -129,19 +176,38 @@ export function briefText(rawShop: ShopInput, b: Brief, purpose: Purpose, sizeId
   add("업종", web ? "" : (INDUSTRIES.find((i) => i.id === b.industry)?.label ?? ""));
   add("만들 것", SIZE_SHORT[sizeId] ?? "");
   add("알릴 것", PURPOSES.find((p) => p.id === purpose)?.label ?? "");
-  add(web ? "이벤트" : "상황", situationById(b.situation)?.label ?? (web ? (webEventById(b.situation)?.label ?? "") : ""));
+  add(
+    web ? "이벤트" : "상황",
+    situationById(b.situation)?.label ?? (web ? (webEventById(b.situation)?.label ?? "") : ""),
+  );
   if (web) {
     add("파는 상품", (b.extra[WEB_KEYS.item] ?? "").slice(0, 40));
     add("조건", (b.extra[WEB_KEYS.cond] ?? "").slice(0, 60));
   }
-  for (const x of form.extras) add(x.label.replace(/ \(.*\)$/, ""), (b.extra[x.key] ?? "").split(/\r?\n/).map((l) => l.trim()).filter(Boolean).join(", ").slice(0, 200));
+  for (const x of form.extras)
+    add(
+      x.label.replace(/ \(.*\)$/, ""),
+      (b.extra[x.key] ?? "")
+        .split(/\r?\n/)
+        .map((l) => l.trim())
+        .filter(Boolean)
+        .join(", ")
+        .slice(0, 200),
+    );
   add("알릴 내용", b.content.slice(0, CONTENT_MAX));
   if (b.copyMode === "own") {
     const c = ownCopy(b.own);
-    const parts = [c.label && `머리글 ${c.label}`, c.titles[0] && `큰 제목 ${c.titles[0].replace(/\n/g, " / ")}`, c.subs[0] && `부제 ${c.subs[0]}`, c.points?.length && `특징 ${c.points.join(", ")}`].filter(Boolean);
+    const parts = [
+      c.label && `머리글 ${c.label}`,
+      c.titles[0] && `큰 제목 ${c.titles[0].replace(/\n/g, " / ")}`,
+      c.subs[0] && `부제 ${c.subs[0]}`,
+      c.points?.length && `특징 ${c.points.join(", ")}`,
+    ].filter(Boolean);
     add("문구 (사장님이 직접 씀, 고치지 말고 이것만 그대로)", parts.join(" · "));
   }
-  const menus = shop.menus.filter((m) => m.name.trim()).map((m) => [m.name.trim(), won(m.price)].filter(Boolean).join(" "));
+  const menus = shop.menus
+    .filter((m) => m.name.trim())
+    .map((m) => [m.name.trim(), won(m.price)].filter(Boolean).join(" "));
   add(form.menus ?? "메뉴·가격", menus.join(", "));
   add("혜택", shop.benefit);
   add("기간", shop.period);
@@ -153,7 +219,13 @@ export function briefText(rawShop: ShopInput, b: Brief, purpose: Purpose, sizeId
 
 /** 만들기 전에 꼭 있어야 하는 칸 (없으면 그 칸 이름) */
 /** personal = 개인 탭 (업종을 고르지 않는다, 2026-11-24) · web = 웹배너 (업종 대신 파는 상품, 알릴 내용은 선택 — 이벤트 · 혜택을 따로 물음, P-028 C) */
-export function missingOf(shop: ShopInput, b: Brief, photoCount = 0, personal = false, web = false): string[] {
+export function missingOf(
+  shop: ShopInput,
+  b: Brief,
+  photoCount = 0,
+  personal = false,
+  web = false,
+): string[] {
   const out: string[] = [];
   if (web) {
     if (!(b.extra[WEB_KEYS.item] ?? "").trim()) out.push("파는 상품");

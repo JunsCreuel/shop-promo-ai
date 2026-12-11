@@ -18,14 +18,23 @@ export default async function BlogPage({ searchParams }: PageProps<"/create/blog
   const { d, q } = await searchParams;
   const user = await getSessionUser();
   const credits = user ? await getCreditStatus(user).catch(() => null) : null;
-  const saved = user && typeof d === "string" ? await getDesign(user, d.slice(0, 40)).catch(() => null) : null;
+  const saved =
+    user && typeof d === "string" ? await getDesign(user, d.slice(0, 40)).catch(() => null) : null;
   const opened = openedOf<Post | null>(saved);
   return (
     <StudioShell admin={user?.role === "manager"} owner={user?.uid}>
       {user?.role === "manager" && (opened || !saved) ? (
-        <BlogStudio key={opened?.id} owner={user.uid} opened={opened} initialTopic={typeof q === "string" ? q.slice(0, 300) : ""} />
+        <BlogStudio
+          key={opened?.id}
+          owner={user.uid}
+          opened={opened}
+          initialTopic={typeof q === "string" ? q.slice(0, 300) : ""}
+        />
       ) : (
-        <BlogWriter initialCredits={credits} initialDesignId={typeof d === "string" ? d.slice(0, 40) : null} />
+        <BlogWriter
+          initialCredits={credits}
+          initialDesignId={typeof d === "string" ? d.slice(0, 40) : null}
+        />
       )}
     </StudioShell>
   );

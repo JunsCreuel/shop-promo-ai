@@ -37,7 +37,9 @@ export function DeleteAccountButton() {
       return;
     }
     setError(null);
-    const result = await callAuthApi("/api/auth/account", "DELETE", { confirmText: confirmText.trim() });
+    const result = await callAuthApi("/api/auth/account", "DELETE", {
+      confirmText: confirmText.trim(),
+    });
     if (!result.ok) {
       setPending(false);
       setError(result);
@@ -51,7 +53,11 @@ export function DeleteAccountButton() {
 
   return (
     <>
-      <button type="button" onClick={() => setOpen(true)} className="mx-auto flex h-11 items-center px-3 text-sm text-muted underline underline-offset-2 hover:text-ink">
+      <button
+        type="button"
+        onClick={() => setOpen(true)}
+        className="mx-auto flex h-11 items-center px-3 text-sm text-muted underline underline-offset-2 hover:text-ink"
+      >
         회원 탈퇴
       </button>
       <Modal
@@ -76,9 +82,16 @@ export function DeleteAccountButton() {
       >
         <div className="space-y-4">
           {error && <Notice tone="danger">{error.message}</Notice>}
-          <p className="text-base text-ink">디자인과 사진, 잔여 이용 횟수가 모두 지워지고 되돌릴 수 없어요.</p>
+          <p className="text-base text-ink">
+            디자인과 사진, 잔여 이용 횟수가 모두 지워지고 되돌릴 수 없어요.
+          </p>
           <FormField label={`"${DELETE_CONFIRM_TEXT}"를 적어 주세요`} htmlFor="delete-confirm">
-            <Input id="delete-confirm" autoComplete="off" value={confirmText} onChange={(e) => setConfirmText(e.target.value)} />
+            <Input
+              id="delete-confirm"
+              autoComplete="off"
+              value={confirmText}
+              onChange={(e) => setConfirmText(e.target.value)}
+            />
           </FormField>
         </div>
       </Modal>

@@ -29,19 +29,28 @@ export interface CreatedSession {
 }
 
 /** ID 토큰을 확인하고 세션 쿠키 값을 만든다. remember = 손님이 "로그인 상태 유지"를 고름 (P-011, 14일) */
-export async function createSessionFromIdToken(idToken: string, remember = false): Promise<CreatedSession> {
+export async function createSessionFromIdToken(
+  idToken: string,
+  remember = false,
+): Promise<CreatedSession> {
   let decoded;
   try {
     decoded = await auth.verifyIdToken(idToken);
   } catch {
-    throw new HttpError(401, "unauthorized", "로그인 정보를 확인하지 못했어요. 다시 로그인해 주세요.");
+    throw new HttpError(
+      401,
+      "unauthorized",
+      "로그인 정보를 확인하지 못했어요. 다시 로그인해 주세요.",
+    );
   }
   // 방금(5분 안) 로그인한 토큰만 받는다. (Firebase 권장: 훔친 오래된 토큰으로 세션을 만들지 못하게)
   const secondsSinceLogin = Date.now() / 1000 - decoded.auth_time;
   if (secondsSinceLogin > 5 * 60) {
     throw new HttpError(401, "unauthorized", "다시 로그인해 주세요.");
   }
-  const sessionCookie = await auth.createSessionCookie(idToken, { expiresIn: sessionExpiresInMs(remember) });
+  const sessionCookie = await auth.createSessionCookie(idToken, {
+    expiresIn: sessionExpiresInMs(remember),
+  });
   return {
     sessionCookie,
     uid: decoded.uid,
@@ -102,7 +111,11 @@ export const getSessionUser = cache(async (): Promise<SessionUser | null> => {
     // 확인 내용은 verifySessionCookie(cookie, true) 가 안에서 하는 것과 같다: 정지된 계정이 아니고, 로그아웃(토큰 취소) 뒤에도 살아 있는 옛 세션이 아닐 것.
     const [record, user] = await Promise.all([auth.getUser(decoded.uid), getUser(decoded.uid)]);
     if (record.disabled) return null;
-    if (record.tokensValidAfterTime && decoded.auth_time * 1000 < new Date(record.tokensValidAfterTime).getTime()) return null;
+    if (
+      record.tokensValidAfterTime &&
+      decoded.auth_time * 1000 < new Date(record.tokensValidAfterTime).getTime()
+    )
+      return null;
     return user;
   } catch {
     return null;

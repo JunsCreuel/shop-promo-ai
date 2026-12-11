@@ -8,7 +8,14 @@ import { EMPTY_SHOP, PURPOSES, type Purpose, type ShopInput } from "./options";
  *   전화·주소는 기기에 오래 두지 않는다 (돌아오면 마이페이지 가게 정보로 다시 채움). 주문하면·로그아웃하면·7일 지나면 지운다.
  * size · purpose = 상황을 고를 때 골라 둔 상품·목적 (예전엔 빠져서 돌아오면 포스터·기본 목적으로 돌아갔음)
  */
-export type FormDraft = { v: 1; shop: ShopInput; brief: Brief; mode: "shop" | "personal"; size?: string; purpose?: Purpose };
+export type FormDraft = {
+  v: 1;
+  shop: ShopInput;
+  brief: Brief;
+  mode: "shop" | "personal";
+  size?: string;
+  purpose?: Purpose;
+};
 export type DraftInput = Omit<FormDraft, "v">;
 
 const KEY = "promo:create-draft";
@@ -50,7 +57,14 @@ export function hideOffer(now = Date.now()): void {
 }
 
 function pack(d: DraftInput): FormDraft {
-  return { v: 1, shop: { ...d.shop, photo: null }, brief: d.brief, mode: d.mode, size: d.size, purpose: d.purpose };
+  return {
+    v: 1,
+    shop: { ...d.shop, photo: null },
+    brief: d.brief,
+    mode: d.mode,
+    size: d.size,
+    purpose: d.purpose,
+  };
 }
 
 /** 저장된 글을 초안으로 (모양이 다르면 null). 빠진 칸은 빈 값으로 채운다 */
@@ -91,7 +105,13 @@ type SavedOrder = FormDraft & { owner: string; until: number };
 export function saveOrderDraft(owner: string, d: DraftInput, now = Date.now()): void {
   if (!owner) return;
   const base = pack(d);
-  const saved: SavedOrder = { ...base, shop: { ...base.shop, phone: "" }, brief: { ...base.brief, address: "" }, owner, until: now + ORDER_DRAFT_MS };
+  const saved: SavedOrder = {
+    ...base,
+    shop: { ...base.shop, phone: "" },
+    brief: { ...base.brief, address: "" },
+    owner,
+    until: now + ORDER_DRAFT_MS,
+  };
   try {
     device()?.setItem(ORDER_KEY, JSON.stringify(saved));
   } catch {
@@ -140,7 +160,11 @@ export function clearOrderDraft(): void {
  * (로그인 화면을 오가도 페이지는 그대로라 남는다. 새로고침하면 사라짐 — 다시 넣으면 된다).
  */
 const LOGIN_KEY = "promo:create-after-login";
-let carried: { photos: string[]; docs: string[]; logos: string[] } = { photos: [], docs: [], logos: [] };
+let carried: { photos: string[]; docs: string[]; logos: string[] } = {
+  photos: [],
+  docs: [],
+  logos: [],
+};
 
 export function markLoginReturn(photos: string[], docs: string[], logos: string[] = []): void {
   carried = { photos: [...photos], docs: [...docs], logos: [...logos] };

@@ -25,16 +25,23 @@ const postSchema = z
     note: text(400).default(""),
     agree: z.literal(true),
   })
-  .refine((b) => (b.kind === "brand" ? b.name.length > 0 : b.area.length > 0), { message: "빠진 칸이 있어요." });
+  .refine((b) => (b.kind === "brand" ? b.name.length > 0 : b.area.length > 0), {
+    message: "빠진 칸이 있어요.",
+  });
 const DAY = 24 * 60 * 60;
 
 export async function POST(request: Request) {
   try {
     const body = await readJson(request, postSchema);
     const user = await getSessionUser();
-    if (!leadOpen(new Date(), user?.role)) throw new HttpError(403, "forbidden", "아직 신청을 받지 않아요.");
-    const [mine, all] = await Promise.all([rateLimit(`lead:ip:${clientIpFrom(request.headers)}`, 5, DAY), rateLimit("lead:global", 200, DAY)]);
-    if (!mine.ok || !all.ok) throw new HttpError(429, "quota_exceeded", "오늘은 더 신청할 수 없어요.");
+    if (!leadOpen(new Date(), user?.role))
+      throw new HttpError(403, "forbidden", "아직 신청을 받지 않아요.");
+    const [mine, all] = await Promise.all([
+      rateLimit(`lead:ip:${clientIpFrom(request.headers)}`, 5, DAY),
+      rateLimit("lead:global", 200, DAY),
+    ]);
+    if (!mine.ok || !all.ok)
+      throw new HttpError(429, "quota_exceeded", "오늘은 더 신청할 수 없어요.");
     const { agree: _agree, ...lead } = body;
     await addLead(lead);
     return NextResponse.json({ ok: true });
@@ -52,7 +59,10 @@ async function manager() {
 export async function PATCH(request: Request) {
   try {
     await manager();
-    const { id, done } = await readJson(request, z.object({ id: z.string().regex(/^[A-Za-z0-9]{10,40}$/), done: z.boolean() }));
+    const { id, done } = await readJson(
+      request,
+      z.object({ id: z.string().regex(/^[A-Za-z0-9]{10,40}$/), done: z.boolean() }),
+    );
     await setLeadDone(id, done);
     return NextResponse.json({ ok: true });
   } catch (err) {
@@ -63,7 +73,10 @@ export async function PATCH(request: Request) {
 export async function DELETE(request: Request) {
   try {
     await manager();
-    const { id } = await readJson(request, z.object({ id: z.string().regex(/^[A-Za-z0-9]{10,40}$/) }));
+    const { id } = await readJson(
+      request,
+      z.object({ id: z.string().regex(/^[A-Za-z0-9]{10,40}$/) }),
+    );
     await deleteLead(id);
     return NextResponse.json({ ok: true });
   } catch (err) {

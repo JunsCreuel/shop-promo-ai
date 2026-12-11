@@ -26,6 +26,8 @@ export async function cleanUpDaily(): Promise<void> {
   nextCheck = Date.now() + HOUR_MS;
   if (!(await rateLimit(`retention:${todayIn("KR")}`, 1, (24 * HOUR_MS) / 1000)).ok) return;
   // 하나가 실패해도 다른 것은 끝까지
-  const failed = (await Promise.allSettled([trimAllMembers(), deleteOldOrders(), deleteOldLeads()])).find((r) => r.status === "rejected");
+  const failed = (
+    await Promise.allSettled([trimAllMembers(), deleteOldOrders(), deleteOldLeads()])
+  ).find((r) => r.status === "rejected");
   if (failed) throw failed.reason;
 }

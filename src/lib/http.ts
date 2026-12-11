@@ -119,7 +119,10 @@ function isJsonContentType(request: Request): boolean {
  * 요청 본문(JSON)을 읽고 zod 스키마로 검사한다.
  * 다른 사이트에서 온 요청이면 403, JSON 이 아니면 415, 값이 틀리면 400.
  */
-export async function readJson<S extends z.ZodType>(request: Request, schema: S): Promise<z.infer<S>> {
+export async function readJson<S extends z.ZodType>(
+  request: Request,
+  schema: S,
+): Promise<z.infer<S>> {
   assertSameOrigin(request);
   if (!isJsonContentType(request)) {
     throw new HttpError(415, "invalid_request", "요청 형식이 올바르지 않아요.");

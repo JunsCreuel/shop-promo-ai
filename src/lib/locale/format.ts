@@ -11,12 +11,23 @@ export function formatDateTime(iso: string, country: Country = "KR"): string {
   if (!iso) return "";
   const d = new Date(iso);
   if (Number.isNaN(d.getTime())) return "";
-  return d.toLocaleDateString(INTL[country], { timeZone: LOCALES[country].timeZone, month: "long", day: "numeric", hour: "2-digit", minute: "2-digit" });
+  return d.toLocaleDateString(INTL[country], {
+    timeZone: LOCALES[country].timeZone,
+    month: "long",
+    day: "numeric",
+    hour: "2-digit",
+    minute: "2-digit",
+  });
 }
 
 /** 그 나라 시간으로 오늘 날짜 "YYYY-MM-DD" */
 export function todayIn(country: Country = "KR", now: Date = new Date()): string {
-  const parts = new Intl.DateTimeFormat("en-CA", { timeZone: LOCALES[country].timeZone, year: "numeric", month: "2-digit", day: "2-digit" }).formatToParts(now);
+  const parts = new Intl.DateTimeFormat("en-CA", {
+    timeZone: LOCALES[country].timeZone,
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+  }).formatToParts(now);
   const get = (t: string) => parts.find((p) => p.type === t)?.value ?? "";
   return `${get("year")}-${get("month")}-${get("day")}`;
 }

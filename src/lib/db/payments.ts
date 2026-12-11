@@ -9,7 +9,10 @@ function toPayment(id: string, data: unknown): Payment {
   return parseWith(paymentSchema, { ...(data as object), id }, `payments/${id}`);
 }
 
-export async function listPaymentsByShop(shopId: string, options: { limit?: number } = {}): Promise<Payment[]> {
+export async function listPaymentsByShop(
+  shopId: string,
+  options: { limit?: number } = {},
+): Promise<Payment[]> {
   const snap = await paymentsCol()
     .where("shopId", "==", shopId)
     .orderBy("createdAt", "desc")
@@ -17,4 +20,3 @@ export async function listPaymentsByShop(shopId: string, options: { limit?: numb
     .get();
   return snap.docs.map((d) => toPayment(d.id, d.data()));
 }
-

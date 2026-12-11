@@ -31,7 +31,10 @@ interface LandingState {
 async function loadLandingState(shop: Shop): Promise<LandingState> {
   const today = kstDate();
   const landing = await getLandingContent(shop.id);
-  const { view, publicCopy } = buildLandingView(shop, landing, { today, extraPhotoOrigins: extraPhotoOrigins() });
+  const { view, publicCopy } = buildLandingView(shop, landing, {
+    today,
+    extraPhotoOrigins: extraPhotoOrigins(),
+  });
   return { landing, slotDefs: landingSlotsForShop(shop, today), view, publicCopy, today };
 }
 

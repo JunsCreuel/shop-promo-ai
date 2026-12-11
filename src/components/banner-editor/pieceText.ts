@@ -8,8 +8,14 @@ export function swapField(value: string, changes: { old: string; now: string }[]
   const v = value.trim();
   if (!v) return value;
   for (const c of changes) {
-    const oldLines = c.old.split("\n").map((s) => s.trim()).filter(Boolean);
-    const nowLines = c.now.split("\n").map((s) => s.trim()).filter(Boolean);
+    const oldLines = c.old
+      .split("\n")
+      .map((s) => s.trim())
+      .filter(Boolean);
+    const nowLines = c.now
+      .split("\n")
+      .map((s) => s.trim())
+      .filter(Boolean);
     for (let k = 0; k < oldLines.length; k++) {
       const o = oldLines[k];
       const n = nowLines[k];
@@ -19,7 +25,8 @@ export function swapField(value: string, changes: { old: string; now: string }[]
       if (at < 0) continue;
       const head = o.slice(0, at);
       const tail = o.slice(at + v.length);
-      if (n.startsWith(head) && n.endsWith(tail) && n.length > head.length + tail.length) return n.slice(head.length, n.length - tail.length).trim();
+      if (n.startsWith(head) && n.endsWith(tail) && n.length > head.length + tail.length)
+        return n.slice(head.length, n.length - tail.length).trim();
     }
   }
   return value;

@@ -33,10 +33,13 @@ export async function upsertSubscription(
     const snap = await tx.get(ref);
     const now = nowIso();
     const current = snap.exists ? snap.data() : { createdAt: now };
-    const merged = toSubscription(shopId, { ...current, ...withoutUndefined(patch), updatedAt: now });
+    const merged = toSubscription(shopId, {
+      ...current,
+      ...withoutUndefined(patch),
+      updatedAt: now,
+    });
     tx.set(ref, merged);
     tx.update(shopDoc(shopId), { plan: merged.plan, updatedAt: now });
     return merged;
   });
 }
-

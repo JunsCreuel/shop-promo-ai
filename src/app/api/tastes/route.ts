@@ -8,7 +8,9 @@ import { isTasteId } from "@/lib/taste/tastes";
 
 /** /api/tastes — 가게 취향 (본인 것만). POST = 받은 시안의 디자인을 기억 · DELETE = 하나 지우기. 둘 다 남은 취향을 돌려준다 */
 const keepSchema = z.object({ look: z.string().max(30).refine(isTasteLook) });
-const dropSchema = z.object({ id: z.union([z.literal("look"), z.string().max(30).refine(isTasteId)]) });
+const dropSchema = z.object({
+  id: z.union([z.literal("look"), z.string().max(30).refine(isTasteId)]),
+});
 
 export async function POST(request: Request) {
   try {

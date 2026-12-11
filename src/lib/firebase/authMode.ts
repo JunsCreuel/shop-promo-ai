@@ -9,7 +9,10 @@
  */
 export type GoogleAuthMode = "redirect" | "popup";
 
-export function googleAuthMode(authDomain: string | undefined | null, host: string): GoogleAuthMode {
+export function googleAuthMode(
+  authDomain: string | undefined | null,
+  host: string,
+): GoogleAuthMode {
   const a = (authDomain ?? "").trim().toLowerCase();
   return a && a === host.trim().toLowerCase() ? "redirect" : "popup";
 }

@@ -5,10 +5,38 @@ import type { BannerSize, Layer } from "../banner-editor/templates";
 
 /** 바탕 한 색 + 글자색 + 포인트 색 하나. 포인트 색은 한 곳에만 쓴다 */
 export const POSTER_TONES = [
-  { id: "butter", name: "버터", bg: "#F1C24F", ink: "#3A2413", badge: "#3A2413", onBadge: "#FFFFFF" },
-  { id: "cream", name: "크림", bg: "#F4EBDD", ink: "#2B2118", badge: "#C4501A", onBadge: "#FFFFFF" },
-  { id: "peach", name: "살구", bg: "#F5C7A6", ink: "#47210F", badge: "#A93F18", onBadge: "#FFFFFF" },
-  { id: "sage", name: "세이지", bg: "#CBD6B8", ink: "#22301F", badge: "#22301F", onBadge: "#FFFFFF" },
+  {
+    id: "butter",
+    name: "버터",
+    bg: "#F1C24F",
+    ink: "#3A2413",
+    badge: "#3A2413",
+    onBadge: "#FFFFFF",
+  },
+  {
+    id: "cream",
+    name: "크림",
+    bg: "#F4EBDD",
+    ink: "#2B2118",
+    badge: "#C4501A",
+    onBadge: "#FFFFFF",
+  },
+  {
+    id: "peach",
+    name: "살구",
+    bg: "#F5C7A6",
+    ink: "#47210F",
+    badge: "#A93F18",
+    onBadge: "#FFFFFF",
+  },
+  {
+    id: "sage",
+    name: "세이지",
+    bg: "#CBD6B8",
+    ink: "#22301F",
+    badge: "#22301F",
+    onBadge: "#FFFFFF",
+  },
   { id: "ink", name: "먹색", bg: "#1F1B18", ink: "#F6EBDD", badge: "#F1C24F", onBadge: "#1F1B18" },
 ] as const;
 export type PosterToneId = (typeof POSTER_TONES)[number]["id"];
@@ -42,7 +70,15 @@ export type CouponInput = {
 };
 
 /** 명함 90×50mm. 화면 작업 단위는 짧은 변 1080 (편집기 크기와 같은 방식), 다운로드는 600dpi (작은 글씨도 또렷하게) */
-export const COUPON_SIZE: BannerSize = { id: "coupon", group: "print", label: "쿠폰 명함 90×50mm", mm: { w: 90, h: 50 }, dpi: 600, width: 1944, height: 1080 };
+export const COUPON_SIZE: BannerSize = {
+  id: "coupon",
+  group: "print",
+  label: "쿠폰 명함 90×50mm",
+  mm: { w: 90, h: 50 },
+  dpi: 600,
+  width: 1944,
+  height: 1080,
+};
 
 const W = 900;
 const H = 500;
@@ -55,7 +91,17 @@ export function couponAmount(raw: string): string {
   return formatPrice(raw.replace(/원$/, "").trim()) || raw.trim();
 }
 
-function text(c: Ctx, s: string, x: number, y: number, size: number, fill: string, weight: TextWeight, maxW: number, align: "left" | "center" = "left") {
+function text(
+  c: Ctx,
+  s: string,
+  x: number,
+  y: number,
+  size: number,
+  fill: string,
+  weight: TextWeight,
+  maxW: number,
+  align: "left" | "center" = "left",
+) {
   const t = s.trim();
   if (!t) return 0;
   const sz = fit(t, size, maxW, "gothic", weight);
@@ -82,10 +128,20 @@ function stamp(c: Ctx, tone: Tone, p: CouponInput) {
     const cx = x0 + (i % cols) * (d + gap) + d / 2;
     const cy = y + Math.floor(i / cols) * (d + gap) + d / 2;
     const last = i === p.stamps - 1;
-    E(c, cx, cy, d / 2, last ? tone.badge : "transparent", { id: `stamp-${i}`, stroke: last ? undefined : rgba(tone.ink, 0.35), strokeWidth: last ? undefined : 2.2, locked: true });
+    E(c, cx, cy, d / 2, last ? tone.badge : "transparent", {
+      id: `stamp-${i}`,
+      stroke: last ? undefined : rgba(tone.ink, 0.35),
+      strokeWidth: last ? undefined : 2.2,
+      locked: true,
+    });
     const label = last ? "선물" : String(i + 1);
     const size = last ? d * 0.26 : d * 0.22;
-    T(c, label, cx - d / 2, cy - (size * LH) / 2, size, last ? tone.onBadge : rgba(tone.ink, 0.3), { w: d, align: "center", fontWeight: last ? "800" : "500", lineHeight: LH });
+    T(c, label, cx - d / 2, cy - (size * LH) / 2, size, last ? tone.onBadge : rgba(tone.ink, 0.3), {
+      w: d,
+      align: "center",
+      fontWeight: last ? "800" : "500",
+      lineHeight: LH,
+    });
   }
 
   const by = H - bottom + 22;
@@ -110,7 +166,8 @@ function ticket(c: Ctx, tone: Tone, p: CouponInput) {
   for (const r of rest) y += text(c, r, M, y, 20, rgba(tone.ink, 0.75), "500", left) + 4;
 
   // 자르는 선 (점선) + 위아래 반원 홈
-  for (let yy = 26; yy < H - 26; yy += 22) R(c, cut - 1.5, yy, 3, 11, rgba(tone.ink, 0.35), { locked: true });
+  for (let yy = 26; yy < H - 26; yy += 22)
+    R(c, cut - 1.5, yy, 3, 11, rgba(tone.ink, 0.35), { locked: true });
   E(c, cut, 0, 22, "#ffffff", { locked: true });
   E(c, cut, H, 22, "#ffffff", { locked: true });
 
@@ -119,9 +176,20 @@ function ticket(c: Ctx, tone: Tone, p: CouponInput) {
   const sz = Math.min(34, fit(shop, 34, sw, "gothic", "800"));
   const block = sz * LH + 12 + 20 * LH + (p.phone.trim() ? 10 + 17 * LH : 0);
   let sy = (H - block) / 2;
-  T(c, shop, cut + 22, sy, sz, tone.ink, { w: sw, align: "center", fontWeight: "800", lineHeight: LH });
+  T(c, shop, cut + 22, sy, sz, tone.ink, {
+    w: sw,
+    align: "center",
+    fontWeight: "800",
+    lineHeight: LH,
+  });
   sy += sz * LH + 12;
-  T(c, "쿠폰", cut + 22, sy, 20, tone.badge, { w: sw, align: "center", fontWeight: "800", lineHeight: LH, letterSpacing: 4 });
+  T(c, "쿠폰", cut + 22, sy, 20, tone.badge, {
+    w: sw,
+    align: "center",
+    fontWeight: "800",
+    lineHeight: LH,
+    letterSpacing: 4,
+  });
   sy += 20 * LH + 10;
   if (p.phone.trim()) text(c, p.phone, cut + 22, sy, 17, rgba(tone.ink, 0.7), "500", sw, "center");
 }
@@ -130,7 +198,17 @@ export function composeCoupon(p: CouponInput, size: BannerSize = COUPON_SIZE): S
   const tone = POSTER_TONES.find((t) => t.id === p.tone) ?? POSTER_TONES[0];
   const c: Ctx = { k: size.width / W, L: [], n: 0 };
   (p.kind === "stamp" ? stamp : ticket)(c, tone, { ...p, shop: p.shop.trim() });
-  const bg: Layer = { id: "bg", kind: "rect", x: 0, y: 0, width: size.width, height: size.height, fill: tone.bg, locked: true, stretch: true };
+  const bg: Layer = {
+    id: "bg",
+    kind: "rect",
+    x: 0,
+    y: 0,
+    width: size.width,
+    height: size.height,
+    fill: tone.bg,
+    locked: true,
+    stretch: true,
+  };
   return { size, background: tone.bg, layers: [bg, ...c.L] };
 }
 
@@ -138,4 +216,3 @@ export function composeCoupon(p: CouponInput, size: BannerSize = COUPON_SIZE): S
 export function couponKey(p: CouponInput): string {
   return JSON.stringify(p);
 }
-

@@ -27,7 +27,10 @@ export const listsSchema = z.object({
 });
 export type SiteLists = z.infer<typeof listsSchema>;
 
-const GROUP_IDS = REFERENCE_GROUPS.map((g) => g.id) as [AiData["groups"][number]["id"], ...AiData["groups"][number]["id"][]];
+const GROUP_IDS = REFERENCE_GROUPS.map((g) => g.id) as [
+  AiData["groups"][number]["id"],
+  ...AiData["groups"][number]["id"][],
+];
 const field = (max: number) => z.string().trim().max(max);
 export const aiDataSchema = z.object({
   principles: z.array(line(300)).max(20),
@@ -69,11 +72,17 @@ let cache: { at: number; value: SiteContent } | null = null;
 function clean(raw: Record<string, unknown> | undefined): SiteContent {
   const texts: Record<string, string> = {};
   const t = raw?.texts;
-  if (t && typeof t === "object") for (const [k, v] of Object.entries(t)) if (TEXT_KEY.test(k) && typeof v === "string") texts[k] = v;
+  if (t && typeof t === "object")
+    for (const [k, v] of Object.entries(t))
+      if (TEXT_KEY.test(k) && typeof v === "string") texts[k] = v;
   const lists = listsSchema.partial().safeParse(raw?.lists ?? {});
   const ai = aiDataSchema.partial().safeParse(raw?.ai ?? {});
   // 저장된 AI 데이터가 어긋났으면 칸마다 기본값으로 (사이트가 멈추지 않게)
-  return { texts, lists: lists.success ? lists.data : {}, ai: withNewGroups({ ...DEFAULT_AI_DATA, ...(ai.success ? ai.data : {}) }) };
+  return {
+    texts,
+    lists: lists.success ? lists.data : {},
+    ai: withNewGroups({ ...DEFAULT_AI_DATA, ...(ai.success ? ai.data : {}) }),
+  };
 }
 
 /** 저장해 둔 데이터보다 나중에 코드에 생긴 묶음(예: 행사·설명회형)은 그 패턴과 함께 붙인다 */
@@ -81,14 +90,21 @@ function withNewGroups(d: AiData): AiData {
   const missing = DEFAULT_AI_DATA.groups.filter((g) => !d.groups.some((x) => x.id === g.id));
   if (!missing.length) return d;
   const ids = new Set(missing.map((g) => g.id));
-  return { ...d, groups: [...d.groups, ...missing], patterns: [...d.patterns, ...DEFAULT_AI_DATA.patterns.filter((p) => ids.has(p.group))] };
+  return {
+    ...d,
+    groups: [...d.groups, ...missing],
+    patterns: [...d.patterns, ...DEFAULT_AI_DATA.patterns.filter((p) => ids.has(p.group))],
+  };
 }
 
 export async function getSiteContent(): Promise<SiteContent> {
   if (cache && Date.now() - cache.at < TTL) return cache.value;
   try {
     // 첫 화면이 Firestore 를 오래 기다리지 않게 3초 넘으면 기본값으로
-    const snap = await Promise.race([DOC.get(), new Promise<never>((_, rej) => setTimeout(() => rej(new Error("timeout")), 3000))]);
+    const snap = await Promise.race([
+      DOC.get(),
+      new Promise<never>((_, rej) => setTimeout(() => rej(new Error("timeout")), 3000)),
+    ]);
     const value = clean(snap.data());
     cache = { at: Date.now(), value };
     return value;
@@ -112,7 +128,10 @@ export async function setSiteText(key: string, value: string, by: string): Promi
 }
 
 /** 목록·AI 데이터 저장. null 이면 그 칸을 기본값으로 되돌린다 */
-export async function setSiteData(patch: { lists?: Partial<SiteLists> | null; ai?: AiData | null }, by: string): Promise<void> {
+export async function setSiteData(
+  patch: { lists?: Partial<SiteLists> | null; ai?: AiData | null },
+  by: string,
+): Promise<void> {
   const data: Record<string, unknown> = { updatedAt: new Date().toISOString(), updatedBy: by };
   if (patch.lists !== undefined) data.lists = patch.lists ?? FieldValue.delete();
   if (patch.ai !== undefined) data.ai = patch.ai ?? FieldValue.delete();

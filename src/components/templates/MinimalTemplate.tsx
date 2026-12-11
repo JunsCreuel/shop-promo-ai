@@ -23,7 +23,11 @@ import {
 
 function Section({ id, title, children }: { id: string; title: string; children: ReactNode }) {
   return (
-    <section id={id} aria-labelledby={`${id}-title`} className="border-t border-(--tpl-line) px-5 py-12">
+    <section
+      id={id}
+      aria-labelledby={`${id}-title`}
+      className="border-t border-(--tpl-line) px-5 py-12"
+    >
       <div className="mx-auto grid max-w-4xl gap-6 @3xl:grid-cols-[200px_1fr]">
         <div>
           <span aria-hidden className="block h-1 w-6 bg-(--tpl-primary)" />
@@ -37,7 +41,13 @@ function Section({ id, title, children }: { id: string; title: string; children:
   );
 }
 
-export function MinimalTemplate({ view, fullPage = false }: { view: LandingView; fullPage?: boolean }) {
+export function MinimalTemplate({
+  view,
+  fullPage = false,
+}: {
+  view: LandingView;
+  fullPage?: boolean;
+}) {
   const { hero } = view;
   return (
     <TemplateRoot view={view} fullPage={fullPage}>
@@ -58,13 +68,23 @@ export function MinimalTemplate({ view, fullPage = false }: { view: LandingView;
       {/* 첫 화면 */}
       <header className="px-5 pt-8 pb-10 @3xl:pt-16">
         <div className="mx-auto max-w-4xl">
-          {view.eyebrow && <p className="text-sm font-semibold text-(--tpl-muted)">{view.eyebrow}</p>}
-          <h1 className="mt-3 text-[34px] leading-[1.2] font-extrabold tracking-tight @3xl:text-[52px]">{hero.headline}</h1>
-          {hero.subcopy && <p className="mt-4 max-w-2xl text-[17px] leading-relaxed text-(--tpl-muted)">{hero.subcopy}</p>}
+          {view.eyebrow && (
+            <p className="text-sm font-semibold text-(--tpl-muted)">{view.eyebrow}</p>
+          )}
+          <h1 className="mt-3 text-[34px] leading-[1.2] font-extrabold tracking-tight @3xl:text-[52px]">
+            {hero.headline}
+          </h1>
+          {hero.subcopy && (
+            <p className="mt-4 max-w-2xl text-[17px] leading-relaxed text-(--tpl-muted)">
+              {hero.subcopy}
+            </p>
+          )}
           {(view.cta || view.phone) && (
             <div className="mt-7 flex flex-wrap gap-2">
               {view.cta && <CtaButton cta={view.cta} className="rounded-md" />}
-              {view.phone && <PhoneButton phone={view.phone} className="rounded-md border-(--tpl-ink)" />}
+              {view.phone && (
+                <PhoneButton phone={view.phone} className="rounded-md border-(--tpl-ink)" />
+              )}
             </div>
           )}
         </div>
@@ -80,7 +100,10 @@ export function MinimalTemplate({ view, fullPage = false }: { view: LandingView;
           <ol className="divide-y divide-(--tpl-line)">
             {view.benefits.map((b, i) => (
               <li key={b.title} className="flex gap-4 py-4 first:pt-0">
-                <span aria-hidden className="w-6 shrink-0 text-[15px] font-bold text-(--tpl-primary-text)">
+                <span
+                  aria-hidden
+                  className="w-6 shrink-0 text-[15px] font-bold text-(--tpl-primary-text)"
+                >
                   {String(i + 1).padStart(2, "0")}
                 </span>
                 <div>
@@ -114,14 +137,25 @@ export function MinimalTemplate({ view, fullPage = false }: { view: LandingView;
                 <div className="flex items-baseline gap-2">
                   <h3 className="text-[17px] font-bold">
                     {m.name}
-                    {m.isSignature && <span className="ml-2 text-xs font-semibold text-(--tpl-primary-text)">대표</span>}
+                    {m.isSignature && (
+                      <span className="ml-2 text-xs font-semibold text-(--tpl-primary-text)">
+                        대표
+                      </span>
+                    )}
                   </h3>
-                  <span aria-hidden className="min-w-4 flex-1 border-b border-dotted border-(--tpl-muted)/60" />
-                  {m.priceText && <span className="text-[17px] font-bold whitespace-nowrap">{m.priceText}</span>}
+                  <span
+                    aria-hidden
+                    className="min-w-4 flex-1 border-b border-dotted border-(--tpl-muted)/60"
+                  />
+                  {m.priceText && (
+                    <span className="text-[17px] font-bold whitespace-nowrap">{m.priceText}</span>
+                  )}
                 </div>
                 {(m.durationText || m.intro) && (
                   <p className="mt-1 text-[15px] leading-relaxed text-(--tpl-muted)">
-                    {m.durationText && <span className="mr-2 font-semibold whitespace-nowrap">{m.durationText}</span>}
+                    {m.durationText && (
+                      <span className="mr-2 font-semibold whitespace-nowrap">{m.durationText}</span>
+                    )}
                     {m.intro}
                   </p>
                 )}
@@ -137,8 +171,14 @@ export function MinimalTemplate({ view, fullPage = false }: { view: LandingView;
             {view.events.map((e) => (
               <li key={e.id} className="border border-(--tpl-ink) p-5">
                 <h3 className="text-[18px] font-bold">{e.title}</h3>
-                {e.intro && <p className="mt-1.5 text-[15px] leading-relaxed text-(--tpl-muted)">{e.intro}</p>}
-                {e.benefitText && <p className="mt-4 text-[20px] font-extrabold text-(--tpl-primary-text)">{e.benefitText}</p>}
+                {e.intro && (
+                  <p className="mt-1.5 text-[15px] leading-relaxed text-(--tpl-muted)">{e.intro}</p>
+                )}
+                {e.benefitText && (
+                  <p className="mt-4 text-[20px] font-extrabold text-(--tpl-primary-text)">
+                    {e.benefitText}
+                  </p>
+                )}
                 <EventDetails event={e} className="mt-4" labelClassName="text-(--tpl-muted)" />
               </li>
             ))}
@@ -154,22 +194,34 @@ export function MinimalTemplate({ view, fullPage = false }: { view: LandingView;
 
       {view.faq.length > 0 && (
         <Section id="faq" title="자주 묻는 질문">
-          <FaqList items={view.faq} className="divide-y divide-(--tpl-line) border-y border-(--tpl-line)" />
+          <FaqList
+            items={view.faq}
+            className="divide-y divide-(--tpl-line) border-y border-(--tpl-line)"
+          />
         </Section>
       )}
 
       <Section id="location" title="오시는 길">
-        {view.location.guide && <p className="text-[16px] leading-relaxed font-medium">{view.location.guide}</p>}
+        {view.location.guide && (
+          <p className="text-[16px] leading-relaxed font-medium">{view.location.guide}</p>
+        )}
         <InfoRows view={view} className="mt-2 divide-y divide-(--tpl-line)" />
         {view.location.mapUrl && <MapLink href={view.location.mapUrl} className="mt-2" />}
       </Section>
 
-      <section aria-label="예약 안내" className="border-t border-(--tpl-line) bg-(--tpl-surface) px-5 py-14">
+      <section
+        aria-label="예약 안내"
+        className="border-t border-(--tpl-line) bg-(--tpl-surface) px-5 py-14"
+      >
         <div className="mx-auto max-w-4xl">
-          {view.closing && <p className="text-[22px] leading-snug font-bold @3xl:text-[28px]">{view.closing}</p>}
+          {view.closing && (
+            <p className="text-[22px] leading-snug font-bold @3xl:text-[28px]">{view.closing}</p>
+          )}
           <div className="mt-6 flex flex-wrap gap-2">
             {view.cta && <CtaButton cta={view.cta} className="rounded-md" />}
-            {view.phone && <PhoneButton phone={view.phone} className="rounded-md border-(--tpl-ink)" />}
+            {view.phone && (
+              <PhoneButton phone={view.phone} className="rounded-md border-(--tpl-ink)" />
+            )}
           </div>
           {view.instagram && <InstagramLink instagram={view.instagram} className="mt-4" />}
         </div>

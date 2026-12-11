@@ -1,7 +1,13 @@
 import { cn } from "@/lib/utils/cn";
 
 /** 불러오는 중 표시 */
-export function Spinner({ className, label = "불러오는 중" }: { className?: string; label?: string }) {
+export function Spinner({
+  className,
+  label = "불러오는 중",
+}: {
+  className?: string;
+  label?: string;
+}) {
   return (
     <svg
       className={cn("h-5 w-5 animate-spin", className)}

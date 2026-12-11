@@ -26,7 +26,9 @@ export type TriggeredBy = z.infer<typeof triggeredBySchema>;
 /** ISO 시각 문자열 (UTC). 예: "2026-10-16T01:23:45.000Z" */
 export const isoDateTimeSchema = z.string().min(1);
 /** 날짜 "YYYY-MM-DD" */
-export const dateOnlySchema = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "YYYY-MM-DD 형식이어야 해요.");
+export const dateOnlySchema = z
+  .string()
+  .regex(/^\d{4}-\d{2}-\d{2}$/, "YYYY-MM-DD 형식이어야 해요.");
 /** 연월 "YYYY-MM" */
 export const yearMonthSchema = z.string().regex(/^\d{4}-\d{2}$/, "YYYY-MM 형식이어야 해요.");
 

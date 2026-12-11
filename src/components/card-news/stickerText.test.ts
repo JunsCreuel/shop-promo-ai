@@ -21,6 +21,10 @@ describe("혜택 스티커 글", () => {
   });
 
   it("어떤 혜택이든 10자를 넘지 않는다", () => {
-    for (const b of ["겨울 점심 특선 이벤트로 모든 손님께 따뜻한 국물 한 그릇 더", "신규 회원 등록하시면 첫 달 회비를 깎아 드려요"]) expect(stickerText(b).length).toBeLessThanOrEqual(10);
+    for (const b of [
+      "겨울 점심 특선 이벤트로 모든 손님께 따뜻한 국물 한 그릇 더",
+      "신규 회원 등록하시면 첫 달 회비를 깎아 드려요",
+    ])
+      expect(stickerText(b).length).toBeLessThanOrEqual(10);
   });
 });

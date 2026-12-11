@@ -3,7 +3,14 @@
 import { CloseMark } from "@/components/ui/CloseMark";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useEffect, useRef, useState, type ComponentProps, type CSSProperties, type ReactNode } from "react";
+import {
+  useEffect,
+  useRef,
+  useState,
+  type ComponentProps,
+  type CSSProperties,
+  type ReactNode,
+} from "react";
 import { Logo } from "@/components/ui/Logo";
 import { HOME_HREF } from "@/config/site";
 import { Icon } from "@/components/ui/Icon";
@@ -47,7 +54,12 @@ function useTyping(): boolean {
   const [typing, setTyping] = useState(false);
   useEffect(() => {
     let t = 0;
-    const isField = (el: EventTarget | null) => el instanceof HTMLTextAreaElement || el instanceof HTMLSelectElement || (el instanceof HTMLInputElement && !["checkbox", "radio", "file", "button", "submit", "range", "color"].includes(el.type)) || (el instanceof HTMLElement && el.isContentEditable);
+    const isField = (el: EventTarget | null) =>
+      el instanceof HTMLTextAreaElement ||
+      el instanceof HTMLSelectElement ||
+      (el instanceof HTMLInputElement &&
+        !["checkbox", "radio", "file", "button", "submit", "range", "color"].includes(el.type)) ||
+      (el instanceof HTMLElement && el.isContentEditable);
     const on = (e: FocusEvent) => {
       if (!isField(e.target)) return;
       window.clearTimeout(t);
@@ -107,7 +119,17 @@ function useKeyboardInset(typing: boolean): number {
  * 휴대폰 = 위 로고 띠 + 화면 아래 같은 다섯 탭 (더보기 = 아래 판). 아래 탭 높이는 CSS 변수 --tabbar 로 내려 보내 화면 바닥에 붙는 띠가 그 위에 앉는다.
  * 수정 화면(/designs/{id}/edit)은 자기 아래 도구 줄이 있어 아래 탭 없이, 글 칸에 적는 동안에도 숨김.
  */
-export function StudioShell({ admin = false, signedIn = true, owner, children }: { admin?: boolean; /** 로그인 전 /create (P-013 ①): 마이페이지·로그아웃 자리에 로그인 */ signedIn?: boolean; /** 로그인한 계정: 이 기기에 적던 주문서가 있으면 더보기 맨 위에 "이어서 만들기" (P-013 ②) */ owner?: string; children: ReactNode }) {
+export function StudioShell({
+  admin = false,
+  signedIn = true,
+  owner,
+  children,
+}: {
+  admin?: boolean;
+  /** 로그인 전 /create (P-013 ①): 마이페이지·로그아웃 자리에 로그인 */ signedIn?: boolean;
+  /** 로그인한 계정: 이 기기에 적던 주문서가 있으면 더보기 맨 위에 "이어서 만들기" (P-013 ②) */ owner?: string;
+  children: ReactNode;
+}) {
   const path = usePathname() ?? "";
   const me = signedIn ? ME : LOGIN;
   const resume = useOrderDraftName(owner) !== null;
@@ -116,7 +138,11 @@ export function StudioShell({ admin = false, signedIn = true, owner, children }:
   const tabs = !editor && !typing;
   const keyboard = useKeyboardInset(typing);
   const [more, setMore] = useState(false);
-  const moreItems: NavItem[] = [...(resume ? [{ href: RESUME_HREF, label: "이어서 작업", icon: "plus" as IconName }] : []), me, HELP];
+  const moreItems: NavItem[] = [
+    ...(resume ? [{ href: RESUME_HREF, label: "이어서 작업", icon: "plus" as IconName }] : []),
+    me,
+    HELP,
+  ];
 
   return (
     <div
@@ -125,24 +151,42 @@ export function StudioShell({ admin = false, signedIn = true, owner, children }:
     >
       {/* 휴대폰 위 로고 띠 (메뉴는 아래 탭) */}
       <header className="flex h-16 items-center border-b border-line-soft bg-white px-5 md:hidden">
-        <Link href={HOME_HREF} className="font-display text-lg font-bold" aria-label="PROMO 첫 화면">
+        <Link
+          href={HOME_HREF}
+          className="font-display text-lg font-bold"
+          aria-label="PROMO 첫 화면"
+        >
           <Logo />
         </Link>
       </header>
 
       {/* PC 왼쪽 아이콘 띠 */}
       <aside className="relative hidden w-[88px] shrink-0 flex-col items-center border-r border-line-soft bg-white py-5 md:flex">
-        <Link href={HOME_HREF} className="flex h-10 items-center font-display text-sm font-bold" aria-label="PROMO 첫 화면">
+        <Link
+          href={HOME_HREF}
+          className="flex h-10 items-center font-display text-sm font-bold"
+          aria-label="PROMO 첫 화면"
+        >
           <Logo />
         </Link>
         <nav aria-label="메뉴" className="mt-6 flex w-full flex-col gap-1 px-2">
           {NAV.map((l) => (
             <RailLink key={l.href} item={l} on={activeOf(path, l.href)} />
           ))}
-          <MoreButton open={more} onToggle={() => setMore((v) => !v)} onClose={() => setMore(false)} items={moreItems} path={path} signedIn={signedIn} />
+          <MoreButton
+            open={more}
+            onToggle={() => setMore((v) => !v)}
+            onClose={() => setMore(false)}
+            items={moreItems}
+            path={path}
+            signedIn={signedIn}
+          />
         </nav>
         {admin && (
-          <nav aria-label="관리자 메뉴" className="mt-auto flex w-full flex-col gap-1 border-t border-line-soft px-2 pt-4">
+          <nav
+            aria-label="관리자 메뉴"
+            className="mt-auto flex w-full flex-col gap-1 border-t border-line-soft px-2 pt-4"
+          >
             {ADMIN.map((l) => (
               <RailLink key={l.href} item={l} on={l.href === path} />
             ))}
@@ -150,17 +194,26 @@ export function StudioShell({ admin = false, signedIn = true, owner, children }:
         )}
       </aside>
 
-      <main className="min-w-0 flex-1 pb-(--tabbar) md:overflow-y-auto md:pb-0 lg:overflow-hidden">{children}</main>
+      <main className="min-w-0 flex-1 pb-(--tabbar) md:overflow-y-auto md:pb-0 lg:overflow-hidden">
+        {children}
+      </main>
 
       {/* 휴대폰 아래 탭 (같은 다섯) */}
       {tabs && (
-        <nav aria-label="메뉴" className="fixed inset-x-0 bottom-0 z-30 border-t border-line-soft bg-white pb-[env(safe-area-inset-bottom)] md:hidden">
+        <nav
+          aria-label="메뉴"
+          className="fixed inset-x-0 bottom-0 z-30 border-t border-line-soft bg-white pb-[env(safe-area-inset-bottom)] md:hidden"
+        >
           <ul className="grid h-14 grid-cols-5">
             {NAV.map((l) => {
               const on = activeOf(path, l.href);
               return (
                 <li key={l.href}>
-                  <Link href={l.href} aria-current={on ? "page" : undefined} className={`flex h-full flex-col items-center justify-center gap-1 text-xs ${on ? "font-semibold text-brand-700" : "text-muted"}`}>
+                  <Link
+                    href={l.href}
+                    aria-current={on ? "page" : undefined}
+                    className={`flex h-full flex-col items-center justify-center gap-1 text-xs ${on ? "font-semibold text-brand-700" : "text-muted"}`}
+                  >
                     <Icon name={l.icon} className="h-[22px] w-[22px]" />
                     {l.label}
                   </Link>
@@ -168,7 +221,12 @@ export function StudioShell({ admin = false, signedIn = true, owner, children }:
               );
             })}
             <li>
-              <button type="button" onClick={() => setMore(true)} aria-haspopup="dialog" className={`flex h-full w-full flex-col items-center justify-center gap-1 text-xs ${moreItems.some((x) => x.href === path) ? "font-semibold text-brand-700" : "text-muted"}`}>
+              <button
+                type="button"
+                onClick={() => setMore(true)}
+                aria-haspopup="dialog"
+                className={`flex h-full w-full flex-col items-center justify-center gap-1 text-xs ${moreItems.some((x) => x.href === path) ? "font-semibold text-brand-700" : "text-muted"}`}
+              >
                 <Icon name="menu" className="h-[22px] w-[22px]" />
                 더보기
               </button>
@@ -176,7 +234,15 @@ export function StudioShell({ admin = false, signedIn = true, owner, children }:
           </ul>
         </nav>
       )}
-      {more && <MoreSheet items={moreItems} admin={admin} signedIn={signedIn} path={path} onClose={() => setMore(false)} />}
+      {more && (
+        <MoreSheet
+          items={moreItems}
+          admin={admin}
+          signedIn={signedIn}
+          path={path}
+          onClose={() => setMore(false)}
+        />
+      )}
     </div>
   );
 }
@@ -184,17 +250,41 @@ export function StudioShell({ admin = false, signedIn = true, owner, children }:
 /** 띠 한 칸: 아이콘 22 위 · 이름 12 아래 (DESIGN.md 6 "아이콘 띠"). 지금 화면은 아이콘 칸 brand-50 + 아이콘 · 이름 brand-700 (P-020 D, 고른 상태 작은 표시) */
 function RailLink({ item, on }: { item: NavItem; on: boolean }) {
   return (
-    <Link href={item.href} aria-current={on ? "page" : undefined} className="group flex flex-col items-center gap-1 rounded-btn py-1.5 text-center">
-      <span className={`flex h-9 w-12 items-center justify-center rounded-btn transition-colors duration-200 ease-out ${on ? "bg-brand-50 text-brand-700" : "text-body group-hover:bg-subtle group-hover:text-ink"}`}>
+    <Link
+      href={item.href}
+      aria-current={on ? "page" : undefined}
+      className="group flex flex-col items-center gap-1 rounded-btn py-1.5 text-center"
+    >
+      <span
+        className={`flex h-9 w-12 items-center justify-center rounded-btn transition-colors duration-200 ease-out ${on ? "bg-brand-50 text-brand-700" : "text-body group-hover:bg-subtle group-hover:text-ink"}`}
+      >
         <Icon name={item.icon} className="h-[22px] w-[22px]" />
       </span>
-      <span className={`break-keep text-xs leading-snug ${on ? "font-semibold text-brand-700" : "text-muted group-hover:text-ink"}`}>{item.label}</span>
+      <span
+        className={`break-keep text-xs leading-snug ${on ? "font-semibold text-brand-700" : "text-muted group-hover:text-ink"}`}
+      >
+        {item.label}
+      </span>
     </Link>
   );
 }
 
 /** PC 더보기: 띠 오른쪽에 펼침 목록 (바깥을 누르거나 Esc 로 닫힘). 휴대폰은 MoreSheet (아래 판) — 휴대폰에서는 이 버튼이 숨어 있음 */
-function MoreButton({ open, onToggle, onClose, items, path, signedIn }: { open: boolean; onToggle: () => void; onClose: () => void; items: NavItem[]; path: string; signedIn: boolean }) {
+function MoreButton({
+  open,
+  onToggle,
+  onClose,
+  items,
+  path,
+  signedIn,
+}: {
+  open: boolean;
+  onToggle: () => void;
+  onClose: () => void;
+  items: NavItem[];
+  path: string;
+  signedIn: boolean;
+}) {
   const ref = useRef<HTMLDivElement>(null);
   useEffect(() => {
     if (!open) return;
@@ -210,16 +300,33 @@ function MoreButton({ open, onToggle, onClose, items, path, signedIn }: { open: 
   const on = items.some((x) => x.href === path);
   return (
     <div ref={ref} className="relative">
-      <button type="button" onClick={onToggle} aria-expanded={open} className="group flex w-full flex-col items-center gap-1 rounded-btn py-1.5">
-        <span className={`flex h-9 w-12 items-center justify-center rounded-btn transition-colors duration-200 ease-out ${on ? "bg-brand-50 text-brand-700" : open ? "bg-subtle text-ink" : "text-body group-hover:bg-subtle group-hover:text-ink"}`}>
+      <button
+        type="button"
+        onClick={onToggle}
+        aria-expanded={open}
+        className="group flex w-full flex-col items-center gap-1 rounded-btn py-1.5"
+      >
+        <span
+          className={`flex h-9 w-12 items-center justify-center rounded-btn transition-colors duration-200 ease-out ${on ? "bg-brand-50 text-brand-700" : open ? "bg-subtle text-ink" : "text-body group-hover:bg-subtle group-hover:text-ink"}`}
+        >
           <Icon name="menu" className="h-[22px] w-[22px]" />
         </span>
-        <span className={`text-xs leading-snug ${on ? "font-semibold text-brand-700" : "text-muted group-hover:text-ink"}`}>더보기</span>
+        <span
+          className={`text-xs leading-snug ${on ? "font-semibold text-brand-700" : "text-muted group-hover:text-ink"}`}
+        >
+          더보기
+        </span>
       </button>
       {open && (
         <div className="absolute left-full top-0 z-40 ml-3 w-56 rounded-card border border-line-soft bg-white p-2 shadow-float">
           {items.map((l) => (
-            <Link key={l.href} href={l.href} onClick={onClose} aria-current={l.href === path ? "page" : undefined} className={`flex h-11 items-center gap-3 rounded-btn px-3 text-sm ${l.href === path ? "bg-subtle font-semibold text-ink" : "text-body hover:bg-subtle hover:text-ink"}`}>
+            <Link
+              key={l.href}
+              href={l.href}
+              onClick={onClose}
+              aria-current={l.href === path ? "page" : undefined}
+              className={`flex h-11 items-center gap-3 rounded-btn px-3 text-sm ${l.href === path ? "bg-subtle font-semibold text-ink" : "text-body hover:bg-subtle hover:text-ink"}`}
+            >
               <Icon name={l.icon} className="h-[18px] w-[18px]" />
               {l.label}
             </Link>
@@ -232,7 +339,19 @@ function MoreButton({ open, onToggle, onClose, items, path, signedIn }: { open: 
 }
 
 /** 휴대폰 더보기 = 아래 판 (내용만큼 높이, Esc · 바깥 누르기로 닫힘). 관리자 메뉴는 "관리자" 묶음으로 따로 */
-function MoreSheet({ items, admin, signedIn, path, onClose }: { items: NavItem[]; admin: boolean; signedIn: boolean; path: string; onClose: () => void }) {
+function MoreSheet({
+  items,
+  admin,
+  signedIn,
+  path,
+  onClose,
+}: {
+  items: NavItem[];
+  admin: boolean;
+  signedIn: boolean;
+  path: string;
+  onClose: () => void;
+}) {
   const ref = useRef<HTMLDialogElement>(null);
   useEffect(() => {
     const d = ref.current;
@@ -240,7 +359,13 @@ function MoreSheet({ items, admin, signedIn, path, onClose }: { items: NavItem[]
     if (d && !d.open && !window.matchMedia("(min-width: 768px)").matches) d.showModal();
   }, []);
   const row = (l: NavItem) => (
-    <Link key={l.href} href={l.href} onClick={onClose} aria-current={l.href === path ? "page" : undefined} className={`flex h-12 items-center gap-3 rounded-btn px-3 text-base ${l.href === path ? "font-semibold text-ink" : "text-ink"} hover:bg-subtle`}>
+    <Link
+      key={l.href}
+      href={l.href}
+      onClick={onClose}
+      aria-current={l.href === path ? "page" : undefined}
+      className={`flex h-12 items-center gap-3 rounded-btn px-3 text-base ${l.href === path ? "font-semibold text-ink" : "text-ink"} hover:bg-subtle`}
+    >
       <Icon name={l.icon} className="h-5 w-5 text-body" />
       {l.label}
     </Link>
@@ -260,7 +385,12 @@ function MoreSheet({ items, admin, signedIn, path, onClose }: { items: NavItem[]
     >
       <div className="flex h-16 items-center justify-between border-b border-line-soft px-5">
         <h2 className="text-lg font-bold">더보기</h2>
-        <button type="button" onClick={onClose} aria-label="닫기" className="press -mr-2 inline-flex h-11 w-11 items-center justify-center rounded-full text-ink hover:text-body">
+        <button
+          type="button"
+          onClick={onClose}
+          aria-label="닫기"
+          className="press -mr-2 inline-flex h-11 w-11 items-center justify-center rounded-full text-ink hover:text-body"
+        >
           <CloseMark size={30} />
         </button>
       </div>

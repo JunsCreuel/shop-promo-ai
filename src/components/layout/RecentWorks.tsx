@@ -5,14 +5,28 @@ import { useEffect, useState } from "react";
 import { sizeLabel } from "@/components/auto-banner/options";
 import { designHref } from "./designHref";
 
-type Summary = { id: string; title: string; sizeId: string; mode: string; thumb: string | null; updatedAt: string };
-
+type Summary = {
+  id: string;
+  title: string;
+  sizeId: string;
+  mode: string;
+  thumb: string | null;
+  updatedAt: string;
+};
 
 /**
  * 작업 칸 아래 "최근 작업" (수노 작업 목록처럼). 저장될 때마다(refresh 가 바뀔 때) 다시 불러온다.
  * kind 를 주면 그 종류만 (cards = 카드뉴스, blog = 블로그 글, banner = 나머지).
  */
-export function RecentWorks({ refresh, current, kind }: { refresh?: string | null; current?: string | null; kind?: "cards" | "blog" | "banner" }) {
+export function RecentWorks({
+  refresh,
+  current,
+  kind,
+}: {
+  refresh?: string | null;
+  current?: string | null;
+  kind?: "cards" | "blog" | "banner";
+}) {
   const [list, setList] = useState<Summary[] | null>(null);
 
   useEffect(() => {
@@ -28,14 +42,22 @@ export function RecentWorks({ refresh, current, kind }: { refresh?: string | nul
     };
   }, [refresh]);
 
-  const shown = (list ?? []).filter((d) => !kind || (kind === "banner" ? d.mode !== "cards" && d.mode !== "blog" : d.mode === kind)).slice(0, 12);
+  const shown = (list ?? [])
+    .filter(
+      (d) =>
+        !kind || (kind === "banner" ? d.mode !== "cards" && d.mode !== "blog" : d.mode === kind),
+    )
+    .slice(0, 12);
   if (list && !shown.length) return null;
 
   return (
     <section aria-label="최근 작업">
       <div className="flex items-baseline justify-between">
         <h2 className="text-lg font-bold">최근 작업</h2>
-        <Link href="/designs" className="text-sm text-muted underline-offset-4 hover:text-ink hover:underline">
+        <Link
+          href="/designs"
+          className="text-sm text-muted underline-offset-4 hover:text-ink hover:underline"
+        >
           전체 보기
         </Link>
       </div>
@@ -62,7 +84,9 @@ export function RecentWorks({ refresh, current, kind }: { refresh?: string | nul
                     <span className="text-xs text-faint">{sizeLabel(d.sizeId)}</span>
                   )}
                 </span>
-                <span className="block truncate px-2 py-1.5 text-xs text-body">{d.title || "디자인"}</span>
+                <span className="block truncate px-2 py-1.5 text-xs text-body">
+                  {d.title || "디자인"}
+                </span>
               </Link>
             </li>
           ))}

@@ -8,10 +8,20 @@ import { SITE } from "@/config/site";
  * 미리 그려 두는 화면은 APP_URL 이 있을 때만 그림을 넣는다 (없으면 제목·설명만 — 잘못된 localhost 주소를 넣지 않게).
  */
 
-export const OG_IMAGE = { path: "/og.png", width: 1200, height: 630, alt: `${SITE.name} | ${SITE.tagline}` };
+export const OG_IMAGE = {
+  path: "/og.png",
+  width: 1200,
+  height: 630,
+  alt: `${SITE.name} | ${SITE.tagline}`,
+};
 
 /** "https://example.com" 처럼 끝의 / 없는 주소에서 공유 카드 정보를 만든다. base 가 없으면 그림을 뺀다 */
-export function ogFor(input: { title: string; description: string; base: string | null; path?: string }): Pick<Metadata, "openGraph" | "twitter"> {
+export function ogFor(input: {
+  title: string;
+  description: string;
+  base: string | null;
+  path?: string;
+}): Pick<Metadata, "openGraph" | "twitter"> {
   const image = input.base ? `${input.base}${OG_IMAGE.path}` : null;
   return {
     openGraph: {
@@ -21,9 +31,20 @@ export function ogFor(input: { title: string; description: string; base: string 
       title: input.title,
       description: input.description,
       ...(input.base ? { url: `${input.base}${input.path ?? "/"}` } : {}),
-      ...(image ? { images: [{ url: image, width: OG_IMAGE.width, height: OG_IMAGE.height, alt: OG_IMAGE.alt }] } : {}),
+      ...(image
+        ? {
+            images: [
+              { url: image, width: OG_IMAGE.width, height: OG_IMAGE.height, alt: OG_IMAGE.alt },
+            ],
+          }
+        : {}),
     },
-    twitter: { card: image ? "summary_large_image" : "summary", title: input.title, description: input.description, ...(image ? { images: [image] } : {}) },
+    twitter: {
+      card: image ? "summary_large_image" : "summary",
+      title: input.title,
+      description: input.description,
+      ...(image ? { images: [image] } : {}),
+    },
   };
 }
 
@@ -39,6 +60,8 @@ export function baseFromHeaders(h: Headers): string | null {
   if (configured) return configured;
   const host = (h.get("x-forwarded-host") ?? h.get("host") ?? "").split(",")[0].trim();
   if (!/^[a-z0-9.-]+(:\d+)?$/i.test(host)) return null;
-  const proto = (h.get("x-forwarded-proto") ?? "").split(",")[0].trim() || (/^(localhost|127\.0\.0\.1)(:|$)/.test(host) ? "http" : "https");
+  const proto =
+    (h.get("x-forwarded-proto") ?? "").split(",")[0].trim() ||
+    (/^(localhost|127\.0\.0\.1)(:|$)/.test(host) ? "http" : "https");
   return `${proto === "http" ? "http" : "https"}://${host}`;
 }

@@ -40,7 +40,9 @@ test("API 응답에도 nosniff·CSP 가 붙는다", async ({ request }) => {
   expect(res.headers()["content-security-policy"]).toContain("default-src 'none'");
 });
 
-test("다른 사이트 Origin·Referer·Sec-Fetch-Site 로 보낸 상태 변경 요청은 403", async ({ baseURL }) => {
+test("다른 사이트 Origin·Referer·Sec-Fetch-Site 로 보낸 상태 변경 요청은 403", async ({
+  baseURL,
+}) => {
   const ctx = await playwrightRequest.newContext({ baseURL });
   const json = { "Content-Type": "application/json" };
   const cases: Array<{ name: string; headers: Record<string, string> }> = [
@@ -58,7 +60,10 @@ test("다른 사이트 Origin·Referer·Sec-Fetch-Site 로 보낸 상태 변경 
     expect(del.status(), `${c.name} DELETE session`).toBe(403);
   }
   // 같은 사이트면 통과 (로그인이 없어서 401)
-  const same = await ctx.post("/api/tastes", { headers: { ...json, Origin: new URL(baseURL!).origin }, data: {} });
+  const same = await ctx.post("/api/tastes", {
+    headers: { ...json, Origin: new URL(baseURL!).origin },
+    data: {},
+  });
   expect(same.status()).toBe(401);
   await ctx.dispose();
 });
@@ -66,5 +71,5 @@ test("다른 사이트 Origin·Referer·Sec-Fetch-Site 로 보낸 상태 변경 
 test("로그인 화면 ?next= 로 다른 사이트로 보낼 수 없다", async ({ request }) => {
   const res = await request.get("/login?next=//evil.example");
   expect(res.status()).toBe(200);
-  expect(await res.text()).not.toContain("evil.example\"");
+  expect(await res.text()).not.toContain('evil.example"');
 });

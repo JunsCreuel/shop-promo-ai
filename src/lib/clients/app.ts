@@ -6,7 +6,8 @@ import type { ChangeState, ShopChange } from "./proofs";
  */
 export const APP_ANNOUNCED = "2026-12-09";
 export const APP_FROM = "2026-12-10";
-export const appOpen = (now: Date, role?: string) => role === "manager" || now.getTime() >= Date.parse(`${APP_FROM}T00:00:00+09:00`);
+export const appOpen = (now: Date, role?: string) =>
+  role === "manager" || now.getTime() >= Date.parse(`${APP_FROM}T00:00:00+09:00`);
 
 /** 사장님이 앱에서 직접 가게를 등록 (담당자 연결 코드 없이). 개인정보처리방침 공고 뒤 REG_FROM 부터 */
 export const REG_ANNOUNCED = "2026-12-09";
@@ -18,15 +19,21 @@ export const regOpen = (now: Date) => now.getTime() >= Date.parse(`${REG_FROM}T0
  */
 export const WEB_REG_ANNOUNCED = "";
 export const WEB_REG_FROM = "";
-export const webRegOpen = (now: Date, role?: string) => role === "manager" || (Boolean(WEB_REG_FROM) && now.getTime() >= Date.parse(`${WEB_REG_FROM}T00:00:00+09:00`));
+export const webRegOpen = (now: Date, role?: string) =>
+  role === "manager" ||
+  (Boolean(WEB_REG_FROM) && now.getTime() >= Date.parse(`${WEB_REG_FROM}T00:00:00+09:00`));
 export const WEB_REG_KEEP = "탈퇴할 때까지 (관리 서비스 계약을 맺은 뒤에는 계약이 끝난 날부터 1년)";
-export const WEB_REG_ITEMS = "가게 이름, 업종, 지역, 전화번호 · 메뉴 · 가격 · 대표 색(선택), 가게 사진 · 로고(선택)";
+export const WEB_REG_ITEMS =
+  "가게 이름, 업종, 지역, 전화번호 · 메뉴 · 가격 · 대표 색(선택), 가게 사진 · 로고(선택)";
 export const REG_ITEMS = "가게 이름, 업종, 지역, 전화번호(선택), 메뉴·가격(선택)";
 /** 사장님이 앱에서 보낸 사진 (대화 · 홍보물 만들어 보기). 가게 등록과 같은 공고 · 시행일 (그 전에는 서버가 받지 않음) */
-export const PHOTO_ITEMS = "사장님이 앱에서 보낸 사진(메뉴 · 가게 · 상품 사진, 사람이 찍힌 사진 포함 가능)";
-export const REG_KEEP = "앱에서 탈퇴하기를 누르면 바로 (관리 서비스 계약을 맺은 뒤에는 계약이 끝난 날부터 1년)";
+export const PHOTO_ITEMS =
+  "사장님이 앱에서 보낸 사진(메뉴 · 가게 · 상품 사진, 사람이 찍힌 사진 포함 가능)";
+export const REG_KEEP =
+  "앱에서 탈퇴하기를 누르면 바로 (관리 서비스 계약을 맺은 뒤에는 계약이 끝난 날부터 1년)";
 
-export const APP_ITEMS = "가게 정보(가게 이름, 업종, 지역, 연락처, 주소, 메뉴·가격), 사장님과 PROMO 매니저가 주고받은 대화, 홍보 요청과 승인 기록";
+export const APP_ITEMS =
+  "가게 정보(가게 이름, 업종, 지역, 연락처, 주소, 메뉴·가격), 사장님과 PROMO 매니저가 주고받은 대화, 홍보 요청과 승인 기록";
 export const APP_KEEP = "관리 서비스 계약이 끝난 날부터 1년, 그 전에 지워 달라고 하면 바로";
 
 /** owner = 사장님 · promo = PROMO 매니저(자동 답) · staff = PROMO 담당자가 직접 쓴 답 */

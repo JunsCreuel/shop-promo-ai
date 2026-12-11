@@ -24,10 +24,17 @@ export function originHeader(baseURL: string | undefined) {
 }
 
 /** 에뮬레이터로 로그인해서 ID 토큰을 받는다 */
-export async function emulatorSignIn(request: APIRequestContext, email: string, password = PASSWORD) {
-  const res = await request.post(`${AUTH_EMULATOR}/identitytoolkit.googleapis.com/v1/accounts:signInWithPassword?key=${API_KEY}`, {
-    data: { email, password, returnSecureToken: true },
-  });
+export async function emulatorSignIn(
+  request: APIRequestContext,
+  email: string,
+  password = PASSWORD,
+) {
+  const res = await request.post(
+    `${AUTH_EMULATOR}/identitytoolkit.googleapis.com/v1/accounts:signInWithPassword?key=${API_KEY}`,
+    {
+      data: { email, password, returnSecureToken: true },
+    },
+  );
   return res.ok() ? ((await res.json()) as { idToken: string; localId: string }) : null;
 }
 
@@ -35,7 +42,11 @@ export async function emulatorSignIn(request: APIRequestContext, email: string, 
 export async function oobCodes(request: APIRequestContext) {
   const res = await request.get(`${AUTH_EMULATOR}/emulator/v1/projects/${PROJECT_ID}/oobCodes`);
   expect(res.ok()).toBe(true);
-  return ((await res.json()) as { oobCodes: Array<{ email: string; requestType: string; oobLink: string; oobCode: string }> }).oobCodes;
+  return (
+    (await res.json()) as {
+      oobCodes: Array<{ email: string; requestType: string; oobLink: string; oobCode: string }>;
+    }
+  ).oobCodes;
 }
 
 /** 테스트마다 겹치지 않는 이메일 (모듈 S 표시: mods-) */

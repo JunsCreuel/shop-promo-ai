@@ -17,7 +17,10 @@ export function HelpGrid({ limit }: { limit?: number }) {
             <ul className="mt-4 space-y-3">
               {shown.map((a) => (
                 <li key={a.slug}>
-                  <Link href={`/help/${a.slug}`} className="text-base text-body underline-offset-4 hover:text-ink hover:underline">
+                  <Link
+                    href={`/help/${a.slug}`}
+                    className="text-base text-body underline-offset-4 hover:text-ink hover:underline"
+                  >
                     {/* 분류 제목 바로 아래라 "[분류]"는 붙이지 않는다 (2026-11-25 P-001 #6) */}
                     {a.q}
                   </Link>
@@ -25,7 +28,10 @@ export function HelpGrid({ limit }: { limit?: number }) {
               ))}
             </ul>
             {limit && all.length > shown.length && (
-              <Link href={`/help#${c.id}`} className="mt-4 inline-flex min-h-11 items-center gap-1 text-sm text-brand-700 underline-offset-4 hover:underline">
+              <Link
+                href={`/help#${c.id}`}
+                className="mt-4 inline-flex min-h-11 items-center gap-1 text-sm text-brand-700 underline-offset-4 hover:underline"
+              >
                 질문 {all.length}개 모두 보기
                 <span aria-hidden>›</span>
               </Link>

@@ -20,7 +20,13 @@ const ROWS: { key: keyof CopySummary; label: string }[] = [
 const nowIso = () => new Date().toISOString();
 
 /** 수정 사본 정리 (관리자): 미리 보기 숫자 → [사본 N개 이어 붙이기] → 확인 한 번 → 결과 숫자. 이어 붙일 것이 없으면 잠금 */
-export function DesignCopiesPanel({ initial, runs: initialRuns }: { initial: CopySummary; runs: Run[] }) {
+export function DesignCopiesPanel({
+  initial,
+  runs: initialRuns,
+}: {
+  initial: CopySummary;
+  runs: Run[];
+}) {
   const [sum, setSum] = useState(initial);
   const [runs, setRuns] = useState(initialRuns);
   const [confirm, setConfirm] = useState(false);
@@ -32,15 +38,24 @@ export function DesignCopiesPanel({ initial, runs: initialRuns }: { initial: Cop
     setMsg(null);
     const before = sum.toLink;
     try {
-      const res = await fetch("/api/admin/design-copies", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ confirm: "link" }) });
-      const data = (await res.json().catch(() => null)) as (Partial<CopySummary> & { ok?: boolean; linked?: number; message?: string }) | null;
+      const res = await fetch("/api/admin/design-copies", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ confirm: "link" }),
+      });
+      const data = (await res.json().catch(() => null)) as
+        (Partial<CopySummary> & { ok?: boolean; linked?: number; message?: string }) | null;
       if (!res.ok || !data?.ok) return setMsg(data?.message ?? "정리하지 못했어요.");
       setSum((s) => {
         const next = { ...s };
-        for (const r of ROWS) if (typeof data[r.key] === "number") next[r.key] = data[r.key] as number;
+        for (const r of ROWS)
+          if (typeof data[r.key] === "number") next[r.key] = data[r.key] as number;
         return next;
       });
-      setRuns((rs) => [{ by: "나", at: nowIso(), linked: data.linked ?? 0, toLink: before }, ...rs]);
+      setRuns((rs) => [
+        { by: "나", at: nowIso(), linked: data.linked ?? 0, toLink: before },
+        ...rs,
+      ]);
       setMsg(`이어 붙임 ${data.linked ?? 0}개`);
     } catch {
       setMsg("연결이 끊겼습니다. 다시 시도해주세요");
@@ -61,19 +76,38 @@ export function DesignCopiesPanel({ initial, runs: initialRuns }: { initial: Cop
         ))}
       </dl>
       {confirm ? (
-        <div className="space-y-2 rounded-card border border-ink p-4" role="group" aria-label="이어 붙이기 확인">
+        <div
+          className="space-y-2 rounded-card border border-ink p-4"
+          role="group"
+          aria-label="이어 붙이기 확인"
+        >
           <p className="text-sm font-semibold text-ink">{`사본 ${sum.toLink}개를 원본에 이어 붙일까요?`}</p>
           <div className="flex gap-2">
-            <button type="button" onClick={() => void run()} disabled={busy} className="press h-11 flex-1 rounded-btn bg-ink text-sm font-semibold text-white disabled:opacity-60">
+            <button
+              type="button"
+              onClick={() => void run()}
+              disabled={busy}
+              className="press h-11 flex-1 rounded-btn bg-ink text-sm font-semibold text-white disabled:opacity-60"
+            >
               {busy ? "정리 중…" : "이어 붙이기"}
             </button>
-            <button type="button" onClick={() => setConfirm(false)} disabled={busy} className="press h-11 flex-1 rounded-btn border border-line text-sm font-semibold text-ink hover:bg-subtle">
+            <button
+              type="button"
+              onClick={() => setConfirm(false)}
+              disabled={busy}
+              className="press h-11 flex-1 rounded-btn border border-line text-sm font-semibold text-ink hover:bg-subtle"
+            >
               취소
             </button>
           </div>
         </div>
       ) : (
-        <button type="button" onClick={() => setConfirm(true)} disabled={sum.toLink === 0} className="press h-12 w-full rounded-btn bg-brand-700 text-base font-semibold text-white hover:bg-brand-800 disabled:bg-line disabled:text-muted">
+        <button
+          type="button"
+          onClick={() => setConfirm(true)}
+          disabled={sum.toLink === 0}
+          className="press h-12 w-full rounded-btn bg-brand-700 text-base font-semibold text-white hover:bg-brand-800 disabled:bg-line disabled:text-muted"
+        >
           {`사본 ${sum.toLink}개 이어 붙이기`}
         </button>
       )}
@@ -87,7 +121,10 @@ export function DesignCopiesPanel({ initial, runs: initialRuns }: { initial: Cop
           <h2 className="text-sm font-semibold text-ink">기록</h2>
           <ul className="divide-y divide-line-soft rounded-card border border-line bg-white text-sm">
             {runs.map((r, i) => (
-              <li key={`${r.at}-${i}`} className="flex items-center justify-between gap-3 px-4 py-2.5">
+              <li
+                key={`${r.at}-${i}`}
+                className="flex items-center justify-between gap-3 px-4 py-2.5"
+              >
                 <span className="min-w-0 truncate text-body">{`${formatDateTime(r.at)} · ${r.by}`}</span>
                 <span className="shrink-0 tabular-nums text-ink">{`${r.linked}개`}</span>
               </li>

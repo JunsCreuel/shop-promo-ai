@@ -9,7 +9,11 @@ export default function LegalLayout({ children }: { children: ReactNode }) {
     <div className="min-h-screen bg-canvas">
       <header className="border-b border-line bg-surface">
         <div className="mx-auto flex h-14 max-w-3xl items-center justify-between px-4">
-          <Link href={HOME_HREF} className="text-[17px] font-bold text-ink" aria-label="PROMO 첫 화면">
+          <Link
+            href={HOME_HREF}
+            className="text-[17px] font-bold text-ink"
+            aria-label="PROMO 첫 화면"
+          >
             <Logo />
           </Link>
           <nav className="flex gap-4 text-sm text-muted">

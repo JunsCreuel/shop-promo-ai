@@ -18,7 +18,14 @@ const shops = await import("@/lib/db/shops");
 const session = await import("./session");
 const { assertCanAccessShop, requireApiUser } = await import("./guards");
 
-const owner: SessionUser = { uid: "u1", role: "owner", name: "", email: "", phone: "", createdAt: "" };
+const owner: SessionUser = {
+  uid: "u1",
+  role: "owner",
+  name: "",
+  email: "",
+  phone: "",
+  createdAt: "",
+};
 const otherOwner: SessionUser = { ...owner, uid: "u2" };
 const manager: SessionUser = { ...owner, uid: "m1", role: "manager" };
 const shop = { id: "s1", ownerUid: "u1", plan: "lite" } as Shop;

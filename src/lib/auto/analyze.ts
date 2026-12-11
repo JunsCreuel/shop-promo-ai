@@ -26,7 +26,20 @@ const MOODS = ["luxury", "warm", "clean", "bright", "chic", "natural"] as const;
 const TONES = ["polite", "friendly", "bold"] as const;
 const AUDIENCES = ["young", "middle", "all"] as const;
 const SIZES = ["xbanner", "banner3000", "a2", "a3", "a4", "sns"] as const;
-const STYLES = ["directors_cut", "giant_object", "reality_warp", "opt_out_editorial", "trend_pop", "trend_sport", "trend_clean", "trend_retro", "trend_premium", "trend_soft", "trend_clinic", "trend_event"] as const;
+const STYLES = [
+  "directors_cut",
+  "giant_object",
+  "reality_warp",
+  "opt_out_editorial",
+  "trend_pop",
+  "trend_sport",
+  "trend_clean",
+  "trend_retro",
+  "trend_premium",
+  "trend_soft",
+  "trend_clinic",
+  "trend_event",
+] as const;
 
 const str = { type: "string" } as const;
 const SCHEMA = {
@@ -41,18 +54,33 @@ const SCHEMA = {
       properties: {
         name: str,
         category: str,
-        intro: { type: "string", description: "가게를 소개하는 한 줄 (24자 이내). 자료에 근거가 없으면 빈 문자열" },
+        intro: {
+          type: "string",
+          description: "가게를 소개하는 한 줄 (24자 이내). 자료에 근거가 없으면 빈 문자열",
+        },
         phone: str,
         address: str,
-        benefit: { type: "string", description: "자료에 적힌 혜택 그대로 (예: 첫 방문 20% 할인). 없으면 빈 문자열" },
-        period: { type: "string", description: "자료에 적힌 기간을 '10.1 — 10.31' 모양으로. 없으면 빈 문자열" },
+        benefit: {
+          type: "string",
+          description: "자료에 적힌 혜택 그대로 (예: 첫 방문 20% 할인). 없으면 빈 문자열",
+        },
+        period: {
+          type: "string",
+          description: "자료에 적힌 기간을 '10.1 — 10.31' 모양으로. 없으면 빈 문자열",
+        },
         menus: {
           type: "array",
           items: {
             type: "object",
             additionalProperties: false,
             required: ["name", "price"],
-            properties: { name: str, price: { type: "string", description: "원 단위 숫자만 (예: 70000). 모르면 빈 문자열" } },
+            properties: {
+              name: str,
+              price: {
+                type: "string",
+                description: "원 단위 숫자만 (예: 70000). 모르면 빈 문자열",
+              },
+            },
           },
         },
       },
@@ -60,16 +88,40 @@ const SCHEMA = {
     design: {
       type: "object",
       additionalProperties: false,
-      required: ["purpose", "mood", "tone", "audience", "sizes", "styles", "industry", "subject", "focus", "feature", "reason"],
+      required: [
+        "purpose",
+        "mood",
+        "tone",
+        "audience",
+        "sizes",
+        "styles",
+        "industry",
+        "subject",
+        "focus",
+        "feature",
+        "reason",
+      ],
       properties: {
         purpose: { type: "string", enum: PURPOSES },
         mood: { type: "string", enum: MOODS },
         tone: { type: "string", enum: TONES },
         audience: { type: "string", enum: AUDIENCES },
         sizes: { type: "array", items: { type: "string", enum: SIZES } },
-        styles: { type: "array", items: { type: "string", enum: STYLES }, description: "어울리는 순서로 스타일 3개 (서로 다르게)" },
-        industry: { type: "string", description: "업종을 짧은 영어 명사구로 (40자 이내, 영문만). 예: Korean skincare and esthetic salon, Korean barbecue restaurant, Korean street food tteokbokki shop" },
-        subject: { type: "string", description: "사진의 주인공을 짧은 영어 명사구로 (80자 이내, 영문·숫자·쉼표만). 가게가 실제로 파는 것이 바로 보이게. 예: modern gym floor with dumbbells and machines / young Korean woman lifting dumbbells in a gym / relaxed Korean woman receiving a facial treatment / sizzling pork belly on a charcoal grill / iced americano with coffee beans" },
+        styles: {
+          type: "array",
+          items: { type: "string", enum: STYLES },
+          description: "어울리는 순서로 스타일 3개 (서로 다르게)",
+        },
+        industry: {
+          type: "string",
+          description:
+            "업종을 짧은 영어 명사구로 (40자 이내, 영문만). 예: Korean skincare and esthetic salon, Korean barbecue restaurant, Korean street food tteokbokki shop",
+        },
+        subject: {
+          type: "string",
+          description:
+            "사진의 주인공을 짧은 영어 명사구로 (80자 이내, 영문·숫자·쉼표만). 가게가 실제로 파는 것이 바로 보이게. 예: modern gym floor with dumbbells and machines / young Korean woman lifting dumbbells in a gym / relaxed Korean woman receiving a facial treatment / sizzling pork belly on a charcoal grill / iced americano with coffee beans",
+        },
         // 2026-12-04 대표 "임플란트는 치아가 보여야겠지? 그런 걸 내가 다 미리 정해놔야 하는 거야?" — 홍보마다 PROMO 가 정한다
         focus: {
           type: "string",
@@ -79,7 +131,7 @@ const SCHEMA = {
         feature: {
           type: "string",
           description:
-            "사장님이 배너 그림 안에 꼭 넣어 달라고 한 것(사람·동물·물건·음식 등)을 짧은 영어 명사구로 (120자 이내). \"배너에 넣고 싶은 것\" 칸이나 글 안의 \"~가 들어갔으면\", \"~를 넣어 줘\" 같은 요청에서만 뽑고, 요청이 없으면 빈 글. 예: young Korean man in his 20s doing dumbbell curls / golden retriever wearing a party hat / steaming bowl of beef bone soup",
+            '사장님이 배너 그림 안에 꼭 넣어 달라고 한 것(사람·동물·물건·음식 등)을 짧은 영어 명사구로 (120자 이내). "배너에 넣고 싶은 것" 칸이나 글 안의 "~가 들어갔으면", "~를 넣어 줘" 같은 요청에서만 뽑고, 요청이 없으면 빈 글. 예: young Korean man in his 20s doing dumbbell curls / golden retriever wearing a party hat / steaming bowl of beef bone soup',
         },
         reason: { type: "string", description: "이렇게 고른 이유 한 문장 (사장님께 보여 줌)" },
       },
@@ -90,15 +142,45 @@ const SCHEMA = {
       required: ["label", "titles", "subs", "points", "tag", "word"],
       properties: {
         label: { type: "string", description: "제목 위 작은 영문 머리글 (대문자, 16자 이내)" },
-        tag: { type: "string", description: "포스터 제목 위 작은 한국어 머리글 (12자 이내, 예: 겨울 시즌 메뉴 · 첫 방문 혜택). 숫자·가격 금지. 제목과 같은 뜻(신메뉴·새로 나왔어요 등)을 되풀이하지 않음" },
-        word: { type: "string", description: "포스터 배경에 아주 크게 깔 영어 대문자 한 단어: 주인공 상품·재료·업종을 나타내는 흔한 낱말 (예: STRAWBERRY, COFFEE, NAIL, PILATES). 철자가 확실한 낱말만" },
-        points: { type: "array", items: str, description: "배너에 넣을 가게 장점·안내 3~4개, 각 16자 이내, 문장 끝맺음(~요·~다) 없이 이름꼴 (예: 1인 프라이빗 관리실, 주차 가능, 100% 예약제). 사장님 글·자료에 있는 것만. 사장님이 쓴 혜택·조건·기간은 글을 그대로 옮기지 말고 포스터에 어울리는 짧은 이름꼴로 다시 씀 (숫자·날짜·금액은 그대로, 예: '연말 할인 이벤트로 50% 할인해요' → '연말 한정 50% 할인'). 사장님 글의 조건 · 기간 · 대상을 먼저 담고 (정가 · 판매가 금액은 가격 칸에 따로 들어가니 특징 줄에 쓰지 않음), 위치 · 전화 · 문의 줄은 쓰지 않음 (아래 띠에 따로 들어감), 글에 없는 횟수 · 구성은 지어내지 않음. 없으면 빈 배열" },
-        titles: { type: "array", items: str, description: "제목 후보 3개. 각 2줄 이내, 한 줄 10자 이내, 줄바꿈은 \\n. 문장 끝맺음(~요·~다) 없이 이름꼴. 알릴 내용의 사실 하나를 쓰고 사장님이 고른 상황 이름을 그대로 쓰지 않음 (정보형·장면형·급함형)" },
-        subs: { type: "array", items: str, description: "부제 후보 3개. 각 24자 이내, 문장 끝맺음(~요·~다) 없이 이름꼴. 이 가게만의 사실(메뉴·양·만드는 방식·시간)만, 칭찬·분위기 말 금지" },
+        tag: {
+          type: "string",
+          description:
+            "포스터 제목 위 작은 한국어 머리글 (12자 이내, 예: 겨울 시즌 메뉴 · 첫 방문 혜택). 숫자·가격 금지. 제목과 같은 뜻(신메뉴·새로 나왔어요 등)을 되풀이하지 않음",
+        },
+        word: {
+          type: "string",
+          description:
+            "포스터 배경에 아주 크게 깔 영어 대문자 한 단어: 주인공 상품·재료·업종을 나타내는 흔한 낱말 (예: STRAWBERRY, COFFEE, NAIL, PILATES). 철자가 확실한 낱말만",
+        },
+        points: {
+          type: "array",
+          items: str,
+          description:
+            "배너에 넣을 가게 장점·안내 3~4개, 각 16자 이내, 문장 끝맺음(~요·~다) 없이 이름꼴 (예: 1인 프라이빗 관리실, 주차 가능, 100% 예약제). 사장님 글·자료에 있는 것만. 사장님이 쓴 혜택·조건·기간은 글을 그대로 옮기지 말고 포스터에 어울리는 짧은 이름꼴로 다시 씀 (숫자·날짜·금액은 그대로, 예: '연말 할인 이벤트로 50% 할인해요' → '연말 한정 50% 할인'). 사장님 글의 조건 · 기간 · 대상을 먼저 담고 (정가 · 판매가 금액은 가격 칸에 따로 들어가니 특징 줄에 쓰지 않음), 위치 · 전화 · 문의 줄은 쓰지 않음 (아래 띠에 따로 들어감), 글에 없는 횟수 · 구성은 지어내지 않음. 없으면 빈 배열",
+        },
+        titles: {
+          type: "array",
+          items: str,
+          description:
+            "제목 후보 3개. 각 2줄 이내, 한 줄 10자 이내, 줄바꿈은 \\n. 문장 끝맺음(~요·~다) 없이 이름꼴. 알릴 내용의 사실 하나를 쓰고 사장님이 고른 상황 이름을 그대로 쓰지 않음 (정보형·장면형·급함형)",
+        },
+        subs: {
+          type: "array",
+          items: str,
+          description:
+            "부제 후보 3개. 각 24자 이내, 문장 끝맺음(~요·~다) 없이 이름꼴. 이 가게만의 사실(메뉴·양·만드는 방식·시간)만, 칭찬·분위기 말 금지",
+        },
       },
     },
-    layouts: { type: "array", items: planJsonSchema(STYLES), description: "시안 4장의 배치 설계도 4개 (direction 이 서로 다르게)" },
-    notes: { type: "string", description: "자료에서 찾지 못해 사장님이 확인해야 할 것 (짧게). 없으면 빈 문자열" },
+    layouts: {
+      type: "array",
+      items: planJsonSchema(STYLES),
+      description: "시안 4장의 배치 설계도 4개 (direction 이 서로 다르게)",
+    },
+    notes: {
+      type: "string",
+      description: "자료에서 찾지 못해 사장님이 확인해야 할 것 (짧게). 없으면 빈 문자열",
+    },
   },
 } as const;
 
@@ -126,7 +208,14 @@ const resultSchema = z.object({
     feature: z.string().max(200).default(""),
     reason: z.string().max(200),
   }),
-  copy: z.object({ label: z.string().max(30), titles: z.array(z.string().max(40)).max(5), subs: z.array(z.string().max(60)).max(5), points: z.array(z.string().max(60)).max(6).default([]), tag: z.string().max(30).catch("").default(""), word: z.string().max(24).catch("").default("") }),
+  copy: z.object({
+    label: z.string().max(30),
+    titles: z.array(z.string().max(40)).max(5),
+    subs: z.array(z.string().max(60)).max(5),
+    points: z.array(z.string().max(60)).max(6).default([]),
+    tag: z.string().max(30).catch("").default(""),
+    word: z.string().max(24).catch("").default(""),
+  }),
   // 설계도는 화면이 하나씩 너그럽게 고쳐 받는다 (layoutPlan.ts normalizePlan). 틀려도 분석 전체를 버리지 않게
   layouts: z.array(z.unknown()).max(6).catch([]).default([]),
   notes: z.string().max(300),
@@ -211,13 +300,25 @@ export class AnalyzeError extends Error {
 
 export async function analyzeShop(input: AnalyzeInput): Promise<AnalyzeResult> {
   const parts: Anthropic.ContentBlockParam[] = [];
-  for (const img of input.images) parts.push({ type: "image", source: { type: "base64", media_type: img.mediaType, data: img.data } });
+  for (const img of input.images)
+    parts.push({
+      type: "image",
+      source: { type: "base64", media_type: img.mediaType, data: img.data },
+    });
   const photos = input.photos ?? [];
-  for (const img of photos) parts.push({ type: "image", source: { type: "base64", media_type: img.mediaType, data: img.data } });
+  for (const img of photos)
+    parts.push({
+      type: "image",
+      source: { type: "base64", media_type: img.mediaType, data: img.data },
+    });
   const lines = [`<owner_text>\n${input.text || "(없음)"}\n</owner_text>`];
   if (input.chosen) lines.push(`<owner_choices>\n${input.chosen}\n</owner_choices>`);
-  if (input.page) lines.push(`<homepage url="${input.page.url}">\n제목: ${input.page.title}\n${input.page.text}\n</homepage>`);
-  if (input.images.length) lines.push(`앞의 사진 ${input.images.length}장은 사장님이 올린 메뉴판·가격표입니다.`);
+  if (input.page)
+    lines.push(
+      `<homepage url="${input.page.url}">\n제목: ${input.page.title}\n${input.page.text}\n</homepage>`,
+    );
+  if (input.images.length)
+    lines.push(`앞의 사진 ${input.images.length}장은 사장님이 올린 메뉴판·가격표입니다.`);
   if (photos.length)
     lines.push(
       `<owner_photo>\n마지막 사진 ${photos.length}장은 사장님이 직접 넣은 가게·상품 사진이고, AI 사진 대신 배너에 그대로 들어갑니다. 이 사진의 색감·밝기·분위기와 어울리는 mood·styles 를 고르고, subject 는 이 사진에 실제로 보이는 것을 영어로 적습니다. 사진에 없는 장면을 새로 만들자고 하지 않습니다.\n</owner_photo>`,
@@ -235,7 +336,10 @@ export async function analyzeShop(input: AnalyzeInput): Promise<AnalyzeResult> {
       // 관리자 화면에서 넣은 광고 멘트(요즘 말투)가 있으면 문구를 쓸 때 참고한다
       system: SYSTEM + copyGuide((await getSiteContent()).ai),
       messages: [{ role: "user", content: parts }],
-      output_config: { effort: "low", format: { type: "json_schema", schema: SCHEMA as unknown as Record<string, unknown> } },
+      output_config: {
+        effort: "low",
+        format: { type: "json_schema", schema: SCHEMA as unknown as Record<string, unknown> },
+      },
     });
   } catch (e) {
     // 키·본문은 남기지 않고 종류만

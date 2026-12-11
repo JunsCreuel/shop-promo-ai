@@ -9,16 +9,39 @@ import type { FullJob } from "./FullResults";
 const mem = new Map<string, string>();
 beforeEach(() => {
   mem.clear();
-  vi.stubGlobal("localStorage", { getItem: (k: string) => mem.get(k) ?? null, setItem: (k: string, v: string) => void mem.set(k, v), removeItem: (k: string) => void mem.delete(k) });
+  vi.stubGlobal("localStorage", {
+    getItem: (k: string) => mem.get(k) ?? null,
+    setItem: (k: string, v: string) => void mem.set(k, v),
+    removeItem: (k: string) => void mem.delete(k),
+  });
 });
 afterEach(() => vi.unstubAllGlobals());
 
-const job = (over: Partial<FullJob> = {}): FullJob => ({ id: 3, ticket: "abcdefghijklmnop", ticketUntil: 10_000, sizeId: "poster", draft: { label: "", shop: "온기 국밥집", headline: "국밥", points: "", price: "", was: "" }, aspect: "3:4", looks: ["bleed"], industry: "food", industryEn: "", subject: "", bigWord: "", watermark: false, shopName: "온기 국밥집", ...over }) as FullJob;
+const job = (over: Partial<FullJob> = {}): FullJob =>
+  ({
+    id: 3,
+    ticket: "abcdefghijklmnop",
+    ticketUntil: 10_000,
+    sizeId: "poster",
+    draft: { label: "", shop: "온기 국밥집", headline: "국밥", points: "", price: "", was: "" },
+    aspect: "3:4",
+    looks: ["bleed"],
+    industry: "food",
+    industryEn: "",
+    subject: "",
+    bigWord: "",
+    watermark: false,
+    shopName: "온기 국밥집",
+    ...over,
+  }) as FullJob;
 
 describe("3단계 주문 이어서 하기", () => {
   it("저장한 계정 · 쿠폰 기한 안이면 돌려준다", () => {
     savePendingOrder("u1", job(), true);
-    expect(readPendingOrder("u1", 5_000)).toMatchObject({ photos: true, job: { ticket: "abcdefghijklmnop", shopName: "온기 국밥집" } });
+    expect(readPendingOrder("u1", 5_000)).toMatchObject({
+      photos: true,
+      job: { ticket: "abcdefghijklmnop", shopName: "온기 국밥집" },
+    });
   });
   it("다른 계정이면 주지 않는다 (같은 기기를 같이 쓸 때)", () => {
     savePendingOrder("u1", job(), true);
@@ -39,11 +62,25 @@ describe("3단계 주문 이어서 하기", () => {
     expect(readPendingOrder("u1", 5_000)).toBeNull();
   });
   it("사장님 사진이 너무 크면(보관함 한도) 두지 않는다", () => {
-    savePendingOrder("u1", job({ photo: `data:image/jpeg;base64,${"A".repeat(2_100_000)}` }), false);
+    savePendingOrder(
+      "u1",
+      job({ photo: `data:image/jpeg;base64,${"A".repeat(2_100_000)}` }),
+      false,
+    );
     expect(mem.size).toBe(0);
   });
   it("보관함을 못 쓰는 브라우저면 조용히 넘어간다", () => {
-    vi.stubGlobal("localStorage", { getItem: () => { throw new Error("blocked"); }, setItem: () => { throw new Error("blocked"); }, removeItem: () => { throw new Error("blocked"); } });
+    vi.stubGlobal("localStorage", {
+      getItem: () => {
+        throw new Error("blocked");
+      },
+      setItem: () => {
+        throw new Error("blocked");
+      },
+      removeItem: () => {
+        throw new Error("blocked");
+      },
+    });
     expect(() => savePendingOrder("u1", job(), true)).not.toThrow();
     expect(readPendingOrder("u1", 5_000)).toBeNull();
   });

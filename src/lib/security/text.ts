@@ -12,5 +12,7 @@ export function stripControlChars(value: string): string {
 
 /** 한 줄 입력(이름·전화번호 등): 제어 문자와 줄바꿈까지 지우고 trim */
 export function cleanSingleLine(value: string): string {
-  return stripControlChars(value).replace(/[\t\r\n]+/g, " ").trim();
+  return stripControlChars(value)
+    .replace(/[\t\r\n]+/g, " ")
+    .trim();
 }

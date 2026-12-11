@@ -4,7 +4,9 @@ import { verdictOf } from "./edit";
 /** 디자인 검수 판정 읽기: 통과 여부와 문제 종류만 너그럽게 받는다 */
 describe("검수 판정", () => {
   it("통과 여부와 정해 둔 문제 종류만 받는다", () => {
-    expect(verdictOf({ ready: false, flaws: ["overlap", "contrast", "overlap", "지어낸 종류"] })).toEqual({ ready: false, flaws: ["overlap", "contrast"] });
+    expect(
+      verdictOf({ ready: false, flaws: ["overlap", "contrast", "overlap", "지어낸 종류"] }),
+    ).toEqual({ ready: false, flaws: ["overlap", "contrast"] });
     expect(verdictOf({ ready: true, flaws: [] })).toEqual({ ready: true, flaws: [] });
   });
 

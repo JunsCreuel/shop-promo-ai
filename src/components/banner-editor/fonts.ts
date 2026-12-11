@@ -19,10 +19,42 @@ export function fontFamilyOf(key: FontKey | undefined, sansFamily: string): stri
 }
 
 /** 명조·둥근 글꼴은 쓰는 글자 묶음만 받아 오므로, 캔버스에 그리기 전에 그 글자를 미리 불러 둔다 */
-export function loadFontFor(key: FontKey | undefined, weight: string, text: string, italic = false): Promise<unknown> {
+export function loadFontFor(
+  key: FontKey | undefined,
+  weight: string,
+  text: string,
+  italic = false,
+): Promise<unknown> {
   if (!key || key === "sans" || typeof document === "undefined") return Promise.resolve();
-  const w = key === "pen" ? "400" : key === "maru" ? (Number(weight) >= 600 ? "700" : "400") : key === "neo" ? (Number(weight) >= 800 ? "900" : Number(weight) >= 600 ? "700" : "400") : key === "round" || key === "heavy" || key === "bubble" || key === "display" ? "400" : key === "gothic" || key === "suit" || key === "wanted" ? weight : key === "latin" ? (italic ? "500" : "600") : weight === "800" ? "800" : weight === "700" ? "700" : "500";
-  return document.fonts.load(`${italic ? "italic " : ""}${w} 40px ${fontFamilyOf(key, "")}`, text || "가").catch(() => undefined);
+  const w =
+    key === "pen"
+      ? "400"
+      : key === "maru"
+        ? Number(weight) >= 600
+          ? "700"
+          : "400"
+        : key === "neo"
+          ? Number(weight) >= 800
+            ? "900"
+            : Number(weight) >= 600
+              ? "700"
+              : "400"
+          : key === "round" || key === "heavy" || key === "bubble" || key === "display"
+            ? "400"
+            : key === "gothic" || key === "suit" || key === "wanted"
+              ? weight
+              : key === "latin"
+                ? italic
+                  ? "500"
+                  : "600"
+                : weight === "800"
+                  ? "800"
+                  : weight === "700"
+                    ? "700"
+                    : "500";
+  return document.fonts
+    .load(`${italic ? "italic " : ""}${w} 40px ${fontFamilyOf(key, "")}`, text || "가")
+    .catch(() => undefined);
 }
 
 /** 캔버스 기본 글꼴(G마켓 산스) 이름. 사이트 본문은 Pretendard 라서 CSS 변수에서 직접 읽는다 */
@@ -33,5 +65,9 @@ export function canvasSansFamily(): string {
 
 /** G마켓 산스 세 굵기를 미리 받아 둔다 (제목에만 쓰여서 아직 안 받았을 수 있음) */
 export function loadCanvasSans(family: string): Promise<unknown> {
-  return Promise.all(["300", "500", "700"].map((w) => document.fonts.load(`${w} 40px ${family}`, "가A1").catch(() => undefined)));
+  return Promise.all(
+    ["300", "500", "700"].map((w) =>
+      document.fonts.load(`${w} 40px ${family}`, "가A1").catch(() => undefined),
+    ),
+  );
 }

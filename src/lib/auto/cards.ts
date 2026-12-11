@@ -20,7 +20,15 @@ const MOODS = ["luxury", "warm", "clean", "bright", "chic", "natural"] as const;
  * 카드뉴스 용도 (2026-10-23 사용자 지시: 배너와 전혀 다른 접근, 용도마다 내용 짜는 법이 다르다).
  * 용도마다 장 흐름·머리 라벨·체크리스트 쓰임·어울리는 테마가 다르다.
  */
-export const CARD_PURPOSES = ["tips", "checklist", "event", "product", "guide", "notice", "compare"] as const;
+export const CARD_PURPOSES = [
+  "tips",
+  "checklist",
+  "event",
+  "product",
+  "guide",
+  "notice",
+  "compare",
+] as const;
 export type CardPurpose = (typeof CARD_PURPOSES)[number];
 const PURPOSE_TEXT: Record<CardPurpose, string> = {
   tips: `꿀팁·정보형 (저장하고 싶은 쓸모 있는 이야기). 흐름: 표지(질문·숫자 훅) → 꿀팁 한 장에 하나씩 2~4장(tag "꿀팁 첫 번째"·"꿀팁 두 번째"…, 제목은 꿀팁 한 줄, body 는 왜·어떻게) → 한눈에 정리(checklist: true, 앞 꿀팁 요약 3~4개) → 우리 가게는 이렇게(메뉴·가격이 있으면 이 장에) → 마무리. 광고는 뒤쪽 두 장에서만. 어울리는 테마: card_note.`,
@@ -36,7 +44,20 @@ const str = { type: "string" } as const;
 const SCHEMA = {
   type: "object",
   additionalProperties: false,
-  required: ["shop", "purpose", "style", "mood", "industry", "subject", "label", "hooks", "slides", "caption", "hashtags", "notes"],
+  required: [
+    "shop",
+    "purpose",
+    "style",
+    "mood",
+    "industry",
+    "subject",
+    "label",
+    "hooks",
+    "slides",
+    "caption",
+    "hashtags",
+    "notes",
+  ],
   properties: {
     shop: {
       type: "object",
@@ -48,29 +69,56 @@ const SCHEMA = {
         phone: str,
         address: str,
         benefit: { type: "string", description: "글에 적힌 혜택 그대로. 없으면 빈 문자열" },
-        period: { type: "string", description: "글에 적힌 기간을 '10.1 — 10.31' 모양으로. 없으면 빈 문자열" },
+        period: {
+          type: "string",
+          description: "글에 적힌 기간을 '10.1 — 10.31' 모양으로. 없으면 빈 문자열",
+        },
         menus: {
           type: "array",
-          items: { type: "object", additionalProperties: false, required: ["name", "price"], properties: { name: str, price: { type: "string", description: "원 단위 숫자만. 모르면 빈 문자열" } } },
+          items: {
+            type: "object",
+            additionalProperties: false,
+            required: ["name", "price"],
+            properties: {
+              name: str,
+              price: { type: "string", description: "원 단위 숫자만. 모르면 빈 문자열" },
+            },
+          },
         },
       },
     },
-    purpose: { type: "string", enum: CARD_PURPOSES, description: "이 카드뉴스의 용도 (사장님이 골랐으면 그대로)" },
-    style: { type: "string", enum: CARD_STYLES, description: "가게·내용에 가장 어울리는 카드 스타일 하나" },
+    purpose: {
+      type: "string",
+      enum: CARD_PURPOSES,
+      description: "이 카드뉴스의 용도 (사장님이 골랐으면 그대로)",
+    },
+    style: {
+      type: "string",
+      enum: CARD_STYLES,
+      description: "가게·내용에 가장 어울리는 카드 스타일 하나",
+    },
     mood: { type: "string", enum: MOODS },
     industry: { type: "string", description: "업종을 짧은 영어 명사구로 (영문만, 40자 이내)" },
-    subject: { type: "string", description: "표지 사진의 주인공을 짧은 영어 명사구로 (영문·숫자·쉼표만, 80자 이내). 가게가 실제로 파는 것. 사장님 글에 행사·대표 메뉴가 있으면 그 메뉴를 그대로 영어로 (예: 얼큰 소고기국밥 → spicy Korean beef and radish soup with rice)" },
+    subject: {
+      type: "string",
+      description:
+        "표지 사진의 주인공을 짧은 영어 명사구로 (영문·숫자·쉼표만, 80자 이내). 가게가 실제로 파는 것. 사장님 글에 행사·대표 메뉴가 있으면 그 메뉴를 그대로 영어로 (예: 얼큰 소고기국밥 → spicy Korean beef and radish soup with rice)",
+    },
     label: { type: "string", description: "표지 위 작은 영문 머리글 (대문자, 16자 이내)" },
     hooks: {
       type: "array",
-      description: "표지 제목 후보 3개: question(질문형) · number(숫자형) · reversal(반전형) 한 개씩, 가장 센 것을 맨 앞에",
+      description:
+        "표지 제목 후보 3개: question(질문형) · number(숫자형) · reversal(반전형) 한 개씩, 가장 센 것을 맨 앞에",
       items: {
         type: "object",
         additionalProperties: false,
         required: ["type", "title", "body"],
         properties: {
           type: { type: "string", enum: ["question", "number", "reversal"] },
-          title: { type: "string", description: "표지 제목. 2줄 이내, 한 줄 11자 이내, 줄바꿈은 \\n" },
+          title: {
+            type: "string",
+            description: "표지 제목. 2줄 이내, 한 줄 11자 이내, 줄바꿈은 \\n",
+          },
           body: { type: "string", description: "표지 부제 한 줄 (24자 이내)" },
         },
       },
@@ -84,16 +132,43 @@ const SCHEMA = {
         required: ["kind", "tag", "title", "body", "points", "checklist", "subject"],
         properties: {
           kind: { type: "string", enum: ["cover", "content", "cta"] },
-          tag: { type: "string", description: "카드 위 작은 머리 라벨 (10자 이내). 예: 꿀팁 첫 번째, 체크리스트, 이것만은 꼭!, 메뉴·가격, 이렇게 진행돼요. cover·cta 는 빈 문자열이어도 된다" },
-          checklist: { type: "boolean", description: "points 를 체크 상자 목록으로 보여 줄 장이면 true (점검·준비물·이런 분께 추천 같은 장)" },
-          title: { type: "string", description: "카드 제목. 2줄 이내, 한 줄 11자 이내, 줄바꿈은 \\n" },
-          body: { type: "string", description: "설명 1~2문장, 70자 이내. cover 는 한 줄 부제(24자 이내)" },
-          points: { type: "array", items: str, description: "짧은 항목 0~4개, 각 16자 이내 (예: 1인 프라이빗 룸). 메뉴·가격을 보여 줄 때는 '이름 | 가격' 모양" },
-          subject: { type: "string", description: "이 장에 사진을 넣는다면 보여 줄 장면을 짧은 영어 명사구로 (영문·숫자·쉼표만, 80자 이내). 이 장 내용과 가게 업종에 딱 맞는 실제 장면. 음식 사진이면 사장님이 적은 메뉴(행사 메뉴)를 그대로 영어로 — 다른 음식으로 바꾸지 않는다. cta 는 빈 문자열" },
+          tag: {
+            type: "string",
+            description:
+              "카드 위 작은 머리 라벨 (10자 이내). 예: 꿀팁 첫 번째, 체크리스트, 이것만은 꼭!, 메뉴·가격, 이렇게 진행돼요. cover·cta 는 빈 문자열이어도 된다",
+          },
+          checklist: {
+            type: "boolean",
+            description:
+              "points 를 체크 상자 목록으로 보여 줄 장이면 true (점검·준비물·이런 분께 추천 같은 장)",
+          },
+          title: {
+            type: "string",
+            description: "카드 제목. 2줄 이내, 한 줄 11자 이내, 줄바꿈은 \\n",
+          },
+          body: {
+            type: "string",
+            description: "설명 1~2문장, 70자 이내. cover 는 한 줄 부제(24자 이내)",
+          },
+          points: {
+            type: "array",
+            items: str,
+            description:
+              "짧은 항목 0~4개, 각 16자 이내 (예: 1인 프라이빗 룸). 메뉴·가격을 보여 줄 때는 '이름 | 가격' 모양",
+          },
+          subject: {
+            type: "string",
+            description:
+              "이 장에 사진을 넣는다면 보여 줄 장면을 짧은 영어 명사구로 (영문·숫자·쉼표만, 80자 이내). 이 장 내용과 가게 업종에 딱 맞는 실제 장면. 음식 사진이면 사장님이 적은 메뉴(행사 메뉴)를 그대로 영어로 — 다른 음식으로 바꾸지 않는다. cta 는 빈 문자열",
+          },
         },
       },
     },
-    caption: { type: "string", description: "인스타 본문 (줄바꿈 포함, 400자 이내, 이모지는 2~3개까지). 해시태그는 넣지 않는다" },
+    caption: {
+      type: "string",
+      description:
+        "인스타 본문 (줄바꿈 포함, 400자 이내, 이모지는 2~3개까지). 해시태그는 넣지 않는다",
+    },
     hashtags: { type: "array", items: str, description: "해시태그 6~10개, # 없이" },
     notes: { type: "string", description: "사장님이 확인해야 할 것 (짧게). 없으면 빈 문자열" },
   },
@@ -115,7 +190,16 @@ const resultSchema = z.object({
   industry: z.string().max(80).default(""),
   subject: z.string().max(160),
   label: z.string().max(30),
-  hooks: z.array(z.object({ type: z.enum(["question", "number", "reversal"]), title: z.string().max(40), body: z.string().max(80) })).max(5).default([]),
+  hooks: z
+    .array(
+      z.object({
+        type: z.enum(["question", "number", "reversal"]),
+        title: z.string().max(40),
+        body: z.string().max(80),
+      }),
+    )
+    .max(5)
+    .default([]),
   slides: z
     .array(
       z.object({
@@ -174,10 +258,12 @@ ${CARD_PURPOSES.map((p) => `- ${p}: ${PURPOSE_TEXT[p]}`).join("\n")}
 export const CARD_TONES = ["polite", "friendly", "bold", "trendy"] as const;
 export type CardTone = (typeof CARD_TONES)[number];
 const TONE_TEXT: Record<CardTone, string> = {
-  polite: "정중하게: '~습니다/~세요' 존댓말, 차분하고 믿음직하게. 유행어·이모지는 쓰지 않는다 (본문 이모지 0~1개).",
+  polite:
+    "정중하게: '~습니다/~세요' 존댓말, 차분하고 믿음직하게. 유행어·이모지는 쓰지 않는다 (본문 이모지 0~1개).",
   friendly: "친근하게: '~해요/~어요' 말투로 단골에게 말 걸듯 다정하게. 본문 이모지 2~3개.",
   bold: "짧고 강하게: 명사형·끊어 말하기로 아주 짧게. 카드 제목은 한 줄 6자 안팎, body 는 한 문장. 느낌표는 표지와 마지막 장에만.",
-  trendy: "요즘 말투: 인스타에서 많이 쓰는 말투·말장난(한자 섞기, 줄임말, '~각', '찐', 'ㄹㅇ' 정도)을 표지·제목에 한두 번 섞어 재밌게. 가격·전화·주소 같은 정보 문장은 또렷하게 그대로. 비속어·혐오·남을 깎아내리는 말은 쓰지 않는다. 아래 광고 멘트가 있으면 그 말투를 참고한다.",
+  trendy:
+    "요즘 말투: 인스타에서 많이 쓰는 말투·말장난(한자 섞기, 줄임말, '~각', '찐', 'ㄹㅇ' 정도)을 표지·제목에 한두 번 섞어 재밌게. 가격·전화·주소 같은 정보 문장은 또렷하게 그대로. 비속어·혐오·남을 깎아내리는 말은 쓰지 않는다. 아래 광고 멘트가 있으면 그 말투를 참고한다.",
 };
 
 export class CardsError extends Error {
@@ -186,11 +272,22 @@ export class CardsError extends Error {
   }
 }
 
-export async function writeCards(input: { text: string; style: string; count: number; tone: CardTone | ""; purpose: CardPurpose | "" }): Promise<CardsResult> {
+export async function writeCards(input: {
+  text: string;
+  style: string;
+  count: number;
+  tone: CardTone | "";
+  purpose: CardPurpose | "";
+}): Promise<CardsResult> {
   const lines = [`<owner_text>\n${input.text}\n</owner_text>`];
-  if (input.purpose) lines.push(`사장님이 고른 용도: ${input.purpose} (purpose 에 그대로 쓰고 이 용도의 흐름을 따릅니다)\n${PURPOSE_TEXT[input.purpose]}`);
-  if (input.style) lines.push(`사장님이 고른 스타일: ${input.style} (이 값을 style 에 그대로 씁니다)`);
-  if (input.tone) lines.push(`말투 (사장님이 고름, 카드·표지 후보·본문 모두에): ${TONE_TEXT[input.tone]}`);
+  if (input.purpose)
+    lines.push(
+      `사장님이 고른 용도: ${input.purpose} (purpose 에 그대로 쓰고 이 용도의 흐름을 따릅니다)\n${PURPOSE_TEXT[input.purpose]}`,
+    );
+  if (input.style)
+    lines.push(`사장님이 고른 스타일: ${input.style} (이 값을 style 에 그대로 씁니다)`);
+  if (input.tone)
+    lines.push(`말투 (사장님이 고름, 카드·표지 후보·본문 모두에): ${TONE_TEXT[input.tone]}`);
   lines.push(`카드는 ${input.count}장으로 만들어 주세요.`);
   let res: Anthropic.Message;
   try {
@@ -199,7 +296,10 @@ export async function writeCards(input: { text: string; style: string; count: nu
       max_tokens: 5000,
       system: SYSTEM + copyGuide((await getSiteContent()).ai),
       messages: [{ role: "user", content: lines.join("\n\n") }],
-      output_config: { effort: "low", format: { type: "json_schema", schema: SCHEMA as unknown as Record<string, unknown> } },
+      output_config: {
+        effort: "low",
+        format: { type: "json_schema", schema: SCHEMA as unknown as Record<string, unknown> },
+      },
     });
   } catch (e) {
     console.warn("[auto/cards] API 오류", e instanceof Anthropic.APIError ? e.status : "network");
@@ -225,7 +325,10 @@ export async function writeCards(input: { text: string; style: string; count: nu
   for (let i = 1; i < r.slides.length - 1; i++) r.slides[i].kind = "content";
   // P-006 (2026-11-25 헬스 세트 "혜택 내용 입력 필요"·"대상 확인 필요"가 카드에 그려짐): 손님이 보는 글에서 빈칸 표시를 지운다
   r.slides = scrubSlides(r.slides);
-  r.caption = r.caption.split("\n").filter((l) => !hasPlaceholder(l)).join("\n");
+  r.caption = r.caption
+    .split("\n")
+    .filter((l) => !hasPlaceholder(l))
+    .join("\n");
   return r;
 }
 
@@ -234,8 +337,10 @@ export async function writeCards(input: { text: string; style: string; count: nu
 export const REWRITE_MODES = ["shorter", "longer", "fun"] as const;
 export type RewriteMode = (typeof REWRITE_MODES)[number];
 const MODE_TEXT: Record<RewriteMode, string> = {
-  shorter: "더 짧게: 제목은 한 줄로 줄일 수 있으면 줄이고, body 는 한 문장 40자 이내로. 핵심만 남긴다.",
-  longer: "더 자세히: body 를 2~3문장 100자 이내로 늘려 손님이 궁금해할 점(누구에게, 어떻게, 왜 좋은지)을 채운다. 제목은 그대로 두거나 조금만 다듬는다.",
+  shorter:
+    "더 짧게: 제목은 한 줄로 줄일 수 있으면 줄이고, body 는 한 문장 40자 이내로. 핵심만 남긴다.",
+  longer:
+    "더 자세히: body 를 2~3문장 100자 이내로 늘려 손님이 궁금해할 점(누구에게, 어떻게, 왜 좋은지)을 채운다. 제목은 그대로 두거나 조금만 다듬는다.",
   fun: "더 재밌게: 말장난·질문·의외의 비유로 웃기거나 궁금하게. 정보 문장은 또렷하게 둔다. 비속어·비하·과장 금지.",
 };
 
@@ -246,20 +351,34 @@ const SLIDE_SCHEMA = {
   properties: {
     title: { type: "string", description: "카드 제목. 2줄 이내, 한 줄 11자 이내, 줄바꿈은 \\n" },
     body: { type: "string", description: "설명" },
-    points: { type: "array", items: str, description: "짧은 항목 0~4개, 각 16자 이내. '이름 | 가격' 모양 항목은 그대로 둔다" },
+    points: {
+      type: "array",
+      items: str,
+      description: "짧은 항목 0~4개, 각 16자 이내. '이름 | 가격' 모양 항목은 그대로 둔다",
+    },
   },
 } as const;
-const slideOut = z.object({ title: z.string().max(40), body: z.string().max(160), points: z.array(z.string().max(40)).max(6) });
+const slideOut = z.object({
+  title: z.string().max(40),
+  body: z.string().max(160),
+  points: z.array(z.string().max(40)).max(6),
+});
 export type SlideText = z.infer<typeof slideOut>;
 
 /** 글 속 숫자 묶음 (가격·전화·날짜를 지어내지 않았는지 보려고) */
-const numbers = (t: string) => new Set((t.match(/\d[\d,.]*/g) ?? []).map((n) => n.replace(/[,.]/g, "")));
+const numbers = (t: string) =>
+  new Set((t.match(/\d[\d,.]*/g) ?? []).map((n) => n.replace(/[,.]/g, "")));
 
 /**
  * 카드 한 장의 문구만 다시 쓴다 (더 짧게 / 더 자세히 / 더 재밌게).
  * 메뉴·가격 항목('이름 | 가격')은 원래 것을 그대로 두고, 원래 글·가게 정보에 없는 숫자가 들어간 칸은 원래 글로 되돌린다.
  */
-export async function rewriteSlide(input: { slide: SlideText & { kind: "cover" | "content" | "cta" }; mode: RewriteMode; tone: CardTone | ""; facts: string }): Promise<SlideText> {
+export async function rewriteSlide(input: {
+  slide: SlideText & { kind: "cover" | "content" | "cta" };
+  mode: RewriteMode;
+  tone: CardTone | "";
+  facts: string;
+}): Promise<SlideText> {
   const { slide } = input;
   const lines = [
     `<card kind="${slide.kind}">\n제목: ${slide.title}\n설명: ${slide.body}\n항목: ${slide.points.join(" / ") || "(없음)"}\n</card>`,
@@ -267,7 +386,9 @@ export async function rewriteSlide(input: { slide: SlideText & { kind: "cover" |
     `고칠 방향: ${MODE_TEXT[input.mode]}`,
   ];
   if (input.tone) lines.push(`말투: ${TONE_TEXT[input.tone]}`);
-  lines.push("이 카드 한 장의 제목·설명·항목만 다시 써 주세요. 가격·할인율·기간·전화번호는 위 자료에 있는 것만 씁니다.");
+  lines.push(
+    "이 카드 한 장의 제목·설명·항목만 다시 써 주세요. 가격·할인율·기간·전화번호는 위 자료에 있는 것만 씁니다.",
+  );
   let res: Anthropic.Message;
   try {
     res = await getClient().messages.create({
@@ -275,10 +396,16 @@ export async function rewriteSlide(input: { slide: SlideText & { kind: "cover" |
       max_tokens: 1200,
       system: SYSTEM + copyGuide((await getSiteContent()).ai),
       messages: [{ role: "user", content: lines.join("\n\n") }],
-      output_config: { effort: "low", format: { type: "json_schema", schema: SLIDE_SCHEMA as unknown as Record<string, unknown> } },
+      output_config: {
+        effort: "low",
+        format: { type: "json_schema", schema: SLIDE_SCHEMA as unknown as Record<string, unknown> },
+      },
     });
   } catch (e) {
-    console.warn("[auto/cards/rewrite] API 오류", e instanceof Anthropic.APIError ? e.status : "network");
+    console.warn(
+      "[auto/cards/rewrite] API 오류",
+      e instanceof Anthropic.APIError ? e.status : "network",
+    );
     throw new CardsError("api");
   }
   if (res.stop_reason === "refusal") throw new CardsError("refusal");

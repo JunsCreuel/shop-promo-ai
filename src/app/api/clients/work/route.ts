@@ -10,7 +10,14 @@ import { addManualWork, getClient } from "@/lib/clients/store";
 export async function POST(request: Request) {
   try {
     await requireApiUser("manager");
-    const { id, what, minutes } = await readJson(request, z.object({ id: z.string().regex(CLIENT_ID), what: z.string().trim().min(1).max(MANUAL_WHAT_MAX), minutes: z.number().int().min(1).max(MANUAL_MAX_MINUTES) }));
+    const { id, what, minutes } = await readJson(
+      request,
+      z.object({
+        id: z.string().regex(CLIENT_ID),
+        what: z.string().trim().min(1).max(MANUAL_WHAT_MAX),
+        minutes: z.number().int().min(1).max(MANUAL_MAX_MINUTES),
+      }),
+    );
     if (!(await getClient(id))) throw new HttpError(404, "not_found", "가게를 찾을 수 없어요.");
     return NextResponse.json({ ok: true, work: await addManualWork(id, what, minutes) });
   } catch (err) {

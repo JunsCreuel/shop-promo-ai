@@ -3,7 +3,15 @@
  * "혜택 내용 입력 필요" · "대상 확인 필요" · "사장님이 확정해 안내해 주세요" 를 카드에 써서 그대로 그려졌다 (게시 불가).
  * 손님이 보는 카드(title·body·points)에서 그런 말을 지운다. 사장님께 할 말은 notes 에 남는다. 화면·서버 양쪽에서 쓰는 순수 함수.
  */
-export type ScrubSlide = { kind: "cover" | "content" | "cta"; tag: string; title: string; body: string; points: string[]; checklist: boolean; subject: string };
+export type ScrubSlide = {
+  kind: "cover" | "content" | "cta";
+  tag: string;
+  title: string;
+  body: string;
+  points: string[];
+  checklist: boolean;
+  subject: string;
+};
 
 const PLACEHOLDER: RegExp[] = [
   /(입력|확인|기재|작성)\s*(이\s*)?필요/,
@@ -28,14 +36,23 @@ export function hasPlaceholder(text: string): boolean {
 /** 줄·문장 단위로 빈칸 표시가 든 것만 뺀다 */
 function scrubText(text: string): string {
   if (!hasPlaceholder(text)) return text;
-  return text
-    .split("\n")
-    .map((line) => ({ line, kept: line.split(/(?<=[.!?])\s+/).filter((s) => !hasPlaceholder(s)).join(" ").trim() }))
-    // 지워서 빈 줄만 빼고, 원래 빈 줄(문단 사이)은 둔다
-    .filter(({ line, kept }) => kept || !line.trim())
-    .map(({ kept }) => kept)
-    .join("\n")
-    .trim();
+  return (
+    text
+      .split("\n")
+      .map((line) => ({
+        line,
+        kept: line
+          .split(/(?<=[.!?])\s+/)
+          .filter((s) => !hasPlaceholder(s))
+          .join(" ")
+          .trim(),
+      }))
+      // 지워서 빈 줄만 빼고, 원래 빈 줄(문단 사이)은 둔다
+      .filter(({ line, kept }) => kept || !line.trim())
+      .map(({ kept }) => kept)
+      .join("\n")
+      .trim()
+  );
 }
 
 /** 표지·마지막 장 제목: 빈칸 표시가 든 줄을 빼고, 다 빠지면 기호(○○·OO·[…])만 걷어 낸다 */
@@ -53,7 +70,10 @@ function scrubTitle(title: string): string {
 
 /** 설명 문장 + 항목을 하나씩 센 것 중 빈칸 표시가 든 것의 수 */
 function pieces(s: ScrubSlide): { all: number; bad: number } {
-  const sentences = s.body.split("\n").flatMap((l) => l.split(/(?<=[.!?])\s+/)).filter((t) => t.trim());
+  const sentences = s.body
+    .split("\n")
+    .flatMap((l) => l.split(/(?<=[.!?])\s+/))
+    .filter((t) => t.trim());
   const items = [...sentences, ...s.points];
   return { all: items.length, bad: items.filter(hasPlaceholder).length };
 }
@@ -68,7 +88,8 @@ export function scrubSlides(slides: ScrubSlide[]): ScrubSlide[] {
     const points = s.points.filter((p) => !hasPlaceholder(p));
     const body = scrubText(s.body);
     const changed = points.length !== s.points.length || body !== s.body;
-    if (s.kind !== "content") return { s: { ...s, title: scrubTitle(s.title), body, points }, drop: false };
+    if (s.kind !== "content")
+      return { s: { ...s, title: scrubTitle(s.title), body, points }, drop: false };
     const { all, bad } = pieces(s);
     const empty = changed && !body && !points.length;
     return { s: { ...s, body, points }, drop: hasPlaceholder(s.title) || bad * 2 > all || empty };

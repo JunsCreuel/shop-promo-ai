@@ -4,7 +4,9 @@ import type { TalkLine } from "./agentTalk";
 export function OwnerLine({ text }: { text: string }) {
   return (
     <div className="flex justify-end">
-      <p className="max-w-[85%] whitespace-pre-line break-keep rounded-card border border-brand-100 bg-brand-50 px-4 py-3 text-base text-ink">{text}</p>
+      <p className="max-w-[85%] whitespace-pre-line break-keep rounded-card border border-brand-100 bg-brand-50 px-4 py-3 text-base text-ink">
+        {text}
+      </p>
     </div>
   );
 }
@@ -15,7 +17,15 @@ export function TalkLines({ lines }: { lines: readonly TalkLine[] }) {
   return (
     <ol className="space-y-3" aria-label="만들기 대화">
       {lines.map((l, i) => (
-        <li key={i}>{l.who === "owner" ? <OwnerLine text={l.text} /> : <p className="max-w-[90%] whitespace-pre-line break-keep text-sm text-muted">{l.text}</p>}</li>
+        <li key={i}>
+          {l.who === "owner" ? (
+            <OwnerLine text={l.text} />
+          ) : (
+            <p className="max-w-[90%] whitespace-pre-line break-keep text-sm text-muted">
+              {l.text}
+            </p>
+          )}
+        </li>
       ))}
     </ol>
   );

@@ -5,7 +5,16 @@ import { AGENT_VOICE, toHaeyo } from "@/components/auto-banner/agent/agentTalk";
 import { asAsk, noRepeatAsk } from "@/components/auto-banner/agent/asks";
 import { numbersIn, strayNumber } from "@/components/card-news/cardPage";
 import { BLOCK_KINDS, cleanPost, postText, type Post } from "@/components/blog/blogPost";
-import { ASK_PHOTO, CardTalkError, askEditor, askLine, photoBlocks, saidNumbers, tidyChips, type TalkMessage } from "./cardNewsAgent";
+import {
+  ASK_PHOTO,
+  CardTalkError,
+  askEditor,
+  askLine,
+  photoBlocks,
+  saidNumbers,
+  tidyChips,
+  type TalkMessage,
+} from "./cardNewsAgent";
 
 /**
  * 블로그 대화 (2026-12-04 대표 "에이전트 1번 화살표 카드뉴스 2번 화살표 블로그" · "블로그 글 자동작성부터 사진 자동생성까지 한 번에 묶어서"):
@@ -64,27 +73,61 @@ ${AGENT_VOICE}`;
 
 const s = { type: "string" } as const;
 const list = (items: unknown) => ({ type: "array", items });
-const obj = (properties: Record<string, unknown>) => ({ type: "object", additionalProperties: false, required: Object.keys(properties), properties });
+const obj = (properties: Record<string, unknown>) => ({
+  type: "object",
+  additionalProperties: false,
+  required: Object.keys(properties),
+  properties,
+});
 const SCHEMA = obj({
   action: { type: "string", enum: ["ask", "write"] },
   reply: s,
   chips: list(s),
   draw: { type: "boolean" },
   titles: { ...list(s), description: "write: 제목 3개. ask: 빈 배열" },
-  blocks: { ...list(obj({ kind: { type: "string", enum: BLOCK_KINDS }, text: s, photo: { type: "integer" }, scene: s })), description: "write: 글 전체. ask: 빈 배열" },
+  blocks: {
+    ...list(
+      obj({
+        kind: { type: "string", enum: BLOCK_KINDS },
+        text: s,
+        photo: { type: "integer" },
+        scene: s,
+      }),
+    ),
+    description: "write: 글 전체. ask: 빈 배열",
+  },
   tags: list(s),
 });
 
 export const blogPostSchema = z.object({
   titles: z.array(z.string().max(200)).max(6),
-  blocks: z.array(z.object({ kind: z.enum(BLOCK_KINDS), text: z.string().max(4000), photo: z.number().int().min(0).max(40), scene: z.string().max(600) })).max(80),
+  blocks: z
+    .array(
+      z.object({
+        kind: z.enum(BLOCK_KINDS),
+        text: z.string().max(4000),
+        photo: z.number().int().min(0).max(40),
+        scene: z.string().max(600),
+      }),
+    )
+    .max(80),
   tags: z.array(z.string().max(60)).max(30),
 });
-const outSchema = blogPostSchema.extend({ action: z.enum(["ask", "write"]), reply: z.string().max(600), chips: z.array(z.string().max(80)).max(8), draw: z.boolean() });
+const outSchema = blogPostSchema.extend({
+  action: z.enum(["ask", "write"]),
+  reply: z.string().max(600),
+  chips: z.array(z.string().max(80)).max(8),
+  draw: z.boolean(),
+});
 
 export type BlogTalk = { reply: string; chips: string[]; post: Post | null; draw: boolean };
 
-export async function talkBlog(input: { talk: TalkMessage[]; post: Post | null; photos: string[]; today: string }): Promise<BlogTalk> {
+export async function talkBlog(input: {
+  talk: TalkMessage[];
+  post: Post | null;
+  photos: string[];
+  today: string;
+}): Promise<BlogTalk> {
   const { talk, post, photos, today } = input;
   const content: Anthropic.ContentBlockParam[] = [
     ...photoBlocks(photos),
@@ -101,11 +144,15 @@ export async function talkBlog(input: { talk: TalkMessage[]; post: Post | null; 
   const out = outSchema.safeParse(await askEditor(SYSTEM, SCHEMA, content, "blog-talk"));
   if (!out.success) throw new CardTalkError("invalid_output");
   const d = out.data;
-  const reply = noRepeatAsk(asAsk(toHaeyo(d.reply.trim())), talk.filter((m) => m.who === "promo").map((m) => m.text));
+  const reply = noRepeatAsk(
+    asAsk(toHaeyo(d.reply.trim())),
+    talk.filter((m) => m.who === "promo").map((m) => m.text),
+  );
   const chips = tidyChips(d.chips);
   if (d.action === "ask") return { reply: askLine(reply, chips), chips, post: null, draw: false };
   const known = new Set([...saidNumbers(talk, today), ...numbersIn(post ? postText(post) : "")]);
   const made = cleanPost(d, (t) => strayNumber(t, known), photos.length);
-  if (!made.titles.length || !made.blocks.some((b) => b.kind === "text")) throw new CardTalkError("invalid_output");
+  if (!made.titles.length || !made.blocks.some((b) => b.kind === "text"))
+    throw new CardTalkError("invalid_output");
   return { reply, chips, post: made, draw: d.draw };
 }

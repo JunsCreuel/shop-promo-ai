@@ -6,7 +6,12 @@ import type { SessionUser } from "@/lib/types";
  * → 편집기가 지금 모습을 한 장으로 합쳐 보내고({ image }), 서버는 그 한 장만 키운다. 차감은 디자인 하나에 한 번. 실제 원가를 기록한다.
  */
 vi.mock("@/lib/auth/guards", () => ({ requireApiUser: vi.fn() }));
-vi.mock("@/lib/credits/credits", () => ({ chargeCredits: vi.fn(), refundCredits: vi.fn(), creditsForResponse: vi.fn(() => ({ credits: 900 })), getCreditStatus: vi.fn() }));
+vi.mock("@/lib/credits/credits", () => ({
+  chargeCredits: vi.fn(),
+  refundCredits: vi.fn(),
+  creditsForResponse: vi.fn(() => ({ credits: 900 })),
+  getCreditStatus: vi.fn(),
+}));
 vi.mock("@/lib/auto/imageGen", () => ({
   ImageGenError: class extends Error {},
   isImageConfigured: () => true,
@@ -38,13 +43,24 @@ const usage = await import("@/lib/admin/usage");
 const limits = await import("@/lib/security/rateLimit");
 const { POST } = await import("./route");
 
-const owner: SessionUser = { uid: "u1", role: "owner", name: "", email: "", phone: "", createdAt: "" };
+const owner: SessionUser = {
+  uid: "u1",
+  role: "owner",
+  name: "",
+  email: "",
+  phone: "",
+  createdAt: "",
+};
 const IMAGE = "data:image/jpeg;base64,/9j/AAAA";
 const call = () =>
   POST(
     new Request("http://localhost:3000/api/designs/d1/upscale", {
       method: "POST",
-      headers: { "content-type": "application/json", origin: "http://localhost:3000", host: "localhost:3000" },
+      headers: {
+        "content-type": "application/json",
+        origin: "http://localhost:3000",
+        host: "localhost:3000",
+      },
       body: JSON.stringify({ image: IMAGE }),
     }),
     { params: Promise.resolve({ id: "d1" }) },
@@ -52,13 +68,27 @@ const call = () =>
 
 beforeEach(() => {
   vi.mocked(guards.requireApiUser).mockReset().mockResolvedValue(owner);
-  vi.mocked(credits.getCreditStatus).mockReset().mockResolvedValue({ plan: "starter", balance: 1000, unlimited: false });
-  vi.mocked(credits.chargeCredits).mockReset().mockResolvedValue({ action: "upscale", credits: 100, status: { plan: "starter", balance: 900, unlimited: false } });
-  vi.mocked(designs.getDesign).mockReset().mockResolvedValue({ id: "d1" } as never);
+  vi.mocked(credits.getCreditStatus)
+    .mockReset()
+    .mockResolvedValue({ plan: "starter", balance: 1000, unlimited: false });
+  vi.mocked(credits.chargeCredits)
+    .mockReset()
+    .mockResolvedValue({
+      action: "upscale",
+      credits: 100,
+      status: { plan: "starter", balance: 900, unlimited: false },
+    });
+  vi.mocked(designs.getDesign)
+    .mockReset()
+    .mockResolvedValue({ id: "d1" } as never);
   vi.mocked(designs.assetExists).mockReset().mockResolvedValue(false);
-  vi.mocked(designs.claimHqUse).mockReset().mockResolvedValue({ charge: true, uses: 1, freeLeft: 2 });
+  vi.mocked(designs.claimHqUse)
+    .mockReset()
+    .mockResolvedValue({ charge: true, uses: 1, freeLeft: 2 });
   vi.mocked(designs.releaseHqUse).mockReset();
-  vi.mocked(limits.rateLimit).mockReset().mockResolvedValue({ ok: true } as never);
+  vi.mocked(limits.rateLimit)
+    .mockReset()
+    .mockResolvedValue({ ok: true } as never);
   vi.mocked(gen.capPixels).mockClear();
   vi.mocked(gen.upscaleImage).mockClear();
   vi.mocked(usage.recordCost).mockReset();
@@ -68,7 +98,11 @@ describe("POST /api/designs/{id}/upscale — 합친 한 장", () => {
   it("처음: 한 번 빼고 한 장만 키워 저장, 디자인에 '고화질 씀' 표시, 원가 기록", async () => {
     const res = await call();
     expect(res.status).toBe(200);
-    expect(await res.json()).toMatchObject({ ok: true, url: "/api/designs/d1/asset/0123456789abcdef.hq.jpg", hqFreeLeft: 2 });
+    expect(await res.json()).toMatchObject({
+      ok: true,
+      url: "/api/designs/d1/asset/0123456789abcdef.hq.jpg",
+      hqFreeLeft: 2,
+    });
     expect(credits.chargeCredits).toHaveBeenCalledTimes(1);
     expect(vi.mocked(credits.chargeCredits).mock.calls[0][1]).toBe("upscale");
     expect(gen.upscaleImage).toHaveBeenCalledTimes(1);
@@ -116,7 +150,9 @@ describe("POST /api/designs/{id}/upscale — 합친 한 장", () => {
   });
 
   it("P4: '이미 받음'은 거래로 먼저 잡고 그 결과로만 뺀다 (동시에 두 번 와도 한 번)", async () => {
-    vi.mocked(designs.claimHqUse).mockResolvedValueOnce({ charge: true, uses: 1, freeLeft: 2 }).mockResolvedValueOnce({ charge: false, uses: 2, freeLeft: 1 });
+    vi.mocked(designs.claimHqUse)
+      .mockResolvedValueOnce({ charge: true, uses: 1, freeLeft: 2 })
+      .mockResolvedValueOnce({ charge: false, uses: 2, freeLeft: 1 });
     await Promise.all([call(), call()]);
     expect(credits.chargeCredits).toHaveBeenCalledTimes(1);
   });

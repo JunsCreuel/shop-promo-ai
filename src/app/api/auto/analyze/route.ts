@@ -1,7 +1,13 @@
 import { NextResponse } from "next/server";
 import { requireApiUser } from "@/lib/auth/guards";
 import { recordCost, recordFunnel, recordIndustry, recordTime } from "@/lib/admin/usage";
-import { chargeCredits, creditsForResponse, getCreditStatus, refundCredits, type Charge } from "@/lib/credits/credits";
+import {
+  chargeCredits,
+  creditsForResponse,
+  getCreditStatus,
+  refundCredits,
+  type Charge,
+} from "@/lib/credits/credits";
 import { isFullSize } from "@/components/auto-banner/fullEngine";
 import { REQUEST_KEY, claimOnce, finishOnce, releaseOnce, waitOnce } from "@/lib/credits/once";
 import { firestoreOnceStore } from "@/lib/credits/onceStore";
@@ -83,20 +89,32 @@ export async function POST(request: Request) {
 
     const ip = clientIpFrom(request.headers);
     const okMem = memoryHit(`ip:${ip}`, PER_IP_PER_DAY) && memoryHit("global", GLOBAL_PER_DAY);
-    const [perIp, global] = await Promise.all([rateLimit(`auto:ip:${ip}`, PER_IP_PER_DAY, DAY), rateLimit("auto:global", GLOBAL_PER_DAY, DAY)]);
+    const [perIp, global] = await Promise.all([
+      rateLimit(`auto:ip:${ip}`, PER_IP_PER_DAY, DAY),
+      rateLimit("auto:global", GLOBAL_PER_DAY, DAY),
+    ]);
     if (!okMem || !perIp.ok || !global.ok) {
-      throw new HttpError(429, "quota_exceeded", "오늘 쓸 수 있는 횟수를 다 썼어요. 내일 다시 써 주세요.");
+      throw new HttpError(
+        429,
+        "quota_exceeded",
+        "오늘 쓸 수 있는 횟수를 다 썼어요. 내일 다시 써 주세요.",
+      );
     }
 
     // 같은 만들기 요청이 또 오면 다시 차감하지 않는다: 끝났으면 그 결과, 처리 중이면 끝나기를 기다려 같은 결과 (보안 점검 2번)
     if (body.requestKey) {
       const c = await claimOnce(firestoreOnceStore, user.uid, body.requestKey);
-      const sameResult = async (r: unknown) => NextResponse.json({ ...(r as object), credits: await creditsNow(user as SessionUser) });
+      const sameResult = async (r: unknown) =>
+        NextResponse.json({ ...(r as object), credits: await creditsNow(user as SessionUser) });
       if (c.state === "done") return sameResult(c.response);
       if (c.state === "pending") {
         const r = await waitOnce(firestoreOnceStore, user.uid, body.requestKey);
         if (r) return sameResult(r);
-        return jsonError(409, "invalid_request", "같은 요청을 처리하고 있어요. 잠시 뒤 다시 눌러 주세요.");
+        return jsonError(
+          409,
+          "invalid_request",
+          "같은 요청을 처리하고 있어요. 잠시 뒤 다시 눌러 주세요.",
+        );
       }
       claimedKey = body.requestKey;
     }
@@ -127,24 +145,59 @@ export async function POST(request: Request) {
     // 새 엔진 상품(포스터·SNS 피드)은 새 홍보물 = 서로 다른 기법 4장 (무료 체험은 2장), 나머지는 예전 새 디자인 (2026-11-19)
     // 상황별 원가 (2026-11-20): 안내문 상황은 2장 (fullNotice)
     const notice = situationById(body.situation)?.renders === 2;
-    const action = isFullSize(body.size) ? ((await getCreditStatus(user)).plan === "free" ? "fullTrial" : notice ? "fullNotice" : "full") : "analyze";
+    const action = isFullSize(body.size)
+      ? (await getCreditStatus(user)).plan === "free"
+        ? "fullTrial"
+        : notice
+          ? "fullNotice"
+          : "full"
+      : "analyze";
     charge = await chargeCredits(user, action);
     const t0 = Date.now();
     // 운영자가 평가한 그 업종의 좋았던 설계·피할 것 (평가가 적으면 빈 글)
-    const taste = body.industry ? await tasteFor(body.industry, { sizeId: body.size, purpose: body.purpose }) : "";
-    const result = await withMeter(meter, () => analyzeShop({ text: href ? body.text.replace(m![0], " ").trim() : body.text, chosen: body.chosen, page, images, photos, taste, treatment: body.situation === "clinic-treatment" }));
+    const taste = body.industry
+      ? await tasteFor(body.industry, { sizeId: body.size, purpose: body.purpose })
+      : "";
+    const result = await withMeter(meter, () =>
+      analyzeShop({
+        text: href ? body.text.replace(m![0], " ").trim() : body.text,
+        chosen: body.chosen,
+        page,
+        images,
+        photos,
+        taste,
+        treatment: body.situation === "clinic-treatment",
+      }),
+    );
     costDone = true;
-    await Promise.all([recordTime("analyze", Date.now() - t0), result.design.industry ? recordIndustry(user, result.design.industry) : null, recordFunnel("analyze", user), recordCost(user, "analyze", meter, "ok")]);
+    await Promise.all([
+      recordTime("analyze", Date.now() - t0),
+      result.design.industry ? recordIndustry(user, result.design.industry) : null,
+      recordFunnel("analyze", user),
+      recordCost(user, "analyze", meter, "ok"),
+    ]);
     const payload = { ok: true, result, source, ticket: charge.newTicket ?? null };
-    if (claimedKey) await finishOnce(firestoreOnceStore, user.uid, claimedKey, payload).catch(() => null);
-    return NextResponse.json({ ...payload, ...creditsForResponse(charge), ...(user.role === "manager" ? { cost: meterSummary(meter) } : {}) });
+    if (claimedKey)
+      await finishOnce(firestoreOnceStore, user.uid, claimedKey, payload).catch(() => null);
+    return NextResponse.json({
+      ...payload,
+      ...creditsForResponse(charge),
+      ...(user.role === "manager" ? { cost: meterSummary(meter) } : {}),
+    });
   } catch (err) {
     // AI 가 실패하면 뺀 크레딧을 돌려주고, 요청 키도 풀어 다시 시도할 수 있게 한다
     if (!costDone) await recordCost(user, "analyze", meter, "err");
     if (user && charge) await refundCredits(user, charge);
-    if (user && claimedKey) await releaseOnce(firestoreOnceStore, user.uid, claimedKey).catch(() => null);
+    if (user && claimedKey)
+      await releaseOnce(firestoreOnceStore, user.uid, claimedKey).catch(() => null);
     if (err instanceof AnalyzeError) {
-      return jsonError(502, "internal_error", err.kind === "refusal" ? "이 내용으로는 만들 수 없어요. 문장을 바꿔 다시 시도해 주세요." : "잠시 답하지 못했어요. 다시 시도해 주세요.");
+      return jsonError(
+        502,
+        "internal_error",
+        err.kind === "refusal"
+          ? "이 내용으로는 만들 수 없어요. 문장을 바꿔 다시 시도해 주세요."
+          : "잠시 답하지 못했어요. 다시 시도해 주세요.",
+      );
     }
     return handleRouteError(err);
   }

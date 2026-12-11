@@ -9,10 +9,28 @@ import type { AdoptedText, LandingContent, Shop, ShopPhoto } from "@/lib/types";
 import { PHOTO_KIND_LABELS } from "@/lib/types";
 import { formatKoreanDate } from "@/lib/utils/time";
 import { formatDuration, formatWon } from "@/lib/utils/won";
-import { bookingCta, displayPhone, instagramProfile, isAllowedPhotoUrl, naverMapSearchUrl, telHref, type CtaLink } from "./links";
+import {
+  bookingCta,
+  displayPhone,
+  instagramProfile,
+  isAllowedPhotoUrl,
+  naverMapSearchUrl,
+  telHref,
+  type CtaLink,
+} from "./links";
 import { resolvePublicCopy, type PublicCopy } from "./publicCopy";
-import { designIdFor, resolveTemplateColors, type TemplateColors, type TemplateDesignId } from "./registry";
-import { buildLandingSlots, getLandingTemplate, isEventRunning, type LandingSlotDef } from "./slots";
+import {
+  designIdFor,
+  resolveTemplateColors,
+  type TemplateColors,
+  type TemplateDesignId,
+} from "./registry";
+import {
+  buildLandingSlots,
+  getLandingTemplate,
+  isEventRunning,
+  type LandingSlotDef,
+} from "./slots";
 
 export interface ViewPhoto {
   url: string;
@@ -81,7 +99,10 @@ export interface BuildViewOptions {
 }
 
 /** 가게에서 지금 쓰는 칸 목록 (템플릿 + 메뉴·진행 중 이벤트) */
-export function landingSlotsForShop(shop: Pick<Shop, "templateId" | "menus" | "events">, today: string): LandingSlotDef[] {
+export function landingSlotsForShop(
+  shop: Pick<Shop, "templateId" | "menus" | "events">,
+  today: string,
+): LandingSlotDef[] {
   return buildLandingSlots(getLandingTemplate(shop.templateId), shop, today);
 }
 
@@ -126,7 +147,10 @@ export function buildLandingView(
   // 예약 버튼 + 대표 전화
   const cta = bookingCta(shop, copy("hero.ctaLabel"));
   const shopTel = telHref(shop.phone);
-  const phone = shopTel && !(cta?.kind === "tel" && cta.href === shopTel) ? { href: shopTel, display: displayPhone(shop.phone) } : null;
+  const phone =
+    shopTel && !(cta?.kind === "tel" && cta.href === shopTel)
+      ? { href: shopTel, display: displayPhone(shop.phone) }
+      : null;
 
   // 짝 칸 묶기 (번호 순서 그대로)
   const benefits = [1, 2, 3]
@@ -161,7 +185,9 @@ export function buildLandingView(
     }));
 
   const region = shop.region;
-  const eyebrow = [region.neighborhood || region.district, shop.category].filter(Boolean).join(" · ");
+  const eyebrow = [region.neighborhood || region.district, shop.category]
+    .filter(Boolean)
+    .join(" · ");
   const station = [region.station, region.stationExit].filter(Boolean).join(" ");
   const mapQuery = shop.address || [shop.name, region.neighborhood].filter(Boolean).join(" ");
 

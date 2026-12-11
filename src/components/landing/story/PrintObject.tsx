@@ -25,9 +25,21 @@ export function PrintObject({
   // 부르는 쪽이 absolute 로 띄우면 그대로, 아니면 반짝임 층의 기준이 되도록 relative
   const pos = /(^|\s)absolute(\s|$)/.test(className) ? "" : "relative";
   return (
-    <figure ref={ref} className={`${pos} overflow-hidden rounded-print bg-white shadow-object ${className}`} style={style}>
+    <figure
+      ref={ref}
+      className={`${pos} overflow-hidden rounded-print bg-white shadow-object ${className}`}
+      style={style}
+    >
       {/* eslint-disable-next-line @next/next/no-img-element -- 정적 예시 그림, 원래 비율 그대로 */}
-      <img src={out.src} alt={out.alt} width={out.w} height={out.h} loading={eager ? "eager" : "lazy"} decoding="async" className="block h-auto w-full" />
+      <img
+        src={out.src}
+        alt={out.alt}
+        width={out.w}
+        height={out.h}
+        loading={eager ? "eager" : "lazy"}
+        decoding="async"
+        className="block h-auto w-full"
+      />
       {sheen && <span aria-hidden className="print-sheen pointer-events-none absolute inset-0" />}
     </figure>
   );

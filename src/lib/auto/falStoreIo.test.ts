@@ -15,7 +15,9 @@ describe("fal 요청 기록 남기지 않기", () => {
       return Response.json({ request_id: "r1", status: "IN_QUEUE" });
     });
     const { falClient } = await import("./imageGen");
-    await falClient().queue.submit("fal-ai/nano-banana-pro/edit", { input: { prompt: "x", image_urls: [] } });
+    await falClient().queue.submit("fal-ai/nano-banana-pro/edit", {
+      input: { prompt: "x", image_urls: [] },
+    });
 
     expect(calls).toHaveLength(1);
     expect(calls[0].url).toContain("queue.fal.run");

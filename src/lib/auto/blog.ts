@@ -13,11 +13,15 @@ import { AUTO_MODEL, getClient } from "./analyze";
 export const BLOG_KINDS = ["intro", "event", "product", "info", "notice"] as const;
 export type BlogKind = (typeof BLOG_KINDS)[number];
 const KIND_TEXT: Record<BlogKind, string> = {
-  intro: "가게 소개: 어떤 가게인지, 무엇을 잘하는지, 공간·과정·사장님의 마음, 메뉴·가격, 찾아오는 법 순서로. 처음 검색해 들어온 손님이 '가 봐야겠다'고 느끼게.",
-  event: "이벤트 안내: 무엇을 주는지(혜택) → 누가·언제까지(대상·기간·조건) → 참여·예약 방법 → 메뉴·가격 → 마무리. 조건·기간은 글에 있는 것만.",
-  product: "신메뉴·상품 소개: 무엇이 새로 나왔는지 → 특징 2~3가지(실제 재료·구성·과정) → 이런 분께 추천 → 구성·가격 → 마무리.",
+  intro:
+    "가게 소개: 어떤 가게인지, 무엇을 잘하는지, 공간·과정·사장님의 마음, 메뉴·가격, 찾아오는 법 순서로. 처음 검색해 들어온 손님이 '가 봐야겠다'고 느끼게.",
+  event:
+    "이벤트 안내: 무엇을 주는지(혜택) → 누가·언제까지(대상·기간·조건) → 참여·예약 방법 → 메뉴·가격 → 마무리. 조건·기간은 글에 있는 것만.",
+  product:
+    "신메뉴·상품 소개: 무엇이 새로 나왔는지 → 특징 2~3가지(실제 재료·구성·과정) → 이런 분께 추천 → 구성·가격 → 마무리.",
   info: "정보·꿀팁 + 가게: 손님이 검색할 만한 궁금증(예: 가을 피부 관리 순서)에 먼저 쓸모 있게 답하고, 뒤쪽에서 자연스럽게 가게를 소개. 광고는 뒤쪽 3분의 1에서만.",
-  notice: "공지: 무엇이 바뀌는지(휴무·영업시간·가격·이전) → 언제부터 → 손님께 부탁·양해 → 문의. 짧고 또렷하게.",
+  notice:
+    "공지: 무엇이 바뀌는지(휴무·영업시간·가격·이전) → 언제부터 → 손님께 부탁·양해 → 문의. 짧고 또렷하게.",
 };
 export const BLOG_LENGTHS = ["short", "normal", "long"] as const;
 export type BlogLength = (typeof BLOG_LENGTHS)[number];
@@ -37,11 +41,29 @@ const str = { type: "string" } as const;
 const SCHEMA = {
   type: "object",
   additionalProperties: false,
-  required: ["keyword", "subKeywords", "titles", "intro", "sections", "outro", "info", "hashtags", "notes"],
+  required: [
+    "keyword",
+    "subKeywords",
+    "titles",
+    "intro",
+    "sections",
+    "outro",
+    "info",
+    "hashtags",
+    "notes",
+  ],
   properties: {
-    keyword: { type: "string", description: "대표 검색 키워드 하나 (지역 + 업종/메뉴, 예: 해운대 피부관리). 지역을 모르면 업종·메뉴만" },
+    keyword: {
+      type: "string",
+      description:
+        "대표 검색 키워드 하나 (지역 + 업종/메뉴, 예: 해운대 피부관리). 지역을 모르면 업종·메뉴만",
+    },
     subKeywords: { type: "array", items: str, description: "함께 노릴 보조 키워드 2~4개" },
-    titles: { type: "array", items: str, description: "제목 후보 정확히 3개. 대표 키워드를 앞쪽에, 30자 안팎, 낚시·과장 없이" },
+    titles: {
+      type: "array",
+      items: str,
+      description: "제목 후보 정확히 3개. 대표 키워드를 앞쪽에, 30자 안팎, 낚시·과장 없이",
+    },
     intro: { type: "string", description: "도입 2~3문장. 손님의 고민·상황으로 시작" },
     sections: {
       type: "array",
@@ -52,8 +74,15 @@ const SCHEMA = {
         required: ["heading", "body", "photo"],
         properties: {
           heading: { type: "string", description: "소제목 (20자 이내)" },
-          body: { type: "string", description: "단락 글. 짧은 문단 2~4개를 빈 줄(\\n\\n)로 나눔. 한 문단 2~3문장" },
-          photo: { type: "string", description: "이 단락 위에 넣으면 좋은 사진을 사장님이 찍기 쉽게 한 줄로 (예: 관리실 내부를 입구에서 넓게). 필요 없으면 빈 문자열" },
+          body: {
+            type: "string",
+            description: "단락 글. 짧은 문단 2~4개를 빈 줄(\\n\\n)로 나눔. 한 문단 2~3문장",
+          },
+          photo: {
+            type: "string",
+            description:
+              "이 단락 위에 넣으면 좋은 사진을 사장님이 찍기 쉽게 한 줄로 (예: 관리실 내부를 입구에서 넓게). 필요 없으면 빈 문자열",
+          },
         },
       },
     },
@@ -67,11 +96,22 @@ const SCHEMA = {
         address: str,
         phone: str,
         hours: { type: "string", description: "글에 적힌 영업시간·휴무. 없으면 빈 문자열" },
-        menus: { type: "array", items: str, description: "'이름 70,000원' 모양. 글에 없으면 빈 배열" },
+        menus: {
+          type: "array",
+          items: str,
+          description: "'이름 70,000원' 모양. 글에 없으면 빈 배열",
+        },
       },
     },
-    hashtags: { type: "array", items: str, description: "# 없이 10~15개. 지역·업종·메뉴·상황 위주" },
-    notes: { type: "string", description: "사장님께 한 줄 (예: 지역을 적으면 검색에 더 잘 걸려요). 없으면 빈 문자열" },
+    hashtags: {
+      type: "array",
+      items: str,
+      description: "# 없이 10~15개. 지역·업종·메뉴·상황 위주",
+    },
+    notes: {
+      type: "string",
+      description: "사장님께 한 줄 (예: 지역을 적으면 검색에 더 잘 걸려요). 없으면 빈 문자열",
+    },
   },
 } as const;
 
@@ -80,9 +120,24 @@ const resultSchema = z.object({
   subKeywords: z.array(z.string().max(40)).max(6),
   titles: z.array(z.string().max(80)).min(1).max(4),
   intro: z.string().max(800),
-  sections: z.array(z.object({ heading: z.string().max(60), body: z.string().max(2500), photo: z.string().max(120) })).min(1).max(8),
+  sections: z
+    .array(
+      z.object({
+        heading: z.string().max(60),
+        body: z.string().max(2500),
+        photo: z.string().max(120),
+      }),
+    )
+    .min(1)
+    .max(8),
   outro: z.string().max(800),
-  info: z.object({ name: z.string().max(60), address: z.string().max(120), phone: z.string().max(40), hours: z.string().max(120), menus: z.array(z.string().max(80)).max(12) }),
+  info: z.object({
+    name: z.string().max(60),
+    address: z.string().max(120),
+    phone: z.string().max(40),
+    hours: z.string().max(120),
+    menus: z.array(z.string().max(80)).max(12),
+  }),
   hashtags: z.array(z.string().max(30)).max(20),
   notes: z.string().max(300),
 });
@@ -109,10 +164,21 @@ export class BlogError extends Error {
   }
 }
 
-export async function writeBlog(input: { text: string; kind: BlogKind | ""; length: BlogLength; tone: BlogTone; keyword: string }): Promise<BlogResult> {
+export async function writeBlog(input: {
+  text: string;
+  kind: BlogKind | "";
+  length: BlogLength;
+  tone: BlogTone;
+  keyword: string;
+}): Promise<BlogResult> {
   const lines = [`<owner_text>\n${input.text}\n</owner_text>`];
-  lines.push(input.kind ? `글 종류 (사장님이 고름): ${KIND_TEXT[input.kind]}` : `글 종류: 사장님 글을 보고 아래 중 가장 맞는 흐름을 따릅니다.\n${BLOG_KINDS.map((k) => `- ${KIND_TEXT[k]}`).join("\n")}`);
-  if (input.keyword) lines.push(`사장님이 정한 대표 키워드: ${input.keyword} (keyword 에 그대로 씁니다)`);
+  lines.push(
+    input.kind
+      ? `글 종류 (사장님이 고름): ${KIND_TEXT[input.kind]}`
+      : `글 종류: 사장님 글을 보고 아래 중 가장 맞는 흐름을 따릅니다.\n${BLOG_KINDS.map((k) => `- ${KIND_TEXT[k]}`).join("\n")}`,
+  );
+  if (input.keyword)
+    lines.push(`사장님이 정한 대표 키워드: ${input.keyword} (keyword 에 그대로 씁니다)`);
   lines.push(`길이: ${LENGTH_TEXT[input.length]}`);
   lines.push(`말투: ${TONE_TEXT[input.tone]}`);
   let res: Anthropic.Message;
@@ -122,7 +188,10 @@ export async function writeBlog(input: { text: string; kind: BlogKind | ""; leng
       max_tokens: 9000,
       system: SYSTEM,
       messages: [{ role: "user", content: lines.join("\n\n") }],
-      output_config: { effort: "low", format: { type: "json_schema", schema: SCHEMA as unknown as Record<string, unknown> } },
+      output_config: {
+        effort: "low",
+        format: { type: "json_schema", schema: SCHEMA as unknown as Record<string, unknown> },
+      },
     });
   } catch (e) {
     console.warn("[auto/blog] API 오류", e instanceof Anthropic.APIError ? e.status : "network");

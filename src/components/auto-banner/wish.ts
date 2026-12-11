@@ -41,14 +41,18 @@ export function wishSpans(spans: readonly string[], text: string): string[] {
 /** 앞 요청에 새 요청을 더한다 (한 줄에 하나, 뒤에 말한 것이 이긴다). 넘치면 오래된 것부터 뺀다 */
 export function addWish(old: string, add: string): string {
   const next = squash(add).slice(0, WISH_MAX);
-  const list = old.split("\n").map(squash).filter((v) => v && v !== next);
+  const list = old
+    .split("\n")
+    .map(squash)
+    .filter((v) => v && v !== next);
   if (next) list.push(next);
   while (list.length > 1 && list.join("\n").length > WISH_MAX) list.shift();
   return list.join("\n");
 }
 
 /** 디자인 말만 남기고 붙는 말 ("… 로 해 주세요") — 뺀 뒤 이것만 남으면 홍보 내용이 없는 글 */
-const ONLY_ASK = /^(?:으로|로|하게|느낌으로|느낌|스타일로|스타일|톤으로|디자인은?|디자인으로|배경은?|좀|그리고|근데|그냥|이렇게|이대로|바로|지금|이제|얼른|네|응|웅|아|해|만들어|그려|바꿔|부탁|주세요|줘요?|주실래요|줄래요?|해요|할게요|했으면|좋겠어요?|싶어요?|합니다|드려요|요|[\s.,!?~·]+)+$/;
+const ONLY_ASK =
+  /^(?:으로|로|하게|느낌으로|느낌|스타일로|스타일|톤으로|디자인은?|디자인으로|배경은?|좀|그리고|근데|그냥|이렇게|이대로|바로|지금|이제|얼른|네|응|웅|아|해|만들어|그려|바꿔|부탁|주세요|줘요?|주실래요|줄래요?|해요|할게요|했으면|좋겠어요?|싶어요?|합니다|드려요|요|[\s.,!?~·]+)+$/;
 
 /** 사장님 글에서 디자인 말을 뺀 나머지 (홍보 내용이 없으면 빈 글) */
 export function withoutWish(text: string, spans: readonly string[]): string {
@@ -85,17 +89,30 @@ const BY_MOOD: readonly (readonly [RegExp, MoodId])[] = [
   [/따뜻|포근|감성|아늑|정겨/, "warm"],
 ];
 /** 바탕을 밝게 해 달라는 말 (늘 어두운 디자인은 뺀다) */
-const LIGHT = /(?:흰|하얀|하양|화이트|밝은|환한|크림|아이보리|파스텔)[^\n]{0,8}(?:배경|바탕|톤|색|느낌)|(?:배경|바탕)[^\n]{0,6}(?:희|하얗|밝|환하)/;
+const LIGHT =
+  /(?:흰|하얀|하양|화이트|밝은|환한|크림|아이보리|파스텔)[^\n]{0,8}(?:배경|바탕|톤|색|느낌)|(?:배경|바탕)[^\n]{0,6}(?:희|하얗|밝|환하)/;
 /** 사진이 아니라 그림으로 그려 달라는 말 (사진 먼저를 건너뛴다) */
-export const wantsDrawing = (wish: string): boolean => /일러스트|그림체|만화|수채화|판화|캐릭터|손그림|사진\s*(?:없이|말고|빼)/.test(wish);
+export const wantsDrawing = (wish: string): boolean =>
+  /일러스트|그림체|만화|수채화|판화|캐릭터|손그림|사진\s*(?:없이|말고|빼)/.test(wish);
 
 /** 디자인 요청에 어울리는 디자인 (많이 맞는 것부터). 이름을 말했으면 그 디자인이 먼저 */
-export function wishLooks(wish: string, industry: IndustryId | "", situation?: Pick<Situation, "hero">, size?: string): CustomerLook[] {
+export function wishLooks(
+  wish: string,
+  industry: IndustryId | "",
+  situation?: Pick<Situation, "hero">,
+  size?: string,
+): CustomerLook[] {
   if (!wish.trim()) return [];
   const choices = lookChoices(industry, situation, size);
-  const named = choices.filter((l) => wish.replace(/\s+/g, "").includes(LOOK_INFO[l].name.replace(/\s+/g, "")));
+  const named = choices.filter((l) =>
+    wish.replace(/\s+/g, "").includes(LOOK_INFO[l].name.replace(/\s+/g, "")),
+  );
   const words = BY_WORD.filter(([re]) => re.test(wish)).flatMap(([, l]) => l);
-  const moods = BY_MOOD.filter(([re]) => re.test(wish)).flatMap(([, id]) => (MOODS.find((m) => m.id === id)?.looks ?? []) as readonly CustomerLook[]);
+  const moods = BY_MOOD.filter(([re]) => re.test(wish)).flatMap(
+    ([, id]) => (MOODS.find((m) => m.id === id)?.looks ?? []) as readonly CustomerLook[],
+  );
   const light = LIGHT.test(wish);
-  return [...new Set([...named, ...words, ...moods])].filter((l) => choices.includes(l) && !(light && l === "darktable"));
+  return [...new Set([...named, ...words, ...moods])].filter(
+    (l) => choices.includes(l) && !(light && l === "darktable"),
+  );
 }

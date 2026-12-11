@@ -6,10 +6,24 @@ import { REMEMBER_MAX_AGE_SECONDS, SESSION_MAX_AGE_SECONDS } from "./constants";
  * - remember = true (손님이 로그인할 때 고름): 쿠키·서버 세션 모두 14일 (Firebase 세션 쿠키 최대).
  * 자바스크립트에서 읽을 수 없는(httpOnly) 쿠키, sameSite lax, 운영에서는 secure — 고르든 안 고르든 같다. 로그아웃은 서버에서 세션을 끊고 쿠키를 지운다.
  */
-export type SessionCookieSettings = { httpOnly: true; secure: boolean; sameSite: "lax"; path: "/"; maxAge?: number };
+export type SessionCookieSettings = {
+  httpOnly: true;
+  secure: boolean;
+  sameSite: "lax";
+  path: "/";
+  maxAge?: number;
+};
 
-export function sessionCookieSettings(remember: boolean, isProduction: boolean): SessionCookieSettings {
-  const base: SessionCookieSettings = { httpOnly: true, secure: isProduction, sameSite: "lax", path: "/" };
+export function sessionCookieSettings(
+  remember: boolean,
+  isProduction: boolean,
+): SessionCookieSettings {
+  const base: SessionCookieSettings = {
+    httpOnly: true,
+    secure: isProduction,
+    sameSite: "lax",
+    path: "/",
+  };
   return remember ? { ...base, maxAge: REMEMBER_MAX_AGE_SECONDS } : base;
 }
 

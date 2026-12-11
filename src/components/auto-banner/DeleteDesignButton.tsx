@@ -1,7 +1,15 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { createContext, useContext, useEffect, useRef, useState, useTransition, type ReactNode } from "react";
+import {
+  createContext,
+  useContext,
+  useEffect,
+  useRef,
+  useState,
+  useTransition,
+  type ReactNode,
+} from "react";
 import { forgetKept } from "../studio/made";
 import { removeDesign } from "./designsClient";
 
@@ -56,24 +64,61 @@ export function DeleteDesignButton({ id, title }: { id: string; title?: string }
 
   return (
     <>
-      <button type="button" onClick={() => setOpen(true)} aria-label="디자인 지우기" className="press inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-btn text-muted hover:bg-subtle hover:text-ink">
-        <svg width="18" height="18" viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+      <button
+        type="button"
+        onClick={() => setOpen(true)}
+        aria-label="디자인 지우기"
+        className="press inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-btn text-muted hover:bg-subtle hover:text-ink"
+      >
+        <svg
+          width="18"
+          height="18"
+          viewBox="0 0 20 20"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="1.6"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+          aria-hidden
+        >
           <path d="M3.5 5.5h13M8 5.5V4h4v1.5M5.5 5.5l.8 10.5h7.4l.8-10.5M8.5 8.5v5M11.5 8.5v5" />
         </svg>
       </button>
       {open && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-ink/45 px-4" onClick={() => !pending && setOpen(false)}>
-          <div role="dialog" aria-modal="true" aria-labelledby={`del-${id}`} className="w-full max-w-[360px] rounded-panel bg-white p-6 shadow-float" onClick={(e) => e.stopPropagation()}>
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-ink/45 px-4"
+          onClick={() => !pending && setOpen(false)}
+        >
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby={`del-${id}`}
+            className="w-full max-w-[360px] rounded-panel bg-white p-6 shadow-float"
+            onClick={(e) => e.stopPropagation()}
+          >
             <h2 id={`del-${id}`} className="text-lg font-bold text-ink">
               디자인을 지울까요?
             </h2>
             <p className="mt-2 truncate text-sm text-muted">{title || "디자인"}</p>
-            {failed && <p className="mt-3 text-sm text-danger">지우지 못했어요. 다시 눌러 주세요.</p>}
+            {failed && (
+              <p className="mt-3 text-sm text-danger">지우지 못했어요. 다시 눌러 주세요.</p>
+            )}
             <div className="mt-6 grid grid-cols-2 gap-2">
-              <button ref={cancelRef} type="button" onClick={() => setOpen(false)} disabled={pending} className="press h-11 rounded-btn border border-line text-sm font-semibold text-ink hover:bg-subtle disabled:opacity-60">
+              <button
+                ref={cancelRef}
+                type="button"
+                onClick={() => setOpen(false)}
+                disabled={pending}
+                className="press h-11 rounded-btn border border-line text-sm font-semibold text-ink hover:bg-subtle disabled:opacity-60"
+              >
                 취소
               </button>
-              <button type="button" onClick={() => void confirm()} disabled={pending} className="press h-11 rounded-btn bg-danger text-sm font-semibold text-white hover:opacity-90 disabled:opacity-60">
+              <button
+                type="button"
+                onClick={() => void confirm()}
+                disabled={pending}
+                className="press h-11 rounded-btn bg-danger text-sm font-semibold text-white hover:opacity-90 disabled:opacity-60"
+              >
                 {pending ? "지우는 중…" : "지우기"}
               </button>
             </div>

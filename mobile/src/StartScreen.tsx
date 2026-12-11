@@ -9,7 +9,13 @@ const HEAD = ["내 가게의", "홍보 전담 매니저,", "프로모"];
 const HEAD_TEXT = HEAD.join("\n");
 
 /** 캐릭터가 뛸 때마다 바뀌는 맡은 일 한 줄 */
-const JOBS = ["대화로 부탁을 받아요", "홍보물을 만들어요", "이번 달 홍보 일정을 짜요", "가게 사진을 모아 둬요", "할인 · 행사를 알려요"];
+const JOBS = [
+  "대화로 부탁을 받아요",
+  "홍보물을 만들어요",
+  "이번 달 홍보 일정을 짜요",
+  "가게 사진을 모아 둬요",
+  "할인 · 행사를 알려요",
+];
 
 /** 제목을 한 글자씩 치고 끝에 주황 막대가 깜빡임 (웹 첫 화면 제목과 같은 방식) */
 function TypedHead({ still }: { still: boolean }) {
@@ -46,13 +52,31 @@ function JobLine({ i, still }: { i: number; still: boolean }) {
   return (
     <View style={s.jobRow} accessibilityLiveRegion="polite">
       <View style={s.dot} />
-      <Animated.Text style={[s.job, { opacity: v, transform: [{ translateY: v.interpolate({ inputRange: [0, 1], outputRange: [14, 0] }) }] }]}>{JOBS[i]}</Animated.Text>
+      <Animated.Text
+        style={[
+          s.job,
+          {
+            opacity: v,
+            transform: [
+              { translateY: v.interpolate({ inputRange: [0, 1], outputRange: [14, 0] }) },
+            ],
+          },
+        ]}
+      >
+        {JOBS[i]}
+      </Animated.Text>
     </View>
   );
 }
 
 /** 처음 화면: 로고 · 치는 제목 · 맡은 일 한 줄 · 통통 뛰는 캐릭터 · 아래 버튼 둘 */
-export function StartScreen({ onRegister, onCode }: { onRegister: () => void; onCode: () => void }) {
+export function StartScreen({
+  onRegister,
+  onCode,
+}: {
+  onRegister: () => void;
+  onCode: () => void;
+}) {
   const still = useStill();
   const [i, setI] = useState(0);
   const [beat, setBeat] = useState(0);
@@ -107,9 +131,23 @@ const s = StyleSheet.create({
   wrap: { flex: 1, backgroundColor: C.white, paddingHorizontal: 24 },
   top: { paddingTop: 12 },
   copy: { marginTop: 36 },
-  head: { fontSize: 34, lineHeight: 44, fontWeight: "800", letterSpacing: -0.8, color: C.ink, minHeight: 132 },
+  head: {
+    fontSize: 34,
+    lineHeight: 44,
+    fontWeight: "800",
+    letterSpacing: -0.8,
+    color: C.ink,
+    minHeight: 132,
+  },
   bar: { color: C.brand500, fontWeight: "300" },
-  jobRow: { flexDirection: "row", alignItems: "center", gap: 8, marginTop: 18, height: 26, overflow: "hidden" },
+  jobRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 8,
+    marginTop: 18,
+    height: 26,
+    overflow: "hidden",
+  },
   dot: { width: 10, height: 10, borderRadius: 10, backgroundColor: "#F2702A" },
   job: { fontSize: 17, fontWeight: "600", color: C.body },
   stage: { flex: 1, justifyContent: "center", alignItems: "center" },

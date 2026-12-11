@@ -46,7 +46,12 @@ export async function generateMetadata({ params }: PageProps<"/s/[slug]">): Prom
       siteName: title,
       images: image ? [{ url: image.url, alt: image.alt }] : undefined,
     },
-    twitter: { card: image ? "summary_large_image" : "summary", title, description, images: image ? [image.url] : undefined },
+    twitter: {
+      card: image ? "summary_large_image" : "summary",
+      title,
+      description,
+      images: image ? [image.url] : undefined,
+    },
   };
 }
 

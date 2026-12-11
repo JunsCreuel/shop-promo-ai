@@ -9,13 +9,23 @@ import { ticketPhotoPath, usableTicket, type PhotoTicket } from "./ticketPhotoNa
  */
 const TICKETS = "creditTickets";
 
-export async function saveTicketPhotos(uid: string, ticketId: string, photos: (string | null)[]): Promise<void> {
+export async function saveTicketPhotos(
+  uid: string,
+  ticketId: string,
+  photos: (string | null)[],
+): Promise<void> {
   const names = await Promise.all(
     photos.slice(0, 4).map(async (p, i) => {
       const m = p ? /^data:image\/(?:jpeg|png|webp);base64,(.+)$/.exec(p) : null;
       if (!m) return null;
       const path = ticketPhotoPath(uid, ticketId, i);
-      await bucket.file(path).save(Buffer.from(m[1], "base64"), { contentType: "image/jpeg", resumable: false, metadata: { cacheControl: "private, max-age=604800" } });
+      await bucket
+        .file(path)
+        .save(Buffer.from(m[1], "base64"), {
+          contentType: "image/jpeg",
+          resumable: false,
+          metadata: { cacheControl: "private, max-age=604800" },
+        });
       return path;
     }),
   );
@@ -23,14 +33,20 @@ export async function saveTicketPhotos(uid: string, ticketId: string, photos: (s
 }
 
 /** 저장해 둔 사진 (data URL, 못 쓴 칸은 null). 쿠폰이 내 것·기한 안이 아니거나 저장한 게 없으면 null */
-export async function loadTicketPhotos(uid: string, ticketId: string | undefined): Promise<(string | null)[] | null> {
+export async function loadTicketPhotos(
+  uid: string,
+  ticketId: string | undefined,
+): Promise<(string | null)[] | null> {
   if (!ticketId) return null;
   const t = (await db.collection(TICKETS).doc(ticketId).get()).data() as PhotoTicket | undefined;
   if (!usableTicket(t, uid, Date.now()) || !t?.photos?.some(Boolean)) return null;
   const out = await Promise.all(
     t.photos.map(async (path, i) => {
       if (!path || path !== ticketPhotoPath(uid, ticketId, i)) return null;
-      const [buf] = await bucket.file(path).download().catch(() => [null] as const);
+      const [buf] = await bucket
+        .file(path)
+        .download()
+        .catch(() => [null] as const);
       return buf ? `data:image/jpeg;base64,${buf.toString("base64")}` : null;
     }),
   );

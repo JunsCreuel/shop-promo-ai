@@ -28,11 +28,13 @@ export type FrameAt = {
 
 const WIN = { m: 36, bar: 64, r: 30 };
 /** 글 칸 위쪽 여백 (창 화면은 머리줄 아래부터) */
-export const frameTop = (frame: Frame | undefined, m: number) => (frame === "window" ? WIN.m + WIN.bar + 56 : m);
+export const frameTop = (frame: Frame | undefined, m: number) =>
+  frame === "window" ? WIN.m + WIN.bar + 56 : m;
 
 const isLight = (c: string) => contrast(c, "#000000") > contrast(c, "#ffffff");
 /** 바탕 위에 옅게 얹는 색 (밝은 바탕엔 검정, 짙은 바탕엔 흰색) */
-const veil = (bg: string, a: number) => (isLight(bg) ? `rgba(0,0,0,${a})` : `rgba(255,255,255,${a})`);
+const veil = (bg: string, a: number) =>
+  isLight(bg) ? `rgba(0,0,0,${a})` : `rgba(255,255,255,${a})`;
 const ink = (bg: string) => (isLight(bg) ? "#1c1c1c" : "#ffffff");
 /** 강조색이 바탕과 같으면 짙은 색으로 */
 const markOn = (f: FrameAt) => (f.tone === "accent" ? f.pal.deep : f.pal.accent);
@@ -78,11 +80,19 @@ function grain(g: Ctx, W: number, H: number, a: number) {
 function tornEdge(W: number, y: number, seed: number): [number, number][] {
   const rnd = seeded(seed);
   const pts: [number, number][] = [];
-  for (let x = -10; x <= W + 16; x += 14 + rnd() * 10) pts.push([x, y + Math.sin(x / 140 + seed) * 7 + (rnd() - 0.5) * 16]);
+  for (let x = -10; x <= W + 16; x += 14 + rnd() * 10)
+    pts.push([x, y + Math.sin(x / 140 + seed) * 7 + (rnd() - 0.5) * 16]);
   return pts;
 }
 /** 찢긴 끝에서 to 까지 칠한다. rim = 종이 속살이 보이는 흰 테 (shift 만큼 끝 너머로) */
-function tornFill(g: Ctx, pts: [number, number][], to: number, color: string, rim: string | null, shift: number) {
+function tornFill(
+  g: Ctx,
+  pts: [number, number][],
+  to: number,
+  color: string,
+  rim: string | null,
+  shift: number,
+) {
   const up = to < pts[0][1];
   const fill = (dy: number, c: string, shadow: boolean) => {
     g.save();
@@ -131,8 +141,20 @@ export function frameUnder(f: FrameAt) {
     g.fillRect(0, 0, W, H);
   }
   if (frame === "torn" && photo === "none" && f.tone !== "sheet") {
-    const band = f.tone === "paper" ? f.pal.accent : f.tone === "accent" ? f.pal.paper : "rgba(255,255,255,0.1)";
-    tornFill(g, tornEdge(W, H * 0.32, f.index + 3), -20, band, f.tone === "deep" ? "rgba(255,255,255,0.22)" : "rgba(255,255,255,0.92)", 7);
+    const band =
+      f.tone === "paper"
+        ? f.pal.accent
+        : f.tone === "accent"
+          ? f.pal.paper
+          : "rgba(255,255,255,0.1)";
+    tornFill(
+      g,
+      tornEdge(W, H * 0.32, f.index + 3),
+      -20,
+      band,
+      f.tone === "deep" ? "rgba(255,255,255,0.22)" : "rgba(255,255,255,0.92)",
+      7,
+    );
   }
   if (frame === "ghost") {
     g.save();
@@ -194,7 +216,14 @@ export function frameOver(f: FrameAt) {
     // 사진 끝을 종이가 찢겨 나간 모양으로
     const { y, photoBelow } = f.cut;
     const edge = y + (photoBelow ? 10 : -10);
-    tornFill(g, tornEdge(W, edge, f.index + 11), photoBelow ? edge - 50 : edge + 50, bg, "rgba(255,255,255,0.92)", photoBelow ? 7 : -7);
+    tornFill(
+      g,
+      tornEdge(W, edge, f.index + 11),
+      photoBelow ? edge - 50 : edge + 50,
+      bg,
+      "rgba(255,255,255,0.92)",
+      photoBelow ? 7 : -7,
+    );
   }
   if (frame === "tape") {
     // 위 가운데에 살짝 비뚤게 붙인 반투명 테이프 (글 칸 88 위 여백 안)

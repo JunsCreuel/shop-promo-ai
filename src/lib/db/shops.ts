@@ -33,10 +33,19 @@ export async function getShopBySlug(slug: string): Promise<Shop | null> {
 }
 
 /** 새 가게를 만든다. id 를 정하지 않으면 자동 id. */
-export async function createShop(input: NewShopInput, options: { id?: string } = {}): Promise<Shop> {
+export async function createShop(
+  input: NewShopInput,
+  options: { id?: string } = {},
+): Promise<Shop> {
   const ref = options.id ? shopDoc(options.id) : shopsCol().doc();
   const now = nowIso();
-  const shop = toShop(ref.id, { ...input, slug: null, status: "draft", createdAt: now, updatedAt: now });
+  const shop = toShop(ref.id, {
+    ...input,
+    slug: null,
+    status: "draft",
+    createdAt: now,
+    updatedAt: now,
+  });
   await ref.create(omitKeys(shop, ["id"]));
   return shop;
 }
@@ -49,14 +58,21 @@ export async function createShop(input: NewShopInput, options: { id?: string } =
 export async function updateShop(shopId: string, patch: ShopUpdate): Promise<Shop> {
   const { safePatch, dropped } = stripProtectedShopKeys(patch);
   if (dropped.length > 0) {
-    console.warn(`[db] updateShop 은 ${dropped.join(", ")} 을(를) 바꾸지 않아요. (plan 은 upsertSubscription, slug 는 setShopSlug)`);
+    console.warn(
+      `[db] updateShop 은 ${dropped.join(", ")} 을(를) 바꾸지 않아요. (plan 은 upsertSubscription, slug 는 setShopSlug)`,
+    );
   }
   const ref = shopDoc(shopId);
   return db.runTransaction(async (tx) => {
     const snap = await tx.get(ref);
     if (!snap.exists) throw new Error(`[db] 가게를 찾을 수 없어요: ${shopId}`);
     const current = toShop(snap.id, snap.data());
-    const merged = toShop(shopId, { ...current, ...withoutUndefined(safePatch), id: shopId, updatedAt: nowIso() });
+    const merged = toShop(shopId, {
+      ...current,
+      ...withoutUndefined(safePatch),
+      id: shopId,
+      updatedAt: nowIso(),
+    });
     merged.events = clearStaleConditionsShort(current.events, merged.events);
     tx.set(ref, omitKeys(merged, ["id"]));
     return merged;
@@ -96,4 +112,3 @@ export async function setShopSlug(shopId: string, slug: string): Promise<void> {
     tx.update(shopRef, { slug, updatedAt: now });
   });
 }
-

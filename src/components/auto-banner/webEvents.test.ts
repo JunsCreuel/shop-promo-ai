@@ -22,7 +22,9 @@ describe("웹배너 이벤트 표", () => {
     expect(webEventById("web-sale")?.looks).toEqual(["wbsale", "wbcircle"]);
     expect(webEventById("web-new")?.looks).toEqual(["wbmotif", "wbphoto"]);
     expect(webEventById("web-coupon")?.looks).toEqual(["wbcenter", "wbsplit"]);
-    for (const e of WEB_EVENTS) for (const l of e.looks) expect([...WEB_LOOKS, ...WEB_REAL_LOOKS], `${e.id} ${l}`).toContain(l);
+    for (const e of WEB_EVENTS)
+      for (const l of e.looks)
+        expect([...WEB_LOOKS, ...WEB_REAL_LOOKS], `${e.id} ${l}`).toContain(l);
     // 빛나는 숫자는 아직 손님 목록 밖이라 기본 틀에 없음
     expect(WEB_EVENTS.some((e) => (e.looks as readonly string[]).includes("wbglow"))).toBe(false);
   });

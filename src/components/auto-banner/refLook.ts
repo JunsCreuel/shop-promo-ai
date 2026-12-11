@@ -31,5 +31,7 @@ export function checkRefLook(raw: unknown): RefLook | null {
 
 /** 디자인 요청 한 줄 ("참고 디자인 느낌: 어두운 바탕 · 금색 포인트 · …") */
 export function refWish(look: RefLook): string {
-  return `참고 디자인 느낌: ${REF_PARTS.map(([k]) => look[k]).filter(Boolean).join(" · ")}`;
+  return `참고 디자인 느낌: ${REF_PARTS.map(([k]) => look[k])
+    .filter(Boolean)
+    .join(" · ")}`;
 }

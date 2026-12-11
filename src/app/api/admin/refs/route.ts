@@ -20,7 +20,10 @@ const bodySchema = z.object({
 export async function GET() {
   try {
     await requireApiUser("manager");
-    return NextResponse.json({ ok: true, refs: await listRefs() }, { headers: { "cache-control": "no-store" } });
+    return NextResponse.json(
+      { ok: true, refs: await listRefs() },
+      { headers: { "cache-control": "no-store" } },
+    );
   } catch (err) {
     return handleRouteError(err);
   }
@@ -31,7 +34,8 @@ export async function POST(request: Request) {
     await requireApiUser("manager");
     const body = await readJson(request, bodySchema);
     const data = Buffer.from(body.image.match(JPG)![1], "base64");
-    if (data.length < 1000 || data[0] !== 0xff || data[1] !== 0xd8) throw new HttpError(400, "invalid_request", "JPG 사진이 아니에요.");
+    if (data.length < 1000 || data[0] !== 0xff || data[1] !== 0xd8)
+      throw new HttpError(400, "invalid_request", "JPG 사진이 아니에요.");
     const ref = await addRef({ data, group: body.group, shape: body.shape, note: body.note });
     return NextResponse.json({ ok: true, ref });
   } catch (err) {

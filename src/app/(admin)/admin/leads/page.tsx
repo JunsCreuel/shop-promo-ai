@@ -14,7 +14,11 @@ export default async function LeadsPage() {
   return (
     <div className="space-y-6">
       <PageHeader title="상담 신청" />
-      {rows ? <LeadsTable rows={rows} /> : <p className="text-sm text-danger">목록을 불러오지 못했어요.</p>}
+      {rows ? (
+        <LeadsTable rows={rows} />
+      ) : (
+        <p className="text-sm text-danger">목록을 불러오지 못했어요.</p>
+      )}
     </div>
   );
 }

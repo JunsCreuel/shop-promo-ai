@@ -29,7 +29,11 @@ export function TemplateRoot({
 }) {
   return (
     <div
-      className={cn("@container relative bg-(--tpl-bg) text-(--tpl-ink)", fullPage && "min-h-screen", className)}
+      className={cn(
+        "@container relative bg-(--tpl-bg) text-(--tpl-ink)",
+        fullPage && "min-h-screen",
+        className,
+      )}
       style={templateCssVariables(view.colors) as CSSProperties}
       data-template={view.designId}
     >
@@ -41,7 +45,16 @@ export function TemplateRoot({
 /** 전화기 모양 (공용 아이콘에 없어서 여기서 그림) */
 export function PhoneIcon({ className }: { className?: string }) {
   return (
-    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round" className={cn("h-5 w-5 shrink-0", className)} aria-hidden>
+    <svg
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth={1.8}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      className={cn("h-5 w-5 shrink-0", className)}
+      aria-hidden
+    >
       <path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2Z" />
     </svg>
   );
@@ -53,14 +66,24 @@ function linkProps(cta: Pick<CtaLink, "kind">) {
 }
 
 /** 예약 버튼. tone "primary" = 주 색 바탕, "inverse" = 주 색 바탕 위에 놓는 흰 버튼 */
-export function CtaButton({ cta, tone = "primary", className }: { cta: CtaLink; tone?: "primary" | "inverse"; className?: string }) {
+export function CtaButton({
+  cta,
+  tone = "primary",
+  className,
+}: {
+  cta: CtaLink;
+  tone?: "primary" | "inverse";
+  className?: string;
+}) {
   return (
     <a
       href={cta.href}
       {...linkProps(cta)}
       className={cn(
         "inline-flex min-h-12 items-center justify-center gap-2 px-6 text-[16px] font-semibold transition-opacity hover:opacity-90",
-        tone === "primary" ? "bg-(--tpl-primary) text-(--tpl-on-primary)" : "bg-(--tpl-surface) text-(--tpl-ink)",
+        tone === "primary"
+          ? "bg-(--tpl-primary) text-(--tpl-on-primary)"
+          : "bg-(--tpl-surface) text-(--tpl-ink)",
         className,
       )}
     >
@@ -72,7 +95,13 @@ export function CtaButton({ cta, tone = "primary", className }: { cta: CtaLink; 
 }
 
 /** 전화 버튼 (테두리) */
-export function PhoneButton({ phone, className }: { phone: { href: string; display: string }; className?: string }) {
+export function PhoneButton({
+  phone,
+  className,
+}: {
+  phone: { href: string; display: string };
+  className?: string;
+}) {
   return (
     <a
       href={phone.href}
@@ -140,8 +169,14 @@ export function Gallery({
   return (
     <ul className={cn("grid grid-cols-2 gap-2 @2xl:grid-cols-3", className)}>
       {photos.map((photo) => (
-        <li key={photo.url} className={cn("relative aspect-square overflow-hidden bg-(--tpl-line)", itemClassName)}>
-          <TemplatePhoto photo={photo} sizes={fullPage ? "(min-width: 768px) 33vw, 50vw" : "300px"} />
+        <li
+          key={photo.url}
+          className={cn("relative aspect-square overflow-hidden bg-(--tpl-line)", itemClassName)}
+        >
+          <TemplatePhoto
+            photo={photo}
+            sizes={fullPage ? "(min-width: 768px) 33vw, 50vw" : "300px"}
+          />
         </li>
       ))}
     </ul>
@@ -149,18 +184,40 @@ export function Gallery({
 }
 
 /** 가격·시간 (데이터에서 바로 표시) */
-export function PriceDuration({ priceText, durationText, className }: { priceText: string; durationText: string; className?: string }) {
+export function PriceDuration({
+  priceText,
+  durationText,
+  className,
+}: {
+  priceText: string;
+  durationText: string;
+  className?: string;
+}) {
   if (!priceText && !durationText) return null;
   return (
     <span className={cn("flex shrink-0 flex-col items-end text-right", className)}>
-      {priceText && <span className="text-[16px] font-bold whitespace-nowrap text-(--tpl-primary-text)">{priceText}</span>}
-      {durationText && <span className="text-sm whitespace-nowrap text-(--tpl-muted)">{durationText}</span>}
+      {priceText && (
+        <span className="text-[16px] font-bold whitespace-nowrap text-(--tpl-primary-text)">
+          {priceText}
+        </span>
+      )}
+      {durationText && (
+        <span className="text-sm whitespace-nowrap text-(--tpl-muted)">{durationText}</span>
+      )}
     </span>
   );
 }
 
 /** 이벤트 상세 (대상·기간·조건 — 혜택 크기와 조건은 데이터 원문 그대로) */
-export function EventDetails({ event, className, labelClassName }: { event: ViewEvent; className?: string; labelClassName?: string }) {
+export function EventDetails({
+  event,
+  className,
+  labelClassName,
+}: {
+  event: ViewEvent;
+  className?: string;
+  labelClassName?: string;
+}) {
   const rows = [
     { label: "대상", value: event.target },
     { label: "기간", value: event.periodText },
@@ -195,7 +252,10 @@ export function FaqList({
         <details key={item.question} className={cn("group", itemClassName)}>
           <summary className="flex min-h-12 cursor-pointer list-none items-center justify-between gap-3 py-3 text-[16px] font-semibold [&::-webkit-details-marker]:hidden">
             <span>{item.question}</span>
-            <Icon name="plus" className="h-5 w-5 shrink-0 text-(--tpl-muted) transition-transform group-open:rotate-45" />
+            <Icon
+              name="plus"
+              className="h-5 w-5 shrink-0 text-(--tpl-muted) transition-transform group-open:rotate-45"
+            />
           </summary>
           <p className="pb-4 text-[15px] leading-relaxed text-(--tpl-muted)">{item.answer}</p>
         </details>
@@ -205,7 +265,15 @@ export function FaqList({
 }
 
 /** 오시는 길·영업시간·주차 */
-export function InfoRows({ view, className, rowClassName }: { view: LandingView; className?: string; rowClassName?: string }) {
+export function InfoRows({
+  view,
+  className,
+  rowClassName,
+}: {
+  view: LandingView;
+  className?: string;
+  rowClassName?: string;
+}) {
   const { location } = view;
   const rows = [
     { label: "주소", value: location.address },
@@ -233,7 +301,10 @@ export function MapLink({ href, className }: { href: string; className?: string 
       href={href}
       target="_blank"
       rel="noopener noreferrer"
-      className={cn("inline-flex min-h-11 items-center gap-1.5 text-[15px] font-semibold underline-offset-4 hover:underline", className)}
+      className={cn(
+        "inline-flex min-h-11 items-center gap-1.5 text-[15px] font-semibold underline-offset-4 hover:underline",
+        className,
+      )}
     >
       <Icon name="external" className="h-4 w-4" />
       네이버 지도에서 보기
@@ -243,13 +314,22 @@ export function MapLink({ href, className }: { href: string; className?: string 
 }
 
 /** 인스타그램 링크 */
-export function InstagramLink({ instagram, className }: { instagram: NonNullable<LandingView["instagram"]>; className?: string }) {
+export function InstagramLink({
+  instagram,
+  className,
+}: {
+  instagram: NonNullable<LandingView["instagram"]>;
+  className?: string;
+}) {
   return (
     <a
       href={instagram.href}
       target="_blank"
       rel="noopener noreferrer"
-      className={cn("inline-flex min-h-11 items-center gap-1.5 text-[15px] font-semibold underline-offset-4 hover:underline", className)}
+      className={cn(
+        "inline-flex min-h-11 items-center gap-1.5 text-[15px] font-semibold underline-offset-4 hover:underline",
+        className,
+      )}
     >
       <Icon name="image" className="h-5 w-5" />
       인스타그램{instagram.handle ? ` @${instagram.handle}` : ""}

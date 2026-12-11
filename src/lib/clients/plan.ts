@@ -2,7 +2,14 @@
 export const PLAN_KINDS = ["포스터", "인스타 게시물", "네이버 플레이스 소식", "메뉴판"] as const;
 export type PlanKind = (typeof PLAN_KINDS)[number];
 export type PlanStatus = "suggested" | "approved" | "skipped";
-export type PlanItem = { id: string; when: string; kind: PlanKind; title: string; why: string; status: PlanStatus };
+export type PlanItem = {
+  id: string;
+  when: string;
+  kind: PlanKind;
+  title: string;
+  why: string;
+  status: PlanStatus;
+};
 export type Plan = { month: string; items: PlanItem[]; at: string };
 
 export const PLAN_MAX_ITEMS = 4;
@@ -20,7 +27,9 @@ export function cleanPlan(raw: unknown): PlanItem[] {
   return rows
     .flatMap((r) => {
       const o = (r ?? {}) as Record<string, unknown>;
-      const when = String(o.when ?? "").trim().slice(0, 20);
+      const when = String(o.when ?? "")
+        .trim()
+        .slice(0, 20);
       const kind = PLAN_KINDS.find((k) => k === o.kind);
       const title = String(o.title ?? "").trim();
       const why = String(o.why ?? "").trim();

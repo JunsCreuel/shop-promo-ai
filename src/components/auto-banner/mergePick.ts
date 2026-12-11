@@ -35,5 +35,8 @@ export function tasteOf(p: MergePick): { slot: number; keep: MergeRole } | null 
 
 /** 칸이 바뀌어 고른 시안이 더는 완성 칸이 아니면 그 고르기를 비운다 (다시 그리는 중 · 떨어진 칸) */
 export function keepDone(p: MergePick, done: (i: number) => boolean): MergePick {
-  return { bg: p.bg !== null && done(p.bg) ? p.bg : null, text: p.text !== null && done(p.text) ? p.text : null };
+  return {
+    bg: p.bg !== null && done(p.bg) ? p.bg : null,
+    text: p.text !== null && done(p.text) ? p.text : null,
+  };
 }

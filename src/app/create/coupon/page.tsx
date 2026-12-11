@@ -13,7 +13,12 @@ export const metadata: Metadata = { title: "쿠폰" };
 export default async function CouponPage() {
   const user = await getSessionUser();
   if (!COUPON_OPEN && user?.role !== "manager") redirect("/create");
-  const [credits, shop] = user ? await Promise.all([getCreditStatus(user).catch(() => null), getProfile(user.uid).catch(() => null)]) : [null, null];
+  const [credits, shop] = user
+    ? await Promise.all([
+        getCreditStatus(user).catch(() => null),
+        getProfile(user.uid).catch(() => null),
+      ])
+    : [null, null];
   return (
     <StudioShell admin={user?.role === "manager"} owner={user?.uid}>
       <CouponLoader initialCredits={credits} initialShop={shop ?? undefined} />

@@ -17,7 +17,16 @@ interface FormFieldProps {
 }
 
 /** 라벨 + 입력 칸 + 도움말/오류 묶음 */
-export function FormField({ label, htmlFor, help, error, required, aside, className, children }: FormFieldProps) {
+export function FormField({
+  label,
+  htmlFor,
+  help,
+  error,
+  required,
+  aside,
+  className,
+  children,
+}: FormFieldProps) {
   return (
     <div className={cn("space-y-1.5", className)}>
       <div className="flex items-baseline justify-between gap-2">

@@ -10,7 +10,10 @@ const numbersIn = (t: string) => (t.match(/\d[\d,]*/g) ?? []).map((n) => n.repla
  * 넣은 글이 모두 그대로 있고(띄어쓰기·줄 나눔은 안 봄),
  * 넣지 않은 숫자가 새로 생기지 않았는지 (AI 가 가격·할인율을 지어내 그리는 것 막기)
  */
-export function feedTextsMatch(expected: string[], seen: string[]): { ok: boolean; missing: string[]; extraNumbers: string[] } {
+export function feedTextsMatch(
+  expected: string[],
+  seen: string[],
+): { ok: boolean; missing: string[]; extraNumbers: string[] } {
   const lines = seen.map(norm);
   const joined = lines.join("");
   const missing = expected.filter((e) => {

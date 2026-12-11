@@ -3,10 +3,34 @@ import { errorNote } from "@/lib/errorRef";
 import { z } from "zod";
 import { requireApiUser } from "@/lib/auth/guards";
 import { HttpError, handleRouteError, jsonError, readJson } from "@/lib/http";
-import { ImageGenError, capPixels, hasAlpha, isImageConfigured, upscaleImage } from "@/lib/auto/imageGen";
-import { chargeCredits, creditsForResponse, getCreditStatus, refundCredits, type Charge } from "@/lib/credits/credits";
+import {
+  ImageGenError,
+  capPixels,
+  hasAlpha,
+  isImageConfigured,
+  upscaleImage,
+} from "@/lib/auto/imageGen";
+import {
+  chargeCredits,
+  creditsForResponse,
+  getCreditStatus,
+  refundCredits,
+  type Charge,
+} from "@/lib/credits/credits";
 import { perkLockedMessage, printHqAllowed } from "@/lib/credits/plans";
-import { assetExists, claimHqUse, getDesign, hqExists, hqName, hqUsesOf, mergedHqName, readAsset, releaseHqUse, saveHq, saveMergedHq } from "@/lib/designs/designs";
+import {
+  assetExists,
+  claimHqUse,
+  getDesign,
+  hqExists,
+  hqName,
+  hqUsesOf,
+  mergedHqName,
+  readAsset,
+  releaseHqUse,
+  saveHq,
+  saveMergedHq,
+} from "@/lib/designs/designs";
 import { hqFreeLeft } from "@/lib/designs/hqUses";
 import { rateLimit } from "@/lib/security/rateLimit";
 import { newMeter, withMeter } from "@/lib/auto/costMeter";
@@ -38,7 +62,12 @@ const DAY = 24 * 60 * 60;
 const HQ_MAX_PIXELS = 4_500_000;
 async function dailyLimit(user: SessionUser): Promise<void> {
   const limit = await rateLimit(`hq:uid:${user.uid}`, HQ_PER_DAY, DAY);
-  if (!limit.ok) throw new HttpError(429, "quota_exceeded", "오늘 인쇄용 고화질을 받을 수 있는 횟수를 다 썼어요. 내일 다시 해 주세요.");
+  if (!limit.ok)
+    throw new HttpError(
+      429,
+      "quota_exceeded",
+      "오늘 인쇄용 고화질을 받을 수 있는 횟수를 다 썼어요. 내일 다시 해 주세요.",
+    );
 }
 
 export async function POST(request: Request, ctx: { params: Promise<{ id: string }> }) {
@@ -54,7 +83,8 @@ export async function POST(request: Request, ctx: { params: Promise<{ id: string
     const body = await readJson(request, bodySchema);
     const design = await getDesign(user, id);
     const status = await getCreditStatus(user);
-    if (!status.unlimited && !printHqAllowed(status.plan)) throw new HttpError(403, "plan_not_allowed", perkLockedMessage("printHq"));
+    if (!status.unlimited && !printHqAllowed(status.plan))
+      throw new HttpError(403, "plan_not_allowed", perkLockedMessage("printHq"));
     const balance = { credits: status.unlimited ? null : status.balance };
 
     if ("image" in body) {
@@ -62,8 +92,15 @@ export async function POST(request: Request, ctx: { params: Promise<{ id: string
       const buf = Buffer.from(m[2], "base64");
       const name = mergedHqName(buf);
       // 같은 그림이면 저장한 것 (세지 않음)
-      if (await assetExists(user, id, name)) return NextResponse.json({ ok: true, url: `/api/designs/${id}/asset/${name}`, ...balance, hqFreeLeft: hqFreeLeft(hqUsesOf(design)) });
-      if (!isImageConfigured()) return jsonError(503, "not_implemented", "고화질 기능이 아직 연결되지 않았어요.");
+      if (await assetExists(user, id, name))
+        return NextResponse.json({
+          ok: true,
+          url: `/api/designs/${id}/asset/${name}`,
+          ...balance,
+          hqFreeLeft: hqFreeLeft(hqUsesOf(design)),
+        });
+      if (!isImageConfigured())
+        return jsonError(503, "not_implemented", "고화질 기능이 아직 연결되지 않았어요.");
       await dailyLimit(user);
       // 디자인 하나에 처음 포함 3번마다 1번 뺀다 (대표 승인 c3be324) — 차례는 거래로 먼저 센다 (동시에 두 번 와도 겹치지 않음, P4)
       const step = await claimHqUse(user, id);
@@ -72,19 +109,33 @@ export async function POST(request: Request, ctx: { params: Promise<{ id: string
       const u = user;
       // 크기 상한 (P3): 인쇄 크기로 보내도 약 4.5MP 로 줄여 키운다
       const src = await capPixels(buf, HQ_MAX_PIXELS);
-      const out = await withMeter(meter, () => upscaleImage(src, src === buf ? `image/${m[1]}` : "image/jpeg"));
+      const out = await withMeter(meter, () =>
+        upscaleImage(src, src === buf ? `image/${m[1]}` : "image/jpeg"),
+      );
       const url = await saveMergedHq(u, id, name, out.buf);
       await recordCost(u, "upscale", meter, "ok");
-      return NextResponse.json({ ok: true, url, ...(charge ? creditsForResponse(charge) : balance), hqFreeLeft: step.freeLeft });
+      return NextResponse.json({
+        ok: true,
+        url,
+        ...(charge ? creditsForResponse(charge) : balance),
+        hqFreeLeft: step.freeLeft,
+      });
     }
 
     const { name } = body;
     // 투명할 수 있는 사진(PNG·WebP, 나누기의 누끼 층)은 먼저 읽어 투명한지 본다 — 투명하면 .hq.png (P-004 2026-11-25)
     const early = name.endsWith(".jpg") ? null : await readAsset(user, id, name);
-    if (!name.endsWith(".jpg") && !early) throw new HttpError(404, "not_found", "사진을 찾을 수 없어요.");
+    if (!name.endsWith(".jpg") && !early)
+      throw new HttpError(404, "not_found", "사진을 찾을 수 없어요.");
     const alpha = early ? await hasAlpha(early.buf) : false;
-    if (await hqExists(user, id, name, alpha)) return NextResponse.json({ ok: true, url: `/api/designs/${id}/asset/${hqName(name, alpha)}`, ...balance });
-    if (!isImageConfigured()) return jsonError(503, "not_implemented", "고화질 기능이 아직 연결되지 않았어요.");
+    if (await hqExists(user, id, name, alpha))
+      return NextResponse.json({
+        ok: true,
+        url: `/api/designs/${id}/asset/${hqName(name, alpha)}`,
+        ...balance,
+      });
+    if (!isImageConfigured())
+      return jsonError(503, "not_implemented", "고화질 기능이 아직 연결되지 않았어요.");
     const src = early ?? (await readAsset(user, id, name));
     if (!src) throw new HttpError(404, "not_found", "사진을 찾을 수 없어요.");
 
@@ -104,7 +155,12 @@ export async function POST(request: Request, ctx: { params: Promise<{ id: string
       }
     }
     if (meter.fal.calls) await recordCost(user, "upscale", meter, "err");
-    if (err instanceof ImageGenError) return jsonError(502, "internal_error", `고화질로 만들지 못했어요. 잠시 후 다시 시도해 주세요.${errorNote("designs/upscale", err.code)}`);
+    if (err instanceof ImageGenError)
+      return jsonError(
+        502,
+        "internal_error",
+        `고화질로 만들지 못했어요. 잠시 후 다시 시도해 주세요.${errorNote("designs/upscale", err.code)}`,
+      );
     return handleRouteError(err);
   }
 }

@@ -39,7 +39,8 @@ const won = z.unknown().transform((v) => {
   const n = typeof v === "number" ? v : Number(String(v ?? "").replace(/[^\d.]/g, ""));
   return Number.isFinite(n) && n > 0 && n < 100_000_000 ? Math.round(n) : 0;
 });
-const str = (max: number) => z.unknown().transform((v) => (typeof v === "string" ? v.slice(0, max) : ""));
+const str = (max: number) =>
+  z.unknown().transform((v) => (typeof v === "string" ? v.slice(0, max) : ""));
 const resultSchema = z.object({
   summary: str(300),
   prices: z
@@ -77,9 +78,18 @@ function getClient(): Anthropic {
 }
 
 export async function researchMarket(input: ResearchInput): Promise<Research> {
-  const facts = [input.shop.name && `가게: ${input.shop.name}`, input.shop.category && `업종: ${input.shop.category}`, input.shop.address && `주소: ${input.shop.address}`].filter(Boolean).join("\n");
+  const facts = [
+    input.shop.name && `가게: ${input.shop.name}`,
+    input.shop.category && `업종: ${input.shop.category}`,
+    input.shop.address && `주소: ${input.shop.address}`,
+  ]
+    .filter(Boolean)
+    .join("\n");
   const messages: Anthropic.MessageParam[] = [
-    { role: "user", content: `<owner_question>\n${input.question}\n</owner_question>${facts ? `\n\n<shop_facts>\n${facts}\n</shop_facts>` : ""}\n\n조사해서 정리해 주세요.` },
+    {
+      role: "user",
+      content: `<owner_question>\n${input.question}\n</owner_question>${facts ? `\n\n<shop_facts>\n${facts}\n</shop_facts>` : ""}\n\n조사해서 정리해 주세요.`,
+    },
   ];
 
   let res: Anthropic.Message | null = null;
@@ -92,7 +102,14 @@ export async function researchMarket(input: ResearchInput): Promise<Research> {
         max_tokens: 4000,
         system: SYSTEM,
         messages,
-        tools: [{ type: "web_search_20260209", name: "web_search", max_uses: MAX_SEARCHES, user_location: { type: "approximate", country: "KR", timezone: "Asia/Seoul" } }],
+        tools: [
+          {
+            type: "web_search_20260209",
+            name: "web_search",
+            max_uses: MAX_SEARCHES,
+            user_location: { type: "approximate", country: "KR", timezone: "Asia/Seoul" },
+          },
+        ],
         output_config: { effort: "low" },
       });
       content.push(...res.content);
@@ -110,7 +127,8 @@ export async function researchMarket(input: ResearchInput): Promise<Research> {
   // 실제 검색 결과에 나온 주소들
   const seen = new Map<string, string>();
   for (const b of content) {
-    if (b.type === "web_search_tool_result" && Array.isArray(b.content)) for (const r of b.content) if (r.type === "web_search_result") seen.set(r.url, r.title);
+    if (b.type === "web_search_tool_result" && Array.isArray(b.content))
+      for (const r of b.content) if (r.type === "web_search_result") seen.set(r.url, r.title);
   }
 
   const text = res.content.flatMap((b) => (b.type === "text" ? [b.text] : [])).join("");
@@ -125,6 +143,8 @@ export async function researchMarket(input: ResearchInput): Promise<Research> {
   if (!parsed.success) throw new ResearchError("invalid_output", "schema");
 
   const real = parsed.data.sources.filter((s) => /^https?:\/\//.test(s.url) && seen.has(s.url));
-  const sources = (real.length ? real : [...seen].map(([url, title]) => ({ url, title }))).slice(0, 6).map((s) => ({ url: s.url, title: (s.title || seen.get(s.url) || s.url).slice(0, 80) }));
+  const sources = (real.length ? real : [...seen].map(([url, title]) => ({ url, title })))
+    .slice(0, 6)
+    .map((s) => ({ url: s.url, title: (s.title || seen.get(s.url) || s.url).slice(0, 80) }));
   return { ...parsed.data, sources };
 }

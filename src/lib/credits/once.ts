@@ -31,14 +31,25 @@ export const REQUEST_KEY = /^[A-Za-z0-9-]{16,64}$/;
 
 export type Claim = { state: "new" } | { state: "pending" } | { state: "done"; response: unknown };
 
-export async function claimOnce(store: OnceStore, uid: string, key: string, now = Date.now()): Promise<Claim> {
+export async function claimOnce(
+  store: OnceStore,
+  uid: string,
+  key: string,
+  now = Date.now(),
+): Promise<Claim> {
   const prev = await store.claim(idOf(uid, key), now);
   if (!prev) return { state: "new" };
   if (prev.state === "done") return { state: "done", response: prev.response };
   return { state: "pending" };
 }
 
-export function finishOnce(store: OnceStore, uid: string, key: string, response: unknown, now = Date.now()): Promise<void> {
+export function finishOnce(
+  store: OnceStore,
+  uid: string,
+  key: string,
+  response: unknown,
+  now = Date.now(),
+): Promise<void> {
   return store.finish(idOf(uid, key), response, now);
 }
 
@@ -47,7 +58,12 @@ export function releaseOnce(store: OnceStore, uid: string, key: string): Promise
 }
 
 /** 처리 중인 같은 요청이 끝나기를 기다린다. 끝나면 그 결과, 실패로 풀리거나 너무 오래 걸리면 null */
-export async function waitOnce(store: OnceStore, uid: string, key: string, o: { everyMs?: number; maxMs?: number } = {}): Promise<unknown | null> {
+export async function waitOnce(
+  store: OnceStore,
+  uid: string,
+  key: string,
+  o: { everyMs?: number; maxMs?: number } = {},
+): Promise<unknown | null> {
   const every = o.everyMs ?? 1500;
   const until = Date.now() + (o.maxMs ?? 90_000);
   while (Date.now() < until) {

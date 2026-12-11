@@ -10,7 +10,14 @@ import { dateOnlySchema, isoDateTimeSchema, planIdSchema } from "./common";
  */
 
 // ── 고정 값 목록 ──
-export const BOOKING_CHANNELS = ["naverBooking", "kakaoChannel", "phone", "instagramDm", "website", "none"] as const;
+export const BOOKING_CHANNELS = [
+  "naverBooking",
+  "kakaoChannel",
+  "phone",
+  "instagramDm",
+  "website",
+  "none",
+] as const;
 export const bookingChannelSchema = z.enum(BOOKING_CHANNELS);
 export type BookingChannel = z.infer<typeof bookingChannelSchema>;
 
@@ -61,7 +68,14 @@ export const eventBenefitTypeSchema = z.enum(EVENT_BENEFIT_TYPES);
 export type EventBenefitType = z.infer<typeof eventBenefitTypeSchema>;
 
 /** mood 추천 값 (자유 입력도 가능) */
-export const MOOD_PRESETS = ["차분한", "편안한", "고급스러운", "친근한", "깔끔한", "전문적인"] as const;
+export const MOOD_PRESETS = [
+  "차분한",
+  "편안한",
+  "고급스러운",
+  "친근한",
+  "깔끔한",
+  "전문적인",
+] as const;
 
 // ── 묶음 필드 ──
 // (.prefault({}) = 값이 없으면 빈 객체로 보고, 안쪽 기본값을 채운다)
@@ -235,4 +249,6 @@ export type NewShopInput = { ownerUid: string } & Partial<
  * 주의(zod v4): shopSchema.partial() 로 검사하면 빠진 필드에 기본값이 채워져 다른 값을 덮어쓴다.
  * 그래서 수정은 "지금 문서 + 바꿀 값"을 합친 뒤 shopSchema 전체로 검사한다 (db/shops.ts 의 updateShop).
  */
-export type ShopUpdate = Partial<Omit<ShopInput, "id" | "ownerUid" | "slug" | "plan" | "createdAt" | "updatedAt">>;
+export type ShopUpdate = Partial<
+  Omit<ShopInput, "id" | "ownerUid" | "slug" | "plan" | "createdAt" | "updatedAt">
+>;

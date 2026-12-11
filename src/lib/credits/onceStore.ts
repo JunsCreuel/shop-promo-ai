@@ -9,7 +9,11 @@ import { isStale, type OnceDoc, type OnceStore } from "./once";
 const COL = "requestOnce";
 type Stored = { state: "pending" | "done"; at: number; json?: string };
 
-const toDoc = (s: Stored): OnceDoc => ({ state: s.state, at: s.at, ...(s.json ? { response: JSON.parse(s.json) as unknown } : {}) });
+const toDoc = (s: Stored): OnceDoc => ({
+  state: s.state,
+  at: s.at,
+  ...(s.json ? { response: JSON.parse(s.json) as unknown } : {}),
+});
 
 export const firestoreOnceStore: OnceStore = {
   async claim(id, now) {
@@ -27,7 +31,10 @@ export const firestoreOnceStore: OnceStore = {
     return snap.exists ? toDoc(snap.data() as Stored) : null;
   },
   async finish(id, response, now) {
-    await db.collection(COL).doc(id).set({ state: "done", at: now, json: JSON.stringify(response) } satisfies Stored);
+    await db
+      .collection(COL)
+      .doc(id)
+      .set({ state: "done", at: now, json: JSON.stringify(response) } satisfies Stored);
   },
   async release(id) {
     await db.collection(COL).doc(id).delete();

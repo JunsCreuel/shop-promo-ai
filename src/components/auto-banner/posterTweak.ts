@@ -9,10 +9,25 @@ import type { SizeTarget } from "./agent/resultPlan";
 /** 미리보기 글꼴 (사이트에 있는 글꼴만 — 미리보기와 다시 그리기 말이 같은 것을 가리키게) */
 export type FontId = "gothic" | "heavy" | "serif" | "round";
 export const FONTS: Record<FontId, { name: string; css: string; weight: number; say: string }> = {
-  gothic: { name: "고딕", css: "Pretendard, sans-serif", weight: 700, say: "깔끔한 고딕체(산세리프, 굵게)" },
-  heavy: { name: "굵은 고딕", css: "NanumSquareNeo, sans-serif", weight: 900, say: "아주 두꺼운 고딕체(헤비 산세리프)" },
+  gothic: {
+    name: "고딕",
+    css: "Pretendard, sans-serif",
+    weight: 700,
+    say: "깔끔한 고딕체(산세리프, 굵게)",
+  },
+  heavy: {
+    name: "굵은 고딕",
+    css: "NanumSquareNeo, sans-serif",
+    weight: 900,
+    say: "아주 두꺼운 고딕체(헤비 산세리프)",
+  },
   serif: { name: "명조", css: "MaruBuri, serif", weight: 700, say: "굵은 명조체(세리프)" },
-  round: { name: "둥근 고딕", css: "var(--font-gmarket), sans-serif", weight: 700, say: "모서리가 둥근 굵은 고딕체" },
+  round: {
+    name: "둥근 고딕",
+    css: "var(--font-gmarket), sans-serif",
+    weight: 700,
+    say: "모서리가 둥근 굵은 고딕체",
+  },
 };
 export const FONT_IDS = Object.keys(FONTS) as FontId[];
 
@@ -35,21 +50,30 @@ export function nowPx(t: SizeTarget, nat: Nat): number {
 /** 고를 글자 크기 (그림 픽셀): 지금 크기 언저리에서 6개 */
 export function sizeSteps(now: number): number[] {
   const all = [16, 20, 24, 28, 32, 40, 48, 56, 64, 72, 80, 96, 112, 128, 160, 200, 240];
-  return all.filter((n) => n >= now * 0.6 && n <= now * 3.2 && Math.abs(n - now) > now * 0.08).slice(0, 6);
+  return all
+    .filter((n) => n >= now * 0.6 && n <= now * 3.2 && Math.abs(n - now) > now * 0.08)
+    .slice(0, 6);
 }
 
 /** 다시 그리는 지시에 붙일 말 (그림 픽셀 기준, 자리는 그림에 대한 % — 서버 지시 200자 안) */
 /** brief = 괄호 설명을 뺀 짧은 말 (배경 지시와 같이 보낼 때 200자 안에 들게) */
 export function tweakLine(t: SizeTarget, nat: Nat, w: Tweak, brief = false): string {
-  const size = w.px ? `글자 높이를 약 ${w.px}px로${brief ? "" : ` (포스터 ${nat.w}×${nat.h}px 기준, 지금 약 ${nowPx(t, nat)}px)`}` : "";
+  const size = w.px
+    ? `글자 높이를 약 ${w.px}px로${brief ? "" : ` (포스터 ${nat.w}×${nat.h}px 기준, 지금 약 ${nowPx(t, nat)}px)`}`
+    : "";
   const face = w.font ? `글꼴은 ${FONTS[w.font].say}` : "";
   const pct = (n: number, of: number) => Math.round((n / of) * 100);
-  const move = w.at ? `글 가운데를 가로 약 ${pct(w.at[0], nat.w)}% · 세로 약 ${pct(w.at[1], nat.h)}% 자리로 옮기기${brief ? "" : " (왼쪽 위 0%)"}` : "";
+  const move = w.at
+    ? `글 가운데를 가로 약 ${pct(w.at[0], nat.w)}% · 세로 약 ${pct(w.at[1], nat.h)}% 자리로 옮기기${brief ? "" : " (왼쪽 위 0%)"}`
+    : "";
   return `"${t.text}" ${[size, face, move].filter(Boolean).join(", ")}`;
 }
 
 /** 글 상자의 가운데 (그림 픽셀) */
-export const boxCenter = (t: SizeTarget, nat: Nat): [number, number] => [((t.box[0] + t.box[2] / 2) / 100) * nat.w, ((t.box[1] + t.box[3] / 2) / 100) * nat.h];
+export const boxCenter = (t: SizeTarget, nat: Nat): [number, number] => [
+  ((t.box[0] + t.box[2] / 2) / 100) * nat.w,
+  ((t.box[1] + t.box[3] / 2) / 100) * nat.h,
+];
 
 export type Rect = { x: number; y: number; w: number; h: number };
 
@@ -58,7 +82,13 @@ export type Rect = { x: number; y: number; w: number; h: number };
  * 고친 것이 없으면 그 글 상자를 점선으로. 돌려주는 값 = 지금 글자가 그려진 자리 (끌어 옮기기에 씀).
  * alive = 기다리는 사이 화면이 바뀌었으면 false (글꼴을 불러오는 동안)
  */
-export async function paintTweak(cv: HTMLCanvasElement, el: HTMLImageElement, target: SizeTarget | null, w: Tweak, alive: () => boolean): Promise<Rect | null> {
+export async function paintTweak(
+  cv: HTMLCanvasElement,
+  el: HTMLImageElement,
+  target: SizeTarget | null,
+  w: Tweak,
+  alive: () => boolean,
+): Promise<Rect | null> {
   if (!el.naturalWidth) return null;
   const W = el.naturalWidth;
   const H = el.naturalHeight;
@@ -68,7 +98,12 @@ export async function paintTweak(cv: HTMLCanvasElement, el: HTMLImageElement, ta
   if (!g) return null;
   g.drawImage(el, 0, 0);
   if (!target) return null;
-  const [bx, by, bw, bh] = [(target.box[0] / 100) * W, (target.box[1] / 100) * H, (target.box[2] / 100) * W, (target.box[3] / 100) * H];
+  const [bx, by, bw, bh] = [
+    (target.box[0] / 100) * W,
+    (target.box[1] / 100) * H,
+    (target.box[2] / 100) * W,
+    (target.box[3] / 100) * H,
+  ];
   if (!tweaked(w)) {
     g.setLineDash([W / 80, W / 120]);
     g.lineWidth = W / 300;
@@ -89,12 +124,28 @@ export async function paintTweak(cv: HTMLCanvasElement, el: HTMLImageElement, ta
   const ring = (sx: number, sy: number, sw: number, sh: number) => {
     const x0 = Math.max(0, Math.min(W - 1, Math.round(sx)));
     const y0 = Math.max(0, Math.min(H - 1, Math.round(sy)));
-    const d = g.getImageData(x0, y0, Math.max(1, Math.min(W - x0, Math.round(sw))), Math.max(1, Math.min(H - y0, Math.round(sh)))).data;
-    let r = 0, gg = 0, b = 0, n = 0;
-    for (let k = 0; k < d.length; k += 16) { r += d[k]; gg += d[k + 1]; b += d[k + 2]; n++; }
+    const d = g.getImageData(
+      x0,
+      y0,
+      Math.max(1, Math.min(W - x0, Math.round(sw))),
+      Math.max(1, Math.min(H - y0, Math.round(sh))),
+    ).data;
+    let r = 0,
+      gg = 0,
+      b = 0,
+      n = 0;
+    for (let k = 0; k < d.length; k += 16) {
+      r += d[k];
+      gg += d[k + 1];
+      b += d[k + 2];
+      n++;
+    }
     return [r / n, gg / n, b / n];
   };
-  const parts = [ring(bx - padX, by - pad * 2, bw + padX * 2, pad), ring(bx - padX, by + bh + pad, bw + padX * 2, pad)];
+  const parts = [
+    ring(bx - padX, by - pad * 2, bw + padX * 2, pad),
+    ring(bx - padX, by + bh + pad, bw + padX * 2, pad),
+  ];
   const [r, gg, b] = [0, 1, 2].map((c) => (parts[0][c] + parts[1][c]) / 2);
   // 덮는 판은 가장자리를 흐리게 (딱딱한 네모로 보이지 않게)
   g.save();
@@ -104,7 +155,9 @@ export async function paintTweak(cv: HTMLCanvasElement, el: HTMLImageElement, ta
   for (let k = 0; k < 3; k++) g.fillRect(bx - padX, by - pad, bw + padX * 2, bh + pad * 2);
   g.restore();
   const f = FONTS[w.font ?? "gothic"];
-  const family = f.css.startsWith("var(") ? getComputedStyle(document.body).getPropertyValue("--font-gmarket") || "sans-serif" : f.css;
+  const family = f.css.startsWith("var(")
+    ? getComputedStyle(document.body).getPropertyValue("--font-gmarket") || "sans-serif"
+    : f.css;
   const size = w.px ?? nowPx(target, { w: W, h: H });
   await document.fonts.load(`${f.weight} ${size}px ${family}`).catch(() => undefined);
   if (!alive()) return null;
@@ -112,7 +165,8 @@ export async function paintTweak(cv: HTMLCanvasElement, el: HTMLImageElement, ta
   // 글자 색 = 글자가 놓일 자리 바탕의 밝기에 맞춰 검정 · 흰색 (옮긴 자리면 그 자리의 색)
   const [cx0, cy0] = w.at ?? [bx + bw / 2, by + bh / 2];
   const under = w.at ? ring(cx0 - size, cy0 - size / 2, size * 2, size) : [r, gg, b];
-  g.fillStyle = under[0] * 0.299 + under[1] * 0.587 + under[2] * 0.114 > 150 ? "#1a1a1a" : "#ffffff";
+  g.fillStyle =
+    under[0] * 0.299 + under[1] * 0.587 + under[2] * 0.114 > 150 ? "#1a1a1a" : "#ffffff";
   g.textAlign = "center";
   g.textBaseline = "middle";
   // 원래 상자 폭(넘치면 그림 폭의 94%) 안에서 낱말 단위로 접는다
@@ -120,7 +174,8 @@ export async function paintTweak(cv: HTMLCanvasElement, el: HTMLImageElement, ta
   const lines: string[] = [];
   for (const word of target.text.split(/\s+/)) {
     const last = lines[lines.length - 1];
-    if (last !== undefined && g.measureText(`${last} ${word}`).width <= maxW) lines[lines.length - 1] = `${last} ${word}`;
+    if (last !== undefined && g.measureText(`${last} ${word}`).width <= maxW)
+      lines[lines.length - 1] = `${last} ${word}`;
     else lines.push(word);
   }
   const lh = size * 1.2;
@@ -137,12 +192,19 @@ export async function paintTweak(cv: HTMLCanvasElement, el: HTMLImageElement, ta
 }
 
 /** 배경 고치기 지시 = 올린 사진으로 (배경색 칸은 뺌, 2026-12-08 대표 "배경은 사진으로 렌더시키잖아") */
-export const bgLine = (photo: boolean): string => (photo ? "배경을 사장님이 올린 사진으로 바꾸기 (글자는 그대로)" : "");
+export const bgLine = (photo: boolean): string =>
+  photo ? "배경을 사장님이 올린 사진으로 바꾸기 (글자는 그대로)" : "";
 
 /** 다시 그리는 지시 한 줄 (서버 200자 안): 글자 고침 + 배경 고침 */
-export function tapInstruction(target: SizeTarget | null, nat: Nat | null, w: Tweak, photo: boolean): string {
+export function tapInstruction(
+  target: SizeTarget | null,
+  nat: Nat | null,
+  w: Tweak,
+  photo: boolean,
+): string {
   const back = bgLine(photo);
-  const glyph = (brief: boolean) => (target && nat && tweaked(w) ? tweakLine(target, nat, w, brief) : "");
+  const glyph = (brief: boolean) =>
+    target && nat && tweaked(w) ? tweakLine(target, nat, w, brief) : "";
   const join = (brief: boolean) => [glyph(brief), back].filter(Boolean).join(" / ");
   const full = join(false);
   return (full.length <= 200 ? full : join(true)).slice(0, 200);

@@ -40,7 +40,9 @@ export function isWebEventId(id: string | undefined): id is WebEventId {
   return Boolean(webEventById(id));
 }
 /** 서버 그림 지시의 상황 줄 꼴 (lib/auto/fullRender SituationHint) */
-export function webEventHint(id: string | undefined): { id: string; label: string; hero: WebEvent["hero"] } | undefined {
+export function webEventHint(
+  id: string | undefined,
+): { id: string; label: string; hero: WebEvent["hero"] } | undefined {
   const e = webEventById(id);
   return e ? { id: e.id, label: e.label, hero: e.hero } : undefined;
 }
@@ -58,10 +60,17 @@ const WEB_FALLBACK = ["block", "minimal", "bleed"] as const satisfies readonly F
  * 상품 종류에 안 맞는 틀은 뺀다 (P-030: 패션 신상품에 전통 문양 · 붓글씨가 먼저 나오던 것, webGoods GOODS_AVOID).
  * 사장님 상품 사진이 있고 병 · 용기 상품이면 양쪽 글 + 가운데 상품을 둘째 칸에 (webGoods PHOTO_BRIDGE_GOODS)
  */
-export function webEventLooks(id: string | undefined, n: number, kind?: WebGoods, photo = false): (WebLook | (typeof WEB_FALLBACK)[number])[] {
+export function webEventLooks(
+  id: string | undefined,
+  n: number,
+  kind?: WebGoods,
+  photo = false,
+): (WebLook | (typeof WEB_FALLBACK)[number])[] {
   const first = webEventById(id)?.looks ?? [];
   const avoid: readonly string[] = kind ? GOODS_AVOID[kind] : [];
-  const all: (WebLook | (typeof WEB_FALLBACK)[number])[] = [...new Set([...first, ...(kind ? GOODS_PREFER[kind] : []), ...AUTO_WEB_LOOKS, ...WEB_FALLBACK])].filter((l) => !avoid.includes(l));
+  const all: (WebLook | (typeof WEB_FALLBACK)[number])[] = [
+    ...new Set([...first, ...(kind ? GOODS_PREFER[kind] : []), ...AUTO_WEB_LOOKS, ...WEB_FALLBACK]),
+  ].filter((l) => !avoid.includes(l));
   if (photo && kind && PHOTO_BRIDGE_GOODS.includes(kind)) all.splice(1, 0, "wbbridge");
   return all.slice(0, Math.max(0, n));
 }
@@ -70,4 +79,6 @@ export function webEventLooks(id: string | undefined, n: number, kind?: WebGoods
  * 이벤트에 안 맞아 대신 그리는 디자인 (2026-12-01 피드 시험: 스티커는 혜택 줄을 배지로 한 번 더 그리고 각도 글자 "+10°"가 샘 → 컬러 블록).
  * 서버(/api/auto/full)가 web-… 이벤트면 바꿔 그린다. 화면 목록에서도 빼는 것이 먼저 (팀장 2026-12-01).
  */
-export const WEB_EVENT_LOOK_SWAP: Readonly<Partial<Record<FullLook, FullLook>>> = { sticker: "block" };
+export const WEB_EVENT_LOOK_SWAP: Readonly<Partial<Record<FullLook, FullLook>>> = {
+  sticker: "block",
+};

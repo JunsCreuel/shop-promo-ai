@@ -9,7 +9,6 @@ import type { Client } from "@/lib/clients/clients";
 import { changeLines, cleanChange, type ShopChange } from "@/lib/clients/proofs";
 import { ACT_KINDS, type OwnerAct } from "./acts";
 
-
 const SCHEMA = {
   type: "object",
   additionalProperties: false,
@@ -22,7 +21,11 @@ const SCHEMA = {
         type: "object",
         additionalProperties: false,
         required: ["kind", "proof", "detail"],
-        properties: { kind: { type: "string", enum: [...ACT_KINDS] }, proof: { type: "string" }, detail: { type: "string" } },
+        properties: {
+          kind: { type: "string", enum: [...ACT_KINDS] },
+          proof: { type: "string" },
+          detail: { type: "string" },
+        },
       },
     },
     change: {
@@ -32,7 +35,12 @@ const SCHEMA = {
       properties: {
         menu: {
           type: "array",
-          items: { type: "object", additionalProperties: false, required: ["name", "price"], properties: { name: { type: "string" }, price: { type: "integer" } } },
+          items: {
+            type: "object",
+            additionalProperties: false,
+            required: ["name", "price"],
+            properties: { name: { type: "string" }, price: { type: "integer" } },
+          },
         },
         phone: { type: "string" },
         address: { type: "string" },
@@ -95,7 +103,13 @@ export type ManagerAnswer = { reply: string; acts: OwnerAct[]; change: ShopChang
 export type PendingProof = { label: string; title: string };
 
 /** 사장님 말 → PROMO 매니저 답 + 알아들은 일 (한 번 약 1~3원). 답을 쓰지 못하면 reply 빈 글 */
-export async function managerReply(c: Client, history: readonly AppMessage[], text: string, pending: readonly PendingProof[] = [], about = ""): Promise<ManagerAnswer> {
+export async function managerReply(
+  c: Client,
+  history: readonly AppMessage[],
+  text: string,
+  pending: readonly PendingProof[] = [],
+  about = "",
+): Promise<ManagerAnswer> {
   const facts = shopFacts(c);
   const talk = history
     .slice(-12)
@@ -116,13 +130,33 @@ export async function managerReply(c: Client, history: readonly AppMessage[], te
   });
   meterClaude(RESULT_TALK_MODEL, res.usage);
   if (res.stop_reason === "max_tokens") console.warn("[app-talk] max_tokens");
-  const out = JSON.parse(res.content.flatMap((b) => (b.type === "text" ? [b.text] : [])).join("")) as { reply?: string; acts?: unknown; change?: unknown };
+  const out = JSON.parse(
+    res.content.flatMap((b) => (b.type === "text" ? [b.text] : [])).join(""),
+  ) as { reply?: string; acts?: unknown; change?: unknown };
   const change = cleanChange(out.change);
   const acts = (Array.isArray(out.acts) ? out.acts : []).flatMap((a): OwnerAct[] => {
     const r = (a ?? {}) as Record<string, unknown>;
     const kind = ACT_KINDS.find((k) => k === r.kind);
-    return kind ? [{ kind, proof: String(r.proof ?? "").trim(), detail: String(r.detail ?? "").trim().slice(0, 120) }] : [];
+    return kind
+      ? [
+          {
+            kind,
+            proof: String(r.proof ?? "").trim(),
+            detail: String(r.detail ?? "")
+              .trim()
+              .slice(0, 120),
+          },
+        ]
+      : [];
   });
   const owner = [...history.filter((m) => m.who === "owner").map((m) => m.text), text];
-  return { reply: checkReply(String(out.reply ?? ""), owner, [facts, ...(change ? changeLines(change) : [])].join("\n")), acts, change };
+  return {
+    reply: checkReply(
+      String(out.reply ?? ""),
+      owner,
+      [facts, ...(change ? changeLines(change) : [])].join("\n"),
+    ),
+    acts,
+    change,
+  };
 }

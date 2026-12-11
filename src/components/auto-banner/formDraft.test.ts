@@ -1,10 +1,25 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import { EMPTY_BRIEF } from "./brief";
 import { EMPTY_SHOP } from "./options";
-import { ORDER_DRAFT_MS, clearLoginReturn, clearOrderDraft, markLoginReturn, orderDraftName, peekLoginReturn, readFormDraft, readOrderDraft, saveFormDraft, saveOrderDraft } from "./formDraft";
+import {
+  ORDER_DRAFT_MS,
+  clearLoginReturn,
+  clearOrderDraft,
+  markLoginReturn,
+  orderDraftName,
+  peekLoginReturn,
+  readFormDraft,
+  readOrderDraft,
+  saveFormDraft,
+  saveOrderDraft,
+} from "./formDraft";
 
 function fakeStorage(mem: Map<string, string>) {
-  return { getItem: (k: string) => mem.get(k) ?? null, setItem: (k: string, v: string) => void mem.set(k, v), removeItem: (k: string) => void mem.delete(k) };
+  return {
+    getItem: (k: string) => mem.get(k) ?? null,
+    setItem: (k: string, v: string) => void mem.set(k, v),
+    removeItem: (k: string) => void mem.delete(k),
+  };
 }
 
 const tabMem = new Map<string, string>();
@@ -16,8 +31,19 @@ beforeEach(() => {
   (globalThis as { localStorage?: unknown }).localStorage = fakeStorage(deviceMem);
 });
 
-const shop = { ...EMPTY_SHOP, name: "소금길 빵집", phone: "010-0000-0000", menus: [{ name: "아메리카노", price: "4500" }], photo: "data:image/jpeg;base64,AAAA" };
-const brief = { ...EMPTY_BRIEF, industry: "cafe" as const, content: "겨울 한정 유자 에이드", address: "부산 어딘가 1" };
+const shop = {
+  ...EMPTY_SHOP,
+  name: "소금길 빵집",
+  phone: "010-0000-0000",
+  menus: [{ name: "아메리카노", price: "4500" }],
+  photo: "data:image/jpeg;base64,AAAA",
+};
+const brief = {
+  ...EMPTY_BRIEF,
+  industry: "cafe" as const,
+  content: "겨울 한정 유자 에이드",
+  address: "부산 어딘가 1",
+};
 
 /** 2026-11-25 컨설팅 P0-2: 카페 → 소금길 빵집 → 아메리카노 4,500원 → 메뉴판 → 뒤로 → 주문서가 그대로여야 함 */
 describe("탭 초안", () => {
@@ -37,7 +63,10 @@ describe("탭 초안", () => {
     expect(readFormDraft()).toBeNull();
     tabMem.set("promo:create-draft", "{not json");
     expect(readFormDraft()).toBeNull();
-    tabMem.set("promo:create-draft", JSON.stringify({ v: 1, shop, brief, mode: "shop", purpose: "hack" }));
+    tabMem.set(
+      "promo:create-draft",
+      JSON.stringify({ v: 1, shop, brief, mode: "shop", purpose: "hack" }),
+    );
     expect(readFormDraft()?.purpose).toBeUndefined();
   });
 });
@@ -48,7 +77,11 @@ describe("로그인 왕복", () => {
     saveFormDraft({ shop, brief: { ...brief, situation: "new-menu" }, mode: "shop" });
     expect(peekLoginReturn()).toBeNull();
     markLoginReturn(["blob:http://localhost/1"], ["data:image/jpeg;base64,BBBB"]);
-    expect(peekLoginReturn()).toEqual({ photos: ["blob:http://localhost/1"], docs: ["data:image/jpeg;base64,BBBB"], logos: [] });
+    expect(peekLoginReturn()).toEqual({
+      photos: ["blob:http://localhost/1"],
+      docs: ["data:image/jpeg;base64,BBBB"],
+      logos: [],
+    });
     // 같은 화면이 두 번 그려져도(개발 모드) 같은 값
     expect(peekLoginReturn()?.photos).toHaveLength(1);
     clearLoginReturn();
@@ -58,7 +91,9 @@ describe("로그인 왕복", () => {
 
   it("사진은 보관함에 넣지 않는다 (브라우저 안 주소·큰 글)", () => {
     markLoginReturn(["blob:http://localhost/1"], []);
-    expect([...tabMem.values(), ...deviceMem.values()].some((v) => v.includes("blob:"))).toBe(false);
+    expect([...tabMem.values(), ...deviceMem.values()].some((v) => v.includes("blob:"))).toBe(
+      false,
+    );
     clearLoginReturn();
   });
 });

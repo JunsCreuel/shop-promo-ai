@@ -24,7 +24,10 @@ export function savePendingOrder(owner: string, job: FullJob, photos: boolean): 
   if (!owner || !job.ticket || !job.ticketUntil) return;
   if ((job.photo?.length ?? 0) > MAX_CHARS) return;
   try {
-    store()?.setItem(KEY, JSON.stringify({ v: 1, owner, until: job.ticketUntil, job, photos } satisfies PendingOrder));
+    store()?.setItem(
+      KEY,
+      JSON.stringify({ v: 1, owner, until: job.ticketUntil, job, photos } satisfies PendingOrder),
+    );
   } catch {
     // 보관함이 꽉 찼거나 막혀 있으면 두지 않는다 (예전처럼)
   }

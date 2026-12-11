@@ -1,4 +1,10 @@
-import { DRAFT_FONT, DRAFT_SIZES, type DraftAspect, type DraftInput, type DraftPalette } from "./fullDraft";
+import {
+  DRAFT_FONT,
+  DRAFT_SIZES,
+  type DraftAspect,
+  type DraftInput,
+  type DraftPalette,
+} from "./fullDraft";
 
 /**
  * 디자이너 기법 시험 (2026-11-17 강사 조언: "현업 디자이너가 쓰는 툴·기능을 파악해 AI 가 그걸 구현하게 하면 퀄리티가 좋아진다").
@@ -24,13 +30,34 @@ function layer(w: number, h: number): [HTMLCanvasElement, CanvasRenderingContext
 }
 
 /** 그림을 네모에 꽉 차게 (넘치는 쪽은 가운데 기준으로 잘림) */
-function cover(ctx: CanvasRenderingContext2D, img: Img, x: number, y: number, w: number, h: number) {
+function cover(
+  ctx: CanvasRenderingContext2D,
+  img: Img,
+  x: number,
+  y: number,
+  w: number,
+  h: number,
+) {
   const s = Math.max(w / img.width, h / img.height);
-  ctx.drawImage(img, x + (w - img.width * s) / 2, y + (h - img.height * s) / 2, img.width * s, img.height * s);
+  ctx.drawImage(
+    img,
+    x + (w - img.width * s) / 2,
+    y + (h - img.height * s) / 2,
+    img.width * s,
+    img.height * s,
+  );
 }
 
 /** 글자 안에 사진 채우기. 사진이 없으면 두 색 그라데이션. 뒤에 흰 테두리와 부드러운 그림자 */
-export function photoText(ctx: CanvasRenderingContext2D, text: string, x: number, y: number, size: number, fill: Img | null, colors: [string, string]) {
+export function photoText(
+  ctx: CanvasRenderingContext2D,
+  text: string,
+  x: number,
+  y: number,
+  size: number,
+  fill: Img | null,
+  colors: [string, string],
+) {
   const font = `400 ${size}px ${HEAD_FONT}`;
   ctx.font = font;
   const w = ctx.measureText(text).width;
@@ -76,7 +103,14 @@ export function photoText(ctx: CanvasRenderingContext2D, text: string, x: number
 }
 
 /** 휜 글줄: 가운데가 솟은 호를 따라 글자마다 놓고 돌린다. bend = 줄 전체가 도는 각도(라디안), tilt = 줄 전체 기울기 */
-export function arcText(ctx: CanvasRenderingContext2D, text: string, x: number, y: number, size: number, o: { weight: number; color: string; bend: number; tilt: number; outline?: string }) {
+export function arcText(
+  ctx: CanvasRenderingContext2D,
+  text: string,
+  x: number,
+  y: number,
+  size: number,
+  o: { weight: number; color: string; bend: number; tilt: number; outline?: string },
+) {
   const chars = Array.from(text);
   ctx.font = `${o.weight} ${size}px ${DRAFT_FONT}`;
   const widths = chars.map((ch) => ctx.measureText(ch).width + size * 0.02);
@@ -112,7 +146,15 @@ export function arcText(ctx: CanvasRenderingContext2D, text: string, x: number, 
 }
 
 /** 오려 낸 그림(투명 배경)에 흰 테두리와 그림자를 둘러 스티커처럼. (cx, cy) 가운데, 긴 변 size, rot 기울기 */
-export function sticker(ctx: CanvasRenderingContext2D, img: Img, cx: number, cy: number, size: number, rot: number, outline: number) {
+export function sticker(
+  ctx: CanvasRenderingContext2D,
+  img: Img,
+  cx: number,
+  cy: number,
+  size: number,
+  rot: number,
+  outline: number,
+) {
   const s = size / Math.max(img.width, img.height);
   const w = img.width * s;
   const h = img.height * s;
@@ -124,7 +166,12 @@ export function sticker(ctx: CanvasRenderingContext2D, img: Img, cx: number, cy:
   sl.globalCompositeOperation = "source-in";
   sl.fillStyle = "#ffffff";
   sl.fillRect(0, 0, w, h);
-  for (let k = 0; k < 32; k++) wl.drawImage(sil, m + Math.cos((k / 32) * Math.PI * 2) * outline, m + Math.sin((k / 32) * Math.PI * 2) * outline);
+  for (let k = 0; k < 32; k++)
+    wl.drawImage(
+      sil,
+      m + Math.cos((k / 32) * Math.PI * 2) * outline,
+      m + Math.sin((k / 32) * Math.PI * 2) * outline,
+    );
   ctx.save();
   ctx.translate(cx, cy);
   ctx.rotate(rot);
@@ -148,13 +195,26 @@ export const doodle = {
       const a = (i / 4) * Math.PI * 2 - Math.PI / 2;
       const b = a + Math.PI / 4;
       if (i === 0) ctx.moveTo(cx + Math.cos(a) * r, cy + Math.sin(a) * r);
-      ctx.quadraticCurveTo(cx + Math.cos(b) * r * 0.12, cy + Math.sin(b) * r * 0.12, cx + Math.cos(a + Math.PI / 2) * r, cy + Math.sin(a + Math.PI / 2) * r);
+      ctx.quadraticCurveTo(
+        cx + Math.cos(b) * r * 0.12,
+        cy + Math.sin(b) * r * 0.12,
+        cx + Math.cos(a + Math.PI / 2) * r,
+        cy + Math.sin(a + Math.PI / 2) * r,
+      );
     }
     ctx.fill();
     ctx.restore();
   },
   /** 한 번 휘는 화살표 (from → to) */
-  arrow(ctx: CanvasRenderingContext2D, x1: number, y1: number, x2: number, y2: number, color: string, width: number) {
+  arrow(
+    ctx: CanvasRenderingContext2D,
+    x1: number,
+    y1: number,
+    x2: number,
+    y2: number,
+    color: string,
+    width: number,
+  ) {
     const mx = (x1 + x2) / 2 + (y2 - y1) * 0.35;
     const my = (y1 + y2) / 2 - (x2 - x1) * 0.35;
     const a = Math.atan2(y2 - my, x2 - mx);
@@ -190,12 +250,25 @@ export const doodle = {
 };
 
 /** 종이를 오린 듯한 물결 판 (아래에서 올라오는 모양) */
-function blob(ctx: CanvasRenderingContext2D, W: number, top: number, bottom: number, color: string) {
+function blob(
+  ctx: CanvasRenderingContext2D,
+  W: number,
+  top: number,
+  bottom: number,
+  color: string,
+) {
   ctx.save();
   ctx.fillStyle = color;
   ctx.beginPath();
   ctx.moveTo(0, top + (bottom - top) * 0.35);
-  ctx.bezierCurveTo(W * 0.28, top - (bottom - top) * 0.12, W * 0.5, top + (bottom - top) * 0.62, W, top);
+  ctx.bezierCurveTo(
+    W * 0.28,
+    top - (bottom - top) * 0.12,
+    W * 0.5,
+    top + (bottom - top) * 0.62,
+    W,
+    top,
+  );
   ctx.lineTo(W, bottom);
   ctx.lineTo(0, bottom);
   ctx.closePath();
@@ -203,10 +276,21 @@ function blob(ctx: CanvasRenderingContext2D, W: number, top: number, bottom: num
   ctx.restore();
 }
 
-const lines = (t: string, max: number) => t.split("\n").map((x) => x.trim()).filter(Boolean).slice(0, max);
+const lines = (t: string, max: number) =>
+  t
+    .split("\n")
+    .map((x) => x.trim())
+    .filter(Boolean)
+    .slice(0, max);
 
 /** 같은 입력을 디자이너 기법으로 그린 한 장. 글자는 모두 코드가 그린다 (내용이 바뀌지 않음) */
-export function drawCraft(ctx: CanvasRenderingContext2D, d: DraftInput, aspect: DraftAspect, p: DraftPalette, assets: CraftAssets) {
+export function drawCraft(
+  ctx: CanvasRenderingContext2D,
+  d: DraftInput,
+  aspect: DraftAspect,
+  p: DraftPalette,
+  assets: CraftAssets,
+) {
   const { width: W, height: H } = DRAFT_SIZES[aspect];
   const pad = Math.round(W * 0.075);
   const bandH = Math.round(H * 0.15);
@@ -257,21 +341,40 @@ export function drawCraft(ctx: CanvasRenderingContext2D, d: DraftInput, aspect: 
   if (top) {
     let size = Math.round(W * 0.1);
     while (size > W * 0.05 && measure(top, `800 ${size}px ${DRAFT_FONT}`) > W - pad * 2) size -= 2;
-    arcText(ctx, top, pad, y + size * 0.55, size, { weight: 800, color: p.ink, bend: 0.22, tilt: -0.05, outline: "#ffffff" });
+    arcText(ctx, top, pad, y + size * 0.55, size, {
+      weight: 800,
+      color: p.ink,
+      bend: 0.22,
+      tilt: -0.05,
+      outline: "#ffffff",
+    });
     y += size * 1.12;
   }
   let bs = Math.round(W * 0.19);
   while (bs > W * 0.08 && measure(big, `400 ${bs}px ${HEAD_FONT}`) > W - pad * 2) bs -= 2;
   const bigW = photoText(ctx, big, pad, y + bs * 0.58, bs, assets.fill, [p.accent, p.ink]);
-  doodle.sparkle(ctx, Math.min(W - pad, pad + bigW + bs * 0.22), y + bs * 0.08, bs * 0.16, p.accent);
-  doodle.sparkle(ctx, Math.min(W - pad * 0.7, pad + bigW + bs * 0.44), y + bs * 0.34, bs * 0.08, p.accent);
+  doodle.sparkle(
+    ctx,
+    Math.min(W - pad, pad + bigW + bs * 0.22),
+    y + bs * 0.08,
+    bs * 0.16,
+    p.accent,
+  );
+  doodle.sparkle(
+    ctx,
+    Math.min(W - pad * 0.7, pad + bigW + bs * 0.44),
+    y + bs * 0.34,
+    bs * 0.08,
+    p.accent,
+  );
   y += bs * 1.2;
 
   // 주인공: 오른쪽에 흰 테두리 스티커 (아래 띠 위에 걸치지 않게)
   const heroSize = Math.min(W * 0.56, (by - y) * 1.25);
   const heroCx = W - pad * 0.5 - heroSize / 2;
   const heroCy = by - heroSize * 0.5 - W * 0.012;
-  if (assets.hero && heroSize > W * 0.2) sticker(ctx, assets.hero, heroCx, heroCy, heroSize, 0.08, W * 0.012);
+  if (assets.hero && heroSize > W * 0.2)
+    sticker(ctx, assets.hero, heroCx, heroCy, heroSize, 0.08, W * 0.012);
 
   // 특징: 손그림 체크 + 글 (왼쪽 단)
   const ps = Math.round(W * 0.042);
@@ -280,7 +383,8 @@ export function drawCraft(ctx: CanvasRenderingContext2D, d: DraftInput, aspect: 
   let lastW = 0;
   for (const t of lines(d.points, 2)) {
     let size = ps;
-    while (size > W * 0.028 && measure(t, `600 ${size}px ${DRAFT_FONT}`) > colW - ps * 1.5) size -= 1;
+    while (size > W * 0.028 && measure(t, `600 ${size}px ${DRAFT_FONT}`) > colW - ps * 1.5)
+      size -= 1;
     doodle.tick(ctx, pad, py, ps * 0.9, p.accent);
     ctx.font = `600 ${size}px ${DRAFT_FONT}`;
     ctx.fillStyle = p.sub;
@@ -291,7 +395,16 @@ export function drawCraft(ctx: CanvasRenderingContext2D, d: DraftInput, aspect: 
     py += ps * 1.8;
   }
   // 특징에서 주인공으로 가는 곡선 화살표
-  if (assets.hero && lastW && heroSize > W * 0.2) doodle.arrow(ctx, pad + ps * 1.5 + lastW * 0.5, py + ps * 0.2, heroCx - heroSize * 0.42, heroCy + heroSize * 0.2, p.ink, W * 0.006);
+  if (assets.hero && lastW && heroSize > W * 0.2)
+    doodle.arrow(
+      ctx,
+      pad + ps * 1.5 + lastW * 0.5,
+      py + ps * 0.2,
+      heroCx - heroSize * 0.42,
+      heroCy + heroSize * 0.2,
+      p.ink,
+      W * 0.006,
+    );
 
   // 아래 띠: 가게 이름 · 정가(가운데 줄) · 가격
   ctx.fillStyle = p.band;
@@ -302,7 +415,11 @@ export function drawCraft(ctx: CanvasRenderingContext2D, d: DraftInput, aspect: 
   let prs = Math.round(W * 0.1);
   const ws = Math.round(W * 0.042);
   const ss = Math.round(W * 0.036);
-  const need = () => measure(price, `400 ${prs}px ${HEAD_FONT}`) + (was ? measure(was, `500 ${ws}px ${DRAFT_FONT}`) + ws : 0) + measure(shop, `600 ${ss}px ${DRAFT_FONT}`) + pad;
+  const need = () =>
+    measure(price, `400 ${prs}px ${HEAD_FONT}`) +
+    (was ? measure(was, `500 ${ws}px ${DRAFT_FONT}`) + ws : 0) +
+    measure(shop, `600 ${ss}px ${DRAFT_FONT}`) +
+    pad;
   while (prs > W * 0.05 && need() > W - pad * 2) prs -= 2;
   const cy = by + bandH / 2;
   ctx.textBaseline = "middle";

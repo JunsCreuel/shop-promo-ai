@@ -3,7 +3,13 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { SiteHeader } from "@/components/layout/SiteHeader";
 import { SiteFooter } from "@/components/layout/SiteFooter";
-import { HELP_ARTICLES, articlesOf, categoryLabel, findArticle, questionLine } from "@/lib/help/faq";
+import {
+  HELP_ARTICLES,
+  articlesOf,
+  categoryLabel,
+  findArticle,
+  questionLine,
+} from "@/lib/help/faq";
 import { configuredBase, ogFor } from "@/lib/og";
 
 /**
@@ -20,7 +26,16 @@ export async function generateMetadata({ params }: PageProps<"/help/[slug]">): P
   const a = findArticle((await params).slug);
   if (!a) return { title: "자주 묻는 질문" };
   // 답변을 공유하면 질문·요약이 카드에 (그림은 APP_URL 이 있을 때만)
-  return { title: questionLine(a), description: a.lead, ...ogFor({ title: questionLine(a), description: a.lead, base: configuredBase(), path: `/help/${a.slug}` }) };
+  return {
+    title: questionLine(a),
+    description: a.lead,
+    ...ogFor({
+      title: questionLine(a),
+      description: a.lead,
+      base: configuredBase(),
+      path: `/help/${a.slug}`,
+    }),
+  };
 }
 
 export default async function HelpArticlePage({ params }: PageProps<"/help/[slug]">) {
@@ -91,7 +106,10 @@ export default async function HelpArticlePage({ params }: PageProps<"/help/[slug
                 </li>
               ))}
             </ul>
-            <Link href="/help" className="mt-4 inline-flex min-h-11 items-center text-sm text-muted hover:text-ink">
+            <Link
+              href="/help"
+              className="mt-4 inline-flex min-h-11 items-center text-sm text-muted hover:text-ink"
+            >
               질문 모두 보기
             </Link>
           </aside>

@@ -4,7 +4,10 @@ import { copySummary, planCopyLinks } from "./copyLinks";
 // P-016 구조 5-2: 예전 수정 사본을 원본에 이어 붙이는 정리의 계획 (실제로 돌리는 건 대표 확인 뒤)
 describe("planCopyLinks", () => {
   it("원본 edits 가 가리키는 같은 계정 사본에 parent·slot", () => {
-    const p = planCopyLinks([{ id: "full01", uid: "u1", edits: [null, "copy01"] }], [{ id: "copy01", uid: "u1", title: "솥골식당 · 수정" }]);
+    const p = planCopyLinks(
+      [{ id: "full01", uid: "u1", edits: [null, "copy01"] }],
+      [{ id: "copy01", uid: "u1", title: "솥골식당 · 수정" }],
+    );
     expect(p.links).toEqual([{ copy: "copy01", parent: "full01", slot: 1 }]);
     expect(p.fullWithEdits).toBe(1);
     expect(p.unknownParent).toBe(0);
@@ -38,7 +41,12 @@ describe("planCopyLinks", () => {
 // 관리자 화면 "수정 사본 정리" (2026-11-28 대표 "웅"): 숫자만 내보낸다
 describe("copySummary", () => {
   it("이어 붙일 수 · 사본 id 는 내보내지 않음", () => {
-    const s = copySummary(planCopyLinks([{ id: "full01", uid: "u1", edits: ["copy01"] }], [{ id: "copy01", uid: "u1" }]));
+    const s = copySummary(
+      planCopyLinks(
+        [{ id: "full01", uid: "u1", edits: ["copy01"] }],
+        [{ id: "copy01", uid: "u1" }],
+      ),
+    );
     expect(s.toLink).toBe(1);
     expect(JSON.stringify(s)).not.toContain("copy01");
   });

@@ -21,9 +21,13 @@ describe("입력 칸 예시글", () => {
   });
 
   it("알릴 것을 바꾸면 알릴 내용 예시가 바뀌고, 업종을 바꾸면 가게 이름·내용이 바뀐다", () => {
-    const all = INDUSTRIES.flatMap((ind) => PURPOSES.map((pur) => exampleFor(ind.id, pur.id).content));
+    const all = INDUSTRIES.flatMap((ind) =>
+      PURPOSES.map((pur) => exampleFor(ind.id, pur.id).content),
+    );
     expect(new Set(all).size).toBe(all.length);
-    expect(new Set(INDUSTRIES.map((ind) => exampleFor(ind.id, "event").name)).size).toBe(INDUSTRIES.length);
+    expect(new Set(INDUSTRIES.map((ind) => exampleFor(ind.id, "event").name)).size).toBe(
+      INDUSTRIES.length,
+    );
   });
 
   it("업종을 아직 안 골랐으면 피부·에스테틱 예시를 보여 준다", () => {

@@ -1,5 +1,11 @@
 import { describe, expect, it } from "vitest";
-import { BASE_LANDING_SLOTS, buildLandingSlots, getLandingTemplate, isEventRunning, toCopySlotConfig } from "./slots";
+import {
+  BASE_LANDING_SLOTS,
+  buildLandingSlots,
+  getLandingTemplate,
+  isEventRunning,
+  toCopySlotConfig,
+} from "./slots";
 
 const byId = (id: string) => BASE_LANDING_SLOTS.find((s) => s.slotId === id);
 
@@ -31,8 +37,20 @@ describe("랜딩 글 칸 (engine-prompts.md 표 그대로)", () => {
           { id: "m1", name: "수분 관리", order: 1 },
         ],
         events: [
-          { id: "e1", title: "가을 이벤트", active: true, startDate: "2026-10-01", endDate: "2026-10-31" },
-          { id: "e2", title: "끝난 이벤트", active: true, startDate: "2026-01-01", endDate: "2026-01-31" },
+          {
+            id: "e1",
+            title: "가을 이벤트",
+            active: true,
+            startDate: "2026-10-01",
+            endDate: "2026-10-31",
+          },
+          {
+            id: "e2",
+            title: "끝난 이벤트",
+            active: true,
+            startDate: "2026-01-01",
+            endDate: "2026-01-31",
+          },
         ],
       },
       "2026-10-16",
@@ -44,7 +62,10 @@ describe("랜딩 글 칸 (engine-prompts.md 표 그대로)", () => {
     expect(ids).not.toContain("event.e2.intro");
     const eventSlot = slots.find((s) => s.slotId === "event.e1.intro");
     expect(eventSlot).toMatchObject({ maxChars: 40, count: 2, offerAllowed: true });
-    expect(slots.find((s) => s.slotId === "menu.m1.intro")).toMatchObject({ maxChars: 80, count: 1 });
+    expect(slots.find((s) => s.slotId === "menu.m1.intro")).toMatchObject({
+      maxChars: 80,
+      count: 1,
+    });
   });
 
   it("AI 요청용 칸 설정에는 block 이 없다", () => {
@@ -52,8 +73,14 @@ describe("랜딩 글 칸 (engine-prompts.md 표 그대로)", () => {
   });
 
   it("이벤트 진행 여부", () => {
-    expect(isEventRunning({ active: false, startDate: null, endDate: null }, "2026-10-16")).toBe(false);
-    expect(isEventRunning({ active: true, startDate: null, endDate: null }, "2026-10-16")).toBe(true);
-    expect(isEventRunning({ active: true, startDate: "2026-10-17", endDate: null }, "2026-10-16")).toBe(false);
+    expect(isEventRunning({ active: false, startDate: null, endDate: null }, "2026-10-16")).toBe(
+      false,
+    );
+    expect(isEventRunning({ active: true, startDate: null, endDate: null }, "2026-10-16")).toBe(
+      true,
+    );
+    expect(
+      isEventRunning({ active: true, startDate: "2026-10-17", endDate: null }, "2026-10-16"),
+    ).toBe(false);
   });
 });

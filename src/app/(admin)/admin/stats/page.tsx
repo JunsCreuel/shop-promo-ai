@@ -2,7 +2,13 @@ import type { Metadata } from "next";
 import { requireManager } from "@/lib/auth/guards";
 import { db } from "@/lib/firebase/admin";
 import { loadUsage, type DayUsage } from "@/lib/admin/usage";
-import { ACTION_COST_WON, DELIVERED_WON, PLAN_CARDS, RENDER_TRIES, storedPlanIds } from "@/lib/credits/plans";
+import {
+  ACTION_COST_WON,
+  DELIVERED_WON,
+  PLAN_CARDS,
+  RENDER_TRIES,
+  storedPlanIds,
+} from "@/lib/credits/plans";
 import { summarizeCost } from "@/lib/admin/costStats";
 import { USD_KRW } from "@/lib/auto/costMeter";
 import { LOOK_INFO } from "@/components/auto-banner/fullEngine";
@@ -11,10 +17,22 @@ import { PageHeader } from "@/components/ui/PageHeader";
 import { PublicCountForm } from "@/components/admin/PublicCountForm";
 import { getGenerated } from "@/lib/stats/generated";
 import { countOnboarding } from "@/lib/onboarding/store";
-import { SOURCES, SOURCE_IDS, VOLUMES, VOLUME_IDS, WHOS, WHO_IDS } from "@/components/onboarding/questions";
+import {
+  SOURCES,
+  SOURCE_IDS,
+  VOLUMES,
+  VOLUME_IDS,
+  WHOS,
+  WHO_IDS,
+} from "@/components/onboarding/questions";
 import { summarizeFunnel, type FunnelRow } from "@/lib/admin/funnelSteps";
 import { trialGateToday } from "@/lib/credits/credits";
-import { TRIAL_PER_DAY, TRIAL_PER_IP_PER_DAY, emptyGate, summarizeGate } from "@/lib/credits/trialGate";
+import {
+  TRIAL_PER_DAY,
+  TRIAL_PER_IP_PER_DAY,
+  emptyGate,
+  summarizeGate,
+} from "@/lib/credits/trialGate";
 
 export const metadata: Metadata = { title: "통계" };
 export const dynamic = "force-dynamic";
@@ -65,7 +83,8 @@ const FLAW_LABEL: [string, string][] = [
 
 const won = (n: number) => `${Math.round(n).toLocaleString("ko-KR")}원`;
 const num = (n: number) => n.toLocaleString("ko-KR");
-const sumOf = (days: DayUsage[], key: "actions" | "refunds" | "staff", action: string) => days.reduce((n, d) => n + (d[key][action] ?? 0), 0);
+const sumOf = (days: DayUsage[], key: "actions" | "refunds" | "staff", action: string) =>
+  days.reduce((n, d) => n + (d[key][action] ?? 0), 0);
 const total = (r: Record<string, number>) => Object.values(r).reduce((a, b) => a + b, 0);
 /** 최근 30일 한 번에 걸린 평균 시간 (초). 잰 기록이 없으면 — */
 const avgSec = (days: DayUsage[], action: string) => {
@@ -88,7 +107,21 @@ async function loadStats() {
   const users = db.collection("users");
   const credits = db.collection("credits");
   const designs = db.collection("designs");
-  const [usage, usersAll, users7, users30, planCounts, designAll, designCards, designBlog, designEditor, sources, volumes, whos, gate] = await Promise.all([
+  const [
+    usage,
+    usersAll,
+    users7,
+    users30,
+    planCounts,
+    designAll,
+    designCards,
+    designBlog,
+    designEditor,
+    sources,
+    volumes,
+    whos,
+    gate,
+  ] = await Promise.all([
     loadUsage(30),
     count(users),
     count(users.where("createdAt", ">=", iso(7))),
@@ -104,16 +137,52 @@ async function loadStats() {
     countOnboarding("who", WHO_IDS),
     trialGateToday().catch(() => emptyGate()),
   ]);
-  return { usage, usersAll, users7, users30, planCounts, designAll, designCards, designBlog, designEditor, sources, volumes, whos, gate: summarizeGate(gate) };
+  return {
+    usage,
+    usersAll,
+    users7,
+    users30,
+    planCounts,
+    designAll,
+    designCards,
+    designBlog,
+    designEditor,
+    sources,
+    volumes,
+    whos,
+    gate: summarizeGate(gate),
+  };
 }
 
 export default async function StatsPage() {
   await requireManager();
-  const [{ usage, usersAll, users7, users30, planCounts, designAll, designCards, designBlog, designEditor, sources, volumes, whos, gate }, generated] = await Promise.all([loadStats(), getGenerated(true)]);
+  const [
+    {
+      usage,
+      usersAll,
+      users7,
+      users30,
+      planCounts,
+      designAll,
+      designCards,
+      designBlog,
+      designEditor,
+      sources,
+      volumes,
+      whos,
+      gate,
+    },
+    generated,
+  ] = await Promise.all([loadStats(), getGenerated(true)]);
 
   const today = usage.slice(-1);
-  const sumKey = (key: "review" | "flaws", k: string) => usage.reduce((n, d) => n + (d[key][k] ?? 0), 0);
-  const review = { ready: sumKey("review", "ready"), fix: sumKey("review", "fix"), unknown: sumKey("review", "unknown") };
+  const sumKey = (key: "review" | "flaws", k: string) =>
+    usage.reduce((n, d) => n + (d[key][k] ?? 0), 0);
+  const review = {
+    ready: sumKey("review", "ready"),
+    fix: sumKey("review", "fix"),
+    unknown: sumKey("review", "unknown"),
+  };
   const flaws = Object.fromEntries(FLAW_LABEL.map(([id]) => [id, sumKey("flaws", id)]));
   // 조잡한 AI 디자인 신호 (자동 검사 1단계, 2026-12-08~)
   const tellSum = (k: string) => usage.reduce((n, d) => n + (d.tells[k] ?? 0), 0);
@@ -122,25 +191,38 @@ export default async function StatsPage() {
   const tellPct = (a: number, b: number) => (b ? `${Math.round((a / b) * 100)}%` : "—");
   const tellLooks = Object.entries(
     usage.reduce<Record<string, { n: number; flag: number }>>((acc, d) => {
-      for (const [k, v] of Object.entries(d.tellLook)) acc[k] = { n: (acc[k]?.n ?? 0) + (v.n ?? 0), flag: (acc[k]?.flag ?? 0) + (v.flag ?? 0) };
+      for (const [k, v] of Object.entries(d.tellLook))
+        acc[k] = { n: (acc[k]?.n ?? 0) + (v.n ?? 0), flag: (acc[k]?.flag ?? 0) + (v.flag ?? 0) };
       return acc;
     }, {}),
   )
-    .sort((a, b) => b[1].flag / Math.max(1, b[1].n) - a[1].flag / Math.max(1, a[1].n) || b[1].n - a[1].n)
+    .sort(
+      (a, b) =>
+        b[1].flag / Math.max(1, b[1].n) - a[1].flag / Math.max(1, a[1].n) || b[1].n - a[1].n,
+    )
     .slice(0, 12);
   const week = usage.slice(-7);
   const actions = Object.keys(ACTION_LABEL);
-  const daily = usage.map((d) => ({ day: d.day.slice(5).replace("-", "."), n: total(d.actions), active: d.active }));
+  const daily = usage.map((d) => ({
+    day: d.day.slice(5).replace("-", "."),
+    n: total(d.actions),
+    active: d.active,
+  }));
   const maxDaily = Math.max(1, ...daily.map((d) => d.n));
-  const industries = Object.entries(usage.reduce<Record<string, number>>((acc, d) => {
-    for (const [k, v] of Object.entries(d.industries)) acc[k] = (acc[k] ?? 0) + v;
-    return acc;
-  }, {}))
+  const industries = Object.entries(
+    usage.reduce<Record<string, number>>((acc, d) => {
+      for (const [k, v] of Object.entries(d.industries)) acc[k] = (acc[k] ?? 0) + v;
+      return acc;
+    }, {}),
+  )
     .sort((a, b) => b[1] - a[1])
     .slice(0, 10);
   const maxInd = Math.max(1, ...industries.map(([, n]) => n));
   const credits30 = usage.reduce((n, d) => n + d.credits, 0);
-  const cost30 = actions.reduce((n, a) => n + (sumOf(usage, "actions", a) - sumOf(usage, "refunds", a)) * (COST_WON[a] ?? 0), 0);
+  const cost30 = actions.reduce(
+    (n, a) => n + (sumOf(usage, "actions", a) - sumOf(usage, "refunds", a)) * (COST_WON[a] ?? 0),
+    0,
+  );
   const active7 = week.reduce((n, d) => n + d.active, 0);
   const funnel7 = summarizeFunnel(week.map((d) => d.funnel));
   const funnel30 = summarizeFunnel(usage.map((d) => d.funnel));
@@ -152,24 +234,63 @@ export default async function StatsPage() {
   const real7 = summarizeCost(week, USD_KRW);
   const pct = (r: number | null) => (r === null ? "—" : `${Math.round(r * 100)}%`);
   const wonOr = (n: number | null) => (n === null ? "—" : won(n));
-  const lookName = (id: string) => (LOOK_INFO as Record<string, { name: string } | undefined>)[id]?.name ?? id;
+  const lookName = (id: string) =>
+    (LOOK_INFO as Record<string, { name: string } | undefined>)[id]?.name ?? id;
   const realRows: [string, string, string, string][] = [
-    ["주문 분석 1번", wonOr(real7.analyze.avgWon), wonOr(real30.analyze.avgWon), won(ACTION_COST_WON.analyze)],
-    ["한 칸에 그린 장수 (다시 그리기 포함)", real7.full.rendersPerCell === null ? "—" : `${real7.full.rendersPerCell.toFixed(2)}장`, real30.full.rendersPerCell === null ? "—" : `${real30.full.rendersPerCell.toFixed(2)}장`, `${RENDER_TRIES}장`],
+    [
+      "주문 분석 1번",
+      wonOr(real7.analyze.avgWon),
+      wonOr(real30.analyze.avgWon),
+      won(ACTION_COST_WON.analyze),
+    ],
+    [
+      "한 칸에 그린 장수 (다시 그리기 포함)",
+      real7.full.rendersPerCell === null ? "—" : `${real7.full.rendersPerCell.toFixed(2)}장`,
+      real30.full.rendersPerCell === null ? "—" : `${real30.full.rendersPerCell.toFixed(2)}장`,
+      `${RENDER_TRIES}장`,
+    ],
     ["글자 검사 통과율", pct(real7.full.passRate), pct(real30.full.passRate), "—"],
-    ["손님에게 간 그림 한 장", wonOr(real7.full.wonPerDelivered), wonOr(real30.full.wonPerDelivered), won(DELIVERED_WON)],
-    ["포스터·인스타 한 건 (분석 + 4장)", wonOr(real7.orderOf4Won), wonOr(real30.orderOf4Won), won(ACTION_COST_WON.full)],
+    [
+      "손님에게 간 그림 한 장",
+      wonOr(real7.full.wonPerDelivered),
+      wonOr(real30.full.wonPerDelivered),
+      won(DELIVERED_WON),
+    ],
+    [
+      "포스터·인스타 한 건 (분석 + 4장)",
+      wonOr(real7.orderOf4Won),
+      wonOr(real30.orderOf4Won),
+      won(ACTION_COST_WON.full),
+    ],
     // 인쇄용 고화질 (P-008, 요금제팀 13-2: 처음 포함 3번 무료의 마진을 실측으로)
-    ["인쇄용 고화질 한 번 (키우기)", wonOr(real7.upscale.wonPerUse), wonOr(real30.upscale.wonPerUse), "—"],
+    [
+      "인쇄용 고화질 한 번 (키우기)",
+      wonOr(real7.upscale.wonPerUse),
+      wonOr(real30.upscale.wonPerUse),
+      "—",
+    ],
     // 문답 읽기 (P-023 2단계, 자유 글을 칸에 나눠 넣기 · haiku): 1원 아래라 소수 한 자리
-    ["문답 읽기 한 번", real7.understand.wonPerUse === null ? "—" : `${real7.understand.wonPerUse}원`, real30.understand.wonPerUse === null ? "—" : `${real30.understand.wonPerUse}원`, "약 0.6원"],
+    [
+      "문답 읽기 한 번",
+      real7.understand.wonPerUse === null ? "—" : `${real7.understand.wonPerUse}원`,
+      real30.understand.wonPerUse === null ? "—" : `${real30.understand.wonPerUse}원`,
+      "약 0.6원",
+    ],
     ["인쇄용 고화질 받은 횟수", `${num(real7.upscale.n)}번`, `${num(real30.upscale.n)}번`, "—"],
     ["실제 원가 합", won(real7.totalWon), won(real30.totalWon), "—"],
   ];
 
   const tiles = [
-    { label: "전체 가입자", value: num(usersAll), sub: `7일 +${num(users7)} · 30일 +${num(users30)}` },
-    { label: "오늘 사용", value: num(total(today[0]?.actions ?? {})), sub: `손님 ${num(today[0]?.active ?? 0)}명` },
+    {
+      label: "전체 가입자",
+      value: num(usersAll),
+      sub: `7일 +${num(users7)} · 30일 +${num(users30)}`,
+    },
+    {
+      label: "오늘 사용",
+      value: num(total(today[0]?.actions ?? {})),
+      sub: `손님 ${num(today[0]?.active ?? 0)}명`,
+    },
     { label: "30일 쓴 크레딧", value: num(credits30), sub: "관리자 제외" },
     { label: "30일 예상 AI 원가", value: won(cost30), sub: `7일 이용 손님 ${num(active7)}명·일` },
   ];
@@ -191,7 +312,10 @@ export default async function StatsPage() {
 
       <section>
         <h2 className="text-lg font-bold">가입부터 다운로드까지</h2>
-        <p className="mt-1 text-sm text-muted">2026-11-17 부터 쌓임 · 관리자 계정 제외 · 로그인 전 단계는 횟수, 로그인 뒤 단계는 사람 수 (기간 안 중복 없이)</p>
+        <p className="mt-1 text-sm text-muted">
+          2026-11-17 부터 쌓임 · 관리자 계정 제외 · 로그인 전 단계는 횟수, 로그인 뒤 단계는 사람 수
+          (기간 안 중복 없이)
+        </p>
         <div className="mt-3 overflow-x-auto rounded-card border border-line">
           <table className="w-full min-w-[560px] text-left text-sm">
             <thead className="bg-subtle text-muted">
@@ -220,7 +344,11 @@ export default async function StatsPage() {
           </table>
         </div>
         <p className="mt-3 text-sm text-body tabular-nums">
-          {funnel30.side.map((r, i) => `${r.label} 7일 ${num(funnel7.side[i].value)}회 · 30일 ${num(r.value)}회`).join(" / ")}
+          {funnel30.side
+            .map(
+              (r, i) => `${r.label} 7일 ${num(funnel7.side[i].value)}회 · 30일 ${num(r.value)}회`,
+            )
+            .join(" / ")}
           {` / 다시 온 사람(이틀 이상) 7일 ${num(funnel7.returning)}명 · 30일 ${num(funnel30.returning)}명 (30일 이용 ${num(funnel30.activeUsers)}명 중)`}
         </p>
         {/* 무료 체험 반복 막기 (2026-11-19 보안 점검 ①+②): 같은 연결 하루 3계정 · 하루 전체 100건 */}
@@ -254,9 +382,15 @@ export default async function StatsPage() {
                     <td className="px-4 py-2.5 text-right">{num(sumOf(today, "actions", a))}</td>
                     <td className="px-4 py-2.5 text-right">{num(sumOf(week, "actions", a))}</td>
                     <td className="px-4 py-2.5 text-right font-bold">{num(n30)}</td>
-                    <td className={`px-4 py-2.5 text-right ${n30 && fail / n30 > 0.1 ? "font-bold text-danger" : "text-muted"}`}>{n30 ? `${Math.round((fail / n30) * 100)}%` : "—"}</td>
+                    <td
+                      className={`px-4 py-2.5 text-right ${n30 && fail / n30 > 0.1 ? "font-bold text-danger" : "text-muted"}`}
+                    >
+                      {n30 ? `${Math.round((fail / n30) * 100)}%` : "—"}
+                    </td>
                     <td className="px-4 py-2.5 text-right text-muted">{avgSec(usage, a)}</td>
-                    <td className="px-4 py-2.5 text-right text-muted">{num(sumOf(usage, "staff", a))}</td>
+                    <td className="px-4 py-2.5 text-right text-muted">
+                      {num(sumOf(usage, "staff", a))}
+                    </td>
                   </tr>
                 );
               })}
@@ -315,8 +449,16 @@ export default async function StatsPage() {
                   <tr key={l.look}>
                     <th className="px-4 py-2.5 font-medium text-body">{lookName(l.look)}</th>
                     <td className="px-4 py-2.5 text-right">{num(l.n)}</td>
-                    <td className={`px-4 py-2.5 text-right ${l.passRate !== null && l.passRate < 0.8 ? "font-bold text-danger" : ""}`}>{pct(l.passRate)}</td>
-                    <td className={`px-4 py-2.5 text-right ${l.rendersPerCell !== null && l.rendersPerCell > RENDER_TRIES ? "font-bold text-danger" : ""}`}>{l.rendersPerCell === null ? "—" : `${l.rendersPerCell.toFixed(2)}장`}</td>
+                    <td
+                      className={`px-4 py-2.5 text-right ${l.passRate !== null && l.passRate < 0.8 ? "font-bold text-danger" : ""}`}
+                    >
+                      {pct(l.passRate)}
+                    </td>
+                    <td
+                      className={`px-4 py-2.5 text-right ${l.rendersPerCell !== null && l.rendersPerCell > RENDER_TRIES ? "font-bold text-danger" : ""}`}
+                    >
+                      {l.rendersPerCell === null ? "—" : `${l.rendersPerCell.toFixed(2)}장`}
+                    </td>
                     <td className="px-4 py-2.5 text-right">{wonOr(l.wonPerDelivered)}</td>
                   </tr>
                 ))}
@@ -329,10 +471,17 @@ export default async function StatsPage() {
       <section>
         <h2 className="text-lg font-bold">날마다 사용 (30일)</h2>
         <div className="mt-3 rounded-card border border-line p-4">
-          <div className="flex h-40 items-end gap-1" role="img" aria-label="최근 30일 날마다 사용 횟수">
+          <div
+            className="flex h-40 items-end gap-1"
+            role="img"
+            aria-label="최근 30일 날마다 사용 횟수"
+          >
             {daily.map((d) => (
               <div key={d.day} className="group relative flex h-full flex-1 flex-col justify-end">
-                <div className="rounded-t bg-brand-500" style={{ height: `${(d.n / maxDaily) * 100}%`, minHeight: d.n ? 2 : 0 }} />
+                <div
+                  className="rounded-t bg-brand-500"
+                  style={{ height: `${(d.n / maxDaily) * 100}%`, minHeight: d.n ? 2 : 0 }}
+                />
                 <span className="pointer-events-none absolute -top-6 left-1/2 hidden -translate-x-1/2 whitespace-nowrap rounded bg-ink px-1.5 py-0.5 text-xs text-white group-hover:block">
                   {d.day} · {d.n}번 · {d.active}명
                 </span>
@@ -386,7 +535,10 @@ export default async function StatsPage() {
                     <span className="tabular-nums text-muted">{num(n)}</span>
                   </div>
                   <div className="mt-1 h-1.5 rounded-full bg-subtle">
-                    <div className="h-1.5 rounded-full bg-brand-500" style={{ width: `${(n / maxInd) * 100}%` }} />
+                    <div
+                      className="h-1.5 rounded-full bg-brand-500"
+                      style={{ width: `${(n / maxInd) * 100}%` }}
+                    />
                   </div>
                 </li>
               ))}
@@ -457,7 +609,11 @@ export default async function StatsPage() {
             ))}
             <li className="flex justify-between px-4 py-2.5">
               <span className="text-body">그대로 써도 되는 비율</span>
-              <span className="font-bold tabular-nums">{review.ready + review.fix ? `${Math.round((review.ready / (review.ready + review.fix)) * 100)}%` : "—"}</span>
+              <span className="font-bold tabular-nums">
+                {review.ready + review.fix
+                  ? `${Math.round((review.ready / (review.ready + review.fix)) * 100)}%`
+                  : "—"}
+              </span>
             </li>
           </ul>
           <ul className="divide-y divide-line-soft rounded-card border border-line text-sm">
@@ -474,9 +630,21 @@ export default async function StatsPage() {
       {/* 가입 후 질문 답 (건너뛴 사람은 빠짐) */}
       <div className="grid gap-8 lg:grid-cols-3">
         {[
-          { title: "알게 된 곳 (가입 설문)", items: SOURCES as readonly { id: string; label: string }[], counts: sources },
-          { title: "한 달에 필요한 양 (가입 설문)", items: VOLUMES as readonly { id: string; label: string }[], counts: volumes },
-          { title: "어떤 분 (가입 설문, 2026-11-18 부터)", items: WHOS as readonly { id: string; label: string }[], counts: whos },
+          {
+            title: "알게 된 곳 (가입 설문)",
+            items: SOURCES as readonly { id: string; label: string }[],
+            counts: sources,
+          },
+          {
+            title: "한 달에 필요한 양 (가입 설문)",
+            items: VOLUMES as readonly { id: string; label: string }[],
+            counts: volumes,
+          },
+          {
+            title: "어떤 분 (가입 설문, 2026-11-18 부터)",
+            items: WHOS as readonly { id: string; label: string }[],
+            counts: whos,
+          },
         ].map((g) => (
           <section key={g.title}>
             <h2 className="text-lg font-bold">{g.title}</h2>

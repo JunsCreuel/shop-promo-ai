@@ -35,7 +35,9 @@ function parseArgs(argv: string[]) {
 async function main() {
   const { email, envFile, confirmed } = parseArgs(process.argv.slice(2));
   if (!email || !email.includes("@")) {
-    console.error("[grant-manager] 매니저로 지정할 이메일을 넣어 주세요. 예: npm run grant-manager -- manager2@example.com");
+    console.error(
+      "[grant-manager] 매니저로 지정할 이메일을 넣어 주세요. 예: npm run grant-manager -- manager2@example.com",
+    );
     process.exit(1);
   }
 
@@ -55,7 +57,9 @@ async function main() {
   const target = isUsingEmulators() ? "에뮬레이터" : "실제 서비스";
   console.log(`[grant-manager] 대상: ${target} (프로젝트 ${getProjectId()}), 이메일: ${email}`);
   if (!isUsingEmulators() && !confirmed) {
-    console.error("[grant-manager] 실제 서비스의 권한을 바꿔요. 확인했으면 명령 끝에 --yes 를 붙여 다시 실행하세요.");
+    console.error(
+      "[grant-manager] 실제 서비스의 권한을 바꿔요. 확인했으면 명령 끝에 --yes 를 붙여 다시 실행하세요.",
+    );
     process.exit(1);
   }
 
@@ -63,13 +67,17 @@ async function main() {
   try {
     authUser = await auth.getUserByEmail(email);
   } catch {
-    console.error("[grant-manager] 이 이메일로 가입한 계정이 없어요. 먼저 /signup 에서 가입해 주세요.");
+    console.error(
+      "[grant-manager] 이 이메일로 가입한 계정이 없어요. 먼저 /signup 에서 가입해 주세요.",
+    );
     process.exit(1);
   }
 
   const shop = await getShopByOwnerUid(authUser.uid);
   if (shop) {
-    console.error(`[grant-manager] 이 계정은 가게("${shop.name || shop.id}")를 가진 원장님 계정이라 바꾸지 않았어요.`);
+    console.error(
+      `[grant-manager] 이 계정은 가게("${shop.name || shop.id}")를 가진 원장님 계정이라 바꾸지 않았어요.`,
+    );
     process.exit(1);
   }
 

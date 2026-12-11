@@ -12,7 +12,10 @@ export default async function ReferencesPage() {
   return (
     <div className="space-y-6">
       <PageHeader title="배너 레퍼런스" />
-      <RefsManager groups={REF_GROUPS.map((g) => ({ ...g }))} shapes={REF_SHAPES.map((s) => ({ ...s }))} />
+      <RefsManager
+        groups={REF_GROUPS.map((g) => ({ ...g }))}
+        shapes={REF_SHAPES.map((s) => ({ ...s }))}
+      />
     </div>
   );
 }

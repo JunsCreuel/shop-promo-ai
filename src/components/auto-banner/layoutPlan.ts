@@ -7,17 +7,58 @@ import type { StyleId } from "./presets";
  */
 
 export const DIRECTIONS = ["photo_hero", "big_type", "info_rich", "quiet_luxe"] as const;
-export const PHOTO_PLACES = ["full_bg", "top", "bottom", "left", "right", "cutout", "inset_round", "inset_arch", "none"] as const;
+export const PHOTO_PLACES = [
+  "full_bg",
+  "top",
+  "bottom",
+  "left",
+  "right",
+  "cutout",
+  "inset_round",
+  "inset_arch",
+  "none",
+] as const;
 export const TITLE_FONTS = ["heavy", "serif", "bubble", "display", "gothic"] as const;
-export const TITLE_STYLES = ["plain", "accent_line2", "gradient_line2", "box_line2", "outline"] as const;
-export const BLOCKS = ["label", "sub", "checklist", "chips", "prices", "price_tiles", "offer_badge", "offer_band", "period", "contact_line", "contact_band", "rule"] as const;
+export const TITLE_STYLES = [
+  "plain",
+  "accent_line2",
+  "gradient_line2",
+  "box_line2",
+  "outline",
+] as const;
+export const BLOCKS = [
+  "label",
+  "sub",
+  "checklist",
+  "chips",
+  "prices",
+  "price_tiles",
+  "offer_badge",
+  "offer_band",
+  "period",
+  "contact_line",
+  "contact_band",
+  "rule",
+] as const;
 export const DECORS = ["none", "rays", "frame", "dots", "corner_marks"] as const;
 /**
  * 3D 배너 연출 (2026-11-12 사용자가 준 "3D 배너 생성" 프롬프트를 참고): 주인공 소품·구도를 AI 가 고른다.
  * 좌표를 AI 가 직접 적게 하지 않고 정해 둔 것 중에서 고르게 한다 — 자리는 코드(scene3d/spec sceneZones)가 정해 글자와 소품이 겹치지 않는다.
  * hero = 우리가 가진 3D 소품 이름 (없는 소품을 지어내지 못하게 목록에서만).
  */
-export const SCENE_HEROES = ["jar", "polish", "comb", "bowl", "cup", "pencil", "gift", "dumbbell", "cross", "heart", "star"] as const;
+export const SCENE_HEROES = [
+  "jar",
+  "polish",
+  "comb",
+  "bowl",
+  "cup",
+  "pencil",
+  "gift",
+  "dumbbell",
+  "cross",
+  "heart",
+  "star",
+] as const;
 export const SCENE_COMPOSES = ["badge", "float", "stage"] as const;
 
 export type LayoutPlan = {
@@ -44,18 +85,25 @@ export type LayoutPlan = {
 };
 
 const HEX = /^#[0-9a-fA-F]{6}$/;
-const oneOf = <T extends string>(v: unknown, list: readonly T[], d: T): T => (list.includes(v as T) ? (v as T) : d);
+const oneOf = <T extends string>(v: unknown, list: readonly T[], d: T): T =>
+  list.includes(v as T) ? (v as T) : d;
 const hex = (v: unknown, d: string) => (typeof v === "string" && HEX.test(v) ? v : d);
 
 /** AI 답을 너그럽게 받아 빈 칸·틀린 값은 기본값으로 (설계도 하나가 틀려도 나머지는 쓴다) */
-export function normalizePlan(raw: unknown, styles: readonly StyleId[], trendStyles: readonly StyleId[]): LayoutPlan | null {
+export function normalizePlan(
+  raw: unknown,
+  styles: readonly StyleId[],
+  trendStyles: readonly StyleId[],
+): LayoutPlan | null {
   if (!raw || typeof raw !== "object") return null;
   const r = raw as Record<string, unknown>;
   const photo = oneOf(r.photo, PHOTO_PLACES, "top");
   let photoStyle = oneOf(r.photoStyle as StyleId, styles, "directors_cut");
   // 누끼 자리면 누끼를 만드는 스타일(트렌디)로
   if (photo === "cutout" && !trendStyles.includes(photoStyle)) photoStyle = "trend_event";
-  const blocks = (Array.isArray(r.blocks) ? r.blocks : []).filter((b): b is LayoutPlan["blocks"][number] => BLOCKS.includes(b as never));
+  const blocks = (Array.isArray(r.blocks) ? r.blocks : []).filter(
+    (b): b is LayoutPlan["blocks"][number] => BLOCKS.includes(b as never),
+  );
   const bg = hex(r.bg, "#f6f2ec");
   return {
     direction: oneOf(r.direction, DIRECTIONS, "photo_hero"),
@@ -74,7 +122,9 @@ export function normalizePlan(raw: unknown, styles: readonly StyleId[], trendSty
     blocks: [...new Set(blocks)].slice(0, 9),
     decor: oneOf(r.decor, DECORS, "none"),
     hero: SCENE_HEROES.includes(r.hero as never) ? (r.hero as LayoutPlan["hero"]) : undefined,
-    compose: SCENE_COMPOSES.includes(r.compose as never) ? (r.compose as LayoutPlan["compose"]) : undefined,
+    compose: SCENE_COMPOSES.includes(r.compose as never)
+      ? (r.compose as LayoutPlan["compose"])
+      : undefined,
   };
 }
 
@@ -85,10 +135,31 @@ export function planJsonSchema(styleIds: readonly string[]) {
   return {
     type: "object",
     additionalProperties: false,
-    required: ["direction", "photoStyle", "photo", "photoShare", "bg", "bg2", "ink", "accent", "onAccent", "titleFont", "titleSize", "titleAlign", "titleStyle", "blocks", "decor", "hero", "compose"],
+    required: [
+      "direction",
+      "photoStyle",
+      "photo",
+      "photoShare",
+      "bg",
+      "bg2",
+      "ink",
+      "accent",
+      "onAccent",
+      "titleFont",
+      "titleSize",
+      "titleAlign",
+      "titleStyle",
+      "blocks",
+      "decor",
+      "hero",
+      "compose",
+    ],
     properties: {
       direction: e(DIRECTIONS),
-      photoStyle: { ...e(styleIds), description: "사진 연출 스타일. photo 가 cutout 이면 trend_ 스타일" },
+      photoStyle: {
+        ...e(styleIds),
+        description: "사진 연출 스타일. photo 가 cutout 이면 trend_ 스타일",
+      },
       photo: { ...e(PHOTO_PLACES), description: "사진 자리" },
       photoShare: { type: "integer", description: "사진이 차지하는 비율 20~65 (%)" },
       bg: color,
@@ -100,9 +171,16 @@ export function planJsonSchema(styleIds: readonly string[]) {
       titleSize: e(["xl", "l", "m"]),
       titleAlign: e(["left", "center"]),
       titleStyle: e(TITLE_STYLES),
-      blocks: { type: "array", items: e(BLOCKS), description: "제목 아래 정보 칸을 보여 줄 순서대로 (제목은 따로 그림)" },
+      blocks: {
+        type: "array",
+        items: e(BLOCKS),
+        description: "제목 아래 정보 칸을 보여 줄 순서대로 (제목은 따로 그림)",
+      },
       decor: e(DECORS),
-      hero: { ...e(SCENE_HEROES), description: "3D 주인공 소품 (가게가 실제로 파는 것에 가장 가까운 것)" },
+      hero: {
+        ...e(SCENE_HEROES),
+        description: "3D 주인공 소품 (가게가 실제로 파는 것에 가장 가까운 것)",
+      },
       compose: { ...e(SCENE_COMPOSES), description: "3D 구도" },
     },
   } as const;

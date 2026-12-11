@@ -1,7 +1,14 @@
 import { describe, expect, it } from "vitest";
 import { fitDraft, productRule } from "./productRules";
 
-const draft = { shop: "온기 베이커리", label: "신메뉴", headline: "밤 크림\n크루아상", points: "하루 30개 한정\n11월 한 달\n버터 듬뿍", price: "4,500원", was: "" };
+const draft = {
+  shop: "온기 베이커리",
+  label: "신메뉴",
+  headline: "밤 크림\n크루아상",
+  points: "하루 30개 한정\n11월 한 달\n버터 듬뿍",
+  price: "4,500원",
+  was: "",
+};
 
 describe("홍보물 종류마다 글 양", () => {
   it("포스터는 그대로", () => {

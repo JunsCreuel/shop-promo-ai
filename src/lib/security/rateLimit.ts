@@ -31,7 +31,11 @@ export interface RateLimitResult {
   retryAfterSec: number;
 }
 
-export async function rateLimit(key: string, limit: number, windowSec: number): Promise<RateLimitResult> {
+export async function rateLimit(
+  key: string,
+  limit: number,
+  windowSec: number,
+): Promise<RateLimitResult> {
   const ref = db.collection(RATE_LIMIT_COLLECTION).doc(sha256Hex(key));
   const now = Date.now();
   const windowMs = windowSec * 1000;

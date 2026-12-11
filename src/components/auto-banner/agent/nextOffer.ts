@@ -7,7 +7,14 @@ import type { ResultKind, ResultPlan } from "./resultPlan";
  */
 const PRINT_SIZE_IDS: readonly string[] = ["a2"];
 
-const offer = (kind: ResultKind, reply: string, size = ""): ResultPlan => ({ kind, reply, changes: [], add: [], instruction: "", size });
+const offer = (kind: ResultKind, reply: string, size = ""): ResultPlan => ({
+  kind,
+  reply,
+  changes: [],
+  add: [],
+  instruction: "",
+  size,
+});
 
 export function nextOffer(q: {
   sizeId: string;
@@ -23,7 +30,12 @@ export function nextOffer(q: {
   const size = feed ? "9:16" : "4:5";
   const all: (ResultPlan | false)[] = [
     PRINT_SIZE_IDS.includes(q.sizeId) && offer("print", "인쇄용 고화질 제작을 원하시나요?"),
-    q.sizes.includes(size) && offer("size", feed ? "스토리 크기 제작을 원하시나요?" : "인스타 크기 제작을 원하시나요?", size),
+    q.sizes.includes(size) &&
+      offer(
+        "size",
+        feed ? "스토리 크기 제작을 원하시나요?" : "인스타 크기 제작을 원하시나요?",
+        size,
+      ),
     q.canMore && offer("more", "다른 시안 제작을 원하시나요?"),
   ];
   return all.find((p): p is ResultPlan => p !== false && !q.off.includes(p.kind)) ?? null;

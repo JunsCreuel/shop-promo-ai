@@ -22,7 +22,13 @@ export const WEB_PLACES = [
   { id: "web", name: "웹배너 16:9", draw: "16:9" },
   { id: "mallmobile", name: "쇼핑몰 모바일 메인", draw: "16:9", out: { ratio: 1.5 } },
   // 배달앱 = 진한 단색 + 아래로 잘린 음식 사진이 기본 (2026-12-01 대표 레퍼런스 10, 팀장 "배달앱 가게 배너는 ② 원리를 기본으로")
-  { id: "delivery", name: "배달앱 가게 배너", draw: "21:9", out: { width: 1280, height: 560 }, looks: ["wbdeliver"] },
+  {
+    id: "delivery",
+    name: "배달앱 가게 배너",
+    draw: "21:9",
+    out: { width: 1280, height: 560 },
+    looks: ["wbdeliver"],
+  },
   { id: "kakao", name: "카카오 광고 배너", draw: "21:9", out: { width: 960, height: 300 } },
   { id: "mallpc", name: "쇼핑몰 PC 메인", draw: "21:9", out: { ratio: 4 } },
 ] as const satisfies readonly WebPlace[];
@@ -51,13 +57,27 @@ export function placeRoom(p: WebPlace | undefined): "x" | "y" | null {
 // 기획전 띠는 사진이 아래 가장자리까지 닿는 짜임이라 같이 뺌 (2026-12-01)
 // 문양 · 사진 가득 · 어두운 질감 바탕도 줄마다 이어 칠하면 줄무늬가 생겨 뺌 (2026-12-01 레퍼런스 12 · 13 틀)
 // 할인 크게는 사선 색면이 가장자리까지 닿는 짜임이라 늘리면 색면이 가로 줄로 번짐 — 같이 뺌 (2026-12-01 기본 순서를 새 틀로 바꿀 때)
-const SEAM_LOOKS: ReadonlySet<string> = new Set(["wbsplit", "bleed", "wbweek", "wbmotif", "wbphoto", "wbcircle", "wbsale"]);
+const SEAM_LOOKS: ReadonlySet<string> = new Set([
+  "wbsplit",
+  "bleed",
+  "wbweek",
+  "wbmotif",
+  "wbphoto",
+  "wbcircle",
+  "wbsale",
+]);
 /** 그 크기에서 고를 수 있는 디자인인가 */
 export function placeAllows(p: WebPlace | undefined, look: FullLook): boolean {
   return !placeRoom(p) || !SEAM_LOOKS.has(look);
 }
 /** "알아서" n칸 (그 곳의 디자인 → 이벤트 기본 틀 순서(상품 종류를 알면 그 종류에 맞게, P-030)에서 그 크기에 맞는 것만) */
-export function placeLooks(placeId: string | undefined, eventId: string | undefined, n: number, kind?: WebGoods, photo = false): FullLook[] {
+export function placeLooks(
+  placeId: string | undefined,
+  eventId: string | undefined,
+  n: number,
+  kind?: WebGoods,
+  photo = false,
+): FullLook[] {
   const p = webPlaceById(placeId);
   return [...new Set<FullLook>([...(p?.looks ?? []), ...webEventLooks(eventId, 99, kind, photo)])]
     .filter((l) => placeAllows(p, l))

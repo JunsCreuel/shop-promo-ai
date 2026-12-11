@@ -1,6 +1,14 @@
 import { describe, expect, it } from "vitest";
 import { formatDuration, formatWon } from "./won";
-import { addDays, formatKoreanDate, kstDate, kstDayRange, kstMonthRange, kstYearMonth, nextYearMonth } from "./time";
+import {
+  addDays,
+  formatKoreanDate,
+  kstDate,
+  kstDayRange,
+  kstMonthRange,
+  kstYearMonth,
+  nextYearMonth,
+} from "./time";
 
 describe("한국 시간 날짜", () => {
   it("UTC 15시는 한국 시간으로 다음 날", () => {

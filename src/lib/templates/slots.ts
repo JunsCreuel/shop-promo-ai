@@ -13,14 +13,7 @@ export type { CopySlotConfig };
 
 /** 칸이 속한 화면 블록 (템플릿이 블록 단위로 숨기거나 보여 줄 때 씀) */
 export type LandingSlotBlock =
-  | "hero"
-  | "benefits"
-  | "recommend"
-  | "menu"
-  | "event"
-  | "faq"
-  | "location"
-  | "closing";
+  "hero" | "benefits" | "recommend" | "menu" | "event" | "faq" | "location" | "closing";
 
 export interface LandingSlotDef extends CopySlotConfig {
   block: LandingSlotBlock;
@@ -51,33 +44,94 @@ function slot(
 // ── 고정 칸 (기본형) ──
 
 const HERO_SLOTS: LandingSlotDef[] = [
-  slot("hero", "hero.headline", "첫 화면 큰 제목", "이 가게에서 받는 경험을 한 줄로. 담백한 문장이나 명사형", 18, 3),
-  slot("hero", "hero.subcopy", "큰 제목 아래 설명", "누구에게 어떤 시간을 주는 곳인지. 동네나 역 이름을 자연스럽게 한 번 넣을 수 있음", 45, 2),
-  slot("hero", "hero.ctaLabel", "예약 버튼 글", "행동 하나만. 예약 경로(booking.channel)에 맞는 말. 링크는 데이터", 10, 3),
+  slot(
+    "hero",
+    "hero.headline",
+    "첫 화면 큰 제목",
+    "이 가게에서 받는 경험을 한 줄로. 담백한 문장이나 명사형",
+    18,
+    3,
+  ),
+  slot(
+    "hero",
+    "hero.subcopy",
+    "큰 제목 아래 설명",
+    "누구에게 어떤 시간을 주는 곳인지. 동네나 역 이름을 자연스럽게 한 번 넣을 수 있음",
+    45,
+    2,
+  ),
+  slot(
+    "hero",
+    "hero.ctaLabel",
+    "예약 버튼 글",
+    "행동 하나만. 예약 경로(booking.channel)에 맞는 말. 링크는 데이터",
+    10,
+    3,
+  ),
 ];
 
 const BENEFIT_SLOTS: LandingSlotDef[] = [1, 2, 3].flatMap((n) => [
-  slot("benefits", `benefit${n}.title`, `장점 카드 ${n} 제목`, "strengths·intro·메뉴 설명·firstVisitFacts 에 근거한 장점", 12, 1, {
-    group: `benefit${n}`,
-  }),
-  slot("benefits", `benefit${n}.desc`, `장점 카드 ${n} 설명`, "같은 카드 제목의 근거를 한두 문장으로", 45, 1, {
-    group: `benefit${n}`,
-  }),
+  slot(
+    "benefits",
+    `benefit${n}.title`,
+    `장점 카드 ${n} 제목`,
+    "strengths·intro·메뉴 설명·firstVisitFacts 에 근거한 장점",
+    12,
+    1,
+    {
+      group: `benefit${n}`,
+    },
+  ),
+  slot(
+    "benefits",
+    `benefit${n}.desc`,
+    `장점 카드 ${n} 설명`,
+    "같은 카드 제목의 근거를 한두 문장으로",
+    45,
+    1,
+    {
+      group: `benefit${n}`,
+    },
+  ),
 ]);
 
 const RECOMMEND_SLOTS: LandingSlotDef[] = [1, 2, 3].map((n) =>
-  slot("recommend", `recommend${n}`, `이런 분께 추천해요 ${n}`, "메뉴 설명·strengths 에 근거해, 손님이 겪는 상황으로", 20, 1),
+  slot(
+    "recommend",
+    `recommend${n}`,
+    `이런 분께 추천해요 ${n}`,
+    "메뉴 설명·strengths 에 근거해, 손님이 겪는 상황으로",
+    20,
+    1,
+  ),
 );
 
 const FAQ_SLOTS: LandingSlotDef[] = [1, 2, 3, 4, 5].flatMap((n) => [
-  slot("faq", `faq${n}.question`, `자주 묻는 질문 ${n}`, "첫 방문 손님이 실제로 많이 묻는 것 가운데 데이터로 답할 수 있는 것", 30, 1, {
+  slot(
+    "faq",
+    `faq${n}.question`,
+    `자주 묻는 질문 ${n}`,
+    "첫 방문 손님이 실제로 많이 묻는 것 가운데 데이터로 답할 수 있는 것",
+    30,
+    1,
+    {
+      group: `faq${n}`,
+    },
+  ),
+  slot("faq", `faq${n}.answer`, `질문 ${n}의 답`, "데이터에 있는 사실만으로 답", 90, 1, {
     group: `faq${n}`,
   }),
-  slot("faq", `faq${n}.answer`, `질문 ${n}의 답`, "데이터에 있는 사실만으로 답", 90, 1, { group: `faq${n}` }),
 ]);
 
 const LOCATION_SLOTS: LandingSlotDef[] = [
-  slot("location", "location.guide", "오시는 길 한 줄", "landmark·역·searchNames·주차 등 데이터에 있는 것으로. 주소·지도는 데이터", 40, 1),
+  slot(
+    "location",
+    "location.guide",
+    "오시는 길 한 줄",
+    "landmark·역·searchNames·주차 등 데이터에 있는 것으로. 주소·지도는 데이터",
+    40,
+    1,
+  ),
 ];
 
 const CLOSING_SLOTS: LandingSlotDef[] = [
@@ -98,14 +152,29 @@ export const BASE_LANDING_SLOTS: LandingSlotDef[] = [
 
 /** menu.{menuId}.intro — 메뉴 소개 두 문장 (가격·시간은 템플릿이 표시) */
 export function menuIntroSlot(menu: Pick<Menu, "id" | "name">): LandingSlotDef {
-  return slot("menu", `menu.${menu.id}.intro`, `메뉴 소개: ${menu.name}`, "첫 문장은 어떤 분께 맞는 관리인지, 둘째 문장은 관리 과정이나 받는 동안의 느낌", 80, 1);
+  return slot(
+    "menu",
+    `menu.${menu.id}.intro`,
+    `메뉴 소개: ${menu.name}`,
+    "첫 문장은 어떤 분께 맞는 관리인지, 둘째 문장은 관리 과정이나 받는 동안의 느낌",
+    80,
+    1,
+  );
 }
 
 /** event.{eventId}.intro — 진행 중 이벤트 한 줄 (혜택·조건은 템플릿이 바로 옆에 표시) */
 export function eventIntroSlot(event: Pick<ShopEvent, "id" | "title">): LandingSlotDef {
-  return slot("event", `event.${event.id}.intro`, `이벤트 소개: ${event.title}`, "해당 이벤트가 누구를 위한 것인지 한 줄", 40, 2, {
-    offerAllowed: true,
-  });
+  return slot(
+    "event",
+    `event.${event.id}.intro`,
+    `이벤트 소개: ${event.title}`,
+    "해당 이벤트가 누구를 위한 것인지 한 줄",
+    40,
+    2,
+    {
+      offerAllowed: true,
+    },
+  );
 }
 
 // ── 템플릿 목록 ──
@@ -129,7 +198,8 @@ export const LANDING_TEMPLATES: LandingTemplateDef[] = [
   {
     id: "basic",
     name: "기본형",
-    description: "첫 화면, 장점, 추천, 메뉴, 이벤트, 자주 묻는 질문, 오시는 길로 이루어진 기본 템플릿",
+    description:
+      "첫 화면, 장점, 추천, 메뉴, 이벤트, 자주 묻는 질문, 오시는 길로 이루어진 기본 템플릿",
     slots: BASE_LANDING_SLOTS,
     includeMenuIntro: true,
     includeEventIntro: true,
@@ -170,7 +240,10 @@ export function getLandingTemplate(templateId: string | null | undefined): Landi
 }
 
 /** 랜딩에 소개 칸을 둘 이벤트: active 이고, 오늘이 기간 안이거나 기간이 비어 있는 것 */
-export function isEventRunning(event: Pick<ShopEvent, "active" | "startDate" | "endDate">, today: string): boolean {
+export function isEventRunning(
+  event: Pick<ShopEvent, "active" | "startDate" | "endDate">,
+  today: string,
+): boolean {
   if (!event.active) return false;
   if (event.startDate && today < event.startDate) return false;
   if (event.endDate && today > event.endDate) return false;
@@ -183,7 +256,10 @@ export function isEventRunning(event: Pick<ShopEvent, "active" | "startDate" | "
  */
 export function buildLandingSlots(
   template: LandingTemplateDef,
-  shop: { menus: Array<Pick<Menu, "id" | "name" | "order">>; events: Array<Pick<ShopEvent, "id" | "title" | "active" | "startDate" | "endDate">> },
+  shop: {
+    menus: Array<Pick<Menu, "id" | "name" | "order">>;
+    events: Array<Pick<ShopEvent, "id" | "title" | "active" | "startDate" | "endDate">>;
+  },
   today: string,
 ): LandingSlotDef[] {
   const menuSlots = template.includeMenuIntro
@@ -193,7 +269,16 @@ export function buildLandingSlots(
     ? shop.events.filter((e) => isEventRunning(e, today)).map((e) => eventIntroSlot(e))
     : [];
   // 화면 순서: 첫 화면 → 장점 → 추천 → 메뉴 → 이벤트 → FAQ → 오시는 길 → 마무리
-  const order: LandingSlotBlock[] = ["hero", "benefits", "recommend", "menu", "event", "faq", "location", "closing"];
+  const order: LandingSlotBlock[] = [
+    "hero",
+    "benefits",
+    "recommend",
+    "menu",
+    "event",
+    "faq",
+    "location",
+    "closing",
+  ];
   const all = [...template.slots, ...menuSlots, ...eventSlots];
   return order.flatMap((block) => all.filter((s) => s.block === block));
 }

@@ -6,7 +6,8 @@ import { expect, test, type Page } from "@playwright/test";
  * AI 는 부르지 않는다. 새 화면을 만들면 아래 목록에 한 줄씩 더한다.
  */
 
-const ERROR_TEXT = /This page couldn.t load|Application error|Internal Server Error|server-side exception/i;
+const ERROR_TEXT =
+  /This page couldn.t load|Application error|Internal Server Error|server-side exception/i;
 
 async function open(page: Page, path: string) {
   const res = await page.goto(path, { waitUntil: "domcontentloaded" });
@@ -18,7 +19,16 @@ async function open(page: Page, path: string) {
 }
 
 test.describe("로그인 없이", () => {
-  for (const path of ["/", "/pricing", "/brand", "/login", "/terms", "/privacy", "/help", "/help/how-to-make"]) {
+  for (const path of [
+    "/",
+    "/pricing",
+    "/brand",
+    "/login",
+    "/terms",
+    "/privacy",
+    "/help",
+    "/help/how-to-make",
+  ]) {
     test(`공개 화면 ${path}`, async ({ page }) => {
       await open(page, path);
     });
@@ -28,14 +38,18 @@ test.describe("로그인 없이", () => {
     await open(page, "/");
     await expect(page.locator('meta[property="og:title"]')).toHaveAttribute("content", /PROMO/);
     await expect(page.locator('meta[property="og:description"]')).toHaveAttribute("content", /.+/);
-    await expect(page.locator('meta[property="og:image"]')).toHaveAttribute("content", /^https:\/\/.+\/og\.png$/);
+    await expect(page.locator('meta[property="og:image"]')).toHaveAttribute(
+      "content",
+      /^https:\/\/.+\/og\.png$/,
+    );
     const img = await page.request.get("/og.png");
     expect(img.status()).toBe(200);
   });
 
   // 2026-11-28 대표 목록: 탭 아이콘 · 검색 로봇 안내가 404 였음
   test("탭 아이콘 · robots.txt", async ({ request }) => {
-    for (const p of ["/favicon.ico", "/icon.png"]) expect((await request.get(p)).status(), p).toBe(200);
+    for (const p of ["/favicon.ico", "/icon.png"])
+      expect((await request.get(p)).status(), p).toBe(200);
     const robots = await request.get("/robots.txt");
     expect(robots.status()).toBe(200);
     expect(await robots.text()).toContain("Disallow: /admin");
@@ -46,13 +60,38 @@ test.describe("로그인 없이", () => {
     await open(page, "/create");
     await expect(page).toHaveURL(/\/create(\?|$)/);
     // P-019 대화형 만들기: 첫 질문 + 바닥 입력창의 상품 · 디자인 칩
-    await expect(page.getByRole("heading", { name: /홍보물 직접 제작|제작을 원하시나요|가게 이름은|이 내용으로 제작할까요/ }).first()).toBeVisible();
+    await expect(
+      page
+        .getByRole("heading", {
+          name: /홍보물 직접 제작|제작을 원하시나요|가게 이름은|이 내용으로 제작할까요/,
+        })
+        .first(),
+    ).toBeVisible();
     await expect(page.getByRole("button", { name: /^상품 / })).toBeVisible();
     // P-020 A: 첫 화면 = 가운데 입력창 + 상품 아이콘 한 줄 (오른쪽 디자인 예시 패널은 입력한 뒤)
     await expect(page.getByRole("group", { name: "만들 것" }).first()).toBeVisible();
   });
 
-  for (const path of ["/designs", "/designs/abcdef123456", "/designs/edit", "/designs/abcdef123456/edit", "/me", "/create/cards", "/create/blog", "/create/menu", "/create/coupon", "/admin/stats", "/admin/design-copies", "/admin/rate", "/admin/leads", "/admin/clients", "/admin/briefs", "/admin/campaign", "/my-shop", "/app"]) {
+  for (const path of [
+    "/designs",
+    "/designs/abcdef123456",
+    "/designs/edit",
+    "/designs/abcdef123456/edit",
+    "/me",
+    "/create/cards",
+    "/create/blog",
+    "/create/menu",
+    "/create/coupon",
+    "/admin/stats",
+    "/admin/design-copies",
+    "/admin/rate",
+    "/admin/leads",
+    "/admin/clients",
+    "/admin/briefs",
+    "/admin/campaign",
+    "/my-shop",
+    "/app",
+  ]) {
     test(`로그인 필요 화면 ${path} → 로그인으로`, async ({ page }) => {
       await open(page, path);
       await expect(page).toHaveURL(/\/login/);

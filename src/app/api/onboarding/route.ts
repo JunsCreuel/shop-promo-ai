@@ -7,7 +7,12 @@ import { saveOnboarding } from "@/lib/onboarding/store";
 import { INDUSTRY_IDS, SOURCE_IDS, VOLUME_IDS, WHO_IDS } from "@/components/onboarding/questions";
 
 /** POST /api/onboarding — 가입 후 질문 답 저장 (건너뛰면 skipped: true, 빈 답). 다시 보내면 덮어쓴다 */
-const oneOf = (ids: string[]) => z.string().max(20).refine((v) => v === "" || ids.includes(v)).default("");
+const oneOf = (ids: string[]) =>
+  z
+    .string()
+    .max(20)
+    .refine((v) => v === "" || ids.includes(v))
+    .default("");
 const bodySchema = z.object({
   who: oneOf(WHO_IDS),
   industry: oneOf(INDUSTRY_IDS),

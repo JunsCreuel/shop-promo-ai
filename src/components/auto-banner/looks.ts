@@ -18,13 +18,13 @@ export const PHOTO_LOOK_IDS = PHOTO_LOOKS.map((l) => l.id) as [PhotoLook, ...Pho
 /** 그림 모델에 넘기는 말 (프리셋의 사진·카메라 말보다 앞에 둬서 매체를 바꾼다) */
 export const LOOK_PROMPT: Record<PhotoLook, string> = {
   auto: "",
-  photo: "Photorealistic, true-to-life commercial photograph with natural textures, real materials and realistic lighting.",
+  photo:
+    "Photorealistic, true-to-life commercial photograph with natural textures, real materials and realistic lighting.",
   illust:
     "Render the entire image as a modern flat illustration with clean vector-like shapes, soft grain shading and a limited palette. It must not look like a photograph; translate any camera or photography wording into the same composition as an illustration.",
   anime:
     "Render the entire image as a polished Japanese anime-style illustration with cel shading, clean line art and vivid colors. It must not look like a photograph; translate any camera or photography wording into the same composition in anime style.",
-  "3d":
-    "Render the entire image as a cute stylized 3D render with soft clay-like materials, rounded shapes and gentle studio lighting. It must not look like a photograph; translate any camera or photography wording into the same composition as a 3D render.",
+  "3d": "Render the entire image as a cute stylized 3D render with soft clay-like materials, rounded shapes and gentle studio lighting. It must not look like a photograph; translate any camera or photography wording into the same composition as a 3D render.",
   watercolor:
     "Render the entire image as a hand-painted watercolor illustration with soft washes, visible paper texture and gentle color bleeding. It must not look like a photograph; translate any camera or photography wording into the same composition as a watercolor painting.",
 };

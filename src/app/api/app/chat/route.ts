@@ -26,10 +26,24 @@ export const maxDuration = 30;
 export async function POST(request: Request) {
   try {
     const { user, client } = await appCaller(request);
-    const { text, proof } = await readJson(request, z.object({ text: z.string().trim().min(1).max(APP_MSG_MAX), proof: z.string().regex(PROOF_ID).optional() }));
+    const { text, proof } = await readJson(
+      request,
+      z.object({
+        text: z.string().trim().min(1).max(APP_MSG_MAX),
+        proof: z.string().regex(PROOF_ID).optional(),
+      }),
+    );
     if (user.role !== "manager") {
-      const [mine, all] = await Promise.all([rateLimit(`talk:user:${user.uid}`, 100, DAY), rateLimit("understand:global", 3000, DAY)]);
-      if (!mine.ok || !all.ok) throw new HttpError(429, "quota_exceeded", "오늘은 대화를 더 할 수 없어요. 내일 다시 말씀해 주세요.");
+      const [mine, all] = await Promise.all([
+        rateLimit(`talk:user:${user.uid}`, 100, DAY),
+        rateLimit("understand:global", 3000, DAY),
+      ]);
+      if (!mine.ok || !all.ok)
+        throw new HttpError(
+          429,
+          "quota_exceeded",
+          "오늘은 대화를 더 할 수 없어요. 내일 다시 말씀해 주세요.",
+        );
     }
     const [history, all] = await Promise.all([listMessages(client.id, 24), listProofs(client.id)]);
     const pending = all
@@ -44,7 +58,15 @@ export async function POST(request: Request) {
       const meter = newMeter();
       try {
         const aboutTitle = pending.find((p) => p.id === about);
-        answer = await withMeter(meter, () => managerReply(client, history, text, pending, aboutTitle ? `${aboutTitle.label}: ${aboutTitle.title}` : ""));
+        answer = await withMeter(meter, () =>
+          managerReply(
+            client,
+            history,
+            text,
+            pending,
+            aboutTitle ? `${aboutTitle.label}: ${aboutTitle.title}` : "",
+          ),
+        );
         await recordCost(user, "talk", meter, "ok");
       } catch (e) {
         console.warn("[app-talk] 답 실패", e instanceof Error ? e.constructor.name : "error");
@@ -57,22 +79,51 @@ export async function POST(request: Request) {
     const decided: AppProof[] = [];
     for (const a of acts) {
       if ((a.kind === "approve" || a.kind === "revise") && a.proof) {
-        const p = await decideProof(client.id, a.proof.id, a.kind === "approve" ? "approved" : "revise", a.detail);
+        const p = await decideProof(
+          client.id,
+          a.proof.id,
+          a.kind === "approve" ? "approved" : "revise",
+          a.detail,
+        );
         if (p) {
           decided.push(p);
-          await followProof(client.id, p.id, p.status === "approved" ? "approved" : "revise", a.detail).catch(() => null);
+          await followProof(
+            client.id,
+            p.id,
+            p.status === "approved" ? "approved" : "revise",
+            a.detail,
+          ).catch(() => null);
         }
       }
     }
     const work = workLines(acts);
     const ask = acts.some((a) => a.kind === "request" || a.kind === "revise");
-    const fallback = answer.change ? "가게 정보를 이렇게 바꿀까요?" : decided.some((p) => p.status === "approved") ? "확정했어요. 받은 홍보물에서 다운로드할 수 있어요." : FALLBACK;
-    const reply = await addMessage(client.id, "promo", answer.reply || fallback, ask, { work, ...(answer.change ? { change: answer.change } : {}), ...(acts.some((a) => a.kind === "request") ? { offer: "brief" as const } : {}) });
+    const fallback = answer.change
+      ? "가게 정보를 이렇게 바꿀까요?"
+      : decided.some((p) => p.status === "approved")
+        ? "확정했어요. 받은 홍보물에서 다운로드할 수 있어요."
+        : FALLBACK;
+    const reply = await addMessage(client.id, "promo", answer.reply || fallback, ask, {
+      work,
+      ...(answer.change ? { change: answer.change } : {}),
+      ...(acts.some((a) => a.kind === "request") ? { offer: "brief" as const } : {}),
+    });
     // 제작 부탁은 주문서로도 남긴다 (제작 요청 목록 "정리 중"에 보이고, 사장님이 "홍보물 만들어 보기"를 열면 거기서 이어 감)
-    if (acts.some((a) => a.kind === "request")) await briefFromChat(client.id, BRIEF_OPENER, text, reply.text).catch((e) => console.warn("[app-talk] 주문서 남기기 실패", e instanceof Error ? e.constructor.name : "error"));
+    if (acts.some((a) => a.kind === "request"))
+      await briefFromChat(client.id, BRIEF_OPENER, text, reply.text).catch((e) =>
+        console.warn(
+          "[app-talk] 주문서 남기기 실패",
+          e instanceof Error ? e.constructor.name : "error",
+        ),
+      );
     // 일한 시간 기록: 답 한 번 + 알아듣고 정리한 일(제작 · 수정 · 확정 · 정보 변경)
     await logWork(client.id, "answer");
-    await logWork(client.id, "understand", acts.filter((a) => a.kind !== "question" && a.kind !== "other").length + (answer.change ? 1 : 0));
+    await logWork(
+      client.id,
+      "understand",
+      acts.filter((a) => a.kind !== "question" && a.kind !== "other").length +
+        (answer.change ? 1 : 0),
+    );
     return NextResponse.json({ ok: true, messages: [said, reply], proofs: decided });
   } catch (err) {
     return handleRouteError(err);

@@ -41,4 +41,6 @@ export const monthlySchema = z.object({
   updatedAt: isoDateTimeSchema,
 });
 export type Monthly = z.infer<typeof monthlySchema>;
-export type MonthlyUpdate = Partial<Omit<z.input<typeof monthlySchema>, "id" | "shopId" | "updatedAt">>;
+export type MonthlyUpdate = Partial<
+  Omit<z.input<typeof monthlySchema>, "id" | "shopId" | "updatedAt">
+>;

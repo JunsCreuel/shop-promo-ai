@@ -26,19 +26,117 @@ export type ChatGood = {
 
 export const CHAT_GOODS: readonly ChatGood[] = [
   // 2026-11-25 컨설팅 P0-4: 바로 받는 파일은 화면용 크기라 실제 비율만
-  { id: "a2", name: "포스터", spec: "세로 3:4", thumb: "/create/looks/food/bleed.webp", thumbFor: { food: "/create/looks/food/darktable.webp", cafe: "/create/looks/cafe/studio.webp", fitness: "/create/looks/fitness/promolist.webp", skin: "/create/looks/skin/estcard.webp", clinic: "/create/looks/clinic/medface.webp" }, cleanFor: { default: "/create/looks/food/darktable.webp", food: "/create/looks/food/darktable.webp", cafe: "/create/looks/cafe/riso.webp" }, aspect: "aspect-[3/4]" },
-  { id: "a4", name: "전단지", spec: "A4 · 210 × 297mm", thumb: "/create/situations/cafe-order.webp", thumbFor: { food: "/create/situations/food-sale.webp", cafe: "/create/situations/cafe-order.webp", fitness: "/create/looks/fitness/promoband.webp", skin: "/create/looks/skin/estprice.webp" }, cleanFor: { food: "/create/looks/food/retro.webp" }, hideFor: ["clinic"], aspect: "aspect-[210/297]" },
+  {
+    id: "a2",
+    name: "포스터",
+    spec: "세로 3:4",
+    thumb: "/create/looks/food/bleed.webp",
+    thumbFor: {
+      food: "/create/looks/food/darktable.webp",
+      cafe: "/create/looks/cafe/studio.webp",
+      fitness: "/create/looks/fitness/promolist.webp",
+      skin: "/create/looks/skin/estcard.webp",
+      clinic: "/create/looks/clinic/medface.webp",
+    },
+    cleanFor: {
+      default: "/create/looks/food/darktable.webp",
+      food: "/create/looks/food/darktable.webp",
+      cafe: "/create/looks/cafe/riso.webp",
+    },
+    aspect: "aspect-[3/4]",
+  },
+  {
+    id: "a4",
+    name: "전단지",
+    spec: "A4 · 210 × 297mm",
+    thumb: "/create/situations/cafe-order.webp",
+    thumbFor: {
+      food: "/create/situations/food-sale.webp",
+      cafe: "/create/situations/cafe-order.webp",
+      fitness: "/create/looks/fitness/promoband.webp",
+      skin: "/create/looks/skin/estprice.webp",
+    },
+    cleanFor: { food: "/create/looks/food/retro.webp" },
+    hideFor: ["clinic"],
+    aspect: "aspect-[210/297]",
+  },
   // 웹배너 = 온라인 판매자 · 이벤트 견본 (P-027 포스터 디자인팀 30b8ca4, 예전 헬스 웹배너 견본 대신 — 대표 "웹배너는 이벤트, 온라인 사업자, 쇼핑몰 광고")
-  { id: "web", name: "웹 광고배너", spec: "가로 16:9", thumb: "/create/web/motif-wbmotif.webp", hideFor: ["clinic"], aspect: "aspect-video", anyIndustry: true },
-  { id: "sns", name: "인스타 피드", spec: "1:1 · 4:5", thumb: "/create/goods/sns-food.webp", thumbFor: { food: "/create/goods/sns-food.webp", cafe: "/create/goods/sns-cafe.webp", fitness: "/create/goods/sns-fitness.webp" }, aspect: "aspect-square" },
+  {
+    id: "web",
+    name: "웹 광고배너",
+    spec: "가로 16:9",
+    thumb: "/create/web/motif-wbmotif.webp",
+    hideFor: ["clinic"],
+    aspect: "aspect-video",
+    anyIndustry: true,
+  },
+  {
+    id: "sns",
+    name: "인스타 피드",
+    spec: "1:1 · 4:5",
+    thumb: "/create/goods/sns-food.webp",
+    thumbFor: {
+      food: "/create/goods/sns-food.webp",
+      cafe: "/create/goods/sns-cafe.webp",
+      fitness: "/create/goods/sns-fitness.webp",
+    },
+    aspect: "aspect-square",
+  },
   // 블로그 사진은 준비 중 (2026-11-28 대표 "블로그 포스팅은 추후 업데이팅, 블로그 글 자동작성부터 사진 자동생성까지 한 번에 묶어서") — /create/blog 화면은 그대로, 입구만 닫음
-  { id: "blogphoto", name: "블로그 사진", spec: "정보성 글 · 사진 3~6장", thumb: "/create/goods/blogphoto-latte.webp", thumbFor: { food: "/create/goods/blogphoto-food-stew.webp", fitness: "/create/goods/blogphoto-fitness-dumbbell.webp" }, aspect: "aspect-[4/3]", soon: true },
+  {
+    id: "blogphoto",
+    name: "블로그 사진",
+    spec: "정보성 글 · 사진 3~6장",
+    thumb: "/create/goods/blogphoto-latte.webp",
+    thumbFor: {
+      food: "/create/goods/blogphoto-food-stew.webp",
+      fitness: "/create/goods/blogphoto-fitness-dumbbell.webp",
+    },
+    aspect: "aspect-[4/3]",
+    soon: true,
+  },
   // 메뉴판은 음식점 차림표 · 카페 메뉴판만 (2026-11-24 사용자 "헬스는 메뉴판 칸 숨겨줘")
-  { id: "menu", name: "메뉴판", spec: "음식점 · 카페", thumb: "/create/goods/menu-food.webp", thumbFor: { cafe: "/create/goods/menu-cafe.webp" }, hideFor: ["fitness", "skin", "clinic"], aspect: "aspect-[3/4]", soon: true },
-  { id: "coupon", name: "쿠폰", spec: "스탬프 카드 · 할인권", thumb: "/create/goods/coupon-stamp.webp", thumbFor: { food: "/create/goods/coupon-food.webp", cafe: "/create/goods/coupon-cafe.webp", fitness: "/create/goods/coupon-fitness.webp" }, hideFor: ["clinic"], aspect: "aspect-[9/5]", soon: true },
+  {
+    id: "menu",
+    name: "메뉴판",
+    spec: "음식점 · 카페",
+    thumb: "/create/goods/menu-food.webp",
+    thumbFor: { cafe: "/create/goods/menu-cafe.webp" },
+    hideFor: ["fitness", "skin", "clinic"],
+    aspect: "aspect-[3/4]",
+    soon: true,
+  },
+  {
+    id: "coupon",
+    name: "쿠폰",
+    spec: "스탬프 카드 · 할인권",
+    thumb: "/create/goods/coupon-stamp.webp",
+    thumbFor: {
+      food: "/create/goods/coupon-food.webp",
+      cafe: "/create/goods/coupon-cafe.webp",
+      fitness: "/create/goods/coupon-fitness.webp",
+    },
+    hideFor: ["clinic"],
+    aspect: "aspect-[9/5]",
+    soon: true,
+  },
   // 카드뉴스 (2026-11-28 대표 "카드뉴스랑 같은 거야, 하나로 합쳐 줘" → 2026-12-01 대표 "카드뉴스가 더 맞아", 정보성 매거진 묶음), id cards · /create/cards 그대로. 관리자만 열림 (CARDS_OPEN)
-  { id: "cards", name: "카드뉴스", spec: "1:1 · 4:5 카드 여러 장", thumb: "/create/goods/cards-chicken.webp", aspect: "aspect-square", soon: true },
-  { id: "detail", name: "상세페이지", spec: "쇼핑몰 상품 상세", thumb: "", aspect: "aspect-[3/5]", soon: true },
+  {
+    id: "cards",
+    name: "카드뉴스",
+    spec: "1:1 · 4:5 카드 여러 장",
+    thumb: "/create/goods/cards-chicken.webp",
+    aspect: "aspect-square",
+    soon: true,
+  },
+  {
+    id: "detail",
+    name: "상세페이지",
+    spec: "쇼핑몰 상품 상세",
+    thumb: "",
+    aspect: "aspect-[3/5]",
+    soon: true,
+  },
 ];
 
 /**
@@ -54,7 +152,8 @@ export const PERSONAL_GOODS: readonly { id: string; name: string; spec: string }
 export const PERSONAL_SIZES: readonly string[] = ["blogphoto", "web", "sns", "sns45"];
 
 /** 그 업종에서 고를 수 없는 상품인가 (2026-12-04 병원: 안내문만 — 포스터 · 인스타 피드. 웹배너 이벤트 · 쿠폰은 할인 행사라 의료광고에 맞지 않고, 전단지는 예전 엔진) */
-export const goodHidden = (id: string, industry: IndustryId | "") => Boolean(industry && CHAT_GOODS.find((g) => g.id === id)?.hideFor?.includes(industry));
+export const goodHidden = (id: string, industry: IndustryId | "") =>
+  Boolean(industry && CHAT_GOODS.find((g) => g.id === id)?.hideFor?.includes(industry));
 
 /** 상품 칸 견본: 그 업종 그림 → 칭찬 줄이 있으면 같은 업종의 깨끗한 그림 → 그것도 없으면 "" (비율 칸만) */
 export function goodThumb(g: ChatGood, industry: IndustryId | "", personal = false): string {
@@ -109,7 +208,11 @@ const PREVIEWS: Readonly<Record<string, readonly Preview[]>> = {
     { src: "/create/looks/skin/estprice.webp", industry: "skin" },
   ],
   // 웹배너 = 온라인 판매자 · 이벤트 견본, 새 틀이 앞 (P-028 F 포스터 디자인팀 f3e41b0): 문양 바탕 · 사진 + 붓글씨 · 할인 크게(21:9 — 미리보기는 그림 비율 그대로)
-  web: [{ src: "/create/web/motif-wbmotif.webp" }, { src: "/create/web/photo-wbphoto.webp" }, { src: "/create/web/sale-wbsale-21x9.webp" }],
+  web: [
+    { src: "/create/web/motif-wbmotif.webp" },
+    { src: "/create/web/photo-wbphoto.webp" },
+    { src: "/create/web/sale-wbsale-21x9.webp" },
+  ],
   sns: [
     { src: "/create/goods/cards-chicken.webp", industry: "food" },
     { src: "/create/goods/sns-cafe.webp", industry: "cafe" },
@@ -117,13 +220,20 @@ const PREVIEWS: Readonly<Record<string, readonly Preview[]>> = {
 };
 
 /** 미리보기 그림: 고른 업종 그림이 앞, 업종을 모르면 음식점 · 카페 · 헬스가 고루 섞이게. 칭찬 줄 있는 그림은 거름 */
-export function goodPreviews(id: string, industry: IndustryId | "", n = 3, personal = false): string[] {
+export function goodPreviews(
+  id: string,
+  industry: IndustryId | "",
+  n = 3,
+  personal = false,
+): string[] {
   const list = (PREVIEWS[id === "sns45" ? "sns" : id] ?? []).filter((x) => cleanSample(x.src));
   // 업종과 상관없는 견본(웹배너)은 그대로 — 개인 탭은 이것만 (P-028 2026-12-01 대표 "개인으로 바꾸고 들어갔을 때 관계없는 레퍼런스들은 일단 다 빼")
   const free = list.filter((x) => !x.industry);
   if (personal || free.length === list.length) return free.slice(0, n).map((x) => x.src);
   const mine = list.filter((x) => x.industry === industry);
-  const ordered = mine.length ? [...mine, ...list.filter((x) => x.industry !== industry)] : roundRobin(list);
+  const ordered = mine.length
+    ? [...mine, ...list.filter((x) => x.industry !== industry)]
+    : roundRobin(list);
   return ordered.slice(0, n).map((x) => x.src);
 }
 

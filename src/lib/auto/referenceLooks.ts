@@ -10,7 +10,14 @@ import type { FullAspect } from "./fullRender";
 export type ResearchLook = (typeof RESEARCH_LOOKS)[number];
 /** 격자 카탈로그 칸 (메뉴·아트 이름 + 가격, 사장님이 적은 그대로) */
 export type GridItem = { name: string; price: string };
-type Ctx = { aspect: FullAspect; word: string; items: GridItem[]; q: (t: string) => string; /** 주문서 업종 id (정보 패널의 주인공·글꼴) */ industry?: string; /** 헬스·필라테스·요가 가운데 헬스장 (industryDesign fitnessKind) */ gym?: boolean };
+type Ctx = {
+  aspect: FullAspect;
+  word: string;
+  items: GridItem[];
+  q: (t: string) => string;
+  /** 주문서 업종 id (정보 패널의 주인공·글꼴) */ industry?: string;
+  /** 헬스·필라테스·요가 가운데 헬스장 (industryDesign fitnessKind) */ gym?: boolean;
+};
 
 const wide = (a: FullAspect) => a === "16:9" || a === "21:9";
 
@@ -20,27 +27,39 @@ const wide = (a: FullAspect) => a === "16:9" || a === "21:9";
  */
 type Flavor = "gym" | "studio" | "beauty" | "plain";
 const flavorOf = (c: Ctx): Flavor =>
-  c.industry === "fitness" ? (c.gym === false ? "studio" : "gym") : c.industry === "skin" || c.industry === "nail" || c.industry === "hair" ? "beauty" : "plain";
+  c.industry === "fitness"
+    ? c.gym === false
+      ? "studio"
+      : "gym"
+    : c.industry === "skin" || c.industry === "nail" || c.industry === "hair"
+      ? "beauty"
+      : "plain";
 const PROMO_HERO: Record<Flavor, string> = {
   gym: "one fit, athletic adult with real, well-defined muscles and natural skin (never waxy or plastic), mid-exercise (a deadlift, a dumbbell curl or a kettlebell press) or standing confidently, under a hard spotlight in a dark, dim gym",
   // 2026-11-24 헬스 시험: 필라테스 쪽 주인공 문장이 없어 사람 없는 빈 운동실을 그림
-  studio: "one lean, real person in a graceful pilates or yoga pose (on a reformer or a mat), the whole body or most of it in frame, in soft daylight in a bright, calm studio",
-  beauty: "a beauty portrait of a model: face, neck and bare shoulders, luminous natural skin with real texture, one hand lightly touching the cheek or the shoulder, calm and confident",
+  studio:
+    "one lean, real person in a graceful pilates or yoga pose (on a reformer or a mat), the whole body or most of it in frame, in soft daylight in a bright, calm studio",
+  beauty:
+    "a beauty portrait of a model: face, neck and bare shoulders, luminous natural skin with real texture, one hand lightly touching the cheek or the shoulder, calm and confident",
   plain: "the product or the person the texts are about, beautifully lit",
 };
 /** 메뉴 이름·가격 줄 (사장님이 적은 그대로, 칸마다 따로 받음 — 한 줄로 넣으면 이름·가격을 나눠 그려 "빠진 글"이 됨) */
 const itemRows = (c: Ctx, where: string) =>
-  c.items.length >= 2 ? `${where} lists these items, one row each, the name on the left and the price on the right in the accent color: ${c.items.map((it) => `${c.q(it.name)} ${c.q(it.price)}`).join("; ")}. Never swap names and prices.` : "";
+  c.items.length >= 2
+    ? `${where} lists these items, one row each, the name on the left and the price on the right in the accent color: ${c.items.map((it) => `${c.q(it.name)} ${c.q(it.price)}`).join("; ")}. Never swap names and prices.`
+    : "";
 const CONTACT_FOOTER =
   "Footer: a solid band across the very bottom with the shop name on the left, and on the right the phone number large with a small phone icon and the address small with a small pin icon — only those that are among the given texts (never an empty icon or a placeholder number).";
-const PROMO_GRID = "Dense but orderly, like a professional Korean promo designer's work, never a presentation slide: every block aligned to one clear grid, strong size contrast between the headline, the price and the small text, the hero photographed with real light and depth.";
+const PROMO_GRID =
+  "Dense but orderly, like a professional Korean promo designer's work, never a presentation slide: every block aligned to one clear grid, strong size contrast between the headline, the price and the small text, the hero photographed with real light and depth.";
 
 /** 정보 패널의 주인공 (업종마다) */
 const PANEL_HERO: Record<string, string> = {
   skin: "a model's face, neck and bare shoulders in a soft 3/4 view, luminous but natural skin with real texture, a calm and confident expression",
   nail: "a graceful hand, or two, showing the finished nails, softly lit, with the wrist and part of the forearm in frame",
   hair: "a model's head and shoulders showing the finished hairstyle, its movement, volume and shine clearly visible",
-  fitness: "one athlete mid-movement (a dumbbell curl or a kettlebell swing on a dark palette, a pilates or yoga pose on a light palette), athletic with real muscle definition and natural skin (never plastic), in strong directional side light; the face may be cropped by the top edge",
+  fitness:
+    "one athlete mid-movement (a dumbbell curl or a kettlebell swing on a dark palette, a pilates or yoga pose on a light palette), athletic with real muscle definition and natural skin (never plastic), in strong directional side light; the face may be cropped by the top edge",
 };
 
 /**
@@ -57,18 +76,41 @@ const EST_COMMON = [
 /** 사람이 나오는 네 가지 */
 const EST_MODEL =
   "The model is an adult Korean woman around thirty, photographed like a premium skincare campaign: hydrated, luminous skin with soft highlights, professionally retouched but still real skin with fine texture, fresh light makeup, neat styled hair, a natural expression. Soft beauty-dish light with gentle shadows, sharp focus on the eyes. Shoulders and chest stay covered by the clothing.";
-const EST_FOOTER = "At the very bottom one slim line: the shop name in bold, then the phone number and the address light and small, only those among the given texts (no empty icon or placeholder).";
+const EST_FOOTER =
+  "At the very bottom one slim line: the shop name in bold, then the phone number and the address light and small, only those among the given texts (no empty icon or placeholder).";
 const estRows = (c: Ctx, how: string, none: string) =>
-  c.items.length >= 2 ? `${how}: ${c.items.map((it) => `${c.q(it.name)} ${c.q(it.price)}`).join("; ")}. Never swap names and prices.` : none;
+  c.items.length >= 2
+    ? `${how}: ${c.items.map((it) => `${c.q(it.name)} ${c.q(it.price)}`).join("; ")}. Never swap names and prices.`
+    : none;
 /** 영문 제목 (2026-12-04 대표 승인 "6종 중 2종만"): 정해 둔 말만, 사장님 글의 계절 · 상황에서 */
 export const EST_WORD_LOOKS: ReadonlySet<string> = new Set<ResearchLook>(["estface", "estprice"]);
-export function estWords(look: string, situation: string | undefined, texts: readonly string[]): string {
+export function estWords(
+  look: string,
+  situation: string | undefined,
+  texts: readonly string[],
+): string {
   if (look === "estprice") return "Price List";
   if (look !== "estface") return "";
   const all = texts.join(" ");
-  const season = /겨울|크리스마스/.test(all) ? "Winter" : /가을/.test(all) ? "Autumn" : /여름/.test(all) ? "Summer" : /봄/.test(all) ? "Spring" : "";
+  const season = /겨울|크리스마스/.test(all)
+    ? "Winter"
+    : /가을/.test(all)
+      ? "Autumn"
+      : /여름/.test(all)
+        ? "Summer"
+        : /봄/.test(all)
+          ? "Spring"
+          : "";
   const what = situation?.split("-")[1];
-  const first = season || (what === "welcome" ? "First Visit" : what === "new" ? "New" : what === "anniversary" ? "Special" : "");
+  const first =
+    season ||
+    (what === "welcome"
+      ? "First Visit"
+      : what === "new"
+        ? "New"
+        : what === "anniversary"
+          ? "Special"
+          : "");
   return `${first} ${what === "welcome" || what === "anniversary" ? "Beauty Event" : "Beauty Care"}`.trim();
 }
 
@@ -77,7 +119,11 @@ const DESIGNS: Record<ResearchLook, (c: Ctx) => string[]> = {
   estcard: (c) => [
     `Technique: campaign model above a price card. ${wide(c.aspect) ? "The left 55%" : "The upper 55%"} is the campaign photograph on a plain backdrop in the main color: the model on the right, from the top of her hair to her upper body, turned slightly toward the headline, sleek low bun, fine white knit top, fingertips lightly touching her cheek. On her left, on the empty backdrop, the headline in white, extra-bold, broken into two or three short lines; the shop name or the small label light above it; the date line, if given, below it in one small pill in the darkest tone of the main color. The main color continues behind the card down to the bottom edge of the poster.`,
     `${wide(c.aspect) ? "On the right" : "In the lower part"}, overlapping the bottom edge of the photograph, one large white card with rounded corners and generous inner margins.`,
-    estRows(c, "The card holds one row per item with thin hairlines between rows, the name bold on the left in near-black, the price on the right, larger, extra-bold, in the darkest tone of the main color", "The card holds the offer: the treatment name in bold, and its price or discount in extra-bold numerals several times larger in the darkest tone of the main color; the remaining short lines small below a hairline."),
+    estRows(
+      c,
+      "The card holds one row per item with thin hairlines between rows, the name bold on the left in near-black, the price on the right, larger, extra-bold, in the darkest tone of the main color",
+      "The card holds the offer: the treatment name in bold, and its price or discount in extra-bold numerals several times larger in the darkest tone of the main color; the remaining short lines small below a hairline.",
+    ),
     EST_FOOTER,
     EST_MODEL,
     ...EST_COMMON,
@@ -88,7 +134,11 @@ const DESIGNS: Record<ResearchLook, (c: Ctx) => string[]> = {
     c.word
       ? `Over the lower 45%, centered and never over the face: the English title ${c.q(c.word)} in white in an elegant high-contrast serif, spelled exactly; its last two words large on one line, and any words before them in a lighter italic of the same serif just above, slightly overlapping. Directly under it the Korean headline in white bold gothic, at least half the height of the English letters.`
       : "Over the lower 45%, centered and never over the face: the Korean headline in white, extra-bold and very large.",
-    estRows(c, "At the bottom a row of equal translucent frosted boxes with thin light borders, one per item (at most three in a row), the name small above and the price bold and larger below it, in white", "At the bottom the price or offer in large extra-bold white numerals inside one translucent frosted box with a thin light border; the other short lines small and light on one line under it."),
+    estRows(
+      c,
+      "At the bottom a row of equal translucent frosted boxes with thin light borders, one per item (at most three in a row), the name small above and the price bold and larger below it, in white",
+      "At the bottom the price or offer in large extra-bold white numerals inside one translucent frosted box with a thin light border; the other short lines small and light on one line under it.",
+    ),
     "The shop name once, small and light, alone in the top right corner.",
     EST_MODEL,
     ...EST_COMMON,
@@ -96,8 +146,14 @@ const DESIGNS: Record<ResearchLook, (c: Ctx) => string[]> = {
   /** E3 인물 가격표 (24장) */
   estprice: (c) => [
     `Technique: editorial price list. ${wide(c.aspect) ? "The right 35%" : "The right 38%"} of the poster, from the top edge to the bottom edge and running off the right edge, is one sharp campaign close-up: half of the model's face, one eye open, full natural lips, a loose strand of hair, warm glowing skin. The rest is a plain, very light tint of the main color, with a straight clean edge between the two.`,
-    c.word ? `Top left: the English title ${c.q(c.word)} in an elegant, upright high-contrast serif in the darkest tone of the main color, very large, spelled exactly, letters only; right under it the Korean headline in bold gothic.` : "Top left: the Korean headline, extra-bold and very large, in the darkest tone of the main color.",
-    estRows(c, "Below, filling the rest of the column evenly, the price list, one row per item with thin hairlines between rows, the name bold on the left, the price extra-bold and larger, aligned right in the darkest tone of the main color", "Below, filling the rest of the column evenly, the info lines, one per row with thin hairlines between rows, any price extra-bold and larger, aligned right."),
+    c.word
+      ? `Top left: the English title ${c.q(c.word)} in an elegant, upright high-contrast serif in the darkest tone of the main color, very large, spelled exactly, letters only; right under it the Korean headline in bold gothic.`
+      : "Top left: the Korean headline, extra-bold and very large, in the darkest tone of the main color.",
+    estRows(
+      c,
+      "Below, filling the rest of the column evenly, the price list, one row per item with thin hairlines between rows, the name bold on the left, the price extra-bold and larger, aligned right in the darkest tone of the main color",
+      "Below, filling the rest of the column evenly, the info lines, one per row with thin hairlines between rows, any price extra-bold and larger, aligned right.",
+    ),
     "Conditions and small notes come last, small and light.",
     EST_FOOTER,
     EST_MODEL,
@@ -108,7 +164,11 @@ const DESIGNS: Record<ResearchLook, (c: Ctx) => string[]> = {
     // 위는 글, 아래는 물건으로 나누면 세 번 다 사진이 상자로 잘림 → 위에서 내려다본 한 장의 천 위에
     "Technique: luxury flat lay, seen from directly above. ONE continuous surface of smooth satin or matte stone in the main color fills the entire poster, up to all four edges, in one single photograph: never a horizontal split, color panel, frame, card or inset picture. A few beautiful things in tones of that same color lie along the right and bottom edges, large and partly cropped by them, such as a wide satin ribbon tied into a soft bow (for a gift, an anniversary or a holiday), a glossy swoosh of cream, a folded towel with one fresh flower. Two things at most, unlabeled, in low side light with crisp highlights and long soft shadows that fall across the empty surface. No people, no bottles or jars with labels.",
     "The type lies directly on the empty part of that surface, left-aligned from the upper left: the small label light, under it the headline in white (or in the darkest tone on a pale surface), extra-bold and very large in two short lines, then the date line in one small pill.",
-    estRows(c, "Under it, a compact list, the name light and the price extra-bold beside it", "The price or discount, if given, stands alone in extra-bold numerals almost as large as the headline, on the empty surface below the date line, never on the objects; an original price small above it."),
+    estRows(
+      c,
+      "Under it, a compact list, the name light and the price extra-bold beside it",
+      "The price or discount, if given, stands alone in extra-bold numerals almost as large as the headline, on the empty surface below the date line, never on the objects; an original price small above it.",
+    ),
     "The shop name small on the last line.",
     ...EST_COMMON,
   ],
@@ -116,7 +176,11 @@ const DESIGNS: Record<ResearchLook, (c: Ctx) => string[]> = {
   estcare: (c) => [
     "Technique: treatment scene. ONE warm, golden campaign photograph fills the whole poster: the client lying relaxed with closed eyes and a faint smile, her hair wrapped in a white towel, while the therapist's two bare, well-groomed hands cup her cheeks (massage the scalp for a head or scalp treatment, rest on the covered shoulders and upper back for a body treatment, as the texts say). Skin glows with a little oil, low lamp light, deep amber and brown shadows. Exactly one client and one pair of hands, anatomically correct, the therapist's face out of frame.",
     "The scene sits in the lower 60%; the photograph simply gets darker toward its top and bottom in one smooth, gradual fade (never a bar, band, strip or panel with an edge behind the texts). The dark upper 40% carries the type, centered: the small label light, the headline in ivory, extra-bold and very large, with nothing drawn around it, and the date line small and light under it. The client is covered by a white towel up to the collarbone.",
-    estRows(c, "Across the lowest part, over a soft dark fade, slim rows with thin hairlines between them, one per item, the name on the left and the price on the right, larger and extra-bold, all in ivory", "Across the lowest part, over a soft dark fade, the price or offer in large extra-bold ivory numerals, the remaining short lines small and light beside or under it."),
+    estRows(
+      c,
+      "Across the lowest part, over a soft dark fade, slim rows with thin hairlines between them, one per item, the name on the left and the price on the right, larger and extra-bold, all in ivory",
+      "Across the lowest part, over a soft dark fade, the price or offer in large extra-bold ivory numerals, the remaining short lines small and light beside or under it.",
+    ),
     EST_FOOTER,
     ...EST_COMMON,
   ],
@@ -292,7 +356,9 @@ const DESIGNS: Record<ResearchLook, (c: Ctx) => string[]> = {
       rows.length
         ? `Bottom: ${f === "gym" ? "dark pill-shaped rows with a thin accent outline and a small chevron" : rows.length === 3 && f === "beauty" ? "either three equal columns (the name in the accent color above the price) or three rounded pill-shaped rows" : "rounded pill-shaped rows on a soft accent background"}, one per item, the name bold on the left and the price large on the right in the accent color: ${rowText}. Never swap names and prices.`
         : `Bottom: two or three ${f === "gym" ? "dark pill-shaped rows with a thin accent outline" : "rounded pill-shaped rows"} holding the remaining info lines, the key amount in each in the accent color.`,
-      f === "gym" ? "One effect only: a low orange glow or a few embers rising at the bottom edge." : "",
+      f === "gym"
+        ? "One effect only: a low orange glow or a few embers rising at the bottom edge."
+        : "",
       CONTACT_FOOTER,
       PROMO_GRID,
     ].filter(Boolean);
@@ -313,35 +379,93 @@ const DESIGNS: Record<ResearchLook, (c: Ctx) => string[]> = {
   },
 };
 /** 에스테틱 세트 — 주인공(인물 · 정물 · 장면)을 짜임이 정한다 */
-export const EST_LOOKS: ReadonlySet<string> = new Set<ResearchLook>(["estcard", "estface", "estprice", "eststill", "estcare", "estquiet"]);
+export const EST_LOOKS: ReadonlySet<string> = new Set<ResearchLook>([
+  "estcard",
+  "estface",
+  "estprice",
+  "eststill",
+  "estcare",
+  "estquiet",
+]);
 /** 그 가운데 사람이 나오는 것 */
-export const EST_PEOPLE: ReadonlySet<string> = new Set<ResearchLook>(["estcard", "estface", "estprice", "estcare"]);
+export const EST_PEOPLE: ReadonlySet<string> = new Set<ResearchLook>([
+  "estcard",
+  "estface",
+  "estprice",
+  "estcare",
+]);
 /** 상업 레이아웃 (정보 패널 포함) — 연락처를 아래 띠에 넣고, 숫자 없는 짧은 구역 이름 두 개까지 허용 */
-export const PROMO_LOOKS: ReadonlySet<string> = new Set(["infopanel", "promohero", "promolist", "promoband"]);
+export const PROMO_LOOKS: ReadonlySet<string> = new Set([
+  "infopanel",
+  "promohero",
+  "promolist",
+  "promoband",
+]);
 
 /** 모든 레퍼런스 기법 공통 (리서치 1장 "상용 홍보물이 AI 결과물과 다른 점") */
-const COMMON_NUMBERS = "Every number in these instructions (percentages, sizes, color codes) is a measurement for you, never text: do not print any of them on the poster.";
-const COMMON_FEW = "Keep it like a real Korean shop poster: few words (about four to six text lines), three or four colors, one kind of decoration at most, the shop name once. Never break a Korean word across two lines.";
+const COMMON_NUMBERS =
+  "Every number in these instructions (percentages, sizes, color codes) is a measurement for you, never text: do not print any of them on the poster.";
+const COMMON_FEW =
+  "Keep it like a real Korean shop poster: few words (about four to six text lines), three or four colors, one kind of decoration at most, the shop name once. Never break a Korean word across two lines.";
 // 정보 패널은 가격 줄·혜택 줄이 많아서 "네~여섯 줄" 대신 장식만 줄인다
-const COMMON_BOARD = "Keep it like a real Korean shop poster: three or four colors plus the photo, no decorations beyond the check marks and hairlines (and the one diagonal line for a gym), the shop name once. Never break a Korean word across two lines.";
+const COMMON_BOARD =
+  "Keep it like a real Korean shop poster: three or four colors plus the photo, no decorations beyond the check marks and hairlines (and the one diagonal line for a gym), the shop name once. Never break a Korean word across two lines.";
 
 // 상업 레이아웃은 레퍼런스처럼 정보가 빽빽하다 — 줄 수를 줄이지 않고 효과·색만 묶는다
-const COMMON_PROMO = "Keep it like a real Korean commercial promo poster: three or four colors plus the photo, at most one kind of effect, the shop name only in the footer (and at most once more small at the top). Never break a Korean word across two lines.";
+const COMMON_PROMO =
+  "Keep it like a real Korean commercial promo poster: three or four colors plus the photo, at most one kind of effect, the shop name only in the footer (and at most once more small at the top). Never break a Korean word across two lines.";
 
 // 가격 줄이 많을 수 있어 줄 수는 묶지 않는다
-const COMMON_EST = "Never draw a price row, an original price, a discount, a date or a condition that is not among the given texts. The shop name once. Never break a Korean word across two lines.";
+const COMMON_EST =
+  "Never draw a price row, an original price, a discount, a date or a condition that is not among the given texts. The shop name once. Never break a Korean word across two lines.";
 
 export function referenceDesign(look: ResearchLook, ctx: Ctx): string[] {
-  return [...DESIGNS[look](ctx), COMMON_NUMBERS, look === "infopanel" ? COMMON_BOARD : PROMO_LOOKS.has(look) ? COMMON_PROMO : EST_LOOKS.has(look) ? COMMON_EST : COMMON_FEW];
+  return [
+    ...DESIGNS[look](ctx),
+    COMMON_NUMBERS,
+    look === "infopanel"
+      ? COMMON_BOARD
+      : PROMO_LOOKS.has(look)
+        ? COMMON_PROMO
+        : EST_LOOKS.has(look)
+          ? COMMON_EST
+          : COMMON_FEW,
+  ];
 }
 export function isReferenceLook(look: string): look is ResearchLook {
   return look in DESIGNS;
 }
 /** 기법이 주인공 구도를 정하는 것 — 업종 규칙의 주인공·사진 방향 줄을 넣지 않는다 (예: 질감 접사인데 "얼굴 35~45%"가 덮지 않게) */
-export const OWN_FRAMING: ReadonlySet<string> = new Set<ResearchLook>(["macro", "bodycrop", "triptych", "glyph", "riso", "popcollage", "scrapbook", "datebig", "callout", "infopanel", "promohero", "promolist", "promoband", "estcard", "estface", "estprice", "eststill", "estcare", "estquiet"]);
+export const OWN_FRAMING: ReadonlySet<string> = new Set<ResearchLook>([
+  "macro",
+  "bodycrop",
+  "triptych",
+  "glyph",
+  "riso",
+  "popcollage",
+  "scrapbook",
+  "datebig",
+  "callout",
+  "infopanel",
+  "promohero",
+  "promolist",
+  "promoband",
+  "estcard",
+  "estface",
+  "estprice",
+  "eststill",
+  "estcare",
+  "estquiet",
+]);
 /** 영어 한 단어를 쓰는 기법 (분석의 copy.word) */
 export const WORD_LOOKS: ReadonlySet<string> = new Set(["studio", "retro", "serif"]);
 /** 필름·인쇄 입자 */
 export function referenceGrain(look: ResearchLook): number {
-  return look === "riso" ? 12 : look === "mono" ? 12 : look === "scrapbook" || look === "diner" ? 6 : 0;
+  return look === "riso"
+    ? 12
+    : look === "mono"
+      ? 12
+      : look === "scrapbook" || look === "diner"
+        ? 6
+        : 0;
 }

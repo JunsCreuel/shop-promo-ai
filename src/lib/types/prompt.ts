@@ -30,7 +30,19 @@ export type Effort = z.infer<typeof effortSchema>;
  * 요금제 표(plans.ts)와 생성 횟수에서 쓰는 "기능 번호".
  * 프롬프트 목록 표의 행과 같다 (P5 는 하나로 센다).
  */
-export const FEATURE_IDS = ["P1", "P2", "P3", "P3-1", "P4", "P5", "P6", "P7", "P8", "P9", "P10"] as const;
+export const FEATURE_IDS = [
+  "P1",
+  "P2",
+  "P3",
+  "P3-1",
+  "P4",
+  "P5",
+  "P6",
+  "P7",
+  "P8",
+  "P9",
+  "P10",
+] as const;
 export const featureIdSchema = z.enum(FEATURE_IDS);
 export type FeatureId = z.infer<typeof featureIdSchema>;
 

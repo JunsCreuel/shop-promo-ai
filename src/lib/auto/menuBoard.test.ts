@@ -1,5 +1,13 @@
 import { describe, expect, it } from "vitest";
-import { MENU_MAX, menuPrompt, menuStyles, menuTexts, menuProblems, signatureItems, type MenuBoardInput } from "./menuBoard";
+import {
+  MENU_MAX,
+  menuPrompt,
+  menuStyles,
+  menuTexts,
+  menuProblems,
+  signatureItems,
+  type MenuBoardInput,
+} from "./menuBoard";
 
 const food: MenuBoardInput = {
   kind: "food",
@@ -27,11 +35,23 @@ describe("메뉴판 (2026-11-20 사용자 답: 음식점 = 글 목록만 · 카�
     const t = menuTexts(food);
     expect(t).toContain("한솥 국밥");
     expect(t.filter((x) => x === "식사")).toHaveLength(1);
-    expect(t).toEqual(expect.arrayContaining(["돼지국밥", "순대국밥", "직접 만든 순대", "수육 (중)", "25,000원", "9,000원"]));
+    expect(t).toEqual(
+      expect.arrayContaining([
+        "돼지국밥",
+        "순대국밥",
+        "직접 만든 순대",
+        "수육 (중)",
+        "25,000원",
+        "9,000원",
+      ]),
+    );
   });
   it("20개까지만", () => {
     expect(MENU_MAX).toBe(20);
-    const many = { ...food, items: Array.from({ length: 25 }, (_, i) => ({ name: `메뉴${i}`, price: "1,000원" })) };
+    const many = {
+      ...food,
+      items: Array.from({ length: 25 }, (_, i) => ({ name: `메뉴${i}`, price: "1,000원" })),
+    };
     expect(menuTexts(many).filter((x) => x.startsWith("메뉴"))).toHaveLength(20);
   });
   it("음식점은 음식 사진·그림 금지, 카페는 시그니처 사진 하나", () => {
@@ -48,11 +68,30 @@ describe("메뉴판 (2026-11-20 사용자 답: 음식점 = 글 목록만 · 카�
     expect(p).toMatch(/no table, wood/);
   });
   it("검사: 메뉴 이름이 빠지거나 두 번 나오면, 가격 수가 모자라면 틀림", () => {
-    const ok = ["한솥 국밥", "차림표", "식사", "돼지국밥 9,000원", "순대국밥 9,000원", "직접 만든 순대", "안주", "수육 (중) 25,000원"];
+    const ok = [
+      "한솥 국밥",
+      "차림표",
+      "식사",
+      "돼지국밥 9,000원",
+      "순대국밥 9,000원",
+      "직접 만든 순대",
+      "안주",
+      "수육 (중) 25,000원",
+    ];
     expect(menuProblems(food, ok)).toEqual([]);
-    expect(menuProblems(food, ok.filter((l) => !l.startsWith("수육")))).not.toEqual([]);
+    expect(
+      menuProblems(
+        food,
+        ok.filter((l) => !l.startsWith("수육")),
+      ),
+    ).not.toEqual([]);
     expect(menuProblems(food, [...ok, "돼지국밥"])).not.toEqual([]);
-    expect(menuProblems(food, ok.map((l) => l.replace("순대국밥 9,000원", "순대국밥")))).not.toEqual([]);
+    expect(
+      menuProblems(
+        food,
+        ok.map((l) => l.replace("순대국밥 9,000원", "순대국밥")),
+      ),
+    ).not.toEqual([]);
   });
 });
 
@@ -61,7 +100,10 @@ describe("카페 grid 짜임 (2026-11-20 레퍼런스의 짜임만: 대표 메�
     ...cafe,
     style: "grid",
     signatures: ["생딸기 라떼", "없는 메뉴"],
-    footer: [{ label: "단체 주문", value: "02-555-1234" }, { label: "", value: "빈 칸" }],
+    footer: [
+      { label: "단체 주문", value: "02-555-1234" },
+      { label: "", value: "빈 칸" },
+    ],
     items: [...cafe.items, { cat: "SIGNATURE", name: "흑임자 라떼", price: "6,000원" }],
   };
   it("대표 메뉴는 메뉴 목록에 있는 이름만, 사진 줄에만 나온다", () => {
@@ -85,7 +127,7 @@ describe("카페 grid 짜임 (2026-11-20 레퍼런스의 짜임만: 대표 메�
   });
 });
 
-describe("한 번에 그리는 장 (서버와 화면 아래 띠 \"세로 2:3 · N장\"이 같이 씀, 2026-11-27 P-014)", () => {
+describe('한 번에 그리는 장 (서버와 화면 아래 띠 "세로 2:3 · N장"이 같이 씀, 2026-11-27 P-014)', () => {
   it("카페 + 대표 메뉴 = 목록형 + 격자형, 나머지 = 목록형 두 장", () => {
     expect(menuStyles("cafe", true)).toEqual(["list", "grid"]);
     expect(menuStyles("cafe", false)).toEqual(["list", "list"]);

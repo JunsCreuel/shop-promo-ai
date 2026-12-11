@@ -45,7 +45,11 @@ export type AiMode = "mock" | "live";
  * 연결을 만드는 곳은 lib/ai/claudeClient.ts.
  */
 export function claudeAuthMode(): "federation" | "key" | null {
-  if (process.env.ANTHROPIC_FEDERATION_RULE_ID?.trim() && process.env.ANTHROPIC_ORGANIZATION_ID?.trim()) return "federation";
+  if (
+    process.env.ANTHROPIC_FEDERATION_RULE_ID?.trim() &&
+    process.env.ANTHROPIC_ORGANIZATION_ID?.trim()
+  )
+    return "federation";
   if (process.env.ANTHROPIC_API_KEY?.trim()) return "key";
   return null;
 }
@@ -70,4 +74,3 @@ export function getAppUrl(): string {
 export function getManagerEmailsRaw(): string {
   return process.env.MANAGER_EMAILS ?? "";
 }
-

@@ -8,7 +8,15 @@ export function koDate(iso: string): string {
   return `${y}년 ${m}월 ${d}일`;
 }
 
-export function LegalTitle({ title, effective, announced }: { title: string; effective: string; announced?: string }) {
+export function LegalTitle({
+  title,
+  effective,
+  announced,
+}: {
+  title: string;
+  effective: string;
+  announced?: string;
+}) {
   return (
     <div className="mb-6">
       <h1 className="text-[24px] font-bold text-ink">{title}</h1>
@@ -19,7 +27,15 @@ export function LegalTitle({ title, effective, announced }: { title: string; eff
   );
 }
 
-export function Section({ id, title, children }: { id?: string; title: string; children: ReactNode }) {
+export function Section({
+  id,
+  title,
+  children,
+}: {
+  id?: string;
+  title: string;
+  children: ReactNode;
+}) {
   return (
     <section id={id} className="mb-7 scroll-mt-20">
       <h2 className="mb-2 text-[17px] font-bold text-ink">{title}</h2>
@@ -29,7 +45,13 @@ export function Section({ id, title, children }: { id?: string; title: string; c
 }
 
 /** 회사 정보 칸 (config/site.ts COMPANY). 아직 비어 있으면 회색으로 "사업자 등록 후 게시" */
-export function Info({ value, fallback = "사업자 등록 후 게시" }: { value: string; fallback?: string }) {
+export function Info({
+  value,
+  fallback = "사업자 등록 후 게시",
+}: {
+  value: string;
+  fallback?: string;
+}) {
   return value ? <>{value}</> : <span className="text-muted">{fallback}</span>;
 }
 

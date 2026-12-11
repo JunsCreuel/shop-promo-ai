@@ -4,7 +4,19 @@ import { CloseMark } from "@/components/ui/CloseMark";
 import Link from "next/link";
 import { useEffect, useRef, useState, type PointerEvent as ReactPointerEvent } from "react";
 import type { SizeTarget } from "./agent/resultPlan";
-import { FONTS, FONT_IDS, NO_TWEAK, nowPx, paintTweak, sizeSteps, tapInstruction, tweaked, type Nat, type Rect, type Tweak } from "./posterTweak";
+import {
+  FONTS,
+  FONT_IDS,
+  NO_TWEAK,
+  nowPx,
+  paintTweak,
+  sizeSteps,
+  tapInstruction,
+  tweaked,
+  type Nat,
+  type Rect,
+  type Tweak,
+} from "./posterTweak";
 
 /**
  * 시안을 누르면 고르는 카드 (2026-12-07 대표 "클릭하면 폰트나 글자 크기 위치를 쉽게 바꿀 수 있게 · 배경 사진이나 색깔도 내가 선택하고" → B안 "웅 B안으로 진행해").
@@ -39,7 +51,18 @@ async function shrinkPhoto(file: File): Promise<string> {
   return c.toDataURL("image/jpeg", 0.86);
 }
 
-export function PosterTap({ image, alt, where, lines, label, locked, buy, disabled, onOpen, onRun }: Props) {
+export function PosterTap({
+  image,
+  alt,
+  where,
+  lines,
+  label,
+  locked,
+  buy,
+  disabled,
+  onOpen,
+  onRun,
+}: Props) {
   const [open, setOpen] = useState(false);
   const [finding, setFinding] = useState<[number, number] | null>(null);
   const [target, setTarget] = useState<SizeTarget | null>(null);
@@ -53,7 +76,13 @@ export function PosterTap({ image, alt, where, lines, label, locked, buy, disabl
   const file = useRef<HTMLInputElement>(null);
   /** 지금 글자가 그려진 자리 (그림 픽셀) */
   const drawn = useRef<Rect | null>(null);
-  const drag = useRef<{ x: number; y: number; off: [number, number]; onText: boolean; moved: boolean } | null>(null);
+  const drag = useRef<{
+    x: number;
+    y: number;
+    off: [number, number];
+    onText: boolean;
+    moved: boolean;
+  } | null>(null);
 
   useEffect(() => {
     let off = false;
@@ -71,7 +100,10 @@ export function PosterTap({ image, alt, where, lines, label, locked, buy, disabl
     const r = el.getBoundingClientRect();
     const fx = Math.min(1, Math.max(0, (cx - r.left) / r.width));
     const fy = Math.min(1, Math.max(0, (cy - r.top) / r.height));
-    return { px: [fx * (nat?.w ?? 0), fy * (nat?.h ?? 0)] as [number, number], pct: [fx * 100, fy * 100] as [number, number] };
+    return {
+      px: [fx * (nat?.w ?? 0), fy * (nat?.h ?? 0)] as [number, number],
+      pct: [fx * 100, fy * 100] as [number, number],
+    };
   };
 
   async function locate(pct: [number, number]) {
@@ -91,8 +123,18 @@ export function PosterTap({ image, alt, where, lines, label, locked, buy, disabl
     }
     setFinding(pct);
     try {
-      const res = await fetch("/api/auto/locate", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ ...w, lines: said.slice(0, 18), x: pct[0], y: pct[1] }) });
-      const data = (await res.json().catch(() => null)) as { ok?: boolean; target?: SizeTarget | null; limited?: boolean; failed?: boolean; message?: string } | null;
+      const res = await fetch("/api/auto/locate", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ ...w, lines: said.slice(0, 18), x: pct[0], y: pct[1] }),
+      });
+      const data = (await res.json().catch(() => null)) as {
+        ok?: boolean;
+        target?: SizeTarget | null;
+        limited?: boolean;
+        failed?: boolean;
+        message?: string;
+      } | null;
       if (!res.ok || !data?.ok) return setMsg(data?.message ?? "글자를 찾지 못했어요.");
       const t = data.target ?? null;
       if (t) {
@@ -104,7 +146,8 @@ export function PosterTap({ image, alt, where, lines, label, locked, buy, disabl
         setMode("text");
       } else {
         setMode("bg");
-        if (data.limited || data.failed) setMsg("글자를 찾지 못했어요. 디테일 수정으로 말씀해 주세요.");
+        if (data.limited || data.failed)
+          setMsg("글자를 찾지 못했어요. 디테일 수정으로 말씀해 주세요.");
       }
       setOpen(true);
     } catch {
@@ -118,9 +161,23 @@ export function PosterTap({ image, alt, where, lines, label, locked, buy, disabl
     const p = toImage(e.currentTarget, e.clientX, e.clientY);
     const r = drawn.current;
     const pad = nat ? nat.w * 0.02 : 0;
-    const onText = mode === "text" && Boolean(r && p.px[0] >= r.x - pad && p.px[0] <= r.x + r.w + pad && p.px[1] >= r.y - pad && p.px[1] <= r.y + r.h + pad);
+    const onText =
+      mode === "text" &&
+      Boolean(
+        r &&
+        p.px[0] >= r.x - pad &&
+        p.px[0] <= r.x + r.w + pad &&
+        p.px[1] >= r.y - pad &&
+        p.px[1] <= r.y + r.h + pad,
+      );
     const center: [number, number] = r ? [r.x + r.w / 2, r.y + r.h / 2] : p.px;
-    drag.current = { x: e.clientX, y: e.clientY, off: [p.px[0] - center[0], p.px[1] - center[1]], onText, moved: false };
+    drag.current = {
+      x: e.clientX,
+      y: e.clientY,
+      off: [p.px[0] - center[0], p.px[1] - center[1]],
+      onText,
+      moved: false,
+    };
     if (onText) e.currentTarget.setPointerCapture(e.pointerId);
   }
   function move(e: ReactPointerEvent<HTMLCanvasElement>) {
@@ -165,7 +222,8 @@ export function PosterTap({ image, alt, where, lines, label, locked, buy, disabl
   }
 
   const now = target && nat ? nowPx(target, nat) : 0;
-  const chip = (on: boolean) => `press h-9 rounded-full border px-3 text-sm font-semibold ${on ? "border-brand-500 bg-brand-50 text-ink" : "border-line bg-white text-body"}`;
+  const chip = (on: boolean) =>
+    `press h-9 rounded-full border px-3 text-sm font-semibold ${on ? "border-brand-500 bg-brand-50 text-ink" : "border-line bg-white text-body"}`;
 
   return (
     <div>
@@ -176,7 +234,9 @@ export function PosterTap({ image, alt, where, lines, label, locked, buy, disabl
           src={image}
           alt={alt}
           crossOrigin="anonymous"
-          onLoad={(e) => setNat({ w: e.currentTarget.naturalWidth, h: e.currentTarget.naturalHeight })}
+          onLoad={(e) =>
+            setNat({ w: e.currentTarget.naturalWidth, h: e.currentTarget.naturalHeight })
+          }
           onClick={(e) => void locate(toImage(e.currentTarget, e.clientX, e.clientY).pct)}
           className={`block w-full cursor-pointer rounded-print bg-white shadow-object ${open ? "hidden" : ""}`}
         />
@@ -192,20 +252,39 @@ export function PosterTap({ image, alt, where, lines, label, locked, buy, disabl
           />
         )}
         {!open && !finding && (
-          <span className="pointer-events-none absolute right-2 top-2 inline-flex h-9 w-9 items-center justify-center rounded-full bg-white/90 text-ink shadow-object" aria-hidden>
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+          <span
+            className="pointer-events-none absolute right-2 top-2 inline-flex h-9 w-9 items-center justify-center rounded-full bg-white/90 text-ink shadow-object"
+            aria-hidden
+          >
+            <svg
+              width="16"
+              height="16"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="2.2"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+            >
               <path d="M4 20h4L19 9l-4-4L4 16v4Z" />
               <path d="m13.5 6.5 4 4" />
             </svg>
           </span>
         )}
         {finding && (
-          <span className="pointer-events-none absolute h-6 w-6 -translate-x-1/2 -translate-y-1/2 animate-ping rounded-full bg-brand-500/70" style={{ left: `${finding[0]}%`, top: `${finding[1]}%` }} aria-hidden />
+          <span
+            className="pointer-events-none absolute h-6 w-6 -translate-x-1/2 -translate-y-1/2 animate-ping rounded-full bg-brand-500/70"
+            style={{ left: `${finding[0]}%`, top: `${finding[1]}%` }}
+            aria-hidden
+          />
         )}
       </div>
       {finding && (
         <p className="mt-2 flex items-center gap-2 text-sm text-muted" role="status">
-          <span className="inline-block h-4 w-4 animate-spin rounded-full border-2 border-line border-t-brand-500" aria-hidden />
+          <span
+            className="inline-block h-4 w-4 animate-spin rounded-full border-2 border-line border-t-brand-500"
+            aria-hidden
+          />
           찾고 있어요
         </p>
       )}
@@ -218,14 +297,30 @@ export function PosterTap({ image, alt, where, lines, label, locked, buy, disabl
         <div className="mt-3 space-y-3 rounded-card border border-line bg-white p-3">
           <div className="flex items-center gap-2">
             <div className="flex flex-1 gap-2" role="group" aria-label="고칠 곳">
-              <button type="button" onClick={() => setMode("text")} disabled={!target} aria-pressed={mode === "text"} className={`${chip(mode === "text")} disabled:border-line-soft disabled:text-faint`}>
+              <button
+                type="button"
+                onClick={() => setMode("text")}
+                disabled={!target}
+                aria-pressed={mode === "text"}
+                className={`${chip(mode === "text")} disabled:border-line-soft disabled:text-faint`}
+              >
                 글자
               </button>
-              <button type="button" onClick={() => setMode("bg")} aria-pressed={mode === "bg"} className={chip(mode === "bg")}>
+              <button
+                type="button"
+                onClick={() => setMode("bg")}
+                aria-pressed={mode === "bg"}
+                className={chip(mode === "bg")}
+              >
                 배경
               </button>
             </div>
-            <button type="button" onClick={close} aria-label="닫기" className="press -mr-1 inline-flex h-11 w-11 items-center justify-center rounded-full text-ink hover:text-body">
+            <button
+              type="button"
+              onClick={close}
+              aria-label="닫기"
+              className="press -mr-1 inline-flex h-11 w-11 items-center justify-center rounded-full text-ink hover:text-body"
+            >
               <CloseMark size={30} />
             </button>
           </div>
@@ -237,7 +332,13 @@ export function PosterTap({ image, alt, where, lines, label, locked, buy, disabl
                 <div className="space-y-1.5">
                   <div className="flex flex-wrap gap-2" role="group" aria-label="글자 크기">
                     {sizeSteps(now).map((n) => (
-                      <button key={n} type="button" onClick={() => setTw((t) => ({ ...t, px: t.px === n ? null : n }))} aria-pressed={tw.px === n} className={`${chip(tw.px === n)} tabular-nums`}>
+                      <button
+                        key={n}
+                        type="button"
+                        onClick={() => setTw((t) => ({ ...t, px: t.px === n ? null : n }))}
+                        aria-pressed={tw.px === n}
+                        className={`${chip(tw.px === n)} tabular-nums`}
+                      >
                         {n}px
                       </button>
                     ))}
@@ -247,13 +348,24 @@ export function PosterTap({ image, alt, where, lines, label, locked, buy, disabl
               )}
               <div className="flex flex-wrap gap-2" role="group" aria-label="글꼴">
                 {FONT_IDS.map((f) => (
-                  <button key={f} type="button" onClick={() => setTw((t) => ({ ...t, font: t.font === f ? null : f }))} aria-pressed={tw.font === f} style={{ fontFamily: FONTS[f].css, fontWeight: FONTS[f].weight }} className={chip(tw.font === f).replace("font-semibold", "")}>
+                  <button
+                    key={f}
+                    type="button"
+                    onClick={() => setTw((t) => ({ ...t, font: t.font === f ? null : f }))}
+                    aria-pressed={tw.font === f}
+                    style={{ fontFamily: FONTS[f].css, fontWeight: FONTS[f].weight }}
+                    className={chip(tw.font === f).replace("font-semibold", "")}
+                  >
                     {FONTS[f].name}
                   </button>
                 ))}
               </div>
               {tw.at && nat && (
-                <button type="button" onClick={() => setTw((t) => ({ ...t, at: null }))} className="press -ml-1 inline-flex min-h-9 items-center rounded-btn px-1 text-sm font-semibold text-body hover:text-ink">
+                <button
+                  type="button"
+                  onClick={() => setTw((t) => ({ ...t, at: null }))}
+                  className="press -ml-1 inline-flex min-h-9 items-center rounded-btn px-1 text-sm font-semibold text-body hover:text-ink"
+                >
                   원래 자리로
                 </button>
               )}
@@ -263,7 +375,12 @@ export function PosterTap({ image, alt, where, lines, label, locked, buy, disabl
           {mode === "bg" && (
             <div className="space-y-3">
               <div className="flex flex-wrap items-center gap-2">
-                <button type="button" onClick={() => file.current?.click()} aria-pressed={Boolean(photo)} className={`${chip(Boolean(photo))} inline-flex items-center gap-2`}>
+                <button
+                  type="button"
+                  onClick={() => file.current?.click()}
+                  aria-pressed={Boolean(photo)}
+                  className={`${chip(Boolean(photo))} inline-flex items-center gap-2`}
+                >
                   {photo && (
                     // eslint-disable-next-line @next/next/no-img-element -- 올린 사진 미리보기 (data URL)
                     <img src={photo} alt="" className="h-6 w-6 rounded object-cover" />
@@ -271,7 +388,11 @@ export function PosterTap({ image, alt, where, lines, label, locked, buy, disabl
                   {photo ? "사진 바꾸기" : "사진 올리기"}
                 </button>
                 {photo && (
-                  <button type="button" onClick={() => setPhoto(null)} className="press inline-flex min-h-9 items-center rounded-btn px-1 text-sm font-semibold text-body hover:text-ink">
+                  <button
+                    type="button"
+                    onClick={() => setPhoto(null)}
+                    className="press inline-flex min-h-9 items-center rounded-btn px-1 text-sm font-semibold text-body hover:text-ink"
+                  >
                     사진 빼기
                   </button>
                 )}
@@ -295,13 +416,21 @@ export function PosterTap({ image, alt, where, lines, label, locked, buy, disabl
             </p>
           )}
           {locked && buy ? (
-            <Link href="/pricing" className="press inline-flex h-12 w-full items-center justify-center break-keep rounded-btn border border-line bg-white px-4 text-center text-base font-semibold text-ink hover:bg-subtle">
+            <Link
+              href="/pricing"
+              className="press inline-flex h-12 w-full items-center justify-center break-keep rounded-btn border border-line bg-white px-4 text-center text-base font-semibold text-ink hover:bg-subtle"
+            >
               {locked}
             </Link>
           ) : locked ? (
             <p className="text-sm text-muted">{locked}</p>
           ) : (
-            <button type="button" onClick={run} disabled={disabled || !changed} className="press h-12 w-full rounded-btn bg-ink text-base font-semibold text-white disabled:bg-line">
+            <button
+              type="button"
+              onClick={run}
+              disabled={disabled || !changed}
+              className="press h-12 w-full rounded-btn bg-ink text-base font-semibold text-white disabled:bg-line"
+            >
               {label}
             </button>
           )}

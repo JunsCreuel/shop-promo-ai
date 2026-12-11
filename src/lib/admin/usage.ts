@@ -31,7 +31,11 @@ export async function recordUsage(user: SessionUser, action: string, credits = 0
     await dayRef().set(
       staff
         ? { staff: { [action]: FieldValue.increment(1) } }
-        : { actions: { [action]: FieldValue.increment(1) }, credits: FieldValue.increment(credits), active: { [user.uid]: true } },
+        : {
+            actions: { [action]: FieldValue.increment(1) },
+            credits: FieldValue.increment(credits),
+            active: { [user.uid]: true },
+          },
       { merge: true },
     );
   } catch (err) {
@@ -52,7 +56,10 @@ export async function recordAnonUsage(action: string): Promise<void> {
 export async function recordRefund(user: SessionUser, action: string, credits = 0): Promise<void> {
   if (user.role === "manager") return;
   try {
-    await dayRef().set({ refunds: { [action]: FieldValue.increment(1) }, credits: FieldValue.increment(-credits) }, { merge: true });
+    await dayRef().set(
+      { refunds: { [action]: FieldValue.increment(1) }, credits: FieldValue.increment(-credits) },
+      { merge: true },
+    );
   } catch {
     // 통계용이라 무시
   }
@@ -62,7 +69,13 @@ export async function recordRefund(user: SessionUser, action: string, credits = 
 export async function recordTime(action: string, ms: number): Promise<void> {
   if (!Number.isFinite(ms) || ms <= 0) return;
   try {
-    await dayRef().set({ ms: { [action]: FieldValue.increment(Math.round(ms)) }, msN: { [action]: FieldValue.increment(1) } }, { merge: true });
+    await dayRef().set(
+      {
+        ms: { [action]: FieldValue.increment(Math.round(ms)) },
+        msN: { [action]: FieldValue.increment(1) },
+      },
+      { merge: true },
+    );
   } catch {
     // 통계용이라 무시
   }
@@ -78,8 +91,16 @@ export async function recordTells(tells: readonly string[], look?: string): Prom
   const write = dayRef()
     .set(
       {
-        tells: { n: FieldValue.increment(1), flag: FieldValue.increment(flag), ...Object.fromEntries(tells.slice(0, 8).map((t) => [t, FieldValue.increment(1)])) },
-        ...(key ? { tellLook: { [key]: { n: FieldValue.increment(1), flag: FieldValue.increment(flag) } } } : {}),
+        tells: {
+          n: FieldValue.increment(1),
+          flag: FieldValue.increment(flag),
+          ...Object.fromEntries(tells.slice(0, 8).map((t) => [t, FieldValue.increment(1)])),
+        },
+        ...(key
+          ? {
+              tellLook: { [key]: { n: FieldValue.increment(1), flag: FieldValue.increment(flag) } },
+            }
+          : {}),
       },
       { merge: true },
     )
@@ -91,7 +112,14 @@ export async function recordTells(tells: readonly string[], look?: string): Prom
 export async function recordReview(ready: boolean | null, flaws: string[]): Promise<void> {
   try {
     await dayRef().set(
-      { review: { [ready === null ? "unknown" : ready ? "ready" : "fix"]: FieldValue.increment(1) }, ...(flaws.length ? { flaws: Object.fromEntries(flaws.slice(0, 6).map((f) => [f, FieldValue.increment(1)])) } : {}) },
+      {
+        review: { [ready === null ? "unknown" : ready ? "ready" : "fix"]: FieldValue.increment(1) },
+        ...(flaws.length
+          ? {
+              flaws: Object.fromEntries(flaws.slice(0, 6).map((f) => [f, FieldValue.increment(1)])),
+            }
+          : {}),
+      },
       { merge: true },
     );
   } catch {
@@ -101,7 +129,12 @@ export async function recordReview(ready: boolean | null, flaws: string[]): Prom
 
 /** 분석한 가게 업종 (AI 가 정한 짧은 영문) */
 export async function recordIndustry(user: SessionUser, industry: string): Promise<void> {
-  const key = industry.toLowerCase().replace(/[^a-z0-9 &-]/g, "").replace(/\s+/g, " ").trim().slice(0, 40);
+  const key = industry
+    .toLowerCase()
+    .replace(/[^a-z0-9 &-]/g, "")
+    .replace(/\s+/g, " ")
+    .trim()
+    .slice(0, 40);
   if (!key || user.role === "manager") return;
   try {
     await dayRef().set({ industries: { [key]: FieldValue.increment(1) } }, { merge: true });
@@ -114,13 +147,26 @@ export async function recordIndustry(user: SessionUser, industry: string): Promi
  * 실제 원가 한 요청 (분석 한 번 · 그림 한 칸). Claude·fal 을 한 번도 안 불렀으면 기록하지 않는다.
  * 2초 넘게 걸리면 기다리지 않는다 (응답을 붙잡지 않게).
  */
-export async function recordCost(user: { role: string } | null, kind: "analyze" | "full" | "upscale" | "understand" | "talk", m: Meter, outcome: CostOutcome, look?: string): Promise<void> {
+export async function recordCost(
+  user: { role: string } | null,
+  kind: "analyze" | "full" | "upscale" | "understand" | "talk",
+  m: Meter,
+  outcome: CostOutcome,
+  look?: string,
+): Promise<void> {
   if (!m.claude.calls && !m.fal.calls) return;
-  const inc = Object.fromEntries(Object.entries(meterBucket(m, outcome, user?.role === "manager")).map(([k, v]) => [k, FieldValue.increment(v)]));
+  const inc = Object.fromEntries(
+    Object.entries(meterBucket(m, outcome, user?.role === "manager")).map(([k, v]) => [
+      k,
+      FieldValue.increment(v),
+    ]),
+  );
   const key = (look ?? "").replace(/[^A-Za-z0-9_-]/g, "").slice(0, 30);
   const write = dayRef()
     .set({ cost: { [kind]: inc }, ...(key ? { costLook: { [key]: inc } } : {}) }, { merge: true })
-    .catch((err) => console.warn("[usage] 원가 기록 실패", kind, err instanceof Error ? err.message : ""));
+    .catch((err) =>
+      console.warn("[usage] 원가 기록 실패", kind, err instanceof Error ? err.message : ""),
+    );
   await Promise.race([write, new Promise((ok) => setTimeout(ok, FUNNEL_WAIT_MS))]);
 }
 
@@ -128,10 +174,19 @@ export async function recordCost(user: { role: string } | null, kind: "analyze" 
 const FUNNEL_WAIT_MS = 2000;
 
 /** 퍼널 한 단계 (관리자는 세지 않음). 로그인한 사람이면 그날 uid 도 남겨 사람 수로 센다. 2초 넘게 걸리면 기다리지 않는다 */
-export async function recordFunnel(step: FunnelStep, who: { uid: string; role: string } | null): Promise<void> {
+export async function recordFunnel(
+  step: FunnelStep,
+  who: { uid: string; role: string } | null,
+): Promise<void> {
   if (who?.role === "manager") return;
   const write = dayRef()
-    .set({ funnelHits: { [step]: FieldValue.increment(1) }, ...(who ? { funnelUsers: { [step]: { [who.uid]: true } } } : {}) }, { merge: true })
+    .set(
+      {
+        funnelHits: { [step]: FieldValue.increment(1) },
+        ...(who ? { funnelUsers: { [step]: { [who.uid]: true } } } : {}),
+      },
+      { merge: true },
+    )
     .catch(() => undefined); // 통계용이라 무시
   await Promise.race([write, new Promise((ok) => setTimeout(ok, FUNNEL_WAIT_MS))]);
 }
@@ -160,15 +215,51 @@ export type DayUsage = {
 
 /** 최근 days 일 (오늘 포함, 오래된 날부터) */
 export async function loadUsage(days: number): Promise<DayUsage[]> {
-  const ids = Array.from({ length: days }, (_, i) => kstDate(new Date(Date.now() - (days - 1 - i) * 86_400_000)));
+  const ids = Array.from({ length: days }, (_, i) =>
+    kstDate(new Date(Date.now() - (days - 1 - i) * 86_400_000)),
+  );
   const snaps = await db.getAll(...ids.map((id) => db.collection(USAGE).doc(id)));
   return snaps.map((s, i) => {
-    const d = (s.data() ?? {}) as Partial<{ actions: Record<string, number>; staff: Record<string, number>; refunds: Record<string, number>; credits: number; active: Record<string, boolean>; industries: Record<string, number>; ms: Record<string, number>; msN: Record<string, number>; review: Record<string, number>; flaws: Record<string, number>; funnelHits: Record<string, number>; funnelUsers: Record<string, Record<string, boolean>>; cost: Record<string, CostBucket>; costLook: Record<string, CostBucket>; tells: Record<string, number>; tellLook: Record<string, { n?: number; flag?: number }> }>;
+    const d = (s.data() ?? {}) as Partial<{
+      actions: Record<string, number>;
+      staff: Record<string, number>;
+      refunds: Record<string, number>;
+      credits: number;
+      active: Record<string, boolean>;
+      industries: Record<string, number>;
+      ms: Record<string, number>;
+      msN: Record<string, number>;
+      review: Record<string, number>;
+      flaws: Record<string, number>;
+      funnelHits: Record<string, number>;
+      funnelUsers: Record<string, Record<string, boolean>>;
+      cost: Record<string, CostBucket>;
+      costLook: Record<string, CostBucket>;
+      tells: Record<string, number>;
+      tellLook: Record<string, { n?: number; flag?: number }>;
+    }>;
     const funnel: FunnelDay = {
       hits: Object.fromEntries(ALL_STEPS.map((k) => [k, d.funnelHits?.[k] ?? 0])),
       users: Object.fromEntries(ALL_STEPS.map((k) => [k, Object.keys(d.funnelUsers?.[k] ?? {})])),
       active: Object.keys(d.active ?? {}),
     };
-    return { day: ids[i], actions: d.actions ?? {}, staff: d.staff ?? {}, refunds: d.refunds ?? {}, credits: d.credits ?? 0, active: Object.keys(d.active ?? {}).length, industries: d.industries ?? {}, ms: d.ms ?? {}, msN: d.msN ?? {}, review: d.review ?? {}, flaws: d.flaws ?? {}, funnel, cost: d.cost ?? {}, costLook: d.costLook ?? {}, tells: d.tells ?? {}, tellLook: d.tellLook ?? {} };
+    return {
+      day: ids[i],
+      actions: d.actions ?? {},
+      staff: d.staff ?? {},
+      refunds: d.refunds ?? {},
+      credits: d.credits ?? 0,
+      active: Object.keys(d.active ?? {}).length,
+      industries: d.industries ?? {},
+      ms: d.ms ?? {},
+      msN: d.msN ?? {},
+      review: d.review ?? {},
+      flaws: d.flaws ?? {},
+      funnel,
+      cost: d.cost ?? {},
+      costLook: d.costLook ?? {},
+      tells: d.tells ?? {},
+      tellLook: d.tellLook ?? {},
+    };
   });
 }

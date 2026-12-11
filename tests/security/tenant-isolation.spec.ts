@@ -1,6 +1,11 @@
 import fs from "node:fs";
 import path from "node:path";
-import { expect, request as playwrightRequest, test, type APIRequestContext } from "@playwright/test";
+import {
+  expect,
+  request as playwrightRequest,
+  test,
+  type APIRequestContext,
+} from "@playwright/test";
 import { emulatorSignIn, originHeader } from "./helpers";
 
 /**
@@ -44,11 +49,16 @@ function discoverCases(): RouteCase[] {
   const cases: RouteCase[] = [];
   for (const file of findRoutes(API_ROOT).sort()) {
     const source = fs.readFileSync(file, "utf8");
-    const rel = path.relative(path.join(process.cwd(), "src/app"), path.dirname(file)).split(path.sep);
+    const rel = path
+      .relative(path.join(process.cwd(), "src/app"), path.dirname(file))
+      .split(path.sep);
     const pattern = "/" + rel.filter((seg) => !/^\(.*\)$/.test(seg)).join("/");
     for (const method of METHODS) {
-      const exported = new RegExp(`export\\s+(async\\s+)?function\\s+${method}\\b|export\\s+const\\s+${method}\\b|export\\s*\\{[^}]*\\b${method}\\b`);
-      if (exported.test(source)) cases.push({ file: path.relative(process.cwd(), file), pattern, method });
+      const exported = new RegExp(
+        `export\\s+(async\\s+)?function\\s+${method}\\b|export\\s+const\\s+${method}\\b|export\\s*\\{[^}]*\\b${method}\\b`,
+      );
+      if (exported.test(source))
+        cases.push({ file: path.relative(process.cwd(), file), pattern, method });
     }
   }
   return cases;
@@ -84,8 +94,7 @@ const PUBLIC_EXPECTATIONS: Record<string, number[]> = {
  * 입력 검사를 통과하도록 넣어 주는 본문 (권한 확인까지 실제로 닿게 하려고).
  * 여기 없는 API 는 { shopId } 만 보내서 400 이 나올 수 있다 (표시만 남김).
  */
-const BODY_OVERRIDES: Record<string, Record<string, unknown>> = {
-};
+const BODY_OVERRIDES: Record<string, Record<string, unknown>> = {};
 
 const OK_BUT_NOTED = [400, 405, 409, 415, 422];
 const cases = discoverCases();
@@ -117,7 +126,12 @@ test.describe("로그인 없이 부르면 401", () => {
       expect(status >= 200 && status < 300, `로그인 없이 ${status}`).toBe(false);
       expect(status).toBeLessThan(500);
       if (OK_BUT_NOTED.includes(status)) {
-        test.info().annotations.push({ type: "note", description: `${status}: 로그인 확인보다 입력 검사가 먼저 (정보는 새지 않음)` });
+        test
+          .info()
+          .annotations.push({
+            type: "note",
+            description: `${status}: 로그인 확인보다 입력 검사가 먼저 (정보는 새지 않음)`,
+          });
         return;
       }
       expect(status).toBe(401);
@@ -132,7 +146,10 @@ test.describe("owner2 가 남의 가게 id 로 부르면 401/403/404", () => {
     ctx = await playwrightRequest.newContext({ baseURL });
     const signedIn = await emulatorSignIn(ctx, "owner2@example.com");
     expect(signedIn).not.toBeNull();
-    const res = await ctx.post("/api/auth/session", { headers: originHeader(baseURL), data: { idToken: signedIn!.idToken } });
+    const res = await ctx.post("/api/auth/session", {
+      headers: originHeader(baseURL),
+      data: { idToken: signedIn!.idToken },
+    });
     expect(res.ok()).toBe(true);
   });
 
@@ -146,10 +163,18 @@ test.describe("owner2 가 남의 가게 id 로 부르면 401/403/404", () => {
         const res = await call(ctx, c, victim, baseURL);
         const status = res.status();
         if (status === 501) test.skip(true, `준비 중(501): ${c.file}`);
-        expect(status, `${c.method} ${c.pattern} 가 남의 가게에 ${status} 를 돌려줌`).not.toBeLessThan(300);
+        expect(
+          status,
+          `${c.method} ${c.pattern} 가 남의 가게에 ${status} 를 돌려줌`,
+        ).not.toBeLessThan(300);
         expect(status).toBeLessThan(500);
         if (OK_BUT_NOTED.includes(status)) {
-          test.info().annotations.push({ type: "note", description: `${status}: 권한 확인보다 입력 검사가 먼저 (정보는 새지 않음)` });
+          test
+            .info()
+            .annotations.push({
+              type: "note",
+              description: `${status}: 권한 확인보다 입력 검사가 먼저 (정보는 새지 않음)`,
+            });
           return;
         }
         expect([401, 403, 404]).toContain(status);
@@ -164,5 +189,10 @@ test.describe("owner2 가 남의 가게 id 로 부르면 401/403/404", () => {
 
 test("찾은 API 목록 (기록용)", async () => {
   expect(cases.length).toBeGreaterThan(10);
-  test.info().annotations.push({ type: "routes", description: cases.map((c) => `${c.method} ${c.pattern}`).join(", ") });
+  test
+    .info()
+    .annotations.push({
+      type: "routes",
+      description: cases.map((c) => `${c.method} ${c.pattern}`).join(", "),
+    });
 });

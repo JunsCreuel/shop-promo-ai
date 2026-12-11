@@ -9,7 +9,10 @@ import { makeInvite } from "@/lib/clients/store";
 export async function POST(request: Request) {
   try {
     await requireApiUser("manager");
-    const { id, reuse } = await readJson(request, z.object({ id: z.string().regex(CLIENT_ID), reuse: z.boolean().optional() }));
+    const { id, reuse } = await readJson(
+      request,
+      z.object({ id: z.string().regex(CLIENT_ID), reuse: z.boolean().optional() }),
+    );
     const code = await makeInvite(id, reuse === true);
     if (!code) throw new HttpError(404, "not_found", "가게를 찾을 수 없어요.");
     return NextResponse.json({ ok: true, code });

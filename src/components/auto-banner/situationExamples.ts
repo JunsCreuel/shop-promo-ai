@@ -71,11 +71,15 @@ export function fillOf(id: string | undefined): { text: string; words: string[] 
 }
 /** "송년회 [20명]까지 예약 가능" 꼴의 한 줄 (먼저 제안의 글 틀도 같은 꼴, agent/firstOffer.ts) */
 export function parseLine(raw: string): { text: string; words: string[] } {
-  return { text: raw.replace(/[[\]]/g, ""), words: Array.from(raw.matchAll(/\[([^\]]+)\]/g), (m) => m[1]) };
+  return {
+    text: raw.replace(/[[\]]/g, ""),
+    words: Array.from(raw.matchAll(/\[([^\]]+)\]/g), (m) => m[1]),
+  };
 }
 
 /** 예시 표에 있는 상황인가 (빈 글 "" 이어도 표에 있으면 true — 열린 업종) */
-export const inExamples = (id: string | undefined) => id !== undefined && Object.prototype.hasOwnProperty.call(EXAMPLES, id);
+export const inExamples = (id: string | undefined) =>
+  id !== undefined && Object.prototype.hasOwnProperty.call(EXAMPLES, id);
 
 /**
  * "알릴 내용"에 미리 넣을 예시. 예시 날짜가 필수 날짜 칸(오픈 날짜 · 쉬는 날)과 겹치는 상황만 넣지 않는다 —
@@ -96,12 +100,18 @@ export function untouchedWord(situationId: string | undefined, content: string):
 }
 
 /** 그 상황 예시의 메뉴 [이름, 가격] (없으면 undefined) — 예시 줄 빈칸이 메뉴 이름인지 볼 때 (P-023 carryOver) */
-export function exampleMenuOf(situationId: string | undefined): readonly [string, string] | undefined {
+export function exampleMenuOf(
+  situationId: string | undefined,
+): readonly [string, string] | undefined {
   return situationId ? EXAMPLES[situationId]?.menu : undefined;
 }
 
 /** 메뉴 칸 자리 글: 고른 상황의 예시 음식 · 가격, 없으면 업종 공통 예시 (P-018 D1) */
-export function menuExample(situationId: string | undefined, industry: IndustryId | "", purpose: Purpose): { name: string; price: string } {
+export function menuExample(
+  situationId: string | undefined,
+  industry: IndustryId | "",
+  purpose: Purpose,
+): { name: string; price: string } {
   const m = situationId ? EXAMPLES[situationId]?.menu : undefined;
   if (m) return { name: m[0], price: m[1] };
   const ex = exampleFor(industry, purpose);

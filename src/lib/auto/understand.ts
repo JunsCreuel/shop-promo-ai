@@ -5,8 +5,25 @@ import { getClient } from "./analyze";
 import { meterClaude } from "./costMeter";
 import type { IndustryId } from "@/components/auto-banner/brief";
 import { wishSpans } from "@/components/auto-banner/wish";
-import { UNDERSTAND_MAX, candidateTable, checkUnderstood, type Understood } from "@/components/auto-banner/agent/understandCheck";
-import { AGENT_VOICE, CHANGE_FIELDS, ORDER_MAX, TALK_KEEP, TALK_KINDS, checkChanges, checkReply, serviceFacts, type TalkChange, type TalkKind, type TalkLine } from "@/components/auto-banner/agent/agentTalk";
+import {
+  UNDERSTAND_MAX,
+  candidateTable,
+  checkUnderstood,
+  type Understood,
+} from "@/components/auto-banner/agent/understandCheck";
+import {
+  AGENT_VOICE,
+  CHANGE_FIELDS,
+  ORDER_MAX,
+  TALK_KEEP,
+  TALK_KINDS,
+  checkChanges,
+  checkReply,
+  serviceFacts,
+  type TalkChange,
+  type TalkKind,
+  type TalkLine,
+} from "@/components/auto-banner/agent/agentTalk";
 
 /**
  * 진짜 문답 — 사장님 자유 글을 칸에 나눠 넣기 (P-023 2단계, 안 = docs/design/ux-review-2026-11-26/agent-qa.md).
@@ -19,25 +36,111 @@ const str = { type: "string" } as const;
 const SCHEMA = {
   type: "object",
   additionalProperties: false,
-  required: ["kind", "reply", "answers", "changes", "make", "design", "industry", "situation", "goods", "shopName", "menuName", "price", "date", "benefit", "people", "extra", "fixes"],
+  required: [
+    "kind",
+    "reply",
+    "answers",
+    "changes",
+    "make",
+    "design",
+    "industry",
+    "situation",
+    "goods",
+    "shopName",
+    "menuName",
+    "price",
+    "date",
+    "benefit",
+    "people",
+    "extra",
+    "fixes",
+  ],
   properties: {
-    kind: { type: "string", enum: [...TALK_KINDS], description: "order = 홍보물에 넣을 내용이거나 지금 질문(<ask>)의 답 / question = PROMO 서비스에 대한 질문 / chat = 인사 · 그 밖의 말" },
+    kind: {
+      type: "string",
+      enum: [...TALK_KINDS],
+      description:
+        "order = 홍보물에 넣을 내용이거나 지금 질문(<ask>)의 답 / question = PROMO 서비스에 대한 질문 / chat = 인사 · 그 밖의 말",
+    },
     reply: { type: "string", description: "사장님에게 할 짧은 답 (해요체 1~2문장, 80자 안팎)" },
-    answers: { type: "boolean", description: "order 일 때: 사장님 글이 <ask> 질문의 답이면 true, 이미 들어간 값을 바꾸거나 다른 것을 말하면 false" },
-    changes: { type: "array", description: "이미 들어간 값(<order>)을 사장님이 분명히 바꾸라고 한 것만. 새로 처음 알려 준 값은 넣지 않음", items: { type: "object", additionalProperties: false, required: ["field", "value"], properties: { field: { type: "string", enum: [...CHANGE_FIELDS] }, value: { type: "string", description: "새 값 (글에 적힌 그대로, 가격은 숫자만)" } } } },
-    make: { type: "boolean", description: "지금 바로 만들어 달라는 말이면 true (예: 만들어 줘 · 이대로 해 줘 · 진행해)" },
-    design: { type: "array", description: "홍보물 디자인을 어떻게 해 달라는 말만, 글에 적힌 토막 그대로 (예: 검은 배경에 금색 글씨로 고급스럽게). 없으면 빈 배열", items: str },
-    industry: { type: "string", description: "표의 업종 id (food · cafe · fitness · skin · clinic). 모르면 빈 글" },
+    answers: {
+      type: "boolean",
+      description:
+        "order 일 때: 사장님 글이 <ask> 질문의 답이면 true, 이미 들어간 값을 바꾸거나 다른 것을 말하면 false",
+    },
+    changes: {
+      type: "array",
+      description:
+        "이미 들어간 값(<order>)을 사장님이 분명히 바꾸라고 한 것만. 새로 처음 알려 준 값은 넣지 않음",
+      items: {
+        type: "object",
+        additionalProperties: false,
+        required: ["field", "value"],
+        properties: {
+          field: { type: "string", enum: [...CHANGE_FIELDS] },
+          value: { type: "string", description: "새 값 (글에 적힌 그대로, 가격은 숫자만)" },
+        },
+      },
+    },
+    make: {
+      type: "boolean",
+      description: "지금 바로 만들어 달라는 말이면 true (예: 만들어 줘 · 이대로 해 줘 · 진행해)",
+    },
+    design: {
+      type: "array",
+      description:
+        "홍보물 디자인을 어떻게 해 달라는 말만, 글에 적힌 토막 그대로 (예: 검은 배경에 금색 글씨로 고급스럽게). 없으면 빈 배열",
+      items: str,
+    },
+    industry: {
+      type: "string",
+      description: "표의 업종 id (food · cafe · fitness · skin · clinic). 모르면 빈 글",
+    },
     situation: { type: "string", description: "표의 상황 id 하나. 글에 맞는 것이 없으면 빈 글" },
-    goods: { type: "string", description: "만들 것을 말했을 때만: 포스터 a2 · 전단지 a4 · 웹배너 web · 인스타·SNS sns. 아니면 빈 글" },
-    shopName: { type: "string", description: "가게 이름 (글에 적힌 그대로, 붙어 있는 업종 말까지. 예: \"카페 모아 딸기라떼 6000원\" → 카페 모아). 없으면 빈 글" },
-    menuName: { type: "string", description: "알릴 메뉴·상품·수업 이름 (글에 적힌 그대로). 없으면 빈 글" },
+    goods: {
+      type: "string",
+      description:
+        "만들 것을 말했을 때만: 포스터 a2 · 전단지 a4 · 웹배너 web · 인스타·SNS sns. 아니면 빈 글",
+    },
+    shopName: {
+      type: "string",
+      description:
+        '가게 이름 (글에 적힌 그대로, 붙어 있는 업종 말까지. 예: "카페 모아 딸기라떼 6000원" → 카페 모아). 없으면 빈 글',
+    },
+    menuName: {
+      type: "string",
+      description: "알릴 메뉴·상품·수업 이름 (글에 적힌 그대로). 없으면 빈 글",
+    },
     price: { type: "string", description: "파는 가격 숫자만 (예: 8000). 글에 없으면 빈 글" },
-    date: { type: "string", description: "날짜·기간 (글에 적힌 그대로, 예: 12월 1일). 없으면 빈 글" },
-    benefit: { type: "string", description: "혜택·할인 (글에 적힌 그대로, 예: 20% 할인). 없으면 빈 글" },
+    date: {
+      type: "string",
+      description: "날짜·기간 (글에 적힌 그대로, 예: 12월 1일). 없으면 빈 글",
+    },
+    benefit: {
+      type: "string",
+      description: "혜택·할인 (글에 적힌 그대로, 예: 20% 할인). 없으면 빈 글",
+    },
     people: { type: "string", description: "인원 (예: 20명). 없으면 빈 글" },
-    extra: { type: "array", description: "고른 상황의 다른 칸 (표의 칸 key 만)", items: { type: "object", additionalProperties: false, required: ["key", "value"], properties: { key: str, value: str } } },
-    fixes: { type: "array", description: "가게 이름·메뉴 이름의 흔한 오타로 보이는 낱말 (두 개까지). 확실할 때만", items: { type: "object", additionalProperties: false, required: ["from", "to"], properties: { from: str, to: str } } },
+    extra: {
+      type: "array",
+      description: "고른 상황의 다른 칸 (표의 칸 key 만)",
+      items: {
+        type: "object",
+        additionalProperties: false,
+        required: ["key", "value"],
+        properties: { key: str, value: str },
+      },
+    },
+    fixes: {
+      type: "array",
+      description: "가게 이름·메뉴 이름의 흔한 오타로 보이는 낱말 (두 개까지). 확실할 때만",
+      items: {
+        type: "object",
+        additionalProperties: false,
+        required: ["from", "to"],
+        properties: { from: str, to: str },
+      },
+    },
   },
 } as const;
 
@@ -100,9 +203,24 @@ ${AGENT_VOICE}`;
 export class UnderstandError extends Error {}
 
 /** 글 AI 결과: 칸 값(검사 거침) + 대화 종류 · 짧은 답(검사 거침, 버리면 빈 글) */
-export type UnderstandResult = { fills: Understood; kind: TalkKind; reply: string; answers: boolean; changes: TalkChange[]; make: boolean; /** 디자인 요청 토막 (사장님 글 그대로) */ design: string[] };
+export type UnderstandResult = {
+  fills: Understood;
+  kind: TalkKind;
+  reply: string;
+  answers: boolean;
+  changes: TalkChange[];
+  make: boolean;
+  /** 디자인 요청 토막 (사장님 글 그대로) */ design: string[];
+};
 
-export async function understand(input: { text: string; industry: IndustryId | ""; situation: string; ask?: string; talk?: TalkLine[]; order?: string }): Promise<UnderstandResult> {
+export async function understand(input: {
+  text: string;
+  industry: IndustryId | "";
+  situation: string;
+  ask?: string;
+  talk?: TalkLine[];
+  order?: string;
+}): Promise<UnderstandResult> {
   const text = input.text.slice(0, UNDERSTAND_MAX);
   const talk = (input.talk ?? []).slice(-TALK_KEEP);
   const order = (input.order ?? "").slice(0, ORDER_MAX).trim();
@@ -112,7 +230,11 @@ export async function understand(input: { text: string; industry: IndustryId | "
     `<facts>\n${facts}\n</facts>`,
     `<current>\n업종: ${input.industry || "(모름)"}\n상황: ${input.situation || "(모름)"}\n</current>`,
     ...(order ? [`<order>\n${order}\n</order>`] : []),
-    ...(talk.length ? [`<talk>\n${talk.map((l) => `${l.who === "owner" ? "사장님" : "PROMO"}: ${l.text}`).join("\n")}\n</talk>`] : []),
+    ...(talk.length
+      ? [
+          `<talk>\n${talk.map((l) => `${l.who === "owner" ? "사장님" : "PROMO"}: ${l.text}`).join("\n")}\n</talk>`,
+        ]
+      : []),
     `<ask>\n${input.ask || "홍보물에 넣을 내용을 적어 주세요"}\n</ask>`,
     `<owner_text>\n${text}\n</owner_text>`,
   ].join("\n\n");
@@ -125,15 +247,22 @@ export async function understand(input: { text: string; industry: IndustryId | "
       max_tokens: 4000,
       system: [{ type: "text", text: SYSTEM, cache_control: { type: "ephemeral" } }],
       messages: [{ role: "user", content: user }],
-      output_config: { effort: "low", format: { type: "json_schema", schema: SCHEMA as unknown as Record<string, unknown> } },
+      output_config: {
+        effort: "low",
+        format: { type: "json_schema", schema: SCHEMA as unknown as Record<string, unknown> },
+      },
     });
   } catch (e) {
-    console.warn("[auto/understand] API 오류", e instanceof Anthropic.APIError ? e.status : "network");
+    console.warn(
+      "[auto/understand] API 오류",
+      e instanceof Anthropic.APIError ? e.status : "network",
+    );
     throw new UnderstandError("api");
   }
   meterClaude(UNDERSTAND_MODEL, res.usage);
   if (res.stop_reason === "refusal") throw new UnderstandError("refusal");
-  if (res.stop_reason === "max_tokens") console.warn("[auto/understand] 답이 잘림 (max_tokens)", res.usage.output_tokens);
+  if (res.stop_reason === "max_tokens")
+    console.warn("[auto/understand] 답이 잘림 (max_tokens)", res.usage.output_tokens);
   const out = res.content.flatMap((b) => (b.type === "text" ? [b.text] : [])).join("");
   let json: unknown;
   try {
@@ -146,7 +275,9 @@ export async function understand(input: { text: string; industry: IndustryId | "
   const { kind, reply, answers, changes, make, design, ...raw } = parsed.data;
   // 질문 · 잡담이면 칸은 채우지 않는다 (질문 글이 홍보 내용으로 들어가지 않게)
   const isOrder = kind === "order";
-  const fills: Understood = isOrder ? checkUnderstood(raw, text, { industry: input.industry, situation: input.situation }) : {};
+  const fills: Understood = isOrder
+    ? checkUnderstood(raw, text, { industry: input.industry, situation: input.situation })
+    : {};
   // 답에 쓸 수 있는 숫자 = 사장님 글 · 지난 사장님 말 · 지금 주문서(사장님이 적은 값) · 사실표
   const owners = [text, ...talk.filter((l) => l.who === "owner").map((l) => l.text), order];
   const kept = isOrder ? checkChanges(changes, text) : [];
@@ -154,6 +285,17 @@ export async function understand(input: { text: string; industry: IndustryId | "
   const named = kept.find((c) => c.field === "shopName");
   if (named && !fills.shopName) fills.shopName = named.value;
   // 바꿀 값 중 검사에서 버린 것이 있으면 답도 버린다 ("○○로 바꿨어요"라고 했는데 실제로는 안 바뀌지 않게 — 화면은 실제로 바꾼 것만 우리 말로 알림)
-  const dropped = isOrder && changes.filter((c) => (CHANGE_FIELDS as readonly string[]).includes(c.field)).length > kept.length;
-  return { fills, kind, reply: dropped ? "" : checkReply(reply, owners, facts), answers: isOrder && answers, changes: kept, make: isOrder && make, design: isOrder ? wishSpans(design, text) : [] };
+  const dropped =
+    isOrder &&
+    changes.filter((c) => (CHANGE_FIELDS as readonly string[]).includes(c.field)).length >
+      kept.length;
+  return {
+    fills,
+    kind,
+    reply: dropped ? "" : checkReply(reply, owners, facts),
+    answers: isOrder && answers,
+    changes: kept,
+    make: isOrder && make,
+    design: isOrder ? wishSpans(design, text) : [],
+  };
 }

@@ -49,7 +49,9 @@ export function Tabs({
               }}
               className={cn(
                 "-mb-px shrink-0 border-b-2 px-3 py-2.5 text-[15px] font-semibold whitespace-nowrap transition-colors",
-                selected ? "border-brand-700 text-brand-800" : "border-transparent text-muted hover:text-ink",
+                selected
+                  ? "border-brand-700 text-brand-800"
+                  : "border-transparent text-muted hover:text-ink",
               )}
             >
               {tab.label}
@@ -58,7 +60,12 @@ export function Tabs({
         })}
       </div>
       {current && (
-        <div role="tabpanel" id={`${baseId}-panel-${current.id}`} aria-labelledby={`${baseId}-tab-${current.id}`} className="pt-5">
+        <div
+          role="tabpanel"
+          id={`${baseId}-panel-${current.id}`}
+          aria-labelledby={`${baseId}-tab-${current.id}`}
+          className="pt-5"
+        >
           {current.content}
         </div>
       )}
@@ -70,7 +77,13 @@ export function Tabs({
  * 주소(경로)로 바뀌는 탭. 지금 경로와 같은 탭이 선택된 모양이 된다.
  * 사용: <LinkTabs items={[{ href: "/dashboard/content/instagram", label: "인스타그램" }, ...]} />
  */
-export function LinkTabs({ items, className }: { items: Array<{ href: string; label: ReactNode }>; className?: string }) {
+export function LinkTabs({
+  items,
+  className,
+}: {
+  items: Array<{ href: string; label: ReactNode }>;
+  className?: string;
+}) {
   const pathname = usePathname();
   return (
     <nav className={cn("flex gap-1 overflow-x-auto border-b border-line", className)}>
@@ -83,7 +96,9 @@ export function LinkTabs({ items, className }: { items: Array<{ href: string; la
             aria-current={selected ? "page" : undefined}
             className={cn(
               "-mb-px shrink-0 border-b-2 px-3 py-2.5 text-[15px] font-semibold whitespace-nowrap transition-colors",
-              selected ? "border-brand-700 text-brand-800" : "border-transparent text-muted hover:text-ink",
+              selected
+                ? "border-brand-700 text-brand-800"
+                : "border-transparent text-muted hover:text-ink",
             )}
           >
             {item.label}

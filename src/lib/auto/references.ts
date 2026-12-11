@@ -33,7 +33,7 @@ export const REFERENCE_GROUPS: ReferenceGroup[] = [
     tone: "bold",
     when: "할인·오픈·리뷰 이벤트처럼 지나가는 손님 눈을 세게 끌어야 할 때, 원장님이 화사·활기·눈에 띄게를 원할 때",
     principles: [
-          "숫자(할인율·가격)를 화면에서 가장 크게, 강조색을 숫자에 몰아 준다",
+      "숫자(할인율·가격)를 화면에서 가장 크게, 강조색을 숫자에 몰아 준다",
       "바탕은 진하거나 계절감 있는 전면 색, 사진 질감도 좋다",
     ],
   },
@@ -131,7 +131,8 @@ export const REFERENCE_PATTERNS: ReferencePattern[] = [
     name: "인물 누끼 이벤트형 (프리미엄)",
     fits: "골프·헬스·필라테스·관리샵 리뉴얼·오픈 이벤트처럼 사람이 주인공인 가게",
     flow: "기울인 띠 머리글(행사 이름) → 한 줄 설명 → 아주 큰 2줄 제목(둘째 줄이 더 크고 그라데이션) → 지점명 → 인물·제품 누끼가 제목 아래에 겹침 → 알약 체크 목록(가게 장점) → 문의 라벨 + 테두리 두른 큰 전화 → 로고",
-    color: "밝은 바탕 + 위쪽 진한 띠, 제목은 진녹/남색 첫 줄 + 주황→빨강 그라데이션 둘째 줄, 알약은 진한 주색 + 주황 체크",
+    color:
+      "밝은 바탕 + 위쪽 진한 띠, 제목은 진녹/남색 첫 줄 + 주황→빨강 그라데이션 둘째 줄, 알약은 진한 주색 + 주황 체크",
     type: "아주 굵은 고딕(블랙 굵은), 큰 제목에 흰 테두리 + 약한 그림자, 정보는 굵은 고딕 흰 글자",
     devices: "기울인 띠, 그라데이션 테두리 글자, 알약 체크 목록, 인물·제품 누끼, 아래 풍경 사진",
   },
@@ -181,7 +182,8 @@ export const REFERENCE_PATTERNS: ReferencePattern[] = [
     name: "오픈 정보 카드형",
     fits: "새로 문을 연 가게, 혜택·가격·이용 방법을 한 장에 다 알려야 할 때",
     flow: "핵심 한 줄(무엇을 하는 곳인지) → 가게 이름 → OPEN 리본 → 큰 혜택 숫자 → 가격표 상자 → 연락처·약도",
-    color: "선명한 단색 바탕(진한 파랑 등) 위에 흰 둥근 카드를 쌓는다. 강조는 노랑 1개 + 빨강 리본 1개만",
+    color:
+      "선명한 단색 바탕(진한 파랑 등) 위에 흰 둥근 카드를 쌓는다. 강조는 노랑 1개 + 빨강 리본 1개만",
     type: "굵은 고딕. 첫 줄의 핵심 낱말만 강조색으로 바꿔 두 단계 무게를 만든다",
     devices: "시계·코인처럼 뜻을 바로 전하는 작은 아이콘, 원형 배지(예: 1시간), 리본 띠",
   },
@@ -520,6 +522,8 @@ export function copyGuide(d: AiData = DEFAULT_AI_DATA): string {
 
 /** 말로 고치기에 넣을 원칙 (공통 원칙 + 기법 + 묶음별 원칙) */
 export function editGuide(d: AiData = DEFAULT_AI_DATA): string {
-  const groups = d.groups.map((g) => `[${g.industry} · tone ${g.tone}] ${g.name}:\n${bullets(g.principles)}`).join("\n");
+  const groups = d.groups
+    .map((g) => `[${g.industry} · tone ${g.tone}] ${g.name}:\n${bullets(g.principles)}`)
+    .join("\n");
   return `${bullets(d.principles)}\n${bullets(d.techniques)}${trendGuide(d)}\n가게 업종의 묶음 중 "더 깔끔하게·차분하게·고급스럽게" 류 요청은 tone calm 묶음 원칙을, "더 눈에 띄게·화사하게·강하게" 류는 tone bold 묶음 원칙을 따릅니다.\n${groups}${copyGuide(d)}`;
 }

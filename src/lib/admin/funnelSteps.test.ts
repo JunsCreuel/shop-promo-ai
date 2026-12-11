@@ -2,12 +2,24 @@ import { describe, expect, it } from "vitest";
 import { summarizeFunnel, type FunnelDay } from "./funnelSteps";
 
 /** 퍼널 요약: 횟수 단계는 더하고, 사람 단계는 기간 안 중복 없이, 앞 단계 대비 %, 이틀 이상 온 사람 */
-const day = (hits: FunnelDay["hits"], users: FunnelDay["users"], active: string[] = []): FunnelDay => ({ hits, users, active });
+const day = (
+  hits: FunnelDay["hits"],
+  users: FunnelDay["users"],
+  active: string[] = [],
+): FunnelDay => ({ hits, users, active });
 
 describe("퍼널 요약", () => {
   const days = [
-    day({ landing: 100, login: 20, pricing: 5 }, { signup: ["a", "b"], create: ["a", "b"], analyze: ["a"], pick: ["a"], download: [] }, ["a"]),
-    day({ landing: 50, login: 10, pricing: 1 }, { signup: ["c"], create: ["a", "c"], analyze: ["a", "c"], pick: ["c"], download: ["c"] }, ["a", "c"]),
+    day(
+      { landing: 100, login: 20, pricing: 5 },
+      { signup: ["a", "b"], create: ["a", "b"], analyze: ["a"], pick: ["a"], download: [] },
+      ["a"],
+    ),
+    day(
+      { landing: 50, login: 10, pricing: 1 },
+      { signup: ["c"], create: ["a", "c"], analyze: ["a", "c"], pick: ["c"], download: ["c"] },
+      ["a", "c"],
+    ),
   ];
   const s = summarizeFunnel(days);
   const v = Object.fromEntries(s.rows.map((r) => [r.id, r.value]));

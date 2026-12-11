@@ -16,7 +16,11 @@ export default async function MembersPage() {
   return (
     <div className="space-y-6">
       <PageHeader title="회원 관리" />
-      {rows ? <MembersTable rows={rows.map((r) => ({ ...r, industry: industry[r.industry] ?? "" }))} /> : <p className="text-sm text-danger">목록을 불러오지 못했어요.</p>}
+      {rows ? (
+        <MembersTable rows={rows.map((r) => ({ ...r, industry: industry[r.industry] ?? "" }))} />
+      ) : (
+        <p className="text-sm text-danger">목록을 불러오지 못했어요.</p>
+      )}
     </div>
   );
 }

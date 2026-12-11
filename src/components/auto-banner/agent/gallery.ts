@@ -25,8 +25,19 @@ export type GalleryCard = {
 };
 export type GalleryTab = "mine" | "rec" | GalleryGoods;
 
-export const GOODS_TAB_NAME: Readonly<Record<GalleryGoods, string>> = { a2: "포스터", a4: "전단지", web: "웹배너", sns: "인스타 피드" };
-const INDUSTRY_SHORT: Partial<Record<IndustryId, string>> = { food: "음식점", cafe: "카페", fitness: "헬스", skin: "에스테틱", clinic: "병원" };
+export const GOODS_TAB_NAME: Readonly<Record<GalleryGoods, string>> = {
+  a2: "포스터",
+  a4: "전단지",
+  web: "웹배너",
+  sns: "인스타 피드",
+};
+const INDUSTRY_SHORT: Partial<Record<IndustryId, string>> = {
+  food: "음식점",
+  cafe: "카페",
+  fitness: "헬스",
+  skin: "에스테틱",
+  clinic: "병원",
+};
 
 /**
  * 포스터 견본의 상황 (그림 속 글을 보고 붙임, 2026-12-01 디자인·UX팀 — 그림 AI 0장). 키 = "업종/기법" (public/create/looks/{업종}/{기법}.webp).
@@ -80,13 +91,40 @@ export const POSTER_SITUATION: Readonly<Record<string, string>> = {
  * 업종이 없는 견본 = 온라인 판매자용 (포스터 디자인팀 0b54bb8, 가짜 가게 · 이벤트 표 webEvents): 개인 탭 · 업종을 안 고른 가게 탭에 보임, 쓰임 제목 = 이벤트 이름.
  */
 const OTHER_SAMPLES: readonly GalleryCard[] = [
-  { src: "/create/situations/cafe-order.webp", goods: "a4", industry: "cafe", situation: "cafe-order" },
+  {
+    src: "/create/situations/cafe-order.webp",
+    goods: "a4",
+    industry: "cafe",
+    situation: "cafe-order",
+  },
   { src: "/create/looks/food/retro.webp", goods: "a4", industry: "food", situation: "food-lunch" },
-  { src: "/create/looks/fitness/promoband.webp", goods: "a4", industry: "fitness", situation: "fitness-membership" },
+  {
+    src: "/create/looks/fitness/promoband.webp",
+    goods: "a4",
+    industry: "fitness",
+    situation: "fitness-membership",
+  },
   { src: "/create/goods/sns-cafe.webp", goods: "sns", industry: "cafe", situation: "cafe-new" },
-  { src: "/create/online/sale-block.webp", goods: "sns", look: "block", situation: "web-sale", ratio: "4:5" },
-  { src: "/create/online/new-minimal.webp", goods: "sns", look: "minimal", situation: "web-new", ratio: "4:5" },
-  { src: "/create/online/attend-minimal.webp", goods: "sns", look: "minimal", situation: "web-attend" },
+  {
+    src: "/create/online/sale-block.webp",
+    goods: "sns",
+    look: "block",
+    situation: "web-sale",
+    ratio: "4:5",
+  },
+  {
+    src: "/create/online/new-minimal.webp",
+    goods: "sns",
+    look: "minimal",
+    situation: "web-new",
+    ratio: "4:5",
+  },
+  {
+    src: "/create/online/attend-minimal.webp",
+    goods: "sns",
+    look: "minimal",
+    situation: "web-attend",
+  },
 ];
 /**
  * 웹배너 견본 (포스터 디자인팀 30b8ca4, 가짜 가게 · 이벤트 표 webEvents · 칭찬 줄 · 문장 없음 확인). 업종 없음 → 개인 탭에도 보임.
@@ -96,22 +134,81 @@ const WEB_SAMPLES: readonly GalleryCard[] = [
   // P-028 F 새 틀 (포스터 디자인팀 f3e41b0 · e09915b, 시험 8장 통과): 앞에 — 문양 · 사진 + 붓글씨 · 원형 사진 · 할인 크게 · 기획전 띠 · 배달앱 띠
   { src: "/create/web/motif-wbmotif.webp", goods: "web", look: "wbmotif", situation: "web-new" },
   { src: "/create/web/photo-wbphoto.webp", goods: "web", look: "wbphoto", situation: "web-new" },
-  { src: "/create/web/circle-wbcircle.webp", goods: "web", look: "wbcircle", situation: "web-sale" },
-  { src: "/create/web/sale-wbsale-21x9.webp", goods: "web", look: "wbsale", situation: "web-sale", ratio: "21:9" },
-  { src: "/create/web/week-wbweek-21x9.webp", goods: "web", look: "wbweek", situation: "web-sale", ratio: "21:9" },
-  { src: "/create/web/deliver-wbdeliver.webp", goods: "web", look: "wbdeliver", situation: "web-sale", ratio: "16:7" },
+  {
+    src: "/create/web/circle-wbcircle.webp",
+    goods: "web",
+    look: "wbcircle",
+    situation: "web-sale",
+  },
+  {
+    src: "/create/web/sale-wbsale-21x9.webp",
+    goods: "web",
+    look: "wbsale",
+    situation: "web-sale",
+    ratio: "21:9",
+  },
+  {
+    src: "/create/web/week-wbweek-21x9.webp",
+    goods: "web",
+    look: "wbweek",
+    situation: "web-sale",
+    ratio: "21:9",
+  },
+  {
+    src: "/create/web/deliver-wbdeliver.webp",
+    goods: "web",
+    look: "wbdeliver",
+    situation: "web-sale",
+    ratio: "16:7",
+  },
   // P-032 ① (2026-12-01 팀장): 3D 혜택 물건 견본(쇼핑백 · 쿠폰 · 동전 · 리본 — 예전 sale-wbcenter-craft · coupon-wbsplit · point-wbcenter · coupon-wbcenter-21x9)은
   // 목록에서 빼고 P-030 실사 통과본으로 (원본 docs/presentation/flow-history/2026-12-01-web-banner/P30-*-pass.jpg, 가게 이름은 모두 가짜). 예전 파일은 지우지 않음.
   // 1:1 · 4:5 통과본(P30-6 · P30-7)은 아직 그 크기로 올릴 곳이 없어 넣지 않음
-  { src: "/create/web/sale-wbside-beauty.webp", goods: "web", look: "wbside", situation: "web-sale" },
-  { src: "/create/web/new-wbsplit-fashion.webp", goods: "web", look: "wbsplit", situation: "web-new" },
-  { src: "/create/web/coupon-wbcenter-food.webp", goods: "web", look: "wbcenter", situation: "web-coupon" },
-  { src: "/create/web/1plus1-wbsale-cafe.webp", goods: "web", look: "wbsale", situation: "web-1plus1" },
+  {
+    src: "/create/web/sale-wbside-beauty.webp",
+    goods: "web",
+    look: "wbside",
+    situation: "web-sale",
+  },
+  {
+    src: "/create/web/new-wbsplit-fashion.webp",
+    goods: "web",
+    look: "wbsplit",
+    situation: "web-new",
+  },
+  {
+    src: "/create/web/coupon-wbcenter-food.webp",
+    goods: "web",
+    look: "wbcenter",
+    situation: "web-coupon",
+  },
+  {
+    src: "/create/web/1plus1-wbsale-cafe.webp",
+    goods: "web",
+    look: "wbsale",
+    situation: "web-1plus1",
+  },
   { src: "/create/web/brand-wbsplit.webp", goods: "web", look: "wbsplit", situation: "web-brand" },
-  { src: "/create/web/point-wbcenter-21x9-living.webp", goods: "web", look: "wbcenter", situation: "web-point", ratio: "21:9" },
+  {
+    src: "/create/web/point-wbcenter-21x9-living.webp",
+    goods: "web",
+    look: "wbcenter",
+    situation: "web-point",
+    ratio: "21:9",
+  },
   // 양쪽 글 + 가운데 상품 (P-032 ②): 상품 사진이 있을 때 맞는 틀이라 맨 뒤 (사진이 있으면 "알아서" 순서가 앞으로 당김)
-  { src: "/create/web/new-wbbridge-cafe.webp", goods: "web", look: "wbbridge", situation: "web-new" },
-  { src: "/create/web/brand-wbbridge-living.webp", goods: "web", look: "wbbridge", situation: "web-brand" },
+  {
+    src: "/create/web/new-wbbridge-cafe.webp",
+    goods: "web",
+    look: "wbbridge",
+    situation: "web-new",
+  },
+  {
+    src: "/create/web/brand-wbbridge-living.webp",
+    goods: "web",
+    look: "wbbridge",
+    situation: "web-brand",
+  },
   // new-wbbridge-beauty.webp(시험 B3)는 뺌: 넣은 글에 없는 "세럼"이 들어간 그림 — 6966db2 부터 글자 검사에서 떨어짐, 견본은 "적은 그대로"여야 함
 ];
 
@@ -121,11 +218,16 @@ function posterCards(): GalleryCard[] {
     for (const look of INDUSTRY_LOOK_REFS[industry] ?? []) {
       const src = lookImage(look, industry);
       const situation = POSTER_SITUATION[`${industry}/${look}`];
-      if (src && situation && cleanSample(src)) out.push({ src, goods: "a2", look, industry, situation });
+      if (src && situation && cleanSample(src))
+        out.push({ src, goods: "a2", look, industry, situation });
     }
   return out;
 }
-export const GALLERY: readonly GalleryCard[] = [...posterCards(), ...OTHER_SAMPLES, ...WEB_SAMPLES].filter((c) => cleanSample(c.src));
+export const GALLERY: readonly GalleryCard[] = [
+  ...posterCards(),
+  ...OTHER_SAMPLES,
+  ...WEB_SAMPLES,
+].filter((c) => cleanSample(c.src));
 
 /** 카드 쓰임 제목: 가게 = "상황 · 업종" ("점심 특선·세트 · 음식점"), 웹배너 = 이벤트 이름 */
 export function cardTitle(c: Pick<GalleryCard, "situation" | "industry">): string {
@@ -142,9 +244,17 @@ export function goodsTab(size: string): GalleryGoods | null {
 }
 
 /** 위 갈래 탭: 내 디자인(있으면) · 추천 · 고를 수 있는 상품. 개인 탭은 개인 상품만 (웹배너 · 인스타 피드) */
-export function galleryTabs(o: { personal: boolean; mine: boolean; locked: (id: GalleryGoods) => boolean }): GalleryTab[] {
+export function galleryTabs(o: {
+  personal: boolean;
+  mine: boolean;
+  locked: (id: GalleryGoods) => boolean;
+}): GalleryTab[] {
   const goods: GalleryGoods[] = o.personal ? ["web", "sns"] : ["a2", "a4", "web", "sns"];
-  return [...(o.mine ? (["mine"] as const) : []), "rec" as const, ...goods.filter((g) => !o.locked(g))];
+  return [
+    ...(o.mine ? (["mine"] as const) : []),
+    "rec" as const,
+    ...goods.filter((g) => !o.locked(g)),
+  ];
 }
 
 export type GalleryContext = {
@@ -167,7 +277,10 @@ export type GalleryContext = {
  * - 같은 홍보 견본이 먼저, 그다음 "알아서" 순서.
  * - 추천 = 지금 상품에서 같은 홍보 · 알아서 순서 앞 6장 (견본이 4장 안이면 뒤에 짜임 그림).
  */
-export function tabCards(tab: Exclude<GalleryTab, "mine">, c: GalleryContext): { cards: GalleryCard[]; sketches: CustomerLook[] } {
+export function tabCards(
+  tab: Exclude<GalleryTab, "mine">,
+  c: GalleryContext,
+): { cards: GalleryCard[]; sketches: CustomerLook[] } {
   const goods = tab === "rec" ? goodsTab(c.size) : tab;
   if (!goods) return { cards: [], sketches: [] };
   const choices = c.choicesFor(goods, c.industry);
@@ -181,13 +294,23 @@ export function tabCards(tab: Exclude<GalleryTab, "mine">, c: GalleryContext): {
       (!x.look || c.choicesFor(goods, c.industry || x.industry || "").includes(x.look)) &&
       (goods !== "web" || !c.webDraw || drawOf(x) === c.webDraw),
   );
-  const rank = (x: GalleryCard) => (c.situation && x.situation === c.situation ? 0 : 100) + (x.look && c.autoLooks.includes(x.look) ? c.autoLooks.indexOf(x.look) : 50);
-  const sorted = all.map((x, i) => ({ x, i })).sort((a, b) => rank(a.x) - rank(b.x) || a.i - b.i).map((v) => v.x);
+  const rank = (x: GalleryCard) =>
+    (c.situation && x.situation === c.situation ? 0 : 100) +
+    (x.look && c.autoLooks.includes(x.look) ? c.autoLooks.indexOf(x.look) : 50);
+  const sorted = all
+    .map((x, i) => ({ x, i }))
+    .sort((a, b) => rank(a.x) - rank(b.x) || a.i - b.i)
+    .map((v) => v.x);
   if (tab === "rec") {
     const cards = sorted.slice(0, 6);
     // 견본이 4장 안이면 짜임 그림을 뒤에 — "알아서" 순서가 먼저, 견본이 있는 디자인은 빼고
     const shownLooks = new Set(cards.flatMap((x) => (x.look ? [x.look] : [])));
-    const sketches = cards.length >= 4 ? [] : [...new Set([...c.autoLooks.filter((l) => choices.includes(l)), ...choices])].filter((l) => !shownLooks.has(l));
+    const sketches =
+      cards.length >= 4
+        ? []
+        : [...new Set([...c.autoLooks.filter((l) => choices.includes(l)), ...choices])].filter(
+            (l) => !shownLooks.has(l),
+          );
     return { cards, sketches };
   }
   const withImage = new Set(all.flatMap((x) => (x.look ? [x.look] : [])));
@@ -198,12 +321,17 @@ export function tabCards(tab: Exclude<GalleryTab, "mine">, c: GalleryContext): {
  * 카드를 눌렀을 때 홍보 제안 (P-028 E "업종 · 상황을 아직 안 정했으면 그 카드의 업종 · 상황도 제안 칩으로 — 바로 바꾸지 말고 '이 홍보로 만들까요?' 한 번").
  * 업종이 비었거나, 같은 업종인데 홍보가 비었을 때만. 웹배너 이벤트는 이벤트가 비었을 때.
  */
-export function suggestionFor(card: GalleryCard, now: { industry: IndustryId | ""; situation: string; personal: boolean }): { industry?: IndustryId; situation: string } | null {
+export function suggestionFor(
+  card: GalleryCard,
+  now: { industry: IndustryId | ""; situation: string; personal: boolean },
+): { industry?: IndustryId; situation: string } | null {
   // 이벤트 id 는 웹배너 주문에만 (개인 탭도 웹배너는 이벤트를 물음). 인스타 피드 온라인 견본은 업종 · 홍보 없이 디자인만 — 피드 주문에 웹배너 이벤트 줄이 붙지 않게
-  if (webEventById(card.situation)) return card.goods === "web" && !now.situation ? { situation: card.situation } : null;
+  if (webEventById(card.situation))
+    return card.goods === "web" && !now.situation ? { situation: card.situation } : null;
   if (now.personal) return null;
   if (!card.industry || !situationById(card.situation)) return null;
-  if (!now.industry || (now.industry === card.industry && !now.situation)) return { industry: card.industry, situation: card.situation };
+  if (!now.industry || (now.industry === card.industry && !now.situation))
+    return { industry: card.industry, situation: card.situation };
   return null;
 }
 
@@ -213,5 +341,10 @@ export function shopChoices(goods: GalleryGoods, industry: IndustryId | ""): Cus
 }
 /** 업종을 아직 안 골랐을 때 고를 수 있는 디자인 = 열린 업종 어디서든 (갤러리 카드에서 고른 음식점 디자인이 "안 고른 것"으로 보이지 않게) */
 export function anyChoices(goods: GalleryGoods): CustomerLook[] {
-  return [...new Set([...shopChoices(goods, ""), ...[...OPEN_INDUSTRIES].flatMap((i) => shopChoices(goods, i))])];
+  return [
+    ...new Set([
+      ...shopChoices(goods, ""),
+      ...[...OPEN_INDUSTRIES].flatMap((i) => shopChoices(goods, i)),
+    ]),
+  ];
 }

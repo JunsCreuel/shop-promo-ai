@@ -2,14 +2,29 @@ import { describe, expect, it } from "vitest";
 import { meterBucket, summarizeCost } from "./costStats";
 
 const meter = (claudeCalls: number, falImages: number) => ({
-  claude: { calls: claudeCalls, input: 2776 * claudeCalls, output: 120 * claudeCalls, cacheRead: 0, cacheWrite: 0, usd: 0.0068 * claudeCalls },
+  claude: {
+    calls: claudeCalls,
+    input: 2776 * claudeCalls,
+    output: 120 * claudeCalls,
+    cacheRead: 0,
+    cacheWrite: 0,
+    usd: 0.0068 * claudeCalls,
+  },
   fal: { calls: falImages, images: falImages, usd: 0.15 * falImages },
 });
 
 describe("meterBucket", () => {
   it("요청 하나를 더할 칸으로 바꾼다 (결과 · 관리자 여부 포함)", () => {
     const b = meterBucket(meter(2, 2), "ok", true);
-    expect(b).toMatchObject({ n: 1, staff: 1, ok: 1, falImages: 2, claudeCalls: 2, claudeIn: 5552, claudeOut: 240 });
+    expect(b).toMatchObject({
+      n: 1,
+      staff: 1,
+      ok: 1,
+      falImages: 2,
+      claudeCalls: 2,
+      claudeIn: 5552,
+      claudeOut: 240,
+    });
     expect(b.fail).toBeUndefined();
     expect(b.falUsd).toBeCloseTo(0.3);
   });
@@ -47,7 +62,10 @@ describe("summarizeCost", () => {
   });
 
   it("탈락한 칸 원가도 손님에게 간 그림에 나눠 얹는다", () => {
-    const s = summarizeCost([{ cost: { full: { n: 2, ok: 1, fail: 1, falImages: 3, falUsd: 0.45 } }, costLook: {} }], 1450);
+    const s = summarizeCost(
+      [{ cost: { full: { n: 2, ok: 1, fail: 1, falImages: 3, falUsd: 0.45 } }, costLook: {} }],
+      1450,
+    );
     expect(s.full.passRate).toBe(0.5);
     expect(s.full.wonPerDelivered).toBe(653);
   });
@@ -64,12 +82,20 @@ describe("summarizeCost", () => {
 /** P-008 (요금제팀 13-2): 인쇄용 고화질 실제 원가(cost.upscale)도 합계에 — 인쇄용 마진(처음 포함 3번 무료)을 실측으로 보려고 */
 describe("인쇄용 고화질 원가", () => {
   it("받은 횟수 · 실패 · 한 번 평균 원, 전체 합계·fal 합계에 더함", () => {
-    const s = summarizeCost([{ cost: { upscale: { n: 4, ok: 3, err: 1, falImages: 4, falUsd: 0.16 } }, costLook: {} }], 1450);
+    const s = summarizeCost(
+      [{ cost: { upscale: { n: 4, ok: 3, err: 1, falImages: 4, falUsd: 0.16 } }, costLook: {} }],
+      1450,
+    );
     expect(s.upscale).toEqual({ n: 4, ok: 3, err: 1, wonPerUse: 58 });
     expect(s.totalWon).toBe(232);
     expect(s.falWon).toBe(232);
   });
   it("기록이 없으면 0 과 null", () => {
-    expect(summarizeCost([{ cost: {}, costLook: {} }], 1450).upscale).toEqual({ n: 0, ok: 0, err: 0, wonPerUse: null });
+    expect(summarizeCost([{ cost: {}, costLook: {} }], 1450).upscale).toEqual({
+      n: 0,
+      ok: 0,
+      err: 0,
+      wonPerUse: null,
+    });
   });
 });

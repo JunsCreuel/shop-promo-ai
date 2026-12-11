@@ -5,7 +5,12 @@ import { FREE_LOOKS, fullPrompt } from "./fullRender";
 import { isCardLook } from "./cardLooks";
 
 /** 카드뉴스 새 엔진 — 정보형 (2026-12-01 대표 "인스타 카드뉴스는 정보성 공유글"), 근거 docs/design/cardnews-refs/README.md 「카드뉴스 짜임 지침」 */
-const base = { art: "collage" as const, industry: "korean restaurant", aspect: "4:5" as const, subject: "spicy pork stew" };
+const base = {
+  art: "collage" as const,
+  industry: "korean restaurant",
+  aspect: "4:5" as const,
+  subject: "spicy pork stew",
+};
 const texts = ["국밥 더 맛있게 먹는 법 3가지", "#국밥 #겨울", "온기 식당"];
 
 describe("카드뉴스 새 엔진 짜임 (정보형)", () => {
@@ -24,23 +29,44 @@ describe("카드뉴스 새 엔진 짜임 (정보형)", () => {
     expect(cover).toMatch(/lower left[\s\S]*about 5-6% of the card height/);
     expect(cover).toMatch(/#국밥 #겨울/);
     expect(cover).toMatch(/No store name, no logo, no page number on this page/);
-    const inner = fullPrompt({ ...base, look: "cninner", texts: ["01. 국물부터 한 숟가락", "처음엔 아무것도 넣지 말고", "국물 맛을 먼저 봐요", "팁: 다대기는 반만"] });
+    const inner = fullPrompt({
+      ...base,
+      look: "cninner",
+      texts: [
+        "01. 국물부터 한 숟가락",
+        "처음엔 아무것도 넣지 말고",
+        "국물 맛을 먼저 봐요",
+        "팁: 다대기는 반만",
+      ],
+    });
     expect(inner).toMatch(/about 4% of the card height/);
     expect(inner).toMatch(/about 2% of the card height/);
     expect(inner).toMatch(/"팁: 다대기는 반만" in one soft accent color/);
-    const summary = fullPrompt({ ...base, look: "cnsummary", texts: ["한 장 요약", "국물 먼저", "다대기 반만", "저장해 두고 다음에 써 보세요"] });
+    const summary = fullPrompt({
+      ...base,
+      look: "cnsummary",
+      texts: ["한 장 요약", "국물 먼저", "다대기 반만", "저장해 두고 다음에 써 보세요"],
+    });
     expect(summary).toMatch(/starting with a small dot/);
     // 시험 1벌: 안쪽 장들이 표지 사진을 그대로 되풀이 → 표지 말고는 장마다 다른 장면
     expect(inner).toMatch(/This page has its own photograph, different from the cover/);
     expect(cover).not.toMatch(/This page has its own photograph/);
     expect(summary).toMatch(/"저장해 두고 다음에 써 보세요" in one soft accent color/);
-    expect(fullPrompt({ ...base, look: "cnshop", texts: ["온기 식당", "매일 아침 사골을 끓여요"] })).toMatch(/shop name "온기 식당"[\s\S]*appears exactly once[\s\S]*No hashtags[\s\S]*no discount, no coupon/);
+    expect(
+      fullPrompt({ ...base, look: "cnshop", texts: ["온기 식당", "매일 아침 사골을 끓여요"] }),
+    ).toMatch(
+      /shop name "온기 식당"[\s\S]*appears exactly once[\s\S]*No hashtags[\s\S]*no discount, no coupon/,
+    );
   });
   it("홍보 말이 아닌 카드뉴스 첫 줄 · 쿠폰 · 가격표 · 할인 배지 · 이벤트 라벨 금지", () => {
     const p = fullPrompt({ ...base, texts, look: "cncover" });
-    expect(p).toMatch(/page of a Korean Instagram card-news series \(editorial content people read and save, not an advertisement\)/);
+    expect(p).toMatch(
+      /page of a Korean Instagram card-news series \(editorial content people read and save, not an advertisement\)/,
+    );
     // 카드뉴스 에이전트는 업종을 묻지 않는다 (대표 "카드뉴스인데 왜 가게를 물어봐") — 업종이 비면 "written by" 없이
-    expect(fullPrompt({ ...base, industry: "", texts, look: "cncover" })).not.toMatch(/written by a/);
+    expect(fullPrompt({ ...base, industry: "", texts, look: "cncover" })).not.toMatch(
+      /written by a/,
+    );
     expect(p).not.toMatch(/Korean promotional image/);
     expect(p).toMatch(/coupons, price tags, discount badges, buttons or .event. labels/);
   });
@@ -53,7 +79,9 @@ describe("카드뉴스 새 엔진 짜임 (정보형)", () => {
     // 음식 실사 줄 · 주문한 것만 줄은 붙음 (업종 규칙 대신, 카드 시험 CN1: 찌개 표지에 주문에 없는 반찬 · 밥)
     expect(p).toMatch(/real photography/);
     expect(p).toMatch(/Draw only the dish the texts are about/);
-    expect(fullPrompt({ ...base, texts, look: "cncover", industryId: "cafe" })).not.toMatch(/Draw only the dish the texts are about/);
+    expect(fullPrompt({ ...base, texts, look: "cncover", industryId: "cafe" })).not.toMatch(
+      /Draw only the dish the texts are about/,
+    );
   });
   // P-031 ① 묶음: 안쪽 장은 표지를 따라 (참고 그림 순서 = 밑그림 → 사장님 사진 → 좋아한 그림 → 표지)
   it("묶음 표지 줄: 색 · 글꼴 · 톤을 맞추고 짜임 · 사진 · 글은 따라 하지 않음, 그림 순서대로 몇 번째인지", () => {
@@ -62,11 +90,17 @@ describe("카드뉴스 새 엔진 짜임 (정보형)", () => {
     expect(p).toMatch(/The second image is the cover page of this same card-news series/);
     expect(p).toMatch(/Do not copy its layout, its photograph, its texts, numbers or logos/);
     expect(p).toMatch(/Colors of this series \(taken from its cover\): #AA2211, #F2E8D5/);
-    expect(fullPrompt({ ...base, texts, look: "cninner", series, heroPhoto: true })).toMatch(/The third image is the cover page/);
-    const colorsOnly = fullPrompt({ ...base, texts, look: "cninner", series: { colors: ["#AA2211"] } });
+    expect(fullPrompt({ ...base, texts, look: "cninner", series, heroPhoto: true })).toMatch(
+      /The third image is the cover page/,
+    );
+    const colorsOnly = fullPrompt({
+      ...base,
+      texts,
+      look: "cninner",
+      series: { colors: ["#AA2211"] },
+    });
     expect(colorsOnly).not.toMatch(/cover page of this same card-news series/);
     expect(colorsOnly).toMatch(/Colors of this series/);
     expect(fullPrompt({ ...base, texts, look: "cninner" })).not.toMatch(/Colors of this series/);
   });
 });
-

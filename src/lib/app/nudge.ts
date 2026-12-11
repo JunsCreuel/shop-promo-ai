@@ -53,18 +53,30 @@ export type Nudge = { item: PlanItem; text: string };
  * 오늘 이 가게에 알릴 제안 하나 (없으면 null).
  * nudged = 이미 알린 제안 키("2026-12:p1"), lastAt = 마지막 알림 때 (ISO, 없으면 빈 글)
  */
-export function pickNudge(month: string, items: readonly PlanItem[], now: Date, nudged: readonly string[], lastAt: string): Nudge | null {
+export function pickNudge(
+  month: string,
+  items: readonly PlanItem[],
+  now: Date,
+  nudged: readonly string[],
+  lastAt: string,
+): Nudge | null {
   const open = items
     .filter((it) => it.status === "suggested" && !nudged.includes(`${month}:${it.id}`))
     .map((it) => ({ it, d: planDate(it.when, now) }))
     .map((x) => ({ ...x, left: x.d ? daysUntil(x.d, now) : null }))
     .filter((x) => x.left === null || x.left >= 0);
-  const soon = open.filter((x) => x.left !== null && x.left <= NUDGE_SOON_DAYS).sort((a, b) => (a.left ?? 0) - (b.left ?? 0))[0];
+  const soon = open
+    .filter((x) => x.left !== null && x.left <= NUDGE_SOON_DAYS)
+    .sort((a, b) => (a.left ?? 0) - (b.left ?? 0))[0];
   const quiet = !lastAt || now.getTime() - Date.parse(lastAt) >= NUDGE_QUIET_DAYS * DAY_MS;
-  const pick = soon ?? (quiet ? open.sort((a, b) => (a.left ?? 99) - (b.left ?? 99))[0] : undefined);
+  const pick =
+    soon ?? (quiet ? open.sort((a, b) => (a.left ?? 99) - (b.left ?? 99))[0] : undefined);
   if (!pick) return null;
   const it = pick.it;
   const lead = pick.left === 0 ? "오늘은" : pick.left === 1 ? "내일은" : `${it.when}은`;
-  const text = pick.left !== null && pick.left <= NUDGE_SOON_DAYS ? `${lead} ${it.kind} "${it.title}"${eulReul(it.title)} 준비할 때예요. 홍보물을 만들어 볼까요?` : `다음 홍보로 ${it.when} ${it.kind} "${it.title}"${eulReul(it.title)} 준비해 볼까요?`;
+  const text =
+    pick.left !== null && pick.left <= NUDGE_SOON_DAYS
+      ? `${lead} ${it.kind} "${it.title}"${eulReul(it.title)} 준비할 때예요. 홍보물을 만들어 볼까요?`
+      : `다음 홍보로 ${it.when} ${it.kind} "${it.title}"${eulReul(it.title)} 준비해 볼까요?`;
   return { item: it, text };
 }

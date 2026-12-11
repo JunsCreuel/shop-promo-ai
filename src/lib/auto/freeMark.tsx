@@ -29,7 +29,15 @@ function loadFont() {
 
 function Overlay({ w, h }: { w: number; h: number }) {
   return (
-    <div style={{ width: w, height: h, display: "flex", alignItems: "center", justifyContent: "center" }}>
+    <div
+      style={{
+        width: w,
+        height: h,
+        display: "flex",
+        alignItems: "center",
+        justifyContent: "center",
+      }}
+    >
       <div
         style={{
           display: "flex",

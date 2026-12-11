@@ -16,7 +16,8 @@ export const metadata: Metadata = { title: "디자인 수정" };
 export default async function DesignEditPickPage() {
   const user = await getSessionUser();
   if (!user) redirect("/login?next=/designs/edit");
-  const designs = (await listDesigns(user).catch(() => null))?.filter((d) => d.mode === "full") ?? null;
+  const designs =
+    (await listDesigns(user).catch(() => null))?.filter((d) => d.mode === "full") ?? null;
   return (
     <StudioShell admin={user.role === "manager"} owner={user.uid}>
       <div className="lg:h-full lg:overflow-y-auto">
@@ -27,7 +28,10 @@ export default async function DesignEditPickPage() {
           ) : designs.length === 0 ? (
             <div className="mt-8 flex flex-col items-center rounded-panel bg-subtle px-5 py-12 md:py-16">
               <p className="text-base text-muted">아직 만든 디자인이 없어요.</p>
-              <Link href="/create" className="press mt-4 inline-flex h-12 items-center rounded-btn bg-brand-700 px-8 text-base font-semibold text-white hover:bg-brand-800 active:bg-brand-900">
+              <Link
+                href="/create"
+                className="press mt-4 inline-flex h-12 items-center rounded-btn bg-brand-700 px-8 text-base font-semibold text-white hover:bg-brand-800 active:bg-brand-900"
+              >
                 첫 홍보물 만들기
               </Link>
             </div>
@@ -39,13 +43,19 @@ export default async function DesignEditPickPage() {
                     <span className="flex aspect-[3/4] items-center justify-center overflow-hidden rounded-card border border-line bg-subtle hover:border-brand-500">
                       {d.thumb ? (
                         // eslint-disable-next-line @next/next/no-img-element
-                        <img src={d.thumb} alt="" className="max-h-full max-w-full object-contain" />
+                        <img
+                          src={d.thumb}
+                          alt=""
+                          className="max-h-full max-w-full object-contain"
+                        />
                       ) : (
                         <span className="text-sm text-faint">{sizeLabel(d.sizeId)}</span>
                       )}
                     </span>
                     <span className="mt-2 block py-1">
-                      <span className="line-clamp-2 break-keep text-sm font-semibold">{d.title || "디자인"}</span>
+                      <span className="line-clamp-2 break-keep text-sm font-semibold">
+                        {d.title || "디자인"}
+                      </span>
                       <span className="block text-xs text-muted">
                         {sizeLabel(d.sizeId)} · {formatDateTime(d.updatedAt)}
                       </span>

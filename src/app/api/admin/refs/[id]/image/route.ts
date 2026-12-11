@@ -8,7 +8,12 @@ export async function GET(_request: Request, ctx: { params: Promise<{ id: string
     await requireApiUser("manager");
     const buf = await refImage((await ctx.params).id);
     if (!buf) return new Response("not found", { status: 404 });
-    return new Response(new Uint8Array(buf), { headers: { "content-type": "image/jpeg", "cache-control": "private, max-age=31536000, immutable" } });
+    return new Response(new Uint8Array(buf), {
+      headers: {
+        "content-type": "image/jpeg",
+        "cache-control": "private, max-age=31536000, immutable",
+      },
+    });
   } catch (err) {
     return handleRouteError(err);
   }

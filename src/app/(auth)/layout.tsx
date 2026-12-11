@@ -20,16 +20,39 @@ export default function AuthLayout({ children }: { children: ReactNode }) {
     // 휴대폰 (P-012 C): 같은 장면 사진을 화면 뒤에 깔고 카드는 아래로 — 회색 빈 면 대신 "무엇을 만들러 들어가는지"가 위에 보이게
     <div className="relative flex min-h-screen items-end justify-center bg-ink/45 px-4 pb-[max(1rem,env(safe-area-inset-bottom))] pt-10 md:items-center md:py-10">
       {/* eslint-disable-next-line @next/next/no-img-element -- 아래 PC 판과 같은 사진 (한 번만 받음) */}
-      <img src="/auth/login-scene.webp" alt="" aria-hidden width={880} height={1179} className="absolute inset-0 h-full w-full object-cover object-top md:hidden" />
+      <img
+        src="/auth/login-scene.webp"
+        alt=""
+        aria-hidden
+        width={880}
+        height={1179}
+        className="absolute inset-0 h-full w-full object-cover object-top md:hidden"
+      />
       <div className="relative grid w-full max-w-[440px] overflow-hidden rounded-panel bg-white shadow-float md:max-w-[880px] md:grid-cols-2">
         <div className="relative hidden overflow-hidden bg-ink md:block" aria-hidden>
           {/* eslint-disable-next-line @next/next/no-img-element -- 우리가 만든 장면 사진 (정적, 판을 가득) */}
-          <img src="/auth/login-scene.webp" alt="" width={880} height={1179} className="absolute inset-0 h-full w-full object-cover" />
+          <img
+            src="/auth/login-scene.webp"
+            alt=""
+            width={880}
+            height={1179}
+            className="absolute inset-0 h-full w-full object-cover"
+          />
           <div className="absolute inset-x-0 bottom-0 h-3/5 bg-gradient-to-t from-ink/85 via-ink/40 to-transparent" />
           <ul className="absolute inset-x-0 bottom-0 space-y-3 p-9">
             {POINTS.map((p) => (
               <li key={p} className="flex items-center gap-3 text-base font-semibold text-white">
-                <svg width="16" height="16" viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="shrink-0 text-white/75">
+                <svg
+                  width="16"
+                  height="16"
+                  viewBox="0 0 20 20"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="2"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  className="shrink-0 text-white/75"
+                >
                   <path d="M4 10.5l4 4 8-9" />
                 </svg>
                 {p}
@@ -38,8 +61,21 @@ export default function AuthLayout({ children }: { children: ReactNode }) {
           </ul>
         </div>
         <div className="relative px-6 pb-8 pt-12 md:flex md:min-h-[600px] md:flex-col md:justify-center md:px-12 md:py-14">
-          <Link href={HOME_HREF} aria-label="닫기" className="press absolute right-3 top-3 inline-flex h-11 w-11 items-center justify-center rounded-full text-muted hover:bg-subtle hover:text-ink">
-            <svg width="18" height="18" viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" aria-hidden>
+          <Link
+            href={HOME_HREF}
+            aria-label="닫기"
+            className="press absolute right-3 top-3 inline-flex h-11 w-11 items-center justify-center rounded-full text-muted hover:bg-subtle hover:text-ink"
+          >
+            <svg
+              width="18"
+              height="18"
+              viewBox="0 0 20 20"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="1.8"
+              strokeLinecap="round"
+              aria-hidden
+            >
               <path d="M5 5l10 10M15 5L5 15" />
             </svg>
           </Link>

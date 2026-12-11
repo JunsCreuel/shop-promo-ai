@@ -28,7 +28,10 @@ function Section({ id, title, children }: { id: string; title: string; children:
     <section id={id} aria-labelledby={`${id}-title`} className="px-5 py-12 @3xl:py-16">
       <div className="mx-auto max-w-3xl">
         <span aria-hidden className="block h-px w-10 bg-(--tpl-accent)" />
-        <h2 id={`${id}-title`} className="mt-4 text-[22px] font-semibold tracking-tight text-(--tpl-primary-text) @3xl:text-[26px]">
+        <h2
+          id={`${id}-title`}
+          className="mt-4 text-[22px] font-semibold tracking-tight text-(--tpl-primary-text) @3xl:text-[26px]"
+        >
           {title}
         </h2>
         <div className="mt-6">{children}</div>
@@ -37,17 +40,30 @@ function Section({ id, title, children }: { id: string; title: string; children:
   );
 }
 
-export function CalmTemplate({ view, fullPage = false }: { view: LandingView; fullPage?: boolean }) {
+export function CalmTemplate({
+  view,
+  fullPage = false,
+}: {
+  view: LandingView;
+  fullPage?: boolean;
+}) {
   const { hero } = view;
   return (
     <TemplateRoot view={view} fullPage={fullPage}>
       {/* 첫 화면 */}
       <header className="relative">
-        <div className={hero.photo ? "relative aspect-[4/5] w-full @2xl:aspect-[16/8]" : "bg-(--tpl-primary)"}>
+        <div
+          className={
+            hero.photo ? "relative aspect-[4/5] w-full @2xl:aspect-[16/8]" : "bg-(--tpl-primary)"
+          }
+        >
           {hero.photo && (
             <>
               <TemplatePhoto photo={hero.photo} sizes={heroPhotoSizes(fullPage)} eager={fullPage} />
-              <div aria-hidden className="absolute inset-0 bg-gradient-to-t from-black/75 via-black/25 to-black/10" />
+              <div
+                aria-hidden
+                className="absolute inset-0 bg-gradient-to-t from-black/75 via-black/25 to-black/10"
+              />
             </>
           )}
           <div
@@ -58,15 +74,32 @@ export function CalmTemplate({ view, fullPage = false }: { view: LandingView; fu
             }
           >
             <div className="mx-auto max-w-3xl">
-              {view.eyebrow && <p className="text-sm font-medium tracking-[0.08em] opacity-90">{view.eyebrow}</p>}
-              <h1 className="mt-3 text-[30px] leading-[1.25] font-semibold tracking-tight @3xl:text-[44px]">{hero.headline}</h1>
-              {hero.subcopy && <p className="mt-3 max-w-xl text-[16px] leading-relaxed opacity-90 @3xl:text-[18px]">{hero.subcopy}</p>}
+              {view.eyebrow && (
+                <p className="text-sm font-medium tracking-[0.08em] opacity-90">{view.eyebrow}</p>
+              )}
+              <h1 className="mt-3 text-[30px] leading-[1.25] font-semibold tracking-tight @3xl:text-[44px]">
+                {hero.headline}
+              </h1>
+              {hero.subcopy && (
+                <p className="mt-3 max-w-xl text-[16px] leading-relaxed opacity-90 @3xl:text-[18px]">
+                  {hero.subcopy}
+                </p>
+              )}
               {(view.cta || view.phone) && (
                 <div className="mt-6 flex flex-wrap gap-2">
                   {view.cta && (
-                    <CtaButton cta={view.cta} tone={hero.photo ? "primary" : "inverse"} className="rounded-full" />
+                    <CtaButton
+                      cta={view.cta}
+                      tone={hero.photo ? "primary" : "inverse"}
+                      className="rounded-full"
+                    />
                   )}
-                  {view.phone && <PhoneButton phone={view.phone} className="rounded-full border-current/50 text-current" />}
+                  {view.phone && (
+                    <PhoneButton
+                      phone={view.phone}
+                      className="rounded-full border-current/50 text-current"
+                    />
+                  )}
                 </div>
               )}
             </div>
@@ -78,7 +111,10 @@ export function CalmTemplate({ view, fullPage = false }: { view: LandingView; fu
         <Section id="benefits" title="이런 점을 챙겨요">
           <ul className="grid gap-3 @2xl:grid-cols-3">
             {view.benefits.map((b) => (
-              <li key={b.title} className="rounded-2xl border border-(--tpl-line) bg-(--tpl-surface) p-5">
+              <li
+                key={b.title}
+                className="rounded-2xl border border-(--tpl-line) bg-(--tpl-surface) p-5"
+              >
                 <h3 className="text-[17px] font-semibold">{b.title}</h3>
                 <p className="mt-2 text-[15px] leading-relaxed text-(--tpl-muted)">{b.desc}</p>
               </li>
@@ -111,10 +147,16 @@ export function CalmTemplate({ view, fullPage = false }: { view: LandingView; fu
                   <h3 className="flex flex-wrap items-center gap-2 text-[17px] font-semibold">
                     {m.name}
                     {m.isSignature && (
-                      <span className="rounded-full bg-(--tpl-accent-soft) px-2 py-0.5 text-xs font-semibold text-(--tpl-primary-text)">대표</span>
+                      <span className="rounded-full bg-(--tpl-accent-soft) px-2 py-0.5 text-xs font-semibold text-(--tpl-primary-text)">
+                        대표
+                      </span>
                     )}
                   </h3>
-                  {m.intro && <p className="mt-1.5 text-[15px] leading-relaxed text-(--tpl-muted)">{m.intro}</p>}
+                  {m.intro && (
+                    <p className="mt-1.5 text-[15px] leading-relaxed text-(--tpl-muted)">
+                      {m.intro}
+                    </p>
+                  )}
                 </div>
                 <PriceDuration priceText={m.priceText} durationText={m.durationText} />
               </li>
@@ -127,10 +169,17 @@ export function CalmTemplate({ view, fullPage = false }: { view: LandingView; fu
         <Section id="event" title="진행 중인 이벤트">
           <ul className="space-y-4">
             {view.events.map((e) => (
-              <li key={e.id} className="rounded-2xl border border-(--tpl-accent) bg-(--tpl-accent-soft) p-5 @2xl:p-7">
+              <li
+                key={e.id}
+                className="rounded-2xl border border-(--tpl-accent) bg-(--tpl-accent-soft) p-5 @2xl:p-7"
+              >
                 <h3 className="text-[18px] font-semibold">{e.title}</h3>
                 {e.intro && <p className="mt-1.5 text-[15px] leading-relaxed">{e.intro}</p>}
-                {e.benefitText && <p className="mt-4 text-[20px] font-bold text-(--tpl-primary-text)">{e.benefitText}</p>}
+                {e.benefitText && (
+                  <p className="mt-4 text-[20px] font-bold text-(--tpl-primary-text)">
+                    {e.benefitText}
+                  </p>
+                )}
                 <EventDetails event={e} className="mt-4" />
               </li>
             ))}
@@ -146,24 +195,39 @@ export function CalmTemplate({ view, fullPage = false }: { view: LandingView; fu
 
       {view.faq.length > 0 && (
         <Section id="faq" title="처음 오시는 분들이 많이 물어보세요">
-          <FaqList items={view.faq} className="divide-y divide-(--tpl-line) border-y border-(--tpl-line)" />
+          <FaqList
+            items={view.faq}
+            className="divide-y divide-(--tpl-line) border-y border-(--tpl-line)"
+          />
         </Section>
       )}
 
       <Section id="location" title="오시는 길">
-        {view.location.guide && <p className="text-[16px] leading-relaxed">{view.location.guide}</p>}
+        {view.location.guide && (
+          <p className="text-[16px] leading-relaxed">{view.location.guide}</p>
+        )}
         <InfoRows view={view} className="mt-3 divide-y divide-(--tpl-line)" />
-        {view.location.mapUrl && <MapLink href={view.location.mapUrl} className="mt-2 text-(--tpl-primary-text)" />}
+        {view.location.mapUrl && (
+          <MapLink href={view.location.mapUrl} className="mt-2 text-(--tpl-primary-text)" />
+        )}
       </Section>
 
       <section aria-label="예약 안내" className="bg-(--tpl-surface) px-5 py-14 text-center">
         <div className="mx-auto max-w-xl">
-          {view.closing && <p className="text-[20px] leading-relaxed font-semibold @3xl:text-[24px]">{view.closing}</p>}
+          {view.closing && (
+            <p className="text-[20px] leading-relaxed font-semibold @3xl:text-[24px]">
+              {view.closing}
+            </p>
+          )}
           <div className="mt-6 flex flex-wrap justify-center gap-2">
             {view.cta && <CtaButton cta={view.cta} className="rounded-full" />}
-            {view.phone && <PhoneButton phone={view.phone} className="rounded-full border-(--tpl-line)" />}
+            {view.phone && (
+              <PhoneButton phone={view.phone} className="rounded-full border-(--tpl-line)" />
+            )}
           </div>
-          {view.instagram && <InstagramLink instagram={view.instagram} className="mt-4 text-(--tpl-primary-text)" />}
+          {view.instagram && (
+            <InstagramLink instagram={view.instagram} className="mt-4 text-(--tpl-primary-text)" />
+          )}
         </div>
       </section>
 

@@ -9,7 +9,13 @@ import { eventBenefitTypeSchema } from "./shop";
  * 게시(posted)는 원장님(프리미엄은 매니저와 원장님)이 확인한 뒤에만 한다. 자동 게시 없음.
  */
 
-export const POST_KINDS = ["instagram", "placeIntro", "placeNews", "reviewReply", "eventIdeas"] as const;
+export const POST_KINDS = [
+  "instagram",
+  "placeIntro",
+  "placeNews",
+  "reviewReply",
+  "eventIdeas",
+] as const;
 export const postKindSchema = z.enum(POST_KINDS);
 export type PostKind = z.infer<typeof postKindSchema>;
 
@@ -36,7 +42,10 @@ const postBase = {
   createdByUid: z.string().default(""),
   triggeredBy: triggeredBySchema,
   /** 프리미엄 월간 계획에서 나온 글이면 그 위치 */
-  monthlyRef: z.object({ yearMonth: yearMonthSchema, itemKey: z.string() }).nullable().default(null),
+  monthlyRef: z
+    .object({ yearMonth: yearMonthSchema, itemKey: z.string() })
+    .nullable()
+    .default(null),
   postedAt: isoDateTimeSchema.nullable().default(null),
   createdAt: isoDateTimeSchema,
   updatedAt: isoDateTimeSchema,
@@ -56,7 +65,9 @@ export const instagramPostSchema = z.object({
     hashtags: z.array(z.string()).default([]),
     imageText: z.array(z.string()).default([]),
     chosenImageText: z.string().default(""),
-    photoSuggestions: z.array(z.object({ photoId: z.string(), description: z.string() })).default([]),
+    photoSuggestions: z
+      .array(z.object({ photoId: z.string(), description: z.string() }))
+      .default([]),
     /** 서버가 데이터 블록까지 붙여 조립한 최종 캡션 (게시 시점에 다시 조립) */
     caption: z.string().default(""),
   }),

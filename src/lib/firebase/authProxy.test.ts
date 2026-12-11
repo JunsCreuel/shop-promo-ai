@@ -13,7 +13,8 @@ import { authProxyRewrites, withAuthProxyHeaders } from "./authProxyRules";
 describe("proxy.ts 는 /__/auth 를 건드리지 않는다", () => {
   const page = new RegExp(`^${config.matcher[1]}$`);
   it("로그인 처리 화면·iframe 은 건너뜀, 우리 화면은 그대로", () => {
-    for (const p of ["/__/auth/handler", "/__/auth/iframe", "/__/auth/handler.js"]) expect(page.test(p), p).toBe(false);
+    for (const p of ["/__/auth/handler", "/__/auth/iframe", "/__/auth/handler.js"])
+      expect(page.test(p), p).toBe(false);
     for (const p of ["/", "/login", "/create", "/designs"]) expect(page.test(p), p).toBe(true);
   });
 });
@@ -32,7 +33,12 @@ describe("next.config 규칙 — /__/auth 프록시와 화면 넣기 (authProxyR
   });
 
   it("프로젝트 id 로 /__/auth/* → firebaseapp.com 투명 프록시 (302 아님), 이상한 id 면 없음", () => {
-    expect(authProxyRewrites("demo-project-123")).toEqual([{ source: "/__/auth/:path*", destination: "https://demo-project-123.firebaseapp.com/__/auth/:path*" }]);
+    expect(authProxyRewrites("demo-project-123")).toEqual([
+      {
+        source: "/__/auth/:path*",
+        destination: "https://demo-project-123.firebaseapp.com/__/auth/:path*",
+      },
+    ]);
     expect(authProxyRewrites("evil.com/x")).toEqual([]);
   });
 });

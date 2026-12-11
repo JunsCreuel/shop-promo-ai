@@ -5,9 +5,22 @@ import { bucket, db } from "@/lib/firebase/admin";
 import { type Client, type ClientInput, CLIENT_ID, waitsForStaff } from "./clients";
 import { APP_MSG_MAX, type AppMessage, type AppWho } from "./app";
 import { monthKey, type Plan, type PlanItem, type PlanStatus } from "./plan";
-import { cleanWork, MANUAL_MAX_MINUTES, MANUAL_WHAT_MAX, type WorkKind, type WorkMonth } from "./workLog";
+import {
+  cleanWork,
+  MANUAL_MAX_MINUTES,
+  MANUAL_WHAT_MAX,
+  type WorkKind,
+  type WorkMonth,
+} from "./workLog";
 import { deleteBriefsOf } from "./briefStore";
-import { PROOF_ID, applyMenu, type AppProof, type ChangeState, type ProofStatus, type ShopChange } from "./proofs";
+import {
+  PROOF_ID,
+  applyMenu,
+  type AppProof,
+  type ChangeState,
+  type ProofStatus,
+  type ShopChange,
+} from "./proofs";
 
 const COL = "clients";
 
@@ -46,7 +59,9 @@ export async function markSeen(id: string): Promise<void> {
 /** 관리자 메뉴 숫자: 담당자가 아직 보지 않은 사장님 말이 있는 가게 수 */
 export async function clientsWaiting(): Promise<number> {
   const snap = await db.collection(COL).select("ownerAt", "seenAt").limit(300).get();
-  return snap.docs.filter((d) => waitsForStaff({ ownerAt: d.get("ownerAt") ?? "", seenAt: d.get("seenAt") ?? "" })).length;
+  return snap.docs.filter((d) =>
+    waitsForStaff({ ownerAt: d.get("ownerAt") ?? "", seenAt: d.get("seenAt") ?? "" }),
+  ).length;
 }
 
 export async function getClient(id: string): Promise<Client | null> {
@@ -63,7 +78,10 @@ export async function addClient(v: ClientInput): Promise<string> {
 
 export async function updateClient(id: string, v: ClientInput): Promise<boolean> {
   if (!(await getClient(id))) return false;
-  await db.collection(COL).doc(id).set({ ...v, updatedAt: new Date().toISOString() }, { merge: true });
+  await db
+    .collection(COL)
+    .doc(id)
+    .set({ ...v, updatedAt: new Date().toISOString() }, { merge: true });
   return true;
 }
 
@@ -73,7 +91,11 @@ export async function deleteClient(id: string): Promise<void> {
   await db.recursiveDelete(db.collection(COL).doc(id));
   await db.collection("shopTastes").doc(`client_${id}`).delete();
   // 시안 · 로고 · 가게 사진 그림 (저장소)
-  await bucket.deleteFiles({ prefix: `clients/${id}/` }).catch((e: unknown) => console.warn("[clients] 그림 지우기", e instanceof Error ? e.message.slice(0, 120) : ""));
+  await bucket
+    .deleteFiles({ prefix: `clients/${id}/` })
+    .catch((e: unknown) =>
+      console.warn("[clients] 그림 지우기", e instanceof Error ? e.message.slice(0, 120) : ""),
+    );
   const devices = await db.collection("appDevices").where("clientId", "==", id).get();
   if (!devices.empty) {
     const batch = db.batch();
@@ -88,9 +110,19 @@ export type ClientDesign = { id: string; title: string; thumb: string; createdAt
 /** 이 가게로 만든 홍보물 (최근 순) */
 export async function clientDesigns(id: string): Promise<ClientDesign[]> {
   if (!CLIENT_ID.test(id)) return [];
-  const snap = await db.collection("designs").where("clientId", "==", id).select("title", "thumb", "createdAt").limit(60).get();
+  const snap = await db
+    .collection("designs")
+    .where("clientId", "==", id)
+    .select("title", "thumb", "createdAt")
+    .limit(60)
+    .get();
   return snap.docs
-    .map((d) => ({ id: d.id, title: String(d.get("title") ?? ""), thumb: String(d.get("thumb") ?? ""), createdAt: String(d.get("createdAt") ?? "") }))
+    .map((d) => ({
+      id: d.id,
+      title: String(d.get("title") ?? ""),
+      thumb: String(d.get("thumb") ?? ""),
+      createdAt: String(d.get("createdAt") ?? ""),
+    }))
     .sort((a, b) => b.createdAt.localeCompare(a.createdAt));
 }
 
@@ -98,7 +130,13 @@ export async function clientDesigns(id: string): Promise<ClientDesign[]> {
 export async function makeInvite(id: string, reuse = false): Promise<string | null> {
   if (!(await getClient(id))) return null;
   const code = randomBytes(12).toString("base64url");
-  await db.collection(COL).doc(id).set({ invite: code, inviteReuse: reuse, updatedAt: new Date().toISOString() }, { merge: true });
+  await db
+    .collection(COL)
+    .doc(id)
+    .set(
+      { invite: code, inviteReuse: reuse, updatedAt: new Date().toISOString() },
+      { merge: true },
+    );
   return code;
 }
 
@@ -127,16 +165,26 @@ function toMessage(id: string, d: FirebaseFirestore.DocumentData): AppMessage {
     ask: Boolean(d.ask),
     ...(Array.isArray(d.work) && d.work.length ? { work: d.work.map(String) } : {}),
     ...(typeof d.proof === "string" && d.proof ? { proof: d.proof } : {}),
-    ...(d.change ? { change: d.change as ShopChange, changeState: (d.changeState ?? "pending") as ChangeState } : {}),
+    ...(d.change
+      ? { change: d.change as ShopChange, changeState: (d.changeState ?? "pending") as ChangeState }
+      : {}),
     ...(d.offer === "brief" ? { offer: "brief" as const } : {}),
     ...(typeof d.plan === "string" && d.plan ? { plan: d.plan } : {}),
     ...(typeof d.photo === "string" && d.photo ? { photo: d.photo } : {}),
   };
 }
 
-type MessageExtra = Partial<Pick<AppMessage, "work" | "proof" | "change" | "offer" | "plan" | "photo">>;
+type MessageExtra = Partial<
+  Pick<AppMessage, "work" | "proof" | "change" | "offer" | "plan" | "photo">
+>;
 
-export async function addMessage(id: string, who: AppWho, text: string, ask = false, extra: MessageExtra = {}): Promise<AppMessage> {
+export async function addMessage(
+  id: string,
+  who: AppWho,
+  text: string,
+  ask = false,
+  extra: MessageExtra = {},
+): Promise<AppMessage> {
   const at = new Date().toISOString();
   const clean = text.trim().slice(0, APP_MSG_MAX);
   const row = {
@@ -152,12 +200,26 @@ export async function addMessage(id: string, who: AppWho, text: string, ask = fa
     ...(extra.photo ? { photo: extra.photo } : {}),
   };
   const ref = await msgs(id).add(row);
-  await db.collection(COL).doc(id).set({ lastAt: at, ...(who === "owner" ? { unread: true, ownerAt: at } : { unread: false }), ...(who === "staff" ? { seenAt: at } : {}) }, { merge: true });
+  await db
+    .collection(COL)
+    .doc(id)
+    .set(
+      {
+        lastAt: at,
+        ...(who === "owner" ? { unread: true, ownerAt: at } : { unread: false }),
+        ...(who === "staff" ? { seenAt: at } : {}),
+      },
+      { merge: true },
+    );
   return toMessage(ref.id, row);
 }
 
 /** 대화의 가게 정보 바꾸기 카드에 답한다 (ok = 바꾸기). 이미 답한 카드면 null */
-export async function answerChange(id: string, messageId: string, ok: boolean): Promise<AppMessage | null> {
+export async function answerChange(
+  id: string,
+  messageId: string,
+  ok: boolean,
+): Promise<AppMessage | null> {
   if (!PROOF_ID.test(messageId)) return null;
   const ref = msgs(id).doc(messageId);
   const done = await db.runTransaction(async (tx) => {
@@ -171,7 +233,9 @@ export async function answerChange(id: string, messageId: string, ok: boolean): 
       tx.set(
         cref,
         {
-          ...(change.menu?.length ? { menu: applyMenu(String(c.get("menu") ?? ""), change.menu) } : {}),
+          ...(change.menu?.length
+            ? { menu: applyMenu(String(c.get("menu") ?? ""), change.menu) }
+            : {}),
           ...(change.phone ? { phone: change.phone } : {}),
           ...(change.address ? { address: change.address } : {}),
           updatedAt: new Date().toISOString(),
@@ -185,7 +249,8 @@ export async function answerChange(id: string, messageId: string, ok: boolean): 
 }
 
 const proofs = (id: string) => db.collection(COL).doc(id).collection("proofs");
-const proofFile = (id: string, proofId: string, ext: string) => `clients/${id}/proofs/${proofId}.${ext}`;
+const proofFile = (id: string, proofId: string, ext: string) =>
+  `clients/${id}/proofs/${proofId}.${ext}`;
 
 const toProof = (id: string, d: FirebaseFirestore.DocumentData): AppProof => ({
   id,
@@ -203,26 +268,62 @@ export async function listProofs(id: string): Promise<AppProof[]> {
 }
 
 /** 시안 한 장을 사장님 앱으로 보낸다 (그림은 가게 저장소에 따로 둠 — 사장님이 디자인 주인이 아니어도 보게) */
-export async function addProof(id: string, title: string, designId: string, slot: number, img: { buf: Buffer; type: string }, brief = ""): Promise<AppProof> {
+export async function addProof(
+  id: string,
+  title: string,
+  designId: string,
+  slot: number,
+  img: { buf: Buffer; type: string },
+  brief = "",
+): Promise<AppProof> {
   const ref = proofs(id).doc();
   const ext = img.type === "image/png" ? "png" : img.type === "image/webp" ? "webp" : "jpg";
-  await bucket.file(proofFile(id, ref.id, ext)).save(img.buf, { contentType: img.type, resumable: false, metadata: { cacheControl: "private, max-age=31536000" } });
-  const row = { title: title.slice(0, 60), designId, slot, ext, status: "sent", note: "", at: new Date().toISOString(), decidedAt: "", ...(brief ? { brief } : {}) };
+  await bucket
+    .file(proofFile(id, ref.id, ext))
+    .save(img.buf, {
+      contentType: img.type,
+      resumable: false,
+      metadata: { cacheControl: "private, max-age=31536000" },
+    });
+  const row = {
+    title: title.slice(0, 60),
+    designId,
+    slot,
+    ext,
+    status: "sent",
+    note: "",
+    at: new Date().toISOString(),
+    decidedAt: "",
+    ...(brief ? { brief } : {}),
+  };
   await ref.set(row);
   return toProof(ref.id, row);
 }
 
-export async function proofPicture(id: string, proofId: string): Promise<{ buf: Buffer; type: string } | null> {
+export async function proofPicture(
+  id: string,
+  proofId: string,
+): Promise<{ buf: Buffer; type: string } | null> {
   if (!PROOF_ID.test(proofId)) return null;
   const snap = await proofs(id).doc(proofId).get();
   if (!snap.exists) return null;
   const ext = String(snap.get("ext") ?? "jpg");
-  const [buf] = await bucket.file(proofFile(id, proofId, ext)).download().catch(() => [null] as const);
-  return buf ? { buf, type: ext === "png" ? "image/png" : ext === "webp" ? "image/webp" : "image/jpeg" } : null;
+  const [buf] = await bucket
+    .file(proofFile(id, proofId, ext))
+    .download()
+    .catch(() => [null] as const);
+  return buf
+    ? { buf, type: ext === "png" ? "image/png" : ext === "webp" ? "image/webp" : "image/jpeg" }
+    : null;
 }
 
 /** 시안에 사장님 답을 적는다. 이미 좋아요한 시안은 그대로 (null) */
-export async function decideProof(id: string, proofId: string, status: "approved" | "revise", note = ""): Promise<AppProof | null> {
+export async function decideProof(
+  id: string,
+  proofId: string,
+  status: "approved" | "revise",
+  note = "",
+): Promise<AppProof | null> {
   if (!PROOF_ID.test(proofId)) return null;
   const ref = proofs(id).doc(proofId);
   return db.runTransaction(async (tx) => {
@@ -241,7 +342,11 @@ export async function getPlan(id: string, month: string): Promise<Plan | null> {
   if (!CLIENT_ID.test(id)) return null;
   const snap = await plans(id).doc(month).get();
   if (!snap.exists) return null;
-  return { month, items: (snap.get("items") ?? []) as PlanItem[], at: String(snap.get("at") ?? "") };
+  return {
+    month,
+    items: (snap.get("items") ?? []) as PlanItem[],
+    at: String(snap.get("at") ?? ""),
+  };
 }
 
 export async function savePlan(id: string, month: string, items: PlanItem[]): Promise<Plan> {
@@ -251,7 +356,12 @@ export async function savePlan(id: string, month: string, items: PlanItem[]): Pr
 }
 
 /** 제안 하나의 상태 바꾸기. 바뀐 줄을 돌려줌 (없으면 null) */
-export async function setPlanStatus(id: string, month: string, itemId: string, status: PlanStatus): Promise<PlanItem | null> {
+export async function setPlanStatus(
+  id: string,
+  month: string,
+  itemId: string,
+  status: PlanStatus,
+): Promise<PlanItem | null> {
   return db.runTransaction(async (tx) => {
     const ref = plans(id).doc(month);
     const snap = await tx.get(ref);
@@ -265,14 +375,20 @@ export async function setPlanStatus(id: string, month: string, itemId: string, s
 }
 
 // ── 가게별 일한 시간 (clients/{id}/work/{YYYY-MM}) ──
-const workDoc = (id: string, month: string) => db.collection(COL).doc(id).collection("work").doc(month);
+const workDoc = (id: string, month: string) =>
+  db.collection(COL).doc(id).collection("work").doc(month);
 
 /** 일 한 건 세기. 기록이 실패해도 본 일은 그대로 (기록만 빠짐) */
 export async function logWork(id: string, kind: WorkKind, n = 1, now = new Date()): Promise<void> {
   if (!CLIENT_ID.test(id) || n <= 0) return;
   await workDoc(id, monthKey(now))
-    .set({ counts: { [kind]: FieldValue.increment(n) }, updatedAt: now.toISOString() }, { merge: true })
-    .catch((err) => console.warn("[work] 기록 실패", kind, err instanceof Error ? err.message : err));
+    .set(
+      { counts: { [kind]: FieldValue.increment(n) }, updatedAt: now.toISOString() },
+      { merge: true },
+    )
+    .catch((err) =>
+      console.warn("[work] 기록 실패", kind, err instanceof Error ? err.message : err),
+    );
 }
 
 export async function getWork(id: string, month: string): Promise<WorkMonth> {
@@ -281,9 +397,24 @@ export async function getWork(id: string, month: string): Promise<WorkMonth> {
 }
 
 /** 앱 밖에서 담당자가 한 일 더하기 */
-export async function addManualWork(id: string, what: string, minutes: number, now = new Date()): Promise<WorkMonth> {
+export async function addManualWork(
+  id: string,
+  what: string,
+  minutes: number,
+  now = new Date(),
+): Promise<WorkMonth> {
   const month = monthKey(now);
-  await workDoc(id, month).set({ manual: FieldValue.arrayUnion({ at: now.toISOString(), what: what.trim().slice(0, MANUAL_WHAT_MAX), minutes: Math.min(Math.max(1, Math.floor(minutes)), MANUAL_MAX_MINUTES) }), updatedAt: now.toISOString() }, { merge: true });
+  await workDoc(id, month).set(
+    {
+      manual: FieldValue.arrayUnion({
+        at: now.toISOString(),
+        what: what.trim().slice(0, MANUAL_WHAT_MAX),
+        minutes: Math.min(Math.max(1, Math.floor(minutes)), MANUAL_MAX_MINUTES),
+      }),
+      updatedAt: now.toISOString(),
+    },
+    { merge: true },
+  );
   return getWork(id, month);
 }
 
@@ -295,14 +426,22 @@ export async function registerWebShop(uid: string, v: ClientInput): Promise<Clie
   const have = await clientOfOwner(uid);
   if (have) return have;
   const at = new Date().toISOString();
-  const ref = await db.collection(COL).add({ ...v, ownerUid: uid, source: "web", invite: "", createdAt: at, updatedAt: at });
+  const ref = await db
+    .collection(COL)
+    .add({ ...v, ownerUid: uid, source: "web", invite: "", createdAt: at, updatedAt: at });
   const c = await getClient(ref.id);
   if (!c) throw new Error("register failed");
   return c;
 }
 
 /** 사장님이 사이트에서 고치는 칸만 (메뉴 · 전화 · 대표 색) */
-export async function patchWebShop(id: string, v: Partial<Pick<ClientInput, "menu" | "phone" | "colors">>): Promise<void> {
+export async function patchWebShop(
+  id: string,
+  v: Partial<Pick<ClientInput, "menu" | "phone" | "colors">>,
+): Promise<void> {
   if (!CLIENT_ID.test(id)) return;
-  await db.collection(COL).doc(id).set({ ...v, updatedAt: new Date().toISOString() }, { merge: true });
+  await db
+    .collection(COL)
+    .doc(id)
+    .set({ ...v, updatedAt: new Date().toISOString() }, { merge: true });
 }

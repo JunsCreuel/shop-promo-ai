@@ -11,7 +11,10 @@ type CheckboxProps = Omit<ComponentProps<"input">, "type"> & {
 export function Checkbox({ label, description, className, id, ...rest }: CheckboxProps) {
   return (
     // 누르는 칸 44 (DESIGN.md 6장), 글자 16 · 설명 14 muted. 체크 표시는 고른 상태 작은 표시라 brand-700
-    <label htmlFor={id} className={cn("flex min-h-11 cursor-pointer items-start gap-3 py-2.5", className)}>
+    <label
+      htmlFor={id}
+      className={cn("flex min-h-11 cursor-pointer items-start gap-3 py-2.5", className)}
+    >
       <input
         id={id}
         type="checkbox"

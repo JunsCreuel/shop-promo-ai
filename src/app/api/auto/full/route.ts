@@ -2,7 +2,14 @@ import { NextResponse } from "next/server";
 import { errorNote } from "@/lib/errorRef";
 import { z } from "zod";
 import { requireApiUser } from "@/lib/auth/guards";
-import { chargeCredits, creditsForResponse, getCreditStatus, refundCredits, ticketRendersLeft, type Charge } from "@/lib/credits/credits";
+import {
+  chargeCredits,
+  creditsForResponse,
+  getCreditStatus,
+  refundCredits,
+  ticketRendersLeft,
+  type Charge,
+} from "@/lib/credits/credits";
 import { HttpError, handleRouteError, jsonError, readJson } from "@/lib/http";
 import { clientIpFrom } from "@/lib/security/clientIp";
 import { rateLimit } from "@/lib/security/rateLimit";
@@ -16,12 +23,26 @@ import { EMPTY_TASTE } from "@/lib/taste/tastes";
 import { recordCost, recordTells } from "@/lib/admin/usage";
 import { CARD_LOOKS, DRAFT_LAYOUT_IDS, type DraftLayout } from "@/components/admin/fullDraft";
 import { isCardLook } from "@/lib/auto/cardLooks";
-import { ALL_CUSTOMER_LOOKS, ITEM_LOOKS, LOOK_FAMILY, MERGE_BG_LOOKS } from "@/components/auto-banner/fullEngine";
+import {
+  ALL_CUSTOMER_LOOKS,
+  ITEM_LOOKS,
+  LOOK_FAMILY,
+  MERGE_BG_LOOKS,
+} from "@/components/auto-banner/fullEngine";
 import { PHOTO_LOOKS } from "@/components/admin/fullDraft";
 import { medicalAdNote, medicalAdWords } from "@/components/auto-banner/medicalAd";
 import { situationById } from "@/components/auto-banner/situations";
-import { WEB_EVENT_LOOK_SWAP, isWebEventId, webEventHint } from "@/components/auto-banner/webEvents";
-import { WEB_PLACES, placeAllows, placeRoom, webPlaceById } from "@/components/auto-banner/webPlaces";
+import {
+  WEB_EVENT_LOOK_SWAP,
+  isWebEventId,
+  webEventHint,
+} from "@/components/auto-banner/webEvents";
+import {
+  WEB_PLACES,
+  placeAllows,
+  placeRoom,
+  webPlaceById,
+} from "@/components/auto-banner/webPlaces";
 import { widenDataUrl } from "@/lib/auto/widen";
 import { isWebLook } from "@/lib/auto/webBanner";
 import { INDUSTRIES, type IndustryId } from "@/components/auto-banner/brief";
@@ -72,10 +93,19 @@ const bodySchema = z.object({
   price: z.string().trim().max(14).default(""),
   was: z.string().trim().max(14).default(""),
   /** 사장님 상품 사진 (매거진 커버·감성 사진에서 그 상품을 그대로 다시 그림) */
-  photo: z.string().max(7_000_000).regex(/^data:image\/(?:jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/).optional(),
+  photo: z
+    .string()
+    .max(7_000_000)
+    .regex(/^data:image\/(?:jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/)
+    .optional(),
   /** 사진 먼저로 고른 장면 사진 (2026-11-25): 사진 계열 디자인은 배경을 지우지 않고 그대로 */
   photoScene: z.boolean().default(false),
-  bigWord: z.string().trim().max(14).regex(/^[A-Za-z]*$/).default(""),
+  bigWord: z
+    .string()
+    .trim()
+    .max(14)
+    .regex(/^[A-Za-z]*$/)
+    .default(""),
   /** 상황별 홍보물 (2026-11-20): 상황 id — 화면이 보낸 값은 id 만 믿고 주인공·규칙은 서버의 상황 표에서 읽는다 */
   situation: z.string().trim().max(40).default(""),
   /** 사장님이 적은 줄 (상황 칸 값·혜택·기간) — 그림에 한 번만 나와야 한다. 넣을 글(texts) 안에 있는 것만 쓴다 */
@@ -87,7 +117,12 @@ const bodySchema = z.object({
   /** 몇 번째 칸 (다시 받기면 더 큼) — 칸마다 팔레트·사진 방향을 돌림 */
   variant: z.number().int().min(0).max(999).default(0),
   /** 격자 카탈로그 칸 (메뉴 이름·가격) — 넣을 글(texts)에 있는 것만 쓴다 */
-  items: z.array(z.object({ name: z.string().trim().min(1).max(24), price: z.string().trim().min(1).max(14) })).max(6).default([]),
+  items: z
+    .array(
+      z.object({ name: z.string().trim().min(1).max(24), price: z.string().trim().min(1).max(14) }),
+    )
+    .max(6)
+    .default([]),
   /** 수정 화면 "이 크기로 다시 그리기" (P-016) — 결제 전엔 인쇄용 고화질을 쓸 수 있는 등급만 (P-018 A1: 예전엔 화면에서만 잠금) */
   resize: z.boolean().default(false),
   /** 가게 이름 (글자 검사에서 떨어진 까닭을 "가게 이름 글자가 다르게 나왔어요"로 알려 주려고, P-018 B10) */
@@ -101,7 +136,20 @@ const bodySchema = z.object({
    * 아래 로고 줄 (2026-12-08 대표 "로고 줄 진행해줘"): 사장님이 올린 기관 · 후원 로고 (data URL) 또는 이 손님 디자인에 저장된 로고 주소.
    * 그림 AI 는 맨 아래 띠를 비워 두고, 다 그린 뒤 서버가 원본 로고를 붙인다 (logoStrip.ts)
    */
-  logos: z.array(z.union([z.string().max(1_500_000).regex(/^data:image\/(?:jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/), z.string().regex(/^\/api\/designs\/[A-Za-z0-9_-]{6,40}\/asset\/[a-f0-9]{16}\.(?:jpg|png|webp)$/)])).max(LOGOS_MAX).optional(),
+  logos: z
+    .array(
+      z.union([
+        z
+          .string()
+          .max(1_500_000)
+          .regex(/^data:image\/(?:jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/),
+        z
+          .string()
+          .regex(/^\/api\/designs\/[A-Za-z0-9_-]{6,40}\/asset\/[a-f0-9]{16}\.(?:jpg|png|webp)$/),
+      ]),
+    )
+    .max(LOGOS_MAX)
+    .optional(),
   revise: z
     .object({
       designId: z.string().regex(/^[A-Za-z0-9_-]{6,40}$/),
@@ -111,7 +159,11 @@ const bodySchema = z.object({
       /** 말로 고치기 (2026-12-02 대표 — 수정 화면은 글자 고치기 · 말로 고치기만): "배경을 더 밝게" 같은 사장님 요청 */
       instruction: z.string().trim().max(200).optional(),
       /** 새 배경 사진 (2026-12-07 대표 "배경 사진이나 색깔도 내가 선택하고" — 시안을 누르면 고르는 카드 B안): 사장님이 올린 사진을 그 시안의 바탕으로 */
-      photo: z.string().max(4_000_000).regex(/^data:image\/(?:jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/).optional(),
+      photo: z
+        .string()
+        .max(4_000_000)
+        .regex(/^data:image\/(?:jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/)
+        .optional(),
     })
     .optional(),
   /**
@@ -130,26 +182,44 @@ const bodySchema = z.object({
    * 카드배너 묶음 (P-031 ①, 계약 2026-12-01): 안쪽 장이 따를 표지 = 같은 손님 디자인의 칸 (그림은 서버가 읽음, prefer 와 같은 원칙).
    * 카드 짜임에만 · 4:5 · 1:1 만, 칸이 없으면 404 — 셋 다 빼기 전. 무료 체험이면 색 값만
    */
-  series: z.object({ designId: z.string().regex(/^[A-Za-z0-9_-]{6,40}$/), slot: z.number().int().min(0).max(9) }).optional(),
+  series: z
+    .object({
+      designId: z.string().regex(/^[A-Za-z0-9_-]{6,40}$/),
+      slot: z.number().int().min(0).max(9),
+    })
+    .optional(),
   prefer: z
     .object({
       designId: z.string().regex(/^[A-Za-z0-9_-]{6,40}$/),
       slot: z.number().int().min(0).max(9),
-      aspects: z.array(z.enum(["bg", "color"])).min(1).max(2),
+      aspects: z
+        .array(z.enum(["bg", "color"]))
+        .min(1)
+        .max(2),
     })
     .optional(),
 });
 
-const asDataUrl = (img: { buf: Buffer; type: string }) => `data:${img.type};base64,${img.buf.toString("base64")}`;
+const asDataUrl = (img: { buf: Buffer; type: string }) =>
+  `data:${img.type};base64,${img.buf.toString("base64")}`;
 
 /** 합치기 두 칸 그림 — 빼기 전에 확인 (무료 체험 · 같은 칸 · 바탕 디자인 · 그림 없음) */
-async function mergeSources(user: SessionUser, m: { designId: string; bgSlot: number; textSlot: number }): Promise<Merge> {
+async function mergeSources(
+  user: SessionUser,
+  m: { designId: string; bgSlot: number; textSlot: number },
+): Promise<Merge> {
   const status = await getCreditStatus(user);
-  if (!status.unlimited && watermarkOn(status.plan)) throw new HttpError(403, "plan_not_allowed", "합치기는 유료 전용이에요.");
-  if (m.bgSlot === m.textSlot) throw new HttpError(400, "invalid_request", "서로 다른 두 시안을 골라 주세요.");
+  if (!status.unlimited && watermarkOn(status.plan))
+    throw new HttpError(403, "plan_not_allowed", "합치기는 유료 전용이에요.");
+  if (m.bgSlot === m.textSlot)
+    throw new HttpError(400, "invalid_request", "서로 다른 두 시안을 골라 주세요.");
   const look = await slotLook(user, m.designId, m.bgSlot);
-  if (!look || !MERGE_BG_LOOKS.has(look)) throw new HttpError(400, "invalid_request", "사진 디자인 시안만 배경으로 쓸 수 있어요.");
-  const [bg, text] = await Promise.all([slotImage(user, m.designId, m.bgSlot), slotImage(user, m.designId, m.textSlot)]);
+  if (!look || !MERGE_BG_LOOKS.has(look))
+    throw new HttpError(400, "invalid_request", "사진 디자인 시안만 배경으로 쓸 수 있어요.");
+  const [bg, text] = await Promise.all([
+    slotImage(user, m.designId, m.bgSlot),
+    slotImage(user, m.designId, m.textSlot),
+  ]);
   if (!bg || !text) throw new HttpError(404, "not_found", "이 시안을 찾을 수 없어요.");
   return { bg: asDataUrl(bg), text: asDataUrl(text) };
 }
@@ -158,13 +228,20 @@ async function mergeSources(user: SessionUser, m: { designId: string; bgSlot: nu
  * 따라 그리기 참고 — 그 칸을 못 읽으면(남의 디자인 · 그림 없음) 보통처럼 그린다.
  * "배경이 좋아"는 사진 디자인을 그릴 때만: 단색 바탕 디자인(컬러 블록 · 미니멀 등)은 기법 배경이 이긴다 (2026-11-28 cea0fce 와 같은 부딪힘)
  */
-async function preferSource(user: SessionUser, p: { designId: string; slot: number; aspects: ("bg" | "color")[] }, look: string): Promise<Prefer | undefined> {
+async function preferSource(
+  user: SessionUser,
+  p: { designId: string; slot: number; aspects: ("bg" | "color")[] },
+  look: string,
+): Promise<Prefer | undefined> {
   const bg = p.aspects.includes("bg") && LOOK_FAMILY[look as keyof typeof LOOK_FAMILY] === "photo";
   if (!bg && !p.aspects.includes("color")) return undefined;
   const img = await slotImage(user, p.designId, p.slot).catch(() => null);
   if (!img) return undefined;
   const colors = p.aspects.includes("color") ? await topColors(img.buf).catch(() => []) : [];
-  const out: Prefer = { ...(bg ? { image: asDataUrl(img) } : {}), ...(colors.length ? { colors } : {}) };
+  const out: Prefer = {
+    ...(bg ? { image: asDataUrl(img) } : {}),
+    ...(colors.length ? { colors } : {}),
+  };
   return out.image || out.colors ? out : undefined;
 }
 
@@ -172,13 +249,22 @@ async function preferSource(user: SessionUser, p: { designId: string; slot: numb
  * 한 번만 나와야 하는 줄 (repeatProblems once): 화면이 보낸 사장님 줄 가운데 넣을 글에 있는 것.
  * 웹배너 틀은 가게 이름 서명도 다시 넣지 않으니 가게 이름을 뺀 모든 줄 (P-027 시험 2026-12-01: 날짜 줄이 두 번 나와도 통과했음)
  */
-function onceLines(body: { texts: string[]; once: string[]; look: string; shop: string }): string[] {
+function onceLines(body: {
+  texts: string[];
+  once: string[];
+  look: string;
+  shop: string;
+}): string[] {
   const given = body.once.filter((o) => body.texts.some((t) => t.includes(o)));
   // 카드배너 짜임도 가게 이름 서명을 다시 넣지 않는다 (P-031, cardLooks mustTextsLine 서명 없음)
   if (!isWebLook(body.look) && !isCardLook(body.look)) return given;
   // 다른 줄이 품고 있거나 다른 줄을 품은 줄("1+1" ↔ "머그컵 1+1")은 빼야 한 번만 쓴 것을 두 번으로 세지 않는다
   const flat = (t: string) => t.replace(/\s+/g, "");
-  const alone = body.texts.filter((t) => t.trim() !== body.shop.trim() && !body.texts.some((o) => o !== t && (flat(o).includes(flat(t)) || flat(t).includes(flat(o)))));
+  const alone = body.texts.filter(
+    (t) =>
+      t.trim() !== body.shop.trim() &&
+      !body.texts.some((o) => o !== t && (flat(o).includes(flat(t)) || flat(t).includes(flat(o)))),
+  );
   return [...new Set([...given, ...alone])].slice(0, 12);
 }
 
@@ -190,7 +276,8 @@ async function logoBuffers(user: SessionUser, logos: string[]): Promise<Buffer[]
     logos.map(async (l) => {
       const d = /^data:image\/[a-z]+;base64,([A-Za-z0-9+/=]+)$/.exec(l);
       if (d) return Buffer.from(d[1], "base64");
-      const a = /^\/api\/designs\/([A-Za-z0-9_-]{6,40})\/asset\/([a-f0-9]{16}\.(?:jpg|png|webp))$/.exec(l);
+      const a =
+        /^\/api\/designs\/([A-Za-z0-9_-]{6,40})\/asset\/([a-f0-9]{16}\.(?:jpg|png|webp))$/.exec(l);
       return a ? ((await readAsset(user, a[1], a[2]).catch(() => null))?.buf ?? null) : null;
     }),
   );
@@ -209,36 +296,57 @@ export async function POST(request: Request) {
   let revised = false;
   const user = await requireApiUser().catch((e) => e as Error);
   // 남은 쿠폰 칸 수를 응답에 싣는다 (P-008 R3: 화면이 "다시 만들기"에 "1번 사용"을 미리 붙이려고). 못 읽으면 null
-  const left = async () => ({ rendersLeft: user instanceof Error ? null : await ticketRendersLeft(user, ticket).catch(() => null) });
+  const left = async () => ({
+    rendersLeft:
+      user instanceof Error ? null : await ticketRendersLeft(user, ticket).catch(() => null),
+  });
   try {
     if (user instanceof Error) throw user;
     const body = await readJson(request, bodySchema);
     // 웹배너 이벤트에 안 맞는 디자인은 바꿔 그린다 (스티커 → 컬러 블록, webEvents WEB_EVENT_LOOK_SWAP)
-    if (isWebEventId(body.situation)) body.look = (WEB_EVENT_LOOK_SWAP[body.look] as typeof body.look | undefined) ?? body.look;
-    if (!isImageConfigured()) return jsonError(503, "not_implemented", "그림 기능이 아직 연결되지 않았어요.");
+    if (isWebEventId(body.situation))
+      body.look = (WEB_EVENT_LOOK_SWAP[body.look] as typeof body.look | undefined) ?? body.look;
+    if (!isImageConfigured())
+      return jsonError(503, "not_implemented", "그림 기능이 아직 연결되지 않았어요.");
     const sit = situationById(body.situation);
     // 사람 소개는 사장님 사진 필수 (지어낸 얼굴로 실제 사람을 소개하지 않게, 사용자 결정 2026-11-20)
-    if (sit?.photoRequired && !body.photo) throw new HttpError(400, "invalid_request", "소개할 분의 사진을 올려 주세요.");
+    if (sit?.photoRequired && !body.photo)
+      throw new HttpError(400, "invalid_request", "소개할 분의 사진을 올려 주세요.");
     // 의료광고에 쓸 수 없는 표현은 빼기 전에 막는다 (2026-12-04 병원 열림)
     const bannedWords = body.industryId === "clinic" ? medicalAdWords(body.texts.join("\n")) : [];
     if (bannedWords.length) throw new HttpError(400, "invalid_request", medicalAdNote(bannedWords));
     const ip = clientIpFrom(request.headers);
-    const [perIp, global] = await Promise.all([rateLimit(`autofull:ip:${ip}`, PER_IP_PER_DAY, DAY), rateLimit("autofull:global", GLOBAL_PER_DAY, DAY)]);
-    if (!perIp.ok || !global.ok) throw new HttpError(429, "quota_exceeded", "오늘 만들 수 있는 횟수를 다 썼어요. 내일 다시 해 주세요.");
+    const [perIp, global] = await Promise.all([
+      rateLimit(`autofull:ip:${ip}`, PER_IP_PER_DAY, DAY),
+      rateLimit("autofull:global", GLOBAL_PER_DAY, DAY),
+    ]);
+    if (!perIp.ok || !global.ok)
+      throw new HttpError(
+        429,
+        "quota_exceeded",
+        "오늘 만들 수 있는 횟수를 다 썼어요. 내일 다시 해 주세요.",
+      );
 
     if (body.resize) {
       const status = await getCreditStatus(user);
-      if (!status.unlimited && !printHqAllowed(status.plan)) throw new HttpError(403, "plan_not_allowed", perkLockedMessage("printHq"));
+      if (!status.unlimited && !printHqAllowed(status.plan))
+        throw new HttpError(403, "plan_not_allowed", perkLockedMessage("printHq"));
     }
     // 카드배너 (P-031): 손님에게 열기 전엔 관리자 · 무제한만, 크기는 인스타 4:5 · 1:1, 묶음 표지는 카드 짜임에만 — 모두 빼기 전
     const card = isCardLook(body.look);
-    if (card && user.role !== "manager" && !(await getCreditStatus(user)).unlimited) throw new HttpError(403, "plan_not_allowed", "카드배너는 준비 중이에요.");
-    if (card && body.aspect !== "4:5" && body.aspect !== "1:1") throw new HttpError(400, "invalid_request", "카드배너는 4:5 · 1:1 크기만 그릴 수 있어요.");
-    if (body.series && !card) throw new HttpError(400, "invalid_request", "묶음 표지는 카드배너 안쪽 장에만 쓸 수 있어요.");
-    const coverImg = body.series ? await slotImage(user, body.series.designId, body.series.slot) : null;
+    if (card && user.role !== "manager" && !(await getCreditStatus(user)).unlimited)
+      throw new HttpError(403, "plan_not_allowed", "카드배너는 준비 중이에요.");
+    if (card && body.aspect !== "4:5" && body.aspect !== "1:1")
+      throw new HttpError(400, "invalid_request", "카드배너는 4:5 · 1:1 크기만 그릴 수 있어요.");
+    if (body.series && !card)
+      throw new HttpError(400, "invalid_request", "묶음 표지는 카드배너 안쪽 장에만 쓸 수 있어요.");
+    const coverImg = body.series
+      ? await slotImage(user, body.series.designId, body.series.slot)
+      : null;
     if (body.series && !coverImg) throw new HttpError(404, "not_found", "표지를 찾을 수 없어요.");
     const place = webPlaceById(body.place);
-    if (place && !placeAllows(place, body.look)) throw new HttpError(400, "invalid_request", "이 크기에서는 고를 수 없는 디자인이에요.");
+    if (place && !placeAllows(place, body.look))
+      throw new HttpError(400, "invalid_request", "이 크기에서는 고를 수 없는 디자인이에요.");
     const drawAspect = place?.draw ?? body.aspect;
     // 합치기는 빼기 전에 확인하고 두 칸 그림을 읽어 둔다 (P-024)
     const merge = body.merge ? await mergeSources(user, body.merge) : undefined;
@@ -248,29 +356,129 @@ export async function POST(request: Request) {
     const photo = PHOTO_LOOKS.includes(body.look) ? body.photo : undefined;
     // 고쳐 그리기: 무료 체험(표시 박힌 그림)은 쓰지 않는다 · 저장된 그림이 없으면 예전처럼 새로 (주인이 아니면 slotImage 가 404 → 돌려줌)
     const trialPlan = !charge.status.unlimited && watermarkOn(charge.status.plan);
-    const prev = body.revise && !trialPlan ? await slotImage(user, body.revise.designId, body.revise.slot) : null;
-    const revise = body.revise && prev ? { image: `data:${prev.type};base64,${prev.buf.toString("base64")}`, texts: body.revise.texts, aspect: body.revise.aspect, instruction: body.revise.instruction, ...(body.revise.photo ? { photo: body.revise.photo } : {}) } : undefined;
-    const prefer = body.prefer && !trialPlan && !merge ? await preferSource(user, body.prefer, body.look) : undefined;
+    const prev =
+      body.revise && !trialPlan
+        ? await slotImage(user, body.revise.designId, body.revise.slot)
+        : null;
+    const revise =
+      body.revise && prev
+        ? {
+            image: `data:${prev.type};base64,${prev.buf.toString("base64")}`,
+            texts: body.revise.texts,
+            aspect: body.revise.aspect,
+            instruction: body.revise.instruction,
+            ...(body.revise.photo ? { photo: body.revise.photo } : {}),
+          }
+        : undefined;
+    const prefer =
+      body.prefer && !trialPlan && !merge
+        ? await preferSource(user, body.prefer, body.look)
+        : undefined;
     // 묶음 표지: 참고 그림 + 뽑은 색 (무료 체험은 표시 박힌 그림이라 색만)
-    const series = coverImg ? { ...(trialPlan ? {} : { image: asDataUrl(coverImg) }), colors: await topColors(coverImg.buf).catch(() => []) } : undefined;
-    const taste = revise || merge ? "" : tasteLine((await getTaste(user).catch(() => EMPTY_TASTE)).picks);
+    const series = coverImg
+      ? {
+          ...(trialPlan ? {} : { image: asDataUrl(coverImg) }),
+          colors: await topColors(coverImg.buf).catch(() => []),
+        }
+      : undefined;
+    const taste =
+      revise || merge ? "" : tasteLine((await getTaste(user).catch(() => EMPTY_TASTE)).picks);
     aspect = drawAspect;
     revised = Boolean(revise);
     const logos = body.logos?.length ? await logoBuffers(user, body.logos) : [];
-    const out = await withMeter(meter, () => fullRender({ logoBand: logos.length > 0, image: body.image, texts: body.texts, art: "collage", subject: body.subject, focus: body.focus, wish: body.wish, industry: body.industry, aspect: drawAspect, room: placeRoom(place), layout: body.layout, price: body.price, was: body.was, look: body.look, photo, /* 큰 배경 영문은 카페 매거진 커버에만 (2026-11-25 사용자 "장식 영문은 기본으로 빼") */ bigWord: body.look === "studio" && body.industryId === "cafe" ? body.bigWord : "", items: ITEM_LOOKS.has(body.look) ? body.items.filter((it) => body.texts.includes(it.name) && body.texts.includes(it.price)) : [], situation: sit ? { id: sit.id, label: sit.label, hero: sit.hero } : webEventHint(body.situation), photoScene: Boolean(photo) && body.photoScene && (LOOK_FAMILY as Record<string, string>)[body.look] === "photo", series, industryId: body.industryId, variant: body.variant, once: onceLines(body), revise, merge, prefer, taste }));
+    const out = await withMeter(meter, () =>
+      fullRender({
+        logoBand: logos.length > 0,
+        image: body.image,
+        texts: body.texts,
+        art: "collage",
+        subject: body.subject,
+        focus: body.focus,
+        wish: body.wish,
+        industry: body.industry,
+        aspect: drawAspect,
+        room: placeRoom(place),
+        layout: body.layout,
+        price: body.price,
+        was: body.was,
+        look: body.look,
+        photo,
+        /* 큰 배경 영문은 카페 매거진 커버에만 (2026-11-25 사용자 "장식 영문은 기본으로 빼") */ bigWord:
+          body.look === "studio" && body.industryId === "cafe" ? body.bigWord : "",
+        items: ITEM_LOOKS.has(body.look)
+          ? body.items.filter((it) => body.texts.includes(it.name) && body.texts.includes(it.price))
+          : [],
+        situation: sit
+          ? { id: sit.id, label: sit.label, hero: sit.hero }
+          : webEventHint(body.situation),
+        photoScene:
+          Boolean(photo) &&
+          body.photoScene &&
+          (LOOK_FAMILY as Record<string, string>)[body.look] === "photo",
+        series,
+        industryId: body.industryId,
+        variant: body.variant,
+        once: onceLines(body),
+        revise,
+        merge,
+        prefer,
+        taste,
+      }),
+    );
     const cost = user.role === "manager" ? { cost: meterSummary(meter) } : {};
     costDone = true;
     await recordCost(user, "full", meter, !out.checked || !out.textOk ? "fail" : "ok", body.look);
     if (!out.checked || !out.textOk) {
       const refund = { credits: charge.credits, ticket: Boolean(charge.ticket) };
       const refunded = await refundCredits(user, charge);
-      console.warn("[auto/full] 422", JSON.stringify(failLog({ stage: "text_check", uid: user.uid, look: body.look, aspect, revise: revised, tries: out.tries, checked: out.checked, missing: out.missing, extraNumbers: out.extraNumbers, priceIssues: out.priceIssues, readError: out.readError, refunded, refund })));
+      console.warn(
+        "[auto/full] 422",
+        JSON.stringify(
+          failLog({
+            stage: "text_check",
+            uid: user.uid,
+            look: body.look,
+            aspect,
+            revise: revised,
+            tries: out.tries,
+            checked: out.checked,
+            missing: out.missing,
+            extraNumbers: out.extraNumbers,
+            priceIssues: out.priceIssues,
+            readError: out.readError,
+            refunded,
+            refund,
+          }),
+        ),
+      );
       charge = null;
       // 관리자에게만 탈락 이유를 같이 준다 (2026-11-20 예시 그림 시험: 휴무 안내가 계속 떨어지는 이유를 보려고). 손님 화면에는 안 나감
-      const detail = user.role === "manager" ? { detail: { readError: out.readError ?? "", missing: out.missing, extraNumbers: out.extraNumbers, priceIssues: out.priceIssues, seen: out.seen.slice(0, 30) } } : {};
+      const detail =
+        user.role === "manager"
+          ? {
+              detail: {
+                readError: out.readError ?? "",
+                missing: out.missing,
+                extraNumbers: out.extraNumbers,
+                priceIssues: out.priceIssues,
+                seen: out.seen.slice(0, 30),
+              },
+            }
+          : {};
       // 손님에게도 짧은 까닭 종류 (P-018 B10). 읽은 글·검사 줄 전체(detail)는 위처럼 관리자에게만
       const reasons = failReasons(out, { shop: body.shop, price: body.price });
-      return NextResponse.json({ ok: false, code: "text_check", message: "이 시안은 만들지 못했어요. 쓴 횟수는 돌려드렸어요.", reasons, ...detail, ...cost, ...(await left()) }, { status: 422 });
+      return NextResponse.json(
+        {
+          ok: false,
+          code: "text_check",
+          message: "이 시안은 만들지 못했어요. 쓴 횟수는 돌려드렸어요.",
+          reasons,
+          ...detail,
+          ...cost,
+          ...(await left()),
+        },
+        { status: 422 },
+      );
     }
     // 조잡한 AI 디자인 신호 (자동 검사 1단계 — 기록만, 손님 화면은 그대로. 관리자에게만 결과에 같이 준다)
     if (out.tells) await recordTells(out.tells, body.look);
@@ -285,19 +493,71 @@ export async function POST(request: Request) {
     // 이 크기로 다시 그리기(돈 낸 다른 크기)는 원본 디자인의 그 칸에 바로 남긴다 — 수정 화면을 [완료] 없이 떠나도 디자인 화면 "다른 크기"에서 찾게 (2026-11-28 팀장)
     if (body.resize && body.revise && !free) {
       const m = /^data:image\/[a-z]+;base64,([A-Za-z0-9+/=]+)$/.exec(image);
-      if (m) await setSlotSize(user, body.revise.designId, body.revise.slot, body.aspect, Buffer.from(m[1], "base64")).catch((e) => console.warn("[auto/full] 다른 크기 저장 못 함", e instanceof Error ? e.constructor.name : "error"));
+      if (m)
+        await setSlotSize(
+          user,
+          body.revise.designId,
+          body.revise.slot,
+          body.aspect,
+          Buffer.from(m[1], "base64"),
+        ).catch((e) =>
+          console.warn(
+            "[auto/full] 다른 크기 저장 못 함",
+            e instanceof Error ? e.constructor.name : "error",
+          ),
+        );
     }
-    return NextResponse.json({ ok: true, image, ...tellsOut, ...(free ? { marked: true } : {}), ...(series ? { series: series.image ? "image" : "colors" } : {}), ...creditsForResponse(charge), ...cost, ...(await left()) });
+    return NextResponse.json({
+      ok: true,
+      image,
+      ...tellsOut,
+      ...(free ? { marked: true } : {}),
+      ...(series ? { series: series.image ? "image" : "colors" } : {}),
+      ...creditsForResponse(charge),
+      ...cost,
+      ...(await left()),
+    });
   } catch (err) {
     // ticketOnly 인데 쿠폰 칸이 없음 (P-008 R3): 그리지도 빼지도 않았다 → 원가 기록 없이 409 + 남은 칸 0
-    if (err instanceof HttpError && err.status === 409 && !charge) return NextResponse.json({ ok: false, code: err.code, message: err.message, rendersLeft: 0 }, { status: 409 });
+    if (err instanceof HttpError && err.status === 409 && !charge)
+      return NextResponse.json(
+        { ok: false, code: err.code, message: err.message, rendersLeft: 0 },
+        { status: 409 },
+      );
     const refunded = Boolean(charge);
-    if (!costDone) await recordCost(user instanceof Error ? null : user, "full", meter, "err", look);
+    if (!costDone)
+      await recordCost(user instanceof Error ? null : user, "full", meter, "err", look);
     const refundOk = charge && !(user instanceof Error) ? await refundCredits(user, charge) : null;
     // 오류 한 줄 (쿠폰 없음 409 는 위에서 끝남). 손님 탓 오류(4xx HttpError)는 남기지 않는다
-    if (!(err instanceof HttpError && err.status < 500)) console.warn("[auto/full] error", JSON.stringify(failLog({ stage: "error", uid: user instanceof Error ? null : user.uid, look, aspect, revise: revised, err, refunded: refundOk, refund: charge ? { credits: charge.credits, ticket: Boolean(charge.ticket) } : null })));
+    if (!(err instanceof HttpError && err.status < 500))
+      console.warn(
+        "[auto/full] error",
+        JSON.stringify(
+          failLog({
+            stage: "error",
+            uid: user instanceof Error ? null : user.uid,
+            look,
+            aspect,
+            revise: revised,
+            err,
+            refunded: refundOk,
+            refund: charge ? { credits: charge.credits, ticket: Boolean(charge.ticket) } : null,
+          }),
+        ),
+      );
     if (err instanceof HttpError) return handleRouteError(err);
-    const code = String((err as { status?: unknown }).status ?? (err instanceof Error ? err.message.slice(0, 20) : "api"));
-    return NextResponse.json({ ok: false, code: "internal_error", message: `이 시안은 만들지 못했어요.${refunded ? " 쓴 횟수는 돌려드렸어요." : ""}${errorNote("auto/full", code)}`, ...(await left()) }, { status: 502 });
+    const code = String(
+      (err as { status?: unknown }).status ??
+        (err instanceof Error ? err.message.slice(0, 20) : "api"),
+    );
+    return NextResponse.json(
+      {
+        ok: false,
+        code: "internal_error",
+        message: `이 시안은 만들지 못했어요.${refunded ? " 쓴 횟수는 돌려드렸어요." : ""}${errorNote("auto/full", code)}`,
+        ...(await left()),
+      },
+      { status: 502 },
+    );
   }
 }

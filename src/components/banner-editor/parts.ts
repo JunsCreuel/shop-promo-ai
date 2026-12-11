@@ -29,7 +29,11 @@ export function deepen(hex: string, k = 0.78): string {
   const m = /^#([0-9a-f]{6})$/i.exec(hex);
   if (!m) return hex;
   const n = parseInt(m[1], 16);
-  const c = [(n >> 16) & 255, (n >> 8) & 255, n & 255].map((v) => Math.round(v * k).toString(16).padStart(2, "0"));
+  const c = [(n >> 16) & 255, (n >> 8) & 255, n & 255].map((v) =>
+    Math.round(v * k)
+      .toString(16)
+      .padStart(2, "0"),
+  );
   return `#${c.join("")}`;
 }
 const WEIGHTED: FontKey[] = ["sans", "gothic", "suit", "wanted", "serif"];
@@ -41,35 +45,126 @@ function kit(size: BannerSize, group: string) {
   const L: Layer[] = [];
   let n = 0;
   const id = (k: string) => `${group}-${k}-${n++}`;
-  const text = (k: string, t: string, x: number, y: number, w: number, fs: number, fill: string, o: Partial<TextLayer> & { font?: FontKey } = {}) => {
+  const text = (
+    k: string,
+    t: string,
+    x: number,
+    y: number,
+    w: number,
+    fs: number,
+    fill: string,
+    o: Partial<TextLayer> & { font?: FontKey } = {},
+  ) => {
     const font = o.font ?? "gothic";
-    const layer: TextLayer = { id: id(k), kind: "text", text: t, x: r(x), y: r(y), width: r(w), fontSize: r(fs), fontWeight: WEIGHTED.includes(font) ? (o.fontWeight ?? "700") : "400", fill, align: "center", lineHeight: 1.2, group, ...o, font };
+    const layer: TextLayer = {
+      id: id(k),
+      kind: "text",
+      text: t,
+      x: r(x),
+      y: r(y),
+      width: r(w),
+      fontSize: r(fs),
+      fontWeight: WEIGHTED.includes(font) ? (o.fontWeight ?? "700") : "400",
+      fill,
+      align: "center",
+      lineHeight: 1.2,
+      group,
+      ...o,
+      font,
+    };
     L.push(layer);
     return layer;
   };
-  const rect = (k: string, x: number, y: number, w: number, h: number, fill: ShapeLayer["fill"], o: Partial<ShapeLayer> = {}) => {
-    const layer: ShapeLayer = { id: id(k), kind: "rect", x: r(x), y: r(y), width: r(w), height: Math.max(1, r(h)), fill, group, ...o };
+  const rect = (
+    k: string,
+    x: number,
+    y: number,
+    w: number,
+    h: number,
+    fill: ShapeLayer["fill"],
+    o: Partial<ShapeLayer> = {},
+  ) => {
+    const layer: ShapeLayer = {
+      id: id(k),
+      kind: "rect",
+      x: r(x),
+      y: r(y),
+      width: r(w),
+      height: Math.max(1, r(h)),
+      fill,
+      group,
+      ...o,
+    };
     L.push(layer);
     return layer;
   };
-  const ellipse = (k: string, x: number, y: number, w: number, h: number, fill: ShapeLayer["fill"], o: Partial<ShapeLayer> = {}) => {
-    const layer: ShapeLayer = { id: id(k), kind: "ellipse", x: r(x), y: r(y), width: r(w), height: r(h), fill, group, ...o };
+  const ellipse = (
+    k: string,
+    x: number,
+    y: number,
+    w: number,
+    h: number,
+    fill: ShapeLayer["fill"],
+    o: Partial<ShapeLayer> = {},
+  ) => {
+    const layer: ShapeLayer = {
+      id: id(k),
+      kind: "ellipse",
+      x: r(x),
+      y: r(y),
+      width: r(w),
+      height: r(h),
+      fill,
+      group,
+      ...o,
+    };
     L.push(layer);
     return layer;
   };
-  const icon = (k: string, shape: PathLayer["shape"], x: number, y: number, s: number, fill: string, rotation = 0) => {
-    const layer: PathLayer = { id: id(k), kind: "path", shape, x: r(x), y: r(y), width: r(s), height: r(s), fill, rotation, group };
+  const icon = (
+    k: string,
+    shape: PathLayer["shape"],
+    x: number,
+    y: number,
+    s: number,
+    fill: string,
+    rotation = 0,
+  ) => {
+    const layer: PathLayer = {
+      id: id(k),
+      kind: "path",
+      shape,
+      x: r(x),
+      y: r(y),
+      width: r(s),
+      height: r(s),
+      fill,
+      rotation,
+      group,
+    };
     L.push(layer);
     return layer;
   };
   /** 한 줄 폭에 맞는 글자 크기 */
-  const fit = (t: string, w: number, max: number, font: FontKey = "gothic", weight = "700") => Math.min(max, (w * 0.96) / Math.max(1, ...t.split("\n").map((ln) => measure(ln, 100, font, weight, false, 0) / 100)));
-  const widthOf = (t: string, fs: number, font: FontKey = "gothic", weight = "700") => measure(t, fs, font, weight, false, 0);
+  const fit = (t: string, w: number, max: number, font: FontKey = "gothic", weight = "700") =>
+    Math.min(
+      max,
+      (w * 0.96) /
+        Math.max(1, ...t.split("\n").map((ln) => measure(ln, 100, font, weight, false, 0) / 100)),
+    );
+  const widthOf = (t: string, fs: number, font: FontKey = "gothic", weight = "700") =>
+    measure(t, fs, font, weight, false, 0);
   return { u, L, text, rect, ellipse, icon, fit, widthOf };
 }
 
 /** 그라데이션 + 테두리 큰 제목 (골프·헬스 배너처럼). 둘째 줄을 더 크게 쓰면 강조가 된다 */
-export function gradientTitle(size: BannerSize, at: At, title: string, c: PartColors, o: { font?: FontKey; glow?: boolean; to?: string } = {}): Part {
+export function gradientTitle(
+  size: BannerSize,
+  at: At,
+  title: string,
+  c: PartColors,
+  o: { font?: FontKey; glow?: boolean; to?: string } = {},
+): Part {
   const k = kit(size, gid("title"));
   const font = o.font ?? "heavy";
   const lines = title.split("\n").filter(Boolean);
@@ -83,7 +178,9 @@ export function gradientTitle(size: BannerSize, at: At, title: string, c: PartCo
       // 흰 글자에 흰 테두리를 두르면 굵은 글꼴의 획이 뭉쳐 하얀 덩어리가 된다 (2026-11-12 사용자 지적) → 테두리는 강조색 줄에만, 얇게, 자간은 조금 띄움
       ...(last ? { stroke: "#ffffff", strokeWidth: Math.max(2, r(fs * 0.04)) } : {}),
       letterSpacing: r(fs * 0.03),
-      shadow: o.glow ? { color: c.accent, blur: r(fs * 0.35) } : { color: "rgba(0,0,0,0.25)", blur: r(fs * 0.08), y: r(fs * 0.04) },
+      shadow: o.glow
+        ? { color: c.accent, blur: r(fs * 0.35) }
+        : { color: "rgba(0,0,0,0.25)", blur: r(fs * 0.08), y: r(fs * 0.04) },
       lineHeight: 1.05,
     });
     y += fs * 1.08;
@@ -95,9 +192,20 @@ export function gradientTitle(size: BannerSize, at: At, title: string, c: PartCo
 export function diagonalBand(size: BannerSize, at: At, label: string, c: PartColors): Part {
   const k = kit(size, gid("band"));
   const h = 110 * k.u;
-  k.rect("bg", at.x - at.w * 0.08, at.y, at.w * 1.16, h, { from: c.main, to: c.accent, dir: "horizontal" }, { rotation: -5 });
+  k.rect(
+    "bg",
+    at.x - at.w * 0.08,
+    at.y,
+    at.w * 1.16,
+    h,
+    { from: c.main, to: c.accent, dir: "horizontal" },
+    { rotation: -5 },
+  );
   const fs = k.fit(label, at.w * 0.9, h * 0.55);
-  k.text("t", label, at.x, at.y + (h - fs * 1.2) / 2 - at.w * 0.02, at.w, fs, c.onMain, { rotation: -5, fontWeight: "800" });
+  k.text("t", label, at.x, at.y + (h - fs * 1.2) / 2 - at.w * 0.02, at.w, fs, c.onMain, {
+    rotation: -5,
+    fontWeight: "800",
+  });
   return { layers: k.L, height: h + at.w * 0.08 };
 }
 
@@ -109,29 +217,62 @@ export function pillChecklist(size: BannerSize, at: At, items: string[], c: Part
   const gap = 26 * k.u;
   list.forEach((t, i) => {
     const y = at.y + i * (ph + gap);
-    k.rect("pill", at.x, y, at.w, ph, c.main, { cornerRadius: r(ph / 2), shadow: { color: "rgba(0,0,0,0.18)", blur: r(16 * k.u), y: r(6 * k.u) } });
+    k.rect("pill", at.x, y, at.w, ph, c.main, {
+      cornerRadius: r(ph / 2),
+      shadow: { color: "rgba(0,0,0,0.18)", blur: r(16 * k.u), y: r(6 * k.u) },
+    });
     const s = ph * 0.42;
     k.icon("check", "check", at.x + ph * 0.42, y + (ph - s) / 2, s, c.accent);
     const tx = at.x + ph * 0.42 + s + ph * 0.25;
     const fs = k.fit(t, at.x + at.w - tx - ph * 0.35, ph * 0.38);
-    k.text("t", t, tx, y + (ph - fs * 1.2) / 2, at.x + at.w - tx - ph * 0.3, fs, c.onMain, { align: "left", fontWeight: "700" });
+    k.text("t", t, tx, y + (ph - fs * 1.2) / 2, at.x + at.w - tx - ph * 0.3, fs, c.onMain, {
+      align: "left",
+      fontWeight: "700",
+    });
   });
   return { layers: k.L, height: list.length ? list.length * (ph + gap) - gap : 0 };
 }
 
 /** 원형 배지 (혜택·숫자 하나를 떼어 강조). 금색 또는 주색 그라데이션 */
-export function badge(size: BannerSize, at: At, big: string, small: string, c: PartColors, o: { gold?: boolean } = {}): Part {
+export function badge(
+  size: BannerSize,
+  at: At,
+  big: string,
+  small: string,
+  c: PartColors,
+  o: { gold?: boolean } = {},
+): Part {
   const k = kit(size, gid("badge"));
   const d = Math.min(at.w, 300 * k.u);
   const x = at.x + (at.w - d) / 2;
-  const fill = o.gold ? { from: "#f6e2a0", to: "#b88a2c", dir: "diagonal" as const } : { from: c.accent, to: c.main, dir: "diagonal" as const };
-  k.ellipse("edge", x, at.y, d, d, o.gold ? "#a8792a" : deepen(c.main), { shadow: { color: "rgba(0,0,0,0.25)", blur: r(14 * k.u), y: r(6 * k.u) } });
+  const fill = o.gold
+    ? { from: "#f6e2a0", to: "#b88a2c", dir: "diagonal" as const }
+    : { from: c.accent, to: c.main, dir: "diagonal" as const };
+  k.ellipse("edge", x, at.y, d, d, o.gold ? "#a8792a" : deepen(c.main), {
+    shadow: { color: "rgba(0,0,0,0.25)", blur: r(14 * k.u), y: r(6 * k.u) },
+  });
   k.ellipse("disc", x + d * 0.05, at.y + d * 0.05, d * 0.9, d * 0.9, fill);
-  k.ellipse("ring", x + d * 0.1, at.y + d * 0.1, d * 0.8, d * 0.8, "rgba(0,0,0,0)", { stroke: o.gold ? "#fff4c8" : "#ffffff", strokeWidth: Math.max(1, r(3 * k.u)), dash: [r(10 * k.u), r(7 * k.u)] });
+  k.ellipse("ring", x + d * 0.1, at.y + d * 0.1, d * 0.8, d * 0.8, "rgba(0,0,0,0)", {
+    stroke: o.gold ? "#fff4c8" : "#ffffff",
+    strokeWidth: Math.max(1, r(3 * k.u)),
+    dash: [r(10 * k.u), r(7 * k.u)],
+  });
   const ink = o.gold ? "#3a2a08" : c.onMain;
-  if (small) k.text("s", small, x + d * 0.12, at.y + d * 0.24, d * 0.76, k.fit(small, d * 0.7, d * 0.11), ink, { fontWeight: "700" });
+  if (small)
+    k.text(
+      "s",
+      small,
+      x + d * 0.12,
+      at.y + d * 0.24,
+      d * 0.76,
+      k.fit(small, d * 0.7, d * 0.11),
+      ink,
+      { fontWeight: "700" },
+    );
   const fb = k.fit(big, d * 0.72, d * 0.3, "heavy");
-  k.text("b", big, x + d * 0.1, at.y + (small ? d * 0.4 : (d - fb * 1.2) / 2), d * 0.8, fb, ink, { font: "heavy" });
+  k.text("b", big, x + d * 0.1, at.y + (small ? d * 0.4 : (d - fb * 1.2) / 2), d * 0.8, fb, ink, {
+    font: "heavy",
+  });
   return { layers: k.L, height: d };
 }
 
@@ -141,7 +282,10 @@ export function sectionBar(size: BannerSize, at: At, label: string, c: PartColor
   const h = 84 * k.u;
   k.rect("bg", at.x, at.y, at.w, h, c.main);
   const fs = k.fit(label, at.w * 0.9, h * 0.55);
-  k.text("t", label, at.x + h * 0.3, at.y + (h - fs * 1.2) / 2, at.w - h * 0.6, fs, c.onMain, { align: "left", fontWeight: "700" });
+  k.text("t", label, at.x + h * 0.3, at.y + (h - fs * 1.2) / 2, at.w - h * 0.6, fs, c.onMain, {
+    align: "left",
+    fontWeight: "700",
+  });
   return { layers: k.L, height: h };
 }
 
@@ -167,7 +311,15 @@ export function charBoxes(size: BannerSize, at: At, word: string, c: PartColors)
  * 띠(16%)가 커서 화면 아래로 삐져나가 전화번호가 잘리던 것 — X배너 약 30px · A2 약 61px · 정사각 약 43px).
  * 글자 묶음(가게 이름·주소 한 줄 + 큰 전화번호)은 띠 안에서 위아래 가운데, 위아래로 띠 높이의 9% 이상 띄운다 (바닥에 붙어 보이지 않게).
  */
-export function phoneBand(size: BannerSize, y: number, label: string, phone: string, name: string, c: PartColors, height?: number): Part {
+export function phoneBand(
+  size: BannerSize,
+  y: number,
+  label: string,
+  phone: string,
+  name: string,
+  c: PartColors,
+  height?: number,
+): Part {
   const k = kit(size, gid("phone"));
   const W = size.width;
   const h = height ?? Math.min(size.height * 0.16, 330 * k.u);
@@ -185,30 +337,55 @@ export function phoneBand(size: BannerSize, y: number, label: string, phone: str
     k.text("l", lines, pad, ty, W - pad * 2, fs, c.onMain, { fontWeight: "700" });
     ty += fs * LH + gap;
   }
-  k.text("p", phone, pad, ty, W - pad * 2, fp, c.onMain, { fontWeight: "800", stroke: c.accent, strokeWidth: Math.max(2, r(fp * 0.05)), letterSpacing: r(fp * 0.01) });
+  k.text("p", phone, pad, ty, W - pad * 2, fp, c.onMain, {
+    fontWeight: "800",
+    stroke: c.accent,
+    strokeWidth: Math.max(2, r(fp * 0.05)),
+    letterSpacing: r(fp * 0.01),
+  });
   return { layers: k.L, height: h };
 }
 
 /** 시간표 (예: 진료 시간). 알약 제목 + "요일 | 시간" 줄 */
-export function timeTable(size: BannerSize, at: At, title: string, rows: { label: string; value: string }[], c: PartColors): Part {
+export function timeTable(
+  size: BannerSize,
+  at: At,
+  title: string,
+  rows: { label: string; value: string }[],
+  c: PartColors,
+): Part {
   const k = kit(size, gid("time"));
   let y = at.y;
   const th = 72 * k.u;
   const tw = k.widthOf(title, th * 0.5) + th * 1.2;
   k.rect("tbg", at.x + (at.w - tw) / 2, y, tw, th, c.main, { cornerRadius: r(th / 2) });
-  k.text("tt", title, at.x + (at.w - tw) / 2, y + th * 0.2, tw, th * 0.5, c.onMain, { fontWeight: "700" });
+  k.text("tt", title, at.x + (at.w - tw) / 2, y + th * 0.2, tw, th * 0.5, c.onMain, {
+    fontWeight: "700",
+  });
   y += th + 30 * k.u;
   const fs = 44 * k.u;
   for (const [i, row] of rows.slice(0, 6).entries()) {
-    k.text(`l${i}`, row.label, at.x, y, at.w * 0.38, fs, c.ink, { align: "left", fontWeight: "500", letterSpacing: r(fs * 0.25) });
-    k.text(`v${i}`, row.value, at.x + at.w * 0.38, y, at.w * 0.62, fs, c.ink, { align: "right", fontWeight: "600" });
+    k.text(`l${i}`, row.label, at.x, y, at.w * 0.38, fs, c.ink, {
+      align: "left",
+      fontWeight: "500",
+      letterSpacing: r(fs * 0.25),
+    });
+    k.text(`v${i}`, row.value, at.x + at.w * 0.38, y, at.w * 0.62, fs, c.ink, {
+      align: "right",
+      fontWeight: "600",
+    });
     y += fs * 1.7;
   }
   return { layers: k.L, height: y - at.y };
 }
 
 /** 선 아이콘 격자 (2열, 칸마다 아이콘 + 이름, 가는 구분선) */
-export function iconGrid(size: BannerSize, at: At, items: { icon: PathLayer["shape"]; label: string }[], c: PartColors): Part {
+export function iconGrid(
+  size: BannerSize,
+  at: At,
+  items: { icon: PathLayer["shape"]; label: string }[],
+  c: PartColors,
+): Part {
   const k = kit(size, gid("icons"));
   const list = items.slice(0, 6);
   const cols = 2;
@@ -224,7 +401,8 @@ export function iconGrid(size: BannerSize, at: At, items: { icon: PathLayer["sha
   });
   const rows = Math.ceil(list.length / cols);
   k.rect("v", at.x + cw - 1, at.y + ch * 0.08, 2 * k.u, rows * ch - ch * 0.16, "rgba(0,0,0,0.18)");
-  for (let i = 1; i < rows; i++) k.rect("h", at.x + cw * 0.06, at.y + i * ch, at.w - cw * 0.12, 2 * k.u, "rgba(0,0,0,0.18)");
+  for (let i = 1; i < rows; i++)
+    k.rect("h", at.x + cw * 0.06, at.y + i * ch, at.w - cw * 0.12, 2 * k.u, "rgba(0,0,0,0.18)");
   return { layers: k.L, height: rows * ch };
 }
 
@@ -232,27 +410,53 @@ export function iconGrid(size: BannerSize, at: At, items: { icon: PathLayer["sha
 export function searchBar(size: BannerSize, at: At, keyword: string, c: PartColors): Part {
   const k = kit(size, gid("search"));
   const h = 96 * k.u;
-  k.rect("bg", at.x, at.y, at.w, h, "#ffffff", { cornerRadius: r(h / 2), stroke: c.accent, strokeWidth: r(5 * k.u) });
-  k.rect("mark", at.x + h * 0.28, at.y + h * 0.22, h * 0.56, h * 0.56, c.accent, { cornerRadius: r(h * 0.12) });
-  k.text("m", "검색", at.x + h * 0.28, at.y + h * 0.36, h * 0.56, h * 0.22, "#ffffff", { fontWeight: "800" });
+  k.rect("bg", at.x, at.y, at.w, h, "#ffffff", {
+    cornerRadius: r(h / 2),
+    stroke: c.accent,
+    strokeWidth: r(5 * k.u),
+  });
+  k.rect("mark", at.x + h * 0.28, at.y + h * 0.22, h * 0.56, h * 0.56, c.accent, {
+    cornerRadius: r(h * 0.12),
+  });
+  k.text("m", "검색", at.x + h * 0.28, at.y + h * 0.36, h * 0.56, h * 0.22, "#ffffff", {
+    fontWeight: "800",
+  });
   const fs = k.fit(keyword, at.w - h * 2.4, h * 0.42);
-  k.text("t", keyword, at.x + h * 1.05, at.y + (h - fs * 1.2) / 2, at.w - h * 2.2, fs, "#1a1a1a", { align: "left", fontWeight: "700" });
+  k.text("t", keyword, at.x + h * 1.05, at.y + (h - fs * 1.2) / 2, at.w - h * 2.2, fs, "#1a1a1a", {
+    align: "left",
+    fontWeight: "700",
+  });
   k.ellipse("go", at.x + at.w - h * 0.85, at.y + h * 0.2, h * 0.6, h * 0.6, c.accent);
   return { layers: k.L, height: h };
 }
 
 /** 세로 라벨 + 초대형 가격 (헬스장 배너처럼: 그룹 250,000원) */
-export function priceRows(size: BannerSize, at: At, rows: { label: string; price: string }[], c: PartColors): Part {
+export function priceRows(
+  size: BannerSize,
+  at: At,
+  rows: { label: string; price: string }[],
+  c: PartColors,
+): Part {
   const k = kit(size, gid("price"));
   let y = at.y;
   for (const [i, row] of rows.slice(0, 4).entries()) {
     const num = row.price.replace(/원$/, "");
     const fs = k.fit(num, at.w * 0.7, 190 * k.u, "display");
     const lab = [...row.label.replace(/\s+/g, "")].slice(0, 3).join("\n");
-    k.text(`l${i}`, lab, at.x, y + fs * 0.12, fs * 0.36, fs * 0.3, c.accent, { fontWeight: "800", lineHeight: 1.05 });
-    k.text(`p${i}`, num, at.x + fs * 0.42, y, at.w * 0.78, fs, c.ink, { font: "display", align: "left", shadow: { color: "rgba(0,0,0,0.35)", blur: r(fs * 0.08), y: r(fs * 0.03) } });
+    k.text(`l${i}`, lab, at.x, y + fs * 0.12, fs * 0.36, fs * 0.3, c.accent, {
+      fontWeight: "800",
+      lineHeight: 1.05,
+    });
+    k.text(`p${i}`, num, at.x + fs * 0.42, y, at.w * 0.78, fs, c.ink, {
+      font: "display",
+      align: "left",
+      shadow: { color: "rgba(0,0,0,0.35)", blur: r(fs * 0.08), y: r(fs * 0.03) },
+    });
     const nw = Math.min(at.w * 0.78, k.widthOf(num, fs, "display", "400"));
-    k.text(`w${i}`, "원", at.x + fs * 0.46 + nw, y + fs * 0.55, fs * 0.4, fs * 0.32, c.ink, { align: "left", fontWeight: "700" });
+    k.text(`w${i}`, "원", at.x + fs * 0.46 + nw, y + fs * 0.55, fs * 0.4, fs * 0.32, c.ink, {
+      align: "left",
+      fontWeight: "700",
+    });
     y += fs * 1.15;
   }
   return { layers: k.L, height: y - at.y };

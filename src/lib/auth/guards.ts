@@ -36,7 +36,8 @@ export async function requireManager(): Promise<SessionUser> {
 export async function requireApiUser(role?: UserRole): Promise<SessionUser> {
   const user = await getSessionUser();
   if (!user) throw new HttpError(401, "unauthorized", "로그인이 필요해요.");
-  if (role && user.role !== role) throw new HttpError(403, "forbidden", "이 기능을 쓸 권한이 없어요.");
+  if (role && user.role !== role)
+    throw new HttpError(403, "forbidden", "이 기능을 쓸 권한이 없어요.");
   return user;
 }
 
@@ -44,7 +45,7 @@ export async function requireApiUser(role?: UserRole): Promise<SessionUser> {
 export async function assertCanAccessShop(user: SessionUser, shopId: string): Promise<Shop> {
   const shop = await getShop(shopId);
   if (!shop) throw new HttpError(404, "not_found", "가게를 찾을 수 없어요.");
-  if (!canAccessShop(user, shop)) throw new HttpError(403, "forbidden", "이 가게를 다룰 권한이 없어요.");
+  if (!canAccessShop(user, shop))
+    throw new HttpError(403, "forbidden", "이 가게를 다룰 권한이 없어요.");
   return shop;
 }
-

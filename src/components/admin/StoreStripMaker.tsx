@@ -44,15 +44,27 @@ export function StoreStripMaker() {
       form.set("file", file);
       form.set("store", [s.name, s.phone, s.address].join(" / "));
       if (logo) form.set("logo", logo);
-      const res = await fetch("/api/admin/store-strip", { method: "POST", body: form }).catch(() => null);
-      const next: Made = res?.ok ? await res.blob().then((blob) => ({ name: s.name, blob, url: URL.createObjectURL(blob) })) : { name: s.name, error: ((await res?.json().catch(() => null)) as { message?: string } | null)?.message ?? "다시 시도해 주세요." };
+      const res = await fetch("/api/admin/store-strip", { method: "POST", body: form }).catch(
+        () => null,
+      );
+      const next: Made = res?.ok
+        ? await res.blob().then((blob) => ({ name: s.name, blob, url: URL.createObjectURL(blob) }))
+        : {
+            name: s.name,
+            error:
+              ((await res?.json().catch(() => null)) as { message?: string } | null)?.message ??
+              "다시 시도해 주세요.",
+          };
       setMade((all) => [...all, next]);
     }
     setBusy(false);
   }
 
   const done = made.filter((m): m is Extract<Made, { url: string }> => "url" in m);
-  const save = done.length > 0 && !busy ? () => void saveFiles(done.map((m) => ({ blob: m.blob, name: `${m.name}.jpg` }))) : undefined;
+  const save =
+    done.length > 0 && !busy
+      ? () => void saveFiles(done.map((m) => ({ blob: m.blob, name: `${m.name}.jpg` })))
+      : undefined;
   const status = <Status stores={stores} made={made} busy={busy} onSave={save} />;
 
   return (
@@ -64,18 +76,44 @@ export function StoreStripMaker() {
             <div className="flex items-center gap-4">
               {preview && (
                 // eslint-disable-next-line @next/next/no-img-element -- 올린 그림 미리 보기
-                <img src={preview} alt="올린 본사 시안" className="h-20 w-auto rounded-print shadow-object" />
+                <img
+                  src={preview}
+                  alt="올린 본사 시안"
+                  className="h-20 w-auto rounded-print shadow-object"
+                />
               )}
-              <input type="file" accept="image/*" onChange={(e) => pick(e.target.files?.[0] ?? null)} aria-label="본사 시안 그림" className="block min-w-0 text-base" />
+              <input
+                type="file"
+                accept="image/*"
+                onChange={(e) => pick(e.target.files?.[0] ?? null)}
+                aria-label="본사 시안 그림"
+                className="block min-w-0 text-base"
+              />
             </div>
           </Row>
           <Row name="매장 로고">
-            <input type="file" accept="image/*" onChange={(e) => setLogo(e.target.files?.[0] ?? null)} aria-label="매장 로고" className="block min-w-0 text-base" />
+            <input
+              type="file"
+              accept="image/*"
+              onChange={(e) => setLogo(e.target.files?.[0] ?? null)}
+              aria-label="매장 로고"
+              className="block min-w-0 text-base"
+            />
             <p className="mt-1 text-sm text-muted">선택 · 모든 매장 같은 로고</p>
           </Row>
           <Row name="대상 매장" value={stores.length ? `${stores.length}곳` : undefined}>
-            <Textarea value={list} onChange={(e) => setList(e.target.value)} rows={6} aria-label="매장 목록" placeholder={"서면점 / 051-000-0000 / 부산 부산진구 …\n해운대점 / 051-000-0000 / 부산 해운대구 …"} />
-            <p className="mt-1 text-sm text-muted">한 줄에 한 곳 · 이름 / 전화 / 주소 (엑셀 세 칸 붙여 넣기도 돼요) · {STORES_MAX}곳까지</p>
+            <Textarea
+              value={list}
+              onChange={(e) => setList(e.target.value)}
+              rows={6}
+              aria-label="매장 목록"
+              placeholder={
+                "서면점 / 051-000-0000 / 부산 부산진구 …\n해운대점 / 051-000-0000 / 부산 해운대구 …"
+              }
+            />
+            <p className="mt-1 text-sm text-muted">
+              한 줄에 한 곳 · 이름 / 전화 / 주소 (엑셀 세 칸 붙여 넣기도 돼요) · {STORES_MAX}곳까지
+            </p>
           </Row>
           <Row name="매장 정보 띠">
             <p className="text-base text-ink">매장 이름 · 전화 · 주소</p>
@@ -83,7 +121,9 @@ export function StoreStripMaker() {
         </dl>
         <div className="border-t border-line-soft px-5 py-4">
           <Button onClick={run} disabled={busy || !file || !stores.length}>
-            {busy ? `만드는 중 ${made.length}/${stores.length}` : `매장판 ${stores.length}장 만들기`}
+            {busy
+              ? `만드는 중 ${made.length}/${stores.length}`
+              : `매장판 ${stores.length}장 만들기`}
           </Button>
         </div>
       </section>
@@ -94,15 +134,28 @@ export function StoreStripMaker() {
       {/* 휴대폰: 바닥 한 줄 → 아래 판 */}
       <div className="fixed inset-x-0 bottom-0 z-30 flex items-center justify-between gap-3 border-t border-line-soft bg-white px-5 py-3 lg:hidden">
         <p className="text-sm font-semibold text-ink tabular-nums">
-          매장 현황 · {made.length > 0 ? `완료 ${done.length}/${stores.length || made.length}` : `${stores.length}곳`}
+          매장 현황 ·{" "}
+          {made.length > 0
+            ? `완료 ${done.length}/${stores.length || made.length}`
+            : `${stores.length}곳`}
         </p>
         <Button variant="secondary" size="sm" onClick={() => setSheet(true)}>
           현황 보기
         </Button>
       </div>
       {sheet && (
-        <div className="fixed inset-0 z-40 lg:hidden" role="dialog" aria-modal="true" aria-label="매장 현황">
-          <button type="button" aria-label="닫기" className="absolute inset-0 bg-ink/40" onClick={() => setSheet(false)} />
+        <div
+          className="fixed inset-0 z-40 lg:hidden"
+          role="dialog"
+          aria-modal="true"
+          aria-label="매장 현황"
+        >
+          <button
+            type="button"
+            aria-label="닫기"
+            className="absolute inset-0 bg-ink/40"
+            onClick={() => setSheet(false)}
+          />
           <div className="absolute inset-x-0 bottom-0 max-h-[85vh] overflow-y-auto rounded-t-panel bg-white p-5">
             <div className="mb-3 flex justify-end">
               <Button variant="ghost" size="sm" onClick={() => setSheet(false)}>
@@ -129,7 +182,17 @@ function Row({ name, value, children }: { name: string; value?: string; children
   );
 }
 
-function Status({ stores, made, busy, onSave }: { stores: StoreInfo[]; made: Made[]; busy: boolean; onSave?: () => void }) {
+function Status({
+  stores,
+  made,
+  busy,
+  onSave,
+}: {
+  stores: StoreInfo[];
+  made: Made[];
+  busy: boolean;
+  onSave?: () => void;
+}) {
   const shots = made.filter((m): m is Extract<Made, { url: string }> => "url" in m);
   const [at, setAt] = useState(0);
   const i = Math.max(0, Math.min(at, shots.length - 1));
@@ -148,15 +211,31 @@ function Status({ stores, made, busy, onSave }: { stores: StoreInfo[]; made: Mad
         {shot ? (
           <>
             {/* eslint-disable-next-line @next/next/no-img-element -- 화면에서 만든 그림 미리 보기 */}
-            <img src={shot.url} alt={`${shot.name} 매장판`} className="mx-auto mt-4 w-full max-w-[260px] rounded-print shadow-object" />
+            <img
+              src={shot.url}
+              alt={`${shot.name} 매장판`}
+              className="mx-auto mt-4 w-full max-w-[260px] rounded-print shadow-object"
+            />
             <div className="mt-3 flex items-center justify-between gap-2">
-              <Button variant="ghost" size="sm" onClick={() => setAt(i - 1)} disabled={i <= 0} aria-label="앞 매장판">
+              <Button
+                variant="ghost"
+                size="sm"
+                onClick={() => setAt(i - 1)}
+                disabled={i <= 0}
+                aria-label="앞 매장판"
+              >
                 ‹
               </Button>
               <p className="min-w-0 truncate text-sm font-semibold tabular-nums">
                 {shot.name} · {i + 1} / {shots.length}
               </p>
-              <Button variant="ghost" size="sm" onClick={() => setAt(i + 1)} disabled={i >= shots.length - 1} aria-label="다음 매장판">
+              <Button
+                variant="ghost"
+                size="sm"
+                onClick={() => setAt(i + 1)}
+                disabled={i >= shots.length - 1}
+                aria-label="다음 매장판"
+              >
                 ›
               </Button>
             </div>
@@ -180,8 +259,12 @@ function Status({ stores, made, busy, onSave }: { stores: StoreInfo[]; made: Mad
                 <li key={`${s.name}-${n}`} className="flex items-center justify-between gap-3 py-3">
                   <span className="min-w-0">
                     <span className="block truncate text-base font-semibold">{s.name}</span>
-                    <span className="block truncate text-sm text-muted">{storeLine(s) || "전화 · 주소 없음"}</span>
-                    {m && "error" in m && <span className="block text-sm text-danger">{m.error}</span>}
+                    <span className="block truncate text-sm text-muted">
+                      {storeLine(s) || "전화 · 주소 없음"}
+                    </span>
+                    {m && "error" in m && (
+                      <span className="block text-sm text-danger">{m.error}</span>
+                    )}
                   </span>
                   {badge(n)}
                 </li>

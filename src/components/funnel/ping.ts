@@ -9,7 +9,12 @@ import type { ClientStep } from "@/lib/admin/funnelSteps";
 export function pingFunnel(step: ClientStep): void {
   try {
     if (typeof navigator === "undefined" || navigator.webdriver) return;
-    void fetch("/api/funnel", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ step }), keepalive: true }).catch(() => null);
+    void fetch("/api/funnel", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ step }),
+      keepalive: true,
+    }).catch(() => null);
   } catch {
     // 통계용이라 무시
   }

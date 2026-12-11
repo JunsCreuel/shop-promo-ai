@@ -44,7 +44,8 @@ export async function getGenerated(fresh = false): Promise<GeneratedCount | null
   if (!fresh && cache && Date.now() - cache.at < TTL) return cache.value;
   try {
     const snap = await DOC().get();
-    const base = typeof snap.get("base") === "number" ? (snap.get("base") as number) : await seedBase();
+    const base =
+      typeof snap.get("base") === "number" ? (snap.get("base") as number) : await seedBase();
     const counted = Number(snap.get("counted") ?? 0) || 0;
     const manual = Number(snap.get("manual") ?? 0) || 0;
     const value = { total: base + counted + manual, base, counted, manual };

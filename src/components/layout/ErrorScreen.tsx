@@ -15,7 +15,10 @@ import { HOME_HREF } from "@/config/site";
 export const ERROR_TITLE = "화면을 불러오지 못했어요";
 
 export function errorNumberOf(error: unknown): string | null {
-  const digest = typeof error === "object" && error !== null ? (error as { digest?: unknown }).digest : undefined;
+  const digest =
+    typeof error === "object" && error !== null
+      ? (error as { digest?: unknown }).digest
+      : undefined;
   return typeof digest === "string" && /^[A-Za-z0-9_-]{1,40}$/.test(digest) ? digest : null;
 }
 

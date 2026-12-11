@@ -16,7 +16,10 @@ export function LinkScreen({ onLinked }: { onLinked: (token: string) => void }) 
     setBusy(true);
     setError("");
     try {
-      const data = await api<{ token: string }>(null, "/api/app/device", "POST", { code: code.trim(), label: Platform.OS });
+      const data = await api<{ token: string }>(null, "/api/app/device", "POST", {
+        code: code.trim(),
+        label: Platform.OS,
+      });
       await saveToken(data.token);
       onLinked(data.token);
     } catch (e) {
@@ -24,8 +27,10 @@ export function LinkScreen({ onLinked }: { onLinked: (token: string) => void }) 
     }
     setBusy(false);
   }
-  if (mode === "register") return <RegisterScreen onLinked={onLinked} onBack={() => setMode("start")} />;
-  if (mode === "start") return <StartScreen onRegister={() => setMode("register")} onCode={() => setMode("code")} />;
+  if (mode === "register")
+    return <RegisterScreen onLinked={onLinked} onBack={() => setMode("start")} />;
+  if (mode === "start")
+    return <StartScreen onRegister={() => setMode("register")} onCode={() => setMode("code")} />;
   return (
     <KeyboardAvoidingView behavior={Platform.OS === "ios" ? "padding" : undefined} style={s.wrap}>
       <Logo size={18} />
@@ -43,8 +48,19 @@ export function LinkScreen({ onLinked }: { onLinked: (token: string) => void }) 
         onSubmitEditing={link}
       />
       {error ? <Text style={s.error}>{error}</Text> : null}
-      <Btn label="연결하기" onPress={link} busy={busy} disabled={code.trim().length < 16} style={{ flexGrow: 0, marginTop: 16 }} />
-      <Btn label="뒤로" kind="line" onPress={() => setMode("start")} style={{ flexGrow: 0, marginTop: 8 }} />
+      <Btn
+        label="연결하기"
+        onPress={link}
+        busy={busy}
+        disabled={code.trim().length < 16}
+        style={{ flexGrow: 0, marginTop: 16 }}
+      />
+      <Btn
+        label="뒤로"
+        kind="line"
+        onPress={() => setMode("start")}
+        style={{ flexGrow: 0, marginTop: 8 }}
+      />
     </KeyboardAvoidingView>
   );
 }
@@ -53,6 +69,14 @@ const s = StyleSheet.create({
   wrap: { flex: 1, justifyContent: "center", padding: 24, backgroundColor: C.white },
   title: { fontSize: 28, fontWeight: "800", color: C.ink, marginTop: 8, marginBottom: 32 },
   label: { fontSize: 14, color: C.muted, marginBottom: 8 },
-  input: { height: 48, borderWidth: 1, borderColor: C.line, borderRadius: R.btn, paddingHorizontal: 12, fontSize: 16, color: C.ink },
+  input: {
+    height: 48,
+    borderWidth: 1,
+    borderColor: C.line,
+    borderRadius: R.btn,
+    paddingHorizontal: 12,
+    fontSize: 16,
+    color: C.ink,
+  },
   error: { color: C.danger, fontSize: 14, marginTop: 8 },
 });

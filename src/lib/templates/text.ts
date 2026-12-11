@@ -22,7 +22,10 @@ export function cleanSingleLine(input: string): string {
   return input.replace(UNSAFE_CHARS, " ").replace(/\s+/g, " ").trim();
 }
 
-const segmenter = typeof Intl !== "undefined" && "Segmenter" in Intl ? new Intl.Segmenter("ko", { granularity: "grapheme" }) : null;
+const segmenter =
+  typeof Intl !== "undefined" && "Segmenter" in Intl
+    ? new Intl.Segmenter("ko", { granularity: "grapheme" })
+    : null;
 
 /** 글자 수 (공백·문장부호 포함, 이모지·자모 조합도 한 글자). engine-prompts.md "글자 수" 검사와 같은 방식 */
 export function graphemeLength(text: string): number {

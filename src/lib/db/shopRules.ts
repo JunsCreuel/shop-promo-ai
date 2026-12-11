@@ -24,14 +24,24 @@ export function clearStaleConditionsShort(before: ShopEvent[], after: ShopEvent[
  * - plan: upsertSubscription() (결제를 거쳐야 함)   - slug: setShopSlug()
  * - ownerUid, id, createdAt, updatedAt: 바꾸지 않음 (updatedAt 은 서버가 넣음)
  */
-export const SHOP_PROTECTED_KEYS = ["id", "ownerUid", "slug", "plan", "createdAt", "updatedAt"] as const;
+export const SHOP_PROTECTED_KEYS = [
+  "id",
+  "ownerUid",
+  "slug",
+  "plan",
+  "createdAt",
+  "updatedAt",
+] as const;
 
 /**
  * 수정 값에서 바꿀 수 없는 필드를 뺀다.
  * 타입(ShopUpdate)에는 이미 없지만, 요청 본문을 느슨하게 넘겨도(예: `body as ShopUpdate`)
  * 원장님이 요금제(plan)나 주인(ownerUid)을 바꾸지 못하게 실행할 때 한 번 더 막는다.
  */
-export function stripProtectedShopKeys(patch: object): { safePatch: Record<string, unknown>; dropped: string[] } {
+export function stripProtectedShopKeys(patch: object): {
+  safePatch: Record<string, unknown>;
+  dropped: string[];
+} {
   const safePatch: Record<string, unknown> = { ...patch };
   const dropped: string[] = [];
   for (const key of SHOP_PROTECTED_KEYS) {

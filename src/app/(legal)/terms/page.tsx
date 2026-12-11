@@ -2,7 +2,16 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { COMPANY, SITE } from "@/config/site";
 import { CONSENT_VERSIONS, LEGAL_ANNOUNCED } from "@/lib/security/consents";
-import { FIRST_PRICE, PLAN_CARDS, PRICE_ITEMS, SUB_EXTRAS, SUB_ITEM_DISCOUNT, SUB_PLANS, SUB_TERMS, subMonthly } from "@/lib/credits/plans";
+import {
+  FIRST_PRICE,
+  PLAN_CARDS,
+  PRICE_ITEMS,
+  SUB_EXTRAS,
+  SUB_ITEM_DISCOUNT,
+  SUB_PLANS,
+  SUB_TERMS,
+  subMonthly,
+} from "@/lib/credits/plans";
 import { Info, LegalTitle, List, Section, Table, Toc, koDate } from "../_components/Legal";
 
 export const metadata: Metadata = { title: "이용약관" };
@@ -32,7 +41,11 @@ export default function TermsPage() {
   const yearly = subMonthly(lite.price, 0.2) * 12;
   return (
     <article>
-      <LegalTitle title="이용약관" effective={CONSENT_VERSIONS.terms} announced={LEGAL_ANNOUNCED.terms} />
+      <LegalTitle
+        title="이용약관"
+        effective={CONSENT_VERSIONS.terms}
+        announced={LEGAL_ANNOUNCED.terms}
+      />
       <Toc items={TOC} />
 
       <h2 id="t1" className="mb-4 scroll-mt-20 text-[19px] font-bold text-ink">
@@ -42,8 +55,9 @@ export default function TermsPage() {
       <Section title="제1조 (목적)">
         <p>
           이 약관은 <Info value={COMPANY.name} fallback="회사" />
-          (이하 &quot;회사&quot;)가 제공하는 홍보물 제작 서비스 {SITE.name}(이하 &quot;서비스&quot;)를 이용할 때 회사와 회원 사이의 권리·의무,
-          책임과 그 밖에 필요한 사항을 정하는 것을 목적으로 합니다.
+          (이하 &quot;회사&quot;)가 제공하는 홍보물 제작 서비스 {SITE.name}(이하
+          &quot;서비스&quot;)를 이용할 때 회사와 회원 사이의 권리·의무, 책임과 그 밖에 필요한 사항을
+          정하는 것을 목적으로 합니다.
         </p>
       </Section>
 
@@ -51,13 +65,13 @@ export default function TermsPage() {
         <List
           ordered
           items={[
-            "\"서비스\"란 회원이 적은 글과 올린 사진을 바탕으로 포스터·전단지·웹배너·인스타그램 피드·블로그 사진·메뉴판·쿠폰 등 홍보물을 만들어 주고, 만든 홍보물을 고치고 내려받고 보관할 수 있게 하는 온라인 서비스를 말합니다.",
-            "\"회원\"이란 이 약관에 동의하고 구글 계정으로 가입해 서비스를 이용하는 사람을 말합니다.",
-            "\"입력 정보\"란 회원이 서비스에 적거나 올린 글·가게 정보·사진·주문 내용과 대화창에 적은 글을 말합니다.",
-            "\"결과물\"이란 서비스가 입력 정보를 바탕으로 만들어 회원에게 제공하는 홍보물 이미지와 그 안의 문구·사진·배치를 말합니다.",
-            "\"유료 서비스\"란 회원이 돈을 내고 이용하는 홍보물 건당 상품과 월 구독 상품을 말합니다.",
-            "\"이용 횟수\"란 유료 서비스나 무료 체험으로 받은 만들기·다시 만들기·수정 등의 쓸 수 있는 횟수를 말합니다.",
-            "\"생성형 인공지능\"이란 입력에 따라 글·그림 등 새로운 결과를 만들어 내는 인공지능 기술을 말합니다.",
+            '"서비스"란 회원이 적은 글과 올린 사진을 바탕으로 포스터·전단지·웹배너·인스타그램 피드·블로그 사진·메뉴판·쿠폰 등 홍보물을 만들어 주고, 만든 홍보물을 고치고 내려받고 보관할 수 있게 하는 온라인 서비스를 말합니다.',
+            '"회원"이란 이 약관에 동의하고 구글 계정으로 가입해 서비스를 이용하는 사람을 말합니다.',
+            '"입력 정보"란 회원이 서비스에 적거나 올린 글·가게 정보·사진·주문 내용과 대화창에 적은 글을 말합니다.',
+            '"결과물"이란 서비스가 입력 정보를 바탕으로 만들어 회원에게 제공하는 홍보물 이미지와 그 안의 문구·사진·배치를 말합니다.',
+            '"유료 서비스"란 회원이 돈을 내고 이용하는 홍보물 건당 상품과 월 구독 상품을 말합니다.',
+            '"이용 횟수"란 유료 서비스나 무료 체험으로 받은 만들기·다시 만들기·수정 등의 쓸 수 있는 횟수를 말합니다.',
+            '"생성형 인공지능"이란 입력에 따라 글·그림 등 새로운 결과를 만들어 내는 인공지능 기술을 말합니다.',
           ]}
         />
       </Section>
@@ -69,7 +83,7 @@ export default function TermsPage() {
             "회사는 이 약관을 회원이 쉽게 볼 수 있도록 서비스 화면(하단 링크)에 게시합니다.",
             "회사는 「약관의 규제에 관한 법률」, 「전자상거래 등에서의 소비자보호에 관한 법률」 등 관련 법령을 어기지 않는 범위에서 이 약관을 개정할 수 있습니다.",
             "약관을 개정할 때는 시행일과 개정 내용, 개정 이유를 정해 시행일 7일 전부터 서비스 화면에 공지합니다. 회원에게 불리한 변경은 시행일 30일 전부터 공지하고, 회원의 구글 계정 이메일로도 따로 알려 드립니다.",
-            "회원은 개정 약관에 동의하지 않으면 시행일 전까지 이용을 멈추고 탈퇴할 수 있습니다. 회사가 제3항에 따라 알리면서 \"시행일까지 거부 의사를 밝히지 않으면 동의한 것으로 본다\"는 뜻을 분명히 알렸는데도 회원이 거부 의사를 밝히지 않으면 개정 약관에 동의한 것으로 봅니다.",
+            '회원은 개정 약관에 동의하지 않으면 시행일 전까지 이용을 멈추고 탈퇴할 수 있습니다. 회사가 제3항에 따라 알리면서 "시행일까지 거부 의사를 밝히지 않으면 동의한 것으로 본다"는 뜻을 분명히 알렸는데도 회원이 거부 의사를 밝히지 않으면 개정 약관에 동의한 것으로 봅니다.',
             "개정 약관은 시행일 이후의 이용에 적용하며, 시행일 전에 이미 맺은 유료 서비스 계약에는 회원에게 더 유리한 경우를 빼고 종전 약관을 적용합니다.",
           ]}
         />
@@ -77,9 +91,11 @@ export default function TermsPage() {
 
       <Section title="제4조 (약관 밖의 사항)">
         <p>
-          이 약관에 정하지 않은 사항과 이 약관의 해석은 「전자상거래 등에서의 소비자보호에 관한 법률」, 「약관의 규제에 관한 법률」,
-          「콘텐츠산업 진흥법」, 「정보통신망 이용촉진 및 정보보호 등에 관한 법률」, 「인공지능 발전과 신뢰 기반 조성 등에 관한 기본법」 등 관련
-          법령과 일반적인 상관례에 따릅니다. 서비스 화면의 요금제·이용 안내는 이 약관의 일부로 봅니다.
+          이 약관에 정하지 않은 사항과 이 약관의 해석은 「전자상거래 등에서의 소비자보호에 관한
+          법률」, 「약관의 규제에 관한 법률」, 「콘텐츠산업 진흥법」, 「정보통신망 이용촉진 및
+          정보보호 등에 관한 법률」, 「인공지능 발전과 신뢰 기반 조성 등에 관한 기본법」 등 관련
+          법령과 일반적인 상관례에 따릅니다. 서비스 화면의 요금제·이용 안내는 이 약관의 일부로
+          봅니다.
         </p>
       </Section>
 
@@ -223,7 +239,11 @@ export default function TermsPage() {
           rows={[
             ...PRICE_ITEMS.map((p) => [p.name, `1건 ${won(p.price)}`, p.lines.join(", ")]),
             ...SUB_PLANS.map((p) => [`구독 ${p.name}`, `월 ${won(p.price)}`, p.lines.join(", ")]),
-            ["구독 중 더 쓰기", "한 번씩", SUB_EXTRAS.map((x) => `${x.label} ${won(x.price)}`).join(", ")],
+            [
+              "구독 중 더 쓰기",
+              "한 번씩",
+              SUB_EXTRAS.map((x) => `${x.label} ${won(x.price)}`).join(", "),
+            ],
           ]}
         />
       </Section>
@@ -276,8 +296,9 @@ export default function TermsPage() {
 
       <Section title="제20조 (이용 기간)">
         <p>
-          상품마다 요금제 화면에 사용 기간이 적혀 있으면(예: 이벤트 세트의 다시 만들기 30일), 그 기간이 지난 뒤에는 남은 이용 횟수를 쓸 수 없습니다.
-          회사는 사용 기간을 결제 전에 요금제 화면과 결제 화면에 알립니다.
+          상품마다 요금제 화면에 사용 기간이 적혀 있으면(예: 이벤트 세트의 다시 만들기 30일), 그
+          기간이 지난 뒤에는 남은 이용 횟수를 쓸 수 없습니다. 회사는 사용 기간을 결제 전에 요금제
+          화면과 결제 화면에 알립니다.
         </p>
       </Section>
 
@@ -392,7 +413,10 @@ export default function TermsPage() {
             ["사업자등록번호", <Info key="r" value={COMPANY.regNo} />],
             ["통신판매업 신고번호", <Info key="m" value={COMPANY.mailOrderNo} />],
             ["주소", <Info key="a" value={COMPANY.address} />],
-            ["고객 문의", <Info key="e" value={[COMPANY.email, COMPANY.phone].filter(Boolean).join(" · ")} />],
+            [
+              "고객 문의",
+              <Info key="e" value={[COMPANY.email, COMPANY.phone].filter(Boolean).join(" · ")} />,
+            ],
           ]}
         />
         <p className="text-sm text-muted">

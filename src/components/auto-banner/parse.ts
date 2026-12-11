@@ -45,7 +45,8 @@ const SIZE_WORDS: [string, RegExp][] = [
   ["sns", /인스타|sns|피드|카톡/i],
 ];
 
-const SHOP_SUFFIX = "(?:피부관리실|피부관리|관리실|에스테틱|에스테|스킨케어|스킨랩|스킨|뷰티|살롱|테라피|스파|왁싱|네일|브로우|식당|맛집|분식|떡볶이|김밥|치킨|고깃집|갈비|삼겹살|국밥|해장국|순대|족발|보쌈|횟집|포차|주점|이자카야|카페|베이커리|제과|반점|짬뽕|돈까스|샵|숍)";
+const SHOP_SUFFIX =
+  "(?:피부관리실|피부관리|관리실|에스테틱|에스테|스킨케어|스킨랩|스킨|뷰티|살롱|테라피|스파|왁싱|네일|브로우|식당|맛집|분식|떡볶이|김밥|치킨|고깃집|갈비|삼겹살|국밥|해장국|순대|족발|보쌈|횟집|포차|주점|이자카야|카페|베이커리|제과|반점|짬뽕|돈까스|샵|숍)";
 
 /** 7만원 → 70000, 7.5만 → 75000, 70,000원 → 70000 */
 function priceToNumber(raw: string): string | null {
@@ -63,7 +64,9 @@ export function parsePrompt(text: string): Parsed {
   if (!src) return out;
 
   // 주소
-  const urlM = src.match(/https?:\/\/[^\s,]+|(?:naver\.me|m?\.?place\.naver\.com|map\.naver\.com)\/[^\s,]+/i);
+  const urlM = src.match(
+    /https?:\/\/[^\s,]+|(?:naver\.me|m?\.?place\.naver\.com|map\.naver\.com)\/[^\s,]+/i,
+  );
   if (urlM) {
     const href = urlM[0].startsWith("http") ? urlM[0] : `https://${urlM[0]}`;
     const kind = /naver\.me|place\.naver\.com|map\.naver\.com/i.test(href) ? "naver" : "site";
@@ -80,7 +83,9 @@ export function parsePrompt(text: string): Parsed {
   }
 
   // 가게 이름 (…피부관리실, …에스테틱 등으로 끝나는 말)
-  const name = body.match(new RegExp(`([가-힣A-Za-z0-9&]+\\s?){0,2}?[가-힣A-Za-z0-9&]*${SHOP_SUFFIX}`));
+  const name = body.match(
+    new RegExp(`([가-힣A-Za-z0-9&]+\\s?){0,2}?[가-힣A-Za-z0-9&]*${SHOP_SUFFIX}`),
+  );
   if (name) {
     out.shop.name = name[0].trim();
     out.found.push(`가게 ${out.shop.name}`);
@@ -88,22 +93,39 @@ export function parsePrompt(text: string): Parsed {
 
   // 기간 (10.1~10.31, 10월 1일 ~ 10월 31일, ~10.31까지)
   const period =
-    body.match(/\d{1,2}\s?[./월]\s?\d{1,2}\s?일?\s*[~\-—–]\s*(?:\d{1,2}\s?[./월]\s?)?\d{1,2}\s?일?/) ?? body.match(/~?\s?\d{1,2}\s?[./월]\s?\d{1,2}\s?일?\s?까지/);
+    body.match(
+      /\d{1,2}\s?[./월]\s?\d{1,2}\s?일?\s*[~\-—–]\s*(?:\d{1,2}\s?[./월]\s?)?\d{1,2}\s?일?/,
+    ) ?? body.match(/~?\s?\d{1,2}\s?[./월]\s?\d{1,2}\s?일?\s?까지/);
   if (period) {
-    out.shop.period = period[0].replace(/\s+/g, " ").replace(/\s?[~\-–]\s?/, " — ").trim();
+    out.shop.period = period[0]
+      .replace(/\s+/g, " ")
+      .replace(/\s?[~\-–]\s?/, " — ")
+      .trim();
     out.found.push(`기간 ${out.shop.period}`);
   }
 
   // 마디로 나눠서 혜택·메뉴 찾기
-  const parts = body.split(/[,\n/·]|(?<=[.!?])\s/).map((p) => p.trim()).filter(Boolean);
+  const parts = body
+    .split(/[,\n/·]|(?<=[.!?])\s/)
+    .map((p) => p.trim())
+    .filter(Boolean);
   const menus: MenuItem[] = [];
   for (const part of parts) {
-    if (!out.shop.benefit && /\d+\s?%|할인|증정|무료|1\+1|반값/.test(part) && !/^\d/.test(part.replace(/[^\d가-힣%]/g, "")) || (!out.shop.benefit && /(첫\s?방문|신규|오픈\s?기념).*(\d+\s?%|할인|증정|무료)/.test(part))) {
-      const m = part.match(/((?:첫\s?방문|신규|오픈\s?기념|재방문|회원)\s?)?[^\s]*\s?\d+\s?%\s?(?:할인|off|OFF)?|[^\s]*\s?(?:증정|무료\s?체험|1\+1|반값)/);
+    if (
+      (!out.shop.benefit &&
+        /\d+\s?%|할인|증정|무료|1\+1|반값/.test(part) &&
+        !/^\d/.test(part.replace(/[^\d가-힣%]/g, ""))) ||
+      (!out.shop.benefit && /(첫\s?방문|신규|오픈\s?기념).*(\d+\s?%|할인|증정|무료)/.test(part))
+    ) {
+      const m = part.match(
+        /((?:첫\s?방문|신규|오픈\s?기념|재방문|회원)\s?)?[^\s]*\s?\d+\s?%\s?(?:할인|off|OFF)?|[^\s]*\s?(?:증정|무료\s?체험|1\+1|반값)/,
+      );
       if (m) out.shop.benefit = m[0].trim().replace(/\s+/g, " ");
     }
     // 메뉴 이름 + 가격 (수분관리 7만원, 각질 정돈 60,000원)
-    for (const mm of part.matchAll(/([가-힣A-Za-z][가-힣A-Za-z·\s]{1,14}?)\s*(\d+(?:\.\d+)?\s?만\s?원?|\d{1,3}(?:,\d{3})+\s?원?|\d{4,7}\s?원)/g)) {
+    for (const mm of part.matchAll(
+      /([가-힣A-Za-z][가-힣A-Za-z·\s]{1,14}?)\s*(\d+(?:\.\d+)?\s?만\s?원?|\d{1,3}(?:,\d{3})+\s?원?|\d{4,7}\s?원)/g,
+    )) {
       const price = priceToNumber(mm[2]);
       const nm = mm[1].trim().replace(/^(그리고|및|또|가격은?)\s*/, "");
       if (price && nm && !new RegExp(SHOP_SUFFIX + "$").test(nm)) menus.push({ name: nm, price });
@@ -112,18 +134,27 @@ export function parsePrompt(text: string): Parsed {
   if (out.shop.benefit) out.found.push(`혜택 ${out.shop.benefit}`);
   if (menus.length) {
     out.shop.menus = menus.slice(0, 8);
-    out.found.push(`메뉴 ${menus.length}개 (${menus.map((m) => `${m.name} ${formatPrice(m.price)}`).slice(0, 2).join(", ")}${menus.length > 2 ? " …" : ""})`);
+    out.found.push(
+      `메뉴 ${menus.length}개 (${menus
+        .map((m) => `${m.name} ${formatPrice(m.price)}`)
+        .slice(0, 2)
+        .join(", ")}${menus.length > 2 ? " …" : ""})`,
+    );
   }
 
   // 옵션
-  const pick = <T,>(list: [T, RegExp][]) => list.find(([, re]) => re.test(body))?.[0];
+  const pick = <T>(list: [T, RegExp][]) => list.find(([, re]) => re.test(body))?.[0];
   const purpose = pick(PURPOSE_WORDS) ?? (menus.length >= 2 ? "price" : undefined);
   if (purpose) out.opt.purpose = purpose;
   const mood = pick(MOOD_WORDS);
   if (mood) out.opt.mood = mood;
   const tone = pick(TONE_WORDS);
   if (tone) out.opt.tone = tone;
-  const audience: Audience | undefined = /[2３3]0대|젊은|대학생|mz/i.test(body) ? "young" : /[45]0대|중년|어머님/.test(body) ? "middle" : undefined;
+  const audience: Audience | undefined = /[2３3]0대|젊은|대학생|mz/i.test(body)
+    ? "young"
+    : /[45]0대|중년|어머님/.test(body)
+      ? "middle"
+      : undefined;
   if (audience) out.opt.audience = audience;
   const sizes = SIZE_WORDS.filter(([, re]) => re.test(body)).map(([id]) => id);
   if (sizes.length) out.opt.sizes = sizes;

@@ -43,7 +43,13 @@ const bodySchema = z.object({
   idToken: z.string().min(1).max(4096),
   profile: z.object({ name: z.string().max(50), phone: z.string().max(30) }).optional(),
   next: z.string().max(300).optional(),
-  consents: z.object({ terms: z.literal(true), privacy: z.literal(true), marketing: z.boolean().default(false) }).optional(),
+  consents: z
+    .object({
+      terms: z.literal(true),
+      privacy: z.literal(true),
+      marketing: z.boolean().default(false),
+    })
+    .optional(),
   /** 로그인 상태 유지 (P-011 2026-11-25 대표 승인): true 면 14일, 없거나 false 면 브라우저를 닫으면 로그아웃 (예전 그대로) */
   remember: z.boolean().default(false),
 });
@@ -82,7 +88,11 @@ async function findOrCreateUser(input: {
     await saveConsents(input.uid, buildConsents(input.consents));
   } else if (!wantsManager && requireSignupConsent() && !(await hasRequiredConsents(input.uid))) {
     if (input.google) throw new HttpError(403, "consent_required", "약관 동의가 필요해요.");
-    throw new HttpError(403, "forbidden", "가입 절차를 마치지 않은 계정이에요. 회원가입 화면에서 다시 가입해 주세요.");
+    throw new HttpError(
+      403,
+      "forbidden",
+      "가입 절차를 마치지 않은 계정이에요. 회원가입 화면에서 다시 가입해 주세요.",
+    );
   }
   const created = await createUserIfMissing({
     uid: input.uid,
@@ -101,10 +111,25 @@ export async function POST(request: Request) {
     const body = await readJson(request, bodySchema);
     const ip = clientIpFrom(await headers());
     await assertRateLimit("sessionPerIp", ip);
-    const { sessionCookie, uid, email, emailVerified, provider } = await createSessionFromIdToken(body.idToken, body.remember);
+    const { sessionCookie, uid, email, emailVerified, provider } = await createSessionFromIdToken(
+      body.idToken,
+      body.remember,
+    );
 
-    const { user, created } = await findOrCreateUser({ uid, email, emailVerified, profile: body.profile, consents: body.consents, google: provider === "google.com" });
-    await settleTrialOnLogin(user, ip, created).catch((e) => console.error("[auth/session] 무료 체험 문", e instanceof Error ? e.message.slice(0, 200) : ""));
+    const { user, created } = await findOrCreateUser({
+      uid,
+      email,
+      emailVerified,
+      profile: body.profile,
+      consents: body.consents,
+      google: provider === "google.com",
+    });
+    await settleTrialOnLogin(user, ip, created).catch((e) =>
+      console.error(
+        "[auth/session] 무료 체험 문",
+        e instanceof Error ? e.message.slice(0, 200) : "",
+      ),
+    );
 
     const redirectTo = safeNextPath(body.next) ?? homePathFor();
 
@@ -117,8 +142,16 @@ export async function POST(request: Request) {
     if (err instanceof HttpError) return handleRouteError(err);
     // 예상 못 한 오류는 화면에 오류 번호만, 실제 원인 코드(예: auth/insufficient-permission)는 그 번호와 함께 서버 기록에 (2026-11-19 기술 스택 단서 줄이기). 토큰·이메일은 담지 않는다
     const code = String((err as { code?: unknown }).code ?? "unknown").slice(0, 60);
-    console.error("[auth/session] 로그인 실패", code, err instanceof Error ? err.message.slice(0, 300) : "");
-    return jsonError(500, "internal_error", `로그인을 마치지 못했어요. 잠시 후 다시 시도해 주세요.${errorNote("auth/session", code)}`);
+    console.error(
+      "[auth/session] 로그인 실패",
+      code,
+      err instanceof Error ? err.message.slice(0, 300) : "",
+    );
+    return jsonError(
+      500,
+      "internal_error",
+      `로그인을 마치지 못했어요. 잠시 후 다시 시도해 주세요.${errorNote("auth/session", code)}`,
+    );
   }
 }
 

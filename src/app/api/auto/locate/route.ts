@@ -37,7 +37,10 @@ export async function POST(request: Request) {
     if (!isAiConfigured()) return NextResponse.json({ ok: true, target: null });
     const manager = user.role === "manager";
     if (!manager) {
-      const [mine, all] = await Promise.all([rateLimit(`talk:user:${user.uid}`, PER_USER_PER_DAY, DAY), rateLimit("understand:global", GLOBAL_PER_DAY, DAY)]);
+      const [mine, all] = await Promise.all([
+        rateLimit(`talk:user:${user.uid}`, PER_USER_PER_DAY, DAY),
+        rateLimit("understand:global", GLOBAL_PER_DAY, DAY),
+      ]);
       if (!mine.ok || !all.ok) return NextResponse.json({ ok: true, target: null, limited: true });
     }
     const image = await draftImage(user, body.designId, body.slot);
@@ -46,7 +49,11 @@ export async function POST(request: Request) {
     try {
       const target = await withMeter(meter, () => locateAt(image, body.lines, [body.x, body.y]));
       await recordCost(user, "talk", meter, "ok");
-      return NextResponse.json({ ok: true, target: target ?? null, ...(manager ? { cost: meterSummary(meter) } : {}) });
+      return NextResponse.json({
+        ok: true,
+        target: target ?? null,
+        ...(manager ? { cost: meterSummary(meter) } : {}),
+      });
     } catch {
       await recordCost(user, "talk", meter, "err");
       return NextResponse.json({ ok: true, target: null, failed: true });

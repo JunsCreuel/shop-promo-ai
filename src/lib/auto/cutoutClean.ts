@@ -10,5 +10,7 @@ export async function clearHiddenPixels(buf: Buffer): Promise<Buffer> {
   for (let i = 0; i < data.length; i += 4) {
     if (data[i + 3] === 0) data[i] = data[i + 1] = data[i + 2] = 255;
   }
-  return sharp(data, { raw: { width: info.width, height: info.height, channels: 4 } }).png().toBuffer();
+  return sharp(data, { raw: { width: info.width, height: info.height, channels: 4 } })
+    .png()
+    .toBuffer();
 }

@@ -38,11 +38,14 @@ import { upcomingDays } from "@/components/auto-banner/agent/firstOffer";
  * 사장님 후기·사용자 수 같은 숫자는 실제로 모이기 전 넣지 않는다. 글자는 <E k="…"> 로 관리자가 그 자리에서 고친다.
  */
 
-
 /** 공유 미리보기 카드 (P-001): 카카오톡 등에 첫 화면 주소를 붙이면 제목·설명·그림(public/og.png) 카드가 뜬다. 그림 주소는 요청 주소로 만든다 */
 export async function generateMetadata(): Promise<Metadata> {
   const title = `${SITE.name} | ${SITE.tagline}`;
-  return { title: { absolute: title }, description: SITE.description, ...ogFor({ title, description: SITE.description, base: baseFromHeaders(await headers()) }) };
+  return {
+    title: { absolute: title },
+    description: SITE.description,
+    ...ogFor({ title, description: SITE.description, base: baseFromHeaders(await headers()) }),
+  };
 }
 
 /** 누적 숫자 표기: 100 넘으면 아래 자리를 버리고 "+" (812 → 800+, 1,234 → 1,200+, 12,345 → 12,000+) */
@@ -53,9 +56,12 @@ function countLabel(n: number): string {
 }
 
 const SECTION = "mx-auto max-w-[1120px] px-5 py-16 md:py-24";
-const SECTION_TITLE = "whitespace-pre-line font-display text-2xl font-extrabold leading-tight tracking-tight md:text-3xl";
+const SECTION_TITLE =
+  "whitespace-pre-line font-display text-2xl font-extrabold leading-tight tracking-tight md:text-3xl";
 /** 첫 화면 질문 3 (어떤 서비스 · 표기 · 휴대폰 저장 — 관리 서비스와 닿는 것). 나머지는 "전체 보기" → /help */
-const HOME_FAQ = ["what-is-promo", "numbers-as-written", "save-on-phone"].map(findArticle).filter((a): a is HelpArticle => Boolean(a));
+const HOME_FAQ = ["what-is-promo", "numbers-as-written", "save-on-phone"]
+  .map(findArticle)
+  .filter((a): a is HelpArticle => Boolean(a));
 
 /** 관리 서비스 진행 — 단계 이름 · 누가 하는지 · 그 단계에서 하는 일 (앱 탭 · 버튼 말) */
 const SERVICE_STEPS = [
@@ -72,13 +78,20 @@ const kstDay = (now: Date) => {
 };
 
 export default async function Home({ searchParams }: PageProps<"/">) {
-  const [content, user, { home }, generated] = await Promise.all([getSiteContent(), getSessionUser(), searchParams, getGenerated()]);
+  const [content, user, { home }, generated] = await Promise.all([
+    getSiteContent(),
+    getSessionUser(),
+    searchParams,
+    getGenerated(),
+  ]);
   // 로그인했으면 첫 화면 대신 작업 화면으로 (관리자는 ?home=1 로 첫 화면 글자를 고치러 들어온다)
   if (user && home !== "1") redirect("/create");
   const now = new Date();
   // 사이트 가게 등록이 열렸으면(방침 공고 뒤 · 관리자는 미리) 첫 칸이 가게 등록 입구, 아니면 지금 만들기 입력창
   const regOpen = webRegOpen(now, user?.role);
-  const plan = upcomingDays(PLAN_SHOP.industry, now).filter((d) => d.what).slice(0, 3);
+  const plan = upcomingDays(PLAN_SHOP.industry, now)
+    .filter((d) => d.what)
+    .slice(0, 3);
   return (
     <SiteTextProvider texts={content.texts} lists={content.lists} admin={user?.role === "manager"}>
       <div className="bg-white text-ink">
@@ -93,7 +106,8 @@ export default async function Home({ searchParams }: PageProps<"/">) {
               generated &&
               generated.total > 0 && (
                 <p className="text-sm font-semibold text-muted tabular-nums">
-                  <E k="home2.hero.countName" def="누적 생성" /> {countLabel(generated.total)}장 · {kstDay(now)} 기준
+                  <E k="home2.hero.countName" def="누적 생성" /> {countLabel(generated.total)}장 ·{" "}
+                  {kstDay(now)} 기준
                 </p>
               )
             }
@@ -101,14 +115,22 @@ export default async function Home({ searchParams }: PageProps<"/">) {
             {regOpen ? (
               <>
                 <h1 className="font-display text-3xl font-extrabold leading-tight tracking-tight md:text-4xl">
-                  <TypingTitle k1="home5.hero.line1" def1="가게 마케팅은" k2="home5.hero.line2" def2="프로모로" />
+                  <TypingTitle
+                    k1="home5.hero.line1"
+                    def1="가게 마케팅은"
+                    k2="home5.hero.line2"
+                    def2="프로모로"
+                  />
                 </h1>
                 {/* 버튼 하나 → 가게 등록 화면 (가게 이름은 그 화면에서, 로그인은 이때) */}
                 <div className="mt-8 flex flex-col items-center gap-2 md:mt-10">
                   <ButtonLink href="/my-shop">
                     <E k="home4.hero.button" def="우리 가게 등록하기" />
                   </ButtonLink>
-                  <Link href="/create" className="inline-flex h-11 items-center text-sm font-semibold text-muted hover:text-ink">
+                  <Link
+                    href="/create"
+                    className="inline-flex h-11 items-center text-sm font-semibold text-muted hover:text-ink"
+                  >
                     무료로 만들어 보기 ›
                   </Link>
                 </div>
@@ -116,7 +138,12 @@ export default async function Home({ searchParams }: PageProps<"/">) {
             ) : (
               <>
                 <h1 className="font-display text-3xl font-extrabold leading-tight tracking-tight md:text-4xl">
-                  <TypingTitle k1="home5.hero.line1" def1="가게 마케팅은" k2="home5.hero.line2" def2="프로모로" />
+                  <TypingTitle
+                    k1="home5.hero.line1"
+                    def1="가게 마케팅은"
+                    k2="home5.hero.line2"
+                    def2="프로모로"
+                  />
                 </h1>
                 <HeroInput tone="light" className="mx-auto mt-10" />
               </>
@@ -131,7 +158,9 @@ export default async function Home({ searchParams }: PageProps<"/">) {
             <ol className="mt-8 grid grid-cols-2 gap-2.5 md:mt-12 md:grid-cols-4 md:gap-4">
               {SERVICE_STEPS.map(([name, who, what], i) => (
                 <li key={name} className="rounded-card border border-line-soft p-4 md:p-6">
-                  <p className="text-sm font-bold tabular-nums text-muted">{String(i + 1).padStart(2, "0")}</p>
+                  <p className="text-sm font-bold tabular-nums text-muted">
+                    {String(i + 1).padStart(2, "0")}
+                  </p>
                   <p className="mt-1 text-base font-bold md:text-lg">{name}</p>
                   <p className="mt-2 text-sm text-muted">{who}</p>
                   <p className="mt-1 text-sm text-body md:text-base">{what}</p>
@@ -171,13 +200,23 @@ export default async function Home({ searchParams }: PageProps<"/">) {
               </p>
               <ul className="mt-6 grid grid-cols-2 gap-2.5 md:mt-10 md:grid-cols-3 md:gap-4">
                 {plan.map((d) => (
-                  <li key={`${d.month}-${d.day}-${d.name}`} className={plan.length === 1 ? "col-span-2 md:col-span-1" : undefined}>
-                    <Link href="/create" className="flex h-full flex-col rounded-card border border-line-soft p-4 hover:border-line md:p-6">
+                  <li
+                    key={`${d.month}-${d.day}-${d.name}`}
+                    className={plan.length === 1 ? "col-span-2 md:col-span-1" : undefined}
+                  >
+                    <Link
+                      href="/create"
+                      className="flex h-full flex-col rounded-card border border-line-soft p-4 hover:border-line md:p-6"
+                    >
                       <span className="text-sm tabular-nums text-muted">
                         {d.month}월 {d.day}일 · 포스터
                       </span>
-                      <span className="mt-1 text-base font-semibold text-ink md:text-lg">{d.what}</span>
-                      <span className="mt-auto pt-4 text-sm font-semibold text-ink">만들어 보기 ›</span>
+                      <span className="mt-1 text-base font-semibold text-ink md:text-lg">
+                        {d.what}
+                      </span>
+                      <span className="mt-auto pt-4 text-sm font-semibold text-ink">
+                        만들어 보기 ›
+                      </span>
                     </Link>
                   </li>
                 ))}
@@ -196,16 +235,16 @@ export default async function Home({ searchParams }: PageProps<"/">) {
 
           {/* 본사 띠 — 본사 길은 머리줄 링크와 여기 두 곳 (주황은 첫 칸 하나라 보조 버튼), HQ_OPEN 일 때만 */}
           {HQ_OPEN && (
-          <section className="mx-auto max-w-[1120px] px-5">
-            <div className="flex flex-col items-start gap-5 rounded-panel border border-line-soft p-6 md:flex-row md:items-center md:justify-between md:p-8">
-              <h2 className="text-xl font-bold md:text-2xl">
-                <E k="home4.hq.title" def="프랜차이즈 본사용 관리 서비스" />
-              </h2>
-              <ButtonLink href="/brand" variant="secondary">
-                <E k="home4.hq.button" def="본사·브랜드 문의" />
-              </ButtonLink>
-            </div>
-          </section>
+            <section className="mx-auto max-w-[1120px] px-5">
+              <div className="flex flex-col items-start gap-5 rounded-panel border border-line-soft p-6 md:flex-row md:items-center md:justify-between md:p-8">
+                <h2 className="text-xl font-bold md:text-2xl">
+                  <E k="home4.hq.title" def="프랜차이즈 본사용 관리 서비스" />
+                </h2>
+                <ButtonLink href="/brand" variant="secondary">
+                  <E k="home4.hq.button" def="본사·브랜드 문의" />
+                </ButtonLink>
+              </div>
+            </section>
           )}
 
           {/* ⑥ 자주 묻는 질문 3 (크몽 고객센터 형식, 답변은 /help/질문) + 마지막 ink 면 */}
@@ -215,7 +254,10 @@ export default async function Home({ searchParams }: PageProps<"/">) {
                 <h2 className={SECTION_TITLE}>
                   <E k="faq.title2" def="자주 묻는 질문" />
                 </h2>
-                <Link href="/help" className="inline-flex min-h-11 items-center text-sm text-muted hover:text-ink">
+                <Link
+                  href="/help"
+                  className="inline-flex min-h-11 items-center text-sm text-muted hover:text-ink"
+                >
                   전체 보기 ›
                 </Link>
               </div>
@@ -223,9 +265,23 @@ export default async function Home({ searchParams }: PageProps<"/">) {
               <ul className="mt-8 divide-y divide-line-soft border-y border-line-soft md:mt-10">
                 {HOME_FAQ.map((a) => (
                   <li key={a.slug}>
-                    <Link href={`/help/${a.slug}`} className="flex min-h-16 items-center justify-between gap-4 py-4 text-base font-semibold text-ink hover:text-body md:text-lg">
+                    <Link
+                      href={`/help/${a.slug}`}
+                      className="flex min-h-16 items-center justify-between gap-4 py-4 text-base font-semibold text-ink hover:text-body md:text-lg"
+                    >
                       <span className="break-keep">{a.q}</span>
-                      <svg width="18" height="18" viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" className="shrink-0 text-muted" aria-hidden>
+                      <svg
+                        width="18"
+                        height="18"
+                        viewBox="0 0 20 20"
+                        fill="none"
+                        stroke="currentColor"
+                        strokeWidth="1.8"
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                        className="shrink-0 text-muted"
+                        aria-hidden
+                      >
                         <path d="M8 5l5 5-5 5" />
                       </svg>
                     </Link>
@@ -242,8 +298,15 @@ export default async function Home({ searchParams }: PageProps<"/">) {
                 <E k="cta.title2" def={"우리 가게\n홍보 담당"} />
               </h2>
               {/* 버튼 = 첫 칸 주 버튼과 같은 길 */}
-              <Link href={regOpen ? "/my-shop" : "/create"} className="press inline-flex h-12 shrink-0 items-center rounded-btn bg-brand-700 px-6 text-base font-semibold text-white hover:bg-brand-800 active:bg-brand-900">
-                {regOpen ? <E k="home4.hero.button" def="우리 가게 등록하기" /> : <E k="cta.button" def="무료로 만들어 보기" />}
+              <Link
+                href={regOpen ? "/my-shop" : "/create"}
+                className="press inline-flex h-12 shrink-0 items-center rounded-btn bg-brand-700 px-6 text-base font-semibold text-white hover:bg-brand-800 active:bg-brand-900"
+              >
+                {regOpen ? (
+                  <E k="home4.hero.button" def="우리 가게 등록하기" />
+                ) : (
+                  <E k="cta.button" def="무료로 만들어 보기" />
+                )}
               </Link>
             </div>
           </section>

@@ -34,7 +34,10 @@ type Block = { h: number; gap: number; flex?: number; draw: (y: number, extra: n
 /** 회전한 상자의 왼쪽 위 (가운데를 지키게. 캔버스는 왼쪽 위를 축으로 돈다) */
 function rotTopLeft(cx: number, cy: number, w: number, h: number, deg: number) {
   const a = (deg * Math.PI) / 180;
-  return { x: cx - (w / 2) * Math.cos(a) + (h / 2) * Math.sin(a), y: cy - (w / 2) * Math.sin(a) - (h / 2) * Math.cos(a) };
+  return {
+    x: cx - (w / 2) * Math.cos(a) + (h / 2) * Math.sin(a),
+    y: cy - (w / 2) * Math.sin(a) - (h / 2) * Math.cos(a),
+  };
 }
 
 /** 빈칸에서 n 줄로 (가장 긴 줄이 가장 짧아지게 나눔) */
@@ -50,7 +53,8 @@ function splitLines(t: string, n: number): string {
       if (mx <= bestMax) [best, bestMax] = [all, mx]; // 같으면 윗줄이 긴 쪽
       return;
     }
-    for (let i = from + 1; i <= words.length - left + 1; i++) walk(i, left - 1, [...acc, words.slice(from, i).join(" ")]);
+    for (let i = from + 1; i <= words.length - left + 1; i++)
+      walk(i, left - 1, [...acc, words.slice(from, i).join(" ")]);
   };
   walk(0, Math.min(n, words.length), []);
   return best.join("\n");
@@ -65,7 +69,12 @@ function compose(input: ThemeInput): ThemeOutput {
   const m = 44 * u; // 틀 선 위치
   const x0 = m + 52 * u; // 글 칸 왼쪽
   const cw = W - x0 * 2;
-  k.rect("frame", m, m, W - m * 2, H - m * 2, CLEAR, { stroke: C.white, strokeWidth: k.r(4 * u), cornerRadius: k.r(40 * u), locked: true });
+  k.rect("frame", m, m, W - m * 2, H - m * 2, CLEAR, {
+    stroke: C.white,
+    strokeWidth: k.r(4 * u),
+    cornerRadius: k.r(40 * u),
+    locked: true,
+  });
 
   /** 화면이 줄을 바꾸는 방식(빈칸 단위)으로 센 줄 수 */
   const lines = (t: string, fs: number, w: number, font: FontKey, weight = "400") =>
@@ -83,7 +92,8 @@ function compose(input: ThemeInput): ThemeOutput {
       return n + cnt;
     }, 0);
   /** 줄 수를 넘지 않게 (한 줄 글이 넘치면 글자를 줄이고, 그래도 넘치면 줄바꿈) */
-  const shrink = (t: string, w: number, max: number, font: FontKey, weight = "400", floor = 0.72) => Math.max(max * floor, k.fit(t, w, max, font, weight));
+  const shrink = (t: string, w: number, max: number, font: FontKey, weight = "400", floor = 0.72) =>
+    Math.max(max * floor, k.fit(t, w, max, font, weight));
 
   // 맨 아래: 가게 이름 · 쪽 번호 (틀 안 양쪽 구석)
   const fFs = 24 * u;
@@ -91,10 +101,24 @@ function compose(input: ThemeInput): ThemeOutput {
   const footer = () => {
     const pg = pageNo(index, total);
     const pw = k.widthOf(pg, fFs, "suit", "700") + 8 * u;
-    k.text("foot-page", pg, W - x0 - pw, fY, pw, fFs, C.white, { font: "suit", weight: "700", align: "right", opacity: 0.9 });
+    k.text("foot-page", pg, W - x0 - pw, fY, pw, fFs, C.white, {
+      font: "suit",
+      weight: "700",
+      align: "right",
+      opacity: 0.9,
+    });
     if (shop.name.trim()) {
       const nw = W * 0.28;
-      k.text("foot-name", shop.name.trim(), x0, fY, nw, Math.min(fFs, k.fit(shop.name.trim(), nw, fFs, "suit", "700")), C.white, { font: "suit", weight: "700", opacity: 0.9 });
+      k.text(
+        "foot-name",
+        shop.name.trim(),
+        x0,
+        fY,
+        nw,
+        Math.min(fFs, k.fit(shop.name.trim(), nw, fFs, "suit", "700")),
+        C.white,
+        { font: "suit", weight: "700", opacity: 0.9 },
+      );
     }
   };
 
@@ -111,10 +135,22 @@ function compose(input: ThemeInput): ThemeOutput {
     const tw = k.widthOf(t, fs, "bubble") * 1.03 + 4 * u;
     const pw = tw + 2 * (px0 + ic + gap);
     const px = (W - pw) / 2;
-    k.rect("tag-pill", px, pillTop, pw, pillH, C.white, { cornerRadius: k.r(pillH / 2), shadow: { color: "rgba(74,64,186,0.25)", blur: k.r(14 * u), y: k.r(4 * u) } });
+    k.rect("tag-pill", px, pillTop, pw, pillH, C.white, {
+      cornerRadius: k.r(pillH / 2),
+      shadow: { color: "rgba(74,64,186,0.25)", blur: k.r(14 * u), y: k.r(4 * u) },
+    });
     k.icon("tag-star-l", "star", px + px0, pillTop + (pillH - ic) / 2, ic, C.accent);
     k.icon("tag-star-r", "star", px + pw - px0 - ic, pillTop + (pillH - ic) / 2, ic, C.accent);
-    k.text("tag", t, px + px0 + ic + gap, pillTop + (pillH - fs * 1.2) / 2 + 2 * u, tw, fs, C.accent, { font: "bubble", align: "center", lineHeight: 1.2 });
+    k.text(
+      "tag",
+      t,
+      px + px0 + ic + gap,
+      pillTop + (pillH - fs * 1.2) / 2 + 2 * u,
+      tw,
+      fs,
+      C.accent,
+      { font: "bubble", align: "center", lineHeight: 1.2 },
+    );
   };
   const top = pillTop + pillH + 44 * u;
 
@@ -129,7 +165,13 @@ function compose(input: ThemeInput): ThemeOutput {
     return {
       h,
       gap,
-      draw: (y) => k.text("title", tt, x0, y, cw, fs, C.white, { font: "bubble", align: "center", lineHeight: lh, shadow: { color: C.shade, blur: 0, x: 0, y: k.r(fs * 0.06) } }),
+      draw: (y) =>
+        k.text("title", tt, x0, y, cw, fs, C.white, {
+          font: "bubble",
+          align: "center",
+          lineHeight: lh,
+          shadow: { color: C.shade, blur: 0, x: 0, y: k.r(fs * 0.06) },
+        }),
     };
   };
 
@@ -142,13 +184,25 @@ function compose(input: ThemeInput): ThemeOutput {
     // 여러 줄이면 줄 길이가 비슷해지는 가장 좁은 폭으로 (마지막 줄만 짧게 남지 않게)
     let lo = cw * 0.5;
     let hi = cw * 0.94;
-    if (n > 1) for (let i = 0; i < 12; i++) { const mid = (lo + hi) / 2; if (lines(tt, fs, mid, "suit", "700") <= n) hi = mid; else lo = mid; }
+    if (n > 1)
+      for (let i = 0; i < 12; i++) {
+        const mid = (lo + hi) / 2;
+        if (lines(tt, fs, mid, "suit", "700") <= n) hi = mid;
+        else lo = mid;
+      }
     const w = Math.min(cw, hi + 6 * u);
     const h = n * fs * lh;
     return {
       h,
       gap,
-      draw: (y) => k.text("body", tt, x0 + (cw - w) / 2, y, w, fs, C.white, { font: "suit", weight: "700", align: "center", lineHeight: lh, shadow: { color: "rgba(60,50,160,0.28)", blur: k.r(6 * u), y: k.r(2 * u) } }),
+      draw: (y) =>
+        k.text("body", tt, x0 + (cw - w) / 2, y, w, fs, C.white, {
+          font: "suit",
+          weight: "700",
+          align: "center",
+          lineHeight: lh,
+          shadow: { color: "rgba(60,50,160,0.28)", blur: k.r(6 * u), y: k.r(2 * u) },
+        }),
     };
   };
 
@@ -165,7 +219,10 @@ function compose(input: ThemeInput): ThemeOutput {
       draw: (y, extra) => {
         const h = minH + extra;
         const px = (W - pw) / 2;
-        k.rect("photo-card", px, y, pw, h, C.white, { cornerRadius: k.r(38 * u), shadow: { color: "rgba(60,50,160,0.25)", blur: k.r(24 * u), y: k.r(8 * u) } });
+        k.rect("photo-card", px, y, pw, h, C.white, {
+          cornerRadius: k.r(38 * u),
+          shadow: { color: "rgba(60,50,160,0.25)", blur: k.r(24 * u), y: k.r(8 * u) },
+        });
         k.image("photo", src, px + b, y + b, pw - b * 2, h - b * 2, { cornerRadius: k.r(28 * u) });
       },
     };
@@ -173,7 +230,10 @@ function compose(input: ThemeInput): ThemeOutput {
 
   /** 항목: 체크 줄 / 이름·가격 줄 / 흰 알약 */
   const listBlock = (s: number, gap: number): Block | null => {
-    const items = slide.points.map((p) => p.trim()).filter(Boolean).slice(0, 6);
+    const items = slide.points
+      .map((p) => p.trim())
+      .filter(Boolean)
+      .slice(0, 6);
     if (!items.length) return null;
     const fs = 36 * u * s;
     const g = 16 * u * s;
@@ -197,9 +257,23 @@ function compose(input: ThemeInput): ThemeOutput {
           let yy = y;
           rows.forEach((r, i) => {
             k.rect(`check-${i}-bg`, x0, yy, cw, r.h, C.white, { cornerRadius: rad });
-            k.rect(`check-${i}-box`, x0 + padX, yy + (r.h - box) / 2, box, box, C.soft, { stroke: C.accent, strokeWidth: k.r(3 * u), cornerRadius: k.r(9 * u * s) });
-            k.icon(`check-${i}-mark`, "check", x0 + padX + box * 0.14, yy + (r.h - box) / 2 + box * 0.12, box * 0.72, C.accent);
-            k.text(`check-${i}`, r.p, x0 + tx, yy + (r.h - r.n * r.f * 1.3) / 2, tw, r.f, C.ink, { font: "suit", weight: "700" });
+            k.rect(`check-${i}-box`, x0 + padX, yy + (r.h - box) / 2, box, box, C.soft, {
+              stroke: C.accent,
+              strokeWidth: k.r(3 * u),
+              cornerRadius: k.r(9 * u * s),
+            });
+            k.icon(
+              `check-${i}-mark`,
+              "check",
+              x0 + padX + box * 0.14,
+              yy + (r.h - box) / 2 + box * 0.12,
+              box * 0.72,
+              C.accent,
+            );
+            k.text(`check-${i}`, r.p, x0 + tx, yy + (r.h - r.n * r.f * 1.3) / 2, tw, r.f, C.ink, {
+              font: "suit",
+              weight: "700",
+            });
             yy += r.h + g;
           });
         },
@@ -216,7 +290,16 @@ function compose(input: ThemeInput): ThemeOutput {
         const nw = cw - nx - padX - (pwid ? pwid + fs * 0.6 : 0);
         const f = shrink(name, nw, fs, "suit", "700", 0.75);
         const n = lines(name, f, nw, "suit", "700");
-        return { name, price, pwid, nx, nw, f, n, h: Math.max(fs * 2.3 * tight, n * f * 1.3 + fs * 0.9) };
+        return {
+          name,
+          price,
+          pwid,
+          nx,
+          nw,
+          f,
+          n,
+          h: Math.max(fs * 2.3 * tight, n * f * 1.3 + fs * 0.9),
+        };
       });
       return {
         h: rows.reduce((a, r) => a + r.h, 0) + g * (rows.length - 1),
@@ -226,8 +309,27 @@ function compose(input: ThemeInput): ThemeOutput {
           rows.forEach((r, i) => {
             k.rect(`menu-${i}-bg`, x0, yy, cw, r.h, C.white, { cornerRadius: rad });
             k.ellipse(`menu-${i}-dot`, x0 + padX, yy + (r.h - dot) / 2, dot, dot, C.accent);
-            k.text(`menu-${i}`, r.name, x0 + r.nx, yy + (r.h - r.n * r.f * 1.3) / 2, r.nw, r.f, C.ink, { font: "suit", weight: "700" });
-            if (r.price) k.text(`menu-${i}-price`, r.price, x0 + cw - padX - r.pwid, yy + (r.h - pf * 1.2) / 2 + 2 * u, r.pwid, pf, C.accent, { font: "bubble", align: "right", lineHeight: 1.2 });
+            k.text(
+              `menu-${i}`,
+              r.name,
+              x0 + r.nx,
+              yy + (r.h - r.n * r.f * 1.3) / 2,
+              r.nw,
+              r.f,
+              C.ink,
+              { font: "suit", weight: "700" },
+            );
+            if (r.price)
+              k.text(
+                `menu-${i}-price`,
+                r.price,
+                x0 + cw - padX - r.pwid,
+                yy + (r.h - pf * 1.2) / 2 + 2 * u,
+                r.pwid,
+                pf,
+                C.accent,
+                { font: "bubble", align: "right", lineHeight: 1.2 },
+              );
             yy += r.h + g;
           });
         },
@@ -241,7 +343,10 @@ function compose(input: ThemeInput): ThemeOutput {
     const rows = items.map((p) => {
       const f = shrink(p, maxTw, fs, "bubble", "400", 0.8);
       const n = lines(p, f, maxTw, "bubble");
-      const tw = Math.min(maxTw, Math.max(...p.split("\n").map((ln) => k.widthOf(ln, f, "bubble") * 1.03)) + 4 * u);
+      const tw = Math.min(
+        maxTw,
+        Math.max(...p.split("\n").map((ln) => k.widthOf(ln, f, "bubble") * 1.03)) + 4 * u,
+      );
       return { p, f, n, tw, h: Math.max(fs * 2.05 * tight, n * f * 1.25 + fs * 0.9) };
     });
     const pw = Math.min(cw, Math.max(cw * 0.6, ...rows.map((r) => r.tw + padX * 2 + ic + icGap)));
@@ -252,10 +357,21 @@ function compose(input: ThemeInput): ThemeOutput {
         let yy = y;
         const px = (W - pw) / 2;
         rows.forEach((r, i) => {
-          k.rect(`point-${i}-bg`, px, yy, pw, r.h, C.white, { cornerRadius: k.r(Math.min(r.h / 2, 60 * u)) });
+          k.rect(`point-${i}-bg`, px, yy, pw, r.h, C.white, {
+            cornerRadius: k.r(Math.min(r.h / 2, 60 * u)),
+          });
           const gx = (W - (ic + icGap + r.tw)) / 2;
           k.icon(`point-${i}-icon`, "sparkle", gx, yy + (r.h - ic) / 2, ic, C.accent);
-          k.text(`point-${i}`, r.p, gx + ic + icGap, yy + (r.h - r.n * r.f * 1.25) / 2 + 2 * u, r.tw, r.f, C.accent, { font: "bubble", lineHeight: 1.25 });
+          k.text(
+            `point-${i}`,
+            r.p,
+            gx + ic + icGap,
+            yy + (r.h - r.n * r.f * 1.25) / 2 + 2 * u,
+            r.tw,
+            r.f,
+            C.accent,
+            { font: "bubble", lineHeight: 1.25 },
+          );
           yy += r.h + g;
         });
       },
@@ -303,17 +419,50 @@ function compose(input: ThemeInput): ThemeOutput {
       gap,
       draw: (y) => {
         const cy = y + above;
-        k.rect("info-card", x0, cy, cw, cardH, C.white, { cornerRadius: k.r(36 * u), shadow: { color: "rgba(60,50,160,0.25)", blur: k.r(24 * u), y: k.r(8 * u) } });
-        if (name) k.text("info-name", name, x0 + padC + reserve, cy + padC + (head - padC - nh) / 2, nameW, nf, C.accent, { font: "bubble", align: "center", lineHeight: 1.2 });
+        k.rect("info-card", x0, cy, cw, cardH, C.white, {
+          cornerRadius: k.r(36 * u),
+          shadow: { color: "rgba(60,50,160,0.25)", blur: k.r(24 * u), y: k.r(8 * u) },
+        });
+        if (name)
+          k.text(
+            "info-name",
+            name,
+            x0 + padC + reserve,
+            cy + padC + (head - padC - nh) / 2,
+            nameW,
+            nf,
+            C.accent,
+            { font: "bubble", align: "center", lineHeight: 1.2 },
+          );
         let yy = cy + head;
         if (rowsM.length) {
           yy += divGap;
           k.rect("info-line", x0 + padC, yy, iw, 3 * u, C.soft, { cornerRadius: k.r(2 * u) });
           yy += 3 * u + divGap;
           rowsM.forEach((r, i) => {
-            k.rect(`info-${i}-chip`, x0 + padC, yy + (r.h - chipH) / 2, chipW, chipH, C.soft, { cornerRadius: k.r(chipH / 2) });
-            k.text(`info-${i}-label`, r.l, x0 + padC, yy + (r.h - lf * 1.2) / 2 + 2 * u, chipW, lf, C.accent, { font: "bubble", align: "center", lineHeight: 1.2 });
-            k.text(`info-${i}`, r.v, x0 + padC + vx, yy + (r.h - r.n * r.f * 1.35) / 2, vw, r.f, C.ink, { font: "suit", weight: "600", lineHeight: 1.35 });
+            k.rect(`info-${i}-chip`, x0 + padC, yy + (r.h - chipH) / 2, chipW, chipH, C.soft, {
+              cornerRadius: k.r(chipH / 2),
+            });
+            k.text(
+              `info-${i}-label`,
+              r.l,
+              x0 + padC,
+              yy + (r.h - lf * 1.2) / 2 + 2 * u,
+              chipW,
+              lf,
+              C.accent,
+              { font: "bubble", align: "center", lineHeight: 1.2 },
+            );
+            k.text(
+              `info-${i}`,
+              r.v,
+              x0 + padC + vx,
+              yy + (r.h - r.n * r.f * 1.35) / 2,
+              vw,
+              r.f,
+              C.ink,
+              { font: "suit", weight: "600", lineHeight: 1.35 },
+            );
             yy += r.h + rg;
           });
         }
@@ -330,19 +479,34 @@ function compose(input: ThemeInput): ThemeOutput {
             // 스티커에는 혜택의 핵심만 (P-006 2차: 전체를 넣어 안 읽힐 만큼 작았다)
             const t = splitLines(stickerText(benefit), nl);
             const n = t.split("\n").length;
-            return { t, n, f: Math.min(d * 0.2, k.fit(t, tw * 0.94, d * 0.2, "bubble"), (d * 0.56) / (n * 1.15)) };
+            return {
+              t,
+              n,
+              f: Math.min(d * 0.2, k.fit(t, tw * 0.94, d * 0.2, "bubble"), (d * 0.56) / (n * 1.15)),
+            };
           });
           const { t: two, n, f } = opts.reduce((a, b) => (b.f > a.f * 1.12 ? b : a));
           const th = n * f * 1.15;
           const tat = rotTopLeft(cx, ccy, tw, th, rot);
-          k.text("benefit", two, tat.x, tat.y, tw, f, C.ink, { font: "bubble", align: "center", lineHeight: 1.15, rotation: rot });
+          k.text("benefit", two, tat.x, tat.y, tw, f, C.ink, {
+            font: "bubble",
+            align: "center",
+            lineHeight: 1.15,
+            rotation: rot,
+          });
         }
       },
     };
   };
 
   /** 덩어리들을 [a, b] 칸에 맞는 가장 큰 배율로 쌓는다. 남는 자리는 사진이 먼저 먹고, 나머지는 가운데 맞춤 */
-  const fitStack = (make: (s: number) => (Block | null)[], a: number, b: number, minS: number, maxS = 1) => {
+  const fitStack = (
+    make: (s: number) => (Block | null)[],
+    a: number,
+    b: number,
+    minS: number,
+    maxS = 1,
+  ) => {
     for (let s = maxS; s >= minS - 1e-6; s -= 0.04) {
       const bs = make(s).filter((x): x is Block => Boolean(x));
       const need = bs.reduce((acc, x, i) => acc + x.h + (i ? x.gap : 0), 0);
@@ -392,7 +556,10 @@ function compose(input: ThemeInput): ThemeOutput {
   if (slide.kind === "cover") {
     pill(slide.tag?.trim() || "이것만은 꼭!");
     const minVis = H * 0.4;
-    const make = (s: number) => [titleBlock(slide.title, 132 * u, s), bodyBlock(slide.body, 42 * u, s, 26 * u * s)];
+    const make = (s: number) => [
+      titleBlock(slide.title, 132 * u, s),
+      bodyBlock(slide.body, 42 * u, s, 26 * u * s),
+    ];
     const res = fitStack(make, top, H - minVis - 40 * u, 0.5);
     const need = res?.need ?? 0;
     const gapB = 40 * u;
@@ -407,10 +574,40 @@ function compose(input: ThemeInput): ThemeOutput {
       const boxH = vis / PEEK;
       const bw = boxH * CUT;
       // 누끼 양옆 스티커
-      k.icon("sticker-heart", "heart", cx - bw / 2 - 118 * u, cutTop + vis * 0.24, 96 * u, C.pink, -12);
-      k.icon("sticker-sparkle-l", "sparkle", cx - bw / 2 - 64 * u, cutTop + vis * 0.06, 48 * u, C.white);
-      k.icon("sticker-star", "star", cx + bw / 2 + 12 * u, cutTop + vis * 0.08, 118 * u, C.star, 12);
-      k.icon("sticker-sparkle-r", "sparkle", cx + bw / 2 + 96 * u, cutTop + vis * 0.36, 56 * u, C.white);
+      k.icon(
+        "sticker-heart",
+        "heart",
+        cx - bw / 2 - 118 * u,
+        cutTop + vis * 0.24,
+        96 * u,
+        C.pink,
+        -12,
+      );
+      k.icon(
+        "sticker-sparkle-l",
+        "sparkle",
+        cx - bw / 2 - 64 * u,
+        cutTop + vis * 0.06,
+        48 * u,
+        C.white,
+      );
+      k.icon(
+        "sticker-star",
+        "star",
+        cx + bw / 2 + 12 * u,
+        cutTop + vis * 0.08,
+        118 * u,
+        C.star,
+        12,
+      );
+      k.icon(
+        "sticker-sparkle-r",
+        "sparkle",
+        cx + bw / 2 + 96 * u,
+        cutTop + vis * 0.36,
+        56 * u,
+        C.white,
+      );
       k.image("cutout", cutout, cx - bw / 2, cutTop, bw, boxH);
     } else {
       const src = photo ?? bg;
@@ -420,18 +617,37 @@ function compose(input: ThemeInput): ThemeOutput {
         const pw = Math.min(cw * 0.9, ph * 1.5);
         const px = cx - pw / 2;
         const b = 14 * u;
-        k.rect("photo-card", px, cutTop, pw, ph, C.white, { cornerRadius: k.r(40 * u), shadow: { color: "rgba(60,50,160,0.25)", blur: k.r(24 * u), y: k.r(8 * u) } });
+        k.rect("photo-card", px, cutTop, pw, ph, C.white, {
+          cornerRadius: k.r(40 * u),
+          shadow: { color: "rgba(60,50,160,0.25)", blur: k.r(24 * u), y: k.r(8 * u) },
+        });
         // 세트 사진(누끼 실패 때 원래 사진)은 "set-bg" 로 둬야 다시 그릴 때 찾는다
-        k.image(photo ? "photo" : "set-bg", src, px + b, cutTop + b, pw - b * 2, ph - b * 2, { cornerRadius: k.r(30 * u) });
+        k.image(photo ? "photo" : "set-bg", src, px + b, cutTop + b, pw - b * 2, ph - b * 2, {
+          cornerRadius: k.r(30 * u),
+        });
         k.icon("sticker-star", "star", px + pw - 84 * u, cutTop - 44 * u, 120 * u, C.star, 12);
         k.icon("sticker-heart", "heart", px - 36 * u, cutTop + ph - 90 * u, 96 * u, C.pink, -12);
       } else {
         // 사진이 없으면 큰 스티커 묶음
         const sz = Math.min(ph * 0.82, cw * 0.5);
-        k.ellipse("sticker-circle", cx - sz * 0.62, cutTop + (ph - sz * 1.24) / 2, sz * 1.24, sz * 1.24, "rgba(255,255,255,0.35)");
+        k.ellipse(
+          "sticker-circle",
+          cx - sz * 0.62,
+          cutTop + (ph - sz * 1.24) / 2,
+          sz * 1.24,
+          sz * 1.24,
+          "rgba(255,255,255,0.35)",
+        );
         k.icon("sticker-star", "star", cx - sz / 2, cutTop + (ph - sz) / 2, sz, C.star, 8);
         k.icon("sticker-heart", "heart", cx + sz * 0.34, cutTop + ph * 0.05, sz * 0.36, C.pink, 14);
-        k.icon("sticker-sparkle", "sparkle", cx - sz * 0.72, cutTop + ph * 0.62, sz * 0.26, C.white);
+        k.icon(
+          "sticker-sparkle",
+          "sparkle",
+          cx - sz * 0.72,
+          cutTop + ph * 0.62,
+          sz * 0.26,
+          C.white,
+        );
       }
     }
     footer();
@@ -441,13 +657,20 @@ function compose(input: ThemeInput): ThemeOutput {
   // ───── 마무리 ─────
   if (slide.kind === "cta") {
     pill(slide.tag?.trim() || "예약·문의");
-    flow((s) => [titleBlock(slide.title, 84 * u, s), bodyBlock(slide.body, 38 * u, s, 22 * u * s), cardBlock(s, 44 * u * s)]);
+    flow((s) => [
+      titleBlock(slide.title, 84 * u, s),
+      bodyBlock(slide.body, 38 * u, s, 22 * u * s),
+      cardBlock(s, 44 * u * s),
+    ]);
     footer();
     return { background: C.bg, layers: k.L };
   }
 
   // ───── 내용 ─────
-  pill(slide.tag?.trim() || (slide.checklist ? "체크리스트" : `꿀팁 ${ORDINALS[Math.max(0, index - 1)] ?? ""}`.trim()));
+  pill(
+    slide.tag?.trim() ||
+      (slide.checklist ? "체크리스트" : `꿀팁 ${ORDINALS[Math.max(0, index - 1)] ?? ""}`.trim()),
+  );
   flow((s) => {
     const hasBody = Boolean(slide.body.trim());
     return [
@@ -461,4 +684,9 @@ function compose(input: ThemeInput): ThemeOutput {
   return { background: C.bg, layers: k.L };
 }
 
-export const THEME: CardTheme = { id: "card_pastel", name: "파스텔 프레임", desc: "파스텔 단색에 흰 테두리 틀, 주인공 누끼가 쏙", compose };
+export const THEME: CardTheme = {
+  id: "card_pastel",
+  name: "파스텔 프레임",
+  desc: "파스텔 단색에 흰 테두리 틀, 주인공 누끼가 쏙",
+  compose,
+};

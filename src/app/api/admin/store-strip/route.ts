@@ -18,14 +18,24 @@ export async function POST(request: Request) {
     const f = form?.get("file");
     const logo = form?.get("logo");
     const store = parseStores(String(form?.get("store") ?? ""))[0];
-    if (!(f instanceof File) || !f.type.startsWith("image/") || f.size > MAX_BYTES) throw new HttpError(400, "invalid_request", "15MB 안의 시안 그림을 올려 주세요.");
+    if (!(f instanceof File) || !f.type.startsWith("image/") || f.size > MAX_BYTES)
+      throw new HttpError(400, "invalid_request", "15MB 안의 시안 그림을 올려 주세요.");
     if (!store) throw new HttpError(400, "invalid_request", "매장 이름을 적어 주세요.");
-    const logoBuf = logo instanceof File && logo.type.startsWith("image/") && logo.size <= MAX_BYTES ? Buffer.from(await logo.arrayBuffer()) : null;
+    const logoBuf =
+      logo instanceof File && logo.type.startsWith("image/") && logo.size <= MAX_BYTES
+        ? Buffer.from(await logo.arrayBuffer())
+        : null;
     const out = await pasteStore(Buffer.from(await f.arrayBuffer()), store, logoBuf).catch((e) => {
       console.warn("[store-strip] 실패", e instanceof Error ? e.message : "error");
-      throw new HttpError(400, "invalid_request", "그림을 읽지 못했어요. 다른 그림으로 올려 주세요.");
+      throw new HttpError(
+        400,
+        "invalid_request",
+        "그림을 읽지 못했어요. 다른 그림으로 올려 주세요.",
+      );
     });
-    return new Response(new Uint8Array(out), { headers: { "content-type": "image/jpeg", "cache-control": "no-store" } });
+    return new Response(new Uint8Array(out), {
+      headers: { "content-type": "image/jpeg", "cache-control": "no-store" },
+    });
   } catch (err) {
     return handleRouteError(err);
   }

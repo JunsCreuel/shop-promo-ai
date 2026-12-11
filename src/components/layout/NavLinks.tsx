@@ -41,7 +41,9 @@ export function SideNav({ items, exactHrefs = [] }: { items: NavItem[]; exactHre
                     aria-current={pathname === child.href ? "page" : undefined}
                     className={cn(
                       "block rounded-lg px-2 py-1.5 text-sm",
-                      pathname === child.href ? "font-semibold text-brand-800" : "text-muted hover:text-ink",
+                      pathname === child.href
+                        ? "font-semibold text-brand-800"
+                        : "text-muted hover:text-ink",
                     )}
                   >
                     {child.label}
@@ -63,7 +65,10 @@ export function SideNav({ items, exactHrefs = [] }: { items: NavItem[]; exactHre
 export function ScrollNav({ items, exactHrefs = [] }: { items: NavItem[]; exactHrefs?: string[] }) {
   const pathname = usePathname();
   return (
-    <nav className="-mx-4 flex gap-1.5 overflow-x-auto px-4 pb-2 md:hidden" aria-label="관리자 메뉴">
+    <nav
+      className="-mx-4 flex gap-1.5 overflow-x-auto px-4 pb-2 md:hidden"
+      aria-label="관리자 메뉴"
+    >
       {items.map((item) => {
         const active = isActive(pathname, item.href, exactHrefs.includes(item.href));
         return (
@@ -71,7 +76,12 @@ export function ScrollNav({ items, exactHrefs = [] }: { items: NavItem[]; exactH
             key={item.href}
             href={item.href}
             aria-current={active ? "page" : undefined}
-            className={cn("inline-flex h-10 shrink-0 items-center gap-1.5 rounded-full border px-3.5 text-sm whitespace-nowrap", active ? "border-brand-200 bg-brand-50 font-semibold text-brand-800" : "border-line-soft text-body")}
+            className={cn(
+              "inline-flex h-10 shrink-0 items-center gap-1.5 rounded-full border px-3.5 text-sm whitespace-nowrap",
+              active
+                ? "border-brand-200 bg-brand-50 font-semibold text-brand-800"
+                : "border-line-soft text-body",
+            )}
           >
             <Icon name={item.icon} className="h-4 w-4" />
             {item.label}
@@ -87,7 +97,10 @@ export function ScrollNav({ items, exactHrefs = [] }: { items: NavItem[]; exactH
 function Count({ n }: { n?: number }) {
   if (!n) return null;
   return (
-    <span className="ml-auto inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-brand-700 px-1.5 text-xs font-bold text-white" aria-label={`${n}건`}>
+    <span
+      className="ml-auto inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-brand-700 px-1.5 text-xs font-bold text-white"
+      aria-label={`${n}건`}
+    >
       {n > 99 ? "99+" : n}
     </span>
   );

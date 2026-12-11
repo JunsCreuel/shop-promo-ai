@@ -51,8 +51,14 @@ export const COMPANY = {
 export const BUSINESS_LINES: string[][] = COMPANY.name
   ? [
       [`상호: ${COMPANY.name}`, ...(COMPANY.ceo ? [`대표: ${COMPANY.ceo}`] : [])],
-      [...(COMPANY.regNo ? [`사업자등록번호: ${COMPANY.regNo}`] : []), ...(COMPANY.mailOrderNo ? [`통신판매업신고: ${COMPANY.mailOrderNo}`] : [])],
+      [
+        ...(COMPANY.regNo ? [`사업자등록번호: ${COMPANY.regNo}`] : []),
+        ...(COMPANY.mailOrderNo ? [`통신판매업신고: ${COMPANY.mailOrderNo}`] : []),
+      ],
       ...(COMPANY.address ? [[`주소: ${COMPANY.address}`]] : []),
-      [...(COMPANY.phone ? [`고객센터: ${COMPANY.phone}`] : []), ...(COMPANY.email ? [`이메일: ${COMPANY.email}`] : [])],
+      [
+        ...(COMPANY.phone ? [`고객센터: ${COMPANY.phone}`] : []),
+        ...(COMPANY.email ? [`이메일: ${COMPANY.email}`] : []),
+      ],
     ].filter((l) => l.length > 0)
   : [];

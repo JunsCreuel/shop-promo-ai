@@ -9,14 +9,26 @@ import { Badge } from "@/components/ui/Badge";
 import { ScrollNav, SideNav } from "./NavLinks";
 
 /** 매니저(관리자) 화면 틀 (app/(admin)/layout.tsx 가 씀) */
-export function AdminShell({ user, children, counts = {} }: { user: SessionUser; children: ReactNode; /** 메뉴 옆 숫자 (주소 → 건수) */ counts?: Record<string, number> }) {
+export function AdminShell({
+  user,
+  children,
+  counts = {},
+}: {
+  user: SessionUser;
+  children: ReactNode;
+  /** 메뉴 옆 숫자 (주소 → 건수) */ counts?: Record<string, number>;
+}) {
   const items = ADMIN_NAV.map((x) => (counts[x.href] ? { ...x, count: counts[x.href] } : x));
   return (
     <div className="min-h-screen">
       <header className="sticky top-0 z-30 border-b border-line bg-surface/95 backdrop-blur">
         <div className="mx-auto flex max-w-6xl items-center justify-between gap-3 px-4 py-3">
           <div className="flex items-center gap-3">
-            <Link href={HOME_HREF} className="font-display text-lg font-bold" aria-label="PROMO 첫 화면">
+            <Link
+              href={HOME_HREF}
+              className="font-display text-lg font-bold"
+              aria-label="PROMO 첫 화면"
+            >
               <Logo />
             </Link>
             <Link href="/admin">
@@ -24,7 +36,10 @@ export function AdminShell({ user, children, counts = {} }: { user: SessionUser;
             </Link>
           </div>
           <div className="flex items-center gap-2">
-            <Link href="/create" className="rounded-lg px-2 py-1.5 text-sm text-muted hover:bg-subtle hover:text-ink">
+            <Link
+              href="/create"
+              className="rounded-lg px-2 py-1.5 text-sm text-muted hover:bg-subtle hover:text-ink"
+            >
               홍보물 만들기
             </Link>
             <span className="hidden text-sm text-muted sm:inline">{user.name || user.email}</span>

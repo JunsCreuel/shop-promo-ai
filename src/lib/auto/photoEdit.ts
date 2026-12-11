@@ -30,7 +30,11 @@ export function studioPrompt(): string {
 class PhotoEditError extends Error {}
 
 async function toJpeg(buf: Buffer): Promise<string> {
-  const out = await sharp(buf).rotate().resize({ width: OUT_MAX, height: OUT_MAX, fit: "inside", withoutEnlargement: true }).jpeg({ quality: 90 }).toBuffer();
+  const out = await sharp(buf)
+    .rotate()
+    .resize({ width: OUT_MAX, height: OUT_MAX, fit: "inside", withoutEnlargement: true })
+    .jpeg({ quality: 90 })
+    .toBuffer();
   return `data:image/jpeg;base64,${out.toString("base64")}`;
 }
 
@@ -48,12 +52,18 @@ export async function editPhoto(tool: PhotoTool, image: string): Promise<string>
     return toJpeg(buf);
   }
   const src = Buffer.from(b64, "base64");
-  const meta = await sharp(src).metadata().catch(() => null);
+  const meta = await sharp(src)
+    .metadata()
+    .catch(() => null);
   const turned = (meta?.orientation ?? 1) >= 5;
   const width = (turned ? meta?.height : meta?.width) ?? 1024;
   const height = (turned ? meta?.width : meta?.height) ?? 1024;
-  const url0 = await falClient().storage.upload(new Blob([src], { type })).catch(() => image);
-  const res = await falClient().subscribe(FULL_MODEL, { input: enginePhotoInput(studioPrompt(), url0, width, height) });
+  const url0 = await falClient()
+    .storage.upload(new Blob([src], { type }))
+    .catch(() => image);
+  const res = await falClient().subscribe(FULL_MODEL, {
+    input: enginePhotoInput(studioPrompt(), url0, width, height),
+  });
   const url = ((res.data as { images?: { url?: string }[] }).images ?? [])[0]?.url ?? "";
   if (!/^https:\/\//.test(url)) throw new PhotoEditError("studio empty");
   const r = await fetch(url, { signal: AbortSignal.timeout(30_000) });

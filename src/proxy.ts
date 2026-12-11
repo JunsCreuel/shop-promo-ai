@@ -28,7 +28,10 @@ function requestHosts(request: NextRequest): string[] {
 function forbiddenApiResponse() {
   const message = "다른 사이트에서 보낸 요청은 받을 수 없어요.";
   // 일반 API(code)와 AI API(reason) 화면이 모두 읽을 수 있게 두 이름을 같이 넣는다
-  return NextResponse.json({ ok: false, code: "forbidden", reason: "forbidden", message, remaining: null }, { status: 403 });
+  return NextResponse.json(
+    { ok: false, code: "forbidden", reason: "forbidden", message, remaining: null },
+    { status: 403 },
+  );
 }
 
 export function proxy(request: NextRequest) {

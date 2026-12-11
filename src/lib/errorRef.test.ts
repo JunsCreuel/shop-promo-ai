@@ -18,7 +18,10 @@ describe("오류 번호", () => {
     const log = vi.spyOn(console, "error").mockImplementation(() => {});
     const note = errorNote("auth/session", "auth/insufficient-permission");
     const ref = note.match(/[A-Z0-9]{6}/)?.[0] ?? "";
-    expect(log).toHaveBeenCalledWith(expect.stringContaining(ref), expect.stringContaining("auth/insufficient-permission"));
+    expect(log).toHaveBeenCalledWith(
+      expect.stringContaining(ref),
+      expect.stringContaining("auth/insufficient-permission"),
+    );
     log.mockRestore();
   });
   it("원인이 없으면 빈 글 (번호도 안 붙임)", () => {

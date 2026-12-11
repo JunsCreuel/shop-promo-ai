@@ -5,8 +5,29 @@ import type { CardImageId, Orientation, StyleId } from "./presets";
 
 /** /api/auto/analyze 응답 (서버 lib/auto/analyze.ts 의 결과 모양) */
 export type AiResult = {
-  shop: { name: string; category: string; intro: string; phone: string; address: string; benefit: string; period: string; menus: { name: string; price: string }[] };
-  design: { purpose: Purpose; mood: Mood; tone: Tone; audience: Audience; sizes: string[]; styles: StyleId[]; industry?: string; subject: string; /** 그림에 꼭 보여야 하는 것 (영어) */ focus?: string; /** 사장님이 배너에 넣고 싶다고 한 것 (영어, 없으면 빈 글) */ feature?: string; reason: string };
+  shop: {
+    name: string;
+    category: string;
+    intro: string;
+    phone: string;
+    address: string;
+    benefit: string;
+    period: string;
+    menus: { name: string; price: string }[];
+  };
+  design: {
+    purpose: Purpose;
+    mood: Mood;
+    tone: Tone;
+    audience: Audience;
+    sizes: string[];
+    styles: StyleId[];
+    industry?: string;
+    subject: string;
+    /** 그림에 꼭 보여야 하는 것 (영어) */ focus?: string;
+    /** 사장님이 배너에 넣고 싶다고 한 것 (영어, 없으면 빈 글) */ feature?: string;
+    reason: string;
+  };
   copy: AiCopy;
   /** 시안 4장의 배치 설계도 (layoutPlan.ts normalizePlan 으로 받는다) */
   layouts?: unknown[];
@@ -25,11 +46,16 @@ export function onCredits(fn: (e: CreditEvent) => void): () => void {
   creditListeners.add(fn);
   return () => creditListeners.delete(fn);
 }
-export function reportCredits(res: Response, data: { credits?: number | null; message?: unknown } | null) {
+export function reportCredits(
+  res: Response,
+  data: { credits?: number | null; message?: unknown } | null,
+) {
   if (res.status === 402) {
-    const message = typeof data?.message === "string" && data.message.length <= 80 ? data.message : undefined;
+    const message =
+      typeof data?.message === "string" && data.message.length <= 80 ? data.message : undefined;
     creditListeners.forEach((f) => f({ out: true, message }));
-  } else if (data && "credits" in data && data.credits !== undefined) creditListeners.forEach((f) => f({ balance: data.credits ?? null }));
+  } else if (data && "credits" in data && data.credits !== undefined)
+    creditListeners.forEach((f) => f({ balance: data.credits ?? null }));
 }
 
 export type AiResponse =
@@ -39,14 +65,46 @@ export type AiResponse =
 
 /** photos = 사장님이 넣은 가게·상품 사진 (작게 줄인 data URL, 배너에 그대로 들어가니 AI 가 색감을 맞춘다) */
 /** meta = 양식에서 고른 업종·크기·알릴 것 (서버가 운영자 평가로 만든 취향 안내를 고르는 데 씀) */
-export async function callAnalyze(text: string, chosen: string, images: string[], photos: string[] = [], meta: { industry?: string; size?: string; purpose?: string; requestKey?: string; situation?: string } = {}): Promise<AiResponse> {
+export async function callAnalyze(
+  text: string,
+  chosen: string,
+  images: string[],
+  photos: string[] = [],
+  meta: {
+    industry?: string;
+    size?: string;
+    purpose?: string;
+    requestKey?: string;
+    situation?: string;
+  } = {},
+): Promise<AiResponse> {
   try {
-    const res = await fetch("/api/auto/analyze", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ text, chosen, images, photos, ...meta }) });
-    const data = (await res.json().catch(() => null)) as { ok?: boolean; result?: AiResult; source?: AiSource; message?: string; ticket?: string | null; credits?: number | null } | null;
+    const res = await fetch("/api/auto/analyze", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ text, chosen, images, photos, ...meta }),
+    });
+    const data = (await res.json().catch(() => null)) as {
+      ok?: boolean;
+      result?: AiResult;
+      source?: AiSource;
+      message?: string;
+      ticket?: string | null;
+      credits?: number | null;
+    } | null;
     reportCredits(res, data);
     if (res.status === 503) return { kind: "off" };
-    if (!res.ok || !data?.ok || !data.result) return { kind: "error", message: data?.message ?? "잠시 답하지 못했어요. 다시 시도해 주세요." };
-    return { kind: "ok", result: data.result, source: data.source ?? null, ticket: data.ticket ?? null };
+    if (!res.ok || !data?.ok || !data.result)
+      return {
+        kind: "error",
+        message: data?.message ?? "잠시 답하지 못했어요. 다시 시도해 주세요.",
+      };
+    return {
+      kind: "ok",
+      result: data.result,
+      source: data.source ?? null,
+      ticket: data.ticket ?? null,
+    };
   } catch {
     return { kind: "error", message: "인터넷 연결을 확인해 주세요." };
   }
@@ -80,7 +138,15 @@ export function sourceMessage(s: AiSource): string | null {
   return SOURCE_REASON[s.reason ?? ""] ?? "주소를 읽지 못했어요.";
 }
 
-export type ImageResponse = { kind: "ok"; image: string; cutout?: string | null; /** 시안 여러 장 (첫 장 = image) */ images?: string[] } | { kind: "off" } | { kind: "error"; message: string };
+export type ImageResponse =
+  | {
+      kind: "ok";
+      image: string;
+      cutout?: string | null;
+      /** 시안 여러 장 (첫 장 = image) */ images?: string[];
+    }
+  | { kind: "off" }
+  | { kind: "error"; message: string };
 
 /**
  * 누끼 PNG 는 크다 (내 디자인 저장 한도 8MB). 긴 변 2048px 로 줄이고 투명을 지키는 WebP 로 바꾼다
@@ -136,8 +202,15 @@ export async function photoData(src: string, max = 2048, quality = 0.9): Promise
 /** 사장님 사진에서 주인공만 오린 누끼 (트렌디 배치용, 크레딧 없음). 실패하면 null */
 export async function callCutout(dataUrl: string): Promise<string | null> {
   try {
-    const res = await fetch("/api/auto/cutout", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ image: dataUrl }) });
-    const data = (await res.json().catch(() => null)) as { ok?: boolean; cutout?: string | null } | null;
+    const res = await fetch("/api/auto/cutout", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ image: dataUrl }),
+    });
+    const data = (await res.json().catch(() => null)) as {
+      ok?: boolean;
+      cutout?: string | null;
+    } | null;
     if (!res.ok || !data?.cutout) return null;
     return await shrinkCutout(data.cutout).catch(() => data.cutout ?? null);
   } catch {
@@ -152,17 +225,61 @@ async function trimAll(first: string, all: string[] | undefined): Promise<string
 }
 
 /** 스타일 배경 그림 (서버가 fal.ai 로 만든다). count = 시안 장수 (같은 크레딧 안에서 최대 4장) */
-export async function callImage(style: StyleId | CardImageId, orientation: Orientation, subject: string, palette: string[], mood: Mood, ticket?: string | null, industry = "", cutout = true, look: PhotoLook = "auto", count = 1): Promise<ImageResponse> {
+export async function callImage(
+  style: StyleId | CardImageId,
+  orientation: Orientation,
+  subject: string,
+  palette: string[],
+  mood: Mood,
+  ticket?: string | null,
+  industry = "",
+  cutout = true,
+  look: PhotoLook = "auto",
+  count = 1,
+): Promise<ImageResponse> {
   try {
-    const safe = (v: string, n: number) => v.replace(/[^A-Za-z0-9 ,.'()-]/g, " ").replace(/\s+/g, " ").trim().slice(0, n);
+    const safe = (v: string, n: number) =>
+      v
+        .replace(/[^A-Za-z0-9 ,.'()-]/g, " ")
+        .replace(/\s+/g, " ")
+        .trim()
+        .slice(0, n);
     const clean = safe(subject, 120);
-    const res = await fetch("/api/auto/image", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ style, orientation, subject: clean, industry: safe(industry, 60), palette, mood, ticket: ticket ?? undefined, cutout, look, count }) });
-    const data = (await res.json().catch(() => null)) as { ok?: boolean; image?: string; images?: string[]; cutout?: string | null; message?: string; credits?: number | null } | null;
+    const res = await fetch("/api/auto/image", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({
+        style,
+        orientation,
+        subject: clean,
+        industry: safe(industry, 60),
+        palette,
+        mood,
+        ticket: ticket ?? undefined,
+        cutout,
+        look,
+        count,
+      }),
+    });
+    const data = (await res.json().catch(() => null)) as {
+      ok?: boolean;
+      image?: string;
+      images?: string[];
+      cutout?: string | null;
+      message?: string;
+      credits?: number | null;
+    } | null;
     reportCredits(res, data);
     if (res.status === 503) return { kind: "off" };
-    if (!res.ok || !data?.ok || !data.image) return { kind: "error", message: data?.message ?? "사진을 만들지 못했어요." };
+    if (!res.ok || !data?.ok || !data.image)
+      return { kind: "error", message: data?.message ?? "사진을 만들지 못했어요." };
     const image = await trimEdges(data.image).catch(() => data.image!);
-    return { kind: "ok", image, images: await trimAll(image, data.images), cutout: data.cutout ? await shrinkCutout(data.cutout).catch(() => data.cutout ?? null) : null };
+    return {
+      kind: "ok",
+      image,
+      images: await trimAll(image, data.images),
+      cutout: data.cutout ? await shrinkCutout(data.cutout).catch(() => data.cutout ?? null) : null,
+    };
   } catch {
     return { kind: "error", message: "인터넷 연결을 확인해 주세요." };
   }
@@ -170,13 +287,29 @@ export async function callImage(style: StyleId | CardImageId, orientation: Orien
 
 export type DesignHero = { prompt: string; aspect: string; sig: string };
 /** 설계도의 사진 프롬프트(서명 포함)로 메인 사진 만들기 */
-export async function callHero(hero: DesignHero, ticket?: string | null, look: PhotoLook = "auto", count = 1): Promise<ImageResponse> {
+export async function callHero(
+  hero: DesignHero,
+  ticket?: string | null,
+  look: PhotoLook = "auto",
+  count = 1,
+): Promise<ImageResponse> {
   try {
-    const res = await fetch("/api/auto/image", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ hero, ticket: ticket ?? undefined, look, count }) });
-    const data = (await res.json().catch(() => null)) as { ok?: boolean; image?: string; images?: string[]; message?: string; credits?: number | null } | null;
+    const res = await fetch("/api/auto/image", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ hero, ticket: ticket ?? undefined, look, count }),
+    });
+    const data = (await res.json().catch(() => null)) as {
+      ok?: boolean;
+      image?: string;
+      images?: string[];
+      message?: string;
+      credits?: number | null;
+    } | null;
     reportCredits(res, data);
     if (res.status === 503) return { kind: "off" };
-    if (!res.ok || !data?.ok || !data.image) return { kind: "error", message: data?.message ?? "사진을 만들지 못했어요." };
+    if (!res.ok || !data?.ok || !data.image)
+      return { kind: "error", message: data?.message ?? "사진을 만들지 못했어요." };
     const image = await trimEdges(data.image).catch(() => data.image!);
     return { kind: "ok", image, images: await trimAll(image, data.images) };
   } catch {
@@ -192,21 +325,36 @@ export type MarketResearch = {
   sources: { title: string; url: string }[];
   notes: string;
 };
-export type ResearchResponse = { kind: "ok"; research: MarketResearch } | { kind: "off" } | { kind: "error"; message: string };
+export type ResearchResponse =
+  { kind: "ok"; research: MarketResearch } | { kind: "off" } | { kind: "error"; message: string };
 
 /** 요청 문장에 시장 조사 부탁이 있는지 ("평균 가격", "주변 시세에 맞춰", "다른 데 참고해서" 등) */
-const RESEARCH_RE = /시장\s*조사|평균\s*(가격|단가|시세|요금)|시세|주변\s*(가격|가게|매장|샵|업체)|근처\s*(가격|가게|매장|샵)|다른\s*(데|곳|가게|샵|업체|매장|집)[^.\n]{0,15}(참고|보고|처럼|어떻게|비슷)|경쟁\s*(업체|가게|매장)/;
+const RESEARCH_RE =
+  /시장\s*조사|평균\s*(가격|단가|시세|요금)|시세|주변\s*(가격|가게|매장|샵|업체)|근처\s*(가격|가게|매장|샵)|다른\s*(데|곳|가게|샵|업체|매장|집)[^.\n]{0,15}(참고|보고|처럼|어떻게|비슷)|경쟁\s*(업체|가게|매장)/;
 export function wantsResearch(text: string): boolean {
   return RESEARCH_RE.test(text);
 }
 
-export async function callResearch(question: string, shop: { name: string; category: string; address: string }): Promise<ResearchResponse> {
+export async function callResearch(
+  question: string,
+  shop: { name: string; category: string; address: string },
+): Promise<ResearchResponse> {
   try {
-    const res = await fetch("/api/auto/research", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ question, shop }) });
-    const data = (await res.json().catch(() => null)) as { ok?: boolean; research?: MarketResearch; message?: string; credits?: number | null } | null;
+    const res = await fetch("/api/auto/research", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ question, shop }),
+    });
+    const data = (await res.json().catch(() => null)) as {
+      ok?: boolean;
+      research?: MarketResearch;
+      message?: string;
+      credits?: number | null;
+    } | null;
     reportCredits(res, data);
     if (res.status === 503) return { kind: "off" };
-    if (!res.ok || !data?.ok || !data.research) return { kind: "error", message: data?.message ?? "시장 조사를 마치지 못했어요." };
+    if (!res.ok || !data?.ok || !data.research)
+      return { kind: "error", message: data?.message ?? "시장 조사를 마치지 못했어요." };
     return { kind: "ok", research: data.research };
   } catch {
     return { kind: "error", message: "인터넷 연결을 확인해 주세요." };
@@ -216,16 +364,30 @@ export async function callResearch(question: string, shop: { name: string; categ
 const wonText = (n: number) => `${n.toLocaleString("ko-KR")}원`;
 /** AI 담당자·아트디렉터에게 함께 보낼 조사 결과 글 (짧게) */
 export function researchBlock(r: MarketResearch): string {
-  const lines = r.prices.map((p) => `- ${p.item}: 보통 ${wonText(p.typical || p.low || p.high)} (${wonText(p.low || p.typical)}~${wonText(p.high || p.typical)}, ${p.count}곳)`);
+  const lines = r.prices.map(
+    (p) =>
+      `- ${p.item}: 보통 ${wonText(p.typical || p.low || p.high)} (${wonText(p.low || p.typical)}~${wonText(p.high || p.typical)}, ${p.count}곳)`,
+  );
   const progs = r.programs.map((p) => `- ${p.name}: ${p.outline}`);
-  return `<market_research>\n${[r.summary, ...lines, ...progs].join("\n")}\n</market_research>`.slice(0, 900);
+  return `<market_research>\n${[r.summary, ...lines, ...progs].join("\n")}\n</market_research>`.slice(
+    0,
+    900,
+  );
 }
 
 /** /api/auto/cards 응답 (서버 lib/auto/cards.ts 의 결과 모양) */
 export type CardsAi = {
   /** 사진 느낌 (화면에서 고른 값, 사진 다시 만들 때도 같은 느낌) */
   look?: PhotoLook;
-  shop: { name: string; category: string; phone: string; address: string; benefit: string; period: string; menus: { name: string; price: string }[] };
+  shop: {
+    name: string;
+    category: string;
+    phone: string;
+    address: string;
+    benefit: string;
+    period: string;
+    menus: { name: string; price: string }[];
+  };
   /** 카드뉴스 용도 (tips·checklist·event·product·guide·notice·compare) */
   purpose?: string;
   /** 카드뉴스 테마 (card_note 등). 예전 세트는 trend_* */
@@ -238,36 +400,91 @@ export type CardsAi = {
   tone?: string;
   /** 표지 제목 후보 (질문형·숫자형·반전형) */
   hooks?: { type: "question" | "number" | "reversal"; title: string; body: string }[];
-  slides: { kind: "cover" | "content" | "cta"; title: string; body: string; points: string[]; tag?: string; checklist?: boolean; subject?: string }[];
+  slides: {
+    kind: "cover" | "content" | "cta";
+    title: string;
+    body: string;
+    points: string[];
+    tag?: string;
+    checklist?: boolean;
+    subject?: string;
+  }[];
   caption: string;
   hashtags: string[];
   notes: string;
 };
-export type CardsResponse = { kind: "ok"; result: CardsAi; ticket: string | null } | { kind: "off" } | { kind: "error"; message: string };
+export type CardsResponse =
+  | { kind: "ok"; result: CardsAi; ticket: string | null }
+  | { kind: "off" }
+  | { kind: "error"; message: string };
 
 /** 카드뉴스 글 한 세트 (유료 요금제 전용, 200크레딧) */
-export async function callCards(text: string, style: string, count: number, tone = "", purpose = ""): Promise<CardsResponse> {
+export async function callCards(
+  text: string,
+  style: string,
+  count: number,
+  tone = "",
+  purpose = "",
+): Promise<CardsResponse> {
   try {
-    const res = await fetch("/api/auto/cards", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ text, style, count, tone, purpose }) });
-    const data = (await res.json().catch(() => null)) as { ok?: boolean; result?: CardsAi; ticket?: string | null; message?: string; credits?: number | null } | null;
+    const res = await fetch("/api/auto/cards", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ text, style, count, tone, purpose }),
+    });
+    const data = (await res.json().catch(() => null)) as {
+      ok?: boolean;
+      result?: CardsAi;
+      ticket?: string | null;
+      message?: string;
+      credits?: number | null;
+    } | null;
     reportCredits(res, data);
     if (res.status === 503) return { kind: "off" };
-    if (!res.ok || !data?.ok || !data.result) return { kind: "error", message: data?.message ?? "카드뉴스 글을 만들지 못했어요." };
+    if (!res.ok || !data?.ok || !data.result)
+      return { kind: "error", message: data?.message ?? "카드뉴스 글을 만들지 못했어요." };
     return { kind: "ok", result: data.result, ticket: data.ticket ?? null };
   } catch {
     return { kind: "error", message: "인터넷 연결을 확인해 주세요." };
   }
 }
 
-export type SlideTextRes = { kind: "ok"; slide: { title: string; body: string; points: string[] } } | { kind: "error"; message: string };
+export type SlideTextRes =
+  | { kind: "ok"; slide: { title: string; body: string; points: string[] } }
+  | { kind: "error"; message: string };
 
 /** 카드뉴스 한 장 문구 다시 쓰기 (100크레딧) */
-export async function callRewrite(slide: CardsAi["slides"][number], mode: "shorter" | "longer" | "fun", tone: string, facts: string): Promise<SlideTextRes> {
+export async function callRewrite(
+  slide: CardsAi["slides"][number],
+  mode: "shorter" | "longer" | "fun",
+  tone: string,
+  facts: string,
+): Promise<SlideTextRes> {
   try {
-    const res = await fetch("/api/auto/cards/rewrite", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ slide: { kind: slide.kind, title: slide.title.slice(0, 40), body: slide.body.slice(0, 160), points: slide.points.slice(0, 6) }, mode, tone, facts: facts.slice(0, 600) }) });
-    const data = (await res.json().catch(() => null)) as { ok?: boolean; slide?: { title: string; body: string; points: string[] }; message?: string; credits?: number | null } | null;
+    const res = await fetch("/api/auto/cards/rewrite", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({
+        slide: {
+          kind: slide.kind,
+          title: slide.title.slice(0, 40),
+          body: slide.body.slice(0, 160),
+          points: slide.points.slice(0, 6),
+        },
+        mode,
+        tone,
+        facts: facts.slice(0, 600),
+      }),
+    });
+    const data = (await res.json().catch(() => null)) as {
+      ok?: boolean;
+      slide?: { title: string; body: string; points: string[] };
+      message?: string;
+      credits?: number | null;
+    } | null;
     reportCredits(res, data);
-    if (!res.ok || !data?.ok || !data.slide) return { kind: "error", message: data?.message ?? "문구를 다시 쓰지 못했어요." };
+    if (!res.ok || !data?.ok || !data.slide)
+      return { kind: "error", message: data?.message ?? "문구를 다시 쓰지 못했어요." };
     return { kind: "ok", slide: data.slide };
   } catch {
     return { kind: "error", message: "인터넷 연결을 확인해 주세요." };
@@ -275,12 +492,36 @@ export async function callRewrite(slide: CardsAi["slides"][number], mode: "short
 }
 
 /** 사진으로 입력 양식 채우기 (크레딧 없음). 실패하면 message */
-export type FillResult = { name: string; industry: string; content: string; menus: { name: string; price: string }[]; benefit: string; period: string; phone: string; address: string };
-export async function callFill(text: string, images: string[]): Promise<{ kind: "ok"; result: FillResult } | { kind: "error"; message: string }> {
+export type FillResult = {
+  name: string;
+  industry: string;
+  content: string;
+  menus: { name: string; price: string }[];
+  benefit: string;
+  period: string;
+  phone: string;
+  address: string;
+};
+export async function callFill(
+  text: string,
+  images: string[],
+): Promise<{ kind: "ok"; result: FillResult } | { kind: "error"; message: string }> {
   try {
-    const res = await fetch("/api/auto/fill", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ text: text.slice(0, 1600), images: images.slice(0, 4) }) });
-    const data = (await res.json().catch(() => null)) as { ok?: boolean; result?: FillResult; message?: string } | null;
-    if (!res.ok || !data?.ok || !data.result) return { kind: "error", message: data?.message ?? "사진을 읽지 못했어요. 다시 시도해 주세요." };
+    const res = await fetch("/api/auto/fill", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ text: text.slice(0, 1600), images: images.slice(0, 4) }),
+    });
+    const data = (await res.json().catch(() => null)) as {
+      ok?: boolean;
+      result?: FillResult;
+      message?: string;
+    } | null;
+    if (!res.ok || !data?.ok || !data.result)
+      return {
+        kind: "error",
+        message: data?.message ?? "사진을 읽지 못했어요. 다시 시도해 주세요.",
+      };
     return { kind: "ok", result: data.result };
   } catch {
     return { kind: "error", message: "연결이 끊겼습니다. 다시 시도해주세요 다시 시도해 주세요." };
@@ -289,12 +530,31 @@ export async function callFill(text: string, images: string[]): Promise<{ kind: 
 
 /** 사진 편집기 (2026-11-20 P-030): 사진 한 장 + 도구 → 바꾼 사진 data URL. 크레딧 알림은 reportCredits 로 */
 export type PhotoToolId = "cut" | "sharp" | "studio";
-export async function callPhoto(dataUrl: string, tool: PhotoToolId): Promise<{ ok: true; image: string } | { ok: false; message: string }> {
+export async function callPhoto(
+  dataUrl: string,
+  tool: PhotoToolId,
+): Promise<{ ok: true; image: string } | { ok: false; message: string }> {
   try {
-    const res = await fetch("/api/auto/photo", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ image: dataUrl, tool }) });
-    const data = (await res.json().catch(() => null)) as { ok?: boolean; image?: string; credits?: number | null; message?: string } | null;
+    const res = await fetch("/api/auto/photo", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ image: dataUrl, tool }),
+    });
+    const data = (await res.json().catch(() => null)) as {
+      ok?: boolean;
+      image?: string;
+      credits?: number | null;
+      message?: string;
+    } | null;
     reportCredits(res, data);
-    if (!res.ok || !data?.image) return { ok: false, message: typeof data?.message === "string" ? data.message.slice(0, 120) : "사진을 바꾸지 못했어요." };
+    if (!res.ok || !data?.image)
+      return {
+        ok: false,
+        message:
+          typeof data?.message === "string"
+            ? data.message.slice(0, 120)
+            : "사진을 바꾸지 못했어요.",
+      };
     return { ok: true, image: data.image };
   } catch {
     return { ok: false, message: "연결이 끊겼습니다. 다시 시도해주세요 다시 시도해 주세요." };

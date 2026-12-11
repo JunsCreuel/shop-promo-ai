@@ -81,7 +81,14 @@ function imageLayer(src: string, aspect: DraftAspect): Layer {
  * 큰 제목 → 고른 상황 → "새 홍보물" 순서, 뒤에 가게 이름. 크기·날짜는 목록 줄에 따로 나온다.
  */
 export function fullTitle(job: Pick<FullJob, "draft" | "situation" | "shopName">): string {
-  const what = job.draft.headline.split("\n").map((l) => l.trim()).filter(Boolean).join(" ") || situationById(job.situation)?.label || "새 홍보물";
+  const what =
+    job.draft.headline
+      .split("\n")
+      .map((l) => l.trim())
+      .filter(Boolean)
+      .join(" ") ||
+    situationById(job.situation)?.label ||
+    "새 홍보물";
   return `${what} · ${job.shopName || "우리 가게"}`.slice(0, 60);
 }
 
@@ -92,24 +99,86 @@ const LOGO_ID = /^logo-\d$/;
 export function savedLogos(pages: { layers: unknown[] }[], id: string): string[] {
   return pages
     .flatMap((p) => p.layers as { id?: unknown; src?: unknown }[])
-    .filter((l) => typeof l.id === "string" && LOGO_ID.test(l.id) && typeof l.src === "string" && l.src.startsWith(`/api/designs/${id}/asset/`))
+    .filter(
+      (l) =>
+        typeof l.id === "string" &&
+        LOGO_ID.test(l.id) &&
+        typeof l.src === "string" &&
+        l.src.startsWith(`/api/designs/${id}/asset/`),
+    )
     .map((l) => l.src as string)
     .slice(0, 4);
 }
 
-export function fullDesignPayload(job: FullJob, images: (string | null)[], thumb?: string): SavePayload {
-  const pages = images.map((src) => ({ background: "#ffffff", layers: src ? [imageLayer(src, job.aspect)] : [] }));
+export function fullDesignPayload(
+  job: FullJob,
+  images: (string | null)[],
+  thumb?: string,
+): SavePayload {
+  const pages = images.map((src) => ({
+    background: "#ffffff",
+    layers: src ? [imageLayer(src, job.aspect)] : [],
+  }));
   // 아래 로고 줄: 그림이 있는 첫 칸의 그림 층 뒤에 (다시 열 때 savedLogos 로 되살림)
   const host = pages.findIndex((p) => p.layers.length > 0);
-  if (host >= 0) pages[host].layers.push(...(job.logos ?? []).slice(0, 4).map((src, k) => ({ id: `logo-${k}`, kind: "image", src, x: 0, y: 0, width: 1, height: 1 }) as Layer));
-  const meta: FullMeta = { v: 1, looks: job.looks, aspect: job.aspect, draft: job.draft, industry: job.industry, industryEn: job.industryEn, subject: job.subject, bigWord: job.bigWord, watermark: job.watermark, shopName: job.shopName, ...(job.focus ? { focus: job.focus } : {}), ...(job.wish ? { wish: job.wish } : {}), ...(job.items?.length ? { items: job.items } : {}), ...(job.contact && (job.contact.phone || job.contact.address) ? { contact: job.contact } : {}), ...(job.edits?.some(Boolean) ? { edits: job.edits.map((e) => e ?? null) } : {}), ...(job.edited?.some(Boolean) ? { edited: job.edited.map((e) => e ?? null) } : {}), ...(job.drawn?.some(Boolean) ? { drawn: job.drawn.map((t) => t ?? null) } : {}), ...(job.prev?.some(Boolean) ? { prev: job.prev.map((p) => p ?? null) } : {}), ...(job.sizes?.some((x) => x && Object.keys(x).length) ? { sizes: job.sizes.map((x) => x ?? null) } : {}), ...(job.merged?.some(Boolean) ? { merged: job.merged.map((x) => x ?? null) } : {}), ...(job.shown !== undefined && job.shown < job.looks.length ? { shown: job.shown } : {}), ...(job.ticket && job.ticketUntil ? { ticket: job.ticket, ticketUntil: job.ticketUntil } : {}), ...(job.place ? { place: job.place } : {}), ...(job.situation ? { situation: job.situation } : {}) };
-  return { title: fullTitle(job), sizeId: job.sizeId, style: "", mode: FULL_MODE, background: "#ffffff", layers: pages[0]?.layers ?? [], pages, meta: { full: meta }, ...(thumb ? { thumb } : {}) };
+  if (host >= 0)
+    pages[host].layers.push(
+      ...(job.logos ?? [])
+        .slice(0, 4)
+        .map(
+          (src, k) =>
+            ({ id: `logo-${k}`, kind: "image", src, x: 0, y: 0, width: 1, height: 1 }) as Layer,
+        ),
+    );
+  const meta: FullMeta = {
+    v: 1,
+    looks: job.looks,
+    aspect: job.aspect,
+    draft: job.draft,
+    industry: job.industry,
+    industryEn: job.industryEn,
+    subject: job.subject,
+    bigWord: job.bigWord,
+    watermark: job.watermark,
+    shopName: job.shopName,
+    ...(job.focus ? { focus: job.focus } : {}),
+    ...(job.wish ? { wish: job.wish } : {}),
+    ...(job.items?.length ? { items: job.items } : {}),
+    ...(job.contact && (job.contact.phone || job.contact.address) ? { contact: job.contact } : {}),
+    ...(job.edits?.some(Boolean) ? { edits: job.edits.map((e) => e ?? null) } : {}),
+    ...(job.edited?.some(Boolean) ? { edited: job.edited.map((e) => e ?? null) } : {}),
+    ...(job.drawn?.some(Boolean) ? { drawn: job.drawn.map((t) => t ?? null) } : {}),
+    ...(job.prev?.some(Boolean) ? { prev: job.prev.map((p) => p ?? null) } : {}),
+    ...(job.sizes?.some((x) => x && Object.keys(x).length)
+      ? { sizes: job.sizes.map((x) => x ?? null) }
+      : {}),
+    ...(job.merged?.some(Boolean) ? { merged: job.merged.map((x) => x ?? null) } : {}),
+    ...(job.shown !== undefined && job.shown < job.looks.length ? { shown: job.shown } : {}),
+    ...(job.ticket && job.ticketUntil ? { ticket: job.ticket, ticketUntil: job.ticketUntil } : {}),
+    ...(job.place ? { place: job.place } : {}),
+    ...(job.situation ? { situation: job.situation } : {}),
+  };
+  return {
+    title: fullTitle(job),
+    sizeId: job.sizeId,
+    style: "",
+    mode: FULL_MODE,
+    background: "#ffffff",
+    layers: pages[0]?.layers ?? [],
+    pages,
+    meta: { full: meta },
+    ...(thumb ? { thumb } : {}),
+  };
 }
 
 /** 내 디자인에서 다시 열 때: 저장된 그림과 다시 그리기용 정보 (새 홍보물이 아니면 null) */
-export function fullJobFromDesign(d: SavedDesign, now = Date.now()): { job: Omit<FullJob, "id">; saved: (string | null)[] } | null {
+export function fullJobFromDesign(
+  d: SavedDesign,
+  now = Date.now(),
+): { job: Omit<FullJob, "id">; saved: (string | null)[] } | null {
   const m = (d.meta as { full?: Partial<FullMeta> } | null | undefined)?.full;
-  if (d.mode !== FULL_MODE || !m || !m.draft || !m.aspect || !(m.aspect in DRAFT_SIZES)) return null;
+  if (d.mode !== FULL_MODE || !m || !m.draft || !m.aspect || !(m.aspect in DRAFT_SIZES))
+    return null;
   const looks = (m.looks ?? []).filter(isCustomerLook);
   const sit = situationById(m.situation);
   const pages = d.pages?.length ? d.pages : [{ background: d.background, layers: d.layers }];
@@ -118,8 +187,20 @@ export function fullJobFromDesign(d: SavedDesign, now = Date.now()): { job: Omit
     return typeof l?.src === "string" ? l.src : null;
   });
   // 쿠폰은 기한 안일 때만 되살린다 (지난 쿠폰으로 보내면 서버가 크레딧을 받으므로 화면도 크레딧으로 보여 줌)
-  const ticket = typeof m.ticket === "string" && TICKET_RE.test(m.ticket) && typeof m.ticketUntil === "number" && m.ticketUntil > now ? m.ticket : null;
-  const shown = typeof m.shown === "number" && Number.isInteger(m.shown) && m.shown >= 1 && m.shown < saved.length ? m.shown : undefined;
+  const ticket =
+    typeof m.ticket === "string" &&
+    TICKET_RE.test(m.ticket) &&
+    typeof m.ticketUntil === "number" &&
+    m.ticketUntil > now
+      ? m.ticket
+      : null;
+  const shown =
+    typeof m.shown === "number" &&
+    Number.isInteger(m.shown) &&
+    m.shown >= 1 &&
+    m.shown < saved.length
+      ? m.shown
+      : undefined;
   return {
     job: {
       ticket,
@@ -132,7 +213,9 @@ export function fullJobFromDesign(d: SavedDesign, now = Date.now()): { job: Omit
       ...(typeof m.place === "string" && webPlaceById(m.place) ? { place: m.place } : {}),
       // 홍보 종류도 되살린다 (다시 저장할 때 사라지지 않게). 사람 소개는 사진을 저장하지 않아 빼 둔다 — 넣으면 서버가 사진이 없다고 수정을 거절함
       ...(sit && !sit.photoRequired ? { situation: sit.id } : {}),
-      looks: looks.length ? looks : ["studio", "free", "now", "real"].slice(0, saved.length) as CustomerLook[],
+      looks: looks.length
+        ? looks
+        : (["studio", "free", "now", "real"].slice(0, saved.length) as CustomerLook[]),
       industry: m.industry ?? "",
       industryEn: m.industryEn ?? "",
       subject: m.subject ?? "",
@@ -144,20 +227,82 @@ export function fullJobFromDesign(d: SavedDesign, now = Date.now()): { job: Omit
       watermark: Boolean(m.watermark),
       shopName: m.shopName ?? "",
       // 메뉴 이름·가격 글만 (다시 열었을 때 다른 디자인 받기용)
-      items: Array.isArray(m.items) ? m.items.filter((it) => typeof it?.name === "string" && typeof it?.price === "string").slice(0, 6).map((it) => ({ name: it.name.slice(0, 24), price: it.price.slice(0, 14) })) : [],
-      contact: m.contact && typeof m.contact === "object" ? { phone: String(m.contact.phone ?? "").slice(0, 40), address: String(m.contact.address ?? "").slice(0, 40) } : null,
+      items: Array.isArray(m.items)
+        ? m.items
+            .filter((it) => typeof it?.name === "string" && typeof it?.price === "string")
+            .slice(0, 6)
+            .map((it) => ({ name: it.name.slice(0, 24), price: it.price.slice(0, 14) }))
+        : [],
+      contact:
+        m.contact && typeof m.contact === "object"
+          ? {
+              phone: String(m.contact.phone ?? "").slice(0, 40),
+              address: String(m.contact.address ?? "").slice(0, 40),
+            }
+          : null,
       designId: d.id,
       hqFreeLeft: d.hqFreeLeft,
-      edits: Array.isArray(m.edits) ? m.edits.map((e) => (typeof e === "string" && /^[A-Za-z0-9_-]{6,40}$/.test(e) ? e : null)) : [],
+      edits: Array.isArray(m.edits)
+        ? m.edits.map((e) => (typeof e === "string" && /^[A-Za-z0-9_-]{6,40}$/.test(e) ? e : null))
+        : [],
       // 고친 모습은 이 디자인 저장소 주소만 (남의 주소를 끼워 넣지 못하게)
-      edited: Array.isArray(m.edited) ? m.edited.map((e) => (typeof e === "string" && e.startsWith(`/api/designs/${d.id}/asset/`) ? e : null)) : [],
+      edited: Array.isArray(m.edited)
+        ? m.edited.map((e) =>
+            typeof e === "string" && e.startsWith(`/api/designs/${d.id}/asset/`) ? e : null,
+          )
+        : [],
       // 다른 크기: 이 디자인 저장소 주소 · 아는 비율만
-      sizes: Array.isArray(m.sizes) ? m.sizes.map((x) => (x && typeof x === "object" ? Object.fromEntries(Object.entries(x as Record<string, unknown>).filter(([a, u]) => /^\d{1,2}:\d{1,2}$/.test(a) && typeof u === "string" && u.startsWith(`/api/designs/${d.id}/asset/`)) as [string, string][]) : null)) : [],
+      sizes: Array.isArray(m.sizes)
+        ? m.sizes.map((x) =>
+            x && typeof x === "object"
+              ? Object.fromEntries(
+                  Object.entries(x as Record<string, unknown>).filter(
+                    ([a, u]) =>
+                      /^\d{1,2}:\d{1,2}$/.test(a) &&
+                      typeof u === "string" &&
+                      u.startsWith(`/api/designs/${d.id}/asset/`),
+                  ) as [string, string][],
+                )
+              : null,
+          )
+        : [],
       // 합친 칸: 이 디자인 안의 서로 다른 두 칸만
-      merged: Array.isArray(m.merged) ? m.merged.map((x) => (x && typeof x === "object" && Number.isInteger(x.bg) && Number.isInteger(x.text) && x.bg !== x.text && [x.bg, x.text].every((n) => n >= 0 && n < saved.length) ? { bg: x.bg, text: x.text } : null)) : [],
+      merged: Array.isArray(m.merged)
+        ? m.merged.map((x) =>
+            x &&
+            typeof x === "object" &&
+            Number.isInteger(x.bg) &&
+            Number.isInteger(x.text) &&
+            x.bg !== x.text &&
+            [x.bg, x.text].every((n) => n >= 0 && n < saved.length)
+              ? { bg: x.bg, text: x.text }
+              : null,
+          )
+        : [],
       // 이전 그림: 이 디자인 저장소 주소만
-      prev: Array.isArray(m.prev) ? m.prev.map((p) => (p && typeof p === "object" && typeof p.image === "string" && p.image.startsWith(`/api/designs/${d.id}/asset/`) ? { image: p.image, drawn: Array.isArray(p.drawn) && p.drawn.every((x) => typeof x === "string") ? p.drawn.slice(0, 18).map((x) => x.slice(0, 40)) : null } : null)) : [],
-      drawn: Array.isArray(m.drawn) ? m.drawn.map((t) => (Array.isArray(t) && t.length && t.every((x) => typeof x === "string") ? (t as string[]).slice(0, 18).map((x) => x.slice(0, 40)) : null)) : [],
+      prev: Array.isArray(m.prev)
+        ? m.prev.map((p) =>
+            p &&
+            typeof p === "object" &&
+            typeof p.image === "string" &&
+            p.image.startsWith(`/api/designs/${d.id}/asset/`)
+              ? {
+                  image: p.image,
+                  drawn:
+                    Array.isArray(p.drawn) && p.drawn.every((x) => typeof x === "string")
+                      ? p.drawn.slice(0, 18).map((x) => x.slice(0, 40))
+                      : null,
+                }
+              : null,
+          )
+        : [],
+      drawn: Array.isArray(m.drawn)
+        ? m.drawn.map((t) =>
+            Array.isArray(t) && t.length && t.every((x) => typeof x === "string")
+              ? (t as string[]).slice(0, 18).map((x) => x.slice(0, 40))
+              : null,
+          )
+        : [],
     },
     saved,
   };

@@ -21,14 +21,26 @@ export default async function CardsPage({ searchParams }: PageProps<"/create/car
   const user = await getSessionUser();
   const admin = user?.role === "manager";
   const credits = user ? await getCreditStatus(user).catch(() => null) : null;
-  const saved = user && typeof d === "string" ? await getDesign(user, d.slice(0, 40)).catch(() => null) : null;
+  const saved =
+    user && typeof d === "string" ? await getDesign(user, d.slice(0, 40)).catch(() => null) : null;
   const opened = openedOf<CardsMade>(saved);
   return (
     <StudioShell admin={admin} owner={user?.uid}>
       {(opened || !saved) && (CARDS_OPEN || admin) ? (
-        <CardStudio key={opened?.id} owner={user?.uid ?? ""} opened={opened} canDraw={admin} initialTopic={typeof q === "string" ? q.slice(0, 300) : ""} />
+        <CardStudio
+          key={opened?.id}
+          owner={user?.uid ?? ""}
+          opened={opened}
+          canDraw={admin}
+          initialTopic={typeof q === "string" ? q.slice(0, 300) : ""}
+        />
       ) : (
-        <CardNewsLoader initialCredits={credits} initialDesignId={typeof d === "string" ? d.slice(0, 40) : null} initialText={typeof q === "string" ? q.slice(0, 1600) : ""} autoGo={go === "1"} />
+        <CardNewsLoader
+          initialCredits={credits}
+          initialDesignId={typeof d === "string" ? d.slice(0, 40) : null}
+          initialText={typeof q === "string" ? q.slice(0, 1600) : ""}
+          autoGo={go === "1"}
+        />
       )}
     </StudioShell>
   );

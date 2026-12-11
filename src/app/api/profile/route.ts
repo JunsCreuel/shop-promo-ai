@@ -21,7 +21,11 @@ export async function POST(request: Request) {
   try {
     const user = await requireApiUser();
     const body = await readJson(request, bodySchema);
-    const p = { name: cleanSingleLine(body.name), phone: cleanSingleLine(body.phone), address: cleanSingleLine(body.address) };
+    const p = {
+      name: cleanSingleLine(body.name),
+      phone: cleanSingleLine(body.phone),
+      address: cleanSingleLine(body.address),
+    };
     await (body.merge ? mergeProfile(user.uid, p) : saveProfile(user.uid, p));
     return NextResponse.json({ ok: true });
   } catch (err) {

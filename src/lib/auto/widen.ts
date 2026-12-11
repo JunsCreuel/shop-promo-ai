@@ -17,7 +17,8 @@ function edgeBand(data: Buffer, W: number, H: number, side: "l" | "r" | "t" | "b
   const horiz = side === "l" || side === "r";
   const len = horiz ? W : H;
   const cross = horiz ? H : W;
-  const pos = (d: number, c: number): [number, number] => (side === "l" ? [d, c] : side === "r" ? [W - 1 - d, c] : side === "t" ? [c, d] : [c, H - 1 - d]);
+  const pos = (d: number, c: number): [number, number] =>
+    side === "l" ? [d, c] : side === "r" ? [W - 1 - d, c] : side === "t" ? [c, d] : [c, H - 1 - d];
   const at = (d: number, c: number) => {
     const [x, y] = pos(d, c);
     const i = (y * W + x) * 3;
@@ -66,7 +67,10 @@ function edgeColors(data: Buffer, W: number, H: number, side: "l" | "r" | "t" | 
 export async function widen(buf: Buffer, target: WidenTarget): Promise<Buffer> {
   const ratio = "ratio" in target ? target.ratio : target.width / target.height;
   const full = await sharp(buf).removeAlpha().raw().toBuffer({ resolveWithObject: true });
-  const size = "ratio" in target ? { width: 2048, height: 2048, fit: "inside" as const, withoutEnlargement: true } : { width: target.width, height: target.height, fit: "fill" as const };
+  const size =
+    "ratio" in target
+      ? { width: 2048, height: 2048, fit: "inside" as const, withoutEnlargement: true }
+      : { width: target.width, height: target.height, fit: "fill" as const };
   // 비율 차이가 5% 아래면 덧칠하지 않고 가운데를 잘라 맞춘다 (배달앱 1280×560 ≈ 21:9 — 아래로 잘린 음식 사진이 가장자리에서 번지지 않게)
   const cur = full.info.width / full.info.height;
   if (Math.abs(ratio / cur - 1) < 0.05) {
@@ -74,7 +78,12 @@ export async function widen(buf: Buffer, target: WidenTarget): Promise<Buffer> {
     const h = ratio > cur ? Math.round(full.info.width / ratio) : full.info.height;
     return sharp(buf)
       .removeAlpha()
-      .extract({ left: Math.floor((full.info.width - w) / 2), top: Math.floor((full.info.height - h) / 2), width: w, height: h })
+      .extract({
+        left: Math.floor((full.info.width - w) / 2),
+        top: Math.floor((full.info.height - h) / 2),
+        width: w,
+        height: h,
+      })
       .resize(size)
       .jpeg({ quality: 88 })
       .toBuffer();
@@ -83,8 +92,14 @@ export async function widen(buf: Buffer, target: WidenTarget): Promise<Buffer> {
   // 늘릴 쪽 가장자리 띠는 잘라 내고 안쪽 바탕색으로 잇는다
   const a = edgeBand(full.data, full.info.width, full.info.height, horiz ? "l" : "t");
   const b = edgeBand(full.data, full.info.width, full.info.height, horiz ? "r" : "b");
-  const cut = horiz ? { left: a, top: 0, width: full.info.width - a - b, height: full.info.height } : { left: 0, top: a, width: full.info.width, height: full.info.height - a - b };
-  const { data, info } = await sharp(buf).removeAlpha().extract(cut).raw().toBuffer({ resolveWithObject: true });
+  const cut = horiz
+    ? { left: a, top: 0, width: full.info.width - a - b, height: full.info.height }
+    : { left: 0, top: a, width: full.info.width, height: full.info.height - a - b };
+  const { data, info } = await sharp(buf)
+    .removeAlpha()
+    .extract(cut)
+    .raw()
+    .toBuffer({ resolveWithObject: true });
   const W = info.width;
   const H = info.height;
   // 이어 칠할 길이 · 이음매 섞기: 5% 넘게 늘릴 때만 원래 그림 가장자리 4% 를 이어 칠한 색으로 부드럽게 섞는다 (안쪽 그러데이션과 만나는 경계 숨기기)
@@ -113,9 +128,13 @@ export async function widen(buf: Buffer, target: WidenTarget): Promise<Buffer> {
       const d2 = span - 1 - along;
       const t = feather ? Math.max(0, 1 - Math.min(d1, d2) / feather) : 0;
       const col = d1 <= d2 ? c1 : c2;
-      for (let c = 0; c < 3; c++) out[o + c] = Math.round(data[i + c] * (1 - t) + col[k * 3 + c] * t);
+      for (let c = 0; c < 3; c++)
+        out[o + c] = Math.round(data[i + c] * (1 - t) + col[k * 3 + c] * t);
     }
-  return sharp(out, { raw: { width: W2, height: H2, channels: 3 } }).resize(size).jpeg({ quality: 88 }).toBuffer();
+  return sharp(out, { raw: { width: W2, height: H2, channels: 3 } })
+    .resize(size)
+    .jpeg({ quality: 88 })
+    .toBuffer();
 }
 
 /** data URL 그림을 늘려 data URL(jpeg)로 */

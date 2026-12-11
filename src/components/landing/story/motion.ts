@@ -12,7 +12,11 @@ export const clamp = (v: number, lo = 0, hi = 1) => Math.min(hi, Math.max(lo, v)
 export const easeInOut = (k: number) => (k < 0.5 ? 4 * k * k * k : 1 - Math.pow(-2 * k + 2, 3) / 2);
 
 function query(q: string): boolean {
-  return typeof window !== "undefined" && typeof window.matchMedia === "function" && window.matchMedia(q).matches;
+  return (
+    typeof window !== "undefined" &&
+    typeof window.matchMedia === "function" &&
+    window.matchMedia(q).matches
+  );
 }
 
 /** 화면 조건(미디어 쿼리)을 따라간다. 서버·첫 그림(하이드레이션)에서는 false */
@@ -34,7 +38,12 @@ export const useReducedMotion = () => useMediaQuery("(prefers-reduced-motion: re
 
 const noop = () => () => {};
 /** 브라우저에서 열린 뒤인지 (서버·첫 그림에서는 false → 움직임 없는 마지막 장면을 그린다) */
-export const useMounted = () => useSyncExternalStore(noop, () => true, () => false);
+export const useMounted = () =>
+  useSyncExternalStore(
+    noop,
+    () => true,
+    () => false,
+  );
 
 /** 마우스처럼 올려 놓을 수 있는 기기인지 (휴대폰 터치에서는 기울이기를 끈다) */
 export const canHover = () => query("(hover: hover) and (pointer: fine)");
@@ -51,4 +60,3 @@ export function useInView(ref: RefObject<Element | null>, rootMargin = "0px"): b
   }, [ref, rootMargin]);
   return inView;
 }
-

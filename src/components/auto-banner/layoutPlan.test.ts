@@ -9,7 +9,11 @@ describe("설계도의 3D 연출", () => {
   it("목록에 있는 값은 그대로, 없는 값(지어낸 소품 이름 등)은 버린다", () => {
     const ok = normalizePlan({ hero: "cup", compose: "float" }, STYLES, STYLES)!;
     expect([ok.hero, ok.compose]).toEqual(["cup", "float"]);
-    const bad = normalizePlan({ hero: "/assets/3d/coffee.glb", compose: "diagonal" }, STYLES, STYLES)!;
+    const bad = normalizePlan(
+      { hero: "/assets/3d/coffee.glb", compose: "diagonal" },
+      STYLES,
+      STYLES,
+    )!;
     expect([bad.hero, bad.compose]).toEqual([undefined, undefined]);
   });
 

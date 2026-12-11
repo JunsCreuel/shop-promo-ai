@@ -1,5 +1,15 @@
 import { describe, expect, it } from "vitest";
-import { TRIAL_PER_DAY, TRIAL_PER_IP_PER_DAY, decideTrial, emptyGate, ipKey, outOfCreditsMessage, summarizeGate, trialStateOf, type GateState } from "./trialGate";
+import {
+  TRIAL_PER_DAY,
+  TRIAL_PER_IP_PER_DAY,
+  decideTrial,
+  emptyGate,
+  ipKey,
+  outOfCreditsMessage,
+  summarizeGate,
+  trialStateOf,
+  type GateState,
+} from "./trialGate";
 
 /**
  * 무료 체험 반복 막기 (2026-11-19 보안 점검, 사용자 선택 ①+②):
@@ -65,7 +75,14 @@ describe("무료 체험 문", () => {
     for (let i = 0; i < 5; i++) s = run(s, "1.2.3.4").next;
     for (let i = 0; i < 2; i++) s = run(s, "5.6.7.8").next;
     s = run(s, "9.9.9.9").next;
-    expect(summarizeGate(s)).toEqual({ granted: 6, deniedIp: 2, deniedDaily: 0, signups: 8, multiIps: 2, maxPerIp: 5 });
+    expect(summarizeGate(s)).toEqual({
+      granted: 6,
+      deniedIp: 2,
+      deniedDaily: 0,
+      signups: 8,
+      multiIps: 2,
+      maxPerIp: 5,
+    });
   });
 
   it("크레딧이 모자랄 때 문구: 체험을 기다리는 계정이면 마감, 아니면 그대로", () => {

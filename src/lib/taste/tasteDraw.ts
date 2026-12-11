@@ -31,4 +31,9 @@ export function tasteLine(picks: readonly TasteId[]): string {
 }
 
 /** 사진 먼저 (글자 없는 음식 사진)의 배경 밝기 */
-export const tasteGround = (picks: readonly TasteId[]): "light" | "dark" | null => (picks.includes("bg-light") || picks.includes("like-white") ? "light" : picks.includes("bg-dark") || picks.includes("like-black") ? "dark" : null);
+export const tasteGround = (picks: readonly TasteId[]): "light" | "dark" | null =>
+  picks.includes("bg-light") || picks.includes("like-white")
+    ? "light"
+    : picks.includes("bg-dark") || picks.includes("like-black")
+      ? "dark"
+      : null;

@@ -16,7 +16,15 @@ export default async function BriefsPage() {
   return (
     <div className="space-y-6">
       <PageHeader title="제작 요청" />
-      {!rows ? <p className="text-sm text-danger">목록을 불러오지 못했어요.</p> : <BriefDesk rows={rows} staff={parseManagerEmails(getManagerEmailsRaw())} me={me.email.toLowerCase()} />}
+      {!rows ? (
+        <p className="text-sm text-danger">목록을 불러오지 못했어요.</p>
+      ) : (
+        <BriefDesk
+          rows={rows}
+          staff={parseManagerEmails(getManagerEmailsRaw())}
+          me={me.email.toLowerCase()}
+        />
+      )}
     </div>
   );
 }

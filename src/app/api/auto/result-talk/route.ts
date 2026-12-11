@@ -29,10 +29,19 @@ const bodySchema = z.object({
   look: z.string().max(30).default(""),
   aspect: z.string().max(12).default(""),
   /** 다시 그릴 수 있는 다른 크기 (화면이 정함, 웹배너 올릴 곳 크기면 비움) */
-  sizes: z.array(z.object({ id: z.string().regex(/^\d{1,2}:\d{1,2}$/), name: z.string().max(30) })).max(6).default([]),
-  talk: z.array(z.object({ who: z.enum(["owner", "promo"]), text: z.string().max(UNDERSTAND_MAX) })).max(TALK_KEEP).optional(),
+  sizes: z
+    .array(z.object({ id: z.string().regex(/^\d{1,2}:\d{1,2}$/), name: z.string().max(30) }))
+    .max(6)
+    .default([]),
+  talk: z
+    .array(z.object({ who: z.enum(["owner", "promo"]), text: z.string().max(UNDERSTAND_MAX) }))
+    .max(TALK_KEEP)
+    .optional(),
   /** 고른 시안 (저장된 그림을 서버가 읽어 작게 줄여 글 AI 에 보임 — 어느 자리를 고칠지) */
-  designId: z.string().regex(/^[A-Za-z0-9_-]{6,40}$/).optional(),
+  designId: z
+    .string()
+    .regex(/^[A-Za-z0-9_-]{6,40}$/)
+    .optional(),
   slot: z.number().int().min(0).max(9).optional(),
 });
 
@@ -44,7 +53,10 @@ const DAY = 24 * 60 * 60;
 export const maxDuration = 30;
 
 /** 취향 남기기 (못 남겨도 답은 준다) */
-async function remember(user: SessionUser, tastes: TasteId[]): Promise<{ taste?: ShopTaste; learned?: TasteId[] }> {
+async function remember(
+  user: SessionUser,
+  tastes: TasteId[],
+): Promise<{ taste?: ShopTaste; learned?: TasteId[] }> {
   try {
     const before = await getTaste(user);
     const taste = await keepPicks(user, tastes);
@@ -66,7 +78,10 @@ export async function POST(request: Request) {
     const manager = user.role === "manager";
     if (!manager) {
       // 전체 통은 만들기 대화(understand)와 같이 센다 — 글 AI 하루 쓰임을 한 곳에서 막으려고
-      const [mine, all] = await Promise.all([rateLimit(`talk:user:${user.uid}`, PER_USER_PER_DAY, DAY), rateLimit("understand:global", GLOBAL_PER_DAY, DAY)]);
+      const [mine, all] = await Promise.all([
+        rateLimit(`talk:user:${user.uid}`, PER_USER_PER_DAY, DAY),
+        rateLimit("understand:global", GLOBAL_PER_DAY, DAY),
+      ]);
       if (!mine.ok || !all.ok) return quiet();
     }
     const meter = newMeter();
@@ -75,7 +90,12 @@ export async function POST(request: Request) {
       const { plan, tastes } = await withMeter(meter, () => resultTalk({ ...body, image }));
       const kept = tastes.length ? await remember(user, tastes) : {};
       await Promise.all([recordCost(user, "talk", meter, "ok"), recordUsage(user, "talk")]);
-      return NextResponse.json({ ok: true, result: plan, ...kept, ...(manager ? { cost: meterSummary(meter) } : {}) });
+      return NextResponse.json({
+        ok: true,
+        result: plan,
+        ...kept,
+        ...(manager ? { cost: meterSummary(meter) } : {}),
+      });
     } catch {
       await recordCost(user, "talk", meter, "err");
       return quiet();

@@ -15,13 +15,15 @@ export async function POST(request: Request, ctx: { params: Promise<{ uid: strin
   try {
     const me = await requireApiUser("manager");
     const { uid } = await ctx.params;
-    if (!/^[A-Za-z0-9_-]{6,128}$/.test(uid)) throw new HttpError(400, "invalid_request", "회원을 찾을 수 없어요.");
+    if (!/^[A-Za-z0-9_-]{6,128}$/.test(uid))
+      throw new HttpError(400, "invalid_request", "회원을 찾을 수 없어요.");
     const body = await readJson(request, bodySchema);
     try {
       const r = await grantPlan(uid, body.plan, me.email || me.uid);
       return NextResponse.json({ ok: true, ...r });
     } catch (e) {
-      if (e instanceof Error && e.message === "no_user") throw new HttpError(404, "not_found", "회원을 찾을 수 없어요.");
+      if (e instanceof Error && e.message === "no_user")
+        throw new HttpError(404, "not_found", "회원을 찾을 수 없어요.");
       throw e;
     }
   } catch (err) {

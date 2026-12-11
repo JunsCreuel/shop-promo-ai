@@ -1,6 +1,12 @@
 import { NextResponse } from "next/server";
 import { requireApiUser } from "@/lib/auth/guards";
-import { chargeCredits, creditsForResponse, getCreditStatus, refundCredits, type Charge } from "@/lib/credits/credits";
+import {
+  chargeCredits,
+  creditsForResponse,
+  getCreditStatus,
+  refundCredits,
+  type Charge,
+} from "@/lib/credits/credits";
 import { blogAllowed, perkLockedMessage } from "@/lib/credits/plans";
 import type { SessionUser } from "@/lib/types";
 import { z } from "zod";
@@ -35,12 +41,22 @@ export async function POST(request: Request) {
   try {
     user = await requireApiUser();
     const body = await readJson(request, bodySchema);
-    if (!isAiConfigured()) return jsonError(503, "not_implemented", "블로그 글 기능이 아직 연결되지 않았어요.");
+    if (!isAiConfigured())
+      return jsonError(503, "not_implemented", "블로그 글 기능이 아직 연결되지 않았어요.");
     const status = await getCreditStatus(user);
-    if (!status.unlimited && !blogAllowed(status.plan)) throw new HttpError(403, "forbidden", perkLockedMessage("blog"));
+    if (!status.unlimited && !blogAllowed(status.plan))
+      throw new HttpError(403, "forbidden", perkLockedMessage("blog"));
     const ip = clientIpFrom(request.headers);
-    const [perIp, global] = await Promise.all([rateLimit(`autoblog:ip:${ip}`, PER_IP_PER_DAY, DAY), rateLimit("autoblog:global", GLOBAL_PER_DAY, DAY)]);
-    if (!perIp.ok || !global.ok) throw new HttpError(429, "quota_exceeded", "오늘 쓸 수 있는 블로그 글 횟수를 다 썼어요. 내일 다시 써 주세요.");
+    const [perIp, global] = await Promise.all([
+      rateLimit(`autoblog:ip:${ip}`, PER_IP_PER_DAY, DAY),
+      rateLimit("autoblog:global", GLOBAL_PER_DAY, DAY),
+    ]);
+    if (!perIp.ok || !global.ok)
+      throw new HttpError(
+        429,
+        "quota_exceeded",
+        "오늘 쓸 수 있는 블로그 글 횟수를 다 썼어요. 내일 다시 써 주세요.",
+      );
 
     charge = await chargeCredits(user, "blog");
     const result = await writeBlog(body);
@@ -48,7 +64,13 @@ export async function POST(request: Request) {
   } catch (err) {
     if (user && charge) await refundCredits(user, charge);
     if (err instanceof BlogError) {
-      return jsonError(502, "internal_error", err.kind === "refusal" ? "이 내용으로는 쓸 수 없어요. 문장을 바꿔 다시 시도해 주세요." : "블로그 글을 쓰지 못했어요. 다시 시도해 주세요.");
+      return jsonError(
+        502,
+        "internal_error",
+        err.kind === "refusal"
+          ? "이 내용으로는 쓸 수 없어요. 문장을 바꿔 다시 시도해 주세요."
+          : "블로그 글을 쓰지 못했어요. 다시 시도해 주세요.",
+      );
     }
     return handleRouteError(err);
   }

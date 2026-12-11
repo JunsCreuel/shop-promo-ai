@@ -14,7 +14,9 @@ describe("새 홍보물 쿠폰의 남은 칸 수", () => {
     expect(rendersLeftOf({ uid: "u2", rendersLeft: 2, expiresAt: now + 1 }, "u1", now)).toBe(0);
     expect(rendersLeftOf({ uid: "u1", rendersLeft: 2, expiresAt: now - 1 }, "u1", now)).toBe(0);
     expect(rendersLeftOf(undefined, "u1", now)).toBe(0);
-    expect(rendersLeftOf({ uid: "u1", rendersLeft: 5, use: "blog", expiresAt: now + 1 }, "u1", now)).toBe(0);
+    expect(
+      rendersLeftOf({ uid: "u1", rendersLeft: 5, use: "blog", expiresAt: now + 1 }, "u1", now),
+    ).toBe(0);
   });
   it("음수·숫자 아님은 0", () => {
     expect(rendersLeftOf({ uid: "u1", rendersLeft: -1, expiresAt: now + 1 }, "u1", now)).toBe(0);

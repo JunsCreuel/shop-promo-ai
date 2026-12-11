@@ -20,7 +20,12 @@ const STORAGE = "https://firebasestorage.googleapis.com/v0/b/demo/o/";
 describe("화면 데이터 (buildLandingView)", () => {
   it("가격·소요 시간은 데이터에서 형식에 맞게 만든다 (없으면 빈 칸)", () => {
     const { view } = buildLandingView(makeShop(), makeLanding(fullSlots()), { today: TEST_TODAY });
-    expect(view.menus[0]).toMatchObject({ name: "보습 관리", priceText: "80,000원", durationText: "1시간 30분", isSignature: true });
+    expect(view.menus[0]).toMatchObject({
+      name: "보습 관리",
+      priceText: "80,000원",
+      durationText: "1시간 30분",
+      isSignature: true,
+    });
     expect(view.menus[1]).toMatchObject({ name: "등 관리", priceText: "", durationText: "" });
   });
 
@@ -37,7 +42,9 @@ describe("화면 데이터 (buildLandingView)", () => {
   });
 
   it("메모·주인 uid·요금제는 화면 데이터에 들어가지 않는다", () => {
-    const { view } = buildLandingView(makeShop({ plan: "premium" }), makeLanding(fullSlots()), { today: TEST_TODAY });
+    const { view } = buildLandingView(makeShop({ plan: "premium" }), makeLanding(fullSlots()), {
+      today: TEST_TODAY,
+    });
     const json = JSON.stringify(view);
     expect(json).not.toContain("SECRET-OWNER-MEMO");
     expect(json).not.toContain("SECRET-MANAGER-MEMO");
@@ -46,7 +53,11 @@ describe("화면 데이터 (buildLandingView)", () => {
   });
 
   it("(확인 필요) 문구는 화면 데이터에 나오지 않고, 제목이 없으면 가게 이름을 쓴다", () => {
-    const slots = { ...fullSlots(), "hero.headline": adopted("(확인 필요)"), "faq1.answer": adopted("(확인 필요)") };
+    const slots = {
+      ...fullSlots(),
+      "hero.headline": adopted("(확인 필요)"),
+      "faq1.answer": adopted("(확인 필요)"),
+    };
     const { view } = buildLandingView(makeShop(), makeLanding(slots), { today: TEST_TODAY });
     expect(JSON.stringify(view)).not.toContain("확인 필요");
     expect(view.hero.headline).toBe("시험 피부관리실");
@@ -66,13 +77,18 @@ describe("화면 데이터 (buildLandingView)", () => {
     expect(view.hero.photo?.url).toBe(`${STORAGE}c.jpg`);
     expect(view.gallery.map((p) => p.url)).toEqual([`${STORAGE}a.jpg`]);
     expect(view.hero.photo?.alt).toContain("시험 피부관리실");
-    const withEmulator = buildLandingView(shop, null, { today: TEST_TODAY, extraPhotoOrigins: ["http://127.0.0.1:9199/"] }).view;
+    const withEmulator = buildLandingView(shop, null, {
+      today: TEST_TODAY,
+      extraPhotoOrigins: ["http://127.0.0.1:9199/"],
+    }).view;
     expect(withEmulator.gallery).toHaveLength(2);
   });
 
   it("네이버 지도 링크는 주소로 검색한다", () => {
     const { view } = buildLandingView(makeShop(), null, { today: TEST_TODAY });
-    expect(view.location.mapUrl).toBe(`https://map.naver.com/p/search/${encodeURIComponent("서울 마포구 망원동 1-1")}`);
+    expect(view.location.mapUrl).toBe(
+      `https://map.naver.com/p/search/${encodeURIComponent("서울 마포구 망원동 1-1")}`,
+    );
     expect(view.location.station).toBe("망원역 2번 출구");
   });
 
@@ -88,42 +104,84 @@ describe("예약 버튼 (booking.channel)", () => {
   const base = { phone: "02-111-2222", instagram: { handle: "", url: "" } };
 
   it("네이버 예약·카톡·홈페이지는 https 링크", () => {
-    expect(bookingCta({ ...base, booking: { channel: "naverBooking", url: "https://booking.naver.com/x", phone: "" } })).toMatchObject({
+    expect(
+      bookingCta({
+        ...base,
+        booking: { channel: "naverBooking", url: "https://booking.naver.com/x", phone: "" },
+      }),
+    ).toMatchObject({
       kind: "link",
       href: "https://booking.naver.com/x",
       label: "네이버 예약하기",
     });
-    expect(bookingCta({ ...base, booking: { channel: "kakaoChannel", url: "https://pf.kakao.com/_x", phone: "" } }, "카톡 문의하기")?.label).toBe(
-      "카톡 문의하기",
-    );
+    expect(
+      bookingCta(
+        {
+          ...base,
+          booking: { channel: "kakaoChannel", url: "https://pf.kakao.com/_x", phone: "" },
+        },
+        "카톡 문의하기",
+      )?.label,
+    ).toBe("카톡 문의하기");
   });
 
   it("링크가 https 가 아니면 쓰지 않고 전화로 대신한다", () => {
-    for (const url of ["javascript:alert(1)", "http://booking.naver.com/x", "https://user:pw@evil.example/", "data:text/html,hi", "notaurl"]) {
-      const cta = bookingCta({ ...base, booking: { channel: "naverBooking", url, phone: "" } }, "네이버 예약하기");
+    for (const url of [
+      "javascript:alert(1)",
+      "http://booking.naver.com/x",
+      "https://user:pw@evil.example/",
+      "data:text/html,hi",
+      "notaurl",
+    ]) {
+      const cta = bookingCta(
+        { ...base, booking: { channel: "naverBooking", url, phone: "" } },
+        "네이버 예약하기",
+      );
       expect(cta).toMatchObject({ kind: "tel", href: "tel:021112222", label: "전화 예약하기" });
     }
   });
 
   it("전화 예약은 tel: 링크, 예약 경로가 없으면 전화 문의로", () => {
-    expect(bookingCta({ ...base, booking: { channel: "phone", url: "", phone: "010-1234-5678" } })).toMatchObject({
+    expect(
+      bookingCta({ ...base, booking: { channel: "phone", url: "", phone: "010-1234-5678" } }),
+    ).toMatchObject({
       kind: "tel",
       href: "tel:01012345678",
     });
-    expect(bookingCta({ ...base, booking: { channel: "none", url: "", phone: "" } })).toMatchObject({ kind: "tel", label: "예약 문의하기" });
-    expect(bookingCta({ phone: "", instagram: { handle: "", url: "" }, booking: { channel: "none", url: "", phone: "" } })).toBeNull();
+    expect(bookingCta({ ...base, booking: { channel: "none", url: "", phone: "" } })).toMatchObject(
+      { kind: "tel", label: "예약 문의하기" },
+    );
+    expect(
+      bookingCta({
+        phone: "",
+        instagram: { handle: "", url: "" },
+        booking: { channel: "none", url: "", phone: "" },
+      }),
+    ).toBeNull();
   });
 
   it("버튼 글이 다른 예약 경로 이름이면 기본 글로 바꾼다", () => {
     expect(ctaLabelFitsChannel("네이버 예약하기", "kakaoChannel")).toBe(false);
     expect(ctaLabelFitsChannel("예약하기", "kakaoChannel")).toBe(true);
-    expect(bookingCta({ ...base, booking: { channel: "kakaoChannel", url: "https://pf.kakao.com/_x", phone: "" } }, "네이버 예약하기")?.label).toBe(
-      "카톡 상담하기",
-    );
+    expect(
+      bookingCta(
+        {
+          ...base,
+          booking: { channel: "kakaoChannel", url: "https://pf.kakao.com/_x", phone: "" },
+        },
+        "네이버 예약하기",
+      )?.label,
+    ).toBe("카톡 상담하기");
   });
 
   it("인스타그램 DM 은 인스타그램 프로필로", () => {
-    expect(bookingCta({ ...base, instagram: { handle: "my_shop", url: "" }, booking: { channel: "instagramDm", url: "", phone: "" } })).toMatchObject({
+    expect(
+      bookingCta({
+        ...base,
+        instagram: { handle: "my_shop", url: "" },
+        booking: { channel: "instagramDm", url: "", phone: "" },
+      }),
+    ).toMatchObject({
       href: "https://www.instagram.com/my_shop/",
       label: "DM 문의하기",
     });
@@ -143,7 +201,9 @@ describe("링크 도우미", () => {
     expect(telHref("javascript:alert(1)")).toBeNull();
   });
   it("인스타그램: 아이디 모양이 아니면 버림, 다른 사이트 주소도 버림", () => {
-    expect(instagramProfile({ handle: "@shop.name", url: "" })?.href).toBe("https://www.instagram.com/shop.name/");
+    expect(instagramProfile({ handle: "@shop.name", url: "" })?.href).toBe(
+      "https://www.instagram.com/shop.name/",
+    );
     expect(instagramProfile({ handle: "bad handle<", url: "https://evil.example/x" })).toBeNull();
     expect(instagramProfile({ handle: "", url: "https://www.instagram.com/real_shop/" })).toEqual({
       href: "https://www.instagram.com/real_shop/",

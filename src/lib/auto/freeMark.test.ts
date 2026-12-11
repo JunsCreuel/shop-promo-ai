@@ -19,7 +19,11 @@ describe("freeMark", () => {
   }, 30_000);
 
   it("작은 그림은 키우지 않는다", async () => {
-    const small = await sharp({ create: { width: 600, height: 800, channels: 3, background: "#334455" } }).png().toBuffer();
+    const small = await sharp({
+      create: { width: 600, height: 800, channels: 3, background: "#334455" },
+    })
+      .png()
+      .toBuffer();
     const out = await freeMark(`data:image/png;base64,${small.toString("base64")}`);
     const meta = await sharp(Buffer.from(out.split(",")[1], "base64")).metadata();
     expect([meta.width, meta.height]).toEqual([600, 800]);

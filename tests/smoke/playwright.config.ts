@@ -13,7 +13,11 @@ function findChromium(): string | undefined {
   if (process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE) return process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE;
   const root = "/opt/pw-browsers";
   if (!fs.existsSync(root)) return undefined;
-  for (const dir of fs.readdirSync(root).filter((d) => /^chromium-\d+$/.test(d)).sort().reverse()) {
+  for (const dir of fs
+    .readdirSync(root)
+    .filter((d) => /^chromium-\d+$/.test(d))
+    .sort()
+    .reverse()) {
     const c = path.join(root, dir, "chrome-linux", "chrome");
     if (fs.existsSync(c)) return c;
   }

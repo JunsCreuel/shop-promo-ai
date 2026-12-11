@@ -56,12 +56,19 @@ export function Modal({
         <div className="flex max-h-[85vh] flex-col">
           <div className="flex items-start justify-between gap-3 border-b border-line px-5 py-4">
             <h2 className="text-[17px] font-bold">{title}</h2>
-            <button type="button" onClick={onClose} className="-m-1 inline-flex h-11 w-11 items-center justify-center rounded-full text-ink hover:text-body" aria-label="닫기">
+            <button
+              type="button"
+              onClick={onClose}
+              className="-m-1 inline-flex h-11 w-11 items-center justify-center rounded-full text-ink hover:text-body"
+              aria-label="닫기"
+            >
               <CloseMark size={30} />
             </button>
           </div>
           <div className="overflow-y-auto px-5 py-4">{children}</div>
-          {footer && <div className="flex justify-end gap-2 border-t border-line px-5 py-3">{footer}</div>}
+          {footer && (
+            <div className="flex justify-end gap-2 border-t border-line px-5 py-3">{footer}</div>
+          )}
         </div>
       )}
     </dialog>

@@ -64,10 +64,14 @@ export function galleryFor(industry: IndustryId): GalleryItem[] {
       const own = SITUATION_REFS.has(s.id) ? `/create/situations/${s.id}.webp` : null;
       if (own && cleanSample(own)) return { id: s.id, label: s.label, src: own, w: 394, h: 525 };
       const look = LOOK_AS_SITUATION[s.id];
-      return look && cleanSample(look) ? { id: s.id, label: s.label, src: look, w: 504, h: 672 } : null;
+      return look && cleanSample(look)
+        ? { id: s.id, label: s.label, src: look, w: 504, h: 672 }
+        : null;
     })
     .filter((x): x is GalleryItem => x !== null)
     .slice(0, GALLERY_MAX);
 }
 
-export const GALLERY_TABS: readonly { id: IndustryId; label: string }[] = TAB_ORDER.filter((t) => galleryFor(t.id).length >= 2);
+export const GALLERY_TABS: readonly { id: IndustryId; label: string }[] = TAB_ORDER.filter(
+  (t) => galleryFor(t.id).length >= 2,
+);

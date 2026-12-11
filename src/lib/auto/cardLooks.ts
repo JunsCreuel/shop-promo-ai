@@ -38,8 +38,12 @@ const DESIGNS: Record<CardLook, (texts: string[], q: Q) => string[]> = {
       "Technique: cover page of an editorial Instagram card-news series (a magazine-style post people save and share).",
       "One real photograph fills the whole card edge to edge: a calm, natural scene about the topic (not a product advertisement shot), sharp and well lit; only the lower 30-40% darkens gently into a soft dark gradient so white text reads.",
       `The title ${q(title)} sits at the lower left, left-aligned, in two lines at most, white bold Korean gothic (bold, not black or extra-heavy). Keep it SMALL like a magazine cover line: each line of the title is about 5-6% of the card height, the whole title block about 12% of the card height, never wider than 85% of the card. The left margin is about 6% of the width and the bottom margin about 9% of the height.`,
-      label.length ? `Just above the title: ${list(label, q)} very small (about 2% of the card height) inside one small solid black box with white letters.` : "",
-      tags.length ? `Just below the title: ${list(tags, q)} in one row, very small (about 1.5% of the card height), white at 70% opacity.` : "",
+      label.length
+        ? `Just above the title: ${list(label, q)} very small (about 2% of the card height) inside one small solid black box with white letters.`
+        : "",
+      tags.length
+        ? `Just below the title: ${list(tags, q)} in one row, very small (about 1.5% of the card height), white at 70% opacity.`
+        : "",
       "No store name, no logo, no page number on this page.",
     ];
   },
@@ -52,8 +56,12 @@ const DESIGNS: Record<CardLook, (texts: string[], q: Q) => string[]> = {
       "Technique: inner page of an editorial Instagram card-news series (one point per page; every inner page of the series uses this same layout, only the number changes).",
       "One real photograph that shows this page's point fills the whole card; the lower 40% darkens into a soft dark gradient.",
       `Text group in the lower part, centered, with margins of about 7% on each side: first the numbered subheading ${q(head)} in white bold Korean gothic, about 4% of the card height per line, at most two lines.`,
-      body.length ? `Under it, with a small gap: ${list(body, q)}, each on its own line, regular weight, white, about 2% of the card height, comfortable line spacing — this is body text to read, so keep it small and calm.` : "",
-      tip ? `Last, one line ${q(tip)} in one soft accent color (warm yellow or light orange), same small size, regular weight.` : "",
+      body.length
+        ? `Under it, with a small gap: ${list(body, q)}, each on its own line, regular weight, white, about 2% of the card height, comfortable line spacing — this is body text to read, so keep it small and calm.`
+        : "",
+      tip
+        ? `Last, one line ${q(tip)} in one soft accent color (warm yellow or light orange), same small size, regular weight.`
+        : "",
       "Size hierarchy: the subheading is about twice the body text; nothing on this page is bigger than the subheading. No store name, no logo, no badge, no box behind the text.",
     ];
   },
@@ -65,7 +73,9 @@ const DESIGNS: Record<CardLook, (texts: string[], q: Q) => string[]> = {
       "Background: one light, calm color or a very soft gradient in the series' tone (no busy scene).",
       `Top left, with a margin of about 7%: the numbered subheading ${q(head)} in a bold Korean gothic, dark text, about 4-4.5% of the card height per line, at most two lines.`,
       "In the middle: one real photograph that shows this page's point (a cut-out or a rounded photo card), about 40% of the card height.",
-      items.length ? `Bottom: one white rounded box (soft shadow) holding ${list(items, q)}, each on its own row with a small simple check mark in front, regular weight, about 2% of the card height, left-aligned, even spacing.` : "",
+      items.length
+        ? `Bottom: one white rounded box (soft shadow) holding ${list(items, q)}, each on its own row with a small simple check mark in front, regular weight, about 2% of the card height, left-aligned, even spacing.`
+        : "",
       "No store name, no logo, no badges.",
     ];
   },
@@ -78,7 +88,9 @@ const DESIGNS: Record<CardLook, (texts: string[], q: Q) => string[]> = {
       "Technique: inner page of an editorial Instagram card-news series — a text-led magazine page (one point per page).",
       "Background: one calm solid color in the series' tone, with a real photograph only as a narrow strip across the bottom 25% of the card (or no photograph).",
       `Upper part, left-aligned with margins of about 8%: the numbered subheading ${q(head)} in a bold Korean gothic, about 4.5% of the card height per line, at most two lines; one short thin line under it.`,
-      body.length ? `Under it, left-aligned like a magazine paragraph: ${list(body, q)}, each on its own line, regular weight, about 2.2% of the card height, generous line spacing (1.6).` : "",
+      body.length
+        ? `Under it, left-aligned like a magazine paragraph: ${list(body, q)}, each on its own line, regular weight, about 2.2% of the card height, generous line spacing (1.6).`
+        : "",
       tip ? `Then ${q(tip)} in the series' accent color, same small size.` : "",
       "No store name, no logo, no badges, no boxes behind the text.",
     ];
@@ -93,11 +105,17 @@ const DESIGNS: Record<CardLook, (texts: string[], q: Q) => string[]> = {
     return [
       "Technique: cover page of an Instagram card-news series sharing places (travel or food spots), like a lifestyle magazine.",
       "One atmospheric real photograph of the place fills the whole card; the lower part darkens softly for text.",
-      chip ? `Top left: ${q(chip)} small (about 2.5% of the card height) inside one rounded pill in a soft accent color (for example sage green), with a tiny folder icon before it.` : "",
+      chip
+        ? `Top left: ${q(chip)} small (about 2.5% of the card height) inside one rounded pill in a soft accent color (for example sage green), with a tiny folder icon before it.`
+        : "",
       `Under it, left-aligned: the title ${q(title)} in a white bold Korean gothic, large — each line about 8-9% of the card height, two lines.`,
       "On the right middle: two smaller real photographs of details of the place, as rectangles with thin white borders, slightly overlapping each other like a photo collage.",
-      sub.length ? `Near the bottom left: a small map pin icon in the accent color and ${list(sub, q)}, white, about 3.5% of the card height; under it one thin white divider line across the card.` : "",
-      tags.length ? `Then ${list(tags, q)} as separate hashtags, each inside an outlined white rounded pill, small (about 2.2% of the card height).` : "",
+      sub.length
+        ? `Near the bottom left: a small map pin icon in the accent color and ${list(sub, q)}, white, about 3.5% of the card height; under it one thin white divider line across the card.`
+        : "",
+      tags.length
+        ? `Then ${list(tags, q)} as separate hashtags, each inside an outlined white rounded pill, small (about 2.2% of the card height).`
+        : "",
       "No store logo.",
     ];
   },
@@ -109,9 +127,13 @@ const DESIGNS: Record<CardLook, (texts: string[], q: Q) => string[]> = {
     return [
       "Technique: inner page of an Instagram card-news series — one place, shop or item per page, with labeled info rows.",
       "One real photograph of this page's place or item fills the whole card; the lower half darkens softly for text.",
-      chip ? `Top left: ${q(chip)} in the same small rounded accent-colored pill as the cover.` : "",
+      chip
+        ? `Top left: ${q(chip)} in the same small rounded accent-colored pill as the cover.`
+        : "",
       `Lower left, left-aligned: the name ${q(name)} in a white bold Korean gothic, about 8% of the card height${sub.length ? `, and under it ${list(sub, q)} about 3.5% of the card height, white` : ""}. Then one thin white divider line.`,
-      rows.length ? `Under the divider, one row each: ${list(rows, q)}. In every row draw a small dot, then the FIRST word (the label, such as Point, Tip or 위치) in the soft accent color, then the rest of the row in white; about 2.5% of the card height, left-aligned, even spacing.` : "",
+      rows.length
+        ? `Under the divider, one row each: ${list(rows, q)}. In every row draw a small dot, then the FIRST word (the label, such as Point, Tip or 위치) in the soft accent color, then the rest of the row in white; about 2.5% of the card height, left-aligned, even spacing.`
+        : "",
       "No store logo, no badges.",
     ];
   },
@@ -127,10 +149,16 @@ const DESIGNS: Record<CardLook, (texts: string[], q: Q) => string[]> = {
     return [
       "Technique: inner page of an Instagram card-news series — two places on one page.",
       "Background: one soft, slightly darkened real photograph related to both places.",
-      chip ? `Top left: ${q(chip)} in the same small rounded accent-colored pill as the cover.` : "",
-      a && b ? `Upper half: two inset real photographs with rounded corners and thin white borders, one for ${q(a.name)} and one for ${q(b.name)}, slightly overlapping; on each photo one white pill label carrying that place name in dark text.` : "",
+      chip
+        ? `Top left: ${q(chip)} in the same small rounded accent-colored pill as the cover.`
+        : "",
+      a && b
+        ? `Upper half: two inset real photographs with rounded corners and thin white borders, one for ${q(a.name)} and one for ${q(b.name)}, slightly overlapping; on each photo one white pill label carrying that place name in dark text.`
+        : "",
       `Lower part: the title ${q(title)} in a white bold Korean gothic, about 7% of the card height, two lines; then one thin white divider line.`,
-      a && b ? `Under it two columns: left column ${q(a.name)} (white, bold, small) with ${list(a.rows, q)}; right column ${q(b.name)} with ${list(b.rows, q)}. Each row: a small dot, the FIRST word in the soft accent color, the rest in white, about 2.2% of the card height.` : "",
+      a && b
+        ? `Under it two columns: left column ${q(a.name)} (white, bold, small) with ${list(a.rows, q)}; right column ${q(b.name)} with ${list(b.rows, q)}. Each row: a small dot, the FIRST word in the soft accent color, the rest in white, about 2.2% of the card height.`
+        : "",
       "The two place names appear exactly twice each (once on the photo label, once on the column). No other text.",
     ];
   },
@@ -142,10 +170,16 @@ const DESIGNS: Record<CardLook, (texts: string[], q: Q) => string[]> = {
     return [
       "Technique: participation-event page inside an Instagram card-news series (one page near the end).",
       "One warm real photograph (people enjoying the place, or the place itself) fills the card; the lower half darkens softly.",
-      chip ? `Top left: ${q(chip)} in the same small rounded accent-colored pill as the cover.` : "",
+      chip
+        ? `Top left: ${q(chip)} in the same small rounded accent-colored pill as the cover.`
+        : "",
       `Lower part, left-aligned: the title ${q(title)} in a white bold Korean gothic, about 7% of the card height, two lines.`,
-      steps.length ? `Under it: ${list(steps, q)}, each on its own line, white, about 2.3% of the card height (a line that is a small heading gets a dot in the accent color).` : "",
-      prize.length ? `Then one thin white divider line and ${list(prize, q)}: the first word in the accent color, the rest white.` : "",
+      steps.length
+        ? `Under it: ${list(steps, q)}, each on its own line, white, about 2.3% of the card height (a line that is a small heading gets a dot in the accent color).`
+        : "",
+      prize.length
+        ? `Then one thin white divider line and ${list(prize, q)}: the first word in the accent color, the rest white.`
+        : "",
     ];
   },
   /** 마무리 장 (공유 · 태그 권유 + 계정): 사진 꽉 · 가운데 정렬 */
@@ -155,7 +189,9 @@ const DESIGNS: Record<CardLook, (texts: string[], q: Q) => string[]> = {
       "Technique: closing page of an Instagram card-news series.",
       "One calm real photograph fills the card, gently darkened.",
       `Centered: ${chip ? `${q(chip)} in the small rounded accent-colored pill, then ` : ""}the title ${q(title)} in a white bold Korean gothic, about 7% of the card height, two lines.`,
-      rest[0] ? `Lower middle: a small speech-bubble icon with a heart in the accent color, and under it ${q(rest[0])} in white, about 2.5% of the card height.` : "",
+      rest[0]
+        ? `Lower middle: a small speech-bubble icon with a heart in the accent color, and under it ${q(rest[0])} in white, about 2.5% of the card height.`
+        : "",
       rest[1] ? `Bottom: one thin white divider line, then ${q(rest[1])} small, centered.` : "",
       "No price, no discount, no coupon, no button.",
     ];
@@ -169,7 +205,9 @@ const DESIGNS: Record<CardLook, (texts: string[], q: Q) => string[]> = {
       "Technique: summary page at the end of an editorial Instagram card-news series.",
       "A real photograph related to the topic fills the card, darkened evenly (about 60% dark overlay) so the text reads; or one deep solid color if the series has no photograph.",
       `Centered in the middle: the title ${q(title)} in white bold Korean gothic, about 3.5-4% of the card height, one line if possible.`,
-      points.length ? `Below it a list, left-aligned as one block centered on the card: ${list(points, q)}, each line starting with a small dot, white, regular weight, about 2% of the card height, even spacing.` : "",
+      points.length
+        ? `Below it a list, left-aligned as one block centered on the card: ${list(points, q)}, each line starting with a small dot, white, regular weight, about 2% of the card height, even spacing.`
+        : "",
       save ? `At the end, ${q(save)} in one soft accent color, same small size.` : "",
       "No store name, no logo, no badges.",
     ];
@@ -181,7 +219,9 @@ const DESIGNS: Record<CardLook, (texts: string[], q: Q) => string[]> = {
       "Technique: last page of an editorial Instagram card-news series — a quiet sign-off from the shop that wrote it.",
       "Background: the same tone as the series (a softly blurred real photograph of the shop's world, or one calm solid color), lots of empty space.",
       `Centered: the shop name ${q(name)} in a bold Korean gothic, about 5% of the card height.`,
-      rest.length ? `Under it, small (about 2% of the card height), regular weight: ${list(rest, q)}, each on its own line.` : "",
+      rest.length
+        ? `Under it, small (about 2% of the card height), regular weight: ${list(rest, q)}, each on its own line.`
+        : "",
       // 시험 6장(2026-12-01 필라테스): 가게 장에 가게 이름이 두 번 · 표지의 해시태그 줄을 따라 씀
       "The shop name appears exactly once on this page. No hashtags and no other text from the cover or other pages.",
       "Nothing else: no price, no discount, no coupon, no button, no arrow, no 'follow' or 'save' icons.",
@@ -200,11 +240,22 @@ const OWN_SHOT =
   "This page has its own photograph, different from the cover and the other pages: a different moment, angle or close-up detail that shows this page's point (for example hands doing the step, an ingredient up close, the scene from another side). Never repeat the same shot, the same framing or the same arrangement.";
 
 export function cardDesign(look: CardLook, texts: string[], q: Q): string[] {
-  return [...DESIGNS[look](texts, q), look === "cncover" || look === "cnbigcover" ? "" : OWN_SHOT, REAL, CARD_COMMON, CARD_NEVER].filter(Boolean);
+  return [
+    ...DESIGNS[look](texts, q),
+    look === "cncover" || look === "cnbigcover" ? "" : OWN_SHOT,
+    REAL,
+    CARD_COMMON,
+    CARD_NEVER,
+  ].filter(Boolean);
 }
 
 /** 카드뉴스 지시문 첫 줄 (홍보 포스터 말 대신) */
-export function cardOpening(format: string, industry: string, draft: boolean, photoFirst: boolean): string {
+export function cardOpening(
+  format: string,
+  industry: string,
+  draft: boolean,
+  photoFirst: boolean,
+): string {
   const what = `${format} page of a Korean Instagram card-news series (editorial content people read and save, not an advertisement)${industry.trim() ? ` written by a ${industry}` : ""}`;
   return draft
     ? `${photoFirst ? "The first image" : "This image"} is a rough draft of ${what}. Use it ONLY for its content (which texts); do not copy its layout, fonts, colors or boxes.`

@@ -43,7 +43,9 @@ export async function createUserIfMissing(input: NewUserInput): Promise<AppUser>
 /** users 문서를 통째로 저장한다 (seed 용). */
 export async function setUser(user: AppUser): Promise<void> {
   const parsed = parseWith(appUserSchema, user, `users/${user.uid}`);
-  await usersCol().doc(user.uid).set(omitKeys(parsed, ["uid"]));
+  await usersCol()
+    .doc(user.uid)
+    .set(omitKeys(parsed, ["uid"]));
 }
 
 export async function updateUser(
@@ -52,4 +54,3 @@ export async function updateUser(
 ): Promise<void> {
   await usersCol().doc(uid).update(patch);
 }
-

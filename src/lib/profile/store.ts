@@ -13,7 +13,10 @@ export async function getProfile(uid: string): Promise<ShopProfile> {
 }
 
 export async function saveProfile(uid: string, p: ShopProfile): Promise<void> {
-  await db.collection(COL).doc(uid).set({ ...p, at: new Date().toISOString() });
+  await db
+    .collection(COL)
+    .doc(uid)
+    .set({ ...p, at: new Date().toISOString() });
 }
 
 /**

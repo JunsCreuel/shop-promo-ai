@@ -10,7 +10,14 @@ import { BANNER_SIZES, exportPixels, screenPixels } from "../banner-editor/templ
 import { addWatermark } from "../banner-editor/watermark";
 import type { MenuItem as ClientMenuItem } from "@/lib/clients/clients";
 import { canvasSansFamily, loadCanvasSans, loadFontFor } from "../banner-editor/fonts";
-import { DEFAULT_OPTIONS, EMPTY_SHOP, SIZE_SHORT, type AutoOptions, type MenuItem, type ShopInput } from "./options";
+import {
+  DEFAULT_OPTIONS,
+  EMPTY_SHOP,
+  SIZE_SHORT,
+  type AutoOptions,
+  type MenuItem,
+  type ShopInput,
+} from "./options";
 import { composeStyled, type SetItem } from "./compose";
 import { composeFree } from "./composeFree";
 import { shipCheck } from "./shipCheck";
@@ -20,7 +27,16 @@ import { PALETTES, withAccent } from "./palettes";
 import { STYLE_IDS, STYLE_PRESETS, orientationOf, type StyleId } from "./presets";
 import { moodFrom, parsePrompt, type Parsed } from "./parse";
 import { clearPrompt, peekPrompt } from "./promptStore";
-import { clearLoginReturn, clearOrderDraft, markLoginReturn, peekLoginReturn, readFormDraft, readOrderDraft, saveFormDraft, saveOrderDraft } from "./formDraft";
+import {
+  clearLoginReturn,
+  clearOrderDraft,
+  markLoginReturn,
+  peekLoginReturn,
+  readFormDraft,
+  readOrderDraft,
+  saveFormDraft,
+  saveOrderDraft,
+} from "./formDraft";
 import { LOGIN_PATH } from "@/lib/auth/constants";
 import { clearPendingOrder, readPendingOrder, savePendingOrder } from "./pendingOrder";
 import { PhotoFirst } from "./PhotoFirst";
@@ -29,10 +45,34 @@ import { CreateChat } from "./agent/CreateChat";
 import { isPassed } from "./agent/arrows";
 import { contactOf, freshStart } from "./agent/chatApply";
 import { PERSONAL_SIZES, goodHidden } from "./agent/goods";
-import { EMPTY_BRIEF, INDUSTRIES, briefSituationText, briefText, missingOf, ownCopy, shopForForm, type Brief, type IndustryId } from "./brief";
+import {
+  EMPTY_BRIEF,
+  INDUSTRIES,
+  briefSituationText,
+  briefText,
+  missingOf,
+  ownCopy,
+  shopForForm,
+  type Brief,
+  type IndustryId,
+} from "./brief";
 import { isWebEventId } from "./webEvents";
 import { WEB_KEYS, eventSafeSlots, isWebGoods, webLooks, webSituationText } from "./agent/webFlow";
-import { FULL_SIZE_ASPECT, LOOK_INFO, briefLooks, draftFrom, fullCost, fullCount, gridItems, isFullSize, lookChoices, ownerLines, photoFirstLooks, pickTitle, type CustomerLook } from "./fullEngine";
+import {
+  FULL_SIZE_ASPECT,
+  LOOK_INFO,
+  briefLooks,
+  draftFrom,
+  fullCost,
+  fullCount,
+  gridItems,
+  isFullSize,
+  lookChoices,
+  ownerLines,
+  photoFirstLooks,
+  pickTitle,
+  type CustomerLook,
+} from "./fullEngine";
 import { CLOSED_INDUSTRIES, situationById } from "./situations";
 import { treatmentPoints } from "./medicalAd";
 import { MakeProgress } from "./MakeProgress";
@@ -49,7 +89,23 @@ import { TRIAL_LOCK_LABEL, trialLocked } from "@/lib/credits/trialLock";
 import { firstShown, fullJobFromDesign } from "./fullSave";
 import { wantsDrawing, wishLooks } from "./wish";
 import { OptionsPanel } from "./OptionsPanel";
-import { callAnalyze, callCutout, callFill, callHero, callImage, callResearch, photoData, researchBlock, shrinkForAi, sourceMessage, wantsResearch, type AiResult, type AiSource, type ImageResponse, type MarketResearch } from "./aiClient";
+import {
+  callAnalyze,
+  callCutout,
+  callFill,
+  callHero,
+  callImage,
+  callResearch,
+  photoData,
+  researchBlock,
+  shrinkForAi,
+  sourceMessage,
+  wantsResearch,
+  type AiResult,
+  type AiSource,
+  type ImageResponse,
+  type MarketResearch,
+} from "./aiClient";
 import { applyEdit, callEdit, callReview, withPhoto, type EditResult } from "./aiEdit";
 import { LiveCanvas } from "./LiveCanvas";
 import { loadDesign, saveDesign } from "./designsClient";
@@ -63,9 +119,29 @@ import { RecentWorks } from "@/components/layout/RecentWorks";
 import { useSaveFiles } from "@/components/ui/saveFiles";
 import { pingFunnel } from "@/components/funnel/ping";
 import { lookFromText, type PhotoLook } from "./looks";
-import { SCENE_FONTS, SCENE_FONT_LABELS, buildScene, type SceneFont, type SceneSpec } from "../scene3d/spec";
+import {
+  SCENE_FONTS,
+  SCENE_FONT_LABELS,
+  buildScene,
+  type SceneFont,
+  type SceneSpec,
+} from "../scene3d/spec";
 import { canRender3d, renderScene } from "../scene3d/render";
-import { blogPhotosAllowed, cardsAllowed, CREDIT_COST, FULL_TICKET_MS, perkLabel, perkLockedMessage, researchAllowed, screenOnly, sizeAllowed, styleAllowed, unlockLabel, watermarkOn, type CreditStatus } from "@/lib/credits/plans";
+import {
+  blogPhotosAllowed,
+  cardsAllowed,
+  CREDIT_COST,
+  FULL_TICKET_MS,
+  perkLabel,
+  perkLockedMessage,
+  researchAllowed,
+  screenOnly,
+  sizeAllowed,
+  styleAllowed,
+  unlockLabel,
+  watermarkOn,
+  type CreditStatus,
+} from "@/lib/credits/plans";
 
 /**
  * 자동 제작 화면 (/create). 입력창 하나 + 조건 설정 → 고른 크기·스타일로 디자인 1장.
@@ -76,17 +152,29 @@ import { blogPhotosAllowed, cardsAllowed, CREDIT_COST, FULL_TICKET_MS, perkLabel
  * - 크레딧은 서버가 센다 (lib/credits). 새 디자인은 분석 때 200크레딧 + 첫 설계·첫 사진 쿠폰(ticket), 다시 만들기·말로 고치기는 따로.
  */
 
-const INPUT = "h-12 w-full rounded-btn border border-line bg-white px-4 text-base outline-none focus:border-2 focus:border-ink";
+const INPUT =
+  "h-12 w-full rounded-btn border border-line bg-white px-4 text-base outline-none focus:border-2 focus:border-ink";
 
-
-type AiState = { status: "idle" | "loading" | "done" | "off" | "error"; message?: string; result?: AiResult; source?: AiSource };
-type ResearchState = { status: "loading" | "done" | "locked" | "error"; message?: string; research?: MarketResearch } | null;
+type AiState = {
+  status: "idle" | "loading" | "done" | "off" | "error";
+  message?: string;
+  result?: AiResult;
+  source?: AiSource;
+};
+type ResearchState = {
+  status: "loading" | "done" | "locked" | "error";
+  message?: string;
+  research?: MarketResearch;
+} | null;
 
 /** AI 가 찾은 값으로 빈 칸만 채운다 (사장님이 양식에 적은 값이 먼저) */
 function mergeAi(prev: ShopInput, r: AiResult["shop"]): ShopInput {
   const next = { ...prev };
-  for (const k of ["name", "intro", "phone", "benefit", "period"] as const) if (!prev[k].trim() && r[k].trim()) next[k] = r[k].trim();
-  const menus = r.menus.filter((m) => m.name.trim()).map((m) => ({ name: m.name.trim(), price: m.price.trim() }));
+  for (const k of ["name", "intro", "phone", "benefit", "period"] as const)
+    if (!prev[k].trim() && r[k].trim()) next[k] = r[k].trim();
+  const menus = r.menus
+    .filter((m) => m.name.trim())
+    .map((m) => ({ name: m.name.trim(), price: m.price.trim() }));
   if (menus.length && !prev.menus.some((m) => m.name.trim())) next.menus = menus.slice(0, 8);
   return next;
 }
@@ -129,7 +217,14 @@ type Result = {
   /** 새 디자인 쿠폰 (첫 설계·첫 사진은 크레딧을 더 쓰지 않음) */
   ticket?: string | null;
   /** 말로 고친 버전들 (원본은 위 값으로 그린다) */
-  versions?: { item: SetItem; summary: string; manual?: boolean; review?: boolean; issues?: string[]; patch?: EditResult }[];
+  versions?: {
+    item: SetItem;
+    summary: string;
+    manual?: boolean;
+    review?: boolean;
+    issues?: string[];
+    patch?: EditResult;
+  }[];
   /** AI 검수 상태 (새 디자인마다 한 번 자동, 그 뒤엔 버튼으로) */
   review?: "loading" | "done" | "error";
   reviewMsg?: string;
@@ -141,26 +236,82 @@ type Result = {
   loaded?: boolean;
 };
 
-const CHOSEN_LABEL: Partial<Record<keyof AutoOptions, string>> = { purpose: "용도", tone: "문구 말투", audience: "손님층", sizes: "크기", color: "주 색", preset: "디자인 스타일", look: "사진 느낌" };
+const CHOSEN_LABEL: Partial<Record<keyof AutoOptions, string>> = {
+  purpose: "용도",
+  tone: "문구 말투",
+  audience: "손님층",
+  sizes: "크기",
+  color: "주 색",
+  preset: "디자인 스타일",
+  look: "사진 느낌",
+};
 /** 추천 스타일이 4개가 안 될 때 채우는 스타일 (사진형·트렌디형을 섞어 시안이 서로 달라 보이게) */
-const DRAFT_FILL: StyleId[] = ["trend_event", "trend_clean", "directors_cut", "trend_pop", "opt_out_editorial", "trend_premium", "trend_soft"];
+const DRAFT_FILL: StyleId[] = [
+  "trend_event",
+  "trend_clean",
+  "directors_cut",
+  "trend_pop",
+  "opt_out_editorial",
+  "trend_premium",
+  "trend_soft",
+];
 const TREND_IDS = STYLE_IDS.filter((st) => Boolean(STYLE_PRESETS[st].layout));
 /** 이 결과에 누끼 사진이 필요한지 (설계도면 누끼 자리일 때만, 아니면 트렌디 배치) */
-const needsCut = (res: Pick<Result, "mode" | "style" | "plan">) => res.mode === "style" && (res.plan ? res.plan.photo === "cutout" : Boolean(STYLE_PRESETS[res.style].layout));
+const needsCut = (res: Pick<Result, "mode" | "style" | "plan">) =>
+  res.mode === "style" &&
+  (res.plan ? res.plan.photo === "cutout" : Boolean(STYLE_PRESETS[res.style].layout));
 /** 분석 결과의 설계도 (2개 이상이면 시안을 설계도로 만든다) */
-const plansOf = (r?: AiResult | null): LayoutPlan[] => (r?.layouts ?? []).map((x) => normalizePlan(x, STYLE_IDS, TREND_IDS)).filter((x): x is LayoutPlan => Boolean(x)).slice(0, 4);
+const plansOf = (r?: AiResult | null): LayoutPlan[] =>
+  (r?.layouts ?? [])
+    .map((x) => normalizePlan(x, STYLE_IDS, TREND_IDS))
+    .filter((x): x is LayoutPlan => Boolean(x))
+    .slice(0, 4);
 
 /** 사용자가 적은 값은 두고, 문장에서 새로 알아낸 값만 덮어쓴다 */
 function mergeShop(prev: ShopInput, p: Parsed): ShopInput {
   const next = { ...prev };
-  for (const [k, v] of Object.entries(p.shop)) if (v !== undefined && v !== "") (next as Record<string, unknown>)[k] = v;
+  for (const [k, v] of Object.entries(p.shop))
+    if (v !== undefined && v !== "") (next as Record<string, unknown>)[k] = v;
   return next;
 }
 
 /** 크기는 하나만: 문장·AI 가 여러 개를 말해도 첫 번째만 쓴다 */
 const one = (sizes: string[] | undefined) => (sizes?.length ? sizes.slice(0, 1) : undefined);
 
-export default function AutoCreate({ initialName = "", initialIndustry = "", personal = false, initialCredits, initialDesignId, initialShop, initialTaste = EMPTY_TASTE, initialOffer = null, owner = "", resumeDraft = false, initialWish = "", clientMenu = [], forClient = false, shopFiles }: { /** 관리자가 고른 관리 가게에 올려 둔 로고 · 가게 사진 */ shopFiles?: { logos: string[]; photos: string[] }; /** 관리자가 고른 관리 가게로 연 만들기 */ forClient?: boolean; /** 관리자가 고른 가게의 대표 색 · 느낌 */ initialWish?: string; /** 관리자가 고른 가게의 메뉴 · 가격 (있으면 쓰던 주문서 없이 새로, 메뉴 이름을 말하면 가격을 채움) */ clientMenu?: readonly ClientMenuItem[]; initialName?: string; initialIndustry?: string; personal?: boolean; initialCredits?: CreditStatus | null; initialDesignId?: string | null; initialShop?: ShopProfile; /** 기억한 디자인 취향 */ initialTaste?: ShopTaste; /** PROMO 가 먼저 권하는 홍보물 */ initialOffer?: FirstOffer | null; /** 로그인한 계정 (3단계 이어서 하기를 계정별로, P-008 R2) */ owner?: string; /** 내 디자인·메뉴의 "이어서 만들기"로 옴 (?draft=1, P-013 ②) */ resumeDraft?: boolean }) {
+export default function AutoCreate({
+  initialName = "",
+  initialIndustry = "",
+  personal = false,
+  initialCredits,
+  initialDesignId,
+  initialShop,
+  initialTaste = EMPTY_TASTE,
+  initialOffer = null,
+  owner = "",
+  resumeDraft = false,
+  initialWish = "",
+  clientMenu = [],
+  forClient = false,
+  shopFiles,
+}: {
+  /** 관리자가 고른 관리 가게에 올려 둔 로고 · 가게 사진 */ shopFiles?: {
+    logos: string[];
+    photos: string[];
+  };
+  /** 관리자가 고른 관리 가게로 연 만들기 */ forClient?: boolean;
+  /** 관리자가 고른 가게의 대표 색 · 느낌 */ initialWish?: string;
+  /** 관리자가 고른 가게의 메뉴 · 가격 (있으면 쓰던 주문서 없이 새로, 메뉴 이름을 말하면 가격을 채움) */ clientMenu?: readonly ClientMenuItem[];
+  initialName?: string;
+  initialIndustry?: string;
+  personal?: boolean;
+  initialCredits?: CreditStatus | null;
+  initialDesignId?: string | null;
+  initialShop?: ShopProfile;
+  /** 기억한 디자인 취향 */ initialTaste?: ShopTaste;
+  /** PROMO 가 먼저 권하는 홍보물 */ initialOffer?: FirstOffer | null;
+  /** 로그인한 계정 (3단계 이어서 하기를 계정별로, P-008 R2) */ owner?: string;
+  /** 내 디자인·메뉴의 "이어서 만들기"로 옴 (?draft=1, P-013 ②) */ resumeDraft?: boolean;
+}) {
   const router = useRouter();
   // 첫 화면에서 넘어온 입력 (새로고침하면 없음)
   const [handoff] = useState(() => peekPrompt());
@@ -170,12 +321,18 @@ export default function AutoCreate({ initialName = "", initialIndustry = "", per
   const [passed] = useState(() => isPassed("promo"));
   // 관리 가게로 들어오면 다른 가게 · 개인 탭에서 쓰던 주문서를 이어 붙이지 않는다
   const fresh = forClient;
-  const [saved] = useState(() => (!fresh && !handoff && !passed && !initialDesignId && resumeDraft ? readOrderDraft(owner) : null));
-  const [draft] = useState(() => saved ?? (!fresh && !handoff && !passed && !initialDesignId ? readFormDraft() : null));
+  const [saved] = useState(() =>
+    !fresh && !handoff && !passed && !initialDesignId && resumeDraft ? readOrderDraft(owner) : null,
+  );
+  const [draft] = useState(
+    () => saved ?? (!fresh && !handoff && !passed && !initialDesignId ? readFormDraft() : null),
+  );
   // 로그인 전 "만들기"를 누르고 로그인하고 돌아옴 (P-013 ①): 적은 것 그대로 2단계부터, 넣은 사진도 (같은 탭 메모리)
   const [loginBack] = useState(() => (draft && owner ? peekLoginReturn() : null));
   // 3단계(사진·글 확인)에서 나갔다 온 주문 — 같은 계정·쿠폰 기한 안이면 3단계부터 다시 (P-008 R2 2026-11-25, 차감은 이미 2단계에서 됨)
-  const [resume] = useState(() => (!fresh && !handoff && !passed && !initialDesignId && owner ? readPendingOrder(owner) : null));
+  const [resume] = useState(() =>
+    !fresh && !handoff && !passed && !initialDesignId && owner ? readPendingOrder(owner) : null,
+  );
   const [first] = useState(() => (handoff?.go ? parsePrompt(handoff.text) : null));
   const [text, setText] = useState(handoff?.text ?? "");
   const [photos, setPhotos] = useState<string[]>(handoff?.photos ?? loginBack?.photos ?? []);
@@ -184,9 +341,18 @@ export default function AutoCreate({ initialName = "", initialIndustry = "", per
   const [opt, setOpt] = useState<AutoOptions>(() => {
     const base = { ...DEFAULT_OPTIONS, ...(handoff?.opt ?? {}) };
     // 첫 화면에서 직접 고른 값이 문장보다 먼저
-    const fromText = Object.fromEntries(Object.entries(first?.opt ?? {}).filter(([k]) => !handoff?.touched.includes(k as keyof AutoOptions)));
+    const fromText = Object.fromEntries(
+      Object.entries(first?.opt ?? {}).filter(
+        ([k]) => !handoff?.touched.includes(k as keyof AutoOptions),
+      ),
+    );
     // 초안에 남은 상품·목적 (상황을 고를 때 골라 둔 것, P-013)
-    const fromDraft = { ...(draft?.purpose ? { purpose: draft.purpose } : {}), ...(draft?.size && BANNER_SIZES.some((b) => b.id === draft.size) ? { sizes: [draft.size] } : {}) };
+    const fromDraft = {
+      ...(draft?.purpose ? { purpose: draft.purpose } : {}),
+      ...(draft?.size && BANNER_SIZES.some((b) => b.id === draft.size)
+        ? { sizes: [draft.size] }
+        : {}),
+    };
     const merged = { ...base, ...fromText, ...fromDraft };
     const sizes = one(merged.sizes) ?? DEFAULT_OPTIONS.sizes;
     // 요금제에서 못 쓰는 스타일·크기를 골라 왔으면 쓸 수 있는 것으로 바꾼다
@@ -202,7 +368,14 @@ export default function AutoCreate({ initialName = "", initialIndustry = "", per
   });
   // 가게 이름은 미리 채우지 않는다 (2026-11-22 사용자 "여기에 내 이름이 왜 들어가 있지, 빼 줬으면": 가입 질문의 "이름이나 업장명" 답이 그대로 포스터 글이 됨). 업종만 미리 채운다
   // 가게 이름·전화는 마이페이지에서 저장한 가게 정보로 미리 채운다 (2026-11-22 결정 15, 가입 질문 답은 쓰지 않음)
-  const [shop, setShop] = useState<ShopInput>(() => (draft ? { ...draft.shop, phone: draft.shop.phone || initialShop?.phone || "" } : null) ?? ({ ...(first ? mergeShop(EMPTY_SHOP, first) : EMPTY_SHOP), ...(initialName && !first?.shop.name ? { name: initialName } : {}), ...(initialShop?.phone && !first?.shop.phone ? { phone: initialShop.phone } : {}) }));
+  const [shop, setShop] = useState<ShopInput>(
+    () =>
+      (draft ? { ...draft.shop, phone: draft.shop.phone || initialShop?.phone || "" } : null) ?? {
+        ...(first ? mergeShop(EMPTY_SHOP, first) : EMPTY_SHOP),
+        ...(initialName && !first?.shop.name ? { name: initialName } : {}),
+        ...(initialShop?.phone && !first?.shop.phone ? { phone: initialShop.phone } : {}),
+      },
+  );
 
   const [parsed, setParsed] = useState<Parsed | null>(first);
   const [fontFamily] = useState(() => canvasSansFamily());
@@ -210,12 +383,35 @@ export default function AutoCreate({ initialName = "", initialIndustry = "", per
   const [ai, setAi] = useState<AiState>({ status: "idle" });
   // 입력 양식 (가게 이름·메뉴·혜택 등은 shop, 업종·알릴 내용·주소·등장 인물은 brief)
   const [taste, setTaste] = useState(initialTaste);
-  const [brief, setBrief] = useState<Brief>(() => (draft?.brief ? { ...draft.brief, copyMode: "auto", address: draft.brief.address || initialShop?.address || "" } : null) ?? ({ ...EMPTY_BRIEF, wish: initialWish, address: initialShop?.address ?? "", content: handoff?.text ?? "", industry: INDUSTRIES.some((i) => i.id === initialIndustry) && !CLOSED_INDUSTRIES.has(initialIndustry as IndustryId) ? (initialIndustry as Brief["industry"]) : "" }));
+  const [brief, setBrief] = useState<Brief>(
+    () =>
+      (draft?.brief
+        ? {
+            ...draft.brief,
+            copyMode: "auto",
+            address: draft.brief.address || initialShop?.address || "",
+          }
+        : null) ?? {
+        ...EMPTY_BRIEF,
+        wish: initialWish,
+        address: initialShop?.address ?? "",
+        content: handoff?.text ?? "",
+        industry:
+          INDUSTRIES.some((i) => i.id === initialIndustry) &&
+          !CLOSED_INDUSTRIES.has(initialIndustry as IndustryId)
+            ? (initialIndustry as Brief["industry"])
+            : "",
+      },
+  );
   const [missing, setMissing] = useState<string[]>([]);
   // 가게 ↔ 개인 탭 (2026-11-24 사용자): 처음은 가입 질문의 답, 가게를 하는 사람도 개인으로 만들 수 있다
-  const [mode, setMode] = useState<"shop" | "personal">(draft?.mode ?? (personal ? "personal" : "shop"));
+  const [mode, setMode] = useState<"shop" | "personal">(
+    draft?.mode ?? (personal ? "personal" : "shop"),
+  );
   // 고르는 화면(넓은 주문서) → 만들기를 누르면 결과 화면. 내 디자인에서 열면 바로 결과 화면
-  const [step, setStep] = useState<"form" | "result">(initialDesignId || resume ? "result" : "form");
+  const [step, setStep] = useState<"form" | "result">(
+    initialDesignId || resume ? "result" : "form",
+  );
   // 대화형 만들기 (P-019): 예전 1·2단계 대신 대화 차례 — 차례는 주문서 값에서 계산하므로 따로 두지 않는다. 새로 만들기를 누르면 key 로 대화를 새로
   const [chatKey, setChatKey] = useState(0);
   // 만들기 첫 화면(가운데 입력창)인 동안은 오른쪽 디자인 패널을 펴지 않는다 (P-020 A, 대표 문서 1 "디자인 고르기는 입력한 뒤")
@@ -247,9 +443,13 @@ export default function AutoCreate({ initialName = "", initialIndustry = "", per
     const d = { shop, brief, mode, size: opt.sizes[0], purpose: opt.purpose };
     saveFormDraft(d);
     // 이어서 만들기 (P-013 ②): 대화를 시작했고(알릴 내용이나 홍보를 고름) 이 화면에서 아직 주문하지 않았으면 이 기기에 계정별로 (주문하면 runAi 가 지움)
-    if (owner && (brief.content.trim() || brief.situation) && ai.status === "idle") saveOrderDraft(owner, d);
+    if (owner && (brief.content.trim() || brief.situation) && ai.status === "idle")
+      saveOrderDraft(owner, d);
   }, [shop, brief, mode, step, opt.sizes, opt.purpose, owner, ai.status]);
-  const [fill, setFill] = useState<{ busy: boolean; msg: string | null }>({ busy: false, msg: null });
+  const [fill, setFill] = useState<{ busy: boolean; msg: string | null }>({
+    busy: false,
+    msg: null,
+  });
   // 메뉴판·가격표·전단 사진 (AI 가 읽음, 배너에는 안 들어감)
   const [menuImages, setMenuImages] = useState<string[]>(() => loginBack?.docs ?? []);
   // 아래 로고 줄 (2026-12-08 대표 "로고 줄 진행해줘"): 기관 · 후원 로고 4개까지, 투명을 지키는 PNG 로 줄여 둠
@@ -264,18 +464,27 @@ export default function AutoCreate({ initialName = "", initialIndustry = "", per
   const lastSaved = useRef("");
   const snapshotRef = useRef<(() => string | null) | null>(null);
   // 결과 그림을 파일로 뽑는 함수 (다운로드 버튼)
-  const exportRef = useRef<((opts?: { width?: number; mime?: "image/png" | "image/jpeg" }) => Promise<Blob | null>) | null>(null);
+  const exportRef = useRef<
+    ((opts?: { width?: number; mime?: "image/png" | "image/jpeg" }) => Promise<Blob | null>) | null
+  >(null);
   const [downloading, setDownloading] = useState(false);
   const { save: saveImages, retry: saveRetry } = useSaveFiles();
   const [savedId, setSavedId] = useState<string | null>(null);
   // 새 엔진(전체 렌더) 결과 — 포스터·SNS 피드 (2026-11-19)
   const [fullJob, setFullJob] = useState<FullJob | null>(null);
   // 사진 먼저 단계에 있는 작업 (사진·글을 고르면 fullJob 으로 넘어가 그리기 시작)
-  const [photoPrep, setPhotoPrep] = useState<{ job: FullJob; photos: boolean } | null>(() => (resume ? { job: resume.job, photos: resume.photos } : null));
+  const [photoPrep, setPhotoPrep] = useState<{ job: FullJob; photos: boolean } | null>(() =>
+    resume ? { job: resume.job, photos: resume.photos } : null,
+  );
   // 만드는 과정 보여 주기 (2026-11-19): 만들기를 누른 때·넣은 사진 장수·위에 보일 한 줄, 장마다 상태. 처음 만들기가 끝나면 멈춘다 (다시 그리기는 칸에서)
   // B9 (P-018, 2026-11-28 팀장 "사진 고르기에서 0:41 로 멈췄다가 디자인 단계에서 0부터 다시 셈"): 분석 → 사진 → 디자인을 한 시계로.
   // 손님이 사진·글을 고르는 동안(pausedAt)은 "고르는 중"으로 멈춰 두고, 다 고르면 멈춘 자리부터 이어 센다
-  const [make, setMake] = useState<{ at: number; photos: number; summary: string; pausedAt?: number } | null>(null);
+  const [make, setMake] = useState<{
+    at: number;
+    photos: number;
+    summary: string;
+    pausedAt?: number;
+  } | null>(null);
   const [slotStates, setSlotStates] = useState<SlotState[] | null>(null);
   // 사진 먼저의 사진 2장 (분석과 같은 패널·같은 시계로 이어 보임, P-013 기다림 — 병렬 없이 화면만, 차감 그대로)
   const [photoSet, setPhotoSet] = useState<PhotoSetState | null>(null);
@@ -285,8 +494,23 @@ export default function AutoCreate({ initialName = "", initialIndustry = "", per
   const fullSeq = useRef(0);
   // 진행 중인 만들기 요청 키 (끝나면 비움)
   const makeKey = useRef<string | null>(null);
-  const [credits, setCredits] = useState<{ balance: number | null; out: boolean; outMsg?: string }>({ balance: initialCredits && !initialCredits.unlimited ? initialCredits.balance : null, out: false });
-  useEffect(() => onCredits((e) => setCredits("out" in e ? (c) => ({ ...c, out: true, outMsg: e.message }) : { balance: e.balance, out: false })), []);
+  const [credits, setCredits] = useState<{ balance: number | null; out: boolean; outMsg?: string }>(
+    {
+      balance: initialCredits && !initialCredits.unlimited ? initialCredits.balance : null,
+      out: false,
+    },
+  );
+  useEffect(
+    () =>
+      onCredits((e) =>
+        setCredits(
+          "out" in e
+            ? (c) => ({ ...c, out: true, outMsg: e.message })
+            : { balance: e.balance, out: false },
+        ),
+      ),
+    [],
+  );
   // 비동기 응답 안에서 지금 올린 사진이 있는지 보려고
   const photosRef = useRef<string[]>(photos);
   // 시장 조사 (요청 문장에 "평균 가격·주변 시세·다른 가게 참고"가 있을 때만, 프로부터 200크레딧)
@@ -298,7 +522,9 @@ export default function AutoCreate({ initialName = "", initialIndustry = "", per
 
   /** 원장님이 직접 고른 조건을 AI 에게 알려 줄 글 */
   function chosenText(o: AutoOptions): string {
-    const lines = [...touched.current].flatMap((k) => (CHOSEN_LABEL[k] ? [`${CHOSEN_LABEL[k]}: ${JSON.stringify(o[k])}`] : []));
+    const lines = [...touched.current].flatMap((k) =>
+      CHOSEN_LABEL[k] ? [`${CHOSEN_LABEL[k]}: ${JSON.stringify(o[k])}`] : [],
+    );
     if (o.style.trim()) lines.unshift(`스타일: ${o.style.trim()}`);
     return lines.join("\n");
   }
@@ -324,7 +550,13 @@ export default function AutoCreate({ initialName = "", initialIndustry = "", per
     return { mode: "style", style: o.preset === "auto" ? aiStyle : o.preset, sizeId };
   }
 
-  async function runAi(t: string, o: AutoOptions, images: string[], ruleSizes: boolean, rule: Partial<ShopInput> = {}) {
+  async function runAi(
+    t: string,
+    o: AutoOptions,
+    images: string[],
+    ruleSizes: boolean,
+    rule: Partial<ShopInput> = {},
+  ) {
     const id = ++req.current;
     designIdRef.current = null;
     setSavedId(null);
@@ -340,24 +572,40 @@ export default function AutoCreate({ initialName = "", initialIndustry = "", per
       if (plan && !researchAllowed(plan)) setResearch({ status: "locked" });
       else {
         setResearch({ status: "loading" });
-        const rr = await callResearch(t, { name: (rule.name ?? shop.name).trim(), category: "", address: "" });
+        const rr = await callResearch(t, {
+          name: (rule.name ?? shop.name).trim(),
+          category: "",
+          address: "",
+        });
         if (id !== req.current) return;
         if (rr.kind === "ok") {
           setResearch({ status: "done", research: rr.research });
           researchRef.current = researchBlock(rr.research);
-        } else setResearch({ status: "error", message: rr.kind === "off" ? "시장 조사 기능이 아직 연결되지 않았어요." : rr.message });
+        } else
+          setResearch({
+            status: "error",
+            message: rr.kind === "off" ? "시장 조사 기능이 아직 연결되지 않았어요." : rr.message,
+          });
       }
     }
     const material = researchRef.current ? `${t}\n\n${researchRef.current}` : t;
     // 사장님이 넣은 사진이 있으면 AI 가 그 사진 색감·분위기에 맞춰 고르게 같이 보낸다
-    const own = photosRef.current[0] ? await photoData(photosRef.current[0], 1024, 0.8).catch(() => null) : null;
+    const own = photosRef.current[0]
+      ? await photoData(photosRef.current[0], 1024, 0.8).catch(() => null)
+      : null;
     if (id !== req.current) return;
     // 만들기 요청 키: 이번 만들기가 끝날 때까지 같은 키 (두 번 눌러도 서버가 한 번만 차감, 보안 점검 2번)
     const requestKey = makeKey.current ?? (makeKey.current = crypto.randomUUID());
     // 웹배너는 업종 규칙 없이 (P-028 C · 약속 docs/agents/round1/P-027-web-banner.md 3장 "industryId 보내지 않음")
     const web = isWebGoods(o.sizes[0]);
     const industryNow: IndustryId | "" = web ? "" : brief.industry;
-    const r = await callAnalyze(material, chosenText(o), images, own ? [own] : [], { industry: industryNow || undefined, size: o.sizes[0], purpose: o.purpose, requestKey, situation: brief.situation || undefined });
+    const r = await callAnalyze(material, chosenText(o), images, own ? [own] : [], {
+      industry: industryNow || undefined,
+      size: o.sizes[0],
+      purpose: o.purpose,
+      requestKey,
+      situation: brief.situation || undefined,
+    });
     if (makeKey.current === requestKey) makeKey.current = null;
     if (id !== req.current) return; // 더 새 요청이 있음
     if (r.kind !== "ok") {
@@ -366,7 +614,8 @@ export default function AutoCreate({ initialName = "", initialIndustry = "", per
       if (isFullSize(o.sizes[0])) return;
       // AI 담당자 없이도 고른 스타일 그림은 만든다
       const plan = planOf(o, null);
-      if (plan.mode === "style") void start(id, { ...plan, status: "done", photoStatus: "idle", regen: 0 }, o);
+      if (plan.mode === "style")
+        void start(id, { ...plan, status: "done", photoStatus: "idle", regen: 0 }, o);
       return;
     }
     // 주문이 들어갔다 → 이어서 만들기 초안은 지운다 (3단계부터는 P-008 R2 이어서 하기가 맡음)
@@ -386,18 +635,51 @@ export default function AutoCreate({ initialName = "", initialIndustry = "", per
       const sitNow = web ? webSituationText(brief) : briefSituationText(brief);
       // 시술 홍보: 큰 글자는 시술 이름 하나, 작은 글은 본문 · 항목 설명 (treatmentPoints)
       const treat = brief.situation === "clinic-treatment" && brief.copyMode !== "own";
-      const made = draftFrom(shopNow, treat ? { ...copy, points: [] } : copy, brief.copyMode === "own" ? (copy.titles[0] ?? "") : pickTitle(copy.titles, situationById(brief.situation)?.label), sitNow, [brief.content]);
-      const draft = fitDraft(fullSize, treat ? { ...made, label: "", headline: (brief.extra.treatment ?? "").trim().slice(0, 40) || made.headline, points: treatmentPoints(brief.extra.treatment ?? "", made.points, copy) } : made, industryNow);
-      const trial = Boolean(initialCredits && !initialCredits.unlimited && initialCredits.plan === "free");
-      const photo = photosRef.current[0] ? await photoData(photosRef.current[0], 1600, 0.88).catch(() => null) : null;
+      const made = draftFrom(
+        shopNow,
+        treat ? { ...copy, points: [] } : copy,
+        brief.copyMode === "own"
+          ? (copy.titles[0] ?? "")
+          : pickTitle(copy.titles, situationById(brief.situation)?.label),
+        sitNow,
+        [brief.content],
+      );
+      const draft = fitDraft(
+        fullSize,
+        treat
+          ? {
+              ...made,
+              label: "",
+              headline: (brief.extra.treatment ?? "").trim().slice(0, 40) || made.headline,
+              points: treatmentPoints(brief.extra.treatment ?? "", made.points, copy),
+            }
+          : made,
+        industryNow,
+      );
+      const trial = Boolean(
+        initialCredits && !initialCredits.unlimited && initialCredits.plan === "free",
+      );
+      const photo = photosRef.current[0]
+        ? await photoData(photosRef.current[0], 1600, 0.88).catch(() => null)
+        : null;
       if (id !== req.current) return;
       setFullSaved(undefined);
       const sitNowRow = situationById(brief.situation);
       // 사진 먼저 (2026-11-25): 음식점·카페 · 사장님 사진 없음 · 상품·가격 상황 · 유료 → 글자 없는 사진 2장 고르기 → 글 확인 → 그리기
       // 그림체로 그려 달라고 했으면 사진을 먼저 만들지 않는다
-      const photoFirst = !wantsDrawing(brief.wish) && !trial && !photo && (industryNow === "food" || industryNow === "cafe") && (!sitNowRow || sitNowRow.hero === "product" || sitNowRow.hero === "number");
+      const photoFirst =
+        !wantsDrawing(brief.wish) &&
+        !trial &&
+        !photo &&
+        (industryNow === "food" || industryNow === "cafe") &&
+        (!sitNowRow || sitNowRow.hero === "product" || sitNowRow.hero === "number");
       // 디자인을 직접 안 골랐으면 말한 디자인 요청에 어울리는 것부터 (대표 2026-12-04)
-      const wanted = brief.looks.length ? brief.looks : wishLooks(brief.wish, brief.industry, situationById(brief.situation), fullSize).slice(0, 2);
+      const wanted = brief.looks.length
+        ? brief.looks
+        : wishLooks(brief.wish, brief.industry, situationById(brief.situation), fullSize).slice(
+            0,
+            2,
+          );
       const job: FullJob = {
         id: ++fullSeq.current,
         ticket: r.ticket ?? null,
@@ -408,19 +690,53 @@ export default function AutoCreate({ initialName = "", initialIndustry = "", per
         aspect: FULL_SIZE_ASPECT[fullSize],
         // 관리자 예시 그림용 (2026-11-20 상황별 예시): 주소에 ?one=1 이면 첫 디자인 한 장만 그린다 (관리자만, 손님 흐름은 그대로)
         // 웹배너 = 웹배너 틀 셋에서 (고른 것 먼저, 남은 칸은 이벤트 · 올릴 곳 추천 — webFlow webLooks)
-        looks: ((l: CustomerLook[]) => (photoFirst ? photoFirstLooks(l, brief.industry, fullSize) : l))(
+        looks: ((l: CustomerLook[]) =>
+          photoFirst ? photoFirstLooks(l, brief.industry, fullSize) : l)(
           (web
-            ? webLooks(brief.looks, fullCount(trial), brief.situation, brief.extra[WEB_KEYS.place], brief.extra[WEB_KEYS.item], Boolean(photo))
+            ? webLooks(
+                brief.looks,
+                fullCount(trial),
+                brief.situation,
+                brief.extra[WEB_KEYS.place],
+                brief.extra[WEB_KEYS.item],
+                Boolean(photo),
+              )
             : // 개인 탭(온라인 피드) · 웹배너 이벤트면 스티커 → 컬러 블록 (서버 WEB_EVENT_LOOK_SWAP 과 같게, 목록에서도 뺌)
-              eventSafeSlots(tasteLooks(briefLooks(wanted, fullCount(trial, situationById(brief.situation)), brief.industry, situationById(brief.situation), fullSize), taste, { chosen: wanted, choices: lookChoices(brief.industry, situationById(brief.situation), fullSize), situation: situationById(brief.situation) }), { personal: mode === "personal", situation: brief.situation }, lookChoices(brief.industry, situationById(brief.situation), fullSize))
-          ).slice(0, initialCredits?.unlimited && new URLSearchParams(window.location.search).has("one") ? 1 : 4),
+              eventSafeSlots(
+                tasteLooks(
+                  briefLooks(
+                    wanted,
+                    fullCount(trial, situationById(brief.situation)),
+                    brief.industry,
+                    situationById(brief.situation),
+                    fullSize,
+                  ),
+                  taste,
+                  {
+                    chosen: wanted,
+                    choices: lookChoices(brief.industry, situationById(brief.situation), fullSize),
+                    situation: situationById(brief.situation),
+                  },
+                ),
+                { personal: mode === "personal", situation: brief.situation },
+                lookChoices(brief.industry, situationById(brief.situation), fullSize),
+              )
+          ).slice(
+            0,
+            initialCredits?.unlimited && new URLSearchParams(window.location.search).has("one")
+              ? 1
+              : 4,
+          ),
         ),
         industry: industryNow,
         industryEn: web ? "" : (r.result.design.industry ?? ""),
         // 웹배너 주인공 = "어떤 상품을 파세요?" 답 (포스터 디자인팀 메모 4)
         subject: (web && (brief.extra[WEB_KEYS.item] ?? "").trim()) || r.result.design.subject,
         focus: web ? undefined : r.result.design.focus || undefined,
-        bigWord: (r.result.copy.word ?? "").replace(/[^A-Za-z]/g, "").toUpperCase().slice(0, 14),
+        bigWord: (r.result.copy.word ?? "")
+          .replace(/[^A-Za-z]/g, "")
+          .toUpperCase()
+          .slice(0, 14),
         situation: brief.situation,
         wish: brief.wish.trim() || undefined,
         // 웹배너 올릴 곳 id (P-028 C, 팀장 "place 를 요청에 실어 두면 그 커밋 뒤 바로 먹어요")
@@ -437,7 +753,10 @@ export default function AutoCreate({ initialName = "", initialIndustry = "", per
       };
       // 문구 확인 칸 없이 바로 그린다 (2026-12-07 대표 "특징 줄마다 하나 이런 식으로 받지 말고, 채팅에서 판단해서 알아서 프롬프팅해 포스터로 완성") —
       // 음식점·카페 사진 먼저는 사진만 고르고 바로 그림. 문구는 대화 · 결과 뒤 "문구 수정"으로 고친다
-      if (!photoFirst || (initialCredits?.unlimited && new URLSearchParams(window.location.search).has("one"))) {
+      if (
+        !photoFirst ||
+        (initialCredits?.unlimited && new URLSearchParams(window.location.search).has("one"))
+      ) {
         setPhotoPrep(null);
         clearPendingOrder();
         setFullJob(job);
@@ -451,14 +770,21 @@ export default function AutoCreate({ initialName = "", initialIndustry = "", per
       return;
     }
     const plan = planOf(next, r.result);
-    void start(id, { ...plan, status: "done", photoStatus: "idle", regen: 0, ticket: r.ticket }, next, r.result);
+    void start(
+      id,
+      { ...plan, status: "done", photoStatus: "idle", regen: 0, ticket: r.ticket },
+      next,
+      r.result,
+    );
   }
 
   /** 결과 한 장 만들기 (가이드 스타일 그림) */
   async function start(id: number, base: Result, o: AutoOptions, r?: AiResult) {
     setResult(base);
     const plans = o.preset === "auto" && base.regen === 0 ? plansOf(r) : [];
-    return photosRef.current.length ? applyOwnPhoto(id, base, photosRef.current[0], plans.length > 1 ? plans : []) : makePhoto(id, base, o, r);
+    return photosRef.current.length
+      ? applyOwnPhoto(id, base, photosRef.current[0], plans.length > 1 ? plans : [])
+      : makePhoto(id, base, o, r);
   }
 
   /**
@@ -470,13 +796,43 @@ export default function AutoCreate({ initialName = "", initialIndustry = "", per
     setResult((x) => (x ? { ...x, photoStatus: "loading" } : x));
     const data = await photoData(src).catch(() => null);
     if (id !== req.current) return;
-    if (!data) return setResult((x) => (x ? { ...x, photoStatus: "error", photoMsg: "넣은 사진을 읽지 못했어요." } : x));
+    if (!data)
+      return setResult((x) =>
+        x ? { ...x, photoStatus: "error", photoMsg: "넣은 사진을 읽지 못했어요." } : x,
+      );
     const cut = trend ? await callCutout(data) : null;
     if (id !== req.current) return;
     // 설계도가 있으면 사장님 사진 한 장으로 설계도 4개의 시안을 보여 준다
     if (plans.length > 1)
-      return setResult((x) => (x ? { ...x, style: plans[0].photoStyle, plan: plans[0], draftPlans: plans, photo: data, cutout: cut, photos: plans.map(() => data), cutouts: Object.fromEntries(plans.map((_, i) => [i, cut])), pickPhoto: 0, picked: false, photoStatus: "idle" } : x));
-    setResult((x) => (x ? { ...x, photo: data, cutout: cut, photos: undefined, cutouts: undefined, photoStatus: "idle" } : x));
+      return setResult((x) =>
+        x
+          ? {
+              ...x,
+              style: plans[0].photoStyle,
+              plan: plans[0],
+              draftPlans: plans,
+              photo: data,
+              cutout: cut,
+              photos: plans.map(() => data),
+              cutouts: Object.fromEntries(plans.map((_, i) => [i, cut])),
+              pickPhoto: 0,
+              picked: false,
+              photoStatus: "idle",
+            }
+          : x,
+      );
+    setResult((x) =>
+      x
+        ? {
+            ...x,
+            photo: data,
+            cutout: cut,
+            photos: undefined,
+            cutouts: undefined,
+            photoStatus: "idle",
+          }
+        : x,
+    );
   }
 
   /**
@@ -496,7 +852,19 @@ export default function AutoCreate({ initialName = "", initialIndustry = "", per
       return sc ? [sc.bg, o.color ?? sc.accent] : [pal.accent, bg];
     };
     // 고른 설계도가 있으면 그 설계도의 바탕색·강조색에 맞춘 사진을 받는다
-    const shot = (st: StyleId, n: number) => callImage(st, orientationOf(size.width, size.height), r?.design.subject ?? "", cur.plan ? [cur.plan.bg, o.color ?? cur.plan.accent] : colorsOf(st), o.mood, cur.ticket, r?.design.industry ?? "", true, o.look, n);
+    const shot = (st: StyleId, n: number) =>
+      callImage(
+        st,
+        orientationOf(size.width, size.height),
+        r?.design.subject ?? "",
+        cur.plan ? [cur.plan.bg, o.color ?? cur.plan.accent] : colorsOf(st),
+        o.mood,
+        cur.ticket,
+        r?.design.industry ?? "",
+        true,
+        o.look,
+        n,
+      );
     let res: ImageResponse;
     let styles: StyleId[] | undefined;
     let cutouts: Record<number, string | null> | undefined;
@@ -504,13 +872,44 @@ export default function AutoCreate({ initialName = "", initialIndustry = "", per
     const plans = first && cur.mode === "style" && o.preset === "auto" ? plansOf(r) : [];
     // 3D 디자인 배너가 기본 (사진 느낌을 실사·일러스트 등으로 직접 고르면 예전처럼 사진을 만든다, WebGL 이 안 되는 기기도)
     if (plans.length > 1 && (o.look === "auto" || o.look === "3d") && canRender3d()) {
-      setResult((x) => (x ? { ...x, scene: true, style: plans[0].photoStyle, plan: plans[0], draftPlans: plans, photo: undefined, cutout: null, photos: plans.map(() => ""), cutouts: {}, pending: undefined, pickPhoto: 0, picked: false, photoStatus: "idle" } : x));
+      setResult((x) =>
+        x
+          ? {
+              ...x,
+              scene: true,
+              style: plans[0].photoStyle,
+              plan: plans[0],
+              draftPlans: plans,
+              photo: undefined,
+              cutout: null,
+              photos: plans.map(() => ""),
+              cutouts: {},
+              pending: undefined,
+              pickPhoto: 0,
+              picked: false,
+              photoStatus: "idle",
+            }
+          : x,
+      );
       return;
     }
     if (plans.length > 1) {
       // 글자 배치(설계도 4개)를 바로 보여 주고, 사진은 한 장씩 오는 대로 채운다 (다 올 때까지 빈 화면으로 기다리지 않게)
       setResult((x) =>
-        x ? { ...x, style: plans[0].photoStyle, plan: plans[0], draftPlans: plans, photos: plans.map(() => ""), cutouts: {}, pending: plans.map((pl) => pl.photo !== "none"), pickPhoto: 0, picked: false, photoStatus: "loading" } : x,
+        x
+          ? {
+              ...x,
+              style: plans[0].photoStyle,
+              plan: plans[0],
+              draftPlans: plans,
+              photos: plans.map(() => ""),
+              cutouts: {},
+              pending: plans.map((pl) => pl.photo !== "none"),
+              pickPhoto: 0,
+              picked: false,
+              photoStatus: "loading",
+            }
+          : x,
       );
       let okCount = 0;
       let fail: ImageResponse | null = null;
@@ -520,7 +919,18 @@ export default function AutoCreate({ initialName = "", initialIndustry = "", per
             okCount++;
             return;
           }
-          const got = await callImage(pl.photoStyle, orientationOf(size.width, size.height), r?.design.subject ?? "", [pl.bg, o.color ?? pl.accent], o.mood, cur.ticket, r?.design.industry ?? "", true, o.look, 1);
+          const got = await callImage(
+            pl.photoStyle,
+            orientationOf(size.width, size.height),
+            r?.design.subject ?? "",
+            [pl.bg, o.color ?? pl.accent],
+            o.mood,
+            cur.ticket,
+            r?.design.industry ?? "",
+            true,
+            o.look,
+            1,
+          );
           if (id !== req.current) return;
           if (got.kind === "ok") okCount++;
           else fail = got;
@@ -545,8 +955,18 @@ export default function AutoCreate({ initialName = "", initialIndustry = "", per
               pending: undefined,
               // 사진이 한 장도 안 됐으면 글자만 있는 시안으로 두고 이유를 알린다
               // 이미 시안을 골라 다른 작업(수정·검수)을 하는 중이면 그 상태를 건드리지 않는다
-              photoStatus: x.picked ? x.photoStatus : okCount ? "idle" : failed?.kind === "off" ? "off" : "error",
-              photoMsg: x.picked ? x.photoMsg : !okCount && failed?.kind === "error" ? failed.message : undefined,
+              photoStatus: x.picked
+                ? x.photoStatus
+                : okCount
+                  ? "idle"
+                  : failed?.kind === "off"
+                    ? "off"
+                    : "error",
+              photoMsg: x.picked
+                ? x.photoMsg
+                : !okCount && failed?.kind === "error"
+                  ? failed.message
+                  : undefined,
             }
           : x,
       );
@@ -554,12 +974,24 @@ export default function AutoCreate({ initialName = "", initialIndustry = "", per
     } else if (first) {
       const plan: StyleId[] =
         cur.mode === "style" && o.preset === "auto"
-          ? [...new Set([cur.style, ...(r?.design.styles ?? []), ...DRAFT_FILL])].filter((st): st is StyleId => st in STYLE_PRESETS).slice(0, 4)
+          ? [...new Set([cur.style, ...(r?.design.styles ?? []), ...DRAFT_FILL])]
+              .filter((st): st is StyleId => st in STYLE_PRESETS)
+              .slice(0, 4)
           : [cur.style, cur.style, cur.style, cur.style];
       const all = await Promise.all(plan.map((st) => shot(st, 1)));
-      const ok = all.flatMap((x, i) => (x.kind === "ok" ? [{ image: x.image, cutout: x.cutout ?? null, style: plan[i] }] : []));
-      res = ok.length ? { kind: "ok", image: ok[0].image, cutout: ok[0].cutout, images: ok.length > 1 ? ok.map((x) => x.image) : undefined } : all[0];
-      if (ok.length > 1 && cur.mode === "style" && o.preset === "auto") styles = ok.map((x) => x.style);
+      const ok = all.flatMap((x, i) =>
+        x.kind === "ok" ? [{ image: x.image, cutout: x.cutout ?? null, style: plan[i] }] : [],
+      );
+      res = ok.length
+        ? {
+            kind: "ok",
+            image: ok[0].image,
+            cutout: ok[0].cutout,
+            images: ok.length > 1 ? ok.map((x) => x.image) : undefined,
+          }
+        : all[0];
+      if (ok.length > 1 && cur.mode === "style" && o.preset === "auto")
+        styles = ok.map((x) => x.style);
       cutouts = Object.fromEntries(ok.map((x, i) => [i, x.cutout]));
     } else res = await shot(cur.style, 4);
     if (id !== req.current) return;
@@ -580,7 +1012,11 @@ export default function AutoCreate({ initialName = "", initialIndustry = "", per
               picked: !(res.images && res.images.length > 1),
               cutouts: cutouts ?? { 0: ("cutout" in res ? res.cutout : null) ?? null },
               photoStatus: "idle",
-              versions: x.versions?.map((v) => (v.item.layers.some((l) => l.kind === "image" && l.src) ? v : { ...v, item: withPhoto(v.item, res.image) })),
+              versions: x.versions?.map((v) =>
+                v.item.layers.some((l) => l.kind === "image" && l.src)
+                  ? v
+                  : { ...v, item: withPhoto(v.item, res.image) },
+              ),
             }
           : res.kind === "off"
             ? { ...x, photoStatus: "off" }
@@ -592,7 +1028,15 @@ export default function AutoCreate({ initialName = "", initialIndustry = "", per
   const cutoutsFor = useRef<string | null>(null);
   useEffect(() => {
     const ph = result?.photos;
-    if (!result || !ph || ph.length < 2 || result.draftStyles || result.draftPlans || !needsCut(result)) return;
+    if (
+      !result ||
+      !ph ||
+      ph.length < 2 ||
+      result.draftStyles ||
+      result.draftPlans ||
+      !needsCut(result)
+    )
+      return;
     const key = ph[0].slice(-64);
     if (cutoutsFor.current === key) return;
     cutoutsFor.current = key;
@@ -601,7 +1045,9 @@ export default function AutoCreate({ initialName = "", initialIndustry = "", per
       if (i === 0 || result.cutouts?.[i] !== undefined) return;
       void callCutout(src).then((cut) => {
         if (id !== req.current) return;
-        setResult((x) => (x && x.photos?.[i] === src ? { ...x, cutouts: { ...(x.cutouts ?? {}), [i]: cut } } : x));
+        setResult((x) =>
+          x && x.photos?.[i] === src ? { ...x, cutouts: { ...(x.cutouts ?? {}), [i]: cut } } : x,
+        );
       });
     });
   }, [result]);
@@ -614,13 +1060,34 @@ export default function AutoCreate({ initialName = "", initialIndustry = "", per
     designIdRef.current = null;
     setSavedId(null);
     const r = ai.status === "done" ? (ai.result ?? null) : null;
-    const base: Result = { ...result, ticket: null, versions: undefined, view: -1, editMsg: undefined, regen: result.regen + 1, photo: undefined, photos: undefined, draftStyles: undefined, draftPlans: undefined, pickPhoto: 0, cutouts: undefined, review: undefined, reviewMsg: undefined, photoStatus: "idle", status: "done" };
+    const base: Result = {
+      ...result,
+      ticket: null,
+      versions: undefined,
+      view: -1,
+      editMsg: undefined,
+      regen: result.regen + 1,
+      photo: undefined,
+      photos: undefined,
+      draftStyles: undefined,
+      draftPlans: undefined,
+      pickPhoto: 0,
+      cutouts: undefined,
+      review: undefined,
+      reviewMsg: undefined,
+      photoStatus: "idle",
+      status: "done",
+    };
     void start(id, base, opt, r ?? undefined);
   }
 
   // 첫 화면에서 만들기를 누르고 넘어왔으면 바로 AI 담당자에게 맡긴다
   // 만드는 중 (보내기 버튼 잠금 + 결과 칸으로 화면 이동)
-  const generating = ai.status === "loading" || research?.status === "loading" || result?.status === "loading" || result?.photoStatus === "loading";
+  const generating =
+    ai.status === "loading" ||
+    research?.status === "loading" ||
+    result?.status === "loading" ||
+    result?.photoStatus === "loading";
   const resultRef = useRef<HTMLElement>(null);
   const topRef = useRef<HTMLDivElement>(null);
   // 만들기 대화를 결과 화면까지 잇는다 (한 줄이면 끝까지, 2026-12-04 대표): 주고받은 말 + 넓은 화면 왼쪽 칸에서 이어지는 수정 대화 자리
@@ -645,7 +1112,13 @@ export default function AutoCreate({ initialName = "", initialIndustry = "", per
     // 만드는 중에 조건 고치기로 왔으면 버튼은 만드는 중인 결과 화면으로 돌아가는 길
     if (generating) return setStep("result");
     if (makeLocked) return;
-    const miss = missingOf(shop, brief, photos.length, mode === "personal", isWebGoods(opt.sizes[0]));
+    const miss = missingOf(
+      shop,
+      brief,
+      photos.length,
+      mode === "personal",
+      isWebGoods(opt.sizes[0]),
+    );
     setMissing(miss);
     if (miss.length) {
       // 2026-11-25 컨설팅 "입력 오류": 휴대폰에서는 빠진 칸이 화면 위쪽에 있어 안 보였다 → 첫 빠진 칸으로 옮기고 입력에 커서
@@ -681,7 +1154,19 @@ export default function AutoCreate({ initialName = "", initialIndustry = "", per
     setPhotoSet(null);
     setMake(
       isFullSize(size)
-        ? { at: Date.now(), photos: photosRef.current.length, summary: [shop.name.trim(), isWebGoods(size) ? (brief.extra[WEB_KEYS.item] ?? "").trim() : INDUSTRIES.find((i) => i.id === brief.industry)?.label, SIZE_SHORT[size]].filter(Boolean).join(" · ") }
+        ? {
+            at: Date.now(),
+            photos: photosRef.current.length,
+            summary: [
+              shop.name.trim(),
+              isWebGoods(size)
+                ? (brief.extra[WEB_KEYS.item] ?? "").trim()
+                : INDUSTRIES.find((i) => i.id === brief.industry)?.label,
+              SIZE_SHORT[size],
+            ]
+              .filter(Boolean)
+              .join(" · "),
+          }
         : null,
     );
     setAi({ status: "loading" });
@@ -696,13 +1181,23 @@ export default function AutoCreate({ initialName = "", initialIndustry = "", per
 
   async function addLogos(files: FileList | null) {
     if (!files?.length) return;
-    const got = await Promise.all(Array.from(files).filter((f) => f.type.startsWith("image/")).slice(0, LOGOS_MAX - logos.length).map((f) => logoDataUrl(f).catch(() => null)));
+    const got = await Promise.all(
+      Array.from(files)
+        .filter((f) => f.type.startsWith("image/"))
+        .slice(0, LOGOS_MAX - logos.length)
+        .map((f) => logoDataUrl(f).catch(() => null)),
+    );
     setLogos((l) => [...l, ...got.filter((x): x is string => Boolean(x))].slice(0, LOGOS_MAX));
   }
 
   async function addDocs(files: FileList | null) {
     if (!files?.length) return;
-    const imgs = await Promise.all(Array.from(files).filter((f) => f.type.startsWith("image/")).slice(0, 3 - menuImages.length).map(shrinkForAi));
+    const imgs = await Promise.all(
+      Array.from(files)
+        .filter((f) => f.type.startsWith("image/"))
+        .slice(0, 3 - menuImages.length)
+        .map(shrinkForAi),
+    );
     setMenuImages((m) => [...m, ...imgs].slice(0, 3));
   }
 
@@ -711,10 +1206,15 @@ export default function AutoCreate({ initialName = "", initialIndustry = "", per
     if (fill.busy) return;
     if (!owner) return toLogin();
     setFill({ busy: true, msg: null });
-    const own = await Promise.all(photos.slice(0, 2).map((src) => photoData(src, 1600, 0.85).catch(() => null)));
+    const own = await Promise.all(
+      photos.slice(0, 2).map((src) => photoData(src, 1600, 0.85).catch(() => null)),
+    );
     const images = [...own.filter((x): x is string => Boolean(x)), ...menuImages].slice(0, 4);
     if (!images.length) return setFill({ busy: false, msg: "사진을 읽지 못했어요." });
-    const r = await callFill(briefText(shop, brief, opt.purpose, opt.sizes[0] ?? "xbanner"), images);
+    const r = await callFill(
+      briefText(shop, brief, opt.purpose, opt.sizes[0] ?? "xbanner"),
+      images,
+    );
     if (r.kind !== "ok") return setFill({ busy: false, msg: r.message });
     const f = r.result;
     setShop((s) => ({
@@ -734,18 +1234,47 @@ export default function AutoCreate({ initialName = "", initialIndustry = "", per
     setFill({ busy: false, msg: null });
   }
 
-  const eff: AutoOptions = useMemo(() => ({ ...opt, mood: moodFrom(opt.style) ?? moodFrom(text) ?? opt.mood, wish: opt.style }), [opt, text]);
+  const eff: AutoOptions = useMemo(
+    () => ({ ...opt, mood: moodFrom(opt.style) ?? moodFrom(text) ?? opt.mood, wish: opt.style }),
+    [opt, text],
+  );
   // 문구: 직접 넣기면 사장님이 적은 문구만 (AI 가 쓴 제목·부제 후보는 쓰지 않음, 2026-11-19)
-  const ownText = useMemo(() => (brief.copyMode === "own" ? ownCopy(brief.own) : null), [brief.copyMode, brief.own]);
+  const ownText = useMemo(
+    () => (brief.copyMode === "own" ? ownCopy(brief.own) : null),
+    [brief.copyMode, brief.own],
+  );
   // 상황 칸에 적은 값은 특징 줄 맨 앞에 그대로 (예전 엔진도 홍보물에 꼭 나오게, 2026-11-20)
   const sitText = useMemo(() => briefSituationText(brief), [brief]);
   const baseCopy = ownText ?? (ai.status === "done" ? (ai.result?.copy ?? null) : null);
-  const aiCopy = useMemo(() => (baseCopy && sitText?.points.length ? { ...baseCopy, points: [...sitText.points, ...(baseCopy.points ?? []).filter((x) => !sitText.points.includes(x))].slice(0, 4) } : baseCopy), [baseCopy, sitText]);
+  const aiCopy = useMemo(
+    () =>
+      baseCopy && sitText?.points.length
+        ? {
+            ...baseCopy,
+            points: [
+              ...sitText.points,
+              ...(baseCopy.points ?? []).filter((x) => !sitText.points.includes(x)),
+            ].slice(0, 4),
+          }
+        : baseCopy,
+    [baseCopy, sitText],
+  );
   // 결과 화면에서 고른 제목·부제 후보 (AI 문구가 새로 오면 처음 후보로)
-  const [pickState, setPick] = useState<{ copy: AiCopy | null; title: number; sub: number }>({ copy: null, title: 0, sub: 0 });
+  const [pickState, setPick] = useState<{ copy: AiCopy | null; title: number; sub: number }>({
+    copy: null,
+    title: 0,
+    sub: 0,
+  });
   const pick = pickState.copy === aiCopy ? pickState : { title: 0, sub: 0 };
   const footerFacts = useMemo(
-    () => ({ phone: shop.phone, address: brief.address.trim() || (ai.status === "done" ? (ai.result?.shop.address ?? "") : ""), contactLabel: "예약 및 문의", cta: "지금 예약하기", qr: null }),
+    () => ({
+      phone: shop.phone,
+      address:
+        brief.address.trim() || (ai.status === "done" ? (ai.result?.shop.address ?? "") : ""),
+      contactLabel: "예약 및 문의",
+      cta: "지금 예약하기",
+      qr: null,
+    }),
     [shop.phone, ai, brief.address],
   );
 
@@ -759,8 +1288,21 @@ export default function AutoCreate({ initialName = "", initialIndustry = "", per
     (res: Result) => {
       if (res.mode !== "style" || !res.plan || !res.scene || res.photo) return null;
       const size = BANNER_SIZES.find((b) => b.id === res.sizeId) ?? BANNER_SIZES[0];
-      const content = buildContent({ ...shop, photo: null }, eff, pick.title, new Date(), aiCopy, brief.address.trim() || (ai.status === "done" ? (ai.result?.shop.address ?? "") : ""), pick.sub);
-      const spec = buildScene(res.plan, content, size, { industry: brief.industry || "etc", variant: res.variant ?? res.pickPhoto ?? 0, accent: eff.color, font: res.sceneFont });
+      const content = buildContent(
+        { ...shop, photo: null },
+        eff,
+        pick.title,
+        new Date(),
+        aiCopy,
+        brief.address.trim() || (ai.status === "done" ? (ai.result?.shop.address ?? "") : ""),
+        pick.sub,
+      );
+      const spec = buildScene(res.plan, content, size, {
+        industry: brief.industry || "etc",
+        variant: res.variant ?? res.pickPhoto ?? 0,
+        accent: eff.color,
+        font: res.sceneFont,
+      });
       return { size, content, spec, key: JSON.stringify(spec), plan: res.plan };
     },
     [eff, shop, aiCopy, ai, pick.title, pick.sub, brief.address, brief.industry],
@@ -773,20 +1315,71 @@ export default function AutoCreate({ initialName = "", initialIndustry = "", per
       const size = BANNER_SIZES.find((b) => b.id === res.sizeId) ?? BANNER_SIZES[0];
       if (res.mode === "shop") return null;
       const pal = withAccent(PALETTES[eff.mood][0], eff.color);
-      const content = buildContent({ ...shop, photo: null }, eff, pick.title, new Date(), aiCopy, brief.address.trim() || (ai.status === "done" ? (ai.result?.shop.address ?? "") : ""), pick.sub);
+      const content = buildContent(
+        { ...shop, photo: null },
+        eff,
+        pick.title,
+        new Date(),
+        aiCopy,
+        brief.address.trim() || (ai.status === "done" ? (ai.result?.shop.address ?? "") : ""),
+        pick.sub,
+      );
       const sc = sceneOf(res);
       if (sc) {
         // 3D 밑그림: 그려 둔 그림이 있으면 쓰고, 없으면 평면 정보만 먼저 그린 뒤 그려지는 대로 채운다 (그리지 못한 기기는 평면 배치로)
         const src = scenes.current.get(sc.key);
         if (src === undefined) wanted.current.set(sc.key, sc.spec);
-        if (src !== null) return { size, ...composeFree(sc.plan, content, size, null, null, eff.color, false, { src: src ?? null }) };
+        if (src !== null)
+          return {
+            size,
+            ...composeFree(sc.plan, content, size, null, null, eff.color, false, {
+              src: src ?? null,
+            }),
+          };
         return { size, ...composeFree(sc.plan, content, size, null, null, eff.color) };
       }
-      if (res.plan) return { size, ...composeFree(res.plan, content, size, res.photo || null, res.cutout ?? null, eff.color, Boolean(res.wait)) };
-      return { size, ...composeStyled(STYLE_PRESETS[res.style], content, pal, size, res.photo ?? null, eff.audience, { textScale: eff.textScale, decor: eff.decor }, eff.color, res.cutout ?? null) };
+      if (res.plan)
+        return {
+          size,
+          ...composeFree(
+            res.plan,
+            content,
+            size,
+            res.photo || null,
+            res.cutout ?? null,
+            eff.color,
+            Boolean(res.wait),
+          ),
+        };
+      return {
+        size,
+        ...composeStyled(
+          STYLE_PRESETS[res.style],
+          content,
+          pal,
+          size,
+          res.photo ?? null,
+          eff.audience,
+          { textScale: eff.textScale, decor: eff.decor },
+          eff.color,
+          res.cutout ?? null,
+        ),
+      };
     },
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [photos, footerFacts, eff, shop, aiCopy, ai, pick.title, pick.sub, brief.address, sceneOf, sceneTick],
+    [
+      photos,
+      footerFacts,
+      eff,
+      shop,
+      aiCopy,
+      ai,
+      pick.title,
+      pick.sub,
+      brief.address,
+      sceneOf,
+      sceneTick,
+    ],
   );
   // 출고 검수: 손님에게 보이기 전에 글자 뭉침·대비·화면 밖 글자를 코드가 재고 바로 고친다 (shipCheck.ts, AI·비용 없음)
   const buildItem = useCallback(
@@ -802,24 +1395,53 @@ export default function AutoCreate({ initialName = "", initialIndustry = "", per
   /** 제목·부제 후보 (AI 가 만든 3개씩). 사진 배너(가이드·트렌디 스타일) 원본에서만 고른다 */
   const clean = (t: string) => t.replace(/\\n/g, "\n").trim();
   const copyChoice: CopyChoice | null =
-    result && result.mode === "style" && !result.loaded && aiCopy && aiCopy.titles.filter((t) => t.trim()).length > 1
+    result &&
+    result.mode === "style" &&
+    !result.loaded &&
+    aiCopy &&
+    aiCopy.titles.filter((t) => t.trim()).length > 1
       ? {
           titles: aiCopy.titles.map(clean).filter(Boolean),
           // 가게 소개가 있으면 부제 자리에 소개가 들어가고, 가격 안내는 부제를 쓰지 않는다
-          subs: shop.intro.trim() || eff.purpose === "price" ? [] : aiCopy.subs.map(clean).filter(Boolean),
+          subs:
+            shop.intro.trim() || eff.purpose === "price"
+              ? []
+              : aiCopy.subs.map(clean).filter(Boolean),
           title: pick.title,
           sub: pick.sub,
-          onPick: (kind, i) => setPick({ copy: aiCopy, title: kind === "title" ? i : pick.title, sub: kind === "sub" ? i : pick.sub }),
+          onPick: (kind, i) =>
+            setPick({
+              copy: aiCopy,
+              title: kind === "title" ? i : pick.title,
+              sub: kind === "sub" ? i : pick.sub,
+            }),
         }
       : null;
 
   // 말로 고친 버전을 보고 있으면 그 버전을 보여 준다
-  const shown: SetItem | null = result && result.view !== undefined && result.view >= 0 ? (result.versions?.[result.view]?.item ?? item) : item;
+  const shown: SetItem | null =
+    result && result.view !== undefined && result.view >= 0
+      ? (result.versions?.[result.view]?.item ?? item)
+      : item;
   // 처음에는 시안 4장을 완성된 배너로 나란히 보여 주고 고르게 한다 (2026-10-26 사용자 지시)
   const drafts: SetItem[] | null = useMemo(
     () =>
       result && result.photos && result.photos.length > 1 && !result.picked
-        ? result.photos.map((p, i) => buildItem({ ...result, style: result.draftPlans?.[i]?.photoStyle ?? result.draftStyles?.[i] ?? result.style, plan: result.draftPlans?.[i] ?? result.plan, photo: p, cutout: result.cutouts?.[i] ?? null, wait: result.pending?.[i], variant: i, view: -1 })).filter((d): d is SetItem => Boolean(d))
+        ? result.photos
+            .map((p, i) =>
+              buildItem({
+                ...result,
+                style:
+                  result.draftPlans?.[i]?.photoStyle ?? result.draftStyles?.[i] ?? result.style,
+                plan: result.draftPlans?.[i] ?? result.plan,
+                photo: p,
+                cutout: result.cutouts?.[i] ?? null,
+                wait: result.pending?.[i],
+                variant: i,
+                view: -1,
+              }),
+            )
+            .filter((d): d is SetItem => Boolean(d))
         : null,
     [result, buildItem],
   );
@@ -874,19 +1496,46 @@ export default function AutoCreate({ initialName = "", initialIndustry = "", per
     let small: string | null = null;
     setResult((x) => (x ? { ...x, editing: true, editMsg: undefined } : x));
     if (ownPhoto) {
-      const [data, preview] = await Promise.all([photoData(ownPhoto).catch(() => null), photoData(ownPhoto, 1024, 0.8).catch(() => null)]);
+      const [data, preview] = await Promise.all([
+        photoData(ownPhoto).catch(() => null),
+        photoData(ownPhoto, 1024, 0.8).catch(() => null),
+      ]);
       if (id !== req.current) return;
-      if (!data) return setResult((x) => (x ? { ...x, editing: false, editMsg: "넣은 사진을 읽지 못했어요." } : x));
+      if (!data)
+        return setResult((x) =>
+          x ? { ...x, editing: false, editMsg: "넣은 사진을 읽지 못했어요." } : x,
+        );
       small = preview;
       if (result.loaded) {
         // 내 디자인에서 연 것: 다시 그릴 재료가 없으니 지금 모습의 메인 사진 칸만 바꾼다
         base = withPhoto(shown, data);
         const swapped = base;
-        setResult((x) => (x ? { ...x, versions: [...(x.versions ?? []), { item: swapped, summary: "사진을 바꿨어요", manual: true }], view: (x.versions ?? []).length } : x));
+        setResult((x) =>
+          x
+            ? {
+                ...x,
+                versions: [
+                  ...(x.versions ?? []),
+                  { item: swapped, summary: "사진을 바꿨어요", manual: true },
+                ],
+                view: (x.versions ?? []).length,
+              }
+            : x,
+        );
       } else {
         const cut = needsCut(result) ? await callCutout(data) : null;
         if (id !== req.current) return;
-        const next: Result = { ...result, photo: data, cutout: cut, photos: undefined, cutouts: undefined, view: -1, editing: true, editMsg: undefined, photoStatus: "idle" };
+        const next: Result = {
+          ...result,
+          photo: data,
+          cutout: cut,
+          photos: undefined,
+          cutouts: undefined,
+          view: -1,
+          editing: true,
+          editMsg: undefined,
+          photoStatus: "idle",
+        };
         const drawn = buildItem(next);
         setResult(next);
         if (!drawn) return setResult((x) => (x ? { ...x, editing: false } : x));
@@ -895,7 +1544,16 @@ export default function AutoCreate({ initialName = "", initialIndustry = "", per
     }
     const res = await callEdit(instruction, base, small);
     if (id !== req.current) return;
-    if (res.kind !== "ok") return setResult((x) => (x ? { ...x, editing: false, editMsg: res.kind === "off" ? "수정 기능이 아직 연결되지 않았어요." : res.message } : x));
+    if (res.kind !== "ok")
+      return setResult((x) =>
+        x
+          ? {
+              ...x,
+              editing: false,
+              editMsg: res.kind === "off" ? "수정 기능이 아직 연결되지 않았어요." : res.message,
+            }
+          : x,
+      );
     const next = applyEdit(base, res.result);
     let at = -1;
     setResult((x) => {
@@ -910,8 +1568,15 @@ export default function AutoCreate({ initialName = "", initialIndustry = "", per
     if (id !== req.current) return;
     setResult((x) => {
       if (!x) return x;
-      if (ph.kind !== "ok") return { ...x, photoStatus: ph.kind === "off" ? "off" : "error", photoMsg: ph.kind === "error" ? ph.message : undefined };
-      const versions = (x.versions ?? []).map((v, i) => (i === at ? { ...v, item: withPhoto(v.item, ph.image) } : v));
+      if (ph.kind !== "ok")
+        return {
+          ...x,
+          photoStatus: ph.kind === "off" ? "off" : "error",
+          photoMsg: ph.kind === "error" ? ph.message : undefined,
+        };
+      const versions = (x.versions ?? []).map((v, i) =>
+        i === at ? { ...v, item: withPhoto(v.item, ph.image) } : v,
+      );
       return { ...x, versions, photoStatus: "idle" };
     });
   }
@@ -923,10 +1588,19 @@ export default function AutoCreate({ initialName = "", initialIndustry = "", per
   async function pickVariant(i: number) {
     // 글자만인 설계도는 사진이 빈 문자열이라 undefined 로만 확인한다
     // 다른 시안의 사진이 아직 오는 중이어도, 다 그려진 시안은 바로 고를 수 있다
-    if (!result || result.photos?.[i] === undefined || result.pending?.[i] || (result.photoStatus === "loading" && !result.pending)) return;
+    if (
+      !result ||
+      result.photos?.[i] === undefined ||
+      result.pending?.[i] ||
+      (result.photoStatus === "loading" && !result.pending)
+    )
+      return;
     // 퍼널: 시안을 고름 (관리자 통계 "가입부터 다운로드까지")
     pingFunnel("pick");
-    if (result.pickPhoto === i) return setResult((x) => (x ? { ...x, picked: true, photoStatus: x.pending ? "idle" : x.photoStatus } : x));
+    if (result.pickPhoto === i)
+      return setResult((x) =>
+        x ? { ...x, picked: true, photoStatus: x.pending ? "idle" : x.photoStatus } : x,
+      );
     const id = req.current;
     const src = result.photos![i];
     const plan = result.draftPlans?.[i] ?? result.plan;
@@ -940,9 +1614,21 @@ export default function AutoCreate({ initialName = "", initialIndustry = "", per
     }
     setResult((x) => {
       if (!x) return x;
-      const next: Result = { ...x, style, plan, photo: src, cutout: trend ? (cut ?? null) : null, pickPhoto: i, picked: true, cutouts: { ...(x.cutouts ?? {}), [i]: cut ?? null }, photoStatus: "idle" };
+      const next: Result = {
+        ...x,
+        style,
+        plan,
+        photo: src,
+        cutout: trend ? (cut ?? null) : null,
+        pickPhoto: i,
+        picked: true,
+        cutouts: { ...(x.cutouts ?? {}), [i]: cut ?? null },
+        photoStatus: "idle",
+      };
       const base = buildItem({ ...next, view: -1 });
-      const versions = base ? (x.versions ?? []).map((v) => (v.patch ? { ...v, item: applyEdit(base, v.patch) } : v)) : x.versions;
+      const versions = base
+        ? (x.versions ?? []).map((v) => (v.patch ? { ...v, item: applyEdit(base, v.patch) } : v))
+        : x.versions;
       return { ...next, versions };
     });
   }
@@ -952,7 +1638,8 @@ export default function AutoCreate({ initialName = "", initialIndustry = "", per
    * 새 디자인은 다 그려지면 한 번 자동(쿠폰으로 무료), 그 뒤 "AI 검수" 버튼은 100크레딧.
    */
   async function runReview() {
-    if (!result || !shown || !exportRef.current || result.review === "loading" || result.editing) return;
+    if (!result || !shown || !exportRef.current || result.review === "loading" || result.editing)
+      return;
     const id = req.current;
     const base = shown;
     const ticket = result.ticket;
@@ -960,7 +1647,10 @@ export default function AutoCreate({ initialName = "", initialIndustry = "", per
     // 사진·글꼴이 캔버스에 다 그려지도록 잠깐 기다린 뒤 찍는다 (긴 변 1400px)
     await new Promise((ok) => setTimeout(ok, 600));
     const long = 1400;
-    const w = base.size.width >= base.size.height ? long : Math.round((long * base.size.width) / base.size.height);
+    const w =
+      base.size.width >= base.size.height
+        ? long
+        : Math.round((long * base.size.width) / base.size.height);
     const blob = await exportRef.current?.({ width: w, mime: "image/jpeg" }).catch(() => null);
     const draft = blob
       ? await new Promise<string | null>((ok) => {
@@ -971,16 +1661,52 @@ export default function AutoCreate({ initialName = "", initialIndustry = "", per
         })
       : null;
     if (id !== req.current) return;
-    if (!draft) return setResult((x) => (x ? { ...x, review: "error", reviewMsg: "디자인을 그림으로 찍지 못했어요." } : x));
-    const facts = [shop.name, shop.phone, shop.benefit, shop.period, ...shop.menus.filter((mn) => mn.name.trim()).map((mn) => `${mn.name} ${mn.price}`)].filter((v) => v.trim()).join("\n");
-    const r = await callReview(base, draft, facts, ai.status === "done" ? (ai.result?.design.industry ?? "") : "", ticket);
+    if (!draft)
+      return setResult((x) =>
+        x ? { ...x, review: "error", reviewMsg: "디자인을 그림으로 찍지 못했어요." } : x,
+      );
+    const facts = [
+      shop.name,
+      shop.phone,
+      shop.benefit,
+      shop.period,
+      ...shop.menus.filter((mn) => mn.name.trim()).map((mn) => `${mn.name} ${mn.price}`),
+    ]
+      .filter((v) => v.trim())
+      .join("\n");
+    const r = await callReview(
+      base,
+      draft,
+      facts,
+      ai.status === "done" ? (ai.result?.design.industry ?? "") : "",
+      ticket,
+    );
     if (id !== req.current) return;
-    if (r.kind !== "ok") return setResult((x) => (x ? { ...x, review: "error", reviewMsg: r.kind === "off" ? "검수 기능이 아직 연결되지 않았어요." : r.message } : x));
-    if (!r.result.patches.length && !r.result.background) return setResult((x) => (x ? { ...x, review: "done", reviewMsg: r.result.summary } : x));
+    if (r.kind !== "ok")
+      return setResult((x) =>
+        x
+          ? {
+              ...x,
+              review: "error",
+              reviewMsg: r.kind === "off" ? "검수 기능이 아직 연결되지 않았어요." : r.message,
+            }
+          : x,
+      );
+    if (!r.result.patches.length && !r.result.background)
+      return setResult((x) => (x ? { ...x, review: "done", reviewMsg: r.result.summary } : x));
     const next = applyEdit(base, r.result);
     setResult((x) => {
       if (!x) return x;
-      const versions = [...(x.versions ?? []), { item: next, summary: r.result.summary, review: true, issues: r.result.issues, patch: r.result }];
+      const versions = [
+        ...(x.versions ?? []),
+        {
+          item: next,
+          summary: r.result.summary,
+          review: true,
+          issues: r.result.issues,
+          patch: r.result,
+        },
+      ];
       return { ...x, versions, view: versions.length - 1, review: "done" };
     });
   }
@@ -988,7 +1714,17 @@ export default function AutoCreate({ initialName = "", initialIndustry = "", per
   // 새 디자인이 다 그려지면(사진까지) AI 검수를 한 번 자동으로
   const autoReviewed = useRef<string | null>(null);
   useEffect(() => {
-    if (!result || result.loaded || result.status !== "done" || result.photoStatus === "loading" || !result.ticket || result.review || result.editing || (result.versions?.length ?? 0) > 0) return;
+    if (
+      !result ||
+      result.loaded ||
+      result.status !== "done" ||
+      result.photoStatus === "loading" ||
+      !result.ticket ||
+      result.review ||
+      result.editing ||
+      (result.versions?.length ?? 0) > 0
+    )
+      return;
     // 3D 배너는 밑그림이 다 그려진 뒤에 검수한다
     if (result.scene && !result.photo) {
       const sc = sceneOf(result);
@@ -1005,20 +1741,49 @@ export default function AutoCreate({ initialName = "", initialIndustry = "", per
 
   // 내 디자인 자동 저장: 디자인이 다 그려지고(사진 포함) 1.5초 동안 더 바뀌지 않으면 저장한다
   useEffect(() => {
-    if (!result || result.status !== "done" || !shown || result.photoStatus === "loading" || result.editing) return;
+    if (
+      !result ||
+      result.status !== "done" ||
+      !shown ||
+      result.photoStatus === "loading" ||
+      result.editing
+    )
+      return;
     if ((result.photos?.length ?? 0) > 1 && !result.picked) return;
     const id = req.current;
     const t = window.setTimeout(async () => {
-      const layers = shown.layers.map((l) => (l.kind === "image" && l.src && uploaded.current.has(l.src) ? { ...l, src: uploaded.current.get(l.src)! } : l));
+      const layers = shown.layers.map((l) =>
+        l.kind === "image" && l.src && uploaded.current.has(l.src)
+          ? { ...l, src: uploaded.current.get(l.src)! }
+          : l,
+      );
       const sig = JSON.stringify([shown.size.id, shown.background, layers]);
       if (sig === lastSaved.current) return;
-      const title = `${shop.name.trim() || "디자인"} · ${(result.mode === "shop" ? "매장 배너형" : result.plan ? "맞춤 디자인" : STYLE_PRESETS[result.style].name)}`.slice(0, 60);
-      const r = await saveDesign(designIdRef.current, { title, sizeId: shown.size.id, style: result.style, mode: result.mode, background: shown.background, layers, thumb: snapshotRef.current?.() ?? undefined });
+      const title =
+        `${shop.name.trim() || "디자인"} · ${result.mode === "shop" ? "매장 배너형" : result.plan ? "맞춤 디자인" : STYLE_PRESETS[result.style].name}`.slice(
+          0,
+          60,
+        );
+      const r = await saveDesign(designIdRef.current, {
+        title,
+        sizeId: shown.size.id,
+        style: result.style,
+        mode: result.mode,
+        background: shown.background,
+        layers,
+        thumb: snapshotRef.current?.() ?? undefined,
+      });
       if (!r || id !== req.current) return;
       designIdRef.current = r.id;
       r.layers.forEach((l, i) => {
         const before = layers[i];
-        if (before?.kind === "image" && before.src?.startsWith("data:") && l.kind === "image" && l.src) uploaded.current.set(before.src, l.src);
+        if (
+          before?.kind === "image" &&
+          before.src?.startsWith("data:") &&
+          l.kind === "image" &&
+          l.src
+        )
+          uploaded.current.set(before.src, l.src);
       });
       lastSaved.current = JSON.stringify([shown.size.id, shown.background, r.layers]);
       setSavedId(r.id);
@@ -1048,7 +1813,17 @@ export default function AutoCreate({ initialName = "", initialIndustry = "", per
       lastSaved.current = JSON.stringify([size.id, d.background, d.layers]);
       setSavedId(d.id);
       const style = (d.style in STYLE_PRESETS ? d.style : "directors_cut") as StyleId;
-      setResult({ mode: d.mode === "shop" ? "shop" : "style", style, sizeId: size.id, status: "done", photoStatus: "idle", regen: 0, versions: [{ item: it, summary: "", manual: true }], view: 0, loaded: true });
+      setResult({
+        mode: d.mode === "shop" ? "shop" : "style",
+        style,
+        sizeId: size.id,
+        status: "done",
+        photoStatus: "idle",
+        regen: 0,
+        versions: [{ item: it, summary: "", manual: true }],
+        view: 0,
+        loaded: true,
+      });
     });
     return () => {
       alive = false;
@@ -1056,12 +1831,18 @@ export default function AutoCreate({ initialName = "", initialIndustry = "", per
   }, [initialDesignId]);
 
   // 캔버스 글꼴을 미리 받아 둔 뒤 다시 그린다
-  const fontKey = shown ? shown.layers.map((l) => (l.kind === "text" ? `${l.font}${l.fontWeight}${l.text}` : "")).join("") : "";
+  const fontKey = shown
+    ? shown.layers
+        .map((l) => (l.kind === "text" ? `${l.font}${l.fontWeight}${l.text}` : ""))
+        .join("")
+    : "";
   useEffect(() => {
     if (!shown) return;
     let alive = true;
     const jobs: Promise<unknown>[] = [loadCanvasSans(fontFamily)];
-    for (const l of shown.layers) if (l.kind === "text" && l.font && l.font !== "sans") jobs.push(loadFontFor(l.font, l.fontWeight, l.text, Boolean(l.italic)));
+    for (const l of shown.layers)
+      if (l.kind === "text" && l.font && l.font !== "sans")
+        jobs.push(loadFontFor(l.font, l.fontWeight, l.text, Boolean(l.italic)));
     Promise.all(jobs).then(() => alive && setFontsTick((t) => t + 1));
     return () => {
       alive = false;
@@ -1070,8 +1851,13 @@ export default function AutoCreate({ initialName = "", initialIndustry = "", per
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [fontKey, fontFamily]);
 
-  const setS = <K extends keyof ShopInput>(k: K, v: ShopInput[K]) => setShop((s) => ({ ...s, [k]: v }));
-  const setMenu = (i: number, patch: Partial<MenuItem>) => setS("menus", shop.menus.map((m, j) => (j === i ? { ...m, ...patch } : m)));
+  const setS = <K extends keyof ShopInput>(k: K, v: ShopInput[K]) =>
+    setShop((s) => ({ ...s, [k]: v }));
+  const setMenu = (i: number, patch: Partial<MenuItem>) =>
+    setS(
+      "menus",
+      shop.menus.map((m, j) => (j === i ? { ...m, ...patch } : m)),
+    );
 
   /**
    * 결과 화면에서 바로 다운로드 (편집기와 같은 요금제 규칙):
@@ -1091,14 +1877,21 @@ export default function AutoCreate({ initialName = "", initialIndustry = "", per
       if (!blob) return;
       if (mark) blob = await addWatermark(blob, mime);
       // 휴대폰은 공유 창(사진 저장·인스타·카톡), PC 는 파일 다운로드
-      await saveImages([{ blob, name: `banner-${it.size.id}-${out.w}x${out.h}${mark ? "-preview" : ""}.${mime === "image/png" ? "png" : "jpg"}` }]);
+      await saveImages([
+        {
+          blob,
+          name: `banner-${it.size.id}-${out.w}x${out.h}${mark ? "-preview" : ""}.${mime === "image/png" ? "png" : "jpg"}`,
+        },
+      ]);
     } finally {
       setDownloading(false);
     }
   }
 
   // 고르는 화면 ↔ 결과 화면 (결과 화면인데 보여 줄 것이 없으면 고르는 화면)
-  const onResult = step === "result" && Boolean(result || fullJob || photoPrep || ai.status !== "idle" || research);
+  const onResult =
+    step === "result" &&
+    Boolean(result || fullJob || photoPrep || ai.status !== "idle" || research);
   // 화면이 바뀌면 맨 위부터 (휴대폰은 창 전체가, 태블릿은 오른쪽 칸이 스크롤된다)
   useEffect(() => {
     topRef.current?.scrollIntoView({ block: "start" });
@@ -1109,32 +1902,50 @@ export default function AutoCreate({ initialName = "", initialIndustry = "", per
   const account = accountOf(initialCredits);
   // 시장 조사가 같이 돌면 만들기 옆에 미리 (P-003 M9: 버튼 없이 200크레딧이 같이 빠졌음)
   // F1 (요금제팀 P-003 12장): 만들기가 시장 조사를 거는 글(runAi 의 briefText — 혜택·기간·추가 칸·메뉴까지)과 같은 글로 판단
-  const researchOn = Boolean(initialCredits && !initialCredits.unlimited && researchAllowed(initialCredits.plan) && wantsResearch(briefText(shop, brief, opt.purpose, opt.sizes[0] ?? "xbanner")));
+  const researchOn = Boolean(
+    initialCredits &&
+    !initialCredits.unlimited &&
+    researchAllowed(initialCredits.plan) &&
+    wantsResearch(briefText(shop, brief, opt.purpose, opt.sizes[0] ?? "xbanner")),
+  );
   // F2: 무료 체험을 다 쓴 계정은 만들기를 누르기 전에 잠금 ("유료 전용", 팀장 결정 — 누르면 "이용 횟수를 모두 사용했습니다."가 나왔음)
   const sizeForCost = opt.sizes[0] ?? "xbanner";
-  const makeLocked = account === "trial" && (credits.balance ?? 0) < (isFullSize(sizeForCost) ? CREDIT_COST.fullTrial : CREDIT_COST.analyze);
+  const makeLocked =
+    account === "trial" &&
+    (credits.balance ?? 0) <
+      (isFullSize(sizeForCost) ? CREDIT_COST.fullTrial : CREDIT_COST.analyze);
   const makeUse = makeLocked ? "유료 전용" : makeUseLabel(account, researchOn);
   const credit =
     credits.balance !== null && remainLabel(account, credits.balance, initialCredits?.trial) ? (
       <div className="flex items-center gap-3 text-sm">
         {/* 남은 양도 이용 횟수로 (2026-11-25 팀장 결정, usage.ts) */}
-        <span className="tabular-nums font-semibold text-ink">{remainLabel(account, credits.balance, initialCredits?.trial)}</span>
+        <span className="tabular-nums font-semibold text-ink">
+          {remainLabel(account, credits.balance, initialCredits?.trial)}
+        </span>
         <a href="/pricing" className="text-body underline underline-offset-4 hover:text-ink">
           요금제
         </a>
       </div>
     ) : null;
   const outOfCredits = credits.out ? (
-    <div className="flex flex-wrap items-center justify-between gap-2 rounded-card bg-subtle px-4 py-3 text-sm text-body" role="alert">
+    <div
+      className="flex flex-wrap items-center justify-between gap-2 rounded-card bg-subtle px-4 py-3 text-sm text-body"
+      role="alert"
+    >
       <span>{credits.outMsg ?? "이용 횟수를 모두 사용했습니다."}</span>
-      <a href="/pricing" className="press inline-flex h-10 items-center rounded-btn bg-brand-700 px-4 font-semibold text-white hover:bg-brand-800">
+      <a
+        href="/pricing"
+        className="press inline-flex h-10 items-center rounded-btn bg-brand-700 px-4 font-semibold text-white hover:bg-brand-800"
+      >
         요금제 보기
       </a>
     </div>
   ) : null;
 
   if (!onResult) {
-    const trial = Boolean(initialCredits && !initialCredits.unlimited && initialCredits.plan === "free");
+    const trial = Boolean(
+      initialCredits && !initialCredits.unlimited && initialCredits.plan === "free",
+    );
     // 예전 엔진 상품(전단지)의 세부 설정 — 휴대폰은 디자인 칩의 아래 판, 넓은 화면은 오른쪽 패널 (6장 질문 4)
     const optionsPanel = (
       <OptionsPanel
@@ -1150,17 +1961,25 @@ export default function AutoCreate({ initialName = "", initialIndustry = "", per
     /** 상품 바꾸기 (입력창 상품 칩 · 오른쪽 디자인 갤러리 카드가 같이 씀, P-028 E) */
     const changeSize = (id: string) => {
       // 카드뉴스는 따로 만드는 화면으로 (적은 내용은 가져간다)
-      if (id === "cards") return router.push(`/create/cards?q=${encodeURIComponent(briefText(shop, brief, opt.purpose, "sns").slice(0, 1600))}`);
+      if (id === "cards")
+        return router.push(
+          `/create/cards?q=${encodeURIComponent(briefText(shop, brief, opt.purpose, "sns").slice(0, 1600))}`,
+        );
       // 블로그는 따로 만드는 화면으로
       if (id === "blogphoto") return router.push("/create/blog");
       // 메뉴판도 따로 만드는 화면으로 (메뉴 줄을 거기서 적음, 2026-11-21 — 닫혀 있는 동안 관리자만)
       // 2026-11-25 컨설팅 P0-2: 적은 상호·업종·메뉴를 메뉴판으로 넘긴다 (예전엔 빈 음식점 차림표로 열림)
-      if (id === "menu") return router.push(`/create/menu?${menuHandoffQuery({ kind: brief.industry === "cafe" ? "cafe" : "food", shop: shop.name, menus: shop.menus })}`);
+      if (id === "menu")
+        return router.push(
+          `/create/menu?${menuHandoffQuery({ kind: brief.industry === "cafe" ? "cafe" : "food", shop: shop.name, menus: shop.menus })}`,
+        );
       // 쿠폰도 따로 만드는 화면으로 (2026-11-22, 화면이 그리는 명함 크기 쿠폰)
       if (id === "coupon") return router.push("/create/coupon");
       touched.current.add("sizes");
       // 웹배너 ↔ 다른 상품: 이벤트(web-…)와 가게 홍보는 서로 맞지 않아 비운다 (P-028 C — 포스터에 웹배너 이벤트 줄이 붙지 않게)
-      setBrief((x) => (x.situation && isWebGoods(id) !== isWebEventId(x.situation) ? { ...x, situation: "" } : x));
+      setBrief((x) =>
+        x.situation && isWebGoods(id) !== isWebEventId(x.situation) ? { ...x, situation: "" } : x,
+      );
       setOpt((o) => ({ ...o, sizes: [id] }));
     };
     /** 이 요금제에서 못 고르면 "○○ 전용", 고를 수 있으면 null */
@@ -1168,9 +1987,11 @@ export default function AutoCreate({ initialName = "", initialIndustry = "", per
       if (goodHidden(id, brief.industry)) return "준비 중";
       if (!initialCredits || initialCredits.unlimited) return null;
       if (id === "cards") return null;
-      if (id === "blogphoto") return blogPhotosAllowed(initialCredits.plan) ? null : perkLabel("blogPhotos");
+      if (id === "blogphoto")
+        return blogPhotosAllowed(initialCredits.plan) ? null : perkLabel("blogPhotos");
       // 메뉴판·쿠폰도 체험은 고르기 전에 잠금 (2026-11-25 팀장 결정 L1, 요금제팀 P-003 12-7: 고른 뒤에야 막혔음)
-      if ((id === "menu" || id === "coupon") && trialLocked(initialCredits)) return TRIAL_LOCK_LABEL;
+      if ((id === "menu" || id === "coupon") && trialLocked(initialCredits))
+        return TRIAL_LOCK_LABEL;
       if (id === "coupon") return null;
       return sizeAllowed(initialCredits.plan, id) ? null : unlockLabel("size", id) || "유료 전용";
     };
@@ -1178,7 +1999,11 @@ export default function AutoCreate({ initialName = "", initialIndustry = "", per
     const takeSuggestion = (sg: { industry?: IndustryId; situation: string }) => {
       const x = situationById(sg.situation);
       if (sg.industry && goodHidden(opt.sizes[0] ?? "", sg.industry)) changeSize("a2");
-      setBrief((b) => ({ ...b, ...(sg.industry ? { industry: sg.industry } : {}), situation: sg.situation }));
+      setBrief((b) => ({
+        ...b,
+        ...(sg.industry ? { industry: sg.industry } : {}),
+        situation: sg.situation,
+      }));
       if (x) {
         touched.current.add("purpose");
         setOpt((o) => ({ ...o, purpose: x.purpose }));
@@ -1196,12 +2021,20 @@ export default function AutoCreate({ initialName = "", initialIndustry = "", per
                   <h1 className="font-display text-xl font-bold xl:text-2xl">홍보물 만들기</h1>
                   <div className="flex items-center gap-4">
                     {(result || ai.status !== "idle" || research) && (
-                      <button type="button" onClick={() => setStep("result")} className="text-sm font-semibold text-ink underline underline-offset-4">
+                      <button
+                        type="button"
+                        onClick={() => setStep("result")}
+                        className="text-sm font-semibold text-ink underline underline-offset-4"
+                      >
                         만든 결과 보기
                       </button>
                     )}
                     {credit}
-                    <button type="button" onClick={resetChat} className="press -mr-2 inline-flex h-11 items-center rounded-btn px-2 text-sm font-semibold text-body hover:bg-subtle hover:text-ink">
+                    <button
+                      type="button"
+                      onClick={resetChat}
+                      className="press -mr-2 inline-flex h-11 items-center rounded-btn px-2 text-sm font-semibold text-body hover:bg-subtle hover:text-ink"
+                    >
                       새로 만들기
                     </button>
                   </div>
@@ -1215,7 +2048,8 @@ export default function AutoCreate({ initialName = "", initialIndustry = "", per
             onBrief={(patch) => {
               setBrief((x) => ({ ...x, ...patch }));
               // 전단지 · 웹배너를 고른 채 병원을 고르면 포스터로
-              if (patch.industry && goodHidden(opt.sizes[0] ?? "", patch.industry)) changeSize("a2");
+              if (patch.industry && goodHidden(opt.sizes[0] ?? "", patch.industry))
+                changeSize("a2");
             }}
             taste={taste}
             offer={initialOffer}
@@ -1258,7 +2092,9 @@ export default function AutoCreate({ initialName = "", initialIndustry = "", per
               // 개인 탭은 업종·상황 없이, 만들 것은 블로그 포스팅 사진 · 웹 배너 · 온라인 홍보물 셋
               if (on) {
                 setBrief((x) => ({ ...x, industry: "", situation: "", extra: {} }));
-                setOpt((o) => (PERSONAL_SIZES.includes(o.sizes[0] ?? "") ? o : { ...o, sizes: ["sns"] }));
+                setOpt((o) =>
+                  PERSONAL_SIZES.includes(o.sizes[0] ?? "") ? o : { ...o, sizes: ["sns"] },
+                );
               }
             }}
             useLabel={makeUse}
@@ -1294,13 +2130,31 @@ export default function AutoCreate({ initialName = "", initialIndustry = "", per
   }
 
   return (
-    <div key="result" ref={topRef} className="lg:h-full lg:overflow-y-auto xl:flex xl:overflow-hidden">
+    <div
+      key="result"
+      ref={topRef}
+      className="lg:h-full lg:overflow-y-auto xl:flex xl:overflow-hidden"
+    >
       {/* P-020 B · P-019 ③ (대표 문서 3 "결과물을 작업 화면 안에 — 왼쪽 작은 설정 · 가운데 큰 시안"): 넓은 화면 = 왼쪽 좁은 칸(적은 내용 · 만드는 과정) + 오른쪽 넓은 작업 칸(시안). 휴대폰은 위아래 한 줄 */}
       <div className="xl:flex xl:h-full xl:w-[400px] xl:shrink-0 xl:flex-col xl:overflow-y-auto xl:border-r xl:border-line-soft 2xl:w-[440px]">
         <div className="mx-auto w-full max-w-[880px] space-y-8 px-5 pt-6 xl:shrink-0 xl:space-y-6 xl:px-6 xl:pb-6 xl:pt-8">
           <div className="flex items-center justify-between gap-3">
-            <button type="button" onClick={() => setStep("form")} className="press -ml-2 inline-flex h-10 items-center gap-1 rounded-btn pl-1 pr-3 text-sm font-semibold text-body hover:bg-subtle hover:text-ink">
-              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+            <button
+              type="button"
+              onClick={() => setStep("form")}
+              className="press -ml-2 inline-flex h-10 items-center gap-1 rounded-btn pl-1 pr-3 text-sm font-semibold text-body hover:bg-subtle hover:text-ink"
+            >
+              <svg
+                width="18"
+                height="18"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="2"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                aria-hidden
+              >
                 <path d="m15 18-6-6 6-6" />
               </svg>
               내용 고치기
@@ -1310,7 +2164,12 @@ export default function AutoCreate({ initialName = "", initialIndustry = "", per
           {outOfCredits}
           <TalkLines lines={said} />
           <div className="hidden xl:block">
-            <OrderSummary brief={brief} shopName={shop.name} size={opt.sizes[0] ?? "xbanner"} personal={mode === "personal"} />
+            <OrderSummary
+              brief={brief}
+              shopName={shop.name}
+              size={opt.sizes[0] ?? "xbanner"}
+              personal={mode === "personal"}
+            />
           </div>
           {parsed && (research || ai.status !== "idle") && (
             <div className="space-y-3">
@@ -1319,29 +2178,42 @@ export default function AutoCreate({ initialName = "", initialIndustry = "", per
               {/* 분석이 실패하면 진행 패널만 멈춰 있고 이유가 안 보였음 (2026-11-20) → 실패·꺼짐은 늘 보여 주고 다시 시도 */}
               {/* 새 엔진 상품(make)은 분석 실패·꺼짐을 진행 패널이 "디자인을 시작하지 못했어요 · 다시 시도"로 보인다
                   (P-013 점검: 여기 "기본 배치로 만들었어요"·"간단 읽기로 만든 시안"은 새 엔진에선 아무것도 안 그려져 틀린 말이었음) */}
-              {!(make && (ai.status === "loading" || ai.status === "off" || ai.status === "error")) && <AiStatus ai={ai} onRetry={submit} />}
+              {!(
+                make &&
+                (ai.status === "loading" || ai.status === "off" || ai.status === "error")
+              ) && <AiStatus ai={ai} onRetry={submit} />}
             </div>
           )}
           {make && (
             <div ref={progressRef} className="scroll-mb-24">
-            <MakeProgress
-              summary={make.summary}
-              startedAt={make.at}
-              pausedAt={make.pausedAt}
-              onRetry={submit}
-              failMsg={ai.status === "error" ? ai.message : undefined}
-              steps={makeSteps({
-                photos: make.photos,
-                research: research?.status ?? null,
-                analyzing: ai.status === "loading",
-                analyzed: ai.status === "done",
-                planFailed: ai.status === "error" || ai.status === "off",
-                photoSet,
-                picking: make.pausedAt ? (photoPrep?.photos ? "photo" : "copy") : null,
-                // ③ 처음 그리는 칸만, "2개 더"를 누르면 그 칸까지
-                slots: fullJob ? fullJob.looks.slice(0, Math.max(firstShown(fullJob.looks.length), slotStates?.length ?? 0)).map((look, i) => ({ name: LOOK_INFO[look].name, state: slotStates?.[i] ?? "loading" })) : null,
-              })}
-            />
+              <MakeProgress
+                summary={make.summary}
+                startedAt={make.at}
+                pausedAt={make.pausedAt}
+                onRetry={submit}
+                failMsg={ai.status === "error" ? ai.message : undefined}
+                steps={makeSteps({
+                  photos: make.photos,
+                  research: research?.status ?? null,
+                  analyzing: ai.status === "loading",
+                  analyzed: ai.status === "done",
+                  planFailed: ai.status === "error" || ai.status === "off",
+                  photoSet,
+                  picking: make.pausedAt ? (photoPrep?.photos ? "photo" : "copy") : null,
+                  // ③ 처음 그리는 칸만, "2개 더"를 누르면 그 칸까지
+                  slots: fullJob
+                    ? fullJob.looks
+                        .slice(
+                          0,
+                          Math.max(firstShown(fullJob.looks.length), slotStates?.length ?? 0),
+                        )
+                        .map((look, i) => ({
+                          name: LOOK_INFO[look].name,
+                          state: slotStates?.[i] ?? "loading",
+                        }))
+                    : null,
+                })}
+              />
             </div>
           )}
         </div>
@@ -1360,14 +2232,23 @@ export default function AutoCreate({ initialName = "", initialIndustry = "", per
               onPhotoState={(s) => {
                 setPhotoSet(s === "skip" ? null : s);
                 // 사진 2장이 나오면 손님이 고를 차례 → 시계를 멈춰 둔다 (B9)
-                if (s !== "skip") setMake((m) => (m && !m.pausedAt ? { ...m, pausedAt: Date.now() } : m));
+                if (s !== "skip")
+                  setMake((m) => (m && !m.pausedAt ? { ...m, pausedAt: Date.now() } : m));
               }}
               onDone={(j) => {
                 setPhotoPrep(null);
                 // 그리기 시작 → 이어서 할 주문은 지운다 (그린 것은 내 디자인에 저장됨)
                 clearPendingOrder();
                 // 한 시계 (B9): 고르는 동안 멈춘 만큼 시작 시각을 늦춰, 멈춘 자리부터 이어 센다 (예전 = 여기서 0 부터 다시)
-                setMake((m) => (m ? { ...m, at: m.at + (m.pausedAt ? Date.now() - m.pausedAt : 0), pausedAt: undefined } : m));
+                setMake((m) =>
+                  m
+                    ? {
+                        ...m,
+                        at: m.at + (m.pausedAt ? Date.now() - m.pausedAt : 0),
+                        pausedAt: undefined,
+                      }
+                    : m,
+                );
                 setFullJob(j);
               }}
             />
@@ -1403,11 +2284,22 @@ export default function AutoCreate({ initialName = "", initialIndustry = "", per
               <div className="flex flex-wrap items-baseline justify-between gap-2">
                 <h2 className="text-xl font-bold">
                   {SIZE_SHORT[result?.sizeId ?? opt.sizes[0]] ?? ""}
-                  {result && !result.loaded && !drafts && <span className="ml-2 text-sm font-semibold text-muted">{result.mode === "shop" ? "매장 배너형" : result.plan ? "맞춤 디자인" : STYLE_PRESETS[result.style].name}</span>}
+                  {result && !result.loaded && !drafts && (
+                    <span className="ml-2 text-sm font-semibold text-muted">
+                      {result.mode === "shop"
+                        ? "매장 배너형"
+                        : result.plan
+                          ? "맞춤 디자인"
+                          : STYLE_PRESETS[result.style].name}
+                    </span>
+                  )}
                 </h2>
                 <div className="flex items-center gap-3">
                   {savedId && (
-                    <Link href="/designs" className="text-sm text-muted underline-offset-4 hover:text-ink hover:underline">
+                    <Link
+                      href="/designs"
+                      className="text-sm text-muted underline-offset-4 hover:text-ink hover:underline"
+                    >
                       내 디자인에 저장됨
                     </Link>
                   )}
@@ -1418,7 +2310,12 @@ export default function AutoCreate({ initialName = "", initialIndustry = "", per
                       disabled={downloading}
                       className="press inline-flex h-9 items-center gap-1.5 rounded-btn bg-ink px-4 text-sm font-semibold text-white disabled:opacity-50"
                     >
-                      {downloading && <span className="inline-block h-3.5 w-3.5 animate-spin rounded-full border-2 border-white/40 border-t-white" aria-hidden />}
+                      {downloading && (
+                        <span
+                          className="inline-block h-3.5 w-3.5 animate-spin rounded-full border-2 border-white/40 border-t-white"
+                          aria-hidden
+                        />
+                      )}
                       다운로드
                     </button>
                   )}
@@ -1428,7 +2325,26 @@ export default function AutoCreate({ initialName = "", initialIndustry = "", per
               <div className="mt-6">
                 {result ? (
                   drafts ? (
-                    <Drafts key={`d-${result.regen}-${fontsTick}`} items={drafts} fontFamily={fontFamily} onPick={(i) => void pickVariant(i)} busy={result.photoStatus === "loading" && !result.pending} pending={result.pending} note={result.photoStatus === "off" ? "사진 기능이 아직 연결되지 않았어요." : result.photoStatus === "error" ? (result.photoMsg ?? "") : ""} watermark={Boolean(initialCredits && !initialCredits.unlimited && watermarkOn(initialCredits.plan))} />
+                    <Drafts
+                      key={`d-${result.regen}-${fontsTick}`}
+                      items={drafts}
+                      fontFamily={fontFamily}
+                      onPick={(i) => void pickVariant(i)}
+                      busy={result.photoStatus === "loading" && !result.pending}
+                      pending={result.pending}
+                      note={
+                        result.photoStatus === "off"
+                          ? "사진 기능이 아직 연결되지 않았어요."
+                          : result.photoStatus === "error"
+                            ? (result.photoMsg ?? "")
+                            : ""
+                      }
+                      watermark={Boolean(
+                        initialCredits &&
+                        !initialCredits.unlimited &&
+                        watermarkOn(initialCredits.plan),
+                      )}
+                    />
                   ) : (
                     <ResultCard
                       account={account}
@@ -1446,7 +2362,11 @@ export default function AutoCreate({ initialName = "", initialIndustry = "", per
                       onDrafts={() => setResult((x) => (x ? { ...x, picked: false } : x))}
                       onSceneFont={(f) => setResult((x) => (x ? { ...x, sceneFont: f } : x))}
                       copy={copyChoice}
-                      watermark={Boolean(initialCredits && !initialCredits.unlimited && watermarkOn(initialCredits.plan))}
+                      watermark={Boolean(
+                        initialCredits &&
+                        !initialCredits.unlimited &&
+                        watermarkOn(initialCredits.plan),
+                      )}
                     />
                   )
                 ) : (
@@ -1469,31 +2389,56 @@ function AiStatus({ ai, onRetry }: { ai: AiState; onRetry: () => void }) {
   if (ai.status === "idle") return null;
   if (ai.status === "loading")
     return (
-      <p className="flex items-center gap-2 rounded-card bg-subtle px-4 py-3 text-sm text-body" role="status">
-        <span className="inline-block h-4 w-4 animate-spin rounded-full border-2 border-line border-t-ink" aria-hidden />
+      <p
+        className="flex items-center gap-2 rounded-card bg-subtle px-4 py-3 text-sm text-body"
+        role="status"
+      >
+        <span
+          className="inline-block h-4 w-4 animate-spin rounded-full border-2 border-line border-t-ink"
+          aria-hidden
+        />
         PROMO가 제작 중…
       </p>
     );
-  if (ai.status === "off") return <p className="rounded-card bg-subtle px-4 py-3 text-sm text-muted">문구 추천 없이 적은 글로 만들었어요.</p>;
+  if (ai.status === "off")
+    return (
+      <p className="rounded-card bg-subtle px-4 py-3 text-sm text-muted">
+        문구 추천 없이 적은 글로 만들었어요.
+      </p>
+    );
   if (ai.status === "error")
     return (
       <div className="flex flex-wrap items-center justify-between gap-2 rounded-card bg-subtle px-4 py-3 text-sm text-body">
         <span>{ai.message} 문구 추천 없이 적은 글로 만든 시안이에요.</span>
-        <button type="button" onClick={onRetry} className="press inline-flex h-11 items-center rounded-btn border border-line bg-white px-4 font-semibold hover:bg-subtle">
+        <button
+          type="button"
+          onClick={onRetry}
+          className="press inline-flex h-11 items-center rounded-btn border border-line bg-white px-4 font-semibold hover:bg-subtle"
+        >
           다시 시도
         </button>
       </div>
     );
   const r = ai.result!;
   const src = sourceMessage(ai.source ?? null);
-  const found = [r.shop.name && `가게 ${r.shop.name}`, r.shop.category && r.shop.category, r.shop.phone && `전화 ${r.shop.phone}`, r.shop.benefit && `혜택 ${r.shop.benefit}`, r.shop.period && `기간 ${r.shop.period}`, r.shop.menus.length ? `메뉴 ${r.shop.menus.length}개` : ""].filter(Boolean) as string[];
+  const found = [
+    r.shop.name && `가게 ${r.shop.name}`,
+    r.shop.category && r.shop.category,
+    r.shop.phone && `전화 ${r.shop.phone}`,
+    r.shop.benefit && `혜택 ${r.shop.benefit}`,
+    r.shop.period && `기간 ${r.shop.period}`,
+    r.shop.menus.length ? `메뉴 ${r.shop.menus.length}개` : "",
+  ].filter(Boolean) as string[];
   // 양식에 적은 것을 다시 늘어놓지 않고 한 줄로 (고르는 화면과 같은 회색 톤)
   // 2026-11-25 컨설팅 "생성 중": 주문자가 말하지 않은 가게 성격·제작 의도를 길게 쓰던 디자인 이유(design.reason)는 보여 주지 않는다 (끝에 "}"가 붙던 흠도 여기)
   // "○○도 알려 주시면 더 채울 수 있어요" 같은 부탁 문장은 빼고 빠진 사실만 (2026-12-07 대표: 묻는 말 꼴 통일 — agent/asks.ts)
   const notes = r.notes
     .split(/(?<=[.!?요])\s+/)
     // 혜택 · 기간은 그리기 전 대화에서 묻는다 (chatFlow asksOffer) — 그린 뒤에 다시 알리지 않음
-    .filter((l) => !/(?:알려|말씀해|적어)\s*주(?:시면|세요)|더\s*채울\s*수/.test(l) && !/기간|혜택/.test(l))
+    .filter(
+      (l) =>
+        !/(?:알려|말씀해|적어)\s*주(?:시면|세요)|더\s*채울\s*수/.test(l) && !/기간|혜택/.test(l),
+    )
     .join(" ")
     .replace(/\s*확인해\s*주세요[.!]?\s*$/, "")
     .trim();
@@ -1508,14 +2453,19 @@ function AiStatus({ ai, onRetry }: { ai: AiState; onRetry: () => void }) {
   );
 }
 
-
 /** 시장 조사 상태·결과 (찾은 시세·짜임새·출처) */
 function ResearchStatus({ state }: { state: ResearchState }) {
   if (!state) return null;
   if (state.status === "loading")
     return (
-      <p className="flex items-center gap-2 rounded-card bg-brand-50 px-4 py-3 text-sm text-body" role="status">
-        <span className="inline-block h-4 w-4 animate-spin rounded-full border-2 border-brand-300 border-t-brand-700" aria-hidden />
+      <p
+        className="flex items-center gap-2 rounded-card bg-brand-50 px-4 py-3 text-sm text-body"
+        role="status"
+      >
+        <span
+          className="inline-block h-4 w-4 animate-spin rounded-full border-2 border-brand-300 border-t-brand-700"
+          aria-hidden
+        />
         PROMO가 시장 조사 중…
       </p>
     );
@@ -1523,12 +2473,16 @@ function ResearchStatus({ state }: { state: ResearchState }) {
     return (
       <div className="flex flex-wrap items-center justify-between gap-2 rounded-card bg-subtle px-4 py-3 text-sm text-body">
         <span>{perkLockedMessage("research")}</span>
-        <a href="/pricing" className="font-semibold text-brand-700 underline-offset-4 hover:underline">
+        <a
+          href="/pricing"
+          className="font-semibold text-brand-700 underline-offset-4 hover:underline"
+        >
           요금제
         </a>
       </div>
     );
-  if (state.status === "error") return <p className="rounded-card bg-subtle px-4 py-3 text-sm text-body">{state.message}</p>;
+  if (state.status === "error")
+    return <p className="rounded-card bg-subtle px-4 py-3 text-sm text-body">{state.message}</p>;
   const r = state.research!;
   const won = (n: number) => `${n.toLocaleString("ko-KR")}원`;
   return (
@@ -1553,7 +2507,8 @@ function ResearchStatus({ state }: { state: ResearchState }) {
         <ul className="space-y-1">
           {r.programs.map((p) => (
             <li key={p.name + p.outline}>
-              <span className="font-semibold text-ink">{p.name}</span> <span className="text-muted">{p.outline}</span>
+              <span className="font-semibold text-ink">{p.name}</span>{" "}
+              <span className="text-muted">{p.outline}</span>
             </li>
           ))}
         </ul>
@@ -1562,7 +2517,13 @@ function ResearchStatus({ state }: { state: ResearchState }) {
       {r.sources.length > 0 && (
         <p className="flex flex-wrap gap-x-3 gap-y-1 text-xs text-muted">
           {r.sources.map((s, i) => (
-            <a key={s.url} href={s.url} target="_blank" rel="noopener noreferrer nofollow" className="underline-offset-4 hover:underline">
+            <a
+              key={s.url}
+              href={s.url}
+              target="_blank"
+              rel="noopener noreferrer nofollow"
+              className="underline-offset-4 hover:underline"
+            >
               출처 {i + 1}
             </a>
           ))}
@@ -1574,8 +2535,14 @@ function ResearchStatus({ state }: { state: ResearchState }) {
 
 function Waiting({ text }: { text: string }) {
   return (
-    <div className="flex min-h-[320px] flex-col items-center justify-center gap-3 rounded-card bg-subtle text-sm text-muted" role="status">
-      <span className="inline-block h-6 w-6 animate-spin rounded-full border-2 border-brand-300 border-t-brand-700" aria-hidden />
+    <div
+      className="flex min-h-[320px] flex-col items-center justify-center gap-3 rounded-card bg-subtle text-sm text-muted"
+      role="status"
+    >
+      <span
+        className="inline-block h-6 w-6 animate-spin rounded-full border-2 border-brand-300 border-t-brand-700"
+        aria-hidden
+      />
       {text}
     </div>
   );
@@ -1612,7 +2579,9 @@ function ResultCard({
   onSceneFont: (f: SceneFont) => void;
   onManual: (layers: Layer[]) => void;
   snapshotRef: React.MutableRefObject<(() => string | null) | null>;
-  exportRef: React.MutableRefObject<((opts?: { width?: number; mime?: "image/png" | "image/jpeg" }) => Promise<Blob | null>) | null>;
+  exportRef: React.MutableRefObject<
+    ((opts?: { width?: number; mime?: "image/png" | "image/jpeg" }) => Promise<Blob | null>) | null
+  >;
   copy: CopyChoice | null;
   /** 무료 체험: 미리보기에 워터마크 */
   watermark: boolean;
@@ -1623,7 +2592,11 @@ function ResultCard({
   const askFile = useRef<HTMLInputElement>(null);
   if (state.status === "loading") return <Waiting text="PROMO가 제작 중…" />;
   if (state.status !== "done" || !item)
-    return <div className="rounded-card bg-subtle p-6 text-sm text-muted">{state.status === "off" ? "디자인 기능이 아직 연결되지 않았어요." : state.message}</div>;
+    return (
+      <div className="rounded-card bg-subtle p-6 text-sm text-muted">
+        {state.status === "off" ? "디자인 기능이 아직 연결되지 않았어요." : state.message}
+      </div>
+    );
   const versions = state.versions ?? [];
   const view = state.view ?? -1;
   const busy = state.photoStatus === "loading";
@@ -1635,10 +2608,24 @@ function ResultCard({
   return (
     <div className="space-y-4">
       <div className="relative grid">
-        <LiveCanvas item={item} fontFamily={fontFamily} maxH={wide ? 420 : 720} onChange={onManual} snapshotRef={snapshotRef} exportRef={exportRef} watermark={watermark} />
+        <LiveCanvas
+          item={item}
+          fontFamily={fontFamily}
+          maxH={wide ? 420 : 720}
+          onChange={onManual}
+          snapshotRef={snapshotRef}
+          exportRef={exportRef}
+          watermark={watermark}
+        />
         {busy && (
-          <div className="pointer-events-none absolute inset-2 flex flex-col items-center justify-center gap-3 rounded-card bg-white/70 text-sm font-semibold text-body backdrop-blur-sm" role="status">
-            <span className="inline-block h-6 w-6 animate-spin rounded-full border-2 border-brand-300 border-t-brand-700" aria-hidden />
+          <div
+            className="pointer-events-none absolute inset-2 flex flex-col items-center justify-center gap-3 rounded-card bg-white/70 text-sm font-semibold text-body backdrop-blur-sm"
+            role="status"
+          >
+            <span
+              className="inline-block h-6 w-6 animate-spin rounded-full border-2 border-brand-300 border-t-brand-700"
+              aria-hidden
+            />
             PROMO가 사진 시안 제작 중…
           </div>
         )}
@@ -1667,7 +2654,11 @@ function ResultCard({
         {askPhoto ? (
           <span className="relative h-10 w-10 shrink-0">
             {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src={askPhoto} alt="넣을 사진" className="h-10 w-10 rounded-full object-cover ring-1 ring-line" />
+            <img
+              src={askPhoto}
+              alt="넣을 사진"
+              className="h-10 w-10 rounded-full object-cover ring-1 ring-line"
+            />
             <button
               type="button"
               onClick={() => setAskPhoto(null)}
@@ -1686,7 +2677,16 @@ function ResultCard({
             title="사진 추가"
             className="press inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-line text-ink hover:bg-subtle disabled:opacity-40"
           >
-            <svg viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth={1.7} strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+            <svg
+              viewBox="0 0 24 24"
+              className="h-5 w-5"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth={1.7}
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              aria-hidden
+            >
               <rect x="3" y="5" width="18" height="14" rx="2" />
               <circle cx="9" cy="10" r="1.6" />
               <path d="M21 16l-5-5-8 8" />
@@ -1707,34 +2707,73 @@ function ResultCard({
           disabled={(!ask.trim() && !askPhoto) || state.editing || account === "trial"}
           className="press inline-flex h-10 shrink-0 items-center gap-2 rounded-full bg-ink px-5 text-sm font-semibold text-white disabled:opacity-40"
         >
-          {state.editing && <span className="inline-block h-4 w-4 animate-spin rounded-full border-2 border-white/40 border-t-white" aria-hidden />}
-          수정 요청<span className="ml-1.5 text-white/60">{account === "trial" ? " · 유료 전용" : usedTail(account, "수정 1회")}</span>
+          {state.editing && (
+            <span
+              className="inline-block h-4 w-4 animate-spin rounded-full border-2 border-white/40 border-t-white"
+              aria-hidden
+            />
+          )}
+          수정 요청
+          <span className="ml-1.5 text-white/60">
+            {account === "trial" ? " · 유료 전용" : usedTail(account, "수정 1회")}
+          </span>
         </button>
       </form>
       {(copy || sceneOn) && view < 0 && (
         <div className="space-y-3 rounded-card border border-line p-4">
-          {copy && <ChoiceRow label="제목" items={copy.titles} value={copy.title} onPick={(i) => copy.onPick("title", i)} />}
-          {copy && copy.subs.length > 1 && <ChoiceRow label="부제" items={copy.subs} value={copy.sub} onPick={(i) => copy.onPick("sub", i)} />}
-          {sceneOn && <ChoiceRow label="제목 글꼴" items={SCENE_FONTS.map((f) => SCENE_FONT_LABELS[f])} value={SCENE_FONTS.indexOf(sceneFont)} onPick={(i) => onSceneFont(SCENE_FONTS[i])} />}
+          {copy && (
+            <ChoiceRow
+              label="제목"
+              items={copy.titles}
+              value={copy.title}
+              onPick={(i) => copy.onPick("title", i)}
+            />
+          )}
+          {copy && copy.subs.length > 1 && (
+            <ChoiceRow
+              label="부제"
+              items={copy.subs}
+              value={copy.sub}
+              onPick={(i) => copy.onPick("sub", i)}
+            />
+          )}
+          {sceneOn && (
+            <ChoiceRow
+              label="제목 글꼴"
+              items={SCENE_FONTS.map((f) => SCENE_FONT_LABELS[f])}
+              value={SCENE_FONTS.indexOf(sceneFont)}
+              onPick={(i) => onSceneFont(SCENE_FONTS[i])}
+            />
+          )}
         </div>
       )}
       <div className="flex flex-wrap items-center gap-2">
         {!state.loaded && !(state.scene && !state.photo) && (
           <button
-          type="button"
-          onClick={onRegen}
-          disabled={busy || account === "trial"}
-          className="press inline-flex h-11 items-center rounded-btn border border-line bg-white px-4 text-sm font-semibold hover:bg-subtle disabled:cursor-not-allowed disabled:opacity-50"
-        >
-          {state.mode === "shop" ? "다른 디자인으로 다시 만들기" : "사진 다시 만들기"} <span className="ml-1.5 text-muted">{account === "trial" ? " · 유료 전용" : usedTail(account, "다시 만들기 1회")}</span>
+            type="button"
+            onClick={onRegen}
+            disabled={busy || account === "trial"}
+            className="press inline-flex h-11 items-center rounded-btn border border-line bg-white px-4 text-sm font-semibold hover:bg-subtle disabled:cursor-not-allowed disabled:opacity-50"
+          >
+            {state.mode === "shop" ? "다른 디자인으로 다시 만들기" : "사진 다시 만들기"}{" "}
+            <span className="ml-1.5 text-muted">
+              {account === "trial" ? " · 유료 전용" : usedTail(account, "다시 만들기 1회")}
+            </span>
           </button>
         )}
       </div>
-      {state.photoStatus === "off" && <p className="text-sm text-muted">사진 기능이 아직 연결되지 않았어요.</p>}
+      {state.photoStatus === "off" && (
+        <p className="text-sm text-muted">사진 기능이 아직 연결되지 않았어요.</p>
+      )}
       {state.photoStatus === "error" && <p className="text-sm text-danger">{state.photoMsg}</p>}
 
       {(state.photos?.length ?? 0) > 1 && (
-        <button type="button" onClick={onDrafts} disabled={busy || state.editing} className="press inline-flex h-9 items-center rounded-btn border border-line bg-white px-4 text-sm font-semibold hover:bg-subtle disabled:opacity-50">
+        <button
+          type="button"
+          onClick={onDrafts}
+          disabled={busy || state.editing}
+          className="press inline-flex h-9 items-center rounded-btn border border-line bg-white px-4 text-sm font-semibold hover:bg-subtle disabled:opacity-50"
+        >
           시안 다시 고르기
         </button>
       )}
@@ -1742,15 +2781,30 @@ function ResultCard({
       <div className="flex flex-wrap items-center gap-2">
         {state.review === "loading" ? (
           <p className="flex items-center gap-2 text-sm text-body" role="status">
-            <span className="inline-block h-4 w-4 animate-spin rounded-full border-2 border-brand-300 border-t-brand-700" aria-hidden />
+            <span
+              className="inline-block h-4 w-4 animate-spin rounded-full border-2 border-brand-300 border-t-brand-700"
+              aria-hidden
+            />
             PROMO가 검수 중…
           </p>
         ) : (
-          <button type="button" onClick={onReview} disabled={busy || state.editing || account === "trial"} className="press inline-flex h-9 items-center rounded-btn border border-line bg-white px-4 text-sm font-semibold hover:bg-subtle disabled:opacity-50">
-            디자인 검수<span className="ml-1.5 text-muted">{account === "trial" ? " · 유료 전용" : usedTail(account, "1회")}</span>
+          <button
+            type="button"
+            onClick={onReview}
+            disabled={busy || state.editing || account === "trial"}
+            className="press inline-flex h-9 items-center rounded-btn border border-line bg-white px-4 text-sm font-semibold hover:bg-subtle disabled:opacity-50"
+          >
+            디자인 검수
+            <span className="ml-1.5 text-muted">
+              {account === "trial" ? " · 유료 전용" : usedTail(account, "1회")}
+            </span>
           </button>
         )}
-        {state.review !== "loading" && state.reviewMsg && <span className={`text-sm ${state.review === "error" ? "text-danger" : "text-muted"}`}>{state.reviewMsg}</span>}
+        {state.review !== "loading" && state.reviewMsg && (
+          <span className={`text-sm ${state.review === "error" ? "text-danger" : "text-muted"}`}>
+            {state.reviewMsg}
+          </span>
+        )}
       </div>
       {versions.length > (state.loaded ? 1 : 0) && (
         <div className="space-y-2">
@@ -1763,11 +2817,19 @@ function ResultCard({
                 aria-pressed={view === v}
                 className={`press inline-flex h-9 items-center rounded-full border px-3 text-sm ${view === v ? "border-ink bg-ink font-semibold text-white" : "border-line bg-white text-body hover:bg-subtle"}`}
               >
-                {v < 0 ? "원본" : versions[v].manual ? `직접 수정 ${v + 1}` : versions[v].review ? "디자인 검수" : `수정 ${v + 1}`}
+                {v < 0
+                  ? "원본"
+                  : versions[v].manual
+                    ? `직접 수정 ${v + 1}`
+                    : versions[v].review
+                      ? "디자인 검수"
+                      : `수정 ${v + 1}`}
               </button>
             ))}
           </div>
-          {view >= 0 && !versions[view]?.manual && <p className="text-sm text-body">{versions[view]?.summary}</p>}
+          {view >= 0 && !versions[view]?.manual && (
+            <p className="text-sm text-body">{versions[view]?.summary}</p>
+          )}
           {view >= 0 && (versions[view]?.issues?.length ?? 0) > 0 && (
             <ul className="space-y-1 text-sm text-muted">
               {versions[view].issues!.map((t) => (
@@ -1782,48 +2844,104 @@ function ResultCard({
 }
 
 /** 시안 4장: 완성된 배너를 나란히 보여 주고 하나를 고르게 한다 (고르면 크게 보며 고치기) */
-function Drafts({ items, fontFamily, onPick, busy, pending, note, watermark }: { items: SetItem[]; fontFamily: string; onPick: (i: number) => void; busy: boolean; pending?: boolean[]; note?: string; watermark: boolean }) {
+function Drafts({
+  items,
+  fontFamily,
+  onPick,
+  busy,
+  pending,
+  note,
+  watermark,
+}: {
+  items: SetItem[];
+  fontFamily: string;
+  onPick: (i: number) => void;
+  busy: boolean;
+  pending?: boolean[];
+  note?: string;
+  watermark: boolean;
+}) {
   const tall = items[0] && items[0].size.height / items[0].size.width >= 2;
   const wide = items[0] && items[0].size.width / items[0].size.height > 1.6;
   return (
     <>
-    <div className={`grid gap-4 ${wide ? "grid-cols-1" : tall ? "grid-cols-2 xl:grid-cols-4" : "grid-cols-2"}`} role="radiogroup" aria-label="시안">
-      {items.map((it, i) => (
-        <button
-          key={i}
-          type="button"
-          role="radio"
-          aria-checked={false}
-          aria-label={`시안 ${i + 1}`}
-          onClick={() => onPick(i)}
-          disabled={busy || pending?.[i]}
-          aria-busy={pending?.[i] || undefined}
-          className={`press group relative overflow-hidden rounded-card border border-line-soft bg-subtle p-2 text-left transition-colors hover:border-brand-500 ${busy ? "disabled:opacity-60" : ""}`}
-        >
-          <span className="pointer-events-none block">
-            <LiveCanvas item={it} fontFamily={fontFamily} maxH={wide ? 260 : tall ? 520 : 380} onChange={() => {}} watermark={watermark} />
-          </span>
-          <span className="absolute left-3 top-3 rounded-full bg-ink/85 px-2.5 py-0.5 text-xs font-bold text-white">시안 {i + 1}</span>
-          {pending?.[i] ? (
-            <span className="absolute right-3 top-3 inline-flex items-center gap-1.5 rounded-full bg-white/90 px-2.5 py-1 text-xs font-semibold text-ink shadow-sm" role="status">
-              <span className="inline-block h-3 w-3 animate-spin rounded-full border-2 border-brand-300 border-t-brand-700" aria-hidden />
-              사진
+      <div
+        className={`grid gap-4 ${wide ? "grid-cols-1" : tall ? "grid-cols-2 xl:grid-cols-4" : "grid-cols-2"}`}
+        role="radiogroup"
+        aria-label="시안"
+      >
+        {items.map((it, i) => (
+          <button
+            key={i}
+            type="button"
+            role="radio"
+            aria-checked={false}
+            aria-label={`시안 ${i + 1}`}
+            onClick={() => onPick(i)}
+            disabled={busy || pending?.[i]}
+            aria-busy={pending?.[i] || undefined}
+            className={`press group relative overflow-hidden rounded-card border border-line-soft bg-subtle p-2 text-left transition-colors hover:border-brand-500 ${busy ? "disabled:opacity-60" : ""}`}
+          >
+            <span className="pointer-events-none block">
+              <LiveCanvas
+                item={it}
+                fontFamily={fontFamily}
+                maxH={wide ? 260 : tall ? 520 : 380}
+                onChange={() => {}}
+                watermark={watermark}
+              />
             </span>
-          ) : (
-            <span className="absolute inset-x-2 bottom-2 hidden items-center justify-center rounded-btn bg-brand-700 py-2 text-sm font-semibold text-white group-hover:flex">선택</span>
-          )}
-        </button>
-      ))}
-    </div>
-    {note && <p className="mt-3 text-sm text-danger" role="alert">{note}</p>}
+            <span className="absolute left-3 top-3 rounded-full bg-ink/85 px-2.5 py-0.5 text-xs font-bold text-white">
+              시안 {i + 1}
+            </span>
+            {pending?.[i] ? (
+              <span
+                className="absolute right-3 top-3 inline-flex items-center gap-1.5 rounded-full bg-white/90 px-2.5 py-1 text-xs font-semibold text-ink shadow-sm"
+                role="status"
+              >
+                <span
+                  className="inline-block h-3 w-3 animate-spin rounded-full border-2 border-brand-300 border-t-brand-700"
+                  aria-hidden
+                />
+                사진
+              </span>
+            ) : (
+              <span className="absolute inset-x-2 bottom-2 hidden items-center justify-center rounded-btn bg-brand-700 py-2 text-sm font-semibold text-white group-hover:flex">
+                선택
+              </span>
+            )}
+          </button>
+        ))}
+      </div>
+      {note && (
+        <p className="mt-3 text-sm text-danger" role="alert">
+          {note}
+        </p>
+      )}
     </>
   );
 }
 
 /** 결과 화면 제목·부제 후보 고르기 */
-type CopyChoice = { titles: string[]; subs: string[]; title: number; sub: number; onPick: (kind: "title" | "sub", i: number) => void };
+type CopyChoice = {
+  titles: string[];
+  subs: string[];
+  title: number;
+  sub: number;
+  onPick: (kind: "title" | "sub", i: number) => void;
+};
 
-function ChoiceRow({ label, items, value, onPick }: { label: string; items: string[]; value: number; onPick: (i: number) => void }) {
+function ChoiceRow({
+  label,
+  items,
+  value,
+  onPick,
+}: {
+  label: string;
+  items: string[];
+  value: number;
+  onPick: (i: number) => void;
+}) {
   const cur = value % items.length;
   return (
     <div className="space-y-1.5">

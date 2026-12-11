@@ -25,9 +25,12 @@ describe("구글 로그인 방식", () => {
 
 describe("/__/auth 프록시 목적지", () => {
   it("프로젝트 id 로 firebaseapp.com 처리 화면을 가리킨다", () => {
-    expect(authProxyDestination("demo-project-123")).toBe("https://demo-project-123.firebaseapp.com/__/auth/:path*");
+    expect(authProxyDestination("demo-project-123")).toBe(
+      "https://demo-project-123.firebaseapp.com/__/auth/:path*",
+    );
   });
   it("비었거나 이상한 값이면 프록시를 만들지 않는다", () => {
-    for (const v of [undefined, null, "", "a", "evil.com/x", "UPPER", "-bad-", "x".repeat(60)]) expect(authProxyDestination(v), String(v)).toBeNull();
+    for (const v of [undefined, null, "", "a", "evil.com/x", "UPPER", "-bad-", "x".repeat(60)])
+      expect(authProxyDestination(v), String(v)).toBeNull();
   });
 });

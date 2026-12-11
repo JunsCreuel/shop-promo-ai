@@ -19,7 +19,12 @@ const SCHEMA = {
         type: "object",
         additionalProperties: false,
         required: ["when", "kind", "title", "why"],
-        properties: { when: { type: "string" }, kind: { type: "string", enum: [...PLAN_KINDS] }, title: { type: "string" }, why: { type: "string" } },
+        properties: {
+          when: { type: "string" },
+          kind: { type: "string", enum: [...PLAN_KINDS] },
+          title: { type: "string" },
+          why: { type: "string" },
+        },
       },
     },
   },
@@ -35,7 +40,11 @@ const RULES = `너는 PROMO 관리 서비스의 "PROMO 매니저"다. 이 가게
 - 가게 정보와 대화에 없는 가격 · 할인율 · 수치를 지어내지 않는다. 매출 · 방문객이 는다는 약속을 하지 않는다.`;
 
 /** 이번 달 홍보 달력 제안 (한 번 약 2~4원) */
-export async function makePlan(c: Client, talk: readonly AppMessage[], now: Date): Promise<PlanItem[]> {
+export async function makePlan(
+  c: Client,
+  talk: readonly AppMessage[],
+  now: Date,
+): Promise<PlanItem[]> {
   const kst = new Date(now.getTime() + 9 * 3600_000);
   const today = `${kst.getUTCFullYear()}년 ${kst.getUTCMonth() + 1}월 ${kst.getUTCDate()}일`;
   const days = upcomingDays(c.industry, now)
@@ -50,11 +59,18 @@ export async function makePlan(c: Client, talk: readonly AppMessage[], now: Date
     model: RESULT_TALK_MODEL,
     max_tokens: 4000,
     system: `${RULES}\n\n# 이 가게\n${shopFacts(c)}`,
-    messages: [{ role: "user", content: `오늘: ${today}\n\n# 다가오는 날\n${days || "없음"}\n\n# 사장님이 대화에서 한 말\n${said || "없음"}` }],
+    messages: [
+      {
+        role: "user",
+        content: `오늘: ${today}\n\n# 다가오는 날\n${days || "없음"}\n\n# 사장님이 대화에서 한 말\n${said || "없음"}`,
+      },
+    ],
     output_config: { effort: "low", format: { type: "json_schema", schema: SCHEMA } },
   });
   meterClaude(RESULT_TALK_MODEL, res.usage);
   if (res.stop_reason === "max_tokens") console.warn("[app-plan] max_tokens");
-  const out = JSON.parse(res.content.flatMap((b) => (b.type === "text" ? [b.text] : [])).join("")) as { items?: unknown };
+  const out = JSON.parse(
+    res.content.flatMap((b) => (b.type === "text" ? [b.text] : [])).join(""),
+  ) as { items?: unknown };
   return cleanPlan(out.items);
 }

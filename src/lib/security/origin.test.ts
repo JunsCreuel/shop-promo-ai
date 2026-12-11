@@ -17,7 +17,9 @@ describe("isAllowedApiRequest (CSRF)", () => {
     }
   });
   it("API 가 아니면 상관없음", () => {
-    expect(isAllowedApiRequest({ ...base, pathname: "/dashboard", origin: "https://evil.example" })).toBe(true);
+    expect(
+      isAllowedApiRequest({ ...base, pathname: "/dashboard", origin: "https://evil.example" }),
+    ).toBe(true);
   });
   it("같은 Host 나 APP_URL 의 Origin 은 통과", () => {
     expect(isAllowedApiRequest({ ...base, origin: "http://localhost:3000" })).toBe(true);
@@ -33,16 +35,32 @@ describe("isAllowedApiRequest (CSRF)", () => {
     expect(isAllowedApiRequest({ ...base, referer: "https://evil.example/x" })).toBe(false);
   });
   it("Sec-Fetch-Site 가 cross-site/same-site 면 거절", () => {
-    expect(isAllowedApiRequest({ ...base, origin: "http://localhost:3000", secFetchSite: "cross-site" })).toBe(false);
-    expect(isAllowedApiRequest({ ...base, origin: "http://localhost:3000", secFetchSite: "same-site" })).toBe(false);
-    expect(isAllowedApiRequest({ ...base, origin: "http://localhost:3000", secFetchSite: "same-origin" })).toBe(true);
+    expect(
+      isAllowedApiRequest({ ...base, origin: "http://localhost:3000", secFetchSite: "cross-site" }),
+    ).toBe(false);
+    expect(
+      isAllowedApiRequest({ ...base, origin: "http://localhost:3000", secFetchSite: "same-site" }),
+    ).toBe(false);
+    expect(
+      isAllowedApiRequest({
+        ...base,
+        origin: "http://localhost:3000",
+        secFetchSite: "same-origin",
+      }),
+    ).toBe(true);
   });
   it("두 헤더가 모두 없으면(서버끼리 호출) 통과 — 각 API 가 로그인·비밀값으로 확인", () => {
     expect(isAllowedApiRequest(base)).toBe(true);
   });
   it("예약 작업(/api/cron)은 Origin 확인을 하지 않는다", () => {
     expect(isCsrfExempt("/api/cron/billing")).toBe(true);
-    expect(isAllowedApiRequest({ ...base, pathname: "/api/cron/billing", origin: "https://evil.example" })).toBe(true);
+    expect(
+      isAllowedApiRequest({
+        ...base,
+        pathname: "/api/cron/billing",
+        origin: "https://evil.example",
+      }),
+    ).toBe(true);
     expect(isCsrfExempt("/api/cronx")).toBe(false);
     expect(isCsrfExempt("/api/shop")).toBe(false);
   });

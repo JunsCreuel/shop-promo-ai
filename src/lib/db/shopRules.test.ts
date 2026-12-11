@@ -4,7 +4,12 @@ import { bannerKey, p9IssueKey } from "./contentKeys";
 import { clearStaleConditionsShort, sortByOrder, stripProtectedShopKeys } from "./shopRules";
 
 const event = (id: string, conditions: string) =>
-  shopEventSchema.parse({ id, title: "이벤트", conditions, conditionsShort: { square: "줄인 조건" } });
+  shopEventSchema.parse({
+    id,
+    title: "이벤트",
+    conditions,
+    conditionsShort: { square: "줄인 조건" },
+  });
 
 describe("clearStaleConditionsShort", () => {
   it("조건이 바뀐 이벤트만 conditionsShort 를 지운다", () => {
@@ -56,6 +61,9 @@ describe("stripProtectedShopKeys", () => {
     expect(dropped.sort()).toEqual(["createdAt", "id", "ownerUid", "plan", "slug", "updatedAt"]);
   });
   it("뺄 것이 없으면 그대로", () => {
-    expect(stripProtectedShopKeys({ status: "published" })).toEqual({ safePatch: { status: "published" }, dropped: [] });
+    expect(stripProtectedShopKeys({ status: "published" })).toEqual({
+      safePatch: { status: "published" },
+      dropped: [],
+    });
   });
 });

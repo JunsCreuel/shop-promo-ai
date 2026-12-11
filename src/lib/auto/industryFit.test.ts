@@ -22,7 +22,18 @@ describe("업종별 어울림 기준", () => {
   });
 
   it("묶음마다 어울리는 것과 피할 것이 둘 다 있다", () => {
-    for (const ind of ["food", "cafe", "skin", "hair", "pilates", "academy", "flower", "pet grooming", "dental clinic", ""]) {
+    for (const ind of [
+      "food",
+      "cafe",
+      "skin",
+      "hair",
+      "pilates",
+      "academy",
+      "flower",
+      "pet grooming",
+      "dental clinic",
+      "",
+    ]) {
       const f = industryFit(ind);
       expect(f.suits.length, ind).toBeGreaterThanOrEqual(3);
       expect(f.avoid.length, ind).toBeGreaterThanOrEqual(3);

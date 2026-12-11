@@ -32,8 +32,16 @@ export async function POST(request: Request) {
     const body = await readJson(request, bodySchema);
     if (!isAiConfigured()) return jsonError(503, "not_implemented", "아직 연결되지 않았어요.");
     const ip = clientIpFrom(request.headers);
-    const [perIp, global] = await Promise.all([rateLimit(`autofill:ip:${ip}`, PER_IP_PER_DAY, DAY), rateLimit("autofill:global", GLOBAL_PER_DAY, DAY)]);
-    if (!perIp.ok || !global.ok) throw new HttpError(429, "quota_exceeded", "오늘은 더 채울 수 없어요. 칸을 직접 채워 주세요.");
+    const [perIp, global] = await Promise.all([
+      rateLimit(`autofill:ip:${ip}`, PER_IP_PER_DAY, DAY),
+      rateLimit("autofill:global", GLOBAL_PER_DAY, DAY),
+    ]);
+    if (!perIp.ok || !global.ok)
+      throw new HttpError(
+        429,
+        "quota_exceeded",
+        "오늘은 더 채울 수 없어요. 칸을 직접 채워 주세요.",
+      );
     const images = body.images.map((s) => {
       const m = IMAGE_RE.exec(s)!;
       return { mediaType: m[1] as "image/jpeg" | "image/png" | "image/webp", data: m[2] };
@@ -42,7 +50,12 @@ export async function POST(request: Request) {
     await recordUsage(user, "fill");
     return NextResponse.json({ ok: true, result });
   } catch (err) {
-    if (err instanceof FillError) return jsonError(502, "internal_error", `사진을 읽지 못했어요. 다시 시도해 주세요.${errorNote("auto/fill", err.message)}`);
+    if (err instanceof FillError)
+      return jsonError(
+        502,
+        "internal_error",
+        `사진을 읽지 못했어요. 다시 시도해 주세요.${errorNote("auto/fill", err.message)}`,
+      );
     return handleRouteError(err);
   }
 }

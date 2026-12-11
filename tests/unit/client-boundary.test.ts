@@ -18,11 +18,16 @@ function walk(dir: string): string[] {
 }
 
 const files = walk(ROOT);
-const isClient = (p: string) => /^\s*["']use client["']/.test(fs.readFileSync(p, "utf8").slice(0, 400));
+const isClient = (p: string) =>
+  /^\s*["']use client["']/.test(fs.readFileSync(p, "utf8").slice(0, 400));
 const clientFiles = new Set(files.filter(isClient).map((p) => p.replace(/\.(ts|tsx)$/, "")));
 
 function resolve(spec: string, from: string): string | null {
-  const base = spec.startsWith("@/") ? path.join(ROOT, spec.slice(2)) : spec.startsWith(".") ? path.resolve(path.dirname(from), spec) : null;
+  const base = spec.startsWith("@/")
+    ? path.join(ROOT, spec.slice(2))
+    : spec.startsWith(".")
+      ? path.resolve(path.dirname(from), spec)
+      : null;
   if (!base) return null;
   if (clientFiles.has(base)) return base;
   if (clientFiles.has(path.join(base, "index"))) return path.join(base, "index");

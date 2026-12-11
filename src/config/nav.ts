@@ -33,4 +33,3 @@ export const ADMIN_NAV: NavItem[] = [
   { href: "/admin/rate", label: "디자인 평가", icon: "check", mobile: true },
   { href: "/admin/lab", label: "포스터 시험", icon: "sparkle", mobile: true },
 ];
-

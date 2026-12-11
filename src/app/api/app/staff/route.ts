@@ -11,7 +11,13 @@ import { notifyShop } from "@/lib/app/push";
 export async function POST(request: Request) {
   try {
     await requireApiUser("manager");
-    const { id, text } = await readJson(request, z.object({ id: z.string().regex(CLIENT_ID), text: z.string().trim().min(1).max(APP_MSG_MAX) }));
+    const { id, text } = await readJson(
+      request,
+      z.object({
+        id: z.string().regex(CLIENT_ID),
+        text: z.string().trim().min(1).max(APP_MSG_MAX),
+      }),
+    );
     if (!(await getClient(id))) throw new HttpError(404, "not_found", "가게를 찾을 수 없어요.");
     const message = await addMessage(id, "staff", text);
     await notifyShop(id, `담당자: ${text}`);

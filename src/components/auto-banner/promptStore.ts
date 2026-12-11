@@ -8,7 +8,13 @@ import { DEFAULT_OPTIONS, type AutoOptions } from "./options";
  * 탭 보관함(sessionStorage)에도 둔다. 탭을 닫으면 사라지고 서버로는 나가지 않는다. 주문서가 한 번 읽으면 지운다.
  */
 /** touched: 첫 화면 조건 설정에서 원장님이 직접 고른 항목 (AI 가 덮어쓰지 않게) */
-export type PromptHandoff = { text: string; photos: string[]; opt: AutoOptions; touched: (keyof AutoOptions)[]; go: boolean };
+export type PromptHandoff = {
+  text: string;
+  photos: string[];
+  opt: AutoOptions;
+  touched: (keyof AutoOptions)[];
+  go: boolean;
+};
 
 const KEY = "promo:hero-text";
 /** 주문서 "알릴 내용" 칸 한도와 같게 (brief.ts CONTENT_MAX) */

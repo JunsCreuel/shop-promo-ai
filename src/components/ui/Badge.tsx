@@ -14,7 +14,15 @@ const TONES: Record<BadgeTone, string> = {
 };
 
 /** 작은 상태 표시. 예: <Badge tone="success">공개 중</Badge> */
-export function Badge({ tone = "neutral", className, children }: { tone?: BadgeTone; className?: string; children: ReactNode }) {
+export function Badge({
+  tone = "neutral",
+  className,
+  children,
+}: {
+  tone?: BadgeTone;
+  className?: string;
+  children: ReactNode;
+}) {
   return (
     <span
       className={cn(

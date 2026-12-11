@@ -43,10 +43,23 @@ export const TONES: { id: Tone; label: string }[] = [
 
 /** 자동 제작에서 고를 수 있는 크기 (templates.ts BANNER_SIZES 의 id) */
 export const AUTO_SIZE_IDS = ["xbanner", "banner3000", "a2", "a3", "a4", "sns"] as const;
-export const SIZE_SHORT: Record<string, string> = { xbanner: "X배너", banner3000: "현수막", a2: "포스터", a3: "포스터 A3", a4: "전단지 A4", sns: "인스타 피드 1:1", sns45: "인스타 피드 4:5", web: "웹 광고배너", story: "스토리·세로 배너", blog: "블로그 글" };
+export const SIZE_SHORT: Record<string, string> = {
+  xbanner: "X배너",
+  banner3000: "현수막",
+  a2: "포스터",
+  a3: "포스터 A3",
+  a4: "전단지 A4",
+  sns: "인스타 피드 1:1",
+  sns45: "인스타 피드 4:5",
+  web: "웹 광고배너",
+  story: "스토리·세로 배너",
+  blog: "블로그 글",
+};
 /** 내 디자인·최근 작업에 보이는 크기 이름. 수정 화면 디자인(원본 크기 "px-가로x세로")은 개발용 이름 대신 "수정 디자인" (2026-11-22 점검) */
 export function sizeLabel(id: string): string {
-  return SIZE_SHORT[id] ?? SAVED_SIZE_NAME[id] ?? (id.startsWith("px-") ? editedName(id) : "홍보물");
+  return (
+    SIZE_SHORT[id] ?? SAVED_SIZE_NAME[id] ?? (id.startsWith("px-") ? editedName(id) : "홍보물")
+  );
 }
 /**
  * 수정 화면에서 고친 디자인: 원본 비율로 무엇을 고친 것인지 (2026-11-25 P-001 #28: "수정 디자인"만으로는 원본과의 관계가 안 보였음).
@@ -56,7 +69,15 @@ function editedName(id: string): string {
   const m = /^px-(\d+)x(\d+)$/.exec(id);
   const r = m ? Number(m[1]) / Number(m[2]) : 0;
   const near = (x: number) => Math.abs(r - x) < 0.02;
-  const base = near(3 / 4) ? "포스터" : near(1) || near(4 / 5) ? "인스타 피드" : near(16 / 9) ? "웹 광고배너" : near(9 / 16) ? "스토리" : null;
+  const base = near(3 / 4)
+    ? "포스터"
+    : near(1) || near(4 / 5)
+      ? "인스타 피드"
+      : near(16 / 9)
+        ? "웹 광고배너"
+        : near(9 / 16)
+          ? "스토리"
+          : null;
   return base ? `${base} · 고친 것` : "고친 디자인";
 }
 /** 내 디자인에만 나오는 안쪽 규격 이름을 손님 말로 (2026-11-25 컨설팅: 카드뉴스가 "card45"로 보였음). 모르는 이름은 "홍보물" */
@@ -80,8 +101,29 @@ export const DEFAULT_SIZES = ["a2"];
  */
 export type PresetChoice = "auto" | StyleId;
 
-export const DEFAULT_OPTIONS: AutoOptions = { purpose: "event", mood: "warm", color: null, audience: "all", tone: "polite", sizes: DEFAULT_SIZES, preset: "auto", wish: "", style: "", textScale: 1, decor: 1, look: "auto" };
-export const EMPTY_SHOP: ShopInput = { name: "", intro: "", phone: "", benefit: "", period: "", menus: [{ name: "", price: "" }], photo: null };
+export const DEFAULT_OPTIONS: AutoOptions = {
+  purpose: "event",
+  mood: "warm",
+  color: null,
+  audience: "all",
+  tone: "polite",
+  sizes: DEFAULT_SIZES,
+  preset: "auto",
+  wish: "",
+  style: "",
+  textScale: 1,
+  decor: 1,
+  look: "auto",
+};
+export const EMPTY_SHOP: ShopInput = {
+  name: "",
+  intro: "",
+  phone: "",
+  benefit: "",
+  period: "",
+  menus: [{ name: "", price: "" }],
+  photo: null,
+};
 
 export type MenuItem = { name: string; price: string };
 
@@ -120,4 +162,3 @@ export type AutoOptions = {
   /** AI 사진 느낌 (실사·일러스트·애니·3D·수채화, auto = 스타일 그대로) */
   look: PhotoLook;
 };
-

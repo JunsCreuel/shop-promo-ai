@@ -29,7 +29,10 @@ export function roleForEmail(
 }
 
 /** 이 사람이 이 가게를 다룰 수 있는지: 가게 주인이거나, 매니저면 어느 가게든 (보기·관리자 기능) */
-export function canAccessShop(user: Pick<SessionUser, "uid" | "role">, shop: Pick<Shop, "ownerUid">): boolean {
+export function canAccessShop(
+  user: Pick<SessionUser, "uid" | "role">,
+  shop: Pick<Shop, "ownerUid">,
+): boolean {
   if (user.role === "manager") return true;
   return shop.ownerUid === user.uid;
 }
@@ -77,4 +80,3 @@ export function safeNextPath(next: string | null | undefined): string | null {
 
   return `${path}${url.search}${url.hash}`;
 }
-

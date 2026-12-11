@@ -30,7 +30,10 @@ describe.skipIf(!enabled)("회원 탈퇴 (에뮬레이터)", async () => {
       store: db.doc(`stores/store-${uid}`),
       event: db.doc(`stores/store-${uid}/events/event-1`),
     };
-    const files = [`designs/${uid}/design-${uid}/a.jpg`, `tickets/${uid}/ticket-${uid}/photo-0.jpg`].map((p) => bucket.file(p));
+    const files = [
+      `designs/${uid}/design-${uid}/a.jpg`,
+      `tickets/${uid}/ticket-${uid}/photo-0.jpg`,
+    ].map((p) => bucket.file(p));
     await auth.createUser({ uid, email: `${uid}@example.com` });
     await Promise.all([
       docs.user.set({ role: "owner" }),
@@ -55,7 +58,22 @@ describe.skipIf(!enabled)("회원 탈퇴 (에뮬레이터)", async () => {
     };
   }
 
-  const ALL = ["user", "consents", "credits", "onboarding", "profile", "taste", "design", "ticket", "once", "store", "event", "designs", "tickets", "login"];
+  const ALL = [
+    "user",
+    "consents",
+    "credits",
+    "onboarding",
+    "profile",
+    "taste",
+    "design",
+    "ticket",
+    "once",
+    "store",
+    "event",
+    "designs",
+    "tickets",
+    "login",
+  ];
   const asUser = (uid: string) => ({ uid, role: "owner" }) as SessionUser;
 
   it("탈퇴한 사람의 자료는 모두 지우고, 이름이 비슷한 다른 사람 것은 그대로 둔다", async () => {

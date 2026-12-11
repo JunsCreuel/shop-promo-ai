@@ -3,7 +3,12 @@
  * photo = 올린 사진 번호 (1부터), 0 이면 빈 자리: scene 이 있으면 만들 수 있는 사진(정보성 글), 없으면 사장님이 찍어 넣을 사진. text = 무엇이 보이는 사진인지
  */
 export const BLOCK_KINDS = ["heading", "text", "quote", "list", "photo"] as const;
-export type Block = { kind: (typeof BLOCK_KINDS)[number]; text: string; photo: number; scene: string };
+export type Block = {
+  kind: (typeof BLOCK_KINDS)[number];
+  text: string;
+  photo: number;
+  scene: string;
+};
 /** titles = 고를 제목 3개까지 (첫째가 지금 제목) */
 export type Post = { titles: string[]; blocks: Block[]; tags: string[] };
 
@@ -32,14 +37,26 @@ export function cleanPost(post: Post, stray: (text: string) => boolean, photos: 
     return [{ kind: "photo", text, photo, scene: photo ? "" : b.scene.trim() }];
   });
   // 글이 다 빠진 소제목은 남기지 않는다
-  const filled = blocks.filter((b, i) => b.kind !== "heading" || (blocks[i + 1] && blocks[i + 1].kind !== "heading"));
-  const titles = [...new Set(post.titles.map((t) => t.trim()).filter((t) => t && !stray(t)))].slice(0, 3);
-  return { titles, blocks: filled.slice(0, BLOCKS_MAX), tags: [...new Set(post.tags.map((t) => t.replace(/[#\s]/g, "")).filter(Boolean))].slice(0, 15) };
+  const filled = blocks.filter(
+    (b, i) => b.kind !== "heading" || (blocks[i + 1] && blocks[i + 1].kind !== "heading"),
+  );
+  const titles = [...new Set(post.titles.map((t) => t.trim()).filter((t) => t && !stray(t)))].slice(
+    0,
+    3,
+  );
+  return {
+    titles,
+    blocks: filled.slice(0, BLOCKS_MAX),
+    tags: [...new Set(post.tags.map((t) => t.replace(/[#\s]/g, "")).filter(Boolean))].slice(0, 15),
+  };
 }
 
 /** 포스터로 이어 갈 때 넣을 짧은 줄 (목록, 없으면 소제목) */
 export function posterPoints(p: Post): string[] {
-  const of = (kind: Block["kind"]) => p.blocks.flatMap((b) => (b.kind === kind ? b.text.split("\n") : [])).filter((t) => t && t.length <= 20);
+  const of = (kind: Block["kind"]) =>
+    p.blocks
+      .flatMap((b) => (b.kind === kind ? b.text.split("\n") : []))
+      .filter((t) => t && t.length <= 20);
   const list = of("list");
   return (list.length > 1 ? list : of("heading")).slice(0, 4);
 }

@@ -5,7 +5,14 @@ import { useState } from "react";
 /** 관리 가게: 이 가게로 만들기 · 지우기 */
 export function ClientActions({ id, name }: { id: string; name: string }) {
   const [busy, setBusy] = useState(false);
-  const post = (method: "POST" | "DELETE", url: string, body: object) => fetch(url, { method, headers: { "content-type": "application/json" }, body: JSON.stringify(body) }).then((r) => r.ok).catch(() => false);
+  const post = (method: "POST" | "DELETE", url: string, body: object) =>
+    fetch(url, {
+      method,
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify(body),
+    })
+      .then((r) => r.ok)
+      .catch(() => false);
 
   async function make() {
     setBusy(true);
@@ -20,10 +27,20 @@ export function ClientActions({ id, name }: { id: string; name: string }) {
   }
   return (
     <div className="flex flex-wrap gap-2">
-      <button type="button" disabled={busy} onClick={make} className="press h-11 rounded-btn bg-brand-700 px-5 text-base font-bold text-white">
+      <button
+        type="button"
+        disabled={busy}
+        onClick={make}
+        className="press h-11 rounded-btn bg-brand-700 px-5 text-base font-bold text-white"
+      >
         이 가게로 만들기
       </button>
-      <button type="button" disabled={busy} onClick={remove} className="press h-11 rounded-btn border border-line px-4 text-sm font-semibold text-danger hover:border-danger">
+      <button
+        type="button"
+        disabled={busy}
+        onClick={remove}
+        className="press h-11 rounded-btn border border-line px-4 text-sm font-semibold text-danger hover:border-danger"
+      >
         가게 지우기
       </button>
     </div>

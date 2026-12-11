@@ -12,9 +12,13 @@ vi.mock("@/lib/firebase/admin", () => {
       collection: () => ({ doc }),
       runTransaction: async (fn: (tx: unknown) => unknown) =>
         fn({
-          get: async (ref: { id: string }) => ({ exists: store.has(ref.id), data: () => store.get(ref.id) }),
+          get: async (ref: { id: string }) => ({
+            exists: store.has(ref.id),
+            data: () => store.get(ref.id),
+          }),
           set: (ref: { id: string }, value: Record<string, unknown>) => store.set(ref.id, value),
-          update: (ref: { id: string }, value: Record<string, unknown>) => store.set(ref.id, { ...store.get(ref.id), ...value }),
+          update: (ref: { id: string }, value: Record<string, unknown>) =>
+            store.set(ref.id, { ...store.get(ref.id), ...value }),
         }),
     },
   };

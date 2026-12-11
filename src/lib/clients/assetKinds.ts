@@ -8,4 +8,5 @@ export const ASSET_ID = /^[A-Za-z0-9]{10,40}$/;
 export const ASSET_BYTES = 12 * 1024 * 1024;
 
 /** 관리자 화면 · 만들기 화면이 부르는 그림 주소 */
-export const assetUrl = (clientId: string, assetId: string) => `/api/clients/assets/${assetId}?client=${clientId}`;
+export const assetUrl = (clientId: string, assetId: string) =>
+  `/api/clients/assets/${assetId}?client=${clientId}`;

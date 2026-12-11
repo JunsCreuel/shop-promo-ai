@@ -2,7 +2,24 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { drawCraft, type CraftAssets } from "./craftDraw";
-import { DRAFT_FONT, DRAFT_LAYOUTS, DRAFT_LAYOUT_IDS, DRAFT_PALETTES, FULL_LOOKS, FULL_LOOK_LABELS, PHOTO_LOOKS, draftMissing, draftTexts, layoutDraft, type DraftAspect, type DraftInput, type DraftLayout, type DraftOp, type DraftPaletteId, type FullLook } from "./fullDraft";
+import {
+  DRAFT_FONT,
+  DRAFT_LAYOUTS,
+  DRAFT_LAYOUT_IDS,
+  DRAFT_PALETTES,
+  FULL_LOOKS,
+  FULL_LOOK_LABELS,
+  PHOTO_LOOKS,
+  draftMissing,
+  draftTexts,
+  layoutDraft,
+  type DraftAspect,
+  type DraftInput,
+  type DraftLayout,
+  type DraftOp,
+  type DraftPaletteId,
+  type FullLook,
+} from "./fullDraft";
 import { FULL_PRESETS, type FullPreset } from "./fullPresets";
 import { drawOps, loadDraftFonts } from "./draftCanvas";
 import { INDUSTRIES, type IndustryId } from "@/components/auto-banner/brief";
@@ -31,11 +48,27 @@ async function shrinkPhoto(url: string): Promise<string | null> {
  * 원가: 한 번 그릴 때 약 103원 (렌더 93 + 글자 읽기 10), 글자가 틀리면 한 번 더 그려 약 206원.
  */
 
-type Result = { image: string; tries: number; checked: boolean; textOk: boolean | null; seen: string[]; missing: string[]; extraNumbers: string[]; priceIssues?: string[]; tells?: Tell[]; heroUsed?: string; readError?: string; prompt: string };
-const INPUT = "h-11 w-full rounded-btn border border-line bg-white px-3 text-sm outline-none focus:border-2 focus:border-ink";
-const AREA = "w-full rounded-btn border border-line bg-white px-3 py-2 text-sm outline-none focus:border-2 focus:border-ink";
+type Result = {
+  image: string;
+  tries: number;
+  checked: boolean;
+  textOk: boolean | null;
+  seen: string[];
+  missing: string[];
+  extraNumbers: string[];
+  priceIssues?: string[];
+  tells?: Tell[];
+  heroUsed?: string;
+  readError?: string;
+  prompt: string;
+};
+const INPUT =
+  "h-11 w-full rounded-btn border border-line bg-white px-3 text-sm outline-none focus:border-2 focus:border-ink";
+const AREA =
+  "w-full rounded-btn border border-line bg-white px-3 py-2 text-sm outline-none focus:border-2 focus:border-ink";
 const PALETTE_IDS = Object.keys(DRAFT_PALETTES) as DraftPaletteId[];
-const chip = (on: boolean) => `h-11 rounded-btn border px-4 text-sm ${on ? "border-ink bg-ink text-white" : "border-line bg-white text-ink"}`;
+const chip = (on: boolean) =>
+  `h-11 rounded-btn border px-4 text-sm ${on ? "border-ink bg-ink text-white" : "border-line bg-white text-ink"}`;
 
 /** 기법 배치에 쓰는 그림: 주인공(투명 배경) · 글자 안에 채울 사진. 안 고르면 우리 예시 그림 */
 const SAMPLE = { hero: "/lab/hero-cup.webp", fill: "/styles/directors_cut.jpg" };
@@ -56,8 +89,17 @@ const fileUrl = (f: File) =>
   });
 
 export function FullLab() {
-  const [d, setD] = useState<DraftInput>({ shop: "라온 베이커리", label: "매일 아침 8시", headline: "갓 구운\n소금빵", points: "프랑스산 버터\n하루 60개 한정", price: "3,500원", was: "4,200원" });
-  const [subject, setSubject] = useState("나무 도마 위에 놓인 갓 구운 소금빵 두 개, 옆에 작은 버터 조각");
+  const [d, setD] = useState<DraftInput>({
+    shop: "라온 베이커리",
+    label: "매일 아침 8시",
+    headline: "갓 구운\n소금빵",
+    points: "프랑스산 버터\n하루 60개 한정",
+    price: "3,500원",
+    was: "4,200원",
+  });
+  const [subject, setSubject] = useState(
+    "나무 도마 위에 놓인 갓 구운 소금빵 두 개, 옆에 작은 버터 조각",
+  );
   const [industry, setIndustry] = useState("bakery");
   // 손님 화면과 같은 업종 규칙 · 한 번만 그리기 (2026-11-28 P-017: 시험 장수를 정확히)
   const [industryId, setIndustryId] = useState<IndustryId | "">("");
@@ -66,7 +108,11 @@ export function FullLab() {
   const [situation, setSituation] = useState("");
   // 고쳐 그리기 (2026-11-28 P-018 C13): 지금 결과 그림 + 그때 글·비율을 넘겨, 글·비율만 바꾸고 장면·글꼴·배치는 그대로
   const [reviseOn, setReviseOn] = useState(false);
-  const [lastRun, setLastRun] = useState<{ image: string; texts: string[]; aspect: DraftAspect } | null>(null);
+  const [lastRun, setLastRun] = useState<{
+    image: string;
+    texts: string[];
+    aspect: DraftAspect;
+  } | null>(null);
   const [palette, setPalette] = useState<DraftPaletteId>("cream");
   const [aspect, setAspect] = useState<DraftAspect>("1:1");
   const [layout, setLayout] = useState<DraftLayout>("left");
@@ -85,14 +131,19 @@ export function FullLab() {
   const [assets, setAssets] = useState<CraftAssets>({ hero: null, fill: null });
   useEffect(() => {
     let alive = true;
-    void Promise.all([loadImage(srcs.hero), loadImage(srcs.fill)]).then(([hero, fill]) => alive && setAssets({ hero, fill }));
+    void Promise.all([loadImage(srcs.hero), loadImage(srcs.fill)]).then(
+      ([hero, fill]) => alive && setAssets({ hero, fill }),
+    );
     return () => {
       alive = false;
     };
   }, [srcs]);
   const pick = (k: "hero" | "fill") => (e: { target: HTMLInputElement }) => {
     const f = e.target.files?.[0];
-    if (f) void fileUrl(f).then((url) => setSrcs((p) => ({ ...p, [k]: url }))).catch(() => null);
+    if (f)
+      void fileUrl(f)
+        .then((url) => setSrcs((p) => ({ ...p, [k]: url })))
+        .catch(() => null);
   };
 
   const draw = useCallback(async () => {
@@ -138,7 +189,11 @@ export function FullLab() {
 
   function pickPhoto(e: { target: HTMLInputElement }) {
     const f = e.target.files?.[0];
-    if (f) void fileUrl(f).then(shrinkPhoto).then((url) => setPhoto(url)).catch(() => setMsg("사진을 읽지 못했어요."));
+    if (f)
+      void fileUrl(f)
+        .then(shrinkPhoto)
+        .then((url) => setPhoto(url))
+        .catch(() => setMsg("사진을 읽지 못했어요."));
   }
 
   async function run() {
@@ -152,9 +207,34 @@ export function FullLab() {
     try {
       await draw();
       const image = canvas.current!.toDataURL("image/jpeg", 0.92);
-      const extra = { ...(PHOTO_LOOKS.includes(look) && photo ? { photo } : {}), ...(look === "studio" ? { bigWord: bigWord.trim() } : {}) };
-      const res = await fetch("/api/admin/lab", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ mode: "full", image, texts: draftTexts(d), art: "collage", aspect, layout, subject, industry, price: d.price.trim(), was: d.was.trim(), look, ...(industryId ? { industryId } : {}), ...(situation ? { situation } : {}), oneTry, ...revise, ...extra }) });
-      const data = (await res.json().catch(() => null)) as ({ ok?: boolean; message?: string } & Partial<Result>) | null;
+      const extra = {
+        ...(PHOTO_LOOKS.includes(look) && photo ? { photo } : {}),
+        ...(look === "studio" ? { bigWord: bigWord.trim() } : {}),
+      };
+      const res = await fetch("/api/admin/lab", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({
+          mode: "full",
+          image,
+          texts: draftTexts(d),
+          art: "collage",
+          aspect,
+          layout,
+          subject,
+          industry,
+          price: d.price.trim(),
+          was: d.was.trim(),
+          look,
+          ...(industryId ? { industryId } : {}),
+          ...(situation ? { situation } : {}),
+          oneTry,
+          ...revise,
+          ...extra,
+        }),
+      });
+      const data = (await res.json().catch(() => null)) as
+        ({ ok?: boolean; message?: string } & Partial<Result>) | null;
       if (!res.ok || !data?.ok || !data.image) return setMsg(data?.message ?? "만들지 못했어요.");
       setResult(data as Result);
       setLastRun({ image: data.image, texts: draftTexts(d), aspect });
@@ -165,15 +245,28 @@ export function FullLab() {
     }
   }
 
-  const set = (k: keyof DraftInput) => (e: { target: { value: string } }) => setD((p) => ({ ...p, [k]: e.target.value }));
-  const verdict = !result ? null : !result.checked ? `글자를 읽지 못해 대조하지 않음${result.readError ? ` (원인: ${result.readError})` : ""}` : result.textOk ? "글자·숫자 모두 밑그림과 같음" : "글자·숫자가 밑그림과 다름";
+  const set = (k: keyof DraftInput) => (e: { target: { value: string } }) =>
+    setD((p) => ({ ...p, [k]: e.target.value }));
+  const verdict = !result
+    ? null
+    : !result.checked
+      ? `글자를 읽지 못해 대조하지 않음${result.readError ? ` (원인: ${result.readError})` : ""}`
+      : result.textOk
+        ? "글자·숫자 모두 밑그림과 같음"
+        : "글자·숫자가 밑그림과 다름";
 
   return (
     <div className="space-y-6">
       <div className="flex flex-wrap items-center gap-2">
         <span className="mr-1 text-sm text-muted">업종 예시</span>
         {FULL_PRESETS.map((p) => (
-          <button key={p.id} type="button" onClick={() => applyPreset(p)} aria-pressed={preset === p.id} className={chip(preset === p.id)}>
+          <button
+            key={p.id}
+            type="button"
+            onClick={() => applyPreset(p)}
+            aria-pressed={preset === p.id}
+            className={chip(preset === p.id)}
+          >
             {p.name}
           </button>
         ))}
@@ -189,11 +282,23 @@ export function FullLab() {
         </label>
         <label className="text-sm text-muted">
           큰 제목 (두 줄까지)
-          <textarea value={d.headline} onChange={set("headline")} rows={2} maxLength={30} className={AREA} />
+          <textarea
+            value={d.headline}
+            onChange={set("headline")}
+            rows={2}
+            maxLength={30}
+            className={AREA}
+          />
         </label>
         <label className="text-sm text-muted">
           특징 (줄마다 하나, 두 줄까지)
-          <textarea value={d.points} onChange={set("points")} rows={2} maxLength={40} className={AREA} />
+          <textarea
+            value={d.points}
+            onChange={set("points")}
+            rows={2}
+            maxLength={40}
+            className={AREA}
+          />
         </label>
         <label className="text-sm text-muted">
           가격
@@ -205,11 +310,21 @@ export function FullLab() {
         </label>
         <label className="text-sm text-muted md:col-span-2">
           주인공으로 그릴 것
-          <input value={subject} onChange={(e) => setSubject(e.target.value)} maxLength={200} className={INPUT} />
+          <input
+            value={subject}
+            onChange={(e) => setSubject(e.target.value)}
+            maxLength={200}
+            className={INPUT}
+          />
         </label>
         <label className="text-sm text-muted">
           업종 (영어)
-          <input value={industry} onChange={(e) => setIndustry(e.target.value)} maxLength={60} className={INPUT} />
+          <input
+            value={industry}
+            onChange={(e) => setIndustry(e.target.value)}
+            maxLength={60}
+            className={INPUT}
+          />
         </label>
         <label className="text-sm text-muted">
           업종 규칙
@@ -231,7 +346,12 @@ export function FullLab() {
         </label>
         <label className="text-sm text-muted">
           상황
-          <select value={situation} onChange={(e) => setSituation(e.target.value)} disabled={!industryId} className={INPUT}>
+          <select
+            value={situation}
+            onChange={(e) => setSituation(e.target.value)}
+            disabled={!industryId}
+            className={INPUT}
+          >
             <option value="">없음</option>
             {situationsFor(industryId).map((s) => (
               <option key={s.id} value={s.id}>
@@ -241,20 +361,35 @@ export function FullLab() {
           </select>
         </label>
         <label className="flex items-center gap-2 text-sm text-muted">
-          <input type="checkbox" checked={oneTry} onChange={(e) => setOneTry(e.target.checked)} />
-          한 번만 그리기
+          <input type="checkbox" checked={oneTry} onChange={(e) => setOneTry(e.target.checked)} />한
+          번만 그리기
         </label>
         <label className="flex items-center gap-2 text-sm text-muted">
-          <input type="checkbox" checked={reviseOn} disabled={!lastRun} onChange={(e) => setReviseOn(e.target.checked)} />
+          <input
+            type="checkbox"
+            checked={reviseOn}
+            disabled={!lastRun}
+            onChange={(e) => setReviseOn(e.target.checked)}
+          />
           지금 결과를 고쳐 그리기 (글·비율만 바꿈)
         </label>
         <label className="text-sm text-muted">
           기법 배치: 주인공 그림 (투명 배경 PNG)
-          <input type="file" accept="image/png,image/webp" onChange={pick("hero")} className="block text-sm text-ink" />
+          <input
+            type="file"
+            accept="image/png,image/webp"
+            onChange={pick("hero")}
+            className="block text-sm text-ink"
+          />
         </label>
         <label className="text-sm text-muted">
           기법 배치: 글자 안에 채울 사진
-          <input type="file" accept="image/jpeg,image/png,image/webp" onChange={pick("fill")} className="block text-sm text-ink" />
+          <input
+            type="file"
+            accept="image/jpeg,image/png,image/webp"
+            onChange={pick("fill")}
+            className="block text-sm text-ink"
+          />
         </label>
         <div className="flex flex-wrap items-center gap-2 md:col-span-2">
           <span className="mr-1 text-sm text-muted">밑그림 색</span>
@@ -268,21 +403,37 @@ export function FullLab() {
               title={id}
               className={`flex size-11 items-center justify-center rounded-full border-2 ${palette === id ? "border-ink" : "border-transparent"}`}
             >
-              <span className="size-7 rounded-full border border-line" style={{ background: `linear-gradient(135deg, ${DRAFT_PALETTES[id].bg} 50%, ${DRAFT_PALETTES[id].band} 50%)` }} />
+              <span
+                className="size-7 rounded-full border border-line"
+                style={{
+                  background: `linear-gradient(135deg, ${DRAFT_PALETTES[id].bg} 50%, ${DRAFT_PALETTES[id].band} 50%)`,
+                }}
+              />
             </button>
           ))}
         </div>
         <div className="flex flex-wrap items-center gap-2 md:col-span-2">
           <span className="mr-1 text-sm text-muted">배치</span>
           {DRAFT_LAYOUT_IDS.map((id) => (
-            <button key={id} type="button" onClick={() => setLayout(id)} aria-pressed={layout === id} className={chip(layout === id)}>
+            <button
+              key={id}
+              type="button"
+              onClick={() => setLayout(id)}
+              aria-pressed={layout === id}
+              className={chip(layout === id)}
+            >
               {DRAFT_LAYOUTS[id]}
             </button>
           ))}
         </div>
         <div className="flex flex-wrap items-end gap-2 md:col-span-2">
           {(["1:1", "4:5", "3:4", "16:9", "9:16"] as const).map((a) => (
-            <button key={a} type="button" onClick={() => setAspect(a)} className={chip(aspect === a)}>
+            <button
+              key={a}
+              type="button"
+              onClick={() => setAspect(a)}
+              className={chip(aspect === a)}
+            >
               {a}
             </button>
           ))}
@@ -290,7 +441,13 @@ export function FullLab() {
         <div className="flex flex-wrap items-center gap-2 md:col-span-2">
           <span className="mr-1 text-sm text-muted">사진 조건</span>
           {FULL_LOOKS.map((id) => (
-            <button key={id} type="button" onClick={() => setLook(id)} aria-pressed={look === id} className={chip(look === id)}>
+            <button
+              key={id}
+              type="button"
+              onClick={() => setLook(id)}
+              aria-pressed={look === id}
+              className={chip(look === id)}
+            >
               {FULL_LOOK_LABELS[id]}
             </button>
           ))}
@@ -298,23 +455,46 @@ export function FullLab() {
         {look === "studio" && (
           <label className="text-sm text-muted md:col-span-2">
             배경 큰 글자 (영어 한 단어, 비우면 안 넣음)
-            <input value={bigWord} onChange={(e) => setBigWord(e.target.value.replace(/[^A-Za-z]/g, "").toUpperCase())} maxLength={14} className={INPUT} />
+            <input
+              value={bigWord}
+              onChange={(e) => setBigWord(e.target.value.replace(/[^A-Za-z]/g, "").toUpperCase())}
+              maxLength={14}
+              className={INPUT}
+            />
           </label>
         )}
         {PHOTO_LOOKS.includes(look) && (
           <div className="flex flex-wrap items-center gap-3 md:col-span-2">
             <label className="text-sm text-muted">
-              {look !== "owner" ? "실제 상품 사진 (선택, 넣으면 그 상품을 그대로 다시 그림 · 배경 지우기 약 25원)" : "주인공으로 쓸 진짜 사진 (서버가 배경을 지움, 약 25원)"}
-              <input type="file" accept="image/jpeg,image/png,image/webp" onChange={pickPhoto} className="block text-sm text-ink" />
+              {look !== "owner"
+                ? "실제 상품 사진 (선택, 넣으면 그 상품을 그대로 다시 그림 · 배경 지우기 약 25원)"
+                : "주인공으로 쓸 진짜 사진 (서버가 배경을 지움, 약 25원)"}
+              <input
+                type="file"
+                accept="image/jpeg,image/png,image/webp"
+                onChange={pickPhoto}
+                className="block text-sm text-ink"
+              />
             </label>
             {/* eslint-disable-next-line @next/next/no-img-element -- 올린 사진 미리보기 (data URL, 저장하지 않음) */}
-            {photo && <img src={photo} alt="올린 사진" className="h-24 w-auto rounded-btn border border-line-soft" />}
+            {photo && (
+              <img
+                src={photo}
+                alt="올린 사진"
+                className="h-24 w-auto rounded-btn border border-line-soft"
+              />
+            )}
           </div>
         )}
       </div>
 
       <div className="flex flex-wrap items-center gap-3">
-        <button type="button" onClick={() => void run()} disabled={busy} className="press h-11 rounded-btn bg-brand-700 px-6 text-sm font-medium text-white hover:bg-brand-800 disabled:opacity-60">
+        <button
+          type="button"
+          onClick={() => void run()}
+          disabled={busy}
+          className="press h-11 rounded-btn bg-brand-700 px-6 text-sm font-medium text-white hover:bg-brand-800 disabled:opacity-60"
+        >
           {busy ? "그리는 중… (1~2분)" : "전체 렌더 만들기"}
         </button>
         <span className="text-sm text-muted">약 103원, 글자가 틀려 다시 그리면 약 206원</span>
@@ -332,16 +512,26 @@ export function FullLab() {
         </figure>
         <figure>
           <canvas ref={craft} className="w-full rounded-card border border-line-soft" />
-          <figcaption className="mt-2 text-sm text-muted">기법 배치 (글자 안 사진 · 스티커 · 휜 글줄 · 손그림, AI 없음)</figcaption>
+          <figcaption className="mt-2 text-sm text-muted">
+            기법 배치 (글자 안 사진 · 스티커 · 휜 글줄 · 손그림, AI 없음)
+          </figcaption>
         </figure>
         <figure>
           {result ? (
             // eslint-disable-next-line @next/next/no-img-element -- 서버가 넘긴 data URL (저장하지 않음)
-            <img src={result.image} alt="전체 렌더 결과" className="w-full rounded-card border border-line-soft" />
+            <img
+              src={result.image}
+              alt="전체 렌더 결과"
+              className="w-full rounded-card border border-line-soft"
+            />
           ) : (
-            <div className="flex aspect-square w-full items-center justify-center rounded-card border border-dashed border-line text-sm text-muted">{busy ? "그리는 중…" : "결과"}</div>
+            <div className="flex aspect-square w-full items-center justify-center rounded-card border border-dashed border-line text-sm text-muted">
+              {busy ? "그리는 중…" : "결과"}
+            </div>
           )}
-          <figcaption className="mt-2 text-sm text-muted">전체 렌더 (이미지 AI 가 다시 그림)</figcaption>
+          <figcaption className="mt-2 text-sm text-muted">
+            전체 렌더 (이미지 AI 가 다시 그림)
+          </figcaption>
         </figure>
       </div>
 
@@ -353,15 +543,32 @@ export function FullLab() {
           {result.heroUsed && (
             <div className="flex items-center gap-3">
               {/* eslint-disable-next-line @next/next/no-img-element -- 주인공으로 넘긴 누끼 (data URL) */}
-              <img src={result.heroUsed} alt="주인공으로 넘긴 사진" className="h-20 w-auto rounded-btn border border-line-soft bg-subtle" />
+              <img
+                src={result.heroUsed}
+                alt="주인공으로 넘긴 사진"
+                className="h-20 w-auto rounded-btn border border-line-soft bg-subtle"
+              />
               <span className="text-muted">주인공으로 넘긴 사진 (누끼)</span>
             </div>
           )}
-          {result.missing.length > 0 && <p className="text-body">그림에 없는 글: {result.missing.join(" / ")}</p>}
-          {result.extraNumbers.length > 0 && <p className="text-body">새로 생긴 숫자: {result.extraNumbers.join(", ")}</p>}
-          {(result.priceIssues?.length ?? 0) > 0 && <p className="text-body">가격 줄·되풀이: {result.priceIssues!.join(" / ")}</p>}
-          {result.tells && <p className={flagged(result.tells) ? "font-medium text-red-600" : "text-body"}>조잡한 신호: {result.tells.length ? result.tells.map((t) => TELL_LABEL[t]).join(" / ") : "없음"}</p>}
-          {result.seen.length > 0 && <p className="text-muted">그림에서 읽은 글: {result.seen.join(" / ")}</p>}
+          {result.missing.length > 0 && (
+            <p className="text-body">그림에 없는 글: {result.missing.join(" / ")}</p>
+          )}
+          {result.extraNumbers.length > 0 && (
+            <p className="text-body">새로 생긴 숫자: {result.extraNumbers.join(", ")}</p>
+          )}
+          {(result.priceIssues?.length ?? 0) > 0 && (
+            <p className="text-body">가격 줄·되풀이: {result.priceIssues!.join(" / ")}</p>
+          )}
+          {result.tells && (
+            <p className={flagged(result.tells) ? "font-medium text-red-600" : "text-body"}>
+              조잡한 신호:{" "}
+              {result.tells.length ? result.tells.map((t) => TELL_LABEL[t]).join(" / ") : "없음"}
+            </p>
+          )}
+          {result.seen.length > 0 && (
+            <p className="text-muted">그림에서 읽은 글: {result.seen.join(" / ")}</p>
+          )}
           <details>
             <summary className="cursor-pointer text-muted">보낸 지시문</summary>
             <pre className="mt-2 whitespace-pre-wrap text-xs text-muted">{result.prompt}</pre>

@@ -27,7 +27,14 @@ export async function buildAccountExport(user: SessionUser) {
   const consents = await getConsents(user.uid);
   const base = {
     exportedAt: nowIso(),
-    account: { uid: user.uid, email: user.email, name: user.name, phone: user.phone, role: user.role, createdAt: user.createdAt },
+    account: {
+      uid: user.uid,
+      email: user.email,
+      name: user.name,
+      phone: user.phone,
+      role: user.role,
+      createdAt: user.createdAt,
+    },
     consents,
   };
   if (user.role !== "owner") return { ...base, shop: null };
@@ -35,16 +42,17 @@ export async function buildAccountExport(user: SessionUser) {
   const shop = await getShopByOwnerUid(user.uid);
   if (!shop) return { ...base, shop: null };
 
-  const [landing, banners, generations, posts, monthly, visits, subscription, payments] = await Promise.all([
-    getLandingContent(shop.id),
-    getBannersContent(shop.id),
-    listGenerations(shop.id, { limit: 500 }),
-    listPosts(shop.id, { limit: 500 }),
-    listMonthly(shop.id, { limit: 120 }),
-    listVisitsByShop(shop.id, { limit: 500 }),
-    getSubscription(shop.id),
-    listPaymentsByShop(shop.id, { limit: 500 }),
-  ]);
+  const [landing, banners, generations, posts, monthly, visits, subscription, payments] =
+    await Promise.all([
+      getLandingContent(shop.id),
+      getBannersContent(shop.id),
+      listGenerations(shop.id, { limit: 500 }),
+      listPosts(shop.id, { limit: 500 }),
+      listMonthly(shop.id, { limit: 120 }),
+      listVisitsByShop(shop.id, { limit: 500 }),
+      getSubscription(shop.id),
+      listPaymentsByShop(shop.id, { limit: 500 }),
+    ]);
 
   // eslint-disable-next-line @typescript-eslint/no-unused-vars
   const { managerMemo, ...shopForOwner } = shop;

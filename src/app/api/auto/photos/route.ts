@@ -40,10 +40,16 @@ export async function POST(request: Request) {
   try {
     const user = await requireApiUser();
     const body = await readJson(request, bodySchema);
-    if (!isImageConfigured()) return jsonError(503, "not_implemented", "그림 기능이 아직 연결되지 않았어요.");
+    if (!isImageConfigured())
+      return jsonError(503, "not_implemented", "그림 기능이 아직 연결되지 않았어요.");
     const ip = clientIpFrom(request.headers);
     const limit = await rateLimit(`autophotos:ip:${ip}`, PER_IP_PER_DAY, DAY);
-    if (!limit.ok) throw new HttpError(429, "quota_exceeded", "오늘 만들 수 있는 횟수를 다 썼어요. 내일 다시 해 주세요.");
+    if (!limit.ok)
+      throw new HttpError(
+        429,
+        "quota_exceeded",
+        "오늘 만들 수 있는 횟수를 다 썼어요. 내일 다시 해 주세요.",
+      );
     const set = await spendPhotoSet(user, body.ticket);
     if (!set.ok) {
       // P-008 R2 이어서 하기: 이 쿠폰으로 이미 그린 사진이 있으면 그대로 돌려준다 (다시 그리지 않음·사진 한 벌 또 쓰지 않음)
@@ -52,7 +58,9 @@ export async function POST(request: Request) {
       return NextResponse.json({ ok: false, code: "no_ticket" }, { status: 409 });
     }
     const ground = tasteGround((await getTaste(user).catch(() => EMPTY_TASTE)).picks);
-    const photos = await withMeter(meter, () => renderPhotos(body.industryId, body.subject, body.aspect, ground, body.wish));
+    const photos = await withMeter(meter, () =>
+      renderPhotos(body.industryId, body.subject, body.aspect, ground, body.wish),
+    );
     const ok = photos.some(Boolean);
     await recordCost(user, "full", meter, ok ? "ok" : "fail", "photos");
     if (!ok) {
@@ -60,7 +68,13 @@ export async function POST(request: Request) {
       throw new HttpError(502, "internal_error", "사진을 만들지 못했어요.");
     }
     // 새로고침·나갔다 와도 같은 사진을 다시 고를 수 있게 쿠폰에 저장 (못 해도 사진은 준다)
-    if (set.ticket) await saveTicketPhotos(user.uid, set.ticket, photos).catch((e) => console.warn("[auto/photos] 쿠폰에 사진 저장 못 함", e instanceof Error ? e.message.slice(0, 80) : ""));
+    if (set.ticket)
+      await saveTicketPhotos(user.uid, set.ticket, photos).catch((e) =>
+        console.warn(
+          "[auto/photos] 쿠폰에 사진 저장 못 함",
+          e instanceof Error ? e.message.slice(0, 80) : "",
+        ),
+      );
     return NextResponse.json({ ok: true, photos });
   } catch (err) {
     return handleRouteError(err);

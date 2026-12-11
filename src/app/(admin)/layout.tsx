@@ -9,7 +9,10 @@ export default async function AdminLayout({ children }: { children: ReactNode })
   const user = await requireManager();
   // 제작 요청: 대표 확인 대기 + 나에게 온 제작 (못 읽으면 숫자 없이)
   // 가게 관리: 담당자가 아직 보지 않은 사장님 말이 있는 가게
-  const [waiting, talks] = await Promise.all([briefWaiting(user.email).catch(() => 0), clientsWaiting().catch(() => 0)]);
+  const [waiting, talks] = await Promise.all([
+    briefWaiting(user.email).catch(() => 0),
+    clientsWaiting().catch(() => 0),
+  ]);
   return (
     <AdminShell user={user} counts={{ "/admin/briefs": waiting, "/admin/clients": talks }}>
       {children}

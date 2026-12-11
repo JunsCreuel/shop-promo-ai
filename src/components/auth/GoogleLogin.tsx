@@ -1,6 +1,12 @@
 "use client";
 
-import { GoogleAuthProvider, getRedirectResult, signInWithPopup, signInWithRedirect, signOut } from "firebase/auth";
+import {
+  GoogleAuthProvider,
+  getRedirectResult,
+  signInWithPopup,
+  signInWithRedirect,
+  signOut,
+} from "firebase/auth";
 import { useRouter } from "next/navigation";
 import { useEffect, useState, useSyncExternalStore } from "react";
 import { GOOGLE_AUTH_PARAMS, googleAuthMode } from "@/lib/firebase/authMode";
@@ -19,7 +25,13 @@ import { Notice } from "@/components/ui/Notice";
 import { startServerSession } from "./sessionClient";
 import { externalUrl, inAppOf, osOf, type InApp } from "./inAppBrowser";
 
-const APP_NAME: Record<InApp, string> = { kakao: "카카오톡", instagram: "인스타그램", facebook: "페이스북", naver: "네이버 앱", line: "라인" };
+const APP_NAME: Record<InApp, string> = {
+  kakao: "카카오톡",
+  instagram: "인스타그램",
+  facebook: "페이스북",
+  naver: "네이버 앱",
+  line: "라인",
+};
 const noSubscribe = () => () => {};
 /**
  * 한 탭 리디렉트로 구글에 다녀오는 중 (P-015): 떠나기 전에 적고, 돌아와 결과를 읽으면 지운다. 값 = "로그인 상태 유지" 고름(remember) 여부.
@@ -47,10 +59,18 @@ export function GoogleLogin({ next }: { next?: string | null }) {
   // 앱 안 브라우저 감지는 화면(브라우저)에서만. 서버에서 사용자 에이전트로 알아보는 것은 운영(App Hosting)에서 안 된다 —
   // 2026-11-28 P-015 확인: 카톡 사용자 에이전트로 /login 을 받아도 서버가 받은 값으로는 카톡이 아니었음(캐시 아님). 그래서 되돌림.
   // 화면이 뜨기 전에 누른 것은 아무 일도 없고(재현 시험 5가지), 카톡은 첫 화면에서 바깥 브라우저로 넘긴다(KakaoOut).
-  const inApp = useSyncExternalStore(noSubscribe, () => inAppOf(navigator.userAgent), () => null);
+  const inApp = useSyncExternalStore(
+    noSubscribe,
+    () => inAppOf(navigator.userAgent),
+    () => null,
+  );
 
   /** keep = "로그인 상태 유지" (리디렉트로 돌아온 직후엔 화면 상태가 아직 안 바뀌어 직접 넘긴다) */
-  async function send(idToken: string, consents?: { terms: boolean; privacy: boolean; marketing: boolean }, keep = remember) {
+  async function send(
+    idToken: string,
+    consents?: { terms: boolean; privacy: boolean; marketing: boolean },
+    keep = remember,
+  ) {
     const result = await startServerSession(idToken, { next, consents, remember: keep });
     if (result.ok) {
       router.replace(result.redirectTo ?? "/create");
@@ -109,7 +129,10 @@ export function GoogleLogin({ next }: { next?: string | null }) {
     try {
       const auth = getClientAuth();
       // authDomain 이 우리 주소면(콘솔 3단계 뒤) 한 탭 리디렉트, 아니면 예전 팝업 (P-015 스위치 — lib/firebase/authMode.ts)
-      if (googleAuthMode(process.env.NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN, window.location.host) === "redirect") {
+      if (
+        googleAuthMode(process.env.NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN, window.location.host) ===
+        "redirect"
+      ) {
         try {
           sessionStorage.setItem(REDIRECT_KEY, remember ? "remember" : "1");
         } catch {
@@ -126,7 +149,8 @@ export function GoogleLogin({ next }: { next?: string | null }) {
       const code = authErrorCode(err);
       console.warn("[login] 구글 로그인 실패", code);
       // 원장님이 구글 창을 닫은 것은 오류로 보이지 않는다
-      if (code !== "auth/popup-closed-by-user" && code !== "auth/cancelled-popup-request") setError(authErrorMessage(code));
+      if (code !== "auth/popup-closed-by-user" && code !== "auth/cancelled-popup-request")
+        setError(authErrorMessage(code));
       setPending(false);
     }
   }
@@ -170,7 +194,8 @@ export function GoogleLogin({ next }: { next?: string | null }) {
             id="consent-privacy"
             label={
               <>
-                [필수] 개인정보 수집·이용 동의 <ConsentLink href="/privacy#consent">보기</ConsentLink>
+                [필수] 개인정보 수집·이용 동의{" "}
+                <ConsentLink href="/privacy#consent">보기</ConsentLink>
               </>
             }
             checked={privacy}
@@ -180,7 +205,8 @@ export function GoogleLogin({ next }: { next?: string | null }) {
             id="consent-marketing"
             label={
               <>
-                [선택] 마케팅 정보 수신 동의 <ConsentLink href="/privacy#marketing">보기</ConsentLink>
+                [선택] 마케팅 정보 수신 동의{" "}
+                <ConsentLink href="/privacy#marketing">보기</ConsentLink>
               </>
             }
             checked={marketing}
@@ -208,7 +234,12 @@ export function GoogleLogin({ next }: { next?: string | null }) {
         <GoogleMark />
         {pending ? "로그인하는 중…" : "Google 계정으로 계속하기"}
       </button>
-      <Checkbox id="remember-login" label="로그인 상태 유지" checked={remember} onChange={(e) => setRemember(e.target.checked)} />
+      <Checkbox
+        id="remember-login"
+        label="로그인 상태 유지"
+        checked={remember}
+        onChange={(e) => setRemember(e.target.checked)}
+      />
     </div>
   );
 }
@@ -217,7 +248,11 @@ export function GoogleLogin({ next }: { next?: string | null }) {
 function OpenOutside({ app }: { app: InApp }) {
   const [copied, setCopied] = useState(false);
   // 서버 그림에는 주소가 없어 null → 화면 스크립트가 뜨면 바로 바깥 브라우저 주소 (서버와 첫 그림이 같아야 해서 useSyncExternalStore)
-  const href = useSyncExternalStore(noSubscribe, () => externalUrl(app, osOf(navigator.userAgent), window.location.href), () => null);
+  const href = useSyncExternalStore(
+    noSubscribe,
+    () => externalUrl(app, osOf(navigator.userAgent), window.location.href),
+    () => null,
+  );
   async function copy() {
     try {
       await navigator.clipboard.writeText(window.location.href);
@@ -226,7 +261,8 @@ function OpenOutside({ app }: { app: InApp }) {
       window.prompt("주소", window.location.href);
     }
   }
-  const btn = "press flex h-12 w-full items-center justify-center rounded-btn bg-brand-700 text-base font-semibold text-white hover:bg-brand-800";
+  const btn =
+    "press flex h-12 w-full items-center justify-center rounded-btn bg-brand-700 text-base font-semibold text-white hover:bg-brand-800";
   return (
     <div className="space-y-3">
       {href ? (
@@ -238,14 +274,23 @@ function OpenOutside({ app }: { app: InApp }) {
           {copied ? "주소를 복사했어요" : "주소 복사하기"}
         </button>
       )}
-      <p className="break-keep text-center text-sm text-muted">{href ? `${APP_NAME[app]} 안에서는 구글 로그인이 막혀 있어요.` : `${APP_NAME[app]} 안에서는 구글 로그인이 막혀 있어요. 복사한 주소를 사파리에서 열어 주세요.`}</p>
+      <p className="break-keep text-center text-sm text-muted">
+        {href
+          ? `${APP_NAME[app]} 안에서는 구글 로그인이 막혀 있어요.`
+          : `${APP_NAME[app]} 안에서는 구글 로그인이 막혀 있어요. 복사한 주소를 사파리에서 열어 주세요.`}
+      </p>
     </div>
   );
 }
 
 function ConsentLink({ href, children }: { href: string; children: string }) {
   return (
-    <a href={href} target="_blank" rel="noopener noreferrer" className="text-sm text-brand-700 underline underline-offset-2">
+    <a
+      href={href}
+      target="_blank"
+      rel="noopener noreferrer"
+      className="text-sm text-brand-700 underline underline-offset-2"
+    >
       {children}
     </a>
   );
@@ -255,10 +300,22 @@ function ConsentLink({ href, children }: { href: string; children: string }) {
 function GoogleMark() {
   return (
     <svg width="20" height="20" viewBox="0 0 48 48" aria-hidden>
-      <path fill="#FFC107" d="M43.6 20.5H42V20H24v8h11.3C33.7 32.7 29.2 36 24 36c-6.6 0-12-5.4-12-12s5.4-12 12-12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 12.9 4 4 12.9 4 24s8.9 20 20 20 20-8.9 20-20c0-1.3-.1-2.4-.4-3.5z" />
-      <path fill="#FF3D00" d="M6.3 14.7l6.6 4.8C14.7 15.1 19 12 24 12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 16.3 4 9.7 8.3 6.3 14.7z" />
-      <path fill="#4CAF50" d="M24 44c5.2 0 9.9-2 13.4-5.2l-6.2-5.2C29.2 35.1 26.7 36 24 36c-5.2 0-9.6-3.3-11.3-7.9l-6.5 5C9.5 39.6 16.2 44 24 44z" />
-      <path fill="#1976D2" d="M43.6 20.5H42V20H24v8h11.3c-.8 2.2-2.2 4.2-4.1 5.6l6.2 5.2C37 39.2 44 34 44 24c0-1.3-.1-2.4-.4-3.5z" />
+      <path
+        fill="#FFC107"
+        d="M43.6 20.5H42V20H24v8h11.3C33.7 32.7 29.2 36 24 36c-6.6 0-12-5.4-12-12s5.4-12 12-12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 12.9 4 4 12.9 4 24s8.9 20 20 20 20-8.9 20-20c0-1.3-.1-2.4-.4-3.5z"
+      />
+      <path
+        fill="#FF3D00"
+        d="M6.3 14.7l6.6 4.8C14.7 15.1 19 12 24 12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 16.3 4 9.7 8.3 6.3 14.7z"
+      />
+      <path
+        fill="#4CAF50"
+        d="M24 44c5.2 0 9.9-2 13.4-5.2l-6.2-5.2C29.2 35.1 26.7 36 24 36c-5.2 0-9.6-3.3-11.3-7.9l-6.5 5C9.5 39.6 16.2 44 24 44z"
+      />
+      <path
+        fill="#1976D2"
+        d="M43.6 20.5H42V20H24v8h11.3c-.8 2.2-2.2 4.2-4.1 5.6l6.2 5.2C37 39.2 44 34 44 24c0-1.3-.1-2.4-.4-3.5z"
+      />
     </svg>
   );
 }

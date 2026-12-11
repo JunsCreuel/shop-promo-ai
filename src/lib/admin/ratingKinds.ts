@@ -28,14 +28,29 @@ export const RATE_SIZE_IDS = RATE_SIZES.map((s) => s.id) as [RateSize, ...RateSi
 
 /** 재는 코드(scene3d/measure.ts)가 그 시안에서 찾은 문제 수 */
 export type MeasureCounts = { overlap: number; edge: number; contrast: number };
-export type RatingRow = { industry: string; good: boolean; reasons?: string[]; measure?: MeasureCounts };
+export type RatingRow = {
+  industry: string;
+  good: boolean;
+  reasons?: string[];
+  measure?: MeasureCounts;
+};
 export type RatingCount = { total: number; good: number; reasons: Record<string, number> };
 /**
  * 재는 코드와 사람 평가가 얼마나 맞는지 (잰 결과가 있는 평가만):
  * 통과한 시안 중 좋음, 문제가 잡힌 시안 중 별로, 겹침이 잡힌 시안 중 "겹침" 이유를 단 것
  */
-export type MeasureAgree = { pass: number; passGood: number; fail: number; failBad: number; overlap: number; overlapAgree: number };
-export type RatingSummary = RatingCount & { byIndustry: (RatingCount & { industry: string })[]; agree: MeasureAgree };
+export type MeasureAgree = {
+  pass: number;
+  passGood: number;
+  fail: number;
+  failBad: number;
+  overlap: number;
+  overlapAgree: number;
+};
+export type RatingSummary = RatingCount & {
+  byIndustry: (RatingCount & { industry: string })[];
+  agree: MeasureAgree;
+};
 
 const empty = (): RatingCount => ({ total: 0, good: 0, reasons: {} });
 function add(c: RatingCount, r: RatingRow) {
@@ -48,7 +63,14 @@ function add(c: RatingCount, r: RatingRow) {
 export function summarize(rows: RatingRow[]): RatingSummary {
   const all = empty();
   const by = new Map<string, RatingCount>();
-  const agree: MeasureAgree = { pass: 0, passGood: 0, fail: 0, failBad: 0, overlap: 0, overlapAgree: 0 };
+  const agree: MeasureAgree = {
+    pass: 0,
+    passGood: 0,
+    fail: 0,
+    failBad: 0,
+    overlap: 0,
+    overlapAgree: 0,
+  };
   for (const r of rows) {
     add(all, r);
     if (r.measure) {
@@ -69,12 +91,36 @@ export function summarize(rows: RatingRow[]): RatingSummary {
     add(c, r);
     by.set(r.industry, c);
   }
-  return { ...all, byIndustry: [...by.entries()].map(([industry, c]) => ({ industry, ...c })).sort((a, b) => b.total - a.total), agree };
+  return {
+    ...all,
+    byIndustry: [...by.entries()]
+      .map(([industry, c]) => ({ industry, ...c }))
+      .sort((a, b) => b.total - a.total),
+    agree,
+  };
 }
 
 /** 지시문에 넣을 평가 한 줄 (설계 중 취향에 쓰는 칸만) */
-export type TastePlan = { direction?: string; bg?: string; bg2?: string; ink?: string; accent?: string; titleStyle?: string; blocks?: string[]; hero?: string; compose?: string };
-export type TasteRow = { good: boolean; reasons?: string[]; memo?: string; plan?: TastePlan; sizeId?: string; purpose?: string; updatedAt?: string };
+export type TastePlan = {
+  direction?: string;
+  bg?: string;
+  bg2?: string;
+  ink?: string;
+  accent?: string;
+  titleStyle?: string;
+  blocks?: string[];
+  hero?: string;
+  compose?: string;
+};
+export type TasteRow = {
+  good: boolean;
+  reasons?: string[];
+  memo?: string;
+  plan?: TastePlan;
+  sizeId?: string;
+  purpose?: string;
+  updatedAt?: string;
+};
 
 /** 평가가 이만큼은 쌓여야 지시문에 넣는다 */
 export const TASTE_MIN = 3;
@@ -100,10 +146,14 @@ const planLine = (p: TastePlan) =>
  * - 운영자 메모: 최근 3개
  * 평가가 TASTE_MIN 개보다 적으면 빈 글. 그대로 베끼지 말고 네 장 중 최대 2장만 비슷하게, 나머지는 새로운 시도.
  */
-export function tasteGuide(rows: TasteRow[], want: { sizeId?: string; purpose?: string } = {}): string {
+export function tasteGuide(
+  rows: TasteRow[],
+  want: { sizeId?: string; purpose?: string } = {},
+): string {
   if (rows.length < TASTE_MIN) return "";
   const recent = [...rows].sort((a, b) => (b.updatedAt ?? "").localeCompare(a.updatedAt ?? ""));
-  const score = (r: TasteRow) => (r.sizeId === want.sizeId ? 2 : 0) + (r.purpose === want.purpose ? 1 : 0);
+  const score = (r: TasteRow) =>
+    (r.sizeId === want.sizeId ? 2 : 0) + (r.purpose === want.purpose ? 1 : 0);
   const likes: TastePlan[] = [];
   const seen = new Set<string>();
   for (const r of recent.filter((x) => x.good && x.plan).sort((a, b) => score(b) - score(a))) {
@@ -120,7 +170,8 @@ export function tasteGuide(rows: TasteRow[], want: { sizeId?: string; purpose?: 
   const count = (list: TasteRow[], f: (r: TasteRow) => boolean) => list.filter(f).length;
   for (const hero of new Set(recent.map((r) => r.plan?.hero).filter(Boolean) as string[])) {
     const p = count(bad, (r) => r.plan?.hero === hero && Boolean(r.reasons?.includes("prop")));
-    if (p >= 2 && p > count(good, (r) => r.plan?.hero === hero)) avoid.push(`소품 ${hero} (안 어울린다는 평가 ${p}번)`);
+    if (p >= 2 && p > count(good, (r) => r.plan?.hero === hero))
+      avoid.push(`소품 ${hero} (안 어울린다는 평가 ${p}번)`);
   }
   for (const compose of new Set(recent.map((r) => r.plan?.compose).filter(Boolean) as string[])) {
     const b = count(bad, (r) => r.plan?.compose === compose);
@@ -128,13 +179,21 @@ export function tasteGuide(rows: TasteRow[], want: { sizeId?: string; purpose?: 
     if (b >= 3 && b >= 2 * g) avoid.push(`구도 ${compose} (별로 ${b} · 좋음 ${g})`);
   }
   const colors = bad.filter((r) => r.reasons?.includes("color") && r.plan?.bg).slice(0, 3);
-  if (colors.length) avoid.push(`촌스럽다는 색 조합: ${colors.map((r) => `바탕 ${r.plan!.bg} + 강조 ${r.plan!.accent ?? "?"}`).join(", ")}`);
+  if (colors.length)
+    avoid.push(
+      `촌스럽다는 색 조합: ${colors.map((r) => `바탕 ${r.plan!.bg} + 강조 ${r.plan!.accent ?? "?"}`).join(", ")}`,
+    );
   const empty = count(bad, (r) => Boolean(r.reasons?.includes("empty")));
   const busy = count(bad, (r) => Boolean(r.reasons?.includes("busy")));
-  if (empty >= 2 && empty > busy) avoid.push(`비어 보인다는 평가 ${empty}번: 정보 칸을 더 채우고 주인공을 크게`);
-  if (busy >= 2 && busy > empty) avoid.push(`복잡하다는 평가 ${busy}번: 정보 칸·장식을 줄이고 여백을 넉넉히`);
+  if (empty >= 2 && empty > busy)
+    avoid.push(`비어 보인다는 평가 ${empty}번: 정보 칸을 더 채우고 주인공을 크게`);
+  if (busy >= 2 && busy > empty)
+    avoid.push(`복잡하다는 평가 ${busy}번: 정보 칸·장식을 줄이고 여백을 넉넉히`);
   const overlap = count(bad, (r) => Boolean(r.reasons?.includes("overlap")));
-  if (overlap >= 2) avoid.push(`글자·소품이 겹쳐 보인다는 평가 ${overlap}번: 혜택 숫자는 짧게, 제목은 두 줄 안으로`);
+  if (overlap >= 2)
+    avoid.push(
+      `글자·소품이 겹쳐 보인다는 평가 ${overlap}번: 혜택 숫자는 짧게, 제목은 두 줄 안으로`,
+    );
   const memos = recent
     .map((r) => r.memo?.trim())
     .filter(Boolean)

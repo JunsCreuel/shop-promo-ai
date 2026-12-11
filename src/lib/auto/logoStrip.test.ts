@@ -4,11 +4,29 @@ import { logoBandLine, logoBandRatio, logoBandRatioOf, pasteLogos } from "./logo
 
 /** 단색 그림 data URL */
 async function plain(w: number, h: number, rgb: [number, number, number]): Promise<string> {
-  const buf = await sharp({ create: { width: w, height: h, channels: 3, background: { r: rgb[0], g: rgb[1], b: rgb[2] } } }).jpeg().toBuffer();
+  const buf = await sharp({
+    create: { width: w, height: h, channels: 3, background: { r: rgb[0], g: rgb[1], b: rgb[2] } },
+  })
+    .jpeg()
+    .toBuffer();
   return `data:image/jpeg;base64,${buf.toString("base64")}`;
 }
 /** 흰 바탕 위 검정 네모 로고 (JPEG 처럼 막힌 바탕) */
-const logo = () => sharp({ create: { width: 200, height: 100, channels: 3, background: { r: 255, g: 255, b: 255 } } }).composite([{ input: { create: { width: 160, height: 60, channels: 3, background: { r: 20, g: 20, b: 20 } } }, left: 20, top: 20 }]).png().toBuffer();
+const logo = () =>
+  sharp({
+    create: { width: 200, height: 100, channels: 3, background: { r: 255, g: 255, b: 255 } },
+  })
+    .composite([
+      {
+        input: {
+          create: { width: 160, height: 60, channels: 3, background: { r: 20, g: 20, b: 20 } },
+        },
+        left: 20,
+        top: 20,
+      },
+    ])
+    .png()
+    .toBuffer();
 async function pixel(dataUrl: string, x: number, y: number): Promise<number[]> {
   const buf = Buffer.from(dataUrl.split(",")[1], "base64");
   const { data, info } = await sharp(buf).raw().toBuffer({ resolveWithObject: true });
@@ -36,7 +54,7 @@ describe("아래 로고 줄 (2026-12-08 대표)", () => {
     const side = await pixel(out, 40, 554);
     expect(Math.min(...side)).toBeGreaterThan(200);
   });
-  it("어두운 띠: 로고는 원래 색 그대로 흰 둥근 판 위에 (2026-12-08 대표 \"추천 방식으로\")", async () => {
+  it('어두운 띠: 로고는 원래 색 그대로 흰 둥근 판 위에 (2026-12-08 대표 "추천 방식으로")', async () => {
     const out = await pasteLogos(await plain(400, 600, [30, 40, 90]), [await logo()]);
     // 띠 가운데 y ≈ 555: 로고 가운데는 원래 검정, 로고 옆은 흰 판, 판 밖은 띠 색
     const mid = await pixel(out, 200, 555);
@@ -57,10 +75,20 @@ describe("AI 가 비운 띠가 더 높으면 거기서부터 칠한다 (2026-12-
   it("고른 색 줄이 이어진 데까지 띠를 넓힌다", async () => {
     // 위 520px 은 줄무늬(사진 같은 곳), 아래 80px 은 고른 색 — 정한 띠 45px 보다 큼
     const stripes = Buffer.alloc(400 * 520 * 3);
-    for (let i = 0; i < stripes.length; i += 3) stripes[i] = stripes[i + 1] = stripes[i + 2] = Math.floor(((i / 3) % 400) / 20) % 2 ? 0 : 255;
-    const top = await sharp(stripes, { raw: { width: 400, height: 520, channels: 3 } }).png().toBuffer();
-    const buf = await sharp({ create: { width: 400, height: 600, channels: 3, background: { r: 200, g: 150, b: 160 } } }).composite([{ input: top, left: 0, top: 0 }]).jpeg({ quality: 95 }).toBuffer();
-    const out = await pasteLogos(`data:image/jpeg;base64,${buf.toString("base64")}`, [await logo()]);
+    for (let i = 0; i < stripes.length; i += 3)
+      stripes[i] = stripes[i + 1] = stripes[i + 2] = Math.floor(((i / 3) % 400) / 20) % 2 ? 0 : 255;
+    const top = await sharp(stripes, { raw: { width: 400, height: 520, channels: 3 } })
+      .png()
+      .toBuffer();
+    const buf = await sharp({
+      create: { width: 400, height: 600, channels: 3, background: { r: 200, g: 150, b: 160 } },
+    })
+      .composite([{ input: top, left: 0, top: 0 }])
+      .jpeg({ quality: 95 })
+      .toBuffer();
+    const out = await pasteLogos(`data:image/jpeg;base64,${buf.toString("base64")}`, [
+      await logo(),
+    ]);
     // 정한 띠(45px) 위인 y=540 도 칠한 띠 색 하나
     const a = await pixel(out, 20, 540);
     const b = await pixel(out, 20, 590);
@@ -76,7 +104,9 @@ describe("AI 가 비운 띠가 더 높으면 거기서부터 칠한다 (2026-12-
       raw[p * 3 + 1] = red ? 0 : Math.floor((p % 400) / 20) % 2 ? 0 : 255;
       raw[p * 3 + 2] = red ? 0 : Math.floor((p % 400) / 20) % 2 ? 0 : 255;
     }
-    const buf = await sharp(raw, { raw: { width: 400, height: 600, channels: 3 } }).png().toBuffer();
+    const buf = await sharp(raw, { raw: { width: 400, height: 600, channels: 3 } })
+      .png()
+      .toBuffer();
     const out = await pasteLogos(`data:image/png;base64,${buf.toString("base64")}`, [await logo()]);
     // 포스터가 600 - 45 = 555 높이로 줄어 맨 아래 빨강 줄은 y ≈ 546~554 에 남음 (가려지지 않음)
     const red = await pixel(out, 200, 550);

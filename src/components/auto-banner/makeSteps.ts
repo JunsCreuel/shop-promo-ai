@@ -24,18 +24,47 @@ export type MakeInput = {
 };
 
 export function makeSteps(p: MakeInput): Step[] {
-  const steps: Step[] = [{ id: "input", label: p.photos ? `주문서와 사진 ${p.photos}장 확인` : "주문서 확인", state: "done" }];
-  if (p.research === "loading") steps.push({ id: "research", label: "주변 시세를 찾는 중", state: "doing" });
-  else if (p.research === "done") steps.push({ id: "research", label: "주변 시세를 찾았어요", state: "done" });
-  else if (p.research === "error") steps.push({ id: "research", label: "주변 시세를 찾지 못했어요", state: "fail" });
-  steps.push(p.analyzed ? { id: "plan", label: "문구와 배치를 정했어요", state: "done" } : p.planFailed ? { id: "plan", label: "문구와 배치를 정하지 못했어요", state: "fail" } : p.analyzing ? { id: "plan", label: "문구와 배치를 정하는 중", state: "doing" } : { id: "plan", label: "문구와 배치 정하기", state: "wait" });
-  if (p.photoSet === "loading") steps.push({ id: "photo", label: "사진 2장 만드는 중", state: "doing" });
-  else if (p.photoSet === "done") steps.push({ id: "photo", label: "사진 2장 완성", state: "done" });
-  else if (p.photoSet === "error") steps.push({ id: "photo", label: "사진을 만들지 못했어요", state: "fail" });
-  if (p.picking) steps.push({ id: "pick", label: p.picking === "photo" ? "사진과 글 고르는 중" : "들어갈 글 고르는 중", state: "ask" });
+  const steps: Step[] = [
+    {
+      id: "input",
+      label: p.photos ? `주문서와 사진 ${p.photos}장 확인` : "주문서 확인",
+      state: "done",
+    },
+  ];
+  if (p.research === "loading")
+    steps.push({ id: "research", label: "주변 시세를 찾는 중", state: "doing" });
+  else if (p.research === "done")
+    steps.push({ id: "research", label: "주변 시세를 찾았어요", state: "done" });
+  else if (p.research === "error")
+    steps.push({ id: "research", label: "주변 시세를 찾지 못했어요", state: "fail" });
+  steps.push(
+    p.analyzed
+      ? { id: "plan", label: "문구와 배치를 정했어요", state: "done" }
+      : p.planFailed
+        ? { id: "plan", label: "문구와 배치를 정하지 못했어요", state: "fail" }
+        : p.analyzing
+          ? { id: "plan", label: "문구와 배치를 정하는 중", state: "doing" }
+          : { id: "plan", label: "문구와 배치 정하기", state: "wait" },
+  );
+  if (p.photoSet === "loading")
+    steps.push({ id: "photo", label: "사진 2장 만드는 중", state: "doing" });
+  else if (p.photoSet === "done")
+    steps.push({ id: "photo", label: "사진 2장 완성", state: "done" });
+  else if (p.photoSet === "error")
+    steps.push({ id: "photo", label: "사진을 만들지 못했어요", state: "fail" });
+  if (p.picking)
+    steps.push({
+      id: "pick",
+      label: p.picking === "photo" ? "사진과 글 고르는 중" : "들어갈 글 고르는 중",
+      state: "ask",
+    });
   if (!p.slots) {
     // 분석이 실패하면 새 엔진은 그리기를 시작하지 않는다 → "대기"로 남기지 않고 실패로 (P-013 점검: "디자인 작업 · 0:00"에서 멈춰 보였음)
-    steps.push(p.planFailed ? { id: "draw", label: "디자인을 시작하지 못했어요", state: "fail" } : { id: "draw", label: "디자인 작업", state: "wait" });
+    steps.push(
+      p.planFailed
+        ? { id: "draw", label: "디자인을 시작하지 못했어요", state: "fail" }
+        : { id: "draw", label: "디자인 작업", state: "wait" },
+    );
     return steps;
   }
   const n = p.slots.length;
@@ -43,10 +72,21 @@ export function makeSteps(p: MakeInput): Step[] {
   const busy = p.slots.some((s) => s.state === "loading");
   const sub: Step[] = p.slots.map((s, i) => ({
     id: `slot${i}`,
-    label: s.state === "done" ? `${s.name} · 완성 · 가격·글자 확인` : s.state === "loading" ? `${s.name} · 작업 중` : `${s.name} · 완성하지 못했어요`,
+    label:
+      s.state === "done"
+        ? `${s.name} · 완성 · 가격·글자 확인`
+        : s.state === "loading"
+          ? `${s.name} · 작업 중`
+          : `${s.name} · 완성하지 못했어요`,
     state: s.state === "done" ? "done" : s.state === "loading" ? "doing" : "fail",
   }));
-  const label = busy ? `디자인 ${n}가지 작업 중 (${ok}/${n})` : ok === 0 ? "디자인을 완성하지 못했어요" : ok < n ? `디자인 ${n}가지 중 ${ok}가지 완성` : `디자인 ${n}가지 완성`;
+  const label = busy
+    ? `디자인 ${n}가지 작업 중 (${ok}/${n})`
+    : ok === 0
+      ? "디자인을 완성하지 못했어요"
+      : ok < n
+        ? `디자인 ${n}가지 중 ${ok}가지 완성`
+        : `디자인 ${n}가지 완성`;
   steps.push({ id: "draw", label, state: busy ? "doing" : ok === 0 ? "fail" : "done", sub });
   return steps;
 }
@@ -65,16 +105,52 @@ export function makeStages(steps: readonly Step[]): Stage[] {
   const pick = get("pick");
   const draw = get("draw");
   const pickingCopy = pick?.label.startsWith("들어갈 글");
-  const writeState: StepState = pick && pickingCopy ? "ask" : plan?.state === "fail" ? "fail" : plan?.state === "done" ? "done" : research?.state === "doing" || plan?.state === "doing" ? "doing" : "wait";
+  const writeState: StepState =
+    pick && pickingCopy
+      ? "ask"
+      : plan?.state === "fail"
+        ? "fail"
+        : plan?.state === "done"
+          ? "done"
+          : research?.state === "doing" || plan?.state === "doing"
+            ? "doing"
+            : "wait";
   const slots = draw?.sub ?? null;
   const ok = slots?.filter((x) => x.state === "done").length ?? 0;
   const busy = Boolean(slots?.some((x) => x.state === "doing"));
   const drawState: StepState =
-    pick && !pickingCopy ? "ask" : draw?.state === "fail" || (photo?.state === "fail" && !slots) ? "fail" : slots ? (busy ? "doing" : "done") : photo?.state === "doing" ? "doing" : photo?.state === "done" && !pick ? "doing" : "wait";
-  const checkState: StepState = !slots ? (draw?.state === "fail" ? "fail" : "wait") : busy ? (ok > 0 ? "doing" : "wait") : ok > 0 ? "done" : "fail";
+    pick && !pickingCopy
+      ? "ask"
+      : draw?.state === "fail" || (photo?.state === "fail" && !slots)
+        ? "fail"
+        : slots
+          ? busy
+            ? "doing"
+            : "done"
+          : photo?.state === "doing"
+            ? "doing"
+            : photo?.state === "done" && !pick
+              ? "doing"
+              : "wait";
+  const checkState: StepState = !slots
+    ? draw?.state === "fail"
+      ? "fail"
+      : "wait"
+    : busy
+      ? ok > 0
+        ? "doing"
+        : "wait"
+      : ok > 0
+        ? "done"
+        : "fail";
   const LABEL: Record<Stage["id"], Partial<Record<StepState, string>> & { base: string }> = {
     write: { base: "글 쓰기", doing: "글 쓰는 중", done: "글 완성", ask: "글 고르는 중" },
-    draw: { base: "그림 그리기", doing: "그림 그리는 중", done: "그림 완성", ask: "사진 고르는 중" },
+    draw: {
+      base: "그림 그리기",
+      doing: "그림 그리는 중",
+      done: "그림 완성",
+      ask: "사진 고르는 중",
+    },
     check: { base: "가격·글자 검사", doing: "검사 중", done: "검사 통과" },
   };
   return (

@@ -39,7 +39,12 @@ function apiOf(err: unknown): { api?: string; status?: number | string } {
   if (!err || typeof err !== "object") return {};
   const e = err as { status?: unknown; code?: unknown; constructor?: { name?: unknown } };
   const name = typeof e.constructor?.name === "string" ? e.constructor.name : undefined;
-  const status = typeof e.status === "number" ? e.status : typeof e.code === "string" && /^[a-z_]{3,30}$/.test(e.code) ? e.code : undefined;
+  const status =
+    typeof e.status === "number"
+      ? e.status
+      : typeof e.code === "string" && /^[a-z_]{3,30}$/.test(e.code)
+        ? e.code
+        : undefined;
   return { ...(name ? { api: name } : {}), ...(status !== undefined ? { status } : {}) };
 }
 

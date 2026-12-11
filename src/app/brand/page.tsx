@@ -13,7 +13,8 @@ export const metadata: Metadata = { title: "본사 · 브랜드" };
 
 const CONSULT = "/pricing?kind=brand#consult";
 const SECTION = "mx-auto max-w-[880px] px-5 py-14 md:py-20";
-const SECTION_TITLE = "whitespace-pre-line font-display text-2xl font-extrabold leading-tight tracking-tight md:text-3xl";
+const SECTION_TITLE =
+  "whitespace-pre-line font-display text-2xl font-extrabold leading-tight tracking-tight md:text-3xl";
 
 /** 일 | 본사 | PROMO — 지금 하는 방식대로 (본사 계정 승인 · 앱 전달 전에는 담당자가 파일로 확인받고 다운로드해 전달) */
 const ROLES = [
@@ -92,7 +93,18 @@ export default async function BrandPage() {
                 <details className="group">
                   <summary className="flex min-h-16 cursor-pointer list-none items-center justify-between gap-4 py-4 text-base font-semibold md:text-lg [&::-webkit-details-marker]:hidden">
                     <span className="break-keep">{q}</span>
-                    <svg width="18" height="18" viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" className="shrink-0 text-muted transition-transform group-open:rotate-90" aria-hidden>
+                    <svg
+                      width="18"
+                      height="18"
+                      viewBox="0 0 20 20"
+                      fill="none"
+                      stroke="currentColor"
+                      strokeWidth="1.8"
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                      className="shrink-0 text-muted transition-transform group-open:rotate-90"
+                      aria-hidden
+                    >
                       <path d="M8 5l5 5-5 5" />
                     </svg>
                   </summary>
@@ -106,8 +118,13 @@ export default async function BrandPage() {
         {/* 마지막 면: PC 는 여기 주 버튼, 휴대폰은 바닥에 늘 붙은 버튼 하나 (주황은 한 화면에 하나) */}
         <section className="mx-auto max-w-[880px] px-5 pb-16 md:pb-24">
           <div className="flex flex-col items-start gap-6 rounded-panel bg-ink p-8 text-white md:flex-row md:items-center md:justify-between md:p-12">
-            <h2 className="font-display text-xl font-bold leading-snug md:text-2xl">본사 · 브랜드 문의</h2>
-            <Link href={CONSULT} className="press hidden h-12 shrink-0 items-center rounded-btn bg-brand-700 px-6 text-base font-semibold text-white hover:bg-brand-800 md:inline-flex">
+            <h2 className="font-display text-xl font-bold leading-snug md:text-2xl">
+              본사 · 브랜드 문의
+            </h2>
+            <Link
+              href={CONSULT}
+              className="press hidden h-12 shrink-0 items-center rounded-btn bg-brand-700 px-6 text-base font-semibold text-white hover:bg-brand-800 md:inline-flex"
+            >
               상담 신청
             </Link>
           </div>
@@ -115,7 +132,10 @@ export default async function BrandPage() {
       </main>
       <SiteFooter />
       <div className="fixed inset-x-0 bottom-0 z-30 border-t border-line-soft bg-white px-5 py-3 md:hidden">
-        <Link href={CONSULT} className="press flex h-12 w-full items-center justify-center rounded-btn bg-brand-700 text-base font-semibold text-white hover:bg-brand-800">
+        <Link
+          href={CONSULT}
+          className="press flex h-12 w-full items-center justify-center rounded-btn bg-brand-700 text-base font-semibold text-white hover:bg-brand-800"
+        >
           상담 신청
         </Link>
       </div>

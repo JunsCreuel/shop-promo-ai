@@ -82,7 +82,9 @@ export interface PromptShopData {
 
 /** P9 전용 사실 확인용 데이터 (<shop_data_full>): 가격·소요 시간·영업시간 원문까지 들어간다. */
 export interface PromptShopDataFull extends Omit<PromptShopData, "menus" | "hours"> {
-  menus: Array<PromptShopData["menus"][number] & { price: number | null; durationMin: number | null }>;
+  menus: Array<
+    PromptShopData["menus"][number] & { price: number | null; durationMin: number | null }
+  >;
   hours: { summary: string; text: string };
 }
 
@@ -153,11 +155,22 @@ export interface P3_1Params {
   sizes: Array<{ size: BannerSize; maxChars: number }>;
 }
 export interface P3_1Output {
-  versions: Array<{ size: BannerSize; text: string; keptAllConditions: boolean; droppedParts: string[] }>;
+  versions: Array<{
+    size: BannerSize;
+    text: string;
+    keptAllConditions: boolean;
+    droppedParts: string[];
+  }>;
 }
 
 // P4 인스타그램 게시물
-export const INSTAGRAM_TOPICS = ["eventPromo", "menuSpotlight", "spaceIntro", "seasonalTip", "notice"] as const;
+export const INSTAGRAM_TOPICS = [
+  "eventPromo",
+  "menuSpotlight",
+  "spaceIntro",
+  "seasonalTip",
+  "notice",
+] as const;
 export type InstagramTopic = (typeof INSTAGRAM_TOPICS)[number];
 export interface P4Params {
   topic: InstagramTopic;
@@ -237,7 +250,12 @@ export interface P7Params {
   mode: "plan" | "suggest";
   year: number;
   month: number;
-  calendarWeeks: Array<{ weekIndex: number; startDate: string; endDate: string; holidays: string[] }>;
+  calendarWeeks: Array<{
+    weekIndex: number;
+    startDate: string;
+    endDate: string;
+    holidays: string[];
+  }>;
   quota: { instagramPosts: number; banners: number; placeNews: number };
 }
 export interface P7InstagramPost {
@@ -449,7 +467,11 @@ export type AiResult<T> =
 /** runPrompt 같은 저수준 호출의 결과 (모듈 A 내부용) */
 export type RunPromptResult<T> =
   | { ok: true; data: T; aiUsageId: string }
-  | { ok: false; reason: "api_error" | "max_tokens" | "refusal" | "no_text" | "invalid_json"; aiUsageId: string };
+  | {
+      ok: false;
+      reason: "api_error" | "max_tokens" | "refusal" | "no_text" | "invalid_json";
+      aiUsageId: string;
+    };
 
 /** 모든 AI 호출에 같이 넘기는 실행 정보 */
 export interface AiCallContext {

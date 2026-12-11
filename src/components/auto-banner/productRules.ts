@@ -45,10 +45,39 @@ export type ProductRule = {
 
 export const PRODUCT_RULES: readonly ProductRule[] = [
   { id: "a2", name: "포스터", built: true, text: "full", notes: ["기준 — 상황 표 그대로"] },
-  { id: "sns", name: "인스타 피드 1:1", built: true, text: "few", aspects: ["1:1"], notes: ["게시글 본문 + 해시태그도 같이 (아직)", "한 장 + 2~3장 넘겨 보기 (아직)"] },
-  { id: "sns45", name: "인스타 피드 4:5", built: true, text: "few", aspects: ["4:5"], notes: ["2026-11-22 추가 (실제 매장 피드는 4:5 가 더 많음)", "글 양은 1:1 과 같게"] },
-  { id: "story", name: "스토리", built: true, text: "few", action: true, aspects: ["9:16"], notes: ["위아래 버튼 자리 비움"] },
-  { id: "web", name: "블로그·웹 배너", built: true, text: "full", aspects: ["16:9"], notes: ["아직 질문 안 함"] },
+  {
+    id: "sns",
+    name: "인스타 피드 1:1",
+    built: true,
+    text: "few",
+    aspects: ["1:1"],
+    notes: ["게시글 본문 + 해시태그도 같이 (아직)", "한 장 + 2~3장 넘겨 보기 (아직)"],
+  },
+  {
+    id: "sns45",
+    name: "인스타 피드 4:5",
+    built: true,
+    text: "few",
+    aspects: ["4:5"],
+    notes: ["2026-11-22 추가 (실제 매장 피드는 4:5 가 더 많음)", "글 양은 1:1 과 같게"],
+  },
+  {
+    id: "story",
+    name: "스토리",
+    built: true,
+    text: "few",
+    action: true,
+    aspects: ["9:16"],
+    notes: ["위아래 버튼 자리 비움"],
+  },
+  {
+    id: "web",
+    name: "블로그·웹 배너",
+    built: true,
+    text: "full",
+    aspects: ["16:9"],
+    notes: ["아직 질문 안 함"],
+  },
   {
     id: "xbanner",
     name: "X배너",
@@ -58,7 +87,14 @@ export const PRODUCT_RULES: readonly ProductRule[] = [
     hero: { food: "메뉴 사진", cafe: "메뉴 사진", skin: "가격·혜택 숫자", hair: "모델 사진" },
     notes: ["먼저 몇 층인지 묻고 1층이면 위치 칸 없음"],
   },
-  { id: "banner", name: "현수막", built: false, text: "three", aspects: ["2:1", "3:1", "5:1", "7:1"], notes: ["사진은 한쪽 끝에 작게", "크기는 비율만 (인쇄소가 맞춤)"] },
+  {
+    id: "banner",
+    name: "현수막",
+    built: false,
+    text: "three",
+    aspects: ["2:1", "3:1", "5:1", "7:1"],
+    notes: ["사진은 한쪽 끝에 작게", "크기는 비율만 (인쇄소가 맞춤)"],
+  },
   {
     id: "menu",
     name: "메뉴판",
@@ -67,7 +103,11 @@ export const PRODUCT_RULES: readonly ProductRule[] = [
     renders: 2,
     aspects: ["A4 세로", "A3 세로", "벽 가로", "테이블 A5"],
     hero: { food: "글 목록만 (차림표)", cafe: "분류별 글 목록 + 시그니처 사진 1" },
-    notes: ["메뉴 줄마다 분류 · 한 줄 설명", "한 면 20개, 넘치면 앞뒷면", "AI 가 통째로 그리고 글자 검사"],
+    notes: [
+      "메뉴 줄마다 분류 · 한 줄 설명",
+      "한 면 20개, 넘치면 앞뒷면",
+      "AI 가 통째로 그리고 글자 검사",
+    ],
   },
 ];
 
@@ -77,17 +117,27 @@ export function productRule(sizeId: string | undefined): ProductRule | undefined
 
 /** 스토리 행동 한 줄: 음식점·카페는 메뉴, 나머지는 예약 (지어낸 사실이 아닌 안내 글) */
 export function actionLine(industry: IndustryId | ""): string {
-  return industry === "food" || industry === "cafe" ? "자세한 메뉴는 프로필 링크" : "예약은 프로필 링크에서";
+  return industry === "food" || industry === "cafe"
+    ? "자세한 메뉴는 프로필 링크"
+    : "예약은 프로필 링크에서";
 }
 
 /**
  * 밑그림 글을 종류에 맞게 줄인다. few = 머리글·특징 줄을 빼고 제목 + 가격(없으면 사장님이 적은 첫 줄 하나)만.
  * full 은 그대로. 사장님이 적은 다른 줄은 그림에서 빠지고 (피드는) 게시글 본문으로 간다.
  */
-export function fitDraft(sizeId: string | undefined, draft: DraftInput, industry: IndustryId | ""): DraftInput {
+export function fitDraft(
+  sizeId: string | undefined,
+  draft: DraftInput,
+  industry: IndustryId | "",
+): DraftInput {
   const rule = productRule(sizeId);
   if (!rule || rule.text !== "few") return draft;
-  const first = draft.points.split("\n").map((l) => l.trim()).find(Boolean) ?? "";
+  const first =
+    draft.points
+      .split("\n")
+      .map((l) => l.trim())
+      .find(Boolean) ?? "";
   const one = draft.price ? "" : first;
   const lines = [one, rule.action ? actionLine(industry) : ""].filter(Boolean);
   return { ...draft, label: "", points: lines.join("\n"), was: draft.price ? draft.was : "" };

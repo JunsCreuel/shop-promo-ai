@@ -6,7 +6,11 @@ describe("일반 API 응답", () => {
   it("handleRouteError 는 { ok, code, message } 모양", async () => {
     const res = handleRouteError(new HttpError(404, "not_found", "가게를 찾을 수 없어요."));
     expect(res.status).toBe(404);
-    expect(await res.json()).toEqual({ ok: false, code: "not_found", message: "가게를 찾을 수 없어요." });
+    expect(await res.json()).toEqual({
+      ok: false,
+      code: "not_found",
+      message: "가게를 찾을 수 없어요.",
+    });
   });
 });
 
@@ -15,7 +19,11 @@ describe("다른 사이트에서 보낸 요청 막기 (CSRF)", () => {
   const url = "http://localhost:3100/api/auth/session";
 
   function post(headers: Record<string, string>, body = JSON.stringify({ idToken: "t" })) {
-    return new Request(url, { method: "POST", headers: { host: "localhost:3100", ...headers }, body });
+    return new Request(url, {
+      method: "POST",
+      headers: { host: "localhost:3100", ...headers },
+      body,
+    });
   }
 
   async function statusOf(promise: Promise<unknown>) {
@@ -37,12 +45,17 @@ describe("다른 사이트에서 보낸 요청 막기 (CSRF)", () => {
   });
 
   it("APP_URL 주소에서 온 요청도 통과한다", async () => {
-    const request = post({ "content-type": "application/json; charset=utf-8", origin: "http://localhost:3000" });
+    const request = post({
+      "content-type": "application/json; charset=utf-8",
+      origin: "http://localhost:3000",
+    });
     expect(await statusOf(readJson(request, schema))).toBe(200);
   });
 
   it("Origin·Sec-Fetch-Site 가 없는 요청(서버끼리·테스트 도구)은 통과한다", async () => {
-    expect(await statusOf(readJson(post({ "content-type": "application/json" }), schema))).toBe(200);
+    expect(await statusOf(readJson(post({ "content-type": "application/json" }), schema))).toBe(
+      200,
+    );
   });
 
   it("JSON 이 아닌 요청(다른 사이트의 form 전송)은 415", async () => {

@@ -3,13 +3,19 @@ import { cleanClient, clientWish } from "./clients";
 
 describe("clients", () => {
   it("cleans and limits fields", () => {
-    const c = cleanClient({ name: "  모모카페 ", phone: 3 as unknown as string, colors: "x".repeat(100) });
+    const c = cleanClient({
+      name: "  모모카페 ",
+      phone: 3 as unknown as string,
+      colors: "x".repeat(100),
+    });
     expect(c.name).toBe("모모카페");
     expect(c.phone).toBe("");
     expect(c.colors.length).toBe(60);
   });
   it("builds wish from colors and tone", () => {
-    expect(clientWish({ colors: "남색, 크림", tone: "단정하게" })).toBe("대표 색 남색, 크림, 느낌 단정하게");
+    expect(clientWish({ colors: "남색, 크림", tone: "단정하게" })).toBe(
+      "대표 색 남색, 크림, 느낌 단정하게",
+    );
     expect(clientWish({ colors: "", tone: "" })).toBe("");
   });
 });
@@ -25,7 +31,9 @@ describe("client menu", () => {
     ]);
   });
   it("adds the price of a mentioned menu", () => {
-    expect(withMenuPrices("딸기라떼 신메뉴 포스터 만들어 줘", items)).toBe("딸기라떼 신메뉴 포스터 만들어 줘\n딸기 라떼 6,500원");
+    expect(withMenuPrices("딸기라떼 신메뉴 포스터 만들어 줘", items)).toBe(
+      "딸기라떼 신메뉴 포스터 만들어 줘\n딸기 라떼 6,500원",
+    );
   });
   it("keeps text that already has a price or no menu", () => {
     expect(withMenuPrices("딸기 라떼 5,900원 포스터", items)).toBe("딸기 라떼 5,900원 포스터");

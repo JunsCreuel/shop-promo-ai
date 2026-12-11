@@ -72,11 +72,31 @@ const TITLES: Record<Purpose, Record<Tone, string[]>> = {
 };
 
 const SUBS: Partial<Record<Purpose, Record<Tone, string>>> = {
-  open: { polite: "편안한 관리로 찾아뵙겠습니다", friendly: "편하게 놀러 오세요", bold: "지금 바로 만나 보세요" },
-  event: { polite: "기간 한정으로 준비했습니다", friendly: "이 기회 놓치지 마세요", bold: "기간 한정" },
-  welcome: { polite: "첫 방문 고객님께만 드립니다", friendly: "처음 오시면 꼭 챙겨 드려요", bold: "첫 방문 한정" },
-  holiday: { polite: "이용에 참고 부탁드립니다", friendly: "더 좋은 모습으로 돌아올게요", bold: "예약은 미리 해 주세요" },
-  membership: { polite: "꾸준한 관리를 위한 혜택", friendly: "자주 오실수록 더 이득이에요", bold: "더 자주, 더 저렴하게" },
+  open: {
+    polite: "편안한 관리로 찾아뵙겠습니다",
+    friendly: "편하게 놀러 오세요",
+    bold: "지금 바로 만나 보세요",
+  },
+  event: {
+    polite: "기간 한정으로 준비했습니다",
+    friendly: "이 기회 놓치지 마세요",
+    bold: "기간 한정",
+  },
+  welcome: {
+    polite: "첫 방문 고객님께만 드립니다",
+    friendly: "처음 오시면 꼭 챙겨 드려요",
+    bold: "첫 방문 한정",
+  },
+  holiday: {
+    polite: "이용에 참고 부탁드립니다",
+    friendly: "더 좋은 모습으로 돌아올게요",
+    bold: "예약은 미리 해 주세요",
+  },
+  membership: {
+    polite: "꾸준한 관리를 위한 혜택",
+    friendly: "자주 오실수록 더 이득이에요",
+    bold: "더 자주, 더 저렴하게",
+  },
 };
 
 /** 70000 → 70,000원. 이미 "원"이 있거나 숫자가 아니면 그대로 */
@@ -101,27 +121,57 @@ export type AiCopy = {
 };
 
 /** variant = 제목 후보 번호, subVariant = 부제 후보 번호 (결과 화면에서 사장님이 따로 고른다) */
-export function buildContent(shop: ShopInput, opt: AutoOptions, variant: number, now = new Date(), ai: AiCopy | null = null, address = "", subVariant = variant): Content {
+export function buildContent(
+  shop: ShopInput,
+  opt: AutoOptions,
+  variant: number,
+  now = new Date(),
+  ai: AiCopy | null = null,
+  address = "",
+  subVariant = variant,
+): Content {
   const name = shop.name.trim() || "우리 가게";
   const aiTitles = ai?.titles.map((t) => t.trim()).filter(Boolean) ?? [];
   const titles = aiTitles.length ? aiTitles : TITLES[opt.purpose][opt.tone];
-  const title = titles[variant % titles.length].replace(/\\n/g, "\n").replaceAll("{name}", name).replaceAll("{season}", season(now.getMonth() + 1));
-  const menus = shop.menus.filter((m) => m.name.trim()).map((m) => ({ name: m.name.trim(), price: formatPrice(m.price) }));
+  const title = titles[variant % titles.length]
+    .replace(/\\n/g, "\n")
+    .replaceAll("{name}", name)
+    .replaceAll("{season}", season(now.getMonth() + 1));
+  const menus = shop.menus
+    .filter((m) => m.name.trim())
+    .map((m) => ({ name: m.name.trim(), price: formatPrice(m.price) }));
   const footer = [name, shop.phone.trim()].filter(Boolean).join("  ·  ");
   const intro = shop.intro.trim();
   const aiSubs = ai?.subs.map((t) => t.trim()).filter(Boolean) ?? [];
   // 직접 넣기면 부제는 사장님이 적은 것만 (AI 가 찾은 가게 소개·규칙 부제로 채우지 않음)
-  const sub = ai?.own ? aiSubs[0] : intro || (aiSubs.length ? aiSubs[subVariant % aiSubs.length] : SUBS[opt.purpose]?.[opt.tone]);
+  const sub = ai?.own
+    ? aiSubs[0]
+    : intro || (aiSubs.length ? aiSubs[subVariant % aiSubs.length] : SUBS[opt.purpose]?.[opt.tone]);
 
-  const c: Content = { label: ai?.own ? ai.label.trim() : ai?.label.trim() || LABELS[opt.purpose], title, footer, name, phone: shop.phone.trim() || undefined };
+  const c: Content = {
+    label: ai?.own ? ai.label.trim() : ai?.label.trim() || LABELS[opt.purpose],
+    title,
+    footer,
+    name,
+    phone: shop.phone.trim() || undefined,
+  };
   // 사장님이 적은 정보는 용도와 상관없이 다 넣는다 (두세 줄만 남는 배너 방지)
-  const points = (ai?.points ?? []).map((p) => p.trim()).filter(Boolean).slice(0, 4);
+  const points = (ai?.points ?? [])
+    .map((p) => p.trim())
+    .filter(Boolean)
+    .slice(0, 4);
   if (points.length) c.points = points;
   if (address.trim()) c.address = address.trim();
   switch (opt.purpose) {
     case "price":
     case "membership":
-      c.menus = menus.length ? menus : [{ name: "메뉴 이름", price: "가격" }, { name: "메뉴 이름", price: "가격" }, { name: "메뉴 이름", price: "가격" }];
+      c.menus = menus.length
+        ? menus
+        : [
+            { name: "메뉴 이름", price: "가격" },
+            { name: "메뉴 이름", price: "가격" },
+            { name: "메뉴 이름", price: "가격" },
+          ];
       if (opt.purpose === "membership") c.sub = sub;
       if (shop.benefit.trim()) c.offer = shop.benefit.trim();
       break;
@@ -131,7 +181,8 @@ export function buildContent(shop: ShopInput, opt: AutoOptions, variant: number,
       break;
     default:
       c.sub = sub;
-      c.offer = shop.benefit.trim() || (opt.purpose === "open" ? "오픈 기념 혜택" : "혜택을 적어 주세요");
+      c.offer =
+        shop.benefit.trim() || (opt.purpose === "open" ? "오픈 기념 혜택" : "혜택을 적어 주세요");
       if (shop.period.trim()) c.period = shop.period.trim();
       if (menus.length) c.menus = menus.slice(0, 6);
   }

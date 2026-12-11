@@ -25,10 +25,24 @@ export function menuStyles(kind: MenuKind, hasSignature: boolean): CafeStyle[] {
 export type MenuFooter = { label: string; value: string };
 export const SIGNATURE_MAX = 4;
 export const FOOTER_MAX = 3;
-export type MenuBoardInput = { kind: MenuKind; shop: string; title?: string; signature?: string; items: MenuItem[]; style?: CafeStyle; signatures?: string[]; footer?: MenuFooter[] };
+export type MenuBoardInput = {
+  kind: MenuKind;
+  shop: string;
+  title?: string;
+  signature?: string;
+  items: MenuItem[];
+  style?: CafeStyle;
+  signatures?: string[];
+  footer?: MenuFooter[];
+};
 
-const t = (s: string | undefined) => (s ?? "").replace(/["\n\r]+/g, " ").replace(/\s+/g, " ").trim();
-const items = (m: MenuBoardInput) => m.items.filter((i) => t(i.name) && t(i.price)).slice(0, MENU_MAX);
+const t = (s: string | undefined) =>
+  (s ?? "")
+    .replace(/["\n\r]+/g, " ")
+    .replace(/\s+/g, " ")
+    .trim();
+const items = (m: MenuBoardInput) =>
+  m.items.filter((i) => t(i.name) && t(i.price)).slice(0, MENU_MAX);
 const footer = (m: MenuBoardInput) =>
   (m.footer ?? [])
     .map((f) => ({ label: t(f.label), value: t(f.value) }))
@@ -63,7 +77,10 @@ export function menuTexts(m: MenuBoardInput): string[] {
     t(m.shop),
     t(m.title),
     // 대표 메뉴만 든 분류는 목록에 머리글이 안 나온다 (사진 줄로 감)
-    ...groups(items(m)).flatMap((g) => [g.items.every((i) => sigs.includes(i)) ? "" : g.cat, ...g.items.flatMap((i) => [t(i.name), t(i.desc), t(i.price)])]),
+    ...groups(items(m)).flatMap((g) => [
+      g.items.every((i) => sigs.includes(i)) ? "" : g.cat,
+      ...g.items.flatMap((i) => [t(i.name), t(i.desc), t(i.price)]),
+    ]),
     ...footer(m).flatMap((f) => [f.label, f.value]),
   ].filter(Boolean);
   return [...new Set(all)];
@@ -72,10 +89,15 @@ export function menuTexts(m: MenuBoardInput): string[] {
 export function menuPrompt(m: MenuBoardInput, aspect: string): string {
   const q = (s: string) => `"${s.replace(/"/g, "'")}"`;
   const sigs = signatureItems(m);
-  const line = (i: MenuItem) => `- ${q(t(i.name))} ... ${q(t(i.price))}${t(i.desc) ? ` (small line under it: ${q(t(i.desc))})` : ""}`;
+  const line = (i: MenuItem) =>
+    `- ${q(t(i.name))} ... ${q(t(i.price))}${t(i.desc) ? ` (small line under it: ${q(t(i.desc))})` : ""}`;
   // 2026-11-20 시험: "[식사]" 대괄호가 그대로 찍힘 → 분류는 "Category heading" 줄로
   const list = groups(items(m).filter((i) => !sigs.includes(i)))
-    .map((g) => [g.cat ? `Category heading ${q(g.cat)}:` : "", ...g.items.map(line)].filter(Boolean).join("\n"))
+    .map((g) =>
+      [g.cat ? `Category heading ${q(g.cat)}:` : "", ...g.items.map(line)]
+        .filter(Boolean)
+        .join("\n"),
+    )
     .join("\n");
   const foot = footer(m);
   const style =
@@ -98,11 +120,15 @@ export function menuPrompt(m: MenuBoardInput, aspect: string): string {
           ];
   return [
     `Create a finished, print-ready Korean menu board, ${aspect} portrait, for a ${m.kind === "food" ? "restaurant" : "cafe"} named ${q(t(m.shop))}.`,
-    t(m.title) ? `Title at the top: ${q(t(m.title))}. The shop name ${q(t(m.shop))} appears once, smaller.` : `The shop name ${q(t(m.shop))} is the title at the top.`,
+    t(m.title)
+      ? `Title at the top: ${q(t(m.title))}. The shop name ${q(t(m.shop))} appears once, smaller.`
+      : `The shop name ${q(t(m.shop))} is the title at the top.`,
     ...style,
     `The menu, in this exact order (print only the heading text and the quoted texts, never the words "Category heading" and never brackets):`,
     list,
-    foot.length ? `At the bottom, a small info block with a thin rule above it, each line with the label on the left and the value on the right: ${foot.map((f) => `${q(f.label)} ${q(f.value)}`).join(", ")}.` : "",
+    foot.length
+      ? `At the bottom, a small info block with a thin rule above it, each line with the label on the left and the value on the right: ${foot.map((f) => `${q(f.label)} ${q(f.value)}`).join(", ")}.`
+      : "",
     "Every menu name, description and price must be printed EXACTLY as given: same Korean characters, same numbers, same commas and 원, each menu item exactly once, each price right beside its own item. Never translate, abbreviate, reorder or invent items.",
     "Do not add any other text, prices, numbers, dates, phone numbers, logos, badges or English words besides the given texts. Keep every text fully inside the image, well aligned and easy to read from a table.",
     // 2026-11-20 시험: 그을린 종이를 나무 탁자 위에 놓은 모양 → 가장자리에 나무 바탕이 보임
@@ -120,7 +146,10 @@ export function menuProblems(m: MenuBoardInput, seen: string[]): string[] {
   const flat = (s: string) => s.normalize("NFC").replace(/\s+/g, "");
   const lines = seen.map((l) => flat(l.replace(/^\s*~+/, "")));
   const match = feedTextsMatch(menuTexts(m), seen);
-  const out = [...match.missing.map((x) => `빠짐: ${x}`), ...match.extraNumbers.map((x) => `새 숫자: ${x}`)];
+  const out = [
+    ...match.missing.map((x) => `빠짐: ${x}`),
+    ...match.extraNumbers.map((x) => `새 숫자: ${x}`),
+  ];
   const list = items(m);
   for (const i of list) {
     const n = flat(t(i.name));

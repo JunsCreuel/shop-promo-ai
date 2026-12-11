@@ -27,9 +27,19 @@ export async function POST(request: Request) {
     await readJson(request, bodySchema);
     const plan = await scanCopyLinks();
     const linked = await applyCopyLinks(plan);
-    await recordCopyLinkRun({ by: me.email || me.uid, at: new Date().toISOString(), linked, toLink: plan.links.length });
+    await recordCopyLinkRun({
+      by: me.email || me.uid,
+      at: new Date().toISOString(),
+      linked,
+      toLink: plan.links.length,
+    });
     // 다시 세어 지금 상태 (이어 붙인 만큼 toLink 가 0 으로)
-    return NextResponse.json({ ok: true, dryRun: false, linked, ...copySummary(await scanCopyLinks()) });
+    return NextResponse.json({
+      ok: true,
+      dryRun: false,
+      linked,
+      ...copySummary(await scanCopyLinks()),
+    });
   } catch (err) {
     return handleRouteError(err);
   }

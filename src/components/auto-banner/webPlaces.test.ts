@@ -1,5 +1,12 @@
 import { describe, expect, it } from "vitest";
-import { WEB_PLACES, placeAllows, placeLooks, placeRatio, placeRoom, webPlaceById } from "./webPlaces";
+import {
+  WEB_PLACES,
+  placeAllows,
+  placeLooks,
+  placeRatio,
+  placeRoom,
+  webPlaceById,
+} from "./webPlaces";
 
 /** P-027 (2026-12-01 대표 "추천대로" → 팀장 결정 1번: 21:9 를 그려 바탕색으로 이어 늘림, 모바일 1.5:1 은 16:9 를 위아래로, 반반 틀은 띠 크기에서 뺌, 6:1 안 엶) */
 describe("웹배너 올릴 곳 크기", () => {
@@ -21,7 +28,12 @@ describe("웹배너 올릴 곳 크기", () => {
     expect(placeAllows(pc, "wbsplit")).toBe(false);
     expect(placeAllows(pc, "wbcenter")).toBe(true);
     expect(placeAllows(webPlaceById("delivery"), "wbsplit")).toBe(true);
-    expect(placeLooks("mallpc", "web-coupon", 4)).toEqual(["wbcenter", "wbside", "block", "minimal"]);
+    expect(placeLooks("mallpc", "web-coupon", 4)).toEqual([
+      "wbcenter",
+      "wbside",
+      "block",
+      "minimal",
+    ]);
     expect(placeLooks("web", "web-coupon", 2)).toEqual(["wbcenter", "wbsplit"]);
     // 배달앱 가게 배너는 배달앱 띠가 먼저, 기획전 띠는 늘리는 크기에서 뺌 (2026-12-01)
     expect(placeLooks("delivery", "web-sale", 2)).toEqual(["wbdeliver", "wbsale"]);
@@ -32,7 +44,8 @@ describe("웹배너 올릴 곳 크기", () => {
     // 상품 종류 (P-030): 패션 신상품은 반반 · 글 + 상품 먼저
     expect(placeLooks("web", "web-new", 2, "fashion")).toEqual(["wbsplit", "wbside"]);
     expect(placeAllows(webPlaceById("kakao"), "wbweek")).toBe(false);
-    for (const l of ["wbmotif", "wbphoto", "wbcircle", "wbsale"] as const) expect(placeAllows(webPlaceById("mallpc"), l), l).toBe(false);
+    for (const l of ["wbmotif", "wbphoto", "wbcircle", "wbsale"] as const)
+      expect(placeAllows(webPlaceById("mallpc"), l), l).toBe(false);
     expect(placeAllows(webPlaceById("mallpc"), "wbglow")).toBe(true);
   });
 });

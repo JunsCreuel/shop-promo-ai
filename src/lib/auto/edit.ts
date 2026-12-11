@@ -93,10 +93,21 @@ function cleanPatch(raw: unknown): EditPatch | null {
   const ok = patchSchema.safeParse(out);
   return ok.success ? ok.data : null;
 }
-function parseOut(json: unknown): { summary: string; patches: EditPatch[]; background?: string; photoPrompt?: string; issues: string[] } | null {
+function parseOut(
+  json: unknown,
+): {
+  summary: string;
+  patches: EditPatch[];
+  background?: string;
+  photoPrompt?: string;
+  issues: string[];
+} | null {
   if (!json || typeof json !== "object") return null;
   const j = json as Record<string, unknown>;
-  const patches = (Array.isArray(j.patches) ? j.patches : []).map(cleanPatch).filter((p): p is EditPatch => Boolean(p)).slice(0, 60);
+  const patches = (Array.isArray(j.patches) ? j.patches : [])
+    .map(cleanPatch)
+    .filter((p): p is EditPatch => Boolean(p))
+    .slice(0, 60);
   const summary = typeof j.summary === "string" ? j.summary.trim().slice(0, 160) : "";
   if (!summary && !patches.length) return null;
   return {
@@ -104,7 +115,10 @@ function parseOut(json: unknown): { summary: string; patches: EditPatch[]; backg
     patches,
     background: hex(j.background),
     photoPrompt: typeof j.photoPrompt === "string" ? j.photoPrompt.slice(0, 700) : undefined,
-    issues: (Array.isArray(j.issues) ? j.issues : []).filter((t): t is string => typeof t === "string").map((t) => t.slice(0, 80)).slice(0, 6),
+    issues: (Array.isArray(j.issues) ? j.issues : [])
+      .filter((t): t is string => typeof t === "string")
+      .map((t) => t.slice(0, 80))
+      .slice(0, 6),
   };
 }
 
@@ -173,7 +187,11 @@ export async function editDesign(input: {
   hero?: { prompt: string; aspect: string; sig: string };
 }> {
   const user = [
-    ...(input.photo ? ["<owner_photo>\n위 사진은 사장님이 직접 넣은 사진으로, 이미 메인 사진 칸(hasPhoto)에 들어가 있습니다. 새 사진을 만들지 말고 이 사진과 어울리게 고칩니다.\n</owner_photo>"] : []),
+    ...(input.photo
+      ? [
+          "<owner_photo>\n위 사진은 사장님이 직접 넣은 사진으로, 이미 메인 사진 칸(hasPhoto)에 들어가 있습니다. 새 사진을 만들지 말고 이 사진과 어울리게 고칩니다.\n</owner_photo>",
+        ]
+      : []),
     `<owner_request>\n${input.instruction || "넣은 사진과 어울리게 글자색·바탕색·글 위치를 다듬어 주세요."}\n</owner_request>`,
     `<canvas>\n${JSON.stringify({ size: input.size, background: input.background })}\n</canvas>`,
     `<layers>\n${JSON.stringify(input.layers)}\n</layers>`,
@@ -184,11 +202,29 @@ export async function editDesign(input: {
     res = await getClient().messages.create({
       model: AUTO_MODEL,
       max_tokens: 4000,
-      system: [{ type: "text", text: systemText((await getSiteContent()).ai), cache_control: { type: "ephemeral" } }],
+      system: [
+        {
+          type: "text",
+          text: systemText((await getSiteContent()).ai),
+          cache_control: { type: "ephemeral" },
+        },
+      ],
       messages: [
         {
           role: "user",
-          content: input.photo ? [{ type: "image", source: { type: "base64", media_type: input.photo.mediaType, data: input.photo.data } }, { type: "text", text: user }] : user,
+          content: input.photo
+            ? [
+                {
+                  type: "image",
+                  source: {
+                    type: "base64",
+                    media_type: input.photo.mediaType,
+                    data: input.photo.data,
+                  },
+                },
+                { type: "text", text: user },
+              ]
+            : user,
         },
       ],
       output_config: { effort: "low" },
@@ -215,7 +251,13 @@ export async function editDesign(input: {
   const known = new Set(input.layers.map((l) => l.id));
   const out = parsed;
   // 사장님 사진이 있으면 새 사진은 만들지 않는다 (지시를 어겨도 서버에서 막음)
-  const prompt = input.photo ? "" : out.photoPrompt?.replace(/[^\x20-\x7E]/g, " ").replace(/\s+/g, " ").trim().slice(0, 700);
+  const prompt = input.photo
+    ? ""
+    : out.photoPrompt
+        ?.replace(/[^\x20-\x7E]/g, " ")
+        .replace(/\s+/g, " ")
+        .trim()
+        .slice(0, 700);
   const aspect = photoAspect(input.size.w, input.size.h);
   return {
     summary: out.summary,
@@ -235,12 +277,21 @@ export async function editDesign(input: {
  * 검수 판정 기록 (2026-11-12, docs/design/automation-loop.md 5-1): 받은 그림이 그대로 상용 가능한지와 문제 종류를 남겨
  * 관리자 통계에 쌓는다. 무엇이 자주 틀리는지 숫자로 알아야 자동화 루프의 통과 기준을 정할 수 있다.
  */
-export const REVIEW_FLAWS = ["overlap", "contrast", "hierarchy", "spacing", "letters", "other"] as const;
+export const REVIEW_FLAWS = [
+  "overlap",
+  "contrast",
+  "hierarchy",
+  "spacing",
+  "letters",
+  "other",
+] as const;
 export type ReviewFlaw = (typeof REVIEW_FLAWS)[number];
 /** AI 답에서 판정만 너그럽게 읽는다 (없거나 틀린 값은 버림) */
 export function verdictOf(json: unknown): { ready: boolean | null; flaws: ReviewFlaw[] } {
   const j = (json && typeof json === "object" ? json : {}) as Record<string, unknown>;
-  const flaws = (Array.isArray(j.flaws) ? j.flaws : []).filter((f): f is ReviewFlaw => REVIEW_FLAWS.includes(f as ReviewFlaw));
+  const flaws = (Array.isArray(j.flaws) ? j.flaws : []).filter((f): f is ReviewFlaw =>
+    REVIEW_FLAWS.includes(f as ReviewFlaw),
+  );
   return { ready: typeof j.ready === "boolean" ? j.ready : null, flaws: [...new Set(flaws)] };
 }
 
@@ -289,15 +340,31 @@ export async function reviewDesign(input: {
   background: string;
   layers: EditLayer[];
   facts: string;
-}): Promise<{ summary: string; issues: string[]; patches: EditPatch[]; background?: string; ready: boolean | null; flaws: ReviewFlaw[] }> {
+}): Promise<{
+  summary: string;
+  issues: string[];
+  patches: EditPatch[];
+  background?: string;
+  ready: boolean | null;
+  flaws: ReviewFlaw[];
+}> {
   const content: Anthropic.ContentBlockParam[] = [
     { type: "text", text: "<draft>" },
-    { type: "image", source: { type: "base64", media_type: input.draft.mediaType, data: input.draft.data } },
+    {
+      type: "image",
+      source: { type: "base64", media_type: input.draft.mediaType, data: input.draft.data },
+    },
     { type: "text", text: "</draft>" },
   ];
   input.refs.forEach((r, i) => {
-    content.push({ type: "text", text: `<reference n="${i + 1}"${r.note ? ` note="${r.note.replace(/"/g, "'")}"` : ""}>` });
-    content.push({ type: "image", source: { type: "base64", media_type: "image/jpeg", data: r.data } });
+    content.push({
+      type: "text",
+      text: `<reference n="${i + 1}"${r.note ? ` note="${r.note.replace(/"/g, "'")}"` : ""}>`,
+    });
+    content.push({
+      type: "image",
+      source: { type: "base64", media_type: "image/jpeg", data: r.data },
+    });
     content.push({ type: "text", text: "</reference>" });
   });
   content.push({
@@ -340,7 +407,17 @@ export async function reviewDesign(input: {
   const digits = (t = "") => t.replace(/\D/g, "");
   const patches = parsed.data.patches
     .filter((p) => known.has(p.id) && !p.remove)
-    .map((p) => (p.text !== undefined && digits(p.text) !== digits(byId.get(p.id)?.text) ? { ...p, text: undefined } : p))
+    .map((p) =>
+      p.text !== undefined && digits(p.text) !== digits(byId.get(p.id)?.text)
+        ? { ...p, text: undefined }
+        : p,
+    )
     .slice(0, 12);
-  return { summary: parsed.data.summary, issues: parsed.data.issues.slice(0, 4), patches, background: parsed.data.background, ...verdictOf(json) };
+  return {
+    summary: parsed.data.summary,
+    issues: parsed.data.issues.slice(0, 4),
+    patches,
+    background: parsed.data.background,
+    ...verdictOf(json),
+  };
 }

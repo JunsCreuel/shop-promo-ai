@@ -1,7 +1,14 @@
 "use client";
 
 import type Konva from "konva";
-import { useEffect, useLayoutEffect, useMemo, useRef, useState, type MutableRefObject } from "react";
+import {
+  useEffect,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+  type MutableRefObject,
+} from "react";
 import { Stage, Transformer } from "react-konva";
 import { SharpLayer } from "@/components/banner-editor/SharpLayer";
 import { LayerNode } from "../banner-editor/nodes";
@@ -37,7 +44,9 @@ export function LiveCanvas({
   /** 내 디자인 목록용 작은 그림을 뽑는 함수를 여기에 넣어 준다 (선택 상자는 빼고 찍음) */
   snapshotRef?: MutableRefObject<(() => string | null) | null>;
   /** 파일로 뽑는 함수를 여기에 넣어 준다 (다운로드). 폭을 안 주면 item.size 그대로, 형식을 안 주면 PNG */
-  exportRef?: MutableRefObject<((opts?: { width?: number; mime?: "image/png" | "image/jpeg" }) => Promise<Blob | null>) | null>;
+  exportRef?: MutableRefObject<
+    ((opts?: { width?: number; mime?: "image/png" | "image/jpeg" }) => Promise<Blob | null>) | null
+  >;
   /** 무료 체험: 캔버스 위에 워터마크 */
   watermark?: boolean;
 }) {
@@ -47,7 +56,9 @@ export function LiveCanvas({
   const [w, setW] = useState(600);
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [editing, setEditing] = useState<string | null>(null);
-  const [box, setBox] = useState<{ x: number; y: number; width: number; height: number } | null>(null);
+  const [box, setBox] = useState<{ x: number; y: number; width: number; height: number } | null>(
+    null,
+  );
   const hist = useRef<{ past: Layer[][]; future: Layer[][] }>({ past: [], future: [] });
 
   useEffect(() => {
@@ -90,7 +101,11 @@ export function LiveCanvas({
       const keep = tr?.nodes() ?? [];
       tr?.nodes([]);
       try {
-        return (await stage.toBlob({ mimeType: opts?.mime ?? "image/png", quality: 0.95, pixelRatio: (opts?.width ?? item.size.width) / Math.max(1, stage.width()) })) as Blob | null;
+        return (await stage.toBlob({
+          mimeType: opts?.mime ?? "image/png",
+          quality: 0.95,
+          pixelRatio: (opts?.width ?? item.size.width) / Math.max(1, stage.width()),
+        })) as Blob | null;
       } catch {
         return null;
       } finally {
@@ -111,7 +126,8 @@ export function LiveCanvas({
     for (const l of layers) {
       const f = (l as { fill?: unknown }).fill;
       if (typeof f === "string" && /^#[0-9a-fA-F]{6}$/.test(f)) set.add(f.toLowerCase());
-      else if (f && typeof f === "object" && "from" in f) set.add(String((f as { from: string }).from).toLowerCase());
+      else if (f && typeof f === "object" && "from" in f)
+        set.add(String((f as { from: string }).from).toLowerCase());
     }
     return [...set].slice(0, 8);
   }, [layers]);
@@ -166,11 +182,15 @@ export function LiveCanvas({
   });
 
   const text = selected?.kind === "text" ? selected : null;
-  const editLayer = layers.find((l) => l.id === editing && l.kind === "text") as TextLayer | undefined;
+  const editLayer = layers.find((l) => l.id === editing && l.kind === "text") as
+    TextLayer | undefined;
 
   return (
     <div ref={boxRef} className="relative flex w-full justify-center">
-      <div className="relative" style={{ width: Math.round(item.size.width * k), height: Math.round(item.size.height * k) }}>
+      <div
+        className="relative"
+        style={{ width: Math.round(item.size.width * k), height: Math.round(item.size.height * k) }}
+      >
         <Stage
           ref={stageRef}
           width={Math.max(1, Math.round(item.size.width * k))}
@@ -179,7 +199,8 @@ export function LiveCanvas({
           scaleY={k}
           onMouseDown={(e) => {
             const id = e.target.id();
-            if (e.target === e.target.getStage() || !layers.some((l) => l.id === id && pickable(l))) setSelectedId(null);
+            if (e.target === e.target.getStage() || !layers.some((l) => l.id === id && pickable(l)))
+              setSelectedId(null);
           }}
           onTouchStart={(e) => e.target === e.target.getStage() && setSelectedId(null)}
           onDblClick={(e) => {
@@ -211,26 +232,60 @@ export function LiveCanvas({
               borderStroke="#c4501a"
               anchorStroke="#c4501a"
               anchorCornerRadius={4}
-              enabledAnchors={selected?.kind === "text" ? ["middle-left", "middle-right", "top-left", "top-right", "bottom-left", "bottom-right"] : undefined}
+              enabledAnchors={
+                selected?.kind === "text"
+                  ? [
+                      "middle-left",
+                      "middle-right",
+                      "top-left",
+                      "top-right",
+                      "bottom-left",
+                      "bottom-right",
+                    ]
+                  : undefined
+              }
             />
           </SharpLayer>
         </Stage>
-        {watermark && <div aria-hidden className="pointer-events-none absolute inset-0" style={{ backgroundImage: WATERMARK_BG }} />}
+        {watermark && (
+          <div
+            aria-hidden
+            className="pointer-events-none absolute inset-0"
+            style={{ backgroundImage: WATERMARK_BG }}
+          />
+        )}
 
         {/* 선택한 글 위에 떠 있는 도구 막대 */}
         {text && box && !editing && (
           <div
             className="absolute z-10 flex -translate-x-1/2 items-center gap-0.5 rounded-full border border-line bg-white px-1.5 py-1 shadow-lg"
-            style={{ left: Math.min(Math.max(box.x + box.width / 2, 140), item.size.width * k - 140), top: Math.max(box.y - 52, 4) }}
+            style={{
+              left: Math.min(Math.max(box.x + box.width / 2, 140), item.size.width * k - 140),
+              top: Math.max(box.y - 52, 4),
+            }}
             onMouseDown={(e) => e.stopPropagation()}
           >
-            <Tool label="글자 작게" onClick={() => patch(text.id, { fontSize: Math.max(8, Math.round(text.fontSize * 0.9)) })}>
+            <Tool
+              label="글자 작게"
+              onClick={() =>
+                patch(text.id, { fontSize: Math.max(8, Math.round(text.fontSize * 0.9)) })
+              }
+            >
               A−
             </Tool>
-            <Tool label="글자 크게" onClick={() => patch(text.id, { fontSize: Math.round(text.fontSize * 1.1) })}>
+            <Tool
+              label="글자 크게"
+              onClick={() => patch(text.id, { fontSize: Math.round(text.fontSize * 1.1) })}
+            >
               A+
             </Tool>
-            <Tool label="굵게" active={Number(text.fontWeight) >= 700} onClick={() => patch(text.id, { fontWeight: Number(text.fontWeight) >= 700 ? "400" : WEIGHTS[1] })}>
+            <Tool
+              label="굵게"
+              active={Number(text.fontWeight) >= 700}
+              onClick={() =>
+                patch(text.id, { fontWeight: Number(text.fontWeight) >= 700 ? "400" : WEIGHTS[1] })
+              }
+            >
               <b>B</b>
             </Tool>
             <span className="mx-1 h-5 w-px bg-line-soft" />
@@ -244,12 +299,25 @@ export function LiveCanvas({
                 style={{ background: c }}
               />
             ))}
-            <label className="press relative h-6 w-6 shrink-0 cursor-pointer overflow-hidden rounded-full border border-black/10 bg-[conic-gradient(red,yellow,lime,cyan,blue,magenta,red)]" aria-label="다른 색">
-              <input type="color" value={text.fill.slice(0, 7)} onChange={(e) => patch(text.id, { fill: e.target.value })} className="absolute inset-0 opacity-0" />
+            <label
+              className="press relative h-6 w-6 shrink-0 cursor-pointer overflow-hidden rounded-full border border-black/10 bg-[conic-gradient(red,yellow,lime,cyan,blue,magenta,red)]"
+              aria-label="다른 색"
+            >
+              <input
+                type="color"
+                value={text.fill.slice(0, 7)}
+                onChange={(e) => patch(text.id, { fill: e.target.value })}
+                className="absolute inset-0 opacity-0"
+              />
             </label>
             <span className="mx-1 h-5 w-px bg-line-soft" />
             {(["left", "center", "right"] as const).map((a) => (
-              <Tool key={a} label={a === "left" ? "왼쪽 정렬" : a === "center" ? "가운데 정렬" : "오른쪽 정렬"} active={text.align === a} onClick={() => patch(text.id, { align: a })}>
+              <Tool
+                key={a}
+                label={a === "left" ? "왼쪽 정렬" : a === "center" ? "가운데 정렬" : "오른쪽 정렬"}
+                active={text.align === a}
+                onClick={() => patch(text.id, { align: a })}
+              >
                 {a === "left" ? "⇤" : a === "center" ? "≡" : "⇥"}
               </Tool>
             ))}
@@ -263,7 +331,10 @@ export function LiveCanvas({
           </div>
         )}
         {selected && selected.kind !== "text" && box && (
-          <div className="absolute z-10 -translate-x-1/2 rounded-full border border-line bg-white px-1.5 py-1 shadow-lg" style={{ left: box.x + box.width / 2, top: Math.max(box.y - 44, 4) }}>
+          <div
+            className="absolute z-10 -translate-x-1/2 rounded-full border border-line bg-white px-1.5 py-1 shadow-lg"
+            style={{ left: box.x + box.width / 2, top: Math.max(box.y - 44, 4) }}
+          >
             <Tool label="지우기" onClick={() => remove(selected.id)}>
               ✕
             </Tool>
@@ -287,7 +358,17 @@ export function LiveCanvas({
   );
 }
 
-function Tool({ label, active, onClick, children }: { label: string; active?: boolean; onClick: () => void; children: React.ReactNode }) {
+function Tool({
+  label,
+  active,
+  onClick,
+  children,
+}: {
+  label: string;
+  active?: boolean;
+  onClick: () => void;
+  children: React.ReactNode;
+}) {
   return (
     <button
       type="button"
@@ -309,7 +390,17 @@ function isLight(hex: string): boolean {
   return 0.299 * ((n >> 16) & 255) + 0.587 * ((n >> 8) & 255) + 0.114 * (n & 255) > 170;
 }
 
-export function InlineText({ layer, k, fontFamily, onDone }: { layer: TextLayer; k: number; fontFamily: string; onDone: (v: string | null) => void }) {
+export function InlineText({
+  layer,
+  k,
+  fontFamily,
+  onDone,
+}: {
+  layer: TextLayer;
+  k: number;
+  fontFamily: string;
+  onDone: (v: string | null) => void;
+}) {
   const [value, setValue] = useState(layer.text);
   const ref = useRef<HTMLTextAreaElement>(null);
   useEffect(() => {

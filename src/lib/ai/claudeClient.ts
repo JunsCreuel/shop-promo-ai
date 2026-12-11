@@ -21,10 +21,14 @@ import { claudeAuthMode } from "@/lib/env";
  */
 
 /** 구글 신원 토큰 (Cloud Run 메타데이터 서버, 대상 = Claude API, format=full 이어야 email 이 들어감) */
-const METADATA_URL = "http://metadata.google.internal/computeMetadata/v1/instance/service-accounts/default/identity?audience=https://api.anthropic.com&format=full";
+const METADATA_URL =
+  "http://metadata.google.internal/computeMetadata/v1/instance/service-accounts/default/identity?audience=https://api.anthropic.com&format=full";
 
 async function googleIdentityToken(): Promise<string> {
-  const res = await fetch(METADATA_URL, { headers: { "Metadata-Flavor": "Google" }, signal: AbortSignal.timeout(5_000) });
+  const res = await fetch(METADATA_URL, {
+    headers: { "Metadata-Flavor": "Google" },
+    signal: AbortSignal.timeout(5_000),
+  });
   if (!res.ok) throw new Error(`google identity token ${res.status}`);
   return (await res.text()).trim();
 }
@@ -50,5 +54,9 @@ export function newClaudeClient(o: { timeout: number; maxRetries?: number }): An
       timeout: o.timeout,
     });
   }
-  return new Anthropic({ apiKey: process.env.ANTHROPIC_API_KEY?.trim(), maxRetries, timeout: o.timeout });
+  return new Anthropic({
+    apiKey: process.env.ANTHROPIC_API_KEY?.trim(),
+    maxRetries,
+    timeout: o.timeout,
+  });
 }

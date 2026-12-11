@@ -17,7 +17,10 @@ export default async function AdminContentPage() {
     <div className="space-y-4">
       <PageHeader title="화면·AI 데이터" />
       <ContentEditor
-        lists={{ heroLines: content.lists.heroLines ?? DEFAULT_HERO_LINES, examples: content.lists.examples ?? EXAMPLES }}
+        lists={{
+          heroLines: content.lists.heroLines ?? DEFAULT_HERO_LINES,
+          examples: content.lists.examples ?? EXAMPLES,
+        }}
         defaults={{ heroLines: DEFAULT_HERO_LINES, examples: EXAMPLES }}
         ai={content.ai}
         aiDefault={DEFAULT_AI_DATA}

@@ -16,12 +16,24 @@ const STYLES = {
   "type-bold": { label: "굵은 글씨", axes: ["weight"], said: /굵|두껍|두꺼|얇|가는|가늘/ },
   "type-thin": { label: "가는 글씨", axes: ["weight"], said: /얇|가는|가늘|굵|두껍|두꺼/ },
   "type-hand": { label: "손글씨 느낌", axes: ["shape"], said: /손글씨|붓글씨|캘리/ },
-  "type-clean": { label: "반듯한 글씨", axes: ["shape"], said: /반듯|고딕|또박|손글씨|붓글씨|캘리/ },
-  calm: { label: "차분한 색감", axes: ["tone"], said: /차분|은은|잔잔|연하|연한|튀|진하|진한|촌스/ },
+  "type-clean": {
+    label: "반듯한 글씨",
+    axes: ["shape"],
+    said: /반듯|고딕|또박|손글씨|붓글씨|캘리/,
+  },
+  calm: {
+    label: "차분한 색감",
+    axes: ["tone"],
+    said: /차분|은은|잔잔|연하|연한|튀|진하|진한|촌스/,
+  },
   vivid: { label: "선명한 색감", axes: ["tone"], said: /선명|쨍|진하|진한|강렬|튀|연하|연한|밋밋/ },
   warm: { label: "따뜻한 색감", axes: ["temp"], said: /따뜻|따듯|포근|차가|차갑/ },
   cool: { label: "시원한 색감", axes: ["temp"], said: /시원|차가|차갑|따뜻|따듯/ },
-  simple: { label: "단순한 구성", axes: ["room"], said: /단순|심플|깔끔|여백|복잡|정신없|지저분|장식/ },
+  simple: {
+    label: "단순한 구성",
+    axes: ["room"],
+    said: /단순|심플|깔끔|여백|복잡|정신없|지저분|장식/,
+  },
   rich: { label: "풍성한 구성", axes: ["room"], said: /풍성|화려|꽉|채워|허전|비어|심심|밋밋/ },
 } as const satisfies Record<string, Style>;
 
@@ -50,7 +62,14 @@ const GROUND: ReadonlySet<string> = new Set(["black", "white"]);
 const ALL: ReadonlyMap<string, Style> = new Map<string, Style>([
   ...Object.entries(STYLES),
   ...Object.entries(COLORS).flatMap(([id, c]): [string, Style][] => [
-    [`like-${id}`, { label: `${c.label} 위주`, axes: ["main", `color:${id}`, ...(GROUND.has(id) ? ["bg"] : [])], said: c.said }],
+    [
+      `like-${id}`,
+      {
+        label: `${c.label} 위주`,
+        axes: ["main", `color:${id}`, ...(GROUND.has(id) ? ["bg"] : [])],
+        said: c.said,
+      },
+    ],
     [`no-${id}`, { label: `${c.label} 빼기`, axes: [`color:${id}`], said: c.said }],
   ]),
 ]);
@@ -66,7 +85,9 @@ export const TASTE_MAX = 8;
 
 /** 글 AI 가 고른 취향 중 손님 말에 있는 것만 */
 export function checkTastes(raw: readonly string[], text: string): TasteId[] {
-  return [...new Set(raw)].filter((id): id is TasteId => Boolean(ALL.get(id)?.said.test(text))).slice(0, 3);
+  return [...new Set(raw)]
+    .filter((id): id is TasteId => Boolean(ALL.get(id)?.said.test(text)))
+    .slice(0, 3);
 }
 
 /** 새 취향을 더한다. 같은 축의 예전 취향은 빠진다 (밝은 배경 ↔ 어두운 배경) */
@@ -74,13 +95,19 @@ export function addTastes(cur: readonly TasteId[], add: readonly TasteId[]): Tas
   let out = [...cur];
   for (const id of add) {
     const axes = ALL.get(id)?.axes ?? [];
-    out = [...out.filter((x) => x !== id && !(ALL.get(x)?.axes ?? []).some((a) => axes.includes(a))), id];
+    out = [
+      ...out.filter((x) => x !== id && !(ALL.get(x)?.axes ?? []).some((a) => axes.includes(a))),
+      id,
+    ];
   }
   return out.slice(-TASTE_MAX);
 }
 
 /** 저장된 값 읽기 (모르는 항목은 버림) */
-export function readTaste(d: { picks?: unknown; look?: unknown } | undefined, isLook: (v: string) => boolean): ShopTaste {
+export function readTaste(
+  d: { picks?: unknown; look?: unknown } | undefined,
+  isLook: (v: string) => boolean,
+): ShopTaste {
   return {
     picks: Array.isArray(d?.picks) ? d.picks.filter(isTasteId).slice(0, TASTE_MAX) : [],
     look: typeof d?.look === "string" && isLook(d.look) ? (d.look as CustomerLook) : null,
