@@ -17,7 +17,8 @@
 | `src/app/api/app/agent/route.ts` | `POST { text }` → `{ reply, actions }` |
 | `src/app/api/app/agent/confirm/route.ts` | `POST { actionId, ok }` → 확인 카드 실행/취소 (한 번만). 시안 바로 만들기는 이 요청 안에서 그린다 (최대 240초) |
 | `src/lib/agent/draftJob.ts` | 시안 바로 만들기: fullRender "F 밑그림 없이" + 글자 대조. 통과하면 사장님 앱 시안 · 알림, 못 하면 주문서. 관리자 시험이면 저장소에만 두고 `/api/app/agent/draft/{key}` 로 본다 |
-| `src/app/api/cron/agent-daily/route.ts` | 매일 제안 (`PROMO_AGENT=on` + `Authorization: Bearer CRON_SECRET`). 예약은 아직 없음 |
+| `src/app/api/cron/agent-daily/route.ts` | 매일 제안 (`PROMO_AGENT=on` + `Authorization: Bearer CRON_SECRET`) |
+| `src/lib/agent/deliver.ts` | 먼저 꺼낸 말을 사장님 앱 대화에 남기고 알림 (한국 9시~21시만) |
 
 ## 도구
 
@@ -47,8 +48,22 @@
 - 요약은 1200자까지. 요약이 실패해도 답은 그대로 나간다 (다음 대화 때 다시 접는다).
 - AI 키가 없으면 사장님 말 앞부분을 이어 붙이는 시험용 요약을 쓴다.
 
+## 매일 먼저 제안하기
+
+- `POST /api/cron/agent-daily` 가 사장님이 연결된 가게마다 두뇌에게 오늘 먼저 알릴 홍보 일이 있는지 묻는다. 읽기 도구만 쓴다.
+- 알릴 말이 있으면 두뇌 대화 기록(agentTurns)과 사장님 앱 대화(promo 말)에 남기고, 한국 시각 9시~21시면 앱 알림을 보낸다.
+- 두뇌를 부르지 않는 경우: 오늘(한국 날짜) 이미 먼저 알렸을 때, 먼저 보낸 알림 두 개에 사장님 답이 없었을 때 (사장님이 말하면 다시 시작).
+- 한 번에 가게 50곳 · 전체 원가 5,000원에서 멈춘다.
+
+### 예약 (스위치를 켤 때 한 번)
+
+아직 예약은 만들지 않았다. `PROMO_AGENT=on` 으로 켤 때 정기결제(`/api/cron/billing`)와 같은 방식으로 Cloud Scheduler 작업을 하나 만든다.
+
+- 시각: 매일 10:00, 시간대 Asia/Seoul
+- 요청: `POST 사이트주소/api/cron/agent-daily`, 헤더 `Authorization: Bearer CRON_SECRET값`
+- 응답: `{ ok, checked, suggested, pushed, won }`
+
 ## 아직 없는 것
 
 - 화면 연결 (앱 · 웹 대화창은 아직 /api/app/chat 을 부른다)
 - 게시 도구의 실제 연결
-- 매일 제안을 알림으로 보내기, 매일 제안 예약

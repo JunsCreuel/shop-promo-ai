@@ -130,11 +130,33 @@ export async function confirmAction(deps: BrainDeps, client: Client, actionId: s
 }
 
 /** 매일 한 번: 먼저 알릴 것이 있는지 묻는다. 있으면 가게 대화에 남기고 그 말을 돌려준다 (알림 보내기는 아직 연결 안 함) */
+/** 한국 날짜 열쇠 "2026-12-11" */
+const koDay = (d: Date) => new Date(d.getTime() + 9 * 3600_000).toISOString().slice(0, 10);
+
+/**
+ * 오늘 먼저 말을 걸지 말아야 하는 까닭 (없으면 null). 두뇌를 부르기 전에 걸러 원가와 귀찮음을 줄인다.
+ * - 오늘(한국 날짜) 이미 먼저 알렸다
+ * - 먼저 보낸 알림 두 개에 사장님 답이 한 번도 없었다 (사장님이 말을 걸면 다시 시작)
+ */
+export function dailySkip(turns: readonly Turn[], now: Date): "today" | "unanswered" | null {
+  const proactive = turns.filter((t) => t.proactive);
+  if (proactive.some((t) => koDay(new Date(t.at)) === koDay(now))) return "today";
+  let unanswered = 0;
+  for (let i = turns.length - 1; i >= 0; i--) {
+    if (turns[i].role === "owner") break;
+    if (turns[i].proactive) unanswered += 1;
+  }
+  return unanswered >= 2 ? "unanswered" : null;
+}
+
 export async function dailyCheck(deps: BrainDeps, client: Client): Promise<string | null> {
+  const now = deps.now?.() ?? new Date();
+  const recent = await deps.store.recentTurns(client.id, CONTEXT_TURNS);
+  if (dailySkip(recent, now)) return null;
   const tools = deps.tools.filter((t) => DAILY_TOOLS.includes(t.name));
   const r = await run(deps, client, DAILY_ASK, "daily", tools);
   const text = r.reply.trim();
   if (r.stop !== "done" || !text || text === DAILY_NONE || text.startsWith(DAILY_NONE)) return null;
-  await deps.store.addTurn(client.id, { role: "brain", text, at: new Date().toISOString(), proactive: true });
+  await deps.store.addTurn(client.id, { role: "brain", text, at: now.toISOString(), proactive: true });
   return text;
 }

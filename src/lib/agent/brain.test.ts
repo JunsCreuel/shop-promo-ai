@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { z } from "zod";
-import { askBrain, confirmAction, dailyCheck, DAILY_TOOLS, turnsToMessages } from "./brain";
+import { askBrain, confirmAction, dailyCheck, dailySkip, DAILY_TOOLS, turnsToMessages } from "./brain";
 import { memoryStore } from "./memoryStore";
 import { fakeTools, say, scripted, SHOP, use } from "./testKit";
 import type { BrainDeps } from "./brain";
@@ -77,6 +77,30 @@ describe("dailyCheck", () => {
     const { d, store } = deps(scripted([say("다음 주 연말 이벤트 홍보물을 준비해 볼까요?")]));
     expect(await dailyCheck(d, SHOP)).toContain("연말");
     expect((await store.recentTurns(SHOP.id, 5))[0]).toMatchObject({ role: "brain", proactive: true });
+  });
+
+  it("같은 날 두 번 부르면 두 번째는 두뇌를 부르지 않는다", async () => {
+    const model = scripted([say("연말 홍보물 준비해 볼까요?")]);
+    const { d } = deps(model);
+    expect(await dailyCheck(d, SHOP)).not.toBeNull();
+    expect(await dailyCheck(d, SHOP)).toBeNull();
+    expect(model.calls).toHaveLength(1);
+  });
+});
+
+describe("dailySkip", () => {
+  const now = new Date("2026-12-11T01:00:00Z"); // 한국 10시
+  const p = (at: string) => ({ role: "brain" as const, text: "알림", at, proactive: true });
+  const o = (at: string) => ({ role: "owner" as const, text: "응", at });
+
+  it("한국 날짜로 오늘 이미 알렸으면 건너뛴다", () => {
+    expect(dailySkip([p("2026-12-10T16:00:00Z")], now)).toBe("today"); // 한국 11일 1시
+    expect(dailySkip([p("2026-12-10T14:00:00Z")], now)).toBeNull(); // 한국 10일 23시
+  });
+
+  it("먼저 보낸 알림 두 개에 답이 없으면 멈추고, 사장님이 말하면 다시 시작한다", () => {
+    expect(dailySkip([p("2026-12-08T01:00:00Z"), p("2026-12-09T01:00:00Z")], now)).toBe("unanswered");
+    expect(dailySkip([p("2026-12-08T01:00:00Z"), o("2026-12-08T02:00:00Z"), p("2026-12-09T01:00:00Z")], now)).toBeNull();
   });
 });
 
