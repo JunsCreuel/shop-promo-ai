@@ -187,6 +187,18 @@ export function OwnerHome({ token, onUnlinked }: { token: string; onUnlinked: ()
     }
     setBusy(null);
   }
+  async function answerCard(m: AppMessage, actionId: string, ok: boolean) {
+    setBusy(`${m.id}:${actionId}`);
+    try {
+      const data = await api<{ messages: AppMessage[]; proofs?: AppProof[] }>(token, "/api/app/agent/confirm", "POST", { actionId, ok, message: m.id });
+      const [card, ...rest] = data.messages;
+      patch((h) => ({ ...h, messages: [...h.messages.map((x) => (card && x.id === card.id ? card : x)), ...rest.filter((r) => r.id !== card?.id)] }));
+      if (data.proofs?.length) void load();
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "다시 시도해 주세요.");
+    }
+    setBusy(null);
+  }
   async function askPlan() {
     setBusy("plan");
     try {
@@ -286,6 +298,19 @@ export function OwnerHome({ token, onUnlinked }: { token: string; onUnlinked: ()
                 </View>
                 {!mine && m.proof ? <View style={{ width: "82%" }}>{proofs.filter((p) => p.id === m.proof).map(card)}</View> : null}
                 {!mine && m.offer === "brief" ? <Btn label="홍보물 만들어 보기" kind="line" onPress={() => setMaking(m.plan ? { plan: m.plan } : {})} style={{ flexGrow: 0 }} /> : null}
+                {m.actions?.map((a) => (
+                  <View key={a.id} style={[s.card, { width: "82%", padding: 12, gap: 4 }]}>
+                    <Text style={s.bold}>{a.title}</Text>
+                    {a.state === "pending" ? (
+                      <View style={[s.row, { marginTop: 8 }]}>
+                        <Btn label="좋아요" onPress={() => answerCard(m, a.id, true)} busy={busy === `${m.id}:${a.id}`} />
+                        <Btn label="안 할게요" kind="line" onPress={() => answerCard(m, a.id, false)} disabled={busy === `${m.id}:${a.id}`} />
+                      </View>
+                    ) : (
+                      <Text style={s.small}>{a.state === "done" ? "진행했어요." : "하지 않았어요."}</Text>
+                    )}
+                  </View>
+                ))}
                 {m.change ? (
                   <View style={[s.card, { width: "82%", padding: 12, gap: 4 }]}>
                     {changeLines(m.change).map((l) => (

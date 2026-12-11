@@ -98,7 +98,7 @@ export async function foldOld(deps: BrainDeps, clientId: string): Promise<boolea
  * 확인 카드에 사장님이 답했다. 예 → 그 도구를 실행 (모델을 다시 부르지 않음), 아니오 → 하지 않음.
  * 이미 답한 카드 · 없는 카드는 null.
  */
-export async function confirmAction(deps: BrainDeps, client: Client, actionId: string, ok: boolean): Promise<{ action: PendingAction; reply: string } | null> {
+export async function confirmAction(deps: BrainDeps, client: Client, actionId: string, ok: boolean): Promise<{ action: PendingAction; reply: string; proof?: string } | null> {
   const now = deps.now?.() ?? new Date();
   const a = await deps.store.takeAction(client.id, actionId, ok);
   if (!a) return null;
@@ -126,7 +126,7 @@ export async function confirmAction(deps: BrainDeps, client: Client, actionId: s
   }
   await deps.store.addTurn(client.id, { role: "brain", text: reply, at: new Date().toISOString(), ...attach });
   await deps.store.addRun(client.id, { at: now.toISOString(), trigger: "confirm", steps: 0, tools: [a.tool], stop: status === "done" ? "done" : "error", won: 0, ms: 0 });
-  return { action: { ...a, status: ok ? status : "no", result: ok ? reply : "" }, reply };
+  return { action: { ...a, status: ok ? status : "no", result: ok ? reply : "" }, reply, ...(attach.proof ? { proof: attach.proof } : {}) };
 }
 
 /** 매일 한 번: 먼저 알릴 것이 있는지 묻는다. 있으면 가게 대화에 남기고 그 말을 돌려준다 (알림 보내기는 아직 연결 안 함) */

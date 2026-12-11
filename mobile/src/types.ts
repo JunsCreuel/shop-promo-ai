@@ -15,6 +15,8 @@ export type AppMessage = {
   plan?: string;
   /** 사장님이 보낸 사진 */
   photo?: string;
+  /** 새 두뇌가 하기 전에 확인받는 일 (예 · 아니오 카드) */
+  actions?: Array<{ id: string; title: string; state: "pending" | "done" | "no" }>;
 };
 export type ProofStatus = "sent" | "approved" | "revise";
 export type AppProof = { id: string; title: string; status: ProofStatus; note: string; at: string; decidedAt: string };

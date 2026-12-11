@@ -3,7 +3,7 @@ import { randomBytes } from "node:crypto";
 import { FieldValue } from "firebase-admin/firestore";
 import { bucket, db } from "@/lib/firebase/admin";
 import { type Client, type ClientInput, CLIENT_ID, waitsForStaff } from "./clients";
-import { APP_MSG_MAX, type AppMessage, type AppWho } from "./app";
+import { APP_MSG_MAX, type AgentCard, type AppMessage, type AppWho } from "./app";
 import { monthKey, type Plan, type PlanItem, type PlanStatus } from "./plan";
 import { cleanWork, MANUAL_MAX_MINUTES, MANUAL_WHAT_MAX, type WorkKind, type WorkMonth } from "./workLog";
 import { deleteBriefsOf } from "./briefStore";
@@ -131,10 +131,11 @@ function toMessage(id: string, d: FirebaseFirestore.DocumentData): AppMessage {
     ...(d.offer === "brief" ? { offer: "brief" as const } : {}),
     ...(typeof d.plan === "string" && d.plan ? { plan: d.plan } : {}),
     ...(typeof d.photo === "string" && d.photo ? { photo: d.photo } : {}),
+    ...(Array.isArray(d.actions) && d.actions.length ? { actions: (d.actions as AgentCard[]).map((a) => ({ id: String(a.id), title: String(a.title), state: a.state })) } : {}),
   };
 }
 
-type MessageExtra = Partial<Pick<AppMessage, "work" | "proof" | "change" | "offer" | "plan" | "photo">>;
+type MessageExtra = Partial<Pick<AppMessage, "work" | "proof" | "change" | "offer" | "plan" | "photo">> & { actions?: Pick<AgentCard, "id" | "title">[] };
 
 export async function addMessage(id: string, who: AppWho, text: string, ask = false, extra: MessageExtra = {}): Promise<AppMessage> {
   const at = new Date().toISOString();
@@ -150,6 +151,7 @@ export async function addMessage(id: string, who: AppWho, text: string, ask = fa
     ...(extra.offer ? { offer: extra.offer } : {}),
     ...(extra.plan ? { plan: extra.plan } : {}),
     ...(extra.photo ? { photo: extra.photo } : {}),
+    ...(extra.actions?.length ? { actions: extra.actions.slice(0, 4).map((a) => ({ id: a.id, title: a.title.slice(0, 200), state: "pending" as const })) } : {}),
   };
   const ref = await msgs(id).add(row);
   await db.collection(COL).doc(id).set({ lastAt: at, ...(who === "owner" ? { unread: true, ownerAt: at } : { unread: false }), ...(who === "staff" ? { seenAt: at } : {}) }, { merge: true });
@@ -182,6 +184,21 @@ export async function answerChange(id: string, messageId: string, ok: boolean): 
     return toMessage(snap.id, { ...snap.data(), changeState: ok ? "done" : "no" });
   });
   return done;
+}
+
+/** 대화의 확인 카드(새 두뇌) 하나에 답을 적는다. 이미 답한 카드 · 없는 카드면 null */
+export async function markAgentCard(id: string, messageId: string, actionId: string, state: "done" | "no"): Promise<AppMessage | null> {
+  if (!PROOF_ID.test(messageId)) return null;
+  const ref = msgs(id).doc(messageId);
+  return db.runTransaction(async (tx) => {
+    const snap = await tx.get(ref);
+    const cards = snap.get("actions") as AgentCard[] | undefined;
+    const card = cards?.find((a) => a.id === actionId);
+    if (!cards || !card || card.state !== "pending") return null;
+    const next = cards.map((a) => (a.id === actionId ? { ...a, state } : a));
+    tx.update(ref, { actions: next });
+    return toMessage(snap.id, { ...snap.data(), actions: next });
+  });
 }
 
 const proofs = (id: string) => db.collection(COL).doc(id).collection("proofs");

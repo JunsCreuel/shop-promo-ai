@@ -5,10 +5,9 @@ import { recordCost } from "@/lib/admin/usage";
 import { meterSummary, newMeter, withMeter } from "@/lib/auto/costMeter";
 import { fullRender } from "@/lib/auto/fullRender";
 import { isImageConfigured } from "@/lib/auto/imageGen";
-import { notifyShop } from "@/lib/app/push";
 import { BRIEF_OPENER } from "@/lib/clients/briefs";
 import { briefFromChat } from "@/lib/clients/briefStore";
-import { addMessage, addProof, logWork } from "@/lib/clients/store";
+import { addProof, logWork } from "@/lib/clients/store";
 import { rateLimit } from "@/lib/security/rateLimit";
 import { DRAFTS_PER_DAY, draftSummary, draftTexts, type DraftSpec } from "./draft";
 import type { ToolContext, ToolOutput } from "./types";
@@ -62,8 +61,7 @@ async function makeDraft(spec: DraftSpec, ctx: ToolContext): Promise<ToolOutput>
   }
   const proof = await addProof(client.id, spec.title, "", 0, { buf, type: "image/jpeg" });
   const text = `${proof.title} 시안이 준비됐어요. 확인해 주세요.`;
-  const message = await addMessage(client.id, "promo", text, false, { proof: proof.id });
-  await notifyShop(client.id, message.text);
+  // 앱 대화에 시안 카드로 남기고 알림 보내기는 확인을 받은 쪽(lib/agent/appTalk.ts agentConfirm)이 한다
   await logWork(client.id, "send");
   return { text, proof: proof.id };
 }

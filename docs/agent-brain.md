@@ -18,6 +18,7 @@
 | `src/app/api/app/agent/confirm/route.ts` | `POST { actionId, ok }` → 확인 카드 실행/취소 (한 번만). 시안 바로 만들기는 이 요청 안에서 그린다 (최대 240초) |
 | `src/lib/agent/draftJob.ts` | 시안 바로 만들기: fullRender "F 밑그림 없이" + 글자 대조. 통과하면 사장님 앱 시안 · 알림, 못 하면 주문서. 관리자 시험이면 저장소에만 두고 `/api/app/agent/draft/{key}` 로 본다 |
 | `src/app/api/cron/agent-daily/route.ts` | 매일 제안 (`PROMO_AGENT=on` + `Authorization: Bearer CRON_SECRET`) |
+| `src/lib/agent/appTalk.ts` | 앱 대화 화면 연결: 두뇌 답 · 확인 카드 · 시안 카드를 앱 대화 기록에 남긴다 |
 | `src/lib/agent/deliver.ts` | 먼저 꺼낸 말을 사장님 앱 대화에 남기고 알림 (한국 9시~21시만) |
 
 ## 도구
@@ -48,6 +49,13 @@
 - 요약은 1200자까지. 요약이 실패해도 답은 그대로 나간다 (다음 대화 때 다시 접는다).
 - AI 키가 없으면 사장님 말 앞부분을 이어 붙이는 시험용 요약을 쓴다.
 
+## 화면 연결
+
+- 스위치가 켜진 사람이 앱 대화(`POST /api/app/chat`)에 말하면 지금 답 대신 새 두뇌가 답한다. 꺼져 있으면 지금과 똑같다.
+- 두뇌가 확인이 필요한 일을 꺼내면 답 말풍선 아래 "좋아요 / 안 할게요" 카드가 붙는다 (웹 `OwnerApp.tsx`, 앱 `mobile/src/OwnerHome.tsx`).
+- 카드를 누르면 `POST /api/app/agent/confirm { actionId, ok, message }` 가 그 일을 한 번만 하고, 결과를 앱 대화에 남긴다. 시안이 나오면 지금 시안 카드(좋아요 · 고쳐 주세요)로 붙고 알림이 간다.
+- 앱(스토어)은 새로 빌드해 올려야 카드가 보인다. 그 전 앱에서는 카드 없이 말풍선만 보인다.
+
 ## 매일 먼저 제안하기
 
 - `POST /api/cron/agent-daily` 가 사장님이 연결된 가게마다 두뇌에게 오늘 먼저 알릴 홍보 일이 있는지 묻는다. 읽기 도구만 쓴다.
@@ -65,5 +73,4 @@
 
 ## 아직 없는 것
 
-- 화면 연결 (앱 · 웹 대화창은 아직 /api/app/chat 을 부른다)
 - 게시 도구의 실제 연결

@@ -50,7 +50,11 @@ export type AppMessage = {
   plan?: string;
   /** 사장님이 보낸 사진 (가게 자료 id, clients/{id}/assets) */
   photo?: string;
+  /** 새 두뇌(PROMO_AGENT)가 하기 전에 사장님 확인을 받는 일 (예 · 아니오 카드) */
+  actions?: AgentCard[];
 };
+/** 확인 카드 하나: id = 두뇌 확인 기록(agentActions) id, title = 할 일 한 줄 */
+export type AgentCard = { id: string; title: string; state: ChangeState };
 export const APP_MSG_MAX = 500;
 export const INVITE_CODE = /^[A-Za-z0-9_-]{16}$/;
 export const APP_NAME = "PROMO 매니저";

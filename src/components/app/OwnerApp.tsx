@@ -124,6 +124,21 @@ export function OwnerApp({ shop, initial, initialPlan, initialProofs }: { shop: 
     setBusyId(null);
   }
 
+  async function answerCard(m: AppMessage, actionId: string, ok: boolean) {
+    setBusyId(`${m.id}:${actionId}`);
+    setError("");
+    const res = await fetch("/api/app/agent/confirm", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ actionId, ok, message: m.id }) }).catch(() => null);
+    const data = (await res?.json().catch(() => null)) as { messages?: AppMessage[]; proofs?: AppProof[]; message?: string } | null;
+    if (data?.messages) {
+      const [card, ...rest] = data.messages;
+      setMessages((rows) => [...rows.map((x) => (card && x.id === card.id ? card : x)), ...rest.filter((r) => r.id !== card?.id)]);
+      // 새로 나온 시안은 목록 앞에 붙인다 (mergeProofs 는 있던 시안만 바꾼다)
+      const fresh = data.proofs ?? [];
+      if (fresh.length) setProofs((ps) => [...fresh.filter((f) => !ps.some((p) => p.id === f.id)), ...ps.map((p) => fresh.find((f) => f.id === p.id) ?? p)]);
+    } else setError(data?.message ?? "다시 시도해 주세요.");
+    setBusyId(null);
+  }
+
   async function send(e: FormEvent) {
     e.preventDefault();
     const text = draft.trim();
@@ -169,6 +184,23 @@ export function OwnerApp({ shop, initial, initialPlan, initialProofs }: { shop: 
                     proofs
                       .filter((p) => p.id === m.proof)
                       .map((p) => <ProofCard key={p.id} p={p} busy={busyId === p.id} onOk={() => approve(p)} onFix={() => fix(p)} />)}
+                  {m.actions?.map((a) => (
+                    <div key={a.id} className="rounded-card border border-line-soft bg-white p-3">
+                      <p className="text-base font-semibold">{a.title}</p>
+                      {a.state === "pending" ? (
+                        <div className="mt-3 flex gap-2">
+                          <button type="button" disabled={busyId === `${m.id}:${a.id}`} onClick={() => answerCard(m, a.id, true)} className="press h-10 flex-1 rounded-btn bg-brand-700 text-sm font-bold text-white disabled:bg-brand-300">
+                            {busyId === `${m.id}:${a.id}` ? "하는 중…" : "좋아요"}
+                          </button>
+                          <button type="button" disabled={busyId === `${m.id}:${a.id}`} onClick={() => answerCard(m, a.id, false)} className="press h-10 flex-1 rounded-btn border border-line text-sm font-semibold">
+                            안 할게요
+                          </button>
+                        </div>
+                      ) : (
+                        <p className="mt-2 text-sm text-muted">{a.state === "done" ? "진행했어요." : "하지 않았어요."}</p>
+                      )}
+                    </div>
+                  ))}
                   {m.change && (
                     <div className="rounded-card border border-line-soft bg-white p-3">
                       <ul className="space-y-1 text-base font-semibold">

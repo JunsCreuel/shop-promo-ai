@@ -13,15 +13,19 @@ import { BRIEF_OPENER } from "@/lib/clients/briefs";
 import { appCaller } from "@/lib/app/device";
 import { managerReply, type ManagerAnswer } from "@/lib/app/managerTalk";
 import { resolveActs, workLines } from "@/lib/app/acts";
+import { agentAllowed, agentMode } from "@/lib/agent/flag";
+import { aboutProof, agentReply } from "@/lib/agent/appTalk";
 
 /**
  * POST /api/app/chat { text, proof? } — 사장님 앱 대화 (proof = 시안 카드에서 "고쳐 주세요"로 말할 때 그 시안).
  * 사장님 말을 남기고, 글 AI 가 뜻을 알아들어(제작 부탁 · 시안 좋아요 · 고쳐 주세요 · 가게 정보 바뀜) 처리한 뒤 PROMO 매니저 답을 남긴다 (한 번 약 1~3원).
  * 사장님 = 계정 하루 100번 · 사이트 전체는 만들기 대화와 같은 하루 3,000번 통. 글 AI 가 안 되면 담당자가 확인한다는 답.
+ * PROMO_AGENT 스위치가 이 사람에게 켜져 있으면 새 두뇌가 답한다 (lib/agent/appTalk.ts, 기본 꺼짐).
  */
 const FALLBACK = "말씀 잘 받았어요. 담당자가 확인하고 이 대화에서 답드릴게요.";
 const DAY = 24 * 60 * 60;
-export const maxDuration = 30;
+// 새 두뇌는 도구를 여러 번 부를 수 있어 길게 (스위치가 꺼져 있으면 지금처럼 몇 초)
+export const maxDuration = 120;
 
 export async function POST(request: Request) {
   try {
@@ -38,6 +42,10 @@ export async function POST(request: Request) {
       .map((p, i) => ({ label: `시안${i + 1}`, id: p.id, title: p.title }));
     const about = proof && pending.some((p) => p.id === proof) ? proof : "";
     const said = await addMessage(client.id, "owner", text, false, about ? { proof: about } : {});
+    if (agentAllowed(user.role, agentMode())) {
+      const reply = await agentReply(user, client, aboutProof(text, pending.find((p) => p.id === about)?.title ?? ""));
+      return NextResponse.json({ ok: true, messages: [said, reply], proofs: [] });
+    }
 
     let answer: ManagerAnswer = { reply: "", acts: [], change: null };
     if (isAiConfigured()) {
