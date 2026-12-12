@@ -52,8 +52,9 @@ export async function agentConfirm(
   const card = messageId ? await markAgentCard(client.id, messageId, actionId, ok ? "done" : "no") : null;
   const messages: AppMessage[] = card ? [card] : [];
   let proofs: AppProof[] = [];
-  if (messageId || out.proof) {
-    const said = await addMessage(client.id, "promo", out.reply, false, out.proof ? { proof: out.proof } : {});
+  if (messageId || out.proof || out.draft) {
+    // 관리자 시험 시안(draft)은 사장님 시안 목록 · 알림에는 넣지 않고, 그림만 이 답에 붙인다 (그림 주소는 관리자만 열린다)
+    const said = await addMessage(client.id, "promo", out.reply, false, { ...(out.proof ? { proof: out.proof } : {}), ...(out.draft ? { draft: out.draft } : {}) });
     messages.push(said);
     if (out.proof) {
       await notifyShop(client.id, said.text);

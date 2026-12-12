@@ -118,6 +118,9 @@ export async function listMessages(id: string, limit = 60): Promise<AppMessage[]
   return snap.docs.map((d) => toMessage(d.id, d.data())).reverse();
 }
 
+/** 관리자 시험 시안 그림 열쇠 (lib/agent/draftJob.ts DRAFT_KEY 와 같은 모양. 서버 전용 파일을 끌어오지 않으려고 따로 둠) */
+const DRAFT_KEY_RE = /^[A-Za-z0-9_-]{6,40}$/;
+
 function toMessage(id: string, d: FirebaseFirestore.DocumentData): AppMessage {
   return {
     id,
@@ -131,11 +134,12 @@ function toMessage(id: string, d: FirebaseFirestore.DocumentData): AppMessage {
     ...(d.offer === "brief" ? { offer: "brief" as const } : {}),
     ...(typeof d.plan === "string" && d.plan ? { plan: d.plan } : {}),
     ...(typeof d.photo === "string" && d.photo ? { photo: d.photo } : {}),
+    ...(typeof d.draft === "string" && DRAFT_KEY_RE.test(d.draft) ? { draft: d.draft } : {}),
     ...(Array.isArray(d.actions) && d.actions.length ? { actions: (d.actions as AgentCard[]).map((a) => ({ id: String(a.id), title: String(a.title), state: a.state })) } : {}),
   };
 }
 
-type MessageExtra = Partial<Pick<AppMessage, "work" | "proof" | "change" | "offer" | "plan" | "photo">> & { actions?: Pick<AgentCard, "id" | "title">[] };
+type MessageExtra = Partial<Pick<AppMessage, "work" | "proof" | "change" | "offer" | "plan" | "photo" | "draft">> & { actions?: Pick<AgentCard, "id" | "title">[] };
 
 export async function addMessage(id: string, who: AppWho, text: string, ask = false, extra: MessageExtra = {}): Promise<AppMessage> {
   const at = new Date().toISOString();
@@ -151,6 +155,7 @@ export async function addMessage(id: string, who: AppWho, text: string, ask = fa
     ...(extra.offer ? { offer: extra.offer } : {}),
     ...(extra.plan ? { plan: extra.plan } : {}),
     ...(extra.photo ? { photo: extra.photo } : {}),
+    ...(extra.draft && DRAFT_KEY_RE.test(extra.draft) ? { draft: extra.draft } : {}),
     ...(extra.actions?.length ? { actions: extra.actions.slice(0, 4).map((a) => ({ id: a.id, title: a.title.slice(0, 200), state: "pending" as const })) } : {}),
   };
   const ref = await msgs(id).add(row);

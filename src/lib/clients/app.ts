@@ -52,6 +52,8 @@ export type AppMessage = {
   photo?: string;
   /** 새 두뇌(PROMO_AGENT)가 하기 전에 사장님 확인을 받는 일 (예 · 아니오 카드) */
   actions?: AgentCard[];
+  /** 관리자 시험으로 그린 시안 그림 열쇠 (/api/app/agent/draft/{열쇠}, 관리자만 볼 수 있음) */
+  draft?: string;
 };
 /** 확인 카드 하나: id = 두뇌 확인 기록(agentActions) id, title = 할 일 한 줄 */
 export type AgentCard = { id: string; title: string; state: ChangeState };

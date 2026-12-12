@@ -184,6 +184,10 @@ export function OwnerApp({ shop, initial, initialPlan, initialProofs }: { shop: 
                     proofs
                       .filter((p) => p.id === m.proof)
                       .map((p) => <ProofCard key={p.id} p={p} busy={busyId === p.id} onOk={() => approve(p)} onFix={() => fix(p)} />)}
+                  {m.who !== "owner" && m.draft && (
+                    // eslint-disable-next-line @next/next/no-img-element
+                    <img src={`/api/app/agent/draft/${m.draft}`} alt="관리자 시험 시안" className="w-full rounded-card bg-subtle object-contain" loading="lazy" />
+                  )}
                   {m.actions?.map((a) => (
                     <div key={a.id} className="rounded-card border border-line-soft bg-white p-3">
                       <p className="text-base font-semibold">{a.title}</p>

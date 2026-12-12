@@ -16,7 +16,7 @@
 | `src/lib/agent/flag.ts` | `PROMO_AGENT` 스위치 |
 | `src/app/api/app/agent/route.ts` | `POST { text }` → `{ reply, actions }` |
 | `src/app/api/app/agent/confirm/route.ts` | `POST { actionId, ok }` → 확인 카드 실행/취소 (한 번만). 시안 바로 만들기는 이 요청 안에서 그린다 (최대 240초) |
-| `src/lib/agent/draftJob.ts` | 시안 바로 만들기: fullRender "F 밑그림 없이" + 글자 대조. 통과하면 사장님 앱 시안 · 알림, 못 하면 주문서. 관리자 시험이면 저장소에만 두고 `/api/app/agent/draft/{key}` 로 본다 |
+| `src/lib/agent/draftJob.ts` | 시안 바로 만들기: fullRender "F 밑그림 없이" + 글자 대조. 통과하면 사장님 앱 시안 · 알림, 못 하면 주문서. 관리자 시험이면 저장소에만 두고 그 답에 그림 열쇠(`draft`)를 붙여 웹 미리보기(/app)에서 `/api/app/agent/draft/{key}` 로 보여 준다 (사장님 시안 목록 · 알림에는 안 나감, 휴대폰 앱에는 아직 안 보임) |
 | `src/app/api/cron/agent-daily/route.ts` | 매일 제안 (`PROMO_AGENT=on` + `Authorization: Bearer CRON_SECRET`) |
 | `src/lib/agent/appTalk.ts` | 앱 대화 화면 연결: 두뇌 답 · 확인 카드 · 시안 카드를 앱 대화 기록에 남긴다 |
 | `src/lib/agent/deliver.ts` | 먼저 꺼낸 말을 사장님 앱 대화에 남기고 알림 (한국 9시~21시만) |
@@ -39,6 +39,7 @@
 ## 로컬에서 켜기
 
 1. `.env.development.local` 에 `PROMO_AGENT=manager` (관리자 계정만) 또는 `PROMO_AGENT=on`.
+   관리자 시험 대화도 그 가게의 앱 대화에 남아 사장님 화면에 보인다. 실제 가게 말고 시험용 가게로 한다.
 2. 평소처럼 에뮬레이터 + `npm run dev`. AI 키가 없으면 연습 모드로 받은 말을 되돌려 흐름만 보인다.
 3. 관리자로 로그인한 브라우저에서 `/api/app/agent` 에 `{ "text": "..." }` 를 POST. 확인 카드가 오면 `/api/app/agent/confirm` 에 `{ "actionId": "...", "ok": true }`.
 

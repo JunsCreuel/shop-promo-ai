@@ -3,7 +3,7 @@ import { memoryStore } from "./memoryStore";
 import { fakeTools, say, scripted, SHOP, use } from "./testKit";
 import type { BrainDeps } from "./brain";
 
-type Row = { id: string; who: string; text: string; proof?: string; actions?: { id: string; title: string; state: string }[] };
+type Row = { id: string; who: string; text: string; proof?: string; draft?: string; actions?: { id: string; title: string; state: string }[] };
 const rows: Row[] = [];
 const pushes: string[] = [];
 let deps: BrainDeps;
@@ -14,8 +14,8 @@ vi.mock("./deps", () => ({ liveDeps: () => deps }));
 vi.mock("@/lib/clients/store", () => ({
   logWork: vi.fn(async () => undefined),
   listProofs: vi.fn(async () => [{ id: "proof_1", title: "겨울 커트", status: "sent", note: "", at: "", decidedAt: "" }]),
-  addMessage: vi.fn(async (_id: string, who: string, text: string, _ask = false, extra: { proof?: string; actions?: { id: string; title: string }[] } = {}) => {
-    const row: Row = { id: `m${rows.length + 1}`, who, text, ...(extra.proof ? { proof: extra.proof } : {}), ...(extra.actions ? { actions: extra.actions.map((a) => ({ ...a, state: "pending" })) } : {}) };
+  addMessage: vi.fn(async (_id: string, who: string, text: string, _ask = false, extra: { proof?: string; draft?: string; actions?: { id: string; title: string }[] } = {}) => {
+    const row: Row = { id: `m${rows.length + 1}`, who, text, ...(extra.proof ? { proof: extra.proof } : {}), ...(extra.draft ? { draft: extra.draft } : {}), ...(extra.actions ? { actions: extra.actions.map((a) => ({ ...a, state: "pending" })) } : {}) };
     rows.push(row);
     return row;
   }),
@@ -64,6 +64,19 @@ describe("앱 대화 ↔ 두뇌", () => {
     expect(out?.messages[1]).toMatchObject({ text: "겨울 커트 시안이 준비됐어요.", proof: "proof_1" });
     expect(out?.proofs.map((p) => p.id)).toEqual(["proof_1"]);
     expect(pushes).toEqual(["겨울 커트 시안이 준비됐어요."]);
+  });
+
+  it("관리자 시험 시안은 그림만 답에 붙이고 사장님 시안 · 알림으로는 보내지 않는다", async () => {
+    deps = { model: scripted([use("make_draft_now", {}), say("만들까요?")]), store: memoryStore(), tools: fakeTools([]), facts: () => "", spentWon: () => 0, caller: "manager" };
+    const { z } = await import("zod");
+    deps.tools = [...deps.tools, { name: "make_draft_now", description: "시안", input: z.object({}), confirm: true, run: async () => ({ text: "시안이 준비됐어요. (관리자 시험)", draft: "dabc123" }) }];
+    const MANAGER = { uid: "m1", role: "manager" } as never;
+    const reply = await agentReply(MANAGER, SHOP, "시안 만들어줘");
+    const out = await agentConfirm(MANAGER, SHOP, reply.actions![0].id, true, reply.id);
+    expect(out?.messages[1]).toMatchObject({ text: "시안이 준비됐어요. (관리자 시험)", draft: "dabc123" });
+    expect(out?.messages[1].proof).toBeUndefined();
+    expect(out?.proofs).toEqual([]);
+    expect(pushes).toEqual([]);
   });
 
   it("두뇌가 실패하면 사과 답을 남긴다", async () => {
