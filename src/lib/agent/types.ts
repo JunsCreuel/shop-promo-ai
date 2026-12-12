@@ -16,7 +16,8 @@ export type BetaTool = Anthropic.Beta.Messages.BetaTool;
 export type Summarize = (prev: string, turns: readonly Turn[]) => Promise<string>;
 
 /** 모델 부르기 한 번 (진짜 = model.ts, 시험 = 가짜 함수) */
-export type ModelCall = (req: { system: string; messages: BetaMessageParam[]; tools: BetaTool[] }) => Promise<BetaMessage>;
+/** finalOnly: 도구를 더 부르지 않고 지금까지 본 것으로 답만 쓰게 한다 (상한에 걸렸을 때 마무리) */
+export type ModelCall = (req: { system: string; messages: BetaMessageParam[]; tools: BetaTool[]; finalOnly?: boolean }) => Promise<BetaMessage>;
 
 /** 사장님 확인을 기다리는 일 (돈이 들거나 · 게시하거나 · 가게 정보를 바꾸거나 · 되돌릴 수 없는 일) */
 export type PendingAction = {

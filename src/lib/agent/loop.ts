@@ -11,6 +11,7 @@ export const DEFAULT_LIMITS: LoopLimits = { maxSteps: 8, maxWon: 300 };
 
 /** 상한에 걸려 모델이 끝맺지 못했을 때 사장님께 보일 말 (담당자 약속은 하지 않는다) */
 export const STOPPED_REPLY = "여기까지 확인했어요. 이어서 할 일을 한 번 더 말씀해 주세요.";
+export const WRAP_UP_NOTE = "(시스템: 이번 답에서는 도구를 더 부를 수 없다. 지금까지 확인한 결과로 사장님께 답하고, 남은 일은 다음에 이어서 하겠다고 말한다.)";
 export const REFUSED_REPLY = "그 부탁은 제가 도와드리기 어려워요. 다른 홍보 일이라면 말씀해 주세요.";
 
 /** zod 입력 모양 → 모델에게 보일 도구 설명 */
@@ -54,9 +55,21 @@ export async function runLoop(input: LoopInput): Promise<LoopResult> {
 
   const end = (stop: StopKind, fallback = STOPPED_REPLY): LoopResult => ({ reply: (last && textOf(last)) || fallback, steps, tools: called, actions, stop });
 
+  // 상한에 걸렸는데 도구 결과를 받아 둔 상태면, 도구 없이 한 번 더 불러 지금까지 본 것으로 답을 쓰게 한다
+  // (그냥 멈추면 사장님은 "여기까지 확인했어요"만 받고 조사 · 확인 결과는 사라진다)
+  const wrapUp = async (stop: StopKind): Promise<LoopResult> => {
+    const tail = messages.at(-1);
+    if (!called.length || tail?.role !== "user" || !Array.isArray(tail.content)) return end(stop);
+    messages[messages.length - 1] = { role: "user", content: [...tail.content, { type: "text", text: WRAP_UP_NOTE }] };
+    steps += 1;
+    last = await input.model({ system: input.system, messages, tools: specs, finalOnly: true });
+    if (last.stop_reason === "refusal") return { reply: REFUSED_REPLY, steps, tools: called, actions, stop: "refusal" };
+    return end(stop);
+  };
+
   while (true) {
-    if (steps >= limits.maxSteps) return end("max_steps");
-    if (spent() >= limits.maxWon) return end("cost_cap");
+    if (steps >= limits.maxSteps) return wrapUp("max_steps");
+    if (spent() >= limits.maxWon) return wrapUp("cost_cap");
     steps += 1;
     last = await input.model({ system: input.system, messages, tools: specs });
 

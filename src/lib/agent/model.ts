@@ -17,7 +17,7 @@ const MAX_TOKENS = 16000;
 let claude: Anthropic | null = null;
 const api = () => (claude ??= newClaudeClient({ timeout: 90_000 }));
 
-export const claudeModel: ModelCall = async ({ system, messages, tools }) => {
+export const claudeModel: ModelCall = async ({ system, messages, tools, finalOnly }) => {
   const res = await api().beta.messages.create({
     model: AGENT_MODEL,
     max_tokens: MAX_TOKENS,
@@ -28,6 +28,7 @@ export const claudeModel: ModelCall = async ({ system, messages, tools }) => {
     output_config: { effort: EFFORT },
     system,
     tools,
+    ...(finalOnly ? { tool_choice: { type: "none" as const } } : {}),
     messages,
   });
   meterClaude(res.model || AGENT_MODEL, res.usage);

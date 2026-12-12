@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { memoryStore } from "./memoryStore";
-import { REFUSED_REPLY, runLoop, STOPPED_REPLY, toolSpec } from "./loop";
+import { REFUSED_REPLY, runLoop, STOPPED_REPLY, toolSpec, WRAP_UP_NOTE } from "./loop";
 import { fakeTools, msg, say, scripted, SHOP, use } from "./testKit";
 
 const base = (model: ReturnType<typeof scripted>, log: string[] = [], extra: Partial<Parameters<typeof runLoop>[0]> = {}) => {
@@ -60,21 +60,38 @@ describe("runLoop", () => {
     ]);
   });
 
-  it("단계 상한에 걸리면 멈춘다", async () => {
-    const model = scripted([use("get_shop_info", {}, "1"), use("get_shop_info", {}, "2"), use("get_shop_info", {}, "3")]);
+  it("단계 상한에 걸리면 도구 없이 한 번 더 불러 지금까지 본 것으로 답한다", async () => {
+    const model = scripted([use("get_shop_info", {}, "1"), use("get_shop_info", {}, "2"), say("확인한 정보로 답해요.")]);
     const r = await base(model, [], { limits: { maxSteps: 2, maxWon: 1000 } }).run();
+    expect(r).toMatchObject({ stop: "max_steps", steps: 3, reply: "확인한 정보로 답해요." });
+    const final = model.calls[2];
+    expect(final.finalOnly).toBe(true);
+    expect(JSON.stringify(final.messages.at(-1))).toContain(WRAP_UP_NOTE);
+    expect((final.messages.at(-1)?.content as { type: string }[])[0].type).toBe("tool_result");
+  });
+
+  it("마무리 답도 도구를 부르면 정해 둔 말로 끝난다", async () => {
+    const model = scripted([use("get_shop_info", {}, "1"), use("get_shop_info", {}, "2")]);
+    const r = await base(model, [], { limits: { maxSteps: 1, maxWon: 1000 } }).run();
     expect(r).toMatchObject({ stop: "max_steps", steps: 2, reply: STOPPED_REPLY });
   });
 
-  it("원가 상한에 걸리면 다음 부르기 전에 멈춘다", async () => {
+  it("원가 상한에 걸리면 도구를 더 부르지 않고 받은 결과로 답한다", async () => {
     let won = 0;
-    const model = scripted([use("get_shop_info", {}), say("안 옴")]);
+    const model = scripted([use("get_shop_info", {}), say("가게 정보로 답해요.")]);
     const wrapped = Object.assign(async (req: Parameters<typeof model>[0]) => {
       won += 400;
       return model(req);
     }, { calls: model.calls });
     const r = await base(wrapped as typeof model, [], { spentWon: () => won }).run();
-    expect(r).toMatchObject({ stop: "cost_cap", steps: 1 });
+    expect(r).toMatchObject({ stop: "cost_cap", steps: 2, reply: "가게 정보로 답해요." });
+    expect(model.calls[1].finalOnly).toBe(true);
+  });
+
+  it("도구를 부르기 전에 이미 상한이면 부르지 않고 멈춘다", async () => {
+    const model = scripted([]);
+    const r = await base(model, [], { spentWon: () => 999 }).run();
+    expect(r).toMatchObject({ stop: "cost_cap", steps: 0, reply: STOPPED_REPLY });
   });
 
   it("거절이면 정해 둔 답으로 끝난다", async () => {
