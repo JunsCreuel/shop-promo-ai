@@ -58,7 +58,7 @@ export async function letteringImage(lines: string[], font: OgFont): Promise<Buf
   return sharp(Buffer.from(await res.arrayBuffer())).trim({ background: "#ffffff" }).extend({ top: 60, bottom: 60, left: 60, right: 60, background: "#ffffff" }).png().toBuffer();
 }
 
-const refImage = (file: string) => readFile(path.join(process.cwd(), "public/create/looks", file)).then((b) => sharp(b).jpeg({ quality: 92 }).toBuffer());
+const refImage = (file: string) => readFile(path.join(process.cwd(), "src/lib/auto/posterRefs", file)).then((b) => sharp(b).jpeg({ quality: 92 }).toBuffer());
 const upload = (buf: Buffer, type: string) => falClient().storage.upload(new Blob([new Uint8Array(buf)], { type }));
 
 async function render(prompt: string, urls: string[], o: PosterOrder): Promise<Buffer> {

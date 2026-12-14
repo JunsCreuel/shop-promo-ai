@@ -51,17 +51,18 @@ const nextConfig: NextConfig = {
     // 무료 체험 표시 (lib/auto/freeMark.tsx, 2026-11-25): PROMO. 로고 글꼴
     "/api/auto/full": ["./src/app/fonts/GmarketSansBold.woff"],
     "/api/admin/lab": ["./src/app/fonts/GmarketSansBold.woff"],
-    // 기초 시안 (lib/auto/posterDraft.tsx · draftMark.tsx): 제목 서체 · 워터마크 · 짜임 참고 견본
+    // 기초 시안 (lib/auto/posterDraft.tsx · draftMark.tsx): 제목 서체 · 워터마크 · 짜임 참고 견본.
+    // public/ 안의 파일은 넣지 않는다: 배포물에 public 폴더가 먼저 생겨 나머지 정적 파일이 복사되지 않는다
     "/api/app/agent/confirm": [
       "./src/app/fonts/MaruBuriBold.woff",
       "./src/app/fonts/NanumSquareNeoHeavy.woff",
       "./src/app/fonts/GmarketSansBold.woff",
-      "./public/create/looks/food/darktable.webp",
-      "./public/create/looks/food/block.webp",
-      "./public/create/looks/cafe/minimal.webp",
-      "./public/create/looks/cafe/block.webp",
-      "./public/create/looks/skin/estcare.webp",
-      "./public/create/looks/skin/eststill.webp",
+      "./src/lib/auto/posterRefs/food-darktable.webp",
+      "./src/lib/auto/posterRefs/food-block.webp",
+      "./src/lib/auto/posterRefs/cafe-minimal.webp",
+      "./src/lib/auto/posterRefs/cafe-block.webp",
+      "./src/lib/auto/posterRefs/skin-estcare.webp",
+      "./src/lib/auto/posterRefs/skin-eststill.webp",
     ],
   },
   // 보안 헤더 (모든 응답). 화면의 Content-Security-Policy 는 src/proxy.ts 가 요청마다 붙인다.

@@ -29,10 +29,12 @@ describe("기초 시안 설계서", () => {
 
   it("서버가 읽는 견본 · 글꼴이 저장소에 있고 배포물에 실린다", () => {
     const config = readFileSync("next.config.ts", "utf8");
-    const files = [...Object.values(POSTER_REFS).flat().map((f) => `public/create/looks/${f}`), ...Object.values(OG_FONTS).map((f) => `src/app/fonts/${f}`)];
+    const files = [...Object.values(POSTER_REFS).flat().map((f) => `src/lib/auto/posterRefs/${f}`), ...Object.values(OG_FONTS).map((f) => `src/app/fonts/${f}`)];
     for (const f of files) {
       expect(existsSync(f), f).toBe(true);
       expect(config, f).toContain(`"./${f}"`);
     }
+    // public/ 파일을 배포물에 따로 실으면 나머지 정적 파일(og.png 등)이 빠진다
+    expect(config).not.toContain('"./public/');
   });
 });

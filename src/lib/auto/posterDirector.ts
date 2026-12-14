@@ -33,11 +33,11 @@ const INDUSTRY_EN: Readonly<Record<string, string>> = {
 };
 export const industryEn = (id: string) => INDUSTRY_EN[id] ?? "small neighborhood shop";
 
-/** 짜임만 참고하는 PROMO 견본 (public/create/looks). 없는 업종은 참고 그림 없이 그린다. 파일은 next.config 의 outputFileTracingIncludes 에도 적는다 */
+/** 짜임만 참고하는 PROMO 견본 (src/lib/auto/posterRefs, public/create/looks 에서 옮겨 담은 것). 없는 업종은 참고 그림 없이 그린다. 파일은 next.config 의 outputFileTracingIncludes 에도 적는다 */
 export const POSTER_REFS: Readonly<Record<string, readonly [string, string]>> = {
-  food: ["food/darktable.webp", "food/block.webp"],
-  cafe: ["cafe/minimal.webp", "cafe/block.webp"],
-  skin: ["skin/estcare.webp", "skin/eststill.webp"],
+  food: ["food-darktable.webp", "food-block.webp"],
+  cafe: ["cafe-minimal.webp", "cafe-block.webp"],
+  skin: ["skin-estcare.webp", "skin-eststill.webp"],
 };
 
 const FONTS = ["maruburi", "nanumsquare", "gmarket"] as const satisfies readonly OgFont[];
