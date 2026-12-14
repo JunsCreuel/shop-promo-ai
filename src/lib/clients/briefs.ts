@@ -1,3 +1,5 @@
+import type { ProofStatus } from "./proofs";
+
 /**
  * 홍보물 주문서 (사장님 앱 "홍보물 만들어 보기"). 순수 값 — 화면 · 서버가 같이 씀.
  * 사장님이 PROMO 매니저와 대화로 무엇 · 어떤 느낌을 원하는지 말함 → PROMO 가 정리본을 만듦 → 사장님 "이대로 맡기기"
@@ -53,6 +55,9 @@ export type Brief = {
   memo: string;
   /** 보낸 시안에 사장님이 "고쳐 주세요"로 남긴 말 (다시 제작 중) */
   fix: string;
+  /** 대화에서 바로 그린 기초 시안 (시안 id, 없으면 "") 과 그 시안에 대한 사장님 답 */
+  draft: string;
+  draftState: ProofStatus;
   /** 맡은 담당자 (관리자 이메일) */
   assignee: string;
   createdAt: string;
@@ -61,7 +66,8 @@ export type Brief = {
 };
 
 /** 관리자 목록 한 줄 */
-export type BriefRow = Brief & { clientId: string; clientName: string };
+/** logos = 그 가게가 올려 둔 로고 (기초 시안을 마무리할 때 씀) */
+export type BriefRow = Brief & { clientId: string; clientName: string; logos: string[] };
 
 const str = (v: unknown, max: number) => (typeof v === "string" ? v.replace(/\s+/g, " ").trim().slice(0, max) : "");
 

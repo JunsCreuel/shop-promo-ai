@@ -97,6 +97,8 @@ export type AgentTool<S extends z.ZodType = z.ZodType> = {
   confirm?: boolean | ((input: z.infer<S>) => boolean);
   summary?: (input: z.infer<S>) => string;
   stub?: boolean;
+  /** 이 가게에서 쓸 수 있는 도구인지 (없으면 늘 씀). 거짓이면 두뇌에게 보이지 않는다 */
+  when?: (ctx: ToolContext) => boolean;
   run: (input: z.infer<S>, ctx: ToolContext) => Promise<ToolOutput>;
 };
 

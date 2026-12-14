@@ -6,6 +6,8 @@ import { APP_MSG_MAX, APP_NAME, type AppMessage } from "@/lib/clients/app";
 import type { Plan, PlanItem, PlanStatus } from "@/lib/clients/plan";
 import { changeLines, proofImage, type AppProof } from "@/lib/clients/proofs";
 
+/** 기초 시안은 워터마크본이라 다운로드 대신 마무리 중이라고 알린다 */
+const DRAFT_STATE = { sent: "기초 시안", approved: "디자이너 마무리 중", revise: "수정 요청함" } as const;
 const PROOF_STATE = { sent: "확인 대기", approved: "확정", revise: "수정 요청함" } as const;
 
 /** 시안 카드 (대화 · 받은 홍보물 탭이 같이 씀) */
@@ -15,10 +17,10 @@ function ProofCard({ p, busy, onOk, onFix }: { p: AppProof; busy: boolean; onOk:
       {/* eslint-disable-next-line @next/next/no-img-element */}
       <img src={proofImage(p.id)} alt={p.title} className="w-full bg-subtle object-contain" loading="lazy" />
       <div className="space-y-2 p-3">
-        <p className="text-sm text-muted">{PROOF_STATE[p.status]}</p>
+        <p className="text-sm text-muted">{(p.stage === "draft" ? DRAFT_STATE : PROOF_STATE)[p.status]}</p>
         <p className="text-base font-bold">{p.title}</p>
         {p.status === "revise" && p.note && <p className="text-sm text-body">{p.note}</p>}
-        {p.status === "approved" ? (
+        {p.status === "approved" && p.stage === "final" ? (
           <a href={proofImage(p.id, true)} className="press flex h-10 items-center justify-center rounded-btn bg-brand-700 text-sm font-bold text-white">
             다운로드
           </a>
@@ -185,8 +187,13 @@ export function OwnerApp({ shop, initial, initialPlan, initialProofs }: { shop: 
                       .filter((p) => p.id === m.proof)
                       .map((p) => <ProofCard key={p.id} p={p} busy={busyId === p.id} onOk={() => approve(p)} onFix={() => fix(p)} />)}
                   {m.who !== "owner" && m.draft && (
-                    // eslint-disable-next-line @next/next/no-img-element
-                    <img src={`/api/app/agent/draft/${m.draft}`} alt="관리자 시험 시안" className="w-full rounded-card bg-subtle object-contain" loading="lazy" />
+                    <>
+                      {/* eslint-disable-next-line @next/next/no-img-element */}
+                      <img src={`/api/app/agent/draft/${m.draft}`} alt="관리자 시험 시안" className="w-full rounded-card bg-subtle object-contain" loading="lazy" />
+                      <a href={`/api/app/agent/draft/${m.draft}?original=1`} target="_blank" rel="noreferrer" className="text-sm font-semibold underline">
+                        원본 보기
+                      </a>
+                    </>
                   )}
                   {m.actions?.map((a) => (
                     <div key={a.id} className="rounded-card border border-line-soft bg-white p-3">

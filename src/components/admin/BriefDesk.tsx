@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { passOn } from "@/components/auto-banner/agent/arrows";
 import Link from "next/link";
 import { assetUrl } from "@/lib/clients/assetKinds";
+import { staffProofImage } from "@/lib/clients/proofs";
 import { BRIEF_STATE, briefOrder, summaryLines, talkText, type BriefRow, type BriefStatus } from "@/lib/clients/briefs";
 
 const FILTERS: Array<[string, string]> = [
@@ -14,6 +15,7 @@ const FILTERS: Array<[string, string]> = [
   ["sent", "시안 보냄"],
   ["talking", "정리 중"],
 ];
+const DRAFT_ANSWER = { sent: "사장님 확인 전", approved: "사장님이 좋아요를 눌렀어요", revise: "사장님이 고쳐 달라고 했어요" } as const;
 const when = (iso: string) => (iso ? new Date(iso).toLocaleString("ko-KR", { month: "numeric", day: "numeric", hour: "2-digit", minute: "2-digit" }) : "");
 
 /** 제작 요청 목록: 정리본 · 전체 대화 · 담당자에게 전달 · 이 가게로 만들기 · 시안 보냄 */
@@ -75,6 +77,20 @@ function BriefCard({ row, staff, me, onChange }: { row: BriefRow; staff: string[
     if (s || said) passOn("promo", s ? briefOrder(s, row.memo) : said, row.photos.map((ph) => assetUrl(row.clientId, ph)));
     router.push("/create");
   }
+  async function sendFinished(file: File | undefined) {
+    if (!file) return;
+    setBusy(true);
+    setError("");
+    const form = new FormData();
+    form.set("client", row.clientId);
+    form.set("brief", row.id);
+    form.set("file", file);
+    const res = await fetch("/api/admin/finished", { method: "POST", body: form }).catch(() => null);
+    const data = (await res?.json().catch(() => null)) as { ok?: boolean; message?: string } | null;
+    if (data?.ok) onChange({ id: row.id, status: "sent", fix: "" });
+    else setError(data?.message ?? "보내지 못했어요.");
+    setBusy(false);
+  }
   async function copy() {
     const text = [`[${row.clientName}] 홍보물 주문서`, ...(s ? summaryLines(s).map(([k, v]) => `${k}: ${v}`) : []), ...(row.memo ? [`대표 메모: ${row.memo}`] : []), "", "— 전체 대화 —", talkText(row.talk)].join("\n");
     await navigator.clipboard.writeText(text).catch(() => null);
@@ -92,8 +108,8 @@ function BriefCard({ row, staff, me, onChange }: { row: BriefRow; staff: string[
           {row.assignee && ` · ${row.assignee}`}
         </span>
       </div>
-      {row.from && <p className="text-sm text-muted">홍보 달력 제안: {row.from}</p>}
-      {row.fix && row.status === "assigned" && <p className="rounded-btn bg-brand-50 px-3 py-2 text-base font-semibold text-brand-700">사장님 수정 요청: {row.fix}</p>}
+      {row.from && <p className="text-sm text-muted">{row.draft ? row.from : `홍보 달력 제안: ${row.from}`}</p>}
+      {row.fix && (row.status === "assigned" || row.draft) && <p className="rounded-btn bg-brand-50 px-3 py-2 text-base font-semibold text-brand-700">사장님 수정 요청: {row.fix}</p>}
       {s && (
         <dl className="grid gap-x-4 gap-y-1 text-base sm:grid-cols-[7rem_1fr]">
           {summaryLines(s).map(([k, v]) => (
@@ -103,6 +119,35 @@ function BriefCard({ row, staff, me, onChange }: { row: BriefRow; staff: string[
             </div>
           ))}
         </dl>
+      )}
+      {row.draft && (
+        <div className="space-y-2">
+          <p className="text-base font-semibold">기초 시안 · {DRAFT_ANSWER[row.draftState]}</p>
+          <ul className="flex flex-wrap gap-3">
+            {([["워터마크본", false], ["원본", true]] as const).map(([label, original]) => (
+              <li key={label} className="w-40 space-y-1">
+                {/* eslint-disable-next-line @next/next/no-img-element -- 관리자만 보는 시안 */}
+                <img src={staffProofImage(row.clientId, row.draft, { original })} alt={`기초 시안 ${label}`} className="w-full rounded-print bg-subtle object-contain shadow-object" loading="lazy" />
+                <a href={staffProofImage(row.clientId, row.draft, { original, download: true })} className="text-sm font-semibold underline">
+                  {label} 다운로드
+                </a>
+              </li>
+            ))}
+          </ul>
+          <p className="text-sm text-muted">가게 로고{!row.logos.length && ": 받은 로고가 없어요"}</p>
+          {row.logos.length > 0 && (
+            <ul className="flex flex-wrap gap-2">
+              {row.logos.map((l) => (
+                <li key={l}>
+                  <a href={assetUrl(row.clientId, l)} target="_blank" rel="noreferrer">
+                    {/* eslint-disable-next-line @next/next/no-img-element -- 관리자만 보는 로고 */}
+                    <img src={assetUrl(row.clientId, l)} alt="가게 로고" className="h-16 w-16 rounded-btn border border-line-soft bg-subtle object-contain p-1" />
+                  </a>
+                </li>
+              ))}
+            </ul>
+          )}
+        </div>
       )}
       {row.photos.length > 0 && (
         <ul className="flex flex-wrap gap-2" aria-label="사장님이 보낸 사진">
@@ -161,6 +206,10 @@ function BriefCard({ row, staff, me, onChange }: { row: BriefRow; staff: string[
           <button type="button" disabled={busy} onClick={make} className="press h-11 rounded-btn bg-brand-700 px-5 text-base font-bold text-white">
             이 주문서로 만들기
           </button>
+          <label className={`press flex h-11 cursor-pointer items-center rounded-btn border border-line px-4 text-sm font-semibold hover:border-ink ${busy ? "pointer-events-none opacity-50" : ""}`}>
+            완성본 올려 보내기
+            <input type="file" accept="image/jpeg,image/png,image/webp" disabled={busy} className="sr-only" onChange={(e) => { void sendFinished(e.target.files?.[0]); e.target.value = ""; }} />
+          </label>
           <button type="button" onClick={copy} className="press h-11 rounded-btn border border-line px-4 text-sm font-semibold hover:border-ink">
             {copied ? "복사했어요" : "주문서 복사"}
           </button>

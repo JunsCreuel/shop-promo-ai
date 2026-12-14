@@ -21,6 +21,7 @@ const TABS: Array<[Tab, string]> = [
 const NAME = "PROMO 매니저";
 // eslint-disable-next-line @typescript-eslint/no-require-imports
 const DEMO_PROOF = require("../assets/demo-proof.webp");
+const DRAFT_STATE = { sent: "기초 시안", approved: "디자이너 마무리 중", revise: "수정 요청함" } as const;
 const PROOF_STATE = { sent: "확인 대기", approved: "확정", revise: "수정 요청함" } as const;
 
 /** 시안 카드 (대화 · 받은 홍보물 탭이 같이 씀) */
@@ -42,10 +43,10 @@ function ProofCard({ token, p, busy, onOk, onFix, onSave }: { token: string; p: 
         />
       </View>
       <View style={{ padding: 12, gap: 6 }}>
-        <Text style={s.small}>{PROOF_STATE[p.status]}</Text>
+        <Text style={s.small}>{(p.stage === "draft" ? DRAFT_STATE : PROOF_STATE)[p.status]}</Text>
         <Text style={s.bold}>{p.title}</Text>
         {p.status === "revise" && p.note ? <Text style={s.body}>{p.note}</Text> : null}
-        {p.status === "approved" ? (
+        {p.status === "approved" && p.stage === "final" ? (
           <Btn label="사진첩에 저장" onPress={onSave} busy={busy} />
         ) : p.status === "sent" ? (
           <View style={s.row}>

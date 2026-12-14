@@ -5,9 +5,20 @@ import { parseMenu } from "./clients";
  * 시안: 담당자가 보냄(sent) → 사장님 좋아요(approved) 또는 고쳐 주세요(revise, note = 고칠 점) → 고친 시안은 새로 보냄.
  */
 export type ProofStatus = "sent" | "approved" | "revise";
-export type AppProof = { id: string; title: string; status: ProofStatus; note: string; at: string; decidedAt: string };
+/** draft = 대화에서 바로 그린 기초 시안 (사장님께는 워터마크본만, 원본은 관리자 화면에서만) · final = 담당자가 보낸 완성본 */
+export type ProofStage = "draft" | "final";
+export type AppProof = { id: string; title: string; stage: ProofStage; status: ProofStatus; note: string; at: string; decidedAt: string };
 export const PROOF_ID = /^[A-Za-z0-9_-]{6,40}$/;
 export const proofImage = (id: string, download = false) => `/api/app/proofs/${id}/image${download ? "?dl=1" : ""}`;
+
+/** 관리자 화면에서 보는 시안 그림 (original = 워터마크 없는 원본, 기초 시안만) */
+export const staffProofImage = (client: string, id: string, o: { original?: boolean; download?: boolean } = {}) => `/api/app/proofs/${id}/image?client=${client}${o.original ? "&original=1" : ""}${o.download ? "&dl=1" : ""}`;
+
+/** 사장님이 볼 수 있는 시안인지: 기초 시안은 관리 서비스 이용 가게만 */
+export const ownerSees = (p: Pick<AppProof, "stage">, paid: boolean): boolean => paid || p.stage !== "draft";
+
+/** "좋아요" 뒤 PROMO 의 답 */
+export const approvedLine = (stage: ProofStage): string => (stage === "draft" ? "이 시안으로 진행할게요. 로고와 마무리는 디자이너가 작업해서 보내 드려요." : "확정했어요. 받은 홍보물에서 다운로드할 수 있어요.");
 
 /** 대화에서 알아들은 가게 정보 바꾸기 (사장님이 "바꾸기"를 눌러야 반영) */
 export type ShopChange = { menu?: Array<{ name: string; price: number }>; phone?: string; address?: string };

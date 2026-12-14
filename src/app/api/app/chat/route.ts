@@ -6,7 +6,7 @@ import { newMeter, withMeter } from "@/lib/auto/costMeter";
 import { recordCost } from "@/lib/admin/usage";
 import { rateLimit } from "@/lib/security/rateLimit";
 import { APP_MSG_MAX } from "@/lib/clients/app";
-import { PROOF_ID, type AppProof } from "@/lib/clients/proofs";
+import { approvedLine, PROOF_ID, type AppProof } from "@/lib/clients/proofs";
 import { addMessage, decideProof, listMessages, listProofs, logWork } from "@/lib/clients/store";
 import { briefFromChat, followProof } from "@/lib/clients/briefStore";
 import { BRIEF_OPENER } from "@/lib/clients/briefs";
@@ -74,7 +74,8 @@ export async function POST(request: Request) {
     }
     const work = workLines(acts);
     const ask = acts.some((a) => a.kind === "request" || a.kind === "revise");
-    const fallback = answer.change ? "가게 정보를 이렇게 바꿀까요?" : decided.some((p) => p.status === "approved") ? "확정했어요. 받은 홍보물에서 다운로드할 수 있어요." : FALLBACK;
+    const ok = decided.find((p) => p.status === "approved");
+    const fallback = answer.change ? "가게 정보를 이렇게 바꿀까요?" : ok ? approvedLine(ok.stage) : FALLBACK;
     const reply = await addMessage(client.id, "promo", answer.reply || fallback, ask, { work, ...(answer.change ? { change: answer.change } : {}), ...(acts.some((a) => a.kind === "request") ? { offer: "brief" as const } : {}) });
     // 제작 부탁은 주문서로도 남긴다 (제작 요청 목록 "정리 중"에 보이고, 사장님이 "홍보물 만들어 보기"를 열면 거기서 이어 감)
     if (acts.some((a) => a.kind === "request")) await briefFromChat(client.id, BRIEF_OPENER, text, reply.text).catch((e) => console.warn("[app-talk] 주문서 남기기 실패", e instanceof Error ? e.constructor.name : "error"));

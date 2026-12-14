@@ -16,7 +16,8 @@
 | `src/lib/agent/flag.ts` | `PROMO_AGENT` 스위치 |
 | `src/app/api/app/agent/route.ts` | `POST { text }` → `{ reply, actions }` |
 | `src/app/api/app/agent/confirm/route.ts` | `POST { actionId, ok }` → 확인 카드 실행/취소 (한 번만). 시안 바로 만들기는 이 요청 안에서 그린다 (최대 240초) |
-| `src/lib/agent/draftJob.ts` | 시안 바로 만들기: fullRender "F 밑그림 없이" + 글자 대조. 통과하면 사장님 앱 시안 · 알림, 못 하면 주문서. 관리자 시험이면 저장소에만 두고 그 답에 그림 열쇠(`draft`)를 붙여 웹 미리보기(/app)에서 `/api/app/agent/draft/{key}` 로 보여 준다 (사장님 시안 목록 · 알림에는 안 나감, 휴대폰 앱에는 아직 안 보임) |
+| `src/lib/agent/draftJob.ts` | 기초 시안 바로 만들기 (아래 "기초 시안"). 관리 서비스 이용 가게만. 통과하면 사장님 앱 시안 · 알림 + 제작 요청, 못 하면 주문서. 관리자 시험이면 저장소에만 두고 그 답에 그림 열쇠(`draft`)를 붙여 웹 미리보기(/app)에서 `/api/app/agent/draft/{key}` 로 보여 준다 (`?original=1` = 원본. 사장님 시안 목록 · 알림에는 안 나감, 휴대폰 앱에는 아직 안 보임) |
+| `src/lib/auto/posterDirector.ts` · `posterDraft.tsx` · `draftMark.tsx` | 설계서(Claude) → 제목 글자 그림 → GPT Image 2.6 → 글자 대조 · 워터마크 |
 | `src/app/api/cron/agent-daily/route.ts` | 매일 제안 (`PROMO_AGENT=on` + `Authorization: Bearer CRON_SECRET`) |
 | `src/lib/agent/appTalk.ts` | 앱 대화 화면 연결: 두뇌 답 · 확인 카드 · 시안 카드를 앱 대화 기록에 남긴다 |
 | `src/lib/agent/deliver.ts` | 먼저 꺼낸 말을 사장님 앱 대화에 남기고 알림 (한국 9시~21시만) |
@@ -33,7 +34,7 @@
 | search_nearby_prices (시세 조사) | 연결됨 | - |
 | get_promo_calendar | 연결됨 | - |
 | remember (가게 메모) | 연결됨 | - |
-| make_draft_now (지금 엔진으로 시안 바로 만들기, 가게당 하루 3장) | 연결됨 | 필요 |
+| make_draft_now (기초 시안 바로 만들기, 가게당 하루 3장, 관리 서비스 이용 가게에만 보임) | 연결됨 | 필요 |
 | post_promo (인스타 · 플레이스 게시) | 준비 중 | 필요 |
 
 ## 로컬에서 켜기
@@ -75,3 +76,17 @@
 ## 아직 없는 것
 
 - 게시 도구의 실제 연결
+
+## 기초 시안
+
+| 누가 | 보는 것 |
+| --- | --- |
+| 관리 서비스 이용 가게 사장님 | 워터마크가 박힌 기초 시안 (긴 변 1200). 로고를 붙이고 마무리한 완성본은 워터마크 없이 다운로드 |
+| 그 밖의 가게 사장님 | 시안을 그리지도 보여 주지도 않음. 부탁은 주문서로 남음 |
+| 관리자 | 워터마크본과 원본 둘 다 (제작 요청 · 가게 화면) |
+
+- 가게마다 `clients/{id}.paid` 로 나눈다. 기본은 꺼짐이고 관리자 가게 화면 "관리 서비스 이용 중"에서 켠다.
+- 막는 곳 셋: 두뇌에게 도구를 보이지 않음(`tools.ts` when) · 그리기 직전(`draftJob.ts` canDraft) · 그림 주소(`/api/app/proofs/{id}/image`). 원본(`original=1`)은 관리자 로그인 쿠키로만 나간다.
+- 순서: 사장님 확인 → 기초 시안(`stage: "draft"`)과 제작 요청("대표 확인 대기")이 함께 생김 → 사장님 좋아요 · 고쳐 주세요는 그 제작 요청에 적힘 → 담당자에게 전달 → "완성본 올려 보내기"(`/api/admin/finished`) → 사장님 확정 · 다운로드.
+- 글자 대조를 통과하지 못하거나 워터마크를 박지 못하면 시안을 보내지 않고 주문서로 남긴다. 병원은 늘 주문서로.
+- 새 짜임 견본이나 서체를 더하면 `next.config.ts` outputFileTracingIncludes 에도 적는다 (시험이 확인).

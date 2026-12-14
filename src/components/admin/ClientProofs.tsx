@@ -2,11 +2,10 @@
 
 import Link from "next/link";
 import { useState } from "react";
-import { proofImage, type AppProof } from "@/lib/clients/proofs";
+import { staffProofImage, type AppProof } from "@/lib/clients/proofs";
 import type { ClientDesign } from "@/lib/clients/store";
 
 const STATE = { sent: "확인 대기", approved: "확정", revise: "수정 요청" } as const;
-const adminImage = (client: string, id: string) => `${proofImage(id)}?client=${client}`;
 
 /** 관리 가게: 만든 홍보물에서 시안을 골라 사장님 앱으로 보내기 · 보낸 시안과 사장님 답 */
 export function ClientProofs({ id, designs, initial, jobs = [] }: { id: string; designs: ClientDesign[]; initial: AppProof[]; /** 담당자가 만들고 있는 제작 요청 (오래된 것이 앞) */ jobs?: Array<{ id: string; title: string }> }) {
@@ -47,9 +46,15 @@ export function ClientProofs({ id, designs, initial, jobs = [] }: { id: string; 
             {proofs.map((p) => (
               <li key={p.id} className="space-y-1">
                 {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img src={adminImage(id, p.id)} alt={p.title} className="aspect-square w-full rounded-print bg-subtle object-contain shadow-object" loading="lazy" />
+                <img src={staffProofImage(id, p.id)} alt={p.title} className="aspect-square w-full rounded-print bg-subtle object-contain shadow-object" loading="lazy" />
                 <p className="truncate text-sm font-semibold">{p.title}</p>
-                <p className={`text-sm font-bold ${p.status === "revise" ? "text-brand-700" : "text-muted"}`}>{STATE[p.status]}</p>
+                <p className={`text-sm font-bold ${p.status === "revise" ? "text-brand-700" : "text-muted"}`}>{p.stage === "draft" ? "기초 시안 · " : ""}{STATE[p.status]}</p>
+                {p.stage === "draft" && (
+                  <p className="flex gap-3 text-sm font-semibold">
+                    <a href={staffProofImage(id, p.id, { download: true })} className="underline">워터마크본</a>
+                    <a href={staffProofImage(id, p.id, { original: true, download: true })} className="underline">원본</a>
+                  </p>
+                )}
                 {p.status === "revise" && p.note && <p className="text-sm text-body">{p.note}</p>}
               </li>
             ))}

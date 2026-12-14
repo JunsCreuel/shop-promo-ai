@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { handleRouteError } from "@/lib/http";
 import { getPlan, listMessages, listProofs } from "@/lib/clients/store";
 import { listBriefs } from "@/lib/clients/briefStore";
+import { ownerSees } from "@/lib/clients/proofs";
 import { monthKey } from "@/lib/clients/plan";
 import { appCaller } from "@/lib/app/device";
 import { INDUSTRY_TILES } from "@/components/auto-banner/brief";
@@ -23,7 +24,7 @@ export async function GET(request: Request) {
         ["메뉴 · 가격", client.menu],
       ] as Array<[string, string]>
     ).filter(([, v]) => v);
-    return NextResponse.json({ ok: true, shop: { name: client.name, lines, self: client.source === "app" }, messages, plan, proofs, orders }, { headers: { "cache-control": "no-store" } });
+    return NextResponse.json({ ok: true, shop: { name: client.name, lines, self: client.source === "app" }, messages, plan, proofs: proofs.filter((p) => ownerSees(p, client.paid)), orders }, { headers: { "cache-control": "no-store" } });
   } catch (err) {
     return handleRouteError(err);
   }

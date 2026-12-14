@@ -34,7 +34,7 @@ export default async function ClientPage({ params }: { params: Promise<{ id: str
   return (
     <div className="space-y-8">
       <PageHeader title={client.name} />
-      <ClientActions id={client.id} name={client.name} />
+      <ClientActions id={client.id} name={client.name} paid={client.paid} />
       <section className="space-y-3">
         <h2 className="text-xl font-bold">로고 · 가게 사진</h2>
         <ClientAssets id={client.id} initial={assets} />

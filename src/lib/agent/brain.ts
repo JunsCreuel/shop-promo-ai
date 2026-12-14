@@ -52,6 +52,7 @@ export function turnsToMessages(turns: readonly Turn[], next: string): BetaMessa
 async function run(deps: BrainDeps, client: Client, ask: string, trigger: RunLog["trigger"], tools: readonly AgentTool[]) {
   const now = deps.now?.() ?? new Date();
   const started = Date.now();
+  const ctx = ctxOf(deps, client, now);
   const [turns, memo, summary] = await Promise.all([deps.store.recentTurns(client.id, CONTEXT_TURNS), deps.store.memo(client.id), deps.store.summary(client.id)]);
   let result;
   try {
@@ -59,8 +60,8 @@ async function run(deps: BrainDeps, client: Client, ask: string, trigger: RunLog
       model: deps.model,
       system: buildSystem(deps.facts(client), memo, now, summary.text),
       messages: turnsToMessages(turns, ask),
-      tools,
-      ctx: ctxOf(deps, client, now),
+      tools: tools.filter((t) => !t.when || t.when(ctx)),
+      ctx,
       limits: deps.limits ?? DEFAULT_LIMITS,
       spentWon: deps.spentWon,
     });

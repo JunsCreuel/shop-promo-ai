@@ -2,7 +2,7 @@ import type { AppMessage, AppProof, Brief, Home, Plan } from "./types";
 
 /** 화면 미리 보기용 (EXPO_PUBLIC_DEMO=1). 서버 없이 화면 짜임만 본다 — 실제 앱에서는 쓰지 않음 */
 const at = (h: number) => new Date(Date.now() - h * 3600_000).toISOString();
-export const demoProofs: AppProof[] = [{ id: "demoProof1", title: "밤 라떼 12월 한정 포스터", status: "sent", note: "", at: at(1), decidedAt: "" }];
+export const demoProofs: AppProof[] = [{ id: "demoProof1", title: "밤 라떼 12월 한정 포스터", stage: "final", status: "sent", note: "", at: at(1), decidedAt: "" }];
 export const demoPlan: Plan = {
   month: "2026-12",
   at: at(5),

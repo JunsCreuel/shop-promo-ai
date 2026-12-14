@@ -19,7 +19,7 @@ export type AppMessage = {
   actions?: Array<{ id: string; title: string; state: "pending" | "done" | "no" }>;
 };
 export type ProofStatus = "sent" | "approved" | "revise";
-export type AppProof = { id: string; title: string; status: ProofStatus; note: string; at: string; decidedAt: string };
+export type AppProof = { id: string; title: string; /** draft = 기초 시안(워터마크본) · final = 디자이너가 마무리한 완성본 */ stage: "draft" | "final"; status: ProofStatus; note: string; at: string; decidedAt: string };
 export type PlanStatus = "suggested" | "approved" | "skipped";
 export type PlanItem = { id: string; when: string; kind: string; title: string; why: string; status: PlanStatus };
 export type Plan = { month: string; items: PlanItem[]; at: string };

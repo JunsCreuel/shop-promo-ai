@@ -1,5 +1,6 @@
 import "server-only";
 import { db } from "@/lib/firebase/admin";
+import { listAssets } from "./assets";
 import { CLIENT_ID } from "./clients";
 import { BRIEF_ID, BRIEF_PHOTO_MAX, BRIEF_STATUSES, BRIEF_TALK_MAX, BRIEF_TEXT_MAX, cleanSummary, talkingShown, type Brief, type BriefLine, type BriefRow, type BriefStatus, type BriefSummary } from "./briefs";
 
@@ -20,6 +21,8 @@ function toBrief(id: string, d: FirebaseFirestore.DocumentData): Brief & { clien
     photos: Array.isArray(d.photos) ? d.photos.map(String).slice(0, BRIEF_PHOTO_MAX) : [],
     memo: String(d.memo ?? ""),
     fix: String(d.fix ?? ""),
+    draft: String(d.draft ?? ""),
+    draftState: d.draftState === "approved" || d.draftState === "revise" ? d.draftState : "sent",
     assignee: String(d.assignee ?? ""),
     createdAt: String(d.createdAt ?? ""),
     updatedAt: String(d.updatedAt ?? ""),
@@ -82,12 +85,26 @@ export async function setBrief(clientId: string, id: string, status: BriefStatus
 }
 
 
+/** 기초 시안이 나오면 바로 제작 요청으로 올린다 ("대표 확인 대기"). 담당자는 여기서 워터마크본과 원본을 받는다 */
+export async function briefFromDraft(clientId: string, proofId: string, summary: BriefSummary | null, said: string): Promise<Brief> {
+  const at = new Date().toISOString();
+  const row = { clientId, status: "review", talk: [line("owner", said)], summary, from: "대화에서 만든 기초 시안", plan: "", memo: "", assignee: "", draft: proofId, draftState: "sent", createdAt: at, updatedAt: at, submittedAt: at };
+  const ref = await all().add(row);
+  return toBrief(ref.id, row);
+}
+
 /**
  * 사장님이 보낸 시안에 답했을 때 그 시안의 제작 요청도 따라 움직인다:
- * 좋아요 = 닫음(끝), 고쳐 주세요 = 같은 담당자에게 다시 "제작 중" + 고칠 말.
+ * 완성본 좋아요 = 닫음(끝), 고쳐 주세요 = 같은 담당자에게 다시 "제작 중" + 고칠 말.
+ * 기초 시안이면 단계는 그대로 두고 사장님 답만 적는다 (마무리는 이제부터).
  */
 export async function followProof(clientId: string, proofId: string, status: "approved" | "revise", note = ""): Promise<void> {
   const proof = await db.collection("clients").doc(clientId).collection("proofs").doc(proofId).get();
+  if (proof.get("stage") === "draft") {
+    const mine = (await listBriefs(clientId)).find((b) => b.draft === proofId);
+    if (mine) await all().doc(mine.id).set({ draftState: status, fix: status === "revise" ? (note || "사장님이 고쳐 달라고 했어요.").slice(0, 300) : "", updatedAt: new Date().toISOString() }, { merge: true });
+    return;
+  }
   const briefId = String(proof.get("brief") ?? "");
   if (!BRIEF_ID.test(briefId)) return;
   const b = await getBrief(clientId, briefId);
@@ -103,8 +120,15 @@ export async function openBriefs(): Promise<BriefRow[]> {
   const ids = [...new Set(briefs.map((b) => b.clientId))];
   const names = new Map<string, string>();
   if (ids.length) for (const snap of await db.getAll(...ids.map((id) => db.collection("clients").doc(id)))) names.set(snap.id, String(snap.get("name") ?? ""));
+  const logos = new Map<string, string[]>();
+  await Promise.all(
+    [...new Set(briefs.filter((b) => b.draft).map((b) => b.clientId))].map(async (id) => {
+      const assets = await listAssets(id).catch(() => []);
+      logos.set(id, assets.filter((a) => a.kind === "logo").map((a) => a.id));
+    }),
+  );
   return briefs
-    .map((b) => ({ ...b, clientName: names.get(b.clientId) ?? "" }))
+    .map((b) => ({ ...b, clientName: names.get(b.clientId) ?? "", logos: logos.get(b.clientId) ?? [] }))
     .sort((a, b) => (b.submittedAt || b.updatedAt || b.createdAt).localeCompare(a.submittedAt || a.updatedAt || a.createdAt));
 }
 

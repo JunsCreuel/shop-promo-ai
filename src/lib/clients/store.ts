@@ -7,7 +7,7 @@ import { APP_MSG_MAX, type AgentCard, type AppMessage, type AppWho } from "./app
 import { monthKey, type Plan, type PlanItem, type PlanStatus } from "./plan";
 import { cleanWork, MANUAL_MAX_MINUTES, MANUAL_WHAT_MAX, type WorkKind, type WorkMonth } from "./workLog";
 import { deleteBriefsOf } from "./briefStore";
-import { PROOF_ID, applyMenu, type AppProof, type ChangeState, type ProofStatus, type ShopChange } from "./proofs";
+import { PROOF_ID, applyMenu, ownerSees, type AppProof, type ChangeState, type ProofStatus, type ShopChange } from "./proofs";
 
 const COL = "clients";
 
@@ -26,6 +26,7 @@ const toClient = (id: string, d: FirebaseFirestore.DocumentData): Client => ({
   invite: String(d.invite ?? ""),
   inviteReuse: d.inviteReuse === true,
   source: d.source === "app" || d.source === "web" ? d.source : "",
+  paid: d.paid === true,
   ...(d.ownerAt ? { ownerAt: String(d.ownerAt) } : {}),
   ...(d.seenAt ? { seenAt: String(d.seenAt) } : {}),
   createdAt: String(d.createdAt ?? ""),
@@ -64,6 +65,13 @@ export async function addClient(v: ClientInput): Promise<string> {
 export async function updateClient(id: string, v: ClientInput): Promise<boolean> {
   if (!(await getClient(id))) return false;
   await db.collection(COL).doc(id).set({ ...v, updatedAt: new Date().toISOString() }, { merge: true });
+  return true;
+}
+
+/** 관리 서비스 이용 중 켜기 · 끄기 */
+export async function setPaid(id: string, paid: boolean): Promise<boolean> {
+  if (!(await getClient(id))) return false;
+  await db.collection(COL).doc(id).set({ paid, updatedAt: new Date().toISOString() }, { merge: true });
   return true;
 }
 
@@ -212,6 +220,7 @@ const proofFile = (id: string, proofId: string, ext: string) => `clients/${id}/p
 const toProof = (id: string, d: FirebaseFirestore.DocumentData): AppProof => ({
   id,
   title: String(d.title ?? ""),
+  stage: d.stage === "draft" ? "draft" : "final",
   status: (d.status ?? "sent") as ProofStatus,
   note: String(d.note ?? ""),
   at: String(d.at ?? ""),
@@ -234,10 +243,29 @@ export async function addProof(id: string, title: string, designId: string, slot
   return toProof(ref.id, row);
 }
 
-export async function proofPicture(id: string, proofId: string): Promise<{ buf: Buffer; type: string } | null> {
+const originalFile = (id: string, proofId: string) => `clients/${id}/proofs/${proofId}-original.jpg`;
+
+/** 기초 시안: 사장님께 보일 워터마크본과 워터마크 없는 원본을 따로 둔다. 원본은 draftOriginal 로만 읽는다 */
+export async function addDraftProof(id: string, title: string, img: { marked: Buffer; original: Buffer }): Promise<AppProof> {
+  const ref = proofs(id).doc();
+  const save = (file: string, buf: Buffer) => bucket.file(file).save(buf, { contentType: "image/jpeg", resumable: false, metadata: { cacheControl: "private, max-age=31536000" } });
+  await Promise.all([save(proofFile(id, ref.id, "jpg"), img.marked), save(originalFile(id, ref.id), img.original)]);
+  const row = { title: title.slice(0, 60), designId: "", slot: 0, ext: "jpg", stage: "draft", status: "sent", note: "", at: new Date().toISOString(), decidedAt: "" };
+  await ref.set(row);
+  return toProof(ref.id, row);
+}
+
+/** 기초 시안 원본 (워터마크 없음). 관리자 확인을 마친 주소에서만 부른다 */
+export async function draftOriginal(id: string, proofId: string): Promise<{ buf: Buffer; type: string } | null> {
+  if (!CLIENT_ID.test(id) || !PROOF_ID.test(proofId)) return null;
+  const [buf] = await bucket.file(originalFile(id, proofId)).download().catch(() => [null] as const);
+  return buf ? { buf, type: "image/jpeg" } : null;
+}
+
+export async function proofPicture(id: string, proofId: string, paid: boolean): Promise<{ buf: Buffer; type: string } | null> {
   if (!PROOF_ID.test(proofId)) return null;
   const snap = await proofs(id).doc(proofId).get();
-  if (!snap.exists) return null;
+  if (!snap.exists || !ownerSees(toProof(snap.id, snap.data()!), paid)) return null;
   const ext = String(snap.get("ext") ?? "jpg");
   const [buf] = await bucket.file(proofFile(id, proofId, ext)).download().catch(() => [null] as const);
   return buf ? { buf, type: ext === "png" ? "image/png" : ext === "webp" ? "image/webp" : "image/jpeg" } : null;

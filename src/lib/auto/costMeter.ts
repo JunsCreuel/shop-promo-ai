@@ -23,6 +23,8 @@ const FAL_USD_PER_IMAGE: Readonly<Record<string, number>> = {
   // 그림 엔진 GPT Image 2.5 Flare (2K high, 밑그림 입력값 포함 대략)
   "openai/gpt-image-2.5/flare/edit": 0.064,
   "openai/gpt-image-2.5/flare/text-to-image": 0.056,
+  // 기초 시안 (posterDraft.tsx): 참고 2장 + 제목 글자 그림, 2K high 10장 평균
+  "openai/gpt-image-2.6/sunburst/edit": 0.092,
 };
 
 export type Meter = {

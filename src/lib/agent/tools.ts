@@ -4,14 +4,14 @@ import { shopFacts } from "@/lib/app/managerTalk";
 import { INDUSTRY_TILES } from "@/components/auto-banner/brief";
 import { researchMarket } from "@/lib/auto/research";
 import { monthKey } from "@/lib/clients/plan";
-import { changeLines, cleanChange } from "@/lib/clients/proofs";
+import { approvedLine, changeLines, cleanChange } from "@/lib/clients/proofs";
 import { BRIEF_OPENER } from "@/lib/clients/briefs";
 import { briefFromChat, followProof } from "@/lib/clients/briefStore";
 import { decideProof, getClient, getPlan, listProofs } from "@/lib/clients/store";
 import { applyShopChange, MEMO_LINE_MAX, MEMO_MAX } from "./store";
 import type { AgentTool } from "./types";
 import { DraftInput, draftSummary } from "./draft";
-import { startDraft } from "./draftJob";
+import { canDraft, startDraft } from "./draftJob";
 
 /**
  * 두뇌가 부를 수 있는 도구. 지금 있는 가게 데이터 · 시안 · 주문서 · 시세 조사 · 홍보 달력을 그대로 쓴다.
@@ -58,7 +58,7 @@ export const AGENT_TOOLS: readonly AgentTool[] = [
     input: z.strictObject({}),
     run: async (_i, ctx) => {
       const rows = await listProofs(ctx.client.id);
-      return rows.length ? rows.slice(0, 10).map((p) => `${p.id} · ${p.title} · ${p.status}${p.note ? ` · ${p.note}` : ""}`).join("\n") : "보낸 시안이 없어요.";
+      return rows.length ? rows.slice(0, 10).map((p) => `${p.id} · ${p.title} · ${p.stage === "draft" ? "기초 시안" : "완성본"} · ${p.status}${p.note ? ` · ${p.note}` : ""}`).join("\n") : "보낸 시안이 없어요.";
     },
   }),
   tool({
@@ -66,12 +66,12 @@ export const AGENT_TOOLS: readonly AgentTool[] = [
     description: "시안에 사장님 답을 적는다. revise 는 고칠 점을 바로 적고, approve(확정)는 되돌릴 수 없어서 확인 카드로 올린다. draftId 는 list_drafts 에서 본 값만.",
     input: z.strictObject({ draftId: z.string().regex(/^[A-Za-z0-9_-]{6,40}$/), decision: z.enum(["approve", "revise"]), note: z.string().max(200).describe("revise 일 때 디자이너가 바로 알아볼 고칠 점 한 줄") }),
     confirm: (i) => i.decision === "approve",
-    summary: (i) => (i.decision === "approve" ? "보내 드린 시안을 확정해요 (확정 뒤에는 바꿀 수 없어요)" : `시안 수정 요청: ${i.note}`),
+    summary: (i) => (i.decision === "approve" ? "보내 드린 시안으로 정해요 (정한 뒤에는 바꿀 수 없어요)" : `시안 수정 요청: ${i.note}`),
     run: async (i, ctx) => {
       const p = await decideProof(ctx.client.id, i.draftId, i.decision === "approve" ? "approved" : "revise", i.note);
       if (!p) return "그 시안을 찾지 못했거나 이미 확정된 시안이에요.";
       await followProof(ctx.client.id, p.id, p.status === "approved" ? "approved" : "revise", i.note).catch(() => null);
-      return p.status === "approved" ? `"${p.title}" 시안을 확정했어요. 받은 홍보물에서 내려받을 수 있어요.` : `"${p.title}" 시안에 고칠 점을 적었어요.`;
+      return p.status === "approved" ? approvedLine(p.stage) : `"${p.title}" 시안에 고칠 점을 적었어요.`;
     },
   }),
   tool({
@@ -86,10 +86,11 @@ export const AGENT_TOOLS: readonly AgentTool[] = [
   tool({
     name: "make_draft_now",
     description:
-      "홍보물 시안 그림을 지금 바로 한 장 만들어 사장님 앱으로 보낸다 (그림 원가가 들어 확인 카드가 나감). 넣을 글을 정확히 채운다: 가격 · 날짜 · 혜택은 사장님이 말했거나 가게 메뉴에 있는 것만. 무엇을 알릴지 모르면 먼저 묻는다. 담당자가 손으로 만들기를 원하면 request_promo.",
+      "홍보물 기초 시안을 지금 바로 한 장 만들어 사장님 앱으로 보낸다 (그림 원가가 들어 확인 카드가 나감). 로고와 마무리는 그 뒤에 디자이너가 한다. 넣을 글을 정확히 채운다: 가격 · 날짜 · 혜택은 사장님이 말했거나 가게 메뉴에 있는 것만. 무엇을 알릴지 모르면 먼저 묻는다. 담당자가 손으로 만들기를 원하면 request_promo.",
     input: DraftInput,
     confirm: true,
     summary: (i) => draftSummary(i),
+    when: canDraft,
     run: async (i, ctx) => startDraft(i, ctx),
   }),
   tool({
