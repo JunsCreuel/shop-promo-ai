@@ -14,6 +14,7 @@ import { pastOrders } from "@/lib/designs/designs";
 import { getTaste } from "@/lib/taste/store";
 import { tasteOpen } from "@/lib/taste/tastes";
 import { pickedClient } from "@/lib/clients/picked";
+import { appRequestsNew } from "@/lib/clients/briefStore";
 import { listAssets } from "@/lib/clients/assets";
 import { assetUrl } from "@/lib/clients/assetKinds";
 import { clientWish, parseMenu } from "@/lib/clients/clients";
@@ -52,10 +53,12 @@ export default async function CreatePage({ searchParams }: PageProps<"/create">)
   const client = isAdmin ? await pickedClient() : null;
   const shopFor = client ? { name: client.name, phone: client.phone, address: client.address } : shopProfile;
   // 그 가게에 올려 둔 로고 · 가게 사진 (+ 판에서 눌러 넣음)
+  // 로그인하면 이 화면부터라, 관리자는 새로 온 앱 요청 건수를 여기서 바로 본다
+  const requests = user && isAdmin ? await appRequestsNew(user.uid).catch(() => 0) : 0;
   const assets = client ? await listAssets(client.id).catch(() => []) : [];
   const shopFiles = client ? { logos: assets.filter((a) => a.kind === "logo").map((a) => assetUrl(client.id, a.id)), photos: assets.filter((a) => a.kind === "photo").map((a) => assetUrl(client.id, a.id)) } : undefined;
   return (
-    <StudioShell admin={isAdmin} signedIn={Boolean(user)} owner={user?.uid}>
+    <StudioShell admin={isAdmin} signedIn={Boolean(user)} owner={user?.uid} requests={requests}>
       {/* 퍼널(가입→다운로드)의 "만들기 화면"은 로그인한 손님만 센다 — 로그인 전 /create(P-013 ①)는 보내지 않음 (서버가 401, 운영 콘솔 오류였음) */}
       {user && <FunnelPing step="create" />}
       {client && <ClientBar id={client.id} name={client.name} />}

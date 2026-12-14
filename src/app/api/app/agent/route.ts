@@ -11,7 +11,7 @@ import { askBrain } from "@/lib/agent/brain";
 import { liveDeps } from "@/lib/agent/deps";
 
 /**
- * POST /api/app/agent { text } — 새 두뇌에게 말하기 (PROMO_AGENT 가 꺼져 있으면 없는 주소 = 404, 기본은 꺼짐).
+ * POST /api/app/agent { text } — 새 두뇌에게 말하기 (PROMO_AGENT 가 꺼져 있으면 없는 주소 = 404, 기본은 관리자만).
  * 두뇌가 도구를 부르며 처리하고 답한다. 확인이 필요한 일은 actions 로 돌아오고, 사장님이 /api/app/agent/confirm 으로 누른다.
  * 지금 앱 대화(/api/app/chat)와 기록이 따로다 — 화면은 아직 이 주소를 부르지 않는다.
  * 제한은 앱 대화와 같은 통: 사장님 하루 100번 · 사이트 전체 하루 3,000번 (담당자는 제한 없음).

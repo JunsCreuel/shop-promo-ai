@@ -1,5 +1,6 @@
 import "server-only";
 import { db } from "@/lib/firebase/admin";
+import { askedAt, isRequest, toRequest, type AppRequest } from "./appRequests";
 import { listAssets } from "./assets";
 import { CLIENT_ID } from "./clients";
 import { BRIEF_ID, BRIEF_PHOTO_MAX, BRIEF_STATUSES, BRIEF_TALK_MAX, BRIEF_TEXT_MAX, cleanSummary, talkingShown, type Brief, type BriefLine, type BriefRow, type BriefStatus, type BriefSummary } from "./briefs";
@@ -21,6 +22,7 @@ function toBrief(id: string, d: FirebaseFirestore.DocumentData): Brief & { clien
     photos: Array.isArray(d.photos) ? d.photos.map(String).slice(0, BRIEF_PHOTO_MAX) : [],
     memo: String(d.memo ?? ""),
     fix: String(d.fix ?? ""),
+    fixAt: String(d.fixAt ?? ""),
     draft: String(d.draft ?? ""),
     draftState: d.draftState === "approved" || d.draftState === "revise" ? d.draftState : "sent",
     assignee: String(d.assignee ?? ""),
@@ -79,7 +81,7 @@ export async function setBrief(clientId: string, id: string, status: BriefStatus
   const b = await getBrief(clientId, id);
   if (!b) return null;
   const at = new Date().toISOString();
-  const row = { status, updatedAt: at, ...(status === "review" ? { submittedAt: at } : {}), ...(extra.memo !== undefined ? { memo: extra.memo.slice(0, 300) } : {}), ...(extra.assignee !== undefined ? { assignee: extra.assignee } : {}), ...(extra.fix !== undefined ? { fix: extra.fix.slice(0, 300) } : {}) };
+  const row = { status, updatedAt: at, ...(status === "review" ? { submittedAt: at } : {}), ...(extra.memo !== undefined ? { memo: extra.memo.slice(0, 300) } : {}), ...(extra.assignee !== undefined ? { assignee: extra.assignee } : {}), ...(extra.fix !== undefined ? { fix: extra.fix.slice(0, 300), ...(extra.fix ? { fixAt: at } : {}) } : {}) };
   await all().doc(id).set(row, { merge: true });
   return { ...b, ...row };
 }
@@ -102,7 +104,8 @@ export async function followProof(clientId: string, proofId: string, status: "ap
   const proof = await db.collection("clients").doc(clientId).collection("proofs").doc(proofId).get();
   if (proof.get("stage") === "draft") {
     const mine = (await listBriefs(clientId)).find((b) => b.draft === proofId);
-    if (mine) await all().doc(mine.id).set({ draftState: status, fix: status === "revise" ? (note || "사장님이 고쳐 달라고 했어요.").slice(0, 300) : "", updatedAt: new Date().toISOString() }, { merge: true });
+    const at = new Date().toISOString();
+    if (mine) await all().doc(mine.id).set({ draftState: status, ...(status === "revise" ? { fix: (note || "사장님이 고쳐 달라고 했어요.").slice(0, 300), fixAt: at } : { fix: "" }), updatedAt: at }, { merge: true });
     return;
   }
   const briefId = String(proof.get("brief") ?? "");
@@ -130,6 +133,31 @@ export async function openBriefs(): Promise<BriefRow[]> {
   return briefs
     .map((b) => ({ ...b, clientName: names.get(b.clientId) ?? "", logos: logos.get(b.clientId) ?? [] }))
     .sort((a, b) => (b.submittedAt || b.updatedAt || b.createdAt).localeCompare(a.submittedAt || a.updatedAt || a.createdAt));
+}
+
+const seenDoc = (uid: string) => db.collection("adminSeen").doc(uid);
+const seenAt = async (uid: string): Promise<string> => String((await seenDoc(uid).get()).get("appRequests") ?? "");
+
+/** 관리자 "앱 요청": 모든 가게 사장님이 앱에서 부탁한 것 전부 (무료 · 닫은 것 포함, 최근 100건). 보고 나면 새 요청 표시가 사라진다 */
+export async function appRequests(uid: string): Promise<AppRequest[]> {
+  const [seen, snap] = await Promise.all([seenAt(uid), all().orderBy("updatedAt", "desc").limit(100).get()]);
+  const briefs = snap.docs.map((d) => toBrief(d.id, d.data())).filter((b) => CLIENT_ID.test(b.clientId) && isRequest(b));
+  const shops = new Map<string, { name: string; paid: boolean }>();
+  const ids = [...new Set(briefs.map((b) => b.clientId))];
+  if (ids.length) for (const s of await db.getAll(...ids.map((id) => db.collection("clients").doc(id)))) if (s.exists) shops.set(s.id, { name: String(s.get("name") ?? ""), paid: s.get("paid") === true });
+  const rows = briefs.flatMap((b) => {
+    const shop = shops.get(b.clientId);
+    return shop ? [toRequest(b, shop, seen)] : [];
+  });
+  await seenDoc(uid).set({ appRequests: new Date().toISOString() }, { merge: true });
+  return rows.sort((a, b) => b.at.localeCompare(a.at));
+}
+
+/** 관리자 메뉴 숫자: "앱 요청"을 마지막으로 연 뒤에 온 부탁 */
+export async function appRequestsNew(uid: string): Promise<number> {
+  const seen = await seenAt(uid);
+  const snap = await all().where("updatedAt", ">", seen).select("talk", "fixAt", "createdAt").limit(100).get();
+  return snap.docs.filter((d) => { const b = toBrief(d.id, d.data()); return isRequest(b) && askedAt(b) > seen; }).length;
 }
 
 /**

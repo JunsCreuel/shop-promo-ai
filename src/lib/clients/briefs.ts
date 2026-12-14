@@ -55,6 +55,8 @@ export type Brief = {
   memo: string;
   /** 보낸 시안에 사장님이 "고쳐 주세요"로 남긴 말 (다시 제작 중) */
   fix: string;
+  /** 고쳐 달라고 한 때 */
+  fixAt: string;
   /** 대화에서 바로 그린 기초 시안 (시안 id, 없으면 "") 과 그 시안에 대한 사장님 답 */
   draft: string;
   draftState: ProofStatus;
@@ -65,8 +67,7 @@ export type Brief = {
   submittedAt: string;
 };
 
-/** 관리자 목록 한 줄 */
-/** logos = 그 가게가 올려 둔 로고 (기초 시안을 마무리할 때 씀) */
+/** 관리자 목록 한 줄. logos = 그 가게가 올려 둔 로고 (기초 시안을 마무리할 때 씀) */
 export type BriefRow = Brief & { clientId: string; clientName: string; logos: string[] };
 
 const str = (v: unknown, max: number) => (typeof v === "string" ? v.replace(/\s+/g, " ").trim().slice(0, max) : "");

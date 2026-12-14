@@ -11,7 +11,7 @@ import { LogoutButton } from "@/components/auth/LogoutButton";
 import { RESUME_HREF, useOrderDraftName } from "@/components/auto-banner/ResumeDraft";
 
 type IconName = ComponentProps<typeof Icon>["name"];
-type NavItem = { href: string; label: string; icon: IconName };
+type NavItem = { href: string; label: string; icon: IconName; count?: number };
 
 /**
  * 손님 메뉴 = 아이콘 띠 다섯 (P-020 C, 2026-11-28 대표 문서 4 "왼쪽 메뉴는 아이콘에 작은 글자를 단 좁은 띠" · 팀장 결정 "만들기 · 내 디자인 · 디자인 수정 · 요금제 · 더보기").
@@ -25,6 +25,7 @@ const NAV: NavItem[] = [
   { href: "/pricing", label: "관리 서비스", icon: "card" },
 ];
 /** 관리자 메뉴는 손님 메뉴와 따로 묶고 회색 (P-020 C, 대표 문서 5 "주황이 들어간 관리자 메뉴 글자는 회색으로") */
+const REQUESTS: NavItem = { href: "/admin/app-requests", label: "앱 요청", icon: "message" };
 const ADMIN: NavItem[] = [
   { href: "/admin/stats", label: "관리", icon: "chart" },
   { href: "/?home=1", label: "첫 화면 수정", icon: "home" },
@@ -107,7 +108,7 @@ function useKeyboardInset(typing: boolean): number {
  * 휴대폰 = 위 로고 띠 + 화면 아래 같은 다섯 탭 (더보기 = 아래 판). 아래 탭 높이는 CSS 변수 --tabbar 로 내려 보내 화면 바닥에 붙는 띠가 그 위에 앉는다.
  * 수정 화면(/designs/{id}/edit)은 자기 아래 도구 줄이 있어 아래 탭 없이, 글 칸에 적는 동안에도 숨김.
  */
-export function StudioShell({ admin = false, signedIn = true, owner, children }: { admin?: boolean; /** 로그인 전 /create (P-013 ①): 마이페이지·로그아웃 자리에 로그인 */ signedIn?: boolean; /** 로그인한 계정: 이 기기에 적던 주문서가 있으면 더보기 맨 위에 "이어서 만들기" (P-013 ②) */ owner?: string; children: ReactNode }) {
+export function StudioShell({ admin = false, signedIn = true, owner, requests = 0, children }: { admin?: boolean; /** 관리자: 새로 온 앱 요청 건수 */ requests?: number; /** 로그인 전 /create (P-013 ①): 마이페이지·로그아웃 자리에 로그인 */ signedIn?: boolean; /** 로그인한 계정: 이 기기에 적던 주문서가 있으면 더보기 맨 위에 "이어서 만들기" (P-013 ②) */ owner?: string; children: ReactNode }) {
   const path = usePathname() ?? "";
   const me = signedIn ? ME : LOGIN;
   const resume = useOrderDraftName(owner) !== null;
@@ -116,6 +117,7 @@ export function StudioShell({ admin = false, signedIn = true, owner, children }:
   const tabs = !editor && !typing;
   const keyboard = useKeyboardInset(typing);
   const [more, setMore] = useState(false);
+  const adminItems: NavItem[] = [{ ...REQUESTS, count: requests }, ...ADMIN];
   const moreItems: NavItem[] = [...(resume ? [{ href: RESUME_HREF, label: "이어서 작업", icon: "plus" as IconName }] : []), me, HELP];
 
   return (
@@ -143,7 +145,7 @@ export function StudioShell({ admin = false, signedIn = true, owner, children }:
         </nav>
         {admin && (
           <nav aria-label="관리자 메뉴" className="mt-auto flex w-full flex-col gap-1 border-t border-line-soft px-2 pt-4">
-            {ADMIN.map((l) => (
+            {adminItems.map((l) => (
               <RailLink key={l.href} item={l} on={l.href === path} />
             ))}
           </nav>
@@ -176,17 +178,23 @@ export function StudioShell({ admin = false, signedIn = true, owner, children }:
           </ul>
         </nav>
       )}
-      {more && <MoreSheet items={moreItems} admin={admin} signedIn={signedIn} path={path} onClose={() => setMore(false)} />}
+      {more && <MoreSheet items={moreItems} adminItems={adminItems} admin={admin} signedIn={signedIn} path={path} onClose={() => setMore(false)} />}
     </div>
   );
+}
+
+/** 새로 온 건수 */
+function NewCount({ n }: { n: number }) {
+  return <span className="inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-brand-700 px-1.5 text-xs font-bold text-white">{n}</span>;
 }
 
 /** 띠 한 칸: 아이콘 22 위 · 이름 12 아래 (DESIGN.md 6 "아이콘 띠"). 지금 화면은 아이콘 칸 brand-50 + 아이콘 · 이름 brand-700 (P-020 D, 고른 상태 작은 표시) */
 function RailLink({ item, on }: { item: NavItem; on: boolean }) {
   return (
     <Link href={item.href} aria-current={on ? "page" : undefined} className="group flex flex-col items-center gap-1 rounded-btn py-1.5 text-center">
-      <span className={`flex h-9 w-12 items-center justify-center rounded-btn transition-colors duration-200 ease-out ${on ? "bg-brand-50 text-brand-700" : "text-body group-hover:bg-subtle group-hover:text-ink"}`}>
+      <span className={`relative flex h-9 w-12 items-center justify-center rounded-btn transition-colors duration-200 ease-out ${on ? "bg-brand-50 text-brand-700" : "text-body group-hover:bg-subtle group-hover:text-ink"}`}>
         <Icon name={item.icon} className="h-[22px] w-[22px]" />
+        {item.count ? <span className="absolute right-0 top-0"><NewCount n={item.count} /></span> : null}
       </span>
       <span className={`break-keep text-xs leading-snug ${on ? "font-semibold text-brand-700" : "text-muted group-hover:text-ink"}`}>{item.label}</span>
     </Link>
@@ -232,7 +240,7 @@ function MoreButton({ open, onToggle, onClose, items, path, signedIn }: { open: 
 }
 
 /** 휴대폰 더보기 = 아래 판 (내용만큼 높이, Esc · 바깥 누르기로 닫힘). 관리자 메뉴는 "관리자" 묶음으로 따로 */
-function MoreSheet({ items, admin, signedIn, path, onClose }: { items: NavItem[]; admin: boolean; signedIn: boolean; path: string; onClose: () => void }) {
+function MoreSheet({ items, adminItems, admin, signedIn, path, onClose }: { items: NavItem[]; adminItems: NavItem[]; admin: boolean; signedIn: boolean; path: string; onClose: () => void }) {
   const ref = useRef<HTMLDialogElement>(null);
   useEffect(() => {
     const d = ref.current;
@@ -243,6 +251,7 @@ function MoreSheet({ items, admin, signedIn, path, onClose }: { items: NavItem[]
     <Link key={l.href} href={l.href} onClick={onClose} aria-current={l.href === path ? "page" : undefined} className={`flex h-12 items-center gap-3 rounded-btn px-3 text-base ${l.href === path ? "font-semibold text-ink" : "text-ink"} hover:bg-subtle`}>
       <Icon name={l.icon} className="h-5 w-5 text-body" />
       {l.label}
+      {l.count ? <NewCount n={l.count} /> : null}
     </Link>
   );
   return (
@@ -269,7 +278,7 @@ function MoreSheet({ items, admin, signedIn, path, onClose }: { items: NavItem[]
         {admin && (
           <div className="mt-2 border-t border-line-soft pt-2">
             <p className="px-3 py-2 text-sm text-muted">관리자</p>
-            {ADMIN.map(row)}
+            {adminItems.map(row)}
           </div>
         )}
         {signedIn && (

@@ -20,6 +20,7 @@ export interface NavItem {
 
 /** 매니저(관리자) 메뉴 */
 export const ADMIN_NAV: NavItem[] = [
+  { href: "/admin/app-requests", label: "앱 요청", icon: "message", mobile: true },
   { href: "/admin/stats", label: "통계", icon: "chart", mobile: true },
   { href: "/admin/clients", label: "가게 관리", icon: "users", mobile: true },
   { href: "/admin/briefs", label: "제작 요청", icon: "edit", mobile: true },
