@@ -74,12 +74,12 @@
   --text-4xl: 64px;
   --text-4xl--line-height: 1.1;
   /* 첫 화면 골목 이야기의 큰 글 (DESIGN.md 8장) */
-  --text-hero-lead: clamp(34px, 9.6vw, 64px);
+  --text-hero-lead: clamp(26px, 7.2vw, 44px);
   --text-hero-lead--line-height: 1.16;
-  --text-hero: clamp(72px, min(8.6vw, 13.5svh), 170px);
+  --text-hero: clamp(52px, min(5.4vw, 9svh), 100px);
   --text-hero--line-height: 1.12;
-  --text-scene: clamp(40px, 5.4vw, 100px);
-  --text-scene--line-height: 1.16;
+  --text-scene: clamp(30px, 3.4vw, 62px);
+  --text-scene--line-height: 1.24;
 
   /* 모서리 */
   --radius-print: 2px; /* 결과물 그림(포스터·피드·배너)을 종이처럼 (P-012) */
@@ -299,6 +299,6 @@ h3 {
 /* 첫 화면 제목 첫 줄: 넓은 화면은 사진 속 하늘 폭에 맞춤 */
 @media (min-width: 1024px) {
   :root {
-    --text-hero-lead: clamp(44px, min(4.4vw, 7.2svh), 84px);
+    --text-hero-lead: clamp(32px, min(3vw, 5svh), 56px);
   }
 }

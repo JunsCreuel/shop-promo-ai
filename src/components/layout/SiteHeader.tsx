@@ -14,15 +14,15 @@ const TEXT_LINK = "inline-flex h-11 items-center whitespace-nowrap rounded-btn p
  * DESIGN.md 6장 "머리줄": 높이 64 · 흰 바탕 · 아래 1px line-soft · 로고 왼쪽 · 오른쪽 글자 링크 + 버튼 하나. 떠 있는 알약·흐림 없음.
  * 버튼은 보조 모양: 주황 주 버튼은 화면 안 하나(홈 입력창 · 요금제 아래)만.
  * signedIn 을 안 주면 세션 쿠키가 있는지만 본다 (네트워크 없음 — 이름표만 바뀌고, 누르면 가는 곳에서 로그인을 다시 확인).
- * 첫 화면은 이 머리줄 대신 사진 위 로고 + 상담 신청만 (app/page.tsx). 버튼 = 상담 신청 (MAKER_OPEN 이면 만들기).
- * onHome: 질문이 같은 화면 안 구역(#faq).
- * 본사 길 = "본사·브랜드" 글자 링크 → /brand. 첫 화면에서는 휴대폰에도 보이고 체험 버튼은 메뉴 안으로 (첫 화면 입력 칸과 같은 길이 둘이 되지 않게).
+ * 버튼 = 상담 신청(검정) — MAKER_OPEN 이면 만들기(보조 모양).
+ * onHome: 첫 화면은 사진이 화면 폭을 다 쓰므로 로고와 메뉴도 장면 글과 같은 줄(5.6vw)에 맞추고, 상담 신청은 같은 화면 안 신청서로 바로 내려간다.
+ * 본사 길 = "본사·브랜드" 글자 링크 → /brand. 첫 화면에서는 휴대폰에도 보임.
  */
 export async function SiteHeader({ signedIn, admin = false, onHome = false }: { signedIn?: boolean; admin?: boolean; onHome?: boolean }) {
   const on = signedIn ?? (await cookies()).has(SESSION_COOKIE_NAME);
   return (
     <header className="sticky top-0 z-30 border-b border-line-soft bg-white">
-      <div className="relative mx-auto flex h-16 max-w-[1120px] items-center justify-between gap-3 px-5">
+      <div className={`relative mx-auto flex h-16 items-center justify-between gap-3 px-5 ${onHome ? "lg:px-[5.6vw]" : "max-w-[1120px]"}`}>
         <Link href={HOME_HREF} className="shrink-0 whitespace-nowrap text-lg" aria-label="PROMO 첫 화면">
           <Logo />
         </Link>
@@ -38,7 +38,7 @@ export async function SiteHeader({ signedIn, admin = false, onHome = false }: { 
                 본사·브랜드
               </Link>
             )}
-            <Link href={onHome ? "#faq" : "/help"} className={TEXT_LINK}>
+            <Link href="/help" className={TEXT_LINK}>
               자주 묻는 질문
             </Link>
             {!on && (
@@ -52,9 +52,13 @@ export async function SiteHeader({ signedIn, admin = false, onHome = false }: { 
               </Link>
             )}
           </nav>
-          {!onHome && (
-            <Link href={MAKER_OPEN ? "/create" : CONSULT_HREF} className={`${buttonClasses({ variant: "secondary", size: "sm" })} ml-1 whitespace-nowrap`}>
-              {!MAKER_OPEN ? "상담 신청" : on ? "홍보물 만들기" : "무료로 만들어 보기"}
+          {MAKER_OPEN ? (
+            <Link href="/create" className={`${buttonClasses({ variant: "secondary", size: "sm" })} ml-1 whitespace-nowrap`}>
+              {on ? "홍보물 만들기" : "무료로 만들어 보기"}
+            </Link>
+          ) : (
+            <Link href={onHome ? "#consult" : CONSULT_HREF} className="press ml-1 inline-flex h-10 items-center whitespace-nowrap rounded-btn bg-ink px-4 text-sm font-semibold text-white hover:bg-black">
+              상담 신청
             </Link>
           )}
           <MobileMenu signedIn={on} admin={admin} onHome={onHome} />

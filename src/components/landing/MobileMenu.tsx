@@ -6,22 +6,21 @@ import { useState } from "react";
 import { CONSULT_HREF } from "@/config/site";
 import { LogoutButton } from "@/components/auth/LogoutButton";
 
-// 질문은 첫 화면이면 같은 화면 안 구역, 다른 화면이면 그 화면으로
 const CONSULT = { href: CONSULT_HREF, label: "상담 신청" };
 /** 손님이 스스로 만드는 길은 MAKER_OPEN 일 때만 */
 const maker = (): { href: string; label: string }[] => (MAKER_OPEN ? [{ href: "/create", label: "홍보물 만들기" }] : []);
-const FAQ = (onHome: boolean) => ({ href: onHome ? "#faq" : "/help", label: "자주 묻는 질문" });
+const FAQ = { href: "/help", label: "자주 묻는 질문" };
 const BRAND = { href: "/brand", label: "본사·브랜드" };
 /** 본사 링크는 HQ_OPEN 일 때만 */
 const hq = (): { href: string; label: string }[] => (HQ_OPEN ? [BRAND] : []);
-const GUEST = (onHome: boolean) => [...maker(), CONSULT, ...hq(), FAQ(onHome), { href: "/login", label: "로그인" }];
-const SIGNED_IN = (onHome: boolean) => [
+const GUEST = [...maker(), CONSULT, ...hq(), FAQ, { href: "/login", label: "로그인" }];
+const SIGNED_IN = [
   ...maker(),
   { href: "/designs", label: "내 디자인" },
   { href: "/me", label: "마이페이지" },
   CONSULT,
   ...hq(),
-  FAQ(onHome),
+  FAQ,
 ];
 const ADMIN = [{ href: "/admin/stats", label: "관리자 화면" }];
 
@@ -29,9 +28,9 @@ const ADMIN = [{ href: "/admin/stats", label: "관리자 화면" }];
  * 모바일 상단 메뉴 (md 이상에서는 숨김). 항목을 누르면 닫힌다.
  * 2026-11-20 사용자 지적 "관리자 계정 로그인 상태인데 메뉴에 로그인이라고 뜬다" → 로그인했으면 내 디자인·내 정보·로그아웃, 관리자면 관리자 화면.
  */
-export function MobileMenu({ signedIn = false, admin = false, onHome = true }: { signedIn?: boolean; admin?: boolean; onHome?: boolean }) {
+export function MobileMenu({ signedIn = false, admin = false, onHome = false }: { signedIn?: boolean; admin?: boolean; /** 첫 화면: 상담 신청은 같은 화면 안 신청서로 */ onHome?: boolean }) {
   const [open, setOpen] = useState(false);
-  const links = signedIn ? [...SIGNED_IN(onHome), ...(admin ? ADMIN : [])] : GUEST(onHome);
+  const links = signedIn ? [...SIGNED_IN, ...(admin ? ADMIN : [])] : GUEST;
   return (
     <div className="md:hidden">
       <button
@@ -56,7 +55,7 @@ export function MobileMenu({ signedIn = false, admin = false, onHome = true }: {
         {links.map((l) => (
           <Link
             key={l.href}
-            href={l.href}
+            href={onHome && l === CONSULT ? "#consult" : l.href}
             onClick={() => setOpen(false)}
             className={`flex h-12 items-center border-b border-line-soft text-base last:border-b-0 ${l.href.startsWith("/admin") ? "font-semibold text-brand-700" : "text-ink"}`}
           >
