@@ -93,7 +93,7 @@ export default async function Home({ searchParams }: PageProps<"/">) {
           {/* ③ 먼저 건네는 제안 · 사장님 대답 */}
           <Scene className="bg-white pb-14 pt-16 md:h-[54vw] md:p-0">
             <h2 className={`relative px-5 md:absolute md:left-[40.5%] md:top-[7vw] md:p-0 ${TITLE}`}>
-              <E k="alley.ask" def={"크리스마스 케이크,\n이번 주에 알릴까요?"} />
+              <E k="alley.ask" def={"크리스마스인데,\n케이크 홍보 필요하세요?"} />
             </h2>
             <div className="relative mt-8 h-[72vw] md:static md:mt-0 md:h-auto">
               <div className="al-side absolute -left-[12vw] top-0 w-[62vw] md:-left-[5vw] md:-top-[6vw] md:w-[42vw]">
