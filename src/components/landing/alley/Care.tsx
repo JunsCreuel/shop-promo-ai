@@ -116,7 +116,7 @@ export function Cases({ title }: { title: ReactNode }) {
   );
 }
 
-/** ⑤ 비교: 직접 하기 · 도구 쓰기 · 대행사 · PROMO 를 비용 · 사장님 시간 · 올리기 전 확인으로. PC 는 네 칸의 줄이 서로 맞는다 */
+/** ⑤ 비교: 직접 하기 · 도구 쓰기 · 대행사 · PROMO 를 월 비용 · 사장님이 하는 일 · 틀린 곳 확인으로. PC 는 네 칸의 줄이 서로 맞는다 */
 export function Compare({ title }: { title: ReactNode }) {
   return (
     <section className={`bg-[#eeedeb] ${WRAP}`}>

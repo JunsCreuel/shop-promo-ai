@@ -80,7 +80,8 @@ describe("관리 서비스 안내 글", () => {
     for (const c of CARE_COMPARE) expect(c.cells).toHaveLength(CARE_COMPARE_ROWS.length);
     const us = CARE_COMPARE.filter((c) => c.us);
     expect(us).toHaveLength(1);
-    expect(us[0].cells[0]).toBe("월 29만 원부터");
+    expect(us[0].cells[0]).toBe("29만 원부터");
+    expect(CARE_COMPARE_ROWS[0]).toBe("월 비용");
   });
 
   it("질문 일곱: 계약 기간 · 해지 · 수정 · 사진 · 계정 권한 · 광고비 · 업종", () => {

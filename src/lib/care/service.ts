@@ -37,16 +37,16 @@ export const CARE_RHYTHM: readonly { when: string; what: string; from?: string }
   { when: "월말", what: "한 장 리포트: 올린 것, 도달 · 저장 · 프로필 방문, 문의와 예약 수, 다음 달 제안", from: "스탠다드" },
 ];
 
-/** 비교 칸. 줄 = 비용 · 사장님 시간 · 올리기 전 확인 */
-export const CARE_COMPARE_ROWS = ["비용", "사장님 시간", "올리기 전 확인"] as const;
+/** 비교 칸. 줄 = 월 비용 · 사장님이 하는 일 · 틀린 곳 확인 (사장님이 묻는 말 그대로, 근거 없는 시간 숫자는 적지 않는다) */
+export const CARE_COMPARE_ROWS = ["월 비용", "사장님이 하는 일", "틀린 곳 확인"] as const;
 export const CARE_COMPARE: readonly { name: string; cells: readonly [string, string, string]; us?: boolean }[] = [
-  { name: "직접 하기", cells: ["0원", "기획 · 제작 · 업로드 전부", "사장님"] },
-  { name: "AI 도구 쓰기", cells: ["월 6만~30만 원대", "주제 입력 · 결과 확인", "사장님"] },
-  { name: "일반 대행사", cells: ["월 20만~140만 원대", "자료 전달 · 검수", "대행사 (계약마다 다름)"] },
-  { name: "PROMO", cells: [`월 ${fmtMan(CARE_FROM)}부터`, "첫 주 인터뷰 30분 · 주 1회 승인", "담당자 확인 → 사장님 승인"], us: true },
+  { name: "직접", cells: ["0원", "전부", "사장님"] },
+  { name: "AI 도구", cells: ["6만~30만 원대", "주제 넣고 결과 고르기", "사장님"] },
+  { name: "대행사", cells: ["20만~140만 원대", "자료 보내고 결과 확인", "계약마다 다름"] },
+  { name: "PROMO", cells: [`${fmtMan(CARE_FROM)}부터`, "주 1회 승인", "담당자가 먼저 확인"], us: true },
 ];
 /** 다른 서비스 금액의 기준 (각 서비스 · 재능 마켓이 공개한 요금을 확인한 달) */
-export const CARE_COMPARE_NOTE = "타 서비스 비용: 2026년 12월 공개 요금 기준";
+export const CARE_COMPARE_NOTE = "비용은 2026년 12월 각 서비스 공개 요금 기준";
 
 /** 자주 묻는 질문 일곱 가지 (첫 화면은 그대로, /help 는 글 한 편씩) */
 export const CARE_FAQ: readonly { slug: string; q: string; a: string }[] = [
