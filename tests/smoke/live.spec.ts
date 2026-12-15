@@ -43,7 +43,7 @@ test.describe("로그인 없이", () => {
 
   test("첫 화면: 캐릭터 안내 · 상담 신청서 · 사진", async ({ page }) => {
     await open(page, "/");
-    await expect(page.getByRole("heading", { level: 1 })).toContainText("가게 마케팅은");
+    await expect(page.getByRole("heading", { level: 1 })).toContainText("마케팅 비서");
     await expect(page.getByLabel("가게 이름")).toBeVisible();
     await expect(page.getByLabel("연락처")).toBeVisible();
     for (const p of ["/alley/hero-1400.webp", "/alley/owner-1100.webp", "/alley/window-1100.webp", "/alley/wall-1400.webp", "/alley/cake.webp", "/alley/hand.webp"]) expect((await page.request.get(p)).status(), p).toBe(200);

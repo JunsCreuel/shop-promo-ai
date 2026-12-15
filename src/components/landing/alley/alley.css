@@ -1,4 +1,4 @@
-/* 첫 화면 "골목" (DESIGN.md 11장). 햇빛 드는 골목 사진 무대 + 주황 캐릭터 */
+/* 첫 화면 "골목" (DESIGN.md 8장). 햇빛 드는 골목 사진 무대 + 주황 캐릭터 */
 .al-stage { position: absolute; inset: 0; container-type: size; overflow: hidden; }
 .al-photo {
   position: absolute;

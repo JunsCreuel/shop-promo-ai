@@ -18,7 +18,7 @@ import { getSiteContent } from "@/lib/content/store";
 import "@/components/landing/alley/alley.css";
 
 /**
- * 서비스 소개 화면 ( / ) — 햇빛 드는 골목을 주황 캐릭터가 안내하는 일곱 장면 (DESIGN.md 11장).
+ * 서비스 소개 화면 ( / ) — 햇빛 드는 골목을 주황 캐릭터가 안내하는 일곱 장면 (DESIGN.md 8장).
  * ① 인사 ② 홍보를 미루는 사장님 ③ 먼저 건네는 제안과 사투리 부탁 ④ 시안 → 완성본 ⑤ 가게 창에 걸린 포스터 ⑥ 옆 가게들 ⑦ 상담 신청서.
  * 누를 곳은 "상담 신청" 하나. 사진 = public/alley, 포스터 = 우리 엔진 결과물(지어낸 가게).
  * 글자는 <E k="…"> 로 관리자가 그 자리에서 고친다 (관리자는 ?home=1 로 들어옴, 그냥 열면 만들기 화면으로).
@@ -66,7 +66,7 @@ export default async function Home({ searchParams }: PageProps<"/">) {
           <Scene className="flex min-h-[min(100svh,760px)] flex-col bg-white lg:h-[100svh] lg:max-h-[64vw] lg:min-h-[600px]">
             <div className="relative z-10 px-5 pb-7 pt-[84px] lg:absolute lg:left-[5.6vw] lg:top-[12.5%] lg:p-0">
               <h1 className="font-display text-hero font-black tracking-[-0.05em]">
-                <TypingTitle k1="home5.hero.line1" def1="가게 마케팅은" k2="home5.hero.line2" def2="프로모로" line="min-h-[1.12em]" />
+                <TypingTitle k1="home5.hero.line1" def1="내 가게 맞춤 마케팅 비서" k2="home5.hero.line2" def2="프로모" line="min-h-[1.12em]" first="text-hero-lead" />
               </h1>
               <p className="mt-4 break-keep text-lg font-medium leading-normal lg:mt-3 lg:font-semibold">
                 <E k="alley.lead" def={"때에 맞춰 홍보를 먼저 제안하고,\n담당자가 포스터를 완성해 보내드려요."} />
@@ -159,12 +159,12 @@ export default async function Home({ searchParams }: PageProps<"/">) {
           </Scene>
 
           {/* ⑥ 옆 가게들 */}
-          <Scene className="h-[178vw] max-h-[820px] bg-subtle md:h-[min(46vw,92vh)] md:max-h-none">
+          <Scene className="h-[190vw] max-h-[860px] bg-subtle md:h-[min(46vw,92vh)] md:max-h-none">
             <Stage ratio={2880 / 1280} x={0.62} y={1} src={["/alley/wall-1400.webp", 1400, "/alley/wall-2600.webp", 2600]} />
             <h2 className={`absolute left-5 top-12 md:left-[5.6vw] md:top-[17%] ${TITLE}`}>
-              <E k="alley.next" def="옆 가게는요?" />
+              <E k="alley.next" def={"다른 업종도\n맡겨 주세요"} />
             </h2>
-            <ul className="absolute inset-x-0 top-[21%] flex snap-x snap-mandatory items-center gap-4 overflow-x-auto px-5 [scrollbar-width:none] md:inset-x-auto md:right-[3vw] md:top-[10%] md:gap-[1.4vw] md:overflow-visible md:px-0">
+            <ul className="absolute inset-x-0 top-[166px] flex snap-x snap-mandatory items-center gap-4 overflow-x-auto px-5 [scrollbar-width:none] md:inset-x-auto md:right-[3vw] md:top-[10%] md:gap-[1.4vw] md:overflow-visible md:px-0">
               {WALL.map((p, i) => (
                 <li key={p.src} className={`al-stick w-[58vw] max-w-[270px] shrink-0 snap-center md:w-[18.5vw] md:max-w-none ${["-rotate-2", "rotate-1", "rotate-2", "-rotate-1", "rotate-1"][i]} ${i > 2 ? "md:hidden" : ""}`} style={{ ["--d" as string]: `${500 + i * 260}ms` }}>
                   {/* eslint-disable-next-line @next/next/no-img-element -- 우리 엔진 결과물 */}
@@ -180,7 +180,7 @@ export default async function Home({ searchParams }: PageProps<"/">) {
           {/* ⑦ 상담 신청 */}
           <Scene id="consult" className="al-desk flex flex-col-reverse bg-white md:flex-row md:items-end md:justify-between md:pl-[8vw] md:pt-[5vw]">
             <div className="px-5 pb-14 pt-10 md:w-[36vw] md:max-w-[560px] md:shrink-0 md:px-0 md:pb-[5vw] md:pt-0">
-              <h2 className={`whitespace-nowrap ${TITLE}`}>
+              <h2 className={`[&_span]:whitespace-nowrap ${TITLE}`}>
                 <E k="alley.consult" def="어떤 가게인가요?" />
               </h2>
               <ConsultForm />
