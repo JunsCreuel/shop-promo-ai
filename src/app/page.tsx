@@ -62,7 +62,7 @@ export default async function Home({ searchParams }: PageProps<"/">) {
                 <TypingTitle k1="home5.hero.line1" def1="내 가게 맞춤 마케팅 비서" k2="home5.hero.line2" def2="프로모" line="min-h-[1.12em]" first="text-hero-lead" />
               </h1>
               <p className="mt-3 break-keep text-base font-medium lg:text-lg lg:font-semibold">
-                <E k="alley.lead" def={"때에 맞춰 홍보를 먼저 제안하고,\n담당자가 포스터를 완성해 보내드려요."} />
+                <E k="alley.lead" def={"홍보할 때가 되면 먼저 여쭤보고,\n포스터까지 만들어 보내드릴게요."} />
               </p>
             </div>
             <div className="relative min-h-[88vw] flex-1 lg:static lg:min-h-0">
@@ -77,7 +77,7 @@ export default async function Home({ searchParams }: PageProps<"/">) {
           {/* ② 홍보를 미루는 사장님 */}
           <Scene className="bg-[#120d0a] text-white md:h-[min(52vw,92vh)]">
             <h2 className={`relative z-10 px-5 pb-2 pt-14 md:absolute md:left-[5.6vw] md:top-[12%] md:p-0 ${TITLE}`}>
-              <E k="alley.busy" def={"홍보는\n또 내일로."} />
+              <E k="alley.busy" def={"오늘도 바빠서\n홍보 못 하셨죠?"} />
             </h2>
             <div className="relative h-[98vw] md:absolute md:inset-0 md:h-auto">
               <Stage ratio={4 / 3} x={0.76} y={0.62} src={["/alley/owner-1100.webp", 1100, "/alley/owner-2000.webp", 2000]}>
@@ -113,15 +113,15 @@ export default async function Home({ searchParams }: PageProps<"/">) {
 
           {/* ④ 시안 → 완성본. 종이 · 손 자리는 em (PC 1em = 화면 폭 1%, 휴대폰은 조금 크게) */}
           <Scene className="bg-[#eeedeb] pt-14 md:h-[62vw] md:pt-0">
-            <div className="relative z-10 px-5 md:absolute md:left-[5.6vw] md:top-[4.4vw] md:p-0">
+            <div className="relative z-10 px-5 md:absolute md:left-[5.6vw] md:top-[3vw] md:p-0">
               <h2 className={TITLE}>
-                <E k="alley.draft" def="시안이 왔어요" />
+                <E k="alley.draft" def={"시안 나왔는데,\n한번 보실래요?"} />
               </h2>
               <p className="mt-1 text-base font-semibold md:mt-[0.4vw] lg:text-lg">
-                <E k="alley.draft2" def="담당자가 마무리해 보내드려요" />
+                <E k="alley.draft2" def="고르시면 담당자가 완성해 드려요" />
               </p>
             </div>
-            <div className="relative -left-[13vw] mt-6 h-[62em] w-[100em] text-[1.2vw] md:absolute md:inset-0 md:mt-0 md:text-[1vw]">
+            <div className="relative -left-[13vw] mt-6 h-[62em] w-[100em] text-[1.2vw] md:absolute md:left-0 md:top-[1.6vw] md:mt-0 md:text-[1vw]">
               <PromoLedge hands={false} className="absolute left-[30.5em] top-[1.4em] block w-[34em]" />
               <div className="al-paper absolute left-[14em] top-[15.5em] w-[31em] -rotate-[5deg] shadow-object">
                 {/* eslint-disable-next-line @next/next/no-img-element -- 미리 만든 그림 */}
@@ -159,7 +159,7 @@ export default async function Home({ searchParams }: PageProps<"/">) {
           <Scene className="h-[190vw] max-h-[860px] bg-subtle md:h-[min(46vw,92vh)] md:max-h-none">
             <Stage ratio={2880 / 1280} x={0.62} y={1} src={["/alley/wall-1400.webp", 1400, "/alley/wall-2600.webp", 2600]} />
             <h2 className={`absolute left-5 top-12 md:left-[5.6vw] md:top-[17%] ${TITLE}`}>
-              <E k="alley.next" def={"다른 업종도\n맡겨 주세요"} />
+              <E k="alley.next" def={"식당, 헬스장 홍보도\n해드릴까요?"} />
             </h2>
             <ul className="absolute inset-x-0 top-[142px] flex snap-x snap-mandatory items-center gap-4 overflow-x-auto px-5 [scrollbar-width:none] md:inset-x-auto md:right-[3vw] md:top-[10%] md:gap-[1.4vw] md:overflow-visible md:px-0">
               {WALL.map((p, i) => (
@@ -178,7 +178,7 @@ export default async function Home({ searchParams }: PageProps<"/">) {
           <Scene id="consult" className="al-desk flex scroll-mt-16 flex-col-reverse bg-white md:flex-row md:items-end md:justify-between md:pl-[8vw] md:pt-[5vw]">
             <div className="px-5 pb-14 pt-10 md:w-[36vw] md:max-w-[560px] md:shrink-0 md:px-0 md:pb-[5vw] md:pt-0">
               <h2 className={`[&_span]:whitespace-nowrap ${TITLE}`}>
-                <E k="alley.consult" def="어떤 가게인가요?" />
+                <E k="alley.consult" def="상담 문의" />
               </h2>
               <ConsultForm />
             </div>

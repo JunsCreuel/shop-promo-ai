@@ -18,7 +18,7 @@ export function ConsultForm() {
   if (state === "done") {
     return (
       <p className="mt-8 text-lg font-bold text-ink md:text-xl" role="status">
-        상담 신청을 받았어요
+        잘 받았어요, 연락드릴게요!
       </p>
     );
   }
