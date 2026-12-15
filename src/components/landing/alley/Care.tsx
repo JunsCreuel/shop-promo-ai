@@ -1,10 +1,10 @@
 import type { ReactNode } from "react";
 import { MANAGER } from "@/config/site";
 import { CARE_OPTIONS, CARE_PACKAGES, fmtWon } from "@/lib/credits/plans";
-import { CARE_CASES, CARE_COMPARE, CARE_COMPARE_NOTE, CARE_COMPARE_ROWS, CARE_FAQ, CARE_RHYTHM, CARE_START, CARE_TERMS } from "@/lib/care/service";
+import { CARE_CASES, CARE_COMPARE, CARE_COMPARE_NOTE, CARE_COMPARE_ROWS, CARE_FAQ, CARE_RHYTHM, CARE_START } from "@/lib/care/service";
 
 /**
- * 첫 화면 안내 구역 (DESIGN.md 8장): 관리 서비스 요금 · 사례 · 비교 · 한 달 리듬 · 계약 조건 · 담당자 · 자주 묻는 질문.
+ * 첫 화면 안내 구역 (DESIGN.md 8장): 관리 서비스 요금 · 사례 · 비교 · 한 달 리듬 · 담당자 · 자주 묻는 질문.
  * 글과 숫자는 lib/credits/plans.ts CARE_PACKAGES · lib/care/service.ts 에서만 읽는다. 제목은 page.tsx 가 넘긴다 (관리자가 그 자리에서 고침).
  */
 /** 안내 구역 제목 (이야기 장면 제목보다 한 단계 작게) */
@@ -30,7 +30,7 @@ function Counted({ text }: { text: string }) {
   );
 }
 
-/** 이름표 + 값 표 (처음 시작할 때 · 추가 옵션 · 계약 조건) */
+/** 이름표 + 값 표 (처음 시작할 때 · 추가 옵션) */
 function Rows({ rows, className }: { rows: readonly { label: string; value: string }[]; className: string }) {
   return (
     <dl className={className}>
@@ -161,17 +161,7 @@ export function Rhythm() {
   );
 }
 
-/** ⑦ 계약 조건: 이름표 + 값 표. PC 는 제목 왼쪽 · 표 오른쪽 */
-export function Terms({ title }: { title: ReactNode }) {
-  return (
-    <section id="terms" className={`scroll-mt-16 bg-white ${WRAP} md:flex md:gap-[6vw]`}>
-      <h2 className={`${TITLE} md:w-[26vw] md:shrink-0`}>{title}</h2>
-      <Rows rows={CARE_TERMS} className="mt-8 border-t-2 border-ink md:mt-0 md:flex-1" />
-    </section>
-  );
-}
-
-/** ⑧ 담당자: 이름을 채웠을 때만 (config/site.ts MANAGER) */
+/** ⑦ 담당자: 이름을 채웠을 때만 (config/site.ts MANAGER) */
 export function ManagerCard({ title }: { title: ReactNode }) {
   if (!MANAGER.name) return null;
   return (
@@ -193,7 +183,7 @@ export function ManagerCard({ title }: { title: ReactNode }) {
   );
 }
 
-/** ⑨ 자주 묻는 질문: 질문과 답을 펼친 채로 */
+/** ⑧ 자주 묻는 질문: 질문과 답을 펼친 채로 */
 export function Faq({ title }: { title: ReactNode }) {
   return (
     <section id="faq" className={`scroll-mt-16 bg-subtle ${WRAP} md:flex md:gap-[6vw]`}>

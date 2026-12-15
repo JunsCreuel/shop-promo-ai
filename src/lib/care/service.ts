@@ -1,7 +1,7 @@
 /**
- * 관리 서비스 안내 글 한 곳. 첫 화면(계약 조건 · 진행 순서 · 비교 · 질문)과 자주 묻는 질문 화면이 같이 읽는다.
+ * 관리 서비스 안내 글 한 곳. 첫 화면(진행 순서 · 비교 · 질문)과 자주 묻는 질문 화면이 같이 읽는다.
  * 가격 · 건수는 lib/credits/plans.ts CARE_PACKAGES 에서 읽어 넣는다 (여기에 숫자를 따로 적지 않는다).
- * 표 안의 글(계약 조건 · 비교 · 진행 순서)은 문장이 아니라 이름꼴로, 질문 답은 "네 / 아니요"부터 적는다.
+ * 표 안의 글(비교 · 진행 순서)은 문장이 아니라 이름꼴로, 질문 답은 "네 / 아니요"부터 적는다.
  * 쓰지 않는 말: 매출 · 팔로워 · 노출 약속, 근거 없는 단정(보장 · 100% · 최저가 · 1위), "준비 중" (service.test.ts).
  */
 import { CARE_FIRST_MONTH, CARE_FROM, CARE_PACKAGES, fmtMan, fmtWon } from "@/lib/credits/plans";
@@ -15,17 +15,6 @@ const SHOOT_IN = PREMIUM?.items.some((x) => x.includes("방문 촬영")) ? PREMI
 export const CARE_START: readonly { label: string; value: string }[] = [
   { label: "첫 달", value: `${LIGHT?.name ?? ""} ${fmtWon(CARE_FIRST_MONTH)}원`.trim() },
   { label: "계약 전 시안", value: "포스터 1장 무료" },
-];
-
-/** 계약 조건 표 (이름표 + 값) */
-export const CARE_TERMS: readonly { label: string; value: string }[] = [
-  { label: "계약 기간", value: "1개월 단위, 최소 기간 없음" },
-  { label: "결제", value: "매월 선결제" },
-  { label: "해지", value: "다음 결제일 전까지 통보, 위약금 없음" },
-  { label: "계정", value: "사장님 소유. 비밀번호 없이 메타 비즈니스 파트너 권한으로 작업" },
-  { label: "원본 파일", value: "전부 전달" },
-  { label: "광고비", value: "대행료와 별도. 사장님 카드로 광고 플랫폼에 직접 결제" },
-  { label: "성과", value: "매출 · 팔로워 수는 약속하지 않음" },
 ];
 
 /** 한 달 리듬. from = 그 일이 들어 있는 가장 낮은 패키지 (없으면 모든 패키지) */

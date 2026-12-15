@@ -51,12 +51,12 @@ test.describe("로그인 없이", () => {
     for (const p of ["/alley/hero-1400.webp", "/alley/owner-1100.webp", "/alley/window-1100.webp", "/alley/wall-1400.webp", "/alley/cake.webp", "/alley/hand.webp"]) expect((await page.request.get(p)).status(), p).toBe(200);
   });
 
-  test("첫 화면: 패키지 값 · 계약 조건 · 질문 답, 로그인 링크와 \"준비 중\" 없음", async ({ page }) => {
+  test("첫 화면: 패키지 값 · 질문 답, 로그인 링크와 \"준비 중\" 없음", async ({ page }) => {
     await open(page, "/");
     const main = page.getByRole("main");
-    for (const price of ["290,000원", "590,000원", "990,000원", "500,000원"]) await expect(main.getByText(price, { exact: true }).first()).toBeVisible();
-    for (const title of ["관리 서비스 요금", "홍보 방법 비교", "계약 조건", "자주 묻는 질문", "상담 문의"]) await expect(main.getByRole("heading", { name: title })).toBeVisible();
-    await expect(main.getByText("위약금 없음")).toBeVisible();
+    for (const price of ["290,000원", "590,000원", "990,000원", "400,000원"]) await expect(main.getByText(price, { exact: true }).first()).toBeVisible();
+    for (const title of ["관리 서비스 요금", "홍보 방법 비교", "자주 묻는 질문", "상담 문의"]) await expect(main.getByRole("heading", { name: title })).toBeVisible();
+    await expect(main.getByRole("heading", { name: "계약 조건" })).toHaveCount(0);
     await expect(main.getByText("계약 기간이 정해져 있나요?")).toBeVisible();
     await expect(page.getByRole("banner").getByRole("link", { name: "로그인" })).toHaveCount(0);
     await expect(page.locator("body")).not.toContainText("준비 중");
