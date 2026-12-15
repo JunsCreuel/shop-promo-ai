@@ -10,6 +10,35 @@ export const LEAD_FROM = "2026-12-09";
 
 export const leadOpen = (now: Date, role?: string) => role === "manager" || now.getTime() >= Date.parse(`${LEAD_FROM}T00:00:00+09:00`);
 
+/**
+ * 원하는 홍보 채널 칸: 방침에 항목을 더해 공고한 뒤 LEAD_CHANNEL_FROM 부터 받는다.
+ * 그 전에는 신청서에 칸이 없고 서버도 값을 버린다 (관리자는 미리 봄).
+ */
+export const LEAD_CHANNEL_ANNOUNCED = "2026-12-16";
+export const LEAD_CHANNEL_FROM = "2026-12-23";
+export const leadChannelOpen = (now: Date, role?: string) => role === "manager" || now.getTime() >= Date.parse(`${LEAD_CHANNEL_FROM}T00:00:00+09:00`);
+
+/** 신청서 업종 칸 (가나다 차례가 아니라 흔한 가게 차례, 마지막은 기타). 통계도 이 값으로 센다 */
+export const LEAD_INDUSTRIES = ["음식점", "카페 · 디저트", "미용 · 뷰티", "헬스 · 운동", "학원 · 교육", "병의원", "소매 · 판매", "기타"] as const;
+/** 신청서 원하는 채널 칸 (여러 개 고름) */
+export const LEAD_CHANNELS = ["인스타그램", "네이버 플레이스", "블로그", "릴스 · 숏폼", "포스터 · 인쇄물", "아직 모르겠어요"] as const;
+
+/** 접수 상태: 신규 → 연락함 → 계약 / 보류 */
+export const LEAD_STATUSES = [
+  { id: "new", label: "신규" },
+  { id: "contacted", label: "연락함" },
+  { id: "won", label: "계약" },
+  { id: "hold", label: "보류" },
+] as const;
+export type LeadStatus = (typeof LEAD_STATUSES)[number]["id"];
+export const isLeadStatus = (v: unknown): v is LeadStatus => LEAD_STATUSES.some((s) => s.id === v);
+/**
+ * 보관 기한을 세기 시작하는 상태 (상담을 마친 것). 신규는 아직 상담 전, 계약은 계약 기간 동안 보관이라 세지 않는다.
+ */
+export const leadClosed = (s: LeadStatus) => s === "contacted" || s === "hold";
+
 /** 방침에 적는 항목 · 보유 기간 (신청서 칸과 같게) */
 export const LEAD_ITEMS = "신청자 이름, 연락처(전화번호), 가게 이름, 업종, 지역, 문의 내용(선택)";
+/** LEAD_CHANNEL_FROM 부터 더 받는 항목 */
+export const LEAD_CHANNEL_ITEM = "원하는 홍보 채널(선택)";
 export const LEAD_KEEP = "상담을 마친 날부터 1년 (관리 서비스 계약을 하면 계약 기간 동안), 그 전에 지워 달라고 하면 바로";

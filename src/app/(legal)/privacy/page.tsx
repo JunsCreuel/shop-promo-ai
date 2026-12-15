@@ -4,7 +4,7 @@ import { COMPANY, SITE } from "@/config/site";
 import { CONSENT_VERSIONS, LEGAL_ANNOUNCED } from "@/lib/security/consents";
 import { TASTE_FROM } from "@/lib/taste/tastes";
 import { TALK_FROM } from "@/components/studio/made";
-import { LEAD_ANNOUNCED, LEAD_FROM, LEAD_ITEMS, LEAD_KEEP } from "@/lib/leads/leads";
+import { LEAD_ANNOUNCED, LEAD_CHANNEL_ANNOUNCED, LEAD_CHANNEL_FROM, LEAD_CHANNEL_ITEM, LEAD_FROM, LEAD_ITEMS, LEAD_KEEP } from "@/lib/leads/leads";
 import { APP_ANNOUNCED, APP_FROM, APP_ITEMS, APP_KEEP, PHOTO_ITEMS, REG_ANNOUNCED, REG_FROM, REG_ITEMS, REG_KEEP, WEB_REG_ANNOUNCED, WEB_REG_FROM, WEB_REG_ITEMS, WEB_REG_KEEP } from "@/lib/clients/app";
 import { PUSH_ANNOUNCED, PUSH_FROM, PUSH_ITEMS, PUSH_KEEP } from "@/lib/app/pushText";
 import { Info, LegalTitle, List, Section, Table, Toc, koDate } from "../_components/Legal";
@@ -111,7 +111,7 @@ export default function PrivacyPage() {
             ["접속 정보", "접속 IP 주소, 접속 일시, 요청한 주소, 브라우저·기기 정보, 로그인 쿠키", "필수", "서비스 접속 중 자동 생성"],
             ["결제 (결제 기능을 연 뒤)", "주문번호, 상품, 금액, 결제·취소 일시, 결제대행사 거래번호, 결제 수단 종류", "결제할 때", "결제 화면, 결제대행사"],
             ["문의", "이메일 주소, 문의 내용", "문의할 때", "이메일"],
-            [`관리 서비스 상담 신청 (${koDate(LEAD_FROM)}부터)`, LEAD_ITEMS, "신청할 때 (회원 가입 없이 가능)", "사이트 상담 신청서"],
+            [`관리 서비스 상담 신청 (${koDate(LEAD_FROM)}부터)`, `${LEAD_ITEMS}, ${LEAD_CHANNEL_ITEM} (${koDate(LEAD_CHANNEL_FROM)}부터)`, "신청할 때 (회원 가입 없이 가능)", "사이트 상담 신청서"],
             [`관리 서비스 이용 (${koDate(APP_FROM)}부터)`, APP_ITEMS, "관리 서비스를 이용할 때", "상담 · 사장님 앱"],
             [`사장님 앱 가게 등록 (${koDate(REG_FROM)}부터)`, REG_ITEMS, "앱에서 가게를 등록할 때 (가게 이름 · 업종 필수)", "사장님 앱 가게 등록 화면"],
             [`사장님 앱 사진 (${koDate(REG_FROM)}부터)`, PHOTO_ITEMS, "선택 (사진을 보낼 때)", "사장님 앱 대화 · 홍보물 만들어 보기"],
@@ -356,6 +356,7 @@ export default function PrivacyPage() {
           head={["시행일", "변경 내용"]}
           rows={[
             ...(WEB_REG_ANNOUNCED ? [[koDate(WEB_REG_FROM), `사이트 가게 등록(가게 정보 · 사진 · 로고) 항목·목적·보유 기간 추가 (${koDate(WEB_REG_ANNOUNCED)} 공고)`]] : []),
+            [koDate(LEAD_CHANNEL_FROM), `관리 서비스 상담 신청 항목에 원하는 홍보 채널(선택) 추가 (${koDate(LEAD_CHANNEL_ANNOUNCED)} 공고)`],
             [koDate(REG_FROM), `사장님 앱 가게 등록 · 보낸 사진 항목·목적·보유 기간 추가, 사장님 앱 알림 목적에 홍보 날짜 알림 추가 (${koDate(REG_ANNOUNCED)} 공고)`],
             [koDate(PUSH_FROM), `사장님 앱 알림 주소 항목·목적·보유 기간 추가, 처리 위탁·국외 이전에 Expo 추가 (${koDate(PUSH_ANNOUNCED)} 공고)`],
             [koDate(APP_FROM), `관리 서비스 이용(사장님 앱 대화 · 가게 정보) 항목·목적·보유 기간 추가 (${koDate(APP_ANNOUNCED)} 공고)`],
