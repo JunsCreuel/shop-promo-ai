@@ -2,7 +2,7 @@
 
 import { useState, type FormEvent } from "react";
 import Link from "next/link";
-import { LEAD_CHANNELS, LEAD_INDUSTRIES, LEAD_REFUSE, leadNotice } from "@/lib/leads/leads";
+import { LEAD_CHANNELS, LEAD_INDUSTRIES, leadNotice } from "@/lib/leads/leads";
 
 /** 아래 줄만 있는 칸. 글자 색 · 굵기는 따로 (고르기 전 업종 칸은 옅게) */
 const LINE = "block h-14 w-full rounded-none border-0 border-b-2 border-ink bg-transparent text-lg placeholder:font-normal placeholder:text-faint focus:border-brand-500 focus-visible:outline-none! aria-invalid:border-danger";
@@ -121,7 +121,6 @@ export function ConsultForm({ channels = false }: { channels?: boolean }) {
           ))}
         </dl>
         <p className="mt-1">
-          {LEAD_REFUSE}{" "}
           <Link href="/privacy" className="underline">
             개인정보처리방침
           </Link>
