@@ -14,7 +14,7 @@ export const SITE = {
    * "디자인 4개" · "한 개 ○원부터" 는 줄이 중간에서 나뉘지 않게 붙임표 없는 공백(U+00A0)으로 묶음
    * 2026-11-25 P-001 #2: "디자인 4개"는 실제(시안 2개 먼저, 원하면 2개 더)와 달라 고침
    */
-  description: "홍보할 때가 되면 먼저 여쭤보고, 포스터까지 만들어 보내드릴게요.",
+  description: "홍보할 때가 되면 먼저 여쭤보고, 인스타부터 포스터까지 대신 올려드릴게요.",
 } as const;
 
 /** 로고를 누르면 가는 첫 화면. 로그인한 사람은 "/" 가 작업 화면으로 넘어가므로 home=1 로 첫 화면을 그대로 보여 준다 (2026-10-27 사용자 지시) */
@@ -48,7 +48,7 @@ export const COMPANY = {
 
 /**
  * 푸터 회사 정보 (통신판매업 표시, AGENT_SYNC P-002). 한 줄 = 칸 몇 개, " | " 로 이어 12px 로 보여 준다 (components/layout/SiteFooter).
- * COMPANY 를 채우면 여기서 줄을 만든다. 비어 있으면 "사업자 정보 준비 중" 한 줄.
+ * COMPANY 를 채우면 여기서 줄을 만든다. 비어 있으면 회사 줄은 나오지 않는다.
  */
 export const BUSINESS_LINES: string[][] = COMPANY.name
   ? [
@@ -58,3 +58,12 @@ export const BUSINESS_LINES: string[][] = COMPANY.name
       [...(COMPANY.phone ? [`고객센터: ${COMPANY.phone}`] : []), ...(COMPANY.email ? [`이메일: ${COMPANY.email}`] : [])],
     ].filter((l) => l.length > 0)
   : [];
+
+/**
+ * 담당자 소개 (첫 화면 "담당자" 구역). 이름이 비어 있으면 구역이 나오지 않는다.
+ * 공개 화면에 나가는 이름 · 얼굴이라 대표가 준 값만 넣는다. photo = public 아래 그림 주소, area = 방문 촬영이 되는 지역.
+ */
+export const MANAGER = { name: "", role: "", photo: "", area: "" } as const;
+
+/** 카카오톡 채널 주소 (푸터). 비어 있으면 나오지 않는다 */
+export const KAKAO_CHANNEL_URL = "";

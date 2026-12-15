@@ -4,7 +4,9 @@ import { redirect } from "next/navigation";
 import { SITE } from "@/config/site";
 import { baseFromHeaders, ogFor } from "@/lib/og";
 import { TypingTitle } from "@/components/landing/TypingTitle";
-import { ConsultForm } from "@/components/landing/alley/ConsultForm";
+import { Cases, Compare, Faq, ManagerCard, Plans, Rhythm, Terms } from "@/components/landing/alley/Care";
+import { ConsultBar } from "@/components/landing/alley/ConsultBar";
+import { Arrow, ConsultForm } from "@/components/landing/alley/ConsultForm";
 import { MonthPlan } from "@/components/landing/alley/MonthPlan";
 import { Mug, PromoFace, PromoHand, PromoLedge, PromoWalk } from "@/components/landing/alley/Promo";
 import { Scene, Stage } from "@/components/landing/alley/Scene";
@@ -14,13 +16,16 @@ import { SiteFooter } from "@/components/layout/SiteFooter";
 import { FunnelPing } from "@/components/funnel/FunnelPing";
 import { getSessionUser } from "@/lib/auth/session";
 import { getSiteContent } from "@/lib/content/store";
+import { CARE_FROM, fmtMan } from "@/lib/credits/plans";
+import { leadChannelOpen } from "@/lib/leads/leads";
 import "@/components/landing/alley/alley.css";
 
 /**
- * 서비스 소개 화면 ( / ) — 햇빛 드는 골목을 주황 캐릭터가 안내하는 여덟 장면 (DESIGN.md 8장).
- * ① 인사 ② 홍보를 미루는 사장님 ③ 먼저 건네는 제안과 사장님 대답 ④ 시안 → 완성본 ⑤ 가게 창에 걸린 포스터 ⑥ 다음 달 홍보 달력 ⑦ 옆 가게들 ⑧ 상담 신청서.
- * 머리줄은 다른 화면과 같은 SiteHeader. 장면 안에서 누를 곳은 "상담 신청" 하나. 사진 = public/alley, 포스터 = 우리 엔진 결과물(지어낸 가게).
- * 글자는 <E k="…"> 로 관리자가 그 자리에서 고친다 (관리자는 ?home=1 로 들어옴, 그냥 열면 만들기 화면으로).
+ * 서비스 소개 화면 ( / ) — 햇빛 드는 골목을 주황 캐릭터가 안내하는 이야기와 관리 서비스 안내 (DESIGN.md 8장).
+ * 차례: 인사(가장 싼 패키지 값) → 이야기(홍보를 미루는 사장님 · 먼저 건네는 제안과 대답 · 시안 → 완성본 · 가게 창에 걸린 포스터)
+ * → 해 드리는 일과 가격 → 사례(있을 때만) · 업종별 예시 포스터 → 비교 → 다음 달 달력과 한 달 리듬 → 계약 조건 → 담당자(있을 때만) → 자주 묻는 질문 → 상담 신청서.
+ * 머리줄은 다른 화면과 같은 SiteHeader. 누를 곳은 "상담 신청" 하나 (휴대폰은 아래 띠로도). 사진 = public/alley, 포스터 = 우리 엔진 결과물(지어낸 가게).
+ * 가격 · 건수 · 계약 조건 글은 lib/credits/plans.ts CARE_PACKAGES · lib/care/service.ts 한 곳. 제목은 <E k="…"> 로 관리자가 그 자리에서 고친다 (관리자는 ?home=1 로 들어옴).
  */
 
 /** 공유 미리보기 카드: 카카오톡 등에 첫 화면 주소를 붙이면 제목·설명·그림(public/og.png) 카드가 뜬다 */
@@ -63,8 +68,12 @@ export default async function Home({ searchParams }: PageProps<"/">) {
                 <TypingTitle k1="home5.hero.line1" def1="내 가게 맞춤 마케팅 비서" k2="home5.hero.line2" def2="프로모" line="min-h-[1.12em]" first="text-hero-lead" />
               </h1>
               <p className="mt-3 break-keep text-base font-medium lg:text-lg lg:font-semibold">
-                <E k="alley.lead" def={"홍보할 때가 되면 먼저 여쭤보고,\n포스터까지 만들어 보내드릴게요."} />
+                <E k="alley.sub" def={"홍보할 때가 되면 먼저 여쭤보고,\n인스타부터 포스터까지 대신 올려드릴게요."} />
               </p>
+              <a href="#plans" className="press mt-4 inline-flex h-11 items-center gap-2 rounded-full border-2 border-ink bg-white px-5 text-base font-bold text-ink hover:bg-subtle">
+                월 {fmtMan(CARE_FROM)}부터
+                <Arrow className="h-3.5 w-3.5 rotate-[135deg]" />
+              </a>
             </div>
             <div className="relative min-h-[88vw] flex-1 lg:static lg:min-h-0">
               <Stage ratio={16 / 9} x={0.97} y={0.5} src={["/alley/hero-1400.webp", 1400, "/alley/hero-2400.webp", 2400]}>
@@ -156,17 +165,14 @@ export default async function Home({ searchParams }: PageProps<"/">) {
             </Stage>
           </Scene>
 
-          {/* ⑥ 다음 달도: 한 번 만들고 끝나지 않고 때마다 먼저 챙김 */}
-          <Scene className="bg-[#17483a] pb-16 pt-14 text-white md:h-[49vw] md:p-0">
-            <h2 className={`px-5 md:absolute md:left-[5.6vw] md:top-[7vw] md:p-0 ${TITLE}`}>
-              <E k="alley.month" def={"다음 달 홍보도\n제가 먼저 챙길게요"} />
-            </h2>
-            <MonthPlan className="mx-5 mt-6 text-[3.1vw] md:absolute md:right-[8vw] md:top-[2.4vw] md:m-0 md:w-[45vw] md:text-[1.18vw]" />
-          </Scene>
+          <Plans title={<E k="alley.plans" def="해 드리는 일과 가격" />} />
 
-          {/* ⑦ 옆 가게들 */}
+          <Cases title={<E k="alley.cases" def="실제 사례" />} />
+
+          {/* 업종별 예시 포스터 (지어낸 가게라 "예시" 꼬리표) */}
           <Scene className="h-[190vw] max-h-[860px] bg-subtle md:h-[min(46vw,92vh)] md:max-h-none">
             <Stage ratio={2880 / 1280} x={0.62} y={1} src={["/alley/wall-1400.webp", 1400, "/alley/wall-2600.webp", 2600]} />
+            <p className="absolute right-4 top-4 inline-flex h-7 items-center rounded-full bg-ink px-3 text-xs font-bold text-white md:right-[3vw] md:top-[3%]">예시 포스터</p>
             <h2 className={`absolute left-5 top-12 md:left-[9vw] md:top-[17%] ${TITLE}`}>
               <E k="alley.next" def={"어떤 가게든\n홍보 도와드릴게요"} />
             </h2>
@@ -183,13 +189,30 @@ export default async function Home({ searchParams }: PageProps<"/">) {
             </div>
           </Scene>
 
-          {/* ⑧ 상담 신청 */}
+          <Compare title={<E k="alley.compare" def="다른 방법과 비교" />} />
+
+          {/* 진행 순서: 다음 달 달력 + 한 달 리듬 (같은 초록 바탕으로 이어짐) */}
+          <Scene className="bg-[#17483a] pb-10 pt-14 text-white md:h-[49vw] md:p-0">
+            <h2 className={`px-5 md:absolute md:left-[5.6vw] md:top-[7vw] md:p-0 ${TITLE}`}>
+              <E k="alley.month" def={"다음 달 홍보도\n제가 먼저 챙길게요"} />
+            </h2>
+            <MonthPlan className="mx-5 mt-6 text-[3.1vw] md:absolute md:right-[8vw] md:top-[2.4vw] md:m-0 md:w-[45vw] md:text-[1.18vw]" />
+          </Scene>
+          <Rhythm />
+
+          <Terms title={<E k="alley.terms" def="계약 조건" />} />
+
+          <ManagerCard title={<E k="alley.manager" def="담당자" />} />
+
+          <Faq title={<E k="alley.faq" def="자주 묻는 질문" />} />
+
+          {/* 상담 신청 */}
           <Scene id="consult" className="al-desk flex scroll-mt-16 flex-col-reverse bg-white md:flex-row md:items-end md:justify-between md:pl-[8vw] md:pt-[5vw]">
             <div className="px-5 pb-14 pt-10 md:w-[36vw] md:max-w-[560px] md:shrink-0 md:px-0 md:pb-[5vw] md:pt-0">
               <h2 className={`[&_span]:whitespace-nowrap ${TITLE}`}>
                 <E k="alley.consult" def="상담 문의" />
               </h2>
-              <ConsultForm />
+              <ConsultForm channels={leadChannelOpen(new Date(), user?.role)} />
             </div>
             <div className="pt-14 md:w-[50vw] md:pt-0">
               <div className="relative ml-[4vw] w-[84vw] md:ml-0 md:w-[42vw]">
@@ -202,6 +225,7 @@ export default async function Home({ searchParams }: PageProps<"/">) {
         </main>
 
         <SiteFooter />
+        <ConsultBar label="상담 신청" note={`월 ${fmtMan(CARE_FROM)}부터`} />
       </div>
     </SiteTextProvider>
   );

@@ -1,27 +1,40 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { pingFunnel } from "@/components/funnel/ping";
 import { Arrow } from "./ConsultForm";
 
-/** 첫 화면 오른쪽 위에 늘 떠 있는 "상담 신청". 신청서가 화면에 보이면 물러난다 */
-export function ConsultPill({ label }: { label: string }) {
+/**
+ * 휴대폰 화면 아래에 붙어 있는 "상담 신청" 띠 (PC 는 머리줄 버튼이 늘 보여서 없음). 신청서에 닿으면 물러나고, 신청서를 지나 푸터까지 내려가도 다시 나오지 않는다.
+ * 이 화면에서 상담 신청서로 가는 링크(머리줄 · 메뉴 · 이 띠)를 누르면 "상담 버튼 누름"을 한 번 센다.
+ */
+export function ConsultBar({ label, note }: { label: string; note: string }) {
   const [hide, setHide] = useState(false);
   useEffect(() => {
     const form = document.getElementById("consult");
     if (!form) return;
-    const io = new IntersectionObserver(([e]) => setHide(e.isIntersecting), { threshold: 0.3 });
+    const io = new IntersectionObserver(([e]) => setHide(e.isIntersecting || e.boundingClientRect.top < 0), { threshold: [0, 0.15] });
     io.observe(form);
     return () => io.disconnect();
   }, []);
+  useEffect(() => {
+    const onClick = (e: MouseEvent) => {
+      const a = e.target instanceof Element ? e.target.closest("a[href]") : null;
+      if (a?.getAttribute("href")?.endsWith("#consult")) pingFunnel("consult");
+    };
+    document.addEventListener("click", onClick);
+    return () => document.removeEventListener("click", onClick);
+  }, []);
   return (
-    <a
-      href="#consult"
-      tabIndex={hide ? -1 : undefined}
-      aria-hidden={hide || undefined}
-      className={`fixed right-5 top-4 z-30 inline-flex h-11 items-center gap-2 rounded-full bg-ink px-5 text-base font-bold text-white ring-1 ring-white/25 transition-opacity duration-200 hover:bg-black md:right-10 md:top-8 md:h-14 md:px-7 md:text-lg ${hide ? "pointer-events-none opacity-0" : ""}`}
+    <div
+      inert={hide}
+      className={`fixed inset-x-0 bottom-0 z-20 flex items-center gap-3 border-t border-line-soft bg-white px-5 pb-[max(12px,env(safe-area-inset-bottom))] pt-3 transition-transform duration-200 ease-out motion-reduce:transition-none md:hidden ${hide ? "translate-y-full" : ""}`}
     >
-      {label}
-      <Arrow />
-    </a>
+      <p className="shrink-0 whitespace-nowrap text-sm font-bold text-ink">{note}</p>
+      <a href="#consult" className="press inline-flex h-12 flex-1 items-center justify-center gap-2 rounded-full bg-ink text-base font-bold text-white">
+        {label}
+        <Arrow />
+      </a>
+    </div>
   );
 }
