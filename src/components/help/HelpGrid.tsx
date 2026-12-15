@@ -10,6 +10,8 @@ export function HelpGrid({ limit }: { limit?: number }) {
     <div className="grid gap-x-16 gap-y-12 md:grid-cols-2">
       {HELP_CATEGORIES.map((c) => {
         const all = articlesOf(c.id);
+        // 보일 글이 없는 분류는 제목도 그리지 않는다
+        if (!all.length) return null;
         const shown = limit ? all.slice(0, limit) : all;
         return (
           <section key={c.id} id={c.id} className="scroll-mt-24">

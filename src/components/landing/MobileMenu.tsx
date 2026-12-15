@@ -1,6 +1,6 @@
 "use client";
 
-import { HQ_OPEN, MAKER_OPEN } from "@/lib/site/areas";
+import { HQ_OPEN, MAKER_OPEN, SELF_OPEN } from "@/lib/site/areas";
 import Link from "next/link";
 import { useState } from "react";
 import { CONSULT_HREF } from "@/config/site";
@@ -13,7 +13,8 @@ const FAQ = { href: "/help", label: "자주 묻는 질문" };
 const BRAND = { href: "/brand", label: "본사·브랜드" };
 /** 본사 링크는 HQ_OPEN 일 때만 */
 const hq = (): { href: string; label: string }[] => (HQ_OPEN ? [BRAND] : []);
-const GUEST = [...maker(), CONSULT, ...hq(), FAQ, { href: "/login", label: "로그인" }];
+/** 로그인 링크는 SELF_OPEN 일 때만 */
+const GUEST = [...maker(), CONSULT, ...hq(), FAQ, ...(SELF_OPEN ? [{ href: "/login", label: "로그인" }] : [])];
 const SIGNED_IN = [
   ...maker(),
   { href: "/designs", label: "내 디자인" },

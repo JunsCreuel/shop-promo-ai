@@ -19,6 +19,12 @@ export const HQ_OPEN = false;
 /** 손님이 스스로 만드는 길(무료 체험 · 입력창 · 이용 안내)을 여는 스위치. false = 만들기는 관리자만, 손님 화면에서 그 길과 안내를 숨김 */
 export const MAKER_OPEN = false;
 
+/**
+ * 손님이 로그인해서 스스로 쓰는 길을 공개 화면에 보일지. false = 머리줄 · 메뉴의 "로그인"과 로그인 · 결제 · 다운로드 · 내 디자인 안내 글을 숨김.
+ * 로그인 화면(/login)과 이미 만든 디자인은 그대로 열린다 (주소로 들어오는 관리자 · 예전 손님).
+ */
+export const SELF_OPEN = false;
+
 /** 손님이 로그인해서 여는 곳 (내 디자인 · 마이페이지 · 가입 질문) */
 const TRIAL_EXACT = new Set(["/create/welcome", "/designs", "/me", "/my-shop"]);
 const TRIAL_PREFIX = ["/designs/"];

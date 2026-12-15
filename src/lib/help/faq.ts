@@ -3,15 +3,18 @@
  * 형식: 분류별 묶음 → "[분류] 질문" 목록 → 답변 화면(경로 · 제목 · 날짜 · 요약 한 문단 · 소제목 구역 · 번호 단계 · 같은 분류 질문 목록).
  * 답변은 지금 실제로 되는 것만 쓴다 (요금·크레딧 숫자는 lib/credits/plans.ts 와 같게, 고칠 때 같이).
  * 손님 화면이라 "AI" 라는 말은 쓰지 않는다 (CLAUDE.md).
+ * 관리 서비스의 계약 · 비용 질문은 lib/care/service.ts CARE_FAQ 를 그대로 읽는다 (첫 화면 질문과 같은 글).
  */
-import { MAKER_OPEN } from "@/lib/site/areas";
-import { SUB_EXTRAS, SUB_PLANS, SUBS_SHOWN, fmtWon, planCard } from "@/lib/credits/plans";
+import { MAKER_OPEN, SELF_OPEN } from "@/lib/site/areas";
+import { CARE_PACKAGES, SUB_EXTRAS, SUB_PLANS, SUBS_SHOWN, fmtMan, fmtWon, planCard } from "@/lib/credits/plans";
+import { CARE_FAQ } from "@/lib/care/service";
 
 export type HelpSection = { title: string; body?: string[]; steps?: string[] };
-export type HelpArticle = { /** 손님이 스스로 만들 때의 안내 — MAKER_OPEN 이 꺼져 있으면 목록에서 숨김 */ maker?: boolean; slug: string; cat: HelpCategoryId; q: string; updated: string; lead: string; sections: HelpSection[] };
+export type HelpArticle = { /** 손님이 스스로 만들 때의 안내 — MAKER_OPEN 이 꺼져 있으면 목록에서 숨김 */ maker?: boolean; /** 로그인 · 결제 · 다운로드 · 내 디자인 안내 — SELF_OPEN 이 꺼져 있으면 목록에서 숨김 */ self?: boolean; slug: string; cat: HelpCategoryId; q: string; updated: string; lead: string; sections: HelpSection[] };
 
 export const HELP_CATEGORIES = [
   { id: "about", label: "서비스 소개" },
+  { id: "care", label: "계약 · 비용" },
   { id: "make", label: "만들기" },
   { id: "credit", label: "요금제·이용 횟수" },
   { id: "print", label: "다운로드·인쇄" },
@@ -22,7 +25,7 @@ export type HelpCategoryId = (typeof HELP_CATEGORIES)[number]["id"];
 /** 답변 문구를 모두 다시 쓴 날 (대표 "전부 적용" — 문구 45개, 세는 말은 건 · 회 · 종) */
 const U = "2026.12.04";
 /** 관리 서비스 안내를 더하거나 고친 날 */
-const U2 = "2026.12.15";
+const U2 = "2026.12.16";
 const FREE = planCard("free");
 
 export const HELP_ARTICLES: HelpArticle[] = [
@@ -30,20 +33,20 @@ export const HELP_ARTICLES: HelpArticle[] = [
     slug: "what-is-promo",
     cat: "about",
     q: "PROMO는 어떤 서비스인가요?",
-    updated: U,
-    lead: "홍보할 때를 먼저 제안하고 시안까지 만들어 드려요. 마무리는 담당자가 해요.",
-    sections: [{ title: "진행 과정", steps: ["상담 신청", "홍보 제안", "시안 확인", "완성본 전달"] }],
+    updated: U2,
+    lead: "사장님 대신 가게 홍보를 챙기는 관리 서비스예요. 다음 달 홍보를 먼저 제안하고, 만든 것을 승인받은 뒤 대신 올려 드려요.",
+    sections: [{ title: "진행 과정", steps: ["상담 신청", "첫 주 인터뷰와 사진 모으기", "매달 다음 달 홍보 캘린더 제안", "매주 승인받은 것만 올리기"] }],
   },
   {
     slug: "vs-outsourcing",
     cat: "about",
     q: "홍보물 외주와 무엇이 다른가요?",
     updated: U2,
-    lead: "필요할 때마다 따로 맡기지 않으셔도 돼요. PROMO가 홍보할 때를 먼저 챙기고, 마무리는 담당자가 해요.",
+    lead: "필요할 때마다 따로 맡기지 않으셔도 돼요. PROMO가 홍보할 때를 먼저 챙기고, 담당자가 확인한 것만 사장님께 보여 드려요.",
     sections: [
-      { title: "PROMO가 하는 일", steps: ["홍보할 때 먼저 제안", "말씀하신 내용 정리", "시안 제작과 글자 대조"] },
-      { title: "담당자가 하는 일", steps: ["마지막 손질과 확인", "완성본 전달"] },
-      { title: "사장님이 하는 일", steps: ["원하는 내용 말하기", "시안 고르기"] },
+      { title: "PROMO가 하는 일", steps: ["다음 달 홍보 먼저 제안", "게시물 · 포스터 제작과 글자 대조", "승인받은 것 올리기"] },
+      { title: "담당자가 하는 일", steps: ["올리기 전 확인과 손질", "사장님과 연락"] },
+      { title: "사장님이 하는 일", steps: ["첫 주 인터뷰", "캘린더와 시안 승인"] },
     ],
   },
   {
@@ -51,8 +54,8 @@ export const HELP_ARTICLES: HelpArticle[] = [
     cat: "about",
     q: "한 달에 몇 건까지 맡길 수 있나요?",
     updated: U2,
-    lead: "상담할 때 가게에 맞는 건수와 수정 횟수를 함께 정해요.",
-    sections: [],
+    lead: "패키지마다 한 달 건수가 정해져 있어요.",
+    sections: CARE_PACKAGES.map((p) => ({ title: `${p.name} · 월 ${fmtMan(p.price)}`, steps: [...(p.base ? [p.base] : []), ...p.items] })),
   },
   {
     slug: "no-design-skill",
@@ -93,6 +96,7 @@ export const HELP_ARTICLES: HelpArticle[] = [
   },
   {
     slug: "numbers-as-written",
+    self: true,
     cat: "make",
     q: "가격이나 전화번호가 잘못 표기되지는 않나요?",
     updated: U,
@@ -138,6 +142,7 @@ export const HELP_ARTICLES: HelpArticle[] = [
   },
   {
     slug: "payment",
+    self: true,
     cat: "credit",
     q: "결제는 어떻게 하나요?",
     updated: U,
@@ -162,6 +167,7 @@ export const HELP_ARTICLES: HelpArticle[] = [
   },
   {
     slug: "save-on-phone",
+    self: true,
     cat: "print",
     q: "휴대폰에서도 저장할 수 있나요?",
     updated: U,
@@ -173,6 +179,7 @@ export const HELP_ARTICLES: HelpArticle[] = [
   },
   {
     slug: "my-designs",
+    self: true,
     cat: "print",
     q: "제작한 디자인은 저장되나요?",
     updated: U,
@@ -190,16 +197,19 @@ export const HELP_ARTICLES: HelpArticle[] = [
   },
   {
     slug: "stay-signed-in",
+    self: true,
     cat: "account",
     q: "로그인 상태가 유지되나요?",
     updated: U,
     lead: "로그인할 때 “로그인 상태 유지”를 선택하면 최대 14일간 유지돼요. 선택하지 않으면 브라우저를 닫을 때 로그아웃돼요.",
     sections: [{ title: "다시 로그인하기", steps: ["로그인을 눌러요.", "구글 계정으로 계속하기를 눌러요.", "이전 화면으로 돌아가며, 제작한 디자인은 내 디자인에 유지돼요."] }],
   },
+  // 계약 · 비용: 첫 화면 질문과 같은 글 (질문 하나에 답 한 문단)
+  ...CARE_FAQ.map((f): HelpArticle => ({ slug: f.slug, cat: "care", q: f.q, updated: U2, lead: f.a, sections: [] })),
 ];
 
 /** 목록에 보이는 글만 (주소로 연 예전 글은 findArticle 로 그대로 열림) */
-export const articlesOf = (cat: HelpCategoryId) => HELP_ARTICLES.filter((a) => a.cat === cat && (MAKER_OPEN || !a.maker));
+export const articlesOf = (cat: HelpCategoryId) => HELP_ARTICLES.filter((a) => a.cat === cat && (MAKER_OPEN || !a.maker) && (SELF_OPEN || !a.self));
 export const findArticle = (slug: string) => HELP_ARTICLES.find((a) => a.slug === slug);
 export const categoryLabel = (cat: HelpCategoryId) => HELP_CATEGORIES.find((c) => c.id === cat)?.label ?? "";
 /** 목록에 보이는 질문 줄: "[분류] 질문" */

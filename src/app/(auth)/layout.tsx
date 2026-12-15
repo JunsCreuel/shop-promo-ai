@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { Logo } from "@/components/ui/Logo";
 import { HOME_HREF } from "@/config/site";
+import { MAKER_OPEN } from "@/lib/site/areas";
 import type { ReactNode } from "react";
 
 /**
@@ -13,7 +14,8 @@ import type { ReactNode } from "react";
  */
 // 2026-11-19 사용자 지시로 "적은 내용으로 서로 다른 디자인 4개" 줄은 뺌, 사진 속 포스터의 가격 글자도 지움
 // 2026-11-27 P-014: 카드뉴스는 손님에게 닫혀 있고 메뉴판은 유료 전용이라 가입 화면 약속에서 뺌 (팀장 결정)
-const POINTS = ["포스터 · 전단지 · 인스타 피드를 한곳에서", "카드 등록 없이 무료 체험"];
+// 손님이 스스로 만드는 길을 닫아 둔 동안은 무료 체험 약속 줄을 보이지 않는다 (사진만)
+const POINTS = MAKER_OPEN ? ["포스터 · 전단지 · 인스타 피드를 한곳에서", "카드 등록 없이 무료 체험"] : [];
 
 export default function AuthLayout({ children }: { children: ReactNode }) {
   return (

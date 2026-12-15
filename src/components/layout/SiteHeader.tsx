@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { HQ_OPEN, MAKER_OPEN } from "@/lib/site/areas";
+import { HQ_OPEN, MAKER_OPEN, SELF_OPEN } from "@/lib/site/areas";
 import { cookies } from "next/headers";
 import { Logo } from "@/components/ui/Logo";
 import { buttonClasses } from "@/components/ui/Button";
@@ -14,7 +14,7 @@ const TEXT_LINK = "inline-flex h-11 items-center whitespace-nowrap rounded-btn p
  * DESIGN.md 6장 "머리줄": 높이 64 · 흰 바탕 · 아래 1px line-soft · 로고 왼쪽 · 오른쪽 글자 링크 + 버튼 하나. 떠 있는 알약·흐림 없음.
  * 버튼은 보조 모양: 주황 주 버튼은 화면 안 하나(홈 입력창 · 요금제 아래)만.
  * signedIn 을 안 주면 세션 쿠키가 있는지만 본다 (네트워크 없음 — 이름표만 바뀌고, 누르면 가는 곳에서 로그인을 다시 확인).
- * 버튼 = 상담 신청(검정) — MAKER_OPEN 이면 만들기(보조 모양).
+ * 버튼 = 상담 신청(검정) — MAKER_OPEN 이면 만들기(보조 모양). "로그인" 글자 링크는 SELF_OPEN 일 때만 (처음 온 사람에게 직접 써야 하는 도구로 읽히지 않게).
  * onHome: 첫 화면은 사진이 화면 폭을 다 쓰므로 로고와 메뉴도 장면 글과 같은 줄(5.6vw)에 맞추고, 상담 신청은 같은 화면 안 신청서로 바로 내려간다.
  * 본사 길 = "본사·브랜드" 글자 링크 → /brand. 첫 화면에서는 휴대폰에도 보임.
  */
@@ -41,7 +41,7 @@ export async function SiteHeader({ signedIn, admin = false, onHome = false }: { 
             <Link href="/help" className={TEXT_LINK}>
               자주 묻는 질문
             </Link>
-            {!on && (
+            {!on && SELF_OPEN && (
               <Link href="/login" className={TEXT_LINK}>
                 로그인
               </Link>

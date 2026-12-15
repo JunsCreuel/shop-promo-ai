@@ -18,7 +18,7 @@ async function open(page: Page, path: string) {
 }
 
 test.describe("로그인 없이", () => {
-  for (const path of ["/", "/pricing", "/brand", "/login", "/terms", "/privacy", "/help", "/help/how-to-make"]) {
+  for (const path of ["/", "/pricing", "/brand", "/login", "/terms", "/privacy", "/help", "/help/how-to-make", "/help/contract-term"]) {
     test(`공개 화면 ${path}`, async ({ page }) => {
       await open(page, path);
     });
@@ -47,7 +47,34 @@ test.describe("로그인 없이", () => {
     await expect(page.getByRole("banner").getByRole("link", { name: "상담 신청" })).toBeVisible();
     await expect(page.getByLabel("가게 이름")).toBeVisible();
     await expect(page.getByLabel("연락처")).toBeVisible();
+    await expect(page.getByLabel("업종")).toBeVisible();
     for (const p of ["/alley/hero-1400.webp", "/alley/owner-1100.webp", "/alley/window-1100.webp", "/alley/wall-1400.webp", "/alley/cake.webp", "/alley/hand.webp"]) expect((await page.request.get(p)).status(), p).toBe(200);
+  });
+
+  test("첫 화면: 패키지 값 · 계약 조건 · 질문 답, 로그인 링크와 \"준비 중\" 없음", async ({ page }) => {
+    await open(page, "/");
+    const main = page.getByRole("main");
+    for (const price of ["월 29만 원", "월 59만 원", "월 99만 원"]) await expect(main.getByText(price, { exact: true }).first()).toBeVisible();
+    for (const title of ["해 드리는 일과 가격", "다른 방법과 비교", "계약 조건", "자주 묻는 질문", "상담 문의"]) await expect(main.getByRole("heading", { name: title })).toBeVisible();
+    await expect(main.getByText("위약금 없음")).toBeVisible();
+    await expect(main.getByText("계약 기간이 정해져 있나요?")).toBeVisible();
+    await expect(page.getByRole("banner").getByRole("link", { name: "로그인" })).toHaveCount(0);
+    await expect(page.locator("body")).not.toContainText("준비 중");
+  });
+
+  test("첫 화면: 폭 360 에서 가로로 밀리지 않는다", async ({ page }) => {
+    await page.setViewportSize({ width: 360, height: 760 });
+    await open(page, "/");
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(360);
+    await expect(page.getByRole("link", { name: "상담 신청" }).last()).toBeVisible();
+  });
+
+  test("자주 묻는 질문: 계약 · 비용 질문이 보이고 로그인 · 결제 안내는 목록에 없다", async ({ page }) => {
+    await open(page, "/help");
+    const main = page.getByRole("main");
+    await expect(main.getByRole("link", { name: "계약 기간이 정해져 있나요?" })).toBeVisible();
+    await expect(main.getByRole("link", { name: "결제는 어떻게 하나요?" })).toHaveCount(0);
+    await expect(main.getByRole("link", { name: "로그인 상태가 유지되나요?" })).toHaveCount(0);
   });
 
   test("예전 관리 서비스 주소 → 첫 화면 상담 신청", async ({ page }) => {

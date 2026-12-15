@@ -21,7 +21,8 @@
 
 - 화면은 `DESIGN.md`(토큰 = `src/app/globals.css` `@theme`)를 따른다. 새 화면은 휴대폰 화면 기준으로 먼저.
 - 홍보물 그리기 코드는 `.claude/skills/banner-craft` 를 따른다.
-- 손님 화면 문구에 "AI" 말을 쓰지 않는다. 예상 시간 문구를 쓰지 않는다.
+- 손님 화면 문구에 "AI" 말을 쓰지 않는다 (예외: 첫 화면 비교 칸에서 다른 방법의 이름 "AI 도구"). 예상 시간 문구를 쓰지 않는다.
+- 관리 서비스 값 · 건수는 `src/lib/credits/plans.ts` `CARE_PACKAGES`, 계약 조건 · 진행 순서 · 질문 글은 `src/lib/care/service.ts` 한 곳. 매출 · 팔로워 · 노출을 약속하는 말과 "준비 중"은 공개 화면에 쓰지 않는다.
 - 요금 숫자는 `src/lib/credits/plans.ts` 한 곳, 브랜드 이름은 `src/config/site.ts` 한 곳.
 - Claude 호출(Haiku · Sonnet 5.5)은 기본으로 생각(thinking) 토큰이 max_tokens 에 든다 — JSON 답은 `output_config.effort: "low"` + 넉넉한 max_tokens, `stop_reason === "max_tokens"` 면 로그.
 - 지우기 · 새 패키지 추가 · 공용 부품 크게 고치기는 먼저 묻는다.
