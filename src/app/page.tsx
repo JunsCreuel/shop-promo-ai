@@ -158,8 +158,8 @@ export default async function Home({ searchParams }: PageProps<"/">) {
           {/* ⑥ 옆 가게들 */}
           <Scene className="h-[190vw] max-h-[860px] bg-subtle md:h-[min(46vw,92vh)] md:max-h-none">
             <Stage ratio={2880 / 1280} x={0.62} y={1} src={["/alley/wall-1400.webp", 1400, "/alley/wall-2600.webp", 2600]} />
-            <h2 className={`absolute left-5 top-12 md:left-[5.6vw] md:top-[17%] ${TITLE}`}>
-              <E k="alley.next" def={"식당, 헬스장 홍보도\n해드릴까요?"} />
+            <h2 className={`absolute left-5 top-12 md:left-[9vw] md:top-[17%] ${TITLE}`}>
+              <E k="alley.next" def={"어떤 가게든\n홍보 도와드릴게요"} />
             </h2>
             <ul className="absolute inset-x-0 top-[142px] flex snap-x snap-mandatory items-center gap-4 overflow-x-auto px-5 [scrollbar-width:none] md:inset-x-auto md:right-[3vw] md:top-[10%] md:gap-[1.4vw] md:overflow-visible md:px-0">
               {WALL.map((p, i) => (
