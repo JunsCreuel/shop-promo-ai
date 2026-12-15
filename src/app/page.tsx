@@ -4,7 +4,7 @@ import { redirect } from "next/navigation";
 import { SITE } from "@/config/site";
 import { baseFromHeaders, ogFor } from "@/lib/og";
 import { TypingTitle } from "@/components/landing/TypingTitle";
-import { Cases, Compare, Faq, ManagerCard, Plans, Rhythm, Terms } from "@/components/landing/alley/Care";
+import { Cases, Compare, Faq, GUIDE_TITLE, ManagerCard, Plans, Rhythm, Terms } from "@/components/landing/alley/Care";
 import { ConsultBar } from "@/components/landing/alley/ConsultBar";
 import { Arrow, ConsultForm } from "@/components/landing/alley/ConsultForm";
 import { MonthPlan } from "@/components/landing/alley/MonthPlan";
@@ -43,7 +43,8 @@ const WALL = [
   { src: "/alley/wall-donkatsu.webp", alt: "음식점 수제 등심 돈까스 포스터", h: 963 },
   { src: "/alley/wall-matcha.webp", alt: "카페 말차 티라미수 포스터", h: 909 },
 ];
-const TITLE = "font-display text-scene font-black tracking-[-0.05em]";
+/** 이야기 장면 제목 (안내 구역 제목은 Care.tsx GUIDE_TITLE) */
+const TITLE = "font-display text-scene font-extrabold tracking-[-0.05em]";
 
 /** 유리에 붙인 테이프 조각 */
 function Tape({ className }: { className: string }) {
@@ -67,7 +68,7 @@ export default async function Home({ searchParams }: PageProps<"/">) {
               <h1 className="font-display text-hero font-black tracking-[-0.05em]">
                 <TypingTitle k1="home5.hero.line1" def1="내 가게 맞춤 마케팅 비서" k2="home5.hero.line2" def2="프로모" line="min-h-[1.12em]" first="text-hero-lead" />
               </h1>
-              <p className="mt-3 break-keep text-base font-medium lg:text-lg lg:font-semibold">
+              <p className="mt-3 break-keep text-base lg:text-lg lg:font-semibold">
                 <E k="alley.sub" def={"홍보할 때가 되면 먼저 여쭤보고,\n인스타부터 포스터까지 대신 올려드릴게요."} />
               </p>
               <a href="#plans" className="press mt-4 inline-flex h-11 items-center gap-2 rounded-full border-2 border-ink bg-white px-5 text-base font-bold text-ink hover:bg-subtle">
@@ -209,7 +210,7 @@ export default async function Home({ searchParams }: PageProps<"/">) {
           {/* 상담 신청 */}
           <Scene id="consult" className="al-desk flex scroll-mt-16 flex-col-reverse bg-white md:flex-row md:items-end md:justify-between md:pl-[8vw] md:pt-[5vw]">
             <div className="px-5 pb-14 pt-10 md:w-[36vw] md:max-w-[560px] md:shrink-0 md:px-0 md:pb-[5vw] md:pt-0">
-              <h2 className={`[&_span]:whitespace-nowrap ${TITLE}`}>
+              <h2 className={`[&_span]:whitespace-nowrap ${GUIDE_TITLE}`}>
                 <E k="alley.consult" def="상담 문의" />
               </h2>
               <ConsultForm channels={leadChannelOpen(new Date(), user?.role)} />

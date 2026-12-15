@@ -1,16 +1,16 @@
 import { describe, expect, it } from "vitest";
 import { CARE_FIRST_MONTH, CARE_FROM, CARE_OPTIONS, CARE_PACKAGES, fmtMan } from "@/lib/credits/plans";
 import { HELP_ARTICLES, HELP_CATEGORIES, articlesOf } from "@/lib/help/faq";
-import { CARE_CASES, CARE_COMPARE, CARE_COMPARE_NOTE, CARE_COMPARE_ROWS, CARE_FAQ, CARE_OWNER_TIME, CARE_RHYTHM, CARE_TERMS } from "./service";
+import { CARE_CASES, CARE_COMPARE, CARE_COMPARE_NOTE, CARE_COMPARE_ROWS, CARE_FAQ, CARE_RHYTHM, CARE_START, CARE_TERMS } from "./service";
 
-/** 관리 서비스 안내: 패키지 값 · 건수, 계약 조건 여섯, 질문 일곱, 쓰지 않는 말 */
+/** 관리 서비스 안내: 패키지 값 · 건수, 계약 조건 표, 질문 일곱, 쓰지 않는 말 */
 const pkg = (id: string) => CARE_PACKAGES.find((p) => p.id === id)!;
 const everyLine = [
-  ...CARE_PACKAGES.flatMap((p) => [p.name, p.base ?? "", ...p.items]),
+  ...CARE_PACKAGES.flatMap((p) => [p.name, p.base ?? "", ...p.items, p.note ?? ""]),
   ...CARE_OPTIONS,
-  ...CARE_TERMS.flatMap((t) => [t.title, t.body]),
+  ...CARE_START.flatMap((r) => [r.label, r.value]),
+  ...CARE_TERMS.flatMap((t) => [t.label, t.value]),
   ...CARE_RHYTHM.flatMap((r) => [r.when, r.what]),
-  CARE_OWNER_TIME,
   ...CARE_COMPARE.flatMap((c) => [c.name, ...c.cells]),
   CARE_COMPARE_NOTE,
   ...CARE_FAQ.flatMap((f) => [f.q, f.a]),
@@ -28,13 +28,22 @@ describe("관리 서비스 패키지", () => {
     expect(fmtMan(CARE_FROM)).toBe("29만 원");
   });
 
-  it("건수: 라이트 8건 · 포스터 2장 · 새소식 2건 · 캘린더", () => {
-    expect(pkg("light").items).toEqual(["인스타 · 스레드 게시물 8건", "포스터 2장", "네이버 플레이스 새소식 2건", "다음 달 홍보 캘린더"]);
+  it("정가: 라이트 50만, 패키지마다 받는 값보다 크다", () => {
+    expect(pkg("light").list).toBe(500_000);
+    for (const p of CARE_PACKAGES) expect(p.list, p.name).toBeGreaterThan(p.price);
   });
 
-  it("건수: 스탠다드 = 라이트 + 릴스 4편 · 블로그 4건 · 답글 초안 · 월 리포트", () => {
+  it("건수: 라이트 월 8건(기획 · 제작 · 업로드) · 포스터 2장 · 새소식 2건 · 홍보 계획 캘린더", () => {
+    expect(pkg("light").items).toEqual(["인스타 · 스레드 게시물 월 8건 (기획 · 제작 · 업로드)", "포스터 2장", "네이버 플레이스 새소식 2건", "홍보 계획 캘린더 (매월 25일)"]);
+  });
+
+  it("건수: 스탠다드 = 라이트 + 릴스 4편 · 블로그 4건 · 답글 초안 · 월말 리포트", () => {
     expect(pkg("standard").base).toContain("라이트");
-    expect(pkg("standard").items).toEqual(["릴스 4편", "블로그 글 4건", "리뷰 답글 초안", "월 리포트"]);
+    expect(pkg("standard").items).toEqual(["릴스 4편", "블로그 글 4건", "리뷰 · 댓글 답글 초안 (수시)", "월말 리포트 1장"]);
+  });
+
+  it("처음 시작할 때: 첫 달 라이트 값 · 계약 전 시안", () => {
+    expect(CARE_START.map((r) => `${r.label} ${r.value}`)).toEqual(["첫 달 라이트 190,000원", "계약 전 시안 포스터 1장 무료"]);
   });
 
   it("건수: 프리미엄 릴스 8편 · 블로그 8건 · 포스터 4장 · 방문 촬영 1회 · 광고 운영(광고비 별도)", () => {
@@ -47,10 +56,15 @@ describe("관리 서비스 패키지", () => {
 });
 
 describe("관리 서비스 안내 글", () => {
-  it("계약 조건은 여섯 가지: 월 단위 · 위약금 없음 · 계정 · 원본 · 광고비 · 약속하는 것", () => {
-    expect(CARE_TERMS).toHaveLength(6);
-    const all = CARE_TERMS.map((t) => `${t.title} ${t.body}`).join("\n");
-    for (const word of ["최소 계약 기간이 없", "위약금", "비밀번호를 받지 않", "원본 파일", "사장님 카드", "약속하지 않"]) expect(all).toContain(word);
+  it("계약 조건 표: 계약 기간 · 결제 · 해지 · 계정 · 원본 파일 · 광고비 · 성과", () => {
+    expect(CARE_TERMS.map((t) => t.label)).toEqual(["계약 기간", "결제", "해지", "계정", "원본 파일", "광고비", "성과"]);
+    const all = CARE_TERMS.map((t) => `${t.label} ${t.value}`).join("\n");
+    for (const word of ["최소 기간 없음", "위약금 없음", "비밀번호 없이", "전부 전달", "사장님 카드", "약속하지 않"]) expect(all).toContain(word);
+  });
+
+  it("표 안의 글은 문장으로 끝나지 않는다 (요 · 다 로 끝나는 줄 없음)", () => {
+    const cells = [...CARE_TERMS.map((t) => t.value), ...CARE_START.map((r) => r.value), ...CARE_COMPARE.flatMap((c) => c.cells), ...CARE_RHYTHM.map((r) => r.what), ...CARE_PACKAGES.flatMap((p) => p.items)];
+    for (const cell of cells) expect(cell, cell).not.toMatch(/(요|니다)[.)]?$/);
   });
 
   it("한 달 리듬 다섯 줄, 스탠다드부터인 일은 패키지 표와 같게", () => {

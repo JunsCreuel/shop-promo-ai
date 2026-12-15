@@ -1,15 +1,48 @@
 import type { ReactNode } from "react";
 import { MANAGER } from "@/config/site";
-import { CARE_FIRST_MONTH, CARE_OPTIONS, CARE_PACKAGES, fmtMan } from "@/lib/credits/plans";
-import { CARE_CASES, CARE_COMPARE, CARE_COMPARE_NOTE, CARE_COMPARE_ROWS, CARE_FAQ, CARE_OWNER_TIME, CARE_RHYTHM, CARE_TERMS } from "@/lib/care/service";
+import { CARE_OPTIONS, CARE_PACKAGES, fmtWon } from "@/lib/credits/plans";
+import { CARE_CASES, CARE_COMPARE, CARE_COMPARE_NOTE, CARE_COMPARE_ROWS, CARE_FAQ, CARE_RHYTHM, CARE_START, CARE_TERMS } from "@/lib/care/service";
 
 /**
  * 첫 화면 안내 구역 (DESIGN.md 8장): 해 드리는 일과 가격 · 사례 · 비교 · 한 달 리듬 · 계약 조건 · 담당자 · 자주 묻는 질문.
  * 글과 숫자는 lib/credits/plans.ts CARE_PACKAGES · lib/care/service.ts 에서만 읽는다. 제목은 page.tsx 가 넘긴다 (관리자가 그 자리에서 고침).
  */
-const TITLE = "font-display text-scene font-black tracking-[-0.05em]";
+/** 안내 구역 제목 (이야기 장면 제목보다 한 단계 작게) */
+export const GUIDE_TITLE = "font-display text-guide font-extrabold tracking-[-0.05em]";
+const TITLE = GUIDE_TITLE;
 const WRAP = "px-5 py-16 md:px-[5.6vw] md:py-[7vw]";
 const CARD = "rounded-card border border-line-soft bg-white";
+
+/** 항목 줄에서 건수(8건 · 2장 · 4편 · 1회)만 굵게 */
+function Counted({ text }: { text: string }) {
+  return (
+    <>
+      {text.split(/((?:월 )?\d+(?:건|장|편|회))/).map((part, i) =>
+        i % 2 ? (
+          <b key={i} className="font-semibold">
+            {part}
+          </b>
+        ) : (
+          part
+        ),
+      )}
+    </>
+  );
+}
+
+/** 이름표 + 값 표 (처음 시작할 때 · 추가 옵션 · 계약 조건) */
+function Rows({ rows, className }: { rows: readonly { label: string; value: string }[]; className: string }) {
+  return (
+    <dl className={className}>
+      {rows.map((r) => (
+        <div key={r.label} className="grid grid-cols-[6.5rem_1fr] items-baseline gap-x-4 border-b border-line py-4 md:grid-cols-[10rem_1fr] md:py-[1.2vw]">
+          <dt className="text-sm font-semibold">{r.label}</dt>
+          <dd className="break-keep text-base">{r.value}</dd>
+        </div>
+      ))}
+    </dl>
+  );
+}
 
 /** ③ 해 드리는 일과 가격: 패키지 세 칸 + 처음 시작할 때 · 추가 옵션 */
 export function Plans({ title }: { title: ReactNode }) {
@@ -19,31 +52,28 @@ export function Plans({ title }: { title: ReactNode }) {
       <ul className="mt-8 grid gap-3 md:mt-[3.4vw] md:grid-cols-3 md:gap-[1.4vw]">
         {CARE_PACKAGES.map((p) => (
           <li key={p.id} className={`${CARD} p-6 md:p-[2.2vw]`}>
-            <h3 className="text-lg font-bold">{p.name}</h3>
-            <p className="mt-1 font-display text-2xl font-black tracking-[-0.04em] lg:text-3xl">월 {fmtMan(p.price)}</p>
-            <ul className="mt-5 border-t border-line-soft text-base font-semibold lg:text-lg">
+            <h3 className="text-base font-bold">{p.name}</h3>
+            <p className="mt-2 text-base tabular-nums text-muted">
+              <span className="sr-only">정가 </span>
+              <s>{fmtWon(p.list)}원</s>
+            </p>
+            <p className="flex flex-wrap items-baseline gap-x-1.5 font-display tabular-nums">
+              <span className="text-xl font-extrabold tracking-[-0.04em] lg:text-2xl">{fmtWon(p.price)}원</span>
+              <span className="text-base">/ 월</span>
+            </p>
+            <ul className="mt-5 border-t border-line-soft text-base">
               {p.base && <li className="border-b border-line-soft py-3 text-muted">{p.base}</li>}
               {p.items.map((x) => (
                 <li key={x} className="break-keep border-b border-line-soft py-3 last:border-b-0 last:pb-0">
-                  {x}
+                  <Counted text={x} />
                 </li>
               ))}
             </ul>
+            {p.note && <p className="mt-3 break-keep text-sm text-muted">{p.note}</p>}
           </li>
         ))}
       </ul>
-      <dl className="mt-8 grid gap-6 text-base md:mt-[2.6vw] md:grid-cols-2 md:gap-[1.4vw] lg:text-lg">
-        <div>
-          <dt className="font-bold">처음이라면</dt>
-          <dd className="mt-1 break-keep text-body">
-            첫 달 라이트 {fmtMan(CARE_FIRST_MONTH)}, 또는 계약 전에 우리 가게 포스터 시안 1장을 무료로 보여 드려요.
-          </dd>
-        </div>
-        <div>
-          <dt className="font-bold">추가 옵션</dt>
-          <dd className="mt-1 break-keep text-body">{CARE_OPTIONS.join(" · ")}</dd>
-        </div>
-      </dl>
+      <Rows rows={[...CARE_START, { label: "추가 옵션", value: CARE_OPTIONS.join(" · ") }]} className="mt-8 border-t border-line md:mt-[2.6vw]" />
     </section>
   );
 }
@@ -86,7 +116,7 @@ export function Cases({ title }: { title: ReactNode }) {
   );
 }
 
-/** ⑤ 비교: 직접 하기 · 도구 쓰기 · 대행사 · PROMO 를 비용 · 사장님 시간 · 책임으로. PC 는 네 칸의 줄이 서로 맞는다 */
+/** ⑤ 비교: 직접 하기 · 도구 쓰기 · 대행사 · PROMO 를 비용 · 사장님 시간 · 올리기 전 확인으로. PC 는 네 칸의 줄이 서로 맞는다 */
 export function Compare({ title }: { title: ReactNode }) {
   return (
     <section className={`bg-[#eeedeb] ${WRAP}`}>
@@ -94,12 +124,12 @@ export function Compare({ title }: { title: ReactNode }) {
       <ul className="mt-8 grid gap-3 md:mt-[3.4vw] md:grid-cols-4 md:grid-rows-[repeat(4,auto)] md:gap-x-[1.2vw] md:gap-y-0">
         {CARE_COMPARE.map((c) => (
           <li key={c.name} className={`rounded-card p-5 md:row-span-4 md:grid md:grid-rows-subgrid md:p-[1.6vw] ${c.us ? "bg-ink text-white" : "border border-line-soft bg-white"}`}>
-            <h3 className="text-lg font-bold md:pb-[1vw] lg:text-xl">{c.name}</h3>
+            <h3 className="text-lg font-bold md:pb-[1vw]">{c.name}</h3>
             <dl className="md:contents">
               {CARE_COMPARE_ROWS.map((row, i) => (
                 <div key={row} className={`mt-3 border-t pt-3 md:mt-0 md:py-[1vw] ${c.us ? "border-white/25" : "border-line-soft"}`}>
                   <dt className={`text-sm ${c.us ? "text-white/70" : "text-muted"}`}>{row}</dt>
-                  <dd className="mt-0.5 break-keep text-base font-semibold">{c.cells[i]}</dd>
+                  <dd className={`mt-0.5 break-keep text-base ${c.us ? "font-semibold" : ""}`}>{c.cells[i]}</dd>
                 </div>
               ))}
             </dl>
@@ -111,7 +141,7 @@ export function Compare({ title }: { title: ReactNode }) {
   );
 }
 
-/** ⑥ 한 달 리듬: 달력 장면 바로 아래 같은 초록 바탕에 다섯 줄 + 사장님이 쓰는 시간 */
+/** ⑥ 한 달 리듬: 달력 장면 바로 아래 같은 초록 바탕에 다섯 줄 */
 export function Rhythm() {
   return (
     <section className="bg-[#17483a] px-5 pb-16 text-white md:px-[5.6vw] md:pb-[6vw]">
@@ -127,27 +157,16 @@ export function Rhythm() {
           </li>
         ))}
       </ol>
-      <p className="mt-6 break-keep text-base font-bold md:mt-[2vw] lg:text-lg">{CARE_OWNER_TIME}</p>
     </section>
   );
 }
 
-/** ⑦ 계약 조건 여섯 가지 */
+/** ⑦ 계약 조건: 이름표 + 값 표. PC 는 제목 왼쪽 · 표 오른쪽 */
 export function Terms({ title }: { title: ReactNode }) {
   return (
-    <section id="terms" className={`scroll-mt-16 bg-white ${WRAP}`}>
-      <h2 className={TITLE}>{title}</h2>
-      <ol className="mt-8 grid gap-3 md:mt-[3.4vw] md:grid-cols-3 md:gap-[1.4vw]">
-        {CARE_TERMS.map((t, i) => (
-          <li key={t.title} className={`${CARD} p-5 md:p-[1.8vw]`}>
-            <h3 className="text-lg font-bold lg:text-xl">
-              <span className="mr-2 tabular-nums text-muted">{i + 1}</span>
-              {t.title}
-            </h3>
-            <p className="mt-2 break-keep text-base text-body">{t.body}</p>
-          </li>
-        ))}
-      </ol>
+    <section id="terms" className={`scroll-mt-16 bg-white ${WRAP} md:flex md:gap-[6vw]`}>
+      <h2 className={`${TITLE} md:w-[26vw] md:shrink-0`}>{title}</h2>
+      <Rows rows={CARE_TERMS} className="mt-8 border-t-2 border-ink md:mt-0 md:flex-1" />
     </section>
   );
 }
@@ -182,7 +201,7 @@ export function Faq({ title }: { title: ReactNode }) {
       <dl className="mt-8 border-t-2 border-ink md:mt-0 md:flex-1">
         {CARE_FAQ.map((f) => (
           <div key={f.slug} className="border-b border-line py-5 md:py-[1.6vw]">
-            <dt className="break-keep text-lg font-bold">{f.q}</dt>
+            <dt className="break-keep text-base font-bold md:text-lg">{f.q}</dt>
             <dd className="mt-2 break-keep text-base text-body">{f.a}</dd>
           </div>
         ))}

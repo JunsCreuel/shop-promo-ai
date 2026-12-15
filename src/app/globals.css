@@ -80,6 +80,8 @@
   --text-hero--line-height: 1.12;
   --text-scene: clamp(30px, 3.4vw, 62px);
   --text-scene--line-height: 1.24;
+  --text-guide: clamp(26px, 2.78vw, 40px);
+  --text-guide--line-height: 1.25;
 
   /* 모서리 */
   --radius-print: 2px; /* 결과물 그림(포스터·피드·배너)을 종이처럼 (P-012) */

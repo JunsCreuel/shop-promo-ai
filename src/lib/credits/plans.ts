@@ -375,13 +375,14 @@ export function researchAllowed(plan: CreditPlan): boolean {
 /**
  * 관리 서비스 패키지 (담당자가 매달 대신 만들고 올리는 서비스). 첫 화면 표 · 자주 묻는 질문 · 비교 칸이 같이 읽는다.
  * 손님이 사이트에서 결제하지 않는다 (계약 · 정산은 사이트 밖). 위 크레딧 요금제와는 따로 센다.
- * base = 그 아래 패키지를 모두 포함한다는 줄.
+ * list = 정가 (화면에서 줄을 그어 보이는 값), price = 받는 값. base = 그 아래 패키지를 모두 포함한다는 줄. note = 항목 아래 작은 줄.
  */
-export type CarePackage = { id: "light" | "standard" | "premium"; name: string; price: number; base?: string; items: readonly string[] };
+export type CarePackage = { id: "light" | "standard" | "premium"; name: string; list: number; price: number; base?: string; items: readonly string[]; note?: string };
+const OWNER_PHOTOS = "사진: 사장님이 보내 주신 사진 사용";
 export const CARE_PACKAGES: readonly CarePackage[] = [
-  { id: "light", name: "라이트", price: 290_000, items: ["인스타 · 스레드 게시물 8건", "포스터 2장", "네이버 플레이스 새소식 2건", "다음 달 홍보 캘린더"] },
-  { id: "standard", name: "스탠다드", price: 590_000, base: "라이트에 더해", items: ["릴스 4편", "블로그 글 4건", "리뷰 답글 초안", "월 리포트"] },
-  { id: "premium", name: "프리미엄", price: 990_000, items: ["릴스 8편", "블로그 글 8건", "포스터 4장", "방문 촬영 1회", "메타 광고 세팅과 운영 (광고비 별도)"] },
+  { id: "light", name: "라이트", list: 500_000, price: 290_000, items: ["인스타 · 스레드 게시물 월 8건 (기획 · 제작 · 업로드)", "포스터 2장", "네이버 플레이스 새소식 2건", "홍보 계획 캘린더 (매월 25일)"], note: OWNER_PHOTOS },
+  { id: "standard", name: "스탠다드", list: 1_000_000, price: 590_000, base: "라이트 구성 포함", items: ["릴스 4편", "블로그 글 4건", "리뷰 · 댓글 답글 초안 (수시)", "월말 리포트 1장"], note: OWNER_PHOTOS },
+  { id: "premium", name: "프리미엄", list: 1_700_000, price: 990_000, items: ["릴스 8편", "블로그 글 8건", "포스터 4장", "방문 촬영 1회", "메타 광고 세팅과 운영 (광고비 별도)"] },
 ];
 /** 처음 시작할 때: 첫 달 라이트 값 */
 export const CARE_FIRST_MONTH = 190_000;
