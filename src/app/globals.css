@@ -73,6 +73,11 @@
   --text-3xl--line-height: 1.25;
   --text-4xl: 64px;
   --text-4xl--line-height: 1.1;
+  /* 첫 화면 골목 이야기의 큰 글 (DESIGN.md 11장) */
+  --text-hero: clamp(56px, min(7.2vw, 11.6svh), 150px);
+  --text-hero--line-height: 1.12;
+  --text-scene: clamp(40px, 5.4vw, 100px);
+  --text-scene--line-height: 1.16;
 
   /* 모서리 */
   --radius-print: 2px; /* 결과물 그림(포스터·피드·배너)을 종이처럼 (P-012) */

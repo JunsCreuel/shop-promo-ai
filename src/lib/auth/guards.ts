@@ -28,7 +28,7 @@ export async function requireUser(): Promise<SessionUser> {
 
 export async function requireManager(): Promise<SessionUser> {
   const user = await requireUser();
-  if (user.role !== "manager") redirect("/create");
+  if (user.role !== "manager") redirect("/");
   return user;
 }
 

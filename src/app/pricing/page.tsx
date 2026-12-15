@@ -1,4 +1,6 @@
 import type { Metadata } from "next";
+import { redirect } from "next/navigation";
+import { CONSULT_HREF } from "@/config/site";
 import { HQ_OPEN } from "@/lib/site/areas";
 import { SiteHeader } from "@/components/layout/SiteHeader";
 import { FunnelPing } from "@/components/funnel/FunnelPing";
@@ -16,9 +18,11 @@ export const dynamic = "force-dynamic";
 
 const STEPS = ["상담", "가게 정보 · 사진 등록", "매달 홍보 제안 · 승인"] as const;
 
-/** 관리 서비스 안내 + 상담 신청 ( /pricing ). 건당 · 구독 요금표(PlanTable)는 쓰지 않음 */
+/** 상담 신청은 첫 화면 맨 아래로 옮김 → 이 주소는 그리로 보낸다. 본사 갈래를 열면(HQ_OPEN) ?kind=brand 만 이 화면. 건당 · 구독 요금표(PlanTable)는 쓰지 않음 */
 export default async function PricingPage({ searchParams }: PageProps<"/pricing">) {
-  const [user, { kind }] = await Promise.all([getSessionUser().catch(() => null), searchParams]);
+  const { kind } = await searchParams;
+  if (!(HQ_OPEN && kind === "brand")) redirect(CONSULT_HREF);
+  const user = await getSessionUser().catch(() => null);
   return (
     <div className="min-h-screen bg-white text-ink">
       <FunnelPing step="pricing" />

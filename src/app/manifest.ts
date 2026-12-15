@@ -3,7 +3,7 @@ import { SITE } from "@/config/site";
 
 /**
  * 홈 화면에 추가 (PWA, 2026-10-25 사용자 결정: 앱 출시 대신 웹을 앱처럼).
- * 휴대폰에서 "홈 화면에 추가"하면 주소창 없이 열리고 바로 작업 화면(/create)으로 간다.
+ * 휴대폰에서 "홈 화면에 추가"하면 주소창 없이 열리고 첫 화면(관리자는 바로 만들기)으로 간다.
  * 서비스 워커(오프라인 저장)는 두지 않는다: 늘 최신 배포를 보여 주려고.
  */
 export default function manifest(): MetadataRoute.Manifest {
@@ -12,7 +12,7 @@ export default function manifest(): MetadataRoute.Manifest {
     short_name: "PROMO",
     description: SITE.description,
     lang: "ko",
-    start_url: "/create",
+    start_url: "/",
     scope: "/",
     display: "standalone",
     background_color: "#ffffff",

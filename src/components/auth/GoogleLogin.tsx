@@ -53,7 +53,7 @@ export function GoogleLogin({ next }: { next?: string | null }) {
   async function send(idToken: string, consents?: { terms: boolean; privacy: boolean; marketing: boolean }, keep = remember) {
     const result = await startServerSession(idToken, { next, consents, remember: keep });
     if (result.ok) {
-      router.replace(result.redirectTo ?? "/create");
+      router.replace(result.redirectTo ?? "/designs");
       router.refresh();
       return;
     }

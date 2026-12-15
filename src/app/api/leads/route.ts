@@ -13,19 +13,19 @@ import { addLead, deleteLead, setLeadDone } from "@/lib/leads/store";
  * PATCH { id, done } · DELETE { id } — 관리자만 (상담 완료 표시 · 지우기).
  */
 const text = (max: number) => z.string().trim().max(max);
-// 갈래마다 필수 칸이 다르다: 가게 = 지역, 본사 = 담당자 성함 (LeadForm 과 같게)
+// 가게 = 가게 이름 · 연락처만 필수 (첫 화면 ConsultForm), 본사 = 담당자 성함 · 업종까지 (LeadForm)
 const postSchema = z
   .object({
     kind: z.enum(["shop", "brand"]).default("shop"),
     name: text(30).default(""),
     phone: text(20).regex(/^[\d\s-]{9,20}$/),
     shop: text(40).min(1),
-    industry: text(20).min(1),
+    industry: text(20).default(""),
     area: text(40).default(""),
     note: text(400).default(""),
     agree: z.literal(true),
   })
-  .refine((b) => (b.kind === "brand" ? b.name.length > 0 : b.area.length > 0), { message: "빠진 칸이 있어요." });
+  .refine((b) => b.kind !== "brand" || (b.name.length > 0 && b.industry.length > 0), { message: "빠진 칸이 있어요." });
 const DAY = 24 * 60 * 60;
 
 export async function POST(request: Request) {

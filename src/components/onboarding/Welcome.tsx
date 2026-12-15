@@ -36,7 +36,7 @@ export function Welcome() {
     // 고른 표시가 잠깐 보이고 넘어가게
     window.setTimeout(() => {
       if (step === STEPS - 1) {
-        void save(next).then(() => router.replace("/create"));
+        void save(next).then(() => router.replace("/designs"));
         return;
       }
       setStep((s) => s + 1);
@@ -45,7 +45,7 @@ export function Welcome() {
 
   async function skip() {
     await save({ ...a, skipped: true });
-    router.replace("/create");
+    router.replace("/designs");
   }
 
   const personal = a.who === "personal";

@@ -2,11 +2,11 @@
  * 사이트 화면을 누가 여는가 — 한 곳 (proxy.ts 도 읽으므로 다른 것을 import 하지 않는다).
  *
  * 사업 방향 (관리 서비스) — 공개 화면에 본사 · 브랜드 소개(/brand)도 있음:
- * - 사이트 = 바깥 손님에게는 관리 서비스 소개 · 상담 신청 · 무료 체험(만들기 한 번)만.
- *   그 밖의 만들기(카드뉴스 · 블로그 · 메뉴판 · 쿠폰 · 사진 포스터 · 예전 대시보드)와 가게 관리는 PROMO 담당자(관리자) 도구.
+ * - 사이트 = 바깥 손님에게는 소개 · 상담 신청만. 만들기(/create 전부)와 가게 관리는 PROMO 담당자(관리자) 도구.
+ *   이미 만든 디자인이 있는 손님은 로그인해서 내 디자인을 계속 본다.
  * - 사장님 쪽 = 스토어 앱(mobile/). 웹 /app 은 관리자 미리 보기만.
  *
- * public = 누구나 · trial = 로그인한 손님(무료 체험) · staff = 관리자만
+ * public = 누구나 · trial = 로그인한 손님(내 디자인 · 마이페이지) · staff = 관리자만
  */
 export type Area = "public" | "trial" | "staff";
 
@@ -16,9 +16,10 @@ export type Area = "public" | "trial" | "staff";
  */
 export const HQ_OPEN = false;
 
-/** 무료 체험 입구: 만들기 1 · 2단계는 로그인 없이 보고 "만들기"를 누를 때 로그인 (lib/auth/protectedPaths.ts) */
-const PUBLIC_EXACT = new Set(["/create"]);
-/** 손님이 로그인해서 여는 곳 (무료 체험 결과 · 마이페이지 · 가입 질문) */
+/** 손님이 스스로 만드는 길(무료 체험 · 입력창 · 이용 안내)을 여는 스위치. false = 만들기는 관리자만, 손님 화면에서 그 길과 안내를 숨김 */
+export const MAKER_OPEN = false;
+
+/** 손님이 로그인해서 여는 곳 (내 디자인 · 마이페이지 · 가입 질문) */
 const TRIAL_EXACT = new Set(["/create/welcome", "/designs", "/me", "/my-shop"]);
 const TRIAL_PREFIX = ["/designs/"];
 /** 관리자만 */
@@ -28,7 +29,7 @@ const under = (path: string, prefix: string) => path === prefix || path.startsWi
 
 export function areaOf(pathname: string): Area {
   const path = pathname.length > 1 ? pathname.replace(/\/+$/, "") : pathname;
-  if (PUBLIC_EXACT.has(path)) return "public";
+  if (path === "/create") return MAKER_OPEN ? "public" : "staff";
   if (TRIAL_EXACT.has(path)) return "trial";
   if (under(path, "/designs/edit")) return "staff";
   if (TRIAL_PREFIX.some((p) => path.startsWith(p))) return "trial";

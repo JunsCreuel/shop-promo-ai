@@ -106,7 +106,7 @@ export async function POST(request: Request) {
     const { user, created } = await findOrCreateUser({ uid, email, emailVerified, profile: body.profile, consents: body.consents, google: provider === "google.com" });
     await settleTrialOnLogin(user, ip, created).catch((e) => console.error("[auth/session] 무료 체험 문", e instanceof Error ? e.message.slice(0, 200) : ""));
 
-    const redirectTo = safeNextPath(body.next) ?? homePathFor();
+    const redirectTo = safeNextPath(body.next) ?? homePathFor(user.role);
 
     const cookieStore = await cookies();
     cookieStore.set(SESSION_COOKIE_NAME, sessionCookie, sessionCookieOptions(body.remember));

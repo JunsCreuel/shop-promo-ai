@@ -18,6 +18,8 @@ export const SITE = {
 } as const;
 
 /** 로고를 누르면 가는 첫 화면. 로그인한 사람은 "/" 가 작업 화면으로 넘어가므로 home=1 로 첫 화면을 그대로 보여 준다 (2026-10-27 사용자 지시) */
+/** 상담 신청서 (첫 화면 맨 아래) */
+export const CONSULT_HREF = "/?home=1#consult";
 export const HOME_HREF = "/?home=1";
 
 /** 주문서 상품 칸 아래 닫힌 상품 한 줄 (기준집 3장, 업종 줄과 같은 꼴) */

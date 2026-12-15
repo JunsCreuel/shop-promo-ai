@@ -2,8 +2,8 @@ import { describe, expect, it } from "vitest";
 import { needsLogin } from "./protectedPaths";
 
 describe("needsLogin (proxy 1차 확인)", () => {
-  it("/create 딱 그 주소는 로그인 없이 연다 (P-013 ①)", () => {
-    expect(needsLogin("/create")).toBe(false);
+  it("만들기 첫 화면도 로그인 필요 (관리자 도구)", () => {
+    expect(needsLogin("/create")).toBe(true);
   });
 
   it("/create 하위 화면은 그대로 로그인 필요", () => {

@@ -5,7 +5,8 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState, type ComponentProps, type CSSProperties, type ReactNode } from "react";
 import { Logo } from "@/components/ui/Logo";
-import { HOME_HREF } from "@/config/site";
+import { CONSULT_HREF, HOME_HREF } from "@/config/site";
+import { MAKER_OPEN } from "@/lib/site/areas";
 import { Icon } from "@/components/ui/Icon";
 import { LogoutButton } from "@/components/auth/LogoutButton";
 import { RESUME_HREF, useOrderDraftName } from "@/components/auto-banner/ResumeDraft";
@@ -22,8 +23,10 @@ const NAV: NavItem[] = [
   { href: "/create", label: "만들기", icon: "plus" },
   { href: "/designs", label: "내 디자인", icon: "image" },
   { href: "/designs/edit", label: "디자인 수정", icon: "edit" },
-  { href: "/pricing", label: "관리 서비스", icon: "card" },
 ];
+/** 만들기 도구는 관리자만 (lib/site/areas.ts MAKER_OPEN). 손님 메뉴 = 내 디자인 · 상담 신청 */
+const CONSULT: NavItem = { href: CONSULT_HREF, label: "상담 신청", icon: "message" };
+const navOf = (admin: boolean): NavItem[] => (admin || MAKER_OPEN ? [...NAV, CONSULT] : [...NAV.filter((n) => n.href === "/designs"), CONSULT]);
 /** 관리자 메뉴는 손님 메뉴와 따로 묶고 회색 (P-020 C, 대표 문서 5 "주황이 들어간 관리자 메뉴 글자는 회색으로") */
 const REQUESTS: NavItem = { href: "/admin/app-requests", label: "앱 요청", icon: "message" };
 const ADMIN: NavItem[] = [
@@ -110,8 +113,9 @@ function useKeyboardInset(typing: boolean): number {
  */
 export function StudioShell({ admin = false, signedIn = true, owner, requests = 0, children }: { admin?: boolean; /** 관리자: 새로 온 앱 요청 건수 */ requests?: number; /** 로그인 전 /create (P-013 ①): 마이페이지·로그아웃 자리에 로그인 */ signedIn?: boolean; /** 로그인한 계정: 이 기기에 적던 주문서가 있으면 더보기 맨 위에 "이어서 만들기" (P-013 ②) */ owner?: string; children: ReactNode }) {
   const path = usePathname() ?? "";
+  const nav = navOf(admin);
   const me = signedIn ? ME : LOGIN;
-  const resume = useOrderDraftName(owner) !== null;
+  const resume = useOrderDraftName(owner) !== null && (admin || MAKER_OPEN);
   const typing = useTyping();
   const editor = /^\/designs\/[^/]+\/edit$/.test(path);
   const tabs = !editor && !typing;
@@ -138,7 +142,7 @@ export function StudioShell({ admin = false, signedIn = true, owner, requests = 
           <Logo />
         </Link>
         <nav aria-label="메뉴" className="mt-6 flex w-full flex-col gap-1 px-2">
-          {NAV.map((l) => (
+          {nav.map((l) => (
             <RailLink key={l.href} item={l} on={activeOf(path, l.href)} />
           ))}
           <MoreButton open={more} onToggle={() => setMore((v) => !v)} onClose={() => setMore(false)} items={moreItems} path={path} signedIn={signedIn} />
@@ -157,8 +161,8 @@ export function StudioShell({ admin = false, signedIn = true, owner, requests = 
       {/* 휴대폰 아래 탭 (같은 다섯) */}
       {tabs && (
         <nav aria-label="메뉴" className="fixed inset-x-0 bottom-0 z-30 border-t border-line-soft bg-white pb-[env(safe-area-inset-bottom)] md:hidden">
-          <ul className="grid h-14 grid-cols-5">
-            {NAV.map((l) => {
+          <ul className="grid h-14 auto-cols-fr grid-flow-col">
+            {nav.map((l) => {
               const on = activeOf(path, l.href);
               return (
                 <li key={l.href}>

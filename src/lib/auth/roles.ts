@@ -35,9 +35,9 @@ export function canAccessShop(user: Pick<SessionUser, "uid" | "role">, shop: Pic
 }
 
 /** 로그인 뒤 처음 갈 곳 */
-export function homePathFor(): string {
-  // 원장님·관리자(매니저) 모두 배너 자동 제작부터. 방문 매니저 화면(/admin)은 지금 쓰지 않는다 (2026-10-20 요금제 결정)
-  return "/create";
+export function homePathFor(role: UserRole): string {
+  // 관리자는 만들기 화면, 손님은 만들어 둔 디자인
+  return role === "manager" ? "/create" : "/designs";
 }
 
 /** safeNextPath 가 주소를 풀어 볼 때 쓰는 가짜 기준 주소 (실제로 접속하지 않음) */

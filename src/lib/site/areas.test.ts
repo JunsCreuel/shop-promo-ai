@@ -21,16 +21,16 @@ function pages(dir = join(process.cwd(), "src/app"), base = ""): string[] {
 
 describe("사이트 화면 나누기", () => {
   it("바깥 손님: 소개 · 상담 · 약관 · 로그인은 누구나", () => {
-    for (const p of ["/", "/pricing", "/help", "/help/x", "/privacy", "/terms", "/login", "/signup", "/s/x", "/create"]) expect(areaOf(p), p).toBe("public");
+    for (const p of ["/", "/pricing", "/help", "/help/x", "/privacy", "/terms", "/login", "/signup", "/s/x"]) expect(areaOf(p), p).toBe("public");
   });
-  it("무료 체험: 만들기 첫 화면 · 결과 · 마이페이지는 로그인한 손님", () => {
+  it("내 디자인 · 마이페이지는 로그인한 손님", () => {
     for (const p of ["/create/welcome", "/designs", "/designs/x", "/designs/x/edit", "/me"]) expect(areaOf(p), p).toBe("trial");
   });
-  it("나머지 만들기 · 가게 관리 · 웹 사장님 앱은 관리자만", () => {
-    for (const p of ["/create/cards", "/create/blog", "/create/menu", "/create/coupon", "/admin", "/admin/clients/x", "/dashboard/shop", "/app", "/designs/edit"]) expect(areaOf(p), p).toBe("staff");
+  it("만들기 전부 · 가게 관리 · 웹 사장님 앱은 관리자만", () => {
+    for (const p of ["/create", "/create/cards", "/create/blog", "/create/menu", "/create/coupon", "/admin", "/admin/clients/x", "/dashboard/shop", "/app", "/designs/edit"]) expect(areaOf(p), p).toBe("staff");
   });
   it("사이트의 모든 화면이 어느 한 쪽에 들어간다 (새 화면은 기본 public 이라 여기서 확인)", () => {
-    const known = new Set(["/", "/pricing", "/brand", "/help", "/help/x", "/privacy", "/terms", "/login", "/signup", "/s/x", "/create"]);
+    const known = new Set(["/", "/pricing", "/brand", "/help", "/help/x", "/privacy", "/terms", "/login", "/signup", "/s/x"]);
     const loose = pages().filter((p) => areaOf(p) === "public" && !known.has(p));
     expect(loose, "새 화면이 public 으로 열림 — areas.ts 에 넣을지 정하기").toEqual([]);
   });

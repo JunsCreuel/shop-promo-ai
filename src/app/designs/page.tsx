@@ -8,6 +8,8 @@ import { getSessionUser } from "@/lib/auth/session";
 import { listDesigns } from "@/lib/designs/designs";
 import { sizeLabel } from "@/components/auto-banner/options";
 import { DeleteDesignButton, DesignItem } from "@/components/auto-banner/DeleteDesignButton";
+import { MAKER_OPEN } from "@/lib/site/areas";
+import { CONSULT_HREF } from "@/config/site";
 import { formatDateTime } from "@/lib/locale/format";
 
 export const metadata: Metadata = { title: "내 디자인" };
@@ -18,6 +20,7 @@ export default async function DesignsPage() {
   if (!user) redirect("/login?next=/designs");
   const designs = await listDesigns(user).catch(() => null);
   // 서버에서 그리므로 한국 시간으로 (예전엔 서버 시간 UTC 로 보였음, 2026-11-19)
+  const maker = user.role === "manager" || MAKER_OPEN;
   const date = (iso: string) => formatDateTime(iso);
 
   return (
@@ -27,14 +30,14 @@ export default async function DesignsPage() {
         <div className="flex items-end justify-between gap-4">
           <h1 className="text-2xl font-bold">내 디자인</h1>
           {/* 빈 상태에서는 아래 큰 버튼 하나만 (주 버튼은 한 화면에 하나) */}
-          {designs?.length !== 0 && (
+          {maker && designs?.length !== 0 && (
             <Link href="/create" className="press inline-flex h-11 items-center rounded-btn bg-brand-700 px-5 text-sm font-semibold text-white hover:bg-brand-800">
               새로 만들기
             </Link>
           )}
         </div>
         {/* 탭을 닫았다 와도 적던 주문서 (P-013 ②, 이 기기·이 계정에 초안이 있을 때만) */}
-        <ResumeDraftRow owner={user.uid} />
+        {maker && <ResumeDraftRow owner={user.uid} />}
         {designs === null ? (
           <p className="mt-10 text-sm text-danger">목록을 불러오지 못했어요.</p>
         ) : designs.length === 0 ? (
@@ -45,8 +48,8 @@ export default async function DesignsPage() {
             {/* 2026-11-29 P-026: 치즈 떡볶이 그림의 "새로 나왔어요" 배지가 문장이라 첫 화면과 같은 치즈버거 견본으로 */}
             <img src="/create/looks/food/diner.webp" alt="" aria-hidden width={504} height={672} className="w-[180px] rounded-print shadow-object md:w-[220px]" />
             <p className="mt-8 text-base text-muted">아직 만든 디자인이 없어요.</p>
-            <Link href="/create" className="press mt-4 inline-flex h-12 items-center rounded-btn bg-brand-700 px-8 text-base font-semibold text-white hover:bg-brand-800 active:bg-brand-900">
-              첫 홍보물 만들기
+            <Link href={maker ? "/create" : CONSULT_HREF} className="press mt-4 inline-flex h-12 items-center rounded-btn bg-brand-700 px-8 text-base font-semibold text-white hover:bg-brand-800 active:bg-brand-900">
+              {maker ? "첫 홍보물 만들기" : "상담 신청"}
             </Link>
           </div>
         ) : (

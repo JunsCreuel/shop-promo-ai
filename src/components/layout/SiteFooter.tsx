@@ -20,6 +20,9 @@ export function SiteFooter() {
           <Link href="/help" className="inline-flex min-h-11 items-center hover:text-ink">
             자주 묻는 질문
           </Link>
+          <Link href="/designs" className="inline-flex min-h-11 items-center hover:text-ink">
+            내 디자인
+          </Link>
           <Link href="/terms" className="inline-flex min-h-11 items-center hover:text-ink">
             이용약관
           </Link>

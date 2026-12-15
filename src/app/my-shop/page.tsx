@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
+import { CONSULT_HREF } from "@/config/site";
 import { StudioShell } from "@/components/layout/StudioShell";
 import { MyShop } from "@/components/shop/MyShop";
 import { getSessionUser } from "@/lib/auth/session";
@@ -17,7 +18,7 @@ export default async function MyShopPage({ searchParams }: { searchParams: Promi
   // 첫 화면 "가게 이름" 칸에서 넘어온 이름 (등록 칸에 미리 채움)
   const first = typeof name === "string" ? name.slice(0, 40) : "";
   if (!user) redirect(`/login?next=${encodeURIComponent(first ? `/my-shop?name=${first}` : "/my-shop")}`);
-  if (!webRegOpen(new Date(), user.role)) redirect("/pricing");
+  if (!webRegOpen(new Date(), user.role)) redirect(CONSULT_HREF);
   return (
     <StudioShell admin={user.role === "manager"} owner={user.uid}>
       <div className="px-5 py-8 md:px-8 lg:h-full lg:overflow-y-auto">

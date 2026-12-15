@@ -1,22 +1,25 @@
 "use client";
 
-import { HQ_OPEN } from "@/lib/site/areas";
+import { HQ_OPEN, MAKER_OPEN } from "@/lib/site/areas";
 import Link from "next/link";
 import { useState } from "react";
+import { CONSULT_HREF } from "@/config/site";
 import { LogoutButton } from "@/components/auth/LogoutButton";
 
-// 요금제·질문은 첫 화면이면 같은 화면 안 구역, 다른 화면(요금제·자주 묻는 질문)이면 그 화면으로 (P-012 머리줄 하나)
-const PLANS = (onHome: boolean) => ({ href: "/pricing", label: "관리 서비스" });
+// 질문은 첫 화면이면 같은 화면 안 구역, 다른 화면이면 그 화면으로
+const CONSULT = { href: CONSULT_HREF, label: "상담 신청" };
+/** 손님이 스스로 만드는 길은 MAKER_OPEN 일 때만 */
+const maker = (): { href: string; label: string }[] => (MAKER_OPEN ? [{ href: "/create", label: "홍보물 만들기" }] : []);
 const FAQ = (onHome: boolean) => ({ href: onHome ? "#faq" : "/help", label: "자주 묻는 질문" });
 const BRAND = { href: "/brand", label: "본사·브랜드" };
 /** 본사 링크는 HQ_OPEN 일 때만 */
 const hq = (): { href: string; label: string }[] => (HQ_OPEN ? [BRAND] : []);
-const GUEST = (onHome: boolean) => [{ href: "/create", label: "홍보물 만들기" }, PLANS(onHome), ...hq(), FAQ(onHome), { href: "/login", label: "로그인" }];
+const GUEST = (onHome: boolean) => [...maker(), CONSULT, ...hq(), FAQ(onHome), { href: "/login", label: "로그인" }];
 const SIGNED_IN = (onHome: boolean) => [
-  { href: "/create", label: "홍보물 만들기" },
+  ...maker(),
   { href: "/designs", label: "내 디자인" },
   { href: "/me", label: "마이페이지" },
-  PLANS(onHome),
+  CONSULT,
   ...hq(),
   FAQ(onHome),
 ];

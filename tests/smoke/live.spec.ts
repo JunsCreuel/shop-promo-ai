@@ -41,18 +41,20 @@ test.describe("로그인 없이", () => {
     expect(await robots.text()).toContain("Disallow: /admin");
   });
 
-  // P-013 ① (2026-11-26 대표 승인 P-012 ③): 만들기 1·2단계는 로그인 없이, "만들기"를 누를 때 로그인
-  test("만들기 화면은 로그인 없이 1단계가 열림", async ({ page }) => {
-    await open(page, "/create");
-    await expect(page).toHaveURL(/\/create(\?|$)/);
-    // P-019 대화형 만들기: 첫 질문 + 바닥 입력창의 상품 · 디자인 칩
-    await expect(page.getByRole("heading", { name: /홍보물 직접 제작|제작을 원하시나요|가게 이름은|이 내용으로 제작할까요/ }).first()).toBeVisible();
-    await expect(page.getByRole("button", { name: /^상품 / })).toBeVisible();
-    // P-020 A: 첫 화면 = 가운데 입력창 + 상품 아이콘 한 줄 (오른쪽 디자인 예시 패널은 입력한 뒤)
-    await expect(page.getByRole("group", { name: "만들 것" }).first()).toBeVisible();
+  test("첫 화면: 캐릭터 안내 · 상담 신청서 · 사진", async ({ page }) => {
+    await open(page, "/");
+    await expect(page.getByRole("heading", { level: 1 })).toContainText("가게 마케팅은");
+    await expect(page.getByLabel("가게 이름")).toBeVisible();
+    await expect(page.getByLabel("연락처")).toBeVisible();
+    for (const p of ["/alley/hero-1400.webp", "/alley/owner-1100.webp", "/alley/window-1100.webp", "/alley/wall-1400.webp", "/alley/cake.webp", "/alley/hand.webp"]) expect((await page.request.get(p)).status(), p).toBe(200);
   });
 
-  for (const path of ["/designs", "/designs/abcdef123456", "/designs/edit", "/designs/abcdef123456/edit", "/me", "/create/cards", "/create/blog", "/create/menu", "/create/coupon", "/admin/stats", "/admin/design-copies", "/admin/rate", "/admin/leads", "/admin/clients", "/admin/briefs", "/admin/app-requests", "/admin/campaign", "/my-shop", "/app"]) {
+  test("예전 관리 서비스 주소 → 첫 화면 상담 신청", async ({ page }) => {
+    await open(page, "/pricing");
+    await expect(page).toHaveURL(/#consult$/);
+  });
+
+  for (const path of ["/create", "/designs", "/designs/abcdef123456", "/designs/edit", "/designs/abcdef123456/edit", "/me", "/create/cards", "/create/blog", "/create/menu", "/create/coupon", "/admin/stats", "/admin/design-copies", "/admin/rate", "/admin/leads", "/admin/clients", "/admin/briefs", "/admin/app-requests", "/admin/campaign", "/my-shop", "/app"]) {
     test(`로그인 필요 화면 ${path} → 로그인으로`, async ({ page }) => {
       await open(page, path);
       await expect(page).toHaveURL(/\/login/);

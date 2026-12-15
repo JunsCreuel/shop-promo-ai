@@ -4,10 +4,11 @@
  * 답변은 지금 실제로 되는 것만 쓴다 (요금·크레딧 숫자는 lib/credits/plans.ts 와 같게, 고칠 때 같이).
  * 손님 화면이라 "AI" 라는 말은 쓰지 않는다 (CLAUDE.md).
  */
+import { MAKER_OPEN } from "@/lib/site/areas";
 import { SUB_EXTRAS, SUB_PLANS, SUBS_SHOWN, fmtWon, planCard } from "@/lib/credits/plans";
 
 export type HelpSection = { title: string; body?: string[]; steps?: string[] };
-export type HelpArticle = { slug: string; cat: HelpCategoryId; q: string; updated: string; lead: string; sections: HelpSection[] };
+export type HelpArticle = { /** 손님이 스스로 만들 때의 안내 — MAKER_OPEN 이 꺼져 있으면 목록에서 숨김 */ maker?: boolean; slug: string; cat: HelpCategoryId; q: string; updated: string; lead: string; sections: HelpSection[] };
 
 export const HELP_CATEGORIES = [
   { id: "about", label: "서비스 소개" },
@@ -28,14 +29,12 @@ export const HELP_ARTICLES: HelpArticle[] = [
     cat: "about",
     q: "PROMO는 어떤 서비스인가요?",
     updated: U,
-    lead: "매장 정보와 홍보 내용을 입력하면 홍보물 시안을 제작해 드려요. 가격과 전화번호는 입력한 그대로 반영돼요.",
-    sections: [
-      { title: "제작 품목", body: ["포스터, 전단지, 웹 광고배너, 인스타 피드(1:1·4:5)", "블로그 사진과 카드뉴스는 준비 중이에요."] },
-      { title: "제작 과정", steps: ["품목과 홍보 내용 입력", "시안 2종 확인 (2종 추가 가능)", "선택한 시안 다운로드"] },
-    ],
+    lead: "때에 맞춰 홍보를 먼저 제안하고, 담당자가 포스터를 완성해 보내드려요.",
+    sections: [{ title: "진행 과정", steps: ["상담 신청", "홍보 제안", "시안 확인", "완성본 전달"] }],
   },
   {
     slug: "no-design-skill",
+    maker: true,
     cat: "about",
     q: "디자인 경험이 없어도 이용할 수 있나요?",
     updated: U,
@@ -47,6 +46,7 @@ export const HELP_ARTICLES: HelpArticle[] = [
   },
   {
     slug: "how-to-make",
+    maker: true,
     cat: "make",
     q: "홍보물은 어떻게 제작하나요?",
     updated: U,
@@ -81,6 +81,7 @@ export const HELP_ARTICLES: HelpArticle[] = [
   },
   {
     slug: "credits",
+    maker: true,
     cat: "credit",
     // 2026-11-25 팀장 결정: 손님 화면 단위 = 이용 횟수 (크레딧 숫자는 안쪽 계산 단위로만, P-003 7장)
     q: "이용 횟수는 어떻게 차감되나요?",
@@ -103,6 +104,7 @@ export const HELP_ARTICLES: HelpArticle[] = [
   },
   {
     slug: "free-trial",
+    maker: true,
     cat: "credit",
     q: "무료 체험에는 무엇이 포함되나요?",
     updated: U,
@@ -124,6 +126,7 @@ export const HELP_ARTICLES: HelpArticle[] = [
   },
   {
     slug: "print-shop",
+    maker: true,
     cat: "print",
     q: "인쇄소에 바로 맡길 수 있나요?",
     updated: U,
@@ -155,6 +158,7 @@ export const HELP_ARTICLES: HelpArticle[] = [
   },
   {
     slug: "sign-up",
+    maker: true,
     cat: "account",
     q: "어떤 계정으로 가입하나요?",
     updated: U,
@@ -171,7 +175,8 @@ export const HELP_ARTICLES: HelpArticle[] = [
   },
 ];
 
-export const articlesOf = (cat: HelpCategoryId) => HELP_ARTICLES.filter((a) => a.cat === cat);
+/** 목록에 보이는 글만 (주소로 연 예전 글은 findArticle 로 그대로 열림) */
+export const articlesOf = (cat: HelpCategoryId) => HELP_ARTICLES.filter((a) => a.cat === cat && (MAKER_OPEN || !a.maker));
 export const findArticle = (slug: string) => HELP_ARTICLES.find((a) => a.slug === slug);
 export const categoryLabel = (cat: HelpCategoryId) => HELP_CATEGORIES.find((c) => c.id === cat)?.label ?? "";
 /** 목록에 보이는 질문 줄: "[분류] 질문" */

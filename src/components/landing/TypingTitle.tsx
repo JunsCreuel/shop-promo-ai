@@ -13,7 +13,7 @@ const ERASE_MS = 45;
 const GAP_MS = 350;
 const TYPE_MS = 110;
 
-export function TypingTitle({ k1, def1, k2, def2 }: { k1: string; def1: string; k2: string; def2: string }) {
+export function TypingTitle({ k1, def1, k2, def2, line = "min-h-[1.25em]" }: { k1: string; def1: string; k2: string; def2: string; line?: string }) {
   const a = useSiteText(k1, def1);
   const b = useSiteText(k2, def2);
   const total = a.value.length + b.value.length;
@@ -69,11 +69,11 @@ export function TypingTitle({ k1, def1, k2, def2 }: { k1: string; def1: string; 
     <>
       <span className="sr-only">{`${a.value} ${b.value}`}</span>
       {/* 두 줄 높이는 늘 그대로 (글자가 비어도 아래 내용이 들썩이지 않게) */}
-      <span aria-hidden className="block min-h-[1.25em]">
+      <span aria-hidden className={`block whitespace-nowrap ${line}`}>
         {line1}
         {onFirst && <Bar blink={moving} />}
       </span>
-      <span aria-hidden className="block min-h-[1.25em]">
+      <span aria-hidden className={`block whitespace-nowrap ${line}`}>
         {line2}
         {!onFirst && <Bar blink={moving} />}
       </span>

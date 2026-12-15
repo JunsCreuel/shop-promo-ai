@@ -16,7 +16,7 @@ export default async function LoginPage({ searchParams }: PageProps<"/login">) {
   // 이미 로그인했으면 바로 들어간다.
   const user = await getSessionUser();
   if (user) {
-    redirect(next ?? homePathFor());
+    redirect(next ?? homePathFor(user.role));
   }
 
   return (

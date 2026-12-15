@@ -38,8 +38,9 @@ describe("canAccessShop", () => {
 });
 
 describe("homePathFor", () => {
-  it("매니저는 /admin, 가게 없는 원장님은 가게 만들기로", () => {
-    expect(homePathFor()).toBe("/create");
+  it("관리자는 만들기, 손님은 내 디자인으로", () => {
+    expect(homePathFor("manager")).toBe("/create");
+    expect(homePathFor("owner")).toBe("/designs");
   });
 });
 

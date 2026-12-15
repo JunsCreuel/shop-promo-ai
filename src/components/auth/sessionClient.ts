@@ -26,5 +26,5 @@ export async function startServerSession(
   const data = (await res.json().catch(() => ({}))) as SessionResponse;
   if (!res.ok) return { ok: false, code: data.code, message: data.message ?? "로그인하지 못했어요. 다시 시도해 주세요." };
   // 서버가 이미 검사했지만, 이동하기 직전에 한 번 더 우리 사이트 안의 경로인지 확인한다.
-  return { ok: true, redirectTo: safeNextPath(data.redirectTo) ?? "/create" };
+  return { ok: true, redirectTo: safeNextPath(data.redirectTo) ?? "/designs" };
 }
