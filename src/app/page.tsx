@@ -5,6 +5,7 @@ import { SITE } from "@/config/site";
 import { baseFromHeaders, ogFor } from "@/lib/og";
 import { TypingTitle } from "@/components/landing/TypingTitle";
 import { ConsultForm } from "@/components/landing/alley/ConsultForm";
+import { MonthPlan } from "@/components/landing/alley/MonthPlan";
 import { Mug, PromoFace, PromoHand, PromoLedge, PromoWalk } from "@/components/landing/alley/Promo";
 import { Scene, Stage } from "@/components/landing/alley/Scene";
 import { Editable as E, SiteTextProvider } from "@/components/content/SiteText";
@@ -16,8 +17,8 @@ import { getSiteContent } from "@/lib/content/store";
 import "@/components/landing/alley/alley.css";
 
 /**
- * 서비스 소개 화면 ( / ) — 햇빛 드는 골목을 주황 캐릭터가 안내하는 일곱 장면 (DESIGN.md 8장).
- * ① 인사 ② 홍보를 미루는 사장님 ③ 먼저 건네는 제안과 사장님 대답 ④ 시안 → 완성본 ⑤ 가게 창에 걸린 포스터 ⑥ 옆 가게들 ⑦ 상담 신청서.
+ * 서비스 소개 화면 ( / ) — 햇빛 드는 골목을 주황 캐릭터가 안내하는 여덟 장면 (DESIGN.md 8장).
+ * ① 인사 ② 홍보를 미루는 사장님 ③ 먼저 건네는 제안과 사장님 대답 ④ 시안 → 완성본 ⑤ 가게 창에 걸린 포스터 ⑥ 다음 달 홍보 달력 ⑦ 옆 가게들 ⑧ 상담 신청서.
  * 머리줄은 다른 화면과 같은 SiteHeader. 장면 안에서 누를 곳은 "상담 신청" 하나. 사진 = public/alley, 포스터 = 우리 엔진 결과물(지어낸 가게).
  * 글자는 <E k="…"> 로 관리자가 그 자리에서 고친다 (관리자는 ?home=1 로 들어옴, 그냥 열면 만들기 화면으로).
  */
@@ -155,7 +156,15 @@ export default async function Home({ searchParams }: PageProps<"/">) {
             </Stage>
           </Scene>
 
-          {/* ⑥ 옆 가게들 */}
+          {/* ⑥ 다음 달도: 한 번 만들고 끝나지 않고 때마다 먼저 챙김 */}
+          <Scene className="bg-[#17483a] pb-16 pt-14 text-white md:h-[49vw] md:p-0">
+            <h2 className={`px-5 md:absolute md:left-[5.6vw] md:top-[7vw] md:p-0 ${TITLE}`}>
+              <E k="alley.month" def={"다음 달 홍보도\n제가 먼저 챙길게요"} />
+            </h2>
+            <MonthPlan className="mx-5 mt-6 text-[3.1vw] md:absolute md:right-[8vw] md:top-[2.4vw] md:m-0 md:w-[45vw] md:text-[1.18vw]" />
+          </Scene>
+
+          {/* ⑦ 옆 가게들 */}
           <Scene className="h-[190vw] max-h-[860px] bg-subtle md:h-[min(46vw,92vh)] md:max-h-none">
             <Stage ratio={2880 / 1280} x={0.62} y={1} src={["/alley/wall-1400.webp", 1400, "/alley/wall-2600.webp", 2600]} />
             <h2 className={`absolute left-5 top-12 md:left-[9vw] md:top-[17%] ${TITLE}`}>
@@ -174,7 +183,7 @@ export default async function Home({ searchParams }: PageProps<"/">) {
             </div>
           </Scene>
 
-          {/* ⑦ 상담 신청 */}
+          {/* ⑧ 상담 신청 */}
           <Scene id="consult" className="al-desk flex scroll-mt-16 flex-col-reverse bg-white md:flex-row md:items-end md:justify-between md:pl-[8vw] md:pt-[5vw]">
             <div className="px-5 pb-14 pt-10 md:w-[36vw] md:max-w-[560px] md:shrink-0 md:px-0 md:pb-[5vw] md:pt-0">
               <h2 className={`[&_span]:whitespace-nowrap ${TITLE}`}>

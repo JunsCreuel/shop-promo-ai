@@ -21,6 +21,8 @@ export type HelpCategoryId = (typeof HELP_CATEGORIES)[number]["id"];
 
 /** 답변 문구를 모두 다시 쓴 날 (대표 "전부 적용" — 문구 45개, 세는 말은 건 · 회 · 종) */
 const U = "2026.12.04";
+/** 관리 서비스 안내를 더하거나 고친 날 */
+const U2 = "2026.12.15";
 const FREE = planCard("free");
 
 export const HELP_ARTICLES: HelpArticle[] = [
@@ -29,8 +31,28 @@ export const HELP_ARTICLES: HelpArticle[] = [
     cat: "about",
     q: "PROMO는 어떤 서비스인가요?",
     updated: U,
-    lead: "때에 맞춰 홍보를 먼저 제안하고, 담당자가 포스터를 완성해 보내드려요.",
+    lead: "홍보할 때를 먼저 제안하고 시안까지 만들어 드려요. 마무리는 담당자가 해요.",
     sections: [{ title: "진행 과정", steps: ["상담 신청", "홍보 제안", "시안 확인", "완성본 전달"] }],
+  },
+  {
+    slug: "vs-outsourcing",
+    cat: "about",
+    q: "홍보물 외주와 무엇이 다른가요?",
+    updated: U2,
+    lead: "필요할 때마다 따로 맡기지 않으셔도 돼요. PROMO가 홍보할 때를 먼저 챙기고, 마무리는 담당자가 해요.",
+    sections: [
+      { title: "PROMO가 하는 일", steps: ["홍보할 때 먼저 제안", "말씀하신 내용 정리", "시안 제작과 글자 대조"] },
+      { title: "담당자가 하는 일", steps: ["마지막 손질과 확인", "완성본 전달"] },
+      { title: "사장님이 하는 일", steps: ["원하는 내용 말하기", "시안 고르기"] },
+    ],
+  },
+  {
+    slug: "monthly-scope",
+    cat: "about",
+    q: "한 달에 몇 건까지 맡길 수 있나요?",
+    updated: U2,
+    lead: "상담할 때 가게에 맞는 건수와 수정 횟수를 함께 정해요.",
+    sections: [],
   },
   {
     slug: "no-design-skill",
@@ -58,6 +80,7 @@ export const HELP_ARTICLES: HelpArticle[] = [
   },
   {
     slug: "how-to-edit",
+    maker: true,
     cat: "make",
     q: "시안은 어떻게 수정하나요?",
     updated: U,
