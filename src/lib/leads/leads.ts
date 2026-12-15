@@ -42,3 +42,12 @@ export const LEAD_ITEMS = "신청자 이름, 연락처(전화번호), 가게 이
 /** LEAD_CHANNEL_FROM 부터 더 받는 항목 */
 export const LEAD_CHANNEL_ITEM = "원하는 홍보 채널(선택)";
 export const LEAD_KEEP = "상담을 마친 날부터 1년 (관리 서비스 계약을 하면 계약 기간 동안), 그 전에 지워 달라고 하면 바로";
+/** 첫 화면 신청서 동의 칸 아래 고지 (항목 · 목적 · 보유 기간 · 거부할 권리). 뜻은 방침의 LEAD_KEEP 과 같게 */
+export function leadNotice(channels: boolean): readonly { label: string; value: string }[] {
+  return [
+    { label: "수집 항목", value: `가게 이름, 연락처, 업종${channels ? ", 원하는 채널(선택)" : ""}` },
+    { label: "이용 목적", value: "상담 연락" },
+    { label: "보유 기간", value: "상담 종료 후 1년 (계약하면 계약 기간), 삭제 요청 시 바로 삭제" },
+  ];
+}
+export const LEAD_REFUSE = "동의를 거부할 수 있고, 거부하면 상담 신청을 할 수 없어요.";

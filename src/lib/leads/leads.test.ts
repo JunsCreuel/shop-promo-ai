@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { LEAD_CHANNEL_ANNOUNCED, LEAD_CHANNEL_FROM, LEAD_CHANNELS, LEAD_INDUSTRIES, LEAD_STATUSES, isLeadStatus, leadChannelOpen, leadClosed } from "./leads";
+import { LEAD_CHANNEL_ANNOUNCED, LEAD_CHANNEL_FROM, LEAD_CHANNELS, LEAD_INDUSTRIES, LEAD_KEEP, LEAD_REFUSE, LEAD_STATUSES, isLeadStatus, leadChannelOpen, leadClosed, leadNotice } from "./leads";
 
 /** 상담 신청: 접수 상태 넷, 보관 기한을 세는 상태, 원하는 채널 칸이 열리는 날 */
 describe("상담 신청 규칙", () => {
@@ -25,5 +25,14 @@ describe("상담 신청 규칙", () => {
     for (const x of [...LEAD_INDUSTRIES, ...LEAD_CHANNELS]) expect(x.length, x).toBeLessThanOrEqual(20);
     expect(new Set(LEAD_INDUSTRIES).size).toBe(LEAD_INDUSTRIES.length);
     expect(new Set(LEAD_CHANNELS).size).toBe(LEAD_CHANNELS.length);
+  });
+
+  it("신청서 고지: 수집 항목 · 이용 목적 · 보유 기간 · 거부할 권리, 보유 기간은 방침과 같은 1년", () => {
+    expect(leadNotice(false).map((r) => r.label)).toEqual(["수집 항목", "이용 목적", "보유 기간"]);
+    expect(leadNotice(false)[0].value).not.toContain("채널");
+    expect(leadNotice(true)[0].value).toContain("원하는 채널(선택)");
+    expect(leadNotice(false)[2].value).toContain("1년");
+    expect(LEAD_KEEP).toContain("1년");
+    expect(LEAD_REFUSE).toMatch(/거부할 수 있/);
   });
 });

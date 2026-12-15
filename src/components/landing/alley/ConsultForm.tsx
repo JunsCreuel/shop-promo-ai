@@ -2,7 +2,7 @@
 
 import { useState, type FormEvent } from "react";
 import Link from "next/link";
-import { LEAD_CHANNELS, LEAD_INDUSTRIES, LEAD_KEEP } from "@/lib/leads/leads";
+import { LEAD_CHANNELS, LEAD_INDUSTRIES, LEAD_REFUSE, leadNotice } from "@/lib/leads/leads";
 
 /** 아래 줄만 있는 칸. 글자 색 · 굵기는 따로 (고르기 전 업종 칸은 옅게) */
 const LINE = "block h-14 w-full rounded-none border-0 border-b-2 border-ink bg-transparent text-lg placeholder:font-normal placeholder:text-faint focus:border-brand-500 focus-visible:outline-none! aria-invalid:border-danger";
@@ -111,12 +111,22 @@ export function ConsultForm({ channels = false }: { channels?: boolean }) {
         <input id="consult-agree" type="checkbox" checked={agree} aria-invalid={bad === "agree"} aria-describedby="consult-keep" onChange={(e) => setAgree(e.target.checked)} className="h-5 w-5 shrink-0 accent-ink" />
         [필수] 개인정보 수집·이용 동의
       </label>
-      <p id="consult-keep" className="break-keep text-xs leading-5 text-muted">
-        가게 이름 · 연락처 · 업종{channels ? " · 원하는 채널" : ""}을 상담 연락에만 써요. 보관: {LEAD_KEEP}.{" "}
-        <Link href="/privacy" className="underline">
-          개인정보처리방침
-        </Link>
-      </p>
+      <div id="consult-keep" className="break-keep text-xs leading-5 text-muted">
+        <dl className="grid grid-cols-[4rem_1fr] gap-x-2">
+          {leadNotice(channels).map((r) => (
+            <div key={r.label} className="contents">
+              <dt>{r.label}</dt>
+              <dd>{r.value}</dd>
+            </div>
+          ))}
+        </dl>
+        <p className="mt-1">
+          {LEAD_REFUSE}{" "}
+          <Link href="/privacy" className="underline">
+            개인정보처리방침
+          </Link>
+        </p>
+      </div>
       {bad === "agree" && alert}
       {!bad && alert}
       <button type="submit" disabled={state === "sending"} className="press mt-5 inline-flex h-14 w-full items-center justify-center gap-2 rounded-full bg-ink px-9 text-lg font-bold text-white hover:bg-black disabled:opacity-60 md:w-auto">
