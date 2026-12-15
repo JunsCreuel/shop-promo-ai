@@ -55,7 +55,7 @@ test.describe("로그인 없이", () => {
     await open(page, "/");
     const main = page.getByRole("main");
     for (const price of ["290,000원", "590,000원", "990,000원", "500,000원"]) await expect(main.getByText(price, { exact: true }).first()).toBeVisible();
-    for (const title of ["해 드리는 일과 가격", "다른 방법과 비교", "계약 조건", "자주 묻는 질문", "상담 문의"]) await expect(main.getByRole("heading", { name: title })).toBeVisible();
+    for (const title of ["관리 서비스 요금", "홍보 방법 비교", "계약 조건", "자주 묻는 질문", "상담 문의"]) await expect(main.getByRole("heading", { name: title })).toBeVisible();
     await expect(main.getByText("위약금 없음")).toBeVisible();
     await expect(main.getByText("계약 기간이 정해져 있나요?")).toBeVisible();
     await expect(page.getByRole("banner").getByRole("link", { name: "로그인" })).toHaveCount(0);

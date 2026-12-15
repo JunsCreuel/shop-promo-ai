@@ -4,7 +4,7 @@ import { CARE_OPTIONS, CARE_PACKAGES, fmtWon } from "@/lib/credits/plans";
 import { CARE_CASES, CARE_COMPARE, CARE_COMPARE_NOTE, CARE_COMPARE_ROWS, CARE_FAQ, CARE_RHYTHM, CARE_START, CARE_TERMS } from "@/lib/care/service";
 
 /**
- * 첫 화면 안내 구역 (DESIGN.md 8장): 해 드리는 일과 가격 · 사례 · 비교 · 한 달 리듬 · 계약 조건 · 담당자 · 자주 묻는 질문.
+ * 첫 화면 안내 구역 (DESIGN.md 8장): 관리 서비스 요금 · 사례 · 비교 · 한 달 리듬 · 계약 조건 · 담당자 · 자주 묻는 질문.
  * 글과 숫자는 lib/credits/plans.ts CARE_PACKAGES · lib/care/service.ts 에서만 읽는다. 제목은 page.tsx 가 넘긴다 (관리자가 그 자리에서 고침).
  */
 /** 안내 구역 제목 (이야기 장면 제목보다 한 단계 작게) */
@@ -44,7 +44,7 @@ function Rows({ rows, className }: { rows: readonly { label: string; value: stri
   );
 }
 
-/** ③ 해 드리는 일과 가격: 패키지 세 칸 + 처음 시작할 때 · 추가 옵션 */
+/** ③ 관리 서비스 요금: 패키지 세 칸 + 처음 시작할 때 · 추가 옵션 */
 export function Plans({ title }: { title: ReactNode }) {
   return (
     <section id="plans" className={`scroll-mt-16 bg-white ${WRAP}`}>
