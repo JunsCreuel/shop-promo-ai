@@ -40,7 +40,7 @@ export function BlogScene(head: Head) {
       <div className="relative z-20 -mb-[1.75vw] -mt-[9vw] ml-auto mr-7 w-[42vw] min-[30rem]:-mb-[7px] min-[30rem]:-mt-9 min-[30rem]:mr-[18vw] min-[30rem]:w-[170px] sm:hidden">
         <PromoLedge className="block w-full" />
       </div>
-      <div className="al-pop absolute bottom-[3vw] left-[15.5vw] hidden w-[30vw] sm:block">
+      <div className="al-pop absolute bottom-[3.4vw] left-[14vw] hidden w-[32vw] rotate-[12deg] sm:block">
         <PromoFace className="block w-full" />
       </div>
       <article className="al-up relative z-10 mx-5 bg-white min-[30rem]:mx-auto min-[30rem]:w-[400px] shadow-object [--d:150ms] sm:ml-auto sm:mr-[6vw] sm:w-[50.5vw]">
@@ -52,11 +52,18 @@ export function BlogScene(head: Head) {
             <p className="text-xs font-semibold sm:text-[max(13px,1.05vw)]">블로그</p>
           </header>
           <p className="mt-4 text-xs font-bold sm:mt-[1.6vw] sm:text-[max(13px,1.05vw)]" style={{ color: RED }}>
-            예약 안내
+            새 소식
           </p>
           <h3 className="mt-1 break-keep font-display text-[22px] font-extrabold leading-snug tracking-[-0.04em] sm:text-[2.5vw]">
-            크리스마스 케이크 예약, <span className="whitespace-nowrap">{EX.book}</span>
+            크리스마스 케이크 예약
           </h3>
+          <p className="mt-2 flex items-center gap-2 text-xs sm:mt-[0.8vw] sm:gap-[0.7vw] sm:text-[max(12px,1.05vw)]">
+            <span aria-hidden className="grid h-6 w-6 shrink-0 place-items-center rounded-full text-[11px] font-bold text-white sm:h-[2.2vw] sm:w-[2.2vw] sm:text-[1.05vw]" style={{ ...SERIF, background: GREEN }}>
+              밀
+            </span>
+            <b className="font-semibold">{EX.shop}</b>
+            <span className="text-muted tabular-nums">2026. 12. 16.</span>
+          </p>
           <div className="mt-4 grid aspect-[2.1] grid-cols-[1.56fr_1fr] grid-rows-[minmax(0,1fr)] gap-1.5 sm:mt-[1.5vw] sm:aspect-[2.6] sm:gap-[0.5vw]">
             {/* eslint-disable-next-line @next/next/no-img-element -- 우리 엔진으로 만든 예시 사진 */}
             <img src="/alley/ch-cake-1200.webp" alt="딸기 생크림 케이크" width={1200} height={797} loading="lazy" className="block h-full w-full object-cover" />
@@ -68,21 +75,17 @@ export function BlogScene(head: Head) {
             <br />
             시트 사이에도 딸기를 한 줄 넣었어요.
           </p>
-          <dl className="mt-4 grid grid-cols-2 gap-x-6 border-t border-line text-sm sm:mt-[1.5vw] sm:gap-x-[3vw] sm:text-[max(14px,1.15vw)]">
-            {[
-              ["메뉴", EX.menu],
-              ["가격", EX.price],
-              ["예약", EX.book],
-              ["픽업", EX.pickup],
-            ].map(([k, v]) => (
-              <div key={k} className="flex gap-3 border-b border-line py-2 sm:gap-[1.2vw] sm:py-[0.75vw]">
-                <dt className="shrink-0 font-bold" style={{ color: GREEN }}>
-                  {k}
-                </dt>
-                <dd className="tabular-nums">{v}</dd>
-              </div>
-            ))}
-          </dl>
+          <h4 className="mt-4 text-base font-bold sm:mt-[1.3vw] sm:text-[max(14px,1.5vw)]" style={{ color: GREEN }}>
+            {EX.book} 예약
+          </h4>
+          <p className="mt-1 text-sm tabular-nums sm:mt-[0.4vw] sm:text-[max(13px,1.2vw)]">
+            {EX.menu} · {EX.price}
+          </p>
+          <p className="mt-4 flex flex-wrap gap-x-4 border-t border-line pt-3 text-sm tabular-nums sm:mt-[1.3vw] sm:gap-x-[1.8vw] sm:pt-[1vw] sm:text-[max(13px,1.15vw)]">
+            <b style={{ color: GREEN }}>픽업</b>
+            <span>{EX.pickup}</span>
+            <span className="border-l border-line pl-4 sm:pl-[1.8vw]">{EX.shop}</span>
+          </p>
         </div>
       </article>
       <Nub className="bottom-[15.6vw] left-[41.8vw] h-[4.6vw] w-[4vw]" />
@@ -108,12 +111,12 @@ export function CardsScene(head: Head) {
           </p>
         </div>
         {/* 셋째 장 */}
-        <div className={`al-paper left-[15em] top-[1.6em] rotate-[7deg] [--d:120ms] ${card}`} style={{ background: RED }}>
+        <div className={`al-paper left-[15em] top-[1.6em] rotate-[9deg] [--d:120ms] sm:left-[17em] ${card}`} style={{ background: RED }}>
           {/* eslint-disable-next-line @next/next/no-img-element -- 우리 엔진으로 만든 예시 사진 */}
           <img src="/alley/ch-cake-1200.webp" alt="" width={1200} height={797} loading="lazy" className="absolute inset-x-0 top-0 block h-[58%] w-full object-cover object-[78%_50%]" />
         </div>
         {/* 둘째 장 */}
-        <article className={`al-up left-[8em] top-[2.6em] -rotate-[1.5deg] bg-[#f8efdf] [--d:260ms] ${card}`} style={{ color: RED }}>
+        <article className={`al-up left-[8em] top-[2.6em] rotate-[3deg] bg-[#f8efdf] sm:left-[10em] sm:z-20 [--d:260ms] ${card}`} style={{ color: RED }}>
           <div className="flex items-baseline justify-between px-[2.2em] pt-[2em]">
             <p className="text-[max(10px,1.05em)] font-bold tracking-[0.12em]">{EX.shop}</p>
             <p className="text-[max(10px,1.05em)] font-semibold tabular-nums">2 / 4</p>
@@ -129,13 +132,14 @@ export function CardsScene(head: Head) {
           {/* eslint-disable-next-line @next/next/no-img-element -- 우리 엔진으로 만든 예시 사진 */}
           <img src="/alley/ch-slice-900.webp" alt="딸기 생크림 케이크 한 조각의 단면" width={900} height={1129} loading="lazy" className="absolute inset-x-0 bottom-0 block h-[57%] w-full object-cover object-[50%_62%]" />
         </article>
-        <div className="absolute left-[8em] top-[41.4em] w-[30em] text-center">
+        <div className="absolute left-[8em] top-[42em] w-[30em] text-center sm:left-[9em]">
           <p className="text-[max(12px,1.2em)] font-semibold tabular-nums tracking-[0.2em]">2 / 4</p>
         </div>
       </div>
-      <div className="al-pop absolute -bottom-[7vw] -right-[9vw] z-20 w-[50vw] min-[30rem]:-bottom-8 min-[30rem]:right-[4vw] min-[30rem]:w-[210px] sm:bottom-[1.4vw] sm:left-[42vw] sm:right-auto sm:w-[29vw]">
+      <div className="al-pop absolute -bottom-[7vw] -right-[9vw] z-20 w-[50vw] min-[30rem]:-bottom-8 min-[30rem]:right-[4vw] min-[30rem]:w-[210px] sm:bottom-[2.4vw] sm:left-[45vw] sm:right-auto sm:z-10 sm:w-[27vw] sm:rotate-[14deg]">
         <PromoFace className="block w-full" />
       </div>
+      <Nub className="bottom-[14.4vw] left-[43.2vw] h-[4.4vw] w-[4.4vw] sm:z-30" />
     </Scene>
   );
 }
