@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { inStudio } from "@/lib/site/inStudio";
 import { StudioShell } from "@/components/layout/StudioShell";
 import BlogStudio from "@/components/blog/BlogStudio";
 import BlogWriter from "@/components/blog/BlogWriter";
@@ -21,7 +22,7 @@ export default async function BlogPage({ searchParams }: PageProps<"/create/blog
   const saved = user && typeof d === "string" ? await getDesign(user, d.slice(0, 40)).catch(() => null) : null;
   const opened = openedOf<Post | null>(saved);
   return (
-    <StudioShell admin={user?.role === "manager"} owner={user?.uid}>
+    <StudioShell bare={await inStudio()} admin={user?.role === "manager"} owner={user?.uid}>
       {user?.role === "manager" && (opened || !saved) ? (
         <BlogStudio key={opened?.id} owner={user.uid} opened={opened} initialTopic={typeof q === "string" ? q.slice(0, 300) : ""} />
       ) : (

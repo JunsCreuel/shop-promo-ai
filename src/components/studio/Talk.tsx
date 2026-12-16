@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { takePassed, takePassedPhotos, type Arrow } from "@/components/auto-banner/agent/arrows";
 import { Button } from "@/components/ui/Button";
 import { Textarea } from "@/components/ui/Textarea";
 import { cn } from "@/lib/utils/cn";
@@ -80,6 +81,29 @@ export function usePhotos(max: number, onError: (note: string) => void) {
     }
   }
   return { photos, setPhotos, fresh, setFresh, add, full: photos.length >= max };
+}
+
+/** 다른 대화나 프로그램에서 이어 온 말과 사진을 받아 바로 보낸다 */
+export function usePassed(to: Arrow, max: number, set: { photos: (p: Photo[]) => void; fresh: (n: number) => void; note: (t: string) => void }, send: (text: string) => Promise<void>) {
+  const [text, setText] = useState("");
+  useEffect(() => {
+    const urls = takePassedPhotos(to).slice(0, max);
+    const said = takePassed(to);
+    if (!said) return;
+    void Promise.all(urls.map((u) => toPhoto(u).catch(() => null))).then((all) => {
+      const got = all.filter((p): p is Photo => p !== null);
+      if (got.length) set.photos(got);
+      set.fresh(got.length);
+      if (got.length < urls.length) set.note(`사진 ${urls.length - got.length}장을 읽지 못했어요. 다른 사진으로 올려 주세요.`);
+      setText(said);
+    });
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- 화면을 열 때 한 번
+  }, []);
+  // 사진이 화면에 들어간 다음에 보낸다 (먼저 보내면 사진 없이 감)
+  useEffect(() => {
+    if (text) window.setTimeout(() => void send(text), 0);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- 이어 온 말은 한 번만
+  }, [text]);
 }
 
 export function Chip({ onClick, children, on }: { onClick: () => void; children: React.ReactNode; on?: boolean }) {

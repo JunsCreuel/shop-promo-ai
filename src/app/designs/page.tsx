@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { inStudio } from "@/lib/site/inStudio";
 import { StudioShell } from "@/components/layout/StudioShell";
 import { ResumeDraftRow } from "@/components/auto-banner/ResumeDraft";
 import { designHref } from "@/components/layout/designHref";
@@ -24,7 +25,7 @@ export default async function DesignsPage() {
   const date = (iso: string) => formatDateTime(iso);
 
   return (
-    <StudioShell admin={user.role === "manager"} owner={user.uid}>
+    <StudioShell bare={await inStudio()} admin={user.role === "manager"} owner={user.uid}>
       <div className="lg:h-full lg:overflow-y-auto">
       <div className="mx-auto max-w-[1120px] px-5 py-12">
         <div className="flex items-end justify-between gap-4">

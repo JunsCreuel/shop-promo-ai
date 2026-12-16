@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { notFound, redirect } from "next/navigation";
+import { inStudio } from "@/lib/site/inStudio";
 import { StudioShell } from "@/components/layout/StudioShell";
 import { DesignScreen } from "@/components/design/DesignScreen";
 import type { Page, SavedDesign } from "@/components/auto-banner/designsClient";
@@ -45,7 +46,7 @@ export default async function DesignPage({ params, searchParams }: PageProps<"/d
     hqFreeLeft: hqFreeLeft(hqUsesOf(d)),
   };
   return (
-    <StudioShell admin={user.role === "manager"} owner={user.uid}>
+    <StudioShell bare={await inStudio()} admin={user.role === "manager"} owner={user.uid}>
       <DesignScreen
         design={design}
         unlimited={unlimited}

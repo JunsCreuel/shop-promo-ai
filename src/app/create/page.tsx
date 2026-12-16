@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { getOnboarding } from "@/lib/onboarding/store";
 import { getProfile } from "@/lib/profile/store";
+import { inStudio } from "@/lib/site/inStudio";
 import { StudioShell } from "@/components/layout/StudioShell";
 import AutoLoader from "@/components/auto-banner/AutoLoader";
 import { getSessionUser } from "@/lib/auth/session";
@@ -58,7 +59,7 @@ export default async function CreatePage({ searchParams }: PageProps<"/create">)
   const assets = client ? await listAssets(client.id).catch(() => []) : [];
   const shopFiles = client ? { logos: assets.filter((a) => a.kind === "logo").map((a) => assetUrl(client.id, a.id)), photos: assets.filter((a) => a.kind === "photo").map((a) => assetUrl(client.id, a.id)) } : undefined;
   return (
-    <StudioShell admin={isAdmin} signedIn={Boolean(user)} owner={user?.uid} requests={requests}>
+    <StudioShell bare={await inStudio()} admin={isAdmin} signedIn={Boolean(user)} owner={user?.uid} requests={requests}>
       {/* 퍼널(가입→다운로드)의 "만들기 화면"은 로그인한 손님만 센다 — 로그인 전 /create(P-013 ①)는 보내지 않음 (서버가 401, 운영 콘솔 오류였음) */}
       {user && <FunnelPing step="create" />}
       {client && <ClientBar id={client.id} name={client.name} />}

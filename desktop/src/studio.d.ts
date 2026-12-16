@@ -5,6 +5,8 @@ import type { Reference } from "@/lib/reels/reference";
 import type { ChannelId, Project } from "./project";
 
 export type SitePage = "poster" | "cards" | "blog" | "designs";
+/** 원본 파일의 한 화면 */
+export type Frame = { file: string; at: number };
 export type ProjectRow = {
   id: string;
   name: string;
@@ -13,15 +15,19 @@ export type ProjectRow = {
   shop: string;
   until: string;
   channels: ChannelId[];
-  /** 아직 처리하지 않은 수정 요청 */
+  /** 가게에 대해 확인한 정보 */
+  about: Pick<Brief, "industry" | "address" | "hours" | "contact">;
+  /** 아직 처리하지 않은 수정 요청 수와 먼저 볼 셋 */
   asks: number;
+  open: { id: string; text: string; at: number | null; frame: Frame | null }[];
+  frame: Frame | null;
   version: { n: number; ok: boolean } | null;
   shape: Shape | null;
 };
 /** 사이트 화면 하나. key 가 같으면 다시 열지 않는다 */
-export type SiteWant = { key: string; page: SitePage; work?: string; design?: string; first?: string; again?: boolean };
-export type SiteNow = { key: string; state: "idle" | "loading" | "ready" | "failed" };
-export type SiteDesign = { id: string; title: string; mode: string; thumb: string | null; updatedAt: string };
+export type SiteWant = { key: string; page: SitePage; work?: string; design?: string; /** 만들기 대화에 건넬 첫말과 사진 */ first?: { text: string; photos: string[] }; again?: boolean };
+export type SiteNow = { key: string; state: "idle" | "loading" | "ready" | "failed"; /** 그 화면에 열린 저장한 디자인 */ design: string };
+export type SiteDesign = { id: string; title: string; mode: string; thumb: string | null; updatedAt: string; /** 만든 홍보 건 */ work?: string | null };
 export type Copied = { name: string; file?: string; error?: true };
 
 /** preload.cjs 가 내주는 일 */
@@ -47,9 +53,10 @@ export type StudioApi = {
   logout(): Promise<void>;
   onAccount(fn: (ok: boolean) => void): () => void;
   showSite(want: SiteWant, box: { x: number; y: number; width: number; height: number }): Promise<void>;
-  hideSite(): Promise<void>;
+  /** still 이면 치우기 전 모습을 그림으로 준다 */
+  hideSite(still?: boolean): Promise<string>;
   onSite(fn: (now: SiteNow) => void): () => void;
-  /** 로그인 전이거나 읽지 못하면 null */
+  /** work 가 빈 글이면 모두. 로그인 전이거나 읽지 못하면 null */
   designs(work: string): Promise<SiteDesign[] | null>;
   look(body: { brief: Brief; sources: LookInput[] }): Promise<{ seen?: Seen[]; won?: number; error?: string }>;
   refs(): Promise<Reference[]>;

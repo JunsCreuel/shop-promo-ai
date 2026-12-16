@@ -39,6 +39,8 @@ export type Source = {
   /** 동영상인데 거의 움직이지 않음 */
   still: boolean;
   hasSound: boolean;
+  /** 이번 홍보에서 쓰지 않기로 한 자료. 파일은 그대로 둔다 */
+  off?: boolean;
   /** 담당자가 직접 고친 칸. 자동 분석이 덮어쓰지 않는다 */
   hand?: HandKey[];
 };

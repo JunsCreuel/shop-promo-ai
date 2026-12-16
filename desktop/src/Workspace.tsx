@@ -1,53 +1,160 @@
-import { useCallback, useEffect, useRef, useState } from "react";
-import { Button } from "@/components/ui/Button";
+import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import { Modal } from "@/components/ui/Modal";
-import { Editor } from "./Editor";
-import { lastChange, readProject, type Project } from "./project";
-import type { SiteWant } from "./studio";
-import { forSave, useProject } from "./useProject";
-import { WorkInfo } from "./WorkInfo";
+import type { Brief } from "@/lib/reels/brief";
+import { byHand, type Source } from "@/lib/reels/source";
+import { Bar, type Result } from "./Bar";
+import { carryPhotos } from "./carry";
+import { CoverRoot, Go, Plain, useCover } from "./controls";
+import { AskFact } from "./Facts";
+import { Originals, picOf } from "./Originals";
+import { CHANNELS, changeBrief, chosen, firstWords, lastChange, readProject, usedBy, type ChannelId, type Project } from "./project";
+import { Reel } from "./Reel";
+import { SitePanel } from "./SitePanel";
+import { keepSpot, spotOf } from "./spot";
+import { useStrips } from "./strip";
+import type { SiteDesign, SiteNow, SiteWant } from "./studio";
+import { useImport } from "./useImport";
+import { usePlanner } from "./usePlanner";
+import { forSave, useOpened, useProject } from "./useProject";
 
 /** 저장한 뒤에 go 를 한다. 저장하지 못하면 멈추고 저장 창을 연다 */
 export type Guard = (go: () => void) => void;
+/** 처음 열 자리: 수정 요청이나 디자인 하나 */
+export type Door = { ask?: string; design?: SiteDesign };
 type WorkspaceProps = {
   first: Project;
+  door: Door;
   active: boolean;
   connected: boolean | null;
-  onName: (name: string) => void;
-  onStuck: (stuck: boolean) => void;
   onGuard: (g: Guard | null) => void;
-  onSite: (want: SiteWant) => void;
+  onHome: () => void;
   onRefs: () => void;
-  onClose: () => void;
+  onBring?: () => void;
 };
 /** 저장이 막혀 멈춘 이동. go 가 없으면 편집하던 중이다 */
 type Stuck = { go?: () => void; quit?: boolean };
+const channelOf = (d: SiteDesign): Exclude<ChannelId, "reels"> => (d.mode === "cards" || d.mode === "blog" ? d.mode : "poster");
+const CARRY = { poster: 3, cards: 6, blog: 6 } as const;
 
-/** 연 홍보 건 하나. 메뉴를 옮겨도 사라지지 않고, 저장하지 못한 채로는 나가지 않는다 */
-export function Workspace({ first, active, connected, onName, onStuck, onGuard, onSite, onRefs, onClose }: WorkspaceProps) {
+export const Workspace = (props: WorkspaceProps) => (
+  <CoverRoot>
+    <Inside {...props} />
+  </CoverRoot>
+);
+
+/** 연 홍보 건 하나. 원본 · 릴스 · 사이트에서 만든 것을 오간다. 저장하지 못한 채로는 나가지 않는다 */
+function Inside({ first, door, active, connected, onGuard, onHome, onRefs, onBring }: WorkspaceProps) {
   const [start] = useState(() => readProject(first));
   const work = useProject(start);
-  const { project, saved, wrote, flush, flushNow } = work;
-  const [view, setView] = useState<"info" | "reels">("info");
-  const [ask, setAsk] = useState<string | null>(null);
+  const { project, change, stamp, undo, redo, flush, flushNow, saved, wrote } = work;
+  const { id, brief, sources } = project;
+  const { opened, lost } = useOpened(project);
+  const strips = useStrips(id, sources);
+  const planner = usePlanner(work, active, connected === true, lost);
+
+  // ── 지금 보는 것: "originals" · "reel" · 사이트 화면의 key
+  const [spot] = useState(() => spotOf(id));
+  const [designs, setDesigns] = useState<SiteDesign[]>([]);
+  /** 만들던 중이라 아직 디자인 번호가 없는 사이트 화면 */
+  const [wants, setWants] = useState<SiteWant[]>(() => (door.design ? [wantOf(id, door.design)] : []));
+  const [at, setNow] = useState<string>(() => (door.design ? wantOf(id, door.design).key : start.edit && (door.ask || spot.stage !== "originals") ? "reel" : "originals"));
+  // 릴스를 만들기 전으로 실행 취소하면 원본으로
+  const now = at === "reel" && !project.edit ? "originals" : at;
+  const [picked, setPicked] = useState(spot.source ?? "");
+  const [round, setRound] = useState(0);
+  const [carrying, setCarrying] = useState(false);
+  const go = (next: string) => {
+    setNow(next);
+    keepSpot(id, { stage: next === "reel" ? "reel" : "originals" });
+  };
+  const pick = useCallback(
+    (source: string) => {
+      setPicked(source);
+      keepSpot(id, { source });
+    },
+    [id],
+  );
+  const get = useImport(work, pick);
+
+  const load = useCallback(() => void window.studio.designs(id).then((rows) => rows && setDesigns(rows), () => undefined), [id]);
+  useEffect(() => {
+    if (active && connected) load();
+  }, [active, connected, load, now]);
+  const want = wants.find((w) => w.key === now);
+  const onNow = (next: SiteNow) => {
+    if (!next.design || want?.design === next.design) return;
+    // 만들던 것이 저장됐다: 이제 그 디자인으로 부른다 (화면은 그대로)
+    setWants((all) => all.map((w) => (w.key === next.key ? { ...w, design: next.design, first: undefined } : w)));
+    load();
+  };
+  const openDesign = (d: SiteDesign) => {
+    const held = wants.find((w) => w.design === d.id);
+    const next = held ?? wantOf(id, d);
+    if (!held) setWants((all) => [...all, next]);
+    go(next.key);
+  };
+  async function make(c: ChannelId) {
+    if (!project.channels.includes(c)) change((p) => ({ ...p, channels: [...p.channels, c] }));
+    if (c === "reels") {
+      if (!project.edit) planner.first();
+      return go("reel");
+    }
+    setCarrying(true);
+    const photos = await carryPhotos(id, chosen(project), CARRY[c]);
+    setCarrying(false);
+    const next: SiteWant = { key: `${c}-${crypto.randomUUID()}`, page: c, work: id, first: { text: firstWords(brief, c), photos } };
+    setWants((all) => [...all, next]);
+    go(next.key);
+  }
+
+  // ── 위 한 줄
+  const using = chosen(project);
+  const oneOf = (s: Source | undefined) => (s ? picOf(id, s) : "");
+  const lead = project.edit && sources.find((s) => s.id === project.edit?.cuts[0]?.source);
+  const changed = (d: SiteDesign) => project.factsAt > d.updatedAt && project.factsAt > (project.checked[d.id] ?? "");
+  const loose = wants.filter((w) => !w.design || !designs.some((d) => d.id === w.design));
+  const results: Result[] = [
+    { key: "originals", name: "원본", channel: "originals", pic: oneOf(using[0] ?? sources[0]) },
+    ...(project.edit ? [{ key: "reel", name: CHANNELS.reels, channel: "reels" as const, pic: lead ? lead.thumb : "" }] : []),
+    ...designs.map((d) => ({ key: wants.find((w) => w.design === d.id)?.key ?? `design-${d.id}`, name: CHANNELS[channelOf(d)], channel: channelOf(d), pic: d.thumb ?? "", old: changed(d) })),
+    ...loose.map((w) => ({ key: w.key, name: CHANNELS[w.page as ChannelId], channel: w.page as ChannelId, pic: "" })),
+  ];
+  const made = [...new Set(results.flatMap((r) => (r.channel === "originals" ? [] : [r.channel])))];
   const [stuck, setStuck] = useState<Stuck | null>(null);
+  const guard = useCallback<Guard>((then) => void flush().then((ok) => (ok ? then() : setStuck({ go: then }))), [flush]);
+  const bar = (right: ReactNode) => (
+    <Bar
+      work={work}
+      results={results}
+      now={now}
+      pic={oneOf(using[0])}
+      photos={using.length > 0}
+      onHome={() => guard(onHome)}
+      onFix={() => setStuck({})}
+      onOpen={(key) => {
+        const d = designs.find((x) => `design-${x.id}` === key);
+        if (d) openDesign(d);
+        else go(key);
+      }}
+      onMake={(c) => void make(c)}
+    >
+      {right}
+    </Bar>
+  );
+
+  // ── 저장이 막혔을 때
   /** 사본을 저장한 폴더. 빈 글 = 그것도 못 함 */
   const [copied, setCopied] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const letGo = useRef(false);
-
-  useEffect(() => onName(project.name), [project.name, onName]);
-  useEffect(() => onStuck(stuck !== null), [stuck, onStuck]);
-  useEffect(() => () => onStuck(false), [onStuck]);
-  // 저장이 처음 막혔을 때 한 번 알린다
+  useCover(stuck !== null);
   const [told, setTold] = useState(false);
+  // 저장이 처음 막혔을 때 한 번 알린다
   if (saved === "failed" && !told) {
     setTold(true);
-    setStuck((now) => now ?? {});
+    setStuck((s) => s ?? {});
   }
   if (saved === "saved" && told) setTold(false);
-
-  const guard = useCallback<Guard>((go) => void flush().then((ok) => (ok ? go() : setStuck({ go }))), [flush]);
   useEffect(() => {
     onGuard(guard);
     return () => onGuard(null);
@@ -65,7 +172,6 @@ export function Workspace({ first, active, connected, onName, onStuck, onGuard, 
     window.addEventListener("beforeunload", onLeave);
     return () => window.removeEventListener("beforeunload", onLeave);
   }, [flushNow, close]);
-
   const dismiss = () => {
     setStuck(null);
     setCopied(null);
@@ -88,41 +194,157 @@ export function Workspace({ first, active, connected, onName, onStuck, onGuard, 
   }
   const last = stuck && lastChange(wrote, project);
 
+  // ── 어느 화면에서나 쓰는 키: 가져오기 · 저장 · 실행 취소
+  const getFiles = get.pick;
+  useEffect(() => {
+    if (!active) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (!e.ctrlKey || e.isComposing || (e.target as HTMLElement).closest("dialog")) return;
+      const key = e.key.toLowerCase();
+      const writing = (e.target as HTMLElement).closest("input:not([type=range]), textarea");
+      const act = key === "o" ? getFiles : key === "s" ? () => void flush() : writing ? null : key === "z" ? (e.shiftKey ? redo : undo) : key === "y" ? redo : null;
+      if (!act) return;
+      e.preventDefault();
+      act();
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [active, getFiles, flush, undo, redo]);
+
+  const [fact, setFact] = useState<keyof Brief | null>(null);
+  const [gone, setGone] = useState("");
+  useEffect(() => {
+    if (!gone) return;
+    const timer = setTimeout(() => setGone(""), 6000);
+    return () => clearTimeout(timer);
+  }, [gone]);
+  const design = want?.design ? designs.find((d) => d.id === want.design) : undefined;
+
   return (
-    <>
-      <div hidden={!active} className="h-full">
-        {view === "info" ? (
-          <WorkInfo
+    <div
+      hidden={!active}
+      className="h-full"
+      onDragOver={(e) => e.preventDefault()}
+      onDrop={(e) => {
+        e.preventDefault();
+        get.drop([...e.dataTransfer.files]);
+      }}
+    >
+      {now === "originals" && (
+        <div className="flex h-full flex-col">
+          {bar(null)}
+          <div className="relative min-h-0 flex-1">
+            <Originals
+              project={project}
+              strips={strips}
+              lost={lost}
+              get={get}
+              picked={picked}
+              made={made}
+              looking={planner.looking}
+              look={planner.look}
+              onPick={pick}
+              onSource={(one, part, key) => change((p) => ({ ...p, sources: p.sources.map((s) => (s.id === one ? byHand(s, part) : s)) }), key)}
+              onUse={(one, on) => change((p) => ({ ...p, sources: p.sources.map((s) => (s.id === one ? { ...s, off: on ? undefined : true } : s)) }))}
+              onDrop={(one) => {
+                if (usedBy(project, one)) return;
+                change((p) => ({ ...p, sources: p.sources.filter((s) => s.id !== one) }));
+                setGone("원본 삭제됨");
+              }}
+              onWrite={(notice) => change((p) => changeBrief(p, { notice }), "notice")}
+              onMake={(c) => void make(c)}
+              onLook={() => void planner.analyse()}
+              onBring={onBring}
+            />
+            {gone && (
+              <div role="status" className="absolute right-4 bottom-40 z-30 flex h-11 items-center rounded-btn bg-ink pr-1 pl-4 text-sm font-semibold text-white">
+                {gone}
+                <button
+                  type="button"
+                  onClick={() => {
+                    undo();
+                    setGone("");
+                  }}
+                  className="press ml-3 rounded-btn px-3 py-2 underline underline-offset-4"
+                >
+                  실행 취소
+                </button>
+              </div>
+            )}
+            {carrying && (
+              <p role="status" className="absolute inset-0 z-30 grid place-items-center bg-line-soft/90 text-base">
+                자료 옮기는 중
+              </p>
+            )}
+          </div>
+        </div>
+      )}
+      {project.edit && (
+        <div hidden={now !== "reel"} className="h-full">
+          <Reel
+            key={round}
             work={work}
-            active={active}
-            connected={connected}
-            onFix={() => setStuck({})}
-            onList={() => guard(onClose)}
-            onReels={(id) => {
-              setAsk(id ?? null);
-              setView("reels");
+            edit={project.edit}
+            media={opened}
+            strips={strips}
+            planner={planner}
+            off={!active || now !== "reel" || stuck !== null || fact !== null}
+            ask={door.ask ?? null}
+            bar={bar}
+            onFact={setFact}
+            onGet={get.pick}
+            onRefs={onRefs}
+            onStart={(plan) => {
+              keepSpot(id, { t: undefined, cut: undefined });
+              change((p) => ({ ...p, edit: { ...plan, cuts: plan.cuts.map((c) => ({ ...c, id: crypto.randomUUID() })) } }));
+              setRound((n) => n + 1);
             }}
-            onSite={onSite}
           />
-        ) : (
-          <Editor work={work} active={active} connected={connected === true} ask={ask} onFix={() => setStuck({})} onRefs={onRefs} onBack={() => setView("info")} />
-        )}
-      </div>
-      <Modal open={stuck !== null} onClose={dismiss} title="마지막 수정을 저장하지 못했어요">
-        <div className="space-y-5 pb-1">
+        </div>
+      )}
+      {want && (
+        <div className="flex h-full flex-col">
+          {bar(
+            design && changed(design) ? (
+              <Plain className="text-danger" title="거래 조건 바뀜" onClick={() => stamp((p) => ({ ...p, checked: { ...p.checked, [design.id]: new Date().toISOString() } }))}>
+                바뀐 거래 조건 확인함
+              </Plain>
+            ) : null,
+          )}
+          <div className="min-h-0 flex-1">{active && <SitePanel key={want.key} want={want} connected={connected} onNow={onNow} />}</div>
+        </div>
+      )}
+      <AskFact name={fact} brief={brief} onBrief={(part, key) => change((p) => changeBrief(p, part), key)} onClose={() => setFact(null)} />
+      <Modal
+        open={stuck !== null}
+        onClose={dismiss}
+        title="마지막 수정을 저장하지 못했어요"
+        footer={
+          <>
+            <Plain className="h-11! border border-line" disabled={busy} onClick={() => void copyAway()}>
+              다른 위치에 사본 저장
+            </Plain>
+            <Go busy={busy} onClick={() => void retry()}>
+              다시 저장
+            </Go>
+          </>
+        }
+      >
+        <div className="space-y-5">
           <p className="text-base leading-relaxed text-body">저장 공간과 폴더를 확인한 뒤 다시 시도해 주세요. 지금 편집한 내용은 이 창에 남아 있어요.</p>
           {last && (
             <div className="flex items-center gap-4">
-              <span className="h-20 w-20 shrink-0 overflow-hidden rounded-card bg-subtle">{last.thumb && <img src={last.thumb} alt="" className="h-full w-full object-cover" />}</span>
-              <p className="min-w-0 space-y-1">
-                <span className="block text-base font-bold break-keep">{last.where}</span>
+              <span className="h-20 w-20 shrink-0 overflow-hidden rounded-btn bg-subtle">{last.thumb && <img src={last.thumb} alt="" className="h-full w-full object-cover" />}</span>
+              <p className="min-w-0">
+                <b className="block text-base break-keep">{last.where}</b>
                 <span className="block text-sm text-muted">{last.what}</span>
               </p>
             </div>
           )}
           {copied && (
             <p role="status" className="text-sm break-all">
-              <span className="font-semibold">사본 저장됨</span> {copied}
+              <b className="mr-2">사본 저장됨</b>
+              {copied}
             </p>
           )}
           {copied === "" && (
@@ -130,27 +352,14 @@ export function Workspace({ first, active, connected, onName, onStuck, onGuard, 
               고른 폴더에도 저장하지 못했어요. 다른 폴더를 골라 주세요.
             </p>
           )}
-          <div className="grid grid-cols-2 gap-3">
-            <Button variant="secondary" size="lg" loading={busy} onClick={() => void copyAway()}>
-              다른 위치에 사본 저장
-            </Button>
-            <Button size="lg" loading={busy} onClick={() => void retry()}>
-              다시 저장
-            </Button>
-          </div>
-          <div className="flex justify-center gap-2">
-            <Button variant="ghost" onClick={dismiss}>
-              편집으로 돌아가기
-            </Button>
+          <div className="-mx-3 flex">
+            <Plain onClick={dismiss}>편집으로 돌아가기</Plain>
             {/* 사본을 남겼거나 사본조차 남기지 못했을 때만 저장하지 않고 옮길 수 있다 */}
-            {stuck?.go && copied !== null && (
-              <Button variant="ghost" onClick={goOn}>
-                {copied ? (stuck.quit ? "프로그램 닫기" : "사본 남기고 이동") : "저장하지 않고 나가기"}
-              </Button>
-            )}
+            {stuck?.go && copied !== null && <Plain onClick={goOn}>{copied ? (stuck.quit ? "프로그램 닫기" : "사본 남기고 이동") : "저장하지 않고 나가기"}</Plain>}
           </div>
         </div>
       </Modal>
-    </>
+    </div>
   );
 }
+const wantOf = (work: string, d: SiteDesign): SiteWant => ({ key: `design-${d.id}`, page: channelOf(d), work, design: d.id });

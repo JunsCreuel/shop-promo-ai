@@ -6,10 +6,10 @@ import { Button } from "@/components/ui/Button";
 import { useSaveFiles } from "@/components/ui/saveFiles";
 import { Textarea } from "@/components/ui/Textarea";
 import { cn } from "@/lib/utils/cn";
-import { Chip, TalkForm, TalkLog, moodPhoto, post, toPhoto, freshPics, usePhotos, type Msg, type Photo } from "@/components/studio/Talk";
+import { Chip, TalkForm, TalkLog, moodPhoto, post, toPhoto, freshPics, usePassed, usePhotos, type Msg, type Photo } from "@/components/studio/Talk";
 import type { Opened } from "@/components/studio/made";
 import { useKeep } from "@/components/studio/useKeep";
-import { arrowIn, carryStory, passOn, takePassed } from "@/components/auto-banner/agent/arrows";
+import { arrowIn, carryStory, passOn } from "@/components/auto-banner/agent/arrows";
 import { BLOG_PHOTOS_MAX, copyOf, photoOrder, posterPoints, type Block, type Post } from "./blogPost";
 
 /**
@@ -128,11 +128,7 @@ export default function BlogStudio({ owner, opened = null, initialTopic = "" }: 
   }
 
   // 다른 대화에서 이어 온 말을 바로 보낸다
-  useEffect(() => {
-    const text = takePassed("blog");
-    if (text) window.setTimeout(() => void send(text), 0);
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- 화면을 열 때 한 번
-  }, []);
+  usePassed("blog", BLOG_PHOTOS_MAX, { photos: setPhotos, fresh: setFresh, note: setNote }, (text) => send(text));
 
   /** 장면이 정해진 빈 자리의 사진 만들기 (only = 그 자리 하나만) */
   async function draw(to: Post, only?: number) {

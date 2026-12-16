@@ -6,14 +6,14 @@ import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
 import { Textarea } from "@/components/ui/Textarea";
 import { useSaveFiles } from "@/components/ui/saveFiles";
-import { Chip, TalkForm, TalkLog, moodPhoto, post, shrink, freshPics, usePhotos, type Msg, type Photo } from "@/components/studio/Talk";
+import { Chip, TalkForm, TalkLog, moodPhoto, post, shrink, freshPics, usePassed, usePhotos, type Msg, type Photo } from "@/components/studio/Talk";
 import type { Opened } from "@/components/studio/made";
 import { useKeep } from "@/components/studio/useKeep";
 import { cn } from "@/lib/utils/cn";
 import { FIT } from "./cardDraw";
 import { PAGES_MAX, PHOTOS_MAX, keepFits, posterPoints, usesItems, usesSub, type CardPage, type DeckStyle, type Item, type Look, type Part } from "./cardPage";
 import { drawCard, loadDeckFonts } from "./composePage";
-import { arrowIn, carryStory, passOn, takePassed } from "../auto-banner/agent/arrows";
+import { arrowIn, carryStory, passOn } from "../auto-banner/agent/arrows";
 
 /**
  * 카드뉴스 대화 화면 (2026-12-04 대표 "사용자가 에이전트랑 소통하면서 어떤 내용을 원하는지를 인지해서 결과를 나타내주는"):
@@ -145,11 +145,7 @@ export default function CardStudio({ owner, opened = null, initialTopic = "", ca
   }
 
   // 다른 대화에서 이어 온 말을 바로 보낸다
-  useEffect(() => {
-    const text = takePassed("cards");
-    if (text) window.setTimeout(() => void send(text), 0);
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- 화면을 열 때 한 번
-  }, []);
+  usePassed("cards", PHOTOS_MAX, { photos: setPhotos, fresh: setFresh, note: setNote }, (text) => send(text));
 
   // ── 손으로 고치기 ──
   const change = (f: (ps: CardPage[]) => CardPage[]) => setDeck((d) => (d ? { ...d, pages: f(d.pages) } : d));

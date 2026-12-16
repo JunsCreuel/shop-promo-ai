@@ -111,7 +111,7 @@ function useKeyboardInset(typing: boolean): number {
  * 휴대폰 = 위 로고 띠 + 화면 아래 같은 다섯 탭 (더보기 = 아래 판). 아래 탭 높이는 CSS 변수 --tabbar 로 내려 보내 화면 바닥에 붙는 띠가 그 위에 앉는다.
  * 수정 화면(/designs/{id}/edit)은 자기 아래 도구 줄이 있어 아래 탭 없이, 글 칸에 적는 동안에도 숨김.
  */
-export function StudioShell({ admin = false, signedIn = true, owner, requests = 0, children }: { admin?: boolean; /** 관리자: 새로 온 앱 요청 건수 */ requests?: number; /** 로그인 전 /create (P-013 ①): 마이페이지·로그아웃 자리에 로그인 */ signedIn?: boolean; /** 로그인한 계정: 이 기기에 적던 주문서가 있으면 더보기 맨 위에 "이어서 만들기" (P-013 ②) */ owner?: string; children: ReactNode }) {
+export function StudioShell({ admin = false, signedIn = true, owner, requests = 0, bare = false, children }: { admin?: boolean; /** 관리자: 새로 온 앱 요청 건수 */ requests?: number; /** 윈도우 프로그램 안: 프로그램이 위 막대와 길을 맡아 메뉴를 그리지 않음 */ bare?: boolean; /** 로그인 전 /create (P-013 ①): 마이페이지·로그아웃 자리에 로그인 */ signedIn?: boolean; /** 로그인한 계정: 이 기기에 적던 주문서가 있으면 더보기 맨 위에 "이어서 만들기" (P-013 ②) */ owner?: string; children: ReactNode }) {
   const path = usePathname() ?? "";
   const nav = navOf(admin);
   const me = signedIn ? ME : LOGIN;
@@ -123,6 +123,13 @@ export function StudioShell({ admin = false, signedIn = true, owner, requests = 
   const [more, setMore] = useState(false);
   const adminItems: NavItem[] = [{ ...REQUESTS, count: requests }, ...ADMIN];
   const moreItems: NavItem[] = [...(resume ? [{ href: RESUME_HREF, label: "이어서 작업", icon: "plus" as IconName }] : []), me, HELP];
+
+  if (bare)
+    return (
+      <div className="flex h-screen overflow-hidden bg-white text-ink [--tabbar:0px]">
+        <main className="min-w-0 flex-1 overflow-y-auto lg:overflow-hidden">{children}</main>
+      </div>
+    );
 
   return (
     <div

@@ -59,20 +59,22 @@ export function repeatsIn(e: Pick<EditPlan, "cuts">, lengthOf: (id: string) => n
   return out;
 }
 
-export type Swap = { key: string; source: string; from: number; seconds: number; label: string };
-/** 이 컷 자리에 넣을 수 있는, 다른 컷이 쓰지 않은 장면들. 길이는 그대로 둔다 */
+/** used = 이 화면을 이미 쓰는 다른 컷 (없으면 null) */
+export type Swap = { key: string; source: string; from: number; seconds: number; label: string; used: number | null };
+/** 이 컷 자리에 넣어 볼 수 있는 장면들. 길이는 그대로 두고, 다른 컷이 쓰는 장면은 그 번호를 붙여 뒤에 둔다 */
 export function swapsFor(e: Pick<EditPlan, "cuts">, index: number, sources: readonly Source[]): Swap[] {
   const cut = e.cuts[index];
   if (!cut) return [];
-  const others = e.cuts.filter((_, i) => i !== index);
-  return sources.flatMap(viewsOf).flatMap((v): Swap[] => {
+  const all = sources.filter((s) => !s.off).flatMap(viewsOf).flatMap((v): Swap[] => {
     const turn = v.moments.find((m) => m.kind !== "sound")?.at ?? v.from;
     const from = v.kind === "photo" ? 0 : round1(Math.max(0, Math.min(Math.max(v.from, turn - LEAD), v.length - cut.seconds)));
     const span = { source: v.id, from, seconds: cut.seconds };
-    const taken = [cut, ...others].some((c) => c.source === v.id && (v.kind === "photo" || lap(c, span, v.length) > 0.3));
+    const shows = (c: Cut) => c.source === v.id && (v.kind === "photo" || lap(c, span, v.length) > 0.3);
+    const used = e.cuts.findIndex((c, i) => i !== index && shows(c));
     const short = v.kind === "video" && v.length - from < Math.min(cut.seconds, 0.5);
-    return taken || short ? [] : [{ key: `${v.id}@${from}`, ...span, label: v.label }];
+    return shows(cut) || short ? [] : [{ key: `${v.id}@${from}`, ...span, label: v.label, used: used < 0 ? null : used }];
   });
+  return [...all.filter((s) => s.used === null), ...all.filter((s) => s.used !== null)];
 }
 
 /** 원본 한 편에서 쓰고 있는 구간들 (띠에 칠한다) */

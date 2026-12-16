@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { inStudio } from "@/lib/site/inStudio";
 import { StudioShell } from "@/components/layout/StudioShell";
 import CardNewsLoader from "@/components/card-news/CardNewsLoader";
 import CardStudio, { type CardsMade } from "@/components/card-news/CardStudio";
@@ -24,7 +25,7 @@ export default async function CardsPage({ searchParams }: PageProps<"/create/car
   const saved = user && typeof d === "string" ? await getDesign(user, d.slice(0, 40)).catch(() => null) : null;
   const opened = openedOf<CardsMade>(saved);
   return (
-    <StudioShell admin={admin} owner={user?.uid}>
+    <StudioShell bare={await inStudio()} admin={admin} owner={user?.uid}>
       {(opened || !saved) && (CARDS_OPEN || admin) ? (
         <CardStudio key={opened?.id} owner={user?.uid ?? ""} opened={opened} canDraw={admin} initialTopic={typeof q === "string" ? q.slice(0, 300) : ""} />
       ) : (

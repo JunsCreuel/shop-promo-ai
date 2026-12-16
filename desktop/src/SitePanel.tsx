@@ -1,35 +1,37 @@
-import { useEffect, useRef, useState } from "react";
-import { Button } from "@/components/ui/Button";
+import { useContext, useEffect, useRef, useState } from "react";
+import { Covered, Go } from "./controls";
 import type { SiteNow, SitePage, SiteWant } from "./studio";
 
 /** 이름에 맞춘 을 / 를 */
-const WITH: Record<SitePage, string> = { poster: "포스터를", cards: "카드뉴스를", blog: "블로그를", designs: "내 디자인을" };
-const NAME: Record<SitePage, string> = { poster: "포스터", cards: "카드뉴스", blog: "블로그", designs: "내 디자인" };
+const WITH: Record<SitePage, string> = { poster: "포스터를", cards: "카드뉴스를", blog: "블로그 글을", designs: "디자인을" };
 
-type SiteProps = { want: SiteWant; connected: boolean | null; work: string; onReady: () => void; onBack: () => void; onFree: () => void };
+type SiteProps = { want: SiteWant; connected: boolean | null; /** 열렸거나, 만들던 것이 저장돼 디자인 번호가 생겼을 때 */ onNow: (now: SiteNow) => void };
 
-/** PROMO 제작 화면이 들어갈 자리. 본체가 이 자리에 맞춰 화면을 얹는다 (main.cjs openView). 못 열면 여기에 까닭과 "다시 열기"가 보인다 */
-export function SitePanel({ want, connected, work, onReady, onBack, onFree }: SiteProps) {
+/** PROMO 제작 화면이 들어갈 자리. 본체가 이 자리에 맞춰 화면을 얹는다 (main.cjs openSite). 위에 창이 열리면 화면을 치우고 그 모습을 그림으로 둔다 */
+export function SitePanel({ want, connected, onNow }: SiteProps) {
+  const covered = useContext(Covered);
   const box = useRef<HTMLDivElement>(null);
-  const [now, setNow] = useState<SiteNow>({ key: "", state: "idle" });
-  const ready = useRef(onReady);
+  const [now, setNow] = useState<SiteNow>({ key: "", state: "idle", design: "" });
+  const [still, setStill] = useState("");
+  const tell = useRef(onNow);
   const ask = useRef(want);
   useEffect(() => {
-    ready.current = onReady;
+    tell.current = onNow;
     ask.current = want;
   });
   useEffect(
     () =>
       window.studio.onSite((next) => {
+        if (next.key !== ask.current.key) return;
         setNow(next);
-        if (next.state === "ready" && next.key === ask.current.key) ready.current();
+        if (next.state === "ready") tell.current(next);
       }),
     [],
   );
   const { key } = want;
   useEffect(() => {
     const el = box.current;
-    if (!connected || !el) return;
+    if (!connected || !el || covered) return;
     const place = () => {
       const r = el.getBoundingClientRect();
       void window.studio.showSite(ask.current, { x: r.x, y: r.y, width: r.width, height: r.height });
@@ -38,54 +40,38 @@ export function SitePanel({ want, connected, work, onReady, onBack, onFree }: Si
     watch.observe(el);
     return () => {
       watch.disconnect();
-      void window.studio.hideSite();
+      void window.studio.hideSite(true).then(setStill);
     };
-  }, [key, connected]);
+  }, [key, connected, covered]);
 
-  const name = NAME[want.page];
   const state = now.key === key ? now.state : "loading";
   const retry = () => {
     const r = box.current?.getBoundingClientRect();
     if (r) void window.studio.showSite({ ...want, again: true }, { x: r.x, y: r.y, width: r.width, height: r.height });
   };
   return (
-    <div className="flex h-full flex-col">
-      {want.work && (
-        <div className="flex h-12 shrink-0 items-center gap-2 border-b border-line-soft px-4">
-          <Button variant="ghost" size="sm" onClick={onBack}>
-            작업으로 돌아가기
-          </Button>
-          <p className="min-w-0 truncate text-sm font-semibold">{work}</p>
-          <Button variant="ghost" size="sm" className="ml-auto" onClick={onFree}>
-            이 작업과 연결 끊기
-          </Button>
+    <div ref={box} className="relative grid h-full place-items-center bg-line-soft">
+      {connected === null ? (
+        <p role="status" className="text-base text-muted">
+          로그인 확인 중
+        </p>
+      ) : !connected ? (
+        <div className="space-y-5 text-center">
+          <h1 className="text-xl font-bold">로그인하면 {WITH[want.page]} 만들 수 있어요</h1>
+          <Go onClick={() => void window.studio.login()}>로그인</Go>
         </div>
+      ) : state === "failed" ? (
+        <div role="alert" className="space-y-5 text-center">
+          <h1 className="text-xl font-bold">{WITH[want.page]} 열지 못했어요</h1>
+          <Go onClick={retry}>다시 열기</Go>
+        </div>
+      ) : state === "ready" && still ? (
+        <img src={still} alt="" className="absolute inset-0 h-full w-full" />
+      ) : (
+        <p role="status" className="text-base text-muted">
+          여는 중
+        </p>
       )}
-      <div ref={box} aria-label={name} className="grid min-h-0 flex-1 place-items-center">
-        {connected === null ? (
-          <p role="status" className="text-base text-muted">
-            로그인 확인 중
-          </p>
-        ) : !connected ? (
-          <div className="w-80 space-y-5 text-center">
-            <h1 className="font-display text-xl font-bold">{want.page === "designs" ? "로그인하면 저장한 디자인을 볼 수 있어요" : `로그인하면 ${want.page === "blog" ? "블로그 글을" : WITH[want.page]} 만들 수 있어요`}</h1>
-            <Button block onClick={() => void window.studio.login()}>
-              로그인
-            </Button>
-          </div>
-        ) : state === "failed" ? (
-          <div role="alert" className="w-80 space-y-5 text-center">
-            <h1 className="font-display text-xl font-bold">{WITH[want.page]} 열지 못했어요</h1>
-            <Button block onClick={retry}>
-              다시 열기
-            </Button>
-          </div>
-        ) : (
-          <p role="status" className="text-base text-muted">
-            {name} 여는 중
-          </p>
-        )}
-      </div>
     </div>
   );
 }

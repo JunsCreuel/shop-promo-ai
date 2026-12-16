@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { openMedia } from "@/components/reels/clips";
 import { hitsOf, motionOf } from "@/components/reels/survey";
 import { Button } from "@/components/ui/Button";
@@ -37,7 +37,7 @@ async function measure(url: string): Promise<Pick<Reference, "thumb" | "length" 
 }
 
 /** 운영팀이 더하고 빼는 참고 영상. 편집 결정만 읽고 영상 · 문구 · 음악은 쓰지 않는다 */
-export function References() {
+export function References({ bar }: { bar: ReactNode }) {
   const [rows, setRows] = useState<Reference[]>([]);
   const [id, setId] = useState("");
   const [busy, setBusy] = useState(false);
@@ -78,9 +78,10 @@ export function References() {
   }
 
   return (
-    <div className="flex h-full">
+    <div className="flex h-full flex-col">
+      {bar}
+      <div className="flex min-h-0 flex-1">
       <aside className="w-72 shrink-0 space-y-4 overflow-y-auto border-r border-line-soft p-5">
-        <h1 className="font-display text-xl font-bold">참고 영상</h1>
         <Button block loading={busy} onClick={() => void addVideo(blank())}>
           영상 파일 추가
         </Button>
@@ -103,6 +104,7 @@ export function References() {
         </ul>
       </aside>
       {now ? <Detail key={now.id} r={now} busy={busy} onChange={(part) => void keep({ ...now, ...part })} onVideo={() => void addVideo(now)} onTrash={() => setGone(now)} /> : <div className="flex-1" />}
+      </div>
       <Modal
         open={gone !== null}
         onClose={() => setGone(null)}

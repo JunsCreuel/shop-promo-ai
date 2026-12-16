@@ -18,6 +18,7 @@ import { GOODS_SOON_LABEL, INDUSTRY_SOON_LABEL } from "@/config/site";
 import { withJosa } from "@/lib/shop/korean";
 import { Icon } from "@/components/ui/Icon";
 import { ARROW_SOON, arrowIn, carryStory, passOn, takePassed, takePassedPhotos } from "./arrows";
+import { blobFrom } from "@/lib/blobFrom";
 import { CHAT_GOODS, PERSONAL_GOODS, STARTER_GOODS, goodLabel, goodThumb, type ChatGood } from "./goods";
 import { TasteList } from "@/components/profile/TasteList";
 import { likedLook, tasteRows } from "@/lib/taste/tasteLooks";
@@ -729,7 +730,7 @@ export function CreateChat(p: Props) {
     // 제작 요청에 사장님이 보낸 사진이 있으면 먼저 넣을 사진으로 (3장까지)
     const sent = takePassedPhotos("promo").slice(0, Math.max(0, 3 - p.photos.length));
     if (sent.length)
-      void Promise.all(sent.map((src) => fetch(src).then((r) => (r.ok ? r.blob() : null)).catch(() => null))).then((blobs) => {
+      void Promise.all(sent.map((src) => blobFrom(src).catch(() => null))).then((blobs) => {
         const urls = blobs.filter((b): b is Blob => Boolean(b)).map((b) => URL.createObjectURL(b));
         if (urls.length) p.onPhotos([...p.photos, ...urls]);
       });

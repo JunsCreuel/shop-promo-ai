@@ -79,13 +79,17 @@ describe("긴 영상 한 편", () => {
     const one = { ...long, moments: [at(27, "reveal")] };
     for (const e of planEdits({ brief: full, sources: [one] }).plans) expect(repeatsIn(e, lengthOf)).toEqual([]);
   });
-  it("겹친 컷을 찾고, 아직 쓰지 않은 장면만 바꿀 거리로 준다", () => {
+  it("겹친 컷을 찾고, 아직 쓰지 않은 장면을 먼저 바꿀 거리로 준다", () => {
     const e = { ...plans[0], cuts: [...plans[0].cuts, { ...plans[0].cuts[0], id: "again" }] };
     const last = e.cuts.length - 1;
     expect(repeatsIn(e, lengthOf)).toEqual([{ index: last, of: 0 }]);
     expect(repeatsIn({ ...e, cuts: e.cuts.map((c, i) => (i === last ? { ...c, again: true } : c)) }, lengthOf)).toEqual([]);
-    const swaps = swapsFor(e, last, [long]);
+    const all = swapsFor(e, last, [long]);
+    const swaps = all.filter((s) => s.used === null);
     expect(swaps.length).toBeGreaterThan(0);
+    // 이미 쓰는 장면은 뒤에, 그 번호와 같이 (제외한 자료는 아예 없음)
+    expect(all.slice(swaps.length).every((s) => s.used !== null && s.used !== last)).toBe(true);
+    expect(swapsFor(e, last, [{ ...long, off: true }])).toEqual([]);
     for (const s of swaps) expect(repeatsIn({ cuts: e.cuts.map((c, i) => (i === last ? { ...c, from: s.from } : c)) }, lengthOf)).toEqual([]);
     expect(usedIn(e, "긴 영상", 48)).toHaveLength(e.cuts.length);
   });

@@ -4,9 +4,9 @@ import { cutAt, editSeconds, type EditPlan } from "@/lib/reels/edit";
 import { mediaUrl, type Project } from "./project";
 
 /** 편집 계획 미리 보기: 멈춘 화면 한 장과 소리 있는 재생. words = false 면 글자를 빼고 보인다 */
-export function usePlayer({ project, edit, media, off = false, words = true }: { project: Project; edit: EditPlan; media: ReadonlyMap<string, ReelMedia>; off?: boolean; words?: boolean }) {
+export function usePlayer({ project, edit, media, off = false, words = true, start = 0 }: { project: Project; edit: EditPlan; media: ReadonlyMap<string, ReelMedia>; off?: boolean; words?: boolean; /** 처음 보일 때 */ start?: number }) {
   const canvas = useRef<HTMLCanvasElement>(null);
-  const [time, setTime] = useState(0);
+  const [time, setTime] = useState(start);
   const [playing, setPlaying] = useState(false);
   const length = editSeconds(edit);
   const t = Math.max(0, Math.min(time, length - 0.01));
@@ -48,6 +48,9 @@ export function usePlayer({ project, edit, media, off = false, words = true }: {
   const live = useRef(project);
   useEffect(() => void (live.current = project), [project]);
   const from = useRef(0);
+  /** 한 장면만 다시 볼 때 멈출 때 (없으면 끝까지) */
+  const until = useRef<{ from: number; to: number } | null>(null);
+  const [round, setRound] = useState(0);
   const musicFile = project.music?.file;
   useEffect(() => {
     if (!run) return;
@@ -66,10 +69,11 @@ export function usePlayer({ project, edit, media, off = false, words = true }: {
     const tick = () => {
       const now = (performance.now() - begin) / 1000;
       from.current = now;
-      if (now >= length) {
-        from.current = 0;
+      const part = until.current;
+      if (now >= (part ? Math.min(part.to, length) : length)) {
+        from.current = part?.from ?? 0;
         setPlaying(false);
-        setTime(0);
+        setTime(part?.from ?? 0);
         return;
       }
       if (music) music.volume = (live.current.music?.volume ?? 0) * Math.min(1, Math.max(0, length - now));
@@ -95,7 +99,7 @@ export function usePlayer({ project, edit, media, off = false, words = true }: {
       pause();
       music?.pause();
     };
-  }, [run, edit, media, length, draw, musicFile]);
+  }, [run, edit, media, length, draw, musicFile, round]);
 
   const seek = useCallback((to: number) => {
     setPlaying(false);
@@ -103,9 +107,18 @@ export function usePlayer({ project, edit, media, off = false, words = true }: {
   }, []);
   const toggle = useCallback(() => {
     from.current = t;
+    until.current = null;
     setPlaying((p) => !p);
   }, [t]);
-  return { canvas, t, length, playing: run, seek, toggle };
+  /** from 부터 to 까지만 재생하고 from 으로 돌아온다 */
+  const playPart = useCallback((at: number, to: number) => {
+    from.current = at;
+    until.current = { from: at, to };
+    setTime(at);
+    setPlaying(true);
+    setRound((n) => n + 1);
+  }, []);
+  return { canvas, t, length, playing: run, seek, toggle, playPart };
 }
 
 function playSound(el: HTMLVideoElement, volume: number) {

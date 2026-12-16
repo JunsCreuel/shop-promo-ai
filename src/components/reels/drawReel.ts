@@ -105,16 +105,45 @@ const mediaSize = (m: ReelMedia): [number, number] => (m.kind === "photo" ? [m.e
 const SIZES: Record<CutText["size"], readonly number[]> = { huge: [128, 112, 98, 86, 74], big: [104, 96, 88, 80, 72], mid: [68, 62, 56], small: [54, 50, 46] };
 const GAP = 12;
 
+type Row = { x: CutText; n: number; f: Fitted; y: number };
 /** 같은 자리의 글을 한 덩어리로 쌓는다. 나중에 나오는 글의 자리도 처음부터 비워 둬서 먼저 나온 글이 밀리지 않는다 */
+function stacks(g: Ctx, cut: Cut, band: Placed | null): { top: number; total: number; rows: Row[] }[] {
+  return (["top", "center", "bottom"] as const).flatMap((where) => {
+    const all = cut.texts.flatMap((x, n) => (x.place === where && x.text.trim() ? [{ x, n, f: fit(g, x.text, TEXT_W, SIZES[x.size], 2, x.font) }] : []));
+    if (!all.length) return [];
+    const total = all.reduce((n, r) => n + blockH(r.f), 0) + GAP * (all.length - 1);
+    const top = where === "center" ? H * 0.46 - total / 2 : where === "top" ? (band ? band.top - 48 - total : TOP) : band ? band.top + band.height + 44 : BOTTOM - total;
+    let y = top;
+    const rows = all.map((r) => {
+      const row = { ...r, y };
+      y += blockH(r.f) + GAP;
+      return row;
+    });
+    return [{ top, total, rows }];
+  });
+}
+const bandOf = (cut: Cut, m: ReelMedia | undefined): Placed | null => (m && cut.frame.view !== "fill" ? place(cut.frame, ...mediaSize(m)) : null);
+
+/** 시각 t 에 보이는 자막이 놓인 자리 (화면에서 자막을 눌러 고르게). n = 그 컷의 몇 번째 자막인지 */
+export function textAreas(g: Ctx, edit: EditPlan, media: ReadonlyMap<string, ReelMedia>, t: number): { n: number; x0: number; x1: number; y0: number; y1: number }[] {
+  const { index, local } = cutAt(edit, t);
+  const cut = edit.cuts[index];
+  if (!cut) return [];
+  return stacks(g, cut, bandOf(cut, media.get(cut.source)))
+    .flatMap((s) => s.rows)
+    .filter((r) => textOn(cut, r.x, local))
+    .map(({ n, f, y }) => {
+      setFont(g, f.size, 800, f.font);
+      const half = Math.max(...f.lines.map((l) => g.measureText(lineText(l)).width)) / 2 + f.size * 0.3;
+      return { n, x0: CENTER - half, x1: CENTER + half, y0: y, y1: y + blockH(f) };
+    });
+}
+
 function drawTexts(g: Ctx, cut: Cut, before: Cut | undefined, local: number, hot: string, band: Placed | null) {
-  for (const where of ["top", "center", "bottom"] as const) {
-    const rows = cut.texts.filter((x) => x.place === where && x.text.trim()).map((x) => ({ x, f: fit(g, x.text, TEXT_W, SIZES[x.size], 2, x.font) }));
-    if (!rows.length) continue;
-    const total = rows.reduce((n, r) => n + blockH(r.f), 0) + GAP * (rows.length - 1);
-    let y = where === "center" ? H * 0.46 - total / 2 : where === "top" ? (band ? band.top - 48 - total : TOP) : band ? band.top + band.height + 44 : BOTTOM - total;
+  for (const { top, total, rows } of stacks(g, cut, band)) {
     const on = rows.filter((r) => textOn(cut, r.x, local));
-    if (on.some((r) => r.x.look === "shade")) shade(g, y, total);
-    for (const { x, f } of rows) {
+    if (on.some((r) => r.x.look === "shade")) shade(g, top, total);
+    for (const { x, f, y } of rows) {
       if (textOn(cut, x, local)) {
         // 앞 컷에서 이어지는 글은 다시 떠오르지 않는다
         const kept = x.from === 0 && (!before || before.texts.some((p) => p.text === x.text && p.place === x.place && p.to === null));
@@ -125,7 +154,6 @@ function drawTexts(g: Ctx, cut: Cut, before: Cut | undefined, local: number, hot
         drawLines(g, f, y, { color, hot: x.ink === "dark" ? DARK : hot, outline: x.look === "outline", box: x.look === "box" ? DARK : undefined, weight: x.size === "mid" || x.size === "small" ? 700 : 800 });
         g.restore();
       }
-      y += blockH(f) + GAP;
     }
   }
 }
@@ -158,8 +186,7 @@ export function drawEdit(g: Ctx, edit: EditPlan, media: ReadonlyMap<string, Reel
     g.fillStyle = `rgba(0,0,0,${cut.dim * Math.min(1, local / 0.25)})`;
     g.fillRect(0, 0, W, H);
   }
-  const band = m && cut.frame.view !== "fill" ? place(cut.frame, ...mediaSize(m)) : null;
-  if (words) drawTexts(g, cut, edit.cuts[index - 1], local, ACCENTS[accent].color, band);
+  if (words) drawTexts(g, cut, edit.cuts[index - 1], local, ACCENTS[accent].color, bandOf(cut, m));
 }
 
 /** 영상 조각을 시각 t 의 화면에 맞춘다. 조각이 짧으면 마지막 화면에서 멈춘다 */

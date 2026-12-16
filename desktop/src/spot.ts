@@ -1,0 +1,13 @@
+/** 작업마다 마지막으로 보던 자리. 작업 내용이 아니라 이 컴퓨터의 화면 상태라 작업 파일에는 적지 않는다 */
+export type Stage = "originals" | "reel" | "site";
+export type Spot = { stage?: Stage; source?: string; t?: number; cut?: string; /** 마지막으로 연 사이트 결과물 */ design?: string };
+const KEY = (id: string) => `promo-spot-${id}`;
+
+export function spotOf(id: string): Spot {
+  try {
+    return (JSON.parse(localStorage.getItem(KEY(id)) ?? "{}") as Spot | null) ?? {};
+  } catch {
+    return {};
+  }
+}
+export const keepSpot = (id: string, part: Spot) => localStorage.setItem(KEY(id), JSON.stringify({ ...spotOf(id), ...part }));

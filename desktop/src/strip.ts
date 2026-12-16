@@ -12,8 +12,8 @@ async function readStrip(url: string, length: number): Promise<Strip> {
   const [media] = await openMedia(url, true);
   if (media.kind !== "video") return [];
   const c = document.createElement("canvas");
-  c.width = 90;
-  c.height = 160;
+  c.width = 144;
+  c.height = 256;
   const k = Math.max(c.width / media.el.videoWidth, c.height / media.el.videoHeight);
   const [w, h] = [media.el.videoWidth * k, media.el.videoHeight * k];
   const count = Math.min(24, Math.max(6, Math.ceil(length / 2)));

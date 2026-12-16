@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
+import { inStudio } from "@/lib/site/inStudio";
 import { StudioShell } from "@/components/layout/StudioShell";
 import { getSessionUser } from "@/lib/auth/session";
 import { listDesigns } from "@/lib/designs/designs";
@@ -18,7 +19,7 @@ export default async function DesignEditPickPage() {
   if (!user) redirect("/login?next=/designs/edit");
   const designs = (await listDesigns(user).catch(() => null))?.filter((d) => d.mode === "full") ?? null;
   return (
-    <StudioShell admin={user.role === "manager"} owner={user.uid}>
+    <StudioShell bare={await inStudio()} admin={user.role === "manager"} owner={user.uid}>
       <div className="lg:h-full lg:overflow-y-auto">
         <div className="mx-auto max-w-[1120px] px-5 py-12">
           <h1 className="text-2xl font-bold">어떤 디자인을 고칠까요?</h1>

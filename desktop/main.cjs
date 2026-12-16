@@ -30,9 +30,11 @@ protocol.registerSchemesAsPrivileged([{ scheme: "promo", privileges: { standard:
 if (!app.requestSingleInstanceLock()) app.quit();
 
 let win = null;
-let view = null;
-/** 사이트 화면에서 마지막으로 부탁한 것과 그 상태. 늦게 온 예전 결과는 버린다 */
-let site = { key: "", state: "idle", shown: false, timer: null };
+/** 열어 둔 사이트 화면들. 다른 결과물에 다녀와도 보던 장 · 문단이 그대로 남는다 */
+const sites = new Set();
+/** 지금 보이는 사이트 화면 */
+let shown = null;
+const KEEP_SITES = 4;
 const siteSession = () => session.fromPartition("persist:promo-site");
 
 // ── 파일 내주기: 화면(dist)과 작업 폴더의 사진 · 영상. 영상은 원하는 자리부터 읽게 나눠 준다
@@ -97,6 +99,13 @@ async function listProjects() {
   const rows = await Promise.all(names.filter((n) => ID.test(n)).map((id) => readProject(id).then(rowOf).catch(() => null)));
   return rows.filter(Boolean).sort((a, b) => String(b.updatedAt).localeCompare(String(a.updatedAt)));
 }
+/** 목록에 크게 보일 원본 한 화면: 고른 장면, 없으면 첫 장면이나 첫 자료 */
+function frameOf(p, cut) {
+  const cuts = p.edit?.cuts ?? [];
+  const c = cuts.find((x) => x.id === cut) ?? cuts[0];
+  const file = c?.source ?? p.sources?.[0]?.id;
+  return FILE.test(file ?? "") ? { file, at: c ? c.from + Math.min(0.4, c.seconds / 2) : 0 } : null;
+}
 function rowOf(p) {
   const versions = p.versions ?? [];
   const last = versions[versions.length - 1];
@@ -106,9 +115,12 @@ function rowOf(p) {
     updatedAt: p.updatedAt,
     cover: p.cover ?? "",
     shop: p.brief?.shop ?? "",
+    about: { industry: p.brief?.industry ?? "cafe", address: p.brief?.address ?? "", hours: p.brief?.hours ?? "", contact: p.brief?.contact ?? "" },
     until: p.brief?.until ?? "",
     channels: p.channels ?? ["reels"],
     asks: (p.asks ?? []).filter((a) => !a.done).length,
+    open: (p.asks ?? []).filter((a) => !a.done).slice(0, 3).map((a) => ({ id: a.id, text: a.text, at: a.at, frame: frameOf(p, a.cut) })),
+    frame: frameOf(p),
     version: last ? { n: last.n, ok: Boolean(last.ok) } : null,
     shape: p.shape ?? null,
   };
@@ -166,7 +178,7 @@ async function tell() {
 }
 async function forget() {
   await siteSession().cookies.remove(SITE, "__session");
-  closeView();
+  closeSites();
   await tell();
 }
 let waiting = null;
@@ -208,21 +220,24 @@ async function login() {
 }
 
 // ── 사이트 제작 화면(포스터 · 카드뉴스 · 블로그)을 창 안에 그대로 연다
-function closeView() {
-  clearTimeout(site.timer);
-  site = { key: "", state: "idle", shown: false, timer: null };
-  if (!view) return;
-  win?.contentView.removeChildView(view);
-  view.webContents.close();
-  view = null;
+function closeSite(s) {
+  clearTimeout(s.timer);
+  sites.delete(s);
+  if (shown === s) shown = null;
+  win?.contentView.removeChildView(s.view);
+  s.view.webContents.close();
 }
+const closeSites = () => [...sites].forEach(closeSite);
+const siteOf = (key) => [...sites].find((s) => s.key === key);
 /** 열리는 동안과 실패했을 때는 사이트 화면을 치우고 프로그램 화면이 상태를 보여 준다 */
-function siteIs(state) {
-  site.state = state;
-  if (state !== "loading") clearTimeout(site.timer);
-  view?.setVisible(site.shown && state === "ready");
-  win?.webContents.send("site", { key: site.key, state });
+function siteIs(s, state) {
+  if (!sites.has(s)) return;
+  s.state = state;
+  if (state !== "loading") clearTimeout(s.timer);
+  s.view.setVisible(shown === s && state === "ready");
+  tellSite(s);
 }
+const tellSite = (s) => win?.webContents.send("site", { key: s.key, state: s.state, design: designIn(s.view.webContents.getURL()) });
 const ours = (url) => {
   try {
     return new URL(url).origin === SITE;
@@ -233,9 +248,17 @@ const ours = (url) => {
 const outside = (url) => {
   if (/^https:\/\//.test(url)) void shell.openExternal(url);
 };
-function makeView() {
-  view = new WebContentsView({ webPreferences: { partition: "persist:promo-site", sandbox: true, contextIsolation: true, nodeIntegration: false } });
+/** 그 화면에 열려 있는 저장한 디자인 (만든 뒤 주소가 바뀌어도 같은 것으로 안다) */
+function designIn(url) {
+  if (!ours(url)) return "";
+  const u = new URL(url);
+  return u.searchParams.get("d") ?? /^\/designs\/([A-Za-z0-9_-]{6,40})(?:\/|$)/.exec(u.pathname)?.[1] ?? "";
+}
+function makeSite(key) {
+  const view = new WebContentsView({ webPreferences: { partition: "persist:promo-site", sandbox: true, contextIsolation: true, nodeIntegration: false } });
   view.setVisible(false);
+  const s = { key, view, state: "loading", first: null, timer: null, used: 0 };
+  sites.add(s);
   const wc = view.webContents;
   wc.setWindowOpenHandler(({ url }) => {
     if (ours(url)) void wc.loadURL(url).catch(() => undefined);
@@ -254,48 +277,68 @@ function makeView() {
     return out;
   };
   wc.on("did-navigate", (_e, url, code) => {
-    if (!check(url) && code >= 500) siteIs("failed");
+    if (!check(url) && code >= 500) siteIs(s, "failed");
   });
-  wc.on("did-navigate-in-page", (_e, url) => void check(url));
+  // 만들던 것이 저장되면 주소에 디자인 번호가 생긴다
+  wc.on("did-navigate-in-page", (_e, url, main) => {
+    if (main && !check(url) && sites.has(s)) tellSite(s);
+  });
   // -3 = 다른 주소로 바뀌어 그만둔 것
   wc.on("did-fail-load", (_e, code, _text, _url, main) => {
-    if (main && code !== -3) siteIs("failed");
+    if (main && code !== -3) siteIs(s, "failed");
   });
-  wc.on("render-process-gone", () => siteIs("failed"));
+  wc.on("render-process-gone", () => siteIs(s, "failed"));
   wc.on("did-finish-load", () => {
-    if (site.state === "loading" && !site.first) siteIs("ready");
+    if (s.state === "loading" && !s.first) siteIs(s, "ready");
   });
   win.contentView.addChildView(view);
+  return s;
 }
-/** 홍보 건에서 이어 온 첫 부탁은 화면이 준비된 뒤 창 안에서 건넨다 (주소에는 적지 않는다) */
-async function handOver(key, first) {
-  const ask = JSON.stringify({ to: first.to, text: String(first.text).slice(0, 2000) });
-  const ok = await view?.webContents
+/** 홍보 건에서 이어 온 첫 부탁과 사진은 화면이 준비된 뒤 창 안에서 건넨다 (주소에는 적지 않는다) */
+async function handOver(s, first) {
+  const ask = JSON.stringify(first);
+  const ok = await s.view.webContents
     .executeJavaScript(`new Promise((done) => { let n = 0; const go = () => (window.promoStart ? (window.promoStart(${ask}), done(true)) : ++n > 100 ? done(false) : setTimeout(go, 100)); go(); })`)
     .catch(() => false);
-  if (site.key === key && site.state === "loading") siteIs(ok ? "ready" : "failed");
+  if (s.first === first && s.state === "loading") siteIs(s, ok ? "ready" : "failed");
 }
 const ARROW = { poster: "promo", cards: "cards", blog: "blog" };
-async function openView(want, box) {
-  if (!view) makeView();
-  view.setBounds({ x: Math.round(box.x), y: Math.round(box.y), width: Math.max(0, Math.round(box.width)), height: Math.max(0, Math.round(box.height)) });
-  site.shown = true;
-  if (site.key === want.key && site.state !== "failed" && !want.again) {
-    view.setVisible(site.state === "ready");
-    win?.webContents.send("site", { key: site.key, state: site.state });
-    return;
+const PHOTO = /^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/;
+/** 건넬 글과 사진. 둘 다 없으면 빈 만들기 화면 */
+function firstOf(want) {
+  const text = typeof want.first?.text === "string" ? want.first.text.trim().slice(0, 2000) : "";
+  const photos = Array.isArray(want.first?.photos) ? want.first.photos.filter((p) => typeof p === "string" && p.length < 4_000_000 && PHOTO.test(p)).slice(0, 6) : [];
+  return ARROW[want.page] && (text || photos.length) ? { to: ARROW[want.page], text, photos } : null;
+}
+async function openSite(want, box) {
+  let s = siteOf(want.key);
+  // 방금 만든 디자인을 다시 열면 만들던 화면으로
+  if (!s && want.design) s = [...sites].find((o) => o.state === "ready" && designIn(o.view.webContents.getURL()) === want.design);
+  const open = s && s.state !== "failed" && !want.again;
+  if (!s) {
+    if (sites.size >= KEEP_SITES) closeSite([...sites].sort((a, b) => a.used - b.used)[0]);
+    s = makeSite(want.key);
   }
-  clearTimeout(site.timer);
-  const first = typeof want.first === "string" && want.first.trim() && ARROW[want.page] ? { to: ARROW[want.page], text: want.first } : null;
-  site = { key: want.key, state: "loading", shown: true, first, timer: setTimeout(() => site.key === want.key && site.state === "loading" && siteIs("failed"), 45_000) };
-  siteIs("loading");
+  s.key = want.key;
+  s.used = Date.now();
+  shown = s;
+  for (const o of sites) if (o !== s) o.view.setVisible(false);
+  s.view.setBounds({ x: Math.round(box.x), y: Math.round(box.y), width: Math.max(0, Math.round(box.width)), height: Math.max(0, Math.round(box.height)) });
+  if (open) return siteIs(s, s.state);
+  const first = firstOf(want);
+  s.first = first;
+  clearTimeout(s.timer);
+  s.timer = setTimeout(() => s.first === first && s.state === "loading" && siteIs(s, "failed"), 45_000);
+  siteIs(s, "loading");
   // 홍보 건에서 열었으면 만든 디자인에 그 건을 적는다
   if (want.work) await siteSession().cookies.set({ url: SITE, name: "promo_work", value: want.work, secure: SECURE, sameSite: "lax", path: "/" });
   else await siteSession().cookies.remove(SITE, "promo_work");
-  if (site.key !== want.key || !view) return;
+  // 사이트 왼쪽 메뉴 없이 (src/lib/site/inStudio.ts)
+  await siteSession().cookies.set({ url: SITE, name: "promo_studio", value: "1", secure: SECURE, sameSite: "lax", path: "/" });
+  if (!sites.has(s)) return;
   const url = SITE + (first ? "/admin/studio/start" : !want.design ? PAGES[want.page] : ["cards", "blog"].includes(want.page) ? `${PAGES[want.page]}?d=${want.design}` : `/designs/${want.design}`);
-  await view.webContents.loadURL(url).catch(() => undefined);
-  if (first && site.key === want.key && site.state === "loading") await handOver(want.key, first);
+  await s.view.webContents.loadURL(url).catch(() => undefined);
+  if (first && s.first === first && s.state === "loading") await handOver(s, first);
 }
 
 // ── 화면이 부르는 일. 우리 화면에서 온 것만 받는다
@@ -366,20 +409,27 @@ on("account:logout", forget);
 on("site:show", async (want, box) => {
   if (!want || !box || !PAGES[want.page] || typeof want.key !== "string") return;
   if ((want.work && !ID.test(want.work)) || (want.design && !/^[A-Za-z0-9_-]{6,40}$/.test(want.design))) return;
-  if (await connected()) await openView(want, box);
+  if (await connected()) await openSite(want, box);
 });
-on("site:hide", () => {
-  site.shown = false;
-  view?.setVisible(false);
+/** still = 잠깐 치울 때 그 자리에 놓을 지금 모습 (위에 창이 열린 동안) */
+on("site:hide", async (still) => {
+  const s = shown;
+  if (!s) return "";
+  const pic = still && s.state === "ready" ? await s.view.webContents.capturePage().catch(() => null) : null;
+  if (shown === s) {
+    s.view.setVisible(false);
+    shown = null;
+  }
+  return pic?.toDataURL() ?? "";
 });
-/** 홍보 건에서 만든 사이트 디자인 */
+/** 사이트에 저장한 디자인. work = 그 홍보 건에서 만든 것만, 빈 글 = 모두 */
 on("site:designs", async (work) => {
   const value = await cookie();
-  if (!value || !ID.test(work)) return null;
+  if (!value || (work && !ID.test(work))) return null;
   const r = await fetch(`${SITE}/api/designs`, { headers: { cookie: `__session=${value}` }, signal: AbortSignal.timeout(20_000) }).catch(() => null);
   if (r?.status === 401) await forget();
   const out = r?.ok ? await r.json().catch(() => null) : null;
-  return Array.isArray(out?.designs) ? out.designs.filter((d) => d.work === work) : null;
+  return Array.isArray(out?.designs) ? out.designs.filter((d) => !work || d.work === work) : null;
 });
 on("sources:look", async (body) => {
   const value = await cookie();
@@ -412,7 +462,8 @@ function createWindow() {
   win.webContents.on("will-navigate", (e) => e.preventDefault());
   win.on("closed", () => {
     win = null;
-    view = null;
+    sites.clear();
+    shown = null;
   });
   void win.loadURL("promo://app/");
 }

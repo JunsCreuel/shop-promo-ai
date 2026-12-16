@@ -4,7 +4,8 @@ import { GOALS, briefPost, emptyBrief, factsOf, priceLines, type Brief } from "@
 import { cutAt, cutStart, editSeconds, round1, type Cut, type EditPlan } from "@/lib/reels/edit";
 import type { Shape } from "@/lib/reels/habit";
 import { refit, refreshFacts } from "@/lib/reels/planEdits";
-import type { Source } from "@/lib/reels/source";
+import { plainCut, type Source } from "@/lib/reels/source";
+import type { ProjectRow } from "./studio";
 
 export type Music = { file: string; name: string; volume: number; beats: number[] };
 /** 한 홍보 건에서 만드는 것 */
@@ -46,9 +47,35 @@ export const MAX_CUTS = 30;
 export const MIN_SECONDS = 0.5;
 const STILL_MAX = 15;
 
-export const newProject = (): Project => ({ id: crypto.randomUUID(), name: "새 홍보", channels: ["reels"], versions: [], asks: [], factsAt: "", checked: {}, cover: "", brief: emptyBrief(), sources: [], plans: [], edit: null, accent: "white", music: null, post: "", shape: null, focus: "" });
+export const newProject = (): Project => ({ id: crypto.randomUUID(), name: "새 홍보", channels: [], versions: [], asks: [], factsAt: "", checked: {}, cover: "", brief: { ...emptyBrief(), goal: "news" }, sources: [], plans: [], edit: null, accent: "white", music: null, post: "", shape: null, focus: "" });
 /** 예전에 저장한 작업에 없는 칸을 채운다 */
 export const readProject = (p: Partial<Project>): Project => ({ ...newProject(), ...p });
+/** 아무것도 하지 않은 새 작업은 파일로 남기지 않는다 */
+export const untouched = (p: Project) => !p.sources.length && !p.edit && !Object.values({ ...p.brief, goal: "", industry: "", priceLine: "" }).some(Boolean);
+
+/** 이번 홍보에 쓰기로 한 자료 */
+export const chosen = (p: Pick<Project, "sources">) => p.sources.filter((s) => !s.off);
+/** 릴스나 저장한 시안에서 쓰는 자료는 지우지 않는다. 쓰는 곳의 이름 */
+export function usedBy(p: Project, source: string): string {
+  const n = p.edit?.cuts.findIndex((c) => c.source === source) ?? -1;
+  if (n >= 0) return `릴스 ${n + 1}번째 장면`;
+  const v = p.versions.find((x) => x.edit.cuts.some((c) => c.source === source));
+  return v ? `릴스 ${v.n}차 시안` : "";
+}
+/** 자료를 고른 차례대로 놓은 초안 (자막 없음) */
+export const plainEdit = (sources: readonly Source[]): EditPlan => ({ id: "plain", name: "자료 순서대로", who: "", question: "", why: "", cuts: sources.map(plainCut), unused: [], notes: [] });
+
+/** 전에 쓴 가게와 마지막으로 확인한 정보 */
+export type Shop = { name: string; cover: string; about: Pick<Brief, "industry" | "address" | "hours" | "contact"> };
+export function knownShops(rows: readonly ProjectRow[]): Shop[] {
+  const out = new Map<string, Shop>();
+  for (const r of rows) {
+    const name = r.shop.trim();
+    if (name && !out.has(name)) out.set(name, { name, cover: r.cover, about: r.about });
+  }
+  return [...out.values()];
+}
+
 const factsKey = (b: Brief) => JSON.stringify(factsOf(b));
 /** 홍보 정보를 고친다. 영상에 나가는 값이 바뀌었으면 그때를 적는다 */
 const withBrief = (p: Project, part: Partial<Brief>): Project => {
@@ -97,7 +124,7 @@ export function lastChange(wrote: Project, now: Project): LastChange {
     }
     if (a.some((c, i) => c.id !== b[i]?.id)) return at(b[0], "장면 순서 변경");
   }
-  const rest = (Object.entries({ brief: GOALS[now.brief.goal].info, sources: "자료", plans: "편집안", music: "음악", post: "인스타 글", asks: "수정 요청", versions: "시안 기록", focus: "강조할 부분", name: "작업 이름", channels: "채널" }) as [keyof Project, string][]).find(([k]) => JSON.stringify(wrote[k]) !== JSON.stringify(now[k]));
+  const rest = (Object.entries({ brief: GOALS[now.brief.goal].info, sources: "자료", plans: "편집안", music: "음악", post: "인스타 글", asks: "수정 요청", versions: "시안 기록", focus: "강조할 부분", name: "작업 이름" }) as [keyof Project, string][]).find(([k]) => JSON.stringify(wrote[k]) !== JSON.stringify(now[k]));
   return at(b[0] ?? (now.sources[0] && { ...EMPTY_CUT, source: now.sources[0].id }), `${rest?.[1] ?? "작업"} 변경`);
 }
 const EMPTY_CUT: Cut = { id: "", source: "", from: 0, seconds: 0, frame: { view: "fill", x: 0, y: 0, zoom: 1 }, motion: "none", texts: [], volume: 0, reason: "", next: "" };
