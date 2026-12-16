@@ -104,7 +104,7 @@ export default async function Home({ searchParams }: PageProps<"/">) {
           {/* ③ 먼저 건네는 제안 · 사장님 대답 */}
           <Scene className="bg-white pb-14 pt-16 md:h-[54vw] md:p-0">
             <h2 className={`relative px-5 md:absolute md:left-[40.5%] md:top-[7vw] md:p-0 ${TITLE}`}>
-              <E k="alley.ask" def={"크리스마스인데,\n케이크 홍보 필요하세요?"} />
+              <E k="alley.ask" def={"홍보, 혼자서\n힘드시죠?"} />
             </h2>
             <div className="relative mt-8 h-[72vw] md:static md:mt-0 md:h-auto">
               <div className="al-side absolute -left-[12vw] top-0 w-[62vw] md:-left-[5vw] md:-top-[6vw] md:w-[42vw]">
@@ -117,7 +117,7 @@ export default async function Home({ searchParams }: PageProps<"/">) {
             <div className="al-up relative ml-auto mr-5 mt-5 w-fit rounded-panel bg-[#eeedeb] px-6 py-4 [--d:500ms] md:absolute md:right-[41vw] md:top-[33vw] md:m-0 md:px-[2.6vw] md:py-[1.7vw]">
               <span aria-hidden className="absolute -top-2.5 right-12 h-7 w-7 rotate-45 bg-[#eeedeb] md:-right-2.5 md:top-[2.4vw]" />
               <p className="al-write relative whitespace-nowrap text-[40px] leading-none [-webkit-text-stroke:0.016em_currentColor] md:text-[clamp(36px,4.2vw,76px)]" style={{ fontFamily: "NanumPen" }}>
-                <E k="alley.reply" def={"네, 포스터로\n만들어 주세요!"} />
+                <E k="alley.reply" def={"네, 포스터\n만들어 주세요!"} />
               </p>
             </div>
           </Scene>
