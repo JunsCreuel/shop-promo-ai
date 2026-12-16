@@ -1,5 +1,6 @@
 import type { Accent } from "@/components/reels/drawReel";
 import type { SoundPart } from "@/components/reels/mixSound";
+import type { Poster } from "@/lib/poster/poster";
 import { GOALS, briefPost, emptyBrief, factsOf, priceLines, type Brief } from "@/lib/reels/brief";
 import { cutAt, cutStart, editSeconds, round1, type Cut, type EditPlan } from "@/lib/reels/edit";
 import type { Shape } from "@/lib/reels/habit";
@@ -41,6 +42,8 @@ export type Project = {
   shape: Shape | null;
   /** 두 안에 꼭 넣을 부분 (담당자가 적은 말) */
   focus: string;
+  /** 사진 · 제목 · 기간 · 가격이 따로 있는 포스터 */
+  poster: Poster | null;
 };
 
 export const MAX_SOURCES = 12;
@@ -48,7 +51,7 @@ export const MAX_CUTS = 30;
 export const MIN_SECONDS = 0.5;
 const STILL_MAX = 15;
 
-export const newProject = (): Project => ({ id: crypto.randomUUID(), name: "새 홍보", channels: [], versions: [], asks: [], factsAt: "", checked: {}, cover: "", brief: { ...emptyBrief(), goal: "news" }, sources: [], plans: [], edit: null, accent: "white", music: null, post: "", shape: null, focus: "" });
+export const newProject = (): Project => ({ id: crypto.randomUUID(), name: "새 홍보", channels: [], versions: [], asks: [], factsAt: "", checked: {}, cover: "", brief: { ...emptyBrief(), goal: "news" }, sources: [], plans: [], edit: null, accent: "white", music: null, post: "", shape: null, focus: "", poster: null });
 /** 예전에 저장한 작업에 없는 칸을 채운다 */
 export const readProject = (p: Partial<Project>): Project => ({ ...newProject(), ...p });
 /** 아무것도 하지 않은 새 작업은 파일로 남기지 않는다 */
@@ -60,6 +63,7 @@ export const chosen = (p: Pick<Project, "sources">) => p.sources.filter((s) => !
 export function usedBy(p: Project, source: string): string {
   const n = p.edit?.cuts.findIndex((c) => c.source === source) ?? -1;
   if (n >= 0) return `릴스 ${n + 1}번째 장면`;
+  if (p.poster && Object.values(p.poster.outs).some((o) => o.photo.source === source)) return "포스터 사진";
   const v = p.versions.find((x) => x.edit.cuts.some((c) => c.source === source));
   return v ? `릴스 ${v.n}차 시안` : "";
 }
@@ -136,7 +140,7 @@ export function lastChange(wrote: Project, now: Project): LastChange {
     }
     if (a.some((c, i) => c.id !== b[i]?.id)) return at(b[0], "장면 순서 변경");
   }
-  const rest = (Object.entries({ brief: GOALS[now.brief.goal].info, sources: "자료", plans: "편집안", music: "음악", post: "인스타 글", asks: "수정 요청", versions: "시안 기록", focus: "강조할 부분", name: "작업 이름" }) as [keyof Project, string][]).find(([k]) => JSON.stringify(wrote[k]) !== JSON.stringify(now[k]));
+  const rest = (Object.entries({ brief: GOALS[now.brief.goal].info, sources: "자료", plans: "편집안", music: "음악", poster: "포스터", post: "인스타 글", asks: "수정 요청", versions: "시안 기록", focus: "강조할 부분", name: "작업 이름" }) as [keyof Project, string][]).find(([k]) => JSON.stringify(wrote[k]) !== JSON.stringify(now[k]));
   return at(b[0] ?? (now.sources[0] && { ...EMPTY_CUT, source: now.sources[0].id }), `${rest?.[1] ?? "작업"} 변경`);
 }
 const EMPTY_CUT: Cut = { id: "", source: "", from: 0, seconds: 0, frame: { view: "fill", x: 0, y: 0, zoom: 1 }, motion: "none", texts: [], volume: 0, reason: "", next: "" };

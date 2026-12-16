@@ -22,10 +22,10 @@ export function Chips<K extends string>({ label, options, on, onToggle }: { labe
 }
 export const toggled = <K,>(all: readonly K[], k: K): K[] => (all.includes(k) ? all.filter((x) => x !== k) : [...all, k]);
 
-export function Slide({ label, value, min = 0, max = 1, step = 0.01, show, onChange }: { label: string; value: number; min?: number; max?: number; step?: number; show?: string; onChange: (v: number) => void }) {
+export function Slide({ label, value, min = 0, max = 1, step = 0.01, show, disabled, onChange }: { label: string; value: number; min?: number; max?: number; step?: number; show?: string; disabled?: boolean; onChange: (v: number) => void }) {
   return (
     <FormField label={label} aside={show}>
-      <input aria-label={label} type="range" min={min} max={max} step={step} value={value} onChange={(e) => onChange(Number(e.target.value))} className="h-8 w-full accent-ink" />
+      <input aria-label={label} aria-valuetext={show} disabled={disabled} type="range" min={min} max={max} step={step} value={value} onChange={(e) => onChange(Number(e.target.value))} className="h-8 w-full accent-ink disabled:opacity-40" />
     </FormField>
   );
 }

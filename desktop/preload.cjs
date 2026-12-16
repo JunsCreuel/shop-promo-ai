@@ -12,6 +12,7 @@ contextBridge.exposeInMainWorld("studio", {
   pick: call("media:pick"),
   drop: (id, files) => ipcRenderer.invoke("media:drop", id, files.map((f) => webUtils.getPathForFile(f))),
   exportVideo: call("export:save"),
+  exportPoster: call("export:poster"),
   showFile: call("export:show"),
   connected: call("account:status"),
   login: call("account:login"),

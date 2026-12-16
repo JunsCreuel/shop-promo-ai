@@ -8,6 +8,8 @@ import { CoverRoot, Go, Plain, useCover } from "./controls";
 import { AskFact } from "./Facts";
 import { Originals, picOf } from "./Originals";
 import { CHANNELS, changeBrief, chosen, firstWords, lastChange, readProject, usedBy, type ChannelId, type Project } from "./project";
+import { PosterEditor } from "./Poster";
+import { firstPoster } from "./PosterView";
 import { Reel } from "./Reel";
 import { SitePanel } from "./SitePanel";
 import { keepSpot, spotOf } from "./spot";
@@ -53,20 +55,20 @@ function Inside({ first, door, active, connected, onGuard, onHome, onRefs, onBri
   useShots(project, stamp);
   const planner = usePlanner(work, active, connected === true, lost);
 
-  // ── 지금 보는 것: "originals" · "reel" · 사이트 화면의 key
+  // ── 지금 보는 것: "originals" · "reel" · "poster" · 사이트 화면의 key
   const [spot] = useState(() => spotOf(id));
   const [designs, setDesigns] = useState<SiteDesign[]>([]);
   /** 만들던 중이라 아직 디자인 번호가 없는 사이트 화면 */
   const [wants, setWants] = useState<SiteWant[]>(() => (door.design ? [wantOf(id, door.design)] : []));
-  const [at, setNow] = useState<string>(() => (door.design ? wantOf(id, door.design).key : start.edit && (door.ask || spot.stage !== "originals") ? "reel" : "originals"));
-  // 릴스를 만들기 전으로 실행 취소하면 원본으로
-  const now = at === "reel" && !project.edit ? "originals" : at;
+  const [at, setNow] = useState<string>(() => (door.design ? wantOf(id, door.design).key : start.poster && !door.ask && spot.stage === "poster" ? "poster" : start.edit && (door.ask || spot.stage !== "originals") ? "reel" : "originals"));
+  // 만들기 전으로 실행 취소하면 원본으로
+  const now = (at === "reel" && !project.edit) || (at === "poster" && !project.poster) ? "originals" : at;
   const [picked, setPicked] = useState(spot.source ?? "");
   const [round, setRound] = useState(0);
   const [carrying, setCarrying] = useState(false);
   const go = (next: string) => {
     setNow(next);
-    keepSpot(id, { stage: next === "reel" ? "reel" : "originals" });
+    keepSpot(id, { stage: next === "reel" || next === "poster" ? next : "originals" });
   };
   const pick = useCallback(
     (source: string) => {
@@ -101,6 +103,13 @@ function Inside({ first, door, active, connected, onGuard, onHome, onRefs, onBri
       return go("reel");
     }
     setCarrying(true);
+    // 첫 포스터는 받은 사진으로 여기서 짠다. 사진이 없거나 하나 더 만들 때는 사이트의 만들기 대화로
+    const poster = c === "poster" && !project.poster ? await firstPoster(project) : null;
+    if (poster) {
+      setCarrying(false);
+      change((p) => ({ ...p, poster }));
+      return go("poster");
+    }
     const photos = await carryPhotos(id, chosen(project), CARRY[c]);
     setCarrying(false);
     const next: SiteWant = { key: `${c}-${crypto.randomUUID()}`, page: c, work: id, first: { text: firstWords(brief, c), photos } };
@@ -117,6 +126,7 @@ function Inside({ first, door, active, connected, onGuard, onHome, onRefs, onBri
   const results: Result[] = [
     { key: "originals", name: "원본", channel: "originals", pic: oneOf(using[0] ?? sources[0]) },
     ...(project.edit ? [{ key: "reel", name: CHANNELS.reels, channel: "reels" as const, pic: lead ? lead.thumb : "" }] : []),
+    ...(project.poster ? [{ key: "poster", name: CHANNELS.poster, channel: "poster" as const, pic: oneOf(sources.find((s) => s.id === project.poster?.outs.door.photo.source)) }] : []),
     ...designs.map((d) => ({ key: wants.find((w) => w.design === d.id)?.key ?? `design-${d.id}`, name: CHANNELS[channelOf(d)], channel: channelOf(d), pic: d.thumb ?? "", old: changed(d) })),
     ...loose.map((w) => ({ key: w.key, name: CHANNELS[w.page as ChannelId], channel: w.page as ChannelId, pic: "" })),
   ];
@@ -304,6 +314,7 @@ function Inside({ first, door, active, connected, onGuard, onHome, onRefs, onBri
           />
         </div>
       )}
+      {project.poster && now === "poster" && <PosterEditor work={work} poster={project.poster} frames={frames} others={[...new Set(designs.map(channelOf))]} off={!active || stuck !== null} bar={bar} />}
       {want && (
         <div className="flex h-full flex-col">
           {bar(

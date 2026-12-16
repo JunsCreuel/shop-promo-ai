@@ -371,7 +371,7 @@ on("projects:bring", async () => {
   return r.canceled || !r.filePaths[0] ? null : bringIn(r.filePaths[0], (p) => ({ versions: (p.versions ?? []).map((v) => ({ ...v, link: undefined })) }));
 });
 // 지난 홍보를 다시 쓸 때 가격과 기한은 비워 두고 새로 적는다
-on("projects:copy", (id) => bringIn(dirOf(id), (p) => ({ name: `${p.name} 복사`, brief: { ...p.brief, price: "", until: "", priceLine: 0 }, versions: [], asks: [], checked: {}, factsAt: "" })));
+on("projects:copy", (id) => bringIn(dirOf(id), (p) => ({ name: `${p.name} 복사`, brief: { ...p.brief, price: "", until: "", priceLine: 0 }, versions: [], asks: [], checked: {}, factsAt: "", poster: p.poster ? { ...p.poster, words: {}, locks: [], saves: [] } : null })));
 on("projects:trash", (id) => shell.trashItem(dirOf(id)));
 on("media:pick", async (id, kind) => {
   const music = kind === "music";
@@ -401,8 +401,17 @@ on("export:save", async (name, data) => {
   await fsp.writeFile(r.filePath, Buffer.from(data));
   return r.filePath;
 });
+const PRINTS = { pdf: "인쇄용 PDF", jpg: "사진" };
+on("export:poster", async (name, data, kind) => {
+  if (!Object.hasOwn(PRINTS, kind)) throw new Error("kind");
+  const safe = String(name).replace(/[\\/:*?"<>|]/g, "").trim() || "포스터";
+  const r = await dialog.showSaveDialog(win, { defaultPath: path.join(app.getPath(kind === "pdf" ? "documents" : "pictures"), `${safe}.${kind}`), filters: [{ name: PRINTS[kind], extensions: [kind] }] });
+  if (r.canceled || !r.filePath) return null;
+  await fsp.writeFile(r.filePath, Buffer.from(data));
+  return r.filePath;
+});
 on("export:show", (file) => {
-  if (typeof file === "string" && file.toLowerCase().endsWith(".mp4")) shell.showItemInFolder(file);
+  if (typeof file === "string" && /\.(mp4|pdf|jpg)$/i.test(file)) shell.showItemInFolder(file);
 });
 on("account:status", connected);
 on("account:login", login);

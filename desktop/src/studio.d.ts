@@ -50,6 +50,8 @@ export type StudioApi = {
   pick(id: string, kind: "media" | "music"): Promise<Copied[]>;
   drop(id: string, files: File[]): Promise<Copied[]>;
   exportVideo(name: string, data: Uint8Array): Promise<string | null>;
+  /** 저장할 자리를 고르고 쓴다. 취소하면 null */
+  exportPoster(name: string, data: Uint8Array, kind: "pdf" | "jpg"): Promise<string | null>;
   showFile(file: string): Promise<void>;
   connected(): Promise<boolean>;
   login(): Promise<void>;

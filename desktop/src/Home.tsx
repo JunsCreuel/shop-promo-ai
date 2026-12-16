@@ -5,10 +5,12 @@ import { Input } from "@/components/ui/Input";
 import { Logo } from "@/components/ui/Logo";
 import { Modal } from "@/components/ui/Modal";
 import { cutAt, type EditPlan } from "@/lib/reels/edit";
+import { OUTS } from "@/lib/poster/poster";
 import { cn } from "@/lib/utils/cn";
 import { Go, More, Plain } from "./controls";
 import { clock, day } from "./fields";
 import { isVideo, mediaUrl, readProject, type Project } from "./project";
+import { PosterPic } from "./PosterView";
 import { spotOf } from "./spot";
 import type { Frame, ProjectRow } from "./studio";
 import { useOpened } from "./useProject";
@@ -178,14 +180,16 @@ function Last({ row, onOpen }: { row: ProjectRow; onOpen: () => void }) {
   useEffect(() => void window.studio.open(row.id).then((p) => setProject(readProject(p)), () => undefined), [row.id]);
   const [spot] = useState(() => spotOf(row.id));
   const edit = project?.edit;
-  const reel = Boolean(edit?.cuts.length) && spot.stage !== "originals";
+  const poster = spot.stage === "poster" ? project?.poster : null;
+  const out = spot.out ?? "door";
+  const reel = !poster && Boolean(edit?.cuts.length) && spot.stage !== "originals";
   const t = spot.t ?? 0.25;
   const source = project?.sources.find((s) => s.id === spot.source) ?? project?.sources[0];
-  const where = !project ? "" : reel && edit ? `릴스 · 장면 ${cutAt(edit, t).index + 1} · ${clock(t)}` : source ? `원본 · ${source.shows || source.name}` : "글";
+  const where = !project ? "" : poster ? `포스터 · ${OUTS[out]}` : reel && edit ? `릴스 · 장면 ${cutAt(edit, t).index + 1} · ${clock(t)}` : source ? `원본 · ${source.shows || source.name}` : "글";
   return (
     <div className="flex min-w-0 items-center gap-8">
       <button type="button" aria-label={`${row.name} 이어서 편집`} onClick={onOpen} className="press block h-full shrink-0">
-        {project && reel && edit ? <Screen project={project} edit={edit} t={t} /> : source ? <Still project={row.id} frame={{ file: source.id, at: 0 }} cover={source.thumb} className="block aspect-[4/5] h-full overflow-hidden rounded-print bg-ink" /> : <span className="block aspect-[4/5] h-full overflow-hidden rounded-print bg-surface p-6 text-left text-base leading-loose whitespace-pre-wrap shadow-object">{project?.brief.notice}</span>}
+        {project && poster ? <PosterPic project={project} poster={poster} out={out} className="block h-full w-auto rounded-print" /> : project && reel && edit ? <Screen project={project} edit={edit} t={t} /> : source ? <Still project={row.id} frame={{ file: source.id, at: 0 }} cover={source.thumb} className="block aspect-[4/5] h-full overflow-hidden rounded-print bg-ink" /> : <span className="block aspect-[4/5] h-full overflow-hidden rounded-print bg-surface p-6 text-left text-base leading-loose whitespace-pre-wrap shadow-object">{project?.brief.notice}</span>}
       </button>
       <div className="w-64 min-w-0 shrink">
         <p className="truncate text-base text-body">{row.shop.trim() || "가게 선택 전"}</p>
