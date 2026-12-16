@@ -55,10 +55,10 @@ test.describe("로그인 없이", () => {
   test("첫 화면: 패키지 값 · 질문 답, 로그인 링크와 \"준비 중\" 없음", async ({ page }) => {
     await open(page, "/");
     const main = page.getByRole("main");
-    for (const price of ["350,000원", "650,000원"]) await expect(main.getByText(price, { exact: true }).first()).toBeVisible();
+    for (const price of ["450,000원", "350,000원", "850,000원", "650,000원", "선착순 10곳 한정 할인"]) await expect(main.getByText(price, { exact: true }).first()).toBeVisible();
     await expect(main.locator("#plans").getByRole("heading", { name: "프리미엄" })).toBeVisible();
     await expect(main.locator("#plans").getByRole("link", { name: "상담 문의" })).toBeVisible();
-    for (const title of ["관리 서비스 요금", "홍보 방법 비교", "자주 묻는 질문", "상담 문의"]) await expect(main.getByRole("heading", { name: title })).toBeVisible();
+    for (const title of ["요금제", "홍보 방법 비교", "자주 묻는 질문", "상담 문의"]) await expect(main.getByRole("heading", { name: title })).toBeVisible();
     await expect(main.getByRole("heading", { name: "계약 조건" })).toHaveCount(0);
     await expect(main.getByText("계약 기간이 정해져 있나요?")).toBeVisible();
     await expect(page.getByRole("banner").getByRole("link", { name: "로그인" })).toHaveCount(0);

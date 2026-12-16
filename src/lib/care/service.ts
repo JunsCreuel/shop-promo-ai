@@ -4,12 +4,13 @@
  * 표 안의 글(비교 · 진행 순서)은 문장이 아니라 이름꼴로, 질문 답은 "네 / 아니요"부터 적는다.
  * 쓰지 않는 말: 매출 · 팔로워 · 노출 약속, 근거 없는 단정(보장 · 100% · 최저가 · 1위), "준비 중" (service.test.ts).
  */
-import { CARE_FROM, CARE_PACKAGES, fmtMan } from "@/lib/credits/plans";
+import { CARE_DEAL_SHOPS, CARE_FROM, CARE_PACKAGES, fmtMan } from "@/lib/credits/plans";
 
 const LIGHT = CARE_PACKAGES.find((p) => p.id === "light");
 
-/** 처음 시작할 때 · 방문 촬영이 되는 지역 (패키지 표 아래 이름표 줄) */
+/** 할인 조건 · 처음 시작할 때 · 방문 촬영이 되는 지역 (패키지 표 아래 이름표 줄) */
 export const CARE_START: readonly { label: string; value: string }[] = [
+  { label: CARE_PACKAGES.filter((p) => p.list).map((p) => p.name).join(" · "), value: `선착순 ${CARE_DEAL_SHOPS}곳 한정 할인` },
   { label: "계약 전 시안", value: "포스터 1장 무료" },
   { label: "방문 촬영 지역", value: "부산 · 김해 (그 밖의 지역은 상담 시 확인)" },
 ];

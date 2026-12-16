@@ -5,7 +5,7 @@ import { CARE_CASES, CARE_COMPARE, CARE_COMPARE_NOTE, CARE_COMPARE_ROWS, CARE_FA
 import { Arrow } from "./ConsultForm";
 
 /**
- * 첫 화면 안내 구역 (DESIGN.md 8장): 관리 서비스 요금 · 사례 · 비교 · 한 달 리듬 · 담당자 · 자주 묻는 질문.
+ * 첫 화면 안내 구역 (DESIGN.md 8장): 요금제 · 사례 · 비교 · 한 달 리듬 · 담당자 · 자주 묻는 질문.
  * 글과 숫자는 lib/credits/plans.ts CARE_PACKAGES · lib/care/service.ts 에서만 읽는다. 제목은 page.tsx 가 넘긴다 (관리자가 그 자리에서 고침).
  */
 /** 안내 구역 제목 (이야기 장면 제목보다 한 단계 작게) */
@@ -45,7 +45,7 @@ function Rows({ rows, className }: { rows: readonly { label: string; value: stri
   );
 }
 
-/** ③ 관리 서비스 요금: 패키지 세 칸 + 처음 시작할 때 · 추가 옵션. 값이 없는 패키지는 가격 자리에 신청서로 가는 "상담 문의" */
+/** ③ 요금제: 패키지 세 칸 + 처음 시작할 때 · 추가 옵션. 값이 없는 패키지는 가격 자리에 신청서로 가는 "상담 문의" */
 export function Plans({ title }: { title: ReactNode }) {
   return (
     <section id="plans" className={`scroll-mt-16 bg-white ${WRAP}`}>
@@ -55,12 +55,20 @@ export function Plans({ title }: { title: ReactNode }) {
           <li key={p.id} className={`${CARD} p-6 md:p-[2.2vw]`}>
             <h3 className="text-base font-bold">{p.name}</h3>
             {p.price ? (
-              <p className="mt-2 flex flex-wrap items-baseline gap-x-1.5 font-display tabular-nums">
-                <span className="text-xl font-extrabold tracking-[-0.04em] lg:text-2xl">{fmtWon(p.price)}원</span>
-                <span className="text-base">/ 월</span>
-              </p>
+              <>
+                {p.list && (
+                  <p className="mt-2 text-base tabular-nums text-muted">
+                    <span className="sr-only">정가 </span>
+                    <s>{fmtWon(p.list)}원</s>
+                  </p>
+                )}
+                <p className={`${p.list ? "" : "mt-2 "}flex flex-wrap items-baseline gap-x-1.5 font-display tabular-nums`}>
+                  <span className="text-xl font-extrabold tracking-[-0.04em] lg:text-2xl">{fmtWon(p.price)}원</span>
+                  <span className="text-base">/ 월</span>
+                </p>
+              </>
             ) : (
-              <p className="mt-2 font-display">
+              <p className={`mt-2 font-display ${CARE_PACKAGES.some((x) => x.list) ? "md:pt-[1.6rem]" : ""}`}>
                 <a href="#consult" className="press inline-flex items-center gap-2 text-xl font-extrabold tracking-[-0.04em] lg:text-2xl">
                   {CARE_ASK}
                   <Arrow />

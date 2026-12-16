@@ -25,7 +25,7 @@ import "@/components/landing/alley/alley.css";
  * 서비스 소개 화면 ( / ) — 햇빛 드는 골목을 주황 캐릭터가 안내하는 이야기와 관리 서비스 안내 (DESIGN.md 8장).
  * 차례: 인사(가장 싼 패키지 값) → 이야기(홍보를 미루는 사장님 · 먼저 건네는 제안과 대답 · 시안 → 완성본 · 가게 창에 걸린 포스터)
  * → 같은 소식의 블로그 글 · 인스타 카드뉴스 · 릴스 예시
- * → 관리 서비스 요금 → 사례(있을 때만) · 업종별 예시 포스터 → 비교 → 다음 달 달력과 한 달 리듬 → 담당자(있을 때만) → 자주 묻는 질문 → 상담 신청서.
+ * → 요금제 → 사례(있을 때만) · 업종별 예시 포스터 → 비교 → 다음 달 달력과 한 달 리듬 → 담당자(있을 때만) → 자주 묻는 질문 → 상담 신청서.
  * 머리줄은 다른 화면과 같은 SiteHeader. 누를 곳은 "상담 신청" 하나 (휴대폰은 아래 띠로도). 사진 = public/alley, 포스터 = 우리 엔진 결과물(지어낸 가게).
  * 가격 · 건수 · 안내 글은 lib/credits/plans.ts CARE_PACKAGES · lib/care/service.ts 한 곳. 제목은 <E k="…"> 로 관리자가 그 자리에서 고친다 (관리자는 ?home=1 로 들어옴).
  */
@@ -173,7 +173,7 @@ export default async function Home({ searchParams }: PageProps<"/">) {
           <CardsScene titleClass={TITLE} tag={<E k="alley.cardsTag" def="인스타 카드뉴스 예시" />} title={<E k="alley.cards" def={"인스타에는\n카드뉴스로 올려요"} />} />
           <ReelsScene titleClass={TITLE} tag={<E k="alley.reelsTag" def="릴스 예시" />} title={<E k="alley.reels" def={"릴스 편집도\n맡겨 주세요"} />} />
 
-          <Plans title={<E k="alley.plans" def="관리 서비스 요금" />} />
+          <Plans title={<E k="alley.plans" def="요금제" />} />
 
           <Cases title={<E k="alley.cases" def="실제 사례" />} />
 

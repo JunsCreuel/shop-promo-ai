@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { CARE_ASK, CARE_FROM, CARE_OPTIONS, CARE_PACKAGES, fmtMan } from "@/lib/credits/plans";
+import { CARE_ASK, CARE_DEAL_SHOPS, CARE_FROM, CARE_OPTIONS, CARE_PACKAGES, fmtMan } from "@/lib/credits/plans";
 import { HELP_ARTICLES, HELP_CATEGORIES, articlesOf } from "@/lib/help/faq";
 import { CARE_CASES, CARE_COMPARE, CARE_COMPARE_NOTE, CARE_COMPARE_ROWS, CARE_FAQ, CARE_RHYTHM, CARE_START } from "./service";
 
@@ -27,6 +27,13 @@ describe("관리 서비스 패키지", () => {
     expect(fmtMan(CARE_FROM)).toBe("35만 원");
   });
 
+  it("정가: 라이트 45만 · 스탠다드 85만, 줄 그은 값이 있으면 할인하는 가게 수를 같이 적는다", () => {
+    expect(CARE_PACKAGES.map((p) => p.list)).toEqual([450_000, 850_000, undefined]);
+    for (const p of CARE_PACKAGES) if (p.list) expect(p.list, p.name).toBeGreaterThan(p.price ?? Infinity);
+    expect(CARE_DEAL_SHOPS).toBe(10);
+    expect(CARE_START[0]).toEqual({ label: "라이트 · 스탠다드", value: "선착순 10곳 한정 할인" });
+  });
+
   it("방문 촬영은 값이 있는 패키지마다 맨 앞 항목이고, 되는 지역을 같이 적는다", () => {
     for (const id of ["light", "standard"]) expect(pkg(id).items[0], id).toContain("방문 촬영");
     expect(CARE_START.find((r) => r.label === "방문 촬영 지역")?.value).toBeTruthy();
@@ -41,8 +48,8 @@ describe("관리 서비스 패키지", () => {
     expect(pkg("standard").items).toEqual(["방문 촬영 매월 1회", "릴스 4편", "블로그 글 4건", "리뷰 · 댓글 답글 초안 (수시)", "월말 리포트 1장"]);
   });
 
-  it("처음 시작할 때: 계약 전 시안 · 방문 촬영 지역", () => {
-    expect(CARE_START.map((r) => `${r.label} ${r.value}`)).toEqual(["계약 전 시안 포스터 1장 무료", "방문 촬영 지역 부산 · 김해 (그 밖의 지역은 상담 시 확인)"]);
+  it("처음 시작할 때: 할인 조건 · 계약 전 시안 · 방문 촬영 지역", () => {
+    expect(CARE_START.map((r) => `${r.label} ${r.value}`)).toEqual(["라이트 · 스탠다드 선착순 10곳 한정 할인", "계약 전 시안 포스터 1장 무료", "방문 촬영 지역 부산 · 김해 (그 밖의 지역은 상담 시 확인)"]);
   });
 
   it("건수: 프리미엄 릴스 8편 · 블로그 8건 · 포스터 4장 · 방문 촬영 매월 1회 · 광고 운영(광고비 별도)", () => {
