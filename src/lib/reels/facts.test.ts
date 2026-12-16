@@ -80,7 +80,7 @@ describe("긴 영상 한 편", () => {
     for (const e of planEdits({ brief: full, sources: [one] }).plans) expect(repeatsIn(e, lengthOf)).toEqual([]);
   });
   it("겹친 컷을 찾고, 아직 쓰지 않은 장면을 먼저 바꿀 거리로 준다", () => {
-    const e = { ...plans[0], cuts: [...plans[0].cuts, { ...plans[0].cuts[0], id: "again" }] };
+    const e = { ...plans[0], cuts: [...plans[0].cuts.slice(0, 2), { ...plans[0].cuts[0], id: "again" }] };
     const last = e.cuts.length - 1;
     expect(repeatsIn(e, lengthOf)).toEqual([{ index: last, of: 0 }]);
     expect(repeatsIn({ ...e, cuts: e.cuts.map((c, i) => (i === last ? { ...c, again: true } : c)) }, lengthOf)).toEqual([]);
@@ -92,6 +92,26 @@ describe("긴 영상 한 편", () => {
     expect(swapsFor(e, last, [{ ...long, off: true }])).toEqual([]);
     for (const s of swaps) expect(repeatsIn({ cuts: e.cuts.map((c, i) => (i === last ? { ...c, from: s.from } : c)) }, lengthOf)).toEqual([]);
     expect(usedIn(e, "긴 영상", 48)).toHaveLength(e.cuts.length);
+  });
+});
+
+describe("이어 붙인 영상 · 닮은 화면", () => {
+  const joined = source("이어 붙인 영상", { kind: "video", length: 10, cuts: [1.53, 2.7, 6.1], blank: [[0, 1.5]], moments: [{ at: 2.7, kind: "change", note: "" }, { at: 6.14, kind: "change", note: "" }] });
+  it("장면은 화면이 바뀌는 곳을 넘지 않고, 단색 구간은 장면으로 내놓지 않는다", () => {
+    expect(viewsOf(joined).map((v) => [v.from, v.to])).toEqual([[1.6, 2.7], [2.7, 6.1], [6.1, 10]]);
+  });
+  it("교체 후보도 바뀐 뒤 첫 프레임에서 시작하고, 짧으면 쓸 수 있는 길이를 알린다", () => {
+    const { plans } = planEdits({ brief: full, sources: [slice] });
+    const e = { ...plans[0], cuts: [{ ...plans[0].cuts[0], seconds: 2 }] };
+    expect(swapsFor(e, 0, [joined]).map((s) => [s.from, s.seconds])).toEqual([[1.6, 1.1], [2.7, 2], [6.1, 2]]);
+  });
+  it("다른 파일이라도 구도가 거의 같으면 뒤로 보내고 번호를 붙인다", () => {
+    const luma = Array.from({ length: 240 }, (_, i) => (i * 37) % 200);
+    const pic = (id: string, l: number[]) => source(id, { grid: { cols: 12, rows: 20, luma: l, busy: l.map(() => 0.1) } });
+    const [a, near, far] = [pic("a", luma), pic("near", luma.map((v) => v * 0.8 + 20)), pic("far", [...luma].reverse().map((v, i) => (i % 3 ? v : 255 - v)))];
+    const cut = planEdits({ brief: bare, sources: [a] }).plans[0].cuts[0];
+    const list = swapsFor({ cuts: [cut, { ...cut, id: "b", source: "다른 것" }] }, 1, [a, near, far]);
+    expect(list.map((s) => [s.source, s.used, s.like])).toEqual([["far", null, null], ["near", null, 0], ["a", 0, null]]);
   });
 });
 

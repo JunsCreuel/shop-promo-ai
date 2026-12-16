@@ -1,6 +1,6 @@
 import { GOALS, factsOf, type Brief } from "./brief";
-import { round1, type Cut, type CutText, type EditPlan, type FactKey } from "./edit";
-import { spotFor, type Source } from "./source";
+import { floor1, round1, type Cut, type CutText, type EditPlan, type FactKey } from "./edit";
+import { seenAt, spotFor, type Source } from "./source";
 
 /** 글 덩이의 높이와 사이 (그리기 drawReel 과 같은 짐작) */
 const TALL: Record<CutText["size"], number> = { huge: 150, big: 120, mid: 82, small: 68 };
@@ -38,14 +38,14 @@ export function addFacts(e: EditPlan, brief: Brief, keys: readonly CloseFact[], 
   const rank = (x: Pick<CutText, "fact">) => (Object.keys(CLOSE) as string[]).indexOf(x.fact ?? "");
   const kept = last.texts.filter((x) => x.text.trim());
   const auto = kept.every((x) => x.fact);
-  const spot = auto || !kept.length ? spotFor(source, last.frame, tallOf([...kept, ...fresh])) : kept[0];
+  const spot = auto || !kept.length ? spotFor(seenAt(source, last.from), last.frame, tallOf([...kept, ...fresh])) : kept[0];
   const style = { place: spot.place, look: spot.look, ink: spot.ink };
   const lines: CutText[] = [...kept.map((x) => (auto ? { ...x, ...style } : x))];
   for (const x of fresh) {
     const at = lines.findIndex((l) => l.fact && rank(l) > rank(x));
     lines.splice(at < 0 ? lines.length : at, 0, { ...x, ...style });
   }
-  const cut: Cut = { ...last, texts: lines, seconds: round1(Math.max(last.seconds, readTime(lines))) };
+  const cut: Cut = { ...last, texts: lines, seconds: round1(source.kind === "video" ? Math.max(last.seconds, Math.min(floor1(source.length - last.from), readTime(lines))) : Math.max(last.seconds, readTime(lines))) };
   const dropped = e.dropped?.filter((k) => !(keys as readonly FactKey[]).includes(k));
   return { ...e, cuts: [...e.cuts.slice(0, -1), cut], ...(dropped ? { dropped } : {}) };
 }

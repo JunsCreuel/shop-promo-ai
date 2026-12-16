@@ -1,6 +1,7 @@
-import { CENTER_BOX, type Grid, type Moment, type Source } from "@/lib/reels/source";
+import { CENTER_BOX, type Grid, type Look, type Moment, type Source } from "@/lib/reels/source";
 import type { Box } from "@/lib/reels/edit";
-import { openMedia } from "./clips";
+import { printOf, viewsOf } from "@/lib/reels/views";
+import { openMedia, thumbOf } from "./clips";
 import { seek } from "./encodeReel";
 
 /** 원본을 눈으로 보기 전에 잴 수 있는 것: 밝기 · 복잡한 자리 · 화면이 바뀌는 때 · 소리가 튀는 때 */
@@ -80,25 +81,57 @@ function guessSubject(g: Grid): Box {
 }
 const middle = (b: Box): Box => ({ x0: b.x0 + (b.x1 - b.x0) * 0.25, x1: b.x1 - (b.x1 - b.x0) * 0.25, y0: b.y0 + (b.y1 - b.y0) * 0.3, y1: b.y1 - (b.y1 - b.y0) * 0.3 });
 
-export type Motion = { cuts: number[]; changes: number[]; turns: number[]; still: boolean };
+/** 촘촘함(옆 점과의 차이)과 고른 정도 */
+function detailOf(d: Uint8ClampedArray, w: number, h: number): { detail: number; light: number; spread: number } {
+  let [edge, sum, square] = [0, 0, 0];
+  for (let i = 0; i < w * h; i++) {
+    const v = lumaOf(d, i);
+    sum += v;
+    square += v * v;
+    if (i % w < w - 1) edge += Math.abs(v - lumaOf(d, i + 1));
+  }
+  const mean = sum / (w * h);
+  return { detail: edge / (w * h), light: mean / 255, spread: Math.sqrt(Math.max(0, square / (w * h) - mean * mean)) };
+}
+const [SW, SH] = [36, 64];
+/** 두 화면의 차이 (평균 밝기 차) */
+function gapOf(a: Uint8ClampedArray, b: Uint8ClampedArray): number {
+  let by = 0;
+  for (let i = 0; i < SW * SH; i++) by += Math.abs(lumaOf(a, i) - lumaOf(b, i));
+  return by / (SW * SH);
+}
+const CUT = 34;
+/** lo 와 hi 사이에서 화면이 한 번에 바뀐 프레임을 좁혀 찾는다 */
+async function exactCut(el: HTMLVideoElement, lo: number, hi: number, first: Uint8ClampedArray): Promise<number> {
+  while (hi - lo > 1 / 60) {
+    const mid = (lo + hi) / 2;
+    await seek(el, mid);
+    if (gapOf(pixels(el, SW, SH), first) > CUT * 0.6) hi = mid;
+    else lo = mid;
+  }
+  return round2(hi);
+}
+
+export type Motion = { cuts: number[]; changes: number[]; turns: number[]; still: boolean; blank: [number, number][]; /** 알아볼 수 있는 첫 화면 */ clear: number };
 /** 화면이 바뀌는 때. 한순간에 크게 바뀌면 컷, 그보다 작으면 움직임 */
 export async function motionOf(el: HTMLVideoElement, length: number): Promise<Motion> {
   const step = Math.max(0.15, length / 160);
   const diffs: { at: number; by: number }[] = [];
+  const looks: { at: number; detail: number; spread: number }[] = [];
   let before: Uint8ClampedArray | null = null;
   for (let t = 0; t < length - 0.05; t += step) {
     await seek(el, t);
-    const now = pixels(el, 36, 64);
+    const now = pixels(el, SW, SH);
+    looks.push({ at: round2(t), ...detailOf(now, SW, SH) });
     if (before) {
-      let by = 0;
-      for (let i = 0; i < 36 * 64; i++) by += Math.abs(lumaOf(now, i) - lumaOf(before, i));
-      diffs.push({ at: round2(t), by: by / (36 * 64) });
+      const by = gapOf(now, before);
+      diffs.push({ at: by > CUT ? await exactCut(el, t - step, t, before) : round2(t), by });
     }
     before = now;
   }
-  const cuts = diffs.filter((d) => d.by > 34).map((d) => d.at);
+  const cuts = diffs.filter((d) => d.by > CUT).map((d) => d.at);
   const usual = [...diffs].sort((a, b) => a.by - b.by)[Math.floor(diffs.length / 2)]?.by ?? 0;
-  const peaks = diffs.filter((d, i) => d.by <= 34 && d.by > Math.max(3, usual * 2) && d.by >= (diffs[i - 1]?.by ?? 0) && d.by > (diffs[i + 1]?.by ?? 0));
+  const peaks = diffs.filter((d, i) => d.by <= CUT && d.by > Math.max(3, usual * 2) && d.by >= (diffs[i - 1]?.by ?? 0) && d.by > (diffs[i + 1]?.by ?? 0));
   // 긴 영상은 떨어져 있는 여러 순간을 남긴다 (가까운 것 가운데는 가장 큰 것)
   const most = Math.min(8, 3 + Math.floor(length / 8));
   const apart = (all: typeof diffs) => {
@@ -108,8 +141,74 @@ export async function motionOf(el: HTMLVideoElement, length: number): Promise<Mo
   };
   const changes = apart(peaks);
   // 이미 이어 붙인 원본은 화면이 확 바뀌는 곳도 장면이 나뉘는 자리
-  const turns = apart([...diffs.filter((d) => d.by > 34), ...peaks]);
-  return { cuts, changes, turns, still: diffs.every((d) => d.by < 1.5) };
+  const turns = apart([...diffs.filter((d) => d.by > CUT), ...peaks]);
+  const blank: [number, number][] = [];
+  looks.forEach((l, i) => {
+    if (l.spread > 4) return;
+    const last = blank[blank.length - 1];
+    if (last && looks[i - 1]?.spread <= 4) last[1] = round2(Math.min(length, l.at + step));
+    else blank.push([l.at, round2(Math.min(length, l.at + step))]);
+  });
+  const top = looks.reduce((n, l) => Math.max(n, l.detail), 0);
+  const clear = looks.find((l) => l.spread > 4 && l.detail > top * 0.35)?.at ?? 0;
+  return { cuts, changes, turns, still: diffs.every((d) => d.by < 1.5), blank: blank.filter(([a, b]) => b - a >= 0.3), clear };
+}
+
+const [LW, LH] = [72, 128];
+/** 줄마다 · 칸마다 평균을 낸 윤곽. 화면이 통째로 얼마나 밀렸는지 재는 데 쓴다 */
+function profiles(d: Uint8ClampedArray): [number[], number[]] {
+  const [cols, rows] = [new Array<number>(LW).fill(0), new Array<number>(LH).fill(0)];
+  for (let i = 0; i < LW * LH; i++) {
+    const v = lumaOf(d, i);
+    cols[i % LW] += v / LH;
+    rows[Math.floor(i / LW)] += v / LW;
+  }
+  return [cols, rows];
+}
+function shift(a: readonly number[], b: readonly number[]): number {
+  let [best, at] = [Infinity, 0];
+  for (let by = -5; by <= 5; by++) {
+    let sum = 0;
+    for (let i = 5; i < a.length - 5; i++) sum += Math.abs(a[i] - b[i + by]);
+    if (sum < best) [best, at] = [sum, by];
+  }
+  return at;
+}
+/** 한 장면의 선명함 · 밝기 · 흔들림. 흔들림 = 밀리는 방향이 이리저리 바뀌는 정도 (한쪽으로 움직이는 촬영은 세지 않는다) */
+async function lookOf(el: HTMLVideoElement, at: number, to: number): Promise<Look> {
+  const moves: [number, number][] = [];
+  let [detail, light, n] = [0, 0, 0];
+  let last: [number[], number[]] | null = null;
+  let grid: Grid | null = null;
+  for (let t = at + 0.05; t < Math.min(to, at + 0.6); t += 1 / 15) {
+    await seek(el, t);
+    const d = pixels(el, LW, LH);
+    const m = detailOf(d, LW, LH);
+    [detail, light, n] = [detail + m.detail, light + m.light, n + 1];
+    const now = profiles(d);
+    if (last) moves.push([shift(last[0], now[0]), shift(last[1], now[1])]);
+    last = now;
+    grid ??= gridOf(el);
+  }
+  const jerk = moves.slice(1).reduce((sum, m, i) => sum + Math.abs(m[0] - moves[i][0]) + Math.abs(m[1] - moves[i][1]), 0) / Math.max(1, moves.length - 1);
+  const seen = grid ?? gridOf(el);
+  const subject = guessSubject(seen);
+  return { at: round2(at), sharp: detail / Math.max(1, n), light: round2(light / Math.max(1, n)), shake: round2(Math.min(1, jerk / 4)), print: printOf(seen), grid: seen, subject, point: middle(subject) };
+}
+
+/** 영상 원본의 장면 나뉨 · 단색 구간 · 장면마다 잰 값 · 대표 화면 */
+export async function readShots(el: HTMLVideoElement, s: Source): Promise<Pick<Source, "cuts" | "blank" | "looks" | "thumb">> {
+  const motion = await motionOf(el, s.length);
+  return shotsFrom(el, s, motion);
+}
+async function shotsFrom(el: HTMLVideoElement, s: Source, motion: Motion): Promise<Pick<Source, "cuts" | "blank" | "looks" | "thumb">> {
+  await seek(el, Math.min(motion.clear + 0.05, s.length - 0.05));
+  const thumb = thumbOf(el, el.videoWidth, el.videoHeight);
+  const next = { cuts: motion.cuts, blank: motion.blank, looks: [], thumb };
+  const raw: Look[] = [];
+  for (const v of viewsOf({ ...s, ...next })) raw.push(await lookOf(el, v.from, v.to));
+  const top = raw.reduce((n, l) => Math.max(n, l.sharp), 0);
+  return { ...next, looks: raw.map((l) => ({ ...l, sharp: top ? round2(l.sharp / top) : 0 })) };
 }
 
 /** 소리가 갑자기 커지는 때 (포크가 닿는 소리 · 음악의 박자). 소리가 없으면 null */
@@ -159,7 +258,8 @@ export async function surveySource(url: string, id: string, name: string, video:
   const grid = gridOf(el);
   const subject = guessSubject(grid);
   const moments: Moment[] = [...motion.turns.map((at) => ({ at, kind: "change" as const, note: "" })), ...(hits ?? []).map((at) => ({ at, kind: "sound" as const, note: "" }))].sort((a, b) => a.at - b.at);
-  return { ...base, kind: "video", length: round2(media.length), role: "action", grid, tone: toneOf(el), subject, point: middle(subject), moments, still: motion.still, hasSound: hits !== null };
+  const made: Source = { ...base, kind: "video", length: round2(media.length), role: "action", grid, tone: toneOf(el), subject, point: middle(subject), moments, still: motion.still, hasSound: hits !== null };
+  return { ...made, ...(await shotsFrom(media.el, made, motion)) };
 }
 
 const FRAMES = 8;

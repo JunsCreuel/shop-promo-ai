@@ -1,10 +1,10 @@
 import { GOALS, factsOf, missingOf, type Brief, type Missing } from "./brief";
-import { cutStart, editSeconds, round1, type Cut, type CutText, type EditPlan, type FactKey } from "./edit";
+import { cutStart, editSeconds, floor1, round1, type Cut, type CutText, type EditPlan, type FactKey } from "./edit";
 import { absentFacts, addFacts, readTime, tallOf } from "./facts";
 import { focusOf } from "./focus";
 import { STEP, wishCount, type Habit } from "./habit";
 import { beatAt, rhythmOf, type BeatKind, type Reference, type Rhythm } from "./reference";
-import { ROLES, ROLE_SHORT, frameFor, spotFor, type Source } from "./source";
+import { ROLES, ROLE_SHORT, frameFor, seenAt, spotFor, type Source } from "./source";
 import { viewsOf, type View } from "./views";
 
 /**
@@ -12,6 +12,9 @@ import { viewsOf, type View } from "./views";
  * 문구는 적힌 사실(brief)과 원본에 적힌 한 줄(source.say)에서만 나온다. 원본이 빠지면 그 문구도 같이 빠진다.
  */
 type Line = { text: string; size: CutText["size"]; from?: number; fact?: FactKey };
+
+/** 같은 사진을 이어서 보이는 가장 긴 시간 */
+const STILL_MOST = 3;
 
 /** 손님의 궁금한 점을 눈으로 풀어 주는 정도 */
 function proof(s: Source): number {
@@ -34,8 +37,9 @@ function span(s: View, want: number, lead = 0.8): { from: number; seconds: numbe
 type Draft = { source: Source; want: "whole" | "close"; lines: Line[]; seconds: number; from?: number; reason: string; next: string; beat?: BeatKind; ref?: Reference | null };
 
 function toCut(d: Draft, id: string, keep?: Cut): Cut {
-  const frame = keep?.frame ?? frameFor(d.source, d.want);
-  const spot = spotFor(d.source, frame, tallOf(d.lines));
+  const seen = seenAt(d.source, d.from ?? 0);
+  const frame = keep?.frame ?? frameFor(seen, d.want);
+  const spot = spotFor(seen, frame, tallOf(d.lines));
   const at = d.ref && d.beat ? beatAt(d.ref, d.beat) : undefined;
   return {
     id,
@@ -54,7 +58,7 @@ function toCut(d: Draft, id: string, keep?: Cut): Cut {
 
 const lines = (...all: (Line | false | "")[]): Line[] => all.filter((l): l is Line => Boolean(l) && Boolean((l as Line).text));
 
-export type Planned = { plans: EditPlan[]; missing: Missing[]; rhythm: Rhythm; advice: string[] };
+export type Planned = { plans: EditPlan[]; /** 쓸 장면이 하나뿐이라 안도 하나 */ one?: boolean; missing: Missing[]; rhythm: Rhythm; advice: string[] };
 
 export function planEdits({ brief, sources, refs = [], habit, focus = "" }: { brief: Brief; sources: readonly Source[]; refs?: readonly Reference[]; habit?: Habit; /** 강조할 부분 (맞는 자료를 두 안에 모두 쓴다) */ focus?: string }): Planned {
   const rhythm = rhythmOf(refs, brief, sources);
@@ -77,9 +81,53 @@ export function planEdits({ brief, sources, refs = [], habit, focus = "" }: { br
   const extra = best(pool.filter((s) => s !== lead && s !== wide), (s) => (s.kind === "video" && !s.still ? 5 : 0) + (s.role === "action" || s.role === "detail" ? 1 : 0));
   const heart = lead ?? extra ?? wide;
 
-  // 동영상이 먼저 끝나면 글을 읽는 동안 마지막 화면이 남는다
   const continued = (cut: Cut, s: Source) => (s.kind === "video" ? round1(Math.min(cut.from + cut.seconds, s.length)) : 0);
   const closeLines = (price: boolean) => lines({ text: facts.shop, fact: "shop", size: "mid" }, price && { text: facts.price, fact: "price", size: "big" }, { text: facts.action, fact: "action", size: "small" });
+  /** 이 컷 뒤로 같은 장면이 끊기지 않고 더 이어지는 길이 */
+  const roomAfter = (cut: Cut) => {
+    const v = pool.find((o) => o.id === cut.source && o.kind === "video" && cut.from >= o.from - 0.15 && cut.from < o.to);
+    return v ? floor1(v.to - cut.from - cut.seconds) : 0;
+  };
+  const has = (cuts: readonly Cut[], v: View) => cuts.some((c) => c.source === v.id && (v.kind === "photo" || Math.min(c.from + c.seconds, v.to) - Math.max(c.from, v.from) > 0.3));
+  const asLine = (x: CutText): Line => ({ text: x.text, size: x.size, fact: x.fact, from: x.from });
+  /** 같은 화면에 글만 다시 얹는다. 영상은 이어지는 길이까지만 */
+  const relined = (cut: Cut, all: Line[], most: number, plus = 0): Cut => {
+    const source = sources.find((s) => s.id === cut.source) ?? wide;
+    const want = Math.max(2, cut.seconds, readTime(all));
+    const seconds = source.kind === "video" ? Math.min(cut.seconds + roomAfter(cut), want + plus) : Math.min(most, want) + plus;
+    const spot = spotFor(seenAt(source, cut.from), cut.frame, tallOf(all));
+    return { ...cut, seconds: round1(seconds), texts: all.map((l) => ({ text: l.text, ...(l.fact ? { fact: l.fact } : {}), size: l.size, place: spot.place, look: spot.look, ink: spot.ink, from: l.from ?? 0, to: null })) };
+  };
+  /**
+   * 마지막 장면. 글만 바뀌는 정지 화면으로 시간을 채우지 않는다.
+   * 아직 안 쓴 장면 → 이어지는 영상 → 앞 장면에 글이 있으면 거기에 합치고, 글 없는 장면 뒤면 앞에서 쓴 다른 사진으로 돌아간다.
+   */
+  const finish = (cuts: Cut[], all: Line[], id: string): void => {
+    const priced = all.some((l) => l.fact === "price");
+    const extra = (joined: boolean) => endMore + (priced && (joined || !cuts.some((c) => c.texts.some((x) => x.fact === "price"))) ? priceMore : 0);
+    const last = cuts[cuts.length - 1];
+    const want = round1(Math.min(STILL_MOST, Math.max(2, readTime(all))) + extra(false));
+    const about = { reason: `${priced ? "가격 · " : ""}가게 이름 · 마감 안내`, next: "끝", beat: "ending" as const, ref: rhythm.used[0] ?? null };
+    const fresh = best(pool.filter((v) => !has(cuts, v) && (v.kind === "photo" || v.to - v.from >= 1.6)), (v) => ({ place: 3, whole: 2, inside: 1, detail: 1, action: 0, sign: 0 })[v.role] + (v.kind === "video" && !v.still ? 0.5 : 0));
+    const room = roomAfter(last);
+    if (!fresh && room >= 1.6) {
+      const source = sources.find((s) => s.id === last.source) ?? wide;
+      return void cuts.push(toCut({ source, want: last.frame.view === "whole" ? "whole" : "close", lines: all, seconds: Math.min(want, room), from: round1(last.from + last.seconds), ...about }, id, last));
+    }
+    const other = fresh ?? (last.texts.length ? [] : [...cuts]).reverse().flatMap((c) => (c.source === last.source ? [] : pool.filter((v) => v.id === c.source && v.kind === "photo")))[0];
+    if (other) {
+      const room = other.kind === "video" ? floor1(other.to - other.from) : want;
+      const cut = toCut({ source: other, want: other.role === "whole" ? "whole" : "close", lines: all, seconds: Math.min(want, room), from: other.from, ...about }, id);
+      return void cuts.push(fresh ? cut : { ...cut, again: true, reason: `${about.reason}, 앞 사진으로 마무리` });
+    }
+    // 한 화면에 글이 몰리지 않게 상품 이름은 첫 장면으로 옮긴다
+    const left = last.texts.filter((x) => !all.some((l) => (l.fact && l.fact === x.fact) || l.text.includes(x.text))).map(asLine);
+    const [first] = cuts;
+    const moves = cuts.length > 1 && first.texts.length < 2 ? left : [];
+    if (moves.length) cuts[0] = relined(first, [...first.texts.map(asLine), ...moves], STILL_MOST);
+    const joined = [...(moves.length ? [] : left), ...all];
+    cuts[cuts.length - 1] = { ...relined(last, joined, STILL_MOST, extra(true)), reason: about.reason, next: about.next };
+  };
 
   /* ── 안 1: 궁금한 점부터 ── */
   const a: Cut[] = [];
@@ -123,28 +171,29 @@ export function planEdits({ brief, sources, refs = [], habit, focus = "" }: { br
   const offer = lines(!quietText && say.length > 0 && heart !== wide && { text: facts.product, fact: "product", size: "mid" }, { text: facts.price, fact: "price", size: "big" });
   const wideSpan = span(wide, offer.length ? Math.max(1.8, readTime(offer)) + (facts.price ? priceMore : 0) : 1.6);
   const closeup = heart === wide ? a[a.length - 1] : undefined;
-  if (offer.length || heart !== wide) a.push(toCut({ source: wide, want: "whole", lines: offer, seconds: wideSpan.seconds, from: closeup ? continued(closeup, wide) : wideSpan.from, reason: facts.price ? "전체 모습과 가격" : "전체 모습", next: "같은 화면에 가게 이름과 안내" }, "a-offer"));
-  const before = a[a.length - 1];
-  const endA = closeLines(Boolean(facts.price));
-  a.push(toCut({ source: wide, want: "whole", lines: endA, seconds: Math.max(2.2, readTime(endA.filter((l) => l.text !== facts.price)) + endMore), from: continued(before, wide), reason: facts.price ? "가격 · 가게 이름 · 마감 안내" : "가게 이름 · 마감 안내", next: "끝", beat: "ending", ref: rhythm.used[0] ?? null }, "a-end", before.source === wide.id ? before : undefined));
+  // 사진이 이어지면 글만 바뀌는 정지 화면이 되므로 한 컷에 모은다
+  const stuck = closeup !== undefined && roomAfter(closeup) < 1.2;
+  if ((offer.length || heart !== wide) && !stuck) {
+    const seconds = closeup ? Math.min(wideSpan.seconds, roomAfter(closeup)) : wideSpan.seconds;
+    a.push(toCut({ source: wide, want: "whole", lines: offer, seconds, from: closeup ? continued(closeup, wide) : wideSpan.from, reason: facts.price ? "전체 모습과 가격" : "전체 모습", next: "가게 이름과 안내" }, "a-offer"));
+  }
+  finish(a, closeLines(Boolean(facts.price)), "a-end");
 
   /* ── 안 2: 공지부터 ── */
   const b: Cut[] = [];
   const notice = lines({ text: facts.headline || facts.shop, fact: facts.headline ? "headline" : "shop", size: "big" }, { text: facts.until, fact: "until", size: "mid", from: 0.7 });
   const firstSpan = span(wide, Math.max(1.8, readTime(notice)));
   b.push(toCut({ source: wide, want: "whole", lines: notice, seconds: firstSpan.seconds, from: firstSpan.from, reason: "첫 화면에 소식과 마감", next: facts.price ? "같은 화면에 가격" : "자막 없는 상품 장면", beat: "first", ref: rhythm.used[0] ?? null }, "b-notice"));
-  if (facts.price) b.push(toCut({ source: wide, want: "whole", lines: [{ text: facts.price, fact: "price", size: "big" }], seconds: Math.max(1.4, readTime([{ text: facts.price, fact: "price", size: "big" }])) + priceMore, from: continued(b[0], wide), reason: "가격만 크게", next: "자막 없는 상품 장면" }, "b-price", b[0]));
-  const show = heart === wide ? extra ?? wide : heart;
-  const told = b[b.length - 1];
-  // 같은 장면뿐이면 앞으로 돌아가지 않고 이어서 보여 준다
-  const onward = show === wide ? continued(told, wide) : null;
-  const left = onward === null || show.kind === "photo" ? null : round1(show.length - onward);
-  const showWant = show.kind === "photo" && rhythm.noStill ? 0.8 : 1.4;
-  const showSpan = onward === null || left === null ? span(show, showWant) : { from: onward, seconds: Math.min(showWant, left), turn: null };
-  if (left === null || left >= 0.6) b.push(toCut({ source: show, want: "close", lines: [], seconds: showSpan.seconds, from: showSpan.from, reason: "자막 없는 상품 장면", next: "같은 화면에 가게 이름과 안내", beat: "quiet", ref: rhythm.quiet }, "b-show"));
-  const shown = b[b.length - 1];
-  const endB = closeLines(false);
-  b.push(toCut({ source: show, want: "close", lines: endB, seconds: Math.max(2.2, readTime(endB)) + endMore, from: continued(shown, show), reason: "가게 이름 · 마감 안내", next: "끝" }, "b-end", shown.source === show.id ? shown : undefined));
+  // 영상이면 움직임이 이어지는 동안 가격을, 사진이면 마지막 장면에서 가격을 보인다
+  const told = roomAfter(b[0]) >= 1.4 && Boolean(facts.price);
+  if (told) b.push(toCut({ source: wide, want: "whole", lines: [{ text: facts.price, fact: "price", size: "big" }], seconds: Math.min(roomAfter(b[0]), Math.max(1.4, readTime([{ text: facts.price, fact: "price", size: "big" }])) + priceMore), from: continued(b[0], wide), reason: "가격만 크게", next: "자막 없는 상품 장면" }, "b-price", b[0]));
+  // 첫 안에서 안 쓴 장면 → 첫 안의 마지막 장면 순서로 골라 두 안의 장면과 끝맺음이 갈리게 한다 (강조할 부분을 정했으면 그것부터)
+  const show = best(pool.filter((v) => !has(b, v)), (v) => (v === wanted ? 100 : 0) + (has(a, v) ? 0 : 20) + (has(a.slice(-1), v) ? 6 : 0) + proof(v) + (v.kind === "video" && !v.still ? 5 : 0));
+  if (show) {
+    const sp = span(show, show.kind === "photo" && rhythm.noStill ? 0.8 : 1.4);
+    b.push(toCut({ source: show, want: "close", lines: [], seconds: sp.seconds, from: sp.from, reason: "자막 없는 상품 장면", next: "가게 이름과 안내", beat: "quiet", ref: rhythm.quiet }, "b-show"));
+  }
+  finish(b, closeLines(!told && Boolean(facts.price)), "b-end");
 
   const news = GOALS[brief.goal].word ? `${GOALS[brief.goal].word} 안내` : "소식";
   const question = answer?.ask ?? "";
@@ -168,9 +217,11 @@ export function planEdits({ brief, sources, refs = [], habit, focus = "" }: { br
   const whole = (e: EditPlan): EditPlan => addFacts(e, brief, absentFacts(e, brief), sources);
   const plans = [
     plan("answer", `${ROLE_SHORT[(tease ?? heart).role]} 먼저`, "처음 보는 손님", `첫 장면 ${ROLE_SHORT[(tease ?? heart).role]}, 마지막 장면 ${news}`, a),
-    plan("notice", `${GOALS[brief.goal].word || "소식"} 먼저`, "이미 아는 손님", `첫 장면 ${news}, 이어서 ${ROLE_SHORT[show.role]}`, b),
+    plan("notice", `${GOALS[brief.goal].word || "소식"} 먼저`, "이미 아는 손님", `첫 장면 ${news}, 이어서 ${ROLE_SHORT[(show ?? wide).role]}`, b),
   ].map(whole);
-  return { plans, missing, rhythm, advice: adviceFor(sources, answer, wide) };
+  // 장면이 하나뿐이면 글만 다른 두 안이 된다: 하나만 낸다
+  const same = pool.length === 1 || plans[0].cuts.map((c) => `${c.source}@${c.from}`).join() === plans[1].cuts.map((c) => `${c.source}@${c.from}`).join();
+  return { plans: same ? [plans[0]] : plans, one: same, missing, rhythm, advice: adviceFor(sources, answer, wide) };
 }
 
 /** 추가 촬영을 한 번만 부탁한다면 */
@@ -182,11 +233,11 @@ function adviceFor(sources: readonly Source[], answer: Source | null, wide: Sour
 }
 
 /** 추천할 안: 궁금한 점을 풀어 줄 장면이 있으면 그쪽 */
-export const recommend = (p: Planned): string => (p.plans[0] && p.plans[0].question ? p.plans[0].id : p.plans[1]?.id ?? "");
+export const recommend = (p: Planned): string => (p.plans[0]?.question ? p.plans[0] : (p.plans[1] ?? p.plans[0]))?.id ?? "";
 
 /** 홍보 정보를 고치면 영상 속 같은 글도 바꾼다 (손으로 고친 글은 그대로).
  *  글이 길어지면 읽을 수 있게 장면도 늘리되, 전부터 읽기에 짧게 줄여 둔 장면은 그대로 둔다 */
-export function refreshFacts(e: EditPlan, brief: Brief): EditPlan {
+export function refreshFacts(e: EditPlan, brief: Brief, sources: readonly Source[] = []): EditPlan {
   const facts = factsOf(brief);
   const texts = e.cuts.map((c) => c.texts.map((x) => (x.fact && facts[x.fact] !== x.text ? { ...x, text: facts[x.fact] } : x)));
   /** 앞 장면부터 떠 있던 글은 다시 읽지 않는다 */
@@ -197,14 +248,17 @@ export function refreshFacts(e: EditPlan, brief: Brief): EditPlan {
     cuts: e.cuts.map((c, i) => {
       const same = c.texts.every((x, n) => x === texts[i][n]);
       if (same) return c;
-      return { ...c, texts: texts[i], seconds: c.seconds >= need(old, i) - 0.05 ? Math.max(c.seconds, Math.ceil(need(texts, i) * 10) / 10) : c.seconds };
+      // 영상은 원본이 남은 만큼만 늘린다 (멈춘 화면으로 채우지 않게)
+      const video = sources.find((s) => s.id === c.source && s.kind === "video");
+      const most = video ? Math.max(c.seconds, floor1(video.length - c.from)) : Infinity;
+      return { ...c, texts: texts[i], seconds: c.seconds >= need(old, i) - 0.05 ? Math.min(most, Math.max(c.seconds, Math.ceil(need(texts, i) * 10) / 10)) : c.seconds };
     }),
   };
 }
 
 /** 정보를 고쳤을 때 편집안: 있던 자막을 바꾸고, 자리가 없던 정보는 더한다 (아직 손대지 않은 안에만) */
 export const refit = (e: EditPlan, brief: Brief, sources: readonly Source[]): EditPlan => {
-  const next = refreshFacts(e, brief);
+  const next = refreshFacts(e, brief, sources);
   return addFacts(next, brief, absentFacts(next, brief), sources);
 };
 

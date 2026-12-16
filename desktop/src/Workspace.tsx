@@ -11,11 +11,11 @@ import { CHANNELS, changeBrief, chosen, firstWords, lastChange, readProject, use
 import { Reel } from "./Reel";
 import { SitePanel } from "./SitePanel";
 import { keepSpot, spotOf } from "./spot";
-import { useStrips } from "./strip";
+import { Frames } from "./frames";
 import type { SiteDesign, SiteNow, SiteWant } from "./studio";
 import { useImport } from "./useImport";
 import { usePlanner } from "./usePlanner";
-import { forSave, useOpened, useProject } from "./useProject";
+import { forSave, useOpened, useProject, useShots } from "./useProject";
 
 /** 저장한 뒤에 go 를 한다. 저장하지 못하면 멈추고 저장 창을 연다 */
 export type Guard = (go: () => void) => void;
@@ -49,7 +49,8 @@ function Inside({ first, door, active, connected, onGuard, onHome, onRefs, onBri
   const { project, change, stamp, undo, redo, flush, flushNow, saved, wrote } = work;
   const { id, brief, sources } = project;
   const { opened, lost } = useOpened(project);
-  const strips = useStrips(id, sources);
+  const [frames] = useState(() => new Frames(id));
+  useShots(project, stamp);
   const planner = usePlanner(work, active, connected === true, lost);
 
   // ── 지금 보는 것: "originals" · "reel" · 사이트 화면의 key
@@ -236,7 +237,7 @@ function Inside({ first, door, active, connected, onGuard, onHome, onRefs, onBri
           <div className="relative min-h-0 flex-1">
             <Originals
               project={project}
-              strips={strips}
+              frames={frames}
               lost={lost}
               get={get}
               picked={picked}
@@ -286,7 +287,7 @@ function Inside({ first, door, active, connected, onGuard, onHome, onRefs, onBri
             work={work}
             edit={project.edit}
             media={opened}
-            strips={strips}
+            frames={frames}
             planner={planner}
             off={!active || now !== "reel" || stuck !== null || fact !== null}
             ask={door.ask ?? null}

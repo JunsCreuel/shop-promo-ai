@@ -10,6 +10,8 @@ export const ROLE_IDS = Object.keys(ROLES) as Role[];
 /** 영상 속 한 순간. role 이 있으면 그 순간만 따로 보여 주는 것 (긴 영상 한 편에 여러 장면) */
 export type Moment = { at: number; kind: "change" | "reveal" | "sound"; note: string; role?: Role };
 export const MOMENTS = { change: "변화", reveal: "핵심 장면", sound: "소리" } as const;
+/** 그 순간의 화면을 잰 값. sharp · light · shake 는 0~1, print 는 닮은 화면을 찾는 데 쓰는 밝기 그림 */
+export type Look = { at: number; sharp: number; light: number; shake: number; print: number[]; /** 이 장면의 밝기 지도와 대상 자리 (자막 · 구도를 고를 때) */ grid?: Grid; subject?: Box; point?: Box };
 /** 밝기(0~255)와 복잡한 정도(0~1)를 칸마다 잰 것 */
 export type Grid = { cols: number; rows: number; luma: number[]; busy: number[] };
 
@@ -36,6 +38,12 @@ export type Source = {
   /** 가장자리 색 (가로 사진을 넓게 보일 때 바탕) */
   tone: string;
   moments: Moment[];
+  /** 원본 안에서 화면이 한 번에 바뀌는 때 (이어 붙인 영상). 없으면 아직 재지 않음 */
+  cuts?: number[];
+  /** 장면마다 잰 선명함 · 밝기 · 흔들림 */
+  looks?: Look[];
+  /** 단색뿐인 구간. 빼지 않고 담당자에게 알린다 */
+  blank?: [number, number][];
   /** 동영상인데 거의 움직이지 않음 */
   still: boolean;
   hasSound: boolean;
@@ -48,6 +56,14 @@ const HAND = ["role", "shows", "ask", "say", "subject", "point", "moments"] as c
 export type HandKey = (typeof HAND)[number];
 /** 담당자가 고친 값을 넣고 그 칸을 지킨다 */
 export const byHand = (s: Source, part: Partial<Source>): Source => ({ ...s, ...part, hand: [...new Set([...(s.hand ?? []), ...HAND.filter((k) => k in part)])] });
+
+/** 그 시각의 장면에서 잰 밝기 지도 · 대상 자리로 바꾼 원본. 담당자가 고친 자리는 그대로 */
+export function seenAt<T extends Source>(s: T, at: number): T {
+  const l = (s.looks ?? []).filter((x) => x.at <= at + 0.15).pop();
+  if (!l?.grid) return s;
+  const mine = (k: HandKey) => s.hand?.includes(k);
+  return { ...s, grid: l.grid, subject: (!mine("subject") && l.subject) || s.subject, point: (!mine("point") && l.point) || s.point };
+}
 
 export const CENTER_BOX: Box = { x0: 0.15, y0: 0.15, x1: 0.85, y1: 0.85 };
 

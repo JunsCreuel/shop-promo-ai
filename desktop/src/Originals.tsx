@@ -4,16 +4,17 @@ import type { Source } from "@/lib/reels/source";
 import { cn } from "@/lib/utils/cn";
 import { Go, IconButton, Plain } from "./controls";
 import { Formats } from "./Formats";
+import { clock } from "./fields";
 import { Mark } from "./icons";
 import { About, Marker } from "./About";
 import { MAX_SOURCES, chosen, isVideo, mediaUrl, usedBy, type ChannelId, type Project } from "./project";
 import { Scrub } from "./Scrub";
-import type { Strips } from "./strip";
+import type { Frames } from "./frames";
 import type { Import, Incoming } from "./useImport";
 
 type Props = {
   project: Project;
-  strips: Strips;
+  frames: Frames;
   lost: readonly string[];
   get: Import;
   picked: string;
@@ -103,7 +104,7 @@ function Failed({ list, onPick, onClose, className }: { list: readonly Incoming[
   );
 }
 
-function Table({ project, strips, lost, get, picked, made, looking, look, onPick, onSource, onUse, onDrop, onMake, onLook }: Props) {
+function Table({ project, frames, lost, get, picked, made, looking, look, onPick, onSource, onUse, onDrop, onMake, onLook }: Props) {
   const { sources } = project;
   const [about, setAbout] = useState(false);
   const opener = useRef<HTMLButtonElement>(null);
@@ -126,7 +127,7 @@ function Table({ project, strips, lost, get, picked, made, looking, look, onPick
   return (
     <div className="flex h-full flex-col bg-line-soft">
       <div className="relative min-h-0 flex-1">
-        {now ? <Viewer key={now.id} project={project.id} source={now} strips={strips} mark={about ? mark : null} aside={about} onMark={(box) => mark && onSource(now.id, { [mark]: box })} /> : <Waiting project={project.id} one={waiting[0]} />}
+        {now ? <Viewer key={now.id} project={project.id} source={now} frames={frames} mark={about ? mark : null} aside={about} onMark={(box) => mark && onSource(now.id, { [mark]: box })} /> : <Waiting project={project.id} one={waiting[0]} />}
         {now && (
           <div className="absolute top-3 left-4 flex items-center">
             <Plain ref={opener} on={about} aria-expanded={about} onClick={() => (about ? closeAbout() : setAbout(true))}>
@@ -232,7 +233,7 @@ function Tile({ project, source: s, n, on, onPick, onUse }: { project: string; s
 }
 
 /** 원본 한 편을 크게. 사진은 전체와 확대를, 영상은 재생과 훑기를 */
-function Viewer({ project, source: s, strips, mark, aside, onMark }: { project: string; source: Source; strips: Strips; mark: "subject" | "point" | null; aside: boolean; onMark: (box: Source["subject"]) => void }) {
+function Viewer({ project, source: s, frames, mark, aside, onMark }: { project: string; source: Source; frames: Frames; mark: "subject" | "point" | null; aside: boolean; onMark: (box: Source["subject"]) => void }) {
   const [near, setNear] = useState<{ x: number; y: number } | null>(null);
   const [at, setAt] = useState(0);
   const [playing, setPlaying] = useState(false);
@@ -285,7 +286,15 @@ function Viewer({ project, source: s, strips, mark, aside, onMark }: { project: 
           {mark && <Marker source={s} mark={mark} onMark={onMark} />}
         </div>
       </div>
-      {s.kind === "video" && <Scrub className="mx-auto mt-3 w-full max-w-3xl" label="영상 위치" strip={strips.get(s.id)} length={s.length} at={at} onAt={jump} />}
+      {s.kind === "video" && (
+        <div className="mx-auto mt-3 flex w-full max-w-3xl items-center gap-3">
+          <Scrub className="flex-1" label="영상 위치" frames={frames} source={s} at={at} ranges={(s.blank ?? []).map(([from, to]) => ({ from, to, label: "단색" }))} onAt={jump} />
+          <span className="shrink-0 text-right text-sm text-body tabular-nums">
+            <b className="text-ink">{clock(at)}</b>
+            <span className="block text-muted">전체 {clock(s.length)}</span>
+          </span>
+        </div>
+      )}
     </div>
   );
 }

@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
+import { DUCK } from "@/components/reels/mixSound";
 import { clipTime, cue, drawEdit, loadReelFont, type ReelMedia } from "@/components/reels/drawReel";
 import { cutAt, editSeconds, type EditPlan } from "@/lib/reels/edit";
 import { mediaUrl, type Project } from "./project";
@@ -49,7 +50,7 @@ export function usePlayer({ project, edit, media, off = false, words = true, sta
   useEffect(() => void (live.current = project), [project]);
   const from = useRef(0);
   /** 한 장면만 다시 볼 때 멈출 때 (없으면 끝까지) */
-  const until = useRef<{ from: number; to: number } | null>(null);
+  const until = useRef<{ to: number; back: number } | null>(null);
   const [round, setRound] = useState(0);
   const musicFile = project.music?.file;
   useEffect(() => {
@@ -65,20 +66,25 @@ export function usePlayer({ project, edit, media, off = false, words = true, sta
     }
     let raf = 0;
     let shown = -1;
+    let ready = -1;
     const pause = () => media.forEach((m) => m.kind === "video" && m.el.pause());
     const tick = () => {
       const now = (performance.now() - begin) / 1000;
       from.current = now;
       const part = until.current;
       if (now >= (part ? Math.min(part.to, length) : length)) {
-        from.current = part?.from ?? 0;
+        from.current = part?.back ?? 0;
         setPlaying(false);
-        setTime(part?.from ?? 0);
+        setTime(part?.back ?? 0);
         return;
       }
-      if (music) music.volume = (live.current.music?.volume ?? 0) * Math.min(1, Math.max(0, length - now));
       const at = cutAt(edit, now);
       const cut = edit.cuts[at.index];
+      if (music) {
+        const sound = live.current.music;
+        const under = sound?.under && cut.volume > 0 && live.current.sources.find((s) => s.id === cut.source)?.hasSound;
+        music.volume = (sound?.volume ?? 0) * (under ? DUCK : 1) * Math.min(1, Math.max(0, length - now));
+      }
       const m = media.get(cut.source);
       if (at.index !== shown) {
         pause();
@@ -89,7 +95,15 @@ export function usePlayer({ project, edit, media, off = false, words = true, sta
         }
       }
       if (m?.kind === "video") playSound(m.el, cut.volume);
-      draw(now);
+      // 다음 장면이 다른 영상이면 미리 그 자리로 옮겨 둔다
+      const next = edit.cuts[at.index + 1];
+      if (next && next.source !== cut.source && ready !== at.index + 1 && cut.seconds - at.local < 0.5) {
+        ready = at.index + 1;
+        const n = media.get(next.source);
+        if (n?.kind === "video") cue(n.el, clipTime(n, next.from));
+      }
+      // 옮기는 중인 영상에는 앞 자리의 화면이 남아 있다. 새 화면이 나온 뒤에 그린다
+      if (m?.kind !== "video" || !m.el.seeking) draw(now);
       setTime(now);
       raf = requestAnimationFrame(tick);
     };
@@ -110,10 +124,10 @@ export function usePlayer({ project, edit, media, off = false, words = true, sta
     until.current = null;
     setPlaying((p) => !p);
   }, [t]);
-  /** from 부터 to 까지만 재생하고 from 으로 돌아온다 */
-  const playPart = useCallback((at: number, to: number) => {
+  /** at 부터 to 까지만 재생하고 back 으로 돌아온다 */
+  const playPart = useCallback((at: number, to: number, back = at) => {
     from.current = at;
-    until.current = { from: at, to };
+    until.current = { to, back };
     setTime(at);
     setPlaying(true);
     setRound((n) => n + 1);

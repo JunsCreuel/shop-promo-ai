@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { openMedia } from "@/components/reels/clips";
+import { readShots } from "@/components/reels/survey";
 import type { ReelMedia } from "@/components/reels/drawReel";
 import { shapeOf } from "@/lib/reels/habit";
 import { isVideo, mediaUrl, type Project } from "./project";
@@ -89,6 +90,24 @@ export function useProject(first: Project) {
   return { project, change, stamp, undo, redo, canUndo: past.before.length > 0, canRedo: past.after.length > 0, saved: shown, wrote, flush, flushNow };
 }
 export type Work = ReturnType<typeof useProject>;
+
+/** 전에 가져온 영상도 장면 나뉨을 한 번 잰다. 담당자가 고친 값과 실행 취소 기록은 그대로 */
+export function useShots(project: Pick<Project, "id" | "sources">, stamp: Work["stamp"]) {
+  const asked = useRef(new Set<string>());
+  const line = useRef(Promise.resolve());
+  useEffect(() => {
+    for (const s of project.sources) {
+      if (s.kind !== "video" || s.cuts || asked.current.has(s.id)) continue;
+      asked.current.add(s.id);
+      line.current = line.current.then(async () => {
+        const [m] = await openMedia(mediaUrl(project.id, s.id), true);
+        if (m.kind !== "video") return;
+        const found = await readShots(m.el, s);
+        stamp((p) => ({ ...p, sources: p.sources.map((x) => (x.id === s.id ? { ...x, ...found } : x)) }));
+      }).catch(() => undefined);
+    }
+  }, [project.id, project.sources, stamp]);
+}
 
 /** 원본을 열어 둔다 (파일마다 한 번). 나란히 보는 화면은 저마다 따로 연다 — 영상 하나를 둘이 같이 옮기지 않게 */
 export function useOpened(project: Pick<Project, "id" | "sources">) {

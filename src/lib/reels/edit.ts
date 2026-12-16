@@ -7,6 +7,7 @@ import type { ReelPlan } from "./plan";
  */
 export const W = 1080;
 export const H = 1920;
+export const FPS = 30;
 
 /** 원본 안의 자리 (0~1) */
 export type Box = { x0: number; y0: number; x1: number; y1: number };
@@ -36,6 +37,7 @@ export type CutText = {
   from: number;
   to: number | null;
 };
+export type Tone = { light: number; warm: number };
 export type Cut = {
   id: string;
   source: string;
@@ -48,6 +50,8 @@ export type Cut = {
   /** 찍힌 소리 크기 0~1 */
   volume: number;
   dim?: number;
+  /** 밝기 · 색온도 보정 -1~1 (없으면 원본 그대로) */
+  tone?: Tone;
   /** 같은 장면을 일부러 다시 쓴다 (겹침 안내를 하지 않음) */
   again?: boolean;
   reason: string;
@@ -72,6 +76,14 @@ export type EditPlan = {
 };
 
 export const round1 = (n: number) => Math.round(n * 10) / 10;
+/** 0.1초 눈금에서 넘지 않게 · 모자라지 않게 */
+export const floor1 = (n: number) => Math.floor(n * 10 + 1e-6) / 10;
+export const ceil1 = (n: number) => Math.max(0, Math.ceil(n * 10 - 1e-6) / 10);
+/**
+ * 컷이 시작하고 local 초 뒤에 보일 원본의 시각. 타임라인 그림 · 미리 보기 · 저장이 모두 이 값만 쓴다.
+ * 프레임이 바뀌는 때에 꼭 맞추면 앞 프레임이 나올 수 있어 조금 안쪽을 보고, 마지막 프레임은 넘지 않는다.
+ */
+export const sourceAt = (from: number, local: number, length: number) => Math.max(0, Math.min(from + local + 0.004, length - 0.02));
 export const editSeconds = (e: Pick<EditPlan, "cuts">) => round1(e.cuts.reduce((n, c) => n + c.seconds, 0));
 export const cutStart = (e: Pick<EditPlan, "cuts">, index: number) => round1(e.cuts.slice(0, index).reduce((n, c) => n + c.seconds, 0));
 

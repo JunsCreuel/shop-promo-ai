@@ -108,7 +108,7 @@ export function usePlanner({ project, change }: Work, active: boolean, connected
       return false;
     }
     setNote("");
-    change({ music: { file: m.file, name: m.name, volume: 0.6, beats } });
+    change({ music: { file: m.file, name: m.name, volume: 0.6, beats, under: true } });
     return true;
   }
   return {

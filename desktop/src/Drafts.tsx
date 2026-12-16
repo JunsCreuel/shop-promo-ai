@@ -135,6 +135,7 @@ export function Drafts({ project, planned, drafts, mine, off, again, changed, me
               <span className="font-semibold">참고 영상: {s.ref.title}</span> <span className="text-muted">{seen(s.ref) ? "반영 안 함" : "링크만 저장됨"} · {s.why}</span>
             </p>
           ))}
+          {planned.one && planned.plans.length > 0 && <p className="text-body">서로 다른 장면 부족 · 초안 1개</p>}
           {advice[0] && planned.plans.length > 0 && <p className="text-body">더 찍으면 좋은 장면: {advice[0]}</p>}
           <Plain className="-ml-3" onClick={onRefs}>
             참고 영상 열기

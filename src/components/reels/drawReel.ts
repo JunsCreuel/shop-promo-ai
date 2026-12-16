@@ -1,4 +1,4 @@
-import { H, W, cutAt, place, textOn, type Cut, type CutText, type EditPlan, type Placed, type TextFont } from "@/lib/reels/edit";
+import { FPS, H, W, cutAt, place, sourceAt, textOn, type Cut, type CutText, type EditPlan, type Placed, type TextFont, type Tone } from "@/lib/reels/edit";
 import { breakLines, lineText, toWords, type Word } from "@/lib/reels/text";
 
 /**
@@ -6,8 +6,7 @@ import { breakLines, lineText, toWords, type Word } from "@/lib/reels/text";
  * 인스타 화면 글자에 가리지 않게 글은 위 240 ~ 아래 1536, 좌우 120 안에만 둔다.
  * 프로필 목록에서 잘리는 가운데 3:4(위 240 ~ 아래 1680) 안이기도 하다.
  */
-export { H, W };
-export const FPS = 30;
+export { FPS, H, W };
 
 const SIDE = 120;
 const TEXT_W = W - SIDE * 2;
@@ -97,8 +96,23 @@ function drawMedia(g: Ctx, m: ReelMedia | undefined, cut: Cut, progress: number,
   g.beginPath();
   g.rect(0, p.top, W, p.height);
   g.clip();
+  const tint = cut.tone && tintOf(cut.tone);
+  if (tint) g.filter = tint.filter;
   g.drawImage(m.el, p.x, p.y, p.w, p.h);
+  if (tint) {
+    g.filter = "none";
+    g.globalCompositeOperation = "multiply";
+    g.fillStyle = tint.color;
+    g.fillRect(0, p.top, W, p.height);
+  }
   g.restore();
+}
+/** 밝기는 ±25%, 색온도는 흰색을 곱해 맞춘다 (따뜻하게 = 파랑을 덜고, 차갑게 = 빨강을 던다) */
+export function tintOf({ light, warm }: Tone): { filter: string; color: string } | null {
+  if (!light && !warm) return null;
+  const cut = Math.round(Math.abs(warm) * 44);
+  const color = warm > 0 ? `rgb(255, ${255 - Math.round(cut / 4)}, ${255 - cut})` : `rgb(${255 - cut}, ${255 - Math.round(cut / 4)}, 255)`;
+  return { filter: `brightness(${1 + light * 0.25})`, color };
 }
 const mediaSize = (m: ReelMedia): [number, number] => (m.kind === "photo" ? [m.el.naturalWidth, m.el.naturalHeight] : [m.el.videoWidth, m.el.videoHeight]);
 
@@ -189,9 +203,9 @@ export function drawEdit(g: Ctx, edit: EditPlan, media: ReadonlyMap<string, Reel
   if (words) drawTexts(g, cut, edit.cuts[index - 1], local, ACCENTS[accent].color, bandOf(cut, m));
 }
 
-/** 영상 조각을 시각 t 의 화면에 맞춘다. 조각이 짧으면 마지막 화면에서 멈춘다 */
+/** 컷이 시작하고 local 초 뒤에 보일 조각의 시각 (타임라인 그림 · 저장과 같은 계산) */
 export function clipTime(m: Extract<ReelMedia, { kind: "video" }>, local: number): number {
-  return Math.max(0, Math.min(m.at + local, m.length - 0.05));
+  return sourceAt(m.at, local, m.length);
 }
 
 export function cue(video: HTMLVideoElement, time: number): void {

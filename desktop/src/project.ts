@@ -7,7 +7,7 @@ import { refit, refreshFacts } from "@/lib/reels/planEdits";
 import { plainCut, type Source } from "@/lib/reels/source";
 import type { ProjectRow } from "./studio";
 
-export type Music = { file: string; name: string; volume: number; beats: number[] };
+export type Music = { file: string; name: string; volume: number; beats: number[]; /** 촬영 소리가 나는 장면에서 작게 */ under?: boolean };
 /** 한 홍보 건에서 만드는 것 */
 export const CHANNELS = { reels: "릴스", poster: "포스터", cards: "카드뉴스", blog: "블로그" } as const;
 export type ChannelId = keyof typeof CHANNELS;
@@ -85,7 +85,7 @@ const withBrief = (p: Project, part: Partial<Brief>): Project => {
 /** 정보를 고치면 같이 바뀌는 것: 아직 손대지 않은 두 안은 자리까지 다시, 다듬는 안은 있던 자막만 */
 export const changeBrief = (p: Project, part: Partial<Brief>): Project => {
   const next = withBrief(p, part);
-  return { ...next, plans: p.plans.map((e) => refit(e, next.brief, p.sources)), edit: p.edit && refreshFacts(p.edit, next.brief), post: p.post === briefPost(p.brief) ? briefPost(next.brief) : p.post };
+  return { ...next, plans: p.plans.map((e) => refit(e, next.brief, p.sources)), edit: p.edit && refreshFacts(p.edit, next.brief, p.sources), post: p.post === briefPost(p.brief) ? briefPost(next.brief) : p.post };
 };
 
 /** 같은 편집이면 같은 시안 (다시 저장해도 차수가 늘지 않게) */
@@ -171,7 +171,7 @@ export function soundsOf(p: Project, edit: EditPlan): SoundPart[] {
     const s = p.sources.find((x) => x.id === c.source);
     return s?.hasSound && c.volume > 0 ? [{ url: mediaUrl(p.id, c.source), start: cutStart(edit, n), offset: c.from, seconds: c.seconds, volume: c.volume }] : [];
   });
-  if (p.music && p.music.volume > 0) parts.push({ url: mediaUrl(p.id, p.music.file), start: 0, offset: 0, seconds: editSeconds(edit), volume: p.music.volume, loop: true, fadeOut: 1 });
+  if (p.music && p.music.volume > 0) parts.push({ url: mediaUrl(p.id, p.music.file), start: 0, offset: 0, seconds: editSeconds(edit), volume: p.music.volume, loop: true, fadeOut: 1, dips: p.music.under ? parts.map((x) => ({ from: x.start, to: x.start + x.seconds })) : [] });
   return parts;
 }
 

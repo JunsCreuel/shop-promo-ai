@@ -1,12 +1,13 @@
 import { describe, expect, it } from "vitest";
 import { actionLine, briefPost, byWay, emptyBrief, missingOf, type Brief } from "./brief";
-import { cutAt, editSeconds, templateEdit, type EditPlan } from "./edit";
+import { cutAt, editSeconds, sourceAt, templateEdit, type EditPlan } from "./edit";
 import { repeats, shapeOf, type Habit } from "./habit";
 import { differences, planEdits, recommend, refreshFacts, snapToBeats } from "./planEdits";
 import { focusOf } from "./focus";
 import { applySeen, sayable, tidyLook } from "./look";
 import type { Reference } from "./reference";
-import { CENTER_BOX, byHand, plainCut, spotFor, type Source } from "./source";
+import { CENTER_BOX, byHand, plainCut, seenAt, spotFor, type Source } from "./source";
+import { longestStill } from "./views";
 
 const grid = { cols: 2, rows: 2, luma: [60, 60, 60, 60], busy: [0.02, 0.02, 0.02, 0.02] };
 const source = (id: string, part: Partial<Source>): Source => ({ id, name: id, kind: "photo", width: 900, height: 1600, length: 0, thumb: "", role: "detail", shows: "", ask: "", say: "", subject: CENTER_BOX, point: CENTER_BOX, grid, tone: "#402020", moments: [], still: false, hasSound: false, ...part });
@@ -24,8 +25,8 @@ describe("두 편집안", () => {
   const [a, b] = plans;
   it("첫 화면 · 차례 · 쓴 원본 수가 다르다", () => {
     expect(order(a)).toEqual(["단면", "손", "전체"]);
-    expect(order(b)).toEqual(["전체", "단면"]);
-    expect(b.unused.map((u) => u.source)).toEqual(["손"]);
+    expect(order(b)).toEqual(["전체", "단면", "손"]);
+    expect(b.unused).toEqual([]);
     expect(differences(a, b, (s) => s).length).toBeGreaterThanOrEqual(3);
   });
   it("자막 없는 컷이 있고, 움직임을 넣지 않고, 모든 컷에 까닭이 있다", () => {
@@ -47,7 +48,7 @@ describe("두 편집안", () => {
     expect(next).toContain("손으로 쓴 글");
   });
   it("가격은 마지막까지 남는다", () => {
-    expect(a.cuts.slice(-2).every((c) => c.texts.some((t) => t.text === "1호 32,000원"))).toBe(true);
+    for (const e of [a, b]) expect(e.cuts[e.cuts.length - 1].texts.some((t) => t.text === "1호 32,000원")).toBe(true);
   });
   it("단면을 빼면 단면 문구도 사라지고 다른 장면으로 짠다", () => {
     const next = planEdits({ brief, sources: [hand, whole] });
@@ -60,7 +61,9 @@ describe("두 편집안", () => {
   it("원본 하나 · 정보가 거의 없어도 빈 글이나 임시 문구를 넣지 않는다", () => {
     const next = planEdits({ brief: { ...emptyBrief(), shop: "시험 빵집" }, sources: [hand] });
     expect(next.plans.flatMap(words).every((t) => t === "시험 빵집")).toBe(true);
-    expect(next.plans.every((e) => editSeconds(e) > 2)).toBe(true);
+    expect(next.plans.every((e) => editSeconds(e) >= 2)).toBe(true);
+    expect(next).toMatchObject({ one: true });
+    expect(recommend(next)).toBe(next.plans[0].id);
   });
 });
 
@@ -76,9 +79,44 @@ describe("원본 동영상", () => {
     }
     expect(plans[0].cuts[0].texts[0].from).toBeCloseTo(3.2 - plans[0].cuts[0].from);
   });
-  it("자막 없는 컷은 원본 길이를 넘지 않고, 글을 읽는 컷만 마지막 화면을 남긴다", () => {
+  it("어느 컷도 원본 길이를 넘지 않는다 (멈춘 화면으로 채우지 않는다)", () => {
     const short = { ...video, length: 1.5, moments: [{ at: 1.2, kind: "reveal" as const, note: "" }] };
-    for (const e of planEdits({ brief, sources: [short] }).plans) for (const c of e.cuts) expect(c.texts.length ? c.from : c.from + c.seconds).toBeLessThanOrEqual(1.5);
+    for (const e of planEdits({ brief, sources: [short] }).plans) for (const c of e.cuts) expect(c.from + c.seconds).toBeLessThanOrEqual(1.5);
+  });
+});
+
+describe("같은 사진이 오래 이어지지 않게", () => {
+  const still = () => true;
+  it("사진만 있으면 같은 사진을 3초 넘게 잇지 않고, 안 쓴 사진을 마지막에 쓴다", () => {
+    for (const all of [[slice, whole], [hand, slice, whole], [whole]]) {
+      for (const e of planEdits({ brief: { ...brief, contact: "DM" }, sources: all }).plans) {
+        expect(longestStill(e, still)).toBeLessThanOrEqual(3);
+        expect(new Set(order(e)).size).toBe(Math.min(all.length, 3));
+      }
+    }
+  });
+  it("쓸 장면이 하나면 안도 하나", () => {
+    expect(planEdits({ brief, sources: [whole] })).toMatchObject({ one: true, plans: [{ id: "answer" }] });
+    expect(planEdits({ brief, sources: [slice, whole] }).one).toBe(false);
+  });
+});
+
+describe("장면마다 다른 자막 자리", () => {
+  it("이어 붙인 영상은 그 장면에서 잰 자리로 자막을 놓고, 담당자가 고친 자리는 지킨다", () => {
+    const grid = (up: number) => ({ cols: 1, rows: 2, luma: [30, 30], busy: [up, 0.5 - up] });
+    const box = (y0: number, y1: number) => ({ x0: 0, x1: 1, y0, y1 });
+    const s = { ...hand, grid: grid(0.25), looks: [0, 3].map((at) => ({ at, sharp: 1, light: 0.5, shake: 0, print: [], grid: grid(at ? 0.5 : 0), subject: at ? box(0, 0.5) : box(0.5, 1), point: at ? box(0, 0.5) : box(0.5, 1) })) };
+    const f = { view: "fill" as const, x: 0.5, y: 0.5, zoom: 1 };
+    expect([0, 2.5, 3, 5].map((at) => spotFor(seenAt(s, at), f, 100).place)).toEqual(["top", "top", "bottom", "bottom"]);
+    expect(seenAt(byHand(s, { point: CENTER_BOX }), 4).point).toEqual(CENTER_BOX);
+  });
+});
+
+describe("컷과 시간", () => {
+  it("프레임이 바뀌는 때에 꼭 맞아도 그 프레임을 보고, 마지막 프레임을 넘지 않는다", () => {
+    for (let i = 0; i < 270; i++) expect(Math.floor(sourceAt(2.7, i / 30, 60) * 30 + 1e-9)).toBe(81 + i);
+    expect(Math.floor(sourceAt(0, 99, 10) * 30)).toBe(299);
+    expect(sourceAt(0, 0, 0)).toBe(0);
   });
 });
 
@@ -99,8 +137,8 @@ describe("참고 영상과 가게 의견", () => {
     const habit: Habit = { shop: "시험 빵집", log: [{ at: "", plan: "notice", wishes: ["priceLonger"], note: "" }] };
     const at = (h?: Habit) => planEdits({ brief, sources: [slice, whole], habit: h }).plans[1].cuts.map((c) => c.seconds);
     const [plain, longer] = [at(), at(habit)];
-    expect(longer[1] - plain[1]).toBeCloseTo(0.6);
-    expect(longer[2]).toBe(plain[2]);
+    expect(longer[2] - plain[2]).toBeCloseTo(0.6);
+    expect(longer.slice(0, 2)).toEqual(plain.slice(0, 2));
   });
   it("최근 영상과 첫 컷 · 차례가 겹치면 알린다", () => {
     const { plans } = planEdits({ brief, sources: [slice, whole] });

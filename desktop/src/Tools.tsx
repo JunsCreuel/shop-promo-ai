@@ -2,8 +2,9 @@ import { useState } from "react";
 import { FormField } from "@/components/ui/FormField";
 import { Input } from "@/components/ui/Input";
 import { Select } from "@/components/ui/Select";
-import { TEXT_FONTS, round1, type Cut, type CutText, type EditPlan, type FactKey, type TextFont } from "@/lib/reels/edit";
-import { frameFor, type Source } from "@/lib/reels/source";
+import { TEXT_FONTS, floor1, round1, type Cut, type CutText, type EditPlan, type FactKey, type TextFont, type Tone } from "@/lib/reels/edit";
+import { frameFor, seenAt, type Source } from "@/lib/reels/source";
+import { matchTone } from "@/lib/reels/tone";
 import { swapsFor, usedIn, type Swap } from "@/lib/reels/views";
 import { cn } from "@/lib/utils/cn";
 import { Go, IconButton, Panel, Plain } from "./controls";
@@ -12,28 +13,34 @@ import { Mark } from "./icons";
 import { Icon } from "@/components/ui/Icon";
 import { MIN_SECONDS, clampSeconds, isVideo, mediaUrl } from "./project";
 import { Scrub } from "./Scrub";
-import { frameAt, type Strips } from "./strip";
+import { useFrames, type Frames } from "./frames";
+import { Pic } from "./Pic";
+import { Wave, useWaves } from "./waves";
 
 const options = <K extends string>(o: Record<K, string>) => (Object.keys(o) as K[]).map((value) => ({ value, label: o[value] }));
 const within = (v: number, max: number) => round1(Math.min(max, Math.max(0, v)));
 
-/** 장면에서 화면만 바꿀 때 같이 바뀌는 것. 자막 · 길이 · 차례 · 음악은 그대로 */
-export type Shot = Pick<Cut, "source" | "from" | "frame" | "volume" | "reason" | "again">;
-export const shotOf = (c: Cut): Shot => ({ source: c.source, from: c.from, frame: c.frame, volume: c.volume, reason: c.reason, again: c.again });
-export const sameShot = (a: Shot, b: Shot) => a.source === b.source && a.from === b.from;
-export function shotFor(cut: Cut, v: Pick<Swap, "source" | "from" | "label">, sources: readonly Source[]): Shot {
+/** 장면에서 화면만 바꿀 때 같이 바뀌는 것. 자막 · 차례 · 음악은 그대로, 길이는 이어지는 화면이 모자랄 때만 줄인다 */
+export type Shot = Pick<Cut, "source" | "from" | "seconds" | "frame" | "volume" | "reason" | "again" | "tone">;
+export const shotOf = (c: Cut): Shot => ({ source: c.source, from: c.from, seconds: c.seconds, frame: c.frame, volume: c.volume, reason: c.reason, again: c.again, tone: c.tone });
+export const sameShot = (a: Shot, b: Shot) => a.source === b.source && a.from === b.from && a.seconds === b.seconds;
+export function shotFor(cut: Cut, v: Pick<Swap, "source" | "from" | "seconds" | "label">, sources: readonly Source[]): Shot {
   const s = sources.find((x) => x.id === v.source);
-  return { source: v.source, from: v.from, frame: s ? frameFor(s, cut.frame.view === "fill" ? "close" : "whole") : cut.frame, volume: s?.hasSound ? cut.volume || 1 : 0, reason: `교체한 장면 · ${v.label}`, again: undefined };
+  return { source: v.source, from: v.from, seconds: v.seconds, frame: s ? frameFor(seenAt(s, v.from), cut.frame.view === "fill" ? "close" : "whole") : cut.frame, volume: s?.hasSound ? cut.volume || 1 : 0, reason: `교체한 장면 · ${v.label}`, again: undefined, tone: undefined };
 }
+const spanText = (from: number, seconds: number) => `${from.toFixed(1)}~${(from + seconds).toFixed(1)}초`;
 
-type SwapProps = { project: string; index: number; cut: Cut; edit: EditPlan; sources: readonly Source[]; strips: Strips; before: Shot; after: Shot | null; side: "before" | "after"; /** 넣어 본 화면으로 이미 바꿈 */ done: boolean; onTry: (s: Shot) => void; onSide: (side: "before" | "after") => void; onSwap: () => void; onGet: () => void; onClose: () => void };
-/** 화면 교체: 고른 원본이 같은 자리 · 같은 길이로 큰 화면에 바로 들어가 재생된다 */
-export function SwapTool({ project, index, cut, edit, sources, strips, before, after, side, done, onTry, onSide, onSwap, onGet, onClose }: SwapProps) {
+type SwapProps = { project: string; index: number; cut: Cut; edit: EditPlan; sources: readonly Source[]; frames: Frames; before: Shot; after: Shot | null; side: "before" | "after"; /** 장면이 시작하고 지난 초 (재생 위치) */ local: number; /** 넣어 본 화면으로 이미 바꿈 */ done: boolean; onTry: (s: Shot) => void; onSide: (side: "before" | "after") => void; onSwap: () => void; onGet: () => void; onClose: () => void };
+/** 화면 교체: 고른 원본이 같은 자리에서 큰 화면에 바로 들어가 재생된다. 교체를 누르기 전에는 편집이 바뀌지 않는다 */
+export function SwapTool({ project, index, cut, edit, sources, frames, before, after, side, local, done, onTry, onSide, onSwap, onGet, onClose }: SwapProps) {
   const base = { ...edit, cuts: edit.cuts.map((c, i) => (i === index ? { ...c, ...before } : c)) };
   const list = swapsFor(base, index, sources);
   const sourceOf = (id: string) => sources.find((s) => s.id === id);
-  const pic = (s: Pick<Shot, "source" | "from">) => (isVideo(s.source) ? frameAt(strips, sourceOf(s.source), s.from + cut.seconds / 2) : mediaUrl(project, s.source));
+  const spot = (s: Pick<Shot, "source" | "from" | "seconds">) => ({ source: s.source, at: s.from + s.seconds / 2 });
+  const get = useFrames(frames, [before, ...(after ? [after] : []), ...list].map(spot));
   const film = after && sourceOf(after.source);
+  const heard = (s: Shot) => Boolean(sourceOf(s.source)?.hasSound) && s.volume > 0;
+  const shorter = after !== null && after.seconds < before.seconds;
   return (
     <Panel
       title="화면 교체"
@@ -41,7 +48,7 @@ export function SwapTool({ project, index, cut, edit, sources, strips, before, a
       onClose={onClose}
       foot={
         <Go className="w-full" disabled={!after || done} onClick={onSwap}>
-          {done ? "교체됨" : "이 장면만 교체"}
+          {done ? "교체됨" : shorter ? `${after.seconds}초로 줄여 교체` : "이 장면만 교체"}
         </Go>
       }
     >
@@ -50,24 +57,62 @@ export function SwapTool({ project, index, cut, edit, sources, strips, before, a
           const shot = k === "before" ? before : after;
           return (
             <button key={k} type="button" role="radio" aria-checked={side === k} disabled={!shot} onClick={() => onSide(k)} className="press group text-left disabled:opacity-60">
-              <span className={cn("relative block h-40 overflow-hidden rounded-btn bg-line-soft", side === k && shot && "ring-3 ring-brand-500")}>
-                {shot && <img src={pic(shot)} alt="" className="h-full w-full object-cover" />}
+              <span className={cn("relative grid h-44 place-items-center overflow-hidden rounded-btn bg-line-soft", side === k && shot && "ring-3 ring-brand-500")}>
+                {shot && <Pic project={project} source={sourceOf(shot.source)} view={shot.frame} frame={get(spot(shot))} className="h-full" />}
                 {shot && <Mark name="play" className="absolute right-2 bottom-2 h-6 w-6 rounded-full bg-ink/70 p-1 text-white" />}
               </span>
               <span className={cn("mt-1 block text-sm", side === k ? "font-bold" : "text-body")}>{k === "before" ? "교체 전" : "교체 후"}</span>
+              <span className="block text-xs text-muted tabular-nums">{!shot ? "후보 선택 전" : isVideo(shot.source) ? `원본 ${spanText(shot.from, shot.seconds)}` : "사진"}</span>
             </button>
           );
         })}
       </div>
-      {film?.kind === "video" && after && <Scrub label="교체할 구간" strip={strips.get(film.id)} length={film.length} at={after.from} onAt={(at) => onTry({ ...after, from: round1(Math.max(0, Math.min(at, film.length - Math.min(cut.seconds, film.length)))) })} />}
-      <ul aria-label="교체할 원본" className="grid grid-cols-3 gap-2">
+      {after && film?.kind === "video" && (
+        <div>
+          <Scrub label="교체할 구간의 시작" frames={frames} source={film} at={after.from} playing={side === "after" ? Math.min(film.length, after.from + local) : null} ranges={[{ from: after.from, to: after.from + after.seconds, mine: true }, ...usedIn({ cuts: base.cuts.filter((_, i) => i !== index) }, film.id, film.length).map((u) => ({ from: u.from, to: u.to, label: String(u.index >= index ? u.index + 2 : u.index + 1) }))]} onAt={(at) => onTry({ ...after, seconds: Math.min(before.seconds, floor1(film.length)), from: round1(Math.max(0, Math.min(at, film.length - Math.min(before.seconds, film.length)))) })} />
+          <dl className="mt-2 grid grid-cols-[auto_1fr] gap-x-3 text-sm tabular-nums">
+            <dt className="text-muted">사용 구간</dt>
+            <dd>
+              {spanText(after.from, after.seconds)} <span className="text-muted">({after.seconds.toFixed(1)}초)</span>
+            </dd>
+            <dt className="text-muted">원본 재생 위치</dt>
+            <dd>
+              {(side === "after" ? Math.min(film.length, after.from + local) : after.from).toFixed(1)}초 <span className="text-muted">/ 전체 {film.length.toFixed(1)}초</span>
+            </dd>
+          </dl>
+        </div>
+      )}
+      {after && (
+        <ul aria-label="같이 바뀌는 것" className="space-y-1 text-sm">
+          {shorter && (
+            <li className="font-semibold text-danger">
+              장면 길이 {before.seconds}초 → {after.seconds}초 <span className="font-normal">· 이어지는 화면 부족</span>
+            </li>
+          )}
+          <li>
+            촬영 소리 {heard(before) ? "있음" : "없음"} → {heard(after) ? "있음" : "없음"}
+          </li>
+        </ul>
+      )}
+      <ul aria-label="교체할 원본" className="grid grid-cols-3 gap-x-2 gap-y-3">
         {list.map((v) => {
           const on = after?.source === v.source && (!isVideo(v.source) || Math.abs(after.from - v.from) < 0.05);
+          const usedCut = v.used === null ? null : base.cuts[v.used];
+          const s = sourceOf(v.source);
           return (
             <li key={v.key}>
               <button type="button" aria-pressed={on} aria-label={`${v.label} 넣어 보기`} title={v.label} onClick={() => onTry(shotFor({ ...cut, ...before }, v, sources))} className="press block w-full text-left">
-                <img src={pic(v)} alt="" className={cn("h-32 w-full rounded-btn bg-ink object-cover", on && "ring-3 ring-ink")} />
-                <span className="mt-1 block truncate text-xs text-muted tabular-nums">{v.used !== null ? `장면 ${v.used + 1}에서 사용 중` : isVideo(v.source) ? `${v.from}초부터` : "사진"}</span>
+                <span className={cn("grid h-32 place-items-center overflow-hidden rounded-btn bg-line-soft", on && "ring-3 ring-ink")}>
+                  <Pic project={project} source={s} view={s ? frameFor(seenAt(s, v.from), before.frame.view === "fill" ? "close" : "whole") : before.frame} frame={get(spot(v))} className="h-full" />
+                </span>
+                <span className="mt-1 block text-xs tabular-nums">{isVideo(v.source) ? spanText(v.from, v.seconds) : "사진"}</span>
+                {v.used !== null && (
+                  <span className="block text-xs text-muted tabular-nums">
+                    장면 {v.used + 1}에서 사용 중{usedCut && isVideo(v.source) && ` · ${spanText(usedCut.from, usedCut.seconds)}`}
+                  </span>
+                )}
+                {v.like !== null && <span className="block text-xs text-muted">장면 {v.like + 1}과 비슷한 구도</span>}
+                {(v.flaws.length > 0 || v.seconds < before.seconds) && <span className="block text-xs text-danger">{[...v.flaws, v.seconds < before.seconds && `${v.seconds}초까지`].filter(Boolean).join(" · ")}</span>}
               </button>
             </li>
           );
@@ -89,8 +134,8 @@ const LOOK = options({ plain: "없음", shade: "어두운 그림자", box: "검�
 const INK = options({ light: "흰색", dark: "검은색", accent: "강조 색" });
 const NEW: CutText = { text: "", size: "mid", place: "bottom", look: "shade", ink: "light", from: 0, to: null };
 
-type TextProps = { index: number; cut: Cut; line: number; onLine: (n: number) => void; onChange: (part: Partial<Cut>, key?: string) => void; /** 손으로 고친 자막. fact = 거래 조건에서 온 것이면 그 칸 */ onOwn: (n: number, text: string, fact: FactKey | undefined) => void; onDrop: (n: number) => void; onClose: () => void };
-export function TextTool({ index, cut, line, onLine, onChange, onOwn, onDrop, onClose }: TextProps) {
+type TextProps = { /** 앱 버튼이 가리는 자리를 큰 화면에 표시 */ guide: boolean; onGuide: (on: boolean) => void; index: number; cut: Cut; line: number; onLine: (n: number) => void; onChange: (part: Partial<Cut>, key?: string) => void; /** 손으로 고친 자막. fact = 거래 조건에서 온 것이면 그 칸 */ onOwn: (n: number, text: string, fact: FactKey | undefined) => void; onDrop: (n: number) => void; onClose: () => void };
+export function TextTool({ guide, onGuide, index, cut, line, onLine, onChange, onOwn, onDrop, onClose }: TextProps) {
   const n = Math.min(line, cut.texts.length - 1);
   const x: CutText | undefined = cut.texts[n];
   const set = (part: Partial<CutText>, key?: string) => onChange({ texts: cut.texts.map((o, i) => (i === n ? { ...o, ...part } : o)) }, key);
@@ -111,6 +156,10 @@ export function TextTool({ index, cut, line, onLine, onChange, onOwn, onDrop, on
           </li>
         ))}
       </ul>
+      <label className="flex items-center gap-2 text-sm font-semibold">
+        <input type="checkbox" checked={guide} onChange={(e) => onGuide(e.target.checked)} className="h-4 w-4 accent-ink" />
+        앱 버튼에 가리는 자리 표시
+      </label>
       {cut.texts.length < 4 && (
         <Plain className="-ml-3" onClick={add}>
           <Icon name="plus" className="h-4 w-4" />
@@ -153,8 +202,8 @@ export function TextTool({ index, cut, line, onLine, onChange, onOwn, onDrop, on
   );
 }
 
-type TimeProps = { index: number; cut: Cut; edit: EditPlan; source: Source | undefined; strips: Strips; onChange: (part: Partial<Cut>, key?: string) => void; onClose: () => void };
-export function TimeTool({ index, cut, edit, source: s, strips, onChange, onClose }: TimeProps) {
+type TimeProps = { index: number; cut: Cut; edit: EditPlan; source: Source | undefined; frames: Frames; onChange: (part: Partial<Cut>, key?: string) => void; onClose: () => void };
+export function TimeTool({ index, cut, edit, source: s, frames, onChange, onClose }: TimeProps) {
   const long = s?.length ?? 0;
   const set = (seconds: number) => onChange({ seconds: clampSeconds(cut, seconds, long) }, `seconds-${cut.id}`);
   return (
@@ -170,13 +219,10 @@ export function TimeTool({ index, cut, edit, source: s, strips, onChange, onClos
       </div>
       {s && long > 0 && (
         <FormField label="원본에서 시작할 때">
-          <Scrub label="원본에서 시작할 때" strip={strips.get(s.id)} length={long} at={cut.from} onAt={(at) => onChange({ from: round1(Math.max(0, Math.min(at, long - Math.min(cut.seconds, long)))) }, `cut-from-${cut.id}`)}>
-            {usedIn(edit, s.id, long).map((u) => (
-              <span key={u.index} className={cn("pointer-events-none absolute inset-y-0 border-2 text-xs font-bold text-white", u.index === index ? "border-brand-500 bg-brand-500/30" : "border-white bg-white/25")} style={{ left: `${(u.from / long) * 100}%`, width: `${(Math.max(0.2, u.to - u.from) / long) * 100}%` }}>
-                {u.index + 1}
-              </span>
-            ))}
-          </Scrub>
+          <Scrub label="원본에서 시작할 때" frames={frames} source={s} at={cut.from} ranges={usedIn(edit, s.id, long).map((u) => ({ from: u.from, to: u.to, label: String(u.index + 1), mine: u.index === index }))} onAt={(at) => onChange({ from: round1(Math.max(0, Math.min(at, long - Math.min(cut.seconds, long)))) }, `cut-from-${cut.id}`)} />
+          <p className="mt-2 text-sm tabular-nums">
+            원본 {spanText(cut.from, cut.seconds)} <span className="text-muted">/ 전체 {long.toFixed(1)}초</span>
+          </p>
         </FormField>
       )}
     </Panel>
@@ -200,6 +246,7 @@ export function FrameTool({ index, cut, source: s, onChange, onClose }: FramePro
           </button>
         ))}
       </div>
+      <p className="text-sm text-muted">큰 화면에서 끌기 · 휠로 확대</p>
       <Slide label="확대" min={1} max={3} value={cut.frame.zoom} show={`${Math.round(cut.frame.zoom * 100)}%`} onChange={(zoom) => frame({ zoom }, `zoom-${cut.id}`)} />
       <Slide label="가로 위치" value={cut.frame.x} show={`${Math.round(cut.frame.x * 100)}%`} onChange={(v) => frame({ x: v }, `x-${cut.id}`)} />
       <Slide label="세로 위치" value={cut.frame.y} show={`${Math.round(cut.frame.y * 100)}%`} onChange={(v) => frame({ y: v }, `y-${cut.id}`)} />
@@ -212,13 +259,18 @@ export function FrameTool({ index, cut, source: s, onChange, onClose }: FramePro
   );
 }
 
-type SoundProps = { index: number; cut: Cut; source: Source | undefined; onChange: (part: Partial<Cut>, key?: string) => void; onClose: () => void };
-export function SoundTool({ index, cut, source: s, onChange, onClose }: SoundProps) {
+type SoundProps = { project: string; index: number; cut: Cut; source: Source | undefined; onChange: (part: Partial<Cut>, key?: string) => void; onClose: () => void };
+export function SoundTool({ project, index, cut, source: s, onChange, onClose }: SoundProps) {
   const [last] = useState(cut.volume || 1);
+  const url = s?.hasSound ? mediaUrl(project, s.id) : "";
+  const waves = useWaves(url ? [url] : []);
   return (
     <Panel title="촬영 소리" sub={`장면 ${index + 1}`} onClose={onClose}>
       {s?.hasSound ? (
         <>
+          <div className="h-16 rounded-btn bg-subtle text-body">
+            <Wave wave={waves.get(url)} from={cut.from} seconds={cut.seconds} volume={cut.volume} className="h-full w-full" />
+          </div>
           <Slide label="소리 크기" step={0.05} value={cut.volume} show={`${Math.round(cut.volume * 100)}%`} onChange={(volume) => onChange({ volume }, `volume-${cut.id}`)} />
           <Plain className="-ml-3" onClick={() => onChange({ volume: cut.volume ? 0 : last })}>
             {cut.volume ? "소리 끄기" : "소리 켜기"}
@@ -229,4 +281,68 @@ export function SoundTool({ index, cut, source: s, onChange, onClose }: SoundPro
       )}
     </Panel>
   );
+}
+
+type ToneProps = { index: number; cut: Cut; /** 바로 앞 장면 */ last: Cut | undefined; project: string; sources: readonly Source[]; frames: Frames; /** 보정 전 화면으로 보는 중 */ raw: boolean; onRaw: (on: boolean) => void; onChange: (part: Partial<Cut>, key?: string) => void; onClose: () => void };
+/** 장면 하나의 밝기와 색온도. 원본 파일은 그대로 */
+export function ToneTool({ index, cut, last, project, sources, frames, raw, onRaw, onChange, onClose }: ToneProps) {
+  const tone = cut.tone ?? { light: 0, warm: 0 };
+  const pair = last ? [last, cut] : [cut];
+  const spot = (c: Cut) => ({ source: c.source, at: c.from + c.seconds / 2 });
+  const get = useFrames(frames, pair.map(spot));
+  const srcOf = (c: Cut) => {
+    const f = get(spot(c));
+    return isVideo(c.source) ? (f && f !== "failed" ? f.src : "") : mediaUrl(project, c.source);
+  };
+  const set = (part: Partial<Tone>, key?: string) => {
+    const next = { ...tone, ...part };
+    onChange({ tone: next.light || next.warm ? next : undefined }, key);
+  };
+  const match = async () => {
+    if (!last) return;
+    const [before, now] = await Promise.all([last, cut].map((c) => meanOf(srcOf(c))));
+    if (before && now) set(matchTone(now, before));
+  };
+  return (
+    <Panel title="색감" sub={`장면 ${index + 1}`} onClose={onClose}>
+      {last && (
+        <div className="flex items-center gap-3">
+          {pair.map((c, i) => (
+            <span key={c.id} className="text-xs text-muted">
+              <Pic project={project} source={sources.find((s) => s.id === c.source)} view={c.frame} frame={get(spot(c))} className="mb-1 h-28 rounded-print" />
+              {i ? `장면 ${index + 1} 원본` : `장면 ${index} 원본`}
+            </span>
+          ))}
+          <Plain className="border border-line" disabled={!pair.every((c) => srcOf(c))} onClick={() => void match()}>
+            앞 장면에 맞추기
+          </Plain>
+        </div>
+      )}
+      <Slide label="밝기" min={-1} max={1} step={0.05} value={tone.light} show={`${tone.light > 0 ? "+" : ""}${Math.round(tone.light * 100)}`} onChange={(light) => set({ light }, `light-${cut.id}`)} />
+      <Slide label="색온도" min={-1} max={1} step={0.05} value={tone.warm} show={tone.warm === 0 ? "0" : `${tone.warm > 0 ? "따뜻하게" : "차갑게"} ${Math.round(Math.abs(tone.warm) * 100)}`} onChange={(warm) => set({ warm }, `warm-${cut.id}`)} />
+      <div className="-ml-3 flex">
+        <Plain on={raw} aria-pressed={raw} disabled={!cut.tone} onClick={() => onRaw(!raw)}>
+          보정 전 보기
+        </Plain>
+        <Plain disabled={!cut.tone} onClick={() => onChange({ tone: undefined })}>
+          원본 색으로
+        </Plain>
+      </div>
+    </Panel>
+  );
+}
+/** 그림 한 장의 평균 색 */
+async function meanOf(src: string): Promise<[number, number, number] | null> {
+  const el = new Image();
+  el.src = src;
+  if (!src || !(await el.decode().then(() => true, () => false))) return null;
+  const c = document.createElement("canvas");
+  [c.width, c.height] = [24, 42];
+  const g = c.getContext("2d", { willReadFrequently: true });
+  g?.drawImage(el, 0, 0, 24, 42);
+  const d = g?.getImageData(0, 0, 24, 42).data;
+  if (!d) return null;
+  const sum: [number, number, number] = [0, 0, 0];
+  for (let i = 0; i < d.length; i += 4) for (let k = 0; k < 3; k++) sum[k] += d[i + k] / (24 * 42);
+  return sum;
 }

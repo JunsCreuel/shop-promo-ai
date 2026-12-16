@@ -1,7 +1,21 @@
 import type { Mp4Audio } from "@/lib/reels/mp4";
 
 /** 소리 조각: 파일의 offset 초부터 seconds 동안을 영상의 start 초에 얹는다 */
-export type SoundPart = { url: string; start: number; offset: number; seconds: number; volume: number; loop?: boolean; fadeOut?: number };
+export type SoundPart = { url: string; start: number; offset: number; seconds: number; volume: number; loop?: boolean; fadeOut?: number; /** 이 구간에서는 작게 (촬영 소리가 들리게) */ dips?: readonly Dip[] };
+/** 촬영 소리 아래에 깔릴 때의 음악 크기 */
+export const DUCK = 0.3;
+const RAMP = 0.2;
+type Dip = { from: number; to: number };
+/** 이어지거나 거의 붙은 구간은 하나로 (사이에서 음악이 출렁이지 않게) */
+export function joinDips(dips: readonly Dip[]): Dip[] {
+  const out: Dip[] = [];
+  for (const d of [...dips].sort((a, b) => a.from - b.from)) {
+    const last = out[out.length - 1];
+    if (last && d.from - last.to < RAMP * 3) last.to = Math.max(last.to, d.to);
+    else out.push({ ...d });
+  }
+  return out;
+}
 
 const RATE = 48_000;
 
@@ -34,6 +48,14 @@ export async function mixSound(parts: readonly SoundPart[], length: number): Pro
     const out = Math.max(soft, Math.min(p.fadeOut ?? 0, p.seconds / 2));
     gain.gain.setValueAtTime(0, p.start);
     gain.gain.linearRampToValueAtTime(p.volume, p.start + soft);
+    for (const d of joinDips(p.dips ?? [])) {
+      const [from, to] = [Math.max(p.start + soft, d.from - RAMP), Math.min(end - out, d.to)];
+      if (to - from <= RAMP * 2) continue;
+      gain.gain.setValueAtTime(p.volume, from);
+      gain.gain.linearRampToValueAtTime(p.volume * DUCK, from + RAMP);
+      gain.gain.setValueAtTime(p.volume * DUCK, to - 0.001);
+      gain.gain.linearRampToValueAtTime(p.volume, Math.min(end - out, to + RAMP));
+    }
     gain.gain.setValueAtTime(p.volume, end - out);
     gain.gain.linearRampToValueAtTime(0, end);
     source.connect(gain).connect(ctx.destination);

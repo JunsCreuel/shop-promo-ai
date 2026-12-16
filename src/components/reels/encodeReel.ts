@@ -1,5 +1,5 @@
 import { muxMp4, type Mp4Sample } from "@/lib/reels/mp4";
-import { cutAt, editSeconds, type EditPlan } from "@/lib/reels/edit";
+import { cutAt, cutStart, editSeconds, type EditPlan } from "@/lib/reels/edit";
 import { mixSound, type SoundPart } from "./mixSound";
 import { FPS, H, W, clipTime, drawEdit, loadReelFont, type Accent, type ReelMedia } from "./drawReel";
 
@@ -50,6 +50,47 @@ export function seek(video: HTMLVideoElement, time: number): Promise<void> {
   });
 }
 
+/** 편집한 화면과 저장된 화면을 견줄 작은 밝기 그림 */
+const [MW, MH] = [27, 48];
+function grayOf(el: CanvasImageSource): Uint8ClampedArray {
+  const c = document.createElement("canvas");
+  c.width = MW;
+  c.height = MH;
+  const g = c.getContext("2d", { willReadFrequently: true });
+  if (!g) throw new Error("canvas");
+  g.drawImage(el, 0, 0, MW, MH);
+  const d = g.getImageData(0, 0, MW, MH).data;
+  return Uint8ClampedArray.from({ length: MW * MH }, (_, i) => d[i * 4] * 0.299 + d[i * 4 + 1] * 0.587 + d[i * 4 + 2] * 0.114);
+}
+type Mark = { frame: number; cut: number; gray: Uint8ClampedArray };
+/** 저장한 파일을 다시 열어 장면마다 첫 · 가운데 · 마지막 프레임이 편집과 같은지 본다. 다르면 그 장면 번호로 알린다 */
+async function checkSaved(blob: Blob, marks: readonly Mark[]): Promise<void> {
+  const url = URL.createObjectURL(blob);
+  const el = document.createElement("video");
+  try {
+    el.muted = true;
+    el.preload = "auto";
+    el.src = url;
+    await new Promise<void>((ok, fail) => {
+      el.onloadeddata = () => ok();
+      el.onerror = () => fail(new Error("저장한 영상을 다시 열지 못했어요. 다시 저장해 주세요."));
+    });
+    for (const m of marks) {
+      let gap = 255;
+      for (let n = 0; n < 2 && gap > 14; n++) {
+        if (n) await new Promise((ok) => setTimeout(ok, 200));
+        await seek(el, (m.frame + 0.5) / FPS);
+        const now = grayOf(el);
+        gap = now.reduce((sum, v, i) => sum + Math.abs(v - m.gray[i]), 0) / now.length;
+      }
+      if (gap > 14) throw new Error(`장면 ${m.cut + 1} 화면이 편집과 다르게 저장됐어요. 다시 저장해 주세요.`);
+    }
+  } finally {
+    el.removeAttribute("src");
+    URL.revokeObjectURL(url);
+  }
+}
+
 /** scale = 1 은 완성본, 0.5 는 비교용 작은 영상 */
 export async function encodeReel({ edit, media, accent, toneOf, scale = 1, sounds = [], onProgress, stopped }: { edit: EditPlan; media: ReadonlyMap<string, ReelMedia>; accent: Accent; toneOf?: (source: string) => string; scale?: 1 | 0.5; sounds?: readonly SoundPart[]; onProgress: (ratio: number) => void; stopped: () => boolean }): Promise<Blob | null> {
   const config = await pickConfig(scale);
@@ -85,6 +126,8 @@ export async function encodeReel({ edit, media, accent, toneOf, scale = 1, sound
   try {
     encoder.configure(config);
     const total = Math.round(editSeconds(edit) * FPS);
+    const marks: Mark[] = [];
+    const watch = new Set(edit.cuts.flatMap((c, n) => [0, c.seconds / 2, c.seconds - 1 / FPS].map((at) => Math.min(total - 1, Math.round((cutStart(edit, n) + at) * FPS)))));
     for (let i = 0; i < total; i++) {
       if (stopped()) return null;
       if (failure) throw failure;
@@ -92,8 +135,15 @@ export async function encodeReel({ edit, media, accent, toneOf, scale = 1, sound
       const at = cutAt(edit, t);
       const cut = edit.cuts[at.index];
       const m = media.get(cut.source);
-      if (m?.kind === "video") await seek(m.el, clipTime(m, cut.from + at.local));
+      if (m?.kind === "video") {
+        const to = clipTime(m, cut.from + at.local);
+        await seek(m.el, to);
+        // 화면이 준비되기 전에 그리면 앞 장면이나 빈 화면이 섞인다
+        if (m.el.readyState < 2 || Math.abs(m.el.currentTime - to) > 0.1) throw new Error(`장면 ${at.index + 1} 원본을 읽지 못했어요. 다시 저장해 주세요.`);
+      }
+      if (!m) throw new Error(`장면 ${at.index + 1} 원본을 찾지 못했어요. 원본을 다시 가져와 주세요.`);
       drawEdit(g, edit, media, accent, t, toneOf);
+      if (watch.has(i)) marks.push({ frame: i, cut: at.index, gray: grayOf(canvas) });
       const frame = new VideoFrame(canvas, { timestamp: Math.round((i * 1e6) / FPS), duration: Math.round(1e6 / FPS) });
       encoder.encode(frame, { keyFrame: i % (FPS * 2) === 0 });
       frame.close();
@@ -108,8 +158,10 @@ export async function encodeReel({ edit, media, accent, toneOf, scale = 1, sound
     if (failure) throw failure;
     if (!avcc || samples.length !== total) throw new Error(`frames ${samples.length}/${total}`);
     const audio = sounds.length ? await mixSound(sounds, total / FPS) : null;
+    const blob = new Blob([muxMp4({ width: W * scale, height: H * scale, fps: FPS, avcc, samples, audio })], { type: "video/mp4" });
+    await checkSaved(blob, marks);
     onProgress(1);
-    return new Blob([muxMp4({ width: W * scale, height: H * scale, fps: FPS, avcc, samples, audio })], { type: "video/mp4" });
+    return blob;
   } finally {
     if (encoder.state !== "closed") encoder.close();
   }

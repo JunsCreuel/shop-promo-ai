@@ -16,7 +16,7 @@ export type Clip = {
 const TW = 108;
 const TH = 192;
 
-function thumbOf(el: HTMLImageElement | HTMLVideoElement, w: number, h: number): string {
+export function thumbOf(el: HTMLImageElement | HTMLVideoElement, w: number, h: number): string {
   const c = document.createElement("canvas");
   c.width = TW;
   c.height = TH;

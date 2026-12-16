@@ -6,20 +6,21 @@ import { Icon } from "@/components/ui/Icon";
 import { Select } from "@/components/ui/Select";
 import { Textarea } from "@/components/ui/Textarea";
 import { factsOf, type Brief } from "@/lib/reels/brief";
-import { cutAt } from "@/lib/reels/edit";
+import { cutAt, type Cut } from "@/lib/reels/edit";
 import { industryRule } from "@/lib/reels/refs";
 import { cn } from "@/lib/utils/cn";
 import { IconButton, Panel, Plain } from "./controls";
 import { Slide, clock, day } from "./fields";
-import { mediaUrl, isVideo, type Ask, type Music, type Project, type Version } from "./project";
-import { frameAt, type Strips } from "./strip";
+import { type Ask, type Music, type Project, type Version } from "./project";
+import { useFrames, type Frames } from "./frames";
+import { Pic } from "./Pic";
 
 /** 올리기 전에 맞춰 볼 것 하나와 그 자리에서 할 일 */
 export type Check = { key: string; text: string; acts: { label: string; onClick: () => void }[] };
 
 type ReviewProps = {
   project: Project;
-  strips: Strips;
+  frames: Frames;
   checks: readonly Check[];
   /** 보고 있는 시안 (null = 지금 편집) */
   viewing: number | null;
@@ -37,7 +38,7 @@ type ReviewProps = {
 };
 
 /** 받은 수정 요청과 저장한 시안. 요청을 누르면 그 장면이 열린다 */
-export function ReviewTool({ project, strips, checks, viewing, same, time, changed, onView, onBack, onOk, onAdd, onAsk, onGo, onClose }: ReviewProps) {
+export function ReviewTool({ project, frames, checks, viewing, same, time, changed, onView, onBack, onOk, onAdd, onAsk, onGo, onClose }: ReviewProps) {
   const { versions, asks } = project;
   const [text, setText] = useState("");
   const [whole, setWhole] = useState(false);
@@ -49,15 +50,17 @@ export function ReviewTool({ project, strips, checks, viewing, same, time, chang
   const pic = (a: Ask) => {
     const then = versions.find((v) => v.n === a.version)?.edit;
     const cut = project.edit?.cuts.find((c) => c.id === a.cut) ?? (then && a.at !== null ? then.cuts[cutAt(then, a.at).index] : then?.cuts[0]);
-    const s = project.sources.find((o) => o.id === cut?.source);
-    return s && cut ? (isVideo(s.id) ? frameAt(strips, s, cut.from + cut.seconds / 2) : mediaUrl(project.id, s.id)) : "";
+    return cut ?? null;
   };
+  const spotOf = (c: Cut) => ({ source: c.source, at: c.from + c.seconds / 2 });
+  const get = useFrames(frames, [...asks.map(pic), ...versions.map((v) => v.edit.cuts[0] ?? null)].flatMap((c) => (c ? [spotOf(c)] : [])));
+  const picture = (c: Cut | null | undefined) => c && <Pic project={project.id} source={project.sources.find((s) => s.id === c.source)} view={c.frame} frame={get(spotOf(c))} className="w-full" />;
   const open = asks.filter((a) => !a.done);
   const past = asks.filter((a) => a.done);
   const row = (a: Ask) => (
     <li key={a.id} className="flex gap-3 py-2">
       <button type="button" aria-label={`${a.text} 장면 열기`} onClick={() => onGo(a)} className="press h-20 w-12 shrink-0 overflow-hidden rounded-print bg-ink">
-        <img src={pic(a)} alt="" className="h-full w-full object-cover" />
+        {picture(pic(a))}
       </button>
       <div className="min-w-0 flex-1">
         <p className="text-xs text-muted tabular-nums">
@@ -120,11 +123,10 @@ export function ReviewTool({ project, strips, checks, viewing, same, time, chang
         <ul aria-label="저장한 시안" className="divide-y divide-line-soft border-t border-line-soft">
           {[...versions].reverse().map((v) => {
             const cut = v.edit.cuts[0];
-            const s = project.sources.find((o) => o.id === cut?.source);
             return (
               <li key={v.n} className="flex gap-3 py-3">
                 <button type="button" aria-label={viewing === v.n ? "지금 편집 보기" : `${v.n}차 시안 보기`} aria-pressed={viewing === v.n} onClick={() => onView(viewing === v.n ? null : v.n)} className={cn("press h-20 w-12 shrink-0 overflow-hidden rounded-print bg-ink", viewing === v.n && "ring-3 ring-brand-500")}>
-                  {s && cut && <img src={isVideo(s.id) ? frameAt(strips, s, cut.from) : mediaUrl(project.id, s.id)} alt="" className="h-full w-full object-cover" />}
+                  {picture(cut)}
                 </button>
                 <div className="min-w-0 flex-1">
                   <p className="text-base font-bold">
@@ -152,12 +154,19 @@ export function ReviewTool({ project, strips, checks, viewing, same, time, chang
   );
 }
 
-export function MusicTool({ music, kept, onVolume, onSnap, onDrop, onClose }: { music: Music; /** 촬영 소리가 남은 장면이 있는지 */ kept: boolean; onVolume: (v: number) => void; onSnap: () => void; onDrop: () => void; onClose: () => void }) {
+export function MusicTool({ music, kept, onVolume, onUnder, onSnap, onDrop, onClose }: { music: Music; /** 촬영 소리가 남은 장면이 있는지 */ kept: boolean; onVolume: (v: number) => void; onUnder: (on: boolean) => void; onSnap: () => void; onDrop: () => void; onClose: () => void }) {
   return (
     <Panel title="음악" sub={kept ? "촬영 소리와 함께" : undefined} onClose={onClose}>
       <p className="text-base font-semibold break-all">{music.name}</p>
       <Slide label="음악 크기" step={0.05} value={music.volume} show={`${Math.round(music.volume * 100)}%`} onChange={onVolume} />
+      {kept && (
+        <label className="flex items-center gap-2 text-sm font-semibold">
+          <input type="checkbox" checked={Boolean(music.under)} onChange={(e) => onUnder(e.target.checked)} className="h-4 w-4 accent-ink" />
+          촬영 소리가 나는 장면에서 음악 작게
+        </label>
+      )}
       <div className="-ml-3 flex flex-col items-start">
+        <Plain onClick={() => onVolume(music.volume ? 0 : 0.6)}>{music.volume ? "음악 끄기" : "음악 켜기"}</Plain>
         <Plain disabled={!music.beats.length} onClick={onSnap}>
           장면 전환을 박자에 맞추기
         </Plain>
