@@ -18,7 +18,7 @@ const CARD = "rounded-card border border-line-soft bg-white";
 function Counted({ text }: { text: string }) {
   return (
     <>
-      {text.split(/((?:월 )?\d+(?:건|장|편|회))/).map((part, i) =>
+      {text.split(/((?:매?월 )?\d+(?:건|장|편|회))/).map((part, i) =>
         i % 2 ? (
           <b key={i} className="font-semibold">
             {part}
@@ -55,32 +55,17 @@ export function Plans({ title }: { title: ReactNode }) {
           <li key={p.id} className={`${CARD} p-6 md:p-[2.2vw]`}>
             <h3 className="text-base font-bold">{p.name}</h3>
             {p.price ? (
-              <>
-                <p className="mt-2 text-base tabular-nums text-muted">
-                  {p.list && (
-                    <>
-                      <span className="sr-only">정가 </span>
-                      <s>{fmtWon(p.list)}원</s>
-                    </>
-                  )}
-                </p>
-                <p className="flex flex-wrap items-baseline gap-x-1.5 font-display tabular-nums">
-                  <span className="text-xl font-extrabold tracking-[-0.04em] lg:text-2xl">{fmtWon(p.price)}원</span>
-                  <span className="text-base">/ 월</span>
-                </p>
-              </>
+              <p className="mt-2 flex flex-wrap items-baseline gap-x-1.5 font-display tabular-nums">
+                <span className="text-xl font-extrabold tracking-[-0.04em] lg:text-2xl">{fmtWon(p.price)}원</span>
+                <span className="text-base">/ 월</span>
+              </p>
             ) : (
-              <>
-                <p aria-hidden className="mt-2 hidden text-base md:block">
-                  &nbsp;
-                </p>
-                <p className="mt-2 font-display md:mt-0">
-                  <a href="#consult" className="press inline-flex items-center gap-2 text-xl font-extrabold tracking-[-0.04em] lg:text-2xl">
-                    {CARE_ASK}
-                    <Arrow />
-                  </a>
-                </p>
-              </>
+              <p className="mt-2 font-display">
+                <a href="#consult" className="press inline-flex items-center gap-2 text-xl font-extrabold tracking-[-0.04em] lg:text-2xl">
+                  {CARE_ASK}
+                  <Arrow />
+                </a>
+              </p>
             )}
             <ul className="mt-5 border-t border-line-soft text-base">
               {p.base && <li className="border-b border-line-soft py-3 text-muted">{p.base}</li>}

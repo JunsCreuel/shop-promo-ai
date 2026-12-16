@@ -16,50 +16,38 @@ const everyLine = [
 ];
 
 describe("관리 서비스 패키지", () => {
-  it("값: 라이트 45만 · 스탠다드 59만 · 올인원은 값 대신 상담 문의, 첫 달 라이트 19만", () => {
+  it("값: 라이트 29만 · 스탠다드 49만 · 올인원은 값 대신 상담 문의, 첫 달 라이트 19만", () => {
     expect(CARE_PACKAGES.map((p) => [p.name, p.price])).toEqual([
-      ["라이트", 450_000],
-      ["스탠다드", 590_000],
+      ["라이트", 290_000],
+      ["스탠다드", 490_000],
       ["올인원", undefined],
     ]);
-    expect(pkg("allinone").list).toBeUndefined();
     expect(CARE_ASK).toBe("상담 문의");
     expect(CARE_FIRST_MONTH).toBe(190_000);
-    expect(CARE_FROM).toBe(450_000);
-    expect(fmtMan(CARE_FROM)).toBe("45만 원");
+    expect(CARE_FROM).toBe(290_000);
+    expect(fmtMan(CARE_FROM)).toBe("29만 원");
   });
 
-  it("값의 간격: 라이트는 스탠다드보다 25% 넘게 싸지 않다", () => {
-    const [light, standard] = ["light", "standard"].map((id) => pkg(id).price ?? 0);
-    expect(light).toBeLessThan(standard);
-    expect(light).toBeGreaterThanOrEqual(standard * 0.75);
+  it("방문 촬영은 값이 있는 패키지마다 맨 앞 항목이고, 되는 지역을 같이 적는다", () => {
+    for (const id of ["light", "standard"]) expect(pkg(id).items[0], id).toContain("방문 촬영");
+    expect(CARE_START.find((r) => r.label === "방문 촬영 지역")?.value).toBeTruthy();
   });
 
-  it("정가: 60만 · 80만, 받는 값과의 차이는 20~30%", () => {
-    expect(CARE_PACKAGES.map((p) => p.list)).toEqual([600_000, 800_000, undefined]);
-    for (const p of CARE_PACKAGES) {
-      if (!p.price || !p.list) continue;
-      const off = 1 - p.price / p.list;
-      expect(off, p.name).toBeGreaterThanOrEqual(0.2);
-      expect(off, p.name).toBeLessThanOrEqual(0.3);
-    }
+  it("건수: 라이트 방문 촬영 · 게시물 월 8건 · 포스터 인쇄와 배송 · 플레이스 수정 · 재인쇄", () => {
+    expect(pkg("light").items).toEqual(["방문 촬영 1회 (첫 달)", "인스타 · 스레드 게시물 월 8건 (기획 · 제작 · 업로드)", "포스터 월 1장 (인쇄 · 배송 포함)", "네이버 플레이스 메뉴 · 가격 · 영업시간 수정 (수시)", "가격 · 글자 오류 시 무료 재인쇄"]);
   });
 
-  it("건수: 라이트 월 8건(기획 · 제작 · 업로드) · 포스터 2장 · 새소식 2건 · 홍보 계획 캘린더", () => {
-    expect(pkg("light").items).toEqual(["인스타 · 스레드 게시물 월 8건 (기획 · 제작 · 업로드)", "포스터 2장", "네이버 플레이스 새소식 2건", "홍보 계획 캘린더 (매월 25일)"]);
-  });
-
-  it("건수: 스탠다드 = 라이트 + 릴스 4편 · 블로그 4건 · 답글 초안 · 월말 리포트", () => {
+  it("건수: 스탠다드 = 라이트 + 매월 방문 촬영 · 릴스 4편 · 블로그 4건 · 답글 초안 · 월말 리포트", () => {
     expect(pkg("standard").base).toContain("라이트");
-    expect(pkg("standard").items).toEqual(["릴스 4편", "블로그 글 4건", "리뷰 · 댓글 답글 초안 (수시)", "월말 리포트 1장"]);
+    expect(pkg("standard").items).toEqual(["방문 촬영 매월 1회", "릴스 4편", "블로그 글 4건", "리뷰 · 댓글 답글 초안 (수시)", "월말 리포트 1장"]);
   });
 
-  it("처음 시작할 때: 첫 달 라이트 값 · 계약 전 시안", () => {
-    expect(CARE_START.map((r) => `${r.label} ${r.value}`)).toEqual(["첫 달 라이트 190,000원", "계약 전 시안 포스터 1장 무료"]);
+  it("처음 시작할 때: 첫 달 라이트 값 · 계약 전 시안 · 방문 촬영 지역", () => {
+    expect(CARE_START.map((r) => `${r.label} ${r.value}`)).toEqual(["첫 달 라이트 190,000원", "계약 전 시안 포스터 1장 무료", "방문 촬영 지역 부산 · 김해 (그 밖의 지역은 상담 시 확인)"]);
   });
 
-  it("건수: 올인원 릴스 8편 · 블로그 8건 · 포스터 4장 · 방문 촬영 1회 · 광고 운영(광고비 별도)", () => {
-    expect(pkg("allinone").items).toEqual(["릴스 8편", "블로그 글 8건", "포스터 4장", "방문 촬영 1회", "메타 광고 세팅과 운영 (광고비 별도)"]);
+  it("건수: 올인원 릴스 8편 · 블로그 8건 · 포스터 4장 · 방문 촬영 매월 1회 · 광고 운영(광고비 별도)", () => {
+    expect(pkg("allinone").items).toEqual(["릴스 8편", "블로그 글 8건", "포스터 4장", "방문 촬영 매월 1회", "메타 광고 세팅과 운영 (광고비 별도)"]);
   });
 
   it("추가 옵션 셋", () => {
@@ -86,7 +74,7 @@ describe("관리 서비스 안내 글", () => {
     for (const c of CARE_COMPARE) expect(c.cells).toHaveLength(CARE_COMPARE_ROWS.length);
     const us = CARE_COMPARE.filter((c) => c.us);
     expect(us).toHaveLength(1);
-    expect(us[0].cells[0]).toBe("45만 원부터");
+    expect(us[0].cells[0]).toBe("29만 원부터");
     expect(CARE_COMPARE_ROWS[0]).toBe("월 비용");
   });
 

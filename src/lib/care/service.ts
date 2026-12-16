@@ -7,19 +7,17 @@
 import { CARE_FIRST_MONTH, CARE_FROM, CARE_PACKAGES, fmtMan, fmtWon } from "@/lib/credits/plans";
 
 const LIGHT = CARE_PACKAGES.find((p) => p.id === "light");
-const ALLINONE = CARE_PACKAGES.find((p) => p.id === "allinone");
-/** 방문 촬영이 들어 있는 패키지 이름 (패키지 표가 바뀌면 질문 답도 같이 바뀌게) */
-const SHOOT_IN = ALLINONE?.items.some((x) => x.includes("방문 촬영")) ? ALLINONE.name : "";
 
-/** 처음 시작할 때 (패키지 표 아래 이름표 줄) */
+/** 처음 시작할 때 · 방문 촬영이 되는 지역 (패키지 표 아래 이름표 줄) */
 export const CARE_START: readonly { label: string; value: string }[] = [
   { label: "첫 달", value: `${LIGHT?.name ?? ""} ${fmtWon(CARE_FIRST_MONTH)}원`.trim() },
   { label: "계약 전 시안", value: "포스터 1장 무료" },
+  { label: "방문 촬영 지역", value: "부산 · 김해 (그 밖의 지역은 상담 시 확인)" },
 ];
 
 /** 한 달 리듬. from = 그 일이 들어 있는 가장 낮은 패키지 (없으면 모든 패키지) */
 export const CARE_RHYTHM: readonly { when: string; what: string; from?: string }[] = [
-  { when: "첫 주", what: "30분 인터뷰, 사진 모으기나 방문 촬영, 말투와 쓰지 않을 표현 정리, 계정 권한 위임" },
+  { when: "첫 주", what: "30분 인터뷰, 메뉴 · 매장 방문 촬영, 말투와 쓰지 않을 표현 정리, 계정 권한 위임" },
   { when: "매월 25일", what: "다음 달 홍보 계획 캘린더 제안 · 카카오톡 승인" },
   { when: "매주 1회", what: "그 주 게시물 확인 · 승인분만 업로드" },
   { when: "수시", what: "리뷰 · 댓글 답글 초안 전달", from: "스탠다드" },
@@ -42,7 +40,7 @@ export const CARE_FAQ: readonly { slug: string; q: string; a: string }[] = [
   { slug: "contract-term", q: "계약 기간이 정해져 있나요?", a: "아니요. 1개월 단위라 한 달만 이용하셔도 돼요." },
   { slug: "cancel", q: "그만두고 싶을 땐 어떻게 하나요?", a: "다음 결제일 전까지 알려 주세요. 위약금은 없어요." },
   { slug: "revisions", q: "수정은 어떻게 하나요?", a: "올리기 전에 시안을 먼저 보여 드려요. 고칠 곳을 반영한 뒤 승인하신 것만 올려요." },
-  { slug: "no-photos", q: "가게 사진이 없어도 되나요?", a: `네. 휴대폰으로 찍은 사진이면 돼요.${SHOOT_IN ? ` 방문 촬영은 ${SHOOT_IN}에 1회 들어 있고 추가 옵션으로 더할 수 있어요.` : ""}` },
+  { slug: "no-photos", q: "가게 사진이 없어도 되나요?", a: `네. 첫 달에 저희가 방문해서 메뉴와 매장을 찍어 드려요. ${LIGHT?.name ?? ""}는 둘째 달부터 휴대폰으로 찍은 사진을 보내 주시면 돼요.` },
   { slug: "account-access", q: "인스타그램 비밀번호를 알려 드려야 하나요?", a: "아니요. 메타 비즈니스 설정에서 파트너 권한만 주시면 돼요. 첫 주에 같이 설정해요." },
   { slug: "ad-budget", q: "광고비도 포함인가요?", a: "아니요. 광고비는 사장님 카드로 광고 플랫폼에 직접 결제해요." },
   { slug: "any-industry", q: "우리 업종도 되나요?", a: "네. 병의원은 의료광고 심의 기준에 맞춰 만들어요." },
