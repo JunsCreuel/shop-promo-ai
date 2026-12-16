@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { CARE_ASK, CARE_FIRST_MONTH, CARE_FROM, CARE_OPTIONS, CARE_PACKAGES, fmtMan } from "@/lib/credits/plans";
+import { CARE_ASK, CARE_FROM, CARE_OPTIONS, CARE_PACKAGES, fmtMan } from "@/lib/credits/plans";
 import { HELP_ARTICLES, HELP_CATEGORIES, articlesOf } from "@/lib/help/faq";
 import { CARE_CASES, CARE_COMPARE, CARE_COMPARE_NOTE, CARE_COMPARE_ROWS, CARE_FAQ, CARE_RHYTHM, CARE_START } from "./service";
 
@@ -16,16 +16,15 @@ const everyLine = [
 ];
 
 describe("관리 서비스 패키지", () => {
-  it("값: 라이트 29만 · 스탠다드 49만 · 올인원은 값 대신 상담 문의, 첫 달 라이트 19만", () => {
+  it("값: 라이트 35만 · 스탠다드 65만 · 프리미엄은 값 대신 상담 문의", () => {
     expect(CARE_PACKAGES.map((p) => [p.name, p.price])).toEqual([
-      ["라이트", 290_000],
-      ["스탠다드", 490_000],
-      ["올인원", undefined],
+      ["라이트", 350_000],
+      ["스탠다드", 650_000],
+      ["프리미엄", undefined],
     ]);
     expect(CARE_ASK).toBe("상담 문의");
-    expect(CARE_FIRST_MONTH).toBe(190_000);
-    expect(CARE_FROM).toBe(290_000);
-    expect(fmtMan(CARE_FROM)).toBe("29만 원");
+    expect(CARE_FROM).toBe(350_000);
+    expect(fmtMan(CARE_FROM)).toBe("35만 원");
   });
 
   it("방문 촬영은 값이 있는 패키지마다 맨 앞 항목이고, 되는 지역을 같이 적는다", () => {
@@ -42,12 +41,12 @@ describe("관리 서비스 패키지", () => {
     expect(pkg("standard").items).toEqual(["방문 촬영 매월 1회", "릴스 4편", "블로그 글 4건", "리뷰 · 댓글 답글 초안 (수시)", "월말 리포트 1장"]);
   });
 
-  it("처음 시작할 때: 첫 달 라이트 값 · 계약 전 시안 · 방문 촬영 지역", () => {
-    expect(CARE_START.map((r) => `${r.label} ${r.value}`)).toEqual(["첫 달 라이트 190,000원", "계약 전 시안 포스터 1장 무료", "방문 촬영 지역 부산 · 김해 (그 밖의 지역은 상담 시 확인)"]);
+  it("처음 시작할 때: 계약 전 시안 · 방문 촬영 지역", () => {
+    expect(CARE_START.map((r) => `${r.label} ${r.value}`)).toEqual(["계약 전 시안 포스터 1장 무료", "방문 촬영 지역 부산 · 김해 (그 밖의 지역은 상담 시 확인)"]);
   });
 
-  it("건수: 올인원 릴스 8편 · 블로그 8건 · 포스터 4장 · 방문 촬영 매월 1회 · 광고 운영(광고비 별도)", () => {
-    expect(pkg("allinone").items).toEqual(["릴스 8편", "블로그 글 8건", "포스터 4장", "방문 촬영 매월 1회", "메타 광고 세팅과 운영 (광고비 별도)"]);
+  it("건수: 프리미엄 릴스 8편 · 블로그 8건 · 포스터 4장 · 방문 촬영 매월 1회 · 광고 운영(광고비 별도)", () => {
+    expect(pkg("premium").items).toEqual(["릴스 8편", "블로그 글 8건", "포스터 4장", "방문 촬영 매월 1회", "메타 광고 세팅과 운영 (광고비 별도)"]);
   });
 
   it("추가 옵션 셋", () => {
@@ -74,7 +73,7 @@ describe("관리 서비스 안내 글", () => {
     for (const c of CARE_COMPARE) expect(c.cells).toHaveLength(CARE_COMPARE_ROWS.length);
     const us = CARE_COMPARE.filter((c) => c.us);
     expect(us).toHaveLength(1);
-    expect(us[0].cells[0]).toBe("29만 원부터");
+    expect(us[0].cells[0]).toBe("35만 원부터");
     expect(CARE_COMPARE_ROWS[0]).toBe("월 비용");
   });
 
