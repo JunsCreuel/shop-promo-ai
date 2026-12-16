@@ -1,0 +1,52 @@
+{
+  "name": "promo-studio",
+  "productName": "PROMO 스튜디오",
+  "version": "0.1.0",
+  "private": true,
+  "description": "릴스 편집과 포스터 제작을 한곳에서 하는 PROMO 담당자용 프로그램",
+  "author": "PROMO",
+  "main": "main.cjs",
+  "scripts": {
+    "build": "vite build",
+    "start": "vite build && electron .",
+    "dist": "vite build && electron-builder --win nsis"
+  },
+  "devDependencies": {
+    "electron": "45.7.0",
+    "electron-builder": "26.18.0"
+  },
+  "build": {
+    "appId": "app.promo.studio",
+    "productName": "PROMO 스튜디오",
+    "electronDist": "node_modules/electron/dist",
+    "directories": {
+      "output": "release"
+    },
+    "files": [
+      "main.cjs",
+      "preload.cjs",
+      "icon.png",
+      "dist/**/*",
+      "package.json"
+    ],
+    "win": {
+      "target": [
+        {
+          "target": "nsis",
+          "arch": [
+            "x64"
+          ]
+        }
+      ],
+      "icon": "icon.png"
+    },
+    "nsis": {
+      "oneClick": true,
+      "perMachine": false,
+      "createDesktopShortcut": "always",
+      "shortcutName": "PROMO 스튜디오",
+      "artifactName": "PROMO-Studio-Setup.${ext}",
+      "deleteAppDataOnUninstall": false
+    }
+  }
+}

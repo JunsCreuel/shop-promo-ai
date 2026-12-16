@@ -1,15 +1,16 @@
 import { muxMp4, type Mp4Sample } from "@/lib/reels/mp4";
-import { sceneAt, type ReelPlan } from "@/lib/reels/plan";
-import { FPS, H, W, clipTime, drawReel, loadReelFont, reelLength, type Accent, type ReelMedia } from "./drawReel";
+import { cutAt, editSeconds, type EditPlan } from "@/lib/reels/edit";
+import { mixSound, type SoundPart } from "./mixSound";
+import { FPS, H, W, clipTime, drawEdit, loadReelFont, type Accent, type ReelMedia } from "./drawReel";
 
-/** 브라우저에서 바로 MP4(H.264 · 1080×1920 · 30fps · 소리 없음)를 만든다. 사진 · 영상은 이 컴퓨터를 떠나지 않는다 */
+/** 이 컴퓨터에서 바로 MP4(H.264 · 1080×1920 · 30fps, 소리 조각이 있으면 AAC)를 만든다. 사진 · 영상은 이 컴퓨터를 떠나지 않는다 */
 const CODECS = ["avc1.640028", "avc1.4d0028", "avc1.42e028"];
 const BITRATE = 10_000_000;
 
-async function pickConfig(): Promise<VideoEncoderConfig | null> {
+async function pickConfig(scale: number): Promise<VideoEncoderConfig | null> {
   if (typeof VideoEncoder === "undefined") return null;
   for (const codec of CODECS) {
-    const config: VideoEncoderConfig = { codec, width: W, height: H, bitrate: BITRATE, framerate: FPS, avc: { format: "avc" } };
+    const config: VideoEncoderConfig = { codec, width: W * scale, height: H * scale, bitrate: BITRATE * scale * scale, framerate: FPS, avc: { format: "avc" } };
     const ok = await VideoEncoder.isConfigSupported(config).catch(() => null);
     if (ok?.supported) return config;
   }
@@ -20,7 +21,7 @@ async function pickConfig(): Promise<VideoEncoderConfig | null> {
  * 영상 조각을 time 의 화면으로 옮긴다. seeked 만 기다리면 캔버스가 옮기기 전 화면을 집을 때가 있어 새 화면이 나온 것까지 기다린다.
  * 조각의 프레임 간격이 더 길거나 끝에서 멈춘 때는 새 화면이 나오지 않으므로 짧게만 기다린다.
  */
-function seek(video: HTMLVideoElement, time: number): Promise<void> {
+export function seek(video: HTMLVideoElement, time: number): Promise<void> {
   if (Math.abs(video.currentTime - time) < 0.001 && video.readyState >= 2) return Promise.resolve();
   return new Promise((ok, fail) => {
     let shown = false;
@@ -49,16 +50,18 @@ function seek(video: HTMLVideoElement, time: number): Promise<void> {
   });
 }
 
-export async function encodeReel({ plan, media, shop, accent, onProgress, stopped }: { plan: ReelPlan; media: readonly ReelMedia[]; shop: string; accent: Accent; onProgress: (ratio: number) => void; stopped: () => boolean }): Promise<Blob | null> {
-  const config = await pickConfig();
+/** scale = 1 은 완성본, 0.5 는 비교용 작은 영상 */
+export async function encodeReel({ edit, media, accent, toneOf, scale = 1, sounds = [], onProgress, stopped }: { edit: EditPlan; media: ReadonlyMap<string, ReelMedia>; accent: Accent; toneOf?: (source: string) => string; scale?: 1 | 0.5; sounds?: readonly SoundPart[]; onProgress: (ratio: number) => void; stopped: () => boolean }): Promise<Blob | null> {
+  const config = await pickConfig(scale);
   if (!config) throw new Error("이 브라우저에서는 영상을 만들 수 없어요. 크롬이나 엣지에서 열어 주세요.");
-  await loadReelFont([plan.title, shop, plan.ending, ...plan.scenes.flatMap((s) => [s.label, s.caption])].join(" "));
+  await loadReelFont(edit.cuts.flatMap((c) => c.texts.map((x) => x.text)).join(" "));
 
   const canvas = document.createElement("canvas");
-  canvas.width = W;
-  canvas.height = H;
+  canvas.width = W * scale;
+  canvas.height = H * scale;
   const g = canvas.getContext("2d", { alpha: false });
   if (!g) throw new Error("영상을 만들지 못했어요.");
+  g.scale(scale, scale);
 
   const samples: Mp4Sample[] = [];
   let avcc: Uint8Array | null = null;
@@ -81,15 +84,16 @@ export async function encodeReel({ plan, media, shop, accent, onProgress, stoppe
   });
   try {
     encoder.configure(config);
-    const total = Math.round(reelLength(plan) * FPS);
+    const total = Math.round(editSeconds(edit) * FPS);
     for (let i = 0; i < total; i++) {
       if (stopped()) return null;
       if (failure) throw failure;
       const t = i / FPS;
-      const at = sceneAt(plan, t);
-      const m = media[at.index];
-      if (m?.kind === "video") await seek(m.el, clipTime(m, at.local));
-      drawReel(g, plan, media, shop, accent, t);
+      const at = cutAt(edit, t);
+      const cut = edit.cuts[at.index];
+      const m = media.get(cut.source);
+      if (m?.kind === "video") await seek(m.el, clipTime(m, cut.from + at.local));
+      drawEdit(g, edit, media, accent, t, toneOf);
       const frame = new VideoFrame(canvas, { timestamp: Math.round((i * 1e6) / FPS), duration: Math.round(1e6 / FPS) });
       encoder.encode(frame, { keyFrame: i % (FPS * 2) === 0 });
       frame.close();
@@ -103,8 +107,9 @@ export async function encodeReel({ plan, media, shop, accent, onProgress, stoppe
     await encoder.flush();
     if (failure) throw failure;
     if (!avcc || samples.length !== total) throw new Error(`frames ${samples.length}/${total}`);
+    const audio = sounds.length ? await mixSound(sounds, total / FPS) : null;
     onProgress(1);
-    return new Blob([muxMp4({ width: W, height: H, fps: FPS, avcc, samples })], { type: "video/mp4" });
+    return new Blob([muxMp4({ width: W * scale, height: H * scale, fps: FPS, avcc, samples, audio })], { type: "video/mp4" });
   } finally {
     if (encoder.state !== "closed") encoder.close();
   }

@@ -11,6 +11,7 @@ import { Notice } from "@/components/ui/Notice";
 import { Select } from "@/components/ui/Select";
 import { Textarea } from "@/components/ui/Textarea";
 import { HOOK_FRAMES, INFO_LABEL, REEL_INDUSTRIES, REEL_INDUSTRY_IDS, REEL_KINDS, industryRule, type InfoKey, type ReelIndustry, type ReelKind } from "@/lib/reels/refs";
+import { templateEdit } from "@/lib/reels/edit";
 import { draftPlan, plain, type ReelOrder, type ReelPlan } from "@/lib/reels/plan";
 import { cn } from "@/lib/utils/cn";
 import { readClip, type Clip } from "./clips";
@@ -38,7 +39,8 @@ export function ReelStudio() {
   const rule = industryRule(industry);
   const ready = Boolean(shop.trim() && notice.trim() && clips.length);
   const plan = useMemo<ReelPlan>(() => ({ kind, title, ending, post, scenes: clips.map(({ label, caption, seconds }) => ({ label, caption, seconds })) }), [kind, title, ending, post, clips]);
-  const media = useMemo(() => clips.map((c) => c.media), [clips]);
+  const media = useMemo(() => new Map(clips.map((c) => [c.id, c.media])), [clips]);
+  const cut = useMemo(() => templateEdit(plan, shop.trim(), clips.map((c) => ({ id: c.id, from: 0 }))), [plan, shop, clips]);
   const banned = rule.medical ? medicalAdWords(plain([title, ending, post, ...clips.flatMap((c) => [c.label, c.caption])].join("\n"))) : [];
 
   const open = useRef<Clip[]>([]);
@@ -247,7 +249,7 @@ export function ReelStudio() {
 
       <aside className="space-y-4 lg:sticky lg:top-24">
         {banned.length > 0 && <Notice tone="danger">{medicalAdNote(banned)}</Notice>}
-        <ReelPreview plan={plan} media={media} shop={shop.trim()} accent={accent} blocked={!title.trim() || !shop.trim() || /\[[^\]]+\]/.test(title) || banned.length > 0} />
+        <ReelPreview edit={cut} media={media} shop={shop.trim()} accent={accent} blocked={!title.trim() || !shop.trim() || /\[[^\]]+\]/.test(title) || banned.length > 0} />
         {rule.medical && <p className="text-sm text-muted">{MEDICAL_REVIEW_NOTE}</p>}
       </aside>
     </div>

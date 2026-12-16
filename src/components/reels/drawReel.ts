@@ -1,5 +1,4 @@
-import { ENDING_SECONDS } from "@/lib/reels/refs";
-import { sceneAt, type ReelPlan } from "@/lib/reels/plan";
+import { H, W, cutAt, place, textOn, type Cut, type CutText, type EditPlan, type Placed } from "@/lib/reels/edit";
 import { breakLines, lineText, toWords, type Word } from "@/lib/reels/text";
 
 /**
@@ -7,13 +6,13 @@ import { breakLines, lineText, toWords, type Word } from "@/lib/reels/text";
  * 인스타 화면 글자에 가리지 않게 글은 위 240 ~ 아래 1536, 좌우 120 안에만 둔다.
  * 프로필 목록에서 잘리는 가운데 3:4(위 240 ~ 아래 1680) 안이기도 하다.
  */
-export const W = 1080;
-export const H = 1920;
+export { H, W };
 export const FPS = 30;
 
 const SIDE = 120;
 const TEXT_W = W - SIDE * 2;
 const TOP = 250;
+const BOTTOM = 1500;
 const CENTER = W / 2;
 const FONT = '"Pretendard Variable", Pretendard, sans-serif';
 const DARK = "#111111";
@@ -85,94 +84,81 @@ function drawLines(g: Ctx, f: Fitted, y: number, look: Look) {
   });
 }
 
-/** 사진 · 영상을 칸에 꽉 차게. 사진은 천천히 다가가거나 물러난다 */
-function drawMedia(g: Ctx, m: ReelMedia | undefined, box: { y: number; h: number }, progress: number, index: number) {
-  g.fillStyle = DARK;
-  g.fillRect(0, box.y, W, box.h);
-  if (!m) return;
-  const [mw, mh] = m.kind === "photo" ? [m.el.naturalWidth, m.el.naturalHeight] : [m.el.videoWidth, m.el.videoHeight];
-  if (!mw || !mh) return;
-  const zoom = m.kind === "photo" ? 1 + 0.07 * (index % 2 ? 1 - progress : progress) : 1;
-  const s = Math.max(W / mw, box.h / mh) * zoom;
+/** 원본을 계획한 구도로 놓는다. 움직임은 계획에 적힌 때만 */
+function drawMedia(g: Ctx, m: ReelMedia | undefined, cut: Cut, progress: number, tone: string) {
+  g.fillStyle = cut.frame.view === "whole" ? tone : DARK;
+  g.fillRect(0, 0, W, H);
+  const [mw, mh] = m ? mediaSize(m) : [0, 0];
+  if (!m || !mw || !mh) return;
+  const push = cut.motion === "none" || m.kind === "video" ? 1 : 1 + 0.07 * (cut.motion === "in" ? progress : 1 - progress);
+  const p = place(cut.frame, mw, mh, push);
   g.save();
   g.beginPath();
-  g.rect(0, box.y, W, box.h);
+  g.rect(0, p.top, W, p.height);
   g.clip();
-  g.drawImage(m.el, (W - mw * s) / 2, box.y + (box.h - mh * s) / 2, mw * s, mh * s);
+  g.drawImage(m.el, p.x, p.y, p.w, p.h);
   g.restore();
 }
+const mediaSize = (m: ReelMedia): [number, number] => (m.kind === "photo" ? [m.el.naturalWidth, m.el.naturalHeight] : [m.el.videoWidth, m.el.videoHeight]);
 
-/** 정보 틀: 위 제목 판 · 가운데 화면 · 아래 사실 한 줄 */
-const BAND = { y: 560, h: 760 };
+const SIZES: Record<CutText["size"], readonly number[]> = { huge: [128, 112, 98, 86, 74], big: [104, 96, 88, 80, 72], mid: [68, 62, 56], small: [54, 50, 46] };
+const GAP = 12;
 
-export function drawReel(g: Ctx, plan: ReelPlan, media: readonly ReelMedia[], shop: string, accent: Accent, t: number): void {
-  const { index, local, seconds } = sceneAt(plan, t);
-  const hot = ACCENTS[accent].color;
-  g.fillStyle = DARK;
-  g.fillRect(0, 0, W, H);
-  if (index >= plan.scenes.length) {
-    drawEnding(g, plan, media, shop, hot, local);
-    return;
-  }
-  const scene = plan.scenes[index];
-  const progress = Math.min(1, local / seconds);
-  // 자막은 장면이 바뀔 때 짧게 떠오른다. 제목은 첫 화면부터 그대로 (표지로 쓰이는 화면)
-  const enter = index === 0 ? 1 : Math.min(1, local / 0.16);
-  const rise = (draw: () => void) => {
-    g.save();
-    g.globalAlpha = enter;
-    g.translate(0, (1 - enter) * 18);
-    draw();
-    g.restore();
-  };
-
-  if (plan.kind === "info") {
-    drawMedia(g, media[index], BAND, progress, index);
-    const title = fit(g, plan.title, TEXT_W + 60, [100, 92, 84, 76, 68], 2);
-    drawLines(g, title, BAND.y - 48 - blockH(title), { color: "#FFFFFF", hot });
-    if (scene.caption) rise(() => drawLines(g, fit(g, scene.caption, TEXT_W, [72, 66, 60, 54], 2), BAND.y + BAND.h + 38, { color: "#FFFFFF", hot, weight: 700 }));
-    return;
-  }
-
-  drawMedia(g, media[index], { y: 0, h: H }, progress, index);
-  const shade = g.createLinearGradient(0, 0, 0, 720);
-  shade.addColorStop(0, "rgba(0,0,0,0.5)");
-  shade.addColorStop(1, "rgba(0,0,0,0)");
-  g.fillStyle = shade;
-  g.fillRect(0, 0, W, 720);
-
-  if (plan.kind === "compare") {
-    const title = fit(g, plan.title, TEXT_W - 40, [76, 70, 64, 58], 2);
-    drawLines(g, title, TOP, { color: "#FFFFFF", hot, box: DARK });
-    if (scene.label) rise(() => drawLines(g, fit(g, scene.label, TEXT_W, [120, 108, 96, 84], 1), TOP + blockH(title) + 36, { color: hot, hot, outline: true }));
-    if (scene.caption) {
-      const caption = fit(g, scene.caption, TEXT_W - 40, [64, 58, 52], 2);
-      rise(() => drawLines(g, caption, 1500 - blockH(caption), { color: "#FFFFFF", hot, box: "rgba(17,17,17,0.82)", weight: 700 }));
+/** 같은 자리의 글을 한 덩어리로 쌓는다. 나중에 나오는 글의 자리도 처음부터 비워 둬서 먼저 나온 글이 밀리지 않는다 */
+function drawTexts(g: Ctx, cut: Cut, before: Cut | undefined, local: number, hot: string, band: Placed | null) {
+  for (const where of ["top", "center", "bottom"] as const) {
+    const rows = cut.texts.filter((x) => x.place === where && x.text.trim()).map((x) => ({ x, f: fit(g, x.text, TEXT_W, SIZES[x.size], 2) }));
+    if (!rows.length) continue;
+    const total = rows.reduce((n, r) => n + blockH(r.f), 0) + GAP * (rows.length - 1);
+    let y = where === "center" ? H * 0.46 - total / 2 : where === "top" ? (band ? band.top - 48 - total : TOP) : band ? band.top + band.height + 44 : BOTTOM - total;
+    const on = rows.filter((r) => textOn(cut, r.x, local));
+    if (on.some((r) => r.x.look === "shade")) shade(g, y, total);
+    for (const { x, f } of rows) {
+      if (textOn(cut, x, local)) {
+        // 앞 컷에서 이어지는 글은 다시 떠오르지 않는다
+        const kept = x.from === 0 && (!before || before.texts.some((p) => p.text === x.text && p.place === x.place && p.to === null));
+        const enter = kept ? 1 : Math.min(1, (local - x.from) / 0.16);
+        g.save();
+        g.globalAlpha = enter;
+        const color = x.ink === "accent" ? hot : x.ink === "dark" ? DARK : "#FFFFFF";
+        drawLines(g, f, y, { color, hot: x.ink === "dark" ? DARK : hot, outline: x.look === "outline", box: x.look === "box" ? DARK : undefined, weight: x.size === "mid" || x.size === "small" ? 700 : 800 });
+        g.restore();
+      }
+      y += blockH(f) + GAP;
     }
-    return;
-  }
-  drawLines(g, fit(g, plan.title, TEXT_W, [104, 96, 88, 80, 72], 2), TOP, { color: "#FFFFFF", hot, outline: true });
-  if (scene.caption) {
-    const caption = fit(g, scene.caption, TEXT_W, [66, 60, 54], 2);
-    rise(() => drawLines(g, caption, 1500 - blockH(caption), { color: "#FFFFFF", hot, outline: true, weight: 700 }));
   }
 }
 
-/** 끝 장면: 마지막 화면을 어둡게 깔고 가게 이름 + 한 줄 */
-function drawEnding(g: Ctx, plan: ReelPlan, media: readonly ReelMedia[], shop: string, hot: string, local: number) {
-  const last = plan.scenes.length - 1;
-  drawMedia(g, media[last], { y: 0, h: H }, 1, last);
-  g.fillStyle = `rgba(0,0,0,${0.56 * Math.min(1, local / 0.25)})`;
-  g.fillRect(0, 0, W, H);
-  const name = fit(g, shop, TEXT_W, [128, 112, 98, 86, 74], 2);
-  const line = plan.ending ? fit(g, plan.ending, TEXT_W, [62, 56, 50], 2) : null;
-  const total = blockH(name) + (line ? 40 + blockH(line) : 0);
-  const y = H * 0.46 - total / 2;
-  g.save();
-  g.globalAlpha = Math.min(1, local / 0.25);
-  drawLines(g, name, y, { color: "#FFFFFF", hot });
-  if (line) drawLines(g, line, y + blockH(name) + 40, { color: hot, hot, weight: 700 });
-  g.restore();
+/** 글 뒤만 부드럽게 어둡게 */
+function shade(g: Ctx, y: number, tall: number) {
+  const [from, to] = [y - 240, y + tall + 240];
+  const s = g.createLinearGradient(0, from, 0, to);
+  const edge = 240 / (to - from);
+  s.addColorStop(0, "rgba(0,0,0,0)");
+  s.addColorStop(edge, "rgba(0,0,0,0.56)");
+  s.addColorStop(1 - edge, "rgba(0,0,0,0.56)");
+  s.addColorStop(1, "rgba(0,0,0,0)");
+  g.fillStyle = s;
+  g.fillRect(0, from, W, to - from);
+}
+
+/** 편집 계획의 시각 t 화면. 계획에 없는 제목 · 자막 · 확대 · 끝 장면을 더하지 않는다 */
+export function drawEdit(g: Ctx, edit: EditPlan, media: ReadonlyMap<string, ReelMedia>, accent: Accent, t: number, toneOf: (source: string) => string = () => DARK, words = true): void {
+  const { index, local } = cutAt(edit, t);
+  const cut = edit.cuts[index];
+  if (!cut) {
+    g.fillStyle = DARK;
+    g.fillRect(0, 0, W, H);
+    return;
+  }
+  const m = media.get(cut.source);
+  drawMedia(g, m, cut, Math.min(1, local / cut.seconds), toneOf(cut.source));
+  if (cut.dim) {
+    g.fillStyle = `rgba(0,0,0,${cut.dim * Math.min(1, local / 0.25)})`;
+    g.fillRect(0, 0, W, H);
+  }
+  const band = m && cut.frame.view !== "fill" ? place(cut.frame, ...mediaSize(m)) : null;
+  if (words) drawTexts(g, cut, edit.cuts[index - 1], local, ACCENTS[accent].color, band);
 }
 
 /** 영상 조각을 시각 t 의 화면에 맞춘다. 조각이 짧으면 마지막 화면에서 멈춘다 */
@@ -183,5 +169,3 @@ export function clipTime(m: Extract<ReelMedia, { kind: "video" }>, local: number
 export function cue(video: HTMLVideoElement, time: number): void {
   video.currentTime = time;
 }
-
-export const reelLength = (plan: ReelPlan) => plan.scenes.reduce((n, s) => n + s.seconds, 0) + ENDING_SECONDS;

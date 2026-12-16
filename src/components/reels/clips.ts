@@ -54,14 +54,17 @@ async function readVideo(url: string): Promise<[ReelMedia, string]> {
   return [{ kind: "video", el, at: 0, length }, thumbOf(el, el.videoWidth, el.videoHeight)];
 }
 
+/** 주소의 사진 · 영상을 연다 (열 수 없으면 오류) */
+export const openMedia = (url: string, video: boolean) => (video ? readVideo(url) : readPhoto(url));
+
 /** 처음 길이: 사진 3초, 영상은 5초까지 (글을 채우면 자막 길이에 맞춰 바뀐다) */
-const firstSeconds = (m: ReelMedia) => (m.kind === "photo" ? 3 : Math.max(1, Math.min(5, Math.floor(m.length * 2) / 2)));
+export const firstSeconds = (m: ReelMedia) => (m.kind === "photo" ? 3 : Math.max(1, Math.min(5, Math.floor(m.length * 2) / 2)));
 
 /** 열 수 없는 파일이면 null */
 export async function readClip(file: File): Promise<Clip | null> {
   const url = URL.createObjectURL(file);
   try {
-    const [media, thumb] = await (file.type.startsWith("video/") ? readVideo(url) : readPhoto(url));
+    const [media, thumb] = await openMedia(url, file.type.startsWith("video/"));
     return { id: crypto.randomUUID(), url, thumb, media, shot: "", label: "", caption: "", seconds: firstSeconds(media) };
   } catch {
     URL.revokeObjectURL(url);

@@ -19,7 +19,7 @@ const bodySchema = z.object({
   shop: z.string().trim().min(1).max(40),
   notice: z.string().trim().min(1).max(2000),
   info: z.object({ price: line(120), address: line(120), hours: line(120), booking: line(120) }).default({ price: "", address: "", hours: "", booking: "" }),
-  shots: z.array(line(80)).min(1).max(10),
+  shots: z.array(line(80)).min(1).max(20),
 });
 
 export const maxDuration = 60;

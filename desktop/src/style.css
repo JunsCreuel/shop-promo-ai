@@ -1,0 +1,18 @@
+@font-face {
+  font-family: "Gmarket Sans";
+  font-weight: 700;
+  src: url("../../src/app/fonts/GmarketSansBold.woff") format("woff");
+}
+:root {
+  --font-gmarket: "Gmarket Sans";
+}
+html,
+body,
+#root {
+  height: 100%;
+  overflow: hidden;
+}
+button,
+[role="button"] {
+  user-select: none;
+}

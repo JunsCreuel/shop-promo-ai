@@ -116,6 +116,16 @@ describe("MP4 묶기", () => {
     expect(at).toBe(file.length);
   });
 
+  it("소리를 넣으면 줄이 둘이 되고 소리 자리는 영상 바로 뒤", () => {
+    const out = muxMp4({ width: 1080, height: 1920, fps: 30, avcc: Uint8Array.of(1), samples, audio: { asc: Uint8Array.of(0x11, 0x90), rate: 48000, channels: 2, samples: [Uint8Array.of(7, 8), Uint8Array.of(9)] } });
+    const v = new DataView(out.buffer);
+    const at: number[] = [];
+    for (let i = 0; i < out.length - 4; i++) if (String.fromCharCode(...out.slice(i, i + 4)) === "stco") at.push(v.getUint32(i + 12));
+    expect(at).toHaveLength(2);
+    expect([...out.slice(at[1])]).toEqual([7, 8, 9]);
+    expect(at[1] - at[0]).toBe(6);
+  });
+
   it("조각 자리 · 크기 · 열쇠 프레임이 실제 자료를 가리킨다", () => {
     const start = view.getUint32(find("stco") + 8);
     expect([...file.slice(start, start + 6)]).toEqual([1, 2, 3, 4, 5, 6]);

@@ -1,0 +1,6 @@
+{
+  "extends": "../tsconfig.json",
+  "compilerOptions": { "paths": { "@/*": ["../src/*"] }, "plugins": [], "incremental": false, "types": [] },
+  "include": ["src", "../src/app/globals.d.ts"],
+  "exclude": ["node_modules", "dist", "release"]
+}

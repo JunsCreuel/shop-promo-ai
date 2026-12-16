@@ -3,52 +3,53 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Button } from "@/components/ui/Button";
 import { saveFiles } from "@/components/ui/saveFiles";
-import { sceneAt, type ReelPlan } from "@/lib/reels/plan";
-import { H, W, clipTime, cue, drawReel, loadReelFont, reelLength, type Accent, type ReelMedia } from "./drawReel";
+import { cutAt, editSeconds, type EditPlan } from "@/lib/reels/edit";
+import { H, W, clipTime, cue, drawEdit, loadReelFont, type Accent, type ReelMedia } from "./drawReel";
 import { encodeReel } from "./encodeReel";
 
 const clock = (t: number) => `${Math.floor(t / 60)}:${String(Math.floor(t % 60)).padStart(2, "0")}`;
 
 /** 9:16 미리 보기 + 영상 뽑기 */
-export function ReelPreview({ plan, media, shop, accent, blocked }: { plan: ReelPlan; media: readonly ReelMedia[]; shop: string; accent: Accent; blocked: boolean }) {
+export function ReelPreview({ edit, media, shop, accent, blocked }: { edit: EditPlan; media: ReadonlyMap<string, ReelMedia>; shop: string; accent: Accent; blocked: boolean }) {
   const canvas = useRef<HTMLCanvasElement>(null);
   const [time, setTime] = useState(0);
   const [playing, setPlaying] = useState(false);
   const [progress, setProgress] = useState<number | null>(null);
   const [error, setError] = useState("");
-  const [made, setMade] = useState<{ url: string; blob: Blob; plan: ReelPlan; accent: Accent; shop: string } | null>(null);
+  const [made, setMade] = useState<{ url: string; blob: Blob; edit: EditPlan; accent: Accent; shop: string } | null>(null);
   const stop = useRef(false);
-  const length = reelLength(plan);
+  const length = editSeconds(edit);
   const t = Math.min(time, length - 0.01);
   const busy = progress !== null;
   // 만든 뒤 고친 것이 없을 때만 완성 영상을 보인다
-  const fresh = made && made.plan === plan && made.accent === accent && made.shop === shop ? made : null;
+  const fresh = made && made.edit === edit && made.accent === accent && made.shop === shop ? made : null;
   const still = !playing && !busy && !fresh;
 
   const draw = useCallback(
     (at: number) => {
       const g = canvas.current?.getContext("2d");
-      if (g) drawReel(g, plan, media, shop, accent, at);
+      if (g) drawEdit(g, edit, media, accent, at);
     },
-    [plan, media, shop, accent],
+    [edit, media, accent],
   );
 
   // 멈춰 있을 때: 그 시각의 화면 한 장
   useEffect(() => {
     if (!still) return;
     let alive = true;
-    const at = sceneAt(plan, t);
-    const m = media[Math.min(at.index, media.length - 1)];
+    const at = cutAt(edit, t);
+    const cut = edit.cuts[at.index];
+    const m = cut && media.get(cut.source);
     const show = () => alive && draw(t);
-    void loadReelFont(plan.title + shop).then(show);
+    void loadReelFont(edit.cuts.flatMap((c) => c.texts.map((x) => x.text)).join(" ")).then(show);
     if (m?.kind !== "video") return () => void (alive = false);
     m.el.addEventListener("seeked", show);
-    cue(m.el, clipTime(m, at.index < plan.scenes.length ? at.local : plan.scenes[at.index - 1].seconds));
+    cue(m.el, clipTime(m, cut.from + at.local));
     return () => {
       alive = false;
       m.el.removeEventListener("seeked", show);
     };
-  }, [still, plan, media, shop, t, draw]);
+  }, [still, edit, media, t, draw]);
 
   // 재생
   const from = useRef(0);
@@ -65,13 +66,14 @@ export function ReelPreview({ plan, media, shop, accent, blocked }: { plan: Reel
         setTime(0);
         return;
       }
-      const at = sceneAt(plan, now);
+      const at = cutAt(edit, now);
       if (at.index !== shown) {
         pause();
         shown = at.index;
-        const m = media[at.index];
+        const cut = edit.cuts[at.index];
+        const m = media.get(cut.source);
         if (m?.kind === "video") {
-          cue(m.el, clipTime(m, at.local));
+          cue(m.el, clipTime(m, cut.from + at.local));
           void m.el.play().catch(() => undefined);
         }
       }
@@ -84,7 +86,7 @@ export function ReelPreview({ plan, media, shop, accent, blocked }: { plan: Reel
       cancelAnimationFrame(raf);
       pause();
     };
-  }, [playing, plan, media, length, draw]);
+  }, [playing, edit, media, length, draw]);
 
   useEffect(() => () => void (made && URL.revokeObjectURL(made.url)), [made]);
   useEffect(() => () => void (stop.current = true), []);
@@ -96,8 +98,8 @@ export function ReelPreview({ plan, media, shop, accent, blocked }: { plan: Reel
     stop.current = false;
     setProgress(0);
     try {
-      const blob = await encodeReel({ plan, media, shop, accent, onProgress: setProgress, stopped: () => stop.current });
-      if (blob) setMade({ url: URL.createObjectURL(blob), blob, plan, accent, shop });
+      const blob = await encodeReel({ edit, media, accent, onProgress: setProgress, stopped: () => stop.current });
+      if (blob) setMade({ url: URL.createObjectURL(blob), blob, edit, accent, shop });
     } catch (e) {
       console.warn("[reels]", e);
       const message = e instanceof Error ? e.message : "";
@@ -121,7 +123,7 @@ export function ReelPreview({ plan, media, shop, accent, blocked }: { plan: Reel
           <Button
             variant="secondary"
             size="sm"
-            disabled={busy || !media.length}
+            disabled={busy || !media.size}
             onClick={() => {
               from.current = t;
               setPlaying((p) => !p);
@@ -172,7 +174,7 @@ export function ReelPreview({ plan, media, shop, accent, blocked }: { plan: Reel
           </Button>
         </div>
       ) : (
-        <Button block disabled={blocked || !media.length} onClick={() => void make()}>
+        <Button block disabled={blocked || !media.size} onClick={() => void make()}>
           영상 만들기
         </Button>
       )}

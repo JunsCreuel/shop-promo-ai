@@ -1,0 +1,30 @@
+const { contextBridge, ipcRenderer, webUtils } = require("electron");
+const call = (name) => (...args) => ipcRenderer.invoke(name, ...args);
+contextBridge.exposeInMainWorld("studio", {
+  list: call("projects:list"),
+  open: call("projects:open"),
+  save: call("projects:save"),
+  saveNow: (p) => void ipcRenderer.sendSync("projects:save-now", p),
+  trash: call("projects:trash"),
+  pick: call("media:pick"),
+  drop: (id, files) => ipcRenderer.invoke("media:drop", id, files.map((f) => webUtils.getPathForFile(f))),
+  exportVideo: call("export:save"),
+  showFile: call("export:show"),
+  connected: call("account:status"),
+  login: call("account:login"),
+  logout: call("account:logout"),
+  onAccount: (fn) => {
+    const on = (_e, ok) => fn(ok);
+    ipcRenderer.on("account", on);
+    return () => ipcRenderer.off("account", on);
+  },
+  showSite: call("site:show"),
+  hideSite: call("site:hide"),
+  look: call("sources:look"),
+  refs: call("refs:list"),
+  saveRef: call("refs:save"),
+  trashRef: call("refs:trash"),
+  pickRef: call("refs:pick"),
+  habit: call("habit:read"),
+  saveHabit: call("habit:save"),
+});
