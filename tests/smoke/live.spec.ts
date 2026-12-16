@@ -58,8 +58,16 @@ test.describe("로그인 없이", () => {
     await expect(page.getByLabel("가게 이름")).toBeVisible();
     await expect(page.getByLabel("연락처")).toBeVisible();
     await expect(page.getByLabel("업종")).toBeVisible();
-    for (const p of ["/alley/hero-1400.webp", "/alley/owner-1100.webp", "/alley/window-1100.webp", "/alley/wall-1400.webp", "/alley/cake.webp", "/alley/hand.webp", "/alley/ch-cake-1200.webp", "/alley/ch-slice-900.webp", "/alley/ch-reel-900.webp"]) expect((await page.request.get(p)).status(), p).toBe(200);
+    for (const p of ["/alley/hero-1400.webp", "/alley/owner-1100.webp", "/alley/window-1100.webp", "/alley/wall-1400.webp", "/alley/cake.webp", "/alley/hand.webp", "/alley/ch-cake-1200.webp", "/alley/ch-slice-900.webp", "/alley/ch-reel-900.webp", "/alley/draft-1.webp", "/alley/draft-2.webp", "/alley/reel.webp", "/alley/reel.mp4"]) expect((await page.request.get(p)).status(), p).toBe(200);
     for (const label of ["블로그 글 예시", "인스타 카드뉴스 예시", "릴스 예시"]) await expect(page.getByRole("region", { name: label })).toHaveCount(1);
+    // 예시는 직접 넘기고 재생할 수 있다
+    await page.getByRole("button", { name: "다음 카드" }).click();
+    await expect(page.getByText("3 / 4")).toBeVisible();
+    await page.getByRole("button", { name: "릴스 재생" }).click();
+    await expect(page.getByRole("button", { name: "릴스 정지" })).toBeVisible();
+    await page.getByRole("button", { name: "블로그 글 전체 보기" }).click();
+    await expect(page.getByText("예약할 때 알려 주실 것")).toBeVisible();
+    await page.keyboard.press("Escape");
   });
 
   test("첫 화면: 패키지 값 · 질문 답, 로그인 링크와 \"준비 중\" 없음", async ({ page }) => {

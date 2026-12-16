@@ -8,9 +8,11 @@ import { Cases, Faq, GUIDE_TITLE, ManagerCard, Plans, Rhythm } from "@/component
 import { BlogScene, CardsScene, ReelsScene } from "@/components/landing/alley/Channels";
 import { ConsultBar } from "@/components/landing/alley/ConsultBar";
 import { Arrow, ConsultForm } from "@/components/landing/alley/ConsultForm";
+import { Zoom } from "@/components/landing/alley/Look";
 import { MonthPlan } from "@/components/landing/alley/MonthPlan";
 import { Mug, PromoFace, PromoHand, PromoLedge, PromoWalk } from "@/components/landing/alley/Promo";
 import { Scene, Stage } from "@/components/landing/alley/Scene";
+import { Making, Records } from "@/components/landing/alley/Work";
 import { Editable as E, SiteTextProvider } from "@/components/content/SiteText";
 import { SiteHeader } from "@/components/layout/SiteHeader";
 import { SiteFooter } from "@/components/layout/SiteFooter";
@@ -24,8 +26,8 @@ import "@/components/landing/alley/alley.css";
 /**
  * 서비스 소개 화면 ( / ) — 햇빛 드는 골목을 주황 캐릭터가 안내하는 이야기와 관리 서비스 안내 (DESIGN.md 8장).
  * 차례: 인사(가장 싼 패키지 값) → 이야기(홍보를 미루는 사장님 · 먼저 건네는 제안과 대답 · 시안 → 완성본 · 가게 창에 걸린 포스터)
- * → 같은 소식의 블로그 글 · 인스타 카드뉴스 · 릴스 예시
- * → 요금제 → 사례(있을 때만) · 업종별 예시 포스터 → 다음 달 달력과 한 달 리듬 → 담당자(있을 때만) → 자주 묻는 질문 → 상담 신청서.
+ * → 제안부터 고친 시안까지 한 묶음 → 같은 소식의 블로그 글(전체 보기) · 인스타 카드뉴스(넘기기) · 릴스(재생) 예시 → 업종별 예시 포스터
+ * → 다음 달 달력 · 한 달 리듬 · 게시 기록과 리포트 예시 → 요금제 → 사례(있을 때만) → 담당자(있을 때만) → 자주 묻는 질문 → 상담 신청서.
  * 머리줄은 다른 화면과 같은 SiteHeader. 누를 곳은 "상담 신청" 하나 (휴대폰은 아래 띠로도). 사진 = public/alley, 포스터 = 우리 엔진 결과물(지어낸 가게).
  * 가격 · 건수 · 안내 글은 lib/credits/plans.ts CARE_PACKAGES · lib/care/service.ts 한 곳. 제목은 <E k="…"> 로 관리자가 그 자리에서 고친다 (관리자는 ?home=1 로 들어옴).
  */
@@ -155,8 +157,7 @@ export default async function Home({ searchParams }: PageProps<"/">) {
           <Scene className="h-[104vw] min-[30rem]:h-[480px] bg-subtle sm:h-[min(58vw,94vh)]" label="가게 창에 붙은 포스터">
             <Stage ratio={4 / 3} x={0.6} y={0.42} src={["/alley/window-1100.webp", 1100, "/alley/window-2000.webp", 2000]}>
               <div className="al-stick absolute left-[41.2%] top-[24.4%] w-[21%] [--d:250ms]">
-                {/* eslint-disable-next-line @next/next/no-img-element -- 우리 엔진 결과물 */}
-                <img src={CAKE.src} alt={CAKE.alt} width={960} height={1280} loading="lazy" className="block h-auto w-full" />
+                <Zoom src={CAKE.src} alt={CAKE.alt} width={960} height={1280} />
                 <Tape className="-left-[7%] top-[1%] -rotate-45" />
                 <Tape className="-right-[7%] top-[1%] rotate-45" />
                 <Tape className="-left-[7%] bottom-[1%] rotate-45" />
@@ -168,14 +169,13 @@ export default async function Home({ searchParams }: PageProps<"/">) {
             </Stage>
           </Scene>
 
+          {/* 제안 → 원본 → 첫 시안 → 사장님 요청 → 고친 시안 한 묶음 */}
+          <Making title={<E k="alley.making" def={"사진 한 장이\n포스터가 되는 순서"} />} />
+
           {/* 같은 소식을 다른 채널로: 블로그 글 · 인스타 카드뉴스 · 릴스 (지어낸 가게의 예시) */}
           <BlogScene titleClass={TITLE} tag={<E k="alley.blogTag" def="블로그 글 예시" />} title={<E k="alley.blog" def={"블로그 글은\n제가 써 둘게요"} />} />
           <CardsScene titleClass={TITLE} tag={<E k="alley.cardsTag" def="인스타 카드뉴스 예시" />} title={<E k="alley.cards" def={"인스타에는\n카드뉴스로 올려요"} />} />
           <ReelsScene titleClass={TITLE} tag={<E k="alley.reelsTag" def="릴스 예시" />} title={<E k="alley.reels" def={"릴스 편집도\n맡겨 주세요"} />} />
-
-          <Plans title={<E k="alley.plans" def="요금제" />} />
-
-          <Cases title={<E k="alley.cases" def="실제 사례" />} />
 
           {/* 업종별 예시 포스터 (지어낸 가게라 "예시" 꼬리표) */}
           <Scene className="h-[190vw] max-h-[860px] bg-subtle min-[30rem]:h-[560px] sm:h-[min(46vw,92vh)] sm:max-h-none">
@@ -184,11 +184,10 @@ export default async function Home({ searchParams }: PageProps<"/">) {
             <h2 className={`absolute left-5 top-12 sm:left-[9vw] sm:top-[17%] ${TITLE}`}>
               <E k="alley.next" def={"어떤 가게든\n홍보 도와드릴게요"} />
             </h2>
-            <ul className="absolute inset-x-0 top-[142px] flex snap-x snap-mandatory items-center gap-4 overflow-x-auto px-5 [scrollbar-width:none] sm:inset-x-auto sm:right-[3vw] sm:top-[10%] sm:gap-[1.4vw] sm:overflow-visible sm:px-0">
+            <ul className="absolute inset-x-0 top-[134px] flex snap-x snap-mandatory items-center gap-4 overflow-x-auto px-5 pb-6 pt-2 sm:p-0 [scrollbar-width:none] sm:inset-x-auto sm:right-[3vw] sm:top-[10%] sm:gap-[1.4vw] sm:overflow-visible">
               {WALL.map((p, i) => (
                 <li key={p.src} className={`al-stick w-[58vw] max-w-[270px] shrink-0 min-[30rem]:w-[190px] snap-center sm:w-[18.5vw] sm:max-w-none ${["-rotate-2", "rotate-1", "rotate-2", "-rotate-1", "rotate-1"][i]} ${i > 2 ? "sm:hidden" : ""}`} style={{ ["--d" as string]: `${500 + i * 260}ms` }}>
-                  {/* eslint-disable-next-line @next/next/no-img-element -- 우리 엔진 결과물 */}
-                  <img src={p.src} alt={p.alt} width={732} height={p.h} loading="lazy" className="block h-auto w-full drop-shadow-[0_2px_3px_rgb(0_0_0/0.35)]" />
+                  <Zoom src={p.src} alt={p.alt} width={732} height={p.h} className="drop-shadow-[0_2px_3px_rgb(0_0_0/0.35)]" />
                 </li>
               ))}
             </ul>
@@ -205,6 +204,11 @@ export default async function Home({ searchParams }: PageProps<"/">) {
             <MonthPlan className="mx-5 mt-6 max-w-[460px] text-[min(3.1vw,14px)] md:absolute md:right-[8vw] md:top-[2.4vw] md:m-0 md:w-[45vw] md:text-[1.18vw]" />
           </Scene>
           <Rhythm />
+          <Records />
+
+          <Plans title={<E k="alley.plans" def="요금제" />} />
+
+          <Cases title={<E k="alley.cases" def="실제 사례" />} />
 
           <ManagerCard title={<E k="alley.manager" def="담당자" />} />
 

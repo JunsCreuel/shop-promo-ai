@@ -38,3 +38,27 @@ export const CARE_FAQ: readonly { slug: string; q: string; a: string }[] = [
 /** 실제 사례 (실제 가게 자료를 받았을 때만 채운다. 비어 있으면 화면에 그 구역이 없다. 지어내지 않는다) */
 export type CareCase = { shop: string; industry: string; before: string; after: string; numbers: readonly string[] };
 export const CARE_CASES: readonly CareCase[] = [];
+
+/** 첫 화면 작업 과정 예시 (지어낸 가게). 값은 채널 예시와 같은 것만 */
+export const CARE_PROPOSAL = {
+  ask: "크리스마스 케이크 예약, 이번 주에 알릴까요?",
+  rows: [
+    { who: "사장님이 준비할 일", what: "케이크 이름 · 가격 · 예약 마감일 확인" },
+    { who: "담당자가 맡을 일", what: "촬영, 포스터와 게시물 제작, 승인받은 시안 업로드" },
+  ],
+  fix: "가격이 더 크게 보이면 좋겠어요",
+} as const;
+
+/** 게시 기록 예시: 첫 화면 달력(1월)의 세 가지 */
+export const CARE_LOG: readonly { what: string; where: string; ok: string; up: string }[] = [
+  { what: "새해 인사", where: "인스타 게시물", ok: "12. 30.", up: "1. 1." },
+  { what: "딸기 신메뉴", where: "인스타 카드뉴스", ok: "1. 11.", up: "1. 13." },
+  { what: "설 선물 예약", where: "인스타 · 포스터", ok: "1. 22.", up: "1. 25." },
+];
+/** 월말 리포트에 들어가는 것. 재지 않은 수치를 적지 않고 어디서 옮기는지만 적는다 */
+export const CARE_REPORT: readonly { label: string; value: string }[] = [
+  { label: "올린 것", value: `${CARE_LOG.length}건과 게시물 링크` },
+  { label: "반응", value: "도달 · 저장 · 프로필 방문 (인스타그램 통계 기준)" },
+  { label: "문의와 예약", value: "사장님께 확인한 건수" },
+  { label: "다음 달 제안", value: "졸업 · 입학 케이크 예약" },
+];

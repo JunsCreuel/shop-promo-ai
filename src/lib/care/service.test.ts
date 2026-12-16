@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { CARE_ASK, CARE_DEAL_SHOPS, CARE_FROM, CARE_OPTIONS, CARE_PACKAGES, fmtMan } from "@/lib/credits/plans";
 import { HELP_ARTICLES, HELP_CATEGORIES, articlesOf } from "@/lib/help/faq";
-import { CARE_CASES, CARE_FAQ, CARE_RHYTHM, CARE_START } from "./service";
+import { CARE_CASES, CARE_FAQ, CARE_LOG, CARE_PROPOSAL, CARE_REPORT, CARE_RHYTHM, CARE_START } from "./service";
 
 /** 관리 서비스 안내: 패키지 값 · 건수, 질문 일곱, 쓰지 않는 말 */
 const pkg = (id: string) => CARE_PACKAGES.find((p) => p.id === id)!;
@@ -11,6 +11,9 @@ const everyLine = [
   ...CARE_START.flatMap((r) => [r.label, r.value]),
   ...CARE_RHYTHM.flatMap((r) => [r.when, r.what]),
   ...CARE_FAQ.flatMap((f) => [f.q, f.a]),
+  ...CARE_PROPOSAL.rows.flatMap((r) => [r.who, r.what]),
+  ...CARE_LOG.flatMap((r) => [r.what, r.where]),
+  ...CARE_REPORT.flatMap((r) => [r.label, r.value]),
 ];
 
 describe("관리 서비스 패키지", () => {
@@ -52,6 +55,11 @@ describe("관리 서비스 패키지", () => {
 
   it("건수: 프리미엄 릴스 8편 · 블로그 8건 · 포스터 4장 · 방문 촬영 매월 1회 · 광고 운영(광고비 별도)", () => {
     expect(pkg("premium").items).toEqual(["릴스 8편", "블로그 글 8건", "포스터 4장", "방문 촬영 매월 1회", "메타 광고 세팅과 운영 (광고비 별도)"]);
+  });
+
+  it("기록 · 리포트 예시: 올린 것의 수는 기록과 같고, 재지 않은 수치는 적지 않는다", () => {
+    expect(CARE_REPORT[0].value).toContain(`${CARE_LOG.length}건`);
+    for (const r of CARE_REPORT.slice(1)) expect(r.value, r.label).not.toMatch(/\d/);
   });
 
   it("추가 옵션 셋", () => {

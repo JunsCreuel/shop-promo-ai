@@ -1,10 +1,12 @@
 import type { ReactNode } from "react";
+import { CardDeck, ReadAll, ReelPlayer } from "./Look";
 import { PromoFace, PromoLedge } from "./Promo";
 import { Scene } from "./Scene";
 
 /**
  * 이야기 뒤 채널 장면 셋: 창에 걸린 포스터와 같은 소식을 블로그 글 · 인스타 카드뉴스 · 릴스로 (DESIGN.md 8장).
  * 지어낸 가게의 예시라 이름표에 "예시"를 붙인다. 예시 속 값은 포스터(public/alley/cake.webp)와 같은 값만 쓴다.
+ * 블로그는 글 전체, 카드뉴스는 네 장 모두, 릴스는 실제 영상이다. 보는 동안 캐릭터는 물러난다.
  * 자리는 em: 640 부터 1em = 화면 폭 1%, 휴대폰은 칸마다 조금 크게. 작은 글은 max() 로 읽히는 크기를 지킨다.
  */
 const EX = { shop: "밀담 베이커리", menu: "딸기 생크림 1호", price: "32,000원", book: "12월 20일까지", pickup: "12월 23~25일" } as const;
@@ -29,7 +31,42 @@ function Heading({ tag, title, titleClass, className = "" }: Head & { className?
 
 /** 캐릭터가 걸친 손 (PC: 얼굴은 결과물 뒤, 손만 결과물 가장자리 위) */
 function Nub({ className }: { className: string }) {
-  return <span aria-hidden className={`al-up absolute z-20 hidden rounded-full bg-brand-500 [--d:650ms] sm:block ${className}`} />;
+  return <span aria-hidden className={`al-up al-nub absolute z-20 hidden rounded-full bg-brand-500 [--d:650ms] sm:block ${className}`} />;
+}
+
+/** 블로그 글 한 편 전체 (크게 보기) */
+function BlogPost() {
+  const h = "mt-8 text-lg font-bold";
+  return (
+    <div className="max-h-[70vh] overflow-y-auto px-5 pb-8 pt-5 text-base leading-relaxed text-ink sm:px-8">
+      <p className="text-sm font-semibold" style={{ color: GREEN }}>
+        {EX.shop} · 자체 기획 예시
+      </p>
+      <h3 className="mt-1 text-2xl font-bold">크리스마스 케이크 예약</h3>
+      {/* eslint-disable-next-line @next/next/no-img-element -- 우리 엔진으로 만든 예시 사진 */}
+      <img src="/alley/ch-cake-1200.webp" alt="딸기 생크림 케이크" width={1200} height={797} loading="lazy" className="mt-5 block h-auto w-full" />
+      <p className="mt-5 break-keep">크리스마스에 나눌 딸기 생크림 케이크, 예약을 받고 있어요.</p>
+      <h4 className={h}>통딸기와 반 가른 딸기</h4>
+      <p className="mt-2 break-keep">윗면에는 통딸기를, 옆면에는 반으로 가른 딸기를 둘렀어요. 시트 사이에도 딸기를 한 줄 넣었어요.</p>
+      {/* eslint-disable-next-line @next/next/no-img-element -- 우리 엔진으로 만든 예시 사진 */}
+      <img src="/alley/ch-slice-900.webp" alt="딸기 생크림 케이크 한 조각" width={900} height={1129} loading="lazy" className="mt-5 block h-auto w-full" />
+      <h4 className={h}>크기와 가격</h4>
+      <p className="mt-2 tabular-nums">
+        {EX.menu} · {EX.price}
+      </p>
+      <h4 className={h}>예약과 픽업</h4>
+      <ul className="mt-2 space-y-1 tabular-nums">
+        <li>예약: {EX.book}</li>
+        <li>픽업: {EX.pickup} 중 하루</li>
+      </ul>
+      <h4 className={h}>예약할 때 알려 주실 것</h4>
+      <ul className="mt-2 space-y-1">
+        <li>픽업 날짜와 시간</li>
+        <li>초 개수</li>
+        <li>예약하시는 분 성함과 연락처</li>
+      </ul>
+    </div>
+  );
 }
 
 /** 블로그 글 */
@@ -87,56 +124,97 @@ export function BlogScene(head: Head) {
             <span className="border-l border-line pl-4 sm:pl-[1.8vw]">{EX.shop}</span>
           </p>
         </div>
+        <ReadAll label="블로그 글 전체 보기" title="블로그 글 예시">
+          <BlogPost />
+        </ReadAll>
       </article>
       <Nub className="bottom-[15.6vw] left-[41.8vw] h-[4.6vw] w-[4vw]" />
     </Scene>
   );
 }
 
-/** 인스타 카드뉴스 (넉 장 가운데 둘째 장이 앞) */
+/** 카드뉴스 네 장 */
+const CARDS = [
+  {
+    name: "1장 크리스마스 케이크 예약",
+    body: (
+      <div className="h-full" style={{ background: RED }}>
+        {/* eslint-disable-next-line @next/next/no-img-element -- 우리 엔진으로 만든 예시 사진 */}
+        <img src="/alley/ch-cake-1200.webp" alt="" width={1200} height={797} loading="lazy" draggable={false} className="absolute inset-x-0 bottom-0 block h-[62%] w-full object-cover object-[30%_50%]" />
+        <p className="relative px-[0.85em] pt-[0.75em] text-[2.6em] font-bold leading-tight text-[#f8efdf]" style={SERIF}>
+          크리스마스
+          <br />
+          케이크 예약
+        </p>
+      </div>
+    ),
+  },
+  {
+    name: "2장 시트 사이에도 반 가른 딸기",
+    body: (
+      <div className="h-full bg-[#f8efdf]" style={{ color: RED }}>
+        <p className="px-[2.2em] pt-[2em] text-[max(10px,1.05em)] font-bold tracking-[0.12em]">{EX.shop}</p>
+        <p className="mt-[0.5em] px-[0.74em] text-[3em] font-bold leading-[1.22]" style={SERIF}>
+          시트 사이에도
+          <br />
+          반 가른 딸기
+        </p>
+        {/* eslint-disable-next-line @next/next/no-img-element -- 우리 엔진으로 만든 예시 사진 */}
+        <img src="/alley/ch-slice-900.webp" alt="딸기 생크림 케이크 한 조각의 단면" width={900} height={1129} loading="lazy" draggable={false} className="absolute inset-x-0 bottom-0 block h-[57%] w-full object-cover object-[50%_62%]" />
+      </div>
+    ),
+  },
+  {
+    name: "3장 윗면에는 통딸기",
+    body: (
+      <div className="h-full" style={{ background: RED }}>
+        {/* eslint-disable-next-line @next/next/no-img-element -- 우리 엔진으로 만든 예시 사진 */}
+        <img src="/alley/ch-reel-900.webp" alt="케이크에 딸기를 올리는 손" width={900} height={1600} loading="lazy" draggable={false} className="absolute inset-x-0 top-0 block h-[66%] w-full object-cover object-[50%_42%]" />
+        <p className="absolute inset-x-0 bottom-0 px-[0.85em] pb-[0.8em] text-[2.6em] font-bold leading-tight text-[#f8efdf]" style={SERIF}>
+          윗면에는
+          <br />
+          통딸기
+        </p>
+      </div>
+    ),
+  },
+  {
+    name: "4장 예약과 픽업",
+    body: (
+      <div className="flex h-full flex-col bg-[#f8efdf] px-[2.2em] py-[2.2em]" style={{ color: RED }}>
+        <p className="text-[max(10px,1.05em)] font-bold tracking-[0.12em]">{EX.shop}</p>
+        <p className="mt-[0.55em] text-[3em] font-bold leading-[1.22]" style={SERIF}>
+          12월 20일까지
+          <br />
+          예약
+        </p>
+        <dl className="mt-auto text-[max(11px,1.55em)] font-semibold tabular-nums">
+          {[
+            [EX.menu, EX.price],
+            ["픽업", EX.pickup],
+          ].map(([k, v]) => (
+            <div key={k} className="flex justify-between gap-2 border-t-2 border-current py-[0.7em]">
+              <dt>{k}</dt>
+              <dd>{v}</dd>
+            </div>
+          ))}
+        </dl>
+      </div>
+    ),
+  },
+] as const;
+
+/** 인스타 카드뉴스: 둘째 장이 앞에 놓인 채로 시작하고, 네 장을 다 넘겨 볼 수 있다 */
 export function CardsScene(head: Head) {
-  const card = "absolute aspect-[4/5] w-[30em] overflow-hidden shadow-object";
   return (
-    <Scene className="bg-white pb-[16vw] pt-14 min-[30rem]:pb-16 sm:h-[51vw] sm:p-0" label="인스타 카드뉴스 예시">
+    <Scene className="bg-white pb-[16vw] pt-14 min-[30rem]:pb-16 sm:h-[max(51vw,calc(46.8vw+60px))] sm:p-0" label="인스타 카드뉴스 예시">
       <Heading {...head} className="sm:absolute sm:left-[60vw] sm:top-[7vw]" />
-      <div className="relative mx-auto mt-7 h-[45em] w-[46em] text-[2vw] min-[30rem]:text-[8.5px] sm:absolute sm:left-[6vw] sm:top-[3.4vw] sm:m-0 sm:text-[1vw]">
-        {/* 첫 장 (표지) */}
-        <div className={`al-paper left-[1.5em] top-[5em] -rotate-[9deg] ${card}`} style={{ background: RED }}>
-          {/* eslint-disable-next-line @next/next/no-img-element -- 우리 엔진으로 만든 예시 사진 */}
-          <img src="/alley/ch-cake-1200.webp" alt="" width={1200} height={797} loading="lazy" className="absolute inset-x-0 bottom-0 block h-[62%] w-full object-cover object-[30%_50%]" />
-          <p className="relative px-[0.85em] pt-[0.75em] text-[2.6em] font-bold leading-tight text-[#f8efdf]" style={SERIF}>
-            크리스마스
-            <br />
-            케이크 예약
-          </p>
-        </div>
-        {/* 셋째 장 */}
-        <div className={`al-paper left-[15em] top-[1.6em] rotate-[9deg] [--d:120ms] sm:left-[17em] ${card}`} style={{ background: RED }}>
-          {/* eslint-disable-next-line @next/next/no-img-element -- 우리 엔진으로 만든 예시 사진 */}
-          <img src="/alley/ch-cake-1200.webp" alt="" width={1200} height={797} loading="lazy" className="absolute inset-x-0 top-0 block h-[58%] w-full object-cover object-[78%_50%]" />
-        </div>
-        {/* 둘째 장 */}
-        <article className={`al-up left-[8em] top-[2.6em] rotate-[3deg] bg-[#f8efdf] sm:left-[10em] sm:z-20 [--d:260ms] ${card}`} style={{ color: RED }}>
-          <div className="flex items-baseline justify-between px-[2.2em] pt-[2em]">
-            <p className="text-[max(10px,1.05em)] font-bold tracking-[0.12em]">{EX.shop}</p>
-            <p className="text-[max(10px,1.05em)] font-semibold tabular-nums">2 / 4</p>
-          </div>
-          <h3 className="mt-[0.5em] px-[0.74em] text-[3em] font-bold leading-[1.22]" style={SERIF}>
-            시트 사이에도
-            <br />
-            반 가른 딸기
-          </h3>
-          <p className="mt-[0.6em] px-[1.84em] text-[max(11px,1.2em)] tabular-nums sm:max-md:hidden">
-            {EX.menu} · {EX.price}
-          </p>
-          {/* eslint-disable-next-line @next/next/no-img-element -- 우리 엔진으로 만든 예시 사진 */}
-          <img src="/alley/ch-slice-900.webp" alt="딸기 생크림 케이크 한 조각의 단면" width={900} height={1129} loading="lazy" className="absolute inset-x-0 bottom-0 block h-[57%] w-full object-cover object-[50%_62%]" />
-        </article>
-        <div className="absolute left-[8em] top-[42em] w-[30em] text-center sm:left-[9em]">
-          <p className="text-[max(12px,1.2em)] font-semibold tabular-nums tracking-[0.2em]">2 / 4</p>
+      <div className="relative z-20 mx-auto mt-7 w-[46em] text-[2vw] min-[30rem]:text-[8.5px] sm:absolute sm:left-[6vw] sm:top-[3.4vw] sm:m-0 sm:text-[1vw]">
+        <div className="al-up">
+          <CardDeck cards={CARDS} first={1} />
         </div>
       </div>
-      <div className="al-pop absolute -bottom-[7vw] -right-[9vw] z-20 w-[50vw] min-[30rem]:-bottom-8 min-[30rem]:right-[4vw] min-[30rem]:w-[210px] sm:bottom-[2.4vw] sm:left-[45vw] sm:right-auto sm:z-10 sm:w-[27vw] sm:rotate-[14deg]">
+      <div className="al-pop absolute -bottom-[9vw] -right-[9vw] z-10 w-[42vw] min-[30rem]:-bottom-8 min-[30rem]:right-[4vw] min-[30rem]:w-[190px] sm:bottom-[2.4vw] sm:left-[45vw] sm:right-auto sm:w-[27vw] sm:rotate-[14deg]">
         <PromoFace className="block w-full" />
       </div>
       <Nub className="bottom-[14.4vw] left-[43.2vw] h-[4.4vw] w-[4.4vw] sm:z-30" />
@@ -144,9 +222,7 @@ export function CardsScene(head: Head) {
   );
 }
 
-const ICON = { fill: "none", stroke: "currentColor", strokeWidth: 1.8, strokeLinecap: "round", strokeLinejoin: "round" } as const;
-
-/** 릴스 */
+/** 릴스: 스튜디오에서 만든 8초 영상 */
 export function ReelsScene(head: Head) {
   return (
     <Scene className="bg-ink pb-14 pt-14 text-white sm:h-[56vw] sm:p-0" label="릴스 예시">
@@ -157,45 +233,8 @@ export function ReelsScene(head: Head) {
       <div className="al-pop absolute bottom-[2.4vw] left-[27vw] hidden w-[36vw] sm:block">
         <PromoFace className="block w-full" />
       </div>
-      <figure className="al-up relative z-10 mx-auto aspect-[9/16] w-[72vw] overflow-hidden bg-black text-[2.57vw] min-[30rem]:w-[270px] min-[30rem]:text-[9.6px] [--d:150ms] sm:absolute sm:right-[9.5vw] sm:top-[3.1vw] sm:m-0 sm:w-[28vw] sm:text-[1vw]">
-        {/* eslint-disable-next-line @next/next/no-img-element -- 우리 엔진으로 만든 예시 사진 */}
-        <img src="/alley/ch-reel-900.webp" alt="딸기 생크림 케이크에 딸기를 올리는 손" width={900} height={1600} loading="lazy" className="absolute inset-0 block h-full w-full object-cover" />
-        <span aria-hidden className="absolute inset-x-0 top-0 h-[16%] bg-gradient-to-b from-black/45 to-transparent" />
-        <span aria-hidden className="absolute inset-x-0 bottom-0 h-[42%] bg-gradient-to-t from-black/70 to-transparent" />
-        <p className="absolute left-[1.3em] top-[1.5em] flex items-center gap-[0.5em] text-[max(13px,1.25em)] font-bold">
-          <svg viewBox="0 0 10 18" className="h-[0.95em] w-auto" aria-hidden {...ICON} strokeWidth={2}>
-            <path d="M8.5 1.5L1.5 9l7 7.5" />
-          </svg>
-          릴스
-        </p>
-        {/* 영상 자막 */}
-        <div className="absolute inset-x-0 bottom-[11em] text-center">
-          <p className="whitespace-nowrap text-[max(15px,1.7em)] sm:max-lg:text-[13px] font-bold [text-shadow:0_1px_6px_rgb(0_0_0/0.55)]">크리스마스 케이크 예약 중</p>
-        </div>
-        <figcaption className="absolute inset-x-0 bottom-0 pb-[1.9em] pl-[1.4em] pr-[4.6em]">
-          <p className="flex items-center gap-[0.7em] text-[max(12px,1.05em)] font-bold">
-            <span aria-hidden className="grid h-[2.3em] w-[2.3em] place-items-center rounded-full border border-white/80 text-[0.95em]" style={{ ...SERIF, background: GREEN }}>
-              밀
-            </span>
-            {EX.shop}
-          </p>
-          <p className="mt-[0.8em] break-keep text-[max(11px,0.95em)] sm:max-lg:hidden leading-relaxed tabular-nums">
-            {EX.menu} · {EX.price}
-            <br />
-            예약 {EX.book} · 픽업 {EX.pickup}
-          </p>
-        </figcaption>
-        {/* 화면 오른쪽 누르는 곳 (모양만) */}
-        <div aria-hidden className="absolute bottom-[4.4em] right-[1.1em] flex flex-col items-center gap-[1.9em]">
-          {["M12 20.5s-7.5-4.6-7.5-10A4.4 4.4 0 0 1 12 7.6a4.4 4.4 0 0 1 7.5 2.9c0 5.4-7.5 10-7.5 10z", "M20 11.6a8 8 0 0 1-11.7 7.1L4 20l1.3-4.1A8 8 0 1 1 20 11.6z", "M21 3.5L10.2 13.4M21 3.5l-6.6 17-4.2-7.1-7-3.6z", "M6.5 3.5h11v17l-5.5-4.4-5.5 4.4z"].map((d) => (
-            <svg key={d} viewBox="0 0 24 24" className="h-[max(20px,1.9em)] w-[max(20px,1.9em)]" {...ICON}>
-              <path d={d} />
-            </svg>
-          ))}
-        </div>
-        <span aria-hidden className="absolute inset-x-0 bottom-0 h-[max(2px,0.22em)] bg-white/30">
-          <span className="al-reel block h-full w-full bg-white" />
-        </span>
+      <figure className="al-up relative z-10 mx-auto aspect-[9/16] w-[72vw] overflow-hidden bg-black min-[30rem]:w-[270px] [--d:150ms] sm:absolute sm:right-[9.5vw] sm:top-[3.1vw] sm:m-0 sm:w-[28vw]">
+        <ReelPlayer src="/alley/reel.mp4" poster="/alley/reel.webp" label="딸기 생크림 케이크 예약을 알리는 릴스" />
       </figure>
       <Nub className="bottom-[18vw] left-[60.6vw] h-[5.2vw] w-[4.6vw]" />
     </Scene>
