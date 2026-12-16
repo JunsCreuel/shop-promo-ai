@@ -55,7 +55,7 @@ test.describe("로그인 없이", () => {
   test("첫 화면: 패키지 값 · 질문 답, 로그인 링크와 \"준비 중\" 없음", async ({ page }) => {
     await open(page, "/");
     const main = page.getByRole("main");
-    for (const price of ["450,000원", "590,000원", "600,000원"]) await expect(main.getByText(price, { exact: true }).first()).toBeVisible();
+    for (const price of ["290,000원", "490,000원"]) await expect(main.getByText(price, { exact: true }).first()).toBeVisible();
     await expect(main.locator("#plans").getByRole("heading", { name: "올인원" })).toBeVisible();
     await expect(main.locator("#plans").getByRole("link", { name: "상담 문의" })).toBeVisible();
     for (const title of ["관리 서비스 요금", "홍보 방법 비교", "자주 묻는 질문", "상담 문의"]) await expect(main.getByRole("heading", { name: title })).toBeVisible();
