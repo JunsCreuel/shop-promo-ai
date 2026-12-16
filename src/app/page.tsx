@@ -64,23 +64,23 @@ export default async function Home({ searchParams }: PageProps<"/">) {
         <SiteHeader signedIn={Boolean(user)} admin={admin} onHome />
 
         <main>
-          {/* ① 인사: 휴대폰은 흰 바탕 글 아래 사진, PC 는 사진 위 하늘에 글 */}
-          <Scene className="flex min-h-[min(100svh-64px,700px)] flex-col bg-white lg:h-[calc(100svh-64px)] lg:max-h-[60vw] lg:min-h-[560px]">
-            <div className="relative z-10 px-5 pb-7 pt-8 lg:absolute lg:left-[5.6vw] lg:top-[8%] lg:p-0">
+          {/* ① 인사: 휴대폰은 흰 바탕 글 아래 사진, 640 부터는 사진 위 하늘에 글. 창이 좁아질수록 사진도 같이 작아진다 */}
+          <Scene className="flex max-[30rem]:min-h-[min(100svh-64px,700px)] flex-col bg-white sm:h-[calc(100svh-64px)] sm:max-h-[60vw] lg:min-h-[560px]">
+            <div className="relative z-10 px-5 pb-7 pt-8 sm:absolute sm:left-[5.6vw] sm:top-[8%] sm:p-0">
               <h1 className="font-display text-hero font-black tracking-[-0.05em]">
                 <TypingTitle k1="home5.hero.line1" def1="내 가게 맞춤 마케팅 비서" k2="home5.hero.line2" def2="프로모" line="min-h-[1.12em]" first="text-hero-lead" />
               </h1>
-              <p className="mt-3 break-keep text-base lg:text-lg lg:font-semibold">
+              <p className="mt-3 break-keep text-base sm:mt-2 sm:text-sm sm:font-semibold md:mt-3 md:text-base lg:text-lg">
                 <E k="alley.sub" def={"홍보할 때가 되면 먼저 여쭤보고,\n인스타부터 포스터까지 대신 올려드릴게요."} />
               </p>
-              <a href="#plans" className="press mt-4 inline-flex h-11 items-center gap-2 rounded-full border-2 border-ink bg-white px-5 text-base font-bold text-ink hover:bg-subtle">
+              <a href="#plans" className="press mt-4 inline-flex h-11 sm:mt-3 md:mt-4 items-center gap-2 rounded-full border-2 border-ink bg-white px-5 text-base font-bold text-ink hover:bg-subtle">
                 월 {fmtMan(CARE_FROM)}부터
                 <Arrow className="h-3.5 w-3.5 rotate-[135deg]" />
               </a>
             </div>
-            <div className="relative min-h-[88vw] flex-1 lg:static lg:min-h-0">
+            <div className="relative min-h-[88vw] flex-1 min-[30rem]:max-sm:min-h-[384px] sm:static sm:min-h-0">
               <Stage ratio={16 / 9} x={0.97} y={0.5} src={["/alley/hero-1400.webp", 1400, "/alley/hero-2400.webp", 2400]}>
-                <div className="al-greet absolute bottom-[4%] left-[49%] w-[32%] lg:left-[45%] lg:w-[33%]">
+                <div className="al-greet absolute bottom-[4%] left-[49%] w-[32%] sm:left-[45%] sm:w-[33%]">
                   <PromoWalk dir={1} className="block w-full" />
                 </div>
               </Stage>
@@ -88,53 +88,53 @@ export default async function Home({ searchParams }: PageProps<"/">) {
           </Scene>
 
           {/* ② 홍보를 미루는 사장님 */}
-          <Scene className="bg-[#120d0a] text-white md:h-[min(52vw,92vh)]">
-            <h2 className={`relative z-10 px-5 pb-2 pt-14 md:absolute md:left-[5.6vw] md:top-[12%] md:p-0 ${TITLE}`}>
+          <Scene className="bg-[#120d0a] text-white sm:h-[min(52vw,92vh)]">
+            <h2 className={`relative z-10 px-5 pb-2 pt-14 sm:absolute sm:left-[5.6vw] sm:top-[12%] sm:p-0 ${TITLE}`}>
               <E k="alley.busy" def={"오늘도 바빠서\n홍보 못 하셨죠?"} />
             </h2>
-            <div className="relative h-[98vw] md:absolute md:inset-0 md:h-auto">
+            <div className="relative h-[98vw] min-[30rem]:h-[420px] sm:absolute sm:inset-0 sm:h-auto">
               <Stage ratio={4 / 3} x={0.76} y={0.62} src={["/alley/owner-1100.webp", 1100, "/alley/owner-2000.webp", 2000]}>
-                <div aria-hidden className="absolute inset-y-0 left-0 hidden w-1/2 bg-gradient-to-r from-[#120d0a]/80 to-transparent md:block" />
+                <div aria-hidden className="absolute inset-y-0 left-0 hidden w-1/2 bg-gradient-to-r from-[#120d0a]/80 to-transparent sm:block" />
                 <div className="absolute bottom-[36.4%] left-[23%] w-[26%]">
                   <PromoLedge className="block w-full" />
                 </div>
               </Stage>
-              <div aria-hidden className="absolute inset-x-0 top-0 h-24 bg-gradient-to-b from-[#120d0a] to-transparent md:hidden" />
+              <div aria-hidden className="absolute inset-x-0 top-0 h-24 bg-gradient-to-b from-[#120d0a] to-transparent sm:hidden" />
             </div>
           </Scene>
 
           {/* ③ 먼저 건네는 제안 · 사장님 대답 */}
-          <Scene className="bg-white pb-14 pt-16 md:h-[54vw] md:p-0">
-            <h2 className={`relative px-5 md:absolute md:left-[40.5%] md:top-[7vw] md:p-0 ${TITLE}`}>
+          <Scene className="bg-white pb-14 pt-16 sm:h-[54vw] sm:p-0">
+            <h2 className={`relative px-5 sm:absolute sm:left-[40.5%] sm:top-[7vw] sm:p-0 ${TITLE}`}>
               <E k="alley.ask" def={"홍보, 혼자서\n힘드시죠?"} />
             </h2>
-            <div className="relative mt-8 h-[72vw] md:static md:mt-0 md:h-auto">
-              <div className="al-side absolute -left-[12vw] top-0 w-[62vw] md:-left-[5vw] md:-top-[6vw] md:w-[42vw]">
+            <div className="relative mt-8 h-[72vw] min-[30rem]:h-[310px] sm:static sm:mt-0 sm:h-auto">
+              <div className="al-side absolute -left-[12vw] top-0 w-[62vw] min-[30rem]:w-[290px] sm:-left-[5vw] sm:-top-[6vw] sm:w-[42vw]">
                 <PromoFace className="block w-full" />
               </div>
               {/* eslint-disable-next-line @next/next/no-img-element -- 미리 만든 사진 */}
-              <img src="/alley/smile-1000.webp" alt="" width={1000} height={1000} loading="lazy" className="al-head absolute bottom-0 right-0 block h-auto w-[56vw] mix-blend-multiply [mask-image:linear-gradient(to_right,transparent,#000_14%)] md:w-[41vw]" />
+              <img src="/alley/smile-1000.webp" alt="" width={1000} height={1000} loading="lazy" className="al-head absolute bottom-0 right-0 block h-auto w-[56vw] min-[30rem]:w-[280px] mix-blend-multiply [mask-image:linear-gradient(to_right,transparent,#000_14%)] sm:w-[41vw]" />
             </div>
             {/* 사장님 대답: 꼬리가 사장님 쪽을 향한 말풍선 (휴대폰은 위, PC 는 오른쪽) */}
-            <div className="al-up relative ml-auto mr-5 mt-5 w-fit rounded-panel bg-[#eeedeb] px-6 py-4 [--d:500ms] md:absolute md:right-[41vw] md:top-[33vw] md:m-0 md:px-[2.6vw] md:py-[1.7vw]">
-              <span aria-hidden className="absolute -top-2.5 right-12 h-7 w-7 rotate-45 bg-[#eeedeb] md:-right-2.5 md:top-[2.4vw]" />
-              <p className="al-write relative whitespace-nowrap text-[40px] leading-none [-webkit-text-stroke:0.016em_currentColor] md:text-[clamp(36px,4.2vw,76px)]" style={{ fontFamily: "NanumPen" }}>
+            <div className="al-up relative ml-auto mr-5 mt-5 w-fit rounded-panel bg-[#eeedeb] px-6 py-4 [--d:500ms] sm:absolute sm:right-[41vw] sm:top-[33vw] sm:m-0 sm:px-[2.6vw] sm:py-[1.7vw]">
+              <span aria-hidden className="absolute -top-2.5 right-12 h-7 w-7 rotate-45 bg-[#eeedeb] sm:-right-2.5 sm:top-[2.4vw]" />
+              <p className="al-write relative whitespace-nowrap text-[40px] leading-none [-webkit-text-stroke:0.016em_currentColor] sm:text-[clamp(36px,4.2vw,76px)]" style={{ fontFamily: "NanumPen" }}>
                 <E k="alley.reply" def={"네, 포스터\n만들어 주세요!"} />
               </p>
             </div>
           </Scene>
 
           {/* ④ 시안 → 완성본. 종이 · 손 자리는 em (PC 1em = 화면 폭 1%, 휴대폰은 조금 크게) */}
-          <Scene className="bg-[#eeedeb] pt-14 md:h-[62vw] md:pt-0">
-            <div className="relative z-10 px-5 md:absolute md:left-[5.6vw] md:top-[3vw] md:p-0">
+          <Scene className="bg-[#eeedeb] pt-14 sm:h-[62vw] sm:pt-0">
+            <div className="relative z-10 px-5 sm:absolute sm:left-[5.6vw] sm:top-[3vw] sm:p-0">
               <h2 className={TITLE}>
                 <E k="alley.draft" def={"시안 나왔는데,\n한번 보실래요?"} />
               </h2>
-              <p className="mt-1 text-base font-semibold md:mt-[0.4vw] lg:text-lg">
+              <p className="mt-1 text-base font-semibold sm:mt-[0.4vw] sm:text-xs md:text-base lg:text-lg">
                 <E k="alley.draft2" def="고르시면 담당자가 완성해 드려요" />
               </p>
             </div>
-            <div className="relative -left-[13vw] mt-6 h-[62em] w-[100em] text-[1.2vw] md:absolute md:left-0 md:top-[1.6vw] md:mt-0 md:text-[1vw]">
+            <div className="relative -left-[13vw] mt-6 h-[62em] w-[100em] text-[1.2vw] min-[30rem]:left-0 min-[30rem]:text-[1vw] sm:absolute sm:top-[1.6vw] sm:mt-0">
               <PromoLedge hands={false} className="absolute left-[30.5em] top-[1.4em] block w-[34em]" />
               <div className="al-paper absolute left-[14em] top-[15.5em] w-[31em] -rotate-[5deg] shadow-object">
                 {/* eslint-disable-next-line @next/next/no-img-element -- 미리 만든 그림 */}
@@ -147,12 +147,12 @@ export default async function Home({ searchParams }: PageProps<"/">) {
               <PromoHand className="al-up absolute left-[35.9em] top-[12.6em] w-[6em] [--d:500ms]" />
               <PromoHand className="al-up absolute left-[53em] top-[12.4em] w-[6em] [--d:500ms]" />
               {/* eslint-disable-next-line @next/next/no-img-element -- 미리 만든 사진 */}
-              <img src="/alley/hand.webp" alt="" width={900} height={600} loading="lazy" className="al-hand absolute left-[calc(113vw-32em)] top-[-2.4em] block h-auto w-[32em] md:left-[68em]" />
+              <img src="/alley/hand.webp" alt="" width={900} height={600} loading="lazy" className="al-hand absolute left-[calc(113vw-32em)] top-[-2.4em] block h-auto w-[32em] min-[30rem]:left-[68em]" />
             </div>
           </Scene>
 
           {/* ⑤ 가게 창에 걸린 포스터 */}
-          <Scene className="h-[104vw] bg-subtle md:h-[min(58vw,94vh)]" label="가게 창에 붙은 포스터">
+          <Scene className="h-[104vw] min-[30rem]:h-[480px] bg-subtle sm:h-[min(58vw,94vh)]" label="가게 창에 붙은 포스터">
             <Stage ratio={4 / 3} x={0.6} y={0.42} src={["/alley/window-1100.webp", 1100, "/alley/window-2000.webp", 2000]}>
               <div className="al-stick absolute left-[41.2%] top-[24.4%] w-[21%] [--d:250ms]">
                 {/* eslint-disable-next-line @next/next/no-img-element -- 우리 엔진 결과물 */}
@@ -178,21 +178,21 @@ export default async function Home({ searchParams }: PageProps<"/">) {
           <Cases title={<E k="alley.cases" def="실제 사례" />} />
 
           {/* 업종별 예시 포스터 (지어낸 가게라 "예시" 꼬리표) */}
-          <Scene className="h-[190vw] max-h-[860px] bg-subtle md:h-[min(46vw,92vh)] md:max-h-none">
+          <Scene className="h-[190vw] max-h-[860px] bg-subtle min-[30rem]:h-[560px] sm:h-[min(46vw,92vh)] sm:max-h-none">
             <Stage ratio={2880 / 1280} x={0.62} y={1} src={["/alley/wall-1400.webp", 1400, "/alley/wall-2600.webp", 2600]} />
-            <p className="absolute right-4 top-4 inline-flex h-7 items-center rounded-full bg-ink px-3 text-xs font-bold text-white md:right-[3vw] md:top-[3%]">예시 포스터</p>
-            <h2 className={`absolute left-5 top-12 md:left-[9vw] md:top-[17%] ${TITLE}`}>
+            <p className="absolute right-4 top-4 inline-flex h-7 items-center rounded-full bg-ink px-3 text-xs font-bold text-white sm:right-[3vw] sm:top-[3%]">예시 포스터</p>
+            <h2 className={`absolute left-5 top-12 sm:left-[9vw] sm:top-[17%] ${TITLE}`}>
               <E k="alley.next" def={"어떤 가게든\n홍보 도와드릴게요"} />
             </h2>
-            <ul className="absolute inset-x-0 top-[142px] flex snap-x snap-mandatory items-center gap-4 overflow-x-auto px-5 [scrollbar-width:none] md:inset-x-auto md:right-[3vw] md:top-[10%] md:gap-[1.4vw] md:overflow-visible md:px-0">
+            <ul className="absolute inset-x-0 top-[142px] flex snap-x snap-mandatory items-center gap-4 overflow-x-auto px-5 [scrollbar-width:none] sm:inset-x-auto sm:right-[3vw] sm:top-[10%] sm:gap-[1.4vw] sm:overflow-visible sm:px-0">
               {WALL.map((p, i) => (
-                <li key={p.src} className={`al-stick w-[58vw] max-w-[270px] shrink-0 snap-center md:w-[18.5vw] md:max-w-none ${["-rotate-2", "rotate-1", "rotate-2", "-rotate-1", "rotate-1"][i]} ${i > 2 ? "md:hidden" : ""}`} style={{ ["--d" as string]: `${500 + i * 260}ms` }}>
+                <li key={p.src} className={`al-stick w-[58vw] max-w-[270px] shrink-0 min-[30rem]:w-[190px] snap-center sm:w-[18.5vw] sm:max-w-none ${["-rotate-2", "rotate-1", "rotate-2", "-rotate-1", "rotate-1"][i]} ${i > 2 ? "sm:hidden" : ""}`} style={{ ["--d" as string]: `${500 + i * 260}ms` }}>
                   {/* eslint-disable-next-line @next/next/no-img-element -- 우리 엔진 결과물 */}
                   <img src={p.src} alt={p.alt} width={732} height={p.h} loading="lazy" className="block h-auto w-full drop-shadow-[0_2px_3px_rgb(0_0_0/0.35)]" />
                 </li>
               ))}
             </ul>
-            <div className="al-enter pointer-events-none absolute bottom-[3%] left-[18%] w-[48vw] max-w-[230px] [--from:-1] md:bottom-[4%] md:left-[13vw] md:w-[21vw] md:max-w-none">
+            <div className="al-enter pointer-events-none absolute bottom-[3%] left-[18%] w-[48vw] max-w-[230px] min-[30rem]:w-[170px] [--from:-1] sm:bottom-[4%] sm:left-[13vw] sm:w-[21vw] sm:max-w-none">
               <PromoWalk dir={1} className="block w-full" />
             </div>
           </Scene>
@@ -202,7 +202,7 @@ export default async function Home({ searchParams }: PageProps<"/">) {
             <h2 className={`px-5 md:absolute md:left-[5.6vw] md:top-[7vw] md:p-0 ${TITLE}`}>
               <E k="alley.month" def={"다음 달 홍보도\n제가 먼저 챙길게요"} />
             </h2>
-            <MonthPlan className="mx-5 mt-6 text-[3.1vw] md:absolute md:right-[8vw] md:top-[2.4vw] md:m-0 md:w-[45vw] md:text-[1.18vw]" />
+            <MonthPlan className="mx-5 mt-6 max-w-[460px] text-[min(3.1vw,14px)] md:absolute md:right-[8vw] md:top-[2.4vw] md:m-0 md:w-[45vw] md:text-[1.18vw]" />
           </Scene>
           <Rhythm />
 
@@ -219,7 +219,7 @@ export default async function Home({ searchParams }: PageProps<"/">) {
               <ConsultForm channels={leadChannelOpen(new Date(), user?.role)} />
             </div>
             <div className="pt-14 md:w-[50vw] md:pt-0">
-              <div className="relative ml-[4vw] w-[84vw] md:ml-0 md:w-[42vw]">
+              <div className="relative ml-[4vw] w-[84vw] max-w-[320px] md:ml-0 md:w-[42vw] md:max-w-none">
                 <PromoLedge className="block w-full" />
                 <Mug className="absolute -bottom-[2%] right-[2%] w-[15%]" />
               </div>

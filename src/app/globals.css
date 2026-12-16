@@ -298,6 +298,14 @@ h3 {
   }
 }
 
+/* 첫 화면 글: 640 부터는 사진 위에 얹히므로 창이 좁아지면 사진과 같이 작아진다 */
+@media (min-width: 640px) {
+  :root {
+    --text-hero-lead: clamp(24px, 3.5vw, 44px);
+    --text-hero: clamp(38px, min(5.4vw, 9svh), 100px);
+    --text-scene: clamp(23px, 3.4vw, 62px);
+  }
+}
 /* 첫 화면 제목 첫 줄: 넓은 화면은 사진 속 하늘 폭에 맞춤 */
 @media (min-width: 1024px) {
   :root {
