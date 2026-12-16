@@ -1,21 +1,20 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Icon } from "@/components/ui/Icon";
-import { Logo } from "@/components/ui/Logo";
-import type { Reference } from "@/lib/reels/reference";
 import { CoverRoot, Plain } from "./controls";
-import { Designs } from "./Designs";
-import { Home, type LibraryPage } from "./Home";
+import { Home } from "./Home";
 import { Media, Shops } from "./Library";
 import { takeMedia, type Held } from "./Pick";
 import { knownShops, newProject, readProject, withNews, type ChannelId, type Project } from "./project";
 import { References } from "./References";
 import { SitePanel } from "./SitePanel";
 import type { ProjectRow, SiteDesign } from "./studio";
+import { Split, Top, type Tab } from "./Top";
 import { forSave, nextRev } from "./useProject";
+import { Works, type WorksPart } from "./Works";
 import { Workspace, type Door, type Guard } from "./Workspace";
 
-type Page = "home" | "work" | LibraryPage;
-const TITLE: Record<LibraryPage, string> = { media: "보유 사진 · 영상", refs: "디자인 레퍼런스", shops: "매장별 브랜드 자료", designs: "이전 완성작" };
+type Page = "work" | Tab;
+const SHELVES = { media: "사진 · 영상", shops: "매장별 자료" } as const;
 
 export function App() {
   const [page, setPage] = useState<Page>("home");
@@ -34,14 +33,14 @@ export function App() {
     return window.studio.onAccount(setConnected);
   }, []);
   const list = useCallback(() => window.studio.list().then((all) => (setRows(all), all)), []);
-  const [refs, setRefs] = useState<readonly Reference[]>([]);
   const [designs, setDesigns] = useState<readonly SiteDesign[]>([]);
-  useEffect(() => {
-    if (page === "home") void window.studio.refs().then(setRefs, () => undefined);
-  }, [page]);
+  const [shelf, setShelf] = useState<keyof typeof SHELVES>("media");
+  const [part, setPart] = useState<WorksPart>("works");
+  /** 찾기를 눌러서 내 작업으로 왔는지 */
+  const [find, setFind] = useState(false);
   const signed = connected === true;
   useEffect(() => {
-    if (page !== "home") return;
+    if (page !== "home" && page !== "works") return;
     let off = false;
     void (signed ? window.studio.designs("") : Promise.resolve([])).then((d) => !off && setDesigns(d ?? []), () => undefined);
     return () => void (off = true);
@@ -76,10 +75,10 @@ export function App() {
   };
   const openId = (id: string, door: Door = {}) => void window.studio.open(id).then((p) => enter(p, door), () => setError("작업 파일을 열지 못했어요."));
   /** 빈 새 작업. 무엇을 넣기 전에는 파일로 남기지 않는다 */
-  const create = (shop = "", make?: ChannelId) => {
+  const create = (shop = "", make?: ChannelId, get?: File[]) => {
     const p = newProject();
     const known = knownShops(rows ?? []).find((s) => s.name === shop);
-    enter(known ? { ...p, brief: { ...p.brief, shop: known.name, ...known.about } } : p, { make });
+    enter(known ? { ...p, brief: { ...p.brief, shop: known.name, ...known.about } } : p, { make, get });
   };
   /** 자료실에서 고른 사진 · 영상으로 새 작업. 한 가게 것이면 그 가게로 */
   const startWith = async (picked: readonly Held[]) => {
@@ -102,65 +101,78 @@ export function App() {
       setOpen(null);
       setPage("home");
     });
-  const back = (
-    <header className="flex h-16 shrink-0 items-center gap-2 border-b border-line-soft bg-surface px-4">
-      <button type="button" aria-label="처음 화면" onClick={() => leave(home)} className="press mr-2 rounded-btn py-2 text-base">
-        <Logo />
-      </button>
-      <h1 className="text-lg font-bold">{single ? single.title || "디자인" : page !== "home" && page !== "work" && TITLE[page]}</h1>
-      {single ? (
-        <Plain onClick={() => setSingle(null)}>이전 완성작으로</Plain>
-      ) : (
-        open && (
+  /** 작업을 열어 둔 채 다녀올 수 있는 것은 참고 영상뿐. 나머지는 저장하고 닫은 뒤 옮긴다 */
+  const tab = (t: Tab, finding = false) => {
+    setFind(finding);
+    if (finding) setPart("works");
+    setSingle(null);
+    if (t === "refs") return setPage(t);
+    leave(() =>
+      void list().then(() => {
+        setOpen(null);
+        setPage(t);
+      }),
+    );
+  };
+  const acts = {
+    onOpen: openId,
+    onNew: (shop?: string, make?: ChannelId) => create(shop, make),
+    onCopy: (id: string) => void window.studio.copy(id).then((next) => openId(next), () => setError("작업을 복사하지 못했어요.")),
+    onTrash: (id: string) => void window.studio.trash(id).then(list, () => setError("작업을 지우지 못했어요.")),
+  };
+  const top = page !== "work" && (
+    <>
+      <Top now={page} connected={connected} onTab={tab} onFind={() => tab("works", true)} onBring={() => leave(bring)}>
+        {open && (
           <Plain onClick={() => setPage("work")}>
             <Icon name="chevronLeft" className="h-4 w-4" />
             작업으로 돌아가기
           </Plain>
-        )
+        )}
+      </Top>
+      {error && (
+        <p role="alert" className="shrink-0 px-12 py-2 text-sm text-danger">
+          {error}
+        </p>
       )}
-    </header>
+    </>
   );
 
   return (
     <main className="@container h-full bg-canvas text-ink">
       {/* 참고 영상에 다녀와도 보던 자리와 실행 취소가 남게 열어 둔다 */}
       {open && <Workspace key={open.project.id} first={open.project} door={open.door} active={page === "work"} connected={connected} onGuard={onGuard} onHome={home} onRefs={() => leave(() => setPage("refs"))} onOpen={openId} />}
-      {page === "home" && rows && (
-        <Home
-          rows={rows}
-          designs={designs}
-          refs={refs}
-          connected={connected}
-          error={error}
-          onOpen={openId}
-          onNew={create}
-          onCopy={(id) => void window.studio.copy(id).then((next) => openId(next), () => setError("작업을 복사하지 못했어요."))}
-          onTrash={(id) => void window.studio.trash(id).then(home, () => setError("작업을 지우지 못했어요."))}
-          onBring={bring}
-          onPage={setPage}
-        />
-      )}
-      {page === "refs" && <References bar={back} />}
-      {(page === "media" || page === "shops") && (
-        <div className="flex h-full flex-col">
-          {back}
-          <div className="min-h-0 flex-1">{page === "media" ? <Media rows={rows ?? []} onOpen={openId} onStart={startWith} /> : <Shops rows={rows ?? []} onNew={create} onOpen={openId} />}</div>
-        </div>
-      )}
-      {page === "designs" && (
+      {page === "refs" && <References bar={top} />}
+      {page !== "work" && page !== "refs" && (
         <CoverRoot>
           <div className="flex h-full flex-col">
-            {back}
+            {top}
             <div className="min-h-0 flex-1">
-              {single ? (
-                <SitePanel want={{ key: `design-${single.id}`, page: single.mode === "cards" || single.mode === "blog" ? single.mode : "poster", design: single.id }} connected={connected} onNow={() => undefined} />
-              ) : (
-                <Designs
-                  rows={rows ?? []}
-                  connected={connected}
-                  onOpen={openId}
-                  onSite={setSingle}
-                />
+              {page === "home" && rows && <Home rows={rows} designs={designs} onGet={(files) => create("", undefined, files ?? [])} onAll={() => tab("works")} {...acts} />}
+              {page === "works" &&
+                (single ? (
+                  <div className="flex h-full flex-col">
+                    <div className="flex shrink-0 items-center gap-2 px-9 py-2">
+                      <Plain className="text-base!" onClick={() => setSingle(null)}>
+                        <Icon name="chevronLeft" className="h-4 w-4" />
+                        완성작으로 돌아가기
+                      </Plain>
+                      <h1 className="text-lg font-bold">{single.title || "디자인"}</h1>
+                    </div>
+                    <div className="min-h-0 flex-1">
+                      <SitePanel want={{ key: `design-${single.id}`, page: single.mode === "cards" || single.mode === "blog" ? single.mode : "poster", design: single.id }} connected={connected} onNow={() => undefined} onBack={{ label: "목록으로 돌아가기", go: () => setSingle(null) }} />
+                    </div>
+                  </div>
+                ) : (
+                  <Works rows={rows ?? []} designs={designs} connected={connected} part={part} onPart={setPart} find={find} onSite={setSingle} {...acts} />
+                ))}
+              {page === "library" && (
+                <div className="flex h-full flex-col">
+                  <div className="shrink-0 px-12 pt-6">
+                    <Split label="자료실" options={SHELVES} now={shelf} onPick={setShelf} />
+                  </div>
+                  <div className="min-h-0 flex-1 px-4">{shelf === "media" ? <Media rows={rows ?? []} onOpen={openId} onStart={startWith} /> : <Shops rows={rows ?? []} onNew={create} onOpen={openId} />}</div>
+                </div>
               )}
             </div>
           </div>

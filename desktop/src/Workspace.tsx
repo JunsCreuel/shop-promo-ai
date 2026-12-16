@@ -24,7 +24,7 @@ import { forSave, useOpened, useProject, useShots } from "./useProject";
 /** 저장한 뒤에 go 를 한다. 저장하지 못하면 멈추고 저장 창을 연다 */
 export type Guard = (go: () => void) => void;
 /** 처음 열 자리: 수정 요청이나 디자인 하나 */
-export type Door = { ask?: string; design?: SiteDesign; /** 만들려고 고른 것 */ make?: ChannelId };
+export type Door = { ask?: string; design?: SiteDesign; /** 만들려고 고른 것 */ make?: ChannelId; /** 자료부터: 끌어 놓은 파일, 비었으면 파일 고르기 창 */ get?: File[] };
 type WorkspaceProps = {
   first: Project;
   door: Door;
@@ -61,9 +61,11 @@ function Inside({ first, door, active, connected, onGuard, onHome, onRefs, onOpe
   // ── 지금 보는 것: "originals" · "reel" · "poster" · 사이트 화면의 key
   const [spot] = useState(() => spotOf(id));
   const [designs, setDesigns] = useState<SiteDesign[]>([]);
+  /** 사이트 결과물을 보다가 나갔으면 그 디자인으로 돌아간다 */
+  const [last] = useState<SiteWant | null>(() => (spot.stage === "site" && spot.design && spot.page && !door.ask && !door.design && !door.make ? { key: `design-${spot.design}`, page: spot.page, work: id, design: spot.design } : null));
   /** 만들던 중이라 아직 디자인 번호가 없는 사이트 화면 */
-  const [wants, setWants] = useState<SiteWant[]>(() => (door.design ? [wantOf(id, door.design)] : []));
-  const [at, setNow] = useState<string>(() => (door.design ? wantOf(id, door.design).key : start.poster && !door.ask && (spot.stage === "poster" || (!start.edit && spot.stage !== "originals")) ? "poster" : start.edit && (door.ask || spot.stage !== "originals") ? "reel" : "originals"));
+  const [wants, setWants] = useState<SiteWant[]>(() => (door.design ? [wantOf(id, door.design)] : last ? [last] : []));
+  const [at, setNow] = useState<string>(() => (door.design ? wantOf(id, door.design).key : last ? last.key : start.poster && !door.ask && (spot.stage === "poster" || (!start.edit && spot.stage !== "originals")) ? "poster" : start.edit && (door.ask || spot.stage !== "originals") ? "reel" : "originals"));
   // 만들기 전으로 실행 취소하면 원본으로
   const now = (at === "reel" && !project.edit) || (at === "poster" && !project.poster) ? "originals" : at;
   const [picked, setPicked] = useState(spot.source ?? "");
@@ -71,7 +73,9 @@ function Inside({ first, door, active, connected, onGuard, onHome, onRefs, onOpe
   const [carrying, setCarrying] = useState(false);
   const go = (next: string) => {
     setNow(next);
-    keepSpot(id, { stage: next === "reel" || next === "poster" ? next : "originals" });
+    const w = wants.find((x) => x.key === next);
+    if (w?.design && w.page !== "designs") keepSpot(id, { stage: "site", design: w.design, page: w.page });
+    else keepSpot(id, { stage: next === "reel" || next === "poster" ? next : "originals" });
   };
   const pick = useCallback(
     (source: string) => {
@@ -81,6 +85,16 @@ function Inside({ first, door, active, connected, onGuard, onHome, onRefs, onOpe
     [id],
   );
   const get = useImport(work, pick);
+  // 자료부터 시작: 파일 고르기를 취소하면 처음 화면에 그대로. 열지 못한 파일이 있으면 남아서 까닭을 보인다
+  const asked = useRef(false);
+  const stay = useRef(false);
+  useEffect(() => void (stay.current = get.incoming.length > 0 || sources.length > 0));
+  useEffect(() => {
+    if (!door.get || asked.current) return;
+    asked.current = true;
+    if (door.get.length) void get.drop(door.get);
+    else void get.pick().then(() => setTimeout(() => !stay.current && onHome(), 60));
+  }, [door.get, get, onHome]);
 
   const load = useCallback(() => void window.studio.designs(id).then((rows) => rows && setDesigns(rows), () => undefined), [id]);
   useEffect(() => {
@@ -91,13 +105,15 @@ function Inside({ first, door, active, connected, onGuard, onHome, onRefs, onOpe
     if (!next.design || want?.design === next.design) return;
     // 만들던 것이 저장됐다: 이제 그 디자인으로 부른다 (화면은 그대로)
     setWants((all) => all.map((w) => (w.key === next.key ? { ...w, design: next.design, first: undefined } : w)));
+    if (want && want.page !== "designs") keepSpot(id, { stage: "site", design: next.design, page: want.page });
     load();
   };
   const openDesign = (d: SiteDesign) => {
     const held = wants.find((w) => w.design === d.id);
     const next = held ?? wantOf(id, d);
     if (!held) setWants((all) => [...all, next]);
-    go(next.key);
+    setNow(next.key);
+    keepSpot(id, { stage: "site", design: d.id, page: channelOf(d) });
   };
   /** 고른 형식. 자료가 없으면 시작하는 방법부터 보인다 */
   const [aim, setAim] = useState<ChannelId | null>(door.make && !start.sources.length ? door.make : null);
@@ -230,7 +246,7 @@ function Inside({ first, door, active, connected, onGuard, onHome, onRefs, onOpe
     setBusy(false);
     if (to !== null) setCopied(to);
   }
-  const last = stuck && lastChange(wrote, project);
+  const undone = stuck && lastChange(wrote, project);
 
   // ── 어느 화면에서나 쓰는 키: 가져오기 · 저장 · 실행 취소
   const getFiles = aim ? () => void get.pick().then((got) => after(aim, got)) : () => void get.pick();
@@ -265,7 +281,7 @@ function Inside({ first, door, active, connected, onGuard, onHome, onRefs, onOpe
       onDragOver={(e) => e.preventDefault()}
       onDrop={(e) => {
         e.preventDefault();
-        get.drop([...e.dataTransfer.files]);
+        void get.drop([...e.dataTransfer.files]).then((added) => aim && after(aim, added));
       }}
     >
       {now === "originals" && (
@@ -282,6 +298,7 @@ function Inside({ first, door, active, connected, onGuard, onHome, onRefs, onOpe
                 onWords={() => void make(aim)}
                 onCopy={(old) => void window.studio.copy(old).then((next) => (keepSpot(next, { stage: aim === "reels" ? "reel" : "poster" }), onOpen(next)), () => undefined)}
                 onSite={(d) => (setAim(null), openDesign(d))}
+                onBack={() => setAim(null)}
               />
             ) : (
             <Originals
@@ -363,7 +380,7 @@ function Inside({ first, door, active, connected, onGuard, onHome, onRefs, onOpe
               </Plain>
             ) : null,
           )}
-          <div className="min-h-0 flex-1">{active && <SitePanel key={want.key} want={want} connected={connected} onNow={onNow} />}</div>
+          <div className="min-h-0 flex-1">{active && <SitePanel key={want.key} want={want} connected={connected} onNow={onNow} onBack={{ label: "원본으로 돌아가기", go: () => go("originals") }} />}</div>
         </div>
       )}
       <AskFact name={fact} brief={brief} onBrief={(part, key) => change((p) => changeBrief(p, part), key)} onClose={() => setFact(null)} />
@@ -384,12 +401,12 @@ function Inside({ first, door, active, connected, onGuard, onHome, onRefs, onOpe
       >
         <div className="space-y-5">
           <p className="text-base leading-relaxed text-body">저장 공간과 폴더를 확인한 뒤 다시 시도해 주세요. 지금 편집한 내용은 이 창에 남아 있어요.</p>
-          {last && (
+          {undone && (
             <div className="flex items-center gap-4">
-              <span className="h-20 w-20 shrink-0 overflow-hidden rounded-btn bg-subtle">{last.thumb && <img src={last.thumb} alt="" className="h-full w-full object-cover" />}</span>
+              <span className="h-20 w-20 shrink-0 overflow-hidden rounded-btn bg-subtle">{undone.thumb && <img src={undone.thumb} alt="" className="h-full w-full object-cover" />}</span>
               <p className="min-w-0">
-                <b className="block text-base break-keep">{last.where}</b>
-                <span className="block text-sm text-muted">{last.what}</span>
+                <b className="block text-base break-keep">{undone.where}</b>
+                <span className="block text-sm text-muted">{undone.what}</span>
               </p>
             </div>
           )}

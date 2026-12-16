@@ -31,6 +31,14 @@ const PATHS = {
   ),
   align: <path d="M4 6h16M4 12h10M4 18h13" />,
   more: <path d="M5 12h.01M12 12h.01M19 12h.01" strokeWidth={3} />,
+  search: (
+    <>
+      <circle cx="10.5" cy="10.5" r="6.5" />
+      <path d="m15.5 15.5 5 5" />
+    </>
+  ),
+  chevron: <path d="m5 9 7 7 7-7" strokeWidth={2.4} />,
+  right: <path d="M4 12h16M14 6l6 6-6 6" />,
   down: <path d="m5 9 7 7 7-7" />,
   strip: (
     <>

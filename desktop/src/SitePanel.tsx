@@ -1,14 +1,14 @@
 import { useContext, useEffect, useRef, useState } from "react";
-import { Covered, Go } from "./controls";
+import { Covered, Go, Plain } from "./controls";
 import type { SiteNow, SitePage, SiteWant } from "./studio";
 
 /** 이름에 맞춘 을 / 를 */
 const WITH: Record<SitePage, string> = { poster: "포스터를", cards: "카드뉴스를", blog: "블로그 글을", designs: "디자인을" };
 
-type SiteProps = { want: SiteWant; connected: boolean | null; /** 열렸거나, 만들던 것이 저장돼 디자인 번호가 생겼을 때 */ onNow: (now: SiteNow) => void };
+type SiteProps = { want: SiteWant; connected: boolean | null; /** 열렸거나, 만들던 것이 저장돼 디자인 번호가 생겼을 때 */ onNow: (now: SiteNow) => void; /** 열 수 없을 때 돌아갈 곳 */ onBack: { label: string; go: () => void } };
 
 /** PROMO 제작 화면이 들어갈 자리. 본체가 이 자리에 맞춰 화면을 얹는다 (main.cjs openSite). 위에 창이 열리면 화면을 치우고 그 모습을 그림으로 둔다 */
-export function SitePanel({ want, connected, onNow }: SiteProps) {
+export function SitePanel({ want, connected, onNow, onBack }: SiteProps) {
   const covered = useContext(Covered);
   const box = useRef<HTMLDivElement>(null);
   const [now, setNow] = useState<SiteNow>({ key: "", state: "idle", design: "" });
@@ -49,6 +49,11 @@ export function SitePanel({ want, connected, onNow }: SiteProps) {
     const r = box.current?.getBoundingClientRect();
     if (r) void window.studio.showSite({ ...want, again: true }, { x: r.x, y: r.y, width: r.width, height: r.height });
   };
+  const leave = (
+    <Plain className="h-11! text-base!" onClick={onBack.go}>
+      {onBack.label}
+    </Plain>
+  );
   return (
     <div ref={box} className="relative grid h-full place-items-center bg-line-soft">
       {connected === null ? (
@@ -58,12 +63,27 @@ export function SitePanel({ want, connected, onNow }: SiteProps) {
       ) : !connected ? (
         <div className="space-y-5 text-center">
           <h1 className="text-xl font-bold">로그인하면 {WITH[want.page]} 만들 수 있어요</h1>
-          <Go onClick={() => void window.studio.login()}>로그인</Go>
+          <div className="flex justify-center gap-2">
+            {leave}
+            <Go onClick={() => void window.studio.login()}>로그인</Go>
+          </div>
+        </div>
+      ) : state === "denied" ? (
+        <div role="alert" className="space-y-5 text-center">
+          <h1 className="text-xl font-bold">관리자 계정으로 로그인해 주세요</h1>
+          <p className="text-base text-body">지금 계정에 없는 권한: 사이트 제작 화면</p>
+          <div className="flex justify-center gap-2">
+            {leave}
+            <Go onClick={() => void window.studio.logout().then(() => window.studio.login())}>다른 계정으로 로그인</Go>
+          </div>
         </div>
       ) : state === "failed" ? (
         <div role="alert" className="space-y-5 text-center">
           <h1 className="text-xl font-bold">{WITH[want.page]} 열지 못했어요</h1>
-          <Go onClick={retry}>다시 열기</Go>
+          <div className="flex justify-center gap-2">
+            {leave}
+            <Go onClick={retry}>다시 열기</Go>
+          </div>
         </div>
       ) : state === "ready" && still ? (
         <img src={still} alt="" className="absolute inset-0 h-full w-full" />

@@ -36,7 +36,7 @@ export function Designs({ rows, connected, onOpen, onSite }: DesignsProps) {
     </li>
   );
   return (
-    <div className="h-full space-y-10 overflow-y-auto px-6 py-6">
+    <div className="h-full space-y-10 overflow-y-auto px-12 pt-2 pb-10">
       {connected === false && (
         <div className="flex items-center gap-4">
           <p className="text-base">로그인하면 사이트에서 만든 것도 볼 수 있어요</p>

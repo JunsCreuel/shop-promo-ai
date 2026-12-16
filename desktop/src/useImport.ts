@@ -51,7 +51,7 @@ export function useImport({ project, change }: Work, onFirst: (id: string) => vo
     incoming,
     /** 다 넣은 뒤 이번에 넣은 자료를 준다 */
     pick: useCallback(() => add(() => window.studio.pick(id, "media")), [add, id]),
-    drop: useCallback((files: File[]) => void (files.length && add(() => window.studio.drop(id, files))), [add, id]),
+    drop: useCallback((files: File[]) => (files.length ? add(() => window.studio.drop(id, files)) : Promise.resolve([])), [add, id]),
     dismiss: useCallback((key: string) => setIncoming((now) => now.filter((o) => o.key !== key)), []),
   };
 }

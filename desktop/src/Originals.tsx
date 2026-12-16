@@ -3,8 +3,10 @@ import { Icon } from "@/components/ui/Icon";
 import type { Source } from "@/lib/reels/source";
 import { cn } from "@/lib/utils/cn";
 import { Go, IconButton, Plain } from "./controls";
+import { Bench } from "./Bench";
 import { Formats } from "./Formats";
 import { clock } from "./fields";
+import { GetButton } from "./Home";
 import { Mark } from "./icons";
 import { About, Marker } from "./About";
 import { MAX_SOURCES, chosen, isVideo, mediaUrl, usedBy, type ChannelId, type Project } from "./project";
@@ -53,18 +55,18 @@ export function Originals(props: Props) {
       </div>
     );
   return (
-    <div className="relative grid h-full place-items-center bg-line-soft">
-      {(["top-6 left-6 border-t-2 border-l-2", "top-6 right-6 border-t-2 border-r-2", "bottom-6 left-6 border-b-2 border-l-2", "bottom-6 right-6 border-b-2 border-r-2"] as const).map((c) => (
-        <span key={c} aria-hidden className={cn("absolute h-12 w-12 border-faint", c)} />
-      ))}
-      <div className="flex flex-col items-center gap-3">
-        <Go autoFocus onClick={get.pick} className="h-16 px-9 text-lg!">
-          사진·영상 가져오기
-        </Go>
-        <Plain onClick={() => setWriting(true)} className="h-11 text-base!">
-          글부터 쓰기
-        </Plain>
-        {made.length === 0 && <Formats className="mt-8" pic="" made={[]} onMake={onMake} />}
+    <div className="h-full overflow-y-auto px-12 pt-[clamp(16px,4vh,40px)] pb-8">
+      <div className="mx-auto max-w-[1620px]">
+        <div className="flex items-center justify-between">
+          <h1 className="text-guide font-extrabold">새 작업</h1>
+          <div className="flex items-center gap-2">
+            <Plain onClick={() => setWriting(true)} className="h-12! px-5 text-lg!">
+              글부터 쓰기
+            </Plain>
+            <GetButton onClick={() => void get.pick()} />
+          </div>
+        </div>
+        <Bench className="mt-4" onMake={onMake} />
         <Failed list={get.incoming} onPick={get.pick} onClose={get.dismiss} className="mt-4" />
       </div>
     </div>

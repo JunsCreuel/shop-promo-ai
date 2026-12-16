@@ -123,6 +123,7 @@ function rowOf(p) {
     frame: frameOf(p),
     media: (p.sources ?? []).filter((s) => FILE.test(s.id)).map((s) => ({ id: s.id, name: s.name, kind: s.kind, thumb: s.thumb ?? "", shows: s.shows ?? "" })),
     reel: Boolean(p.edit?.cuts?.length),
+    seconds: (p.edit?.cuts ?? []).reduce((n, c) => n + (Number(c.seconds) || 0), 0),
     poster: p.poster ? { band: p.poster.band, saves: (p.poster.saves ?? []).map((s) => ({ n: s.n, out: s.out, at: s.at, thumb: s.thumb })) } : null,
     words: String(p.brief?.notice ?? "").slice(0, 200),
     version: last ? { n: last.n, ok: Boolean(last.ok) } : null,
@@ -157,7 +158,8 @@ async function bringIn(from, change) {
 }
 async function copyIn(id, files, kinds, root) {
   const dir = dirOf(id, root);
-  await fsp.mkdir(dir, { recursive: true });
+  // 고르다 만 새 작업에 빈 폴더가 남지 않게
+  if (files.length) await fsp.mkdir(dir, { recursive: true });
   const out = [];
   for (const from of files) {
     const ext = path.extname(from).slice(1).toLowerCase();
@@ -275,11 +277,15 @@ function makeSite(key) {
     e.preventDefault();
     outside(e.url);
   });
-  // 로그인이 풀렸으면 프로그램의 로그인 화면으로
+  // 로그인이 풀렸으면 프로그램의 로그인 화면으로. 여는 중에 첫 화면으로 돌려보냈으면 이 계정으로는 제작 화면을 쓸 수 없다
   const check = (url) => {
-    const out = ours(url) && new URL(url).pathname === "/login";
-    if (out) void forget();
-    return out;
+    const at = ours(url) ? new URL(url).pathname : "";
+    if (at === "/login") void forget();
+    else if (at === "/" && s.state === "loading") {
+      s.first = null;
+      siteIs(s, "denied");
+    } else return false;
+    return true;
   };
   wc.on("did-navigate", (_e, url, code) => {
     if (!check(url) && code >= 500) siteIs(s, "failed");
@@ -319,7 +325,7 @@ async function openSite(want, box) {
   let s = siteOf(want.key);
   // 방금 만든 디자인을 다시 열면 만들던 화면으로
   if (!s && want.design) s = [...sites].find((o) => o.state === "ready" && designIn(o.view.webContents.getURL()) === want.design);
-  const open = s && s.state !== "failed" && !want.again;
+  const open = s && s.state !== "failed" && s.state !== "denied" && !want.again;
   if (!s) {
     if (sites.size >= KEEP_SITES) closeSite([...sites].sort((a, b) => a.used - b.used)[0]);
     s = makeSite(want.key);

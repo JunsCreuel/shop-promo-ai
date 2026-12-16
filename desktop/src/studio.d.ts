@@ -27,6 +27,8 @@ export type ProjectRow = {
   media: MediaItem[];
   /** 편집하던 릴스가 있음 */
   reel: boolean;
+  /** 릴스 길이 (초) */
+  seconds: number;
   poster: { band: string; saves: { n: number; out: OutId; at: string; thumb: string }[] } | null;
   /** 알릴 내용의 앞부분 */
   words: string;
@@ -37,7 +39,7 @@ export type ProjectRow = {
 };
 /** 사이트 화면 하나. key 가 같으면 다시 열지 않는다 */
 export type SiteWant = { key: string; page: SitePage; work?: string; design?: string; /** 만들기 대화에 건넬 첫말과 사진 */ first?: { text: string; photos: string[] }; again?: boolean };
-export type SiteNow = { key: string; state: "idle" | "loading" | "ready" | "failed"; /** 그 화면에 열린 저장한 디자인 */ design: string };
+export type SiteNow = { key: string; state: "idle" | "loading" | "ready" | "failed" | /** 제작 화면을 쓸 수 없는 계정 */ "denied"; /** 그 화면에 열린 저장한 디자인 */ design: string };
 export type SiteDesign = { id: string; title: string; mode: string; thumb: string | null; updatedAt: string; /** 만든 홍보 건 */ work?: string | null };
 export type Copied = { name: string; file?: string; error?: true };
 
