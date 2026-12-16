@@ -290,6 +290,7 @@ function Inside({ first, door, active, connected, onGuard, onHome, onRefs, onBri
             frames={frames}
             planner={planner}
             off={!active || now !== "reel" || stuck !== null || fact !== null}
+            connected={connected === true}
             ask={door.ask ?? null}
             bar={bar}
             onFact={setFact}

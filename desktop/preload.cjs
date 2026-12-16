@@ -30,6 +30,8 @@ contextBridge.exposeInMainWorld("studio", {
   },
   designs: call("site:designs"),
   look: call("sources:look"),
+  makeReview: call("review:make"),
+  reviewNews: call("review:news"),
   refs: call("refs:list"),
   saveRef: call("refs:save"),
   trashRef: call("refs:trash"),

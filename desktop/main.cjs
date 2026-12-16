@@ -122,6 +122,7 @@ function rowOf(p) {
     open: (p.asks ?? []).filter((a) => !a.done).slice(0, 3).map((a) => ({ id: a.id, text: a.text, at: a.at, frame: frameOf(p, a.cut) })),
     frame: frameOf(p),
     version: last ? { n: last.n, ok: Boolean(last.ok) } : null,
+    linked: versions.some((v) => v.link),
     shape: p.shape ?? null,
   };
 }
@@ -367,7 +368,7 @@ ipcMain.on("projects:save-now", (e, p, rev) => {
 on("projects:save-copy", saveCopy);
 on("projects:bring", async () => {
   const r = await dialog.showOpenDialog(win, { title: "사본 폴더 열기", properties: ["openDirectory"] });
-  return r.canceled || !r.filePaths[0] ? null : bringIn(r.filePaths[0], () => ({}));
+  return r.canceled || !r.filePaths[0] ? null : bringIn(r.filePaths[0], (p) => ({ versions: (p.versions ?? []).map((v) => ({ ...v, link: undefined })) }));
 });
 // 지난 홍보를 다시 쓸 때 가격과 기한은 비워 두고 새로 적는다
 on("projects:copy", (id) => bringIn(dirOf(id), (p) => ({ name: `${p.name} 복사`, brief: { ...p.brief, price: "", until: "", priceLine: 0 }, versions: [], asks: [], checked: {}, factsAt: "" })));
@@ -439,6 +440,37 @@ on("sources:look", async (body) => {
   const out = await r.json().catch(() => null);
   if (r.status === 401) await forget();
   return r.ok && out?.seen ? { seen: out.seen, won: out.cost?.won } : { error: out?.message ?? "자료를 분석하지 못했어요. 다시 눌러 주세요." };
+});
+
+// ── 사장님 검토: 시안 하나에 링크 하나. 링크를 보내는 일은 담당자가 한다
+on("review:make", async (meta, data) => {
+  const value = await cookie();
+  if (!value) return { error: "로그인이 필요해요.", login: true };
+  const body = new FormData();
+  body.set("meta", JSON.stringify(meta));
+  body.set("video", new Blob([data], { type: "video/mp4" }), "review.mp4");
+  const r = await fetch(`${SITE}/api/admin/reels/review`, { method: "POST", headers: { cookie: `__session=${value}` }, body, signal: AbortSignal.timeout(120_000) }).catch(() => null);
+  if (!r) return { error: "인터넷 연결을 확인해 주세요." };
+  const out = await r.json().catch(() => null);
+  if (r.status === 401) {
+    await forget();
+    return { error: "로그인이 필요해요.", login: true };
+  }
+  return r.ok && /^[A-Za-z0-9_-]{32}$/.test(out?.token) ? { link: `${SITE}/review/${out.token}` } : { error: out?.message ?? "링크를 만들지 못했어요. 다시 눌러 주세요." };
+});
+on("review:news", async (works) => {
+  const value = await cookie();
+  const ids = Array.isArray(works) ? works.filter((w) => ID.test(w)) : [];
+  if (!value) return null;
+  const all = [];
+  for (let i = 0; i < ids.length; i += 30) {
+    const r = await fetch(`${SITE}/api/admin/reels/review?works=${ids.slice(i, i + 30).join(",")}`, { headers: { cookie: `__session=${value}` }, signal: AbortSignal.timeout(20_000) }).catch(() => null);
+    if (r?.status === 401) await forget();
+    const out = r?.ok ? await r.json().catch(() => null) : null;
+    if (!Array.isArray(out?.news)) return null;
+    all.push(...out.news);
+  }
+  return all;
 });
 
 function createWindow() {

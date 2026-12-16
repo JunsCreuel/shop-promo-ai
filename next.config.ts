@@ -83,6 +83,8 @@ const nextConfig: NextConfig = {
   // 보안 권고가 있는 버전을 올릴 때 Next.js 업그레이드 도우미가 쓰는 표시 (2026-11-18 16.4.2 → 16.4.6 보안 업그레이드)
   experimental: {
     agentUpgrade: "security",
+    // proxy.ts 를 지나는 요청 본문은 기본 10MB 에서 잘린다. 검토용 릴스 영상(28MB 까지)이 온전히 닿게
+    proxyClientMaxBodySize: "30mb",
   },
   turbopack: {
     rules: {

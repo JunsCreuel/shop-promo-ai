@@ -24,6 +24,16 @@ test.describe("로그인 없이", () => {
     });
   }
 
+  test("사장님 시안 확인: 없는 링크는 안내만, 영상 · 답은 404, 링크 만들기는 관리자만", async ({ page, request }) => {
+    const none = "x".repeat(32);
+    await open(page, `/review/${none}`);
+    await expect(page.getByRole("heading", { name: "시안을 찾을 수 없어요" })).toBeVisible();
+    await expect(page.locator('meta[name="robots"]')).toHaveAttribute("content", /noindex/);
+    expect((await request.get(`/api/review/${none}/video`)).status()).toBe(404);
+    expect((await request.post(`/api/review/${none}`, { data: { do: "ok" } })).status()).toBe(404);
+    expect((await request.get("/api/admin/reels/review?works=")).status()).toBe(401);
+  });
+
   test("첫 화면 공유 카드: 제목·설명·그림(og.png 전체 주소)", async ({ page }) => {
     await open(page, "/");
     await expect(page.locator('meta[property="og:title"]')).toHaveAttribute("content", /PROMO/);

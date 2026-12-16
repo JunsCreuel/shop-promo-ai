@@ -4,10 +4,11 @@ import { Logo } from "@/components/ui/Logo";
 import { CoverRoot, Plain } from "./controls";
 import { Designs } from "./Designs";
 import { Home } from "./Home";
-import { knownShops, newProject, type Project } from "./project";
+import { knownShops, newProject, readProject, withNews, type Project } from "./project";
 import { References } from "./References";
 import { SitePanel } from "./SitePanel";
 import type { ProjectRow, SiteDesign } from "./studio";
+import { forSave, nextRev } from "./useProject";
 import { Workspace, type Door, type Guard } from "./Workspace";
 
 type Page = "home" | "work" | "refs" | "designs";
@@ -30,6 +31,28 @@ export function App() {
     return window.studio.onAccount(setConnected);
   }, []);
   const list = useCallback(() => window.studio.list().then((all) => (setRows(all), all)), []);
+
+  // 처음 화면: 검토 링크에 온 답을 작업마다 적는다. 작업을 열어 둔 동안은 그 작업이 스스로 받는다
+  const linked = (page === "home" && connected && rows?.filter((r) => r.linked).map((r) => r.id).join()) || "";
+  useEffect(() => {
+    if (!linked) return;
+    const take = async () => {
+      const news = await window.studio.reviewNews(linked.split(",")).catch(() => null);
+      let wrote = false;
+      for (const id of new Set(news?.map((x) => x.work))) {
+        const now = readProject(await window.studio.open(id));
+        const next = withNews(now, news ?? []);
+        if (next === now || guard.current) continue;
+        await window.studio.save(forSave(next), nextRev());
+        wrote = true;
+      }
+      if (wrote) await list();
+    };
+    const run = () => void take().catch((e) => console.warn("[review]", e));
+    run();
+    window.addEventListener("focus", run);
+    return () => window.removeEventListener("focus", run);
+  }, [linked, list]);
 
   const enter = (project: Project, door: Door = {}) => {
     setError("");

@@ -5,6 +5,7 @@ import { cutAt, cutStart, editSeconds, round1, type Cut, type EditPlan } from "@
 import type { Shape } from "@/lib/reels/habit";
 import { refit, refreshFacts } from "@/lib/reels/planEdits";
 import { plainCut, type Source } from "@/lib/reels/source";
+import type { ReviewNews } from "@/lib/reviews/review";
 import type { ProjectRow } from "./studio";
 
 export type Music = { file: string; name: string; volume: number; beats: number[]; /** 촬영 소리가 나는 장면에서 작게 */ under?: boolean };
@@ -12,9 +13,9 @@ export type Music = { file: string; name: string; volume: number; beats: number[
 export const CHANNELS = { reels: "릴스", poster: "포스터", cards: "카드뉴스", blog: "블로그" } as const;
 export type ChannelId = keyof typeof CHANNELS;
 /** 확인받으려고 저장한 시안 하나. 그때 모습 그대로 두고 고치지 않는다 */
-export type Version = { n: number; at: string; edit: EditPlan; accent: Accent; music: Music | null; brief: Brief; post: string; /** 확정한 때 */ ok?: string };
+export type Version = { n: number; at: string; edit: EditPlan; accent: Accent; music: Music | null; brief: Brief; post: string; /** 확정한 때 */ ok?: string; /** 사장님이 검토 링크에서 직접 확정함 (없으면 담당자가 표시) */ okBy?: "shop"; /** 사장님 검토 링크 */ link?: string };
 /** 시안에 달린 수정 요청. at 이 null 이면 영상 전체 */
-export type Ask = { id: string; version: number; at: number | null; cut: string | null; text: string; done: boolean };
+export type Ask = { id: string; version: number; at: number | null; cut: string | null; text: string; done: boolean; /** 사장님이 검토 링크에서 남김. 원문은 고치거나 지우지 않는다 */ from?: "shop" };
 /** 홍보 건 하나 (가게 하나가 여러 건을 가진다) */
 export type Project = {
   id: string;
@@ -95,6 +96,17 @@ export const nextVersion = (p: Project): number => {
   if (!last || !p.edit) return 1;
   return looks(last) === looks({ edit: p.edit, accent: p.accent, music: p.music }) ? last.n : last.n + 1;
 };
+/** 사장님이 링크에서 남긴 답을 더한다. 새로운 것이 없으면 그대로 */
+export function withNews(p: Project, news: readonly ReviewNews[]): Project {
+  const mine = news.filter((x) => x.work === p.id && p.versions.some((v) => v.n === x.n));
+  const asks = mine.flatMap((x) => x.asks.filter((a) => !p.asks.some((b) => b.id === a.id)).map((a): Ask => ({ id: a.id, version: x.n, at: a.at, cut: a.cut, text: a.text, done: false, from: "shop" })));
+  const versions = p.versions.map((v): Version => {
+    const x = mine.find((one) => one.n === v.n);
+    if (!x || (x.okAt ? v.okBy === "shop" && v.ok === x.okAt : v.okBy !== "shop")) return v;
+    return { ...v, ok: x.okAt ?? undefined, okBy: x.okAt ? "shop" : undefined };
+  });
+  return asks.length || versions.some((v, i) => v !== p.versions[i]) ? { ...p, versions, asks: [...p.asks, ...asks] } : p;
+}
 export const mediaUrl = (project: string, file: string) => `/media/${project}/${file}`;
 export const isVideo = (file: string) => /\.(mp4|mov|m4v|webm)$/.test(file);
 

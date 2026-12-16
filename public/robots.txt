@@ -5,3 +5,4 @@ Disallow: /api
 Disallow: /designs
 Disallow: /banner
 Disallow: /me
+Disallow: /review

@@ -12,6 +12,7 @@ import { cn } from "@/lib/utils/cn";
 import { IconButton, Panel, Plain } from "./controls";
 import { Slide, clock, day } from "./fields";
 import { type Ask, type Music, type Project, type Version } from "./project";
+import type { News } from "./useNews";
 import { useFrames, type Frames } from "./frames";
 import { Pic } from "./Pic";
 
@@ -28,6 +29,11 @@ type ReviewProps = {
   same: (n: number) => boolean;
   time: number;
   changed: readonly string[];
+  /** 지금 편집을 시안으로 남기면 몇 차인지 */
+  turn: number;
+  news: News;
+  /** 지금 편집의 사장님 검토 링크 만들기 (아직 만들 수 없으면 없음) */
+  onShare?: () => void;
   onView: (n: number | null) => void;
   onBack: (v: Version) => void;
   onOk: (n: number, ok: boolean) => void;
@@ -38,7 +44,7 @@ type ReviewProps = {
 };
 
 /** 받은 수정 요청과 저장한 시안. 요청을 누르면 그 장면이 열린다 */
-export function ReviewTool({ project, frames, checks, viewing, same, time, changed, onView, onBack, onOk, onAdd, onAsk, onGo, onClose }: ReviewProps) {
+export function ReviewTool({ project, frames, checks, viewing, same, time, changed, turn, news, onShare, onView, onBack, onOk, onAdd, onAsk, onGo, onClose }: ReviewProps) {
   const { versions, asks } = project;
   const [text, setText] = useState("");
   const [whole, setWhole] = useState(false);
@@ -64,14 +70,17 @@ export function ReviewTool({ project, frames, checks, viewing, same, time, chang
       </button>
       <div className="min-w-0 flex-1">
         <p className="text-xs text-muted tabular-nums">
+          {a.from === "shop" && <b className="font-semibold text-ink">사장님 · </b>}
           {a.version}차 · {a.at === null ? "영상 전체" : clock(a.at)}
         </p>
         <p className={cn("text-base break-words", a.done && "text-muted line-through")}>{a.text}</p>
         <div className="-ml-3 flex">
           <Plain onClick={() => onAsk(a.id, { done: !a.done })}>{a.done ? "다시 열기" : "반영 완료"}</Plain>
-          <IconButton label="요청 삭제" className="text-muted" onClick={() => onAsk(a.id, null)}>
-            <Icon name="trash" className="h-4 w-4" />
-          </IconButton>
+          {a.from !== "shop" && (
+            <IconButton label="요청 삭제" className="text-muted" onClick={() => onAsk(a.id, null)}>
+              <Icon name="trash" className="h-4 w-4" />
+            </IconButton>
+          )}
         </div>
       </div>
     </li>
@@ -93,6 +102,17 @@ export function ReviewTool({ project, frames, checks, viewing, same, time, chang
             </li>
           ))}
         </ul>
+      )}
+      {!versions.some((v) => v.n === turn && v.link) && (
+        <Plain className="h-11! w-full border border-ink" disabled={!onShare} onClick={onShare}>
+          <Icon name="external" className="h-4 w-4" />
+          {turn}차 사장님 검토 링크 만들기
+        </Plain>
+      )}
+      {news.linked && news.checked && (
+        <p role="status" className={cn("text-xs", news.checked.ok ? "text-muted" : "text-danger")}>
+          {news.checked.ok ? `사장님 답 확인 ${day(news.checked.at)}` : "사장님 답을 불러오지 못했어요. 로그인과 인터넷 연결을 확인해 주세요."}
+        </p>
       )}
       {open.length > 0 && <ul aria-label="수정 요청">{open.map(row)}</ul>}
       {on ? (
@@ -130,12 +150,15 @@ export function ReviewTool({ project, frames, checks, viewing, same, time, chang
                 </button>
                 <div className="min-w-0 flex-1">
                   <p className="text-base font-bold">
-                    {v.n}차 시안 {v.ok && <span className="text-sm font-semibold text-body">확정{v === last && !same(v.n) ? " · 확정 뒤 바뀜" : ""}</span>}
+                    {v.n}차 시안 {v.ok && <span className="text-sm font-semibold text-body">{v.okBy === "shop" ? "사장님 확정" : "확정"}{v === last && !same(v.n) ? " · 확정 뒤 바뀜" : ""}</span>}
                   </p>
                   <p className="text-xs text-muted">{day(v.at)}</p>
                   {v === last && changed.length > 0 && <p className="mt-1 text-xs break-keep text-body">이전 시안과 다른 점: {changed.join(", ")}</p>}
+                  {v.link && !v.ok && <p className="text-xs text-body">{asks.some((a) => a.version === v.n && a.from === "shop") ? "사장님 수정 요청 받음" : "사장님 답 없음"}</p>}
+                  {v.okBy === "shop" && v.ok && <p className="text-xs text-body">{day(v.ok)}</p>}
+                  {v.link && <CopyButton className="mt-1" text={v.link} label={`${v.n}차 링크 복사`} copiedLabel="링크 복사됨" />}
                   <div className="-ml-3 flex flex-wrap">
-                    <Plain onClick={() => onOk(v.n, !v.ok)}>{v.ok ? "확정 취소" : `${v.n}차 확정`}</Plain>
+                    {v.okBy !== "shop" && <Plain onClick={() => onOk(v.n, !v.ok)}>{v.ok ? "확정 취소" : `${v.n}차 확정`}</Plain>}
                     {!same(v.n) && <Plain onClick={() => onBack(v)}>{v.n}차로 되돌리기</Plain>}
                   </div>
                 </div>

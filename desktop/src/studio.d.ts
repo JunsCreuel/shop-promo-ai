@@ -2,6 +2,7 @@ import type { Brief } from "@/lib/reels/brief";
 import type { Habit, Shape } from "@/lib/reels/habit";
 import type { LookInput, Seen } from "@/lib/reels/look";
 import type { Reference } from "@/lib/reels/reference";
+import type { ReviewMeta, ReviewNews } from "@/lib/reviews/review";
 import type { ChannelId, Project } from "./project";
 
 export type SitePage = "poster" | "cards" | "blog" | "designs";
@@ -22,6 +23,8 @@ export type ProjectRow = {
   open: { id: string; text: string; at: number | null; frame: Frame | null }[];
   frame: Frame | null;
   version: { n: number; ok: boolean } | null;
+  /** 사장님 검토 링크를 만든 시안이 있는지 */
+  linked: boolean;
   shape: Shape | null;
 };
 /** 사이트 화면 하나. key 가 같으면 다시 열지 않는다 */
@@ -59,6 +62,10 @@ export type StudioApi = {
   /** work 가 빈 글이면 모두. 로그인 전이거나 읽지 못하면 null */
   designs(work: string): Promise<SiteDesign[] | null>;
   look(body: { brief: Brief; sources: LookInput[] }): Promise<{ seen?: Seen[]; won?: number; error?: string }>;
+  /** 시안의 검토 링크. login = 로그인하면 만들 수 있음 */
+  makeReview(meta: ReviewMeta, video: Uint8Array): Promise<{ link?: string; error?: string; login?: boolean }>;
+  /** 홍보 건마다 사장님이 남긴 답. 로그인 전이거나 읽지 못하면 null */
+  reviewNews(works: string[]): Promise<ReviewNews[] | null>;
   refs(): Promise<Reference[]>;
   saveRef(r: Reference): Promise<void>;
   trashRef(id: string): Promise<void>;

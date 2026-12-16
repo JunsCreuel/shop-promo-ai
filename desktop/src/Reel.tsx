@@ -17,13 +17,14 @@ import { Drafts } from "./Drafts";
 import { clock } from "./fields";
 import { Film } from "./Film";
 import { Mark } from "./icons";
-import { MAX_CUTS, chosen, isVideo, moveCut, nextVersion, plainEdit, splitAt, type Ask, type Project } from "./project";
+import { MAX_CUTS, chosen, isVideo, moveCut, nextVersion, plainEdit, splitAt, type Ask, type Project, type Version } from "./project";
 import { MusicTool, PostTool, ReviewTool, type Check } from "./Review";
 import { keepSpot, spotOf } from "./spot";
 import type { Frames } from "./frames";
 import { FrameTool, SoundTool, SwapTool, TextTool, TimeTool, ToneTool, sameShot, shotOf, type Shot } from "./Tools";
 import { useExport } from "./useExport";
 import type { Planner } from "./usePlanner";
+import { useNews } from "./useNews";
 import { usePlayer } from "./usePlayer";
 import type { Work } from "./useProject";
 
@@ -52,6 +53,7 @@ type ReelProps = {
   planner: Planner;
   /** 다른 화면을 보는 중 */
   off: boolean;
+  connected: boolean;
   /** 밖에서 누른 수정 요청 */
   ask: string | null;
   bar: (right: ReactNode) => ReactNode;
@@ -63,7 +65,7 @@ type ReelProps = {
 };
 
 /** 릴스: 세로 화면과 실제 장면 띠. 고른 것에 쓰는 도구만 옆에 열린다 */
-export function Reel({ work, edit: live, media, frames, planner, off, ask, bar, onFact, onGet, onRefs, onStart }: ReelProps) {
+export function Reel({ work, edit: live, media, frames, planner, off, connected, ask, bar, onFact, onGet, onRefs, onStart }: ReelProps) {
   const { project, change, stamp, undo, redo, canUndo, canRedo } = work;
   const { brief, sources, versions, id } = project;
   const [spot] = useState(() => spotOf(id));
@@ -89,7 +91,11 @@ export function Reel({ work, edit: live, media, frames, planner, off, ask, bar, 
     return shot && tool === "swap" && !locked ? editCut(trial.cut, (c) => ({ ...c, ...shot }))(mine) : mine;
   }, [mine, trial, tool, locked, raw, wanted]);
   const shown = useMemo<Project>(() => (old ? { ...project, accent: old.accent, music: old.music } : project), [project, old]);
-  const job = useExport(project, media, stamp);
+  const nameOf = (one: string) => {
+    const s = sources.find((x) => x.id === one);
+    return s ? s.shows || (s.kind === "video" ? "영상" : "사진") : "삭제한 자료";
+  };
+  const job = useExport(project, media, stamp, nameOf);
   const { canvas, t, length, playing, seek, toggle, playPart } = usePlayer({ project: shown, edit, media, off: off || drafts || job.busy, start: spot.t ?? SHOWN });
   const { cuts } = edit;
   const here = cutAt(edit, t);
@@ -101,6 +107,7 @@ export function Reel({ work, edit: live, media, frames, planner, off, ask, bar, 
   const sourceOf = (c: Cut | undefined) => sources.find((s) => s.id === c?.source);
   const lengthOf = (one: string) => sources.find((s) => s.id === one)?.length ?? 0;
   const say = useCallback((text: string, back = true) => setToast({ text, back }), []);
+  const news = useNews(project, stamp, connected && !off, (text) => say(text, false));
   useEffect(() => {
     if (!toast) return;
     const timer = setTimeout(() => setToast(null), 6000);
@@ -280,10 +287,6 @@ export function Reel({ work, edit: live, media, frames, planner, off, ask, bar, 
   /** 지금 편집이 그 시안과 같은 모습인지 */
   const same = (n: number) => versions.some((v) => v.n === n) && nextVersion(project) === n;
   const lastTwo = versions.slice(-2);
-  const nameOf = (one: string) => {
-    const s = sources.find((x) => x.id === one);
-    return s ? s.shows || (s.kind === "video" ? "영상" : "사진") : "삭제한 자료";
-  };
   const changed = lastTwo.length === 2 ? changesOf(lastTwo[0].edit, lastTwo[1].edit, nameOf) : [];
 
   // ── 올리기 전에 맞춰 볼 것
@@ -325,11 +328,13 @@ export function Reel({ work, edit: live, media, frames, planner, off, ask, bar, 
 
   // ── 저장하고 내보내기
   const ready = live.cuts.length > 0 && live.cuts.every((c) => media.has(c.source)) && !job.busy && !locked;
-  const draft = () => {
-    const n = nextVersion(project);
+  const turn = nextVersion(project);
+  /** 지금 편집을 그대로 남긴 시안. 이미 남긴 것과 같으면 그 시안 */
+  const fresh = (): Version => {
     const { accent, music, post } = project;
-    void job.make(live, true, `${project.name} ${n}차 검토용`, { n, at: new Date().toISOString(), edit: live, accent, music, brief, post });
+    return versions.find((v) => v.n === turn) ?? { n: turn, at: new Date().toISOString(), edit: live, accent, music, brief, post };
   };
+  const draft = () => void job.make(live, true, `${project.name} ${turn}차 검토용`, fresh());
   const full = () => {
     if (missing.length || banned.length) {
       openOther("review");
@@ -480,13 +485,16 @@ export function Reel({ work, edit: live, media, frames, planner, off, ask, bar, 
             same={(n) => viewing === n || (viewing === null && same(n))}
             time={t}
             changed={changed}
+            turn={turn}
+            news={news}
+            onShare={ready ? () => void job.share(fresh()) : undefined}
             onView={setViewing}
             onBack={(v) => {
               change({ edit: v.edit, accent: v.accent, music: v.music });
               setViewing(null);
               say(`${v.n}차 시안으로 되돌림`);
             }}
-            onOk={(n, ok) => stamp((p) => ({ ...p, versions: p.versions.map((v) => (v.n === n ? { ...v, ok: ok ? new Date().toISOString() : undefined } : v)) }))}
+            onOk={(n, ok) => stamp((p) => ({ ...p, versions: p.versions.map((v) => (v.n === n ? { ...v, ok: ok ? new Date().toISOString() : undefined, okBy: undefined } : v)) }))}
             onAdd={(version, at, text) => {
               const one: Ask = { id: crypto.randomUUID(), version, at, cut: at === null ? null : (cuts[cutAt(edit, at).index]?.id ?? null), text, done: false };
               stamp((p) => ({ ...p, asks: [...p.asks, one] }));
