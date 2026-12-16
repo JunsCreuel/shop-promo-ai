@@ -375,16 +375,18 @@ export function researchAllowed(plan: CreditPlan): boolean {
 /**
  * 관리 서비스 패키지 (담당자가 매달 대신 만들고 올리는 서비스). 첫 화면 표 · 자주 묻는 질문 · 비교 칸이 같이 읽는다.
  * 손님이 사이트에서 결제하지 않는다 (계약 · 정산은 사이트 밖). 위 크레딧 요금제와는 따로 센다.
- * list = 정가 (화면에서 줄을 그어 보이는 값, 받는 값과의 차이 20~30%), price = 받는 값.
- * 받는 값의 간격: 가운데(스탠다드)를 기준으로 아래는 25% 넘게 싸지 않게, 위는 50% 넘게 비싸지 않게 (service.test.ts). base = 그 아래 패키지를 모두 포함한다는 줄. note = 항목 아래 작은 줄.
+ * list = 정가 (화면에서 줄을 그어 보이는 값, 받는 값과의 차이 20~30%), price = 받는 값. price 가 없는 패키지는 값 자리에 CARE_ASK 를 보인다.
+ * 받는 값의 간격: 라이트는 스탠다드보다 25% 넘게 싸지 않게 (service.test.ts). base = 그 아래 패키지를 모두 포함한다는 줄. note = 항목 아래 작은 줄.
  */
-export type CarePackage = { id: "light" | "standard" | "premium"; name: string; list: number; price: number; base?: string; items: readonly string[]; note?: string };
+export type CarePackage = { id: "light" | "standard" | "allinone"; name: string; list?: number; price?: number; base?: string; items: readonly string[]; note?: string };
 const OWNER_PHOTOS = "사진: 사장님이 보내 주신 사진 사용";
 export const CARE_PACKAGES: readonly CarePackage[] = [
   { id: "light", name: "라이트", list: 600_000, price: 450_000, items: ["인스타 · 스레드 게시물 월 8건 (기획 · 제작 · 업로드)", "포스터 2장", "네이버 플레이스 새소식 2건", "홍보 계획 캘린더 (매월 25일)"], note: OWNER_PHOTOS },
   { id: "standard", name: "스탠다드", list: 800_000, price: 590_000, base: "라이트 구성 포함", items: ["릴스 4편", "블로그 글 4건", "리뷰 · 댓글 답글 초안 (수시)", "월말 리포트 1장"], note: OWNER_PHOTOS },
-  { id: "premium", name: "프리미엄", list: 1_200_000, price: 880_000, items: ["릴스 8편", "블로그 글 8건", "포스터 4장", "방문 촬영 1회", "메타 광고 세팅과 운영 (광고비 별도)"] },
+  { id: "allinone", name: "올인원", items: ["릴스 8편", "블로그 글 8건", "포스터 4장", "방문 촬영 1회", "메타 광고 세팅과 운영 (광고비 별도)"] },
 ];
+/** 값을 적지 않는 패키지의 가격 자리 글 (신청서로 가는 링크) */
+export const CARE_ASK = "상담 문의";
 /** 처음 시작할 때: 첫 달 라이트 값 */
 export const CARE_FIRST_MONTH = 190_000;
 /** 패키지와 따로 값을 정하는 일 */
@@ -394,4 +396,4 @@ export function fmtMan(won: number): string {
   return `${Math.round(won / 10_000)}만 원`;
 }
 /** 가장 싼 패키지 값 ("월 45만 원부터" 줄) */
-export const CARE_FROM = Math.min(...CARE_PACKAGES.map((p) => p.price));
+export const CARE_FROM = Math.min(...CARE_PACKAGES.flatMap((p) => (p.price ? [p.price] : [])));

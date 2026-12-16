@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { CARE_FIRST_MONTH, CARE_FROM, CARE_OPTIONS, CARE_PACKAGES, fmtMan } from "@/lib/credits/plans";
+import { CARE_ASK, CARE_FIRST_MONTH, CARE_FROM, CARE_OPTIONS, CARE_PACKAGES, fmtMan } from "@/lib/credits/plans";
 import { HELP_ARTICLES, HELP_CATEGORIES, articlesOf } from "@/lib/help/faq";
 import { CARE_CASES, CARE_COMPARE, CARE_COMPARE_NOTE, CARE_COMPARE_ROWS, CARE_FAQ, CARE_RHYTHM, CARE_START } from "./service";
 
@@ -16,28 +16,29 @@ const everyLine = [
 ];
 
 describe("관리 서비스 패키지", () => {
-  it("값: 라이트 45만 · 스탠다드 59만 · 프리미엄 88만, 첫 달 라이트 19만", () => {
+  it("값: 라이트 45만 · 스탠다드 59만 · 올인원은 값 대신 상담 문의, 첫 달 라이트 19만", () => {
     expect(CARE_PACKAGES.map((p) => [p.name, p.price])).toEqual([
       ["라이트", 450_000],
       ["스탠다드", 590_000],
-      ["프리미엄", 880_000],
+      ["올인원", undefined],
     ]);
+    expect(pkg("allinone").list).toBeUndefined();
+    expect(CARE_ASK).toBe("상담 문의");
     expect(CARE_FIRST_MONTH).toBe(190_000);
     expect(CARE_FROM).toBe(450_000);
     expect(fmtMan(CARE_FROM)).toBe("45만 원");
   });
 
-  it("값의 간격: 라이트는 스탠다드보다 25% 넘게 싸지 않고, 프리미엄은 50% 넘게 비싸지 않다", () => {
-    const [light, standard, premium] = ["light", "standard", "premium"].map((id) => pkg(id).price);
+  it("값의 간격: 라이트는 스탠다드보다 25% 넘게 싸지 않다", () => {
+    const [light, standard] = ["light", "standard"].map((id) => pkg(id).price ?? 0);
     expect(light).toBeLessThan(standard);
     expect(light).toBeGreaterThanOrEqual(standard * 0.75);
-    expect(premium).toBeGreaterThan(standard);
-    expect(premium).toBeLessThanOrEqual(standard * 1.5);
   });
 
-  it("정가: 60만 · 80만 · 120만, 받는 값과의 차이는 20~30%", () => {
-    expect(CARE_PACKAGES.map((p) => p.list)).toEqual([600_000, 800_000, 1_200_000]);
+  it("정가: 60만 · 80만, 받는 값과의 차이는 20~30%", () => {
+    expect(CARE_PACKAGES.map((p) => p.list)).toEqual([600_000, 800_000, undefined]);
     for (const p of CARE_PACKAGES) {
+      if (!p.price || !p.list) continue;
       const off = 1 - p.price / p.list;
       expect(off, p.name).toBeGreaterThanOrEqual(0.2);
       expect(off, p.name).toBeLessThanOrEqual(0.3);
@@ -57,8 +58,8 @@ describe("관리 서비스 패키지", () => {
     expect(CARE_START.map((r) => `${r.label} ${r.value}`)).toEqual(["첫 달 라이트 190,000원", "계약 전 시안 포스터 1장 무료"]);
   });
 
-  it("건수: 프리미엄 릴스 8편 · 블로그 8건 · 포스터 4장 · 방문 촬영 1회 · 광고 운영(광고비 별도)", () => {
-    expect(pkg("premium").items).toEqual(["릴스 8편", "블로그 글 8건", "포스터 4장", "방문 촬영 1회", "메타 광고 세팅과 운영 (광고비 별도)"]);
+  it("건수: 올인원 릴스 8편 · 블로그 8건 · 포스터 4장 · 방문 촬영 1회 · 광고 운영(광고비 별도)", () => {
+    expect(pkg("allinone").items).toEqual(["릴스 8편", "블로그 글 8건", "포스터 4장", "방문 촬영 1회", "메타 광고 세팅과 운영 (광고비 별도)"]);
   });
 
   it("추가 옵션 셋", () => {

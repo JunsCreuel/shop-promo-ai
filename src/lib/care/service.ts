@@ -7,9 +7,9 @@
 import { CARE_FIRST_MONTH, CARE_FROM, CARE_PACKAGES, fmtMan, fmtWon } from "@/lib/credits/plans";
 
 const LIGHT = CARE_PACKAGES.find((p) => p.id === "light");
-const PREMIUM = CARE_PACKAGES.find((p) => p.id === "premium");
+const ALLINONE = CARE_PACKAGES.find((p) => p.id === "allinone");
 /** 방문 촬영이 들어 있는 패키지 이름 (패키지 표가 바뀌면 질문 답도 같이 바뀌게) */
-const SHOOT_IN = PREMIUM?.items.some((x) => x.includes("방문 촬영")) ? PREMIUM.name : "";
+const SHOOT_IN = ALLINONE?.items.some((x) => x.includes("방문 촬영")) ? ALLINONE.name : "";
 
 /** 처음 시작할 때 (패키지 표 아래 이름표 줄) */
 export const CARE_START: readonly { label: string; value: string }[] = [

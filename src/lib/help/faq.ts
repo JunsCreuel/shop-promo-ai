@@ -6,7 +6,7 @@
  * 관리 서비스의 계약 · 비용 질문은 lib/care/service.ts CARE_FAQ 를 그대로 읽는다 (첫 화면 질문과 같은 글).
  */
 import { MAKER_OPEN, SELF_OPEN } from "@/lib/site/areas";
-import { CARE_PACKAGES, SUB_EXTRAS, SUB_PLANS, SUBS_SHOWN, fmtMan, fmtWon, planCard } from "@/lib/credits/plans";
+import { CARE_ASK, CARE_PACKAGES, SUB_EXTRAS, SUB_PLANS, SUBS_SHOWN, fmtMan, fmtWon, planCard } from "@/lib/credits/plans";
 import { CARE_FAQ } from "@/lib/care/service";
 
 export type HelpSection = { title: string; body?: string[]; steps?: string[] };
@@ -55,7 +55,7 @@ export const HELP_ARTICLES: HelpArticle[] = [
     q: "한 달에 몇 건까지 맡길 수 있나요?",
     updated: U2,
     lead: "패키지마다 한 달 건수가 정해져 있어요.",
-    sections: CARE_PACKAGES.map((p) => ({ title: `${p.name} · 월 ${fmtMan(p.price)}`, steps: [...(p.base ? [p.base] : []), ...p.items, ...(p.note ? [p.note] : [])] })),
+    sections: CARE_PACKAGES.map((p) => ({ title: p.price ? `${p.name} · 월 ${fmtMan(p.price)}` : `${p.name} · ${CARE_ASK}`, steps: [...(p.base ? [p.base] : []), ...p.items, ...(p.note ? [p.note] : [])] })),
   },
   {
     slug: "no-design-skill",
