@@ -3,10 +3,10 @@ import type { ReelIndustry } from "./refs";
 import type { Role, Source } from "./source";
 
 /** 참고 영상에서 읽은 편집 결정. 파일이 바뀌어도 코드는 고치지 않는다 (작업 폴더의 자료) */
-export const BEATS = { first: "첫 화면", change: "첫 변화", reveal: "핵심이 드러남", quiet: "자막이 사라짐", hit: "소리와 동작이 만남", ending: "끝 장면" } as const;
+export const BEATS = { first: "첫 화면", change: "첫 변화", reveal: "핵심 장면", quiet: "자막 없는 구간", hit: "소리에 맞춘 컷", ending: "끝 장면" } as const;
 export type BeatKind = keyof typeof BEATS;
-export const LIKES = { answerFirst: "핵심을 첫 화면에", tease: "짧게 기대하게 한 뒤 공개", quiet: "자막을 비운 장면", sound: "소리에 맞춘 컷", priceHold: "가격을 오래 보임" } as const;
-export const AVOIDS = { longStill: "멈춘 화면을 오래 보임", slowZoom: "느린 확대", doubleText: "제목과 자막이 겹침", hardSell: "과장된 말" } as const;
+export const LIKES = { answerFirst: "첫 화면에 핵심 장면", tease: "핵심 앞에 짧은 예고", quiet: "자막 없는 장면", sound: "소리에 맞춘 컷", priceHold: "가격 길게 표시" } as const;
+export const AVOIDS = { longStill: "긴 정지 화면", slowZoom: "느린 확대", doubleText: "제목과 자막 겹침", hardSell: "과장된 말" } as const;
 
 export type Reference = {
   id: string;
@@ -38,7 +38,7 @@ export function rhythmOf(refs: readonly Reference[], brief: { industry: ReelIndu
   const skipped: Rhythm["skipped"] = [];
   const used = refs.filter((r) => {
     const lack = r.needs.filter((n) => !sources.some((s) => s.role === n));
-    const why = !seen(r) ? "영상을 보지 못함 (링크만 있음)" : r.industry !== "all" && r.industry !== brief.industry ? "다른 업종" : r.goal !== "all" && r.goal !== brief.goal ? "다른 목적" : lack.length ? "같은 역할을 할 원본이 없음" : "";
+    const why = !seen(r) ? "영상 파일 없음" : r.industry !== "all" && r.industry !== brief.industry ? "다른 업종" : r.goal !== "all" && r.goal !== brief.goal ? "다른 목적" : lack.length ? "맞는 자료 없음" : "";
     if (why) skipped.push({ ref: r, why });
     return !why;
   });
@@ -54,7 +54,7 @@ export type Effect = { label: string; done: boolean; how: string };
 export function effectsOf(r: Reference, rhythm: Rhythm, plans: readonly { cuts: readonly { id: string; texts: readonly unknown[]; motion: string }[] }[]): Effect[] {
   const cut = (id: string) => plans.some((p) => p.cuts.some((c) => c.id === id));
   const like: Record<keyof typeof LIKES, [boolean, string]> = {
-    answerFirst: [plans[0]?.cuts[0]?.id === "a-answer", "첫 장면이 핵심 장면"],
+    answerFirst: [plans[0]?.cuts[0]?.id === "a-answer", "첫 장면에 핵심"],
     tease: [rhythm.tease === r && cut("a-tease"), "핵심 앞에 짧은 동작"],
     quiet: [plans.some((p) => p.cuts.some((c) => !c.texts.length)), "자막 없는 장면"],
     sound: [false, "음악을 넣은 뒤 박자 맞추기"],

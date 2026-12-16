@@ -128,16 +128,20 @@ export function Timeline({ edit, sources, strips, repeats, marks: asks, locked, 
               <div
                 role="button"
                 tabIndex={0}
-                aria-label={`장면 ${n + 1}, ${cut.seconds}초${repeats.includes(n) ? ", 같은 장면 반복" : ""}`}
+                aria-label={`타임라인 장면 ${n + 1}, ${cut.seconds}초${repeats.includes(n) ? ", 앞 장면과 겹침" : ""}`}
                 aria-pressed={chosen}
                 title={cut.reason}
                 onPointerDown={(e) => grab(e, cut, n)}
-                onKeyDown={(e) => e.key === "Enter" && onPick({ kind: "cut", id: cut.id })}
+                onKeyDown={(e) => {
+                  if (e.key !== "Enter" && e.key !== " ") return;
+                  e.preventDefault();
+                  onPick({ kind: "cut", id: cut.id });
+                }}
                 className={cn("absolute top-9 h-20 cursor-grab overflow-hidden rounded-btn border-2 bg-ink", chosen ? "border-brand-500" : "border-surface", moving && "z-20 cursor-grabbing opacity-80 shadow-float")}
                 style={{ left, width: w, transform: moving ? `translateX(${drag.dx}px)` : undefined, backgroundImage: `url(${frameAt(strips, sourceOf(cut), cut.from + cut.seconds / 2)})`, backgroundSize: "auto 100%", backgroundRepeat: "repeat-x" }}
               >
                 <span className="absolute bottom-1 left-2.5 rounded-print bg-ink/80 px-1.5 text-xs font-semibold text-white tabular-nums">{cut.seconds}초</span>
-                {repeats.includes(n) && <span className="absolute top-1 left-2.5 rounded-print bg-surface px-1.5 text-xs font-semibold whitespace-nowrap text-danger">반복</span>}
+                {repeats.includes(n) && <span className="absolute top-1 left-2.5 rounded-print bg-surface px-1.5 text-xs font-semibold whitespace-nowrap text-danger">겹침</span>}
                 {(["start", "end"] as const).map((side) => (
                   <span key={side} onPointerDown={(e) => trim(e, cut, side)} className={cn("absolute inset-y-0 w-2 cursor-ew-resize", side === "start" ? "left-0" : "right-0", chosen ? "bg-brand-500" : "hover:bg-surface/70")} />
                 ))}

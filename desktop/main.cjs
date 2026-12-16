@@ -79,8 +79,13 @@ function projectText(p) {
   return JSON.stringify({ ...p, updatedAt: new Date().toISOString() });
 }
 // 쓰다가 꺼져도 예전 내용이 남게 새 파일에 쓰고 이름을 바꾼다
-function saveNow(p) {
-  writeSafe(path.join(dirOf(p.id), "project.json"), projectText(p));
+// rev = 화면이 붙인 수정 번호. 더 새 것을 이미 썼으면 늦게 온 예전 것은 버린다
+const wrote = new Map();
+function saveNow(p, rev = 0) {
+  const text = projectText(p);
+  if (rev && rev < (wrote.get(p.id) ?? 0)) return;
+  writeSafe(path.join(dirOf(p.id), "project.json"), text);
+  if (rev) wrote.set(p.id, rev);
 }
 function writeSafe(to, text) {
   fs.mkdirSync(path.dirname(to), { recursive: true });
@@ -303,12 +308,12 @@ const on = (name, fn) =>
 
 on("projects:list", listProjects);
 on("projects:open", readProject);
-on("projects:save", (p) => saveNow(p));
-ipcMain.on("projects:save-now", (e, p) => {
+on("projects:save", (p, rev) => saveNow(p, rev));
+ipcMain.on("projects:save-now", (e, p, rev) => {
   let ok = false;
   try {
     if (fromUs(e)) {
-      saveNow(p);
+      saveNow(p, rev);
       ok = true;
     }
   } catch (err) {
@@ -383,7 +388,7 @@ on("sources:look", async (body) => {
   if (!r) return { error: "인터넷 연결을 확인해 주세요." };
   const out = await r.json().catch(() => null);
   if (r.status === 401) await forget();
-  return r.ok && out?.seen ? { seen: out.seen, won: out.cost?.won } : { error: out?.message ?? "원본을 살펴보지 못했어요. 다시 눌러 주세요." };
+  return r.ok && out?.seen ? { seen: out.seen, won: out.cost?.won } : { error: out?.message ?? "자료를 분석하지 못했어요. 다시 눌러 주세요." };
 });
 
 function createWindow() {
@@ -419,7 +424,7 @@ app.on("second-instance", () => {
 app.whenReady().then(() => {
   protocol.handle("promo", serve);
   // 카메라 · 위치 같은 권한은 쓰지 않는다 (글 복사만)
-  for (const s of [session.defaultSession, siteSession()]) s.setPermissionRequestHandler((_wc, name, ok) => ok(name === "clipboard-sanitized-write"));
+  for (const s of [session.defaultSession, siteSession()]) s.setPermissionRequestHandler((_wc, name, ok) => ok(name === "clipboard-sanitized-write" || name === "fullscreen"));
   createWindow();
 });
 app.on("window-all-closed", () => app.quit());

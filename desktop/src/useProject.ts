@@ -6,6 +6,9 @@ import { isVideo, mediaUrl, type Project } from "./project";
 
 type Past = { before: Project[]; now: Project; after: Project[]; key: string; at: number };
 const KEEP = 100;
+/** 저장할 때마다 커지는 수정 번호. 본체는 더 새 번호를 쓴 뒤에 온 예전 것을 버린다 */
+let rev = Date.now();
+export const nextRev = () => ++rev;
 export type Saved = "saved" | "saving" | "failed";
 
 /** 목록 그림과 견줄 모양(첫 컷 · 차례 · 마무리)을 같이 적는다 */
@@ -47,7 +50,7 @@ export function useProject(first: Project) {
         return true;
       }
       setSaved("saving");
-      writing.current = window.studio.save(forSave(p)).then(
+      writing.current = window.studio.save(forSave(p), nextRev()).then(
         () => {
           written.current = p;
           setWrote(p);
@@ -71,7 +74,7 @@ export function useProject(first: Project) {
   const flushNow = useCallback((): boolean => {
     const p = latest.current;
     if (written.current === p) return true;
-    if (!window.studio.saveNow(forSave(p))) {
+    if (!window.studio.saveNow(forSave(p), nextRev())) {
       setSaved("failed");
       return false;
     }
@@ -83,7 +86,7 @@ export function useProject(first: Project) {
 
   // 저장 전인데 "저장됨"으로 보이지 않게
   const shown: Saved = saved === "saved" && wrote !== project ? "saving" : saved;
-  return { project, change, stamp, undo, redo, canUndo: past.before.length > 0, canRedo: past.after.length > 0, saved: shown, flush, flushNow };
+  return { project, change, stamp, undo, redo, canUndo: past.before.length > 0, canRedo: past.after.length > 0, saved: shown, wrote, flush, flushNow };
 }
 export type Work = ReturnType<typeof useProject>;
 

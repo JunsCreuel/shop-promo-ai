@@ -28,9 +28,10 @@ export type Copied = { name: string; file?: string; error?: true };
 export type StudioApi = {
   list(): Promise<ProjectRow[]>;
   open(id: string): Promise<Project>;
-  save(p: Project): Promise<void>;
+  /** rev = 수정 번호 (예전 번호가 늦게 오면 쓰지 않는다) */
+  save(p: Project, rev: number): Promise<void>;
   /** 기다리지 않고 바로 저장. 못 썼으면 false */
-  saveNow(p: Project): boolean;
+  saveNow(p: Project, rev: number): boolean;
   /** 고른 폴더에 원본까지 통째로. 취소하면 null */
   saveCopy(p: Project): Promise<string | null>;
   /** 사본 폴더를 새 작업으로. 새 작업 id */

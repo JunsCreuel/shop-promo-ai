@@ -1,4 +1,4 @@
-import { H, W, cutAt, place, textOn, type Cut, type CutText, type EditPlan, type Placed } from "@/lib/reels/edit";
+import { H, W, cutAt, place, textOn, type Cut, type CutText, type EditPlan, type Placed, type TextFont } from "@/lib/reels/edit";
 import { breakLines, lineText, toWords, type Word } from "@/lib/reels/text";
 
 /**
@@ -15,6 +15,7 @@ const TOP = 250;
 const BOTTOM = 1500;
 const CENTER = W / 2;
 const FONT = '"Pretendard Variable", Pretendard, sans-serif';
+const FONTS: Record<TextFont, string> = { gothic: FONT, serif: `"MaruBuri", ${FONT}`, round: `"NanumSquareNeo", ${FONT}` };
 const DARK = "#111111";
 
 export const ACCENTS = { yellow: { label: "노랑", color: "#FFE04A" }, orange: { label: "주황", color: "#FF9A3C" }, mint: { label: "민트", color: "#7CF2C8" }, white: { label: "없음", color: "#FFFFFF" } } as const;
@@ -24,24 +25,24 @@ export type Accent = keyof typeof ACCENTS;
 export type ReelMedia = { kind: "photo"; el: HTMLImageElement } | { kind: "video"; el: HTMLVideoElement; at: number; length: number };
 
 type Ctx = CanvasRenderingContext2D;
-type Fitted = { lines: Word[][]; size: number };
-const setFont = (g: Ctx, size: number, weight = 800) => {
-  g.font = `${weight} ${size}px ${FONT}`;
+type Fitted = { lines: Word[][]; size: number; font: TextFont };
+const setFont = (g: Ctx, size: number, weight = 800, font: TextFont = "gothic") => {
+  g.font = `${weight} ${size}px ${FONTS[font]}`;
 };
 
 export async function loadReelFont(text: string): Promise<void> {
-  await Promise.all([700, 800].map((w) => document.fonts.load(`${w} 60px ${FONT}`, text || "가").catch(() => undefined)));
+  await Promise.all(Object.values(FONTS).flatMap((f) => [700, 800].map((w) => document.fonts.load(`${w} 60px ${f}`, text || "가").catch(() => undefined))));
 }
 
 /** 정한 줄 수 안에 드는 가장 큰 크기. 가장 작은 크기로도 넘치면 줄을 늘린다 (글을 자르지 않는다) */
-function fit(g: Ctx, text: string, max: number, sizes: readonly number[], maxLines: number): Fitted {
+function fit(g: Ctx, text: string, max: number, sizes: readonly number[], maxLines: number, font: TextFont = "gothic"): Fitted {
   const words = toWords(text);
-  let out: Fitted = { lines: [], size: sizes[0] };
+  let out: Fitted = { lines: [], size: sizes[0], font };
   for (const size of sizes) {
-    setFont(g, size);
+    setFont(g, size, 800, font);
     const width = (t: string) => g.measureText(t).width;
     const lines = breakLines(words, width, max);
-    out = { lines, size };
+    out = { lines, size, font };
     if (lines.length <= maxLines && lines.every((l) => width(lineText(l)) <= max)) break;
   }
   return out;
@@ -54,7 +55,7 @@ type Look = { color: string; hot: string; outline?: boolean; box?: string; weigh
 
 /** 가운데 정렬로 줄을 쌓는다. y = 첫 줄 위 */
 function drawLines(g: Ctx, f: Fitted, y: number, look: Look) {
-  setFont(g, f.size, look.weight);
+  setFont(g, f.size, look.weight, f.font);
   g.textBaseline = "middle";
   g.textAlign = "left";
   g.lineJoin = "round";
@@ -107,7 +108,7 @@ const GAP = 12;
 /** 같은 자리의 글을 한 덩어리로 쌓는다. 나중에 나오는 글의 자리도 처음부터 비워 둬서 먼저 나온 글이 밀리지 않는다 */
 function drawTexts(g: Ctx, cut: Cut, before: Cut | undefined, local: number, hot: string, band: Placed | null) {
   for (const where of ["top", "center", "bottom"] as const) {
-    const rows = cut.texts.filter((x) => x.place === where && x.text.trim()).map((x) => ({ x, f: fit(g, x.text, TEXT_W, SIZES[x.size], 2) }));
+    const rows = cut.texts.filter((x) => x.place === where && x.text.trim()).map((x) => ({ x, f: fit(g, x.text, TEXT_W, SIZES[x.size], 2, x.font) }));
     if (!rows.length) continue;
     const total = rows.reduce((n, r) => n + blockH(r.f), 0) + GAP * (rows.length - 1);
     let y = where === "center" ? H * 0.46 - total / 2 : where === "top" ? (band ? band.top - 48 - total : TOP) : band ? band.top + band.height + 44 : BOTTOM - total;

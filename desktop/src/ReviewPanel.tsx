@@ -29,12 +29,12 @@ export function ReviewPanel({ project, viewing, same, time, onView, onOk, onAdd,
   const [whole, setWhole] = useState(false);
   const [text, setText] = useState("");
   const now = versions.find((v) => v.n === (viewing ?? picked)) ?? last;
-  if (!now) return <p className="p-5 text-sm text-muted">저장한 시안이 없어요.</p>;
+  if (!now) return <p className="text-sm text-muted">저장한 시안 없음</p>;
   const mine = asks.filter((a) => a.version === now.n);
   const timed = same(now.n);
   const at = whole || !timed ? null : Math.round(time * 10) / 10;
   return (
-    <div className="space-y-6 p-5">
+    <div className="space-y-6">
       <section className="space-y-3">
         <Select aria-label="시안" value={String(now.n)} onChange={(e) => (viewing === null ? setPicked(Number(e.target.value)) : onView(Number(e.target.value)))} options={[...versions].reverse().map((v) => ({ value: String(v.n), label: `${v.n}차 시안${v.ok ? " · 확정" : ""}` }))} />
         <p className="text-sm text-muted">
@@ -51,7 +51,7 @@ export function ReviewPanel({ project, viewing, same, time, onView, onOk, onAdd,
       </section>
       <section className="space-y-3">
         <Title>{now.n}차 수정 요청</Title>
-        {!mine.length && <p className="text-sm text-muted">받은 요청이 없어요.</p>}
+        {!mine.length && <p className="text-sm text-muted">받은 요청 없음</p>}
         <ul className="space-y-2">
           {mine.map((a) => (
             <li key={a.id} className="space-y-2 rounded-card border border-line-soft p-3">
@@ -72,7 +72,7 @@ export function ReviewPanel({ project, viewing, same, time, onView, onOk, onAdd,
         </ul>
       </section>
       <section className="space-y-3">
-        <Title>요청 적기</Title>
+        <Title>요청 기록</Title>
         <div className="grid grid-cols-2 gap-1" role="radiogroup" aria-label="요청 자리">
           {([false, true] as const).map((w) => (
             <button key={String(w)} type="button" role="radio" aria-checked={w === (at === null)} disabled={!w && !timed} onClick={() => setWhole(w)} className={cn("press rounded-btn border px-2 py-2 text-sm font-semibold tabular-nums disabled:text-line", w === (at === null) ? "border-brand-500 bg-brand-50" : "border-line text-muted")}>
@@ -80,7 +80,7 @@ export function ReviewPanel({ project, viewing, same, time, onView, onOk, onAdd,
             </button>
           ))}
         </div>
-        {!timed && <p className="text-sm text-muted">지금 편집이 {now.n}차와 달라요. 장면에 남기려면 {now.n}차 시안을 열어 주세요.</p>}
+        {!timed && <p className="text-sm text-muted">{now.n}차 시안을 열면 장면마다 요청 기록 가능</p>}
         <Textarea aria-label="수정 요청" rows={3} value={text} maxLength={400} onChange={(e) => setText(e.target.value)} />
         <Button
           variant="secondary"

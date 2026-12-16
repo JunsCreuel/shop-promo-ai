@@ -7,6 +7,7 @@ import { Notice } from "@/components/ui/Notice";
 import { TextButton, day } from "./fields";
 import { CHANNELS, newProject, type Project } from "./project";
 import type { ProjectRow } from "./studio";
+import { nextRev } from "./useProject";
 
 const byShop = (rows: readonly ProjectRow[]) => {
   const shops = new Map<string, ProjectRow[]>();
@@ -16,7 +17,7 @@ const byShop = (rows: readonly ProjectRow[]) => {
   }
   return [...shops];
 };
-const stateOf = (r: ProjectRow, shop: boolean) => [shop && r.shop.trim(), r.channels.map((c) => CHANNELS[c]).join(" · "), r.until && `기한 ${r.until}`, r.version && `릴스 ${r.version.n}차 ${r.version.ok ? "확정" : "확인 전"}`].filter(Boolean).join("  |  ");
+const stateOf = (r: ProjectRow, shop: boolean) => [shop && r.shop.trim(), r.channels.map((c) => CHANNELS[c]).join(" · "), r.until && `마감 ${r.until}`, r.version && `릴스 ${r.version.n}차 ${r.version.ok ? "확정" : "확인 전"}`].filter(Boolean).join("  |  ");
 
 /** 이 컴퓨터에 저장한 홍보 건. 수정 요청이 남은 것이 먼저, 나머지는 가게별로 */
 export function Home({ onOpen }: { onOpen: (p: Project) => void }) {
@@ -30,7 +31,7 @@ export function Home({ onOpen }: { onOpen: (p: Project) => void }) {
   async function create(shop = "") {
     const p = newProject();
     p.brief.shop = shop;
-    await window.studio.save(p).then(
+    await window.studio.save(p, nextRev()).then(
       () => onOpen(p),
       () => setError("새 작업을 저장하지 못했어요."),
     );
@@ -85,7 +86,7 @@ export function Home({ onOpen }: { onOpen: (p: Project) => void }) {
           {error}
         </Notice>
       )}
-      {rows?.length === 0 && <p className="mt-32 text-center text-base text-muted">저장한 작업이 없어요.</p>}
+      {rows?.length === 0 && <p className="mt-32 text-center text-base text-muted">저장한 작업 없음</p>}
       {asked.length > 0 && (
         <section className="mt-8 space-y-3">
           <h2 className="font-display text-base font-bold">수정 요청</h2>

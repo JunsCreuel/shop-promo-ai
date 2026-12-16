@@ -3,9 +3,10 @@ import { actionLine, briefPost, byWay, emptyBrief, missingOf, type Brief } from 
 import { cutAt, editSeconds, templateEdit, type EditPlan } from "./edit";
 import { repeats, shapeOf, type Habit } from "./habit";
 import { differences, planEdits, recommend, refreshFacts, snapToBeats } from "./planEdits";
-import { sayable, tidyLook } from "./look";
+import { focusOf } from "./focus";
+import { applySeen, sayable, tidyLook } from "./look";
 import type { Reference } from "./reference";
-import { CENTER_BOX, spotFor, type Source } from "./source";
+import { CENTER_BOX, byHand, plainCut, spotFor, type Source } from "./source";
 
 const grid = { cols: 2, rows: 2, luma: [60, 60, 60, 60], busy: [0.02, 0.02, 0.02, 0.02] };
 const source = (id: string, part: Partial<Source>): Source => ({ id, name: id, kind: "photo", width: 900, height: 1600, length: 0, thumb: "", role: "detail", shows: "", ask: "", say: "", subject: CENTER_BOX, point: CENTER_BOX, grid, tone: "#402020", moments: [], still: false, hasSound: false, ...part });
@@ -92,7 +93,7 @@ describe("참고 영상과 가게 의견", () => {
   it("보지 못한 링크와 맞는 원본이 없는 참고는 쓰지 않고 까닭을 남긴다", () => {
     const { rhythm } = planEdits({ brief, sources: [whole], refs: [ref, { ...ref, id: "r2", file: "", link: "https://example.com" }] });
     expect(rhythm.used).toEqual([]);
-    expect(rhythm.skipped.map((s) => s.why)).toEqual(["같은 역할을 할 원본이 없음", "영상을 보지 못함 (링크만 있음)"]);
+    expect(rhythm.skipped.map((s) => s.why)).toEqual(["맞는 자료 없음", "영상 파일 없음"]);
   });
   it("가격을 더 오래 보여 달라는 의견은 그 가게의 가격 컷만 늘린다", () => {
     const habit: Habit = { shop: "시험 빵집", log: [{ at: "", plan: "notice", wishes: ["priceLonger"], note: "" }] };
@@ -157,5 +158,34 @@ describe("예전 틀", () => {
     expect(e.cuts.map((c) => c.texts.map((t) => t.text))).toEqual([["제목", "하나"], ["제목"], ["가게", "한 줄"]]);
     expect(e.cuts[2]).toMatchObject({ source: "2", from: 4, seconds: 2.5 });
     expect(cutAt(e, 99)).toEqual({ index: 2, local: 2.5 });
+  });
+});
+
+describe("담당자가 정한 것", () => {
+  const cut = source("단면.jpg", { role: "inside", shows: "케이크 단면", ask: "딸기가 위에만 있나?", say: "속에도 딸기가 한 줄." });
+  const all = source("전체.jpg", { role: "whole", shows: "완성된 케이크" });
+  it("자동 분석은 직접 고친 칸을 덮어쓰지 않는다", () => {
+    const mine = byHand({ ...cut, moments: [{ at: 1, kind: "reveal", note: "" }] }, { shows: "내가 적은 말", moments: [{ at: 1.4, kind: "reveal", note: "" }] });
+    const next = applySeen(mine, { id: cut.id, role: "detail", shows: "분석한 말", ask: "", say: "", subject: CENTER_BOX, point: CENTER_BOX, reveal: 2 });
+    expect([next.shows, next.role, next.moments.map((m) => m.at)]).toEqual(["내가 적은 말", "detail", [1.4]]);
+  });
+  it("강조할 부분에 맞는 자료는 두 안에 모두 들어가고, 맞는 것이 없으면 고르지 않는다", () => {
+    expect(focusOf("케이크 안쪽 딸기", [all, cut])?.id).toBe("단면.jpg");
+    expect(focusOf("주차장", [all, cut])).toBeNull();
+    const { plans } = planEdits({ brief: emptyBrief(), sources: [all, cut], focus: "완성된 모습" });
+    expect(plans.every((e) => e.cuts.some((c) => c.source === "전체.jpg"))).toBe(true);
+  });
+  it("정보를 이어 적어 자막이 길어지면 읽을 만큼 늘리고, 일부러 줄인 장면은 그대로 둔다", () => {
+    const part = { ...emptyBrief(), shop: "밀담 베이커리", product: "딸기 케이크", until: "12월 20일까지" };
+    const plan = planEdits({ brief: part, sources: [all, cut] }).plans[0];
+    const last = (e: EditPlan) => e.cuts[e.cuts.length - 1].seconds;
+    const full = { ...part, contact: "인스타그램 DM이나 매장 전화로 문의" };
+    expect(last(refreshFacts(plan, full))).toBeGreaterThan(last(plan));
+    const short = { ...plan, cuts: plan.cuts.map((c, i) => (i === plan.cuts.length - 1 ? { ...c, seconds: 0.8 } : c)) };
+    expect(last(refreshFacts(short, full))).toBe(0.8);
+  });
+  it("자동 제안 없이 놓은 장면에는 자막도 움직임도 없다", () => {
+    expect(plainCut(all)).toMatchObject({ source: "전체.jpg", texts: [], motion: "none", seconds: 2 });
+    expect(plainCut(source("a.mp4", { kind: "video", length: 1.27 })).seconds).toBe(1.2);
   });
 });

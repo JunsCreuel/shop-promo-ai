@@ -2,10 +2,11 @@ import { useCallback, useEffect, useState, type ReactNode } from "react";
 import { Button } from "@/components/ui/Button";
 import { Icon } from "@/components/ui/Icon";
 import { Notice } from "@/components/ui/Notice";
-import { missingOf } from "@/lib/reels/brief";
+import { GOALS, missingOf } from "@/lib/reels/brief";
 import { BriefPanel } from "./BriefPanel";
-import { SaveState, TextButton, Title, clock, day } from "./fields";
+import { TextButton, Title, clock, day } from "./fields";
 import { CHANNELS, changeBrief, firstWords, type ChannelId, type Project } from "./project";
+import { SaveMark } from "./TopBar";
 import type { SiteDesign, SiteWant } from "./studio";
 import type { Work } from "./useProject";
 
@@ -16,15 +17,15 @@ function reelState(p: Project): { text: string; act: string } {
   if (!p.edit) return { text: `편집안 ${p.plans.length}개`, act: "편집안 보기" };
   if (!last) return { text: "다듬는 중", act: "이어서 편집" };
   if (!last.ok) return { text: `${last.n}차 시안 · 확인 전`, act: "이어서 편집" };
-  return { text: `${last.n}차 시안 확정${p.factsAt > last.ok ? " · 확정 뒤 홍보 정보 바뀜" : ""}`, act: "열기" };
+  return { text: `${last.n}차 시안 확정${p.factsAt > last.ok ? " · 확정 뒤 정보 변경" : ""}`, act: "열기" };
 }
 const channelOf = (d: SiteDesign): ChannelId => (d.mode === "cards" || d.mode === "blog" ? d.mode : "poster");
 
-type InfoProps = { work: Work; active: boolean; connected: boolean | null; onList: () => void; onReels: (ask?: string) => void; onSite: (want: SiteWant) => void };
+type InfoProps = { work: Work; active: boolean; connected: boolean | null; /** 저장 창 열기 */ onFix: () => void; onList: () => void; onReels: (ask?: string) => void; onSite: (want: SiteWant) => void };
 
 /** 홍보 건 하나: 홍보 정보 · 수정 요청 · 채널마다 어디까지 했는지 */
-export function WorkInfo({ work, active, connected, onList, onReels, onSite }: InfoProps) {
-  const { project, change, stamp, saved, flush } = work;
+export function WorkInfo({ work, active, connected, onFix, onList, onReels, onSite }: InfoProps) {
+  const { project, change, stamp, saved } = work;
   const [designs, setDesigns] = useState<SiteDesign[] | null>(null);
   const [read, setRead] = useState<"reading" | "ok" | "failed">("reading");
   const { id, brief, channels, asks } = project;
@@ -56,14 +57,16 @@ export function WorkInfo({ work, active, connected, onList, onReels, onSite }: I
           <Icon name="chevronLeft" />
         </Button>
         <input aria-label="작업 이름" value={project.name} maxLength={60} onChange={(e) => change({ name: e.target.value }, "name")} className="h-10 w-80 min-w-0 rounded-btn px-2 text-base font-bold hover:bg-subtle focus:bg-subtle focus:outline-none" />
-        <SaveState saved={saved} onRetry={() => void flush()} />
+        <SaveMark saved={saved} onFix={onFix} />
       </header>
       <div className="flex min-h-0 flex-1">
-        <aside aria-label="홍보 정보" className="w-80 shrink-0 overflow-y-auto border-r border-line-soft pt-5">
+        <aside aria-label={GOALS[brief.goal].info} className="w-80 shrink-0 overflow-y-auto border-r border-line-soft pt-5">
           <div className="px-5">
-            <Title>홍보 정보</Title>
+            <Title>{GOALS[brief.goal].info}</Title>
           </div>
-          <BriefPanel brief={brief} onBrief={(part, key) => change((p) => changeBrief(p, part), key)} />
+          <div className="p-5">
+            <BriefPanel brief={brief} onBrief={(part, key) => change((p) => changeBrief(p, part), key)} />
+          </div>
         </aside>
         <div className="min-w-0 flex-1 space-y-8 overflow-y-auto p-8">
           {missing.length > 0 && (
@@ -179,7 +182,7 @@ function SiteRow({ channel, project, connected, read, designs, onReload, onNew, 
     return (
       <Row
         name={name}
-        state="만든 것을 불러오지 못했어요"
+        state="만든 디자인을 불러오지 못했어요"
         act={
           <Button variant="secondary" onClick={onReload}>
             다시 불러오기
@@ -191,11 +194,11 @@ function SiteRow({ channel, project, connected, read, designs, onReload, onNew, 
   return (
     <Row
       name={name}
-      state={read === "reading" && !designs.length ? "불러오는 중" : designs.length ? `${designs.length}개${stale ? ` · 바뀐 정보 확인 ${stale}개` : ""}` : "만든 것 없음"}
+      state={read === "reading" && !designs.length ? "불러오는 중" : designs.length ? `${designs.length}개${stale ? ` · 바뀐 정보 확인 ${stale}개` : ""}` : "만든 디자인 없음"}
       act={
         <>
           {!designs.length && <TextButton onClick={onDrop}>채널 빼기</TextButton>}
-          <Button variant="secondary" disabled={!ready} title={ready ? undefined : "가게 이름과 상품 이름이 필요해요"} onClick={onNew}>
+          <Button variant="secondary" disabled={!ready} title={ready ? undefined : "가게 이름 · 상품명 필요"} onClick={onNew}>
             {designs.length ? "새로 만들기" : "만들기"}
           </Button>
         </>
@@ -212,7 +215,7 @@ function SiteRow({ channel, project, connected, read, designs, onReload, onNew, 
               </span>
               {old(d) && (
                 <>
-                  <span className="text-sm text-danger">홍보 정보 바뀜 · 내용 확인</span>
+                  <span className="text-sm text-danger">바뀐 정보 확인 필요</span>
                   <TextButton onClick={() => onChecked(d)}>확인함</TextButton>
                 </>
               )}

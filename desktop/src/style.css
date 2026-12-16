@@ -3,6 +3,21 @@
   font-weight: 700;
   src: url("../../src/app/fonts/GmarketSansBold.woff") format("woff");
 }
+@font-face {
+  font-family: "MaruBuri";
+  font-weight: 700;
+  src: url("../../public/fonts/MaruBuri/MaruBuri-Bold.woff2") format("woff2");
+}
+@font-face {
+  font-family: "NanumSquareNeo";
+  font-weight: 700;
+  src: url("../../public/fonts/NanumSquareNeo/NanumSquareNeoTTF-cBd.woff2") format("woff2");
+}
+@font-face {
+  font-family: "NanumSquareNeo";
+  font-weight: 800;
+  src: url("../../public/fonts/NanumSquareNeo/NanumSquareNeoTTF-dEb.woff2") format("woff2");
+}
 :root {
   --font-gmarket: "Gmarket Sans";
 }
@@ -15,4 +30,19 @@ body,
 button,
 [role="button"] {
   user-select: none;
+}
+
+/* 재생 위치 · 크기 막대: 옅은 선 위에 주황 손잡이 */
+input[type="range"] {
+  appearance: none;
+  height: 20px;
+  background: linear-gradient(var(--color-line), var(--color-line)) center / 100% 3px no-repeat;
+  cursor: pointer;
+}
+input[type="range"]::-webkit-slider-thumb {
+  appearance: none;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: var(--color-brand-500);
 }

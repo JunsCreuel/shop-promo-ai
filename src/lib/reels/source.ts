@@ -1,13 +1,15 @@
-import { H, W, boxOn, place, type Box, type CutText, type Frame } from "./edit";
+import { H, W, boxOn, place, type Box, type Cut, type CutText, type Frame } from "./edit";
 
 /** 원본이 보여 주는 것의 종류 */
 export const ROLES = { inside: "속 · 단면", whole: "전체 모습", action: "동작 · 과정", detail: "가까운 모습", place: "가게 · 공간", sign: "가격표 · 안내" } as const;
 export type Role = keyof typeof ROLES;
+/** 편집안 이름에 쓰는 짧은 말 */
+export const ROLE_SHORT: Record<Role, string> = { inside: "단면", whole: "완성 모습", action: "만드는 과정", detail: "가까운 모습", place: "매장", sign: "안내판" };
 export const ROLE_IDS = Object.keys(ROLES) as Role[];
 
 /** 영상 속 한 순간. role 이 있으면 그 순간만 따로 보여 주는 것 (긴 영상 한 편에 여러 장면) */
 export type Moment = { at: number; kind: "change" | "reveal" | "sound"; note: string; role?: Role };
-export const MOMENTS = { change: "변화", reveal: "드러남", sound: "소리" } as const;
+export const MOMENTS = { change: "변화", reveal: "핵심 장면", sound: "소리" } as const;
 /** 밝기(0~255)와 복잡한 정도(0~1)를 칸마다 잰 것 */
 export type Grid = { cols: number; rows: number; luma: number[]; busy: number[] };
 
@@ -37,9 +39,18 @@ export type Source = {
   /** 동영상인데 거의 움직이지 않음 */
   still: boolean;
   hasSound: boolean;
+  /** 담당자가 직접 고친 칸. 자동 분석이 덮어쓰지 않는다 */
+  hand?: HandKey[];
 };
+const HAND = ["role", "shows", "ask", "say", "subject", "point", "moments"] as const;
+export type HandKey = (typeof HAND)[number];
+/** 담당자가 고친 값을 넣고 그 칸을 지킨다 */
+export const byHand = (s: Source, part: Partial<Source>): Source => ({ ...s, ...part, hand: [...new Set([...(s.hand ?? []), ...HAND.filter((k) => k in part)])] });
 
 export const CENTER_BOX: Box = { x0: 0.15, y0: 0.15, x1: 0.85, y1: 0.85 };
+
+/** 자동 제안 없이 자료를 차례로 놓기만 한 장면 (자막 없음) */
+export const plainCut = (s: Source): Cut => ({ id: crypto.randomUUID(), source: s.id, from: 0, seconds: s.kind === "video" ? Math.min(3, Math.floor(s.length * 10) / 10) : 2, frame: frameFor(s, "whole"), motion: "none", texts: [], volume: s.hasSound ? 1 : 0, reason: "직접 넣은 장면", next: "" });
 
 /** 원본을 대상에 맞춰 담는 구도. 가로 사진의 전체 모습은 자르지 않고 넓게 */
 export function frameFor(s: Source, want: "whole" | "close"): Frame {

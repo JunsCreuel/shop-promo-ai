@@ -1,4 +1,4 @@
-import { factsOf, type Brief } from "./brief";
+import { GOALS, factsOf, type Brief } from "./brief";
 import { round1, type Cut, type CutText, type EditPlan, type FactKey } from "./edit";
 import { spotFor, type Source } from "./source";
 
@@ -12,7 +12,11 @@ export const readTime = (lines: readonly { text: string; fact?: FactKey; size?: 
 /** 끝 장면에 쌓는 차례와 크기 */
 const CLOSE = { shop: "mid", product: "mid", price: "big", action: "small" } as const;
 export type CloseFact = keyof typeof CLOSE;
-export const FACT_LABEL: Record<CloseFact, string> = { shop: "가게 이름", product: "상품 이름", price: "가격", action: "마감일 · 예약 방법" };
+/** 적혀 있는 정보의 이름 (마감만 적었으면 "예약 마감") */
+export const factName = (key: CloseFact, b: Brief): string => {
+  const goal = GOALS[b.goal];
+  return key === "action" ? [b.until.trim() && goal.until, b.contact.trim() && goal.word && goal.channel].filter(Boolean).join(" · ") || "안내" : { shop: "가게 이름", product: "상품명", price: "가격" }[key];
+};
 const flat = (v: string) => v.replace(/\s/g, "");
 
 /** 적었는데 영상에는 나오지 않는 정보. 담당자가 뺀 것은 세지 않는다 */

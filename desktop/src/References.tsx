@@ -67,7 +67,7 @@ export function References() {
     }
   }
   function addLink() {
-    const r = { ...blank(), title: "링크만 있는 영상" };
+    const r = { ...blank(), title: "링크 영상" };
     void keep(r);
     setId(r.id);
   }
@@ -82,10 +82,10 @@ export function References() {
       <aside className="w-72 shrink-0 space-y-4 overflow-y-auto border-r border-line-soft p-5">
         <h1 className="font-display text-xl font-bold">참고 영상</h1>
         <Button block loading={busy} onClick={() => void addVideo(blank())}>
-          영상 파일 넣기
+          영상 파일 추가
         </Button>
         <Button block variant="secondary" onClick={addLink}>
-          링크로 적어 두기
+          링크로 추가
         </Button>
         {error && <Notice tone="danger">{error}</Notice>}
         <ul className="space-y-1">
@@ -95,7 +95,7 @@ export function References() {
                 <span className="h-14 w-8 shrink-0 overflow-hidden rounded-print bg-line-soft">{r.thumb && <img src={r.thumb} alt="" className="h-full w-full object-cover" />}</span>
                 <span className="min-w-0">
                   <span className="block truncate text-sm font-semibold">{r.title}</span>
-                  <span className="block text-xs text-muted">{seen(r) ? `${r.length}초 · 컷 ${r.cuts.length + 1}개` : "영상을 보지 못함"}</span>
+                  <span className="block text-xs text-muted">{seen(r) ? `${r.length}초 · 컷 ${r.cuts.length + 1}개` : "링크만 저장"}</span>
                 </span>
               </button>
             </li>
@@ -140,7 +140,7 @@ function Detail({ r, busy, onChange, onVideo, onTrash }: { r: Reference; busy: b
       ) : (
         <div className="grid aspect-[9/16] w-full place-items-center rounded-card bg-subtle">
           <Button variant="secondary" loading={busy} onClick={onVideo}>
-            영상 파일 넣기
+            영상 파일 추가
           </Button>
         </div>
       )}
@@ -164,7 +164,7 @@ function Detail({ r, busy, onChange, onVideo, onTrash }: { r: Reference; busy: b
         </FormField>
         {seen(r) && (
           <section className="space-y-3">
-            <Title>편집 결정</Title>
+            <Title>장면 기록</Title>
             <p className="text-sm text-body tabular-nums">컷 길이: {lengths.join(" · ")}초</p>
             <ul className="space-y-1">
               {r.beats.map((b, i) => (
@@ -179,26 +179,26 @@ function Detail({ r, busy, onChange, onVideo, onTrash }: { r: Reference; busy: b
               ))}
             </ul>
             <div className="flex gap-2">
-              <Select aria-label="더할 순간" value={kind} onChange={(e) => setKind(e.target.value as BeatKind)} options={(Object.keys(BEATS) as BeatKind[]).map((k) => ({ value: k, label: BEATS[k] }))} />
+              <Select aria-label="표시할 순간" value={kind} onChange={(e) => setKind(e.target.value as BeatKind)} options={(Object.keys(BEATS) as BeatKind[]).map((k) => ({ value: k, label: BEATS[k] }))} />
               <Button variant="secondary" className="shrink-0" onClick={addBeat}>
-                지금 화면에 표시
+                지금 순간 표시
               </Button>
             </div>
           </section>
         )}
         <section className="space-y-3">
-          <Title>살릴 점</Title>
-          <Chips label="살릴 점" options={LIKES} on={r.likes} onToggle={(k) => onChange({ likes: toggled(r.likes, k) })} />
-          <Input aria-label="좋아하는 까닭" placeholder="좋아하는 까닭" value={r.likeNote} maxLength={200} onChange={(e) => onChange({ likeNote: e.target.value })} />
+          <Title>따라 할 점</Title>
+          <Chips label="따라 할 점" options={LIKES} on={r.likes} onToggle={(k) => onChange({ likes: toggled(r.likes, k) })} />
+          <Input aria-label="좋은 이유" placeholder="좋은 이유" value={r.likeNote} maxLength={200} onChange={(e) => onChange({ likeNote: e.target.value })} />
         </section>
         <section className="space-y-3">
           <Title>피할 점</Title>
           <Chips label="피할 점" options={AVOIDS} on={r.avoids} onToggle={(k) => onChange({ avoids: toggled(r.avoids, k) })} />
-          <Input aria-label="피하고 싶은 까닭" placeholder="피하고 싶은 까닭" value={r.avoidNote} maxLength={200} onChange={(e) => onChange({ avoidNote: e.target.value })} />
+          <Input aria-label="피할 이유" placeholder="피할 이유" value={r.avoidNote} maxLength={200} onChange={(e) => onChange({ avoidNote: e.target.value })} />
         </section>
         <section className="space-y-3">
-          <Title>꼭 있어야 하는 원본</Title>
-          <Chips label="꼭 있어야 하는 원본" options={ROLES} on={r.needs} onToggle={(k) => onChange({ needs: toggled(r.needs, k) })} />
+          <Title>필요한 자료</Title>
+          <Chips label="필요한 자료" options={ROLES} on={r.needs} onToggle={(k) => onChange({ needs: toggled(r.needs, k) })} />
         </section>
       </div>
     </div>

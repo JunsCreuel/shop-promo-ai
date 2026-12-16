@@ -90,15 +90,18 @@ export function tidyLook(raw: unknown, b: Brief, sources: readonly Pick<LookInpu
   });
 }
 
-/** 살펴본 결과를 원본에 적는다. 담당자가 적어 둔 순간의 설명은 남긴다 */
+/** 살펴본 결과를 원본에 적는다. 담당자가 직접 고친 칸과 순간의 설명은 남긴다 */
 export function applySeen(s: Source, o: Seen): Source {
   const { reveal, scenes = [], ...rest } = o;
-  const moments = s.moments.filter((m) => reveal === null || m.kind !== "reveal").map((m) => ({ ...m }));
-  if (reveal !== null) moments.push({ at: reveal, kind: "reveal", note: "" });
+  const hand = new Set<string>(s.hand);
+  const mine = hand.has("moments") && s.moments.some((m) => m.kind === "reveal");
+  const moments = s.moments.filter((m) => reveal === null || mine || m.kind !== "reveal").map((m) => ({ ...m }));
+  if (reveal !== null && !mine) moments.push({ at: reveal, kind: "reveal", note: "" });
   for (const c of scenes) {
     const near = moments.filter((m) => m.kind !== "sound").sort((a, b) => Math.abs(a.at - c.at) - Math.abs(b.at - c.at))[0];
     if (near && Math.abs(near.at - c.at) < 1) Object.assign(near, { note: near.note || c.shows, role: near.role ?? c.role });
     else moments.push({ at: c.at, kind: "change", note: c.shows, role: c.role });
   }
-  return { ...s, ...rest, moments: moments.sort((a, b) => a.at - b.at) };
+  const fresh = Object.fromEntries(Object.entries(rest).filter(([k]) => !hand.has(k))) as Partial<Seen>;
+  return { ...s, ...fresh, moments: moments.sort((a, b) => a.at - b.at) };
 }

@@ -21,10 +21,14 @@ export type Frame = {
 };
 /** 홍보 정보에서 온 글이면 그 칸 이름 (정보를 고치면 같이 바뀐다) */
 export type FactKey = "shop" | "product" | "headline" | "price" | "until" | "action";
+/** 자막 글꼴. 적지 않았으면 고딕 */
+export const TEXT_FONTS = { gothic: "고딕", serif: "명조", round: "둥근 고딕" } as const;
+export type TextFont = keyof typeof TEXT_FONTS;
 export type CutText = {
   text: string;
   fact?: FactKey;
   size: "huge" | "big" | "mid" | "small";
+  font?: TextFont;
   place: "top" | "center" | "bottom";
   look: "plain" | "shade" | "outline" | "box";
   ink: "light" | "dark" | "accent";
@@ -60,7 +64,7 @@ export type EditPlan = {
   question: string;
   why: string;
   cuts: Cut[];
-  /** 쓰지 않은 원본과 까닭 */
+  /** 쓰지 않은 원본과 이유 */
   unused: { source: string; why: string }[];
   notes: string[];
   /** 담당자가 영상에서 뺀 정보. 저절로 다시 넣지 않는다 */

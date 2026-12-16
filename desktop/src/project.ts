@@ -1,6 +1,6 @@
 import type { Accent } from "@/components/reels/drawReel";
 import type { SoundPart } from "@/components/reels/mixSound";
-import { briefPost, emptyBrief, factsOf, priceLines, type Brief } from "@/lib/reels/brief";
+import { GOALS, briefPost, emptyBrief, factsOf, priceLines, type Brief } from "@/lib/reels/brief";
 import { cutAt, cutStart, editSeconds, round1, type Cut, type EditPlan } from "@/lib/reels/edit";
 import type { Shape } from "@/lib/reels/habit";
 import { refit, refreshFacts } from "@/lib/reels/planEdits";
@@ -37,6 +37,8 @@ export type Project = {
   music: Music | null;
   post: string;
   shape: Shape | null;
+  /** 두 안에 꼭 넣을 부분 (담당자가 적은 말) */
+  focus: string;
 };
 
 export const MAX_SOURCES = 12;
@@ -44,7 +46,7 @@ export const MAX_CUTS = 30;
 export const MIN_SECONDS = 0.5;
 const STILL_MAX = 15;
 
-export const newProject = (): Project => ({ id: crypto.randomUUID(), name: "새 홍보", channels: ["reels"], versions: [], asks: [], factsAt: "", checked: {}, cover: "", brief: emptyBrief(), sources: [], plans: [], edit: null, accent: "white", music: null, post: "", shape: null });
+export const newProject = (): Project => ({ id: crypto.randomUUID(), name: "새 홍보", channels: ["reels"], versions: [], asks: [], factsAt: "", checked: {}, cover: "", brief: emptyBrief(), sources: [], plans: [], edit: null, accent: "white", music: null, post: "", shape: null, focus: "" });
 /** 예전에 저장한 작업에 없는 칸을 채운다 */
 export const readProject = (p: Partial<Project>): Project => ({ ...newProject(), ...p });
 const factsKey = (b: Brief) => JSON.stringify(factsOf(b));
@@ -68,6 +70,37 @@ export const nextVersion = (p: Project): number => {
 };
 export const mediaUrl = (project: string, file: string) => `/media/${project}/${file}`;
 export const isVideo = (file: string) => /\.(mp4|mov|m4v|webm)$/.test(file);
+
+/** 몇 번째 장면인지 */
+export const ordinal = (n: number, all: number) => (n === 0 ? "첫 장면" : n === all - 1 ? "마지막 장면" : `${n + 1}번째 장면`);
+export type LastChange = { thumb: string; where: string; what: string };
+/** 마지막으로 저장한 것과 지금 사이에서 고친 곳 하나 (저장하지 못했을 때 무엇이 남았는지 보인다) */
+export function lastChange(wrote: Project, now: Project): LastChange {
+  const sourceOf = (id: string | undefined) => now.sources.find((s) => s.id === id) ?? wrote.sources.find((s) => s.id === id);
+  const at = (cut: Cut | undefined, what: string, place = ""): LastChange => {
+    const s = sourceOf(cut?.source);
+    return { thumb: s?.thumb ?? "", where: [s ? s.shows || s.name : "", place].filter(Boolean).join(" · ") || now.name, what };
+  };
+  const [a, b] = [wrote.edit?.cuts ?? [], now.edit?.cuts ?? []];
+  if (wrote.edit !== now.edit) {
+    const gone = a.find((c) => !b.some((x) => x.id === c.id));
+    const added = b.findIndex((c) => !a.some((x) => x.id === c.id));
+    if (!wrote.edit || wrote.edit.id !== now.edit?.id) return at(b[0], "편집안 선택");
+    if (gone && b.length < a.length) return at(gone, "장면 삭제");
+    if (added >= 0) return at(b[added], "장면 추가", ordinal(added, b.length));
+    for (const [i, c] of b.entries()) {
+      const old = a.find((x) => x.id === c.id);
+      if (!old || JSON.stringify(old) === JSON.stringify(c)) continue;
+      const place = ordinal(i, b.length);
+      const what = old.source !== c.source || old.from !== c.from ? "화면 변경" : JSON.stringify(old.texts) !== JSON.stringify(c.texts) ? "자막 변경" : old.seconds !== c.seconds ? "길이 변경" : old.volume !== c.volume ? "소리 변경" : "구도 변경";
+      return at(c, `${place} ${what}`, place);
+    }
+    if (a.some((c, i) => c.id !== b[i]?.id)) return at(b[0], "장면 순서 변경");
+  }
+  const rest = (Object.entries({ brief: GOALS[now.brief.goal].info, sources: "자료", plans: "편집안", music: "음악", post: "인스타 글", asks: "수정 요청", versions: "시안 기록", focus: "강조할 부분", name: "작업 이름", channels: "채널" }) as [keyof Project, string][]).find(([k]) => JSON.stringify(wrote[k]) !== JSON.stringify(now[k]));
+  return at(b[0] ?? (now.sources[0] && { ...EMPTY_CUT, source: now.sources[0].id }), `${rest?.[1] ?? "작업"} 변경`);
+}
+const EMPTY_CUT: Cut = { id: "", source: "", from: 0, seconds: 0, frame: { view: "fill", x: 0, y: 0, zoom: 1 }, motion: "none", texts: [], volume: 0, reason: "", next: "" };
 
 type Cuts = readonly Cut[];
 /** 원본에서 쓸 수 있는 가장 긴 길이. 글을 읽는 동안 마지막 화면이 남는 컷은 그대로 둔다 */

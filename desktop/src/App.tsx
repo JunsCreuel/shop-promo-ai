@@ -1,4 +1,4 @@
-import { useEffect, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import { Logo } from "@/components/ui/Logo";
 import { cn } from "@/lib/utils/cn";
 import { Home } from "./Home";
@@ -6,7 +6,7 @@ import type { Project } from "./project";
 import { References } from "./References";
 import { SitePanel } from "./SitePanel";
 import type { SitePage, SiteWant } from "./studio";
-import { Workspace } from "./Workspace";
+import { Workspace, type Guard } from "./Workspace";
 
 type Page = "work" | "refs" | SitePage;
 const stroke = { fill: "none", stroke: "currentColor", strokeWidth: 1.8, strokeLinecap: "round", strokeLinejoin: "round" } as const;
@@ -24,16 +24,21 @@ export function App() {
   const [open, setOpen] = useState<Project | null>(null);
   const [name, setName] = useState("");
   const [stuck, setStuck] = useState(false);
+  /** 연 작업을 저장한 뒤에만 다른 메뉴로 옮긴다 */
+  const guard = useRef<Guard | null>(null);
+  const onGuard = useCallback((g: Guard | null) => void (guard.current = g), []);
+  const leave = (go: () => void) => (page === "work" && guard.current ? guard.current(go) : go());
   const [wants, setWants] = useState<Partial<Record<SitePage, SiteWant>>>({});
   const [connected, setConnected] = useState<boolean | null>(null);
   useEffect(() => {
     void window.studio.connected().then(setConnected);
     return window.studio.onAccount(setConnected);
   }, []);
-  const goSite = (want: SiteWant) => {
-    setWants((all) => ({ ...all, [want.page]: want }));
-    setPage(want.page);
-  };
+  const goSite = (want: SiteWant) =>
+    leave(() => {
+      setWants((all) => ({ ...all, [want.page]: want }));
+      setPage(want.page);
+    });
   const plain = (p: SitePage): SiteWant => ({ key: p, page: p });
   const site = page === "work" || page === "refs" ? null : (wants[page] ?? plain(page));
 
@@ -46,7 +51,7 @@ export function App() {
             key={m.id}
             type="button"
             aria-current={page === m.id ? "page" : undefined}
-            onClick={() => setPage(m.id)}
+            onClick={() => (m.id === page ? undefined : leave(() => setPage(m.id)))}
             className={cn("press flex w-16 flex-col items-center gap-1 rounded-btn py-2.5 text-xs font-semibold", page === m.id ? "bg-brand-50 text-brand-700" : "text-muted hover:bg-subtle hover:text-ink")}
           >
             <svg viewBox="0 0 24 24" className="h-6 w-6" aria-hidden {...stroke}>
@@ -64,9 +69,9 @@ export function App() {
           {connected === null ? "확인 중" : connected ? "로그아웃" : "로그인"}
         </button>
       </nav>
-      <main className="min-w-0 flex-1">
+      <main className="@container min-w-0 flex-1">
         {/* 다른 메뉴에 다녀와도 고치던 자리와 실행 취소가 남게 열어 둔다 */}
-        {open && <Workspace key={open.id} first={open} active={page === "work"} connected={connected} onName={setName} onStuck={setStuck} onSite={goSite} onClose={() => setOpen(null)} />}
+        {open && <Workspace key={open.id} first={open} active={page === "work"} connected={connected} onName={setName} onStuck={setStuck} onGuard={onGuard} onSite={goSite} onRefs={() => leave(() => setPage("refs"))} onClose={() => setOpen(null)} />}
         {page === "work" && !open && <Home onOpen={setOpen} />}
         {page === "refs" && <References />}
         {site && !stuck && (

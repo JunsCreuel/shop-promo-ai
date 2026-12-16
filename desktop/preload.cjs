@@ -4,7 +4,7 @@ contextBridge.exposeInMainWorld("studio", {
   list: call("projects:list"),
   open: call("projects:open"),
   save: call("projects:save"),
-  saveNow: (p) => ipcRenderer.sendSync("projects:save-now", p) === true,
+  saveNow: (p, rev) => ipcRenderer.sendSync("projects:save-now", p, rev) === true,
   saveCopy: call("projects:save-copy"),
   bring: call("projects:bring"),
   copy: call("projects:copy"),

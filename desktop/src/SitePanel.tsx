@@ -2,6 +2,8 @@ import { useEffect, useRef, useState } from "react";
 import { Button } from "@/components/ui/Button";
 import type { SiteNow, SitePage, SiteWant } from "./studio";
 
+/** 이름에 맞춘 을 / 를 */
+const WITH: Record<SitePage, string> = { poster: "포스터를", cards: "카드뉴스를", blog: "블로그를", designs: "내 디자인을" };
 const NAME: Record<SitePage, string> = { poster: "포스터", cards: "카드뉴스", blog: "블로그", designs: "내 디자인" };
 
 type SiteProps = { want: SiteWant; connected: boolean | null; work: string; onReady: () => void; onBack: () => void; onFree: () => void };
@@ -66,14 +68,14 @@ export function SitePanel({ want, connected, work, onReady, onBack, onFree }: Si
           </p>
         ) : !connected ? (
           <div className="w-80 space-y-5 text-center">
-            <h1 className="font-display text-xl font-bold">{want.page === "designs" ? "로그인하면 저장한 디자인을 볼 수 있어요" : `로그인하면 ${name}${name === "블로그" ? " 글을" : "를"} 만들 수 있어요`}</h1>
+            <h1 className="font-display text-xl font-bold">{want.page === "designs" ? "로그인하면 저장한 디자인을 볼 수 있어요" : `로그인하면 ${want.page === "blog" ? "블로그 글을" : WITH[want.page]} 만들 수 있어요`}</h1>
             <Button block onClick={() => void window.studio.login()}>
               로그인
             </Button>
           </div>
         ) : state === "failed" ? (
           <div role="alert" className="w-80 space-y-5 text-center">
-            <h1 className="font-display text-xl font-bold">{name} 화면을 열지 못했어요</h1>
+            <h1 className="font-display text-xl font-bold">{WITH[want.page]} 열지 못했어요</h1>
             <Button block onClick={retry}>
               다시 열기
             </Button>

@@ -3,10 +3,10 @@ import { INFO_LABEL, industryRule, type ReelIndustry } from "./refs";
 
 /** 홍보 목적 = 보고 나서 손님이 할 일 */
 export const GOALS = {
-  book: { label: "예약 받기", word: "예약", channel: "예약받는 곳", ask: "예약은 어디로 받으세요?" },
-  order: { label: "주문 받기", word: "주문", channel: "주문받는 곳", ask: "주문은 어디로 받으세요?" },
-  visit: { label: "가게로 오게 하기", word: "", channel: "가게 위치", ask: "가게 위치를 어떻게 안내할까요?" },
-  news: { label: "새 소식 알리기", word: "", channel: "", ask: "" },
+  book: { label: "예약 받기", word: "예약", info: "예약 정보", until: "예약 마감", channel: "예약 방법", ask: "예약은 어디로 받으세요?" },
+  order: { label: "주문 받기", word: "주문", info: "주문 정보", until: "주문 마감", channel: "주문 방법", ask: "주문은 어디로 받으세요?" },
+  visit: { label: "매장 방문", word: "", info: "홍보 정보", until: "기간", channel: "가게 위치", ask: "가게 위치를 어떻게 안내할까요?" },
+  news: { label: "새 소식", word: "", info: "홍보 정보", until: "기간", channel: "", ask: "" },
 } as const;
 export type Goal = keyof typeof GOALS;
 export const GOAL_IDS = Object.keys(GOALS) as Goal[];
@@ -70,7 +70,7 @@ export function missingOf(b: Brief): Missing[] {
   const goal = GOALS[b.goal];
   const out: Missing[] = [];
   if (!line(b.shop)) out.push({ key: "shop", label: "가게 이름", ask: "가게 이름은 어떻게 표기할까요?" });
-  if (!line(b.product)) out.push({ key: "product", label: "상품 이름", ask: "어떤 상품을 알릴까요?" });
+  if (!line(b.product)) out.push({ key: "product", label: "상품명", ask: "어떤 상품을 알릴까요?" });
   if (goal.word && !line(b.contact)) out.push({ key: "contact", label: goal.channel, ask: goal.ask });
   if (b.goal === "visit" && !line(b.address)) out.push({ key: "address", label: goal.channel, ask: goal.ask });
   return out;
