@@ -79,7 +79,7 @@ description: PROMO 손님 화면(첫 화면 · 요금 · 비교 · 계약 조건
 | 무엇 | 파일 |
 |---|---|
 | 가격 · 정가 · 할인하는 가게 수 · 건수 | `src/lib/credits/plans.ts` `CARE_PACKAGES` |
-| 비교 · 진행 순서 · 질문 | `src/lib/care/service.ts` |
+| 진행 순서 · 질문 | `src/lib/care/service.ts` |
 | 신청서 개인정보 고지 | `src/lib/leads/leads.ts` `leadNotice` |
 | 판정 사유 · 유지할 말 | `docs/design/copy-standard.md` |
 

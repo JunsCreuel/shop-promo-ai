@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { CARE_ASK, CARE_DEAL_SHOPS, CARE_FROM, CARE_OPTIONS, CARE_PACKAGES, fmtMan } from "@/lib/credits/plans";
 import { HELP_ARTICLES, HELP_CATEGORIES, articlesOf } from "@/lib/help/faq";
-import { CARE_CASES, CARE_COMPARE, CARE_COMPARE_NOTE, CARE_COMPARE_ROWS, CARE_FAQ, CARE_RHYTHM, CARE_START } from "./service";
+import { CARE_CASES, CARE_FAQ, CARE_RHYTHM, CARE_START } from "./service";
 
 /** 관리 서비스 안내: 패키지 값 · 건수, 질문 일곱, 쓰지 않는 말 */
 const pkg = (id: string) => CARE_PACKAGES.find((p) => p.id === id)!;
@@ -10,8 +10,6 @@ const everyLine = [
   ...CARE_OPTIONS,
   ...CARE_START.flatMap((r) => [r.label, r.value]),
   ...CARE_RHYTHM.flatMap((r) => [r.when, r.what]),
-  ...CARE_COMPARE.flatMap((c) => [c.name, ...c.cells]),
-  CARE_COMPARE_NOTE,
   ...CARE_FAQ.flatMap((f) => [f.q, f.a]),
 ];
 
@@ -63,7 +61,7 @@ describe("관리 서비스 패키지", () => {
 
 describe("관리 서비스 안내 글", () => {
   it("표 안의 글은 문장으로 끝나지 않는다 (요 · 다 로 끝나는 줄 없음)", () => {
-    const cells = [...CARE_START.map((r) => r.value), ...CARE_COMPARE.flatMap((c) => c.cells), ...CARE_RHYTHM.map((r) => r.what), ...CARE_PACKAGES.flatMap((p) => p.items)];
+    const cells = [...CARE_START.map((r) => r.value), ...CARE_RHYTHM.map((r) => r.what), ...CARE_PACKAGES.flatMap((p) => p.items)];
     for (const cell of cells) expect(cell, cell).not.toMatch(/(요|니다)[.)]?$/);
   });
 
@@ -73,15 +71,6 @@ describe("관리 서비스 안내 글", () => {
     expect(fromStandard.some((x) => x.includes("답글 초안"))).toBe(true);
     expect(fromStandard.some((x) => x.includes("리포트"))).toBe(true);
     expect(pkg("light").items.join(" ")).not.toMatch(/답글|리포트/);
-  });
-
-  it("비교: 네 가지 방법 × 세 줄, PROMO 값은 가장 싼 패키지에서", () => {
-    expect(CARE_COMPARE).toHaveLength(4);
-    for (const c of CARE_COMPARE) expect(c.cells).toHaveLength(CARE_COMPARE_ROWS.length);
-    const us = CARE_COMPARE.filter((c) => c.us);
-    expect(us).toHaveLength(1);
-    expect(us[0].cells[0]).toBe("35만 원부터");
-    expect(CARE_COMPARE_ROWS[0]).toBe("월 비용");
   });
 
   it("질문 일곱: 계약 기간 · 해지 · 수정 · 사진 · 계정 권한 · 광고비 · 업종", () => {

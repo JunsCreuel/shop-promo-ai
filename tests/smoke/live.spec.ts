@@ -58,8 +58,8 @@ test.describe("로그인 없이", () => {
     for (const price of ["450,000원", "350,000원", "850,000원", "650,000원", "선착순 10곳 한정 할인"]) await expect(main.getByText(price, { exact: true }).first()).toBeVisible();
     await expect(main.locator("#plans").getByRole("heading", { name: "프리미엄" })).toBeVisible();
     await expect(main.locator("#plans").getByRole("link", { name: "상담 문의" })).toBeVisible();
-    for (const title of ["요금제", "홍보 방법 비교", "자주 묻는 질문", "상담 문의"]) await expect(main.getByRole("heading", { name: title })).toBeVisible();
-    await expect(main.getByRole("heading", { name: "계약 조건" })).toHaveCount(0);
+    for (const title of ["요금제", "자주 묻는 질문", "상담 문의"]) await expect(main.getByRole("heading", { name: title })).toBeVisible();
+    for (const gone of ["계약 조건", "홍보 방법 비교"]) await expect(main.getByRole("heading", { name: gone })).toHaveCount(0);
     await expect(main.getByText("계약 기간이 정해져 있나요?")).toBeVisible();
     await expect(page.getByRole("banner").getByRole("link", { name: "로그인" })).toHaveCount(0);
     await expect(page.locator("body")).not.toContainText("준비 중");

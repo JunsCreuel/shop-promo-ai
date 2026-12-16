@@ -1,10 +1,10 @@
 /**
- * 관리 서비스 안내 글 한 곳. 첫 화면(진행 순서 · 비교 · 질문)과 자주 묻는 질문 화면이 같이 읽는다.
+ * 관리 서비스 안내 글 한 곳. 첫 화면(진행 순서 · 질문)과 자주 묻는 질문 화면이 같이 읽는다.
  * 가격 · 건수는 lib/credits/plans.ts CARE_PACKAGES 에서 읽어 넣는다 (여기에 숫자를 따로 적지 않는다).
- * 표 안의 글(비교 · 진행 순서)은 문장이 아니라 이름꼴로, 질문 답은 "네 / 아니요"부터 적는다.
+ * 표 안의 글(진행 순서)은 문장이 아니라 이름꼴로, 질문 답은 "네 / 아니요"부터 적는다.
  * 쓰지 않는 말: 매출 · 팔로워 · 노출 약속, 근거 없는 단정(보장 · 100% · 최저가 · 1위), "준비 중" (service.test.ts).
  */
-import { CARE_DEAL_SHOPS, CARE_FROM, CARE_PACKAGES, fmtMan } from "@/lib/credits/plans";
+import { CARE_DEAL_SHOPS, CARE_PACKAGES } from "@/lib/credits/plans";
 
 const LIGHT = CARE_PACKAGES.find((p) => p.id === "light");
 
@@ -23,17 +23,6 @@ export const CARE_RHYTHM: readonly { when: string; what: string; from?: string }
   { when: "수시", what: "리뷰 · 댓글 답글 초안 전달", from: "스탠다드" },
   { when: "월말", what: "한 장 리포트: 올린 것, 도달 · 저장 · 프로필 방문, 문의와 예약 수, 다음 달 제안", from: "스탠다드" },
 ];
-
-/** 비교 칸. 줄 = 월 비용 · 사장님이 하는 일 · 틀린 곳 확인 (사장님이 묻는 말 그대로, 근거 없는 시간 숫자는 적지 않는다) */
-export const CARE_COMPARE_ROWS = ["월 비용", "사장님이 하는 일", "틀린 곳 확인"] as const;
-export const CARE_COMPARE: readonly { name: string; cells: readonly [string, string, string]; us?: boolean }[] = [
-  { name: "직접", cells: ["0원", "전부", "사장님"] },
-  { name: "AI 도구", cells: ["6만~30만 원대", "주제 넣고 결과 고르기", "사장님"] },
-  { name: "대행사", cells: ["20만~140만 원대", "자료 보내고 결과 확인", "계약마다 다름"] },
-  { name: "PROMO", cells: [`${fmtMan(CARE_FROM)}부터`, "주 1회 승인", "담당자가 먼저 확인"], us: true },
-];
-/** 다른 서비스 금액의 기준 (각 서비스 · 재능 마켓이 공개한 요금을 확인한 달) */
-export const CARE_COMPARE_NOTE = "비용은 2026년 12월 각 서비스 공개 요금 기준";
 
 /** 자주 묻는 질문 일곱 가지 (첫 화면은 그대로, /help 는 글 한 편씩) */
 export const CARE_FAQ: readonly { slug: string; q: string; a: string }[] = [

@@ -1,11 +1,11 @@
 import type { ReactNode } from "react";
 import { MANAGER } from "@/config/site";
 import { CARE_ASK, CARE_OPTIONS, CARE_PACKAGES, fmtWon } from "@/lib/credits/plans";
-import { CARE_CASES, CARE_COMPARE, CARE_COMPARE_NOTE, CARE_COMPARE_ROWS, CARE_FAQ, CARE_RHYTHM, CARE_START } from "@/lib/care/service";
+import { CARE_CASES, CARE_FAQ, CARE_RHYTHM, CARE_START } from "@/lib/care/service";
 import { Arrow } from "./ConsultForm";
 
 /**
- * 첫 화면 안내 구역 (DESIGN.md 8장): 요금제 · 사례 · 비교 · 한 달 리듬 · 담당자 · 자주 묻는 질문.
+ * 첫 화면 안내 구역 (DESIGN.md 8장): 요금제 · 사례 · 한 달 리듬 · 담당자 · 자주 묻는 질문.
  * 글과 숫자는 lib/credits/plans.ts CARE_PACKAGES · lib/care/service.ts 에서만 읽는다. 제목은 page.tsx 가 넘긴다 (관리자가 그 자리에서 고침).
  */
 /** 안내 구역 제목 (이야기 장면 제목보다 한 단계 작게) */
@@ -130,32 +130,7 @@ export function Cases({ title }: { title: ReactNode }) {
   );
 }
 
-/** ⑤ 비교: 직접 하기 · 도구 쓰기 · 대행사 · PROMO 를 월 비용 · 사장님이 하는 일 · 틀린 곳 확인으로. PC 는 네 칸의 줄이 서로 맞는다 */
-export function Compare({ title }: { title: ReactNode }) {
-  return (
-    <section className={`bg-[#eeedeb] ${WRAP}`}>
-      <h2 className={TITLE}>{title}</h2>
-      <ul className="mt-8 grid gap-3 md:mt-[3.4vw] md:grid-cols-4 md:grid-rows-[repeat(4,auto)] md:gap-x-[1.2vw] md:gap-y-0">
-        {CARE_COMPARE.map((c) => (
-          <li key={c.name} className={`rounded-card p-5 md:row-span-4 md:grid md:grid-rows-subgrid md:p-[1.6vw] ${c.us ? "bg-ink text-white" : "border border-line-soft bg-white"}`}>
-            <h3 className="text-lg font-bold md:pb-[1vw]">{c.name}</h3>
-            <dl className="md:contents">
-              {CARE_COMPARE_ROWS.map((row, i) => (
-                <div key={row} className={`mt-3 border-t pt-3 md:mt-0 md:py-[1vw] ${c.us ? "border-white/25" : "border-line-soft"}`}>
-                  <dt className={`text-sm ${c.us ? "text-white/70" : "text-muted"}`}>{row}</dt>
-                  <dd className={`mt-0.5 break-keep text-base ${c.us ? "font-semibold" : ""}`}>{c.cells[i]}</dd>
-                </div>
-              ))}
-            </dl>
-          </li>
-        ))}
-      </ul>
-      <p className="mt-4 break-keep text-sm text-muted">{CARE_COMPARE_NOTE}</p>
-    </section>
-  );
-}
-
-/** ⑥ 한 달 리듬: 달력 장면 바로 아래 같은 초록 바탕에 다섯 줄 */
+/** ⑤ 한 달 리듬: 달력 장면 바로 아래 같은 초록 바탕에 다섯 줄 */
 export function Rhythm() {
   return (
     <section className="bg-[#17483a] px-5 pb-16 text-white md:px-[5.6vw] md:pb-[6vw]">
@@ -175,7 +150,7 @@ export function Rhythm() {
   );
 }
 
-/** ⑦ 담당자: 이름을 채웠을 때만 (config/site.ts MANAGER) */
+/** ⑥ 담당자: 이름을 채웠을 때만 (config/site.ts MANAGER) */
 export function ManagerCard({ title }: { title: ReactNode }) {
   if (!MANAGER.name) return null;
   return (
@@ -197,7 +172,7 @@ export function ManagerCard({ title }: { title: ReactNode }) {
   );
 }
 
-/** ⑧ 자주 묻는 질문: 질문과 답을 펼친 채로 */
+/** ⑦ 자주 묻는 질문: 질문과 답을 펼친 채로 */
 export function Faq({ title }: { title: ReactNode }) {
   return (
     <section id="faq" className={`scroll-mt-16 bg-subtle ${WRAP} md:flex md:gap-[6vw]`}>
