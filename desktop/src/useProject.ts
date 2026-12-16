@@ -3,7 +3,7 @@ import { openMedia } from "@/components/reels/clips";
 import { readShots } from "@/components/reels/survey";
 import type { ReelMedia } from "@/components/reels/drawReel";
 import { shapeOf } from "@/lib/reels/habit";
-import { isVideo, mediaUrl, type Project } from "./project";
+import { isVideo, mediaUrl, untouched, type Project } from "./project";
 
 type Past = { before: Project[]; now: Project; after: Project[]; key: string; at: number };
 const KEEP = 100;
@@ -41,12 +41,15 @@ export function useProject(first: Project) {
   const written = useRef(first);
   const latest = useRef(first);
   const writing = useRef<Promise<boolean>>(Promise.resolve(true));
+  /** 파일이 이미 있는지. 없는 작업은 무엇을 넣은 뒤에 처음 쓴다 */
+  const kept = useRef("updatedAt" in first);
+  const skip = (p: Project) => !kept.current && untouched(p);
   /** 안 쓴 것을 모두 쓰고 나서 답한다 (못 쓰면 false, 고친 내용은 그대로 남는다) */
   const flush = useCallback(async (): Promise<boolean> => {
     for (;;) {
       await writing.current;
       const p = latest.current;
-      if (written.current === p) {
+      if (written.current === p || skip(p)) {
         setSaved("saved");
         return true;
       }
@@ -54,6 +57,7 @@ export function useProject(first: Project) {
       writing.current = window.studio.save(forSave(p), nextRev()).then(
         () => {
           written.current = p;
+          kept.current = true;
           setWrote(p);
           return true;
         },
@@ -74,19 +78,20 @@ export function useProject(first: Project) {
   /** 창을 닫을 때: 기다릴 수 없어 바로 쓴다 */
   const flushNow = useCallback((): boolean => {
     const p = latest.current;
-    if (written.current === p) return true;
+    if (written.current === p || skip(p)) return true;
     if (!window.studio.saveNow(forSave(p), nextRev())) {
       setSaved("failed");
       return false;
     }
     written.current = p;
+    kept.current = true;
     setWrote(p);
     setSaved("saved");
     return true;
   }, []);
 
   // 저장 전인데 "저장됨"으로 보이지 않게
-  const shown: Saved = saved === "saved" && wrote !== project ? "saving" : saved;
+  const shown: Saved = saved === "saved" && wrote !== project && !untouched(project) ? "saving" : saved;
   return { project, change, stamp, undo, redo, canUndo: past.before.length > 0, canRedo: past.after.length > 0, saved: shown, wrote, flush, flushNow };
 }
 export type Work = ReturnType<typeof useProject>;

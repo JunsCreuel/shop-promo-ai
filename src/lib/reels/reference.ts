@@ -29,6 +29,8 @@ export type Reference = {
   /** 이 편집을 쓰려면 있어야 하는 원본 */
   needs: Role[];
 };
+/** 영상이 아닌 디자인 사진. 보고 참고만 하고 릴스 편집에는 쓰지 않는다 */
+export const isPicture = (r: Pick<Reference, "file">) => /\.(jpe?g|png|webp|gif)$/i.test(r.file);
 export const seen = (r: Reference) => Boolean(r.file) && r.length > 0;
 
 export type Rhythm = { used: Reference[]; skipped: { ref: Reference; why: string }[]; tease: Reference | null; answerFirst: Reference | null; quiet: Reference | null; priceHold: Reference | null; sound: Reference | null; firstChange: number | null; noStill: Reference | null; noDouble: Reference | null };

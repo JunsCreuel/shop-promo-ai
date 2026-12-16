@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { surveySource } from "@/components/reels/survey";
+import type { Source } from "@/lib/reels/source";
 import { MAX_SOURCES, isVideo, mediaUrl } from "./project";
 import type { Copied } from "./studio";
 import type { Work } from "./useProject";
@@ -16,7 +17,8 @@ export function useImport({ project, change }: Work, onFirst: (id: string) => vo
   const { id } = project;
 
   const add = useCallback(
-    async (get: () => Promise<Copied[]>) => {
+    async (get: () => Promise<Copied[]>): Promise<Source[]> => {
+      const added: Source[] = [];
       const copied = await get().catch((): Copied[] => [{ name: "파일", error: true }]);
       const all = copied.map((c): Incoming => ({ key: crypto.randomUUID(), name: c.name, file: c.file, ...(c.file ? {} : { why: KNOWN.test(c.name) ? "파일을 열지 못했어요" : "쓸 수 없는 파일 형식" }) }));
       setIncoming((now) => [...now, ...all]);
@@ -34,18 +36,21 @@ export function useImport({ project, change }: Work, onFirst: (id: string) => vo
           failed(one.key, "파일을 열지 못했어요");
           continue;
         }
+        added.push(s);
         count.current += 1;
         change((p) => ({ ...p, sources: [...p.sources, s] }));
         if (first) onFirst(s.id);
         first = false;
         setIncoming((now) => now.filter((o) => o.key !== one.key));
       }
+      return added;
     },
     [id, change, onFirst],
   );
   return {
     incoming,
-    pick: useCallback(() => void add(() => window.studio.pick(id, "media")), [add, id]),
+    /** 다 넣은 뒤 이번에 넣은 자료를 준다 */
+    pick: useCallback(() => add(() => window.studio.pick(id, "media")), [add, id]),
     drop: useCallback((files: File[]) => void (files.length && add(() => window.studio.drop(id, files))), [add, id]),
     dismiss: useCallback((key: string) => setIncoming((now) => now.filter((o) => o.key !== key)), []),
   };

@@ -1,13 +1,15 @@
-import { useEffect, useState, type ReactNode } from "react";
+import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { swatches } from "@/components/poster/drawPoster";
 import { Icon } from "@/components/ui/Icon";
 import { Modal } from "@/components/ui/Modal";
-import { checksOf, type Check } from "@/lib/poster/checks";
+import { checksOf, partLabel, type Check } from "@/lib/poster/checks";
 import { bledArea, dragPhoto } from "@/lib/poster/layout";
 import { pdfOf } from "@/lib/poster/pdf";
-import { OUTS, OUT_IDS, PART_IDS, SNS, paperName, resetParts, withOld, withOut, withPart, withSave, withoutWord, type OutId, type PartId, type Poster, type PosterSave } from "@/lib/poster/poster";
+import { OUTS, OUT_IDS, PART_IDS, WORD_BANDS, SNS, fieldOf, paperName, resetParts, textsOf, withOld, withOut, withPart, withSave, withoutWord, type OutId, type PartId, type Poster, type PosterSave } from "@/lib/poster/poster";
+import type { Source } from "@/lib/reels/source";
 import { cn } from "@/lib/utils/cn";
 import { Go, IconButton, More, Plain } from "./controls";
+import { Fact } from "./Facts";
 import { day } from "./fields";
 import type { Frames } from "./frames";
 import { Mark } from "./icons";
@@ -20,6 +22,8 @@ import type { Work } from "./useProject";
 
 /** 파일로 쓸 그림의 가장 긴 변 (px). 큰 용지에서 메모리를 넘기지 않게 */
 const LONG_PX = 10_000;
+/** 글로 시작할 때 묻는 칸 (모두 비워도 된다) */
+const FIRST = ["shop", "product", "price", "goal", "until"] as const;
 
 type Props = {
   work: Work;
@@ -28,12 +32,14 @@ type Props = {
   /** 사이트에서 만든 다른 결과물의 종류 */
   others: readonly ChannelId[];
   off: boolean;
+  /** 사진 가져오기. 넣은 자료를 준다 */
+  onGet: () => Promise<readonly Source[]>;
   bar: (right: ReactNode) => ReactNode;
 };
 type Job = { busy: true } | { file: string; what: string } | { error: string };
 
 /** 포스터 하나를 매장용과 SNS용으로 다듬는 화면. 왼쪽은 전체 모습, 오른쪽은 고른 것만 */
-export function PosterEditor({ work, poster, frames, others, off, bar }: Props) {
+export function PosterEditor({ work, poster, frames, others, off, onGet, bar }: Props) {
   const { project, change, stamp, undo, redo, canUndo, canRedo } = work;
   const { brief } = project;
   const [out, setOut] = useState<OutId>(() => spotOf(project.id).out ?? "door");
@@ -45,6 +51,12 @@ export function PosterEditor({ work, poster, frames, others, off, bar }: Props) 
   const { photo } = poster.outs[out];
   const { laid, texts, ready } = useLaid(poster, out, brief);
   const { still, lost } = useStill(project.id, photo);
+  const names = useMemo(() => Object.fromEntries(PART_IDS.map((id) => [id, partLabel(id, { goal: brief.goal })])) as Record<PartId, string>, [brief.goal]);
+  const { laid: stand } = useLaid(poster, out, brief, names);
+  const blank = !laid.parts.length;
+  /** 글로 시작한 포스터는 다 적을 때까지 입력칸을 한 번에 연다 */
+  const [filling, setFilling] = useState(() => Object.values(textsOf(poster, brief)).every((t) => !t.trim()));
+  const area = laid.photo;
   const set: SetPoster = (fn, key = "") => change((p) => (p.poster ? { ...p, poster: fn(p.poster) } : p), key && `poster-${out}-${key}`);
 
   const pick = (p: Picked, write = false) => {
@@ -88,7 +100,7 @@ export function PosterEditor({ work, poster, frames, others, off, bar }: Props) 
   };
   async function write() {
     setAsking(false);
-    if (!still) return;
+    if (photo.source && !still) return;
     setJob({ busy: true });
     // 큰 그림을 그리느라 멈추기 전에 버튼이 바뀐 모습부터
     await new Promise((ok) => setTimeout(ok, 30));
@@ -123,7 +135,7 @@ export function PosterEditor({ work, poster, frames, others, off, bar }: Props) 
           <IconButton label="다시 실행" disabled={!canRedo} onClick={redo}>
             <Mark name="redo" />
           </IconButton>
-          <Go className="px-4!" busy={job !== null && "busy" in job} disabled={!ready || !still} onClick={save}>
+          <Go className="px-4!" busy={job !== null && "busy" in job} disabled={!ready || blank || (photo.source !== "" && !still)} onClick={save}>
             <Icon name="download" className="h-4 w-4" />
             {door ? "인쇄용 PDF 저장" : "SNS 이미지 저장"}
           </Go>
@@ -132,7 +144,7 @@ export function PosterEditor({ work, poster, frames, others, off, bar }: Props) 
       )}
       <div className="flex min-h-0 flex-1">
         <div className="relative min-w-0 flex-1 bg-line-soft">
-          <PosterStage poster={poster} out={out} laid={laid} still={still} brief={brief} picked={picked} onPick={(p) => p !== picked && pick(p)} onPart={(id, part, key) => set((p) => withPart(p, out, id, part), key)} onPhoto={(next, key) => set((p) => withOut(p, out, { photo: next }), key)} />
+          <PosterStage poster={poster} out={out} laid={laid} still={still} stand={blank ? stand : null} brief={brief} picked={picked} onPick={(p) => p !== picked && pick(p)} onPart={(id, part, key) => set((p) => withPart(p, out, id, part), key)} onPhoto={(next, key) => set((p) => withOut(p, out, { photo: next }), key)} />
           {lost && (
             <p role="alert" className="absolute inset-x-0 top-4 mx-auto w-max rounded-btn bg-surface px-4 py-2 text-sm text-danger">
               사진 파일을 열지 못했어요. 다른 사진을 골라 주세요.
@@ -150,10 +162,20 @@ export function PosterEditor({ work, poster, frames, others, off, bar }: Props) 
               ))}
             </div>
           </section>
-          {picked === null ? (
-            <Whole poster={poster} out={out} brief={brief} texts={texts} set={set} onPick={pick} colors={still ? swatches(still) : []} />
+          {filling && picked === null ? (
+            <section className="space-y-4">
+              <h2 className="text-base font-bold">포스터에 넣을 내용</h2>
+              {[...FIRST, fieldOf("contact", brief)].map((name) => (
+                <Fact key={name} name={name} brief={brief} onBrief={(part, key) => change((p) => changeBrief(p, part), key)} />
+              ))}
+              <Plain on className="w-full" onClick={() => setFilling(false)}>
+                입력 완료
+              </Plain>
+            </section>
+          ) : picked === null ? (
+            <Whole poster={poster} out={out} brief={brief} texts={texts} set={set} onPick={pick} colors={still ? swatches(still) : photo.source ? [] : WORD_BANDS} />
           ) : picked === "photo" ? (
-            <PhotoTool project={project} poster={poster} out={out} frames={frames} set={set} onMove={(dx, dy) => still && set((p) => withOut(p, out, { photo: dragPhoto(p.outs[out].photo, bledArea(laid, bleedOf(p, out)), still.w, still.h, dx, dy) }), "photo-move")} onClose={() => pick(null)} />
+            <PhotoTool project={project} poster={poster} out={out} frames={frames} set={set} onGet={onGet} onMove={(dx, dy) => still && area && set((p) => withOut(p, out, { photo: dragPhoto(p.outs[out].photo, bledArea(laid, area, bleedOf(p, out)), still.w, still.h, dx, dy) }), "photo-move")} onClose={() => pick(null)} />
           ) : (
             <TextTool key={picked} id={picked} project={project} poster={poster} out={out} others={others} text={texts[picked]} at={laid.parts.find((b) => b.id === picked) ?? null} writing={writing} onWriting={setWriting} set={set} onBrief={(part) => change((p) => (p.poster ? { ...changeBrief(p, part), poster: withoutWord(p.poster, picked) } : p))} onClose={() => pick(null)} />
           )}

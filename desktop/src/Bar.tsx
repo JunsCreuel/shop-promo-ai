@@ -6,7 +6,7 @@ import { cn } from "@/lib/utils/cn";
 import { Plain, Pop, SaveMark } from "./controls";
 import { JobPop, ShopPop } from "./Facts";
 import { Formats, Shape } from "./Formats";
-import { CHANNELS, changeBrief, type ChannelId } from "./project";
+import { CHANNELS, changeBrief, untouched, type ChannelId } from "./project";
 import type { Work } from "./useProject";
 
 /** 이 홍보에서 이미 만든 것 하나. 누르면 그 결과물로 바로 옮긴다 */
@@ -18,7 +18,6 @@ type BarProps = {
   now: string;
   /** 새 형식에 넣어 보일 첫 자료 */
   pic: string;
-  photos: boolean;
   onHome: () => void;
   onFix: () => void;
   onOpen: (key: string) => void;
@@ -27,7 +26,7 @@ type BarProps = {
 };
 
 /** 작업 위 한 줄: 가게 · 작업 이름 · 만든 것 · 지금 결과물의 동작 */
-export function Bar({ work, results, now, pic, photos, onHome, onFix, onOpen, onMake, children }: BarProps) {
+export function Bar({ work, results, now, pic, onHome, onFix, onOpen, onMake, children }: BarProps) {
   const { project, change, saved } = work;
   const onBrief = (part: Partial<Brief>, key: string) => change((p) => changeBrief(p, part), key);
   const made = [...new Set(results.flatMap((r) => (r.channel === "originals" ? [] : [r.channel])))];
@@ -59,7 +58,7 @@ export function Bar({ work, results, now, pic, photos, onHome, onFix, onOpen, on
             const more = made.filter((c) => c !== "reels");
             return (
               <div className="space-y-2">
-                <Formats pic={pic} text={project.brief.notice} made={made} photos={photos} onMake={make} />
+                <Formats pic={pic} text={project.brief.notice} made={made} onMake={make} />
                 {more.map((c) => (
                   <Plain key={c} className="w-full justify-start!" onClick={() => make(c)}>
                     {c === "poster" && project.poster ? "대화로 새 포스터 만들기" : `${CHANNELS[c]} 하나 더`}
@@ -71,7 +70,7 @@ export function Bar({ work, results, now, pic, photos, onHome, onFix, onOpen, on
         </Pop>
       )}
       <div className="ml-auto flex shrink-0 items-center gap-1 pl-2">
-        <SaveMark saved={saved} onFix={onFix} />
+        {!untouched(project) && <SaveMark saved={saved} onFix={onFix} />}
         {children}
       </div>
     </header>

@@ -1,18 +1,21 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Icon } from "@/components/ui/Icon";
 import { Logo } from "@/components/ui/Logo";
+import type { Reference } from "@/lib/reels/reference";
 import { CoverRoot, Plain } from "./controls";
 import { Designs } from "./Designs";
-import { Home } from "./Home";
-import { knownShops, newProject, readProject, withNews, type Project } from "./project";
+import { Home, type LibraryPage } from "./Home";
+import { Media, Shops } from "./Library";
+import { takeMedia, type Held } from "./Pick";
+import { knownShops, newProject, readProject, withNews, type ChannelId, type Project } from "./project";
 import { References } from "./References";
 import { SitePanel } from "./SitePanel";
 import type { ProjectRow, SiteDesign } from "./studio";
 import { forSave, nextRev } from "./useProject";
 import { Workspace, type Door, type Guard } from "./Workspace";
 
-type Page = "home" | "work" | "refs" | "designs";
-const TITLE = { refs: "참고 영상", designs: "내 디자인" } as const;
+type Page = "home" | "work" | LibraryPage;
+const TITLE: Record<LibraryPage, string> = { media: "보유 사진 · 영상", refs: "디자인 레퍼런스", shops: "매장별 브랜드 자료", designs: "이전 완성작" };
 
 export function App() {
   const [page, setPage] = useState<Page>("home");
@@ -31,6 +34,18 @@ export function App() {
     return window.studio.onAccount(setConnected);
   }, []);
   const list = useCallback(() => window.studio.list().then((all) => (setRows(all), all)), []);
+  const [refs, setRefs] = useState<readonly Reference[]>([]);
+  const [designs, setDesigns] = useState<readonly SiteDesign[]>([]);
+  useEffect(() => {
+    if (page === "home") void window.studio.refs().then(setRefs, () => undefined);
+  }, [page]);
+  const signed = connected === true;
+  useEffect(() => {
+    if (page !== "home") return;
+    let off = false;
+    void (signed ? window.studio.designs("") : Promise.resolve([])).then((d) => !off && setDesigns(d ?? []), () => undefined);
+    return () => void (off = true);
+  }, [page, signed]);
 
   // 처음 화면: 검토 링크에 온 답을 작업마다 적는다. 작업을 열어 둔 동안은 그 작업이 스스로 받는다
   const linked = (page === "home" && connected && rows?.filter((r) => r.linked).map((r) => r.id).join()) || "";
@@ -61,36 +76,40 @@ export function App() {
   };
   const openId = (id: string, door: Door = {}) => void window.studio.open(id).then((p) => enter(p, door), () => setError("작업 파일을 열지 못했어요."));
   /** 빈 새 작업. 무엇을 넣기 전에는 파일로 남기지 않는다 */
-  const create = (shop = "") => {
+  const create = (shop = "", make?: ChannelId) => {
     const p = newProject();
     const known = knownShops(rows ?? []).find((s) => s.name === shop);
-    enter(known ? { ...p, brief: { ...p.brief, shop: known.name, ...known.about } } : p);
+    enter(known ? { ...p, brief: { ...p.brief, shop: known.name, ...known.about } } : p, { make });
+  };
+  /** 자료실에서 고른 사진 · 영상으로 새 작업. 한 가게 것이면 그 가게로 */
+  const startWith = async (picked: readonly Held[]) => {
+    try {
+      const p = newProject();
+      const sources = await takeMedia(p.id, picked);
+      const names = new Set(picked.map((h) => rows?.find((r) => r.id === h.work)?.shop.trim() ?? ""));
+      const known = names.size === 1 ? knownShops(rows ?? []).find((s) => names.has(s.name)) : undefined;
+      await window.studio.save(forSave({ ...p, sources, brief: known ? { ...p.brief, shop: known.name, ...known.about } : p.brief }), nextRev());
+      openId(p.id);
+    } catch {
+      setError("자료를 옮기지 못했어요.");
+      setPage("home");
+    }
   };
   const bring = () => void window.studio.bring().then((id) => id && openId(id), () => setError("PROMO 스튜디오에서 저장한 사본 폴더가 아니에요."));
-  // 처음 켰을 때 저장한 작업이 없으면 자료를 넣는 화면부터
-  useEffect(() => {
-    void list().then((all) => {
-      if (all.length) return;
-      setOpen({ project: newProject(), door: {} });
-      setPage("work");
-    });
-  }, [list]);
-  const home = () => {
-    void list().then((all) => {
-      if (!all.length) return create();
+  useEffect(() => void list(), [list]);
+  const home = () =>
+    void list().then(() => {
       setOpen(null);
       setPage("home");
     });
-  };
-  const side = page === "refs" || page === "designs";
   const back = (
     <header className="flex h-16 shrink-0 items-center gap-2 border-b border-line-soft bg-surface px-4">
       <button type="button" aria-label="처음 화면" onClick={() => leave(home)} className="press mr-2 rounded-btn py-2 text-base">
         <Logo />
       </button>
-      <h1 className="text-lg font-bold">{single ? single.title || "디자인" : side && TITLE[page]}</h1>
+      <h1 className="text-lg font-bold">{single ? single.title || "디자인" : page !== "home" && page !== "work" && TITLE[page]}</h1>
       {single ? (
-        <Plain onClick={() => setSingle(null)}>내 디자인으로</Plain>
+        <Plain onClick={() => setSingle(null)}>이전 완성작으로</Plain>
       ) : (
         open && (
           <Plain onClick={() => setPage("work")}>
@@ -105,10 +124,12 @@ export function App() {
   return (
     <main className="@container h-full bg-canvas text-ink">
       {/* 참고 영상에 다녀와도 보던 자리와 실행 취소가 남게 열어 둔다 */}
-      {open && <Workspace key={open.project.id} first={open.project} door={open.door} active={page === "work"} connected={connected} onGuard={onGuard} onHome={home} onRefs={() => leave(() => setPage("refs"))} onBring={rows?.length ? undefined : bring} />}
+      {open && <Workspace key={open.project.id} first={open.project} door={open.door} active={page === "work"} connected={connected} onGuard={onGuard} onHome={home} onRefs={() => leave(() => setPage("refs"))} onOpen={openId} />}
       {page === "home" && rows && (
         <Home
           rows={rows}
+          designs={designs}
+          refs={refs}
           connected={connected}
           error={error}
           onOpen={openId}
@@ -120,6 +141,12 @@ export function App() {
         />
       )}
       {page === "refs" && <References bar={back} />}
+      {(page === "media" || page === "shops") && (
+        <div className="flex h-full flex-col">
+          {back}
+          <div className="min-h-0 flex-1">{page === "media" ? <Media rows={rows ?? []} onOpen={openId} onStart={startWith} /> : <Shops rows={rows ?? []} onNew={create} onOpen={openId} />}</div>
+        </div>
+      )}
       {page === "designs" && (
         <CoverRoot>
           <div className="flex h-full flex-col">

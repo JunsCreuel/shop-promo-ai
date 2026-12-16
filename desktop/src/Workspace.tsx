@@ -7,12 +7,14 @@ import { carryPhotos } from "./carry";
 import { CoverRoot, Go, Plain, useCover } from "./controls";
 import { AskFact } from "./Facts";
 import { Originals, picOf } from "./Originals";
-import { CHANNELS, changeBrief, chosen, firstWords, lastChange, readProject, usedBy, type ChannelId, type Project } from "./project";
+import { takeMedia, type Held } from "./Pick";
+import { CHANNELS, MAX_SOURCES, changeBrief, chosen, firstWords, lastChange, readProject, usedBy, type ChannelId, type Project } from "./project";
 import { PosterEditor } from "./Poster";
 import { firstPoster } from "./PosterView";
 import { Reel } from "./Reel";
 import { SitePanel } from "./SitePanel";
 import { keepSpot, spotOf } from "./spot";
+import { Start } from "./Start";
 import { Frames } from "./frames";
 import type { SiteDesign, SiteNow, SiteWant } from "./studio";
 import { useImport } from "./useImport";
@@ -22,7 +24,7 @@ import { forSave, useOpened, useProject, useShots } from "./useProject";
 /** 저장한 뒤에 go 를 한다. 저장하지 못하면 멈추고 저장 창을 연다 */
 export type Guard = (go: () => void) => void;
 /** 처음 열 자리: 수정 요청이나 디자인 하나 */
-export type Door = { ask?: string; design?: SiteDesign };
+export type Door = { ask?: string; design?: SiteDesign; /** 만들려고 고른 것 */ make?: ChannelId };
 type WorkspaceProps = {
   first: Project;
   door: Door;
@@ -31,7 +33,8 @@ type WorkspaceProps = {
   onGuard: (g: Guard | null) => void;
   onHome: () => void;
   onRefs: () => void;
-  onBring?: () => void;
+  /** 다른 작업 열기 */
+  onOpen: (id: string) => void;
 };
 /** 저장이 막혀 멈춘 이동. go 가 없으면 편집하던 중이다 */
 type Stuck = { go?: () => void; quit?: boolean };
@@ -45,7 +48,7 @@ export const Workspace = (props: WorkspaceProps) => (
 );
 
 /** 연 홍보 건 하나. 원본 · 릴스 · 사이트에서 만든 것을 오간다. 저장하지 못한 채로는 나가지 않는다 */
-function Inside({ first, door, active, connected, onGuard, onHome, onRefs, onBring }: WorkspaceProps) {
+function Inside({ first, door, active, connected, onGuard, onHome, onRefs, onOpen }: WorkspaceProps) {
   const [start] = useState(() => readProject(first));
   const work = useProject(start);
   const { project, change, stamp, undo, redo, flush, flushNow, saved, wrote } = work;
@@ -60,7 +63,7 @@ function Inside({ first, door, active, connected, onGuard, onHome, onRefs, onBri
   const [designs, setDesigns] = useState<SiteDesign[]>([]);
   /** 만들던 중이라 아직 디자인 번호가 없는 사이트 화면 */
   const [wants, setWants] = useState<SiteWant[]>(() => (door.design ? [wantOf(id, door.design)] : []));
-  const [at, setNow] = useState<string>(() => (door.design ? wantOf(id, door.design).key : start.poster && !door.ask && spot.stage === "poster" ? "poster" : start.edit && (door.ask || spot.stage !== "originals") ? "reel" : "originals"));
+  const [at, setNow] = useState<string>(() => (door.design ? wantOf(id, door.design).key : start.poster && !door.ask && (spot.stage === "poster" || (!start.edit && spot.stage !== "originals")) ? "poster" : start.edit && (door.ask || spot.stage !== "originals") ? "reel" : "originals"));
   // 만들기 전으로 실행 취소하면 원본으로
   const now = (at === "reel" && !project.edit) || (at === "poster" && !project.poster) ? "originals" : at;
   const [picked, setPicked] = useState(spot.source ?? "");
@@ -96,16 +99,41 @@ function Inside({ first, door, active, connected, onGuard, onHome, onRefs, onBri
     if (!held) setWants((all) => [...all, next]);
     go(next.key);
   };
+  /** 고른 형식. 자료가 없으면 시작하는 방법부터 보인다 */
+  const [aim, setAim] = useState<ChannelId | null>(door.make && !start.sources.length ? door.make : null);
+  function begin(c: ChannelId) {
+    if (c === "reels" ? chosen(project).length : sources.length || brief.notice.trim()) return void make(c);
+    if (!sources.length) setAim(c);
+    go("originals");
+  }
+  // 자료를 넣은 뒤에 이어서 만든다 (넣은 자료가 작업에 들어온 다음 차례에)
+  const [due, setDue] = useState<{ c: ChannelId } | null>(null);
+  const making = useRef(make);
+  useEffect(() => void (making.current = make));
+  useEffect(() => {
+    if (due) void making.current(due.c);
+  }, [due]);
+  const after = (c: ChannelId, got: readonly Source[]) => {
+    if (!got.length) return;
+    setAim(null);
+    setDue({ c });
+  };
+  const take = async (picked: readonly Held[]) => {
+    const got = await takeMedia(id, picked).catch(() => []);
+    if (got.length) change((p) => ({ ...p, sources: [...p.sources, ...got].slice(0, MAX_SOURCES) }));
+    return got;
+  };
   async function make(c: ChannelId) {
+    setAim(null);
     if (!project.channels.includes(c)) change((p) => ({ ...p, channels: [...p.channels, c] }));
     if (c === "reels") {
       if (!project.edit) planner.first();
       return go("reel");
     }
     setCarrying(true);
-    // 첫 포스터는 받은 사진으로 여기서 짠다. 사진이 없거나 하나 더 만들 때는 사이트의 만들기 대화로
-    const poster = c === "poster" && !project.poster ? await firstPoster(project) : null;
-    if (poster) {
+    // 첫 포스터는 여기서 짠다. 하나 더 만들 때는 사이트의 만들기 대화로
+    if (c === "poster" && !project.poster) {
+      const poster = await firstPoster(project);
       setCarrying(false);
       change((p) => ({ ...p, poster }));
       return go("poster");
@@ -139,7 +167,6 @@ function Inside({ first, door, active, connected, onGuard, onHome, onRefs, onBri
       results={results}
       now={now}
       pic={oneOf(using[0])}
-      photos={using.length > 0}
       onHome={() => guard(onHome)}
       onFix={() => setStuck({})}
       onOpen={(key) => {
@@ -147,7 +174,7 @@ function Inside({ first, door, active, connected, onGuard, onHome, onRefs, onBri
         if (d) openDesign(d);
         else go(key);
       }}
-      onMake={(c) => void make(c)}
+      onMake={begin}
     >
       {right}
     </Bar>
@@ -206,7 +233,7 @@ function Inside({ first, door, active, connected, onGuard, onHome, onRefs, onBri
   const last = stuck && lastChange(wrote, project);
 
   // ── 어느 화면에서나 쓰는 키: 가져오기 · 저장 · 실행 취소
-  const getFiles = get.pick;
+  const getFiles = aim ? () => void get.pick().then((got) => after(aim, got)) : () => void get.pick();
   useEffect(() => {
     if (!active) return;
     const onKey = (e: KeyboardEvent) => {
@@ -245,6 +272,18 @@ function Inside({ first, door, active, connected, onGuard, onHome, onRefs, onBri
         <div className="flex h-full flex-col">
           {bar(null)}
           <div className="relative min-h-0 flex-1">
+            {aim && !sources.length && !get.incoming.some((o) => o.file && !o.why) ? (
+              <Start
+                channel={aim}
+                connected={connected === true}
+                get={get}
+                onMedia={() => void get.pick().then((got) => after(aim, got))}
+                onTake={(picked) => void take(picked).then((got) => after(aim, got))}
+                onWords={() => void make(aim)}
+                onCopy={(old) => void window.studio.copy(old).then((next) => (keepSpot(next, { stage: aim === "reels" ? "reel" : "poster" }), onOpen(next)), () => undefined)}
+                onSite={(d) => (setAim(null), openDesign(d))}
+              />
+            ) : (
             <Originals
               project={project}
               frames={frames}
@@ -263,10 +302,10 @@ function Inside({ first, door, active, connected, onGuard, onHome, onRefs, onBri
                 setGone("원본 삭제됨");
               }}
               onWrite={(notice) => change((p) => changeBrief(p, { notice }), "notice")}
-              onMake={(c) => void make(c)}
+              onMake={begin}
               onLook={() => void planner.analyse()}
-              onBring={onBring}
             />
+            )}
             {gone && (
               <div role="status" className="absolute right-4 bottom-40 z-30 flex h-11 items-center rounded-btn bg-ink pr-1 pl-4 text-sm font-semibold text-white">
                 {gone}
@@ -304,7 +343,7 @@ function Inside({ first, door, active, connected, onGuard, onHome, onRefs, onBri
             ask={door.ask ?? null}
             bar={bar}
             onFact={setFact}
-            onGet={get.pick}
+            onGet={() => void get.pick()}
             onRefs={onRefs}
             onStart={(plan) => {
               keepSpot(id, { t: undefined, cut: undefined });
@@ -314,7 +353,7 @@ function Inside({ first, door, active, connected, onGuard, onHome, onRefs, onBri
           />
         </div>
       )}
-      {project.poster && now === "poster" && <PosterEditor work={work} poster={project.poster} frames={frames} others={[...new Set(designs.map(channelOf))]} off={!active || stuck !== null} bar={bar} />}
+      {project.poster && now === "poster" && <PosterEditor work={work} poster={project.poster} frames={frames} others={[...new Set(designs.map(channelOf))]} off={!active || stuck !== null} onGet={get.pick} bar={bar} />}
       {want && (
         <div className="flex h-full flex-col">
           {bar(

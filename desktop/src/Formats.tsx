@@ -33,22 +33,19 @@ export function Shape({ channel, pic, text }: { channel: ChannelId; pic: string;
   );
 }
 
-type FormatsProps = { pic: string; text?: string; made: readonly ChannelId[]; photos: boolean; onMake: (c: ChannelId) => void; className?: string };
+type FormatsProps = { pic: string; text?: string; made: readonly ChannelId[]; onMake: (c: ChannelId) => void; className?: string };
 /** 아직 만들지 않은 결과물 고르기 */
-export function Formats({ pic, text, made, photos, onMake, className }: FormatsProps) {
+export function Formats({ pic, text, made, onMake, className }: FormatsProps) {
   return (
     <ul className={cn("flex gap-1", className)}>
-      {ALL.filter((c) => !made.includes(c)).map((c) => {
-        const off = c === "reels" && !photos;
-        return (
+      {ALL.filter((c) => !made.includes(c)).map((c) => (
           <li key={c}>
-            <button type="button" disabled={off} title={off ? "사진 · 영상 필요" : undefined} onClick={() => onMake(c)} className="press flex w-24 flex-col items-center justify-end gap-2 rounded-btn px-2 pt-3 pb-2 text-sm font-semibold whitespace-nowrap hover:bg-ink/5 disabled:opacity-40">
+            <button type="button" onClick={() => onMake(c)} className="press flex w-24 flex-col items-center justify-end gap-2 rounded-btn px-2 pt-3 pb-2 text-sm font-semibold whitespace-nowrap hover:bg-ink/5">
               <Shape channel={c} pic={pic} text={text} />
               {CHANNELS[c]}
             </button>
           </li>
-        );
-      })}
+      ))}
     </ul>
   );
 }

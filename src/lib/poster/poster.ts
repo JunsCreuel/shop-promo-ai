@@ -14,7 +14,7 @@ export const PART_IDS: readonly PartId[] = ["shop", "title", "until", "price", "
 export type PartLook = { k: number; dx: number; dy: number; off?: true };
 export const PLAIN: PartLook = { k: 1, dx: 0, dy: 0 };
 export const K = { min: 0.6, max: 1.8 } as const;
-/** x · y = 사진에서 가운데 둘 자리 (0~1). at = 영상에서 쓸 화면의 초 */
+/** source = 원본 파일 (빈 글이면 사진 없이 글자만). x · y = 사진에서 가운데 둘 자리 (0~1). at = 영상에서 쓸 화면의 초 */
 export type PhotoLook = { source: string; at: number; x: number; y: number; zoom: number };
 export const ZOOM = { min: 1, max: 3 } as const;
 export type OutLook = { photo: PhotoLook; parts: Partial<Record<PartId, PartLook>>; /** 글자 띠의 여백 배수 */ air: number };
@@ -37,10 +37,14 @@ export type Poster = Look & {
   saves: PosterSave[];
 };
 
-const look = (s: Source): OutLook => ({ photo: photoOf(s), parts: {}, air: 1 });
+const NO_PHOTO: PhotoLook = { source: "", at: 0, x: 0.5, y: 0.5, zoom: 1 };
+const look = (s: Source | null): OutLook => ({ photo: s ? photoOf(s) : NO_PHOTO, parts: {}, air: 1 });
+/** 글자만 있는 포스터의 바탕색. 첫째가 처음 색 */
+export const WORD_BANDS = ["#F4EDE3", "#222222", "#6B1420", "#17483A", "#1B3A6B"] as const;
 /** 자료를 처음 넣을 때: 대상을 가운데로 */
 export const photoOf = (s: Source): PhotoLook => ({ source: s.id, at: s.kind === "video" ? (s.moments.find((m) => m.kind === "reveal")?.at ?? s.length / 2) : 0, x: (s.subject.x0 + s.subject.x1) / 2, y: (s.subject.y0 + s.subject.y1) / 2, zoom: 1 });
-export const newPoster = (s: Source, band: string): Poster => ({ band, fonts: {}, outs: { door: look(s), sns: look(s) }, print: null, sns: "portrait", words: {}, locks: [], saves: [] });
+/** 자료가 없으면 글자만으로 짠다 */
+export const newPoster = (s: Source | null, band: string): Poster => ({ band, fonts: {}, outs: { door: look(s), sns: look(s) }, print: null, sns: "portrait", words: {}, locks: [], saves: [] });
 /** 처음에 쓸 자료: 사진 먼저, 전체 모습 먼저 */
 export const leadOf = (sources: readonly Source[]): Source | undefined => {
   const rank = (s: Source) => (s.kind === "photo" ? 0 : 10) + (s.role === "whole" || s.role === "inside" ? 0 : s.role === "sign" ? 2 : 1);
@@ -63,6 +67,11 @@ export function factTexts(b: Brief): Record<PartId, string> {
 export const textsOf = (p: Pick<Poster, "words">, b: Brief): Record<PartId, string> => ({ ...factTexts(b), ...p.words });
 
 // ── 고치기
+/** 이 자료를 포스터 사진으로. 글자만 있던 포스터면 두 쪽에 같이 넣고 바탕을 사진 색으로 */
+export function withPhoto(p: Poster, out: OutId, s: Source, band: string): Poster {
+  const put = (id: OutId): OutLook => ({ ...p.outs[id], photo: photoOf(s) });
+  return p.outs[out].photo.source ? { ...p, outs: { ...p.outs, [out]: put(out) } } : { ...p, band, outs: { door: put("door"), sns: put("sns") } };
+}
 export const partOf = (o: OutLook, id: PartId): PartLook => o.parts[id] ?? PLAIN;
 export const withOut = (p: Poster, out: OutId, part: Partial<OutLook>): Poster => ({ ...p, outs: { ...p.outs, [out]: { ...p.outs[out], ...part } } });
 export const withPart = (p: Poster, out: OutId, id: PartId, part: Partial<PartLook>): Poster => withOut(p, out, { parts: { ...p.outs[out].parts, [id]: { ...partOf(p.outs[out], id), ...part } } });

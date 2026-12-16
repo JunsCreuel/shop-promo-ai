@@ -55,7 +55,7 @@ export const newProject = (): Project => ({ id: crypto.randomUUID(), name: "새 
 /** 예전에 저장한 작업에 없는 칸을 채운다 */
 export const readProject = (p: Partial<Project>): Project => ({ ...newProject(), ...p });
 /** 아무것도 하지 않은 새 작업은 파일로 남기지 않는다 */
-export const untouched = (p: Project) => !p.sources.length && !p.edit && !Object.values({ ...p.brief, goal: "", industry: "", priceLine: "" }).some(Boolean);
+export const untouched = (p: Project) => !p.sources.length && !p.edit && !p.versions.length && !p.poster?.saves.length && !Object.keys(p.poster?.words ?? {}).length && !Object.values({ ...p.brief, goal: "", industry: "", priceLine: "" }).some(Boolean);
 
 /** 이번 홍보에 쓰기로 한 자료 */
 export const chosen = (p: Pick<Project, "sources">) => p.sources.filter((s) => !s.off);

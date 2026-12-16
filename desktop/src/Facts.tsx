@@ -10,6 +10,7 @@ import { REEL_INDUSTRIES, REEL_INDUSTRY_IDS, type ReelIndustry } from "@/lib/ree
 import { Go, Plain, Pop } from "./controls";
 import { knownShops, type Shop } from "./project";
 
+export const INDUSTRY_LABEL = (i: ReelIndustry) => REEL_INDUSTRIES[i].label;
 export type OnBrief = (part: Partial<Brief>, key: string) => void;
 type FactProps = { name: keyof Brief; brief: Brief; onBrief: OnBrief };
 const HINT: Partial<Record<keyof Brief, string>> = { product: "딸기 생크림 케이크", until: "12월 20일까지", contact: "DM · 네이버 예약 · 전화번호" };

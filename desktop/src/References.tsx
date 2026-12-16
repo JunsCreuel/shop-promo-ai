@@ -9,20 +9,21 @@ import { Modal } from "@/components/ui/Modal";
 import { Notice } from "@/components/ui/Notice";
 import { Select } from "@/components/ui/Select";
 import { GOALS, GOAL_IDS } from "@/lib/reels/brief";
-import { AVOIDS, BEATS, LIKES, seen, type BeatKind, type Reference } from "@/lib/reels/reference";
+import { AVOIDS, BEATS, LIKES, isPicture, seen, type BeatKind, type Reference } from "@/lib/reels/reference";
 import { REEL_INDUSTRIES, REEL_INDUSTRY_IDS } from "@/lib/reels/refs";
 import { ROLES } from "@/lib/reels/source";
 import { cn } from "@/lib/utils/cn";
+import { isVideo } from "./project";
 import { Chips, TextButton, Title, toggled } from "./fields";
 
 const blank = (): Reference => ({ id: crypto.randomUUID(), title: "", file: "", link: "", thumb: "", industry: "all", goal: "all", addedAt: new Date().toISOString(), length: 0, cuts: [], beats: [], likes: [], avoids: [], likeNote: "", avoidNote: "", needs: [] });
 const urlOf = (r: Reference) => `/refs/${r.id}/${r.file}`;
 const round2 = (n: number) => Math.round(n * 100) / 100;
 
-/** 영상에서 잴 수 있는 것: 길이 · 컷 · 처음 바뀌는 때 · 소리와 화면이 만나는 때. 공개 · 자막 없는 구간은 사람이 표시한다 */
+/** 사진은 그림만, 영상에서 잴 수 있는 것: 길이 · 컷 · 처음 바뀌는 때 · 소리와 화면이 만나는 때. 공개 · 자막 없는 구간은 사람이 표시한다 */
 async function measure(url: string): Promise<Pick<Reference, "thumb" | "length" | "cuts" | "beats">> {
-  const [media, thumb] = await openMedia(url, true);
-  if (media.kind !== "video") throw new Error("video");
+  const [media, thumb] = await openMedia(url, isVideo(url));
+  if (media.kind === "photo") return { thumb, length: 0, cuts: [], beats: [] };
   const { cuts, changes } = await motionOf(media.el, media.length);
   const hits = (await hitsOf(url, 12)) ?? [];
   const turns = [...cuts, ...changes].sort((a, b) => a - b);
@@ -61,7 +62,7 @@ export function References({ bar }: { bar: ReactNode }) {
       await keep({ ...at, ...(await measure(urlOf(at))) });
       setId(at.id);
     } catch {
-      setError("열 수 없는 영상이에요.");
+      setError("파일을 열지 못했어요.");
     } finally {
       setBusy(false);
     }
@@ -83,7 +84,7 @@ export function References({ bar }: { bar: ReactNode }) {
       <div className="flex min-h-0 flex-1">
       <aside className="w-72 shrink-0 space-y-4 overflow-y-auto border-r border-line-soft p-5">
         <Button block loading={busy} onClick={() => void addVideo(blank())}>
-          영상 파일 추가
+          영상 · 사진 추가
         </Button>
         <Button block variant="secondary" onClick={addLink}>
           링크로 추가
@@ -96,7 +97,7 @@ export function References({ bar }: { bar: ReactNode }) {
                 <span className="h-14 w-8 shrink-0 overflow-hidden rounded-print bg-line-soft">{r.thumb && <img src={r.thumb} alt="" className="h-full w-full object-cover" />}</span>
                 <span className="min-w-0">
                   <span className="block truncate text-sm font-semibold">{r.title}</span>
-                  <span className="block text-xs text-muted">{seen(r) ? `${r.length}초 · 컷 ${r.cuts.length + 1}개` : "링크만 저장"}</span>
+                  <span className="block text-xs text-muted">{isPicture(r) ? "사진" : seen(r) ? `${r.length}초 · 컷 ${r.cuts.length + 1}개` : "링크만 저장"}</span>
                 </span>
               </button>
             </li>
@@ -108,7 +109,7 @@ export function References({ bar }: { bar: ReactNode }) {
       <Modal
         open={gone !== null}
         onClose={() => setGone(null)}
-        title="이 참고 영상을 지울까요?"
+        title="이 레퍼런스를 지울까요?"
         footer={
           <>
             <Button variant="secondary" onClick={() => setGone(null)}>
@@ -137,7 +138,9 @@ function Detail({ r, busy, onChange, onVideo, onTrash }: { r: Reference; busy: b
   };
   return (
     <div className="grid flex-1 grid-cols-[300px_1fr] items-start gap-8 overflow-y-auto p-6">
-      {seen(r) ? (
+      {isPicture(r) ? (
+        <img src={urlOf(r)} alt={r.title} className="w-full rounded-print bg-line-soft object-contain" />
+      ) : seen(r) ? (
         <video ref={video} src={urlOf(r)} controls className="aspect-[9/16] w-full rounded-print bg-ink" />
       ) : (
         <div className="grid aspect-[9/16] w-full place-items-center rounded-card bg-subtle">
@@ -149,7 +152,7 @@ function Detail({ r, busy, onChange, onVideo, onTrash }: { r: Reference; busy: b
       <div className="max-w-2xl space-y-6">
         <div className="flex gap-3">
           <Input aria-label="이름" value={r.title} maxLength={60} onChange={(e) => onChange({ title: e.target.value })} />
-          <button type="button" aria-label="참고 영상 지우기" onClick={onTrash} className="press shrink-0 p-3 text-muted hover:text-ink">
+          <button type="button" aria-label="레퍼런스 지우기" onClick={onTrash} className="press shrink-0 p-3 text-muted hover:text-ink">
             <Icon name="trash" />
           </button>
         </div>
@@ -190,18 +193,18 @@ function Detail({ r, busy, onChange, onVideo, onTrash }: { r: Reference; busy: b
         )}
         <section className="space-y-3">
           <Title>따라 할 점</Title>
-          <Chips label="따라 할 점" options={LIKES} on={r.likes} onToggle={(k) => onChange({ likes: toggled(r.likes, k) })} />
+          {!isPicture(r) && <Chips label="따라 할 점" options={LIKES} on={r.likes} onToggle={(k) => onChange({ likes: toggled(r.likes, k) })} />}
           <Input aria-label="좋은 이유" placeholder="좋은 이유" value={r.likeNote} maxLength={200} onChange={(e) => onChange({ likeNote: e.target.value })} />
         </section>
         <section className="space-y-3">
           <Title>피할 점</Title>
-          <Chips label="피할 점" options={AVOIDS} on={r.avoids} onToggle={(k) => onChange({ avoids: toggled(r.avoids, k) })} />
+          {!isPicture(r) && <Chips label="피할 점" options={AVOIDS} on={r.avoids} onToggle={(k) => onChange({ avoids: toggled(r.avoids, k) })} />}
           <Input aria-label="피할 이유" placeholder="피할 이유" value={r.avoidNote} maxLength={200} onChange={(e) => onChange({ avoidNote: e.target.value })} />
         </section>
-        <section className="space-y-3">
+        {!isPicture(r) && <section className="space-y-3">
           <Title>필요한 자료</Title>
           <Chips label="필요한 자료" options={ROLES} on={r.needs} onToggle={(k) => onChange({ needs: toggled(r.needs, k) })} />
-        </section>
+        </section>}
       </div>
     </div>
   );

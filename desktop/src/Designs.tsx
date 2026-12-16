@@ -1,9 +1,11 @@
 import { useEffect, useState } from "react";
 import { Go, Plain } from "./controls";
 import { day } from "./fields";
-import { Still } from "./Home";
+import { OUTS } from "@/lib/poster/poster";
 import { CHANNELS } from "./project";
+import { keepSpot } from "./spot";
 import type { ProjectRow, SiteDesign } from "./studio";
+import { Still } from "./WorkPic";
 import type { Door } from "./Workspace";
 
 type DesignsProps = { rows: readonly ProjectRow[]; connected: boolean | null; onOpen: (id: string, door: Door) => void; onSite: (d: SiteDesign) => void };
@@ -20,7 +22,7 @@ export function Designs({ rows, connected, onOpen, onSite }: DesignsProps) {
     return () => void (alive = false);
   }, [connected, again]);
   const list = Array.isArray(designs) ? designs : [];
-  const jobs = rows.map((r) => ({ row: r, mine: list.filter((d) => d.work === r.id) })).filter((j) => j.mine.length || j.row.version);
+  const jobs = rows.map((r) => ({ row: r, mine: list.filter((d) => d.work === r.id) })).filter((j) => j.mine.length || j.row.version || j.row.poster?.saves.length);
   const loose = list.filter((d) => !rows.some((r) => r.id === d.work));
   const tile = (d: SiteDesign, open: () => void) => (
     <li key={d.id}>
@@ -37,7 +39,7 @@ export function Designs({ rows, connected, onOpen, onSite }: DesignsProps) {
     <div className="h-full space-y-10 overflow-y-auto px-6 py-6">
       {connected === false && (
         <div className="flex items-center gap-4">
-          <p className="text-base">로그인하면 포스터 · 카드뉴스 · 블로그도 볼 수 있어요</p>
+          <p className="text-base">로그인하면 사이트에서 만든 것도 볼 수 있어요</p>
           <Go onClick={() => void window.studio.login()}>로그인</Go>
         </div>
       )}
@@ -56,13 +58,33 @@ export function Designs({ rows, connected, onOpen, onSite }: DesignsProps) {
           <ul className="flex flex-wrap gap-6">
             {row.version && (
               <li>
-                <button type="button" onClick={() => onOpen(row.id, {})} className="press block w-40 text-left">
+                <button type="button" onClick={() => (keepSpot(row.id, { stage: "reel" }), onOpen(row.id, {}))} className="press block w-40 text-left">
                   <Still project={row.id} frame={row.frame} cover={row.cover} className="block h-48 w-40 overflow-hidden rounded-btn bg-ink" />
                   <span className="mt-2 block text-base font-semibold">릴스 {row.version.n}차</span>
                   <span className="block text-sm text-muted">{row.version.ok ? "확정" : "확인 전"}</span>
                 </button>
               </li>
             )}
+            {row.poster?.saves.toReversed().map((s) => (
+              <li key={`${s.out}-${s.n}`}>
+                <button
+                  type="button"
+                  onClick={() => {
+                    keepSpot(row.id, { stage: "poster", out: s.out });
+                    onOpen(row.id, {});
+                  }}
+                  className="press block w-40 text-left"
+                >
+                  <span className="grid h-48 w-40 place-items-center rounded-btn bg-line-soft p-2">
+                    <img src={s.thumb} alt="" className="max-h-full max-w-full object-contain shadow-object" />
+                  </span>
+                  <span className="mt-2 block truncate text-base font-semibold">
+                    포스터 {s.n}차 · {OUTS[s.out]}
+                  </span>
+                  <span className="block text-sm text-muted">{day(s.at)}</span>
+                </button>
+              </li>
+            ))}
             {mine.map((d) => tile(d, () => onOpen(row.id, { design: d })))}
           </ul>
         </section>

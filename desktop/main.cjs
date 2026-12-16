@@ -121,6 +121,10 @@ function rowOf(p) {
     asks: (p.asks ?? []).filter((a) => !a.done).length,
     open: (p.asks ?? []).filter((a) => !a.done).slice(0, 3).map((a) => ({ id: a.id, text: a.text, at: a.at, frame: frameOf(p, a.cut) })),
     frame: frameOf(p),
+    media: (p.sources ?? []).filter((s) => FILE.test(s.id)).map((s) => ({ id: s.id, name: s.name, kind: s.kind, thumb: s.thumb ?? "", shows: s.shows ?? "" })),
+    reel: Boolean(p.edit?.cuts?.length),
+    poster: p.poster ? { band: p.poster.band, saves: (p.poster.saves ?? []).map((s) => ({ n: s.n, out: s.out, at: s.at, thumb: s.thumb })) } : null,
+    words: String(p.brief?.notice ?? "").slice(0, 200),
     version: last ? { n: last.n, ok: Boolean(last.ok) } : null,
     linked: versions.some((v) => v.link),
     shape: p.shape ?? null,
@@ -378,6 +382,17 @@ on("media:pick", async (id, kind) => {
   const r = await dialog.showOpenDialog(win, { properties: music ? ["openFile"] : ["openFile", "multiSelections"], filters: [{ name: music ? "음악" : "사진 · 영상", extensions: music ? MUSIC : MEDIA }] });
   return r.canceled ? [] : copyIn(id, r.filePaths, music ? MUSIC : MEDIA);
 });
+// 자료실에서 고른 파일을 다른 작업으로 복사한다. 못 옮긴 것은 빈 글
+on("media:take", async (id, picked) => {
+  const to = dirOf(id);
+  await fsp.mkdir(to, { recursive: true });
+  const out = [];
+  for (const h of Array.isArray(picked) ? picked.slice(0, 12) : []) {
+    const file = FILE.test(h?.file) ? `${randomUUID()}${path.extname(h.file)}` : "";
+    out.push(file && (await fsp.copyFile(path.join(dirOf(h.work), h.file), path.join(to, file)).then(() => true, () => false)) ? file : "");
+  }
+  return out;
+});
 on("media:drop", (id, files) => copyIn(id, files.filter((f) => typeof f === "string" && path.isAbsolute(f)), MEDIA));
 // ── 참고 영상 · 가게 의견
 on("refs:list", async () => {
@@ -388,7 +403,7 @@ on("refs:list", async () => {
 on("refs:save", (r) => writeSafe(path.join(dirOf(r?.id, REFS()), "ref.json"), JSON.stringify(r)));
 on("refs:trash", (id) => shell.trashItem(dirOf(id, REFS())));
 on("refs:pick", async (id) => {
-  const r = await dialog.showOpenDialog(win, { properties: ["openFile"], filters: [{ name: "영상", extensions: ["mp4", "mov", "m4v", "webm"] }] });
+  const r = await dialog.showOpenDialog(win, { properties: ["openFile"], filters: [{ name: "영상 · 사진", extensions: MEDIA }] });
   return r.canceled ? [] : copyIn(id, r.filePaths, MEDIA, REFS());
 });
 const shopFile = (shop) => path.join(SHOPS(), `${createHash("sha256").update(String(shop)).digest("hex").slice(0, 24)}.json`);

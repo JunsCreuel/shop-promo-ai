@@ -5,14 +5,16 @@ import { Input } from "@/components/ui/Input";
 import { Select } from "@/components/ui/Select";
 import { Textarea } from "@/components/ui/Textarea";
 import { partLabel } from "@/lib/poster/checks";
-import { FACTS, K, OUTS, PAPERS, PART_IDS, PRINT_MM, SNS, UNIT, ZOOM, factTexts, fieldOf, isLocked, paperName, partOf, photoOf, withLock, withOut, withPart, withWord, withoutWord, type OutId, type PaperId, type PartId, type PhotoLook, type Poster, type Print, type SnsId } from "@/lib/poster/poster";
+import { FACTS, K, OUTS, PAPERS, PART_IDS, PRINT_MM, SNS, UNIT, ZOOM, factTexts, fieldOf, isLocked, paperName, partOf, photoOf, withLock, withOut, withPart, withPhoto, withWord, withoutWord, type OutId, type PaperId, type PartId, type PhotoLook, type Poster, type Print, type SnsId } from "@/lib/poster/poster";
 import { briefPost, priceLines, type Brief } from "@/lib/reels/brief";
 import { TEXT_FONTS, type TextFont } from "@/lib/reels/edit";
+import type { Source } from "@/lib/reels/source";
 import { cn } from "@/lib/utils/cn";
 import { IconButton, Plain } from "./controls";
 import { Slide } from "./fields";
 import type { Frames } from "./frames";
 import { STEP, type Picked } from "./PosterStage";
+import { bandOf } from "./PosterView";
 import { CHANNELS, chosen, type ChannelId, type Project } from "./project";
 import { Scrub } from "./Scrub";
 
@@ -76,7 +78,7 @@ export function Whole({ poster, out, brief, texts, set, onPick, colors }: WholeP
         <h2 className="text-base font-bold">포스터 구성</h2>
         <ul>
           {PART_IDS.map((id) => row(id, partLabel(id, brief), parts[id]?.off ? "빠져 있음" : texts[id] || "입력 필요", !texts[id]))}
-          {row("photo", "사진", `확대 ${Math.round(photo.zoom * 100)}%`, false)}
+          {row("photo", "사진", photo.source ? `확대 ${Math.round(photo.zoom * 100)}%` : "없음", !photo.source)}
         </ul>
       </div>
       <div role="radiogroup" aria-label="바탕색" className="flex flex-wrap items-center gap-2">
@@ -242,29 +244,40 @@ function Words({ id, project, poster, others, text, onWord, onBrief, onDone }: W
   );
 }
 
-type PhotoProps = { project: Project; poster: Poster; out: OutId; frames: Frames; set: SetPoster; /** 폭 1000 기준으로 옮긴다 */ onMove: (dx: number, dy: number) => void; onClose: () => void };
-export function PhotoTool({ project, poster, out, frames, set, onMove, onClose }: PhotoProps) {
+type PhotoProps = { project: Project; poster: Poster; out: OutId; frames: Frames; set: SetPoster; onGet: () => Promise<readonly Source[]>; /** 폭 1000 기준으로 옮긴다 */ onMove: (dx: number, dy: number) => void; onClose: () => void };
+export function PhotoTool({ project, poster, out, frames, set, onGet, onMove, onClose }: PhotoProps) {
   const { photo } = poster.outs[out];
   const locked = isLocked(poster, "photo");
   const now = project.sources.find((s) => s.id === photo.source);
   const put = (part: Partial<PhotoLook>, key?: string) => set((p) => withOut(p, out, { photo: { ...p.outs[out].photo, ...part } }), key);
+  async function use(s: Source) {
+    const band = photo.source ? poster.band : await bandOf(project.id, s);
+    set((p) => withPhoto(p, out, s, band));
+  }
+  const bring = () => void onGet().then(([s]) => s && use(s));
   return (
     <section className="space-y-4">
-      <Head label="선택한 사진" onClose={onClose} />
-      <ul className="grid grid-cols-5 gap-2">
+      <Head label={photo.source ? "선택한 사진" : "사진"} onClose={onClose} />
+      <ul className="grid grid-cols-5 gap-2 empty:hidden">
         {chosen(project).map((s, i) => (
           <li key={s.id}>
-            <button type="button" disabled={locked} aria-label={`${i + 1}번째 자료 ${s.shows || s.name}`} aria-pressed={s.id === photo.source} onClick={() => s.id !== photo.source && put(photoOf(s))} className={cn("press block aspect-square w-full overflow-hidden rounded-print bg-line-soft disabled:opacity-50", s.id === photo.source && "ring-2 ring-brand-500")}>
+            <button type="button" disabled={locked} aria-label={`${i + 1}번째 자료 ${s.shows || s.name}`} aria-pressed={s.id === photo.source} onClick={() => s.id !== photo.source && void use(s)} className={cn("press block aspect-square w-full overflow-hidden rounded-print bg-line-soft disabled:opacity-50", s.id === photo.source && "ring-2 ring-brand-500")}>
               <img src={s.thumb} alt="" className="h-full w-full object-cover" />
             </button>
           </li>
         ))}
       </ul>
+      <Plain disabled={locked} className="w-full border border-line" onClick={bring}>
+        <Icon name="image" className="h-4 w-4" />
+        사진·영상 가져오기
+      </Plain>
       {now?.kind === "video" && !locked && (
         <FormField label="영상에서 쓸 화면" aside={`${photo.at.toFixed(1)}초`}>
           <Scrub label="영상에서 쓸 화면" source={now} frames={frames} at={photo.at} onAt={(at) => put({ at }, "photo-at")} />
         </FormField>
       )}
+      {photo.source && (
+        <>
       <Slide label="사진 확대" min={ZOOM.min} max={ZOOM.max} step={0.01} value={photo.zoom} show={`${Math.round(photo.zoom * 100)}%`} disabled={locked} onChange={(zoom) => put({ zoom }, "photo-zoom")} />
       <Moves label="사진" disabled={locked} onMove={(x, y) => onMove(x * STEP * 4 * UNIT, y * STEP * 4 * UNIT)} />
       <div className="flex gap-2">
@@ -275,6 +288,8 @@ export function PhotoTool({ project, poster, out, frames, set, onMove, onClose }
           </Plain>
         )}
       </div>
+        </>
+      )}
     </section>
   );
 }

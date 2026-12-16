@@ -6,15 +6,20 @@ import { UNIT, partOf, type Look, type OutId, type PartId, type PhotoLook } from
 export type Measure = (text: string, size: number, font: TextFont) => number;
 /** 문구 하나가 놓인 자리 (폭 1000 기준). dx · dy = 화면 밖으로 나가지 않게 다듬은 옮긴 거리 */
 export type PartBox = Box & { id: PartId; lines: string[]; size: number; font: TextFont; dx: number; dy: number };
-export type Laid = { w: number; h: number; parts: PartBox[]; photo: Box };
+/** photo 가 null 이면 글자만. rule = 제목과 조건을 나누는 줄의 자리 */
+export type Laid = { w: number; h: number; parts: PartBox[]; photo: Box | null; rule?: number };
 
 const SIZE: Record<PartId, number> = { shop: 50, title: 82, until: 86, price: 50, contact: 50 };
+/** 사진이 없으면 제목이 주인공 */
+const SIZE_PLAIN: Record<PartId, number> = { shop: 54, title: 190, until: 92, price: 66, contact: 54 };
 export const LEAD = 1.22;
 const MAX_W = 880;
 const MAX_LINES = 3;
 /** 글자 띠가 이보다 커지면 글자를 같이 줄인다. 사진이 남는 자리 */
 const BANDS = 0.56;
 const MOST = 0.8;
+/** 사진이 없을 때 글자가 차지할 수 있는 만큼 */
+const FULL = 0.88;
 
 type Block = { id: PartId; lines: string[]; size: number; font: TextFont; w: number; h: number };
 const rowH = (r: readonly Block[]) => Math.max(...r.map((b) => b.h));
@@ -31,10 +36,12 @@ function block(id: PartId, text: string, size: number, font: TextFont, measure: 
 /** 위 띠(가게 · 제목) · 사진 · 아래 띠(기간, 가격과 연락처 한 줄). 문구가 길어지면 사진이 줄고 나머지 문구는 그대로 보인다 */
 export function layPoster(look: Look, out: OutId, h: number, texts: Record<PartId, string>, measure: Measure): Laid {
   const o = look.outs[out];
+  const plain = !o.photo.source;
+  const sizes = plain ? SIZE_PLAIN : SIZE;
   const has = (id: PartId) => Boolean(texts[id].trim()) && !partOf(o, id).off;
   /** own = 담당자가 정한 크기까지. 빼면 기본 크기 */
   const build = (fit: number, own: boolean) => {
-    const make = (ids: readonly PartId[]) => ids.filter(has).map((id) => block(id, texts[id], SIZE[id] * (own ? partOf(o, id).k : 1) * fit, look.fonts[id] ?? "gothic", measure));
+    const make = (ids: readonly PartId[]) => ids.filter(has).map((id) => block(id, texts[id], sizes[id] * (own ? partOf(o, id).k : 1) * fit, look.fonts[id] ?? "gothic", measure));
     const gap = 26 * fit * o.air;
     const pad = 62 * fit * o.air;
     const beside = 54 * fit;
@@ -47,13 +54,13 @@ export function layPoster(look: Look, out: OutId, h: number, texts: Record<PartI
   };
   // 긴 문구는 기본 크기에서 먼저 맞춘다. 한 문구를 키워도 나머지 크기는 그대로
   let fit = 1;
-  while (fit > 0.4 && ((s) => s.a + s.b > h * BANDS)(build(fit, false))) fit *= 0.95;
+  while (fit > 0.4 && ((s) => s.a + s.b > h * (plain ? FULL : BANDS))(build(fit, false))) fit *= 0.95;
   let now = build(fit, true);
-  while (fit > 0.3 && now.a + now.b > h * MOST) now = build((fit *= 0.95), true);
+  while (fit > 0.3 && now.a + now.b > h * (plain ? 0.95 : MOST)) now = build((fit *= 0.95), true);
 
   const parts: PartBox[] = [];
-  const put = (rows: readonly Block[][], from: number) => {
-    let y = from + now.pad;
+  const put = (rows: readonly Block[][], top: number) => {
+    let y = top;
     for (const r of rows) {
       const tallest = rowH(r);
       let x = (UNIT - r.reduce((n, one) => n + one.w, 0) - now.beside * (r.length - 1)) / 2;
@@ -68,8 +75,19 @@ export function layPoster(look: Look, out: OutId, h: number, texts: Record<PartI
       y += tallest + now.gap;
     }
   };
-  put(now.above, 0);
-  put(now.below, h - now.b);
+  if (plain) {
+    // 가게 이름은 맨 위, 제목은 남는 자리 가운데, 조건은 줄 아래
+    const name = now.above.filter((r) => r[0].id === "shop");
+    const title = now.above.filter((r) => r[0].id === "title");
+    const from = now.pad + name.reduce((n, r) => n + rowH(r), 0);
+    const to = h - now.b;
+    put(name, now.pad);
+    put(title, Math.max(from + now.gap, (from + to - title.reduce((n, r) => n + rowH(r), 0)) / 2));
+    put(now.below, to + now.pad);
+    return { w: UNIT, h, parts, photo: null, ...(now.below.length && title.length ? { rule: to } : {}) };
+  }
+  put(now.above, now.pad);
+  put(now.below, h - now.b + now.pad);
   return { w: UNIT, h, parts, photo: { x0: 0, x1: UNIT, y0: now.a, y1: h - now.b } };
 }
 
@@ -89,4 +107,4 @@ export function dragPhoto(p: PhotoLook, area: Box, mw: number, mh: number, dx: n
   return { ...p, x: clamp((cx - now.x - dx) / now.w, (area.x1 - area.x0) / 2 / now.w), y: clamp((cy - now.y - dy) / now.h, (area.y1 - area.y0) / 2 / now.h) };
 }
 /** 재단 여백까지 넓힌 사진 칸 */
-export const bledArea = (l: Laid, bleed: number): Box => ({ x0: -bleed, x1: l.w + bleed, y0: l.photo.y0 > 0 ? l.photo.y0 : -bleed, y1: l.photo.y1 < l.h ? l.photo.y1 : l.h + bleed });
+export const bledArea = (l: Laid, photo: Box, bleed: number): Box => ({ x0: -bleed, x1: l.w + bleed, y0: photo.y0 > 0 ? photo.y0 : -bleed, y1: photo.y1 < l.h ? photo.y1 : l.h + bleed });

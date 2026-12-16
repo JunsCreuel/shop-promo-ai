@@ -1,3 +1,4 @@
+import type { OutId } from "@/lib/poster/poster";
 import type { Brief } from "@/lib/reels/brief";
 import type { Habit, Shape } from "@/lib/reels/habit";
 import type { LookInput, Seen } from "@/lib/reels/look";
@@ -8,6 +9,7 @@ import type { ChannelId, Project } from "./project";
 export type SitePage = "poster" | "cards" | "blog" | "designs";
 /** 원본 파일의 한 화면 */
 export type Frame = { file: string; at: number };
+export type MediaItem = { id: string; name: string; kind: "photo" | "video"; thumb: string; shows: string };
 export type ProjectRow = {
   id: string;
   name: string;
@@ -22,6 +24,12 @@ export type ProjectRow = {
   asks: number;
   open: { id: string; text: string; at: number | null; frame: Frame | null }[];
   frame: Frame | null;
+  media: MediaItem[];
+  /** 편집하던 릴스가 있음 */
+  reel: boolean;
+  poster: { band: string; saves: { n: number; out: OutId; at: string; thumb: string }[] } | null;
+  /** 알릴 내용의 앞부분 */
+  words: string;
   version: { n: number; ok: boolean } | null;
   /** 사장님 검토 링크를 만든 시안이 있는지 */
   linked: boolean;
@@ -49,6 +57,8 @@ export type StudioApi = {
   trash(id: string): Promise<void>;
   pick(id: string, kind: "media" | "music"): Promise<Copied[]>;
   drop(id: string, files: File[]): Promise<Copied[]>;
+  /** 다른 작업의 자료를 이 작업으로 복사. 고른 차례대로 새 파일 이름, 못 옮긴 것은 빈 글 */
+  take(id: string, picked: { work: string; file: string }[]): Promise<string[]>;
   exportVideo(name: string, data: Uint8Array): Promise<string | null>;
   /** 저장할 자리를 고르고 쓴다. 취소하면 null */
   exportPoster(name: string, data: Uint8Array, kind: "pdf" | "jpg"): Promise<string | null>;

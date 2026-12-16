@@ -29,8 +29,6 @@ type Props = {
   onWrite: (text: string) => void;
   onMake: (c: ChannelId) => void;
   onLook: () => void;
-  /** 저장한 작업이 하나도 없을 때만: 사본에서 시작하기 */
-  onBring?: () => void;
 };
 
 /** 받은 원본을 여는 곳. 비어 있으면 가져오는 자리, 있으면 크게 보고 고르는 자리 */
@@ -50,7 +48,7 @@ export function Originals(props: Props) {
             사진·영상 가져오기
           </Plain>
           {!text.trim() && <Plain onClick={() => setWriting(false)}>글쓰기 닫기</Plain>}
-          {text.trim() && made.length === 0 && <Formats className="ml-auto" pic="" text={text} made={[]} photos={false} onMake={onMake} />}
+          {text.trim() && made.length === 0 && <Formats className="ml-auto" pic="" text={text} made={[]} onMake={onMake} />}
         </div>
       </div>
     );
@@ -66,11 +64,7 @@ export function Originals(props: Props) {
         <Plain onClick={() => setWriting(true)} className="h-11 text-base!">
           글부터 쓰기
         </Plain>
-        {props.onBring && (
-          <Plain onClick={props.onBring} className="text-muted">
-            저장한 사본 열기
-          </Plain>
-        )}
+        {made.length === 0 && <Formats className="mt-8" pic="" made={[]} onMake={onMake} />}
         <Failed list={get.incoming} onPick={get.pick} onClose={get.dismiss} className="mt-4" />
       </div>
     </div>
@@ -78,7 +72,7 @@ export function Originals(props: Props) {
 }
 
 /** 가져오지 못한 파일마다 까닭과 다시 고르는 길 */
-function Failed({ list, onPick, onClose, className }: { list: readonly Incoming[]; onPick: () => void; onClose: (key: string) => void; className?: string }) {
+export function Failed({ list, onPick, onClose, className }: { list: readonly Incoming[]; onPick: () => unknown; onClose: (key: string) => void; className?: string }) {
   const bad = list.filter((o) => o.why);
   if (!bad.length) return null;
   return (
@@ -193,7 +187,7 @@ function Table({ project, frames, lost, get, picked, made, looking, look, onPick
             <p className="px-2 text-sm">
               <b className="tabular-nums">{using.length}개</b>로 만들기
             </p>
-            <Formats pic={using[0] ? picOf(project.id, using[0]) : ""} text={project.brief.notice} made={[]} photos={using.length > 0} onMake={onMake} />
+            <Formats pic={using[0] ? picOf(project.id, using[0]) : ""} text={project.brief.notice} made={[]} onMake={onMake} />
           </div>
         )}
       </div>

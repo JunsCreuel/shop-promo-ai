@@ -4,6 +4,7 @@ import { partLabel } from "@/lib/poster/checks";
 import { bledArea, dragPhoto, type Laid, type PartBox } from "@/lib/poster/layout";
 import { K, UNIT, isLocked, partOf, type OutId, type PartId, type PartLook, type PhotoLook, type Poster } from "@/lib/poster/poster";
 import type { Brief } from "@/lib/reels/brief";
+import type { Box } from "@/lib/reels/edit";
 import { cn } from "@/lib/utils/cn";
 import { PosterCanvas, bleedOf } from "./PosterView";
 
@@ -45,6 +46,8 @@ type StageProps = {
   out: OutId;
   laid: Laid;
   still: Still | null;
+  /** 문구가 하나도 없을 때 흐리게 보일 자리 */
+  stand: Laid | null;
   brief: Brief;
   picked: Picked;
   onPick: (p: Picked) => void;
@@ -54,16 +57,18 @@ type StageProps = {
 const pct = (v: number, all: number) => `${(v / all) * 100}%`;
 
 /** 포스터 전체. 누르면 고르고, 끌면 옮기고, 모서리를 끌면 글자 크기가 바뀐다. 테두리와 손잡이는 이 화면에만 있다 */
-export function PosterStage({ poster, out, laid, still, brief, picked, onPick, onPart, onPhoto }: StageProps) {
+export function PosterStage({ poster, out, laid, still, stand, brief, picked, onPick, onPart, onPhoto }: StageProps) {
   const box = useRef<HTMLDivElement>(null);
-  const photo = poster.outs[out].photo;
+  const { photo } = poster.outs[out];
+  const area = laid.photo;
   /** 화면 1px 이 폭 1000 에서 얼마인지 */
   const unit = () => UNIT / (box.current?.clientWidth || UNIT);
   return (
     <div className="absolute inset-0 grid place-items-center p-6 [container-type:size]" onPointerDown={(e) => e.target === e.currentTarget && onPick(null)}>
       <div ref={box} data-poster={out} className="relative shadow-object" style={{ aspectRatio: `${laid.w} / ${laid.h}`, width: `min(100cqw, 100cqh * ${laid.w / laid.h})` }}>
         <PosterCanvas poster={poster} out={out} laid={laid} still={still} className="block h-full w-full bg-line" />
-        <PhotoGrip on={picked === "photo"} locked={isLocked(poster, "photo")} laid={laid} unit={unit} photo={photo} onPick={() => onPick("photo")} onMove={(from, dx, dy, key) => still && onPhoto(dragPhoto(from, bledArea(laid, bleedOf(poster, out)), still.w, still.h, dx, dy), key)} />
+        {stand && <PosterCanvas poster={poster} out={out} laid={stand} still={still} className="pointer-events-none absolute inset-0 h-full w-full opacity-25" />}
+        {area && <PhotoGrip on={picked === "photo"} locked={isLocked(poster, "photo")} h={laid.h} area={area} unit={unit} photo={photo} onPick={() => onPick("photo")} onMove={(from, dx, dy, key) => still && onPhoto(dragPhoto(from, bledArea(laid, area, bleedOf(poster, out)), still.w, still.h, dx, dy), key)} />}
         {laid.parts.map((b) => (
           <PartGrip key={b.id} b={b} laid={laid} label={partLabel(b.id, brief)} on={picked === b.id} locked={isLocked(poster, b.id)} k={partOf(poster.outs[out], b.id).k} unit={unit} onPick={() => onPick(b.id)} onPart={(part, key) => onPart(b.id, part, key)} />
         ))}
@@ -72,8 +77,8 @@ export function PosterStage({ poster, out, laid, still, brief, picked, onPick, o
   );
 }
 
-type PhotoGripProps = { on: boolean; locked: boolean; laid: Laid; unit: () => number; photo: PhotoLook; onPick: () => void; onMove: (from: PhotoLook, dx: number, dy: number, key: string) => void };
-function PhotoGrip({ on, locked, laid, unit, photo, onPick, onMove }: PhotoGripProps) {
+type PhotoGripProps = { on: boolean; locked: boolean; h: number; area: Box; unit: () => number; photo: PhotoLook; onPick: () => void; onMove: (from: PhotoLook, dx: number, dy: number, key: string) => void };
+function PhotoGrip({ on, locked, h, area, unit, photo, onPick, onMove }: PhotoGripProps) {
   const drag = useDrag<PhotoLook>((from, dx, dy, key) => onMove(from, dx * unit(), dy * unit(), key));
   const free = on && !locked;
   return (
@@ -92,7 +97,7 @@ function PhotoGrip({ on, locked, laid, unit, photo, onPick, onMove }: PhotoGripP
       onPointerDown={(e) => free && drag.start(e, photo)}
       {...drag.on}
       className={cn("absolute inset-x-0 touch-none ring-inset", on ? "ring-2 ring-brand-500" : "hover:ring-2 hover:ring-white/70", free && "cursor-move")}
-      style={{ top: pct(laid.photo.y0, laid.h), height: pct(laid.photo.y1 - laid.photo.y0, laid.h) }}
+      style={{ top: pct(area.y0, h), height: pct(area.y1 - area.y0, h) }}
     />
   );
 }

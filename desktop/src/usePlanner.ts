@@ -5,7 +5,7 @@ import type { EditPlan } from "@/lib/reels/edit";
 import type { Habit, Shape, Wish } from "@/lib/reels/habit";
 import { applySeen } from "@/lib/reels/look";
 import { changesOf, planEdits, recommend, snapToBeats } from "@/lib/reels/planEdits";
-import type { Reference } from "@/lib/reels/reference";
+import { isPicture, type Reference } from "@/lib/reels/reference";
 import { chosen, mediaUrl, plainEdit } from "./project";
 import type { Work } from "./useProject";
 
@@ -24,7 +24,7 @@ export function usePlanner({ project, change }: Work, active: boolean, connected
   const [note, setNote] = useState("");
   // 참고 영상을 고치고 돌아오면 다시 읽는다
   useEffect(() => {
-    if (active) void window.studio.refs().then(setRefs);
+    if (active) void window.studio.refs().then((all) => setRefs(all.filter((r) => !isPicture(r))));
   }, [active]);
   useEffect(() => {
     let alive = true;

@@ -44,8 +44,9 @@ export function checksOf({ poster, out, laid, brief, texts, media }: Given): Che
   }
   const facts = factTexts(brief);
   for (const id of PART_IDS) if (poster.words[id] !== undefined && poster.words[id] !== facts[id]) list.push({ key: `own-${id}`, state: "note", text: `${label(id)} 홍보 정보와 다름`, go: id });
-  if (door && print && media) {
-    const placed = placePhoto(poster.outs.door.photo, bledArea(laid, (print.bleed / print.w) * UNIT), media.w, media.h);
+  if (!laid.photo) list.push({ key: "photo", state: "note", text: "사진 없음", go: "photo" });
+  if (door && print && media && laid.photo) {
+    const placed = placePhoto(poster.outs.door.photo, bledArea(laid, laid.photo, (print.bleed / print.w) * UNIT), media.w, media.h);
     const ppi = Math.round(media.w / (((placed.w / UNIT) * print.w) / 25.4));
     list.push({ key: "ppi", state: ppi < LOW_PPI ? "note" : "ok", text: ppi < LOW_PPI ? `사진 해상도 낮음 · ${ppi}ppi` : `사진 해상도 ${ppi}ppi`, go: "photo" });
   }

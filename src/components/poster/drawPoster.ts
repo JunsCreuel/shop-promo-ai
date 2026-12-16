@@ -10,6 +10,8 @@ const setFont = (g: CanvasRenderingContext2D, size: number, font: TextFont) => {
   g.letterSpacing = `${-0.02 * size}px`;
 };
 
+/** 사진 없는 포스터의 가는 줄 길이 */
+const RULE = 880;
 let ruler: CanvasRenderingContext2D | null = null;
 export const measure: Measure = (text, size, font) => {
   ruler ??= document.createElement("canvas").getContext("2d");
@@ -32,8 +34,8 @@ export function drawPoster(canvas: HTMLCanvasElement, { laid, band, photo, still
   g.fillStyle = band;
   g.fillRect(0, 0, canvas.width, canvas.height);
   g.setTransform(scale, 0, 0, scale, edge * scale, edge * scale);
-  if (still) {
-    const area = bledArea(laid, bleed);
+  if (still && laid.photo) {
+    const area = bledArea(laid, laid.photo, bleed);
     const p = placePhoto(photo, area, still.w, still.h);
     g.save();
     g.beginPath();
@@ -46,6 +48,7 @@ export function drawPoster(canvas: HTMLCanvasElement, { laid, band, photo, still
   g.fillStyle = inkOn(band);
   g.textAlign = "center";
   g.textBaseline = "middle";
+  if (laid.rule !== undefined) g.fillRect((laid.w - RULE) / 2, laid.rule - 2, RULE, Math.max(4, 1 / scale));
   for (const b of laid.parts) {
     setFont(g, b.size, b.font);
     b.lines.forEach((line, i) => g.fillText(line, (b.x0 + b.x1) / 2, b.y0 + (i + 0.5) * b.size * LEAD));

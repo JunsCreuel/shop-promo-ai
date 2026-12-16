@@ -5,7 +5,7 @@ import { bareDm, checksOf } from "./checks";
 import { swatchesOf } from "./color";
 import { bledArea, dragPhoto, layPoster, placePhoto, type Measure } from "./layout";
 import { pdfOf } from "./pdf";
-import { heightOf, lookOf, newPoster, textsOf, withLock, withOld, withOut, withPart, withSave, withWord, type OutId, type Poster } from "./poster";
+import { heightOf, lookOf, newPoster, textsOf, withLock, withOld, withOut, withPart, withPhoto, withSave, withWord, type OutId, type Poster } from "./poster";
 
 const brief: Brief = { ...emptyBrief(), shop: "밀담 베이커리", product: "딸기 생크림 케이크", price: "1호 32,000원", until: "12월 20일", contact: "DM @mildam_example" };
 const source = { id: "a.jpg", kind: "photo", width: 3000, height: 2000, length: 0, moments: [], subject: { x0: 0.4, y0: 0.2, x1: 0.8, y1: 0.8 } } as unknown as Source;
@@ -25,7 +25,7 @@ describe("포스터 배치", () => {
       expect(box(first, out, "title", long)?.lines.length).toBeGreaterThan(1);
       expect(laid.parts.map((p) => p.id)).toEqual(["shop", "title", "until", "price", "contact"]);
       expect(laid.parts.every((p) => p.x0 >= 0 && p.x1 <= laid.w && p.y0 >= 0 && p.y1 <= laid.h)).toBe(true);
-      expect(laid.photo.y1 - laid.photo.y0).toBeGreaterThan(laid.h * 0.4);
+      expect((laid.photo?.y1 ?? 0) - (laid.photo?.y0 ?? 0)).toBeGreaterThan(laid.h * 0.4);
     }
   });
   it("한 문구를 키워도 다른 문구 크기는 그대로", () => {
@@ -44,13 +44,40 @@ describe("포스터 배치", () => {
     expect(b?.dx).toBeGreaterThan(-1);
   });
   it("사진은 재단 여백까지 빈 곳 없이 채우고, 끝에서 멈춘다", () => {
-    const area = bledArea(lay(printed, "door"), 10);
+    const laid = lay(printed, "door");
+    const area = bledArea(laid, laid.photo ?? { x0: 0, x1: 0, y0: 0, y1: 0 }, 10);
     const far = dragPhoto({ ...first.outs.door.photo, zoom: 1.4 }, area, 3000, 2000, 9999, 9999);
     const p = placePhoto(far, area, 3000, 2000);
     expect(p.x).toBeCloseTo(area.x0);
     expect(p.y).toBeCloseTo(area.y0);
     expect(p.x + p.w).toBeGreaterThanOrEqual(area.x1);
     expect(dragPhoto(far, area, 3000, 2000, 0, 0).x).toBeCloseTo(far.x);
+  });
+});
+
+describe("글로 시작한 포스터", () => {
+  const words = newPoster(null, "#F4EDE3");
+  it("사진 없이 제목이 가장 크고, 겹치거나 밖으로 나가는 문구가 없다", () => {
+    for (const out of ["door", "sns"] as const)
+      for (const b of [brief, { ...brief, product: "크리스마스 한정 딸기 생크림 케이크 예약 안내" }]) {
+        const { parts, photo, h } = lay(words, out, b);
+        expect(photo).toBeNull();
+        expect(parts.map((p) => p.id)).toEqual(["shop", "title", "until", "price", "contact"]);
+        const title = parts.find((p) => p.id === "title");
+        expect(Math.max(...parts.map((p) => p.size))).toBe(title?.size);
+        expect(parts.every((p) => p.y0 >= 0 && p.y1 <= h)).toBe(true);
+        expect(check(words, out, b).filter((c) => c.key.startsWith("hit"))).toEqual([]);
+      }
+  });
+  it("제목만 있어도 놓인다", () => {
+    expect(lay(words, "sns", { ...emptyBrief(), goal: "news", product: "임시 휴무" }).parts).toHaveLength(1);
+    expect(lay(words, "sns", { ...emptyBrief(), goal: "news" }).parts).toEqual([]);
+  });
+  it("사진을 넣으면 두 쪽에 같이 들어가고, 그다음부터는 보던 쪽만 바뀐다", () => {
+    const put = withPhoto(words, "sns", source, "#5c1010");
+    expect([put.outs.door.photo.source, put.outs.sns.photo.source, put.band]).toEqual(["a.jpg", "a.jpg", "#5c1010"]);
+    const again = withPhoto(put, "sns", { ...source, id: "b.jpg" }, "#000000");
+    expect([again.outs.door.photo.source, again.outs.sns.photo.source, again.band]).toEqual(["a.jpg", "b.jpg", "#5c1010"]);
   });
 });
 
