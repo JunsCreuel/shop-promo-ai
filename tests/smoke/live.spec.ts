@@ -85,7 +85,7 @@ test.describe("로그인 없이", () => {
     await expect(page).toHaveURL(/#consult$/);
   });
 
-  for (const path of ["/create", "/designs", "/designs/abcdef123456", "/designs/edit", "/designs/abcdef123456/edit", "/me", "/create/cards", "/create/blog", "/create/menu", "/create/coupon", "/admin/stats", "/admin/design-copies", "/admin/rate", "/admin/leads", "/admin/clients", "/admin/briefs", "/admin/app-requests", "/admin/campaign", "/my-shop", "/app"]) {
+  for (const path of ["/create", "/designs", "/designs/abcdef123456", "/designs/edit", "/designs/abcdef123456/edit", "/me", "/create/cards", "/create/blog", "/create/menu", "/create/coupon", "/admin/stats", "/admin/design-copies", "/admin/rate", "/admin/leads", "/admin/clients", "/admin/briefs", "/admin/app-requests", "/admin/campaign", "/admin/reels", "/my-shop", "/app"]) {
     test(`로그인 필요 화면 ${path} → 로그인으로`, async ({ page }) => {
       await open(page, path);
       await expect(page).toHaveURL(/\/login/);
@@ -112,6 +112,7 @@ test.describe("로그인 없이", () => {
     ["POST", "/api/admin/members/someone123"],
     ["POST", "/api/admin/lab"],
     ["POST", "/api/admin/store-strip"],
+    ["POST", "/api/admin/reels/plan"],
     ["GET", "/api/my-shop"],
     ["POST", "/api/my-shop/assets"],
     ["GET", "/api/admin/ratings"],

@@ -53,6 +53,8 @@ export function buildCsp({ nonce, isDev, useEmulators, payments = PAYMENTS_OPEN 
     // Next.js·화면 부품이 style 속성을 쓰므로 스타일은 inline 을 허용한다 (스크립트보다 위험이 작음).
     "style-src": ["'self'", "'unsafe-inline'", ...TOSS_STATIC],
     "img-src": ["'self'", "data:", "blob:", ...IMAGE_ORIGINS, ...TOSS_STATIC, ...emulator],
+    // 화면에서 만든 영상 미리 보기 (관리자 릴스 만들기). 바깥 주소는 열지 않는다
+    "media-src": ["'self'", "blob:"],
     "font-src": ["'self'", "data:", ...TOSS_STATIC],
     "connect-src": ["'self'", ...FIREBASE_AUTH_ORIGINS, ...TOSS, ...emulator, ...(isDev ? ["ws:", "wss:"] : [])],
     "frame-src": ["'self'", ...TOSS, "https://*.firebaseapp.com", ...GOOGLE_SIGNIN_ORIGINS],
