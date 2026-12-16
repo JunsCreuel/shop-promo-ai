@@ -1,7 +1,7 @@
 "use client";
 
 import { FONTS, MOODS, contrast, type CardPage, type DeckStyle, type Part } from "./cardPage";
-import { cover, gap, heightOf, roundRect, stack, wrap, type Block, type Ctx } from "./cardDraw";
+import { cover, gap, heightOf, roundRect, stack, wrap, type Block, type Ctx, type Fit } from "./cardDraw";
 import { frameOver, frameTop, frameUnder } from "./cardFrame";
 
 /**
@@ -345,7 +345,7 @@ export function drawCard(c: HTMLCanvasElement, page: CardPage, style: DeckStyle,
   let write: () => void;
   let cut: { y: number; photoBelow: boolean } | undefined;
   if (full) {
-    cover(g, photo!, 0, 0, W, H);
+    cover(g, photo!, 0, 0, W, H, page.fit);
     // 글이 놓이는 쪽만 어둡게 (글이 없으면 사진 그대로)
     const fade = (from: number, to: number, a: number) => {
       const gr = g.createLinearGradient(0, from, 0, to);
@@ -374,7 +374,7 @@ export function drawCard(c: HTMLCanvasElement, page: CardPage, style: DeckStyle,
     const left = H - M - restH - (restH ? 48 : 0) - top;
     const ph = Math.min(left, Math.max((MAX * photo!.naturalHeight) / photo!.naturalWidth, MAX * 0.6));
     const py = top + (left - ph) / 2;
-    cover2(g, photo!, M, py, MAX, ph);
+    cover2(g, photo!, M, py, MAX, ph, page.fit);
     write = () => {
       stack(parts.head, T + (left - ph) / 2);
       stack(parts.rest, py + ph + (restH ? 48 : 0));
@@ -383,7 +383,7 @@ export function drawCard(c: HTMLCanvasElement, page: CardPage, style: DeckStyle,
     const below = shown.place === "top";
     const textH = headH + restH + (headH ? 40 : 0) + (below ? T : M) + M - 24;
     const ph = H - textH;
-    cover2(g, photo!, 0, below ? textH : 0, W, ph);
+    cover2(g, photo!, 0, below ? textH : 0, W, ph, page.fit);
     cut = { y: below ? textH : ph, photoBelow: below };
     write = () => stack([...parts.head, ...(headH ? [gap(40)] : []), ...parts.rest], (below ? T : ph + M) - 12);
   } else if (parts.head.length) {
@@ -427,11 +427,11 @@ function backdrop(g: Ctx, img: HTMLImageElement, W: number, H: number) {
 }
 
 /** 자른 칸 안에 사진 채우기 */
-function cover2(g: Ctx, img: HTMLImageElement, x: number, y: number, w: number, h: number) {
+function cover2(g: Ctx, img: HTMLImageElement, x: number, y: number, w: number, h: number, fit?: Fit) {
   g.save();
   g.beginPath();
   g.rect(x, y, w, h);
   g.clip();
-  cover(g, img, x, y, w, h);
+  cover(g, img, x, y, w, h, fit);
   g.restore();
 }

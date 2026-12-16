@@ -5,7 +5,7 @@ import { industryRule } from "./refs";
 import { ROLES, ROLE_IDS, type Role, type Source } from "./source";
 
 /** 원본을 보고 적은 것. 편집 차례와 길이는 여기서 정하지 않는다 (planEdits) */
-export type Seen = Pick<Source, "id" | "role" | "shows" | "ask" | "say" | "subject" | "point"> & { reveal: number | null };
+export type Seen = Pick<Source, "id" | "role" | "shows" | "ask" | "say" | "subject" | "point"> & { reveal: number | null; /** 동영상에서 서로 다른 장면이 보이는 시각 */ scenes?: { at: number; shows: string; role: Role }[] };
 export type LookInput = { id: string; kind: "photo" | "video"; length: number; frames: { at: number; jpeg: string }[] };
 
 const SAY_MAX = 18;
@@ -27,6 +27,7 @@ export function lookAsk(b: Brief, sources: readonly Pick<LookInput, "id" | "kind
 - say: 그 답을 가게 주인이 말하듯 ${SAY_MAX}자 안으로. 화면 속 동작을 받아 적지 않는다. ask 가 비면 빈 글. 예약 · 주문 방법, 가격, 날짜는 쓰지 않는다.
 - subject: 상품 전체가 들어가는 네모. point: 글자로 가리면 안 되는 가장 중요한 부분의 네모. 왼쪽 위가 0,0 이고 오른쪽 아래가 1,1.
 - reveal: 동영상에서 가려져 있던 것이 드러나거나 동작이 끝나는 시각(초). 없거나 사진이면 null.
+- scenes: 동영상에서 서로 다른 장면마다 하나씩. at 은 위에 적힌 시각 가운데 하나, shows 는 그때 보이는 것 한 줄, role 은 위와 같은 종류. 비슷한 화면은 하나만, 사진이면 빈 목록.
 
 [쓰지 않는 말]
 "역대급 · 무조건 · 저장하세요 · 최고 · 1등" 같은 말과, 적혀 있지 않은 수량 · 할인 · 원산지.`;
@@ -43,8 +44,8 @@ export const LOOK_SCHEMA = {
       items: {
         type: "object",
         additionalProperties: false,
-        required: ["id", "shows", "role", "ask", "say", "subject", "point", "reveal"],
-        properties: { id: { type: "string" }, shows: { type: "string" }, role: { type: "string", enum: ROLE_IDS }, ask: { type: "string" }, say: { type: "string" }, subject: box, point: box, reveal: { type: ["number", "null"] } },
+        required: ["id", "shows", "role", "ask", "say", "subject", "point", "reveal", "scenes"],
+        properties: { id: { type: "string" }, shows: { type: "string" }, role: { type: "string", enum: ROLE_IDS }, ask: { type: "string" }, say: { type: "string" }, subject: box, point: box, reveal: { type: ["number", "null"] }, scenes: { type: "array", items: { type: "object", additionalProperties: false, required: ["at", "shows", "role"], properties: { at: { type: "number" }, shows: { type: "string" }, role: { type: "string", enum: ROLE_IDS } } } } },
       },
     },
   },
@@ -79,6 +80,25 @@ export function tidyLook(raw: unknown, b: Brief, sources: readonly Pick<LookInpu
     const ok = sayable(say, b);
     const subject = tidyBox(r.subject) ?? { x0: 0.15, y0: 0.15, x1: 0.85, y1: 0.85 };
     const reveal = s.kind === "video" && typeof r.reveal === "number" && r.reveal > 0 && r.reveal < s.length ? Math.round(r.reveal * 100) / 100 : null;
-    return [{ id: s.id, role: ROLE_IDS.includes(r.role as Role) ? (r.role as Role) : "detail", shows: clean(r.shows, 120), ask: ok ? clean(r.ask, 40) : "", say: ok ? say : "", subject, point: tidyBox(r.point) ?? subject, reveal }];
+    const roleOf = (v: unknown): Role => (ROLE_IDS.includes(v as Role) ? (v as Role) : "detail");
+    const scenes = (s.kind === "video" && Array.isArray(r.scenes) ? (r.scenes as unknown[]) : []).slice(0, 8).flatMap((x) => {
+      const o = (x ?? {}) as Record<string, unknown>;
+      const at = Number(o.at);
+      return Number.isFinite(at) && at >= 0 && at < s.length && clean(o.shows, 60) ? [{ at: Math.round(at * 100) / 100, shows: clean(o.shows, 60), role: roleOf(o.role) }] : [];
+    });
+    return [{ id: s.id, role: roleOf(r.role), shows: clean(r.shows, 120), ask: ok ? clean(r.ask, 40) : "", say: ok ? say : "", subject, point: tidyBox(r.point) ?? subject, reveal, ...(scenes.length ? { scenes } : {}) }];
   });
+}
+
+/** 살펴본 결과를 원본에 적는다. 담당자가 적어 둔 순간의 설명은 남긴다 */
+export function applySeen(s: Source, o: Seen): Source {
+  const { reveal, scenes = [], ...rest } = o;
+  const moments = s.moments.filter((m) => reveal === null || m.kind !== "reveal").map((m) => ({ ...m }));
+  if (reveal !== null) moments.push({ at: reveal, kind: "reveal", note: "" });
+  for (const c of scenes) {
+    const near = moments.filter((m) => m.kind !== "sound").sort((a, b) => Math.abs(a.at - c.at) - Math.abs(b.at - c.at))[0];
+    if (near && Math.abs(near.at - c.at) < 1) Object.assign(near, { note: near.note || c.shows, role: near.role ?? c.role });
+    else moments.push({ at: c.at, kind: "change", note: c.shows, role: c.role });
+  }
+  return { ...s, ...rest, moments: moments.sort((a, b) => a.at - b.at) };
 }

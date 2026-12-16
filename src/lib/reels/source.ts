@@ -5,7 +5,8 @@ export const ROLES = { inside: "속 · 단면", whole: "전체 모습", action: 
 export type Role = keyof typeof ROLES;
 export const ROLE_IDS = Object.keys(ROLES) as Role[];
 
-export type Moment = { at: number; kind: "change" | "reveal" | "sound"; note: string };
+/** 영상 속 한 순간. role 이 있으면 그 순간만 따로 보여 주는 것 (긴 영상 한 편에 여러 장면) */
+export type Moment = { at: number; kind: "change" | "reveal" | "sound"; note: string; role?: Role };
 export const MOMENTS = { change: "변화", reveal: "드러남", sound: "소리" } as const;
 /** 밝기(0~255)와 복잡한 정도(0~1)를 칸마다 잰 것 */
 export type Grid = { cols: number; rows: number; luma: number[]; busy: number[] };

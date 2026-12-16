@@ -2,11 +2,15 @@
 
 export type Ctx = CanvasRenderingContext2D;
 
-export function cover(g: Ctx, img: HTMLImageElement, x: number, y: number, w: number, h: number) {
-  const s = Math.max(w / img.naturalWidth, h / img.naturalHeight);
+/** 사진을 칸에 채울 때: zoom = 1 이면 꽉 차는 가장 작은 크기, x · y = 남는 폭에서 보이는 자리 (0 ~ 1, 0.5 = 가운데) */
+export type Fit = { zoom: number; x: number; y: number };
+export const FIT: Fit = { zoom: 1, x: 0.5, y: 0.5 };
+
+export function cover(g: Ctx, img: HTMLImageElement, x: number, y: number, w: number, h: number, fit: Fit = FIT) {
+  const s = Math.max(w / img.naturalWidth, h / img.naturalHeight) * Math.max(1, fit.zoom);
   const sw = w / s;
   const sh = h / s;
-  g.drawImage(img, (img.naturalWidth - sw) / 2, (img.naturalHeight - sh) / 2, sw, sh, x, y, w, h);
+  g.drawImage(img, (img.naturalWidth - sw) * fit.x, (img.naturalHeight - sh) * fit.y, sw, sh, x, y, w, h);
 }
 
 /** 글자 폭에 맞춰 줄을 나눈다 (낱말 단위). 두 줄 이상이면 줄 길이를 고르게 — "…꼭 들를 / 3곳"처럼 한 낱말만 남지 않게 */

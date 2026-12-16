@@ -2,10 +2,26 @@ import type { Brief } from "@/lib/reels/brief";
 import type { Habit, Shape } from "@/lib/reels/habit";
 import type { LookInput, Seen } from "@/lib/reels/look";
 import type { Reference } from "@/lib/reels/reference";
-import type { Project } from "./project";
+import type { ChannelId, Project } from "./project";
 
 export type SitePage = "poster" | "cards" | "blog" | "designs";
-export type ProjectRow = { id: string; name: string; updatedAt: string; cover: string; shop: string; shape: Shape | null };
+export type ProjectRow = {
+  id: string;
+  name: string;
+  updatedAt: string;
+  cover: string;
+  shop: string;
+  until: string;
+  channels: ChannelId[];
+  /** 아직 처리하지 않은 수정 요청 */
+  asks: number;
+  version: { n: number; ok: boolean } | null;
+  shape: Shape | null;
+};
+/** 사이트 화면 하나. key 가 같으면 다시 열지 않는다 */
+export type SiteWant = { key: string; page: SitePage; work?: string; design?: string; first?: string; again?: boolean };
+export type SiteNow = { key: string; state: "idle" | "loading" | "ready" | "failed" };
+export type SiteDesign = { id: string; title: string; mode: string; thumb: string | null; updatedAt: string };
 export type Copied = { name: string; file?: string; error?: true };
 
 /** preload.cjs 가 내주는 일 */
@@ -13,7 +29,13 @@ export type StudioApi = {
   list(): Promise<ProjectRow[]>;
   open(id: string): Promise<Project>;
   save(p: Project): Promise<void>;
-  saveNow(p: Project): void;
+  /** 기다리지 않고 바로 저장. 못 썼으면 false */
+  saveNow(p: Project): boolean;
+  /** 고른 폴더에 원본까지 통째로. 취소하면 null */
+  saveCopy(p: Project): Promise<string | null>;
+  /** 사본 폴더를 새 작업으로. 새 작업 id */
+  bring(): Promise<string | null>;
+  copy(id: string): Promise<string>;
   trash(id: string): Promise<void>;
   pick(id: string, kind: "media" | "music"): Promise<Copied[]>;
   drop(id: string, files: File[]): Promise<Copied[]>;
@@ -23,8 +45,11 @@ export type StudioApi = {
   login(): Promise<void>;
   logout(): Promise<void>;
   onAccount(fn: (ok: boolean) => void): () => void;
-  showSite(page: SitePage, box: { x: number; y: number; width: number; height: number }): Promise<void>;
+  showSite(want: SiteWant, box: { x: number; y: number; width: number; height: number }): Promise<void>;
   hideSite(): Promise<void>;
+  onSite(fn: (now: SiteNow) => void): () => void;
+  /** 로그인 전이거나 읽지 못하면 null */
+  designs(work: string): Promise<SiteDesign[] | null>;
   look(body: { brief: Brief; sources: LookInput[] }): Promise<{ seen?: Seen[]; won?: number; error?: string }>;
   refs(): Promise<Reference[]>;
   saveRef(r: Reference): Promise<void>;

@@ -30,4 +30,9 @@ describe("블로그 글 (blogPost)", () => {
     expect(c.plain).toBe("[사진 1]\n\n가 <나>\n\n다\n\n- 반죽\n- 굽기\n\n[사진 2]\n\n#빵");
     expect(c.html).toContain("<p>가 &lt;나&gt;</p><p>다</p>");
   });
+
+  it("담당자 메모는 복사한 글에 들어가지 않는다", () => {
+    const c = copyOf({ titles: ["제목"], blocks: [b("text", "본문")], tags: [], memo: "사장님 확인 필요" });
+    expect(c.plain + c.html).not.toContain("확인 필요");
+  });
 });

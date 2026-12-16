@@ -3,6 +3,8 @@
  * 2026-12-04 대표 "제목 내용 내용 내용 이게 정해져 있는 느낌 · 사용자가 에이전트랑 소통하면서 어떤 내용을 원하는지를 인지해서 결과를 나타내주는":
  * 분야마다 정해 둔 질문 · 장 순서 · 짜임(cardNewsShape)을 쓰지 않고, 대화에서 알아들은 이야기에 맞춰 장마다 조각을 고른다.
  */
+import type { Fit } from "./cardDraw";
+
 export const PART_KINDS = ["label", "title", "text", "quote", "big", "list", "steps", "avoid", "pair", "facts", "chat"] as const;
 export type PartKind = (typeof PART_KINDS)[number];
 export type Item = { a: string; b: string };
@@ -18,7 +20,14 @@ export const PLACES = ["top", "middle", "bottom", "spread"] as const;
 /** inset = 액자처럼 가운데 놓은 사진, 글은 위아래 (tone photo 면 뒤에 같은 사진을 흐리게) */
 export const PHOTO_AS = ["full", "half", "inset"] as const;
 /** photo = 올린 사진 번호 (1부터, 0 = 사진 없음). scene = 분위기 사진 장면 (실제 장소 · 가게 · 제품 이야기면 빈 글) */
-export type CardPage = { tone: (typeof TONES)[number]; photo: number; photoAs: (typeof PHOTO_AS)[number]; place: (typeof PLACES)[number]; parts: Part[]; scene: string };
+export type CardPage = { tone: (typeof TONES)[number]; photo: number; photoAs: (typeof PHOTO_AS)[number]; place: (typeof PLACES)[number]; parts: Part[]; scene: string; fit?: Fit };
+
+/** 글을 다시 받아도 손으로 맞춘 사진 자리는 그대로 (같은 사진을 같은 모양으로 쓰는 장만) */
+export const keepFits = (next: readonly CardPage[], now: readonly CardPage[]): CardPage[] =>
+  next.map((p) => {
+    const fit = p.photo ? now.find((o) => o.photo === p.photo && o.photoAs === p.photoAs)?.fit : undefined;
+    return fit ? { ...p, fit } : p;
+  });
 
 /** 한 벌의 색: 종이 · 짙은 바탕 · 강조 바탕 (강조 바탕 위 글은 검정) */
 export const MOODS = {

@@ -1,14 +1,30 @@
 import type { Accent } from "@/components/reels/drawReel";
 import type { SoundPart } from "@/components/reels/mixSound";
-import { emptyBrief, type Brief } from "@/lib/reels/brief";
+import { briefPost, emptyBrief, factsOf, priceLines, type Brief } from "@/lib/reels/brief";
 import { cutAt, cutStart, editSeconds, round1, type Cut, type EditPlan } from "@/lib/reels/edit";
 import type { Shape } from "@/lib/reels/habit";
+import { refit, refreshFacts } from "@/lib/reels/planEdits";
 import type { Source } from "@/lib/reels/source";
 
 export type Music = { file: string; name: string; volume: number; beats: number[] };
+/** 한 홍보 건에서 만드는 것 */
+export const CHANNELS = { reels: "릴스", poster: "포스터", cards: "카드뉴스", blog: "블로그" } as const;
+export type ChannelId = keyof typeof CHANNELS;
+/** 확인받으려고 저장한 시안 하나. 그때 모습 그대로 두고 고치지 않는다 */
+export type Version = { n: number; at: string; edit: EditPlan; accent: Accent; music: Music | null; brief: Brief; post: string; /** 확정한 때 */ ok?: string };
+/** 시안에 달린 수정 요청. at 이 null 이면 영상 전체 */
+export type Ask = { id: string; version: number; at: number | null; cut: string | null; text: string; done: boolean };
+/** 홍보 건 하나 (가게 하나가 여러 건을 가진다) */
 export type Project = {
   id: string;
   name: string;
+  channels: ChannelId[];
+  versions: Version[];
+  asks: Ask[];
+  /** 가격 · 기한 · 예약 방법을 마지막으로 고친 때 */
+  factsAt: string;
+  /** 사이트 디자인마다 바뀐 정보를 확인한 때 */
+  checked: Record<string, string>;
   cover: string;
   brief: Brief;
   /** 작업 폴더에 복사한 원본 (id = 파일 이름) */
@@ -28,7 +44,28 @@ export const MAX_CUTS = 30;
 export const MIN_SECONDS = 0.5;
 const STILL_MAX = 15;
 
-export const newProject = (): Project => ({ id: crypto.randomUUID(), name: "새 릴스", cover: "", brief: emptyBrief(), sources: [], plans: [], edit: null, accent: "white", music: null, post: "", shape: null });
+export const newProject = (): Project => ({ id: crypto.randomUUID(), name: "새 홍보", channels: ["reels"], versions: [], asks: [], factsAt: "", checked: {}, cover: "", brief: emptyBrief(), sources: [], plans: [], edit: null, accent: "white", music: null, post: "", shape: null });
+/** 예전에 저장한 작업에 없는 칸을 채운다 */
+export const readProject = (p: Partial<Project>): Project => ({ ...newProject(), ...p });
+const factsKey = (b: Brief) => JSON.stringify(factsOf(b));
+/** 홍보 정보를 고친다. 영상에 나가는 값이 바뀌었으면 그때를 적는다 */
+const withBrief = (p: Project, part: Partial<Brief>): Project => {
+  const brief = { ...p.brief, ...part };
+  return { ...p, brief, factsAt: factsKey(brief) === factsKey(p.brief) ? p.factsAt : new Date().toISOString() };
+};
+/** 정보를 고치면 같이 바뀌는 것: 아직 손대지 않은 두 안은 자리까지 다시, 다듬는 안은 있던 자막만 */
+export const changeBrief = (p: Project, part: Partial<Brief>): Project => {
+  const next = withBrief(p, part);
+  return { ...next, plans: p.plans.map((e) => refit(e, next.brief, p.sources)), edit: p.edit && refreshFacts(p.edit, next.brief), post: p.post === briefPost(p.brief) ? briefPost(next.brief) : p.post };
+};
+
+/** 같은 편집이면 같은 시안 (다시 저장해도 차수가 늘지 않게) */
+const looks = (v: Pick<Version, "edit" | "accent" | "music">) => JSON.stringify([v.edit.cuts, v.accent, v.music]);
+export const nextVersion = (p: Project): number => {
+  const last = p.versions[p.versions.length - 1];
+  if (!last || !p.edit) return 1;
+  return looks(last) === looks({ edit: p.edit, accent: p.accent, music: p.music }) ? last.n : last.n + 1;
+};
 export const mediaUrl = (project: string, file: string) => `/media/${project}/${file}`;
 export const isVideo = (file: string) => /\.(mp4|mov|m4v|webm)$/.test(file);
 
@@ -76,4 +113,11 @@ export function soundsOf(p: Project, edit: EditPlan): SoundPart[] {
   });
   if (p.music && p.music.volume > 0) parts.push({ url: mediaUrl(p.id, p.music.file), start: 0, offset: 0, seconds: editSeconds(edit), volume: p.music.volume, loop: true, fadeOut: 1 });
   return parts;
+}
+
+/** 사이트 만들기 대화에 건넬 첫 부탁: 적힌 홍보 정보만 */
+export function firstWords(b: Brief, channel: Exclude<ChannelId, "reels">): string {
+  const f = factsOf(b);
+  const ask = `${[f.shop, f.headline].filter(Boolean).join(" ")} ${channel === "blog" ? "블로그 글" : CHANNELS[channel]} 만들어 줘`;
+  return [ask, priceLines(b).join(" · "), f.action, b.hours.trim() && `영업시간 ${b.hours.trim()}`, b.notice.trim()].filter(Boolean).join("\n");
 }

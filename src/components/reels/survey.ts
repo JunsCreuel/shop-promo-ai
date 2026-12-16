@@ -80,7 +80,7 @@ function guessSubject(g: Grid): Box {
 }
 const middle = (b: Box): Box => ({ x0: b.x0 + (b.x1 - b.x0) * 0.25, x1: b.x1 - (b.x1 - b.x0) * 0.25, y0: b.y0 + (b.y1 - b.y0) * 0.3, y1: b.y1 - (b.y1 - b.y0) * 0.3 });
 
-export type Motion = { cuts: number[]; changes: number[]; still: boolean };
+export type Motion = { cuts: number[]; changes: number[]; turns: number[]; still: boolean };
 /** 화면이 바뀌는 때. 한순간에 크게 바뀌면 컷, 그보다 작으면 움직임 */
 export async function motionOf(el: HTMLVideoElement, length: number): Promise<Motion> {
   const step = Math.max(0.15, length / 160);
@@ -99,8 +99,17 @@ export async function motionOf(el: HTMLVideoElement, length: number): Promise<Mo
   const cuts = diffs.filter((d) => d.by > 34).map((d) => d.at);
   const usual = [...diffs].sort((a, b) => a.by - b.by)[Math.floor(diffs.length / 2)]?.by ?? 0;
   const peaks = diffs.filter((d, i) => d.by <= 34 && d.by > Math.max(3, usual * 2) && d.by >= (diffs[i - 1]?.by ?? 0) && d.by > (diffs[i + 1]?.by ?? 0));
-  const changes = peaks.sort((a, b) => b.by - a.by).slice(0, 3).map((d) => d.at).sort((a, b) => a - b);
-  return { cuts, changes, still: diffs.every((d) => d.by < 1.5) };
+  // 긴 영상은 떨어져 있는 여러 순간을 남긴다 (가까운 것 가운데는 가장 큰 것)
+  const most = Math.min(8, 3 + Math.floor(length / 8));
+  const apart = (all: typeof diffs) => {
+    const picked: typeof diffs = [];
+    for (const d of [...all].sort((a, b) => b.by - a.by)) if (picked.length < most && picked.every((p) => Math.abs(p.at - d.at) >= 1.2)) picked.push(d);
+    return picked.map((d) => d.at).sort((a, b) => a - b);
+  };
+  const changes = apart(peaks);
+  // 이미 이어 붙인 원본은 화면이 확 바뀌는 곳도 장면이 나뉘는 자리
+  const turns = apart([...diffs.filter((d) => d.by > 34), ...peaks]);
+  return { cuts, changes, turns, still: diffs.every((d) => d.by < 1.5) };
 }
 
 /** 소리가 갑자기 커지는 때 (포크가 닿는 소리 · 음악의 박자). 소리가 없으면 null */
@@ -149,21 +158,32 @@ export async function surveySource(url: string, id: string, name: string, video:
   await seek(media.el, Math.min(motion.changes[0] ?? media.length / 2, media.length - 0.05));
   const grid = gridOf(el);
   const subject = guessSubject(grid);
-  const moments: Moment[] = [...motion.changes.map((at) => ({ at, kind: "change" as const, note: "" })), ...(hits ?? []).map((at) => ({ at, kind: "sound" as const, note: "" }))].sort((a, b) => a.at - b.at);
+  const moments: Moment[] = [...motion.turns.map((at) => ({ at, kind: "change" as const, note: "" })), ...(hits ?? []).map((at) => ({ at, kind: "sound" as const, note: "" }))].sort((a, b) => a.at - b.at);
   return { ...base, kind: "video", length: round2(media.length), role: "action", grid, tone: toneOf(el), subject, point: middle(subject), moments, still: motion.still, hasSound: hits !== null };
 }
 
+const FRAMES = 8;
+/** 볼 시각: 고르게 나눈 자리 + 화면이 바뀐 순간 (바뀐 직후) */
+export function frameTimes(s: Pick<Source, "length" | "moments">): number[] {
+  const turns = s.moments.filter((m) => m.kind !== "sound").map((m) => round2(Math.min(s.length - 0.05, m.at + 0.3)));
+  const even = Math.min(6, Math.max(2, Math.ceil(s.length / 1.2)));
+  const out = turns.slice(0, FRAMES - 2);
+  for (let i = 0; i < even && out.length < FRAMES; i++) {
+    const at = round2(((i + 0.5) * s.length) / even);
+    if (out.every((t) => Math.abs(t - at) > s.length / (even * 3))) out.push(at);
+  }
+  return out.sort((a, b) => a - b);
+}
+
 /** 무엇이 보이는지 적을 때 보낼 작은 화면들: 사진 한 장, 동영상은 시각을 적은 여러 장 */
-export async function framesOf(url: string, s: Pick<Source, "kind" | "length" | "width" | "height">): Promise<{ at: number; jpeg: string }[]> {
+export async function framesOf(url: string, s: Pick<Source, "kind" | "length" | "width" | "height" | "moments">): Promise<{ at: number; jpeg: string }[]> {
   const [media] = await openMedia(url, s.kind === "video");
-  const count = s.kind === "photo" ? 1 : Math.min(6, Math.max(2, Math.ceil(s.length / 1.2)));
   const k = Math.min(1, 640 / Math.max(s.width, s.height));
   const c = document.createElement("canvas");
   c.width = Math.round(s.width * k);
   c.height = Math.round(s.height * k);
   const out: { at: number; jpeg: string }[] = [];
-  for (let i = 0; i < count; i++) {
-    const at = s.kind === "photo" ? 0 : round2(((i + 0.5) * s.length) / count);
+  for (const at of s.kind === "photo" ? [0] : frameTimes(s)) {
     if (media.kind === "video") await seek(media.el, at);
     c.getContext("2d")?.drawImage(media.el, 0, 0, c.width, c.height);
     out.push({ at, jpeg: c.toDataURL("image/jpeg", 0.8).split(",")[1] });

@@ -4,8 +4,8 @@
  */
 export const BLOCK_KINDS = ["heading", "text", "quote", "list", "photo"] as const;
 export type Block = { kind: (typeof BLOCK_KINDS)[number]; text: string; photo: number; scene: string };
-/** titles = 고를 제목 3개까지 (첫째가 지금 제목) */
-export type Post = { titles: string[]; blocks: Block[]; tags: string[] };
+/** titles = 고를 제목 3개까지 (첫째가 지금 제목). memo = 담당자 메모 (복사한 글에도, 글 AI 에도 넣지 않는다) */
+export type Post = { titles: string[]; blocks: Block[]; tags: string[]; memo?: string };
 
 export const BLOCKS_MAX = 60;
 export const BLOG_PHOTOS_MAX = 20;

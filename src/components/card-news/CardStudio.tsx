@@ -10,7 +10,8 @@ import { Chip, TalkForm, TalkLog, moodPhoto, post, shrink, freshPics, usePhotos,
 import type { Opened } from "@/components/studio/made";
 import { useKeep } from "@/components/studio/useKeep";
 import { cn } from "@/lib/utils/cn";
-import { PAGES_MAX, PHOTOS_MAX, posterPoints, usesItems, usesSub, type CardPage, type DeckStyle, type Item, type Look, type Part } from "./cardPage";
+import { FIT } from "./cardDraw";
+import { PAGES_MAX, PHOTOS_MAX, keepFits, posterPoints, usesItems, usesSub, type CardPage, type DeckStyle, type Item, type Look, type Part } from "./cardPage";
 import { drawCard, loadDeckFonts } from "./composePage";
 import { arrowIn, carryStory, passOn, takePassed } from "../auto-banner/agent/arrows";
 
@@ -40,6 +41,12 @@ function Card({ page, style, aspect, photo, label, index = 0, total = 0 }: { pag
   }, [page, mood, font, frame, colors, aspect, photo, index, total]);
   return <canvas ref={ref} role="img" aria-label={label} className={cn("block w-full", aspect === "4:5" ? "aspect-[4/5]" : "aspect-square")} />;
 }
+
+const FITS = [
+  ["zoom", "사진 크기", 1, 3],
+  ["x", "가로 위치", 0, 1],
+  ["y", "세로 위치", 0, 1],
+] as const;
 
 export default function CardStudio({ owner, opened = null, initialTopic = "", canDraw = false }: { owner: string; opened?: Opened<CardsMade> | null; initialTopic?: string; canDraw?: boolean }) {
   const [msgs, setMsgs] = useState<Msg[]>([{ who: "promo", text: "어떤 주제로 제작을 원하시나요?" }]);
@@ -119,7 +126,7 @@ export default function CardStudio({ owner, opened = null, initialTopic = "", ca
       });
       if (out.pages && out.style) {
         if (deck) setPast((h) => [...h.slice(-9), deck]);
-        setDeck({ pages: out.pages, style: out.style });
+        setDeck({ pages: keepFits(out.pages, deck?.pages ?? []), style: out.style });
         setPicked((i) => Math.min(i, out.pages!.length - 1));
       }
       if (!story.current && (out.looks || out.pages)) story.current = talk.flatMap((m) => (m.who === "me" ? [m.text] : [])).join("\n");
@@ -166,7 +173,7 @@ export default function CardStudio({ owner, opened = null, initialTopic = "", ca
     setPicked((i) => Math.min(i, last.pages.length - 1));
   }
 
-  const putPhoto = (n: number) => setPage(picked, (p) => ({ ...p, photo: n, tone: n ? "photo" : p.tone === "photo" ? "deep" : p.tone }));
+  const putPhoto = (n: number) => setPage(picked, (p) => ({ ...p, photo: n, fit: undefined, tone: n ? "photo" : p.tone === "photo" ? "deep" : p.tone }));
 
   /** 분위기 사진 한 장 (약 220원) — 실제 장소 · 가게 · 제품을 말하는 장에는 없음 (scene 이 빈 글) */
   async function drawPhoto(scene: string) {
@@ -340,6 +347,16 @@ export default function CardStudio({ owner, opened = null, initialTopic = "", ca
                   </Chip>
                   <Chip onClick={() => putPhoto(0)}>사진 빼기</Chip>
                 </>
+              )}
+              {page.photo > 0 && (
+                <div className="grid w-full grid-cols-3 gap-3 pt-2">
+                  {FITS.map(([key, label, min, max]) => (
+                    <label key={key} className="text-sm font-semibold text-ink">
+                      {label}
+                      <input type="range" min={min} max={max} step={0.01} value={(page.fit ?? FIT)[key]} onChange={(e) => setPage(picked, (p) => ({ ...p, fit: { ...(p.fit ?? FIT), [key]: Number(e.target.value) } }))} className="mt-1 h-8 w-full accent-ink" />
+                    </label>
+                  ))}
+                </div>
               )}
               {canDraw && page.photo === 0 && page.scene && photos.length < PHOTOS_MAX && (
                 <Button variant="secondary" size="sm" loading={busy === "photo"} disabled={Boolean(busy)} onClick={() => void drawPhoto(page.scene)}>

@@ -30,7 +30,7 @@ const bodySchema = z.object({
         id: z.string().min(1).max(60),
         kind: z.enum(["photo", "video"]),
         length: z.number().min(0).max(3600),
-        frames: z.array(z.object({ at: z.number().min(0).max(3600), jpeg: z.string().min(100).max(400_000).regex(/^[A-Za-z0-9+/]+=*$/) })).min(1).max(6),
+        frames: z.array(z.object({ at: z.number().min(0).max(3600), jpeg: z.string().min(100).max(400_000).regex(/^[A-Za-z0-9+/]+=*$/) })).min(1).max(8),
       }),
     )
     .min(1)

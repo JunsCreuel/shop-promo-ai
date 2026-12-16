@@ -4,7 +4,10 @@ contextBridge.exposeInMainWorld("studio", {
   list: call("projects:list"),
   open: call("projects:open"),
   save: call("projects:save"),
-  saveNow: (p) => void ipcRenderer.sendSync("projects:save-now", p),
+  saveNow: (p) => ipcRenderer.sendSync("projects:save-now", p) === true,
+  saveCopy: call("projects:save-copy"),
+  bring: call("projects:bring"),
+  copy: call("projects:copy"),
   trash: call("projects:trash"),
   pick: call("media:pick"),
   drop: (id, files) => ipcRenderer.invoke("media:drop", id, files.map((f) => webUtils.getPathForFile(f))),
@@ -20,6 +23,12 @@ contextBridge.exposeInMainWorld("studio", {
   },
   showSite: call("site:show"),
   hideSite: call("site:hide"),
+  onSite: (fn) => {
+    const on = (_e, now) => fn(now);
+    ipcRenderer.on("site", on);
+    return () => ipcRenderer.off("site", on);
+  },
+  designs: call("site:designs"),
   look: call("sources:look"),
   refs: call("refs:list"),
   saveRef: call("refs:save"),

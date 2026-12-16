@@ -44,6 +44,8 @@ export type Cut = {
   /** 찍힌 소리 크기 0~1 */
   volume: number;
   dim?: number;
+  /** 같은 장면을 일부러 다시 쓴다 (겹침 안내를 하지 않음) */
+  again?: boolean;
   reason: string;
   next: string;
   /** 같은 역할을 한 참고 영상의 순간 */
@@ -61,6 +63,8 @@ export type EditPlan = {
   /** 쓰지 않은 원본과 까닭 */
   unused: { source: string; why: string }[];
   notes: string[];
+  /** 담당자가 영상에서 뺀 정보. 저절로 다시 넣지 않는다 */
+  dropped?: FactKey[];
 };
 
 export const round1 = (n: number) => Math.round(n * 10) / 10;

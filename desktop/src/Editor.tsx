@@ -1,6 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type DragEvent } from "react";
-import { medicalAdNote, medicalAdWords, MEDICAL_REVIEW_NOTE } from "@/components/auto-banner/medicalAd";
-import { H, W } from "@/components/reels/drawReel";
+import { medicalAdWords } from "@/components/auto-banner/medicalAd";
 import { encodeReel } from "@/components/reels/encodeReel";
 import { framesOf, hitsOf, surveySource } from "@/components/reels/survey";
 import { Button } from "@/components/ui/Button";
@@ -8,37 +7,41 @@ import { Icon } from "@/components/ui/Icon";
 import { Modal } from "@/components/ui/Modal";
 import { Notice } from "@/components/ui/Notice";
 import { briefPost, missingOf, type Brief } from "@/lib/reels/brief";
-import type { Cut, EditPlan } from "@/lib/reels/edit";
+import type { EditPlan } from "@/lib/reels/edit";
 import type { Habit, Shape, Wish } from "@/lib/reels/habit";
-import { planEdits, refreshFacts, snapToBeats } from "@/lib/reels/planEdits";
+import { applySeen } from "@/lib/reels/look";
+import { changesOf, planEdits, snapToBeats } from "@/lib/reels/planEdits";
 import type { Reference } from "@/lib/reels/reference";
 import { industryRule } from "@/lib/reels/refs";
 import type { Source } from "@/lib/reels/source";
 import { cn } from "@/lib/utils/cn";
 import { CompareStep } from "./CompareStep";
-import { CutPanel, MusicPanel, WholePanel } from "./Panels";
-import { MAX_CUTS, MAX_SOURCES, isVideo, mediaUrl, soundsOf, splitAt, type Project } from "./project";
-import { BriefPanel, SourcesStep } from "./SourcesStep";
+import { EditStep } from "./EditStep";
+import { SaveState, TextButton } from "./fields";
+import { MAX_SOURCES, changeBrief, isVideo, mediaUrl, nextVersion, soundsOf, type Version } from "./project";
+import { SourcesStep } from "./SourcesStep";
+import { useStrips } from "./strip";
 import type { Copied } from "./studio";
-import { Timeline, type Picked } from "./Timeline";
-import { usePlayer } from "./usePlayer";
-import { useOpened, useProject } from "./useProject";
+import { useOpened, type Work } from "./useProject";
 
-const SAVED = { saved: "저장됨", saving: "저장 중", failed: "저장하지 못했어요" } as const;
 const STEPS = { sources: "자료", compare: "편집안", edit: "다듬기" } as const;
 type Step = keyof typeof STEPS;
 const NONE: EditPlan = { id: "", name: "", who: "", question: "", why: "", cuts: [], unused: [], notes: [] };
-const clock = (t: number) => `${Math.floor(t / 60)}:${(t % 60).toFixed(1).padStart(4, "0")}`;
-type Job = { ratio: number } | { file: string } | { error: string; data?: Uint8Array; name?: string };
+type Job = { ratio: number } | { file: string } | { error: string; data?: Uint8Array; name?: string; version?: Version };
 
-export function Editor({ first, connected, onClose }: { first: Project; connected: boolean; onClose: () => void }) {
-  const { project, change, undo, redo, canUndo, canRedo, saved } = useProject(first);
+/** 릴스: 자료 → 편집안 둘 → 다듬기 */
+export function Editor({ work, active, connected, ask, onBack }: { work: Work; active: boolean; connected: boolean; ask: string | null; onBack: () => void }) {
+  const { project, change, stamp, undo, redo, canUndo, canRedo, saved, flush } = work;
   const { opened, lost } = useOpened(project);
-  const [step, setStep] = useState<Step>(first.edit ? "edit" : first.plans.length ? "compare" : "sources");
-  const [picked, setPicked] = useState<Picked>({ kind: "whole" });
-  const [scale, setScale] = useState(70);
+  const [step, setStep] = useState<Step>(project.edit ? "edit" : project.plans.length ? "compare" : "sources");
   const [note, setNote] = useState<{ bad: boolean; text: string } | null>(null);
   const [looking, setLooking] = useState(false);
+  /** 편집안을 만든 뒤 자료를 새로 살펴봤다 (지금 편집은 그대로) */
+  const [fresh, setFresh] = useState(false);
+  const [changed, setChanged] = useState<Record<string, string[]> | null>(null);
+  const [memoed, setMemoed] = useState(false);
+  const [swap, setSwap] = useState<EditPlan | null>(null);
+  const [viewing, setViewing] = useState<number | null>(null);
   const [adding, setAdding] = useState(false);
   const [over, setOver] = useState(false);
   const [job, setJob] = useState<Job | null>(null);
@@ -47,35 +50,30 @@ export function Editor({ first, connected, onClose }: { first: Project; connecte
   const [recent, setRecent] = useState<Shape[]>([]);
   const stop = useRef(false);
   useEffect(() => () => void (stop.current = true), []);
-  useEffect(() => void window.studio.refs().then(setRefs), []);
+  // 참고 영상을 고치고 돌아오면 다시 읽는다
+  useEffect(() => {
+    if (active) void window.studio.refs().then(setRefs);
+  }, [active]);
 
-  const { brief, sources } = project;
+  const { id, brief, sources } = project;
+  const strips = useStrips(id, sources);
   const shop = brief.shop.trim();
   useEffect(() => {
     let alive = true;
     void window.studio.habit(shop).then((h) => alive && setHabit(h));
     void window.studio.list().then((rows) => {
-      const same = rows.filter((r) => r.id !== first.id && r.shop.trim() === shop).flatMap((r) => (r.shape ? [r.shape] : []));
+      const same = rows.filter((r) => r.id !== id && r.shop.trim() === shop).flatMap((r) => (r.shape ? [r.shape] : []));
       if (alive) setRecent(same.slice(0, 3));
     });
     return () => void (alive = false);
-  }, [shop, first.id]);
+  }, [shop, id]);
 
   const edit = project.edit ?? NONE;
   const { cuts } = edit;
-  const { canvas, t, length, playing, seek, toggle } = usePlayer({ project, edit, media: opened, off: job !== null || step !== "edit" });
   const planned = useMemo(() => planEdits({ brief, sources, refs, habit: habit ?? undefined }), [brief, sources, refs, habit]);
   const missing = missingOf(brief);
-  const rule = industryRule(brief.industry);
-  const banned = rule.medical ? medicalAdWords([project.post, ...cuts.flatMap((c) => c.texts.map((x) => x.text))].join("\n")) : [];
-  const index = picked.kind === "cut" ? cuts.findIndex((c) => c.id === picked.id) : -1;
-  const setCuts = useCallback((next: (cuts: Cut[]) => Cut[], key = "") => change((p) => (p.edit ? { ...p, edit: { ...p.edit, cuts: next(p.edit.cuts) } } : p), key), [change]);
-
-  const onBrief = (part: Partial<Brief>, key: string) =>
-    change((p) => {
-      const next = { ...p.brief, ...part };
-      return { ...p, brief: next, plans: p.plans.map((e) => refreshFacts(e, next)), edit: p.edit && refreshFacts(p.edit, next), post: p.post === briefPost(p.brief) ? briefPost(next) : p.post };
-    }, key);
+  const banned = industryRule(brief.industry).medical ? medicalAdWords([project.post, ...cuts.flatMap((c) => c.texts.map((x) => x.text))].join("\n")) : [];
+  const onBrief = useCallback((part: Partial<Brief>, key: string) => change((p) => changeBrief(p, part), key), [change]);
 
   async function add(get: () => Promise<Copied[]>) {
     setAdding(true);
@@ -107,14 +105,17 @@ export function Editor({ first, connected, onClose }: { first: Project; connecte
     const files = [...e.dataTransfer.files];
     if (files.length) void add(() => window.studio.drop(project.id, files));
   }
-  async function addMusic() {
+  async function addMusic(): Promise<boolean> {
     const [m] = await window.studio.pick(project.id, "music");
-    if (!m) return;
+    if (!m) return false;
     const beats = m.file ? await hitsOf(mediaUrl(project.id, m.file)) : null;
-    if (!m.file || !beats) return setNote({ bad: true, text: `소리를 읽을 수 없는 파일이에요: ${m.name}` });
+    if (!m.file || !beats) {
+      setNote({ bad: true, text: `소리를 읽을 수 없는 파일이에요: ${m.name}` });
+      return false;
+    }
     setNote(null);
     change({ music: { file: m.file, name: m.name, volume: 0.6, beats } });
-    setPicked({ kind: "music" });
+    return true;
   }
 
   async function look() {
@@ -131,11 +132,10 @@ export function Editor({ first, connected, onClose }: { first: Project; connecte
         ...p,
         sources: p.sources.map((s) => {
           const o = seen.find((x) => x.id === s.id);
-          if (!o) return s;
-          const { reveal, ...rest } = o;
-          return { ...s, ...rest, moments: reveal === null ? s.moments : [...s.moments.filter((m) => m.kind !== "reveal"), { at: reveal, kind: "reveal" as const, note: "" }].sort((a, b) => a.at - b.at) };
+          return o ? applySeen(s, o) : s;
         }),
       }));
+      setFresh(project.plans.length > 0);
       if (r.won !== undefined) setNote({ bad: false, text: `살펴보기 원가 ${r.won}원` });
     } catch {
       setNote({ bad: true, text: "원본을 살펴보지 못했어요. 다시 눌러 주세요." });
@@ -144,70 +144,55 @@ export function Editor({ first, connected, onClose }: { first: Project; connecte
     }
   }
 
+  /** 편집안 둘을 다시 만든다. 다듬던 편집은 건드리지 않는다 */
   function makePlans(h: Habit | null) {
-    const next = planEdits({ brief, sources, refs, habit: h ?? undefined }).plans;
-    change((p) => ({ ...p, plans: p.music ? next.map((e) => snapToBeats(e, p.music?.beats ?? [])) : next, post: p.post || briefPost(p.brief) }));
+    const made = planEdits({ brief, sources, refs, habit: h ?? undefined }).plans;
+    const beats = project.music?.beats ?? [];
+    const next = project.music ? made.map((e) => snapToBeats(e, beats)) : made;
+    const nameOf = (one: string) => {
+      const s = sources.find((x) => x.id === one);
+      return s ? s.shows || s.name : "";
+    };
+    const before = new Map(project.plans.map((p) => [p.id, p]));
+    setChanged(before.size ? Object.fromEntries(next.map((e) => [e.id, changesOf(before.get(e.id) ?? e, e, nameOf)])) : null);
+    setFresh(false);
+    change((p) => ({ ...p, plans: next, post: p.post || briefPost(p.brief) }));
     setStep("compare");
   }
-  async function keepHabit(plan: string, wishes: Wish[], text: string): Promise<Habit | null> {
-    if (!wishes.length && !text.trim()) return habit;
-    const next: Habit = { shop, log: [...(habit?.log ?? []), { at: new Date().toISOString(), plan, wishes, note: text.trim() }] };
+  async function keepHabit(wishes: Wish[], text: string): Promise<Habit> {
+    const next: Habit = { shop, log: [...(habit?.log ?? []), { at: new Date().toISOString(), plan: "", wishes, note: text.trim() }] };
     setHabit(next);
     await window.studio.saveHabit(next);
     return next;
   }
-  function pick(plan: EditPlan, wishes: Wish[], text: string) {
-    void keepHabit(plan.id, wishes, text);
+  function start(plan: EditPlan) {
+    setSwap(null);
     change({ edit: plan });
-    setPicked({ kind: "whole" });
+    setViewing(null);
     setStep("edit");
   }
+  // 다듬던 편집이 처음 안과 다르면 바꾸기 전에 묻는다
+  const touched = project.edit !== null && !project.plans.some((p) => JSON.stringify(p.cuts) === JSON.stringify(cuts));
+  const pick = (plan: EditPlan) => (touched ? setSwap(plan) : start(plan));
+  const sameAs = (n: number) => project.edit !== null && project.versions.some((v) => v.n === n) && nextVersion(project) === n;
 
-  const remove = useCallback(() => {
-    if (picked.kind === "cut") setCuts((all) => all.filter((c) => c.id !== picked.id));
-    if (picked.kind === "music") change({ music: null });
-    setPicked({ kind: "whole" });
-  }, [picked, change, setCuts]);
-  const split = useCallback(() => setCuts((all) => splitAt(all, t, isVideo) ?? all), [setCuts, t]);
-  const copy = () =>
-    setCuts((all) => {
-      const n = all.findIndex((c) => picked.kind === "cut" && c.id === picked.id);
-      return n < 0 ? all : [...all.slice(0, n + 1), { ...all[n], id: crypto.randomUUID() }, ...all.slice(n + 1)];
-    });
-
-  useEffect(() => {
-    if (step !== "edit") return;
-    const actOf = (e: KeyboardEvent): (() => void) | null => {
-      const key = e.key.toLowerCase();
-      if (e.ctrlKey) return key === "z" ? (e.shiftKey ? redo : undo) : key === "y" ? redo : null;
-      const acts: Record<string, () => void> = { " ": toggle, s: split, delete: remove, backspace: remove, arrowleft: () => seek(t - 0.1), arrowright: () => seek(t + 0.1) };
-      return acts[key] ?? null;
-    };
-    const onKey = (e: KeyboardEvent) => {
-      const act = job || (e.target as HTMLElement).closest("input:not([type=range]), textarea, select") ? null : actOf(e);
-      if (!act) return;
-      e.preventDefault();
-      act();
-    };
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, [step, job, undo, redo, toggle, split, remove, seek, t]);
-
-  async function save(data: Uint8Array, name: string) {
+  async function save(data: Uint8Array, name: string, version?: Version) {
     try {
       const file = await window.studio.exportVideo(name, data);
       setJob(file ? { file } : null);
+      // 파일이 실제로 저장된 시안만 차수로 남긴다
+      if (file && version) stamp((p) => (p.versions.some((v) => v.n === version.n) ? p : { ...p, versions: [...p.versions, version] }));
     } catch {
-      setJob({ error: "영상을 저장하지 못했어요.", data, name });
+      setJob({ error: "영상을 저장하지 못했어요.", data, name, version });
     }
   }
-  async function make(plan: EditPlan, small: boolean, name: string) {
+  async function make(plan: EditPlan, small: boolean, name: string, version?: Version) {
     stop.current = false;
     setJob({ ratio: 0 });
     try {
-      const toneOf = (id: string) => sources.find((s) => s.id === id)?.tone ?? "#111111";
+      const toneOf = (one: string) => sources.find((s) => s.id === one)?.tone ?? "#111111";
       const blob = await encodeReel({ edit: plan, media: opened, accent: project.accent, toneOf, scale: small ? 0.5 : 1, sounds: soundsOf(project, plan), onProgress: (ratio) => setJob({ ratio }), stopped: () => stop.current });
-      if (blob) await save(new Uint8Array(await blob.arrayBuffer()), name);
+      if (blob) await save(new Uint8Array(await blob.arrayBuffer()), name, version);
       else setJob(null);
     } catch (e) {
       console.warn("[reels]", e);
@@ -215,12 +200,14 @@ export function Editor({ first, connected, onClose }: { first: Project; connecte
       setJob({ error: /[가-힣]/.test(message) ? message : "영상을 만들지 못했어요. 다시 눌러 주세요." });
     }
   }
+  function makeDraft() {
+    const n = nextVersion(project);
+    const { accent, music, post } = project;
+    void make(edit, true, `${project.name} ${n}차`, { n, at: new Date().toISOString(), edit, accent, music, brief, post });
+  }
   const working = job !== null && "ratio" in job;
   const closeJob = () => (working ? void (stop.current = true) : setJob(null));
   const ready = cuts.length > 0 && cuts.every((c) => opened.has(c.source));
-  const kept = cuts.some((c) => c.volume > 0 && sources.find((s) => s.id === c.source)?.hasSound);
-  const sound = project.music ? (kept ? "찍힌 소리와 음악이 들어가요." : "음악이 들어가요.") : kept ? "찍힌 소리가 들어가요." : "소리 없는 영상 · 음악은 인스타에서 올릴 때";
-  const warnings = [lost.length ? `작업 폴더에서 파일을 찾지 못했어요: ${lost.join(", ")}` : "", banned.length ? medicalAdNote(banned) : "", missing.length ? `빠진 정보: ${missing.map((m) => m.label).join(", ")}` : "", note?.bad ? note.text : ""].filter(Boolean);
 
   return (
     <div
@@ -234,121 +221,121 @@ export function Editor({ first, connected, onClose }: { first: Project; connecte
       onDrop={onDrop}
     >
       <header className="flex h-16 shrink-0 items-center gap-2 border-b border-line-soft px-4">
-        <Button variant="ghost" size="sm" aria-label="작업 목록" onClick={onClose}>
+        <Button variant="ghost" size="sm" aria-label="홍보 건으로" onClick={onBack}>
           <Icon name="chevronLeft" />
         </Button>
-        <input aria-label="작업 이름" value={project.name} maxLength={60} onChange={(e) => change({ name: e.target.value }, "name")} className="h-10 w-52 rounded-btn px-2 text-base font-bold hover:bg-subtle focus:bg-subtle focus:outline-none" />
-        <span className={cn("w-20 text-sm", saved === "failed" ? "text-danger" : "text-muted")}>{SAVED[saved]}</span>
-        <div className="mx-auto flex gap-1" role="tablist" aria-label="단계">
+        <p className="min-w-0 truncate text-base font-bold">{project.name}</p>
+        <SaveState saved={saved} onRetry={() => void flush()} />
+        <div className="mx-auto flex shrink-0 gap-1" role="tablist" aria-label="단계">
           {(Object.keys(STEPS) as Step[]).map((s) => (
-            <button key={s} type="button" role="tab" aria-selected={step === s} disabled={s === "compare" ? !project.plans.length : s === "edit" ? !project.edit : false} onClick={() => setStep(s)} className={cn("press h-10 rounded-btn px-4 text-base font-semibold disabled:text-line", step === s ? "bg-ink text-white" : "text-body hover:bg-subtle")}>
+            <button key={s} type="button" role="tab" aria-selected={step === s} disabled={s === "compare" ? !project.plans.length : s === "edit" ? !project.edit : false} onClick={() => setStep(s)} className={cn("press h-10 rounded-btn px-4 text-base font-semibold whitespace-nowrap disabled:text-line", step === s ? "bg-ink text-white" : "text-body hover:bg-subtle")}>
               {STEPS[s]}
             </button>
           ))}
         </div>
-        <Button variant="ghost" size="sm" disabled={!canUndo} onClick={undo}>
-          되돌리기
-        </Button>
-        <Button variant="ghost" size="sm" disabled={!canRedo} onClick={redo}>
-          다시 하기
-        </Button>
+        <TextButton disabled={!canUndo || viewing !== null} onClick={undo}>
+          실행 취소
+        </TextButton>
+        <TextButton disabled={!canRedo || viewing !== null} onClick={redo}>
+          다시 실행
+        </TextButton>
         {step === "edit" && (
           <>
-            <Button variant="secondary" disabled={!ready || job !== null} onClick={() => void make(edit, true, `${project.name} 확인용`)}>
-              확인용 영상
+            <Button variant="secondary" size="sm" className="shrink-0 whitespace-nowrap" disabled={!ready || job !== null || viewing !== null} onClick={makeDraft}>
+              검토용 MP4 저장
             </Button>
-            <Button disabled={!ready || missing.length > 0 || banned.length > 0 || job !== null} onClick={() => void make(edit, false, project.name)}>
+            <Button size="sm" className="shrink-0 whitespace-nowrap" disabled={!ready || missing.length > 0 || banned.length > 0 || job !== null || viewing !== null} onClick={() => void make(edit, false, project.name)}>
               영상 내보내기
             </Button>
           </>
         )}
       </header>
 
-      <div className="flex min-h-0 flex-1">
-        <aside className="w-72 shrink-0 overflow-y-auto border-r border-line-soft">
-          <BriefPanel brief={brief} onBrief={onBrief} />
-        </aside>
-        <div className="min-w-0 flex-1">
-          {step === "sources" && (
-            <SourcesStep
-              project={project}
-              lost={lost}
-              adding={adding}
-              looking={looking}
-              note={note}
-              onAdd={addFiles}
-              onLook={() => void look()}
-              onPlan={() => makePlans(habit)}
-              onSource={(id, part, key) => change((p) => ({ ...p, sources: p.sources.map((s) => (s.id === id ? { ...s, ...part } : s)) }), key)}
-              onDrop={(id) => change((p) => ({ ...p, sources: p.sources.filter((s) => s.id !== id), plans: [], edit: p.edit && { ...p.edit, cuts: p.edit.cuts.filter((c) => c.source !== id) } }))}
-            />
-          )}
-          {step === "compare" && (
-            <CompareStep
-              project={project}
-              planned={planned}
-              recent={recent}
-              busy={job !== null}
-              onPick={pick}
-              onSmall={(p) => void make(p, true, `${project.name} ${p.name}`)}
-              onAgain={(wishes, text) => void keepHabit("", wishes, text).then(makePlans)}
-            />
-          )}
-          {step === "edit" && (
-            <div className="flex h-full flex-col">
-              <div className="flex min-h-0 flex-1">
-                <section className="flex min-w-0 flex-1 flex-col bg-subtle">
-                  {warnings.length > 0 && (
-                    <Notice tone="danger" className="m-3 mb-0 bg-surface">
-                      {warnings.join(" / ")}
-                    </Notice>
-                  )}
-                  <div className="relative min-h-0 flex-1">
-                    <canvas ref={canvas} width={W} height={H} aria-label="릴스 미리 보기" className="absolute inset-5 mx-auto aspect-[9/16] h-[calc(100%-40px)] rounded-print shadow-object" />
-                  </div>
-                </section>
-                <aside className="w-80 shrink-0 overflow-y-auto border-l border-line-soft">
-                  {index >= 0 ? (
-                    <CutPanel key={cuts[index].id} cut={cuts[index]} index={index} source={sources.find((s) => s.id === cuts[index].source)} sources={sources} onChange={(part, key) => setCuts((all) => all.map((c) => (c.id === cuts[index].id ? { ...c, ...part } : c)), key)} />
-                  ) : picked.kind === "music" && project.music ? (
-                    <MusicPanel music={project.music} onVolume={(volume) => change((p) => (p.music ? { ...p, music: { ...p.music, volume } } : p), "music")} onSnap={() => change((p) => (p.edit && p.music ? { ...p, edit: snapToBeats(p.edit, p.music.beats) } : p))} onDrop={remove} />
-                  ) : (
-                    <WholePanel project={project} edit={edit} sound={sound} onAccent={(accent) => change({ accent })} onPost={(post) => change({ post }, "post")} />
-                  )}
-                  {rule.medical && <p className="px-5 pb-5 text-sm text-muted">{MEDICAL_REVIEW_NOTE}</p>}
-                </aside>
-              </div>
-              <div className="flex h-14 shrink-0 items-center gap-2 border-t border-line-soft px-4">
-                <Button variant="secondary" size="sm" onClick={() => void addMusic()}>
-                  음악 넣기
-                </Button>
-                <div className="mx-auto flex items-center gap-3">
-                  <Button variant="secondary" size="sm" disabled={!cuts.length} onClick={toggle}>
-                    {playing ? "멈춤" : "재생"}
-                  </Button>
-                  <span className="w-32 text-sm text-muted tabular-nums">
-                    {clock(t)} / {clock(length)}
-                  </span>
+      <div className="min-h-0 flex-1">
+        {step === "sources" && (
+          <SourcesStep
+            project={project}
+            lost={lost}
+            adding={adding}
+            looking={looking}
+            note={note}
+            onAdd={addFiles}
+            onLook={() => void look()}
+            onPlan={() => makePlans(habit)}
+            onShowPlans={() => setStep("compare")}
+            onBrief={onBrief}
+            onSource={(one, part, key) => change((p) => ({ ...p, sources: p.sources.map((s) => (s.id === one ? { ...s, ...part } : s)) }), key)}
+            onDrop={(one) => change((p) => ({ ...p, sources: p.sources.filter((s) => s.id !== one), plans: [], edit: p.edit && { ...p.edit, cuts: p.edit.cuts.filter((c) => c.source !== one) } }))}
+          />
+        )}
+        {step === "compare" && (
+          <div className="flex h-full flex-col">
+            {fresh && (
+              <Notice className="m-4 mb-0">
+                <div className="flex items-center gap-2">
+                  <span className="flex-1 font-semibold">새 분석 결과가 있어요</span>
+                  <TextButton onClick={() => makePlans(habit)}>편집안 다시 만들기</TextButton>
+                  <TextButton onClick={() => setFresh(false)}>지금 편집안 유지</TextButton>
                 </div>
-                <Button variant="ghost" size="sm" disabled={splitAt(cuts, t, isVideo) === null} onClick={split}>
-                  나누기
-                </Button>
-                <Button variant="ghost" size="sm" disabled={index < 0 || cuts.length >= MAX_CUTS} onClick={copy}>
-                  복제
-                </Button>
-                <Button variant="ghost" size="sm" disabled={index < 0 && picked.kind !== "music"} onClick={remove}>
-                  지우기
-                </Button>
-                <input type="range" aria-label="편집 띠 크기" min={20} max={160} step={5} value={scale} onChange={(e) => setScale(Number(e.target.value))} className="w-24 accent-ink" />
-              </div>
-              <div className="h-60 shrink-0 border-t border-line-soft">
-                <Timeline edit={edit} sources={sources} music={project.music} time={t} scale={scale} picked={picked} onPick={setPicked} onSeek={seek} onChange={setCuts} />
-              </div>
+              </Notice>
+            )}
+            <div className="min-h-0 flex-1">
+              <CompareStep
+                project={project}
+                planned={planned}
+                recent={recent}
+                busy={job !== null}
+                active={active}
+                changed={changed}
+                memoed={memoed}
+                onPick={pick}
+                onSmall={(p) => void make(p, true, `${project.name} ${p.name}`)}
+                onMemo={(text) => void keepHabit([], text).then(() => setMemoed(true))}
+                onAgain={(wishes) => void keepHabit(wishes, "").then(makePlans)}
+                onBack={() => setStep("edit")}
+              />
             </div>
-          )}
-        </div>
+          </div>
+        )}
+        {step === "edit" && (
+          <EditStep
+            work={work}
+            edit={edit}
+            media={opened}
+            strips={strips}
+            lost={lost}
+            note={note?.bad ? note.text : ""}
+            fresh={fresh}
+            off={job !== null || !active}
+            viewing={viewing}
+            ask={ask}
+            same={sameAs}
+            onViewing={setViewing}
+            onBrief={onBrief}
+            onMusic={addMusic}
+            onAgain={() => makePlans(habit)}
+            onKeep={() => setFresh(false)}
+          />
+        )}
       </div>
 
+      <Modal
+        open={swap !== null}
+        onClose={() => setSwap(null)}
+        title="다듬던 편집을 이 안으로 바꿀까요?"
+        footer={
+          <>
+            <Button variant="secondary" onClick={() => setSwap(null)}>
+              취소
+            </Button>
+            <Button onClick={() => swap && start(swap)}>바꾸기</Button>
+          </>
+        }
+      >
+        <p className="text-base">
+          {edit.name} → {swap?.name}
+        </p>
+      </Modal>
       {over && <div className="pointer-events-none absolute inset-0 z-50 border-4 border-brand-500 bg-brand-50/70" />}
 
       <Modal
@@ -368,7 +355,7 @@ export function Editor({ first, connected, onClose }: { first: Project; connecte
               <Button onClick={() => void window.studio.showFile(job.file)}>폴더 열기</Button>
             </>
           ) : "data" in job && job.data ? (
-            <Button onClick={() => job.data && void save(job.data, job.name ?? project.name)}>다시 저장하기</Button>
+            <Button onClick={() => job.data && void save(job.data, job.name ?? project.name, job.version)}>다시 저장하기</Button>
           ) : null
         }
       >

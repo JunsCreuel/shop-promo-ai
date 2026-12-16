@@ -3,6 +3,7 @@ import { cutStart, editSeconds, type Cut, type EditPlan } from "@/lib/reels/edit
 import type { Source } from "@/lib/reels/source";
 import { cn } from "@/lib/utils/cn";
 import { clampSeconds, moveCut, trimStart, type Music } from "./project";
+import { frameAt, type Strips } from "./strip";
 
 export type Picked = { kind: "cut"; id: string } | { kind: "whole" } | { kind: "music" };
 
@@ -12,10 +13,10 @@ const clock = (t: number) => `${Math.floor(t / 60)}:${String(Math.floor(t % 60))
 
 type Drag = { id: string; from: number; dx: number; to: number };
 
-type TimelineProps = { edit: EditPlan; sources: readonly Source[]; music: Music | null; time: number; scale: number; picked: Picked; onPick: (p: Picked) => void; onSeek: (t: number) => void; onChange: (next: (cuts: Cut[]) => Cut[], key: string) => void };
+type TimelineProps = { edit: EditPlan; sources: readonly Source[]; strips: Strips; repeats: readonly number[]; marks: readonly number[]; locked: boolean; music: Music | null; time: number; scale: number; picked: Picked; onPick: (p: Picked) => void; onSeek: (t: number) => void; onChange: (next: (cuts: Cut[]) => Cut[], key: string) => void };
 
 /** 아래 편집 띠: 끌어서 차례 바꾸기 · 양 끝을 끌어 길이 바꾸기 · 눈금을 눌러 그 시각 보기 */
-export function Timeline({ edit, sources, music, time, scale, picked, onPick, onSeek, onChange }: TimelineProps) {
+export function Timeline({ edit, sources, strips, repeats, marks: asks, locked, music, time, scale, picked, onPick, onSeek, onChange }: TimelineProps) {
   const { cuts } = edit;
   const length = editSeconds(edit);
   const startOf = (n: number) => cutStart(edit, n);
@@ -64,6 +65,7 @@ export function Timeline({ edit, sources, music, time, scale, picked, onPick, on
   function grab(e: Press<HTMLElement>, cut: Cut, from: number) {
     onPick({ kind: "cut", id: cut.id });
     const start = startOf(from);
+    if (locked) return onSeek(start);
     const placeFor = (dx: number) => {
       const mid = start + cut.seconds / 2 + dx / scale;
       let to = 0;
@@ -86,6 +88,7 @@ export function Timeline({ edit, sources, music, time, scale, picked, onPick, on
   }
 
   function trim(e: Press<HTMLElement>, cut: Cut, side: "start" | "end") {
+    if (locked) return;
     e.stopPropagation();
     onPick({ kind: "cut", id: cut.id });
     const long = sourceOf(cut)?.length ?? 0;
@@ -101,8 +104,8 @@ export function Timeline({ edit, sources, music, time, scale, picked, onPick, on
   const on = (p: Picked) => p.kind === picked.kind && (p.kind !== "cut" || (picked.kind === "cut" && p.id === picked.id));
 
   return (
-    <div ref={scroller} className="relative h-full overflow-x-auto overflow-y-hidden bg-subtle select-none">
-      <div className="relative h-full" style={{ width }}>
+    <div ref={scroller} className="relative h-full overflow-auto bg-subtle select-none">
+      <div className="relative h-full min-h-[232px]" style={{ width }}>
         <div className="absolute inset-x-0 top-0 h-7 cursor-pointer border-b border-line-soft bg-surface" onPointerDown={scrub} role="slider" aria-label="재생 위치" aria-valuemin={0} aria-valuemax={Math.round(length)} aria-valuenow={Math.round(time)} tabIndex={-1}>
           {marks.map((m) => (
             <span key={m} className="pointer-events-none absolute top-1 border-l border-line pl-1 text-xs text-muted tabular-nums" style={{ left: PAD + m * scale }}>
@@ -111,6 +114,9 @@ export function Timeline({ edit, sources, music, time, scale, picked, onPick, on
           ))}
         </div>
 
+        {asks.map((at, i) => (
+          <span key={`ask-${at}-${i}`} title="수정 요청" className="pointer-events-none absolute top-5 z-10 h-2.5 w-2.5 -translate-x-1/2 rounded-full bg-brand-500" style={{ left: PAD + at * scale }} />
+        ))}
         {cuts.map((cut, n) => {
           const left = PAD + startOf(n) * scale;
           const w = cut.seconds * scale;
@@ -122,15 +128,16 @@ export function Timeline({ edit, sources, music, time, scale, picked, onPick, on
               <div
                 role="button"
                 tabIndex={0}
-                aria-label={`컷 ${n + 1}, ${cut.seconds}초`}
+                aria-label={`장면 ${n + 1}, ${cut.seconds}초${repeats.includes(n) ? ", 같은 장면 반복" : ""}`}
                 aria-pressed={chosen}
                 title={cut.reason}
                 onPointerDown={(e) => grab(e, cut, n)}
                 onKeyDown={(e) => e.key === "Enter" && onPick({ kind: "cut", id: cut.id })}
                 className={cn("absolute top-9 h-20 cursor-grab overflow-hidden rounded-btn border-2 bg-ink", chosen ? "border-brand-500" : "border-surface", moving && "z-20 cursor-grabbing opacity-80 shadow-float")}
-                style={{ left, width: w, transform: moving ? `translateX(${drag.dx}px)` : undefined, backgroundImage: `url(${sourceOf(cut)?.thumb ?? ""})`, backgroundSize: "auto 100%", backgroundRepeat: "repeat-x" }}
+                style={{ left, width: w, transform: moving ? `translateX(${drag.dx}px)` : undefined, backgroundImage: `url(${frameAt(strips, sourceOf(cut), cut.from + cut.seconds / 2)})`, backgroundSize: "auto 100%", backgroundRepeat: "repeat-x" }}
               >
                 <span className="absolute bottom-1 left-2.5 rounded-print bg-ink/80 px-1.5 text-xs font-semibold text-white tabular-nums">{cut.seconds}초</span>
+                {repeats.includes(n) && <span className="absolute top-1 left-2.5 rounded-print bg-surface px-1.5 text-xs font-semibold whitespace-nowrap text-danger">반복</span>}
                 {(["start", "end"] as const).map((side) => (
                   <span key={side} onPointerDown={(e) => trim(e, cut, side)} className={cn("absolute inset-y-0 w-2 cursor-ew-resize", side === "start" ? "left-0" : "right-0", chosen ? "bg-brand-500" : "hover:bg-surface/70")} />
                 ))}

@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui/Button";
 import { useSaveFiles } from "@/components/ui/saveFiles";
+import { Textarea } from "@/components/ui/Textarea";
 import { cn } from "@/lib/utils/cn";
 import { Chip, TalkForm, TalkLog, moodPhoto, post, toPhoto, freshPics, usePhotos, type Msg, type Photo } from "@/components/studio/Talk";
 import type { Opened } from "@/components/studio/made";
@@ -63,6 +64,8 @@ export default function BlogStudio({ owner, opened = null, initialTopic = "" }: 
   const [input, setInput] = useState(initialTopic);
   const [busy, setBusy] = useState<"" | "talk" | "photo">("");
   const [copied, setCopied] = useState("");
+  /** 문단 하나를 줄인 것: 바꾸기 전에 전과 후를 나란히 보인다 */
+  const [short, setShort] = useState<{ from: string; to: string } | null>(null);
   const story = useRef(""); // 첫 글이 나오기까지 사용자가 한 말 (다른 대화로 이어 갈 때)
   const saver = useSaveFiles();
   const router = useRouter();
@@ -111,7 +114,8 @@ export default function BlogStudio({ owner, opened = null, initialTopic = "" }: 
       if (!out.post) return;
       if (now) setPast((h) => [...h.slice(-9), now]);
       story.current ||= talk.flatMap((m) => (m.who === "me" ? [m.text] : [])).join("\n");
-      setNow(out.post);
+      setNow({ ...out.post, memo: now?.memo });
+      setShort(null);
       if (out.draw) await draw(out.post);
     } catch (e) {
       setMsgs(msgs);
@@ -150,6 +154,26 @@ export default function BlogStudio({ owner, opened = null, initialTopic = "" }: 
   function undo() {
     setNow(past[past.length - 1]);
     setPast((h) => h.slice(0, -1));
+  }
+  /** 그 문단만 보내서 줄인다. 다른 문단은 글자도 바뀌지 않는다 */
+  async function shorten(b: Block) {
+    if (!now || busy) return;
+    setBusy("talk");
+    setNote("");
+    setShort(null);
+    try {
+      const out = await post<{ post: Post | null }>("/api/auto/blog-talk", {
+        talk: [{ who: "me", text: "이 문단만 더 짧게 줄여 주세요. 사실과 말투는 그대로 두고, 소제목 · 사진 자리 · 새 내용은 더하지 마세요." }],
+        post: { titles: now.titles, blocks: [b], tags: now.tags },
+      });
+      const to = (out.post?.blocks ?? []).flatMap((x) => (x.kind === b.kind ? [x.text] : [])).join("\n\n");
+      if (to && to.length < b.text.length) setShort({ from: b.text, to });
+      else setNote("이 문단은 더 줄이지 못했어요.");
+    } catch (e) {
+      setNote(e instanceof Error ? e.message : String(e));
+    } finally {
+      setBusy("");
+    }
   }
   async function copy(what: string, plain: string, html?: string) {
     try {
@@ -227,13 +251,36 @@ export default function BlogStudio({ owner, opened = null, initialTopic = "" }: 
               {now.blocks.map((b, i) => {
                 if (b.kind !== "photo")
                   return (
-                    <Editable
-                      key={i}
-                      value={b.text}
-                      label={b.kind === "heading" ? "소제목" : "글"}
-                      onSave={(v) => setBlock(i, v ? { text: v } : null)}
-                      className={cn(b.kind === "heading" && "pt-4 text-xl font-bold text-ink", b.kind === "text" && "leading-8 text-ink", b.kind === "quote" && "border-l-4 border-line pl-4 text-lg font-semibold text-ink", b.kind === "list" && "rounded-card border border-line px-5 py-4 leading-8 text-ink")}
-                    />
+                    <div key={i} className="space-y-2">
+                      <Editable
+                        value={b.text}
+                        label={b.kind === "heading" ? "소제목" : "글"}
+                        onSave={(v) => setBlock(i, v ? { text: v } : null)}
+                        className={cn(b.kind === "heading" && "pt-4 text-xl font-bold text-ink", b.kind === "text" && "leading-8 text-ink", b.kind === "quote" && "border-l-4 border-line pl-4 text-lg font-semibold text-ink", b.kind === "list" && "rounded-card border border-line px-5 py-4 leading-8 text-ink")}
+                      />
+                      {b.kind === "text" && short?.from === b.text ? (
+                        <div className="space-y-3 rounded-card bg-subtle p-4">
+                          <p className="text-sm font-semibold text-ink tabular-nums">
+                            줄인 문단 · {b.text.length}자 → {short.to.length}자
+                          </p>
+                          <p className="leading-8 whitespace-pre-line text-ink">{short.to}</p>
+                          <div className="flex gap-2">
+                            <Chip
+                              onClick={() => {
+                                setPast((h) => [...h.slice(-9), now]);
+                                setBlock(i, { text: short.to });
+                                setShort(null);
+                              }}
+                            >
+                              이 문단으로 바꾸기
+                            </Chip>
+                            <Chip onClick={() => setShort(null)}>그대로 두기</Chip>
+                          </div>
+                        </div>
+                      ) : (
+                        b.kind === "text" && b.text.length > 80 && <Chip onClick={() => void shorten(b)}>이 문단만 짧게</Chip>
+                      )}
+                    </div>
                   );
                 const ph = b.photo ? photos[b.photo - 1] : null;
                 return (
@@ -253,6 +300,10 @@ export default function BlogStudio({ owner, opened = null, initialTopic = "" }: 
                 <Editable value={now.tags.map((t) => `#${t}`).join(" ")} label="해시태그" className="text-sm text-body" onSave={(v) => setNow({ ...now, tags: v.split(/[\s#,]+/).filter(Boolean) })} />
               )}
             </article>
+            <label className="block space-y-2 text-sm font-semibold text-ink">
+              메모 · 글 복사에서 제외
+              <Textarea rows={3} maxLength={2000} value={now.memo ?? ""} onChange={(e) => setNow({ ...now, memo: e.target.value })} />
+            </label>
           </div>
         </section>
       )}

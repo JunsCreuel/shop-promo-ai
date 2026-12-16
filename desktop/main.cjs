@@ -7,7 +7,9 @@ const http = require("node:http");
 const path = require("node:path");
 const { Readable } = require("node:stream");
 
-const SITE = "https://shop-promo-ai--promo-511816.asia-east1.hosted.app";
+// 시험할 때만 이 컴퓨터 안의 가짜 사이트로
+const SITE = /^http:\/\/127\.0\.0\.1:\d+$/.test(process.env.PROMO_STUDIO_SITE ?? "") ? process.env.PROMO_STUDIO_SITE : "https://shop-promo-ai--promo-511816.asia-east1.hosted.app";
+const SECURE = SITE.startsWith("https:");
 const PAGES = { poster: "/create", cards: "/create/cards", blog: "/create/blog", designs: "/designs" };
 const DIST = path.join(__dirname, "dist");
 const ID = /^[0-9a-f-]{36}$/;
@@ -29,7 +31,8 @@ if (!app.requestSingleInstanceLock()) app.quit();
 
 let win = null;
 let view = null;
-let viewPage = "";
+/** 사이트 화면에서 마지막으로 부탁한 것과 그 상태. 늦게 온 예전 결과는 버린다 */
+let site = { key: "", state: "idle", shown: false, timer: null };
 const siteSession = () => session.fromPartition("persist:promo-site");
 
 // ── 파일 내주기: 화면(dist)과 작업 폴더의 사진 · 영상. 영상은 원하는 자리부터 읽게 나눠 준다
@@ -86,8 +89,49 @@ function writeSafe(to, text) {
 }
 async function listProjects() {
   const names = await fsp.readdir(ROOT()).catch(() => []);
-  const rows = await Promise.all(names.filter((n) => ID.test(n)).map((id) => readProject(id).then((p) => ({ id, name: p.name, updatedAt: p.updatedAt, cover: p.cover ?? "", shop: p.brief?.shop ?? "", shape: p.shape ?? null })).catch(() => null)));
+  const rows = await Promise.all(names.filter((n) => ID.test(n)).map((id) => readProject(id).then(rowOf).catch(() => null)));
   return rows.filter(Boolean).sort((a, b) => String(b.updatedAt).localeCompare(String(a.updatedAt)));
+}
+function rowOf(p) {
+  const versions = p.versions ?? [];
+  const last = versions[versions.length - 1];
+  return {
+    id: p.id,
+    name: p.name,
+    updatedAt: p.updatedAt,
+    cover: p.cover ?? "",
+    shop: p.brief?.shop ?? "",
+    until: p.brief?.until ?? "",
+    channels: p.channels ?? ["reels"],
+    asks: (p.asks ?? []).filter((a) => !a.done).length,
+    version: last ? { n: last.n, ok: Boolean(last.ok) } : null,
+    shape: p.shape ?? null,
+  };
+}
+// 작업 폴더에 쓸 수 없을 때 다른 곳에 통째로 남긴다 (원본 파일까지)
+async function saveCopy(p) {
+  const text = projectText(p);
+  const r = await dialog.showOpenDialog(win, { title: "사본을 저장할 폴더", properties: ["openDirectory", "createDirectory"] });
+  if (r.canceled || !r.filePaths[0]) return null;
+  const stamp = new Date().toISOString().slice(0, 19).replace(/[T:]/g, "-");
+  const to = path.join(r.filePaths[0], `${String(p.name).replace(/[\\/:*?"<>|]/g, "").trim() || "작업"} 사본 ${stamp}`);
+  await fsp.mkdir(to, { recursive: true });
+  await fsp.writeFile(path.join(to, "project.json"), text);
+  await copyMedia(dirOf(p.id), to);
+  return to;
+}
+async function copyMedia(from, to) {
+  const files = await fsp.readdir(from).catch(() => []);
+  for (const f of files) if (FILE.test(f)) await fsp.copyFile(path.join(from, f), path.join(to, f));
+}
+/** 폴더(사본 · 지난 작업)를 새 작업으로 옮겨 온다. 예전 것은 그대로 둔다 */
+async function bringIn(from, change) {
+  const p = JSON.parse(await fsp.readFile(path.join(from, "project.json"), "utf8"));
+  const next = { ...p, ...change(p), id: randomUUID() };
+  await fsp.mkdir(dirOf(next.id), { recursive: true });
+  await copyMedia(from, dirOf(next.id));
+  saveNow(next);
+  return next.id;
 }
 async function copyIn(id, files, kinds, root) {
   const dir = dirOf(id, root);
@@ -140,7 +184,7 @@ async function login() {
       const r = await fetch(`${SITE}/api/studio/session`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ code: url.searchParams.get("code"), verifier }) });
       const body = await r.json();
       if (!r.ok) throw new Error(body.message);
-      await siteSession().cookies.set({ url: SITE, name: "__session", value: body.session, httpOnly: true, secure: true, sameSite: "lax", path: "/", expirationDate: Date.now() / 1000 + 14 * 24 * 3600 });
+      await siteSession().cookies.set({ url: SITE, name: "__session", value: body.session, httpOnly: true, secure: SECURE, sameSite: "lax", path: "/", expirationDate: Date.now() / 1000 + 14 * 24 * 3600 });
       await siteSession().cookies.flushStore();
       page("연결했어요. 이 창을 닫고 PROMO 스튜디오로 돌아가 주세요.");
       await tell();
@@ -160,11 +204,19 @@ async function login() {
 
 // ── 사이트 제작 화면(포스터 · 카드뉴스 · 블로그)을 창 안에 그대로 연다
 function closeView() {
+  clearTimeout(site.timer);
+  site = { key: "", state: "idle", shown: false, timer: null };
   if (!view) return;
   win?.contentView.removeChildView(view);
   view.webContents.close();
   view = null;
-  viewPage = "";
+}
+/** 열리는 동안과 실패했을 때는 사이트 화면을 치우고 프로그램 화면이 상태를 보여 준다 */
+function siteIs(state) {
+  site.state = state;
+  if (state !== "loading") clearTimeout(site.timer);
+  view?.setVisible(site.shown && state === "ready");
+  win?.webContents.send("site", { key: site.key, state });
 }
 const ours = (url) => {
   try {
@@ -176,35 +228,69 @@ const ours = (url) => {
 const outside = (url) => {
   if (/^https:\/\//.test(url)) void shell.openExternal(url);
 };
-function openView(page, box) {
-  const bounds = { x: Math.round(box.x), y: Math.round(box.y), width: Math.max(0, Math.round(box.width)), height: Math.max(0, Math.round(box.height)) };
-  if (!view) {
-    view = new WebContentsView({ webPreferences: { partition: "persist:promo-site", sandbox: true, contextIsolation: true, nodeIntegration: false } });
-    const wc = view.webContents;
-    wc.setWindowOpenHandler(({ url }) => {
-      if (ours(url)) void wc.loadURL(url);
-      else outside(url);
-      return { action: "deny" };
-    });
-    wc.on("will-navigate", (e) => {
-      if (ours(e.url)) return;
-      e.preventDefault();
-      outside(e.url);
-    });
-    // 로그인이 풀렸으면 프로그램의 로그인 화면으로
-    const check = (_e, url) => {
-      if (ours(url) && new URL(url).pathname === "/login") void forget();
-    };
-    wc.on("did-navigate", check);
-    wc.on("did-navigate-in-page", check);
-    win.contentView.addChildView(view);
+function makeView() {
+  view = new WebContentsView({ webPreferences: { partition: "persist:promo-site", sandbox: true, contextIsolation: true, nodeIntegration: false } });
+  view.setVisible(false);
+  const wc = view.webContents;
+  wc.setWindowOpenHandler(({ url }) => {
+    if (ours(url)) void wc.loadURL(url).catch(() => undefined);
+    else outside(url);
+    return { action: "deny" };
+  });
+  wc.on("will-navigate", (e) => {
+    if (ours(e.url)) return;
+    e.preventDefault();
+    outside(e.url);
+  });
+  // 로그인이 풀렸으면 프로그램의 로그인 화면으로
+  const check = (url) => {
+    const out = ours(url) && new URL(url).pathname === "/login";
+    if (out) void forget();
+    return out;
+  };
+  wc.on("did-navigate", (_e, url, code) => {
+    if (!check(url) && code >= 500) siteIs("failed");
+  });
+  wc.on("did-navigate-in-page", (_e, url) => void check(url));
+  // -3 = 다른 주소로 바뀌어 그만둔 것
+  wc.on("did-fail-load", (_e, code, _text, _url, main) => {
+    if (main && code !== -3) siteIs("failed");
+  });
+  wc.on("render-process-gone", () => siteIs("failed"));
+  wc.on("did-finish-load", () => {
+    if (site.state === "loading" && !site.first) siteIs("ready");
+  });
+  win.contentView.addChildView(view);
+}
+/** 홍보 건에서 이어 온 첫 부탁은 화면이 준비된 뒤 창 안에서 건넨다 (주소에는 적지 않는다) */
+async function handOver(key, first) {
+  const ask = JSON.stringify({ to: first.to, text: String(first.text).slice(0, 2000) });
+  const ok = await view?.webContents
+    .executeJavaScript(`new Promise((done) => { let n = 0; const go = () => (window.promoStart ? (window.promoStart(${ask}), done(true)) : ++n > 100 ? done(false) : setTimeout(go, 100)); go(); })`)
+    .catch(() => false);
+  if (site.key === key && site.state === "loading") siteIs(ok ? "ready" : "failed");
+}
+const ARROW = { poster: "promo", cards: "cards", blog: "blog" };
+async function openView(want, box) {
+  if (!view) makeView();
+  view.setBounds({ x: Math.round(box.x), y: Math.round(box.y), width: Math.max(0, Math.round(box.width)), height: Math.max(0, Math.round(box.height)) });
+  site.shown = true;
+  if (site.key === want.key && site.state !== "failed" && !want.again) {
+    view.setVisible(site.state === "ready");
+    win?.webContents.send("site", { key: site.key, state: site.state });
+    return;
   }
-  view.setBounds(bounds);
-  view.setVisible(true);
-  if (viewPage !== page) {
-    viewPage = page;
-    void view.webContents.loadURL(SITE + PAGES[page]).catch(() => undefined);
-  }
+  clearTimeout(site.timer);
+  const first = typeof want.first === "string" && want.first.trim() && ARROW[want.page] ? { to: ARROW[want.page], text: want.first } : null;
+  site = { key: want.key, state: "loading", shown: true, first, timer: setTimeout(() => site.key === want.key && site.state === "loading" && siteIs("failed"), 45_000) };
+  siteIs("loading");
+  // 홍보 건에서 열었으면 만든 디자인에 그 건을 적는다
+  if (want.work) await siteSession().cookies.set({ url: SITE, name: "promo_work", value: want.work, secure: SECURE, sameSite: "lax", path: "/" });
+  else await siteSession().cookies.remove(SITE, "promo_work");
+  if (site.key !== want.key || !view) return;
+  const url = SITE + (first ? "/admin/studio/start" : !want.design ? PAGES[want.page] : ["cards", "blog"].includes(want.page) ? `${PAGES[want.page]}?d=${want.design}` : `/designs/${want.design}`);
+  await view.webContents.loadURL(url).catch(() => undefined);
+  if (first && site.key === want.key && site.state === "loading") await handOver(want.key, first);
 }
 
 // ── 화면이 부르는 일. 우리 화면에서 온 것만 받는다
@@ -219,13 +305,24 @@ on("projects:list", listProjects);
 on("projects:open", readProject);
 on("projects:save", (p) => saveNow(p));
 ipcMain.on("projects:save-now", (e, p) => {
+  let ok = false;
   try {
-    if (fromUs(e)) saveNow(p);
+    if (fromUs(e)) {
+      saveNow(p);
+      ok = true;
+    }
   } catch (err) {
-    console.warn("[save]", err);
+    console.warn("[save]", err instanceof Error ? err.message : "error");
   }
-  e.returnValue = true;
+  e.returnValue = ok;
 });
+on("projects:save-copy", saveCopy);
+on("projects:bring", async () => {
+  const r = await dialog.showOpenDialog(win, { title: "사본 폴더 열기", properties: ["openDirectory"] });
+  return r.canceled || !r.filePaths[0] ? null : bringIn(r.filePaths[0], () => ({}));
+});
+// 지난 홍보를 다시 쓸 때 가격과 기한은 비워 두고 새로 적는다
+on("projects:copy", (id) => bringIn(dirOf(id), (p) => ({ name: `${p.name} 복사`, brief: { ...p.brief, price: "", until: "", priceLine: 0 }, versions: [], asks: [], checked: {}, factsAt: "" })));
 on("projects:trash", (id) => shell.trashItem(dirOf(id)));
 on("media:pick", async (id, kind) => {
   const music = kind === "music";
@@ -261,10 +358,24 @@ on("export:show", (file) => {
 on("account:status", connected);
 on("account:login", login);
 on("account:logout", forget);
-on("site:show", async (page, box) => {
-  if (PAGES[page] && box && (await connected())) openView(page, box);
+on("site:show", async (want, box) => {
+  if (!want || !box || !PAGES[want.page] || typeof want.key !== "string") return;
+  if ((want.work && !ID.test(want.work)) || (want.design && !/^[A-Za-z0-9_-]{6,40}$/.test(want.design))) return;
+  if (await connected()) await openView(want, box);
 });
-on("site:hide", () => view?.setVisible(false));
+on("site:hide", () => {
+  site.shown = false;
+  view?.setVisible(false);
+});
+/** 홍보 건에서 만든 사이트 디자인 */
+on("site:designs", async (work) => {
+  const value = await cookie();
+  if (!value || !ID.test(work)) return null;
+  const r = await fetch(`${SITE}/api/designs`, { headers: { cookie: `__session=${value}` }, signal: AbortSignal.timeout(20_000) }).catch(() => null);
+  if (r?.status === 401) await forget();
+  const out = r?.ok ? await r.json().catch(() => null) : null;
+  return Array.isArray(out?.designs) ? out.designs.filter((d) => d.work === work) : null;
+});
 on("sources:look", async (body) => {
   const value = await cookie();
   if (!value) return { error: "로그인이 필요해요." };

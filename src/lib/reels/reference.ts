@@ -31,7 +31,7 @@ export type Reference = {
 };
 export const seen = (r: Reference) => Boolean(r.file) && r.length > 0;
 
-export type Rhythm = { used: Reference[]; skipped: { ref: Reference; why: string }[]; tease: Reference | null; answerFirst: Reference | null; quiet: Reference | null; priceHold: Reference | null; sound: Reference | null; firstChange: number | null };
+export type Rhythm = { used: Reference[]; skipped: { ref: Reference; why: string }[]; tease: Reference | null; answerFirst: Reference | null; quiet: Reference | null; priceHold: Reference | null; sound: Reference | null; firstChange: number | null; noStill: Reference | null; noDouble: Reference | null };
 
 /** 이번 홍보와 원본에 맞는 참고 영상만 골라 편집 결정을 모은다 */
 export function rhythmOf(refs: readonly Reference[], brief: { industry: ReelIndustry; goal: Goal }, sources: readonly Source[]): Rhythm {
@@ -43,7 +43,33 @@ export function rhythmOf(refs: readonly Reference[], brief: { industry: ReelIndu
     return !why;
   });
   const liked = (k: keyof typeof LIKES) => used.find((r) => r.likes.includes(k)) ?? null;
+  const avoided = (k: keyof typeof AVOIDS) => used.find((r) => r.avoids.includes(k)) ?? null;
   const firsts = used.map((r) => beatAt(r, "change") ?? r.cuts[0]).filter((n) => n !== undefined).sort((a, b) => a - b);
-  return { used, skipped, tease: liked("tease"), answerFirst: liked("answerFirst"), quiet: liked("quiet"), priceHold: liked("priceHold"), sound: liked("sound"), firstChange: firsts.length ? firsts[Math.floor((firsts.length - 1) / 2)] : null };
+  return { used, skipped, tease: liked("tease"), answerFirst: liked("answerFirst"), quiet: liked("quiet"), priceHold: liked("priceHold"), sound: liked("sound"), noStill: avoided("longStill"), noDouble: avoided("doubleText"), firstChange: firsts.length ? firsts[Math.floor((firsts.length - 1) / 2)] : null };
 }
 export const beatAt = (r: Reference, kind: BeatKind) => r.beats.find((b) => b.kind === kind)?.at;
+
+/** 참고 영상의 항목마다 이번 편집안에 실제로 들어갔는지. done 이 아니면 담당자가 눈으로 확인할 것 */
+export type Effect = { label: string; done: boolean; how: string };
+export function effectsOf(r: Reference, rhythm: Rhythm, plans: readonly { cuts: readonly { id: string; texts: readonly unknown[]; motion: string }[] }[]): Effect[] {
+  const cut = (id: string) => plans.some((p) => p.cuts.some((c) => c.id === id));
+  const like: Record<keyof typeof LIKES, [boolean, string]> = {
+    answerFirst: [plans[0]?.cuts[0]?.id === "a-answer", "첫 장면이 핵심 장면"],
+    tease: [rhythm.tease === r && cut("a-tease"), "핵심 앞에 짧은 동작"],
+    quiet: [plans.some((p) => p.cuts.some((c) => !c.texts.length)), "자막 없는 장면"],
+    sound: [false, "음악을 넣은 뒤 박자 맞추기"],
+    priceHold: [rhythm.priceHold !== null, "가격 장면 0.6초 길게"],
+  };
+  const avoid: Record<keyof typeof AVOIDS, [boolean, string]> = {
+    longStill: [true, "자막 없는 사진은 0.8초까지"],
+    slowZoom: [plans.every((p) => p.cuts.every((c) => c.motion === "none")), "확대 움직임 없음"],
+    doubleText: [true, "가격 장면에서 상품 이름 제외"],
+    hardSell: [false, "자막 문구 확인"],
+  };
+  const row = (label: string, [done, how]: [boolean, string]): Effect => ({ label, done, how });
+  return [
+    ...r.likes.map((k) => row(LIKES[k], like[k])),
+    ...r.avoids.map((k) => row(AVOIDS[k], avoid[k])),
+    ...[r.likeNote, r.avoidNote].filter((t) => t.trim()).map((t) => row(t.trim(), [false, "적은 메모"])),
+  ];
+}

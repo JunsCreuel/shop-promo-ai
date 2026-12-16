@@ -19,6 +19,8 @@ export type Brief = {
   product: string;
   /** "1호 32,000원" */
   price: string;
+  /** 가격이 여러 줄일 때 영상에 넣을 줄 (0부터) */
+  priceLine?: number;
   /** "12월 20일" 또는 "12월 20일까지" */
   until: string;
   /** 예약 · 주문을 받는 곳 ("DM", "네이버 예약", 전화번호). 적지 않았으면 영상에 넣지 않는다 */
@@ -59,7 +61,7 @@ export const headline = (b: Brief) => {
 };
 export const factsOf = (b: Brief) => {
   const prices = b.price.split("\n").map(line).filter(Boolean);
-  return { shop: line(b.shop), product: line(b.product), headline: headline(b), price: prices[0] ?? "", morePrices: prices.length > 1, until: untilLine(b.until), action: actionLine(b) };
+  return { shop: line(b.shop), product: line(b.product), headline: headline(b), price: prices[b.priceLine ?? 0] ?? prices[0] ?? "", morePrices: prices.length > 1, until: untilLine(b.until), action: actionLine(b) };
 };
 
 export type Missing = { key: keyof Brief; label: string; ask: string };
@@ -73,6 +75,8 @@ export function missingOf(b: Brief): Missing[] {
   if (b.goal === "visit" && !line(b.address)) out.push({ key: "address", label: goal.channel, ask: goal.ask });
   return out;
 }
+
+export const priceLines = (b: Pick<Brief, "price">) => b.price.split("\n").map(line).filter(Boolean);
 
 /** 적은 사실만 모은 글 (지어낸 숫자 · 접수처를 가려낼 때 비교) */
 export const briefText = (b: Brief) => [b.shop, b.product, b.price, b.until, b.contact, b.address, b.hours, b.notice].join(" ");

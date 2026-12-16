@@ -6,18 +6,20 @@ import { isVideo, mediaUrl, type Project } from "./project";
 
 type Past = { before: Project[]; now: Project; after: Project[]; key: string; at: number };
 const KEEP = 100;
+export type Saved = "saved" | "saving" | "failed";
 
 /** 목록 그림과 견줄 모양(첫 컷 · 차례 · 마무리)을 같이 적는다 */
-const forSave = (p: Project): Project => ({ ...p, cover: coverOf(p), shape: p.edit && shapeOf(p.name, p.edit, (id) => p.sources.find((s) => s.id === id)?.role) });
+export const forSave = (p: Project): Project => ({ ...p, cover: coverOf(p), shape: p.edit && shapeOf(p.name, p.edit, (id) => p.sources.find((s) => s.id === id)?.role) });
 const coverOf = (p: Project) => p.sources.find((s) => s.id === (p.edit?.cuts[0]?.source ?? p.sources[0]?.id))?.thumb ?? "";
 
-/** 작업 하나: 고치기 · 되돌리기 · 저절로 저장 */
+/** 작업 하나: 고치기 · 실행 취소 · 저절로 저장. 실제로 쓴 뒤에만 "저장됨"이 된다 */
 export function useProject(first: Project) {
   const [past, setPast] = useState<Past>({ before: [], now: first, after: [], key: "", at: 0 });
-  const [saved, setSaved] = useState<"saved" | "saving" | "failed">("saved");
+  const [saved, setSaved] = useState<Saved>("saved");
+  const [wrote, setWrote] = useState(first);
   const project = past.now;
 
-  /** key 가 같은 고침이 잇달아 오면(글자 치기 · 끌기) 되돌리기 한 번으로 묶는다 */
+  /** key 가 같은 고침이 잇달아 오면(글자 치기 · 끌기) 실행 취소 한 번으로 묶는다 */
   const change = useCallback((next: Partial<Project> | ((p: Project) => Project), key = "") => {
     const at = performance.now();
     setPast((h) => {
@@ -27,43 +29,63 @@ export function useProject(first: Project) {
       return { before: same ? h.before : [...h.before.slice(-KEEP), h.now], now, after: [], key, at };
     });
   }, []);
+  /** 실행 취소로 되돌아가지 않는 기록 (시안 차수 · 수정 요청) */
+  const stamp = useCallback((fn: (p: Project) => Project) => setPast((h) => ({ ...h, before: h.before.map(fn), now: fn(h.now), after: h.after.map(fn) })), []);
   const undo = useCallback(() => setPast((h) => (h.before.length ? { before: h.before.slice(0, -1), now: h.before[h.before.length - 1], after: [h.now, ...h.after], key: "", at: 0 } : h)), []);
   const redo = useCallback(() => setPast((h) => (h.after.length ? { before: [...h.before, h.now], now: h.after[0], after: h.after.slice(1), key: "", at: 0 } : h)), []);
 
   const written = useRef(first);
   const latest = useRef(first);
+  const writing = useRef<Promise<boolean>>(Promise.resolve(true));
+  /** 안 쓴 것을 모두 쓰고 나서 답한다 (못 쓰면 false, 고친 내용은 그대로 남는다) */
+  const flush = useCallback(async (): Promise<boolean> => {
+    for (;;) {
+      await writing.current;
+      const p = latest.current;
+      if (written.current === p) {
+        setSaved("saved");
+        return true;
+      }
+      setSaved("saving");
+      writing.current = window.studio.save(forSave(p)).then(
+        () => {
+          written.current = p;
+          setWrote(p);
+          return true;
+        },
+        () => false,
+      );
+      if (!(await writing.current)) {
+        setSaved("failed");
+        return false;
+      }
+    }
+  }, []);
   useEffect(() => {
     latest.current = project;
     if (written.current === project) return;
-    const timer = setTimeout(() => {
-      setSaved("saving");
-      window.studio.save(forSave(project)).then(
-        () => {
-          written.current = project;
-          if (latest.current === project) setSaved("saved");
-        },
-        () => setSaved("failed"),
-      );
-    }, 500);
+    const timer = setTimeout(() => void flush(), 500);
     return () => clearTimeout(timer);
-  }, [project]);
-  // 창을 닫거나 목록으로 나갈 때 아직 안 쓴 것을 바로 쓴다
-  useEffect(() => {
-    const flush = () => {
-      const p = latest.current;
-      if (written.current === p) return;
-      written.current = p;
-      window.studio.saveNow(forSave(p));
-    };
-    window.addEventListener("beforeunload", flush);
-    return () => {
-      window.removeEventListener("beforeunload", flush);
-      flush();
-    };
+  }, [project, flush]);
+  /** 창을 닫을 때: 기다릴 수 없어 바로 쓴다 */
+  const flushNow = useCallback((): boolean => {
+    const p = latest.current;
+    if (written.current === p) return true;
+    if (!window.studio.saveNow(forSave(p))) {
+      setSaved("failed");
+      return false;
+    }
+    written.current = p;
+    setWrote(p);
+    setSaved("saved");
+    return true;
   }, []);
 
-  return { project, change, undo, redo, canUndo: past.before.length > 0, canRedo: past.after.length > 0, saved };
+  // 저장 전인데 "저장됨"으로 보이지 않게
+  const shown: Saved = saved === "saved" && wrote !== project ? "saving" : saved;
+  return { project, change, stamp, undo, redo, canUndo: past.before.length > 0, canRedo: past.after.length > 0, saved: shown, flush, flushNow };
 }
+export type Work = ReturnType<typeof useProject>;
 
 /** 원본을 열어 둔다 (파일마다 한 번). 나란히 보는 화면은 저마다 따로 연다 — 영상 하나를 둘이 같이 옮기지 않게 */
 export function useOpened(project: Pick<Project, "id" | "sources">) {

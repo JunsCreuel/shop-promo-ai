@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import { apartFrames, cannotShrink, cleanPages, contrast, isRecap, tidyColors, type CardPage, type Frame, type Look, type Part } from "./cardPage";
+import { apartFrames, cannotShrink, keepFits, cleanPages, contrast, isRecap, tidyColors, type CardPage, type Frame, type Look, type Part } from "./cardPage";
 
 vi.mock("server-only", () => ({}));
 const answer = vi.hoisted(() => ({ now: {} as Record<string, unknown> }));
@@ -129,5 +129,14 @@ describe("cannotShrink (2026-12-07 더 줄일 수 없는 글자 칩)", () => {
   });
   it("작게 칩이 아니면 그대로", () => {
     expect(cannotShrink([page("title", "s")], "물그릇 글자 색 바꾸기")).toBe(false);
+  });
+});
+
+describe("keepFits", () => {
+  const page = (photo: number, photoAs: CardPage["photoAs"] = "full"): CardPage => ({ tone: "photo", photo, photoAs, place: "top", scene: "", parts: [] });
+  const fit = { zoom: 1.5, x: 0.2, y: 0.5 };
+  it("글을 다시 받아도 같은 사진 · 같은 모양의 장은 맞춘 자리를 지킨다", () => {
+    const now = [{ ...page(1), fit }, page(2)];
+    expect(keepFits([page(2), page(1), page(1, "half"), page(0)], now).map((p) => p.fit)).toEqual([undefined, fit, undefined, undefined]);
   });
 });

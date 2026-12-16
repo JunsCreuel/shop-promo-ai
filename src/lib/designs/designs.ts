@@ -52,7 +52,7 @@ export const designBodySchema = z.object({
 });
 export type DesignBody = z.infer<typeof designBodySchema>;
 
-export type DesignSummary = { id: string; title: string; sizeId: string; mode: string; thumb: string | null; updatedAt: string };
+export type DesignSummary = { id: string; title: string; sizeId: string; mode: string; thumb: string | null; updatedAt: string; /** PROMO 스튜디오의 홍보 건 */ work?: string };
 
 /**
  * 원본 디자인을 지우면 그 수정 사본도 같이 지울지 (P-016 구조 5-3). 데이터를 지우는 일이라 대표 확인 전까지 끔 —
@@ -61,6 +61,8 @@ export type DesignSummary = { id: string; title: string; sizeId: string; mode: s
 export const DELETE_COPIES_WITH_PARENT: boolean = false;
 type DesignDoc = DesignBody & {
   uid: string;
+  /** PROMO 스튜디오의 홍보 건 번호 (거기서 열어 만든 것만) */
+  work?: string;
   createdAt: string;
   updatedAt: string;
   /** 인쇄용 고화질을 받은 적 있음 (P-008) */ hqPaid?: boolean;
@@ -110,7 +112,7 @@ async function storeBody(uid: string, id: string, body: DesignBody): Promise<{ l
   return { layers: pages[0].layers, pages };
 }
 
-export async function createDesign(user: SessionUser, body: DesignBody, clientId?: string): Promise<{ id: string; updatedAt: string; layers: DesignBody["layers"]; pages?: DesignBody["pages"] }> {
+export async function createDesign(user: SessionUser, body: DesignBody, clientId?: string, work?: string): Promise<{ id: string; updatedAt: string; layers: DesignBody["layers"]; pages?: DesignBody["pages"] }> {
   // 원본이 내 디자인일 때만 사본 표시를 남긴다 (남의 id 를 적으면 표시 없이 한 장으로)
   if (body.parent) {
     const own = await ownDoc(user, body.parent).then(() => true).catch(() => false);
@@ -120,7 +122,7 @@ export async function createDesign(user: SessionUser, body: DesignBody, clientId
   const ref = db.collection(COL).doc();
   const stored = await storeBody(user.uid, ref.id, body);
   const now = new Date().toISOString();
-  await ref.set(stripUndefined({ ...body, ...stored, uid: user.uid, clientId, createdAt: now, updatedAt: now }));
+  await ref.set(stripUndefined({ ...body, ...stored, uid: user.uid, clientId, work, createdAt: now, updatedAt: now }));
   await trimForPlan(user);
   return { id: ref.id, updatedAt: now, ...stored };
 }
@@ -168,13 +170,13 @@ export async function deleteDesign(user: SessionUser, id: string): Promise<void>
 /** 내 디자인 목록 (최근 고친 순). 요금제 보관 기간이 지난 것은 지운다. 원본이 있는 수정 사본은 원본 카드 하나로 (P-016 구조 2) */
 export async function listDesigns(user: SessionUser): Promise<DesignSummary[]> {
   await trimForPlan(user);
-  const snap = await db.collection(COL).where("uid", "==", user.uid).select("title", "sizeId", "mode", "thumb", "updatedAt", "parent").limit(500).get();
+  const snap = await db.collection(COL).where("uid", "==", user.uid).select("title", "sizeId", "mode", "thumb", "updatedAt", "parent", "work").limit(500).get();
   const rows = snap.docs.map((d) => {
     const v = d.data() as Partial<DesignDoc>;
-    return { id: d.id, parent: v.parent, title: v.title ?? "", sizeId: v.sizeId ?? "", mode: v.mode ?? "", thumb: v.thumb ?? null, updatedAt: v.updatedAt ?? "" };
+    return { id: d.id, parent: v.parent, title: v.title ?? "", sizeId: v.sizeId ?? "", mode: v.mode ?? "", thumb: v.thumb ?? null, updatedAt: v.updatedAt ?? "", work: v.work };
   });
   return visibleDesigns(rows)
-    .map((r): DesignSummary => ({ id: r.id, title: r.title, sizeId: r.sizeId, mode: r.mode, thumb: r.thumb, updatedAt: r.updatedAt }))
+    .map((r): DesignSummary => ({ id: r.id, title: r.title, sizeId: r.sizeId, mode: r.mode, thumb: r.thumb, updatedAt: r.updatedAt, ...(r.work ? { work: r.work } : {}) }))
     .sort((a, b) => b.updatedAt.localeCompare(a.updatedAt));
 }
 
