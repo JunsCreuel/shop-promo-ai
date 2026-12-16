@@ -38,6 +38,17 @@ export type CutText = {
   to: number | null;
 };
 export type Tone = { light: number; warm: number };
+/** 시각에 고정한 자막. 장면 여럿에 걸쳐도 된다 (장면에 연결한 자막은 Cut.texts) */
+export type Line = Omit<CutText, "from" | "to"> & { id: string; start: number; seconds: number };
+/** tie = 연결한 장면. 있으면 start 는 그 장면이 시작하고 지난 초, 없으면 영상의 시각 */
+type Tied = { id: string; start: number; seconds: number; tie?: string };
+/** 소리는 그대로 두고 화면만 잠시 덮는 사진 · 영상 */
+export type Over = Tied & { source: string; from: number; frame: Frame; tone?: Tone };
+/** 장면의 화면과 따로 가는 소리. own = 화면을 바꾸기 전 그 장면의 소리 (장면 길이를 따라간다) */
+export type Sound = Tied & { source: string; from: number; volume: number; name?: string; own?: boolean };
+/** 따로 고르고 잠그는 줄 */
+export const LANES = { over: "덮는 화면", film: "영상", text: "자막", sound: "소리", music: "음악" } as const;
+export type Lane = keyof typeof LANES;
 export type Cut = {
   id: string;
   source: string;
@@ -68,6 +79,11 @@ export type EditPlan = {
   question: string;
   why: string;
   cuts: Cut[];
+  lines?: Line[];
+  overs?: Over[];
+  sounds?: Sound[];
+  /** 잠근 줄. 다른 줄을 고쳐도 내용과 시각이 바뀌지 않는다 */
+  locks?: Lane[];
   /** 쓰지 않은 원본과 이유 */
   unused: { source: string; why: string }[];
   notes: string[];
@@ -76,6 +92,10 @@ export type EditPlan = {
 };
 
 export const round1 = (n: number) => Math.round(n * 10) / 10;
+/** 편집하는 시각은 모두 프레임에 맞춘다 (예전에 저장한 0.1초 눈금은 3프레임이라 그대로 맞는다) */
+export const onFrame = (n: number) => Math.round(n * FPS) / FPS;
+/** 화면에 적는 초 */
+export const sec = (n: number) => String(Math.round(n * 100) / 100);
 /** 0.1초 눈금에서 넘지 않게 · 모자라지 않게 */
 export const floor1 = (n: number) => Math.floor(n * 10 + 1e-6) / 10;
 export const ceil1 = (n: number) => Math.max(0, Math.ceil(n * 10 - 1e-6) / 10);
@@ -84,15 +104,15 @@ export const ceil1 = (n: number) => Math.max(0, Math.ceil(n * 10 - 1e-6) / 10);
  * 프레임이 바뀌는 때에 꼭 맞추면 앞 프레임이 나올 수 있어 조금 안쪽을 보고, 마지막 프레임은 넘지 않는다.
  */
 export const sourceAt = (from: number, local: number, length: number) => Math.max(0, Math.min(from + local + 0.004, length - 0.02));
-export const editSeconds = (e: Pick<EditPlan, "cuts">) => round1(e.cuts.reduce((n, c) => n + c.seconds, 0));
-export const cutStart = (e: Pick<EditPlan, "cuts">, index: number) => round1(e.cuts.slice(0, index).reduce((n, c) => n + c.seconds, 0));
+export const editSeconds = (e: Pick<EditPlan, "cuts">) => onFrame(e.cuts.reduce((n, c) => n + c.seconds, 0));
+export const cutStart = (e: Pick<EditPlan, "cuts">, index: number) => onFrame(e.cuts.slice(0, index).reduce((n, c) => n + c.seconds, 0));
 
 /** 시각 t 의 컷. 끝을 넘으면 마지막 컷의 마지막 화면 */
 export function cutAt(e: Pick<EditPlan, "cuts">, t: number): { index: number; local: number } {
   let start = 0;
   for (let i = 0; i < e.cuts.length; i++) {
     const s = e.cuts[i].seconds;
-    if (t < start + s || i === e.cuts.length - 1) return { index: i, local: Math.min(s, Math.max(0, t - start)) };
+    if (t < start + s - 1e-6 || i === e.cuts.length - 1) return { index: i, local: Math.min(s, Math.max(0, t - start)) };
     start += s;
   }
   return { index: -1, local: 0 };

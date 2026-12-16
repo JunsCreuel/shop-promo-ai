@@ -111,8 +111,8 @@ export function Pop({ label, trigger, className, panel, right, up, children }: P
 
 export type MoreItem = { label: string; onClick: () => void; disabled?: boolean; why?: string };
 /** 자주 쓰지 않는 동작 */
-export const More = ({ items, label = "더보기", up }: { items: readonly MoreItem[]; label?: string; up?: boolean }) => (
-  <Pop label={label} right up={up} trigger={<Mark name="more" />} className="grid h-10 w-10 place-items-center" panel="w-max min-w-52 p-1!">
+export const More = ({ items, label = "더보기", up, trigger }: { items: readonly MoreItem[]; label?: string; up?: boolean; trigger?: ReactNode }) => (
+  <Pop label={label} right up={up} trigger={trigger ?? <Mark name="more" />} className={cn("grid h-10 place-items-center", !trigger && "w-10")} panel="w-max min-w-52 p-1!">
     {(close) => (
       <ul>
         {items.map((m) => (

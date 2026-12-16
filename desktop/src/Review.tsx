@@ -177,10 +177,12 @@ export function ReviewTool({ project, frames, checks, viewing, same, time, chang
   );
 }
 
-export function MusicTool({ music, kept, onVolume, onUnder, onSnap, onDrop, onClose }: { music: Music; /** 촬영 소리가 남은 장면이 있는지 */ kept: boolean; onVolume: (v: number) => void; onUnder: (on: boolean) => void; onSnap: () => void; onDrop: () => void; onClose: () => void }) {
+export function MusicTool({ held, music, kept, onVolume, onUnder, onSnap, onDrop, onClose }: { /** 음악 줄을 잠금 */ held: boolean; music: Music; /** 촬영 소리가 남은 장면이 있는지 */ kept: boolean; onVolume: (v: number) => void; onUnder: (on: boolean) => void; onSnap: () => void; onDrop: () => void; onClose: () => void }) {
   return (
     <Panel title="음악" sub={kept ? "촬영 소리와 함께" : undefined} onClose={onClose}>
       <p className="text-base font-semibold break-all">{music.name}</p>
+      {held && <p className="text-sm font-semibold">음악 줄 잠금, 해제 후 변경 가능</p>}
+      <fieldset disabled={held} className="space-y-4 disabled:opacity-50">
       <Slide label="음악 크기" step={0.05} value={music.volume} show={`${Math.round(music.volume * 100)}%`} onChange={onVolume} />
       {kept && (
         <label className="flex items-center gap-2 text-sm font-semibold">
@@ -197,6 +199,7 @@ export function MusicTool({ music, kept, onVolume, onUnder, onSnap, onDrop, onCl
           음악 삭제
         </Plain>
       </div>
+      </fieldset>
     </Panel>
   );
 }

@@ -7,6 +7,8 @@ const PATHS = {
   redo: <path d="m15 14 5-5-5-5M20 9H10a6 6 0 0 0 0 12h3" />,
   play: <path d="M7 4.5v15l12-7.5-12-7.5Z" fill="currentColor" />,
   pause: <path d="M8 5v14M16 5v14" strokeWidth={4} />,
+  stepBack: <path d="M7 6v12M18 6l-7 6 7 6" />,
+  stepNext: <path d="M17 6v12M6 6l7 6-7 6" />,
   full: <path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5" />,
   music: (
     <>
@@ -35,6 +37,18 @@ const PATHS = {
     <>
       <circle cx="10.5" cy="10.5" r="6.5" />
       <path d="m15.5 15.5 5 5" />
+    </>
+  ),
+  lock: (
+    <>
+      <rect x="5" y="11" width="14" height="9" rx="1.5" fill="currentColor" />
+      <path d="M8 11V8a4 4 0 0 1 8 0v3" />
+    </>
+  ),
+  unlock: (
+    <>
+      <rect x="5" y="11" width="14" height="9" rx="1.5" />
+      <path d="M8 11V7.5a4 4 0 0 1 7.6-1.7" />
     </>
   ),
   chevron: <path d="m5 9 7 7 7-7" strokeWidth={2.4} />,

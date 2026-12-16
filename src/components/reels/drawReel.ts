@@ -1,4 +1,5 @@
-import { FPS, H, W, cutAt, place, sourceAt, textOn, type Cut, type CutText, type EditPlan, type Placed, type TextFont, type Tone } from "@/lib/reels/edit";
+import { FPS, H, W, cutAt, cutStart, editSeconds, place, sourceAt, textOn, type Cut, type CutText, type EditPlan, type Line, type Placed, type TextFont, type Tone } from "@/lib/reels/edit";
+import { shownAt, type Shown } from "@/lib/reels/lanes";
 import { breakLines, lineText, toWords, type Word } from "@/lib/reels/text";
 
 /**
@@ -85,7 +86,7 @@ function drawLines(g: Ctx, f: Fitted, y: number, look: Look) {
 }
 
 /** 원본을 계획한 구도로 놓는다. 움직임은 계획에 적힌 때만 */
-function drawMedia(g: Ctx, m: ReelMedia | undefined, cut: Cut, progress: number, tone: string) {
+function drawMedia(g: Ctx, m: ReelMedia | undefined, cut: Pick<Shown, "frame" | "motion" | "tone">, progress: number, tone: string) {
   g.fillStyle = cut.frame.view === "whole" ? tone : DARK;
   g.fillRect(0, 0, W, H);
   const [mw, mh] = m ? mediaSize(m) : [0, 0];
@@ -121,12 +122,15 @@ const GAP = 12;
 
 type Row = { x: CutText; n: number; f: Fitted; y: number };
 /** 같은 자리의 글을 한 덩어리로 쌓는다. 나중에 나오는 글의 자리도 처음부터 비워 둬서 먼저 나온 글이 밀리지 않는다 */
-function stacks(g: Ctx, cut: Cut, band: Placed | null): { top: number; total: number; rows: Row[] }[] {
+function stacks(g: Ctx, cut: Cut, band: Placed | null, fixed: readonly Block[]): { top: number; total: number; rows: Row[] }[] {
   return (["top", "center", "bottom"] as const).flatMap((where) => {
     const all = cut.texts.flatMap((x, n) => (x.place === where && x.text.trim() ? [{ x, n, f: fit(g, x.text, TEXT_W, SIZES[x.size], 2, x.font) }] : []));
     if (!all.length) return [];
     const total = all.reduce((n, r) => n + blockH(r.f), 0) + GAP * (all.length - 1);
-    const top = where === "center" ? H * 0.46 - total / 2 : where === "top" ? (band ? band.top - 48 - total : TOP) : band ? band.top + band.height + 44 : BOTTOM - total;
+    const usual = where === "center" ? H * 0.46 - total / 2 : where === "top" ? (band ? band.top - 48 - total : TOP) : band ? band.top + band.height + 44 : BOTTOM - total;
+    // 시각에 고정한 자막이 같은 자리에 있으면 겹치지 않게 그 위나 아래로
+    const f = fixed.find((b) => b.where === where);
+    const top = !f ? usual : where === "bottom" ? Math.min(usual, f.top - GAP - total) : Math.max(usual, f.top + f.total + GAP);
     let y = top;
     const rows = all.map((r) => {
       const row = { ...r, y };
@@ -136,25 +140,49 @@ function stacks(g: Ctx, cut: Cut, band: Placed | null): { top: number; total: nu
     return [{ top, total, rows }];
   });
 }
+type LineRow = { x: Line; f: Fitted; y: number };
+type Block = { where: CutText["place"]; top: number; total: number; rows: LineRow[] };
+/** 시각에 고정한 자막의 자리. from ~ to 동안 나오는 것을 함께 쌓아서, 장면이 바뀌어도 움직이지 않는다 */
+function fixedBlocks(g: Ctx, edit: EditPlan, from: number, to: number): Block[] {
+  return (["top", "center", "bottom"] as const).flatMap((where) => {
+    // 이 사이에 나오는 것과, 그것과 시간이 겹치는 것까지 (자막 하나가 두 장면에서 다른 높이에 놓이지 않게)
+    const all = (edit.lines ?? []).filter((x) => x.place === where && x.text.trim());
+    const on = (x: Line, a: number, b: number) => x.start < b - 1e-6 && x.start + x.seconds > a + 1e-6;
+    const here = all.filter((x) => on(x, from, to) || all.some((o) => on(o, from, to) && on(x, o.start, o.start + o.seconds)));
+    if (!here.length) return [];
+    const fitted = here.map((x) => ({ x, f: fit(g, x.text, TEXT_W, SIZES[x.size], 2, x.font) }));
+    const total = fitted.reduce((n, r) => n + blockH(r.f), 0) + GAP * (fitted.length - 1);
+    const top = where === "center" ? H * 0.46 - total / 2 : where === "top" ? TOP : BOTTOM - total;
+    let y = top;
+    const rows = fitted.map((r) => {
+      const row = { ...r, y };
+      y += blockH(r.f) + GAP;
+      return row;
+    });
+    return [{ where, top, total, rows }];
+  });
+}
+const lineOn = (x: Line, t: number) => t >= x.start - 1e-6 && t < x.start + x.seconds - 1e-6;
 const bandOf = (cut: Cut, m: ReelMedia | undefined): Placed | null => (m && cut.frame.view !== "fill" ? place(cut.frame, ...mediaSize(m)) : null);
 
-/** 시각 t 에 보이는 자막이 놓인 자리 (화면에서 자막을 눌러 고르게). n = 그 컷의 몇 번째 자막인지 */
-export function textAreas(g: Ctx, edit: EditPlan, media: ReadonlyMap<string, ReelMedia>, t: number): { n: number; x0: number; x1: number; y0: number; y1: number }[] {
+/** 시각 t 에 보이는 자막이 놓인 자리 (화면에서 자막을 눌러 고르게). n = 그 컷의 몇 번째 자막인지, line = 시각에 고정한 자막 */
+export function textAreas(g: Ctx, edit: EditPlan, media: ReadonlyMap<string, ReelMedia>, t: number): { n: number; line: string | null; x0: number; x1: number; y0: number; y1: number }[] {
   const { index, local } = cutAt(edit, t);
   const cut = edit.cuts[index];
   if (!cut) return [];
-  return stacks(g, cut, bandOf(cut, media.get(cut.source)))
-    .flatMap((s) => s.rows)
-    .filter((r) => textOn(cut, r.x, local))
-    .map(({ n, f, y }) => {
-      setFont(g, f.size, 800, f.font);
-      const half = Math.max(...f.lines.map((l) => g.measureText(lineText(l)).width)) / 2 + f.size * 0.3;
-      return { n, x0: CENTER - half, x1: CENTER + half, y0: y, y1: y + blockH(f) };
-    });
+  const start = cutStart(edit, index);
+  const fixed = fixedBlocks(g, edit, start, start + cut.seconds);
+  const area = (n: number, line: string | null, f: Fitted, y: number) => {
+    setFont(g, f.size, 800, f.font);
+    const half = Math.max(...f.lines.map((l) => g.measureText(lineText(l)).width)) / 2 + f.size * 0.3;
+    return { n, line, x0: CENTER - half, x1: CENTER + half, y0: y, y1: y + blockH(f) };
+  };
+  const tied = stacks(g, cut, bandOf(cut, media.get(cut.source)), fixed).flatMap((s) => s.rows);
+  return [...tied.filter((r) => textOn(cut, r.x, local)).map((r) => area(r.n, null, r.f, r.y)), ...fixed.flatMap((b) => b.rows.filter((r) => lineOn(r.x, t)).map((r) => area(-1, r.x.id, r.f, r.y)))];
 }
 
-function drawTexts(g: Ctx, cut: Cut, before: Cut | undefined, local: number, hot: string, band: Placed | null) {
-  for (const { top, total, rows } of stacks(g, cut, band)) {
+function drawTexts(g: Ctx, cut: Cut, before: Cut | undefined, local: number, hot: string, band: Placed | null, fixed: readonly Block[]) {
+  for (const { top, total, rows } of stacks(g, cut, band, fixed)) {
     const on = rows.filter((r) => textOn(cut, r.x, local));
     if (on.some((r) => r.x.look === "shade")) shade(g, top, total);
     for (const { x, f, y } of rows) {
@@ -162,13 +190,23 @@ function drawTexts(g: Ctx, cut: Cut, before: Cut | undefined, local: number, hot
         // 앞 컷에서 이어지는 글은 다시 떠오르지 않는다
         const kept = x.from === 0 && (!before || before.texts.some((p) => p.text === x.text && p.place === x.place && p.to === null));
         const enter = kept ? 1 : Math.min(1, (local - x.from) / 0.16);
-        g.save();
-        g.globalAlpha = enter;
-        const color = x.ink === "accent" ? hot : x.ink === "dark" ? DARK : "#FFFFFF";
-        drawLines(g, f, y, { color, hot: x.ink === "dark" ? DARK : hot, outline: x.look === "outline", box: x.look === "box" ? DARK : undefined, weight: x.size === "mid" || x.size === "small" ? 700 : 800 });
-        g.restore();
+        drawText(g, x, f, y, enter, hot);
       }
     }
+  }
+}
+function drawText(g: Ctx, x: Pick<CutText, "ink" | "look" | "size">, f: Fitted, y: number, alpha: number, hot: string) {
+  g.save();
+  g.globalAlpha = alpha;
+  const color = x.ink === "accent" ? hot : x.ink === "dark" ? DARK : "#FFFFFF";
+  drawLines(g, f, y, { color, hot: x.ink === "dark" ? DARK : hot, outline: x.look === "outline", box: x.look === "box" ? DARK : undefined, weight: x.size === "mid" || x.size === "small" ? 700 : 800 });
+  g.restore();
+}
+function drawFixed(g: Ctx, blocks: readonly Block[], t: number, hot: string) {
+  for (const { top, total, rows } of blocks) {
+    const on = rows.filter((r) => lineOn(r.x, t));
+    if (on.some((r) => r.x.look === "shade")) shade(g, top, total);
+    for (const { x, f, y } of on) drawText(g, x, f, y, x.start <= 0 ? 1 : Math.min(1, (t - x.start) / 0.16), hot);
   }
 }
 
@@ -186,21 +224,27 @@ function shade(g: Ctx, y: number, tall: number) {
 }
 
 /** 편집 계획의 시각 t 화면. 계획에 없는 제목 · 자막 · 확대 · 끝 장면을 더하지 않는다 */
-export function drawEdit(g: Ctx, edit: EditPlan, media: ReadonlyMap<string, ReelMedia>, accent: Accent, t: number, toneOf: (source: string) => string = () => DARK, words = true): void {
-  const { index, local } = cutAt(edit, t);
-  const cut = edit.cuts[index];
-  if (!cut) {
+export function drawEdit(g: Ctx, edit: EditPlan, media: ReadonlyMap<string, ReelMedia>, accent: Accent, t: number, toneOf: (source: string) => string = () => DARK, words = true, /** 덮는 화면에 쓰는 원본 (재생하는 동안 장면과 같은 파일을 따로 움직이려고 나눈다) */ overs: ReadonlyMap<string, ReelMedia> = media): void {
+  const shown = shownAt(edit, t);
+  if (!shown) {
     g.fillStyle = DARK;
     g.fillRect(0, 0, W, H);
     return;
   }
-  const m = media.get(cut.source);
-  drawMedia(g, m, cut, Math.min(1, local / cut.seconds), toneOf(cut.source));
-  if (cut.dim) {
-    g.fillStyle = `rgba(0,0,0,${cut.dim * Math.min(1, local / 0.25)})`;
+  const { index } = shown;
+  const cut = edit.cuts[index];
+  const start = cutStart(edit, index);
+  const local = Math.min(cut.seconds, Math.max(0, t - start));
+  drawMedia(g, (shown.over ? overs : media).get(shown.source), shown, Math.min(1, shown.local / shown.seconds), toneOf(shown.source));
+  if (shown.dim) {
+    g.fillStyle = `rgba(0,0,0,${shown.dim * Math.min(1, local / 0.25)})`;
     g.fillRect(0, 0, W, H);
   }
-  if (words) drawTexts(g, cut, edit.cuts[index - 1], local, ACCENTS[accent].color, bandOf(cut, m));
+  if (!words) return;
+  const fixed = fixedBlocks(g, edit, start, Math.min(editSeconds(edit), start + cut.seconds));
+  const hot = ACCENTS[accent].color;
+  drawTexts(g, cut, edit.cuts[index - 1], local, hot, bandOf(cut, media.get(cut.source)), fixed);
+  drawFixed(g, fixed, t, hot);
 }
 
 /** 컷이 시작하고 local 초 뒤에 보일 조각의 시각 (타임라인 그림 · 저장과 같은 계산) */

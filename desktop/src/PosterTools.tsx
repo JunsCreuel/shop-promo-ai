@@ -8,6 +8,7 @@ import { partLabel } from "@/lib/poster/checks";
 import { FACTS, K, OUTS, PAPERS, PART_IDS, PRINT_MM, SNS, UNIT, ZOOM, factTexts, fieldOf, isLocked, paperName, partOf, photoOf, withLock, withOut, withPart, withPhoto, withWord, withoutWord, type OutId, type PaperId, type PartId, type PhotoLook, type Poster, type Print, type SnsId } from "@/lib/poster/poster";
 import { briefPost, priceLines, type Brief } from "@/lib/reels/brief";
 import { TEXT_FONTS, type TextFont } from "@/lib/reels/edit";
+import { captionsOf } from "@/lib/reels/lanes";
 import type { Source } from "@/lib/reels/source";
 import { cn } from "@/lib/utils/cn";
 import { IconButton, Plain } from "./controls";
@@ -176,7 +177,7 @@ function effectsOf(scope: Scope, id: PartId, project: Project, poster: Poster, o
     const rest = [edit ? CHANNELS.reels : "", ...others.map((c) => CHANNELS[c])].filter(Boolean);
     return rest.length ? [...out, [rest.join(" · "), "그대로"]] : out;
   }
-  const captions = edit?.cuts.reduce((n, c) => n + c.texts.filter((t) => t.fact && FACTS[id].includes(t.fact)).length, 0);
+  const captions = edit && !edit.locks?.includes("text") ? captionsOf(edit).filter((c) => c.text.fact && FACTS[id].includes(c.text.fact)).length : 0;
   if (captions) out.push([`릴스 자막 ${captions}곳`, "바뀜"]);
   if (edit && post && post === briefPost(brief)) out.push(["인스타 글", "바뀜"]);
   out.push(...others.map((c): Effect => [CHANNELS[c], "직접 수정 필요"]));

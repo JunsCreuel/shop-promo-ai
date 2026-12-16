@@ -1,7 +1,7 @@
 import type { Mp4Audio } from "@/lib/reels/mp4";
 
 /** 소리 조각: 파일의 offset 초부터 seconds 동안을 영상의 start 초에 얹는다 */
-export type SoundPart = { url: string; start: number; offset: number; seconds: number; volume: number; loop?: boolean; fadeOut?: number; /** 이 구간에서는 작게 (촬영 소리가 들리게) */ dips?: readonly Dip[] };
+export type SoundPart = { url: string; start: number; offset: number; seconds: number; volume: number; /** 꼭 들려야 하는 소리의 이름. 못 읽으면 저장을 멈추고 알린다 */ name?: string; /** 장면의 촬영 소리면 그 번호 */ cut?: number; loop?: boolean; fadeOut?: number; /** 이 구간에서는 작게 (촬영 소리가 들리게) */ dips?: readonly Dip[] };
 /** 촬영 소리 아래에 깔릴 때의 음악 크기 */
 export const DUCK = 0.3;
 const RAMP = 0.2;
@@ -15,6 +15,26 @@ export function joinDips(dips: readonly Dip[]): Dip[] {
     else out.push({ ...d });
   }
   return out;
+}
+
+/** 때마다의 크기 [영상의 초, 크기]. 사이는 곧게 잇는다. 미리 보기와 저장이 같은 값을 쓴다 */
+export function levelsOf(p: Omit<SoundPart, "url" | "offset">, length: number): [number, number][] {
+  const end = Math.min(length, p.start + p.seconds);
+  // 장면이 바뀌는 곳에서 딱 소리가 나지 않게 아주 짧게 여닫는다
+  const soft = Math.min(0.015, p.seconds / 4);
+  const out = Math.max(soft, Math.min(p.fadeOut ?? 0, p.seconds / 2));
+  const dips = joinDips(p.dips ?? []).flatMap((d): [number, number][] => {
+    const [from, to] = [Math.max(p.start + soft, d.from - RAMP), Math.min(end - out, d.to)];
+    return to - from <= RAMP * 2 ? [] : [[from, p.volume], [from + RAMP, p.volume * DUCK], [to, p.volume * DUCK], [Math.min(end - out, to + RAMP), p.volume]];
+  });
+  return [[p.start, 0], [p.start + soft, p.volume], ...dips, [end - out, p.volume], [end, 0]];
+}
+/** 영상의 시각 t 에서의 크기 */
+export function levelAt(levels: readonly (readonly [number, number])[], t: number): number {
+  const n = levels.findIndex(([at]) => at > t);
+  if (n <= 0) return 0;
+  const [[a, x], [b, y]] = [levels[n - 1], levels[n]];
+  return x + ((y - x) * (t - a)) / (b - a || 1);
 }
 
 const RATE = 48_000;
@@ -34,35 +54,27 @@ export async function mixSound(parts: readonly SoundPart[], length: number): Pro
     return next;
   };
   let used = 0;
+  const lost: string[] = [];
   for (const p of parts) {
-    if (p.volume <= 0) continue;
+    if (p.volume <= 0 || p.start >= length) continue;
     const buffer = await load(p.url);
-    if (!buffer) continue;
+    if (!buffer) {
+      // 원본에 소리가 없는 것과 파일을 못 읽은 것은 다르다
+      if (p.name) lost.push(p.name);
+      continue;
+    }
     const source = ctx.createBufferSource();
     source.buffer = buffer;
     source.loop = p.loop === true;
     const gain = ctx.createGain();
     const end = Math.min(length, p.start + p.seconds);
-    // 장면이 바뀌는 곳에서 딱 소리가 나지 않게 아주 짧게 여닫는다
-    const soft = Math.min(0.015, p.seconds / 4);
-    const out = Math.max(soft, Math.min(p.fadeOut ?? 0, p.seconds / 2));
-    gain.gain.setValueAtTime(0, p.start);
-    gain.gain.linearRampToValueAtTime(p.volume, p.start + soft);
-    for (const d of joinDips(p.dips ?? [])) {
-      const [from, to] = [Math.max(p.start + soft, d.from - RAMP), Math.min(end - out, d.to)];
-      if (to - from <= RAMP * 2) continue;
-      gain.gain.setValueAtTime(p.volume, from);
-      gain.gain.linearRampToValueAtTime(p.volume * DUCK, from + RAMP);
-      gain.gain.setValueAtTime(p.volume * DUCK, to - 0.001);
-      gain.gain.linearRampToValueAtTime(p.volume, Math.min(end - out, to + RAMP));
-    }
-    gain.gain.setValueAtTime(p.volume, end - out);
-    gain.gain.linearRampToValueAtTime(0, end);
+    levelsOf(p, length).forEach(([at, level], i) => (i ? gain.gain.linearRampToValueAtTime(level, at) : gain.gain.setValueAtTime(level, at)));
     source.connect(gain).connect(ctx.destination);
     source.start(p.start, p.offset);
     source.stop(end);
     used++;
   }
+  if (lost.length) throw new Error(`소리 파일을 읽지 못했어요: ${lost.join(", ")}`);
   if (!used) return null;
   return encode(await ctx.startRendering());
 }

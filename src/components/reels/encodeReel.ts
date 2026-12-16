@@ -1,5 +1,6 @@
 import { muxMp4, type Mp4Sample } from "@/lib/reels/mp4";
 import { cutAt, cutStart, editSeconds, type EditPlan } from "@/lib/reels/edit";
+import { shownAt, startOf, wordsOf } from "@/lib/reels/lanes";
 import { mixSound, type SoundPart } from "./mixSound";
 import { FPS, H, W, clipTime, drawEdit, loadReelFont, type Accent, type ReelMedia } from "./drawReel";
 
@@ -95,7 +96,7 @@ async function checkSaved(blob: Blob, marks: readonly Mark[]): Promise<void> {
 export async function encodeReel({ edit, media, accent, toneOf, scale = 1, sounds = [], onProgress, stopped }: { edit: EditPlan; media: ReadonlyMap<string, ReelMedia>; accent: Accent; toneOf?: (source: string) => string; scale?: 1 | 0.5; sounds?: readonly SoundPart[]; onProgress: (ratio: number) => void; stopped: () => boolean }): Promise<Blob | null> {
   const config = await pickConfig(scale);
   if (!config) throw new Error("이 브라우저에서는 영상을 만들 수 없어요. 크롬이나 엣지에서 열어 주세요.");
-  await loadReelFont(edit.cuts.flatMap((c) => c.texts.map((x) => x.text)).join(" "));
+  await loadReelFont(wordsOf(edit).join(" "));
 
   const canvas = document.createElement("canvas");
   canvas.width = W * scale;
@@ -127,16 +128,17 @@ export async function encodeReel({ edit, media, accent, toneOf, scale = 1, sound
     encoder.configure(config);
     const total = Math.round(editSeconds(edit) * FPS);
     const marks: Mark[] = [];
-    const watch = new Set(edit.cuts.flatMap((c, n) => [0, c.seconds / 2, c.seconds - 1 / FPS].map((at) => Math.min(total - 1, Math.round((cutStart(edit, n) + at) * FPS)))));
+    const spans = [...edit.cuts.map((c, n) => ({ at: cutStart(edit, n), seconds: c.seconds })), ...(edit.overs ?? []).map((o) => ({ at: startOf(edit, o), seconds: o.seconds }))];
+    const watch = new Set(spans.flatMap((s) => [0, s.seconds / 2, s.seconds - 1 / FPS].map((at) => Math.max(0, Math.min(total - 1, Math.round((s.at + at) * FPS))))));
     for (let i = 0; i < total; i++) {
       if (stopped()) return null;
       if (failure) throw failure;
       const t = i / FPS;
       const at = cutAt(edit, t);
-      const cut = edit.cuts[at.index];
-      const m = media.get(cut.source);
-      if (m?.kind === "video") {
-        const to = clipTime(m, cut.from + at.local);
+      const shown = shownAt(edit, t);
+      const m = shown ? media.get(shown.source) : undefined;
+      if (shown && m?.kind === "video") {
+        const to = clipTime(m, shown.from + shown.local);
         await seek(m.el, to);
         // 화면이 준비되기 전에 그리면 앞 장면이나 빈 화면이 섞인다
         if (m.el.readyState < 2 || Math.abs(m.el.currentTime - to) > 0.1) throw new Error(`장면 ${at.index + 1} 원본을 읽지 못했어요. 다시 저장해 주세요.`);

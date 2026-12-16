@@ -6,6 +6,8 @@ import { cn } from "@/lib/utils/cn";
 
 export const Title = ({ children }: { children: ReactNode }) => <h2 className="font-display text-base font-bold">{children}</h2>;
 export const clock = (t: number) => `${Math.floor(t / 60)}:${(t % 60).toFixed(1).padStart(4, "0")}`;
+/** 프레임까지 보이게 0.01초 */
+export const fine = (t: number) => `${Math.floor(t / 60)}:${(Math.floor(t * 100 + 1e-6) / 100 - Math.floor(t / 60) * 60).toFixed(2).padStart(5, "0")}`;
 export const day = (iso: string) => new Date(iso).toLocaleString("ko-KR", { month: "long", day: "numeric", hour: "numeric", minute: "2-digit" });
 
 /** 얼마 전인지. 이틀이 넘으면 날짜 */

@@ -4,8 +4,9 @@ import { H, W, loadReelFont, textAreas, type ReelMedia } from "@/components/reel
 import { Icon } from "@/components/ui/Icon";
 import { Modal } from "@/components/ui/Modal";
 import { missingOf, type Brief } from "@/lib/reels/brief";
-import { cutAt, cutStart, place, type Cut, type EditPlan, type FactKey } from "@/lib/reels/edit";
+import { FPS, LANES, cutAt, cutStart, onFrame, place, type Cut, type EditPlan, type FactKey, type Lane, type Over, type Sound } from "@/lib/reels/edit";
 import { absentFacts, addFacts, factName, oddFigures, oddTexts } from "@/lib/reels/facts";
+import { MAX_CUTS, beyond, blockedBy, captionsOf, detachSound, dropCut, dropItem, freeCaption, moveCut, setLine as putLine, setOver, setSound, splitCut, swapShot, tieCaption, trimCut, wordsOf, type Fit, type Shot } from "@/lib/reels/lanes";
 import { repeats as likeRecent, shapeOf, type Wish } from "@/lib/reels/habit";
 import { changesOf, snapToBeats } from "@/lib/reels/planEdits";
 import { industryRule } from "@/lib/reels/refs";
@@ -14,21 +15,21 @@ import { repeatsIn } from "@/lib/reels/views";
 import { cn } from "@/lib/utils/cn";
 import { Go, IconButton, More, Plain } from "./controls";
 import { Drafts } from "./Drafts";
-import { clock } from "./fields";
-import { Film } from "./Film";
+import { fine } from "./fields";
+import { Film, type Item } from "./Film";
 import { Mark } from "./icons";
-import { MAX_CUTS, chosen, isVideo, moveCut, nextVersion, plainEdit, splitAt, type Ask, type Project, type Version } from "./project";
+import { chosen, isVideo, nextVersion, plainEdit, type Ask, type Project, type Version } from "./project";
 import { MusicTool, PostTool, ReviewTool, type Check } from "./Review";
 import { keepSpot, spotOf } from "./spot";
 import type { Frames } from "./frames";
-import { FrameTool, SoundTool, SwapTool, TextTool, TimeTool, ToneTool, sameShot, shotOf, type Shot } from "./Tools";
+import { FrameTool, LineTool, OverTool, SoundTool, SwapTool, TextTool, TimeTool, ToneTool, VoiceTool, overSpot } from "./Tools";
 import { useExport } from "./useExport";
 import type { Planner } from "./usePlanner";
 import { useNews } from "./useNews";
 import { usePlayer } from "./usePlayer";
-import type { Work } from "./useProject";
+import { useOpened, type Work } from "./useProject";
 
-type Tool = "swap" | "text" | "time" | "frame" | "tone" | "sound" | "music" | "post" | "review";
+type Tool = "line" | "over" | "voice" | "swap" | "text" | "time" | "frame" | "tone" | "sound" | "music" | "post" | "review";
 const SCENE: readonly { id: Tool; label: string }[] = [
   { id: "swap", label: "화면 교체" },
   { id: "text", label: "자막" },
@@ -40,7 +41,7 @@ const SCENE: readonly { id: Tool; label: string }[] = [
 /** 자막이 다 떠오른 때부터 보이게 */
 const SHOWN = 0.25;
 /** 거래 조건에서 온 자막을 지우거나 손으로 고치면 그 조건은 저절로 다시 넣지 않는다 */
-const own = (e: EditPlan, fact: FactKey | undefined): EditPlan => (fact && !e.cuts.some((c) => c.texts.some((x) => x.fact === fact)) ? { ...e, dropped: [...new Set([...(e.dropped ?? []), fact])] } : e);
+const own = (e: EditPlan, fact: FactKey | undefined): EditPlan => (fact && !captionsOf(e).some((c) => c.text.fact === fact) ? { ...e, dropped: [...new Set([...(e.dropped ?? []), fact])] } : e);
 const editCut =
   (one: string, part: (c: Cut) => Cut) =>
   (e: EditPlan): EditPlan => ({ ...e, cuts: e.cuts.map((c) => (c.id === one ? part(c) : c)) });
@@ -75,9 +76,12 @@ export function Reel({ work, edit: live, media, frames, planner, off, connected,
   const [line, setLine] = useState(0);
   const [drafts, setDrafts] = useState(false);
   const [swap, setSwap] = useState<EditPlan | null>(null);
+  /** 고른 자막 · 덮는 화면 · 소리 */
+  const [item, setItem] = useState<Item | null>(null);
+  const [fit, setFit] = useState<Fit>(spot.fit ?? "push");
   const [toast, setToast] = useState<{ text: string; back: boolean } | null>(null);
-  /** 화면 교체: 처음 화면과 넣어 보는 화면, 큰 화면에 보일 쪽 */
-  const [trial, setTrial] = useState<{ cut: string; before: Shot; after: Shot | null; side: "before" | "after" } | null>(null);
+  /** 화면 교체: 교체하기 전 편집과 넣어 보는 화면, 큰 화면에 보일 쪽. made = 교체한 뒤의 편집 */
+  const [trial, setTrial] = useState<{ cut: string; base: EditPlan; after: Shot | null; side: "before" | "after"; made?: EditPlan } | null>(null);
   /** 자막 · 소리 줄 펼침, 앱 버튼 자리 표시, 색감 보정 전 보기 */
   const [tracks, setTracks] = useState(true);
   const [guide, setGuide] = useState(true);
@@ -85,18 +89,27 @@ export function Reel({ work, edit: live, media, frames, planner, off, connected,
   const old = viewing === null ? null : (versions.find((v) => v.n === viewing) ?? null);
   const locked = old !== null;
   const mine = old?.edit ?? live;
+  const lengthOf = useCallback((one: string) => sources.find((s) => s.id === one)?.length ?? 0, [sources]);
+  const hasSound = useCallback((one: string) => sources.find((s) => s.id === one)?.hasSound ?? true, [sources]);
+  // 교체한 뒤에는 바꾸기 전과 견주고, 아직이면 지금 편집에 넣어 본다
+  const swapped = trial?.made === live;
+  const base = trial && swapped ? trial.base : live;
   const edit = useMemo<EditPlan>(() => {
-    const shot = trial && (trial.side === "before" ? trial.before : trial.after);
     if (raw && tool === "tone") return editCut(wanted, (c) => ({ ...c, tone: undefined }))(mine);
-    return shot && tool === "swap" && !locked ? editCut(trial.cut, (c) => ({ ...c, ...shot }))(mine) : mine;
-  }, [mine, trial, tool, locked, raw, wanted]);
+    if (!trial || tool !== "swap" || locked) return mine;
+    return trial.side === "before" ? base : swapped || !trial.after ? mine : swapShot(base, trial.cut, trial.after, lengthOf, hasSound, "trial").edit;
+  }, [mine, trial, base, swapped, tool, locked, raw, wanted, lengthOf, hasSound]);
   const shown = useMemo<Project>(() => (old ? { ...project, accent: old.accent, music: old.music } : project), [project, old]);
   const nameOf = (one: string) => {
     const s = sources.find((x) => x.id === one);
     return s ? s.shows || (s.kind === "video" ? "영상" : "사진") : "삭제한 자료";
   };
   const job = useExport(project, media, stamp, nameOf);
-  const { canvas, t, length, playing, seek, toggle, playPart } = usePlayer({ project: shown, edit, media, off: off || drafts || job.busy, start: spot.t ?? SHOWN });
+  // 덮는 화면은 장면과 같은 파일이어도 따로 움직이게 하나씩 더 연다
+  const topKey = [...new Set((edit.overs ?? []).map((o) => o.source))].join();
+  const topOnly = useMemo(() => ({ id, sources: sources.filter((s) => topKey.split(",").includes(s.id)) }), [id, sources, topKey]);
+  const { opened: overs } = useOpened(topOnly);
+  const { canvas, t, length, playing, seek, toggle, playPart } = usePlayer({ project: shown, edit, media, overs, off: off || drafts || job.busy, start: spot.t ?? SHOWN });
   const { cuts } = edit;
   const here = cutAt(edit, t);
   // 고른 장면이 없어졌으면(되돌리기 · 다른 시안) 지금 보이는 장면
@@ -105,7 +118,6 @@ export function Reel({ work, edit: live, media, frames, planner, off, connected,
   const cut = cuts[index];
   const pickedId = cut?.id ?? "";
   const sourceOf = (c: Cut | undefined) => sources.find((s) => s.id === c?.source);
-  const lengthOf = (one: string) => sources.find((s) => s.id === one)?.length ?? 0;
   const say = useCallback((text: string, back = true) => setToast({ text, back }), []);
   const news = useNews(project, stamp, connected && !off, (text) => say(text, false));
   useEffect(() => {
@@ -122,7 +134,7 @@ export function Reel({ work, edit: live, media, frames, planner, off, connected,
   useEffect(() => {
     if (playing) return;
     let alive = true;
-    void loadReelFont(edit.cuts.flatMap((c) => c.texts.map((x) => x.text)).join(" ")).then(() => {
+    void loadReelFont(wordsOf(edit).join(" ")).then(() => {
       const g = document.createElement("canvas").getContext("2d");
       if (alive && g) setAreas({ key: edit.cuts[cutAt(edit, t).index]?.id ?? "", list: textAreas(g, edit, media, t) });
     });
@@ -164,15 +176,16 @@ export function Reel({ work, edit: live, media, frames, planner, off, connected,
   };
   const startSwap = (c: Cut, at = t) => {
     back.current = at;
-    setTrial({ cut: c.id, before: shotOf(c), after: null, side: "before" });
+    setTrial({ cut: c.id, base: live, after: null, side: "before" });
     open("swap");
   };
   const pick = (next: string) => {
     setPicked(next);
     setLine(0);
+    setItem(null);
     const c = live.cuts.find((x) => x.id === next);
-    if (tool === "swap" && c && trial?.cut !== next) setTrial({ cut: next, before: shotOf(c), after: null, side: "before" });
-    if (tool === "music" || tool === "post") setTool(null);
+    if (tool === "swap" && c && trial?.cut !== next) setTrial({ cut: next, base: live, after: null, side: "before" });
+    if (tool && !SCENE.some((s) => s.id === tool) && tool !== "review") setTool(null);
   };
   const openText = (c: string, n: number) => {
     if (locked) return;
@@ -180,12 +193,34 @@ export function Reel({ work, edit: live, media, frames, planner, off, connected,
     const x = live.cuts[i]?.texts[n];
     setPicked(c);
     setLine(n);
+    setItem({ lane: "text", id: `c-${c}-${n}` });
     setTrial(null);
     if (x && (here.index !== i || here.local < x.from)) seek(cutStart(live, i) + x.from + SHOWN);
     open("text", `caption-${n}`);
   };
 
-  const setEdit = useCallback((next: (e: EditPlan) => EditPlan, key = "") => change((p) => (p.edit ? { ...p, edit: next(p.edit) } : p), key), [change]);
+  /** 편집은 모두 여기로. 잠근 줄의 내용이나 시각이 바뀌는 고침은 하지 않고 알린다 */
+  const setEdit = useCallback(
+    (next: (e: EditPlan) => EditPlan, key = "") => {
+      const lane = blockedBy(live, next(live), hasSound);
+      if (lane) return void say(`${LANES[lane]} 줄 잠금, 해제 후 변경 가능`, false);
+      change((p) => (p.edit ? { ...p, edit: next(p.edit) } : p), key);
+    },
+    [change, live, hasSound, say],
+  );
+  const toggleLock = (lane: Lane) => change((p) => (p.edit ? { ...p, edit: { ...p.edit, locks: p.edit.locks?.includes(lane) ? p.edit.locks.filter((l) => l !== lane) : [...(p.edit.locks ?? []), lane] } } : p));
+  const musicHeld = Boolean(live.locks?.includes("music"));
+  const changeFit = (next: Fit) => {
+    setFit(next);
+    keepSpot(id, { fit: next });
+  };
+  /** 자막 · 덮는 화면 · 소리를 골라 도구를 연다 */
+  const pickItem = (next: Item) => {
+    if (locked) return;
+    setItem(next);
+    setTrial(null);
+    openOther(next.lane === "text" ? "line" : next.lane === "over" ? "over" : "voice");
+  };
   const setCuts = useCallback((next: (cuts: Cut[]) => Cut[], key = "") => setEdit((e) => ({ ...e, cuts: next(e.cuts) }), key), [setEdit]);
   const setCut = (part: Partial<Cut>, key?: string) => cut && setEdit(editCut(cut.id, (c) => ({ ...c, ...part })), key);
 
@@ -206,8 +241,11 @@ export function Reel({ work, edit: live, media, frames, planner, off, connected,
   };
   const commitSwap = () => {
     if (!trial?.after) return;
-    const { after } = trial;
-    setEdit(editCut(trial.cut, (c) => ({ ...c, ...after })));
+    const after = swapShot(live, trial.cut, trial.after, lengthOf, hasSound, crypto.randomUUID()).edit;
+    const lane = blockedBy(live, after, hasSound);
+    if (lane) return say(`${LANES[lane]} 줄 잠금, 해제 후 변경 가능`, false);
+    change((p) => ({ ...p, edit: after }));
+    setTrial({ ...trial, base: live, made: after });
     goBack();
     say(`장면 ${index + 1} 화면 교체됨`);
   };
@@ -215,13 +253,68 @@ export function Reel({ work, edit: live, media, frames, planner, off, connected,
   const remove = useCallback(() => {
     const n = live.cuts.findIndex((c) => c.id === pickedId);
     if (locked || n < 0) return;
-    setCuts((all) => all.filter((c) => c.id !== pickedId));
+    const next = dropCut(live, pickedId);
+    const lane = blockedBy(live, next, hasSound);
+    if (lane) return say(`${LANES[lane]} 줄 잠금, 해제 후 변경 가능`, false);
+    setEdit((e) => dropCut(e, pickedId));
     setPicked((live.cuts[n + 1] ?? live.cuts[n - 1])?.id ?? "");
+    setItem(null);
     setTool(null);
     setTrial(null);
     say(`장면 ${n + 1} 제외됨`);
-  }, [locked, live, pickedId, setCuts, say]);
-  const split = useCallback(() => setCuts((all) => splitAt(all, t, isVideo) ?? all), [setCuts, t]);
+  }, [locked, live, pickedId, setEdit, say, hasSound]);
+  const split = useCallback(() => {
+    const newId = crypto.randomUUID();
+    let n = 0;
+    setEdit((e) => splitCut(e, t, isVideo, () => `${newId}${n++ || ""}`) ?? e);
+  }, [setEdit, t]);
+  // ── 고른 조각
+  const line1 = item?.lane === "text" ? live.lines?.find((x) => x.id === item.id) : undefined;
+  const over1 = item?.lane === "over" ? live.overs?.find((x) => x.id === item.id) : undefined;
+  const sound1 = item?.lane === "sound" ? live.sounds?.find((x) => x.id === item.id) : undefined;
+  const dropPicked = useCallback(() => {
+    if (!item || locked) return;
+    const c = item.id.startsWith("c-") ? captionsOf(live).find((x) => `c-${x.cut}-${x.n}` === item.id) : undefined;
+    if (item.id.startsWith("c-") && !c) return;
+    setEdit((e) => own(c ? editCut(c.cut, (x) => ({ ...x, texts: x.texts.filter((_, k) => k !== c.n) }))(e) : dropItem(e, item.id), c?.text.fact ?? e.lines?.find((x) => x.id === item.id)?.fact));
+    setItem(null);
+    setTool(null);
+    say(`${item.lane === "text" ? "자막" : LANES[item.lane]} 삭제됨`);
+  }, [item, locked, live, setEdit, say]);
+  /** 지금 자리에서 시작하는 새 조각의 시각과 길이 */
+  const span = (most: number) => {
+    const start = Math.min(onFrame(t), Math.max(0, length - 1));
+    return { start, seconds: onFrame(Math.min(most, Math.max(0.5, length - start))) };
+  };
+  const addLine = () => {
+    const one = crypto.randomUUID();
+    setEdit((e) => ({ ...e, lines: [...(e.lines ?? []), { id: one, text: "", size: "mid", place: "bottom", look: "shade", ink: "light", ...span(3) }] }));
+    pickItem({ lane: "text", id: one });
+    setTimeout(() => document.getElementById("line-text")?.focus(), 60);
+  };
+  const addOver = () => {
+    const all = chosen(project);
+    const s = all.find((o) => o.id !== cuts[here.index]?.source) ?? all[0];
+    if (!s) return;
+    const at = span(Math.min(1.5, s.length || 1.5));
+    const one: Over = { id: crypto.randomUUID(), ...overSpot(s, at.seconds), ...at, seconds: s.length ? Math.min(at.seconds, onFrame(s.length)) : at.seconds };
+    setEdit((e) => ({ ...e, overs: [...(e.overs ?? []), one] }));
+    pickItem({ lane: "over", id: one.id });
+  };
+  const addVoice = () =>
+    void window.studio.pick(id, "music").then(([m]) => {
+      if (!m) return;
+      if (!m.file) return say(`소리를 읽지 못했어요: ${m.name}`, false);
+      const url = `/media/${id}/${m.file}`;
+      const a = new Audio(url);
+      a.onerror = () => say(`소리를 읽지 못했어요: ${m.name}`, false);
+      a.onloadedmetadata = () => {
+        const at = span(length);
+        const one: Sound = { id: crypto.randomUUID(), source: m.file as string, name: m.name, from: 0, volume: 1, start: at.start, seconds: onFrame(Math.min(at.seconds, Number.isFinite(a.duration) ? a.duration : at.seconds)) };
+        setEdit((e) => ({ ...e, sounds: [...(e.sounds ?? []), one] }));
+        pickItem({ lane: "sound", id: one.id });
+      };
+    });
   const move = (by: -1 | 1) => setCuts((all) => moveCut(all, index, by < 0 ? index - 1 : index + 2));
   const addScene = () => {
     const ready = chosen(project);
@@ -242,7 +335,7 @@ export function Reel({ work, edit: live, media, frames, planner, off, connected,
       // 글을 치는 중(한글 조합 포함)이거나 키보드로 버튼을 고른 때는 영상 단축키를 쓰지 않는다
       if (e.isComposing || e.ctrlKey || e.altKey || at.closest("input:not([type=range]), textarea, select, dialog, [role=slider], [data-pop]")) return;
       if (e.key === " " && at.closest("button, summary, [role=button]") && at.matches(":focus-visible")) return;
-      const acts: Record<string, () => void> = { " ": toggle, arrowleft: () => seek(t - 0.1), arrowright: () => seek(t + 0.1), ...(locked ? {} : { s: split, delete: remove, backspace: remove }) };
+      const acts: Record<string, () => void> = { " ": toggle, arrowleft: () => seek(t - (e.shiftKey ? 10 : 1) / FPS), arrowright: () => seek(t + (e.shiftKey ? 10 : 1) / FPS), ...(locked ? {} : { s: split, delete: item ? dropPicked : remove, backspace: item ? dropPicked : remove }) };
       const act = acts[e.key.toLowerCase()];
       if (!act) return;
       e.preventDefault();
@@ -250,7 +343,7 @@ export function Reel({ work, edit: live, media, frames, planner, off, connected,
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [keysOff, locked, toggle, split, remove, seek, t]);
+  }, [keysOff, locked, toggle, split, remove, dropPicked, item, seek, t]);
 
   // ── 수정 요청
   /** 요청에 적힌 장면을 지금 편집에서 연다. 그 장면이 없어졌으면 그때 시안으로 */
@@ -295,7 +388,7 @@ export function Reel({ work, edit: live, media, frames, planner, off, connected,
   const absent = absentFacts(live, brief);
   const odd = oddTexts(live, brief);
   const twice = repeatsIn(live, lengthOf);
-  const banned = rule.medical ? medicalAdWords([project.post, ...live.cuts.flatMap((c) => c.texts.map((x) => x.text))].join("\n")) : [];
+  const banned = rule.medical ? medicalAdWords([project.post, ...wordsOf(live)].join("\n")) : [];
   const checks: Check[] = [
     ...missing.map((m) => ({ key: m.key, text: `${m.label} 없음`, acts: [{ label: `${m.label} 입력`, onClick: () => onFact(m.key) }] })),
     ...absent.map((k) => ({
@@ -306,7 +399,8 @@ export function Reel({ work, edit: live, media, frames, planner, off, connected,
         { label: "영상에 넣지 않기", onClick: () => setEdit((e) => ({ ...e, dropped: [...new Set([...(e.dropped ?? []), k])] })) },
       ],
     })),
-    ...odd.map((o) => ({ key: `odd-${o.index}-${o.text}`, text: `장면 ${o.index + 1} 자막, 거래 조건과 다른 값: ${o.text}`, acts: [{ label: `장면 ${o.index + 1} 자막 열기`, onClick: () => openText(live.cuts[o.index].id, Math.max(0, live.cuts[o.index].texts.findIndex((x) => x.text === o.text))) }] })),
+    ...odd.map((o) => ({ key: `odd-${o.line ?? o.index}-${o.text}`, text: `장면 ${o.index + 1} 자막, 거래 조건과 다른 값: ${o.text}`, acts: [{ label: `장면 ${o.index + 1} 자막 열기`, onClick: () => (o.line ? pickItem({ lane: "text", id: o.line }) : openText(live.cuts[o.index].id, Math.max(0, live.cuts[o.index].texts.findIndex((x) => x.text === o.text)))) }] })),
+    ...beyond(live).map((b) => ({ key: `beyond-${b.id}`, text: b.text, acts: [{ label: "열기", onClick: () => pickItem({ lane: b.lane as Item["lane"], id: b.id }) }] })),
     ...twice.map((r) => ({
       key: `again-${r.index}`,
       text: `장면 ${r.index + 1}, 장면 ${r.of + 1}과 같은 화면`,
@@ -327,7 +421,7 @@ export function Reel({ work, edit: live, media, frames, planner, off, connected,
   const count = project.asks.filter((a) => !a.done).length + absent.length + odd.length + (banned.length ? 1 : 0);
 
   // ── 저장하고 내보내기
-  const ready = live.cuts.length > 0 && live.cuts.every((c) => media.has(c.source)) && !job.busy && !locked;
+  const ready = live.cuts.length > 0 && [...live.cuts, ...(live.overs ?? [])].every((c) => media.has(c.source)) && !job.busy && !locked;
   const turn = nextVersion(project);
   /** 지금 편집을 그대로 남긴 시안. 이미 남긴 것과 같으면 그 시안 */
   const fresh = (): Version => {
@@ -381,10 +475,10 @@ export function Reel({ work, edit: live, media, frames, planner, off, connected,
             {usable && tool && tool !== "text" && here.index === index && SCENE.some((s) => s.id === tool) && <span aria-hidden className="pointer-events-none absolute inset-0 rounded-print ring-3 ring-brand-500" />}
             {trial && tool === "swap" && here.index === index && (
               <span role="status" className="pointer-events-none absolute top-2 left-2 z-10 rounded-btn bg-ink/80 px-2.5 py-1 text-sm font-semibold text-white">
-                {trial.side === "before" ? "교체 전" : sameShot(shotOf(live.cuts[index]), trial.after ?? trial.before) ? "교체됨" : "교체 미리보기"}
+                {trial.side === "before" ? "교체 전" : swapped ? "교체됨" : "교체 미리보기"}
               </span>
             )}
-            {guide && (tool === "text" || tool === "frame") && <Guide />}
+            {guide && (tool === "text" || tool === "line" || tool === "frame") && <Guide />}
             {tool === "frame" && usable && !playing && here.index === index && <Drag cut={cut} source={sourceOf(cut)} onFrame={(frame, key) => setCut({ frame }, key)} />}
             {cuts.length > 0 && !playing && !locked && tool !== "swap" && tool !== "frame" && (
               <button
@@ -404,8 +498,9 @@ export function Reel({ work, edit: live, media, frames, planner, off, connected,
               !locked &&
               areas.key === cuts[here.index]?.id &&
               areas.list.map((a) => {
-                const on = tool === "text" && here.index === index && a.n === line;
-                return <button key={a.n} type="button" aria-label={`자막 고치기: ${cuts[here.index].texts[a.n]?.text ?? ""}`} onClick={() => openText(cuts[here.index].id, a.n)} className={cn("absolute rounded-print", on ? "ring-3 ring-brand-500" : "hover:ring-2 hover:ring-white")} style={{ left: `${(a.x0 / W) * 100}%`, width: `${((a.x1 - a.x0) / W) * 100}%`, top: `${(a.y0 / H) * 100}%`, height: `${((a.y1 - a.y0) / H) * 100}%` }} />;
+                const on = a.line ? item?.id === a.line : tool === "text" && here.index === index && a.n === line;
+                const words = a.line ? edit.lines?.find((x) => x.id === a.line)?.text : cuts[here.index].texts[a.n]?.text;
+                return <button key={a.line ?? a.n} type="button" aria-label={`자막 고치기: ${words ?? ""}`} onClick={() => (a.line ? pickItem({ lane: "text", id: a.line }) : openText(cuts[here.index].id, a.n))} className={cn("absolute rounded-print", on ? "ring-3 ring-brand-500" : "hover:ring-2 hover:ring-white")} style={{ left: `${(a.x0 / W) * 100}%`, width: `${((a.x1 - a.x0) / W) * 100}%`, top: `${(a.y0 / H) * 100}%`, height: `${((a.y1 - a.y0) / H) * 100}%` }} />;
               })}
           </div>
         </div>
@@ -438,9 +533,37 @@ export function Reel({ work, edit: live, media, frames, planner, off, connected,
             {planner.note || `작업 폴더에서 찾지 못했어요: ${planner.lost.join(", ")}`}
           </p>
         )}
-        {tool === "swap" && usable && trial && <SwapTool project={id} index={index} cut={live.cuts[index]} edit={live} sources={sources} frames={frames} local={here.index === index ? here.local : 0} before={trial.before} after={trial.after} side={trial.side} done={trial.after !== null && sameShot(shotOf(live.cuts[index]), trial.after)} onTry={tryShot} onSide={showSide} onSwap={commitSwap} onGet={onGet} onClose={close} />}
+        {tool === "swap" && usable && trial && <SwapTool project={id} index={index} base={base} sources={sources} lengthOf={lengthOf} frames={frames} local={here.index === index ? here.local : 0} after={trial.after} side={trial.side} done={swapped} still={Boolean(live.locks?.includes("sound"))} onTry={tryShot} onSet={(part) => trial.after && tryShot({ ...trial.after, ...part })} onSide={showSide} onSwap={commitSwap} onGet={onGet} onClose={close} />}
+        {tool === "line" && line1 && !locked && (
+          <LineTool
+            line={line1}
+            index={cutAt(live, line1.start).index}
+            guide={guide}
+            onGuide={setGuide}
+            onSet={(part, key) => setEdit((e) => ("text" in part ? own(putLine(e, line1.id, part), line1.fact) : putLine(e, line1.id, part)), key)}
+            onTie={() => {
+              const c = live.cuts[cutAt(live, line1.start).index];
+              setEdit((e) => tieCaption(e, line1.id));
+              setPicked(c.id);
+              setLine(c.texts.length);
+              setItem({ lane: "text", id: `c-${c.id}-${c.texts.length}` });
+              setTool("text");
+            }}
+            onDrop={dropPicked}
+            onClose={close}
+          />
+        )}
+        {tool === "over" && over1 && !locked && <OverTool project={id} over={over1} index={live.cuts.findIndex((c) => c.id === over1.tie) >= 0 ? live.cuts.findIndex((c) => c.id === over1.tie) : cutAt(live, over1.start).index} edit={live} sources={sources} frames={frames} onSet={(part, key) => setEdit((e) => setOver(e, over1.id, part), key)} onDrop={dropPicked} onGet={onGet} onClose={close} />}
+        {tool === "voice" && sound1 && !locked && <VoiceTool key={sound1.id} project={id} sound={sound1} index={live.cuts.findIndex((c) => c.id === sound1.tie) >= 0 ? live.cuts.findIndex((c) => c.id === sound1.tie) : cutAt(live, sound1.start).index} edit={live} source={sources.find((s) => s.id === sound1.source)} onSet={(part, key) => setEdit((e) => setSound(e, sound1.id, part), key)} onDrop={dropPicked} onClose={close} />}
         {tool === "text" && usable && (
           <TextTool
+            onFree={() => {
+              const c = captionsOf(live).find((x) => x.cut === cut.id && x.n === Math.min(line, cut.texts.length - 1));
+              if (!c) return;
+              const one = crypto.randomUUID();
+              setEdit((e) => freeCaption(e, c, one));
+              pickItem({ lane: "text", id: one });
+            }}
             guide={guide}
             onGuide={setGuide}
             index={index}
@@ -456,17 +579,25 @@ export function Reel({ work, edit: live, media, frames, planner, off, connected,
             onClose={close}
           />
         )}
-        {tool === "time" && usable && <TimeTool index={index} cut={cut} edit={live} source={sourceOf(cut)} frames={frames} onChange={setCut} onClose={close} />}
+        {tool === "time" && usable && <TimeTool fit={fit} onFit={changeFit} lengthOf={lengthOf} onEdit={setEdit} index={index} cut={cut} edit={live} source={sourceOf(cut)} frames={frames} onChange={setCut} onClose={close} />}
         {tool === "tone" && usable && <ToneTool index={index} cut={live.cuts[index]} last={live.cuts[index - 1]} project={id} sources={sources} frames={frames} raw={raw} onRaw={setRaw} onChange={setCut} onClose={close} />}
         {tool === "frame" && usable && <FrameTool index={index} cut={cut} source={sourceOf(cut)} onChange={setCut} onClose={close} />}
-        {tool === "sound" && usable && <SoundTool key={cut.id} project={id} index={index} cut={cut} source={sourceOf(cut)} onChange={setCut} onClose={close} />}
+        {tool === "sound" && usable && <SoundTool
+            key={cut.id}
+            onDetach={() => {
+              const one = crypto.randomUUID();
+              setEdit((e) => detachSound(e, cut.id, one));
+              pickItem({ lane: "sound", id: one });
+            }}
+            project={id} index={index} cut={cut} source={sourceOf(cut)} onChange={setCut} onClose={close} />}
         {tool === "music" && project.music && (
           <MusicTool
+            held={musicHeld}
             music={project.music}
-            kept={live.cuts.some((c) => c.volume > 0 && sourceOf(c)?.hasSound)}
+            kept={live.cuts.some((c) => c.volume > 0 && sourceOf(c)?.hasSound) || Boolean(live.sounds?.some((x) => x.volume > 0))}
             onVolume={(volume) => change((p) => (p.music ? { ...p, music: { ...p.music, volume } } : p), "music")}
             onUnder={(under) => change((p) => (p.music ? { ...p, music: { ...p.music, under } } : p))}
-            onSnap={() => change((p) => (p.edit && p.music ? { ...p, edit: snapToBeats(p.edit, p.music.beats) } : p))}
+            onSnap={() => setEdit((e) => snapToBeats(e, project.music?.beats ?? []))}
             onDrop={() => {
               change({ music: null });
               close();
@@ -528,8 +659,14 @@ export function Reel({ work, edit: live, media, frames, planner, off, connected,
           <Mark name={playing ? "pause" : "play"} />
         </IconButton>
         <span className="mx-1 text-sm text-body tabular-nums">
-          <b className="text-ink">{clock(t)}</b> / {clock(length)}
+          <b className="text-ink">{fine(t)}</b> / {fine(length)}
         </span>
+        <IconButton label="이전 프레임" disabled={!cuts.length} onClick={() => seek(t - 1 / FPS)}>
+          <Mark name="stepBack" />
+        </IconButton>
+        <IconButton label="다음 프레임" disabled={!cuts.length} onClick={() => seek(t + 1 / FPS)}>
+          <Mark name="stepNext" />
+        </IconButton>
         <IconButton label="실행 취소" disabled={!canUndo || locked} onClick={undo}>
           <Mark name="undo" />
         </IconButton>
@@ -570,12 +707,30 @@ export function Reel({ work, edit: live, media, frames, planner, off, connected,
                 up
                 items={[
                   { label: "장면 추가", onClick: addScene, disabled: cuts.length >= MAX_CUTS || !chosen(project).length },
-                  { label: "지금 위치에서 장면 나누기", onClick: split, disabled: here.index !== index || splitAt(cuts, t, isVideo) === null },
+                  { label: "지금 위치에서 장면 나누기", onClick: split, disabled: here.index !== index || splitCut(live, t, isVideo, () => "") === null },
                   { label: "장면 복제", onClick: () => setCuts((list) => [...list.slice(0, index + 1), { ...list[index], id: crypto.randomUUID() }, ...list.slice(index + 1)]), disabled: cuts.length >= MAX_CUTS },
                 ]}
               />
             </div>
           </>
+        )}
+        {!locked && cuts.length > 0 && (
+          <More
+            label="줄에 추가"
+            up
+            trigger={
+              <span className="flex items-center gap-1 px-2 text-sm font-semibold">
+                <Icon name="plus" className="h-4 w-4" />
+                추가
+              </span>
+            }
+            items={[
+              { label: "시각 고정 자막", onClick: addLine },
+              { label: "덮는 화면", onClick: addOver, disabled: !chosen(project).length },
+              { label: "소리 파일", onClick: addVoice },
+              ...(project.music ? [] : [{ label: "음악", onClick: addMusic }]),
+            ]}
+          />
         )}
         <IconButton label={tracks ? "자막 · 소리 줄 접기" : "자막 · 소리 줄 펼치기"} aria-expanded={tracks} className={usable ? "" : "ml-auto"} disabled={!cuts.length} onClick={() => setTracks((v) => !v)}>
           <Mark name="down" className={cn(!tracks && "rotate-180")} />
@@ -594,6 +749,12 @@ export function Reel({ work, edit: live, media, frames, planner, off, connected,
           repeats={repeatsIn(mine, lengthOf).map((r) => r.index)}
           marks={project.asks.flatMap((a) => (a.at !== null && !a.done && (viewing === null ? cuts.some((c) => c.id === a.cut) : a.version === viewing) ? [a.at] : []))}
           locked={locked}
+          fit={fit}
+          onFit={changeFit}
+          item={item}
+          onItem={pickItem}
+          onEdit={setEdit}
+          onLock={toggleLock}
           music={shown.music}
           musicOn={tool === "music"}
           time={t}
@@ -602,7 +763,6 @@ export function Reel({ work, edit: live, media, frames, planner, off, connected,
           onText={openText}
           onMusic={() => !locked && openOther("music")}
           onSeek={jump}
-          onChange={setCuts}
         />
       ) : (
         <div className="grid h-40 shrink-0 place-items-center bg-surface">

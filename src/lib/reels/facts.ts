@@ -1,5 +1,5 @@
 import { GOALS, factsOf, type Brief } from "./brief";
-import { floor1, round1, type Cut, type CutText, type EditPlan, type FactKey } from "./edit";
+import { cutAt, floor1, round1, type Cut, type CutText, type EditPlan, type FactKey } from "./edit";
 import { seenAt, spotFor, type Source } from "./source";
 
 /** 글 덩이의 높이와 사이 (그리기 drawReel 과 같은 짐작) */
@@ -22,7 +22,7 @@ const flat = (v: string) => v.replace(/\s/g, "");
 /** 적었는데 영상에는 나오지 않는 정보. 담당자가 뺀 것은 세지 않는다 */
 export function absentFacts(e: EditPlan, brief: Brief): CloseFact[] {
   const facts = factsOf(brief);
-  const texts = e.cuts.flatMap((c) => c.texts).filter((x) => x.text.trim());
+  const texts = [...e.cuts.flatMap((c) => c.texts), ...(e.lines ?? [])].filter((x) => x.text.trim());
   const all = flat(texts.map((x) => x.text).join(" "));
   const told = (k: CloseFact) => texts.some((x) => x.fact === k || (k === "product" && x.fact === "headline")) || all.includes(flat(facts[k]));
   return (Object.keys(CLOSE) as CloseFact[]).filter((k) => facts[k] && !e.dropped?.includes(k) && !told(k));
@@ -59,6 +59,8 @@ export function oddFigures(text: string, brief: Brief): string[] {
   const known = new Set(figures([brief.price, brief.until, brief.notice, brief.hours, brief.product].join(" ")).map(won));
   return [...new Set(figures(text).filter((f) => !known.has(won(f))))];
 }
-export function oddTexts(e: EditPlan, brief: Brief): { index: number; text: string }[] {
-  return e.cuts.flatMap((c, index) => c.texts.filter((x) => !x.fact && oddFigures(x.text, brief).length).map((x) => ({ index, text: x.text })));
+/** line = 시각에 고정한 자막. 잠근 자막은 정보를 고쳐도 그대로라 같이 본다 */
+export function oddTexts(e: EditPlan, brief: Brief): { index: number; line?: string; text: string }[] {
+  const odd = (x: { text: string; fact?: FactKey }) => (!x.fact || e.locks?.includes("text")) && oddFigures(x.text, brief).length > 0;
+  return [...e.cuts.flatMap((c, index) => c.texts.filter(odd).map((x) => ({ index, text: x.text }))), ...(e.lines ?? []).filter(odd).map((x) => ({ index: cutAt(e, x.start).index, line: x.id, text: x.text }))];
 }

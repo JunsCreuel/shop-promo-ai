@@ -2,9 +2,10 @@ import type { Accent } from "@/components/reels/drawReel";
 import type { SoundPart } from "@/components/reels/mixSound";
 import type { Poster } from "@/lib/poster/poster";
 import { GOALS, briefPost, emptyBrief, factsOf, priceLines, type Brief } from "@/lib/reels/brief";
-import { cutAt, cutStart, editSeconds, round1, type Cut, type EditPlan } from "@/lib/reels/edit";
+import { editSeconds, type Cut, type EditPlan } from "@/lib/reels/edit";
 import type { Shape } from "@/lib/reels/habit";
-import { refit, refreshFacts } from "@/lib/reels/planEdits";
+import { heardIn } from "@/lib/reels/lanes";
+import { refit, refreshWords } from "@/lib/reels/planEdits";
 import { plainCut, type Source } from "@/lib/reels/source";
 import type { ReviewNews } from "@/lib/reviews/review";
 import type { ProjectRow } from "./studio";
@@ -47,9 +48,6 @@ export type Project = {
 };
 
 export const MAX_SOURCES = 12;
-export const MAX_CUTS = 30;
-export const MIN_SECONDS = 0.5;
-const STILL_MAX = 15;
 
 export const newProject = (): Project => ({ id: crypto.randomUUID(), name: "새 홍보", channels: [], versions: [], asks: [], factsAt: "", checked: {}, cover: "", brief: { ...emptyBrief(), goal: "news" }, sources: [], plans: [], edit: null, accent: "white", music: null, post: "", shape: null, focus: "", poster: null });
 /** 예전에 저장한 작업에 없는 칸을 채운다 */
@@ -63,8 +61,10 @@ export const chosen = (p: Pick<Project, "sources">) => p.sources.filter((s) => !
 export function usedBy(p: Project, source: string): string {
   const n = p.edit?.cuts.findIndex((c) => c.source === source) ?? -1;
   if (n >= 0) return `릴스 ${n + 1}번째 장면`;
+  if (p.edit?.overs?.some((o) => o.source === source)) return "릴스 덮는 화면";
+  if (p.edit?.sounds?.some((o) => o.source === source)) return "릴스 소리";
   if (p.poster && Object.values(p.poster.outs).some((o) => o.photo.source === source)) return "포스터 사진";
-  const v = p.versions.find((x) => x.edit.cuts.some((c) => c.source === source));
+  const v = p.versions.find((x) => [...x.edit.cuts, ...(x.edit.overs ?? []), ...(x.edit.sounds ?? [])].some((c) => c.source === source));
   return v ? `릴스 ${v.n}차 시안` : "";
 }
 /** 자료를 고른 차례대로 놓은 초안 (자막 없음) */
@@ -90,11 +90,11 @@ const withBrief = (p: Project, part: Partial<Brief>): Project => {
 /** 정보를 고치면 같이 바뀌는 것: 아직 손대지 않은 두 안은 자리까지 다시, 다듬는 안은 있던 자막만 */
 export const changeBrief = (p: Project, part: Partial<Brief>): Project => {
   const next = withBrief(p, part);
-  return { ...next, plans: p.plans.map((e) => refit(e, next.brief, p.sources)), edit: p.edit && refreshFacts(p.edit, next.brief, p.sources), post: p.post === briefPost(p.brief) ? briefPost(next.brief) : p.post };
+  return { ...next, plans: p.plans.map((e) => refit(e, next.brief, p.sources)), edit: p.edit && refreshWords(p.edit, next.brief), post: p.post === briefPost(p.brief) ? briefPost(next.brief) : p.post };
 };
 
 /** 같은 편집이면 같은 시안 (다시 저장해도 차수가 늘지 않게) */
-const looks = (v: Pick<Version, "edit" | "accent" | "music">) => JSON.stringify([v.edit.cuts, v.accent, v.music]);
+const looks = (v: Pick<Version, "edit" | "accent" | "music">) => JSON.stringify([v.edit.cuts, v.edit.lines ?? [], v.edit.overs ?? [], v.edit.sounds ?? [], v.accent, v.music]);
 export const nextVersion = (p: Project): number => {
   const last = p.versions[p.versions.length - 1];
   if (!last || !p.edit) return 1;
@@ -139,55 +139,22 @@ export function lastChange(wrote: Project, now: Project): LastChange {
       return at(c, `${place} ${what}`, place);
     }
     if (a.some((c, i) => c.id !== b[i]?.id)) return at(b[0], "장면 순서 변경");
+    for (const [key, what] of [["lines", "자막 변경"], ["overs", "덮는 화면 변경"], ["sounds", "소리 변경"], ["locks", "줄 잠금 변경"]] as const) if (JSON.stringify(wrote.edit?.[key] ?? []) !== JSON.stringify(now.edit?.[key] ?? [])) return at(b[0], what);
   }
   const rest = (Object.entries({ brief: GOALS[now.brief.goal].info, sources: "자료", plans: "편집안", music: "음악", poster: "포스터", post: "인스타 글", asks: "수정 요청", versions: "시안 기록", focus: "강조할 부분", name: "작업 이름" }) as [keyof Project, string][]).find(([k]) => JSON.stringify(wrote[k]) !== JSON.stringify(now[k]));
   return at(b[0] ?? (now.sources[0] && { ...EMPTY_CUT, source: now.sources[0].id }), `${rest?.[1] ?? "작업"} 변경`);
 }
 const EMPTY_CUT: Cut = { id: "", source: "", from: 0, seconds: 0, frame: { view: "fill", x: 0, y: 0, zoom: 1 }, motion: "none", texts: [], volume: 0, reason: "", next: "" };
 
-type Cuts = readonly Cut[];
-/** 원본에서 쓸 수 있는 가장 긴 길이. 글을 읽는 동안 마지막 화면이 남는 컷은 그대로 둔다 */
-const maxSeconds = (c: Cut, length: number) => (length ? Math.max(c.seconds, length - c.from, MIN_SECONDS) : STILL_MAX);
-export const clampSeconds = (c: Cut, seconds: number, length: number) => round1(Math.min(maxSeconds(c, length), Math.max(MIN_SECONDS, seconds)));
-
-/** 왼쪽 끝을 끌 때: 끝나는 자리는 그대로 두고 시작만 옮긴다 (사진은 길이만) */
-export function trimStart(c: Cut, by: number, length: number): Cut {
-  if (!length) return { ...c, seconds: clampSeconds(c, c.seconds - by, 0) };
-  const from = round1(c.from + Math.max(-c.from, Math.min(c.seconds - MIN_SECONDS, by)));
-  return { ...c, from, seconds: round1(Math.max(MIN_SECONDS, c.seconds - (from - c.from))) };
-}
-
-/** 시각 t 에서 컷을 둘로 나눈다. 글은 나뉜 자리에 맞춰 이어진다. 끝에 너무 가까우면 null */
-export function splitAt(cuts: Cuts, t: number, video: (source: string) => boolean): Cut[] | null {
-  const at = cutAt({ cuts: [...cuts] }, t);
-  const c = cuts[at.index];
-  const left = round1(at.local);
-  if (!c || cuts.length >= MAX_CUTS || left < MIN_SECONDS || c.seconds - left < MIN_SECONDS) return null;
-  const first: Cut = { ...c, seconds: left, texts: c.texts.filter((x) => x.from < left).map((x) => ({ ...x, to: x.to !== null && x.to < left ? x.to : null })) };
-  const second: Cut = {
-    ...c,
-    id: crypto.randomUUID(),
-    from: video(c.source) ? round1(c.from + left) : 0,
-    seconds: round1(c.seconds - left),
-    texts: c.texts.filter((x) => (x.to ?? c.seconds) > left).map((x) => ({ ...x, from: Math.max(0, round1(x.from - left)), to: x.to === null ? null : round1(x.to - left) })),
-  };
-  return [...cuts.slice(0, at.index), first, second, ...cuts.slice(at.index + 1)];
-}
-
-/** from 자리의 컷을 to 자리 앞으로 (to = 0..길이) */
-export function moveCut(cuts: Cuts, from: number, to: number): Cut[] {
-  const next = [...cuts];
-  const [one] = next.splice(from, 1);
-  next.splice(to > from ? to - 1 : to, 0, one);
-  return next;
-}
-
-export function soundsOf(p: Project, edit: EditPlan): SoundPart[] {
-  const parts: SoundPart[] = edit.cuts.flatMap((c, n) => {
-    const s = p.sources.find((x) => x.id === c.source);
-    return s?.hasSound && c.volume > 0 ? [{ url: mediaUrl(p.id, c.source), start: cutStart(edit, n), offset: c.from, seconds: c.seconds, volume: c.volume }] : [];
+/** 들리는 소리 조각. 미리 보기와 저장이 같은 목록을 쓴다 */
+export function soundsOf(p: Pick<Project, "id" | "sources" | "music">, edit: EditPlan): SoundPart[] {
+  const parts = heardIn(edit).flatMap((h): SoundPart[] => {
+    const s = p.sources.find((x) => x.id === h.source);
+    if (s && !s.hasSound) return [];
+    const name = s ? s.shows || s.name : edit.sounds?.find((x) => x.source === h.source)?.name;
+    return [{ url: mediaUrl(p.id, h.source), start: h.start, offset: h.from, seconds: h.seconds, volume: h.volume, name, ...(h.cut === null ? {} : { cut: h.cut }) }];
   });
-  if (p.music && p.music.volume > 0) parts.push({ url: mediaUrl(p.id, p.music.file), start: 0, offset: 0, seconds: editSeconds(edit), volume: p.music.volume, loop: true, fadeOut: 1, dips: p.music.under ? parts.map((x) => ({ from: x.start, to: x.start + x.seconds })) : [] });
+  if (p.music && p.music.volume > 0) parts.push({ url: mediaUrl(p.id, p.music.file), start: 0, offset: 0, seconds: editSeconds(edit), volume: p.music.volume, name: p.music.name, loop: true, fadeOut: 1, dips: p.music.under ? parts.map((x) => ({ from: x.start, to: x.start + x.seconds })) : [] });
   return parts;
 }
 

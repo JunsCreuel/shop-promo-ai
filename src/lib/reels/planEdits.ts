@@ -1,5 +1,5 @@
 import { GOALS, factsOf, missingOf, type Brief, type Missing } from "./brief";
-import { cutStart, editSeconds, floor1, round1, type Cut, type CutText, type EditPlan, type FactKey } from "./edit";
+import { cutStart, editSeconds, floor1, onFrame, round1, sec, type Cut, type CutText, type EditPlan, type FactKey } from "./edit";
 import { absentFacts, addFacts, readTime, tallOf } from "./facts";
 import { focusOf } from "./focus";
 import { STEP, wishCount, type Habit } from "./habit";
@@ -235,6 +235,13 @@ function adviceFor(sources: readonly Source[], answer: Source | null, wide: Sour
 /** 추천할 안: 궁금한 점을 풀어 줄 장면이 있으면 그쪽 */
 export const recommend = (p: Planned): string => (p.plans[0]?.question ? p.plans[0] : (p.plans[1] ?? p.plans[0]))?.id ?? "";
 
+/** 다듬는 편집에서는 같은 글만 바꾼다. 장면 길이 · 다른 자막 · 소리는 그대로이고, 자막 줄을 잠갔으면 글도 그대로 */
+export function refreshWords(e: EditPlan, brief: Brief): EditPlan {
+  if (e.locks?.includes("text")) return e;
+  const facts = factsOf(brief);
+  const fresh = <T extends { text: string; fact?: FactKey }>(x: T): T => (x.fact && facts[x.fact] !== x.text ? { ...x, text: facts[x.fact] } : x);
+  return { ...e, cuts: e.cuts.map((c) => ({ ...c, texts: c.texts.map(fresh) })), ...(e.lines ? { lines: e.lines.map(fresh) } : {}) };
+}
 /** 홍보 정보를 고치면 영상 속 같은 글도 바꾼다 (손으로 고친 글은 그대로).
  *  글이 길어지면 읽을 수 있게 장면도 늘리되, 전부터 읽기에 짧게 줄여 둔 장면은 그대로 둔다 */
 export function refreshFacts(e: EditPlan, brief: Brief, sources: readonly Source[] = []): EditPlan {
@@ -266,15 +273,25 @@ export const refit = (e: EditPlan, brief: Brief, sources: readonly Source[]): Ed
 export function changesOf(before: EditPlan, after: EditPlan, nameOf: (id: string) => string): string[] {
   const out: string[] = [];
   const [x, y] = [editSeconds(before), editSeconds(after)];
-  if (x !== y) out.push(`전체 ${x}초 → ${y}초`);
+  if (x !== y) out.push(`전체 ${sec(x)}초 → ${sec(y)}초`);
   after.cuts.forEach((c, i) => {
     const old = before.cuts.find((p) => p.id === c.id);
     const label = c.texts.find((t) => t.text.trim())?.text || nameOf(c.source);
     if (!old) out.push(`${i + 1}번 장면 추가: ${label}`);
-    else if (old.seconds !== c.seconds) out.push(`${i + 1}번 ${label}: ${old.seconds}초 → ${c.seconds}초`);
+    else if (old.seconds !== c.seconds) out.push(`${i + 1}번 ${label}: ${sec(old.seconds)}초 → ${sec(c.seconds)}초`);
     else if (old.source !== c.source || old.from !== c.from) out.push(`${i + 1}번 장면 교체: ${nameOf(c.source)}`);
-    else if (old.texts.length !== c.texts.length) out.push(`${i + 1}번 ${label}: 자막 ${old.texts.length}개 → ${c.texts.length}개`);
+    else if (old.texts.length === c.texts.length) c.texts.forEach((t, n) => t.text !== old.texts[n].text && out.push(`${i + 1}번 자막: ${old.texts[n].text} → ${t.text}`));
+    else out.push(`${i + 1}번 ${label}: 자막 ${old.texts.length}개 → ${c.texts.length}개`);
   });
+  for (const l of after.lines ?? []) {
+    const old = before.lines?.find((o) => o.id === l.id);
+    if (!old) out.push(`자막 추가: ${l.text}`);
+    else if (old.text !== l.text) out.push(`자막: ${old.text} → ${l.text}`);
+    else if (old.start !== l.start || old.seconds !== l.seconds) out.push(`자막 “${l.text}” 시각: ${sec(l.start)}~${sec(l.start + l.seconds)}초`);
+  }
+  for (const l of before.lines ?? []) if (!after.lines?.some((o) => o.id === l.id)) out.push(`자막 제외: ${l.text}`);
+  if (JSON.stringify(before.overs ?? []) !== JSON.stringify(after.overs ?? [])) out.push(`덮는 화면 ${before.overs?.length ?? 0}개 → ${after.overs?.length ?? 0}개`);
+  if (JSON.stringify(before.sounds ?? []) !== JSON.stringify(after.sounds ?? [])) out.push("소리 변경");
   for (const c of before.cuts) if (!after.cuts.some((p) => p.id === c.id)) out.push(`장면 제외: ${nameOf(c.source)}`);
   return out;
 }
@@ -305,7 +322,7 @@ export function snapToBeats(e: EditPlan, beats: readonly number[]): EditPlan {
     if (near === undefined || Math.abs(near - at) > 0.25) continue;
     // 앞 컷을 늘리면 동영상 원본의 끝을 넘을 수 있어 줄이기만 한다
     const by = Math.min(0, near - at);
-    cuts[i - 1].seconds = Math.max(0.5, Math.round((cuts[i - 1].seconds + by) * 100) / 100);
+    cuts[i - 1].seconds = Math.max(0.5, onFrame(cuts[i - 1].seconds + by));
   }
   return { ...e, cuts };
 }

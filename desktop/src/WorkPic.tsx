@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { H, W } from "@/components/reels/drawReel";
-import { cutAt, type EditPlan } from "@/lib/reels/edit";
+import type { EditPlan } from "@/lib/reels/edit";
+import { shownAt } from "@/lib/reels/lanes";
 import { cn } from "@/lib/utils/cn";
 import { PosterPic } from "./PosterView";
 import { CHANNELS, isVideo, mediaUrl, readProject, type Project } from "./project";
@@ -69,7 +70,7 @@ export function WidePic({ row, design }: { row: ProjectRow; design?: SiteDesign 
 
 /** 편집한 릴스의 그 순간 (그 장면의 원본 하나만 연다) */
 function Screen({ project, edit, t, className }: { project: Project; edit: EditPlan; t: number; className?: string }) {
-  const [only] = useState(() => ({ id: project.id, sources: project.sources.filter((s) => s.id === edit.cuts[cutAt(edit, t).index]?.source) }));
+  const [only] = useState(() => ({ id: project.id, sources: project.sources.filter((s) => s.id === shownAt(edit, t)?.source) }));
   const { opened } = useOpened(only);
   const { canvas } = usePlayer({ project, edit, media: opened, start: t });
   return <canvas ref={canvas} width={W / 2} height={H / 2} className={cn(className, "bg-ink")} />;

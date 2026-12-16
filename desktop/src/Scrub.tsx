@@ -1,4 +1,5 @@
 import { useRef, type PointerEvent } from "react";
+import { FPS, onFrame } from "@/lib/reels/edit";
 import type { Source } from "@/lib/reels/source";
 import { cn } from "@/lib/utils/cn";
 import { evenly, useFrames, type Frames } from "./frames";
@@ -13,7 +14,7 @@ export function Scrub({ label, source: s, frames, at, onAt, ranges = [], playing
   const where = (v: number) => `${Math.min(1, Math.max(0, v / s.length)) * 100}%`;
   const jump = (e: PointerEvent) => {
     const r = box.current?.getBoundingClientRect();
-    if (r) onAt(Math.round(Math.min(1, Math.max(0, (e.clientX - r.left) / r.width)) * s.length * 10) / 10);
+    if (r) onAt(onFrame(Math.min(1, Math.max(0, (e.clientX - r.left) / r.width)) * s.length));
   };
   return (
     <div
@@ -26,11 +27,11 @@ export function Scrub({ label, source: s, frames, at, onAt, ranges = [], playing
       aria-valuetext={`${at.toFixed(1)}초`}
       tabIndex={0}
       onKeyDown={(e) => {
-        const by = e.key === "ArrowLeft" ? -0.1 : e.key === "ArrowRight" ? 0.1 : 0;
+        const by = e.key === "ArrowLeft" ? -1 / FPS : e.key === "ArrowRight" ? 1 / FPS : 0;
         if (!by) return;
         e.preventDefault();
         e.stopPropagation();
-        onAt(Math.round(Math.min(s.length, Math.max(0, at + by * (e.shiftKey ? 10 : 1))) * 10) / 10);
+        onAt(onFrame(Math.min(s.length, Math.max(0, at + by * (e.shiftKey ? 10 : 1)))));
       }}
       onPointerDown={(e) => {
         e.currentTarget.setPointerCapture(e.pointerId);
