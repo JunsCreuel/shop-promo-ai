@@ -16,19 +16,27 @@ const everyLine = [
 ];
 
 describe("관리 서비스 패키지", () => {
-  it("값: 라이트 29만 · 스탠다드 59만 · 프리미엄 99만, 첫 달 라이트 19만", () => {
+  it("값: 라이트 45만 · 스탠다드 59만 · 프리미엄 88만, 첫 달 라이트 19만", () => {
     expect(CARE_PACKAGES.map((p) => [p.name, p.price])).toEqual([
-      ["라이트", 290_000],
+      ["라이트", 450_000],
       ["스탠다드", 590_000],
-      ["프리미엄", 990_000],
+      ["프리미엄", 880_000],
     ]);
     expect(CARE_FIRST_MONTH).toBe(190_000);
-    expect(CARE_FROM).toBe(290_000);
-    expect(fmtMan(CARE_FROM)).toBe("29만 원");
+    expect(CARE_FROM).toBe(450_000);
+    expect(fmtMan(CARE_FROM)).toBe("45만 원");
   });
 
-  it("정가: 40만 · 80만 · 140만, 받는 값과의 차이는 20~30%", () => {
-    expect(CARE_PACKAGES.map((p) => p.list)).toEqual([400_000, 800_000, 1_400_000]);
+  it("값의 간격: 라이트는 스탠다드보다 25% 넘게 싸지 않고, 프리미엄은 50% 넘게 비싸지 않다", () => {
+    const [light, standard, premium] = ["light", "standard", "premium"].map((id) => pkg(id).price);
+    expect(light).toBeLessThan(standard);
+    expect(light).toBeGreaterThanOrEqual(standard * 0.75);
+    expect(premium).toBeGreaterThan(standard);
+    expect(premium).toBeLessThanOrEqual(standard * 1.5);
+  });
+
+  it("정가: 60만 · 80만 · 120만, 받는 값과의 차이는 20~30%", () => {
+    expect(CARE_PACKAGES.map((p) => p.list)).toEqual([600_000, 800_000, 1_200_000]);
     for (const p of CARE_PACKAGES) {
       const off = 1 - p.price / p.list;
       expect(off, p.name).toBeGreaterThanOrEqual(0.2);
@@ -77,7 +85,7 @@ describe("관리 서비스 안내 글", () => {
     for (const c of CARE_COMPARE) expect(c.cells).toHaveLength(CARE_COMPARE_ROWS.length);
     const us = CARE_COMPARE.filter((c) => c.us);
     expect(us).toHaveLength(1);
-    expect(us[0].cells[0]).toBe("29만 원부터");
+    expect(us[0].cells[0]).toBe("45만 원부터");
     expect(CARE_COMPARE_ROWS[0]).toBe("월 비용");
   });
 
