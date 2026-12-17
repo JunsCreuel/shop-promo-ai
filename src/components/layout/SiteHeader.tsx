@@ -23,7 +23,7 @@ export async function SiteHeader({ signedIn, admin = false, onHome = false }: { 
   const on = signedIn ?? (await cookies()).has(SESSION_COOKIE_NAME);
   return (
     <header className="sticky top-0 z-30 border-b border-line-soft bg-white">
-      <div className={`relative mx-auto flex h-16 items-center justify-between gap-3 px-5 ${onHome ? "lg:px-[5.6vw]" : "max-w-[1120px]"}`}>
+      <div className={`relative mx-auto flex h-16 items-center justify-between gap-2 px-4 sm:gap-3 sm:px-5 ${onHome ? "lg:px-[5.6vw]" : "max-w-[1120px]"}`}>
         <Link href={HOME_HREF} className="shrink-0 whitespace-nowrap text-lg" aria-label="PROMO 첫 화면">
           <Logo />
         </Link>
@@ -63,7 +63,7 @@ export async function SiteHeader({ signedIn, admin = false, onHome = false }: { 
               {on ? "홍보물 만들기" : "무료로 만들어 보기"}
             </Link>
           ) : (
-            <Link href={onHome ? "#consult" : CONSULT_HREF} className="press ml-1 inline-flex h-11 items-center whitespace-nowrap rounded-btn bg-brand-500 px-4 text-sm font-bold text-ink hover:bg-brand-400">
+            <Link href={onHome ? "#consult" : CONSULT_HREF} className="press ml-1 inline-flex h-11 items-center whitespace-nowrap rounded-btn bg-brand-500 px-3 sm:px-4 text-sm font-bold text-ink hover:bg-brand-400">
               {CONSULT_LABEL}
             </Link>
           )}

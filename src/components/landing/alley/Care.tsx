@@ -19,8 +19,8 @@ function Rows({ rows, className }: { rows: readonly { label: string; value: stri
   return (
     <dl className={className}>
       {rows.map((r) => (
-        <div key={r.label} className="grid grid-cols-[6.5rem_1fr] items-baseline gap-x-4 border-b border-line py-4 md:grid-cols-[10rem_1fr] md:py-[1.2vw]">
-          <dt className="text-sm font-semibold">{r.label}</dt>
+        <div key={r.label} className="space-y-1">
+          <dt className="text-sm font-semibold text-muted">{r.label}</dt>
           <dd className="break-keep text-base">{r.value}</dd>
         </div>
       ))}
@@ -46,7 +46,7 @@ export function Trial({ title }: { title: ReactNode }) {
           </li>
         ))}
       </ol>
-      <Rows rows={TRIAL_TERMS} className="mt-6 border-t border-line md:mt-[2.4vw]" />
+      <Rows rows={TRIAL_TERMS} className="mt-6 grid gap-5 border-t border-line pt-6 sm:grid-cols-2 md:mt-[2.4vw] lg:grid-cols-[1.4fr_0.7fr_1fr_1fr] lg:gap-[3vw]" />
       <a href="#consult" className="press mt-8 inline-flex h-12 items-center gap-2 rounded-full bg-brand-500 px-6 text-base font-bold text-ink hover:bg-brand-400">
         {CONSULT_LABEL}
         <Arrow />

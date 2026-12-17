@@ -26,7 +26,7 @@ import "@/components/landing/alley/alley.css";
  * 서비스 소개 화면 ( / ) — 매장 · 온라인 쇼핑몰 · 기업이 프로모에 무엇을 맡길 수 있는지 보여 주고 2주 무료 체험 신청을 받는다 (DESIGN.md 8장).
  * 차례: 인사 → 맡는 일(#service) → 제작 예시(#work) → 고객 요청(#process) → 홍보 일정 → 무료 체험(#trial)
  * → 사례 · 담당자(자료가 있을 때만) → 자주 묻는 질문(#faq) → 신청서(#consult).
- * 머리줄은 다른 화면과 같은 SiteHeader. 누를 곳은 신청 하나 (휴대폰은 아래 띠로도). 사진 = public/alley, 예시는 모두 가상 사례.
+ * 머리줄은 다른 화면과 같은 SiteHeader. 누를 곳은 신청 하나 (모바일에서도 머리줄에 유지). 사진 = public/alley, 예시는 모두 가상 사례.
  * 안내 글은 lib/care/service.ts 한 곳. 제목은 <E k="…"> 로 관리자가 그 자리에서 고친다 (관리자는 ?home=1 로 들어옴). 기본값을 바꾸면 예전 값을 lib/content/retired.ts 에 더한다.
  */
 
@@ -61,10 +61,10 @@ export default async function Home({ searchParams }: PageProps<"/">) {
                 <E k="alley.sub" def={"프로모가 홍보 일정을 제안하고,\n디자인과 인쇄·배송, SNS 게시까지 맡습니다."} />
               </p>
               <div className="mt-5 flex flex-wrap items-center gap-x-5 gap-y-2 sm:mt-[1.8vw]">
-                <a href="#consult" className="press inline-flex h-12 items-center rounded-full bg-brand-500 px-6 text-base font-bold text-ink hover:bg-brand-400">
+                <a href="#consult" className="press hidden h-12 items-center rounded-full md:inline-flex bg-brand-500 px-6 text-base font-bold text-ink hover:bg-brand-400">
                   {CONSULT_LABEL}
                 </a>
-                <a href="#work" className="inline-flex h-12 items-center text-base font-bold underline underline-offset-4">
+                <a href="#work" className="inline-flex h-12 items-center text-base font-bold max-md:rounded-full max-md:bg-ink max-md:px-6 max-md:text-white md:underline md:underline-offset-4">
                   제작 예시 보기
                 </a>
               </div>
@@ -81,7 +81,7 @@ export default async function Home({ searchParams }: PageProps<"/">) {
           {/* 맡는 일: 본업 중인 고객 + 매달 맡는 일 넷 */}
           <Scene id="service" className="scroll-mt-16 bg-[#120d0a] text-white">
             <div className="relative sm:h-[44vw]">
-              <h2 className={`relative z-10 px-5 pb-2 pt-14 sm:absolute sm:left-[5.6vw] sm:top-[16%] sm:p-0 ${TITLE}`}>
+              <h2 className={`relative z-10 px-5 pb-2 pt-14 max-sm:text-[clamp(21px,6.5vw,28px)] sm:absolute sm:left-[5.6vw] sm:top-[16%] sm:p-0 ${TITLE}`}>
                 <E k="alley.service" def={"고객은 본업에,\n디자이너는 디자인에 집중"} />
               </h2>
               <div className="relative h-[84vw] sm:absolute sm:inset-0 sm:h-auto">

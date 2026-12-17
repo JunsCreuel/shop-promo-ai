@@ -10,7 +10,7 @@ export function Request({ title, titleClass }: { title: ReactNode; titleClass: s
       <div className="md:grid md:items-center md:grid-cols-[1fr_28vw] md:gap-x-[6vw]">
         <div className="min-w-0">
           <p className="text-sm font-medium text-body">{CARE_REQUEST.shop} · 가상 의뢰 예시</p>
-          <h2 className={`mt-4 ${titleClass}`}>{title}</h2>
+          <h2 className={`mt-4 text-balance break-keep max-sm:text-[clamp(21px,6.5vw,28px)] ${titleClass}`}>{title}</h2>
           <div className="mt-8 flex items-end gap-4 md:mt-[2.6vw] md:gap-[2vw]">
             <ul className="min-w-0 flex-1 space-y-2.5 pb-4 md:space-y-[0.8vw] md:pb-[2vw]" aria-label="고객이 보낸 메시지">
               {CARE_REQUEST.says.map((t, i) => (
