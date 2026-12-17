@@ -118,6 +118,7 @@ function rowOf(p) {
     about: { industry: p.brief?.industry ?? "cafe", address: p.brief?.address ?? "", hours: p.brief?.hours ?? "", contact: p.brief?.contact ?? "" },
     until: p.brief?.until ?? "",
     channels: p.channels ?? ["reels"],
+    chat: Boolean(p.chatAt),
     asks: (p.asks ?? []).filter((a) => !a.done).length,
     open: (p.asks ?? []).filter((a) => !a.done).slice(0, 3).map((a) => ({ id: a.id, text: a.text, at: a.at, frame: frameOf(p, a.cut) })),
     frame: frameOf(p),
@@ -183,9 +184,9 @@ const connected = async () => Boolean(await cookie());
 async function tell() {
   win?.webContents.send("account", await connected());
 }
+/** 로그인이 풀림. 만들던 대화는 열어 둔 채로 두어 다시 로그인하면 그대로 이어 간다 */
 async function forget() {
   await siteSession().cookies.remove(SITE, "__session");
-  closeSites();
   await tell();
 }
 let waiting = null;
@@ -244,7 +245,8 @@ function siteIs(s, state) {
   s.view.setVisible(shown === s && state === "ready");
   tellSite(s);
 }
-const tellSite = (s) => win?.webContents.send("site", { key: s.key, state: s.state, design: designIn(s.view.webContents.getURL()) });
+const designOf = (s) => designIn(s.view.webContents.getURL());
+const tellSite = (s) => win?.webContents.send("site", { key: s.key, state: s.state, design: designOf(s), used: s.touched });
 const ours = (url) => {
   try {
     return new URL(url).origin === SITE;
@@ -261,10 +263,10 @@ function designIn(url) {
   const u = new URL(url);
   return u.searchParams.get("d") ?? /^\/designs\/([A-Za-z0-9_-]{6,40})(?:\/|$)/.exec(u.pathname)?.[1] ?? "";
 }
-function makeSite(key) {
+function makeSite(key, page, work) {
   const view = new WebContentsView({ webPreferences: { partition: "persist:promo-site", sandbox: true, contextIsolation: true, nodeIntegration: false } });
   view.setVisible(false);
-  const s = { key, view, state: "loading", first: null, timer: null, used: 0 };
+  const s = { key, page, work, view, state: "loading", first: null, timer: null, used: 0, touched: false };
   sites.add(s);
   const wc = view.webContents;
   wc.setWindowOpenHandler(({ url }) => {
@@ -280,8 +282,10 @@ function makeSite(key) {
   // 로그인이 풀렸으면 프로그램의 로그인 화면으로. 여는 중에 첫 화면으로 돌려보냈으면 이 계정으로는 제작 화면을 쓸 수 없다
   const check = (url) => {
     const at = ours(url) ? new URL(url).pathname : "";
-    if (at === "/login") void forget();
-    else if (at === "/" && s.state === "loading") {
+    if (at === "/login") {
+      closeSite(s);
+      void forget();
+    } else if (at === "/" && s.state === "loading") {
       s.first = null;
       siteIs(s, "denied");
     } else return false;
@@ -298,6 +302,12 @@ function makeSite(key) {
   wc.on("did-fail-load", (_e, code, _text, _url, main) => {
     if (main && code !== -3) siteIs(s, "failed");
   });
+  // 담당자가 대화에 손을 댔으면 그 작업을 남긴다
+  wc.on("input-event", (_e, input) => {
+    if (s.touched || s.state !== "ready" || !["mouseDown", "keyDown", "rawKeyDown", "char"].includes(input.type)) return;
+    s.touched = true;
+    tellSite(s);
+  });
   wc.on("render-process-gone", () => siteIs(s, "failed"));
   wc.on("did-finish-load", () => {
     if (s.state === "loading" && !s.first) siteIs(s, "ready");
@@ -305,30 +315,46 @@ function makeSite(key) {
   win.contentView.addChildView(view);
   return s;
 }
-/** 홍보 건에서 이어 온 첫 부탁과 사진은 화면이 준비된 뒤 창 안에서 건넨다 (주소에는 적지 않는다) */
+/** 홍보 건에서 이어 온 첫 부탁과 사진은 화면이 준비된 뒤 창 안에서 건넨다 (주소에는 적지 않는다). 다른 작업에서 사진을 고르다 만 주문이 새 대화에 열리지 않게 잠시 비켜 둔다 */
 async function handOver(s, first) {
-  const ask = JSON.stringify(first);
-  const ok = await s.view.webContents
-    .executeJavaScript(`new Promise((done) => { let n = 0; const go = () => (window.promoStart ? (window.promoStart(${ask}), done(true)) : ++n > 100 ? done(false) : setTimeout(go, 100)); go(); })`)
-    .catch(() => false);
+  const code = `new Promise((done) => {
+    const KEY = "promo:pending-order", held = localStorage.getItem(KEY);
+    let n = 0;
+    const put = () => localStorage.getItem(KEY) ?? localStorage.setItem(KEY, held);
+    const back = () => ((location.pathname !== "/admin/studio/start" && document.querySelector("textarea")) || ++n > 600 ? put() : setTimeout(back, 100));
+    const go = () => {
+      if (!window.promoStart) return ++n > 100 ? done(false) : setTimeout(go, 100);
+      if (held) {
+        localStorage.removeItem(KEY);
+        addEventListener("pagehide", put, { once: true });
+      }
+      window.promoStart(${JSON.stringify(first)});
+      if (held) back();
+      done(true);
+    };
+    go();
+  })`;
+  const ok = await s.view.webContents.executeJavaScript(code).catch(() => false);
   if (s.first === first && s.state === "loading") siteIs(s, ok ? "ready" : "failed");
 }
 const ARROW = { poster: "promo", cards: "cards", blog: "blog" };
 const PHOTO = /^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/;
-/** 건넬 글과 사진. 둘 다 없으면 빈 만들기 화면 */
+/** 새 대화에 건넬 글과 사진. 포스터는 둘 다 비어도 새 대화로 열고, 글이 없으면 사이트가 아무것도 보내지 않는다 */
 function firstOf(want) {
   const text = typeof want.first?.text === "string" ? want.first.text.trim().slice(0, 2000) : "";
   const photos = Array.isArray(want.first?.photos) ? want.first.photos.filter((p) => typeof p === "string" && p.length < 4_000_000 && PHOTO.test(p)).slice(0, 6) : [];
-  return ARROW[want.page] && (text || photos.length) ? { to: ARROW[want.page], text, photos } : null;
+  const blank = want.page === "poster" && !want.design;
+  return ARROW[want.page] && (text || photos.length || blank) ? { to: ARROW[want.page], text, photos } : null;
 }
 async function openSite(want, box) {
   let s = siteOf(want.key);
   // 방금 만든 디자인을 다시 열면 만들던 화면으로
-  if (!s && want.design) s = [...sites].find((o) => o.state === "ready" && designIn(o.view.webContents.getURL()) === want.design);
+  if (!s && want.design) s = [...sites].find((o) => o.state === "ready" && designOf(o) === want.design);
   const open = s && s.state !== "failed" && s.state !== "denied" && !want.again;
   if (!s) {
-    if (sites.size >= KEEP_SITES) closeSite([...sites].sort((a, b) => a.used - b.used)[0]);
-    s = makeSite(want.key);
+    // 저장한 디자인은 다시 열 수 있으니 만들던 대화보다 먼저 닫는다
+    if (sites.size >= KEEP_SITES) closeSite([...sites].sort((a, b) => Number(!designOf(a)) - Number(!designOf(b)) || a.used - b.used)[0]);
+    s = makeSite(want.key, want.page, want.work ?? "");
   }
   s.key = want.key;
   s.used = Date.now();
@@ -341,15 +367,21 @@ async function openSite(want, box) {
   clearTimeout(s.timer);
   s.timer = setTimeout(() => s.first === first && s.state === "loading" && siteIs(s, "failed"), 45_000);
   siteIs(s, "loading");
-  // 홍보 건에서 열었으면 만든 디자인에 그 건을 적는다
-  if (want.work) await siteSession().cookies.set({ url: SITE, name: "promo_work", value: want.work, secure: SECURE, sameSite: "lax", path: "/" });
-  else await siteSession().cookies.remove(SITE, "promo_work");
   // 사이트 왼쪽 메뉴 없이 (src/lib/site/inStudio.ts)
   await siteSession().cookies.set({ url: SITE, name: "promo_studio", value: "1", secure: SECURE, sameSite: "lax", path: "/" });
   if (!sites.has(s)) return;
   const url = SITE + (first ? "/admin/studio/start" : !want.design ? PAGES[want.page] : ["cards", "blog"].includes(want.page) ? `${PAGES[want.page]}?d=${want.design}` : `/designs/${want.design}`);
   await s.view.webContents.loadURL(url).catch(() => undefined);
   if (first && s.first === first && s.state === "loading") await handOver(s, first);
+}
+
+/** 만든 디자인에 홍보 건을 적는 쿠키는 화면마다 제 작업 번호로. 다른 작업을 연 사이에 다 그려져도 시킨 작업에 남는다 */
+function nameWork(details, done) {
+  const s = [...sites].find((o) => o.view.webContents.id === details.webContentsId);
+  const key = Object.keys(details.requestHeaders).find((k) => k.toLowerCase() === "cookie") ?? "Cookie";
+  const rest = (details.requestHeaders[key] ?? "").split(/;\s*/).filter((c) => c && !c.startsWith("promo_work="));
+  if (s?.work) rest.push(`promo_work=${s.work}`);
+  done({ requestHeaders: { ...details.requestHeaders, ...(rest.length ? { [key]: rest.join("; ") } : {}) } });
 }
 
 // ── 화면이 부르는 일. 우리 화면에서 온 것만 받는다
@@ -381,7 +413,7 @@ on("projects:bring", async () => {
   return r.canceled || !r.filePaths[0] ? null : bringIn(r.filePaths[0], (p) => ({ versions: (p.versions ?? []).map((v) => ({ ...v, link: undefined })) }));
 });
 // 지난 홍보를 다시 쓸 때 가격과 기한은 비워 두고 새로 적는다
-on("projects:copy", (id) => bringIn(dirOf(id), (p) => ({ name: `${p.name} 복사`, brief: { ...p.brief, price: "", until: "", priceLine: 0 }, versions: [], asks: [], checked: {}, factsAt: "", poster: p.poster ? { ...p.poster, words: {}, locks: [], saves: [] } : null })));
+on("projects:copy", (id) => bringIn(dirOf(id), (p) => ({ name: `${p.name} 복사`, brief: { ...p.brief, price: "", until: "", priceLine: 0 }, versions: [], asks: [], checked: {}, factsAt: "", chatAt: "", poster: p.poster ? { ...p.poster, words: {}, locks: [], saves: [] } : null })));
 on("projects:trash", (id) => shell.trashItem(dirOf(id)));
 on("media:pick", async (id, kind) => {
   const music = kind === "music";
@@ -436,12 +468,17 @@ on("export:show", (file) => {
 });
 on("account:status", connected);
 on("account:login", login);
-on("account:logout", forget);
+on("account:logout", async () => {
+  closeSites();
+  await forget();
+});
 on("site:show", async (want, box) => {
   if (!want || !box || !PAGES[want.page] || typeof want.key !== "string") return;
   if ((want.work && !ID.test(want.work)) || (want.design && !/^[A-Za-z0-9_-]{6,40}$/.test(want.design))) return;
   if (await connected()) await openSite(want, box);
 });
+/** 그 홍보 건에서 열어 둔, 아직 디자인이 없는 대화들 */
+on("site:chats", (work) => [...sites].filter((s) => s.work === work && s.state === "ready" && !designOf(s) && (s.touched || s.first?.text || s.first?.photos.length)).sort((a, b) => a.used - b.used).map((s) => ({ key: s.key, page: s.page, work })));
 /** still = 잠깐 치울 때 그 자리에 놓을 지금 모습 (위에 창이 열린 동안) */
 on("site:hide", async (still) => {
   const s = shown;
@@ -538,6 +575,7 @@ app.whenReady().then(() => {
   protocol.handle("promo", serve);
   // 카메라 · 위치 같은 권한은 쓰지 않는다 (글 복사만)
   for (const s of [session.defaultSession, siteSession()]) s.setPermissionRequestHandler((_wc, name, ok) => ok(name === "clipboard-sanitized-write" || name === "fullscreen"));
+  siteSession().webRequest.onBeforeSendHeaders({ urls: [`${SITE}/*`] }, nameWork);
   createWindow();
 });
 app.on("window-all-closed", () => app.quit());

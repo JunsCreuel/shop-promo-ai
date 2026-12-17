@@ -45,15 +45,17 @@ export type Project = {
   focus: string;
   /** 사진 · 제목 · 기간 · 가격이 따로 있는 포스터 */
   poster: Poster | null;
+  /** 사이트 대화로 만들기를 시작한 때. 원본이 없어도 이 작업을 남긴다 */
+  chatAt: string;
 };
 
 export const MAX_SOURCES = 12;
 
-export const newProject = (): Project => ({ id: crypto.randomUUID(), name: "새 홍보", channels: [], versions: [], asks: [], factsAt: "", checked: {}, cover: "", brief: { ...emptyBrief(), goal: "news" }, sources: [], plans: [], edit: null, accent: "white", music: null, post: "", shape: null, focus: "", poster: null });
+export const newProject = (): Project => ({ id: crypto.randomUUID(), name: "새 홍보", channels: [], versions: [], asks: [], factsAt: "", checked: {}, cover: "", brief: { ...emptyBrief(), goal: "news" }, sources: [], plans: [], edit: null, accent: "white", music: null, post: "", shape: null, focus: "", poster: null, chatAt: "" });
 /** 예전에 저장한 작업에 없는 칸을 채운다 */
 export const readProject = (p: Partial<Project>): Project => ({ ...newProject(), ...p });
 /** 아무것도 하지 않은 새 작업은 파일로 남기지 않는다 */
-export const untouched = (p: Project) => !p.sources.length && !p.edit && !p.versions.length && !p.poster?.saves.length && !Object.keys(p.poster?.words ?? {}).length && !Object.values({ ...p.brief, goal: "", industry: "", priceLine: "" }).some(Boolean);
+export const untouched = (p: Project) => !p.sources.length && !p.chatAt && !p.edit && !p.versions.length && !p.poster?.saves.length && !Object.keys(p.poster?.words ?? {}).length && !Object.values({ ...p.brief, goal: "", industry: "", priceLine: "" }).some(Boolean);
 
 /** 이번 홍보에 쓰기로 한 자료 */
 export const chosen = (p: Pick<Project, "sources">) => p.sources.filter((s) => !s.off);
@@ -158,6 +160,10 @@ export function soundsOf(p: Pick<Project, "id" | "sources" | "music">, edit: Edi
   return parts;
 }
 
+/** 대화에 건넬 이번 홍보의 자료가 있는지. 가게 정보만으로는 부탁이 되지 않는다 */
+export const hasStory = (p: Pick<Project, "sources" | "brief">) => chosen(p).length > 0 || [p.brief.notice, p.brief.product, p.brief.price, p.brief.until].some((v) => v.trim());
+/** 한 번에 건네는 글의 길이 (main.cjs firstOf) */
+export const FIRST_MAX = 2000;
 /** 사이트 만들기 대화에 건넬 첫 부탁: 적힌 홍보 정보만 */
 export function firstWords(b: Brief, channel: Exclude<ChannelId, "reels">): string {
   const f = factsOf(b);

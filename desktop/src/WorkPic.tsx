@@ -60,7 +60,7 @@ export function WidePic({ row, design }: { row: ProjectRow; design?: SiteDesign 
   const kind = kindOf(row, design);
   if (kind === "reels" || kind === "media") return <Still project={row.id} frame={row.frame} cover={row.cover} className="block h-full w-full" />;
   if (kind === "site") return <img src={design?.thumb ?? ""} alt="" className="h-full w-full object-cover" />;
-  if (kind === "words") return <span className="block h-full w-full overflow-hidden p-5 text-left text-sm leading-relaxed whitespace-pre-wrap">{row.words}</span>;
+  if (kind === "words") return <span className="block h-full w-full overflow-hidden p-5 text-left text-sm leading-relaxed whitespace-pre-wrap">{row.words || (row.chat && "제작 대화")}</span>;
   return (
     <span className="grid h-full w-full place-items-center overflow-hidden" style={{ background: row.poster?.band }}>
       <WorkPic row={row} design={design} className="h-auto w-full rounded-none shadow-none" />

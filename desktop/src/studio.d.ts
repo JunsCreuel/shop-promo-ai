@@ -18,6 +18,8 @@ export type ProjectRow = {
   shop: string;
   until: string;
   channels: ChannelId[];
+  /** 사이트 대화로 만들기를 시작함 */
+  chat: boolean;
   /** 가게에 대해 확인한 정보 */
   about: Pick<Brief, "industry" | "address" | "hours" | "contact">;
   /** 아직 처리하지 않은 수정 요청 수와 먼저 볼 셋 */
@@ -39,7 +41,7 @@ export type ProjectRow = {
 };
 /** 사이트 화면 하나. key 가 같으면 다시 열지 않는다 */
 export type SiteWant = { key: string; page: SitePage; work?: string; design?: string; /** 만들기 대화에 건넬 첫말과 사진 */ first?: { text: string; photos: string[] }; again?: boolean };
-export type SiteNow = { key: string; state: "idle" | "loading" | "ready" | "failed" | /** 제작 화면을 쓸 수 없는 계정 */ "denied"; /** 그 화면에 열린 저장한 디자인 */ design: string };
+export type SiteNow = { key: string; state: "idle" | "loading" | "ready" | "failed" | /** 제작 화면을 쓸 수 없는 계정 */ "denied"; /** 그 화면에 열린 저장한 디자인 */ design: string; /** 담당자가 그 화면에서 누르거나 적음 */ used: boolean };
 export type SiteDesign = { id: string; title: string; mode: string; thumb: string | null; updatedAt: string; /** 만든 홍보 건 */ work?: string | null };
 export type Copied = { name: string; file?: string; error?: true };
 
@@ -73,6 +75,8 @@ export type StudioApi = {
   /** still 이면 치우기 전 모습을 그림으로 준다 */
   hideSite(still?: boolean): Promise<string>;
   onSite(fn: (now: SiteNow) => void): () => void;
+  /** 그 작업에서 열어 둔, 아직 디자인이 없는 대화들 */
+  chats(work: string): Promise<SiteWant[]>;
   /** work 가 빈 글이면 모두. 로그인 전이거나 읽지 못하면 null */
   designs(work: string): Promise<SiteDesign[] | null>;
   look(body: { brief: Brief; sources: LookInput[] }): Promise<{ seen?: Seen[]; won?: number; error?: string }>;

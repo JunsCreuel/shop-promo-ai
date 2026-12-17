@@ -107,8 +107,9 @@ export function PickMedia({ open, onClose, onTake }: { open: boolean; onClose: (
 }
 
 type OldProps = { channel: ChannelId | null; connected: boolean; onClose: () => void; /** 작업을 복사해서 연다 */ onCopy: (id: string) => void; onSite: (d: SiteDesign) => void };
-const TITLE: Record<ChannelId, string> = { reels: "기존 릴스", poster: "기존 포스터", cards: "기존 카드뉴스", blog: "기존 블로그 글" };
-const ofChannel = (d: SiteDesign, c: ChannelId) => c === (d.mode === "cards" || d.mode === "blog" ? d.mode : "poster");
+export const OLD: Record<ChannelId, string> = { reels: "이전 릴스", poster: "이전 포스터", cards: "이전 카드뉴스", blog: "이전 블로그 글" };
+export const studioMade = (r: ProjectRow, c: ChannelId) => (c === "poster" ? r.poster !== null : c === "reels" && r.reel);
+export const ofChannel = (d: SiteDesign, c: ChannelId) => c === (d.mode === "cards" || d.mode === "blog" ? d.mode : "poster");
 /** 전에 만든 것 고르기. 스튜디오에서 만든 것은 복사본으로, 사이트에서 만든 것은 그 디자인을 연다 */
 export function PickOld({ channel, connected, onClose, onCopy, onSite }: OldProps) {
   const [rows, setRows] = useState<ProjectRow[] | null>(null);
@@ -119,7 +120,7 @@ export function PickOld({ channel, connected, onClose, onCopy, onSite }: OldProp
     if (connected && channel !== "reels") void window.studio.designs("").then((d) => setDesigns(d ?? []), () => undefined);
   }, [channel, connected]);
   if (!channel) return null;
-  const mine = (rows ?? []).filter((r) => (channel === "poster" ? r.poster : channel === "reels" && r.reel));
+  const mine = (rows ?? []).filter((r) => studioMade(r, channel));
   const site = designs.filter((d) => ofChannel(d, channel));
   const tile = (key: string, name: string, sub: string, pic: ReactNode, onClick: () => void) => (
     <li key={key} className="w-40">
@@ -131,18 +132,18 @@ export function PickOld({ channel, connected, onClose, onCopy, onSite }: OldProp
     </li>
   );
   return (
-    <Modal open onClose={onClose} title={TITLE[channel]} className="sm:max-w-3xl">
+    <Modal open onClose={onClose} title={OLD[channel]} className="sm:max-w-3xl">
       <div className="max-h-[60vh] space-y-8 overflow-y-auto p-1">
         {mine.length > 0 && (
           <section>
-            {site.length > 0 && <h2 className="mb-3 text-base font-bold">스튜디오에서 만든 것</h2>}
+            <h2 className="mb-3 text-base font-bold">스튜디오 제작 · 복사본으로 수정</h2>
             <ul className="flex flex-wrap gap-6">{mine.map((r) => tile(r.id, r.name, r.shop.trim() || "가게 선택 전", <WorkPic row={r} as={channel === "poster" ? "poster" : "reels"} className="max-h-52" />, () => onCopy(r.id)))}</ul>
           </section>
         )}
         {site.length > 0 && (
           <section>
-            <h2 className="mb-3 text-base font-bold">사이트에서 만든 것</h2>
-            <ul className="flex flex-wrap gap-6">{site.map((d) => tile(d.id, d.title || TITLE[channel], "한 장 그림", d.thumb ? <img src={d.thumb} alt="" className="max-h-52 max-w-full rounded-print object-contain shadow-object" /> : null, () => onSite(d)))}</ul>
+            <h2 className="mb-3 text-base font-bold">사이트 제작 · 원본 수정</h2>
+            <ul className="flex flex-wrap gap-6">{site.map((d) => tile(d.id, d.title || OLD[channel], "한 장 그림", d.thumb ? <img src={d.thumb} alt="" className="max-h-52 max-w-full rounded-print object-contain shadow-object" /> : null, () => onSite(d)))}</ul>
           </section>
         )}
         {rows && !mine.length && !site.length && <p className="text-base text-muted">저장한 작업 없음</p>}

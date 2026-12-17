@@ -6,7 +6,7 @@ import { CHANNELS } from "./project";
 import { keepSpot } from "./spot";
 import type { ProjectRow, SiteDesign } from "./studio";
 import { Still } from "./WorkPic";
-import type { Door } from "./Workspace";
+import type { Door } from "./door";
 
 type DesignsProps = { rows: readonly ProjectRow[]; connected: boolean | null; onOpen: (id: string, door: Door) => void; onSite: (d: SiteDesign) => void };
 const nameOf = (d: SiteDesign) => (d.mode === "cards" || d.mode === "blog" ? CHANNELS[d.mode] : CHANNELS.poster);

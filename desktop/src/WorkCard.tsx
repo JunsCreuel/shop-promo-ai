@@ -5,7 +5,7 @@ import { ago, clock } from "./fields";
 import { CHANNELS, type ChannelId } from "./project";
 import type { ProjectRow, SiteDesign } from "./studio";
 import { WidePic, kindOf, stateOf } from "./WorkPic";
-import type { Door } from "./Workspace";
+import type { Door } from "./door";
 
 export type CardActions = { onOpen: (id: string, door?: Door) => void; onNew: (shop?: string, make?: ChannelId) => void; onCopy: (id: string) => void; onTrash: (id: string) => void };
 type CardsProps = CardActions & { rows: readonly ProjectRow[]; designs: readonly SiteDesign[]; label: string };
@@ -84,5 +84,5 @@ const Badge = ({ children }: { children: ReactNode }) => <span className="absolu
 /** 이 작업에서 만든 형식 */
 function madeOf(r: ProjectRow, design?: SiteDesign): string {
   const made: (string | false | null | undefined)[] = [r.reel && CHANNELS.reels, r.poster && CHANNELS.poster, design && CHANNELS[design.mode === "cards" || design.mode === "blog" ? design.mode : "poster"]];
-  return [...new Set(made.filter(Boolean))].join(", ") || (r.media.length ? `자료 ${r.media.length}개` : "글");
+  return [...new Set(made.filter(Boolean))].join(", ") || (r.media.length ? `자료 ${r.media.length}개` : r.chat && !r.words ? "제작 대화" : "글");
 }

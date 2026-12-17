@@ -1,14 +1,16 @@
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
+import { Icon } from "@/components/ui/Icon";
 import { Modal } from "@/components/ui/Modal";
 import type { Brief } from "@/lib/reels/brief";
 import { byHand, type Source } from "@/lib/reels/source";
 import { Bar, type Result } from "./Bar";
 import { carryPhotos } from "./carry";
-import { CoverRoot, Go, Plain, useCover } from "./controls";
+import { CoverRoot, Go, IconButton, Plain, useCover } from "./controls";
+import { blankChat, channelOf, openAt, wantOf, type Door } from "./door";
 import { AskFact } from "./Facts";
 import { Originals, picOf } from "./Originals";
-import { takeMedia, type Held } from "./Pick";
-import { CHANNELS, MAX_SOURCES, changeBrief, chosen, firstWords, lastChange, readProject, usedBy, type ChannelId, type Project } from "./project";
+import { OLD, PickOld, takeMedia, type Held } from "./Pick";
+import { CHANNELS, FIRST_MAX, MAX_SOURCES, changeBrief, chosen, firstWords, hasStory, lastChange, readProject, usedBy, type ChannelId, type Project } from "./project";
 import { PosterEditor } from "./Poster";
 import { firstPoster } from "./PosterView";
 import { Reel } from "./Reel";
@@ -23,8 +25,6 @@ import { forSave, useOpened, useProject, useShots } from "./useProject";
 
 /** 저장한 뒤에 go 를 한다. 저장하지 못하면 멈추고 저장 창을 연다 */
 export type Guard = (go: () => void) => void;
-/** 처음 열 자리: 수정 요청이나 디자인 하나 */
-export type Door = { ask?: string; design?: SiteDesign; /** 만들려고 고른 것 */ make?: ChannelId; /** 자료부터: 끌어 놓은 파일, 비었으면 파일 고르기 창 */ get?: File[] };
 type WorkspaceProps = {
   first: Project;
   door: Door;
@@ -38,7 +38,6 @@ type WorkspaceProps = {
 };
 /** 저장이 막혀 멈춘 이동. go 가 없으면 편집하던 중이다 */
 type Stuck = { go?: () => void; quit?: boolean };
-const channelOf = (d: SiteDesign): Exclude<ChannelId, "reels"> => (d.mode === "cards" || d.mode === "blog" ? d.mode : "poster");
 const CARRY = { poster: 3, cards: 6, blog: 6 } as const;
 
 export const Workspace = (props: WorkspaceProps) => (
@@ -61,20 +60,22 @@ function Inside({ first, door, active, connected, onGuard, onHome, onRefs, onOpe
   // ── 지금 보는 것: "originals" · "reel" · "poster" · 사이트 화면의 key
   const [spot] = useState(() => spotOf(id));
   const [designs, setDesigns] = useState<SiteDesign[]>([]);
-  /** 사이트 결과물을 보다가 나갔으면 그 디자인으로 돌아간다 */
-  const [last] = useState<SiteWant | null>(() => (spot.stage === "site" && spot.design && spot.page && !door.ask && !door.design && !door.make ? { key: `design-${spot.design}`, page: spot.page, work: id, design: spot.design } : null));
-  /** 만들던 중이라 아직 디자인 번호가 없는 사이트 화면 */
-  const [wants, setWants] = useState<SiteWant[]>(() => (door.design ? [wantOf(id, door.design)] : last ? [last] : []));
-  const [at, setNow] = useState<string>(() => (door.design ? wantOf(id, door.design).key : last ? last.key : start.poster && !door.ask && (spot.stage === "poster" || (!start.edit && spot.stage !== "originals")) ? "poster" : start.edit && (door.ask || spot.stage !== "originals") ? "reel" : "originals"));
+  const [begun] = useState(() => openAt(id, start, door, spot));
+  /** 연 사이트 화면. 만들던 중이면 아직 디자인 번호가 없다 */
+  const [wants, setWants] = useState<SiteWant[]>(begun.wants);
+  /** 담당자가 손을 댄 대화의 key. 손대지 않은 빈 대화는 결과물 줄에 두지 않는다 */
+  const [talked, setTalked] = useState<readonly string[]>(() => door.chats?.map((c) => c.key) ?? []);
+  /** 대화에 다 건네지 못한 자료. 대화의 key 마다 */
+  const [missed, setMissed] = useState<Record<string, string>>({});
+  const [at, setNow] = useState<string>(begun.at);
   // 만들기 전으로 실행 취소하면 원본으로
   const now = (at === "reel" && !project.edit) || (at === "poster" && !project.poster) ? "originals" : at;
   const [picked, setPicked] = useState(spot.source ?? "");
   const [round, setRound] = useState(0);
   const [carrying, setCarrying] = useState(false);
-  const go = (next: string) => {
+  const go = (next: string, w = wants.find((x) => x.key === next)) => {
     setNow(next);
-    const w = wants.find((x) => x.key === next);
-    if (w?.design && w.page !== "designs") keepSpot(id, { stage: "site", design: w.design, page: w.page });
+    if (w && w.page !== "designs") keepSpot(id, { stage: "site", design: w.design, page: w.page });
     else keepSpot(id, { stage: next === "reel" || next === "poster" ? next : "originals" });
   };
   const pick = useCallback(
@@ -102,10 +103,14 @@ function Inside({ first, door, active, connected, onGuard, onHome, onRefs, onOpe
   }, [active, connected, load, now]);
   const want = wants.find((w) => w.key === now);
   const onNow = (next: SiteNow) => {
+    if (next.used || next.design) {
+      setTalked((all) => (all.includes(next.key) ? all : [...all, next.key]));
+      if (want && want.page !== "designs") keepSpot(id, { stage: "site", design: next.design || want.design, page: want.page });
+      if (!want?.design && !project.chatAt) stamp((p) => ({ ...p, chatAt: p.chatAt || new Date().toISOString() }));
+    }
     if (!next.design || want?.design === next.design) return;
     // 만들던 것이 저장됐다: 이제 그 디자인으로 부른다 (화면은 그대로)
     setWants((all) => all.map((w) => (w.key === next.key ? { ...w, design: next.design, first: undefined } : w)));
-    if (want && want.page !== "designs") keepSpot(id, { stage: "site", design: next.design, page: want.page });
     load();
   };
   const openDesign = (d: SiteDesign) => {
@@ -115,17 +120,19 @@ function Inside({ first, door, active, connected, onGuard, onHome, onRefs, onOpe
     setNow(next.key);
     keepSpot(id, { stage: "site", design: d.id, page: channelOf(d) });
   };
-  /** 고른 형식. 자료가 없으면 시작하는 방법부터 보인다 */
-  const [aim, setAim] = useState<ChannelId | null>(door.make && !start.sources.length ? door.make : null);
+  /** 고른 형식. 자료가 없으면 시작하는 방법부터 보인다. 포스터는 바로 대화를 열고, 직접 배치할 때만 여기로 온다 */
+  const [aim, setAim] = useState<ChannelId | null>(door.make && door.make !== "poster" && !start.sources.length ? door.make : null);
   function begin(c: ChannelId) {
+    if (c === "poster") return void make(c);
     if (c === "reels" ? chosen(project).length : sources.length || brief.notice.trim()) return void make(c);
     if (!sources.length) setAim(c);
     go("originals");
   }
   // 자료를 넣은 뒤에 이어서 만든다 (넣은 자료가 작업에 들어온 다음 차례에)
   const [due, setDue] = useState<{ c: ChannelId } | null>(null);
-  const making = useRef(make);
-  useEffect(() => void (making.current = make));
+  const proceed = (c: ChannelId) => (c === "poster" ? layOut() : make(c));
+  const making = useRef(proceed);
+  useEffect(() => void (making.current = proceed));
   useEffect(() => {
     if (due) void making.current(due.c);
   }, [due]);
@@ -139,38 +146,65 @@ function Inside({ first, door, active, connected, onGuard, onHome, onRefs, onOpe
     if (got.length) change((p) => ({ ...p, sources: [...p.sources, ...got].slice(0, MAX_SOURCES) }));
     return got;
   };
+  /** 하나를 옮기는 동안 또 눌러도 대화는 하나 */
+  const moving = useRef(false);
   async function make(c: ChannelId) {
+    if (moving.current) return;
     setAim(null);
     if (!project.channels.includes(c)) change((p) => ({ ...p, channels: [...p.channels, c] }));
     if (c === "reels") {
       if (!project.edit) planner.first();
       return go("reel");
     }
-    setCarrying(true);
-    // 첫 포스터는 여기서 짠다. 하나 더 만들 때는 사이트의 만들기 대화로
-    if (c === "poster" && !project.poster) {
-      const poster = await firstPoster(project);
-      setCarrying(false);
-      change((p) => ({ ...p, poster }));
-      return go("poster");
+    // 건넬 것이 없으면 빈 대화로. 열어만 둔 빈 대화가 있으면 그것을 쓴다
+    if (c === "poster" && !hasStory(project)) {
+      const idle = wants.find((w) => w.page === c && !w.design && !w.first && !talked.includes(w.key));
+      const next = idle ?? blankChat(id);
+      if (!idle) setWants((all) => [...all, next]);
+      return go(next.key, next);
     }
-    const photos = await carryPhotos(id, chosen(project), CARRY[c]);
-    setCarrying(false);
-    const next: SiteWant = { key: `${c}-${crypto.randomUUID()}`, page: c, work: id, first: { text: firstWords(brief, c), photos } };
+    moving.current = true;
+    setCarrying(true);
+    const { photos, left } = await carryPhotos(id, chosen(project), CARRY[c]).finally(() => {
+      setCarrying(false);
+      moving.current = false;
+    });
+    const text = firstWords(brief, c);
+    const next: SiteWant = { key: `${c}-${crypto.randomUUID()}`, page: c, work: id, first: { text, photos } };
+    const lost = [left.length > 0 && `대화에 넣은 사진 ${photos.length}장 · 남은 자료 ${left.length}개: ${left.map((s) => s.shows || s.name).join(", ")}`, text.length > FIRST_MAX && `대화에 넣은 메모 앞 ${FIRST_MAX.toLocaleString("ko-KR")}자`].filter(Boolean).join(" · ");
+    if (c === "poster" && lost) setMissed((all) => ({ ...all, [next.key]: lost }));
     setWants((all) => [...all, next]);
-    go(next.key);
+    go(next.key, next);
   }
+  /** 직접 배치: 이 프로그램의 편집기에서 사진과 글을 놓는다. 넣은 것이 없으면 사진 · 글 · 이전 포스터부터 고른다 */
+  async function layOut() {
+    if (moving.current) return;
+    setAim(null);
+    if (!project.poster) {
+      moving.current = true;
+      const poster = await firstPoster(project).finally(() => (moving.current = false));
+      change((p) => (p.poster ? p : { ...p, poster }));
+    }
+    go("poster");
+  }
+  const toLayOut = () => {
+    if (project.poster || hasStory(project)) return void layOut();
+    setAim("poster");
+    go("originals");
+  };
+  const [old, setOld] = useState(false);
+  const copyOld = (from: string, stage: "poster" | "reel") => void window.studio.copy(from).then((next) => (keepSpot(next, { stage }), onOpen(next)), () => undefined);
 
   // ── 위 한 줄
   const using = chosen(project);
   const oneOf = (s: Source | undefined) => (s ? picOf(id, s) : "");
   const lead = project.edit && sources.find((s) => s.id === project.edit?.cuts[0]?.source);
   const changed = (d: SiteDesign) => project.factsAt > d.updatedAt && project.factsAt > (project.checked[d.id] ?? "");
-  const loose = wants.filter((w) => !w.design || !designs.some((d) => d.id === w.design));
+  const loose = wants.filter((w) => (w.design ? !designs.some((d) => d.id === w.design) : w.first || w.key === now || talked.includes(w.key)));
   const results: Result[] = [
     { key: "originals", name: "원본", channel: "originals", pic: oneOf(using[0] ?? sources[0]) },
     ...(project.edit ? [{ key: "reel", name: CHANNELS.reels, channel: "reels" as const, pic: lead ? lead.thumb : "" }] : []),
-    ...(project.poster ? [{ key: "poster", name: CHANNELS.poster, channel: "poster" as const, pic: oneOf(sources.find((s) => s.id === project.poster?.outs.door.photo.source)) }] : []),
+    ...(project.poster ? [{ key: "poster", name: "직접 배치 포스터", channel: "poster" as const, pic: oneOf(sources.find((s) => s.id === project.poster?.outs.door.photo.source)) }] : []),
     ...designs.map((d) => ({ key: wants.find((w) => w.design === d.id)?.key ?? `design-${d.id}`, name: CHANNELS[channelOf(d)], channel: channelOf(d), pic: d.thumb ?? "", old: changed(d) })),
     ...loose.map((w) => ({ key: w.key, name: CHANNELS[w.page as ChannelId], channel: w.page as ChannelId, pic: "" })),
   ];
@@ -201,7 +235,7 @@ function Inside({ first, door, active, connected, onGuard, onHome, onRefs, onOpe
   const [copied, setCopied] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const letGo = useRef(false);
-  useCover(stuck !== null);
+  useCover(stuck !== null || old);
   const [told, setTold] = useState(false);
   // 저장이 처음 막혔을 때 한 번 알린다
   if (saved === "failed" && !told) {
@@ -295,10 +329,10 @@ function Inside({ first, door, active, connected, onGuard, onHome, onRefs, onOpe
                 get={get}
                 onMedia={() => void get.pick().then((got) => after(aim, got))}
                 onTake={(picked) => void take(picked).then((got) => after(aim, got))}
-                onWords={() => void make(aim)}
-                onCopy={(old) => void window.studio.copy(old).then((next) => (keepSpot(next, { stage: aim === "reels" ? "reel" : "poster" }), onOpen(next)), () => undefined)}
+                onWords={() => void proceed(aim)}
+                onCopy={(from) => copyOld(from, aim === "reels" ? "reel" : "poster")}
                 onSite={(d) => (setAim(null), openDesign(d))}
-                onBack={() => setAim(null)}
+                onBack={() => (setAim(null), aim === "poster" && void make(aim))}
               />
             ) : (
             <Originals
@@ -378,11 +412,39 @@ function Inside({ first, door, active, connected, onGuard, onHome, onRefs, onOpe
               <Plain className="text-danger" title="거래 조건 바뀜" onClick={() => stamp((p) => ({ ...p, checked: { ...p.checked, [design.id]: new Date().toISOString() } }))}>
                 바뀐 거래 조건 확인함
               </Plain>
+            ) : want.page === "poster" && !want.design ? (
+              <>
+                {!project.poster && <Plain onClick={toLayOut}>직접 배치</Plain>}
+                <Plain onClick={() => setOld(true)}>{OLD.poster}</Plain>
+              </>
             ) : null,
           )}
-          <div className="min-h-0 flex-1">{active && <SitePanel key={want.key} want={want} connected={connected} onNow={onNow} onBack={{ label: "원본으로 돌아가기", go: () => go("originals") }} />}</div>
+          {missed[want.key] && (
+            <div role="status" className="flex shrink-0 items-center gap-2 bg-line-soft pl-6 text-sm">
+              <span className="min-w-0 flex-1 truncate" title={missed[want.key]}>
+                {missed[want.key]}
+              </span>
+              <IconButton label="남은 자료 알림 닫기" onClick={() => setMissed((all) => ({ ...all, [want.key]: "" }))}>
+                <Icon name="x" className="h-4 w-4" />
+              </IconButton>
+            </div>
+          )}
+          <div className="min-h-0 flex-1">{active && <SitePanel key={want.key} want={want} connected={connected} onNow={onNow} onBack={{ label: "원본으로 돌아가기", go: () => go("originals") }} other={want.page === "poster" && !want.design ? { label: project.poster ? "직접 배치 포스터 열기" : "포스터 직접 배치", go: toLayOut } : undefined} />}</div>
         </div>
       )}
+      <PickOld
+        channel={old ? "poster" : null}
+        connected={connected === true}
+        onClose={() => setOld(false)}
+        onCopy={(from) => {
+          setOld(false);
+          guard(() => copyOld(from, "poster"));
+        }}
+        onSite={(d) => {
+          setOld(false);
+          openDesign(d);
+        }}
+      />
       <AskFact name={fact} brief={brief} onBrief={(part, key) => change((p) => changeBrief(p, part), key)} onClose={() => setFact(null)} />
       <Modal
         open={stuck !== null}
@@ -431,4 +493,3 @@ function Inside({ first, door, active, connected, onGuard, onHome, onRefs, onOpe
     </div>
   );
 }
-const wantOf = (work: string, d: SiteDesign): SiteWant => ({ key: `design-${d.id}`, page: channelOf(d), work, design: d.id });

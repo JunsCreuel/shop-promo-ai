@@ -61,7 +61,7 @@ export function Bar({ work, results, now, pic, onHome, onFix, onOpen, onMake, ch
                 <Formats pic={pic} text={project.brief.notice} made={made} onMake={make} />
                 {more.map((c) => (
                   <Plain key={c} className="w-full justify-start!" onClick={() => make(c)}>
-                    {c === "poster" && project.poster ? "대화로 새 포스터 만들기" : `${CHANNELS[c]} 하나 더`}
+                    {CHANNELS[c]} 하나 더
                   </Plain>
                 ))}
               </div>

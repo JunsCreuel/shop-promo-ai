@@ -11,7 +11,8 @@ import type { ProjectRow, SiteDesign } from "./studio";
 import { Split, Top, type Tab } from "./Top";
 import { forSave, nextRev } from "./useProject";
 import { Works, type WorksPart } from "./Works";
-import { Workspace, type Door, type Guard } from "./Workspace";
+import type { Door } from "./door";
+import { Workspace, type Guard } from "./Workspace";
 
 type Page = "work" | Tab;
 const SHELVES = { media: "사진 · 영상", shops: "매장별 자료" } as const;
@@ -73,7 +74,7 @@ export function App() {
     setOpen({ project, door });
     setPage("work");
   };
-  const openId = (id: string, door: Door = {}) => void window.studio.open(id).then((p) => enter(p, door), () => setError("작업 파일을 열지 못했어요."));
+  const openId = (id: string, door: Door = {}) => void Promise.all([window.studio.open(id), window.studio.chats(id)]).then(([p, chats]) => enter(p, { ...door, chats }), () => setError("작업 파일을 열지 못했어요."));
   /** 빈 새 작업. 무엇을 넣기 전에는 파일로 남기지 않는다 */
   const create = (shop = "", make?: ChannelId, get?: File[]) => {
     const p = newProject();
