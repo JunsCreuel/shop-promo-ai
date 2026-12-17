@@ -1,14 +1,14 @@
 import type { ReactNode } from "react";
 import { CARE_LOG, CARE_REPORT, CARE_REVISION, CARE_RHYTHM } from "@/lib/care/service";
 import { Fold } from "./Fold";
-import { Versions } from "./Look";
+import { Zoom } from "./Look";
 import { Scene } from "./Scene";
 
 /** 사장님 메시지 셋 → 디자이너가 받는 수정 지시 한 건 → 고친 시안 (가상 매장 밀담 베이커리) */
 export function Revision({ title, titleClass }: { title: ReactNode; titleClass: string }) {
   return (
     <Scene id="process" className="scroll-mt-16 bg-[#eeedeb] px-5 py-16 md:px-[5.6vw] md:py-[7vw]">
-      <div className="md:grid md:grid-cols-[1fr_31vw] md:gap-x-[6vw]">
+      <div className="md:grid lg:grid-cols-[1fr_44vw] lg:gap-x-[4vw]">
         <div className="min-w-0">
           <p className="inline-flex h-7 items-center rounded-full bg-ink px-3 text-xs font-bold text-white">가상 매장 · {CARE_REVISION.shop}</p>
           <h2 className={`mt-4 ${titleClass}`}>{title}</h2>
@@ -35,15 +35,23 @@ export function Revision({ title, titleClass }: { title: ReactNode; titleClass: 
             </dl>
           </div>
         </div>
-        <div className="mx-auto mt-10 w-full max-w-[420px] md:mt-0 md:max-w-none md:self-center">
-          <Versions
-            items={[
-              { name: "제품 원본", src: "/alley/bagel-original.webp", alt: "쪽파 크림치즈 베이글 제품 사진", width: 1536, height: 1024 },
-              { name: "첫 시안", src: "/alley/bagel-draft.webp", alt: "쪽파 크림치즈 베이글 포스터 첫 시안", width: 1024, height: 1536 },
-              { name: "수정본", src: "/alley/bagel-final.webp", alt: "한글 메뉴명을 키운 쪽파 크림치즈 베이글 포스터", width: 1024, height: 1536 },
-            ]}
-            first={1}
-          />
+        <div className="mx-auto mt-10 w-full max-w-[680px] lg:mt-0 lg:self-center">
+          <div className="grid grid-cols-2 gap-5 md:gap-8">
+            <figure>
+              <figcaption className="mb-3 text-center font-bold">첫 시안</figcaption>
+              <Zoom src="/alley/bagel-draft.webp" alt="영문 제목을 크게 쓴 베이글 포스터 첫 시안" width={1024} height={1536} className="shadow-object" />
+            </figure>
+            <figure>
+              <figcaption className="mb-3 text-center font-bold">수정본</figcaption>
+              <Zoom src="/alley/bagel-ko.webp" alt="한글 메뉴명을 위에 크게 배치한 베이글 포스터 수정본" width={1024} height={1536} className="shadow-object" />
+            </figure>
+          </div>
+          <figure className="mt-8 flex items-center justify-center gap-5">
+            <div className="w-24">
+              <Zoom src="/alley/bagel-original.webp" alt="쪽파 크림치즈 베이글 제품 사진" width={1536} height={1024} />
+            </div>
+            <figcaption className="text-sm font-semibold">제품 원본</figcaption>
+          </figure>
         </div>
       </div>
     </Scene>

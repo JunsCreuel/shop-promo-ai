@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import { CardDeck, ReelPlayer, Zoom } from "./Look";
+import { CardDeck, Zoom } from "./Look";
 import { PromoLedge } from "./Promo";
 import { Scene, Stage } from "./Scene";
 
@@ -15,8 +15,8 @@ const POSTERS = [
   { name: "에스테틱", src: "/alley/wall-facial.webp", alt: "에스테틱 수분 진정 페이셜 포스터", h: 963 },
 ];
 const CARDS = [
-  { src: "/alley/moru-card-1.webp", alt: "카드뉴스 첫 장: 딸기철만 기다렸다! 딸기케이크 맛집.zip" },
-  { src: "/alley/moru-card-2.webp", alt: "카드뉴스 둘째 장: 케이크 단면 사진" },
+  { src: "/alley/moru-feed-1.webp", alt: "카드뉴스 첫 장: 딸기철만 기다렸다! 딸기케이크 맛집.zip" },
+  { src: "/alley/moru-feed-2.webp", alt: "카드뉴스 둘째 장: 모루카페 딸기케이크 단면과 통딸기 소개" },
 ] as const;
 
 const cap = (name: string, note?: string) => (
@@ -59,9 +59,9 @@ export function Showcase({ title, titleClass, reelsFrom }: { title: ReactNode; t
             <PromoLedge className="-mb-[5%] block w-full" />
           </div>
           <div className="relative aspect-[9/16] overflow-hidden bg-black text-white">
-            <ReelPlayer src="/alley/moru-strawberry.mp4" poster="/alley/moru-strawberry.webp" label="모루카페 딸기케이크 릴스, 딸기를 올리는 장면부터 단면까지" />
+            <Zoom src="/alley/moru-strawberry.webp" alt="모루카페 딸기케이크 릴스 표지" width={720} height={1280} />
           </div>
-          {cap("릴스", `${reelsFrom}부터`)}
+          {cap("릴스 표지", `${reelsFrom}부터`)}
         </figure>
       </div>
     </Scene>
