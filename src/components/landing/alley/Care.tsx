@@ -177,11 +177,11 @@ export function ManagerCard({ title }: { title: ReactNode }) {
 export function Faq({ title }: { title: ReactNode }) {
   return (
     <section id="faq" className={`scroll-mt-16 bg-subtle ${WRAP} md:flex md:gap-[6vw]`}>
-      <h2 className={`${TITLE} md:w-[26vw] md:shrink-0`}>{title}</h2>
+      <h2 className={"font-display text-[24px] leading-tight font-extrabold tracking-[-0.05em] md:w-[26vw] md:shrink-0 md:text-[28px]"}>{title}</h2>
       <div className="mt-8 border-t-2 border-ink md:mt-0 md:flex-1">
         {CARE_FAQ.map((f) => (
           <Fold key={f.slug} label={f.q}>
-            <p className="break-keep pb-6 pr-10 text-base text-body">{f.a}</p>
+            <p className="break-keep pb-5 pr-10 text-sm text-body">{f.a}</p>
           </Fold>
         ))}
       </div>

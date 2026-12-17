@@ -4,7 +4,7 @@ import type { ReactNode } from "react";
 export function Fold({ label, children, className = "border-line" }: { label: ReactNode; children: ReactNode; /** 줄 색 */ className?: string }) {
   return (
     <details className={`group border-b ${className}`}>
-      <summary className="flex min-h-14 cursor-pointer list-none items-center justify-between gap-4 py-4 text-base font-bold md:text-lg [&::-webkit-details-marker]:hidden">
+      <summary className="flex min-h-12 cursor-pointer list-none items-center justify-between gap-4 py-3 text-base font-semibold [&::-webkit-details-marker]:hidden">
         <span className="break-keep">{label}</span>
         <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" className="h-4 w-4 shrink-0 transition-transform duration-200 group-open:rotate-180 motion-reduce:transition-none" aria-hidden>
           <path d="M3 6l5 5 5-5" />
