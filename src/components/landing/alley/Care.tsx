@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
 import { MANAGER } from "@/config/site";
 import { CARE_ASK, CARE_OPTIONS, CARE_PACKAGES, fmtWon } from "@/lib/credits/plans";
-import { CARE_CASES, CARE_FAQ, CARE_RHYTHM, CARE_START } from "@/lib/care/service";
+import { CARE_CASES, CARE_FAQ, CARE_FAQ_GROUPS, CARE_RHYTHM, CARE_START } from "@/lib/care/service";
 import { Arrow } from "./ConsultForm";
 
 /**
@@ -177,14 +177,21 @@ export function Faq({ title }: { title: ReactNode }) {
   return (
     <section id="faq" className={`scroll-mt-16 bg-subtle ${WRAP} md:flex md:gap-[6vw]`}>
       <h2 className={`${TITLE} md:w-[26vw] md:shrink-0`}>{title}</h2>
-      <dl className="mt-8 border-t-2 border-ink md:mt-0 md:flex-1">
-        {CARE_FAQ.map((f) => (
-          <div key={f.slug} className="border-b border-line py-5 md:py-[1.6vw]">
-            <dt className="break-keep text-base font-bold md:text-lg">{f.q}</dt>
-            <dd className="mt-2 break-keep text-base text-body">{f.a}</dd>
+      <div className="mt-8 space-y-10 md:mt-0 md:flex-1 md:space-y-14">
+        {CARE_FAQ_GROUPS.map((group) => (
+          <div key={group}>
+            <h3 className="break-keep text-lg font-bold md:text-xl">{group}</h3>
+            <dl className="mt-3 border-t-2 border-ink">
+              {CARE_FAQ.filter((f) => f.group === group).map((f) => (
+                <div key={f.slug} className="border-b border-line py-5 md:py-[1.6vw]">
+                  <dt className="break-keep text-base font-bold md:text-lg">{f.q}</dt>
+                  <dd className="mt-2 break-keep text-base text-body">{f.a}</dd>
+                </div>
+              ))}
+            </dl>
           </div>
         ))}
-      </dl>
+      </div>
     </section>
   );
 }

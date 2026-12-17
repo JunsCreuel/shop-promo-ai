@@ -78,7 +78,7 @@ test.describe("로그인 없이", () => {
     await expect(main.locator("#plans").getByRole("link", { name: "상담 문의" })).toBeVisible();
     for (const title of ["요금제", "자주 묻는 질문", "상담 문의"]) await expect(main.getByRole("heading", { name: title })).toBeVisible();
     for (const gone of ["계약 조건", "홍보 방법 비교"]) await expect(main.getByRole("heading", { name: gone })).toHaveCount(0);
-    await expect(main.getByText("계약 기간이 정해져 있나요?")).toBeVisible();
+    await expect(main.getByText("최소 계약 기간이 있나요?")).toBeVisible();
     await expect(page.getByRole("banner").getByRole("link", { name: "로그인" })).toHaveCount(0);
     await expect(page.locator("body")).not.toContainText("준비 중");
   });
@@ -93,7 +93,7 @@ test.describe("로그인 없이", () => {
   test("자주 묻는 질문: 계약 · 비용 질문이 보이고 로그인 · 결제 안내는 목록에 없다", async ({ page }) => {
     await open(page, "/help");
     const main = page.getByRole("main");
-    await expect(main.getByRole("link", { name: "계약 기간이 정해져 있나요?" })).toBeVisible();
+    await expect(main.getByRole("link", { name: "최소 계약 기간이 있나요?" })).toBeVisible();
     await expect(main.getByRole("link", { name: "결제는 어떻게 하나요?" })).toHaveCount(0);
     await expect(main.getByRole("link", { name: "로그인 상태가 유지되나요?" })).toHaveCount(0);
   });

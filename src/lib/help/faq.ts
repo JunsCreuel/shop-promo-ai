@@ -25,7 +25,7 @@ export type HelpCategoryId = (typeof HELP_CATEGORIES)[number]["id"];
 /** 답변 문구를 모두 다시 쓴 날 (대표 "전부 적용" — 문구 45개, 세는 말은 건 · 회 · 종) */
 const U = "2026.12.04";
 /** 관리 서비스 안내를 더하거나 고친 날 */
-const U2 = "2026.12.16";
+const U2 = "2026.12.17";
 const FREE = planCard("free");
 
 export const HELP_ARTICLES: HelpArticle[] = [
@@ -34,7 +34,7 @@ export const HELP_ARTICLES: HelpArticle[] = [
     cat: "about",
     q: "PROMO는 어떤 서비스인가요?",
     updated: U2,
-    lead: "가게 홍보를 매달 대신 맡는 관리 서비스예요. 홍보 계획 제안부터 게시물 · 포스터 제작, 업로드까지 해요.",
+    lead: "가게 홍보를 매달 대신 맡는 관리 서비스입니다. 홍보 계획 제안부터 게시물 · 포스터 제작, 업로드까지 진행합니다.",
     sections: [{ title: "진행 과정", steps: ["상담 신청", "첫 주 인터뷰 30분 · 방문 촬영", "매월 25일 다음 달 홍보 계획 캘린더 제안", "매주 1회 승인분 업로드"] }],
   },
   {
@@ -42,7 +42,7 @@ export const HELP_ARTICLES: HelpArticle[] = [
     cat: "about",
     q: "홍보물 외주와 무엇이 다른가요?",
     updated: U2,
-    lead: "외주는 건마다 맡기고, PROMO는 월 단위로 홍보 계획부터 업로드까지 맡아요.",
+    lead: "외주는 건마다 맡기고, PROMO는 월 단위로 홍보 계획부터 업로드까지 맡습니다.",
     sections: [
       { title: "PROMO가 하는 일", steps: ["다음 달 홍보 계획 제안", "게시물 · 포스터 제작, 글자 대조", "승인분 업로드, 포스터 인쇄 · 배송"] },
       { title: "담당자가 하는 일", steps: ["방문 촬영", "올리기 전 확인 · 손질", "사장님과 연락"] },
@@ -54,7 +54,7 @@ export const HELP_ARTICLES: HelpArticle[] = [
     cat: "about",
     q: "한 달에 몇 건까지 맡길 수 있나요?",
     updated: U2,
-    lead: "패키지마다 한 달 건수가 정해져 있어요.",
+    lead: "패키지마다 한 달 건수가 정해져 있습니다.",
     sections: CARE_PACKAGES.map((p) => ({ title: p.price ? `${p.name} · 월 ${fmtMan(p.price)}` : `${p.name} · ${CARE_ASK}`, steps: [...(p.base ? [p.base] : []), ...p.items, ...(p.note ? [p.note] : [])] })),
   },
   {

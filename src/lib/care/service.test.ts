@@ -83,7 +83,8 @@ describe("관리 서비스 안내 글", () => {
 
   it("질문 일곱: 계약 기간 · 해지 · 수정 · 사진 · 계정 권한 · 광고비 · 업종", () => {
     expect(CARE_FAQ.map((f) => f.slug)).toEqual(["contract-term", "cancel", "revisions", "no-photos", "account-access", "ad-budget", "any-industry"]);
-    for (const f of CARE_FAQ) expect(f.a.length, f.slug).toBeGreaterThan(10);
+    // 답은 모두 합니다체
+    for (const f of CARE_FAQ) for (const s of f.a.split(/(?<=\.)\s/)) expect(s, f.slug).toMatch(/니다\.$/);
   });
 
   it("실제 사례는 지어내지 않는다 (받은 자료가 없으면 비어 있음)", () => {
