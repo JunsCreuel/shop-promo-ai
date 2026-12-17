@@ -21,7 +21,7 @@ type Data = { shop: Shop | null; assets?: ClientAsset[]; steps?: ShopStep[]; mad
 
 const picture = (id: string) => `/api/my-shop/assets/${id}`;
 /** 고르는 칩 · 칸 (만들기 화면 밖 = 고르면 ink 바탕 흰 글자, DESIGN.md) */
-const chip = (on: boolean) => `press relative h-10 rounded-full border px-4 text-sm font-semibold after:absolute after:inset-x-0 after:-inset-y-0.5 ${on ? "border-ink bg-ink text-white" : "border-line bg-white text-ink"}`;
+const chip = (on: boolean) => `press relative min-h-11 rounded-full border px-4 text-sm font-semibold after:absolute after:inset-x-0 after:-inset-y-0.5 ${on ? "border-ink bg-ink text-white" : "border-line bg-white text-ink"}`;
 const LABEL = "mb-2 block text-sm font-semibold text-ink";
 /** 관리 서비스 진행 방식 — 단계마다 누가 하는지 (PROMO · 사장님) */
 const FLOW = [
@@ -77,7 +77,7 @@ function Register({ firstName, onDone }: { firstName: string; onDone: () => void
   }
   return (
     <div className="mx-auto max-w-[560px]">
-      <h1 className="font-display text-3xl font-extrabold leading-tight tracking-tight">
+      <h1 className="font-display break-keep text-2xl font-extrabold leading-snug sm:text-3xl tracking-tight">
         가게 등록
         <TitleBar />
       </h1>

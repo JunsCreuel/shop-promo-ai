@@ -63,7 +63,7 @@ export async function SiteHeader({ signedIn, admin = false, onHome = false }: { 
               {on ? "홍보물 만들기" : "무료로 만들어 보기"}
             </Link>
           ) : (
-            <Link href={onHome ? "#consult" : CONSULT_HREF} className="press ml-1 inline-flex h-10 items-center whitespace-nowrap rounded-btn bg-brand-500 px-4 text-sm font-bold text-ink hover:bg-brand-400">
+            <Link href={onHome ? "#consult" : CONSULT_HREF} className="press ml-1 inline-flex h-11 items-center whitespace-nowrap rounded-btn bg-brand-500 px-4 text-sm font-bold text-ink hover:bg-brand-400">
               {CONSULT_LABEL}
             </Link>
           )}

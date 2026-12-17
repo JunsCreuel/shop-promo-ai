@@ -18,13 +18,13 @@ import { SiteFooter } from "@/components/layout/SiteFooter";
 import { FunnelPing } from "@/components/funnel/FunnelPing";
 import { getSessionUser } from "@/lib/auth/session";
 import { getSiteContent } from "@/lib/content/store";
-import { CARE_FACTS, CARE_JOBS } from "@/lib/care/service";
+import { CARE_JOBS } from "@/lib/care/service";
 import { leadChannelOpen } from "@/lib/leads/leads";
 import "@/components/landing/alley/alley.css";
 
 /**
  * 서비스 소개 화면 ( / ) — 매장 · 온라인 쇼핑몰 · 기업이 프로모에 무엇을 맡길 수 있는지 보여 주고 2주 무료 체험 신청을 받는다 (DESIGN.md 8장).
- * 차례: 인사(대상 · 맡길 일 · 신청 방법) → 맡는 일(#service) → 제작 예시(#work) → 고객 요청(#process) → 홍보 일정 → 무료 체험(#trial)
+ * 차례: 인사 → 맡는 일(#service) → 제작 예시(#work) → 고객 요청(#process) → 홍보 일정 → 무료 체험(#trial)
  * → 사례 · 담당자(자료가 있을 때만) → 자주 묻는 질문(#faq) → 신청서(#consult).
  * 머리줄은 다른 화면과 같은 SiteHeader. 누를 곳은 신청 하나 (휴대폰은 아래 띠로도). 사진 = public/alley, 예시는 모두 가상 사례.
  * 안내 글은 lib/care/service.ts 한 곳. 제목은 <E k="…"> 로 관리자가 그 자리에서 고친다 (관리자는 ?home=1 로 들어옴). 기본값을 바꾸면 예전 값을 lib/content/retired.ts 에 더한다.
@@ -51,7 +51,7 @@ export default async function Home({ searchParams }: PageProps<"/">) {
 
         <main>
           {/* 사진 무대의 높이는 모두 화면 폭에 비례한다 (창 높이나 고정 높이로 사진만 멈추지 않게) */}
-          {/* 인사: 휴대폰은 글 → 안내 세 줄 → 사진, 640 부터는 사진 위 하늘에 글을 얹고 안내 세 칸은 사진 아래 */}
+          {/* 인사: 휴대폰은 글 → 사진, 640부터는 사진 위에 글 배치 */}
           <Scene className="grid bg-white">
             <div className="relative z-10 px-5 pb-6 pt-9 sm:col-start-1 sm:row-start-1 sm:self-start sm:justify-self-start sm:pb-0 sm:pl-[5.6vw] sm:pr-0 sm:pt-[4vw]">
               <h1 className="font-display text-hero font-black tracking-[-0.05em]">
@@ -69,14 +69,6 @@ export default async function Home({ searchParams }: PageProps<"/">) {
                 </a>
               </div>
             </div>
-            <dl className="px-5 pb-8 sm:row-start-2 sm:grid sm:grid-cols-3 sm:gap-[1.6vw] sm:px-[5.6vw] sm:py-7">
-              {CARE_FACTS.map((f) => (
-                <div key={f.label} className="grid grid-cols-[6.5rem_1fr] items-baseline border-t border-line py-3 sm:block sm:border-t-2 sm:border-ink sm:pb-0">
-                  <dt className="text-sm font-bold">{f.label}</dt>
-                  <dd className="break-keep text-base text-body sm:mt-1">{f.value}</dd>
-                </div>
-              ))}
-            </dl>
             <div className="relative h-[88vw] sm:col-start-1 sm:row-start-1 sm:h-[48vw]">
               <Stage ratio={16 / 9} x={0.97} y={0.6} src={["/alley/hero-1400.webp", 1400, "/alley/hero-2400.webp", 2400]}>
                 <div className="al-greet absolute bottom-[4%] left-[49%] w-[32%] sm:left-[45%] sm:w-[31%]">
@@ -100,9 +92,9 @@ export default async function Home({ searchParams }: PageProps<"/">) {
                 <div aria-hidden className="absolute inset-x-0 bottom-0 h-1/4 bg-gradient-to-t from-[#120d0a] to-transparent" />
               </div>
             </div>
-            <ul className="px-5 pb-16 pt-6 md:grid md:grid-cols-4 md:gap-[1.6vw] md:px-[5.6vw] md:pb-[6vw] md:pt-[2vw]">
+            <ul className="px-5 pb-16 pt-6 md:grid md:grid-cols-4 md:gap-[3vw] md:px-[5.6vw] md:pb-[6vw] md:pt-[2vw]">
               {CARE_JOBS.map((j) => (
-                <li key={j.name} className="border-t border-white/30 py-4 md:border-t-2 md:border-white md:py-[1.2vw]">
+                <li key={j.name} className="py-3 md:py-[1.2vw]">
                   <h3 className="text-lg font-bold">{j.name}</h3>
                   <p className="mt-1 break-keep text-base text-white/85">{j.what}</p>
                 </li>
@@ -119,7 +111,7 @@ export default async function Home({ searchParams }: PageProps<"/">) {
             <h2 className={`px-5 md:absolute md:left-[5.6vw] md:top-[7vw] md:p-0 ${TITLE}`}>
               <E k="alley.month" def={"다음 달 홍보 일정\n먼저 제안"} />
             </h2>
-            <p className="mt-5 inline-flex h-7 items-center rounded-full bg-white px-3 text-xs font-bold text-ink max-md:ml-5 md:absolute md:left-[5.6vw] md:top-[17vw] md:mt-0">가상 온라인 쇼핑몰</p>
+            <p className="mt-5 text-sm text-white/80 max-md:ml-5 md:absolute md:left-[5.6vw] md:top-[17vw] md:mt-0">온라인 쇼핑몰 일정 예시</p>
             <MonthPlan className="mx-5 mt-6 max-w-[460px] text-[min(3.1vw,14px)] md:absolute md:right-[5.6vw] md:top-[4.6vw] md:m-0 md:w-[45vw] md:max-w-none md:text-[1.06vw]" />
           </Scene>
 
@@ -140,6 +132,7 @@ export default async function Home({ searchParams }: PageProps<"/">) {
               <p className="mt-4 break-keep text-base text-body">
                 <E k="alley.consult2" def="상호 또는 회사명과 연락처, 업종을 남겨 주세요. 담당자가 상황을 듣고 체험 범위를 함께 정합니다." />
               </p>
+              <p className="mt-3 break-keep text-sm font-semibold">부산·김해 매장, 온라인 쇼핑몰, 기업 10곳 모집</p>
               <ConsultForm channels={leadChannelOpen(new Date(), user?.role)} />
             </div>
             <div className="pt-14 md:w-[50vw] md:pt-0">

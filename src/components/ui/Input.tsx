@@ -7,7 +7,7 @@ import { cn } from "@/lib/utils/cn";
  */
 export function fieldClasses(invalid?: boolean) {
   return cn(
-    "w-full rounded-btn border bg-surface px-3.5 text-base text-ink placeholder:text-muted/70",
+    "min-w-0 w-full rounded-btn border bg-surface px-3.5 text-base text-ink placeholder:text-muted",
     "transition-colors focus:outline-none focus:ring-1",
     "disabled:bg-subtle disabled:text-muted",
     invalid ? "border-danger focus:border-danger focus:ring-danger" : "border-line focus:border-ink focus:ring-ink",

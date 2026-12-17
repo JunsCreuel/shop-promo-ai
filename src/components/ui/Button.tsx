@@ -24,9 +24,9 @@ const VARIANTS: Record<ButtonVariant, string> = {
   danger: "bg-danger text-white hover:bg-danger/90 active:bg-danger/80 disabled:bg-danger/40",
 };
 
-/** 높이: 작은 40 · 보통 44 · 큰 48 (휴대폰 아래 띠·히어로). 글자: 작은 14 · 그 밖 16 */
+/** 높이: 작은 40(모바일 최소 44) · 보통 44 · 큰 48 (휴대폰 아래 띠·히어로). 글자: 작은 14 · 그 밖 16 */
 const SIZES: Record<ButtonSize, string> = {
-  sm: "h-10 px-3 text-sm",
+  sm: "h-10 max-sm:min-h-11 px-3 text-sm",
   md: "h-11 px-4 text-base",
   lg: "h-12 px-5 text-base",
 };
@@ -34,7 +34,7 @@ const SIZES: Record<ButtonSize, string> = {
 /** 버튼 모양 클래스 (Link 등 다른 요소에 버튼 모양을 입힐 때) */
 export function buttonClasses({ variant = "primary", size = "md", block = false }: ButtonStyleOptions = {}) {
   return cn(
-    "press inline-flex items-center justify-center gap-2 rounded-btn font-semibold transition-colors select-none",
+    "press inline-flex max-w-full break-keep text-center leading-snug items-center justify-center gap-2 rounded-btn font-semibold transition-colors select-none",
     "disabled:cursor-not-allowed",
     VARIANTS[variant],
     SIZES[size],

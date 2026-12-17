@@ -33,9 +33,9 @@ export function Trial({ title }: { title: ReactNode }) {
   return (
     <section id="trial" className={`scroll-mt-16 bg-white ${WRAP}`}>
       <h2 className={TITLE}>{title}</h2>
-      <ol className="mt-8 md:mt-[3vw] md:grid md:grid-cols-4 md:gap-[1.6vw]">
+      <ol className="mt-6 grid gap-1 sm:grid-cols-2 lg:grid-cols-4 lg:gap-[3vw]">
         {TRIAL_STEPS.map((s, i) => (
-          <li key={s.name} className="grid grid-cols-[2.5rem_1fr] border-t border-line py-4 md:block md:border-t-2 md:border-ink md:py-[1.2vw]">
+          <li key={s.name} className="grid grid-cols-[2.5rem_1fr] py-3 md:block md:py-[1.2vw]">
             <span aria-hidden className="font-display text-lg font-extrabold tabular-nums md:text-xl">
               {i + 1}
             </span>

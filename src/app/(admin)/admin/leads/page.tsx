@@ -49,11 +49,11 @@ export default async function LeadsPage() {
   return (
     <div className="space-y-6">
       <PageHeader title="상담 신청" />
-      <section className="grid gap-6 rounded-card border border-line-soft p-4 md:grid-cols-2">
+      <section className="grid gap-6 border-y border-line-soft py-5 lg:grid-cols-2">
         <div>
           <h2 className="text-base font-bold">방문 대비 신청</h2>
           {week && month ? (
-            <table className="mt-2 w-full text-sm">
+            <table className="mt-2 w-full text-sm max-sm:[&_td]:pr-2 max-sm:[&_th]:pr-2">
               <thead>
                 <tr className="text-muted">
                   <th scope="col" className="py-1 pr-4 text-left font-normal">

@@ -127,7 +127,7 @@ export function StudioShell({ admin = false, signedIn = true, owner, requests = 
 
   if (bare)
     return (
-      <div className="flex h-screen overflow-hidden bg-white text-ink [--tabbar:0px]">
+      <div className="flex h-dvh overflow-hidden bg-white text-ink [--tabbar:0px]">
         <StudioColumn />
         <main className="min-w-0 flex-1 overflow-y-auto lg:overflow-hidden">{children}</main>
       </div>
@@ -135,7 +135,7 @@ export function StudioShell({ admin = false, signedIn = true, owner, requests = 
 
   return (
     <div
-      className={`min-h-screen bg-white text-ink md:flex md:h-screen md:overflow-hidden md:[--tabbar:0px] ${tabs ? "[--tabbar:calc(3.5rem+env(safe-area-inset-bottom))]" : "[--tabbar:0px]"}`}
+      className={`min-h-screen bg-white text-ink md:flex md:h-dvh md:overflow-hidden md:[--tabbar:0px] ${tabs ? "[--tabbar:calc(3.5rem+env(safe-area-inset-bottom))]" : "[--tabbar:0px]"}`}
       style={keyboard ? ({ "--tabbar": `${keyboard}px` } as CSSProperties) : undefined}
     >
       {/* 휴대폰 위 로고 띠 (메뉴는 아래 탭) */}

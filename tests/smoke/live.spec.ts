@@ -56,6 +56,12 @@ test.describe("로그인 없이", () => {
     await expect(page.getByRole("heading", { level: 1 })).toContainText("누가 챙기고 있나요?");
     await expect(page.getByRole("banner").getByRole("link", { name: "2주 무료 체험 신청" })).toBeVisible();
     for (const label of ["상호 또는 회사명", "연락처", "업종"]) await expect(page.getByLabel(label)).toBeVisible();
+    await expect(page.locator("main > section:first-child dl, #process dl, #work video")).toHaveCount(0);
+    for (const file of ["lento", "forum", "dam", "gyeol", "moru-cover"]) {
+      await expect(page.locator(`#work img[src="/alley/${file}.webp"]`)).toHaveCount(1);
+      expect((await page.request.get(`/alley/${file}.webp`)).status(), file).toBe(200);
+    }
+    await expect(page.locator('#work img:is([src*="mall-sale"], [src*="event-briefing"], [src*="wall-"], [src*="moru-strawberry"])')).toHaveCount(0);
     for (const p of ["mall-sale.webp", "event-briefing.webp", "hero-1400.webp", "owner-1100.webp", "window-1100.webp", "smile-1000.webp", "moru-feed-1.webp", "moru-feed-2.webp", "moru-strawberry.webp", "bagel-poster.webp", "wall-gopchang.webp", "wall-donkatsu.webp", "wall-matcha.webp", "wall-fitness.webp", "wall-facial.webp"]) expect((await page.request.get(`/alley/${p}`)).status(), p).toBe(200);
   });
 

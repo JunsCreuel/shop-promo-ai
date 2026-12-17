@@ -16,10 +16,10 @@ export function HelpGrid({ limit }: { limit?: number }) {
         return (
           <section key={c.id} id={c.id} className="scroll-mt-24">
             <h3 className="text-lg font-bold text-ink">{c.label}</h3>
-            <ul className="mt-4 space-y-3">
+            <ul className="mt-3">
               {shown.map((a) => (
                 <li key={a.slug}>
-                  <Link href={`/help/${a.slug}`} className="text-base text-body underline-offset-4 hover:text-ink hover:underline">
+                  <Link href={`/help/${a.slug}`} className="flex min-h-11 items-center break-keep py-2 text-base leading-relaxed text-body underline-offset-4 hover:text-ink hover:underline">
                     {/* 분류 제목 바로 아래라 "[분류]"는 붙이지 않는다 (2026-11-25 P-001 #6) */}
                     {a.q}
                   </Link>

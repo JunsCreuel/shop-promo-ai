@@ -1814,7 +1814,7 @@ function Drafts({ items, fontFamily, onPick, busy, pending, note, watermark }: {
   const wide = items[0] && items[0].size.width / items[0].size.height > 1.6;
   return (
     <>
-    <div className={`grid gap-4 ${wide ? "grid-cols-1" : tall ? "grid-cols-2 xl:grid-cols-4" : "grid-cols-2"}`} role="radiogroup" aria-label="시안">
+    <div className={`grid gap-4 max-sm:gap-x-2 ${wide ? "grid-cols-1" : tall ? "grid-cols-2 xl:grid-cols-4" : "grid-cols-2"}`} role="radiogroup" aria-label="시안">
       {items.map((it, i) => (
         <button
           key={i}
@@ -1825,20 +1825,22 @@ function Drafts({ items, fontFamily, onPick, busy, pending, note, watermark }: {
           onClick={() => onPick(i)}
           disabled={busy || pending?.[i]}
           aria-busy={pending?.[i] || undefined}
-          className={`press group relative overflow-hidden rounded-card border border-line-soft bg-subtle p-2 text-left transition-colors hover:border-brand-500 ${busy ? "disabled:opacity-60" : ""}`}
+          className={`press group flex min-w-0 flex-col justify-between gap-2 text-left ${busy ? "disabled:opacity-60" : ""}`}
         >
-          <span className="pointer-events-none block">
+          <span className="pointer-events-none block w-full overflow-hidden rounded-btn bg-subtle">
             <LiveCanvas item={it} fontFamily={fontFamily} maxH={wide ? 260 : tall ? 520 : 380} onChange={() => {}} watermark={watermark} />
           </span>
-          <span className="absolute left-3 top-3 rounded-full bg-ink/85 px-2.5 py-0.5 text-xs font-bold text-white">시안 {i + 1}</span>
+          <span className="flex min-h-11 w-full flex-wrap items-center justify-between gap-1 text-sm font-semibold">
+            <span>시안 {i + 1}</span>
           {pending?.[i] ? (
-            <span className="absolute right-3 top-3 inline-flex items-center gap-1.5 rounded-full bg-white/90 px-2.5 py-1 text-xs font-semibold text-ink shadow-sm" role="status">
+            <span className="inline-flex items-center gap-1.5 text-xs text-body" role="status">
               <span className="inline-block h-3 w-3 animate-spin rounded-full border-2 border-brand-300 border-t-brand-700" aria-hidden />
               사진
             </span>
           ) : (
-            <span className="absolute inset-x-2 bottom-2 hidden items-center justify-center rounded-btn bg-brand-700 py-2 text-sm font-semibold text-white group-hover:flex">선택</span>
+            <span className="text-brand-700 group-hover:underline">선택</span>
           )}
+          </span>
         </button>
       ))}
     </div>
@@ -1863,7 +1865,7 @@ function ChoiceRow({ label, items, value, onPick }: { label: string; items: stri
             role="radio"
             aria-checked={cur === i}
             onClick={() => onPick(i)}
-            className={`press whitespace-pre-line rounded-xl border px-3 py-2 text-left text-sm leading-snug ${cur === i ? "border-brand-700 bg-brand-50 font-semibold text-ink" : "border-line bg-white text-body hover:bg-subtle"}`}
+            className={`press min-h-11 whitespace-pre-line rounded-btn border px-3 py-2 text-left text-sm leading-snug ${cur === i ? "border-brand-700 bg-brand-50 font-semibold text-ink" : "border-line bg-white text-body hover:bg-subtle"}`}
           >
             {t}
           </button>

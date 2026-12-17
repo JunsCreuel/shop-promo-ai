@@ -24,10 +24,10 @@ export function AdminShell({ user, children, counts = {} }: { user: SessionUser;
             </Link>
           </div>
           <div className="flex items-center gap-2">
-            <Link href="/create" className="rounded-lg px-2 py-1.5 text-sm text-muted hover:bg-subtle hover:text-ink">
+            <Link href="/create" className="inline-flex min-h-11 shrink-0 items-center rounded-lg px-2 text-sm text-muted hover:bg-subtle hover:text-ink">
               홍보물 만들기
             </Link>
-            <span className="hidden text-sm text-muted sm:inline">{user.name || user.email}</span>
+            <span className="hidden max-w-[25vw] truncate text-sm text-muted sm:inline">{user.name || user.email}</span>
             <LogoutButton className="whitespace-nowrap" />
           </div>
         </div>
@@ -37,7 +37,7 @@ export function AdminShell({ user, children, counts = {} }: { user: SessionUser;
         </div>
       </header>
       <div className="mx-auto flex max-w-6xl gap-8 px-4">
-        <aside className="sticky top-20 hidden h-fit w-52 shrink-0 py-6 md:block">
+        <aside className="sticky top-20 hidden max-h-[calc(100dvh-5rem)] h-fit overflow-y-auto w-52 shrink-0 py-6 md:block">
           <SideNav items={items} exactHrefs={["/admin"]} />
         </aside>
         <main className="min-w-0 flex-1 py-6 pb-12">{children}</main>

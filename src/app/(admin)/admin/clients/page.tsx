@@ -25,8 +25,7 @@ export default async function ClientsPage() {
   const ratio = staff + promo ? Math.round((promo / (staff + promo)) * 100) : 0;
   return (
     <div className="space-y-6">
-      <PageHeader title="가게 관리" />
-      <ButtonLink href="/admin/clients/new">가게 추가</ButtonLink>
+      <PageHeader title="가게 관리" actions={<ButtonLink href="/admin/clients/new">가게 추가</ButtonLink>} />
       {staff + promo > 0 && (
         <p className="text-base">
           이번 달 전체: 담당자 {hoursText(staff)} · PROMO {hoursText(promo)} · <span className="font-bold text-brand-700">PROMO 비율 {ratio}%</span>
@@ -37,16 +36,16 @@ export default async function ClientsPage() {
       ) : !rows.length ? (
         <p className="text-base text-muted">아직 등록한 가게가 없어요.</p>
       ) : (
-        <ul className="grid gap-3 sm:grid-cols-2">
+        <ul className="divide-y divide-line-soft">
           {rows.map((c) => (
             <li key={c.id}>
-              <Link href={`/admin/clients/${c.id}`} className="block rounded-card border border-line-soft p-4 hover:border-ink">
+              <Link href={`/admin/clients/${c.id}`} className="block py-4 [overflow-wrap:anywhere] hover:bg-subtle focus-visible:bg-subtle">
                 <p className="text-lg font-bold">
                   {c.name}
                   {c.source === "app" && <span className="ml-2 align-middle text-sm font-semibold text-brand-700">앱 가입</span>}
                   {c.source === "web" && <span className="ml-2 align-middle text-sm font-semibold text-brand-700">사이트 등록</span>}
                   {c.paid && <span className="ml-2 align-middle text-sm font-semibold text-brand-700">관리 서비스</span>}
-                  {waitsForStaff(c) && <span className="ml-2 inline-flex h-6 items-center rounded-full bg-brand-700 px-2 align-middle text-xs font-bold text-white">새 말</span>}
+                  {waitsForStaff(c) && <span className="ml-2 inline-flex h-6 items-center rounded-full bg-brand-700 px-2 align-middle text-xs font-bold text-white">새 메시지</span>}
                 </p>
                 <p className="mt-1 text-sm text-muted">{[industryLabel(c.industry), c.area].filter(Boolean).join(" · ")}</p>
                 {(sums.get(c.id)?.staff ?? 0) + (sums.get(c.id)?.promo ?? 0) > 0 && <p className="mt-1 text-sm font-semibold text-brand-700">이번 달 PROMO 비율 {sums.get(c.id)?.ratio}%</p>}

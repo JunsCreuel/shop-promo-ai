@@ -16,7 +16,7 @@ export function Zoom({ src, alt, width, height, className = "" }: { src: string;
       <button type="button" onClick={() => setOpen(true)} aria-label={`${alt} 크게 보기`} className="group relative block w-full cursor-zoom-in">
         {/* eslint-disable-next-line @next/next/no-img-element -- 우리가 만든 결과물 */}
         <img src={src} alt="" width={width} height={height} loading="lazy" className={`block h-auto w-full ${className}`} />
-        <span aria-hidden className="absolute -bottom-3.5 -right-3.5 z-10 grid h-8 w-8 place-items-center rounded-full bg-white text-ink shadow-object transition-transform duration-200 group-hover:scale-110 motion-reduce:transform-none lg:h-9 lg:w-9">
+        <span aria-hidden className="absolute bottom-3 right-3 z-10 grid h-8 w-8 place-items-center rounded-full bg-white text-ink shadow-object transition-transform duration-200 group-hover:scale-110 motion-reduce:transform-none lg:h-9 lg:w-9">
           <svg viewBox="0 0 20 20" className="h-4 w-4" {...LINE}>
             <path d="M12 3h5v5M17 3l-6 6M8 17H3v-5M3 17l6-6" />
           </svg>

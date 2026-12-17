@@ -6,7 +6,7 @@ import { CONSULT_LABEL } from "@/config/site";
 import { LEAD_CHANNELS, LEAD_INDUSTRIES, leadNotice } from "@/lib/leads/leads";
 
 /** 아래 줄만 있는 칸. 글자 색 · 굵기는 따로 (고르기 전 업종 칸은 옅게) */
-const LINE = "block h-14 w-full rounded-none border-0 border-b-2 border-ink bg-transparent text-lg placeholder:font-normal placeholder:text-faint focus:border-brand-500 focus-visible:outline-none! aria-invalid:border-danger";
+const LINE = "block h-14 w-full rounded-none border-0 border-b-2 border-ink bg-transparent text-lg placeholder:font-normal placeholder:text-muted focus:border-brand-500 focus-visible:outline-none! aria-invalid:border-danger";
 const FIELD = `${LINE} font-semibold text-ink`;
 type Field = "shop" | "phone" | "industry" | "agree";
 type Channel = (typeof LEAD_CHANNELS)[number];
@@ -80,7 +80,7 @@ export function ConsultForm({ channels = false }: { channels?: boolean }) {
         업종
       </label>
       <div className="relative mt-3">
-        <select id="consult-industry" className={`${LINE} cursor-pointer appearance-none pr-8 ${v.industry ? "font-semibold text-ink" : "font-normal text-faint"}`} value={v.industry} aria-invalid={bad === "industry"} onChange={(e) => setV((x) => ({ ...x, industry: e.target.value }))}>
+        <select id="consult-industry" className={`${LINE} cursor-pointer appearance-none pr-8 ${v.industry ? "font-semibold text-ink" : "font-normal text-muted"}`} value={v.industry} aria-invalid={bad === "industry"} onChange={(e) => setV((x) => ({ ...x, industry: e.target.value }))}>
           <option value="">업종</option>
           {LEAD_INDUSTRIES.map((x) => (
             <option key={x} value={x} className="text-ink">
