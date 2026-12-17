@@ -35,7 +35,7 @@ export function Request({ title, titleClass }: { title: ReactNode; titleClass: s
           </div>
         </div>
         <figure className="mx-auto mt-10 w-full max-w-[420px] md:mt-0 md:max-w-none md:self-center">
-          <Zoom src="/alley/bagel-new-menu.webp" alt="밀담 베이커리 신메뉴 쪽파 크림치즈 베이글 5,500원 포스터" width={1024} height={1536} className="shadow-object" />
+          <Zoom src="/alley/bagel-poster.webp" alt="밀담 베이커리 신메뉴 쪽파 크림치즈 베이글 4,800원 포스터" width={1024} height={1536} className="shadow-object" />
           <figcaption className="mt-5 text-base font-bold">완성 포스터</figcaption>
         </figure>
       </div>

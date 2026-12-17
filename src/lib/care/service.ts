@@ -62,6 +62,6 @@ export const CARE_REQUEST = {
     { label: "알릴 내용", value: "쪽파 크림치즈 베이글 출시" },
     { label: "강조할 부분", value: "신메뉴 표시, 가격" },
     { label: "유지할 부분", value: "가게의 고급스러운 분위기" },
-    { label: "추가 확인", value: "판매 가격 5,500원" },
+    { label: "추가 확인", value: "판매 가격 4,800원" },
   ],
 } as const;

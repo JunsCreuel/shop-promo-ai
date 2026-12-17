@@ -56,7 +56,7 @@ test.describe("로그인 없이", () => {
     await expect(page.getByRole("heading", { level: 1 })).toContainText("누가 챙기고 있나요?");
     await expect(page.getByRole("banner").getByRole("link", { name: "2주 무료 체험 신청" })).toBeVisible();
     for (const label of ["상호 또는 회사명", "연락처", "업종"]) await expect(page.getByLabel(label)).toBeVisible();
-    for (const p of ["mall-sale.webp", "event-briefing.webp", "hero-1400.webp", "owner-1100.webp", "window-1100.webp", "smile-1000.webp", "moru-feed-1.webp", "moru-feed-2.webp", "moru-strawberry.webp", "bagel-new-menu.webp", "wall-gopchang.webp", "wall-donkatsu.webp", "wall-matcha.webp", "wall-fitness.webp", "wall-facial.webp"]) expect((await page.request.get(`/alley/${p}`)).status(), p).toBe(200);
+    for (const p of ["mall-sale.webp", "event-briefing.webp", "hero-1400.webp", "owner-1100.webp", "window-1100.webp", "smile-1000.webp", "moru-feed-1.webp", "moru-feed-2.webp", "moru-strawberry.webp", "bagel-poster.webp", "wall-gopchang.webp", "wall-donkatsu.webp", "wall-matcha.webp", "wall-fitness.webp", "wall-facial.webp"]) expect((await page.request.get(`/alley/${p}`)).status(), p).toBe(200);
   });
 
   test("첫 화면: 카드 넘기기 · 포스터 크게 보기", async ({ page }) => {
@@ -65,7 +65,7 @@ test.describe("로그인 없이", () => {
     await expect(page.getByText("2 / 2")).toBeVisible();
     await page.getByRole("button", { name: "이전 카드" }).click();
     await expect(page.getByText("1 / 2")).toBeVisible();
-    await page.getByRole("button", { name: "밀담 베이커리 신메뉴 쪽파 크림치즈 베이글 5,500원 포스터 크게 보기" }).click();
+    await page.getByRole("button", { name: "밀담 베이커리 신메뉴 쪽파 크림치즈 베이글 4,800원 포스터 크게 보기" }).click();
     await expect(page.getByRole("dialog")).toBeVisible();
     await page.keyboard.press("Escape");
     await expect(page.getByRole("dialog")).toHaveCount(0);
