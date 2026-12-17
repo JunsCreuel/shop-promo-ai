@@ -1,7 +1,7 @@
-import { useState, type RefObject } from "react";
+import { useEffect, useRef, useState, type ReactNode, type RefObject } from "react";
 import { Icon } from "@/components/ui/Icon";
 import { cn } from "@/lib/utils/cn";
-import type { Draft, Note } from "./roomDrafts";
+import { WHO, type Draft, type Note, type Who } from "./roomDrafts";
 import { Mark } from "./icons";
 import { Num, Quiet } from "./RoomParts";
 
@@ -9,13 +9,19 @@ type NotesProps = {
   notes: readonly Note[];
   drafts: readonly Draft[];
   active: string;
-  onActive: (id: string) => void;
+  /** 목록 위: 이 버전의 상태와 받은 메시지 */
+  head: ReactNode;
+  onActive: (n: Note) => void;
   onDone: (id: string, done: boolean) => void;
   onGone: (id: string) => void;
 };
 /** 수정 요청 목록 */
-export function RoomNotes({ notes, drafts, active, onActive, onDone, onGone }: NotesProps) {
+export function RoomNotes({ notes, drafts, active, head, onActive, onDone, onGone }: NotesProps) {
   const [left, setLeft] = useState(false);
+  const list = useRef<HTMLUListElement>(null);
+  useEffect(() => {
+    if (active) list.current?.querySelector('[aria-pressed="true"]')?.scrollIntoView({ block: "nearest" });
+  }, [active]);
   const open = notes.filter((n) => !n.done);
   const shown = left ? open : notes;
   const sort = (on: boolean, label: string, n: number) => (
@@ -25,18 +31,19 @@ export function RoomNotes({ notes, drafts, active, onActive, onDone, onGone }: N
   );
   return (
     <div className="min-h-0 flex-1 overflow-y-auto">
+      {head}
       <div className="flex items-center gap-4 border-b border-line-soft px-5 py-[15px]">
         {sort(false, "전체", notes.length)}
         {sort(true, "미완료", open.length)}
       </div>
       {!shown.length && <p className="px-5 py-8 text-center text-muted">{left && notes.length ? "미완료 요청 없음" : "수정 요청 없음"}</p>}
-      <ul aria-label="수정 요청">
+      <ul ref={list} aria-label="수정 요청">
         {shown.map((n) => (
           <li key={n.id} className={cn("border-b border-line-soft px-5 py-[17px]", n.id === active && "bg-subtle shadow-[inset_3px_0_var(--color-mark)]")}>
-            <button type="button" aria-pressed={n.id === active} onClick={() => onActive(n.id)} className="block w-full text-left">
+            <button type="button" aria-pressed={n.id === active} onClick={() => onActive(n)} className="block w-full text-left">
               <span className="flex items-center gap-[9px]">
                 <Num n={n.n} on={n.id === active} />
-                <b className="min-w-0 flex-1 truncate text-[14px] font-semibold">{n.by} 메모</b>
+                <b className="min-w-0 flex-1 truncate text-[14px] font-semibold">{WHO[n.by]}</b>
                 {n.x === null && <span className="text-xs text-muted">위치 없음</span>}
                 <span className="shrink-0 text-xs text-muted">V{drafts.find((d) => d.id === n.draft)?.n}</span>
               </span>
@@ -60,18 +67,26 @@ export function RoomNotes({ notes, drafts, active, onActive, onDone, onGone }: N
   );
 }
 
-type WriteProps = { input: RefObject<HTMLTextAreaElement | null>; off: boolean; placing: boolean; placed: boolean; onPlacing: () => void; onSave: (text: string) => void };
+type WriteProps = { input: RefObject<HTMLTextAreaElement | null>; off: boolean; placing: boolean; placed: boolean; onPlacing: () => void; onSave: (text: string, by: Who) => void };
 /** 새 수정 요청. 자리는 정해도 되고 안 정해도 된다 */
 export function RoomWrite({ input, off, placing, placed, onPlacing, onSave }: WriteProps) {
   const [text, setText] = useState("");
+  const [by, setBy] = useState<Who>("사장님");
   const save = () => {
     if (!text.trim() || off) return;
-    onSave(text);
+    onSave(text, by);
     setText("");
   };
   return (
     <>
       {(placing || placed) && <p role="status" className="mb-2.5 rounded-[6px] bg-[#f0f3ed] px-3 py-2.5 text-xs text-[#47624e]">{placed ? "수정 위치 지정됨" : "포스터에서 수정할 위치 선택"}</p>}
+      <div role="group" aria-label="요청한 사람" className="mb-2 flex gap-1">
+        {(["사장님", "담당자"] as const).map((w) => (
+          <Quiet key={w} aria-pressed={by === w} disabled={off} className={cn("h-7 text-xs", by === w ? "bg-brand-50 font-bold text-brand-500" : "text-muted")} onClick={() => setBy(w)}>
+            {WHO[w]}
+          </Quiet>
+        ))}
+      </div>
       <div className="rounded-[11px] border border-[#d4dbd1] px-3 pt-3 pb-[9px] shadow-[0_1px_5px_#2235210c] focus-within:border-[#557060]">
         <textarea
           ref={input}

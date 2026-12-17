@@ -6,11 +6,11 @@ import { Bar, type Result } from "./Bar";
 import { carryPhotos } from "./carry";
 import { CoverRoot, Go, Plain, useCover } from "./controls";
 import { blankChat, channelOf, openAt, wantOf, type Door } from "./door";
-import { factsFor, leftOrder, withOrder } from "./roomDrafts";
+import { draftsOf, factsFor, lanesOf, leftOrder, withOrder } from "./roomDrafts";
 import { AskFact } from "./Facts";
 import { Originals, picOf } from "./Originals";
 import { OLD, PickOld, takeMedia, type Held } from "./Pick";
-import { CHANNELS, FIRST_MAX, MAX_SOURCES, changeBrief, chosen, firstWords, hasStory, lastChange, readProject, usedBy, type ChannelId, type Project } from "./project";
+import { CHANNELS, FIRST_MAX, MAX_SOURCES, changeBrief, chosen, firstWords, hasStory, lastChange, mediaUrl, readProject, usedBy, type ChannelId, type Project } from "./project";
 import { PosterEditor } from "./Poster";
 import { firstPoster } from "./PosterView";
 import { Reel } from "./Reel";
@@ -218,21 +218,29 @@ function Inside({ first, door, active, connected, onGuard, onHome, onRefs, onOpe
   const oneOf = (s: Source | undefined) => (s ? picOf(id, s) : "");
   const lead = project.edit && sources.find((s) => s.id === project.edit?.cuts[0]?.source);
   const changed = (d: SiteDesign) => project.factsAt > d.updatedAt && project.factsAt > (project.checked[d.id] ?? "");
-  const loose = wants.filter((w) => (w.design ? !designs.some((d) => d.id === w.design) : w.first || w.key === now || talked.includes(w.key)));
+  // 작업자가 보낸 시안만 있는 의뢰. 다시 열어도 결과물 줄에 남는다
+  const lanes = lanesOf(project).map((o) => o.key);
+  const loose = wants.filter((w) => !lanes.includes(w.key) && (w.design ? !designs.some((d) => d.id === w.design) : w.first || w.key === now || talked.includes(w.key)));
   const results: Result[] = [
     { key: "originals", name: "원본", channel: "originals", pic: oneOf(using[0] ?? sources[0]) },
     ...(project.edit ? [{ key: "reel", name: CHANNELS.reels, channel: "reels" as const, pic: lead ? lead.thumb : "" }] : []),
     ...(project.poster ? [{ key: "poster", name: "직접 배치 포스터", channel: "poster" as const, pic: oneOf(sources.find((s) => s.id === project.poster?.outs.door.photo.source)) }] : []),
     ...designs.map((d) => ({ key: wants.find((w) => w.design === d.id)?.key ?? `design-${d.id}`, name: CHANNELS[channelOf(d)], channel: channelOf(d), pic: d.thumb ?? "", old: changed(d) })),
     ...loose.map((w) => ({ key: w.key, name: CHANNELS[w.page as ChannelId], channel: w.page as ChannelId, pic: "" })),
+    ...lanes.map((key) => ({ key, name: CHANNELS.poster, channel: "poster" as const, pic: mediaUrl(id, draftsOf(project, key).at(-1)?.file ?? "") })),
   ];
   const made = [...new Set(results.flatMap((r) => (r.channel === "originals" ? [] : [r.channel])))];
   const [stuck, setStuck] = useState<Stuck | null>(null);
   const guard = useCallback<Guard>((then) => void flush().then((ok) => (ok ? then() : setStuck({ go: then }))), [flush]);
   const openResult = (key: string) => {
     const d = designs.find((x) => `design-${x.id}` === key);
-    if (d) openDesign(d);
-    else go(key);
+    if (d) return openDesign(d);
+    if (lanes.includes(key) && !wants.some((w) => w.key === key)) {
+      const lane: SiteWant = { key, page: "poster", work: id };
+      setWants((all) => [...all, lane]);
+      return go(key, lane);
+    }
+    go(key);
   };
   const check = (one: string) => stamp((p) => ({ ...p, checked: { ...p.checked, [one]: new Date().toISOString() } }));
   const layingOut = { label: project.poster ? "직접 배치 포스터 열기" : "포스터 직접 배치", go: toLayOut };

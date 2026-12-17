@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { cleanCommand, cleanState, FIX_MAX as MAIN_MAX } from "../../desktop/bridge.cjs";
-import { childOf, draftInfo, draftName, draftsOf, factsFor, fitWidth, fixText, fixable, freshOf, leftOrder, notesFor, orderOf, withDraft, withNote, withOrder, type Fresh } from "../../desktop/src/roomDrafts";
+import { askText, childOf, draftInfo, draftName, draftsOf, factsFor, fitWidth, fixText, fixable, freshOf, lanesOf, leftOrder, notesFor, orderOf, packText, parentOf, withBack, withDraft, withNote, withOrder, type Fresh } from "../../desktop/src/roomDrafts";
 import { newProject, readProject } from "../../desktop/src/project";
 import { BLANK, FIX_MAX, type BridgeSlot } from "@/lib/studio/bridge";
 
@@ -21,7 +21,7 @@ describe("포스터 시안 기록", () => {
     const all = draftsOf(p, "design0001");
     expect(all.map((d) => [d.n, d.of])).toEqual([[1, undefined], [2, 1]]);
     expect(all.map((d) => draftName(d, all))).toEqual(["첫 시안", "수정 시안"]);
-    expect(draftInfo(all[1], all)).toBe("V2 · V1 수정 · 사진 포스터");
+    expect(draftInfo(all[1])).toBe("V2 · 승인 대기 · V1 수정 · 사진 포스터");
     expect(childOf(all[0], all)?.n).toBe(2);
   });
   it("새로 그린 시안은 첫 시안도 수정 시안도 아니다. 번호는 디자인마다 따로", () => {
@@ -45,11 +45,50 @@ describe("수정 요청", () => {
     expect(fixText(p.notes)).toBe("아래 오른쪽: 메뉴명 크게\n전체를 밝게");
   });
   it("길면 잘라 보내지 않는다", () => {
-    const one = { id: "a", draft: "d", n: 1, x: null, y: null, by: "담당자", at: "", text: "가".repeat(300) };
+    const one = { id: "a", draft: "d", n: 1, x: null, y: null, by: "담당자" as const, at: "", text: "가".repeat(300) };
     expect(fixable([one])).toBe(true);
     expect(fixable([one, one])).toBe(false);
     expect(MAIN_MAX).toBe(FIX_MAX);
     expect(cleanCommand({ do: "fix", slot: 0, text: "가".repeat(FIX_MAX + 1) })).toBeNull();
+  });
+});
+
+describe("작업자가 보낸 파일", () => {
+  const back = { file: "b.png", name: "수정본.png", w: 900, h: 1200, by: "김디자인", files: [{ file: "c.pdf", name: "인쇄.pdf" }] };
+  it("편집기에서 만든 것이 없어도 의뢰에 첫 시안으로 붙고, 다시 열어도 찾는다", () => {
+    const p = withBack(withOrder(newProject(), "poster-1", "", {}), "poster-1", back, "t");
+    const all = draftsOf(p, "poster-1");
+    expect(draftName(all[0], all)).toBe("첫 시안");
+    expect(draftInfo(all[0])).toBe("V1 · 승인 대기 · 김디자인");
+    expect(lanesOf(p).map((o) => o.key)).toEqual(["poster-1"]);
+  });
+  it("새 버전은 승인 대기에서 시작하고 앞 시안의 승인은 그 시안에만 남는다", () => {
+    let p = put(newProject(), { src: src(1) });
+    p = { ...p, drafts: p.drafts.map((d) => ({ ...d, ok: "t", okBy: "사장님" })) };
+    p = withBack(p, "design0001", { ...back, of: 1 }, "t");
+    expect(p.drafts.map((d) => [d.n, d.of, Boolean(d.ok)])).toEqual([[1, undefined, true], [2, 1, false]]);
+    expect(parentOf(p.drafts[1], p.drafts)?.n).toBe(1);
+    expect(parentOf(p.drafts[0], p.drafts)).toBeUndefined();
+  });
+  it("나중에 사이트에서 만들면 같은 의뢰의 다음 버전이 된다", () => {
+    let p = withBack(withOrder(newProject(), "poster-1", "", {}), "poster-1", back, "t");
+    p = put(withOrder(p, "poster-1", "design0001", {}), { src: src(1) });
+    expect(draftsOf(p, "design0001").map((d) => [d.n, d.name ?? ""])).toEqual([[1, "수정본.png"], [2, ""]]);
+    expect(lanesOf(p)).toEqual([]);
+  });
+  it("의뢰서에는 미완료 요청만, 받은 메시지 원문은 넣지 않는다. 사장님께는 담당자 메모를 보이지 않는다", () => {
+    let p = withBack(withOrder(newProject(), "k", "", { print: "A2 세로", talks: [{ id: "m", at: "t", text: "사진은 좋네요" }] }), "k", back, "t");
+    p = withNote(p, p.drafts[0], { x: 80, y: 90 }, "한글 메뉴명 크게", "t");
+    p = withNote(p, p.drafts[0], null, "여백 기준 12mm", "t", "담당자");
+    const text = () => packText(factsFor(p, p.orders[0]), p.orders[0], p.drafts[0], p.drafts, p.notes, ["기준 시안 V1"]);
+    expect(text()).toContain("1. 아래 오른쪽: 한글 메뉴명 크게\n2. 여백 기준 12mm");
+    expect(text()).toContain("인쇄 규격: A2 세로");
+    expect(text()).not.toContain("사진은 좋네요");
+    p = { ...withBack(p, "k", { ...back, of: 1 }, "t"), notes: p.notes.map((n) => ({ ...n, done: "t" })) };
+    expect(text()).not.toContain("메뉴명 크게");
+    const ask = askText("베이글", p.drafts[1], p.drafts, p.notes);
+    expect(ask).toContain("- 한글 메뉴명 크게");
+    expect(ask).not.toContain("12mm");
   });
 });
 

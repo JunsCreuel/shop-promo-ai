@@ -16,6 +16,8 @@ const DIST = path.join(__dirname, "dist");
 const ID = /^[0-9a-f-]{36}$/;
 const FILE = /^[0-9a-f-]{36}\.[a-z0-9]{1,5}$/;
 const MEDIA = ["jpg", "jpeg", "png", "webp", "gif", "mp4", "mov", "m4v", "webm"];
+// 작업자가 보낸 파일. 화면에 보이는 것은 그림뿐이고 나머지는 시안에 붙여 둔다
+const BACKS = ["jpg", "jpeg", "png", "webp", "pdf", "ai", "psd", "eps", "svg", "indd", "zip"];
 const MUSIC = ["mp3", "m4a", "wav", "aac", "ogg"];
 const MIME = { html: "text/html; charset=utf-8", js: "text/javascript", css: "text/css", woff: "font/woff", woff2: "font/woff2", svg: "image/svg+xml", png: "image/png", jpg: "image/jpeg", jpeg: "image/jpeg", webp: "image/webp", gif: "image/gif", mp4: "video/mp4", m4v: "video/mp4", mov: "video/mp4", webm: "video/webm", mp3: "audio/mpeg", m4a: "audio/mp4", aac: "audio/aac", wav: "audio/wav", ogg: "audio/ogg" };
 const CSP = "default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob:; connect-src 'self'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'";
@@ -155,11 +157,14 @@ async function bringIn(from, change) {
   const p = JSON.parse(await fsp.readFile(path.join(from, "project.json"), "utf8"));
   const next = { ...p, ...change(p), id: randomUUID() };
   await fsp.mkdir(dirOf(next.id), { recursive: true });
-  const kept = new Set((next.drafts ?? []).map((d) => d.file));
-  await copyMedia(from, dirOf(next.id), (p.drafts ?? []).map((d) => d.file).filter((f) => !kept.has(f)));
+  const kept = new Set((next.drafts ?? []).flatMap(filesOf));
+  await copyMedia(from, dirOf(next.id), (p.drafts ?? []).flatMap(filesOf).filter((f) => !kept.has(f)));
   saveNow(next);
   return next.id;
 }
+/** 시안의 그림과 같이 붙여 둔 작업 파일 */
+const filesOf = (d) => [d.file, ...(d.files ?? []).map((f) => f.file)];
+const plain = (name, or) => String(name ?? "").replace(/[\\/:*?"<>|\x00-\x1f]/g, " ").replace(/\s+/g, " ").trim().slice(0, 80).replace(/[. ]+$/, "") || or;
 async function copyIn(id, files, kinds, root) {
   const dir = dirOf(id, root);
   // 고르다 만 새 작업에 빈 폴더가 남지 않게
@@ -439,6 +444,41 @@ on("media:take", async (id, picked) => {
   return out;
 });
 on("media:drop", (id, files) => copyIn(id, files.filter((f) => typeof f === "string" && path.isAbsolute(f)), MEDIA));
+// ── 작업자와 주고받는 파일. 보내는 일은 담당자가 한다
+on("work:pick", async (id) => {
+  const r = await dialog.showOpenDialog(win, { title: "작업자가 보낸 파일", properties: ["openFile", "multiSelections"], filters: [{ name: "작업 파일", extensions: BACKS }] });
+  return r.canceled ? [] : copyIn(id, r.filePaths, BACKS);
+});
+/** 올리다 만 파일만 지운다. 저장한 작업에 적힌 파일은 건드리지 않는다 */
+on("work:drop", async (id, files) => {
+  const text = await fsp.readFile(path.join(dirOf(id), "project.json"), "utf8").catch(() => "");
+  for (const f of Array.isArray(files) ? files : []) if (FILE.test(f) && !text.includes(f)) await fsp.rm(path.join(dirOf(id), f), { force: true });
+});
+/** 의뢰서 · 원본 · 기준 시안을 고른 폴더 안의 새 폴더에. 하나라도 못 옮기면 끝난 것으로 하지 않는다 */
+on("work:pack", async (id, name, pack) => {
+  const dir = dirOf(id);
+  const r = await dialog.showOpenDialog(win, { title: "작업 자료를 저장할 폴더", properties: ["openDirectory", "createDirectory"] });
+  if (r.canceled || !r.filePaths[0]) return null;
+  const base = path.join(r.filePaths[0], plain(name, "작업 자료"));
+  let to = base;
+  for (let i = 2; fs.existsSync(to); i++) to = `${base} (${i})`;
+  await fsp.mkdir(to);
+  await fsp.writeFile(path.join(to, "의뢰서.txt"), `\uFEFF${String(pack?.text ?? "").replace(/\r?\n/g, "\r\n")}`);
+  for (const f of pack?.files ?? []) {
+    if (!FILE.test(f?.file)) throw new Error("file");
+    await fsp.copyFile(path.join(dir, f.file), path.join(to, `${plain(f.name, "자료")}${path.extname(f.file)}`));
+  }
+  if (pack?.marked) await fsp.writeFile(path.join(to, "수정 위치.jpg"), Buffer.from(pack.marked));
+  return to;
+});
+on("work:export", async (id, file, name) => {
+  if (!FILE.test(file)) throw new Error("file");
+  const ext = path.extname(file);
+  const r = await dialog.showSaveDialog(win, { defaultPath: path.join(app.getPath("documents"), `${plain(String(name).replace(/\.[^.]+$/, ""), "작업 파일")}${ext}`), filters: [{ name: "작업 파일", extensions: [ext.slice(1)] }] });
+  if (r.canceled || !r.filePath) return null;
+  await fsp.copyFile(path.join(dirOf(id), file), r.filePath);
+  return r.filePath;
+});
 // ── 참고 영상 · 가게 의견
 on("refs:list", async () => {
   const names = await fsp.readdir(REFS()).catch(() => []);

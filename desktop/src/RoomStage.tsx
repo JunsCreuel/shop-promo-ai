@@ -36,6 +36,10 @@ export function RoomArts({ project, arts, all, notes, pins, active, placing, spo
     watch.observe(el);
     return () => watch.disconnect();
   }, []);
+  // 목록에서 고른 요청의 번호가 확대한 화면 밖에 있으면 데려온다
+  useEffect(() => {
+    if (active) box.current?.querySelector(`[data-pin="${CSS.escape(active)}"]`)?.scrollIntoView({ block: "nearest", inline: "nearest" });
+  }, [active, arts.length]);
   const two = arts.length > 1;
   const ratio = arts[0].w / arts[0].h;
   const width = fitWidth(size, ratio, two) * scale;
@@ -70,6 +74,7 @@ export function RoomArts({ project, arts, all, notes, pins, active, placing, spo
                             <button
                               key={n.id}
                               type="button"
+                              data-pin={n.id}
                               aria-label={`수정 요청 ${n.n}: ${n.text}`}
                               title={n.text}
                               onClick={(e) => {

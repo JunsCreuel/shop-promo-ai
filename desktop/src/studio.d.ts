@@ -66,6 +66,13 @@ export type StudioApi = {
   drop(id: string, files: File[]): Promise<Copied[]>;
   /** 다른 작업의 자료를 이 작업으로 복사. 고른 차례대로 새 파일 이름, 못 옮긴 것은 빈 글 */
   take(id: string, picked: { work: string; file: string }[]): Promise<string[]>;
+  /** 작업자가 보낸 파일 고르기 (그림 · PDF · 디자인 파일) */
+  pickBack(id: string): Promise<Copied[]>;
+  /** 올리다 만 파일 치우기 */
+  dropBack(id: string, files: string[]): Promise<void>;
+  /** 작업자에게 건넬 폴더 만들기. 만든 폴더, 취소하면 null */
+  savePack(id: string, name: string, pack: { text: string; files: { file: string; name: string }[]; /** 요청 번호를 찍은 시안 */ marked?: Uint8Array }): Promise<string | null>;
+  saveBack(id: string, file: string, name: string): Promise<string | null>;
   exportVideo(name: string, data: Uint8Array): Promise<string | null>;
   /** 저장할 자리를 고르고 쓴다. 취소하면 null */
   exportPoster(name: string, data: Uint8Array, kind: "pdf" | "jpg"): Promise<string | null>;

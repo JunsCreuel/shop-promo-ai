@@ -42,7 +42,7 @@ export function RoomFiles({ project, view, drafts, sources, others, facts, order
         <ul className="-mx-2">
           {!rows.length && <li className="px-2 py-2 text-[13px] text-muted">의뢰 접수 중</li>}
           {rows.map((d) => (
-            <File key={d.id} pic={mediaUrl(project, d.file)} name={draftName(d, drafts)} info={draftInfo(d, drafts)} on={(view.at === "draft" || view.at === "compare") && view.draft === d.id} onClick={() => onView({ at: "draft", draft: d.id })} />
+            <File key={d.id} pic={mediaUrl(project, d.file)} name={draftName(d, drafts)} info={draftInfo(d)} on={(view.at === "draft" || view.at === "compare") && view.draft === d.id} onClick={() => onView({ at: "draft", draft: d.id })} />
           ))}
         </ul>
         {lost > 0 && (
@@ -61,7 +61,7 @@ export function RoomFiles({ project, view, drafts, sources, others, facts, order
         {sources.length > 0 && (
           <ul className="-mx-2">
             {sources.map((s) => (
-              <File key={s.id} pic={picOf(project, s)} name={s.shows || s.name} info={[s.kind === "photo" ? "사진 원본" : "영상 원본", order?.sent.includes(s.id) && "대화에 넣음"].filter(Boolean).join(" · ")} on={view.at === "source" && view.source === s.id} onClick={() => onView({ at: "source", source: s.id })} />
+              <File key={s.id} pic={picOf(project, s)} name={s.shows || s.name} info={[s.kind === "photo" ? "사진 원본" : "영상 원본", order?.said.length && order.sent.includes(s.id) && "대화에 넣음"].filter(Boolean).join(" · ")} on={view.at === "source" && view.source === s.id} onClick={() => onView({ at: "source", source: s.id })} />
             ))}
           </ul>
         )}

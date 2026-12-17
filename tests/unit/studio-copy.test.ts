@@ -4,7 +4,7 @@ import { describe, expect, it } from "vitest";
 
 const DIR = join(process.cwd(), "desktop/src");
 /** 문장으로 써도 되는 글: 오류와 할 일 · 묻는 말 · 로그인 안내 · 사장님께 보낼 메시지 */
-const OK = /필요$|못했어요|주세요|[까세]요\?|로그인하면|만들 수 있어요|아니에요|없는 영상이에요|확인 부탁드려요\.$/;
+const OK = /필요$|못했어요|주세요|[까세]요\?|로그인하면|만들 수 있어요|아니에요|없는 영상이에요|보내드려요\.$|확인 부탁드려요\.$/;
 const lines = readdirSync(DIR)
   .filter((f) => /\.tsx?$/.test(f))
   .flatMap((f) =>

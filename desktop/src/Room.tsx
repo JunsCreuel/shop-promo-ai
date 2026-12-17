@@ -5,15 +5,17 @@ import { cn } from "@/lib/utils/cn";
 import type { Result } from "./Bar";
 import { carryPhotos } from "./carry";
 import { More, SaveMark, type MoreItem } from "./controls";
-import { ZOOM, childOf, draftName, draftsOf, factsFor, fixText, fixable, notesFor, orderOf, parentOf, withNote, withOrder, type Draft, type Note } from "./roomDrafts";
+import { ZOOM, childOf, draftName, draftsOf, factsFor, fixText, fixable, notesFor, orderOf, parentOf, statusOf, withBack, withNote, withOrder, type Draft, type Note, type Who } from "./roomDrafts";
 import { JobPop, ShopPop } from "./Facts";
 import { Mark } from "./icons";
 import { MAX_SOURCES, changeBrief, chosen, untouched } from "./project";
+import { Talks, VersionLog } from "./RoomLog";
 import { RoomFiles, type RoomView } from "./RoomFiles";
 import { RoomNotes, RoomWrite } from "./RoomNotes";
 import { Act, Count, Line, Quiet, Tool, V } from "./RoomParts";
 import { RoomFacts, RoomSend } from "./RoomSend";
 import { RoomArts, RoomBrief, RoomSource, type Spot } from "./RoomStage";
+import { BackIn, PackOut, useBack } from "./RoomWork";
 import { SitePanel } from "./SitePanel";
 import type { SiteNow, SiteWant } from "./studio";
 import type { Work } from "./useProject";
@@ -45,7 +47,7 @@ type RoomProps = {
 };
 type Tab = "chat" | "notes";
 const TABS = [
-  ["chat", "제작 대화"],
+  ["chat", "스튜디오에서 만들기"],
   ["notes", "수정 요청"],
 ] as const;
 const TALK: readonly BridgePhase[] = ["talk", "reading"];
@@ -53,7 +55,7 @@ const BUSY: readonly BridgePhase[] = ["making", "photo", "drawing"];
 /** 처음 보일 시안: 마지막으로 고친 것, 없으면 첫 시안 */
 const leadOf = (mine: readonly Draft[]) => mine.findLast((d) => d.of) ?? mine[0];
 const viewOf = (d: Draft | undefined): RoomView => (d ? { at: "draft", draft: d.id } : { at: "brief" });
-const tabOf = (v: RoomView, mine: readonly Draft[]): Tab => (v.at === "compare" || (v.at === "draft" && mine.find((d) => d.id === v.draft)?.of) ? "notes" : "chat");
+const tabOf = (v: RoomView, mine: readonly Draft[]): Tab => (v.at === "compare" || (v.at === "draft" && mine.some((d) => d.id === v.draft && (d.of || !d.src))) ? "notes" : "chat");
 const cost = (c: string | undefined) => (c ? ` · ${c}` : "");
 
 /** 포스터 제작 · 검토: 왼쪽 파일, 가운데 의뢰와 시안, 오른쪽 제작 대화와 수정 요청 */
@@ -62,7 +64,9 @@ export function Room({ work, want, active, connected, others, more, lost, missed
   const { id, sources } = project;
   const design = want.design ?? "";
   const order = orderOf(project, want.key, design);
-  const mine = draftsOf(project, design);
+  /** 사이트 디자인이 없으면 작업자가 보낸 시안은 이 의뢰에 붙는다 */
+  const lane = design || want.key;
+  const mine = draftsOf(project, lane);
   const facts = factsFor(project, order);
   const setOrder = (part: Parameters<typeof withOrder>[3]) => change((p) => withOrder(p, want.key, design, part));
 
@@ -95,8 +99,9 @@ export function Room({ work, want, active, connected, others, more, lost, missed
   const [note, setNote] = useState("");
   const [placing, setPlacing] = useState(false);
   const [spot, setSpot] = useState<Spot | null>(null);
-  const [sending, setSending] = useState(false);
-  const [reading, setReading] = useState(false);
+  const [box, setBox] = useState<"send" | "facts" | "pack" | "log" | "talks" | null>(null);
+  const shut = () => setBox(null);
+  const back = useBack(id);
   const [left, setLeft] = useState(false);
   const input = useRef<HTMLTextAreaElement>(null);
   const show = (next: RoomView) => {
@@ -118,7 +123,7 @@ export function Room({ work, want, active, connected, others, more, lost, missed
   if (mine.length !== count) {
     setCount(mine.length);
     const last = mine[mine.length - 1];
-    if (mine.length > count && (count === 0 || last.of || last.n > 2)) show(viewOf(count === 0 ? leadOf(mine) : last));
+    if (mine.length > count && (count === 0 || last.of || !last.src || last.n > 2)) show(viewOf(count === 0 ? leadOf(mine) : last));
   }
   const draft = view.at === "draft" || view.at === "compare" ? mine.find((d) => d.id === view.draft) : undefined;
   const source = view.at === "source" ? sources.find((s) => s.id === view.source) : undefined;
@@ -130,8 +135,8 @@ export function Room({ work, want, active, connected, others, more, lost, missed
 
   // 대화 칸을 펴지 않아도 사이트 화면은 뒤에서 열어 둔다 (수정 요청을 바로 보낼 수 있게)
   useEffect(() => {
-    if (active && connected && tab === "notes") void window.studio.showSite(ask.current, null);
-  }, [active, connected, tab]);
+    if (active && connected && tab === "notes" && (design || site)) void window.studio.showSite(ask.current, null);
+  }, [active, connected, tab, design, site]);
   useEffect(() => {
     if (!active) return;
     void window.studio.narrow(true);
@@ -151,10 +156,10 @@ export function Room({ work, want, active, connected, others, more, lost, missed
   }, [active, loose]);
 
   // ── 수정 요청
-  const save = (text: string) => {
+  const save = (text: string, by: Who) => {
     const on = mine.find((d) => d.id === spot?.draft) ?? draft;
     if (!on) return;
-    change((p) => withNote(p, on, spot, text, new Date().toISOString()));
+    change((p) => withNote(p, on, spot, text, new Date().toISOString(), by));
     setSpot(null);
     setPlacing(false);
   };
@@ -168,7 +173,7 @@ export function Room({ work, want, active, connected, others, more, lost, missed
   // ── 고쳐 그리기: 사이트에 지금 있는 그림만 고칠 수 있다
   const same = Boolean(draft && room?.slots.some((s) => s.slot === draft.slot && s.src === draft.src));
   const canFix = same && phase === "done" && room?.ready === true && open.length > 0 && fixable(open);
-  const why = !draft || !open.length || (child && !same) ? "" : !fixable(open) ? "한 번에 400자까지 · 요청 나누기 필요" : connected === false ? "로그인 필요" : phase === "done" && !same ? "최신 시안 선택 필요" : "";
+  const why = !draft?.src || !open.length || (child && !same) ? "" : !fixable(open) ? "한 번에 400자까지 · 요청 나누기 필요" : connected === false ? "로그인 필요" : phase === "done" && !same ? "최신 시안 선택 필요" : "";
   const fix = () => {
     if (!draft || !canFix) return;
     run({ do: "fix", slot: draft.slot, text: fixText(open) });
@@ -177,7 +182,7 @@ export function Room({ work, want, active, connected, others, more, lost, missed
 
   // ── 아래 큰 버튼 하나
   const lead = leadOf(mine);
-  const main = ((): { label: string; go?: () => void; busy?: boolean; mark?: "compare" | "next" } => {
+  const main = ((): { label: string; go?: () => void; busy?: boolean; mark?: "compare" | "next" } | null => {
     if (source) return { label: "의뢰로 돌아가기", go: () => go({ at: "brief" }) };
     if (two && draft) return { label: "수정 시안으로 돌아가기", go: () => go({ at: "draft", draft: draft.id }) };
     if (phase === "photo") return { label: "제작 대화에서 사진 선택 필요" };
@@ -185,11 +190,12 @@ export function Room({ work, want, active, connected, others, more, lost, missed
     if (phase === "failed") return { label: `다시 만들기${cost(room?.cost.retry)}`, go: () => run({ do: "retry" }) };
     if (draft && parent) return { label: draftName(parent, mine) === "첫 시안" ? "첫 시안과 비교하기" : `V${parent.n} 시안과 비교하기`, go: () => go({ at: "compare", draft: draft.id }), mark: "compare" };
     if (draft && child) return { label: "수정 시안 보기", go: () => go({ at: "draft", draft: child.id }) };
+    if (draft && !draft.src) return null;
     if (draft) return { label: room?.asking ? "수정 요청 확인 중" : `수정 시안 만들기${cost(room?.cost.fix)}`, go: canFix ? fix : undefined, busy: room?.asking };
     if (lead) return { label: lead.of ? "수정 시안 보기" : "첫 시안 보기", go: () => go(viewOf(lead)) };
     return { label: `포스터 시안 만들기${cost(room?.cost.make)}`, go: room?.ready ? () => run({ do: "make" }) : undefined, mark: "next" };
   })();
-  const again = draft?.of !== undefined && !two && open.length > 0 && !BUSY.includes(phase) && phase !== "failed";
+  const again = draft?.of !== undefined && draft.src !== "" && !two && open.length > 0 && !BUSY.includes(phase) && phase !== "failed";
   const resume = !design && phase === "talk" && !room?.said?.length ? onResume : undefined;
 
   // ── 받은 자료를 대화에
@@ -205,6 +211,8 @@ export function Room({ work, want, active, connected, others, more, lost, missed
     go({ at: "brief" });
   }
 
+  /** 보고 있는 시안의 기록을 고친다. 실행 취소에는 들지 않는다 */
+  const mark = (part: Partial<Draft>) => stamp((p) => ({ ...p, drafts: p.drafts.map((d) => (d.id === draft?.id ? { ...d, ...part } : d)) }));
   const title = source ? source.shows || source.name : two ? "시안 비교" : draft ? draftName(draft, mine) : "제작 의뢰";
   return (
     <div className="room grid h-full grid-rows-[66px_minmax(0,1fr)] bg-surface">
@@ -231,27 +239,24 @@ export function Room({ work, want, active, connected, others, more, lost, missed
               바뀐 거래 조건 확인함
             </Quiet>
           )}
-          {draft ? (
-            <Line onClick={() => go({ at: "brief" })}>
-              <Mark name="paper" className="h-4 w-4" />
-              제작 의뢰
-            </Line>
-          ) : (
-            <Line disabled={!lead} onClick={() => go(viewOf(lead))}>
-              <Icon name="image" className="h-4 w-4" />
-              시안 보기
-            </Line>
-          )}
-          <Act disabled={!draft} onClick={() => setSending(true)}>
+          <Line title="자료 내려받기" onClick={() => setBox("pack")}>
+            <Icon name="download" className="h-4 w-4" />
+            <span className="max-[1040px]:sr-only">자료 내려받기</span>
+          </Line>
+          <Line title="결과 파일 올리기" onClick={back.ask}>
+            <Icon name="upload" className="h-4 w-4" />
+            <span className="max-[1040px]:sr-only">결과 파일 올리기</span>
+          </Line>
+          <Act disabled={!draft} onClick={() => setBox("send")}>
             <Mark name="send" className="h-4 w-4" />
-            확인 요청
+            {draft?.of ? "다시 확인 요청" : "확인 요청"}
           </Act>
           <More items={more} />
         </div>
       </header>
       <main className="relative grid min-h-0 grid-rows-[minmax(0,1fr)] grid-cols-[clamp(232px,18vw,285px)_minmax(0,1fr)_clamp(345px,26vw,435px)] max-[1150px]:grid-cols-[204px_minmax(0,1fr)_321px] max-[940px]:grid-cols-[minmax(0,1fr)_320px]">
         <aside aria-label="작업 파일" className={cn("overflow-y-auto border-r border-line-soft bg-[#fcfcfa]", left ? "max-[940px]:absolute max-[940px]:inset-y-0 max-[940px]:left-0 max-[940px]:z-30 max-[940px]:w-[255px] max-[940px]:shadow-[8px_4px_20px_#263c3422]" : "max-[940px]:hidden")}>
-          <RoomFiles project={id} view={view} drafts={mine} sources={sources} others={others} facts={facts} order={order} lost={lost.n} full={sources.length >= MAX_SOURCES} onAgain={lost.again} onView={go} onOpen={onOpen} onGet={onGet} onFacts={() => setReading(true)} />
+          <RoomFiles project={id} view={view} drafts={mine} sources={sources} others={others} facts={facts} order={order} lost={lost.n} full={sources.length >= MAX_SOURCES} onAgain={lost.again} onView={go} onOpen={onOpen} onGet={onGet} onFacts={() => setBox("facts")} />
         </aside>
         <section aria-label={title} className="flex min-h-0 min-w-0 flex-col bg-subtle">
           <div className="flex h-[55px] shrink-0 items-center justify-between gap-2 border-b border-line-soft bg-[#fcfcfa] px-[19px] text-[13px] max-[1150px]:px-3">
@@ -262,17 +267,23 @@ export function Room({ work, want, active, connected, others, more, lost, missed
               {draft && <V n={two && parent ? `V${parent.n} · V${draft.n}` : draft.n} />}
             </h2>
             {draft ? (
-              <Quiet aria-pressed={!pins} className={pins ? "bg-brand-50 text-brand-500" : ""} onClick={() => setPins((v) => !v)}>
-                {pins ? <Icon name="eye" className="h-[17px] w-[17px]" /> : <Mark name="eyeOff" className="h-[17px] w-[17px]" />}
-                {pins ? "주석 숨기기" : "주석 보기"}
-              </Quiet>
+              <span className="flex shrink-0 items-center gap-1">
+                <Quiet onClick={() => go({ at: "brief" })}>제작 의뢰</Quiet>
+                <Quiet aria-pressed={!pins} className={pins ? "bg-brand-50 text-brand-500" : ""} onClick={() => setPins((v) => !v)}>
+                  {pins ? <Icon name="eye" className="h-[17px] w-[17px]" /> : <Mark name="eyeOff" className="h-[17px] w-[17px]" />}
+                  {pins ? "주석 숨기기" : "주석 보기"}
+                </Quiet>
+              </span>
             ) : source ? (
               <Quiet onClick={() => go({ at: "brief" })}>
                 의뢰 보기
                 <Icon name="chevronRight" className="h-3.5 w-3.5" />
               </Quiet>
             ) : (
-              <span className="truncate text-muted">{facts.use}</span>
+              <Quiet disabled={!lead} onClick={() => go(viewOf(lead))}>
+                시안 보기
+                <Icon name="chevronRight" className="h-3.5 w-3.5" />
+              </Quiet>
             )}
           </div>
           {draft ? (
@@ -319,7 +330,7 @@ export function Room({ work, want, active, connected, others, more, lost, missed
           )}
         </section>
         <aside aria-label="대화와 수정 요청" className="flex min-h-0 flex-col border-l border-line-soft bg-surface">
-          <div role="tablist" className="flex h-[55px] shrink-0 gap-6 border-b border-line-soft px-[22px]">
+          <div role="tablist" className="flex h-[55px] shrink-0 gap-6 border-b border-line-soft px-[22px] max-[1150px]:gap-4 max-[1150px]:px-4">
             {TABS.map(([key, label]) => (
               <button key={key} type="button" role="tab" aria-selected={tab === key} onClick={() => setTab(key)} className={cn("relative flex items-center gap-1.5 text-[14px] hover:text-brand-500", tab === key ? "font-bold text-brand-500 after:absolute after:inset-x-0 after:-bottom-px after:h-0.5 after:bg-[#263c34]" : "font-medium text-muted")}>
                 {key === "chat" ? <Icon name="message" className="h-4 w-4" /> : <Mark name="rows" className="h-4 w-4" />}
@@ -345,8 +356,25 @@ export function Room({ work, want, active, connected, others, more, lost, missed
               notes={listed}
               drafts={mine}
               active={note}
-              onActive={(one) => {
-                setNote(one);
+              head={
+                <div className="flex items-center gap-1 border-b border-line-soft py-2 pr-3 pl-5 text-[13px]">
+                  {draft && (
+                    <>
+                      <b className="mr-1">{`V${draft.n}`}</b>
+                      <span className={draft.ok ? "font-semibold text-brand-500" : "text-[#a8441f]"}>{statusOf(draft)}</span>
+                      <Quiet onClick={() => setBox("log")}>버전 기록</Quiet>
+                    </>
+                  )}
+                  <Quiet className="ml-auto" onClick={() => setBox("talks")}>
+                    받은 메시지 <Count>{order?.talks?.length ?? 0}</Count>
+                  </Quiet>
+                </div>
+              }
+              onActive={(n) => {
+                // 앞 시안에 남긴 요청이면 그 자리가 보이게 전후를 나란히, 더 앞이면 그 시안으로
+                if (draft && n.draft !== draft.id && !(two && n.draft === parent.id)) go(n.draft === parent?.id ? { at: "compare", draft: draft.id } : { at: "draft", draft: n.draft });
+                setTab("notes");
+                setNote(n.id);
                 setPins(true);
               }}
               onDone={(one, done) => setNotes((all) => all.map((n) => (n.id === one ? { ...n, done: done ? new Date().toISOString() : undefined } : n)))}
@@ -374,11 +402,13 @@ export function Room({ work, want, active, connected, others, more, lost, missed
                 제작 멈추기
               </Line>
             )}
-            <Act className="h-[43px] w-full text-[14px]" busy={main.busy} disabled={!main.go} onClick={main.go}>
-              {main.label}
-              {main.mark === "next" && <Icon name="chevronRight" className="h-4 w-4" />}
-              {main.mark === "compare" && <Mark name="compare" className="h-[18px] w-[18px]" />}
-            </Act>
+            {main && (
+              <Act className="h-[43px] w-full text-[14px]" busy={main.busy} disabled={!main.go} onClick={main.go}>
+                {main.label}
+                {main.mark === "next" && <Icon name="chevronRight" className="h-4 w-4" />}
+                {main.mark === "compare" && <Mark name="compare" className="h-[18px] w-[18px]" />}
+              </Act>
+            )}
             {phase === "failed" && room?.why && (
               <p role="alert" className="mt-2 text-center text-xs text-danger">
                 {room.why}
@@ -388,19 +418,37 @@ export function Room({ work, want, active, connected, others, more, lost, missed
           </div>
         </aside>
       </main>
-      {sending && draft && (
+      {back.got && (
+        <BackIn
+          key={back.got.map((g) => g.file ?? g.name).join()}
+          project={id}
+          got={back.got}
+          all={mine}
+          draft={draft}
+          onAgain={back.ask}
+          onClose={back.cancel}
+          onPut={(b) => {
+            stamp((p) => withBack(withOrder(p, want.key, design, {}), lane, b, new Date().toISOString()));
+            back.done();
+          }}
+        />
+      )}
+      {box === "pack" && <PackOut project={id} name={project.name} draft={draft} all={mine} notes={listed} facts={facts} order={order} sources={sources} onClose={shut} />}
+      {box === "log" && draft && <VersionLog project={id} draft={draft} all={mine} open={open.length} onChange={mark} onClose={shut} />}
+      {box === "talks" && <Talks talks={order?.talks ?? []} onAdd={(text) => setOrder({ talks: [...(order?.talks ?? []), { id: crypto.randomUUID(), at: new Date().toISOString(), text }] })} onClose={shut} />}
+      {box === "send" && draft && (
         <RoomSend
           project={id}
           draft={draft}
           all={mine}
-          open={open.length}
+          notes={listed}
           title={facts.title}
           name={project.name}
-          onOk={(on) => stamp((p) => ({ ...p, drafts: p.drafts.map((d) => (d.id === draft.id ? { ...d, ok: on ? new Date().toISOString() : undefined } : d)) }))}
-          onClose={() => setSending(false)}
+          onAsked={(on) => mark({ asked: on ? new Date().toISOString() : undefined })}
+          onClose={shut}
         />
       )}
-      {reading && <RoomFacts facts={facts} order={order} open={phase === "talk"} onSave={setOrder} onSay={(text) => run({ do: "say", text })} onClose={() => setReading(false)} />}
+      {box === "facts" && <RoomFacts facts={facts} order={order} open={phase === "talk"} onSave={setOrder} onSay={(text) => run({ do: "say", text })} onClose={shut} />}
     </div>
   );
 }

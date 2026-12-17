@@ -3,7 +3,7 @@ import { designOfSrc, freshOf, withDraft, withOrder, type Fresh } from "./roomDr
 import { mediaUrl, type Project } from "./project";
 import type { Work } from "./useProject";
 
-const sizeOf = (url: string) =>
+export const sizeOf = (url: string) =>
   new Promise<{ w: number; h: number }>((ok, fail) => {
     const img = new Image();
     img.onload = () => ok({ w: img.naturalWidth, h: img.naturalHeight });

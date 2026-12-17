@@ -5,16 +5,17 @@ import { Input } from "@/components/ui/Input";
 import { Modal } from "@/components/ui/Modal";
 import { Textarea } from "@/components/ui/Textarea";
 import { useCover } from "./controls";
-import { draftName, type Draft, type Facts, type Order } from "./roomDrafts";
+import { askText, draftName, statusOf, whenOf, type Draft, type Facts, type Note, type Order } from "./roomDrafts";
 import { mediaUrl } from "./project";
 import { Act, Line } from "./RoomParts";
 
-type SendProps = { project: string; draft: Draft; all: readonly Draft[]; /** 확인하지 않은 요청 수 */ open: number; title: string; name: string; onOk: (on: boolean) => void; onClose: () => void };
+type SendProps = { project: string; draft: Draft; all: readonly Draft[]; notes: readonly Note[]; title: string; name: string; onAsked: (on: boolean) => void; onClose: () => void };
 /** 확인 요청 미리보기. 담당자가 글과 그림을 가져가 직접 보낸다. 여기서 보내거나 게시하는 것은 없다 */
-export function RoomSend({ project, draft, all, open, title, name, onOk, onClose }: SendProps) {
+export function RoomSend({ project, draft, all, notes, title, name, onAsked, onClose }: SendProps) {
   useCover(true);
-  const [text, setText] = useState(`사장님, ${title} 포스터 ${draftName(draft, all)} 보내드려요. 메뉴명과 사진이 잘 보이는지 확인 부탁드려요.`);
+  const [text, setText] = useState(() => askText(title, draft, all, notes));
   const [told, setTold] = useState("");
+  const open = notes.filter((n) => !n.done).length;
   const copy = () =>
     navigator.clipboard.writeText(text).then(
       () => setTold("메시지 복사됨"),
@@ -50,16 +51,16 @@ export function RoomSend({ project, draft, all, open, title, name, onOk, onClose
       <div className="space-y-3">
         <div className="flex items-center justify-between gap-3">
           <p>
-            <b>{`${draftName(draft, all)} · V${draft.n}`}</b>
+            <b>{`${draftName(draft, all)} V${draft.n} · ${statusOf(draft)}`}</b>
             <span className={open ? "ml-2 text-[#a8441f]" : "ml-2 text-muted"}>{`미확인 요청 ${open}건`}</span>
           </p>
           <label className="flex items-center gap-2 text-[13px]">
-            <input type="checkbox" checked={Boolean(draft.ok)} onChange={(e) => onOk(e.target.checked)} className="h-4 w-4 accent-[#263c34]" />
-            사장님 확정
+            <input type="checkbox" checked={Boolean(draft.asked)} onChange={(e) => onAsked(e.target.checked)} className="h-4 w-4 accent-[#263c34]" />
+            {draft.asked ? `전달 기록 ${whenOf(draft.asked)}` : "사장님께 전달함"}
           </label>
         </div>
         <img src={mediaUrl(project, draft.file)} alt={`V${draft.n} 시안`} className="mx-auto max-h-[42vh] rounded-[4px]" />
-        <Textarea aria-label="보낼 메시지" rows={3} value={text} maxLength={1000} onChange={(e) => setText(e.target.value)} />
+        <Textarea aria-label="보낼 메시지" rows={5} value={text} maxLength={1000} onChange={(e) => setText(e.target.value)} />
         <p role="status" className="min-h-5 text-[13px] text-muted">
           {told}
         </p>

@@ -18,3 +18,4 @@ export const V = ({ n }: { n: number | string }) => <span className="shrink-0 ro
 /** 요청 번호. 시안의 번호와 목록의 번호가 같다 */
 export const Num = ({ n, on }: { n: number; on: boolean }) => <span className={cn("grid h-6 w-6 shrink-0 place-items-center rounded-full text-xs font-bold text-white tabular-nums", on ? "bg-[var(--color-mark)]" : "bg-brand-500")}>{n}</span>;
 export const FREE = "미정";
+export const SELECT = "h-11 rounded-btn border border-line bg-surface px-3 text-base";
