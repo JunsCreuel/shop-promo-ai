@@ -38,13 +38,13 @@ export function Making({ title }: { title: ReactNode }) {
       </div>
       <div className="mt-10 grid grid-cols-2 items-start gap-x-4 gap-y-10 md:mt-[4vw] md:grid-cols-[1.25fr_1fr_0.8fr_1fr] md:gap-x-[2vw]">
         <figure className="col-span-2 md:col-span-1">
-          {/* eslint-disable-next-line @next/next/no-img-element -- 우리 엔진으로 만든 예시 사진 */}
-          <img src="/alley/ch-cake-1200.webp" alt="창가에 놓인 딸기 생크림 케이크" width={1200} height={797} loading="lazy" className="block h-auto w-full" />
-          {note("원본 사진", "가로 사진 한 장")}
+          {/* eslint-disable-next-line @next/next/no-img-element -- 가상 매장의 원본 사진 예시 */}
+          <img src="/alley/bagel-original.webp" alt="쪽파 크림치즈 베이글을 반으로 잘라 포개 놓은 사진" width={1536} height={1024} loading="lazy" className="block h-auto w-full" />
+          {note("원본 사진", "사장님이 보내 주신 사진")}
         </figure>
         <figure>
-          <Zoom src="/alley/draft-1.webp" alt="딸기 생크림 케이크 포스터 첫 시안" width={900} height={1273} className="shadow-object" />
-          {note("첫 시안", "케이크가 잘리지 않는 가장 큰 크기로 배치")}
+          <Zoom src="/alley/bagel-draft.webp" alt="쪽파 크림치즈 베이글 포스터 첫 시안" width={1024} height={1536} className="shadow-object" />
+          {note("첫 시안", "붉은 배경에 베이글 단면을 크게 배치")}
         </figure>
         <figure className="self-center">
           <blockquote className="relative rounded-panel bg-[#eeedeb] px-5 py-5 text-center leading-none" style={{ fontFamily: "NanumPen" }}>
@@ -53,8 +53,8 @@ export function Making({ title }: { title: ReactNode }) {
           {note("사장님 요청", "카카오톡으로 전달")}
         </figure>
         <figure className="col-span-2 mx-auto w-full max-w-[360px] md:col-span-1 md:max-w-none">
-          <Zoom src="/alley/draft-2.webp" alt="딸기 생크림 케이크 포스터 고친 시안" width={900} height={1273} className="shadow-object" />
-          {note("고친 시안", "가격을 한 줄로 떼어 크게, 나머지 문구는 그대로")}
+          <Zoom src="/alley/bagel-final.webp" alt="한글 메뉴명을 키운 쪽파 크림치즈 베이글 포스터" width={1024} height={1536} className="shadow-object" />
+          {note("고친 시안", "한글 메뉴명을 두 배로 확대")}
         </figure>
       </div>
     </section>
