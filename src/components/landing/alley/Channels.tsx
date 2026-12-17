@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import { CardDeck, Zoom } from "./Look";
+import { CardDeck, ReelPlayer, Zoom } from "./Look";
 import { Scene, Stage } from "./Scene";
 
 /**
@@ -56,7 +56,9 @@ export function Showcase({ title, titleClass }: { title: ReactNode; titleClass: 
           {cap("매장", "인스타그램 카드뉴스")}
         </figure>
         <figure className="mx-auto w-full max-w-[360px] md:max-w-none">
-          <Zoom src="/alley/moru-strawberry.webp" alt="모루카페 딸기케이크 릴스 표지" width={720} height={1280} />
+          <div className="relative aspect-[9/16] overflow-hidden rounded-print bg-ink">
+            <ReelPlayer src="/alley/moru-strawberry.mp4" poster="/alley/moru-strawberry.webp" label="모루카페 딸기케이크 홍보 릴스" />
+          </div>
           {cap("매장", "릴스 표지")}
         </figure>
       </div>
