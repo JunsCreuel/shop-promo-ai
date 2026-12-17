@@ -19,9 +19,9 @@ function Rows({ rows, className }: { rows: readonly { label: string; value: stri
   return (
     <dl className={className}>
       {rows.map((r) => (
-        <div key={r.label} className="grid grid-cols-[6.5rem_1fr] items-baseline gap-x-4 border-b border-line py-4 md:grid-cols-[10rem_1fr] md:py-[1.2vw]">
-          <dt className="text-sm font-semibold">{r.label}</dt>
-          <dd className="break-keep text-base">{r.value}</dd>
+        <div key={r.label} className="grid grid-cols-[6rem_minmax(0,1fr)] items-baseline gap-x-3 border-b border-line-soft py-3 md:grid-cols-[8rem_minmax(0,1fr)] md:py-4">
+          <dt className="text-sm font-semibold text-muted">{r.label}</dt>
+          <dd className="break-keep text-base leading-relaxed">{r.value}</dd>
         </div>
       ))}
     </dl>
@@ -33,20 +33,20 @@ export function Trial({ title }: { title: ReactNode }) {
   return (
     <section id="trial" className={`scroll-mt-16 bg-white ${WRAP}`}>
       <h2 className={TITLE}>{title}</h2>
-      <ol className="mt-8 md:mt-[3vw] md:grid md:grid-cols-4 md:gap-[1.6vw]">
+      <ol className="mt-8 grid gap-3 md:mt-[3vw] md:grid-cols-4 md:gap-[1.6vw]">
         {TRIAL_STEPS.map((s, i) => (
-          <li key={s.name} className="grid grid-cols-[2.5rem_1fr] border-t border-line py-4 md:block md:border-t-2 md:border-ink md:py-[1.2vw]">
-            <span aria-hidden className="font-display text-lg font-extrabold tabular-nums md:text-xl">
+          <li key={s.name} className="grid grid-cols-[2rem_minmax(0,1fr)] items-start gap-3 rounded-card bg-subtle p-4 md:block md:p-5">
+            <span aria-hidden className="font-display text-lg font-bold tabular-nums text-muted md:text-xl">
               {i + 1}
             </span>
-            <div className="md:mt-2">
+            <div className="md:mt-3">
               <h3 className="text-lg font-bold">{s.name}</h3>
               <p className="mt-1 break-keep text-base text-body">{s.what}</p>
             </div>
           </li>
         ))}
       </ol>
-      <Rows rows={TRIAL_TERMS} className="mt-6 border-t border-line md:mt-[2.4vw]" />
+      <Rows rows={TRIAL_TERMS} className="mt-8 border-t border-line-soft md:mt-[2.8vw]" />
       <a href="#consult" className="press mt-8 inline-flex h-12 items-center gap-2 rounded-full bg-brand-500 px-6 text-base font-bold text-ink hover:bg-brand-400">
         {CONSULT_LABEL}
         <Arrow />

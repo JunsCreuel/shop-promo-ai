@@ -15,6 +15,7 @@ import { SHOP_INDUSTRIES, industryLabel } from "@/components/shop/industries";
 import type { ClientAsset } from "@/lib/clients/assetKinds";
 import { shopProgress, type ShopStep, type ShopStepId } from "@/lib/clients/shopSteps";
 import { TitleBar } from "@/components/landing/TitleBar";
+import { Icon } from "@/components/ui/Icon";
 
 type Shop = { id: string; name: string; industry: string; area: string; menu: string; phone: string; colors: string };
 type Data = { shop: Shop | null; assets?: ClientAsset[]; steps?: ShopStep[]; made?: boolean };
@@ -118,24 +119,6 @@ function Register({ firstName, onDone }: { firstName: string; onDone: () => void
   );
 }
 
-/** 진행 방식 한 줄: 번호(끝나면 ✓) + 단계 이름 — 주황 없이 ink, 지금 단계만 600 */
-function Stage({ n, done, now, label, children }: { n: number; done: boolean; now: boolean; label: string; children?: React.ReactNode }) {
-  return (
-    <li className="flex gap-3">
-      <span aria-hidden className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-sm font-bold ${done ? "bg-ink text-white" : now ? "border-2 border-ink text-ink" : "border border-line text-muted"}`}>
-        {done ? "✓" : n}
-      </span>
-      <div className="min-w-0 flex-1 pt-0.5">
-        <p className={`text-base ${now ? "font-bold text-ink" : done ? "font-semibold text-ink" : "text-muted"}`}>
-          {label}
-          {done && <span className="sr-only"> 완료</span>}
-        </p>
-        {children}
-      </div>
-    </li>
-  );
-}
-
 function Home({ shop, assets, steps, made, onChange }: { shop: Shop; assets: ClientAsset[]; steps: ShopStep[]; made: boolean; onChange: () => void }) {
   const router = useRouter();
   const firstOpen = steps.find((s) => !s.done)?.id;
@@ -147,8 +130,6 @@ function Home({ shop, assets, steps, made, onChange }: { shop: Shop; assets: Cli
   const allDone = steps.length > 0 && !firstOpen;
   const photos = assets.filter((a) => a.kind === "photo");
   const label = industryLabel(shop.industry);
-  // 지금 단계: ① 첫 시안 → ② 가게 정보 · 사진 → ③ 상담
-  const stage = !made ? 1 : !allDone ? 2 : 3;
   const showForm = allDone || consult;
 
   function make() {
@@ -163,29 +144,29 @@ function Home({ shop, assets, steps, made, onChange }: { shop: Shop; assets: Cli
   }
 
   const checklist = (
-    <section aria-label="가게 완성도" className="rounded-card border border-line-soft p-5">
-      <div className="flex items-baseline justify-between">
-        <h2 className="text-xl font-bold">
-          가게 완성도
-        </h2>
-        <span className="text-base font-semibold tabular-nums">
-          {progress.done} / {progress.total}
-          {allDone && " ✓"}
+    <section aria-label="가게 정보 · 사진" className="rounded-card border border-line-soft p-4 sm:p-5">
+      <div className="flex items-baseline justify-between gap-3">
+        <h2 className="font-display text-lg font-bold tracking-tight">가게 정보 · 사진</h2>
+        <span className="shrink-0 text-sm font-semibold tabular-nums text-muted">
+          {progress.done}/{progress.total}{allDone && " ✓"}
         </span>
+      </div>
+      <div role="progressbar" aria-label="가게 정보 등록" aria-valuemin={0} aria-valuemax={Math.max(1, progress.total)} aria-valuenow={progress.done} className="mt-3 h-1.5 overflow-hidden rounded-full bg-subtle">
+        <div className="h-full rounded-full bg-ink" style={{ width: `${progress.total ? progress.done / progress.total * 100 : 0}%` }} />
       </div>
       {!allDone && !later && (
         <>
-          <ul className="mt-2 divide-y divide-line-soft">
+          <ul className="mt-4 divide-y divide-line-soft">
             {steps.map((s) =>
               s.id === "basic" ? (
-                <li key={s.id} className="flex min-h-11 items-center py-2 text-base font-semibold text-ink">
-                  ✓ {s.label}
+                <li key={s.id} className="flex min-h-12 items-center justify-between gap-3 py-2 text-base font-semibold text-ink">
+                  {s.label}<Icon name="check" className="h-5 w-5 shrink-0 text-ink" />
                 </li>
               ) : (
                 <li key={s.id} className="py-1">
-                  <button type="button" onClick={() => setOpen(open === s.id ? "" : s.id)} className="flex min-h-11 w-full items-center justify-between text-left" aria-expanded={open === s.id}>
+                  <button type="button" onClick={() => setOpen(open === s.id ? "" : s.id)} className="press flex min-h-12 w-full items-center justify-between gap-3 text-left hover:text-ink" aria-expanded={open === s.id}>
                     <span className="text-base font-semibold">{s.label}</span>
-                    <span className={`text-sm ${s.done ? "font-semibold text-ink" : "text-muted"}`}>{s.done ? "완료" : "+ 추가"}</span>
+                    <span className="flex shrink-0 items-center gap-2 text-sm text-muted">{s.done ? "완료" : "+ 추가"}<Icon name="chevronRight" className={`h-4 w-4 ${open === s.id ? "rotate-90" : ""}`} /></span>
                   </button>
                   {open === s.id && <StepEditor id={s.id} shop={shop} assets={assets} primary={s.id === firstOpen && made} onSaved={onChange} />}
                 </li>
@@ -206,55 +187,40 @@ function Home({ shop, assets, steps, made, onChange }: { shop: Shop; assets: Cli
   );
 
   return (
-    <div className="mx-auto grid max-w-[1120px] gap-8 md:grid-cols-[1fr_400px] md:items-start">
-      <div className="min-w-0 space-y-8">
-        <h1 className="text-2xl font-extrabold">{shop.name}</h1>
-
-        <section aria-labelledby="shop-flow" className="space-y-4">
-          <h2 id="shop-flow" className="text-xl font-bold">
-            진행 방식
-          </h2>
-          <ol className="space-y-4">
-            <Stage n={1} done={made} now={stage === 1} label="첫 시안">
-              <div className="mt-3 space-y-3 rounded-card border border-line-soft p-5">
-                {offer && <p className="text-lg font-bold">{offer.ask.split(". ")[0]}.</p>}
-                <Button onClick={make} variant={stage === 1 ? "primary" : "secondary"}>
-                  {offer ? `${offer.what} 포스터 만들기` : "홍보물 만들기"}
-                </Button>
-              </div>
-            </Stage>
-            <Stage n={2} done={allDone} now={stage === 2} label="가게 정보 · 사진 등록">
-              <div className="mt-3 md:hidden">{checklist}</div>
-            </Stage>
-            <Stage n={3} done={false} now={stage === 3} label="관리 서비스 안내 · 상담" />
-          </ol>
-          {!showForm && (
-            <button type="button" onClick={openConsult} className="press inline-flex h-11 items-center text-sm font-semibold text-body underline">
-              {CONSULT_LABEL}
-            </button>
-          )}
+    <div className="mx-auto max-w-[1120px]">
+      <header className="mb-6 sm:mb-8">
+        <h1 className="font-display text-2xl font-bold tracking-tight">{shop.name}</h1>
+        {(label || shop.area) && <p className="mt-1 break-keep text-sm text-muted">{[label, shop.area].filter(Boolean).join(" · ")}</p>}
+      </header>
+      <div className="grid gap-5 md:grid-cols-[minmax(0,1fr)_minmax(0,380px)] md:items-start md:gap-8">
+        <section aria-labelledby="shop-first" className="rounded-panel bg-subtle p-5 sm:p-7">
+          <div className="flex items-center justify-between gap-3">
+            <h2 id="shop-first" className="font-display text-lg font-bold">첫 시안</h2>
+            {made && <span className="inline-flex items-center gap-1 text-sm font-semibold text-muted"><Icon name="check" className="h-4 w-4" />완료</span>}
+          </div>
+          {offer && <p className="mt-4 break-keep text-xl font-bold leading-snug tracking-tight">{offer.ask.split(". ")[0]}.</p>}
+          <Button onClick={make} variant={!made ? "primary" : "secondary"} size="lg" className="mt-5 w-full sm:w-auto">
+            {offer ? `${offer.what} 포스터 만들기` : "홍보물 만들기"}
+          </Button>
         </section>
-
-        <section id="consult" aria-labelledby="shop-service" className="scroll-mt-20 space-y-6 border-t border-line-soft pt-8">
-          <h2 id="shop-service" className="text-2xl font-extrabold">
-            PROMO 관리 서비스
-          </h2>
+        <aside>{checklist}</aside>
+        <section id="consult" aria-labelledby="shop-service" className="scroll-mt-20 space-y-5 border-t border-line-soft pt-7 md:col-span-2 md:mt-2">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <h2 id="shop-service" className="font-display text-xl font-bold tracking-tight">PROMO 관리 서비스</h2>
+            {!showForm && <Button onClick={openConsult} variant="secondary">{CONSULT_LABEL}</Button>}
+          </div>
           <ServiceWork limit={2} />
           {showForm && <LeadForm open from="" known={{ shop: shop.name, industry: label, area: shop.area, phone: shop.phone }} />}
-          <div className="space-y-3">
-            <h3 className="text-lg font-bold">진행 방식</h3>
-            <ol className="divide-y divide-line-soft rounded-card border border-line-soft">
-              {FLOW.map(([what, who]) => (
-                <li key={what} className="flex items-center justify-between gap-3 px-4 py-3">
-                  <span className="text-base font-semibold">{what}</span>
-                  <span className="text-sm text-muted">{who}</span>
-                </li>
-              ))}
-            </ol>
-          </div>
+          <ol aria-label="관리 서비스 진행 방식" className="grid gap-3 sm:grid-cols-3">
+            {FLOW.map(([what, who]) => (
+              <li key={what} className="rounded-card bg-subtle p-4">
+                <span className="block text-sm text-muted">{who}</span>
+                <span className="mt-1 block text-base font-semibold">{what}</span>
+              </li>
+            ))}
+          </ol>
         </section>
       </div>
-      <aside className="hidden md:block">{checklist}</aside>
     </div>
   );
 }

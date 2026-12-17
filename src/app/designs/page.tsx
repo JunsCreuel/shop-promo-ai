@@ -27,9 +27,9 @@ export default async function DesignsPage() {
   return (
     <StudioShell bare={await inStudio()} admin={user.role === "manager"} owner={user.uid}>
       <div className="lg:h-full lg:overflow-y-auto">
-      <div className="mx-auto max-w-[1120px] px-5 py-12">
+      <div className="mx-auto max-w-[1120px] px-5 py-7 md:py-10">
         <div className="flex items-end justify-between gap-4">
-          <h1 className="text-2xl font-bold">내 디자인</h1>
+          <h1 className="font-display text-2xl font-bold tracking-tight">내 디자인</h1>
           {/* 빈 상태에서는 아래 큰 버튼 하나만 (주 버튼은 한 화면에 하나) */}
           {maker && designs?.length !== 0 && (
             <Link href="/create" className="press inline-flex h-11 items-center rounded-btn bg-brand-700 px-5 text-sm font-semibold text-white hover:bg-brand-800">
@@ -54,14 +54,14 @@ export default async function DesignsPage() {
             </Link>
           </div>
         ) : (
-          <ul className="mt-8 grid grid-cols-2 gap-5 sm:grid-cols-3 lg:grid-cols-5">
+          <ul className="mt-6 grid grid-cols-2 gap-x-4 gap-y-7 sm:grid-cols-3 lg:grid-cols-4">
             {designs.map((d) => (
               <DesignItem key={d.id}>
-                <Link href={designHref(d)} className="press block overflow-hidden rounded-card border border-line bg-subtle hover:border-brand-500">
+                <Link href={designHref(d)} className="press block overflow-hidden rounded-card bg-subtle ring-1 ring-line-soft transition-shadow hover:ring-2 hover:ring-brand-500">
                   <span className="flex aspect-[3/4] items-center justify-center overflow-hidden bg-subtle">
                     {d.thumb ? (
                       // eslint-disable-next-line @next/next/no-img-element
-                      <img src={d.thumb} alt="" className="max-h-full max-w-full object-contain" />
+                      <img src={d.thumb} alt="" className="max-h-[92%] max-w-[92%] rounded-print object-contain shadow-object" />
                     ) : (
                       <span className="text-sm text-faint">{sizeLabel(d.sizeId)}</span>
                     )}
@@ -70,7 +70,7 @@ export default async function DesignsPage() {
                 <div className="mt-2 flex items-start justify-between gap-1">
                   {/* 제목을 눌러도 열림 · 제목은 두 줄까지 (2026-11-25 P-001 #27·#28: 그림만 눌렸고 "제육볶음 정식 9,5…"처럼 잘렸음) */}
                   <Link href={designHref(d)} className="min-w-0 py-1 hover:underline">
-                    <p className="line-clamp-2 break-keep text-sm font-semibold">{d.title || "디자인"}</p>
+                    <p className="line-clamp-2 break-keep text-base font-semibold leading-snug">{d.title || "디자인"}</p>
                     <p className="text-xs text-muted">
                       {sizeLabel(d.sizeId)} · {date(d.updatedAt)}
                     </p>

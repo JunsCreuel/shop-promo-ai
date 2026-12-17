@@ -1368,9 +1368,9 @@ export function CreateChat(p: Props) {
           <section ref={curRef} key="start" className="pt-4 sm:pt-10" aria-live="polite">
             {!column && toggle}
             {offer && !p.personal && !web && !column && (
-              <div className="mb-8 rounded-card border border-line-soft bg-white p-4" role="status">
+              <div className="mb-7 rounded-card bg-subtle p-4 sm:flex sm:items-center sm:justify-between sm:gap-4" role="status">
                 <p className="break-keep text-base font-semibold text-ink">{offer.ask}</p>
-                <div className="mt-3 flex gap-2">
+                <div className="mt-3 flex shrink-0 gap-2 sm:mt-0">
                   <button type="button" onClick={() => takeOffer(offer)} className="press h-11 flex-1 rounded-btn bg-ink px-4 text-base font-semibold text-white sm:flex-none">
                     포스터 만들기
                   </button>
@@ -1380,7 +1380,7 @@ export function CreateChat(p: Props) {
                 </div>
               </div>
             )}
-            <h2 data-ask className="text-center font-display text-2xl font-bold leading-snug text-ink xl:text-3xl">
+            <h2 data-ask className="text-center font-display text-2xl font-bold leading-tight tracking-tight text-ink xl:text-3xl">
               {column ? "어떤 홍보물 제작을 원하시나요?" : askOf(cur, state)}
               {!column && <TitleBar />}
             </h2>
@@ -1392,20 +1392,20 @@ export function CreateChat(p: Props) {
             )}
             {startSamples.length > 0 && !column && (
               <section className="mt-10" aria-label="예시에서 시작하기">
-                <h3 className="mb-3 text-sm font-semibold text-muted">예시에서 시작하기</h3>
+                <h3 className="mb-4 text-lg font-bold text-ink">예시에서 시작하기</h3>
                 <ul className="-mx-5 flex snap-x gap-3 overflow-x-auto px-5 pb-3 [scrollbar-width:none]">
                   {startSamples.map((c) => {
                     const on = p.brief.situation === c.situation && p.brief.looks.includes(c.look!);
                     return (
-                    <li key={c.src} className="w-[44%] shrink-0 snap-start sm:w-[30%] lg:w-[23%]">
+                    <li key={c.src} className="w-[49%] shrink-0 snap-start sm:w-[31%] lg:w-[24%]">
                       {/* 첫 화면 쇼케이스와 같은 칸: 결과물 무대 위 포스터 + 왼쪽 위 업종 꼬리표, 아래 홍보 이름 */}
                       <button type="button" onClick={() => startFrom(c)} aria-pressed={on} className="press block w-full text-left">
-                        <span className={`relative block rounded-panel bg-subtle px-[11%] pb-4 pt-9 ${on ? "ring-2 ring-brand-500" : ""}`}>
+                        <span className={`relative block rounded-card bg-subtle px-[7%] pb-3 pt-8 ${on ? "ring-2 ring-brand-500" : ""}`}>
                           {c.industry && <span className="absolute left-2.5 top-2.5 rounded-btn bg-white px-2 py-0.5 text-xs font-semibold text-ink">{tileName(c.industry).split("·")[0]}</span>}
                           {/* eslint-disable-next-line @next/next/no-img-element */}
                           <img src={c.src} alt="" loading="lazy" className="h-auto w-full rounded-print bg-white shadow-object" />
                         </span>
-                        <span className="mt-2 block truncate text-sm font-semibold text-ink">{situationById(c.situation)?.label ?? tileName(c.industry ?? "")}</span>
+                        <span className="mt-2 block line-clamp-2 break-keep text-sm font-semibold text-ink">{situationById(c.situation)?.label ?? tileName(c.industry ?? "")}</span>
                       </button>
                     </li>
                     );
@@ -1529,12 +1529,12 @@ export function CreateChat(p: Props) {
             ) : autoPropose && plan ? (
               // "이렇게 넣을까요?" (P-023 알아서 정해 주세요): 표의 틀 — 빈칸은 손님에게 물을 사실
               <section ref={curRef} key="auto-propose" className="scroll-mt-20 pt-10" aria-live="polite">
-                <h2 data-ask className="font-display text-xl font-bold leading-snug text-ink xl:text-2xl">이 문구로 제작을 원하시나요?</h2>
+                <h2 data-ask className="font-display text-xl font-bold leading-snug text-ink xl:text-2xl">이 문구로 만들까요?</h2>
                 {/* 줄마다: 큰 글(표의 틀) · 메뉴(메뉴 칸이 있는 홍보) · 혜택(있으면). 빈칸 = 물어볼 사실 */}
-                <dl className="mt-6 divide-y divide-line-soft rounded-card border border-line-soft bg-white">
+                <dl className="mt-5 divide-y divide-line-soft rounded-card bg-subtle px-2">
                   <div className="px-4 py-3">
                     <dt className="text-sm text-muted">큰 글</dt>
-                    <dd className="mt-1 flex flex-wrap items-center gap-x-1.5 gap-y-2 text-lg font-bold text-ink">
+                    <dd className="mt-1 flex flex-wrap items-center gap-x-1.5 gap-y-2 text-xl font-bold leading-snug text-ink">
                       {(() => {
                         let n = 0;
                         return plan.parts.map((part, i) => {

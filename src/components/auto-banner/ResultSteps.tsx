@@ -9,8 +9,8 @@ export const RESULT_STEPS = ["시안 고르기", "고치기", "다운로드"] as
 
 export function ResultSteps({ stage, onGo }: { stage: 0 | 1 | 2; onGo?: (i: 0 | 1 | 2) => void }) {
   return (
-    <nav aria-label="결과 단계" className="sticky top-0 z-10 rounded-card border border-line-soft bg-white px-1 sm:px-2">
-      <ol className="grid h-14 grid-cols-3">
+    <nav aria-label="결과 단계" className="sticky top-0 z-10 border-b border-line-soft bg-white">
+      <ol className="grid min-h-12 grid-cols-3">
         {RESULT_STEPS.map((label, n) => {
           const i = n as 0 | 1 | 2;
           const done = i < stage;
@@ -23,8 +23,8 @@ export function ResultSteps({ stage, onGo }: { stage: 0 | 1 | 2; onGo?: (i: 0 | 
                   <path d="m8 5 5 5-5 5" />
                 </svg>
               )}
-              <button type="button" onClick={() => onGo?.(i)} aria-current={on ? "step" : undefined} className="press flex flex-1 items-center justify-center gap-2 rounded-btn hover:bg-subtle">
-                <span className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-xs font-semibold tabular-nums ${on ? "bg-brand-700 text-white" : done ? "bg-ink text-white" : "border border-line text-muted"}`} aria-hidden>
+              <button type="button" onClick={() => onGo?.(i)} aria-current={on ? "step" : undefined} className={`press flex min-w-0 flex-1 items-center justify-center gap-1.5 border-b-2 px-1 py-3 sm:gap-2 ${on ? "border-brand-700" : "border-transparent hover:bg-subtle"}`}>
+                <span className={`flex h-5 w-5 shrink-0 items-center justify-center rounded-full text-xs font-semibold tabular-nums ${on ? "bg-brand-700 text-white" : done ? "bg-ink text-white" : "border border-line text-muted"}`} aria-hidden>
                   {done ? (
                     <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round">
                       <path d="m5 12.5 4.5 4.5L19 7.5" />

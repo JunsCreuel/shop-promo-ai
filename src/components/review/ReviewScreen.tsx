@@ -131,9 +131,9 @@ export function ReviewScreen({ view }: { view: ReviewView }) {
         <span className="truncate text-sm text-body">{shop}</span>
       </header>
       <div className="flex flex-1 flex-col px-4">
-        <div className="flex items-baseline justify-between gap-3 py-3">
-          <h1 className="min-w-0 truncate text-lg font-bold">{title}</h1>
-          <span className="shrink-0 text-sm text-body">{n}차 시안</span>
+        <div className="flex items-start justify-between gap-3 py-3">
+          <h1 className="min-w-0 line-clamp-2 break-keep font-display text-lg font-bold leading-snug tracking-tight">{title}</h1>
+          <span className="shrink-0 rounded-btn bg-subtle px-2 py-1 text-sm font-semibold text-body">{n}차 시안</span>
         </div>
         {latest && (
           <p role="status" className="mb-3 rounded-btn bg-subtle px-4 py-3 text-base">
@@ -272,7 +272,7 @@ export function ReviewScreen({ view }: { view: ReviewView }) {
 
 function Row({ icon, label, onClick, children }: { icon?: IconName; label: string; onClick: () => void; children?: ReactNode }) {
   return (
-    <button type="button" onClick={onClick} className="press flex h-12 w-full shrink-0 items-center gap-2 text-left text-base">
+    <button type="button" onClick={onClick} className="press flex min-h-12 w-full shrink-0 items-center gap-2 border-b border-line-soft py-2 text-left text-base">
       {icon && <Icon name={icon} className="h-5 w-5 shrink-0" />}
       {label && <b className="shrink-0 font-semibold">{label}</b>}
       <span className="min-w-0 flex-1 truncate text-body">{children}</span>

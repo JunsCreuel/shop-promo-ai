@@ -32,12 +32,12 @@ export function OrderSummary({ brief, shopName, size, personal }: { brief: Brief
     ] as [string, string][]
   ).filter(([k, v]) => k && v);
   return (
-    <section aria-label="적은 내용" className="rounded-card border border-line-soft bg-white p-4">
-      <dl className="space-y-3">
+    <section aria-label="적은 내용" className="rounded-card border border-line-soft bg-white px-4 py-5 sm:px-5">
+      <dl className="space-y-4">
         {rows.map(([k, v]) => (
-          <div key={k}>
+          <div key={k} className={k === "알릴 내용" ? "border-b border-line-soft pb-4" : "grid grid-cols-[5.5rem_minmax(0,1fr)] items-baseline gap-3"}>
             <dt className="text-sm text-muted">{k}</dt>
-            <dd className="whitespace-pre-line break-keep text-base text-ink">{v}</dd>
+            <dd className={`min-w-0 whitespace-pre-line break-words text-ink ${k === "알릴 내용" ? "mt-1.5 text-lg font-bold leading-snug" : "text-base leading-relaxed"}`}>{v}</dd>
           </div>
         ))}
       </dl>

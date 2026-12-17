@@ -25,18 +25,18 @@ export function BriefDesk({ rows: initial, staff, me }: { rows: BriefRow[]; staf
   const shown = rows.filter((r) => (filter === "mine" ? r.status === "assigned" && r.assignee === me : r.status === filter));
   return (
     <div className="space-y-4">
-      <div className="flex flex-wrap gap-2">
+      <div className="-mx-1 flex gap-1 overflow-x-auto border-b border-line-soft px-1 [scrollbar-width:none]" role="group" aria-label="제작 요청 상태">
         {FILTERS.map(([id, label]) => {
           const n = rows.filter((r) => (id === "mine" ? r.status === "assigned" && r.assignee === me : r.status === id)).length;
           return (
-            <button key={id} type="button" onClick={() => setFilter(id)} className={`press h-10 rounded-full border px-4 text-sm font-semibold ${filter === id ? "border-ink bg-ink text-white" : "border-line"}`}>
-              {label} {n}
+            <button key={id} type="button" onClick={() => setFilter(id)} aria-pressed={filter === id} className={`press inline-flex h-12 shrink-0 items-center gap-2 border-b-2 px-3 text-sm font-semibold ${filter === id ? "border-ink text-ink" : "border-transparent text-muted hover:text-ink"}`}>
+              {label}<span className={`rounded-btn px-1.5 py-0.5 text-xs tabular-nums ${filter === id ? "bg-ink text-white" : "bg-subtle text-muted"}`}>{n}</span>
             </button>
           );
         })}
       </div>
       {!shown.length ? (
-        <p className="text-base text-muted">없어요.</p>
+        <p className="py-10 text-center text-base text-muted">없어요.</p>
       ) : (
         <ul className="space-y-4">
           {shown.map((r) => (
@@ -98,24 +98,24 @@ function BriefCard({ row, staff, me, onChange }: { row: BriefRow; staff: string[
   }
 
   return (
-    <li className="space-y-3 rounded-card border border-line-soft p-4">
-      <div className="flex flex-wrap items-baseline justify-between gap-2">
+    <li className="space-y-4 rounded-card border border-line-soft bg-white p-4 sm:p-5">
+      <div className="flex flex-wrap items-start justify-between gap-2">
         <Link href={`/admin/clients/${row.clientId}`} className="text-lg font-bold hover:underline">
           {row.clientName}
         </Link>
-        <span className="text-sm text-muted">
-          {BRIEF_STATE[row.status]} · {when(row.submittedAt || row.createdAt)}
-          {row.assignee && ` · ${row.assignee}`}
-        </span>
+        <div className="flex flex-wrap items-center gap-2 text-sm text-muted">
+          <span className="rounded-btn bg-subtle px-2 py-1 font-semibold text-ink">{BRIEF_STATE[row.status]}</span>
+          <span>{when(row.submittedAt || row.createdAt)}{row.assignee && ` · ${row.assignee}`}</span>
+        </div>
       </div>
       {row.from && <p className="text-sm text-muted">{row.draft ? row.from : `홍보 달력 제안: ${row.from}`}</p>}
       {row.fix && (row.status === "assigned" || row.draft) && <p className="rounded-btn bg-brand-50 px-3 py-2 text-base font-semibold text-brand-700">사장님 수정 요청: {row.fix}</p>}
       {s && (
-        <dl className="grid gap-x-4 gap-y-1 text-base sm:grid-cols-[7rem_1fr]">
+        <dl className="grid gap-x-4 gap-y-3 rounded-card bg-subtle p-4 text-base sm:grid-cols-2">
           {summaryLines(s).map(([k, v]) => (
-            <div key={k} className="contents">
+            <div key={k} className={`min-w-0 ${k === "제목" ? "sm:col-span-2" : ""}`}>
               <dt className="text-sm text-muted">{k}</dt>
-              <dd className={k === "제목" ? "font-bold" : ""}>{v}</dd>
+              <dd className={`mt-1 break-words ${k === "제목" ? "text-lg font-bold leading-snug" : "leading-relaxed"}`}>{v}</dd>
             </div>
           ))}
         </dl>
@@ -162,11 +162,11 @@ function BriefCard({ row, staff, me, onChange }: { row: BriefRow; staff: string[
         </ul>
       )}
       {row.memo && row.status !== "review" && <p className="text-base">대표 메모: {row.memo}</p>}
-      <button type="button" onClick={() => setOpen((v) => !v)} className="text-sm font-semibold underline">
+      <button type="button" onClick={() => setOpen((v) => !v)} aria-expanded={open} className="press inline-flex min-h-11 items-center rounded-btn px-2 text-sm font-semibold text-body hover:bg-subtle">
         {open ? "전체 대화 접기" : `전체 대화 보기 (${row.talk.length})`}
       </button>
       {open && (
-        <ol className="space-y-2 rounded-btn bg-subtle p-3">
+        <ol className="space-y-3 rounded-card bg-subtle p-4">
           {row.talk.map((l, i) => (
             <li key={i} className="text-base">
               <span className="mr-2 text-sm font-semibold text-muted">{l.who === "owner" ? "사장님" : "PROMO 매니저"}</span>
@@ -177,7 +177,7 @@ function BriefCard({ row, staff, me, onChange }: { row: BriefRow; staff: string[
       )}
 
       {row.status === "review" && (
-        <div className="space-y-2 border-t border-line-soft pt-3">
+        <div className="space-y-3 border-t border-line-soft pt-4">
           <div className="flex flex-wrap items-center gap-2">
             <label className="text-sm text-muted" htmlFor={`as-${row.id}`}>
               담당자
@@ -202,7 +202,7 @@ function BriefCard({ row, staff, me, onChange }: { row: BriefRow; staff: string[
         </div>
       )}
       {row.status === "assigned" && (
-        <div className="flex flex-wrap gap-2 border-t border-line-soft pt-3">
+        <div className="flex flex-wrap items-center gap-2 border-t border-line-soft pt-4">
           <button type="button" disabled={busy} onClick={make} className="press h-11 rounded-btn bg-brand-700 px-5 text-base font-bold text-white">
             이 주문서로 만들기
           </button>
@@ -210,13 +210,13 @@ function BriefCard({ row, staff, me, onChange }: { row: BriefRow; staff: string[
             완성본 올려 보내기
             <input type="file" accept="image/jpeg,image/png,image/webp" disabled={busy} className="sr-only" onChange={(e) => { void sendFinished(e.target.files?.[0]); e.target.value = ""; }} />
           </label>
-          <button type="button" onClick={copy} className="press h-11 rounded-btn border border-line px-4 text-sm font-semibold hover:border-ink">
+          <button type="button" onClick={copy} className="press h-11 rounded-btn px-3 text-sm font-semibold text-body hover:bg-subtle">
             {copied ? "복사했어요" : "주문서 복사"}
           </button>
-          <button type="button" disabled={busy} onClick={() => act("sent")} className="press h-11 rounded-btn border border-line px-4 text-sm font-semibold hover:border-ink">
+          <button type="button" disabled={busy} onClick={() => act("sent")} className="press h-11 rounded-btn px-3 text-sm font-semibold text-body hover:bg-subtle">
             시안 보냄으로
           </button>
-          <button type="button" disabled={busy} onClick={() => act("reopen")} className="press h-11 rounded-btn border border-line px-4 text-sm font-semibold hover:border-ink">
+          <button type="button" disabled={busy} onClick={() => act("reopen")} className="press h-11 rounded-btn px-3 text-sm font-semibold text-body hover:bg-subtle">
             대표 확인으로 되돌리기
           </button>
         </div>

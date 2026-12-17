@@ -53,27 +53,27 @@ export default async function Home({ searchParams }: PageProps<"/">) {
           {/* 사진 무대의 높이는 모두 화면 폭에 비례한다 (창 높이나 고정 높이로 사진만 멈추지 않게) */}
           {/* 인사: 휴대폰은 글 → 안내 세 줄 → 사진, 640 부터는 사진 위 하늘에 글을 얹고 안내 세 칸은 사진 아래 */}
           <Scene className="grid bg-white">
-            <div className="relative z-10 px-5 pb-6 pt-9 sm:col-start-1 sm:row-start-1 sm:self-start sm:justify-self-start sm:pb-0 sm:pl-[5.6vw] sm:pr-0 sm:pt-[4vw]">
-              <h1 className="font-display text-hero font-black tracking-[-0.05em]">
+            <div className="relative z-10 px-5 pb-7 pt-9 sm:col-start-1 sm:row-start-1 sm:self-start sm:justify-self-start sm:pb-0 sm:pl-[5.6vw] sm:pr-0 sm:pt-[4vw]">
+              <h1 className="font-display text-hero font-black leading-tight tracking-tight">
                 <TypingTitle k1="home5.hero.line1" def1="매달 우리 회사 홍보," k2="home5.hero.line2" def2="누가 챙기고 있나요?" line="min-h-[1.18em]" />
               </h1>
-              <p className="mt-3 break-keep text-base sm:mt-[1vw] sm:text-[clamp(14px,1.45vw,26px)] sm:font-semibold">
+              <p className="mt-4 max-w-[36rem] break-keep text-base leading-relaxed text-body sm:mt-[1vw] sm:text-[clamp(14px,1.45vw,26px)] sm:font-semibold">
                 <E k="alley.sub" def={"프로모가 홍보 일정을 제안하고,\n디자인과 인쇄·배송, SNS 게시까지 맡습니다."} />
               </p>
               <div className="mt-5 flex flex-wrap items-center gap-x-5 gap-y-2 sm:mt-[1.8vw]">
-                <a href="#consult" className="press inline-flex h-12 items-center rounded-full bg-brand-500 px-6 text-base font-bold text-ink hover:bg-brand-400">
+                <a href="#consult" className="press inline-flex h-12 items-center rounded-btn bg-brand-700 px-6 text-base font-semibold text-white hover:bg-brand-800">
                   {CONSULT_LABEL}
                 </a>
-                <a href="#work" className="inline-flex h-12 items-center text-base font-bold underline underline-offset-4">
+                <a href="#work" className="press inline-flex h-12 items-center rounded-btn px-1 text-base font-semibold text-ink underline underline-offset-4">
                   제작 예시 보기
                 </a>
               </div>
             </div>
-            <dl className="px-5 pb-8 sm:row-start-2 sm:grid sm:grid-cols-3 sm:gap-[1.6vw] sm:px-[5.6vw] sm:py-7">
+            <dl className="mx-5 mb-7 grid gap-3 rounded-card bg-subtle px-4 py-4 sm:mx-[5.6vw] sm:my-7 sm:row-start-2 sm:grid-cols-3 sm:gap-[2vw] sm:px-6 sm:py-5">
               {CARE_FACTS.map((f) => (
-                <div key={f.label} className="grid grid-cols-[6.5rem_1fr] items-baseline border-t border-line py-3 sm:block sm:border-t-2 sm:border-ink sm:pb-0">
-                  <dt className="text-sm font-bold">{f.label}</dt>
-                  <dd className="break-keep text-base text-body sm:mt-1">{f.value}</dd>
+                <div key={f.label} className="grid grid-cols-[5.5rem_minmax(0,1fr)] items-baseline gap-3 sm:block">
+                  <dt className="text-sm font-semibold text-muted">{f.label}</dt>
+                  <dd className="break-keep text-base font-semibold leading-relaxed text-ink sm:mt-1">{f.value}</dd>
                 </div>
               ))}
             </dl>
