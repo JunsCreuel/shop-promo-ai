@@ -18,13 +18,13 @@ import { SiteFooter } from "@/components/layout/SiteFooter";
 import { FunnelPing } from "@/components/funnel/FunnelPing";
 import { getSessionUser } from "@/lib/auth/session";
 import { getSiteContent } from "@/lib/content/store";
-import { CARE_FACTS, CARE_JOBS } from "@/lib/care/service";
+import { CARE_JOBS } from "@/lib/care/service";
 import { leadChannelOpen } from "@/lib/leads/leads";
 import "@/components/landing/alley/alley.css";
 
 /**
  * 서비스 소개 화면 ( / ) — 매장 · 온라인 쇼핑몰 · 기업이 프로모에 무엇을 맡길 수 있는지 보여 주고 2주 무료 체험 신청을 받는다 (DESIGN.md 8장).
- * 차례: 인사(대상 · 맡길 일 · 신청 방법) → 맡는 일(#service) → 제작 예시(#work) → 고객 요청(#process) → 홍보 일정 → 무료 체험(#trial)
+ * 차례: 인사 → 맡는 일(#service) → 제작 예시(#work) → 고객 요청(#process) → 홍보 일정 → 무료 체험(#trial)
  * → 사례 · 담당자(자료가 있을 때만) → 자주 묻는 질문(#faq) → 신청서(#consult).
  * 머리줄은 다른 화면과 같은 SiteHeader. 누를 곳은 신청 하나 (휴대폰은 아래 띠로도). 사진 = public/alley, 예시는 모두 가상 사례.
  * 안내 글은 lib/care/service.ts 한 곳. 제목은 <E k="…"> 로 관리자가 그 자리에서 고친다 (관리자는 ?home=1 로 들어옴). 기본값을 바꾸면 예전 값을 lib/content/retired.ts 에 더한다.
@@ -51,7 +51,7 @@ export default async function Home({ searchParams }: PageProps<"/">) {
 
         <main>
           {/* 사진 무대의 높이는 모두 화면 폭에 비례한다 (창 높이나 고정 높이로 사진만 멈추지 않게) */}
-          {/* 인사: 휴대폰은 글 → 안내 세 줄 → 사진, 640 부터는 사진 위 하늘에 글을 얹고 안내 세 칸은 사진 아래 */}
+          {/* 인사: 휴대폰은 글 → 사진, 640 부터는 사진 위 하늘에 글을 얹는다 */}
           <Scene className="grid bg-white">
             <div className="relative z-10 px-5 pb-7 pt-9 sm:col-start-1 sm:row-start-1 sm:self-start sm:justify-self-start sm:pb-0 sm:pl-[5.6vw] sm:pr-0 sm:pt-[4vw]">
               <h1 className="font-display text-hero font-black leading-tight tracking-tight">
@@ -69,14 +69,6 @@ export default async function Home({ searchParams }: PageProps<"/">) {
                 </a>
               </div>
             </div>
-            <dl className="mx-5 mb-7 grid gap-3 rounded-card bg-subtle px-4 py-4 sm:mx-[5.6vw] sm:my-7 sm:row-start-2 sm:grid-cols-3 sm:gap-[2vw] sm:px-6 sm:py-5">
-              {CARE_FACTS.map((f) => (
-                <div key={f.label} className="grid grid-cols-[5.5rem_minmax(0,1fr)] items-baseline gap-3 sm:block">
-                  <dt className="text-sm font-semibold text-muted">{f.label}</dt>
-                  <dd className="break-keep text-base font-semibold leading-relaxed text-ink sm:mt-1">{f.value}</dd>
-                </div>
-              ))}
-            </dl>
             <div className="relative h-[88vw] sm:col-start-1 sm:row-start-1 sm:h-[48vw]">
               <Stage ratio={16 / 9} x={0.97} y={0.6} src={["/alley/hero-1400.webp", 1400, "/alley/hero-2400.webp", 2400]}>
                 <div className="al-greet absolute bottom-[4%] left-[49%] w-[32%] sm:left-[45%] sm:w-[31%]">

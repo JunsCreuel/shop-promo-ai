@@ -3,9 +3,9 @@ import { CardDeck, Zoom } from "./Look";
 import { Scene, Stage } from "./Scene";
 
 /**
- * 제작 예시 (DESIGN.md 8장): 고객이 서로 다른 셋을 먼저 — 온라인 쇼핑몰 할인 배너 · 기업 행사 안내 · 매장 포스터. 그 옆에 카드뉴스 · 릴스 표지, 맨 아래 업종이 다른 매장 포스터 넷.
+ * 제작 예시 (DESIGN.md 8장): 매장 포스터 · 카드뉴스 · 릴스 표지, 맨 아래 업종이 다른 매장 포스터 넷.
  * 넓은 화면은 줄마다 결과물의 높이를 맞춘다(칸 폭 = 그림의 가로 비율), 768 아래는 한 열. 한 메뉴로만 채우지 않는다.
- * 모두 가상 사례라 제목 위에 꼬리표를 단다. 결과물 속 글은 받은 글과 메뉴 · 가게 이름만 쓴다.
+ * 모두 가상 사례라 제목 아래에 안내한다. 결과물 속 글은 받은 글과 메뉴 · 가게 이름만 쓴다.
  */
 const POSTERS = [
   { name: "음식점", src: "/alley/wall-gopchang.webp", alt: "음식점 소곱창전골 포스터", h: 909 },
@@ -28,19 +28,9 @@ const cap = (who: string, what: string) => (
 export function Showcase({ title, titleClass }: { title: ReactNode; titleClass: string }) {
   return (
     <Scene id="work" className="scroll-mt-16 bg-white px-5 py-16 md:px-[5.6vw] md:pb-[5vw] md:pt-[7vw]">
-      <p className="inline-flex h-7 items-center rounded-full bg-ink px-3 text-xs font-bold text-white">가상 사례</p>
-      <h2 className={`mt-4 ${titleClass}`}>{title}</h2>
-      <div className="mt-8 grid items-start gap-y-12 md:mt-[3.4vw] md:grid-cols-[1.792fr_0.75fr] md:gap-x-[2vw]">
-        <figure className="al-up">
-          <Zoom src="/alley/mall-sale.webp" alt="온라인 쇼핑몰 브랜드데이 전 상품 20% 할인 배너" width={1600} height={893} />
-          {cap("온라인 쇼핑몰", "할인 배너")}
-        </figure>
-        <figure className="al-up mx-auto w-full max-w-[360px] md:max-w-none" style={{ ["--d" as string]: "120ms" }}>
-          <Zoom src="/alley/event-briefing.webp" alt="기업 신제품 설명회 안내 포스터" width={1200} height={1600} />
-          {cap("기업", "행사 안내")}
-        </figure>
-      </div>
-      <div className="mt-12 grid items-start gap-y-12 md:mt-[4vw] md:grid-cols-[1.1fr_0.8fr_0.5625fr] md:gap-x-[2vw]">
+      <h2 className={titleClass}>{title}</h2>
+      <p className="mt-2 text-sm text-muted">가상 브랜드의 제작 예시</p>
+      <div className="mt-8 grid items-start gap-y-12 md:mt-[3.4vw] md:grid-cols-[1.1fr_0.8fr_0.5625fr] md:gap-x-[2vw]">
         <figure>
           <div className="relative aspect-[1.1]">
             <Stage ratio={4 / 3} x={0.43} y={0.62} zoom={1.45} sizes="(min-width: 768px) 70vw, 165vw" src={["/alley/window-1100.webp", 1100, "/alley/window-2000.webp", 2000]}>
