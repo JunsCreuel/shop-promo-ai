@@ -4,7 +4,7 @@ import { PromoFace, PromoLedge } from "./Promo";
 import { Scene } from "./Scene";
 
 /**
- * 이야기 뒤 채널 장면 셋: 창에 걸린 포스터와 같은 소식을 블로그 글 · 인스타 카드뉴스 · 릴스로 (DESIGN.md 8장).
+ * 이야기 뒤 채널 장면 셋: 밀담 베이커리의 블로그 글 · 인스타 카드뉴스와 모루카페 릴스 (DESIGN.md 8장).
  * 지어낸 가게의 예시라 이름표에 "예시"를 붙인다. 예시 속 값은 포스터(public/alley/cake.webp)와 같은 값만 쓴다.
  * 블로그는 글 전체, 카드뉴스는 네 장 모두, 릴스는 실제 영상이다. 보는 동안 캐릭터는 물러난다.
  * 자리는 em: 640 부터 1em = 화면 폭 1%, 휴대폰은 칸마다 조금 크게. 작은 글은 max() 로 읽히는 크기를 지킨다.
@@ -222,7 +222,7 @@ export function CardsScene(head: Head) {
   );
 }
 
-/** 릴스: 스튜디오에서 만든 8초 영상 */
+/** 릴스: 모루카페 딸기케이크를 소개하는 8초 영상 */
 export function ReelsScene(head: Head) {
   return (
     <Scene className="bg-ink pb-14 pt-14 text-white sm:h-[56vw] sm:p-0" label="릴스 예시">
@@ -234,7 +234,7 @@ export function ReelsScene(head: Head) {
         <PromoFace className="block w-full" />
       </div>
       <figure className="al-up relative z-10 mx-auto aspect-[9/16] w-[72vw] overflow-hidden bg-black min-[30rem]:w-[270px] [--d:150ms] sm:absolute sm:right-[9.5vw] sm:top-[3.1vw] sm:m-0 sm:w-[28vw]">
-        <ReelPlayer src="/alley/reel.mp4" poster="/alley/reel.webp" label="딸기 생크림 케이크 예약을 알리는 릴스" />
+        <ReelPlayer src="/alley/moru-strawberry.mp4" poster="/alley/moru-strawberry.webp" label="요즘 핫한 모루카페 딸기케이크, 딸기를 올리는 모습과 케이크 단면을 담은 릴스" />
       </figure>
       <Nub className="bottom-[18vw] left-[60.6vw] h-[5.2vw] w-[4.6vw]" />
     </Scene>
