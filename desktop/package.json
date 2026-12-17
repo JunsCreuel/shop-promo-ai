@@ -25,6 +25,8 @@
     "files": [
       "main.cjs",
       "preload.cjs",
+      "site-preload.cjs",
+      "bridge.cjs",
       "icon.png",
       "dist/**/*",
       "package.json"

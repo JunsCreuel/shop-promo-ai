@@ -54,6 +54,15 @@ const PATHS = {
   chevron: <path d="m5 9 7 7 7-7" strokeWidth={2.4} />,
   right: <path d="M4 12h16M14 6l6 6-6 6" />,
   down: <path d="m5 9 7 7 7-7" />,
+  grow: <path d="M14 4h6v6M20 4l-7 7M10 20H4v-6M4 20l7-7" />,
+  rows: <path d="M9 6h12M9 12h12M9 18h12M4 6h.01M4 12h.01M4 18h.01" />,
+  compare: <path d="M12 3v18M9 5H4v14h5M15 5h5v14h-5" />,
+  minus: <path d="M5 12h14" />,
+  panel: <path d="M3 5h18v14H3zM9 5v14" />,
+  up: <path d="M12 20V5M6 11l6-6 6 6" />,
+  send: <path d="M21 3 10 14M21 3l-7 18-4-7-7-4 18-7Z" />,
+  eyeOff: <path d="M3 3l18 18M10 5.3A10 10 0 0 1 12 5c6.5 0 10 7 10 7a17 17 0 0 1-3 3.8M6.5 6.8A17 17 0 0 0 2 12s3.5 7 10 7a10 10 0 0 0 4.6-1.1M9.9 10a3 3 0 0 0 4.2 4.2" />,
+  paper: <path d="M6 3h8l4 4v14H6zM14 3v4h4M9 12h6M9 16h6" />,
   strip: (
     <>
       <rect x="3" y="7" width="18" height="10" rx="1" />

@@ -155,6 +155,150 @@ h3 {
 }
 
 /*
+ * 프로그램(PROMO 스튜디오) 포스터 화면의 오른쪽 칸에 들어간 제작 대화 (DESIGN.md 9장).
+ * 주 버튼은 프로그램 아래쪽 하나라 여기 버튼은 모두 보조 모양
+ */
+.studio-column {
+  --color-brand-50: #e7ece3;
+  --color-brand-100: #e7ece3;
+  --color-brand-200: #d0dbcc;
+  --color-brand-300: #adc0ac;
+  --color-brand-500: #263c34;
+  --color-brand-600: #263c34;
+  --color-brand-700: #263c34;
+  --color-brand-800: #345044;
+  --color-brand-900: #263c34;
+  --color-ink: #252b29;
+  --color-body: #3c4541;
+  --color-muted: #657167;
+  --color-line: #d7ded4;
+  --color-line-soft: #e2e5df;
+  --color-subtle: #f4f5f1;
+  --text-base: 14px;
+  --text-base--line-height: 1.7;
+  --text-sm: 13px;
+  --text-lg: 15px;
+  --text-xl: 14px;
+  --text-xl--line-height: 1.7;
+  --text-2xl: 14px;
+  --text-2xl--line-height: 1.7;
+  --radius-panel: 10px;
+  --radius-card: 12px;
+}
+.studio-column * {
+  scrollbar-width: thin;
+  scrollbar-color: #cdd5c9 transparent;
+}
+.studio-column body {
+  font-size: 14px;
+  letter-spacing: -0.024em;
+}
+.studio-column [data-head]:not(:has(a, button, span)) {
+  display: none;
+}
+.studio-column [data-chat] {
+  min-height: 100vh;
+}
+.studio-column [data-chat] div.focus-within\:border-ink {
+  border-color: #d4dbd1;
+  border-radius: 11px;
+  box-shadow: 0 1px 5px #2235210c;
+}
+.studio-column [data-chat] div.focus-within\:border-ink:focus-within {
+  border-color: #557060;
+}
+.studio-column button.press[aria-label="보내기"] {
+  width: 32px;
+  height: 32px;
+  margin-right: 8px;
+  border: 0;
+  border-radius: 7px;
+  background: #263c34;
+  color: #fff;
+}
+.studio-column button.press[aria-label="보내기"]:hover {
+  background: #345044;
+}
+.studio-column button.press[aria-label="보내기"]:disabled {
+  background: #a0aaa5;
+}
+.studio-column [data-own] {
+  border: 0;
+  border-radius: 12px 3px 12px 12px;
+  padding: 10px 14px;
+}
+.studio-column [data-own="first"] {
+  width: 100%;
+  max-width: none;
+  border-radius: 3px 12px 12px 12px;
+  background: var(--color-subtle);
+  padding: 14px 16px;
+  text-align: left;
+  flex-wrap: wrap;
+}
+.studio-column [data-own="first"] > span {
+  flex: 1;
+}
+.studio-column [data-own="first"]::before {
+  content: "사장님 요청 · 담당자 입력";
+  display: block;
+  flex: 0 0 100%;
+  margin-bottom: 4px;
+  color: var(--color-muted);
+  font-size: 12px;
+}
+.studio-column [data-ask] {
+  position: relative;
+  max-width: none;
+  padding-top: 33px;
+  color: var(--color-ink);
+  font-size: 14px;
+  font-weight: 400;
+  line-height: 1.72;
+  text-align: left;
+}
+.studio-column [data-ask]::before {
+  content: "P.";
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 24px;
+  border-radius: 7px;
+  background: var(--color-brand-700);
+  color: #fff;
+  font-size: 14px;
+  font-weight: 850;
+  line-height: 24px;
+  text-align: center;
+}
+.studio-column [data-ask]::after {
+  content: "프로모";
+  position: absolute;
+  top: 0;
+  left: 32px;
+  font-size: 13px;
+  font-weight: 650;
+  line-height: 24px;
+}
+.studio-column button.bg-brand-700,
+.studio-column button.h-12.bg-ink {
+  border: 1px solid #d8ddd6;
+  background: #fff;
+  color: var(--color-ink);
+}
+.studio-column button.bg-brand-700:hover,
+.studio-column button.h-12.bg-ink:hover {
+  background: var(--color-subtle);
+}
+.studio-column button.h-12 {
+  height: 40px;
+  font-size: 13px;
+}
+.studio-column :focus-visible {
+  outline-color: #ce5e35;
+}
+
+/*
  * 만들기 입력창 테두리를 따라 빛이 도는 효과 (기차가 도는 것처럼, 사용자 요청 2026-10-20).
  * 테두리 선(::before)과 그 아래 은은한 번짐(::after)이 같은 각도로 4.5초에 한 바퀴. 입력 중에는 조금 빨라진다.
  * 움직임 줄이기 설정이면 멈춘 채 은은한 테두리만 남긴다.

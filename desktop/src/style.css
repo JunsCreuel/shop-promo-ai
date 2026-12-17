@@ -46,3 +46,44 @@ input[type="range"]::-webkit-slider-thumb {
   border-radius: 50%;
   background: var(--color-brand-500);
 }
+
+/* 포스터 제작 · 검토 화면 (DESIGN.md 9장 "포스터 화면") */
+.room {
+  --color-brand-50: #e7ece3;
+  --color-brand-100: #e7ece3;
+  --color-brand-400: #345044;
+  --color-brand-500: #263c34;
+  --color-brand-700: #263c34;
+  --color-brand-800: #345044;
+  --color-ink: #252b29;
+  --color-body: #3c4541;
+  --color-muted: #657167;
+  --color-line: #d8ddd6;
+  --color-line-soft: #e2e5df;
+  --color-subtle: #f4f5f1;
+  --color-mark: #ce5e35;
+  color: var(--color-ink);
+  --text-sm: 13px;
+  --text-base: 14px;
+  --text-base--line-height: 1.55;
+  font-size: 14px;
+  line-height: 1.55;
+  letter-spacing: -0.024em;
+  word-break: keep-all;
+}
+.room :focus-visible {
+  outline: 2px solid var(--color-mark);
+  outline-offset: 1px;
+}
+.room .go,
+.room button.bg-brand-500 {
+  color: #fff;
+}
+.room .dots {
+  background-image: radial-gradient(#263c341a 0.8px, transparent 0.85px);
+  background-size: 16px 16px;
+}
+/* 위 줄의 가게 › 작업 */
+.room nav button span {
+  font-size: 14px;
+}

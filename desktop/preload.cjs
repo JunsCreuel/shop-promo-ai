@@ -30,6 +30,9 @@ contextBridge.exposeInMainWorld("studio", {
     ipcRenderer.on("site", on);
     return () => ipcRenderer.off("site", on);
   },
+  doSite: call("site:do"),
+  draft: call("site:draft"),
+  narrow: call("window:narrow"),
   chats: call("site:chats"),
   designs: call("site:designs"),
   look: call("sources:look"),

@@ -1,3 +1,4 @@
+import { FIX_MAX } from "@/lib/studio/bridge";
 import { checkReply } from "./agentTalk";
 import { numbersIn, wordIn } from "./understandCheck";
 
@@ -77,7 +78,7 @@ export function checkResultPlan(raw: ResultRaw, q: { text: string; lines: readon
     .map(norm)
     .filter((a, i, all) => a && a.length <= LINE_MAX && wordIn(a, said) && !lines.includes(a) && all.indexOf(a) === i)
     .slice(0, 3);
-  let instruction = norm(raw.instruction).slice(0, 200);
+  let instruction = norm(raw.instruction).slice(0, FIX_MAX);
   if (instruction && !numbersIn(instruction, said)) instruction = "";
   const size = q.sizes.includes(raw.size) ? raw.size : "";
   let kind: ResultKind = (RESULT_KINDS as readonly string[]).includes(raw.kind) ? (raw.kind as ResultKind) : "chat";

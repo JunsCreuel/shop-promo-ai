@@ -1,10 +1,10 @@
 import type { TalkLine } from "./agentTalk";
 
 /** 손님 말풍선 (만들기 대화 · 결과 대화가 같은 모양) */
-export function OwnerLine({ text }: { text: string }) {
+export function OwnerLine({ text, first }: { text: string; first?: boolean }) {
   return (
     <div className="flex justify-end">
-      <p className="max-w-[85%] whitespace-pre-line break-keep rounded-card border border-brand-100 bg-brand-50 px-4 py-3 text-base text-ink">{text}</p>
+      <p data-own={first ? "first" : ""} className="max-w-[85%] whitespace-pre-line break-keep rounded-card border border-brand-100 bg-brand-50 px-4 py-3 text-base text-ink">{text}</p>
     </div>
   );
 }
@@ -15,7 +15,7 @@ export function TalkLines({ lines }: { lines: readonly TalkLine[] }) {
   return (
     <ol className="space-y-3" aria-label="만들기 대화">
       {lines.map((l, i) => (
-        <li key={i}>{l.who === "owner" ? <OwnerLine text={l.text} /> : <p className="max-w-[90%] whitespace-pre-line break-keep text-sm text-muted">{l.text}</p>}</li>
+        <li key={i}>{l.who === "owner" ? <OwnerLine text={l.text} first={i === 0} /> : <p data-ask className="max-w-[90%] whitespace-pre-line break-keep text-sm text-muted">{l.text}</p>}</li>
       ))}
     </ol>
   );

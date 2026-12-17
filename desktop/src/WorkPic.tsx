@@ -23,14 +23,14 @@ export function kindOf(row: ProjectRow, design?: SiteDesign): Kind {
   const { stage } = spotOf(row.id);
   if (row.poster && (stage === "poster" || !row.reel)) return "poster";
   if (row.reel) return "reels";
-  if (design?.thumb) return "site";
+  if (design?.thumb || row.draft) return "site";
   return row.media.length ? "media" : "words";
 }
 /** 작업 상태 한 줄 */
 export function stateOf(row: ProjectRow, design?: SiteDesign): string {
   if (row.asks) return `수정 요청 ${row.asks}건`;
   if (row.version?.ok) return `릴스 ${row.version.n}차 확정`;
-  const made = [row.reel && CHANNELS.reels, row.poster && CHANNELS.poster, design && (design.mode === "cards" || design.mode === "blog" ? CHANNELS[design.mode] : CHANNELS.poster)].filter(Boolean);
+  const made = [row.reel && CHANNELS.reels, row.poster && CHANNELS.poster, (design || row.draft) && (design?.mode === "cards" || design?.mode === "blog" ? CHANNELS[design.mode] : CHANNELS.poster)].filter(Boolean);
   if (row.version) return `릴스 ${row.version.n}차 확인 전`;
   return made.length ? `${[...new Set(made)].join(" · ")} 편집 중` : row.media.length ? `자료 ${row.media.length}개` : "시작 전";
 }
@@ -50,7 +50,7 @@ export function WorkPic({ row, design, as, className }: PicProps) {
   const look = cn("block w-auto max-w-full overflow-hidden rounded-print shadow-object", className);
   if (kind === "poster") return project?.poster ? <PosterPic project={project} poster={project.poster} out={spotOf(row.id).out ?? "door"} className={look} /> : <span className={cn(look, "aspect-[5/7]")} style={{ background: row.poster?.band }} />;
   if (kind === "reels") return project?.edit ? <Screen project={project} edit={project.edit} t={spotOf(row.id).t ?? 0.25} className={look} /> : <Still project={row.id} frame={row.frame} cover={row.cover} className={cn(look, "aspect-[9/16] bg-ink")} />;
-  if (kind === "site") return <img src={design?.thumb ?? ""} alt="" className={cn(look, "object-contain")} />;
+  if (kind === "site") return <img src={design?.thumb ?? (row.draft ? mediaUrl(row.id, row.draft.file) : "")} alt="" className={cn(look, "object-contain")} />;
   if (kind === "media") return <Still project={row.id} frame={row.frame} cover={row.cover} className={cn(look, "aspect-[4/5] bg-ink")} />;
   return <span className={cn(look, "aspect-[4/5] bg-surface p-4 text-left text-sm leading-relaxed whitespace-pre-wrap")}>{row.words}</span>;
 }
@@ -59,7 +59,7 @@ export function WorkPic({ row, design, as, className }: PicProps) {
 export function WidePic({ row, design }: { row: ProjectRow; design?: SiteDesign }) {
   const kind = kindOf(row, design);
   if (kind === "reels" || kind === "media") return <Still project={row.id} frame={row.frame} cover={row.cover} className="block h-full w-full" />;
-  if (kind === "site") return <img src={design?.thumb ?? ""} alt="" className="h-full w-full object-cover" />;
+  if (kind === "site") return <img src={design?.thumb ?? (row.draft ? mediaUrl(row.id, row.draft.file) : "")} alt="" className="h-full w-full object-cover" />;
   if (kind === "words") return <span className="block h-full w-full overflow-hidden p-5 text-left text-sm leading-relaxed whitespace-pre-wrap">{row.words || (row.chat && "제작 대화")}</span>;
   return (
     <span className="grid h-full w-full place-items-center overflow-hidden" style={{ background: row.poster?.band }}>

@@ -4,6 +4,7 @@ import { LOGOS_MAX, logoDataUrl } from "./logoFile";
 import { CloseMark } from "@/components/ui/CloseMark";
 import { BLOG_OPEN, CARDS_OPEN, COUPON_OPEN, MENU_OPEN, fitDraft } from "./productRules";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useColumn, useCommand, useReport } from "@/components/studio/bridge";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { BANNER_SIZES, exportPixels, screenPixels } from "../banner-editor/templates";
@@ -324,8 +325,26 @@ export default function AutoCreate({ initialName = "", initialIndustry = "", per
     return { mode: "style", style: o.preset === "auto" ? aiStyle : o.preset, sizeId };
   }
 
+  /** 정리하는 중에 멈춘 만들기. 같은 내용으로 다시 만들면 같은 요청 키를 써서 두 번 빼지 않는다 */
+  const column = useColumn();
+  const stopped = useRef<{ key: string; of: string } | null>(null);
+  const makeOf = useRef("");
+  function stopMaking() {
+    if (ai.status !== "loading" || fullJob || photoPrep) return;
+    req.current++;
+    stopped.current = makeKey.current ? { key: makeKey.current, of: makeOf.current } : null;
+    makeKey.current = null;
+    setAi({ status: "idle" });
+    setResearch(null);
+    setMake(null);
+    setStep("form");
+  }
+
   async function runAi(t: string, o: AutoOptions, images: string[], ruleSizes: boolean, rule: Partial<ShopInput> = {}) {
     const id = ++req.current;
+    makeOf.current = JSON.stringify([t, chosenText(o), brief.industry, brief.situation, o.purpose, photosRef.current, images.length]);
+    if (stopped.current?.of === makeOf.current) makeKey.current = stopped.current.key;
+    stopped.current = null;
     designIdRef.current = null;
     setSavedId(null);
     setResult(null);
@@ -1114,6 +1133,12 @@ export default function AutoCreate({ initialName = "", initialIndustry = "", per
   const sizeForCost = opt.sizes[0] ?? "xbanner";
   const makeLocked = account === "trial" && (credits.balance ?? 0) < (isFullSize(sizeForCost) ? CREDIT_COST.fullTrial : CREDIT_COST.analyze);
   const makeUse = makeLocked ? "유료 전용" : makeUseLabel(account, researchOn);
+  const planFailed = ai.status === "error" || ai.status === "off";
+  useReport("make", !onResult ? {} : { phase: fullJob ? "drawing" : photoPrep ? "photo" : planFailed ? "failed" : "making", why: ai.status === "error" ? (ai.message ?? "") : "", cost: { make: makeUse ?? "", fix: "", retry: makeUse ?? "" } });
+  useCommand((cmd) => {
+    if (cmd.do === "stop") stopMaking();
+    if (cmd.do === "retry" && onResult && !fullJob && planFailed) submit();
+  });
   const credit =
     credits.balance !== null && remainLabel(account, credits.balance, initialCredits?.trial) ? (
       <div className="flex items-center gap-3 text-sm">
@@ -1192,8 +1217,8 @@ export default function AutoCreate({ initialName = "", initialIndustry = "", per
             key={chatKey}
             head={
               <>
-                <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
-                  <h1 className="font-display text-xl font-bold xl:text-2xl">홍보물 만들기</h1>
+                <div data-head className="mb-6 flex flex-wrap items-center justify-between gap-3">
+                  {!column && <h1 className="font-display text-xl font-bold xl:text-2xl">홍보물 만들기</h1>}
                   <div className="flex items-center gap-4">
                     {(result || ai.status !== "idle" || research) && (
                       <button type="button" onClick={() => setStep("result")} className="text-sm font-semibold text-ink underline underline-offset-4">
@@ -1201,9 +1226,11 @@ export default function AutoCreate({ initialName = "", initialIndustry = "", per
                       </button>
                     )}
                     {credit}
-                    <button type="button" onClick={resetChat} className="press -mr-2 inline-flex h-11 items-center rounded-btn px-2 text-sm font-semibold text-body hover:bg-subtle hover:text-ink">
-                      새로 만들기
-                    </button>
+                    {!column && (
+                      <button type="button" onClick={resetChat} className="press -mr-2 inline-flex h-11 items-center rounded-btn px-2 text-sm font-semibold text-body hover:bg-subtle hover:text-ink">
+                        새로 만들기
+                      </button>
+                    )}
                   </div>
                 </div>
                 {outOfCredits && <div className="mb-6">{outOfCredits}</div>}
@@ -1328,7 +1355,7 @@ export default function AutoCreate({ initialName = "", initialIndustry = "", per
               summary={make.summary}
               startedAt={make.at}
               pausedAt={make.pausedAt}
-              onRetry={submit}
+              onRetry={column ? undefined : submit}
               failMsg={ai.status === "error" ? ai.message : undefined}
               steps={makeSteps({
                 photos: make.photos,

@@ -6,6 +6,7 @@ const fsp = require("node:fs/promises");
 const http = require("node:http");
 const path = require("node:path");
 const { Readable } = require("node:stream");
+const { cleanState, cleanCommand } = require("./bridge.cjs");
 
 // 시험할 때만 이 컴퓨터 안의 가짜 사이트로
 const SITE = /^http:\/\/127\.0\.0\.1:\d+$/.test(process.env.PROMO_STUDIO_SITE ?? "") ? process.env.PROMO_STUDIO_SITE : "https://shop-promo-ai--promo-511816.asia-east1.hosted.app";
@@ -126,6 +127,7 @@ function rowOf(p) {
     reel: Boolean(p.edit?.cuts?.length),
     seconds: (p.edit?.cuts ?? []).reduce((n, c) => n + (Number(c.seconds) || 0), 0),
     poster: p.poster ? { band: p.poster.band, saves: (p.poster.saves ?? []).map((s) => ({ n: s.n, out: s.out, at: s.at, thumb: s.thumb })) } : null,
+    draft: (p.drafts ?? []).filter((d) => FILE.test(d.file)).map((d) => ({ n: d.n, file: d.file })).pop() ?? null,
     words: String(p.brief?.notice ?? "").slice(0, 200),
     version: last ? { n: last.n, ok: Boolean(last.ok) } : null,
     linked: versions.some((v) => v.link),
@@ -144,16 +146,17 @@ async function saveCopy(p) {
   await copyMedia(dirOf(p.id), to);
   return to;
 }
-async function copyMedia(from, to) {
+async function copyMedia(from, to, skip = []) {
   const files = await fsp.readdir(from).catch(() => []);
-  for (const f of files) if (FILE.test(f)) await fsp.copyFile(path.join(from, f), path.join(to, f));
+  for (const f of files) if (FILE.test(f) && !skip.includes(f)) await fsp.copyFile(path.join(from, f), path.join(to, f));
 }
 /** 폴더(사본 · 지난 작업)를 새 작업으로 옮겨 온다. 예전 것은 그대로 둔다 */
 async function bringIn(from, change) {
   const p = JSON.parse(await fsp.readFile(path.join(from, "project.json"), "utf8"));
   const next = { ...p, ...change(p), id: randomUUID() };
   await fsp.mkdir(dirOf(next.id), { recursive: true });
-  await copyMedia(from, dirOf(next.id));
+  const kept = new Set((next.drafts ?? []).map((d) => d.file));
+  await copyMedia(from, dirOf(next.id), (p.drafts ?? []).map((d) => d.file).filter((f) => !kept.has(f)));
   saveNow(next);
   return next.id;
 }
@@ -245,8 +248,9 @@ function siteIs(s, state) {
   s.view.setVisible(shown === s && state === "ready");
   tellSite(s);
 }
-const designOf = (s) => designIn(s.view.webContents.getURL());
-const tellSite = (s) => win?.webContents.send("site", { key: s.key, state: s.state, design: designOf(s), used: s.touched });
+// 대화에서 막 만든 시안은 화면 주소에 디자인 번호가 없어 저장된 그림 주소에서 읽는다
+const designOf = (s) => designIn(s.view.webContents.getURL()) || (s.room?.slots ?? []).map((x) => /^\/api\/designs\/([A-Za-z0-9_-]{6,40})\/asset\//.exec(x.src)?.[1]).find(Boolean) || "";
+const tellSite = (s) => win?.webContents.send("site", { key: s.key, work: s.work, state: s.state, design: designOf(s), used: s.touched, room: s.room });
 const ours = (url) => {
   try {
     return new URL(url).origin === SITE;
@@ -264,9 +268,9 @@ function designIn(url) {
   return u.searchParams.get("d") ?? /^\/designs\/([A-Za-z0-9_-]{6,40})(?:\/|$)/.exec(u.pathname)?.[1] ?? "";
 }
 function makeSite(key, page, work) {
-  const view = new WebContentsView({ webPreferences: { partition: "persist:promo-site", sandbox: true, contextIsolation: true, nodeIntegration: false } });
+  const view = new WebContentsView({ webPreferences: { partition: "persist:promo-site", sandbox: true, contextIsolation: true, nodeIntegration: false, backgroundThrottling: false, ...(page === "poster" ? { preload: path.join(__dirname, "site-preload.cjs") } : {}) } });
   view.setVisible(false);
-  const s = { key, page, work, view, state: "loading", first: null, timer: null, used: 0, touched: false };
+  const s = { key, page, work, view, state: "loading", first: null, timer: null, used: 0, touched: false, room: null };
   sites.add(s);
   const wc = view.webContents;
   wc.setWindowOpenHandler(({ url }) => {
@@ -358,14 +362,17 @@ async function openSite(want, box) {
   }
   s.key = want.key;
   s.used = Date.now();
-  shown = s;
-  for (const o of sites) if (o !== s) o.view.setVisible(false);
-  s.view.setBounds({ x: Math.round(box.x), y: Math.round(box.y), width: Math.max(0, Math.round(box.width)), height: Math.max(0, Math.round(box.height)) });
+  if (box) {
+    shown = s;
+    for (const o of sites) if (o !== s) o.view.setVisible(false);
+    s.view.setBounds({ x: Math.round(box.x), y: Math.round(box.y), width: Math.max(0, Math.round(box.width)), height: Math.max(0, Math.round(box.height)) });
+  } else if (!s.view.getBounds().width) s.view.setBounds({ x: 0, y: 0, width: 374, height: 600 });
   if (open) return siteIs(s, s.state);
   const first = firstOf(want);
   s.first = first;
   clearTimeout(s.timer);
   s.timer = setTimeout(() => s.first === first && s.state === "loading" && siteIs(s, "failed"), 45_000);
+  s.room = null;
   siteIs(s, "loading");
   // 사이트 왼쪽 메뉴 없이 (src/lib/site/inStudio.ts)
   await siteSession().cookies.set({ url: SITE, name: "promo_studio", value: "1", secure: SECURE, sameSite: "lax", path: "/" });
@@ -413,7 +420,7 @@ on("projects:bring", async () => {
   return r.canceled || !r.filePaths[0] ? null : bringIn(r.filePaths[0], (p) => ({ versions: (p.versions ?? []).map((v) => ({ ...v, link: undefined })) }));
 });
 // 지난 홍보를 다시 쓸 때 가격과 기한은 비워 두고 새로 적는다
-on("projects:copy", (id) => bringIn(dirOf(id), (p) => ({ name: `${p.name} 복사`, brief: { ...p.brief, price: "", until: "", priceLine: 0 }, versions: [], asks: [], checked: {}, factsAt: "", chatAt: "", poster: p.poster ? { ...p.poster, words: {}, locks: [], saves: [] } : null })));
+on("projects:copy", (id) => bringIn(dirOf(id), (p) => ({ name: `${p.name} 복사`, brief: { ...p.brief, price: "", until: "", priceLine: 0 }, versions: [], asks: [], checked: {}, factsAt: "", chatAt: "", drafts: [], notes: [], orders: [], poster: p.poster ? { ...p.poster, words: {}, locks: [], saves: [] } : null })));
 on("projects:trash", (id) => shell.trashItem(dirOf(id)));
 on("media:pick", async (id, kind) => {
   const music = kind === "music";
@@ -473,9 +480,48 @@ on("account:logout", async () => {
   await forget();
 });
 on("site:show", async (want, box) => {
-  if (!want || !box || !PAGES[want.page] || typeof want.key !== "string") return;
+  if (!want || !PAGES[want.page] || typeof want.key !== "string") return;
   if ((want.work && !ID.test(want.work)) || (want.design && !/^[A-Za-z0-9_-]{6,40}$/.test(want.design))) return;
   if (await connected()) await openSite(want, box);
+});
+// 포스터 화면이 알려 온 제작 상태. 우리가 연 화면의 맨 위 문서에서 온 것만 받는다
+ipcMain.on("room", (e, state) => {
+  const s = [...sites].find((o) => o.view.webContents === e.sender);
+  if (!s || !ours(e.senderFrame?.url ?? "") || e.senderFrame !== e.sender.mainFrame) return;
+  s.room = cleanState(state);
+  tellSite(s);
+});
+on("site:do", (key, cmd) => {
+  const s = siteOf(key);
+  const clean = cleanCommand(cmd);
+  if (!s || s.state !== "ready" || !clean) return false;
+  s.touched = true;
+  s.view.webContents.send("room", clean);
+  return true;
+});
+const ASSET = /^\/api\/designs\/[A-Za-z0-9_-]{6,40}\/asset\/[A-Za-z0-9_-]{4,64}\.(jpg|jpeg|png|webp)$/;
+on("site:draft", async (work, src) => {
+  const dir = dirOf(work);
+  const ext = ASSET.exec(src)?.[1];
+  const value = await cookie();
+  if (!ext || !value) throw new Error("시안을 가져오지 못했어요.");
+  const r = await fetch(SITE + src, { headers: { cookie: `__session=${value}` }, redirect: "error", signal: AbortSignal.timeout(60_000) });
+  if (r.status === 401) await forget();
+  if (!r.ok || !/^image\//.test(r.headers.get("content-type") ?? "")) throw new Error("시안을 가져오지 못했어요.");
+  const body = Buffer.from(await r.arrayBuffer());
+  if (!body.length || body.length > 40_000_000) throw new Error("시안을 가져오지 못했어요.");
+  await fsp.mkdir(dir, { recursive: true });
+  const file = `${randomUUID()}.${ext}`;
+  await fsp.writeFile(path.join(dir, file), body);
+  return file;
+});
+const WIDE = 1100;
+const NARROW = 720;
+on("window:narrow", (on) => {
+  if (!win) return;
+  const [w, h] = win.getSize();
+  win.setMinimumSize(on ? NARROW : WIDE, 680);
+  if (!on && w < WIDE && !win.isMaximized()) win.setSize(WIDE, h);
 });
 /** 그 홍보 건에서 열어 둔, 아직 디자인이 없는 대화들 */
 on("site:chats", (work) => [...sites].filter((s) => s.work === work && s.state === "ready" && !designOf(s) && (s.touched || s.first?.text || s.first?.photos.length)).sort((a, b) => a.used - b.used).map((s) => ({ key: s.key, page: s.page, work })));
@@ -544,7 +590,7 @@ function createWindow() {
   win = new BrowserWindow({
     width: 1440,
     height: 900,
-    minWidth: 1100,
+    minWidth: WIDE,
     minHeight: 680,
     show: !process.env.PROMO_STUDIO_HIDE,
     title: "PROMO 스튜디오",

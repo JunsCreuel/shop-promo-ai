@@ -8,6 +8,7 @@ import { heardIn } from "@/lib/reels/lanes";
 import { refit, refreshWords } from "@/lib/reels/planEdits";
 import { plainCut, type Source } from "@/lib/reels/source";
 import type { ReviewNews } from "@/lib/reviews/review";
+import type { Draft, Note, Order } from "./roomDrafts";
 import type { ProjectRow } from "./studio";
 
 export type Music = { file: string; name: string; volume: number; beats: number[]; /** 촬영 소리가 나는 장면에서 작게 */ under?: boolean };
@@ -47,15 +48,21 @@ export type Project = {
   poster: Poster | null;
   /** 사이트 대화로 만들기를 시작한 때. 원본이 없어도 이 작업을 남긴다 */
   chatAt: string;
+  /** 사이트가 그린 포스터 시안 */
+  drafts: Draft[];
+  /** 포스터 시안에 남긴 수정 요청 */
+  notes: Note[];
+  /** 포스터 대화마다 확인한 의뢰 */
+  orders: Order[];
 };
 
 export const MAX_SOURCES = 12;
 
-export const newProject = (): Project => ({ id: crypto.randomUUID(), name: "새 홍보", channels: [], versions: [], asks: [], factsAt: "", checked: {}, cover: "", brief: { ...emptyBrief(), goal: "news" }, sources: [], plans: [], edit: null, accent: "white", music: null, post: "", shape: null, focus: "", poster: null, chatAt: "" });
+export const newProject = (): Project => ({ id: crypto.randomUUID(), name: "새 홍보", channels: [], versions: [], asks: [], factsAt: "", checked: {}, cover: "", brief: { ...emptyBrief(), goal: "news" }, sources: [], plans: [], edit: null, accent: "white", music: null, post: "", shape: null, focus: "", poster: null, chatAt: "", drafts: [], notes: [], orders: [] });
 /** 예전에 저장한 작업에 없는 칸을 채운다 */
 export const readProject = (p: Partial<Project>): Project => ({ ...newProject(), ...p });
 /** 아무것도 하지 않은 새 작업은 파일로 남기지 않는다 */
-export const untouched = (p: Project) => !p.sources.length && !p.chatAt && !p.edit && !p.versions.length && !p.poster?.saves.length && !Object.keys(p.poster?.words ?? {}).length && !Object.values({ ...p.brief, goal: "", industry: "", priceLine: "" }).some(Boolean);
+export const untouched = (p: Project) => !p.sources.length && !p.chatAt && !p.drafts.length && !p.edit && !p.versions.length && !p.poster?.saves.length && !Object.keys(p.poster?.words ?? {}).length && !Object.values({ ...p.brief, goal: "", industry: "", priceLine: "" }).some(Boolean);
 
 /** 이번 홍보에 쓰기로 한 자료 */
 export const chosen = (p: Pick<Project, "sources">) => p.sources.filter((s) => !s.off);
@@ -143,7 +150,7 @@ export function lastChange(wrote: Project, now: Project): LastChange {
     if (a.some((c, i) => c.id !== b[i]?.id)) return at(b[0], "장면 순서 변경");
     for (const [key, what] of [["lines", "자막 변경"], ["overs", "덮는 화면 변경"], ["sounds", "소리 변경"], ["locks", "줄 잠금 변경"]] as const) if (JSON.stringify(wrote.edit?.[key] ?? []) !== JSON.stringify(now.edit?.[key] ?? [])) return at(b[0], what);
   }
-  const rest = (Object.entries({ brief: GOALS[now.brief.goal].info, sources: "자료", plans: "편집안", music: "음악", poster: "포스터", post: "인스타 글", asks: "수정 요청", versions: "시안 기록", focus: "강조할 부분", name: "작업 이름" }) as [keyof Project, string][]).find(([k]) => JSON.stringify(wrote[k]) !== JSON.stringify(now[k]));
+  const rest = (Object.entries({ brief: GOALS[now.brief.goal].info, sources: "자료", plans: "편집안", music: "음악", poster: "포스터", post: "인스타 글", asks: "수정 요청", versions: "시안 기록", notes: "포스터 수정 요청", drafts: "포스터 시안", orders: "의뢰 정보", focus: "강조할 부분", name: "작업 이름" }) as [keyof Project, string][]).find(([k]) => JSON.stringify(wrote[k]) !== JSON.stringify(now[k]));
   return at(b[0] ?? (now.sources[0] && { ...EMPTY_CUT, source: now.sources[0].id }), `${rest?.[1] ?? "작업"} 변경`);
 }
 const EMPTY_CUT: Cut = { id: "", source: "", from: 0, seconds: 0, frame: { view: "fill", x: 0, y: 0, zoom: 1 }, motion: "none", texts: [], volume: 0, reason: "", next: "" };

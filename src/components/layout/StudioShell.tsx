@@ -1,6 +1,7 @@
 "use client";
 
 import { CloseMark } from "@/components/ui/CloseMark";
+import { StudioColumn } from "@/components/studio/bridge";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState, type ComponentProps, type CSSProperties, type ReactNode } from "react";
@@ -127,6 +128,7 @@ export function StudioShell({ admin = false, signedIn = true, owner, requests = 
   if (bare)
     return (
       <div className="flex h-screen overflow-hidden bg-white text-ink [--tabbar:0px]">
+        <StudioColumn />
         <main className="min-w-0 flex-1 overflow-y-auto lg:overflow-hidden">{children}</main>
       </div>
     );

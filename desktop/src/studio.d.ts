@@ -1,3 +1,4 @@
+import type { BridgeCommand, BridgeState } from "@/lib/studio/bridge";
 import type { OutId } from "@/lib/poster/poster";
 import type { Brief } from "@/lib/reels/brief";
 import type { Habit, Shape } from "@/lib/reels/habit";
@@ -32,6 +33,8 @@ export type ProjectRow = {
   /** 릴스 길이 (초) */
   seconds: number;
   poster: { band: string; saves: { n: number; out: OutId; at: string; thumb: string }[] } | null;
+  /** 사이트가 그린 마지막 포스터 시안 */
+  draft: { n: number; file: string } | null;
   /** 알릴 내용의 앞부분 */
   words: string;
   version: { n: number; ok: boolean } | null;
@@ -41,7 +44,7 @@ export type ProjectRow = {
 };
 /** 사이트 화면 하나. key 가 같으면 다시 열지 않는다 */
 export type SiteWant = { key: string; page: SitePage; work?: string; design?: string; /** 만들기 대화에 건넬 첫말과 사진 */ first?: { text: string; photos: string[] }; again?: boolean };
-export type SiteNow = { key: string; state: "idle" | "loading" | "ready" | "failed" | /** 제작 화면을 쓸 수 없는 계정 */ "denied"; /** 그 화면에 열린 저장한 디자인 */ design: string; /** 담당자가 그 화면에서 누르거나 적음 */ used: boolean };
+export type SiteNow = { key: string; work: string; /** 포스터 화면이 알려 온 제작 상태 */ room: BridgeState | null; state: "idle" | "loading" | "ready" | "failed" | /** 제작 화면을 쓸 수 없는 계정 */ "denied"; /** 그 화면에 열린 저장한 디자인 */ design: string; /** 담당자가 그 화면에서 누르거나 적음 */ used: boolean };
 export type SiteDesign = { id: string; title: string; mode: string; thumb: string | null; updatedAt: string; /** 만든 홍보 건 */ work?: string | null };
 export type Copied = { name: string; file?: string; error?: true };
 
@@ -71,10 +74,17 @@ export type StudioApi = {
   login(): Promise<void>;
   logout(): Promise<void>;
   onAccount(fn: (ok: boolean) => void): () => void;
-  showSite(want: SiteWant, box: { x: number; y: number; width: number; height: number }): Promise<void>;
+  /** box 가 없으면 보이지 않게 열어 두기만 한다 */
+  showSite(want: SiteWant, box: { x: number; y: number; width: number; height: number } | null): Promise<void>;
   /** still 이면 치우기 전 모습을 그림으로 준다 */
   hideSite(still?: boolean): Promise<string>;
   onSite(fn: (now: SiteNow) => void): () => void;
+  /** 포스터 대화에 시키는 일. 그 화면이 열려 있지 않으면 false */
+  doSite(key: string, cmd: BridgeCommand): Promise<boolean>;
+  /** 사이트에 저장된 시안 그림을 작업 폴더로. 새 파일 이름 */
+  draft(work: string, src: string): Promise<string>;
+  /** 포스터 화면에서는 창을 더 좁힐 수 있다 */
+  narrow(on: boolean): Promise<void>;
   /** 그 작업에서 열어 둔, 아직 디자인이 없는 대화들 */
   chats(work: string): Promise<SiteWant[]>;
   /** work 가 빈 글이면 모두. 로그인 전이거나 읽지 못하면 null */

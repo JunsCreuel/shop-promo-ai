@@ -1,3 +1,4 @@
+import { leftOrder } from "./roomDrafts";
 import { hasStory, type ChannelId, type Project } from "./project";
 import type { Spot } from "./spot";
 import type { SiteDesign, SiteWant } from "./studio";
@@ -21,7 +22,7 @@ export function openAt(id: string, start: Project, door: Door, spot: Spot): { wa
     if (spot.design && spot.page) return on({ key: `design-${spot.design}`, page: spot.page, work: id, design: spot.design });
     const chat = chats.findLast((c) => c.page === spot.page);
     if (chat) return on(chat);
-    if (spot.page === "poster" && !hasStory(start) && !start.poster && !start.edit) return on(blankChat(id));
+    if (spot.page === "poster" && ((!hasStory(start) && !start.poster && !start.edit) || leftOrder(start))) return on(blankChat(id));
   }
   const at = start.poster && !door.ask && (spot.stage === "poster" || (!start.edit && spot.stage !== "originals")) ? "poster" : start.edit && (door.ask || spot.stage !== "originals") ? "reel" : "originals";
   return { wants: chats, at };

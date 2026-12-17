@@ -1,12 +1,12 @@
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
-import { Icon } from "@/components/ui/Icon";
 import { Modal } from "@/components/ui/Modal";
 import type { Brief } from "@/lib/reels/brief";
 import { byHand, type Source } from "@/lib/reels/source";
 import { Bar, type Result } from "./Bar";
 import { carryPhotos } from "./carry";
-import { CoverRoot, Go, IconButton, Plain, useCover } from "./controls";
+import { CoverRoot, Go, Plain, useCover } from "./controls";
 import { blankChat, channelOf, openAt, wantOf, type Door } from "./door";
+import { factsFor, leftOrder, withOrder } from "./roomDrafts";
 import { AskFact } from "./Facts";
 import { Originals, picOf } from "./Originals";
 import { OLD, PickOld, takeMedia, type Held } from "./Pick";
@@ -14,11 +14,13 @@ import { CHANNELS, FIRST_MAX, MAX_SOURCES, changeBrief, chosen, firstWords, hasS
 import { PosterEditor } from "./Poster";
 import { firstPoster } from "./PosterView";
 import { Reel } from "./Reel";
+import { Room } from "./Room";
 import { SitePanel } from "./SitePanel";
 import { keepSpot, spotOf } from "./spot";
 import { Start } from "./Start";
 import { Frames } from "./frames";
 import type { SiteDesign, SiteNow, SiteWant } from "./studio";
+import { useDrafts } from "./useDrafts";
 import { useImport } from "./useImport";
 import { usePlanner } from "./usePlanner";
 import { forSave, useOpened, useProject, useShots } from "./useProject";
@@ -55,6 +57,7 @@ function Inside({ first, door, active, connected, onGuard, onHome, onRefs, onOpe
   const { opened, lost } = useOpened(project);
   const [frames] = useState(() => new Frames(id));
   useShots(project, stamp);
+  const drafts = useDrafts(work);
   const planner = usePlanner(work, active, connected === true, lost);
 
   // ── 지금 보는 것: "originals" · "reel" · "poster" · 사이트 화면의 key
@@ -172,8 +175,23 @@ function Inside({ first, door, active, connected, onGuard, onHome, onRefs, onOpe
     const text = firstWords(brief, c);
     const next: SiteWant = { key: `${c}-${crypto.randomUUID()}`, page: c, work: id, first: { text, photos } };
     const lost = [left.length > 0 && `대화에 넣은 사진 ${photos.length}장 · 남은 자료 ${left.length}개: ${left.map((s) => s.shows || s.name).join(", ")}`, text.length > FIRST_MAX && `대화에 넣은 메모 앞 ${FIRST_MAX.toLocaleString("ko-KR")}자`].filter(Boolean).join(" · ");
-    if (c === "poster" && lost) setMissed((all) => ({ ...all, [next.key]: lost }));
+    if (c === "poster") {
+      if (lost) setMissed((all) => ({ ...all, [next.key]: lost }));
+      stamp((p) => withOrder(p, next.key, "", { first: { sent: text, show: project.brief.notice }, sent: chosen(project).filter((s) => !left.includes(s)).map((s) => s.id) }));
+    }
     setWants((all) => [...all, next]);
+    go(next.key, next);
+  }
+  /** 만들기 전에 닫은 포스터 대화를 이어 간다. 담당자가 누를 때만 말을 건넨다 */
+  const held = leftOrder(project, wants.map((w) => w.key));
+  async function resume() {
+    if (moving.current || !held) return;
+    const text = held.said.join("\n");
+    moving.current = true;
+    const { photos } = await carryPhotos(id, chosen(project), CARRY.poster).finally(() => (moving.current = false));
+    const next: SiteWant = { key: `poster-${crypto.randomUUID()}`, page: "poster", work: id, first: { text: text.slice(0, FIRST_MAX), photos } };
+    stamp((p) => withOrder({ ...p, orders: p.orders.filter((o) => o.key !== held.key) }, next.key, "", { ...held, key: next.key, said: [text], first: { sent: text, show: factsFor(p, held).said } }));
+    setWants((all) => [...all.filter((w) => w.key !== now), next]);
     go(next.key, next);
   }
   /** 직접 배치: 이 프로그램의 편집기에서 사진과 글을 놓는다. 넣은 것이 없으면 사진 · 글 · 이전 포스터부터 고른다 */
@@ -211,6 +229,13 @@ function Inside({ first, door, active, connected, onGuard, onHome, onRefs, onOpe
   const made = [...new Set(results.flatMap((r) => (r.channel === "originals" ? [] : [r.channel])))];
   const [stuck, setStuck] = useState<Stuck | null>(null);
   const guard = useCallback<Guard>((then) => void flush().then((ok) => (ok ? then() : setStuck({ go: then }))), [flush]);
+  const openResult = (key: string) => {
+    const d = designs.find((x) => `design-${x.id}` === key);
+    if (d) openDesign(d);
+    else go(key);
+  };
+  const check = (one: string) => stamp((p) => ({ ...p, checked: { ...p.checked, [one]: new Date().toISOString() } }));
+  const layingOut = { label: project.poster ? "직접 배치 포스터 열기" : "포스터 직접 배치", go: toLayOut };
   const bar = (right: ReactNode) => (
     <Bar
       work={work}
@@ -219,11 +244,7 @@ function Inside({ first, door, active, connected, onGuard, onHome, onRefs, onOpe
       pic={oneOf(using[0])}
       onHome={() => guard(onHome)}
       onFix={() => setStuck({})}
-      onOpen={(key) => {
-        const d = designs.find((x) => `design-${x.id}` === key);
-        if (d) openDesign(d);
-        else go(key);
-      }}
+      onOpen={openResult}
       onMake={begin}
     >
       {right}
@@ -405,31 +426,45 @@ function Inside({ first, door, active, connected, onGuard, onHome, onRefs, onOpe
         </div>
       )}
       {project.poster && now === "poster" && <PosterEditor work={work} poster={project.poster} frames={frames} others={[...new Set(designs.map(channelOf))]} off={!active || stuck !== null} onGet={get.pick} bar={bar} />}
-      {want && (
+      {want?.page === "poster" && (
+        <Room
+          key={want.key}
+          work={work}
+          want={want}
+          active={active}
+          connected={connected}
+          others={results.filter((r) => r.key !== now && r.channel !== "originals")}
+          lost={{ n: drafts.lost, again: drafts.again }}
+          missed={missed[want.key] ?? ""}
+          onMissed={() => setMissed((all) => ({ ...all, [want.key]: "" }))}
+          onChecked={design && changed(design) ? () => check(design.id) : undefined}
+          more={[
+            ...(["reels", "cards", "blog"] as const).map((c) => ({ label: `${CHANNELS[c]} 만들기`, onClick: () => begin(c) })),
+            { label: "포스터 하나 더", onClick: () => begin("poster") },
+            { label: layingOut.label, onClick: layingOut.go },
+            { label: OLD.poster, onClick: () => setOld(true) },
+            { label: "원본 정리", onClick: () => go("originals") },
+          ]}
+          onNow={onNow}
+          onHome={() => guard(onHome)}
+          onFix={() => setStuck({})}
+          onOpen={openResult}
+          onGet={() => void get.pick()}
+          layOut={layingOut}
+          onOriginals={() => go("originals")}
+          onResume={held && (() => void resume())}
+        />
+      )}
+      {want && want.page !== "poster" && (
         <div className="flex h-full flex-col">
           {bar(
             design && changed(design) ? (
-              <Plain className="text-danger" title="거래 조건 바뀜" onClick={() => stamp((p) => ({ ...p, checked: { ...p.checked, [design.id]: new Date().toISOString() } }))}>
+              <Plain className="text-danger" title="거래 조건 바뀜" onClick={() => check(design.id)}>
                 바뀐 거래 조건 확인함
               </Plain>
-            ) : want.page === "poster" && !want.design ? (
-              <>
-                {!project.poster && <Plain onClick={toLayOut}>직접 배치</Plain>}
-                <Plain onClick={() => setOld(true)}>{OLD.poster}</Plain>
-              </>
             ) : null,
           )}
-          {missed[want.key] && (
-            <div role="status" className="flex shrink-0 items-center gap-2 bg-line-soft pl-6 text-sm">
-              <span className="min-w-0 flex-1 truncate" title={missed[want.key]}>
-                {missed[want.key]}
-              </span>
-              <IconButton label="남은 자료 알림 닫기" onClick={() => setMissed((all) => ({ ...all, [want.key]: "" }))}>
-                <Icon name="x" className="h-4 w-4" />
-              </IconButton>
-            </div>
-          )}
-          <div className="min-h-0 flex-1">{active && <SitePanel key={want.key} want={want} connected={connected} onNow={onNow} onBack={{ label: "원본으로 돌아가기", go: () => go("originals") }} other={want.page === "poster" && !want.design ? { label: project.poster ? "직접 배치 포스터 열기" : "포스터 직접 배치", go: toLayOut } : undefined} />}</div>
+          <div className="min-h-0 flex-1">{active && <SitePanel key={want.key} want={want} connected={connected} onNow={onNow} onBack={{ label: "원본으로 돌아가기", go: () => go("originals") }} />}</div>
         </div>
       )}
       <PickOld

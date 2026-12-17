@@ -43,6 +43,7 @@ import { askOf, chatTurns, contentOptional, currentTurn, exampleRows, guessSitua
 import { askTogether, blankAfter, exampleTogether, needsNow, optionalBlank, readByRule, skippedAfter } from "./together";
 import type { SituationExtra } from "../situations";
 import { TitleBar } from "@/components/landing/TitleBar";
+import { useColumn, useCommand, useReport } from "@/components/studio/bridge";
 
 /**
  * 대화형 만들기 (P-019, 2026-11-28 대표 "Genspark 디자인 에이전트 같은 느낌 — 왼쪽 대화, 채팅 치는 곳에서 우리 디자인 스킬을 고르게").
@@ -139,6 +140,7 @@ const boundOf = (x: SituationExtra): BoundKey | null => (x.key === "people" ? "p
 
 export function CreateChat(p: Props) {
   const router = useRouter();
+  const column = useColumn();
   const photoRef = useRef<HTMLInputElement>(null);
   const docRef = useRef<HTMLInputElement>(null);
   const logoRef = useRef<HTMLInputElement>(null);
@@ -614,12 +616,14 @@ export function CreateChat(p: Props) {
   /** 다른 것을 만들어 달라는 말: 하던 이야기를 들고 그 대화로 이어 간다 (arrows.ts) */
   function goArrow(to: "cards" | "blog", text: string) {
     setDraft("");
+    // 프로그램의 포스터 화면에서는 다른 형식을 프로그램 메뉴에서 연다
+    if (column) return setTalk((v) => [...v, { at: cur.id, owner: text, reply: `${to === "blog" ? "블로그" : "카드뉴스"}는 오른쪽 위 더보기에서 만들 수 있어요.`, side: true }]);
     if (!(to === "blog" ? p.blogOpen : p.cardsOpen)) return setTalk((v) => [...v, { at: cur.id, owner: text, reply: ARROW_SOON[to], side: true }]);
     passOn(to, carryStory(to, text, p.brief.content));
     router.push(`/create/${to}`);
   }
-  function send() {
-    const text = withMenuPrices(draft.trim(), p.menuBook ?? []);
+  function send(words = draft) {
+    const text = withMenuPrices(words.trim(), p.menuBook ?? []);
     const to = arrowIn(text);
     if (to && to !== "promo") return goArrow(to, text);
     if (together) {
@@ -855,10 +859,10 @@ export function CreateChat(p: Props) {
           <div key={i} className="space-y-3">
             {side && (
               <div className="flex justify-end">
-                <p className="max-w-[85%] whitespace-pre-line break-keep rounded-card border border-line-soft bg-subtle px-4 py-3 text-base text-ink">{e.owner}</p>
+                <p data-own className="max-w-[85%] whitespace-pre-line break-keep rounded-card border border-line-soft bg-subtle px-4 py-3 text-base text-ink">{e.owner}</p>
               </div>
             )}
-            <p className="max-w-[85%] whitespace-pre-line break-keep text-base leading-relaxed text-ink">{e.reply}</p>
+            <p data-ask className="max-w-[85%] whitespace-pre-line break-keep text-base leading-relaxed text-ink">{e.reply}</p>
           </div>
         ))}
       </div>
@@ -1281,7 +1285,7 @@ export function CreateChat(p: Props) {
               className={`block max-h-40 min-w-0 flex-1 resize-none bg-transparent text-base leading-relaxed text-ink outline-none [field-sizing:content] placeholder:text-faint ${start ? "min-h-24 py-4 pl-5" : "py-3 pl-4"}`}
             />
             {/* 만들기 차례는 주황 "만들기"가 주 버튼이라 보내기는 검정 (주황은 한 화면에 하나, DESIGN.md) */}
-            <button type="button" onClick={send} disabled={!canSend} aria-label="보내기" className={`press mb-1.5 inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-white disabled:cursor-not-allowed disabled:bg-line ${confirm ? "bg-ink hover:bg-body" : "bg-brand-700 hover:bg-brand-800 active:bg-brand-900"}`}>
+            <button type="button" onClick={() => send()} disabled={!canSend} aria-label="보내기" className={`press mb-1.5 inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-white disabled:cursor-not-allowed disabled:bg-line ${confirm ? "bg-ink hover:bg-body" : "bg-brand-700 hover:bg-brand-800 active:bg-brand-900"}`}>
               <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
                 <path d="M12 19V5M5 12l7-7 7 7" />
               </svg>
@@ -1303,7 +1307,7 @@ export function CreateChat(p: Props) {
         </div>
         {/* 확인 차례: 누르기 전에 무엇이 한 번 줄어드는지 (카피 기준집 4장 "비용 드는 버튼은 누르기 전 대상·수량·추가 비용") */}
         {/* 글 읽는 중 · 오타 확인 · "이렇게 넣을까요?" · 빈칸 묻는 동안에는 만들기를 숨김 (주황 버튼은 한 차례에 하나) */}
-        {confirm && !overlay && (
+        {confirm && !overlay && !column && (
           <div className="flex items-center justify-between gap-3 border-t border-line-soft px-3 py-3">
             <p className="min-w-0 truncate text-sm text-muted">{[goodName, p.useLabel].filter(Boolean).join(" · ")}</p>
             <button
@@ -1323,26 +1327,47 @@ export function CreateChat(p: Props) {
     </>
   );
 
+  const reads = reading || pending !== null;
+  useReport("chat", {
+    phase: reads ? "reading" : "talk",
+    ready: confirm && !overlay && !reads && !p.locked && banned.length === 0,
+    cost: { make: p.useLabel ?? "", fix: "", retry: "" },
+    photos: p.photos.length,
+    rows: cardRows.map(({ key, label, value }) => ({ key, label, value })),
+    // 업종 칩을 누른 답은 적은 말이 아니라 뺀다
+    said: transcript().flatMap((l) => (l.who === "owner" && l.text !== answerOf({ id: "industry" }) ? [l.text] : [])),
+  });
+  useCommand((cmd) => {
+    if (cmd.do === "make" && confirm && !overlay) make();
+    if (cmd.do === "say" && !reads) send(cmd.text);
+    if (cmd.do === "photos")
+      void Promise.all(cmd.photos.map((src) => blobFrom(src).catch(() => null))).then((blobs) => {
+        const urls = blobs.filter((b): b is Blob => Boolean(b)).map((b) => URL.createObjectURL(b));
+        const now = latest.current.photos;
+        if (urls.length) p.onPhotos([...now, ...urls].slice(0, 3));
+      });
+  });
+
   const known = turns.filter((t) => t.id !== cur.id && turnFilled(t, state) && knownTurn(t) && answerOf(t));
   const jointView = joint && (
     <li key="joint" className="space-y-3">
-      <p className="text-sm text-muted">{joint.ask}</p>
+      <p data-ask className="text-sm text-muted">{joint.ask}</p>
       <div className="flex justify-end">
-        <p className="max-w-[85%] whitespace-pre-line break-keep rounded-card border border-brand-100 bg-brand-50 px-4 py-3 text-base text-ink">{joint.owner}</p>
+        <p data-own="first" className="max-w-[85%] whitespace-pre-line break-keep rounded-card border border-brand-100 bg-brand-50 px-4 py-3 text-base text-ink">{joint.owner}</p>
       </div>
-      {joint.reply && <p className="max-w-[85%] whitespace-pre-line break-keep text-base leading-relaxed text-ink">{joint.reply}</p>}
+      {joint.reply && <p data-ask className="max-w-[85%] whitespace-pre-line break-keep text-base leading-relaxed text-ink">{joint.reply}</p>}
     </li>
   );
 
   return (
-    <div className="flex min-h-[calc(100dvh-4rem-var(--tabbar,0px))] flex-col md:min-h-screen">
+    <div data-chat className="flex min-h-[calc(100dvh-4rem-var(--tabbar,0px))] flex-col md:min-h-screen">
       {start ? (
         // 만들기 첫 화면 (P-020 A, 대표 문서 1·2·3 — 젠스파크 홈 짜임): 가운데 질문 + 큰 입력창 + 상품 아이콘 한 줄 + 예시 문장 카드. 디자인 고르기는 입력한 뒤(오른쪽 패널 · 칩)
         <div className="mx-auto w-full max-w-[760px] flex-1 px-5 pb-16 pt-6 xl:pt-10">
           {p.head}
           <section ref={curRef} key="start" className="pt-4 sm:pt-10" aria-live="polite">
-            {toggle}
-            {offer && !p.personal && !web && (
+            {!column && toggle}
+            {offer && !p.personal && !web && !column && (
               <div className="mb-8 rounded-card border border-line-soft bg-white p-4" role="status">
                 <p className="break-keep text-base font-semibold text-ink">{offer.ask}</p>
                 <div className="mt-3 flex gap-2">
@@ -1355,15 +1380,17 @@ export function CreateChat(p: Props) {
                 </div>
               </div>
             )}
-            <h2 className="text-center font-display text-2xl font-bold leading-snug text-ink xl:text-3xl">
-              {askOf(cur, state)}
-              <TitleBar />
+            <h2 data-ask className="text-center font-display text-2xl font-bold leading-snug text-ink xl:text-3xl">
+              {column ? "어떤 홍보물 제작을 원하시나요?" : askOf(cur, state)}
+              {!column && <TitleBar />}
             </h2>
             <div className="mt-6 sm:mt-8">{composer}</div>
-            <div className="mt-8">
-              <GoodsRow goods={rowGoods} chosen={p.size} industry={p.brief.industry} personal={p.personal} onPick={pickGoods} onPreview={(id) => { setPreview(id); setSheet("preview"); }} />
-            </div>
-            {startSamples.length > 0 && (
+            {!column && (
+              <div className="mt-8">
+                <GoodsRow goods={rowGoods} chosen={p.size} industry={p.brief.industry} personal={p.personal} onPick={pickGoods} onPreview={(id) => { setPreview(id); setSheet("preview"); }} />
+              </div>
+            )}
+            {startSamples.length > 0 && !column && (
               <section className="mt-10" aria-label="예시에서 시작하기">
                 <h3 className="mb-3 text-sm font-semibold text-muted">예시에서 시작하기</h3>
                 <ul className="-mx-5 flex snap-x gap-3 overflow-x-auto px-5 pb-3 [scrollbar-width:none]">
@@ -1386,7 +1413,7 @@ export function CreateChat(p: Props) {
                 </ul>
               </section>
             )}
-            {startCards}
+            {!column && startCards}
             {(optional || (p.understand && !p.personal && !web)) && (
               <div className="mt-6 flex flex-wrap justify-center gap-2">
                 {optional && (
@@ -1400,7 +1427,7 @@ export function CreateChat(p: Props) {
                 {/* "알아서 정해 주세요" (P-023): 넣을 글 틀은 PROMO 가 표에서 고르고, 사실만 묻는다 */}
                 {p.understand && !p.personal && !web && (
                   <Chip on={false} onClick={startAuto}>
-                    자동 생성하기
+                    {column ? "문구 자동 작성" : "자동 생성하기"}
                   </Chip>
                 )}
               </div>
@@ -1411,7 +1438,7 @@ export function CreateChat(p: Props) {
         <>
           <div className="mx-auto w-full max-w-[720px] flex-1 px-5 pb-10 pt-6 xl:pt-10">
             {p.head}
-            {toggle}
+            {!column && toggle}
             {/* 지나온 차례: PROMO 질문(작게) + 사장님 답(오른쪽 말풍선). 말풍선을 누르면 그 차례로 돌아가 고친다 */}
             {history.length > 0 && (
               <ol className="space-y-5" aria-label="적은 내용">
@@ -1423,11 +1450,12 @@ export function CreateChat(p: Props) {
                     <Fragment key={t.id}>
                     {asked}
                     <li>
-                      {t.id !== "content" && <p className="text-sm text-muted">{askOf(t, state)}</p>}
+                      {t.id !== "content" && <p data-ask className="text-sm text-muted">{askOf(t, state)}</p>}
                       {talkView(t.id, true)}
                       <div className="mt-2 flex justify-end">
                         <button
                           type="button"
+                          data-own={t.id === "content" ? "first" : ""}
                           onClick={() => setEditing(t.id)}
                           aria-label={`${a} 바꾸기`}
                           className="press flex max-w-[85%] items-start gap-2 rounded-card border border-brand-100 bg-brand-50 px-4 py-3 text-left hover:border-brand-500"
@@ -1473,7 +1501,7 @@ export function CreateChat(p: Props) {
               <div className="pt-10">
               {pending && (
                 <div className="mb-5 flex justify-end">
-                  <p className="max-w-[85%] whitespace-pre-line break-keep rounded-card border border-line-soft bg-subtle px-4 py-3 text-base text-ink">{pending}</p>
+                  <p data-own className="max-w-[85%] whitespace-pre-line break-keep rounded-card border border-line-soft bg-subtle px-4 py-3 text-base text-ink">{pending}</p>
                 </div>
               )}
               <p className="flex items-center gap-2 text-sm text-muted" role="status">
@@ -1484,7 +1512,7 @@ export function CreateChat(p: Props) {
             ) : fixes.length > 0 ? (
               // 오타 확인 (P-023): 말없이 고치지 않고 묻는다
               <section className="pt-10" aria-live="polite">
-                <h2 className="font-display text-xl font-bold leading-snug text-ink xl:text-2xl">{`혹시 '${fixes[0].to}'인가요?`}</h2>
+                <h2 data-ask className="font-display text-xl font-bold leading-snug text-ink xl:text-2xl">{`혹시 '${fixes[0].to}'인가요?`}</h2>
                 {/* 어느 낱말인지 (설명 문장 없이 바뀌는 모양만) */}
                 <p className="mt-2 text-base text-muted">
                   <span className="line-through">{fixes[0].from}</span> → <span className="font-semibold text-ink">{fixes[0].to}</span>
@@ -1501,7 +1529,7 @@ export function CreateChat(p: Props) {
             ) : autoPropose && plan ? (
               // "이렇게 넣을까요?" (P-023 알아서 정해 주세요): 표의 틀 — 빈칸은 손님에게 물을 사실
               <section ref={curRef} key="auto-propose" className="scroll-mt-20 pt-10" aria-live="polite">
-                <h2 className="font-display text-xl font-bold leading-snug text-ink xl:text-2xl">이 문구로 제작을 원하시나요?</h2>
+                <h2 data-ask className="font-display text-xl font-bold leading-snug text-ink xl:text-2xl">이 문구로 제작을 원하시나요?</h2>
                 {/* 줄마다: 큰 글(표의 틀) · 메뉴(메뉴 칸이 있는 홍보) · 혜택(있으면). 빈칸 = 물어볼 사실 */}
                 <dl className="mt-6 divide-y divide-line-soft rounded-card border border-line-soft bg-white">
                   <div className="px-4 py-3">
@@ -1555,12 +1583,12 @@ export function CreateChat(p: Props) {
               // 빠진 것은 질문 하나로 — 답은 바닥 입력창으로
               <section ref={curRef} key="together" className="scroll-mt-20 pt-10" aria-live="polite">
                 {talkFor(cur.id).length > 0 && <div className="mb-8">{talkView(cur.id, true)}</div>}
-                <h2 className="break-keep font-display text-xl font-bold leading-snug text-ink xl:text-2xl">{together.ask}</h2>
+                <h2 data-ask className="break-keep font-display text-xl font-bold leading-snug text-ink xl:text-2xl">{together.ask}</h2>
               </section>
             ) : autoAsk ? (
               // 빈칸 사실 묻기 — 답은 바닥 입력창으로
               <section ref={curRef} key={`auto-${autoAsk.id}`} className="scroll-mt-20 pt-10" aria-live="polite">
-                <h2 className="font-display text-xl font-bold leading-snug text-ink xl:text-2xl">{autoAsk.ask}</h2>
+                <h2 data-ask className="font-display text-xl font-bold leading-snug text-ink xl:text-2xl">{autoAsk.ask}</h2>
                 {autoAsk.optional && (
                   <div className="mt-6">
                     <Chip on={false} onClick={() => answerAuto(autoAsk.id, "")}>
@@ -1572,7 +1600,7 @@ export function CreateChat(p: Props) {
             ) : (
             <section ref={curRef} key={cur.id} className={`scroll-mt-20 ${history.length ? "pt-10" : ""}`} aria-live="polite">
               {talkFor(cur.id).length > 0 && <div className="mb-8">{talkView(cur.id, true)}</div>}
-              <h2 className="font-display text-xl font-bold leading-snug text-ink xl:text-2xl">{p.understand && confirm ? "이렇게 만들게요" : askOf(cur, state)}</h2>
+              <h2 data-ask className="font-display text-xl font-bold leading-snug text-ink xl:text-2xl">{p.understand && confirm ? "이렇게 만들게요" : askOf(cur, state)}</h2>
 
               {cur.id === "content" && rows.length > 0 && (
                 <div className="mt-6">
@@ -1753,7 +1781,7 @@ export function CreateChat(p: Props) {
           </div>
 
           {/* 휴대폰 아래 탭(StudioShell --tabbar) 바로 위에 붙음 (P-020 C) */}
-          <div className="sticky bottom-[var(--tabbar,0px)] z-20 border-t border-line-soft bg-white px-5 pb-[max(0.75rem,calc(env(safe-area-inset-bottom)-var(--tabbar,0px)))] pt-3">
+          <div data-foot className="sticky bottom-[var(--tabbar,0px)] z-20 border-t border-line-soft bg-white px-5 pb-[max(0.75rem,calc(env(safe-area-inset-bottom)-var(--tabbar,0px)))] pt-3">
             <div className="mx-auto max-w-[680px]">{composer}</div>
           </div>
         </>

@@ -1,3 +1,4 @@
+import { FIX_MAX } from "@/lib/studio/bridge";
 import { NextResponse } from "next/server";
 import { errorNote } from "@/lib/errorRef";
 import { z } from "zod";
@@ -109,7 +110,7 @@ const bodySchema = z.object({
       texts: z.array(z.string().trim().min(1).max(60)).min(1).max(18),
       aspect: z.enum(FULL_ASPECTS).optional(),
       /** 말로 고치기 (2026-12-02 대표 — 수정 화면은 글자 고치기 · 말로 고치기만): "배경을 더 밝게" 같은 사장님 요청 */
-      instruction: z.string().trim().max(200).optional(),
+      instruction: z.string().trim().max(FIX_MAX).optional(),
       /** 새 배경 사진 (2026-12-07 대표 "배경 사진이나 색깔도 내가 선택하고" — 시안을 누르면 고르는 카드 B안): 사장님이 올린 사진을 그 시안의 바탕으로 */
       photo: z.string().max(4_000_000).regex(/^data:image\/(?:jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/).optional(),
     })

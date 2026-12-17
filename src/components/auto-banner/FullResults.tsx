@@ -1,5 +1,7 @@
 "use client";
 
+import { useColumn, useCommand, useReport } from "@/components/studio/bridge";
+import { FIX_MAX } from "@/lib/studio/bridge";
 import { CloseMark } from "@/components/ui/CloseMark";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -190,6 +192,9 @@ export function FullResults({ job, saved, unlimited = false, talkHost = null, on
     // eslint-disable-next-line react-hooks/exhaustive-deps -- 상태가 바뀔 때만
   }, [slots]);
   const [chosen, setPicked] = useState<number | null>(null);
+  const column = useColumn();
+  /** 프로그램 안에서 시안을 눌러 글자 · 배경을 고르는 칸을 펼쳤는지 */
+  const [tap, setTap] = useState(false);
 
   const edits = useRef<(string | null)[]>(job.edits ? [...job.edits] : []);
   // 칸마다 그린 글 (P-018 C13 고쳐 그리기)
@@ -200,11 +205,11 @@ export function FullResults({ job, saved, unlimited = false, talkHost = null, on
     drawnTexts.current[i] = v;
   };
   const prevs = useRef<(SlotPrev | null)[]>(job.prev ? [...job.prev] : []);
-  const [prevOn, setPrevOn] = useState<boolean[]>(() => (job.prev ?? []).map(Boolean));
+  const [prevOn, setPrevOn] = useState<string[]>(() => (job.prev ?? []).map((x) => x?.image ?? ""));
   const setPrev = (i: number, v: SlotPrev | null) => {
     while (prevs.current.length <= i) prevs.current.push(null);
     prevs.current[i] = v;
-    setPrevOn(prevs.current.map(Boolean));
+    setPrevOn(prevs.current.map((x) => x?.image ?? ""));
   };
   // 고친 모습 (수정 화면 [완료]). 화면에 보이는 그림 = 고친 모습이 있으면 그것, 없으면 처음 그림 (P-016 구조 4 · 2-2 안 A)
   const [edited, setEditedState] = useState<(string | null)[]>(() => [...(job.edited ?? [])]);
@@ -289,7 +294,7 @@ export function FullResults({ job, saved, unlimited = false, talkHost = null, on
       // 고쳐 그리기는 내 디자인에 저장된 그 칸 그림을 서버가 읽는다 (그림은 보내지 않음)
       // 그린 글을 모르는 예전 디자인이면 밑그림 글로 (서버 revise.texts 는 한 줄 이상)
       const before = revise ? (revise.texts.length ? revise.texts : Array.isArray(core.texts) ? (core.texts as string[]) : []) : [];
-      const rev = revise && designId.current && before.length ? { revise: { designId: designId.current, slot: i, texts: before.slice(0, 18), aspect: job.aspect, ...(revise.instruction ? { instruction: revise.instruction.slice(0, 200) } : {}), ...(revise.photo ? { photo: revise.photo } : {}) } } : {};
+      const rev = revise && designId.current && before.length ? { revise: { designId: designId.current, slot: i, texts: before.slice(0, 18), aspect: job.aspect, ...(revise.instruction ? { instruction: revise.instruction.slice(0, FIX_MAX) } : {}), ...(revise.photo ? { photo: revise.photo } : {}) } } : {};
       // 글을 바꿨으면 가격 · 정가 · 가게 이름 칸도 바꾼 글로 (글자 검사가 예전 값을 찾지 않게 — 예전 수정 화면 replaceTexts · swapField 와 같은 규칙)
       const swaps = revise?.swaps ?? [];
       const sw = (v: unknown) => (typeof v === "string" && swaps.length ? swapField(v, swaps) : v);
@@ -529,12 +534,14 @@ export function FullResults({ job, saved, unlimited = false, talkHost = null, on
     return [d.label, d.shop, ...d.headline.split("\n"), ...d.points.split("\n"), d.price, d.was ?? ""].map((l) => (l ?? "").trim()).filter(Boolean);
   };
   /** 디테일 수정에 적은 말을 PROMO 에게 (그리지 않음 — 할 일을 카드로). PROMO 가 못 읽으면 예전처럼 사장님 말 = 모양 지시 */
-  async function ask(i: number) {
-    const said = talk.trim();
+  /** now = 담당자가 비용을 보고 누른 수정 요청. 고를 것이 남지 않은 수정이면 바로 그린다 */
+  async function ask(i: number, words = talk, now = false) {
+    const said = words.trim();
     const s = slotsRef.current[i];
     if (!said || asking || !s) return;
-    setTalk("");
-    const to = arrowIn(said);
+    if (!now) setTalk("");
+    const to = now ? null : arrowIn(said);
+    if (to && to !== "promo" && column) return setChat((v) => [...v, { slot: i, owner: said, reply: `${to === "blog" ? "블로그" : "카드뉴스"}는 오른쪽 위 더보기에서 만들 수 있어요.`, plan: null }]);
     if (to && to !== "promo") {
       if (!((to === "blog" ? BLOG_OPEN : CARDS_OPEN) || unlimited)) return setChat((v) => [...v, { slot: i, owner: said, reply: ARROW_SOON[to], plan: null }]);
       passOn(to, carryStory(to, said, (drawnTexts.current[i] ?? []).join(" · ")));
@@ -559,8 +566,12 @@ export function FullResults({ job, saved, unlimited = false, talkHost = null, on
     } finally {
       setAsking(false);
     }
-    const p: ResultPlan = plan ?? { kind: "edit", reply: "", changes: [], add: [], instruction: said.slice(0, 200), size: "" };
-    setChat((v) => [...v, { slot: i, owner: said, reply: planReply(p, SIZE_NAME[p.size]), plan: actionable(p) ? p : null, learned }]);
+    const p: ResultPlan = plan ?? { kind: "edit", reply: "", changes: [], add: [], instruction: said.slice(0, FIX_MAX), size: "" };
+    const run = now && p.kind === "edit" && !p.target && slotsRef.current[i]?.status === "done";
+    setChat((v) => [...v, { slot: i, owner: said, reply: planReply(p, SIZE_NAME[p.size]), plan: actionable(p) ? p : null, learned, done: run }]);
+    if (!run) return;
+    setPicked(i);
+    act(i, p);
   }
   /** 방금 기억한 취향을 그 자리에서 지움 */
   async function unlearn(id: TasteId) {
@@ -580,7 +591,7 @@ export function FullResults({ job, saved, unlimited = false, talkHost = null, on
   }
   /** 카드의 버튼: 이미 있는 그리기를 그대로 부른다 (비용 · 차감은 같은 버튼과 같음) */
   function runPlan(e: ChatEntry, sized?: string) {
-    const p = e.plan && sized ? { ...e.plan, instruction: `${e.plan.instruction} ${sized}`.trim().slice(0, 200) } : e.plan;
+    const p = e.plan && sized ? { ...e.plan, instruction: `${e.plan.instruction} ${sized}`.trim().slice(0, FIX_MAX) } : e.plan;
     const s = slotsRef.current[e.slot];
     if (!p || !s || s.status === "loading") return;
     setChat((v) => v.map((x) => (x === e ? { ...x, done: true } : x)));
@@ -708,6 +719,22 @@ export function FullResults({ job, saved, unlimited = false, talkHost = null, on
   const hqFile = view !== null && hqFiles[view] && hqFiles[view].of === (edited[view] ?? slots[view]?.image) ? hqFiles[view].url : null;
   const offerOn = offer && !busy && !working ? offer : null;
 
+  const kept = (src: string | undefined) => (src?.startsWith("/api/designs/") ? src : "");
+  const left1 = trial ? "유료 전용" : tail("1회").replace(" · ", "");
+  useReport("results", {
+    phase: allFailed ? "failed" : busy || working ? "drawing" : "done",
+    ready: done.length > 0 && !busy && !working && !asking && !trial,
+    asking,
+    cost: { make: "", fix: left1, retry: failedPay ? tail(`${failedPay}회`).replace(" · ", "") : "" },
+    slots: slots.flatMap((x, slot) => (x.status === "wait" ? [] : [{ slot, state: x.status, look: LOOK_INFO[x.look].name, src: x.status === "done" ? kept(edited[slot] ?? x.image) : "", prev: kept(prevOn[slot]), message: [x.message, ...(x.reasons ?? [])].filter(Boolean).join(" · ") }])),
+  });
+  useCommand((cmd) => {
+    if (cmd.do === "pick" && slots[cmd.slot] && slots[cmd.slot].status !== "wait") setPicked(cmd.slot);
+    if (cmd.do === "retry" && allFailed && !(trial && failedPay > 0)) retryFailed();
+    if (cmd.do === "fix" && !trial && !busy && !working) void ask(cmd.slot, cmd.text, true);
+    if (cmd.do === "say" && view !== null) void ask(view, cmd.text);
+  });
+
   /** 디테일 수정 = PROMO 와 대화 (대화 에이전트 2단계): 말 → 답 + 할 일 카드 → 버튼(비용 표시)을 눌러야 그림. 만들기 대화에서 이어진다 */
   const thread = (chat.length > 0 || asking) && (
     <div className="space-y-4">
@@ -716,7 +743,7 @@ export function FullResults({ job, saved, unlimited = false, talkHost = null, on
           {chat.map((e, k) => (
             <li key={k} className="space-y-3">
               {e.owner && <OwnerLine text={e.owner} />}
-              <p className="max-w-[90%] whitespace-pre-line break-keep text-base leading-relaxed text-ink">{e.reply}</p>
+              <p data-ask className="max-w-[90%] whitespace-pre-line break-keep text-base leading-relaxed text-ink">{e.reply}</p>
               {e.learned?.map((id) => (
                 <p key={id} className="flex items-center gap-2 text-sm text-muted">
                   디자인 취향 저장 · {tasteLabel(id)}
@@ -777,10 +804,10 @@ export function FullResults({ job, saved, unlimited = false, talkHost = null, on
           </>,
           talkHost,
         )}
-      <ResultSteps stage={stage} onGo={goStep} />
+      {!column && <ResultSteps stage={stage} onGo={goStep} />}
       {/* 결과물 무대 (DESIGN.md: subtle 위 종이 처리 · 기울이지 않음). 큰 그림 → 작은 시안 줄 */}
       <div ref={stageRef} className="scroll-mt-20 rounded-panel bg-subtle p-4 sm:p-6">
-        {sel && (
+        {sel && (!column || tap || (!ready && sel.status !== "loading")) && (
           <div className="mx-auto max-w-[440px]">
             {ready && view !== null && !edited[view] && sel.image ? (
               // 시안을 누르면 고르는 카드 (2026-12-07 대표 B안): 글자 크기 · 글꼴 · 위치, 배경 색 · 사진
@@ -954,6 +981,11 @@ export function FullResults({ job, saved, unlimited = false, talkHost = null, on
               >
                 디테일 수정
               </button>
+              {column && (
+                <button type="button" onClick={() => setTap((v) => !v)} aria-expanded={tap} disabled={busy || trial} className={`press inline-flex h-12 w-full items-center justify-center rounded-btn border px-4 text-base font-semibold text-ink hover:bg-subtle disabled:text-muted ${tap ? "border-ink bg-subtle" : "border-line bg-white"}`}>
+                  시안에서 글자 · 배경 고르기
+                </button>
+              )}
             </div>
           )}
           {ready && view !== null && fix && (
@@ -1037,7 +1069,7 @@ export function FullResults({ job, saved, unlimited = false, talkHost = null, on
       {ready && job.industry === "clinic" && <p className="text-sm text-muted">{MEDICAL_REVIEW_NOTE}</p>}
       {/* 다운로드 = 주 버튼 하나. 휴대폰은 늘 화면 바닥 (만들기 1단계 띠와 같은 자리), 넓으면 이 자리 */}
       {ready && view !== null && (
-        <div ref={downloadRef} className="fixed inset-x-0 bottom-[var(--tabbar,0px)] z-10 flex flex-wrap items-center gap-3 border-t border-line bg-white px-5 pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-3 md:static md:border-0 md:p-0">
+        <div ref={downloadRef} data-foot className="fixed inset-x-0 bottom-[var(--tabbar,0px)] z-10 flex flex-wrap items-center gap-3 border-t border-line bg-white px-5 pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-3 md:static md:border-0 md:p-0">
           {/* PROMO 가 먼저 권하는 것 하나 (받은 뒤에만). "아니요"면 그 자리에서 더 권하지 않음 */}
           {offerOn && (
             <OfferBar

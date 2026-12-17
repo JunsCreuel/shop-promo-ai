@@ -83,6 +83,6 @@ const Badge = ({ children }: { children: ReactNode }) => <span className="absolu
 
 /** 이 작업에서 만든 형식 */
 function madeOf(r: ProjectRow, design?: SiteDesign): string {
-  const made: (string | false | null | undefined)[] = [r.reel && CHANNELS.reels, r.poster && CHANNELS.poster, design && CHANNELS[design.mode === "cards" || design.mode === "blog" ? design.mode : "poster"]];
+  const made: (string | false | null | undefined)[] = [r.reel && CHANNELS.reels, r.poster && CHANNELS.poster, (design || r.draft) && CHANNELS[design?.mode === "cards" || design?.mode === "blog" ? design.mode : "poster"]];
   return [...new Set(made.filter(Boolean))].join(", ") || (r.media.length ? `자료 ${r.media.length}개` : r.chat && !r.words ? "제작 대화" : "글");
 }
