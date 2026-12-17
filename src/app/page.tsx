@@ -66,8 +66,9 @@ export default async function Home({ searchParams }: PageProps<"/">) {
         <SiteHeader signedIn={Boolean(user)} admin={admin} onHome />
 
         <main>
-          {/* ① 인사: 휴대폰은 흰 바탕 글 아래 사진, 640 부터는 사진 위 하늘에 글. 창이 좁아질수록 사진도 같이 작아진다 */}
-          <Scene className="flex max-[30rem]:min-h-[min(100svh-64px,700px)] flex-col bg-white sm:h-[calc(100svh-64px)] sm:max-h-[60vw] lg:min-h-[560px]">
+          {/* ①~⑤와 예시 벽: 사진 무대의 높이는 화면 폭에 비례한다. vh나 고정 최소 높이로 사진 크기가 멈추지 않게 한다. */}
+          {/* ① 인사: 휴대폰은 글 아래 사진, 640부터는 사진 위 하늘에 글 */}
+          <Scene className="flex flex-col bg-white sm:aspect-video">
             <div className="relative z-10 px-5 pb-7 pt-8 sm:absolute sm:left-[5.6vw] sm:top-[8%] sm:p-0">
               <h1 className="font-display text-hero font-black tracking-[-0.05em]">
                 <TypingTitle k1="home5.hero.line1" def1="내 가게 맞춤 마케팅 비서" k2="home5.hero.line2" def2="프로모" line="min-h-[1.12em]" first="text-hero-lead" />
@@ -80,7 +81,7 @@ export default async function Home({ searchParams }: PageProps<"/">) {
                 <Arrow className="h-3.5 w-3.5 rotate-[135deg]" />
               </a>
             </div>
-            <div className="relative min-h-[88vw] flex-1 min-[30rem]:max-sm:min-h-[384px] sm:static sm:min-h-0">
+            <div className="relative h-[88vw] shrink-0 sm:static sm:h-auto sm:shrink">
               <Stage ratio={16 / 9} x={0.97} y={0.5} src={["/alley/hero-1400.webp", 1400, "/alley/hero-2400.webp", 2400]}>
                 <div className="al-greet absolute bottom-[4%] left-[49%] w-[32%] sm:left-[45%] sm:w-[33%]">
                   <PromoWalk dir={1} className="block w-full" />
@@ -90,11 +91,11 @@ export default async function Home({ searchParams }: PageProps<"/">) {
           </Scene>
 
           {/* ② 홍보를 미루는 사장님 */}
-          <Scene className="bg-[#120d0a] text-white sm:h-[min(52vw,92vh)]">
+          <Scene className="bg-[#120d0a] text-white sm:h-[52vw]">
             <h2 className={`relative z-10 px-5 pb-2 pt-14 sm:absolute sm:left-[5.6vw] sm:top-[12%] sm:p-0 ${TITLE}`}>
               <E k="alley.busy" def={"오늘도 바빠서\n홍보 못 하셨죠?"} />
             </h2>
-            <div className="relative h-[98vw] min-[30rem]:h-[420px] sm:absolute sm:inset-0 sm:h-auto">
+            <div className="relative h-[98vw] sm:absolute sm:inset-0 sm:h-auto">
               <Stage ratio={4 / 3} x={0.76} y={0.62} src={["/alley/owner-1100.webp", 1100, "/alley/owner-2000.webp", 2000]}>
                 <div aria-hidden className="absolute inset-y-0 left-0 hidden w-1/2 bg-gradient-to-r from-[#120d0a]/80 to-transparent sm:block" />
                 <div className="absolute bottom-[36.4%] left-[23%] w-[26%]">
@@ -154,7 +155,7 @@ export default async function Home({ searchParams }: PageProps<"/">) {
           </Scene>
 
           {/* ⑤ 가게 창에 걸린 포스터 */}
-          <Scene className="h-[104vw] min-[30rem]:h-[480px] bg-subtle sm:h-[min(58vw,94vh)]" label="가게 창에 붙은 포스터">
+          <Scene className="h-[104vw] bg-subtle sm:h-[58vw]" label="가게 창에 붙은 포스터">
             <Stage ratio={4 / 3} x={0.6} y={0.42} src={["/alley/window-1100.webp", 1100, "/alley/window-2000.webp", 2000]}>
               <div className="al-stick absolute left-[41.2%] top-[24.4%] w-[21%] [--d:250ms]">
                 <Zoom src={CAKE.src} alt={CAKE.alt} width={960} height={1280} />
@@ -178,7 +179,7 @@ export default async function Home({ searchParams }: PageProps<"/">) {
           <ReelsScene titleClass={TITLE} tag={<E k="alley.reelsTag" def="릴스 예시" />} title={<E k="alley.reels" def={"릴스 편집도\n맡겨 주세요"} />} />
 
           {/* 업종별 예시 포스터 (지어낸 가게라 "예시" 꼬리표) */}
-          <Scene className="h-[190vw] max-h-[860px] bg-subtle min-[30rem]:h-[560px] sm:h-[min(46vw,92vh)] sm:max-h-none">
+          <Scene className="h-[170vw] bg-subtle sm:h-[46vw]">
             <Stage ratio={2880 / 1280} x={0.62} y={1} src={["/alley/wall-1400.webp", 1400, "/alley/wall-2600.webp", 2600]} />
             <p className="absolute right-4 top-4 inline-flex h-7 items-center rounded-full bg-ink px-3 text-xs font-bold text-white sm:right-[3vw] sm:top-[3%]">예시 포스터</p>
             <h2 className={`absolute left-5 top-12 sm:left-[9vw] sm:top-[17%] ${TITLE}`}>
