@@ -3,8 +3,8 @@ import { PromoHand, PromoLedge } from "./Promo";
 /** 한 달 홍보 계획 예시 (카페). 날짜 칸 하나에 붙는 쪽지, span = 차지하는 칸 수 */
 const PLAN = [
   { day: 1, label: "새해 인사", span: 2 },
-  { day: 13, label: "딸기 신메뉴", span: 2 },
-  { day: 25, label: "설 선물 예약", span: 2 },
+  { day: 13, label: "신메뉴 출시", span: 2 },
+  { day: 25, label: "설 선물 세트", span: 2 },
 ];
 /** 2027년 1월: 금요일에 시작, 31일까지 */
 const MONTH = { name: "1월", blanks: 5, days: 31 };

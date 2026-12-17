@@ -1,8 +1,9 @@
 import type { ReactNode } from "react";
 import { MANAGER } from "@/config/site";
 import { CARE_ASK, CARE_OPTIONS, CARE_PACKAGES, fmtWon } from "@/lib/credits/plans";
-import { CARE_CASES, CARE_FAQ, CARE_FAQ_GROUPS, CARE_RHYTHM, CARE_START } from "@/lib/care/service";
+import { CARE_CASES, CARE_FAQ, CARE_RHYTHM, CARE_START } from "@/lib/care/service";
 import { Arrow } from "./ConsultForm";
+import { Fold } from "./Fold";
 
 /**
  * 첫 화면 안내 구역 (DESIGN.md 8장): 요금제 · 사례 · 한 달 리듬 · 담당자 · 자주 묻는 질문.
@@ -133,7 +134,7 @@ export function Cases({ title }: { title: ReactNode }) {
 /** ⑤ 한 달 리듬: 달력 장면 바로 아래 같은 초록 바탕에 다섯 줄 */
 export function Rhythm() {
   return (
-    <section className="bg-[#17483a] px-5 pb-16 text-white md:px-[5.6vw] md:pb-[6vw]">
+    <section className="bg-leaf px-5 pb-10 text-white md:px-[5.6vw] md:pb-[3vw]">
       <h3 className="sr-only">한 달 진행 순서</h3>
       <ol className="border-t border-white/30 md:grid md:grid-cols-5 md:gap-[1.4vw] md:border-t-0">
         {CARE_RHYTHM.map((s) => (
@@ -172,24 +173,16 @@ export function ManagerCard({ title }: { title: ReactNode }) {
   );
 }
 
-/** ⑦ 자주 묻는 질문: 질문과 답을 펼친 채로 */
+/** 자주 묻는 질문: 누르면 답이 펼쳐진다 (키보드 Enter · Space) */
 export function Faq({ title }: { title: ReactNode }) {
   return (
     <section id="faq" className={`scroll-mt-16 bg-subtle ${WRAP} md:flex md:gap-[6vw]`}>
       <h2 className={`${TITLE} md:w-[26vw] md:shrink-0`}>{title}</h2>
-      <div className="mt-8 space-y-10 md:mt-0 md:flex-1 md:space-y-14">
-        {CARE_FAQ_GROUPS.map((group) => (
-          <div key={group}>
-            <h3 className="break-keep text-lg font-bold md:text-xl">{group}</h3>
-            <dl className="mt-3 border-t-2 border-ink">
-              {CARE_FAQ.filter((f) => f.group === group).map((f) => (
-                <div key={f.slug} className="border-b border-line py-5 md:py-[1.6vw]">
-                  <dt className="break-keep text-base font-bold md:text-lg">{f.q}</dt>
-                  <dd className="mt-2 break-keep text-base text-body">{f.a}</dd>
-                </div>
-              ))}
-            </dl>
-          </div>
+      <div className="mt-8 border-t-2 border-ink md:mt-0 md:flex-1">
+        {CARE_FAQ.map((f) => (
+          <Fold key={f.slug} label={f.q}>
+            <p className="break-keep pb-6 pr-10 text-base text-body">{f.a}</p>
+          </Fold>
         ))}
       </div>
     </section>

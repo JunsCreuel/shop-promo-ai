@@ -51,42 +51,52 @@ test.describe("로그인 없이", () => {
     expect(await robots.text()).toContain("Disallow: /admin");
   });
 
-  test("첫 화면: 캐릭터 안내 · 상담 신청서 · 사진", async ({ page }) => {
+  test("첫 화면: 인사 · 상담 신청서 · 사진", async ({ page }) => {
     await open(page, "/");
-    await expect(page.getByRole("heading", { level: 1 })).toContainText("마케팅 비서");
+    await expect(page.getByRole("heading", { level: 1 })).toContainText("홍보 담당자가 생깁니다");
     await expect(page.getByRole("banner").getByRole("link", { name: "상담 신청" })).toBeVisible();
-    await expect(page.getByLabel("가게 이름")).toBeVisible();
-    await expect(page.getByLabel("연락처")).toBeVisible();
-    await expect(page.getByLabel("업종")).toBeVisible();
-    for (const p of ["/alley/hero-1400.webp", "/alley/owner-1100.webp", "/alley/window-1100.webp", "/alley/wall-1400.webp", "/alley/cake.webp", "/alley/hand.webp", "/alley/ch-cake-1200.webp", "/alley/ch-slice-900.webp", "/alley/ch-reel-900.webp", "/alley/draft-1.webp", "/alley/draft-2.webp", "/alley/reel.webp", "/alley/reel.mp4"]) expect((await page.request.get(p)).status(), p).toBe(200);
-    for (const label of ["블로그 글 예시", "인스타 카드뉴스 예시", "릴스 예시"]) await expect(page.getByRole("region", { name: label })).toHaveCount(1);
-    // 예시는 직접 넘기고 재생할 수 있다
-    await page.getByRole("button", { name: "다음 카드" }).click();
-    await expect(page.getByText("3 / 4")).toBeVisible();
-    await page.getByRole("button", { name: "릴스 재생" }).click();
-    await expect(page.getByRole("button", { name: "릴스 정지" })).toBeVisible();
-    await page.getByRole("button", { name: "블로그 글 전체 보기" }).click();
-    await expect(page.getByText("예약할 때 알려 주실 것")).toBeVisible();
-    await page.keyboard.press("Escape");
+    for (const label of ["가게 이름", "연락처", "업종"]) await expect(page.getByLabel(label)).toBeVisible();
+    for (const p of ["hero-1400.webp", "owner-1100.webp", "window-1100.webp", "smile-1000.webp", "moru-card-1.webp", "moru-card-2.webp", "moru-strawberry.webp", "moru-strawberry.mp4", "bagel-original.webp", "bagel-draft.webp", "bagel-final.webp", "wall-gopchang.webp", "wall-donkatsu.webp", "wall-matcha.webp", "wall-fitness.webp", "wall-facial.webp"]) expect((await page.request.get(`/alley/${p}`)).status(), p).toBe(200);
   });
 
-  test("첫 화면: 패키지 값 · 질문 답, 로그인 링크와 \"준비 중\" 없음", async ({ page }) => {
+  test("첫 화면: 카드 넘기기 · 릴스 재생 · 시안 바꿔 보기 · 크게 보기", async ({ page }) => {
+    await open(page, "/");
+    await page.getByRole("button", { name: "다음 카드" }).click();
+    await expect(page.getByText("2 / 2")).toBeVisible();
+    await page.getByRole("button", { name: "이전 카드" }).click();
+    await expect(page.getByText("1 / 2")).toBeVisible();
+    await page.getByRole("button", { name: "릴스 재생" }).click();
+    await expect(page.getByRole("button", { name: "릴스 정지" })).toBeVisible();
+    await page.getByRole("button", { name: "수정본" }).click();
+    await expect(page.getByRole("button", { name: "수정본" })).toHaveAttribute("aria-pressed", "true");
+    await page.getByRole("button", { name: "한글 메뉴명을 키운 쪽파 크림치즈 베이글 포스터 크게 보기" }).click();
+    await expect(page.getByRole("dialog")).toBeVisible();
+    await page.keyboard.press("Escape");
+    await expect(page.getByRole("dialog")).toHaveCount(0);
+  });
+
+  test("첫 화면: 패키지 값 · 질문 펼치기, 로그인 링크와 \"준비 중\" 없음", async ({ page }) => {
     await open(page, "/");
     const main = page.getByRole("main");
     for (const price of ["450,000원", "350,000원", "850,000원", "650,000원", "선착순 10곳 한정 할인"]) await expect(main.getByText(price, { exact: true }).first()).toBeVisible();
     await expect(main.locator("#plans").getByRole("heading", { name: "프리미엄" })).toBeVisible();
     await expect(main.locator("#plans").getByRole("link", { name: "상담 문의" })).toBeVisible();
-    for (const title of ["요금제", "자주 묻는 질문", "상담 문의"]) await expect(main.getByRole("heading", { name: title })).toBeVisible();
-    for (const gone of ["계약 조건", "홍보 방법 비교"]) await expect(main.getByRole("heading", { name: gone })).toHaveCount(0);
-    await expect(main.getByText("최소 계약 기간이 있나요?")).toBeVisible();
+    for (const id of ["service", "work", "process", "plans", "faq", "consult"]) await expect(main.locator(`#${id}`).getByRole("heading", { level: 2 })).toBeVisible();
+    const answer = main.getByText("프로모는 1개월 단위로 계약합니다.");
+    await expect(answer).toBeHidden();
+    await main.getByText("최소 계약 기간이 있나요?").focus();
+    await main.getByText("최소 계약 기간이 있나요?").click();
+    await expect(answer).toBeVisible();
     await expect(page.getByRole("banner").getByRole("link", { name: "로그인" })).toHaveCount(0);
     await expect(page.locator("body")).not.toContainText("준비 중");
   });
 
-  test("첫 화면: 폭 360 에서 가로로 밀리지 않는다", async ({ page }) => {
-    await page.setViewportSize({ width: 360, height: 760 });
-    await open(page, "/");
-    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(360);
+  test("첫 화면: 어느 폭에서도 가로로 밀리지 않는다", async ({ page }) => {
+    for (const width of [1440, 1024, 801, 768, 390, 360]) {
+      await page.setViewportSize({ width, height: 800 });
+      await open(page, "/");
+      expect(await page.evaluate(() => document.documentElement.scrollWidth), String(width)).toBeLessThanOrEqual(width);
+    }
     await expect(page.getByRole("link", { name: "상담 신청" }).last()).toBeVisible();
   });
 

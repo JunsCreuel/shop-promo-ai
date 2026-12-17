@@ -2,6 +2,7 @@ import "server-only";
 import { FieldValue } from "firebase-admin/firestore";
 import { z } from "zod";
 import { db } from "@/lib/firebase/admin";
+import { dropRetired } from "./retired";
 import { DEFAULT_AI_DATA, REFERENCE_GROUPS, type AiData } from "@/lib/auto/references";
 
 /**
@@ -73,7 +74,7 @@ function clean(raw: Record<string, unknown> | undefined): SiteContent {
   const lists = listsSchema.partial().safeParse(raw?.lists ?? {});
   const ai = aiDataSchema.partial().safeParse(raw?.ai ?? {});
   // 저장된 AI 데이터가 어긋났으면 칸마다 기본값으로 (사이트가 멈추지 않게)
-  return { texts, lists: lists.success ? lists.data : {}, ai: withNewGroups({ ...DEFAULT_AI_DATA, ...(ai.success ? ai.data : {}) }) };
+  return { texts: dropRetired(texts), lists: lists.success ? lists.data : {}, ai: withNewGroups({ ...DEFAULT_AI_DATA, ...(ai.success ? ai.data : {}) }) };
 }
 
 /** 저장해 둔 데이터보다 나중에 코드에 생긴 묶음(예: 행사·설명회형)은 그 패턴과 함께 붙인다 */

@@ -128,7 +128,7 @@ export function ConsultForm({ channels = false }: { channels?: boolean }) {
       </div>
       {bad === "agree" && alert}
       {!bad && alert}
-      <button type="submit" disabled={state === "sending"} className="press mt-5 inline-flex h-14 w-full items-center justify-center gap-2 rounded-full bg-ink px-9 text-lg font-bold text-white hover:bg-black disabled:opacity-60 md:w-auto">
+      <button type="submit" disabled={state === "sending"} className="press mt-5 inline-flex h-14 w-full items-center justify-center gap-2 rounded-full bg-leaf px-9 text-lg font-bold text-white hover:brightness-90 disabled:opacity-60 md:w-auto">
         {state === "sending" ? "보내는 중" : "상담 신청"}
         <Arrow />
       </button>

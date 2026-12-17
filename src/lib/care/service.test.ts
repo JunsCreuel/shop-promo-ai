@@ -1,9 +1,9 @@
 import { describe, expect, it } from "vitest";
 import { CARE_ASK, CARE_DEAL_SHOPS, CARE_FROM, CARE_OPTIONS, CARE_PACKAGES, fmtMan } from "@/lib/credits/plans";
 import { HELP_ARTICLES, HELP_CATEGORIES, articlesOf } from "@/lib/help/faq";
-import { CARE_CASES, CARE_FAQ, CARE_LOG, CARE_PROPOSAL, CARE_REPORT, CARE_RHYTHM, CARE_START } from "./service";
+import { CARE_CASES, CARE_FAQ, CARE_JOBS, CARE_LOG, CARE_REPORT, CARE_REVISION, CARE_RHYTHM, CARE_START } from "./service";
 
-/** 관리 서비스 안내: 패키지 값 · 건수, 질문 일곱, 쓰지 않는 말 */
+/** 관리 서비스 안내: 패키지 값 · 건수, 맡는 일 넷, 질문 아홉, 쓰지 않는 말 */
 const pkg = (id: string) => CARE_PACKAGES.find((p) => p.id === id)!;
 const everyLine = [
   ...CARE_PACKAGES.flatMap((p) => [p.name, p.base ?? "", ...p.items, p.note ?? ""]),
@@ -11,7 +11,8 @@ const everyLine = [
   ...CARE_START.flatMap((r) => [r.label, r.value]),
   ...CARE_RHYTHM.flatMap((r) => [r.when, r.what]),
   ...CARE_FAQ.flatMap((f) => [f.q, f.a]),
-  ...CARE_PROPOSAL.rows.flatMap((r) => [r.who, r.what]),
+  ...CARE_REVISION.rows.flatMap((r) => [r.label, r.value]),
+  ...CARE_JOBS.flatMap((j) => [j.name, j.what]),
   ...CARE_LOG.flatMap((r) => [r.what, r.where]),
   ...CARE_REPORT.flatMap((r) => [r.label, r.value]),
 ];
@@ -41,7 +42,7 @@ describe("관리 서비스 패키지", () => {
   });
 
   it("건수: 라이트 방문 촬영 · 게시물 월 8건 · 포스터 인쇄와 배송 · 플레이스 수정 · 재인쇄", () => {
-    expect(pkg("light").items).toEqual(["방문 촬영 1회 (첫 달)", "인스타 · 스레드 게시물 월 8건 (기획 · 제작 · 업로드)", "포스터 월 1장 (인쇄 · 배송 포함)", "네이버 플레이스 메뉴 · 가격 · 영업시간 수정 (수시)", "가격 · 글자 오류 시 무료 재인쇄"]);
+    expect(pkg("light").items).toEqual(["방문 촬영 1회 (첫 달)", "인스타그램 · 스레드 합계 월 8건 (기획 · 제작 · 게시)", "포스터 월 1장 (인쇄 · 배송 포함)", "네이버 플레이스 메뉴 · 가격 · 영업시간 수정 (수시)", "가격 · 글자 오류 시 무료 재인쇄"]);
   });
 
   it("건수: 스탠다드 = 라이트 + 매월 방문 촬영 · 릴스 4편 · 블로그 4건 · 답글 초안 · 월말 리포트", () => {
@@ -54,7 +55,7 @@ describe("관리 서비스 패키지", () => {
   });
 
   it("건수: 프리미엄 릴스 8편 · 블로그 8건 · 포스터 4장 · 방문 촬영 매월 1회 · 광고 운영(광고비 별도)", () => {
-    expect(pkg("premium").items).toEqual(["릴스 8편", "블로그 글 8건", "포스터 4장", "방문 촬영 매월 1회", "메타 광고 세팅과 운영 (광고비 별도)"]);
+    expect(pkg("premium").items).toEqual(["방문 촬영 매월 1회", "릴스 8편", "블로그 글 8건", "포스터 4장", "메타 광고 세팅과 운영 (광고비 별도)"]);
   });
 
   it("기록 · 리포트 예시: 올린 것의 수는 기록과 같고, 재지 않은 수치는 적지 않는다", () => {
@@ -69,7 +70,7 @@ describe("관리 서비스 패키지", () => {
 
 describe("관리 서비스 안내 글", () => {
   it("표 안의 글은 문장으로 끝나지 않는다 (요 · 다 로 끝나는 줄 없음)", () => {
-    const cells = [...CARE_START.map((r) => r.value), ...CARE_RHYTHM.map((r) => r.what), ...CARE_PACKAGES.flatMap((p) => p.items)];
+    const cells = [...CARE_START.map((r) => r.value), ...CARE_RHYTHM.map((r) => r.what), ...CARE_PACKAGES.flatMap((p) => p.items), ...CARE_JOBS.map((j) => j.what), ...CARE_REVISION.rows.map((r) => r.value)];
     for (const cell of cells) expect(cell, cell).not.toMatch(/(요|니다)[.)]?$/);
   });
 
@@ -81,10 +82,14 @@ describe("관리 서비스 안내 글", () => {
     expect(pkg("light").items.join(" ")).not.toMatch(/답글|리포트/);
   });
 
-  it("질문 일곱: 계약 기간 · 해지 · 수정 · 사진 · 계정 권한 · 광고비 · 업종", () => {
-    expect(CARE_FAQ.map((f) => f.slug)).toEqual(["contract-term", "cancel", "revisions", "no-photos", "account-access", "ad-budget", "any-industry"]);
-    // 답은 모두 합니다체
-    for (const f of CARE_FAQ) for (const s of f.a.split(/(?<=\.)\s/)) expect(s, f.slug).toMatch(/니다\.$/);
+  it("질문 아홉: 계약 · 해지 · 수정 · 사진 · 계정 · 광고비 · 업종 · 인쇄 · 주제", () => {
+    expect(CARE_FAQ.map((f) => f.slug)).toEqual(["contract-term", "cancel", "revisions", "no-photos", "account-access", "ad-budget", "any-industry", "print-delivery", "monthly-topics"]);
+    // 답은 합니다체 (부탁하는 줄만 "알려 주세요")
+    for (const f of CARE_FAQ) for (const s of f.a.split(/(?<=\.)\s/)) expect(s, f.slug).toMatch(/(니다|알려 주세요)\.$/);
+  });
+
+  it("예약 독촉 · 무제한 수정을 쓰지 않는다", () => {
+    for (const line of everyLine) expect(line, line).not.toMatch(/예약 마감|무제한/);
   });
 
   it("실제 사례는 지어내지 않는다 (받은 자료가 없으면 비어 있음)", () => {
@@ -100,7 +105,7 @@ describe("관리 서비스 안내 글", () => {
 });
 
 describe("자주 묻는 질문 화면", () => {
-  it("계약 · 비용 분류에 일곱 질문이 그대로 나온다", () => {
+  it("계약 · 비용 분류에 첫 화면 질문이 그대로 나온다", () => {
     expect(articlesOf("care").map((a) => a.q)).toEqual(CARE_FAQ.map((f) => f.q));
   });
 

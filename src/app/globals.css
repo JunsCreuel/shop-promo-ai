@@ -53,6 +53,7 @@
   --color-line: #dddddd; /* 테두리 */
   --color-line-soft: #ebebeb; /* 카드 테두리 */
   --color-subtle: #f7f7f7; /* 옅은 배경 */
+  --color-leaf: #17483a; /* 상담 버튼 · 첫 화면 초록 구역 (차양과 같은 초록) */
   --color-danger: #c13515; /* 삭제 등 위험한 동작 표시에만 */
 
 
@@ -73,11 +74,9 @@
   --text-3xl--line-height: 1.25;
   --text-4xl: 64px;
   --text-4xl--line-height: 1.1;
-  /* 첫 화면 골목 이야기의 큰 글 (DESIGN.md 8장) */
-  --text-hero-lead: clamp(26px, 7.2vw, 44px);
-  --text-hero-lead--line-height: 1.16;
-  --text-hero: clamp(52px, min(5.4vw, 9svh), 100px);
-  --text-hero--line-height: 1.12;
+  /* 첫 화면의 큰 글 (DESIGN.md 8장) */
+  --text-hero: clamp(30px, 8.6vw, 54px);
+  --text-hero--line-height: 1.18;
   --text-scene: clamp(30px, 3.4vw, 62px);
   --text-scene--line-height: 1.24;
   --text-guide: clamp(26px, 2.78vw, 40px);
@@ -445,14 +444,7 @@ h3 {
 /* 첫 화면 글: 640 부터는 사진 위에 얹히므로 창이 좁아지면 사진과 같이 작아진다 */
 @media (min-width: 640px) {
   :root {
-    --text-hero-lead: clamp(24px, 3.5vw, 44px);
-    --text-hero: clamp(38px, min(5.4vw, 9svh), 100px);
+    --text-hero: clamp(26px, 3.9vw, 84px);
     --text-scene: clamp(23px, 3.4vw, 62px);
-  }
-}
-/* 첫 화면 제목 첫 줄: 넓은 화면은 사진 속 하늘 폭에 맞춤 */
-@media (min-width: 1024px) {
-  :root {
-    --text-hero-lead: clamp(32px, min(3vw, 5svh), 56px);
   }
 }

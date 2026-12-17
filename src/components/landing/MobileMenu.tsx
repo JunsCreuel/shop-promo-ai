@@ -3,7 +3,7 @@
 import { HQ_OPEN, MAKER_OPEN, SELF_OPEN } from "@/lib/site/areas";
 import Link from "next/link";
 import { useState } from "react";
-import { CONSULT_HREF } from "@/config/site";
+import { CONSULT_HREF, HOME_HREF, HOME_NAV } from "@/config/site";
 import { LogoutButton } from "@/components/auth/LogoutButton";
 
 const CONSULT = { href: CONSULT_HREF, label: "상담 신청" };
@@ -26,14 +26,15 @@ const SIGNED_IN = [
 const ADMIN = [{ href: "/admin/stats", label: "관리자 화면" }];
 
 /**
- * 모바일 상단 메뉴 (md 이상에서는 숨김). 항목을 누르면 닫힌다.
+ * 좁은 화면 상단 메뉴 (lg 이상에서는 숨김). 항목을 누르면 닫힌다.
  * 2026-11-20 사용자 지적 "관리자 계정 로그인 상태인데 메뉴에 로그인이라고 뜬다" → 로그인했으면 내 디자인·내 정보·로그아웃, 관리자면 관리자 화면.
  */
 export function MobileMenu({ signedIn = false, admin = false, onHome = false }: { signedIn?: boolean; admin?: boolean; /** 첫 화면: 상담 신청은 같은 화면 안 신청서로 */ onHome?: boolean }) {
   const [open, setOpen] = useState(false);
-  const links = signedIn ? [...SIGNED_IN, ...(admin ? ADMIN : [])] : GUEST;
+  const sections = HOME_NAV.map((n) => ({ href: `${HOME_HREF}#${n.id}`, label: n.label }));
+  const links = [...sections, ...(signedIn ? [...SIGNED_IN, ...(admin ? ADMIN : [])] : GUEST)];
   return (
-    <div className="md:hidden">
+    <div className="lg:hidden">
       <button
         type="button"
         onClick={() => setOpen((v) => !v)}
@@ -56,7 +57,7 @@ export function MobileMenu({ signedIn = false, admin = false, onHome = false }: 
         {links.map((l) => (
           <Link
             key={l.href}
-            href={onHome && l === CONSULT ? "#consult" : l.href}
+            href={onHome && l.href.startsWith(`${HOME_HREF}#`) ? l.href.slice(HOME_HREF.length) : l.href}
             onClick={() => setOpen(false)}
             className={`flex h-12 items-center border-b border-line-soft text-base last:border-b-0 ${l.href.startsWith("/admin") ? "font-semibold text-brand-700" : "text-ink"}`}
           >

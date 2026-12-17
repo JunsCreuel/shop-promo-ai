@@ -31,7 +31,7 @@ export function ConsultBar({ label, note }: { label: string; note: string }) {
       className={`fixed inset-x-0 bottom-0 z-20 flex items-center gap-3 border-t border-line-soft bg-white px-5 pb-[max(12px,env(safe-area-inset-bottom))] pt-3 transition-transform duration-200 ease-out motion-reduce:transition-none md:hidden ${hide ? "translate-y-full" : ""}`}
     >
       <p className="shrink-0 whitespace-nowrap text-sm font-bold text-ink">{note}</p>
-      <a href="#consult" className="press inline-flex h-12 flex-1 items-center justify-center gap-2 rounded-full bg-ink text-base font-bold text-white">
+      <a href="#consult" className="press inline-flex h-12 flex-1 items-center justify-center gap-2 rounded-full bg-leaf text-base font-bold text-white">
         {label}
         <Arrow />
       </a>
