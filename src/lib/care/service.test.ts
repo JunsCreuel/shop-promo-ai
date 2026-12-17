@@ -1,10 +1,10 @@
 import { describe, expect, it } from "vitest";
 import { HELP_ARTICLES, HELP_CATEGORIES, articlesOf } from "@/lib/help/faq";
 import { CONSULT_LABEL, HOME_NAV, SITE } from "@/config/site";
-import { CARE_CASES, CARE_FACTS, CARE_FAQ, CARE_JOBS, CARE_REVISION, TRIAL_STEPS, TRIAL_TERMS } from "./service";
+import { CARE_CASES, CARE_FACTS, CARE_FAQ, CARE_JOBS, CARE_REQUEST, TRIAL_STEPS, TRIAL_TERMS } from "./service";
 
 const helpText = HELP_CATEGORIES.flatMap((c) => articlesOf(c.id)).flatMap((a) => [a.q, a.lead, ...a.sections.flatMap((s) => [s.title, ...(s.body ?? []), ...(s.steps ?? [])])]);
-const cells = [...CARE_FACTS.map((r) => r.value), ...CARE_JOBS.map((r) => r.what), ...TRIAL_STEPS.map((r) => r.what), ...TRIAL_TERMS.map((r) => r.value), ...CARE_REVISION.rows.map((r) => r.value)];
+const cells = [...CARE_FACTS.map((r) => r.value), ...CARE_JOBS.map((r) => r.what), ...TRIAL_STEPS.map((r) => r.what), ...TRIAL_TERMS.map((r) => r.value), ...CARE_REQUEST.rows.map((r) => r.value)];
 const everyLine = [...cells, ...CARE_FAQ.flatMap((f) => [f.q, f.a]), ...helpText, SITE.tagline, SITE.description, CONSULT_LABEL, ...HOME_NAV.map((n) => n.label)];
 
 describe("서비스 안내 글", () => {
@@ -22,8 +22,10 @@ describe("서비스 안내 글", () => {
     for (const line of everyLine) if (line.includes("10곳")) expect(line, line).not.toMatch(/고객 10곳|10곳과|10곳이 이용|확보|달성/);
   });
 
+  // 예시 메뉴의 판매 가격은 서비스 요금이 아니라서 뺀다
   it("정하지 않은 상품을 적지 않는다 (값 · 할인 · 건수 · 방문 촬영 · 무제한 수정 · 네이버 플레이스)", () => {
-    for (const line of everyLine) expect(line, line).not.toMatch(/\d\s*만\s*원|[\d,]{5,}원|선착순|정상가|방문 촬영|무제한|네이버 플레이스|월 \d+건|월 \d+장|라이트|스탠다드|프리미엄|재인쇄/);
+    const menuPrice = CARE_REQUEST.rows.find((r) => r.label === "추가 확인")?.value;
+    for (const line of everyLine.filter((x) => x !== menuPrice)) expect(line, line).not.toMatch(/\d\s*만\s*원|[\d,]{5,}원|선착순|정상가|방문 촬영|무제한|네이버 플레이스|월 \d+건|월 \d+장|라이트|스탠다드|프리미엄|재인쇄/);
   });
 
   it("표 안의 글은 문장으로 끝나지 않는다 (요 · 다 로 끝나는 줄 없음)", () => {

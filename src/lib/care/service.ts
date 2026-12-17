@@ -53,15 +53,15 @@ export const CARE_FAQ: readonly { slug: string; q: string; a: string }[] = [
 export type CareCase = { shop: string; industry: string; before: string; after: string; numbers: readonly string[] };
 export const CARE_CASES: readonly CareCase[] = [];
 
-/** 첫 화면 수정 과정 예시 (가상 매장): 고객 메시지 셋 → 디자이너가 받는 수정 지시 한 건 */
-export const CARE_REVISION = {
+/** 첫 화면 요청 예시 (가상 매장): 고객 메시지 셋 → 담당자가 정리한 요청 한 건 → 완성 포스터 */
+export const CARE_REQUEST = {
   shop: "밀담 베이커리",
-  says: ["사진이랑 빨간 배경은 마음에 들어요.", "한글 메뉴명만 좀 더 크게 해 주세요.", "인스타는 그대로 두고요."],
+  says: ["이번에 쪽파 크림치즈 베이글을 출시했어요.", "신메뉴라는 점과 가격이 잘 보였으면 좋겠어요.", "기존 가게의 고급스러운 분위기는 유지하고 싶어요."],
   rows: [
-    { label: "작업 대상", value: "유리문 포스터 · 첫 시안" },
-    { label: "바꿀 부분", value: "한글 메뉴명 ‘쪽파 크림치즈 베이글’ 확대" },
-    { label: "유지할 부분", value: "제품 사진, 붉은 배경, 영문 제목" },
-    { label: "적용 범위", value: "포스터 1종 (인스타그램은 그대로)" },
-    { label: "승인 후", value: "승인한 수정본만 인쇄 · 배송" },
+    { label: "제작물", value: "매장 포스터" },
+    { label: "알릴 내용", value: "쪽파 크림치즈 베이글 출시" },
+    { label: "강조할 부분", value: "신메뉴 표시, 가격" },
+    { label: "유지할 부분", value: "가게의 고급스러운 분위기" },
+    { label: "추가 확인", value: "판매 가격 5,500원" },
   ],
 } as const;

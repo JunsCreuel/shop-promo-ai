@@ -1,9 +1,9 @@
 import type { ReactNode } from "react";
-import { CardDeck, ReelPlayer, Zoom } from "./Look";
+import { CardDeck, Zoom } from "./Look";
 import { Scene, Stage } from "./Scene";
 
 /**
- * 제작 예시 (DESIGN.md 8장): 고객이 서로 다른 셋을 먼저 — 온라인 쇼핑몰 할인 배너 · 기업 행사 안내 · 매장 포스터. 그 옆에 카드뉴스 · 릴스, 맨 아래 업종이 다른 매장 포스터 넷.
+ * 제작 예시 (DESIGN.md 8장): 고객이 서로 다른 셋을 먼저 — 온라인 쇼핑몰 할인 배너 · 기업 행사 안내 · 매장 포스터. 그 옆에 카드뉴스 · 릴스 표지, 맨 아래 업종이 다른 매장 포스터 넷.
  * 넓은 화면은 줄마다 결과물의 높이를 맞춘다(칸 폭 = 그림의 가로 비율), 768 아래는 한 열. 한 메뉴로만 채우지 않는다.
  * 모두 가상 사례라 제목 위에 꼬리표를 단다. 결과물 속 글은 받은 글과 메뉴 · 가게 이름만 쓴다.
  */
@@ -14,8 +14,8 @@ const POSTERS = [
   { name: "에스테틱", src: "/alley/wall-facial.webp", alt: "에스테틱 수분 진정 페이셜 포스터", h: 963 },
 ];
 const CARDS = [
-  { src: "/alley/moru-card-1.webp", alt: "카드뉴스 첫 장: 딸기철만 기다렸다! 딸기케이크 맛집.zip" },
-  { src: "/alley/moru-card-2.webp", alt: "카드뉴스 둘째 장: 케이크 단면 사진" },
+  { src: "/alley/moru-feed-1.webp", alt: "카드뉴스 첫 장: 딸기철만 기다렸다! 딸기케이크 맛집.zip" },
+  { src: "/alley/moru-feed-2.webp", alt: "카드뉴스 둘째 장: 01. 모루카페, 시트보다 딸기가 더 두꺼워!" },
 ] as const;
 
 const cap = (who: string, what: string) => (
@@ -56,10 +56,8 @@ export function Showcase({ title, titleClass }: { title: ReactNode; titleClass: 
           {cap("매장", "인스타그램 카드뉴스")}
         </figure>
         <figure className="mx-auto w-full max-w-[360px] md:max-w-none">
-          <div className="relative aspect-[9/16] overflow-hidden bg-black text-white">
-            <ReelPlayer src="/alley/moru-strawberry.mp4" poster="/alley/moru-strawberry.webp" label="모루카페 딸기케이크 릴스, 딸기를 올리는 장면부터 단면까지" />
-          </div>
-          {cap("매장", "릴스")}
+          <Zoom src="/alley/moru-strawberry.webp" alt="모루카페 딸기케이크 릴스 표지" width={720} height={1280} />
+          {cap("매장", "릴스 표지")}
         </figure>
       </div>
       <ul className="mt-14 grid grid-cols-2 items-end gap-x-5 gap-y-8 md:mt-[5vw] md:grid-cols-4 md:gap-x-[2vw]">

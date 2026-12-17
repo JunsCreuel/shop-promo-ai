@@ -11,7 +11,7 @@ import { ConsultForm } from "@/components/landing/alley/ConsultForm";
 import { MonthPlan } from "@/components/landing/alley/MonthPlan";
 import { Mug, PromoLedge, PromoWalk } from "@/components/landing/alley/Promo";
 import { Scene, Stage } from "@/components/landing/alley/Scene";
-import { Revision } from "@/components/landing/alley/Work";
+import { Request } from "@/components/landing/alley/Work";
 import { Editable as E, SiteTextProvider } from "@/components/content/SiteText";
 import { SiteHeader } from "@/components/layout/SiteHeader";
 import { SiteFooter } from "@/components/layout/SiteFooter";
@@ -24,7 +24,7 @@ import "@/components/landing/alley/alley.css";
 
 /**
  * 서비스 소개 화면 ( / ) — 매장 · 온라인 쇼핑몰 · 기업이 프로모에 무엇을 맡길 수 있는지 보여 주고 2주 무료 체험 신청을 받는다 (DESIGN.md 8장).
- * 차례: 인사(대상 · 맡길 일 · 신청 방법) → 맡는 일(#service) → 제작 예시(#work) → 수정 과정(#process) → 홍보 일정 → 무료 체험(#trial)
+ * 차례: 인사(대상 · 맡길 일 · 신청 방법) → 맡는 일(#service) → 제작 예시(#work) → 고객 요청(#process) → 홍보 일정 → 무료 체험(#trial)
  * → 사례 · 담당자(자료가 있을 때만) → 자주 묻는 질문(#faq) → 신청서(#consult).
  * 머리줄은 다른 화면과 같은 SiteHeader. 누를 곳은 신청 하나 (휴대폰은 아래 띠로도). 사진 = public/alley, 예시는 모두 가상 사례.
  * 안내 글은 lib/care/service.ts 한 곳. 제목은 <E k="…"> 로 관리자가 그 자리에서 고친다 (관리자는 ?home=1 로 들어옴). 기본값을 바꾸면 예전 값을 lib/content/retired.ts 에 더한다.
@@ -112,7 +112,7 @@ export default async function Home({ searchParams }: PageProps<"/">) {
 
           <Showcase titleClass={TITLE} title={<E k="alley.work" def="제작 예시" />} />
 
-          <Revision titleClass={TITLE} title={<E k="alley.process" def={"수정할 곳은 평소처럼\n메시지로 알려 주세요"} />} />
+          <Request titleClass={TITLE} title={<E k="alley.process" def={"필요한 홍보를 말씀해 주세요.\n나머지는 프로모가 준비합니다."} />} />
 
           {/* 홍보 일정: 다음 달에 알릴 소식을 달력으로 먼저 제안 */}
           <Scene className="bg-ink pb-16 pt-16 text-white md:h-[43.5vw] md:p-0">

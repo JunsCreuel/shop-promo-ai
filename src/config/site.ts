@@ -20,7 +20,7 @@ export const HOME_HREF = "/?home=1";
 export const HOME_NAV = [
   { id: "service", label: "서비스 소개" },
   { id: "work", label: "제작 예시" },
-  { id: "process", label: "수정 과정" },
+  { id: "process", label: "진행 방식" },
   { id: "trial", label: "무료 체험" },
 ] as const;
 
