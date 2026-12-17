@@ -3,10 +3,10 @@
 import { HQ_OPEN, MAKER_OPEN, SELF_OPEN } from "@/lib/site/areas";
 import Link from "next/link";
 import { useState } from "react";
-import { CONSULT_HREF, HOME_HREF, HOME_NAV } from "@/config/site";
+import { CONSULT_HREF, CONSULT_LABEL, HOME_HREF, HOME_NAV } from "@/config/site";
 import { LogoutButton } from "@/components/auth/LogoutButton";
 
-const CONSULT = { href: CONSULT_HREF, label: "상담 신청" };
+const CONSULT = { href: CONSULT_HREF, label: CONSULT_LABEL };
 /** 손님이 스스로 만드는 길은 MAKER_OPEN 일 때만 */
 const maker = (): { href: string; label: string }[] => (MAKER_OPEN ? [{ href: "/create", label: "홍보물 만들기" }] : []);
 const FAQ = { href: "/help", label: "자주 묻는 질문" };
@@ -29,7 +29,7 @@ const ADMIN = [{ href: "/admin/stats", label: "관리자 화면" }];
  * 좁은 화면 상단 메뉴 (lg 이상에서는 숨김). 항목을 누르면 닫힌다.
  * 2026-11-20 사용자 지적 "관리자 계정 로그인 상태인데 메뉴에 로그인이라고 뜬다" → 로그인했으면 내 디자인·내 정보·로그아웃, 관리자면 관리자 화면.
  */
-export function MobileMenu({ signedIn = false, admin = false, onHome = false }: { signedIn?: boolean; admin?: boolean; /** 첫 화면: 상담 신청은 같은 화면 안 신청서로 */ onHome?: boolean }) {
+export function MobileMenu({ signedIn = false, admin = false, onHome = false }: { signedIn?: boolean; admin?: boolean; /** 첫 화면: 신청 링크는 같은 화면 안 신청서로 */ onHome?: boolean }) {
   const [open, setOpen] = useState(false);
   const sections = HOME_NAV.map((n) => ({ href: `${HOME_HREF}#${n.id}`, label: n.label }));
   const links = [...sections, ...(signedIn ? [...SIGNED_IN, ...(admin ? ADMIN : [])] : GUEST)];

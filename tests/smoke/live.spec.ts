@@ -51,12 +51,12 @@ test.describe("로그인 없이", () => {
     expect(await robots.text()).toContain("Disallow: /admin");
   });
 
-  test("첫 화면: 인사 · 상담 신청서 · 사진", async ({ page }) => {
+  test("첫 화면: 인사 · 무료 체험 신청서 · 사진", async ({ page }) => {
     await open(page, "/");
-    await expect(page.getByRole("heading", { level: 1 })).toContainText("홍보 담당자가 생깁니다");
-    await expect(page.getByRole("banner").getByRole("link", { name: "상담 신청" })).toBeVisible();
-    for (const label of ["가게 이름", "연락처", "업종"]) await expect(page.getByLabel(label)).toBeVisible();
-    for (const p of ["hero-1400.webp", "owner-1100.webp", "window-1100.webp", "smile-1000.webp", "moru-card-1.webp", "moru-card-2.webp", "moru-strawberry.webp", "moru-strawberry.mp4", "bagel-original.webp", "bagel-draft.webp", "bagel-final.webp", "wall-gopchang.webp", "wall-donkatsu.webp", "wall-matcha.webp", "wall-fitness.webp", "wall-facial.webp"]) expect((await page.request.get(`/alley/${p}`)).status(), p).toBe(200);
+    await expect(page.getByRole("heading", { level: 1 })).toContainText("누가 챙기고 있나요?");
+    await expect(page.getByRole("banner").getByRole("link", { name: "2주 무료 체험 신청" })).toBeVisible();
+    for (const label of ["상호 또는 회사명", "연락처", "업종"]) await expect(page.getByLabel(label)).toBeVisible();
+    for (const p of ["mall-sale.webp", "event-briefing.webp", "hero-1400.webp", "owner-1100.webp", "window-1100.webp", "smile-1000.webp", "moru-card-1.webp", "moru-card-2.webp", "moru-strawberry.webp", "moru-strawberry.mp4", "bagel-original.webp", "bagel-draft.webp", "bagel-final.webp", "wall-gopchang.webp", "wall-donkatsu.webp", "wall-matcha.webp", "wall-fitness.webp", "wall-facial.webp"]) expect((await page.request.get(`/alley/${p}`)).status(), p).toBe(200);
   });
 
   test("첫 화면: 카드 넘기기 · 릴스 재생 · 시안 바꿔 보기 · 크게 보기", async ({ page }) => {
@@ -75,17 +75,17 @@ test.describe("로그인 없이", () => {
     await expect(page.getByRole("dialog")).toHaveCount(0);
   });
 
-  test("첫 화면: 패키지 값 · 질문 펼치기, 로그인 링크와 \"준비 중\" 없음", async ({ page }) => {
+  test("첫 화면: 체험 조건 · 질문 펼치기, 정하지 않은 값과 로그인 링크 없음", async ({ page }) => {
     await open(page, "/");
     const main = page.getByRole("main");
-    for (const price of ["450,000원", "350,000원", "850,000원", "650,000원", "선착순 10곳 한정 할인"]) await expect(main.getByText(price, { exact: true }).first()).toBeVisible();
-    await expect(main.locator("#plans").getByRole("heading", { name: "프리미엄" })).toBeVisible();
-    await expect(main.locator("#plans").getByRole("link", { name: "상담 문의" })).toBeVisible();
-    for (const id of ["service", "work", "process", "plans", "faq", "consult"]) await expect(main.locator(`#${id}`).getByRole("heading", { level: 2 })).toBeVisible();
-    const answer = main.getByText("프로모는 1개월 단위로 계약합니다.");
+    for (const id of ["service", "work", "process", "trial", "faq", "consult"]) await expect(main.locator(`#${id}`).getByRole("heading", { level: 2 })).toBeVisible();
+    await expect(main.locator("#trial")).toContainText("합계 10곳");
+    await expect(main.locator("#trial")).toContainText("미정");
+    await expect(page.locator("body")).not.toContainText(/만 원|0,000원부터|선착순|방문 촬영|무제한|네이버 플레이스|상담 신청/);
+    const answer = main.getByText("2주 동안 프로모 이용료는 없습니다.");
     await expect(answer).toBeHidden();
-    await main.getByText("최소 계약 기간이 있나요?").focus();
-    await main.getByText("최소 계약 기간이 있나요?").click();
+    await main.getByText("체험 중에 따로 내는 비용이 있나요?").focus();
+    await main.getByText("체험 중에 따로 내는 비용이 있나요?").click();
     await expect(answer).toBeVisible();
     await expect(page.getByRole("banner").getByRole("link", { name: "로그인" })).toHaveCount(0);
     await expect(page.locator("body")).not.toContainText("준비 중");
@@ -97,18 +97,18 @@ test.describe("로그인 없이", () => {
       await open(page, "/");
       expect(await page.evaluate(() => document.documentElement.scrollWidth), String(width)).toBeLessThanOrEqual(width);
     }
-    await expect(page.getByRole("link", { name: "상담 신청" }).last()).toBeVisible();
+    await expect(page.getByRole("link", { name: "2주 무료 체험 신청" }).last()).toBeVisible();
   });
 
-  test("자주 묻는 질문: 계약 · 비용 질문이 보이고 로그인 · 결제 안내는 목록에 없다", async ({ page }) => {
+  test("자주 묻는 질문: 무료 체험 질문이 보이고 로그인 · 결제 안내는 목록에 없다", async ({ page }) => {
     await open(page, "/help");
     const main = page.getByRole("main");
-    await expect(main.getByRole("link", { name: "최소 계약 기간이 있나요?" })).toBeVisible();
+    await expect(main.getByRole("link", { name: "2주 무료 체험에서는 무엇을 맡길 수 있나요?" })).toBeVisible();
     await expect(main.getByRole("link", { name: "결제는 어떻게 하나요?" })).toHaveCount(0);
     await expect(main.getByRole("link", { name: "로그인 상태가 유지되나요?" })).toHaveCount(0);
   });
 
-  test("예전 관리 서비스 주소 → 첫 화면 상담 신청", async ({ page }) => {
+  test("예전 관리 서비스 주소 → 첫 화면 신청서", async ({ page }) => {
     await open(page, "/pricing");
     await expect(page).toHaveURL(/#consult$/);
   });

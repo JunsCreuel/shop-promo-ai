@@ -7,6 +7,7 @@ import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
 import { Textarea } from "@/components/ui/Textarea";
 import { ServiceWork } from "@/components/landing/ServiceWork";
+import { CONSULT_LABEL } from "@/config/site";
 import { LeadForm } from "@/components/leads/LeadForm";
 import { passOn } from "@/components/auto-banner/agent/arrows";
 import { firstOffer } from "@/components/auto-banner/agent/firstOffer";
@@ -229,7 +230,7 @@ function Home({ shop, assets, steps, made, onChange }: { shop: Shop; assets: Cli
           </ol>
           {!showForm && (
             <button type="button" onClick={openConsult} className="press inline-flex h-11 items-center text-sm font-semibold text-body underline">
-              상담 신청
+              {CONSULT_LABEL}
             </button>
           )}
         </section>

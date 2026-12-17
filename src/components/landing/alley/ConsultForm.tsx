@@ -2,6 +2,7 @@
 
 import { useState, type FormEvent } from "react";
 import Link from "next/link";
+import { CONSULT_LABEL } from "@/config/site";
 import { LEAD_CHANNELS, LEAD_INDUSTRIES, leadNotice } from "@/lib/leads/leads";
 
 /** 아래 줄만 있는 칸. 글자 색 · 굵기는 따로 (고르기 전 업종 칸은 옅게) */
@@ -11,7 +12,7 @@ type Field = "shop" | "phone" | "industry" | "agree";
 type Channel = (typeof LEAD_CHANNELS)[number];
 
 /**
- * 첫 화면 마지막 상담 신청서: 가게 이름 · 연락처 · 업종 세 칸 + 원하는 채널(고르지 않아도 됨).
+ * 첫 화면 마지막 무료 체험 신청서: 상호 또는 회사명 · 연락처 · 업종 세 칸 + 원하는 채널(고르지 않아도 됨).
  * channels = 원하는 채널 칸을 보일지 (방침 시행일 뒤, 서버가 정함 — lib/leads/leads.ts LEAD_CHANNEL_FROM).
  * 무엇을 받아 어디에 쓰고 언제까지 두는지는 동의 칸 바로 아래에 늘 보인다.
  */
@@ -41,7 +42,7 @@ export function ConsultForm({ channels = false }: { channels?: boolean }) {
     e.preventDefault();
     setError("");
     setBad(null);
-    if (!v.shop.trim()) return miss("shop", "가게 이름을 적어 주세요.");
+    if (!v.shop.trim()) return miss("shop", "상호 또는 회사명을 적어 주세요.");
     if (!/^[\d\s-]{9,20}$/.test(v.phone.trim())) return miss("phone", "연락처를 확인해 주세요.");
     if (!v.industry) return miss("industry", "업종을 골라 주세요.");
     if (!agree) return miss("agree", "개인정보 수집·이용에 동의해 주세요.");
@@ -66,9 +67,9 @@ export function ConsultForm({ channels = false }: { channels?: boolean }) {
   return (
     <form onSubmit={submit} noValidate className="mt-6 md:mt-10">
       <label htmlFor="consult-shop" className="sr-only">
-        가게 이름
+        상호 또는 회사명
       </label>
-      <input id="consult-shop" className={FIELD} placeholder="가게 이름" maxLength={40} autoComplete="organization" value={v.shop} aria-invalid={bad === "shop"} onChange={(e) => setV((x) => ({ ...x, shop: e.target.value }))} />
+      <input id="consult-shop" className={FIELD} placeholder="상호 또는 회사명" maxLength={40} autoComplete="organization" value={v.shop} aria-invalid={bad === "shop"} onChange={(e) => setV((x) => ({ ...x, shop: e.target.value }))} />
       {bad === "shop" && alert}
       <label htmlFor="consult-phone" className="sr-only">
         연락처
@@ -128,15 +129,15 @@ export function ConsultForm({ channels = false }: { channels?: boolean }) {
       </div>
       {bad === "agree" && alert}
       {!bad && alert}
-      <button type="submit" disabled={state === "sending"} className="press mt-5 inline-flex h-14 w-full items-center justify-center gap-2 rounded-full bg-leaf px-9 text-lg font-bold text-white hover:brightness-90 disabled:opacity-60 md:w-auto">
-        {state === "sending" ? "보내는 중" : "상담 신청"}
+      <button type="submit" disabled={state === "sending"} className="press mt-5 inline-flex h-14 w-full items-center justify-center gap-2 rounded-full bg-brand-500 px-9 text-lg font-bold text-ink hover:bg-brand-400 disabled:opacity-60 md:w-auto">
+        {state === "sending" ? "보내는 중" : CONSULT_LABEL}
         <Arrow />
       </button>
     </form>
   );
 }
 
-/** 상담 신청 버튼의 오른쪽 위 화살표 */
+/** 신청 버튼의 오른쪽 위 화살표 */
 export function Arrow({ className = "h-4 w-4" }: { className?: string }) {
   return (
     <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" className={className} aria-hidden>

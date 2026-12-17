@@ -6,7 +6,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState, type ComponentProps, type CSSProperties, type ReactNode } from "react";
 import { Logo } from "@/components/ui/Logo";
-import { CONSULT_HREF, HOME_HREF } from "@/config/site";
+import { CONSULT_HREF, CONSULT_LABEL, HOME_HREF } from "@/config/site";
 import { MAKER_OPEN } from "@/lib/site/areas";
 import { Icon } from "@/components/ui/Icon";
 import { LogoutButton } from "@/components/auth/LogoutButton";
@@ -25,8 +25,8 @@ const NAV: NavItem[] = [
   { href: "/designs", label: "내 디자인", icon: "image" },
   { href: "/designs/edit", label: "디자인 수정", icon: "edit" },
 ];
-/** 만들기 도구는 관리자만 (lib/site/areas.ts MAKER_OPEN). 손님 메뉴 = 내 디자인 · 상담 신청 */
-const CONSULT: NavItem = { href: CONSULT_HREF, label: "상담 신청", icon: "message" };
+/** 만들기 도구는 관리자만 (lib/site/areas.ts MAKER_OPEN). 손님 메뉴 = 내 디자인 · 무료 체험 신청 */
+const CONSULT: NavItem = { href: CONSULT_HREF, label: CONSULT_LABEL, icon: "message" };
 const navOf = (admin: boolean): NavItem[] => (admin || MAKER_OPEN ? [...NAV, CONSULT] : [...NAV.filter((n) => n.href === "/designs"), CONSULT]);
 /** 관리자 메뉴는 손님 메뉴와 따로 묶고 회색 (P-020 C, 대표 문서 5 "주황이 들어간 관리자 메뉴 글자는 회색으로") */
 const REQUESTS: NavItem = { href: "/admin/app-requests", label: "앱 요청", icon: "message" };

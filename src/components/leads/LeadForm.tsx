@@ -5,6 +5,7 @@ import { useState, type FormEvent } from "react";
 import Link from "next/link";
 import { Button, FormField, Input, Textarea } from "@/components/ui";
 import { SHOP_INDUSTRIES } from "@/components/shop/industries";
+import { CONSULT_LABEL } from "@/config/site";
 import { LEAD_ITEMS, LEAD_KEEP, type LeadKind } from "@/lib/leads/leads";
 
 const EMPTY = { name: "", phone: "", shop: "", industry: "", area: "", note: "" };
@@ -68,7 +69,7 @@ export function LeadForm({ open, from, kind: firstKind = "shop", known }: { open
           </div>
         </div>
       ) : SHOWN_KINDS.length < 2 ? (
-        <h2 className="text-xl font-bold md:text-2xl">상담 신청</h2>
+        <h2 className="text-xl font-bold md:text-2xl">{CONSULT_LABEL}</h2>
       ) : (
         <>
           <h2 className="text-xl font-bold md:text-2xl">어떤 상담을 원하시나요?</h2>
@@ -84,7 +85,7 @@ export function LeadForm({ open, from, kind: firstKind = "shop", known }: { open
 
       <div className="mt-6 grid gap-4 sm:grid-cols-2">
         {!known && (
-          <FormField label={brand ? "브랜드 이름" : "가게 이름"} htmlFor="lead-shop" className="sm:col-span-2">
+          <FormField label={brand ? "브랜드 이름" : "상호 또는 회사명"} htmlFor="lead-shop" className="sm:col-span-2">
             <Input id="lead-shop" value={v.shop} onChange={set("shop")} maxLength={40} autoComplete="organization" placeholder={brand ? "예) 브랜드 · 회사 이름" : undefined} />
           </FormField>
         )}
@@ -151,7 +152,7 @@ export function LeadForm({ open, from, kind: firstKind = "shop", known }: { open
         </p>
       )}
       <Button type="submit" block size="lg" className="mt-4" disabled={!ready} loading={state === "sending"}>
-        상담 신청
+        {CONSULT_LABEL}
       </Button>
       {known && HQ_OPEN && (
         <div className="mt-2 flex justify-center">

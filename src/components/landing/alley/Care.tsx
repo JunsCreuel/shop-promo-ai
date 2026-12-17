@@ -1,13 +1,12 @@
 import type { ReactNode } from "react";
-import { MANAGER } from "@/config/site";
-import { CARE_ASK, CARE_OPTIONS, CARE_PACKAGES, fmtWon } from "@/lib/credits/plans";
-import { CARE_CASES, CARE_FAQ, CARE_RHYTHM, CARE_START } from "@/lib/care/service";
+import { CONSULT_LABEL, MANAGER } from "@/config/site";
+import { CARE_CASES, CARE_FAQ, TRIAL_STEPS, TRIAL_TERMS } from "@/lib/care/service";
 import { Arrow } from "./ConsultForm";
 import { Fold } from "./Fold";
 
 /**
- * 첫 화면 안내 구역 (DESIGN.md 8장): 요금제 · 사례 · 한 달 리듬 · 담당자 · 자주 묻는 질문.
- * 글과 숫자는 lib/credits/plans.ts CARE_PACKAGES · lib/care/service.ts 에서만 읽는다. 제목은 page.tsx 가 넘긴다 (관리자가 그 자리에서 고침).
+ * 첫 화면 안내 구역 (DESIGN.md 8장): 무료 체험 · 사례 · 담당자 · 자주 묻는 질문.
+ * 글은 lib/care/service.ts 에서만 읽는다. 제목은 page.tsx 가 넘긴다 (관리자가 그 자리에서 고침).
  */
 /** 안내 구역 제목 (이야기 장면 제목보다 한 단계 작게) */
 export const GUIDE_TITLE = "font-display text-guide font-extrabold tracking-[-0.05em]";
@@ -15,24 +14,7 @@ const TITLE = GUIDE_TITLE;
 const WRAP = "px-5 py-16 md:px-[5.6vw] md:py-[7vw]";
 const CARD = "rounded-card border border-line-soft bg-white";
 
-/** 항목 줄에서 건수(8건 · 2장 · 4편 · 1회)만 굵게 */
-function Counted({ text }: { text: string }) {
-  return (
-    <>
-      {text.split(/((?:매?월 )?\d+(?:건|장|편|회))/).map((part, i) =>
-        i % 2 ? (
-          <b key={i} className="font-semibold">
-            {part}
-          </b>
-        ) : (
-          part
-        ),
-      )}
-    </>
-  );
-}
-
-/** 이름표 + 값 표 (처음 시작할 때 · 추가 옵션) */
+/** 이름표 + 값 표 */
 function Rows({ rows, className }: { rows: readonly { label: string; value: string }[]; className: string }) {
   return (
     <dl className={className}>
@@ -46,54 +28,34 @@ function Rows({ rows, className }: { rows: readonly { label: string; value: stri
   );
 }
 
-/** ③ 요금제: 패키지 세 칸 + 처음 시작할 때 · 추가 옵션. 값이 없는 패키지는 가격 자리에 신청서로 가는 "상담 문의" */
-export function Plans({ title }: { title: ReactNode }) {
+/** 2주 무료 체험: 진행 차례 넷 + 조건 표 + 신청 버튼. 정식 요금을 정하기 전이라 값을 적지 않는다 */
+export function Trial({ title }: { title: ReactNode }) {
   return (
-    <section id="plans" className={`scroll-mt-16 bg-white ${WRAP}`}>
+    <section id="trial" className={`scroll-mt-16 bg-white ${WRAP}`}>
       <h2 className={TITLE}>{title}</h2>
-      <ul className="mt-8 grid gap-3 md:mt-[3.4vw] md:grid-cols-3 md:gap-[1.4vw]">
-        {CARE_PACKAGES.map((p) => (
-          <li key={p.id} className={`${CARD} p-6 md:p-[2.2vw]`}>
-            <h3 className="text-base font-bold">{p.name}</h3>
-            {p.price ? (
-              <>
-                {p.list && (
-                  <p className="mt-2 text-base tabular-nums text-muted">
-                    <span className="sr-only">정가 </span>
-                    <s>{fmtWon(p.list)}원</s>
-                  </p>
-                )}
-                <p className={`${p.list ? "" : "mt-2 "}flex flex-wrap items-baseline gap-x-1.5 font-display tabular-nums`}>
-                  <span className="text-xl font-extrabold tracking-[-0.04em] lg:text-2xl">{fmtWon(p.price)}원</span>
-                  <span className="text-base">/ 월</span>
-                </p>
-              </>
-            ) : (
-              <p className={`mt-2 font-display ${CARE_PACKAGES.some((x) => x.list) ? "md:pt-[1.6rem]" : ""}`}>
-                <a href="#consult" className="press inline-flex items-center gap-2 text-xl font-extrabold tracking-[-0.04em] lg:text-2xl">
-                  {CARE_ASK}
-                  <Arrow />
-                </a>
-              </p>
-            )}
-            <ul className="mt-5 border-t border-line-soft text-base">
-              {p.base && <li className="border-b border-line-soft py-3 text-muted">{p.base}</li>}
-              {p.items.map((x) => (
-                <li key={x} className="break-keep border-b border-line-soft py-3 last:border-b-0 last:pb-0">
-                  <Counted text={x} />
-                </li>
-              ))}
-            </ul>
-            {p.note && <p className="mt-3 break-keep text-sm text-muted">{p.note}</p>}
+      <ol className="mt-8 md:mt-[3vw] md:grid md:grid-cols-4 md:gap-[1.6vw]">
+        {TRIAL_STEPS.map((s, i) => (
+          <li key={s.name} className="grid grid-cols-[2.5rem_1fr] border-t border-line py-4 md:block md:border-t-2 md:border-ink md:py-[1.2vw]">
+            <span aria-hidden className="font-display text-lg font-extrabold tabular-nums md:text-xl">
+              {i + 1}
+            </span>
+            <div className="md:mt-2">
+              <h3 className="text-lg font-bold">{s.name}</h3>
+              <p className="mt-1 break-keep text-base text-body">{s.what}</p>
+            </div>
           </li>
         ))}
-      </ul>
-      <Rows rows={[...CARE_START, { label: "추가 옵션", value: CARE_OPTIONS.join(" · ") }]} className="mt-8 border-t border-line md:mt-[2.6vw]" />
+      </ol>
+      <Rows rows={TRIAL_TERMS} className="mt-6 border-t border-line md:mt-[2.4vw]" />
+      <a href="#consult" className="press mt-8 inline-flex h-12 items-center gap-2 rounded-full bg-brand-500 px-6 text-base font-bold text-ink hover:bg-brand-400">
+        {CONSULT_LABEL}
+        <Arrow />
+      </a>
     </section>
   );
 }
 
-/** ④ 실제 사례: 실제 가게 자료가 있을 때만 (없으면 아무것도 그리지 않는다) */
+/** 실제 사례: 실제 가게 자료가 있을 때만 (없으면 아무것도 그리지 않는다) */
 export function Cases({ title }: { title: ReactNode }) {
   if (!CARE_CASES.length) return null;
   return (
@@ -131,27 +93,7 @@ export function Cases({ title }: { title: ReactNode }) {
   );
 }
 
-/** ⑤ 한 달 리듬: 달력 장면 바로 아래 같은 초록 바탕에 다섯 줄 */
-export function Rhythm() {
-  return (
-    <section className="bg-leaf px-5 pb-10 text-white md:px-[5.6vw] md:pb-[3vw]">
-      <h3 className="sr-only">한 달 진행 순서</h3>
-      <ol className="border-t border-white/30 md:grid md:grid-cols-5 md:gap-[1.4vw] md:border-t-0">
-        {CARE_RHYTHM.map((s) => (
-          <li key={s.when} className="border-b border-white/30 py-4 md:border-b-0 md:border-t-2 md:border-white md:py-[1.2vw]">
-            <p className="text-lg font-bold">
-              {s.when}
-              {s.from && <span className="ml-2 align-middle text-xs font-semibold text-white/75">{s.from}부터</span>}
-            </p>
-            <p className="mt-1 break-keep text-base text-white/85">{s.what}</p>
-          </li>
-        ))}
-      </ol>
-    </section>
-  );
-}
-
-/** ⑥ 담당자: 이름을 채웠을 때만 (config/site.ts MANAGER) */
+/** 담당자: 이름을 채웠을 때만 (config/site.ts MANAGER) */
 export function ManagerCard({ title }: { title: ReactNode }) {
   if (!MANAGER.name) return null;
   return (
@@ -166,7 +108,7 @@ export function ManagerCard({ title }: { title: ReactNode }) {
           <p className="text-xl font-bold">
             {MANAGER.name} {MANAGER.role && <span className="text-base font-normal text-muted">{MANAGER.role}</span>}
           </p>
-          {MANAGER.area && <p className="mt-1 break-keep text-base text-body">방문 촬영 지역: {MANAGER.area}</p>}
+          {MANAGER.area && <p className="mt-1 break-keep text-base text-body">맡는 지역: {MANAGER.area}</p>}
         </div>
       </div>
     </section>

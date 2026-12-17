@@ -18,10 +18,10 @@ export const LEAD_CHANNEL_ANNOUNCED = "2026-12-16";
 export const LEAD_CHANNEL_FROM = "2026-12-23";
 export const leadChannelOpen = (now: Date, role?: string) => role === "manager" || now.getTime() >= Date.parse(`${LEAD_CHANNEL_FROM}T00:00:00+09:00`);
 
-/** 신청서 업종 칸 (가나다 차례가 아니라 흔한 가게 차례, 마지막은 기타). 통계도 이 값으로 센다 */
-export const LEAD_INDUSTRIES = ["음식점", "카페 · 디저트", "미용 · 뷰티", "헬스 · 운동", "학원 · 교육", "병의원", "소매 · 판매", "기타"] as const;
+/** 신청서 업종 칸 (매장 → 온라인 쇼핑몰 → 기업, 마지막은 기타). 통계도 이 값으로 센다. 예전 신청에 남은 값은 그대로 보인다 */
+export const LEAD_INDUSTRIES = ["음식점", "카페 · 디저트", "미용 · 뷰티", "헬스 · 운동", "학원 · 교육", "병의원", "소매 · 판매", "온라인 쇼핑몰", "기업 · 기관", "기타"] as const;
 /** 신청서 원하는 채널 칸 (여러 개 고름) */
-export const LEAD_CHANNELS = ["인스타그램", "네이버 플레이스", "블로그", "릴스 · 숏폼", "포스터 · 인쇄물", "아직 모르겠어요"] as const;
+export const LEAD_CHANNELS = ["인스타그램", "스레드", "포스터 · 인쇄물", "온라인 배너", "행사 안내물", "아직 모르겠어요"] as const;
 
 /** 접수 상태: 신규 → 연락함 → 계약 / 보류 */
 export const LEAD_STATUSES = [
@@ -45,9 +45,9 @@ export const LEAD_KEEP = "상담을 마친 날부터 1년 (관리 서비스 계�
 /** 첫 화면 신청서 동의 칸 아래 고지 (항목 · 목적 · 보유 기간 · 거부할 권리). 뜻은 방침의 LEAD_KEEP 과 같게, 값은 문장으로 끝내지 않는다 */
 export function leadNotice(channels: boolean): readonly { label: string; value: string }[] {
   return [
-    { label: "수집 항목", value: `가게 이름, 연락처, 업종${channels ? ", 원하는 채널(선택)" : ""}` },
+    { label: "수집 항목", value: `상호 또는 회사명, 연락처, 업종${channels ? ", 원하는 채널(선택)" : ""}` },
     { label: "이용 목적", value: "상담 연락" },
     { label: "보유 기간", value: "상담 종료 후 1년 (계약하면 계약 기간), 삭제 요청 시 바로 삭제" },
-    { label: "동의 거부", value: "가능 (거부 시 상담 신청 불가)" },
+    { label: "동의 거부", value: "가능 (거부 시 신청 불가)" },
   ];
 }

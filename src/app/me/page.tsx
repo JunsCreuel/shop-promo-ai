@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { CONSULT_HREF } from "@/config/site";
+import { CONSULT_HREF, CONSULT_LABEL } from "@/config/site";
 import type { ReactNode } from "react";
 import { StudioShell } from "@/components/layout/StudioShell";
 import { RecentWorks } from "@/components/layout/RecentWorks";
@@ -53,7 +53,7 @@ export default async function MePage() {
             title="요금제"
             action={
               <Link href={CONSULT_HREF} className="press inline-flex h-10 items-center rounded-btn border border-line px-4 text-sm font-semibold text-ink hover:bg-subtle">
-                상담 신청
+                {CONSULT_LABEL}
               </Link>
             }
           >

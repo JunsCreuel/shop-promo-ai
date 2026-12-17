@@ -5,21 +5,23 @@
 export const SITE = {
   name: "PROMO",
   /** 첫 화면 큰 제목과 같은 한 줄 (공유 카드 제목, 2026-11-17) */
-  tagline: "우리 가게에도 홍보 담당자가 생깁니다",
+  tagline: "매달 우리 회사 홍보, 누가 챙기고 있나요?",
   /** 첫 화면 설명과 같은 문장 (검색 · 공유 카드 설명) */
-  description: "매달 홍보할 내용을 먼저 제안하고, 포스터 인쇄·배송부터 SNS 게시까지 맡습니다.",
+  description: "프로모가 홍보 일정을 제안하고, 디자인과 인쇄·배송, SNS 게시까지 맡습니다.",
 } as const;
 
 /** 로고를 누르면 가는 첫 화면. 로그인한 사람은 "/" 가 작업 화면으로 넘어가므로 home=1 로 첫 화면을 그대로 보여 준다 (2026-10-27 사용자 지시) */
-/** 상담 신청서 (첫 화면 맨 아래) */
+/** 무료 체험 신청서 (첫 화면 맨 아래) */
 export const CONSULT_HREF = "/?home=1#consult";
+/** 신청서로 가는 버튼과 보내는 버튼의 이름 (공개 화면 어디서나 같게) */
+export const CONSULT_LABEL = "2주 무료 체험 신청";
 export const HOME_HREF = "/?home=1";
 /** 첫 화면 구역으로 가는 머리줄 메뉴 (id = 구역 이름) */
 export const HOME_NAV = [
   { id: "service", label: "서비스 소개" },
   { id: "work", label: "제작 예시" },
-  { id: "process", label: "진행 방식" },
-  { id: "plans", label: "요금제" },
+  { id: "process", label: "수정 과정" },
+  { id: "trial", label: "무료 체험" },
 ] as const;
 
 /** 주문서 상품 칸 아래 닫힌 상품 한 줄 (기준집 3장, 업종 줄과 같은 꼴) */
@@ -61,7 +63,7 @@ export const BUSINESS_LINES: string[][] = COMPANY.name
 
 /**
  * 담당자 소개 (첫 화면 "담당자" 구역). 이름이 비어 있으면 구역이 나오지 않는다.
- * 공개 화면에 나가는 이름 · 얼굴이라 대표가 준 값만 넣는다. photo = public 아래 그림 주소, area = 방문 촬영이 되는 지역.
+ * 공개 화면에 나가는 이름 · 얼굴이라 대표가 준 값만 넣는다. photo = public 아래 그림 주소, area = 맡는 지역.
  */
 export const MANAGER = { name: "", role: "", photo: "", area: "" } as const;
 

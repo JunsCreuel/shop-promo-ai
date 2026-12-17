@@ -10,7 +10,7 @@ import { listDesigns } from "@/lib/designs/designs";
 import { sizeLabel } from "@/components/auto-banner/options";
 import { DeleteDesignButton, DesignItem } from "@/components/auto-banner/DeleteDesignButton";
 import { MAKER_OPEN } from "@/lib/site/areas";
-import { CONSULT_HREF } from "@/config/site";
+import { CONSULT_HREF, CONSULT_LABEL } from "@/config/site";
 import { formatDateTime } from "@/lib/locale/format";
 
 export const metadata: Metadata = { title: "내 디자인" };
@@ -50,7 +50,7 @@ export default async function DesignsPage() {
             <img src="/create/looks/food/diner.webp" alt="" aria-hidden width={504} height={672} className="w-[180px] rounded-print shadow-object md:w-[220px]" />
             <p className="mt-8 text-base text-muted">아직 만든 디자인이 없어요.</p>
             <Link href={maker ? "/create" : CONSULT_HREF} className="press mt-4 inline-flex h-12 items-center rounded-btn bg-brand-700 px-8 text-base font-semibold text-white hover:bg-brand-800 active:bg-brand-900">
-              {maker ? "첫 홍보물 만들기" : "상담 신청"}
+              {maker ? "첫 홍보물 만들기" : CONSULT_LABEL}
             </Link>
           </div>
         ) : (
