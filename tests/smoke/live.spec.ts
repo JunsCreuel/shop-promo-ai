@@ -81,8 +81,8 @@ test.describe("로그인 없이", () => {
     await open(page, "/");
     const main = page.getByRole("main");
     for (const id of ["service", "work", "process", "trial", "faq", "consult"]) await expect(main.locator(`#${id}`).getByRole("heading", { level: 2 })).toBeVisible();
-    await expect(main.locator("#trial")).toContainText("합계 10곳");
-    await expect(main.locator("#trial")).toContainText("미정");
+    await expect(main.locator("#trial")).toContainText("총 10곳");
+    await expect(main.locator("#trial")).toContainText("정식 요금은 아직 정해지지 않았습니다.");
     await expect(page.locator("body")).not.toContainText(/만 원|0,000원부터|선착순|방문 촬영|무제한|네이버 플레이스|상담 신청/);
     const answer = main.getByText("2주 동안 프로모 이용료는 없습니다.");
     await expect(answer).toBeHidden();

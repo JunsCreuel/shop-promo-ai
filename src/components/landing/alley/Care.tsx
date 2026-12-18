@@ -14,25 +14,14 @@ const TITLE = GUIDE_TITLE;
 const WRAP = "px-5 py-16 md:px-[5.6vw] md:py-[7vw]";
 const CARD = "rounded-card border border-line-soft bg-white";
 
-/** 이름표 + 값 표 */
-function Rows({ rows, className }: { rows: readonly { label: string; value: string }[]; className: string }) {
-  return (
-    <dl className={className}>
-      {rows.map((r) => (
-        <div key={r.label} className="space-y-1">
-          <dt className="text-sm font-semibold text-muted">{r.label}</dt>
-          <dd className="break-keep text-base">{r.value}</dd>
-        </div>
-      ))}
-    </dl>
-  );
-}
-
-/** 2주 무료 체험: 진행 차례 넷 + 조건 표 + 신청 버튼. 정식 요금을 정하기 전이라 값을 적지 않는다 */
+/** 체험 대상과 시작 방식은 제목 아래, 비용 조건은 신청 직전에 안내한다. */
 export function Trial({ title }: { title: ReactNode }) {
   return (
     <section id="trial" className={`scroll-mt-16 bg-white ${WRAP}`}>
       <h2 className={TITLE}>{title}</h2>
+      <p className="mt-4 max-w-3xl break-keep text-base leading-relaxed text-body sm:text-lg">
+        {TRIAL_TERMS.recruitment} <span className="block">{TRIAL_TERMS.start}</span>
+      </p>
       <ol className="mt-6 grid gap-1 sm:grid-cols-2 lg:grid-cols-4 lg:gap-[3vw]">
         {TRIAL_STEPS.map((s, i) => (
           <li key={s.name} className="grid grid-cols-[2.5rem_1fr] py-3 md:block md:py-[1.2vw]">
@@ -46,7 +35,10 @@ export function Trial({ title }: { title: ReactNode }) {
           </li>
         ))}
       </ol>
-      <Rows rows={TRIAL_TERMS} className="mt-6 grid gap-5 border-t border-line pt-6 sm:grid-cols-2 md:mt-[2.4vw] lg:grid-cols-[1.4fr_0.7fr_1fr_1fr] lg:gap-[3vw]" />
+      <div className="mt-6 space-y-2 border-t border-line pt-5 text-base leading-relaxed text-body">
+        <p className="break-keep"><strong className="font-semibold text-ink">인쇄비와 배송비</strong>는 {TRIAL_TERMS.print}</p>
+        <p className="break-keep"><strong className="font-semibold text-ink">정식 요금</strong>은 {TRIAL_TERMS.price}</p>
+      </div>
       <a href="#consult" className="press mt-8 inline-flex h-12 items-center gap-2 rounded-full bg-brand-500 px-6 text-base font-bold text-ink hover:bg-brand-400">
         {CONSULT_LABEL}
         <Arrow />

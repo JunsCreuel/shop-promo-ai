@@ -24,17 +24,17 @@ export const CARE_JOBS: readonly { name: string; what: string }[] = [
 /** 2주 무료 체험이 진행되는 차례 */
 export const TRIAL_STEPS: readonly { name: string; what: string }[] = [
   { name: "신청", what: "상호 또는 회사명, 연락처, 업종" },
-  { name: "범위 합의", what: "만들 홍보물과 수량, 수정 일정, 인쇄 · 배송 실비" },
+  { name: "체험 준비", what: "홍보물 종류와 수량, 수정 일정 협의" },
   { name: "2주 체험", what: "일정 제안, 시안 확인과 수정, 승인한 버전만 게시와 발주" },
-  { name: "체험 종료", what: "요금제별 가격과 제공 범위 확인 후 이용 여부 선택" },
+  { name: "체험 종료", what: "유료 서비스 이용 여부 선택" },
 ];
 /** 체험 조건. 모집 수는 모집할 수이고 이미 맡은 고객 수가 아니다 */
-export const TRIAL_TERMS: readonly { label: string; value: string }[] = [
-  { label: "첫 모집", value: "매장 · 온라인 쇼핑몰 · 기업 합계 10곳, 한 곳씩 차례로 시작" },
-  { label: "이용료", value: "2주 무료" },
-  { label: "인쇄 · 배송 실비", value: "체험 시작 전에 부담할 쪽과 금액 합의" },
-  { label: "정식 요금", value: "미정, 체험 종료 시 요금제별로 안내" },
-];
+export const TRIAL_TERMS = {
+  recruitment: "부산·김해 지역의 매장, 온라인 쇼핑몰, 기업 총 10곳을 모집합니다.",
+  start: "체험은 한 곳씩 차례로 시작합니다. 2주 동안 서비스 이용료는 없습니다.",
+  print: "체험 전에 실비를 확인하고 누가 얼마를 부담할지 함께 정합니다.",
+  price: "아직 정해지지 않았습니다. 체험이 끝나면 요금제별 가격과 서비스 범위를 안내해 드립니다.",
+} as const;
 
 /** 자주 묻는 질문 (첫 화면은 펼쳐 보기, /help 는 글 한 편씩). 답은 합니다체 */
 export const CARE_FAQ: readonly { slug: string; q: string; a: string }[] = [

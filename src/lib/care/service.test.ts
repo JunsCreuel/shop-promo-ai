@@ -4,8 +4,8 @@ import { CONSULT_LABEL, HOME_NAV, SITE } from "@/config/site";
 import { CARE_CASES, CARE_FACTS, CARE_FAQ, CARE_JOBS, CARE_REQUEST, TRIAL_STEPS, TRIAL_TERMS } from "./service";
 
 const helpText = HELP_CATEGORIES.flatMap((c) => articlesOf(c.id)).flatMap((a) => [a.q, a.lead, ...a.sections.flatMap((s) => [s.title, ...(s.body ?? []), ...(s.steps ?? [])])]);
-const cells = [...CARE_FACTS.map((r) => r.value), ...CARE_JOBS.map((r) => r.what), ...TRIAL_STEPS.map((r) => r.what), ...TRIAL_TERMS.map((r) => r.value), ...CARE_REQUEST.rows.map((r) => r.value)];
-const everyLine = [...cells, ...CARE_FAQ.flatMap((f) => [f.q, f.a]), ...helpText, SITE.tagline, SITE.description, CONSULT_LABEL, ...HOME_NAV.map((n) => n.label)];
+const cells = [...CARE_FACTS.map((r) => r.value), ...CARE_JOBS.map((r) => r.what), ...TRIAL_STEPS.map((r) => r.what), ...CARE_REQUEST.rows.map((r) => r.value)];
+const everyLine = [...cells, ...Object.values(TRIAL_TERMS), ...CARE_FAQ.flatMap((f) => [f.q, f.a]), ...helpText, SITE.tagline, SITE.description, CONSULT_LABEL, ...HOME_NAV.map((n) => n.label)];
 
 describe("서비스 안내 글", () => {
   it("대상은 매장 · 온라인 쇼핑몰 · 기업, 맡는 일 넷", () => {
@@ -14,10 +14,10 @@ describe("서비스 안내 글", () => {
   });
 
   it("체험 조건: 10곳은 모집할 수, 실비 · 범위는 시작 전 합의, 정식 요금은 미정", () => {
-    const of = (label: string) => TRIAL_TERMS.find((r) => r.label === label)?.value;
-    expect(of("첫 모집")).toContain("10곳");
-    expect(of("인쇄 · 배송 실비")).toContain("합의");
-    expect(of("정식 요금")).toContain("미정");
+    expect(TRIAL_TERMS.recruitment).toMatch(/부산.*김해.*매장.*온라인 쇼핑몰.*기업.*총 10곳/);
+    expect(TRIAL_TERMS.start).toMatch(/한 곳씩.*2주.*이용료는 없습니다/);
+    expect(TRIAL_TERMS.print).toMatch(/체험 전에.*실비.*누가 얼마를 부담/);
+    expect(TRIAL_TERMS.price).toMatch(/아직 정해지지 않았습니다.*체험이 끝나면.*요금제별/);
     expect(TRIAL_STEPS).toHaveLength(4);
     for (const line of everyLine) if (line.includes("10곳")) expect(line, line).not.toMatch(/고객 10곳|10곳과|10곳이 이용|확보|달성/);
   });
