@@ -8,6 +8,7 @@ import { CoverRoot, Go, Plain, useCover } from "./controls";
 import { blankChat, channelOf, openAt, wantOf, type Door } from "./door";
 import { draftsOf, factsFor, lanesOf, leftOrder, withOrder } from "./roomDrafts";
 import { AskFact } from "./Facts";
+import { AutoMake } from "./AutoMake";
 import { Originals, picOf } from "./Originals";
 import { OLD, PickOld, takeMedia, type Held } from "./Pick";
 import { CHANNELS, FIRST_MAX, MAX_SOURCES, changeBrief, chosen, firstWords, hasStory, lastChange, mediaUrl, readProject, usedBy, type ChannelId, type Project } from "./project";
@@ -125,6 +126,8 @@ function Inside({ first, door, active, connected, onGuard, onHome, onRefs, onOpe
   };
   /** 고른 형식. 자료가 없으면 시작하는 방법부터 보인다. 포스터는 바로 대화를 열고, 직접 배치할 때만 여기로 온다 */
   const [aim, setAim] = useState<ChannelId | null>(door.make && door.make !== "poster" && !start.sources.length ? door.make : null);
+  /** 릴스 자동 제작 창 */
+  const [autoOpen, setAutoOpen] = useState(false);
   function begin(c: ChannelId) {
     if (c === "poster") return void make(c);
     if (c === "reels" ? chosen(project).length : sources.length || brief.notice.trim()) return void make(c);
@@ -156,7 +159,8 @@ function Inside({ first, door, active, connected, onGuard, onHome, onRefs, onOpe
     setAim(null);
     if (!project.channels.includes(c)) change((p) => ({ ...p, channels: [...p.channels, c] }));
     if (c === "reels") {
-      if (!project.edit) planner.first();
+      // 처음 만드는 릴스는 자동 제작부터
+      if (!project.edit) return setAutoOpen(true);
       return go("reel");
     }
     // 건넬 것이 없으면 빈 대화로. 열어만 둔 빈 대화가 있으면 그것을 쓴다
@@ -264,7 +268,7 @@ function Inside({ first, door, active, connected, onGuard, onHome, onRefs, onOpe
   const [copied, setCopied] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const letGo = useRef(false);
-  useCover(stuck !== null || old);
+  useCover(stuck !== null || old || autoOpen);
   const [told, setTold] = useState(false);
   // 저장이 처음 막혔을 때 한 번 알린다
   if (saved === "failed" && !told) {
@@ -487,6 +491,24 @@ function Inside({ first, door, active, connected, onGuard, onHome, onRefs, onOpe
           setOld(false);
           openDesign(d);
         }}
+      />
+      <AutoMake
+        open={autoOpen}
+        brief={brief}
+        using={chosen(project).length}
+        connected={connected === true}
+        planner={planner}
+        onBrief={(part, key) => change((p) => changeBrief(p, part), key)}
+        onDone={() => {
+          setAutoOpen(false);
+          go("reel");
+        }}
+        onManual={() => {
+          setAutoOpen(false);
+          if (!project.edit) planner.first();
+          go("reel");
+        }}
+        onClose={() => setAutoOpen(false)}
       />
       <AskFact name={fact} brief={brief} onBrief={(part, key) => change((p) => changeBrief(p, part), key)} onClose={() => setFact(null)} />
       <Modal

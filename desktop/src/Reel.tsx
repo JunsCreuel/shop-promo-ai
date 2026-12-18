@@ -4,7 +4,7 @@ import { H, W, loadReelFont, textAreas, type ReelMedia } from "@/components/reel
 import { Icon } from "@/components/ui/Icon";
 import { Modal } from "@/components/ui/Modal";
 import { missingOf, type Brief } from "@/lib/reels/brief";
-import { FPS, LANES, cutAt, cutStart, onFrame, place, type Cut, type EditPlan, type FactKey, type Lane, type Over, type Sound } from "@/lib/reels/edit";
+import { FPS, LANES, cutAt, cutStart, editSeconds, onFrame, place, sec, type Cut, type EditPlan, type FactKey, type Lane, type Over, type Sound } from "@/lib/reels/edit";
 import { absentFacts, addFacts, factName, oddFigures, oddTexts } from "@/lib/reels/facts";
 import { MAX_CUTS, beyond, blockedBy, captionsOf, detachSound, dropCut, dropItem, freeCaption, moveCut, setLine as putLine, setOver, setSound, splitCut, swapShot, tieCaption, trimCut, wordsOf, type Fit, type Shot } from "@/lib/reels/lanes";
 import { repeats as likeRecent, shapeOf, type Wish } from "@/lib/reels/habit";
@@ -433,7 +433,13 @@ export function Reel({ work, edit: live, media, frames, planner, off, connected,
     if (missing.length || banned.length) {
       openOther("review");
       say("올리기 전 확인할 항목 있음", false);
-    } else void job.make(live, false, `${project.name} 최종`);
+    } else {
+      // 자동으로 만든 편집을 처음 올릴 영상으로 저장할 때: 자동 초안에서 바뀐 곳 수를 남긴다
+      const auto = project.auto && !project.auto.doneAt ? project.auto : null;
+      // 장면을 빼거나 늘리면 따라 바뀌는 전체 길이 줄은 세지 않는다
+      const changed = auto ? changesOf(auto.edit, live, nameOf).length - (editSeconds(auto.edit) !== editSeconds(live) ? 1 : 0) : 0;
+      void job.make(live, false, `${project.name} 최종`, undefined, auto ? `자동 초안에서 바꾼 곳 ${changed}개` : undefined).then((ok) => ok && auto && stamp((p) => (p.auto && !p.auto.doneAt ? { ...p, auto: { ...p.auto, doneAt: new Date().toISOString(), changed } } : p)));
+    }
   };
   const confirmed = versions.some((v) => v.ok && same(v.n));
   const saves = { draft: { label: "검토용 MP4 저장", onClick: draft, disabled: !ready }, full: { label: "올릴 영상 저장", onClick: full, disabled: !ready } };
@@ -510,6 +516,16 @@ export function Reel({ work, edit: live, media, frames, planner, off, connected,
             <Plain className="ml-2" onClick={() => setViewing(null)}>
               지금 편집으로
             </Plain>
+          </div>
+        ) : planner.justMade && project.auto ? (
+          <div role="status" className="absolute top-3 left-4 z-10 flex items-center rounded-btn bg-surface py-1 pr-1 pl-4 text-sm">
+            <b className="mr-2">자동 초안</b>
+            <span className="text-body tabular-nums">
+              장면 {project.auto.edit.cuts.length}개 · {sec(editSeconds(project.auto.edit))}초{project.auto.looked > 0 && ` · 자료 분석 ${project.auto.looked}개 · 분석 원가 ${project.auto.won.toLocaleString("ko-KR")}원`}
+            </span>
+            <IconButton className="ml-1" label="자동 초안 알림 닫기" onClick={planner.seenMade}>
+              <Icon name="x" className="h-4 w-4" />
+            </IconButton>
           </div>
         ) : (
           planner.fresh && (

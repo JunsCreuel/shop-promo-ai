@@ -10,9 +10,9 @@ import { Go, Plain } from "./controls";
 import { soundsOf, type Project, type Version } from "./project";
 import type { Work } from "./useProject";
 
-type Made = { data: Uint8Array; name: string; draft: boolean; version?: Version };
+type Made = { data: Uint8Array; name: string; draft: boolean; version?: Version; /** 저장 창에 함께 보일 한 줄 */ note?: string };
 /** ratio = 영상 만드는 중 · sending = 링크에 올리는 중 */
-type Job = { ratio: number; link?: boolean } | { sending: true } | { file: string; draft: boolean } | { link: string; n: number } | { error: string; again?: () => void; login?: boolean; link?: boolean };
+type Job = { ratio: number; link?: boolean } | { sending: true } | { file: string; draft: boolean; note?: string } | { link: string; n: number } | { error: string; again?: () => void; login?: boolean; link?: boolean };
 
 /** 정한 글자 수에 들 때까지 낮춘 JPEG. 들지 않으면 빈 글 */
 function jpegOf(from: HTMLVideoElement, w: number, h: number, max: number): string {
@@ -53,14 +53,17 @@ export function useExport(project: Project, media: ReadonlyMap<string, ReelMedia
   useEffect(() => () => void (stop.current = true), []);
 
   const addVersion = (version: Version) => stamp((p) => (p.versions.some((v) => v.n === version.n) ? p : { ...p, versions: [...p.versions, version] }));
-  async function save(made: Made) {
-    const { version, draft } = made;
+  /** 저장했으면 true */
+  async function save(made: Made): Promise<boolean> {
+    const { version, draft, note } = made;
     try {
       const file = await window.studio.exportVideo(made.name, made.data);
-      setJob(file ? { file, draft } : null);
+      setJob(file ? { file, draft, note } : null);
       if (file && version) addVersion(version);
+      return Boolean(file);
     } catch {
       setJob({ error: "영상 파일을 저장하지 못했어요. 저장할 폴더를 다시 골라 주세요.", again: () => void save(made) });
+      return false;
     }
   }
   /** 못 만들었거나 멈췄으면 null */
@@ -79,9 +82,10 @@ export function useExport(project: Project, media: ReadonlyMap<string, ReelMedia
       return null;
     }
   }
-  async function make(plan: EditPlan, draft: boolean, name: string, version?: Version) {
+  /** 저장했으면 true */
+  async function make(plan: EditPlan, draft: boolean, name: string, version?: Version, note?: string): Promise<boolean> {
     const blob = await encode({ ...project, edit: plan }, draft ? 0.5 : 1);
-    if (blob) await save({ data: new Uint8Array(await blob.arrayBuffer()), name, draft, version });
+    return blob ? save({ data: new Uint8Array(await blob.arrayBuffer()), name, draft, version, note }) : false;
   }
   /** 시안 하나의 검토 링크. 그 시안은 올리기 전에 남겨 두어 링크의 영상과 늘 같다 */
   async function share(version: Version) {
@@ -141,6 +145,7 @@ export function useExport(project: Project, media: ReadonlyMap<string, ReelMedia
           {saved.file}
         </p>
       )}
+      {saved?.note && <p className="mt-3 text-sm text-body">{saved.note}</p>}
       {linked && (
         <div className="space-y-3">
           <p className="rounded-btn bg-subtle px-4 py-3 text-sm break-all select-text">{linked.link}</p>

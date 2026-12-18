@@ -19,6 +19,8 @@ export type ChannelId = keyof typeof CHANNELS;
 export type Version = { n: number; at: string; edit: EditPlan; accent: Accent; music: Music | null; brief: Brief; post: string; /** 확정한 때 */ ok?: string; /** 사장님이 검토 링크에서 직접 확정함 (없으면 담당자가 표시) */ okBy?: "shop"; /** 사장님 검토 링크 */ link?: string };
 /** 시안에 달린 수정 요청. at 이 null 이면 영상 전체 */
 export type Ask = { id: string; version: number; at: number | null; cut: string | null; text: string; done: boolean; /** 사장님이 검토 링크에서 남김. 원문은 고치거나 지우지 않는다 */ from?: "shop" };
+/** [자동으로 만들기] 기록. 올릴 영상으로 처음 저장할 때 자동 초안에서 바뀐 곳 수를 남긴다 */
+export type AutoLog = { at: string; /** 분석 원가 (원) */ won: number; /** 이번에 분석한 자료 수 */ looked: number; /** 자동으로 놓은 편집 */ edit: EditPlan; doneAt?: string; changed?: number };
 /** 홍보 건 하나 (가게 하나가 여러 건을 가진다) */
 export type Project = {
   id: string;
@@ -54,11 +56,12 @@ export type Project = {
   notes: Note[];
   /** 포스터 대화마다 확인한 의뢰 */
   orders: Order[];
+  auto: AutoLog | null;
 };
 
 export const MAX_SOURCES = 12;
 
-export const newProject = (): Project => ({ id: crypto.randomUUID(), name: "새 홍보", channels: [], versions: [], asks: [], factsAt: "", checked: {}, cover: "", brief: { ...emptyBrief(), goal: "news" }, sources: [], plans: [], edit: null, accent: "white", music: null, post: "", shape: null, focus: "", poster: null, chatAt: "", drafts: [], notes: [], orders: [] });
+export const newProject = (): Project => ({ id: crypto.randomUUID(), name: "새 홍보", channels: [], versions: [], asks: [], factsAt: "", checked: {}, cover: "", brief: { ...emptyBrief(), goal: "news" }, sources: [], plans: [], edit: null, accent: "white", music: null, post: "", shape: null, focus: "", poster: null, chatAt: "", drafts: [], notes: [], orders: [], auto: null });
 /** 예전에 저장한 작업에 없는 칸을 채운다 */
 export const readProject = (p: Partial<Project>): Project => ({ ...newProject(), ...p });
 /** 아무것도 하지 않은 새 작업은 파일로 남기지 않는다 */

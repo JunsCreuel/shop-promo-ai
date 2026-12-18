@@ -51,6 +51,8 @@ export type Source = {
   off?: boolean;
   /** 담당자가 직접 고친 칸. 자동 분석이 덮어쓰지 않는다 */
   hand?: HandKey[];
+  /** 자동 분석을 받은 때. 있으면 [자동으로 만들기]가 다시 분석하지 않는다 */
+  looked?: string;
 };
 const HAND = ["role", "shows", "ask", "say", "subject", "point", "moments"] as const;
 export type HandKey = (typeof HAND)[number];
