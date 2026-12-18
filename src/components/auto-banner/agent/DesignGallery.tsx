@@ -126,9 +126,9 @@ export function DesignGallery({
           ))}
         </div>
         {suggestion && lastCard && (
-          <div className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-2 rounded-card border border-line-soft bg-white px-4 py-3" role="status">
+          <div className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-2 rounded-card bg-subtle px-4 py-3" role="status">
             <p className="min-w-0 flex-1 text-sm">
-              <span className="font-semibold text-ink">이 홍보로 제작을 원하시나요?</span> <span className="text-muted">{cardTitle(lastCard)}</span>
+              <span className="font-semibold text-ink">이 홍보로 만들까요?</span> <span className="text-muted">{cardTitle(lastCard)}</span>
             </p>
             <div className="flex gap-2">
               <Chip onClick={() => {
@@ -200,8 +200,8 @@ export function DesignGallery({
 function CardText({ kind, title }: { kind: string; title: string }) {
   return (
     <span className="mt-2 block min-w-0">
-      {kind && <span className="block text-xs text-muted">{kind}</span>}
-      <span className="block truncate text-sm font-semibold text-ink">{title}</span>
+      <span className="block line-clamp-2 break-keep text-sm font-semibold leading-snug text-ink">{title}</span>
+      {kind && <span className="mt-0.5 block text-xs text-muted">{kind}</span>}
     </span>
   );
 }

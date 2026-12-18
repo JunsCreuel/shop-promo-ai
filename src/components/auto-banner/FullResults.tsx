@@ -806,9 +806,9 @@ export function FullResults({ job, saved, unlimited = false, talkHost = null, on
         )}
       {!column && <ResultSteps stage={stage} onGo={goStep} />}
       {/* 결과물 무대 (DESIGN.md: subtle 위 종이 처리 · 기울이지 않음). 큰 그림 → 작은 시안 줄 */}
-      <div ref={stageRef} className="scroll-mt-20 rounded-panel bg-subtle p-4 sm:p-6">
+      <div ref={stageRef} className="scroll-mt-20 rounded-panel bg-subtle p-3 sm:p-6">
         {sel && (!column || tap || (!ready && sel.status !== "loading")) && (
-          <div className="mx-auto max-w-[440px]">
+          <div className="mx-auto max-w-[480px]">
             {ready && view !== null && !edited[view] && sel.image ? (
               // 시안을 누르면 고르는 카드 (2026-12-07 대표 B안): 글자 크기 · 글꼴 · 위치, 배경 색 · 사진
               <PosterTap
@@ -850,7 +850,7 @@ export function FullResults({ job, saved, unlimited = false, talkHost = null, on
           </div>
         )}
         {/* 작은 시안: 누르면 위 큰 그림이 바뀜 (고른 것 ink 2px). 세 번째 자리 = "다른 시안 세트 추가제작" */}
-        <ul className="mx-auto mt-4 grid max-w-[440px] grid-cols-3 gap-3">
+        <ul className="mx-auto mt-5 grid max-w-[480px] grid-cols-3 gap-3">
           {slots.map((s, i) =>
             s.status === "wait" ? null : (
               <li key={i} className="space-y-1.5">
@@ -861,7 +861,7 @@ export function FullResults({ job, saved, unlimited = false, talkHost = null, on
                   onClick={() => (s.status === "done" ? pick(i) : setPicked(i))}
                   aria-pressed={view === i}
                   aria-label={`${LOOK_INFO[s.look].name} 크게 보기`}
-                  className={`relative block w-full overflow-hidden rounded-print bg-white transition-shadow duration-200 ${view === i ? "ring-2 ring-ink ring-offset-2 ring-offset-subtle" : "hover:ring-1 hover:ring-line"}`}
+                  className={`relative block w-full overflow-hidden rounded-print bg-white transition-shadow duration-200 ${view === i ? "ring-2 ring-brand-500 ring-offset-2 ring-offset-subtle" : "hover:ring-1 hover:ring-line"}`}
                 >
                   {s.status === "done" && s.image ? (
                     // eslint-disable-next-line @next/next/no-img-element -- 서버가 준 그림 (data URL)
@@ -949,7 +949,7 @@ export function FullResults({ job, saved, unlimited = false, talkHost = null, on
 
       {/* 고른 시안: 이름 → 글 고치기 · 수정하기(보조) → 시안 재생성(글자 버튼). 다운로드는 아래 띠 하나. 이름은 디자인·UX팀 p016-structure.md 이름 표(W2·W4·W6)와 같게 */}
       {sel && !allFailed && (
-        <section ref={actionsRef} className="space-y-3">
+        <section ref={actionsRef} className="space-y-4 border-t border-line-soft pt-4">
           {/* 디자인 기법 이름("얼굴 클로즈업")은 손님에게 뜻 없는 안쪽 말이라 보이지 않음 (2026-12-07 대표 "이건 뭐야") */}
           {/*
             수정 = 문구 수정 · 디테일 수정 둘만 (2026-12-02 대표, 이름은 대표 선택 — 예전 "글자 고치기 · 말로 고치기" "누끼 · 위치 옮기기 · 지우기 · 크기 변경 · 사진 추가 다 빼"):
@@ -989,7 +989,7 @@ export function FullResults({ job, saved, unlimited = false, talkHost = null, on
             </div>
           )}
           {ready && view !== null && fix && (
-            <div className="space-y-2 rounded-card border border-line bg-white p-4">
+            <div className="space-y-2 rounded-card bg-subtle p-3 sm:p-4">
               {fixLines.map((t, k) => (
                 <div key={k} className="flex gap-2">
                   <input className="h-12 min-w-0 flex-1 rounded-btn border border-line px-3 text-base" value={t} maxLength={40} onChange={(e) => setFixLines((xs) => xs.map((x, j) => (j === k ? e.target.value : x)))} aria-label={`문구 ${k + 1}`} />
@@ -1031,9 +1031,9 @@ export function FullResults({ job, saved, unlimited = false, talkHost = null, on
           {ready && view !== null && (hqFile || Object.keys(sizeView[view] ?? {}).length > 0) && (
             <div className="space-y-2">
               <p className="text-sm font-semibold text-ink">다른 크기</p>
-              <ul className="divide-y divide-line-soft rounded-card border border-line bg-white">
+              <ul className="divide-y divide-line-soft border-y border-line-soft">
                 {hqFile && (
-                  <li className="flex items-center justify-between gap-3 px-4 py-2.5">
+                  <li className="flex items-center justify-between gap-3 py-2.5">
                     <span className="text-sm text-ink">{PRINT_NAME}</span>
                     <button type="button" onClick={() => void savePrint(view, hqFile)} className="press inline-flex h-10 items-center rounded-btn border border-line px-3 text-sm font-semibold text-ink hover:bg-subtle">
                       다운로드
@@ -1041,7 +1041,7 @@ export function FullResults({ job, saved, unlimited = false, talkHost = null, on
                   </li>
                 )}
                 {Object.entries(sizeView[view] ?? {}).map(([aspect, url]) => (
-                  <li key={aspect} className="flex items-center justify-between gap-3 px-4 py-2.5">
+                  <li key={aspect} className="flex items-center justify-between gap-3 py-2.5">
                     <span className="text-sm text-ink">{SIZE_NAME[aspect] ?? aspect}</span>
                     <button type="button" onClick={() => void downloadSize(view, aspect, url)} className="press inline-flex h-10 items-center rounded-btn border border-line px-3 text-sm font-semibold text-ink hover:bg-subtle">
                       다운로드
