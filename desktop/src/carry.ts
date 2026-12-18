@@ -24,3 +24,15 @@ export async function carryPhotos(project: string, sources: readonly Source[], m
   }
   return { photos: out, left: sources.filter((s) => !sent.has(s.id)) };
 }
+
+/** 고른 사진 파일을 긴 변 1600 JPEG 로 (시안의 사진 교체) */
+export async function fileJpeg(file: File): Promise<string> {
+  const pic = await createImageBitmap(file);
+  const k = Math.min(1, LONG / Math.max(pic.width, pic.height));
+  const c = document.createElement("canvas");
+  c.width = Math.round(pic.width * k);
+  c.height = Math.round(pic.height * k);
+  c.getContext("2d")?.drawImage(pic, 0, 0, c.width, c.height);
+  pic.close();
+  return c.toDataURL("image/jpeg", 0.88);
+}

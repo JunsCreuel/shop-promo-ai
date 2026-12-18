@@ -148,7 +148,7 @@ export function Talks({ talks, onAdd, onClose }: { talks: readonly Talk[]; onAdd
                   <span className="mr-2 text-muted">{whenOf(t.at)}</span>
                   {t.text.split("\n")[0].slice(0, 28)}
                 </summary>
-                <p className="mb-3 rounded-[7px] bg-[#f0f3ed] p-3 text-[14px] leading-relaxed whitespace-pre-line select-text">{t.text}</p>
+                <p className="mb-3 rounded-[7px] bg-subtle p-3 text-[14px] leading-relaxed whitespace-pre-line select-text">{t.text}</p>
               </details>
             </li>
           ))}

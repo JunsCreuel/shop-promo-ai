@@ -1331,7 +1331,7 @@ export function CreateChat(p: Props) {
   useReport("chat", {
     phase: reads ? "reading" : "talk",
     ready: confirm && !overlay && !reads && !p.locked && banned.length === 0,
-    cost: { make: p.useLabel ?? "", fix: "", retry: "" },
+    cost: { make: p.useLabel ?? "", fix: "", retry: "", more: "" },
     photos: p.photos.length,
     rows: cardRows.map(({ key, label, value }) => ({ key, label, value })),
     // 업종 칩을 누른 답은 적은 말이 아니라 뺀다

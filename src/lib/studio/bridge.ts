@@ -33,7 +33,9 @@ export type BridgeState = {
   asking: boolean;
   why: string;
   /** 누르면 줄어드는 횟수 ("1회 사용"). 세지 않는 계정이면 빈 글 */
-  cost: { make: string; fix: string; retry: string };
+  cost: { make: string; fix: string; retry: string; more: string };
+  /** 다른 시안 세트를 더 만들 수 있음 */
+  more: boolean;
   photos: number;
   /** "이렇게 만들게요"의 줄. 대화를 벗어나면 null */
   rows: { key: string; label: string; value: string }[] | null;
@@ -41,7 +43,7 @@ export type BridgeState = {
   said: string[] | null;
   slots: BridgeSlot[];
 };
-export const BLANK: BridgeState = { phase: "idle", ready: false, asking: false, why: "", cost: { make: "", fix: "", retry: "" }, photos: 0, rows: null, said: null, slots: [] };
+export const BLANK: BridgeState = { phase: "idle", ready: false, asking: false, why: "", cost: { make: "", fix: "", retry: "", more: "" }, more: false, photos: 0, rows: null, said: null, slots: [] };
 
 export type BridgeCommand =
   | { do: "make" }
@@ -50,7 +52,9 @@ export type BridgeCommand =
   | { do: "say"; text: string }
   | { do: "photos"; photos: string[] }
   | { do: "pick"; slot: number }
-  | { do: "fix"; slot: number; text: string };
+  | { do: "more" }
+  /** photo 가 있으면 그 사진으로 배경 사진을 바꾼다 (긴 변 1600 JPEG) */
+  | { do: "fix"; slot: number; text: string; photo?: string };
 
 /** 고칠 말 한 번의 길이 */
 export const FIX_MAX = 400;

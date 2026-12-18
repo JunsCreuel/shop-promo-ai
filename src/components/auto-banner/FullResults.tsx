@@ -721,17 +721,27 @@ export function FullResults({ job, saved, unlimited = false, talkHost = null, on
 
   const kept = (src: string | undefined) => (src?.startsWith("/api/designs/") ? src : "");
   const left1 = trial ? "유료 전용" : tail("1회").replace(" · ", "");
+  /** 프로그램의 "다른 시안 생성": 같은 화면의 + 칸과 같은 조건 */
+  const canMore = !allFailed && !busy && !working && (waiting > 0 || (paidSet && !trial));
+  const moreCost = (waiting > 0 ? moreTail : setTail).replace(" · ", "");
   useReport("results", {
     phase: allFailed ? "failed" : busy || working ? "drawing" : "done",
     ready: done.length > 0 && !busy && !working && !asking && !trial,
     asking,
-    cost: { make: "", fix: left1, retry: failedPay ? tail(`${failedPay}회`).replace(" · ", "") : "" },
+    cost: { make: "", fix: left1, retry: failedPay ? tail(`${failedPay}회`).replace(" · ", "") : "", more: canMore ? moreCost : "" },
+    more: canMore,
     slots: slots.flatMap((x, slot) => (x.status === "wait" ? [] : [{ slot, state: x.status, look: LOOK_INFO[x.look].name, src: x.status === "done" ? kept(edited[slot] ?? x.image) : "", prev: kept(prevOn[slot]), message: [x.message, ...(x.reasons ?? [])].filter(Boolean).join(" · ") }])),
   });
   useCommand((cmd) => {
     if (cmd.do === "pick" && slots[cmd.slot] && slots[cmd.slot].status !== "wait") setPicked(cmd.slot);
     if (cmd.do === "retry" && allFailed && !(trial && failedPay > 0)) retryFailed();
-    if (cmd.do === "fix" && !trial && !busy && !working) void ask(cmd.slot, cmd.text, true);
+    if (cmd.do === "more" && canMore) (waiting > 0 ? more() : moreSet());
+    // 사진 교체: 받은 사진으로 배경 사진을 바꿔 그 시안을 고쳐 그린다 (시안을 눌러 하는 사진 올리기와 같은 길)
+    const on = cmd.do === "fix" ? slots[cmd.slot] : undefined;
+    if (cmd.do === "fix" && cmd.photo && on?.status === "done" && !trial && !busy && !working) {
+      setPicked(cmd.slot);
+      void draw(cmd.slot, on.look, false, false, true, { texts: drawnTexts.current[cmd.slot] ?? [], instruction: cmd.text, photo: cmd.photo });
+    } else if (cmd.do === "fix" && !cmd.photo && !trial && !busy && !working) void ask(cmd.slot, cmd.text, true);
     if (cmd.do === "say" && view !== null) void ask(view, cmd.text);
   });
 

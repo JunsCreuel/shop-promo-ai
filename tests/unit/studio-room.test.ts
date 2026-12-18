@@ -131,6 +131,16 @@ describe("화면과 본체 사이", () => {
     expect(cleanCommand({ do: "open" })).toBeNull();
     expect(cleanCommand({ do: "photos", photos: ["https://x"] })).toBeNull();
   });
+  it("다른 시안 생성과 사진 교체", () => {
+    expect(cleanState({ ...BLANK, more: "yes", cost: { make: "", fix: "", retry: "", more: "2회" } })).toMatchObject({ more: false, cost: { more: "2회" } });
+    expect(cleanState({ ...BLANK, more: true })?.more).toBe(true);
+    expect(cleanCommand({ do: "more", slot: 3 })).toEqual({ do: "more" });
+    const photo = "data:image/jpeg;base64,AAAA";
+    expect(cleanCommand({ do: "fix", slot: 1, text: "사진 교체", photo })).toEqual({ do: "fix", slot: 1, text: "사진 교체", photo });
+    // 사진이 맞지 않으면 사진 없이 고쳐 그리지 않는다
+    expect(cleanCommand({ do: "fix", slot: 1, text: "사진 교체", photo: "https://x" })).toBeNull();
+    expect(cleanCommand({ do: "fix", slot: 1, text: "색상 변경" })).toEqual({ do: "fix", slot: 1, text: "색상 변경" });
+  });
   it("두 장은 같은 배율로 무대 안에 들어온다", () => {
     expect(fitWidth({ w: 860, h: 646 }, 0.75, false)).toBe(450);
     expect(fitWidth({ w: 688, h: 2000 }, 0.75, true)).toBe(300);

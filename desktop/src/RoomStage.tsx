@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState, type MouseEvent, type ReactNode } from "react";
+import { Spinner } from "@/components/ui/Spinner";
 import { Icon } from "@/components/ui/Icon";
 import type { Source } from "@/lib/reels/source";
 import { cn } from "@/lib/utils/cn";
@@ -23,10 +24,14 @@ type ArtsProps = {
   onPlacing: () => void;
   onSpot: (s: Spot) => void;
   onNote: (id: string) => void;
+  /** 보기 도구 줄 앞에 더 놓을 것 (비교 · 주석) */
+  extra?: ReactNode;
+  /** 무대 아래 (시안 줄) */
+  foot?: ReactNode;
 };
 
 /** 시안 무대. 번호는 화면에만 얹는다 */
-export function RoomArts({ project, arts, all, notes, pins, active, placing, spot, scale, onScale, onPlacing, onSpot, onNote }: ArtsProps) {
+export function RoomArts({ project, arts, all, notes, pins, active, placing, spot, scale, onScale, onPlacing, onSpot, onNote, extra, foot }: ArtsProps) {
   const box = useRef<HTMLDivElement>(null);
   const [size, setSize] = useState({ w: 0, h: 0 });
   useEffect(() => {
@@ -51,9 +56,9 @@ export function RoomArts({ project, arts, all, notes, pins, active, placing, spo
   };
   const pin = "absolute grid h-[29px] w-[29px] -translate-x-[20%] -translate-y-[90%] place-items-center rounded-full rounded-bl-[3px] border-2 border-white text-[13px] leading-none font-bold text-white tabular-nums shadow-[0_2px_5px_#17261955]";
   return (
-    <div className="flex min-h-0 flex-1 flex-col">
-      <div ref={box} className="dots min-h-0 flex-1 overflow-auto">
-        <div className="flex min-h-full w-max min-w-full px-[30px] py-[23px]">
+    <div className="dots relative flex min-h-0 flex-1 flex-col">
+      <div ref={box} className="min-h-0 flex-1 overflow-auto">
+        <div className="flex min-h-full w-max min-w-full px-[30px] py-5">
           <div className={cn("m-auto flex", two && "gap-[18px]")}>
             {size.w > 0 &&
               arts.map((d, i) => (
@@ -64,7 +69,7 @@ export function RoomArts({ project, arts, all, notes, pins, active, placing, spo
                       <span className="shrink-0 text-[11px] font-normal text-muted">{i ? "수정 후" : "수정 전"}</span>
                     </figcaption>
                   )}
-                  <div className={cn("relative shadow-[0_8px_22px_#263c3421,0_1px_3px_#263c3417]", placing && "cursor-crosshair")} style={{ width, aspectRatio: d.w / d.h }} onClick={(e) => put(e, d)}>
+                  <div className={cn("relative shadow-[0_8px_22px_#00000021,0_1px_3px_#00000017]", placing && "cursor-crosshair")} style={{ width, aspectRatio: d.w / d.h }} onClick={(e) => put(e, d)}>
                     <img src={mediaUrl(project, d.file)} alt={`V${d.n} ${draftName(d, all)}`} draggable={false} className="block h-full w-full" />
                     {pins &&
                       notes.map(
@@ -100,15 +105,17 @@ export function RoomArts({ project, arts, all, notes, pins, active, placing, spo
           </div>
         </div>
       </div>
-      <div role="toolbar" aria-label="보기" className="mx-auto my-[18px] flex shrink-0 items-center gap-[3px] rounded-[10px] border border-[#dfe4db] bg-surface p-[5px] shadow-[0_2px_7px_#263c340e]">
+      {foot}
+      <div role="toolbar" aria-label="보기" className="absolute top-1/2 right-3 z-10 flex -translate-y-1/2 flex-col items-center gap-[3px] rounded-[10px] border border-line-soft bg-surface/95 p-[5px] shadow-[0_2px_7px_#0000000e]">
+        {extra}
         <Tool label="축소" disabled={scale <= ZOOM.min} onClick={() => onScale(scale - ZOOM.step)}>
           <Mark name="minus" className="h-[17px] w-[17px]" />
         </Tool>
-        <span role="status" aria-label="배율" className="w-[47px] text-center text-[13px] font-medium tabular-nums">{`${Math.round(scale * 100)}%`}</span>
+        <span role="status" aria-label="배율" className="w-8 text-center text-[11px] font-medium tabular-nums">{`${Math.round(scale * 100)}%`}</span>
         <Tool label="확대" disabled={scale >= ZOOM.max} onClick={() => onScale(scale + ZOOM.step)}>
           <Icon name="plus" className="h-[17px] w-[17px]" />
         </Tool>
-        <span className="mx-1.5 h-[17px] w-px bg-line-soft" />
+        <span className="my-1 h-px w-[17px] bg-line-soft" />
         <Tool label="화면에 맞춤" disabled={scale === 1} onClick={() => onScale(1)}>
           <Mark name="full" className="h-[17px] w-[17px]" />
         </Tool>
@@ -123,7 +130,7 @@ export function RoomArts({ project, arts, all, notes, pins, active, placing, spo
 /** 받은 자료 한 개 */
 export function RoomSource({ project, source, foot }: { project: string; source: Source; foot?: ReactNode }) {
   const url = mediaUrl(project, source.id);
-  const look = "max-h-full max-w-full shadow-[0_8px_22px_#263c3421]";
+  const look = "max-h-full max-w-full shadow-[0_8px_22px_#00000021]";
   return (
     <div className="dots flex min-h-0 flex-1 flex-col items-center gap-5 p-[30px]">
       <div className="grid min-h-0 w-full flex-1 place-items-center">{isVideo(source.id) ? <video src={url} controls className={look} /> : <img src={url} alt={source.shows || source.name} className={cn(look, "min-h-0 object-contain")} />}</div>
@@ -157,12 +164,45 @@ export function RoomBrief({ project, facts, order, hero }: { project: string; fa
         )}
         <dl className="mt-[22px]">
           {rows.map(([name, value]) => (
-            <div key={name} className="flex gap-3 border-t border-[#d9dfd5] py-[13px]">
+            <div key={name} className="flex gap-3 border-t border-line-soft py-[13px]">
               <dt className="w-[98px] shrink-0 text-muted">{name}</dt>
               <dd className={cn("min-w-0 font-medium whitespace-pre-line", !value && "text-muted")}>{value || FREE}</dd>
             </div>
           ))}
         </dl>
+      </div>
+    </div>
+  );
+}
+
+type ThumbsProps = {
+  project: string;
+  drafts: readonly Draft[];
+  /** 보고 있는 시안 */
+  on: string;
+  /** 사이트가 그리고 있는 시안 수 */
+  coming: number;
+  onPick: (d: Draft) => void;
+};
+/** 무대 아래 시안 줄. 고른 시안은 주황 테두리 */
+export function RoomThumbs({ project, drafts, on, coming, onPick }: ThumbsProps) {
+  const ratio = drafts[0] ? drafts[0].w / drafts[0].h : 3 / 4;
+  const tall = "h-[clamp(84px,15vh,150px)]";
+  return (
+    <div role="group" aria-label="시안" className="flex shrink-0 gap-3 overflow-x-auto px-6 pt-1 pb-5">
+      <div className="mx-auto flex gap-3">
+        {drafts.map((d) => (
+          <button key={d.id} type="button" aria-pressed={d.id === on} aria-label={`V${d.n} ${draftName(d, drafts)}`} title={`V${d.n} ${draftName(d, drafts)}`} onClick={() => onPick(d)} className={cn("press shrink-0 rounded-[5px] border-2 p-[3px]", d.id === on ? "border-brand-500" : "border-transparent hover:border-line")}>
+            <img src={mediaUrl(project, d.file)} alt="" draggable={false} className={cn("block w-auto", tall)} style={{ aspectRatio: d.w / d.h }} />
+          </button>
+        ))}
+        {Array.from({ length: coming }, (_, i) => (
+          <span key={i} role="status" aria-label="시안 만드는 중" className="shrink-0 p-[5px]">
+            <span className={cn("grid place-items-center bg-surface text-muted", tall)} style={{ aspectRatio: ratio }}>
+              <Spinner className="h-5 w-5" />
+            </span>
+          </span>
+        ))}
       </div>
     </div>
   );

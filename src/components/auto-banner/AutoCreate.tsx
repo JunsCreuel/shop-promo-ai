@@ -1134,7 +1134,7 @@ export default function AutoCreate({ initialName = "", initialIndustry = "", per
   const makeLocked = account === "trial" && (credits.balance ?? 0) < (isFullSize(sizeForCost) ? CREDIT_COST.fullTrial : CREDIT_COST.analyze);
   const makeUse = makeLocked ? "유료 전용" : makeUseLabel(account, researchOn);
   const planFailed = ai.status === "error" || ai.status === "off";
-  useReport("make", !onResult ? {} : { phase: fullJob ? "drawing" : photoPrep ? "photo" : planFailed ? "failed" : "making", why: ai.status === "error" ? (ai.message ?? "") : "", cost: { make: makeUse ?? "", fix: "", retry: makeUse ?? "" } });
+  useReport("make", !onResult ? {} : { phase: fullJob ? "drawing" : photoPrep ? "photo" : planFailed ? "failed" : "making", why: ai.status === "error" ? (ai.message ?? "") : "", cost: { make: makeUse ?? "", fix: "", retry: makeUse ?? "", more: "" } });
   useCommand((cmd) => {
     if (cmd.do === "stop") stopMaking();
     if (cmd.do === "retry" && onResult && !fullJob && planFailed) submit();

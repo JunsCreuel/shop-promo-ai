@@ -79,7 +79,7 @@ export function RoomWrite({ input, off, placing, placed, onPlacing, onSave }: Wr
   };
   return (
     <>
-      {(placing || placed) && <p role="status" className="mb-2.5 rounded-[6px] bg-[#f0f3ed] px-3 py-2.5 text-xs text-[#47624e]">{placed ? "수정 위치 지정됨" : "포스터에서 수정할 위치 선택"}</p>}
+      {(placing || placed) && <p role="status" className="mb-2.5 rounded-[6px] bg-subtle px-3 py-2.5 text-xs text-body">{placed ? "수정 위치 지정됨" : "포스터에서 수정할 위치 선택"}</p>}
       <div role="group" aria-label="요청한 사람" className="mb-2 flex gap-1">
         {(["사장님", "담당자"] as const).map((w) => (
           <Quiet key={w} aria-pressed={by === w} disabled={off} className={cn("h-7 text-xs", by === w ? "bg-brand-50 font-bold text-brand-500" : "text-muted")} onClick={() => setBy(w)}>
@@ -110,7 +110,7 @@ export function RoomWrite({ input, off, placing, placed, onPlacing, onSave }: Wr
             <Icon name="message" className="h-[15px] w-[15px]" />
             위치 지정
           </Quiet>
-          <button type="button" aria-label="수정 요청 남기기" title="수정 요청 남기기" disabled={off || !text.trim()} onClick={save} className="press grid h-8 w-8 place-items-center rounded-[7px] bg-[#263c34] text-white hover:bg-[#345044] disabled:opacity-45">
+          <button type="button" aria-label="수정 요청 남기기" title="수정 요청 남기기" disabled={off || !text.trim()} onClick={save} className="press grid h-8 w-8 place-items-center rounded-[7px] bg-ink text-white hover:bg-ink/85 disabled:opacity-45">
             <Mark name="up" className="h-[17px] w-[17px]" />
           </button>
         </div>

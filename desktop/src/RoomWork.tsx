@@ -72,7 +72,7 @@ export function PackOut({ project, name, draft, all, notes, facts, order, source
               {given.map((g) => (
                 <label key={g.id} className={cn("relative block cursor-pointer overflow-hidden rounded-[7px] border border-line", off.includes(g.id) && "opacity-45")}>
                   <img src={g.pic} alt={g.name} className="aspect-square w-full object-cover" />
-                  <input type="checkbox" aria-label={g.name} checked={!off.includes(g.id)} onChange={(e) => setOff((v) => (e.target.checked ? v.filter((x) => x !== g.id) : [...v, g.id]))} className="absolute top-1.5 left-1.5 h-4 w-4 accent-[#263c34]" />
+                  <input type="checkbox" aria-label={g.name} checked={!off.includes(g.id)} onChange={(e) => setOff((v) => (e.target.checked ? v.filter((x) => x !== g.id) : [...v, g.id]))} className="absolute top-1.5 left-1.5 h-4 w-4 accent-brand-500" />
                 </label>
               ))}
             </div>
@@ -180,7 +180,7 @@ export function BackIn({ project, got, all, draft, onPut, onAgain, onClose }: Ba
             그림을 열지 못했어요. 다른 파일을 골라 주세요.
           </p>
         )}
-        {main && broken !== pick && <img src={mediaUrl(project, main.file)} alt={main.name} className="mx-auto max-h-[36vh] rounded-[4px] shadow-[0_2px_10px_#263c3426]" />}
+        {main && broken !== pick && <img src={mediaUrl(project, main.file)} alt={main.name} className="mx-auto max-h-[36vh] rounded-[4px] shadow-[0_2px_10px_#00000026]" />}
         {same?.file === pick && <p role="alert" className="text-center font-semibold text-[#a8441f]">{`V${same.n} 시안과 같은 파일`}</p>}
         {pics.length > 1 && (
           <FormField label="확인용 그림" htmlFor="back-pic">

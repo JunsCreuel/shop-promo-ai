@@ -90,7 +90,7 @@ export function RoomFiles({ project, view, drafts, sources, others, facts, order
           <Row name="인쇄 규격">{order?.print}</Row>
           <Row name="가격">{facts.price}</Row>
         </dl>
-        {facts.said && <p className="mt-4 max-h-44 overflow-y-auto rounded-[7px] bg-[#f0f3ed] px-3 py-3 text-[13px] leading-relaxed whitespace-pre-line">{`“${facts.said}”`}</p>}
+        {facts.said && <p className="mt-4 max-h-44 overflow-y-auto rounded-[7px] bg-subtle px-3 py-3 text-[13px] leading-relaxed whitespace-pre-line">{`“${facts.said}”`}</p>}
       </section>
     </>
   );

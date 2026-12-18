@@ -55,7 +55,7 @@ export function RoomSend({ project, draft, all, notes, title, name, onAsked, onC
             <span className={open ? "ml-2 text-[#a8441f]" : "ml-2 text-muted"}>{`미확인 요청 ${open}건`}</span>
           </p>
           <label className="flex items-center gap-2 text-[13px]">
-            <input type="checkbox" checked={Boolean(draft.asked)} onChange={(e) => onAsked(e.target.checked)} className="h-4 w-4 accent-[#263c34]" />
+            <input type="checkbox" checked={Boolean(draft.asked)} onChange={(e) => onAsked(e.target.checked)} className="h-4 w-4 accent-brand-500" />
             {draft.asked ? `전달 기록 ${whenOf(draft.asked)}` : "사장님께 전달함"}
           </label>
         </div>
@@ -132,7 +132,7 @@ export function RoomFacts({ facts, order, open, onSave, onSay, onClose }: FactsP
             ))}
           </dl>
         )}
-        {facts.said && <p className="rounded-[7px] bg-[#f0f3ed] p-3 whitespace-pre-line">{facts.said}</p>}
+        {facts.said && <p className="rounded-[7px] bg-subtle p-3 whitespace-pre-line">{facts.said}</p>}
       </div>
     </Modal>
   );
