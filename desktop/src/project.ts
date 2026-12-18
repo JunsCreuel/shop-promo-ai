@@ -46,6 +46,8 @@ export type Project = {
   shape: Shape | null;
   /** 두 안에 꼭 넣을 부분 (담당자가 적은 말) */
   focus: string;
+  /** 릴스 목표 길이 (초). 없으면 추천 길이 */
+  seconds?: number;
   /** 사진 · 제목 · 기간 · 가격이 따로 있는 포스터 */
   poster: Poster | null;
   /** 사이트 대화로 만들기를 시작한 때. 원본이 없어도 이 작업을 남긴다 */
@@ -153,7 +155,7 @@ export function lastChange(wrote: Project, now: Project): LastChange {
     if (a.some((c, i) => c.id !== b[i]?.id)) return at(b[0], "장면 순서 변경");
     for (const [key, what] of [["lines", "자막 변경"], ["overs", "덮는 화면 변경"], ["sounds", "소리 변경"], ["locks", "줄 잠금 변경"]] as const) if (JSON.stringify(wrote.edit?.[key] ?? []) !== JSON.stringify(now.edit?.[key] ?? [])) return at(b[0], what);
   }
-  const rest = (Object.entries({ brief: GOALS[now.brief.goal].info, sources: "자료", plans: "편집안", music: "음악", poster: "포스터", post: "인스타 글", asks: "수정 요청", versions: "시안 기록", notes: "포스터 수정 요청", drafts: "포스터 시안", orders: "의뢰 정보", focus: "강조할 부분", name: "작업 이름" }) as [keyof Project, string][]).find(([k]) => JSON.stringify(wrote[k]) !== JSON.stringify(now[k]));
+  const rest = (Object.entries({ brief: GOALS[now.brief.goal].info, sources: "자료", plans: "편집안", music: "음악", poster: "포스터", post: "인스타 글", asks: "수정 요청", versions: "시안 기록", notes: "포스터 수정 요청", drafts: "포스터 시안", orders: "의뢰 정보", focus: "강조할 부분", seconds: "영상 길이", name: "작업 이름" }) as [keyof Project, string][]).find(([k]) => JSON.stringify(wrote[k]) !== JSON.stringify(now[k]));
   return at(b[0] ?? (now.sources[0] && { ...EMPTY_CUT, source: now.sources[0].id }), `${rest?.[1] ?? "작업"} 변경`);
 }
 const EMPTY_CUT: Cut = { id: "", source: "", from: 0, seconds: 0, frame: { view: "fill", x: 0, y: 0, zoom: 1 }, motion: "none", texts: [], volume: 0, reason: "", next: "" };

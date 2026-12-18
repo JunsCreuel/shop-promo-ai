@@ -118,7 +118,7 @@ export function usePlanner({ project, change }: Work, active: boolean, connected
         won = r.won ?? 0;
       }
       setRunning({ step: "plan", n: 0 });
-      const { plans, edit } = autoEdit({ brief, sources: next, refs, habit: habit ?? undefined, focus, beats: project.music?.beats });
+      const { plans, edit } = autoEdit({ brief, sources: next, refs, habit: habit ?? undefined, focus, beats: project.music?.beats, seconds: project.seconds });
       if (!edit) return { ok: false, error: "상품명이나 가격을 적어 주세요." };
       const at = new Date().toISOString();
       change((p) => ({ ...p, sources: p.sources.map((s) => next.find((x) => x.id === s.id) ?? s), plans, edit, post: p.post || briefPost(p.brief), auto: { at, won, looked: todo.length, edit } }));

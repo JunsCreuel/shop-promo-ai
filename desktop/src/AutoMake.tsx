@@ -1,6 +1,8 @@
 import { useState } from "react";
 import { Modal } from "@/components/ui/Modal";
+import { Input } from "@/components/ui/Input";
 import { canCaption } from "@/lib/reels/autoMake";
+import { LENGTHS } from "@/lib/reels/length";
 import { GOALS, type Brief } from "@/lib/reels/brief";
 import { cn } from "@/lib/utils/cn";
 import { Go, Plain } from "./controls";
@@ -12,6 +14,12 @@ type Props = {
   brief: Brief;
   /** 이번 홍보에 쓰는 자료 수 */
   using: number;
+  /** 먼저 보일 장면 (강조할 부분) */
+  focus: string;
+  /** 목표 길이 (초). 없으면 추천 */
+  seconds: number | undefined;
+  onFocus: (focus: string) => void;
+  onSeconds: (seconds: number | undefined) => void;
   connected: boolean;
   planner: Planner;
   onBrief: OnBrief;
@@ -23,7 +31,7 @@ type Props = {
 };
 
 /** 릴스 자동 제작: 홍보 정보 확인 → 분석하지 않은 자료만 분석 → 편집안 두 개 중 추천안을 편집에 놓는다 */
-export function AutoMake({ open, brief, using, connected, planner, onBrief, onDone, onManual, onClose }: Props) {
+export function AutoMake({ open, brief, using, focus, seconds, connected, planner, onBrief, onFocus, onSeconds, onDone, onManual, onClose }: Props) {
   const [error, setError] = useState("");
   const { running, unseen } = planner;
   const look = connected && unseen > 0;
@@ -91,6 +99,25 @@ export function AutoMake({ open, brief, using, connected, planner, onBrief, onDo
                 <Fact name={name} brief={brief} onBrief={onBrief} />
               </div>
             ))}
+            <Fact name="show" brief={brief} onBrief={onBrief} />
+            <div className="col-span-2">
+              <span id="auto-length" className="mb-2 block text-sm font-semibold">
+                영상 길이
+              </span>
+              <div role="group" aria-labelledby="auto-length" className="flex flex-wrap gap-2">
+                {[undefined, ...LENGTHS].map((n) => (
+                  <button key={n ?? 0} type="button" aria-pressed={seconds === n} onClick={() => onSeconds(n)} className={cn("h-10 rounded-btn border px-3 text-sm font-semibold", seconds === n ? "border-brand-500 bg-brand-50 text-brand-700" : "border-line bg-white text-body hover:bg-subtle")}>
+                    {n ? `${n}초` : "추천"}
+                  </button>
+                ))}
+              </div>
+            </div>
+            <div className="col-span-2">
+              <label htmlFor="auto-focus" className="mb-2 block text-sm font-semibold">
+                먼저 보일 장면 (선택)
+              </label>
+              <Input id="auto-focus" value={focus} maxLength={80} placeholder="예) 반으로 가르는 순간" onChange={(e) => onFocus(e.target.value)} />
+            </div>
           </div>
         )}
         {error && (

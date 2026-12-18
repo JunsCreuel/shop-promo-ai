@@ -29,7 +29,18 @@ export type Brief = {
   hours: string;
   /** 그 밖에 알릴 내용 (인스타 글에 쓴다) */
   notice: string;
+  /** 가격 · 기간을 어디에 보일지. 없으면 영상과 게시글 모두 (예전 작업) */
+  show?: Show;
 };
+/** 가격 · 기간 노출 */
+export const SHOWS = { post: "게시글에만 표시", video: "영상에만 표시", both: "영상과 게시글 모두", none: "표시 안 함" } as const;
+export type Show = keyof typeof SHOWS;
+export const SHOW_IDS = Object.keys(SHOWS) as Show[];
+const hide = (b: Brief): Brief => ({ ...b, price: "", until: "" });
+/** 영상에 쓰는 정보: 가격 · 기간을 게시글에만 두거나 빼면 영상에서 뺀다 */
+export const forVideo = (b: Brief): Brief => (b.show === "post" || b.show === "none" ? hide(b) : b);
+/** 게시글에 쓰는 정보 */
+export const forPost = (b: Brief): Brief => (b.show === "video" || b.show === "none" ? hide(b) : b);
 export const emptyBrief = (): Brief => ({ industry: "cafe", goal: "book", shop: "", product: "", price: "", until: "", contact: "", address: "", hours: "", notice: "" });
 
 const line = (v: string) => v.replace(/\s+/g, " ").trim();
@@ -82,7 +93,8 @@ export const priceLines = (b: Pick<Brief, "price">) => b.price.split("\n").map(l
 export const briefText = (b: Brief) => [b.shop, b.product, b.price, b.until, b.contact, b.address, b.hours, b.notice].join(" ");
 
 /** 인스타에 올릴 글: 적은 사실만 */
-export function briefPost(b: Brief): string {
+export function briefPost(all: Brief): string {
+  const b = forPost(all);
   const f = factsOf(b);
   const info = [f.price && `${INFO_LABEL.price}: ${b.price.split("\n").map(line).filter(Boolean).join(" · ")}`, f.action && `${GOALS[b.goal].word || "안내"}: ${f.action}`, line(b.address) && `${INFO_LABEL.address}: ${line(b.address)}`, line(b.hours) && `${INFO_LABEL.hours}: ${line(b.hours)}`];
   const tags = [f.shop, f.product, ...industryRule(b.industry).label.split("·")].map((t) => `#${plain(t).replace(/[^0-9A-Za-z가-힣_]/g, "")}`).filter((t) => t.length > 1 && t.length <= 20);

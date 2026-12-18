@@ -1,6 +1,9 @@
-import { GOALS, factsOf, type Brief } from "./brief";
+import { GOALS, factsOf as allFacts, forVideo, type Brief } from "./brief";
 import { cutAt, floor1, round1, type Cut, type CutText, type EditPlan, type FactKey } from "./edit";
 import { seenAt, spotFor, type Source } from "./source";
+
+/** 영상에 나가는 정보 */
+const factsOf = (b: Brief) => allFacts(forVideo(b));
 
 /** 글 덩이의 높이와 사이 (그리기 drawReel 과 같은 짐작) */
 const TALL: Record<CutText["size"], number> = { huge: 150, big: 120, mid: 82, small: 68 };

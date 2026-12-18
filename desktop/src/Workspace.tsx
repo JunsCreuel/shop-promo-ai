@@ -496,6 +496,10 @@ function Inside({ first, door, active, connected, onGuard, onHome, onRefs, onOpe
         open={autoOpen}
         brief={brief}
         using={chosen(project).length}
+        focus={project.focus}
+        seconds={project.seconds}
+        onFocus={(focus) => change({ focus }, "focus")}
+        onSeconds={(seconds) => change((p) => ({ ...p, seconds }), "seconds")}
         connected={connected === true}
         planner={planner}
         onBrief={(part, key) => change((p) => changeBrief(p, part), key)}

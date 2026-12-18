@@ -1,4 +1,4 @@
-import { GOALS, factsOf, missingOf, type Brief, type Missing } from "./brief";
+import { GOALS, factsOf as allFacts, forVideo, missingOf, type Brief, type Missing } from "./brief";
 import { cutStart, editSeconds, floor1, onFrame, round1, sec, type Cut, type CutText, type EditPlan, type FactKey } from "./edit";
 import { absentFacts, addFacts, readTime, tallOf } from "./facts";
 import { focusOf } from "./focus";
@@ -6,6 +6,9 @@ import { STEP, wishCount, type Habit } from "./habit";
 import { beatAt, rhythmOf, type BeatKind, type Reference, type Rhythm } from "./reference";
 import { ROLES, ROLE_SHORT, frameFor, seenAt, spotFor, type Source } from "./source";
 import { viewsOf, type View } from "./views";
+
+/** 영상에 나가는 정보 (가격 · 기간을 게시글에만 두면 빠진다) */
+const factsOf = (b: Brief) => allFacts(forVideo(b));
 
 /**
  * 원본에서 본 것 + 홍보 정보 + 참고 영상 + 가게 의견 → 서로 다른 편집안 둘.
@@ -58,7 +61,7 @@ function toCut(d: Draft, id: string, keep?: Cut): Cut {
 
 const lines = (...all: (Line | false | "")[]): Line[] => all.filter((l): l is Line => Boolean(l) && Boolean((l as Line).text));
 
-export type Planned = { plans: EditPlan[]; /** 쓸 장면이 하나뿐이라 안도 하나 */ one?: boolean; missing: Missing[]; rhythm: Rhythm; advice: string[] };
+export type Planned = { plans: EditPlan[]; /** 쓸 장면이 하나뿐이라 안도 하나 */ one?: boolean; /** 강조할 장면을 찾아 첫 안의 첫 장면으로 둠 */ asked?: boolean; missing: Missing[]; rhythm: Rhythm; advice: string[] };
 
 export function planEdits({ brief, sources, refs = [], habit, focus = "" }: { brief: Brief; sources: readonly Source[]; refs?: readonly Reference[]; habit?: Habit; /** 강조할 부분 (맞는 자료를 두 안에 모두 쓴다) */ focus?: string }): Planned {
   const rhythm = rhythmOf(refs, brief, sources);
@@ -131,7 +134,8 @@ export function planEdits({ brief, sources, refs = [], habit, focus = "" }: { br
 
   /* ── 안 1: 궁금한 점부터 ── */
   const a: Cut[] = [];
-  const tease = rhythm.tease && extra && extra.kind === "video" && answer ? extra : null;
+  // 강조할 장면을 정했으면 그 장면으로 시작한다 (예고 컷 없음)
+  const tease = !wanted && rhythm.tease && extra && extra.kind === "video" && answer ? extra : null;
   if (tease) {
     const sp = span(tease, 1.2);
     a.push(toCut({ source: tease, want: "close", lines: [], seconds: sp.seconds, from: sp.from, reason: "핵심 장면 앞 짧은 예고", next: "핵심 장면", beat: "first", ref: rhythm.tease }, "a-tease"));
@@ -221,7 +225,7 @@ export function planEdits({ brief, sources, refs = [], habit, focus = "" }: { br
   ].map(whole);
   // 장면이 하나뿐이면 글만 다른 두 안이 된다: 하나만 낸다
   const same = pool.length === 1 || plans[0].cuts.map((c) => `${c.source}@${c.from}`).join() === plans[1].cuts.map((c) => `${c.source}@${c.from}`).join();
-  return { plans: same ? [plans[0]] : plans, one: same, missing, rhythm, advice: adviceFor(sources, answer, wide) };
+  return { plans: same ? [plans[0]] : plans, one: same, ...(wanted ? { asked: true } : {}), missing, rhythm, advice: adviceFor(sources, answer, wide) };
 }
 
 /** 추가 촬영을 한 번만 부탁한다면 */
@@ -233,27 +237,29 @@ function adviceFor(sources: readonly Source[], answer: Source | null, wide: Sour
 }
 
 /** 추천할 안: 궁금한 점을 풀어 줄 장면이 있으면 그쪽 */
-export const recommend = (p: Planned): string => (p.plans[0]?.question ? p.plans[0] : (p.plans[1] ?? p.plans[0]))?.id ?? "";
+export const recommend = (p: Planned): string => (p.asked || p.plans[0]?.question ? p.plans[0] : (p.plans[1] ?? p.plans[0]))?.id ?? "";
 
 /** 다듬는 편집에서는 같은 글만 바꾼다. 장면 길이 · 다른 자막 · 소리는 그대로이고, 자막 줄을 잠갔으면 글도 그대로 */
 export function refreshWords(e: EditPlan, brief: Brief): EditPlan {
   if (e.locks?.includes("text")) return e;
   const facts = factsOf(brief);
   const fresh = <T extends { text: string; fact?: FactKey }>(x: T): T => (x.fact && facts[x.fact] !== x.text ? { ...x, text: facts[x.fact] } : x);
-  return { ...e, cuts: e.cuts.map((c) => ({ ...c, texts: c.texts.map(fresh) })), ...(e.lines ? { lines: e.lines.map(fresh) } : {}) };
+  // 가격 · 기간을 게시글에만 두면 그 자막은 빠진다
+  const kept = (x: { text: string; fact?: FactKey }) => !x.fact || Boolean(x.text);
+  return { ...e, cuts: e.cuts.map((c) => ({ ...c, texts: c.texts.map(fresh).filter(kept) })), ...(e.lines ? { lines: e.lines.map(fresh).filter(kept) } : {}) };
 }
 /** 홍보 정보를 고치면 영상 속 같은 글도 바꾼다 (손으로 고친 글은 그대로).
  *  글이 길어지면 읽을 수 있게 장면도 늘리되, 전부터 읽기에 짧게 줄여 둔 장면은 그대로 둔다 */
 export function refreshFacts(e: EditPlan, brief: Brief, sources: readonly Source[] = []): EditPlan {
   const facts = factsOf(brief);
-  const texts = e.cuts.map((c) => c.texts.map((x) => (x.fact && facts[x.fact] !== x.text ? { ...x, text: facts[x.fact] } : x)));
+  const texts = e.cuts.map((c) => c.texts.map((x) => (x.fact && facts[x.fact] !== x.text ? { ...x, text: facts[x.fact] } : x)).filter((x) => !x.fact || x.text));
   /** 앞 장면부터 떠 있던 글은 다시 읽지 않는다 */
   const need = (all: CutText[][], i: number) => readTime(all[i].filter((x) => !all[i - 1]?.some((o) => o.text === x.text)));
   const old = e.cuts.map((c) => c.texts);
   return {
     ...e,
     cuts: e.cuts.map((c, i) => {
-      const same = c.texts.every((x, n) => x === texts[i][n]);
+      const same = c.texts.length === texts[i].length && c.texts.every((x, n) => x === texts[i][n]);
       if (same) return c;
       // 영상은 원본이 남은 만큼만 늘린다 (멈춘 화면으로 채우지 않게)
       const video = sources.find((s) => s.id === c.source && s.kind === "video");

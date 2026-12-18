@@ -5,7 +5,7 @@ import { Input } from "@/components/ui/Input";
 import { Modal } from "@/components/ui/Modal";
 import { Select } from "@/components/ui/Select";
 import { Textarea } from "@/components/ui/Textarea";
-import { GOALS, GOAL_IDS, priceLines, type Brief, type Goal } from "@/lib/reels/brief";
+import { GOALS, GOAL_IDS, SHOWS, SHOW_IDS, priceLines, type Brief, type Goal, type Show } from "@/lib/reels/brief";
 import { REEL_INDUSTRIES, REEL_INDUSTRY_IDS, type ReelIndustry } from "@/lib/reels/refs";
 import { Go, Plain, Pop } from "./controls";
 import { knownShops, type Shop } from "./project";
@@ -16,7 +16,7 @@ type FactProps = { name: keyof Brief; brief: Brief; onBrief: OnBrief };
 const HINT: Partial<Record<keyof Brief, string>> = { product: "딸기 생크림 케이크", until: "12월 20일까지", contact: "DM · 네이버 예약 · 전화번호" };
 export const factLabel = (name: keyof Brief, b: Brief): string => {
   const goal = GOALS[b.goal];
-  return { industry: "업종", goal: "손님이 할 일", shop: "가게 이름", product: "상품명", price: "가격", priceLine: "영상에 넣을 가격", until: goal.until, contact: goal.word ? goal.channel : "연락 받는 곳", address: "위치", hours: "영업시간", notice: "알릴 내용" }[name];
+  return { industry: "업종", goal: "손님이 할 일", shop: "가게 이름", product: "상품명", price: "가격", priceLine: "영상에 넣을 가격", until: goal.until, contact: goal.word ? goal.channel : "연락 받는 곳", address: "위치", hours: "영업시간", notice: "알릴 내용", show: "가격 · 기간 노출" }[name];
 };
 
 /** 거래 조건 한 칸 */
@@ -26,6 +26,7 @@ export function Fact({ name, brief, onBrief }: FactProps) {
   const prices = priceLines(brief);
   const set = (value: string) => onBrief({ [name]: value }, id);
   if (name === "goal") return <FormField label={label} htmlFor={id}><Select id={id} value={brief.goal} onChange={(e) => onBrief({ goal: e.target.value as Goal }, "")} options={GOAL_IDS.map((g) => ({ value: g, label: g === "news" ? "정하지 않음 (소식만)" : GOALS[g].label }))} /></FormField>;
+  if (name === "show") return <FormField label={label} htmlFor={id}><Select id={id} value={brief.show ?? "both"} onChange={(e) => onBrief({ show: e.target.value as Show }, "")} options={SHOW_IDS.map((v) => ({ value: v, label: SHOWS[v] }))} /></FormField>;
   if (name === "industry") return <FormField label={label} htmlFor={id}><Select id={id} value={brief.industry} onChange={(e) => onBrief({ industry: e.target.value as ReelIndustry }, "")} options={REEL_INDUSTRY_IDS.map((i) => ({ value: i, label: REEL_INDUSTRIES[i].label }))} /></FormField>;
   if (name === "price")
     return (

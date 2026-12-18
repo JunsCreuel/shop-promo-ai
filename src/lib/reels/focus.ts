@@ -2,7 +2,7 @@ import type { Role, Source } from "./source";
 
 /** 강조할 부분에 적은 말에서 장면 종류를 알 수 있는 낱말 */
 const HINTS: readonly [RegExp, Role][] = [
-  [/안쪽|속살|속까지|단면|내부/, "inside"],
+  [/안쪽|속살|속까지|단면|내부|가르|갈라|반으로|벌려|벌리/, "inside"],
   [/전체|완성|한눈/, "whole"],
   [/과정|만드는|손으로|올리는|자르는|시술하는/, "action"],
   [/가까이|질감|디테일|클로즈업/, "detail"],
