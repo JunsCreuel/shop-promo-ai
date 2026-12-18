@@ -82,7 +82,7 @@ export default async function Home({ searchParams }: PageProps<"/">) {
           <Scene id="service" className="scroll-mt-16 bg-[#120d0a] text-white">
             <div className="relative sm:h-[44vw]">
               <h2 className={`relative z-10 px-5 pb-2 pt-14 max-sm:text-[clamp(21px,6.5vw,28px)] sm:absolute sm:left-[5.6vw] sm:top-[16%] sm:p-0 ${TITLE}`}>
-                <E k="alley.service" def={"고객은 본업에,\n디자이너는 디자인에 집중"} />
+                <E k="alley.service" def="매달 맡는 홍보 업무" />
               </h2>
               <div className="relative h-[84vw] sm:absolute sm:inset-0 sm:h-auto">
                 <Stage ratio={4 / 3} x={0.76} y={0.52} src={["/alley/owner-1100.webp", 1100, "/alley/owner-2000.webp", 2000]}>
